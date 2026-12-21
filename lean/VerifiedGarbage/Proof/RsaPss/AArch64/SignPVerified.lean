@@ -349,9 +349,9 @@ theorem main_of {Hs Gs : Spec.Mgf1.Hash} {tsH tsG : List FnTable} {K : Nat} {s t
 
 section
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PrivChecked) {K : Nat}
-  (h624 : 624 ≤ K) (hcK : c.stack ≤ K)
+  (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
-include h624 hcK in
+include h656 hcK in
 /-- After the check of the modulus' first byte: the encoding, then the
 private-key operation or zeros. -/
 theorem main_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
@@ -365,7 +365,7 @@ theorem main_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs G
   unfold seqs seqs
   refine WP.seq (WP.mono_syms (args_ok hp h0 hu) fun t ht sy => ?_)
   refine WP.seq (byIdx_wp E.mem (fun j hj => by unfold idxs at hj; simp at hj; omega_using [hj]) (ht.x27.trans E.idx)
-    fun t' o sy' => WP.mono (encCall_ok hp h624 E (ht.only9 o) (by rw [sy', sy, hsy]) (by omega_using [hlok]) rfl heb1 heb2)
+    fun t' o sy' => WP.mono (encCall_ok hp h656 E (ht.only9 o) (by rw [sy', sy, hsy]) (by omega_using [hlok]) rfl heb1 heb2)
       fun t₂ ht₂ => ?_)
   unfold seqs
   have M₂ : Mid s t₂ := ⟨ht₂.sp, ht₂.rd, ht₂.wr, ht₂.v, ht₂.fr⟩
@@ -390,7 +390,7 @@ theorem main_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs G
   erw [he']
   exact ht'.res
 
-include h624 hcK in
+include h656 hcK in
 /-- After the prologue: the check of the modulus' first byte, then zeros or
 `main_ok`. -/
 theorem body_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
@@ -412,9 +412,9 @@ theorem body_ok {s u : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs G
     exact WP.mono (fail_ok hp ⟨hu.sp, hu.rd, hu.wr, hu.v, hu.fr⟩ hu.x23) fun t ⟨m, r⟩ =>
       ⟨m, by rw [signOut_zero Hs Gs (by omega_using [hk1]) h0]; exact r⟩
   have h0 : s.mem (s.gpr .x2) ≠ 0 := fun h => by rw [hx10, h] at hb; exact absurd hb (by decide)
-  exact main_ok c h624 hcK hp E hu hsy h0
+  exact main_ok c h656 hcK hp E hu hsy h0
 
-include h624 hcK in
+include h656 hcK in
 theorem code_ok {s : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : ESel f g tsH tsG s i T Hs Gs) :
     WP isa (signC f g c.name c.code) s (Post Hs Gs s) := by
@@ -423,7 +423,7 @@ theorem code_ok {s : State} (hp : PreS tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs 
   unfold signCBody seqs seqs seqs
   refine WP.seq (WP.mono_syms (prologue_ok hp (by simp [allocated]) (by simp [allocated]) (by simp [allocated])
     (by simp [allocated]) (fun r => by simp [allocated]) (fun r _ => by simp [allocated])) fun u hu sy => ?_)
-  refine WP.seq (WP.mono (body_ok c h624 hcK hp E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
+  refine WP.seq (WP.mono (body_ok c h656 hcK hp E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
   refine WP.mono (restore_frame_ok m.sp m.wr m.v m.fr.sv) fun w ⟨habi, hx0, hmem⟩ mm uu fl =>
     ⟨⟨habi.1, habi.2.1, habi.2.2⟩, ?_⟩
   -- The output lies apart from the frame, whose bytes the `free` loses.
@@ -648,12 +648,12 @@ theorem callEntry_gpr {t : State} {r : Reg} (hr : r ∈ argRegs) : t.callEntry.g
 
 section
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PrivChecked) {K : Nat}
-  (h624 : 624 ≤ K) (hcK : c.stack ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
+  (h656 : 656 ≤ K) (hcK : c.stack ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
   (hv : ∀ s', (Enc.encK T Hs Gs).pre s' → ∃ t s'', Exec isa (encode f (ofIdx i) g) s' t s'' ∧
     abiPreserved s' s'' ∧ (Enc.encK T Hs Gs).post s' s'')
   (hct : ConstantTime isa (Enc.encK T Hs Gs).pre (Enc.encK T Hs Gs).pub (encode f (ofIdx i) g))
 
-include h624 hv hct in
+include h656 hv hct in
 /-- Two calls of `encode` from runs with the same public data. -/
 theorem enc_ct :
     RelCT isa (Two fun a t => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧ s.mem (s.gpr .x2) ≠ 0 ∧
@@ -667,8 +667,8 @@ theorem enc_ct :
     obtain ⟨c₁, c₂, l₂, -⟩ := eb_bounds h₂.1.1 z₂
     obtain ⟨r₁, w₁⟩ := enc_covers h₁.1.1 h₁.2.1 j₁ (by omega_using [l₁])
     obtain ⟨r₂, w₂⟩ := enc_covers h₂.1.1 h₂.2.1 j₂ (by omega_using [l₂])
-    refine ⟨_, _, _, _, encPre_of h₁.1.1 h624 h₁.2.1 j₁ y₁ (by omega_using [l₁]) rfl b₁ b₂,
-      encPre_of h₂.1.1 h624 h₂.2.1 j₂ y₂ (by omega_using [l₂]) rfl c₁ c₂, ⟨⟨?_, fun r hr => ?_, fun j hj => ?_⟩, fun n hn => ?_⟩,
+    refine ⟨_, _, _, _, encPre_of h₁.1.1 h656 h₁.2.1 j₁ y₁ (by omega_using [l₁]) rfl b₁ b₂,
+      encPre_of h₂.1.1 h656 h₂.2.1 j₂ y₂ (by omega_using [l₂]) rfl c₁ c₂, ⟨⟨?_, fun r hr => ?_, fun j hj => ?_⟩, fun n hn => ?_⟩,
       Covers.append_left r₁ (Covers.right w₁), w₁, Covers.append_left r₂ (Covers.right w₂), w₂⟩
     · show t₂.sp = t₁.sp
       rw [j₁.sp, j₂.sp, h₁.1.fb, h₂.1.fb]
@@ -691,7 +691,7 @@ theorem enc_ct :
     · show t₂.syms n = t₁.syms n
       rw [y₁, y₂, h₁.2.2 n hn, h₂.2.2 n hn]
   · obtain ⟨b₁, b₂, l, -⟩ := eb_bounds h.1.1 z
-    exact WP.mono (encCall_ok h.1.1 h624 h.2.1 j y (by omega_using [l]) rfl b₁ b₂) fun t' h' => ⟨s, h, z, h'⟩
+    exact WP.mono (encCall_ok h.1.1 h656 h.2.1 j y (by omega_using [l]) rfl b₁ b₂) fun t' h' => ⟨s, h, z, h'⟩
 
 /-- The stack's address `x10` holds the table's address. -/
 theorem argT_ok {s : State} (hp : PreS tsH tsG K s) :
@@ -709,7 +709,7 @@ theorem argT_ok {s : State} (hp : PreS tsH tsG K s) :
   rw [show s.sp - BitVec.ofNat 64 frameBytes = fb s from rfl, ← stackArgAddr_fb]
   rfl
 
-include h624 hcK hv hct in
+include h656 hcK hv hct in
 theorem code_ct : RelCT isa (Two (ES f g tsH tsG K i T Hs Gs)) (signC f g c.name c.code) fun _ _ => True := by
   unfold signC
   refine two_alloc (R := fun _ _ => True) ?_
@@ -773,7 +773,7 @@ theorem code_ct : RelCT isa (Two (ES f g tsH tsG K i T Hs Gs)) (signC f g c.name
         rw [List.mem_singleton.mp hr, j₁.x27, j₂.x27, h₁.2.1.idx, h₂.2.1.idx]⟩) (by taint_decide)
   · by_cases hij : i = j
     · subst hij
-      exact (enc_ct h624 hv hct).mono (fun _ _ => two_mono fun _ _ h => h.1) fun _ _ h => h
+      exact (enc_ct h656 hv hct).mono (fun _ _ => two_mono fun _ _ h => h.1) fun _ _ h => h
     · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => hij h₁.2
   -- `encode`'s result.
   refine two_ite (fun a t₁ t₂ ⟨s₁, h₁, _, j₁⟩ ⟨s₂, h₂, _, j₂⟩ => by
@@ -1153,12 +1153,12 @@ theorem callP_ok (c : PrivPChecked) {tsH tsG : List FnTable} {K : Nat} {s t : St
 
 section
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PrivPChecked) {K : Nat}
-  (h624 : 624 ≤ K) (hcK : c.stack ≤ K)
+  (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
 open VG.Proof.MlKem.AArch64 (eval_zero)
 open VG.Proof.RsaPss.AArch64 (ebV byIdx_wp Tabs restoreP_frame_ok)
 
-include h624 hcK in
+include h656 hcK in
 theorem mainP_ok {s u : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : ESel f g tsH tsG s i T Hs Gs) (hu : AtChk s u) (hsy : u.syms = s.syms) (h0 : s.mem (s.gpr .x2) ≠ 0) :
     WP isa (seqs [.block (emBitsB ++ encArgs), byIdx (fun i => .call (encName i) (encode f (ofIdx i) g)) idxs,
@@ -1170,7 +1170,7 @@ theorem mainP_ok {s u : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat
   unfold seqs seqs
   refine WP.seq (WP.mono_syms (args_ok hp h0 hu) fun t ht sy => ?_)
   refine WP.seq (byIdx_wp E.mem (fun j hj => by unfold idxs at hj; simp at hj; omega_using [hj]) (ht.x27.trans E.idx)
-    fun t' o sy' => WP.mono (encCall_ok hp h624 E (ht.only9 o) (by rw [sy', sy, hsy]) (by omega_using [hlok]) rfl heb1 heb2)
+    fun t' o sy' => WP.mono (encCall_ok hp h656 E (ht.only9 o) (by rw [sy', sy, hsy]) (by omega_using [hlok]) rfl heb1 heb2)
       fun t₂ ht₂ => ?_)
   unfold seqs
   obtain M₂ : Mid s t₂ := ⟨ht₂.sp, ht₂.rd, ht₂.wr, ht₂.v, ht₂.fr⟩
@@ -1193,7 +1193,7 @@ theorem mainP_ok {s u : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat
   erw [he']
   exact ht'.res
 
-include h624 hcK in
+include h656 hcK in
 theorem bodyP_ok {s u : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : ESel f g tsH tsG s i T Hs Gs) (hu : AtChk s u) (hsy : u.syms = s.syms) :
     WP isa (.ite (.zero .x .x10) signFailP (seqs [.block (emBitsB ++ encArgs),
@@ -1212,9 +1212,9 @@ theorem bodyP_ok {s u : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat
     exact WP.mono (failP_ok hp ⟨hu.sp, hu.rd, hu.wr, hu.v, hu.fr⟩ hu.x23) fun t ⟨m, r⟩ =>
       ⟨m, by rw [signOut_zero Hs Gs (by omega_using [hk1]) h0]; exact r⟩
   obtain h0 : s.mem (s.gpr .x2) ≠ 0 := fun h => by rw [hx10, h] at hb; exact absurd hb (by decide)
-  exact mainP_ok c h624 hcK hp hx E hu hsy h0
+  exact mainP_ok c h656 hcK hp hx E hu hsy h0
 
-include h624 hcK in
+include h656 hcK in
 theorem codeP_ok {s : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : ESel f g tsH tsG s i T Hs Gs) :
     WP isa (signCP f g c.name c.code) s (Post Hs Gs s) := by
@@ -1223,7 +1223,7 @@ theorem codeP_ok {s : State} (hp : PreS tsH tsG K s) (hx : PreXS K s) {i : Nat} 
   unfold signCBodyP seqs seqs seqs
   refine WP.seq (WP.mono_syms (prologue_ok hp (by simp [allocated]) (by simp [allocated]) (by simp [allocated])
     (by simp [allocated]) (fun r => by simp [allocated]) (fun r _ => by simp [allocated])) fun u hu sy => ?_)
-  refine WP.seq (WP.mono (bodyP_ok c h624 hcK hp hx E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
+  refine WP.seq (WP.mono (bodyP_ok c h656 hcK hp hx E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
   refine WP.mono (restoreP_frame_ok m.sp m.wr m.v m.sv m.x19 m.x20) fun w ⟨habi, hx0, hmem⟩ mm uu fl =>
     ⟨⟨habi.1, habi.2.1, habi.2.2⟩, ?_⟩
   -- The output lies apart from the frame, whose bytes the `free` loses.
@@ -1334,12 +1334,12 @@ theorem callP_ct (c : PrivPChecked) {tsH tsG : List FnTable} {K : Nat} (hcK : c.
 
 section
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PrivPChecked) {K : Nat}
-  (h624 : 624 ≤ K) (hcK : c.stack ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
+  (h656 : 656 ≤ K) (hcK : c.stack ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
   (hv : ∀ s', (Enc.encK T Hs Gs).pre s' → ∃ t s'', Exec isa (encode f (ofIdx i) g) s' t s'' ∧
     abiPreserved s' s'' ∧ (Enc.encK T Hs Gs).post s' s'')
   (hct : ConstantTime isa (Enc.encK T Hs Gs).pre (Enc.encK T Hs Gs).pub (encode f (ofIdx i) g))
 
-include h624 hcK hv hct in
+include h656 hcK hv hct in
 theorem codeP_ct : RelCT isa (Two (ESP f g tsH tsG K i T Hs Gs)) (signCP f g c.name c.code) fun _ _ => True := by
   unfold signCP
   refine two_alloc (R := fun _ _ => True) ?_
@@ -1403,10 +1403,10 @@ theorem codeP_ct : RelCT isa (Two (ESP f g tsH tsG K i T Hs Gs)) (signCP f g c.n
         rw [List.mem_singleton.mp hr, j₁.x27, j₂.x27, h₁.1.2.1.idx, h₂.1.2.1.idx]⟩) (by taint_decide)
   · by_cases hij : i = j
     · subst hij
-      refine two_post ((enc_ct h624 hv hct).mono (fun _ _ => two_mono fun _ _ ⟨⟨s, h, z, j, y⟩, _⟩ =>
+      refine two_post ((enc_ct h656 hv hct).mono (fun _ _ => two_mono fun _ _ ⟨⟨s, h, z, j, y⟩, _⟩ =>
         ⟨s, h.1, z, j, y⟩) fun _ _ _ => trivial) fun a t ⟨⟨s, h, z, j, y⟩, _⟩ => ?_
       obtain ⟨b₁, b₂, l, -⟩ := eb_bounds h.1.1.1 z
-      exact WP.mono (encCall_ok h.1.1.1 h624 h.1.2.1 j y (by omega_using [l]) rfl b₁ b₂) fun t' h' => ⟨s, h, z, h'⟩
+      exact WP.mono (encCall_ok h.1.1.1 h656 h.1.2.1 j y (by omega_using [l]) rfl b₁ b₂) fun t' h' => ⟨s, h, z, h'⟩
     · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => hij h₁.2
   -- `encode`'s result.
   refine two_ite (fun a t₁ t₂ ⟨s₁, h₁, _, j₁⟩ ⟨s₂, h₂, _, j₂⟩ => by
@@ -1494,7 +1494,7 @@ theorem pubS_of {tsH tsG : List FnTable} {K : Nat} {s₁ s₂ : State}
     | 12, _ => exact a12.symm | 13, _ => exact a13.symm | 14, _ => exact a14.symm | 15, _ => exact a15.symm
     | n + 16, h => exact absurd h (by omega_using [])
 
-variable {vs : List MdHash} (hok : OK vs) (c : PrivChecked) {K : Nat} (h624 : 624 ≤ K) (hcK : c.stack ≤ K)
+variable {vs : List MdHash} (hok : OK vs) (c : PrivChecked) {K : Nat} (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
 /-- The tables of a state meeting the precondition: those of variants `w`
 and `w'` of `vs`. -/
@@ -1508,14 +1508,14 @@ theorem tabs_of {s : State} (hp : PreS (MdHashTable.AArch64.tables vs) (HashTabl
   obtain ⟨w', hw', rfl⟩ := List.mem_map.mp hT'
   exact ⟨w, hw, w', hw', hH, hG⟩
 
-include hok h624 hcK in
+include hok h656 hcK in
 theorem sign_correct (s : State) (h : (signCK vs K).pre s) :
     ∃ t s', Exec isa (signC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) s t s' ∧
       abiPreserved s s' ∧ (signCK vs K).post s s' := by
   have hp := preS_of h
   obtain ⟨w, hw, w', hw', hH, hG⟩ := tabs_of hp
   have E := esel_of hok hw hw' hp.hsy hp.hdl hH hG
-  obtain ⟨t, s', he, habi, hr⟩ := code_ok c h624 hcK hp E
+  obtain ⟨t, s', he, habi, hr⟩ := code_ok c h656 hcK hp E
   refine ⟨t, s', he, habi, ?_⟩
   sig_post [Spec.RsaPss.signMdTableContract, Spec.RsaPss.signMdTableSig, Spec.MdHashTable.param, Spec.MdHashTable.param,
     Spec.MdHashTable.wordCount, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.fns,
@@ -1534,7 +1534,7 @@ def EncGood (x : Nat × Tabs × Spec.Mgf1.Hash × Spec.Mgf1.Hash) : Prop :=
     ConstantTime isa (Enc.encK x.2.1 x.2.2.1 x.2.2.2).pre (Enc.encK x.2.1 x.2.2.1 x.2.2.2).pub
       (encode (MdHashTable.AArch64.fnsOf vs) (ofIdx x.1) (HashTable.AArch64.fnsOf vs))
 
-include hok h624 hcK in
+include hok h656 hcK in
 theorem sign_constantTime :
     ConstantTime isa (signCK vs K).pre (signCK vs K).pub
       (signC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) := by
@@ -1543,7 +1543,7 @@ theorem sign_constantTime :
         (MdHashTable.AArch64.tables vs) (HashTable.AArch64.tables vs) K x.1 x.2.1 x.2.2.1 x.2.2.2) s₁ s₂)
       fun x => ?_).mono (fun s₁ s₂ ⟨h₁, h₂, hpub⟩ => ?_) fun _ _ h => h)
   · by_cases hx : EncGood (vs := vs) x
-    · exact (code_ct c h624 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
+    · exact (code_ct c h656 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
     · exact RelCT.of_false fun _ _ h => hx h.1
   have p₁ := preS_of h₁
   have p₂ := preS_of h₂
@@ -1666,16 +1666,16 @@ theorem pubSP_of {tsH tsG : List FnTable} {K : Nat} {s₁ s₂ : State}
 
 theorem PubX.refl (s : State) : PubX s s := ⟨rfl, rfl, rfl⟩
 
-variable {vs : List MdHash} (hok : OK vs) (c : PrivPChecked) {K : Nat} (h624 : 624 ≤ K) (hcK : c.stack ≤ K)
+variable {vs : List MdHash} (hok : OK vs) (c : PrivPChecked) {K : Nat} (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
-include hok h624 hcK in
+include hok h656 hcK in
 theorem signP_correct (s : State) (h : (signPCK vs K).pre s) :
     ∃ t s', Exec isa (signCP (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) s t s' ∧
       abiPreserved s s' ∧ (signPCK vs K).post s s' := by
   obtain ⟨hp, hx⟩ := preSP_of h
   obtain ⟨w, hw, w', hw', hH, hG⟩ := tabs_of hp
   have E := esel_of hok hw hw' hp.hsy hp.hdl hH hG
-  obtain ⟨t, s', he, habi, hr⟩ := codeP_ok c h624 hcK hp hx E
+  obtain ⟨t, s', he, habi, hr⟩ := codeP_ok c h656 hcK hp hx E
   refine ⟨t, s', he, habi, ?_⟩
   sig_post [Spec.RsaPss.signPrecomputedMdTableContract, Spec.RsaPss.signPrecomputedMdTableSig,
     Spec.MdHashTable.param, Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.wordCount,
@@ -1685,7 +1685,7 @@ theorem signP_correct (s : State) (h : (signPCK vs K).pre s) :
   rw [E.hl, E.hD]
   exact hr
 
-include hok h624 hcK in
+include hok h656 hcK in
 theorem signP_constantTime :
     ConstantTime isa (signPCK vs K).pre (signPCK vs K).pub
       (signCP (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) := by
@@ -1694,7 +1694,7 @@ theorem signP_constantTime :
         (MdHashTable.AArch64.tables vs) (HashTable.AArch64.tables vs) K x.1 x.2.1 x.2.2.1 x.2.2.2) s₁ s₂)
       fun x => ?_).mono (fun s₁ s₂ ⟨h₁, h₂, hpub⟩ => ?_) fun _ _ h => h)
   · by_cases hx : EncGood (vs := vs) x
-    · exact (codeP_ct c h624 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
+    · exact (codeP_ct c h656 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
     · exact RelCT.of_false fun _ _ h => hx h.1
   obtain ⟨p₁, x₁⟩ := preSP_of h₁
   obtain ⟨p₂, x₂⟩ := preSP_of h₂

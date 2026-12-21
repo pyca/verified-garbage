@@ -5,6 +5,14 @@
 // gives.
 
 vg_rsa_pss_md5_check_encoding:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #336
 	ldr xzr, [sp]
 	add w5, w5, #0
@@ -633,5 +641,7 @@ vg_rsa_pss_md5_check_encoding:
 	ldr x28, [x16, #168]
 	ldr x30, [x16, #176]
 	add sp, sp, #336
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

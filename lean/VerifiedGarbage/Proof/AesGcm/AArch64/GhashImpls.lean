@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Fn
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Gather.Verified
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Stitch.Instances
 public import VerifiedGarbage.Proof.AesGcm.Rounds
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedArgs
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillN
@@ -2409,7 +2410,7 @@ namespace Scrubbed
 their code keeps what the cleanup does not clear, `vg_ghash`'s has no frames,
 and the frames of the others are within `stack` bytes. -/
 structure CallsOk (c : Calls) : Prop where
-  stack : c.stack = 3264 ∨ c.stack = 224
+  stack : c.stack = 3280 ∨ c.stack = 224
   gh : calleeSide c.callees.gh.code own = true
   ghDepth : c.callees.gh.code.aarch64Depth = 0
   ctr : calleeSide c.callees.ctr.code own = true
@@ -2691,13 +2692,6 @@ theorem viaS_scrubbed {sig : Sig} {post : sig.Post AArch64.abi.ptrBits} {c : Cal
     exact recordedEntrySL (.withFns .abi _) (.withFns .abi _) hloc (Impl.Scrub.AArch64.Clear.of_wf _)
       (Impl.Scrub.AArch64.Clear.of_keeps _) hvia he hok' ⟨by omega, hW.2.1, hW.2.2⟩ hd hside hrb (fun s₁ s₂ hp => hp.2) hk hsat
 
-/-- The precondition of a contract is satisfiable on
-both depths of the stack the implementations of `vg_sm4_ctr32` use. -/
-theorem stack_sat {K : Nat → Contract isa} {c : Calls} (hc : CallsOk c) {d : Nat}
-    (h₁ : ∃ s, (K (3264 + d)).pre s) (h₂ : ∃ s, (K (224 + d)).pre s) : ∃ s, (K (c.stack + d)).pre s := by
-  rcases hc.stack with h | h <;> rw [h]
-  exacts [h₁, h₂]
-
 /-- `vg_sm4_gcm_seal` as emitted, cleanup included. -/
 theorem seal_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.«seal» v.calls)
@@ -2756,29 +2750,67 @@ theorem streamVerify_scrubbed (v : GcmVariant) :
 theorem open_sat {n : Nat} (hn : n ≤ 2 ^ 20) : ∃ s, (Spec.Sm4.Gcm.openContract AArch64.abi n).pre s :=
   sat_argsOf [] (m := fun _ => 0) hn (by decide) (by decide +kernel) trivial
 
+open VG.Impl.Scrub.AArch64 in
+/-- Code, then its cleanup over `W` bytes of stack, in one frame or, from 4096 bytes on, two. -/
+theorem scrubbed_byW {e : Prog isa} {K : Contract isa} {W rb : Nat} (hv : Verified target e K) (hok : ScrubAllOk K W rb)
+    (hW : 0 < W ∧ W < 8176 ∧ W % 16 = 0) (hd : 16 * e.aarch64Depth ≤ W) (ha : AArch64.recAll (fun i => !i.writesDit) e = true)
+    (hsy : ∀ s₁ s₂, K.pub s₁ s₂ → ∀ n ∈ AArch64.Scrub.inames e, s₁.syms n = s₂.syms n) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    ∃ c, c = (if W < 4096 then scrubAllC W rb (Clear.of e) e else scrubAllLC W rb (Clear.of e) e) ∧
+      VerifiedScrubbed target c K rb ∧ 16 * c.aarch64Depth ≤ W ∧ AArch64.recAll (fun i => !i.writesDit) c = true ∧
+      ∀ n ∈ AArch64.Scrub.inames c, n ∈ AArch64.Scrub.inames e := by
+  refine ⟨_, rfl, ?_⟩
+  by_cases h : W < 4096
+  · rw [ite_eq_left h]
+    have hW' : 0 < W ∧ W < 4096 ∧ W % 16 = 0 := ⟨hW.1, h, hW.2.2⟩
+    exact ⟨⟨Verified.scrubAllC (Clear.of_wf _) hv hW' hrb hok,
+        noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW' hok.room hd ha hsy hrb,
+        (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllC ha hok.room hd⟩,
+      depth_scrubAllC hd, recAll_scrubAllC ha, fun n hn => by rwa [inames_scrubAllC] at hn⟩
+  · rw [ite_eq_right h]
+    have hW' : 4080 < W ∧ W < 8176 ∧ W % 16 = 0 := ⟨by omega, hW.2⟩
+    exact ⟨⟨Verified.scrubAllLC (Clear.of_wf _) hv hW' hrb hok,
+        noResidue_scrubAllLC (Clear.of_wf _) (Clear.of_keeps _) hv hW' hok.room hd ha hsy hrb,
+        (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllLC hW' ha hok.room hd⟩,
+      depth_scrubAllLC hW' hd, recAll_scrubAllLC hW'.1 ha, fun n hn => by
+        rwa [scrubAllLC, inames, inames_withRet, inames, inames_of_noIcall (noIcall_clearCode true _),
+          inames_of_noIcall (c := scrubTailL W) rfl, List.append_nil, List.append_nil] at hn⟩
+
 open VG.Proof.Sha3.AArch64 in
-/-- `vg_sm4_gcm_open` as emitted, cleanup included: its framed code made to
-call the implementation of `vg_ghash` by `d8`, called by `entryDS`, which
-copies its one stack argument. -/
+/-- `vg_sm4_gcm_open` as emitted, cleanup included: its framed code, below its frame record, made to
+call the implementation of `vg_ghash` by `d8`, called by `entryDS`; each copies the one stack argument. -/
 theorem open_scrubbed (v : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.Sm4Gcm.AArch64.Fn.«open» v.calls v.impl.ctrSuffix)
-      (Spec.Sm4.Gcm.openContract (AArch64.abi.withFns [v.calls.callees.gh.name]) (v.calls.stack + 816 + 16 * 1)) 32 := by
+      (Spec.Sm4.Gcm.openContract (AArch64.abi.withFns [v.calls.callees.gh.name]) (v.calls.stack + 848 + 16 * 1 + 32)) 32 := by
   have hc := v.callsOk
-  have hF := open_framed v.impl (CtrName.stack_cases v.ctr)
+  have hloc : EntryLocal AArch64.abi.ptrBits Spec.Sm4.Gcm.openSig (Curry.const (fun _ => True) _)
+      (Spec.Sm4.Gcm.openPost AArch64.abi.ptrBits) (some (Spec.Sm4.Gcm.openLeak AArch64.abi.ptrBits)) := by
+    exact ⟨fun vs m m' hl hb => Proof.Sm4Gcm.pre_local _ _ vs m m' hl hb.1,
+      fun vs m m' m₁ x hl hb _ _ => Proof.Sm4Gcm.openPost_local (pb := AArch64.abi.ptrBits) vs m m' m₁ x hl hb.1,
+      fun vs m m₁ m₂ x hl hb _ => Proof.Sm4Gcm.openPostOut_local _ vs m m₁ m₂ x hl hb,
+      fun g hg vs m m' hl hb _ => by
+        cases hg; exact Proof.Sm4Gcm.openLeak_local (pb := AArch64.abi.ptrBits) vs m m' hl hb.1⟩
   have hs := open_side hc
   have hW : 0 < v.calls.stack + 784 := Nat.add_pos_right _ (by decide)
   obtain ⟨hic, hv8⟩ := of_side hs hW
-  have hd : 16 * (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees)).aarch64Depth ≤
-      v.calls.stack + 784 := by
-    have h := hs
-    simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h.1.1.1.1.1.2
-  have hsat := stack_sat (K := fun st => Spec.Sm4.Gcm.openContract AArch64.abi st) (d := 784) hc
-    openFrameSat_pre openFrameSat_pre1008
-  have hsat' := open_sat (stack_le hc (k := 816) (by decide))
+  have hv8' : ∀ i ∈ instrs (Impl.Frame.AArch64.framedArgs 1 (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees))),
+      vclobbers i .v8 = false := fun i hi => by
+    simp only [Impl.Frame.AArch64.framedArgs, Impl.Frame.AArch64.framed, instrs, List.mem_append, List.mem_cons,
+      List.not_mem_nil, or_false] at hi
+    rcases hi with (rfl | rfl | (rfl | hi | hi) | rfl) | rfl <;> first | rfl | exact hv8 i hi | skip
+    exact (by decide : ∀ i ∈ Impl.Frame.AArch64.copyArgs (Impl.Frame.AArch64.argBytes 1) 1, vclobbers i .v8 = false) i hi
+  have hF : Verified AArch64.target (Impl.Frame.AArch64.framedArgs 1 (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees)))
+      (Spec.Sm4.Gcm.openContract AArch64.abi (v.calls.stack + 816)) :=
+    (open_framed v.impl (CtrName.stack_cases v.ctr)).framedArgs (ts := []) hloc rfl (by decide) (by decide) (by decide)
+      (open_sat (stack_le hc (k := 816) (by decide)))
+  have hd : 16 * (Impl.Frame.AArch64.framedArgs 1 (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees))).aarch64Depth ≤
+      v.calls.stack + 816 := by
+    rw [depth_framedArgs, Nat.mul_add]
+    exact Nat.add_le_add_right (depth_of_side hs) 32
+  have hdit := (recAll_framedArgs (k := 1) (by decide)).trans (keeps_of_side hs).2.2.1
+  have hsat' := open_sat (stack_le hc (k := 848) (by decide))
   have hD := Verified.viaDAt (L := [(v.calls.callees.gh.name, .v8)]) hF hic
-    (fun i hi p hp => by rw [List.mem_singleton.mp hp]; exact hv8 i hi)
-    (let ⟨s, hp, hd⟩ := Contract.d8_sat_of (n := v.calls.callees.gh.name) hsat
+    (fun i hi p hp => by rw [List.mem_singleton.mp hp]; exact hv8' i hi)
+    (let ⟨s, hp, hd⟩ := Contract.d8_sat_of (n := v.calls.callees.gh.name) (open_sat (stack_le hc (k := 816) (by decide)))
      ⟨s, hp, (D8_iff _ s).mp hd⟩)
   have hk : nStack Spec.Sm4.Gcm.openSig = 1 := by decide
   have h32 : Impl.Sha3.AArch64.frameDS 1 [(v.calls.callees.gh.name, VReg.v8)].length = 32 := by
@@ -2789,45 +2821,40 @@ theorem open_scrubbed (v : GcmVariant) :
     (Proof.Sm4Gcm.openPost_local (pb := AArch64.abi.ptrBits))
     (fun vs m m₁ m₂ x hlen _ _ hbf h => Proof.Sm4Gcm.openPostOut_local _ vs m m₁ m₂ x hlen hbf h)
     (by rw [hk, h32]; simp only [Nat.add_assoc, Nat.reduceAdd]; exact sat_withFns hsat') (hleak := Proof.Sm4Gcm.openLeak_local (pb := AArch64.abi.ptrBits))
-  have hb : v.calls.stack + 784 + Impl.Sha3.AArch64.frameDS 1 [(v.calls.callees.gh.name, VReg.v8)].length < 4096 := by
-    rw [h32]; rcases hc.stack with h | h <;> rw [h] <;> decide
-  have hS := scrubSide_entryDS (L := [(v.calls.callees.gh.name, .v8)])
-    (core := "vg_sm4_gcm_open_core" ++ v.impl.ctrSuffix) (k := 1) hs hW hb
-    (by simp only [AArch64.Scrub.wfB, Impl.Sha3.AArch64.clearDL, List.map_cons, List.map_nil]; decide)
   rw [hk, h32] at hE
-  rw [h32] at hS
-  simp only [List.map_cons, List.map_nil, Nat.add_assoc, Nat.reduceAdd] at hE hS
+  simp only [Nat.add_assoc, Nat.reduceAdd] at hE
   have hE' : Verified AArch64.target
       (Impl.Sha3.AArch64.entryDS [(v.calls.callees.gh.name, .v8)] ("vg_sm4_gcm_open_core" ++ v.impl.ctrSuffix) 1
         (Impl.Sha3.AArch64.Code.viaDAt [(v.calls.callees.gh.name, .v8)]
-          (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees))))
-      (Spec.Sm4.Gcm.openContract (AArch64.abi.withFns [v.calls.callees.gh.name]) (v.calls.stack + 816)) := hE
-  have hS' : scrubSide (Impl.Sha3.AArch64.entryDS [(v.calls.callees.gh.name, .v8)]
-        ("vg_sm4_gcm_open_core" ++ v.impl.ctrSuffix) 1
-        (Impl.Sha3.AArch64.Code.viaDAt [(v.calls.callees.gh.name, .v8)]
-          (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees))))
-      (v.calls.stack + 816) 32 (Impl.Sha3.AArch64.clearDL [(v.calls.callees.gh.name, .v8)])
-      [("", [⟨"", "", [v.calls.callees.gh.name], []⟩])] = true := hS
-  obtain ⟨hcl, -, hdit, -⟩ := keeps_of_side hS'
+          (Impl.Frame.AArch64.framedArgs 1 (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees)))))
+      (Spec.Sm4.Gcm.openContract (AArch64.abi.withFns [v.calls.callees.gh.name]) (v.calls.stack + 848)) := hE
   have hy : ∀ s₁ s₂, (AArch64.abi.withFns [v.calls.callees.gh.name]).pub s₁ s₂ → ∀ m ∈ AArch64.Scrub.inames
       (Impl.Sha3.AArch64.entryDS [(v.calls.callees.gh.name, .v8)] ("vg_sm4_gcm_open_core" ++ v.impl.ctrSuffix) 1
         (Impl.Sha3.AArch64.Code.viaDAt [(v.calls.callees.gh.name, .v8)]
-          (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees)))), s₁.syms m = s₂.syms m :=
+          (Impl.Frame.AArch64.framedArgs 1 (withStackArgScratch 784 1 (Impl.Sm4Gcm.AArch64.«open» v.calls.callees))))),
+      s₁.syms m = s₂.syms m :=
     fun s₁ s₂ hp m hm => by
       simp only [Impl.Sha3.AArch64.entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] at hm
       have := inames_viaDAt hic m hm
       simp only [List.map_cons, List.map_nil, List.mem_singleton] at this
       rw [this]
       exact hp.2 _ (List.mem_singleton_self _)
-  exact recordedF (.withFns .abi _)
-    (K := fun n => Spec.Sm4.Gcm.openContract (AArch64.abi.withFns [v.calls.callees.gh.name]) n)
-    (.of_bufs (Proof.Sm4Gcm.pre_local _ _) (Proof.Sm4Gcm.openPost_local (pb := AArch64.abi.ptrBits))
-      (fun vs m m₁ m₂ x hlen _ hb h => Proof.Sm4Gcm.openPostOut_local _ vs m m₁ m₂ x hlen hb h)
-      (Proof.Sm4Gcm.openLeak_local (pb := AArch64.abi.ptrBits)))
-    (verifiedScrubbed_ofSide hE' (scrubAllOk_withFns (Scrub.openOk _)) hS' (by omega) fun s₁ s₂ hp => hy s₁ s₂ (contract_pub hp))
-    (depth_scrubAll (depth_of_side hS')) (recordsOk_of_recAll (recAll_scrubAll hcl hdit))
-    (fun s₁ s₂ hp m hm => hy s₁ s₂ hp m (by rwa [inames_scrubAll] at hm))
-    (sat_withFns (open_sat (stack_le hc (k := 816 + 16 * 1) (by decide))))
+  obtain ⟨c, hce, hS, hdc, hac, hic'⟩ := scrubbed_byW (rb := 32) hE' (scrubAllOk_withFns (Scrub.openOk _))
+    (by rcases hc.stack with h | h <;> rw [h] <;> decide)
+    (by
+      rw [Impl.Sha3.AArch64.entryDS, Code.aarch64Depth, h32]
+      show 16 * (max 0 (max (Impl.Sha3.AArch64.Code.viaDAt _ _).aarch64Depth 0) + 32 / 16) ≤ _
+      rw [depth_viaDAt, Nat.zero_max, Nat.max_zero, Nat.mul_add]
+      exact Nat.add_le_add_right hd 32)
+    (AArch64.recAll_frame rfl (by
+      simp only [AArch64.recAll, Bool.and_eq_true]
+      exact ⟨rfl, recAll_viaDAt (fun _ _ => rfl) rfl hdit, rfl⟩) rfl)
+    (fun s₁ s₂ hp => hy s₁ s₂ (contract_pub hp)) (by decide)
+  rw [Impl.Sm4Gcm.AArch64.Fn.«open», Impl.Sm4Gcm.AArch64.Fn.viaD8S]
+  dsimp only
+  rw [← hce]
+  exact framedArgs_recordedF (d := 1) hloc hS hdc (recordsOk_of_recAll hac) (fun s₁ s₂ hp m hm => hy s₁ s₂ hp m (hic' m hm))
+    (open_sat (stack_le hc (k := 848 + 16 * 1 + 32) (by decide)))
 
 end VG.Proof.Sm4Gcm.AArch64
 

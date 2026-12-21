@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.AesGcm.AArch64.GhashImpls
 public import VerifiedGarbage.Proof.Framework.AArch64.PtrArg
-import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Framework.AArch64.FramedArgs
 import VerifiedGarbage.Proof.AesGcm.Local
 import VerifiedGarbage.Proof.AesGcm.Rounds
 import VerifiedGarbage.Proof.AesGcm.ScratchGather
@@ -93,7 +93,7 @@ theorem copy_implies : copyAArch64.Implies specContract :=
   ⟨fun _ h => copyPre_of_spec h, fun _ _ _ h => copyPost_of h, fun _ _ _ _ h => gatherPub_of h, copySat_pre (by decide)⟩
 
 theorem copySeal_verified (f : Fn) (hv : Verified target f.code calleeContract)
-    (hd : 16 * f.code.aarch64Depth ≤ 2672) : Verified target (copySeal f) specContract :=
+    (hd : 16 * f.code.aarch64Depth ≤ 2704) : Verified target (copySeal f) specContract :=
   Verified.of_correct (k := copyAArch64)
     (fun _ hs => let ⟨t, s', e, p⟩ := copySeal_wp f hv hd hs; ⟨t, s', e, p⟩)
     (copySeal_ct f hv hd) copy_implies
@@ -226,8 +226,8 @@ the frame released. -/
 theorem run_parts (f : Fn) (hv : Verified target f.code calleeContract)
     {s s' : State} {t : List Leak} (hs : copyPre s) (e : Exec isa (copySeal f) s t s') :
     ∃ c z tz y, AtCall s c ∧ Exec isa f.code (c.callEntry.withRegions (rdC s) (wrC s)) tz z ∧
-      y = (z.withRegions c.rd c.wr).write .x .x30 (z.mem.read (Bs s + BitVec.ofNat 64 2688) 8) ∧
-      y.sp = Bs s + BitVec.ofNat 64 2672 ∧ y.rd = s.rd ∧ y.wr = FR s :: s.wr ∧
+      y = (z.withRegions c.rd c.wr).write .x .x30 (z.mem.read (Bs s + BitVec.ofNat 64 2720) 8) ∧
+      y.sp = Bs s + BitVec.ofNat 64 2704 ∧ y.rd = s.rd ∧ y.wr = FR s :: s.wr ∧
       s' = released y := by
   have h := lay hs
   cases e with
@@ -257,7 +257,7 @@ theorem run_parts (f : Fn) (hv : Verified target f.code calleeContract)
   obtain ⟨-, he⟩ := Exec.det cx ep; subst he
   obtain ⟨_, c', cx', x6c, x7c, gc, z11, z12, z13, z14, z15, z16, z17, mc, spc, rdc, wrc, vc, fc1, fc2, fc3, fc4,
     dc, uc⟩ := prep_ok g (by
-      rw [hg.sp, Offset.add_ofNat_add_ofNat, hg.rd, hg.wr]; exact h.inArg 2704 (by decide) (by decide) _)
+      rw [hg.sp, Offset.add_ofNat_add_ofNat, hg.rd, hg.wr]; exact h.inArg 2736 (by decide) (by decide) _)
   obtain ⟨-, he⟩ := Exec.det cx cx'; subst he
   have at_call : AtCall s c := by
     refine ⟨hc, funext fun r => ?_, ?_, ?_, ?_, ?_⟩
@@ -298,7 +298,7 @@ theorem run_parts (f : Fn) (hv : Verified target f.code calleeContract)
   obtain ⟨-, hret⟩ := Option.ite_none_right_eq_some.mp hret
   cases hret
   -- The return address.
-  have hzsp : (z.withRegions c.rd c.wr).sp = Bs s + BitVec.ofNat 64 2672 := by
+  have hzsp : (z.withRegions c.rd c.wr).sp = Bs s + BitVec.ofNat 64 2704 := by
     simp only [State.withRegions_sp, hsp, State.withRegions_sp, State.callEntry_sp, hc.sp]
   cases er with
   | block hb' =>
@@ -450,10 +450,10 @@ theorem eMem_frame {s₁ s₂ : State} (ho : Outside 0 s₁ s₂) (pub : gatherP
 /-- The frame's bytes are outside the buffers. -/
 theorem fr_out {s : State} (l : Lay s) {x : Addr} (hx : (FR s).Contains x 1) :
     ∀ r ∈ s.rd ++ s.wr, ¬ r.Contains x 1 := by
-  have hs : (⟨Bs s, 2704⟩ : Region).Contains x 1 := stk_sub s 2672 32 (by decide) x hx
+  have hs : (⟨Bs s, 2736⟩ : Region).Contains x 1 := stk_sub s 2704 32 (by decide) x hx
   obtain ⟨rd, wr, kd, kt, nd, nt, ad, at_, dsd, dst, lsdt, dt, darg, targ, bk, bn, ba, bds, bl, barg, bd, bt, -⟩ :=
     l.pre
-  have sb : (stkR s) = ⟨Bs s, 2704⟩ := rfl
+  have sb : (stkR s) = ⟨Bs s, 2736⟩ := rfl
   intro r hr hc
   rw [rd, wr] at hr
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.cons_append,
@@ -470,22 +470,22 @@ theorem fr_out {s : State} (l : Lay s) {x : Addr} (hx : (FR s).Contains x 1) :
 
 /-- What the callee leaves of the frame: what the entry wrote. -/
 theorem frame_kept {s c z : State} {tz : List Leak} {f : Fn} (l : Lay s) (hc : Ready s c)
-    (hd : 16 * f.code.aarch64Depth ≤ 2672) (ez : Exec isa f.code (c.callEntry.withRegions (rdC s) (wrC s)) tz z)
+    (hd : 16 * f.code.aarch64Depth ≤ 2704) (ez : Exec isa f.code (c.callEntry.withRegions (rdC s) (wrC s)) tz z)
     {x : Addr} (hx : (FR s).Contains x 1) : z.mem x = eMem s x := by
   have fr := Exec.frameSp ez (by omega)
   simp only [State.withRegions_wr, State.withRegions_sp, State.withRegions_mem, State.callEntry_sp,
     State.callEntry_mem, hc.sp, hc.mem] at fr
-  have hd' : ¬ (dR s).Contains x 1 := fun h => l.bd x (stk_sub s 2672 32 (by decide) x hx) h
+  have hd' : ¬ (dR s).Contains x 1 := fun h => l.bd x (stk_sub s 2704 32 (by decide) x hx) h
   rw [fr x fun r hr hc' => ?_]
   · exact l.frame_gMem x fun r hr hc' => by simp only [List.mem_singleton] at hr; subst hr; exact hd' hc'
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with (rfl | rfl) | rfl
   · exact hd' hc'
-  · exact l.bt x (stk_sub s 2672 32 (by decide) x hx) hc'
-  · simp only [below, Gather.add_ofNat_sub_ofNat _ (show 16 * f.code.aarch64Depth ≤ 2672 from hd)] at hc'
-    have dj : Region.Disjoint ⟨Bs s + BitVec.ofNat 64 (2672 - 16 * f.code.aarch64Depth), 16 * f.code.aarch64Depth⟩
+  · exact l.bt x (stk_sub s 2704 32 (by decide) x hx) hc'
+  · simp only [below, Gather.add_ofNat_sub_ofNat _ (show 16 * f.code.aarch64Depth ≤ 2704 from hd)] at hc'
+    have dj : Region.Disjoint ⟨Bs s + BitVec.ofNat 64 (2704 - 16 * f.code.aarch64Depth), 16 * f.code.aarch64Depth⟩
         (FR s) :=
-      Offset.disjoint (Bs s) (d := 2672 - 16 * f.code.aarch64Depth) (n := 16 * f.code.aarch64Depth) (e := 2672)
+      Offset.disjoint (Bs s) (d := 2704 - 16 * f.code.aarch64Depth) (n := 16 * f.code.aarch64Depth) (e := 2704)
         (k := 32) (.inl (by omega)) (by omega) (by omega)
     exact dj x hc' hx
 
@@ -495,7 +495,7 @@ theorem callEntry_gpr_eq {c₁ c₂ : State} (hg : c₁.gpr = c₂.gpr) (hu : c�
 
 /-- `vg_aes_gcm_seal_gather_prepared`'s copy returns without secret residue. -/
 theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract) (hr : NoResidue f.code calleeContract 0)
-    (hd : 16 * f.code.aarch64Depth ≤ 2672) (hi : VG.AArch64.Scrub.inames f.code = []) :
+    (hd : 16 * f.code.aarch64Depth ≤ 2704) (hi : VG.AArch64.Scrub.inames f.code = []) :
     NoResidue (copySeal f) specContract 0 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp ho hu e₁ e₂
   have q₁ := copyPre_of_spec p₁
@@ -591,14 +591,14 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
         exact mout x (fun r hr hc => hx r (by simpa [hn₁] using hr) hc) hX
   have hu' : n₁.unknowns = n₂.unknowns := by
     simp only [hn₁, hn₂, State.withRegions, State.callEntry, cu]
-  have hA : Unreached X 2672 n₂ := by
+  have hA : Unreached X 2704 n₂ := by
     refine ⟨fun r hr x hc hX => nX x ⟨r, by simpa [hn₂] using hr, hc⟩ hX, ?_, fun x hx hX => ?_⟩
     · simp only [hn₂, State.withRegions_sp, State.callEntry_sp, A₂.ready.sp, ← hB]
       have := l₁.hBn
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     · obtain ⟨⟨r, hr, hc⟩, -⟩ := hX
       simp only [hn₂, State.withRegions_sp, State.callEntry_sp, A₂.ready.sp, ← hB, below,
-        Gather.add_ofNat_sub_ofNat _ (show 2672 ≤ 2672 by decide), Nat.sub_self, BitVec.add_zero] at hx
+        Gather.add_ofNat_sub_ofNat _ (show 2704 ≤ 2704 by decide), Nat.sub_self, BitVec.add_zero] at hx
       exact l₁.bl r hr x (Region.sub_prefix (by decide) x hx) hc
   obtain ⟨m', am', out⟩ := NoResidue.unreached hr hd (call_pre cp₁) (call_pre cp₂') hpub' ho' hu' hA ez₁ ez₂
   -- The callee's runs leave the same unknowns.
@@ -623,7 +623,7 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
       · exact hx _ (by rw [rd]; simp) hc
       · exact hx _ (by rw [rd]; simp) hc
       · exact hx _ (by rw [rd]; simp) hc
-      · exact hf (Offset.sub _ (show 2672 ≤ 2672 by decide) (by decide) x hc)
+      · exact hf (Offset.sub _ (show 2704 ≤ 2704 by decide) (by decide) x hc)
       · exact hx _ (by rw [wr]; simp) hc
       · exact hx _ (by rw [wr]; simp) hc
     have hX : ¬ X x := fun h => by
@@ -635,7 +635,7 @@ theorem copySeal_noResidue (f : Fn) (hv : Verified target f.code calleeContract)
       State.withMem_mem]
     exact (am' x hX).symm
   -- The return address.
-  have slot : z₁.mem.read (Bs s₁ + BitVec.ofNat 64 2688) 8 = z₂.mem.read (Bs s₂ + BitVec.ofNat 64 2688) 8 := by
+  have slot : z₁.mem.read (Bs s₁ + BitVec.ofNat 64 2720) 8 = z₂.mem.read (Bs s₂ + BitVec.ofNat 64 2720) 8 := by
     rw [← hB]
     exact Mem.read_congr fun i hi => fr _ (by
       rw [Offset.add_ofNat_add_ofNat]; exact Gather.contains_off _ (by omega) (by omega) (by omega))
@@ -697,10 +697,10 @@ theorem narrowed_rd {s : State} (h : copyPre s) :
   simp only [narrowed, State.withRegions_rd, h.1, narrowHead, List.cons_append]
   rfl
 
-/-- The stack of 2592 bytes the general path uses is within the 2704. -/
+/-- The stack of 2592 bytes the general path uses is within the 2736. -/
 theorem stk2592_sub (sp : Addr) :
-    Region.Sub ⟨sp - BitVec.ofNat 64 2592, 2592⟩ ⟨sp - BitVec.ofNat 64 2704, 2704⟩ := by
-  have e : sp - BitVec.ofNat 64 2592 = sp - BitVec.ofNat 64 2704 + BitVec.ofNat 64 112 := by
+    Region.Sub ⟨sp - BitVec.ofNat 64 2592, 2592⟩ ⟨sp - BitVec.ofNat 64 2736, 2736⟩ := by
+  have e : sp - BitVec.ofNat 64 2592 = sp - BitVec.ofNat 64 2736 + BitVec.ofNat 64 144 := by
     rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; congr 1
   rw [e]; exact Offset.sub_base _ (by decide)
 
@@ -1010,21 +1010,26 @@ theorem guard_hb {k₁ k₂ : Contract isa} (h₁ : ∀ s, specContract.pre s �
 /-- The depth, indirect calls and instructions of the callee,
 `vg_aes_gcm_seal_contiguous_prepared`. -/
 theorem contiguous_facts (g : GcmVariant) :
-    16 * (contiguous g.calls GhashWithImpl.aes.fn).code.aarch64Depth ≤ 2672 ∧
+    16 * (contiguous g.calls GhashWithImpl.aes.fn).code.aarch64Depth ≤ 2704 ∧
       Scrub.inames (contiguous g.calls GhashWithImpl.aes.fn).code = [] ∧
       recAll (fun i => !i.writesDit) (contiguous g.calls GhashWithImpl.aes.fn).code = true := by
   obtain ⟨hic, hd, hf⟩ := PreparedPw.select_facts (Contiguous.backendFacts g.impl GhashWithImpl.aes)
   rw [show g.calls = g.impl.calls from rfl]
-  refine and_assoc.mp ⟨?_, PreparedPw.noDit_withPtrArg hf⟩
-  simp only [contiguous, Prepare.sealContiguousCode, Impl.StackScratch.AArch64.withPtrArg, Code.aarch64Depth,
-    AArch64.Instr.frameUnits, Scrub.inames, Impl.StackScratch.AArch64.setPtrArgs, ← Nat.mul_max_mul_left,
-    Nat.max_le] at hd hic ⊢
-  exact ⟨by omega, by simpa using hic⟩
+  have hc : 16 * (Prepare.sealContiguousCode g.impl.calls GhashWithImpl.aes.fn).aarch64Depth ≤ 2672 ∧
+      Scrub.inames (Prepare.sealContiguousCode g.impl.calls GhashWithImpl.aes.fn) = [] := by
+    simp only [Prepare.sealContiguousCode, Impl.StackScratch.AArch64.withPtrArg, Code.aarch64Depth,
+      AArch64.Instr.frameUnits, Scrub.inames, Impl.StackScratch.AArch64.setPtrArgs, ← Nat.mul_max_mul_left,
+      Nat.max_le] at hd hic ⊢
+    exact ⟨by omega, by simpa using hic⟩
+  refine ⟨?_, hc.2, ?_⟩
+  · simp only [contiguous, depth_framedArgs, Nat.mul_add]
+    exact Nat.add_le_add_right hc.1 32
+  · exact (recAll_framedArgs (by decide)).trans (PreparedPw.noDit_withPtrArg hf)
 
 /-- That no instruction of the function writes PSTATE.DIT, and its depth. -/
 theorem sealGatherCode_side (g : GcmVariant) :
     recAll (fun i => !i.writesDit) (sealGatherCode g.calls GhashWithImpl.aes.fn) = true ∧
-      16 * (sealGatherCode g.calls GhashWithImpl.aes.fn).aarch64Depth ≤ 2704 := by
+      16 * (sealGatherCode g.calls GhashWithImpl.aes.fn).aarch64Depth ≤ 2736 := by
   obtain ⟨hd, -, hf⟩ := contiguous_facts g
   constructor
   · have hl : recAll (fun i => !i.writesDit) (DirectGather.longSeal g.calls) = true :=
@@ -1047,8 +1052,8 @@ open VG.Proof.AesGcm.AArch64 in
 /-- `vg_aes_gcm_seal_gather_prepared`, cleanup included, before the functions it calls save frame records. -/
 theorem sealGatherCode_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (sealGatherCode g.calls GhashWithImpl.aes.fn)
-      (Spec.Gcm.sealGatherPreparedContract AArch64.abi 2704 .narrow) 0 := by
-  have hS := PreparedPw.sealContiguousCode_scrubbed g
+      (Spec.Gcm.sealGatherPreparedContract AArch64.abi 2736 .narrow) 0 := by
+  have hS := PreparedPw.sealContiguousFramed_scrubbed g
   obtain ⟨hd, hi, hf⟩ := contiguous_facts g
   have hv : Verified target (contiguous g.calls GhashWithImpl.aes.fn).code calleeContract := hS.verified
   have hr : NoResidue (contiguous g.calls GhashWithImpl.aes.fn).code calleeContract 0 := hS.noResidue
@@ -1082,11 +1087,11 @@ open VG.Proof.AesGcm.AArch64 in
 /-- `vg_aes_gcm_seal_gather_prepared`, as emitted, cleanup included. -/
 theorem sealGatherPrepared_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (sealGatherPrepared g.calls GhashWithImpl.aes.fn)
-      (Spec.Gcm.sealGatherPreparedContract AArch64.abi (2704 + 16 * 1) .narrow) 0 := by
+      (Spec.Gcm.sealGatherPreparedContract AArch64.abi (2736 + 16 * 1 + 48) .narrow) 0 := by
   obtain ⟨-, hi, -⟩ := contiguous_facts g
   have hl := (PreparedPw.of_scrubSide (DirectGather.generalSide g.impl.callsOk) (by omega)).1
-  refine recorded .abi (AesGcm.sealGatherPrepared_local _) (sealGatherCode_scrubbed g)
-    (recordable_of (sealGatherCode_side g).2 (sealGatherCode_side g).1 ?_) (copySat_pre (by decide))
+  refine framedArgs_recorded (d := 1) (AesGcm.sealGatherPrepared_local _) (sealGatherCode_scrubbed g)
+    (recordable_of (sealGatherCode_side g).2 (sealGatherCode_side g).1 ?_) (copySat_pre (by decide)) rfl
   have h : Scrub.inames (sealGatherCode g.calls GhashWithImpl.aes.fn) = [] := by
     have hg : Scrub.inames SealGather.gather = [] := by lit_decide
     have hl' : Scrub.inames (DirectGather.longSeal g.calls) = [] := hl

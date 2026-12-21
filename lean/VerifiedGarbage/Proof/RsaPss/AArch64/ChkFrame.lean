@@ -52,8 +52,6 @@ abbrev aR (s : State) : Region := ⟨stackArgAddr s 0, 16⟩
 structure PreC (D : Nat) (tsH tsG : List FnTable) (s : State) : Prop where
   sp1 : chkStack ≤ s.sp.toNat
   sp2 : s.sp.toNat + 16 ≤ 2 ^ 64
-  tabH : ∃ T ∈ tsH, Abi.tableHeld 64 s.mem (stackArg s 0) (FnTable.words isa s T)
-  tabG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem (stackArg s 1) (FnTable.words isa s T)
   hsy : ((tsH.map (·.fns)).flatten ++ (tsG.map (·.fns)).flatten).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g
   hrd : s.rd = [dgR D s, emR s, tHR s, tGR s, aR s]
   hwr : s.wr = [sR s]

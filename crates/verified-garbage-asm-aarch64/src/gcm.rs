@@ -22,12 +22,13 @@ pub const VG_AES_GCM_SEAL_GATHER_PREPARED_AES_SHA3_FEATURES: verified_garbage_cp
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2800 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_gather_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xf94007e9,0xd34afd29
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xf94007e9,0xd34afd29
 cbnz x9, 20f
 .inst 0xd10083ff,0xf94003ff,0x910003f0,0xf9000a1e,0xf94017f1,0xf9000211,0xf9401bf1,0xf9000611
 .inst 0xf94013eb
@@ -65,7 +66,7 @@ cbnz x7, 23b
 bl {vg_aes_gcm_seal_contiguous_prepared_aes_sha3}
 .inst 0xf9400bfe,0x910083ff
 21:
-.inst 0xd65f03c0
+.inst 0x910083ff,0xa8c17bfd,0xd65f03c0
 20:
 .inst 0xd11083ff,0xf94003ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611,0xf9421bf1
 .inst 0xf9000a11,0x910083f1,0xf9000e11,0xf9400fe9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
@@ -368,12 +369,13 @@ pub const VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_SHA3_FEATURES: verified_garbag
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
 .inst 0xf9000a11,0xd100306a,0xd2800229,0xeb0900ab,0x9a8a212a
 cbz x10, 20f
 .inst 0xd11083ff,0xf94003ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611,0x910083f1
@@ -1308,7 +1310,7 @@ cbnz x10, 2194b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9105c3ff
 256:
 21:
-.inst 0x910083ff,0xd65f03c0
+.inst 0x910083ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_gcm_seal_batches_aes_sha3 = sym super::aes::vg_aes_gcm_seal_batches_aes_sha3::vg_aes_gcm_seal_batches_aes_sha3,
@@ -1338,12 +1340,13 @@ pub const VG_AES_GCM_OPEN_PREPARED_AES_SHA3_FEATURES: verified_garbage_cpu::Feat
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
 .inst 0xf9000a11,0xd11083ff,0xf94003ff,0x910003f0,0xf94213f1,0xf9000211,0xf94217f1,0xf9000611
 .inst 0xf9421bf1,0xf9000a11,0x910083f1,0xf9000e11,0xf9400fe9,0xa908d534,0xa909dd36,0xa90ae538
 .inst 0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64
@@ -2311,7 +2314,7 @@ b 2222f
 2269:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2269b
-.inst 0x3d80013f,0x3d80053f,0x911083ff,0x910083ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911083ff,0x910083ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -2341,18 +2344,20 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_AES_SHA3_FEATURES: verified_garbage_cpu::F
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1136 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` and `sha3` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared_aes_sha3(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf94003ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1
-.inst 0xf9000a11,0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd110c3ff,0xf94003ff,0x910003f0
-.inst 0xf9421bf1,0xf9000211,0xf9421ff1,0xf9000611,0xf94223f1,0xf9000a11,0xf94227f1,0xf9000e11
-.inst 0xf9422bf1,0xf9001211,0x9100c3f1,0xf9001611,0xf94017e9,0xa908d534,0xa909dd36,0xa90ae538
-.inst 0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64
-.inst 0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea
-.inst 0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd280000a,0xd344fca9
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xf94027f0,0xf9000ff0,0xd100c3ff,0xf94003ff,0x910003f0,0xf9401bf1
+.inst 0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11,0xf94027f1,0xf9000e11,0x91040011
+.inst 0xf9001211,0xd110c3ff,0xf94003ff,0x910003f0,0xf9421bf1,0xf9000211,0xf9421ff1,0xf9000611
+.inst 0xf94223f1,0xf9000a11,0xf94227f1,0xf9000e11,0xf9422bf1,0xf9001211,0x9100c3f1,0xf9001611
+.inst 0xf94017e9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133
+.inst 0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057
+.inst 0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c
+.inst 0xf9400bec,0xd280000a,0xd344fca9
 cbz x9, 20f
 .inst 0xd10040a9
 cbz x9, 21f
@@ -3373,7 +3378,7 @@ cbnz x10, 2294b
 2295:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2295b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0x9100c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0x9100c3ff,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -4258,12 +4263,13 @@ pub const VG_AES_GCM_SEAL_GATHER_PREPARED_AES_FEATURES: verified_garbage_cpu::Fe
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2800 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_gather_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xf94007e9,0xd34afd29
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xf94007e9,0xd34afd29
 cbnz x9, 20f
 .inst 0xd10083ff,0xf94003ff,0x910003f0,0xf9000a1e,0xf94017f1,0xf9000211,0xf9401bf1,0xf9000611
 .inst 0xf94013eb
@@ -4301,7 +4307,7 @@ cbnz x7, 23b
 bl {vg_aes_gcm_seal_contiguous_prepared_aes}
 .inst 0xf9400bfe,0x910083ff
 21:
-.inst 0xd65f03c0
+.inst 0x910083ff,0xa8c17bfd,0xd65f03c0
 20:
 .inst 0xd10c83ff,0xf94003ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611,0xf9419bf1
 .inst 0xf9000a11,0x910083f1,0xf9000e11,0xf9400fe9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
@@ -4577,12 +4583,13 @@ pub const VG_AES_GCM_SEAL_CONTIGUOUS_PREPARED_AES_FEATURES: verified_garbage_cpu
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
 .inst 0xf9000a11,0xd100306a,0xd2800229,0xeb0900ab,0x9a8a212a
 cbz x10, 20f
 .inst 0xd10c83ff,0xf94003ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611,0x910083f1
@@ -5519,7 +5526,7 @@ cbnz x10, 2194b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9105c3ff
 256:
 21:
-.inst 0x910083ff,0xd65f03c0
+.inst 0x910083ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_gcm_seal_batches_aes = sym super::aes::vg_aes_gcm_seal_batches_aes::vg_aes_gcm_seal_batches_aes,
@@ -5549,12 +5556,13 @@ pub const VG_AES_GCM_OPEN_PREPARED_AES_FEATURES: verified_garbage_cpu::Features 
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 848 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 880 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
 .inst 0xf9000a11,0xd10c83ff,0xf94003ff,0x910003f0,0xf94193f1,0xf9000211,0xf94197f1,0xf9000611
 .inst 0xf9419bf1,0xf9000a11,0x910083f1,0xf9000e11,0xf9400fe9,0xa908d534,0xa909dd36,0xa90ae538
 .inst 0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64
@@ -6084,7 +6092,7 @@ b 297f
 2148:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2148b
-.inst 0x3d80013f,0x3d80053f,0x910c83ff,0x910083ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910c83ff,0x910083ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -6112,18 +6120,20 @@ pub const VG_AES_GCM_OPEN_TO_PREPARED_AES_FEATURES: verified_garbage_cpu::Featur
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 880 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 928 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared_aes(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf94003ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1
-.inst 0xf9000a11,0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd10cc3ff,0xf94003ff,0x910003f0
-.inst 0xf9419bf1,0xf9000211,0xf9419ff1,0xf9000611,0xf941a3f1,0xf9000a11,0xf941a7f1,0xf9000e11
-.inst 0xf941abf1,0xf9001211,0x9100c3f1,0xf9001611,0xf94017e9,0xa908d534,0xa909dd36,0xa90ae538
-.inst 0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64
-.inst 0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea
-.inst 0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd280000a,0xd344fca9
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xf94027f0,0xf9000ff0,0xd100c3ff,0xf94003ff,0x910003f0,0xf9401bf1
+.inst 0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11,0xf94027f1,0xf9000e11,0x91040011
+.inst 0xf9001211,0xd10cc3ff,0xf94003ff,0x910003f0,0xf9419bf1,0xf9000211,0xf9419ff1,0xf9000611
+.inst 0xf941a3f1,0xf9000a11,0xf941a7f1,0xf9000e11,0xf941abf1,0xf9001211,0x9100c3f1,0xf9001611
+.inst 0xf94017e9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133
+.inst 0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057
+.inst 0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c
+.inst 0xf9400bec,0xd280000a,0xd344fca9
 cbz x9, 20f
 .inst 0xd10040a9
 cbz x9, 21f
@@ -6715,7 +6725,7 @@ cbnz x10, 2172b
 2173:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2173b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910cc3ff,0x9100c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910cc3ff,0x9100c3ff,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -7035,11 +7045,12 @@ cbnz x10, 20b
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 2800 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_gather_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xf94007e9,0xd34afd29
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xf94007e9,0xd34afd29
 cbnz x9, 20f
 .inst 0xd10083ff,0xf94003ff,0x910003f0,0xf9000a1e,0xf94017f1,0xf9000211,0xf9401bf1,0xf9000611
 .inst 0xf94013eb
@@ -7077,7 +7088,7 @@ cbnz x7, 23b
 bl {vg_aes_gcm_seal_contiguous_prepared}
 .inst 0xf9400bfe,0x910083ff
 21:
-.inst 0xd65f03c0
+.inst 0x910083ff,0xa8c17bfd,0xd65f03c0
 20:
 .inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0xf9451bf1
 .inst 0xf9000a11,0x910083f1,0xf9000e11,0xf9400fe9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
@@ -7350,11 +7361,12 @@ b 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
 .inst 0xf9000a11,0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611
 .inst 0x910083f1,0xf9000a11,0xf9400be9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c
 .inst 0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666
@@ -7541,7 +7553,7 @@ bl {vg_aes_ctr32_to_neon}
 250:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 250b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_to_neon = sym super::aes::vg_aes_ctr32_to_neon::vg_aes_ctr32_to_neon,
@@ -7563,11 +7575,12 @@ cbnz x10, 250b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10083ff,0xf94003ff,0x910003f0,0xf94013f1,0xf9000211,0xf94017f1,0xf9000611,0x91040011
 .inst 0xf9000a11,0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611
 .inst 0x910083f1,0xf9000a11,0xf9400be9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c
 .inst 0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666
@@ -7888,7 +7901,7 @@ b 21f
 291:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 291b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910083ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
@@ -7911,18 +7924,19 @@ cbnz x10, 291b
 /// * `dst_len` must equal `len`.
 /// * `*ctx` must have the prepared format written by `vg_aes_gcm_prepare` (not the format of `vg_aes_gcm_init_precomputed`).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 2672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 2720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_prepared(ctx: *const [u64; 49], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd100c3ff,0xf94003ff,0x910003f0,0xf9401bf1,0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1
-.inst 0xf9000a11,0xf94027f1,0xf9000e11,0x91040011,0xf9001211,0xd128c3ff,0xf94003ff,0x910003f0
-.inst 0xf9451bf1,0xf9000211,0xf9451ff1,0xf9000611,0xf94523f1,0xf9000a11,0xf94527f1,0xf9000e11
-.inst 0x9100c3f1,0xf9001211,0xf94013e9,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c
-.inst 0xf9004133,0x91000133,0x91004274,0x91000015,0x91000036,0xf9006e64,0xf9007265,0xf9007666
-.inst 0xf9007a67,0x91000057,0x91000078,0x9100007a,0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea
-.inst 0xf9007e6a,0x9100015c,0xf9400bec,0xd100138a,0xd28001a9,0xeb09014a,0xd2800009,0xd280002a
-.inst 0x9a8a2129
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xf94027f0,0xf9000ff0,0xd100c3ff,0xf94003ff,0x910003f0,0xf9401bf1
+.inst 0xf9000211,0xf9401ff1,0xf9000611,0xf94023f1,0xf9000a11,0xf94027f1,0xf9000e11,0x91040011
+.inst 0xf9001211,0xd128c3ff,0xf94003ff,0x910003f0,0xf9451bf1,0xf9000211,0xf9451ff1,0xf9000611
+.inst 0xf94523f1,0xf9000a11,0xf94527f1,0xf9000e11,0x9100c3f1,0xf9001211,0xf94013e9,0xa908d534
+.inst 0xa909dd36,0xa90ae538,0xa90bed3a,0xa90cf93c,0xf9004133,0x91000133,0x91004274,0x91000015
+.inst 0x91000036,0xf9006e64,0xf9007265,0xf9007666,0xf9007a67,0x91000057,0x91000078,0x9100007a
+.inst 0xd280001b,0xf94003ea,0xf900a26a,0xf9400fea,0xf9007e6a,0x9100015c,0xf9400bec,0xd100138a
+.inst 0xd28001a9,0xeb09014a,0xd2800009,0xd280002a,0x9a8a2129
 cbz x9, 20f
 .inst 0xd344ff8d
 cbz x13, 22f
@@ -8277,7 +8291,7 @@ cbnz x10, 2104b
 2105:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 2105b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0x9100c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9128c3ff,0x9100c3ff,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,

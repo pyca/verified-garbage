@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipeConsts
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFill
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedArgs
 public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
@@ -276,6 +277,29 @@ theorem pub_fnsA_mk {sig : Sig} {wa : Bool} {A : Abi isa} {pre : Curry (sig.word
     cases leak with
     | none => exact ⟨⟨h.1, hn⟩, h.2⟩
     | some f => exact ⟨⟨⟨h.1.1, hn⟩, h.1.2⟩, h.2⟩
+
+/-- `framedArgs_recorded` for a function that calls functions through pointers which are addresses of functions the
+contract gives (`Abi.withFns`). -/
+theorem framedArgs_recordedF {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {f : String} {fs : List String}
+    {c : Prog isa} {skip : List String} {stack rb d k : Nat} (hloc : EntryLocal abi.ptrBits sig pre post leak)
+    (h : VerifiedScrubbed target c (sig.contract (abi.withFns (f :: fs)) pre post wa stack leak) rb)
+    (hd : 16 * c.aarch64Depth ≤ stack) (hn : recordsOk c = true)
+    (hy : ∀ s₁ s₂, (abi.withFns (f :: fs)).pub s₁ s₂ → ∀ n ∈ Scrub.inames c, s₁.syms n = s₂.syms n)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + 16 * d + argDrop k) leak).pre s)
+    (hk : k = (sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide) (hk' : k < 2000 := by decide)
+    (hpub : stackPub sig = true := by decide) :
+    VerifiedScrubbed target (Impl.Frame.AArch64.framedArgs k (Impl.Frame.AArch64.recordCalls d c skip))
+      (sig.contract (abi.withFns (f :: fs)) pre post wa (stack + 16 * d + argDrop k) leak) rb := by
+  have hl : LocalContract (abi.withFns (f :: fs)) sig fun n => sig.contract (abi.withFns (f :: fs)) pre post wa n leak :=
+    ⟨pre, post, wa, leak, fun _ => rfl, hloc⟩
+  have h := recordedF (d := d) (skip := skip) (.withFns .abi _) hl h hd hn hy
+    (RecAbi.abi.stackMono (Nat.le_add_right _ _) hsat)
+  exact framedArgs_keptP (ts := []) (P := (sig.contract (abi.withFns (f :: fs)) pre post wa (stack + 16 * d) leak).pub)
+    (P' := (sig.contract (abi.withFns (f :: fs)) pre post wa (stack + 16 * d + argDrop k) leak).pub) h
+    (fun s₁ s₂ hp => ⟨(pub_fnsA hp).1, fun hq => pub_fnsA_mk hq (pub_fnsA hp).2⟩) hloc rfl
+    (fun s₁ s₂ hp n hn => hy s₁ s₂ (AArch64.Scrub.contract_pub hp) n (by rwa [recordCalls_inames] at hn))
+    (by have := recordCalls_depth₁ (skip := skip) d c; omega_using [this, hd]) hk h0 hk' hpub hsat
 
 /-- A contract under `A.withFns` is satisfiable where that under `A` is. -/
 theorem sat_fnsA {sig : Sig} {A : Abi isa} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}

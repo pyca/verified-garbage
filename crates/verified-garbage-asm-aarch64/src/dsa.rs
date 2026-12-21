@@ -61,18 +61,20 @@ b 21f
 /// * The exact key bytes must satisfy validatePrivateKeyBytes p_len q_len key = true. A successful vg_dsa_validate_private_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * Provide fresh independent random octets; never reuse a completed signing tape for another signature.
 /// * `out`, `used` and `scratch` must not overlap each other, `key`, `digest`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 368 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10403ff,0xf94003ff,0x9100a3ef,0xf90001e0,0x9100c3ef,0xf90001e1,0x9100e3ef,0xf90001e2
-.inst 0x910103ef,0xf90001e3,0x910123ef,0xf90001e4,0x910143ef,0xf90001e5,0x910163ef,0xf90001e6
-.inst 0x910183ef,0xf90001e7,0x9103a3ef,0xf90001fe,0x8b050064,0x9102a3ef,0xf90001e4,0xd2800000
-.inst 0x910243ef,0xf90001e0,0xd2800100,0x910263ef,0xf90001e0,0xf94083e0,0x9101a3ef,0xf90001e0
-.inst 0xf94087e0,0x9101c3ef,0xf90001e0,0xf9408be0,0x9101e3ef,0xf90001e0,0xf9408fe0,0x910203ef
-.inst 0xf90001e0,0xf94093e0,0x910223ef,0xf90001e0,0xd2800000,0x910323ef,0xf90001e0,0x910343ef
-.inst 0xf90001e0,0x910363ef,0xf90001e0,0x910383ef,0xf90001e0,0xf94057ec,0xf9402fe9,0x91000181
-.inst 0x9100012d,0xd2800008,0xd280000a
+        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf94023f0,0xf90003f0,0xf94027f0,0xf90007f0
+.inst 0xf9402bf0,0xf9000bf0,0xf9402ff0,0xf9000ff0,0xf94033f0,0xf90013f0,0xd10403ff,0xf94003ff
+.inst 0x9100a3ef,0xf90001e0,0x9100c3ef,0xf90001e1,0x9100e3ef,0xf90001e2,0x910103ef,0xf90001e3
+.inst 0x910123ef,0xf90001e4,0x910143ef,0xf90001e5,0x910163ef,0xf90001e6,0x910183ef,0xf90001e7
+.inst 0x9103a3ef,0xf90001fe,0x8b050064,0x9102a3ef,0xf90001e4,0xd2800000,0x910243ef,0xf90001e0
+.inst 0xd2800100,0x910263ef,0xf90001e0,0xf94083e0,0x9101a3ef,0xf90001e0,0xf94087e0,0x9101c3ef
+.inst 0xf90001e0,0xf9408be0,0x9101e3ef,0xf90001e0,0xf9408fe0,0x910203ef,0xf90001e0,0xf94093e0
+.inst 0x910223ef,0xf90001e0,0xd2800000,0x910323ef,0xf90001e0,0x910343ef,0xf90001e0,0x910363ef
+.inst 0xf90001e0,0x910383ef,0xf90001e0,0xf94057ec,0xf9402fe9,0x91000181,0x9100012d,0xd2800008
+.inst 0xd280000a
 20:
 .inst 0x39400023
 cbz x8, 21f
@@ -173,7 +175,7 @@ bl {vg_clear_regs}
 228:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 228b
-.inst 0x910403ff,0xd65f03c0
+.inst 0x910403ff,0x9100c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
@@ -901,16 +903,17 @@ bl {vg_clear_regs}
 /// * scratch_len must be at least 64*p_len + 1024 words; destroy scratch after use.
 /// * Caller must assure domain validity and supply fresh independent random bytes.
 /// * `out`, `used` and `scratch` must not overlap each other, `params`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10403ff,0xf94003ff,0x9100a3ef,0xf90001e0,0x9100c3ef,0xf90001e1,0x9100e3ef,0xf90001e2
-.inst 0x910103ef,0xf90001e3,0x910123ef,0xf90001e4,0x910143ef,0xf90001e5,0x910163ef,0xf90001e6
-.inst 0x9101c3ef,0xf90001e7,0x9103a3ef,0xf90001fe,0x8b050064,0x9102a3ef,0xf90001e4,0xd2800000
-.inst 0x910243ef,0xf90001e0,0x910303ef,0xf90001e0,0xf94083e0,0x9101e3ef,0xf90001e0,0xf94087e0
-.inst 0x910203ef,0xf90001e0,0xf9408be0,0x910223ef,0xf90001e0,0xf94023e0,0xf94027e1,0xf9402be2
-.inst 0xf9402fe3,0xf94043e4,0xf94047e5
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9401bf0,0xf90003f0,0xf9401ff0,0xf90007f0
+.inst 0xf94023f0,0xf9000bf0,0xd10403ff,0xf94003ff,0x9100a3ef,0xf90001e0,0x9100c3ef,0xf90001e1
+.inst 0x9100e3ef,0xf90001e2,0x910103ef,0xf90001e3,0x910123ef,0xf90001e4,0x910143ef,0xf90001e5
+.inst 0x910163ef,0xf90001e6,0x9101c3ef,0xf90001e7,0x9103a3ef,0xf90001fe,0x8b050064,0x9102a3ef
+.inst 0xf90001e4,0xd2800000,0x910243ef,0xf90001e0,0x910303ef,0xf90001e0,0xf94083e0,0x9101e3ef
+.inst 0xf90001e0,0xf94087e0,0x910203ef,0xf90001e0,0xf9408be0,0x910223ef,0xf90001e0,0xf94023e0
+.inst 0xf94027e1,0xf9402be2,0xf9402fe3,0xf94043e4,0xf94047e5
 bl {vg_dsa_check_parameters}
 .inst 0xf94077fe,0x2a000000
 cbz x0, 20f
@@ -1003,7 +1006,7 @@ bl {vg_clear_regs}
 224:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 224b
-.inst 0x910403ff,0xd65f03c0
+.inst 0x910403ff,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,

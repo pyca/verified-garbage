@@ -5,6 +5,40 @@
 // gives.
 
 vg_rsa_pkcs1_sign_precomputed:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #128
+	ldr xzr, [sp]
+	ldr x16, [sp, #144]
+	str x16, [sp, #0]
+	ldr x16, [sp, #152]
+	str x16, [sp, #8]
+	ldr x16, [sp, #160]
+	str x16, [sp, #16]
+	ldr x16, [sp, #168]
+	str x16, [sp, #24]
+	ldr x16, [sp, #176]
+	str x16, [sp, #32]
+	ldr x16, [sp, #184]
+	str x16, [sp, #40]
+	ldr x16, [sp, #192]
+	str x16, [sp, #48]
+	ldr x16, [sp, #200]
+	str x16, [sp, #56]
+	ldr x16, [sp, #208]
+	str x16, [sp, #64]
+	ldr x16, [sp, #216]
+	str x16, [sp, #72]
+	ldr x16, [sp, #224]
+	str x16, [sp, #80]
+	ldr x16, [sp, #232]
+	str x16, [sp, #88]
+	ldr x16, [sp, #240]
+	str x16, [sp, #96]
+	ldr x16, [sp, #248]
+	str x16, [sp, #104]
+	ldr x16, [sp, #256]
+	str x16, [sp, #112]
 	sub sp, sp, #1152
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -100,10 +134,26 @@ vg_rsa_pkcs1_sign_precomputed:
 	str q31, [x9, #32]
 	add sp, sp, #4080
 	add sp, sp, #320
+	add sp, sp, #128
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	ldr x16, [sp, #64]
+	str x16, [sp, #0]
+	ldr x16, [sp, #72]
+	str x16, [sp, #8]
+	ldr x16, [sp, #80]
+	str x16, [sp, #16]
+	ldr x16, [sp, #88]
+	str x16, [sp, #24]
+	ldr x16, [sp, #96]
+	str x16, [sp, #32]
 	ldr x8, [sp, #0]
 	sub x8, x8, x1
 	cbnz x8, 20f
@@ -195,10 +245,26 @@ vg_rsa_pkcs1_verify_precomputed:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2144
+	add sp, sp, #48
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	ldr x16, [sp, #64]
+	str x16, [sp, #0]
+	ldr x16, [sp, #72]
+	str x16, [sp, #8]
+	ldr x16, [sp, #80]
+	str x16, [sp, #16]
+	ldr x16, [sp, #88]
+	str x16, [sp, #24]
+	ldr x16, [sp, #96]
+	str x16, [sp, #32]
 	ldr x8, [sp, #0]
 	sub x8, x8, x3
 	cbnz x8, 20f
@@ -334,5 +400,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2144
+	add sp, sp, #48
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.MdHashTable.AArch64
 public import VerifiedGarbage.Impl.RsaPss.AArch64.Encoding
 public import VerifiedGarbage.Impl.RsaOaep.AArch64.Fn
-public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 
 /-! # RSASSA-PSS with a precomputed key on AArch64: the functions as emitted
 
@@ -37,7 +37,7 @@ def mdFns (hs : List Hash) : MdFns :=
   ⟨hs.map fun h => (h.initN, h.initC), hs.map fun h => (h.compN, h.compC),
     hs.map fun h => (digestName h.P, Impl.MdHashTable.AArch64.digest h.P)⟩
 
-/-- `vg_rsa_pss_sign_precomputed`'s code, cleanup included, without frame records. -/
+/-- `vg_rsa_pss_sign_precomputed`'s code, cleanup included, before the function is put in its frame. -/
 def signCP.body (hs : List Hash) (c : Crt) : Prog isa :=
   scrubOfC 3584 32 (AArch64.signCP (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) c.privPName c.privP)
 
@@ -46,14 +46,18 @@ def signCP.body (hs : List Hash) (c : Crt) : Prog isa :=
 private-key operation: its frame of 336 bytes over the 3248 of
 `vg_rsa_private_checked_precomputed`. -/
 def signCP (hs : List Hash) (c : Crt) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 4 (signCP.body hs c)
+  Impl.Frame.AArch64.framedArgs 18 (Impl.Frame.AArch64.recordCalls 4 (signCP.body hs c))
 
-/-- `vg_rsa_pss_verify_precomputed`'s code, cleanup included, without frame records. -/
+/-- `vg_rsa_pss_verify_precomputed`'s code in its frame, cleanup included,
+without the frame records of the functions it calls. The cleanup, which calls
+nothing, follows the frame, whose copies of the arguments it zeroes. -/
 def verifyC.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubOfC 960 32 (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub)
+  scrubOfC 1072 32 (Impl.Frame.AArch64.framedArgs 8
+    (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub))
 
 /-- `vg_rsa_pss_verify_precomputed`, calling the public-key operation `pub`:
-its frame of 336 bytes over the 624 its callees use. -/
+its frame of 336 bytes over the 656 its callees use, and 80 bytes for its
+frame record and the copies of its arguments. -/
 def verifyC (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
   Impl.Frame.AArch64.recordCalls 2 (verifyC.body hs pubName pub)
 

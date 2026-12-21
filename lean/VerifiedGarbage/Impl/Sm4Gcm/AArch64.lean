@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.AesGcm.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sm4.AArch64.Ctr32
 public import VerifiedGarbage.Impl.Sm4.AArch64.Sm4e.Modes
 public import VerifiedGarbage.Impl.Sm4.AArch64.Serial.Key
@@ -24,7 +25,7 @@ They differ from AES-GCM's in what they call and where:
   (bytes 128–143); there is no number of rounds, and `x22` is unused.
 * `vg_sm4_ctr32` takes `(schedule = x0, counter = x1, data = x2, n = x3)`, and
   `vg_sm4_expand_key` `(key = x0, schedule = x1)`: the first keeps its working
-  space in a frame on the stack below ours (at most 3264 bytes), the second
+  space in a frame on the stack below ours (at most 3280 bytes), the second
   has none, and neither takes working space from us.
 * So the working space `W` is 768 bytes: AES-GCM's layout up to `vg_ghash`'s
   256 bytes at `W + 512`.
@@ -39,8 +40,9 @@ open VG.Impl.AesGcm.AArch64 (Fn mov ptr imm tO uO aadO alenO dataO lenO tlO scrO
   minK xorB xor j012 initState cmp tagIn tagOut tagLenOk fo textArgs verRet)
 
 /-- `vg_sm4_ctr32`'s code in the baseline ISA, with its working space on the
-stack. -/
-def ctrCode : Prog isa := Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 Impl.Sm4.AArch64.ctr32
+stack, below its frame record. -/
+def ctrCode : Prog isa :=
+  Impl.Frame.AArch64.framed (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 Impl.Sm4.AArch64.ctr32)
 
 /-- `vg_sm4_ctr32_sm4`'s code, with the Armv8 SM4 instructions and its working
 space on the stack. -/

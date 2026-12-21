@@ -25,11 +25,14 @@
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_argon2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ff3,0xf81f0ff4,0xf81f0ff5,0xf81f0ff6,0xf81f0ff7,0xf81f0ff8,0xf81f0ffe,0xd10443ff
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0xf94033f0,0xf90003f0,0xf94037f0,0xf90007f0
+.inst 0xf9403bf0,0xf9000bf0,0xf9403ff0,0xf9000ff0,0xf94043f0,0xf90013f0,0xf94047f0,0xf90017f0
+.inst 0xf9404bf0,0xf9001bf0,0xf9404ff0,0xf9001ff0,0xf94053f0,0xf90023f0,0xf94057f0,0xf90027f0
+.inst 0xf81f0ff3,0xf81f0ff4,0xf81f0ff5,0xf81f0ff6,0xf81f0ff7,0xf81f0ff8,0xf81f0ffe,0xd10443ff
 .inst 0xf94003ff,0x910003f3,0xf940c3e8,0xf9006268,0xf940c7e8,0xf9006668,0xf940cbe8,0xf9006a68
 .inst 0xf940cfe8,0xf9006e68,0xf940d3e8,0xf9007268,0xf940d7e8,0xf9007668,0xf940dbe8,0xf9007a68
 .inst 0xf940dfe8,0xf9007e68,0xf940e3e8,0xf9008268,0xf940e7e8,0xf9008668,0x2a000000,0x2a0500a5
@@ -341,13 +344,13 @@ cbnz x14, 230b
 .inst 0xf9407660,0xd2808001,0xf9408262,0xf9408663,0xf9407e64
 bl {vg_argon2_hprime}
 .inst 0x910443ff,0xf84107fe,0xf84107f8,0xf84107f7,0xf84107f6,0xf84107f5,0xf84107f4,0xf84107f3
-.inst 0x910003c9
+.inst 0x910143ff,0xa8c17bfd,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10643ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ca
+.inst 0x9100013e,0xd2800000,0xd107c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28000ea
 232:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 232b
-.inst 0x3d80013f,0x910643ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9107c3ff,0xd65f03c0
 .p2align 6",
         vg_blake2b_init = sym super::blake2b::vg_blake2b_init,
         vg_blake2b_update_scratch = sym super::blake2b::vg_blake2b_update_scratch::vg_blake2b_update_scratch,

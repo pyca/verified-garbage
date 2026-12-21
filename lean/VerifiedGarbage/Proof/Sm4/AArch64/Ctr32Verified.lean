@@ -2,7 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Sm4.Ctr32Scratch
 public import VerifiedGarbage.Proof.Sm4.AArch64.ModeCore
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 public import VerifiedGarbage.Impl.Sm4.AArch64.Ctr32
 public import VerifiedGarbage.Proof.Modes.Ctr32
 import VerifiedGarbage.Proof.Sm4.AArch64.Link
@@ -208,5 +210,13 @@ theorem ctr32_framed :
     (n := 408) (post := Proof.Sm4.ctr32Post AArch64.abi.ptrBits) (wa := true) (stack := 0)
     (bytes := 3264) ctr32_verified
     (by decide) (by decide) (by decide) (Proof.Sm4.ctr32PostOut_local _) ctr32FrameSat_pre
+
+/-- `ctr32_framed`, below a frame record. -/
+theorem ctr32_recorded :
+    Verified AArch64.target (Impl.Frame.AArch64.framed (Impl.StackScratch.AArch64.withStackScratchWiped 3264 .x4 408 ctr32))
+      (Proof.Sm4.ctr32Contract AArch64.abi (3264 + 16)) :=
+  AArch64.Verified.framed .abi (post := Proof.Sm4.ctr32Post AArch64.abi.ptrBits) ctr32_framed (by decide)
+    (FrameAbi.abi.kept_of_out (by decide) fun vs m m₁ m₂ x hlen _ hb h => Proof.Sm4.ctr32PostOut_local _ vs m m₁ m₂ x hlen hb h)
+    (by implies_sat [Proof.Sm4.ctr32Contract, Proof.Sm4.ctr32Sig, AArch64.abi, AArch64.argRegs] [ctr32FrameSat] using ctr32FrameSat)
 
 end VG.Proof.Sm4.AArch64

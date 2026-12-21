@@ -116,9 +116,9 @@ theorem pubArgsC_ok {tsH tsG : List FnTable} {K : Nat} {s u : State} (hp : PreV 
 
 section
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PdChecked) {K : Nat}
-  (h624 : 624 ≤ K) (hcK : c.stack ≤ K)
+  (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
-include h624 hcK in
+include h656 hcK in
 /-- After the check of the modulus' first byte: the public operation, the
 check of the encoding, and the AND. -/
 theorem main_ok {s u : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
@@ -134,7 +134,7 @@ theorem main_ok {s u : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs G
   refine WP.seq (WP.mono_syms (call_ok c hp hcK ht) fun t₂ ht₂ sy₂ => ?_)
   refine WP.seq (WP.mono_syms (chkArgs_ok hp h0 ht₂) fun t₃ ht₃ sy₃ => ?_)
   refine WP.seq (byIdx_wp E.mem (fun j hj => by unfold idxs at hj; simp at hj; omega_using [hj]) (ht₃.x27.trans E.idx)
-    fun t' o sy' => WP.mono (chkCall_ok hp h624 E h0 (ht₃.only9 o) (by rw [sy', sy₃, sy₂, sy, hsy]))
+    fun t' o sy' => WP.mono (chkCall_ok hp h656 E h0 (ht₃.only9 o) (by rw [sy', sy₃, sy₂, sy, hsy]))
       fun t₄ ht₄ => ?_)
   refine wp_and fun t₅ o₅ e₅ => wp_nil ⟨⟨by rw [o₅.sp, ht₄.sp], by rw [o₅.rd, ht₄.rd], by rw [o₅.wr, ht₄.wr],
     fun r hr => by rw [o₅.vcs r hr, ht₄.v r hr], by rw [o₅.mem]; exact ht₄.fr⟩, fun hc => ?_⟩
@@ -142,7 +142,7 @@ theorem main_ok {s u : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs G
     take_zeros hlo (by rw [pubX_length]; omega_using [hk1])]
   simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq]
 
-include h624 hcK in
+include h656 hcK in
 /-- After the prologue: the check of the modulus' first byte, then 0 or
 `main_ok`. -/
 theorem body_ok {s u : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
@@ -163,9 +163,9 @@ theorem body_ok {s u : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs G
     exact WP.mono (fail_ok ⟨hu.sp, hu.rd, hu.wr, hu.v, hu.fr⟩) fun t ⟨m, r⟩ =>
       ⟨m, fun _ => by rw [verifyOut_zero Hs Gs (by omega_using [hk1]) h0, r]; rfl⟩
   have h0 : s.mem (s.gpr .x0) ≠ 0 := fun h => by rw [hx10, h] at hb; exact absurd hb (by decide)
-  exact main_ok c h624 hcK hp E hu hsy h0
+  exact main_ok c h656 hcK hp E hu hsy h0
 
-include h624 hcK in
+include h656 hcK in
 theorem code_ok {s : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : CSel f g tsH tsG s i T Hs Gs) :
     WP isa (verifyC f g c.name c.code) s (Post Hs Gs s) := by
@@ -174,7 +174,7 @@ theorem code_ok {s : State} (hp : PreV tsH tsG K s) {i : Nat} {T : Tabs} {Hs Gs 
   unfold verifyCBody seqs seqs seqs
   refine WP.seq (WP.mono_syms (prologue_ok hp (by simp [allocated]) (by simp [allocated]) (by simp [allocated])
     (by simp [allocated]) (fun r => by simp [allocated]) (fun r _ => by simp [allocated])) fun u hu sy => ?_)
-  refine WP.seq (WP.mono (body_ok c h624 hcK hp E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
+  refine WP.seq (WP.mono (body_ok c h656 hcK hp E hu (by rw [sy]; simp [allocated])) fun t ⟨m, r⟩ => ?_)
   exact WP.mono (restore_frame_ok m.sp m.wr m.v m.fr.sv) fun w ⟨habi, hx0, _⟩ _ _ _ =>
     ⟨⟨habi.1, habi.2.1, habi.2.2⟩, fun hc => by dsimp only; rw [hx0]; exact r hc⟩
 
@@ -364,14 +364,14 @@ abbrev ES (f : MdFns) (g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns) (tsH tsG : List 
 
 section
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} (c : PdChecked) {K : Nat}
-  (h624 : 624 ≤ K) (hcK : c.stack ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
+  (h656 : 656 ≤ K) (hcK : c.stack ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
   (hv : ∀ s', (Chk.chkK T Hs Gs).pre s' → ∃ t s'', Exec isa (checkEncoding f (ofIdx i) g) s' t s'' ∧
     abiPreserved s' s'' ∧ (Chk.chkK T Hs Gs).post s' s'')
   (hct : ConstantTime isa (Chk.chkK T Hs Gs).pre (Chk.chkK T Hs Gs).pub (checkEncoding f (ofIdx i) g))
 
 /-! ## `checkEncoding` -/
 
-include h624 hv hct in
+include h656 hv hct in
 /-- Two calls of `checkEncoding` from runs with the same public data. -/
 theorem chk_ct :
     RelCT isa (Two fun a t => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧ s.mem (s.gpr .x0) ≠ 0 ∧ AtChkC K s t ∧
@@ -382,7 +382,7 @@ theorem chk_ct :
     fun t₁ t₂ ⟨a, ⟨s₁, h₁, z₁, j₁, y₁⟩, ⟨s₂, h₂, z₂, j₂, y₂⟩⟩ => ?_) fun a t ⟨s, h, z, j, y⟩ => ?_
   · obtain ⟨r₁, w₁⟩ := chkCovers h₁.1.1 h₁.2.1 z₁ j₁
     obtain ⟨r₂, w₂⟩ := chkCovers h₂.1.1 h₂.2.1 z₂ j₂
-    refine ⟨_, _, _, _, chkPre_of h₁.1.1 h624 h₁.2.1 z₁ j₁ y₁, chkPre_of h₂.1.1 h624 h₂.2.1 z₂ j₂ y₂,
+    refine ⟨_, _, _, _, chkPre_of h₁.1.1 h656 h₁.2.1 z₁ j₁ y₁, chkPre_of h₂.1.1 h656 h₂.2.1 z₂ j₂ y₂,
       ⟨⟨?_, fun r hr => ?_, ?_, fun j hj => ?_⟩, fun n hn => ?_⟩,
       Covers.append_left r₁ (Covers.right w₁), w₁, Covers.append_left r₂ (Covers.right w₂), w₂⟩
     · show t₂.sp = t₁.sp
@@ -410,7 +410,7 @@ theorem chk_ct :
       · rw [j₁.a1, j₂.a1, h₁.1.2.args 7 (by decide) (by decide), h₂.1.2.args 7 (by decide) (by decide)]
     · show t₂.syms n = t₁.syms n
       rw [y₁, y₂, h₁.2.2 n hn, h₂.2.2 n hn]
-  · exact WP.mono (chkCall_ok h.1.1 h624 h.2.1 z j y) fun t' h' => ⟨s, h, h'⟩
+  · exact WP.mono (chkCall_ok h.1.1 h656 h.2.1 z j y) fun t' h' => ⟨s, h, h'⟩
 
 /-- The stack's address `x10` holds the table's address. -/
 theorem argT_ok {s : State} (hp : PreV tsH tsG K s) :
@@ -428,7 +428,7 @@ theorem argT_ok {s : State} (hp : PreV tsH tsG K s) :
   rw [show s.sp - BitVec.ofNat 64 frameBytes = fb s from rfl, ← stackArgAddr_fb]
   rfl
 
-include h624 hcK hv hct in
+include h656 hcK hv hct in
 theorem code_ct : RelCT isa (Two (ES f g tsH tsG K i T Hs Gs)) (verifyC f g c.name c.code) fun _ _ => True := by
   unfold verifyC
   refine two_alloc (R := fun _ _ => True) ?_
@@ -511,7 +511,7 @@ theorem code_ct : RelCT isa (Two (ES f g tsH tsG K i T Hs Gs)) (verifyC f g c.na
         rw [List.mem_singleton.mp hr, j₁.x27, j₂.x27, h₁.2.1.idx, h₂.2.1.idx]⟩) (by taint_decide)
   · by_cases hij : i = j
     · subst hij
-      exact (chk_ct h624 hv hct).mono (fun _ _ => two_mono fun _ _ h => h.1) fun _ _ h => h
+      exact (chk_ct h656 hv hct).mono (fun _ _ => two_mono fun _ _ h => h.1) fun _ _ h => h
     · exact RelCT.of_false fun _ _ ⟨a, h₁, _⟩ => hij h₁.2
   exact two_post (two_taint (Φ := fun a t => ∃ s, ES f g tsH tsG K i T Hs Gs a s ∧ AfterChkC Hs Gs K s t) []
     (fun a t₁ t₂ ⟨s₁, h₁, j₁⟩ ⟨s₂, h₂, j₂⟩ =>
@@ -589,15 +589,15 @@ theorem tabs_of {vs : List MdHash} {K : Nat} {s : State}
   obtain ⟨w', hw', rfl⟩ := List.mem_map.mp hT'
   exact ⟨w, hw, w', hw', hH, hG⟩
 
-variable {vs : List MdHash} (hok : OK vs) (c : PdChecked) {K : Nat} (h624 : 624 ≤ K) (hcK : c.stack ≤ K)
+variable {vs : List MdHash} (hok : OK vs) (c : PdChecked) {K : Nat} (h656 : 656 ≤ K) (hcK : c.stack ≤ K)
 
-include hok h624 hcK in
+include hok h656 hcK in
 theorem verify_correct (s : State) (h : (verifyKV vs K).pre s) :
     ∃ t s', Exec isa (verifyC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) s t s' ∧
       abiPreserved s s' ∧ (verifyKV vs K).post s s' := by
   obtain ⟨w, hw, w', hw', hH, hG⟩ := tabs_of h
   have E := csel_of hok hw hw' h.hsy h.hdl hH hG
-  obtain ⟨t, s', he, habi, hr⟩ := code_ok c h624 hcK h E
+  obtain ⟨t, s', he, habi, hr⟩ := code_ok c h656 hcK h E
   exact ⟨t, s', he, habi, _, _, E.hH, E.hG, hr⟩
 
 /-- The index, the functions and the hash functions `x` whose
@@ -609,7 +609,7 @@ def ChkGood (x : Nat × Tabs × Spec.Mgf1.Hash × Spec.Mgf1.Hash) : Prop :=
     ConstantTime isa (Chk.chkK x.2.1 x.2.2.1 x.2.2.2).pre (Chk.chkK x.2.1 x.2.2.1 x.2.2.2).pub
       (checkEncoding (MdHashTable.AArch64.fnsOf vs) (ofIdx x.1) (HashTable.AArch64.fnsOf vs))
 
-include hok h624 hcK in
+include hok h656 hcK in
 theorem verify_constantTime :
     ConstantTime isa (verifyKV vs K).pre (verifyKV vs K).pub
       (verifyC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) c.name c.code) := by
@@ -619,7 +619,7 @@ theorem verify_constantTime :
           (MdHashTable.AArch64.tables vs) (HashTable.AArch64.tables vs) K x.1 x.2.1 x.2.2.1 x.2.2.2) s₁ s₂)
       fun x => ?_).mono (fun s₁ s₂ ⟨h₁, h₂, hpub⟩ => ?_) fun _ _ h => h)
   · by_cases hx : ChkGood (vs := vs) x
-    · exact (code_ct c h624 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
+    · exact (code_ct c h656 hcK hx.1 hx.2).mono (fun _ _ h => h.2) fun _ _ h => h
     · exact RelCT.of_false fun _ _ h => hx h.1
   obtain ⟨w, hw, w', hw', hH, hG⟩ := tabs_of h₁
   obtain ⟨pV, hsy, htH, htG⟩ := hpub
@@ -634,7 +634,7 @@ abbrev verifyCK (vs : List MdHash) (K : Nat) : Contract isa :=
   Spec.RsaPss.verifyPrecomputedMdTableContract (verifyAbi (MdHashTable.AArch64.tables vs) (HashTable.AArch64.tables vs))
     (stk K)
 
-omit hok c h624 hcK in
+omit hok c h656 hcK in
 /-- The contract implies `verifyK`, if it is satisfiable. -/
 theorem verify_implies (hsat : ∃ s, (verifyCK vs K).pre s) : (verifyKV vs K).Implies (verifyCK vs K) where
   pre _ h := preV_of h
@@ -941,8 +941,8 @@ theorem verify_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s :
     (hG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem 0x300100 (FnTable.words isa s T))
     (hsy : ((tsH.map (·.fns)).flatten ++ (tsG.map (·.fns)).flatten).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g)
     (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl)) :
-    (Spec.RsaPss.verifyPrecomputedMdTableContract (Vfy.verifyAbi tsH tsG) (Sgn.stk 656)).pre s := by
-  rw [show Sgn.stk 656 = 991 + 1 from rfl]
+    (Spec.RsaPss.verifyPrecomputedMdTableContract (Vfy.verifyAbi tsH tsG) (Sgn.stk 768)).pre s := by
+  rw [show Sgn.stk 768 = 1103 + 1 from rfl]
   sig_pre [Spec.RsaPss.verifyPrecomputedMdTableContract, Spec.RsaPss.verifyPrecomputedMdTableSig,
     Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords,
     Abi.withTables, Sig.wordIndex, abi, argRegs, List.append_eq, _root_.List.range,
@@ -971,7 +971,7 @@ theorem verify_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s :
 
 theorem verify_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
     (hlen : w.mgf.G.len = dl) (hb : ∀ j < 8, stackArg (verifySatBase dl) j = verifyArgs j) :
-    (Vfy.verifyCK vs 656).pre (withTabs (verifySatBase dl) vs w) :=
+    (Vfy.verifyCK vs 768).pre (withTabs (verifySatBase dl) vs w) :=
   verify_pre_of hdl rfl rfl (fun j hj => (withTabs_arg _ vs w (verifySat_args dl j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
     (symsOf_distinct hl) fun H hH => by
@@ -987,7 +987,7 @@ theorem verifySat_b32 : ∀ j < 8, stackArg (verifySatBase 32) j = verifyArgs j 
 theorem verifySat_b48 : ∀ j < 8, stackArg (verifySatBase 48) j = verifyArgs j := by decide
 theorem verifySat_b64 : ∀ j < 8, stackArg (verifySatBase 64) j = verifyArgs j := by decide
 
-theorem verify_sat (hok : OK vs) : ∃ s, (Vfy.verifyCK vs 656).pre s := by
+theorem verify_sat (hok : OK vs) : ∃ s, (Vfy.verifyCK vs 768).pre s := by
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   have hl := hok.2.2.2.2.1
   have hm := w.mgf.mem
@@ -1050,8 +1050,8 @@ theorem signP_pre_of {tsH tsG : List FnTable} {dl : Nat} (hdl : dl ≤ 64) {s : 
     (hd : Spec.RsaPss.digestLenOk 64 s.mem 0x300000 (BitVec.ofNat 64 dl))
     (hkey : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt s.mem 0x2000 64) (Spec.Rsa.bytesAt s.mem 0x4200 32)
       (Spec.Rsa.bytesAt s.mem 0x4300 32) = some (Spec.Rsa.wordsAt s.mem 0x4800 24)) :
-    (Spec.RsaPss.signPrecomputedMdTableContract (Sgn.signPAbi tsH tsG) (Sgn.stk 3312)).pre s := by
-  rw [show Sgn.stk 3312 = 3647 + 1 from rfl]
+    (Spec.RsaPss.signPrecomputedMdTableContract (Sgn.signPAbi tsH tsG) (Sgn.stk 3472)).pre s := by
+  rw [show Sgn.stk 3472 = 3807 + 1 from rfl]
   sig_pre [Spec.RsaPss.signPrecomputedMdTableContract, Spec.RsaPss.signPrecomputedMdTableSig,
     Spec.MdHashTable.param, Spec.MdHashTable.wordCount, Spec.MdHashTable.fns, Spec.MdHashTable.dataWords,
     Abi.withTables, Sig.wordIndex, abi, argRegs, List.append_eq, _root_.List.range, _root_.List.range.loop]
@@ -1105,7 +1105,7 @@ theorem signPSat_key (dl : Nat) (vs : List MdHash) (w : MdHash) :
 theorem signP_sat_of {w : MdHash} (hw : w ∈ vs) (hl : (allNames vs).length < 2 ^ 32) {dl : Nat} (hdl : dl ≤ 64)
     (hlen : w.mgf.G.len = dl)
     (hb : ∀ j < 18, stackArg (signPSatBase dl) j = BitVec.ofNat 64 ((signPArgs dl).getD j 0)) :
-    (Sgn.signPCK vs 3312).pre (withTabs (signPSatBase dl) vs w) :=
+    (Sgn.signPCK vs 3472).pre (withTabs (signPSatBase dl) vs w) :=
   signP_pre_of hdl rfl rfl (fun j hj => (withTabs_arg _ vs w (signPSat_args dl j hj)).trans (hb j hj)) rfl rfl
     ⟨_, List.mem_map_of_mem hw, withTabs_heldH _ vs w⟩ ⟨_, List.mem_map_of_mem hw, withTabs_heldG _ vs w⟩
     (symsOf_distinct hl) (fun H hH => by
@@ -1127,7 +1127,7 @@ theorem signPSat_b48 : ∀ j < 18, stackArg (signPSatBase 48) j = BitVec.ofNat 6
 theorem signPSat_b64 : ∀ j < 18, stackArg (signPSatBase 64) j = BitVec.ofNat 64 ((signPArgs 64).getD j 0) := by
   decide
 
-theorem signP_sat (hok : OK vs) : ∃ s, (Sgn.signPCK vs 3312).pre s := by
+theorem signP_sat (hok : OK vs) : ∃ s, (Sgn.signPCK vs 3472).pre s := by
   obtain ⟨w, hw, -⟩ := hok.2.2.2.1 0 (by decide)
   have hl := hok.2.2.2.2.1
   have hm := w.mgf.mem
@@ -1151,8 +1151,8 @@ theorem sign_ok (hok : OK vs) (c : Proof.Rsa.AArch64.CrtImpl) :
       (signC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) (RsaPkcs1Sig.AArch64.privOf c).name
         (RsaPkcs1Sig.AArch64.privOf c).code)
       (Sgn.signCK vs (RsaPkcs1Sig.AArch64.privOf c).stack) :=
-  have h : 624 ≤ (RsaPkcs1Sig.AArch64.privOf c).stack := by
-    show 624 ≤ Proof.Rsa.AArch64.stackBytes; decide
+  have h : 656 ≤ (RsaPkcs1Sig.AArch64.privOf c).stack := by
+    show 656 ≤ Proof.Rsa.AArch64.stackBytes; decide
   ⟨Sgn.sign_correct hok _ h (Nat.le_refl _), Sgn.sign_constantTime hok _ h (Nat.le_refl _), sign_sat hok⟩
 
 /-- `vg_rsa_pss_sign_precomputed`, with the tables of `vs`, calling
@@ -1162,8 +1162,8 @@ theorem signP_ok (hok : OK vs) (c : Proof.Rsa.AArch64.CrtImpl) :
       (signCP (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) (RsaPkcs1Sig.AArch64.privPOf c).name
         (RsaPkcs1Sig.AArch64.privPOf c).code)
       (Sgn.signPCK vs (RsaPkcs1Sig.AArch64.privPOf c).stack) :=
-  have h : 624 ≤ (RsaPkcs1Sig.AArch64.privPOf c).stack := by
-    show 624 ≤ Proof.Rsa.AArch64.stackBytes; decide
+  have h : 656 ≤ (RsaPkcs1Sig.AArch64.privPOf c).stack := by
+    show 656 ≤ Proof.Rsa.AArch64.stackBytes; decide
   ⟨Sgn.signP_correct hok _ h (Nat.le_refl _), Sgn.signP_constantTime hok _ h (Nat.le_refl _), RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (signP_sat hok)⟩
 
 /-- `vg_rsa_pss_verify_precomputed`, with the tables of `vs`, calling the
@@ -1172,8 +1172,8 @@ theorem verify_ok (hok : OK vs) (v : Proof.Rsa.AArch64.PublicImpl) :
     Verified AArch64.target
       (verifyC (MdHashTable.AArch64.fnsOf vs) (HashTable.AArch64.fnsOf vs) (RsaPkcs1Sig.AArch64.pdOf v).name
         (RsaPkcs1Sig.AArch64.pdOf v).code)
-      (Vfy.verifyCK vs 624) :=
-  have h : (RsaPkcs1Sig.AArch64.pdOf v).stack ≤ 624 := by show 16 ≤ 624; decide
+      (Vfy.verifyCK vs 656) :=
+  have h : (RsaPkcs1Sig.AArch64.pdOf v).stack ≤ 656 := by show 16 ≤ 656; decide
   Verified.of_correct (Vfy.verify_correct hok _ (Nat.le_refl _) h)
     (Vfy.verify_constantTime hok _ (Nat.le_refl _) h) (Vfy.verify_implies (RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (verify_sat hok)))
 

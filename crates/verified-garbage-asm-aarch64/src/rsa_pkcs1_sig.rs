@@ -32,12 +32,16 @@
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd11203ff,0xf94003ff,0x910003f0,0xf9003a13,0xf9003e1e,0x91000073,0x910203e8,0x91000069
-.inst 0x110000ca,0x91000006,0x910000eb,0xf94243ec
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10203ff,0xf94003ff,0xf9404bf0,0xf90003f0,0xf9404ff0,0xf90007f0
+.inst 0xf94053f0,0xf9000bf0,0xf94057f0,0xf9000ff0,0xf9405bf0,0xf90013f0,0xf9405ff0,0xf90017f0
+.inst 0xf94063f0,0xf9001bf0,0xf94067f0,0xf9001ff0,0xf9406bf0,0xf90023f0,0xf9406ff0,0xf90027f0
+.inst 0xf94073f0,0xf9002bf0,0xf94077f0,0xf9002ff0,0xf9407bf0,0xf90033f0,0xf9407ff0,0xf90037f0
+.inst 0xf94083f0,0xf9003bf0,0xd11203ff,0xf94003ff,0x910003f0,0xf9003a13,0xf9003e1e,0x91000073
+.inst 0x910203e8,0x91000069,0x110000ca,0x91000006,0x910000eb,0xf94243ec
 bl {vg_rsa_pkcs1_encode}
 cbz x0, 20f
 .inst 0x910003f0,0xf94247ef,0xf900020f,0xf9424bef,0xf900060f,0xf9424fef,0xf9000a0f,0xf94253ef
@@ -64,7 +68,7 @@ bl {vg_clear_regs}
 24:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 24b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0x910503ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x913fc3ff,0x910503ff,0x910203ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -97,11 +101,12 @@ cbnz x10, 24b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be signature verification's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94003e8,0xcb010108
+        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf94023f0,0xf90003f0,0xf94027f0,0xf90007f0
+.inst 0xf9402bf0,0xf9000bf0,0xf9402ff0,0xf9000ff0,0xf94033f0,0xf90013f0,0xf94003e8,0xcb010108
 cbnz x8, 20f
 .inst 0xd12143ff,0xf94003ff,0x910003f0,0xf9000a13,0xf9000e14,0xf9001215,0xf9001616,0xf9001a1e
 .inst 0x91000033,0x11000094,0x910000b5,0x910000d6,0xf9442fe8,0xf9000208,0xf94433e8,0xf9000608
@@ -132,7 +137,7 @@ bl {vg_clear_regs}
 25:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 25b
-.inst 0x3d80013f,0x3d80053f,0x912183ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912183ff,0x9100c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
@@ -166,11 +171,12 @@ cbnz x10, 25b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be recovery's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2176 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94003e8,0xcb030108
+        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf94023f0,0xf90003f0,0xf94027f0,0xf90007f0
+.inst 0xf9402bf0,0xf9000bf0,0xf9402ff0,0xf9000ff0,0xf94033f0,0xf90013f0,0xf94003e8,0xcb030108
 cbnz x8, 20f
 .inst 0xd12143ff,0xf94003ff,0x910003f0,0xf9000a13,0xf9000e14,0xf9001215,0xf9001616,0xf9001a1e
 .inst 0x91000013,0x91000034,0x91000075,0x110000d6,0xf9442fe8,0xf9000208,0xf94433e8,0xf9000608
@@ -217,7 +223,7 @@ bl {vg_clear_regs}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x3d80013f,0x3d80053f,0x912183ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912183ff,0x9100c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,

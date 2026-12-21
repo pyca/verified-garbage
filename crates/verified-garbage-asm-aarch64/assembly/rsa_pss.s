@@ -5,6 +5,46 @@
 // gives.
 
 vg_rsa_pss_sign_precomputed:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	ldr x16, [sp, #160]
+	str x16, [sp, #0]
+	ldr x16, [sp, #168]
+	str x16, [sp, #8]
+	ldr x16, [sp, #176]
+	str x16, [sp, #16]
+	ldr x16, [sp, #184]
+	str x16, [sp, #24]
+	ldr x16, [sp, #192]
+	str x16, [sp, #32]
+	ldr x16, [sp, #200]
+	str x16, [sp, #40]
+	ldr x16, [sp, #208]
+	str x16, [sp, #48]
+	ldr x16, [sp, #216]
+	str x16, [sp, #56]
+	ldr x16, [sp, #224]
+	str x16, [sp, #64]
+	ldr x16, [sp, #232]
+	str x16, [sp, #72]
+	ldr x16, [sp, #240]
+	str x16, [sp, #80]
+	ldr x16, [sp, #248]
+	str x16, [sp, #88]
+	ldr x16, [sp, #256]
+	str x16, [sp, #96]
+	ldr x16, [sp, #264]
+	str x16, [sp, #104]
+	ldr x16, [sp, #272]
+	str x16, [sp, #112]
+	ldr x16, [sp, #280]
+	str x16, [sp, #120]
+	ldr x16, [sp, #288]
+	str x16, [sp, #128]
+	ldr x16, [sp, #296]
+	str x16, [sp, #136]
 	sub sp, sp, #336
 	ldr xzr, [sp]
 	ldr x10, [sp, #448]
@@ -210,10 +250,32 @@ vg_rsa_pss_sign_precomputed:
 	sub x10, x10, #1
 	cbnz x10, 220b
 	add sp, sp, #3584
+	add sp, sp, #144
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rsa_pss_verify_precomputed:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #64
+	ldr xzr, [sp]
+	ldr x16, [sp, #80]
+	str x16, [sp, #0]
+	ldr x16, [sp, #88]
+	str x16, [sp, #8]
+	ldr x16, [sp, #96]
+	str x16, [sp, #16]
+	ldr x16, [sp, #104]
+	str x16, [sp, #24]
+	ldr x16, [sp, #112]
+	str x16, [sp, #32]
+	ldr x16, [sp, #120]
+	str x16, [sp, #40]
+	ldr x16, [sp, #128]
+	str x16, [sp, #48]
+	ldr x16, [sp, #136]
+	str x16, [sp, #56]
 	sub sp, sp, #336
 	ldr xzr, [sp]
 	ldr x10, [sp, #384]
@@ -359,15 +421,17 @@ vg_rsa_pss_verify_precomputed:
 	ldr x28, [x16, #168]
 	ldr x30, [x16, #176]
 	add sp, sp, #336
+	add sp, sp, #64
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #960
+	sub sp, sp, #1072
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #15, lsl #0
+	movz x10, #16, lsl #0
 216:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -376,6 +440,9 @@ vg_rsa_pss_verify_precomputed:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 216b
-	add sp, sp, #960
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	add sp, sp, #1072
 	ret
 	.p2align 6

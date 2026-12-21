@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.RsaPss.AArch64.SignCArgs
 import VerifiedGarbage.Proof.RsaPss.SignCases
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedArgs
 import VerifiedGarbage.Proof.RsaPss.SignEncode
 import VerifiedGarbage.Proof.RsaPss.Params
 import VerifiedGarbage.Proof.RsaPss.AArch64.CtComp
@@ -43,9 +44,94 @@ open VG VG.AArch64 VG.Impl.RsaPss.AArch64
 open VG.Proof.Pbkdf2.Md.AArch64 (HashOK)
 open VG.Proof.RsaPss.AArch64 (PssChecks)
 
+/-- What `encode.body` needs holds where `encode` runs it. -/
+theorem PreE.argState {D : Nat} {tsH tsG : List FnTable} {s : State} (h : PreE D tsH tsG s) (g : ArgRoom 2 encStack s) :
+    PreE D tsH tsG (argState 2 s) := by
+  have hD : argDrop 2 = 32 := rfl
+  have hr := g.room
+  have hsp : (VG.AArch64.argState 2 s).sp = s.sp - BitVec.ofNat 64 (argDrop 2) := rfl
+  have hspn : (VG.AArch64.argState 2 s).sp.toNat = s.sp.toNat - argDrop 2 := toNat_sub_ofNat' g.drop_le
+  have a0 := g.arg (i := 0) (by decide)
+  have a1 := g.arg (i := 1) (by decide)
+  have hk : ∀ {r}, r ∈ s.rd ++ s.wr → (Sgn.kR 288 (VG.AArch64.argState 2 s)).Disjoint r := fun hr =>
+    (g.apart _ hr).sub_left ArgRoom.below_sub
+  have hA0 : stackArgAddr (VG.AArch64.argState 2 s) 0 = (VG.AArch64.argState 2 s).sp := BitVec.add_zero _
+  have hA : Region.Sub (aR (VG.AArch64.argState 2 s)) (below s.sp (encStack + argDrop 2)) := by
+    rw [aR, hA0, hsp]
+    exact Offset.sub_below s.sp (by omega_using [hD]) (by omega_using [hD])
+  have hd : ∀ {r}, r ∈ s.rd ++ s.wr → (aR (VG.AArch64.argState 2 s)).Disjoint r := fun hr => (g.apart _ hr).sub_left hA
+  exact {
+    sp1 := by rw [hspn]; omega_using [hr]
+    sp2 := by rw [hspn]; have := h.sp2; omega_using [this]
+    hsy := h.hsy
+    hrd := by
+      show s.rd.dropLast ++ [_] = _
+      simp only [h.hrd, List.dropLast, List.cons_append, List.nil_append, aR, hA0, tHR, tGR, a0, a1]; rfl
+    hwr := h.hwr
+    ed := h.ed
+    esa := h.esa
+    es := h.es
+    ds := h.ds
+    sas := h.sas
+    b1 := h.b1
+    b2 := h.b2
+    hel := h.hel
+    hs := h.hs
+    we := h.we
+    wd := h.wd
+    wsa := h.wsa
+    ws := h.ws
+    etH := by rw [tHR, a0]; exact h.etH
+    stH := by rw [tHR, a0]; exact h.stH
+    wtH := by rw [a0]; exact h.wtH
+    etG := by rw [tGR, a1]; exact h.etG
+    stG := by rw [tGR, a1]; exact h.stG
+    wtG := by rw [a1]; exact h.wtG
+    eA := (hd (r := emR s) (by simp [h.hwr])).symm
+    sA := (hd (r := sR s) (by simp [h.hwr])).symm
+    ke := hk (r := emR s) (by simp [h.hrd, h.hwr])
+    kd := hk (r := dgR D s) (by simp [h.hrd, h.hwr])
+    ksa := hk (r := saR s) (by simp [h.hrd, h.hwr])
+    ks := hk (r := sR s) (by simp [h.hrd, h.hwr])
+    ktH := by rw [tHR, a0]; exact hk (r := tHR s) (by simp [h.hrd])
+    ktG := by rw [tGR, a1]; exact hk (r := tGR s) (by simp [h.hrd])
+    kA := (Offset.base_disjoint_below (VG.AArch64.argState 2 s).sp (n := Sgn.stk 288) (k := 16) (by decide)).symm.sub_right (by rw [aR, hA0]; exact fun _ h => h) }
+
+/-- The tables name the same functions there. -/
+theorem PreE.argTabs {D : Nat} {T : Tabs} {s : State} (h : PreE D T.tsH T.tsG s) (g : ArgRoom 2 encStack s) (ht : T.At s) :
+    T.At (VG.AArch64.argState 2 s) := by
+  have hm : ∀ {p : Addr}, Sig.tableRegion 64 p 11 ∈ s.rd ++ s.wr → ∀ r ∈ [below s.sp (argDrop 2)], Region.Disjoint ⟨p, 88⟩ r :=
+    fun hp r hr => by
+      rw [List.mem_singleton.mp hr]
+      exact ((g.apart _ hp).sub_left (Offset.sub_below s.sp (by omega_using []) (by omega_using []))).symm
+  unfold Tabs.At
+  rw [g.arg (i := 0) (by decide), g.arg (i := 1) (by decide)]
+  exact ht.frame (argState_mem 2 s) (hm (by simp [h.hrd])) (hm (by simp [h.hrd])) rfl
+
+/-- The outcome, from the run of `encode.body`. -/
+theorem PreE.argOut {D : Nat} {tsH tsG : List FnTable} {Hs Gs : Spec.Mgf1.Hash} {s u s' : State} (h : PreE D tsH tsG s)
+    (g : ArgRoom 2 encStack s) (h0 : s'.gpr .x0 = u.gpr .x0) (hm : Frame [below s.sp (argDrop 2)] u.mem s'.mem)
+    (hq : OutOk D Hs Gs (VG.AArch64.argState 2 s) u.mem (u.gpr .x0)) : OutOk D Hs Gs s s'.mem (s'.gpr .x0) := by
+  have hb : ∀ {p : Addr} {l : Nat} {m m' : Mem}, (⟨p, l⟩ : Region) ∈ s.rd ++ s.wr → p.toNat + l ≤ 2 ^ 64 →
+      Frame [below s.sp (argDrop 2)] m m' → Spec.Rsa.bytesAt m' p l = Spec.Rsa.bytesAt m p l := fun {p l _ _} hp hl hf =>
+    VG.Proof.RsaPkcs1Sig.bytes_apart hf (((g.apart _ hp).sub_left
+      (Offset.sub_below s.sp (by omega_using []) (by omega_using []))).symm)
+      (show l ≤ 2 ^ 64 by omega_using [hl])
+  have e : encOut D Hs Gs (VG.AArch64.argState 2 s) = encOut D Hs Gs s := by
+    have e₁ := hb (p := s.gpr .x2) (l := D) (by simp [h.hrd]) h.wd (argState_mem 2 s)
+    have e₂ := hb (p := s.gpr .x3) (l := (s.gpr .x4).toNat) (by simp [h.hrd]) h.wsa (argState_mem 2 s)
+    unfold encOut
+    show Spec.RsaPss.encode Hs Gs (Spec.Rsa.bytesAt (VG.AArch64.argState 2 s).mem (s.gpr .x2) D)
+      (Spec.Rsa.bytesAt (VG.AArch64.argState 2 s).mem (s.gpr .x3) (s.gpr .x4).toNat) (s.gpr .x5).toNat = _
+    rw [e₁, e₂]
+  unfold OutOk at hq ⊢
+  rw [e] at hq
+  rw [h0, hb (p := s.gpr .x0) (l := (s.gpr .x1).toNat) (by simp [h.hwr]) h.we hm]
+  exact hq
+
 /-- `encode`'s contract, for the tables' functions `T`. -/
 def encK (T : Tabs) (Hs Gs : Spec.Mgf1.Hash) : Contract isa where
-  pre s := PreE T.H.D T.tsH T.tsG s ∧ T.At s
+  pre s := (PreE T.H.D T.tsH T.tsG s ∧ T.At s) ∧ ArgRoom 2 encStack s
   post s s' := OutOk T.H.D Hs Gs s s'.mem (s'.gpr .x0)
   pub s₁ s₂ := PubE s₁ s₂ ∧ ∀ n ∈ T.names, s₂.syms n = s₁.syms n
 
@@ -58,14 +144,22 @@ variable {T : Tabs} (hH : HashOK T.H) (hGm : VG.Proof.Pbkdf2.Md.AArch64.Calls.St
 include hH hHs hHl hHv hGh hGl hGv hdo in
 theorem enc_correct (s : State) (h : (encK T Hs Gs).pre s) :
     ∃ t s', Exec isa (encode T.f T.H T.g) s t s' ∧ abiPreserved s s' ∧ (encK T Hs Gs).post s s' :=
-  let ⟨t, s', he, habi, hr⟩ := code_ok hH hGm hHs hHl hHv hGh hGl hGv hdo h.1 h.2
-  ⟨t, s', he, habi, hr⟩
+  let ⟨t, s', he, habi, u, hq, h0, hm⟩ := h.2.run (by decide) (by decide) (Q := fun u => OutOk T.H.D Hs Gs (argState 2 s) u.mem (u.gpr .x0))
+    (code_ok hH hGm hHs hHl hHv hGh hGl hGv hdo (h.1.1.argState h.2) (h.1.1.argTabs h.2 h.1.2))
+  ⟨t, s', he, habi, h.1.1.argOut h.2 h0 hm hq⟩
 
-include hH hHs hGh hGl hGv hc hdo in
+include hH hHs hHl hHv hGh hGl hGv hc hdo in
 theorem enc_constantTime : ConstantTime isa (encK T Hs Gs).pre (encK T Hs Gs).pub (encode T.f T.H T.g) :=
-  RelCT.constantTime ((code_ct hH hGm hHs hGh hGl hGv hc hdo).mono (fun s₁ _ ⟨h₁, h₂, hp⟩ =>
-    ⟨s₁, ⟨h₁.1, PubE.refl s₁, h₁.2, fun _ _ => rfl⟩, h₂.1, hp.1, h₂.2, hp.2⟩) fun _ _ h => h)
-
+  framedArgs_constantTime (n := encStack) (pre' := fun s => PreE T.H.D T.tsH T.tsG s ∧ T.At s) (pub' := (encK T Hs Gs).pub)
+    (by decide) (by decide) (fun _ h => h.2) (fun _ h => ⟨h.1.1.argState h.2, h.1.1.argTabs h.2 h.1.2⟩) (fun _ _ h => h.1.sp.symm)
+    (fun s₁ s₂ h₁ h₂ hp => ⟨⟨congrArg (· - _) hp.1.sp, fun r hr => by
+      have h16 : r ≠ .x16 := by rintro rfl; exact absurd hr (by decide)
+      have h29 : r ≠ .x29 := by rintro rfl; exact absurd hr (by decide)
+      simp only [argState, moved, State.gh, h16, h29, ite_false]; exact hp.1.g r hr, fun j hj => by
+      rw [h₁.2.arg hj, h₂.2.arg hj]; exact hp.1.sa j hj⟩, hp.2⟩)
+    (fun s h => let ⟨t, s', he, _⟩ := code_ok hH hGm hHs hHl hHv hGh hGl hGv hdo h.1 h.2; ⟨t, s', he⟩)
+    (RelCT.constantTime ((code_ct hH hGm hHs hGh hGl hGv hc hdo).mono (fun s₁ _ ⟨h₁, h₂, hp⟩ =>
+      ⟨s₁, ⟨h₁.1, PubE.refl s₁, h₁.2, fun _ _ => rfl⟩, h₂.1, hp.1, h₂.2, hp.2⟩) fun _ _ h => h))
 end
 
 end VG.Proof.RsaPss.AArch64.Enc
@@ -378,7 +472,7 @@ structure ESel (f : MdFns) (g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns) (tsH tsG : 
   hl : Hs.len = T.H.D
   ok : ∀ s', (Enc.encK T Hs Gs).pre s' → ∃ t s'', Exec isa (encode f (ofIdx i) g) s' t s'' ∧
     abiPreserved s' s'' ∧ (Enc.encK T Hs Gs).post s' s''
-  depth : (encode f (ofIdx i) g).aarch64Depth ≤ 39
+  depth : (encode f (ofIdx i) g).aarch64Depth ≤ 41
 
 /-- The regions a call of `encode` reads and writes. -/
 abbrev encRdT (D : Nat) (t : State) : List Region :=
@@ -393,7 +487,7 @@ theorem tabs_wrS {tsH tsG : List FnTable} {K : Nat} {s : State} (hp : PreS tsH t
 
 /-- The call's arguments meet `encode`'s contract. -/
 theorem encPre_of {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} {K : Nat}
-    {s t : State} (hp : PreS tsH tsG K s) (h624 : 624 ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
+    {s t : State} (hp : PreS tsH tsG K s) (h656 : 656 ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : ESel f g tsH tsG s i T Hs Gs) {eb el lo : Nat}
     (ha : AtEnc K s eb el lo t) (hsy : t.syms = s.syms) (hlo : lo + el ≤ (s.gpr .x3).toNat)
     (hel : el = Spec.RsaPss.emLength eb) (hb1 : 1 ≤ eb) (hb2 : eb ≤ Proof.RsaPss.maxEmBits) :
@@ -405,7 +499,9 @@ theorem encPre_of {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG
   have hws : (scr s).toNat + (stackArg s 13).toNat * 8 ≤ 2 ^ 64 := hp.ws
   have hhs := hp.hs
   obtain hsc := oEnc_toNat hp
-  obtain hK := below_kR (K := K) (cK := stk 288) s (by unfold stk frameBytes; omega_using [h624])
+  obtain hK := below_kR (K := K) (cK := stk 288 + argDrop 2) s (by unfold stk frameBytes argDrop Impl.Frame.AArch64.argBytes; omega_using [h656])
+  obtain hK0 : Region.Sub (below (fb s) (stk 288)) (below (fb s) (stk 288 + argDrop 2)) :=
+    Offset.sub_below _ (by omega_using []) (by omega_using [])
   obtain hSem : Region.Sub ⟨off (scr s) (oEm + lo), el⟩ (sR s) :=
     Offset.sub_base _ (by unfold oEm; omega_using [hlo, hhs])
   obtain hSsc : Region.Sub ⟨off (scr s) oEnc, (stackArg s 13 - BitVec.ofNat 64 (oEnc / 8)).toNat * 8⟩ (sR s) :=
@@ -438,22 +534,12 @@ theorem encPre_of {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG
   obtain g0 := hg .x0 (by simp); obtain g1 := hg .x1 (by simp); obtain g2 := hg .x2 (by simp)
   obtain g3 := hg .x3 (by simp); obtain g4 := hg .x4 (by simp); obtain g5 := hg .x5 (by simp)
   obtain g6 := hg .x6 (by simp); obtain g7 := hg .x7 (by simp)
-  refine ⟨⟨?sp1, ?sp2, ?tabH, ?tabG, ?hsy, rfl, rfl, ?ed, ?esa, ?es, ?etH, ?etG, ?eA, ?ds, ?sas, ?stH, ?stG, ?sA,
-    ?ke, ?kd, ?ksa, ?ks, ?ktH, ?ktG, ?kA, ?we, ?wd, ?wsa, ?ws, ?wtH, ?wtG, ?b1, ?b2, ?hel, ?hs⟩, ?tabs⟩
+  refine ⟨⟨⟨?sp1, ?sp2, ?hsy, rfl, rfl, ?ed, ?esa, ?es, ?etH, ?etG, ?eA, ?ds, ?sas, ?stH, ?stG, ?sA,
+    ?ke, ?kd, ?ksa, ?ks, ?ktH, ?ktG, ?kA, ?we, ?wd, ?wsa, ?ws, ?wtH, ?wtG, ?b1, ?b2, ?hel, ?hs⟩, ?tabs⟩, ?room⟩
   all_goals try simp only [Enc.emR, Enc.dgR, Enc.saR, Enc.sR, Enc.tHR, Enc.tGR, Enc.aR, Sgn.kR,
     g0, g1, g2, g3, g4, g5, g6, g7, a0, a1, aA, sp0, ha.x0, ha.x1, ha.x2, ha.x3, ha.x4, ha.x5, ha.x6, ha.x7, he, hb]
-  case sp1 => unfold Enc.encStack stk frameBytes at *; omega_using [h624, hfb, hkb]
+  case sp1 => unfold Enc.encStack stk frameBytes at *; omega_using [h656, hfb, hkb]
   case sp2 => omega_using [hfb, hkb]
-  case tabH =>
-    obtain ⟨TH, mH, lH, heldH⟩ := E.selH
-    refine ⟨TH, E.eH ▸ mH, ?_⟩
-    rw [hsy' _ hsc0, hm0]
-    exact held_frame ha.mem (by simpa using dH) (by decide) lH heldH
-  case tabG =>
-    obtain ⟨TG, mG, lG, heldG⟩ := E.selG
-    refine ⟨TG, E.eG ▸ mG, ?_⟩
-    rw [hsy' _ hsc0, hm0]
-    exact held_frame ha.mem (by simpa using dG) (by decide) lG heldG
   case hsy => rw [hsc0, E.eH, E.eG]; exact hp.hsy
   case ed => rw [hD]; exact hp.dgs.symm.sub_left hSem
   case esa => exact hp.sls.symm.sub_left hSem
@@ -468,12 +554,12 @@ theorem encPre_of {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG
   case stH => exact hp.stH.sub_left hSsc
   case stG => exact hp.stG.sub_left hSsc
   case sA => exact ((hp.ks.sub_left hA).sub_right hSsc).symm
-  case ke => exact (hp.ks.sub_left hK).sub_right hSem
-  case kd => rw [hD]; exact hp.kdg.sub_left hK
-  case ksa => exact hp.ksl.sub_left hK
-  case ks => exact (hp.ks.sub_left hK).sub_right hSsc
-  case ktH => exact hp.ktH.sub_left hK
-  case ktG => exact hp.ktG.sub_left hK
+  case ke => exact (hp.ks.sub_left (fun x h => hK x (hK0 x h))).sub_right hSem
+  case kd => rw [hD]; exact hp.kdg.sub_left fun x h => hK x (hK0 x h)
+  case ksa => exact hp.ksl.sub_left fun x h => hK x (hK0 x h)
+  case ks => exact (hp.ks.sub_left (fun x h => hK x (hK0 x h))).sub_right hSsc
+  case ktH => exact hp.ktH.sub_left fun x h => hK x (hK0 x h)
+  case ktG => exact hp.ktG.sub_left fun x h => hK x (hK0 x h)
   case kA =>
     rw [show fb s + BitVec.ofNat 64 (8 * 0) = fb s from BitVec.add_zero _]
     exact (Offset.base_disjoint_below (fb s) (n := stk 288) (k := 16) (by unfold stk frameBytes; omega_using [])).symm
@@ -491,6 +577,25 @@ theorem encPre_of {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG
     show TabsAt T.H T.dn T.f T.G T.g (stackArg _ 0) (stackArg _ 1) _
     rw [a0, a1]
     exact E.tabs.frame (t := t.callEntry.withRegions (encRdT T.H.D t) (encWrT t)) ha.mem dH dG hsc0
+  case room =>
+    have h8 : fb s + BitVec.ofNat 64 (8 * 0) = fb s := BitVec.add_zero _
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [sp0]; unfold Enc.encStack stk frameBytes argDrop Impl.Frame.AArch64.argBytes at *; omega_using [h656, hfb, hkb]
+    · rw [sp0]; omega_using [hfb, hkb]
+    · show some _ = some _
+      rw [stackArgAddr, ha.sp, h8, sp0]; rfl
+    · rw [sp0]
+      intro r hr
+      simp only [State.withRegions, encRdT, encWrT, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · rw [ha.x2, hD]; exact hp.kdg.sub_left hK
+      · rw [ha.x3, ha.x4]; exact hp.ksl.sub_left hK
+      · rw [ha.a0]; exact hp.ktH.sub_left hK
+      · rw [ha.a1]; exact hp.ktG.sub_left hK
+      · rw [stackArgAddr, ha.sp, h8]
+        exact (Offset.base_disjoint_below (fb s) (n := stk 288 + argDrop 2) (k := 16) (by decide)).symm
+      · rw [ha.x0, ha.x1, he]; exact (hp.ks.sub_left hK).sub_right hSem
+      · rw [ha.x6, ha.x7]; exact (hp.ks.sub_left hK).sub_right hSsc
 
 variable (Hs Gs : Spec.Mgf1.Hash) in
 /-- After the call of `encode`: its result, and `EM` holding `lo` zero bytes
@@ -547,7 +652,7 @@ theorem enc_covers {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH ts
   exact ⟨hcr, hcw⟩
 
 theorem encCall_ok {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH tsG : List FnTable} {K : Nat}
-    {s t : State} (hp : PreS tsH tsG K s) (h624 : 624 ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
+    {s t : State} (hp : PreS tsH tsG K s) (h656 : 656 ≤ K) {i : Nat} {T : Tabs} {Hs Gs : Spec.Mgf1.Hash}
     (E : ESel f g tsH tsG s i T Hs Gs) {eb el lo : Nat}
     (ha : AtEnc K s eb el lo t) (hsy : t.syms = s.syms) (hlo : lo + el ≤ (s.gpr .x3).toNat)
     (hel : el = Spec.RsaPss.emLength eb) (hb1 : 1 ≤ eb) (hb2 : eb ≤ Proof.RsaPss.maxEmBits) :
@@ -565,7 +670,7 @@ theorem encCall_ok {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH ts
   obtain hSsc : Region.Sub ⟨off (scr s) oEnc, (stackArg s 13 - BitVec.ofNat 64 (oEnc / 8)).toNat * 8⟩ (sR s) :=
     Offset.sub_base _ (by rw [hsc]; unfold oEnc oY at *; omega_using [hhs])
   obtain ⟨hcr, hcw⟩ := enc_covers hp E ha hlo
-  refine WP.callFV (k := Enc.encK T Hs Gs) E.ok (encPre_of hp h624 E ha hsy hlo hel hb1 hb2)
+  refine WP.callFV (k := Enc.encK T Hs Gs) E.ok (encPre_of hp h656 E ha hsy hlo hel hb1 hb2)
     (Covers.append_left hcr (Covers.right hcw)) hcw ?_ (by omega_using [hd])
   intro s' hrd' hwr' hsp' hf hpres hvs hpost
   obtain hg : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4, .x5], t.callEntry.gpr r = t.gpr r := by
@@ -580,7 +685,7 @@ theorem encCall_ok {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH ts
   obtain hl : ∀ {p : Addr} {len : Nat}, p.toNat + len ≤ 2 ^ 64 → len ≤ 2 ^ 64 := fun h => by omega_using [h]
   rw [bytes_wrS ha.mem hp.kdg hp.dgs (hl hp.wdg), bytes_wrS ha.mem hp.ksl hp.sls (hl hp.wsl)] at hpost
   obtain hB : Region.Sub (below (fb s) (16 * (encode f (ofIdx i) g).aarch64Depth)) (below (fb s) K) :=
-    Offset.sub_below _ (by omega_using [h624, hd]) (by omega_using [h624, hd])
+    Offset.sub_below _ (by omega_using [h656, hd]) (by omega_using [h656, hd])
   exact {
     sp := hsp'.trans ha.sp
     rd := hrd'.trans ha.rd
@@ -614,7 +719,7 @@ theorem encCall_ok {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} {tsH ts
       · exact Offset.disjoint _ (Or.inl (by omega_using [])) (by unfold oEm; omega_using []) (by unfold oEm; omega_using [hk2, hlo]) _ hc0 hc
       · exact Offset.disjoint _ (Or.inl (by unfold oEm oEnc oY; omega_using [])) (by unfold oEm; omega_using [])
           (by rw [hsc]; unfold oEnc oY at *; omega_using [hws]) _ hc0 hc
-      · exact (hp.ks.sub_left (below_kR (cK := 16 * (encode f (ofIdx i) g).aarch64Depth) s (by omega_using [h624, hd]))).sub_right
+      · exact (hp.ks.sub_left (below_kR (cK := 16 * (encode f (ofIdx i) g).aarch64Depth) s (by omega_using [h656, hd]))).sub_right
           (Offset.sub_base _ (by unfold oEm; omega_using [hhs]) : Region.Sub ⟨off (scr s) oEm, 1⟩ (sR s)) _ hc hc0
     res := hpost }
 

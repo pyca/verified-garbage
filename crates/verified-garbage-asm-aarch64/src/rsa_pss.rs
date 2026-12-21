@@ -38,13 +38,18 @@
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3648 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3808 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10543ff,0xf94003ff,0xf940e3ea,0x910003f0,0xf9003213,0xf9003614,0xf9003a15,0xf9003e16
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10243ff,0xf94003ff,0xf94053f0,0xf90003f0,0xf94057f0,0xf90007f0
+.inst 0xf9405bf0,0xf9000bf0,0xf9405ff0,0xf9000ff0,0xf94063f0,0xf90013f0,0xf94067f0,0xf90017f0
+.inst 0xf9406bf0,0xf9001bf0,0xf9406ff0,0xf9001ff0,0xf94073f0,0xf90023f0,0xf94077f0,0xf90027f0
+.inst 0xf9407bf0,0xf9002bf0,0xf9407ff0,0xf9002ff0,0xf94083f0,0xf90033f0,0xf94087f0,0xf90037f0
+.inst 0xf9408bf0,0xf9003bf0,0xf9408ff0,0xf9003ff0,0xf94093f0,0xf90043f0,0xf94097f0,0xf90047f0
+.inst 0xd10543ff,0xf94003ff,0xf940e3ea,0x910003f0,0xf9003213,0xf9003614,0xf9003a15,0xf9003e16
 .inst 0xf9004217,0xf9004618,0xf9004a19,0xf9004e1a,0xf900521b,0xf900561c,0xf9005a1e,0xf9006e00
 .inst 0xf9005e02,0xf9006204,0xf9006605,0xf9009206,0xf9009607,0x91000077,0xf940cbe9,0xf9006a09
 .inst 0xf940d3e9,0xf9007209,0xf940d7e9,0xf9007609,0xf940dbf4,0xf940dfe9,0xf9007a09,0xf940155b
@@ -127,7 +132,7 @@ bl {vg_clear_regs}
 220:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 220b
-.inst 0x913803ff,0xd65f03c0
+.inst 0x913803ff,0x910243ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_pss_sha512_encode = sym super::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,
         vg_rsa_pss_sha256_encode = sym super::rsa_pss::vg_rsa_pss_sha256_encode::vg_rsa_pss_sha256_encode,
@@ -165,17 +170,20 @@ cbnz x10, 220b
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 992 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 1104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10543ff,0xf94003ff,0xf940c3ea,0x910003f0,0xf9003213,0xf9003614,0xf9003a15,0xf9003e16
-.inst 0xf9004217,0xf9004618,0xf9004a19,0xf9004e1a,0xf900521b,0xf900561c,0xf9005a1e,0xf9005e00
-.inst 0xf9006202,0xf9006603,0xf9006a04,0xf9006e06,0x91000037,0xf940abe9,0xf9007609,0xf940afe9
-.inst 0x11000129,0xf9008609,0xf940b3f4,0xf940b7e9,0xf9007a09,0xf940bbe9,0xf9009e09,0xf940bfe9
-.inst 0xf900a209,0xf940155b,0x91200293,0x91240295,0x3940000a
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9402bf0,0xf90003f0,0xf9402ff0,0xf90007f0
+.inst 0xf94033f0,0xf9000bf0,0xf94037f0,0xf9000ff0,0xf9403bf0,0xf90013f0,0xf9403ff0,0xf90017f0
+.inst 0xf94043f0,0xf9001bf0,0xf94047f0,0xf9001ff0,0xd10543ff,0xf94003ff,0xf940c3ea,0x910003f0
+.inst 0xf9003213,0xf9003614,0xf9003a15,0xf9003e16,0xf9004217,0xf9004618,0xf9004a19,0xf9004e1a
+.inst 0xf900521b,0xf900561c,0xf9005a1e,0xf9005e00,0xf9006202,0xf9006603,0xf9006a04,0xf9006e06
+.inst 0x91000037,0xf940abe9,0xf9007609,0xf940afe9,0x11000129,0xf9008609,0xf940b3f4,0xf940b7e9
+.inst 0xf9007a09,0xf940bbe9,0xf9009e09,0xf940bfe9,0xf900a209,0xf940155b,0x91200293,0x91240295
+.inst 0x3940000a
 cbz x10, 20f
 .inst 0xdac01149,0xd37df2f8,0x9100df18,0xcb090318,0x91001f19,0xd343ff39,0xcb1902fa,0x910003f0
 .inst 0xd2840009,0x8b090289,0xf9000209,0xf9407be9,0xd1100129,0xf9000609,0x91000280,0x910002e1
@@ -232,13 +240,13 @@ b 21f
 .inst 0xd2800000
 21:
 .inst 0x910003f0,0xf9403213,0xf9403614,0xf9403a15,0xf9403e16,0xf9404217,0xf9404618,0xf9404a19
-.inst 0xf9404e1a,0xf940521b,0xf940561c,0xf9405a1e,0x910543ff,0x910003c9
+.inst 0xf9404e1a,0xf940521b,0xf940561c,0xf9405a1e,0x910543ff,0x910103ff,0xa8c17bfd,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd10f03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ea
+.inst 0x9100013e,0x11000000,0xd110c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280020a
 216:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 216b
-.inst 0x910f03ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0xd65f03c0
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pss_sha512_check_encoding = sym super::rsa_pss::vg_rsa_pss_sha512_check_encoding::vg_rsa_pss_sha512_check_encoding,

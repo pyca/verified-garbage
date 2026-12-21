@@ -1275,7 +1275,7 @@ end
 Untrusted: everything here is checked by Lean. The artifacts' contracts are
 the shared ones of `Spec/Sm4/Gcm/Contract.lean`, which imply these
 (`Verified.lean`). As AES-GCM's (`Proof/AesGcm/AArch64/Contract.lean`), but
-with the 3264 bytes of stack below the stack pointer that the callees use
+with the 3280 bytes of stack below the stack pointer that the callees use
 (`stk`), apart from every buffer; `seal` and `open` read their last
 arguments from the stack, which they may only read.
 -/

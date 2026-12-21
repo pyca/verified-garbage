@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.AArch64.InitialBody
 public import VerifiedGarbage.Impl.Argon2.AArch64.Parameters
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 
 /-! # ARM64 Argon2 entry point
 
@@ -65,13 +66,20 @@ def deriveOwn : Clear :=
    [.v0, .v1, .v16], []⟩
 
 /-- `vg_argon2_derive` over the hash functions `hash`, whose H′ is the
-internal function `vg_argon2_hprime` with the suffix `sfx`: `code`, then its
-cleanup (`Impl.Scrub.AArch64.scrubAllC`), which clears the registers its own
-instructions and the hash functions write that the calling convention does
-not preserve, and zeroes its 400 bytes of stack, so that it returns without
-secret residue. -/
+internal function `vg_argon2_hprime` with the suffix `sfx`: `code` in its
+frame, then its cleanup (`Impl.Scrub.AArch64.scrubAllC`), which clears the
+registers its own instructions and the hash functions write that the calling
+convention does not preserve, and zeroes its 496 bytes of stack (400 of
+`code`, and 96 for the frame record and the copies of the arguments), so that
+it returns without secret residue. Without the frame records of the functions
+it calls. -/
+def derive.body (hash : HPrime.Hash) (sfx : String) : Prog isa :=
+  scrubAllC 496 0 (deriveOwn.union hash.clear)
+    (Impl.Frame.AArch64.framedArgs 10 (code ("vg_argon2_hprime" ++ sfx) hash))
+
+/-- `vg_argon2_derive`. -/
 def derive (hash : HPrime.Hash) (sfx : String) : Prog isa :=
-  scrubAllC 400 0 (deriveOwn.union hash.clear) (code ("vg_argon2_hprime" ++ sfx) hash)
+  Impl.Frame.AArch64.recordCalls 2 (derive.body hash sfx)
 
 end Fn
 end VG.Impl.Argon2.AArch64.Derive

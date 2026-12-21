@@ -22,7 +22,7 @@ section
 # ChaCha20-Poly1305 encryption out of place, from a list of slices, AArch64: `Verified`
 
 Untrusted: everything here is checked by Lean. The shared contract of
-`vg_chacha20_poly1305_seal_gather`, with the 1296 bytes of stack below the
+`vg_chacha20_poly1305_seal_gather`, with the 1312 bytes of stack below the
 stack pointer that its frame and its call use
 (`Spec.ChaCha20Poly1305.sealGatherContract`), implies the one the proof is
 written against (`gatherAArch64`, `gather_implies`), and so the code,
@@ -64,7 +64,7 @@ theorem pairFacts_ro (l : List (Region × Bool)) (h : ∀ a ∈ l, a.2 = false) 
     rw [h a List.mem_cons_self, h b (List.mem_cons_of_mem _ hb)]
     rfl
 
-theorem gatherPre_of_spec {s : State} (h : (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1296).pre s) :
+theorem gatherPre_of_spec {s : State} (h : (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1312).pre s) :
     gatherPre s := by
   sig_pre [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
     Spec.ChaCha20Poly1305.sealGatherPre, AArch64.abi, AArch64.argRegs, stackArgs_one, List.append_eq] at h
@@ -82,12 +82,12 @@ theorem gatherPre_of_spec {s : State} (h : (Spec.ChaCha20Poly1305.sealGatherCont
     dt, da, ta, bk, bn, ba, bds, bl, barg, bd, bt, ok, on, oa, ods, ol, od, ot, w₁, w₂, hg, hpm⟩
 
 theorem gatherPost_of {s s' : State} (h : gatherPost s s') :
-    (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1296).post s s' := by
+    (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1312).post s s' := by
   sig_post [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
     Spec.ChaCha20Poly1305.sealGatherPost, AArch64.abi, AArch64.argRegs, stackArgs_one, List.append_eq]
   exact fun _ _ => h
 
-theorem gatherPub_of {s₁ s₂ : State} (hp : (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1296).pub s₁ s₂) :
+theorem gatherPub_of {s₁ s₂ : State} (hp : (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1312).pub s₁ s₂) :
     gatherPub s₁ s₂ := by
   sig_pub_keep [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
     Spec.ChaCha20Poly1305.sealGatherPre, AArch64.abi, AArch64.argRegs, stackArgs_one, List.append_eq] at hp
@@ -105,16 +105,16 @@ def gatherSat : State where
   rd := [⟨0x1000, 32⟩, ⟨0x2000, 12⟩, ⟨0x3000, 0⟩, ⟨0x4000, 0⟩, ⟨0x9000, 8⟩]
   wr := [⟨0, 0⟩, ⟨0x5000, 16⟩]
 
-theorem gatherSat_pre : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1296).pre s := by
+theorem gatherSat_pre : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1312).pre s := by
   sig_implies_sat [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
     Spec.ChaCha20Poly1305.sealGatherPre, AArch64.abi, AArch64.argRegs, stackArgs_one, List.append_eq]
     [gatherSat, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.ChaCha20Poly1305.pMax] using gatherSat
 
-theorem gather_implies : gatherAArch64.Implies (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1296) :=
+theorem gather_implies : gatherAArch64.Implies (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1312) :=
   ⟨fun _ h => gatherPre_of_spec h, fun _ _ _ h => gatherPost_of h, fun _ _ _ _ h => gatherPub_of h, gatherSat_pre⟩
 
 theorem sealGather_verified (F : SealFn) :
-    Verified AArch64.target (sealGather F.name F.code) (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1296) :=
+    Verified AArch64.target (sealGather F.name F.code) (Spec.ChaCha20Poly1305.sealGatherContract AArch64.abi 1312) :=
   Verified.of_correct (k := gatherAArch64) (sealGather_correct F) (sealGather_ct F) gather_implies
 
 end VG.Proof.ChaCha20Poly1305.AArch64.Gather

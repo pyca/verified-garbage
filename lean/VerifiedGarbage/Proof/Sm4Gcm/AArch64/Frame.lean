@@ -823,7 +823,7 @@ end
 Untrusted: everything here is checked by Lean. Correctness and constant time
 (for any implementations `v` of `vg_ghash` and `vg_sm4_ctr32`), a state satisfying each
 precondition, and the shared contracts of `Spec/Sm4/Gcm/Contract.lean` with
-the working space as a last argument (`Sig.scratchContract`) and the 3264
+the working space as a last argument (`Sig.scratchContract`) and the 3280
 bytes of stack `vg_sm4_ctr32` and `vg_sm4_expand_key` use below the stack
 pointer.
 -/
@@ -909,7 +909,7 @@ theorem open_correct {S : Nat} (v : GcmImpl) (s : State) (hs : (openAArch64 S).p
 
 /-! ## States satisfying the preconditions (with empty buffers)
 
-The stack pointer is `0x8000`, and the 3264 bytes below it are apart from
+The stack pointer is `0x8000`, and the 3280 bytes below it are apart from
 every buffer. -/
 
 def initSat : State where
@@ -964,7 +964,7 @@ def openSat : State where
 
 /-! ## The shared contracts -/
 
-theorem init_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem init_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (init v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.initSig "scratch" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.initPost AArch64.abi.ptrBits) true v.ctr.stack) := by
   rcases h with h | h <;> rw [h] <;>
@@ -974,7 +974,7 @@ theorem init_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 22
         AArch64.stackArgAddr, List.getD, List.range, List.range.loop, stackBelow]
         [initSat] using initSat)
 
-theorem streamEncrypt_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamEncrypt_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (streamEncrypt v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.streamCryptSig "scratch" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.streamEncryptPost AArch64.abi.ptrBits) true v.ctr.stack) := by
   rcases h with h | h <;> rw [h] <;>
@@ -984,7 +984,7 @@ theorem streamEncrypt_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.s
         Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamEncryptPost, streamEncryptAArch64, streamCryptPre, streamCryptPub]
         [streamCryptSat] using streamCryptSat)
 
-theorem streamDecrypt_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamDecrypt_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (streamDecrypt v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.streamCryptSig "scratch" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.streamDecryptPost AArch64.abi.ptrBits) true v.ctr.stack) := by
   rcases h with h | h <;> rw [h] <;>
@@ -994,7 +994,7 @@ theorem streamDecrypt_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.s
         Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamDecryptPost, streamDecryptAArch64, streamCryptPre, streamCryptPub]
         [streamCryptSat] using streamCryptSat)
 
-theorem streamFinish_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamFinish_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (streamFinish v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.streamFinishSig "work" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.streamFinishPost AArch64.abi.ptrBits) true v.ctr.stack) := by
   rcases h with h | h <;> rw [h] <;>
@@ -1004,7 +1004,7 @@ theorem streamFinish_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.st
         Spec.Sm4.Gcm.streamFinishSig, Spec.Sm4.Gcm.streamFinishPost, streamFinishAArch64, finPre]
         [finSat] using finSat)
 
-theorem streamVerify_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamVerify_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (streamVerify v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.streamVerifySig "work" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.streamVerifyPost AArch64.abi.ptrBits) true v.ctr.stack) := by
   rcases h with h | h <;> rw [h] <;>
@@ -1014,7 +1014,7 @@ theorem streamVerify_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.st
         Spec.Sm4.Gcm.streamVerifySig, Spec.Sm4.Gcm.streamVerifyPost, streamVerifyAArch64, verPre]
         [verSat] using verSat)
 
-theorem seal_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem seal_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target («seal» v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.sealSig "work" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.sealPost AArch64.abi.ptrBits) true v.ctr.stack) := by
   rcases h with h | h <;> rw [h] <;>
@@ -1024,7 +1024,7 @@ theorem seal_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 22
         Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost, sealAArch64, sealPre, onePub]
         [sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealSat)
 
-theorem open_verified (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem open_verified (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target («open» v.callees) (Sig.scratchContract AArch64.abi Spec.Sm4.Gcm.openSig "work" .u64 96
       (Curry.const (fun _ => True) _) (Spec.Sm4.Gcm.openPost AArch64.abi.ptrBits) true v.ctr.stack (some (Spec.Sm4.Gcm.openLeak AArch64.abi.ptrBits))) := by
   rcases h with h | h <;> rw [h] <;>
@@ -1050,7 +1050,7 @@ the working space in a register (`Verified.stackScratch`); for `seal` and
 `open`, whose working space is their first and second stack argument, 784
 bytes that also hold a copy of the stack argument before it, if any
 (`Verified.stackArgScratch`). Below the frame, the code's calls of
-`vg_sm4_ctr32` and `vg_sm4_expand_key` use 3264 bytes of stack.
+`vg_sm4_ctr32` and `vg_sm4_expand_key` use 3280 bytes of stack.
 -/
 
 @[expose] public section
@@ -1063,7 +1063,7 @@ open VG VG.AArch64 VG.Impl.Sm4Gcm.AArch64
 space. -/
 def initFrameSat : State := { initSat with wr := [⟨0x2000, 256⟩] }
 
-theorem initFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.initContract AArch64.abi 4032).pre s := by
+theorem initFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.initContract AArch64.abi 4048).pre s := by
   implies_sat [Spec.Sm4.Gcm.initContract, Spec.Sm4.Gcm.initSig, Spec.Sm4.Gcm.initPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [initFrameSat, initSat] using initFrameSat
 
@@ -1072,18 +1072,18 @@ theorem initFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.initContract AArch64.abi 992)
     AArch64.argRegs, stackBelow] [initFrameSat, initSat] using initFrameSat
 
 /-- The stack of the implementations of `vg_sm4_ctr32` the variants name. -/
-theorem CtrName.stack_cases (c : CtrName) : c.impl.stack = 3264 ∨ c.impl.stack = 224 := by
+theorem CtrName.stack_cases (c : CtrName) : c.impl.stack = 3280 ∨ c.impl.stack = 224 := by
   cases c
   · exact .inl rfl
   · exact .inr rfl
 
-theorem init_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem init_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x2 (init v.callees))
       (Spec.Sm4.Gcm.initContract AArch64.abi (v.ctr.stack + 768)) := by
   obtain hv := init_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.initSig) (nm := "scratch") (e := .u64) (n := 96)
-      (post := Spec.Sm4.Gcm.initPost AArch64.abi.ptrBits) (wa := true) (stack := 3264) (bytes := 768)
+      (post := Spec.Sm4.Gcm.initPost AArch64.abi.ptrBits) (wa := true) (stack := 3280) (bytes := 768)
       hv (by decide) (by decide)
       (fun vs m m₁ m₂ r hl _ => Proof.Sm4Gcm.initPostOut_local _ vs m m₁ m₂ r hl) initFrameSat_pre
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.initSig) (nm := "scratch") (e := .u64) (n := 96)
@@ -1095,7 +1095,7 @@ theorem init_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224)
 space. -/
 def streamEncryptFrameSat : State := { streamCryptSat with wr := [⟨0x3000, 80⟩, ⟨0x2000, 0⟩] }
 
-theorem streamEncryptFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamEncryptContract AArch64.abi 4032).pre s := by
+theorem streamEncryptFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamEncryptContract AArch64.abi 4048).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamEncryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamEncryptPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamEncryptFrameSat, streamCryptSat] using streamEncryptFrameSat
 
@@ -1103,13 +1103,13 @@ theorem streamEncryptFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamEncryptContrac
   implies_sat [Spec.Sm4.Gcm.streamEncryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamEncryptPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamEncryptFrameSat, streamCryptSat] using streamEncryptFrameSat
 
-theorem streamEncrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamEncrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x6 (streamEncrypt v.callees))
       (Spec.Sm4.Gcm.streamEncryptContract AArch64.abi (v.ctr.stack + 768)) := by
   obtain hv := streamEncrypt_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamCryptSig) (nm := "scratch") (e := .u64) (n := 96)
-      (post := Spec.Sm4.Gcm.streamEncryptPost AArch64.abi.ptrBits) (wa := true) (stack := 3264) (bytes := 768)
+      (post := Spec.Sm4.Gcm.streamEncryptPost AArch64.abi.ptrBits) (wa := true) (stack := 3280) (bytes := 768)
       hv (by decide) (by decide)
       (fun vs m m₁ m₂ r hl _ => Proof.Sm4Gcm.streamEncryptPostOut_local _ vs m m₁ m₂ r hl) streamEncryptFrameSat_pre
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamCryptSig) (nm := "scratch") (e := .u64) (n := 96)
@@ -1121,7 +1121,7 @@ theorem streamEncrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.sta
 space. -/
 def streamDecryptFrameSat : State := { streamCryptSat with wr := [⟨0x3000, 80⟩, ⟨0x2000, 0⟩] }
 
-theorem streamDecryptFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamDecryptContract AArch64.abi 4032).pre s := by
+theorem streamDecryptFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamDecryptContract AArch64.abi 4048).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamDecryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamDecryptPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamDecryptFrameSat, streamCryptSat] using streamDecryptFrameSat
 
@@ -1129,13 +1129,13 @@ theorem streamDecryptFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamDecryptContrac
   implies_sat [Spec.Sm4.Gcm.streamDecryptContract, Spec.Sm4.Gcm.streamCryptSig, Spec.Sm4.Gcm.streamDecryptPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamDecryptFrameSat, streamCryptSat] using streamDecryptFrameSat
 
-theorem streamDecrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamDecrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x6 (streamDecrypt v.callees))
       (Spec.Sm4.Gcm.streamDecryptContract AArch64.abi (v.ctr.stack + 768)) := by
   obtain hv := streamDecrypt_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamCryptSig) (nm := "scratch") (e := .u64) (n := 96)
-      (post := Spec.Sm4.Gcm.streamDecryptPost AArch64.abi.ptrBits) (wa := true) (stack := 3264) (bytes := 768)
+      (post := Spec.Sm4.Gcm.streamDecryptPost AArch64.abi.ptrBits) (wa := true) (stack := 3280) (bytes := 768)
       hv (by decide) (by decide)
       (fun vs m m₁ m₂ r hl _ => Proof.Sm4Gcm.streamDecryptPostOut_local _ vs m m₁ m₂ r hl) streamDecryptFrameSat_pre
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamCryptSig) (nm := "scratch") (e := .u64) (n := 96)
@@ -1147,7 +1147,7 @@ theorem streamDecrypt_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.sta
 space. -/
 def streamFinishFrameSat : State := { finSat with wr := [⟨0x3000, 80⟩, ⟨0x5000, 16⟩] }
 
-theorem streamFinishFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamFinishContract AArch64.abi 4032).pre s := by
+theorem streamFinishFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamFinishContract AArch64.abi 4048).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamFinishContract, Spec.Sm4.Gcm.streamFinishSig, Spec.Sm4.Gcm.streamFinishPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamFinishFrameSat, finSat] using streamFinishFrameSat
 
@@ -1155,13 +1155,13 @@ theorem streamFinishFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamFinishContract 
   implies_sat [Spec.Sm4.Gcm.streamFinishContract, Spec.Sm4.Gcm.streamFinishSig, Spec.Sm4.Gcm.streamFinishPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamFinishFrameSat, finSat] using streamFinishFrameSat
 
-theorem streamFinish_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamFinish_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x5 (streamFinish v.callees))
       (Spec.Sm4.Gcm.streamFinishContract AArch64.abi (v.ctr.stack + 768)) := by
   obtain hv := streamFinish_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamFinishSig) (nm := "work") (e := .u64) (n := 96)
-      (post := Spec.Sm4.Gcm.streamFinishPost AArch64.abi.ptrBits) (wa := true) (stack := 3264) (bytes := 768)
+      (post := Spec.Sm4.Gcm.streamFinishPost AArch64.abi.ptrBits) (wa := true) (stack := 3280) (bytes := 768)
       hv (by decide) (by decide)
       (fun vs m m₁ m₂ r hl _ => Proof.Sm4Gcm.streamFinishPostOut_local _ vs m m₁ m₂ r hl) streamFinishFrameSat_pre
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamFinishSig) (nm := "work") (e := .u64) (n := 96)
@@ -1173,7 +1173,7 @@ theorem streamFinish_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stac
 space. -/
 def streamVerifyFrameSat : State := { verSat with wr := [⟨0x3000, 80⟩] }
 
-theorem streamVerifyFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract AArch64.abi 4032).pre s := by
+theorem streamVerifyFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract AArch64.abi 4048).pre s := by
   implies_sat [Spec.Sm4.Gcm.streamVerifyContract, Spec.Sm4.Gcm.streamVerifySig, Spec.Sm4.Gcm.streamVerifyPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamVerifyFrameSat, verSat] using streamVerifyFrameSat
 
@@ -1181,13 +1181,13 @@ theorem streamVerifyFrameSat_pre992 : ∃ s, (Spec.Sm4.Gcm.streamVerifyContract 
   implies_sat [Spec.Sm4.Gcm.streamVerifyContract, Spec.Sm4.Gcm.streamVerifySig, Spec.Sm4.Gcm.streamVerifyPost, AArch64.abi,
     AArch64.argRegs, stackBelow] [streamVerifyFrameSat, verSat] using streamVerifyFrameSat
 
-theorem streamVerify_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem streamVerify_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratch 768 .x6 (streamVerify v.callees))
       (Spec.Sm4.Gcm.streamVerifyContract AArch64.abi (v.ctr.stack + 768)) := by
   obtain hv := streamVerify_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamVerifySig) (nm := "work") (e := .u64) (n := 96)
-      (post := Spec.Sm4.Gcm.streamVerifyPost AArch64.abi.ptrBits) (wa := true) (stack := 3264) (bytes := 768)
+      (post := Spec.Sm4.Gcm.streamVerifyPost AArch64.abi.ptrBits) (wa := true) (stack := 3280) (bytes := 768)
       hv (by decide) (by decide)
       (fun vs m m₁ m₂ r hl _ => Proof.Sm4Gcm.streamVerifyPostOut_local _ vs m m₁ m₂ r hl) streamVerifyFrameSat_pre
   · exact AArch64.Verified.stackScratch (sig := Spec.Sm4.Gcm.streamVerifySig) (nm := "work") (e := .u64) (n := 96)
@@ -1200,7 +1200,7 @@ space: no stack arguments. -/
 def sealFrameSat : State :=
   { sealSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩], wr := [⟨0x4000, 0⟩, ⟨0x6000, 16⟩] }
 
-theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 4048).pre s := by
+theorem sealFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 4064).pre s := by
   implies_sat [Spec.Sm4.Gcm.sealContract, Spec.Sm4.Gcm.sealSig, Spec.Sm4.Gcm.sealPost,
     AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr, List.getD, List.range,
     List.range.loop, stackBelow] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
@@ -1212,14 +1212,14 @@ theorem sealFrameSat_pre1008 : ∃ s, (Spec.Sm4.Gcm.sealContract AArch64.abi 100
     List.range.loop, stackBelow] [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using sealFrameSat
 
-theorem seal_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem seal_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target
       (Impl.StackScratch.AArch64.withStackArgScratch 784 0 («seal» v.callees))
       (Spec.Sm4.Gcm.sealContract AArch64.abi (v.ctr.stack + 784)) := by
   obtain hv := seal_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackArgScratch (sig := Spec.Sm4.Gcm.sealSig) (nm := "work") (e := .u64)
-      (n := 96) (post := Spec.Sm4.Gcm.sealPost AArch64.abi.ptrBits) (wa := true) (stack := 3264)
+      (n := 96) (post := Spec.Sm4.Gcm.sealPost AArch64.abi.ptrBits) (wa := true) (stack := 3280)
       (bytes := 784) hv (by decide) (by decide) (Proof.Sm4Gcm.pre_local _ _)
       (Proof.Sm4Gcm.sealPost_local (pb := AArch64.abi.ptrBits))
       (fun vs m m₁ m₂ r hl _ => Proof.Sm4Gcm.sealPostOut_local _ vs m m₁ m₂ r hl) sealFrameSat_pre
@@ -1235,7 +1235,7 @@ def openFrameSat : State :=
   { openSat with rd := [⟨0x1000, 256⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x6000, 0⟩, ⟨0x8000, 8⟩],
                  wr := [⟨0x4000, 0⟩] }
 
-theorem openFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.openContract AArch64.abi 4048).pre s := by
+theorem openFrameSat_pre : ∃ s, (Spec.Sm4.Gcm.openContract AArch64.abi 4064).pre s := by
   implies_sat [Spec.Sm4.Gcm.openContract, Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost,
     Spec.Sm4.Gcm.openLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
     List.getD, List.range, List.range.loop, stackBelow] [openFrameSat, openSat, stackArg, stackArgAddr,
@@ -1247,14 +1247,14 @@ theorem openFrameSat_pre1008 : ∃ s, (Spec.Sm4.Gcm.openContract AArch64.abi 100
     List.getD, List.range, List.range.loop, stackBelow] [openFrameSat, openSat, stackArg, stackArgAddr,
     Mem.readW, Mem.read] using openFrameSat
 
-theorem open_framed (v : GcmImpl) (h : v.ctr.stack = 3264 ∨ v.ctr.stack = 224) :
+theorem open_framed (v : GcmImpl) (h : v.ctr.stack = 3280 ∨ v.ctr.stack = 224) :
     Verified AArch64.target
       (Impl.StackScratch.AArch64.withStackArgScratch 784 1 («open» v.callees))
       (Spec.Sm4.Gcm.openContract AArch64.abi (v.ctr.stack + 784)) := by
   obtain hv := open_verified v h
   rcases h with h | h <;> rw [h] at hv ⊢
   · exact AArch64.Verified.stackArgScratch (sig := Spec.Sm4.Gcm.openSig) (nm := "work") (e := .u64)
-      (n := 96) (post := Spec.Sm4.Gcm.openPost AArch64.abi.ptrBits) (wa := true) (stack := 3264)
+      (n := 96) (post := Spec.Sm4.Gcm.openPost AArch64.abi.ptrBits) (wa := true) (stack := 3280)
       (bytes := 784) (leak := some (Spec.Sm4.Gcm.openLeak AArch64.abi.ptrBits))
       hv (by decide) (by decide) (Proof.Sm4Gcm.pre_local _ _)
       (Proof.Sm4Gcm.openPost_local (pb := AArch64.abi.ptrBits))

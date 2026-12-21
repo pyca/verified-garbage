@@ -57,6 +57,20 @@ vg_dsa_parameter_search_init:
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	ldr x16, [sp, #64]
+	str x16, [sp, #0]
+	ldr x16, [sp, #72]
+	str x16, [sp, #8]
+	ldr x16, [sp, #80]
+	str x16, [sp, #16]
+	ldr x16, [sp, #88]
+	str x16, [sp, #24]
+	ldr x16, [sp, #96]
+	str x16, [sp, #32]
 	sub sp, sp, #256
 	ldr xzr, [sp]
 	add x15, sp, #40
@@ -374,6 +388,8 @@ vg_dsa_sign_random_prevalidated:
 	sub x10, x10, #1
 	cbnz x10, 228b
 	add sp, sp, #256
+	add sp, sp, #48
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -2267,6 +2283,16 @@ vg_dsa_verify_prevalidated:
 	.p2align 6
 
 vg_dsa_generate_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
 	sub sp, sp, #256
 	ldr xzr, [sp]
 	add x15, sp, #40
@@ -2565,6 +2591,8 @@ vg_dsa_generate_key:
 	sub x10, x10, #1
 	cbnz x10, 224b
 	add sp, sp, #256
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

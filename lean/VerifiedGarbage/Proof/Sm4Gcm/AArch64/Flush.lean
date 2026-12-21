@@ -30,7 +30,7 @@ Untrusted: everything here is checked by Lean. As AES-GCM's
 (`Proof/AesGcm/AArch64/Env.lean`, whose tactics and lemmas on lengths and
 registers this uses), but with SM4-GCM's key context (256 bytes at `Ctx`: the
 schedule, then `H` at 128) and working space (768 bytes at `W`), and the
-3264 bytes of stack below `SP` that the callees use (`stk S SP`), apart from
+3280 bytes of stack below `SP` that the callees use (`stk S SP`), apart from
 them all (`Lay`).
 -/
 

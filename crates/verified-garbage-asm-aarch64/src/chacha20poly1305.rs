@@ -20,12 +20,13 @@ pub const VG_CHACHA20_POLY1305_SEAL_SVE2_FEATURES: verified_garbage_cpu::Feature
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `key`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1296 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1312 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sve2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_sve2(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd11403ff,0xf94003ff,0x910003e7,0xd10004a9,0xd10004aa,0xaa0a0129,0xaa050129,0xd349fd29
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11403ff,0xf94003ff,0x910003e7,0xd10004a9,0xd10004aa,0xaa0a0129
+.inst 0xaa050129,0xd349fd29
 cbz x9, 20f
 .inst 0xd280000a,0xd280000a,0xd280000a,0xd280000a,0xd10b04a9,0xd37ffd29,0xd10804aa,0xd37ffd4a
 .inst 0xcb09014a,0x9100054a,0xd34920a9,0xd377fd29,0xd1040529,0xd349fd29
@@ -451,7 +452,7 @@ bl {vg_poly1305_finalize_scratch}
 275:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 275b
-.inst 0x911403ff,0xd65f03c0
+.inst 0x911403ff,0xa8c17bfd,0xd65f03c0
 22:
 .inst 0xf90124f6,0xf90128f7,0xf9012cf8,0xf90130f9,0xf90134fe,0xf90138e6,0xf90120f5,0x910000f5
 .inst 0x91000058,0x91000079,0x91000096,0x910000b7,0x528f0ca9,0x72ac2e09,0xb90042a9,0x528c8dc9
@@ -660,13 +661,14 @@ pub const VG_CHACHA20_POLY1305_OPEN_TO_SVE2_FEATURES: verified_garbage_cpu::Feat
 /// * `dst_len` must equal `len`.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` must not overlap `key`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1392 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sve2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to_sve2(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd114c3ff,0xf94003ff,0x910003f0,0xf9429bf1,0xf9000211,0x910043f1,0xf9000611,0x910000c8
-.inst 0xf94003e6,0xf94007e7,0x4e181fcf
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xd114c3ff,0xf94003ff
+.inst 0x910003f0,0xf9429bf1,0xf9000211,0x910043f1,0xf9000611,0x910000c8,0xf94003e6,0xf94007e7
+.inst 0x4e181fcf
 bl {vg_chacha20_poly1305_open_core_sve2}
 .inst 0x4e183dfe,0x9114c3ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
@@ -678,7 +680,7 @@ bl {vg_chacha20_poly1305_open_core_sve2}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core_sve2 = sym super::chacha20::vg_chacha20_poly1305_open_core_sve2::vg_chacha20_poly1305_open_core_sve2,
     )
@@ -704,13 +706,13 @@ pub const VG_CHACHA20_POLY1305_SEAL_GATHER_SVE2_FEATURES: verified_garbage_cpu::
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` and `tag` must not overlap each other, `key`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 1312 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 1360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sve2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather_sve2(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0x910003f0,0xf900061e,0xf9400bea,0x910000c8,0x910000e9,0x910000cb
-.inst 0x91000086,0x910000a7
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xd10043ff,0xf94003ff
+.inst 0x910003f0,0xf900061e,0xf9400bea,0x910000c8,0x910000e9,0x910000cb,0x91000086,0x910000a7
 cbz x7, 20f
 21:
 .inst 0xf94000cc,0xf94004cd,0x910040c6,0xd344fdae
@@ -748,11 +750,11 @@ bl {vg_chacha20_poly1305_seal_sve2}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000
-.inst 0xd11443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
+.inst 0xd11483ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x911443ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911483ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_seal_sve2 = sym super::chacha20poly1305::vg_chacha20_poly1305_seal_sve2,
     )
@@ -772,11 +774,12 @@ cbnz x10, 210b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `key`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1296 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 1312 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd11403ff,0xf94003ff,0x910003e7,0xd10004a9,0xd10100aa,0xaa0a0129,0xaa050129,0xd349fd29
+        r".inst 0xa9bf7bfd,0x910003fd,0xd11403ff,0xf94003ff,0x910003e7,0xd10004a9,0xd10100aa,0xaa0a0129
+.inst 0xaa050129,0xd349fd29
 cbz x9, 20f
 .inst 0xd280000a,0xd280000a,0xd280000a,0xd280000a,0xd10b04a9,0xd37ffd29,0xd10804aa,0xd37ffd4a
 .inst 0xcb09014a,0x9100054a,0xd34920a9,0xd377fd29,0xd1050529,0xd349fd29
@@ -1208,7 +1211,7 @@ bl {vg_poly1305_finalize_scratch}
 275:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 275b
-.inst 0x911403ff,0xd65f03c0
+.inst 0x911403ff,0xa8c17bfd,0xd65f03c0
 22:
 .inst 0xf90124f6,0xf90128f7,0xf9012cf8,0xf90130f9,0xf90134fe,0xf90138e6,0xf90120f5,0x910000f5
 .inst 0x91000058,0x91000079,0x91000096,0x910000b7,0x528f0ca9,0x72ac2e09,0xb90042a9,0x528c8dc9
@@ -1416,12 +1419,13 @@ cbnz x10, 20b
 /// * `dst_len` must equal `len`.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` must not overlap `key`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 1392 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd114c3ff,0xf94003ff,0x910003f0,0xf9429bf1,0xf9000211,0x910043f1,0xf9000611,0x910000c8
-.inst 0xf94003e6,0xf94007e7,0x4e181fcf
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xd114c3ff,0xf94003ff
+.inst 0x910003f0,0xf9429bf1,0xf9000211,0x910043f1,0xf9000611,0x910000c8,0xf94003e6,0xf94007e7
+.inst 0x4e181fcf
 bl {vg_chacha20_poly1305_open_core}
 .inst 0x4e183dfe,0x9114c3ff,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006
 .inst 0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e
@@ -1433,7 +1437,7 @@ bl {vg_chacha20_poly1305_open_core}
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9114c3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_open_core = sym super::chacha20::vg_chacha20_poly1305_open_core::vg_chacha20_poly1305_open_core,
     )
@@ -1456,12 +1460,12 @@ cbnz x10, 20b
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` and `tag` must not overlap each other, `key`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 1312 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 1360 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0x910003f0,0xf900061e,0xf9400bea,0x910000c8,0x910000e9,0x910000cb
-.inst 0x91000086,0x910000a7
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xd10043ff,0xf94003ff
+.inst 0x910003f0,0xf900061e,0xf9400bea,0x910000c8,0x910000e9,0x910000cb,0x91000086,0x910000a7
 cbz x7, 20f
 21:
 .inst 0xf94000cc,0xf94004cd,0x910040c6,0xd344fdae
@@ -1499,11 +1503,11 @@ bl {vg_chacha20_poly1305_seal}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2e,0xd2800000
-.inst 0xd11443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
+.inst 0xd11483ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280028a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x911443ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911483ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_chacha20_poly1305_seal = sym super::chacha20poly1305::vg_chacha20_poly1305_seal,
     )

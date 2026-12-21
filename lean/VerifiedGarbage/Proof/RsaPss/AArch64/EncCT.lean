@@ -198,8 +198,6 @@ abbrev aR (s : State) : Region := ⟨stackArgAddr s 0, 16⟩
 structure PreE (D : Nat) (tsH tsG : List FnTable) (s : State) : Prop where
   sp1 : encStack ≤ s.sp.toNat
   sp2 : s.sp.toNat + 16 ≤ 2 ^ 64
-  tabH : ∃ T ∈ tsH, Abi.tableHeld 64 s.mem (stackArg s 0) (FnTable.words isa s T)
-  tabG : ∃ T ∈ tsG, Abi.tableHeld 64 s.mem (stackArg s 1) (FnTable.words isa s T)
   hsy : ((tsH.map (·.fns)).flatten ++ (tsG.map (·.fns)).flatten).Pairwise fun f g => f ≠ g → s.syms f ≠ s.syms g
   hrd : s.rd = [dgR D s, saR s, tHR s, tGR s, aR s]
   hwr : s.wr = [emR s, sR s]
@@ -1612,10 +1610,10 @@ theorem body_ok {tsH tsG : List FnTable} {s u : State} (hp : PreE H.D tsH tsG s)
 
 include hH hHs hHl hHv hGh hGl hGv hdo in
 theorem code_ok {tsH tsG : List FnTable} {s : State} (hp : PreE H.D tsH tsG s)
-    (ht : TabsAt H dn f Gm g (stackArg s 0) (stackArg s 1) s) : WP isa (encode f H g) s (Post H.D Hs Gs s) := by
+    (ht : TabsAt H dn f Gm g (stackArg s 0) (stackArg s 1) s) : WP isa (encode.body f H g) s (Post H.D Hs Gs s) := by
   have hD : H.D + 2 < 4096 := by have := hH.sizes.DN; have := hH.N_le; omega_arith
   have hk2 := hp.k2
-  unfold encode
+  unfold encode.body
   refine WP.alloc (by decide) (by have := fb_toNat hp; omega_using [this]) ?_
   unfold encBody seqs seqs seqs
   refine WP.seq ?_
@@ -1745,9 +1743,9 @@ theorem main_ct : RelCT isa (Two fun a w => ∃ s, E T a s ∧ AtM T.H.D s w) (e
       · rw [h₁.2.2.2, h₂.2.2.2]⟩) (by taint_decide)))
 
 include hH hHs hGh hGl hGv hc hdo in
-theorem code_ct : RelCT isa (Two (E T)) (encode T.f T.H T.g) fun _ _ => True := by
+theorem code_ct : RelCT isa (Two (E T)) (encode.body T.f T.H T.g) fun _ _ => True := by
   have hD : T.H.D + 2 < 4096 := by have := hH.sizes.DN; have := hH.N_le; omega_arith
-  unfold encode
+  unfold encode.body
   refine two_alloc (R := fun _ _ => True) ?_
   unfold encBody seqs seqs seqs
   rw [show encPrologue ++ tabSlots ++ fitH = (encPrologue ++ [arg .x9 0]) ++ (tabSlots.tail ++ fitH) from rfl]

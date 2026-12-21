@@ -5,6 +5,12 @@
 // gives.
 
 vg_sm4_gcm_open_core_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
 	sub sp, sp, #784
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -653,5 +659,7 @@ vg_sm4_gcm_open_core_ctr32_sm4:
 	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #784
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

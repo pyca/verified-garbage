@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 public import VerifiedGarbage.Impl.Sm4Gcm.AArch64
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fn
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -36,11 +37,11 @@ implementation of `vg_ghash` in `d8` (`entryDS`), which calls it by that address
 namespace VG.Impl.Sm4Gcm.AArch64
 
 open VG.AArch64
-open VG.Impl.Frame.AArch64 (framed recordCalls)
+open VG.Impl.Frame.AArch64 (framed framedArgs recordCalls)
 open VG.Impl.Scrub.AArch64 (scrubAll scrubAllC scrubAllLC Clear.of)
 open VG.Impl.StackScratch.AArch64 (withStackScratch withStackArgScratch)
 open VG.Impl.AesGcm.AArch64.Fn (own)
-open VG.Impl.Sha3.AArch64 (entryS entryDS clearDL)
+open VG.Impl.Sha3.AArch64 (entryS entryDS)
 
 /-- What the functions of a variant of SM4-GCM call. -/
 structure Calls where
@@ -65,10 +66,13 @@ def viaS (v : Calls) (W : Nat) (core : String) (rb d : Nat) (F : Callees → Pro
 
 /-- The function named `core`, whose code is `F`, which calls the
 implementation of `vg_ghash` of `v` by the address in `d8`, and has `k` stack
-words: called with that address there (`entryDS`), then the cleanup. -/
+words: called with that address there (`entryDS`), then the cleanup, as `viaS`'s. Each saves a frame record,
+below which it copies its stack arguments (`framedArgs`). -/
 def viaD8S (v : Calls) (W : Nat) (core : String) (rb k : Nat) (F : Prog isa) : Prog isa :=
-  recordCalls 1 <| scrubAll (v.stack + W) rb (clearDL [(v.callees.gh.name, .v8)])
-    (entryDS [(v.callees.gh.name, .v8)] core k (Impl.Sha3.AArch64.Code.viaDAt [(v.callees.gh.name, .v8)] F))
+  let e := entryDS [(v.callees.gh.name, .v8)] core k
+    (Impl.Sha3.AArch64.Code.viaDAt [(v.callees.gh.name, .v8)] (framedArgs k F))
+  framedArgs k <| recordCalls 1 <|
+    if v.stack + W < 4096 then scrubAllC (v.stack + W) rb (Clear.of e) e else scrubAllLC (v.stack + W) rb (Clear.of e) e
 
 /-- `vg_sm4_gcm_init`. -/
 def init (v : Calls) : Prog isa :=
@@ -79,9 +83,9 @@ def «seal» (v : Calls) : Prog isa :=
   viaS v 832 "vg_sm4_gcm_seal_core" 0 784 fun c => withStackArgScratch 784 0 (Sm4Gcm.AArch64.«seal» c)
 
 /-- `vg_sm4_gcm_open`, which returns 32 bits: its one stack argument copied
-by `entryDS`, then by `withStackArgScratch`. -/
+by `framedArgs`, `entryDS`, `framedArgs` and `withStackArgScratch` in turn. -/
 def «open» (v : Calls) (csfx : String) : Prog isa :=
-  viaD8S v 816 ("vg_sm4_gcm_open_core" ++ csfx) 32 1 (withStackArgScratch 784 1 (Sm4Gcm.AArch64.«open» v.callees))
+  viaD8S v 848 ("vg_sm4_gcm_open_core" ++ csfx) 32 1 (withStackArgScratch 784 1 (Sm4Gcm.AArch64.«open» v.callees))
 
 /-- `vg_sm4_gcm_stream_encrypt`. -/
 def streamEncrypt (v : Calls) : Prog isa :=

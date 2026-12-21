@@ -60,7 +60,7 @@ contract gives (`call_pre`, `call_post`, `call_pub`).
 open VG VG.AArch64
 
 /-- The contract of the callee, with the stack it uses. -/
-abbrev calleeContract : Contract isa := Spec.Gcm.sealContiguousPreparedContract AArch64.abi 2672 .narrow
+abbrev calleeContract : Contract isa := Spec.Gcm.sealContiguousPreparedContract AArch64.abi 2704 .narrow
 
 /-- What a call in place needs: the regions of the key context (392 bytes),
 the nonce, the additional data, the stack arguments, the data and the tag,
@@ -72,7 +72,7 @@ def callPre (s : State) : Prop :=
   let data : Region := ⟨s.gpr .x7, (stackArg s 0).toNat⟩
   let tag : Region := ⟨stackArg s 1, 16⟩
   let arg : Region := ⟨stackArgAddr s 0, 16⟩
-  let stk : Region := ⟨s.sp - BitVec.ofNat 64 2672, 2672⟩
+  let stk : Region := ⟨s.sp - BitVec.ofNat 64 2704, 2704⟩
   s.gpr .x7 = s.gpr .x6 ∧
   s.rd = [ctx, nonce, aad, arg] ∧ s.wr = [data, tag] ∧
     ctx.Disjoint data ∧ ctx.Disjoint tag ∧ nonce.Disjoint data ∧ nonce.Disjoint tag ∧
@@ -81,7 +81,7 @@ def callPre (s : State) : Prop :=
     stk.Disjoint arg ∧
     (s.gpr .x0).toNat + 392 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + (s.gpr .x3).toNat ≤ 2 ^ 64 ∧
     (s.gpr .x4).toNat + (s.gpr .x5).toNat ≤ 2 ^ 64 ∧ (s.gpr .x7).toNat + (stackArg s 0).toNat ≤ 2 ^ 64 ∧
-    (stackArg s 1).toNat + 16 ≤ 2 ^ 64 ∧ 2672 ≤ s.sp.toNat ∧ s.sp.toNat + 16 ≤ 2 ^ 64 ∧
+    (stackArg s 1).toNat + 16 ≤ 2 ^ 64 ∧ 2704 ≤ s.sp.toNat ∧ s.sp.toNat + 16 ≤ 2 ^ 64 ∧
     ((s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14) ∧
     Spec.Gcm.PreparedRepr s.mem (s.gpr .x0) .narrow
 
@@ -150,9 +150,9 @@ section
 /-! ## `vg_aes_gcm_seal_gather_prepared`'s copy, AArch64: correctness
 
 Untrusted: everything here is checked by Lean. The copy (`copySeal`)
-allocates its frame of 32 bytes at `B + 2672`, with `B` the base of the 2704
-bytes of stack below the stack pointer (`sp = B + 2704`): `len` at
-`B + 2672`, `tag` at `B + 2680` and our return address at `B + 2688`
+allocates its frame of 32 bytes at `B + 2704`, with `B` the base of the 2736
+bytes of stack below the stack pointer (`sp = B + 2736`): `len` at
+`B + 2704`, `tag` at `B + 2712` and our return address at `B + 2720`
 (`entered_wp`). It gathers the slices to `dst` (`Gather.gather_wp`), clears
 what the copy left of them in `v0` and `x14`, and calls
 `vg_aes_gcm_seal_contiguous_prepared` on `dst` in place (`call_pre`,
@@ -178,12 +178,12 @@ variable (s : State)
 /-- The prepared key context. -/
 abbrev kR : Region := ⟨K s, 392⟩
 /-- The stack below the stack pointer. -/
-abbrev stkR : Region := ⟨s.sp - BitVec.ofNat 64 2704, 2704⟩
+abbrev stkR : Region := ⟨s.sp - BitVec.ofNat 64 2736, 2736⟩
 
 end
 
 /-- What the copy needs, of the regions: `Gather.gatherPreFor`'s, with the
-prepared context and 2704 bytes of stack. -/
+prepared context and 2736 bytes of stack. -/
 def copyPre (s : State) : Prop :=
   s.rd = [kR s, nR s, aR s, dsR s] ++ lsR s ++ [argR s] ∧ s.wr = [dR s, tgR s] ∧
     (kR s).Disjoint (dR s) ∧ (kR s).Disjoint (tgR s) ∧ (nR s).Disjoint (dR s) ∧
@@ -197,7 +197,7 @@ def copyPre (s : State) : Prop :=
     (K s).toNat + 392 ≤ 2 ^ 64 ∧ (Nn s).toNat + NL s ≤ 2 ^ 64 ∧ (Ad s).toNat + AL s ≤ 2 ^ 64 ∧
     (Src s).toNat + Cnt s * 16 ≤ 2 ^ 64 ∧ (∀ r ∈ lsR s, r.base.toNat + r.len ≤ 2 ^ 64) ∧
     (Dst s).toNat + L s ≤ 2 ^ 64 ∧ (Tg s).toNat + 16 ≤ 2 ^ 64 ∧
-    2704 ≤ s.sp.toNat ∧ s.sp.toNat + 24 ≤ 2 ^ 64 ∧
+    2736 ≤ s.sp.toNat ∧ s.sp.toNat + 24 ≤ 2 ^ 64 ∧
     ((s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14) ∧ gl s (Cnt s) = L s ∧
     Spec.Gcm.PreparedRepr s.mem (K s) .narrow
 
@@ -218,45 +218,45 @@ def copyAArch64 : Contract isa where
 section
 variable (s : State)
 
-/-- The base of the 2704 bytes of stack below the stack pointer. -/
-abbrev Bs : Addr := s.sp - BitVec.ofNat 64 2704
+/-- The base of the 2736 bytes of stack below the stack pointer. -/
+abbrev Bs : Addr := s.sp - BitVec.ofNat 64 2736
 
 /-- The frame. -/
-abbrev FR : Region := ⟨Bs s + BitVec.ofNat 64 2672, 32⟩
+abbrev FR : Region := ⟨Bs s + BitVec.ofNat 64 2704, 32⟩
 
-/-- The memory after the entry: the return address at `Bs + 2688`, `len` at
-`Bs + 2672` and `tag` at `Bs + 2680`. -/
+/-- The memory after the entry: the return address at `Bs + 2720`, `len` at
+`Bs + 2704` and `tag` at `Bs + 2712`. -/
 abbrev eMem : Mem :=
-  ((s.mem.write (Bs s + BitVec.ofNat 64 2688) 8 (s.gpr .x30)).write (Bs s + BitVec.ofNat 64 2672) 8
-    (stackArg s 1)).write (Bs s + BitVec.ofNat 64 2680) 8 (Tg s)
+  ((s.mem.write (Bs s + BitVec.ofNat 64 2720) 8 (s.gpr .x30)).write (Bs s + BitVec.ofNat 64 2704) 8
+    (stackArg s 1)).write (Bs s + BitVec.ofNat 64 2712) 8 (Tg s)
 
 /-- The memory once the slices are gathered at `dst`. -/
 abbrev gMem : Mem := writeBytes (eMem s) (Dst s) (pt s (Cnt s))
 
 /-- The regions the call reads and writes. -/
-abbrev rdC : List Region := [kR s, nR s, aR s, ⟨Bs s + BitVec.ofNat 64 2672, 16⟩]
+abbrev rdC : List Region := [kR s, nR s, aR s, ⟨Bs s + BitVec.ofNat 64 2704, 16⟩]
 abbrev wrC : List Region := [dR s, tgR s]
 
 end
 
-theorem stackArgAddr_eq (s : State) {B : Addr} (hB : s.sp = B + BitVec.ofNat 64 2704) (i : Nat) :
-    stackArgAddr s i = B + BitVec.ofNat 64 (2704 + 8 * i) := by
+theorem stackArgAddr_eq (s : State) {B : Addr} (hB : s.sp = B + BitVec.ofNat 64 2736) (i : Nat) :
+    stackArgAddr s i = B + BitVec.ofNat 64 (2736 + 8 * i) := by
   rw [stackArgAddr, hB, Offset.add_ofNat_add_ofNat]
 
 /-- What `copyPre` gives, with the stack below the stack pointer at `Bs s`. -/
 structure Lay (s : State) : Prop where
   pre : copyPre s
-  hB : s.sp = Bs s + BitVec.ofNat 64 2704
-  hBn : (Bs s).toNat + 2728 ≤ 2 ^ 64
-  bk : (⟨Bs s, 2704⟩ : Region).Disjoint (kR s)
-  bn : (⟨Bs s, 2704⟩ : Region).Disjoint (nR s)
-  ba : (⟨Bs s, 2704⟩ : Region).Disjoint (aR s)
-  bds : (⟨Bs s, 2704⟩ : Region).Disjoint (dsR s)
-  bl : ∀ r ∈ lsR s, (⟨Bs s, 2704⟩ : Region).Disjoint r
-  bd : (⟨Bs s, 2704⟩ : Region).Disjoint (dR s)
-  bt : (⟨Bs s, 2704⟩ : Region).Disjoint (tgR s)
-  hargR : argR s = ⟨Bs s + BitVec.ofNat 64 2704, 24⟩
-  w₁ : 2704 ≤ s.sp.toNat
+  hB : s.sp = Bs s + BitVec.ofNat 64 2736
+  hBn : (Bs s).toNat + 2760 ≤ 2 ^ 64
+  bk : (⟨Bs s, 2736⟩ : Region).Disjoint (kR s)
+  bn : (⟨Bs s, 2736⟩ : Region).Disjoint (nR s)
+  ba : (⟨Bs s, 2736⟩ : Region).Disjoint (aR s)
+  bds : (⟨Bs s, 2736⟩ : Region).Disjoint (dsR s)
+  bl : ∀ r ∈ lsR s, (⟨Bs s, 2736⟩ : Region).Disjoint r
+  bd : (⟨Bs s, 2736⟩ : Region).Disjoint (dR s)
+  bt : (⟨Bs s, 2736⟩ : Region).Disjoint (tgR s)
+  hargR : argR s = ⟨Bs s + BitVec.ofNat 64 2736, 24⟩
+  w₁ : 2736 ≤ s.sp.toNat
   hR : (s.gpr .x1).toNat = 10 ∨ (s.gpr .x1).toNat = 12 ∨ (s.gpr .x1).toNat = 14
   hgl : gl s (Cnt s) = L s
   ods : (Src s).toNat + Cnt s * 16 ≤ 2 ^ 64
@@ -265,8 +265,8 @@ structure Lay (s : State) : Prop where
 theorem lay {s : State} (hs : copyPre s) : Lay s := by
   obtain ⟨rd, wr, kd, kt, nd, nt, ad, at_, dsd, dst, lsdt, dt, darg, targ, bk, bn, ba, bds, bl, barg, bd, bt,
     ok, on, oa, ods, ol, od, ot, w₁, w₂, hR, hgl, prep⟩ := hs
-  have hB : s.sp = Bs s + BitVec.ofNat 64 2704 := (BitVec.sub_add_cancel s.sp _).symm
-  have hBn : (Bs s).toNat + 2728 ≤ 2 ^ 64 := by
+  have hB : s.sp = Bs s + BitVec.ofNat 64 2736 := (BitVec.sub_add_cancel s.sp _).symm
+  have hBn : (Bs s).toNat + 2760 ≤ 2 ^ 64 := by
     have e := congrArg BitVec.toNat hB
     rw [BitVec.toNat_add, BitVec.toNat_ofNat] at e
     have := (Bs s).isLt
@@ -276,8 +276,8 @@ theorem lay {s : State} (hs : copyPre s) : Lay s := by
     by simp only [argR, stackArgAddr_eq s hB, Nat.mul_zero, Nat.add_zero], w₁, hR, hgl, ods, prep⟩
 
 /-- Parts of the stack below the stack pointer. -/
-theorem stk_sub (s : State) (d n : Nat) (h' : d + n ≤ 2704) :
-    (⟨Bs s + BitVec.ofNat 64 d, n⟩ : Region).Sub ⟨Bs s, 2704⟩ :=
+theorem stk_sub (s : State) (d n : Nat) (h' : d + n ≤ 2736) :
+    (⟨Bs s + BitVec.ofNat 64 d, n⟩ : Region).Sub ⟨Bs s, 2736⟩ :=
   Offset.sub_base _ h'
 
 theorem frame_eMem (s : State) : Frame [FR s] s.mem (eMem s) :=
@@ -291,33 +291,33 @@ namespace Lay
 variable {s : State} (h : Lay s)
 include h
 
-theorem hA (i : Nat) : stackArgAddr s i = Bs s + BitVec.ofNat 64 (2704 + 8 * i) := stackArgAddr_eq s h.hB i
+theorem hA (i : Nat) : stackArgAddr s i = Bs s + BitVec.ofNat 64 (2736 + 8 * i) := stackArgAddr_eq s h.hB i
 
 theorem argIn : argR s ∈ s.rd := by rw [h.pre.1]; simp
 
-theorem inArg (d : Nat) (h₁ : 2704 ≤ d) (h₂ : d + 8 ≤ 2728) (rs : List Region) :
+theorem inArg (d : Nat) (h₁ : 2736 ≤ d) (h₂ : d + 8 ≤ 2760) (rs : List Region) :
     InRegions (s.rd ++ rs) (Bs s + BitVec.ofNat 64 d) 8 :=
   ⟨_, List.mem_append_left _ h.argIn, by rw [h.hargR]; exact contains_off _ h₁ (by omega_arith) (by omega_arith)⟩
 
-theorem sa (i : Nat) : s.mem.read (Bs s + BitVec.ofNat 64 (2704 + 8 * i)) 8 = stackArg s i := by
+theorem sa (i : Nat) : s.mem.read (Bs s + BitVec.ofNat 64 (2736 + 8 * i)) 8 = stackArg s i := by
   rw [← h.hA]; rfl
 
-theorem sep (d e : Nat) (h₁ : d + 8 ≤ e ∨ e + 8 ≤ d) (hd : d + 8 ≤ 2728) (he : e + 8 ≤ 2728) :
+theorem sep (d e : Nat) (h₁ : d + 8 ≤ e ∨ e + 8 ≤ d) (hd : d + 8 ≤ 2760) (he : e + 8 ≤ 2760) :
     Mem.Sep (Bs s + BitVec.ofNat 64 d) 8 (Bs s + BitVec.ofNat 64 e) 8 :=
   Offset.sep _ h₁ (by have := h.hBn; omega_arith) (by have := h.hBn; omega_arith)
 
 omit h in
 /-- The memory the entry left outside the frame. -/
-theorem keepE {r : Region} (hr : r.Disjoint ⟨Bs s, 2704⟩) {x : Addr} (hx : r.Contains x 1) :
+theorem keepE {r : Region} (hr : r.Disjoint ⟨Bs s, 2736⟩) {x : Addr} (hx : r.Contains x 1) :
     eMem s x = s.mem x :=
   frame_eMem s x fun r' hr' hc => by
     simp only [List.mem_singleton] at hr'; subst hr'
-    exact hr x hx (stk_sub s 2672 32 (by decide) x hc)
+    exact hr x hx (stk_sub s 2704 32 (by decide) x hc)
 
-theorem eArg (i : Nat) (hi : i < 3) : (eMem s).read (Bs s + BitVec.ofNat 64 (2704 + 8 * i)) 8 = stackArg s i := by
-  rw [Mem.read_write_sep (h.sep _ 2680 (by omega_arith) (by omega_arith) (by decide)) (by decide),
-    Mem.read_write_sep (h.sep _ 2672 (by omega_arith) (by omega_arith) (by decide)) (by decide),
-    Mem.read_write_sep (h.sep _ 2688 (by omega_arith) (by omega_arith) (by decide)) (by decide)]
+theorem eArg (i : Nat) (hi : i < 3) : (eMem s).read (Bs s + BitVec.ofNat 64 (2736 + 8 * i)) 8 = stackArg s i := by
+  rw [Mem.read_write_sep (h.sep _ 2712 (by omega_arith) (by omega_arith) (by decide)) (by decide),
+    Mem.read_write_sep (h.sep _ 2704 (by omega_arith) (by omega_arith) (by decide)) (by decide),
+    Mem.read_write_sep (h.sep _ 2720 (by omega_arith) (by omega_arith) (by decide)) (by decide)]
   exact h.sa i
 
 /-- The descriptors and the slices, after the entry. -/
@@ -337,17 +337,17 @@ theorem frame_gMem : Frame [dR s] (eMem s) (gMem s) := by
   refine writeBytes_frame _ _ _ ?_
   simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, h.hlen, Nat.le_refl]
 
-theorem gArg (i : Nat) (hi : i < 3) : (gMem s).read (Bs s + BitVec.ofNat 64 (2704 + 8 * i)) 8 = stackArg s i := by
+theorem gArg (i : Nat) (hi : i < 3) : (gMem s).read (Bs s + BitVec.ofNat 64 (2736 + 8 * i)) 8 = stackArg s i := by
   rw [← h.eArg i hi]
   refine Frame.read h.frame_gMem (contains_off _ (Nat.le_refl _) (Nat.le_refl _) (by omega_arith)) (fun r hr => ?_)
     (by decide)
   simp only [List.mem_singleton] at hr; subst hr
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, darg, -⟩ := h.pre
   rw [h.hargR] at darg
-  exact (darg.sub_right (Offset.sub _ (show 2704 ≤ 2704 + 8 * i by omega_arith) (by omega_arith))).symm
+  exact (darg.sub_right (Offset.sub _ (show 2736 ≤ 2736 + 8 * i by omega_arith) (by omega_arith))).symm
 
 /-- A doubleword of the frame, once the slices are gathered. -/
-theorem gFrame (d : Nat) (hd' : d + 8 ≤ 2704) :
+theorem gFrame (d : Nat) (hd' : d + 8 ≤ 2736) :
     (gMem s).read (Bs s + BitVec.ofNat 64 d) 8 = (eMem s).read (Bs s + BitVec.ofNat 64 d) 8 :=
   Frame.read h.frame_gMem (Region.contains_self _ _) (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -388,12 +388,12 @@ structure Entered (s e : State) : Prop where
   mem : e.mem = eMem s
   x11 : e.gpr .x11 = Dst s
   gpr : ∀ r, r ≠ .x11 → r ≠ .x16 → r ≠ .x17 → e.gpr r = s.gpr r
-  sp : e.sp = Bs s + BitVec.ofNat 64 2672
+  sp : e.sp = Bs s + BitVec.ofNat 64 2704
   rd : e.rd = s.rd
   wr : e.wr = FR s :: s.wr
   v : ∀ r ∈ preservedV, (e.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
 
-theorem allocated_sp {s : State} (h : Lay s) : (allocated 32 s).sp = Bs s + BitVec.ofNat 64 2672 := by
+theorem allocated_sp {s : State} (h : Lay s) : (allocated 32 s).sp = Bs s + BitVec.ofNat 64 2704 := by
   show s.sp - BitVec.ofNat 64 32 = _
   rw [h.hB, add_ofNat_sub_ofNat _ (by decide)]
 
@@ -406,16 +406,16 @@ theorem entered_wp {s : State} (h : Lay s) : WP isa (.block GatherCopy.entry) (a
       ⟨_, by rw [awr]; exact List.mem_cons_self .., Offset.contains_base _ (by decide) (by decide)⟩
       ⟨_, by rw [awr]; exact List.mem_cons_self .., by simp [Region.Contains]⟩
       ⟨_, by rw [awr]; exact List.mem_cons_self .., Offset.contains_base _ (by decide) (by decide)⟩
-      (by rw [Offset.add_ofNat_add_ofNat]; exact h.inArg 2712 (by decide) (by decide) _)
-      (by rw [Offset.add_ofNat_add_ofNat]; exact h.inArg 2720 (by decide) (by decide) _)
-      (by rw [Offset.add_ofNat_add_ofNat]; exact h.inArg 2704 (by decide) (by decide) _)) (by lit_decide))
+      (by rw [Offset.add_ofNat_add_ofNat]; exact h.inArg 2744 (by decide) (by decide) _)
+      (by rw [Offset.add_ofNat_add_ofNat]; exact h.inArg 2752 (by decide) (by decide) _)
+      (by rw [Offset.add_ofNat_add_ofNat]; exact h.inArg 2736 (by decide) (by decide) _)) (by lit_decide))
     fun e ⟨⟨me, x11e, ge, spe, rde, wre⟩, ve⟩ => ?_
   simp only [Offset.add_ofNat_add_ofNat, Nat.reduceAdd] at me x11e
   change e.mem = ((s.mem.write _ 8 (s.gpr .x30)).write _ 8 ((s.mem.write _ 8 (s.gpr .x30)).read _ 8)).write _ 8
     (((s.mem.write _ 8 (s.gpr .x30)).write _ 8 ((s.mem.write _ 8 (s.gpr .x30)).read _ 8)).read _ 8) at me
-  rw [Mem.read_write_sep (h.sep 2712 2688 (by decide) (by decide) (by decide)) (by decide), h.sa 1,
-    Mem.read_write_sep (h.sep 2720 2672 (by decide) (by decide) (by decide)) (by decide),
-    Mem.read_write_sep (h.sep 2720 2688 (by decide) (by decide) (by decide)) (by decide), h.sa 2] at me
+  rw [Mem.read_write_sep (h.sep 2744 2720 (by decide) (by decide) (by decide)) (by decide), h.sa 1,
+    Mem.read_write_sep (h.sep 2752 2704 (by decide) (by decide) (by decide)) (by decide),
+    Mem.read_write_sep (h.sep 2752 2720 (by decide) (by decide) (by decide)) (by decide), h.sa 2] at me
   refine ⟨me, ?_, ge, by rw [spe, asp], rde, by rw [wre, awr], ve⟩
   rw [x11e, me]
   exact h.eArg 0 (by decide)
@@ -444,7 +444,7 @@ theorem gatherPre_of {s e : State} (h : Lay s) (he : Entered s e) : GatherPre e 
 structure Gathered (s g : State) : Prop where
   mem : g.mem = gMem s
   gpr : ∀ r, r ∉ gatherRegs → r ≠ .x11 → r ≠ .x16 → r ≠ .x17 → g.gpr r = s.gpr r
-  sp : g.sp = Bs s + BitVec.ofNat 64 2672
+  sp : g.sp = Bs s + BitVec.ofNat 64 2704
   rd : g.rd = s.rd
   wr : g.wr = FR s :: s.wr
   v : ∀ r ∈ preservedV, (g.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
@@ -489,7 +489,7 @@ structure Ready (s c : State) : Prop where
   x7 : c.gpr .x7 = Dst s
   gpr : ∀ r, r ≠ .x6 → r ≠ .x7 → r ∉ gatherRegs → r ≠ .x11 → r ≠ .x16 → r ≠ .x17 →
     c.gpr r = s.gpr r
-  sp : c.sp = Bs s + BitVec.ofNat 64 2672
+  sp : c.sp = Bs s + BitVec.ofNat 64 2704
   rd : c.rd = s.rd
   wr : c.wr = FR s :: s.wr
   v : ∀ r ∈ preservedV, (c.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
@@ -497,7 +497,7 @@ structure Ready (s c : State) : Prop where
 theorem ready_wp {s g : State} (h : Lay s) (hg : Gathered s g) :
     WP isa (.block (wipe ++ callArgs)) g (Ready s) := by
   refine WP.mono (prep_ok g
-      (by rw [hg.sp, Offset.add_ofNat_add_ofNat, hg.rd, hg.wr]; exact h.inArg 2704 (by decide) (by decide) _))
+      (by rw [hg.sp, Offset.add_ofNat_add_ofNat, hg.rd, hg.wr]; exact h.inArg 2736 (by decide) (by decide) _))
     fun c ⟨x6c, x7c, gc, _, _, _, _, _, _, _, mc, spc, rdc, wrc, vc, _⟩ => ?_
   rw [hg.sp, Offset.add_ofNat_add_ofNat, hg.mem] at x6c x7c
   have hpv : ∀ r ∈ preservedV, r ≠ .v0 := by decide
@@ -530,12 +530,12 @@ theorem Ready.callGpr {s c : State} (hc : Ready s c) :
 theorem Ready.stackArgs {s c : State} (h : Lay s) (hc : Ready s c) (rd' wr' : List Region) :
     stackArg ((c.callEntry).withRegions rd' wr') 0 = stackArg s 1 ∧
       stackArg ((c.callEntry).withRegions rd' wr') 1 = Tg s := by
-  have c0 : c.mem.read (Bs s + BitVec.ofNat 64 2672) 8 = stackArg s 1 := by
-    rw [hc.mem, h.gFrame 2672 (by decide),
-      Mem.read_write_sep (h.sep 2672 2680 (by decide) (by decide) (by decide)) (by decide)]
+  have c0 : c.mem.read (Bs s + BitVec.ofNat 64 2704) 8 = stackArg s 1 := by
+    rw [hc.mem, h.gFrame 2704 (by decide),
+      Mem.read_write_sep (h.sep 2704 2712 (by decide) (by decide) (by decide)) (by decide)]
     exact read_write_self _ _ _
-  have c1 : c.mem.read (Bs s + BitVec.ofNat 64 2680) 8 = Tg s := by
-    rw [hc.mem, h.gFrame 2680 (by decide)]; exact read_write_self _ _ _
+  have c1 : c.mem.read (Bs s + BitVec.ofNat 64 2712) 8 = Tg s := by
+    rw [hc.mem, h.gFrame 2712 (by decide)]; exact read_write_self _ _ _
   constructor
   · rw [← c0]; simp [stackArg, stackArgAddr, hc.sp, Mem.readW]
   · rw [← c1]; simp [stackArg, stackArgAddr, hc.sp, Mem.readW, Offset.add_ofNat_add_ofNat]
@@ -552,7 +552,7 @@ theorem ctx_gMem {s : State} (h : Lay s) : SealBuffers.Agree s.mem (gMem s) (K s
   refine (frame_gMem' h x fun r hr hcon => ?_).symm
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
-  · exact h.bk.sub_left (stk_sub s 2672 32 (by decide)) _ hcon hx
+  · exact h.bk.sub_left (stk_sub s 2704 32 (by decide)) _ hcon hx
   · exact kd _ hx hcon
 
 /-- A prepared context of AArch64's layout, in memories that agree on it. -/
@@ -582,21 +582,21 @@ theorem Ready.call {s c : State} (h : Lay s) (hc : Ready s c) :
     ok, on, oa, ods, ol, od, ot, w₁, w₂, hR, hgl, prep⟩ := h.pre
   obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ := hc.callGpr
   obtain ⟨sa0, sa1⟩ := hc.stackArgs h (rdC s) (wrC s)
-  have sad0 : stackArgAddr ((c.callEntry).withRegions (rdC s) (wrC s)) 0 = Bs s + BitVec.ofNat 64 2672 := by
+  have sad0 : stackArgAddr ((c.callEntry).withRegions (rdC s) (wrC s)) 0 = Bs s + BitVec.ofNat 64 2704 := by
     simp [stackArgAddr, hc.sp]
-  have hPn : (Bs s + BitVec.ofNat 64 2672).toNat = (Bs s).toNat + 2672 := by
+  have hPn : (Bs s + BitVec.ofNat 64 2704).toNat = (Bs s).toNat + 2704 := by
     have := h.hBn
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_arith
   refine ⟨?_, ?_, ?_⟩
   · simp only [callPre, State.withRegions_rd, State.withRegions_wr, State.withRegions_gpr, State.withRegions_sp,
       State.withRegions_mem, State.callEntry_sp, State.callEntry_mem, c0, c1, c2, c3, c4, c5, c6, c7, sa0, sa1,
       sad0, hc.sp, hc.mem, BitVec.add_sub_cancel]
-    have stkArg : (⟨Bs s, 2672⟩ : Region).Disjoint ⟨Bs s + BitVec.ofNat 64 2672, 16⟩ := by
-      have := Offset.disjoint (Bs s) (d := 0) (n := 2672) (e := 2672) (k := 16) (.inl (by decide)) (by decide)
+    have stkArg : (⟨Bs s, 2704⟩ : Region).Disjoint ⟨Bs s + BitVec.ofNat 64 2704, 16⟩ := by
+      have := Offset.disjoint (Bs s) (d := 0) (n := 2704) (e := 2704) (k := 16) (.inl (by decide)) (by decide)
         (by decide)
       rwa [BitVec.add_zero] at this
-    refine ⟨trivial, trivial, trivial, kd, kt, nd, nt, ad, at_, dt, (h.bd.sub_left (stk_sub s 2672 16 (by decide))).symm,
-      (h.bt.sub_left (stk_sub s 2672 16 (by decide))).symm, h.bk.sub_left (Region.sub_prefix (by decide)),
+    refine ⟨trivial, trivial, trivial, kd, kt, nd, nt, ad, at_, dt, (h.bd.sub_left (stk_sub s 2704 16 (by decide))).symm,
+      (h.bt.sub_left (stk_sub s 2704 16 (by decide))).symm, h.bk.sub_left (Region.sub_prefix (by decide)),
       h.bn.sub_left (Region.sub_prefix (by decide)), h.ba.sub_left (Region.sub_prefix (by decide)),
       h.bd.sub_left (Region.sub_prefix (by decide)), h.bt.sub_left (Region.sub_prefix (by decide)), stkArg,
       ok, on, oa, od, ot, by omega_arith, by have := h.hBn; omega_arith, hR,
@@ -618,18 +618,18 @@ theorem Ready.call {s c : State} (h : Lay s) (hc : Ready s c) :
 
 /-- After the call. -/
 structure Called (s s' : State) : Prop where
-  ra : s'.mem.read (Bs s + BitVec.ofNat 64 2688) 8 = s.gpr .x30
+  ra : s'.mem.read (Bs s + BitVec.ofNat 64 2720) 8 = s.gpr .x30
   out : ∀ key, Spec.Gcm.KeyRounds (gMem s) (K s) (s.gpr .x1).toNat key →
     Spec.Gcm.aesGcmEncrypt key 16 (bytesAt (gMem s) (Nn s) (NL s)) (bytesAt (gMem s) (Dst s) (L s))
         (bytesAt (gMem s) (Ad s) (AL s)) =
       (bytesAt s'.mem (Dst s) (L s), bytesAt s'.mem (Tg s) 16)
   gpr : ∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r
-  sp : s'.sp = Bs s + BitVec.ofNat 64 2672
+  sp : s'.sp = Bs s + BitVec.ofNat 64 2704
   rd : s'.rd = s.rd
   wr : s'.wr = FR s :: s.wr
   v : ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
 
-theorem called_wp (f : Fn) (hv : Verified target f.code calleeContract) (hd : 16 * f.code.aarch64Depth ≤ 2672)
+theorem called_wp (f : Fn) (hv : Verified target f.code calleeContract) (hd : 16 * f.code.aarch64Depth ≤ 2704)
     {s c : State} (h : Lay s) (hc : Ready s c) :
     WP isa (.call f.name f.code) c (Called s) := by
   obtain ⟨hcp, hcov, hw⟩ := hc.call h
@@ -643,19 +643,19 @@ theorem called_wp (f : Fn) (hv : Verified target f.code calleeContract) (hd : 16
   have hpres : ∀ r ∈ preserved, r ≠ .x30 → r ≠ .x6 ∧ r ≠ .x7 ∧ r ∉ gatherRegs ∧ r ≠ .x11 ∧
       r ≠ .x16 ∧ r ≠ .x17 := by decide
   -- The return address, from the frame, which the call kept.
-  have ra : s'.mem.read (Bs s + BitVec.ofNat 64 2688) 8 = s.gpr .x30 := by
-    have e : c.mem.read (Bs s + BitVec.ofNat 64 2688) 8 = s.gpr .x30 := by
-      rw [hc.mem, h.gFrame 2688 (by decide),
-        Mem.read_write_sep (h.sep 2688 2680 (by decide) (by decide) (by decide)) (by decide),
-        Mem.read_write_sep (h.sep 2688 2672 (by decide) (by decide) (by decide)) (by decide)]
+  have ra : s'.mem.read (Bs s + BitVec.ofNat 64 2720) 8 = s.gpr .x30 := by
+    have e : c.mem.read (Bs s + BitVec.ofNat 64 2720) 8 = s.gpr .x30 := by
+      rw [hc.mem, h.gFrame 2720 (by decide),
+        Mem.read_write_sep (h.sep 2720 2712 (by decide) (by decide) (by decide)) (by decide),
+        Mem.read_write_sep (h.sep 2720 2704 (by decide) (by decide) (by decide)) (by decide)]
       exact read_write_self _ _ _
     rw [← e]
     refine Frame.read fr' (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with (rfl | rfl) | rfl
-    · exact h.bd.symm.sub_right (stk_sub s 2688 8 (by decide)) |>.symm
-    · exact h.bt.symm.sub_right (stk_sub s 2688 8 (by decide)) |>.symm
-    · simp only [below, hc.sp, add_ofNat_sub_ofNat _ (show 16 * f.code.aarch64Depth ≤ 2672 by omega_arith)]
+    · exact h.bd.symm.sub_right (stk_sub s 2720 8 (by decide)) |>.symm
+    · exact h.bt.symm.sub_right (stk_sub s 2720 8 (by decide)) |>.symm
+    · simp only [below, hc.sp, add_ofNat_sub_ofNat _ (show 16 * f.code.aarch64Depth ≤ 2704 by omega_arith)]
       exact Offset.disjoint _ (.inr (by omega_arith)) (by decide) (by have := h.hBn; omega_arith)
   exact ⟨ra, hpost, fun r hr h30 => by
       obtain ⟨h₆, h₇, hg, h₁₁, h₁₆, h₁₇⟩ := hpres r hr h30
@@ -690,7 +690,7 @@ theorem ret_wp {s s' : State} (h : Lay s) (hc : Called s s') :
     intro key hk
     show Spec.Gcm.aesGcmEncrypt key 16 _ _ _ = (bytesAt m (Dst s) (L s), bytesAt m (Tg s) 16)
     -- The `free` loses the frame's bytes, which lie apart from the data and the tag.
-    have e : s.sp - BitVec.ofNat 64 32 = Bs s + BitVec.ofNat 64 2672 := by
+    have e : s.sp - BitVec.ofNat 64 32 = Bs s + BitVec.ofNat 64 2704 := by
       rw [h.hB]
       apply BitVec.eq_of_toNat_eq
       simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -698,18 +698,18 @@ theorem ret_wp {s s' : State} (h : Lay s) (hc : Called s s') :
     rw [e] at fl
     have hD : bytesAt m (Dst s) (L s) = bytesAt z.mem (Dst s) (L s) :=
       List.map_congr_left fun i hi =>
-        lost_byte fl (R := dR s) (h.bd.symm.sub_right (stk_sub s 2672 32 (by decide))) (List.mem_range.mp hi)
+        lost_byte fl (R := dR s) (h.bd.symm.sub_right (stk_sub s 2704 32 (by decide))) (List.mem_range.mp hi)
     have hT : bytesAt m (Tg s) 16 = bytesAt z.mem (Tg s) 16 :=
       List.map_congr_left fun i hi =>
-        lost_byte fl (R := tgR s) (h.bt.symm.sub_right (stk_sub s 2672 32 (by decide))) (List.mem_range.mp hi)
+        lost_byte fl (R := tgR s) (h.bt.symm.sub_right (stk_sub s 2704 32 (by decide))) (List.mem_range.mp hi)
     rw [hD, hT, mz]
     have hfc : Frame [FR s, dR s] s.mem (gMem s) := frame_gMem' h
-    have apart {r : Region} (h₁ : (⟨Bs s, 2704⟩ : Region).Disjoint r) (h₂ : r.Disjoint (dR s)) :
+    have apart {r : Region} (h₁ : (⟨Bs s, 2736⟩ : Region).Disjoint r) (h₂ : r.Disjoint (dR s)) :
         ∀ r' ∈ [FR s, dR s], r.Disjoint r' := by
       intro r' hr'
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl
-      · exact h₁.symm.sub_right (stk_sub s 2672 32 (by decide))
+      · exact h₁.symm.sub_right (stk_sub s 2704 32 (by decide))
       · exact h₂
     have hn : bytesAt (gMem s) (Nn s) (NL s) = bytesAt s.mem (Nn s) (NL s) :=
       bytesAt_frame hfc (apart h.bn nd) (by omega_arith)
@@ -724,7 +724,7 @@ theorem ret_wp {s s' : State} (h : Lay s) (hc : Called s s') :
     rw [hn, ha, hd] at this
     exact this
 
-theorem copySeal_wp (f : Fn) (hv : Verified target f.code calleeContract) (hd : 16 * f.code.aarch64Depth ≤ 2672)
+theorem copySeal_wp (f : Fn) (hv : Verified target f.code calleeContract) (hd : 16 * f.code.aarch64Depth ≤ 2704)
     {s : State} (hs : copyPre s) :
     WP isa (copySeal f) s fun z => abiPreserved s z ∧ copyPost s z := by
   have h := lay hs
@@ -756,7 +756,7 @@ open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_taint ct_of)
 open VG.Proof.AesGcm.AArch64.Gather (K Nn NL Ad AL Src Cnt Dst L Tg dsR gatherPub gather_rel)
 
 theorem copySeal_ct (f : Fn) (hv : Verified target f.code calleeContract)
-    (hdep : 16 * f.code.aarch64Depth ≤ 2672) :
+    (hdep : 16 * f.code.aarch64Depth ≤ 2704) :
     ConstantTime isa copyPre gatherPub (copySeal f) := by
   refine ct_of fun σ₁ σ₂ p₁ p₂ hq => ?_
   have h₁ := lay p₁
@@ -820,7 +820,7 @@ section
 /-! ## `vg_aes_gcm_seal_gather_prepared`'s copy, AArch64: `Verified`
 
 Untrusted: everything here is checked by Lean. The contract of
-`vg_aes_gcm_seal_gather_prepared`, with the 2704 bytes of stack below the
+`vg_aes_gcm_seal_gather_prepared`, with the 2736 bytes of stack below the
 stack pointer that the copy's frame and its call use, implies the one the
 proof is written against (`copyAArch64`, `copy_implies`), and so the copy,
 calling an implementation of `vg_aes_gcm_seal_contiguous_prepared` by its
@@ -834,7 +834,7 @@ open VG.Proof.AesGcm.AArch64.Gather (stackArgs_three filter_true' filter_false' 
   pairFacts_ro gatherPub)
 
 /-- The contract the copy is proven against. -/
-abbrev specContract : Contract isa := Spec.Gcm.sealGatherPreparedContract AArch64.abi 2704 .narrow
+abbrev specContract : Contract isa := Spec.Gcm.sealGatherPreparedContract AArch64.abi 2736 .narrow
 
 set_option linter.unusedSimpArgs false in
 theorem copyPre_of_spec {s : State} (h : specContract.pre s) : copyPre s := by

@@ -5,6 +5,8 @@
 // gives.
 
 vg_argon2_hprime:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #840]
 	str x20, [x4, #848]
 	str x21, [x4, #856]
@@ -145,5 +147,6 @@ vg_argon2_hprime:
 	ldr x23, [x24, #872]
 	ldr x30, [x24, #888]
 	ldr x24, [x24, #880]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -30,7 +30,7 @@ and `vg_sm4_expand_key` from its callee's contract (with `WP.callF`), with
 the regions it is given: what it needs (`CtrCall`, `KeyCall`) and what it
 leaves (`CtrPost`, `KeyPost`); and that it is constant time (`ctr_rel`,
 `key_rel`). `vg_sm4_ctr32` keeps its working space in a frame below the
-stack pointer, within the 3264 bytes there (`stk`), which it changes;
+stack pointer, within the 3280 bytes there (`stk`), which it changes;
 `vg_sm4_expand_key` has none. The calls of
 `vg_ghash` are AES-GCM's (`Proof/AesGcm/AArch64/Callee.lean`).
 
@@ -40,7 +40,7 @@ here (`ctrF`, `keyF`).
 
 The functions are generic over the implementation of `vg_sm4_ctr32` they
 call (`CtrImpl`): the bitsliced one of the baseline ISA (`CtrImpl.scalar`),
-whose frame is the 3264 bytes, and the one with the Armv8 SM4 instructions
+whose frame is the 3280 bytes, and the one with the Armv8 SM4 instructions
 (`CtrImpl.sm4`, `vg_sm4_ctr32_sm4`), whose frame of 224 bytes is within
 them. Each comes with the implementation of `vg_sm4_expand_key` that needs
 the same CPU features (`KeyImpl`: `vg_sm4_expand_key`, and
@@ -92,7 +92,7 @@ def ctrSat : State where
 /-- `ctrF`, its public data with PSTATE.DIT, which the shared contract's are. -/
 abbrev ctrFd (S : Nat) : Contract isa := { ctrF S with pub := fun a b => (ctrF S).pub a b ∧ a.dit = b.dit }
 
-theorem ctrF_implies : (Proof.Sm4.ctr32Contract AArch64.abi 3264).Implies (ctrFd 3264) where
+theorem ctrF_implies : (Proof.Sm4.ctr32Contract AArch64.abi 3280).Implies (ctrFd 3280) where
   pre s hs := by
     sig_pre [Proof.Sm4.ctr32Contract, Proof.Sm4.ctr32Sig, AArch64.abi, AArch64.argRegs]
     exact hs
@@ -132,7 +132,7 @@ def keySat : State where
 /-- `keyF`, its public data with PSTATE.DIT, which the shared contract's are. -/
 abbrev keyFd (S : Nat) : Contract isa := { keyF S with pub := fun a b => (keyF S).pub a b ∧ a.dit = b.dit }
 
-theorem keyF_implies {S : Nat} (hS : S ≤ 3264) : (Spec.Sm4.expandKeyContract AArch64.abi).Implies (keyFd S) where
+theorem keyF_implies {S : Nat} (hS : S ≤ 3280) : (Spec.Sm4.expandKeyContract AArch64.abi).Implies (keyFd S) where
   pre s hs := by
     obtain ⟨hsp, hrd, hwr, dKS, dSK, dSS, fK, fS⟩ := hs
     sig_pre [Spec.Sm4.expandKeyContract, Spec.Sm4.expandKeySig, AArch64.abi, AArch64.argRegs]
@@ -145,11 +145,11 @@ theorem keyF_implies {S : Nat} (hS : S ≤ 3264) : (Spec.Sm4.expandKeyContract A
     obtain ⟨⟨hsp, h0, h1⟩, hd⟩ := h
     exact ⟨⟨hsp, hd⟩, fun _ _ => by rw [h0, h1], fun _ hr => absurd hr List.not_mem_nil⟩
   sat := ⟨keySat, by
-    have sub : Region.Sub (stk S keySat.sp) (stk 3264 keySat.sp) :=
+    have sub : Region.Sub (stk S keySat.sp) (stk 3280 keySat.sp) :=
       Offset.sub_below keySat.sp hS (by omega)
     refine ⟨Nat.le_trans hS (by decide), rfl, rfl, Region.disjoint_of_sep (by decide),
-      (Region.disjoint_of_sep (by decide) : (stk 3264 keySat.sp).Disjoint _).sub_left sub,
-      (Region.disjoint_of_sep (by decide) : (stk 3264 keySat.sp).Disjoint _).sub_left sub, by decide, by decide⟩⟩
+      (Region.disjoint_of_sep (by decide) : (stk 3280 keySat.sp).Disjoint _).sub_left sub,
+      (Region.disjoint_of_sep (by decide) : (stk 3280 keySat.sp).Disjoint _).sub_left sub, by decide, by decide⟩⟩
 
 /-- `ctrF` for the contract with a frame of 224 bytes. -/
 theorem ctrF_implies_sm4 : (Proof.Sm4.ctr32Contract AArch64.abi 224).Implies (ctrFd 224) where
@@ -169,11 +169,11 @@ theorem ctrF_implies_sm4 : (Proof.Sm4.ctr32Contract AArch64.abi 224).Implies (ct
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
       Region.disjoint_of_sep (by decide), by decide, by decide, by decide⟩⟩
 
-theorem ctr_ok : ∀ s, (ctrF 3264).pre s → ∃ t s', Exec isa ctrCode s t s' ∧ abiPreserved s s' ∧ (ctrF 3264).post s s' :=
-  (Proof.Sm4.AArch64.ctr32_framed.of_implies ctrF_implies).1
+theorem ctr_ok : ∀ s, (ctrF 3280).pre s → ∃ t s', Exec isa ctrCode s t s' ∧ abiPreserved s s' ∧ (ctrF 3280).post s s' :=
+  (Proof.Sm4.AArch64.ctr32_recorded.of_implies ctrF_implies).1
 
-theorem ctr_ct : ConstantTime isa (ctrF 3264).pre (ctrF 3264).pub ctrCode :=
-  ConstantTime.dropDit (by lit_decide) (Proof.Sm4.AArch64.ctr32_framed.of_implies ctrF_implies).2.1
+theorem ctr_ct : ConstantTime isa (ctrF 3280).pre (ctrF 3280).pub ctrCode :=
+  ConstantTime.dropDit (by lit_decide) (Proof.Sm4.AArch64.ctr32_recorded.of_implies ctrF_implies).2.1
     (fun _ _ h => h) fun _ _ h => h
 
 theorem ctrSm4_ok : ∀ s, (ctrF 224).pre s → ∃ t s', Exec isa ctrCodeSm4 s t s' ∧ abiPreserved s s' ∧ (ctrF 224).post s s' :=
@@ -183,7 +183,7 @@ theorem ctrSm4_ct : ConstantTime isa (ctrF 224).pre (ctrF 224).pub ctrCodeSm4 :=
   ConstantTime.dropDit (by lit_decide) (Proof.Sm4.AArch64.Sm4e.ctr32_framed.of_implies ctrF_implies_sm4).2.1
     (fun _ _ h => h) fun _ _ h => h
 
-theorem ctr_depth : 16 * ctrCode.aarch64Depth ≤ 3264 := by lit_decide
+theorem ctr_depth : 16 * ctrCode.aarch64Depth ≤ 3280 := by lit_decide
 
 theorem ctrSm4_depth : 16 * ctrCodeSm4.aarch64Depth ≤ 224 := by lit_decide
 
@@ -192,21 +192,21 @@ theorem ctrCode_keepsV : ctrCode.allInstrs keepsV = true := by lit_decide
 
 theorem ctrCodeSm4_keepsV : ctrCodeSm4.allInstrs keepsV = true := by lit_decide
 
-theorem key_ok {S : Nat} (hS : S ≤ 3264) : ∀ s, (keyF S).pre s → ∃ t s', Exec isa keyCode s t s' ∧ abiPreserved s s' ∧ (keyF S).post s s' :=
+theorem key_ok {S : Nat} (hS : S ≤ 3280) : ∀ s, (keyF S).pre s → ∃ t s', Exec isa keyCode s t s' ∧ abiPreserved s s' ∧ (keyF S).post s s' :=
   (Proof.Sm4.AArch64.Serial.expandKey_verified.of_implies (keyF_implies hS)).1
 
-theorem key_ct {S : Nat} (hS : S ≤ 3264) : ConstantTime isa (keyF S).pre (keyF S).pub keyCode :=
+theorem key_ct {S : Nat} (hS : S ≤ 3280) : ConstantTime isa (keyF S).pre (keyF S).pub keyCode :=
   ConstantTime.dropDit (by lit_decide) (Proof.Sm4.AArch64.Serial.expandKey_verified.of_implies (keyF_implies hS)).2.1
     (fun _ _ h => h) fun _ _ h => h
 
-theorem keySm4_ok {S : Nat} (hS : S ≤ 3264) : ∀ s, (keyF S).pre s → ∃ t s', Exec isa keyCodeSm4 s t s' ∧ abiPreserved s s' ∧ (keyF S).post s s' :=
+theorem keySm4_ok {S : Nat} (hS : S ≤ 3280) : ∀ s, (keyF S).pre s → ∃ t s', Exec isa keyCodeSm4 s t s' ∧ abiPreserved s s' ∧ (keyF S).post s s' :=
   (Proof.Sm4.AArch64.Sm4e.expandKey_verified.of_implies (keyF_implies hS)).1
 
-theorem keySm4_ct {S : Nat} (hS : S ≤ 3264) : ConstantTime isa (keyF S).pre (keyF S).pub keyCodeSm4 :=
+theorem keySm4_ct {S : Nat} (hS : S ≤ 3280) : ConstantTime isa (keyF S).pre (keyF S).pub keyCodeSm4 :=
   ConstantTime.dropDit (by lit_decide) (Proof.Sm4.AArch64.Sm4e.expandKey_verified.of_implies (keyF_implies hS)).2.1
     (fun _ _ h => h) fun _ _ h => h
 
-theorem key_depth : 16 * keyCode.aarch64Depth ≤ 3264 := by lit_decide
+theorem key_depth : 16 * keyCode.aarch64Depth ≤ 3280 := by lit_decide
 
 theorem keySm4_depth : 16 * keyCodeSm4.aarch64Depth ≤ 224 := by lit_decide
 
@@ -218,12 +218,12 @@ theorem keyCodeSm4_keepsV : keyCodeSm4.allInstrs keepsV = true := by lit_decide
 /-- An implementation of `vg_sm4_expand_key` on AArch64. -/
 structure KeyImpl where
   fn : Fn
-  ok : ∀ {S : Nat}, S ≤ 3264 → ∀ s, (keyF S).pre s → ∃ t s', Exec isa fn.code s t s' ∧ abiPreserved s s' ∧
+  ok : ∀ {S : Nat}, S ≤ 3280 → ∀ s, (keyF S).pre s → ∃ t s', Exec isa fn.code s t s' ∧ abiPreserved s s' ∧
     (keyF S).post s s'
-  ct : ∀ {S : Nat}, S ≤ 3264 → ConstantTime isa (keyF S).pre (keyF S).pub fn.code
+  ct : ∀ {S : Nat}, S ≤ 3280 → ConstantTime isa (keyF S).pre (keyF S).pub fn.code
   /-- The bytes of stack below the stack pointer it uses. -/
   stack : Nat
-  stack_le : stack ≤ 3264
+  stack_le : stack ≤ 3280
   depth : 16 * fn.code.aarch64Depth ≤ stack
   keepsV : fn.code.allInstrs keepsV = true
 
@@ -236,7 +236,7 @@ def scalar : KeyImpl where
   fn := ⟨"vg_sm4_expand_key_core", keyCode⟩
   ok := key_ok
   ct := key_ct
-  stack := 3264
+  stack := 3280
   stack_le := Nat.le_refl _
   depth := key_depth
   keepsV := keyCode_keepsV
@@ -254,13 +254,13 @@ def sm4 : KeyImpl where
 end KeyImpl
 
 /-- An implementation of `vg_sm4_ctr32` on AArch64, whose frames are within
-the `stack` bytes below the stack pointer (at most 3264), and the
+the `stack` bytes below the stack pointer (at most 3280), and the
 implementation of `vg_sm4_expand_key` for the same CPUs, within them too. -/
 structure CtrImpl where
   fn : Fn
   /-- The bytes of stack below the stack pointer it and `key` use. -/
   stack : Nat
-  stack_le : stack ≤ 3264
+  stack_le : stack ≤ 3280
   ok : ∀ s, (ctrF stack).pre s → ∃ t s', Exec isa fn.code s t s' ∧ abiPreserved s s' ∧ (ctrF stack).post s s'
   ct : ConstantTime isa (ctrF stack).pre (ctrF stack).pub fn.code
   depth : 16 * fn.code.aarch64Depth ≤ stack
@@ -274,7 +274,7 @@ namespace CtrImpl
 /-- `vg_sm4_ctr32`, bitsliced, in the baseline ISA. -/
 def scalar : CtrImpl where
   fn := ⟨"vg_sm4_ctr32", ctrCode⟩
-  stack := 3264
+  stack := 3280
   stack_le := Nat.le_refl _
   ok := ctr_ok
   ct := ctr_ct

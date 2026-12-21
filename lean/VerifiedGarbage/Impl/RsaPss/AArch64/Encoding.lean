@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Md5.AArch64.Stream
 public import VerifiedGarbage.Impl.Sha1.AArch64.Stream
 public import VerifiedGarbage.Impl.Sha256.AArch64.Stream
 public import VerifiedGarbage.Impl.Sha512.AArch64.Stream
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 
 /-!
 # EMSA-PSS's encoding and its check on AArch64, and RSASSA-PSS around them
@@ -97,8 +98,11 @@ def encBody : Prog isa :=
       .ite (.nonzero .x .x10) ret0 (encMain f H g)]),
     .block restore]
 
+/-- `encode`'s code, before the function is put in its frame. -/
+def encode.body : Prog isa := .frame (.alloc frameBytes) (encBody f H g) (.free frameBytes)
+
 /-- `vg_rsa_pss_<H>_encode`. -/
-def encode : Prog isa := .frame (.alloc frameBytes) (encBody f H g) (.free frameBytes)
+def encode : Prog isa := Impl.Frame.AArch64.framedArgs 2 (encode.body f H g)
 
 /-! ## `checkEncoding`
 
@@ -127,8 +131,11 @@ def chkBody : Prog isa :=
       .ite (.nonzero .x .x10) ret0 (chkMain f H g)]),
     .block restore]
 
+/-- `checkEncoding`'s code, before the function is put in its frame. -/
+def checkEncoding.body : Prog isa := .frame (.alloc frameBytes) (chkBody f H g) (.free frameBytes)
+
 /-- `vg_rsa_pss_<H>_check_encoding`. -/
-def checkEncoding : Prog isa := .frame (.alloc frameBytes) (chkBody f H g) (.free frameBytes)
+def checkEncoding : Prog isa := Impl.Frame.AArch64.framedArgs 2 (checkEncoding.body f H g)
 
 /-! ## The callers -/
 

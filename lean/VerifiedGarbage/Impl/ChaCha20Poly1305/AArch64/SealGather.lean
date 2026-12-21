@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 public import VerifiedGarbage.Impl.AesGcm.AArch64.SealGather
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.AArch64.Stitched
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
@@ -97,14 +98,14 @@ the stack. -/
 def openToBody (c : XorCallee) (stitched : Bool) : Prog isa :=
   withStackArgScratch 1328 1 (openTo c stitched)
 
-/-- The code of `sealWhole`, cleanup included, before the functions it calls save frame records. -/
+/-- The code of `sealWhole`, cleanup included, before the function is put in its frame. -/
 def sealWhole.body (c : XorCallee) (stitched : Bool) : Prog isa :=
   scrubAll 1280 0 ((sealOwn stitched).union c.clear) (sealBody c stitched)
 
 /-- `vg_chacha20_poly1305_seal`, with the stream `c`, the data absorbed
 inside the eight-block kernel if `stitched`. -/
 def sealWhole (c : XorCallee) (stitched : Bool) : Prog isa :=
-  Frame.AArch64.recordCalls 1 (sealWhole.body c stitched)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 (sealWhole.body c stitched))
 
 /-- The code of `openZero`, cleanup included, before its frame. -/
 def openZero.body (c : XorCallee) (stitched : Bool) : Prog isa :=
@@ -114,25 +115,25 @@ def openZero.body (c : XorCallee) (stitched : Bool) : Prog isa :=
 def openZero (c : VG.Impl.ChaCha20.AArch64.XorCallee) (stitched : Bool) : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 2 (openZero.body c stitched))
 
-/-- The code of `openTo`, cleanup included, before the functions it calls save frame records. -/
+/-- The code of `openTo`, cleanup included, before the function is put in its frame. -/
 def openTo.body (c : XorCallee) (stitched : Bool) : Prog isa :=
   scrubAll 1328 32 (openOwn.union c.clear) (openToBody c stitched)
 
 /-- `vg_chacha20_poly1305_open_to`. -/
 def openTo (c : XorCallee) (stitched : Bool) : Prog isa :=
-  Frame.AArch64.recordCalls 2 (openTo.body c stitched)
+  Frame.AArch64.framedArgs 1 (Frame.AArch64.recordCalls 2 (openTo.body c stitched))
 
-/-- `seal_gather`'s code: the gathering, then a call of `seal`
-(`sealWhole.body`, which `recordCalls` makes `sealWhole`), the exported function with the same stream. -/
+/-- `seal_gather`'s code: the gathering, then a call of `seal` (`sealWhole.body` in its frame, which
+`recordCalls` makes `sealWhole`), the exported function with the same stream. -/
 def sealGatherBody (c : XorCallee) (stitched : Bool) : Prog isa :=
-  SealGather.sealGather ("vg_chacha20_poly1305_seal" ++ c.suffix) (sealWhole.body c stitched)
+  SealGather.sealGather ("vg_chacha20_poly1305_seal" ++ c.suffix) (Frame.AArch64.framed (sealWhole.body c stitched))
 
-/-- The code of `sealGather`, cleanup included, before the functions it calls save frame records. -/
+/-- The code of `sealGather`, cleanup included, before the function is put in its frame. -/
 def sealGather.body (c : XorCallee) (stitched : Bool) : Prog isa :=
-  scrubAll 1296 0 ((sealOwn stitched).union c.clear) (sealGatherBody c stitched)
+  scrubAll 1312 0 ((sealOwn stitched).union c.clear) (sealGatherBody c stitched)
 
 /-- `vg_chacha20_poly1305_seal_gather`. -/
 def sealGather (c : XorCallee) (stitched : Bool) : Prog isa :=
-  Frame.AArch64.recordCalls 1 (sealGather.body c stitched)
+  Frame.AArch64.framedArgs 1 (Frame.AArch64.recordCalls 1 (sealGather.body c stitched))
 
 end VG.Impl.ChaCha20Poly1305.AArch64.Fn

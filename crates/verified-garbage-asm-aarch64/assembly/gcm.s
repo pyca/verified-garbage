@@ -5,6 +5,16 @@
 // gives.
 
 vg_aes_gcm_seal_gather_prepared_aes_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
 	ldr x9, [sp, #8]
 	lsr x9, x9, #10
 	cbnz x9, 20f
@@ -81,6 +91,8 @@ vg_aes_gcm_seal_gather_prepared_aes_sha3:
 	ldr x30, [sp, #16]
 	add sp, sp, #32
 21:
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #1056
@@ -811,6 +823,14 @@ vg_aes_gcm_seal_gather_prepared_aes_sha3:
 	.p2align 6
 
 vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -4489,10 +4509,20 @@ vg_aes_gcm_seal_contiguous_prepared_aes_sha3:
 256:
 21:
 	add sp, sp, #32
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_open_prepared_aes_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -6904,10 +6934,24 @@ vg_aes_gcm_open_prepared_aes_sha3:
 	str q31, [x9, #16]
 	add sp, sp, #1056
 	add sp, sp, #32
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_open_to_prepared_aes_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
+	ldr x16, [sp, #72]
+	str x16, [sp, #24]
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -9416,6 +9460,8 @@ vg_aes_gcm_open_to_prepared_aes_sha3:
 	str q31, [x9, #32]
 	add sp, sp, #1072
 	add sp, sp, #48
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -11103,6 +11149,16 @@ vg_aes_gcm_stream_verify_aes:
 	.p2align 6
 
 vg_aes_gcm_seal_gather_prepared_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
 	ldr x9, [sp, #8]
 	lsr x9, x9, #10
 	cbnz x9, 20f
@@ -11179,6 +11235,8 @@ vg_aes_gcm_seal_gather_prepared_aes:
 	ldr x30, [sp, #16]
 	add sp, sp, #32
 21:
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #800
@@ -11762,6 +11820,14 @@ vg_aes_gcm_seal_gather_prepared_aes:
 	.p2align 6
 
 vg_aes_gcm_seal_contiguous_prepared_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -15456,10 +15522,20 @@ vg_aes_gcm_seal_contiguous_prepared_aes:
 256:
 21:
 	add sp, sp, #32
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_open_prepared_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -16705,10 +16781,24 @@ vg_aes_gcm_open_prepared_aes:
 	str q31, [x9, #16]
 	add sp, sp, #800
 	add sp, sp, #32
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_open_to_prepared_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
+	ldr x16, [sp, #72]
+	str x16, [sp, #24]
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -18086,6 +18176,8 @@ vg_aes_gcm_open_to_prepared_aes:
 	str q31, [x9, #32]
 	add sp, sp, #816
 	add sp, sp, #48
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -18693,6 +18785,16 @@ vg_aes_gcm_stream_verify:
 	.p2align 6
 
 vg_aes_gcm_seal_gather_prepared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
 	ldr x9, [sp, #8]
 	lsr x9, x9, #10
 	cbnz x9, 20f
@@ -18769,6 +18871,8 @@ vg_aes_gcm_seal_gather_prepared:
 	ldr x30, [sp, #16]
 	add sp, sp, #32
 21:
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 20:
 	sub sp, sp, #2592
@@ -19352,6 +19456,14 @@ vg_aes_gcm_seal_gather_prepared:
 	.p2align 6
 
 vg_aes_gcm_seal_contiguous_prepared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -19839,10 +19951,20 @@ vg_aes_gcm_seal_contiguous_prepared:
 	str q31, [x9, #16]
 	add sp, sp, #2592
 	add sp, sp, #32
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_open_prepared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -20560,10 +20682,24 @@ vg_aes_gcm_open_prepared:
 	str q31, [x9, #16]
 	add sp, sp, #2592
 	add sp, sp, #32
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_gcm_open_to_prepared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	ldr x16, [sp, #48]
+	str x16, [sp, #0]
+	ldr x16, [sp, #56]
+	str x16, [sp, #8]
+	ldr x16, [sp, #64]
+	str x16, [sp, #16]
+	ldr x16, [sp, #72]
+	str x16, [sp, #24]
 	sub sp, sp, #48
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -21362,6 +21498,8 @@ vg_aes_gcm_open_to_prepared:
 	str q31, [x9, #32]
 	add sp, sp, #2608
 	add sp, sp, #48
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

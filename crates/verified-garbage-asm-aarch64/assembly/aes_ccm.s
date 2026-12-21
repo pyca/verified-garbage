@@ -5,6 +5,14 @@
 // gives.
 
 vg_aes_ccm_seal_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #416
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -370,10 +378,20 @@ vg_aes_ccm_seal_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #416
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_ccm_open_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #416
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -791,10 +809,20 @@ vg_aes_ccm_open_aes:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #416
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_ccm_seal:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #2592
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -1161,10 +1189,20 @@ vg_aes_ccm_seal:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2592
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_aes_ccm_open:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	ldr x16, [sp, #40]
+	str x16, [sp, #8]
 	sub sp, sp, #2592
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -1583,5 +1621,7 @@ vg_aes_ccm_open:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	add sp, sp, #2592
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

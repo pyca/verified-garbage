@@ -44,6 +44,12 @@ vg_sm4_gcm_seal_ctr32_sm4_ghash_aes:
 	.p2align 6
 
 vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -60,51 +66,12 @@ vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
 	mov v8.d[0], x16
 	ldr x30, [sp, #16]
 	add sp, sp, #32
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
+	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #1040
+	sub sp, sp, #1072
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -118,7 +85,11 @@ vg_sm4_gcm_open_ctr32_sm4_ghash_aes:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #1040
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	add sp, sp, #1072
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -409,6 +380,12 @@ vg_sm4_gcm_seal_ctr32_sm4:
 	.p2align 6
 
 vg_sm4_gcm_open_ctr32_sm4:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -425,51 +402,12 @@ vg_sm4_gcm_open_ctr32_sm4:
 	mov v8.d[0], x16
 	ldr x30, [sp, #16]
 	add sp, sp, #32
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
+	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
-	sub sp, sp, #1040
+	sub sp, sp, #1072
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -483,7 +421,11 @@ vg_sm4_gcm_open_ctr32_sm4:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #1040
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	add sp, sp, #1072
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -658,7 +600,7 @@ vg_sm4_gcm_seal_ghash_aes:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #16
+	sub sp, sp, #32
 	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
@@ -673,13 +615,20 @@ vg_sm4_gcm_seal_ghash_aes:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
+	str q31, [x9, #0]
 	add sp, sp, #4080
-	add sp, sp, #16
+	add sp, sp, #32
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_sm4_gcm_open_ghash_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
 	sub sp, sp, #32
 	ldr xzr, [sp]
 	add x16, sp, #0
@@ -696,55 +645,18 @@ vg_sm4_gcm_open_ghash_aes:
 	mov v8.d[0], x16
 	ldr x30, [sp, #16]
 	add sp, sp, #32
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
+	mov v8.d[1], v31.d[0]
 	add w0, w0, #0
+	sub sp, sp, #48
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -755,8 +667,10 @@ vg_sm4_gcm_open_ghash_aes:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #48
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -779,11 +693,13 @@ vg_sm4_gcm_stream_encrypt_ghash_aes:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -792,10 +708,8 @@ vg_sm4_gcm_stream_encrypt_ghash_aes:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -819,11 +733,13 @@ vg_sm4_gcm_stream_decrypt_ghash_aes:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -832,10 +748,8 @@ vg_sm4_gcm_stream_decrypt_ghash_aes:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -859,11 +773,13 @@ vg_sm4_gcm_stream_finish_ghash_aes:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -872,10 +788,8 @@ vg_sm4_gcm_stream_finish_ghash_aes:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -899,11 +813,13 @@ vg_sm4_gcm_stream_verify_ghash_aes:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -912,10 +828,8 @@ vg_sm4_gcm_stream_verify_ghash_aes:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -995,7 +909,7 @@ vg_sm4_gcm_init:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #4032
+	sub sp, sp, #4048
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -1008,7 +922,8 @@ vg_sm4_gcm_init:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	add sp, sp, #4032
+	str q31, [x9, #0]
+	add sp, sp, #4048
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -1026,6 +941,99 @@ vg_sm4_gcm_seal:
 	add x16, x16, {vg_sm4_ctr32}
 	str x16, [sp, #8]
 	bl {vg_sm4_gcm_seal_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
+	movz x0, #0, lsl #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	sub sp, sp, #4080
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	movz x10, #64, lsl #0
+20:
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	add x9, x9, #64
+	sub x10, x10, #1
+	cbnz x10, 20b
+	str q31, [x9, #0]
+	add sp, sp, #4080
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
+	ret
+	.p2align 6
+
+vg_sm4_gcm_open:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
+	ldr x16, [sp, #32]
+	str x16, [sp, #0]
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	add x16, sp, #0
+	ldr x17, [sp, #32]
+	str x17, [x16, #0]
+	str x30, [sp, #16]
+	umov x16, v8.d[0]
+	str x16, [sp, #24]
+	adrp x16, {vg_ghash_neon}
+	add x16, x16, {vg_ghash_neon}
+	mov v8.d[0], x16
+	bl {vg_sm4_gcm_open_core}
+	ldr x16, [sp, #24]
+	mov v8.d[0], x16
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	add x9, x30, #0
+	bl {vg_clear_regs}
+	add x30, x9, #0
+	mov v8.d[1], v31.d[0]
+	add w0, w0, #0
+	sub sp, sp, #48
+	ldr xzr, [sp]
+	sub sp, sp, #4080
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	movz x10, #64, lsl #0
+20:
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	add x9, x9, #64
+	sub x10, x10, #1
+	cbnz x10, 20b
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	add sp, sp, #4080
+	add sp, sp, #48
+	add sp, sp, #16
+	ldp x29, x30, [sp], #16
+	ret
+	.p2align 6
+
+vg_sm4_gcm_stream_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	str x30, [sp, #16]
+	adrp x16, {vg_ghash_neon}
+	add x16, x16, {vg_ghash_neon}
+	str x16, [sp, #0]
+	adrp x16, {vg_sm4_ctr32}
+	add x16, x16, {vg_sm4_ctr32}
+	str x16, [sp, #8]
+	bl {vg_sm4_gcm_stream_encrypt_core}
 	ldr x30, [sp, #16]
 	add sp, sp, #32
 	add x9, x30, #0
@@ -1053,127 +1061,6 @@ vg_sm4_gcm_seal:
 	ret
 	.p2align 6
 
-vg_sm4_gcm_open:
-	sub sp, sp, #32
-	ldr xzr, [sp]
-	add x16, sp, #0
-	ldr x17, [sp, #32]
-	str x17, [x16, #0]
-	str x30, [sp, #16]
-	umov x16, v8.d[0]
-	str x16, [sp, #24]
-	adrp x16, {vg_ghash_neon}
-	add x16, x16, {vg_ghash_neon}
-	mov v8.d[0], x16
-	bl {vg_sm4_gcm_open_core}
-	ldr x16, [sp, #24]
-	mov v8.d[0], x16
-	ldr x30, [sp, #16]
-	add sp, sp, #32
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
-	movz x7, #0, lsl #0
-	movz x8, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x12, #0, lsl #0
-	movz x13, #0, lsl #0
-	movz x14, #0, lsl #0
-	movz x15, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	movi v19.2d, #0
-	movi v20.2d, #0
-	movi v21.2d, #0
-	movi v22.2d, #0
-	movi v23.2d, #0
-	movi v24.2d, #0
-	movi v25.2d, #0
-	movi v26.2d, #0
-	movi v27.2d, #0
-	movi v28.2d, #0
-	movi v29.2d, #0
-	movi v30.2d, #0
-	movi v31.2d, #0
-	tst x1, x1
-	mov v8.d[1], x1
-	add w0, w0, #0
-	sub sp, sp, #4080
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #63, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #4080
-	ret
-	.p2align 6
-
-vg_sm4_gcm_stream_encrypt:
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
-	sub sp, sp, #32
-	ldr xzr, [sp]
-	str x30, [sp, #16]
-	adrp x16, {vg_ghash_neon}
-	add x16, x16, {vg_ghash_neon}
-	str x16, [sp, #0]
-	adrp x16, {vg_sm4_ctr32}
-	add x16, x16, {vg_sm4_ctr32}
-	str x16, [sp, #8]
-	bl {vg_sm4_gcm_stream_encrypt_core}
-	ldr x30, [sp, #16]
-	add sp, sp, #32
-	add x9, x30, #0
-	bl {vg_clear_regs}
-	add x30, x9, #0
-	movz x0, #0, lsl #0
-	sub sp, sp, #4080
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	movz x10, #63, lsl #0
-20:
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	str q31, [x9, #48]
-	add x9, x9, #64
-	sub x10, x10, #1
-	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #4080
-	ldp x29, x30, [sp], #16
-	ret
-	.p2align 6
-
 vg_sm4_gcm_stream_decrypt:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
@@ -1193,11 +1080,13 @@ vg_sm4_gcm_stream_decrypt:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -1206,10 +1095,8 @@ vg_sm4_gcm_stream_decrypt:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -1233,11 +1120,13 @@ vg_sm4_gcm_stream_finish:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -1246,10 +1135,8 @@ vg_sm4_gcm_stream_finish:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -1273,11 +1160,13 @@ vg_sm4_gcm_stream_verify:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	sub sp, sp, #16
+	ldr xzr, [sp]
 	sub sp, sp, #4080
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #63, lsl #0
+	movz x10, #64, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -1286,10 +1175,8 @@ vg_sm4_gcm_stream_verify:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
 	add sp, sp, #4080
+	add sp, sp, #16
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

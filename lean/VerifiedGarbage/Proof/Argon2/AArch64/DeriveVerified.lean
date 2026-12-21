@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Argon2.AArch64.DeriveRegions
 meta import VerifiedGarbage.Proof.Argon2.AArch64.DeriveRegions
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Argon2.AArch64.HPrime.RelCT
 meta import VerifiedGarbage.Proof.Argon2.AArch64.HPrime.RelCT
 import VerifiedGarbage.Proof.Argon2.AArch64.HPrime.Correct
@@ -1450,7 +1451,7 @@ def satState : State where
   rd := [⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0x40000, 80⟩]
   wr := [⟨0x10000, 8192⟩, ⟨0x20000, 16384⟩, ⟨0x30000, 4⟩]
 
-theorem contract_sat : ∃ s, (Spec.Argon2.deriveContract AArch64.abi 400).pre s := by
+theorem contract_sat : ∃ s, (Spec.Argon2.deriveContract AArch64.abi 528).pre s := by
   refine ⟨satState, ?_⟩
   sig_sat_check [Spec.Argon2.deriveContract, Spec.Argon2.deriveSig, AArch64.abi,
     AArch64.argRegs, AArch64.pairedNarrowStack, AArch64.stackArg, AArch64.stackArgAddr,
@@ -1509,9 +1510,6 @@ open VG VG.AArch64
 theorem verified (v : HPrime.Backend) (name : String) :
     Verified AArch64.target (Impl.Argon2.AArch64.Derive.code name v.hash)
       (Spec.Argon2.deriveContract AArch64.abi 400) :=
-  ⟨code_correct v name, code_ct v name, contract_sat⟩
+  ⟨code_correct v name, code_ct v name, RecAbi.abi.stackMono (Nat.le_of_ble_eq_true rfl) contract_sat⟩
 
-theorem code_spSafe (v : HPrime.Backend) (name : String) :
-    (Impl.Argon2.AArch64.Derive.code name v.hash).all (fun i => !isa.writesSp i) = true := by
-  induction Impl.Argon2.AArch64.Derive.code name v.hash <;> simp_all [Code.all]
 end VG.Proof.Argon2.AArch64.Derive

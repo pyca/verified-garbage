@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Variants.ChaCha20Xor.AArch64
 import VerifiedGarbage.Proof.ChaCha20.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Framework.AArch64.FramedArgs
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
@@ -102,7 +103,7 @@ namespace VG.Proof.ChaCha20Poly1305.AArch64.Fn
 
 open VG.AArch64 VG.AArch64.Scrub VG.Spec.ChaCha20Poly1305
 
-/-- `sealWhole`, before the functions it calls save frame records. -/
+/-- `sealWhole`, before the function is put in its frame. -/
 theorem sealWhole.body (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v.callee v.stitched)
       (sealContract abi 1280) 0 :=
@@ -111,12 +112,12 @@ theorem sealWhole.body (v : Proof.ChaCha20.AArch64.XorImpl) :
       verified := Proof.ChaCha20Poly1305.AArch64.seal_framed v }
     _ (Scrub.sealOk 1280) (Scrub.seal_side v)
 
-/-- `sealWhole`, with frame records in the functions it calls. -/
+/-- `sealWhole`, in its frame. -/
 theorem sealWhole (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole v.callee v.stitched)
-      (sealContract abi (1280 + 16 * 1)) 0 :=
-  AArch64.recorded (d := 1) .abi (Proof.ChaCha20.seal_local _) (sealWhole.body v)
-    (AArch64.recordable_scrubAll (Scrub.seal_side v) (fun h => absurd h (by decide)))
+      (sealContract abi (1280 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.ChaCha20.seal_local _) (sealWhole.body v)
+    (AArch64.recordable_scrubAll (Scrub.seal_side v) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `openZero`, before the function is put in its frame. -/
@@ -136,7 +137,7 @@ theorem openZero (v : Proof.ChaCha20.AArch64.XorImpl) :
     (AArch64.recordable_scrubAll (Scrub.open_side v) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- `openTo`, before the functions it calls save frame records. -/
+/-- `openTo`, before the function is put in its frame. -/
 theorem openTo.body (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.openTo.body v.callee v.stitched)
       (openToContract abi 1328) 32 :=
@@ -145,11 +146,11 @@ theorem openTo.body (v : Proof.ChaCha20.AArch64.XorImpl) :
       verified := Proof.ChaCha20Poly1305.AArch64.openTo_framed v }
     _ (Scrub.openToOk 1328) (Scrub.openTo_side v)
 
-/-- `openTo`, with frame records in the functions it calls. -/
+/-- `openTo`, in its frame. -/
 theorem openTo (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.openTo v.callee v.stitched)
-      (openToContract abi (1328 + 16 * 2)) 32 :=
-  AArch64.recorded (d := 2) .abi (Proof.ChaCha20.openTo_local _) (openTo.body v)
+      (openToContract abi (1328 + 16 * 2 + 32)) 32 :=
+  AArch64.framedArgs_recorded (d := 2) (Proof.ChaCha20.openTo_local _) (openTo.body v)
     (AArch64.recordable_scrubAll (Scrub.openTo_side v) (fun h => absurd h (by decide)))
     (AArch64.sat_argsOf (m := fun _ => 0) (List.replicate 9 0) (by decide) (by decide)
       (by decide +kernel) (by and_intros <;> decide +kernel))
@@ -242,16 +243,24 @@ theorem sealWhole_depth (v : Proof.ChaCha20.AArch64.XorImpl) :
     true_and]
   decide
 
+/-- `seal` as `seal_gather` calls it, in its frame. -/
+theorem sealWhole_framed (v : Proof.ChaCha20.AArch64.XorImpl) :
+    Verified target (Impl.Frame.AArch64.framed (Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v.callee v.stitched))
+      (sealContract abi 1296) :=
+  Verified.framedL .abi (Proof.ChaCha20.seal_local _)
+    (Proof.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v).verified (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
+
 /-- `vg_chacha20_poly1305_seal` over the backend `v`, as it is exported,
 cleanup included: what `seal_gather` calls. -/
 def sealFnWhole (v : Proof.ChaCha20.AArch64.XorImpl) : Proof.ChaCha20Poly1305.AArch64.Gather.SealFn where
   name := "vg_chacha20_poly1305_seal" ++ v.callee.suffix
-  code := Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v.callee v.stitched
-  verified := (Proof.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v).verified
-  depth := sealWhole_depth v
+  code := Impl.Frame.AArch64.framed (Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v.callee v.stitched)
+  verified := sealWhole_framed v
+  depth := by rw [depth_framed, Nat.mul_add]; exact Nat.add_le_add_right (sealWhole_depth v) 16
 
 theorem gather_side (v : Proof.ChaCha20.AArch64.XorImpl) :
-    scrubSide (Impl.ChaCha20Poly1305.AArch64.Fn.sealGatherBody v.callee v.stitched) 1296 0
+    scrubSide (Impl.ChaCha20Poly1305.AArch64.Fn.sealGatherBody v.callee v.stitched) 1312 0
       ((Impl.ChaCha20Poly1305.AArch64.Fn.sealOwn v.stitched).union v.callee.clear) [] = true := by
   have hs := sealWhole_side v
   have hd := sealWhole_depth v
@@ -259,12 +268,12 @@ theorem gather_side (v : Proof.ChaCha20.AArch64.XorImpl) :
   refine scrubSide_union (by decide) ?_ (by decide) ?_ (sealOwn_link v.stitched)
   · have hg : Impl.AesGcm.AArch64.SealGather.gather.aarch64Depth = 0 := by decide
     simp only [Impl.ChaCha20Poly1305.AArch64.Fn.sealGatherBody,
-      Impl.ChaCha20Poly1305.AArch64.SealGather.sealGather, Code.aarch64Depth, Instr.frameUnits, hg,
+      Impl.ChaCha20Poly1305.AArch64.SealGather.sealGather, Code.aarch64Depth, Instr.frameUnits, hg, depth_framed,
       Nat.zero_max, Nat.max_zero, Nat.reduceDiv]
     generalize (Impl.ChaCha20Poly1305.AArch64.Fn.sealWhole.body v.callee v.stitched).aarch64Depth = d at hd ⊢
-    exact Nat.le_trans (Nat.mul_add 16 _ 1 ▸ Nat.add_le_add_right hd 16) (by decide)
+    omega_using [hd]
   · simp only [calleeSide, Impl.ChaCha20Poly1305.AArch64.Fn.sealGatherBody,
-      Impl.ChaCha20Poly1305.AArch64.SealGather.sealGather, sideAll, Bool.and_eq_true] at h0 hs ⊢
+      Impl.ChaCha20Poly1305.AArch64.SealGather.sealGather, sideAll_framed, sideAll, Bool.and_eq_true] at h0 hs ⊢
     simp only [h0, hs, and_self]
 
 end VG.Proof.ChaCha20Poly1305.AArch64.Scrub
@@ -273,20 +282,20 @@ namespace VG.Proof.ChaCha20Poly1305.AArch64.Fn
 
 open VG.AArch64 VG.AArch64.Scrub VG.Spec.ChaCha20Poly1305
 
-/-- `sealGather`, before the functions it calls save frame records. -/
+/-- `sealGather`, before the function is put in its frame. -/
 theorem sealGather.body (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.sealGather.body v.callee v.stitched)
-      (sealGatherContract abi 1296) 0 :=
+      (sealGatherContract abi 1312) 0 :=
   verifiedScrubbedAll (api := sealGatherApi)
     { code := Impl.ChaCha20Poly1305.AArch64.Fn.sealGatherBody v.callee v.stitched,
       verified := Proof.ChaCha20Poly1305.AArch64.Gather.sealGather_verified (Scrub.sealFnWhole v) }
-    _ (Scrub.gatherOk 1296) (Scrub.gather_side v)
+    _ (Scrub.gatherOk 1312) (Scrub.gather_side v)
 
-/-- `sealGather`, with frame records in the functions it calls. -/
+/-- `sealGather`, in its frame. -/
 theorem sealGather (v : Proof.ChaCha20.AArch64.XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.AArch64.Fn.sealGather v.callee v.stitched)
-      (sealGatherContract abi (1296 + 16 * 1)) 0 :=
-  AArch64.recorded (d := 1) .abi (Proof.ChaCha20.sealGather_local _) (sealGather.body v)
+      (sealGatherContract abi (1312 + 16 * 1 + 32)) 0 :=
+  AArch64.framedArgs_recorded (d := 1) (Proof.ChaCha20.sealGather_local _) (sealGather.body v)
     (AArch64.recordable_scrubAll (Scrub.gather_side v) (fun h => absurd h (by decide)))
     (AArch64.sat_argsOf (m := fun _ => 0) (List.replicate 9 0) (by decide) (by decide)
       (by decide +kernel) (by and_intros <;> decide +kernel))

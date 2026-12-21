@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 public import VerifiedGarbage.Impl.Aes.AArch64.Callee
 public import VerifiedGarbage.Impl.AesGcm.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -513,23 +514,23 @@ def cryptOwn : Clear :=
 functions that need `scratch` bytes: the code's 512 bytes, then theirs. -/
 def cryptWork (scratch : Nat) : Nat := 512 + scratch
 
-/-- The code of `seal`, cleanup included, before the functions it calls save frame records. -/
+/-- The code of `seal`, cleanup included, before it is put in its frame. -/
 def «seal».body : Prog isa :=
   scrubAll (cryptWork c.enc.scratch + 32) 0 (cryptOwn.union c.enc.clear)
     (Impl.StackScratch.AArch64.withStackArgScratch (cryptWork c.enc.scratch + 32) 2 (AesOcb.AArch64.seal c))
 
 /-- `vg_aes_ocb_seal`: its frame also holds a copy of its stack arguments. -/
 def «seal» : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 («seal».body c)
+  Impl.Frame.AArch64.framedArgs 2 (Impl.Frame.AArch64.recordCalls 1 («seal».body c))
 
-/-- The code of `open`, cleanup included, before the functions it calls save frame records. -/
+/-- The code of `open`, cleanup included, before it is put in its frame. -/
 def «open».body : Prog isa :=
   scrubAll (cryptWork c.enc.scratch + 32) 32 ((cryptOwn.union c.enc.clear).union c.dec.clear)
     (Impl.StackScratch.AArch64.withStackArgScratch (cryptWork c.enc.scratch + 32) 2 (AesOcb.AArch64.open c))
 
 /-- `vg_aes_ocb_open`, as `seal`; its result is 32 bits. -/
 def «open» : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 («open».body c)
+  Impl.Frame.AArch64.framedArgs 2 (Impl.Frame.AArch64.recordCalls 1 («open».body c))
 
 end Fn
 

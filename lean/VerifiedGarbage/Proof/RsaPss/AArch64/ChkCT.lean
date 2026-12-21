@@ -909,10 +909,10 @@ theorem body_ok {tsH tsG : List FnTable} {s u : State} (hp : PreC H.D tsH tsG s)
 include hH hHs hHl hHv hGh hGl hGv hdo in
 theorem code_ok {tsH tsG : List FnTable} {s : State} (hp : PreC H.D tsH tsG s)
     (ht : TabsAt H dn f Gm g (stackArg s 0) (stackArg s 1) s) :
-    WP isa (checkEncoding f H g) s (Post H.D Hs Gs s) := by
+    WP isa (checkEncoding.body f H g) s (Post H.D Hs Gs s) := by
   have hD : H.D + 2 < 4096 := by have := hH.sizes.DN; have := hH.N_le; omega_arith
   have hk2 := hp.k2
-  unfold checkEncoding
+  unfold checkEncoding.body
   refine WP.alloc (by decide) (by have := fb_toNat hp; omega_using [this]) ?_
   unfold chkBody seqs seqs seqs seqs
   refine WP.seq ?_
@@ -1058,9 +1058,9 @@ theorem main_ct :
       rw [x25]; show _ = BitVec.ofNat 64 ((s.gpr .x2).toNat - 0 - T.H.D - 1); congr 1; omega_using [hk])
 
 include hH hGh hGl hGv hc hdo in
-theorem code_ct : RelCT isa (Two (E T)) (checkEncoding T.f T.H T.g) fun _ _ => True := by
+theorem code_ct : RelCT isa (Two (E T)) (checkEncoding.body T.f T.H T.g) fun _ _ => True := by
   have hD : T.H.D + 2 < 4096 := by have := hH.sizes.DN; have := hH.N_le; omega_arith
-  unfold checkEncoding
+  unfold checkEncoding.body
   refine two_alloc (R := fun _ _ => True) ?_
   unfold chkBody seqs seqs seqs seqs
   rw [show chkPrologue ++ tabSlots = (chkPrologue ++ [arg .x9 0]) ++ tabSlots.tail from rfl]

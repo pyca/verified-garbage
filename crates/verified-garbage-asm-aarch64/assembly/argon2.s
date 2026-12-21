@@ -5,6 +5,30 @@
 // gives.
 
 vg_argon2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #80
+	ldr xzr, [sp]
+	ldr x16, [sp, #96]
+	str x16, [sp, #0]
+	ldr x16, [sp, #104]
+	str x16, [sp, #8]
+	ldr x16, [sp, #112]
+	str x16, [sp, #16]
+	ldr x16, [sp, #120]
+	str x16, [sp, #24]
+	ldr x16, [sp, #128]
+	str x16, [sp, #32]
+	ldr x16, [sp, #136]
+	str x16, [sp, #40]
+	ldr x16, [sp, #144]
+	str x16, [sp, #48]
+	ldr x16, [sp, #152]
+	str x16, [sp, #56]
+	ldr x16, [sp, #160]
+	str x16, [sp, #64]
+	ldr x16, [sp, #168]
+	str x16, [sp, #72]
 	str x19, [sp, #-16]!
 	str x20, [sp, #-16]!
 	str x21, [sp, #-16]!
@@ -1673,15 +1697,17 @@ vg_argon2:
 	ldr x21, [sp], #16
 	ldr x20, [sp], #16
 	ldr x19, [sp], #16
+	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #400
+	sub sp, sp, #496
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 232:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -1691,6 +1717,8 @@ vg_argon2:
 	sub x10, x10, #1
 	cbnz x10, 232b
 	str q31, [x9, #0]
-	add sp, sp, #400
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	add sp, sp, #496
 	ret
 	.p2align 6

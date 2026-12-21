@@ -18,7 +18,7 @@ section
 functions they call through the table of `MdHash` push at most one frame
 (`FnsD`), and MGF1 its own frame (17 units) around the calls of the
 functions of the table of `MdHash`, which push at most one: their depth is at
-most 39 (`encode_depth`, `chk_depth`).
+most 41 (`encode_depth`, `chk_depth`).
 -/
 
 @[expose] public section
@@ -49,14 +49,15 @@ theorem icalls_depth {i : Instr} {ts : List (String × Prog isa)} {n : Nat} (h :
 variable {f : MdFns} {g : Impl.RsaOaep.AArch64.Mgf1.Table.Fns} (hd : FnsD f g) (H : Hash)
 include hd
 
-theorem encode_depth : (encode f H g).aarch64Depth ≤ 39 := by
+theorem encode_depth : (encode f H g).aarch64Depth ≤ 41 := by
+  refine Nat.le_trans (Nat.le_of_eq (depth_framedArgs 2 _)) (Nat.add_le_add_right (m := 39) ?_ 2)
   have hi := icalls_depth (i := .blr .x16) hd.init
   have hc := icalls_depth (i := .blr .x16) hd.comp
   have hdg := icalls_depth (i := .blr .x16) hd.dig
   have gi := icalls_depth (i := .blr .x16) hd.gi
   have gu := icalls_depth (i := .blr .x16) hd.gu
   have gf := icalls_depth (i := .blr .x16) hd.gf
-  simp only [encode, encBody, encMain, ret0, copyOut, signEnc, Code.aarch64Depth, seqs, clearY, copyDigest, copySaltY,
+  simp only [encode.body, encBody, encMain, ret0, copyOut, signEnc, Code.aarch64Depth, seqs, clearY, copyDigest, copySaltY,
     ctHash, ctHashWith, clearEm, putSalt, putH, mgfXor, Impl.RsaPkcs1Sig.AArch64.copyLoop, Instr.frameUnits,
     frameBytes, ctInit, compLoop, compT, scall, pad80, lenLoop, digestOut, select, Impl.RsaPkcs1Sig.AArch64.psLoop,
     Impl.RsaOaep.AArch64.Mgf1.Table.mgfXor, Impl.RsaOaep.AArch64.Mgf1.Table.round, Impl.RsaOaep.AArch64.Mgf1.seqs,
@@ -68,14 +69,15 @@ theorem encode_depth : (encode f H g).aarch64Depth ≤ 39 := by
   repeat' apply And.intro
   all_goals omega
 
-theorem chk_depth : (checkEncoding f H g).aarch64Depth ≤ 39 := by
+theorem chk_depth : (checkEncoding f H g).aarch64Depth ≤ 41 := by
+  refine Nat.le_trans (Nat.le_of_eq (depth_framedArgs 2 _)) (Nat.add_le_add_right (m := 39) ?_ 2)
   have hi := icalls_depth (i := .blr .x16) hd.init
   have hc := icalls_depth (i := .blr .x16) hd.comp
   have hdg := icalls_depth (i := .blr .x16) hd.dig
   have gi := icalls_depth (i := .blr .x16) hd.gi
   have gu := icalls_depth (i := .blr .x16) hd.gu
   have gf := icalls_depth (i := .blr .x16) hd.gf
-  simp only [checkEncoding, chkBody, chkMain, ret0, copyIn, expLen, Code.aarch64Depth, seqs, mgfXor,
+  simp only [checkEncoding.body, chkBody, chkMain, ret0, copyIn, expLen, Code.aarch64Depth, seqs, mgfXor,
     Impl.RsaPkcs1Sig.AArch64.copyLoop, Instr.frameUnits, frameBytes, ctInit, pad80, lenLoop, digestOut,
     compT, scall, select, compLoop, ctHash, ctHashWith, posScan, posCheck, FixedSalt.select,
     FixedSalt.finish, FixedSalt.copySalt, clearY, copyDigest, copyDb, shift, shiftPass, cmpH,
@@ -191,8 +193,8 @@ theorem encCT_of : ConstantTime isa (Enc.encK (tabsOf vs w w') w.mgf.G w'.mgf.G)
     (encode (MdHashTable.AArch64.fnsOf vs) (ofIdx (idx w)) (HashTable.AArch64.fnsOf vs)) := by
   have hs := hok.2.2.1 w hw
   rw [encode_shape _ _ hs.2.1 hs.2.2]
-  exact Enc.enc_constantTime (T := tabsOf vs w w') w.ok w'.ok.stream w.mgf.hash w'.mgf.hash w'.mgf.len
-    (mgf_valid w'.mgf) (pss_of_shape hs) (dig_of_shape hs)
+  exact Enc.enc_constantTime (T := tabsOf vs w w') w.ok w'.ok.stream w.mgf.hash w.mgf.len (mgf_valid w.mgf)
+    w'.mgf.hash w'.mgf.len (mgf_valid w'.mgf) (pss_of_shape hs) (dig_of_shape hs)
 
 include hok hw in
 theorem chk_of : ∀ s', (Chk.chkK (tabsOf vs w w') w.mgf.G w'.mgf.G).pre s' →
@@ -209,8 +211,8 @@ theorem chkCT_of : ConstantTime isa (Chk.chkK (tabsOf vs w w') w.mgf.G w'.mgf.G)
     (checkEncoding (MdHashTable.AArch64.fnsOf vs) (ofIdx (idx w)) (HashTable.AArch64.fnsOf vs)) := by
   have hs := hok.2.2.1 w hw
   rw [check_shape _ _ hs.2.1 hs.2.2]
-  exact Chk.chk_constantTime (T := tabsOf vs w w') w.ok w'.ok.stream w'.mgf.hash w'.mgf.len
-    (mgf_valid w'.mgf) (pss_of_shape hs) (dig_of_shape hs)
+  exact Chk.chk_constantTime (T := tabsOf vs w w') w.ok w'.ok.stream w.mgf.hash w.mgf.len (mgf_valid w.mgf)
+    w'.mgf.hash w'.mgf.len (mgf_valid w'.mgf) (pss_of_shape hs) (dig_of_shape hs)
 
 end
 

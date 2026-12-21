@@ -23,12 +23,13 @@ pub const VG_AES_CCM_SEAL_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 480 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_seal_aes(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10683ff,0xf94003ff,0x910003f0,0xf940d3f1,0xf9000211,0xf940d7f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10683ff,0xf94003ff,0x910003f0,0xf940d3f1,0xf9000211,0xf940d7f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xf94007ea,0xf94003eb,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
 .inst 0xa90cf93c,0xf9004133,0x91000133,0x91000154,0x91000015,0x91000036,0xf9006e64,0xf9007265
 .inst 0xf9007663,0xf9007a6b,0x910000db,0x910000fc,0xd2800009,0xf9001a69,0xf9001e69,0xd28001c9
@@ -142,7 +143,7 @@ cbnz x13, 222b
 223:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 223b
-.inst 0x3d80013f,0x3d80053f,0x910683ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910683ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
@@ -169,12 +170,13 @@ pub const VG_AES_CCM_OPEN_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` must not overlap `schedule`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 480 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_open_aes(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10683ff,0xf94003ff,0x910003f0,0xf940d3f1,0xf9000211,0xf940d7f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10683ff,0xf94003ff,0x910003f0,0xf940d3f1,0xf9000211,0xf940d7f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xf94007ea,0xf94003eb,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
 .inst 0xa90cf93c,0xf9004133,0x91000133,0x91000154,0x91000015,0x91000036,0xf9006e64,0xf9007265
 .inst 0xf9007663,0xf9007a6b,0x910000db,0x910000fc,0xd2800009,0xf9001a69,0xf9001e69,0xd28001c9
@@ -305,7 +307,7 @@ cbnz x13, 227b
 228:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 228b
-.inst 0x3d80013f,0x3d80053f,0x910683ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910683ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_aes = sym super::aes::vg_aes_ctr32_aes::vg_aes_ctr32_aes,
         vg_cmac_aes_update_aes = sym super::cmac_aes::vg_cmac_aes_update_aes::vg_cmac_aes_update_aes,
@@ -329,11 +331,12 @@ cbnz x10, 228b
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xf94007ea,0xf94003eb,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
 .inst 0xa90cf93c,0xf9004133,0x91000133,0x91000154,0x91000015,0x91000036,0xf9006e64,0xf9007265
 .inst 0xf9007663,0xf9007a6b,0x910000db,0x910000fc,0xd2800009,0xf9001a69,0xf9001e69,0xd28001c9
@@ -447,7 +450,7 @@ cbnz x13, 222b
 223:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 223b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
@@ -471,11 +474,12 @@ cbnz x10, 223b
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` must not overlap `schedule`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_open(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xf94007ea,0xf94003eb,0xa908d534,0xa909dd36,0xa90ae538,0xa90bed3a
 .inst 0xa90cf93c,0xf9004133,0x91000133,0x91000154,0x91000015,0x91000036,0xf9006e64,0xf9007265
 .inst 0xf9007663,0xf9007a6b,0x910000db,0x910000fc,0xd2800009,0xf9001a69,0xf9001e69,0xd28001c9
@@ -606,7 +610,7 @@ cbnz x13, 227b
 228:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 228b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_ctr32_neon = sym super::aes::vg_aes_ctr32_neon::vg_aes_ctr32_neon,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,

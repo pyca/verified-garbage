@@ -64,12 +64,13 @@ pub const VG_AES_OCB_SEAL_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_seal_aes(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd10883ff,0xf94003ff,0x910003f0,0xf94113f1,0xf9000211,0xf94117f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10883ff,0xf94003ff,0x910003f0,0xf94113f1,0xf9000211,0xf94117f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xa90ad534,0xa90bdd36,0xa90ce538,0xa90ded3a,0xa90ef93c,0xf9005133
 .inst 0x91000133,0x91000014,0x910000d5,0x91000036,0x910000fc,0xa9110e62,0xa9101664,0xf94007ea
 .inst 0xf9007e6a,0xa94f2a89,0xdac00d29,0xdac00d4a,0xd28010ed,0xd37ffd2b,0x9b0d7d6c,0x93cafd29
@@ -253,7 +254,7 @@ cbnz x13, 232b
 233:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 233b
-.inst 0x3d80013f,0x3d80053f,0x910883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910883ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
     )
@@ -278,12 +279,13 @@ pub const VG_AES_OCB_OPEN_AES_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 560 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_open_aes(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10883ff,0xf94003ff,0x910003f0,0xf94113f1,0xf9000211,0xf94117f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd10883ff,0xf94003ff,0x910003f0,0xf94113f1,0xf9000211,0xf94117f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xa90ad534,0xa90bdd36,0xa90ce538,0xa90ded3a,0xa90ef93c,0xf9005133
 .inst 0x91000133,0x91000014,0x910000d5,0x91000036,0x910000fc,0xa9110e62,0xa9101664,0xf94007ea
 .inst 0xf9007e6a,0xa94f2a89,0xdac00d29,0xdac00d4a,0xd28010ed,0xd37ffd2b,0x9b0d7d6c,0x93cafd29
@@ -491,7 +493,7 @@ cbnz x24, 235b
 240:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 240b
-.inst 0x3d80013f,0x3d80053f,0x910883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910883ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_encrypt_blocks_aes = sym super::aes::vg_aes_encrypt_blocks_aes::vg_aes_encrypt_blocks_aes,
         vg_aes_decrypt_blocks_aes = sym super::aes::vg_aes_decrypt_blocks_aes::vg_aes_decrypt_blocks_aes,
@@ -552,11 +554,12 @@ cbnz x10, 20b
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_seal(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xa90ad534,0xa90bdd36,0xa90ce538,0xa90ded3a,0xa90ef93c,0xf9005133
 .inst 0x91000133,0x91000014,0x910000d5,0x91000036,0x910000fc,0xa9110e62,0xa9101664,0xf94007ea
 .inst 0xf9007e6a,0xa94f2a89,0xdac00d29,0xdac00d4a,0xd28010ed,0xd37ffd2b,0x9b0d7d6c,0x93cafd29
@@ -740,7 +743,7 @@ cbnz x13, 232b
 233:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 233b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
     )
@@ -762,11 +765,12 @@ cbnz x10, 233b
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_open(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf94013f0,0xf90003f0,0xf94017f0,0xf90007f0
+.inst 0xd12883ff,0xf94003ff,0x910003f0,0xf94513f1,0xf9000211,0xf94517f1,0xf9000611,0x910083f1
 .inst 0xf9000a11,0xf9400be9,0xa90ad534,0xa90bdd36,0xa90ce538,0xa90ded3a,0xa90ef93c,0xf9005133
 .inst 0x91000133,0x91000014,0x910000d5,0x91000036,0x910000fc,0xa9110e62,0xa9101664,0xf94007ea
 .inst 0xf9007e6a,0xa94f2a89,0xdac00d29,0xdac00d4a,0xd28010ed,0xd37ffd2b,0x9b0d7d6c,0x93cafd29
@@ -974,7 +978,7 @@ cbnz x24, 235b
 240:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 240b
-.inst 0x3d80013f,0x3d80053f,0x912883ff,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x912883ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_encrypt_blocks_neon = sym super::aes::vg_aes_encrypt_blocks_neon::vg_aes_encrypt_blocks_neon,
         vg_aes_decrypt_blocks_neon = sym super::aes::vg_aes_decrypt_blocks_neon::vg_aes_decrypt_blocks_neon,

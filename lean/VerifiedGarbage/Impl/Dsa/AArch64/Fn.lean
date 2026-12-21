@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Args
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Dsa.AArch64.GenerateKey
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generate
@@ -34,7 +35,7 @@ write, which differ with its hash functions.
 namespace VG.Impl.Dsa.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Frame.AArch64 (framed recordCalls)
+open VG.Impl.Frame.AArch64 (framed framedArgs recordCalls)
 open VG.Impl.Scrub.AArch64 (Clear scrubAllC)
 
 /-- The registers the functions clear: those their code may write, with any
@@ -51,7 +52,7 @@ def randomSignPrevalidated.body (signer : String) (mul : Nat → Nat → Nat →
 /-- `vg_dsa_random_sign_prevalidated`, calling its signer as the internal
 function `signer`. -/
 def randomSignPrevalidated (signer : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  recordCalls 3 (randomSignPrevalidated.body signer mul stack)
+  framedArgs 5 (recordCalls 3 (randomSignPrevalidated.body signer mul stack))
 
 /-- `vg_dsa_validate_private_key`'s code, cleanup included, without frame records. -/
 def validatePrivateKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
@@ -85,7 +86,7 @@ def generateKey.body (check derive : String) (mul : Nat → Nat → Nat → Prog
 /-- `vg_dsa_generate_key`, calling the check of the parameters and the
 derivation as the internal functions `check` and `derive`. -/
 def generateKey (check derive : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  recordCalls 3 (generateKey.body check derive mul stack)
+  framedArgs 3 (recordCalls 3 (generateKey.body check derive mul stack))
 
 /-- `vg_dsa_derive_key`'s code, cleanup included, without frame records. -/
 def deriveKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=

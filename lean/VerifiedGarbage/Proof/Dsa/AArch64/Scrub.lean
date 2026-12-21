@@ -19,6 +19,7 @@ public import VerifiedGarbage.Spec.Dsa.PrevalidatedSign
 import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Bignum.AArch64.MontCore
 import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Framework.AArch64.FramedArgs
 import VerifiedGarbage.Proof.Dsa.AArch64.ParametersVerified
 import VerifiedGarbage.Proof.Dsa.AArch64.RandomMemory
 import VerifiedGarbage.Proof.Dsa.AArch64.RandomSample
@@ -775,12 +776,12 @@ theorem randomSignPrevalidated.body (v : Backend) :
 /-- `vg_dsa_random_sign_prevalidated`. -/
 theorem randomSignPrevalidated (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.randomSignPrevalidated (prevalidatedSignerName v) v.mul v.stack)
-      (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256 + 16 * 3)) 32 :=
-  recorded (d := 3) .abi (Proof.Dsa.randomSignPrevalidated_local _) (randomSignPrevalidated.body v)
+      (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256 + 16 * 3 + 64)) 32 :=
+  framedArgs_recorded (d := 3) (Proof.Dsa.randomSignPrevalidated_local _) (randomSignPrevalidated.body v)
     (recordable_scrubAllC v.randomSignScrub (fun h => absurd h (Nat.succ_ne_zero _)))
     (by
-      have h := random_sign_prevalidated_satisfiable (v.stack + 16 * 3) (by have := lt_of_scrubSide v.randomSignScrub; omega)
-      rwa [Nat.add_right_comm] at h)
+      have h := random_sign_prevalidated_satisfiable (v.stack + 16 * 3 + 64) (by have := lt_of_scrubSide v.randomSignScrub; omega)
+      rwa [Nat.add_right_comm, Nat.add_right_comm v.stack] at h) rfl
 
 theorem validatePrivateKey.body (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePrivateKey.body v.mul v.stack)
@@ -848,12 +849,12 @@ theorem generateKey.body (v : Backend) :
 /-- `vg_dsa_generate_key`. -/
 theorem generateKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.generateKey (keygenCheckName v) (keygenDeriveName v) v.mul v.stack)
-      (Spec.Dsa.generateKeyContract abi (v.stack + 256 + 16 * 3)) 32 :=
-  recorded (d := 3) .abi (Proof.Dsa.generateKey_local _) (generateKey.body v)
+      (Spec.Dsa.generateKeyContract abi (v.stack + 256 + 16 * 3 + 48)) 32 :=
+  framedArgs_recorded (d := 3) (Proof.Dsa.generateKey_local _) (generateKey.body v)
     (recordable_scrubAllC v.generateKeyScrub (fun h => absurd h (Nat.succ_ne_zero _)))
     (by
-      have h := keygen_satisfiable (v.stack + 16 * 3) (by have := lt_of_scrubSide v.generateKeyScrub; omega)
-      rwa [Nat.add_right_comm] at h)
+      have h := keygen_satisfiable (v.stack + 16 * 3 + 48) (by have := lt_of_scrubSide v.generateKeyScrub; omega)
+      rwa [Nat.add_right_comm, Nat.add_right_comm v.stack] at h) rfl
 
 theorem deriveKey.body (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.deriveKey.body v.mul v.stack)
