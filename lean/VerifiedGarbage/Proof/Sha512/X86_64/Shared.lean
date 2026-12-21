@@ -315,7 +315,7 @@ theorem digest512_224 : DigestCode (Impl.MdStream.X86_64.out64 3 ++ Impl.Sha512.
 
 `update`, `finalize` and `finalizeDigest` made with `so` bytes of working
 space for the compression function (`Stream.paramsS`), for an implementation
-that uses no more than that (`Proof.Sha512.compressWideX86_64S so`): in a
+that uses no more than that (its `CalleeOk` for `Stream.paramsS so`): in a
 frame of `so + 56` bytes, where the code made for every implementation
 (`Stream.params`) takes 1384. -/
 
@@ -360,17 +360,16 @@ theorem finalizeS_depth (hd : f.code.x86_64Depth = 0) :
   simp only [Impl.MdStream.X86_64.finalize, finalizeBody, compressAt, compressWith, Code.x86_64Depth, hd]
   rcases h with rfl | rfl <;> decide +kernel
 
-variable (hf : MdStream.X86_64.CalleeOk (P := Stream.params) md f.code)
-  (hv : Verified X86_64.target f.code (Proof.Sha512.compressWideX86_64S so))
+variable (hf : MdStream.X86_64.CalleeOk (P := Stream.paramsS so) md f.code)
   (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true)
-include hf hv hm
+include hf hm
 
 /-- `update` made with `so` bytes for the compression function, against the
 shared contract with the `so / 8 + 6` words of working space it uses. -/
 theorem updateScratchS :
     Verified X86_64.target (Impl.MdStream.X86_64.update (paramsS so) f.name f.code)
       (Proof.Sha512.updateScratchContractW (so / 8 + 6) X86_64.abi 8) := by
-  have v := Proof.Sha512.X86_64.Stream.Update.verifiedS h hf hv (updateS_mxcsr h hm)
+  have v := Proof.Sha512.X86_64.Stream.Update.verifiedS h hf (updateS_mxcsr h hm)
   rcases h with rfl | rfl
   · exact v.of_implies (by
       sig_implies [Proof.Sha512.updateScratchContractW, Proof.Sha512.updateScratchSigW,
@@ -385,7 +384,7 @@ theorem updateScratchS :
 theorem finalizeScratchS :
     Verified X86_64.target (Impl.MdStream.X86_64.finalize (paramsS so) f.name f.code)
       (Proof.Sha512.finalizeScratchContractW (so / 8 + 6) X86_64.abi 8) := by
-  have v := Proof.Sha512.X86_64.Stream.Finalize.verifiedS h hf hv (finalizeS_mxcsr h hm)
+  have v := Proof.Sha512.X86_64.Stream.Finalize.verifiedS h hf (finalizeS_mxcsr h hm)
   rcases h with rfl | rfl
   · exact v.of_implies (by
       sig_implies [Proof.Sha512.finalizeScratchContractW, Proof.Sha512.finalizeScratchSigW,
@@ -407,7 +406,7 @@ theorem updateS :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackScratch (so + 56) .r8 (Impl.MdStream.X86_64.update (paramsS so) f.name f.code))
       (Spec.Sha512.updateContract X86_64.abi (8 + (so + 56))) := by
-  have v := updateScratchS h hf hv hm
+  have v := updateScratchS h hf hm
   have sp := updateS_spSafe h hs
   have dp := updateS_depth h hd
   rcases h with rfl | rfl <;>
@@ -421,7 +420,7 @@ theorem finalizeS :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx (Impl.MdStream.X86_64.finalize (paramsS so) f.name f.code))
       (Spec.Sha512.finalizeContract X86_64.abi (8 + (so + 56))) := by
-  have v := finalizeScratchS h hf hv hm
+  have v := finalizeScratchS h hf hm
   have sp := finalizeS_spSafe h hs
   have dp := finalizeS_depth h hd
   rcases h with rfl | rfl <;>
@@ -436,7 +435,7 @@ theorem finalizeCallS (name : String) :
       (Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx
         (.call name (Impl.MdStream.X86_64.finalize (paramsS so) f.name f.code)))
       (Spec.Sha512.finalizeContract X86_64.abi (8 + 8 + (so + 56))) := by
-  have v := finalizeScratchS h hf hv hm
+  have v := finalizeScratchS h hf hm
   have sp := finalizeS_spSafe h hs
   have dp := finalizeS_depth h hd
   rcases h with rfl | rfl <;>
@@ -505,14 +504,13 @@ structure DigestCodeS (so : Nat) (o : List Instr) (D : Nat) : Prop where
 in a frame of `so + 56` bytes. -/
 theorem finalizeDigestStackS {so : Nat} {o : List Instr} {D : Nat} (c : DigestCodeS so o D)
     {iv : Spec.Sha512.HashValue} {digest : List Byte → List Byte} (hdg : ∀ m, (md.hash iv m).take D = digest m)
-    {f : Callee} (hf : MdStream.X86_64.CalleeOk (P := Stream.params) md f.code)
-    (hv : Verified X86_64.target f.code (Proof.Sha512.compressWideX86_64S so))
+    {f : Callee} (hf : MdStream.X86_64.CalleeOk (P := Stream.paramsS so) md f.code)
     (hm : f.code.allInstrs (fun i => !X86_64.loadsMxcsr i) = true)
     (hs : f.code.all (fun i => !X86_64.isa.writesSp i) = true) (hd : f.code.x86_64Depth = 0) :
     Verified X86_64.target
       (Impl.StackScratch.X86_64.withStackScratch (so + 56) .rcx (finalizeDigest { paramsS so with out := o } f))
       (Spec.Sha512.finalizeDigestContract X86_64.abi iv D digest (8 + (so + 56))) := by
-  have h := (Stream.Finalize.verifiedDigestS c.hso c.shape c.taints hdg hf hv (c.mxcsr f hm)).of_implies
+  have h := (Stream.Finalize.verifiedDigestS c.hso c.shape c.taints hdg hf (c.mxcsr f hm)).of_implies
     (finalizeDigestScratchImpliesS iv digest c.hso c.hD)
   have hsp := c.spSafe f hs
   have hdp := c.depth f hd

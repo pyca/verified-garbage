@@ -2,11 +2,13 @@ module
 
 public import VerifiedGarbage.Proof.Blake2.X86_64.Stream.Common
 public import VerifiedGarbage.Proof.Blake2.X86_64.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Blake2.X86_64.Stream.Common
 meta import VerifiedGarbage.Proof.Blake2.X86_64.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -148,22 +150,24 @@ theorem initS_ct : ConstantTime isa (initX86_64 s).pre (initX86_64 s).pub
 
 theorem updateB_ct : ConstantTime isa (updateX86_64 b).pre (updateX86_64 b).pub
     (Impl.Blake2.X86_64.Stream.update b) :=
-  VG.Taint.constantTime (A := taint) (τUpdate 64) (fun _ _ h₁ h₂ hp => update_agree okB h₁ h₂ hp)
+  VG.Taint.constantTime (A := taintP) ⟨τUpdate 64, []⟩
+    (fun _ _ h₁ h₂ hp => (update_agree okB h₁ h₂ hp).toP)
     (by taint_decide)
 
 theorem updateS_ct : ConstantTime isa (updateX86_64 s).pre (updateX86_64 s).pub
     (Impl.Blake2.X86_64.Stream.update s) :=
-  VG.Taint.constantTime (A := taint) (τUpdate 32) (fun _ _ h₁ h₂ hp => update_agree okS h₁ h₂ hp)
+  VG.Taint.constantTime (A := taintP) ⟨τUpdate 32, []⟩
+    (fun _ _ h₁ h₂ hp => (update_agree okS h₁ h₂ hp).toP)
     (by taint_decide)
 
 theorem finalizeB_ct : ConstantTime isa (finalizeX86_64 b).pre (finalizeX86_64 b).pub
     (Impl.Blake2.X86_64.Stream.finalize b) :=
-  VG.Taint.constantTime (A := taint) (τFinalize 64)
-    (fun _ _ h₁ h₂ hp => finalize_agree okB h₁ h₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τFinalize 64, []⟩
+    (fun _ _ h₁ h₂ hp => (finalize_agree okB h₁ h₂ hp).toP) (by taint_decide)
 
 theorem finalizeS_ct : ConstantTime isa (finalizeX86_64 s).pre (finalizeX86_64 s).pub
     (Impl.Blake2.X86_64.Stream.finalize s) :=
-  VG.Taint.constantTime (A := taint) (τFinalize 32)
-    (fun _ _ h₁ h₂ hp => finalize_agree okS h₁ h₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τFinalize 32, []⟩
+    (fun _ _ h₁ h₂ hp => (finalize_agree okS h₁ h₂ hp).toP) (by taint_decide)
 
 end VG.Proof.Blake2.X86_64.Stream

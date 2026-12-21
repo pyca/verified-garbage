@@ -1534,7 +1534,7 @@ theorem common0 {P : Params w} (hw : w = 64 ∨ w = 32) {s₀ : State} (hp : Pre
 theorem restore_ok {P : Params w} {s₀ : State} (hp : Pre w s₀) {s : State}
     (hc : Common P s₀ (nb s₀) s) :
     WP isa (.block restore) s fun s' =>
-      gprPreserved s₀ s' ∧ (compressX86_64 P).post s₀ s' := by
+      gprPreserved s₀ s' ∧ (compressX86_64 P).post s₀ s' ∧ s'.gpr .rdi = s₀.gpr .rdi := by
   obtain hsc : scR (scA s₀) ∈ s.wr := hc.wr ▸ hp.hsc
   obtain hret : s.mem.readW (s₀.gpr .rsp) 64 = s₀.mem.readW (s₀.gpr .rsp) 64 :=
     hc.frame.readW (Region.contains_self _ _) (by simpa using ⟨hp.ret_st, hp.ret_sc⟩) (by decide)
@@ -1547,12 +1547,14 @@ theorem restore_ok {P : Params w} {s₀ : State} (hp : Pre w s₀) {s : State}
     rw [off, ofInt_natCast] at this
     rw [hc.r9]; exact this
   · exact ⟨⟨Spill.calleeSaved_fp h₁ h₂ (by decide) hc.rsp hc.rbp, by rw [hm]; exact hret⟩,
-      by show Spec.Blake2.stateAt _ _ _ = _; rw [hm]; exact hc.state⟩
+      by show Spec.Blake2.stateAt _ _ _ = _; rw [hm]; exact hc.state,
+      (h₂ .rdi (by decide)).trans hc.rdi⟩
 
 /-! ## The whole function -/
 
 theorem correct {P : Params w} (hP : Ok P) {s₀ : State} (hp : Pre w s₀) :
-    WP isa (compress P) s₀ fun s' => gprPreserved s₀ s' ∧ (compressX86_64 P).post s₀ s' := by
+    WP isa (compress P) s₀ fun s' => gprPreserved s₀ s' ∧ (compressX86_64 P).post s₀ s' ∧
+      s'.gpr .rdi = s₀.gpr .rdi := by
   have hw := hP.hw
   refine WP.seq (WP.mono (pro_ok hp) fun s₁ ⟨hm, hrax, hg, hzf, hrd, hwr⟩ => ?_)
   refine WP.seq (WP.mono (flag_ok hm hrax hg hzf (hwr ▸ hp.hsc))
@@ -1626,7 +1628,12 @@ theorem compress_correct {P : Params w} (hP : Ok P)
     ∃ t s', Exec isa (Impl.Blake2.X86_64.compress P) s t s' ∧ abiPreserved s s' ∧
       (compressX86_64 P).post s s' := by
   obtain ⟨t, s', he, h⟩ := correct hP (pre_of hs)
-  exact ⟨t, s', he, abiPreserved_of_exec hmx he h.1, h.2⟩
+  exact ⟨t, s', he, abiPreserved_of_exec hmx he h.1, h.2.1⟩
+
+/-- It writes `rdi`, and restores it. -/
+theorem compress_keeps_rdi {P : Params w} (hP : Ok P) (s : State) (hs : (compressX86_64 P).pre s) :
+    WP isa (Impl.Blake2.X86_64.compress P) s fun s' => s'.gpr .rdi = s.gpr .rdi :=
+  WP.mono (correct hP (pre_of hs)) fun _ h => h.2.2
 
 theorem compressB_correct (s : State) (hs : (compressX86_64 Spec.Blake2.b).pre s) :
     ∃ t s', Exec isa (Impl.Blake2.X86_64.compress Spec.Blake2.b) s t s' ∧ abiPreserved s s' ∧

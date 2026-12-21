@@ -349,7 +349,7 @@ only that much (`Stream.paramsS`): their frames shrink with it. -/
 section S
 
 variable (v : Compress) {so : Nat} (h : so = 0 ∨ so = 192)
-  (hv : Verified X86_64.target v.callee.code (Proof.Sha512.compressWideX86_64S so))
+  (hv : Proof.MdStream.X86_64.CalleeOk (P := Proof.Sha512.X86_64.Stream.paramsS so) Proof.Sha512.md v.callee.code)
 
 /-- The streaming `update` made with `v`, in a frame of `so + 56` bytes. -/
 def updFnS : StreamFn :=
@@ -358,7 +358,7 @@ def updFnS : StreamFn :=
       (Impl.MdStream.X86_64.update (Proof.Sha512.X86_64.Stream.paramsS so) v.callee.name v.callee.code)
     contract := Spec.Sha512.updateContract X86_64.abi (8 + (so + 56))
     stack := 8 + (so + 56)
-    verified := Proof.Sha512.X86_64.Shared.updateS h v.ok hv v.mxcsr v.spSafe v.noStack
+    verified := Proof.Sha512.X86_64.Shared.updateS h hv v.mxcsr v.spSafe v.noStack
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
       (Proof.Sha512.X86_64.Shared.updateS_spSafe h v.spSafe) }
 
@@ -369,7 +369,7 @@ def finFnS : StreamFn :=
       (Impl.MdStream.X86_64.finalize (Proof.Sha512.X86_64.Stream.paramsS so) v.callee.name v.callee.code)
     contract := Spec.Sha512.finalizeContract X86_64.abi (8 + (so + 56))
     stack := 8 + (so + 56)
-    verified := Proof.Sha512.X86_64.Shared.finalizeS h v.ok hv v.mxcsr v.spSafe v.noStack
+    verified := Proof.Sha512.X86_64.Shared.finalizeS h hv v.mxcsr v.spSafe v.noStack
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
       (Proof.Sha512.X86_64.Shared.finalizeS_spSafe h v.spSafe) }
 
@@ -381,7 +381,7 @@ def finFnCallS : StreamFn :=
       (.call ("vg_sha512_finalize_scratch" ++ v.suffix) (Impl.MdStream.X86_64.finalize (Proof.Sha512.X86_64.Stream.paramsS so) v.callee.name v.callee.code))
     contract := Spec.Sha512.finalizeContract X86_64.abi (8 + 8 + (so + 56))
     stack := 8 + 8 + (so + 56)
-    verified := Proof.Sha512.X86_64.Shared.finalizeCallS h v.ok hv v.mxcsr v.spSafe v.noStack _
+    verified := Proof.Sha512.X86_64.Shared.finalizeCallS h hv v.mxcsr v.spSafe v.noStack _
     spSafe := X86_64.withStackScratchCall_spSafe (by rcases h with rfl | rfl <;> decide)
       (Proof.Sha512.X86_64.Shared.finalizeS_spSafe h v.spSafe) }
 
@@ -392,7 +392,7 @@ def digFnS : StreamFn :=
     contract := Spec.Sha512.digestContract X86_64.abi 64 Spec.Sha512.sha512 (8 + Proof.Sha512.X86_64.OneShot.frameS so)
     stack := 8 + Proof.Sha512.X86_64.OneShot.frameS so
     verified := Proof.Sha512.X86_64.OneShot.verifiedS (Proof.Sha512.X86_64.OneShot.code512S h)
-      (fun m => List.take_of_length_le (Nat.le_of_eq (Proof.Sha512.md.digest_length _))) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun m => List.take_of_length_le (Nat.le_of_eq (Proof.Sha512.md.digest_length _))) hv v.mxcsr v.spSafe v.noStack
     spSafe := Proof.Sha512.X86_64.OneShot.spSafeS (Proof.Sha512.X86_64.OneShot.code512S h) H0_512 v.spSafe }
 
 /-- `fin384Fn`, in a frame of `so + 56` bytes. -/
@@ -403,7 +403,7 @@ def fin384FnS : StreamFn :=
     contract := Spec.Sha512.finalizeDigestContract X86_64.abi H0_384 48 Spec.Sha512.sha384 (8 + (so + 56))
     stack := 8 + (so + 56)
     verified := Proof.Sha512.X86_64.Shared.finalizeDigestStackS (Proof.Sha512.X86_64.Shared.digest384S h)
-      (fun _ => rfl) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun _ => rfl) hv v.mxcsr v.spSafe v.noStack
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
       ((Proof.Sha512.X86_64.Shared.digest384S h).spSafe v.callee v.spSafe) }
 
@@ -414,7 +414,7 @@ def dig384FnS : StreamFn :=
     contract := Spec.Sha512.digestContract X86_64.abi 48 Spec.Sha512.sha384 (8 + Proof.Sha512.X86_64.OneShot.frameS so)
     stack := 8 + Proof.Sha512.X86_64.OneShot.frameS so
     verified := Proof.Sha512.X86_64.OneShot.verifiedS (Proof.Sha512.X86_64.OneShot.code384S h)
-      (fun _ => rfl) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun _ => rfl) hv v.mxcsr v.spSafe v.noStack
     spSafe := Proof.Sha512.X86_64.OneShot.spSafeS (Proof.Sha512.X86_64.OneShot.code384S h) H0_384 v.spSafe }
 
 /-- `fin512_256Fn`, in a frame of `so + 56` bytes. -/
@@ -425,7 +425,7 @@ def fin512_256FnS : StreamFn :=
     contract := Spec.Sha512.finalizeDigestContract X86_64.abi H0_512_256 32 Spec.Sha512.sha512_256 (8 + (so + 56))
     stack := 8 + (so + 56)
     verified := Proof.Sha512.X86_64.Shared.finalizeDigestStackS (Proof.Sha512.X86_64.Shared.digest512_256S h)
-      (fun _ => rfl) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun _ => rfl) hv v.mxcsr v.spSafe v.noStack
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
       ((Proof.Sha512.X86_64.Shared.digest512_256S h).spSafe v.callee v.spSafe) }
 
@@ -436,7 +436,7 @@ def dig512_256FnS : StreamFn :=
     contract := Spec.Sha512.digestContract X86_64.abi 32 Spec.Sha512.sha512_256 (8 + Proof.Sha512.X86_64.OneShot.frameS so)
     stack := 8 + Proof.Sha512.X86_64.OneShot.frameS so
     verified := Proof.Sha512.X86_64.OneShot.verifiedS (Proof.Sha512.X86_64.OneShot.code512_256S h)
-      (fun _ => rfl) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun _ => rfl) hv v.mxcsr v.spSafe v.noStack
     spSafe := Proof.Sha512.X86_64.OneShot.spSafeS (Proof.Sha512.X86_64.OneShot.code512_256S h) H0_512_256 v.spSafe }
 
 /-- `fin512_224Fn`, in a frame of `so + 56` bytes. -/
@@ -447,7 +447,7 @@ def fin512_224FnS : StreamFn :=
     contract := Spec.Sha512.finalizeDigestContract X86_64.abi H0_512_224 28 Spec.Sha512.sha512_224 (8 + (so + 56))
     stack := 8 + (so + 56)
     verified := Proof.Sha512.X86_64.Shared.finalizeDigestStackS (Proof.Sha512.X86_64.Shared.digest512_224S h)
-      (fun _ => rfl) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun _ => rfl) hv v.mxcsr v.spSafe v.noStack
     spSafe := X86_64.withStackScratch_spSafe (by rcases h with rfl | rfl <;> decide)
       ((Proof.Sha512.X86_64.Shared.digest512_224S h).spSafe v.callee v.spSafe) }
 
@@ -458,7 +458,7 @@ def dig512_224FnS : StreamFn :=
     contract := Spec.Sha512.digestContract X86_64.abi 28 Spec.Sha512.sha512_224 (8 + Proof.Sha512.X86_64.OneShot.frameS so)
     stack := 8 + Proof.Sha512.X86_64.OneShot.frameS so
     verified := Proof.Sha512.X86_64.OneShot.verifiedS (Proof.Sha512.X86_64.OneShot.code512_224S h)
-      (fun _ => rfl) v.ok hv v.mxcsr v.spSafe v.noStack
+      (fun _ => rfl) hv v.mxcsr v.spSafe v.noStack
     spSafe := Proof.Sha512.X86_64.OneShot.spSafeS (Proof.Sha512.X86_64.OneShot.code512_224S h) H0_512_224 v.spSafe }
 
 end S

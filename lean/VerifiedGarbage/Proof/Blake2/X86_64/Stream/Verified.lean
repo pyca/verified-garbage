@@ -27,10 +27,12 @@ namespace VG.Proof.Blake2.X86_64.Stream
 open VG VG.X86_64 VG.Spec.Blake2
 
 theorem calleeB : CalleeOk b (Impl.Blake2.X86_64.compress b) :=
-  CalleeOk.of_verified Proof.Blake2.X86_64.compressB_correct (by lit_decide) (by lit_decide)
+  CalleeOk.of_wp Proof.Blake2.X86_64.compressB_correct (Proof.Blake2.X86_64.compress_keeps_rdi ok_b)
+    (by lit_decide) (by lit_decide)
 
 theorem calleeS : CalleeOk s (Impl.Blake2.X86_64.compress s) :=
-  CalleeOk.of_verified Proof.Blake2.X86_64.compressS_correct (by lit_decide) (by lit_decide)
+  CalleeOk.of_wp Proof.Blake2.X86_64.compressS_correct (Proof.Blake2.X86_64.compress_keeps_rdi ok_s)
+    (by lit_decide) (by lit_decide)
 
 /-! ## States satisfying the preconditions -/
 

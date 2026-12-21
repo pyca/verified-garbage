@@ -1227,7 +1227,7 @@ namespace Compress
 def scalar : Compress where
   callee := .scalar
   ok := Stream.scalar_ok
-  okS := Stream.calleeS Stream.scalar_ok Stream.scalar_verified192
+  okS := Stream.scalar_okS
   mxcsr := by change Impl.Sha512.X86_64.Rolled.compress.allInstrs _ = true; lit_decide
   spSafe := Code.all_of_spTest (by change Impl.Sha512.X86_64.Rolled.compress.allInstrs _ = true; lit_decide)
   suffix := ""
@@ -1251,7 +1251,7 @@ def avx2 : Compress where
 def shani : Compress where
   callee := .shani
   ok := Stream.shani_ok
-  okS := Stream.calleeS Stream.shani_ok Stream.shani_verified0
+  okS := Stream.shani_okS
   mxcsr := by change Impl.Sha512.X86_64.ShaNi.compress.allInstrs _ = true; lit_decide
   spSafe := Code.all_of_spTest (by change Impl.Sha512.X86_64.ShaNi.compress.allInstrs _ = true; lit_decide)
   suffix := "_shani"

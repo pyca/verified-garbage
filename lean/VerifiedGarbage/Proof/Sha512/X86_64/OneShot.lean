@@ -437,13 +437,13 @@ theorem MemberS.le {so : Nat} {o : List Instr} {D : Nat} (c : MemberS so o D) : 
 with its scratch buffer in a frame of its own. -/
 theorem verifiedS {so : Nat} {o : List Instr} {D : Nat} (c : MemberS so o D) {iv : Spec.Sha512.HashValue}
     {dg : List Byte → List Byte} (hdg : ∀ m, (md.hash iv m).take D = dg m) {f : Callee}
-    (hf : CalleeOk (P := params) md f.code) (hv : Verified X86_64.target f.code (Proof.Sha512.compressWideX86_64S so))
+    (hf : CalleeOk (P := Stream.paramsS so) md f.code)
     (hm : f.code.allInstrs (fun i => !loadsMxcsr i) = true)
     (hs : f.code.all (fun i => !isa.writesSp i) = true) (hd : f.code.x86_64Depth = 0) :
     Verified X86_64.target (digestS so o iv f) (Spec.Sha512.digestContract X86_64.abi D dg (8 + frameS so)) := by
   have h : Verified X86_64.target (bodyS so o iv f) (digestScratchContractW (wordsS so) X86_64.abi D dg 8) :=
     (Proof.MdStream.X86_64.OneShot.verified (fitsS c.hso o) (dimsS c.hso o) c.shape c.taints (init_hiS so o iv)
-      (init_writes iv) rfl (init_check iv) ((Stream.calleeS hf hv).withOut o)
+      (init_writes iv) rfl (init_check iv) (hf.withOut o)
       (by rw [OneShot.body_allInstrs, c.mxcsr f hm, init_mxcsr]; rfl)
       ⟨_, sat_preS c.hso o c.le⟩).of_implies (impliesS c.hso o c.le hdg)
   have hsp : (bodyS so o iv f).all (fun i => !isa.writesSp i) = true := by

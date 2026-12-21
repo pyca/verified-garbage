@@ -556,10 +556,10 @@ theorem adv_ok {s₀ : State} (hp : PreN 560 s₀) {s : State} (hrcx : s.gpr .rc
   have ho := out_left hp hwr
   have ha : ∀ s : State, s.gpr .rcx = scr s₀ → s.ea left = leftA s₀ := fun _ h => ea_left h
   apply WP.of_runBlock
-  simp (config := {decide := true}) only [advance, T, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
+  simp only [reduceCtorEq, ↓reduceIte, advance, T, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
     readSrc, isa, State.load64, State.store64, State.setReg, arithFlags, State.setFlags, ha, hrcx, hi, ho, hc,
-    ite_true, ite_false, Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
-  exact ⟨by simp [eval], trivial, fun r h1 h2 => by simp [h1, h2], trivial⟩
+    Option.bind_some, Option.map_some, Option.some.injEq, exists_eq_left']
+  exact ⟨by simp [eval], trivial, fun r h1 h2 => by simp [h1, h2], trivial, trivial, trivial, trivial, trivial⟩
 
 /-! ## Regions -/
 

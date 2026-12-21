@@ -542,7 +542,7 @@ theorem store_ok (s : State) (v : HashValue)
 
 /-! ## The loop over the blocks -/
 
-open VG.Proof.Sha512.X86_64 (st bp nb scr stR blR scrR retR H₀ blkAddr blk blk_word
+open VG.Proof.Sha512.X86_64 (st bp nb scr stR blR retR H₀ blkAddr blk blk_word
   compressBlocks_succ contains_offset contains_offset')
 
 /-- What the proofs need of the precondition with no scratch space

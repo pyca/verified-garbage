@@ -109,13 +109,14 @@ theorem N_eq : Impl.Blake2.X86_64.Stream.N w = bufOff w := rfl
 theorem B_eq : Impl.Blake2.X86_64.Stream.B w = blockBytes w := rfl
 
 /-- What the calls need of the compression function: its contract, and that it
-does not touch `rsp` or the stack and keeps `rdi` and `r9`. -/
+does not touch `rsp` or the stack and keeps `rdi` (which it may write, and
+restore) and `r9`. -/
 structure CalleeOk (P : Params w) (code : Prog isa) : Prop where
   verified : ∀ s, (compressX86_64 P).pre s →
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressX86_64 P).post s s'
   nosp : NoSp code
   depth : code.depth = 0
-  keeps_rdi : ∀ i ∈ instrs code, Taint.clobbers i .rdi = false
+  keeps_rdi : ∀ s t s', (compressX86_64 P).pre s → Exec isa code s t s' → s'.gpr .rdi = s.gpr .rdi
   keeps_r9 : ∀ i ∈ instrs code, Taint.clobbers i .r9 = false
 
 /-- The facts about the instructions of `code`, from one kernel check. -/
@@ -128,7 +129,23 @@ theorem CalleeOk.of_verified {code : Prog isa}
   rw [Code.allInstrs_eq] at hk
   have h := fun i hi => List.all_eq_true.mp hk i hi
   simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
-  exact ⟨hv, fun i hi => (h i hi).2, hd, fun i hi => (h i hi).1.1, fun i hi => (h i hi).1.2⟩
+  exact ⟨hv, fun i hi => (h i hi).2, hd, fun _ _ _ _ he => Exec.gpr (fun i hi => (h i hi).1.1) he,
+    fun i hi => (h i hi).1.2⟩
+
+/-- The same for code that writes `rdi` and restores it: it keeps it by its
+proof of correctness. -/
+theorem CalleeOk.of_wp {code : Prog isa}
+    (hv : ∀ s, (compressX86_64 P).pre s →
+      ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressX86_64 P).post s s')
+    (hrdi : ∀ s, (compressX86_64 P).pre s → WP isa code s fun s' => s'.gpr .rdi = s.gpr .rdi)
+    (hk : (code.allInstrs fun i => !Taint.clobbers i .r9 && !Taint.clobbers i .rsp) = true)
+    (hd : code.depth = 0) : CalleeOk P code := by
+  rw [Code.allInstrs_eq] at hk
+  have h := fun i hi => List.all_eq_true.mp hk i hi
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine ⟨hv, fun i hi => (h i hi).2, hd, fun s t s' hp he => ?_, fun i hi => (h i hi).1⟩
+  obtain ⟨_, _, he', h'⟩ := hrdi s hp
+  rw [(Exec.det he he').2]; exact h'
 
 /-- What the call of the compression function needs of the state `s` before
 the argument set-up: the hash value `st` at `rbx`, the scratch space `scr` at
@@ -200,10 +217,14 @@ theorem compressWith_ok {args : List Instr} (hf : CalleeOk P callee.code) {s : S
   have hsp : s₁.gpr .rsp = s.gpr .rsp := hs.cs _ (by simp [calleeSaved])
   have hne : ∀ r : Reg, r ≠ .rsp → s₁.callEntry.gpr r = s₁.gpr r := fun r h => State.callEntry_gpr _ h
   obtain ⟨hpre, hc, hw⟩ := call_hyps (P := P) h hs
-  refine WP.seq (WP.call (k := compressX86_64 P) hf.verified hf.nosp (by rw [hf.depth]; decide)
+  refine WP.seq (WP.call
+    (k := { compressX86_64 P with
+      post := fun s s' => (compressX86_64 P).post s s' ∧ s'.gpr .rdi = s.gpr .rdi })
+    (fun s hp => (hf.verified s hp).imp fun t ⟨s', he, ha, hq⟩ => ⟨s', he, ha, hq, hf.keeps_rdi s t s' hp he⟩)
+    hf.nosp (by rw [hf.depth]; decide)
     (rd := [⟨src, blockBytes w * n.toNat⟩]) (wr := [⟨st, bufOff w⟩, ⟨scr, 512⟩]) hpre hc hw ?_)
-  intro s₂ hrd hwr hcs hfr hkeep ⟨s₃, hm₃, _, hpost⟩
-  have k₁ := hkeep .rdi hf.keeps_rdi
+  intro s₂ hrd hwr hcs hfr hkeep ⟨s₃, hm₃, hg₃, hpost, k₁⟩
+  rw [hg₃ _ (by decide), State.withRegions_gpr, hne _ (by decide)] at k₁
   have k₃ := hkeep .r9 hf.keeps_r9
   simp only [compressX86_64, State.withRegions_gpr, State.withRegions_mem,
     hne _ (by decide : Reg.rdi ≠ .rsp), hne _ (by decide : Reg.rsi ≠ .rsp),

@@ -6,18 +6,20 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 /-!
 # SHA-512 compression function: x86-64 implementation
 
-`vg_sha512_compress(state = rdi, blocks = rsi, n = rdx, scratch = rcx)`.
+The registers and the pieces of
+`vg_sha512_compress(state = rdi, blocks = rsi, n = rdx, scratch = rcx)`
+(`Impl.Sha512.X86_64.Rolled`).
 
 * The working variables `a … h` live in eight registers. Rather than moving
-  them at the end of every round, the fully unrolled rounds rename them: in
-  round `t`, variable `k` is in `var t k`.
+  them at the end of every round, the rounds rename them: in round `t`,
+  variable `k` is in `var t k`. One of the eight is `rdi`, which holds the
+  hash value's address between blocks, so the rounds leave `rbp`, the
+  caller's frame pointer, alone.
 * The message schedule is kept as a 16-word window `W[t mod 16]` in
   `scratch[0..128)`.
-* `rbx, rbp, r12–r15` are saved in `scratch[128..176)` and restored on exit.
-* `Kₜ` does not fit in a sign-extended 32-bit immediate, so it is loaded with
-  `movabs` into a temporary.
-* `rdi, rsi, rdx, rcx` (the pointers and the block count) are public; no
-  address and no branch depends on anything else.
+* `rbx, r12–r15` are saved in `scratch[128..168)` and restored on exit.
+* The pointers and the block count are public; no address and no branch
+  depends on anything else.
 -/
 
 @[expose] public section
@@ -25,10 +27,10 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 namespace VG.Impl.Sha512.X86_64
 
 open VG.X86_64
-open VG.Spec.Sha512 (K)
 
-/-- The registers holding the working variables. -/
-def work : List Reg := [.rax, .rbx, .rbp, .r8, .r9, .r10, .r11, .r12]
+/-- The registers holding the working variables. `rdi` is the last, so that
+`load` reads the hash value through it. -/
+def work : List Reg := [.rax, .rbx, .r12, .r8, .r9, .r10, .r11, .rdi]
 
 /-- The register holding working variable `k` (`a = 0, …, h = 7`) at the start of round `t`. -/
 def var (t k : Nat) : Reg := work.getD ((k + 8 - t % 8) % 8) .rax
@@ -74,79 +76,24 @@ def schedule (t : Nat) : List Instr :=
     .alu .add T0 (.mem (slot t)),
     .store (slot t) T0]
 
-/-- Round `t`, with `Wₜ` in `T0`. The additions are in the order of the
-specification. -/
-def round (t : Nat) : List Instr :=
-  let a := var t 0; let b := var t 1; let c := var t 2; let d := var t 3
-  let e := var t 4; let f := var t 5; let g := var t 6; let h := var t 7
-  [ -- h := h + Σ₁(e)
-    .mov T1 (.reg e),
-    .shift .ror T1 14,
-    .mov T2 (.reg e),
-    .shift .ror T2 18,
-    .alu .xor T1 (.reg T2),
-    .shift .ror T2 23,
-    .alu .xor T1 (.reg T2),
-    .alu .add h (.reg T1),
-    -- h := h + Ch(e, f, g), as ((f ⊕ g) ∧ e) ⊕ g
-    .mov T1 (.reg f),
-    .alu .xor T1 (.reg g),
-    .alu .and T1 (.reg e),
-    .alu .xor T1 (.reg g),
-    .alu .add h (.reg T1),
-    -- h := h + Kₜ + Wₜ, which is T₁
-    .movImm64 T1 (K t),
-    .alu .add h (.reg T1),
-    .alu .add h (.reg T0),
-    -- e' := d + T₁
-    .alu .add d (.reg h),
-    -- h := h + Σ₀(a)
-    .mov T1 (.reg a),
-    .shift .ror T1 28,
-    .mov T2 (.reg a),
-    .shift .ror T2 34,
-    .alu .xor T1 (.reg T2),
-    .shift .ror T2 5,
-    .alu .xor T1 (.reg T2),
-    .alu .add h (.reg T1),
-    -- h := h + Maj(a, b, c), as ((a ∨ b) ∧ c) ∨ (a ∧ b); now h = a' = T₁ + T₂
-    .mov T1 (.reg a),
-    .alu .or T1 (.reg b),
-    .alu .and T1 (.reg c),
-    .mov T2 (.reg a),
-    .alu .and T2 (.reg b),
-    .alu .or T1 (.reg T2),
-    .alu .add h (.reg T1)]
-
-/-- Rounds `0 … n-1`. -/
-def rounds : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (rounds n) (.block (schedule n ++ round n))
-
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 128), (.rbp, 136), (.r12, 144), (.r13, 152), (.r14, 160), (.r15, 168)]
+  [(.rbx, 128), (.r12, 136), (.r13, 144), (.r14, 152), (.r15, 160)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rcx d))
 
-/-- Load the hash value (`80 % 8 = 0`, so the variables are in the same
+/-- Load the hash value at `rdi` (`80 % 8 = 0`, so the variables are in the same
 registers after the 80 rounds). -/
 def load : List Instr := (List.range 8).map fun k => .mov (var 0 k) (.mem (at_ .rdi (8 * k)))
 
-/-- Add the working variables into the hash value. -/
+/-- Add the working variables into the hash value, whose address is in `T0`. -/
 def update : List Instr :=
-  (List.range 8).map (fun k => .alu .add (var 0 k) (.mem (at_ .rdi (8 * k)))) ++
-  (List.range 8).map (fun k => .store (at_ .rdi (8 * k)) (var 0 k))
+  (List.range 8).map (fun k => .alu .add (var 0 k) (.mem (at_ T0 (8 * k)))) ++
+  (List.range 8).map (fun k => .store (at_ T0 (8 * k)) (var 0 k))
 
-/-- Advance to the next block and decrement the count (setting ZF when it hits 0). -/
-def advance : List Instr := [.alu .add .rsi (.imm 128), .alu .sub .rdx (.imm 1)]
-
-/-- One block. -/
-def body : Prog isa := .seq (.block load) (.seq (rounds 80) (.block (update ++ advance)))
-
-def compress : Prog isa :=
-  .seq (.block (save ++ ([.alu .test .rdx (.reg .rdx)] : List Instr)))
-    (.seq (.ite .e (.block []) (.loop body .ne)) (.block restore))
+/-- Put the hash value's address back in `rdi`, advance to the next block and
+decrement the count (setting ZF when it hits 0). -/
+def advance : List Instr := [.mov .rdi (.reg T0), .alu .add .rsi (.imm 128), .alu .sub .rdx (.imm 1)]
 
 end VG.Impl.Sha512.X86_64

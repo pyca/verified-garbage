@@ -6,9 +6,8 @@
 
 vg_sha512_compress_avx2:
 	mov QWORD PTR [rcx+1280], rbx
-	mov QWORD PTR [rcx+1288], rbp
+	mov QWORD PTR [rcx+1288], r13
 	mov QWORD PTR [rcx+1296], r12
-	mov QWORD PTR [rcx+1304], r13
 	mov QWORD PTR [rcx+1256], r14
 	mov QWORD PTR [rcx+1264], r15
 	movabs rax, 283686952306183
@@ -62,31 +61,32 @@ vg_sha512_compress_avx2:
 	vinserti128 ymm7, ymm7, xmm13, 1
 	vpshufb ymm7, ymm7, ymm12
 	vmovdqu YMMWORD PTR [rcx+224], ymm7
-	mov rax, QWORD PTR [rdi]
-	mov rbx, QWORD PTR [rdi+8]
-	mov rbp, QWORD PTR [rdi+16]
-	mov r8, QWORD PTR [rdi+24]
-	mov r9, QWORD PTR [rdi+32]
-	mov r10, QWORD PTR [rdi+40]
-	mov r11, QWORD PTR [rdi+48]
-	mov r12, QWORD PTR [rdi+56]
-	mov r13, rbx
-	xor r13, rbp
+	mov QWORD PTR [rcx+1304], rdi
 	mov QWORD PTR [rcx+1312], rsi
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
 	xor edx, edx
+	mov rax, QWORD PTR [rdi]
+	mov rbx, QWORD PTR [rdi+8]
+	mov r12, QWORD PTR [rdi+16]
+	mov r8, QWORD PTR [rdi+24]
+	mov r9, QWORD PTR [rdi+32]
+	mov r10, QWORD PTR [rdi+40]
+	mov r11, QWORD PTR [rdi+48]
+	mov rdi, QWORD PTR [rdi+56]
+	mov r13, rbx
+	xor r13, r12
 22:
 	vpalignr ymm8, ymm1, ymm0, 8
-	add r12, QWORD PTR [rsi+rdx*1]
-	add r12, QWORD PTR [rcx+16]
+	add rdi, QWORD PTR [rsi+rdx*1]
+	add rdi, QWORD PTR [rcx+16]
 	mov r14, r9
 	vpalignr ymm9, ymm5, ymm4, 8
 	and r14, r10
 	andn r15, r9, r11
 	vpaddq ymm0, ymm0, ymm9
 	add r14, r15
-	add r12, r14
+	add rdi, r14
 	vpsrlq ymm10, ymm8, 1
 	rorx r14, r9, 14
 	rorx r15, r9, 18
@@ -95,8 +95,8 @@ vg_sha512_compress_avx2:
 	rorx r15, r9, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	add r12, r14
-	add r8, r12
+	add rdi, r14
+	add r8, rdi
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, rax, 28
 	rorx r15, rax, 34
@@ -105,7 +105,7 @@ vg_sha512_compress_avx2:
 	rorx r15, rax, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
-	add r12, r14
+	add rdi, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, rax
 	xor r14, rbx
@@ -113,7 +113,7 @@ vg_sha512_compress_avx2:
 	and r13, r14
 	xor r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	add r12, r13
+	add rdi, r13
 	add r11, QWORD PTR [rsi+rdx*1+8]
 	add r11, QWORD PTR [rcx+24]
 	vpaddq ymm0, ymm0, ymm10
@@ -133,17 +133,17 @@ vg_sha512_compress_avx2:
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
 	add r11, r13
-	add rbp, r11
-	rorx r13, r12, 28
+	add r12, r11
+	rorx r13, rdi, 28
 	vpsllq ymm11, ymm7, 3
-	rorx r15, r12, 34
+	rorx r15, rdi, 34
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 39
+	rorx r15, rdi, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm7, 6
 	add r11, r13
-	mov r13, r12
+	mov r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	xor r13, rax
 	and r14, r13
@@ -154,19 +154,19 @@ vg_sha512_compress_avx2:
 	vpalignr ymm8, ymm2, ymm1, 8
 	add r10, QWORD PTR [rsi+rdx*1+16]
 	add r10, QWORD PTR [rcx+48]
-	mov r14, rbp
+	mov r14, r12
 	vpalignr ymm9, ymm6, ymm5, 8
 	and r14, r8
-	andn r15, rbp, r9
+	andn r15, r12, r9
 	vpaddq ymm1, ymm1, ymm9
 	add r14, r15
 	add r10, r14
 	vpsrlq ymm10, ymm8, 1
-	rorx r14, rbp, 14
-	rorx r15, rbp, 18
+	rorx r14, r12, 14
+	rorx r15, r12, 18
 	vpsllq ymm11, ymm8, 63
 	xor r14, r15
-	rorx r15, rbp, 41
+	rorx r15, r12, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r10, r14
@@ -182,17 +182,17 @@ vg_sha512_compress_avx2:
 	add r10, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, r11
-	xor r14, r12
+	xor r14, rdi
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
-	xor r13, r12
+	xor r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	add r10, r13
 	add r9, QWORD PTR [rsi+rdx*1+24]
 	add r9, QWORD PTR [rcx+56]
 	vpaddq ymm1, ymm1, ymm10
 	mov r13, rbx
-	and r13, rbp
+	and r13, r12
 	vpsrlq ymm10, ymm0, 19
 	andn r15, rbx, r8
 	add r13, r15
@@ -231,7 +231,7 @@ vg_sha512_compress_avx2:
 	mov r14, rax
 	vpalignr ymm9, ymm7, ymm6, 8
 	and r14, rbx
-	andn r15, rax, rbp
+	andn r15, rax, r12
 	vpaddq ymm2, ymm2, ymm9
 	add r14, r15
 	add r8, r14
@@ -244,7 +244,7 @@ vg_sha512_compress_avx2:
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r8, r14
-	add r12, r8
+	add rdi, r8
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, r9, 28
 	rorx r15, r9, 34
@@ -262,26 +262,26 @@ vg_sha512_compress_avx2:
 	xor r13, r10
 	vpxor ymm10, ymm10, ymm11
 	add r8, r13
-	add rbp, QWORD PTR [rsi+rdx*1+40]
-	add rbp, QWORD PTR [rcx+88]
+	add r12, QWORD PTR [rsi+rdx*1+40]
+	add r12, QWORD PTR [rcx+88]
 	vpaddq ymm2, ymm2, ymm10
-	mov r13, r12
+	mov r13, rdi
 	and r13, rax
 	vpsrlq ymm10, ymm1, 19
-	andn r15, r12, rbx
+	andn r15, rdi, rbx
 	add r13, r15
 	vpsllq ymm11, ymm1, 45
-	add rbp, r13
-	rorx r13, r12, 14
+	add r12, r13
+	rorx r13, rdi, 14
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 18
+	rorx r15, rdi, 18
 	xor r13, r15
 	vpsrlq ymm11, ymm1, 61
-	rorx r15, r12, 41
+	rorx r15, rdi, 41
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	add rbp, r13
-	add r11, rbp
+	add r12, r13
+	add r11, r12
 	rorx r13, r8, 28
 	vpsllq ymm11, ymm1, 3
 	rorx r15, r8, 34
@@ -290,21 +290,21 @@ vg_sha512_compress_avx2:
 	rorx r15, r8, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm1, 6
-	add rbp, r13
+	add r12, r13
 	mov r13, r8
 	vpxor ymm10, ymm10, ymm11
 	xor r13, r9
 	and r14, r13
 	vpaddq ymm2, ymm2, ymm10
 	xor r14, r9
-	add rbp, r14
+	add r12, r14
 	vmovdqu YMMWORD PTR [rcx+64], ymm2
 	vpalignr ymm8, ymm4, ymm3, 8
 	add rbx, QWORD PTR [rsi+rdx*1+48]
 	add rbx, QWORD PTR [rcx+112]
 	mov r14, r11
 	vpalignr ymm9, ymm0, ymm7, 8
-	and r14, r12
+	and r14, rdi
 	andn r15, r11, rax
 	vpaddq ymm3, ymm3, ymm9
 	add r14, r15
@@ -320,16 +320,16 @@ vg_sha512_compress_avx2:
 	add rbx, r14
 	add r10, rbx
 	vpsrlq ymm11, ymm8, 8
-	rorx r14, rbp, 28
-	rorx r15, rbp, 34
+	rorx r14, r12, 28
+	rorx r15, r12, 34
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	rorx r15, rbp, 39
+	rorx r15, r12, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
 	add rbx, r14
 	vpxor ymm10, ymm10, ymm11
-	mov r14, rbp
+	mov r14, r12
 	xor r14, r8
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
@@ -342,7 +342,7 @@ vg_sha512_compress_avx2:
 	mov r13, r10
 	and r13, r11
 	vpsrlq ymm10, ymm2, 19
-	andn r15, r10, r12
+	andn r15, r10, rdi
 	add r13, r15
 	vpsllq ymm11, ymm2, 45
 	add rax, r13
@@ -367,22 +367,22 @@ vg_sha512_compress_avx2:
 	add rax, r13
 	mov r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	xor r13, rbp
+	xor r13, r12
 	and r14, r13
 	vpaddq ymm3, ymm3, ymm10
-	xor r14, rbp
+	xor r14, r12
 	add rax, r14
 	vmovdqu YMMWORD PTR [rcx+96], ymm3
 	vpalignr ymm8, ymm5, ymm4, 8
-	add r12, QWORD PTR [rsi+rdx*1+64]
-	add r12, QWORD PTR [rcx+144]
+	add rdi, QWORD PTR [rsi+rdx*1+64]
+	add rdi, QWORD PTR [rcx+144]
 	mov r14, r9
 	vpalignr ymm9, ymm1, ymm0, 8
 	and r14, r10
 	andn r15, r9, r11
 	vpaddq ymm4, ymm4, ymm9
 	add r14, r15
-	add r12, r14
+	add rdi, r14
 	vpsrlq ymm10, ymm8, 1
 	rorx r14, r9, 14
 	rorx r15, r9, 18
@@ -391,8 +391,8 @@ vg_sha512_compress_avx2:
 	rorx r15, r9, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	add r12, r14
-	add r8, r12
+	add rdi, r14
+	add r8, rdi
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, rax, 28
 	rorx r15, rax, 34
@@ -401,7 +401,7 @@ vg_sha512_compress_avx2:
 	rorx r15, rax, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
-	add r12, r14
+	add rdi, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, rax
 	xor r14, rbx
@@ -409,7 +409,7 @@ vg_sha512_compress_avx2:
 	and r13, r14
 	xor r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	add r12, r13
+	add rdi, r13
 	add r11, QWORD PTR [rsi+rdx*1+72]
 	add r11, QWORD PTR [rcx+152]
 	vpaddq ymm4, ymm4, ymm10
@@ -429,17 +429,17 @@ vg_sha512_compress_avx2:
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
 	add r11, r13
-	add rbp, r11
-	rorx r13, r12, 28
+	add r12, r11
+	rorx r13, rdi, 28
 	vpsllq ymm11, ymm3, 3
-	rorx r15, r12, 34
+	rorx r15, rdi, 34
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 39
+	rorx r15, rdi, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm3, 6
 	add r11, r13
-	mov r13, r12
+	mov r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	xor r13, rax
 	and r14, r13
@@ -450,19 +450,19 @@ vg_sha512_compress_avx2:
 	vpalignr ymm8, ymm6, ymm5, 8
 	add r10, QWORD PTR [rsi+rdx*1+80]
 	add r10, QWORD PTR [rcx+176]
-	mov r14, rbp
+	mov r14, r12
 	vpalignr ymm9, ymm2, ymm1, 8
 	and r14, r8
-	andn r15, rbp, r9
+	andn r15, r12, r9
 	vpaddq ymm5, ymm5, ymm9
 	add r14, r15
 	add r10, r14
 	vpsrlq ymm10, ymm8, 1
-	rorx r14, rbp, 14
-	rorx r15, rbp, 18
+	rorx r14, r12, 14
+	rorx r15, r12, 18
 	vpsllq ymm11, ymm8, 63
 	xor r14, r15
-	rorx r15, rbp, 41
+	rorx r15, r12, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r10, r14
@@ -478,17 +478,17 @@ vg_sha512_compress_avx2:
 	add r10, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, r11
-	xor r14, r12
+	xor r14, rdi
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
-	xor r13, r12
+	xor r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	add r10, r13
 	add r9, QWORD PTR [rsi+rdx*1+88]
 	add r9, QWORD PTR [rcx+184]
 	vpaddq ymm5, ymm5, ymm10
 	mov r13, rbx
-	and r13, rbp
+	and r13, r12
 	vpsrlq ymm10, ymm4, 19
 	andn r15, rbx, r8
 	add r13, r15
@@ -527,7 +527,7 @@ vg_sha512_compress_avx2:
 	mov r14, rax
 	vpalignr ymm9, ymm3, ymm2, 8
 	and r14, rbx
-	andn r15, rax, rbp
+	andn r15, rax, r12
 	vpaddq ymm6, ymm6, ymm9
 	add r14, r15
 	add r8, r14
@@ -540,7 +540,7 @@ vg_sha512_compress_avx2:
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r8, r14
-	add r12, r8
+	add rdi, r8
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, r9, 28
 	rorx r15, r9, 34
@@ -558,26 +558,26 @@ vg_sha512_compress_avx2:
 	xor r13, r10
 	vpxor ymm10, ymm10, ymm11
 	add r8, r13
-	add rbp, QWORD PTR [rsi+rdx*1+104]
-	add rbp, QWORD PTR [rcx+216]
+	add r12, QWORD PTR [rsi+rdx*1+104]
+	add r12, QWORD PTR [rcx+216]
 	vpaddq ymm6, ymm6, ymm10
-	mov r13, r12
+	mov r13, rdi
 	and r13, rax
 	vpsrlq ymm10, ymm5, 19
-	andn r15, r12, rbx
+	andn r15, rdi, rbx
 	add r13, r15
 	vpsllq ymm11, ymm5, 45
-	add rbp, r13
-	rorx r13, r12, 14
+	add r12, r13
+	rorx r13, rdi, 14
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 18
+	rorx r15, rdi, 18
 	xor r13, r15
 	vpsrlq ymm11, ymm5, 61
-	rorx r15, r12, 41
+	rorx r15, rdi, 41
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	add rbp, r13
-	add r11, rbp
+	add r12, r13
+	add r11, r12
 	rorx r13, r8, 28
 	vpsllq ymm11, ymm5, 3
 	rorx r15, r8, 34
@@ -586,21 +586,21 @@ vg_sha512_compress_avx2:
 	rorx r15, r8, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm5, 6
-	add rbp, r13
+	add r12, r13
 	mov r13, r8
 	vpxor ymm10, ymm10, ymm11
 	xor r13, r9
 	and r14, r13
 	vpaddq ymm6, ymm6, ymm10
 	xor r14, r9
-	add rbp, r14
+	add r12, r14
 	vmovdqu YMMWORD PTR [rcx+192], ymm6
 	vpalignr ymm8, ymm0, ymm7, 8
 	add rbx, QWORD PTR [rsi+rdx*1+112]
 	add rbx, QWORD PTR [rcx+240]
 	mov r14, r11
 	vpalignr ymm9, ymm4, ymm3, 8
-	and r14, r12
+	and r14, rdi
 	andn r15, r11, rax
 	vpaddq ymm7, ymm7, ymm9
 	add r14, r15
@@ -616,16 +616,16 @@ vg_sha512_compress_avx2:
 	add rbx, r14
 	add r10, rbx
 	vpsrlq ymm11, ymm8, 8
-	rorx r14, rbp, 28
-	rorx r15, rbp, 34
+	rorx r14, r12, 28
+	rorx r15, r12, 34
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	rorx r15, rbp, 39
+	rorx r15, r12, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
 	add rbx, r14
 	vpxor ymm10, ymm10, ymm11
-	mov r14, rbp
+	mov r14, r12
 	xor r14, r8
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
@@ -638,7 +638,7 @@ vg_sha512_compress_avx2:
 	mov r13, r10
 	and r13, r11
 	vpsrlq ymm10, ymm6, 19
-	andn r15, r10, r12
+	andn r15, r10, rdi
 	add r13, r15
 	vpsllq ymm11, ymm6, 45
 	add rax, r13
@@ -663,33 +663,35 @@ vg_sha512_compress_avx2:
 	add rax, r13
 	mov r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	xor r13, rbp
+	xor r13, r12
 	and r14, r13
 	vpaddq ymm7, ymm7, ymm10
-	xor r14, rbp
+	xor r14, r12
 	add rax, r14
 	vmovdqu YMMWORD PTR [rcx+224], ymm7
 	add rdx, 128
 	cmp rdx, 640
 	jne 22b
+	mov r15, QWORD PTR [rcx+1304]
 	mov rsi, QWORD PTR [rcx+1312]
 	mov rdx, QWORD PTR [rcx+1320]
-	add rax, QWORD PTR [rdi]
-	add rbx, QWORD PTR [rdi+8]
-	add rbp, QWORD PTR [rdi+16]
-	add r8, QWORD PTR [rdi+24]
-	add r9, QWORD PTR [rdi+32]
-	add r10, QWORD PTR [rdi+40]
-	add r11, QWORD PTR [rdi+48]
-	add r12, QWORD PTR [rdi+56]
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rbx
-	mov QWORD PTR [rdi+16], rbp
-	mov QWORD PTR [rdi+24], r8
-	mov QWORD PTR [rdi+32], r9
-	mov QWORD PTR [rdi+40], r10
-	mov QWORD PTR [rdi+48], r11
-	mov QWORD PTR [rdi+56], r12
+	add rax, QWORD PTR [r15]
+	add rbx, QWORD PTR [r15+8]
+	add r12, QWORD PTR [r15+16]
+	add r8, QWORD PTR [r15+24]
+	add r9, QWORD PTR [r15+32]
+	add r10, QWORD PTR [r15+40]
+	add r11, QWORD PTR [r15+48]
+	add rdi, QWORD PTR [r15+56]
+	mov QWORD PTR [r15], rax
+	mov QWORD PTR [r15+8], rbx
+	mov QWORD PTR [r15+16], r12
+	mov QWORD PTR [r15+24], r8
+	mov QWORD PTR [r15+32], r9
+	mov QWORD PTR [r15+40], r10
+	mov QWORD PTR [r15+48], r11
+	mov QWORD PTR [r15+56], rdi
+	mov rdi, r15
 	add rsi, 128
 	sub rdx, 1
 21:
@@ -738,20 +740,21 @@ vg_sha512_compress_avx2:
 	vinserti128 ymm7, ymm7, xmm13, 1
 	vpshufb ymm7, ymm7, ymm12
 	vmovdqu YMMWORD PTR [rcx+224], ymm7
-	mov rax, QWORD PTR [rdi]
-	mov rbx, QWORD PTR [rdi+8]
-	mov rbp, QWORD PTR [rdi+16]
-	mov r8, QWORD PTR [rdi+24]
-	mov r9, QWORD PTR [rdi+32]
-	mov r10, QWORD PTR [rdi+40]
-	mov r11, QWORD PTR [rdi+48]
-	mov r12, QWORD PTR [rdi+56]
-	mov r13, rbx
-	xor r13, rbp
+	mov QWORD PTR [rcx+1304], rdi
 	mov QWORD PTR [rcx+1312], rsi
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
 	xor edx, edx
+	mov rax, QWORD PTR [rdi]
+	mov rbx, QWORD PTR [rdi+8]
+	mov r12, QWORD PTR [rdi+16]
+	mov r8, QWORD PTR [rdi+24]
+	mov r9, QWORD PTR [rdi+32]
+	mov r10, QWORD PTR [rdi+40]
+	mov r11, QWORD PTR [rdi+48]
+	mov rdi, QWORD PTR [rdi+56]
+	mov r13, rbx
+	xor r13, r12
 25:
 	mov r14, 512
 	cmp rdx, r14
@@ -765,15 +768,15 @@ vg_sha512_compress_avx2:
 	vmovdqu XMMWORD PTR [rcx+r14*1+352], xmm6
 	vmovdqu XMMWORD PTR [rcx+r14*1+368], xmm7
 	vpalignr ymm8, ymm1, ymm0, 8
-	add r12, QWORD PTR [rsi+rdx*1]
-	add r12, QWORD PTR [rcx+16]
+	add rdi, QWORD PTR [rsi+rdx*1]
+	add rdi, QWORD PTR [rcx+16]
 	mov r14, r9
 	vpalignr ymm9, ymm5, ymm4, 8
 	and r14, r10
 	andn r15, r9, r11
 	vpaddq ymm0, ymm0, ymm9
 	add r14, r15
-	add r12, r14
+	add rdi, r14
 	vpsrlq ymm10, ymm8, 1
 	rorx r14, r9, 14
 	rorx r15, r9, 18
@@ -782,8 +785,8 @@ vg_sha512_compress_avx2:
 	rorx r15, r9, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	add r12, r14
-	add r8, r12
+	add rdi, r14
+	add r8, rdi
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, rax, 28
 	rorx r15, rax, 34
@@ -792,7 +795,7 @@ vg_sha512_compress_avx2:
 	rorx r15, rax, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
-	add r12, r14
+	add rdi, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, rax
 	xor r14, rbx
@@ -800,7 +803,7 @@ vg_sha512_compress_avx2:
 	and r13, r14
 	xor r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	add r12, r13
+	add rdi, r13
 	add r11, QWORD PTR [rsi+rdx*1+8]
 	add r11, QWORD PTR [rcx+24]
 	vpaddq ymm0, ymm0, ymm10
@@ -820,17 +823,17 @@ vg_sha512_compress_avx2:
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
 	add r11, r13
-	add rbp, r11
-	rorx r13, r12, 28
+	add r12, r11
+	rorx r13, rdi, 28
 	vpsllq ymm11, ymm7, 3
-	rorx r15, r12, 34
+	rorx r15, rdi, 34
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 39
+	rorx r15, rdi, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm7, 6
 	add r11, r13
-	mov r13, r12
+	mov r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	xor r13, rax
 	and r14, r13
@@ -841,19 +844,19 @@ vg_sha512_compress_avx2:
 	vpalignr ymm8, ymm2, ymm1, 8
 	add r10, QWORD PTR [rsi+rdx*1+16]
 	add r10, QWORD PTR [rcx+48]
-	mov r14, rbp
+	mov r14, r12
 	vpalignr ymm9, ymm6, ymm5, 8
 	and r14, r8
-	andn r15, rbp, r9
+	andn r15, r12, r9
 	vpaddq ymm1, ymm1, ymm9
 	add r14, r15
 	add r10, r14
 	vpsrlq ymm10, ymm8, 1
-	rorx r14, rbp, 14
-	rorx r15, rbp, 18
+	rorx r14, r12, 14
+	rorx r15, r12, 18
 	vpsllq ymm11, ymm8, 63
 	xor r14, r15
-	rorx r15, rbp, 41
+	rorx r15, r12, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r10, r14
@@ -869,17 +872,17 @@ vg_sha512_compress_avx2:
 	add r10, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, r11
-	xor r14, r12
+	xor r14, rdi
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
-	xor r13, r12
+	xor r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	add r10, r13
 	add r9, QWORD PTR [rsi+rdx*1+24]
 	add r9, QWORD PTR [rcx+56]
 	vpaddq ymm1, ymm1, ymm10
 	mov r13, rbx
-	and r13, rbp
+	and r13, r12
 	vpsrlq ymm10, ymm0, 19
 	andn r15, rbx, r8
 	add r13, r15
@@ -918,7 +921,7 @@ vg_sha512_compress_avx2:
 	mov r14, rax
 	vpalignr ymm9, ymm7, ymm6, 8
 	and r14, rbx
-	andn r15, rax, rbp
+	andn r15, rax, r12
 	vpaddq ymm2, ymm2, ymm9
 	add r14, r15
 	add r8, r14
@@ -931,7 +934,7 @@ vg_sha512_compress_avx2:
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r8, r14
-	add r12, r8
+	add rdi, r8
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, r9, 28
 	rorx r15, r9, 34
@@ -949,26 +952,26 @@ vg_sha512_compress_avx2:
 	xor r13, r10
 	vpxor ymm10, ymm10, ymm11
 	add r8, r13
-	add rbp, QWORD PTR [rsi+rdx*1+40]
-	add rbp, QWORD PTR [rcx+88]
+	add r12, QWORD PTR [rsi+rdx*1+40]
+	add r12, QWORD PTR [rcx+88]
 	vpaddq ymm2, ymm2, ymm10
-	mov r13, r12
+	mov r13, rdi
 	and r13, rax
 	vpsrlq ymm10, ymm1, 19
-	andn r15, r12, rbx
+	andn r15, rdi, rbx
 	add r13, r15
 	vpsllq ymm11, ymm1, 45
-	add rbp, r13
-	rorx r13, r12, 14
+	add r12, r13
+	rorx r13, rdi, 14
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 18
+	rorx r15, rdi, 18
 	xor r13, r15
 	vpsrlq ymm11, ymm1, 61
-	rorx r15, r12, 41
+	rorx r15, rdi, 41
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	add rbp, r13
-	add r11, rbp
+	add r12, r13
+	add r11, r12
 	rorx r13, r8, 28
 	vpsllq ymm11, ymm1, 3
 	rorx r15, r8, 34
@@ -977,21 +980,21 @@ vg_sha512_compress_avx2:
 	rorx r15, r8, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm1, 6
-	add rbp, r13
+	add r12, r13
 	mov r13, r8
 	vpxor ymm10, ymm10, ymm11
 	xor r13, r9
 	and r14, r13
 	vpaddq ymm2, ymm2, ymm10
 	xor r14, r9
-	add rbp, r14
+	add r12, r14
 	vmovdqu YMMWORD PTR [rcx+64], ymm2
 	vpalignr ymm8, ymm4, ymm3, 8
 	add rbx, QWORD PTR [rsi+rdx*1+48]
 	add rbx, QWORD PTR [rcx+112]
 	mov r14, r11
 	vpalignr ymm9, ymm0, ymm7, 8
-	and r14, r12
+	and r14, rdi
 	andn r15, r11, rax
 	vpaddq ymm3, ymm3, ymm9
 	add r14, r15
@@ -1007,16 +1010,16 @@ vg_sha512_compress_avx2:
 	add rbx, r14
 	add r10, rbx
 	vpsrlq ymm11, ymm8, 8
-	rorx r14, rbp, 28
-	rorx r15, rbp, 34
+	rorx r14, r12, 28
+	rorx r15, r12, 34
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	rorx r15, rbp, 39
+	rorx r15, r12, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
 	add rbx, r14
 	vpxor ymm10, ymm10, ymm11
-	mov r14, rbp
+	mov r14, r12
 	xor r14, r8
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
@@ -1029,7 +1032,7 @@ vg_sha512_compress_avx2:
 	mov r13, r10
 	and r13, r11
 	vpsrlq ymm10, ymm2, 19
-	andn r15, r10, r12
+	andn r15, r10, rdi
 	add r13, r15
 	vpsllq ymm11, ymm2, 45
 	add rax, r13
@@ -1054,22 +1057,22 @@ vg_sha512_compress_avx2:
 	add rax, r13
 	mov r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	xor r13, rbp
+	xor r13, r12
 	and r14, r13
 	vpaddq ymm3, ymm3, ymm10
-	xor r14, rbp
+	xor r14, r12
 	add rax, r14
 	vmovdqu YMMWORD PTR [rcx+96], ymm3
 	vpalignr ymm8, ymm5, ymm4, 8
-	add r12, QWORD PTR [rsi+rdx*1+64]
-	add r12, QWORD PTR [rcx+144]
+	add rdi, QWORD PTR [rsi+rdx*1+64]
+	add rdi, QWORD PTR [rcx+144]
 	mov r14, r9
 	vpalignr ymm9, ymm1, ymm0, 8
 	and r14, r10
 	andn r15, r9, r11
 	vpaddq ymm4, ymm4, ymm9
 	add r14, r15
-	add r12, r14
+	add rdi, r14
 	vpsrlq ymm10, ymm8, 1
 	rorx r14, r9, 14
 	rorx r15, r9, 18
@@ -1078,8 +1081,8 @@ vg_sha512_compress_avx2:
 	rorx r15, r9, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	add r12, r14
-	add r8, r12
+	add rdi, r14
+	add r8, rdi
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, rax, 28
 	rorx r15, rax, 34
@@ -1088,7 +1091,7 @@ vg_sha512_compress_avx2:
 	rorx r15, rax, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
-	add r12, r14
+	add rdi, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, rax
 	xor r14, rbx
@@ -1096,7 +1099,7 @@ vg_sha512_compress_avx2:
 	and r13, r14
 	xor r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	add r12, r13
+	add rdi, r13
 	add r11, QWORD PTR [rsi+rdx*1+72]
 	add r11, QWORD PTR [rcx+152]
 	vpaddq ymm4, ymm4, ymm10
@@ -1116,17 +1119,17 @@ vg_sha512_compress_avx2:
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
 	add r11, r13
-	add rbp, r11
-	rorx r13, r12, 28
+	add r12, r11
+	rorx r13, rdi, 28
 	vpsllq ymm11, ymm3, 3
-	rorx r15, r12, 34
+	rorx r15, rdi, 34
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 39
+	rorx r15, rdi, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm3, 6
 	add r11, r13
-	mov r13, r12
+	mov r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	xor r13, rax
 	and r14, r13
@@ -1137,19 +1140,19 @@ vg_sha512_compress_avx2:
 	vpalignr ymm8, ymm6, ymm5, 8
 	add r10, QWORD PTR [rsi+rdx*1+80]
 	add r10, QWORD PTR [rcx+176]
-	mov r14, rbp
+	mov r14, r12
 	vpalignr ymm9, ymm2, ymm1, 8
 	and r14, r8
-	andn r15, rbp, r9
+	andn r15, r12, r9
 	vpaddq ymm5, ymm5, ymm9
 	add r14, r15
 	add r10, r14
 	vpsrlq ymm10, ymm8, 1
-	rorx r14, rbp, 14
-	rorx r15, rbp, 18
+	rorx r14, r12, 14
+	rorx r15, r12, 18
 	vpsllq ymm11, ymm8, 63
 	xor r14, r15
-	rorx r15, rbp, 41
+	rorx r15, r12, 41
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r10, r14
@@ -1165,17 +1168,17 @@ vg_sha512_compress_avx2:
 	add r10, r14
 	vpxor ymm10, ymm10, ymm11
 	mov r14, r11
-	xor r14, r12
+	xor r14, rdi
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
-	xor r13, r12
+	xor r13, rdi
 	vpxor ymm10, ymm10, ymm11
 	add r10, r13
 	add r9, QWORD PTR [rsi+rdx*1+88]
 	add r9, QWORD PTR [rcx+184]
 	vpaddq ymm5, ymm5, ymm10
 	mov r13, rbx
-	and r13, rbp
+	and r13, r12
 	vpsrlq ymm10, ymm4, 19
 	andn r15, rbx, r8
 	add r13, r15
@@ -1214,7 +1217,7 @@ vg_sha512_compress_avx2:
 	mov r14, rax
 	vpalignr ymm9, ymm3, ymm2, 8
 	and r14, rbx
-	andn r15, rax, rbp
+	andn r15, rax, r12
 	vpaddq ymm6, ymm6, ymm9
 	add r14, r15
 	add r8, r14
@@ -1227,7 +1230,7 @@ vg_sha512_compress_avx2:
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
 	add r8, r14
-	add r12, r8
+	add rdi, r8
 	vpsrlq ymm11, ymm8, 8
 	rorx r14, r9, 28
 	rorx r15, r9, 34
@@ -1245,26 +1248,26 @@ vg_sha512_compress_avx2:
 	xor r13, r10
 	vpxor ymm10, ymm10, ymm11
 	add r8, r13
-	add rbp, QWORD PTR [rsi+rdx*1+104]
-	add rbp, QWORD PTR [rcx+216]
+	add r12, QWORD PTR [rsi+rdx*1+104]
+	add r12, QWORD PTR [rcx+216]
 	vpaddq ymm6, ymm6, ymm10
-	mov r13, r12
+	mov r13, rdi
 	and r13, rax
 	vpsrlq ymm10, ymm5, 19
-	andn r15, r12, rbx
+	andn r15, rdi, rbx
 	add r13, r15
 	vpsllq ymm11, ymm5, 45
-	add rbp, r13
-	rorx r13, r12, 14
+	add r12, r13
+	rorx r13, rdi, 14
 	vpxor ymm10, ymm10, ymm11
-	rorx r15, r12, 18
+	rorx r15, rdi, 18
 	xor r13, r15
 	vpsrlq ymm11, ymm5, 61
-	rorx r15, r12, 41
+	rorx r15, rdi, 41
 	xor r13, r15
 	vpxor ymm10, ymm10, ymm11
-	add rbp, r13
-	add r11, rbp
+	add r12, r13
+	add r11, r12
 	rorx r13, r8, 28
 	vpsllq ymm11, ymm5, 3
 	rorx r15, r8, 34
@@ -1273,21 +1276,21 @@ vg_sha512_compress_avx2:
 	rorx r15, r8, 39
 	xor r13, r15
 	vpsrlq ymm11, ymm5, 6
-	add rbp, r13
+	add r12, r13
 	mov r13, r8
 	vpxor ymm10, ymm10, ymm11
 	xor r13, r9
 	and r14, r13
 	vpaddq ymm6, ymm6, ymm10
 	xor r14, r9
-	add rbp, r14
+	add r12, r14
 	vmovdqu YMMWORD PTR [rcx+192], ymm6
 	vpalignr ymm8, ymm0, ymm7, 8
 	add rbx, QWORD PTR [rsi+rdx*1+112]
 	add rbx, QWORD PTR [rcx+240]
 	mov r14, r11
 	vpalignr ymm9, ymm4, ymm3, 8
-	and r14, r12
+	and r14, rdi
 	andn r15, r11, rax
 	vpaddq ymm7, ymm7, ymm9
 	add r14, r15
@@ -1303,16 +1306,16 @@ vg_sha512_compress_avx2:
 	add rbx, r14
 	add r10, rbx
 	vpsrlq ymm11, ymm8, 8
-	rorx r14, rbp, 28
-	rorx r15, rbp, 34
+	rorx r14, r12, 28
+	rorx r15, r12, 34
 	vpxor ymm10, ymm10, ymm11
 	xor r14, r15
-	rorx r15, rbp, 39
+	rorx r15, r12, 39
 	vpsllq ymm11, ymm8, 56
 	xor r14, r15
 	add rbx, r14
 	vpxor ymm10, ymm10, ymm11
-	mov r14, rbp
+	mov r14, r12
 	xor r14, r8
 	vpsrlq ymm11, ymm8, 7
 	and r13, r14
@@ -1325,7 +1328,7 @@ vg_sha512_compress_avx2:
 	mov r13, r10
 	and r13, r11
 	vpsrlq ymm10, ymm6, 19
-	andn r15, r10, r12
+	andn r15, r10, rdi
 	add r13, r15
 	vpsllq ymm11, ymm6, 45
 	add rax, r13
@@ -1350,65 +1353,67 @@ vg_sha512_compress_avx2:
 	add rax, r13
 	mov r13, rbx
 	vpxor ymm10, ymm10, ymm11
-	xor r13, rbp
+	xor r13, r12
 	and r14, r13
 	vpaddq ymm7, ymm7, ymm10
-	xor r14, rbp
+	xor r14, r12
 	add rax, r14
 	vmovdqu YMMWORD PTR [rcx+224], ymm7
 	add rdx, 128
 	cmp rdx, 640
 	jne 25b
+	mov r15, QWORD PTR [rcx+1304]
 	mov rsi, QWORD PTR [rcx+1312]
 	mov rdx, QWORD PTR [rcx+1320]
-	add rax, QWORD PTR [rdi]
-	add rbx, QWORD PTR [rdi+8]
-	add rbp, QWORD PTR [rdi+16]
-	add r8, QWORD PTR [rdi+24]
-	add r9, QWORD PTR [rdi+32]
-	add r10, QWORD PTR [rdi+40]
-	add r11, QWORD PTR [rdi+48]
-	add r12, QWORD PTR [rdi+56]
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rbx
-	mov QWORD PTR [rdi+16], rbp
-	mov QWORD PTR [rdi+24], r8
-	mov QWORD PTR [rdi+32], r9
-	mov QWORD PTR [rdi+40], r10
-	mov QWORD PTR [rdi+48], r11
-	mov QWORD PTR [rdi+56], r12
+	add rax, QWORD PTR [r15]
+	add rbx, QWORD PTR [r15+8]
+	add r12, QWORD PTR [r15+16]
+	add r8, QWORD PTR [r15+24]
+	add r9, QWORD PTR [r15+32]
+	add r10, QWORD PTR [r15+40]
+	add r11, QWORD PTR [r15+48]
+	add rdi, QWORD PTR [r15+56]
+	mov QWORD PTR [r15], rax
+	mov QWORD PTR [r15+8], rbx
+	mov QWORD PTR [r15+16], r12
+	mov QWORD PTR [r15+24], r8
+	mov QWORD PTR [r15+32], r9
+	mov QWORD PTR [r15+40], r10
+	mov QWORD PTR [r15+48], r11
+	mov QWORD PTR [r15+56], rdi
 	mov r13, rbx
-	xor r13, rbp
+	xor r13, r12
+	mov QWORD PTR [rcx+1304], r15
 	mov QWORD PTR [rcx+1312], rsi
 	mov QWORD PTR [rcx+1320], rdx
 	lea rsi, {VG_SHA512_K}
 	xor edx, edx
 26:
-	add r12, QWORD PTR [rsi+rdx*1]
-	add r12, QWORD PTR [rcx+rdx*1+256]
+	add rdi, QWORD PTR [rsi+rdx*1]
+	add rdi, QWORD PTR [rcx+rdx*1+256]
 	mov r14, r9
 	and r14, r10
 	andn r15, r9, r11
 	add r14, r15
-	add r12, r14
+	add rdi, r14
 	rorx r14, r9, 14
 	rorx r15, r9, 18
 	xor r14, r15
 	rorx r15, r9, 41
 	xor r14, r15
-	add r12, r14
-	add r8, r12
+	add rdi, r14
+	add r8, rdi
 	rorx r14, rax, 28
 	rorx r15, rax, 34
 	xor r14, r15
 	rorx r15, rax, 39
 	xor r14, r15
-	add r12, r14
+	add rdi, r14
 	mov r14, rax
 	xor r14, rbx
 	and r13, r14
 	xor r13, rbx
-	add r12, r13
+	add rdi, r13
 	add r11, QWORD PTR [rsi+rdx*1+8]
 	add r11, QWORD PTR [rcx+rdx*1+264]
 	mov r13, r8
@@ -1422,29 +1427,29 @@ vg_sha512_compress_avx2:
 	rorx r15, r8, 41
 	xor r13, r15
 	add r11, r13
-	add rbp, r11
-	rorx r13, r12, 28
-	rorx r15, r12, 34
+	add r12, r11
+	rorx r13, rdi, 28
+	rorx r15, rdi, 34
 	xor r13, r15
-	rorx r15, r12, 39
+	rorx r15, rdi, 39
 	xor r13, r15
 	add r11, r13
-	mov r13, r12
+	mov r13, rdi
 	xor r13, rax
 	and r14, r13
 	xor r14, rax
 	add r11, r14
 	add r10, QWORD PTR [rsi+rdx*1+16]
 	add r10, QWORD PTR [rcx+rdx*1+272]
-	mov r14, rbp
+	mov r14, r12
 	and r14, r8
-	andn r15, rbp, r9
+	andn r15, r12, r9
 	add r14, r15
 	add r10, r14
-	rorx r14, rbp, 14
-	rorx r15, rbp, 18
+	rorx r14, r12, 14
+	rorx r15, r12, 18
 	xor r14, r15
-	rorx r15, rbp, 41
+	rorx r15, r12, 41
 	xor r14, r15
 	add r10, r14
 	add rbx, r10
@@ -1455,14 +1460,14 @@ vg_sha512_compress_avx2:
 	xor r14, r15
 	add r10, r14
 	mov r14, r11
-	xor r14, r12
+	xor r14, rdi
 	and r13, r14
-	xor r13, r12
+	xor r13, rdi
 	add r10, r13
 	add r9, QWORD PTR [rsi+rdx*1+24]
 	add r9, QWORD PTR [rcx+rdx*1+280]
 	mov r13, rbx
-	and r13, rbp
+	and r13, r12
 	andn r15, rbx, r8
 	add r13, r15
 	add r9, r13
@@ -1488,7 +1493,7 @@ vg_sha512_compress_avx2:
 	add r8, QWORD PTR [rcx+rdx*1+288]
 	mov r14, rax
 	and r14, rbx
-	andn r15, rax, rbp
+	andn r15, rax, r12
 	add r14, r15
 	add r8, r14
 	rorx r14, rax, 14
@@ -1497,7 +1502,7 @@ vg_sha512_compress_avx2:
 	rorx r15, rax, 41
 	xor r14, r15
 	add r8, r14
-	add r12, r8
+	add rdi, r8
 	rorx r14, r9, 28
 	rorx r15, r9, 34
 	xor r14, r15
@@ -1509,35 +1514,35 @@ vg_sha512_compress_avx2:
 	and r13, r14
 	xor r13, r10
 	add r8, r13
-	add rbp, QWORD PTR [rsi+rdx*1+40]
-	add rbp, QWORD PTR [rcx+rdx*1+296]
-	mov r13, r12
+	add r12, QWORD PTR [rsi+rdx*1+40]
+	add r12, QWORD PTR [rcx+rdx*1+296]
+	mov r13, rdi
 	and r13, rax
-	andn r15, r12, rbx
+	andn r15, rdi, rbx
 	add r13, r15
-	add rbp, r13
-	rorx r13, r12, 14
-	rorx r15, r12, 18
+	add r12, r13
+	rorx r13, rdi, 14
+	rorx r15, rdi, 18
 	xor r13, r15
-	rorx r15, r12, 41
+	rorx r15, rdi, 41
 	xor r13, r15
-	add rbp, r13
-	add r11, rbp
+	add r12, r13
+	add r11, r12
 	rorx r13, r8, 28
 	rorx r15, r8, 34
 	xor r13, r15
 	rorx r15, r8, 39
 	xor r13, r15
-	add rbp, r13
+	add r12, r13
 	mov r13, r8
 	xor r13, r9
 	and r14, r13
 	xor r14, r9
-	add rbp, r14
+	add r12, r14
 	add rbx, QWORD PTR [rsi+rdx*1+48]
 	add rbx, QWORD PTR [rcx+rdx*1+304]
 	mov r14, r11
-	and r14, r12
+	and r14, rdi
 	andn r15, r11, rax
 	add r14, r15
 	add rbx, r14
@@ -1548,13 +1553,13 @@ vg_sha512_compress_avx2:
 	xor r14, r15
 	add rbx, r14
 	add r10, rbx
-	rorx r14, rbp, 28
-	rorx r15, rbp, 34
+	rorx r14, r12, 28
+	rorx r15, r12, 34
 	xor r14, r15
-	rorx r15, rbp, 39
+	rorx r15, r12, 39
 	xor r14, r15
 	add rbx, r14
-	mov r14, rbp
+	mov r14, r12
 	xor r14, r8
 	and r13, r14
 	xor r13, r8
@@ -1563,7 +1568,7 @@ vg_sha512_compress_avx2:
 	add rax, QWORD PTR [rcx+rdx*1+312]
 	mov r13, r10
 	and r13, r11
-	andn r15, r10, r12
+	andn r15, r10, rdi
 	add r13, r15
 	add rax, r13
 	rorx r13, r10, 14
@@ -1580,35 +1585,35 @@ vg_sha512_compress_avx2:
 	xor r13, r15
 	add rax, r13
 	mov r13, rbx
-	xor r13, rbp
+	xor r13, r12
 	and r14, r13
-	xor r14, rbp
+	xor r14, r12
 	add rax, r14
-	add r12, QWORD PTR [rsi+rdx*1+64]
-	add r12, QWORD PTR [rcx+rdx*1+320]
+	add rdi, QWORD PTR [rsi+rdx*1+64]
+	add rdi, QWORD PTR [rcx+rdx*1+320]
 	mov r14, r9
 	and r14, r10
 	andn r15, r9, r11
 	add r14, r15
-	add r12, r14
+	add rdi, r14
 	rorx r14, r9, 14
 	rorx r15, r9, 18
 	xor r14, r15
 	rorx r15, r9, 41
 	xor r14, r15
-	add r12, r14
-	add r8, r12
+	add rdi, r14
+	add r8, rdi
 	rorx r14, rax, 28
 	rorx r15, rax, 34
 	xor r14, r15
 	rorx r15, rax, 39
 	xor r14, r15
-	add r12, r14
+	add rdi, r14
 	mov r14, rax
 	xor r14, rbx
 	and r13, r14
 	xor r13, rbx
-	add r12, r13
+	add rdi, r13
 	add r11, QWORD PTR [rsi+rdx*1+72]
 	add r11, QWORD PTR [rcx+rdx*1+328]
 	mov r13, r8
@@ -1622,29 +1627,29 @@ vg_sha512_compress_avx2:
 	rorx r15, r8, 41
 	xor r13, r15
 	add r11, r13
-	add rbp, r11
-	rorx r13, r12, 28
-	rorx r15, r12, 34
+	add r12, r11
+	rorx r13, rdi, 28
+	rorx r15, rdi, 34
 	xor r13, r15
-	rorx r15, r12, 39
+	rorx r15, rdi, 39
 	xor r13, r15
 	add r11, r13
-	mov r13, r12
+	mov r13, rdi
 	xor r13, rax
 	and r14, r13
 	xor r14, rax
 	add r11, r14
 	add r10, QWORD PTR [rsi+rdx*1+80]
 	add r10, QWORD PTR [rcx+rdx*1+336]
-	mov r14, rbp
+	mov r14, r12
 	and r14, r8
-	andn r15, rbp, r9
+	andn r15, r12, r9
 	add r14, r15
 	add r10, r14
-	rorx r14, rbp, 14
-	rorx r15, rbp, 18
+	rorx r14, r12, 14
+	rorx r15, r12, 18
 	xor r14, r15
-	rorx r15, rbp, 41
+	rorx r15, r12, 41
 	xor r14, r15
 	add r10, r14
 	add rbx, r10
@@ -1655,14 +1660,14 @@ vg_sha512_compress_avx2:
 	xor r14, r15
 	add r10, r14
 	mov r14, r11
-	xor r14, r12
+	xor r14, rdi
 	and r13, r14
-	xor r13, r12
+	xor r13, rdi
 	add r10, r13
 	add r9, QWORD PTR [rsi+rdx*1+88]
 	add r9, QWORD PTR [rcx+rdx*1+344]
 	mov r13, rbx
-	and r13, rbp
+	and r13, r12
 	andn r15, rbx, r8
 	add r13, r15
 	add r9, r13
@@ -1688,7 +1693,7 @@ vg_sha512_compress_avx2:
 	add r8, QWORD PTR [rcx+rdx*1+352]
 	mov r14, rax
 	and r14, rbx
-	andn r15, rax, rbp
+	andn r15, rax, r12
 	add r14, r15
 	add r8, r14
 	rorx r14, rax, 14
@@ -1697,7 +1702,7 @@ vg_sha512_compress_avx2:
 	rorx r15, rax, 41
 	xor r14, r15
 	add r8, r14
-	add r12, r8
+	add rdi, r8
 	rorx r14, r9, 28
 	rorx r15, r9, 34
 	xor r14, r15
@@ -1709,35 +1714,35 @@ vg_sha512_compress_avx2:
 	and r13, r14
 	xor r13, r10
 	add r8, r13
-	add rbp, QWORD PTR [rsi+rdx*1+104]
-	add rbp, QWORD PTR [rcx+rdx*1+360]
-	mov r13, r12
+	add r12, QWORD PTR [rsi+rdx*1+104]
+	add r12, QWORD PTR [rcx+rdx*1+360]
+	mov r13, rdi
 	and r13, rax
-	andn r15, r12, rbx
+	andn r15, rdi, rbx
 	add r13, r15
-	add rbp, r13
-	rorx r13, r12, 14
-	rorx r15, r12, 18
+	add r12, r13
+	rorx r13, rdi, 14
+	rorx r15, rdi, 18
 	xor r13, r15
-	rorx r15, r12, 41
+	rorx r15, rdi, 41
 	xor r13, r15
-	add rbp, r13
-	add r11, rbp
+	add r12, r13
+	add r11, r12
 	rorx r13, r8, 28
 	rorx r15, r8, 34
 	xor r13, r15
 	rorx r15, r8, 39
 	xor r13, r15
-	add rbp, r13
+	add r12, r13
 	mov r13, r8
 	xor r13, r9
 	and r14, r13
 	xor r14, r9
-	add rbp, r14
+	add r12, r14
 	add rbx, QWORD PTR [rsi+rdx*1+112]
 	add rbx, QWORD PTR [rcx+rdx*1+368]
 	mov r14, r11
-	and r14, r12
+	and r14, rdi
 	andn r15, r11, rax
 	add r14, r15
 	add rbx, r14
@@ -1748,13 +1753,13 @@ vg_sha512_compress_avx2:
 	xor r14, r15
 	add rbx, r14
 	add r10, rbx
-	rorx r14, rbp, 28
-	rorx r15, rbp, 34
+	rorx r14, r12, 28
+	rorx r15, r12, 34
 	xor r14, r15
-	rorx r15, rbp, 39
+	rorx r15, r12, 39
 	xor r14, r15
 	add rbx, r14
-	mov r14, rbp
+	mov r14, r12
 	xor r14, r8
 	and r13, r14
 	xor r13, r8
@@ -1763,7 +1768,7 @@ vg_sha512_compress_avx2:
 	add rax, QWORD PTR [rcx+rdx*1+376]
 	mov r13, r10
 	and r13, r11
-	andn r15, r10, r12
+	andn r15, r10, rdi
 	add r13, r15
 	add rax, r13
 	rorx r13, r10, 14
@@ -1780,31 +1785,33 @@ vg_sha512_compress_avx2:
 	xor r13, r15
 	add rax, r13
 	mov r13, rbx
-	xor r13, rbp
+	xor r13, r12
 	and r14, r13
-	xor r14, rbp
+	xor r14, r12
 	add rax, r14
 	add rdx, 128
 	cmp rdx, 640
 	jne 26b
+	mov r15, QWORD PTR [rcx+1304]
 	mov rsi, QWORD PTR [rcx+1312]
 	mov rdx, QWORD PTR [rcx+1320]
-	add rax, QWORD PTR [rdi]
-	add rbx, QWORD PTR [rdi+8]
-	add rbp, QWORD PTR [rdi+16]
-	add r8, QWORD PTR [rdi+24]
-	add r9, QWORD PTR [rdi+32]
-	add r10, QWORD PTR [rdi+40]
-	add r11, QWORD PTR [rdi+48]
-	add r12, QWORD PTR [rdi+56]
-	mov QWORD PTR [rdi], rax
-	mov QWORD PTR [rdi+8], rbx
-	mov QWORD PTR [rdi+16], rbp
-	mov QWORD PTR [rdi+24], r8
-	mov QWORD PTR [rdi+32], r9
-	mov QWORD PTR [rdi+40], r10
-	mov QWORD PTR [rdi+48], r11
-	mov QWORD PTR [rdi+56], r12
+	add rax, QWORD PTR [r15]
+	add rbx, QWORD PTR [r15+8]
+	add r12, QWORD PTR [r15+16]
+	add r8, QWORD PTR [r15+24]
+	add r9, QWORD PTR [r15+32]
+	add r10, QWORD PTR [r15+40]
+	add r11, QWORD PTR [r15+48]
+	add rdi, QWORD PTR [r15+56]
+	mov QWORD PTR [r15], rax
+	mov QWORD PTR [r15+8], rbx
+	mov QWORD PTR [r15+16], r12
+	mov QWORD PTR [r15+24], r8
+	mov QWORD PTR [r15+32], r9
+	mov QWORD PTR [r15+40], r10
+	mov QWORD PTR [r15+48], r11
+	mov QWORD PTR [r15+56], rdi
+	mov rdi, r15
 	add rsi, 256
 	sub rdx, 2
 	jne 24b
@@ -1852,9 +1859,8 @@ vg_sha512_compress_avx2:
 	movdqu XMMWORD PTR [rcx+880], xmm0
 23:
 	mov rbx, QWORD PTR [rcx+1280]
-	mov rbp, QWORD PTR [rcx+1288]
+	mov r13, QWORD PTR [rcx+1288]
 	mov r12, QWORD PTR [rcx+1296]
-	mov r13, QWORD PTR [rcx+1304]
 	mov r14, QWORD PTR [rcx+1256]
 	mov r15, QWORD PTR [rcx+1264]
 	vzeroupper

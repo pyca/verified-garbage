@@ -44,7 +44,7 @@ theorem agree_mdStart {l n : Nat} (hl : l ≤ 2 ^ 64) (hn : n ≤ 2 ^ 64) {s₁ 
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, wf_mdStart hl hn hwr₁ hd₁,
     wf_mdStart hl hn hwr₂ hd₂, ?_, ?_, fun r hr => ?_, noXr, noKr⟩
   · simp only [mdStart, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> assumption
+    rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
   · rw [hwr₁, hwr₂, rdi, rcx]
   · intro sl h; simp [mdStart] at h
   · intro sl h; simp [mdStart] at h

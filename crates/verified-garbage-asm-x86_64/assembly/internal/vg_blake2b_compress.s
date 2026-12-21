@@ -6,12 +6,12 @@
 
 vg_blake2b_compress:
 	mov QWORD PTR [r9+296], rbx
-	mov QWORD PTR [r9+304], rbp
 	mov QWORD PTR [r9+312], r12
 	mov QWORD PTR [r9+320], r13
 	mov QWORD PTR [r9+328], r14
 	mov QWORD PTR [r9+336], r15
 	mov r8d, r8d
+	mov QWORD PTR [r9+288], rdi
 	mov QWORD PTR [r9+256], rsi
 	mov QWORD PTR [r9+264], rdx
 	mov QWORD PTR [r9+272], rcx
@@ -21,7 +21,7 @@ vg_blake2b_compress:
 	je 20f
 	mov rax, -1
 20:
-	mov QWORD PTR [r9+288], rax
+	mov QWORD PTR [r9+304], rax
 	test rdx, rdx
 	je 21f
 22:
@@ -72,14 +72,14 @@ vg_blake2b_compress:
 	mov rdx, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
-	mov rbp, QWORD PTR [rdi+48]
-	mov r8, QWORD PTR [rdi+56]
+	mov r8, QWORD PTR [rdi+48]
+	mov rdi, QWORD PTR [rdi+56]
 	movabs r10, 5840696475078001361
 	xor r10, QWORD PTR [r9+272]
 	movabs r11, -7276294671716946913
 	xor r11, QWORD PTR [r9+280]
 	movabs r12, 2270897969802886507
-	xor r12, QWORD PTR [r9+288]
+	xor r12, QWORD PTR [r9+304]
 	movabs r13, 6620516959819538809
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9]
@@ -101,21 +101,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+32]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+48]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+8]
@@ -137,21 +137,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+40]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+56]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+64]
@@ -164,21 +164,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+80]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+96]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+112]
@@ -200,21 +200,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+88]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+104]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+120]
@@ -245,21 +245,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+72]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+104]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+80]
@@ -281,21 +281,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+120]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+48]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+8]
@@ -308,21 +308,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+88]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+40]
@@ -344,21 +344,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+16]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+56]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+24]
@@ -389,21 +389,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+40]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+120]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+64]
@@ -425,21 +425,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+16]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+104]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+80]
@@ -452,21 +452,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+24]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+56]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+72]
@@ -488,21 +488,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+48]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+8]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+32]
@@ -533,21 +533,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+104]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+88]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+72]
@@ -569,21 +569,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+96]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+112]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+16]
@@ -596,21 +596,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+40]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+32]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+120]
@@ -632,21 +632,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+80]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+64]
@@ -677,21 +677,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+16]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+80]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9]
@@ -713,21 +713,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+32]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+120]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+112]
@@ -740,21 +740,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+88]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+48]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+24]
@@ -776,21 +776,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+96]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+64]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+104]
@@ -821,21 +821,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+64]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+96]
@@ -857,21 +857,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+88]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+24]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+32]
@@ -884,21 +884,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+56]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+120]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+8]
@@ -920,21 +920,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+40]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+112]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+72]
@@ -965,21 +965,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+112]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+32]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+40]
@@ -1001,21 +1001,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+104]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+80]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9]
@@ -1028,21 +1028,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+48]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+72]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+64]
@@ -1064,21 +1064,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+24]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+16]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+88]
@@ -1109,21 +1109,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+96]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+24]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+88]
@@ -1145,21 +1145,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+8]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+72]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+40]
@@ -1172,21 +1172,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+120]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+64]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+16]
@@ -1208,21 +1208,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+32]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+48]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+80]
@@ -1253,21 +1253,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+88]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+120]
@@ -1289,21 +1289,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+24]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+64]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+96]
@@ -1316,21 +1316,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+104]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+8]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+80]
@@ -1352,21 +1352,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+56]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+32]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+40]
@@ -1397,21 +1397,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+56]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+8]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+16]
@@ -1433,21 +1433,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+48]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+40]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+120]
@@ -1460,21 +1460,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+72]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+24]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+104]
@@ -1496,21 +1496,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+112]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+96]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9]
@@ -1541,21 +1541,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+32]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+48]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+8]
@@ -1577,21 +1577,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+40]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+56]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+64]
@@ -1604,21 +1604,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+80]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+96]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+112]
@@ -1640,21 +1640,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+88]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+104]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+120]
@@ -1685,21 +1685,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+72]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 32
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+104]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 32
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rax, QWORD PTR [r9+80]
@@ -1721,21 +1721,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+200], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rcx, QWORD PTR [r9+120]
-	add rcx, rbp
+	add rcx, r8
 	xor r12, rcx
 	ror r12, 16
 	add rsi, r12
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rdx, QWORD PTR [r9+48]
-	add rdx, r8
+	add rdx, rdi
 	xor r13, rdx
 	ror r13, 16
 	add rsi, r13
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+208]
 	add rax, QWORD PTR [r9+8]
@@ -1748,21 +1748,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 32
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 24
+	xor r8, rsi
+	ror r8, 24
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+88]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 32
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 24
+	xor rdi, rsi
+	ror rdi, 24
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+40]
@@ -1784,21 +1784,21 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+208], rsi
 	mov rsi, QWORD PTR [r9+216]
 	add rbx, QWORD PTR [r9+16]
-	add rbx, rbp
+	add rbx, r8
 	xor r10, rbx
 	ror r10, 16
 	add rsi, r10
-	xor rbp, rsi
-	ror rbp, 63
+	xor r8, rsi
+	ror r8, 63
 	mov QWORD PTR [r9+216], rsi
 	mov rsi, QWORD PTR [r9+192]
 	add rcx, QWORD PTR [r9+56]
-	add rcx, r8
+	add rcx, rdi
 	xor r11, rcx
 	ror r11, 16
 	add rsi, r11
-	xor r8, rsi
-	ror r8, 63
+	xor rdi, rsi
+	ror rdi, 63
 	mov QWORD PTR [r9+192], rsi
 	mov rsi, QWORD PTR [r9+200]
 	add rdx, QWORD PTR [r9+24]
@@ -1813,46 +1813,48 @@ vg_blake2b_compress:
 	mov QWORD PTR [r9+232], r11
 	mov QWORD PTR [r9+240], r12
 	mov QWORD PTR [r9+248], r13
+	mov rsi, QWORD PTR [r9+288]
+	mov r10, QWORD PTR [r9+256]
+	mov r13, QWORD PTR [r9+264]
 	xor rax, QWORD PTR [r9+192]
-	xor rax, QWORD PTR [rdi]
-	mov QWORD PTR [rdi], rax
+	xor rax, QWORD PTR [rsi]
+	mov QWORD PTR [rsi], rax
 	xor rbx, QWORD PTR [r9+200]
-	xor rbx, QWORD PTR [rdi+8]
-	mov QWORD PTR [rdi+8], rbx
+	xor rbx, QWORD PTR [rsi+8]
+	mov QWORD PTR [rsi+8], rbx
 	xor rcx, QWORD PTR [r9+208]
-	xor rcx, QWORD PTR [rdi+16]
-	mov QWORD PTR [rdi+16], rcx
+	xor rcx, QWORD PTR [rsi+16]
+	mov QWORD PTR [rsi+16], rcx
 	xor rdx, QWORD PTR [r9+216]
-	xor rdx, QWORD PTR [rdi+24]
-	mov QWORD PTR [rdi+24], rdx
+	xor rdx, QWORD PTR [rsi+24]
+	mov QWORD PTR [rsi+24], rdx
 	xor r14, QWORD PTR [r9+224]
-	xor r14, QWORD PTR [rdi+32]
-	mov QWORD PTR [rdi+32], r14
+	xor r14, QWORD PTR [rsi+32]
+	mov QWORD PTR [rsi+32], r14
 	xor r15, QWORD PTR [r9+232]
-	xor r15, QWORD PTR [rdi+40]
-	mov QWORD PTR [rdi+40], r15
-	xor rbp, QWORD PTR [r9+240]
-	xor rbp, QWORD PTR [rdi+48]
-	mov QWORD PTR [rdi+48], rbp
-	xor r8, QWORD PTR [r9+248]
-	xor r8, QWORD PTR [rdi+56]
-	mov QWORD PTR [rdi+56], r8
-	mov rsi, QWORD PTR [r9+256]
-	add rsi, 128
-	mov QWORD PTR [r9+256], rsi
+	xor r15, QWORD PTR [rsi+40]
+	mov QWORD PTR [rsi+40], r15
+	xor r8, QWORD PTR [r9+240]
+	xor r8, QWORD PTR [rsi+48]
+	mov QWORD PTR [rsi+48], r8
+	xor rdi, QWORD PTR [r9+248]
+	xor rdi, QWORD PTR [rsi+56]
+	mov QWORD PTR [rsi+56], rdi
+	mov rdi, rsi
+	mov QWORD PTR [r9+288], rsi
+	add r10, 128
+	mov QWORD PTR [r9+256], r10
 	mov rcx, QWORD PTR [r9+272]
 	add rcx, 128
 	mov QWORD PTR [r9+272], rcx
 	mov r8, QWORD PTR [r9+280]
 	adc r8, 0
 	mov QWORD PTR [r9+280], r8
-	mov rdx, QWORD PTR [r9+264]
-	sub rdx, 1
-	mov QWORD PTR [r9+264], rdx
+	sub r13, 1
+	mov QWORD PTR [r9+264], r13
 	jne 22b
 21:
 	mov rbx, QWORD PTR [r9+296]
-	mov rbp, QWORD PTR [r9+304]
 	mov r12, QWORD PTR [r9+312]
 	mov r13, QWORD PTR [r9+320]
 	mov r14, QWORD PTR [r9+328]

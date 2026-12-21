@@ -62,7 +62,7 @@ theorem dig512_224Out (v : Compress) : PostOut (dig512_224Fn v).contract (dig512
 
 section S
 variable (v : Compress) {so : Nat} (h : so = 0 ∨ so = 192)
-  (hv : Verified X86_64.target v.callee.code (Proof.Sha512.compressWideX86_64S so))
+  (hv : Proof.MdStream.X86_64.CalleeOk (P := Proof.Sha512.X86_64.Stream.paramsS so) Proof.Sha512.md v.callee.code)
 
 theorem updOutS : PostOut (updFnS v h hv).contract (updFnS v h hv).retBits :=
   postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.updatePost_out 64)

@@ -435,14 +435,14 @@ structure Taints (P : Params) : Prop where
 
 /-- What `compressAt` needs of the compression function it calls: that it is
 correct and constant time, does not touch `rsp` or the stack, and keeps
-`rdi` and `rcx`. -/
+`rdi` (which it may write, and restore) and `rcx`. -/
 structure CalleeOk {P : Params} (H : Md P.B P.N P.L) (code : Prog isa) : Prop where
   verified : ∀ s, (compressK H).pre s →
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressK H).post s s'
   ct : ConstantTime isa (compressK H).pre (compressK H).pub code
   nosp : NoSp code
   depth : code.depth = 0
-  keeps_rdi : ∀ i ∈ instrs code, Taint.clobbers i .rdi = false
+  keeps_rdi : ∀ s t s', (compressK H).pre s → Exec isa code s t s' → s'.gpr .rdi = s.gpr .rdi
   keeps_rcx : ∀ i ∈ instrs code, Taint.clobbers i .rcx = false
 
 /-- The contract of a function compressing two blocks into two hash values
@@ -492,7 +492,22 @@ theorem CalleeOk.of_verified {P : Params} {H : Md P.B P.N P.L} {code : Prog isa}
     (hd : code.depth = 0) : CalleeOk H code := by
   have h := fun i hi => List.all_eq_true.mp hk i hi
   simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
-  exact ⟨hv, hct, fun i hi => (h i hi).2, hd, fun i hi => (h i hi).1.1, fun i hi => (h i hi).1.2⟩
+  exact ⟨hv, hct, fun i hi => (h i hi).2, hd, fun _ _ _ _ he => Exec.gpr (fun i hi => (h i hi).1.1) he,
+    fun i hi => (h i hi).1.2⟩
+
+/-- The same for code that writes `rdi` and restores it: it keeps it by its
+proof of correctness. -/
+theorem CalleeOk.of_wp {P : Params} {H : Md P.B P.N P.L} {code : Prog isa}
+    (hv : ∀ s, (compressK H).pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressK H).post s s')
+    (hct : ConstantTime isa (compressK H).pre (compressK H).pub code)
+    (hrdi : ∀ s, (compressK H).pre s → WP isa code s fun s' => s'.gpr .rdi = s.gpr .rdi)
+    (hk : ((instrs code).all fun i => !Taint.clobbers i .rcx && !Taint.clobbers i .rsp) = true)
+    (hd : code.depth = 0) : CalleeOk H code := by
+  have h := fun i hi => List.all_eq_true.mp hk i hi
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine ⟨hv, hct, fun i hi => (h i hi).2, hd, fun s t s' hp he => ?_, fun i hi => (h i hi).1⟩
+  obtain ⟨_, _, he', h'⟩ := hrdi s hp
+  rw [(Exec.det he he').2]; exact h'
 
 /-- A region disjoint from the return address of a call reads the same on
 entry to the callee. -/
@@ -604,10 +619,13 @@ theorem compressWith_ok {i : Instr} {N : State → BitVec 64} (hi : SetsN i N) {
   have hsp : s₁.gpr .rsp = s.gpr .rsp := e₅ _ (by simp [calleeSaved])
   have hne : ∀ r : Reg, r ≠ .rsp → s₁.callEntry.gpr r = s₁.gpr r := fun r h => State.callEntry_gpr _ h
   obtain ⟨hpre, hc, hw⟩ := call_hyps H hk h hs
-  refine WP.seq (WP.call (k := compressK H) hf.verified hf.nosp (by rw [hf.depth]; decide)
+  refine WP.seq (WP.call
+    (k := { compressK H with post := fun s s' => (compressK H).post s s' ∧ s'.gpr .rdi = s.gpr .rdi })
+    (fun s hp => (hf.verified s hp).imp fun t ⟨s', he, ha, hq⟩ => ⟨s', he, ha, hq, hf.keeps_rdi s t s' hp he⟩)
+    hf.nosp (by rw [hf.depth]; decide)
     (rd := [⟨src, P.B * k⟩]) (wr := [⟨st, P.N⟩, ⟨scr, P.so⟩]) hpre hc hw ?_)
-  intro s₂ hrd hwr hcs hfr hkeep ⟨s₃, hm₃, _, hpost⟩
-  have k₁ := hkeep .rdi hf.keeps_rdi
+  intro s₂ hrd hwr hcs hfr hkeep ⟨s₃, hm₃, hg₃, hpost, k₁⟩
+  rw [hg₃ _ (by decide), State.withRegions_gpr, hne _ (by decide)] at k₁
   have k₃ := hkeep .rcx hf.keeps_rcx
   simp only [compressK, State.withRegions_gpr, State.withRegions_mem,
     hne _ (by decide : Reg.rdi ≠ .rsp), hne _ (by decide : Reg.rsi ≠ .rsp),

@@ -38,7 +38,7 @@ value are big-endian.
 namespace VG.Impl.Sha512.X86_64.Stream
 
 open VG.X86_64
-open VG.Impl.Sha512.X86_64 (at_ compress)
+open VG.Impl.Sha512.X86_64 (at_)
 open VG.Impl.MdStream.X86_64 (Params len64 out64)
 
 /-- A compression function to call: its symbol, its code, and the bytes of

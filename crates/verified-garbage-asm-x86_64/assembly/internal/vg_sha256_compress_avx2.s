@@ -6,7 +6,6 @@
 
 vg_sha256_compress_avx2:
 	mov QWORD PTR [rcx+512], rbx
-	mov QWORD PTR [rcx+520], rbp
 	mov QWORD PTR [rcx+528], r12
 	mov QWORD PTR [rcx+536], r13
 	mov QWORD PTR [rcx+544], r14
@@ -29,10 +28,12 @@ vg_sha256_compress_avx2:
 	vmovq xmm11, rax
 	vpunpcklqdq xmm9, xmm9, xmm11
 	vinserti128 ymm9, ymm9, xmm9, 1
+	mov QWORD PTR [rcx+520], rdx
 	test rdx, rdx
 	je 20f
 21:
 	mov r15, rsi
+	mov rdx, QWORD PTR [rcx+520]
 	cmp rdx, 1
 	je 22f
 	add r15, 64
@@ -59,14 +60,14 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+96], ymm3
 	mov eax, DWORD PTR [rdi]
 	mov ebx, DWORD PTR [rdi+4]
-	mov ebp, DWORD PTR [rdi+8]
+	mov edx, DWORD PTR [rdi+8]
 	mov r8d, DWORD PTR [rdi+12]
 	mov r9d, DWORD PTR [rdi+16]
 	mov r10d, DWORD PTR [rdi+20]
 	mov r11d, DWORD PTR [rdi+24]
 	mov r12d, DWORD PTR [rdi+28]
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	vpalignr ymm4, ymm1, ymm0, 4
 	vpalignr ymm7, ymm3, ymm2, 4
 	vpsrld ymm6, ymm4, 7
@@ -135,7 +136,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -149,15 +150,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -1245643825
 	add r10d, DWORD PTR [rcx+8]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -177,7 +178,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -229,7 +230,7 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+160], ymm1
 	add r8d, 961987163
 	add r8d, DWORD PTR [rcx+32]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -252,31 +253,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1508970993
-	add ebp, DWORD PTR [rcx+36]
+	add edx, 1508970993
+	add edx, DWORD PTR [rcx+36]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -1841331548
 	add ebx, DWORD PTR [rcx+40]
 	andn r15d, r11d, eax
@@ -291,13 +292,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -323,9 +324,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	vpalignr ymm4, ymm3, ymm2, 4
 	vpalignr ymm7, ymm1, ymm0, 4
@@ -395,7 +396,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -409,15 +410,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 607225278
 	add r10d, DWORD PTR [rcx+72]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -437,7 +438,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -489,7 +490,7 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+224], ymm3
 	add r8d, 1925078388
 	add r8d, DWORD PTR [rcx+96]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -512,31 +513,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -2132889090
-	add ebp, DWORD PTR [rcx+100]
+	add edx, -2132889090
+	add edx, DWORD PTR [rcx+100]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -1680079193
 	add ebx, DWORD PTR [rcx+104]
 	andn r15d, r11d, eax
@@ -551,13 +552,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -583,9 +584,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	vpalignr ymm4, ymm1, ymm0, 4
 	vpalignr ymm7, ymm3, ymm2, 4
@@ -655,7 +656,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -669,15 +670,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 264347078
 	add r10d, DWORD PTR [rcx+136]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -697,7 +698,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -749,7 +750,7 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+288], ymm1
 	add r8d, 770255983
 	add r8d, DWORD PTR [rcx+160]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -772,31 +773,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1249150122
-	add ebp, DWORD PTR [rcx+164]
+	add edx, 1249150122
+	add edx, DWORD PTR [rcx+164]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, 1555081692
 	add ebx, DWORD PTR [rcx+168]
 	andn r15d, r11d, eax
@@ -811,13 +812,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -843,9 +844,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	vpalignr ymm4, ymm3, ymm2, 4
 	vpalignr ymm7, ymm1, ymm0, 4
@@ -915,7 +916,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -929,15 +930,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -1341970488
 	add r10d, DWORD PTR [rcx+200]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -957,7 +958,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -1009,7 +1010,7 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+352], ymm3
 	add r8d, -958395405
 	add r8d, DWORD PTR [rcx+224]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -1032,31 +1033,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -710438585
-	add ebp, DWORD PTR [rcx+228]
+	add edx, -710438585
+	add edx, DWORD PTR [rcx+228]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, 113926993
 	add ebx, DWORD PTR [rcx+232]
 	andn r15d, r11d, eax
@@ -1071,13 +1072,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -1103,9 +1104,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	vpalignr ymm4, ymm1, ymm0, 4
 	vpalignr ymm7, ymm3, ymm2, 4
@@ -1175,7 +1176,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -1189,15 +1190,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 1294757372
 	add r10d, DWORD PTR [rcx+264]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -1217,7 +1218,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -1269,7 +1270,7 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+416], ymm1
 	add r8d, 1695183700
 	add r8d, DWORD PTR [rcx+288]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -1292,31 +1293,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1986661051
-	add ebp, DWORD PTR [rcx+292]
+	add edx, 1986661051
+	add edx, DWORD PTR [rcx+292]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -2117940946
 	add ebx, DWORD PTR [rcx+296]
 	andn r15d, r11d, eax
@@ -1331,13 +1332,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -1363,9 +1364,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	vpalignr ymm4, ymm3, ymm2, 4
 	vpalignr ymm7, ymm1, ymm0, 4
@@ -1435,7 +1436,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -1449,15 +1450,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -1035236496
 	add r10d, DWORD PTR [rcx+328]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -1477,7 +1478,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -1529,7 +1530,7 @@ vg_sha256_compress_avx2:
 	vmovdqu YMMWORD PTR [rcx+480], ymm3
 	add r8d, -778901479
 	add r8d, DWORD PTR [rcx+352]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -1552,31 +1553,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -694614492
-	add ebp, DWORD PTR [rcx+356]
+	add edx, -694614492
+	add edx, DWORD PTR [rcx+356]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -200395387
 	add ebx, DWORD PTR [rcx+360]
 	andn r15d, r11d, eax
@@ -1591,13 +1592,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -1623,9 +1624,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, 430227734
 	add r12d, DWORD PTR [rcx+384]
@@ -1665,7 +1666,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -1679,15 +1680,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 659060556
 	add r10d, DWORD PTR [rcx+392]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -1707,7 +1708,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -1729,7 +1730,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, 958139571
 	add r8d, DWORD PTR [rcx+416]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -1752,31 +1753,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1322822218
-	add ebp, DWORD PTR [rcx+420]
+	add edx, 1322822218
+	add edx, DWORD PTR [rcx+420]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, 1537002063
 	add ebx, DWORD PTR [rcx+424]
 	andn r15d, r11d, eax
@@ -1791,13 +1792,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -1823,9 +1824,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, 1955562222
 	add r12d, DWORD PTR [rcx+448]
@@ -1865,7 +1866,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -1879,15 +1880,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -2067236844
 	add r10d, DWORD PTR [rcx+456]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -1907,7 +1908,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -1929,7 +1930,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, -1866530822
 	add r8d, DWORD PTR [rcx+480]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -1952,31 +1953,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -1538233109
-	add ebp, DWORD PTR [rcx+484]
+	add edx, -1538233109
+	add edx, DWORD PTR [rcx+484]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -1090935817
 	add ebx, DWORD PTR [rcx+488]
 	andn r15d, r11d, eax
@@ -1991,13 +1992,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -2023,13 +2024,13 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add eax, DWORD PTR [rdi]
 	add ebx, DWORD PTR [rdi+4]
-	add ebp, DWORD PTR [rdi+8]
+	add edx, DWORD PTR [rdi+8]
 	add r8d, DWORD PTR [rdi+12]
 	add r9d, DWORD PTR [rdi+16]
 	add r10d, DWORD PTR [rdi+20]
@@ -2037,16 +2038,17 @@ vg_sha256_compress_avx2:
 	add r12d, DWORD PTR [rdi+28]
 	mov DWORD PTR [rdi], eax
 	mov DWORD PTR [rdi+4], ebx
-	mov DWORD PTR [rdi+8], ebp
+	mov DWORD PTR [rdi+8], edx
 	mov DWORD PTR [rdi+12], r8d
 	mov DWORD PTR [rdi+16], r9d
 	mov DWORD PTR [rdi+20], r10d
 	mov DWORD PTR [rdi+24], r11d
 	mov DWORD PTR [rdi+28], r12d
-	cmp rdx, 1
+	mov r15, QWORD PTR [rcx+520]
+	cmp r15, 1
 	je 23f
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	add r12d, 1116352408
 	add r12d, DWORD PTR [rcx+16]
 	andn r15d, r9d, r11d
@@ -2085,7 +2087,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -2099,15 +2101,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -1245643825
 	add r10d, DWORD PTR [rcx+24]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -2127,7 +2129,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -2149,7 +2151,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, 961987163
 	add r8d, DWORD PTR [rcx+48]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -2172,31 +2174,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1508970993
-	add ebp, DWORD PTR [rcx+52]
+	add edx, 1508970993
+	add edx, DWORD PTR [rcx+52]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -1841331548
 	add ebx, DWORD PTR [rcx+56]
 	andn r15d, r11d, eax
@@ -2211,13 +2213,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -2243,9 +2245,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, -670586216
 	add r12d, DWORD PTR [rcx+80]
@@ -2285,7 +2287,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -2299,15 +2301,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 607225278
 	add r10d, DWORD PTR [rcx+88]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -2327,7 +2329,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -2349,7 +2351,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, 1925078388
 	add r8d, DWORD PTR [rcx+112]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -2372,31 +2374,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -2132889090
-	add ebp, DWORD PTR [rcx+116]
+	add edx, -2132889090
+	add edx, DWORD PTR [rcx+116]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -1680079193
 	add ebx, DWORD PTR [rcx+120]
 	andn r15d, r11d, eax
@@ -2411,13 +2413,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -2443,9 +2445,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, -459576895
 	add r12d, DWORD PTR [rcx+144]
@@ -2485,7 +2487,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -2499,15 +2501,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 264347078
 	add r10d, DWORD PTR [rcx+152]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -2527,7 +2529,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -2549,7 +2551,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, 770255983
 	add r8d, DWORD PTR [rcx+176]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -2572,31 +2574,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1249150122
-	add ebp, DWORD PTR [rcx+180]
+	add edx, 1249150122
+	add edx, DWORD PTR [rcx+180]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, 1555081692
 	add ebx, DWORD PTR [rcx+184]
 	andn r15d, r11d, eax
@@ -2611,13 +2613,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -2643,9 +2645,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, -1740746414
 	add r12d, DWORD PTR [rcx+208]
@@ -2685,7 +2687,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -2699,15 +2701,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -1341970488
 	add r10d, DWORD PTR [rcx+216]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -2727,7 +2729,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -2749,7 +2751,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, -958395405
 	add r8d, DWORD PTR [rcx+240]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -2772,31 +2774,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -710438585
-	add ebp, DWORD PTR [rcx+244]
+	add edx, -710438585
+	add edx, DWORD PTR [rcx+244]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, 113926993
 	add ebx, DWORD PTR [rcx+248]
 	andn r15d, r11d, eax
@@ -2811,13 +2813,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -2843,9 +2845,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, 666307205
 	add r12d, DWORD PTR [rcx+272]
@@ -2885,7 +2887,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -2899,15 +2901,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 1294757372
 	add r10d, DWORD PTR [rcx+280]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -2927,7 +2929,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -2949,7 +2951,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, 1695183700
 	add r8d, DWORD PTR [rcx+304]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -2972,31 +2974,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1986661051
-	add ebp, DWORD PTR [rcx+308]
+	add edx, 1986661051
+	add edx, DWORD PTR [rcx+308]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -2117940946
 	add ebx, DWORD PTR [rcx+312]
 	andn r15d, r11d, eax
@@ -3011,13 +3013,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -3043,9 +3045,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, -1564481375
 	add r12d, DWORD PTR [rcx+336]
@@ -3085,7 +3087,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -3099,15 +3101,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -1035236496
 	add r10d, DWORD PTR [rcx+344]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -3127,7 +3129,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -3149,7 +3151,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, -778901479
 	add r8d, DWORD PTR [rcx+368]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -3172,31 +3174,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -694614492
-	add ebp, DWORD PTR [rcx+372]
+	add edx, -694614492
+	add edx, DWORD PTR [rcx+372]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -200395387
 	add ebx, DWORD PTR [rcx+376]
 	andn r15d, r11d, eax
@@ -3211,13 +3213,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -3243,9 +3245,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, 430227734
 	add r12d, DWORD PTR [rcx+400]
@@ -3285,7 +3287,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -3299,15 +3301,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, 659060556
 	add r10d, DWORD PTR [rcx+408]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -3327,7 +3329,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -3349,7 +3351,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, 958139571
 	add r8d, DWORD PTR [rcx+432]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -3372,31 +3374,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, 1322822218
-	add ebp, DWORD PTR [rcx+436]
+	add edx, 1322822218
+	add edx, DWORD PTR [rcx+436]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, 1537002063
 	add ebx, DWORD PTR [rcx+440]
 	andn r15d, r11d, eax
@@ -3411,13 +3413,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -3443,9 +3445,9 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add r12d, 1955562222
 	add r12d, DWORD PTR [rcx+464]
@@ -3485,7 +3487,7 @@ vg_sha256_compress_avx2:
 	rorx r15d, r8d, 25
 	xor r13d, r15d
 	add r11d, r13d
-	add ebp, r11d
+	add edx, r11d
 	rorx r13d, r12d, 2
 	rorx r15d, r12d, 13
 	xor r13d, r15d
@@ -3499,15 +3501,15 @@ vg_sha256_compress_avx2:
 	add r11d, r14d
 	add r10d, -2067236844
 	add r10d, DWORD PTR [rcx+472]
-	andn r15d, ebp, r9d
+	andn r15d, edx, r9d
 	add r10d, r15d
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	add r10d, r14d
-	rorx r14d, ebp, 6
-	rorx r15d, ebp, 11
+	rorx r14d, edx, 6
+	rorx r15d, edx, 11
 	xor r14d, r15d
-	rorx r15d, ebp, 25
+	rorx r15d, edx, 25
 	xor r14d, r15d
 	add r10d, r14d
 	add ebx, r10d
@@ -3527,7 +3529,7 @@ vg_sha256_compress_avx2:
 	andn r15d, ebx, r8d
 	add r9d, r15d
 	mov r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	add r9d, r13d
 	rorx r13d, ebx, 6
 	rorx r15d, ebx, 11
@@ -3549,7 +3551,7 @@ vg_sha256_compress_avx2:
 	add r9d, r14d
 	add r8d, -1866530822
 	add r8d, DWORD PTR [rcx+496]
-	andn r15d, eax, ebp
+	andn r15d, eax, edx
 	add r8d, r15d
 	mov r14d, eax
 	and r14d, ebx
@@ -3572,31 +3574,31 @@ vg_sha256_compress_avx2:
 	and r13d, r14d
 	xor r13d, r10d
 	add r8d, r13d
-	add ebp, -1538233109
-	add ebp, DWORD PTR [rcx+500]
+	add edx, -1538233109
+	add edx, DWORD PTR [rcx+500]
 	andn r15d, r12d, ebx
-	add ebp, r15d
+	add edx, r15d
 	mov r13d, r12d
 	and r13d, eax
-	add ebp, r13d
+	add edx, r13d
 	rorx r13d, r12d, 6
 	rorx r15d, r12d, 11
 	xor r13d, r15d
 	rorx r15d, r12d, 25
 	xor r13d, r15d
-	add ebp, r13d
-	add r11d, ebp
+	add edx, r13d
+	add r11d, edx
 	rorx r13d, r8d, 2
 	rorx r15d, r8d, 13
 	xor r13d, r15d
 	rorx r15d, r8d, 22
 	xor r13d, r15d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, r9d
 	and r14d, r13d
 	xor r14d, r9d
-	add ebp, r14d
+	add edx, r14d
 	add ebx, -1090935817
 	add ebx, DWORD PTR [rcx+504]
 	andn r15d, r11d, eax
@@ -3611,13 +3613,13 @@ vg_sha256_compress_avx2:
 	xor r14d, r15d
 	add ebx, r14d
 	add r10d, ebx
-	rorx r14d, ebp, 2
-	rorx r15d, ebp, 13
+	rorx r14d, edx, 2
+	rorx r15d, edx, 13
 	xor r14d, r15d
-	rorx r15d, ebp, 22
+	rorx r15d, edx, 22
 	xor r14d, r15d
 	add ebx, r14d
-	mov r14d, ebp
+	mov r14d, edx
 	xor r14d, r8d
 	and r13d, r14d
 	xor r13d, r8d
@@ -3643,13 +3645,13 @@ vg_sha256_compress_avx2:
 	xor r13d, r15d
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	and r14d, r13d
-	xor r14d, ebp
+	xor r14d, edx
 	add eax, r14d
 	add eax, DWORD PTR [rdi]
 	add ebx, DWORD PTR [rdi+4]
-	add ebp, DWORD PTR [rdi+8]
+	add edx, DWORD PTR [rdi+8]
 	add r8d, DWORD PTR [rdi+12]
 	add r9d, DWORD PTR [rdi+16]
 	add r10d, DWORD PTR [rdi+20]
@@ -3657,23 +3659,26 @@ vg_sha256_compress_avx2:
 	add r12d, DWORD PTR [rdi+28]
 	mov DWORD PTR [rdi], eax
 	mov DWORD PTR [rdi+4], ebx
-	mov DWORD PTR [rdi+8], ebp
+	mov DWORD PTR [rdi+8], edx
 	mov DWORD PTR [rdi+12], r8d
 	mov DWORD PTR [rdi+16], r9d
 	mov DWORD PTR [rdi+20], r10d
 	mov DWORD PTR [rdi+24], r11d
 	mov DWORD PTR [rdi+28], r12d
 	add rsi, 128
-	sub rdx, 2
+	mov r15, QWORD PTR [rcx+520]
+	sub r15, 2
+	mov QWORD PTR [rcx+520], r15
 	jmp 24f
 23:
 	add rsi, 64
-	sub rdx, 1
+	mov r15, QWORD PTR [rcx+520]
+	sub r15, 1
+	mov QWORD PTR [rcx+520], r15
 24:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [rcx+512]
-	mov rbp, QWORD PTR [rcx+520]
 	mov r12, QWORD PTR [rcx+528]
 	mov r13, QWORD PTR [rcx+536]
 	mov r14, QWORD PTR [rcx+544]

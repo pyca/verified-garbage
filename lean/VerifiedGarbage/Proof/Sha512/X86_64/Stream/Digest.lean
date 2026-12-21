@@ -170,17 +170,17 @@ def finalizeDigestX86_64S (iv : Spec.Sha512.HashValue) (D : Nat) (digest : List 
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
 /-- `finalizeDigest` made with `so` bytes of working space for the compression
-function, for an implementation verified with that much (`hv`). -/
+function, for an implementation verified with that much (`hf`). -/
 theorem Finalize.verifiedDigestS {so : Nat} (h : so = 0 ∨ so = 192) {o : List Instr} {D : Nat}
     (hs : ShapeD (P := { paramsS so with out := o }) md D) (ht : Taints { paramsS so with out := o })
     {iv : Spec.Sha512.HashValue} {digest : List Byte → List Byte}
-    (hdg : ∀ m, (md.hash iv m).take D = digest m) {f : Callee} (hf : CalleeOk (P := params) md f.code)
-    (hv : Verified X86_64.target f.code (Proof.Sha512.compressWideX86_64S so))
+    (hdg : ∀ m, (md.hash iv m).take D = digest m) {f : Callee}
+    (hf : CalleeOk (P := paramsS so) md f.code)
     (hm : (finalizeDigest { paramsS so with out := o } f).allInstrs (fun i => !loadsMxcsr i) = true) :
     Verified X86_64.target (finalizeDigest { paramsS so with out := o } f)
       (finalizeDigestX86_64S iv D digest (so + 48)) :=
   have h := MdStream.X86_64.Finalize.verifiedD (P := { paramsS so with out := o })
-    ⟨dims.B, dims.N, dims.L, show so ≤ 2048 by omega_using [h]⟩ hs ht ((calleeS hf hv).withOut o) hm
+    ⟨dims.B, dims.N, dims.L, show so ≤ 2048 by omega_using [h]⟩ hs ht (hf.withOut o) hm
   h.of_implies ⟨fun _ h => h, fun _ _ _ h m hr hl hc => (h iv m hr hl hc).trans (hdg m),
     fun _ _ _ _ h => h, h.2.2⟩
 

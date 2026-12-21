@@ -41,9 +41,10 @@ rather than loaded with `movabs`.
   every path the 640 bytes after the ring are left as they were or zeroed,
   which the residue analysis (`X86_64.RTaint`) sees: what the function
   leaves in the scratch space of the data is the ring.
-* `rsi` (the blocks' address) and `rdx` (the block count) are kept in
-  the scratch space while the rounds use them, at `1312` and `1320`, and
-  the callee-saved registers around them (`saved`).
+* `rdi` (the hash value's address), `rsi` (the blocks' address) and `rdx`
+  (the block count) are kept in the scratch space while the rounds use them,
+  at `1304`, `1312` and `1320`, and the callee-saved registers around them
+  (`saved`).
 -/
 
 @[expose] public section
@@ -51,7 +52,7 @@ rather than loaded with `movabs`.
 namespace VG.Impl.Sha512.X86_64.Avx2Rolled
 
 open VG.X86_64
-open VG.Impl.Sha512.X86_64.Avx2 (at_ var carry T round initCarry msg mBswap tmp bswapMask const load
+open VG.Impl.Sha512.X86_64.Avx2 (at_ var carry T initCarry msg mBswap tmp bswapMask const
   schedule loadState addState vb vs t0 t1 t2 t3)
 
 /-- The name of the table of round constants. -/
@@ -80,8 +81,10 @@ iteration are kept: through `r14`, the iteration's index. -/
 def hiSlot (i : Nat) : MemOp :=
   { base := .rcx, index := some .r14, scale := 1, disp := ((hi + 16 * i : Nat) : Int) }
 
-/-- Round `t'` of block `j`: `Impl.Sha512.X86_64.Avx2.round`, with `Kₜ` read
-from the table. -/
+/-- Round `t'` of block `j`: `T₁ = h + Kₜ + Wₜ + Ch(e, f, g) + Σ₁(e)`,
+`T₂ = Σ₀(a) + Maj(a, b, c)`, with `Kₜ` read from the table. `Kₜ + Wₜ` is added
+to `h` first, so that only `Σ₁(e)` and `Ch(e, f, g)` stand between `e` and the
+next round's. -/
 def roundR (j t' : Nat) : List Instr :=
   let a := var t' 0; let b := var t' 1; let d := var t' 3
   let e := var t' 4; let f := var t' 5; let g := var t' 6; let h := var t' 7
@@ -144,13 +147,13 @@ def keepWords : List Instr :=
   [.mov .r14 (.imm 512), .alu .cmp .rdx (.reg .r14), .cmov .b .r14 (.reg .rdx)] ++
     (List.range 8).map fun i => .vmovdquStore .l128 (hiSlot i) (msg i)
 
-/-- Keep `rsi` and `rdx` in the scratch space, and point `rsi` at the table
-and `rdx` at its start. -/
-def enter : List Instr :=
-  [.store (at_ .rcx 1312) .rsi, .store (at_ .rcx 1320) .rdx, .leaSym .rsi kSym, .alu32 .xor .rdx (.reg .rdx)]
+/-- Keep the hash value's address, in `st`, and `rsi` and `rdx` in the scratch
+space, and point `rsi` at the table and `rdx` at its start. -/
+def enter (st : Reg) : List Instr :=
+  [.store (at_ .rcx 1304) st, .store (at_ .rcx 1312) .rsi, .store (at_ .rcx 1320) .rdx, .leaSym .rsi kSym, .alu32 .xor .rdx (.reg .rdx)]
 
-/-- Get back `rsi` and `rdx`. -/
-def leave : List Instr := [.mov .rsi (.mem (at_ .rcx 1312)), .mov .rdx (.mem (at_ .rcx 1320))]
+/-- Get back `rsi` and `rdx`, and the hash value's address in `T`. -/
+def leave : List Instr := [.mov T (.mem (at_ .rcx 1304)), .mov .rsi (.mem (at_ .rcx 1312)), .mov .rdx (.mem (at_ .rcx 1320))]
 
 /-- `W₂ᵢ` and `W₂ᵢ₊₁` (`i < 8`) of the blocks at `r15` and `rsi` into the
 lanes of `msg i`, and stored in the ring. -/
@@ -163,8 +166,8 @@ def loadR (i : Nat) : List Instr :=
 block's, if `keep`. -/
 def keepIf (keep : Bool) : List Instr := if keep then keepWords else []
 
-/-- The first block of an iteration (as in `Avx2.body`), up to getting back
-`rsi` and `rdx`: its 80 rounds, a loop of five iterations of sixteen, which
+/-- The first block of an iteration, up to getting back `rsi` and `rdx` (and
+the hash value's address, in `T`): its 80 rounds, a loop of five iterations of sixteen, which
 also compute the schedule of both blocks, sixteen words each (the last
 iteration's are never read). If `keep`, the lower lane holds the second
 block, at `rsi + 128`, whose words are kept for its rounds; otherwise it
@@ -174,11 +177,11 @@ while the words are loaded. -/
 def first (keep : Bool) : Prog isa :=
   .seq (.block ((.mov T (.reg .rsi) :: if keep then [.alu .add T (.imm 128)] else []) ++
     loadR 0 ++ loadR 1 ++ loadR 2 ++ loadR 3 ++ loadR 4 ++ loadR 5 ++
-    loadR 6 ++ loadR 7 ++ loadState ++ initCarry ++ enter))
+    loadR 6 ++ loadR 7 ++ enter .rdi ++ loadState ++ initCarry))
   (.seq (.loop (.seq (.block (keepIf keep)) (.seq (groupsR 8) (.block (step 640)))) .ne) (.block leave))
 
 /-- The rest of a lone block: its hash value, and the next block. -/
-def loneRest : List Instr := addState ++ [.alu .add .rsi (.imm 128), .alu .sub .rdx (.imm 1)]
+def loneRest : List Instr := addState ++ [.mov .rdi (.reg T), .alu .add .rsi (.imm 128), .alu .sub .rdx (.imm 1)]
 
 /-- One block, which never writes the second block's schedule. -/
 def lone : Prog isa := .seq (first false) (.block loneRest)
@@ -186,16 +189,16 @@ def lone : Prog isa := .seq (first false) (.block loneRest)
 /-- The rest of two blocks: the first's hash value, then the second's
 rounds, from its words kept in the scratch space, and its hash value. -/
 def pairRest : Prog isa :=
-  .seq (.block (addState ++ initCarry ++ enter))
+  .seq (.block (addState ++ initCarry ++ enter T))
   (.seq (.loop (.seq (rounds16 1) (.block (step 640))) .ne)
-    (.block (leave ++ addState ++ ([.alu .add .rsi (.imm 256), .alu .sub .rdx (.imm 2)] : List Instr))))
+    (.block (leave ++ addState ++ ([.mov .rdi (.reg T), .alu .add .rsi (.imm 256), .alu .sub .rdx (.imm 2)] : List Instr))))
 
 /-- Two blocks. -/
 def pair : Prog isa := .seq (first true) pairRest
 
 /-- The callee-saved registers saved in the scratch space, and where. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 1280), (.rbp, 1288), (.r12, 1296), (.r13, 1304), (.r14, 1256), (.r15, 1264)]
+  [(.rbx, 1280), (.r13, 1288), (.r12, 1296), (.r14, 1256), (.r15, 1264)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r
 

@@ -17,10 +17,10 @@ than loaded with `movabs`.
   started in (`16 % 8 = 0`), and the window's slots repeat (`16 % 16 = 0`),
   so iteration `j` of the loop is the same code for every `j`: it reads `Kₜ`
   through an index, `rdx = 128 j`, at `rsi + rdx + 8 t'`.
-* `rsi` (the blocks' address) and `rdx` (the block count) are kept in the
-  scratch space while the rounds use them, at `176` and `184`; the first
-  sixteen rounds read the block through `rdx` and `Kₜ` at `rsi + 8 t`.
-  `rdi` and `rcx` are never written.
+* `rdi` (the hash value's address), `rsi` (the blocks' address) and `rdx`
+  (the block count) are kept in the scratch space while the rounds use them,
+  at `168`, `176` and `184`; the first sixteen rounds read the block through
+  `rdx` and `Kₜ` at `rsi + 8 t`. `rcx` is never written.
 -/
 
 @[expose] public section
@@ -100,20 +100,21 @@ def iter : Nat → Prog isa
 /-- The next iteration: `rdx` steps by 128, up to 640 (round 80). -/
 def step : List Instr := [.alu .add .rdx (.imm 128), .alu .cmp .rdx (.imm 640)]
 
-/-- Keep `rsi` and `rdx` in the scratch space, read the block through `rdx`,
-and point `rsi` at the table. -/
+/-- Keep `rdi`, `rsi` and `rdx` in the scratch space, read the block through
+`rdx`, and point `rsi` at the table. -/
 def enter : List Instr :=
-  [.store (at_ .rcx 176) .rsi, .store (at_ .rcx 184) .rdx, .mov .rdx (.reg .rsi), .leaSym .rsi kSym]
+  [.store (at_ .rcx 168) .rdi, .store (at_ .rcx 176) .rsi, .store (at_ .rcx 184) .rdx, .mov .rdx (.reg .rsi), .leaSym .rsi kSym]
 
 /-- The index of the first iteration: round 16. -/
 def toLoop : List Instr := [.mov .rdx (.imm 128)]
 
-/-- Get back `rsi` and `rdx`. -/
-def leave : List Instr := [.mov .rsi (.mem (at_ .rcx 176)), .mov .rdx (.mem (at_ .rcx 184))]
+/-- Get back `rsi` and `rdx`, and the hash value's address in `T0`. -/
+def leave : List Instr :=
+  [.mov T0 (.mem (at_ .rcx 168)), .mov .rsi (.mem (at_ .rcx 176)), .mov .rdx (.mem (at_ .rcx 184))]
 
 /-- One block. -/
 def body : Prog isa :=
-  .seq (.block (load ++ enter)) (.seq (first 16) (.seq (.block toLoop)
+  .seq (.block (enter ++ load)) (.seq (first 16) (.seq (.block toLoop)
     (.seq (.loop (.seq (iter 16) (.block step)) .ne) (.block (leave ++ update ++ advance)))))
 
 def compress : Prog isa :=

@@ -6,17 +6,17 @@
 
 vg_sm3_compress:
 	mov QWORD PTR [rcx+64], rbx
-	mov QWORD PTR [rcx+72], rbp
 	mov QWORD PTR [rcx+80], r12
 	mov QWORD PTR [rcx+88], r13
 	mov QWORD PTR [rcx+96], r14
 	mov QWORD PTR [rcx+104], r15
+	mov QWORD PTR [rcx+72], rdx
 	test rdx, rdx
 	je 20f
 21:
 	mov eax, DWORD PTR [rdi]
 	mov ebx, DWORD PTR [rdi+4]
-	mov ebp, DWORD PTR [rdi+8]
+	mov edx, DWORD PTR [rdi+8]
 	mov r8d, DWORD PTR [rdi+12]
 	mov r9d, DWORD PTR [rdi+16]
 	mov r10d, DWORD PTR [rdi+20]
@@ -52,7 +52,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	xor r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	add r8d, r13d
 	mov r13d, r9d
 	xor r13d, r10d
@@ -77,15 +77,15 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+4]
 	mov r13d, DWORD PTR [rcx+4]
 	xor r13d, DWORD PTR [rcx+20]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, eax
 	xor r13d, ebx
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r12d
 	xor r13d, r9d
 	xor r13d, r10d
@@ -101,7 +101,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rsi+24]
 	bswap r13d
 	mov DWORD PTR [rcx+24], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -114,7 +114,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+8]
 	xor r13d, DWORD PTR [rcx+24]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	xor r13d, r8d
 	xor r13d, eax
 	add ebx, r13d
@@ -147,14 +147,14 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+28]
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	xor r13d, r8d
 	add eax, r13d
 	mov r13d, r10d
 	xor r13d, r11d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -180,7 +180,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	xor r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	add r8d, r13d
 	mov r13d, r9d
 	xor r13d, r10d
@@ -205,15 +205,15 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+20]
 	mov r13d, DWORD PTR [rcx+20]
 	xor r13d, DWORD PTR [rcx+36]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, eax
 	xor r13d, ebx
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r12d
 	xor r13d, r9d
 	xor r13d, r10d
@@ -229,7 +229,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rsi+40]
 	bswap r13d
 	mov DWORD PTR [rcx+40], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -242,7 +242,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+24]
 	xor r13d, DWORD PTR [rcx+40]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	xor r13d, r8d
 	xor r13d, eax
 	add ebx, r13d
@@ -275,14 +275,14 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+44]
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	xor r13d, r8d
 	add eax, r13d
 	mov r13d, r10d
 	xor r13d, r11d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -308,7 +308,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	xor r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	add r8d, r13d
 	mov r13d, r9d
 	xor r13d, r10d
@@ -333,15 +333,15 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+36]
 	mov r13d, DWORD PTR [rcx+36]
 	xor r13d, DWORD PTR [rcx+52]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, eax
 	xor r13d, ebx
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r12d
 	xor r13d, r9d
 	xor r13d, r10d
@@ -357,7 +357,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rsi+56]
 	bswap r13d
 	mov DWORD PTR [rcx+56], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -370,7 +370,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+40]
 	xor r13d, DWORD PTR [rcx+56]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	xor r13d, r8d
 	xor r13d, eax
 	add ebx, r13d
@@ -403,14 +403,14 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+60]
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	xor r13d, r8d
 	add eax, r13d
 	mov r13d, r10d
 	xor r13d, r11d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -449,7 +449,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	xor r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	add r8d, r13d
 	mov r13d, r9d
 	xor r13d, r10d
@@ -487,15 +487,15 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+52]
 	mov r13d, DWORD PTR [rcx+52]
 	xor r13d, DWORD PTR [rcx+4]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	xor r13d, eax
 	xor r13d, ebx
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r12d
 	xor r13d, r9d
 	xor r13d, r10d
@@ -524,7 +524,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+48]
 	mov DWORD PTR [rcx+8], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -537,7 +537,7 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+56]
 	xor r13d, DWORD PTR [rcx+8]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	xor r13d, r8d
 	xor r13d, eax
 	add ebx, r13d
@@ -583,14 +583,14 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+12]
 	add eax, r13d
 	mov r13d, ebx
-	xor r13d, ebp
+	xor r13d, edx
 	xor r13d, r8d
 	add eax, r13d
 	mov r13d, r10d
 	xor r13d, r11d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -629,7 +629,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -671,18 +671,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+4]
 	mov r13d, DWORD PTR [rcx+4]
 	xor r13d, DWORD PTR [rcx+20]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -712,7 +712,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx]
 	mov DWORD PTR [rcx+24], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -725,10 +725,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+8]
 	xor r13d, DWORD PTR [rcx+24]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -775,10 +775,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+28]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -786,7 +786,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -825,7 +825,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -867,18 +867,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+20]
 	mov r13d, DWORD PTR [rcx+20]
 	xor r13d, DWORD PTR [rcx+36]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -908,7 +908,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+16]
 	mov DWORD PTR [rcx+40], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -921,10 +921,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+24]
 	xor r13d, DWORD PTR [rcx+40]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -971,10 +971,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+44]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -982,7 +982,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -1021,7 +1021,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -1063,18 +1063,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+36]
 	mov r13d, DWORD PTR [rcx+36]
 	xor r13d, DWORD PTR [rcx+52]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -1104,7 +1104,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+32]
 	mov DWORD PTR [rcx+56], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -1117,10 +1117,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+40]
 	xor r13d, DWORD PTR [rcx+56]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -1167,10 +1167,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+60]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -1178,7 +1178,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -1217,7 +1217,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -1259,18 +1259,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+52]
 	mov r13d, DWORD PTR [rcx+52]
 	xor r13d, DWORD PTR [rcx+4]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -1300,7 +1300,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+48]
 	mov DWORD PTR [rcx+8], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -1313,10 +1313,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+56]
 	xor r13d, DWORD PTR [rcx+8]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -1363,10 +1363,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+12]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -1374,7 +1374,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -1413,7 +1413,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -1455,18 +1455,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+4]
 	mov r13d, DWORD PTR [rcx+4]
 	xor r13d, DWORD PTR [rcx+20]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -1496,7 +1496,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx]
 	mov DWORD PTR [rcx+24], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -1509,10 +1509,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+8]
 	xor r13d, DWORD PTR [rcx+24]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -1559,10 +1559,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+28]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -1570,7 +1570,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -1609,7 +1609,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -1651,18 +1651,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+20]
 	mov r13d, DWORD PTR [rcx+20]
 	xor r13d, DWORD PTR [rcx+36]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -1692,7 +1692,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+16]
 	mov DWORD PTR [rcx+40], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -1705,10 +1705,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+24]
 	xor r13d, DWORD PTR [rcx+40]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -1755,10 +1755,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+44]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -1766,7 +1766,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -1805,7 +1805,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -1847,18 +1847,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+36]
 	mov r13d, DWORD PTR [rcx+36]
 	xor r13d, DWORD PTR [rcx+52]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -1888,7 +1888,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+32]
 	mov DWORD PTR [rcx+56], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -1901,10 +1901,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+40]
 	xor r13d, DWORD PTR [rcx+56]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -1951,10 +1951,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+60]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -1962,7 +1962,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -2001,7 +2001,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -2043,18 +2043,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+52]
 	mov r13d, DWORD PTR [rcx+52]
 	xor r13d, DWORD PTR [rcx+4]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -2084,7 +2084,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+48]
 	mov DWORD PTR [rcx+8], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -2097,10 +2097,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+56]
 	xor r13d, DWORD PTR [rcx+8]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -2147,10 +2147,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+12]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -2158,7 +2158,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -2197,7 +2197,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -2239,18 +2239,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+4]
 	mov r13d, DWORD PTR [rcx+4]
 	xor r13d, DWORD PTR [rcx+20]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -2280,7 +2280,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx]
 	mov DWORD PTR [rcx+24], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -2293,10 +2293,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+8]
 	xor r13d, DWORD PTR [rcx+24]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -2343,10 +2343,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+28]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -2354,7 +2354,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -2393,7 +2393,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -2435,18 +2435,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+20]
 	mov r13d, DWORD PTR [rcx+20]
 	xor r13d, DWORD PTR [rcx+36]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -2476,7 +2476,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+16]
 	mov DWORD PTR [rcx+40], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -2489,10 +2489,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+24]
 	xor r13d, DWORD PTR [rcx+40]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -2539,10 +2539,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+44]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -2550,7 +2550,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -2589,7 +2589,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -2631,18 +2631,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+36]
 	mov r13d, DWORD PTR [rcx+36]
 	xor r13d, DWORD PTR [rcx+52]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -2672,7 +2672,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+32]
 	mov DWORD PTR [rcx+56], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -2685,10 +2685,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+40]
 	xor r13d, DWORD PTR [rcx+56]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -2735,10 +2735,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+60]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -2746,7 +2746,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -2785,7 +2785,7 @@ vg_sm3_compress:
 	add r8d, r13d
 	mov r13d, eax
 	or r13d, ebx
-	and r13d, ebp
+	and r13d, edx
 	mov r14d, eax
 	and r14d, ebx
 	or r13d, r14d
@@ -2827,18 +2827,18 @@ vg_sm3_compress:
 	ror r14d, 25
 	add r11d, r14d
 	xor r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	add r11d, DWORD PTR [rcx+52]
 	mov r13d, DWORD PTR [rcx+52]
 	xor r13d, DWORD PTR [rcx+4]
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r8d
 	or r13d, eax
 	and r13d, ebx
 	mov r14d, r8d
 	and r14d, eax
 	or r13d, r14d
-	add ebp, r13d
+	add edx, r13d
 	mov r13d, r9d
 	xor r13d, r10d
 	and r13d, r12d
@@ -2868,7 +2868,7 @@ vg_sm3_compress:
 	xor r13d, r14d
 	xor r13d, DWORD PTR [rcx+48]
 	mov DWORD PTR [rcx+8], r13d
-	mov r13d, ebp
+	mov r13d, edx
 	ror r13d, 20
 	mov r14d, r13d
 	add r14d, r11d
@@ -2881,10 +2881,10 @@ vg_sm3_compress:
 	mov r13d, DWORD PTR [rcx+56]
 	xor r13d, DWORD PTR [rcx+8]
 	add ebx, r13d
-	mov r13d, ebp
+	mov r13d, edx
 	or r13d, r8d
 	and r13d, eax
-	mov r14d, ebp
+	mov r14d, edx
 	and r14d, r8d
 	or r13d, r14d
 	add ebx, r13d
@@ -2931,10 +2931,10 @@ vg_sm3_compress:
 	xor r13d, DWORD PTR [rcx+12]
 	add eax, r13d
 	mov r13d, ebx
-	or r13d, ebp
+	or r13d, edx
 	and r13d, r8d
 	mov r14d, ebx
-	and r14d, ebp
+	and r14d, edx
 	or r13d, r14d
 	add eax, r13d
 	mov r13d, r11d
@@ -2942,7 +2942,7 @@ vg_sm3_compress:
 	and r13d, r10d
 	xor r13d, r12d
 	add r9d, r13d
-	ror ebp, 23
+	ror edx, 23
 	ror r11d, 13
 	mov r13d, r9d
 	ror r13d, 23
@@ -2952,7 +2952,7 @@ vg_sm3_compress:
 	xor r9d, r14d
 	xor eax, DWORD PTR [rdi]
 	xor ebx, DWORD PTR [rdi+4]
-	xor ebp, DWORD PTR [rdi+8]
+	xor edx, DWORD PTR [rdi+8]
 	xor r8d, DWORD PTR [rdi+12]
 	xor r9d, DWORD PTR [rdi+16]
 	xor r10d, DWORD PTR [rdi+20]
@@ -2960,18 +2960,19 @@ vg_sm3_compress:
 	xor r12d, DWORD PTR [rdi+28]
 	mov DWORD PTR [rdi], eax
 	mov DWORD PTR [rdi+4], ebx
-	mov DWORD PTR [rdi+8], ebp
+	mov DWORD PTR [rdi+8], edx
 	mov DWORD PTR [rdi+12], r8d
 	mov DWORD PTR [rdi+16], r9d
 	mov DWORD PTR [rdi+20], r10d
 	mov DWORD PTR [rdi+24], r11d
 	mov DWORD PTR [rdi+28], r12d
 	add rsi, 64
-	sub rdx, 1
+	mov r13, QWORD PTR [rcx+72]
+	sub r13, 1
+	mov QWORD PTR [rcx+72], r13
 	jne 21b
 20:
 	mov rbx, QWORD PTR [rcx+64]
-	mov rbp, QWORD PTR [rcx+72]
 	mov r12, QWORD PTR [rcx+80]
 	mov r13, QWORD PTR [rcx+88]
 	mov r14, QWORD PTR [rcx+96]

@@ -54,7 +54,7 @@ theorem taints : Taints params :=
     ⟨_, by taint_decide⟩, by decide, by decide⟩
 
 theorem callee {f : Callee} (hf : f.Ok) : CalleeOk (P := params) md f.code :=
-  ⟨hf.verified, hf.ct, hf.nosp, hf.depth, hf.keeps_rdi, hf.keeps_rcx⟩
+  ⟨hf.verified, hf.ct, hf.nosp, hf.depth, fun _ _ _ _ he => Exec.gpr hf.keeps_rdi he, hf.keeps_rcx⟩
 
 /-- `params` with `so` bytes of working space for the compression function
 (`Impl.Pbkdf2.Md.X86_64.Hash.withWs`), for the implementations that use
@@ -79,7 +79,7 @@ theorem taintsS3 (so : Nat) (h : so = 0 ∨ so = 112 ∨ so = 560) : Taints (par
 theorem calleeS {f : Callee} (hf : f.Ok) {so : Nat}
     (hv : Verified X86_64.target f.code (Proof.Sha256.compressX86_64S so)) :
     CalleeOk (P := paramsS so) md f.code :=
-  ⟨hv.1, hv.2.1, hf.nosp, hf.depth, hf.keeps_rdi, hf.keeps_rcx⟩
+  ⟨hv.1, hv.2.1, hf.nosp, hf.depth, fun _ _ _ _ he => Exec.gpr hf.keeps_rdi he, hf.keeps_rcx⟩
 
 theorem dimsS (so : Nat) (h : so ≤ 2048) : Dims (paramsS so) := ⟨dims.B, dims.N, dims.L, h⟩
 
