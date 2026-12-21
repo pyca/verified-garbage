@@ -41,6 +41,8 @@ vg_sm4_expand_key_sm4:
 	.p2align 6
 
 vg_sm4_expand_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x13, x30, #0
 	bl {vg_sm4_expand_key_core}
 	add x30, x13, #0
@@ -82,6 +84,7 @@ vg_sm4_expand_key:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

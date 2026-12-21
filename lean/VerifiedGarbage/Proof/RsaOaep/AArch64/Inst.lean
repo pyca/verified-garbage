@@ -1502,7 +1502,7 @@ theorem decPSat_key (vs : List MdHash) (w : MdHash) :
     rw [h2, Bool.cond_false, ha, Bool.cond_true]
 
 theorem decP_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
-    ∃ s, (Dec.decSpecP (tables vs) 3296).pre s := by
+    ∃ s, (Dec.decSpecP (tables vs) 3312).pre s := by
   refine ⟨withTable decPSatBase vs w, ?_⟩
   have hA : ∀ j < 19, (stackArgAddr decPSatBase j).toNat + 8 ≤ 0x300000 := by decide
   have hb : ∀ j < 19, stackArg (withTable decPSatBase vs w) j = BitVec.ofNat 64 (decPArgs.getD j 0) :=
@@ -1553,7 +1553,7 @@ def encSatBase (H : Spec.Mgf1.Hash) : State where
   wr := [⟨0x1000, 64⟩, ⟨0x20000, 16640⟩]
 
 theorem enc_sat {vs : List MdHash} {w : MdHash} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 32) :
-    ∃ s, (Enc.encSpec (tables vs) 32).pre s := by
+    ∃ s, (Enc.encSpec (tables vs) 48).pre s := by
   have hha : ∀ s : State, Spec.MdHashTable.hashAt 64 (withTable s vs w).mem 0x300000 = some w.mgf.G := fun s =>
     hashAt_tableOf (held_tableOf (withTable_held s vs w)).2.1
   have hH := w.mgf.mem

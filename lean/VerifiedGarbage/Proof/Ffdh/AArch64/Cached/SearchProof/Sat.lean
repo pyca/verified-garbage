@@ -1262,7 +1262,7 @@ private theorem key_control (i : Nat) (hi : i<3) : keySat.mem.readW (0x4000+BitV
  have small : ∀i<3,((0x4000 : Addr)+BitVec.ofNat 64 (8*i)).toNat+8≤0x100000 :=by decide
  exact small i hi
 
-theorem key_sat {S : Nat} (hS : S=64 ∨ S=80) : ∃s,(Spec.Ffdh.cachedKeySearchContract abi S).pre s :=by
+theorem key_sat {S : Nat} (hS : S=64 ∨ S=96) : ∃s,(Spec.Ffdh.cachedKeySearchContract abi S).pre s :=by
  refine ⟨keySat,?_⟩
  rcases hS with rfl | rfl
  all_goals

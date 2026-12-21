@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sm4.AArch64.Serial.Core
 public import VerifiedGarbage.Impl.CallLink.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
@@ -76,17 +77,20 @@ def expandKeyCall : Prog isa := CallLink.AArch64.viaReg .x13 "vg_sm4_expand_key_
 
 namespace Fn
 
-/-- `vg_sm4_expand_key` as emitted: `expandKeyCall`, then its cleanup, which
+/-- `vg_sm4_expand_key`, before its frame: `expandKeyCall`, then its cleanup, which
 clears the registers it writes that the calling convention does not preserve
 (`Impl.Scrub.AArch64.scrubAll`; it has no result and uses no stack), so
 that it returns without secret residue. -/
-def expandKey : Prog isa :=
+def expandKey.body : Prog isa :=
   Scrub.AArch64.scrubAll 0 0
     ⟨[.x1, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x15, .x16, .x17],
      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24,
       .v25, .v26, .v27, .v28, .v29, .v30, .v31],
      []⟩
     Serial.expandKeyCall
+
+/-- `vg_sm4_expand_key` as emitted, in its frame. -/
+def expandKey : Prog isa := Frame.AArch64.framed (Frame.AArch64.recordCalls 1 expandKey.body)
 
 end Fn
 

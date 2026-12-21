@@ -151,7 +151,7 @@ theorem decryptP_scrubbed (c : Proof.Rsa.AArch64.CrtImpl) :
     VerifiedScrubbed target (Impl.RsaOaep.AArch64.Fn.decryptP hashes c.toCrt)
       (Spec.RsaOaep.decryptPrecomputedMdTablesContract
         (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables variants), ("mgf1", tables variants)])
-        (3536 + 16 * 3)) 32 := by
+        (3536 + 16 * 4)) 32 := by
   have hf := decrypt_tfill variants_mdUp c
   rw [fnsOf_hashes] at hf
   obtain ⟨hdit, ht, hd⟩ := table_depth_of_tfill (d := 221) hf (fun _ h => mem_tableFns h) (privP_side c) (privP_depth c)
@@ -159,7 +159,7 @@ theorem decryptP_scrubbed (c : Proof.Rsa.AArch64.CrtImpl) :
   have hv := decP_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 3536)
-  exact recordedT (d := 3) .abi (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (verifiedScrubbedOfTC (W := 3536) hv (decryptOk _ _) (by decide)
+  exact recordedT (d := 4) .abi (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (verifiedScrubbedOfTC (W := 3536) hv (decryptOk _ _) (by decide)
     hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
     (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; decP_sat hw variants_ok.2.1)
 
@@ -168,7 +168,7 @@ theorem encrypt_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
     VerifiedScrubbed target (Impl.RsaOaep.AArch64.Fn.encrypt hashes c.name c.code)
       (Spec.RsaOaep.encryptMdTablesContract
         (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables variants), ("mgf1", tables variants)])
-        (304 + 16 * 1)) 32 := by
+        (304 + 16 * 2)) 32 := by
   have hf := encrypt_tfill variants_mdUp c
   rw [fnsOf_hashes] at hf
   obtain ⟨hdit, ht, hd⟩ := table_depth_of_tfill (a := .call c.name c.code) (da := 0) (d := 19) hf
@@ -176,7 +176,7 @@ theorem encrypt_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
   have hv := enc_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 304)
-  exact recordedT (d := 1) .abi (Proof.RsaOaep.encryptMdTables_local _) (verifiedScrubbedOfTC (W := 304) hv (encryptOk _ _) (by decide)
+  exact recordedT (d := 2) .abi (Proof.RsaOaep.encryptMdTables_local _) (verifiedScrubbedOfTC (W := 304) hv (encryptOk _ _) (by decide)
     hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
     (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; enc_sat hw variants_ok.2.1)
 

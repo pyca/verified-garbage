@@ -45,17 +45,18 @@ pub(crate) unsafe extern "C" fn vg_sm4_expand_key_sm4(key: *const [u8; 16], sche
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
-        r".inst 0x910003cd
+        r".inst 0xa9bf7bfd,0x910003fd,0x910003cd
 bl {vg_sm4_expand_key_core}
 .inst 0x910001be,0xd2800001,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b
 .inst 0xd280000c,0xd280000d,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
 .inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
 .inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
-.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
     )

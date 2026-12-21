@@ -11,9 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_prevalidated() {
     core::arch::naked_asm!(
-        r".inst 0xf94007eb,0xd280000c,0xf900956c,0xf900a160,0xf9008162,0xf900a564,0xf9009965,0xf900a966
-.inst 0xf9009d67,0xf94003ec,0xf900ad6c,0xf9408163,0xf940a56c,0x8b0c0063,0xf9008563,0xf940a96d
-.inst 0x8b0d0063,0xf9008963,0x8b0c0063,0xf9008d63,0x8b0c0063,0xf9009163,0x91000160,0x4e181fde
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9400feb,0xd280000c,0xf900956c,0xf900a160,0xf9008162,0xf900a564
+.inst 0xf9009965,0xf900a966,0xf9009d67,0xf9400bec,0xf900ad6c,0xf9408163,0xf940a56c,0x8b0c0063
+.inst 0xf9008563,0xf940a96d,0x8b0d0063,0xf9008963,0x8b0c0063,0xf9008d63,0x8b0c0063,0xf9009163
+.inst 0x91000160,0x4e181fde
 bl {vg_dsa_domain_shape}
 .inst 0x4e183fde
 cbz x3, 20f
@@ -147,7 +148,7 @@ b 21f
 cbnz x2, 222b
 .inst 0xd2800000
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_domain_shape = sym crate::dsa::vg_dsa_domain_shape::vg_dsa_domain_shape,
         vg_dsa_workspaces = sym crate::dsa::vg_dsa_workspaces::vg_dsa_workspaces,

@@ -42,6 +42,6 @@ def keySearch.body (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa)
 `vg_rsa_prime_search` and `vg_rsa_keygen_key`, then its cleanup over the 416
 bytes of stack it uses. -/
 def keySearch (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (keySearch.body suffix mm rmm))
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 3 (keySearch.body suffix mm rmm))
 
 end VG.Impl.RsaKeyGen.AArch64.Fn

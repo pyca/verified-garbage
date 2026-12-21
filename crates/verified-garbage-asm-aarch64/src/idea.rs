@@ -83,11 +83,11 @@ pub(crate) unsafe extern "C" fn vg_idea_expand_key(key: *const [u8; 16], schedul
 /// * `schedule` must be valid for reads of 104 bytes.
 /// * `inverse` must be valid for reads and writes of 104 bytes.
 /// * `inverse` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `inverse` may wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `inverse` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_invert_key(schedule: *const [u8; 104], inverse: *mut [u8; 104]) {
     core::arch::naked_asm!(
-        r".inst 0xd29fffef,0xb9406005,0x910003ce
+        r".inst 0xa9bf7bfd,0x910003fd,0xd29fffef,0xb9406005,0x910003ce
 bl {vg_idea_inverse}
 .inst 0x910001de,0x91000069,0xb9406004,0xd350fc84,0xd2800003,0xcb040063,0x8a0f0063,0xd370bc63
 .inst 0xaa030129,0xb9406404,0xd2800003,0xcb040063,0x8a0f0063,0xd3607c63,0xaa030129,0xb9406405
@@ -150,7 +150,7 @@ bl {vg_idea_inverse}
 .inst 0xd350fca5,0x910003ce
 bl {vg_idea_inverse}
 .inst 0x910001de,0xd3503c63,0xaa030129,0xf9003029,0xd2800003,0xd2800004,0xd2800005,0xd2800006
-.inst 0xd2800009,0xd280000b,0xd280000c,0xd65f03c0
+.inst 0xd2800009,0xd280000b,0xd280000c,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
     )
@@ -167,11 +167,12 @@ bl {vg_idea_inverse}
 /// * `schedule` must be valid for reads of 104 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_ecb(schedule: *const [u8; 104], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"cbz x2, 20f
+        r".inst 0xa9bf7bfd,0x910003fd
+cbz x2, 20f
 .inst 0xd29fffef
 21:
 .inst 0x4e080fc0
@@ -180,7 +181,7 @@ bl {vg_idea_crypt}
 cbnz x2, 21b
 20:
 .inst 0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a
-.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd65f03c0
+.inst 0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_idea_crypt = sym super::idea::vg_idea_crypt::vg_idea_crypt,
     )

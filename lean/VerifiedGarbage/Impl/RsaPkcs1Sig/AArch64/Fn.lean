@@ -28,7 +28,7 @@ def signPrecomputed.body (c : Crt) : Prog isa :=
 private-key operation: its frame of 1152 bytes over the 3248 of
 `vg_rsa_private_checked_precomputed`. -/
 def signPrecomputed (c : Crt) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 3 (signPrecomputed.body c)
+  Impl.Frame.AArch64.recordCalls 4 (signPrecomputed.body c)
 
 /-- `vg_rsa_pkcs1_verify_precomputed`'s code, cleanup included, without frame records. -/
 def verifyPrecomputed.body (pubName : String) (pub : Prog isa) : Prog isa :=
@@ -38,7 +38,7 @@ def verifyPrecomputed.body (pubName : String) (pub : Prog isa) : Prog isa :=
 `pub`: its frame of 2128 bytes, and the two words of arguments it passes on
 the stack. -/
 def verifyPrecomputed (pubName : String) (pub : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 (verifyPrecomputed.body pubName pub)
+  Impl.Frame.AArch64.recordCalls 2 (verifyPrecomputed.body pubName pub)
 
 /-- `vg_rsa_pkcs1_recover_precomputed`'s code, cleanup included, without frame records. -/
 def recoverPrecomputed.body (pubName : String) (pub : Prog isa) : Prog isa :=
@@ -47,6 +47,6 @@ def recoverPrecomputed.body (pubName : String) (pub : Prog isa) : Prog isa :=
 /-- `vg_rsa_pkcs1_recover_precomputed` calling the public-key operation
 `pub`, with the stack of `verifyPrecomputed`. -/
 def recoverPrecomputed (pubName : String) (pub : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 (recoverPrecomputed.body pubName pub)
+  Impl.Frame.AArch64.recordCalls 2 (recoverPrecomputed.body pubName pub)
 
 end VG.Impl.RsaPkcs1Sig.AArch64.Fn

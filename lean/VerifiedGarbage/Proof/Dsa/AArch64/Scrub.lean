@@ -775,11 +775,11 @@ theorem randomSignPrevalidated.body (v : Backend) :
 /-- `vg_dsa_random_sign_prevalidated`. -/
 theorem randomSignPrevalidated (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.randomSignPrevalidated (prevalidatedSignerName v) v.mul v.stack)
-      (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256 + 16 * 2)) 32 :=
-  recorded (d := 2) .abi (Proof.Dsa.randomSignPrevalidated_local _) (randomSignPrevalidated.body v)
+      (Spec.Dsa.randomSignPrevalidatedContract abi (v.stack + 256 + 16 * 3)) 32 :=
+  recorded (d := 3) .abi (Proof.Dsa.randomSignPrevalidated_local _) (randomSignPrevalidated.body v)
     (recordable_scrubAllC v.randomSignScrub (fun h => absurd h (Nat.succ_ne_zero _)))
     (by
-      have h := random_sign_prevalidated_satisfiable (v.stack + 16 * 2) (by have := lt_of_scrubSide v.randomSignScrub; omega)
+      have h := random_sign_prevalidated_satisfiable (v.stack + 16 * 3) (by have := lt_of_scrubSide v.randomSignScrub; omega)
       rwa [Nat.add_right_comm] at h)
 
 theorem validatePrivateKey.body (v : Backend) :
@@ -793,8 +793,8 @@ theorem validatePrivateKey.body (v : Backend) :
 /-- `vg_dsa_validate_private_key`. -/
 theorem validatePrivateKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePrivateKey v.mul v.stack)
-      (Spec.Dsa.validatePrivateKeyContract abi (v.stack + 16 * 2 + 16)) 32 :=
-  framed_recorded (d := 2) .abi .abi (Proof.Dsa.validatePrivateKey_local _) (validatePrivateKey.body v)
+      (Spec.Dsa.validatePrivateKeyContract abi (v.stack + 16 * 3 + 16)) 32 :=
+  framed_recorded (d := 3) .abi .abi (Proof.Dsa.validatePrivateKey_local _) (validatePrivateKey.body v)
     (recordable_scrubAllC v.validatePrivateScrub (fun _ => tablesCall_of_noIcall v.validatePrivateNoIcall)) (by decide)
     (sat_regsOf [0, 424, 128, 20, 0, 2048] (by decide)
       (by have := lt_of_scrubSide v.validatePrivateScrub; omega) (by decide +kernel) ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
@@ -810,8 +810,8 @@ theorem validatePublicKey.body (v : Backend) :
 /-- `vg_dsa_validate_public_key`. -/
 theorem validatePublicKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.validatePublicKey v.mul v.stack)
-      (Spec.Dsa.validatePublicKeyContract abi (v.stack + 16 * 2 + 16)) 32 :=
-  framed_recorded (d := 2) .abi .abi (Proof.Dsa.validatePublicKey_local _) (validatePublicKey.body v)
+      (Spec.Dsa.validatePublicKeyContract abi (v.stack + 16 * 3 + 16)) 32 :=
+  framed_recorded (d := 3) .abi .abi (Proof.Dsa.validatePublicKey_local _) (validatePublicKey.body v)
     (recordable_scrubAllC v.validateScrub (fun _ => tablesCall_of_noIcall v.validateNoIcall)) (by decide)
     (sat_regsOf [0, 404, 128, 20, 0, 2048] (by decide)
       (by have := lt_of_scrubSide v.validateScrub; omega) (by decide +kernel) ⟨.inl ⟨rfl, rfl⟩, rfl, Nat.le_refl _⟩)
@@ -827,9 +827,9 @@ theorem verifyPrevalidated.body (v : Backend) :
 /-- `vg_dsa_verify_prevalidated`. -/
 theorem verifyPrevalidated (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.verifyPrevalidated v.mul v.stack)
-      (Spec.Dsa.verifyPrevalidatedContract abi (v.stack + 16 * 2)) 32 :=
-  recorded (d := 2) .abi (Proof.Dsa.verifyPrevalidated_local _) (verifyPrevalidated.body v)
-    (recordable_scrubAllC v.prevalidatedScrub (fun _ => tablesCall_of_noIcall v.prevalidatedNoIcall))
+      (Spec.Dsa.verifyPrevalidatedContract abi (v.stack + 16 * 3 + 16)) 32 :=
+  ownRecorded (d := 3) .abi (Proof.Dsa.verifyPrevalidated_local _) (verifyPrevalidated.body v)
+    (recordable_scrubAllC v.prevalidatedScrub (fun _ => tablesCall_of_noIcall v.prevalidatedNoIcall)) v.prevalidatedPlain
     (sat_argsOf (m := fun a => validatedSatKey[(a - 0x10000000000).toNat]?.getD 0) [0, 404, 128, 20, 0, 40, 0, 0, 0, 2048]
       (by have := lt_of_scrubSide v.prevalidatedScrub; omega) (by decide) (by decide +kernel)
       ⟨.inl ⟨rfl, rfl⟩, rfl, rfl, Nat.le_of_ble_eq_true rfl, by
@@ -866,9 +866,9 @@ theorem deriveKey.body (v : Backend) :
 /-- `vg_dsa_derive_key`. -/
 theorem deriveKey (v : Backend) :
     VerifiedScrubbed target (Impl.Dsa.AArch64.Fn.deriveKey v.mul v.stack)
-      (Spec.Dsa.deriveKeyContract abi (v.stack + 16 * 2)) 32 :=
-  recorded (d := 2) .abi (Proof.Dsa.deriveKey_local _) (deriveKey.body v)
-    (recordable_scrubAllC v.deriveScrub (fun _ => tablesCall_of_noIcall v.deriveNoIcall))
+      (Spec.Dsa.deriveKeyContract abi (v.stack + 16 * 3 + 16)) 32 :=
+  ownRecorded (d := 3) .abi (Proof.Dsa.deriveKey_local _) (deriveKey.body v)
+    (recordable_scrubAllC v.deriveScrub (fun _ => tablesCall_of_noIcall v.deriveNoIcall)) v.derivePlain
     (sat_argsOf (m := fun _ => 0) [0, 424, 0, 276, 128, 0, 20, 0, 2048]
       (by have := lt_of_scrubSide v.deriveScrub; omega) (by decide) (by decide +kernel)
       ⟨.inl ⟨rfl, rfl⟩, rfl, rfl, Nat.le_of_ble_eq_true rfl⟩)

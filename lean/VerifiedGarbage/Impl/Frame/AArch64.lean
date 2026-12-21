@@ -60,15 +60,30 @@ def plainI : Instr → Bool
 def plainC : Cond → Bool
   | .zero _ r | .nonzero _ r => !r.isFp
 
-/-- Whether code opens no frame, calls nothing indirectly, and is `plainI`
-in every block, those of the functions it calls included. -/
+/-- Whether an instruction loads an argument passed on the stack (or one the
+function's caller was passed), at an offset with room for 1023 frame records. -/
+def argI : Instr → Bool
+  | .ldrSp t off => !t.isFp && decide (off < 16384)
+  | _ => false
+
+/-- Whether the register an indirect call takes the function's address from is
+not the frame pointer. -/
+def plainT : Instr → Bool
+  | .blr r => !r.isFp
+  | _ => false
+
+/-- Whether code opens no frame, never writes through the stack pointer or takes
+its value, and does not name the frame pointer, in the functions it calls
+included: from another stack pointer it does the same, if what it loads through
+the stack pointer is at offsets that differ as much. -/
 def plain : Prog isa → Bool
-  | .block is => is.all plainI
+  | .block is => is.all fun i => plainI i || argI i
   | .seq a b => plain a && plain b
   | .ite c t e => plainC c && plain t && plain e
   | .loop b c => plainC c && plain b
   | .call _ b => plain b
-  | .frame .. | .icall .. => false
+  | .icall i _ b nx => plainT i && plain b && plain nx
+  | .frame .. => false
 
 /-- Whether code calls a function. -/
 def calls : Prog isa → Bool
@@ -79,26 +94,56 @@ def calls : Prog isa → Bool
   | .frame _ b _ => calls b
   | .call .. | .icall .. => true
 
-/-- `c`, in which each function called saves a frame record (`framed`) if it
-calls another and is `plain`: it runs the same wherever the stack pointer is,
-so one proof serves them all (`Proof/Framework/AArch64/Recorded.lean`). `f`
-does the same to the functions such a function calls. The functions of a table
-of functions stay as they are, as the code that takes one shares it with others,
-and so do those named in `skip`, which code without records calls too. The
-frames are Go's with `go`. -/
-def recordWith (f : Prog isa → Prog isa) (skip : List String := []) (go : Bool := false) : Prog isa → Prog isa
-  | .block is => .block is
-  | .seq a b => .seq (recordWith f skip go a) (recordWith f skip go b)
-  | .ite c t e => .ite c (recordWith f skip go t) (recordWith f skip go e)
-  | .loop b c => .loop (recordWith f skip go b) c
-  | .call n b => .call n (if calls b && plain b && !skip.contains n then framedAs go (f b) else recordWith f skip go b)
-  | .frame i b j => .frame i (recordWith f skip go b) j
-  | .icall i n b nx => .icall i n b (recordWith f skip go nx)
+/-- `i`, run with `j` frame records of 16 bytes between its stack pointer and
+where it was without them. -/
+def shiftI (j : Nat) : Instr → Instr
+  | .ldrSp t off => .ldrSp t (off + 16 * j)
+  | i => i
 
-/-- `recordWith`, up to `d` functions that save a record nested in one another. -/
-def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) (go : Bool := false) : Prog isa :=
-  match d with
-  | 0 => c
-  | d + 1 => recordWith (recordCalls d · skip go) skip go c
+/-- `shiftI` in a block. -/
+def shifted (j : Nat) (is : List Instr) : List Instr := match j with
+  | 0 => is
+  | j + 1 => is.map (shiftI (j + 1))
+
+/-- `c`, run with `j` records between its stack pointer and where it was without
+them, but none of its own. -/
+def recordNone (j : Nat) : Prog isa → Prog isa
+  | .block is => .block (shifted j is)
+  | .seq a b => .seq (recordNone j a) (recordNone j b)
+  | .ite c t e => .ite c (recordNone j t) (recordNone j e)
+  | .loop b c => .loop (recordNone j b) c
+  | .call n b => .call n (recordNone j b)
+  | .frame i b k => .frame i (recordNone j b) k
+  | .icall i n b nx => .icall i n (recordNone j b) (recordNone j nx)
+
+/-- `c`, in which each function called saves a frame record (`framed`) if it
+calls another and is `plain`, by its address or not: one proof serves them all
+(`Proof/Framework/AArch64/Recorded.lean`). `f` does the same to the functions
+such a function calls. `j` is how many records there are between the stack
+pointer and where it was without them, which `f` is given with the record of the
+function it is for: what is loaded from the stack above them, a function's
+arguments, is as much further away. The functions named in `skip` save none,
+which code without records calls too. The frames are Go's with `go`. -/
+def recordWith (f : Nat → Prog isa → Prog isa) (skip : List String := []) (go : Bool := false) (j : Nat := 0) : Prog isa → Prog isa
+  | .block is => .block (shifted j is)
+  | .seq a b => .seq (recordWith f skip go j a) (recordWith f skip go j b)
+  | .ite c t e => .ite c (recordWith f skip go j t) (recordWith f skip go j e)
+  | .loop b c => .loop (recordWith f skip go j b) c
+  | .call n b => .call n (if calls b && plain b && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
+      else recordWith f skip go j b)
+  | .frame i b k => .frame i (recordWith f skip go j b) k
+  | .icall i n b nx => .icall i n (if calls b && plain b && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
+      else recordWith f skip go j b) (recordWith f skip go j nx)
+
+/-- `recordWith`, up to `d` functions that save a record nested in one another,
+from `j` records down. -/
+def recordFrom (skip : List String) (go : Bool) : Nat → Nat → Prog isa → Prog isa
+  | 0, 0 => fun c => c
+  | 0, j + 1 => recordNone (j + 1)
+  | d + 1, j => recordWith (recordFrom skip go d) skip go j
+
+/-- `recordFrom`, from none, or from the function's own (`j := 1`). -/
+def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) (go : Bool := false) (j : Nat := 0) : Prog isa :=
+  recordFrom skip go d j c
 
 end VG.Impl.Frame.AArch64

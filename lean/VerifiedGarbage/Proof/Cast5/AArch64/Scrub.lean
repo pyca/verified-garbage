@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Modes.LocalBlock
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 public import VerifiedGarbage.Spec.Cast5.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Impl.Cast5.AArch64.TblKey
@@ -46,14 +48,21 @@ theorem expandKeyOk :
       rw [Proof.Cast5.scheduleAt_congr (agree_of hb.2.1 (by decide))]
       exact h
 
-/-- `vg_cast5_expand_key` as emitted, cleanup included
-(`Impl.Cast5.AArch64.Tbl.Fn.expandKey`): it meets its contract in constant
+/-- `vg_cast5_expand_key`, cleanup included, before its frame
+(`Impl.Cast5.AArch64.Tbl.Fn.expandKey.body`): it meets its contract in constant
 time and returns without secret residue. What the cleanup needs of the code
 (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
-theorem expandKey :
-    VerifiedScrubbed target Impl.Cast5.AArch64.Tbl.Fn.expandKey (Spec.Cast5.expandKeyContract abi) 0 :=
+theorem expandKey.body :
+    VerifiedScrubbed target Impl.Cast5.AArch64.Tbl.Fn.expandKey.body (Spec.Cast5.expandKeyContract abi) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.expandKeyApi)
     { code := Impl.Cast5.AArch64.Tbl.expandKey, verified := Proof.Cast5.AArch64.Tbl.expandKey_verified } _
     expandKeyOk (by dsimp only; lit_decide)
+
+/-- `vg_cast5_expand_key` as emitted, in its frame. -/
+theorem expandKey :
+    VerifiedScrubbed target Impl.Cast5.AArch64.Tbl.Fn.expandKey (Spec.Cast5.expandKeyContract abi (0 + 16 * 1 + 16)) 0 :=
+  framed_recorded (d := 1) .abi .abi (Proof.Modes.cast5ExpandKey_local _) expandKey.body
+    (recordable_scrubAll (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide)) (by decide)
+    (sat_regsOf [0, 16, 0, 0] (by decide) (by decide) (by decide +kernel) (show Spec.Cast5.validKey _ by unfold Spec.Cast5.validKey; decide +kernel))
 
 end VG.Proof.Cast5.AArch64.Scrub

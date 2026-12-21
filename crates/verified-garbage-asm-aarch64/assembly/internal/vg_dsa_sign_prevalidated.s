@@ -5,7 +5,9 @@
 // gives.
 
 vg_dsa_sign_prevalidated:
-	ldr x11, [sp, #8]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x11, [sp, #24]
 	movz x12, #0, lsl #0
 	str x12, [x11, #296]
 	str x0, [x11, #320]
@@ -14,7 +16,7 @@ vg_dsa_sign_prevalidated:
 	str x5, [x11, #304]
 	str x6, [x11, #336]
 	str x7, [x11, #312]
-	ldr x12, [sp, #0]
+	ldr x12, [sp, #16]
 	str x12, [x11, #344]
 	ldr x3, [x11, #256]
 	ldr x12, [x11, #328]
@@ -444,5 +446,6 @@ vg_dsa_sign_prevalidated:
 	cbnz x2, 222b
 	movz x0, #0, lsl #0
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

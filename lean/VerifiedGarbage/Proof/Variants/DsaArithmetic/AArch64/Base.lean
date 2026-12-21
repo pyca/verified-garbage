@@ -562,7 +562,9 @@ theorem scrubs :
     Scrub.noIcall (Prevalidated.validate Mont.calledProductEight.mm) = true ∧
     Scrub.noIcall (PrevalidatedSign.validate Mont.calledProductEight.mm) = true ∧
     Scrub.noIcall (Prevalidated.verify Mont.calledProductEight.mm) = true ∧
-    Scrub.noIcall (Generate.deriveKey Mont.calledProductEight.mm) = true := by
+    Scrub.noIcall (Generate.deriveKey Mont.calledProductEight.mm) = true ∧
+    Impl.Frame.AArch64.plain (Impl.Scrub.AArch64.scrubAllC 0 32 Fn.clear (Prevalidated.verify Mont.calledProductEight.mm)) = true ∧
+    Impl.Frame.AArch64.plain (Impl.Scrub.AArch64.scrubAllC 0 32 Fn.clear (Generate.deriveKey Mont.calledProductEight.mm)) = true := by
   lit_decide
 
 def variant : Backend where
@@ -604,6 +606,8 @@ def variant : Backend where
   validateNoIcall := scrubs.2.2.2.2.2.2.1
   validatePrivateNoIcall := scrubs.2.2.2.2.2.2.2.1
   prevalidatedNoIcall := scrubs.2.2.2.2.2.2.2.2.1
-  deriveNoIcall := scrubs.2.2.2.2.2.2.2.2.2
+  deriveNoIcall := scrubs.2.2.2.2.2.2.2.2.2.1
+  prevalidatedPlain := scrubs.2.2.2.2.2.2.2.2.2.2.1
+  derivePlain := scrubs.2.2.2.2.2.2.2.2.2.2.2
 
 end VG.Proof.Variants.DsaArithmetic.AArch64.Base

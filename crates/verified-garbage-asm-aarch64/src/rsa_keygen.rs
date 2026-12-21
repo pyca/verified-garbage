@@ -30,11 +30,10 @@ cbnz x3, 21b
 .inst 0xca0f0130,0xeb100230,0x9a8520c5,0xd371c086,0x8b0400c6,0xd37be887,0xd2800088,0xdac00d2b
 .inst 0xd280002f,0xca0f01b0,0xeb100230,0x9a9120a5,0x9a912084,0x9a9120c6,0x9a9120e7,0x9a912108
 .inst 0x9a91216b,0xf9000005,0xf9000404,0xf9000806,0xf9000c07,0xf9001011,0xf9001408,0xf900180b
-.inst 0x910001a0,0x910003c9
-bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x910001a0,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
+.inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
+.inst 0xd2800011,0xea01003f,0x11000000,0xd65f03c0
 .p2align 6",
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -57,7 +56,7 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `32 * state[1] + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets, and `rand` and `key` hold secrets; the caller must destroy them after use.
 /// * `key`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 480 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 7]) -> u32 {
     core::arch::naked_asm!(

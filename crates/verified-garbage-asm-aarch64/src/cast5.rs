@@ -17,11 +17,11 @@
 /// * `key_len` must be in 5..=16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `schedule` and `scratch` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `key`, `schedule` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `schedule` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 128], scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd2800009,0xf9000869,0xf9000c69,0x91004064
+        r".inst 0xa9bf7bfd,0x910003fd,0xd2800009,0xf9000869,0xf9000c69,0x91004064
 20:
 .inst 0x39400009,0x39000089,0x91000400,0x91000484,0xd1000421
 cbnz x1, 20b
@@ -110,7 +110,7 @@ cbnz x1, 21b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cast5_key_sboxes = sym super::cast5::vg_cast5_key_sboxes::vg_cast5_key_sboxes,
     )
@@ -130,13 +130,13 @@ cbnz x1, 21b
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_encrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0x91000030,0x91000041,0x91000062,0x91000083,0x3d802068,0x3d802469,0x3d80286a,0x3d802c6b
-.inst 0x3d80306c,0x3d80346d,0x3d80386e,0x3d803c6f,0xd2800806,0x4e010cc2,0xd2801006,0x4e010cc3
-.inst 0xd344fc48
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000030,0x91000041,0x91000062,0x91000083,0x3d802068,0x3d802469
+.inst 0x3d80286a,0x3d802c6b,0x3d80306c,0x3d80346d,0x3d80386e,0x3d803c6f,0xd2800806,0x4e010cc2
+.inst 0xd2801006,0x4e010cc3,0xd344fc48
 cbz x8, 20f
 21:
 .inst 0x91000024,0x910003ca,0x9100020e,0xd2800007
@@ -161,7 +161,7 @@ cbnz x13, 24b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0xea0600df
 .inst 0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd,0x4e181cce,0x4e181ccf
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cast5_batch = sym super::cast5::vg_cast5_batch::vg_cast5_batch,
     )
@@ -181,13 +181,13 @@ cbnz x13, 24b
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_decrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r".inst 0x91000030,0x91000041,0x91000062,0x91000083,0x3d802068,0x3d802469,0x3d80286a,0x3d802c6b
-.inst 0x3d80306c,0x3d80346d,0x3d80386e,0x3d803c6f,0xd2800806,0x4e010cc2,0xd2801006,0x4e010cc3
-.inst 0xd344fc48
+        r".inst 0xa9bf7bfd,0x910003fd,0x91000030,0x91000041,0x91000062,0x91000083,0x3d802068,0x3d802469
+.inst 0x3d80286a,0x3d802c6b,0x3d80306c,0x3d80346d,0x3d80386e,0x3d803c6f,0xd2800806,0x4e010cc2
+.inst 0xd2801006,0x4e010cc3,0xd344fc48
 cbz x8, 20f
 21:
 .inst 0x91000024,0x910003ca,0x9100020e,0xd2800027
@@ -212,7 +212,7 @@ cbnz x13, 24b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0xea0600df
 .inst 0x4e181cc8,0x4e181cc9,0x4e181cca,0x4e181ccb,0x4e181ccc,0x4e181ccd,0x4e181cce,0x4e181ccf
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_cast5_batch = sym super::cast5::vg_cast5_batch::vg_cast5_batch,
     )

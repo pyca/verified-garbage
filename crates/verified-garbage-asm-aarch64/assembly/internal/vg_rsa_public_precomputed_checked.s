@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_public_precomputed_checked:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x16, #65535, lsl #0
 	movk x16, #65535, lsl #16
 	movk x16, #3, lsl #32
@@ -33,7 +35,7 @@ vg_rsa_public_precomputed_checked:
 	and x9, x13, x14
 	and x9, x9, x12
 	cbz x9, 21f
-	ldr x8, [sp, #0]
+	ldr x8, [sp, #16]
 	str x0, [x8, #128]
 	str x2, [x8, #136]
 	str x1, [x8, #144]
@@ -602,5 +604,6 @@ vg_rsa_public_precomputed_checked:
 	cbnz x11, 257b
 	movz x0, #0, lsl #0
 22:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -129,9 +129,13 @@ its registers cleared and its 64 bytes of stack zeroed. -/
 def encryptFinal (b : VG.Impl.Aes.AArch64.Blocks) (sfx : String) : Prog AArch64.isa :=
   Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (encryptFinal.body b sfx))
 
+/-- The code of `decrypt`, cleanup included, before its frame. -/
+def decrypt.body (whole : Prog isa) : Prog isa := scrubOf 0 0 whole
+
 /-- `vg_aes_cfb128_decrypt`: `whole`, the code of an implementation of its
-whole blocks, its registers cleared; it uses no stack. -/
-def decrypt (whole : Prog isa) : Prog isa := scrubOf 0 0 whole
+whole blocks, its registers cleared; it uses no stack but its frame. -/
+def decrypt (whole : Prog isa) : Prog isa :=
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (decrypt.body whole))
 
 /-- The code of `decryptFinal`, cleanup included, before its frame. -/
 def decryptFinal.body (b : Blocks) (sfx : String) (whole : Prog isa) : Prog isa :=

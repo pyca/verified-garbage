@@ -58,6 +58,6 @@ def exchangeP521Neon : Prog AArch64.isa :=
 /-- `exchangeP521` as Go's: in a frame of Go's, with one too in the functions it calls that call
 others. -/
 def exchangeP521.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 3 exchangeP521.body (go := true))
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 3 exchangeP521.body (go := true) (j := 1))
 
 end VG.Impl.Ecdh.AArch64.Fn

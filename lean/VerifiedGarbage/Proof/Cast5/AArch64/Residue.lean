@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Modes.LocalBlock
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 public import VerifiedGarbage.Impl.Cast5.AArch64.Fn
 public import VerifiedGarbage.Impl.Cast5.AArch64.Tbl
 public import VerifiedGarbage.Impl.Scrub.AArch64
@@ -822,8 +824,8 @@ open VG VG.AArch64
 /-- `c`, then the clears of what both directions leave. -/
 abbrev ecbCleared (c : Prog isa) : Prog isa := Impl.Cast5.AArch64.Fn.ecbCleared c
 
-abbrev ecbEncryptCleared : Prog isa := Impl.Cast5.AArch64.Fn.ecbEncrypt
-abbrev ecbDecryptCleared : Prog isa := Impl.Cast5.AArch64.Fn.ecbDecrypt
+abbrev ecbEncryptCleared : Prog isa := Impl.Cast5.AArch64.Fn.ecbEncrypt.body
+abbrev ecbDecryptCleared : Prog isa := Impl.Cast5.AArch64.Fn.ecbDecrypt.body
 
 theorem ecbEncryptCleared_verified :
     Verified AArch64.target ecbEncryptCleared (Spec.Cast5.ecbEncryptContract AArch64.abi) :=
@@ -846,21 +848,39 @@ theorem ecbDecryptCleared_noResidue :
   RTaintCalls.noResidue_of_verified ecbDecryptCleared_verified ⟨_, by taint_decide_ct⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ecbEncrypt
+without secret residue, before it is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ecbEncrypt.body
       (Spec.Cast5.ecbEncryptContract AArch64.abi) 0 :=
   ⟨Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_verified,
     Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ecbDecrypt
+without secret residue, before it is put in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ecbDecrypt.body
       (Spec.Cast5.ecbDecryptContract AArch64.abi) 0 :=
   ⟨Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_verified,
     Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `ecbEncryptCleared_scrubbed.body`, in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbEncryptCleared_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ecbEncrypt
+      (Spec.Cast5.ecbEncryptContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.cast5Ecb_local _ .encrypt) Tbl.ecbEncryptCleared_scrubbed.body
+    (by lit_decide) (by decide) (AArch64.sat_regsOf (sig := Spec.Cast5.ecbSig) (pre := Spec.Cast5.ecbPre 64) (post := Spec.Cast5.ecbPost .encrypt 64)
+      (leak := none) [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (show _ ∨ _ from .inr rfl))
+
+/-- `ecbDecryptCleared_scrubbed.body`, in its frame. -/
+theorem _root_.VG.Proof.Cast5.AArch64.Tbl.ecbDecryptCleared_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Cast5.AArch64.Fn.ecbDecrypt
+      (Spec.Cast5.ecbDecryptContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.cast5Ecb_local _ .decrypt) Tbl.ecbDecryptCleared_scrubbed.body
+    (by lit_decide) (by decide) (AArch64.sat_regsOf (sig := Spec.Cast5.ecbSig) (pre := Spec.Cast5.ecbPre 64) (post := Spec.Cast5.ecbPost .decrypt 64)
+      (leak := none) [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (show _ ∨ _ from .inr rfl))
 
 end VG.Proof.Cast5.AArch64.Tbl

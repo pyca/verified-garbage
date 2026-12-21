@@ -124,12 +124,12 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n`, `p`, `q` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94003e8,0xf9004100,0xf9004502,0xf9004903,0xf9005500,0xf9004d04,0xf9005105,0xf9005d06
-.inst 0xf9006107,0xf9006504,0xf9006d06,0xf9007100,0xd2800009,0x9100000a
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9400be8,0xf9004100,0xf9004502,0xf9004903,0xf9005500,0xf9004d04
+.inst 0xf9005105,0xf9005d06,0xf9006107,0xf9006504,0xf9006d06,0xf9007100,0xd2800009,0x9100000a
 20:
 .inst 0xf9000149,0x9100214a,0xd1000421
 cbnz x1, 20b
@@ -323,7 +323,7 @@ b 22f
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f
-.inst 0xea01003f,0x11000000,0xd65f03c0
+.inst 0xea01003f,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mont_r2_pub = sym super::ffdh::vg_mont_r2_pub::vg_mont_r2_pub,
         vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
@@ -356,15 +356,15 @@ b 22f
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `dp`, `dq`, `qinv` and `scratch` must not overlap each other, `n`, `p`, `q`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf9401be8,0xf9004100,0xf9005501,0xf9004d02,0xf9005d03,0xf9005104,0xf9004506,0xf9004907
-.inst 0xf94003e9,0xf9006109,0xf9400be9,0xf9006509,0xf94013e9,0xf9006909,0xf94017e9,0xf9006d09
-.inst 0x91000100,0x910000c2,0x910000e3,0x39400045,0xd1000466,0x8b060046,0x394000c6,0xd2800007
-.inst 0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6,0xd101006b,0xd378dd6b,0x8b05016b,0xd280100c
-.inst 0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
+        r".inst 0xa9bf7bfd,0x910003fd,0xf94023e8,0xf9004100,0xf9005501,0xf9004d02,0xf9005d03,0xf9005104
+.inst 0xf9004506,0xf9004907,0xf9400be9,0xf9006109,0xf94013e9,0xf9006509,0xf9401be9,0xf9006909
+.inst 0xf9401fe9,0xf9006d09,0x91000100,0x910000c2,0x910000e3,0x39400045,0xd1000466,0x8b060046
+.inst 0x394000c6,0xd2800007,0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6,0xd101006b,0xd378dd6b
+.inst 0x8b05016b,0xd280100c,0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
 cbz x9, 20f
 .inst 0xf9404803,0x91001c6c,0xd343fd8c,0xf900180c,0x91000983,0xd37df063,0x91040004,0xf9002004
 .inst 0x8b030084,0xf9002404,0x8b030084,0xf9002804,0x8b030084,0xf9002c04,0x8b030084,0xf9003004
@@ -806,7 +806,7 @@ cbnz x2, 292b
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_inverse_batches = sym super::rsa::vg_rsa_inverse_batches::vg_rsa_inverse_batches,
         vg_rsa_crt_divmod = sym super::rsa::vg_rsa_crt_divmod::vg_rsa_crt_divmod,
@@ -836,14 +836,15 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `p`, `q` and `scratch` must not overlap each other, `n`, `e`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0x4e081fdb,0xf9400be8,0xf9004100,0xf9005502,0xf9004504,0xf9004905,0xf9004d06,0xf9005107
-.inst 0xf94003e9,0xf9005d09,0xf94007e9,0xf9006109,0x91000100,0x91000082,0x910000a3,0x39400045
-.inst 0xd1000466,0x8b060046,0x394000c6,0xd2800007,0xd2800028,0xeb0800aa,0x9a87210a,0x8a0800c6
-.inst 0xd101006b,0xd378dd6b,0x8b05016b,0xd280100c,0xeb0c016c,0x9a87210b,0x8a060149,0x8a0b0129
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081fdb,0xf94013e8,0xf9004100,0xf9005502,0xf9004504,0xf9004905
+.inst 0xf9004d06,0xf9005107,0xf9400be9,0xf9005d09,0xf9400fe9,0xf9006109,0x91000100,0x91000082
+.inst 0x910000a3,0x39400045,0xd1000466,0x8b060046,0x394000c6,0xd2800007,0xd2800028,0xeb0800aa
+.inst 0x9a87210a,0x8a0800c6,0xd101006b,0xd378dd6b,0x8b05016b,0xd280100c,0xeb0c016c,0x9a87210b
+.inst 0x8a060149,0x8a0b0129
 cbz x9, 20f
 .inst 0xf9404803,0x91001c6c,0xd343fd8c,0xf900180c,0x91000983,0xd37df063,0x91040004,0xf9002004
 .inst 0x8b030084,0xf9002404,0x8b030084,0xf9002804,0x8b030084,0xf9002c04,0x8b030084,0xf9003004
@@ -2082,7 +2083,7 @@ cbnz x2, 2179b
 21:
 .inst 0x4e083f7e,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_set_narrow = sym super::rsa::vg_rsa_set_narrow::vg_rsa_set_narrow,
         vg_rsa_zero_0 = sym super::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
@@ -2146,14 +2147,14 @@ bl {vg_clear_regs}
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94023e8,0xf9004500,0xf9004901,0xf9004d02,0xf9005103,0xf9004104,0xf9005505,0xf9005d06
-.inst 0xf9006107,0xf94003e9,0xf9006509,0xf94007e9,0xf9006909,0xf9400be9,0xf9006d09,0xf94013e9
-.inst 0xf9007509,0xf9401be9,0xf9007909,0x91000100,0x91000044,0x91000065,0xd29ffff0,0xf2bffff0
-.inst 0xf2c00070,0xd2800011,0xd280002f,0xd280000a,0xd280000b
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9402be8,0xf9004500,0xf9004901,0xf9004d02,0xf9005103,0xf9004104
+.inst 0xf9005505,0xf9005d06,0xf9006107,0xf9400be9,0xf9006509,0xf9400fe9,0xf9006909,0xf94013e9
+.inst 0xf9006d09,0xf9401be9,0xf9007509,0xf94023e9,0xf9007909,0x91000100,0x91000044,0x91000065
+.inst 0xd29ffff0,0xf2bffff0,0xf2c00070,0xd2800011,0xd280002f,0xd280000a,0xd280000b
 20:
 .inst 0xd378dd4a,0x8b0b008c,0x3940018c,0x8b0c014a,0xd361fd4d,0xab1101ad,0x9a90014a,0x9100056b
 .inst 0xcb0b00ae
@@ -2687,7 +2688,7 @@ b 22f
 22:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_rsa_check_mul_e = sym super::rsa::vg_rsa_check_mul_e::vg_rsa_check_mul_e,
         vg_rsa_check_wdiv = sym super::rsa::vg_rsa_check_wdiv::vg_rsa_check_wdiv,

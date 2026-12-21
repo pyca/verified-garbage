@@ -70,15 +70,15 @@ pub const VG_AES_CFB128_DECRYPT_AES_SCRATCH_WRITTEN: usize = 0;
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_aes(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r".inst 0x9100004b,0x91000062,0x91000083,0x910000a4,0x3dc0017f,0x3dc00010,0x3dc00411,0x3dc00812
-.inst 0x3dc00c13,0x3dc01014,0x3dc01415,0x3dc01816,0x3dc01c17,0x3dc02018,0x3dc02419,0x3dc0281a
-.inst 0x3dc02c1b,0x3dc0301c,0xd37cec29,0x8b090009,0x3dc0013e,0xd1002826,0xd1003027,0xd343fc6d
-.inst 0xd1004129,0x3dc0013d,0xd1002069,0xd37ffd2d
+        r".inst 0xa9bf7bfd,0x910003fd,0x9100004b,0x91000062,0x91000083,0x910000a4,0x3dc0017f,0x3dc00010
+.inst 0x3dc00411,0x3dc00812,0x3dc00c13,0x3dc01014,0x3dc01415,0x3dc01816,0x3dc01c17,0x3dc02018
+.inst 0x3dc02419,0x3dc0281a,0x3dc02c1b,0x3dc0301c,0xd37cec29,0x8b090009,0x3dc0013e,0xd1002826
+.inst 0xd1003027,0xd343fc6d,0xd1004129,0x3dc0013d,0xd1002069,0xd37ffd2d
 cbnz x13, 20f
 .p2align 4
 21:
@@ -163,7 +163,7 @@ cbnz x3, 28b
 .inst 0xd280000d,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406
 .inst 0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416
 .inst 0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e
-.inst 0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
+.inst 0x6f00e41f,0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
     )
 }
@@ -321,11 +321,11 @@ cbnz x23, 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r".inst 0xd1000486
+        r".inst 0xa9bf7bfd,0x910003fd,0xd1000486
 cbz x6, 20f
 cbz x4, 22f
 .inst 0xd280a006,0xf2a1e146,0xf2c12086,0xf2e061c6,0xd281a107,0xf2a0e047,0xf2c02187,0xf2e160c7
@@ -454,7 +454,7 @@ cbnz x1, 235b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd65f03c0
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_aes_neon_encrypt8 = sym super::aes::vg_aes_neon_encrypt8::vg_aes_neon_encrypt8,
         VG_AES_VPERM = sym super::consts::VG_AES_VPERM,

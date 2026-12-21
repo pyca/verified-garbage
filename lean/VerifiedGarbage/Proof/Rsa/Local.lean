@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Spec.Rsa.PrivatePrecompute
+public import VerifiedGarbage.Spec.Rsa.RecoverDet
 
 -- separate module: the same facts serve every architecture
 
@@ -26,6 +27,14 @@ theorem privatePrecompute_local {M : ISA} (A : Abi M) :
 theorem crtValues_local {M : ISA} (A : Abi M) :
     LocalContract A Spec.Rsa.crtValuesSig fun n => Spec.Rsa.crtValuesContract A n := by
   entry_local [Spec.Rsa.crtValuesSig]
+
+theorem recoverPrimesDet_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Rsa.recoverPrimesDetSig fun n => Spec.Rsa.recoverPrimesDetContract A n := by
+  entry_local [Spec.Rsa.recoverPrimesDetSig]
+
+theorem checkKey_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Rsa.checkKeySig fun n => Spec.Rsa.checkKeyContract A n := by
+  entry_local [Spec.Rsa.checkKeySig]
 
 theorem keySearchAsked_local {M : ISA} (A : Abi M) :
     LocalContract A Spec.RsaKeyGen.keySearchSig fun n => RsaKeyGen.keySearchAskedContract A n := by

@@ -46,7 +46,7 @@ def signCP.body (hs : List Hash) (c : Crt) : Prog isa :=
 private-key operation: its frame of 336 bytes over the 3248 of
 `vg_rsa_private_checked_precomputed`. -/
 def signCP (hs : List Hash) (c : Crt) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 3 (signCP.body hs c)
+  Impl.Frame.AArch64.recordCalls 4 (signCP.body hs c)
 
 /-- `vg_rsa_pss_verify_precomputed`'s code, cleanup included, without frame records. -/
 def verifyC.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
@@ -55,6 +55,6 @@ def verifyC.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa
 /-- `vg_rsa_pss_verify_precomputed`, calling the public-key operation `pub`:
 its frame of 336 bytes over the 624 its callees use. -/
 def verifyC (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 (verifyC.body hs pubName pub)
+  Impl.Frame.AArch64.recordCalls 2 (verifyC.body hs pubName pub)
 
 end VG.Impl.RsaPss.AArch64.Fn

@@ -6,17 +6,35 @@ public import VerifiedGarbage.Proof.Camellia.Scratch
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Spec.Camellia.Ctr
 public import VerifiedGarbage.Spec.Camellia.CtrFinal
+public import VerifiedGarbage.Spec.Cast5.Contract
+public import VerifiedGarbage.Spec.Idea.Contract
 public import VerifiedGarbage.Spec.Seed.Cbc
 public import VerifiedGarbage.Spec.Seed.Cfb
 public import VerifiedGarbage.Spec.Seed.Contract
+public import VerifiedGarbage.Spec.Sm4.Contract
 
 /-!
-# SEED and Camellia: the contracts read the memory on entry only within the buffers
+# SEED, Camellia, CAST5, IDEA and SM4: the contracts read the memory on entry only within the buffers
 -/
 
 @[expose] public section
 
 namespace VG.Proof.Modes
+
+theorem cast5ExpandKey_local {M : ISA} (A : Abi M) : LocalContract A Spec.Cast5.expandKeySig fun n => Spec.Cast5.expandKeyContract A n := by
+  entry_local [Spec.Cast5.expandKeySig]
+
+theorem cast5Ecb_local {M : ISA} (A : Abi M) (d : Spec.Cast5.Direction) : LocalContract A Spec.Cast5.ecbSig fun n => Spec.Cast5.ecbContract A d n := by
+  entry_local [Spec.Cast5.ecbSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem ideaInvertKey_local {M : ISA} (A : Abi M) : LocalContract A Spec.Idea.invertKeySig fun n => Spec.Idea.invertKeyContract A n := by
+  entry_local [Spec.Idea.invertKeySig]
+
+theorem ideaEcb_local {M : ISA} (A : Abi M) : LocalContract A Spec.Idea.ecbSig fun n => Spec.Idea.ecbContract A n := by
+  entry_local [Spec.Idea.ecbSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem sm4ExpandKey_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.expandKeySig fun n => Spec.Sm4.expandKeyContract A n := by
+  entry_local [Spec.Sm4.expandKeySig]
 
 theorem seedEcb_local {M : ISA} (A : Abi M) (d : Spec.Seed.Direction) : LocalContract A Spec.Seed.ecbSig fun n => Spec.Seed.ecbContract A d n := by
   entry_local [Spec.Seed.ecbSig, List.length_take, List.length_drop, List.length_map, List.length_range]

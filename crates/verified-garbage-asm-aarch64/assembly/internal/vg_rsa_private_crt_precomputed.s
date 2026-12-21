@@ -5,22 +5,24 @@
 // gives.
 
 vg_rsa_private_crt_precomputed:
-	ldr x8, [sp, #64]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #80]
 	str x0, [x8, #128]
 	str x2, [x8, #136]
 	str x3, [x8, #144]
 	str x4, [x8, #168]
 	str x6, [x8, #152]
 	str x7, [x8, #160]
-	ldr x9, [sp, #0]
-	str x9, [x8, #184]
-	ldr x9, [sp, #8]
-	str x9, [x8, #192]
 	ldr x9, [sp, #16]
-	str x9, [x8, #200]
+	str x9, [x8, #184]
+	ldr x9, [sp, #24]
+	str x9, [x8, #192]
 	ldr x9, [sp, #32]
-	str x9, [x8, #216]
+	str x9, [x8, #200]
 	ldr x9, [sp, #48]
+	str x9, [x8, #216]
+	ldr x9, [sp, #64]
 	str x9, [x8, #224]
 	add x0, x8, #0
 	ldrb w5, [x2, #0]
@@ -1727,5 +1729,6 @@ vg_rsa_private_crt_precomputed:
 	cbnz x2, 2129b
 	movz x0, #0, lsl #0
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -85,5 +85,8 @@ structure Backend where
   validatePrivateNoIcall : Scrub.noIcall (PrevalidatedSign.validate mul) = true
   prevalidatedNoIcall : Scrub.noIcall (Prevalidated.verify mul) = true
   deriveNoIcall : Scrub.noIcall (Generate.deriveKey mul) = true
+  /-- Those with arguments on the stack, cleanup included, may run below a frame record. -/
+  prevalidatedPlain : Impl.Frame.AArch64.plain (Impl.Scrub.AArch64.scrubAllC stack 32 Fn.clear (Prevalidated.verify mul)) = true
+  derivePlain : Impl.Frame.AArch64.plain (Impl.Scrub.AArch64.scrubAllC stack 32 Fn.clear (Generate.deriveKey mul)) = true
 
 end VG.Proof.Dsa.AArch64

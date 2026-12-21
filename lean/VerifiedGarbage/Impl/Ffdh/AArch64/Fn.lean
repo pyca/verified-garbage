@@ -61,7 +61,7 @@ def cachedKeySearch.body : Prog isa :=
 /-- `vg_ffdh_generate_key_search_cached`, calling
 `vg_ffdh_generate_key_cached`. -/
 def cachedKeySearch : Prog isa :=
-  Frame.AArch64.recordCalls 1 cachedKeySearch.body
+  Frame.AArch64.recordCalls 2 cachedKeySearch.body
 
 /-- `vg_ffdh_check_public`'s code, cleanup included, without frame records. -/
 def checkPublic.body : Prog isa :=
@@ -85,7 +85,7 @@ def exchange.body : Prog isa :=
 
 /-- `vg_ffdh_exchange`. -/
 def exchange : Prog isa :=
-  Frame.AArch64.recordCalls 3 exchange.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 3 exchange.body (j := 1))
 
 /-- `vg_ffdh_check_private`'s code, cleanup included, without frame records. -/
 def checkPrivate.body : Prog isa :=
@@ -93,7 +93,7 @@ def checkPrivate.body : Prog isa :=
 
 /-- `vg_ffdh_check_private`. -/
 def checkPrivate : Prog isa :=
-  Frame.AArch64.recordCalls 3 checkPrivate.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 3 checkPrivate.body (j := 1))
 
 /-- `vg_ffdh_derive_public`'s code, cleanup included, without frame records. -/
 def derivePublic.body : Prog isa :=
@@ -101,7 +101,7 @@ def derivePublic.body : Prog isa :=
 
 /-- `vg_ffdh_derive_public`. -/
 def derivePublic : Prog isa :=
-  Frame.AArch64.recordCalls 3 derivePublic.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 3 derivePublic.body (j := 1))
 
 /-- `vg_ffdh_parameter_candidate_sieved`: its own arithmetic with the
 multiplication `mm`, calling the shared round `vg_miller_rabin_round`, whose

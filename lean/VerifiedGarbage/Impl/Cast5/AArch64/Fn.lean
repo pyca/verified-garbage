@@ -117,8 +117,16 @@ def ecbCleared (c : Prog isa) : Prog isa :=
     [.v0, .v1, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25,
      .v26, .v27] (some .x6) .x6 [.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15] c
 
-def ecbDecrypt : Prog isa := ecbCleared Impl.Cast5.AArch64.Tbl.ecbDecrypt
+/-- The code of `ecbDecrypt`, cleanup included, before its frame. -/
+def ecbDecrypt.body : Prog isa := ecbCleared Impl.Cast5.AArch64.Tbl.ecbDecrypt
 
-def ecbEncrypt : Prog isa := ecbCleared Impl.Cast5.AArch64.Tbl.ecbEncrypt
+/-- `ecbDecrypt`, in its frame. -/
+def ecbDecrypt : Prog isa := Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ecbDecrypt.body)
+
+/-- The code of `ecbEncrypt`, cleanup included, before its frame. -/
+def ecbEncrypt.body : Prog isa := ecbCleared Impl.Cast5.AArch64.Tbl.ecbEncrypt
+
+/-- `ecbEncrypt`, in its frame. -/
+def ecbEncrypt : Prog isa := Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ecbEncrypt.body)
 
 end VG.Impl.Cast5.AArch64.Fn

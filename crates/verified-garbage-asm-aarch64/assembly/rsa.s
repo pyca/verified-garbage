@@ -193,7 +193,9 @@ vg_rsa_public_precompute:
 	.p2align 6
 
 vg_rsa_private_precompute:
-	ldr x8, [sp, #0]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #16]
 	str x0, [x8, #128]
 	str x2, [x8, #136]
 	str x3, [x8, #144]
@@ -868,11 +870,14 @@ vg_rsa_private_precompute:
 	movi v31.2d, #0
 	tst x1, x1
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rsa_crt_values:
-	ldr x8, [sp, #48]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #64]
 	str x0, [x8, #128]
 	str x1, [x8, #168]
 	str x2, [x8, #152]
@@ -880,13 +885,13 @@ vg_rsa_crt_values:
 	str x4, [x8, #160]
 	str x6, [x8, #136]
 	str x7, [x8, #144]
-	ldr x9, [sp, #0]
-	str x9, [x8, #192]
 	ldr x9, [sp, #16]
-	str x9, [x8, #200]
+	str x9, [x8, #192]
 	ldr x9, [sp, #32]
+	str x9, [x8, #200]
+	ldr x9, [sp, #48]
 	str x9, [x8, #208]
-	ldr x9, [sp, #40]
+	ldr x9, [sp, #56]
 	str x9, [x8, #216]
 	add x0, x8, #0
 	add x2, x6, #0
@@ -2459,21 +2464,24 @@ vg_rsa_crt_values:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rsa_recover_primes_det:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v27.d[0], x30
-	ldr x8, [sp, #16]
+	ldr x8, [sp, #32]
 	str x0, [x8, #128]
 	str x2, [x8, #168]
 	str x4, [x8, #136]
 	str x5, [x8, #144]
 	str x6, [x8, #152]
 	str x7, [x8, #160]
-	ldr x9, [sp, #0]
+	ldr x9, [sp, #16]
 	str x9, [x8, #184]
-	ldr x9, [sp, #8]
+	ldr x9, [sp, #24]
 	str x9, [x8, #192]
 	add x0, x8, #0
 	add x2, x4, #0
@@ -5759,11 +5767,14 @@ vg_rsa_recover_primes_det:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_rsa_check_key:
-	ldr x8, [sp, #64]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #80]
 	str x0, [x8, #136]
 	str x1, [x8, #144]
 	str x2, [x8, #152]
@@ -5772,15 +5783,15 @@ vg_rsa_check_key:
 	str x5, [x8, #168]
 	str x6, [x8, #184]
 	str x7, [x8, #192]
-	ldr x9, [sp, #0]
-	str x9, [x8, #200]
-	ldr x9, [sp, #8]
-	str x9, [x8, #208]
 	ldr x9, [sp, #16]
-	str x9, [x8, #216]
+	str x9, [x8, #200]
+	ldr x9, [sp, #24]
+	str x9, [x8, #208]
 	ldr x9, [sp, #32]
-	str x9, [x8, #232]
+	str x9, [x8, #216]
 	ldr x9, [sp, #48]
+	str x9, [x8, #232]
+	ldr x9, [sp, #64]
 	str x9, [x8, #240]
 	add x0, x8, #0
 	add x4, x2, #0
@@ -7566,5 +7577,6 @@ vg_rsa_check_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

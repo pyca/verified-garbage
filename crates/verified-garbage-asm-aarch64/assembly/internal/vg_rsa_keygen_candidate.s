@@ -5,7 +5,9 @@
 // gives.
 
 vg_rsa_keygen_candidate:
-	ldr x8, [sp, #8]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #24]
 	str x0, [x8, #128]
 	str x1, [x8, #144]
 	str x2, [x8, #136]
@@ -14,7 +16,7 @@ vg_rsa_keygen_candidate:
 	str x5, [x8, #168]
 	str x6, [x8, #184]
 	str x7, [x8, #192]
-	ldr x9, [sp, #0]
+	ldr x9, [sp, #16]
 	str x9, [x8, #200]
 	add x0, x8, #0
 	ldr x1, [x0, #128]
@@ -1147,5 +1149,6 @@ vg_rsa_keygen_candidate:
 	str x3, [x2, #0]
 	movz x0, #0, lsl #0
 22:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

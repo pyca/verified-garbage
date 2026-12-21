@@ -11,8 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_keygen_candidate() {
     core::arch::naked_asm!(
-        r".inst 0xf94007e8,0xf9004100,0xf9004901,0xf9004502,0xf9004d03,0xf9005104,0xf9005505,0xf9005d06
-.inst 0xf9006107,0xf94003e9,0xf9006509,0x91000100,0xf9404001,0xf9404802,0xd2800003
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9400fe8,0xf9004100,0xf9004901,0xf9004502,0xf9004d03,0xf9005104
+.inst 0xf9005505,0xf9005d06,0xf9006107,0xf9400be9,0xf9006509,0x91000100,0xf9404001,0xf9404802
+.inst 0xd2800003
 20:
 .inst 0x39000023,0x91000421,0xd1000442
 cbnz x2, 20b
@@ -330,7 +331,7 @@ b 22f
 21:
 .inst 0xd2800003,0xf9404402,0xf9000043,0xd2800000
 22:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_prime_table_write = sym crate::dsa::vg_prime_table_write::vg_prime_table_write,
         vg_mont_r2 = sym crate::dsa::vg_mont_r2::vg_mont_r2,

@@ -1951,7 +1951,9 @@ vg_ffdh_check_domain:
 	.p2align 6
 
 vg_ffdh_exchange:
-	ldr x8, [sp, #8]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #24]
 	str x0, [x8, #176]
 	str x2, [x8, #128]
 	str x3, [x8, #136]
@@ -2267,10 +2269,13 @@ vg_ffdh_exchange:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ffdh_check_private:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x7, #128]
 	str x1, [x7, #136]
 	str x2, [x7, #144]
@@ -2793,10 +2798,13 @@ vg_ffdh_check_private:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ffdh_derive_public:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x0, [x7, #176]
 	str x2, [x7, #128]
 	str x3, [x7, #136]
@@ -3272,6 +3280,7 @@ vg_ffdh_derive_public:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

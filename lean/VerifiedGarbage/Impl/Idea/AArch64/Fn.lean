@@ -95,19 +95,25 @@ def ofbFinal.body : Prog isa :=
 def ofbFinal : Prog AArch64.isa :=
   Frame.AArch64.framed ofbFinal.body
 
-/-- `ecb`, then what it leaves cleared. -/
-def ecb : Prog isa :=
+/-- `ecb`, then what it leaves cleared, before its frame. -/
+def ecb.body : Prog isa :=
   withClears [.x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14]
     [] none Impl.Idea.AArch64.ecb
+
+/-- `ecb`, in its frame. -/
+def ecb : Prog isa := Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ecb.body)
 
 /-- `expandKey`, then what it leaves cleared. -/
 def expandKey : Prog isa :=
   withClears [.x9, .x11]
     [] none Impl.Idea.AArch64.expandKey
 
-/-- `invertKey`, then what it leaves cleared. -/
-def invertKey : Prog isa :=
+/-- `invertKey`, then what it leaves cleared, before its frame. -/
+def invertKey.body : Prog isa :=
   withClears [.x3, .x4, .x5, .x6, .x9, .x11, .x12]
     [] none Impl.Idea.AArch64.invertKey
+
+/-- `invertKey`, in its frame. -/
+def invertKey : Prog isa := Frame.AArch64.framed (Frame.AArch64.recordCalls 1 invertKey.body)
 
 end VG.Impl.Idea.AArch64.Fn

@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Modes.LocalBlock
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 public import VerifiedGarbage.Impl.Idea.AArch64.Fn
 public meta import VerifiedGarbage.Impl.Idea.AArch64.Fn
 public import VerifiedGarbage.TCB.Registration
@@ -50,7 +52,7 @@ theorem expandKeyCleared_noResidue (k : Contract isa) : NoResidue expandKeyClear
   RTaint.noResidue_of_check ⟨_, by taint_decide⟩ k
 
 /-- `invertKey`, then what it leaves cleared. -/
-abbrev invertKeyCleared : Prog isa := Impl.Idea.AArch64.Fn.invertKey
+abbrev invertKeyCleared : Prog isa := Impl.Idea.AArch64.Fn.invertKey.body
 
 theorem invertKeyCleared_verified : Verified AArch64.target invertKeyCleared (Spec.Idea.invertKeyContract AArch64.abi) :=
   Clears.Verified.withClears (Proof.Idea.AArch64.invertKey_verified) (by decide)
@@ -59,7 +61,7 @@ theorem invertKeyCleared_noResidue : NoResidue invertKeyCleared (Spec.Idea.inver
   RTaintCalls.noResidue_of_verified invertKeyCleared_verified ⟨_, by taint_decide_ct⟩
 
 /-- `ecb`, then what it leaves cleared. -/
-abbrev ecbCleared : Prog isa := Impl.Idea.AArch64.Fn.ecb
+abbrev ecbCleared : Prog isa := Impl.Idea.AArch64.Fn.ecb.body
 
 theorem ecbCleared_verified : Verified AArch64.target ecbCleared (Spec.Idea.ecbContract AArch64.abi 0) :=
   Clears.Verified.withClears (Proof.Idea.AArch64.ecb_verified) (by decide)
@@ -77,21 +79,35 @@ theorem _root_.VG.Proof.Idea.AArch64.Residue.expandKeyCleared_scrubbed :
     fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Idea.AArch64.Residue.invertKeyCleared_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.invertKey
+without secret residue, before it is put in its frame. -/
+theorem _root_.VG.Proof.Idea.AArch64.Residue.invertKeyCleared_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.invertKey.body
       (Spec.Idea.invertKeyContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.invertKeyCleared_verified,
     Proof.Idea.AArch64.Residue.invertKeyCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
 
 /-- The function as its registration binds it: it meets its contract in constant time and returns
-without secret residue. -/
-theorem _root_.VG.Proof.Idea.AArch64.Residue.ecbCleared_scrubbed :
-    VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.ecb
+without secret residue, before it is put in its frame. -/
+theorem _root_.VG.Proof.Idea.AArch64.Residue.ecbCleared_scrubbed.body :
+    VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.ecb.body
       (Spec.Idea.ecbContract AArch64.abi) 0 :=
   ⟨Proof.Idea.AArch64.Residue.ecbCleared_verified,
     Proof.Idea.AArch64.Residue.ecbCleared_noResidue, (fun ty _ h => by cases ty <;> cases h),
     fpSafe_of_allInstrs (by lit_decide)⟩
+
+/-- `invertKeyCleared_scrubbed.body`, in its frame. -/
+theorem _root_.VG.Proof.Idea.AArch64.Residue.invertKeyCleared_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.invertKey
+      (Spec.Idea.invertKeyContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.ideaInvertKey_local _) Residue.invertKeyCleared_scrubbed.body
+    (by lit_decide) (by decide) (AArch64.sat_regsOf [0] (by decide) (by decide) (by decide +kernel) trivial)
+
+/-- `ecbCleared_scrubbed.body`, in its frame. -/
+theorem _root_.VG.Proof.Idea.AArch64.Residue.ecbCleared_scrubbed :
+    VerifiedScrubbed AArch64.target Impl.Idea.AArch64.Fn.ecb
+      (Spec.Idea.ecbContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.ideaEcb_local _) Residue.ecbCleared_scrubbed.body
+    (by lit_decide) (by decide) (AArch64.sat_regsOf [0] (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Idea.AArch64.Residue

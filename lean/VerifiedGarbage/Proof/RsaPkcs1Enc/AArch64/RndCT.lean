@@ -1884,14 +1884,14 @@ def satState : State where
   rd := [⟨0x3000, 64⟩, ⟨0x4000, 1⟩, ⟨0x5000, 0⟩, ⟨0x6000, 0⟩, ⟨0x7000, 128⟩, ⟨0x10000, 56⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x2000, 16⟩, ⟨0x20000, 896⟩]
 
-/-- It meets the shared contract with 32 bytes of stack for the callee's call. -/
-theorem sat32 : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract AArch64.abi (rndStack 32)).pre s := by
+/-- It meets the shared contract with 48 bytes of stack for the callee's call. -/
+theorem sat48 : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract AArch64.abi (rndStack 48)).pre s := by
   sig_implies_sat [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig,
     AArch64.abi, AArch64.argRegs, stackArgs_seven, List.append_eq, rndStack] [satState, stackArg, stackArgAddr,
     Mem.readW, Mem.read] using satState
 
 theorem sat : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract AArch64.abi (rndStack 16)).pre s :=
-  RecAbi.abi.stackMono (by decide) sat32
+  RecAbi.abi.stackMono (by decide) sat48
 
 theorem implies (P : Nat) (hsat : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract AArch64.abi (rndStack P)).pre s) :
     (contract P).Implies (Proof.RsaPkcs1Enc.encryptRandomAskedContract AArch64.abi (rndStack P)) where

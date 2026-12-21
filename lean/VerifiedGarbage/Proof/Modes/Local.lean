@@ -48,6 +48,9 @@ theorem cfbDecryptFinal_local {M : ISA} (A : Abi M) : LocalContract A Spec.Cfb.a
 theorem cfb8Encrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Cfb8.aesSig fun n => Spec.Cfb8.aesEncryptContract A n := by
   entry_local [Spec.Cfb8.aesSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
 
+theorem cfbDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Cfb.aesSig fun n => Spec.Cfb.aesDecryptContract A n := by
+  entry_local [Spec.Cfb.aesSig]
+
 theorem cfb8Decrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Cfb8.aesSig fun n => Spec.Cfb8.aesDecryptContract A n := by
   entry_local [Spec.Cfb8.aesSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
 

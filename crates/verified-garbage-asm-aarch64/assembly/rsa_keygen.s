@@ -68,9 +68,23 @@ vg_rsa_generate_init:
 	str x8, [x0, #40]
 	str x11, [x0, #48]
 	add x0, x13, #0
-	add x9, x30, #0
-	bl {vg_clear_regs}
-	add x30, x9, #0
+	movz x2, #0, lsl #0
+	movz x3, #0, lsl #0
+	movz x4, #0, lsl #0
+	movz x5, #0, lsl #0
+	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
+	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
+	movz x12, #0, lsl #0
+	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
+	movz x16, #0, lsl #0
+	movz x17, #0, lsl #0
+	tst x1, x1
 	add w0, w0, #0
 	ret
 	.p2align 6

@@ -1136,7 +1136,9 @@ vg_dsa_validate_public_key:
 	.p2align 6
 
 vg_dsa_verify_prevalidated:
-	ldr x11, [sp, #0]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x11, [sp, #16]
 	movz x12, #0, lsl #0
 	str x12, [x11, #320]
 	str x12, [x11, #304]
@@ -2260,6 +2262,7 @@ vg_dsa_verify_prevalidated:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -2566,6 +2569,8 @@ vg_dsa_generate_key:
 	.p2align 6
 
 vg_dsa_derive_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x11, x7, #0
 	movz x12, #0, lsl #0
 	str x12, [x11, #296]
@@ -2934,6 +2939,7 @@ vg_dsa_derive_key:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	add w0, w0, #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

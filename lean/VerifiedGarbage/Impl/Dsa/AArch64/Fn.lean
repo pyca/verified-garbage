@@ -51,7 +51,7 @@ def randomSignPrevalidated.body (signer : String) (mul : Nat → Nat → Nat →
 /-- `vg_dsa_random_sign_prevalidated`, calling its signer as the internal
 function `signer`. -/
 def randomSignPrevalidated (signer : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  recordCalls 2 (randomSignPrevalidated.body signer mul stack)
+  recordCalls 3 (randomSignPrevalidated.body signer mul stack)
 
 /-- `vg_dsa_validate_private_key`'s code, cleanup included, without frame records. -/
 def validatePrivateKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
@@ -59,7 +59,7 @@ def validatePrivateKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Na
 
 /-- `vg_dsa_validate_private_key`. -/
 def validatePrivateKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  framed (recordCalls 2 (validatePrivateKey.body mul stack))
+  framed (recordCalls 3 (validatePrivateKey.body mul stack))
 
 /-- `vg_dsa_validate_public_key`'s code, cleanup included, without frame records. -/
 def validatePublicKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
@@ -67,7 +67,7 @@ def validatePublicKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat
 
 /-- `vg_dsa_validate_public_key`. -/
 def validatePublicKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  framed (recordCalls 2 (validatePublicKey.body mul stack))
+  framed (recordCalls 3 (validatePublicKey.body mul stack))
 
 /-- `vg_dsa_verify_prevalidated`'s code, cleanup included, without frame records. -/
 def verifyPrevalidated.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
@@ -75,7 +75,7 @@ def verifyPrevalidated.body (mul : Nat → Nat → Nat → Prog isa) (stack : Na
 
 /-- `vg_dsa_verify_prevalidated`. -/
 def verifyPrevalidated (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  recordCalls 2 (verifyPrevalidated.body mul stack)
+  framed (recordCalls 3 (verifyPrevalidated.body mul stack) (j := 1))
 
 /-- `vg_dsa_generate_key`'s code, cleanup included, without frame records. -/
 def generateKey.body (check derive : String) (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
@@ -93,7 +93,7 @@ def deriveKey.body (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog
 
 /-- `vg_dsa_derive_key`. -/
 def deriveKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa :=
-  recordCalls 2 (deriveKey.body mul stack)
+  framed (recordCalls 3 (deriveKey.body mul stack) (j := 1))
 
 /-- `vg_dsa_generator_<bits>`, the generator stage for a p of `pLen` bytes
 with the multiplication `mm`, as `vg_dsa_parameter_search` calls it. -/

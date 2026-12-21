@@ -5,8 +5,10 @@
 // gives.
 
 vg_ffdh_generate_key_cached:
-	ldr x8, [sp, #8]
-	ldr x9, [sp, #24]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #24]
+	ldr x9, [sp, #40]
 	str x0, [x8, #184]
 	str x2, [x8, #192]
 	str x4, [x8, #136]
@@ -544,5 +546,6 @@ vg_ffdh_generate_key_cached:
 	cbnz x2, 251b
 	movz x0, #2, lsl #0
 217:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

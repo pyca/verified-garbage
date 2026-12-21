@@ -5,6 +5,8 @@
 // gives.
 
 vg_cast5_expand_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x9, #0, lsl #0
 	str x9, [x3, #16]
 	str x9, [x3, #24]
@@ -538,10 +540,13 @@ vg_cast5_expand_key:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cast5_ecb_encrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x16, x1, #0
 	add x1, x2, #0
 	add x2, x3, #0
@@ -640,10 +645,13 @@ vg_cast5_ecb_encrypt:
 	mov v13.d[1], x6
 	mov v14.d[1], x6
 	mov v15.d[1], x6
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_cast5_ecb_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x16, x1, #0
 	add x1, x2, #0
 	add x2, x3, #0
@@ -742,5 +750,6 @@ vg_cast5_ecb_decrypt:
 	mov v13.d[1], x6
 	mov v14.d[1], x6
 	mov v15.d[1], x6
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

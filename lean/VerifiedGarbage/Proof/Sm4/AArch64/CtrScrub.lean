@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Modes.LocalBlock
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 public import VerifiedGarbage.Spec.Sm4.Contract
 public import VerifiedGarbage.Spec.Sm4.Ctr
 public import VerifiedGarbage.Spec.Sm4.CtrFinal
@@ -57,11 +59,19 @@ of `vg_sm4_ctr_final`, of its own instructions, once, with code that does
 nothing in the place of `vg_sm4_ctr`, each implementation of which proves
 its own where it is defined (`CtrImpl.scrub`). -/
 
-theorem expandKey :
-    VerifiedScrubbed target Impl.Sm4.AArch64.Serial.Fn.expandKey (Spec.Sm4.expandKeyContract abi) 0 :=
+/-- `expandKey`, before the function is put in its frame. -/
+theorem expandKey.body :
+    VerifiedScrubbed target Impl.Sm4.AArch64.Serial.Fn.expandKey.body (Spec.Sm4.expandKeyContract abi) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.expandKeyApi)
     { code := Impl.Sm4.AArch64.Serial.expandKeyCall, verified := Proof.Sm4.AArch64.Serial.expandKeyCall_verified } _
     expandKeyOk (by dsimp only; lit_decide)
+
+/-- `expandKey`, in its frame. -/
+theorem expandKey :
+    VerifiedScrubbed target Impl.Sm4.AArch64.Serial.Fn.expandKey (Spec.Sm4.expandKeyContract abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.sm4ExpandKey_local _) expandKey.body
+    (AArch64.recordable_scrubAll (by lit_decide) fun _ => AArch64.tablesCall_of_noIcall (by lit_decide)) (by decide)
+    (AArch64.sat_regsOf [0] (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `ctrSm4`, before the function is put in its frame. -/
 theorem ctrSm4.body :

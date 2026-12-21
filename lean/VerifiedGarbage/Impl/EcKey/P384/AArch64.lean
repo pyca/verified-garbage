@@ -77,7 +77,7 @@ def decompressP384 : Prog AArch64.isa :=
 /-- `publicKeyP384` as Go's: in a frame of Go's, with one too in the functions it calls that call
 others. -/
 def publicKeyP384.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP384.body (go := true))
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP384.body (go := true) (j := 1))
 
 end Fn
 

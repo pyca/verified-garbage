@@ -203,9 +203,9 @@ theorem privatePrecompute.body :
 
 theorem privatePrecompute :
     VerifiedScrubbed target Impl.Rsa.AArch64.Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeContract abi (0 + 16 * 2)) 32 :=
-  recorded (d := 2) .abi (Proof.Rsa.privatePrecompute_local _) privatePrecompute.body
-    (recordable_scrubAll (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide))
+      (Spec.Rsa.privatePrecomputeContract abi (0 + 16 * 2 + 16)) 32 :=
+  ownRecorded (d := 2) .abi (Proof.Rsa.privatePrecompute_local _) privatePrecompute.body
+    (recordable_scrubAll (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide)) (by lit_decide)
     (sat_argsOf (m := fun _ => 0) [0, 24, 0, 64, 0, 32, 0, 32, 0, 1056] (by decide) (by decide) (by decide +kernel)
       (by and_intros <;> decide +kernel))
 
@@ -216,23 +216,38 @@ theorem crtValues.body [InvLaw] :
     (Scrub.crtValuesOk _) (by dsimp only; lit_decide)
 
 theorem crtValues [InvLaw] :
-    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.crtValues (Spec.Rsa.crtValuesContract abi (0 + 16 * 1)) 32 :=
-  recorded (d := 1) .abi (Proof.Rsa.crtValues_local _) crtValues.body
-    (recordable_scrubAllC (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide))
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.crtValues (Spec.Rsa.crtValuesContract abi (0 + 16 * 1 + 16)) 32 :=
+  ownRecorded (d := 1) .abi (Proof.Rsa.crtValues_local _) crtValues.body
+    (recordable_scrubAllC (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide)) (by lit_decide)
     (sat_argsOf (m := fun _ => 0) [0, 32, 0, 32, 0, 32, 0, 64, 0, 32, 0, 32, 0, 64, 0, 1056] (by decide) (by decide)
       (by decide +kernel) (by and_intros <;> decide +kernel))
 
-theorem recoverPrimesDet [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
-    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.recoverPrimesDet
+theorem recoverPrimesDet.body [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.recoverPrimesDet.body
       (Spec.Rsa.recoverPrimesDetContract abi) 32 :=
   verifiedScrubbedAllC (api := Spec.Rsa.recoverPrimesDetApi)
     { code := Impl.Rsa.AArch64.RecoverDet.codeCall, verified := Rd.rd_call_verified } _
     (Scrub.recoverPrimesDetOk _) (by dsimp only; lit_decide)
 
-theorem checkKey :
-    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.checkKey (Spec.Rsa.checkKeyContract abi) 32 :=
+theorem recoverPrimesDet [GcdLaw VG.Impl.Rsa.AArch64.RecoverDet.gcdB] :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.recoverPrimesDet
+      (Spec.Rsa.recoverPrimesDetContract abi (0 + 16 * 2 + 16)) 32 :=
+  ownRecorded (d := 2) .abi (Proof.Rsa.recoverPrimesDet_local _) recoverPrimesDet.body
+    (recordable_scrubAllC (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide)) (by lit_decide)
+    (sat_argsOf (m := fun _ => 0) [0, 64, 0, 64, 0, 64, 0, 1, 0, 1, 0, 1056] (by decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
+
+theorem checkKey.body :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.checkKey.body (Spec.Rsa.checkKeyContract abi) 32 :=
   verifiedScrubbedAllC (api := Spec.Rsa.checkKeyApi)
     { code := Impl.Rsa.AArch64.CheckKey.code, verified := ck_verified } _
     (Scrub.checkKeyOk _) (by dsimp only; lit_decide)
+
+theorem checkKey :
+    VerifiedScrubbed target Impl.Rsa.AArch64.Fn.checkKey (Spec.Rsa.checkKeyContract abi (0 + 16 * 2 + 16)) 32 :=
+  ownRecorded (d := 2) .abi (Proof.Rsa.checkKey_local _) checkKey.body
+    (recordable_scrubAllC (by lit_decide) fun _ => tablesCall_of_noIcall (by lit_decide)) (by lit_decide)
+    (sat_argsOf (m := fun _ => 0) [0, 64, 0, 1, 0, 1, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 1056] (by decide) (by decide)
+      (by decide +kernel) (by and_intros <;> decide +kernel))
 
 end VG.Proof.Rsa.AArch64.Fn

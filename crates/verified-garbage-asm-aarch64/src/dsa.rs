@@ -61,7 +61,7 @@ b 21f
 /// * The exact key bytes must satisfy validatePrivateKeyBytes p_len q_len key = true. A successful vg_dsa_validate_private_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * Provide fresh independent random octets; never reuse a completed signing tape for another signature.
 /// * `out`, `used` and `scratch` must not overlap each other, `key`, `digest`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -191,7 +191,7 @@ cbnz x10, 228b
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + 2*q_len; scratch_len must be at least 16*p_len words; destroy scratch after use.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_private_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -337,7 +337,7 @@ bl {vg_clear_regs}
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + q_len; scratch_len must be at least 16*p_len words.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_public_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -491,13 +491,14 @@ bl {vg_clear_regs}
 /// * scratch_len must be at least 16*p_len words. Scratch contents are unspecified on return.
 /// * The exact key bytes must satisfy validatePublicKeyBytes p_len q_len key = true. A successful vg_dsa_validate_public_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * `scratch` must not overlap `key`, `signature`, `digest` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `signature`, `digest` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `signature`, `digest` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_verify_prevalidated(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xf94003eb,0xd280000c,0xf900a16c,0xf900996c,0xf9008160,0xf900a562,0xf900a963,0xf9009564
-.inst 0xf9009d66,0xf900ad67,0xf9408163,0xf940a56c,0x8b0c0063,0xf9008563,0xf940a96d,0x8b0d0063
-.inst 0xf9008963,0x8b0c0063,0xf9008d63,0x8b0c0063,0xf9009163,0x91000160,0x4e181fde
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9400beb,0xd280000c,0xf900a16c,0xf900996c,0xf9008160,0xf900a562
+.inst 0xf900a963,0xf9009564,0xf9009d66,0xf900ad67,0xf9408163,0xf940a56c,0x8b0c0063,0xf9008563
+.inst 0xf940a96d,0x8b0d0063,0xf9008963,0x8b0c0063,0xf9008d63,0x8b0c0063,0xf9009163,0x91000160
+.inst 0x4e181fde
 bl {vg_dsa_domain_shape}
 .inst 0x4e183fde
 cbz x3, 20f
@@ -862,7 +863,7 @@ b 21f
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_domain_shape = sym super::dsa::vg_dsa_domain_shape::vg_dsa_domain_shape,
         vg_dsa_workspaces = sym super::dsa::vg_dsa_workspaces::vg_dsa_workspaces,
@@ -1024,14 +1025,14 @@ cbnz x10, 224b
 /// * params_len must be 2*p_len + q_len; out_len must be 3*p_len + 2*q_len.
 /// * scratch_len must be at least 16*p_len words. Scratch may contain secrets on return.
 /// * `out` and `scratch` must not overlap each other, `params`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `params`, `x` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `params`, `x` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_derive_key(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0x910000eb,0xd280000c,0xf900956c,0xf900996c,0xf9009d6c,0xf900ad6c,0xf900a160,0xf9008162
-.inst 0xf900a564,0xf900a966,0xf9408163,0xf940a56c,0x8b0c0063,0xf9008563,0xf940a96d,0x8b0d0063
-.inst 0xf9008963,0x8b0c0063,0xf9008d63,0x8b0c0063,0xf9009163,0x91000160,0xf9009165,0xd287ac03
-.inst 0x8b030163,0xf9008d63,0x4e181fde
+        r".inst 0xa9bf7bfd,0x910003fd,0x910000eb,0xd280000c,0xf900956c,0xf900996c,0xf9009d6c,0xf900ad6c
+.inst 0xf900a160,0xf9008162,0xf900a564,0xf900a966,0xf9408163,0xf940a56c,0x8b0c0063,0xf9008563
+.inst 0xf940a96d,0x8b0d0063,0xf9008963,0x8b0c0063,0xf9008d63,0x8b0c0063,0xf9009163,0x91000160
+.inst 0xf9009165,0xd287ac03,0x8b030163,0xf9008d63,0x4e181fde
 bl {vg_dsa_domain_shape}
 .inst 0x4e183fde
 cbz x3, 20f
@@ -1146,7 +1147,7 @@ cbnz x2, 221b
 21:
 .inst 0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_domain_shape = sym super::dsa::vg_dsa_domain_shape::vg_dsa_domain_shape,
         vg_dsa_workspaces = sym super::dsa::vg_dsa_workspaces::vg_dsa_workspaces,

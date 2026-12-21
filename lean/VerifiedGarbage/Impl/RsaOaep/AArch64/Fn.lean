@@ -35,7 +35,7 @@ def decryptP.body (hs : List Hash) (c : Crt) : Prog isa :=
 implementation `c` of the private-key operation: its frames of 288 bytes
 over the 3248 of `vg_rsa_private_checked_precomputed`. -/
 def decryptP (hs : List Hash) (c : Crt) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 3 (decryptP.body hs c)
+  Impl.Frame.AArch64.recordCalls 4 (decryptP.body hs c)
 
 /-- `vg_rsa_oaep_encrypt_precomputed`'s code, cleanup included, without frame records. -/
 def encrypt.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
@@ -45,6 +45,6 @@ def encrypt.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa
 public-key operation `pub`: its frames of 288 bytes, and the two words of
 arguments it passes on the stack. -/
 def encrypt (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 (encrypt.body hs pubName pub)
+  Impl.Frame.AArch64.recordCalls 2 (encrypt.body hs pubName pub)
 
 end VG.Impl.RsaOaep.AArch64.Fn

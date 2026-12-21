@@ -92,6 +92,8 @@ vg_aes_cfb128_encrypt_aes:
 	.p2align 6
 
 vg_aes_cfb128_decrypt_aes:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x11, x2, #0
 	add x2, x3, #0
 	add x3, x4, #0
@@ -604,6 +606,7 @@ vg_aes_cfb128_decrypt_aes:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
@@ -910,6 +913,8 @@ vg_aes_cfb128_encrypt:
 	.p2align 6
 
 vg_aes_cfb128_decrypt:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub x6, x4, #1
 	cbz x6, 20f
 	cbz x4, 22f
@@ -1286,6 +1291,7 @@ vg_aes_cfb128_decrypt:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

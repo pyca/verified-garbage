@@ -76,8 +76,8 @@ theorem cachedKeySearch_scrubbed.body :
 /-- `vg_ffdh_generate_key_search_cached`. -/
 theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch
-      (Spec.Ffdh.cachedKeySearchContract abi (64 + 16 * 1)) 32 :=
-  recorded (d := 1) .abi (Proof.Ffdh.cachedKeySearch_local _) cachedKeySearch_scrubbed.body
+      (Spec.Ffdh.cachedKeySearchContract abi (64 + 16 * 2)) 32 :=
+  recorded (d := 2) .abi (Proof.Ffdh.cachedKeySearch_local _) cachedKeySearch_scrubbed.body
     (recordable_scrubOfC (by lit_decide) (by lit_decide))
     (Proof.Ffdh.AArch64.Cached.SearchProof.key_sat (.inr rfl))
 
@@ -128,9 +128,9 @@ theorem exchange_scrubbed.body :
 /-- `vg_ffdh_exchange`. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.exchange
-      (Spec.Ffdh.exchangeContract abi (0 + 16 * 3)) 32 :=
-  recorded (d := 3) .abi (Proof.Ffdh.exchange_local _) exchange_scrubbed.body
-    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+      (Spec.Ffdh.exchangeContract abi (0 + 16 * 3 + 16)) 32 :=
+  ownRecorded (d := 3) .abi (Proof.Ffdh.exchange_local _) exchange_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide)) (plain_scrubOfC (by lit_decide))
     (sat_argsOf (m := fun _ => 0) [0, 64, 0, 128, 64, 0, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
       (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
 
@@ -145,9 +145,9 @@ theorem checkPrivate_scrubbed.body :
 /-- `vg_ffdh_check_private`. -/
 theorem checkPrivate_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.checkPrivate
-      (Spec.Ffdh.checkPrivateContract abi (0 + 16 * 3)) 32 :=
-  recorded (d := 3) .abi (Proof.Ffdh.checkPrivate_local _) checkPrivate_scrubbed.body
-    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+      (Spec.Ffdh.checkPrivateContract abi (0 + 16 * 3 + 16)) 32 :=
+  ownRecorded (d := 3) .abi (Proof.Ffdh.checkPrivate_local _) checkPrivate_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide)) (plain_scrubOfC (by lit_decide))
     (sat_argsOf (m := fun _ => 0) [0, 128, 64, 0, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
       (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
 
@@ -162,9 +162,9 @@ theorem derivePublic_scrubbed.body :
 /-- `vg_ffdh_derive_public`. -/
 theorem derivePublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.derivePublic
-      (Spec.Ffdh.derivePublicContract abi (0 + 16 * 3)) 32 :=
-  recorded (d := 3) .abi (Proof.Ffdh.derivePublic_local _) derivePublic_scrubbed.body
-    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+      (Spec.Ffdh.derivePublicContract abi (0 + 16 * 3 + 16)) 32 :=
+  ownRecorded (d := 3) .abi (Proof.Ffdh.derivePublic_local _) derivePublic_scrubbed.body
+    (recordable_scrubOfC (by lit_decide) (by lit_decide)) (plain_scrubOfC (by lit_decide))
     (sat_argsOf (m := fun _ => 0) [0, 64, 0, 128, 64, 0, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
       (by unfold Spec.Ffdh.pLenValid Spec.Ffdh.domainLenValid; and_intros <;> decide +kernel))
 

@@ -407,6 +407,8 @@ vg_idea_expand_key:
 	.p2align 6
 
 vg_idea_invert_key:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	movz x15, #65535, lsl #0
 	ldr w5, [x0, #96]
 	add x14, x30, #0
@@ -721,10 +723,13 @@ vg_idea_invert_key:
 	movz x9, #0, lsl #0
 	movz x11, #0, lsl #0
 	movz x12, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_idea_ecb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	cbz x2, 20f
 	movz x15, #65535, lsl #0
 21:
@@ -747,5 +752,6 @@ vg_idea_ecb:
 	movz x12, #0, lsl #0
 	movz x13, #0, lsl #0
 	movz x14, #0, lsl #0
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

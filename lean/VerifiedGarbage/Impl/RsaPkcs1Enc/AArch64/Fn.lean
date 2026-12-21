@@ -26,6 +26,6 @@ made with the public-key operation `pub`, named `pubName` (its name ends in
 `suffix`): its frames of 2192 bytes, and the two words of arguments the
 public-key operation is passed on the stack. -/
 def encryptRandom (suffix pubName : String) (pub : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 (encryptRandom.body suffix pubName pub)
+  Impl.Frame.AArch64.recordCalls 2 (encryptRandom.body suffix pubName pub)
 
 end VG.Impl.RsaPkcs1Enc.AArch64.Fn

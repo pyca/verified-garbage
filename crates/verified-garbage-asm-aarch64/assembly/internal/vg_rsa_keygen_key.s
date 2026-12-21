@@ -5,22 +5,24 @@
 // gives.
 
 vg_rsa_keygen_key:
-	ldr x8, [sp, #64]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	ldr x8, [sp, #80]
 	str x0, [x8, #128]
 	str x1, [x8, #144]
 	str x2, [x8, #136]
 	str x4, [x8, #168]
 	str x5, [x8, #184]
 	str x6, [x8, #192]
-	ldr x9, [sp, #0]
-	str x9, [x8, #200]
 	ldr x9, [sp, #16]
-	str x9, [x8, #208]
+	str x9, [x8, #200]
 	ldr x9, [sp, #32]
-	str x9, [x8, #216]
+	str x9, [x8, #208]
 	ldr x9, [sp, #48]
+	str x9, [x8, #216]
+	ldr x9, [sp, #64]
 	str x9, [x8, #152]
-	ldr x9, [sp, #56]
+	ldr x9, [sp, #72]
 	str x9, [x8, #160]
 	add x0, x8, #0
 	ldr x3, [x0, #144]
@@ -2580,5 +2582,6 @@ vg_rsa_keygen_key:
 	cbnz x2, 2160b
 	movz x0, #2, lsl #0
 2110:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

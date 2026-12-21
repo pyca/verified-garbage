@@ -54,7 +54,7 @@ theorem controller_side_closed : sideAll (fun i => !i.writesDit)
 /-- `vg_rsa_key_search`. -/
 theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
     VerifiedScrubbed target (Impl.RsaKeyGen.AArch64.Fn.keySearch v.suffix v.mont.mm v.roundMont.mm)
-      (Proof.RsaKeyGen.keySearchAskedContract abi (stackUse + 16 * 2 + 16)) 32 := by
+      (Proof.RsaKeyGen.keySearchAskedContract abi (stackUse + 16 * 3 + 16)) 32 := by
   obtain ⟨hs, -⟩ := side_depth_of_fill2 (d := 13)
     (c := Impl.RsaKeyGen.AArch64.Fn.primeSearch v.suffix v.mont.mm v.roundMont.mm)
     (a := .call ("vg_rsa_keygen_candidate" ++ v.suffix)
@@ -72,19 +72,19 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
     (da := 13) (db := 0)
     (by kernel_rfl) hs (Nat.le_of_eq (searchCode_depth v)) (by rfl) (Nat.le_refl _) controller_side_closed
     (Nat.le_of_ble_eq_true (by kernel_rfl))
-  exact recordedOfC (sig := Spec.RsaKeyGen.keySearchSig) (W := 416) (d := 2) .abi .abi (Proof.Rsa.keySearchAsked_local _) (gen_verified v) (Proof.Rsa.AArch64.Scrub.keySearchOk stackUse) (by decide)
+  exact recordedOfC (sig := Spec.RsaKeyGen.keySearchSig) (W := 416) (d := 3) .abi .abi (Proof.Rsa.keySearchAsked_local _) (gen_verified v) (Proof.Rsa.AArch64.Scrub.keySearchOk stackUse) (by decide)
     (Nat.le_trans (Nat.mul_le_mul_left 16 hd') (by decide)) hs' (.inr (.inl rfl)) (by decide)
     (gen_satisfiable (.inr rfl))
 
 theorem keySearch_scrubbed [Key.KeyProof] (v : RoundImpl) :
     VerifiedScrubbed target (Impl.RsaKeyGen.AArch64.Fn.keySearch v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.RsaKeyGen.keySearchContract abi (stackUse + 16 * 2 + 16)) 32 :=
+      (Spec.RsaKeyGen.keySearchContract abi (stackUse + 16 * 3 + 16)) 32 :=
   keySearch_imp (keySearch_asked v) id
 
 theorem keySearch_public [Key.KeyProof] (v : RoundImpl) :
     Spec.RsaKeyGen.keySearchOut.Of abi
       (Impl.RsaKeyGen.AArch64.Fn.keySearch v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.RsaKeyGen.keySearchContract abi (stackUse + 16 * 2 + 16)) :=
+      (Spec.RsaKeyGen.keySearchContract abi (stackUse + 16 * 3 + 16)) :=
   Proof.RsaKeyGen.keySearch_public (keySearch_asked v)
 
 end VG.Proof.RsaKeyGen.AArch64.Generate

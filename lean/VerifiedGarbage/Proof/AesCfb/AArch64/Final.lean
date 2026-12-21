@@ -1036,20 +1036,35 @@ theorem encryptFinal_scrubbed (v : Proof.Aes.AArch64.BlocksImpl) :
     (AArch64.recordable_scrubAll (encryptFinal_side v)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
-/-- `vg_aes_cfb128_decrypt` as emitted, cleanup included: its code uses no
+/-- `decrypt_scrubbed`, before the function is put in its frame: its code uses no
 stack. -/
-theorem decrypt_scrubbed (v : CfbImpl) :
-    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.decrypt v.dec)
+theorem decrypt_scrubbed.body (v : CfbImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.decrypt.body v.dec)
       (Spec.Cfb.aesDecryptContract AArch64.abi) 0 :=
   AArch64.Scrub.verifiedScrubbedOf0 (Proof.AesCfb.decrypt_keyed v.decVerified)
     Proof.Aes.AArch64.ModesScrub.cfbDecryptOk (Proof.Aes.AArch64.depth_of_noFrames v.decNoFrames) v.decSide
     (.inl rfl)
 
+private theorem decrypt_recordable (v : CfbImpl) :
+    AArch64.recordable 0 (Impl.AesCfb.AArch64.Fn.decrypt.body v.dec) = true :=
+  AArch64.recordable_scrubOf (by rw [Proof.Aes.AArch64.depth_of_noFrames v.decNoFrames]) v.decSide
+
+private theorem decrypt_sat : ∃ s, (Spec.Cfb.aesDecryptContract AArch64.abi (0 + 16 * 1 + 16)).pre s :=
+  AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl)
+
+/-- `vg_aes_cfb128_decrypt` as emitted, cleanup included. -/
+theorem decrypt_scrubbed (v : CfbImpl) :
+    VerifiedScrubbed AArch64.target (Impl.AesCfb.AArch64.Fn.decrypt v.dec)
+      (Spec.Cfb.aesDecryptContract AArch64.abi (0 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.cfbDecrypt_local _) (decrypt_scrubbed.body v)
+    (decrypt_recordable v) (by decide) decrypt_sat
+
 /-- What `vg_aes_cfb128_decrypt` writes in `scratch` is what its code does. -/
-theorem decrypt_written (v : CfbImpl) : ∀ s t s', (Spec.Cfb.aesDecryptContract AArch64.abi).pre s →
+theorem decrypt_written (v : CfbImpl) : ∀ s t s', (Spec.Cfb.aesDecryptContract AArch64.abi (0 + 16 * 1 + 16)).pre s →
     Exec isa (Impl.AesCfb.AArch64.Fn.decrypt v.dec) s t s' →
       Sig.writtenWithin AArch64.abi Spec.Cfb.aesSig v.written s s' :=
-  AArch64.Scrub.written_scrubOf0 (.inl rfl) v.decWritten
+  AArch64.framed_recorded_written (d := 1) .abi .abi (Proof.Modes.cfbDecrypt_local _) (decrypt_scrubbed.body v)
+    (decrypt_recordable v) (by decide) decrypt_sat (AArch64.Scrub.written_scrubOf0 (.inl rfl) v.decWritten)
 
 private theorem decryptFinal_own :
     AArch64.Scrub.sideAll (fun i => !i.writesDit)

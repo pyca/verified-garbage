@@ -49,7 +49,7 @@ def privatePrecompute.body : Prog isa :=
 
 /-- `vg_rsa_private_precompute`. -/
 def privatePrecompute : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 2 privatePrecompute.body
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 privatePrecompute.body (j := 1))
 
 /-- `vg_rsa_crt_values`'s code, cleanup included, without frame records. -/
 def crtValues.body : Prog isa :=
@@ -61,22 +61,30 @@ def crtValues.body : Prog isa :=
 
 /-- `vg_rsa_crt_values`. -/
 def crtValues : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 crtValues.body
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 crtValues.body (j := 1))
 
-/-- `vg_rsa_recover_primes_det`. -/
-def recoverPrimesDet : Prog isa :=
+/-- `vg_rsa_recover_primes_det`'s code, cleanup included, without frame records. -/
+def recoverPrimesDet.body : Prog isa :=
   scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27],
      []⟩
     RecoverDet.codeCall
 
-/-- `vg_rsa_check_key`. -/
-def checkKey : Prog isa :=
+/-- `vg_rsa_recover_primes_det`. -/
+def recoverPrimesDet : Prog isa :=
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 recoverPrimesDet.body (j := 1))
+
+/-- `vg_rsa_check_key`'s code, cleanup included, without frame records. -/
+def checkKey.body : Prog isa :=
   scrubAllC 0 32
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v30],
      []⟩
     CheckKey.code
+
+/-- `vg_rsa_check_key`. -/
+def checkKey : Prog isa :=
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 checkKey.body (j := 1))
 
 end VG.Impl.Rsa.AArch64.Fn
