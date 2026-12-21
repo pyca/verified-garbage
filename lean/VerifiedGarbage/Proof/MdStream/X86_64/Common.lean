@@ -211,13 +211,13 @@ theorem Dims.lg {P : Params} (hd : Dims P) :
   · rw [show (128 : Nat) = 2 ^ 7 from rfl, Nat.log2_two_pow]; decide
 
 theorem restore_eq (P : Params) : restore P = [
-    .mov .rbx (.mem (at_ .r15 P.so)), .mov .rbp (.mem (at_ .r15 (P.so + 8))),
+    .mov .rbx (.mem (at_ .r15 P.so)),
     .mov .r12 (.mem (at_ .r15 (P.so + 16))), .mov .r13 (.mem (at_ .r15 (P.so + 24))),
     .mov .r14 (.mem (at_ .r15 (P.so + 32))), .mov .r15 (.mem (at_ .r15 (P.so + 40)))] :=
   rfl
 
 theorem save_eq (P : Params) (b : Reg) : save P b = [
-    .store (at_ b P.so) .rbx, .store (at_ b (P.so + 8)) .rbp, .store (at_ b (P.so + 16)) .r12,
+    .store (at_ b P.so) .rbx, .store (at_ b (P.so + 16)) .r12,
     .store (at_ b (P.so + 24)) .r13, .store (at_ b (P.so + 32)) .r14, .store (at_ b (P.so + 40)) .r15] :=
   rfl
 
@@ -232,12 +232,22 @@ def Saved (m : Mem) : Prop :=
 
 /-- The memory after saving them. -/
 def saveMem : Mem :=
-  (((((s₀.mem.writeW (s₀.gpr b + BitVec.ofInt 64 ((P.so : Nat) : Int)) (s₀.gpr .rbx)).writeW
-    (s₀.gpr b + BitVec.ofInt 64 ((P.so + 8 : Nat) : Int)) (s₀.gpr .rbp)).writeW
+  ((((s₀.mem.writeW (s₀.gpr b + BitVec.ofInt 64 ((P.so : Nat) : Int)) (s₀.gpr .rbx)).writeW
     (s₀.gpr b + BitVec.ofInt 64 ((P.so + 16 : Nat) : Int)) (s₀.gpr .r12)).writeW
     (s₀.gpr b + BitVec.ofInt 64 ((P.so + 24 : Nat) : Int)) (s₀.gpr .r13)).writeW
     (s₀.gpr b + BitVec.ofInt 64 ((P.so + 32 : Nat) : Int)) (s₀.gpr .r14)).writeW
     (s₀.gpr b + BitVec.ofInt 64 ((P.so + 40 : Nat) : Int)) (s₀.gpr .r15)
+
+/-- What `saveOut` saves, and where. -/
+def savedOut : List (Reg × Nat) := (.rdx, P.so + 8) :: saved P
+
+/-- They are saved in the scratch space at `b`. -/
+def SavedOut (m : Mem) : Prop :=
+  ∀ p ∈ savedOut P, m.readW (s₀.gpr b + BitVec.ofInt 64 (p.2 : Int)) 64 = s₀.gpr p.1
+
+/-- The memory after `saveOut`. -/
+def saveOutMem : Mem :=
+  (saveMem P s₀ b).writeW (s₀.gpr b + BitVec.ofInt 64 ((P.so + 8 : Nat) : Int)) (s₀.gpr .rdx)
 
 end
 
@@ -248,7 +258,7 @@ theorem saveMem_saved (hd : Dims P) : Saved P s₀ b (saveMem P s₀ b) := by
   have := hd.so
   intro p hp
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl | rfl | rfl <;>
   simp (disch := decide) only [saveMem, Mem.readW_writeW_self64, readW_writeW_save_so this,
     readW_writeW_save_so_l this]
 
@@ -258,8 +268,7 @@ theorem saveMem_frame (hd : Dims P) : Frame [⟨s₀.gpr b, P.so + 48⟩] s₀.m
       (⟨s₀.gpr b, P.so + 48⟩ : Region).Contains (s₀.gpr b + BitVec.ofInt 64 (d : Int)) (64 / 8) :=
     fun d hd => contains_offset' hd (by omega_using [this, hd])
   simp only [saveMem]
-  exact (((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c _ (by omega_using []))).writeW
-    (List.mem_singleton_self _) _ (c _ (by omega_using []))).writeW (List.mem_singleton_self _) _
+  exact ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c _ (by omega_using []))).writeW (List.mem_singleton_self _) _
     (c _ (by omega_using []))).writeW (List.mem_singleton_self _) _ (c _ (by omega_using []))).writeW
     (List.mem_singleton_self _) _ (c _ (by omega_using [])) |>.writeW (List.mem_singleton_self _) _
     (c _ (by omega_using []))
@@ -269,7 +278,24 @@ compression function uses. -/
 theorem saved_offset (hd : Dims P) {p : Reg × Nat} (hp : p ∈ saved P) : P.so ≤ p.2 ∧ p.2 + 8 ≤ P.so + 48 := by
   have := hd.so
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
+  rcases hp with rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
+
+theorem savedOut_offset (hd : Dims P) {p : Reg × Nat} (hp : p ∈ savedOut P) : P.so ≤ p.2 ∧ p.2 + 8 ≤ P.so + 48 := by
+  rcases List.mem_cons.mp hp with rfl | hp
+  · dsimp only; omega_using []
+  · exact saved_offset hd hp
+
+theorem saveOutMem_saved (hd : Dims P) : SavedOut P s₀ b (saveOutMem P s₀ b) := by
+  have := hd.so
+  intro p hp
+  simp only [savedOut, saved, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
+  simp (disch := decide) only [saveOutMem, saveMem, Mem.readW_writeW_self64, readW_writeW_save_so this,
+    readW_writeW_save_so_l this]
+
+theorem saveOutMem_frame (hd : Dims P) : Frame [⟨s₀.gpr b, P.so + 48⟩] s₀.mem (saveOutMem P s₀ b) := by
+  have := hd.so
+  exact (saveMem_frame hd).writeW (List.mem_singleton_self _) _ (contains_offset' (by omega_using []) (by omega_using [this]))
 
 end
 
@@ -365,7 +391,7 @@ end
 
 /-- The length field and the digest: `P.len` stores the length field for the
 byte count in `r12` at `rbx + N + B - L`, and `P.out` writes the digest of the
-hash value at `rbx` to `rbp`; each writes only `rax` and the flags. -/
+hash value at `rbx` to `r11`; each writes only `rax` and the flags. -/
 structure Shape {P : Params} (H : Md P.B P.N P.L) : Prop where
   len : ∀ s : State, InRegions s.wr (s.gpr .rbx + BitVec.ofNat 64 (P.N + P.B - P.L)) P.L →
     WP isa (.block P.len) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
@@ -374,10 +400,10 @@ structure Shape {P : Params} (H : Md P.B P.N P.L) : Prop where
   lenV : ∀ s : State, WP isa (.block P.lenV) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧
     s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧ s'.xmm .xmm0 = s.xmm .xmm0 ∧
     vbytes (s'.xmm .xmm7) = List.replicate (16 - P.L) 0 ++ H.lenOf (s.gpr .r12)
-  out : ∀ s : State, InRegions (s.rd ++ s.wr) (s.gpr .rbx) P.N → InRegions s.wr (s.gpr .rbp) P.N →
-    Region.Disjoint ⟨s.gpr .rbx, P.N⟩ ⟨s.gpr .rbp, P.N⟩ →
+  out : ∀ s : State, InRegions (s.rd ++ s.wr) (s.gpr .rbx) P.N → InRegions s.wr (s.gpr .r11) P.N →
+    Region.Disjoint ⟨s.gpr .rbx, P.N⟩ ⟨s.gpr .r11, P.N⟩ →
     WP isa (.block P.out) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
-      s'.wr = s.wr ∧ s'.mem = writeBytes s.mem (s.gpr .rbp) (H.digest (H.stateAt s.mem (s.gpr .rbx)))
+      s'.wr = s.wr ∧ s'.mem = writeBytes s.mem (s.gpr .r11) (H.digest (H.stateAt s.mem (s.gpr .rbx)))
 
 /-- `Shape` for a `P.out` that writes only the first `D` bytes of the digest
 (a truncated digest, such as SHA-384's). -/
@@ -390,11 +416,11 @@ structure ShapeD {P : Params} (H : Md P.B P.N P.L) (D : Nat) : Prop where
   lenV : ∀ s : State, WP isa (.block P.lenV) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧
     s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧ s'.xmm .xmm0 = s.xmm .xmm0 ∧
     vbytes (s'.xmm .xmm7) = List.replicate (16 - P.L) 0 ++ H.lenOf (s.gpr .r12)
-  out : ∀ s : State, InRegions (s.rd ++ s.wr) (s.gpr .rbx) P.N → InRegions s.wr (s.gpr .rbp) D →
-    Region.Disjoint ⟨s.gpr .rbx, P.N⟩ ⟨s.gpr .rbp, D⟩ →
+  out : ∀ s : State, InRegions (s.rd ++ s.wr) (s.gpr .rbx) P.N → InRegions s.wr (s.gpr .r11) D →
+    Region.Disjoint ⟨s.gpr .rbx, P.N⟩ ⟨s.gpr .r11, D⟩ →
     WP isa (.block P.out) s fun s' => (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧
-      s'.mem = writeBytes s.mem (s.gpr .rbp) ((H.digest (H.stateAt s.mem (s.gpr .rbx))).take D)
+      s'.mem = writeBytes s.mem (s.gpr .r11) ((H.digest (H.stateAt s.mem (s.gpr .rbx))).take D)
 
 /-- The whole digest is its first `N` bytes. -/
 theorem Shape.toD {P : Params} {H : Md P.B P.N P.L} (hs : Shape H) : ShapeD H P.N :=
@@ -412,21 +438,21 @@ between the calls of the compression function, for one hash function's
 code: each is `⟨_, by taint_decide⟩`. -/
 structure Taints (P : Params) : Prop where
   updStart : ∃ hc, (taint.check (τ₀ P) (.block (updateStart P)) hc).isSome = true
-  updHead : ∃ hc, ((taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .rbp, .r12, .r13]) (updateHead P) hc).map
+  updHead : ∃ hc, ((taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .r11, .r12, .r13]) (updateHead P) hc).map
     fun τ' => (RegSet.ofList [.r12, .r14]).subset τ'.regs) = some true
   updEnd : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.r15]) (.block (restore P)) hc).isSome = true
   finStart : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) (finalizeStart P) hc).isSome
     = true
-  finPad : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rbp, .r12, .rsp, .r13, .r14, .r9]) (finalizePad P)
+  finPad : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .r12, .rsp, .r13, .r14, .r9]) (finalizePad P)
     hc).isSome = true
-  finEnd : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r15]) (.block (P.out ++ restore P)) hc).isSome
+  finEnd : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx, .r11, .r15]) (.block (P.out ++ restore P)) hc).isSome
     = true
   /-- The length field is constant time even for a secret byte count in
-  `r12`, and the digest for a public `rbx` and `rbp` (RSASSA-PSS's
+  `r12`, and the digest for a public `rbx` and `r11` (RSASSA-PSS's
   verification hashes a message of secret length,
   `Proof/RsaPss/X86_64/`). -/
   lenSec : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx]) (.block P.len) hc).isSome = true
-  outPub : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp]) (.block P.out) hc).isSome = true
+  outPub : ∃ hc, (taint.check (X86_64.Taint.ofRegs [.rbx, .r11]) (.block P.out) hc).isSome = true
   /-- Neither writes `rsp` nor loads MXCSR. -/
   lenSafe : P.len.all (fun i => !isa.writesSp i && !loadsMxcsr i) = true
   outSafe : P.out.all (fun i => !isa.writesSp i && !loadsMxcsr i) = true
@@ -927,5 +953,71 @@ theorem extractLsb'_readW (m : Mem) (a : Addr) {k : Nat} (hk : k < 8) :
   exact Mem.extractLsb'_read m a hk
 
 theorem sx8 : BitVec.signExtend 64 (8 : BitVec 32) = BitVec.ofNat 64 8 := by decide
+
+/-! ## Keeping `r11` across a call -/
+
+/-- `s` is `σ` with `r11` in `r13`. -/
+structure Kept (σ s : State) : Prop where
+  r13 : s.gpr .r13 = σ.gpr .r11
+  other : ∀ r, r ≠ .r13 → s.gpr r = σ.gpr r
+  mem : s.mem = σ.mem
+  rd : s.rd = σ.rd
+  wr : s.wr = σ.wr
+
+/-- `s` is `σ` with `r13` in `r11`, and `r13` 0. -/
+structure Back (σ s : State) : Prop where
+  r11 : s.gpr .r11 = σ.gpr .r13
+  r13 : s.gpr .r13 = 0
+  other : ∀ r, r ≠ .r11 → r ≠ .r13 → s.gpr r = σ.gpr r
+  mem : s.mem = σ.mem
+  rd : s.rd = σ.rd
+  wr : s.wr = σ.wr
+
+theorem kept_ok (s : State) : WP isa (.block [.mov .r13 (.reg .r11)]) s (Kept s) :=
+  WP.of_runBlock ⟨s.setReg .r13 (s.gpr .r11), rfl, by simp [State.setReg], fun r hr => by simp [State.setReg, hr],
+    rfl, rfl, rfl⟩
+
+/-- `keepR11 c` does what `c` does with `r11` in `r13`, which it leaves 0. -/
+theorem keepR11_ok {c : Prog isa} {s : State} {Q : State → Prop}
+    (h : ∀ s₁, Kept s s₁ → WP isa c s₁ fun s₂ => ∀ s₃, Back s₂ s₃ → Q s₃) : WP isa (keepR11 c) s Q := by
+  refine WP.seq (WP.mono (kept_ok s) fun s₁ h₁ => WP.seq (WP.mono (h s₁ h₁) fun s₂ k => ?_))
+  exact wp_mov fun s₃ u₃ _ _ => wp_zero32 fun s₄ u₄ => WP.block_nil (k _
+    ⟨by rw [u₄.other _ (by decide), u₃.gpr], by rw [u₄.gpr]; rfl, fun r h₁ h₂ => by rw [u₄.other r h₂, u₃.other r h₁],
+      by rw [u₄.mem, u₃.mem], by rw [u₄.rd, u₃.rd], by rw [u₄.wr, u₃.wr]⟩)
+
+/-- It is constant time if `c` is, with `r11` in `r13`. -/
+theorem keepR11_rel {c : Prog isa} {P' R : State → State → Prop}
+    (h : RelCT isa (fun s₁ s₂ => ∃ σ₁ σ₂, P' σ₁ σ₂ ∧ Kept σ₁ s₁ ∧ Kept σ₂ s₂) c R) :
+    RelCT isa P' (keepR11 c) fun _ _ => True := by
+  have pre := (RelCT.taint (A := taint) (P := P') (Taint.ofRegs []) (fun _ _ _ => Taint.agree_ofRegs (by simp))
+    (c := .block [.mov .r13 (.reg .r11)]) (by taint_decide)).wpDep
+      (F := Kept) fun s₁ s₂ _ => ⟨kept_ok s₁, kept_ok s₂⟩
+  exact (pre.mono (fun _ _ h => h) fun _ _ h => h.2).seq (h.seq (RelCT.taint (A := taint) (Taint.ofRegs [])
+    (fun _ _ _ => Taint.agree_ofRegs (by simp)) (c := .block [.mov .r11 (.reg .r13), .alu32 .xor .r13 (.reg .r13)])
+    (by taint_decide)))
+
+/-! ## Loading `out` -/
+
+/-- `loadOut` is constant time where `r15` is public. -/
+theorem loadOut_rel (P : Params) {P' : State → State → Prop} (h : ∀ s₁ s₂, P' s₁ s₂ → s₁.gpr .r15 = s₂.gpr .r15) :
+    RelCT isa P' (.block (loadOut P)) fun _ _ => True := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  rw [Exec.block_iff, loadOut] at e₁ e₂
+  simp only [execBlock] at e₁ e₂
+  split at e₁
+  · cases e₁
+  split at e₂
+  · cases e₂
+  simp only [Option.map_some, List.append_nil, Option.some.injEq, Prod.mk.injEq] at e₁ e₂
+  refine ⟨?_, trivial⟩
+  rw [← e₁.2, ← e₂.2]
+  simp only [addrs, srcAddrs, State.ea, at_, h _ _ hp]
+
+/-- It loads `out`, which `saveOut` saved. -/
+theorem loadOut_ok {P : Params} {s₀ s : State} {b : Reg} (hs : SavedOut P s₀ b s.mem) (h15 : s.gpr .r15 = s₀.gpr b)
+    (hin : InRegions (s.rd ++ s.wr) (s₀.gpr b + BitVec.ofInt 64 ((P.so + 8 : Nat) : Int)) 8) :
+    WP isa (.block (loadOut P)) s fun s' => Upd s s' .r11 (s₀.gpr .rdx) :=
+  wp_movm (a := s₀.gpr b + BitVec.ofInt 64 ((P.so + 8 : Nat) : Int)) (by simp only [State.ea, at_, h15]) hin
+    fun s' u => WP.block_nil ⟨by rw [u.gpr]; exact hs (.rdx, P.so + 8) (List.mem_cons_self ..), u.other, u.mem, u.rd, u.wr⟩
 
 end VG.Proof.MdStream.X86_64

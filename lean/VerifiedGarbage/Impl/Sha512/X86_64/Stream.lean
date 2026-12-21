@@ -86,9 +86,9 @@ the final hash value: `params` with a digest of 6 or 4 words, or of 3 words
 and the high half of the fourth (`outHi`). -/
 
 /-- The high half of word `k` of the hash value at `rbx`, big-endian, written
-to `rbp + 8 k`. -/
+to `r11 + 8 k`. -/
 def outHi (k : Nat) : List Instr :=
-  [.mov32 .rax (.mem (at_ .rbx (8 * k + 4))), .bswap32 .rax, .store32 (at_ .rbp (8 * k)) .rax]
+  [.mov32 .rax (.mem (at_ .rbx (8 * k + 4))), .bswap32 .rax, .store32 (at_ .r11 (8 * k)) .rax]
 
 def params384 : Params := { params with out := out64 6 }
 def params512_256 : Params := { params with out := out64 4 }

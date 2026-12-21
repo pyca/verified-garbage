@@ -15,11 +15,11 @@ address, in `rcx`):
   as a streaming state, so that each hash function's `Params.len` and
   `Params.out` write the length field and the digest;
 * `[scO, scO + so + 48)`: the scratch space of the streaming code: the
-  compression function's, and our caller's `rbx`, `rbp` and `r12`–`r15`
-  (`save`, `restore`).
+  compression function's, and our caller's `rbx` and `r12`–`r15`, and `out`
+  (`saveOut`, `loadOut`, `restore`).
 
 It keeps the streaming code's registers (`rbx` = the state, `r15` = the
-scratch space, `rbp` = `out`, `r12` = `len`), so that it calls the
+scratch space, `r12` = `len`), so that it calls the
 compression function as that code does (`compressN`, `compressAt`), and
 `data` in `r13`. It runs the initial hash value's code `init` (at `rdi`),
 compresses every whole block straight from `data` with one call, then builds
@@ -55,12 +55,12 @@ stand-in for the return address, and up to 8 more, for `rsp` to be 16-byte
 aligned at the calls. -/
 def frameBytes : Nat := (scratchBytes P + 8 + 15) / 16 * 16 + 8
 
-/-- Save our caller's registers in the scratch space, set up ours, and point
+/-- Save our caller's registers and `out` in the scratch space, set up ours, and point
 `rdi` at the hash value for `init`. -/
 def setup : List Instr :=
-  .alu .add .rcx (.imm (BitVec.ofNat 32 (scO P))) :: save P .rcx ++
+  .alu .add .rcx (.imm (BitVec.ofNat 32 (scO P))) :: saveOut P .rcx ++
     [.mov .r15 (.reg .rcx), .mov .rbx (.reg .rcx), .alu .sub .rbx (.imm (BitVec.ofNat 32 (scO P))),
-      .mov .r13 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .rbp (.reg .rdx), .mov .rdi (.reg .rbx)]
+      .mov .r13 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .rdi (.reg .rbx)]
 
 /-- `rsi` = the block. -/
 def blkArg : List Instr := [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 P.N))]
@@ -180,14 +180,16 @@ def wipe : List Instr :=
   .xop (.bin .pxor .xmm0 .xmm0) ::
     (List.range ((P.N + P.B + 15) / 16)).map fun k => .movdquStore (at_ .rbx (16 * k)) .xmm0
 
-/-- Write the digest to `out`, zero the hash value and the block and
-restore the registers. -/
-def finish : List Instr := P.out ++ wipe P ++ restore P
+/-- Write the digest to `out` (in `r11`), zero the hash value and the block
+and restore the registers. -/
+def finishEnd : List Instr := P.out ++ wipe P ++ restore P
+
+def finish : Prog isa := .seq (.block (loadOut P)) (.block (finishEnd P))
 
 /-- The body, given the scratch buffer. -/
 def body (init : Prog isa) (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block (setup P)) (.seq init (.seq (whole P name code) (.seq (tail P name code)
-    (.block (finish P)))))
+    (finish P))))
 
 /-- The one-shot digest: `init` stores the initial hash value at `rdi` (using
 only `rax`), `P` is the hash function's sizes, length field and digest; its

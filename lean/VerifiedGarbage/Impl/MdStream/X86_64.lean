@@ -30,9 +30,12 @@ followed by a `B`-byte buffer.
   byte at a time, and it pads a byte and eight bytes at a time (`bytePad`).
 
 The compression function (`name`, `code`) is called with `scratch` as its
-scratch space; it preserves `rbx, rbp, r12–r15`, so our own variables live
+scratch space; it preserves `rbx, r12–r15`, so our own variables live
 there across it (`rbx` = `state`, `r15` = `scratch`), and our caller's values
-of those registers are saved in `scratch[so..so+48)`. The call stores its
+of those registers are saved in `scratch[so..so+48)`. `rbp` stays our
+caller's frame pointer: `update` has the pointer to the data in `r11`, and in
+`r13` across a call, after which `r13` is 0, and `finalize` the one to the
+digest in `scratch[so+8..so+16)`. The call stores its
 return address in the 8 bytes below `rsp`. Every address and branch depends
 only on the pointers, `count` and `len`.
 -/
@@ -63,18 +66,25 @@ structure Params where
   `count` in `r12`), into `xmm7`; writes only `rax`, `xmm7` and `xmm8` (and
   the flags). -/
   lenV : List Instr
-  /-- Writes the digest, from the hash value at `rbx`, to `rbp`; writes only
+  /-- Writes the digest, from the hash value at `rbx`, to `r11`; writes only
   `rax` (and the flags). -/
   out : List Instr
 
 variable (P : Params)
 
-/-- The callee-saved registers, and where they are saved in `scratch`. -/
+/-- The callee-saved registers we use, and where they are saved in `scratch`
+(the 8 bytes at `so + 8` are free: see `saveOut`). -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, P.so), (.rbp, P.so + 8), (.r12, P.so + 16), (.r13, P.so + 24), (.r14, P.so + 32), (.r15, P.so + 40)]
+  [(.rbx, P.so), (.r12, P.so + 16), (.r13, P.so + 24), (.r14, P.so + 32), (.r15, P.so + 40)]
 
 /-- Save them, with `scratch` in `b`. -/
 def save (b : Reg) : List Instr := (saved P).map fun (r, d) => .store (at_ b d) r
+
+/-- Save them and `out`, a pointer in `rdx`, with `scratch` in `b`. -/
+def saveOut (b : Reg) : List Instr := save P b ++ [.store (at_ b (P.so + 8)) .rdx]
+
+/-- Load `out`, which `saveOut` saved, for `P.out`. -/
+def loadOut : List Instr := [.mov .r11 (.mem (at_ .r15 (P.so + 8)))]
 
 /-- Restore them (`r15`, the base, last). -/
 def restore : List Instr := (saved P).map fun (r, d) => .mov r (.mem (at_ .r15 d))
@@ -105,31 +115,36 @@ def compressWith (n : Instr) (name : String) (code : Prog isa) : Prog isa :=
 /-- Compress one block. -/
 def compressAt : String → Prog isa → Prog isa := compressWith (.mov32 .rdx (.imm 1))
 
+/-- `c`, a call of the compression function, with `r11` kept across it in
+`r13`, which counts no bytes in the buffer after it. -/
+def keepR11 (c : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r13 (.reg .r11)]) (.seq c (.block [.mov .r11 (.reg .r13), .alu32 .xor .r13 (.reg .r13)]))
+
 /-- Compress `r14` blocks. -/
 def compressN : String → Prog isa → Prog isa := compressWith (.mov .rdx (.reg .r14))
 
 /-! ## `update`
 
-Registers: `rbp` = `data`, `r12` = bytes of `data` left, `r13` = bytes in the
+Registers: `r11` = `data`, `r12` = bytes of `data` left, `r13` = bytes in the
 buffer, `r14` = the number of blocks this iteration compresses. -/
 
 /-- Every whole block left, straight from `data`: `r12 - r12 mod B` bytes,
 `(r12 - r12 mod B) >> log₂ B` blocks. -/
 def direct : List Instr :=
-  [.mov .rsi (.reg .rbp), .mov .rax (.reg .r12), .alu .and .rax (.imm (BitVec.ofNat 32 (P.B - 1))),
-    .mov .r14 (.reg .r12), .alu .sub .r14 (.reg .rax), .alu .add .rbp (.reg .r14), .mov .r12 (.reg .rax),
+  [.mov .rsi (.reg .r11), .mov .rax (.reg .r12), .alu .and .rax (.imm (BitVec.ofNat 32 (P.B - 1))),
+    .mov .r14 (.reg .r12), .alu .sub .r14 (.reg .rax), .alu .add .r11 (.reg .r14), .mov .r12 (.reg .rax),
     .shift .shr .r14 (Nat.log2 P.B)]
 
 /-- The loop copying eight bytes of `data` at a time into the buffer, while
 at least eight of the `rax` left remain. -/
 def copyWords : Prog isa :=
-  .loop (.block ([.mov .r9 (.mem { base := .rbp })] ++ clamp P 8 ++ [.store (bufByte P) .r9,
-    .alu .add .rbp (.imm 8), .alu .add .r13 (.imm 8), .alu .sub .rax (.imm 8), .alu .cmp .rax (.imm 8)])) .ae
+  .loop (.block ([.mov .r9 (.mem { base := .r11 })] ++ clamp P 8 ++ [.store (bufByte P) .r9,
+    .alu .add .r11 (.imm 8), .alu .add .r13 (.imm 8), .alu .sub .rax (.imm 8), .alu .cmp .rax (.imm 8)])) .ae
 
 /-- The loop copying bytes of `data` into the buffer. -/
 def copyLoop : Prog isa :=
-  .loop (.block ([.movzx8 .r9 { base := .rbp }] ++ clamp P 1 ++ [.store8 (bufByte P) .r9,
-    .alu .add .rbp (.imm 1), .alu .add .r13 (.imm 1), .alu .sub .rax (.imm 1)])) .ne
+  .loop (.block ([.movzx8 .r9 { base := .r11 }] ++ clamp P 1 ++ [.store8 (bufByte P) .r9,
+    .alu .add .r11 (.imm 1), .alu .add .r13 (.imm 1), .alu .sub .rax (.imm 1)])) .ne
 
 /-- Copy `rax` bytes of `data` into the buffer: eight at a time, then one at
 a time. -/
@@ -147,7 +162,7 @@ def fill : Prog isa :=
   (.seq (.block [.alu .sub .r12 (.reg .rax)])
   (.seq (copy P)
   (.seq (.block [.alu32 .xor .r14 (.reg .r14), .alu .cmp .r13 (.imm (BitVec.ofNat 32 P.B))])
-    (.ite .e (.block [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 P.N)), .alu32 .xor .r13 (.reg .r13),
+    (.ite .e (.block [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 P.N)),
         .mov32 .r14 (.imm 1)]) (.block []))))))
 
 /-- The first half of an iteration: the next block, if any, is ready at `rsi`
@@ -161,7 +176,7 @@ def updateHead : Prog isa :=
 so. -/
 def updateTail (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block [.alu .test .r14 (.reg .r14)])
-  (.seq (.ite .ne (compressN name code) (.block []))
+  (.seq (.ite .ne (keepR11 (compressN name code)) (.block []))
     (.block [.alu .test .r14 (.reg .r14)]))
 
 def updateBody (name : String) (code : Prog isa) : Prog isa :=
@@ -169,7 +184,7 @@ def updateBody (name : String) (code : Prog isa) : Prog isa :=
 
 /-- Save registers and set up ours. -/
 def updateStart : List Instr :=
-  save P .r8 ++ [.mov .rbx (.reg .rdi), .mov .r15 (.reg .r8), .mov .rbp (.reg .rdx),
+  save P .r8 ++ [.mov .rbx (.reg .rdi), .mov .r15 (.reg .r8), .mov .r11 (.reg .rdx),
     .mov .r12 (.reg .rcx), .mov .r13 (.reg .rsi), .alu .and .r13 (.imm (BitVec.ofNat 32 (P.B - 1)))]
 
 def update (name : String) (code : Prog isa) : Prog isa :=
@@ -177,7 +192,7 @@ def update (name : String) (code : Prog isa) : Prog isa :=
 
 /-! ## `finalize`
 
-Registers: `rbp` = `out`, `r12` = `count`, `r13` = bytes in the buffer, `r9`
+Registers: `r12` = `count`, `r13` = bytes in the buffer, `r9`
 = the byte after them (`0x80` in the first block, `0` in the second), `r14` =
 1 while the block being padded is not the last one. -/
 
@@ -244,7 +259,7 @@ def finalizeBody (name : String) (code : Prog isa) : Prog isa :=
 
 /-- Save registers, set the `0x80` byte to append and choose the number of blocks. -/
 def finalizeStart : Prog isa :=
-  .seq (.block (save P .rcx ++ [.mov .rbx (.reg .rdi), .mov .r15 (.reg .rcx), .mov .rbp (.reg .rdx),
+  .seq (.block (saveOut P .rcx ++ [.mov .rbx (.reg .rdi), .mov .r15 (.reg .rcx),
       .mov .r12 (.reg .rsi), .mov .r13 (.reg .rsi), .alu .and .r13 (.imm (BitVec.ofNat 32 (P.B - 1))),
       .mov32 .r9 (.imm 0x80),
       -- Two blocks if the `0x80` byte leaves fewer than `L` bytes for the length.
@@ -254,7 +269,7 @@ def finalizeStart : Prog isa :=
 def finalize (name : String) (code : Prog isa) : Prog isa :=
   .seq (finalizeStart P)
   (.seq (.loop (finalizeBody P name code) .e)
-    (.block (P.out ++ restore P)))
+    (.seq (.block (loadOut P)) (.block (P.out ++ restore P))))
 
 /-! ## Length fields and digests
 
@@ -279,15 +294,15 @@ def lenV128 : List Instr :=
     .mov .rax (.reg .r12), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
     .alu .add .rax (.reg .rax), .bswap .rax, .xop (.movq .xmm8 .rax), .xop (.bin .punpcklqdq .xmm7 .xmm8)]
 
-/-- The `n` 32-bit words at `rbx`, written to `rbp`, big-endian if `be` and
+/-- The `n` 32-bit words at `rbx`, written to `r11`, big-endian if `be` and
 little-endian otherwise. -/
 def out32 (n : Nat) (be : Bool) : List Instr :=
   (List.range n).flatMap fun k => [.mov32 .rax (.mem (at_ .rbx (4 * k)))] ++
-    (if be then [.bswap32 .rax] else []) ++ [.store32 (at_ .rbp (4 * k)) .rax]
+    (if be then [.bswap32 .rax] else []) ++ [.store32 (at_ .r11 (4 * k)) .rax]
 
-/-- The `n` 64-bit words at `rbx`, written to `rbp` big-endian. -/
+/-- The `n` 64-bit words at `rbx`, written to `r11` big-endian. -/
 def out64 (n : Nat) : List Instr :=
   (List.range n).flatMap fun k =>
-    [.mov .rax (.mem (at_ .rbx (8 * k))), .bswap .rax, .store (at_ .rbp (8 * k)) .rax]
+    [.mov .rax (.mem (at_ .rbx (8 * k))), .bswap .rax, .store (at_ .r11 (8 * k)) .rax]
 
 end VG.Impl.MdStream.X86_64

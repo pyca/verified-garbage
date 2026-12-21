@@ -28,7 +28,7 @@ namespace VG.Proof.MdStream.X86_64.OneShot
 open VG VG.X86_64 VG.Impl.MdStream.X86_64 VG.Impl.MdStream.X86_64.OneShot
 
 /-- The registers that hold public values between the pieces. -/
-abbrev pubRegs : List Reg := [.rbx, .r15, .rbp, .r12, .rsp]
+abbrev pubRegs : List Reg := [.rbx, .r15, .r12, .rsp]
 
 /-- What the taint analysis proves of the pieces of `body` between the calls,
 for one hash function's code: each is `⟨_, by taint_decide⟩`. -/
@@ -42,7 +42,7 @@ structure Taints (P : Params) : Prop where
   blkArg : ∃ hc, (taint.check (Taint.ofRegs pubRegs) (.block (blkArg P)) hc).isSome = true
   lenArg : ∃ hc, (taint.check (Taint.ofRegs pubRegs)
     (.block (Impl.MdStream.X86_64.OneShot.lenVec P ++ Impl.MdStream.X86_64.OneShot.blkArg P)) hc).isSome = true
-  finish : ∃ hc, (taint.check (Taint.ofRegs pubRegs) (.block (finish P)) hc).isSome = true
+  finish : ∃ hc, (taint.check (Taint.ofRegs (.r11 :: pubRegs)) (.block (finishEnd P)) hc).isSome = true
 
 /-- The public arguments are the same. -/
 structure PubEq (s₀ s₀' : State) : Prop where
@@ -58,10 +58,9 @@ theorem Mid.agree {P : Params} {s₀ s₀' : State} (hq : PubEq s₀ s₀') {t t
     (h' : Mid P s₀' t') : ∀ r ∈ pubRegs, t.gpr r = t'.gpr r := by
   intro r hr
   simp only [pubRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl
   · rw [h.rbx, h'.rbx]; exact hq.rcx
   · rw [h.r15, h'.r15, show sb s₀ = sb s₀' from hq.rcx]
-  · rw [h.rbp, h'.rbp]; exact hq.rdx
   · rw [h.r12, h'.r12]; exact hq.rsi
   · rw [h.rsp, h'.rsp]; exact hq.rsp
 
@@ -257,9 +256,19 @@ theorem body_rel {P : Params} (hF : Fits P) {H : Md P.B P.N P.L} (hd : Dims P) {
       simp only [eval, h.1.2, h.2.2]; show _ = Option.map _ (some (decide (len s₀' % P.B < _))); rw [← hl])
         ((rArg.seq (rAt.seq rZero')).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h)
         (rNil.mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h)).seq (rLen.seq rAt))))
-  obtain rFin : RelCT isa (fun s₁ s₂ => Mid P s₀ s₁ ∧ Mid P s₀' s₂) (.block (finish P)) fun _ _ => True :=
-    RelCT.taint (A := taint) (Taint.ofRegs pubRegs) (fun _ _ h => Taint.agree_ofRegs (ag h.1 h.2)) tFin
-  exact r1.seq (r2.seq (rWhole.seq (rTail.seq rFin)))
+  obtain rOut : RelCT isa (fun s₁ s₂ => Mid P s₀ s₁ ∧ Mid P s₀' s₂) (.block (loadOut P)) fun s₁ s₂ =>
+      (Mid P s₀ s₁ ∧ s₁.gpr .r11 = out s₀) ∧ (Mid P s₀' s₂ ∧ s₂.gpr .r11 = out s₀') :=
+    ((loadOut_rel P fun _ _ (h : Mid P s₀ _ ∧ Mid P s₀' _) => ag h.1 h.2 _ (by simp)).wp
+      (F₁ := fun t : State => Mid P s₀ t ∧ t.gpr .r11 = out s₀) (F₂ := fun t : State => Mid P s₀' t ∧ t.gpr .r11 = out s₀') fun _ _ h =>
+      ⟨(loadOut_ok' hF hd hp h.1).mono fun _ h => ⟨h.1, h.2.1⟩,
+        (loadOut_ok' hF hd hp' h.2).mono fun _ h => ⟨h.1, h.2.1⟩⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+  obtain rFin : RelCT isa (fun s₁ s₂ => (Mid P s₀ s₁ ∧ s₁.gpr .r11 = out s₀) ∧ (Mid P s₀' s₂ ∧ s₂.gpr .r11 = out s₀'))
+      (.block (finishEnd P)) fun _ _ => True :=
+    RelCT.taint (A := taint) (Taint.ofRegs (.r11 :: pubRegs)) (fun _ _ h => Taint.agree_ofRegs fun r hr => by
+      rcases List.mem_cons.mp hr with rfl | hr
+      · rw [h.1.2, h.2.2]; exact hq.rdx
+      · exact ag h.1.1 h.2.1 r hr) tFin
+  exact r1.seq (r2.seq (rWhole.seq (rTail.seq (rOut.seq rFin))))
 
 /-! ## The body is verified -/
 

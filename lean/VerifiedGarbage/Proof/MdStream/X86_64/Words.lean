@@ -203,18 +203,18 @@ theorem len64_ok {d : Nat} {be : Bool} {s : State} {rest : List Instr} {Q : Stat
 theorem out_words {w : Nat} (n : Nat) (hn : w * n ≤ 64) (f : BitVec (8 * w) → List Byte)
     (hf : ∀ x, (f x).length = w) (ins : Nat → List Instr) {s₀ : State}
     (hstep : ∀ k < n, ∀ (s : State) (rest : List Instr) (Q : State → Prop),
-      s.gpr .rbx = s₀.gpr .rbx → s.gpr .rbp = s₀.gpr .rbp → s.rd = s₀.rd → s.wr = s₀.wr →
+      s.gpr .rbx = s₀.gpr .rbx → s.gpr .r11 = s₀.gpr .r11 → s.rd = s₀.rd → s.wr = s₀.wr →
       (∀ s', (∀ r, r ≠ .rax → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr →
-        s'.mem = writeBytes s.mem (s₀.gpr .rbp + BitVec.ofNat 64 (w * k))
+        s'.mem = writeBytes s.mem (s₀.gpr .r11 + BitVec.ofNat 64 (w * k))
           (f (s.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (w * k)) (8 * w))) → WP isa (.block rest) s' Q) →
       WP isa (.block (ins k ++ rest)) s Q)
-    (hd : Region.Disjoint ⟨s₀.gpr .rbx, w * n⟩ ⟨s₀.gpr .rbp, w * n⟩) :
+    (hd : Region.Disjoint ⟨s₀.gpr .rbx, w * n⟩ ⟨s₀.gpr .r11, w * n⟩) :
     ∀ j ≤ n, ∀ s, (∀ r, r ≠ .rax → s.gpr r = s₀.gpr r) → s.rd = s₀.rd → s.wr = s₀.wr →
-      s.mem = writeBytes s₀.mem (s₀.gpr .rbp)
+      s.mem = writeBytes s₀.mem (s₀.gpr .r11)
         ((List.range (n - j)).flatMap fun k => f (s₀.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (w * k)) (8 * w))) →
       WP isa (.block (((List.range n).drop (n - j)).flatMap ins)) s fun s' =>
         (∀ r, r ≠ .rax → s'.gpr r = s₀.gpr r) ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
-        s'.mem = writeBytes s₀.mem (s₀.gpr .rbp)
+        s'.mem = writeBytes s₀.mem (s₀.gpr .r11)
           ((List.range n).flatMap fun k => f (s₀.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (w * k)) (8 * w))) := by
   have hflat : ∀ k, ((List.range k).flatMap fun k => f (s₀.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (w * k))
       (8 * w))).length = w * k := by
@@ -242,7 +242,7 @@ theorem out_words {w : Nat} (n : Nat) (hn : w * n ≤ 64) (f : BitVec (8 * w) �
     have hread : s.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (w * (n - (j + 1)))) (8 * w) =
         s₀.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (w * (n - (j + 1)))) (8 * w) := by
       rw [m]
-      refine (writeBytes_frame _ _ _ (R := ⟨s₀.gpr .rbp, w * n⟩) ?_).readW
+      refine (writeBytes_frame _ _ _ (R := ⟨s₀.gpr .r11, w * n⟩) ?_).readW
         (r := ⟨s₀.gpr .rbx + BitVec.ofNat 64 (w * (n - (j + 1))), w⟩)
         (by rw [e8]; exact Region.contains_self _ _) ?_ (by rw [e8]; omega_using [hn, h1])
       · rw [hflat]
@@ -258,17 +258,17 @@ theorem out_words {w : Nat} (n : Nat) (hn : w * n ≤ 64) (f : BitVec (8 * w) �
 theorem setWidth32 (x : BitVec 32) : (x.setWidth 64).setWidth 32 = x := by
   apply BitVec.eq_of_toNat_eq; simp
 
-/-- `out32 n be` writes the `n` 32-bit words at `rbx` to `rbp`. -/
+/-- `out32 n be` writes the `n` 32-bit words at `rbx` to `r11`. -/
 theorem out32_ok {n : Nat} (be : Bool) (hn : 4 * n ≤ 64) {s₀ : State}
-    (hin : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rbx) (4 * n)) (hout : InRegions s₀.wr (s₀.gpr .rbp) (4 * n))
-    (hd : Region.Disjoint ⟨s₀.gpr .rbx, 4 * n⟩ ⟨s₀.gpr .rbp, 4 * n⟩) :
+    (hin : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rbx) (4 * n)) (hout : InRegions s₀.wr (s₀.gpr .r11) (4 * n))
+    (hd : Region.Disjoint ⟨s₀.gpr .rbx, 4 * n⟩ ⟨s₀.gpr .r11, 4 * n⟩) :
     WP isa (.block (out32 n be)) s₀ fun s' =>
       (∀ r, r ≠ .rax → s'.gpr r = s₀.gpr r) ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
-      s'.mem = writeBytes s₀.mem (s₀.gpr .rbp)
+      s'.mem = writeBytes s₀.mem (s₀.gpr .r11)
         ((List.range n).flatMap fun k => bytes32 be (s₀.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (4 * k)) 32)) := by
   have h := out_words (w := 4) n hn (bytes32 be) (bytes32_length be)
     (fun k => [.mov32 .rax (.mem (at_ .rbx (4 * k)))] ++ (if be then [.bswap32 .rax] else []) ++
-      [.store32 (at_ .rbp (4 * k)) .rax]) (s₀ := s₀) ?_ hd n (Nat.le_refl _) s₀ (fun _ _ => rfl) rfl rfl
+      [.store32 (at_ .r11 (4 * k)) .rax]) (s₀ := s₀) ?_ hd n (Nat.le_refl _) s₀ (fun _ _ => rfl) rfl rfl
     (by rw [Nat.sub_self, List.range_zero, List.flatMap_nil, writeBytes_nil])
   · rw [Nat.sub_self, List.drop_zero] at h
     exact h
@@ -276,8 +276,8 @@ theorem out32_ok {n : Nat} (be : Bool) (hn : 4 * n ≤ 64) {s₀ : State}
   have hoff : 4 * k + 4 ≤ 4 * n := by omega_using [hk]
   refine wp_mov32m (a := s₀.gpr .rbx + BitVec.ofNat 64 (4 * k)) (by rw [ea_at, hbx, ofInt_natCast])
     (by rw [hrd, hwr]; exact InRegions.offset hin hoff (by omega_using [hn])) fun s₁ u₁ => ?_
-  have ea₁ : ∀ t : State, t.gpr .rbp = s₀.gpr .rbp →
-      t.ea (at_ .rbp (4 * k)) = s₀.gpr .rbp + BitVec.ofNat 64 (4 * k) := fun t ht => by
+  have ea₁ : ∀ t : State, t.gpr .r11 = s₀.gpr .r11 →
+      t.ea (at_ .r11 (4 * k)) = s₀.gpr .r11 + BitVec.ofNat 64 (4 * k) := fun t ht => by
     rw [ea_at, ht, ofInt_natCast]
   cases be
   · refine wp_store32 (ea₁ s₁ (by rw [u₁.other _ (by decide), hbp]))
@@ -291,16 +291,16 @@ theorem out32_ok {n : Nat} (be : Bool) (hn : 4 * n ≤ 64) {s₀ : State}
       (by rw [wr₃, u₂.wr, u₁.wr]) ?_
     rw [m₃, u₂.mem, u₁.mem, u₂.gpr, u₁.gpr, setWidth32, setWidth32, ← writeW32 _ _ true]; rfl
 
-/-- `out64 n` writes the `n` 64-bit words at `rbx` to `rbp`, big-endian. -/
+/-- `out64 n` writes the `n` 64-bit words at `rbx` to `r11`, big-endian. -/
 theorem out64_ok {n : Nat} (hn : 8 * n ≤ 64) {s₀ : State}
-    (hin : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rbx) (8 * n)) (hout : InRegions s₀.wr (s₀.gpr .rbp) (8 * n))
-    (hd : Region.Disjoint ⟨s₀.gpr .rbx, 8 * n⟩ ⟨s₀.gpr .rbp, 8 * n⟩) :
+    (hin : InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rbx) (8 * n)) (hout : InRegions s₀.wr (s₀.gpr .r11) (8 * n))
+    (hd : Region.Disjoint ⟨s₀.gpr .rbx, 8 * n⟩ ⟨s₀.gpr .r11, 8 * n⟩) :
     WP isa (.block (out64 n)) s₀ fun s' =>
       (∀ r, r ≠ .rax → s'.gpr r = s₀.gpr r) ∧ s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
-      s'.mem = writeBytes s₀.mem (s₀.gpr .rbp)
+      s'.mem = writeBytes s₀.mem (s₀.gpr .r11)
         ((List.range n).flatMap fun k => bytes64 true (s₀.mem.readW (s₀.gpr .rbx + BitVec.ofNat 64 (8 * k)) 64)) := by
   have h := out_words (w := 8) n hn (bytes64 true) (bytes64_length true)
-    (fun k => [.mov .rax (.mem (at_ .rbx (8 * k))), .bswap .rax, .store (at_ .rbp (8 * k)) .rax])
+    (fun k => [.mov .rax (.mem (at_ .rbx (8 * k))), .bswap .rax, .store (at_ .r11 (8 * k)) .rax])
     (s₀ := s₀) ?_ hd n (Nat.le_refl _) s₀ (fun _ _ => rfl) rfl rfl
     (by rw [Nat.sub_self, List.range_zero, List.flatMap_nil, writeBytes_nil])
   · rw [Nat.sub_self, List.drop_zero] at h
@@ -309,7 +309,7 @@ theorem out64_ok {n : Nat} (hn : 8 * n ≤ 64) {s₀ : State}
   have hoff : 8 * k + 8 ≤ 8 * n := by omega_using [hk]
   refine wp_movm (a := s₀.gpr .rbx + BitVec.ofNat 64 (8 * k)) (by rw [ea_at, hbx, ofInt_natCast])
     (by rw [hrd, hwr]; exact InRegions.offset hin hoff (by omega_using [hn])) fun s₁ u₁ => ?_
-  refine wp_bswap fun s₂ u₂ => wp_store (a := s₀.gpr .rbp + BitVec.ofNat 64 (8 * k))
+  refine wp_bswap fun s₂ u₂ => wp_store (a := s₀.gpr .r11 + BitVec.ofNat 64 (8 * k))
     (by rw [ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbp, ofInt_natCast])
     (by rw [u₂.wr, u₁.wr, hwr]; exact InRegions.offset hout hoff (by omega_using [hn])) fun s₃ g₃ m₃ rd₃ wr₃ => ?_
   refine kk s₃ (fun r h => by rw [g₃, u₂.other r h, u₁.other r h]) (by rw [rd₃, u₂.rd, u₁.rd])
