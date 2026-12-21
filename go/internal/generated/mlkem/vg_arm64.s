@@ -24509,6 +24509,7 @@ TEXT vg_mlkem1024_decaps_matrix_body<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0
 TEXT ·vgMLKEM768CheckEk(SB), $16-12
 	MOVD ek+0(FP), R0
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_check_ek<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+8(FP)
@@ -24523,6 +24524,7 @@ TEXT ·vgMLKEM768EncapsX2Sha3(SB), $16-44
 	MOVD ct+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_encaps_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -24538,6 +24540,7 @@ TEXT ·vgMLKEM768EncapsHX2Sha3(SB), $16-52
 	MOVD ct+32(FP), R4
 	MOVD scratch+40(FP), R5
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_encaps_h_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
@@ -24551,6 +24554,7 @@ TEXT ·vgMLKEM768KeygenMatrixX2Sha3(SB), $16-36
 	MOVD dk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_keygen_matrix_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24564,6 +24568,7 @@ TEXT ·vgMLKEM768DecapsMatrixX2Sha3(SB), $16-36
 	MOVD key+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_decaps_matrix_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24578,6 +24583,7 @@ TEXT ·vgMLKEM1024EncapsX2Sha3(SB), $16-44
 	MOVD ct+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_encaps_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -24593,6 +24599,7 @@ TEXT ·vgMLKEM1024EncapsHX2Sha3(SB), $16-52
 	MOVD ct+32(FP), R4
 	MOVD scratch+40(FP), R5
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_encaps_h_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
@@ -24606,6 +24613,7 @@ TEXT ·vgMLKEM1024KeygenMatrixX2Sha3(SB), $16-36
 	MOVD dk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_keygen_matrix_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24619,6 +24627,7 @@ TEXT ·vgMLKEM1024DecapsMatrixX2Sha3(SB), $16-36
 	MOVD key+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_decaps_matrix_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24632,6 +24641,7 @@ TEXT ·vgMLKEM768Encaps(SB), $16-44
 	MOVD ct+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_encaps<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -24646,6 +24656,7 @@ TEXT ·vgMLKEM768EncapsH(SB), $16-52
 	MOVD ct+32(FP), R4
 	MOVD scratch+40(FP), R5
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_encaps_h<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
@@ -24658,6 +24669,7 @@ TEXT ·vgMLKEM768KeygenMatrix(SB), $16-36
 	MOVD dk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_keygen_matrix<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24670,6 +24682,7 @@ TEXT ·vgMLKEM768DecapsMatrix(SB), $16-36
 	MOVD key+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem768_decaps_matrix<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24683,6 +24696,7 @@ TEXT ·vgMLKEM1024Encaps(SB), $16-44
 	MOVD ct+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_encaps<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -24697,6 +24711,7 @@ TEXT ·vgMLKEM1024EncapsH(SB), $16-52
 	MOVD ct+32(FP), R4
 	MOVD scratch+40(FP), R5
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_encaps_h<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
@@ -24709,6 +24724,7 @@ TEXT ·vgMLKEM1024KeygenMatrix(SB), $16-36
 	MOVD dk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_keygen_matrix<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24721,6 +24737,7 @@ TEXT ·vgMLKEM1024DecapsMatrix(SB), $16-36
 	MOVD key+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_decaps_matrix<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -24730,6 +24747,7 @@ TEXT ·vgMLKEM1024DecapsMatrix(SB), $16-36
 TEXT ·vgMLKEM1024CheckEk(SB), $16-12
 	MOVD ek+0(FP), R0
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mlkem1024_check_ek<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+8(FP)

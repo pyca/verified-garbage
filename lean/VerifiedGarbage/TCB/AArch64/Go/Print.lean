@@ -59,11 +59,18 @@ instructions is what the assembler and linker must see:
   stub (`TCB/AArch64/Go/Emit.lean`, "Stack");
 * **Go's own frames**, the instructions `strLrPre`, `sturFp` and `subSp .x29 8`
   that open one and `ldurFp` and `ldrLrPost` that close it ("Go's frames" at
-  `push` in `TCB/AArch64/Isa.lean`): `MOVD.W R30, -n(RSP)`, `MOVD R29, -8(RSP)`,
-  `SUB $8, RSP, R29`, `MOVD -8(RSP), R29` and `MOVD.P n(RSP), R30`. They are the
-  code Go's assembler writes for a frame of `n - 16` bytes that a `TEXT`
-  declares, and the emitter declares it instead of writing them, and refuses
-  them anywhere else (`frame`, `refuseCode`, `TCB/AArch64/Go/Emit.lean`);
+  `push` in `TCB/AArch64/Isa.lean`), which Go's assembler writes for a frame of
+  `n - 16` bytes that a `TEXT` declares: the emitter declares it instead of
+  writing them (`frame`, `TCB/AArch64/Go/Emit.lean`);
+* **a frame inside a function**, `strLrPre n` and `ldrLrPost n` anywhere else, as
+  `SUB $n, RSP` and `MOVD R30, 0(RSP)`, and `MOVD 0(RSP), R30` and
+  `ADD $n, RSP`: the store and load with writeback in two instructions each,
+  the only form in which the assembler records how the stack pointer moves.
+  Together they leave the registers and memory `str x30, [sp, #-n]!` and
+  `ldr x30, [sp], #n` do, and neither sets the flags; nothing else runs on a
+  goroutine's stack between the two ("Go's frames" at `push`). The return
+  address is where Go's unwinder reads it, at `0(RSP)`, and the highest word of
+  the frame stays the caller's saved frame pointer;
 * the branches (`CBZ`, `CBNZ`, and their 32-bit forms `CBZW`, `CBNZW`, and
   `JMP`) to Go labels, local to their `TEXT` (`L20`, … for the structured
   code's `20:`, …, `TCB/Print.lean`), and the call (`BL name<>(SB)`) of a
@@ -219,8 +226,8 @@ def Ins.go (i : Ins) : Option String := do
       else return line (m.toUpper ++ w) gs.reverse
 
 /-- The lines of an instruction: `SUB`/`ADD` of the stack pointer for a
-frame (`alloc`, each step without its probe, and `free`), the four of Go's own
-frames (`strLrPre`, …) as `MOVD`s, `CALL (Rn)` for an
+frame (`alloc`, each step without its probe, and `free`), and with the `MOVD` of
+`R30` for `strLrPre` and `ldrLrPost`, `CALL (Rn)` for an
 indirect call (`blr`, see the module docs), `PCALIGN` for `align`, and
 otherwise each instruction of its text as Go's (`Ins.go`), or, if Go's
 assembler does not have it, as the word of its encoding, `WORD`, with its
@@ -235,8 +242,8 @@ def Instr.goCode (i : Instr) : List Line :=
     match spImm 0x51000000 b with
     | some w => .code s!"SUB ${b}, RSP" (wordBytes w)
     | none => .text s!"SUB ${b}, RSP"
-  | .strLrPre n, some [w] => [.code s!"MOVD.W R30, -{n}(RSP)" (wordBytes w)]
-  | .ldrLrPost n, some [w] => [.code s!"MOVD.P {n}(RSP), R30" (wordBytes w)]
+  | .strLrPre n, some _ => [.text s!"SUB ${n}, RSP", .text "MOVD R30, 0(RSP)"]
+  | .ldrLrPost n, some _ => [.text "MOVD 0(RSP), R30", .text s!"ADD ${n}, RSP"]
   | .sturFp, some [w] => [.code "MOVD R29, -8(RSP)" (wordBytes w)]
   | .ldurFp, some [w] => [.code "MOVD -8(RSP), R29" (wordBytes w)]
   | .free n, some _ => (freeParts n).map fun b =>

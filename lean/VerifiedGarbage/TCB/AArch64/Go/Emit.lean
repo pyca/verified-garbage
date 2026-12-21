@@ -15,9 +15,10 @@ its stubs, and what it refuses: a function any of whose lines names `R28`
 registers to copy them by (`stackRegs`).
 
 Each verified function is a file-local `NOSPLIT|NOFRAME|TOPFRAME` function.
-Its code writes the stack pointer only in its frames (`alloc`, `free`; the
-printer refuses the other forms), which the printer writes as `SUB`/`ADD`
-of `RSP`, which the assembler records in its `pcsp` table.
+Its code writes the stack pointer only in its frames (`alloc` and `free`, and
+`strLrPre` and `ldrLrPost`, which save the return address too; the printer
+refuses the other forms), which the printer writes as `SUB`/`ADD` of `RSP`,
+which the assembler records in its `pcsp` table.
 
 Or its code is a frame as Go's own functions have ("Go's frames" at `push` in
 `TCB/AArch64/Isa.lean`): `strLrPre n`, `sturFp`, `subSp .x29 8`, a body, `ldurFp`
@@ -26,9 +27,9 @@ without `NOFRAME` that declares `n - 16` bytes and whose function makes a call
 (`cmd/internal/obj/arm64/obj7.go`, `preprocess`, which adds 8 bytes for `R30`
 and 8 "to save FP"), so the function is that `TEXT` with the body under it
 (`frame`). The proofs are about the whole code, those instructions included.
-The assembler does not record a stack pointer moved by `MOVD.W` and `MOVD.P`
-written by hand, so they are refused elsewhere, and so is a body with no call,
-for which it writes a different frame (`refuseCode`).
+`sturFp` and `ldurFp` are refused elsewhere, and so is a body with no call, for
+which the assembler writes a different frame (`refuseCode`): a function that
+calls nothing and needs a frame opens it in its code (`strLrPre` alone).
 
 Who sets PSTATE.DIT, the mode of the target (`AArch64.abi`'s `mode`), for
 code Go calls is Go's runtime (`Rust.ModeOwner.runtime`;
@@ -94,7 +95,11 @@ contracts let it write anything below its stack pointer
    keeps it aligned to 16 bytes ("The stack pointer, RSP, grows down and is
    always aligned to 16 bytes", `cmd/compile/abi-internal.md`, "arm64
    architecture", "Stack layout");
-3. stores the stack arguments at the new stack pointer, the `i`-th (from 0)
+3. with no argument on the stack, stores its return address at the new stack
+   pointer (`MOVD R30, 0(RSP)`), where Go's unwinder reads it
+   (`runtime/traceback.go`, `resolveInternal`: `lrPtr = frame.sp`), since the
+   copy Go's prologue stored is now `S` bytes higher; otherwise stores the
+   stack arguments there, the `i`-th (from 0)
    at `8i(RSP)` (`MOVD`, the whole 8-byte slot), where AAPCS64 passes them
    (`AArch64.stackArgAddr`: stage C puts each at the next stacked argument
    address, which stage A sets to `sp`, each in a slot of 8 bytes, and
@@ -165,6 +170,7 @@ def stub (fn : String) (frame : Frame) (_enter : Option String) : String :=
   let below := stackBelow stack.length
   String.join loads ++ String.join (stack.map fun ((w, o), reg) => load w o reg) ++
   s!"\tSUB ${below}, RSP\n" ++
+  (if stack.isEmpty then "\tMOVD R30, 0(RSP)\n" else "") ++
   String.join (stack.zipIdx.map fun ((_, reg), i) => s!"\tMOVD {reg.go}, {8 * i}(RSP)\n") ++
   s!"\tBL {local_ fn}\n\tADD ${below}, RSP\n" ++
   (match frame.ret with | some r => s!"\tMOVW R0, ret+{r}(FP)\n" | none => "") ++ "\tRET\n"
@@ -180,7 +186,7 @@ module docs), or `none`. -/
 def refuseCode (framed : Bool) (c : Prog AArch64.isa) : Option String :=
   if framed && c.calls.isEmpty then some "has a frame of Go's, but calls nothing"
   else VG.Rust.ownFirstSome? (fun
-    | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp => some "has a part of a frame of Go's elsewhere"
+    | .sturFp | .ldurFp => some "has a part of a frame of Go's elsewhere"
     | _ => none) c
 
 /-- Go's ABI0 on arm64, for the Go emitter. -/
