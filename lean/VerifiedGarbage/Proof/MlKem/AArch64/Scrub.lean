@@ -45,6 +45,7 @@ stack zeroed (`Impl.MlKem.AArch64.Fn`, whose theorems are at the end).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Scrub
+open VG.Impl.Frame.AArch64 (Frames)
 
 open VG.AArch64 VG.AArch64.Scrub
 
@@ -231,18 +232,18 @@ open VG.Impl.MlKem.AArch64.Fn (perms)
 open VG.Impl.Frame.AArch64 (framed dataOf goOk goable slotI recordFrom)
 
 /-- The stack of a function but for its own frame. -/
-abbrev bodyStack (go : Bool) : Nat := 192 + Wipe.entryBytes go + 32
+abbrev bodyStack (fr : Frames) : Nat := 192 + Wipe.entryBytes fr + 32
 
 /-- The stack of a function. -/
-abbrev stack (go : Bool) : Nat := if go then 336 else 288
+abbrev stack (fr : Frames) : Nat := if fr = .go then 336 else 288
 
 /-- What the cleanup needs of the code `c` it cleans up after: its instructions, the functions it calls by address,
 and its stack; and that its frames can be Go's. -/
-structure CodeOk (go : Bool) (fs : List String) (c : Prog isa) : Prop where
+structure CodeOk (fr : Frames) (fs : List String) (c : Prog isa) : Prop where
   noDit : recAll (fun i => !i.writesDit) c = true
   names : ∀ m ∈ inames c, m ∈ fs
-  depth : 16 * c.aarch64Depth ≤ bodyStack go
-  frames : go = true → dataOf c = 32 ∧ goOk 32 c = true
+  depth : 16 * c.aarch64Depth ≤ bodyStack fr
+  frames : fr = .go → dataOf c = 32 ∧ goOk 32 c = true
 
 theorem core_recAll (L : List String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
     recAll (fun i => !i.writesDit) (Impl.MlKem.AArch64.Wipe.core L c) = true :=
@@ -252,16 +253,16 @@ theorem core_inames (L : List String) {p : String} {c : Prog isa} (h : Wipe.Body
     ∀ m ∈ inames (Impl.MlKem.AArch64.Wipe.core L c), m ∈ p :: L := by
   intro m hm
   refine (Proof.Sha3.AArch64.inames_viaSAt m hm).elim (fun h' => ?_) (List.mem_cons_of_mem _)
-  exact List.mem_cons.mpr (.inl (h.names m ((recordCalls_inames (skip := []) (go := false) (lf := true) (j := 0) 3 c) ▸ h')))
+  exact List.mem_cons.mpr (.inl (h.names m ((recordCalls_inames (skip := []) (fr := .rust) (lf := true) (j := 0) 3 c) ▸ h')))
 
 theorem core_goFnOk {L : List String} (hL : L.length ≤ 2) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
     goFnOk (Impl.MlKem.AArch64.Wipe.core L c) = true := by
   obtain ⟨h₁, h₂⟩ := goOk_recordFrom 3 0 (by decide) c h.recOk
-  have hd : 16 * (recordFrom [] false true 3 0 c).aarch64Depth ≤ 192 := by
+  have hd : 16 * (recordFrom [] .rust true 3 0 c).aarch64Depth ≤ 192 := by
     have := Wipe.recorded_depth h
     rw [Impl.MlKem.AArch64.Wipe.recorded, depth_framed, Nat.mul_add] at this
     exact Nat.le_trans (Nat.le_add_right _ _) this
-  exact goFnOk_one (b := Impl.Sha3.AArch64.viaSAt L 16 (recordFrom [] false true 3 0 c) Impl.MlKem.AArch64.Wipe.nested)
+  exact goFnOk_one (b := Impl.Sha3.AArch64.viaSAt L 16 (recordFrom [] .rust true 3 0 c) Impl.MlKem.AArch64.Wipe.nested)
     ((Proof.Sha3.AArch64.dataOf_viaSAt _ _).trans h₁)
     (Proof.Sha3.AArch64.goOk_viaSAt _ 0 16 h₂ (by omega_using [hd, hL]))
 
@@ -317,16 +318,16 @@ theorem hArgs_ok {fs : List String} {c : Prog isa} (h : EntryOk fs c) :
     rw [Impl.Frame.AArch64.goOk, h.goOk]; rfl⟩
 
 /-- `callWipe` of the code, with its frame record. -/
-theorem callWipe_ok (go : Bool) {r : Reg}
+theorem callWipe_ok (fr : Frames) {r : Reg}
     (hr : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.saveArg r)) = true) (hr' : r.isFp = false)
     (n : Nat) (name : String) {fs : List String} {c : Prog isa} (h : EntryOk fs c) :
-    CodeOk go fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.Frame.AArch64.framedData go c) "vg_zeroize"
+    CodeOk fr fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.Frame.AArch64.framedData fr c) "vg_zeroize"
       Impl.Zeroize.AArch64.zeroizeWide) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · have z : recAll (fun i => !i.writesDit) Impl.Zeroize.AArch64.zeroizeWide = true := recAll_of_sideAll (by lit_decide)
     have a : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.zeroArgs n)) = true := rfl
     have t : recAll (fun i => !i.writesDit) (.block Impl.CallWipe.AArch64.restore) = true := rfl
-    show (true && (recAll _ (.block _) && (recAll _ (Impl.Frame.AArch64.framedData go c) && (recAll _ (.block _) &&
+    show (true && (recAll _ (.block _) && (recAll _ (Impl.Frame.AArch64.framedData fr c) && (recAll _ (.block _) &&
       (recAll _ Impl.Zeroize.AArch64.zeroizeWide && recAll _ (.block _))))) && true) = true
     rw [hr, z, a, t, Proof.Sha3.AArch64.recAll_framedData, h.noDit]; rfl
   · intro m hm
@@ -334,16 +335,16 @@ theorem callWipe_ok (go : Bool) {r : Reg}
     have z : inames Impl.Zeroize.AArch64.zeroizeWide = [] := inames_of_noIcall (by decide)
     simpa only [Impl.CallWipe.AArch64.callWipe, inames, Proof.Sha3.AArch64.inames_framedData, z, List.nil_append,
       List.append_nil] using hm
-  · have l := Wipe.framedData_depth go c
+  · have l := Wipe.framedData_depth fr c
     have z := Wipe.zeroize_depth
     have d := h.depth
-    show 16 * (max 0 (max (Impl.Frame.AArch64.framedData go c).aarch64Depth
-      (max 0 (max Impl.Zeroize.AArch64.zeroizeWide.aarch64Depth 0))) + 2) ≤ 192 + Wipe.entryBytes go + 32
+    show 16 * (max 0 (max (Impl.Frame.AArch64.framedData fr c).aarch64Depth
+      (max 0 (max Impl.Zeroize.AArch64.zeroizeWide.aarch64Depth 0))) + 2) ≤ 192 + Wipe.entryBytes fr + 32
     rw [Nat.eq_zero_of_le_zero (Nat.le_of_mul_le_mul_left z (by decide)), Nat.zero_max, Nat.max_self, Nat.max_zero]
     omega_using [l, d]
   · rintro rfl
-    have b : goOk 0 (.call name (Impl.Frame.AArch64.framedData true c)) = true := by
-      rw [goOk_call, show Impl.Frame.AArch64.framedData true c = framed (framed c) from rfl,
+    have b : goOk 0 (.call name (Impl.Frame.AArch64.framedData .go c)) = true := by
+      rw [goOk_call, show Impl.Frame.AArch64.framedData .go c = framed (framed c) from rfl,
         goFnOk_two (by rw [h.data]) (by rw [h.data]; decide) (by rw [h.data]; exact h.goOk)]
       rfl
     have z : goOk 0 (.call "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide) = true := by lit_decide
@@ -353,39 +354,39 @@ theorem callWipe_ok (go : Bool) {r : Reg}
     simp only [Impl.CallWipe.AArch64.callWipe, goOk, Nat.sub_self, b, z, a, dataOf]
     rfl
 
-theorem wiped_ok (go : Bool) (sha3 : Impl.Sha3.AArch64.PairKernel) {r : Reg}
+theorem wiped_ok (fr : Frames) (sha3 : Impl.Sha3.AArch64.PairKernel) {r : Reg}
     (hr : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.saveArg r)) = true) (hr' : r.isFp = false)
     (n : Nat) (fn sfx : String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
-    CodeOk go (p :: perms sha3) (Impl.MlKem.AArch64.Wipe.wiped go r n fn sfx p (perms sha3) c) :=
-  callWipe_ok go hr hr' _ _ (entryS_ok sha3 h)
+    CodeOk fr (p :: perms sha3) (Impl.MlKem.AArch64.Wipe.wiped fr r n fn sfx p (perms sha3) c) :=
+  callWipe_ok fr hr hr' _ _ (entryS_ok sha3 h)
 
-theorem wipedH_ok (go : Bool) (sha3 : Impl.Sha3.AArch64.PairKernel) (n : Nat) (fn sfx : String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
-    CodeOk go (p :: perms sha3) (Impl.MlKem.AArch64.Wipe.wipedH go n fn sfx p (perms sha3) c) := by
+theorem wipedH_ok (fr : Frames) (sha3 : Impl.Sha3.AArch64.PairKernel) (n : Nat) (fn sfx : String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
+    CodeOk fr (p :: perms sha3) (Impl.MlKem.AArch64.Wipe.wipedH fr n fn sfx p (perms sha3) c) := by
   unfold Impl.MlKem.AArch64.Wipe.wipedH
   split
   · split
-    · exact callWipe_ok go rfl rfl _ _ (hArgs_ok (entryS_ok sha3 h.tail))
-    · exact wiped_ok go sha3 rfl rfl _ _ _ h
-  · exact wiped_ok go sha3 rfl rfl _ _ _ h
+    · exact callWipe_ok fr rfl rfl _ _ (hArgs_ok (entryS_ok sha3 h.tail))
+    · exact wiped_ok fr sha3 rfl rfl _ _ _ h
+  · exact wiped_ok fr sha3 rfl rfl _ _ _ h
 
 /-- A function as emitted (`Fn.emitted`), from its contract without its cleanup and its own frame. -/
-theorem emitted_ok (go : Bool) {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+theorem emitted_ok (fr : Frames) {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
     {f : String} {fs : List String} {c : Prog isa}
-    (hv : Verified target c (sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa (bodyStack go) leak))
+    (hv : Verified target c (sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa (bodyStack fr) leak))
     (hl : LocalContract ((abi.withConsts constants).withFns (f :: fs)) sig
       fun W => sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa W leak)
-    (hok : ScrubAllOk (sig.contract (abi.withConsts constants) pre post wa (bodyStack go) leak) (bodyStack go) 32)
-    (hc : CodeOk go (f :: fs) c) (hk : (sig.words abi.ptrBits).length ≤ 8)
+    (hok : ScrubAllOk (sig.contract (abi.withConsts constants) pre post wa (bodyStack fr) leak) (bodyStack fr) 32)
+    (hc : CodeOk fr (f :: fs) c) (hk : (sig.words abi.ptrBits).length ≤ 8)
     (hsat : ∃ s, (sig.contract (abi.withConsts constants) pre post wa 336 leak).pre s) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.emitted go c)
-      (sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa (stack go) leak) 32 := by
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.emitted fr c)
+      (sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa (stack fr) leak) 32 := by
   have hok := fnsOk (n := f) (L := fs) hok
   have hA : FrameAbi ((abi.withConsts constants).withFns (f :: fs)) := (FrameAbi.abi.withConsts _).withFns _
-  cases go
-  · have hW : 0 < bodyStack false ∧ bodyStack false < 4096 ∧ bodyStack false % 16 = 0 := by decide
-    have h : VerifiedScrubbed target (Impl.Scrub.AArch64.scrubOfC (bodyStack false) 32 c)
-        (sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa (bodyStack false) leak) 32 :=
+  cases fr
+  · have hW : 0 < bodyStack .rust ∧ bodyStack .rust < 4096 ∧ bodyStack .rust % 16 = 0 := by decide
+    have h : VerifiedScrubbed target (Impl.Scrub.AArch64.scrubOfC (bodyStack .rust) 32 c)
+        (sig.contract ((abi.withConsts constants).withFns (f :: fs)) pre post wa (bodyStack .rust) leak) 32 :=
       ⟨Verified.scrubAllC (Impl.Scrub.AArch64.Clear.of_wf _) hv hW (by decide) hok,
         noResidue_scrubAllC (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hv hW hok.room hc.depth hc.noDit
           (fun s₁ s₂ hp m hm => (Proof.Sha3.AArch64.pub_fnsA hp).2 m (hc.names m hm)) (by decide),
@@ -440,117 +441,117 @@ private theorem decapsMatrix1024_local (fs : List String) :
       Scrubbed.decapsMatrix1024Contract ((abi.withConsts constants).withFns fs) W := by
   entry_local [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Scrubbed.decaps1024Post]
 
-private theorem encaps_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (go : Bool) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps sfx sha3 v.callee go)
-      (Scrubbed.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack go)) 32 :=
-  emitted_ok go (Wipe.encapsG768_scrubbed v go sfx)
-    (encaps_local _) (encapsOk_tables _ (by cases go <;> decide))
+private theorem encaps_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps sfx sha3 v.callee fr)
+      (Scrubbed.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack fr)) 32 :=
+  emitted_ok fr (Wipe.encapsG768_scrubbed v fr sfx)
+    (encaps_local _) (encapsOk_tables _ (by cases fr <;> decide))
     (wiped_ok _ sha3 rfl rfl _ _ _ (Wipe.encapsG768_ok (sha3 := sha3) v)) (by decide) Wipe.encapsP768_sat336
 
 /-- `encaps_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsContract`). -/
-theorem encaps_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encaps_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Scrubbed.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  encaps_of x2.sha3 v _ go
+      v.callee fr)
+      (Scrubbed.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  encaps_of x2.sha3 v _ fr
 
 /-- `vg_mlkem768_encaps` over `x2` and `v`, as emitted. -/
-theorem encaps_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encaps_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.encaps_spec (encaps_wiped x2 v go) id
+      v.callee fr)
+      (Spec.MlKem.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.encaps_spec (encaps_wiped x2 v fr) id
 
 /-- What it leaves in `scratch` is public. -/
-theorem encaps_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encaps_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     Spec.MlKem.encapsOut.Of abi (Impl.MlKem.AArch64.Fn.encaps (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.encaps_public (encaps_wiped x2 v go)
+      v.callee fr)
+      (Spec.MlKem.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.encaps_public (encaps_wiped x2 v fr)
 
-private theorem encapsH_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (go : Bool) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH sfx sha3 v.callee go)
-      (Scrubbed.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack go)) 32 :=
-  emitted_ok go (Wipe.encapsHG768_scrubbed v go sfx)
-    (encapsH_local _) (encapsHOk_tables _ (by cases go <;> decide))
+private theorem encapsH_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH sfx sha3 v.callee fr)
+      (Scrubbed.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack fr)) 32 :=
+  emitted_ok fr (Wipe.encapsHG768_scrubbed v fr sfx)
+    (encapsH_local _) (encapsHOk_tables _ (by cases fr <;> decide))
     (wipedH_ok _ sha3 _ _ _ (Wipe.encapsHG768_ok (sha3 := sha3) v)) (by decide) Wipe.encapsHP768_sat336
 
 /-- `encapsH_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsHContract`). -/
-theorem encapsH_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encapsH_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Scrubbed.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  encapsH_of x2.sha3 v _ go
+      v.callee fr)
+      (Scrubbed.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  encapsH_of x2.sha3 v _ fr
 
 /-- `vg_mlkem768_encaps_h` over `x2` and `v`, as emitted. -/
-theorem encapsH_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encapsH_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.encapsH_spec (encapsH_wiped x2 v go) id
+      v.callee fr)
+      (Spec.MlKem.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.encapsH_spec (encapsH_wiped x2 v fr) id
 
 /-- What it leaves in `scratch` is public. -/
-theorem encapsH_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encapsH_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     Spec.MlKem.encapsHOut.Of abi (Impl.MlKem.AArch64.Fn.encapsH (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.encapsH_public (encapsH_wiped x2 v go)
+      v.callee fr)
+      (Spec.MlKem.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.encapsH_public (encapsH_wiped x2 v fr)
 
-private theorem encaps1024_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (go : Bool) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 sfx sha3 v.callee go)
-      (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack go)) 32 :=
-  emitted_ok go (Wipe.encapsP1024_scrubbed v go sfx)
-    (encaps1024_local _) (encaps1024Ok_tables _ (by cases go <;> decide))
+private theorem encaps1024_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 sfx sha3 v.callee fr)
+      (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack fr)) 32 :=
+  emitted_ok fr (Wipe.encapsP1024_scrubbed v fr sfx)
+    (encaps1024_local _) (encaps1024Ok_tables _ (by cases fr <;> decide))
     (wiped_ok _ sha3 rfl rfl _ _ _ (Wipe.encapsP1024_ok (sha3 := sha3) v)) (by decide) Wipe.encapsP1024_sat336
 
 /-- `encaps1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encaps1024Contract`). -/
-theorem encaps1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encaps1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  encaps1024_of x2.sha3 v _ go
+      v.callee fr)
+      (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  encaps1024_of x2.sha3 v _ fr
 
 /-- `vg_mlkem1024_encaps` over `x2` and `v`, as emitted. -/
-theorem encaps1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encaps1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem1024.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.encaps1024_spec (encaps1024_wiped x2 v go) id
+      v.callee fr)
+      (Spec.MlKem1024.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.encaps1024_spec (encaps1024_wiped x2 v fr) id
 
 /-- What it leaves in `scratch` is public. -/
-theorem encaps1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encaps1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     Spec.MlKem1024.encapsOut.Of abi (Impl.MlKem.AArch64.Fn.encaps1024 (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem1024.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.encaps1024_public (encaps1024_wiped x2 v go)
+      v.callee fr)
+      (Spec.MlKem1024.encapsContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.encaps1024_public (encaps1024_wiped x2 v fr)
 
-private theorem encapsH1024_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (go : Bool) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH1024 sfx sha3 v.callee go)
-      (Scrubbed.encapsH1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack go)) 32 :=
-  emitted_ok go (Wipe.encapsHP1024_scrubbed v go sfx)
-    (encapsH1024_local _) (encapsH1024Ok_tables _ (by cases go <;> decide))
+private theorem encapsH1024_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH1024 sfx sha3 v.callee fr)
+      (Scrubbed.encapsH1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack fr)) 32 :=
+  emitted_ok fr (Wipe.encapsHP1024_scrubbed v fr sfx)
+    (encapsH1024_local _) (encapsH1024Ok_tables _ (by cases fr <;> decide))
     (wipedH_ok _ sha3 _ _ _ (Wipe.encapsHP1024_ok (sha3 := sha3) v)) (by decide) Wipe.encapsHP1024_sat336
 
 /-- `encapsH1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsH1024Contract`). -/
-theorem encapsH1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encapsH1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH1024 (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Scrubbed.encapsH1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  encapsH1024_of x2.sha3 v _ go
+      v.callee fr)
+      (Scrubbed.encapsH1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  encapsH1024_of x2.sha3 v _ fr
 
 /-- `vg_mlkem1024_encaps_h` over `x2` and `v`, as emitted. -/
-theorem encapsH1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encapsH1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH1024 (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem1024.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.encapsH1024_spec (encapsH1024_wiped x2 v go) id
+      v.callee fr)
+      (Spec.MlKem1024.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.encapsH1024_spec (encapsH1024_wiped x2 v fr) id
 
 /-- What it leaves in `scratch` is public. -/
-theorem encapsH1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
+theorem encapsH1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
     Spec.MlKem1024.encapsHOut.Of abi (Impl.MlKem.AArch64.Fn.encapsH1024 (qualifiedName "" (parts x2 v)) x2.sha3
-      v.callee go)
-      (Spec.MlKem1024.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.encapsH1024_public (encapsH1024_wiped x2 v go)
+      v.callee fr)
+      (Spec.MlKem1024.encapsHContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.encapsH1024_public (encapsH1024_wiped x2 v fr)
 
 /-! ## Keeping the matrix
 
@@ -635,15 +636,15 @@ theorem keyGenM768_sat336 :
 
 /-- `vg_mlkem768_keygen_matrix` before its cleanup: `Kem16P.keyGenM`, which
 keeps `Â` after the key (`KeyGen.keyGenM768_verified`), then a wipe of `scratch`. -/
-private theorem keyGenMatrixW (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM go sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee lay768))
-      (Scrubbed.keyGenMatrixWriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack go) 32768 (Proof.MlKem.matKeptF 3)) := by
-  exact Proof.MlKem.AArch64.Wipe.keyGenMatrix_wipe (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts go (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
+private theorem keyGenMatrixW (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee lay768))
+      (Scrubbed.keyGenMatrixWriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack fr) 32768 (Proof.MlKem.matKeptF 3)) := by
+  exact Proof.MlKem.AArch64.Wipe.keyGenMatrix_wipe (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts fr (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
     (Proof.MlKem.AArch64.KeyGen.keyGenM768_verified (sha3 := sha3) keyGenM768_sat128 v
       (Proof.Sha3.AArch64.Contract.d8_sat (s := Optimized.addTables (keyGenMatrixSat 1184 7016 32768))
         (show Proof.MlKem.AArch64.KeyGen.keyGenM768Base.pre ((Optimized.addTables (keyGenMatrixSat 1184 7016 32768)).setV .v8 _) from keyGenM768_baseSat)))
     (Wipe.keyGenM768_ok (sha3 := sha3) v)
-    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le go) keyGenM768_sat336)
+    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) keyGenM768_sat336)
 
 /-- A state for `keyGenM`'s body for ML-KEM-1024, with the tables. -/
 private theorem keyGenM1024_baseSat :
@@ -683,15 +684,15 @@ theorem keyGenM1024_sat336 :
 
 /-- `vg_mlkem1024_keygen_matrix` before its cleanup: `Kem16P.keyGenM`, which
 keeps `Â` after the key (`KeyGen.keyGenM1024_verified`), then a wipe of `scratch`. -/
-private theorem keyGenMatrix1024W (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM1024 go sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024))
-      (Scrubbed.keyGenMatrix1024WriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack go) 49152 (Proof.MlKem.matKeptF 4)) := by
-  exact Proof.MlKem.AArch64.Wipe.keyGenMatrix1024_wipe (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts go (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
+private theorem keyGenMatrix1024W (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM1024 fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024))
+      (Scrubbed.keyGenMatrix1024WriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack fr) 49152 (Proof.MlKem.matKeptF 4)) := by
+  exact Proof.MlKem.AArch64.Wipe.keyGenMatrix1024_wipe (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts fr (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
     (Proof.MlKem.AArch64.KeyGen.keyGenM1024_verified (sha3 := sha3) keyGenM1024_sat128 v
       (Proof.Sha3.AArch64.Contract.d8_sat (s := Optimized.addTables (keyGenMatrixSat 1568 11368 49152))
         (show Proof.MlKem.AArch64.KeyGen.keyGenM1024Base.pre ((Optimized.addTables (keyGenMatrixSat 1568 11368 49152)).setV .v8 _) from keyGenM1024_baseSat)))
     (Wipe.keyGenM1024_ok (sha3 := sha3) v)
-    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le go) keyGenM1024_sat336)
+    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) keyGenM1024_sat336)
 
 private theorem decapsM768_baseSat :
     (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 128).pre
@@ -726,18 +727,18 @@ theorem decapsM768_sat336 :
 /-- `vg_mlkem768_decaps_matrix` before its cleanup: `Kem16P.decapsM`, which
 reads `Â` from after the key where the flag is set (`Kem16P.decapsM768_verified`),
 then a wipe of `scratch`. -/
-private theorem decapsMatrixW (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.decapsM go sfx v.callee.name (perms sha3)
+private theorem decapsMatrixW (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.decapsM fr sfx v.callee.name (perms sha3)
         (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee lay768))
-      (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack go)) := by
+      (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack fr)) := by
   exact Proof.MlKem.AArch64.Wipe.decapsMatrix_wipe
-    (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts go (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
+    (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts fr (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
     (Proof.MlKem.AArch64.Kem16P.decapsM768_verified (sha3 := sha3) v
       (Proof.Sha3.AArch64.Contract.d8_sat (s := Optimized.addTables (decapsMatrixSat 7016 1088 32768))
         (show (Scrubbed.decapsMatrixBodyContract (abi.withConsts Optimized.constants) 128).pre
           ((Optimized.addTables (decapsMatrixSat 7016 1088 32768)).setV .v8 _) from decapsM768_baseSat)))
     (Wipe.decapsM768_ok (sha3 := sha3) v)
-    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le go) decapsM768_sat336)
+    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) decapsM768_sat336)
 
 /-- A state for `decapsM`'s body for ML-KEM-1024, with the tables. -/
 private theorem decapsM1024_baseSat :
@@ -773,101 +774,101 @@ theorem decapsM1024_sat336 :
 /-- `vg_mlkem1024_decaps_matrix` before its cleanup: `Kem16P.decapsM`, which
 reads `Â` from after the key where the flag is set (`Kem16P.decapsM1024_verified`),
 then a wipe of `scratch`. -/
-private theorem decapsMatrix1024W (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.decapsM1024 go sfx v.callee.name (perms sha3)
+private theorem decapsMatrix1024W (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.decapsM1024 fr sfx v.callee.name (perms sha3)
         (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem1024.AArch64.lay1024))
-      (Scrubbed.decapsMatrix1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack go)) := by
+      (Scrubbed.decapsMatrix1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (bodyStack fr)) := by
   exact Proof.MlKem.AArch64.Wipe.decapsMatrix1024_wipe
-    (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts go (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
+    (Proof.MlKem.AArch64.Wipe.callWipeSOk_consts fr (Proof.MlKem.AArch64.Wipe.frame_eq sha3)) sfx
     (Proof.MlKem.AArch64.Kem16P.decapsM1024_verified (sha3 := sha3) v
       (Proof.Sha3.AArch64.Contract.d8_sat (s := Optimized.addTables (decapsMatrixSat 11368 1568 49152))
         (show (Scrubbed.decapsMatrix1024BodyContract (abi.withConsts Optimized.constants) 128).pre
           ((Optimized.addTables (decapsMatrixSat 11368 1568 49152)).setV .v8 _) from decapsM1024_baseSat)))
     (Wipe.decapsM1024_ok (sha3 := sha3) v)
-    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le go) decapsM1024_sat336)
+    ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) decapsM1024_sat336)
 
 /-- `keyGenMatrix_scrubbed`, with the bytes of `scratch` it zeroes and those
 it leaves after the key. -/
-theorem keyGenMatrix_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Scrubbed.keyGenMatrixWriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go) 32768
+theorem keyGenMatrix_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Scrubbed.keyGenMatrixWriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr) 32768
         (Proof.MlKem.matKeptF 3)) 32 :=
-  emitted_ok go (keyGenMatrixW x2.sha3 v go _)
-    (keyGenMatrix_local _) (keyGenMatrixWriteOk _ _ _ _ (by cases go <;> decide))
+  emitted_ok fr (keyGenMatrixW x2.sha3 v fr _)
+    (keyGenMatrix_local _) (keyGenMatrixWriteOk _ _ _ _ (by cases fr <;> decide))
     (wiped_ok _ x2.sha3 rfl rfl _ _ _ (Wipe.keyGenM768_ok (sha3 := x2.sha3) v)) (by decide) keyGenM768_sat336
 
 /-- `vg_mlkem768_keygen_matrix` over `x2` and `v`, as emitted. -/
-theorem keyGenMatrix_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.keyGenMatrixWrite_spec (keyGenMatrix_wiped x2 v go) id
+theorem keyGenMatrix_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.keyGenMatrixWrite_spec (keyGenMatrix_wiped x2 v fr) id
 
 /-- What it leaves in its outputs' working space is public. -/
-theorem keyGenMatrix_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    Spec.MlKem.keyGenMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.keyGenMatrixWrite_public (keyGenMatrix_wiped x2 v go)
+theorem keyGenMatrix_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    Spec.MlKem.keyGenMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.keyGenM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.keyGenMatrixWrite_public (keyGenMatrix_wiped x2 v fr)
 
 /-- `decapsMatrix_scrubbed`, with the bytes of `scratch` it zeroes. -/
-theorem decapsMatrix_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  emitted_ok go (decapsMatrixW x2.sha3 v go _)
-    (decapsMatrix_local _) (decapsMatrixOk _ _ _ (by cases go <;> decide))
+theorem decapsMatrix_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Scrubbed.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  emitted_ok fr (decapsMatrixW x2.sha3 v fr _)
+    (decapsMatrix_local _) (decapsMatrixOk _ _ _ (by cases fr <;> decide))
     (wiped_ok _ x2.sha3 rfl rfl _ _ _ (Wipe.decapsM768_ok (sha3 := x2.sha3) v)) (by decide) decapsM768_sat336
 
 /-- `vg_mlkem768_decaps_matrix` over `x2` and `v`, as emitted. -/
-theorem decapsMatrix_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.decapsMatrix_spec (decapsMatrix_wiped x2 v go) id
+theorem decapsMatrix_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.decapsMatrix_spec (decapsMatrix_wiped x2 v fr) id
 
 /-- What it leaves in its outputs' working space is public. -/
-theorem decapsMatrix_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    Spec.MlKem.decapsMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.decapsMatrix_public (decapsMatrix_wiped x2 v go)
+theorem decapsMatrix_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    Spec.MlKem.decapsMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.decapsM (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.decapsMatrix_public (decapsMatrix_wiped x2 v fr)
 
 /-- `keyGenMatrix1024_scrubbed`, with the bytes of `scratch` it zeroes. -/
-theorem keyGenMatrix1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Scrubbed.keyGenMatrix1024WriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go) 49152
+theorem keyGenMatrix1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Scrubbed.keyGenMatrix1024WriteContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr) 49152
         (Proof.MlKem.matKeptF 4)) 32 :=
-  emitted_ok go (keyGenMatrix1024W x2.sha3 v go _)
-    (keyGenMatrix1024_local _) (keyGenMatrix1024WriteOk _ _ _ _ (by cases go <;> decide))
+  emitted_ok fr (keyGenMatrix1024W x2.sha3 v fr _)
+    (keyGenMatrix1024_local _) (keyGenMatrix1024WriteOk _ _ _ _ (by cases fr <;> decide))
     (wiped_ok _ x2.sha3 rfl rfl _ _ _ (Wipe.keyGenM1024_ok (sha3 := x2.sha3) v)) (by decide) keyGenM1024_sat336
 
 /-- `vg_mlkem1024_keygen_matrix` over `x2` and `v`, as emitted. -/
-theorem keyGenMatrix1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem1024.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.keyGenMatrix1024Write_spec (keyGenMatrix1024_wiped x2 v go) id
+theorem keyGenMatrix1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem1024.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.keyGenMatrix1024Write_spec (keyGenMatrix1024_wiped x2 v fr) id
 
 /-- What it leaves in its outputs' working space is public. -/
-theorem keyGenMatrix1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    Spec.MlKem1024.keyGenMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem1024.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.keyGenMatrix1024Write_public (keyGenMatrix1024_wiped x2 v go)
+theorem keyGenMatrix1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    Spec.MlKem1024.keyGenMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.keyGenM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem1024.keyGenMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.keyGenMatrix1024Write_public (keyGenMatrix1024_wiped x2 v fr)
 
 /-- `decapsMatrix1024_scrubbed`, with the bytes of `scratch` it zeroes. -/
-theorem decapsMatrix1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Scrubbed.decapsMatrix1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  emitted_ok go (decapsMatrix1024W x2.sha3 v go _)
-    (decapsMatrix1024_local _) (decapsMatrix1024Ok _ _ _ (by cases go <;> decide))
+theorem decapsMatrix1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Scrubbed.decapsMatrix1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  emitted_ok fr (decapsMatrix1024W x2.sha3 v fr _)
+    (decapsMatrix1024_local _) (decapsMatrix1024Ok _ _ _ (by cases fr <;> decide))
     (wiped_ok _ x2.sha3 rfl rfl _ _ _ (Wipe.decapsM1024_ok (sha3 := x2.sha3) v)) (by decide) decapsM1024_sat336
 
 /-- `vg_mlkem1024_decaps_matrix` over `x2` and `v`, as emitted. -/
-theorem decapsMatrix1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem1024.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) 32 :=
-  Scrubbed.decapsMatrix1024_spec (decapsMatrix1024_wiped x2 v go) id
+theorem decapsMatrix1024_scrubbed (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem1024.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) 32 :=
+  Scrubbed.decapsMatrix1024_spec (decapsMatrix1024_wiped x2 v fr) id
 
 /-- What it leaves in its outputs' working space is public. -/
-theorem decapsMatrix1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (go : Bool := false) :
-    Spec.MlKem1024.decapsMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee go)
-      (Spec.MlKem1024.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack go)) :=
-  Scrubbed.decapsMatrix1024_public (decapsMatrix1024_wiped x2 v go)
+theorem decapsMatrix1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
+    Spec.MlKem1024.decapsMatrixOut.Of abi (Impl.MlKem.AArch64.Fn.decapsM1024 (qualifiedName "" (parts x2 v)) x2.sha3 v.callee fr)
+      (Spec.MlKem1024.decapsMatrixContract ((abi.withConsts constants).withFns (v.callee.name :: perms x2.sha3)) (stack fr)) :=
+  Scrubbed.decapsMatrix1024_public (decapsMatrix1024_wiped x2 v fr)
 
 end Fns
 

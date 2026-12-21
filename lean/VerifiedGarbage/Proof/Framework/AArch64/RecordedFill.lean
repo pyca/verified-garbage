@@ -29,28 +29,28 @@ open VG VG.AArch64.Scrub VG.Impl.Frame.AArch64
 
 /-! ## Code with its holes filled -/
 
-theorem plain_icall_of {go lf : Bool} {i : Instr} {n : String} {b nx : Prog isa}
-    (h : (plainT i && plain b go lf && plain nx go lf) = true) : plain (.icall i n b nx) go lf = true := by
+theorem plain_icall_of {fr : Frames} {lf : Bool} {i : Instr} {n : String} {b nx : Prog isa}
+    (h : (plainT i && plain b fr lf && plain nx fr lf) = true) : plain (.icall i n b nx) fr lf = true := by
   unfold plain
   split <;> rename_i e <;> cases e
   · rw [Bool.and_eq_true, Bool.and_eq_true] at h; cases h.1.2
   · exact h
 
-theorem plain_call_of {go lf : Bool} {n : String} {b : Prog isa} (h : plain b go lf = true) :
-    plain (.call n b) go lf = true := by
+theorem plain_call_of {fr : Frames} {lf : Bool} {n : String} {b : Prog isa} (h : plain b fr lf = true) :
+    plain (.call n b) fr lf = true := by
   unfold plain
   split <;> rename_i e <;> cases e
   · cases h
   · cases h
   · exact h
 
-theorem plain_call_framed {lf : Bool} {n : String} {b : Prog isa} (h : plain b false lf = true) :
-    plain (.call n (framed b)) false lf = true := by
+theorem plain_call_framed {lf : Bool} {n : String} {b : Prog isa} (h : plain b .rust lf = true) :
+    plain (.call n (framed b)) .rust lf = true := by
   rw [framed, plain, h]; rfl
 
-theorem plain_fillCalls {go lf : Bool} {n : String} {b e : Prog isa} (hb : plain (.call n b) go lf = true)
-    (he : plain e go lf = true) : plain (Code.fillCalls n b e) go lf = true := by
-  fun_induction plain e go lf with
+theorem plain_fillCalls {fr : Frames} {lf : Bool} {n : String} {b e : Prog isa} (hb : plain (.call n b) fr lf = true)
+    (he : plain e fr lf = true) : plain (Code.fillCalls n b e) fr lf = true := by
+  fun_induction plain e fr lf with
   | case1 => exact he
   | case8 => rw [Code.fillCalls, plain]; exact he
   | case9 => rw [Code.fillCalls]; exact plain_icall_of he
@@ -74,9 +74,9 @@ theorem plain_fillCalls {go lf : Bool} {n : String} {b e : Prog isa} (hb : plain
     · exact plain_call_of (ih hb he)
   | case10 => cases he
 
-theorem plain_fill2 {go lf : Bool} {a b e : Prog isa} (ha : plain a go lf = true) (hb : plain b go lf = true)
-    (he : plain e go lf = true) : plain (Code.fill2 a b e) go lf = true := by
-  fun_induction plain e go lf with
+theorem plain_fill2 {fr : Frames} {lf : Bool} {a b e : Prog isa} (ha : plain a fr lf = true) (hb : plain b fr lf = true)
+    (he : plain e fr lf = true) : plain (Code.fill2 a b e) fr lf = true := by
+  fun_induction plain e fr lf with
   | case1 => exact he
   | case8 => rw [Code.fill2, plain]; exact he
   | case9 => rw [Code.fill2]; exact plain_icall_of he
@@ -104,9 +104,9 @@ theorem plain_fill2 {go lf : Bool} {a b e : Prog isa} (ha : plain a go lf = true
 /-! ## What the cleanup needs of the code with the records -/
 
 /-- An indirect call of what a call accepts, but for a block with data in a frame of its own. -/
-theorem plain_icall_call {go lf : Bool} {i : Instr} {n : String} {b nx : Prog isa} (hl : isLeaf b = false)
-    (hi : plainT i = true) (hb : plain (.call n b) go lf = true) (hx : plain nx go lf = true) :
-    plain (.icall i n b nx) go lf = true := by
+theorem plain_icall_call {fr : Frames} {lf : Bool} {i : Instr} {n : String} {b nx : Prog isa} (hl : isLeaf b = false)
+    (hi : plainT i = true) (hb : plain (.call n b) fr lf = true) (hx : plain nx fr lf = true) :
+    plain (.icall i n b nx) fr lf = true := by
   unfold plain at hb ⊢
   split at hb <;> rename_i e <;> cases e
   · simp only [Bool.and_eq_true] at hb ⊢
@@ -118,10 +118,10 @@ theorem plain_icall_call {go lf : Bool} {i : Instr} {n : String} {b nx : Prog is
       exact ⟨⟨hi, hb⟩, hx⟩
 
 /-- `plain_fillCalls` for holes that are indirect calls too. -/
-theorem plain_fillCallsI {go lf : Bool} {n : String} {b e : Prog isa} (hl : isLeaf b = false)
-    (hb : plain (.call n b) go lf = true)
-    (he : plain e go lf = true) : plain (Code.fillCallsI n b e) go lf = true := by
-  fun_induction plain e go lf with
+theorem plain_fillCallsI {fr : Frames} {lf : Bool} {n : String} {b e : Prog isa} (hl : isLeaf b = false)
+    (hb : plain (.call n b) fr lf = true)
+    (he : plain e fr lf = true) : plain (Code.fillCallsI n b e) fr lf = true := by
+  fun_induction plain e fr lf with
   | case1 => exact he
   | case8 _ _ _ _ _ _ _ ih₂ =>
     rw [Bool.and_eq_true, Bool.and_eq_true] at he
@@ -155,7 +155,7 @@ theorem plain_fillCallsI {go lf : Bool} {n : String} {b e : Prog isa} (hl : isLe
 
 /-- Code whose instructions meet what its cleanup needs, but those of frame records, does with records in the
 functions it calls. -/
-theorem Recs.recAll {lf : Bool} {j : Nat} {c c' : Prog isa} (h : Recs false lf j c c') :
+theorem Recs.recAll {lf : Bool} {j : Nat} {c c' : Prog isa} (h : Recs .rust lf j c c') :
     (AArch64.recAll (fun i => !i.writesDit) c = true → AArch64.recAll (fun i => !i.writesDit) c' = true) ∧
       ∀ x, c = .seq (.block [.addSp .x29 0]) x → AArch64.recAll (fun i => !i.writesDit) x = true →
         ∃ x', c' = .seq (.block [.addSp .x29 0]) x' ∧ AArch64.recAll (fun i => !i.writesDit) x' = true := by
@@ -198,14 +198,14 @@ theorem Recs.recAll {lf : Bool} {j : Nat} {c c' : Prog isa} (h : Recs false lf j
   | icallRec _ _ _ _ ih₁ ih₂ =>
     refine ⟨fun h => ?_, fun _ h => by cases h⟩
     rw [AArch64.recAll, Bool.and_eq_true, Bool.and_eq_true] at h
-    rw [AArch64.recAll, h.1.1, show AArch64.recAll _ (framedAs false _) = _ from recAll_framed _, ih₁.1 h.1.2, ih₂.1 h.2]; rfl
+    rw [AArch64.recAll, h.1.1, show AArch64.recAll _ (framedAs .rust _) = _ from recAll_framed _, ih₁.1 h.1.2, ih₂.1 h.2]; rfl
 
 theorem recAll_recorded {d : Nat} {c : Prog isa} {skip : List String} {lf : Bool}
     (h : AArch64.recAll (fun i => !i.writesDit) c = true) :
     AArch64.recAll (fun i => !i.writesDit) (framed (recordCalls d c skip (lf := lf))) = true :=
   (recAll_framed _).trans ((recordCalls_recs d c).recAll.1 h)
 
-theorem Recs.sideAll {lf : Bool} {j : Nat} {c c' : Prog isa} (h : Recs false lf j c c') :
+theorem Recs.sideAll {lf : Bool} {j : Nat} {c c' : Prog isa} (h : Recs .rust lf j c c') :
     (sideAll (fun i => !i.writesDit) c = true → sideAll (fun i => !i.writesDit) c' = true) ∧
       ∀ x, c = .seq (.block [.addSp .x29 0]) x → sideAll (fun i => !i.writesDit) x = true →
         ∃ x', c' = .seq (.block [.addSp .x29 0]) x' ∧ sideAll (fun i => !i.writesDit) x' = true := by
@@ -251,7 +251,7 @@ theorem sideAll_recorded {d : Nat} {c : Prog isa} {skip : List String} {lf : Boo
 theorem depth_recorded {d m : Nat} {c : Prog isa} {skip : List String} {lf : Bool} (h : c.aarch64Depth ≤ m) :
     (framed (recordCalls d c skip (lf := lf))).aarch64Depth ≤ m + d + 1 := by
   rw [depth_framed]
-  exact Nat.add_le_add_right (Nat.le_trans (recordCalls_depth (go := false) (j := 0) d c)
+  exact Nat.add_le_add_right (Nat.le_trans (recordCalls_depth (fr := .rust) (j := 0) d c)
     (Nat.add_le_add h (Nat.le_of_eq (Nat.mul_one d)))) 1
 
 /-! ## A function that only calls one -/

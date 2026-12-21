@@ -33,8 +33,8 @@ def setup : List Instr :=
 /-- `vg_<module>_sign_message_deterministic`, or
 `vg_<module>_sign_message_prepared_deterministic`: `setup`, then
 `Fn.signMessage`'s entry and call of its core. -/
-def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) (go : Bool := false) :
+def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) (frames : Impl.Frame.AArch64.Frames := .rust) :
     Prog isa :=
-  emitted go 224 (.seq (.block setup) (signMessageEntry go c p module prepared))
+  emitted frames 224 (.seq (.block setup) (signMessageEntry frames c p module prepared))
 
 end VG.Impl.MlDsa.AArch64.Deterministic

@@ -70,7 +70,7 @@ theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple t
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
 theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) false true = true := by
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) .rust true = true := by
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,

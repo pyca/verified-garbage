@@ -45,10 +45,10 @@ def withCacheMain (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog
       (.seq (.block [.addImm .x .x21 .x5 0, .addImm .x .x22 .x6 0])
         (core c P p)))
 
-/-- `withCacheMain`, with its frame record: two of them for Go's functions (`go`), as it keeps data
+/-- `withCacheMain`, with its frame record: two of them for Go's functions (`.go`), as it keeps data
 on the stack (`framedData`). -/
-def withCache (go : Bool) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  Impl.Frame.AArch64.framedData go (withCacheMain c P p)
+def withCache (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+  Impl.Frame.AArch64.framedData frames (withCacheMain c P p)
 
 /-- A call of `code`, but for its frame record. -/
 def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=

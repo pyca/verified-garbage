@@ -119,6 +119,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Message.OptimizedVerify
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign (StaticRoots signRootConsts)
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -150,6 +151,7 @@ end
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign (Ok3 StaticRoots signRootConsts)
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -218,6 +220,7 @@ end
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 
 def RootPair (p : Params) (S : Nat) (I : State → State → Prop) (x y : State) : Prop :=
@@ -255,6 +258,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlDsa.AArch64.Verify.Optimized
@@ -369,6 +373,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
@@ -431,6 +436,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
@@ -530,6 +536,7 @@ end
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
@@ -556,6 +563,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlDsa.AArch64.Verify.Optimized
@@ -646,6 +654,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.Optimized VG.Proof.MlDsa.Arith.Montgomery
@@ -671,6 +680,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Call
 
@@ -693,6 +703,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen
 open VG.Proof.MlDsa.AArch64.KeyGen
@@ -720,6 +731,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlDsa.AArch64.Call (seqR)
@@ -758,6 +770,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Call (Ptr Arg callAt)
 open VG.Impl.MlDsa.AArch64.Optimized.Inverse
@@ -792,6 +805,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
@@ -819,6 +833,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen
@@ -850,6 +865,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
@@ -897,6 +913,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
@@ -928,6 +945,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlDsa.AArch64.Call (seqR)
@@ -968,6 +986,7 @@ end
 
 /-! # Shared prepared-key verification proof composition -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Verify
@@ -1423,6 +1442,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.OptimizedSelected
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Verify.Optimized
 
@@ -1443,6 +1463,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Sign
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 
@@ -1470,6 +1491,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Sign
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -1503,6 +1525,7 @@ end
 section
 
 namespace VG.Proof.MlDsa.AArch64.Sign
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -1603,6 +1626,7 @@ end
 
 /-! ## SignCore -/
 namespace VG.Proof.MlDsa.AArch64.Sign
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 
@@ -1622,6 +1646,7 @@ theorem selectedPairedSignLoop_tr (v : Proof.Sha3.AArch64.Permutation)
 end VG.Proof.MlDsa.AArch64.Sign
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
@@ -1680,6 +1705,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## SignCorrect -/
 /-! ## SignCoreDepth -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Message
@@ -1718,6 +1744,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignEntry -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -1793,6 +1820,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignFrames -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
@@ -1889,6 +1917,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignSetup -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
@@ -1969,6 +1998,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignCorrect -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
@@ -2025,6 +2055,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignCopyTiming -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Call (seqR)
 open VG.Impl.MlDsa.AArch64.Sign
@@ -2038,6 +2069,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignInitTiming -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
@@ -2105,6 +2137,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignRestTiming -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
@@ -2181,6 +2214,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignPrefixTiming -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
@@ -2256,6 +2290,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignCoreTiming -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
@@ -2300,6 +2335,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignKernel -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
@@ -2328,6 +2364,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 
 /-! ## SignEntryTiming -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
@@ -2456,6 +2493,7 @@ theorem withCacheMain_ct (v : VG.Proof.Sha3.AArch64.Permutation) {p : Params} (h
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -2520,16 +2558,17 @@ theorem withCacheMain_verified (v : VG.Proof.Sha3.AArch64.Permutation) (p : Para
       (signWithCacheContract p (abi.withConsts pairedSignRootConsts) 112) :=
   ⟨withCacheMain_correct v hp, withCacheMain_ct v hp, sharedSign_sat hp (.inl rfl)⟩
 
-theorem withCache_verified (v : VG.Proof.Sha3.AArch64.Permutation) (go : Bool) (p : Params) (hp : Ok3 p) :
+theorem withCache_verified (v : VG.Proof.Sha3.AArch64.Permutation) (fr : Frames) (p : Params) (hp : Ok3 p) :
     Verified AArch64.target
-      (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache go v.callee (primsWith v.callee) p)
+      (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache fr v.callee (primsWith v.callee) p)
       (signWithCacheContract p (abi.withConsts pairedSignRootConsts) 144) :=
-  Proof.Sha3.AArch64.Verified.framedDataL (FrameAbi.abi.withConsts _) (signWithCache_local p _) (Nat.le_of_ble_eq_true rfl) go
+  Proof.Sha3.AArch64.Verified.framedDataL (FrameAbi.abi.withConsts _) (signWithCache_local p _) (Nat.le_of_ble_eq_true rfl) fr
     (withCacheMain_verified v p hp) (sharedSign_sat hp (.inr rfl))
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Verify
 
@@ -2916,11 +2955,11 @@ theorem verify_withCacheMain_verified (v : VG.Proof.Sha3.AArch64.Permutation) (p
       (verifyWithCacheContract p (Verify.OptimizedSelected.selectedAbi) 112) :=
   ⟨verify_withCacheMain_correct v hp, verify_withCacheMain_ct v hp, shared_verify_sat hp (.inl rfl)⟩
 
-theorem verify_withCache_verified (v : VG.Proof.Sha3.AArch64.Permutation) (go : Bool) (p : Params) (hp : Sign.Ok3 p) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache go v.callee
+theorem verify_withCache_verified (v : VG.Proof.Sha3.AArch64.Permutation) (fr : Frames) (p : Params) (hp : Sign.Ok3 p) :
+    Verified AArch64.target (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr v.callee
       (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p)
       (verifyWithCacheContract p (Verify.OptimizedSelected.selectedAbi) 144) :=
-  Proof.Sha3.AArch64.Verified.framedDataL (FrameAbi.abi.withConsts _) (verifyWithCache_local p _) (Nat.le_of_ble_eq_true rfl) go
+  Proof.Sha3.AArch64.Verified.framedDataL (FrameAbi.abi.withConsts _) (verifyWithCache_local p _) (Nat.le_of_ble_eq_true rfl) fr
     (verify_withCacheMain_verified v p hp) (shared_verify_sat hp (.inr rfl))
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
@@ -2928,6 +2967,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Ordinary and prepared operation entry points -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlKem.AArch64
 open VG.Impl.MlDsa.AArch64.Call (lea movV)
@@ -3008,18 +3048,18 @@ theorem verify_withCacheMain_dle (v : VG.Proof.Sha3.AArch64.Permutation) (p : Pa
       Bool.and_true]
     rfl⟩
 
-theorem framedData_dle {go : Bool} {c : Prog isa} (h : Message.DLe 7 c) :
-    Message.DLe 9 (Impl.Frame.AArch64.framedData go c) :=
+theorem framedData_dle {fr : Frames} {c : Prog isa} (h : Message.DLe 7 c) :
+    Message.DLe 9 (Impl.Frame.AArch64.framedData fr c) :=
   ⟨by have := h.le; rw [Proof.Sha3.AArch64.depth_framedData]; split <;> omega_using [this],
-    (Proof.Sha3.AArch64.noDit_framedData go c).trans h.nd⟩
+    (Proof.Sha3.AArch64.noDit_framedData fr c).trans h.nd⟩
 
-theorem sign_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) (go : Bool) {p : Params}
+theorem sign_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) (fr : Frames) {p : Params}
     (hp : Sign.Ok3 p) : Message.DLe 9
-      (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache go v.callee (Sign.primsWith v.callee) p) :=
+      (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache fr v.callee (Sign.primsWith v.callee) p) :=
   framedData_dle (sign_withCacheMain_dle v hp)
 
-theorem verify_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) (go : Bool) (p : Params) : Message.DLe 9
-      (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache go v.callee
+theorem verify_withCache_dle (v : VG.Proof.Sha3.AArch64.Permutation) (fr : Frames) (p : Params) : Message.DLe 9
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr v.callee
         (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) :=
   framedData_dle (verify_withCacheMain_dle v p)
 
@@ -3416,6 +3456,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Restoring constant-table preconditions at shared calls -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Optimized
 open VG.Proof.MlDsa.AArch64.Sign
@@ -3458,6 +3499,7 @@ theorem verify_cache_pre_extend {p : Params} {s : State}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -3502,6 +3544,7 @@ theorem operation_pair_reborrow {S : Nat} {s : State} {rd wr : List Region}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -3541,6 +3584,7 @@ theorem raw_verify_constants {p : Params} {prepared : Bool} {σ : State}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -3582,6 +3626,7 @@ theorem verify_entry_constants_pre {p : Params} (hp : Ok3 p) {prepared : Bool} {
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -3655,6 +3700,7 @@ theorem verify_entry_constants_correct {p : Params} (hp : Sign.Ok3 p) {name : St
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -3705,6 +3751,7 @@ theorem verify_entry_constants_pub {p : Params} {prepared : Bool} {σ τ x y : S
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -3787,6 +3834,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Prepared verification entries have satisfiable layouts -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -3939,17 +3987,18 @@ theorem constants_verify_entry_verified {p : Params} (hp : Ok3 p) {name : String
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 
-theorem verify_entry_verified (v : Proof.Sha3.AArch64.Permutation) (go : Bool) {p : Params} (hp : Sign.Ok3 p)
+theorem verify_entry_verified (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) {p : Params} (hp : Sign.Ok3 p)
     (name : String) (prepared : Bool) :
     VerifiedLr
       (Impl.MlDsa.AArch64.PreparedKey.Verify.entry name
-        (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache go v.callee
+        (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache fr v.callee
           (VG.Impl.MlDsa.AArch64.KeyGen.primsWith v.callee) p) p prepared)
       (rawVerifyK p prepared (Verify.OptimizedSelected.selectedAbi)) := by
-  obtain shared := verify_withCache_verified v go p hp
-  obtain depth := verify_withCache_dle v go p
+  obtain shared := verify_withCache_verified v fr p hp
+  obtain depth := verify_withCache_dle v fr p
   have habi : Verify.OptimizedSelected.selectedAbi = abi.withConsts Sign.signRootConsts := rfl
   rw [habi] at shared ⊢
   exact constants_verify_entry_verified hp shared depth prepared
@@ -3957,6 +4006,7 @@ theorem verify_entry_verified (v : Proof.Sha3.AArch64.Permutation) (go : Bool) {
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -4065,6 +4115,7 @@ theorem sign_entry_constants_pre {p : Params} (hp : Ok3 p) {prepared : Bool} {σ
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -4144,6 +4195,7 @@ theorem sign_entry_constants_covers {p : Params} {prepared : Bool} {σ s : State
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 
@@ -4186,6 +4238,7 @@ theorem sign_entry_correct {p : Params} (hp : Ok3 p) {name : String}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -4286,6 +4339,7 @@ theorem sign_entry_pub {p : Params} {prepared : Bool} {σ τ x y : State}
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlKem.AArch64 (Only)
@@ -4374,6 +4428,7 @@ end VG.Proof.MlDsa.AArch64.PreparedKey
 /-! ## Prepared signing entries have satisfiable layouts -/
 
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
@@ -4567,13 +4622,13 @@ theorem raw_sign_sat {p : Params} (hp : Ok3 p) (prepared : Bool) {W : Nat} (hW :
         (fun i hi' => (inverse i (by omega_using [hi'])).trans (hi i hi'))
         (fun i hi' => (pair i hi').trans (hp' i hi')) (fun _ => cache)⟩
 
-theorem sign_entry_verified (v : Proof.Sha3.AArch64.Permutation) (go : Bool) {p : Params} (hp : Ok3 p)
+theorem sign_entry_verified (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) {p : Params} (hp : Ok3 p)
     (name : String) (prepared : Bool) :
     VerifiedLr
       (Impl.MlDsa.AArch64.PreparedKey.Sign.entry name
-        (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache go v.callee (primsWith v.callee) p) p prepared)
+        (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache fr v.callee (primsWith v.callee) p) p prepared)
       (rawSignK p prepared (abi.withConsts pairedSignRootConsts)) :=
-  ⟨sign_entry_correct hp (withCache_verified v go p hp).1 (sign_withCache_dle v go hp) prepared,
-    sign_entry_ct hp (withCache_verified v go p hp).1 (withCache_verified v go p hp).2.1 prepared,
+  ⟨sign_entry_correct hp (withCache_verified v fr p hp).1 (sign_withCache_dle v fr hp) prepared,
+    sign_entry_ct hp (withCache_verified v fr p hp).1 (withCache_verified v fr p hp).2.1 prepared,
     raw_sign_sat hp prepared (by decide)⟩
 end VG.Proof.MlDsa.AArch64.PreparedKey

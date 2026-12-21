@@ -261,7 +261,7 @@ theorem recFn_icall {d : Nat} {i : Instr} {n : String} {b nx : Prog isa} (h : re
     · cases this
     · rfl
 
-theorem plain_of_recOk {c : Prog isa} {d : Nat} (h : recOk d c = true) : plain c false true = true := by
+theorem plain_of_recOk {c : Prog isa} {d : Nat} (h : recOk d c = true) : plain c .rust true = true := by
   have hb {is : List Instr} (h : is.all plainI = true) : is.all (fun i => plainI i || argI i) = true := by
     rw [List.all_eq_true] at h ⊢
     exact fun i hi => by rw [h i hi]; rfl
@@ -324,7 +324,7 @@ theorem all_slotI_of_plain {is : List Instr} (h : is.all plainI = true) : is.all
   cases i <;> first | exact this | cases this
 
 theorem calls_recordWith {f : Nat → Prog isa → Prog isa} {j : Nat} :
-    ∀ c, calls (recordWith f [] false true j c) = calls c
+    ∀ c, calls (recordWith f [] .rust true j c) = calls c
   | .block _ | .call .. | .icall .. => rfl
   | .seq a b | .ite _ a b => by simp only [recordWith, calls, calls_recordWith a, calls_recordWith b]
   | .loop b _ | .frame _ b _ => calls_recordWith b
@@ -420,9 +420,9 @@ private theorem goOk_rec {d j : Nat} {g : Prog isa → Prog isa} {fi : String �
     rfl
 
 theorem goOk_recordFrom : ∀ (d j : Nat), d + j ≤ 1022 → ∀ c, recOk d c = true →
-    dataOf (recordFrom [] false true d j c) = 0 ∧ goOk 0 (recordFrom [] false true d j c) = true
+    dataOf (recordFrom [] .rust true d j c) = 0 ∧ goOk 0 (recordFrom [] .rust true d j c) = true
   | 0, j, _ => by
-    have e : ∀ j c, recordFrom [] false true 0 j c = recordNone j c := fun
+    have e : ∀ j c, recordFrom [] .rust true 0 j c = recordNone j c := fun
       | 0, c => (recordNone_zero c).symm
       | _ + 1, _ => rfl
     intro c
@@ -432,15 +432,15 @@ theorem goOk_recordFrom : ∀ (d j : Nat), d + j ≤ 1022 → ∀ c, recOk d c =
       (fun _ _ => rfl) (fun _ _ _ h => absurd h (Nat.lt_irrefl _)) c
   | d + 1, j, hj => by
     have hj' : decide (j < 1022) = true := decide_eq_true (by omega_using [hj])
-    refine goOk_rec (d := d + 1) (g := recordWith (recordFrom [] false true d) [] false true j)
-      (fi := fun n b => if calls b && plain b false true && !([] : List String).contains n && decide (j < 1022) then
-        framedAs false (recordFrom [] false true d (j + 1) b) else recordWith (recordFrom [] false true d) [] false true j b)
+    refine goOk_rec (d := d + 1) (g := recordWith (recordFrom [] .rust true d) [] .rust true j)
+      (fi := fun n b => if calls b && plain b .rust true && !([] : List String).contains n && decide (j < 1022) then
+        framedAs .rust (recordFrom [] .rust true d (j + 1) b) else recordWith (recordFrom [] .rust true d) [] .rust true j b)
       (fun _ => rfl) (fun _ _ => rfl) (fun _ _ _ => rfl)
       (fun _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ => rfl) (fun _ _ _ _ => rfl) calls_recordWith ?_ ?_ ?_
     · intro n b h
       rw [h]; rfl
     · intro n b
-      rw [show plain (framed b) false true = false from rfl, Bool.and_false]; rfl
+      rw [show plain (framed b) .rust true = false from rfl, Bool.and_false]; rfl
     · intro n b h _ h'
       rw [h, plain_of_recOk h', hj']
       exact ⟨_, rfl, goOk_recordFrom d (j + 1) (by omega_using [hj]) b h'⟩

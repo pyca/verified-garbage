@@ -43,7 +43,7 @@ structure Sha2Impl where
   T : Thash4Impl .sha2 16
   C : Proof.Sha256.AArch64.Compress
   /-- What frame records in the functions that call `C` need of its code. -/
-  plain : Impl.Frame.AArch64.plain C.code false true = true
+  plain : Impl.Frame.AArch64.plain C.code .rust true = true
 
 /-- The functions of the parameter set named `set` over the variant `V`. -/
 abbrev Sha2Impl.fns (V : Sha2Impl) (set : String) : Impl.SlhDsa.AArch64.Sha2.Fns :=
@@ -80,7 +80,7 @@ theorem prep_side (C : Proof.Sha256.AArch64.Compress) :
 /-- What frame records need of the code that computes `thash4`'s table. -/
 theorem prep_plain (V : Sha2Impl) :
     Impl.Frame.AArch64.plain
-      (Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed V.C.name V.C.code) false true = true :=
+      (Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed V.C.name V.C.code) .rust true = true :=
   Bool.and_eq_true_iff.mpr ⟨by decide, Bool.and_eq_true_iff.mpr
     ⟨Bool.and_eq_true_iff.mpr ⟨by decide, plain_call_of V.plain⟩, by decide⟩⟩
 
@@ -154,14 +154,14 @@ end
 section
 open VG.Impl.Frame.AArch64 (plain)
 
-theorem plain_seq {a b : Prog isa} : plain (.seq a b) false true = true ↔
-    plain a false true = true ∧ plain b false true = true := Bool.and_eq_true_iff
+theorem plain_seq {a b : Prog isa} : plain (.seq a b) .rust true = true ↔
+    plain a .rust true = true ∧ plain b .rust true = true := Bool.and_eq_true_iff
 
 /-- What frame records need of SHA-256's streaming functions, which save one themselves. -/
 theorem stream_plain (V : Sha2Impl) :
-    (∀ n, plain (.call n (Sign.hsOf V.C).initC) false true = true) ∧
-      (∀ n, plain (.call n (Sign.hsOf V.C).updC) false true = true) ∧
-      ∀ n, plain (.call n (Sign.hsOf V.C).finC) false true = true := by
+    (∀ n, plain (.call n (Sign.hsOf V.C).initC) .rust true = true) ∧
+      (∀ n, plain (.call n (Sign.hsOf V.C).updC) .rust true = true) ∧
+      ∀ n, plain (.call n (Sign.hsOf V.C).finC) .rust true = true := by
   refine ⟨fun _ => plain_call_of (by kernel_rfl), fun _ => plain_call_framed ?_, fun _ => plain_call_framed ?_⟩
   · rw [show Impl.MdStream.AArch64.updateMain Impl.Sha256.AArch64.Stream.params V.C.name V.C.code =
       Code.fillCalls V.C.name V.C.code
@@ -172,11 +172,11 @@ theorem stream_plain (V : Sha2Impl) :
         (Impl.MdStream.AArch64.finalizeMain Impl.Sha256.AArch64.Stream.params V.C.name (.block [])) by kernel_rfl]
     exact plain_fillCalls (plain_call_of V.plain) (by kernel_rfl)
 
-variable {f : Impl.SlhDsa.AArch64.Sha2.Fns} (hI : ∀ n, plain (.call n f.hs.initC) false true = true)
-  (hU : ∀ n, plain (.call n f.hs.updC) false true = true) (hF : ∀ n, plain (.call n f.hs.finC) false true = true)
+variable {f : Impl.SlhDsa.AArch64.Sha2.Fns} (hI : ∀ n, plain (.call n f.hs.initC) .rust true = true)
+  (hU : ∀ n, plain (.call n f.hs.updC) .rust true = true) (hF : ∀ n, plain (.call n f.hs.finC) .rust true = true)
 
 include hI hU hF in
-theorem hashR_plain : plain (Impl.SlhDsa.AArch64.Sha2.hashR sha2_128s f) false true = true := by
+theorem hashR_plain : plain (Impl.SlhDsa.AArch64.Sha2.hashR sha2_128s f) .rust true = true := by
   simp only [Impl.SlhDsa.AArch64.Sha2.hashR, Impl.SlhDsa.AArch64.Sha2.hashM, Impl.SlhDsa.AArch64.Sha2.sPieces,
     Impl.SlhDsa.AArch64.Sha2.sInit, Impl.SlhDsa.AArch64.Sha2.sUpd, Impl.SlhDsa.AArch64.Sha2.sFin]
   repeat' first
@@ -188,7 +188,7 @@ theorem hashR_plain : plain (Impl.SlhDsa.AArch64.Sha2.hashR sha2_128s f) false t
 
 include hI hU hF in
 theorem hashD_plain (r : Reg) (hr : r = .x24 ∨ r = .x25) :
-    plain (Impl.SlhDsa.AArch64.Sha2.hashD sha2_128s f r) false true = true := by
+    plain (Impl.SlhDsa.AArch64.Sha2.hashD sha2_128s f r) .rust true = true := by
   simp only [Impl.SlhDsa.AArch64.Sha2.hashD, Impl.SlhDsa.AArch64.Sha2.hashM, Impl.SlhDsa.AArch64.Sha2.sPieces,
     Impl.SlhDsa.AArch64.Sha2.sInit, Impl.SlhDsa.AArch64.Sha2.sUpd, Impl.SlhDsa.AArch64.Sha2.sFin]
   repeat' first
@@ -280,12 +280,12 @@ theorem sign_direct (V : Sha2Impl) :
 
 /-- What frame records need of signing. -/
 theorem sign_plain (V : Sha2Impl) (set : String) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)) false true = true := by
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)) .rust true = true := by
   obtain ⟨hI, hU, hF⟩ := stream_plain V
   have h := plain_fillCalls (plain_call_of (n := (V.fns set).t4name) V.T.plain)
     (show Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.signWith (Impl.SlhDsa.AArch64.Shake.signBodyWith
-      sha2_128s (stubOf (V.fns set).toFns) (.block []) (.block []))) false true = true by kernel_rfl)
-  have h := (congrArg (Impl.Frame.AArch64.plain · false true) (signS_fill (V.fns set).toFns)).trans h
+      sha2_128s (stubOf (V.fns set).toFns) (.block []) (.block []))) .rust true = true by kernel_rfl)
+  have h := (congrArg (Impl.Frame.AArch64.plain · .rust true) (signS_fill (V.fns set).toFns)).trans h
   obtain ⟨h₁, h⟩ := plain_seq.mp h
   obtain ⟨h₂, h⟩ := plain_seq.mp h
   obtain ⟨h₃, h⟩ := plain_seq.mp h
@@ -375,14 +375,14 @@ theorem verify_side (V : Sha2Impl) (set : String) :
 
 /-- What frame records need of verification. -/
 theorem verify_plain (V : Sha2Impl) (set : String) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)) false true = true := by
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)) .rust true = true := by
   obtain ⟨hI, hU, hF⟩ := stream_plain V
   have h := plain_fill2 (plain_call_of (n := (V.fns set).t4name) V.T.plain)
     (plain_call_of (n := (V.fns set).t1name) V.T.t1_plain)
     (show Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
       (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV (V.fns set).toFns) (V.vfns set) (.block [])))
-      false true = true by kernel_rfl)
-  have h := (congrArg (Impl.Frame.AArch64.plain · false true) (verifyS_fill (V.fns set).toFns (V.vfns set))).trans h
+      .rust true = true by kernel_rfl)
+  have h := (congrArg (Impl.Frame.AArch64.plain · .rust true) (verifyS_fill (V.fns set).toFns (V.vfns set))).trans h
   obtain ⟨h₁, h⟩ := plain_seq.mp h
   obtain ⟨h₂, h⟩ := plain_seq.mp h
   obtain ⟨h₃, h⟩ := plain_seq.mp h

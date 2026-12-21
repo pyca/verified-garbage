@@ -426,7 +426,7 @@ theorem goVerified {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Pro
         have := goEntry_sim (rb := rb) (cl := cl) hwf hg hN (by rw [ite_eq_right h0]; exact e)
         rwa [ite_eq_right h0] at this) (VerifiedLr.framedL hB ⟨pre, post, wa, leak, hK, hloc⟩ hv₁ hk hsat').lr
       (hc₁.framed hB ⟨pre, post, wa, leak, hK, hloc⟩ hv₁ hk) (by rw [depth_framed]; omega_using [hd₁, hsN]) ?_ (hlr _)
-      fun s₁ s₂ hp => by rw [show inames (framed (goBody rb cl c)) = inames (goBody rb cl c) from inames_framedAs (go := false) _, inames_goBody]; exact hy' s₁ s₂ hp
+      fun s₁ s₂ hp => by rw [show inames (framed (goBody rb cl c)) = inames (goBody rb cl c) from inames_framedAs (fr := .rust) _, inames_goBody]; exact hy' s₁ s₂ hp
     rw [hK, hK]
     exact hG hloc hsN (hK N ▸ hsat)
 

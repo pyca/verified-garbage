@@ -90,13 +90,13 @@ theorem sign_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
 
 /-- What frame records need of signing, for each parameter set and Keccak, with `thash4` a hole. -/
 theorem stub_plain {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) false true =
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) .rust true =
       true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 theorem sign_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)) false true = true := by
-  have ht : Impl.Frame.AArch64.plain (fnsOf p T set).t4 false true = true := by
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)) .rust true = true := by
+  have ht : Impl.Frame.AArch64.plain (fnsOf p T set).t4 .rust true = true := by
     rw [show (fnsOf p T set).t4 = T.code from (T.code_eq hp.shake).symm]; exact T.plain
   rw [show fnsOf p T set = fnsOf' p T.sha3 T.apple T.sfx set from rfl, sign_fill hp]
   exact plain_fillCalls (plain_call_of ht) (stub_plain hp T.sha3 T.apple T.sfx set)

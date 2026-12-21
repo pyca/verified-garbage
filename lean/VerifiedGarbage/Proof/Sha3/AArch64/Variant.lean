@@ -405,7 +405,7 @@ theorem scalarSums : Taint.AllOk VectorTaint.taint (Callers.sums .scalar) :=
       .nil)
 
 theorem Permutation.plain (v : Permutation) :
-    Impl.Frame.AArch64.plain (.call v.callee.name v.callee.code) false true = true := plain_of_recOk v.recOk
+    Impl.Frame.AArch64.plain (.call v.callee.name v.callee.code) .rust true = true := plain_of_recOk v.recOk
 
 theorem Permutation.goOk (v : Permutation) : Impl.Frame.AArch64.goOk 0 (.call v.callee.name v.callee.code) = true :=
   (goOk_recordFrom 0 0 (by decide) _ v.recOk).2

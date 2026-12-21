@@ -82,14 +82,14 @@ def prepareSecretClear : Impl.Scrub.AArch64.Clear :=
    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23,
     .v24], []⟩
 
-/-- `vg_mldsa*_prepare_public_key` for the parameter set `p` (`go`: Go's, with its frames). -/
-def preparePublic (p : Params) (go : Bool := false) : Prog AArch64.isa := match go with
-  | false => Impl.Scrub.AArch64.scrubAllC 96 0 preparePublicClear (Impl.Frame.AArch64.framed (PreparedKey.preparePublic p))
-  | true => Impl.Frame.AArch64.goEntry 0 preparePublicClear (PreparedKey.preparePublic p)
+/-- `vg_mldsa*_prepare_public_key` for the parameter set `p` (with Go's frames for `.go`). -/
+def preparePublic (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
+  | .rust => Impl.Scrub.AArch64.scrubAllC 96 0 preparePublicClear (Impl.Frame.AArch64.framed (PreparedKey.preparePublic p))
+  | .go => Impl.Frame.AArch64.goEntry 0 preparePublicClear (PreparedKey.preparePublic p)
 
-/-- `vg_mldsa*_prepare_secret_key` for the parameter set `p` (`go`: Go's, with its frames). -/
-def prepareSecret (p : Params) (go : Bool := false) : Prog AArch64.isa := match go with
-  | false => Impl.Scrub.AArch64.scrubAllC 96 0 prepareSecretClear (Impl.Frame.AArch64.framed (PreparedKey.prepareSecret p))
-  | true => Impl.Frame.AArch64.goEntry 0 prepareSecretClear (PreparedKey.prepareSecret p)
+/-- `vg_mldsa*_prepare_secret_key` for the parameter set `p` (with Go's frames for `.go`). -/
+def prepareSecret (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
+  | .rust => Impl.Scrub.AArch64.scrubAllC 96 0 prepareSecretClear (Impl.Frame.AArch64.framed (PreparedKey.prepareSecret p))
+  | .go => Impl.Frame.AArch64.goEntry 0 prepareSecretClear (PreparedKey.prepareSecret p)
 
 end VG.Impl.MlDsa.AArch64.Fn

@@ -21,6 +21,7 @@ stack; and `framedData`, for a function that keeps data on its stack.
 @[expose] public section
 
 namespace VG.Proof.Sha3.AArch64
+open VG.Impl.Frame.AArch64 (Frames)
 
 open VG VG.AArch64 VG.AArch64.Scrub
 open VG.Impl.Frame.AArch64 (framed framedData)
@@ -31,23 +32,23 @@ theorem noDit_framed (c : Prog isa) :
 
 /-! ## `framedData` -/
 
-theorem recAll_framedData {p : Instr → Bool} (go : Bool) (c : Prog isa) : recAll p (framedData go c) = recAll p c := by
-  cases go
+theorem recAll_framedData {p : Instr → Bool} (fr : Frames) (c : Prog isa) : recAll p (framedData fr c) = recAll p c := by
+  cases fr
   · exact recAll_framed _
   · exact (recAll_framed _).trans (recAll_framed _)
 
-theorem inames_framedData (go : Bool) (c : Prog isa) : inames (framedData go c) = inames c := by
-  cases go <;> rfl
+theorem inames_framedData (fr : Frames) (c : Prog isa) : inames (framedData fr c) = inames c := by
+  cases fr <;> rfl
 
-theorem noDit_framedData (go : Bool) (c : Prog isa) :
-    (framedData go c).all (fun i => !i.touchesDit) = c.all (fun i => !i.touchesDit) := by
-  cases go
+theorem noDit_framedData (fr : Frames) (c : Prog isa) :
+    (framedData fr c).all (fun i => !i.touchesDit) = c.all (fun i => !i.touchesDit) := by
+  cases fr
   · exact noDit_framed _
   · exact (noDit_framed _).trans (noDit_framed _)
 
-theorem depth_framedData (go : Bool) (c : Prog isa) :
-    (framedData go c).aarch64Depth = c.aarch64Depth + if go then 2 else 1 := by
-  cases go
+theorem depth_framedData (fr : Frames) (c : Prog isa) :
+    (framedData fr c).aarch64Depth = c.aarch64Depth + if fr = .go then 2 else 1 := by
+  cases fr
   · exact depth_framed _
   · exact (depth_framed _).trans (congrArg (· + 1) (depth_framed _))
 
@@ -58,14 +59,14 @@ variable {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → P
 
 /-- Verified code with a contract that is `EntryLocal` is verified in `framedData`, with 32 bytes more. -/
 theorem Verified.framedDataL {K : Nat → Contract isa} (hA : FrameAbi A) (hl : LocalContract A sig K)
-    (hk : (sig.words A.ptrBits).length ≤ 8) (go : Bool) (h : Verified target c (K n))
-    (hsat : ∃ s, (K (n + 32)).pre s) : Verified target (framedData go c) (K (n + 32)) := by
+    (hk : (sig.words A.ptrBits).length ≤ 8) (fr : Frames) (h : Verified target c (K n))
+    (hsat : ∃ s, (K (n + 32)).pre s) : Verified target (framedData fr c) (K (n + 32)) := by
   have hsat' : ∃ s, (K (n + 16)).pre s := by
     obtain ⟨pre, post, wa, leak, hK, -⟩ := hl
     rw [hK] at hsat ⊢
     exact hA.stackMono hk (Nat.add_le_add_left (by decide) n) hsat
   have h₁ := VG.Verified.framedL hA hl h hk hsat'
-  cases go
+  cases fr
   · obtain ⟨pre, post, wa, leak, hK, -⟩ := hl
     rw [hK] at h₁ hsat ⊢
     have hn := Nat.add_le_add_left (show 16 ≤ 32 by decide) n

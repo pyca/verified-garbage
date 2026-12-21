@@ -147,26 +147,26 @@ theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (
       (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 3 :=
   keyGen_sideF (.inl hp) _ (t4_side hp.shake T set) ⟨rfl, Nat.zero_le _⟩
 
-theorem seq_plain {a b c : Prog isa} (h : Impl.Frame.AArch64.plain (.seq a (.seq (.block []) c)) false true = true)
-    (hb : Impl.Frame.AArch64.plain b false true = true) :
-    Impl.Frame.AArch64.plain (.seq a (.seq b c)) false true = true := by
+theorem seq_plain {a b c : Prog isa} (h : Impl.Frame.AArch64.plain (.seq a (.seq (.block []) c)) .rust true = true)
+    (hb : Impl.Frame.AArch64.plain b .rust true = true) :
+    Impl.Frame.AArch64.plain (.seq a (.seq b c)) .rust true = true := by
   have h' := Bool.and_eq_true_iff.mp h
   exact Bool.and_eq_true_iff.mpr ⟨h'.1, Bool.and_eq_true_iff.mpr ⟨hb, (Bool.and_eq_true_iff.mp h'.2).2⟩⟩
 
 /-- What a frame record needs of key generation with `thash4` a hole, for each parameter set. -/
 theorem stub_plain {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) false true = true := by
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) .rust true = true := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> kernel_rfl
 
 theorem keyGen_plainF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
-    (ht : Impl.Frame.AArch64.plain f.t4 false true = true) (hpr : Impl.Frame.AArch64.plain f.prep false true = true) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p f) false true = true := by
+    (ht : Impl.Frame.AArch64.plain f.t4 .rust true = true) (hpr : Impl.Frame.AArch64.plain f.prep .rust true = true) :
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p f) .rust true = true := by
   have h := plain_fillCalls (plain_call_of (n := f.t4name) ht) (stub_plain hp f)
   rw [← keyGen_fill] at h
   exact seq_plain h hpr
 
 theorem keyGen_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) false true = true :=
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) .rust true = true :=
   keyGen_plainF (.inl hp) _ (by rw [show (fnsOf p T set).t4 = T.code from (T.code_eq hp.shake).symm]; exact T.plain) rfl
 
 /-- The `n` bytes at `q` read the memory only within a region at `q` of at

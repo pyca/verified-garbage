@@ -111,16 +111,16 @@ theorem verify_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (
 /-- What frame records need of verification, for each parameter set and Keccak, with both hashes holes. -/
 theorem vstub_plain {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) false true = true := by
+      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) .rust true = true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 theorem verify_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)) false true = true := by
-  have ht : Impl.Frame.AArch64.plain (fnsOf p T set).t4 false true = true := by
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)) .rust true = true := by
+  have ht : Impl.Frame.AArch64.plain (fnsOf p T set).t4 .rust true = true := by
     rw [show (fnsOf p T set).t4 = T.code from (T.code_eq hp.shake).symm]; exact T.plain
-  have ht1 : Impl.Frame.AArch64.plain (fnsOf p T set).t1 false true = true := by
+  have ht1 : Impl.Frame.AArch64.plain (fnsOf p T set).t1 .rust true = true := by
     rw [show (fnsOf p T set).t1 = T.t1 from (T.t1_eq hp.shake).symm]; exact T.t1_plain
-  exact (congrArg (Impl.Frame.AArch64.plain · false true) (verify_fill hp T.sha3 T.apple T.sfx set)).trans
+  exact (congrArg (Impl.Frame.AArch64.plain · .rust true) (verify_fill hp T.sha3 T.apple T.sfx set)).trans
     (plain_fill2 (plain_call_of ht) (plain_call_of ht1) (vstub_plain hp T.sha3 T.apple T.sfx set))
 
 theorem verifyOk (p : Params) :

@@ -76,7 +76,7 @@ theorem verified_withD8 {c : Prog isa} : Verified target c (sig.contract (withD8
 record, with a record in the functions it calls that call others. -/
 theorem _root_.VG.Verified.recordD8 {c : Prog isa} {d : Nat} {skip : List String} (hA : RecAbi A) (hB : FrameAbi A)
     (h : Verified target c (Contract.d8 p (sig.contract A pre post wa stack leak)))
-    (hp : plain c false true = true) (hd : 16 * c.aarch64Depth ≤ stack) (hi : ∀ n ∈ inames c, n = p)
+    (hp : plain c .rust true = true) (hd : 16 * c.aarch64Depth ≤ stack) (hi : ∀ n ∈ inames c, n = p)
     (hk : (sig.words A.ptrBits).length ≤ 8)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words A.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →

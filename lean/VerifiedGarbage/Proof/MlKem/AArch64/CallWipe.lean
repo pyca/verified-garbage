@@ -123,6 +123,7 @@ the encapsulation's postcondition from it (for `Kem16P/Encaps.lean`). -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Encaps
+open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
 open VG.Spec.MlKem
@@ -174,6 +175,7 @@ buffers, `u` and `v` (`encrypt_restP`). -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
+open VG.Impl.Frame.AArch64 (Frames)
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
@@ -380,6 +382,7 @@ rest by the taint analyses, the matrix around `G` by `matrixP_relCT`. -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
+open VG.Impl.Frame.AArch64 (Frames)
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
@@ -663,6 +666,7 @@ decided on each, and their contract (`Hybrid/Final.lean`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
+open VG.Impl.Frame.AArch64 (Frames)
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Proof.MlKem.AArch64
@@ -926,6 +930,7 @@ contract implies `afterH` of `encaps`'s internal contract (`impliesH`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.EncapsH
+open VG.Impl.Frame.AArch64 (Frames)
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
@@ -1142,11 +1147,11 @@ private theorem same_callWipe {a b : Prog isa} (h : SameExec a b)
   unfold Impl.CallWipe.AArch64.callWipe
   exact same_frame (same_seq (same_refl _) (same_seq (same_call h _) (same_refl _))) _ _
 
-private theorem same_framedData {a b : Prog isa} (h : SameExec a b) (go : Bool) :
-    SameExec (Impl.Frame.AArch64.framedData go a) (Impl.Frame.AArch64.framedData go b) := by
+private theorem same_framedData {a b : Prog isa} (h : SameExec a b) (fr : Frames) :
+    SameExec (Impl.Frame.AArch64.framedData fr a) (Impl.Frame.AArch64.framedData fr b) := by
   have f {a b : Prog isa} (h : SameExec a b) : SameExec (Impl.Frame.AArch64.framed a) (Impl.Frame.AArch64.framed b) :=
     same_frame (same_seq (same_refl _) h) _ _
-  cases go
+  cases fr
   · exact f h
   · exact f (f h)
 
@@ -1196,10 +1201,10 @@ private theorem core_hArgs (L : List String) (c : Prog isa) :
       (.seq (.block hArgs) (Impl.MlKem.AArch64.Wipe.core L c)) :=
   framed_hArgs _
 
-private theorem wipedH_same (go : Bool) (n : Nat) (fn sfx p : String) {L : List String}
+private theorem wipedH_same (fr : Frames) (n : Nat) (fn sfx p : String) {L : List String}
     (hF : Impl.Sha3.AArch64.frameDS L.length 1 < 4096) (body : Prog isa) :
-    SameExec (Impl.MlKem.AArch64.Wipe.wiped go .x5 n (fn ++ "_h") sfx p L body)
-      (Impl.MlKem.AArch64.Wipe.wipedH go n fn sfx p L body) := by
+    SameExec (Impl.MlKem.AArch64.Wipe.wiped fr .x5 n (fn ++ "_h") sfx p L body)
+      (Impl.MlKem.AArch64.Wipe.wipedH fr n fn sfx p L body) := by
   cases body with
   | seq head tail =>
     cases head with
@@ -1208,7 +1213,7 @@ private theorem wipedH_same (go : Bool) (n : Nat) (fn sfx p : String) {L : List 
       · subst is
         simp only [Impl.MlKem.AArch64.Wipe.wipedH, ite_true]
         unfold Impl.MlKem.AArch64.Wipe.wiped
-        refine same_callWipe (same_framedData (fun s tr t => ?_) go) _ _ _ _ _
+        refine same_callWipe (same_framedData (fun s tr t => ?_) fr) _ _ _ _ _
         refine Iff.trans ?_ (entry_hArgs_exec_iff (R := [(p, .v8)]) hF (fn ++ "_h" ++ "_core") _ _ s t tr)
         exact same_frame (same_seq (same_refl _) (same_seq (same_call (core_hArgs L tail) _) (same_refl _))) _ _ s tr t
       · simp only [Impl.MlKem.AArch64.Wipe.wipedH, h, ite_false]
@@ -1226,11 +1231,11 @@ private theorem verified_same {a b : Prog isa} {k : Contract isa}
   · intro s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ hp e₁ e₂
     exact hct _ _ _ _ _ _ h₁ h₂ hp ((he ..).mpr e₁) ((he ..).mpr e₂)
 
-private theorem verified_wipedH (go : Bool) (n : Nat) (fn sfx p : String) {L : List String}
+private theorem verified_wipedH (fr : Frames) (n : Nat) (fn sfx p : String) {L : List String}
     (hF : Impl.Sha3.AArch64.frameDS L.length 1 < 4096) {body : Prog isa} {k : Contract isa}
-    (h : Verified target (Impl.MlKem.AArch64.Wipe.wiped go .x5 n (fn ++ "_h") sfx p L body) k) :
-    Verified target (Impl.MlKem.AArch64.Wipe.wipedH go n fn sfx p L body) k :=
-  verified_same (wipedH_same go n fn sfx p hF body) h
+    (h : Verified target (Impl.MlKem.AArch64.Wipe.wiped fr .x5 n (fn ++ "_h") sfx p L body) k) :
+    Verified target (Impl.MlKem.AArch64.Wipe.wipedH fr n fn sfx p L body) k :=
+  verified_same (wipedH_same fr n fn sfx p hF body) h
 
 theorem shiftH_abi {s s' : State} (h : abiPreserved (shiftH s) s') : abiPreserved s s' := by
   obtain ⟨g, sp, v⟩ := h
@@ -1513,6 +1518,7 @@ the instances over the sponge functions, under `abi`, and
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Wipe
+open VG.Impl.Frame.AArch64 (Frames)
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64
@@ -1538,7 +1544,7 @@ structure BodyOk (p : String) (body : Prog isa) : Prop where
   depth : body.aarch64Depth ≤ 8
 
 /-- The stack of the entry of a core, with its frame record: two of them for Go's functions. -/
-def entryBytes (go : Bool) : Nat := if go then 64 else 48
+def entryBytes (fr : Frames) : Nat := if fr = .go then 64 else 48
 
 /-- Under the calling convention `A`, `callWipe` of the entry (`entryS L [(p, .v8)]`) of code
 verified against `Contract.d8 p` of a contract, made to call the functions `L`
@@ -1547,7 +1553,7 @@ by their addresses, with `vg_zeroize`, is verified against the contract under
 the zeroed bytes, with the stack of the frame records, the entry and `callWipe` besides, given
 `Verified.callWipe'`'s hypotheses. The postcondition `post` reads the memory on return only within buffers of
 another length than the array's, which are apart from it. -/
-def CallWipeSOk (go : Bool) (A : Abi isa) (p : String) (L : List String) : Prop :=
+def CallWipeSOk (fr : Frames) (A : Abi isa) (p : String) (L : List String) : Prop :=
   ∀ {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post post' : sig.Post A.ptrBits}
     {wa : Bool} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
     {name ename : String} {body : Prog isa} {ps₁ ps₂ : List (String × Param)} {nm : String} {e : Elem}
@@ -1572,12 +1578,12 @@ def CallWipeSOk (go : Bool) (A : Abi isa) (p : String) (L : List String) : Prop 
       Curry.apply (sig.words A.ptrBits) post vs m m' x →
       Spec.Zeroize.bytesAt m' (vs.getD i 0) n = Spec.Zeroize.zeros n →
         Curry.apply (sig.words A.ptrBits) post' vs m m' x) →
-    (∃ s, (sig.contract (A.withFns (p :: L)) pre post' wa (192 + entryBytes go + 32) leak).pre s) →
+    (∃ s, (sig.contract (A.withFns (p :: L)) pre post' wa (192 + entryBytes fr + 32) leak).pre s) →
     Sig.LeakLocal A.ptrBits sig leak →
     Verified target (Impl.CallWipe.AArch64.callWipe (argRegs.getD i .x0) n ename
-      (Impl.Frame.AArch64.framedData go (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core L body)))
+      (Impl.Frame.AArch64.framedData fr (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core L body)))
       "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide)
-      (sig.contract (A.withFns (p :: L)) pre post' wa (192 + entryBytes go + 32) leak)
+      (sig.contract (A.withFns (p :: L)) pre post' wa (192 + entryBytes fr + 32) leak)
 
 /-- The buffers of another length than the array's are apart from it. -/
 theorem apart_of_len {l : List (Region × Bool)} {r : Region} (hr : (r, true) ∈ l)
@@ -1592,7 +1598,7 @@ theorem apart_of_len {l : List (Region × Bool)} {r : Region} (hr : (r, true) �
   · have := List.pairwise_iff_getElem.mp hl j i hj hi h (by rw [e, Bool.true_or])
     rw [e] at this; exact this.symm
 
-theorem okI_recs {j : Nat} {c c' : Prog isa} (h : Recs false true j c c') : Code.okI c = true → Code.okI c' = true := by
+theorem okI_recs {j : Nat} {c c' : Prog isa} (h : Recs .rust true j c c') : Code.okI c = true → Code.okI c' = true := by
   induction h with
   | block => exact fun _ => rfl
   | seq _ _ ih₁ ih₂ | ite _ _ ih₁ ih₂ =>
@@ -1617,7 +1623,7 @@ theorem okI_recs {j : Nat} {c c' : Prog isa} (h : Recs false true j c c') : Code
 
 theorem recorded_okI {p : String} {c : Prog isa} (h : BodyOk p c) :
     Code.okI (Impl.MlKem.AArch64.Wipe.recorded c) = true := by
-  have := okI_recs (recordCalls_recs (go := false) (lf := true) (j := 0) (skip := []) 3 c) h.okI
+  have := okI_recs (recordCalls_recs (fr := .rust) (lf := true) (j := 0) (skip := []) 3 c) h.okI
   simpa only [Impl.MlKem.AArch64.Wipe.recorded, Impl.Frame.AArch64.framed, Code.okI, Bool.true_and] using this
 
 theorem recorded_depth {p : String} {c : Prog isa} (h : BodyOk p c) :
@@ -1628,16 +1634,16 @@ theorem core_depth (L : List String) {p : String} {c : Prog isa} (h : BodyOk p c
     16 * (Impl.MlKem.AArch64.Wipe.core L c).aarch64Depth ≤ 192 := by
   rw [Impl.MlKem.AArch64.Wipe.core, (via_viaSAt L _ 0).depth]; exact recorded_depth h
 
-theorem framedData_depth (go : Bool) (c : Prog isa) :
-    16 * (Impl.Frame.AArch64.framedData go c).aarch64Depth + 32 = 16 * c.aarch64Depth + entryBytes go := by
+theorem framedData_depth (fr : Frames) (c : Prog isa) :
+    16 * (Impl.Frame.AArch64.framedData fr c).aarch64Depth + 32 = 16 * c.aarch64Depth + entryBytes fr := by
   rw [Proof.Sha3.AArch64.depth_framedData, Nat.mul_add, Nat.add_assoc]
-  cases go <;> rfl
+  cases fr <;> rfl
 
 /-- `Verified.recordD8`, `Verified.via`, `Verified.entryS` and `Verified.framedL`, then `Verified.callWipeFns`,
 under `abi.withConsts`. -/
 theorem callWipeSOk_consts {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    {p : String} {L : List String} (go : Bool) (hF : frameDS L.length 1 = 32) :
-    CallWipeSOk go (abi.withConsts (c₀ :: cs)) p L := by
+    {p : String} {L : List String} (fr : Frames) (hF : frameDS L.length 1 = 32) :
+    CallWipeSOk fr (abi.withConsts (c₀ :: cs)) p L := by
   intro sig pre post post' wa leak name ename body ps₁ ps₂ nm e k n i h ho hk hl hps hi hn hn16 hpre hpost hpostOut hwiped hsat hleak
   have hA : RecAbi (abi.withConsts (c₀ :: cs)) := RecAbi.abi.withConsts _
   have hB : FrameAbi (abi.withConsts (c₀ :: cs)) := FrameAbi.abi.withConsts _
@@ -1645,14 +1651,14 @@ theorem callWipeSOk_consts {c₀ : String × List (BitVec 64)} {cs : List (Strin
   have hF' : frameDS L.length [(p, VReg.v8)].length = 32 := hF
   have hF4 : frameDS L.length [(p, VReg.v8)].length < 4096 := by rw [hF']; decide
   -- The contract is satisfiable with less stack.
-  have hsatN : ∀ N ≤ 192 + entryBytes go + 32,
+  have hsatN : ∀ N ≤ 192 + entryBytes fr + 32,
       ∃ s, (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (p :: L)) pre post wa N leak).pre s :=
     fun N hN => (hA.withFns (p :: L)).stackMono (post := post) hN hsat
   have hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ x → Curry.apply (sig.words abi.ptrBits) post vs m m₂ x :=
     fun vs m m₁ m₂ x hlen hb => hpostOut vs m m₁ m₂ x hlen fun b hm _ => hb b hm
-  have hE : 48 ≤ entryBytes go := by cases go <;> decide
+  have hE : 48 ≤ entryBytes fr := by cases fr <;> decide
   -- The core, with the frame records.
   have hsatC : ∃ s, (coreS L [(p, .v8)] (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa 192 leak)).pre s :=
     let ⟨s, hs⟩ := hsatN (192 + frameDS L.length [(p, VReg.v8)].length) (by rw [hF']; omega_using [hE])
@@ -1674,18 +1680,18 @@ theorem callWipeSOk_consts {c₀ : String × List (BitVec 64)} {cs : List (Strin
     (fun vs m m₁ m₂ x hlen _ hb => hpostR vs m m₁ m₂ x hlen hb)
     (hsatN _ (by rw [hF']; omega_using [hE])) hleak
   rw [hF'] at he
-  have hw : Verified target (Impl.Frame.AArch64.framedData go
+  have hw : Verified target (Impl.Frame.AArch64.framedData fr
       (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core L body)))
-      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (p :: L)) pre post wa (192 + entryBytes go) leak) := by
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (p :: L)) pre post wa (192 + entryBytes fr) leak) := by
     have hl := LocalContract.of_bufs (A := (abi.withConsts (c₀ :: cs)).withFns (p :: L)) (wa := wa) hpre hpost
       (fun vs m m₁ m₂ x hlen _ => hpostR vs m m₁ m₂ x hlen) hleak
     have h₁ := Verified.framedL (hB.withFns _) hl he hk (hsatN _ (by omega_using [hE]))
-    cases go
+    cases fr
     · exact h₁
     · exact Verified.framedL (hB.withFns _) hl h₁ hk (hsatN _ (by decide))
   refine Proof.Sha3.AArch64.Verified.callWipeFns hw Proof.Zeroize.AArch64.wideVerified hk hl hps hi hn hn16 ?_
     Proof.Zeroize.AArch64.wide_noDit zeroize_depth (Nat.zero_le _) hpre hpost ?_ hwiped hsat hleak
-  · have h₁ := framedData_depth go (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core L body))
+  · have h₁ := framedData_depth fr (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core L body))
     have h₂ : (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core L body)).aarch64Depth =
         (Impl.MlKem.AArch64.Wipe.core L body).aarch64Depth + 2 := by
       show max 0 (max _ 0) + frameDS L.length [(p, VReg.v8)].length / 16 = _
@@ -1732,13 +1738,13 @@ theorem vs6 {vs : List (BitVec 64)} (h : vs.length = 6) : ∃ a b c d e f, vs = 
 /-! ## The functions, under a calling convention for which `callWipe` is verified -/
 
 /-- `vg_mlkem768_keygen_matrix`, keeping `G ρ B` after the key. -/
-theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     {G : List Byte → List Byte → List Byte}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract A 128 G)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes go + 32) 32768 G).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM go sfx p L body)
-      (Scrubbed.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes go + 32) 32768 G) :=
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 32768 G).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM fr sfx p L body)
+      (Scrubbed.keyGenMatrixWriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 32768 G) :=
   hA (ps₁ := Spec.MlKem.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -1804,13 +1810,13 @@ theorem keyGenMatrix_wipe {A : Abi isa} {p : String} {L : List String} {go : Boo
       rw [bytesAt_agree0 hb.1 (by decide) (n := 32) (by decide), e])
 
 /-- `vg_mlkem768_encaps_h`. -/
-theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool}
-    (hF : frameDS L.length 1 < 4096) (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
+    (hF : frameDS L.length 1 < 4096) (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encapsHBodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (A.withFns (p :: L)) (192 + entryBytes go + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encapsH go sfx p L body) (Scrubbed.encapsHContract (A.withFns (p :: L)) (192 + entryBytes go + 32)) :=
-  EncapsH.verified_wipedH go 32768 "vg_mlkem768_encaps" sfx p hF <|
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encapsH fr sfx p L body) (Scrubbed.encapsHContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  EncapsH.verified_wipedH fr 32768 "vg_mlkem768_encaps" sfx p hF <|
   hA (ps₁ := Spec.MlKem.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -1860,11 +1866,11 @@ theorem encapsH_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool}
       rw [bytesAt_agree0 hb.1 (by decide) (n := 1184) (by decide)])
 
 /-- `vg_mlkem768_encaps`. -/
-theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encapsBodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract (A.withFns (p :: L)) (192 + entryBytes go + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encaps go sfx p L body) (Scrubbed.encapsContract (A.withFns (p :: L)) (192 + entryBytes go + 32)) :=
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsBodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encaps fr sfx p L body) (Scrubbed.encapsContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
   hA (ps₁ := Spec.MlKem.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -1906,12 +1912,12 @@ theorem encaps_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA
       rw [bytesAt_agree0 hb.1 (by decide) (n := 1184) (by decide)])
 
 /-- `vg_mlkem768_decaps_matrix`. -/
-theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.decapsMatrixBodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrixBodyContract (A.withFns (p :: L)) (192 + entryBytes go + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.decapsM go sfx p L body)
-      (Scrubbed.decapsMatrixContract (A.withFns (p :: L)) (192 + entryBytes go + 32)) :=
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrixBodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.decapsM fr sfx p L body)
+      (Scrubbed.decapsMatrixContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
   hA (ps₁ := Spec.MlKem.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -1971,13 +1977,13 @@ theorem decapsMatrix_wipe {A : Abi isa} {p : String} {L : List String} {go : Boo
       rw [bytesAt_agree0 hb.1 (by decide) (n := 2400) (by decide), e])
 
 /-- `vg_mlkem1024_encaps_h`. -/
-theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool}
-    (hF : frameDS L.length 1 < 4096) (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames}
+    (hF : frameDS L.length 1 < 4096) (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encapsH1024BodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract (A.withFns (p :: L)) (192 + entryBytes go + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 go sfx p L body) (Scrubbed.encapsH1024Contract (A.withFns (p :: L)) (192 + entryBytes go + 32)) :=
-  EncapsH.verified_wipedH go 49152 "vg_mlkem1024_encaps" sfx p hF <|
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 fr sfx p L body) (Scrubbed.encapsH1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
+  EncapsH.verified_wipedH fr 49152 "vg_mlkem1024_encaps" sfx p hF <|
   hA (ps₁ := Spec.MlKem1024.encapsHSig.params.dropLast) (ps₂ := []) (i := 5) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -2027,11 +2033,11 @@ theorem encapsH1024_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool
       rw [bytesAt_agree0 hb.1 (by decide) (n := 1568) (by decide)])
 
 /-- `vg_mlkem1024_encaps`. -/
-theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.encaps1024BodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract (A.withFns (p :: L)) (192 + entryBytes go + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 go sfx p L body) (Scrubbed.encaps1024Contract (A.withFns (p :: L)) (192 + entryBytes go + 32)) :=
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 fr sfx p L body) (Scrubbed.encaps1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
   hA (ps₁ := Spec.MlKem1024.encapsSig.params.dropLast) (ps₂ := []) (i := 4) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -2073,13 +2079,13 @@ theorem encaps1024_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool}
       rw [bytesAt_agree0 hb.1 (by decide) (n := 1568) (by decide)])
 
 /-- `vg_mlkem1024_keygen_matrix`. -/
-theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     {G : List Byte → List Byte → List Byte}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract A 128 G)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes go + 32) 49152 G).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM1024 go sfx p L body)
-      (Scrubbed.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes go + 32) 49152 G) :=
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 49152 G).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.keyGenM1024 fr sfx p L body)
+      (Scrubbed.keyGenMatrix1024WriteContract (A.withFns (p :: L)) (192 + entryBytes fr + 32) 49152 G) :=
   hA (ps₁ := Spec.MlKem1024.keyGenMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -2145,12 +2151,12 @@ theorem keyGenMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {go :
       rw [bytesAt_agree0 hb.1 (by decide) (n := 32) (by decide), e])
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
-theorem decapsMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {go : Bool} (hA : CallWipeSOk go A p L) (sfx : String) {body : Prog isa}
+theorem decapsMatrix1024_wipe {A : Abi isa} {p : String} {L : List String} {fr : Frames} (hA : CallWipeSOk fr A p L) (sfx : String) {body : Prog isa}
     (h : Verified target body (Proof.Sha3.AArch64.Contract.d8 p (Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract A 128)))
     (ho : BodyOk p body)
-    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract (A.withFns (p :: L)) (192 + entryBytes go + 32)).pre s) :
-    Verified target (Impl.MlKem.AArch64.Wipe.decapsM1024 go sfx p L body)
-      (Scrubbed.decapsMatrix1024Contract (A.withFns (p :: L)) (192 + entryBytes go + 32)) :=
+    (hsat : ∃ s, (Proof.MlKem.Scrubbed.decapsMatrix1024BodyContract (A.withFns (p :: L)) (192 + entryBytes fr + 32)).pre s) :
+    Verified target (Impl.MlKem.AArch64.Wipe.decapsM1024 fr sfx p L body)
+      (Scrubbed.decapsMatrix1024Contract (A.withFns (p :: L)) (192 + entryBytes fr + 32)) :=
   hA (ps₁ := Spec.MlKem1024.decapsMatrixSig.params.dropLast) (ps₂ := []) (i := 3) h ho (Nat.le_of_ble_eq_true rfl) (by decide) rfl rfl
     (by decide) (by decide)
     (by
@@ -2392,37 +2398,37 @@ section
 variable (v : Proof.Sha3.AArch64.Permutation)
 
 /-- The stack of the functions but for their own frame record. -/
-theorem stack_le (go : Bool) : 192 + entryBytes go + 32 ≤ 336 := by cases go <;> decide
+theorem stack_le (fr : Frames) : 192 + entryBytes fr + 32 ≤ 336 := by cases fr <;> decide
 
 /-! The paired instances, named `sfx`, their bodies `xsfx`. -/
 
-theorem encapsHG768_scrubbed (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encapsH go sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768))
+theorem encapsHG768_scrubbed (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encapsH fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768))
       (Scrubbed.encapsHContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
-        (192 + entryBytes go + 32)) :=
-  encapsH_wipe (Nat.lt_of_le_of_lt (Nat.le_of_eq (frame_eq sha3)) (by decide)) (callWipeSOk_consts go (frame_eq sha3)) sfx (Proof.MlKem.AArch64.EncapsH.encapsHG768_verified (sha3 := sha3) v)
-    (encapsHG768_ok (sha3 := sha3) v) (encapsHP768_sat (stack_le go))
+        (192 + entryBytes fr + 32)) :=
+  encapsH_wipe (Nat.lt_of_le_of_lt (Nat.le_of_eq (frame_eq sha3)) (by decide)) (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.EncapsH.encapsHG768_verified (sha3 := sha3) v)
+    (encapsHG768_ok (sha3 := sha3) v) (encapsHP768_sat (stack_le fr))
 
-theorem encapsG768_scrubbed (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encaps go sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768))
+theorem encapsG768_scrubbed (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encaps fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768))
       (Scrubbed.encapsContract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
-        (192 + entryBytes go + 32)) :=
-  encaps_wipe (callWipeSOk_consts go (frame_eq sha3)) sfx (Proof.MlKem.AArch64.Kem16P.encapsG768_verified (sha3 := sha3) v)
-    (encapsG768_ok (sha3 := sha3) v) (encapsP768_sat (stack_le go))
+        (192 + entryBytes fr + 32)) :=
+  encaps_wipe (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.Kem16P.encapsG768_verified (sha3 := sha3) v)
+    (encapsG768_ok (sha3 := sha3) v) (encapsP768_sat (stack_le fr))
 
-theorem encapsHP1024_scrubbed (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 go sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
+theorem encapsHP1024_scrubbed (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encapsH1024 fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encapsH sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
       (Scrubbed.encapsH1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
-        (192 + entryBytes go + 32)) :=
-  encapsH1024_wipe (Nat.lt_of_le_of_lt (Nat.le_of_eq (frame_eq sha3)) (by decide)) (callWipeSOk_consts go (frame_eq sha3)) sfx (Proof.MlKem.AArch64.EncapsH.encapsHP1024_verified (sha3 := sha3) v)
-    (encapsHP1024_ok (sha3 := sha3) v) (encapsHP1024_sat (stack_le go))
+        (192 + entryBytes fr + 32)) :=
+  encapsH1024_wipe (Nat.lt_of_le_of_lt (Nat.le_of_eq (frame_eq sha3)) (by decide)) (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.EncapsH.encapsHP1024_verified (sha3 := sha3) v)
+    (encapsHP1024_ok (sha3 := sha3) v) (encapsHP1024_sat (stack_le fr))
 
-theorem encapsP1024_scrubbed (go : Bool) (sfx : String) :
-    Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 go sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
+theorem encapsP1024_scrubbed (fr : Frames) (sfx : String) :
+    Verified target (Impl.MlKem.AArch64.Wipe.encaps1024 fr sfx v.callee.name (perms sha3) (Impl.MlKem.AArch64.Kem16P.encaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024))
       (Scrubbed.encaps1024Contract ((abi.withConsts Optimized.constants).withFns (v.callee.name :: perms sha3))
-        (192 + entryBytes go + 32)) :=
-  encaps1024_wipe (callWipeSOk_consts go (frame_eq sha3)) sfx (Proof.MlKem.AArch64.Kem16P.encapsP1024_verified (sha3 := sha3) v)
-    (encapsP1024_ok (sha3 := sha3) v) (encapsP1024_sat (stack_le go))
+        (192 + entryBytes fr + 32)) :=
+  encaps1024_wipe (callWipeSOk_consts fr (frame_eq sha3)) sfx (Proof.MlKem.AArch64.Kem16P.encapsP1024_verified (sha3 := sha3) v)
+    (encapsP1024_ok (sha3 := sha3) v) (encapsP1024_sat (stack_le fr))
 
 end
 

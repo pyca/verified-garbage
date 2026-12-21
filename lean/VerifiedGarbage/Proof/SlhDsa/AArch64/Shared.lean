@@ -97,7 +97,7 @@ theorem recorded_ok {inner : Option String} {sig : Sig} {pre : Curry (sig.words 
     (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : stack + 64 + extra inner + F = W)
     (hv : Verified target c (sig.contract abi pre post wa stack leak))
     (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ stack)
-    (hp : Impl.Frame.AArch64.plain c false true = true)
+    (hp : Impl.Frame.AArch64.plain c .rust true = true)
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
@@ -133,7 +133,7 @@ open VG.Spec.Sha3 (bytesAt)
 shares: with the addresses of `f :: fs` in the entry frame. -/
 theorem keyGen_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
     (hF : frameDS (f :: fs).length 0 = 32) (hv : Verified target c (keyGenContract p abi 48))
-    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 48) (hp : Impl.Frame.AArch64.plain c false true = true)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 48) (hp : Impl.Frame.AArch64.plain c .rust true = true)
     (hsat : ∃ s, (keyGenContract p abi 176).pre s) (name inner : String) :
     VerifiedScrubbed target (shared 160 0 (f :: fs) name (atDepth (some inner) (recorded c)))
       (keyGenContract p (abi.withFns (f :: fs)) 176) 0 := by
@@ -194,7 +194,7 @@ theorem sign_direct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (
 shares: with the addresses of `f :: fs` in the entry frame. -/
 theorem sign_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
     (hF : frameDS (f :: fs).length 0 = 48) (hv : Verified target c (signContract p abi 64))
-    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 64) (hp : Impl.Frame.AArch64.plain c false true = true)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 64) (hp : Impl.Frame.AArch64.plain c .rust true = true)
     (hsat : ∃ s, (signContract p abi 208).pre s) (name inner : String) :
     Verified target (recorded c) (signContract p abi 128) ∧
       VerifiedScrubbed target (shared 192 32 (f :: fs) name (atDepth (some inner) (recorded c)))
@@ -272,7 +272,7 @@ theorem sign_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set 
 shares: with the addresses of `f :: fs` in the entry frame. -/
 theorem verify_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
     (hF : frameDS (f :: fs).length 0 = 64) (hv : Verified target c (verifyContract p abi 64))
-    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 64) (hp : Impl.Frame.AArch64.plain c false true = true)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 64) (hp : Impl.Frame.AArch64.plain c .rust true = true)
     (hsat : ∃ s, (verifyContract p abi 208).pre s) (name : String) :
     VerifiedScrubbed target (shared 192 32 (f :: fs) name (atDepth none (recorded c)))
       (verifyContract p (abi.withFns (f :: fs)) 208) 32 := by

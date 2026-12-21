@@ -17,7 +17,7 @@ on what it writes there. Each body calls its core with the address of the single
 `p` in `d8` and those of the two- and three-state permutations `L` in its frame (`entryS`), by
 which the core calls them (`callAs`): one core for every instance.
 Each function saves its frame record (`framed`); a body, which keeps those addresses
-in its frame, has two for Go's functions (`go`, `framedData`).
+in its frame, has two for Go's functions (`.go`, `framedData`).
 The prehashed encapsulation entry shuffles its arguments before this frame
 and calls the ordinary encapsulation core.
 -/
@@ -48,49 +48,49 @@ def core (L : List String) (c : Prog isa) : Prog isa :=
 /-- A call of the code `body` of the function `fn` with `p`'s address in
 `d8` and those of `L` in its frame, then of `vg_zeroize` on the first `n` bytes
 of the buffer whose address is in `r`. -/
-def wiped (go : Bool) (r : Reg) (n : Nat) (fn sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  callWipe r n (fn ++ "_body" ++ sfx) (framedData go (entryS L [(p, .v8)] (fn ++ "_core") (core L body))) "vg_zeroize"
+def wiped (frames : Impl.Frame.AArch64.Frames) (r : Reg) (n : Nat) (fn sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  callWipe r n (fn ++ "_body" ++ sfx) (framedData frames (entryS L [(p, .v8)] (fn ++ "_core") (core L body))) "vg_zeroize"
     Impl.Zeroize.AArch64.zeroizeWide
 
 /-- Recognize the canonical argument shuffle at generation time and place it
 before the entry's frame to share the ordinary encapsulation core. -/
-def wipedH (go : Bool) (n : Nat) (fn sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+def wipedH (frames : Impl.Frame.AArch64.Frames) (n : Nat) (fn sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
   match body with
   | .seq (.block is) rest =>
     if is = hArgs then
       callWipe .x5 n ((fn ++ "_h") ++ "_body" ++ sfx)
-        (framedData go (.seq (.block hArgs) (entryS L [(p, .v8)] (fn ++ "_core") (core L rest))))
+        (framedData frames (.seq (.block hArgs) (entryS L [(p, .v8)] (fn ++ "_core") (core L rest))))
         "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide
-    else wiped go .x5 n (fn ++ "_h") sfx p L body
-  | _ => wiped go .x5 n (fn ++ "_h") sfx p L body
+    else wiped frames .x5 n (fn ++ "_h") sfx p L body
+  | _ => wiped frames .x5 n (fn ++ "_h") sfx p L body
 
 /-- `vg_mlkem768_keygen_matrix`. -/
-def keyGenM (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped go .x3 32768 "vg_mlkem768_keygen_matrix" sfx p L body
+def keyGenM (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped frames .x3 32768 "vg_mlkem768_keygen_matrix" sfx p L body
 
 /-- `vg_mlkem768_encaps_h`. -/
-def encapsH (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wipedH go 32768 "vg_mlkem768_encaps" sfx p L body
+def encapsH (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wipedH frames 32768 "vg_mlkem768_encaps" sfx p L body
 
 /-- `vg_mlkem768_encaps`. -/
-def encaps (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped go .x4 32768 "vg_mlkem768_encaps" sfx p L body
+def encaps (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped frames .x4 32768 "vg_mlkem768_encaps" sfx p L body
 
 /-- `vg_mlkem768_decaps_matrix`. -/
-def decapsM (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped go .x3 32768 "vg_mlkem768_decaps_matrix" sfx p L body
+def decapsM (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped frames .x3 32768 "vg_mlkem768_decaps_matrix" sfx p L body
 
 /-- `vg_mlkem1024_keygen_matrix`. -/
-def keyGenM1024 (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped go .x3 49152 "vg_mlkem1024_keygen_matrix" sfx p L body
+def keyGenM1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped frames .x3 49152 "vg_mlkem1024_keygen_matrix" sfx p L body
 
 /-- `vg_mlkem1024_encaps_h`. -/
-def encapsH1024 (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wipedH go 49152 "vg_mlkem1024_encaps" sfx p L body
+def encapsH1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wipedH frames 49152 "vg_mlkem1024_encaps" sfx p L body
 
 /-- `vg_mlkem1024_encaps`. -/
-def encaps1024 (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped go .x4 49152 "vg_mlkem1024_encaps" sfx p L body
+def encaps1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa := wiped frames .x4 49152 "vg_mlkem1024_encaps" sfx p L body
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
-def decapsM1024 (go : Bool) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
-  wiped go .x3 49152 "vg_mlkem1024_decaps_matrix" sfx p L body
+def decapsM1024 (frames : Impl.Frame.AArch64.Frames) (sfx p : String) (L : List String) (body : Prog isa) : Prog isa :=
+  wiped frames .x3 49152 "vg_mlkem1024_decaps_matrix" sfx p L body
 
 end VG.Impl.MlKem.AArch64.Wipe
