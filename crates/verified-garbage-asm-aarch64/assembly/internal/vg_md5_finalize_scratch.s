@@ -5,7 +5,8 @@
 // gives.
 
 vg_md5_finalize_scratch:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #64]
 	str x20, [x3, #72]
 	str x21, [x3, #80]
@@ -81,6 +82,6 @@ vg_md5_finalize_scratch:
 	ldr x23, [x20, #96]
 	ldr x24, [x20, #104]
 	ldr x20, [x20, #72]
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

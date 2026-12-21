@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_update_scratch_sha2() {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xf9003893,0xf9003c94,0xf9004095,0xf9004496,0xf9004897,0xf9004c98,0x91000013
-.inst 0x91000094,0x91000055,0x91000076,0xd28007e9,0x8a090037
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9003893,0xf9003c94,0xf9004095,0xf9004496,0xf9004897,0xf9004c98
+.inst 0x91000013,0x91000094,0x91000055,0x91000076,0xd28007e9,0x8a090037
 cbz x22, 20f
 21:
 .inst 0xd280000a
@@ -88,7 +88,7 @@ bl {vg_sha256_compress_sha2}
 226:
 cbnz x22, 21b
 20:
-.inst 0xf9403a93,0xf9404295,0xf9404696,0xf9404a97,0xf9404e98,0xf9403e94,0xf84107fe,0xd65f03c0
+.inst 0xf9403a93,0xf9404295,0xf9404696,0xf9404a97,0xf9404e98,0xf9403e94,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha256_compress_sha2 = sym crate::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
     )

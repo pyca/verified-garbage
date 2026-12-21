@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update_scratch_sha512() {
     core::arch::naked_asm!(
-        r".inst 0xf81f0ffe,0xf9014093,0xf9014494,0xf9014895,0xf9014c96,0xf9015097,0xf9015498,0x91000013
-.inst 0x91000094,0x91000055,0x91000076,0xd2800fe9,0x8a090037
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9014093,0xf9014494,0xf9014895,0xf9014c96,0xf9015097,0xf9015498
+.inst 0x91000013,0x91000094,0x91000055,0x91000076,0xd2800fe9,0x8a090037
 cbz x22, 20f
 21:
 .inst 0xd280000a
@@ -88,7 +88,7 @@ bl {vg_sha512_compress_sha512}
 226:
 cbnz x22, 21b
 20:
-.inst 0xf9414293,0xf9414a95,0xf9414e96,0xf9415297,0xf9415698,0xf9414694,0xf84107fe,0xd65f03c0
+.inst 0xf9414293,0xf9414a95,0xf9414e96,0xf9415297,0xf9415698,0xf9414694,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress_sha512 = sym crate::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
     )

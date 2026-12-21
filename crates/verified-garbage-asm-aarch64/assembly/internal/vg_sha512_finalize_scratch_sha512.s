@@ -5,7 +5,8 @@
 // gives.
 
 vg_sha512_finalize_scratch_sha512:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #640]
 	str x20, [x3, #648]
 	str x21, [x3, #656]
@@ -101,6 +102,6 @@ vg_sha512_finalize_scratch_sha512:
 	ldr x23, [x20, #672]
 	ldr x24, [x20, #680]
 	ldr x20, [x20, #648]
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

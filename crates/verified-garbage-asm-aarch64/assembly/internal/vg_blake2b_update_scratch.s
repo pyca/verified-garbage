@@ -5,7 +5,8 @@
 // gives.
 
 vg_blake2b_update_scratch:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #56]
 	str x20, [x4, #64]
 	str x21, [x4, #72]
@@ -104,6 +105,6 @@ vg_blake2b_update_scratch:
 	ldr x23, [x20, #88]
 	ldr x24, [x20, #96]
 	ldr x20, [x20, #64]
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -77,7 +77,8 @@ vg_blake2s_update:
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x4, sp, #0
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #56]
 	str x20, [x4, #64]
 	str x21, [x4, #72]
@@ -176,7 +177,7 @@ vg_blake2s_update:
 	ldr x23, [x20, #88]
 	ldr x24, [x20, #96]
 	ldr x20, [x20, #64]
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add sp, sp, #112
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -220,7 +221,8 @@ vg_blake2s_finalize:
 	sub sp, sp, #112
 	ldr xzr, [sp]
 	add x3, sp, #0
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #56]
 	str x20, [x3, #64]
 	str x21, [x3, #72]
@@ -272,7 +274,7 @@ vg_blake2s_finalize:
 	ldr x23, [x20, #88]
 	ldr x24, [x20, #96]
 	ldr x20, [x20, #64]
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add sp, sp, #112
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
