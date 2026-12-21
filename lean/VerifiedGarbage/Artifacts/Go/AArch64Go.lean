@@ -86,7 +86,7 @@ public def artifacts : List (Artifact AArch64Go.target) :=
       Spec.MlDsa.preparedSignMessage87Api, Spec.MlDsa.preparedVerify87Api,
       Spec.MlDsa.preparedVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
       Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
-    (nistec ++ MlKem.AArch64.artifacts ++ MlDsa.AArch64.artifactsFor .go)
+    (nistec ++ MlKem.AArch64.artifactsFor .go ++ MlDsa.AArch64.artifactsFor .go)
 
 spec_apis artifacts
 

@@ -20,8 +20,9 @@ decapsulation of ML-KEM-768 and ML-KEM-1024 with paired sampling, over the
 single-state Keccak-f[1600] implementation `c` they call and with the SHA-3
 extension's two- and three-state functions or the baseline's (`sha3`): each
 is its code, which calls its body and wipes `scratch` (`Wipe`), then its
-cleanup, which clears the registers the code may write and zeroes its 192
-bytes of stack (`scrubOfC`), so that it returns without secret residue. `sfx`
+cleanup, which clears the registers the code may write and zeroes its
+stack (`scrubOfC`), so that it returns without secret residue. Each function
+that calls another saves its frame record, but in Go's (`c.frames`). `sfx`
 is the suffix of the instance, which names its body.
 
 `vg_mlkem768_check_ek` and `vg_mlkem1024_check_ek` have no stack and no
@@ -39,64 +40,52 @@ open VG.Impl.Scrub.AArch64 (scrubOfC withClears)
 def perms (sha3 : Bool) : List String :=
   [Impl.Sha3.AArch64.Neon.X2.name sha3, Impl.Sha3.AArch64.Hybrid.X3.name sha3]
 
+/-- `c`, with its cleanup and its frame record, but in Go's functions: its stack is 192 bytes, or 272
+with the frame records of the functions it calls. -/
+def emitted (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa :=
+  Wipe.link fr (scrubOfC (if fr = .go then 192 else 272) 32 c)
+
 /-- `PRF₂` and `SamplePolyCBD₂`, with the polynomial stored with 16 bits,
 hashing with the fixed hash over `c`. -/
 def prf (c : Impl.Sha3.AArch64.Callee) : Nat → Nat → Prog isa := fun N off =>
   Optimized.prfCbdUsing (FixedHash.code c .x27 KEM.ST KEM.WK 136 31 [⟨.x27, KEM.RB, 33⟩] [⟨.x27, KEM.PB, 128⟩]) N off
 
-/-- `vg_mlkem768_keygen`. -/
-def keyGen (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.keyGen sfx c.name (perms sha3) (Kem16P.keyGen (via := true) sha3 (FixedHash.code c) c lay768))
-
 /-- `vg_mlkem768_keygen_matrix`: key generation keeping `Â` after the key (`Kem16P.keyGenM`). -/
 def keyGenM (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.keyGenM sfx c.name (perms sha3) (Kem16P.keyGenM (via := true) sha3 (FixedHash.code c) c lay768))
+  emitted c.frames (Wipe.keyGenM c.frames sfx c.name (perms sha3) (Kem16P.keyGenM sha3 (FixedHash.code c) c lay768))
 
 /-- `vg_mlkem768_encaps`. -/
 def encaps (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.encaps sfx c.name (perms sha3) (Kem16P.encapsG (via := true) sha3 (prf c) lay768))
+  emitted c.frames (Wipe.encaps c.frames sfx c.name (perms sha3) (Kem16P.encapsG sha3 (prf c) lay768))
 
 /-- `vg_mlkem768_encaps_h`. -/
 def encapsH (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.encapsH sfx c.name (perms sha3) (Kem16P.encapsHG (via := true) sha3 (prf c) lay768))
-
-/-- `vg_mlkem768_decaps`. -/
-def decaps (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.decaps sfx c.name (perms sha3) (Kem16P.decaps (via := true) sha3 (FixedHash.code c) (prf c) lay768))
+  emitted c.frames (Wipe.encapsH c.frames sfx c.name (perms sha3) (Kem16P.encapsHG sha3 (prf c) lay768))
 
 /-- `vg_mlkem768_decaps_matrix`: `Â` read from after the key where the flag after it is set. -/
 def decapsM (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.decapsM sfx c.name (perms sha3)
-    (Kem16P.decapsM (via := true) sha3 (FixedHash.code c) (prf c) c lay768))
-
-/-- `vg_mlkem1024_keygen`. -/
-def keyGen1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.keyGen1024 sfx c.name (perms sha3) (Kem16P.keyGen (via := true) sha3 (FixedHash.code c) c Impl.MlKem1024.AArch64.lay1024))
+  emitted c.frames (Wipe.decapsM c.frames sfx c.name (perms sha3)
+    (Kem16P.decapsM sha3 (FixedHash.code c) (prf c) c lay768))
 
 /-- `vg_mlkem1024_keygen_matrix`: key generation keeping `Â` after the key (`Kem16P.keyGenM`). -/
 def keyGenM1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.keyGenM1024 sfx c.name (perms sha3)
-    (Kem16P.keyGenM (via := true) sha3 (FixedHash.code c) c Impl.MlKem1024.AArch64.lay1024))
+  emitted c.frames (Wipe.keyGenM1024 c.frames sfx c.name (perms sha3)
+    (Kem16P.keyGenM sha3 (FixedHash.code c) c Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_encaps`. -/
 def encaps1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32
-    (Wipe.encaps1024 sfx c.name (perms sha3) (Kem16P.encaps (via := true) sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
+  emitted c.frames
+    (Wipe.encaps1024 c.frames sfx c.name (perms sha3) (Kem16P.encaps sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_encaps_h`. -/
 def encapsH1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32
-    (Wipe.encapsH1024 sfx c.name (perms sha3) (Kem16P.encapsH (via := true) sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
-
-/-- `vg_mlkem1024_decaps`. -/
-def decaps1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32
-    (Wipe.decaps1024 sfx c.name (perms sha3) (Kem16P.decaps (via := true) sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
+  emitted c.frames
+    (Wipe.encapsH1024 c.frames sfx c.name (perms sha3) (Kem16P.encapsH sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_decaps_matrix`: `Â` read from after the key where the flag after it is set. -/
 def decapsM1024 (sfx : String) (sha3 : Bool) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  scrubOfC 192 32 (Wipe.decapsM1024 sfx c.name (perms sha3)
-    (Kem16P.decapsM (via := true) sha3 (FixedHash.code c) (prf c) c Impl.MlKem1024.AArch64.lay1024))
+  emitted c.frames (Wipe.decapsM1024 c.frames sfx c.name (perms sha3)
+    (Kem16P.decapsM sha3 (FixedHash.code c) (prf c) c Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem768_check_ek`, then the registers it leaves cleared. -/
 def checkEk : Prog isa :=

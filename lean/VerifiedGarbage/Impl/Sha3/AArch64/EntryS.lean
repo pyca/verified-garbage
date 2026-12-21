@@ -55,15 +55,16 @@ def fixedFrame : Instr → Bool
 /-- Replace calls of the functions in the entry frame by indirect calls.
 Track the bytes pushed since entry at every nested call. Calls within a frame
 whose size is in a register stay calls by name: the entry frame is at no fixed
-offset from its stack pointer. -/
-def viaSAt (L : List String) : Nat → Prog isa → Prog isa
-  | _, .block is => .block is
-  | d, .seq a b => .seq (viaSAt L d a) (viaSAt L d b)
-  | d, .ite cd a b => .ite cd (viaSAt L d a) (viaSAt L d b)
-  | d, .loop b cd => .loop (viaSAt L d b) cd
-  | d, .call m b =>
-    if L.contains m then callS (d + 8 * L.idxOf m) m b else .call m (viaSAt L d b)
-  | d, .frame i b j => if fixedFrame i then .frame i (viaSAt L (d + frameBytes i) b) j else .frame i b j
-  | _, .icall i m b nx => .icall i m b nx
+offset from its stack pointer. A function called at two depths is two functions,
+with other offsets: `f` gives the name of the one for a call at a depth. -/
+def viaSAt (L : List String) : Nat → Prog isa → (f : Nat → String → String := fun _ m => m) → Prog isa
+  | _, .block is, _ => .block is
+  | d, .seq a b, f => .seq (viaSAt L d a f) (viaSAt L d b f)
+  | d, .ite cd a b, f => .ite cd (viaSAt L d a f) (viaSAt L d b f)
+  | d, .loop b cd, f => .loop (viaSAt L d b f) cd
+  | d, .call m b, f =>
+    if L.contains m then callS (d + 8 * L.idxOf m) m b else .call (f d m) (viaSAt L d b f)
+  | d, .frame i b j, f => if fixedFrame i then .frame i (viaSAt L (d + frameBytes i) b f) j else .frame i b j
+  | _, .icall i m b nx, _ => .icall i m b nx
 
 end VG.Impl.Sha3.AArch64

@@ -248,6 +248,10 @@ structure Permutation where
       Proof.Sha3.permuteAArch64.post s s'
   /-- Its frames use at most 32 bytes below the stack pointer. -/
   depth : callee.code.aarch64Depth ≤ 2
+  /-- The functions it calls may have frame records between their stack pointer and its caller's: it
+  loads nothing through the stack pointer but in frames of their own, so its callers can save frame records
+  (`Verified.recordCalls`). -/
+  plain : Impl.Frame.AArch64.plain callee.code .rust true = true
   /-- The permutation never reads or writes PSTATE.DIT, so its callers' runs agree from any
   mode (`ConstantTime.withDit`). -/
   noDit : callee.code.all (fun i => !i.touchesDit) = true
@@ -409,6 +413,7 @@ def Permutation.scalar : Permutation where
   blocksScrub := by intro _ _ h; cases h
   ok := permute_correct
   depth := Nat.le_trans (Nat.le_of_eq (fdepth_of_noFrames permute_noFrames)) (by decide)
+  plain := by lit_decide
   noDit := by lit_decide
   callerSums := scalarSums
   blocksOk := by intro _ _ h; cases h

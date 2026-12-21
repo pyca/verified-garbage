@@ -52,7 +52,7 @@ theorem shared_ok {inner : Option String} {sig : Sig} {pre : Curry (sig.words ab
   have hok : ScrubAllOk (sig.contract abi pre post wa W leak) W rb := by
     rw [← hr]
     exact scrubAllOk_regs hk hW.1 (Nat.le_refl _) hpostR
-  have hvia := via_viaSAt (f :: fs) (atDepth inner c) 0
+  have hvia := via_viaSAt (f := fun _ m => m) (f :: fs) (atDepth inner c) 0
   obtain ⟨s, hs'⟩ := FrameAbi.abi.stackMono hk (Nat.le_add_right _ _) hsat
   subst hSW
   have hl8 : 8 * (f :: fs).length ≤ F := by

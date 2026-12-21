@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem768_last_prf_3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x2, x27, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
@@ -120,7 +122,7 @@ vg_mlkem768_last_prf_3:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -180,7 +182,7 @@ vg_mlkem768_last_prf_3:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -240,7 +242,7 @@ vg_mlkem768_last_prf_3:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -501,7 +503,7 @@ vg_mlkem768_last_prf_3:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
@@ -759,5 +761,6 @@ vg_mlkem768_last_prf_3:
 	ldr x21, [x19, #1816]
 	ldr x20, [x19, #1808]
 	ldr x19, [x19, #1800]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

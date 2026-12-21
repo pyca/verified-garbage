@@ -48,20 +48,22 @@ pub const VG_MLKEM768_ENCAPS_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cpu:
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_x2_sha3_keccak_sha3(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem768_encaps_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_encaps_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_encaps_body_x2_sha3_keccak_sha3::vg_mlkem768_encaps_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -91,20 +93,22 @@ pub const VG_MLKEM768_ENCAPS_H_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garbage_cp
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h_x2_sha3_keccak_sha3(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3::vg_mlkem768_encaps_h_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -131,20 +135,22 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garba
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix_x2_sha3_keccak_sha3(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -170,20 +176,22 @@ pub const VG_MLKEM768_DECAPS_MATRIX_X2_SHA3_KECCAK_SHA3_FEATURES: verified_garba
 /// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix_x2_sha3_keccak_sha3(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3::vg_mlkem768_decaps_matrix_body_x2_sha3_keccak_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -211,20 +219,22 @@ pub const VG_MLKEM768_ENCAPS_X2_SHA3_FEATURES: verified_garbage_cpu::Features = 
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_x2_sha3(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem768_encaps_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_encaps_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_encaps_body_x2_sha3::vg_mlkem768_encaps_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -254,20 +264,22 @@ pub const VG_MLKEM768_ENCAPS_H_X2_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h_x2_sha3(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem768_encaps_h_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_encaps_h_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_encaps_h_body_x2_sha3::vg_mlkem768_encaps_h_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -294,20 +306,22 @@ pub const VG_MLKEM768_KEYGEN_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Feat
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix_x2_sha3(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem768_keygen_matrix_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_keygen_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_keygen_matrix_body_x2_sha3::vg_mlkem768_keygen_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -333,20 +347,22 @@ pub const VG_MLKEM768_DECAPS_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Feat
 /// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix_x2_sha3(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem768_decaps_matrix_body_x2_sha3}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_decaps_matrix_body_x2_sha3 = sym super::mlkem768::vg_mlkem768_decaps_matrix_body_x2_sha3::vg_mlkem768_decaps_matrix_body_x2_sha3,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -371,19 +387,21 @@ bl {vg_clear_regs_hi}
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps(ek: *const [u8; 1184], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
 bl {vg_mlkem768_encaps_body}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
-.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
-.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_encaps_body = sym super::mlkem768::vg_mlkem768_encaps_body::vg_mlkem768_encaps_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -410,19 +428,21 @@ bl {vg_clear_regs}
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h` or `m` (distinct Rust objects never do).
-/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_h(ek: *const [u8; 1184], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1088], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e5
 bl {vg_mlkem768_encaps_h_body}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
-.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
-.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_encaps_h_body = sym super::mlkem768::vg_mlkem768_encaps_h_body::vg_mlkem768_encaps_h_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -446,19 +466,21 @@ bl {vg_clear_regs}
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1184], dk: *mut [u8; 7016], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem768_keygen_matrix_body}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
-.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
-.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_keygen_matrix_body = sym super::mlkem768::vg_mlkem768_keygen_matrix_body::vg_mlkem768_keygen_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,
@@ -481,19 +503,21 @@ bl {vg_clear_regs}
 /// * `dk` must have been written by `vg_mlkem768_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix(dk: *const [u8; 7016], ct: *const [u8; 1088], key: *mut [u8; 32], scratch: *mut [u64; 4096]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e3
 bl {vg_mlkem768_decaps_matrix_body}
 .inst 0xf9000be0,0xf94007e0,0xd2900001
 bl {vg_zeroize}
 .inst 0xf9400be0,0xf94003fe,0x910083ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f
-.inst 0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f
-.inst 0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x11000000,0xd10443ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_decaps_matrix_body = sym super::mlkem768::vg_mlkem768_decaps_matrix_body::vg_mlkem768_decaps_matrix_body,
         vg_zeroize = sym super::zeroize::vg_zeroize,

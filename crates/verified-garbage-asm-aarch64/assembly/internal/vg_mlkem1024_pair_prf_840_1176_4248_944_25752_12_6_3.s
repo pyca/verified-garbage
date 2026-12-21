@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x2, x27, #1176
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
@@ -28,7 +30,7 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -48,7 +50,7 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -68,7 +70,7 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -92,7 +94,7 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3:
 	cbz x6, 20f
 	b 21f
 20:
-	bl {vg_mlkem_extra_pair_w16}
+	bl {vg_mlkem_extra_pair_w16_nested}
 21:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
@@ -100,5 +102,6 @@ vg_mlkem1024_pair_prf_840_1176_4248_944_25752_12_6_3:
 	ldr x21, [x19, #1816]
 	ldr x20, [x19, #1808]
 	ldr x19, [x19, #1800]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

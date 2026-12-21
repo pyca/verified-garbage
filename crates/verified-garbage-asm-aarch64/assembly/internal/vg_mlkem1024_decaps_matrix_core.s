@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem1024_decaps_matrix_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x24, [x3, #30392]
 	str x30, [x3, #30400]
 	str x25, [x3, #30408]
@@ -1029,6 +1031,7 @@ vg_mlkem1024_decaps_matrix_core:
 	ldr x26, [x27, #30416]
 	ldr x27, [x27, #30424]
 210:
+	ldp x29, x30, [sp], #16
 	ret
 29:
 	add x2, x27, #1176
@@ -1054,7 +1057,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1069,7 +1072,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1084,7 +1087,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1134,7 +1137,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1149,7 +1152,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1164,7 +1167,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1214,7 +1217,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1229,7 +1232,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1244,7 +1247,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1294,7 +1297,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1309,7 +1312,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1379,7 +1382,7 @@ vg_mlkem1024_decaps_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]

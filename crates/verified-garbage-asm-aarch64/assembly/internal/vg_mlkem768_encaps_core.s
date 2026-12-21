@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem768_encaps_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x24, [x4, #21720]
 	str x30, [x4, #21728]
 	str x25, [x4, #21736]
@@ -68,7 +70,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -82,7 +84,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -96,7 +98,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -145,7 +147,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -159,7 +161,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -173,7 +175,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -222,7 +224,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -236,7 +238,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -302,7 +304,7 @@ vg_mlkem768_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -340,5 +342,6 @@ vg_mlkem768_encaps_core:
 	ldr x25, [x27, #21736]
 	ldr x26, [x27, #21744]
 	ldr x27, [x27, #21752]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

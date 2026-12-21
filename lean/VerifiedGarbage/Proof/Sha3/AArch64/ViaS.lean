@@ -52,7 +52,8 @@ inductive Via (L : List String) : Nat → Prog isa → Prog isa → Prop
 
 abbrev Code.viaSAt := VG.Impl.Sha3.AArch64.viaSAt
 
-theorem via_viaSAt (L : List String) : ∀ (c : Prog isa) (d : Nat), Via L d c (viaSAt L d c)
+theorem via_viaSAt (L : List String) {f : Nat → String → String} :
+    ∀ (c : Prog isa) (d : Nat), Via L d c (viaSAt L d c f)
   | .block _, _ => .refl
   | .seq a b, d => .seq (via_viaSAt L a d) (via_viaSAt L b d)
   | .ite _ a b, d => .ite (via_viaSAt L a d) (via_viaSAt L b d)
@@ -78,6 +79,67 @@ theorem Via.depth {L : List String} {d : Nat} {c c' : Prog isa} (h : Via L d c c
   | seq _ _ iha ihb | ite _ _ iha ihb => simp only [Code.aarch64Depth, iha, ihb]
   | loop _ ih | call _ ih | frame _ _ ih => simp only [Code.aarch64Depth, ih]
   | byAddr _ => simp only [callS, Code.aarch64Depth, Nat.zero_max, Nat.max_zero]
+
+/-- Every instruction of the code that calls by the addresses meets `p` if the code's do. -/
+theorem recAll_viaSAt {L : List String} {f : Nat → String → String} {p : Instr → Bool}
+    (hp : ∀ off, p (.ldrSp .x16 off) = true) (hb : p (.blr .x16) = true) :
+    ∀ {c : Prog isa} {d : Nat}, recAll p c = true → recAll p (viaSAt L d c f) = true
+  | .block _, _, h => h
+  | .seq _ _, _, h => by
+    rw [recAll, Bool.and_eq_true] at h
+    rw [viaSAt, recAll, recAll_viaSAt hp hb h.1, recAll_viaSAt hp hb h.2]; rfl
+  | .ite _ _ _, _, h => by
+    rw [recAll, Bool.and_eq_true] at h
+    rw [viaSAt, recAll, recAll_viaSAt hp hb h.1, recAll_viaSAt hp hb h.2]; rfl
+  | .loop _ _, _, h => by
+    rw [recAll] at h
+    rw [viaSAt, recAll]; exact recAll_viaSAt hp hb h
+  | .call _ _, _, h => by
+    rw [recAll] at h
+    rw [viaSAt]
+    split
+    · simp only [callS, recAll, Code.allInstrs, hp, hb, h, Bool.and_self]
+    · rw [recAll]; exact recAll_viaSAt hp hb h
+  | .frame i b j, d, h => by
+    rw [viaSAt]
+    split
+    · unfold recAll at h
+      split at h <;> rename_i e <;> cases e
+      · exact (Scrub.recAll_framed _).trans (recAll_viaSAt hp hb h)
+      · rw [Bool.and_eq_true, Bool.and_eq_true] at h
+        exact recAll_frame h.1.1 (recAll_viaSAt hp hb h.1.2) h.2
+    · exact h
+  | .icall _ _ _ _, _, h => h
+
+/-- The functions the code that calls by the addresses calls indirectly. -/
+theorem inames_viaSAt {L : List String} {f : Nat → String → String} :
+    ∀ {c : Prog isa} {d : Nat}, ∀ m ∈ Scrub.inames (viaSAt L d c f), m ∈ Scrub.inames c ∨ m ∈ L
+  | .block _, _, _, h => .inl h
+  | .seq _ _, _, _, h | .ite _ _ _, _, _, h => by
+    rw [viaSAt, Scrub.inames, List.mem_append] at h
+    rw [Scrub.inames, List.mem_append]
+    rcases h with h | h
+    · exact (inames_viaSAt _ h).imp .inl id
+    · exact (inames_viaSAt _ h).imp .inr id
+  | .loop _ _, _, _, h => by
+    rw [viaSAt, Scrub.inames] at h
+    rw [Scrub.inames]; exact inames_viaSAt _ h
+  | .call m _, _, _, h => by
+    rw [viaSAt] at h
+    rw [Scrub.inames]
+    split at h
+    · rename_i hm
+      simp only [callS, Scrub.inames, List.nil_append, List.append_nil, List.mem_cons] at h
+      rcases h with rfl | h
+      · exact .inr (by simpa using hm)
+      · exact .inl h
+    · rw [Scrub.inames] at h; exact inames_viaSAt _ h
+  | .frame _ _ _, _, _, h => by
+    rw [viaSAt] at h
+    split at h
+    · rw [Scrub.inames] at h ⊢; exact inames_viaSAt _ h
+    · exact .inl h
+  | .icall _ _ _ _, _, _, h => .inl h
 
 /-! ## Memory outside the regions and above the stack pointer -/
 
