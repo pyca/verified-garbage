@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_sha224_init_scratch:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #160]
 	str x20, [x4, #168]
 	str x21, [x4, #176]
@@ -40,5 +42,6 @@ vg_hmac_sha224_init_scratch:
 	ldr x24, [x23, #192]
 	ldr x30, [x23, #200]
 	ldr x23, [x23, #208]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

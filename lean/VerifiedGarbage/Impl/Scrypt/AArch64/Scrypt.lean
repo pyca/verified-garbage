@@ -121,11 +121,9 @@ def scrypt.body (name suffix : String) (code : Prog isa) : Prog isa :=
 code, which calls PBKDF2-HMAC-SHA256 made with it, then its cleanup
 (`Impl.Scrub.AArch64.scrubOfC`), which clears the registers the code may
 write, the functions it calls included, and zeroes the stack it used, so that
-it returns without secret residue. HMAC's `init` saves no frame record: the
-functions of tables of hash functions call it too. -/
+it returns without secret residue. -/
 def scrypt (name suffix : String) (code : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 (scrypt.body name suffix code)
-    (skip := ["vg_hmac_sha256_init_scratch", "vg_hmac_sha256_init_scratch_sha2"])
+  Impl.Frame.AArch64.recordCalls 2 (scrypt.body name suffix code)
 
 end Fn
 

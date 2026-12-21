@@ -75,15 +75,21 @@ def plainT : Instr → Bool
 /-- Whether code opens no frame, never writes through the stack pointer or takes
 its value, and does not name the frame pointer, in the functions it calls
 included: from another stack pointer it does the same, if what it loads through
-the stack pointer is at offsets that differ as much. -/
-def plain : Prog isa → Bool
-  | .block is => is.all fun i => plainI i || argI i
-  | .seq a b => plain a && plain b
-  | .ite c t e => plainC c && plain t && plain e
-  | .loop b c => plainC c && plain b
-  | .call _ b => plain b
-  | .icall i _ b nx => plainT i && plain b && plain nx
-  | .frame .. => false
+the stack pointer is at offsets that differ as much. A function called may be in
+a frame that holds its frame record (`framed`) already, but not if the frames are
+to be Go's (`go`): those are only among their own. -/
+def plain : Prog isa → (go : Bool := false) → Bool
+  | .block is, _ => is.all fun i => plainI i || argI i
+  | .seq a b, go => plain a go && plain b go
+  | .ite c t e, go => plainC c && plain t go && plain e go
+  | .loop b c, go => plainC c && plain b go
+  | .call _ (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16)), go =>
+    !go && plain b go
+  | .call _ b, go => plain b go
+  | .icall i _ (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16)) nx, go =>
+    plainT i && (!go && plain b go) && plain nx go
+  | .icall i _ b nx, go => plainT i && plain b go && plain nx go
+  | .frame .., _ => false
 
 /-- Whether code calls a function. -/
 def calls : Prog isa → Bool
@@ -129,10 +135,10 @@ def recordWith (f : Nat → Prog isa → Prog isa) (skip : List String := []) (g
   | .seq a b => .seq (recordWith f skip go j a) (recordWith f skip go j b)
   | .ite c t e => .ite c (recordWith f skip go j t) (recordWith f skip go j e)
   | .loop b c => .loop (recordWith f skip go j b) c
-  | .call n b => .call n (if calls b && plain b && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
+  | .call n b => .call n (if calls b && plain b go && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
       else recordWith f skip go j b)
   | .frame i b k => .frame i (recordWith f skip go j b) k
-  | .icall i n b nx => .icall i n (if calls b && plain b && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
+  | .icall i n b nx => .icall i n (if calls b && plain b go && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
       else recordWith f skip go j b) (recordWith f skip go j nx)
 
 /-- `recordWith`, up to `d` functions that save a record nested in one another,

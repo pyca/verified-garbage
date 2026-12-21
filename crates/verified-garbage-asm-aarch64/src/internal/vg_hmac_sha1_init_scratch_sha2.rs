@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha1_init_scratch_sha2() {
     core::arch::naked_asm!(
-        r".inst 0xf9005093,0xf9005494,0xf9005895,0xf9005c96,0xf9006098,0xf900649e,0xf9006897,0x91000013
-.inst 0x91000094,0x91000035,0x91000056,0x91000097,0x91000078,0x91000260
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9005093,0xf9005494,0xf9005895,0xf9005c96,0xf9006098,0xf900649e
+.inst 0xf9006897,0x91000013,0x91000094,0x91000035,0x91000056,0x91000097,0x91000078,0x91000260
 bl {vg_sha1_init}
 .inst 0x910002a0
 bl {vg_sha1_init}
@@ -21,7 +21,8 @@ bl {vg_hmac_keys_20_64}
 bl {vg_sha1_compress_sha2}
 .inst 0x910002b3,0x910052a1,0x91000260,0xd2800022,0x91000283
 bl {vg_sha1_compress_sha2}
-.inst 0xf94052f3,0xf94056f4,0xf9405af5,0xf9405ef6,0xf94062f8,0xf94066fe,0xf9406af7,0xd65f03c0
+.inst 0xf94052f3,0xf94056f4,0xf9405af5,0xf9405ef6,0xf94062f8,0xf94066fe,0xf9406af7,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_sha1_init = sym crate::sha1::vg_sha1_init,
         vg_hmac_keys_20_64 = sym crate::ecdsa_brainpoolp224r1::vg_hmac_keys_20_64::vg_hmac_keys_20_64,

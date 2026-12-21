@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_256_init_any_scratch_sha512() {
     core::arch::naked_asm!(
-        r".inst 0xf903a893,0xf903ac94,0xf903b095,0xf903b496,0xf903b898,0xf903bc9e,0xf903c097,0x91000097
-.inst 0x91000053,0x91000074,0x91000015,0x91000036,0xd347fe89
+        r".inst 0xa9bf7bfd,0x910003fd,0xf903a893,0xf903ac94,0xf903b095,0xf903b496,0xf903b898,0xf903bc9e
+.inst 0xf903c097,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd347fe89
 cbz x9, 20f
 .inst 0xd1020289
 cbz x9, 22f
@@ -33,7 +33,8 @@ b 21f
 21:
 .inst 0x910002a0,0x910002c1,0x910002e4
 bl {vg_hmac_sha512_256_init_scratch_sha512}
-.inst 0xf943aaf3,0xf943aef4,0xf943b2f5,0xf943b6f6,0xf943baf8,0xf943befe,0xf943c2f7,0xd65f03c0
+.inst 0xf943aaf3,0xf943aef4,0xf943b2f5,0xf943b6f6,0xf943baf8,0xf943befe,0xf943c2f7,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_sha512_256_init = sym crate::sha512::vg_sha512_256_init,
         vg_sha512_update_scratch_sha512 = sym crate::sha512::vg_sha512_update_scratch_sha512::vg_sha512_update_scratch_sha512,

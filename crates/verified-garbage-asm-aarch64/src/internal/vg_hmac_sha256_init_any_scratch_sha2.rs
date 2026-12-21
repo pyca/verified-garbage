@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha256_init_any_scratch_sha2() {
     core::arch::naked_asm!(
-        r".inst 0xf901a093,0xf901a494,0xf901a895,0xf901ac96,0xf901b098,0xf901b49e,0xf901b897,0x91000097
-.inst 0x91000053,0x91000074,0x91000015,0x91000036,0xd346fe89
+        r".inst 0xa9bf7bfd,0x910003fd,0xf901a093,0xf901a494,0xf901a895,0xf901ac96,0xf901b098,0xf901b49e
+.inst 0xf901b897,0x91000097,0x91000053,0x91000074,0x91000015,0x91000036,0xd346fe89
 cbz x9, 20f
 .inst 0xd1010289
 cbz x9, 22f
@@ -33,7 +33,8 @@ b 21f
 21:
 .inst 0x910002a0,0x910002c1,0x910002e4
 bl {vg_hmac_sha256_init_scratch_sha2}
-.inst 0xf941a2f3,0xf941a6f4,0xf941aaf5,0xf941aef6,0xf941b2f8,0xf941b6fe,0xf941baf7,0xd65f03c0
+.inst 0xf941a2f3,0xf941a6f4,0xf941aaf5,0xf941aef6,0xf941b2f8,0xf941b6fe,0xf941baf7,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_sha256_init = sym crate::sha256::vg_sha256_init,
         vg_sha256_update_scratch_sha2 = sym crate::sha256::vg_sha256_update_scratch_sha2::vg_sha256_update_scratch_sha2,

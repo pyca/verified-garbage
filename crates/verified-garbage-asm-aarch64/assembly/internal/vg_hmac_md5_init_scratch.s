@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_md5_init_scratch:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #112]
 	str x20, [x4, #120]
 	str x21, [x4, #128]
@@ -40,5 +42,6 @@ vg_hmac_md5_init_scratch:
 	ldr x24, [x23, #144]
 	ldr x30, [x23, #152]
 	ldr x23, [x23, #160]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

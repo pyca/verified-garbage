@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Hmac.Scratch
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.GetElem
@@ -43,5 +44,29 @@ theorem initPostOut_local (hR : ReprLocal S) (hS : S.stateBytes < 2 ^ 64) : ∀ 
       ∀ i < S.stateBytes, m₂ (p + BitVec.ofNat 64 i) = m₁ (p + BitVec.ofNat 64 i) :=
     fun p hp i hi => (hp _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hS, hi]))).symm
   exact ⟨hR (hs _ hb.1) h.1, hR (hs _ hb.2.1) h.2⟩
+
+/-! ## The contracts read the memory only within the buffers -/
+
+theorem initAnyKey_local {M : ISA} (A : Abi M) (I : Instance) (hR : ReprLocal I.S) (hS : I.S.stateBytes < 2 ^ 64) :
+    LocalContract A (initSig I.S) fun n => I.initAnyKeyContract A n := by
+  refine ⟨_, _, _, none, fun _ => rfl, fun vs m m' hl _ h => ?_, fun vs m m' m₁ r hl ha _ _ h => initPost_local I.S _ vs m m' m₁ r hl ha.1 h,
+    fun vs m m₁ m₂ r hl ha _ h => initPostOut_local I.S _ hR hS vs m m₁ m₂ r hl ha h, fun _ h => nomatch h⟩
+  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 3) hl
+  iterate 3
+    replace hl := Nat.succ.inj hl
+    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hl
+  obtain rfl := List.eq_nil_of_length_eq_zero (Nat.succ.inj hl)
+  exact h
+
+theorem finalize_local {M : ISA} (A : Abi M) (I : Instance) (hR : ReprLocal I.S) (hS : I.S.stateBytes < 2 ^ 64) :
+    LocalContract A (finalizeSig I.S) fun n => I.finalizeContract A n := by
+  refine ⟨_, _, _, none, fun _ => rfl, fun vs m m' hl _ h => ?_, fun vs m m' m₁ r hl ha _ _ h => finalizePost_local I.S _ hR hS vs m m' m₁ r hl ha.1 h,
+    fun vs m m₁ m₂ r hl ha _ h => finalizePostOut_local I.S _ vs m m₁ m₂ r hl ha h, fun _ h => nomatch h⟩
+  obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 3) hl
+  iterate 3
+    replace hl := Nat.succ.inj hl
+    obtain ⟨_, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hl
+  obtain rfl := List.eq_nil_of_length_eq_zero (Nat.succ.inj hl)
+  exact h
 
 end VG.Proof.Hmac

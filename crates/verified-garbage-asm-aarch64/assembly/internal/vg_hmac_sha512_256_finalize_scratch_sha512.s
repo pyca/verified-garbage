@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_sha512_256_finalize_scratch_sha512:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #688]
 	str x20, [x4, #696]
 	str x21, [x4, #704]
@@ -93,5 +95,6 @@ vg_hmac_sha512_256_finalize_scratch_sha512:
 	ldr x24, [x23, #720]
 	ldr x30, [x23, #728]
 	ldr x23, [x23, #736]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

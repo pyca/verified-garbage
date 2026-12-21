@@ -367,6 +367,217 @@ theorem framed_run {c : Prog isa} {s u : State} {t : List Leak} (hsp : 16 ≤ s.
       simp only [hx, hx', ite_false]
       exact (a x hx).symm
 
+/-! ## A region of no bytes -/
+
+/-- `rs` and `rs'` permit the same accesses, but those of no bytes. -/
+def SameBytes (rs rs' : List Region) : Prop := ∀ a n, 0 < n → (InRegions rs a n ↔ InRegions rs' a n)
+
+theorem SameBytes.push {xs xs' rs rs' : List Region} (h : SameBytes (xs ++ rs) (xs' ++ rs')) (f : Region) :
+    SameBytes (xs ++ f :: rs) (xs' ++ f :: rs') := fun a n hn => by
+  have h := h a n hn
+  simp only [InRegions, List.mem_append, List.mem_cons] at h ⊢
+  constructor
+  · rintro ⟨r, hr | rfl | hr, hc⟩
+    · obtain ⟨q, hq, hc⟩ := h.mp ⟨r, .inl hr, hc⟩; exact ⟨q, hq.imp_right .inr, hc⟩
+    · exact ⟨r, .inr (.inl rfl), hc⟩
+    · obtain ⟨q, hq, hc⟩ := h.mp ⟨r, .inr hr, hc⟩; exact ⟨q, hq.imp_right .inr, hc⟩
+  · rintro ⟨r, hr | rfl | hr, hc⟩
+    · obtain ⟨q, hq, hc⟩ := h.mpr ⟨r, .inl hr, hc⟩; exact ⟨q, hq.imp_right .inr, hc⟩
+    · exact ⟨r, .inr (.inl rfl), hc⟩
+    · obtain ⟨q, hq, hc⟩ := h.mpr ⟨r, .inr hr, hc⟩; exact ⟨q, hq.imp_right .inr, hc⟩
+
+/-- A region of no bytes permits none. -/
+theorem SameBytes.drop {r : Region} (hr : r.len = 0) (xs rs : List Region) : SameBytes (xs ++ r :: rs) (xs ++ rs) := fun a n hn => by
+  simp only [InRegions, List.mem_append, List.mem_cons]
+  constructor
+  · rintro ⟨q, hq | rfl | hq, hc⟩
+    · exact ⟨q, .inl hq, hc⟩
+    · simp only [Region.Contains, hr] at hc; omega_using [hc, hn]
+    · exact ⟨q, .inr hq, hc⟩
+  · rintro ⟨q, hq, hc⟩; exact ⟨q, hq.imp_right .inr, hc⟩
+
+section
+variable {rd wr : List Region}
+
+theorem load_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) {n : Nat} (hn : 0 < n) (x : Addr) :
+    (s.withRegions rd wr).load x n = s.load x n := by
+  by_cases hi : InRegions (s.rd ++ s.wr) x n
+  · simp only [State.load, State.withRegions, hi, (h x n hn).mp hi, ite_true]
+  · simp only [State.load, State.withRegions, hi, mt (h x n hn).mpr hi, ite_false]
+
+theorem store_same {s : State} (h : SameBytes s.wr wr) {n : Nat} (hn : 0 < n) (x : Addr) (v : BitVec (8 * n)) :
+    (s.withRegions rd wr).store x n v = (s.store x n v).map (·.withRegions rd wr) := by
+  by_cases hi : InRegions s.wr x n
+  · simp only [State.store, State.withRegions, hi, (h x n hn).mp hi, ite_true, Option.map_some]
+  · simp only [State.store, State.withRegions, hi, mt (h x n hn).mpr hi, ite_false, Option.map_none]
+
+theorem store_wr {s s' : State} {x : Addr} {n : Nat} {v : BitVec (8 * n)} (h : s.store x n v = some s') : s'.wr = s.wr := by
+  simp only [State.store] at h
+  split at h <;> cases h
+  rfl
+
+theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : SameBytes s.wr wr) (i : Instr) :
+    exec i (s.withRegions rd wr) = (exec i s).map (·.withRegions rd wr) := by
+  have hr : ∀ sz r, (s.withRegions rd wr).read sz r = s.read sz r := fun _ _ => rfl
+  have hg : (s.withRegions rd wr).gpr = s.gpr := rfl
+  have ha : ∀ b n off, addr (s.withRegions rd wr) b n off = addr s b n off := fun _ _ _ => rfl
+  have hsz : ∀ sz : Size, 0 < sz.bytes := fun sz => by cases sz <;> decide
+  have hsp : (s.withRegions rd wr).sp = s.sp := rfl
+  have hv : (s.withRegions rd wr).v = s.v := rfl
+  have hh : ∀ c : CondCode, c.holds (s.withRegions rd wr) = c.holds s := fun c => by cases c <;> rfl
+  have hl := fun sz => load_same h (hsz sz)
+  have hl₁ := load_same h (n := 1) (by decide)
+  have hl₈ := load_same h (n := 8) (by decide)
+  have hl₁₆ := load_same h (n := 16) (by decide)
+  have hs := fun sz => store_same (rd := rd) hw (hsz sz)
+  have hs₁ := store_same (rd := rd) hw (n := 1) (by decide)
+  have hs₈ := store_same (rd := rd) hw (n := 8) (by decide)
+  have hs₁₆ := store_same (rd := rd) hw (n := 16) (by decide)
+  cases i
+  case vop op =>
+    have : op.eval (s.withRegions rd wr) = op.eval s := by cases op <;> rfl
+    simp only [exec, this, Option.map_map]; rfl
+  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₈, hl₁₆, hs, hs₁, hs₈, hs₁₆, hsp, hh,
+    Option.map_some, Option.map_none, Option.map_bind]
+  all_goals try rfl
+  case ccmp c => split <;> [split <;> rfl; rfl]
+  all_goals try (rw [apply_ite (Option.map _)]; rfl)
+  case ldr | ldrb | ldrq =>
+    refine congrArg _ (funext fun x => ?_)
+    rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
+  all_goals rw [apply_ite (Option.map _)]; congr 1
+  case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
+  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>
+    generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
+  case stp t₁ t₂ n off =>
+    cases o : s.store _ _ _ with
+    | none => rfl
+    | some s₁ => exact store_same (s := s₁) (by rw [store_wr o]; exact hw) (by decide) _ _
+  case stpq t₁ t₂ n off =>
+    cases o : s.store _ _ _ with
+    | none => rfl
+    | some s₁ => exact store_same (s := s₁) (by rw [store_wr o]; exact hw) (by decide) _ _
+
+theorem execBlock_same : ∀ {is : List Instr} {s s' : State} {t : List Leak}, SameBytes (s.rd ++ s.wr) (rd ++ wr) → SameBytes s.wr wr →
+    execBlock isa is s = some (s', t) → execBlock isa is (s.withRegions rd wr) = some (s'.withRegions rd wr, t)
+  | [], _, _, _, _, _, h => by
+    simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h ⊢
+    exact ⟨h.1 ▸ rfl, h.2⟩
+  | i :: is, s, s', t, hr, hw, h => by
+    simp only [execBlock] at h ⊢
+    simp only [isa, exec_same hr hw, addrs_withRegions] at h ⊢
+    cases e : exec i s with
+    | none => rw [e] at h; cases h
+    | some s₁ =>
+      obtain ⟨r, w, -⟩ := exec_regions e
+      rw [e] at h
+      simp only [Option.map_some, Option.map_eq_some_iff] at h ⊢
+      obtain ⟨⟨q, t₁⟩, h₁, h₂⟩ := h
+      cases h₂
+      exact ⟨_, execBlock_same (by rwa [r, w]) (by rwa [w]) h₁, rfl⟩
+
+/-- Code runs the same with a region of no bytes more or less. -/
+theorem Exec.same {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c s t s') : ∀ {rd wr : List Region},
+    SameBytes (s.rd ++ s.wr) (rd ++ wr) → SameBytes s.wr wr → Exec isa c (s.withRegions rd wr) t (s'.withRegions rd wr) := by
+  induction h with
+  | block h => exact fun hr hw => .block (execBlock_same hr hw h)
+  | seq h₁ _ ih₁ ih₂ =>
+    intro rd wr hr hw
+    obtain ⟨r₁, w₁, -⟩ := Exec.rdwr h₁
+    exact .seq (ih₁ hr hw) (ih₂ (by rwa [r₁, w₁]) (by rwa [w₁]))
+  | iteT he _ ih => exact fun hr hw => .iteT ((eval_withRegions _ _ _ _).trans he) (ih hr hw)
+  | iteF he _ ih => exact fun hr hw => .iteF ((eval_withRegions _ _ _ _).trans he) (ih hr hw)
+  | loopExit _ he ih => exact fun hr hw => .loopExit (ih hr hw) ((eval_withRegions _ _ _ _).trans he)
+  | loopNext h₁ he _ ih₁ ih₂ =>
+    intro rd wr hr hw
+    obtain ⟨r₁, w₁, -⟩ := Exec.rdwr h₁
+    exact .loopNext (ih₁ hr hw) ((eval_withRegions _ _ _ _).trans he) (ih₂ (by rwa [r₁, w₁]) (by rwa [w₁]))
+  | @call n _ s s₁ s₂ s' _ hc _ hq ih =>
+    intro rd wr hr hw
+    obtain ⟨r₁, w₁, hc'⟩ := regionModel.call_widen hc
+    obtain ⟨-, -, hq'⟩ := regionModel.ret_widen hq
+    have r₁ : s₁.rd = s.rd := r₁
+    have w₁ : s₁.wr = s.wr := w₁
+    have x := ih (rd := rd) (wr := wr) (by rwa [r₁, w₁]) (by rwa [w₁])
+    have hc' : isa.call (s.withRegions rd wr) = some (s₁.withRegions rd wr) := hc' rd wr
+    have hq' : isa.ret (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr) := hq' rd wr
+    have := Exec.call (M := isa) (name := n) hc' x hq'
+    exact this
+  | @frame i j _ s _ s₂ _ _ hp _ hq ih =>
+    intro rd wr hr hw
+    obtain ⟨f, r₁, w₁, hp'⟩ := push_widen hp
+    have hb := ih (rd := rd) (wr := f :: wr) (by rw [r₁, w₁]; exact hr.push f)
+      (by rw [w₁]; exact SameBytes.push (xs := []) (xs' := []) hw f)
+    have := Exec.frame (M := isa) (hp' rd wr) hb (pop_widen hq rd (wr := f :: wr) (by rw [w₁]; rfl))
+    have h₁ : isa.addrs i (s.withRegions rd wr) = isa.addrs i s := addrs_withRegions ..
+    have h₂ : isa.addrs j (s₂.withRegions rd (f :: wr)) = isa.addrs j s₂ := addrs_withRegions ..
+    rwa [h₁, h₂] at this
+  | @icall i n _ nx s₀ s₁ s₂ s' _ hi hc _ hq ih =>
+    intro rd wr hr hw
+    obtain ⟨r₁, w₁, hc'⟩ := regionModel.call_widen hc
+    obtain ⟨-, -, hq'⟩ := regionModel.ret_widen hq
+    have hi' : isa.icall i (s₀.withRegions rd wr) = isa.icall i s₀ := by cases i <;> rfl
+    have h₁ : isa.addrs i (s₀.withRegions rd wr) = isa.addrs i s₀ := addrs_withRegions ..
+    have r₁ : s₁.rd = s₀.rd := r₁
+    have w₁ : s₁.wr = s₀.wr := w₁
+    have x := ih (rd := rd) (wr := wr) (by rwa [r₁, w₁]) (by rwa [w₁])
+    have hc' : isa.call (s₀.withRegions rd wr) = some (s₁.withRegions rd wr) := hc' rd wr
+    have hq' : isa.ret (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr) := hq' rd wr
+    have := Exec.icall (M := isa) (next := nx) (hi'.trans hi) hc' x hq'
+    rwa [h₁] at this
+  | @icallNext i _ _ _ _ _ s₀ _ _ _ hi hne _ ih =>
+    intro rd wr hr hw
+    have hi' : isa.icall i (s₀.withRegions rd wr) = isa.icall i s₀ := by cases i <;> rfl
+    exact .icallNext (hi'.trans hi) hne (ih hr hw)
+
+end
+
+/-! ## The run of a framed function, taken apart -/
+
+theorem seq_inv {a b : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa (.seq a b) s t s') :
+    ∃ t₁ t₂ m, t = t₁ ++ t₂ ∧ Exec isa a s t₁ m ∧ Exec isa b m t₂ s' := by
+  cases e with | seq x y => exact ⟨_, _, _, rfl, x, y⟩
+
+/-- The code of `framed c` run, from the state its push and `mov x29, sp` leave. -/
+theorem framed_code {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa (framed c) s t s') :
+    16 ≤ s.sp.toNat ∧ ∃ t₁ u, t = (addrs (.pushPair .x29 .x30 16) s).map .addr ++ t₁ ++ (addrs (.popPair .x29 .x30 16) u).map .addr ∧
+      Exec isa c (((inner s).withMem (withRecord s)).withRegions s.rd (noBytes s :: s.wr)) t₁ u := by
+  cases e with
+  | @frame _ _ _ _ s₁ u t₀ _ hp x hq =>
+    have hs : 16 ≤ s.sp.toNat ∧ s₁ = recordPushed s := by
+      simp only [isa, push] at hp
+      split at hp <;> cases hp
+      rename_i h
+      exact ⟨h.2.2.2, rfl⟩
+    obtain ⟨hs, rfl⟩ := hs
+    refine ⟨hs, _, _, rfl, ?_⟩
+    obtain ⟨t₁, t₂, m, rfl, x₁, x₂⟩ := seq_inv x
+    cases x₁ with
+    | block h =>
+      simp only [execBlock, isa, reduceExec, show (0 : Nat) < 4096 by decide, ite_true, Option.map_some,
+        addrs, List.map_nil, List.append_nil, State.write, recordPushed, noBytes, BitVec.add_zero, BitVec.setWidth_eq,
+        Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact x₂
+
+/-- `framed_run`, the other way: a run of `framed c` from `s` is one of `c` from `inner s`. -/
+theorem framed_inv {c : Prog isa} {s s' : State} {t : List Leak} (hd : ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r)
+    (e : Exec isa (framed c) s t s') :
+    ∃ t₁ u m, t = (addrs (.pushPair .x29 .x30 16) s).map .addr ++ t₁ ++ (addrs (.popPair .x29 .x30 16) u).map .addr ∧
+      Exec isa c (inner s) t₁ u ∧ s' = framedEnd s u m ∧ ∀ x, m x = if (record s).Contains x 1 then
+        lose (withRecord s) (s.sp - BitVec.ofNat 64 16) 16 u.unknowns x else u.mem x := by
+  obtain ⟨hs, t₁, u, -, x⟩ := framed_code e
+  have x := Exec.same x (rd := s.rd) (wr := s.wr) (SameBytes.drop rfl s.rd s.wr) (SameBytes.drop rfl [] s.wr)
+  have hA : Above (fun x => (record s).Contains x 1) ((inner s).withMem (withRecord s)) := ⟨fun r hr x hx hX => hd r hr x hX hx,
+    fun x hx => by
+      change (s.sp - BitVec.ofNat 64 16).toNat ≤ x.toNat
+      simp only [Region.Contains] at hx
+      have := s.sp.isLt
+      bv_omega⟩
+  obtain ⟨m', x', -, -⟩ := Exec.above x hA (m := s.mem) fun x hx => withRecord_off s x hx
+  obtain ⟨m, y, hm⟩ := framed_run hs hd x'
+  obtain ⟨rfl, rfl⟩ := Exec.det e y
+  exact ⟨_, _, m, rfl, x', rfl, hm⟩
 theorem depth_framed (c : Prog isa) : (framed c).aarch64Depth = c.aarch64Depth + 1 := by
   rw [framed, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Nat.zero_max]; rfl
 

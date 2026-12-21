@@ -11,7 +11,8 @@ an indirect call of the table's may reach), then its cleanup (`scrubOfC`):
 the registers the code may write cleared, the functions it calls included
 (they return nothing), and the stack it uses zeroed: the return address it
 pushes, its frame, and the 16 bytes below it that the functions it calls
-use. -/
+use. Each saves a frame record, and so do the functions it calls that call
+others. -/
 
 @[expose] public section
 
@@ -22,12 +23,15 @@ open VG.Impl.Scrub.AArch64 (scrubOfC)
 open VG.Impl.RsaOaep.AArch64.Mgf1.Table (Fns)
 
 /-- `vg_hkdf_key` as emitted. -/
-def key (f : Fns) : Prog isa := Impl.Frame.AArch64.framed <| scrubOfC (kFr + 32) 0 (Impl.Hkdf.AArch64.key f)
+def key (f : Fns) : Prog isa :=
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 2 <| scrubOfC (kFr + 32) 0 (Impl.Hkdf.AArch64.key f)
 
 /-- `vg_hkdf_extract` as emitted. -/
-def extract (f : Fns) : Prog isa := Impl.Frame.AArch64.framed <| scrubOfC (xFr + 32) 0 (Impl.Hkdf.AArch64.extract f)
+def extract (f : Fns) : Prog isa :=
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 2 <| scrubOfC (xFr + 32) 0 (Impl.Hkdf.AArch64.extract f)
 
 /-- `vg_hkdf_expand` as emitted. -/
-def expand (f : Fns) : Prog isa := Impl.Frame.AArch64.framed <| scrubOfC (eFr + 32) 0 (Impl.Hkdf.AArch64.expand f)
+def expand (f : Fns) : Prog isa :=
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 1 <| scrubOfC (eFr + 32) 0 (Impl.Hkdf.AArch64.expand f)
 
 end VG.Impl.Hkdf.AArch64.Fn

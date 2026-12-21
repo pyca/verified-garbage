@@ -645,7 +645,7 @@ def FpIdle (P : Prog isa → Prop) : Prog isa → Prop
   | .ite _ t e => FpIdle P t ∧ FpIdle P e
   | .loop b _ => FpIdle P b
   | .call _ b => FpIdle P b
-  | .frame i b j => (goPush i = false ∧ isa.KeepsFp i ∧ isa.KeepsFp j ∧ FpIdle P b) ∨
+  | .frame i b j => (goPush i = false ∧ isa.KeepsFp i ∧ isa.KeepsFp j ∧ FpIdle P b ∧ isa.savesFp i = false) ∨
       ∃ c, i = .pushPair .x29 .x30 16 ∧ b = .seq (.block [.addSp .x29 0]) c ∧ j = .popPair .x29 .x30 16 ∧ P c
   | .icall _ _ b nx => FpIdle P b ∧ FpIdle P nx
 
@@ -757,10 +757,10 @@ inductive Recs (go : Bool) : Nat → Prog isa → Prog isa → Prop
   | ite {j c t t' e e'} : Recs go j t t' → Recs go j e e' → Recs go j (.ite c t e) (.ite c t' e')
   | loop {j b b' c} : Recs go j b b' → Recs go j (.loop b c) (.loop b' c)
   | call {j n b b'} : Recs go j b b' → Recs go j (.call n b) (.call n b')
-  | callRec {j n b b'} : plain b = true → j + 1 < 1024 → Recs go (j + 1) b b' → Recs go j (.call n b) (.call n (framedAs go b'))
+  | callRec {j n b b'} : plain b go = true → j + 1 < 1024 → Recs go (j + 1) b b' → Recs go j (.call n b) (.call n (framedAs go b'))
   | frame {j i b b' k} : Recs go j b b' → Recs go j (.frame i b k) (.frame i b' k)
   | icall {j i n b b' x x'} : Recs go j b b' → Recs go j x x' → Recs go j (.icall i n b x) (.icall i n b' x')
-  | icallRec {j i n b b' x x'} : plain b = true → j + 1 < 1024 → Recs go (j + 1) b b' → Recs go j x x' →
+  | icallRec {j i n b b' x x'} : plain b go = true → j + 1 < 1024 → Recs go (j + 1) b b' → Recs go j x x' →
       Recs go j (.icall i n b x) (.icall i n (framedAs go b') x')
 
 theorem recordNone_recs {go : Bool} {j : Nat} : ∀ c, Recs go j c (recordNone j c)
@@ -781,30 +781,44 @@ theorem Recs.refl {go : Bool} (c : Prog isa) : Recs go 0 c c := by
   have := recordNone_recs (go := go) (j := 0) c
   rwa [recordNone_zero] at this
 
+/-- A function called by `plain` code is `plain`, or in a frame that holds its frame record already. -/
+theorem plain_call {go : Bool} {n : String} {b : Prog isa} (h : plain (.call n b) go = true) :
+    plain b go = true ∨ (go = false ∧ ∃ c, b = framed c ∧ plain c go = true) := by
+  unfold plain at h
+  split at h <;> rename_i e <;> cases e
+  · rw [Bool.and_eq_true, Bool.not_eq_true'] at h; exact .inr ⟨h.1, _, rfl, h.2⟩
+  · exact .inl h
+
+theorem plain_icall {go : Bool} {i : Instr} {n : String} {b nx : Prog isa} (h : plain (.icall i n b nx) go = true) :
+    plainT i = true ∧ (plain b go = true ∨ (go = false ∧ ∃ c, b = framed c ∧ plain c go = true)) ∧ plain nx go = true := by
+  unfold plain at h
+  split at h <;> rename_i e <;> cases e
+  · simp only [Bool.and_eq_true, Bool.not_eq_true'] at h; exact ⟨h.1.1, .inr ⟨h.1.2.1, _, rfl, h.1.2.2⟩, h.2⟩
+  · simp only [Bool.and_eq_true] at h; exact ⟨h.1.1, .inl h.1.2, h.2⟩
+
 /-- Code whose functions called have only frames of Go's has only those. -/
-theorem Recs.tight {j : Nat} {c c' : Prog isa} (h : Recs true j c c') : plain c = true → VG.AArch64.tight c' = true := by
+theorem Recs.tight {go : Bool} {j : Nat} {c c' : Prog isa} (h : Recs go j c c') : go = true → plain c go = true → VG.AArch64.tight c' = true := by
   induction h with
-  | block => exact fun _ => rfl
+  | block => exact fun _ _ => rfl
   | seq _ _ ih₁ ih₂ =>
-    intro hp
+    intro hg hp
     simp only [plain, Bool.and_eq_true] at hp
-    simp only [VG.AArch64.tight, ih₁ hp.1, ih₂ hp.2, Bool.and_self]
+    simp only [VG.AArch64.tight, ih₁ hg hp.1, ih₂ hg hp.2, Bool.and_self]
   | ite _ _ ih₁ ih₂ =>
-    intro hp
+    intro hg hp
     simp only [plain, Bool.and_eq_true] at hp
-    simp only [VG.AArch64.tight, ih₁ hp.1.2, ih₂ hp.2, Bool.and_self]
-  | loop _ ih => exact fun hp => ih (Bool.and_eq_true_iff.mp hp).2
-  | call _ ih => exact fun hp => ih hp
-  | callRec => exact fun _ => rfl
-  | frame => exact fun hp => by cases hp
+    simp only [VG.AArch64.tight, ih₁ hg hp.1.2, ih₂ hg hp.2, Bool.and_self]
+  | loop _ ih => exact fun hg hp => ih hg (Bool.and_eq_true_iff.mp hp).2
+  | call _ ih => exact fun hg hp => ih hg ((plain_call hp).resolve_right fun h => by rw [hg] at h; cases h.1)
+  | callRec => rintro rfl _; rfl
+  | frame => exact fun _ hp => by cases hp
   | icall _ _ ih₁ ih₂ =>
-    intro hp
-    simp only [plain, Bool.and_eq_true] at hp
-    simp only [VG.AArch64.tight, ih₁ hp.1.2, ih₂ hp.2, Bool.and_self]
+    intro hg hp
+    have hp := plain_icall hp
+    simp only [VG.AArch64.tight, ih₁ hg (hp.2.1.resolve_right fun h => by rw [hg] at h; cases h.1), ih₂ hg hp.2.2, Bool.and_self]
   | icallRec _ _ _ _ _ ih₂ =>
-    intro hp
-    simp only [plain, Bool.and_eq_true] at hp
-    simp only [framedAs, goFramed, VG.AArch64.tight, ih₂ hp.2, Bool.and_self]
+    rintro rfl hp
+    simp only [framedAs, goFramed, VG.AArch64.tight, ih₂ rfl (plain_icall hp).2.2, Bool.and_self]
 
 /-- The frame pointer comes back, from a state with room for the frames. -/
 theorem Exec.fpIdle {P : Prog isa → Prop} {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa c s t s') :
@@ -831,7 +845,7 @@ theorem Exec.fpIdle {P : Prog isa → Prop} {c : Prog isa} {s s' : State} {t : L
   | call hc _ hr' ih => exact fun h hr => hcall hc hr' (ih h (hr.congr (call_eq hc).2.1 (call_eq hc).2.2.1))
   | frame hp x hq ih =>
     rintro (h | ⟨c, rfl, rfl, rfl, -⟩) hr
-    · exact (h.2.2.1.pop _ _ _ hq).trans ((ih h.2.2.2 (Room.push hp (hr.mono (by simp only [Code.aarch64Depth]; omega_using [])))).trans (h.2.1.push _ _ hp))
+    · exact (h.2.2.1.pop _ _ _ hq).trans ((ih h.2.2.2.1 (Room.push hp (hr.mono (by simp only [Code.aarch64Depth]; omega_using [])))).trans (h.2.1.push _ _ hp))
     · exact Exec.fp_record (.frame hp x hq) (hr.mono (by simp only [Code.aarch64Depth, Instr.frameUnits]; omega_using []))
   | icall _ hc _ hr' ih =>
     intro h hr
@@ -839,19 +853,44 @@ theorem Exec.fpIdle {P : Prog isa → Prop} {c : Prog isa} {s s' : State} {t : L
     exact hcall hc hr' (ih h.1 ((hr.mono (by omega_using [])).congr (call_eq hc).2.1 (call_eq hc).2.2.1))
   | icallNext _ _ _ ih => exact fun h hr => ih h.2 (hr.mono (by simp only [Code.aarch64Depth]; omega_using []))
 
+/-- `β` says every byte from `a` to below `p`, where frames other than Go's are: a
+function without records may save there its own, and so must be told what the
+bytes are to be once it has released them. -/
+def Tot (go : Bool) (a p : Addr) (β : Ghost) : Prop :=
+  go = false → ∀ x : Addr, a.toNat ≤ x.toNat → x.toNat < p.toNat → β x ≠ none
+
 /-- What the runs of `c` from `σ₀`'s stack pointer with the trace `t` say of
 `c'`: from the stack pointer `a`, `j` records below it, with room above `lo` for its frames, it has
 one trace `t'`, and uses `k` unknowns; and for unknowns `W`, there are unknowns
 and bytes below the stack pointer with which `c` runs as `c'` does with `W`, but
 for the bytes `β` and the unknowns `V` that it is to end with. -/
-def Sim (j : Nat) (c c' : Prog isa) (σ₀ : State) (t : List Leak) : Prop :=
+def Sim (go : Bool) (j : Nat) (c c' : Prog isa) (σ₀ : State) (t : List Leak) : Prop :=
   ∀ (lo : Nat) (a : Addr), lo + 16 * c'.aarch64Depth ≤ a.toNat → a.toNat + 16 * j = σ₀.sp.toNat → j < 1024 →
-    (plain c = true ∨ j = 0) →
-    ∃ t' k, ∀ (f g : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), (plain c = true ∨ f = g) → Supp lo σ₀.sp β →
-      ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ', τ.sp = a → τ.gpr .x29 = f → τ.unknowns = W → Clr lo σ₀.sp τ →
+    (j ≠ 0 → plain c go = true) →
+    ∃ t' k, ∀ (f g : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), (j = 0 → f = g) → Supp lo σ₀.sp β → Tot go a σ₀.sp β →
+      ∃ U α, Supp lo σ₀.sp α ∧ Tot go a σ₀.sp α ∧ ∀ τ σ', τ.sp = a → τ.gpr .x29 = f → τ.unknowns = W → Clr lo σ₀.sp τ →
         (∀ n ∈ inames c, σ₀.syms n = τ.syms n) → Exec isa c (τ.src σ₀.sp g α U) t σ' →
         ∃ τ', Exec isa c' τ t' τ' ∧ σ' = τ'.src σ₀.sp g β V ∧ τ'.unknowns = (fun m => W (m + k)) ∧
           τ'.gpr .x29 = f
+
+/-- `Sim` for a function called, which returns with the link register, `r`, it
+is called with, from the stack pointer `a`, with room above `lo`. -/
+def SimR (go : Bool) (j : Nat) (b b' : Prog isa) (σ₀ : State) (t : List Leak) (lo : Nat) (a : Addr) : Prop :=
+  ∃ t' k, ∀ (f g r : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), (j = 0 → f = g) → Supp lo σ₀.sp β → Tot go a σ₀.sp β →
+    ∃ U α, Supp lo σ₀.sp α ∧ Tot go a σ₀.sp α ∧ ∀ τ σ', τ.sp = a → τ.gpr .x29 = f → τ.gpr .x30 = r → τ.unknowns = W →
+      Clr lo σ₀.sp τ → (∀ n ∈ inames b, σ₀.syms n = τ.syms n) → Exec isa b (τ.src σ₀.sp g α U) t σ' → σ'.gpr .x30 = r →
+      ∃ τ', Exec isa b' τ t' τ' ∧ σ' = τ'.src σ₀.sp g β V ∧ τ'.unknowns = (fun m => W (m + k)) ∧ τ'.gpr .x29 = f
+
+theorem src_x30 (s : State) (p g : BitVec 64) (α : Ghost) (U : Nat → BitVec 64) : (s.src p g α U).gpr .x30 = s.gpr .x30 := by
+  simp only [State.src, State.tw, State.gh, reduceCtorEq, ite_false]
+
+theorem Sim.toR {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim go j b b' σ₀ t) {lo : Nat} {a : Addr}
+    (hlo : lo + 16 * b'.aarch64Depth ≤ a.toNat) (ha : a.toNat + 16 * j = σ₀.sp.toNat) (hj : j < 1024)
+    (hp : j ≠ 0 → plain b go = true) : SimR go j b b' σ₀ t lo a := by
+  obtain ⟨t', k, h⟩ := h lo a hlo ha hj hp
+  refine ⟨t', k, fun f g r W V β hfg hβ hT => ?_⟩
+  obtain ⟨U, α, hα, hα', h⟩ := h f g W V β hfg hβ hT
+  exact ⟨U, α, hα, hα', fun τ σ' h₁ h₂ _ h₃ h₄ h₅ e _ => h τ σ' h₁ h₂ h₃ h₄ h₅ e⟩
 
 theorem Clr.congr {lo : Nat} {p : Addr} {s s' : State} (h : Clr lo p s) (hr : s'.rd = s.rd) (hw : s'.wr = s.wr) :
     Clr lo p s' := by
@@ -891,16 +930,11 @@ theorem depth_framedAs (go : Bool) (c : Prog isa) : (framedAs go c).aarch64Depth
 
 /-- `b` run as `b'` in a frame that holds a frame record, if `b` is `plain`,
 from a state whose link register is `r`, which `b` returns with. -/
-theorem Sim.wrap {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim (j + 1) b b' σ₀ t) (hp : plain b = true)
+theorem Sim.wrap {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim go (j + 1) b b' σ₀ t) (hp : plain b go = true)
     (ht : go = true → tight b' = true) {lo : Nat} {a : Addr}
     (hlo : lo + 16 * (framedAs go b').aarch64Depth ≤ a.toNat) (ha : a.toNat + 16 * j = σ₀.sp.toNat) (hj : j + 1 < 1024) :
-    ∃ t' k, ∀ (f g r : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), Supp lo σ₀.sp β →
-      ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ', τ.sp = a → τ.gpr .x29 = f → τ.gpr .x30 = r → τ.unknowns = W → Clr lo σ₀.sp τ →
-        (∀ n ∈ inames b, σ₀.syms n = τ.syms n) → Exec isa b (τ.src σ₀.sp g α U) t σ' → σ'.gpr .x30 = r →
-        ∃ τ', Exec isa (framedAs go b') τ t' τ' ∧ σ' = τ'.src σ₀.sp g β V ∧ τ'.unknowns = (fun m => W (m + k)) ∧
-          τ'.gpr .x29 = f ∧ τ'.gpr .x30 = r := by
-  have h30 : ∀ (s : State) p g α U, (s.src p g α U).gpr .x30 = s.gpr .x30 := fun s p g α U => by
-    simp only [State.src, State.tw, State.gh, reduceCtorEq, ite_false]
+    SimR go j b (framedAs go b') σ₀ t lo a := by
+  have h30 := src_x30
   rw [depth_framedAs] at hlo
   have hu : recOff go ≤ 16 * recUnits go ∧ 16 ≤ recOff go := by cases go <;> decide
   have hoff : recOff go ≤ a.toNat := by omega_using [hlo, hu]
@@ -909,19 +943,27 @@ theorem Sim.wrap {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ : State} {t : Li
   have hsz := a.isLt
   obtain ⟨t', k, h⟩ := h lo (a - BitVec.ofNat 64 16) (by
     rw [ha']; have : 1 ≤ recUnits go := by cases go <;> decide
-    omega_using [hlo, this]) (by rw [ha']; omega_using [ha, hoff, hu]) hj (.inl hp)
-  refine ⟨openLeak go a ++ t' ++ closeLeak go a, k + recShift go, fun f g r W V β hβ => ?_⟩
+    omega_using [hlo, this]) (by rw [ha']; omega_using [ha, hoff, hu]) hj fun _ => hp
+  refine ⟨openLeak go a ++ t' ++ closeLeak go a, k + recShift go, fun f g r W V β _ hβ hT => ?_⟩
   have hrec : ∀ x, (Region.mk (a - BitVec.ofNat 64 (recOff go)) 16).Contains x 1 → lo ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat := fun x hx => by
     have hx : (x - (a - BitVec.ofNat 64 (recOff go))).toNat < 16 := hx
     have : x.toNat < a.toNat ∧ a.toNat - recOff go ≤ x.toNat := by
       rw [← hb]; bv_omega
     omega_using [this, ha, hlo, hu]
-  obtain ⟨U, α, hα, h⟩ := h (a - BitVec.ofNat 64 (recOff go)) g W V
-    (overRecord β (a - BitVec.ofNat 64 (recOff go)) f r (fun m => W (m + k))) (.inl hp) fun x hx => by
+  obtain ⟨U, α, hα, hα', h⟩ := h (a - BitVec.ofNat 64 (recOff go)) g W V
+    (overRecord β (a - BitVec.ofNat 64 (recOff go)) f r (fun m => W (m + k))) (fun h => absurd h (Nat.succ_ne_zero j)) (fun x hx => by
       by_cases hr : (Region.mk (a - BitVec.ofNat 64 (recOff go)) 16).Contains x 1
       · exact hrec x hr
-      · simp only [overRecord, hr, ite_false] at hx; exact hβ x hx
-  refine ⟨U, α, hα, fun τ σ' h₁ h₂ hx₀ h₃ h₄ h₅ he hx => ?_⟩
+      · simp only [overRecord, hr, ite_false] at hx; exact hβ x hx) (fun hg x hx hx' => by
+      subst hg
+      rw [ha'] at hx
+      by_cases hr : (Region.mk (a - BitVec.ofNat 64 (recOff false)) 16).Contains x 1
+      · simp only [overRecord, hr, ite_true]; exact Option.some_ne_none _
+      · simp only [overRecord, hr, ite_false]
+        refine hT rfl x ?_ hx'
+        simp only [Region.Contains, recOff] at hr hb
+        bv_omega)
+  refine ⟨U, α, hα, fun hg x hx hx' => hα' hg x (by rw [ha']; omega_using [hx]) hx', fun τ σ' h₁ h₂ hx₀ h₃ h₄ h₅ he hx => ?_⟩
   have hin : (innerAs go τ).src σ₀.sp g α U = τ.src σ₀.sp g α U := by
     refine eq_src rfl (by simp only [State.src, State.tw, State.gh, ite_true]) rfl rfl (fun r hr => ?_) rfl
     simp only [State.src, State.tw, State.gh, innerAs, hr, ite_false]
@@ -939,7 +981,7 @@ theorem Sim.wrap {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ : State} {t : Li
   obtain ⟨r₁, r₂, r₃⟩ := Exec.rdwr e
   have hx' : u.gpr .x30 = r := by rw [h30] at hx; exact hx
   rw [h₁] at e₂
-  refine ⟨_, e₂, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, e₂, ?_, ?_, ?_⟩
   · refine eq_src rfl (by simp only [State.src, State.tw, State.gh, ite_true]) rfl (funext fun x => ?_) (fun r hr => ?_) ?_
     · show ov _ u.mem x = ov β m x
       by_cases hr : (Region.mk (a - BitVec.ofNat 64 (recOff go)) 16).Contains x 1
@@ -956,46 +998,174 @@ theorem Sim.wrap {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ : State} {t : Li
     · simp only [State.src, State.tw, State.gh, framedEndAs, r₁, r₂]; rfl
   · funext m; show u.unknowns (m + recShift go) = _; rw [h₆]; exact congrArg W (by omega_using [])
   · simp only [framedEndAs, reduceCtorEq, ite_false, ite_true]; exact h₂
-  · simp only [framedEndAs, ite_true]; exact hx₀
 
-/-- A function called, `b`, which `c'` calls as `b'` or, if it is `plain`, as
-`framedAs go b'`. -/
-theorem Sim.fn {go : Bool} {i j : Nat} {b b' b'' : Prog isa} {σ₀ σ₁₀ : State} {t : List Leak} (h : Sim i b b' σ₁₀ t) (hsp : σ₁₀.sp = σ₀.sp)
-    (hsy : σ₁₀.syms = σ₀.syms) (hb : (b'' = b' ∧ i = j) ∨ (plain b = true ∧ j + 1 < 1024 ∧ b'' = framedAs go b' ∧ i = j + 1))
-    (hti : go = true → plain b = true → tight b' = true) {lo : Nat} {a : Addr}
-    (hlo : lo + 16 * b''.aarch64Depth ≤ a.toNat) (ha : a.toNat + 16 * j = σ₀.sp.toNat) (hj : j < 1024) (hm : plain b = true ∨ j = 0) :
-    ∃ t' k, ∀ (f g : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), (plain b = true ∨ f = g) → Supp lo σ₀.sp β →
-      ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ₁ σ₂ σ', τ.sp = a → τ.gpr .x29 = f → τ.unknowns = W → Clr lo σ₀.sp τ →
+/-- `mixU`'s unknowns leave in a frame the bytes `β` says. -/
+theorem lose_mix_some {β : Ghost} {a : Addr} {n : Nat} {W V : Nat → BitVec 64} (hn : n % 8 = 0)
+    (ha : a.toNat + n < 2 ^ 64) (hβ : ∀ x, β x ≠ none → x.toNat < a.toNat + n) (m : Mem) {x : Addr} (hx : (x - a).toNat < n)
+    (hx' : β x ≠ none) : lose m a n (mixU β a n W V) x = (β x).getD 0 := by
+  have h := congrFun (lose_mix (m := m) (W := W) (V := V) hn ha hβ) x
+  have h₁ : ov (β.below a) m x = m x := ov_eq (Ghost.below_none (by bv_omega))
+  obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp hx'
+  simp only [ov, hb, Option.getD_some] at h ⊢
+  rw [← h]
+  simp only [lose, hx, ite_true]
+  split
+  · exact h₁.symm
+  · rfl
+
+/-- The frame record of a function called that saves one, above whose stack
+pointer the other's has more. -/
+theorem Sim.inFrame {j : Nat} {c c' : Prog isa} {σ₀ σ₀' : State} {t : List Leak}
+    (h : ∀ {s s' : State} {t : List Leak}, Exec isa c s t s' → Sim false j c c' s t) (e₀ : Exec isa (framed c) σ₀ t σ₀')
+    (hp : plain c = true) (hj₀ : j ≠ 0) {lo : Nat} {a : Addr}
+    (hlo : lo + 16 * (framed c').aarch64Depth ≤ a.toNat) (ha : a.toNat + 16 * j = σ₀.sp.toNat) (hj : j < 1024) :
+    SimR false j (framed c) (framed c') σ₀ t lo a := by
+  obtain ⟨h16, t₁, u₀, rfl, x₀⟩ := framed_code e₀
+  rw [depth_framed] at hlo
+  have hsz := σ₀.sp.isLt
+  have ha' : (a - BitVec.ofNat 64 16).toNat = a.toNat - 16 := toNat_sub_ofNat' (by omega_using [hlo])
+  obtain ⟨p, hp'⟩ : ∃ p, p = σ₀.sp - BitVec.ofNat 64 16 := ⟨_, rfl⟩
+  have hp₁ : p.toNat = σ₀.sp.toNat - 16 := by rw [hp']; exact toNat_sub_ofNat' h16
+  obtain ⟨s₁, hs₁, hsp, hsy⟩ : ∃ s₁, s₁ = ((inner σ₀).withMem (withRecord σ₀)).withRegions σ₀.rd (noBytes σ₀ :: σ₀.wr) ∧
+      s₁.sp = p ∧ s₁.syms = σ₀.syms := ⟨_, rfl, hp'.symm, rfl⟩
+  rw [← hs₁] at x₀
+  obtain ⟨t', k, h⟩ := h x₀ lo (a - BitVec.ofNat 64 16) (by rw [ha']; omega_using [hlo])
+    (by rw [hsp, hp₁, ha']; omega_using [ha, hlo]) hj fun _ => hp
+  rw [hsp, hsy] at h
+  refine ⟨openLeak false a ++ t' ++ closeLeak false a, k + 4, fun f g r W V β _ hβ hT => ?_⟩
+  have hap : a.toNat ≤ p.toNat := by omega_using [hp₁, ha, hj₀]
+  obtain ⟨U, α, hα, hα', h⟩ := h (a - BitVec.ofNat 64 16) p W (mixU β p 16 V V)
+    ((overRecord β (a - BitVec.ofNat 64 16) f r (fun m => W (m + k))).below p) (fun h => absurd h hj₀)
+    (fun x hx => by
+      by_cases h₁ : x.toNat < p.toNat
+      · refine ⟨?_, h₁⟩
+        simp only [Ghost.below, h₁, ite_true, overRecord] at hx
+        by_cases hr : (Region.mk (a - BitVec.ofNat 64 16) 16).Contains x 1
+        · simp only [Region.Contains] at hr; bv_omega
+        · simp only [hr, ite_false] at hx; exact (hβ x hx).1
+      · simp only [Ghost.below, h₁, ite_false] at hx; exact absurd rfl hx)
+    (fun _ x hx hx' => by
+      simp only [Ghost.below, hx', ite_true, overRecord]
+      by_cases hr : (Region.mk (a - BitVec.ofNat 64 16) 16).Contains x 1
+      · simp only [hr, ite_true]; exact Option.some_ne_none _
+      · simp only [hr, ite_false]
+        refine hT rfl x ?_ (by omega_using [hx', hp₁])
+        simp only [Region.Contains] at hr
+        bv_omega)
+  refine ⟨U, fun x => if p.toNat ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat then some 0 else α x, fun x hx => ?_, fun hg x hx hx' => ?_,
+    fun τ σ' h₁ h₂ hx₀ h₃ h₄ h₅ he hx => ?_⟩
+  · by_cases h₁ : p.toNat ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat
+    · exact ⟨by omega_using [h₁, hap, hlo], h₁.2⟩
+    · simp only [h₁, ite_false] at hx
+      have := hα x hx; exact ⟨this.1, by omega_using [this, hp₁]⟩
+  · by_cases h₁ : p.toNat ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat
+    · simp only [h₁, and_self, ite_true]; exact Option.some_ne_none _
+    · simp only [h₁, ite_false]
+      exact hα' rfl x (by rw [ha']; omega_using [hx]) (by omega_using [h₁, hx'])
+  generalize hγ : (fun x : Addr => if p.toNat ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat then some (0 : BitVec 8) else α x) = γ at he
+  have hrec : ∀ x, (Region.mk p 16).Contains x 1 ↔ p.toNat ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat := fun x => by
+    simp only [Region.Contains]; bv_omega
+  -- The run of the code in the frame.
+  obtain ⟨t₂, u, m, ht, x, rfl, hm⟩ := framed_inv (s := τ.src σ₀.sp g γ U) (fun q hq x hx hx' => h₄ q hq x hx' (by
+    have hx : (Region.mk p 16).Contains x 1 := by rw [hp']; exact (show (Region.mk (σ₀.sp - BitVec.ofNat 64 16) 16).Contains x 1 from hx)
+    have := (hrec x).mp hx
+    exact ⟨by omega_using [this, hap, hlo], this.2⟩)) he
+  simp only [List.append_assoc] at ht
+  obtain ⟨-, ht⟩ := List.append_inj ht (by simp only [List.length_map]; exact RTaintCT.addrs_length _ _ _)
+  obtain ⟨rfl, -⟩ := List.append_inj' ht (by simp only [List.length_map]; exact RTaintCT.addrs_length _ _ _)
+  have hA : Above (fun x => (Region.mk p 16).Contains x 1) (inner (τ.src σ₀.sp g γ U)) := ⟨fun q hq x hx hx' => h₄ q hq x hx (by
+    have := (hrec x).mp hx'
+    exact ⟨by omega_using [this, hap, hlo], this.2⟩), fun x hx => by
+      show (σ₀.sp - BitVec.ofNat 64 16).toNat ≤ _
+      rw [← hp']; exact ((hrec x).mp hx).1⟩
+  obtain ⟨m₁, x, a₁, -⟩ := Exec.above x hA (m := ov α τ.mem) fun x hx => by
+    show ov γ τ.mem x = _
+    simp only [ov, ← hγ, mt (hrec x).mpr hx, ite_false]
+  have hin : (inner (τ.src σ₀.sp g γ U)).withMem (ov α τ.mem) = (innerAs false τ).src p p α U := by
+    refine eq_src hp'.symm ?_ rfl rfl (fun r hr => ?_) rfl
+    · simp only [State.withMem, inner, ite_true]; exact hp'.symm
+    · simp only [State.withMem, inner, innerAs, State.src, State.tw, State.gh, hr, ite_false]
+  rw [hin] at x
+  obtain ⟨u', e, hu, h₆, h₇⟩ := h (innerAs false τ) _ (by show _ - _ = _; rw [h₁]) (by simp only [innerAs, ite_true]; rw [h₁]; rfl) h₃
+    (fun q hq x hx hx' => h₄ q hq x hx ⟨hx'.1, by omega_using [hx'.2, hp₁]⟩) h₅ x
+  obtain ⟨m₂, e₂, hm₂⟩ := framedAs_run (go := false) (fun h => by cases h) (.inr ⟨rfl, by rw [h₁]; omega_using [hlo]⟩)
+    (fun q hq x hx hx' => h₄ q hq x hx' (by
+      have hx : (x - (τ.sp - BitVec.ofNat 64 16)).toNat < 16 := by simpa only [Region.Contains, recOff, Nat.lt_iff_add_one_le] using hx
+      rw [h₁] at hx
+      constructor <;> bv_omega)) e
+  obtain ⟨r₁, r₂, r₃⟩ := Exec.rdwr e
+  rw [h₁] at e₂
+  have hug : ∀ r, r ≠ .x29 → u.gpr r = u'.gpr r := fun r hr => by
+    have := congrArg (·.gpr r) hu
+    simpa only [State.withMem, State.src, State.tw, State.gh, hr, ite_false] using this
+  have huU : u.unknowns = mixU β p 16 V V := congrArg (·.unknowns) hu
+  have hum : ∀ x, m₁ x = ov ((overRecord β (a - BitVec.ofNat 64 16) f r (fun m => W (m + k))).below p) u'.mem x := fun x =>
+    congrFun (congrArg (·.mem) hu) x
+  refine ⟨_, e₂, ?_, ?_, ?_⟩
+  · refine eq_src rfl ?_ ?_ (funext fun x => ?_) (fun r hr => ?_) ?_
+    · simp only [framedEnd, reduceCtorEq, ite_false, ite_true, State.src, State.tw, State.gh]
+    · show (fun n => u.unknowns (n + 4)) = V
+      rw [huU]; exact mixU_tail β p 16 V V
+    · show m x = ov β m₂ x
+      rw [hm x]
+      have hr₀ : (record (τ.src σ₀.sp g γ U)).Contains x 1 ↔ (Region.mk p 16).Contains x 1 := by rw [hp']; rfl
+      by_cases hr : (Region.mk p 16).Contains x 1
+      · have hx' := (hrec x).mp hr
+        have hs := hT rfl x (by omega_using [hx', hap]) hx'.2
+        rw [ite_eq_left (hr₀.mpr hr), huU]
+        rw [show (τ.src σ₀.sp g γ U).sp - BitVec.ofNat 64 16 = p from hp'.symm]
+        rw [lose_mix_some (a := p) (n := 16) rfl (by omega_using [hp₁, hsz, h16]) (fun x hx => by have := (hβ x hx).2; omega_using [this, hp₁]) _ hr hs]
+        obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp hs
+        simp only [ov, hb, Option.getD_some]
+      · rw [ite_eq_right (mt hr₀.mp hr), a₁ x hr, hum]
+        by_cases hq : (Region.mk (a - BitVec.ofNat 64 16) 16).Contains x 1
+        · have hq' : (recordAs false τ).Contains x 1 := by simp only [recordAs, h₁]; exact hq
+          have hl : x.toNat < p.toNat := by simp only [Region.Contains] at hq; bv_omega
+          simp only [ov, Ghost.below, hl, overRecord, hq, ite_true, Option.getD_some]
+          rw [hm₂, ite_eq_left hq', recordBytes_eq (go := false) (by rw [h₁]; rfl) _ hq, h₂, hx₀, h₆]
+        · have hq' : ¬ (recordAs false τ).Contains x 1 := by simp only [recordAs, h₁]; exact hq
+          have := hm₂ x
+          rw [ite_eq_right hq'] at this
+          simp only [ov, Ghost.below, overRecord, hq, ite_false, this]
+          by_cases hl : x.toNat < p.toNat
+          · simp only [hl, ite_true]
+          · simp only [hl, ite_false]
+            have : β x = none := hβ.none (by clear this; have := mt (hrec x).mpr hr; omega_using [this, hl])
+            rw [this]
+    · simp only [framedEnd, framedEndAs, State.src, State.tw, State.gh, hr, reduceCtorEq, ite_false]
+      by_cases hq : r = .x30
+      · rw [ite_eq_left hq, ite_eq_left hq]
+      · rw [ite_eq_right hq, ite_eq_right hq]; exact hug r hr
+    · have : u = { u'.src p p ((overRecord β (a - BitVec.ofNat 64 16) f r (fun m => W (m + k))).below p) (mixU β p 16 V V) with mem := u.mem } := by
+        rw [← hu]; rfl
+      rw [this]
+      rfl
+  · funext m; show u'.unknowns (m + 4) = _; rw [h₆]; exact congrArg W (by omega_using [])
+  · simp only [framedEndAs, reduceCtorEq, ite_false, ite_true]; exact h₂
+
+/-- A function called, from its call instruction to its return. -/
+theorem SimR.fn {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ σ₁₀ : State} {t : List Leak} {lo : Nat} {a : Addr}
+    (h : SimR go j b b' σ₁₀ t lo a) (hsp : σ₁₀.sp = σ₀.sp) (hsy : σ₁₀.syms = σ₀.syms) :
+    ∃ t' k, ∀ (f g : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), (j = 0 → f = g) → Supp lo σ₀.sp β → Tot go a σ₀.sp β →
+      ∃ U α, Supp lo σ₀.sp α ∧ Tot go a σ₀.sp α ∧ ∀ τ σ₁ σ₂ σ', τ.sp = a → τ.gpr .x29 = f → τ.unknowns = W → Clr lo σ₀.sp τ →
         (∀ n ∈ inames b, σ₀.syms n = τ.syms n) → isa.call (τ.src σ₀.sp g α U) = some σ₁ → Exec isa b σ₁ t σ₂ →
         isa.ret σ₁ σ₂ = some σ' →
-        ∃ τ₁ τ₂ τ', isa.call τ = some τ₁ ∧ Exec isa b'' τ₁ t' τ₂ ∧ isa.ret τ₁ τ₂ = some τ' ∧
+        ∃ τ₁ τ₂ τ', isa.call τ = some τ₁ ∧ Exec isa b' τ₁ t' τ₂ ∧ isa.ret τ₁ τ₂ = some τ' ∧
           σ' = τ'.src σ₀.sp g β V ∧ τ'.unknowns = (fun m => W (m + k)) ∧ τ'.gpr .x29 = f := by
-  have hne : Reg.x30 ≠ .x29 := by decide
-  have h30 : ∀ (s : State) p g α U, (s.src p g α U).gpr .x30 = s.gpr .x30 := fun s p g α U => by
-    simp only [State.src, State.tw, State.gh, hne, ite_false]
-  rcases hb with ⟨rfl, rfl⟩ | ⟨hp, hj₁, rfl, rfl⟩
-  · obtain ⟨t', k, h⟩ := h lo a hlo (hsp ▸ ha) hj hm
-    refine ⟨t', k + 4, fun f g W V β hfg hβ => ?_⟩
-    obtain ⟨U, α, hα, h⟩ := h f g (fun n => W (n + 4)) V β hfg (hsp ▸ hβ)
-    refine ⟨preCall W U, α, hsp ▸ hα, fun τ σ₁ σ₂ σ' h₁ h₂ h₃ h₄ h₅ hc he hr => ?_⟩
-    obtain ⟨τ₁, c₁, rfl, c₃, c₄, c₅, c₆, c₇, c₈, c₉⟩ := call_src h₃ hc
-    rw [hsp, hsy] at h
-    obtain ⟨τ', e, rfl, h₆, h₇⟩ := h τ₁ σ₂ (c₄.trans h₁) (c₅.trans h₂) c₃ (h₄.congr c₇ c₈) (by rw [c₉]; exact h₅) he
-    obtain ⟨hx, hr⟩ := Option.ite_none_right_eq_some.mp hr
-    cases hr
-    rw [h30, h30] at hx
-    exact ⟨τ₁, τ', τ', c₁, e, ite_eq_left hx, rfl, h₆.trans (funext fun m => by rw [Nat.add_assoc]), h₇⟩
-  · obtain ⟨t', k, h⟩ := h.wrap hp (fun hg => hti hg hp) hlo (hsp ▸ ha) hj₁
-    refine ⟨t', k + 4, fun f g W V β _ hβ => ?_⟩
-    obtain ⟨U, α, hα, h⟩ := h f g (W 0) (fun n => W (n + 4)) V β (hsp ▸ hβ)
-    refine ⟨preCall W U, α, hsp ▸ hα, fun τ σ₁ σ₂ σ' h₁ h₂ h₃ h₄ h₅ hc he hr => ?_⟩
-    obtain ⟨τ₁, c₁, rfl, c₃, c₄, c₅, c₆, c₇, c₈, c₉⟩ := call_src h₃ hc
-    rw [hsp, hsy] at h
-    obtain ⟨hx, hr⟩ := Option.ite_none_right_eq_some.mp hr
-    cases hr
-    rw [h30, c₆] at hx
-    obtain ⟨τ', e, rfl, h₆, h₇, h₈⟩ := h τ₁ σ₂ (c₄.trans h₁) (c₅.trans h₂) c₆ c₃ (h₄.congr c₇ c₈) (by rw [c₉]; exact h₅) he hx
-    exact ⟨τ₁, τ', τ', c₁, e, ite_eq_left (h₈.trans c₆.symm), rfl, h₆.trans (funext fun m => by rw [Nat.add_assoc]), h₇⟩
+  have h30 := src_x30
+  unfold SimR at h
+  rw [hsp, hsy] at h
+  obtain ⟨t', k, h⟩ := h
+  refine ⟨t', k + 4, fun f g W V β hfg hβ hT => ?_⟩
+  obtain ⟨U, α, hα, hα', h⟩ := h f g (W 0) (fun n => W (n + 4)) V β hfg hβ hT
+  refine ⟨preCall W U, α, hα, hα', fun τ σ₁ σ₂ σ' h₁ h₂ h₃ h₄ h₅ hc he hr => ?_⟩
+  obtain ⟨τ₁, c₁, rfl, c₃, c₄, c₅, c₆, c₇, c₈, c₉⟩ := call_src h₃ hc
+  obtain ⟨hx, hr⟩ := Option.ite_none_right_eq_some.mp hr
+  cases hr
+  rw [h30] at hx
+  obtain ⟨τ', e, rfl, h₆, h₇⟩ := h τ₁ σ₂ (c₄.trans h₁) (c₅.trans h₂) c₆ c₃ (h₄.congr c₇ c₈) (by rw [c₉]; exact h₅) he (hx.trans c₆)
+  rw [h30] at hx
+  exact ⟨τ₁, τ', τ', c₁, e, ite_eq_left hx, rfl, h₆.trans (funext fun m => by rw [Nat.add_assoc]), h₇⟩
 
 theorem plain_fp : ∀ {i : Instr}, plainI i = true → i.usesFp = false := by
   intro i h
@@ -1028,10 +1198,6 @@ theorem addrs_gh (i : Instr) (s : State) (α : Ghost) (U : Nat → BitVec 64) : 
   cases i <;> rfl
 
 /-! ### Runs, taken apart -/
-
-theorem seq_inv {a b : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa (.seq a b) s t s') :
-    ∃ t₁ t₂ m, t = t₁ ++ t₂ ∧ Exec isa a s t₁ m ∧ Exec isa b m t₂ s' := by
-  cases e with | seq x y => exact ⟨_, _, _, rfl, x, y⟩
 
 theorem ite_inv {c : Cond} {a b : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa (.ite c a b) s t s') :
     ∃ v t₁, t = .branch v :: t₁ ∧ eval c s = some v ∧ Exec isa (if v then a else b) s t₁ s' := by
@@ -1073,11 +1239,11 @@ def Sim₀ (c c' : Prog isa) (σ₀ : State) (t : List Leak) : Prop :=
       Clr lo σ₀.sp τ → (∀ n ∈ inames c, σ₀.syms n = τ.syms n) → Exec isa c (τ.gh α U) t σ' →
       ∃ τ', Exec isa c' τ t' τ' ∧ σ' = τ'.gh β V ∧ τ'.unknowns = (fun m => W (m + k))
 
-theorem Sim.same {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim 0 c c' σ₀ t) : Sim₀ c c' σ₀ t := by
+theorem Sim.same {go : Bool} {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim go 0 c c' σ₀ t) : Sim₀ c c' σ₀ t := by
   intro lo hlo
-  obtain ⟨t', k, h⟩ := h lo σ₀.sp hlo rfl (by decide) (.inr rfl)
+  obtain ⟨t', k, h⟩ := h lo σ₀.sp hlo rfl (by decide) fun h => absurd rfl h
   refine ⟨t', k, fun f W V β hβ => ?_⟩
-  obtain ⟨U, α, hα, h⟩ := h f f W V β (.inr rfl) hβ
+  obtain ⟨U, α, hα, -, h⟩ := h f f W V β (fun _ => rfl) hβ fun _ x h₁ h₂ => absurd h₂ (Nat.not_lt.mpr h₁)
   refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
   rw [← src_self, h₁, h₂] at e
   obtain ⟨τ', e', rfl, h₆, h₇⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ e
@@ -1147,7 +1313,7 @@ theorem set_sp (s : State) : s.write .x .x29 (s.sp + BitVec.ofNat 64 0) =
   simp only [State.write, BitVec.setWidth_eq, BitVec.add_zero]
 
 /-- A frame that holds a frame record, around the two codes. -/
-theorem Sim₀.framed {c c' : Prog isa} (ih : ∀ {s s' t}, Exec isa c s t s' → Sim 0 c c' s t) {s s' : State} {t : List Leak}
+theorem Sim₀.framed {go : Bool} {c c' : Prog isa} (ih : ∀ {s s' t}, Exec isa c s t s' → Sim go 0 c c' s t) {s s' : State} {t : List Leak}
     (e : Exec isa (framed c) s t s') : Sim₀ (framed c) (framed c') s t := by
   obtain ⟨s₁, u, s₂, rfl, hp, x, -⟩ := frame_inv e
   refine Sim₀.frame hp rfl (fun s s' h => ?_) x ?_
@@ -1190,42 +1356,65 @@ theorem Clr.room {lo n : Nat} {s : State} (h : Clr lo s.sp s) (hn : lo + n ≤ s
 
 /-- The runs of `c` are runs of any code with frame records in the functions `c` calls. -/
 def Recorded (go : Bool) (c : Prog isa) : Prop :=
-  ∀ {s s' : State} {t : List Leak} {c' : Prog isa}, Exec isa c s t s' → Recs go 0 c c' → Sim 0 c c' s t
+  ∀ {s s' : State} {t : List Leak} {j : Nat} {c' : Prog isa}, Exec isa c s t s' → Recs go j c c' → Sim go j c c' s t
+
+theorem cond_src {j : Nat} {P : Prop} {f g x : BitVec 64} (hm : j ≠ 0 → P) (hfg : j = 0 → f = g) (hx : x = f) : P ∨ x = g := by
+  by_cases h : j = 0
+  · exact .inr (hx.trans (hfg h))
+  · exact .inl (hm h)
+
+/-- A function called that keeps the frame record it has, if it has one. -/
+theorem recs_fn {go : Bool} {j : Nat} {b b' : Prog isa} {σ₀ σ₀' : State} {t : List Leak} {lo : Nat} {a : Addr}
+    (h : (j ≠ 0 → plain b go = true) → SimR go j b b' σ₀ t lo a) (e : Exec isa b σ₀ t σ₀') (r : Recs go j b b')
+    (hfp : FpIdle (Recorded go) b) (hm : j ≠ 0 → plain b go = true ∨ (go = false ∧ ∃ c, b = framed c ∧ plain c go = true))
+    (hlo : lo + 16 * b'.aarch64Depth ≤ a.toNat) (ha : a.toNat + 16 * j = σ₀.sp.toNat) (hj : j < 1024) :
+    SimR go j b b' σ₀ t lo a := by
+  by_cases hj₀ : j = 0
+  · exact h fun h => absurd hj₀ h
+  rcases hm hj₀ with hp | ⟨rfl, c, rfl, hp⟩
+  · exact h fun _ => hp
+  rcases hfp with hfp | ⟨c₀, -, hc, -, hrec⟩
+  · cases hfp.2.2.2.2
+  cases hc
+  obtain ⟨c', rfl, r'⟩ : ∃ c', b' = framed c' ∧ Recs false j c c' := by
+    cases r with
+    | frame r => cases r with
+      | seq r₁ r₂ => cases r₁; exact ⟨_, by rw [shifted_eq]; rfl, r₂⟩
+  exact Sim.inFrame (fun e => hrec e r') e hp hj₀ hlo ha hj
 
 /-- The runs of `c` from one stack pointer with one trace are runs of code
 with frame records in the functions `c` calls. -/
 theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : Exec isa c σ₀ t σ₀') :
-    ∀ {j : Nat} {c' : Prog isa}, Recs go j c c' → FpIdle (Recorded go) c → Sim j c c' σ₀ t := by
+    ∀ {j : Nat} {c' : Prog isa}, Recs go j c c' → FpIdle (Recorded go) c → Sim go j c c' σ₀ t := by
   induction e₀ with
   | @block is s s' t hb =>
     intro j c' hr hfp lo a hlo ha hj hm
     cases hr
-    refine ⟨t, 0, fun f g W V β hfg hβ => ⟨V, β, hβ, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩⟩
+    refine ⟨t, 0, fun f g W V β hfg hβ hT => ⟨V, β, hβ, hT, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩⟩
     cases e with
     | block h =>
-      obtain ⟨τ', e, h₆, h₇, h₈⟩ := block_src hfp h₄ hβ (by
+      obtain ⟨τ', e, h₆, h₇, h₈⟩ := block_src (j := j) hfp h₄ hβ (by
         have hp : s.sp = τ.sp + BitVec.ofNat 64 (16 * j) := by rw [h₁]; exact sp_of ha
-        rcases hm with hm | rfl
-        · exact .inl ⟨hm, hj, hp⟩
-        · rcases hfg with hf | hf
-          · exact .inl ⟨hf, hj, hp⟩
-          · exact .inr ⟨rfl, by rw [hp]; exact (BitVec.add_zero _).symm, h₂.trans hf⟩) h
+        by_cases hj₀ : j = 0
+        · subst hj₀
+          exact .inr ⟨rfl, by rw [hp]; exact (BitVec.add_zero _).symm, h₂.trans (hfg rfl)⟩
+        · exact .inl ⟨hm hj₀, hj, hp⟩) h
       exact ⟨τ', .block e, h₆, h₇.trans h₃, h₈.trans h₂⟩
   | @seq c₁ c₂ s₁ s₂ s₃ t₁ t₂ x₁ x₂ ih₁ ih₂ =>
     intro j c' hr hfp lo a hlo ha hj hm
     cases hr with
     | @seq _ _ a' _ b' r₁ r₂ =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm ⊢
+      simp only [plain, Bool.and_eq_true] at hm
       have hsp := (Exec.rdwr x₁).2.2
       have hsy := Exec.syms x₁
-      obtain ⟨t₁', k₁, ih₁⟩ := ih₁ r₁ hfp.1 lo a (by omega_using [hlo]) ha hj (hm.imp_left (·.1))
-      obtain ⟨t₂', k₂, ih₂⟩ := ih₂ r₂ hfp.2 lo a (by omega_using [hlo]) (hsp ▸ ha) hj (hm.imp_left (·.2))
+      obtain ⟨t₁', k₁, ih₁⟩ := ih₁ r₁ hfp.1 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).1)
+      obtain ⟨t₂', k₂, ih₂⟩ := ih₂ r₂ hfp.2 lo a (by omega_using [hlo]) (hsp ▸ ha) hj (fun h => (hm h).2)
       rw [hsp, hsy] at ih₂
-      refine ⟨t₁' ++ t₂', k₁ + k₂, fun f g W V β hfg hβ => ?_⟩
-      obtain ⟨U₂, α₂, hα₂, ih₂⟩ := ih₂ f g (fun m => W (m + k₁)) V β (hfg.imp_left (·.2)) hβ
-      obtain ⟨U₁, α₁, hα₁, ih₁⟩ := ih₁ f g W U₂ α₂ (hfg.imp_left (·.1)) hα₂
-      refine ⟨U₁, α₁, hα₁, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      refine ⟨t₁' ++ t₂', k₁ + k₂, fun f g W V β hfg hβ hT => ?_⟩
+      obtain ⟨U₂, α₂, hα₂, hT₂, ih₂⟩ := ih₂ f g (fun m => W (m + k₁)) V β hfg hβ (by first | exact hT | (rw [hsp]; exact hT))
+      obtain ⟨U₁, α₁, hα₁, hT₁, ih₁⟩ := ih₁ f g W U₂ α₂ hfg hα₂ hT₂
+      refine ⟨U₁, α₁, hα₁, hT₁, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
       simp only [inames, List.mem_append] at h₅
       obtain ⟨u₁, u₂, m, ht, y₁, y₂⟩ := seq_inv e
       obtain rfl := Exec.trace_prefix x₁ t₂ u₂ y₁ (fun n hn => h₅ n (.inl hn)) rfl ht
@@ -1240,46 +1429,46 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
     cases hr with
     | @ite _ _ _ th' _ el' r₁ r₂ =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm ⊢
-      obtain ⟨t', k, ih⟩ := ih r₁ hfp.1 lo a (by omega_using [hlo]) ha hj (hm.imp_left (·.1.2))
-      refine ⟨.branch true :: t', k, fun f g W V β hfg hβ => ?_⟩
-      obtain ⟨U, α, hα, ih⟩ := ih f g W V β (hfg.imp_left (·.1.2)) hβ
-      refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      simp only [plain, Bool.and_eq_true] at hm
+      obtain ⟨t', k, ih⟩ := ih r₁ hfp.1 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).1.2)
+      refine ⟨.branch true :: t', k, fun f g W V β hfg hβ hT => ?_⟩
+      obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
+      refine ⟨U, α, hα, hT', fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
       simp only [inames, List.mem_append] at h₅
       obtain ⟨v, u, ht, hc', y⟩ := ite_inv e
       cases ht
       obtain ⟨τ', z, h₆⟩ := ih τ _ h₁ h₂ h₃ h₄ (fun n hn => h₅ n (.inl hn)) y
-      exact ⟨τ', .iteT ((eval_src (hfg.imp (·.1.1) (h₂.trans ·))).symm.trans hc') z, h₆⟩
+      exact ⟨τ', .iteT ((eval_src (cond_src (fun h => (hm h).1.1) hfg h₂)).symm.trans hc') z, h₆⟩
   | @iteF b th el s s' t hc x ih =>
     intro j c' hr hfp lo a hlo ha hj hm
     cases hr with
     | @ite _ _ _ th' _ el' r₁ r₂ =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm ⊢
-      obtain ⟨t', k, ih⟩ := ih r₂ hfp.2 lo a (by omega_using [hlo]) ha hj (hm.imp_left (·.2))
-      refine ⟨.branch false :: t', k, fun f g W V β hfg hβ => ?_⟩
-      obtain ⟨U, α, hα, ih⟩ := ih f g W V β (hfg.imp_left (·.2)) hβ
-      refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      simp only [plain, Bool.and_eq_true] at hm
+      obtain ⟨t', k, ih⟩ := ih r₂ hfp.2 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).2)
+      refine ⟨.branch false :: t', k, fun f g W V β hfg hβ hT => ?_⟩
+      obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
+      refine ⟨U, α, hα, hT', fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
       simp only [inames, List.mem_append] at h₅
       obtain ⟨v, u, ht, hc', y⟩ := ite_inv e
       cases ht
       obtain ⟨τ', z, h₆⟩ := ih τ _ h₁ h₂ h₃ h₄ (fun n hn => h₅ n (.inr hn)) y
-      exact ⟨τ', .iteF ((eval_src (hfg.imp (·.1.1) (h₂.trans ·))).symm.trans hc') z, h₆⟩
+      exact ⟨τ', .iteF ((eval_src (cond_src (fun h => (hm h).1.1) hfg h₂)).symm.trans hc') z, h₆⟩
   | @loopExit body b s s' t x hc ih =>
     intro j c' hr hfp lo a hlo ha hj hm
     cases hr with
     | @loop _ _ b' _ r =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm ⊢
-      obtain ⟨t', k, ih⟩ := ih r hfp lo a hlo ha hj (hm.imp_left (·.2))
-      refine ⟨t' ++ [.branch false], k, fun f g W V β hfg hβ => ?_⟩
-      obtain ⟨U, α, hα, ih⟩ := ih f g W V β (hfg.imp_left (·.2)) hβ
-      refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      simp only [plain, Bool.and_eq_true] at hm
+      obtain ⟨t', k, ih⟩ := ih r hfp lo a hlo ha hj (fun h => (hm h).2)
+      refine ⟨t' ++ [.branch false], k, fun f g W V β hfg hβ hT => ?_⟩
+      obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
+      refine ⟨U, α, hα, hT', fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
       simp only [inames] at h₅
       obtain ⟨u, m, y, ⟨ht, hc', rfl⟩ | ⟨u₂, ht, -, -⟩⟩ := loop_inv e
       · obtain rfl := Exec.trace_prefix x _ _ y h₅ rfl ht
         obtain ⟨τ', z, rfl, h₆⟩ := ih τ _ h₁ h₂ h₃ h₄ h₅ y
-        exact ⟨τ', .loopExit z ((eval_src (hfg.imp (·.1) (h₆.2.trans ·))).symm.trans hc'), rfl, h₆⟩
+        exact ⟨τ', .loopExit z ((eval_src (cond_src (fun h => (hm h).1) hfg h₆.2)).symm.trans hc'), rfl, h₆⟩
       · obtain rfl := Exec.trace_prefix x _ _ y h₅ rfl ht
         cases List.append_cancel_left ht
   | @loopNext body b s₁ s₂ s₃ t₁ t₂ x₁ hc x₂ ih₁ ih₂ =>
@@ -1291,12 +1480,12 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
       obtain ⟨t₂', k₂, ih₂⟩ := ih₂ (.loop r) hfp lo a hlo (hsp ▸ ha) hj hm
       simp only [Code.aarch64Depth] at hlo
       rw [hsp, hsy] at ih₂
-      simp only [plain, Bool.and_eq_true] at hm ih₂ ⊢
-      obtain ⟨t₁', k₁, ih₁⟩ := ih₁ r hfp lo a hlo ha hj (hm.imp_left (·.2))
-      refine ⟨t₁' ++ .branch true :: t₂', k₁ + k₂, fun f g W V β hfg hβ => ?_⟩
-      obtain ⟨U₂, α₂, hα₂, ih₂⟩ := ih₂ f g (fun m => W (m + k₁)) V β hfg hβ
-      obtain ⟨U₁, α₁, hα₁, ih₁⟩ := ih₁ f g W U₂ α₂ (hfg.imp_left (·.2)) hα₂
-      refine ⟨U₁, α₁, hα₁, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      simp only [plain, Bool.and_eq_true] at hm
+      obtain ⟨t₁', k₁, ih₁⟩ := ih₁ r hfp lo a hlo ha hj (fun h => (hm h).2)
+      refine ⟨t₁' ++ .branch true :: t₂', k₁ + k₂, fun f g W V β hfg hβ hT => ?_⟩
+      obtain ⟨U₂, α₂, hα₂, hT₂, ih₂⟩ := ih₂ f g (fun m => W (m + k₁)) V β hfg hβ (by first | exact hT | (rw [hsp]; exact hT))
+      obtain ⟨U₁, α₁, hα₁, hT₁, ih₁⟩ := ih₁ f g W U₂ α₂ hfg hα₂ hT₂
+      refine ⟨U₁, α₁, hα₁, hT₁, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
       simp only [inames] at h₅ ih₂
       obtain ⟨u, m, y, ⟨ht, -, -⟩ | ⟨u₂, ht, hc', y₂⟩⟩ := loop_inv e
       · obtain rfl := Exec.trace_prefix x₁ _ _ y h₅ rfl ht
@@ -1307,19 +1496,19 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
         obtain ⟨q₁, q₂, q₃⟩ := Exec.rdwr z₁
         obtain ⟨τ₂, z₂, h₆, p₃, p₄⟩ := ih₂ τ₁ _ (q₃.trans h₁) p₂ p₁ (h₄.congr q₁ q₂)
           (fun n hn => (h₅ n hn).trans (congrFun (Exec.syms z₁) n).symm) y₂
-        exact ⟨τ₂, .loopNext z₁ ((eval_src (hfg.imp (·.1) (p₂.trans ·))).symm.trans hc') z₂, h₆,
+        exact ⟨τ₂, .loopNext z₁ ((eval_src (cond_src (fun h => (hm h).1) hfg p₂)).symm.trans hc') z₂, h₆,
           p₃.trans (funext fun m => congrArg W (by omega_using [])), p₄⟩
   | @call n b s s₁ s₂ s' t hc x hq ih =>
     intro j c' hr hfp lo a hlo ha hj hm
-    obtain ⟨i, b', b'', rfl, r, hb⟩ : ∃ i b' b'', c' = .call n b'' ∧ Recs go i b b' ∧
-        ((b'' = b' ∧ i = j) ∨ (plain b = true ∧ j + 1 < 1024 ∧ b'' = framedAs go b' ∧ i = j + 1)) := by
+    obtain ⟨b'', rfl, hR⟩ : ∃ b'', c' = .call n b'' ∧ SimR go j b b'' s₁ t lo a := by
+      rw [← (call_eq hc).2.2.1] at ha
       cases hr with
-      | call r => exact ⟨_, _, _, rfl, r, .inl ⟨rfl, rfl⟩⟩
-      | callRec hp hj r => exact ⟨_, _, _, rfl, r, .inr ⟨hp, hj, rfl, rfl⟩⟩
-    obtain ⟨t', k, h⟩ := (ih r hfp).fn (call_eq hc).2.2.1 (call_syms hc) hb (fun hg => by subst hg; exact r.tight) hlo ha hj hm
-    refine ⟨[] ++ t' ++ [], k, fun f g W V β hfg hβ => ?_⟩
-    obtain ⟨U, α, hα, h⟩ := h f g W V β hfg hβ
-    refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      | call r => exact ⟨_, rfl, recs_fn (fun hp => (ih r hfp).toR hlo ha hj hp) x r hfp (fun h => plain_call (hm h)) hlo ha hj⟩
+      | callRec hp hj' r => exact ⟨_, rfl, (ih r hfp).wrap hp (fun hg => r.tight hg hp) hlo ha hj'⟩
+    obtain ⟨t', k, h⟩ := hR.fn (call_eq hc).2.2.1 (call_syms hc)
+    refine ⟨[] ++ t' ++ [], k, fun f g W V β hfg hβ hT => ?_⟩
+    obtain ⟨U, α, hα, hT', h⟩ := h f g W V β hfg hβ hT
+    refine ⟨U, α, hα, hT', fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
     generalize ht : List.map Leak.addr (isa.callAddrs s) ++ t ++ List.map Leak.addr (isa.retAddrs s₂) = t₀ at e
     cases e with
     | call hc' y hq' =>
@@ -1332,20 +1521,19 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
     intro j c' hr hfp lo a hlo ha hj hm
     cases hr with
     | @frame _ _ _ b' _ r =>
-      simp only [plain, Bool.false_eq_true, false_or] at hm ⊢
-      subst hm
+      obtain rfl : j = 0 := Classical.byContradiction fun h => by cases hm h
       obtain rfl : a = s.sp := BitVec.eq_of_toNat_eq ha
       have hd := (Recs.frame (i := i) (k := k₀) r).depth_le
       have h₀ : Sim₀ (.frame i b k₀) (.frame i b' k₀) s ((addrs i s).map .addr ++ t ++ (addrs k₀ s₂).map .addr) := by
         rcases hfp with hfp | ⟨c, rfl, rfl, rfl, hc⟩
-        · exact Sim₀.frame (j := k₀) (s₂ := s₂) hp hfp.1 hfp.2.1.push x (ih r hfp.2.2.2).same
+        · exact Sim₀.frame (j := k₀) (s₂ := s₂) hp hfp.1 hfp.2.1.push x (ih r hfp.2.2.2.1).same
         · cases r with
           | seq r₁ r₂ => cases r₁; exact Sim₀.framed (fun e => hc e r₂) (.frame hp x hq)
       obtain ⟨t', k, h⟩ := h₀ lo hlo
-      refine ⟨t', k, fun f g W V β hfg hβ => ?_⟩
-      subst hfg
+      refine ⟨t', k, fun f g W V β hfg hβ hT => ?_⟩
+      obtain rfl := hfg rfl
       obtain ⟨U, α, hα, h⟩ := h f W V β hβ
-      refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+      refine ⟨U, α, hα, fun _ x h₁ h₂ => absurd h₂ (Nat.not_lt.mpr h₁), fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
       have hself : τ.src s.sp f α U = τ.gh α U := by rw [← h₁, ← h₂]; exact src_self τ α U
       rw [hself] at e
       obtain ⟨τ', e', rfl, h₆⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ e
@@ -1356,22 +1544,24 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
       rw [← h₁, ← (Exec.rdwr e').2.2, ← h₇]; exact (src_self τ' β V).symm
   | @icall i n b nx s s₁ s₂ s' t hi hc x hq ih =>
     intro j c' hr hfp lo a hlo ha hj hm
-    obtain ⟨i₀, b', b'', nx', rfl, r, hb⟩ : ∃ i₀ b' b'' nx', c' = .icall i n b'' nx' ∧ Recs go i₀ b b' ∧
-        ((b'' = b' ∧ i₀ = j) ∨ (plain b = true ∧ j + 1 < 1024 ∧ b'' = framedAs go b' ∧ i₀ = j + 1)) := by
+    have hm := fun h => plain_icall (hm h)
+    obtain ⟨b'', nx', rfl, hR⟩ : ∃ b'' nx', c' = .icall i n b'' nx' ∧ SimR go j b b'' s₁ t lo a := by
+      rw [← (call_eq hc).2.2.1] at ha
       cases hr with
-      | icall r _ => exact ⟨_, _, _, _, rfl, r, .inl ⟨rfl, rfl⟩⟩
-      | icallRec hp hj r _ => exact ⟨_, _, _, _, rfl, r, .inr ⟨hp, hj, rfl, rfl⟩⟩
+      | icall r _ =>
+        have hlo := Nat.le_trans (Nat.add_le_add_left (Nat.mul_le_mul_left 16 (Nat.le_max_left _ _)) lo) hlo
+        exact ⟨_, _, rfl, recs_fn (fun hp => (ih r hfp.1).toR hlo ha hj hp) x r hfp.1 (fun h => (hm h).2.1) hlo ha hj⟩
+      | icallRec hp hj' r _ =>
+        have hlo := Nat.le_trans (Nat.add_le_add_left (Nat.mul_le_mul_left 16 (Nat.le_max_left _ _)) lo) hlo
+        exact ⟨_, _, rfl, (ih r hfp.1).wrap hp (fun hg => r.tight hg hp) hlo ha hj'⟩
     obtain ⟨r₀, rfl⟩ := blr_of_icall hi
-    simp only [Code.aarch64Depth] at hlo
-    simp only [plain, Bool.and_eq_true] at hm ⊢
-    obtain ⟨t', k, h⟩ := (ih r hfp.1).fn (call_eq hc).2.2.1 (call_syms hc) hb (fun hg => by subst hg; exact r.tight) (lo := lo)
-      (by omega_using [hlo]) ha hj (hm.imp_left (·.1.2))
-    refine ⟨.addr (isa.fnAddr s n) :: ([] ++ t' ++ []), k, fun f g W V β hfg hβ => ?_⟩
-    obtain ⟨U, α, hα, h⟩ := h f g W V β (hfg.imp_left (·.1.2)) hβ
-    refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+    obtain ⟨t', k, h⟩ := hR.fn (call_eq hc).2.2.1 (call_syms hc)
+    refine ⟨.addr (isa.fnAddr s n) :: ([] ++ t' ++ []), k, fun f g W V β hfg hβ hT => ?_⟩
+    obtain ⟨U, α, hα, hT', h⟩ := h f g W V β hfg hβ hT
+    refine ⟨U, α, hα, hT', fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
     have hn : isa.fnAddr s n = isa.fnAddr τ n := h₅ n (List.mem_cons_self ..)
     obtain ⟨v, u, hi', ht, hcase⟩ := icall_inv e
-    rw [icall_src (hfg.imp (·.1.1) (h₂.trans ·))] at hi'
+    rw [icall_src (cond_src (fun h => (hm h).1) hfg h₂)] at hi'
     have hv : isa.fnAddr s n = v := by cases ht; rfl
     have ht : [] ++ t ++ [] = u := by cases ht; rfl
     rw [List.nil_append, List.append_nil] at ht
@@ -1393,17 +1583,16 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
     obtain ⟨n₂', b₂', x₂', rfl⟩ : ∃ n₂' b₂' x₂', nx' = .icall i n₂' b₂' x₂' := by cases r <;> exact ⟨_, _, _, rfl⟩
     obtain ⟨r₀, rfl⟩ := blr_of_icall hi
     rw [Code.aarch64Depth] at hlo
-    rw [plain, Bool.and_eq_true, Bool.and_eq_true] at hm
-    obtain ⟨t', k, ih⟩ := ih r hfp.2 lo a (by omega_using [hlo]) ha hj (hm.imp_left (·.2))
-    refine ⟨t', k, fun f g W V β hfg hβ => ?_⟩
-    rw [plain, Bool.and_eq_true, Bool.and_eq_true] at hfg
-    obtain ⟨U, α, hα, ih⟩ := ih f g W V β (hfg.imp_left (·.2)) hβ
-    refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+    have hm := fun h => plain_icall (hm h)
+    obtain ⟨t', k, ih⟩ := ih r hfp.2 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).2.2)
+    refine ⟨t', k, fun f g W V β hfg hβ hT => ?_⟩
+    obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
+    refine ⟨U, α, hα, hT', fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
     have hn : isa.fnAddr s n = isa.fnAddr τ n := h₅ n (List.mem_cons_self ..)
     obtain ⟨v₀, u₀, hi₀, ht₀, -⟩ := icall_inv x
     rw [hi] at hi₀; cases hi₀
     obtain ⟨v, u, hi', ht, hcase⟩ := icall_inv e
-    rw [icall_src (hfg.imp (·.1.1) (h₂.trans ·))] at hi'
+    rw [icall_src (cond_src (fun h => (hm h).1) hfg h₂)] at hi'
     rw [ht₀] at ht
     obtain rfl : a₀ = v := by cases ht; rfl
     rcases hcase with ⟨hv, -⟩ | ⟨-, -, -, -, -, y⟩
@@ -1435,7 +1624,7 @@ theorem fpIdle_of {go : Bool} : ∀ {c : Prog isa}, c.fpSafe isa.KeepsFp isa.set
     · rw [Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff] at hn
       have hb := h.2.2.2
       rw [hn.1.1] at hb
-      exact .inl ⟨hn.1.2, (h.2.2.1 hn.1.1).1, (h.2.2.1 hn.1.1).2, fpIdle_of hb hn.2⟩
+      exact .inl ⟨hn.1.2, (h.2.2.1 hn.1.1).1, (h.2.2.1 hn.1.1).2, fpIdle_of hb hn.2, hn.1.1⟩
   | .icall _ _ _ _, h, hn => by
     rw [recordsOk, Bool.and_eq_true] at hn
     exact ⟨fpIdle_of h.2.1 hn.1, fpIdle_of h.2.2 hn.2⟩
@@ -1459,50 +1648,50 @@ theorem framedAs_fpSafe (go : Bool) {b : Prog isa} (hb : b.fpSafe isa.KeepsFp is
   · exact ⟨rfl, rfl, fun _ => ⟨keepsFp_strLrPre _, keepsFp_ldrLrPost _⟩, rfl, rfl, fun h => (Bool.noConfusion h),
       ⟨rfl, fun _ h => by cases h⟩, hb⟩
 
+/-- A load of an argument leaves the frame pointer as it does from further away. -/
+theorem shiftI_keepsFp {i : Instr} (h : isa.KeepsFp i) (j : Nat) : isa.KeepsFp (shiftI j i) := by
+  cases i
+  case ldrSp t off =>
+    refine ⟨fun s s' e => ?_, fun _ _ e => (by cases e), fun _ _ _ e => (by cases e)⟩
+    simp only [shiftI, isa, reduceExec] at e
+    split at e <;> [rename_i ho; cases e]
+    obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp e
+    refine (h.exec { s with sp := s.sp + BitVec.ofNat 64 (16 * j) }
+      ({ s with sp := s.sp + BitVec.ofNat 64 (16 * j) }.write .x t (v.setWidth 64)) ?_ :)
+    simp only [isa, reduceExec]
+    rw [ite_eq_left (show off % 8 = 0 ∧ off < 32768 by omega_using [ho])]
+    have hv : s.load (s.sp + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 off) 8 = some v := by
+      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_comm (16 * j)]; exact hv
+    exact Option.map_eq_some_iff.mpr ⟨v, hv, rfl⟩
+  all_goals exact h
+
 /-- Frame records in functions called keep `FpSafe.sets`. -/
-theorem Recs.fpSafe {go : Bool} {j : Nat} {c c' : Prog isa} (h : Recs go j c c') : ∀ {first : Bool}, (plain c = true ∨ j = 0) →
+theorem Recs.fpSafe {go : Bool} {j : Nat} {c c' : Prog isa} (h : Recs go j c c') : ∀ {first : Bool},
     c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp first → c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp first := by
   induction h with
   | @block j is =>
-    rintro first (hp | rfl) h
-    · rw [shifted_eq]
-      have hk : ∀ i ∈ is, isa.KeepsFp (shiftI j i) := fun i hi => keepsFp (arg_fp (List.all_eq_true.mp hp i hi) j)
-      cases is with
-      | nil => exact h
-      | cons i is =>
-        refine ⟨?_, fun k hk' => ?_⟩
-        · have h := h.1
-          split at h
-          · next hf =>
-            simp only [hf, ite_true]
-            cases i <;> first | exact h | (cases h; done)
-          · next hf => simp only [hf]; exact hk i (List.mem_cons_self ..)
-        · obtain ⟨i', hi', rfl⟩ := List.mem_map.mp hk'
-          exact hk i' (List.mem_cons_of_mem _ hi')
-    · exact h
-  | seq _ _ ih₁ ih₂ =>
-    intro _ hp h
-    simp only [plain, Bool.and_eq_true] at hp
-    exact ⟨ih₁ (hp.imp_left (·.1)) h.1, ih₂ (hp.imp_left (·.2)) h.2⟩
-  | ite _ _ ih₁ ih₂ =>
-    intro _ hp h
-    simp only [plain, Bool.and_eq_true] at hp
-    exact ⟨h.1, ih₁ (hp.imp_left (·.1.2)) h.2.1, ih₂ (hp.imp_left (·.2)) h.2.2⟩
-  | loop _ ih =>
-    intro _ hp h
-    simp only [plain, Bool.and_eq_true] at hp
-    exact ⟨h.1, ih (hp.imp_left (·.2)) h.2⟩
-  | call _ ih => exact fun hp h => ⟨h.1, ih hp h.2⟩
-  | callRec hb _ _ ih => exact fun _ h => ⟨h.1, framedAs_fpSafe go (ih (.inl hb) h.2)⟩
-  | frame _ ih => exact fun hp h => ⟨h.1, h.2.1, h.2.2.1, ih (hp.imp_left (fun h => by cases h)) h.2.2.2⟩
-  | icall _ _ ih₁ ih₂ =>
-    intro _ hp h
-    simp only [plain, Bool.and_eq_true] at hp
-    exact ⟨h.1, ih₁ (hp.imp_left (·.1.2)) h.2.1, ih₂ (hp.imp_left (·.2)) h.2.2⟩
-  | icallRec hb _ _ _ ih₁ ih₂ =>
-    intro _ hp h
-    simp only [plain, Bool.and_eq_true] at hp
-    exact ⟨h.1, framedAs_fpSafe go (ih₁ (.inl hb) h.2.1), ih₂ (hp.imp_left (·.2)) h.2.2⟩
+    intro first h
+    rw [shifted_eq]
+    cases is with
+    | nil => exact h
+    | cons i is =>
+      refine ⟨?_, fun k hk' => ?_⟩
+      · have h := h.1
+        split at h
+        · next hf =>
+          simp only [hf, ite_true]
+          cases i <;> first | exact h | (cases h; done)
+        · next hf => simp only [hf]; exact shiftI_keepsFp h j
+      · obtain ⟨i', hi', rfl⟩ := List.mem_map.mp hk'
+        exact shiftI_keepsFp (h.2 i' hi') j
+  | seq _ _ ih₁ ih₂ => exact fun h => ⟨ih₁ h.1, ih₂ h.2⟩
+  | ite _ _ ih₁ ih₂ => exact fun h => ⟨h.1, ih₁ h.2.1, ih₂ h.2.2⟩
+  | loop _ ih => exact fun h => ⟨h.1, ih h.2⟩
+  | call _ ih => exact fun h => ⟨h.1, ih h.2⟩
+  | callRec _ _ _ ih => exact fun h => ⟨h.1, framedAs_fpSafe go (ih h.2)⟩
+  | frame _ ih => exact fun h => ⟨h.1, h.2.1, h.2.2.1, ih h.2.2.2⟩
+  | icall _ _ ih₁ ih₂ => exact fun h => ⟨h.1, ih₁ h.2.1, ih₂ h.2.2⟩
+  | icallRec _ _ _ _ ih₁ ih₂ => exact fun h => ⟨h.1, framedAs_fpSafe go (ih₁ h.2.1), ih₂ h.2.2⟩
 
 /-- What a run of `c` says of `c'`, for `c` whose frame pointer is idle or
 that saves a frame record around such code. -/
@@ -1544,15 +1733,15 @@ theorem Sim₀.ret {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim₀
   exact ⟨U, α, hα, fun τ σ' h₁ h₂ _ h₃ h₄ h₅ e _ => h τ σ' h₁ h₂ h₃ h₄ h₅ e⟩
 
 /-- `plain` code run with a frame record of its own. -/
-theorem Sim.own {go : Bool} {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim 1 c c' σ₀ t) (hp : plain c = true)
+theorem Sim.own {go : Bool} {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim go 1 c c' σ₀ t) (hp : plain c go = true)
     (ht : go = true → tight c' = true) : Sim₁ c (framedAs go c') σ₀ t := by
   intro lo hlo
   obtain ⟨t', k, h⟩ := h.wrap (j := 0) hp ht hlo rfl (by decide)
   refine ⟨t', k, fun f r W V β hβ => ?_⟩
-  obtain ⟨U, α, hα, h⟩ := h f f r W V β hβ
+  obtain ⟨U, α, hα, -, h⟩ := h f f r W V β (fun _ => rfl) hβ fun _ x h₁ h₂ => absurd h₂ (Nat.not_lt.mpr h₁)
   refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr => ?_⟩
   rw [← src_self, h₁, h₂] at e
-  obtain ⟨τ', e', rfl, h₇, h₈, -⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr
+  obtain ⟨τ', e', rfl, h₇, h₈⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr
   refine ⟨τ', e', ?_, h₇⟩
   rw [← h₁, ← (Exec.rdwr e').2.2, ← h₈]; exact src_self τ' β V
 
@@ -2287,7 +2476,7 @@ theorem recordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) sig 
     VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb := by
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
   have := recordCalls_depth₁ (skip := skip) d c
-  exact Recs.recorded ((recordCalls_recs (go := false) d c).fpSafe (.inr rfl) h.fpSafe.sets)
+  exact Recs.recorded ((recordCalls_recs (go := false) d c).fpSafe h.fpSafe.sets)
     (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret)
     (fun hl hN hs => hA.ghostOkT hl hN ht hs) hl h (tablesCall_pub hc.2) (Nat.le_add_right _ _) (by omega_using [this, hc]) hsat
 
@@ -2307,20 +2496,20 @@ theorem goRecordedIn (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedS
   have hr := recordCalls_recs (j := 0) (skip := skip) (go := true) d c
   have hd := recordCalls_depth (j := 0) (skip := skip) (go := true) d c
   rw [show recUnits true = 2 from rfl] at hd
-  exact Recs.recorded (hr.fpSafe (.inr rfl) h.fpSafe.sets) (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret)
+  exact Recs.recorded (hr.fpSafe h.fpSafe.sets) (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret)
     (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (Nat.le_add_right _ _)
     (by omega_using [hd, hc]) hsat
 
 /-- The function whose code is `c`, which has no frame of its own, is verified in
 a frame of Go's, with one too in the functions it calls that call others. -/
 theorem goRecorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
-    (hc : recordable stack c = true) (hp : plain c = true) (hsat : ∃ s, (K (stack + 32 * d + 32)).pre s) :
+    (hc : recordable stack c = true) (hp : plain c true = true) (hsat : ∃ s, (K (stack + 32 * d + 32)).pre s) :
     VerifiedScrubbed target (goFramed (recordCalls d c skip true 1)) (K (stack + 32 * d + 32)) rb := by
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
   have hr := recordCalls_recs (j := 1) (skip := skip) (go := true) d c
   have hd := recordCalls_depth (j := 1) (skip := skip) (go := true) d c
-  refine Recs.recorded (framedAs_fpSafe true (hr.fpSafe (.inl hp) h.fpSafe.sets))
-    (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).own (go := true) hp fun _ => hr.tight hp)
+  refine Recs.recorded (framedAs_fpSafe true (hr.fpSafe h.fpSafe.sets))
+    (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).own (go := true) hp fun h => hr.tight h hp)
     (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (by omega_using []) ?_ hsat
   have : recUnits true = 2 := rfl
   rw [this] at hd
@@ -2336,7 +2525,7 @@ theorem ownRecordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) s
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
   have hr := recordCalls_recs (j := 1) (skip := skip) (go := false) d c
   have hd := recordCalls_depth (j := 1) (skip := skip) (go := false) d c
-  refine Recs.recorded (framedAs_fpSafe false (hr.fpSafe (.inl hp) h.fpSafe.sets))
+  refine Recs.recorded (framedAs_fpSafe false (hr.fpSafe h.fpSafe.sets))
     (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).own (go := false) hp fun h => nomatch h)
     (fun hl hN hs => hA.ghostOkT hl hN ht hs) hl h (tablesCall_pub hc.2) (by omega_using []) ?_ hsat
   have : recUnits false = 1 := rfl
@@ -2460,7 +2649,7 @@ theorem framed_recs (hB : FrameAbi A) (hG : Ghosts A sig) (hl : LocalContract A 
       (hsat.imp fun s hs => hB.preMono hk (by omega_using []) hs)
   have := recordCalls_depth₁ (skip := skip) d c
   have hr : Recs false 0 (framed c) (framed (recordCalls d c skip)) := .frame (.seq (.block _) (recordCalls_recs (skip := skip) d c))
-  refine Recs.recorded (hr.fpSafe (.inr rfl) h.fpSafe.sets)
+  refine Recs.recorded (hr.fpSafe h.fpSafe.sets)
     (fun e => (Sim₀.framed (fun e => Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets.2.2.2.2 hn)) e).ret)
     hG hl h hy (by omega_using []) ?_ hsat
   rw [depth_framed]
@@ -2586,17 +2775,17 @@ theorem recordable_scrubOfC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hs 
 
 /-- Code with its cleanup, the registers cleared by a call, uses its stack pointer as the code does,
 when it has no stack to clear. -/
-theorem plain_scrubOfC {c : Prog isa} (hp : plain c = true)
-    (hr : (retFix rb).all (fun i => plainI i || argI i) = true := by decide) : plain (scrubAllC 0 rb cl c) = true := by
+theorem plain_scrubOfC {go : Bool} {c : Prog isa} (hp : plain c go = true)
+    (hr : (retFix rb).all (fun i => plainI i || argI i) = true := by decide) : plain (scrubAllC 0 rb cl c) go = true := by
   have hh : ∀ his : List VReg, (clearHis his).all (fun i => plainI i || argI i) = true := fun his =>
     List.all_eq_true.mpr fun i hi => by obtain ⟨v, -, rfl⟩ := List.mem_map.mp hi; rfl
-  have hc : plain (clearsCall cl.his) = true := by
+  have hc : plain (clearsCall cl.his) go = true := by
     unfold clearsCall
     split
-    · decide +kernel
-    · show (true && (plain clearRegs && (true && (clearHis cl.his).all _))) = true
-      rw [hh]; decide +kernel
-  show ((plain c && plain (clearsCall cl.his)) && (retFix rb).all _) = true
+    · clear hp; revert go; decide +kernel
+    · show (true && (plain clearRegs go && (true && (clearHis cl.his).all _))) = true
+      rw [hh]; clear hp hh; revert go; decide +kernel
+  show ((plain c go && plain (clearsCall cl.his) go) && (retFix rb).all _) = true
   rw [hp, hc, hr]; rfl
 
 /-- `recordable_scrubOfC` for `4080 < W < 8176` bytes of stack. -/

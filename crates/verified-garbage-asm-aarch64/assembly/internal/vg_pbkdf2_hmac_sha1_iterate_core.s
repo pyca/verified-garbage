@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_sha1_iterate_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add w2, w2, #0
 	str x19, [x4, #112]
 	str x20, [x4, #120]
@@ -57,7 +59,7 @@ vg_pbkdf2_hmac_sha1_iterate_core:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	ldr x16, [sp, #1152]
+	ldr x16, [sp, #1168]
 	blr x16
 	ldr w9, [x19, #0]
 	rev w9, w9
@@ -88,7 +90,7 @@ vg_pbkdf2_hmac_sha1_iterate_core:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	ldr x16, [sp, #1152]
+	ldr x16, [sp, #1168]
 	blr x16
 	ldr w9, [x19, #0]
 	rev w9, w9
@@ -135,5 +137,6 @@ vg_pbkdf2_hmac_sha1_iterate_core:
 	ldr x23, [x20, #144]
 	ldr x24, [x20, #152]
 	ldr x20, [x20, #120]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

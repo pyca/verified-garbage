@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.Pbkdf2.Generic
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.GetElem
@@ -134,5 +135,12 @@ theorem pbkdf2PostOut_local : ∀ vs m m₁ m₂ r, vs.length = (pbkdf2Sig.words
   dsimp only [Curry.apply, pbkdf2Post, ArgWord.ofRaw] at h ⊢
   rw [bytesAt_congr ho]
   exact h
+
+/-- PBKDF2's contract reads the memory only within the buffers. -/
+theorem pbkdf2_local {M : ISA} (A : Abi M) (I : Spec.Hmac.Instance) :
+    LocalContract A pbkdf2Sig fun n => I.pbkdf2Contract A n :=
+  ⟨_, _, _, none, fun _ => rfl, fun vs m m' hl ha h => pbkdf2Pre_local I.S _ vs m m' hl ha.1 h,
+    fun vs m m' m₁ r hl ha _ _ h => pbkdf2Post_local I.S _ vs m m' m₁ r hl ha.1 h,
+    fun vs m m₁ m₂ r hl ha _ h => pbkdf2PostOut_local I.S _ vs m m₁ m₂ r hl ha h, fun _ h => nomatch h⟩
 
 end VG.Proof.Pbkdf2

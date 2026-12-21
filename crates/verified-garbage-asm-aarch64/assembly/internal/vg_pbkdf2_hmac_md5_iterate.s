@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_md5_iterate:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add w2, w2, #0
 	str x19, [x4, #64]
 	str x20, [x4, #72]
@@ -108,5 +110,6 @@ vg_pbkdf2_hmac_md5_iterate:
 	ldr x23, [x20, #96]
 	ldr x24, [x20, #104]
 	ldr x20, [x20, #72]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

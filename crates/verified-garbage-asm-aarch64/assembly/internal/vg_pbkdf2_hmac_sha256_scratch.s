@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_sha256_scratch:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x10, x4, #0
 	add x4, x7, #0
 	str x19, [x4, #832]
@@ -149,5 +151,6 @@ vg_pbkdf2_hmac_sha256_scratch:
 	ldr x24, [x23, #864]
 	ldr x30, [x23, #872]
 	ldr x23, [x23, #880]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_sha256_init_any_scratch:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #832]
 	str x20, [x4, #840]
 	str x21, [x4, #848]
@@ -57,5 +59,6 @@ vg_hmac_sha256_init_any_scratch:
 	ldr x24, [x23, #864]
 	ldr x30, [x23, #872]
 	ldr x23, [x23, #880]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -51,31 +51,23 @@ def sign.body (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN 
     (coreC : Prog isa) (hs : List Hash) : Prog isa :=
   scrubOfC 640 32 (signCode (cfg E big sh tries coreN coreC hs))
 
-/-- HMAC's `init_scratch` functions, which save no frame record yet: every function
-that calls one has to call the same code. -/
-def hmacInits : List String :=
-  ["md5", "sha1", "sha224", "sha256", "sha384", "sha512", "sha512_224", "sha512_256"].flatMap fun h =>
-    ["", "_sha2", "_sha512"].map fun v => s!"vg_hmac_{h}_init_scratch{v}"
-
 /-- `vg_ecdsa_<curve>_sign` as emitted, with its frame record and those of
 the functions it calls, `d` nested in one another. -/
 def sign (E : Impl.Ecdsa.AArch64.Cfg) (big : Bool) (sh tries : Nat) (coreN : String)
     (coreC : Prog isa) (hs : List Hash) (d : Nat := 3) : Prog isa :=
-  Frame.AArch64.framed (Frame.AArch64.recordCalls d (sign.body E big sh tries coreN coreC hs) (skip := hmacInits))
+  Frame.AArch64.framed (Frame.AArch64.recordCalls d (sign.body E big sh tries coreN coreC hs))
 
 /-- `vg_ecdsa_p256_sign`, with the tables of `hs`. -/
 def p256 (hs : List Hash) : Prog isa :=
   sign Impl.P256.HCombW.combCfg false 0 8
     "vg_ecdsa_p256_sign_k" Impl.P256.HCombW.sign hs
 
-/-- `vg_ecdsa_p384_sign`, with the tables of `hs`. The functions it calls
-save no record, as Go's functions call them too. -/
+/-- `vg_ecdsa_p384_sign`, with the tables of `hs`. -/
 def p384 (hs : List Hash) : Prog isa :=
   sign Impl.Ecdsa.AArch64.p384 false 0 8
     "vg_ecdsa_p384_sign_k" Impl.Ecdsa.AArch64.signP384 hs
 
-/-- `vg_ecdsa_p521_sign`, with the tables of `hs`. The functions it calls
-save no record, as Go's functions call them too. -/
+/-- `vg_ecdsa_p521_sign`, with the tables of `hs`. -/
 def p521 (hs : List Hash) : Prog isa :=
   sign Impl.Ecdsa.AArch64.p521 true 7 8
     "vg_ecdsa_p521_sign_k" Impl.Ecdsa.AArch64.signP521 hs

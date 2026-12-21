@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_sha384_iterate_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add w2, w2, #0
 	str x19, [x4, #640]
 	str x20, [x4, #648]
@@ -66,7 +68,7 @@ vg_pbkdf2_hmac_sha384_iterate_core:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	ldr x16, [sp, #3440]
+	ldr x16, [sp, #3456]
 	blr x16
 	ldr x9, [x19, #0]
 	rev x9, x9
@@ -110,7 +112,7 @@ vg_pbkdf2_hmac_sha384_iterate_core:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	ldr x16, [sp, #3440]
+	ldr x16, [sp, #3456]
 	blr x16
 	ldr x9, [x19, #0]
 	rev x9, x9
@@ -176,5 +178,6 @@ vg_pbkdf2_hmac_sha384_iterate_core:
 	ldr x23, [x20, #672]
 	ldr x24, [x20, #680]
 	ldr x20, [x20, #648]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
