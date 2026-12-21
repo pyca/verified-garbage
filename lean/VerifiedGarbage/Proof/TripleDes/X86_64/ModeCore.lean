@@ -188,7 +188,7 @@ theorem roundStep_ok (s : State)
       s'.mem.readW (countAddr s') 64 = BitVec.ofNat 64 (n - 1) ∧
       isa.eval .ne s' = some (decide (n ≠ 1)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ q ∈ [Reg.rsi, .rdx, .rsp], s'.gpr q = s.gpr q) ∧
+      (∀ q ∈ [Reg.rdx, .rsp], s'.gpr q = s.gpr q) ∧
       Frame [roundRegion s] s.mem s'.mem := by
   obtain ⟨s₁, run₁, left₁, right₁, rd₁, wr₁, keep₁, frame₁⟩ :=
     roundBody_ok s l r k hl hr hk hok hread hsep
@@ -316,7 +316,7 @@ structure LoopInv (keys : DesSchedule) (direction : Direction) (base : Addr)
   step : s.mem.readW (stepAddr s) 64 = stepVal direction
   rd : s.rd = origin.rd
   wr : s.wr = origin.wr
-  regs : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s.gpr q = origin.gpr q
+  regs : ∀ q ∈ [Reg.rdx, .rsp], s.gpr q = origin.gpr q
   frame : Frame [roundRegion origin] origin.mem s.mem
 
 structure LoopPost (keys : DesSchedule) (direction : Direction)
@@ -326,7 +326,7 @@ structure LoopPost (keys : DesSchedule) (direction : Direction)
   counter : s.mem.readW (countAddr s) 64 = 0
   rd : s.rd = origin.rd
   wr : s.wr = origin.wr
-  regs : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s.gpr q = origin.gpr q
+  regs : ∀ q ∈ [Reg.rdx, .rsp], s.gpr q = origin.gpr q
   frame : Frame [roundRegion origin] origin.mem s.mem
 
 theorem loopStep (keys : DesSchedule) (direction : Direction) (base : Addr)
@@ -402,7 +402,7 @@ theorem loopStep (keys : DesSchedule) (direction : Direction) (base : Addr)
   obtain hframe : Frame [roundRegion origin] origin.mem s'.mem := by
     rw [hwork] at frame
     exact hs.frame.trans frame
-  obtain hregs : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s'.gpr q = origin.gpr q :=
+  obtain hregs : ∀ q ∈ [Reg.rdx, .rsp], s'.gpr q = origin.gpr q :=
     fun q hq => (regs q hq).trans (hs.regs q hq)
   refine WP.of_runBlock ⟨s', run, ?_⟩
   by_cases hlast : n = 1
@@ -670,7 +670,7 @@ structure PassPost (keys : DesSchedule) (direction : Direction)
   right : s.gpr .r13 = (roundPrefix keys direction 16 v).1.setWidth 64
   rd : s.rd = origin.rd
   wr : s.wr = origin.wr
-  regs : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s.gpr q = origin.gpr q
+  regs : ∀ q ∈ [Reg.rdx, .rsp], s.gpr q = origin.gpr q
   frame : Frame [workRegion origin] origin.mem s.mem
   passes : s.mem.readW (passesAddr s) 64 = BitVec.ofNat 64 (n - 1)
   zf : isa.eval .ne s = some (decide (n ≠ 1))
@@ -924,7 +924,7 @@ theorem passPointer (base : Addr) (c : Nat) (d : Direction) :
 structure Stable (origin s : State) : Prop where
   rd : s.rd = origin.rd
   wr : s.wr = origin.wr
-  regs : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s.gpr q = origin.gpr q
+  regs : ∀ q ∈ [Reg.rdx, .rsp], s.gpr q = origin.gpr q
   frame : Frame [workRegion origin] origin.mem s.mem
 
 theorem Stable.trans {s t u : State} (hs : Stable s t) (ht : Stable t u) : Stable s u := by
@@ -1069,13 +1069,13 @@ namespace VG.Proof.TripleDes.X86_64
 open VG VG.X86_64 VG.Impl.TripleDes.X86_64
 
 theorem initial_raw_ok (s : State) :
-    ∃ s', runBlock isa (permuteCode Spec.TripleDes.ip 64 .rbx .rax .rbp) s = some s' ∧
+    ∃ s', runBlock isa (permuteCode Spec.TripleDes.ip 64 .rbx .rax .r8) s = some s' ∧
       s'.gpr .rbx = Spec.TripleDes.permute Spec.TripleDes.ip (s.gpr .rax) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
       (∀ r, ((instrs initialPermutation.lit).all fun op => op.dst != some r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, word, rd, wr, mem, regs⟩ := initial_ok s
-  have hcode : permuteCode Spec.TripleDes.ip 64 .rbx .rax .rbp =
+  have hcode : permuteCode Spec.TripleDes.ip 64 .rbx .rax .r8 =
       instrs initialPermutation.lit := congrArg instrs initialPermutation.lit_eq
   refine ⟨s', (congrArg (fun is => runBlock isa is s) hcode).trans run, ?_, rd, wr, mem, regs⟩
   exact word.trans ((BitVec.setWidth_eq _).trans
@@ -1095,13 +1095,13 @@ theorem final_ok (s : State) :
     VG.Proof.TripleDes.fp_bounds (instrs finalPermutation.lit) finalPermutation_check s
 
 theorem final_raw_ok (s : State) :
-    ∃ s', runBlock isa (permuteCode Spec.TripleDes.fp 64 .rbx .rax .rbp) s = some s' ∧
+    ∃ s', runBlock isa (permuteCode Spec.TripleDes.fp 64 .rbx .rax .r8) s = some s' ∧
       s'.gpr .rbx = Spec.TripleDes.permute Spec.TripleDes.fp (s.gpr .rax) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem ∧
       (∀ r, ((instrs finalPermutation.lit).all fun op => op.dst != some r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, word, rd, wr, mem, regs⟩ := final_ok s
-  have hcode : permuteCode Spec.TripleDes.fp 64 .rbx .rax .rbp =
+  have hcode : permuteCode Spec.TripleDes.fp 64 .rbx .rax .r8 =
       instrs finalPermutation.lit := congrArg instrs finalPermutation.lit_eq
   refine ⟨s', (congrArg (fun is => runBlock isa is s) hcode).trans run, ?_, rd, wr, mem, regs⟩
   exact word.trans ((BitVec.setWidth_eq _).trans
@@ -1182,14 +1182,14 @@ theorem runAppend_some (xs ys : List Instr) (s t u : State)
 
 theorem blockLoad_run (s s₁ s₂ s₃ : State)
     (h₁ : runBlock isa [.mov .rax (.mem (memOp .rsi 0)), .bswap .rax] s = some s₁)
-    (h₂ : runBlock isa (permuteCode Spec.TripleDes.ip 64 .rbx .rax .rbp) s₁ = some s₂)
+    (h₂ : runBlock isa (permuteCode Spec.TripleDes.ip 64 .rbx .rax .r8) s₁ = some s₂)
     (h₃ : runBlock isa [rr .r12 .rbx, .shift .shr .r12 32, .mov32 .r13 (.reg .rbx)] s₂ = some s₃) :
     runBlock isa blockLoad s = some s₃ := by
   have hhead := runAppend_some _ _ _ _ _ h₁ h₂
   have htail := runAppend_some _ _ _ _ _ hhead h₃
   have hcode : blockLoad =
       (([.mov .rax (.mem (memOp .rsi 0)), .bswap .rax] : List Instr) ++
-        permuteCode Spec.TripleDes.ip 64 .rbx .rax .rbp) ++
+        permuteCode Spec.TripleDes.ip 64 .rbx .rax .r8) ++
       [rr .r12 .rbx, .shift .shr .r12 32, .mov32 .r13 (.reg .rbx)] := rfl
   exact (congrArg (fun is => runBlock isa is s) hcode).trans htail
 
@@ -1218,10 +1218,10 @@ theorem blockLoad_ok (s : State)
   · exact right₃.trans (congrArg (fun x : BitVec 64 => (x.setWidth 32).setWidth 64) hword)
   · intro r hr
     have hdst : (instrs initialPermutation.lit).all
-        (fun op => op.dst == some Reg.rbx || op.dst == some Reg.rbp) = true := by
+        (fun op => op.dst == some Reg.rbx || op.dst == some Reg.r8) = true := by
       decide +kernel
-    have hneDst : r ≠ .rbx ∧ r ≠ .rbp := by
-      have hfinite : ∀ q ∈ [Reg.rdi, .rsi, .rdx, .rsp], q ≠ .rbx ∧ q ≠ .rbp := by decide
+    have hneDst : r ≠ .rbx ∧ r ≠ .r8 := by
+      have hfinite : ∀ q ∈ [Reg.rdi, .rsi, .rdx, .rsp], q ≠ .rbx ∧ q ≠ .r8 := by decide
       exact hfinite r hr
     have hno : (instrs initialPermutation.lit).all
         (fun op => op.dst != some r) = true := by
@@ -1505,14 +1505,14 @@ theorem storeTail_ok (s : State) :
 
 theorem blockStore_run (s s₁ s₂ s₃ : State)
     (h₁ : runBlock isa [rr .rax .r12, .shift .ror .rax 32, .alu .xor .rax (.reg .r13)] s = some s₁)
-    (h₂ : runBlock isa (permuteCode Spec.TripleDes.fp 64 .rbx .rax .rbp) s₁ = some s₂)
+    (h₂ : runBlock isa (permuteCode Spec.TripleDes.fp 64 .rbx .rax .r8) s₁ = some s₂)
     (h₃ : runBlock isa [.bswap .rbx, rr .rax .rbx] s₂ = some s₃) :
     runBlock isa blockStore s = some s₃ := by
   have hhead := runAppend_some _ _ _ _ _ h₁ h₂
   have htail := runAppend_some _ _ _ _ _ hhead h₃
   have hcode : blockStore =
       (([rr .rax .r12, .shift .ror .rax 32, .alu .xor .rax (.reg .r13)] : List Instr) ++
-        permuteCode Spec.TripleDes.fp 64 .rbx .rax .rbp) ++ [.bswap .rbx, rr .rax .rbx] := rfl
+        permuteCode Spec.TripleDes.fp 64 .rbx .rax .r8) ++ [.bswap .rbx, rr .rax .rbx] := rfl
   exact (congrArg (fun is => runBlock isa is s) hcode).trans htail
 
 theorem blockStore_ok (s : State) (l r : BitVec 32)
@@ -1532,9 +1532,9 @@ theorem blockStore_ok (s : State) (l r : BitVec 32)
   · exact word₃.trans (congrArg bswap64 (word₂.trans
       (congrArg (Spec.TripleDes.permute Spec.TripleDes.fp) hword)))
   · intro q hq
-    have hneq : ∀ q ∈ [Reg.rdi, .rsi, .rdx, .rsp], q ≠ .rax ∧ q ≠ .rbx ∧ q ≠ .rbp := by decide
+    have hneq : ∀ q ∈ [Reg.rdi, .rsi, .rdx, .rsp], q ≠ .rax ∧ q ≠ .rbx ∧ q ≠ .r8 := by decide
     have hdst : (instrs finalPermutation.lit).all
-        (fun op => op.dst == some Reg.rbx || op.dst == some Reg.rbp) = true := by decide +kernel
+        (fun op => op.dst == some Reg.rbx || op.dst == some Reg.r8) = true := by decide +kernel
     have hno : (instrs finalPermutation.lit).all (fun op => op.dst != some q) = true := by
       apply List.all_eq_true.mpr
       intro op hop
@@ -1574,18 +1574,18 @@ namespace VG.Proof.TripleDes.X86_64
 open VG VG.X86_64 VG.Impl.TripleDes.X86_64
 
 structure TailPost (original origin : State) (x : BitVec 64) (s : State) : Prop where
-  result : Spec.TripleDes.blockAt s.mem (origin.gpr .rsi) =
+  result : Spec.TripleDes.blockAt s.mem (original.gpr .rsi) =
     Spec.TripleDes.encodeBlock (Spec.TripleDes.permute Spec.TripleDes.fp x)
   saved : ∀ r ∈ savedRegs ++ [Reg.rdi], s.gpr r = original.gpr r
   rd : s.rd = origin.rd
   wr : s.wr = origin.wr
-  regs : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s.gpr q = origin.gpr q
-  frame : Frame [⟨origin.gpr .rsi, 8⟩] origin.mem s.mem
+  regs : ∀ q ∈ [Reg.rdx, .rsp], s.gpr q = origin.gpr q
+  frame : Frame [⟨original.gpr .rsi, 8⟩] origin.mem s.mem
 
 theorem blockTail_ok (original s : State) (x : BitVec 64)
     (hword : WordState x s) (hsaved : Saved original s)
     (hsavedRead : ∀ i < 7, InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 (8 * i)) 8)
-    (hwrite : InRegions s.wr (s.gpr .rsi) 8) :
+    (hwrite : InRegions s.wr (original.gpr .rsi) 8) :
     WP isa (.block (blockStore ++ blockRestore ++ ([.store (memOp .rsi 0) .rax] : List Instr)))
       s (TailPost original s x) := by
   obtain ⟨s₁, run₁, word₁, mem₁, rd₁, wr₁, regs₁⟩ :=
@@ -1606,31 +1606,32 @@ theorem blockTail_ok (original s : State) (x : BitVec 64)
   refine ⟨s₁, run₁, ?_⟩
   apply WP.mono (blockRestore_ok original s₁ saved₁ savedRead₁)
   intro s₂ hs₂
-  have hnonsaved : ∀ q ∈ [Reg.rax, .rsi, .rdx, .rsp], q ∉ savedRegs ++ [Reg.rdi] := by decide
+  have hnonsaved : ∀ q ∈ [Reg.rax, .rdx, .rsp], q ∉ savedRegs ++ [Reg.rdi] := by decide
   have hrax₂ : s₂.gpr .rax = bswap64 (Spec.TripleDes.permute Spec.TripleDes.fp x) :=
     (hs₂.2.reg .rax (hnonsaved .rax (by decide))).trans word
-  have hregs₂ : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s₂.gpr q = s.gpr q := by
+  have hregs₂ : ∀ q ∈ [Reg.rdx, .rsp], s₂.gpr q = s.gpr q := by
     intro q hq
-    have hkeep : ∀ r ∈ [Reg.rsi, .rdx, .rsp], r ∈ [Reg.rax, .rsi, .rdx, .rsp] ∧
+    have hkeep : ∀ r ∈ [Reg.rdx, .rsp], r ∈ [Reg.rax, .rdx, .rsp] ∧
       r ∈ [Reg.rdi, .rsi, .rdx, .rsp] := by decide
     exact (hs₂.2.reg q (hnonsaved q (hkeep q hq).1)).trans (regs₁ q (hkeep q hq).2)
+  have rsi₂ : s₂.gpr .rsi = original.gpr .rsi := hs₂.1 .rsi (by decide)
   have hwrite₂ : InRegions s₂.wr (s₂.gpr .rsi) 8 := by
-    rw [hs₂.2.wr, wr₁, hregs₂ .rsi (by decide)]
+    rw [hs₂.2.wr, wr₁, rsi₂]
     exact hwrite
   obtain ⟨s₃, run₃, mem₃, gpr₃, rd₃, wr₃⟩ := writeData_ok s₂ hwrite₂
   apply WP.of_runBlock
   refine ⟨s₃, run₃, ?_, ?_, rd₃.trans (hs₂.2.rd.trans rd₁),
     wr₃.trans (hs₂.2.wr.trans wr₁), ?_, ?_⟩
-  · rw [mem₃, hs₂.2.mem, mem₁, hregs₂ .rsi (by decide), hrax₂]
-    exact blockAt_writeW s.mem (s.gpr .rsi) (Spec.TripleDes.permute Spec.TripleDes.fp x)
+  · rw [mem₃, hs₂.2.mem, mem₁, rsi₂, hrax₂]
+    exact blockAt_writeW s.mem (original.gpr .rsi) (Spec.TripleDes.permute Spec.TripleDes.fp x)
   · intro r hr
     rw [gpr₃]
     exact hs₂.1 r hr
   · intro q hq
     rw [gpr₃]
     exact hregs₂ q hq
-  · rw [mem₃, hs₂.2.mem, mem₁, hregs₂ .rsi (by decide)]
-    exact countWrite_frame s.mem (s.gpr .rsi) (s₂.gpr .rax)
+  · rw [mem₃, hs₂.2.mem, mem₁, rsi₂]
+    exact countWrite_frame s.mem (original.gpr .rsi) (s₂.gpr .rax)
 
 end VG.Proof.TripleDes.X86_64
 
@@ -1682,25 +1683,26 @@ theorem block_ok (keys : Schedule) (base : Addr) (direction : Direction) (s : St
   apply WP.seq
   apply WP.mono (blockBody_ok (Spec.TripleDes.componentSchedule keys) base s₁ _ direction hs₁.ready hs₁.word)
   intro s₂ hs₂
-  have hregs₂ : ∀ q ∈ [Reg.rsi, .rdx, .rsp], s₂.gpr q = s.gpr q := by
+  have hregs₂ : ∀ q ∈ [Reg.rdx, .rsp], s₂.gpr q = s.gpr q := by
     intro q hq
-    have hkeep : ∀ r ∈ [Reg.rsi, .rdx, .rsp], r ∈ [Reg.rdi, .rsi, .rdx, .rsp] := by decide
+    have hkeep : ∀ r ∈ [Reg.rdx, .rsp], r ∈ [Reg.rdi, .rsi, .rdx, .rsp] := by decide
     exact (hs₂.2.2.regs q hq).trans (hs₁.regs q (hkeep q hq))
   have saved₂ := hs₁.saved.congr (hs₂.2.2.regs .rdx (by decide)) hs₂.2.2.frame
   have savedRead₂ : ∀ i < 7, InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .rdx + BitVec.ofNat 64 (8 * i)) 8 := by
     rw [hs₂.2.2.rd, hs₂.2.2.wr, hs₁.rd, hs₁.wr, hregs₂ .rdx (by decide)]
     exact hp.saveRead
-  have hwrite₂ : InRegions s₂.wr (s₂.gpr .rsi) 8 := by
-    rw [hs₂.2.2.wr, hs₁.wr, hregs₂ .rsi (by decide)]
+  have hwrite₂ : InRegions s₂.wr (s.gpr .rsi) 8 := by
+    rw [hs₂.2.2.wr, hs₁.wr]
     exact hwrite
   apply WP.mono (blockTail_ok s s₂ _ hs₂.1 saved₂ savedRead₂ hwrite₂)
   intro s₃ hs₃
   refine ⟨?_, hs₃.saved, hs₃.rd.trans (hs₂.2.2.rd.trans hs₁.rd),
     hs₃.wr.trans (hs₂.2.2.wr.trans hs₁.wr),
-    fun q hq => (hs₃.regs q hq).trans (hregs₂ q hq), ?_⟩
-  · have hresult := hs₃.result
-    rw [hregs₂ .rsi (by decide)] at hresult
-    exact hresult.trans (blockResult_core keys direction _)
+    fun q hq => ?_, ?_⟩
+  · exact hs₃.result.trans (blockResult_core keys direction _)
+  · rcases List.mem_cons.mp hq with rfl | hq
+    · exact hs₃.saved .rsi (by decide)
+    · exact (hs₃.regs q hq).trans (hregs₂ q hq)
   · have hf₁ : Frame (blockRegions s) s.mem s₁.mem := hs₁.frame.sub (by
       intro r hr
       obtain rfl := List.mem_singleton.mp hr
@@ -1716,7 +1718,6 @@ theorem block_ok (keys : Schedule) (base : Addr) (direction : Direction) (s : St
     have hf₃ : Frame (blockRegions s) s₂.mem s₃.mem := hs₃.frame.sub (by
       intro r hr
       obtain rfl := List.mem_singleton.mp hr
-      rw [hregs₂ .rsi (by decide)]
       exact ⟨⟨s.gpr .rsi, 8⟩, by simp [blockRegions], fun _ h => h⟩)
     exact hf₁.trans (hf₂.trans hf₃)
 
@@ -1980,6 +1981,7 @@ def dirCoreSpec (d : Direction) : BlockSpec (dirCore d) where
     by simp only [dirCore]; decide, by simp only [dirCore]; decide, by simp only [dirCore]; decide⟩
   keyRegs_ok := by simp only [dirCore]; decide
   regs_ok := by simp only [dirCore, Modes.X86_64.regsOk]; decide
+  fp := by cases d <;> exact ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr _ hf := keyArgs_congr h hr hrd hwr hf
   ready_frame h hf hd _ _ := readyAt_frame h hf hd
   prepare_wp := prepare_wp d

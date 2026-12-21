@@ -12,6 +12,8 @@ allocates on the stack.
 
 * The scratch buffer moves to `r9`, `n` to `r8` and the data pointer to
   `rdx`; the callee-saved registers are saved, the masks set.
+* The S-box writes `r8`, so the count is in `xmm14` while the key setup and
+  the rounds run (`parked`).
 * The round keys are bitsliced into the table at slot 128, in the order the
   rounds use them: `rk₀ … rk₃₁` for encryption, `rk₃₁ … rk₀` for decryption
   (§7.2). Decryption then runs the same rounds as encryption.
@@ -75,10 +77,10 @@ def crypt16 : Prog isa := .seq (.block toBs) (.seq (rounds .enc) (.block fromBs)
 Each group of up to sixteen blocks is copied to the tail buffer, transformed
 there and copied back. -/
 
-/-- Copy `rcx` blocks from `rax` to `rbx` (through `rbp`). -/
+/-- Copy `rcx` blocks from `rax` to `rbx` (through `r10`). -/
 def copyBlocks : Prog isa :=
-  .loop (.block [.mov .rbp (.mem (at_ .rax 0)), .store (at_ .rbx 0) .rbp,
-      .mov .rbp (.mem (at_ .rax 8)), .store (at_ .rbx 8) .rbp,
+  .loop (.block [.mov .r10 (.mem (at_ .rax 0)), .store (at_ .rbx 0) .r10,
+      .mov .r10 (.mem (at_ .rax 8)), .store (at_ .rbx 8) .r10,
       .alu .add .rax (.imm 16), .alu .add .rbx (.imm 16), .alu .sub .rcx (.imm 1)]) .ne
 
 /-- `rcx := min(r8, 16)`, the blocks of this group. -/
@@ -97,12 +99,12 @@ def advance : Prog isa :=
     (.ite .b (.block [.alu .sub .r8 (.reg .r8)]) (.block [.alu .add .rdx (.imm 256), .alu .sub .r8 (.imm 16)]))
 
 /-- Sixteen blocks, or the last one to fifteen (and none left: ZF set). -/
-def groupWith (crypt : Prog isa) : Prog isa := .seq copyIn (.seq crypt (.seq copyOut advance))
+def groupWith (crypt : Prog isa) : Prog isa := .seq copyIn (.seq (parked .xmm14 .r8 crypt) (.seq copyOut advance))
 
 /-- The whole function: the table, then the groups. -/
 def ecbWith (crypt : Prog isa) (dir : Dir) : Prog isa :=
   .seq (.block ([movR sb .rcx, movR .r8 .rdx, movR .rdx .rsi] ++ saveRegs ++ setMasks keyMasks))
-    (.seq (keys dir)
+    (.seq (parked .xmm14 .r8 (keys dir))
       (.seq (.block [.alu .test .r8 (.reg .r8)])
         (.seq (.ite .e (.block []) (.loop (groupWith crypt) .ne)) (.block restoreRegs))))
 

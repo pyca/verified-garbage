@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Inline
 public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Sm4.X86_64.Lit
@@ -197,15 +199,15 @@ theorem quads_spec (d : Dir) (sch : Spec.Sm4.Schedule) (blk : Spec.Sm4.Block) :
   · simp only [Proof.Sm4.blockFn, specDir, Spec.Sm4.encryptBlock, Proof.Sm4.crypt_eq]; rfl
   · simp only [Proof.Sm4.blockFn, specDir, Spec.Sm4.decryptBlock, Proof.Sm4.crypt_eq]; rfl
 
-theorem saveRegs_eq : saveRegs = (List.range 6).map fun i => st (savedSlot + i) (sreg i) := rfl
+theorem saveRegs_eq : saveRegs = (List.range 5).map fun i => st (savedSlot + i) (sreg i) := rfl
 
-theorem restoreRegs_eq : restoreRegs = (List.range 6).map fun i => movS (sreg i) (savedSlot + i) := rfl
+theorem restoreRegs_eq : restoreRegs = (List.range 5).map fun i => movS (sreg i) (savedSlot + i) := rfl
 
 /-- The registers' saves write their slots alone. -/
 theorem save_saved {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b) :
     ∃ s', runBlock isa saveRegs s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨wordAddr b savedSlot, 48⟩] s.mem s'.mem := by
-  obtain ⟨s', e', v', f', g', rd', wr'⟩ := Proof.Modes.X86_64.stores_ok savedSlot sreg 6 s hb
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨wordAddr b savedSlot, 40⟩] s.mem s'.mem := by
+  obtain ⟨s', e', v', f', g', rd', wr'⟩ := Proof.Modes.X86_64.stores_ok savedSlot sreg 5 s hb
     (fun i hi => ⟨_, hw, by
       rw [wordAddr]; exact VG.Offset.contains_base b (by rw [savedSlot_eq, slots_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)⟩)
     (by rw [savedSlot_eq]; omega_arith)
@@ -214,9 +216,9 @@ theorem save_saved {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) �
 /-- The registers' restores read their slots. -/
 theorem restore_loads {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b)
     (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 6, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s', e', v', o', m', rd', wr'⟩ := Proof.Modes.X86_64.loads_ok savedSlot sreg 6 s hb
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 5, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 5, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain ⟨s', e', v', o', m', rd', wr'⟩ := Proof.Modes.X86_64.loads_ok savedSlot sreg 5 s hb
     (fun i _ => (sreg_ne i).1) (by decide)
     (fun i hi => ⟨_, List.mem_append_right _ hw, by
       rw [wordAddr]; exact VG.Offset.contains_base b (by rw [savedSlot_eq, slots_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)⟩)
@@ -228,9 +230,9 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .rdi, 8 * slots⟩ : Reg
     (fitB : (s₀.gpr .rdi).toNat + 8 * slots ≤ 2 ^ 64) {k : Spec.Sm4.Schedule} {d : Dir}
     (hr : ReadyAt d s₀.mem (s₀.gpr .rdi) k)
     (hst : Region.Disjoint (below (s₀.gpr .rsp) 8) ⟨s₀.gpr .rdi, 8 * slots⟩) :
-    WP isa cryptPrepared s₀ fun s' => (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa cryptPrepared s₀ fun s' => (∀ i < 5, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.gpr .rsp = s₀.gpr .rsp ∧ s'.gpr sb = s₀.gpr .rdi ∧ ReadyAt d s'.mem (s₀.gpr .rdi) k ∧
-      Frame [⟨s₀.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s₀.gpr .rdi) savedSlot, 48⟩, below (s₀.gpr .rsp) 8]
+      Frame [⟨s₀.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s₀.gpr .rdi) savedSlot, 40⟩, below (s₀.gpr .rsp) 8]
         s₀.mem s'.mem ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧
       ∀ j < 16, Spec.Sm4.blockAt s'.mem (s₀.gpr .rdi + BitVec.ofNat 64 (8 * tailSlot + 16 * j)) =
@@ -292,7 +294,7 @@ theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .rdi, 8 * slots⟩ : Reg
     · exact VG.Offset.disjoint_base b (by rw [tableSlot_eq]; omega_arith) (by rw [tableSlot_eq]; omega_arith)
     · exact dS (by rw [tableSlot_eq, slots_eq]; omega_arith) _ (List.mem_singleton_self _)
   · rw [m₅]
-    have l₂ : Frame [⟨b, 8 * tableSlot⟩, ⟨wordAddr b savedSlot, 48⟩, below (s₀.gpr .rsp) 8] s₀.mem s₃.mem := by
+    have l₂ : Frame [⟨b, 8 * tableSlot⟩, ⟨wordAddr b savedSlot, 40⟩, below (s₀.gpr .rsp) 8] s₀.mem s₃.mem := by
       rw [m₃, ← m₁]
       exact f₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
     refine l₂.trans (f₄.sub fun r hr => ?_)
@@ -401,19 +403,20 @@ theorem mask_byte {m m' : Mem} {B : Addr} {k k' : Spec.Sm4.Schedule} {d d' : Dir
   rw [hm, hm]
 
 /-- The callee-saved registers, from those the body restores and `rsp`. -/
-theorem helperGpr_of {s s' : State} (h₁ : ∀ i < 6, s'.gpr (sreg i) = s.gpr (sreg i))
-    (h₂ : s'.gpr .rsp = s.gpr .rsp) (h₃ : s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64) :
+theorem helperGpr_of {s s' : State} (h₁ : ∀ i < 5, s'.gpr (sreg i) = s.gpr (sreg i))
+    (h₂ : s'.gpr .rsp = s.gpr .rsp)
+    (hfp : s'.gpr .rbp = s.gpr .rbp) (h₃ : s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64) :
     gprPreserved s s' := by
   refine ⟨fun r hr => ?_, h₃⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact h₁ 0 (by omega_using [])
-  · exact h₁ 1 (by omega_using [])
+  · exact hfp
   · exact h₂
+  · exact h₁ 1 (by omega_using [])
   · exact h₁ 2 (by omega_using [])
   · exact h₁ 3 (by omega_using [])
   · exact h₁ 4 (by omega_using [])
-  · exact h₁ 5 (by omega_using [])
 
 theorem crypt_correct (s : State) (hs : cryptX86_64.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptX86_64.post s s' := by
@@ -429,10 +432,10 @@ theorem crypt_correct (s : State) (hs : cryptX86_64.pre s) :
   have he' := exec_widen hwr hl he
   have hfit := fitW
   rw [slots_eq] at hl
-  have hF' : Frame [⟨s.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s.gpr .rdi) savedSlot, 48⟩, below (s.gpr .rsp) 8]
+  have hF' : Frame [⟨s.gpr .rdi, 8 * tableSlot⟩, ⟨wordAddr (s.gpr .rdi) savedSlot, 40⟩, below (s.gpr .rsp) 8]
     s.mem s'.mem := hF
   refine ⟨t, s'.withRegions s.rd s.wr, he', abiPreserved_of_exec (c := cryptPrepared) (by lit_decide) he'
-    (helperGpr_of h₁ hrsp ?_), fun k d hk => ?_, fun i hi hout => ?_⟩
+    (helperGpr_of h₁ hrsp (Exec.fp (by lit_decide) he') ?_), fun k d hk => ?_, fun i hi hout => ?_⟩
   · refine hF'.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl

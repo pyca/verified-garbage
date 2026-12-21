@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Modes.X86_64.KeepIv
 public import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
 meta import VerifiedGarbage.Proof.Camellia.X86_64.SharedLit
 import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
@@ -130,7 +131,7 @@ theorem cbcEncryptChained_wp {s₀ : State} (hp : cbcEncX86_64.pre s₀) :
         rcases hr with rfl | rfl
         · exact dTS
         · exact dTD⟩
-    ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide), Modes.X86_64.keepsIv_of_scal (by lit_decide)⟩
+    ⟨Modes.X86_64.keepsIv_of_ivSafe (by lit_decide), Modes.X86_64.keepsIv_of_ivSafe (by lit_decide)⟩
     (hstk := .inr ⟨hst, fun w hw => by
       rw [hwr] at hw
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw

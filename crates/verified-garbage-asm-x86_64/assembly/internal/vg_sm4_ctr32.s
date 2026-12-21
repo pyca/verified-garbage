@@ -11,11 +11,10 @@ vg_sm4_ctr32:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+3136], rbx
-	mov QWORD PTR [r9+3144], rbp
-	mov QWORD PTR [r9+3152], r12
-	mov QWORD PTR [r9+3160], r13
-	mov QWORD PTR [r9+3168], r14
-	mov QWORD PTR [r9+3176], r15
+	mov QWORD PTR [r9+3144], r12
+	mov QWORD PTR [r9+3152], r13
+	mov QWORD PTR [r9+3160], r14
+	mov QWORD PTR [r9+3168], r15
 	mov rax, QWORD PTR [rsi]
 	bswap rax
 	mov rbx, QWORD PTR [rsi+8]
@@ -40,7 +39,9 @@ vg_sm4_ctr32:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+400], r14
+	movq xmm14, r8
 	call {vg_sm4_table_encrypt}
+	movq r8, xmm14
 	test r8, r8
 	je 20f
 21:
@@ -224,9 +225,11 @@ vg_sm4_ctr32:
 	add rbx, rcx
 	mov QWORD PTR [r9+3184], rax
 	mov QWORD PTR [r9+3192], rbx
+	movq xmm14, r8
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
+	movq r8, xmm14
 	mov rcx, 16
 	cmp r8, 16
 	jb 22f
@@ -239,12 +242,12 @@ vg_sm4_ctr32:
 	mov rbx, rdx
 	mov r10, rcx
 24:
-	mov rbp, QWORD PTR [rax]
-	xor rbp, QWORD PTR [rbx]
-	mov QWORD PTR [rbx], rbp
-	mov rbp, QWORD PTR [rax+8]
-	xor rbp, QWORD PTR [rbx+8]
-	mov QWORD PTR [rbx+8], rbp
+	mov r11, QWORD PTR [rax]
+	xor r11, QWORD PTR [rbx]
+	mov QWORD PTR [rbx], r11
+	mov r11, QWORD PTR [rax+8]
+	xor r11, QWORD PTR [rbx+8]
+	mov QWORD PTR [rbx+8], r11
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
@@ -254,11 +257,10 @@ vg_sm4_ctr32:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r9+3136]
-	mov rbp, QWORD PTR [r9+3144]
-	mov r12, QWORD PTR [r9+3152]
-	mov r13, QWORD PTR [r9+3160]
-	mov r14, QWORD PTR [r9+3168]
-	mov r15, QWORD PTR [r9+3176]
+	mov r12, QWORD PTR [r9+3144]
+	mov r13, QWORD PTR [r9+3152]
+	mov r14, QWORD PTR [r9+3160]
+	mov r15, QWORD PTR [r9+3168]
 	add rsp, 3208
 	ret
 	.p2align 6

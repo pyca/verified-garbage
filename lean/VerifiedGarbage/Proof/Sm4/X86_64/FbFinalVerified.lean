@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
 meta import VerifiedGarbage.Proof.Sm4.X86_64.SharedLit
+import VerifiedGarbage.Proof.Modes.X86_64.KeepIv
 import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 public import VerifiedGarbage.Proof.Sm4.X86_64.ModeCore
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
@@ -144,7 +145,7 @@ theorem fb_wp' (mo : Impl.Modes.FbMode) {s₀ : State} (hp : fbPre blkLen s₀) 
     ⟨s₀.gpr .rdi, rfl, rfl, by rw [hrd]; simp, fitK, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dKS, hst, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dTS⟩
-    ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide), Modes.X86_64.keepsIv_of_scal (by lit_decide)⟩
+    ⟨Modes.X86_64.keepsIv_of_ivSafe (by lit_decide), Modes.X86_64.keepsIv_of_ivSafe (by lit_decide)⟩
     (hstk := .inr ⟨hst, fun w hw => by
       rw [hwr] at hw
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -400,7 +401,7 @@ theorem fbFinal_wp' (mo : Impl.Modes.FbMode) {s₀ : State} (hp : fbPre finalLen
     ⟨s₀.gpr .rdi, rfl, rfl, by rw [hrd]; simp, fitK, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dKS, hst, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dTS⟩
-    ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide), Modes.X86_64.keepsIv_of_scal (by lit_decide)⟩
+    ⟨Modes.X86_64.keepsIv_of_ivSafe (by lit_decide), Modes.X86_64.keepsIv_of_ivSafe (by lit_decide)⟩
     (hstk := .inr ⟨hst, fun w hw => by
       rw [hwr] at hw
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hw

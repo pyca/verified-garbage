@@ -64,6 +64,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
 meta import VerifiedGarbage.Proof.Modes.X86_64.Ctr
 meta import VerifiedGarbage.Proof.Modes.X86_64.CbcGroup
 public import VerifiedGarbage.Spec.TripleDes.Cbc
+import VerifiedGarbage.Proof.Modes.X86_64.KeepFp
 import VerifiedGarbage.Spec.Weierstrass
 meta import VerifiedGarbage.Spec.TripleDes.Cbc
 meta import VerifiedGarbage.Spec.Weierstrass
@@ -253,16 +254,16 @@ theorem cfb8Block_wp (cs : BlockSpec c) (enc : Bool) {s₀ : State} {m₀ : Mem}
   obtain ⟨s₁a, e₁a, ax₁a, o₁a, m₁a, rd₁a, wr₁a, x₁a⟩ := movqR_ok s .rax Core.ivX
   obtain ax₁ : s₁a.gpr .rax = P := by rw [ax₁a, px, extract_zero_append]
   refine WP.seq (WP.block_append (WP.of_runBlock ⟨s₁a, e₁a, WP.mono_syms (WP.vecKeep
-    (c := .block ((List.range c.bw).flatMap (copyW .rbp sb .rax (8 * c.buf) 0)))
+    (c := .block ((List.range c.bw).flatMap (copyW .r11 sb .rax (8 * c.buf) 0)))
     (flatMap_scal (copyW_scal _ _ _ _ _) _) (copyN_wp (k := c.bw)
-    (t := .rbp) (rd := sb) (rs := .rax) (od := 8 * c.buf) (os := 0) (P := T) (Q := P)
+    (t := .r11) (rd := sb) (rs := .rax) (od := 8 * c.buf) (os := 0) (P := T) (Q := P)
     ⟨by rw [o₁a _ (by decide), hi.base], by rw [ax₁]; simp, by decide, by decide,
       fun w hw => by rw [wr₁a, addr_add]; exact inS (by simp only [Core.ctrSlots]; omega_arith),
       fun w hw => by rw [rd₁a, wr₁a]; exact inRd ⟨_, hwP, VG.Offset.contains_base P (by omega_arith) (by omega_arith)⟩,
       dTP, by omega_arith⟩)) fun s₁ ⟨h₁, x₁, _⟩ sy₁ => ?_⟩))
   obtain mem₁ : s₁.mem = over s.mem T (8 * c.bw) fun i => s.mem (P + BitVec.ofNat 64 i) := by rw [h₁.mem, m₁a]
   obtain f₁ : Frame [⟨T, 8 * c.bw⟩] s.mem s₁.mem := by rw [mem₁]; exact over_frame _ _ _ _
-  obtain g₁ : ∀ x, x ≠ .rax → x ≠ .rbp → s₁.gpr x = s.gpr x := fun x h1 h2 => by rw [h₁.regs x h2, o₁a x h1]
+  obtain g₁ : ∀ x, x ≠ .rax → x ≠ .r11 → s₁.gpr x = s.gpr x := fun x h1 h2 => by rw [h₁.regs x h2, o₁a x h1]
   obtain base₁ : s₁.gpr sb = B := by rw [g₁ _ (by decide) (by decide), hi.base]
   obtain ready₁ : cs.Ready s₁ B k := cs.ready_frame hi.ready f₁ (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact .inr subTbuf)
@@ -326,7 +327,7 @@ theorem cfb8Block_wp (cs : BlockSpec c) (enc : Bool) {s₀ : State} {m₀ : Mem}
     rw [ax₃, A₂, T₂]; rfl
   rw [oK _ (by decide), cj, mK] at P₄
   rw [mK] at f₄
-  obtain g₄ : ∀ x, x ≠ .rcx → x ≠ .rbp → s₄.gpr x = s₃.gpr x := fun x h1 h2 => by rw [g₄s x h2, oK x h1]
+  obtain g₄ : ∀ x, x ≠ .rcx → x ≠ .r11 → s₄.gpr x = s₃.gpr x := fun x h1 h2 => by rw [g₄s x h2, oK x h1]
   obtain rd₄ : s₄.rd = s₃.rd := by rw [rd₄s, rdK]
   obtain wr₄ : s₄.wr = s₃.wr := by rw [wr₄s, wrK]
   -- On to the next byte.
@@ -336,7 +337,7 @@ theorem cfb8Block_wp (cs : BlockSpec c) (enc : Bool) {s₀ : State} {m₀ : Mem}
     rw [Core.cfb8Next, show ([.alu .add c.dataReg (.imm 1), .alu .sub c.leftReg (.imm 1)] : List Instr) =
       [.alu .add c.dataReg (.imm 1)] ++ [.alu .sub c.leftReg (.imm 1)] from rfl, runBlock_app, e₅a, Option.bind_some,
       e₅], ?_⟩
-  obtain keep₅ : ∀ x, x ≠ .rax → x ≠ .rbp → x ≠ .rcx → x ≠ c.dataReg → x ≠ c.leftReg → s₅.gpr x = s₂.gpr x :=
+  obtain keep₅ : ∀ x, x ≠ .rax → x ≠ .r11 → x ≠ .rcx → x ≠ c.dataReg → x ≠ c.leftReg → s₅.gpr x = s₂.gpr x :=
     fun x h1 h2 h3 h4 h5 => by rw [o₅ x h5, o₅a x h4, g₄ x h3 h2, g₃ x h1 h2]
   obtain left₄ : s₅a.gpr c.leftReg = BitVec.ofNat 64 (n - j) := by
     rw [o₅a _ (Ne.symm hdl), g₄ _ lc lbp, g₃ _ la lbp, lr₂, g₁ _ la lbp, hi.leftR]
@@ -499,6 +500,7 @@ theorem cfb8_wp (cs : BlockSpec c) (enc : Bool) {r : CtrRegs} (hr : RegsOk r) (h
       bytesAt s'.mem P (8 * c.bw) = cfb8In enc (cs.cipher k) s₀.mem D (bytesAt s₀.mem P (8 * c.bw)) n ∧
       Frame ([⟨B, 8 * c.ctrSlots⟩, ⟨D, n⟩, ⟨P, 8 * c.bw⟩] ++ stkList c (s₀.gpr .rsp)) s₀.mem s'.mem ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr := by
+  refine WP.of_fp (cfb8_noFp cs.regs_ok cs.fp enc r) ?_
   have hL := cs.layout
   have hsm := hL.small
   have hroom := hL.room
@@ -536,7 +538,7 @@ theorem cfb8_wp (cs : BlockSpec c) (enc : Bool) {r : CtrRegs} (hr : RegsOk r) (h
     exact fE.sub fun x hx => ⟨S, List.mem_singleton_self _, by
       simp only [List.mem_singleton] at hx; subst hx; exact subMode⟩
   let sv : Nat → BitVec 64 := fun i => s₀.gpr (Core.savedRegs.getD i .rbx)
-  obtain svA : ∀ i < 6, sA.mem.readW (wordAddr B (c.slots + i)) 64 = sv i := fun i hi => by
+  obtain svA : ∀ i < 5, sA.mem.readW (wordAddr B (c.slots + i)) 64 = sv i := fun i hi => by
     rw [mA, mS, svE i hi]
   obtain xA : sA.xmm Core.ivX = (0 : BitVec 64) ++ P := by
     rw [runBlock_vec rfl eA, xS, gE _ hr.ctr.1, hP]
@@ -564,7 +566,7 @@ theorem cfb8_wp (cs : BlockSpec c) (enc : Bool) {r : CtrRegs} (hr : RegsOk r) (h
     congr 1
     rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff]
     exact ⟨fun h => by rw [← hn, h]; rfl, fun h => BitVec.eq_of_toNat_eq (by rw [hn, h]; rfl)⟩
-  obtain sv₅ : ∀ i < 6, s₅.mem.readW (wordAddr B (c.slots + i)) 64 = sv i := fun i hi => by
+  obtain sv₅ : ∀ i < 5, s₅.mem.readW (wordAddr B (c.slots + i)) 64 = sv i := fun i hi => by
     rw [mem₅, ← svA i hi]
     exact f₄.readW (Region.contains_self _ _)
       (hstk.coreFrame_disj (slotCore i (by omega_using [hi])) ⟨_, hs.wr, slotIn i (by omega_using [hi])⟩) (by decide)
@@ -606,29 +608,29 @@ theorem cfb8_wp (cs : BlockSpec c) (enc : Bool) {r : CtrRegs} (hr : RegsOk r) (h
     · rw [left₅, Nat.sub_zero, ← hn]; simp
     · rw [ite_eq_right (Nat.not_lt_zero _)]; exact m₅D q hq
   -- The exit.
-  obtain hsv7 : ∀ i < 6, s₆.mem.readW (wordAddr B (c.slots + i)) 64 = sv i := fun i hi => by
+  obtain hsv7 : ∀ i < 5, s₆.mem.readW (wordAddr B (c.slots + i)) 64 = sv i := fun i hi => by
     rw [d₆.saved i (by omega_using [hi]), sv₅ i hi]
   obtain rd₆ : s₆.rd = s₀.rd := by rw [d₆.rd, rd₅']
   obtain wr₆ : s₆.wr = s₀.wr := by rw [d₆.wr, wr₅']
-  obtain hsv : ∀ i < 6, Core.savedRegs.getD i .rbx ≠ sb := by decide
-  obtain hinj : ∀ i < 6, ∀ j < 6, Core.savedRegs.getD i .rbx = Core.savedRegs.getD j .rbx → i = j := by decide
-  obtain ⟨s₈, e₈, v₈, o₈, m₈, rd₈, wr₈⟩ := loads_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 6 s₆
+  obtain hsv : ∀ i < 5, Core.savedRegs.getD i .rbx ≠ sb := by decide
+  obtain hinj : ∀ i < 5, ∀ j < 5, Core.savedRegs.getD i .rbx = Core.savedRegs.getD j .rbx → i = j := by decide
+  obtain ⟨s₈, e₈, v₈, o₈, m₈, rd₈, wr₈⟩ := loads_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 5 s₆
     d₆.base hsv hinj (fun i hi' => by
       rw [rd₆, wr₆]
       exact inRd (inS (by simp only [Core.ctrSlots]; omega_using [hroom, hi'])))
-  refine WP.of_runBlock ⟨s₈, e₈, fun x hx => ?_, ?_, ?_, ?_, by rw [rd₈, rd₆], by rw [wr₈, wr₆]⟩
+  refine WP.of_runBlock ⟨s₈, e₈, fun hbp => ⟨fun x hx => ?_, ?_, ?_, ?_, by rw [rd₈, rd₆], by rw [wr₈, wr₆]⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hx
-    obtain hsaved : ∀ i < 6, s₈.gpr (Core.savedRegs.getD i .rbx) = s₀.gpr (Core.savedRegs.getD i .rbx) :=
+    obtain hsaved : ∀ i < 5, s₈.gpr (Core.savedRegs.getD i .rbx) = s₀.gpr (Core.savedRegs.getD i .rbx) :=
       fun i hi' => by
         rw [v₈ i hi', hsv7 i (by omega_using [hi'])]
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hbp
     · rw [o₈ _ (fun i hi' => by revert i; decide), d₆.rsp, rsp₅]
+    · exact hsaved 1 (by decide)
     · exact hsaved 2 (by decide)
     · exact hsaved 3 (by decide)
     · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
   · rw [m₈]
     apply List.ext_getElem (by simp [bytesAt])
     intro q h1 _

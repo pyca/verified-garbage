@@ -38,8 +38,8 @@ operands. The loop counts are public.
 
 Each block is loaded into `r8`–`r11` (one 16-bit word each, a byte at a time), run through
 the eight rounds (unrolled) and the output transformation, and stored;
-`rbx` holds a round's `t₀`, and `rbp` counts the blocks left. `rbx` and
-`rbp` are saved in the scratch buffer (two quadwords, on the stack) and
+`rbx` holds a round's `t₀`, and `r14` counts the blocks left. `rbx` and
+`r14` are saved in the scratch buffer (two quadwords, on the stack) and
 restored. Subkeys are read with 64-bit loads at their own offsets, of which
 the code uses the low 16 bits (or, for the last three, shifts).
 
@@ -199,8 +199,8 @@ def cryptBlock : List Instr :=
 def ecb : Prog isa :=
   .seq (.block [.alu .test .rdx (.reg .rdx)])
     (.ite .e (.block [])
-      (.seq (.block [.store (at_ .rcx 0) .rbx, .store (at_ .rcx 8) .rbp, .mov .rbp (.reg .rdx)])
-        (.seq (.loop (.block (cryptBlock ++ ([.alu .add .rsi (.imm 8), .alu .sub .rbp (.imm 1)] : List Instr))) .ne)
-          (.block [.mov .rbx (.mem (at_ .rcx 0)), .mov .rbp (.mem (at_ .rcx 8))]))))
+      (.seq (.block [.store (at_ .rcx 0) .rbx, .store (at_ .rcx 8) .r14, .mov .r14 (.reg .rdx)])
+        (.seq (.loop (.block (cryptBlock ++ ([.alu .add .rsi (.imm 8), .alu .sub .r14 (.imm 1)] : List Instr))) .ne)
+          (.block [.mov .rbx (.mem (at_ .rcx 0)), .mov .r14 (.mem (at_ .rcx 8))]))))
 
 end VG.Impl.Idea.X86_64

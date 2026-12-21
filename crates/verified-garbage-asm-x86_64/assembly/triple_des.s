@@ -10,11 +10,10 @@ vg_triple_des_expand_key:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
-	mov QWORD PTR [rcx+16], r12
-	mov QWORD PTR [rcx+24], r13
-	mov QWORD PTR [rcx+32], r14
-	mov QWORD PTR [rcx+40], r15
+	mov QWORD PTR [rcx+8], r12
+	mov QWORD PTR [rcx+16], r13
+	mov QWORD PTR [rcx+24], r14
+	mov QWORD PTR [rcx+32], r15
 	mov rax, QWORD PTR [rdi]
 	bswap rax
 	mov r15, rdx
@@ -68,11 +67,10 @@ vg_triple_des_expand_key:
 	mov QWORD PTR [rdx+376], rax
 21:
 	mov rbx, QWORD PTR [rcx]
-	mov rbp, QWORD PTR [rcx+8]
-	mov r12, QWORD PTR [rcx+16]
-	mov r13, QWORD PTR [rcx+24]
-	mov r14, QWORD PTR [rcx+32]
-	mov r15, QWORD PTR [rcx+40]
+	mov r12, QWORD PTR [rcx+8]
+	mov r13, QWORD PTR [rcx+16]
+	mov r14, QWORD PTR [rcx+24]
+	mov r15, QWORD PTR [rcx+32]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0

@@ -43,7 +43,8 @@ def crypt8Call : Prog isa := .call "vg_camellia_crypt8" crypt8
 def core (d : Dir) : Impl.Modes.X86_64.Core :=
   { dirCore d with
     prepare := .seq (.block (setMasks layerMasks ++ ([.alu .cmp .rsi (.imm 18)] : List Instr)))
-      (.ite .e (.seq (keysCall d 3) (.block [.movImm64 .rdi 18])) (.seq (keysCall d 4) (.block [.movImm64 .rdi 24]))) }
+      (parked .xmm14 .r8 (.ite .e (.seq (keysCall d 3) (.block [.movImm64 .rdi 18]))
+        (.seq (keysCall d 4) (.block [.movImm64 .rdi 24])))) }
 
 /-- ECB's group, calling the rounds. -/
 def group : Prog isa :=
@@ -53,7 +54,7 @@ def group : Prog isa :=
 def ecb (d : Dir) : Prog isa :=
   .seq (.block ([movR .r9 .r8, movR .r8 .rcx] ++ saveRegs ++ setMasks layerMasks ++
     ([.alu .cmp .rsi (.imm 18)] : List Instr)))
-    (.seq (.ite .e (keysCall d 3) (keysCall d 4))
+    (.seq (parked .xmm14 .r8 (.ite .e (keysCall d 3) (keysCall d 4)))
       (.seq (.block [.alu .test .r8 (.reg .r8)])
         (.seq (.ite .e (.block []) (.loop group .ne)) (.block restoreRegs))))
 
@@ -112,7 +113,7 @@ def pair (w : String → Prog isa → Prog isa) : Prog isa :=
 def kaKb (w : String → Prog isa → Prog isa) : Prog isa :=
   .seq (.block (copyWords wSlot klSlot ++ xorWords wSlot krSlot ++ ([.movImm64 .r8 3, movR .rdi sb,
       .alu .add .rdi (.imm (BitVec.ofNat 32 (8 * wSlot)))] : List Instr)))
-    (.loop (.seq (pair w)
+    (.loop (.seq (parked .xmm14 .r8 (pair w))
       (.seq (.block [.alu .cmp .r8 (.imm 2)])
         (.seq (.ite .ae
           (.seq (.block [.alu .cmp .r8 (.imm 3)])

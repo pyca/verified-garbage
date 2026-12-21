@@ -29,6 +29,8 @@ public import VerifiedGarbage.Spec.Sm4.OfbFinal
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TaintSum
@@ -105,11 +107,11 @@ open VG.Proof.Sm4 (specDir ecbX86_64)
 /-- Resaving the values already in the save slots leaves memory unchanged. -/
 private theorem saved_frame_eq {sRef : State} {b : Addr} {m m' : Mem}
     (h : Saved sRef b m) (h' : Saved sRef b m')
-    (hf : Frame [⟨wordAddr b savedSlot, 48⟩] m m') : m' = m := by
+    (hf : Frame [⟨wordAddr b savedSlot, 40⟩] m m') : m' = m := by
   funext x
-  by_cases hx : (⟨wordAddr b savedSlot, 48⟩ : Region).Contains x 1
+  by_cases hx : (⟨wordAddr b savedSlot, 40⟩ : Region).Contains x 1
   · let o := (x - wordAddr b savedSlot).toNat
-    have ho : o < 48 := by simp only [Region.Contains] at hx; omega_using [hx]
+    have ho : o < 40 := by simp only [Region.Contains] at hx; omega_using [hx]
     have hx' : x = wordAddr b savedSlot + BitVec.ofNat 64 o := by
       rw [show BitVec.ofNat 64 o = x - wordAddr b savedSlot from (BitVec.ofNat_toNat 64 _).trans (BitVec.setWidth_eq _)]
       rw [BitVec.add_comm, BitVec.sub_add_cancel]
@@ -167,7 +169,7 @@ private theorem cryptShared_wp : CryptCorrect cryptShared := by
     rw [v₄, State.callEntry_gpr _ (by decide), o₃ _ (by decide), v₂, o₁ sb (fun i _ => (sreg_ne i).1.symm)]
   obtain ⟨s₅, e₅, sv₅, g₅, rd₅, wr₅, f₅⟩ := save_saved (b := b)
     (by rw [wr₄, State.callEntry_wr, wr₃, wr₂, wr₁]; exact hw) b₄
-  have orig₄ : ∀ i < 6, s₄.gpr (sreg i) = sRef.gpr (sreg i) := fun i hi => by
+  have orig₄ : ∀ i < 5, s₄.gpr (sreg i) = sRef.gpr (sreg i) := fun i hi => by
     rw [o₄ _ (sreg_ne i).1, State.callEntry_gpr _ (hrsp_sreg i), o₃ _ (by unfold sreg; split <;> decide),
       o₂ _ (by unfold sreg; split <;> decide), v₁ i hi]
   have mem₄ : s₄.mem = c₃.mem := m₄
@@ -213,7 +215,7 @@ private theorem cryptShared_wp : CryptCorrect cryptShared := by
         (VG.Offset.sub_base b (by rw [savedSlot_eq, slots_eq]; omega_using [hi]))).symm
   obtain ⟨s₈, e₈, -, o₈, m₈, rd₈, wr₈⟩ := restore_loads (b := b)
     (by rw [c₇.wr, wr₆, wr₅, wr₄, State.callEntry_wr, wr₃, wr₂, wr₁]; exact hw) b₇ sv₇
-  have noSaved : ∀ r, r ∉ sboxWrites → ∀ i < 6, r ≠ sreg i := by
+  have noSaved : ∀ r, r ∉ sboxWrites → ∀ i < 5, r ≠ sreg i := by
     intro r hr i _ he; subst r
     exact hr (by unfold sreg; split <;> decide)
   have rsp₈ : s₈.gpr .rsp = s.gpr .rsp - 8 := by
@@ -320,7 +322,7 @@ theorem ecb_framed (dir : Dir) :
 
 private theorem ecbShared_correct (dir : Dir) (s : State) (hs : (ecbX86_64 dir).pre s) :
     ∃ t s', Exec isa (ecbShared dir) s t s' ∧ abiPreserved s s' ∧ (ecbX86_64 dir).post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := ecbWith_wp cryptShared cryptShared_wp dir hs
+  obtain ⟨t, s', he, hg, hp⟩ := ecbWith_wp cryptShared cryptShared_wp (by lit_decide) (by cases dir <;> lit_decide) hs
   exact ⟨t, s', he, abiPreserved_of_exec (by cases dir <;> lit_decide) he hg, hp⟩
 
 private theorem ecbShared_ct (dir : Dir) :

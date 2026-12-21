@@ -22,7 +22,7 @@ namespace VG.Impl.TripleDes.X86_64.Key
 
 open VG.X86_64 VG.Impl.TripleDes.X86_64
 
-def savedRegs : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+def savedRegs : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
 def save : List Instr :=
   savedRegs.zipIdx.map fun (r, i) => .store (memOp .rcx (8 * i)) r
@@ -56,13 +56,13 @@ def rotation : Prog isa :=
 
 def storeRound : List Instr :=
   [rr .rax .r12, .shift .ror .rax 36, .alu .xor .rax (.reg .r13)] ++
-    permuteCode Spec.TripleDes.pc2 56 .rbx .rax .rbp ++
+    permuteCode Spec.TripleDes.pc2 56 .rbx .rax .r8 ++
     ([.store (memOp .r15 0) .rbx, .alu .add .r15 (.imm 8),
      .alu .add .r14 (.imm 1), .alu .cmp .r14 (.imm 16)] : List Instr)
 
 /-- One DES key's schedule, of the word in `rax`, stored at `r15`: the code every key shares. -/
 def schedule : Prog isa :=
-  .seq (.block (permuteCode Spec.TripleDes.pc1 64 .rbx .rax .rbp ++ split))
+  .seq (.block (permuteCode Spec.TripleDes.pc1 64 .rbx .rax .r8 ++ split))
     (.loop (.seq rotation (.block storeRound)) .ne)
 
 def component (offset index : Nat) : Prog isa :=

@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Camellia.X86_64.ExpandKey
 public import VerifiedGarbage.Proof.Camellia.Common
 public import VerifiedGarbage.Proof.Camellia.X86_64.Core
 public import VerifiedGarbage.Proof.Camellia.X86_64.Group
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -259,7 +261,7 @@ theorem spread_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
   simp only [keyCfg] at hb' hkp f'
   obtain hall : ∀ r, r ∉ sboxWrites → ((spread d).all fun i => i.dst != some r) = true := fun r hr => by
     obtain h := not_sboxWrites r hr
-    have : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => (spread d).all fun i => i.dst != some r) =
+    have : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => (spread d).all fun i => i.dst != some r) =
         true := by rcases hd with rfl | rfl <;> decide +kernel
     exact List.all_eq_true.mp this r h
   obtain hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr => o' r (hall r hr)
@@ -983,12 +985,21 @@ theorem KaInv.regs8 {s₀ s s' : State} {KL KR : BitVec 64 × BitVec 64} {m i c 
     fun r h1 h2 h3 h4 => (hg r h4).trans (h.regs r h1 h2 h3 h4), by rw [hmem]; exact h.frame,
     hrd.trans h.rd, hwr.trans h.wr⟩
 
-/-- A pair of rounds. -/
+/-- A pair of rounds, with `r8` in `xmm14` meanwhile. -/
 theorem KaInv.pair_ok {s₀ s : State} {KL KR : BitVec 64 × BitVec 64} {i c : Nat} {W : BitVec 64 × BitVec 64}
     (hp : KaPre s₀ KL KR) (h : KaInv s₀ KL KR (2 * i) i c W s) (hi : i < 3) :
-    ∃ s', runBlock isa pairPlain s = some s' ∧
-      KaInv s₀ KL KR (2 * i + 2) i c (pair (sigE (2 * i)) (sigE (2 * i + 1)) W) s' := by
+    WP isa (Impl.Aes.X86_64.parked .xmm14 .r8 (.block pairPlain)) s
+      (KaInv s₀ KL KR (2 * i + 2) i c (pair (sigE (2 * i)) (sigE (2 * i + 1)) W)) := by
   obtain ⟨-, -, hW, hA, hB, -, hK, hS⟩ := kaKb_slots
+  suffices hs : ∀ s, KaInv s₀ KL KR (2 * i) i c W s → ∃ s', runBlock isa pairPlain s = some s' ∧
+      KaInv s₀ KL KR (2 * i + 2) i (s'.gpr .r8).toNat (pair (sigE (2 * i)) (sigE (2 * i + 1)) W) s' by
+    refine WP.mono (WP.parked (by lit_decide) (WP.of_runBlock
+      (hs _ (h.regs8 (s' := parkState .xmm14 .r8 s) (fun r _ => rfl) rfl rfl rfl h.cnt)))) fun s' ⟨u, hu, e⟩ => ?_
+    subst e
+    exact hu.regs8 (fun r hr => RegUpd.gpr_setReg_of_ne _ _ hr) rfl rfl rfl
+      ((RegUpd.gpr_setReg_self _ _ _).trans h.cnt)
+  clear h s
+  intro s h
   obtain ⟨s', e, ctx', kp', regs', rdi', w1, w2, keep', frame', rd', wr'⟩ :=
     pairPlain_ok h.ctx (by rw [h.rdx, h.base]; exact hp.sx) (by rw [h.base]; exact h.ent) (by omega_arith)
       (by rw [h.rdi, h.base]) h.w.1 h.w.2
@@ -998,7 +1009,7 @@ theorem KaInv.pair_ok {s₀ s : State} {KL KR : BitVec 64 × BitVec 64} {i c : N
     keep' k h1 h2 (by omega_arith) (by omega_arith)
   refine ⟨s', e, ⟨ctx', (hr _ (by decide) (by decide) (by decide)).trans h.base,
     (hr _ (by decide) (by decide) (by decide)).trans h.rdx, by rw [h.base] at kp'; exact kp',
-    rdi'.trans h.rdi, (hr _ (by decide) (by decide) (by decide)).trans h.cnt, ⟨w1, w2⟩,
+    rdi'.trans h.rdi, (BitVec.ofNat_toNat 64 _).trans (BitVec.setWidth_eq _) |>.symm, ⟨w1, w2⟩,
     fun hi => (h.ka hi).congr (hk _ (by omega_arith) (by omega_arith) (by omega_arith)) (hk _ (by omega_arith) (by omega_arith) (by omega_arith)),
     fun hi => (h.kb hi).congr (hk _ (by omega_arith) (by omega_arith) (by omega_arith)) (hk _ (by omega_arith) (by omega_arith) (by omega_arith)),
     fun k h1 h2 h3 => (hk k h1 h2 (by omega_arith)).trans (h.keep k h1 h2 h3),
@@ -1051,10 +1062,10 @@ theorem kaKb_wp {s₀ : State} {KL KR : BitVec 64 × BitVec 64} (hp : KaPre s₀
     (fun n s => ∃ i, n = 3 - i ∧ i < 3 ∧ KaInv s₀ KL KR (2 * i) i (3 - i) (kaW KL KR i) s)
     (fun n s hs => ?_) 3 s ⟨0, rfl, by decide, h⟩
   obtain ⟨i, rfl, hi, hI⟩ := hs
-  obtain ⟨s₁, e₁, h₁⟩ := hI.pair_ok hp hi
+  refine WP.seq (WP.mono (hI.pair_ok hp hi) fun s₁ h₁ => ?_)
   obtain ⟨s₂, e₂, cf₂, g₂, m₂, rd₂, wr₂⟩ := cmpImm_ok s₁ .r8 2 (v := 3 - i) h₁.cnt (by omega_arith) rfl
   obtain h₂ := h₁.regs8 (fun r _ => by rw [g₂]) m₂ rd₂ wr₂ (by rw [g₂]; exact h₁.cnt)
-  refine WP.seq (WP.of_runBlock ⟨s₁, e₁, WP.seq (WP.of_runBlock ⟨s₂, e₂, ?_⟩)⟩)
+  refine WP.seq (WP.of_runBlock ⟨s₂, e₂, ?_⟩)
   refine WP.seq (WP.mono (Q := KaInv s₀ KL KR (2 * i + 2) (i + 1) (3 - i) (kaW KL KR (i + 1))) ?_
     fun s₃ h₃ => ?_)
   · refine WP.ite (!decide (3 - i < 2)) (by simp [X86_64.eval, cf₂]) (fun ht => ?_) (fun hf => ?_)
@@ -1712,6 +1723,7 @@ theorem stores_wp {s₈ : State} {S : Addr} {len : Nat} {key : List Byte} {ks : 
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     WP isa expandKey s₀ fun s' => gprPreserved s₀ s' ∧ expandKeyX86_64.post s₀ s' := by
+  refine WP.gprPreserved_fp (by lit_decide) ?_
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, fitK, fitS, fitB, hlen⟩ := hp
   obtain ⟨hl', hr', hW, hA, hB, hE, hK, hS⟩ := kaKb_slots
   have ht := tailSlot_eq
@@ -1843,7 +1855,7 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
       (by rw [hklen, ite_eq_right h16])
   -- The epilogue.
   obtain hb₉ : s₉.gpr sb = s₀.gpr .rcx := by rw [h₉.regs _ (by decide) (by decide), g₈, o₇ _ (by decide), hb₆]
-  obtain hSB : ∀ k, savedSlot ≤ k → k < savedSlot + 6 →
+  obtain hSB : ∀ k, savedSlot ≤ k → k < savedSlot + 5 →
       s₉.mem.readW (wordAddr (s₀.gpr .rcx) k) 64 = s₁.mem.readW (wordAddr (s₀.gpr .rcx) k) 64 := by
     intro k h1 h2
     rw [h₉.frame.readW (Region.contains_self _ _) (fun r hr => by
@@ -1857,7 +1869,7 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
   obtain ⟨s₁₀, e₁₀, rg₁₀, o₁₀, f₁₀, rd₁₀, wr₁₀⟩ := restore_ok (s₀ := s₀) (b := s₀.gpr .rcx)
     (by rw [h₉.wr, wr₈, wr₇, wr₆, wr₅]; exact hwB) hb₉ (fun i hi => by
       rw [hSB _ (by omega_arith) (by omega_arith)]; exact sv₁ i hi)
-  refine WP.of_runBlock ⟨s₁₀, e₁₀, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₁₀, e₁₀, ⟨fun r hr hbp => ?_, ?_⟩, ?_⟩
   · have hsp : s₁₀.gpr .rsp = s₀.gpr .rsp := by
       rw [o₁₀ _ (fun i hi => by unfold sreg; split <;> decide), h₉.regs _ (by decide) (by decide), g₈,
         o₇ _ (by decide), o₆ _ (fun v hv => by
@@ -1867,12 +1879,12 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rg₁₀ 0 (by omega_arith)
-    · exact rg₁₀ 1 (by omega_arith)
+    · exact absurd rfl hbp
     · exact hsp
+    · exact rg₁₀ 1 (by omega_arith)
     · exact rg₁₀ 2 (by omega_arith)
     · exact rg₁₀ 3 (by omega_arith)
     · exact rg₁₀ 4 (by omega_arith)
-    · exact rg₁₀ 5 (by omega_arith)
   · -- The return address is untouched.
     obtain fr : Frame [⟨s₀.gpr .rcx, 8 * slots⟩, ⟨s₀.gpr .rdx, 272⟩] s₀.mem s₁₀.mem := by
       obtain F₁ : Frame [⟨s₀.gpr .rcx, 8 * slots⟩, ⟨s₀.gpr .rdx, 272⟩] s₀.mem s₁.mem :=

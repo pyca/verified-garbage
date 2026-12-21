@@ -6,11 +6,10 @@
 
 vg_rc2_expand_key:
 	mov QWORD PTR [r8], rbx
-	mov QWORD PTR [r8+8], rbp
-	mov QWORD PTR [r8+16], r12
-	mov QWORD PTR [r8+24], r13
-	mov QWORD PTR [r8+32], r14
-	mov QWORD PTR [r8+40], r15
+	mov QWORD PTR [r8+8], r12
+	mov QWORD PTR [r8+16], r13
+	mov QWORD PTR [r8+24], r14
+	mov QWORD PTR [r8+32], r15
 	mov r12, rdi
 	mov r13, rsi
 	mov r14, rcx
@@ -38,11 +37,11 @@ vg_rc2_expand_key:
 	cmp rbx, 128
 	jne 23b
 22:
-	mov rbp, r15
-	add rbp, 7
-	shr rbp, 3
+	mov rdi, r15
+	add rdi, 7
+	shr rdi, 3
 	mov rbx, 128
-	sub rbx, rbp
+	sub rbx, rdi
 	mov r9, r15
 	and r9, 7
 	mov rdx, 255
@@ -100,7 +99,7 @@ vg_rc2_expand_key:
 	sub rbx, 1
 	movzx eax, BYTE PTR [r14+rbx*1+1]
 	mov r9, rbx
-	add r9, rbp
+	add r9, rdi
 	movzx ecx, BYTE PTR [r14+r9*1]
 	xor rax, rcx
 	call {vg_rc2_pi_lookup}
@@ -109,10 +108,9 @@ vg_rc2_expand_key:
 	jne 220b
 219:
 	mov rbx, QWORD PTR [r8]
-	mov rbp, QWORD PTR [r8+8]
-	mov r12, QWORD PTR [r8+16]
-	mov r13, QWORD PTR [r8+24]
-	mov r14, QWORD PTR [r8+32]
-	mov r15, QWORD PTR [r8+40]
+	mov r12, QWORD PTR [r8+8]
+	mov r13, QWORD PTR [r8+16]
+	mov r14, QWORD PTR [r8+24]
+	mov r15, QWORD PTR [r8+32]
 	ret
 	.p2align 6

@@ -34,7 +34,8 @@ open VG.X86_64 VG.Impl.Aes.X86_64
 `d`: encryption's for CTR, decryption's for CBC decryption. -/
 def dirCore (d : Dir) : Impl.Modes.X86_64.Core where
   prepare := .seq (.block (setMasks layerMasks ++ ([.alu .cmp .rsi (.imm 18)] : List Instr)))
-    (.ite .e (.seq (keys d 3) (.block [.movImm64 .rdi 18])) (.seq (keys d 4) (.block [.movImm64 .rdi 24])))
+    (parked .xmm14 .r8 (.ite .e (.seq (keys d 3) (.block [.movImm64 .rdi 18]))
+      (.seq (keys d 4) (.block [.movImm64 .rdi 24]))))
   crypt := cryptCall
   slots := slots
   total := slots + 8

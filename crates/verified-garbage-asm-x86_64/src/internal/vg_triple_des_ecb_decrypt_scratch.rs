@@ -39,7 +39,7 @@ call {vg_triple_des_transpose_128}
 jae 21b
 .base64 "SIuZ+AMAAEyLofADAABMi6noAwAA"
 20:
-.base64 "SImZQAIAAEiJqUgCAABMiaFQAgAATImpWAIAAEyJsWACAABMibloAgAASIm5cAIAAEiJsXgCAABIiZGAAgAASIP6AA=="
+.base64 "SImZSAIAAEyJoVACAABMialYAgAATImxYAIAAEyJuWgCAABIiblwAgAASImxeAIAAEiJkYACAABIg/oA"
 je 27f
 28:
 .base64 "SIuBgAIAAEiD+EA="
@@ -78,7 +78,7 @@ jne 216b
 .base64 "TImBcAIAAEiJsXgCAABMidBMKdhIiYGAAgAA"
 jne 28b
 27:
-.base64 "SIuZQAIAAEiLqUgCAABMi6FQAgAATIupWAIAAEyLsWACAABMi7loAgAAww=="
+.base64 "SIuZSAIAAEyLoVACAABMi6lYAgAATIuxYAIAAEyLuWgCAADD"
 .p2align 6"#,
         vg_triple_des_transpose_128 = sym crate::triple_des::vg_triple_des_transpose_128::vg_triple_des_transpose_128,
         vg_triple_des_rounds_128 = sym crate::triple_des::vg_triple_des_rounds_128::vg_triple_des_rounds_128,

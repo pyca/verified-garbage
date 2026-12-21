@@ -23,8 +23,8 @@ S-box), the S-box's spills (1–47, also the masks of the transposes), the
 masks of the round keys' planes (48–50), the planes of the state's four
 words (64–95), the tail buffer (96–127, sixteen blocks), the table of the
 32 bitsliced round keys, eight planes each, in the order the rounds use
-them (128–383), and the callee-saved registers (384–389). The modes
-(`Impl/Modes/X86_64/`) leave slots 390–391 as padding and keep their
+them (128–383), and the callee-saved registers (384–388). The modes
+(`Impl/Modes/X86_64/`) leave slots 389–391 as padding and keep their
 own state in 392–399 (`Ctr.lean`).
 -/
 
@@ -61,10 +61,11 @@ def slots : Nat := tableEnd + 6
 def keyMasks : List (Nat × BitVec 64) :=
   [(evenSlot, 0x00FF00FF00FF00FF), (oddSlot, 0xFF00FF00FF00FF00), (grpSlot, 0x0000FFFF0000FFFF)]
 
-/-- The callee-saved registers, and their slots. -/
+/-- The callee-saved registers the code writes, and their slots: all but
+`rbp`, which keeps the caller's frame pointer. -/
 def savedRegs : List (Reg × Nat) :=
-  [(.rbx, savedSlot), (.rbp, savedSlot + 1), (.r12, savedSlot + 2), (.r13, savedSlot + 3),
-   (.r14, savedSlot + 4), (.r15, savedSlot + 5)]
+  [(.rbx, savedSlot), (.r12, savedSlot + 1), (.r13, savedSlot + 2), (.r14, savedSlot + 3),
+   (.r15, savedSlot + 4)]
 
 def saveRegs : List Instr := savedRegs.map fun (r, k) => st k r
 def restoreRegs : List Instr := savedRegs.map fun (r, k) => movS r k

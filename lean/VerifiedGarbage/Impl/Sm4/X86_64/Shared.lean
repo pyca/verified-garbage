@@ -25,12 +25,12 @@ def keysCall (d : Dir) : Prog isa :=
 
 /-- SM4's core in the direction `d`, calling the key setup. -/
 def core (d : Dir) : Impl.Modes.X86_64.Core :=
-  { dirCore d with prepare := .seq (.block (setMasks keyMasks)) (keysCall d) }
+  { dirCore d with prepare := .seq (.block (setMasks keyMasks)) (parked .xmm14 .r8 (keysCall d)) }
 
 /-- ECB in the direction `d`: `ecbShared` calling the key setup. -/
 def ecb (d : Dir) : Prog isa :=
   .seq (.block ([movR sb .rcx, movR .r8 .rdx, movR .rdx .rsi] ++ saveRegs ++ setMasks keyMasks))
-    (.seq (keysCall d)
+    (.seq (parked .xmm14 .r8 (keysCall d))
       (.seq (.block [.alu .test .r8 (.reg .r8)])
         (.seq (.ite .e (.block []) (.loop (groupWith cryptShared) .ne)) (.block restoreRegs))))
 

@@ -11,18 +11,17 @@ vg_idea_ofb:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+112], rbx
-	mov QWORD PTR [r9+120], rbp
-	mov QWORD PTR [r9+128], r12
-	mov QWORD PTR [r9+136], r13
-	mov QWORD PTR [r9+144], r14
-	mov QWORD PTR [r9+152], r15
+	mov QWORD PTR [r9+120], r12
+	mov QWORD PTR [r9+128], r13
+	mov QWORD PTR [r9+136], r14
+	mov QWORD PTR [r9+144], r15
 	movq xmm15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	call {vg_idea_mode_prepare}
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9], r11
 	test r13, r13
 	je 20f
 21:
@@ -35,14 +34,13 @@ vg_idea_ofb:
 	jne 21b
 20:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9]
-	mov QWORD PTR [rax], rbp
+	mov r11, QWORD PTR [r9]
+	mov QWORD PTR [rax], r11
 	mov rbx, QWORD PTR [r9+112]
-	mov rbp, QWORD PTR [r9+120]
-	mov r12, QWORD PTR [r9+128]
-	mov r13, QWORD PTR [r9+136]
-	mov r14, QWORD PTR [r9+144]
-	mov r15, QWORD PTR [r9+152]
+	mov r12, QWORD PTR [r9+120]
+	mov r13, QWORD PTR [r9+128]
+	mov r14, QWORD PTR [r9+136]
+	mov r15, QWORD PTR [r9+144]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
@@ -99,18 +97,17 @@ vg_idea_ofb_final:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+112], rbx
-	mov QWORD PTR [r9+120], rbp
-	mov QWORD PTR [r9+128], r12
-	mov QWORD PTR [r9+136], r13
-	mov QWORD PTR [r9+144], r14
-	mov QWORD PTR [r9+152], r15
+	mov QWORD PTR [r9+120], r12
+	mov QWORD PTR [r9+128], r13
+	mov QWORD PTR [r9+136], r14
+	mov QWORD PTR [r9+144], r15
 	movq xmm15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	call {vg_idea_mode_prepare}
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9], r11
 	test r13, r13
 	je 20f
 21:
@@ -139,14 +136,13 @@ vg_idea_ofb_final:
 	jne 21b
 20:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9]
-	mov QWORD PTR [rax], rbp
+	mov r11, QWORD PTR [r9]
+	mov QWORD PTR [rax], r11
 	mov rbx, QWORD PTR [r9+112]
-	mov rbp, QWORD PTR [r9+120]
-	mov r12, QWORD PTR [r9+128]
-	mov r13, QWORD PTR [r9+136]
-	mov r14, QWORD PTR [r9+144]
-	mov r15, QWORD PTR [r9+152]
+	mov r12, QWORD PTR [r9+120]
+	mov r13, QWORD PTR [r9+128]
+	mov r14, QWORD PTR [r9+136]
+	mov r15, QWORD PTR [r9+144]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0

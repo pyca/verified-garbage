@@ -40,10 +40,10 @@ theorem sbox_check : ∀ i < 8,
       sboxEnv (sboxPost i) = true := by
   lit_decide
 
-def sboxWrites : List Reg := [.rax, .rcx, .r8, .r9, .r10, .r11, .rbx, .rbp, .r14, .r15]
+def sboxWrites : List Reg := [.rax, .rcx, .r8, .r9, .r10, .r11, .rbx, .rsi, .r14, .r15]
 
 theorem sbox_preserves : ∀ i < 8,
-    [Reg.rdi, .rsi, .rdx, .rsp, .r12, .r13].all
+    [Reg.rdi, .rbp, .rdx, .rsp, .r12, .r13].all
       (fun r => (instrs (sboxLiteral i)).all fun op => op.dst != some r) = true := by
   decide +kernel
 
@@ -106,7 +106,7 @@ theorem sbox_ok (i : Nat) (hi : i < 8) {s : State} (hok : Ok sboxCfg s) :
     rw [BitVec.ofNat_toNat] at h
     exact h.symm
   · apply p₀.other r
-    have hrest : r ∈ [Reg.rdi, .rsi, .rdx, .rsp, .r12, .r13] := by
+    have hrest : r ∈ [Reg.rdi, .rbp, .rdx, .rsp, .r12, .r13] := by
       revert hr; cases r <;> decide
     have h := List.all_eq_true.mp (sbox_preserves i hi) r hrest
     rw [codeEq] at h

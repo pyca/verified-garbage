@@ -643,8 +643,8 @@ vg_idea_ecb:
 	test rdx, rdx
 	je 20f
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
-	mov rbp, rdx
+	mov QWORD PTR [rcx+8], r14
+	mov r14, rdx
 21:
 	movzx r8d, BYTE PTR [rsi]
 	shl r8, 8
@@ -1504,10 +1504,10 @@ vg_idea_ecb:
 	shr rax, 8
 	mov BYTE PTR [rsi+6], al
 	add rsi, 8
-	sub rbp, 1
+	sub r14, 1
 	jne 21b
 	mov rbx, QWORD PTR [rcx]
-	mov rbp, QWORD PTR [rcx+8]
+	mov r14, QWORD PTR [rcx+8]
 20:
 	add rsp, 24
 	pxor xmm0, xmm0

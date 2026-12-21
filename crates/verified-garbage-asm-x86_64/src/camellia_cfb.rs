@@ -20,7 +20,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_cfb128_encrypt(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAAZkwPbvpIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAE2JoZAMAABNiamYDAAATYmxoAwAAE2JuagMAABmTA9u+kiJyk2JwEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -29,7 +29,7 @@ jmp 21f
 call {vg_camellia_table_encrypt_18}
 .base64 "SMfHEgAAAA=="
 21:
-.base64 "ZkwPfvhIiyhJianICwAASItoCEmJqdALAABNhcA="
+.base64 "Zk0PfvBmTA9++EyLGE2JmcgLAABMi1gITYmZ0AsAAE2FwA=="
 je 22f
 23:
 .base64 "SYnUTYnFSYn+TInOSMfCkQEAAA=="
@@ -37,7 +37,7 @@ call {vg_camellia_crypt_prepared}
 .base64 "TIniTYnoTIn3SIsCSTOByAsAAEiJAkiLQghJM4HQCwAASIlCCEiLAkmJgcgLAABIi0IISYmB0AsAAEiDwhBJg+gB"
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs0AwAAPYEJAC5wAwAAA=="
+.base64 "ZkwPfvhNi5nICwAATIkYTYuZ0AsAAEyJWAhJi5mIDAAATYuhkAwAAE2LqZgMAABNi7GgDAAATYu5qAwAAEiBxNAMAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezQDAAA9gQkALnADAAA"
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
@@ -66,11 +66,11 @@ jne 24b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_cfb128_decrypt(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAASIsCSYmBuAwAAEiLQghJiYHADAAATYXA"
+        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAE2JoZAMAABNiamYDAAATYmxoAwAAE2JuagMAABIiwJJiYG4DAAASItCCEmJgcAMAABNhcA="
 je 20f
 .base64 "TInASIPoAUjB4ARIAchIixhIiRpIi1gISIlaCA=="
 20:
-.base64 "SInKTYnASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hI="
+.base64 "SInKTYnASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hJmTQ9u8A=="
 je 21f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -79,7 +79,7 @@ jmp 22f
 call {vg_camellia_table_encrypt_18}
 .base64 "SMfHEgAAAA=="
 22:
-.base64 "TYXA"
+.base64 "Zk0PfvBNhcA="
 je 23f
 24:
 .base64 "SMfBCAAAAEmD+Ag="
@@ -88,13 +88,13 @@ jmp 26f
 25:
 .base64 "TInB"
 26:
-.base64 "SYupuAwAAEmJqcgLAABJi6nADAAASYmp0AsAAEyJyEgF2AsAAEiJ00iD6QE="
+.base64 "TYuZuAwAAE2JmcgLAABNi5nADAAATYmZ0AsAAEyJyEgF2AsAAEiJ00iD6QE="
 je 27f
 28:
-.base64 "SIsrSIkoSItrCEiJaAhIg8AQSIPDEEiD6QE="
+.base64 "TIsbTIkYTItbCEyJWAhIg8AQSIPDEEiD6QE="
 jne 28b
 27:
-.base64 "SIsrSYmpuAwAAEiLawhJianADAAASYnUTYnFSYn+TInOSMfCkQEAAA=="
+.base64 "TIsbTYmZuAwAAEyLWwhNiZnADAAASYnUTYnFSYn+TInOSMfCkQEAAA=="
 call {vg_camellia_crypt_prepared}
 .base64 "TIniTYnoTIn3SMfBCAAAAEmD+Ag="
 jb 29f
@@ -104,12 +104,12 @@ jmp 210f
 210:
 .base64 "TInISAXICwAASInTSYnK"
 211:
-.base64 "SIsoSDMrSIkrSItoCEgzawhIiWsISIPAEEiDwxBIg+kB"
+.base64 "TIsYTDMbTIkbTItYCEwzWwhMiVsISIPAEEiDwxBIg+kB"
 jne 211b
 .base64 "SInaTSnQ"
 jne 24b
 23:
-.base64 "SYuZiAwAAEmLqZAMAABNi6GYDAAATYupoAwAAE2LsagMAABNi7mwDAAASIHE0AwAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7NAMAAD2BCQAucAMAAA="
+.base64 "SYuZiAwAAE2LoZAMAABNi6mYDAAATYuxoAwAAE2LuagMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs0AwAAPYEJAC5wAwAAA=="
 212:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 212b
@@ -138,7 +138,7 @@ jne 212b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_cfb128_encrypt_final(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAAZkwPbvpIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAE2JoZAMAABNiamYDAAATYmxoAwAAE2JuagMAABmTA9u+kiJyk2JwEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -147,7 +147,7 @@ jmp 21f
 call {vg_camellia_table_encrypt_18}
 .base64 "SMfHEgAAAA=="
 21:
-.base64 "ZkwPfvhIiyhJianICwAASItoCEmJqdALAABNhcA="
+.base64 "Zk0PfvBmTA9++EyLGE2JmcgLAABMi1gITYmZ0AsAAE2FwA=="
 je 22f
 23:
 .base64 "SYnUTYnFSYn+TInOSMfCkQEAAA=="
@@ -164,7 +164,7 @@ jne 26b
 25:
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs0AwAAPYEJAC5wAwAAA=="
+.base64 "ZkwPfvhNi5nICwAATIkYTYuZ0AsAAEyJWAhJi5mIDAAATYuhkAwAAE2LqZgMAABNi7GgDAAATYu5qAwAAEiBxNAMAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezQDAAA9gQkALnADAAA"
 27:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 27b
@@ -193,7 +193,7 @@ jne 27b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_cfb128_decrypt_final(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAEmJqZAMAABNiaGYDAAATYmpoAwAAE2JsagMAABNibmwDAAAZkwPbvpIicpNicBJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb4AAAAAAP//AE2JsZABAABJx8YA//8ATYmxmAEAAEm+AAAA//8AAABNibGgAQAASIP+Eg=="
+        r#".base64 "SIHs0AwAAPYEJABJieFJg8EITYnJSYmZiAwAAE2JoZAMAABNiamYDAAATYmxoAwAAE2JuagMAABmTA9u+kiJyk2JwEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
 je 20f
 call {vg_camellia_table_encrypt_24}
 .base64 "SMfHGAAAAA=="
@@ -202,7 +202,7 @@ jmp 21f
 call {vg_camellia_table_encrypt_18}
 .base64 "SMfHEgAAAA=="
 21:
-.base64 "ZkwPfvhIiyhJianICwAASItoCEmJqdALAABNhcA="
+.base64 "Zk0PfvBmTA9++EyLGE2JmcgLAABMi1gITYmZ0AsAAE2FwA=="
 je 22f
 23:
 .base64 "SYnUTYnFSYn+TInOSMfCkQEAAA=="
@@ -219,7 +219,7 @@ jne 26b
 25:
 jne 23b
 22:
-.base64 "ZkwPfvhJi6nICwAASIkoSYup0AsAAEiJaAhJi5mIDAAASYupkAwAAE2LoZgMAABNi6mgDAAATYuxqAwAAE2LubAMAABIgcTQDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs0AwAAPYEJAC5wAwAAA=="
+.base64 "ZkwPfvhNi5nICwAATIkYTYuZ0AsAAEyJWAhJi5mIDAAATYuhkAwAAE2LqZgMAABNi7GgDAAATYu5qAwAAEiBxNAMAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezQDAAA9gQkALnADAAA"
 27:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 27b

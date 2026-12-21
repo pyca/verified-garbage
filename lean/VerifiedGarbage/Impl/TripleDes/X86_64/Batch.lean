@@ -14,7 +14,7 @@ variant of it) on the group in place.
 
 The scratch buffer (`G + 9` words, at `sb` = `r9` between the calls): word 0
 the chaining value `Cⱼ₋₁` (the IV before the first block), words `1 … G` a
-copy of the group's ciphertext blocks, words `G + 1 … G + 6` our caller's
+copy of the group's ciphertext blocks, words `G + 1 … G + 5` our caller's
 callee-saved registers. Across the calls, which keep them, `r15` holds the
 schedule's address, `r13` the scratch buffer's, `r12` the group's and `r14`
 the blocks left.
@@ -85,7 +85,7 @@ def before (cfb : Bool) : Prog isa :=
     (.seq (if cfb then shiftIn else .block []) (.block callArgs))))
 
 /-- `rcx` blocks: the word at `rax` XORed into the block at `rbx`. -/
-def xorBlocks : Prog isa := .loop (.block (xorW .rbp .rbx .rax 0 0 0 ++ core.nextBlock)) .ne
+def xorBlocks : Prog isa := .loop (.block (xorW .r11 .rbx .rax 0 0 0 ++ core.nextBlock)) .ne
 
 /-- The XOR's arguments: the group to `rbx`, `c` to `r10`, word `0` (CBC)
 or `1` (CFB) to `rax`. -/
@@ -96,7 +96,7 @@ def xorArgs (cfb : Bool) : List Instr :=
 /-- Word `c` to word 0, and on past the group; ZF is set when no blocks are
 left. -/
 def finish : List Instr :=
-  [movR .rax .r10, .shift .shl .rax 3, .alu .add .rax (.reg sb)] ++ copyW .rbp sb .rax 0 0 0 ++ core.advance
+  [movR .rax .r10, .shift .shl .rax 3, .alu .add .rax (.reg sb)] ++ copyW .r11 sb .rax 0 0 0 ++ core.advance
 
 /-- After the call: the scratch buffer back to `sb`, `c` again, the XOR and
 the next group. -/

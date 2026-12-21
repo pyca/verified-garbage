@@ -11,17 +11,16 @@ vg_blowfish_ofb:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+24], rbx
-	mov QWORD PTR [r9+32], rbp
-	mov QWORD PTR [r9+40], r12
-	mov QWORD PTR [r9+48], r13
-	mov QWORD PTR [r9+56], r14
-	mov QWORD PTR [r9+64], r15
+	mov QWORD PTR [r9+32], r12
+	mov QWORD PTR [r9+40], r13
+	mov QWORD PTR [r9+48], r14
+	mov QWORD PTR [r9+56], r15
 	movq xmm15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9], r11
 	test r13, r13
 	je 20f
 21:
@@ -37,14 +36,13 @@ vg_blowfish_ofb:
 	jne 21b
 20:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9]
-	mov QWORD PTR [rax], rbp
+	mov r11, QWORD PTR [r9]
+	mov QWORD PTR [rax], r11
 	mov rbx, QWORD PTR [r9+24]
-	mov rbp, QWORD PTR [r9+32]
-	mov r12, QWORD PTR [r9+40]
-	mov r13, QWORD PTR [r9+48]
-	mov r14, QWORD PTR [r9+56]
-	mov r15, QWORD PTR [r9+64]
+	mov r12, QWORD PTR [r9+32]
+	mov r13, QWORD PTR [r9+40]
+	mov r14, QWORD PTR [r9+48]
+	mov r15, QWORD PTR [r9+56]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
@@ -96,17 +94,16 @@ vg_blowfish_ofb_final:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+24], rbx
-	mov QWORD PTR [r9+32], rbp
-	mov QWORD PTR [r9+40], r12
-	mov QWORD PTR [r9+48], r13
-	mov QWORD PTR [r9+56], r14
-	mov QWORD PTR [r9+64], r15
+	mov QWORD PTR [r9+32], r12
+	mov QWORD PTR [r9+40], r13
+	mov QWORD PTR [r9+48], r14
+	mov QWORD PTR [r9+56], r15
 	movq xmm15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9], r11
 	test r13, r13
 	je 20f
 21:
@@ -138,14 +135,13 @@ vg_blowfish_ofb_final:
 	jne 21b
 20:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9]
-	mov QWORD PTR [rax], rbp
+	mov r11, QWORD PTR [r9]
+	mov QWORD PTR [rax], r11
 	mov rbx, QWORD PTR [r9+24]
-	mov rbp, QWORD PTR [r9+32]
-	mov r12, QWORD PTR [r9+40]
-	mov r13, QWORD PTR [r9+48]
-	mov r14, QWORD PTR [r9+56]
-	mov r15, QWORD PTR [r9+64]
+	mov r12, QWORD PTR [r9+32]
+	mov r13, QWORD PTR [r9+40]
+	mov r14, QWORD PTR [r9+48]
+	mov r15, QWORD PTR [r9+56]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0

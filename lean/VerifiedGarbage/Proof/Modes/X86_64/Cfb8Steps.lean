@@ -73,41 +73,41 @@ theorem setWidth_xor_byte (a b : Byte) : (a.setWidth 64 ^^^ b.setWidth 64).setWi
 byte at `A` (`dataReg`): the data's byte becomes their XOR, and `al` the
 ciphertext byte. -/
 theorem cfb8Xor_wp (enc : Bool) {s : State} {A T : Addr} (hA : s.gpr c.dataReg = A)
-    (hT : s.gpr sb + BitVec.ofNat 64 (8 * c.buf) = T) (da : c.dataReg ≠ .rax) (dbp : c.dataReg ≠ .rbp)
+    (hT : s.gpr sb + BitVec.ofNat 64 (8 * c.buf) = T) (da : c.dataReg ≠ .rax) (dbp : c.dataReg ≠ .r11)
     (wA : InRegions s.wr A 1) (rT : InRegions (s.rd ++ s.wr) T 1) :
-    WP isa (.block (c.cfb8Xor enc)) s fun s' => (∀ x, x ≠ .rax → x ≠ .rbp → s'.gpr x = s.gpr x) ∧
+    WP isa (.block (c.cfb8Xor enc)) s fun s' => (∀ x, x ≠ .rax → x ≠ .r11 → s'.gpr x = s.gpr x) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem.writeW A (s.mem A ^^^ s.mem T) ∧
       (s'.gpr .rax).setWidth 8 = (if enc then s.mem A ^^^ s.mem T else s.mem A) := by
   have p0 : ∀ X : Addr, X + BitVec.ofNat 64 0 = X := fun X => by simp
   obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := ld8_ok s .rax c.dataReg 0 (by rw [hA, p0]; exact inRd wA)
-  obtain ⟨s₂, e₂, v₂, o₂, m₂, rd₂, wr₂⟩ := ld8_ok s₁ .rbp sb (8 * c.buf)
+  obtain ⟨s₂, e₂, v₂, o₂, m₂, rd₂, wr₂⟩ := ld8_ok s₁ .r11 sb (8 * c.buf)
     (by rw [rd₁, wr₁, o₁ _ (by decide), hT]; exact rT)
   have a₂ : s₂.gpr .rax = (s.mem A).setWidth 64 := by rw [o₂ _ (by decide), v₁, hA, p0]
-  have b₂ : s₂.gpr .rbp = (s.mem T).setWidth 64 := by rw [v₂, m₁, o₁ _ (by decide), hT]
+  have b₂ : s₂.gpr .r11 = (s.mem T).setWidth 64 := by rw [v₂, m₁, o₁ _ (by decide), hT]
   have d₂ : s₂.gpr c.dataReg = A := by rw [o₂ _ dbp, o₁ _ da, hA]
   cases enc
-  · obtain ⟨s₃, e₃, v₃, o₃, m₃, rd₃, wr₃⟩ := xorRR_ok s₂ .rbp .rax
-    obtain ⟨s₄, e₄, m₄, g₄, rd₄, wr₄⟩ := st8_ok s₃ c.dataReg .rbp 0
+  · obtain ⟨s₃, e₃, v₃, o₃, m₃, rd₃, wr₃⟩ := xorRR_ok s₂ .r11 .rax
+    obtain ⟨s₄, e₄, m₄, g₄, rd₄, wr₄⟩ := st8_ok s₃ c.dataReg .r11 0
       (by rw [wr₃, wr₂, wr₁, o₃ _ dbp, d₂, p0]; exact wA)
     refine WP.of_runBlock ⟨s₄, ?_, fun x h1 h2 => by rw [g₄, o₃ x h2, o₂ x h2, o₁ x h1], by
       rw [rd₄, rd₃, rd₂, rd₁], by rw [wr₄, wr₃, wr₂, wr₁], ?_, ?_⟩
     · simp only [Core.cfb8Xor, Bool.false_eq_true, ite_false]
-      rw [show ([.movzx8 .rax (at_ c.dataReg 0), .movzx8 .rbp (at_ sb (8 * c.buf)), .alu .xor .rbp (.reg .rax),
-        .store8 (at_ c.dataReg 0) .rbp] : List Instr) = [.movzx8 .rax (at_ c.dataReg 0)] ++
-        ([.movzx8 .rbp (at_ sb (8 * c.buf))] ++ ([.alu .xor .rbp (.reg .rax)] ++
-        [.store8 (at_ c.dataReg 0) .rbp])) from rfl, runBlock_app, e₁, Option.bind_some, runBlock_app, e₂,
+      rw [show ([.movzx8 .rax (at_ c.dataReg 0), .movzx8 .r11 (at_ sb (8 * c.buf)), .alu .xor .r11 (.reg .rax),
+        .store8 (at_ c.dataReg 0) .r11] : List Instr) = [.movzx8 .rax (at_ c.dataReg 0)] ++
+        ([.movzx8 .r11 (at_ sb (8 * c.buf))] ++ ([.alu .xor .r11 (.reg .rax)] ++
+        [.store8 (at_ c.dataReg 0) .r11])) from rfl, runBlock_app, e₁, Option.bind_some, runBlock_app, e₂,
         Option.bind_some, runBlock_app, e₃, Option.bind_some, e₄]
     · rw [m₄, m₃, m₂, m₁, o₃ _ dbp, d₂, p0, v₃, a₂, b₂, setWidth_xor_byte, BitVec.xor_comm]
     · rw [g₄, o₃ _ (by decide), a₂, setWidth_byte]; rfl
-  · obtain ⟨s₃, e₃, v₃, o₃, m₃, rd₃, wr₃⟩ := xorRR_ok s₂ .rax .rbp
+  · obtain ⟨s₃, e₃, v₃, o₃, m₃, rd₃, wr₃⟩ := xorRR_ok s₂ .rax .r11
     obtain ⟨s₄, e₄, m₄, g₄, rd₄, wr₄⟩ := st8_ok s₃ c.dataReg .rax 0
       (by rw [wr₃, wr₂, wr₁, o₃ _ da, d₂, p0]; exact wA)
     refine WP.of_runBlock ⟨s₄, ?_, fun x h1 h2 => by rw [g₄, o₃ x h1, o₂ x h2, o₁ x h1], by
       rw [rd₄, rd₃, rd₂, rd₁], by rw [wr₄, wr₃, wr₂, wr₁], ?_, ?_⟩
     · simp only [Core.cfb8Xor, ite_true]
-      rw [show ([.movzx8 .rax (at_ c.dataReg 0), .movzx8 .rbp (at_ sb (8 * c.buf)), .alu .xor .rax (.reg .rbp),
+      rw [show ([.movzx8 .rax (at_ c.dataReg 0), .movzx8 .r11 (at_ sb (8 * c.buf)), .alu .xor .rax (.reg .r11),
         .store8 (at_ c.dataReg 0) .rax] : List Instr) = [.movzx8 .rax (at_ c.dataReg 0)] ++
-        ([.movzx8 .rbp (at_ sb (8 * c.buf))] ++ ([.alu .xor .rax (.reg .rbp)] ++
+        ([.movzx8 .r11 (at_ sb (8 * c.buf))] ++ ([.alu .xor .rax (.reg .r11)] ++
         [.store8 (at_ c.dataReg 0) .rax])) from rfl, runBlock_app, e₁, Option.bind_some, runBlock_app, e₂,
         Option.bind_some, runBlock_app, e₃, Option.bind_some, e₄]
     · rw [m₄, m₃, m₂, m₁, o₃ _ da, d₂, p0, v₃, a₂, b₂, setWidth_xor_byte]
@@ -132,7 +132,7 @@ theorem ofNat_succ (i : Nat) : BitVec.ofNat 64 (i + 1) = BitVec.ofNat 64 i + 1 :
 /-- The shift's byte moves, then the last byte. -/
 theorem cfb8Shift_wp {s : State} {P : Addr} (hc : s.gpr .rcx = P) (hwP : (⟨P, 8 * c.bw⟩ : Region) ∈ s.wr)
     (hbw : 0 < c.bw) (hbw2 : c.bw ≤ 2) :
-    WP isa (.block c.cfb8Shift) s fun s' => (∀ x, x ≠ .rbp → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧
+    WP isa (.block c.cfb8Shift) s fun s' => (∀ x, x ≠ .r11 → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ (∀ u < 8 * c.bw, s'.mem (P + BitVec.ofNat 64 u) =
         if u + 1 < 8 * c.bw then s.mem (P + BitVec.ofNat 64 (u + 1)) else (s.gpr .rax).setWidth 8) ∧
       Frame [⟨P, 8 * c.bw⟩] s.mem s'.mem := by
@@ -144,19 +144,19 @@ theorem cfb8Shift_wp {s : State} {P : Addr} (hc : s.gpr .rcx = P) (hwP : (⟨P, 
     ⟨_, hwP, VG.Offset.contains_base P (by omega_using [hu]) (by omega_using [hbw2, hu])⟩
   -- The byte moves.
   have hmv : WP isa (.block ((List.range (8 * c.bw - 1)).flatMap Core.shiftByte)) s fun s₂ =>
-      (∀ x, x ≠ .rbp → s₂.gpr x = s.gpr x) ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr ∧
+      (∀ x, x ≠ .r11 → s₂.gpr x = s.gpr x) ∧ s₂.rd = s.rd ∧ s₂.wr = s.wr ∧
         s₂.mem = shl1 s.mem P (8 * c.bw - 1) := by
-    refine wp_range_flatMap (M := isa) (N := 8 * c.bw - 1) (fun i s₂ => (∀ x, x ≠ .rbp → s₂.gpr x = s.gpr x) ∧
+    refine wp_range_flatMap (M := isa) (N := 8 * c.bw - 1) (fun i s₂ => (∀ x, x ≠ .r11 → s₂.gpr x = s.gpr x) ∧
         s₂.rd = s.rd ∧ s₂.wr = s.wr ∧ s₂.mem = shl1 s.mem P i)
       (fun i s₂ hi ⟨g₂, rd₂, wr₂, m₂⟩ => ?_) _ (Nat.le_refl _) s ⟨fun _ _ => rfl, rfl, rfl, by rw [shl1_zero]⟩
     have hc : s₂.gpr .rcx = P := by rw [g₂ _ (by decide), c₁]
-    obtain ⟨s₃, e₃, v₃, o₃, m₃, rd₃, wr₃⟩ := ld8_ok s₂ .rbp .rcx (i + 1)
+    obtain ⟨s₃, e₃, v₃, o₃, m₃, rd₃, wr₃⟩ := ld8_ok s₂ .r11 .rcx (i + 1)
       (by rw [rd₂, wr₂, rd₁, wr₁, hc]; exact inRd (inP (by omega_using [hi])))
-    obtain ⟨s₄, e₄, m₄, g₄, rd₄, wr₄⟩ := st8_ok s₃ .rcx .rbp i
+    obtain ⟨s₄, e₄, m₄, g₄, rd₄, wr₄⟩ := st8_ok s₃ .rcx .r11 i
       (by rw [wr₃, wr₂, wr₁, o₃ _ (by decide), hc]; exact inP (by omega_using [hi]))
     refine WP.of_runBlock ⟨s₄, by
-      rw [Core.shiftByte, show ([.movzx8 .rbp (at_ .rcx (i + 1)), .store8 (at_ .rcx i) .rbp] : List Instr) =
-        [.movzx8 .rbp (at_ .rcx (i + 1))] ++ [.store8 (at_ .rcx i) .rbp] from rfl, runBlock_app, e₃,
+      rw [Core.shiftByte, show ([.movzx8 .r11 (at_ .rcx (i + 1)), .store8 (at_ .rcx i) .r11] : List Instr) =
+        [.movzx8 .r11 (at_ .rcx (i + 1))] ++ [.store8 (at_ .rcx i) .r11] from rfl, runBlock_app, e₃,
         Option.bind_some, e₄],
       fun x hx => by rw [g₄, o₃ x hx, g₂ x hx], by rw [rd₄, rd₃, rd₂], by rw [wr₄, wr₃, wr₂], ?_⟩
     rw [m₄, m₃, o₃ _ (by decide), v₃, hc, setWidth_byte, m₂]

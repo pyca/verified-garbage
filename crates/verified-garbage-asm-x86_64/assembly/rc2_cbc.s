@@ -10,26 +10,28 @@ vg_rc2_cbc_encrypt_chained:
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+264], rbx
-	mov QWORD PTR [r8+272], rbp
+	mov QWORD PTR [r8+272], r12
 	mov rbx, rsi
-	mov rbp, rcx
+	mov r12, rcx
 	mov rsi, rdx
 	mov rdx, r8
-	cmp rbp, 0
+	cmp r12, 0
 	je 20f
 21:
 	mov rax, QWORD PTR [rsi]
 	xor rax, QWORD PTR [rbx]
 	mov QWORD PTR [rsi], rax
+	movq xmm15, r12
 	call {vg_rc2_encrypt_block}
+	movq r12, xmm15
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx], rax
 	add rsi, 8
-	sub rbp, 1
+	sub r12, 1
 	jne 21b
 20:
 	mov rbx, QWORD PTR [rdx+264]
-	mov rbp, QWORD PTR [rdx+272]
+	mov r12, QWORD PTR [rdx+272]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0
@@ -106,28 +108,30 @@ vg_rc2_cbc_decrypt_chained:
 	mov r8, rsp
 	add r8, 8
 	mov QWORD PTR [r8+264], rbx
-	mov QWORD PTR [r8+272], rbp
+	mov QWORD PTR [r8+272], r12
 	mov rbx, rsi
-	mov rbp, rcx
+	mov r12, rcx
 	mov rsi, rdx
 	mov rdx, r8
-	cmp rbp, 0
+	cmp r12, 0
 	je 20f
 21:
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rdx+256], rax
+	movq xmm15, r12
 	call {vg_rc2_decrypt_block}
+	movq r12, xmm15
 	mov rax, QWORD PTR [rsi]
 	xor rax, QWORD PTR [rbx]
 	mov QWORD PTR [rsi], rax
 	mov rax, QWORD PTR [rdx+256]
 	mov QWORD PTR [rbx], rax
 	add rsi, 8
-	sub rbp, 1
+	sub r12, 1
 	jne 21b
 20:
 	mov rbx, QWORD PTR [rdx+264]
-	mov rbp, QWORD PTR [rdx+272]
+	mov r12, QWORD PTR [rdx+272]
 	pxor xmm0, xmm0
 	mov r11d, 0
 	movdqu XMMWORD PTR [rsp+8], xmm0

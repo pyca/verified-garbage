@@ -39,7 +39,7 @@ def reduceKey (w : Prog isa → Prog isa) : Prog isa :=
 /-- `Impl.Rc2.X86_64.descendKey`, running its look-up by `w`. -/
 def descendKey (w : Prog isa → Prog isa) : Prog isa :=
   .seq (.block [.alu .sub .rbx (.imm 1), .movzx8 .rax (indexed .r14 .rbx 1), rr .r9 .rbx,
-      .alu .add .r9 (.reg .rbp), .movzx8 .rcx (indexed .r14 .r9), .alu .xor .rax (.reg .rcx)])
+      .alu .add .r9 (.reg .rdi), .movzx8 .rcx (indexed .r14 .r9), .alu .xor .rax (.reg .rcx)])
     (.seq (pi w) (.block [.store8 (indexed .r14 .rbx) .rax, .alu .cmp .rbx (.imm 0)]))
 
 def expandCopyFill (w : Prog isa → Prog isa) : Prog isa :=
@@ -48,8 +48,8 @@ def expandCopyFill (w : Prog isa → Prog isa) : Prog isa :=
       (.ite .ne (.loop (fillKey w) .ne) (.block [])))
 
 def expandReduce (w : Prog isa → Prog isa) : Prog isa :=
-  .seq (.block [rr .rbp .r15, .alu .add .rbp (.imm 7), .shift .shr .rbp 3,
-      imm .rbx 128, .alu .sub .rbx (.reg .rbp)])
+  .seq (.block [rr .rdi .r15, .alu .add .rdi (.imm 7), .shift .shr .rdi 3,
+      imm .rbx 128, .alu .sub .rbx (.reg .rdi)])
     (.seq maskCode
       (.seq (reduceKey w)
         (.seq (.block [.alu .cmp .rbx (.imm 0)])

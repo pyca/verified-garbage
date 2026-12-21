@@ -11,11 +11,10 @@ vg_seed_ofb:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+1472], rbx
-	mov QWORD PTR [r9+1480], rbp
-	mov QWORD PTR [r9+1488], r12
-	mov QWORD PTR [r9+1496], r13
-	mov QWORD PTR [r9+1504], r14
-	mov QWORD PTR [r9+1512], r15
+	mov QWORD PTR [r9+1480], r12
+	mov QWORD PTR [r9+1488], r13
+	mov QWORD PTR [r9+1496], r14
+	mov QWORD PTR [r9+1504], r15
 	movq xmm15, rsi
 	mov r12, rdx
 	mov r13, rcx
@@ -52,10 +51,10 @@ vg_seed_ofb:
 	mov rax, QWORD PTR [rdi+120]
 	mov QWORD PTR [r9+1464], rax
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9+1088], rbp
-	mov rbp, QWORD PTR [rax+8]
-	mov QWORD PTR [r9+1096], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9+1088], r11
+	mov r11, QWORD PTR [rax+8]
+	mov QWORD PTR [r9+1096], r11
 	test r13, r13
 	je 20f
 21:
@@ -83,16 +82,15 @@ vg_seed_ofb:
 	jne 21b
 20:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9+1088]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [r9+1096]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [r9+1088]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [r9+1096]
+	mov QWORD PTR [rax+8], r11
 	mov rbx, QWORD PTR [r9+1472]
-	mov rbp, QWORD PTR [r9+1480]
-	mov r12, QWORD PTR [r9+1488]
-	mov r13, QWORD PTR [r9+1496]
-	mov r14, QWORD PTR [r9+1504]
-	mov r15, QWORD PTR [r9+1512]
+	mov r12, QWORD PTR [r9+1480]
+	mov r13, QWORD PTR [r9+1488]
+	mov r14, QWORD PTR [r9+1496]
+	mov r15, QWORD PTR [r9+1504]
 	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -144,11 +142,10 @@ vg_seed_ofb_final:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+1472], rbx
-	mov QWORD PTR [r9+1480], rbp
-	mov QWORD PTR [r9+1488], r12
-	mov QWORD PTR [r9+1496], r13
-	mov QWORD PTR [r9+1504], r14
-	mov QWORD PTR [r9+1512], r15
+	mov QWORD PTR [r9+1480], r12
+	mov QWORD PTR [r9+1488], r13
+	mov QWORD PTR [r9+1496], r14
+	mov QWORD PTR [r9+1504], r15
 	movq xmm15, rsi
 	mov r12, rdx
 	mov r13, rcx
@@ -185,10 +182,10 @@ vg_seed_ofb_final:
 	mov rax, QWORD PTR [rdi+120]
 	mov QWORD PTR [r9+1464], rax
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9+1088], rbp
-	mov rbp, QWORD PTR [rax+8]
-	mov QWORD PTR [r9+1096], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9+1088], r11
+	mov r11, QWORD PTR [rax+8]
+	mov QWORD PTR [r9+1096], r11
 	test r13, r13
 	je 20f
 21:
@@ -232,16 +229,15 @@ vg_seed_ofb_final:
 	jne 21b
 20:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9+1088]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [r9+1096]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [r9+1088]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [r9+1096]
+	mov QWORD PTR [rax+8], r11
 	mov rbx, QWORD PTR [r9+1472]
-	mov rbp, QWORD PTR [r9+1480]
-	mov r12, QWORD PTR [r9+1488]
-	mov r13, QWORD PTR [r9+1496]
-	mov r14, QWORD PTR [r9+1504]
-	mov r15, QWORD PTR [r9+1512]
+	mov r12, QWORD PTR [r9+1480]
+	mov r13, QWORD PTR [r9+1488]
+	mov r14, QWORD PTR [r9+1496]
+	mov r15, QWORD PTR [r9+1504]
 	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1

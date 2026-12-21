@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Bitslice.Sym
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.ReadHalves
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -140,12 +141,12 @@ theorem maskSlots_lt : ∀ kv ∈ maskSlots, kv.1 < 61 ∧ 48 ≤ kv.1 := by dec
 def g16Writes : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, t0, t1]
 
 theorem g16_writes_rest :
-    [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all
+    [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all
       (fun r => g16In.all (fun i => i.dst != some r) && g16Out.all (fun i => i.dst != some r)) =
       true := by
   decide +kernel
 
-theorem not_g16Writes (r : Reg) (hr : r ∉ g16Writes) : r ∈ [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9] := by
+theorem not_g16Writes (r : Reg) (hr : r ∉ g16Writes) : r ∈ [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9] := by
   revert hr; cases r <;> decide
 
 theorem runBlock_append (a b : List Instr) (s : State) :
@@ -895,22 +896,22 @@ theorem scratch_of_arrays {s s' : State} (hfr : Frame [arraysR s] s.mem s'.mem) 
 theorem exec_add_imm (s : State) (d : Reg) (v : BitVec 32) :
     ∃ t, exec (.alu .add d (.imm v)) s = some t ∧ t.gpr d = s.gpr d + v.signExtend 64 ∧
       (∀ r, r ≠ d → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr :=
-  ⟨_, rfl, by simp [gpr_setReg], fun r h => by simp [gpr_setReg, h, gpr_arithFlags], rfl, rfl, rfl⟩
+  ⟨_, rfl, by simp [gpr_setReg], fun r h => by simp [gpr_setReg, h], rfl, rfl, rfl⟩
 
 theorem exec_sub_imm (s : State) (d : Reg) (v : BitVec 32) :
     ∃ t, exec (.alu .sub d (.imm v)) s = some t ∧ t.gpr d = s.gpr d - v.signExtend 64 ∧
       t.zf = some (s.gpr d - v.signExtend 64 == 0) ∧
       (∀ r, r ≠ d → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr :=
-  ⟨_, rfl, by simp [gpr_setReg], rfl, fun r h => by simp [gpr_setReg, h, gpr_arithFlags], rfl, rfl, rfl⟩
+  ⟨_, rfl, by simp [gpr_setReg], rfl, fun r h => by simp [gpr_setReg, h], rfl, rfl, rfl⟩
 
 theorem runBlock_trans {a b : List Instr} {s s' s'' : State} (h1 : runBlock isa a s = some s')
     (h2 : runBlock isa b s' = some s'') : runBlock isa (a ++ b) s = some s'' := by
   rw [runBlock_append, h1, Option.bind_some, h2]
 
-theorem keepRegs : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .r8, .r9, .rsp],
+theorem keepRegs : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .r9, .rsp],
     r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .r11 ∧ r ≠ .r12 := by decide
 
-theorem notG16 : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .r8, .r9, .rsp], r ∉ g16Writes := by decide
+theorem notG16 : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .r9, .rsp], r ∉ g16Writes := by decide
 
 theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (hm : MasksIn s)
     (hk0 : InRegions (s.rd ++ s.wr) (s.gpr .rdi) 4)
@@ -935,18 +936,20 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (hm : MasksI
   obtain e2 : exec (.mov32 .r12 (.mem { base := .rdi, disp := 4 })) (s.setReg32 .r11 K0) =
       some ((s.setReg32 .r11 K0).setReg32 .r12 K1) := by
     rw [exec_mov32_mem (by rw [ea4]; exact hk1), ea4]; rfl
-  let s2 := (s.setReg32 .r11 K0).setReg32 .r12 K1
+  let s2' := (s.setReg32 .r11 K0).setReg32 .r12 K1
+  let s2 := parkState .xmm11 .r8 s2'
   obtain hrun2 : runBlock isa [.mov32 .r11 (.mem { base := .rdi, disp := 0 }),
-      .mov32 .r12 (.mem { base := .rdi, disp := 4 })] s = some s2 := by
+      .mov32 .r12 (.mem { base := .rdi, disp := 4 })] s = some s2' := by
     rw [runBlock_cons, e1, runStep_some, runBlock_cons, e2, runStep_some, runBlock_nil]
   obtain hkeys : KeysIn K0 K1 s2 := by
     refine ⟨room_congr h rfl rfl, ?_, ?_⟩ <;>
-      simp [s2, State.setReg32, gpr_setReg]
+      simp [s2, s2', parkState, State.setReg32, gpr_setReg, gpr_setXmm]
   obtain lv2 : ∀ k b, lv s2 k b = lv s k b := fun k b => by
-    simp only [s2, State.setReg32, lv_setReg _ _ (show ¬ Reg.r9 = .r12 by decide),
+    show lv s2' k b = _
+    simp only [s2', State.setReg32, lv_setReg _ _ (show ¬ Reg.r9 = .r12 by decide),
       lv_setReg _ _ (show ¬ Reg.r9 = .r11 by decide)]
   obtain g2 : ∀ r, r ≠ .r11 → r ≠ .r12 → s2.gpr r = s.gpr r := fun r h1 h2 => by
-    simp [s2, State.setReg32, gpr_setReg, h1, h2]
+    simp [s2, s2', parkState, State.setReg32, gpr_setReg, gpr_setXmm, h1, h2]
   -- The steps.
   obtain ⟨s3, hs3, hP3, hv3, fr3, rd3, wr3, rg3⟩ := lanes_ok (dests1 K0 K1) (reads1 K0 K1)
     (P := KeysIn K0 K1)
@@ -966,14 +969,20 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (hm : MasksI
   obtain ⟨s9, hs9, h9, hv9, fr9, rd9, wr9, rg9⟩ := lanes16_room dests4 reads4 (fun b hb s hs => step4_ok hb s hs) h8
   obtain hm9 : MasksIn s9 := masks_of_arrays hm8 (rg9 _ (by decide) (by decide)) fr9
   obtain ⟨s10, hs10, hsw, hlow, rd10, wr10, rg10, fr10⟩ := swap_ok h9
+  let sP := s10.setReg .r8 (s2'.gpr .r8)
+  have r8P : sP.gpr .r8 = s.gpr .r8 := (gpr_setReg_self (s := s10) _ _).trans (g2 .r8 (by decide) (by decide))
+  have rgP : ∀ r, r ≠ .r8 → sP.gpr r = s10.gpr r := fun r hr => gpr_setReg_of_ne (s := s10) _ hr
   obtain ⟨s11, e11, rdi11, rg11, mem11, rd11, wr11⟩ :=
-    exec_add_imm s10 .rdi (BitVec.ofInt 32 (keyStep d))
+    exec_add_imm sP .rdi (BitVec.ofInt 32 (keyStep d))
+  have mem11 : s11.mem = s10.mem := mem11
+  have rd11 : s11.rd = s10.rd := rd11
+  have wr11 : s11.wr = s10.wr := wr11
   obtain ⟨s12, e12, r812, zf12, rg12, mem12, rd12, wr12⟩ := exec_sub_imm s11 .r8 1
   obtain hrun : runBlock isa [.alu .add .rdi (.imm (BitVec.ofInt 32 (keyStep d))), .alu .sub .r8 (.imm 1)]
-      s10 = some s12 := by
+      sP = some s12 := by
     rw [runBlock_cons, e11, runStep_some, runBlock_cons, e12, runStep_some, runBlock_nil]
   -- Registers through the steps.
-  obtain keep : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .r8, .r9, .rsp], s10.gpr r = s.gpr r := by
+  obtain keep : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .r9, .rsp], s10.gpr r = s.gpr r := by
     intro r hr
     obtain hg := notG16 r hr
     obtain ⟨h1, h2, h3, h4⟩ := keepRegs r hr
@@ -981,13 +990,13 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (hm : MasksI
       rg3 r h1 h2, g2 r h3 h4]
   obtain r9_10 : s10.gpr .r9 = s.gpr .r9 := keep _ (by decide)
   obtain r9_12 : s12.gpr .r9 = s.gpr .r9 := by
-    rw [rg12 _ (by decide), rg11 _ (by decide), r9_10]
+    rw [rg12 _ (by decide), rg11 _ (by decide), rgP _ (by decide), r9_10]
   obtain lv12 : ∀ k b, lv s12 k b = lv s10 k b := fun k b => by
     simp only [lv, laneA, mem12, mem11, r9_12, r9_10]
   refine ⟨s12, ?_, fun b hb => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans
-      (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans hrun2 hs3) hs4) hs5) hs6)
-      hs7) hs8) hs9) hs10) hrun
+  · exact runBlock_trans (runBlock_trans hrun2 (runBlock_parked (by decide +kernel)
+      (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans (runBlock_trans
+        (runBlock_trans hs3 hs4) hs5) hs6) hs7) hs8) hs9) hs10))) hrun
   · -- The values, stage by stage.
     obtain ar : ∀ k ∈ arrays, k ∈ arrays := fun _ h => h
     obtain t3 : lv s3 (tSlot 0) b = (lv s (arrSlot 2) b ^^^ K0) ^^^ (lv s (arrSlot 3) b ^^^ K1) := by
@@ -1061,13 +1070,13 @@ theorem round_ok (d : Spec.Seed.Direction) {s : State} (h : Room s) (hm : MasksI
   · exact room_congr h r9_12 (by rw [wr12, wr11, wr10, wr9, wr8, wr7, wr6, wr5, wr4, wr3]; rfl)
   · rw [rd12, rd11, rd10, rd9, rd8, rd7, rd6, rd5, rd4, rd3]; rfl
   · rw [wr12, wr11, wr10, wr9, wr8, wr7, wr6, wr5, wr4, wr3]; rfl
-  · rw [rg12 _ (by decide), rdi11, keep _ (by decide)]
-  · rw [r812, rg11 _ (by decide), keep _ (by decide)]
-  · rw [zf12, rg11 _ (by decide), keep _ (by decide)]
-  · rw [rg12 _ (by decide), rg11 _ (by decide), keep _ (by decide)]
-  · rw [rg12 _ (by decide), rg11 _ (by decide), keep _ (by decide)]
+  · rw [rg12 _ (by decide), rdi11, rgP _ (by decide), keep _ (by decide)]
+  · rw [r812, rg11 _ (by decide), r8P]
+  · rw [zf12, rg11 _ (by decide), r8P]
+  · rw [rg12 _ (by decide), rg11 _ (by decide), rgP _ (by decide), keep _ (by decide)]
+  · rw [rg12 _ (by decide), rg11 _ (by decide), rgP _ (by decide), keep _ (by decide)]
   · exact r9_12
-  · rw [rg12 _ (by decide), rg11 _ (by decide), keep _ (by decide)]
+  · rw [rg12 _ (by decide), rg11 _ (by decide), rgP _ (by decide), keep _ (by decide)]
   · -- The frames, all in the scratch buffer.
     obtain fc : ∀ {t : State} {m m' : Mem}, t.gpr .r9 = s.gpr .r9 → Frame [workR t] m m' →
         Frame [workR s] m m' := fun ht hf => by simpa [workR, ht] using hf

@@ -434,6 +434,7 @@ def dirCoreSpec (up : Bool) : BlockSpec (dirCore up) where
     by simp only [dirCore]; decide, by simp only [dirCore]; decide, by simp only [dirCore]; decide⟩
   keyRegs_ok := by simp only [dirCore]; decide
   regs_ok := by simp only [dirCore, Modes.X86_64.regsOk]; decide
+  fp := by cases up <;> exact ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr _ hf := keyArgs_congr h hr hrd hwr hf
   ready_frame h hf _ hw hg := ready_frame h hf hw hg
   prepare_wp := prepare_wp

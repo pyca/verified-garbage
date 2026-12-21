@@ -229,6 +229,7 @@ def modeCoreSpec : BlockSpec modeCore where
     by simp only [modeCore]; decide, by simp only [modeCore]; decide, by simp only [modeCore]; decide⟩
   keyRegs_ok := by simp only [modeCore]; decide
   regs_ok := by simp only [modeCore, Modes.X86_64.regsOk]; decide
+  fp := ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr _ hf := keyArgs_congr h hr hrd hwr hf
   ready_frame h hf hd _ _ := readyAt_frame h hf hd
   prepare_wp := prepare_wp

@@ -215,7 +215,7 @@ structure SplitPost (key : BitVec 64) (s s' : State) : Prop where
   reg : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .rcx, .rsp], s'.gpr r = s.gpr r
 
 theorem pc1Split_ok (s : State) (key : BitVec 64) (hk : s.gpr .rax = key) :
-    WP isa (.block (permuteCode Spec.TripleDes.pc1 64 .rbx .rax .rbp ++
+    WP isa (.block (permuteCode Spec.TripleDes.pc1 64 .rbx .rax .r8 ++
       Impl.TripleDes.X86_64.Key.split)) s (SplitPost key s) := by
   rw [WP.block_append_iff]
   obtain ⟨s₁, run₁, word₁, rd₁, wr₁, mem₁, reg₁⟩ := pc1_ok s

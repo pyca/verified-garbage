@@ -51,11 +51,11 @@ def cfbDecGatherArgs : List Instr :=
 
 /-- The group's `rcx` input blocks to the buffer: the chaining value, then
 the group's ciphertext blocks but its last, which becomes the chaining
-value (through `rbp`). -/
+value (through `r11`). -/
 def cfbDecGather : Prog isa :=
-  .seq (.block ((List.range 2).flatMap (copyW .rbp sb sb (8 * c.buf) (8 * c.hiSlot)) ++ c.cfbDecGatherArgs))
+  .seq (.block ((List.range 2).flatMap (copyW .r11 sb sb (8 * c.buf) (8 * c.hiSlot)) ++ c.cfbDecGatherArgs))
     (.seq (.ite .e (.block []) c.copyBlocks)
-      (.block ((List.range 2).flatMap (copyW .rbp sb .rbx (8 * c.hiSlot) 0))))
+      (.block ((List.range 2).flatMap (copyW .r11 sb .rbx (8 * c.hiSlot) 0))))
 
 /-- One group: its input blocks to the buffer, enciphered, and XORed into
 its ciphertext blocks. -/

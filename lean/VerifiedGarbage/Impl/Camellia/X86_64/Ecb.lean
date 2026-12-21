@@ -125,10 +125,10 @@ registers. -/
 /-- The tail buffer's address, in `r`. -/
 def tailAddr (r : Reg) : List Instr := [movR r sb, .alu .add r (.imm (BitVec.ofNat 32 (8 * tailSlot)))]
 
-/-- Copy `rcx` blocks from `rax` to `rbx` (through `rbp`). -/
+/-- Copy `rcx` blocks from `rax` to `rbx` (through `r10`). -/
 def copyBlocks : Prog isa :=
-  .loop (.block [.mov .rbp (.mem (at_ .rax 0)), .store (at_ .rbx 0) .rbp,
-      .mov .rbp (.mem (at_ .rax 8)), .store (at_ .rbx 8) .rbp,
+  .loop (.block [.mov .r10 (.mem (at_ .rax 0)), .store (at_ .rbx 0) .r10,
+      .mov .r10 (.mem (at_ .rax 8)), .store (at_ .rbx 8) .r10,
       .alu .add .rax (.imm 16), .alu .add .rbx (.imm 16), .alu .sub .rcx (.imm 1)]) .ne
 
 /-- `rcx := min(r8, 8)`, the blocks of this group. -/
@@ -156,11 +156,12 @@ def advance : Prog isa :=
 def group : Prog isa :=
   .seq copyIn (.seq (.block saveState) (.seq crypt8 (.seq (.block loadState) (.seq copyOut advance))))
 
-/-- The whole function: the table for 18 or 24 rounds, then the groups. -/
+/-- The whole function: the table for 18 or 24 rounds, with the count in
+`xmm14` meanwhile (the bitslicing writes `r8`), then the groups. -/
 def ecb (dir : Dir) : Prog isa :=
   .seq (.block ([movR .r9 .r8, movR .r8 .rcx] ++ saveRegs ++ setMasks layerMasks ++
     ([.alu .cmp .rsi (.imm 18)] : List Instr)))
-    (.seq (.ite .e (keys dir 3) (keys dir 4))
+    (.seq (parked .xmm14 .r8 (.ite .e (keys dir 3) (keys dir 4)))
       (.seq (.block [.alu .test .r8 (.reg .r8)])
         (.seq (.ite .e (.block []) (.loop group .ne)) (.block restoreRegs))))
 

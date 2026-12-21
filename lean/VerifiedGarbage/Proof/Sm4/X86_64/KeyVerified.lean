@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Sm4.Scratch
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratchWipe
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 import VerifiedGarbage.Proof.Sm4.X86_64.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TaintSum
@@ -246,7 +248,7 @@ theorem tail_byte (s : State) {h t j : Nat} (hh : h < 2) (ht : t < 8) (hj : j < 
 /-- The schedule's bytes `16 m … 16 m + 15`: the words of the tail buffer's
 first block, the last first, each little-endian. -/
 theorem extract_ok {s : State} {b S : Addr} {m : Nat} (hm : m < 8) (hb : s.gpr sb = b)
-    (hr8 : s.gpr .r8 = S + BitVec.ofNat 64 (16 * m))
+    (hrdx : s.gpr .rdx = S + BitVec.ofNat 64 (16 * m))
     (hS : ∀ t < 2, InRegions s.wr (S + BitVec.ofNat 64 (16 * m + 8 * t)) 8)
     (hT : ∀ t < 2, InRegions (s.rd ++ s.wr) (wordAddr b (tailAt 0 t)) 8)
     (hsep : ∀ t < 2, Mem.Sep (wordAddr b (tailAt 0 t)) 8 (S + BitVec.ofNat 64 (16 * m)) 8) :
@@ -257,32 +259,32 @@ theorem extract_ok {s : State} {b S : Addr} {m : Nat} (hm : m < 8) (hb : s.gpr s
       (∀ r, r ≠ t0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := movS_ok (k := tailAt 0 1) t0 hb (hT 1 (by decide))
   obtain ⟨s₂, e₂, v₂, o₂, m₂, rd₂, wr₂⟩ := bswapR_ok s₁ t0
-  obtain ⟨s₃, e₃, m₃, g₃, rd₃, wr₃⟩ := storeAt_ok s₂ .r8 t0 0
-    (by rw [wr₂, wr₁, o₂ _ (by decide), o₁ _ (by decide), hr8, addr_add, Nat.add_zero]
+  obtain ⟨s₃, e₃, m₃, g₃, rd₃, wr₃⟩ := storeAt_ok s₂ .rdx t0 0
+    (by rw [wr₂, wr₁, o₂ _ (by decide), o₁ _ (by decide), hrdx, addr_add, Nat.add_zero]
         have := hS 0 (by decide); simpa using this)
   obtain hb₃ : s₃.gpr sb = b := by rw [g₃, o₂ _ (by decide), o₁ _ (by decide), hb]
   obtain ⟨s₄, e₄, v₄, o₄, m₄, rd₄, wr₄⟩ := movS_ok (k := tailAt 0 0) t0 hb₃
     (by rw [rd₃, wr₃, rd₂, wr₂, rd₁, wr₁]; exact hT 0 (by decide))
   obtain ⟨s₅, e₅, v₅, o₅, m₅, rd₅, wr₅⟩ := bswapR_ok s₄ t0
-  obtain ⟨s₆, e₆, m₆, g₆, rd₆, wr₆⟩ := storeAt_ok s₅ .r8 t0 8
+  obtain ⟨s₆, e₆, m₆, g₆, rd₆, wr₆⟩ := storeAt_ok s₅ .rdx t0 8
     (by rw [wr₅, wr₄, wr₃, wr₂, wr₁, o₅ _ (by decide), o₄ _ (by decide), g₃, o₂ _ (by decide), o₁ _ (by decide),
-          hr8, addr_add]; exact hS 1 (by decide))
-  obtain hr8₅ : s₅.gpr .r8 = S + BitVec.ofNat 64 (16 * m) := by
-    rw [o₅ _ (by decide), o₄ _ (by decide), g₃, o₂ _ (by decide), o₁ _ (by decide), hr8]
-  obtain hr8₂ : s₂.gpr .r8 = S + BitVec.ofNat 64 (16 * m) := by rw [o₂ _ (by decide), o₁ _ (by decide), hr8]
+          hrdx, addr_add]; exact hS 1 (by decide))
+  obtain hrdx₅ : s₅.gpr .rdx = S + BitVec.ofNat 64 (16 * m) := by
+    rw [o₅ _ (by decide), o₄ _ (by decide), g₃, o₂ _ (by decide), o₁ _ (by decide), hrdx]
+  obtain hrdx₂ : s₂.gpr .rdx = S + BitVec.ofNat 64 (16 * m) := by rw [o₂ _ (by decide), o₁ _ (by decide), hrdx]
   obtain q1 : s₂.gpr t0 = bswap64 (slotW s (tailAt 0 1)) := by rw [v₂, v₁]
   obtain q0 : s₅.gpr t0 = bswap64 (slotW s (tailAt 0 0)) := by
     rw [v₅, v₄]
-    simp only [slotW, m₃, m₂, m₁, hb₃, hb, hr8₂, addr_add, Nat.add_zero]
+    simp only [slotW, m₃, m₂, m₁, hb₃, hb, hrdx₂, addr_add, Nat.add_zero]
     rw [Mem.readW_writeW_sep (hsep 0 (by decide)) (by decide)]
   obtain hm6 : s₆.mem = (s.mem.writeW (S + BitVec.ofNat 64 (16 * m)) (bswap64 (slotW s (tailAt 0 1)))).writeW
       (S + BitVec.ofNat 64 (16 * m + 8)) (bswap64 (slotW s (tailAt 0 0))) := by
-    rw [m₆, m₅, m₄, m₃, m₂, m₁, hr8₅, q0, hr8₂, q1, addr_add, addr_add, Nat.add_zero]
+    rw [m₆, m₅, m₄, m₃, m₂, m₁, hrdx₅, q0, hrdx₂, q1, addr_add, addr_add, Nat.add_zero]
   refine ⟨s₆, ?_, fun t ht j hj => ?_, ?_, fun r hr => ?_, by rw [rd₆, rd₅, rd₄, rd₃, rd₂, rd₁],
     by rw [wr₆, wr₅, wr₄, wr₃, wr₂, wr₁]⟩
-  · rw [extract, show ([movS t0 (tailAt 0 1), .bswap t0, .store (at_ .r8 0) t0, movS t0 (tailAt 0 0), .bswap t0,
-        .store (at_ .r8 8) t0] : List Instr) = [movS t0 (tailAt 0 1)] ++ ([.bswap t0] ++ ([.store (at_ .r8 0) t0] ++
-        ([movS t0 (tailAt 0 0)] ++ ([.bswap t0] ++ [.store (at_ .r8 8) t0])))) from rfl,
+  · rw [extract, show ([movS t0 (tailAt 0 1), .bswap t0, .store (at_ .rdx 0) t0, movS t0 (tailAt 0 0), .bswap t0,
+        .store (at_ .rdx 8) t0] : List Instr) = [movS t0 (tailAt 0 1)] ++ ([.bswap t0] ++ ([.store (at_ .rdx 0) t0] ++
+        ([movS t0 (tailAt 0 0)] ++ ([.bswap t0] ++ [.store (at_ .rdx 8) t0])))) from rfl,
       runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, runBlock_app, e₃, Option.bind_some,
       runBlock_app, e₄, Option.bind_some, runBlock_app, e₅, Option.bind_some, e₆]
   · rw [hm6]
@@ -307,7 +309,7 @@ the key schedule's words after `4 m` rounds, and the schedule its first
 structure EkInv (s₀ : State) (b S : Addr) (key : Spec.Sm4.Block) (m : Nat) (s : State) : Prop where
   base : s.gpr sb = b
   rsp : s.gpr .rsp = s₀.gpr .rsp
-  r8 : s.gpr .r8 = S + BitVec.ofNat 64 (16 * m)
+  rdx : s.gpr .rdx = S + BitVec.ofNat 64 (16 * m)
   rdi : s.gpr .rdi = b + BitVec.ofNat 64 (8 * tableEnd)
   kp : AtEntry s b (4 * m)
   keys : KeyCtx s Spec.Sm4.ck
@@ -351,7 +353,7 @@ theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre
   -- The words to the tail buffer.
   obtain ⟨s₃, e₃, c₃, kp₃, X₃, T₃⟩ := fromBs_step hi.keys c₂ X₂
   obtain base₃ : s₃.gpr sb = b := by rw [c₃.base, hi.base]
-  obtain r8₃ : s₃.gpr .r8 = S + BitVec.ofNat 64 (16 * m) := by rw [c₃.keep _ (by decide) (by decide), hi.r8]
+  obtain rdx₃ : s₃.gpr .rdx = S + BitVec.ofNat 64 (16 * m) := by rw [c₃.keep _ (by decide) (by decide), hi.rdx]
   obtain wr₃ : s₃.wr = s₀.wr := by rw [c₃.wr, hi.wr]
   obtain rd₃ : s₃.rd = s₀.rd := by rw [c₃.rd, hi.rd]
   obtain inS : ∀ t < 2, InRegions s₃.wr (S + BitVec.ofNat 64 (16 * m + 8 * t)) 8 := fun t ht =>
@@ -364,17 +366,17 @@ theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre
     (hp.sep.sub_left (VG.Offset.sub_base S (by omega_arith))).sub_right
       (VG.Offset.sub_base b (by rw [slots_eq] at hk ⊢; omega_arith)) |>.symm
   -- To the schedule.
-  obtain ⟨s₄, e₄, B₄, f₄, o₄, rd₄, wr₄⟩ := extract_ok hm base₃ r8₃ inS inT
+  obtain ⟨s₄, e₄, B₄, f₄, o₄, rd₄, wr₄⟩ := extract_ok hm base₃ rdx₃ inS inT
     (fun t ht => fun x h1 h2 => sepTS _ (tailAt_lt (by decide) ht) x h1 (by
       simp only [Region.Contains] at h2 ⊢; omega_arith))
   obtain keep₄ : ∀ k < slots, slotW s₄ k = slotW s₃ k := fun k hk => by
     simp only [slotW, o₄ sb (by decide), base₃]
     exact f₄.readW (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact sepTS k hk) (by decide)
-  obtain ⟨s₅, e₅, r₅, o₅, m₅, rd₅, wr₅⟩ := addImm_ok s₄ .r8 16
+  obtain ⟨s₅, e₅, r₅, o₅, m₅, rd₅, wr₅⟩ := addImm_ok s₄ .rdx 16
   obtain ⟨s₆, e₆, z₆, g₆, m₆, rd₆, wr₆⟩ := cmpRdi_ok s₅
   obtain mem₆ : s₆.mem = s₄.mem := by rw [m₆, m₅]
-  obtain g₆' : ∀ r, r ≠ .r8 → r ≠ t0 → s₆.gpr r = s₃.gpr r := fun r h1 h2 => by rw [g₆, o₅ r h1, o₄ r h2]
+  obtain g₆' : ∀ r, r ≠ .rdx → r ≠ t0 → s₆.gpr r = s₃.gpr r := fun r h1 h2 => by rw [g₆, o₅ r h1, o₄ r h2]
   obtain base₆ : s₆.gpr sb = b := by rw [g₆' _ (by decide) (by decide), base₃]
   obtain keep₆ : ∀ k < slots, slotW s₆ k = slotW s₃ k := fun k hk => by
     rw [← keep₄ k hk]; simp only [slotW, mem₆, g₆' sb (by decide) (by decide), o₄ sb (by decide)]
@@ -407,9 +409,9 @@ theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre
       show ([Instr.alu .add kp (.imm 256)] : List Instr) = [.alu .add kp (.imm (BitVec.ofNat 32 256))] from rfl,
       e₂, Option.bind_some,
       e₃, Option.bind_some, e₄, Option.bind_some,
-      show ([Instr.alu .add .r8 (.imm 16), .alu .cmp kp (.reg .rdi)] : List Instr) =
-        [.alu .add .r8 (.imm 16)] ++ [.alu .cmp kp (.reg .rdi)] from rfl, runBlock_app, e₅, Option.bind_some, e₆]
-  · rw [g₆, r₅, o₄ _ (by decide), r8₃, show (16 : BitVec 32).signExtend 64 = BitVec.ofNat 64 16 from rfl, addr_add,
+      show ([Instr.alu .add .rdx (.imm 16), .alu .cmp kp (.reg .rdi)] : List Instr) =
+        [.alu .add .rdx (.imm 16)] ++ [.alu .cmp kp (.reg .rdi)] from rfl, runBlock_app, e₅, Option.bind_some, e₆]
+  · rw [g₆, r₅, o₄ _ (by decide), rdx₃, show (16 : BitVec 32).signExtend 64 = BitVec.ofNat 64 16 from rfl, addr_add,
       show 16 * m + 16 = 16 * (m + 1) by omega_arith]
   · by_cases hnew : 4 * m ≤ i
     · have ht : 4 * (i - 4 * m) + c < 16 := by omega_arith
@@ -564,7 +566,7 @@ theorem entryW_slot (s : State) (e j : Nat) : entryW s.mem (s.gpr sb) e j = slot
 
 /-- The code before the loop. -/
 def ekHead : List Instr :=
-  [movR sb .rdx, movR .r8 .rsi] ++ saveRegs ++ setMasks keyMasks ++ ckTable ++ loadHalf 0 ++
+  [movR sb .rdx, movR .rdx .rsi] ++ saveRegs ++ setMasks keyMasks ++ ckTable ++ loadHalf 0 ++
     loadHalf 1 ++ toBs ++ slotAddr .rdi tableEnd ++ slotAddr kp tableSlot
 
 theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
@@ -579,8 +581,8 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
   rw [slots_eq] at hfitB
   -- The registers.
   obtain ⟨s₁a, e₁a, r₁a, o₁a, m₁a, rd₁a, wr₁a⟩ := movR_ok s₀ sb .rdx
-  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s₁a .r8 .rsi
-  obtain g₁ : ∀ r, r ≠ .r9 → r ≠ .r8 → s₁.gpr r = s₀.gpr r := fun r h1 h2 => by rw [o₁ r h2, o₁a r h1]
+  obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s₁a .rdx .rsi
+  obtain g₁ : ∀ r, r ≠ .r9 → r ≠ .rdx → s₁.gpr r = s₀.gpr r := fun r h1 h2 => by rw [o₁ r h2, o₁a r h1]
   obtain hb₁ : s₁.gpr sb = b := by rw [o₁ _ (by decide), r₁a]
   obtain mem₁ : s₁.mem = s₀.mem := by rw [m₁, m₁a]
   obtain wr₁' : s₁.wr = s₀.wr := by rw [wr₁, wr₁a]
@@ -649,7 +651,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
   obtain mem₉ : s₉.mem = s₇.mem := by rw [m₉, m₈]
   obtain g₉ : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .rdi → s₉.gpr r = s₆.gpr r := fun r h1 h2 h3 => by
     rw [o₉ r h2, o₈ r h3, c₇.keep r h1 h2]
-  obtain g₆' : ∀ r, r ∉ sboxWrites → r ≠ .r9 → r ≠ .r8 → s₆.gpr r = s₀.gpr r := fun r h1 h2 h3 => by
+  obtain g₆' : ∀ r, r ∉ sboxWrites → r ≠ .r9 → r ≠ .rdx → s₆.gpr r = s₀.gpr r := fun r h1 h2 h3 => by
     obtain ht0 : r ≠ t0 := fun h => h1 (by subst h; decide)
     obtain ht1 : r ≠ t1 := fun h => h1 (by subst h; decide)
     rw [g₆ r ht0 ht1, g₅ r ht0 ht1, g₄ r ht0, g₃ r ht0, g₂, g₁ r h2 h3]
@@ -671,7 +673,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     by rw [rd₉, rd₈, c₇.rd, rd₆, rd₅, rd₄, rd₃, rd₂, rd₁'], by rw [wr₉, wr₈, c₇.wr, wr₆, wr₅, wr₄, wr₃, wr₂, wr₁']⟩⟩
   · rw [ekHead, runBlock_app, runBlock_app, runBlock_app, runBlock_app, runBlock_app, runBlock_app,
       runBlock_app, runBlock_app,
-      show ([movR sb .rdx, movR .r8 .rsi] : List Instr) = [movR sb .rdx] ++ [movR .r8 .rsi] from rfl,
+      show ([movR sb .rdx, movR .rdx .rsi] : List Instr) = [movR sb .rdx] ++ [movR .rdx .rsi] from rfl,
       runBlock_app, e₁a, Option.bind_some, e₁, Option.bind_some, e₂, Option.bind_some, e₃, Option.bind_some,
       ckTable, e₄, Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some, e₇, Option.bind_some, e₈, Option.bind_some, e₉]
   · rw [g₉ _ (by decide) (by decide) (by decide), g₆' _ (by decide) (by decide) (by decide)]
@@ -697,7 +699,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
         k₄ _ hk (notCk _ (Or.inr (by rw [tableEnd_eq, savedSlot_eq]; omega_arith))),
         k₃ _ hk (notMask _ (by rw [savedSlot_eq]; omega_arith))]
     obtain h2 := sv₂ i hi
-    obtain ⟨n1, n2, -⟩ := sreg_ne i
+    obtain ⟨n1, -, n2⟩ := sreg_ne i
     rw [g₁ _ n1 n2] at h2
     show s₉.mem.readW (wordAddr b (savedSlot + i)) 64 = _
     rw [mem₉, ← hb₇, ← h2]
@@ -728,6 +730,7 @@ theorem ekLoop_wp {s₀ s : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkP
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
     WP isa expandKey s₀ fun s' => gprPreserved s₀ s' ∧ expandKeyX86_64.post s₀ s' := by
+  refine WP.gprPreserved_fp (by lit_decide) ?_
   obtain ⟨s₁, e₁, h₁⟩ := ekHead_ok hp
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, tS, tB, fitK, fitS, fitB⟩ := hp
   let b := s₀.gpr .rdx
@@ -737,16 +740,16 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86_64.pre s₀) :
   obtain pre : EkPre s₀ b S := ⟨hwB, hwS, dSB, fitB, fitS, tB, tS⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, WP.seq (WP.mono (ekLoop_wp pre h₁) fun s₂ h₂ => ?_)⟩)
   obtain ⟨s₃, e₃, rg₃, o₃, f₃, rd₃, wr₃⟩ := restore_ok (by rw [h₂.wr]; exact hwB) h₂.base h₂.saved
-  refine WP.of_runBlock ⟨s₃, e₃, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₃, e₃, ⟨fun r hr hbp => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rg₃ 0 (by omega_arith)
-    · exact rg₃ 1 (by omega_arith)
+    · exact absurd rfl hbp
     · rw [o₃ _ (fun i hi => by unfold sreg; split <;> decide), h₂.rsp]
+    · exact rg₃ 1 (by omega_arith)
     · exact rg₃ 2 (by omega_arith)
     · exact rg₃ 3 (by omega_arith)
     · exact rg₃ 4 (by omega_arith)
-    · exact rg₃ 5 (by omega_arith)
   · have fr : Frame [⟨b, 8 * slots⟩, ⟨S, 128⟩, below (s₀.gpr .rsp) 8] s₀.mem s₃.mem :=
       h₂.frame.trans (f₃.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, by
         simp only [List.mem_singleton] at hr; subst hr; exact Region.sub_prefix (Nat.le_refl _)⟩)

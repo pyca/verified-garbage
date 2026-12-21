@@ -7,7 +7,6 @@
 vg_aes_expand_key_scratch:
 	mov r9, rcx
 	mov QWORD PTR [r9+384], rbx
-	mov QWORD PTR [r9+392], rbp
 	mov QWORD PTR [r9+400], r12
 	mov QWORD PTR [r9+408], r13
 	mov QWORD PTR [r9+416], r14
@@ -37,12 +36,13 @@ vg_aes_expand_key_scratch:
 	je 24f
 	jmp 25f
 24:
+	movq xmm14, r8
 	mov rbx, rax
 	shr rbx, 1
 	mov rcx, rax
 	shr rcx, 2
-	mov rbp, rax
-	shr rbp, 3
+	mov r8, rax
+	shr r8, 3
 	mov r10, rax
 	shr r10, 4
 	mov r11, rax
@@ -59,10 +59,10 @@ vg_aes_expand_key_scratch:
 	mov r15, r14
 	xor r15, r12
 	xor rax, r14
-	xor rbp, r15
-	xor rbp, r13
+	xor r8, r15
+	xor r8, r13
 	mov QWORD PTR [r9+8], r12
-	mov r12, rbp
+	mov r12, r8
 	xor r12, rcx
 	mov QWORD PTR [r9+16], rcx
 	mov rcx, r12
@@ -89,22 +89,22 @@ vg_aes_expand_key_scratch:
 	mov QWORD PTR [r9+72], rcx
 	mov rcx, r12
 	xor rcx, r10
-	xor r10, rbp
-	xor rbp, rax
+	xor r10, r8
+	xor r8, rax
 	mov QWORD PTR [r9+80], rax
 	mov rax, r14
 	and rax, r15
 	mov QWORD PTR [r9+88], r15
 	mov r15, rcx
-	and r15, rbp
+	and r15, r8
 	xor rbx, rcx
 	xor rax, r15
-	mov QWORD PTR [r9+96], rbp
-	mov rbp, r13
-	and rbp, QWORD PTR [r9+48]
-	xor r15, rbp
-	mov rbp, QWORD PTR [r9+48]
-	xor rbp, rbx
+	mov QWORD PTR [r9+96], r8
+	mov r8, r13
+	and r8, QWORD PTR [r9+48]
+	xor r15, r8
+	mov r8, QWORD PTR [r9+48]
+	xor r8, rbx
 	mov QWORD PTR [r9+104], r13
 	mov r13, rcx
 	xor r13, QWORD PTR [r9+64]
@@ -113,25 +113,25 @@ vg_aes_expand_key_scratch:
 	and rcx, rbx
 	mov QWORD PTR [r9+120], rbx
 	mov rbx, r13
-	and rbx, rbp
+	and rbx, r8
 	xor rcx, r15
 	xor r15, rbx
 	mov rbx, QWORD PTR [r9+32]
 	and rbx, r10
-	mov QWORD PTR [r9+128], rbp
-	mov rbp, QWORD PTR [r9+56]
-	and rbp, QWORD PTR [r9+24]
+	mov QWORD PTR [r9+128], r8
+	mov r8, QWORD PTR [r9+56]
+	and r8, QWORD PTR [r9+24]
 	xor rcx, r11
 	xor r15, rbx
-	xor r11, rbp
+	xor r11, r8
 	xor rbx, rax
-	mov rbp, r14
-	xor rbp, QWORD PTR [r9+8]
+	mov r8, r14
+	xor r8, QWORD PTR [r9+8]
 	xor rcx, QWORD PTR [r9+16]
 	xor r11, rax
 	mov rax, QWORD PTR [r9+64]
 	and rax, QWORD PTR [r9+8]
-	xor r11, rbp
+	xor r11, r8
 	xor rbx, rax
 	mov rax, QWORD PTR [r9+64]
 	xor rax, QWORD PTR [r9+24]
@@ -141,8 +141,8 @@ vg_aes_expand_key_scratch:
 	xor r12, r15
 	mov rax, r11
 	and rax, rcx
-	mov rbp, r15
-	xor rbp, rax
+	mov r8, r15
+	xor r8, rax
 	xor rax, rbx
 	and rax, r12
 	xor r11, rbx
@@ -151,16 +151,16 @@ vg_aes_expand_key_scratch:
 	mov r12, rax
 	and r12, QWORD PTR [r9+56]
 	mov QWORD PTR [r9+56], r12
-	mov r12, rbp
+	mov r12, r8
 	xor r12, rax
 	and r15, r12
 	xor rcx, r15
 	and r14, rcx
-	xor r15, rbp
-	and rbp, r11
-	xor rbx, rbp
-	mov rbp, rcx
-	and rbp, QWORD PTR [r9+88]
+	xor r15, r8
+	and r8, r11
+	xor rbx, r8
+	mov r8, rcx
+	and r8, QWORD PTR [r9+88]
 	and r15, rbx
 	xor r15, r11
 	mov r11, rbx
@@ -192,7 +192,7 @@ vg_aes_expand_key_scratch:
 	and r10, QWORD PTR [r9+96]
 	xor r11, r10
 	xor r11, rax
-	xor rbp, rax
+	xor r8, rax
 	mov rax, rcx
 	and rax, QWORD PTR [r9+8]
 	and rcx, QWORD PTR [r9+64]
@@ -206,7 +206,7 @@ vg_aes_expand_key_scratch:
 	and rax, QWORD PTR [r9+80]
 	and rbx, QWORD PTR [r9+40]
 	xor rax, r12
-	xor r14, rbp
+	xor r14, r8
 	xor r13, rax
 	xor rax, rbx
 	xor rax, QWORD PTR [r9]
@@ -219,14 +219,14 @@ vg_aes_expand_key_scratch:
 	xor r14, rax
 	xor r10, rax
 	xor r10, QWORD PTR [r9]
-	xor rbp, r10
+	xor r8, r10
 	xor r10, r13
 	xor rbx, r12
 	xor rbx, QWORD PTR [r9]
 	xor rbx, QWORD PTR [r9+128]
 	xor r10, QWORD PTR [r9+24]
 	xor r10, QWORD PTR [r9]
-	xor rbp, r15
+	xor r8, r15
 	xor rbx, QWORD PTR [r9+104]
 	xor rbx, QWORD PTR [r9+56]
 	mov QWORD PTR [r9+56], rax
@@ -234,8 +234,8 @@ vg_aes_expand_key_scratch:
 	mov QWORD PTR [r9+104], rbx
 	mov rbx, QWORD PTR [r9+56]
 	mov rcx, r13
-	mov QWORD PTR [r9+24], rbp
-	mov rbp, r11
+	mov QWORD PTR [r9+24], r8
+	mov r8, r11
 	mov QWORD PTR [r9+128], r10
 	mov r10, QWORD PTR [r9+104]
 	mov r11, r14
@@ -248,9 +248,9 @@ vg_aes_expand_key_scratch:
 	and rcx, 16843009
 	ror rcx, 62
 	xor rax, rcx
-	and rbp, 16843009
-	ror rbp, 61
-	xor rax, rbp
+	and r8, 16843009
+	ror r8, 61
+	xor rax, r8
 	and r10, 16843009
 	ror r10, 60
 	xor rax, r10
@@ -263,15 +263,17 @@ vg_aes_expand_key_scratch:
 	and r13, 16843009
 	ror r13, 57
 	xor rax, r13
+	movq r8, xmm14
 25:
 	jmp 23f
 22:
+	movq xmm14, r8
 	mov rbx, rax
 	shr rbx, 1
 	mov rcx, rax
 	shr rcx, 2
-	mov rbp, rax
-	shr rbp, 3
+	mov r8, rax
+	shr r8, 3
 	mov r10, rax
 	shr r10, 4
 	mov r11, rax
@@ -288,10 +290,10 @@ vg_aes_expand_key_scratch:
 	mov r15, r14
 	xor r15, r12
 	xor rax, r14
-	xor rbp, r15
-	xor rbp, r13
+	xor r8, r15
+	xor r8, r13
 	mov QWORD PTR [r9+8], r12
-	mov r12, rbp
+	mov r12, r8
 	xor r12, rcx
 	mov QWORD PTR [r9+16], rcx
 	mov rcx, r12
@@ -318,22 +320,22 @@ vg_aes_expand_key_scratch:
 	mov QWORD PTR [r9+72], rcx
 	mov rcx, r12
 	xor rcx, r10
-	xor r10, rbp
-	xor rbp, rax
+	xor r10, r8
+	xor r8, rax
 	mov QWORD PTR [r9+80], rax
 	mov rax, r14
 	and rax, r15
 	mov QWORD PTR [r9+88], r15
 	mov r15, rcx
-	and r15, rbp
+	and r15, r8
 	xor rbx, rcx
 	xor rax, r15
-	mov QWORD PTR [r9+96], rbp
-	mov rbp, r13
-	and rbp, QWORD PTR [r9+48]
-	xor r15, rbp
-	mov rbp, QWORD PTR [r9+48]
-	xor rbp, rbx
+	mov QWORD PTR [r9+96], r8
+	mov r8, r13
+	and r8, QWORD PTR [r9+48]
+	xor r15, r8
+	mov r8, QWORD PTR [r9+48]
+	xor r8, rbx
 	mov QWORD PTR [r9+104], r13
 	mov r13, rcx
 	xor r13, QWORD PTR [r9+64]
@@ -342,25 +344,25 @@ vg_aes_expand_key_scratch:
 	and rcx, rbx
 	mov QWORD PTR [r9+120], rbx
 	mov rbx, r13
-	and rbx, rbp
+	and rbx, r8
 	xor rcx, r15
 	xor r15, rbx
 	mov rbx, QWORD PTR [r9+32]
 	and rbx, r10
-	mov QWORD PTR [r9+128], rbp
-	mov rbp, QWORD PTR [r9+56]
-	and rbp, QWORD PTR [r9+24]
+	mov QWORD PTR [r9+128], r8
+	mov r8, QWORD PTR [r9+56]
+	and r8, QWORD PTR [r9+24]
 	xor rcx, r11
 	xor r15, rbx
-	xor r11, rbp
+	xor r11, r8
 	xor rbx, rax
-	mov rbp, r14
-	xor rbp, QWORD PTR [r9+8]
+	mov r8, r14
+	xor r8, QWORD PTR [r9+8]
 	xor rcx, QWORD PTR [r9+16]
 	xor r11, rax
 	mov rax, QWORD PTR [r9+64]
 	and rax, QWORD PTR [r9+8]
-	xor r11, rbp
+	xor r11, r8
 	xor rbx, rax
 	mov rax, QWORD PTR [r9+64]
 	xor rax, QWORD PTR [r9+24]
@@ -370,8 +372,8 @@ vg_aes_expand_key_scratch:
 	xor r12, r15
 	mov rax, r11
 	and rax, rcx
-	mov rbp, r15
-	xor rbp, rax
+	mov r8, r15
+	xor r8, rax
 	xor rax, rbx
 	and rax, r12
 	xor r11, rbx
@@ -380,16 +382,16 @@ vg_aes_expand_key_scratch:
 	mov r12, rax
 	and r12, QWORD PTR [r9+56]
 	mov QWORD PTR [r9+56], r12
-	mov r12, rbp
+	mov r12, r8
 	xor r12, rax
 	and r15, r12
 	xor rcx, r15
 	and r14, rcx
-	xor r15, rbp
-	and rbp, r11
-	xor rbx, rbp
-	mov rbp, rcx
-	and rbp, QWORD PTR [r9+88]
+	xor r15, r8
+	and r8, r11
+	xor rbx, r8
+	mov r8, rcx
+	and r8, QWORD PTR [r9+88]
 	and r15, rbx
 	xor r15, r11
 	mov r11, rbx
@@ -421,7 +423,7 @@ vg_aes_expand_key_scratch:
 	and r10, QWORD PTR [r9+96]
 	xor r11, r10
 	xor r11, rax
-	xor rbp, rax
+	xor r8, rax
 	mov rax, rcx
 	and rax, QWORD PTR [r9+8]
 	and rcx, QWORD PTR [r9+64]
@@ -435,7 +437,7 @@ vg_aes_expand_key_scratch:
 	and rax, QWORD PTR [r9+80]
 	and rbx, QWORD PTR [r9+40]
 	xor rax, r12
-	xor r14, rbp
+	xor r14, r8
 	xor r13, rax
 	xor rax, rbx
 	xor rax, QWORD PTR [r9]
@@ -448,14 +450,14 @@ vg_aes_expand_key_scratch:
 	xor r14, rax
 	xor r10, rax
 	xor r10, QWORD PTR [r9]
-	xor rbp, r10
+	xor r8, r10
 	xor r10, r13
 	xor rbx, r12
 	xor rbx, QWORD PTR [r9]
 	xor rbx, QWORD PTR [r9+128]
 	xor r10, QWORD PTR [r9+24]
 	xor r10, QWORD PTR [r9]
-	xor rbp, r15
+	xor r8, r15
 	xor rbx, QWORD PTR [r9+104]
 	xor rbx, QWORD PTR [r9+56]
 	mov QWORD PTR [r9+56], rax
@@ -463,8 +465,8 @@ vg_aes_expand_key_scratch:
 	mov QWORD PTR [r9+104], rbx
 	mov rbx, QWORD PTR [r9+56]
 	mov rcx, r13
-	mov QWORD PTR [r9+24], rbp
-	mov rbp, r11
+	mov QWORD PTR [r9+24], r8
+	mov r8, r11
 	mov QWORD PTR [r9+128], r10
 	mov r10, QWORD PTR [r9+104]
 	mov r11, r14
@@ -477,9 +479,9 @@ vg_aes_expand_key_scratch:
 	and rcx, 16843009
 	ror rcx, 62
 	xor rax, rcx
-	and rbp, 16843009
-	ror rbp, 61
-	xor rax, rbp
+	and r8, 16843009
+	ror r8, 61
+	xor rax, r8
 	and r10, 16843009
 	ror r10, 60
 	xor rax, r10
@@ -492,6 +494,7 @@ vg_aes_expand_key_scratch:
 	and r13, 16843009
 	ror r13, 57
 	xor rax, r13
+	movq r8, xmm14
 	ror eax, 8
 	mov r10, QWORD PTR [r9+432]
 	xor rax, r10
@@ -519,7 +522,6 @@ vg_aes_expand_key_scratch:
 	sub rdi, 4
 	jne 21b
 	mov rbx, QWORD PTR [r9+384]
-	mov rbp, QWORD PTR [r9+392]
 	mov r12, QWORD PTR [r9+400]
 	mov r13, QWORD PTR [r9+408]
 	mov r14, QWORD PTR [r9+416]

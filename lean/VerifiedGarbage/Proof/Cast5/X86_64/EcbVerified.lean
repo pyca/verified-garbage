@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Cast5.Rounds
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -71,7 +72,7 @@ theorem blockAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') (p : 
   exact hf.bytes hd (by change 8 ≤ 2 ^ 64; decide) hi
 
 /-- The saved registers, and where. -/
-theorem saved_eq : saved = [(.rbx, 16), (.rbp, 24), (.r12, 32), (.r13, 40), (.r14, 48), (.r15, 56)] := rfl
+theorem saved_eq : saved = [(.rbx, 16), (.r12, 32), (.r13, 40), (.r14, 48), (.r15, 56)] := rfl
 
 theorem slot_sep (m : Mem) (S : Addr) {a b : Nat} (h : a + 8 ≤ b ∨ b + 8 ≤ a) (ha : a + 8 ≤ 2 ^ 64)
     (hb : b + 8 ≤ 2 ^ 64) (v : BitVec 64) :
@@ -89,7 +90,6 @@ theorem save_ok (s : State) (hw : InRegions s.wr (s.gpr .r8) 256) :
   have hs (d : Nat) (hd : d + 8 ≤ 256) : InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 d) 8 :=
     CallLay.inRegions_sub hw hd (by decide)
   have h16 := hs 16 (by decide)
-  have h24 := hs 24 (by decide)
   have h32 := hs 32 (by decide)
   have h40 := hs 40 (by decide)
   have h48 := hs 48 (by decide)
@@ -97,17 +97,17 @@ theorem save_ok (s : State) (hw : InRegions s.wr (s.gpr .r8) 256) :
   rw [saved_eq] at *
   unfold save
   rw [saved_eq]
-  xrun [VG.Proof.Cast5.X86_64.ea_at, h16, h24, h32, h40, h48, h56, List.map_cons, List.map_nil,
+  xrun [VG.Proof.Cast5.X86_64.ea_at, h16, h32, h40, h48, h56, List.map_cons, List.map_nil,
     List.cons_append, List.nil_append, BitVec.and_self]
   have hc (d : Nat) (hd : d + 8 ≤ 256) : Region.Contains ⟨s.gpr .r8, 256⟩ (s.gpr .r8 + BitVec.ofNat 64 d) (64 / 8) :=
     Offset.contains_base _ (by omega_using [hd]) (by omega_using [hd])
   refine ⟨rfl, ?_, fun r d h => ?_⟩
-  · refine (((((((Frame.refl _ _).writeW List.mem_cons_self _ (hc 16 (by decide))).writeW List.mem_cons_self _
-      (hc 24 (by decide))).writeW List.mem_cons_self _ (hc 32 (by decide))).writeW List.mem_cons_self _
+  · refine ((((((Frame.refl _ _).writeW List.mem_cons_self _ (hc 16 (by decide))).writeW List.mem_cons_self _
+      (hc 32 (by decide))).writeW List.mem_cons_self _
       (hc 40 (by decide))).writeW List.mem_cons_self _ (hc 48 (by decide))).writeW List.mem_cons_self _
       (hc 56 (by decide)))
   · simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     simp (disch := decide) only [slot_sep, Mem.readW_writeW_self64]
 
 /-- The callee-saved registers loaded back from the working space. -/
@@ -116,25 +116,24 @@ theorem restore_ok (u : State) {val : Reg → BitVec 64}
     (hslot : ∀ r d, (r, d) ∈ saved → u.mem.readW (u.gpr .r8 + BitVec.ofNat 64 d) 64 = val r) :
     WP isa (.block restore) u fun v =>
       (∀ r d, (r, d) ∈ saved → v.gpr r = val r) ∧ v.mem = u.mem ∧
-      (∀ q, q ≠ .rbx → q ≠ .rbp → q ≠ .r12 → q ≠ .r13 → q ≠ .r14 → q ≠ .r15 → v.gpr q = u.gpr q) := by
+      (∀ q, q ≠ .rbx → q ≠ .r12 → q ≠ .r13 → q ≠ .r14 → q ≠ .r15 → v.gpr q = u.gpr q) := by
   have hs (d : Nat) (hd : d + 8 ≤ 256) : InRegions (u.rd ++ u.wr) (u.gpr .r8 + BitVec.ofNat 64 d) 8 :=
     CallLay.inRegions_sub hin hd (by decide)
   rw [saved_eq] at hslot
   have v16 := hslot .rbx 16 (by simp)
-  have v24 := hslot .rbp 24 (by simp)
   have v32 := hslot .r12 32 (by simp)
   have v40 := hslot .r13 40 (by simp)
   have v48 := hslot .r14 48 (by simp)
   have v56 := hslot .r15 56 (by simp)
   unfold restore
   rw [saved_eq]
-  xrun [VG.Proof.Cast5.X86_64.ea_at, hs 16 (by decide), hs 24 (by decide), hs 32 (by decide),
-    hs 40 (by decide), hs 48 (by decide), hs 56 (by decide), v16, v24, v32, v40, v48, v56,
+  xrun [VG.Proof.Cast5.X86_64.ea_at, hs 16 (by decide), hs 32 (by decide),
+    hs 40 (by decide), hs 48 (by decide), hs 56 (by decide), v16, v32, v40, v48, v56,
     List.map_cons, List.map_nil]
-  refine ⟨fun r d h => ?_, fun q h1 h2 h3 h4 h5 h6 => ?_⟩
+  refine ⟨fun r d h => ?_, fun q h1 h2 h3 h4 h5 => ?_⟩
   · simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
-    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-  · simp only [h1, h2, h3, h4, h5, h6, ite_false]
+    rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
+  · simp only [h1, h2, h3, h4, h5, ite_false]
 
 /-- The state of the ECB loop with `b` blocks done, from `s`, each block `x`
 replaced with `f x`. -/
@@ -251,12 +250,13 @@ theorem toNat_eq_zero_of_beq {x : BitVec 64} (h : (x == 0) = true) : x.toNat = 0
 with `f k n x`. -/
 theorem ecb_ok {blk : Prog isa} {f : Spec.Cast5.Schedule → Nat → Spec.Cast5.Block → Spec.Cast5.Block}
     (hblk : ∀ u k n, BPre u k n → WP isa blk u (BPost u (f k n (Spec.Cast5.blockAt u.mem (u.gpr .rdx)))))
-    (s : State) (h : EPre s) :
+    (hfp : noFp (ecb blk) = true) (s : State) (h : EPre s) :
     WP isa (ecb blk) s fun t =>
       Spec.Cast5.blocksAt t.mem (s.gpr .rdx) (s.gpr .rcx).toNat =
         (Spec.Cast5.blocksAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat).map
           (f (Spec.Cast5.scheduleAt s.mem (s.gpr .rdi)) (s.gpr .rsi).toNat) ∧
       gprPreserved s t := by
+  refine WP.of_fp hfp ?_
   let F := f (Spec.Cast5.scheduleAt s.mem (s.gpr .rdi)) (s.gpr .rsi).toNat
   have hw : InRegions s.wr (s.gpr .r8) 256 := by
     rw [h.wr]; exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Region.contains_self _ _⟩
@@ -293,15 +293,15 @@ theorem ecb_ok {blk : Prog isa} {f : Spec.Cast5.Schedule → Nat → Spec.Cast5.
   have hin : InRegions (v.rd ++ v.wr) (v.gpr .r8) 256 := by
     rw [hv.rd, hv.wr, hv.r8]; obtain ⟨g, hg, hc⟩ := hw; exact ⟨g, List.mem_append_right _ hg, hc⟩
   refine WP.mono (restore_ok v (val := s.gpr) hin (by rw [hv.r8]; exact hv.slots)) fun t ⟨tg, tm, to⟩ => ?_
-  refine ⟨?_, ⟨fun r hr => ?_, ?_⟩⟩
+  refine fun hbp => ⟨?_, ⟨fun r hr => ?_, ?_⟩⟩
   · simp only [Spec.Cast5.blocksAt, List.map_map, tm]
     refine List.map_congr_left fun j hj => ?_
     rw [Function.comp_apply, hv.data j (List.mem_range.mp hj), ite_eq_left (List.mem_range.mp hj)]
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact tg _ 16 (by decide)
-    · exact tg _ 24 (by decide)
-    · rw [to .rsp (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hv.rsp]
+    · exact hbp
+    · rw [to .rsp (by decide) (by decide) (by decide) (by decide) (by decide), hv.rsp]
     · exact tg _ 32 (by decide)
     · exact tg _ 40 (by decide)
     · exact tg _ 48 (by decide)
@@ -339,9 +339,9 @@ theorem ecb_correct (d : Spec.Cast5.Direction) {blk : Prog isa}
     {f : Spec.Cast5.Schedule → Nat → Spec.Cast5.Block → Spec.Cast5.Block}
     (hblk : ∀ u k n, BPre u k n → WP isa blk u (BPost u (f k n (Spec.Cast5.blockAt u.mem (u.gpr .rdx)))))
     (hf : ∀ k n xs, Spec.Cast5.ecb k n d xs = xs.map (f k n))
-    (hmx : (ecb blk).allInstrs (fun i => !loadsMxcsr i) = true) (s : State) (h : (ecbX d).pre s) :
+    (hfp : noFp (ecb blk) = true) (hmx : (ecb blk).allInstrs (fun i => !loadsMxcsr i) = true) (s : State) (h : (ecbX d).pre s) :
     ∃ t s', Exec isa (ecb blk) s t s' ∧ abiPreserved s s' ∧ (ecbX d).post s s' := by
-  obtain ⟨t, s', he, hpost, hg⟩ := ecb_ok hblk s h
+  obtain ⟨t, s', he, hpost, hg⟩ := ecb_ok hblk hfp s h
   exact ⟨t, s', he, abiPreserved_of_exec hmx he hg, by show _ = _; rw [hpost, hf]⟩
 
 /-- The public registers and the table's address agree. -/
@@ -439,11 +439,11 @@ theorem ecb_implies (d : Spec.Cast5.Direction) :
 theorem ecbEncrypt_verified :
     Verified X86_64.target ecbEncrypt (Proof.Cast5.ecbEncryptRoundsContract (X86_64.abi.withConsts ecbConsts)) :=
   Verified.of_correct (ecb_correct .encrypt (fun _ _ _ h => encryptBlock_ok h) (fun _ _ _ => rfl)
-    (by lit_decide)) ecbEncrypt_ct (ecb_implies .encrypt)
+    (by lit_decide) (by lit_decide)) ecbEncrypt_ct (ecb_implies .encrypt)
 
 theorem ecbDecrypt_verified :
     Verified X86_64.target ecbDecrypt (Proof.Cast5.ecbDecryptRoundsContract (X86_64.abi.withConsts ecbConsts)) :=
   Verified.of_correct (ecb_correct .decrypt (fun _ _ _ h => decryptBlock_ok h) (fun _ _ _ => rfl)
-    (by lit_decide)) ecbDecrypt_ct (ecb_implies .decrypt)
+    (by lit_decide) (by lit_decide)) ecbDecrypt_ct (ecb_implies .decrypt)
 
 end VG.Proof.Cast5.X86_64

@@ -448,10 +448,10 @@ theorem step_ok (d : Spec.Rc2.Direction) (s : State) (hp : StepPre s) :
 
 structure BodyPost (d : Spec.Rc2.Direction) (s : State) (n : Nat) (s' : State) : Prop where
   ptr : s'.gpr .rsi = s.gpr .rsi + 8
-  count : s'.gpr .rbp = BitVec.ofNat 64 (n - 1)
+  count : s'.gpr .r12 = BitVec.ofNat 64 (n - 1)
   flag : s'.zf = some (decide (n = 1))
-  reg : ∀ r ∈ kept, r ≠ .rsi → r ≠ .rbp → s'.gpr r = s.gpr r
-  callee : ∀ r ∈ calleeSaved, r ≠ .rbp → s'.gpr r = s.gpr r
+  reg : ∀ r ∈ kept, r ≠ .rsi → r ≠ .r12 → s'.gpr r = s.gpr r
+  callee : ∀ r ∈ calleeSaved, r ≠ .r12 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Frame (stepWrites s) s.mem s'.mem
@@ -463,7 +463,7 @@ structure BodyPost (d : Spec.Rc2.Direction) (s : State) (n : Nat) (s' : State) :
       (Spec.Rc2.blockAt s.mem (s.gpr .rbx)) (Spec.Rc2.blockAt s.mem (s.gpr .rsi))).2
 
 theorem body_ok (d : Spec.Rc2.Direction) (s : State) (n : Nat) (hn : 1 ≤ n) (bound : n < 2 ^ 64)
-    (count : s.gpr .rbp = BitVec.ofNat 64 n) (hp : StepPre s) :
+    (count : s.gpr .r12 = BitVec.ofNat 64 n) (hp : StepPre s) :
     WP isa (Impl.Rc2.X86_64.Cbc.body d) s (BodyPost d s n) := by
   rw [Impl.Rc2.X86_64.Cbc.body]
   apply WP.seq
@@ -471,8 +471,8 @@ theorem body_ok (d : Spec.Rc2.Direction) (s : State) (n : Nat) (hn : 1 ≤ n) (b
   intro s₁ h₁
   obtain ⟨s₂, run₂, ptr₂, count₂, flag₂, keep₂⟩ := advance_ok s₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  obtain count' : s₁.gpr .rbp - 1 = BitVec.ofNat 64 (n - 1) := by
-    rw [h₁.reg .rbp (by decide), count]
+  obtain count' : s₁.gpr .r12 - 1 = BitVec.ofNat 64 (n - 1) := by
+    rw [h₁.callee .r12 (by decide), count]
     exact Offset.ofNat_sub_ofNat hn
   refine ⟨by rw [ptr₂, h₁.reg .rsi (by decide)], count₂.trans count', ?_, ?_, ?_,
     keep₂.rd.trans h₁.rd, keep₂.wr.trans h₁.wr, ?_, ?_, ?_⟩
@@ -590,9 +590,9 @@ open VG VG.X86_64
 
 structure LoopPost (d : Spec.Rc2.Direction) (s : State) (n : Nat) (s' : State) : Prop where
   ptr : s'.gpr .rsi = s.gpr .rsi + BitVec.ofNat 64 (8 * n)
-  count : s'.gpr .rbp = 0
-  reg : ∀ r ∈ kept, r ≠ .rsi → r ≠ .rbp → s'.gpr r = s.gpr r
-  callee : ∀ r ∈ calleeSaved, r ≠ .rbp → s'.gpr r = s.gpr r
+  count : s'.gpr .r12 = 0
+  reg : ∀ r ∈ kept, r ≠ .rsi → r ≠ .r12 → s'.gpr r = s.gpr r
+  callee : ∀ r ∈ calleeSaved, r ≠ .r12 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Frame (loopWrites s n) s.mem s'.mem
@@ -604,7 +604,7 @@ structure LoopPost (d : Spec.Rc2.Direction) (s : State) (n : Nat) (s' : State) :
       (Spec.Rc2.blockAt s.mem (s.gpr .rbx)) (Spec.Rc2.blocksAt s.mem (s.gpr .rsi) n)).2
 
 theorem loop_ok (d : Spec.Rc2.Direction) (n : Nat) :
-    ∀ s : State, 1 ≤ n → 8 * n ≤ 2 ^ 64 → StepPre s n → s.gpr .rbp = BitVec.ofNat 64 n →
+    ∀ s : State, 1 ≤ n → 8 * n ≤ 2 ^ 64 → StepPre s n → s.gpr .r12 = BitVec.ofNat 64 n →
       WP isa (.loop (Impl.Rc2.X86_64.Cbc.body d) .ne) s (LoopPost d s n) := by
   induction n with
   | zero => intro s hn; omega
@@ -655,8 +655,8 @@ theorem loop_ok (d : Spec.Rc2.Direction) (n : Nat) :
           exact iv
 
 theorem maybeLoop_ok (d : Spec.Rc2.Direction) (s : State) (n : Nat) (bound : 8 * n ≤ 2 ^ 64)
-    (hp : StepPre s n) (count : s.gpr .rbp = BitVec.ofNat 64 n)
-    (flag : s.zf = some (s.gpr .rbp == 0)) :
+    (hp : StepPre s n) (count : s.gpr .r12 = BitVec.ofNat 64 n)
+    (flag : s.zf = some (s.gpr .r12 == 0)) :
     WP isa (.ite .e (.block []) (.loop (Impl.Rc2.X86_64.Cbc.body d) .ne)) s (LoopPost d s n) := by
   obtain eqZero := counter_eq n 0 (by omega_using [bound]) (by decide)
   simp only [BitVec.sub_zero] at eqZero
@@ -703,7 +703,7 @@ open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.Rc2.X86_64
 
 def savedMem (s : State) : Mem :=
   (s.mem.writeW (s.gpr .r8 + BitVec.ofNat 64 264) (s.gpr .rbx)).writeW
-    (s.gpr .r8 + BitVec.ofNat 64 272) (s.gpr .rbp)
+    (s.gpr .r8 + BitVec.ofNat 64 272) (s.gpr .r12)
 
 theorem save_ok (s : State)
     (w₁ : InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 264) 8)
@@ -724,14 +724,14 @@ theorem savedMem_rbx (s : State) : (savedMem s).readW (s.gpr .r8 + BitVec.ofNat 
   rw [savedMem, Mem.readW_writeW_sep (Offset.sep _ (by decide : 264 + 8 ≤ 272 ∨ 272 + 8 ≤ 264)
     (by decide) (by decide)) (by decide), Mem.readW_writeW_self64]
 
-theorem savedMem_rbp (s : State) : (savedMem s).readW (s.gpr .r8 + BitVec.ofNat 64 272) 64 = s.gpr .rbp := by
+theorem savedMem_r12 (s : State) : (savedMem s).readW (s.gpr .r8 + BitVec.ofNat 64 272) 64 = s.gpr .r12 := by
   rw [savedMem, Mem.readW_writeW_self64]
 
 theorem setup_ok (s : State) :
     ∃ s', runBlock isa Impl.Rc2.X86_64.Cbc.setup s = some s' ∧
-      s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .rbp = s.gpr .rcx ∧
+      s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .r12 = s.gpr .rcx ∧
       s'.gpr .rsi = s.gpr .rdx ∧ s'.gpr .rdx = s.gpr .r8 ∧
-      s'.zf = some (s.gpr .rcx == 0) ∧ Keep [.rbx, .rbp, .rsi, .rdx] s s' := by
+      s'.zf = some (s.gpr .rcx == 0) ∧ Keep [.rbx, .r12, .rsi, .rdx] s s' := by
   refine ⟨_, by
     simp only [Impl.Rc2.X86_64.Cbc.setup, rr, runBlock_cons, exec, readSrc]
     rfl, ?_⟩
@@ -756,7 +756,7 @@ theorem restore_ok (s : State) (b p : BitVec 64)
     (v₁ : s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 264) 64 = b)
     (v₂ : s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 272) 64 = p) :
     ∃ s', runBlock isa Impl.Rc2.X86_64.Cbc.restore s = some s' ∧
-      s'.gpr .rbx = b ∧ s'.gpr .rbp = p ∧ Keep [.rbx, .rbp] s s' := by
+      s'.gpr .rbx = b ∧ s'.gpr .r12 = p ∧ Keep [.rbx, .r12] s s' := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Impl.Rc2.X86_64.Cbc.restore, runBlock_cons, runStep_some,
       runBlock_nil, memOp, exec, readSrc, State.load64, State.ea, offset_nat, gpr_setReg,
@@ -873,11 +873,11 @@ theorem cbc_body_correct (d : Spec.Rc2.Direction) (s : State) (hs : (contract d)
     obtain h := h₃.scratchRead hp₂ 264 (by decide) (by decide)
     rw [buf₂, mem₂, savedMem_rbx] at h
     rw [buf₃]; exact h
-  obtain v₂ : s₃.mem.readW (s₃.gpr .rdx + BitVec.ofNat 64 272) 64 = s.gpr .rbp := by
+  obtain v₂ : s₃.mem.readW (s₃.gpr .rdx + BitVec.ofNat 64 272) 64 = s.gpr .r12 := by
     obtain h := h₃.scratchRead hp₂ 272 (by decide) (by decide)
-    rw [buf₂, mem₂, savedMem_rbp] at h
+    rw [buf₂, mem₂, savedMem_r12] at h
     rw [buf₃]; exact h
-  obtain ⟨s₄, run₄, rbx₄, rbp₄, keep₄⟩ := restore_ok s₃ (s.gpr .rbx) (s.gpr .rbp)
+  obtain ⟨s₄, run₄, rbx₄, r12₄, keep₄⟩ := restore_ok s₃ (s.gpr .rbx) (s.gpr .r12)
     (reads 264 (by decide)) (reads 272 (by decide)) v₁ v₂
   refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
   constructor
@@ -885,10 +885,10 @@ theorem cbc_body_correct (d : Spec.Rc2.Direction) (s : State) (hs : (contract d)
     · intro r hr
       by_cases hb : r = .rbx
       · subst r; exact rbx₄
-      · by_cases hp : r = .rbp
-        · subst r; exact rbp₄
+      · by_cases hp : r = .r12
+        · subst r; exact r12₄
         · rw [keep₄.reg r (by simp [hb, hp]), h₃.callee r hr hp]
-          obtain sep : ∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .rbp → r ∉ [.rbx, .rbp, .rsi, .rdx] := by decide
+          obtain sep : ∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .r12 → r ∉ [.rbx, .r12, .rsi, .rdx] := by decide
           exact (keep₂.reg r (sep r hr hb hp)).trans (g₁ r)
     · let rs : List Region := [⟨s.gpr .rsi, 8⟩, ⟨s.gpr .rdx, 8 * (s.gpr .rcx).toNat⟩,
         ⟨s.gpr .r8, 512⟩, below (s.gpr .rsp) 8]

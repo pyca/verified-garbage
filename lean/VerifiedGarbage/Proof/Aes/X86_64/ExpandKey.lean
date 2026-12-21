@@ -13,6 +13,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
@@ -60,7 +62,7 @@ theorem gather_check : check (lanes 64 9) sboxCfg (linExt 0) gather (linEnv qIns
   decide +kernel
 
 theorem subWord_rest :
-    [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all (fun r =>
+    [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all (fun r =>
       (spread.all fun i => i.dst != some r) && gather.all fun i => i.dst != some r) = true := by
   decide +kernel
 
@@ -111,6 +113,25 @@ theorem subWord_ok {s : State} (hok : Ok sboxCfg s) :
   · rw [ite_eq_right h32, BitVec.getLsbD_of_ge _ _ (by omega)]
     rfl
 
+/-- The registers the code for a word's `temp` writes. -/
+def tempWrites : List Reg := [.rax, .rbx, .rcx, .r10, .r11, .r12, .r13, .r14, .r15]
+
+theorem tempWrites_sub : ∀ r ∉ tempWrites, r = .r8 ∨ r ∉ sboxWrites := by
+  intro r; cases r <;> decide
+
+theorem subWordKeep_ok {s : State} (hok : Ok sboxCfg s) :
+    WP isa subWordKeep s fun s' =>
+      s'.gpr .rax = (sub32 ((s.gpr .rax).setWidth 32)).setWidth 64 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r ∉ tempWrites, s'.gpr r = s.gpr r) ∧ Frame [slotRegion sboxCfg s] s.mem s'.mem := by
+  refine WP.mono (WP.parked (by decide +kernel) (subWord_ok (hok.congr rfl rfl rfl rfl)))
+    fun s2 ⟨u, ⟨a2, rd2, wr2, g2, f2⟩, e⟩ => ?_
+  subst e
+  refine ⟨a2, rd2, wr2, fun r hr => ?_, f2⟩
+  by_cases h8 : r = .r8
+  · rw [h8, gpr_setReg_self]
+  · rw [gpr_setReg_of_ne _ _ h8]
+    exact g2 r ((tempWrites_sub r hr).resolve_left h8)
+
 /-! ## ROTWORD and the round constants -/
 
 /-- Round constant `k + 1`. -/
@@ -130,7 +151,7 @@ theorem rotTail_ok {s : State} {B : Addr} {k : Nat} (hk : k < 10) (h9 : s.gpr .r
     WP isa (.block rotTail) s fun s' =>
       (s'.gpr .rax).setWidth 32 = ((s.gpr .rax).setWidth 32).rotateRight 8 ^^^ (rc (k + 1)).setWidth 32 ∧
       s'.mem.readW (B + BitVec.ofNat 64 432) 64 = rcVal (k + 1) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r ∉ sboxWrites, s'.gpr r = s.gpr r) ∧ Frame (tR B) s.mem s'.mem := by
+      (∀ r ∉ tempWrites, s'.gpr r = s.gpr r) ∧ Frame (tR B) s.mem s'.mem := by
   have hw : InRegions s.wr (B + BitVec.ofNat 64 432) 8 := ⟨_, hB, Offset.contains_base _ (by decide) (by decide)⟩
   have hr : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 432) 8 := ⟨_, List.mem_append_right _ hB, Offset.contains_base _ (by decide) (by decide)⟩
   have ea : ∀ s' : State, s'.ea (slotAt sb rcSlot) = s'.gpr .r9 + BitVec.ofNat 64 432 := fun _ => rfl
@@ -230,7 +251,7 @@ theorem i_mod {nk i : Nat} (h : nk = 4 ∨ nk = 6 ∨ nk = 8) :
 structure TP (s₀ : State) (B : Addr) (kp : Addr) (nk i : Nat) (s s' : State) : Prop where
   rax : (s'.gpr .rax).setWidth 32 = temp32 nk i (W s₀.mem kp nk (i - 1))
   rc : s'.mem.readW (B + BitVec.ofNat 64 432) 64 = rcVal (i / nk)
-  gpr : ∀ r ∉ sboxWrites, s'.gpr r = s.gpr r
+  gpr : ∀ r ∉ tempWrites, s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   frame : Frame (tR B) s.mem s'.mem
@@ -253,21 +274,21 @@ theorem temp_ok (hs : ES s₀ B S kp nk) {i : Nat} (hi : nk ≤ i) (hi' : i < 4 
     rw [ofNat_beq (by omega)]
     exact decide_eq_decide.mpr (by omega)
   obtain ⟨s1, e1, x1, z1, g1, m1, rd1, wr1⟩ := key
-  have w9 : Reg.r9 ∉ sboxWrites := by decide
+  have w9 : Reg.r9 ∉ tempWrites := by decide
   have hB : ⟨B, 512⟩ ∈ s.wr := by rw [h.wr]; exact hs.inB
   have ok : ∀ s' : State, s'.gpr .r9 = B → s'.wr = s.wr → Ok sboxCfg s' := fun s' a c =>
     Ok.of_region (r := ⟨B, 512⟩) (by rw [c]; exact hB) a.symm (show 8 * 48 ≤ 512 by decide) (by decide) rfl
   have reg : ∀ s' : State, s'.gpr .r9 = B → slotRegion sboxCfg s' = ⟨B, 384⟩ := fun s' a =>
     congrArg (fun a => (⟨a, 384⟩ : Region)) a
   have r91 : s1.gpr .r9 = B := by rw [g1 _ (by decide), h.r9]
-  have nax : ∀ r ∉ sboxWrites, r ≠ .rax ∧ r ≠ .r10 := fun r hr => by revert hr; cases r <;> decide
+  have nax : ∀ r ∉ tempWrites, r ≠ .rax ∧ r ≠ .r10 := fun r hr => by revert hr; cases r <;> decide
   have dd : ∀ r ∈ ([⟨B, 384⟩] : List Region), Region.Disjoint ⟨B + BitVec.ofNat 64 432, 8⟩ r := fun r hr => by
     rw [List.mem_singleton.mp hr]
     exact (Offset.base_disjoint _ (by decide) (by decide)).symm
   refine WP.seq (WP.of_runBlock ⟨s1, e1, WP.ite (decide (i % nk = 0)) (by simp [X86_64.eval, z1]) (fun h0 => ?_) (fun h0 => ?_)⟩)
   · have h0 : i % nk = 0 := by simpa using h0
     obtain ⟨d1, d2⟩ := i_div hnk hi hi' h0
-    refine WP.block_append (WP.mono (subWord_ok (ok s1 r91 wr1)) fun s2 ⟨x2, rd2, wr2, g2, f2⟩ => ?_)
+    refine WP.seq (WP.mono (subWordKeep_ok (ok s1 r91 wr1)) fun s2 ⟨x2, rd2, wr2, g2, f2⟩ => ?_)
     rw [reg s1 r91] at f2
     refine WP.mono (rotTail_ok (B := B) (k := (i - 1) / nk) d2 (by rw [g2 _ w9, r91]) (by rw [wr2, wr1]; exact hB) ?_)
       fun s3 ⟨x3, rc3, rd3, wr3, g3, f3⟩ => ⟨?_, by rw [d1]; exact rc3, fun r hr => by rw [g3 r hr, g2 r hr, g1 r (nax r hr).1],
@@ -295,7 +316,7 @@ theorem temp_ok (hs : ES s₀ B S kp nk) {i : Nat} (hi : nk ≤ i) (hi' : i < 4 
     have x2 : (s2.gpr .rax).setWidth 32 = W s₀.mem kp nk (i - 1) := by rw [g2 _ (by decide), x1]
     refine WP.seq (WP.of_runBlock ⟨s2, e2, WP.ite (decide (nk > 6 ∧ i % nk = 4)) (by simp [X86_64.eval, z2]) (fun h4 => ?_) (fun h4 => ?_)⟩)
     · have h4 := of_decide_eq_true h4
-      refine WP.mono (subWord_ok (ok s2 r92 (wr2.trans wr1))) fun s3 ⟨x3, rd3, wr3, g3, f3⟩ => ?_
+      refine WP.mono (subWordKeep_ok (ok s2 r92 (wr2.trans wr1))) fun s3 ⟨x3, rd3, wr3, g3, f3⟩ => ?_
       rw [reg s2 r92] at f3
       refine ⟨?_, ?_, fun r hr => by rw [g3 r hr, g2 r (nax r hr).2, g1 r (nax r hr).1], rd3.trans (rd2.trans rd1),
         wr3.trans (wr2.trans wr1), ?_⟩
@@ -384,7 +405,7 @@ theorem word_ok (hs : ES s₀ B S kp nk) {i : Nat} (hi : nk ≤ i) (hi' : i < 4 
       exact ⟨rfl, fun r hr => by simp only [hr, ite_false], rfl, rfl, rfl⟩
     · refine WP.block_nil ⟨?_, fun _ _ => rfl, rfl, rfl, rfl⟩
       rw [r82, hm1 (of_decide_eq_false hc)]; rfl
-  have g13 : ∀ r, r ∉ sboxWrites → r ≠ .rdx → r ≠ .r8 → s3.gpr r = s.gpr r := fun r hr a c => by
+  have g13 : ∀ r, r ∉ tempWrites → r ≠ .rdx → r ≠ .r8 → s3.gpr r = s.gpr r := fun r hr a c => by
     obtain ⟨d, e⟩ : r ≠ .rax ∧ r ≠ .r10 := by revert hr; cases r <;> decide
     rw [g3 r c, g2 r d e a c, h1.gpr r hr]
   have ecnt : s3.gpr .rdi - BitVec.ofNat 64 4 = BitVec.ofNat 64 (4 * (4 * (nk + 7) - (i + 1))) := by
@@ -563,15 +584,16 @@ theorem restore_ok {s₀ s : State} (hB : ⟨B, 512⟩ ∈ s.wr) (h9 : s.gpr .r9
     simp only [State.ea, slotAt, sb, BitVec.ofInt_natCast]
   have v := fun p hp => h p hp
   simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v
-  obtain ⟨v0, v1, v2, v3, v4, v5⟩ := v
+  obtain ⟨v0, v1, v2, v3, v4⟩ := v
   apply WP.of_runBlock
   simp only [restoreRegs, savedRegs, List.map_cons, List.map_nil, movS, runBlock_cons, runStep_some, runBlock_nil, isa, reduceExec,
-    readSrc, State.load64, ea, gpr_setReg, rd_setReg, wr_setReg, mem_setReg, reduceCtorEq, ite_false, h9, hin, v0, v1, v2, v3, v4, v5,
+    readSrc, State.load64, ea, gpr_setReg, rd_setReg, wr_setReg, mem_setReg, reduceCtorEq, ite_false, h9, hin, v0, v1, v2, v3, v4,
     ite_true, Nat.reduceLT, Option.map_some, Option.some.injEq, exists_eq_left', List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, and_self]
 
 theorem ek_correct {s₀ : State} (hp : Proof.Aes.expandKeyX86_64.pre s₀) :
     WP isa Impl.Aes.X86_64.expandKey s₀ fun s' => gprPreserved s₀ s' ∧ Proof.Aes.expandKeyX86_64.post s₀ s' := by
+  refine WP.gprPreserved_fp (by lit_decide) ?_
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dRS, dRB, hL⟩ := hp
   obtain ⟨nk, hnk⟩ : ∃ nk, nk = (s₀.gpr .rsi).toNat / 4 := ⟨_, rfl⟩
   have hL4 : (s₀.gpr .rsi).toNat = 4 * nk := by omega
@@ -650,12 +672,12 @@ theorem ek_correct {s₀ : State} (hp : Proof.Aes.expandKeyX86_64.pre s₀) :
         rw [List.mem_singleton.mp hr]; exact sub432⟩)
   obtain ⟨s5, e5, h5⟩ := key5
   refine WP.seq (WP.of_runBlock ⟨s5, e5, WP.seq (WP.mono (words_ok hs h5) fun s6 h6 => ?_)⟩)
-  refine WP.mono (restore_ok (inBwr s6 h6.wr) h6.r9 h6.saved) fun s7 ⟨g7, sp7, m7⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.mono (restore_ok (inBwr s6 h6.wr) h6.r9 h6.saved) fun s7 ⟨g7, sp7, m7⟩ => ⟨⟨fun r hr hfp => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     by_cases hsp : r = .rsp
     · rw [hsp, sp7, h6.rsp]
     · obtain ⟨p, hp, rfl⟩ : ∃ p ∈ savedRegs, p.2 = r := by
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact absurd rfl hsp | decide
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact absurd rfl hsp | exact absurd rfl hfp | decide
       exact g7 p hp
   · rw [m7]
     refine h6.frame.readW (r := ⟨s₀.gpr .rsp, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)

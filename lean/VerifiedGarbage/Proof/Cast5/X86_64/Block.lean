@@ -389,7 +389,7 @@ theorem spread_ok (s : State) {i : BitVec 32} (hax : s.gpr .rax = i.setWidth 64)
   simp only [xmm_setXmm_of_ne _ _ h0, xmm_setXmm_of_ne _ _ h4, xmm_setReg, xmm_setFlags]
 
 theorem mask_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) {km kr d : Spec.Cast5.Word}
-    (hbp : s.gpr .rbp = d.setWidth 64)
+    (h15 : s.gpr .r15 = d.setWidth 64)
     (hm : InRegions (s.rd ++ s.wr) (s.gpr .r12) 4) (hmv : s.mem.readW (s.gpr .r12) 32 = km)
     (hr : InRegions (s.rd ++ s.wr) (s.gpr .r12 + BitVec.ofNat 64 64) 4)
     (hrv : s.mem.readW (s.gpr .r12 + BitVec.ofNat 64 64) 32 = kr) :
@@ -398,7 +398,7 @@ theorem mask_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) {km kr d 
         u.mem = s.mem ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.xmm = s.xmm ∧ u.gpr .r12 = s.gpr .r12 := by
   rcases ht with rfl | rfl | rfl <;>
   · unfold mask
-    xrun [VG.Proof.Cast5.X86_64.ea_at, hbp, hm, hmv, hr, hrv, xmm_setReg, xmm_setFlags,
+    xrun [VG.Proof.Cast5.X86_64.ea_at, h15, hm, hmv, hr, hrv, xmm_setReg, xmm_setFlags,
       List.cons_append, List.nil_append]
     rfl
 
@@ -417,11 +417,11 @@ theorem rd_lane3 (m : Mem) (a : Addr) (v : BitVec 128) :
 
 theorem post_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) (up : Bool)
     {v : Nat → Spec.Cast5.Word} {l r : Spec.Cast5.Word}
-    (h1 : s.xmm .xmm1 = L v) (hbx : s.gpr .rbx = l.setWidth 64) (hbp : s.gpr .rbp = r.setWidth 64)
+    (h1 : s.xmm .xmm1 = L v) (hbx : s.gpr .rbx = l.setWidth 64) (h15 : s.gpr .r15 = r.setWidth 64)
     (hw : InRegions s.wr (s.gpr .r8) 16) :
     WP isa (.block (([.movdquStore (at_ .r8 0) .xmm1] : List Instr) ++ combine t ++ feistel up)) s
       fun u => u.gpr .rbx = r.setWidth 64 ∧
-        u.gpr .rbp = (l ^^^ Proof.Cast5.comb t (v 3) (v 2) (v 1) (v 0)).setWidth 64 ∧
+        u.gpr .r15 = (l ^^^ Proof.Cast5.comb t (v 3) (v 2) (v 1) (v 0)).setWidth 64 ∧
         u.gpr .r12 = (if up then s.gpr .r12 + 4 else s.gpr .r12 - 4) ∧
         u.mem = s.mem.writeW (s.gpr .r8) (L v) ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.xmm = s.xmm := by
   have hc (k : Nat) (hk : k < 4) :
@@ -439,7 +439,7 @@ theorem post_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) (up : Boo
   have d3 : dword (L v) 3 = v 3 := dword_L v (by decide)
   rcases ht with rfl | rfl | rfl <;> cases up <;>
   · unfold combine feistel
-    xrun [VG.Proof.Cast5.X86_64.ea_at, imm, State.store128, hw, h1, hbx, hbp, e0, e1, e2, e3, rd_lane0,
+    xrun [VG.Proof.Cast5.X86_64.ea_at, imm, State.store128, hw, h1, hbx, h15, e0, e1, e2, e3, rd_lane0,
       rd_lane1, rd_lane2, rd_lane3, d0, d1, d2, d3, xmm_setReg, xmm_setFlags, List.cons_append,
       List.nil_append, sx_ofNat (show 4 < 2 ^ 31 by decide)]
     exact ⟨by rw [BitVec.xor_comm]; rfl, rfl⟩
@@ -451,13 +451,13 @@ def fT (t : Nat) (km kr d : Spec.Cast5.Word) : Spec.Cast5.Word :=
     (Spec.Cast5.S3 (Spec.Cast5.byte i 2)) (Spec.Cast5.S4 (Spec.Cast5.byte i 3))
 
 /-- The registers a round writes. -/
-def roundRegs : List Reg := [.rax, .rbx, .rbp, .r9, .r10, .r11, .r12, .r14, .r15]
+def roundRegs : List Reg := [.rax, .rbx, .r9, .r10, .r11, .r12, .r14, .r15]
 
-/-- What a round needs: `(L, R)` in `ebx`, `ebp`; `Kmᵢ` at `r12` and `Krᵢ` at
+/-- What a round needs: `(L, R)` in `ebx`, `r15d`; `Kmᵢ` at `r12` and `Krᵢ` at
 `r12 + 64`; 16 writable bytes at `r8`; the table. -/
 structure RoundPre (s : State) (km kr l r : Spec.Cast5.Word) : Prop where
   bx : s.gpr .rbx = l.setWidth 64
-  bp : s.gpr .rbp = r.setWidth 64
+  r15 : s.gpr .r15 = r.setWidth 64
   inM : InRegions (s.rd ++ s.wr) (s.gpr .r12) 4
   valM : s.mem.readW (s.gpr .r12) 32 = km
   inR : InRegions (s.rd ++ s.wr) (s.gpr .r12 + BitVec.ofNat 64 64) 4
@@ -473,7 +473,7 @@ theorem first_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) {km kr l
       fun u => u.xmm .xmm0 = L (idx ((Proof.Cast5.mix t km r).rotateLeft (kr.toNat % 32))) ∧
         u.mem = s.mem ∧ u.rd = s.rd ∧ u.wr = s.wr := by
   rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (mask_ok s ht h.bp h.inM h.valM h.inR h.valR) fun u ⟨ua, u9, um, urd, uwr, _, _⟩ => ?_
+  refine WP.mono (mask_ok s ht h.r15 h.inM h.valM h.inR h.valR) fun u ⟨ua, u9, um, urd, uwr, _, _⟩ => ?_
   refine WP.mono (rotate_ok u ua u9) fun v ⟨va, vm, vrd, vwr, _⟩ => ?_
   refine WP.mono (spread_ok v va) fun w ⟨w0, wm, wrd, wwr, _⟩ => ?_
   exact ⟨w0, wm.trans (vm.trans um), wrd.trans (vrd.trans urd), wwr.trans (vwr.trans uwr)⟩
@@ -481,34 +481,34 @@ theorem first_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) {km kr l
 theorem round_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) (up : Bool)
     {km kr l r : Spec.Cast5.Word} (h : RoundPre s km kr l r) :
     WP isa (round t up) s fun u =>
-      u.gpr .rbx = r.setWidth 64 ∧ u.gpr .rbp = (l ^^^ fT t km kr r).setWidth 64 ∧
+      u.gpr .rbx = r.setWidth 64 ∧ u.gpr .r15 = (l ^^^ fT t km kr r).setWidth 64 ∧
       u.gpr .r12 = (if up then s.gpr .r12 + 4 else s.gpr .r12 - 4) ∧
       Frame [⟨s.gpr .r8, 16⟩] s.mem u.mem ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧
       Keep roundRegs s u := by
   have hw : writesOnly roundRegs (round t up) = true := by
     rcases ht with rfl | rfl | rfl <;> cases up <;> decide
   suffices main : WP isa (round t up) s fun u =>
-      u.gpr .rbx = r.setWidth 64 ∧ u.gpr .rbp = (l ^^^ fT t km kr r).setWidth 64 ∧
+      u.gpr .rbx = r.setWidth 64 ∧ u.gpr .r15 = (l ^^^ fT t km kr r).setWidth 64 ∧
       u.gpr .r12 = (if up then s.gpr .r12 + 4 else s.gpr .r12 - 4) ∧
       Frame [⟨s.gpr .r8, 16⟩] s.mem u.mem ∧ u.rd = s.rd ∧ u.wr = s.wr by
     exact WP.mono_syms (WP.keep roundRegs main hw) fun u ⟨⟨a, b, c, d, e, f⟩, hku⟩ hsy =>
       ⟨a, b, c, d, e, f, hsy, hku⟩
   unfold round
   obtain ⟨i, hi⟩ : ∃ i, (Proof.Cast5.mix t km r).rotateLeft (kr.toNat % 32) = i := ⟨_, rfl⟩
-  refine WP.seq (WP.mono_syms (WP.keep [.rax, .r9, .r14, .r15] (first_ok s ht h) (by
+  refine WP.seq (WP.mono_syms (WP.keep [.rax, .r9, .r10, .r14] (first_ok s ht h) (by
     rcases ht with rfl | rfl | rfl <;> decide)) fun u ⟨⟨u0, um, urd, uwr⟩, uk⟩ usy => ?_)
   rw [hi] at u0
   have hT : Readable u (u.syms s1234Sym) := by unfold Readable; rw [usy, urd, uwr]; exact h.tab
   refine WP.seq (WP.mono (scan_ok u s1234Sym u0 (fun k hk => idx_lt i hk) hT) fun v ⟨v1, vk⟩ => ?_)
-  have g (q : Reg) (hq : q ∉ [Reg.rax, .r9, .r14, .r15]) (h10 : q ≠ .r10) (h11 : q ≠ .r11) :
+  have g (q : Reg) (hq : q ∉ [Reg.rax, .r9, .r10, .r14]) (h10 : q ≠ .r10) (h11 : q ≠ .r11) :
       v.gpr q = s.gpr q := (vk.gpr q h10 h11).trans (uk.gpr hq)
   have hvw : InRegions v.wr (v.gpr .r8) 16 := by
     rw [vk.wr, uwr, g .r8 (by decide) (by decide) (by decide)]; exact h.w
   refine WP.mono (post_ok v ht up (l := l) (r := r) v1 (by rw [g .rbx (by decide) (by decide) (by decide)]; exact h.bx)
-    (by rw [g .rbp (by decide) (by decide) (by decide)]; exact h.bp) hvw)
-    fun w ⟨wbx, wbp, w12, wm, wrd, wwr, _⟩ => ?_
+    (by rw [g .r15 (by decide) (by decide) (by decide)]; exact h.r15) hvw)
+    fun w ⟨wbx, w15, w12, wm, wrd, wwr, _⟩ => ?_
   refine ⟨wbx, ?_, ?_, ?_, by rw [wrd, vk.rd, urd], by rw [wwr, vk.wr, uwr]⟩
-  · rw [wbp]
+  · rw [w15]
     congr 2
     unfold fT
     rw [hi]
@@ -595,11 +595,11 @@ theorem Ctx.transfer {s u : State} {k : Spec.Cast5.Schedule} (h : Ctx s k)
 /-- Round `i`'s precondition, with `r12` at `Kmᵢ`. -/
 theorem Ctx.roundPre {s : State} {k : Spec.Cast5.Schedule} (h : Ctx s k) {i : Nat}
     (hi : 1 ≤ i ∧ i ≤ 16) (h12 : s.gpr .r12 = s.gpr .rdi + BitVec.ofNat 64 (4 * (i - 1)))
-    {l r : Spec.Cast5.Word} (hbx : s.gpr .rbx = l.setWidth 64) (hbp : s.gpr .rbp = r.setWidth 64) :
+    {l r : Spec.Cast5.Word} (hbx : s.gpr .rbx = l.setWidth 64) (h15 : s.gpr .r15 = r.setWidth 64) :
     RoundPre s (k.getD (i - 1) 0) (k.getD (15 + i) 0) l r := by
   have h64 : s.gpr .r12 + BitVec.ofNat 64 64 = s.gpr .rdi + BitVec.ofNat 64 (4 * (15 + i)) := by
     rw [h12, add_ofNat_add]; congr 2; omega_arith
-  refine ⟨hbx, hbp, ?_, ?_, ?_, ?_, h.w, h.tab, h.held⟩
+  refine ⟨hbx, h15, ?_, ?_, ?_, ?_, h.w, h.tab, h.held⟩
   · rw [h12]; exact CallLay.inRegions_sub h.sched (by omega_arith) (by decide)
   · rw [h12]; exact h.key _ (by omega_arith)
   · rw [h64]; exact CallLay.inRegions_sub h.sched (by omega_arith) (by decide)
@@ -609,7 +609,7 @@ theorem Ctx.roundPre {s : State} {k : Spec.Cast5.Schedule} (h : Ctx s k) {i : Na
 structure RInv (s : State) (k : Spec.Cast5.Schedule) (lr : Spec.Cast5.Word × Spec.Cast5.Word)
     (u : State) : Prop where
   bx : u.gpr .rbx = lr.1.setWidth 64
-  bp : u.gpr .rbp = lr.2.setWidth 64
+  r15 : u.gpr .r15 = lr.2.setWidth 64
   ctx : Ctx u k
   same : ∀ q, q ∉ roundRegs → q ≠ .r13 → u.gpr q = s.gpr q
   rd : u.rd = s.rd
@@ -622,7 +622,7 @@ theorem round_step {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word
     (hi : 1 ≤ i ∧ i ≤ 16) (h12 : u.gpr .r12 = u.gpr .rdi + BitVec.ofNat 64 (4 * (i - 1))) (up : Bool) :
     WP isa (round t up) u fun v => RInv s k (Spec.Cast5.round k i lr) v ∧
       v.gpr .r12 = (if up then u.gpr .r12 + 4 else u.gpr .r12 - 4) ∧ v.gpr .r13 = u.gpr .r13 := by
-  refine WP.mono (round_ok u ht up (h.ctx.roundPre hi h12 h.bx h.bp)) fun v ⟨vbx, vbp, v12, vf, vrd, vwr, vsy, vk⟩ => ?_
+  refine WP.mono (round_ok u ht up (h.ctx.roundPre hi h12 h.bx h.r15)) fun v ⟨vbx, vbp, v12, vf, vrd, vwr, vsy, vk⟩ => ?_
   have g (q : Reg) (hq : q ∉ roundRegs) : v.gpr q = u.gpr q := vk.gpr hq
   have h8 : u.gpr .r8 = s.gpr .r8 := h.same .r8 (by decide) (by decide)
   refine ⟨⟨vbx, ?_, h.ctx.transfer (g .rdi (by decide)) (g .r8 (by decide)) vrd vwr vsy vf,
@@ -634,13 +634,13 @@ theorem round_step {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word
 theorem RInv.setReg {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word × Spec.Cast5.Word}
     (h : RInv s k lr u) {q : Reg} (hq : q = .r13) (x : BitVec 64) : RInv s k lr (u.setReg q x) := by
   subst hq
-  refine ⟨h.bx, h.bp, h.ctx.transfer rfl rfl rfl rfl rfl (Frame.refl _ _), fun q hq h13 => ?_, h.rd, h.wr,
+  refine ⟨h.bx, h.r15, h.ctx.transfer rfl rfl rfl rfl rfl (Frame.refl _ _), fun q hq h13 => ?_, h.rd, h.wr,
     h.syms, h.frame⟩
   rw [gpr_setReg_of_ne _ _ h13]; exact h.same q hq h13
 
 theorem RInv.setFlags {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word × Spec.Cast5.Word}
     (h : RInv s k lr u) (a b c d : Option Bool) : RInv s k lr (u.setFlags a b c d) :=
-  ⟨h.bx, h.bp, h.ctx.transfer rfl rfl rfl rfl rfl (Frame.refl _ _), h.same, h.rd, h.wr, h.syms, h.frame⟩
+  ⟨h.bx, h.r15, h.ctx.transfer rfl rfl rfl rfl rfl (Frame.refl _ _), h.same, h.rd, h.wr, h.syms, h.frame⟩
 
 /-- `sub r13, 1`. -/
 theorem countDown_ok {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word × Spec.Cast5.Word}
@@ -745,7 +745,7 @@ theorem blockStart_ok {s : State} {k : Spec.Cast5.Schedule} {n : Nat} (h : BPre 
   · simp only [gpr_setFlags, gpr_setReg, reduceCtorEq, ite_false]
   · simp only [gpr_setFlags, gpr_setReg, reduceCtorEq, ite_false]
   · have h1 : q ≠ .r12 := fun e => hq (by rw [e]; decide)
-    have h2 : q ≠ .rbp := fun e => hq (by rw [e]; decide)
+    have h2 : q ≠ .r15 := fun e => hq (by rw [e]; decide)
     have h3 : q ≠ .rbx := fun e => hq (by rw [e]; decide)
     simp only [gpr_setFlags, gpr_setReg, h13, h1, h2, h3, ite_false]
   · rcases h.nv with rfl | rfl <;> decide
@@ -759,7 +759,7 @@ theorem store_ok {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word �
         (byteRev32 lr.1) ∧
       v.gpr .rdx = u.gpr .rdx + 8 ∧ v.gpr .rcx = u.gpr .rcx - 1 ∧ v.zf = some (u.gpr .rcx - 1 == 0) ∧
       v.rd = u.rd ∧ v.wr = u.wr ∧ v.syms = u.syms ∧
-      (∀ q, q ≠ .rbx → q ≠ .rbp → q ≠ .rdx → q ≠ .rcx → v.gpr q = u.gpr q) := by
+      (∀ q, q ≠ .rbx → q ≠ .r15 → q ≠ .rdx → q ≠ .rcx → v.gpr q = u.gpr q) := by
   have hd0 : InRegions u.wr (u.gpr .rdx) 4 := by
     obtain ⟨g, hg, hc⟩ := hd
     exact ⟨g, hg, by unfold Region.Contains at hc ⊢; omega_arith⟩
@@ -767,9 +767,9 @@ theorem store_ok {s u : State} {k : Spec.Cast5.Schedule} {lr : Spec.Cast5.Word �
     obtain ⟨g, hg, hc⟩ := hd
     exact ⟨g, hg, CallLay.contains_trans hc (by omega_arith) (by decide)⟩
   have hbx := h.bx
-  have hbp := h.bp
+  have h15 := h.r15
   unfold store
-  xrun [VG.Proof.Cast5.X86_64.ea_at, imm, hd0, hd4, hbx, hbp, setWidth_setWidth_32, bswap32_eq,
+  xrun [VG.Proof.Cast5.X86_64.ea_at, imm, hd0, hd4, hbx, h15, setWidth_setWidth_32, bswap32_eq,
     sx_ofNat (show 8 < 2 ^ 31 by decide), sx_ofNat (show 1 < 2 ^ 31 by decide)]
   refine ⟨rfl, rfl, rfl, rfl, fun q h1 h2 h3 h4 => ?_⟩
   simp only [h1, h2, h3, h4, ite_false]
@@ -880,7 +880,7 @@ theorem decStart_ok {s : State} {k : Spec.Cast5.Schedule} {n : Nat} (h : BPre s 
   · simp only [gpr_setFlags, gpr_setReg, reduceCtorEq, ite_false]
   · simp only [gpr_setFlags, gpr_setReg, reduceCtorEq, ite_false]
   · have h1 : q ≠ .r12 := fun e => hq (by rw [e]; decide)
-    have h2 : q ≠ .rbp := fun e => hq (by rw [e]; decide)
+    have h2 : q ≠ .r15 := fun e => hq (by rw [e]; decide)
     have h3 : q ≠ .rbx := fun e => hq (by rw [e]; decide)
     simp only [gpr_setFlags, gpr_setReg, h13, h1, h2, h3, ite_false]
   · rcases h.nv with rfl | rfl <;>

@@ -140,7 +140,7 @@ theorem cbcEncryptChained_wp {s₀ : State} (hp : cbcEncX86_64.pre s₀) :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact dTS
-      · exact dTD⟩ ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide),
+      · exact dTD⟩ ⟨Modes.X86_64.keepsIv_of_ivSafe (by lit_decide),
       Modes.X86_64.keepsIv_of_ivSafe (by lit_decide)⟩ (hstk := stkOk hwr dTV dTD dTS hst .encrypt))
     fun s' ⟨hcs, hdata, hiv, hf, _, _⟩ => ⟨⟨hcs, ?_⟩, ?_⟩
   · exact ret_frame hf dRS dRD dRV

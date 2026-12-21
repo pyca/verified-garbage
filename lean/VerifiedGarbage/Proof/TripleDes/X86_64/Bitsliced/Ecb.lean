@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.Batch
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -202,7 +204,7 @@ theorem loop_ok (d : Direction) {s₀ : State} {n : Nat} (E : BatchesEnv s₀ n)
 /-! ## Setting up and restoring -/
 
 def setupStores : List (Nat × Reg) :=
-  [(72, .rbx), (73, .rbp), (74, .r12), (75, .r13), (76, .r14), (77, .r15),
+  [(73, .rbx), (74, .r12), (75, .r13), (76, .r14), (77, .r15),
    (schedSlot, .rdi), (dataSlot, .rsi), (leftSlot, .rdx)]
 
 theorem setup_eq :
@@ -270,6 +272,10 @@ theorem ecb_blocks (K : Schedule) (d : Direction) (m m' : Mem) (D : Addr) (n : N
   exact h b (List.mem_range.mp hb)
 
 theorem ecb_ok (d : Direction) {s : State} (h : EcbPre s) : WP isa (ecb d) s (EcbPost d s) := by
+  refine WP.of_fp (by
+    cases d
+    · exact (by lit_decide : noFp encrypt = true)
+    · exact (by lit_decide : noFp decrypt = true)) ?_
   let n := (s.gpr .rdx).toNat
   let D := s.gpr .rsi
   let S := s.gpr .rdi
@@ -307,7 +313,8 @@ theorem ecb_ok (d : Direction) {s : State} (h : EcbPre s) : WP isa (ecb d) s (Ec
       simp only [List.mem_singleton] at hr; subst hr
       exact h.dataBuf.sub_left (Offset.sub_base _ (by omega_arith))
   -- after the loop (or none), the registers restored
-  have finish : ∀ s₂ : State, BatchesPost d s₀ n s₂ → WP isa (.block restore) s₂ (EcbPost d s) := by
+  have finish : ∀ s₂ : State, BatchesPost d s₀ n s₂ → WP isa (.block restore) s₂
+      fun s' => s'.gpr .rbp = s.gpr .rbp → EcbPost d s s' := by
     intro s₂ p
     have h₂ : Room s₂ := (hroom.congr (by rw [p.rcx, g₀]) (by rw [p.wr, wr₀]))
     obtain ⟨s', run', m', set', keep'⟩ := loads_ok h₂ savedRegs (by decide) (by decide)
@@ -317,7 +324,7 @@ theorem ecb_ok (d : Direction) {s : State} (h : EcbPre s) : WP isa (ecb d) s (Ec
       have := p.frame
       rw [scr₀, D₀] at this
       exact (f₀.mono (by simp)).trans this
-    refine ⟨⟨fun r hr => ?_, ?_⟩, fun b hb => ?_, frame⟩
+    refine fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, fun b hb => ?_, frame⟩
     · have saved : ∀ q ∈ savedRegs, s'.gpr q.1 = s.gpr q.1 := by
         intro q hq
         rw [set' q hq, p.saved q.2 (by revert hq q; decide) (by revert hq q; decide), sl₀]
@@ -325,8 +332,8 @@ theorem ecb_ok (d : Direction) {s : State} (h : EcbPre s) : WP isa (ecb d) s (Ec
         revert hq q; decide
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact saved (.rbx, 72) (by decide)
-      · exact saved (.rbp, 73) (by decide)
+      · exact saved (.rbx, 73) (by decide)
+      · exact hbp
       · rw [keep' .rsp (by decide), p.rsp, g₀]
       · exact saved (.r12, 74) (by decide)
       · exact saved (.r13, 75) (by decide)

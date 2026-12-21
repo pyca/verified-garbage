@@ -51,8 +51,7 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov r12, QWORD PTR [rcx+1008]
 	mov r13, QWORD PTR [rcx+1000]
 20:
-	mov QWORD PTR [rcx+576], rbx
-	mov QWORD PTR [rcx+584], rbp
+	mov QWORD PTR [rcx+584], rbx
 	mov QWORD PTR [rcx+592], r12
 	mov QWORD PTR [rcx+600], r13
 	mov QWORD PTR [rcx+608], r14
@@ -145,8 +144,7 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov QWORD PTR [rcx+640], rax
 	jne 28b
 27:
-	mov rbx, QWORD PTR [rcx+576]
-	mov rbp, QWORD PTR [rcx+584]
+	mov rbx, QWORD PTR [rcx+584]
 	mov r12, QWORD PTR [rcx+592]
 	mov r13, QWORD PTR [rcx+600]
 	mov r14, QWORD PTR [rcx+608]

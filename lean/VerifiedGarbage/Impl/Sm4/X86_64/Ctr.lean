@@ -18,8 +18,8 @@ the sixteen blocks of the tail buffer in place. The core's slots are ECB's
 392, the modes' 8 after them, and the call's return address and its own
 calls' are the 16 bytes of stack it uses. The key arguments are the schedule's address (`rdi`) and `rsp`, below
 which the call's stack is apart from the slots. Both keep `rdx` and `r8`,
-where ECB keeps the data's address and the blocks left too, and which
-`vg_sm4_crypt_prepared` does not write.
+where ECB keeps the data's address and the blocks left too: neither writes
+`rdx`, and `r8` is in `xmm14` meanwhile (`parked`).
 -/
 
 @[expose] public section
@@ -31,8 +31,8 @@ open VG.X86_64 VG.Impl.Aes.X86_64
 /-- SM4's core for the modes, its round keys in the order of the direction
 `d`: encryption's for CTR, decryption's for CBC decryption. -/
 def dirCore (d : Dir) : Impl.Modes.X86_64.Core where
-  prepare := .seq (.block (setMasks keyMasks)) (keys d)
-  crypt := cryptCall
+  prepare := .seq (.block (setMasks keyMasks)) (parked .xmm14 .r8 (keys d))
+  crypt := parked .xmm14 .r8 cryptCall
   slots := 392
   total := 400
   buf := tailSlot

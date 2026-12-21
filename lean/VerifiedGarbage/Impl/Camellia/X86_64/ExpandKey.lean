@@ -73,11 +73,12 @@ def pairPlain : List Instr :=
 
 /-- `KA` and `KB`: the running value starts as `KL ^ KR`; after the first
 pair `KL` is XORed in, after the second it is `KA`, and `KA ^ KR` goes on;
-after the third it is `KB`. `r8` counts the pairs down from 3. -/
+after the third it is `KB`. `r8` counts the pairs down from 3, in `xmm14` during a pair,
+whose S-boxes write `r8`. -/
 def kaKb : Prog isa :=
   .seq (.block (copyWords wSlot klSlot ++ xorWords wSlot krSlot ++ ([.movImm64 .r8 3, movR .rdi sb,
       .alu .add .rdi (.imm (BitVec.ofNat 32 (8 * wSlot)))] : List Instr)))
-    (.loop (.seq (.block pairPlain)
+    (.loop (.seq (parked .xmm14 .r8 (.block pairPlain))
       (.seq (.block [.alu .cmp .r8 (.imm 2)])
         (.seq (.ite .ae
           (.seq (.block [.alu .cmp .r8 (.imm 3)])
@@ -88,7 +89,7 @@ def kaKb : Prog isa :=
 
 /-- The 128-bit values' registers: high and low words, as numbers. -/
 def hiReg : Nat → Reg | 0 => .rax | 1 => .rcx | 2 => .r10 | _ => .r12
-def loReg : Nat → Reg | 0 => .rbx | 1 => .rbp | 2 => .r11 | _ => .r13
+def loReg : Nat → Reg | 0 => .rbx | 1 => .r8 | 2 => .r11 | _ => .r13
 
 /-- `KL`, `KR`, `KA`, `KB` (`0 … 3`), byte-swapped into their registers. -/
 def loadValues : List Instr :=

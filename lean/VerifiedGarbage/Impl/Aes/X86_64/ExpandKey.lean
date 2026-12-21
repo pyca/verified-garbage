@@ -9,10 +9,11 @@ public import VerifiedGarbage.Impl.Aes.X86_64.Linear
 scratch = rcx)` (FIPS 197 §5.2), a word at a time: `rdx` points at `w[i]`,
 `rsi` is `4 Nk`, `r8` is `4 (i mod Nk)` and `rdi` the bytes of the schedule
 left. `SUBWORD` needs four S-boxes, at the bits 0, 8, 16 and 24 of slices:
-slice `j` is the word shifted right by `j`, the other bits are ignored.
+slice `j` is the word shifted right by `j`, the other bits are ignored. The
+S-box writes `r8`, which is in `xmm14` meanwhile.
 
 The scratch buffer holds the S-box's spills (slots 0–47), the callee-saved
-registers (48–53) and the round constant (54).
+registers it writes (48, 50–53) and the round constant (54).
 -/
 
 @[expose] public section
@@ -21,9 +22,10 @@ namespace VG.Impl.Aes.X86_64
 
 open VG.X86_64
 
-/-- The callee-saved registers the code uses, and their slots. -/
+/-- The callee-saved registers the code uses, and their slots. `rbp` keeps the
+caller's frame pointer. -/
 def savedRegs : List (Nat × Reg) :=
-  [(48, .rbx), (49, .rbp), (50, .r12), (51, .r13), (52, .r14), (53, .r15)]
+  [(48, .rbx), (50, .r12), (51, .r13), (52, .r14), (53, .r15)]
 
 def saveRegs : List Instr := savedRegs.map fun p => st p.1 p.2
 def restoreRegs : List Instr := savedRegs.map fun p => movS p.2 p.1
@@ -43,6 +45,9 @@ def gather : List Instr :=
 /-- `SUBWORD` of `eax`. -/
 def subWord : List Instr := spread ++ sboxCode ++ gather
 
+/-- `SUBWORD` of `eax`, keeping `r8`. -/
+def subWordKeep : Prog isa := parked .xmm14 .r8 (.block subWord)
+
 /-- `ROTWORD`, the round constant, and the next round constant. -/
 def rotTail : List Instr :=
   [.shift32 .ror .rax 8, movS .r10 rcSlot, xorR .rax .r10,
@@ -52,9 +57,9 @@ def rotTail : List Instr :=
 /-- `temp` of word `i`, in `eax`, from `w[i - 1]`. -/
 def temp : Prog isa :=
   .seq (.block [.mov32 .rax (.mem { base := .rdx, disp := -4 }), .alu .test .r8 (.reg .r8)])
-    (.ite .e (.block (subWord ++ rotTail))
+    (.ite .e (.seq subWordKeep (.block rotTail))
       (.seq (.block [movR .r10 .rsi, .alu .add .r10 (.reg .r8), .alu .cmp .r10 (.imm 48)])
-        (.ite .e (.block subWord) (.block []))))
+        (.ite .e subWordKeep (.block []))))
 
 /-- A word of the schedule. -/
 def word : Prog isa :=

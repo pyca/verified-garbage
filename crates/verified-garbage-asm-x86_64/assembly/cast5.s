@@ -832,7 +832,6 @@ vg_cast5_expand_key:
 
 vg_cast5_ecb_encrypt:
 	mov QWORD PTR [r8+16], rbx
-	mov QWORD PTR [r8+24], rbp
 	mov QWORD PTR [r8+32], r12
 	mov QWORD PTR [r8+40], r13
 	mov QWORD PTR [r8+48], r14
@@ -842,8 +841,8 @@ vg_cast5_ecb_encrypt:
 21:
 	mov ebx, DWORD PTR [rdx]
 	bswap ebx
-	mov ebp, DWORD PTR [rdx+4]
-	bswap ebp
+	mov r15d, DWORD PTR [rdx+4]
+	bswap r15d
 	mov r12, rdi
 	mov r13, rsi
 	shr r13, 2
@@ -851,52 +850,52 @@ vg_cast5_ecb_encrypt:
 	cmp rsi, 16
 22:
 	mov eax, DWORD PTR [r12]
-	add eax, ebp
+	add eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -959,56 +958,56 @@ vg_cast5_ecb_encrypt:
 	sub eax, DWORD PTR [r8+4]
 	add eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	add r12, 4
 	mov eax, DWORD PTR [r12]
-	xor eax, ebp
+	xor eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1071,56 +1070,56 @@ vg_cast5_ecb_encrypt:
 	add eax, DWORD PTR [r8+4]
 	xor eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	add r12, 4
 	mov eax, DWORD PTR [r12]
-	sub eax, ebp
+	sub eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1183,8 +1182,8 @@ vg_cast5_ecb_encrypt:
 	xor eax, DWORD PTR [r8+4]
 	sub eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	add r12, 4
 	sub r13, 1
 	jne 22b
@@ -1193,52 +1192,52 @@ vg_cast5_ecb_encrypt:
 	jmp 27f
 26:
 	mov eax, DWORD PTR [r12]
-	add eax, ebp
+	add eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1301,12 +1300,12 @@ vg_cast5_ecb_encrypt:
 	sub eax, DWORD PTR [r8+4]
 	add eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	add r12, 4
 27:
-	bswap ebp
-	mov DWORD PTR [rdx], ebp
+	bswap r15d
+	mov DWORD PTR [rdx], r15d
 	bswap ebx
 	mov DWORD PTR [rdx+4], ebx
 	add rdx, 8
@@ -1314,7 +1313,6 @@ vg_cast5_ecb_encrypt:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r8+16]
-	mov rbp, QWORD PTR [r8+24]
 	mov r12, QWORD PTR [r8+32]
 	mov r13, QWORD PTR [r8+40]
 	mov r14, QWORD PTR [r8+48]
@@ -1349,7 +1347,6 @@ vg_cast5_ecb_encrypt:
 
 vg_cast5_ecb_decrypt:
 	mov QWORD PTR [r8+16], rbx
-	mov QWORD PTR [r8+24], rbp
 	mov QWORD PTR [r8+32], r12
 	mov QWORD PTR [r8+40], r13
 	mov QWORD PTR [r8+48], r14
@@ -1359,8 +1356,8 @@ vg_cast5_ecb_decrypt:
 21:
 	mov ebx, DWORD PTR [rdx]
 	bswap ebx
-	mov ebp, DWORD PTR [rdx+4]
-	bswap ebp
+	mov r15d, DWORD PTR [rdx+4]
+	bswap r15d
 	mov r12, rsi
 	shl r12, 2
 	add r12, rdi
@@ -1373,52 +1370,52 @@ vg_cast5_ecb_decrypt:
 	jmp 23f
 22:
 	mov eax, DWORD PTR [r12]
-	add eax, ebp
+	add eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1481,58 +1478,58 @@ vg_cast5_ecb_decrypt:
 	sub eax, DWORD PTR [r8+4]
 	add eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	sub r12, 4
 23:
 25:
 	mov eax, DWORD PTR [r12]
-	sub eax, ebp
+	sub eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1595,56 +1592,56 @@ vg_cast5_ecb_decrypt:
 	xor eax, DWORD PTR [r8+4]
 	sub eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	sub r12, 4
 	mov eax, DWORD PTR [r12]
-	xor eax, ebp
+	xor eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1707,56 +1704,56 @@ vg_cast5_ecb_decrypt:
 	add eax, DWORD PTR [r8+4]
 	xor eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	sub r12, 4
 	mov eax, DWORD PTR [r12]
-	add eax, ebp
+	add eax, r15d
 	mov r9d, DWORD PTR [r12+64]
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 31
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 31
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 30
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 30
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 28
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 28
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 24
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 24
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	shr r9d, 1
 	mov r14d, r9d
 	and r14d, 1
 	sub r14d, 1
-	mov r15d, eax
-	ror r15d, 16
-	xor eax, r15d
+	mov r10d, eax
+	ror r10d, 16
+	xor eax, r10d
 	and eax, r14d
-	xor eax, r15d
+	xor eax, r10d
 	mov r9d, eax
 	and r9d, 255
 	mov r14d, eax
@@ -1819,13 +1816,13 @@ vg_cast5_ecb_decrypt:
 	sub eax, DWORD PTR [r8+4]
 	add eax, DWORD PTR [r8]
 	xor eax, ebx
-	mov ebx, ebp
-	mov ebp, eax
+	mov ebx, r15d
+	mov r15d, eax
 	sub r12, 4
 	sub r13, 1
 	jne 25b
-	bswap ebp
-	mov DWORD PTR [rdx], ebp
+	bswap r15d
+	mov DWORD PTR [rdx], r15d
 	bswap ebx
 	mov DWORD PTR [rdx+4], ebx
 	add rdx, 8
@@ -1833,7 +1830,6 @@ vg_cast5_ecb_decrypt:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r8+16]
-	mov rbp, QWORD PTR [r8+24]
 	mov r12, QWORD PTR [r8+32]
 	mov r13, QWORD PTR [r8+40]
 	mov r14, QWORD PTR [r8+48]

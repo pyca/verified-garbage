@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.TripleDes.X86_64.Frame
 public import VerifiedGarbage.Proof.TripleDes.X86_64.EcbCall.Verified
 public import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Spec.TripleDes.Cbc
 public import VerifiedGarbage.Proof.TripleDes.X86_64.SpSafe
@@ -62,6 +63,8 @@ structure EcbImpl where
   spSafe : ∀ d, SpSafe (code d)
   depth : ∀ d, (code d).x86_64Depth ≤ 1048
   noMxcsr : ∀ d, (code d).allInstrs (fun i => !loadsMxcsr i) = true
+  /-- Its code leaves `rbp`, the caller's frame pointer, alone. -/
+  fp : ∀ d, noFp (code d) = true
   /-- The level of its vector instructions, the one its callers clear at. -/
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of a caller needs of its code (`Scrub.Fill`), proved
@@ -128,6 +131,7 @@ def sse : EcbImpl where
   spSafe d := SpSafe.of_all (ecb_spSafe (EcbCall.sse_sp d))
   depth d := framed_depth (EcbCall.sse_depth d)
   noMxcsr d := framed_mx (by cases d <;> exact sse_mx _)
+  fp d := by cases d <;> lit_decide
   level := .sse
   side d := by cases d <;> lit_decide
 
@@ -141,6 +145,7 @@ def avx2 : EcbImpl where
   spSafe d := SpSafe.of_all (ecb_spSafe (EcbCall.avx2_sp d))
   depth d := framed_depth (EcbCall.avx2_depth d)
   noMxcsr d := framed_mx (by cases d <;> exact avx2_mx _)
+  fp d := by cases d <;> lit_decide
   level := .avx
   side d := by cases d <;> lit_decide
 
@@ -154,6 +159,7 @@ def avx512 : EcbImpl where
   spSafe d := SpSafe.of_all (ecb_spSafe (EcbCall.avx512_sp d))
   depth d := framed_depth (EcbCall.avx512_depth d)
   noMxcsr d := framed_mx (by cases d <;> exact avx512_mx _)
+  fp d := by cases d <;> lit_decide
   level := .avx
   side d := by cases d <;> lit_decide
 

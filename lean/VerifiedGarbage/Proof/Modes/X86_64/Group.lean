@@ -253,7 +253,7 @@ section
 # XORing blocks on x86-64
 
 `xorBlocks_wp`: the loop `xorBlocks` XORs `c ≥ 1` blocks of 16 bytes at
-`rax` into those at `rbx` (areas that do not overlap), through `rbp`,
+`rax` into those at `rbx` (areas that do not overlap), through `r11`,
 counting down `rcx`, and changes nothing else in memory.
 -/
 
@@ -263,23 +263,23 @@ namespace VG.Proof.Modes.X86_64
 
 open VG VG.X86_64 VG.Impl.Modes.X86_64
 
-/-- `mov rbp, [rax + d]; xor rbp, [rbx + d]; mov [rbx + d], rbp`. -/
+/-- `mov r11, [rax + d]; xor r11, [rbx + d]; mov [rbx + d], r11`. -/
 theorem xorWord_ok (s : State) (d : Nat) (hr : InRegions (s.rd ++ s.wr) (s.gpr .rax + BitVec.ofNat 64 d) 8)
     (hr' : InRegions (s.rd ++ s.wr) (s.gpr .rbx + BitVec.ofNat 64 d) 8)
     (hw : InRegions s.wr (s.gpr .rbx + BitVec.ofNat 64 d) 8) :
-    ∃ s', runBlock isa [.mov .rbp (.mem (at_ .rax d)), .alu .xor .rbp (.mem (at_ .rbx d)),
-        .store (at_ .rbx d) .rbp] s = some s' ∧
+    ∃ s', runBlock isa [.mov .r11 (.mem (at_ .rax d)), .alu .xor .r11 (.mem (at_ .rbx d)),
+        .store (at_ .rbx d) .r11] s = some s' ∧
       s'.mem = s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d)
         (s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64 ^^^ s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 d) 64) ∧
-      (∀ r, r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   let v := s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64 ^^^ s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 d) 64
-  let s₁ := s.setReg .rbp (s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64)
-  let s₂ := (arithFlags s₁ v false false).setReg .rbp v
+  let s₁ := s.setReg .r11 (s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64)
+  let s₂ := (arithFlags s₁ v false false).setReg .r11 v
   refine ⟨{ s₂ with mem := s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) v }, ?_, rfl,
     fun r hr => ?_, rfl, rfl⟩
   · simp only [at_, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, State.load64, State.store64,
       State.ea, ofInt_nat, hr, ite_true, Option.map_some, Option.bind_some, RegUpd.gpr_setReg_self,
-      RegUpd.gpr_setReg_of_ne _ _ (show Reg.rbx ≠ .rbp by decide), RegUpd.wr_setReg, RegUpd.rd_setReg,
+      RegUpd.gpr_setReg_of_ne _ _ (show Reg.rbx ≠ .r11 by decide), RegUpd.wr_setReg, RegUpd.rd_setReg,
       RegUpd.mem_setReg, hr', hw, RegUpd.wr_arithFlags, RegUpd.rd_arithFlags, RegUpd.mem_arithFlags,
       RegUpd.gpr_arithFlags]
     rfl
@@ -295,7 +295,7 @@ structure XorInv (A B : Addr) (c : Nat) (s₀ : State) (j : Nat) (s : State) : P
     s₀.mem (A + BitVec.ofNat 64 t) ^^^ s₀.mem (B + BitVec.ofNat 64 t)
   rest : ∀ t, 16 * j ≤ t → t < 16 * c → s.mem (B + BitVec.ofNat 64 t) = s₀.mem (B + BitVec.ofNat 64 t)
   frame : Frame [⟨B, 16 * c⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -332,11 +332,11 @@ theorem xorBlocks_wp {A B : Addr} {c : Nat} {s₀ : State} (hc : 0 < c) (hc16 : 
   obtain ⟨s₄, e₄, a₄, o₄, m₄, rd₄, wr₄⟩ := addImm_ok s₃ .rbx 16
   obtain ⟨s₅, e₅, c₅, z₅, o₅, m₅, rd₅, wr₅⟩ := subImm_ok s₄ .rcx 1
   refine WP.of_runBlock ⟨s₅, by
-    rw [show ([Instr.mov .rbp (.mem (at_ .rax 0)), .alu .xor .rbp (.mem (at_ .rbx 0)), .store (at_ .rbx 0) .rbp,
-      .mov .rbp (.mem (at_ .rax 8)), .alu .xor .rbp (.mem (at_ .rbx 8)), .store (at_ .rbx 8) .rbp,
+    rw [show ([Instr.mov .r11 (.mem (at_ .rax 0)), .alu .xor .r11 (.mem (at_ .rbx 0)), .store (at_ .rbx 0) .r11,
+      .mov .r11 (.mem (at_ .rax 8)), .alu .xor .r11 (.mem (at_ .rbx 8)), .store (at_ .rbx 8) .r11,
       .alu .add .rax (.imm 16), .alu .add .rbx (.imm 16), .alu .sub .rcx (.imm 1)] : List Instr) =
-      [.mov .rbp (.mem (at_ .rax 0)), .alu .xor .rbp (.mem (at_ .rbx 0)), .store (at_ .rbx 0) .rbp] ++
-      ([.mov .rbp (.mem (at_ .rax 8)), .alu .xor .rbp (.mem (at_ .rbx 8)), .store (at_ .rbx 8) .rbp] ++
+      [.mov .r11 (.mem (at_ .rax 0)), .alu .xor .r11 (.mem (at_ .rbx 0)), .store (at_ .rbx 0) .r11] ++
+      ([.mov .r11 (.mem (at_ .rax 8)), .alu .xor .r11 (.mem (at_ .rbx 8)), .store (at_ .rbx 8) .r11] ++
       ([.alu .add .rax (.imm 16)] ++ ([.alu .add .rbx (.imm 16)] ++ [.alu .sub .rcx (.imm 1)]))) from rfl,
       runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, runBlock_app, e₃,
       Option.bind_some, runBlock_app, e₄, Option.bind_some, e₅], ?_⟩
@@ -497,7 +497,7 @@ structure GInv (cs : CoreSpec c) (s₀ : State) (B D : Addr) (n : Nat) (k : cs.K
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
   ready : cs.Ready s B k
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   dataR : s.gpr c.dataReg = D + BitVec.ofNat 64 (16 * (c.G * g))
   leftR : s.gpr c.leftReg = BitVec.ofNat 64 (n - c.G * g)
   lt : c.G * g < n
@@ -513,7 +513,7 @@ structure GDone (cs : CoreSpec c) (s₀ : State) (B D : Addr) (n : Nat) (k : cs.
     Prop where
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   data : DInv 16 s₀.mem s.mem D n n (ctrOut (cs.cipher k) s₀.mem D V)
   frame : Frame ([⟨B, 8 * c.ctrSlots⟩, ⟨D, 16 * n⟩] ++ stkList c (s₀.gpr .rsp)) s₀.mem s.mem
   rd : s.rd = s₀.rd
@@ -623,9 +623,9 @@ theorem ctrGroup_wp (cs : CoreSpec c) {s₀ : State} {B D : Addr} {n : Nat} {k :
       by rw [o₄ _ (by decide) (by decide) (by decide), c₃, Nat.sub_zero], fun t ht => by omega_using [ht], fun t _ _ => rfl,
       Frame.refl _ _, fun _ _ _ _ _ => rfl, rfl, rfl⟩) fun s₅ h₅ sy₅ => ?_)
   obtain f₅ : Frame [⟨A, 16 * cc⟩] s₂.mem s₅.mem := by rw [← mem₄]; exact h₅.frame
-  obtain g₅ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s₅.gpr r = s₄.gpr r :=
+  obtain g₅ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → s₅.gpr r = s₄.gpr r :=
     fun r h1 h2 h3 h4 => h₅.regs r h1 h2 h3 h4
-  obtain keep₄ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → s₅.gpr r = s₂.gpr r :=
+  obtain keep₄ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → s₅.gpr r = s₂.gpr r :=
     fun r h1 h2 h3 h4 h5 => by rw [g₅ r h1 h2 h3 h4, o₄ r h1 h2 h5, o₃ r h3]
   obtain base₅ : s₅.gpr sb = B := by
     rw [keep₄ _ (by decide) (by decide) (by decide) (by decide) (by decide), base₂]
@@ -694,7 +694,7 @@ theorem ctrGroup_wp (cs : CoreSpec c) {s₀ : State} {B D : Addr} {n : Nat} {k :
       · rw [ite_eq_left h2, ite_eq_left (show i < 16 * (c.G * g + cc) by omega_using [h2])]
       · rw [ite_eq_right h2, ite_eq_right (show ¬ i < 16 * (c.G * g + cc) by omega_using [hin1, h2])]
   -- The slots.
-  obtain saved₆ : ∀ i < 6, s₆.mem.readW (wordAddr B (c.slots + i)) 64 =
+  obtain saved₆ : ∀ i < 5, s₆.mem.readW (wordAddr B (c.slots + i)) 64 =
       s₀.mem.readW (wordAddr B (c.slots + i)) 64 := fun i hi6 => by
     rw [m₆, keep₅ _ (by simp only [Core.ctrSlots]; omega_using [hroom, hi6]), keep₂ _ (by omega_using []) (by simp only [Core.ctrSlots]; omega_using [hroom, hi6]),
       keep₁ _ (by omega_using []) (by omega_using [hi6]), hi.saved i hi6]

@@ -11,11 +11,10 @@ vg_sm4_cbc_encrypt_chained:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+3136], rbx
-	mov QWORD PTR [r9+3144], rbp
-	mov QWORD PTR [r9+3152], r12
-	mov QWORD PTR [r9+3160], r13
-	mov QWORD PTR [r9+3168], r14
-	mov QWORD PTR [r9+3176], r15
+	mov QWORD PTR [r9+3144], r12
+	mov QWORD PTR [r9+3152], r13
+	mov QWORD PTR [r9+3160], r14
+	mov QWORD PTR [r9+3168], r15
 	movq xmm15, rsi
 	test rcx, rcx
 	je 20f
@@ -34,7 +33,9 @@ vg_sm4_cbc_encrypt_chained:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+400], r14
+	movq xmm14, r8
 	call {vg_sm4_table_encrypt}
+	movq r8, xmm14
 	test r8, r8
 	je 21f
 22:
@@ -42,9 +43,11 @@ vg_sm4_cbc_encrypt_chained:
 	mov QWORD PTR [r9+768], rax
 	mov rax, QWORD PTR [rdx+8]
 	mov QWORD PTR [r9+776], rax
+	movq xmm14, r8
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
+	movq r8, xmm14
 	mov rax, QWORD PTR [r9+768]
 	mov QWORD PTR [rdx], rax
 	mov rax, QWORD PTR [r9+776]
@@ -62,17 +65,16 @@ vg_sm4_cbc_encrypt_chained:
 	test r8, r8
 	jne 22b
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9+768]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [r9+776]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [r9+768]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [r9+776]
+	mov QWORD PTR [rax+8], r11
 21:
 	mov rbx, QWORD PTR [r9+3136]
-	mov rbp, QWORD PTR [r9+3144]
-	mov r12, QWORD PTR [r9+3152]
-	mov r13, QWORD PTR [r9+3160]
-	mov r14, QWORD PTR [r9+3168]
-	mov r15, QWORD PTR [r9+3176]
+	mov r12, QWORD PTR [r9+3144]
+	mov r13, QWORD PTR [r9+3152]
+	mov r14, QWORD PTR [r9+3160]
+	mov r15, QWORD PTR [r9+3168]
 	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -125,11 +127,10 @@ vg_sm4_cbc_decrypt_chained:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+3136], rbx
-	mov QWORD PTR [r9+3144], rbp
-	mov QWORD PTR [r9+3152], r12
-	mov QWORD PTR [r9+3160], r13
-	mov QWORD PTR [r9+3168], r14
-	mov QWORD PTR [r9+3176], r15
+	mov QWORD PTR [r9+3144], r12
+	mov QWORD PTR [r9+3152], r13
+	mov QWORD PTR [r9+3160], r14
+	mov QWORD PTR [r9+3168], r15
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [r9+3184], rax
 	mov rax, QWORD PTR [rsi+8]
@@ -153,7 +154,9 @@ vg_sm4_cbc_decrypt_chained:
 	mov QWORD PTR [r9+392], r14
 	movabs r14, 281470681808895
 	mov QWORD PTR [r9+400], r14
+	movq xmm14, r8
 	call {vg_sm4_table_decrypt}
+	movq r8, xmm14
 	test r8, r8
 	je 21f
 22:
@@ -169,17 +172,19 @@ vg_sm4_cbc_decrypt_chained:
 	mov rbx, rdx
 	mov r10, rcx
 25:
-	mov rbp, QWORD PTR [rbx]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [rbx+8]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [rbx]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [rbx+8]
+	mov QWORD PTR [rax+8], r11
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
 	jne 25b
+	movq xmm14, r8
 	mov rdi, r9
 	mov rsi, 390
 	call {vg_sm4_crypt_prepared}
+	movq r8, xmm14
 	mov rcx, 16
 	cmp r8, 16
 	jb 26f
@@ -192,20 +197,20 @@ vg_sm4_cbc_decrypt_chained:
 	mov rbx, rdx
 	mov r10, rcx
 28:
-	mov rbp, QWORD PTR [rax]
-	xor rbp, QWORD PTR [r9+3184]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [rax+8]
-	xor rbp, QWORD PTR [r9+3192]
-	mov QWORD PTR [rax+8], rbp
-	mov rbp, QWORD PTR [rbx]
-	mov QWORD PTR [r9+3184], rbp
-	mov rbp, QWORD PTR [rbx+8]
-	mov QWORD PTR [r9+3192], rbp
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [rbx], rbp
-	mov rbp, QWORD PTR [rax+8]
-	mov QWORD PTR [rbx+8], rbp
+	mov r11, QWORD PTR [rax]
+	xor r11, QWORD PTR [r9+3184]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [rax+8]
+	xor r11, QWORD PTR [r9+3192]
+	mov QWORD PTR [rax+8], r11
+	mov r11, QWORD PTR [rbx]
+	mov QWORD PTR [r9+3184], r11
+	mov r11, QWORD PTR [rbx+8]
+	mov QWORD PTR [r9+3192], r11
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [rbx], r11
+	mov r11, QWORD PTR [rax+8]
+	mov QWORD PTR [rbx+8], r11
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
@@ -215,11 +220,10 @@ vg_sm4_cbc_decrypt_chained:
 	jne 22b
 21:
 	mov rbx, QWORD PTR [r9+3136]
-	mov rbp, QWORD PTR [r9+3144]
-	mov r12, QWORD PTR [r9+3152]
-	mov r13, QWORD PTR [r9+3160]
-	mov r14, QWORD PTR [r9+3168]
-	mov r15, QWORD PTR [r9+3176]
+	mov r12, QWORD PTR [r9+3144]
+	mov r13, QWORD PTR [r9+3152]
+	mov r14, QWORD PTR [r9+3160]
+	mov r15, QWORD PTR [r9+3168]
 	add rsp, 3208
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1

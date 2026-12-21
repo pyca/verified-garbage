@@ -274,7 +274,7 @@ theorem roundOutput_piece (i : Nat) (hi : i < 8) (s : State) (b : BitVec 4)
       simp only [hp32, decide_true, Bool.true_and, hs, ite_false]
     · simp only [hp32, decide_false, Bool.false_and]
 
-def roundKept : List Reg := [.rdi, .rsi, .rdx, .rsp, .r13]
+def roundKept : List Reg := [.rdi, .rdx, .rsp, .r13]
 
 theorem roundInput_keeps : ∀ i < 8, (.r12 :: roundKept).all
     (fun r => (instrs (sboxInputsLiteral i)).all fun op => op.dst != some r) = true := by

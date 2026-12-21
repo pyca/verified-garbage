@@ -11,11 +11,10 @@ vg_seed_expand_key:
 	add rdx, 8
 	mov r9, rdx
 	mov QWORD PTR [r9+1000], rbx
-	mov QWORD PTR [r9+1008], rbp
-	mov QWORD PTR [r9+1016], r12
-	mov QWORD PTR [r9+1024], r13
-	mov QWORD PTR [r9+1032], r14
-	mov QWORD PTR [r9+1040], r15
+	mov QWORD PTR [r9+1008], r12
+	mov QWORD PTR [r9+1016], r13
+	mov QWORD PTR [r9+1024], r14
+	mov QWORD PTR [r9+1032], r15
 	movabs r14, 6148914691236517205
 	mov QWORD PTR [r9+384], r14
 	movabs r14, 3689348814741910323
@@ -242,7 +241,7 @@ vg_seed_expand_key:
 	add rdx, 128
 20:
 	mov rax, QWORD PTR [r9+488]
-	mov rbp, QWORD PTR [r9+496]
+	mov r8, QWORD PTR [r9+496]
 	mov r10, QWORD PTR [r9+504]
 	mov r12, QWORD PTR [r9+512]
 	mov r11, QWORD PTR [r9+520]
@@ -256,13 +255,13 @@ vg_seed_expand_key:
 	xor r11, r14
 	ror r14, 60
 	xor rax, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+400]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 4
 	xor r14, rbx
@@ -284,13 +283,13 @@ vg_seed_expand_key:
 	xor r10, r14
 	ror r14, 62
 	xor rax, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 2
 	xor r14, r12
 	and r14, QWORD PTR [r9+392]
 	xor r12, r14
 	ror r14, 62
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r11
 	shr r14, 2
 	xor r14, rbx
@@ -307,9 +306,9 @@ vg_seed_expand_key:
 	xor r13, r14
 	mov r14, rax
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+384]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rax, r14
 	mov r14, r10
@@ -336,16 +335,16 @@ vg_seed_expand_key:
 	xor r13, r11
 	xor rcx, r13
 	xor rax, r12
-	xor rax, rbp
-	xor rbp, r11
+	xor rax, r8
+	xor r8, r11
 	xor r11, r12
 	xor r12, r13
 	xor r13, rbx
 	xor rbx, rcx
 	xor r12, r10
 	xor rbx, r12
-	xor r10, rbp
-	xor rbp, r12
+	xor r10, r8
+	xor r8, r12
 	mov r14, -1
 	mov QWORD PTR [r9], r14
 	xor rcx, r11
@@ -354,10 +353,10 @@ vg_seed_expand_key:
 	mov r15, r14
 	xor r15, r12
 	xor rax, r14
-	xor rbp, r15
-	xor rbp, r13
+	xor r8, r15
+	xor r8, r13
 	mov QWORD PTR [r9+8], r12
-	mov r12, rbp
+	mov r12, r8
 	xor r12, rcx
 	mov QWORD PTR [r9+16], rcx
 	mov rcx, r12
@@ -384,22 +383,22 @@ vg_seed_expand_key:
 	mov QWORD PTR [r9+72], rcx
 	mov rcx, r12
 	xor rcx, r10
-	xor r10, rbp
-	xor rbp, rax
+	xor r10, r8
+	xor r8, rax
 	mov QWORD PTR [r9+80], rax
 	mov rax, r14
 	and rax, r15
 	mov QWORD PTR [r9+88], r15
 	mov r15, rcx
-	and r15, rbp
+	and r15, r8
 	xor rbx, rcx
 	xor rax, r15
-	mov QWORD PTR [r9+96], rbp
-	mov rbp, r13
-	and rbp, QWORD PTR [r9+48]
-	xor r15, rbp
-	mov rbp, QWORD PTR [r9+48]
-	xor rbp, rbx
+	mov QWORD PTR [r9+96], r8
+	mov r8, r13
+	and r8, QWORD PTR [r9+48]
+	xor r15, r8
+	mov r8, QWORD PTR [r9+48]
+	xor r8, rbx
 	mov QWORD PTR [r9+104], r13
 	mov r13, rcx
 	xor r13, QWORD PTR [r9+64]
@@ -408,25 +407,25 @@ vg_seed_expand_key:
 	and rcx, rbx
 	mov QWORD PTR [r9+120], rbx
 	mov rbx, r13
-	and rbx, rbp
+	and rbx, r8
 	xor rcx, r15
 	xor r15, rbx
 	mov rbx, QWORD PTR [r9+32]
 	and rbx, r10
-	mov QWORD PTR [r9+128], rbp
-	mov rbp, QWORD PTR [r9+56]
-	and rbp, QWORD PTR [r9+24]
+	mov QWORD PTR [r9+128], r8
+	mov r8, QWORD PTR [r9+56]
+	and r8, QWORD PTR [r9+24]
 	xor rcx, r11
 	xor r15, rbx
-	xor r11, rbp
+	xor r11, r8
 	xor rbx, rax
-	mov rbp, r14
-	xor rbp, QWORD PTR [r9+8]
+	mov r8, r14
+	xor r8, QWORD PTR [r9+8]
 	xor rcx, QWORD PTR [r9+16]
 	xor r11, rax
 	mov rax, QWORD PTR [r9+64]
 	and rax, QWORD PTR [r9+8]
-	xor r11, rbp
+	xor r11, r8
 	xor rbx, rax
 	mov rax, QWORD PTR [r9+64]
 	xor rax, QWORD PTR [r9+24]
@@ -436,8 +435,8 @@ vg_seed_expand_key:
 	xor r12, r15
 	mov rax, r11
 	and rax, rcx
-	mov rbp, r15
-	xor rbp, rax
+	mov r8, r15
+	xor r8, rax
 	xor rax, rbx
 	and rax, r12
 	xor r11, rbx
@@ -446,16 +445,16 @@ vg_seed_expand_key:
 	mov r12, rax
 	and r12, QWORD PTR [r9+56]
 	mov QWORD PTR [r9+56], r12
-	mov r12, rbp
+	mov r12, r8
 	xor r12, rax
 	and r15, r12
 	xor rcx, r15
 	and r14, rcx
-	xor r15, rbp
-	and rbp, r11
-	xor rbx, rbp
-	mov rbp, rcx
-	and rbp, QWORD PTR [r9+88]
+	xor r15, r8
+	and r8, r11
+	xor rbx, r8
+	mov r8, rcx
+	and r8, QWORD PTR [r9+88]
 	and r15, rbx
 	xor r15, r11
 	mov r11, rbx
@@ -487,7 +486,7 @@ vg_seed_expand_key:
 	and r10, QWORD PTR [r9+96]
 	xor r11, r10
 	xor r11, rax
-	xor rbp, rax
+	xor r8, rax
 	mov rax, rcx
 	and rax, QWORD PTR [r9+8]
 	and rcx, QWORD PTR [r9+64]
@@ -501,7 +500,7 @@ vg_seed_expand_key:
 	and rax, QWORD PTR [r9+80]
 	and rbx, QWORD PTR [r9+40]
 	xor rax, r12
-	xor r14, rbp
+	xor r14, r8
 	xor r13, rax
 	xor rax, rbx
 	xor rax, QWORD PTR [r9]
@@ -514,14 +513,14 @@ vg_seed_expand_key:
 	xor r14, rax
 	xor r10, rax
 	xor r10, QWORD PTR [r9]
-	xor rbp, r10
+	xor r8, r10
 	xor r10, r13
 	xor rbx, r12
 	xor rbx, QWORD PTR [r9]
 	xor rbx, QWORD PTR [r9+128]
 	xor r10, QWORD PTR [r9+24]
 	xor r10, QWORD PTR [r9]
-	xor rbp, r15
+	xor r8, r15
 	xor rbx, QWORD PTR [r9+104]
 	xor rbx, QWORD PTR [r9+56]
 	mov QWORD PTR [r9+56], rax
@@ -529,8 +528,8 @@ vg_seed_expand_key:
 	mov QWORD PTR [r9+104], rbx
 	mov rbx, QWORD PTR [r9+56]
 	mov rcx, r13
-	mov QWORD PTR [r9+24], rbp
-	mov rbp, r11
+	mov QWORD PTR [r9+24], r8
+	mov r8, r11
 	mov QWORD PTR [r9+128], r10
 	mov r10, QWORD PTR [r9+104]
 	mov r11, r14
@@ -539,13 +538,13 @@ vg_seed_expand_key:
 	mov QWORD PTR [r9+64], rax
 	mov QWORD PTR [r9+72], rbx
 	mov QWORD PTR [r9+80], rcx
-	mov QWORD PTR [r9+88], rbp
+	mov QWORD PTR [r9+88], r8
 	mov QWORD PTR [r9+96], r10
 	mov QWORD PTR [r9+104], r11
 	mov QWORD PTR [r9+112], r12
 	mov QWORD PTR [r9+120], r13
 	xor rcx, rbx
-	xor rbp, rcx
+	xor r8, rcx
 	xor r10, rax
 	xor rax, r12
 	xor r12, r13
@@ -554,16 +553,16 @@ vg_seed_expand_key:
 	xor r10, r11
 	xor r11, rcx
 	xor rcx, r13
-	xor r13, rbp
-	xor r10, rbp
+	xor r13, r8
+	xor r10, r8
 	xor rax, r10
 	xor rcx, rbx
 	and rax, QWORD PTR [r9+408]
 	mov QWORD PTR [r9+128], rax
 	and r11, QWORD PTR [r9+408]
 	mov QWORD PTR [r9+136], r11
-	and rbp, QWORD PTR [r9+408]
-	mov QWORD PTR [r9+144], rbp
+	and r8, QWORD PTR [r9+408]
+	mov QWORD PTR [r9+144], r8
 	and r13, QWORD PTR [r9+408]
 	mov QWORD PTR [r9+152], r13
 	and rcx, QWORD PTR [r9+408]
@@ -577,18 +576,18 @@ vg_seed_expand_key:
 	mov rax, QWORD PTR [r9+64]
 	mov rbx, QWORD PTR [r9+72]
 	mov rcx, QWORD PTR [r9+80]
-	mov rbp, QWORD PTR [r9+88]
+	mov r8, QWORD PTR [r9+88]
 	mov r10, QWORD PTR [r9+96]
 	mov r11, QWORD PTR [r9+104]
 	mov r12, QWORD PTR [r9+112]
 	mov r13, QWORD PTR [r9+120]
 	xor r10, r12
 	xor rcx, r10
-	xor r12, rbp
+	xor r12, r8
 	xor r10, rax
 	xor r12, rbx
-	xor rbp, rcx
-	xor rbp, rax
+	xor r8, rcx
+	xor r8, rax
 	xor rbx, r10
 	xor r10, r11
 	xor rax, r11
@@ -685,10 +684,10 @@ vg_seed_expand_key:
 	ror r15, 56
 	xor rax, r15
 	xor rax, r14
-	xor rbp, QWORD PTR [r9+160]
-	mov r14, rbp
+	xor r8, QWORD PTR [r9+160]
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	mov r15, r14
 	shr r15, 8
 	xor r14, r15
@@ -699,14 +698,14 @@ vg_seed_expand_key:
 	mov r15, r14
 	ror r15, 48
 	xor r14, r15
-	mov r15, rbp
+	mov r15, r8
 	shr r15, 16
-	xor r15, rbp
+	xor r15, r8
 	and r15, QWORD PTR [r9+416]
-	xor rbp, r15
+	xor r8, r15
 	ror r15, 48
-	xor rbp, r15
-	xor rbp, r14
+	xor r8, r15
+	xor r8, r14
 	xor r12, QWORD PTR [r9+168]
 	mov r14, r12
 	shr r14, 16
@@ -789,9 +788,9 @@ vg_seed_expand_key:
 	xor r13, r14
 	mov r14, r11
 	shr r14, 4
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+400]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 60
 	xor r11, r14
 	mov r14, rcx
@@ -829,13 +828,13 @@ vg_seed_expand_key:
 	xor rax, r14
 	ror r14, 62
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 2
 	xor r14, r10
 	and r14, QWORD PTR [r9+392]
 	xor r10, r14
 	ror r14, 62
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r12
 	shr r14, 2
 	xor r14, r13
@@ -857,13 +856,13 @@ vg_seed_expand_key:
 	xor rax, r14
 	ror r14, 63
 	xor rbx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 1
 	xor r14, r12
 	and r14, QWORD PTR [r9+384]
 	xor r12, r14
 	ror r14, 63
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 1
 	xor r14, r13
@@ -879,8 +878,8 @@ vg_seed_expand_key:
 	mov QWORD PTR [r9+504], rbx
 	xor rax, QWORD PTR [r9+448]
 	mov QWORD PTR [r9+512], rax
-	xor rbp, QWORD PTR [r9+448]
-	mov QWORD PTR [r9+520], rbp
+	xor r8, QWORD PTR [r9+448]
+	mov QWORD PTR [r9+520], r8
 	xor r12, QWORD PTR [r9+448]
 	mov QWORD PTR [r9+528], r12
 	xor r10, QWORD PTR [r9+448]
@@ -960,11 +959,10 @@ vg_seed_expand_key:
 22:
 	jne 20b
 	mov rbx, QWORD PTR [r9+1000]
-	mov rbp, QWORD PTR [r9+1008]
-	mov r12, QWORD PTR [r9+1016]
-	mov r13, QWORD PTR [r9+1024]
-	mov r14, QWORD PTR [r9+1032]
-	mov r15, QWORD PTR [r9+1040]
+	mov r12, QWORD PTR [r9+1008]
+	mov r13, QWORD PTR [r9+1016]
+	mov r14, QWORD PTR [r9+1024]
+	mov r15, QWORD PTR [r9+1032]
 	add rsp, 1064
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1

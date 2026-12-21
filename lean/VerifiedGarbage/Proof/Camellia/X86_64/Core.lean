@@ -305,12 +305,12 @@ theorem sbox_check :
 def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, t0, t1]
 
 theorem sbox_writes_rest :
-    [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all
+    [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all
       (fun r => Impl.Camellia.X86_64.sboxCode.all fun i => i.dst != some r) = true := by
   decide +kernel
 
 theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) :
-    r ∈ [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9] := by
+    r ∈ [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9] := by
   revert hr; cases r <;> decide
 
 theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) :
@@ -581,7 +581,7 @@ theorem round_ok {off d : Nat}
       simp only [layerCfg] at this
       rw [slotW, b₄, this, hfe j hj p hp, Bool.xor_comm]
   obtain keep_any : ∀ r, r ∉ sboxWrites → ∀ is : List Instr,
-      ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => is.all fun i => i.dst != some r) = true →
+      ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => is.all fun i => i.dst != some r) = true →
       (is.all fun i => i.dst != some r) = true := fun r hr is h =>
     List.all_eq_true.mp h r (not_sboxWrites r hr)
   refine ⟨s₄, ?_, hD, hS, ?_, ?_, by rw [rd₄, rd₃, rd₂, rd₁], by rw [wr₄, wr₃, wr₂, wr₁], ?_, ?_⟩
@@ -1047,7 +1047,7 @@ theorem loadHalf_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : 
     hkp _ (List.mem_append_right _ (by
       simp only [bothIns, List.map_map, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩))
       (by simp only [d1Slot, keySlot]; omega_arith)
-  have hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => (loadHalf d).all fun i => i.dst != some r) =
+  have hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => (loadHalf d).all fun i => i.dst != some r) =
       true := by rcases hd with rfl | rfl <;> decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -1100,7 +1100,7 @@ theorem storeHalf_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp :
       · exact ⟨j - 8, by simp only [d1Slot] at hjd; omega_arith, by simp [d1Slot, d2Slot]; omega_arith⟩
       · exact ⟨j, by simp only [d1Slot, d2Slot] at hjd; omega_arith, by simp [d1Slot, d2Slot]⟩))
       (by simp only [d1Slot, keySlot]; omega_arith)
-  have hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => (storeHalf d).all fun i => i.dst != some r) =
+  have hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => (storeHalf d).all fun i => i.dst != some r) =
       true := by rcases hd with rfl | rfl <;> decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))

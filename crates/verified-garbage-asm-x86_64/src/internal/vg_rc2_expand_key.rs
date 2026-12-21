@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rc2_expand_key() {
     core::arch::naked_asm!(
-        r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChJifxJifVJic5JiddIx8MAAAAA"
+        r#".base64 "SYkYTYlgCE2JaBBNiXAYTYl4IEmJ/EmJ9UmJzkmJ10jHwwAAAAA="
 20:
 .base64 "QQ+2BBxBiAQeSIPDAUw56w=="
 jne 20b
@@ -25,7 +25,7 @@ call {vg_rc2_pi_lookup}
 .base64 "QYgEHkiDwwFIgfuAAAAA"
 jne 23b
 22:
-.base64 "TIn9SIPFB0jB7QNIx8OAAAAASCnrTYn5SYPhB0jHwv8AAABJg/kB"
+.base64 "TIn/SIPHB0jB7wNIx8OAAAAASCn7TYn5SYPhB0jHwv8AAABJg/kB"
 je 24f
 jmp 25f
 24:
@@ -74,12 +74,12 @@ jne 218f
 jmp 219f
 218:
 220:
-.base64 "SIPrAUEPtkQeAUmJ2UkB6UMPtgwOSDHI"
+.base64 "SIPrAUEPtkQeAUmJ2UkB+UMPtgwOSDHI"
 call {vg_rc2_pi_lookup}
 .base64 "QYgEHkiD+wA="
 jne 220b
 219:
-.base64 "SYsYSYtoCE2LYBBNi2gYTYtwIE2LeCjD"
+.base64 "SYsYTYtgCE2LaBBNi3AYTYt4IMM="
 .p2align 6"#,
         vg_rc2_pi_lookup = sym crate::rc2::vg_rc2_pi_lookup::vg_rc2_pi_lookup,
     )

@@ -24,7 +24,8 @@ the loop state.
 * A round shifts the round key (in `r15`, its bit 47 at the top) out a bit
   at a time: `add r15, r15` moves the next key bit into CF and `sbb` makes
   an all-zero or all-one mask of it, which is XORed with the state word of
-  `E` to give the next input of the S-box. Each S-box's circuit then runs
+  `E` to give the next input of the S-box. Each S-box's circuit then runs,
+  with the round key in `xmm0` (it needs `r15`; `rbp` stays the caller's),
   and its four outputs are XORed into the state words of `L` that P sends
   them to. Rounds alternate between reading the words of `R` (`.ba`: the
   right half of IP) and of `L` (`.ab`), so no word moves; a pass of sixteen
@@ -60,7 +61,7 @@ def spills : Nat := 6
 def stSlot (j : Nat) : Nat := 8 + j
 
 def savedRegs : List (Reg × Nat) :=
-  [(.rbx, 72), (.rbp, 73), (.r12, 74), (.r13, 75), (.r14, 76), (.r15, 77)]
+  [(.rbx, 73), (.r12, 74), (.r13, 75), (.r14, 76), (.r15, 77)]
 def schedSlot : Nat := 78
 def dataSlot : Nat := 79
 def leftSlot : Nat := 80
@@ -72,9 +73,9 @@ def passSlot : Nat := 85
 
 /-! ## S-boxes -/
 
-def inRegs : List Reg := [.rax, .rbx, .rdx, .rsi, .rdi, .rbp]
+def inRegs : List Reg := [.rax, .rbx, .rdx, .rsi, .rdi, .r14]
 def outRegs : List Reg := [.rax, .rbx, .rdx, .rsi]
-def freeRegs : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14]
+def freeRegs : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r15]
 def inReg (i : Nat) : Reg := inRegs.getD i .rax
 def outReg (i : Nat) : Reg := outRegs.getD i .rax
 
@@ -84,17 +85,17 @@ evaluates the code in the proofs, does not have to run the allocator. -/
 
 /-- The code of S-box 1. -/
 def sboxCode0 : List Instr := [
-  .mov .r8 (.reg .rbx), .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .rbp),
+  .mov .r8 (.reg .rbx), .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .r14),
   .mov .r9 (.reg .rdx), .alu .xor .r9 (.reg .r8), .mov .r10 (.reg .rsi), .alu .or .r10 (.reg .rax),
-  .mov .r11 (.reg .rbp), .alu .xor .r11 (.reg .rsi), .mov .r12 (.reg .r10),
+  .mov .r11 (.reg .r14), .alu .xor .r11 (.reg .rsi), .mov .r12 (.reg .r10),
   .alu .and .r12 (.reg .r11), .mov .r13 (.reg .rdx), .alu .xor .r13 (.reg .r12),
-  .mov .r14 (.reg .r9), .alu .xor .r14 (.imm 0xffffffff#32), .alu .and .r14 (.reg .r13),
+  .mov .r15 (.reg .r9), .alu .xor .r15 (.imm 0xffffffff#32), .alu .and .r15 (.reg .r13),
   .store (spillAt 0) .rdi, .mov .rdi (.reg .rbx),
   .alu .xor .rdi (.reg .rax), .store (spillAt 1) .r10,
   .mov .r10 (.reg .rsi), .alu .xor .r10 (.reg .rdi), .alu .xor .r10 (.imm 0xffffffff#32),
   .alu .and .r10 (.reg .r9), .alu .or .r12 (.reg .rax), .alu .xor .r10 (.reg .r12),
-  .mov .r12 (.reg .r14), .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .r10),
-  .alu .or .rax (.reg .rbp), .store (spillAt 2) .r12,
+  .mov .r12 (.reg .r15), .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .r10),
+  .alu .or .rax (.reg .r14), .store (spillAt 2) .r12,
   .mov .r12 (.reg .r10), .alu .or .r12 (.reg .rax), .alu .xor .r13 (.imm 0xffffffff#32),
   .alu .and .r13 (.reg .rbx), .store (spillAt 3) .rbx,
   .mov .rbx (.reg .r12), .alu .xor .rbx (.reg .r13), .alu .xor .rax (.imm 0xffffffff#32),
@@ -109,48 +110,48 @@ def sboxCode0 : List Instr := [
   .alu .xor .rbx (.mem (spillAt 0)),
   .alu .xor .rbx (.reg .rsi), .alu .xor .r8 (.reg .rdi), .alu .or .r13 (.reg .r8),
   .alu .xor .r13 (.mem (spillAt 1)),
-  .alu .xor .rbp (.reg .r13), .alu .xor .rsi (.reg .rbp),
-  .alu .or .r14 (.mem (spillAt 0)),
-  .alu .xor .r14 (.reg .rsi),
+  .alu .xor .r14 (.reg .r13), .alu .xor .rsi (.reg .r14),
+  .alu .or .r15 (.mem (spillAt 0)),
+  .alu .xor .r15 (.reg .rsi),
   .alu .xor .r12 (.mem (spillAt 1)),
-  .alu .or .r12 (.reg .rax), .alu .xor .r12 (.reg .rbp), .alu .or .rdi (.reg .rsi),
+  .alu .or .r12 (.reg .rax), .alu .xor .r12 (.reg .r14), .alu .or .rdi (.reg .rsi),
   .alu .xor .rdi (.reg .r12),
   .mov .rsi (.mem (spillAt 2)),
   .alu .or .rsi (.mem (spillAt 0)),
   .alu .xor .rsi (.reg .rdi),
   .alu .or .r9 (.mem (spillAt 3)),
   .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .r9),
-  .alu .and .rbp (.mem (spillAt 2)),
-  .alu .xor .r12 (.reg .rbp),
+  .alu .and .r14 (.mem (spillAt 2)),
+  .alu .xor .r12 (.reg .r14),
   .alu .or .r12 (.mem (spillAt 0)),
-  .alu .xor .r12 (.reg .rax), .mov .rax (.reg .r12), .mov .rdx (.reg .rsi), .mov .rsi (.reg .r14)]
+  .alu .xor .r12 (.reg .rax), .mov .rax (.reg .r12), .mov .rdx (.reg .rsi), .mov .rsi (.reg .r15)]
 
 /-- The code of S-box 2. -/
 def sboxCode1 : List Instr := [
   .mov .r8 (.reg .rdi), .alu .xor .r8 (.reg .rbx), .mov .r9 (.reg .rax),
-  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .rbp), .alu .xor .r9 (.imm 0xffffffff#32),
+  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r14), .alu .xor .r9 (.imm 0xffffffff#32),
   .alu .and .r9 (.reg .rbx), .mov .r10 (.reg .rdi), .alu .or .r10 (.reg .r9), .mov .r11 (.reg .rax),
-  .alu .xor .r11 (.imm 0xffffffff#32), .alu .and .r11 (.reg .r8), .mov .r12 (.reg .rbp),
+  .alu .xor .r11 (.imm 0xffffffff#32), .alu .and .r11 (.reg .r8), .mov .r12 (.reg .r14),
   .alu .and .r12 (.reg .r8), .alu .xor .rbx (.reg .r12), .mov .r12 (.reg .r11),
   .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .rbx), .mov .r13 (.reg .rsi),
   .alu .and .r13 (.reg .rax), .alu .xor .r9 (.reg .r11), .alu .and .r9 (.reg .r10),
   .mov .r11 (.reg .r13), .alu .xor .r11 (.imm 0xffffffff#32), .alu .and .r11 (.reg .r9),
-  .mov .r14 (.reg .rsi), .alu .and .r14 (.reg .r9), .alu .xor .rbp (.imm 0xffffffff#32),
-  .alu .xor .rbp (.reg .r14), .alu .xor .rax (.reg .r8),
+  .mov .r15 (.reg .rsi), .alu .and .r15 (.reg .r9), .alu .xor .r14 (.imm 0xffffffff#32),
+  .alu .xor .r14 (.reg .r15), .alu .xor .rax (.reg .r8),
   .store (spillAt 0) .r12, .mov .r12 (.reg .r13),
   .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .rax),
-  .store (spillAt 1) .r8, .mov .r8 (.reg .rbp),
+  .store (spillAt 1) .r8, .mov .r8 (.reg .r14),
   .alu .xor .r8 (.reg .r12), .alu .xor .r11 (.imm 0xffffffff#32), .alu .and .r11 (.reg .rdx),
   .alu .xor .r11 (.reg .r8), .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .rdi),
-  .alu .xor .rbx (.reg .r12), .alu .or .rbp (.reg .rbx), .alu .xor .rbp (.reg .rbx),
-  .alu .xor .rsi (.reg .rax), .alu .xor .rbp (.reg .rsi), .mov .rdi (.reg .rdx),
-  .alu .xor .rdi (.imm 0xffffffff#32), .alu .and .rdi (.reg .r10), .alu .xor .rdi (.reg .rbp),
-  .alu .xor .r14 (.reg .r12), .alu .or .rsi (.reg .r14), .alu .xor .r10 (.reg .r8),
-  .alu .or .r13 (.reg .r10), .mov .r14 (.reg .rsi), .alu .xor .r14 (.reg .r13),
-  .alu .xor .r9 (.reg .r8), .alu .xor .rbp (.reg .r9), .alu .and .r13 (.reg .rbp),
+  .alu .xor .rbx (.reg .r12), .alu .or .r14 (.reg .rbx), .alu .xor .r14 (.reg .rbx),
+  .alu .xor .rsi (.reg .rax), .alu .xor .r14 (.reg .rsi), .mov .rdi (.reg .rdx),
+  .alu .xor .rdi (.imm 0xffffffff#32), .alu .and .rdi (.reg .r10), .alu .xor .rdi (.reg .r14),
+  .alu .xor .r15 (.reg .r12), .alu .or .rsi (.reg .r15), .alu .xor .r10 (.reg .r8),
+  .alu .or .r13 (.reg .r10), .mov .r15 (.reg .rsi), .alu .xor .r15 (.reg .r13),
+  .alu .xor .r9 (.reg .r8), .alu .xor .r14 (.reg .r9), .alu .and .r13 (.reg .r14),
   .alu .and .rsi (.mem (spillAt 1)),
   .alu .xor .r13 (.reg .rsi), .mov .rsi (.reg .r13), .alu .or .rsi (.reg .rdx),
-  .alu .xor .rsi (.reg .r14), .alu .xor .rbx (.imm 0xffffffff#32), .alu .and .rbx (.reg .r13),
+  .alu .xor .rsi (.reg .r15), .alu .xor .rbx (.imm 0xffffffff#32), .alu .and .rbx (.reg .r13),
   .alu .or .rax (.reg .r10), .alu .xor .rbx (.reg .rax),
   .alu .or .rdx (.mem (spillAt 0)),
   .alu .xor .rdx (.reg .rbx), .mov .rax (.reg .rdx), .mov .rbx (.reg .rsi), .mov .rdx (.reg .r11),
@@ -158,113 +159,113 @@ def sboxCode1 : List Instr := [
 
 /-- The code of S-box 3. -/
 def sboxCode2 : List Instr := [
-  .mov .r8 (.reg .rdi), .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .rbp),
+  .mov .r8 (.reg .rdi), .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .r14),
   .mov .r9 (.reg .rsi), .alu .xor .r9 (.reg .rax), .mov .r10 (.reg .r8), .alu .or .r10 (.reg .r9),
-  .mov .r11 (.reg .rdx), .alu .xor .r11 (.reg .rax), .mov .r12 (.reg .rbp),
+  .mov .r11 (.reg .rdx), .alu .xor .r11 (.reg .rax), .mov .r12 (.reg .r14),
   .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .r11), .mov .r13 (.reg .r10),
-  .alu .xor .r13 (.reg .r12), .mov .r14 (.reg .rdi), .alu .xor .r14 (.reg .r9),
+  .alu .xor .r13 (.reg .r12), .mov .r15 (.reg .rdi), .alu .xor .r15 (.reg .r9),
   .store (spillAt 0) .r8, .mov .r8 (.reg .rax),
-  .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .r14), .alu .xor .r10 (.reg .r8),
+  .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .r15), .alu .xor .r10 (.reg .r8),
   .mov .r8 (.reg .r10), .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .r13),
   .store (spillAt 1) .r8, .mov .r8 (.reg .rax),
-  .alu .and .r8 (.reg .r13), .alu .or .r8 (.reg .rdx), .alu .and .r8 (.reg .rbp),
-  .alu .xor .r8 (.reg .r14), .store (spillAt 2) .r14,
-  .mov .r14 (.reg .rbx), .alu .xor .r14 (.imm 0xffffffff#32), .alu .and .r14 (.reg .r13),
-  .alu .xor .r14 (.reg .r8), .alu .and .r9 (.reg .r11), .mov .r11 (.reg .rbp),
-  .alu .xor .r11 (.reg .rdx), .store (spillAt 3) .r14,
-  .mov .r14 (.reg .r10), .alu .xor .r14 (.reg .r11), .alu .or .r14 (.reg .rsi),
-  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r14), .alu .or .r12 (.reg .r11),
+  .alu .and .r8 (.reg .r13), .alu .or .r8 (.reg .rdx), .alu .and .r8 (.reg .r14),
+  .alu .xor .r8 (.reg .r15), .store (spillAt 2) .r15,
+  .mov .r15 (.reg .rbx), .alu .xor .r15 (.imm 0xffffffff#32), .alu .and .r15 (.reg .r13),
+  .alu .xor .r15 (.reg .r8), .alu .and .r9 (.reg .r11), .mov .r11 (.reg .r14),
+  .alu .xor .r11 (.reg .rdx), .store (spillAt 3) .r15,
+  .mov .r15 (.reg .r10), .alu .xor .r15 (.reg .r11), .alu .or .r15 (.reg .rsi),
+  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r15), .alu .or .r12 (.reg .r11),
   .mov .r11 (.reg .r12), .alu .xor .r11 (.imm 0xffffffff#32), .alu .and .r11 (.reg .r8),
-  .alu .and .rax (.reg .rdx), .mov .r14 (.reg .rdi), .alu .xor .r14 (.imm 0xffffffff#32),
-  .alu .and .r14 (.reg .rax), .alu .xor .r11 (.reg .r14), .alu .and .r10 (.reg .r11),
+  .alu .and .rax (.reg .rdx), .mov .r15 (.reg .rdi), .alu .xor .r15 (.imm 0xffffffff#32),
+  .alu .and .r15 (.reg .rax), .alu .xor .r11 (.reg .r15), .alu .and .r10 (.reg .r11),
   .alu .or .rax (.mem (spillAt 2)),
-  .alu .xor .r10 (.imm 0xffffffff#32), .alu .and .r10 (.reg .rax), .alu .xor .rbp (.reg .r10),
-  .alu .and .r9 (.reg .rbx), .alu .xor .r9 (.reg .rbp), .alu .xor .r13 (.imm 0xffffffff#32),
+  .alu .xor .r10 (.imm 0xffffffff#32), .alu .and .r10 (.reg .rax), .alu .xor .r14 (.reg .r10),
+  .alu .and .r9 (.reg .rbx), .alu .xor .r9 (.reg .r14), .alu .xor .r13 (.imm 0xffffffff#32),
   .alu .or .rdi (.reg .r13), .alu .or .rsi (.reg .rdi),
   .alu .xor .rsi (.mem (spillAt 2)),
   .alu .xor .r12 (.reg .rsi),
   .mov .rdi (.mem (spillAt 1)),
   .alu .xor .rdi (.imm 0xffffffff#32), .alu .and .rdi (.reg .rbx), .alu .xor .rdi (.reg .r12),
   .alu .and .rdx (.reg .r13), .alu .xor .r8 (.reg .rdx), .alu .or .rsi (.reg .r8),
-  .alu .xor .rbp (.mem (spillAt 0)),
-  .alu .xor .rsi (.reg .rbp), .alu .or .r11 (.reg .rbx), .alu .xor .r11 (.reg .rsi),
+  .alu .xor .r14 (.mem (spillAt 0)),
+  .alu .xor .rsi (.reg .r14), .alu .or .r11 (.reg .rbx), .alu .xor .r11 (.reg .rsi),
   .mov .rax (.mem (spillAt 3)), .mov .rbx (.reg .r11),
   .mov .rdx (.reg .r9), .mov .rsi (.reg .rdi)]
 
 /-- The code of S-box 4. -/
 def sboxCode3 : List Instr := [
-  .alu .xor .rbp (.reg .rsi), .alu .xor .rsi (.reg .rbx), .mov .r8 (.reg .rdi),
+  .alu .xor .r14 (.reg .rsi), .alu .xor .rsi (.reg .rbx), .mov .r8 (.reg .rdi),
   .alu .or .r8 (.reg .rdx), .alu .xor .r8 (.reg .rbx), .alu .xor .r8 (.imm 0xffffffff#32),
   .alu .and .r8 (.reg .rsi), .mov .r9 (.reg .rdi), .alu .xor .r9 (.imm 0xffffffff#32),
   .alu .and .r9 (.reg .rsi), .mov .r10 (.reg .rdx), .alu .xor .r10 (.reg .r9),
-  .mov .r11 (.reg .rbp), .alu .or .r11 (.reg .r10), .alu .or .r11 (.reg .r8),
+  .mov .r11 (.reg .r14), .alu .or .r11 (.reg .r10), .alu .or .r11 (.reg .r8),
   .alu .xor .r11 (.reg .r8), .mov .r12 (.reg .rdi), .alu .xor .r12 (.reg .r11),
   .alu .and .r10 (.reg .r12), .alu .or .rsi (.reg .r10), .alu .xor .rsi (.reg .r10),
-  .alu .xor .rbp (.reg .r12), .alu .xor .rsi (.imm 0xffffffff#32), .alu .and .rsi (.reg .rbp),
+  .alu .xor .r14 (.reg .r12), .alu .xor .rsi (.imm 0xffffffff#32), .alu .and .rsi (.reg .r14),
   .alu .xor .r8 (.reg .rsi), .alu .xor .rdi (.reg .rdx), .alu .or .rbx (.reg .r9),
-  .alu .xor .rbp (.reg .rbx), .mov .rbx (.reg .rdi), .alu .xor .rbx (.imm 0xffffffff#32),
-  .alu .and .rbx (.reg .rbp), .alu .xor .r11 (.reg .rbx), .mov .rbx (.reg .r8),
+  .alu .xor .r14 (.reg .rbx), .mov .rbx (.reg .rdi), .alu .xor .rbx (.imm 0xffffffff#32),
+  .alu .and .rbx (.reg .r14), .alu .xor .r11 (.reg .rbx), .mov .rbx (.reg .r8),
   .alu .xor .rbx (.imm 0xffffffff#32), .alu .and .rbx (.reg .rax), .alu .xor .rbx (.reg .r11),
   .alu .xor .r11 (.imm 0xffffffff#32), .mov .r9 (.reg .rax), .alu .xor .r9 (.imm 0xffffffff#32),
   .alu .and .r9 (.reg .r8), .alu .xor .r9 (.reg .r11), .alu .xor .r8 (.reg .r11),
   .alu .xor .rdi (.imm 0xffffffff#32), .alu .and .rdi (.reg .r8), .alu .or .r10 (.reg .rdi),
-  .alu .xor .rbp (.reg .r10), .mov .r10 (.reg .r12), .alu .or .r10 (.reg .rax),
-  .alu .xor .r10 (.reg .rbp), .alu .and .rax (.reg .r12), .alu .xor .rax (.reg .rbp),
+  .alu .xor .r14 (.reg .r10), .mov .r10 (.reg .r12), .alu .or .r10 (.reg .rax),
+  .alu .xor .r10 (.reg .r14), .alu .and .rax (.reg .r12), .alu .xor .rax (.reg .r14),
   .store (spillAt 0) .rbx, .mov .rbx (.reg .r10),
   .mov .rdx (.reg .r9), .mov .rsi (.mem (spillAt 0))]
 
 /-- The code of S-box 5. -/
 def sboxCode4 : List Instr := [
-  .mov .r8 (.reg .rbp), .alu .or .r8 (.reg .rsi), .mov .r9 (.reg .rax),
-  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r8), .mov .r10 (.reg .rbp),
+  .mov .r8 (.reg .r14), .alu .or .r8 (.reg .rsi), .mov .r9 (.reg .rax),
+  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r8), .mov .r10 (.reg .r14),
   .alu .xor .r10 (.reg .r9), .mov .r11 (.reg .rsi), .alu .xor .r11 (.reg .r10),
   .mov .r12 (.reg .rdx), .alu .or .r12 (.reg .r11), .alu .or .r9 (.reg .rdx),
   .alu .xor .r9 (.reg .rdx), .alu .xor .rsi (.reg .r9), .mov .r9 (.reg .rbx),
-  .alu .and .r9 (.reg .rsi), .alu .or .r11 (.reg .rbp), .alu .xor .r9 (.reg .r11),
+  .alu .and .r9 (.reg .rsi), .alu .or .r11 (.reg .r14), .alu .xor .r9 (.reg .r11),
   .alu .xor .r9 (.reg .rdx), .alu .xor .rax (.reg .r9), .mov .r13 (.reg .r10),
-  .alu .or .r13 (.reg .rax), .mov .r14 (.reg .rbx), .alu .and .r14 (.reg .r13),
+  .alu .or .r13 (.reg .rax), .mov .r15 (.reg .rbx), .alu .and .r15 (.reg .r13),
   .store (spillAt 0) .r8, .mov .r8 (.reg .r10),
-  .alu .xor .r8 (.reg .r14), .store (spillAt 1) .r10,
+  .alu .xor .r8 (.reg .r15), .store (spillAt 1) .r10,
   .mov .r10 (.reg .rdx), .alu .and .r10 (.reg .r11), .alu .xor .r8 (.reg .r10),
-  .alu .or .r13 (.reg .rbp), .alu .xor .r13 (.reg .rbp), .mov .r10 (.reg .rsi),
+  .alu .or .r13 (.reg .r14), .alu .xor .r13 (.reg .r14), .mov .r10 (.reg .rsi),
   .alu .xor .r10 (.reg .r13), .alu .xor .rbx (.reg .r12), .alu .xor .r10 (.imm 0xffffffff#32),
   .alu .and .r10 (.reg .rbx), .alu .xor .r10 (.imm 0xffffffff#32), .alu .or .r10 (.reg .rdi),
-  .alu .xor .r10 (.reg .rdi), .alu .xor .r10 (.reg .r9), .mov .r9 (.reg .r14),
+  .alu .xor .r10 (.reg .rdi), .alu .xor .r10 (.reg .r9), .mov .r9 (.reg .r15),
   .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .rsi), .alu .xor .r13 (.reg .rbx),
   .alu .or .r13 (.reg .r8), .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r13),
   .mov .r13 (.reg .r9), .alu .xor .r13 (.imm 0xffffffff#32), .alu .and .r13 (.reg .r12),
   .alu .and .rax (.reg .r9), .alu .xor .rbx (.reg .rax), .alu .and .r11 (.reg .rsi),
-  .alu .or .r11 (.reg .rbx), .alu .xor .r14 (.reg .r11), .alu .and .r14 (.reg .rdi),
-  .alu .xor .r14 (.reg .r8),
-  .alu .xor .rbp (.mem (spillAt 0)),
-  .alu .xor .r9 (.reg .rbp), .alu .and .rdx (.reg .rbx), .alu .xor .r9 (.reg .rdx),
+  .alu .or .r11 (.reg .rbx), .alu .xor .r15 (.reg .r11), .alu .and .r15 (.reg .rdi),
+  .alu .xor .r15 (.reg .r8),
+  .alu .xor .r14 (.mem (spillAt 0)),
+  .alu .xor .r9 (.reg .r14), .alu .and .rdx (.reg .rbx), .alu .xor .r9 (.reg .rdx),
   .alu .or .r13 (.reg .rdi), .alu .xor .r13 (.reg .r9), .alu .xor .rsi (.reg .r12),
   .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .rsi),
   .alu .xor .rbx (.mem (spillAt 1)),
   .alu .xor .r9 (.reg .rbx), .alu .and .r12 (.reg .rdi), .alu .xor .r12 (.reg .r9),
-  .mov .rax (.reg .r14), .mov .rbx (.reg .r10), .mov .rdx (.reg .r12), .mov .rsi (.reg .r13)]
+  .mov .rax (.reg .r15), .mov .rbx (.reg .r10), .mov .rdx (.reg .r12), .mov .rsi (.reg .r13)]
 
 /-- The code of S-box 6. -/
 def sboxCode5 : List Instr := [
   .mov .r8 (.reg .rdi), .alu .xor .r8 (.reg .rbx), .mov .r9 (.reg .rdi), .alu .or .r9 (.reg .rax),
-  .alu .and .r9 (.reg .rbp), .alu .xor .r8 (.reg .r9), .mov .r10 (.reg .rax),
+  .alu .and .r9 (.reg .r14), .alu .xor .r8 (.reg .r9), .mov .r10 (.reg .rax),
   .alu .xor .r10 (.reg .r8), .mov .r11 (.reg .r10), .alu .xor .r11 (.imm 0xffffffff#32),
-  .alu .and .r11 (.reg .rbx), .alu .and .r10 (.reg .rbp), .mov .r12 (.reg .rdi),
-  .alu .xor .r12 (.reg .r10), .mov .r13 (.reg .rbp), .alu .xor .r13 (.reg .rsi),
-  .mov .r14 (.reg .r12), .alu .or .r14 (.reg .r13),
+  .alu .and .r11 (.reg .rbx), .alu .and .r10 (.reg .r14), .mov .r12 (.reg .rdi),
+  .alu .xor .r12 (.reg .r10), .mov .r13 (.reg .r14), .alu .xor .r13 (.reg .rsi),
+  .mov .r15 (.reg .r12), .alu .or .r15 (.reg .r13),
   .store (spillAt 0) .r10, .mov .r10 (.reg .r8),
-  .alu .xor .r10 (.reg .r14), .store (spillAt 1) .r8,
+  .alu .xor .r10 (.reg .r15), .store (spillAt 1) .r8,
   .mov .r8 (.reg .rsi), .alu .and .r8 (.reg .r10),
-  .store (spillAt 2) .rbp, .mov .rbp (.reg .rax),
-  .alu .xor .rbp (.imm 0xffffffff#32), .alu .and .rbp (.reg .r8), .alu .or .r12 (.reg .r11),
-  .store (spillAt 3) .r11, .mov .r11 (.reg .rbp),
-  .alu .xor .r11 (.reg .r12), .store (spillAt 4) .rbp,
-  .mov .rbp (.reg .r11), .alu .and .rbp (.reg .rdx), .alu .xor .rbp (.reg .r10),
-  .alu .xor .r14 (.reg .rdi), .store (spillAt 5) .rbp,
-  .mov .rbp (.reg .r14), .alu .xor .rbp (.imm 0xffffffff#32), .alu .and .rbp (.reg .rax),
-  .alu .xor .rsi (.reg .rbp), .mov .rbp (.reg .r8), .alu .xor .rbp (.imm 0xffffffff#32),
-  .alu .and .rbp (.reg .rbx), .alu .or .rbp (.reg .rsi), .alu .or .rdi (.reg .r13),
-  .alu .xor .r11 (.reg .rdi), .alu .or .r9 (.reg .rbp), .alu .xor .r11 (.reg .r9),
+  .store (spillAt 2) .r14, .mov .r14 (.reg .rax),
+  .alu .xor .r14 (.imm 0xffffffff#32), .alu .and .r14 (.reg .r8), .alu .or .r12 (.reg .r11),
+  .store (spillAt 3) .r11, .mov .r11 (.reg .r14),
+  .alu .xor .r11 (.reg .r12), .store (spillAt 4) .r14,
+  .mov .r14 (.reg .r11), .alu .and .r14 (.reg .rdx), .alu .xor .r14 (.reg .r10),
+  .alu .xor .r15 (.reg .rdi), .store (spillAt 5) .r14,
+  .mov .r14 (.reg .r15), .alu .xor .r14 (.imm 0xffffffff#32), .alu .and .r14 (.reg .rax),
+  .alu .xor .rsi (.reg .r14), .mov .r14 (.reg .r8), .alu .xor .r14 (.imm 0xffffffff#32),
+  .alu .and .r14 (.reg .rbx), .alu .or .r14 (.reg .rsi), .alu .or .rdi (.reg .r13),
+  .alu .xor .r11 (.reg .rdi), .alu .or .r9 (.reg .r14), .alu .xor .r11 (.reg .r9),
   .alu .or .r10 (.mem (spillAt 2)),
   .alu .and .r12 (.reg .r10), .alu .xor .r12 (.reg .rsi),
   .mov .r10 (.mem (spillAt 4)),
@@ -273,12 +274,12 @@ def sboxCode5 : List Instr := [
   .alu .xor .r9 (.reg .r10),
   .alu .xor .r12 (.mem (spillAt 1)),
   .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .rbx),
-  .alu .xor .rdi (.imm 0xffffffff#32), .alu .xor .r14 (.reg .rdi), .alu .xor .r12 (.reg .r14),
+  .alu .xor .rdi (.imm 0xffffffff#32), .alu .xor .r15 (.reg .rdi), .alu .xor .r12 (.reg .r15),
   .alu .or .r12 (.reg .rdx), .alu .xor .r12 (.reg .rdx), .alu .xor .r12 (.reg .r11),
   .alu .xor .rax (.mem (spillAt 0)),
   .alu .xor .rsi (.mem (spillAt 2)),
-  .alu .and .rax (.reg .rsi), .alu .xor .r8 (.reg .r14), .alu .xor .rax (.reg .r8),
-  .alu .xor .rdx (.imm 0xffffffff#32), .alu .and .rdx (.reg .rbp), .alu .xor .rdx (.reg .rax),
+  .alu .and .rax (.reg .rsi), .alu .xor .r8 (.reg .r15), .alu .xor .rax (.reg .r8),
+  .alu .xor .rdx (.imm 0xffffffff#32), .alu .and .rdx (.reg .r14), .alu .xor .rdx (.reg .rax),
   .mov .rax (.mem (spillAt 5)), .mov .rbx (.reg .r9),
   .store (spillAt 2) .rdx, .mov .rdx (.reg .r12),
   .mov .rsi (.mem (spillAt 2))]
@@ -288,61 +289,61 @@ def sboxCode6 : List Instr := [
   .mov .r8 (.reg .rdx), .alu .xor .r8 (.reg .rbx), .mov .r9 (.reg .rsi), .alu .xor .r9 (.reg .r8),
   .mov .r10 (.reg .rax), .alu .and .r10 (.reg .r9), .mov .r11 (.reg .rdx),
   .alu .and .r11 (.reg .r8), .mov .r12 (.reg .rdi), .alu .xor .r12 (.reg .r11),
-  .mov .r13 (.reg .r10), .alu .and .r13 (.reg .r12), .mov .r14 (.reg .rax),
-  .alu .and .r14 (.reg .r11), .store (spillAt 0) .r11,
-  .mov .r11 (.reg .rsi), .alu .xor .r11 (.reg .r14),
+  .mov .r13 (.reg .r10), .alu .and .r13 (.reg .r12), .mov .r15 (.reg .rax),
+  .alu .and .r15 (.reg .r11), .store (spillAt 0) .r11,
+  .mov .r11 (.reg .rsi), .alu .xor .r11 (.reg .r15),
   .store (spillAt 1) .rsi, .mov .rsi (.reg .r12),
   .alu .or .rsi (.reg .r11), .alu .xor .r8 (.reg .rax),
   .store (spillAt 2) .rax, .mov .rax (.reg .rsi),
   .alu .xor .rax (.reg .r8), .store (spillAt 3) .rsi,
-  .mov .rsi (.reg .r13), .alu .xor .rsi (.imm 0xffffffff#32), .alu .and .rsi (.reg .rbp),
+  .mov .rsi (.reg .r13), .alu .xor .rsi (.imm 0xffffffff#32), .alu .and .rsi (.reg .r14),
   .alu .xor .rsi (.reg .rax), .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .rbx),
   .mov .rax (.reg .r12), .alu .or .rax (.reg .r9), .alu .xor .r11 (.reg .r10),
   .alu .xor .rax (.reg .r11), .alu .xor .r10 (.reg .r8), .alu .or .rdx (.reg .r10),
   .alu .xor .rdx (.reg .r10), .mov .r8 (.reg .rdx), .alu .xor .r8 (.imm 0xffffffff#32),
   .alu .and .r8 (.reg .r12), .alu .xor .rbx (.reg .r11), .alu .xor .r8 (.reg .rbx),
-  .alu .xor .r14 (.imm 0xffffffff#32), .alu .and .r14 (.reg .r10), .alu .or .rdx (.reg .r14),
+  .alu .xor .r15 (.imm 0xffffffff#32), .alu .and .r15 (.reg .r10), .alu .or .rdx (.reg .r15),
   .mov .r10 (.reg .rdi),
   .alu .xor .r10 (.mem (spillAt 3)),
   .alu .and .r10 (.reg .r8), .alu .xor .r10 (.reg .rdx), .mov .rbx (.reg .r10),
-  .alu .and .rbx (.reg .rbp), .alu .xor .rbx (.reg .r8),
+  .alu .and .rbx (.reg .r14), .alu .xor .rbx (.reg .r8),
   .alu .or .r12 (.mem (spillAt 1)),
   .alu .xor .r12 (.mem (spillAt 1)),
-  .alu .or .r14 (.reg .r12),
+  .alu .or .r15 (.reg .r12),
   .alu .or .r8 (.mem (spillAt 0)),
-  .alu .and .r14 (.reg .r8), .alu .xor .r10 (.reg .r14), .alu .xor .r9 (.reg .rdx),
+  .alu .and .r15 (.reg .r8), .alu .xor .r10 (.reg .r15), .alu .xor .r9 (.reg .rdx),
   .alu .and .r9 (.mem (spillAt 2)),
-  .alu .or .r13 (.reg .r9), .alu .xor .r14 (.reg .r13), .mov .r9 (.reg .rbp),
-  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r14), .alu .xor .r9 (.reg .rax),
+  .alu .or .r13 (.reg .r9), .alu .xor .r15 (.reg .r13), .mov .r9 (.reg .r14),
+  .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .r15), .alu .xor .r9 (.reg .rax),
   .alu .and .rdi (.reg .r13), .alu .xor .rax (.imm 0xffffffff#32), .alu .xor .rdi (.reg .rax),
-  .alu .xor .r14 (.reg .rdi), .alu .or .r10 (.reg .rbp), .alu .xor .r10 (.reg .r14),
+  .alu .xor .r15 (.reg .rdi), .alu .or .r10 (.reg .r14), .alu .xor .r10 (.reg .r15),
   .mov .rax (.reg .rsi), .mov .rdx (.reg .r10), .mov .rsi (.reg .r9)]
 
 /-- The code of S-box 8. -/
 def sboxCode7 : List Instr := [
   .mov .r8 (.reg .rdi), .alu .xor .r8 (.imm 0xffffffff#32), .alu .and .r8 (.reg .rsi),
   .mov .r9 (.reg .rsi), .alu .xor .r9 (.imm 0xffffffff#32), .alu .and .r9 (.reg .rbx),
-  .alu .xor .r9 (.reg .rdx), .mov .r10 (.reg .rbp), .alu .and .r10 (.reg .r9), .mov .r11 (.reg .r8),
+  .alu .xor .r9 (.reg .rdx), .mov .r10 (.reg .r14), .alu .and .r10 (.reg .r9), .mov .r11 (.reg .r8),
   .alu .xor .r11 (.imm 0xffffffff#32), .alu .and .r11 (.reg .r10), .mov .r12 (.reg .r9),
-  .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .rdi), .mov .r13 (.reg .rbp),
-  .alu .or .r13 (.reg .r12), .mov .r14 (.reg .rsi), .alu .xor .r14 (.imm 0xffffffff#32),
-  .alu .and .r14 (.reg .rdi), .alu .xor .r14 (.reg .rbx),
+  .alu .xor .r12 (.imm 0xffffffff#32), .alu .and .r12 (.reg .rdi), .mov .r13 (.reg .r14),
+  .alu .or .r13 (.reg .r12), .mov .r15 (.reg .rsi), .alu .xor .r15 (.imm 0xffffffff#32),
+  .alu .and .r15 (.reg .rdi), .alu .xor .r15 (.reg .rbx),
   .store (spillAt 0) .rdx, .mov .rdx (.reg .r13),
-  .alu .and .rdx (.reg .r14), .alu .or .r10 (.reg .rdx), .alu .xor .r9 (.imm 0xffffffff#32),
+  .alu .and .rdx (.reg .r15), .alu .or .r10 (.reg .rdx), .alu .xor .r9 (.imm 0xffffffff#32),
   .alu .xor .rdx (.reg .r9), .alu .xor .r13 (.imm 0xffffffff#32), .alu .and .r13 (.reg .rsi),
   .alu .xor .rdx (.reg .r13), .alu .xor .r8 (.reg .rdx), .mov .r13 (.reg .r11),
-  .alu .or .r13 (.reg .rax), .alu .xor .r13 (.reg .r8), .alu .xor .r8 (.reg .rbp),
+  .alu .or .r13 (.reg .rax), .alu .xor .r13 (.reg .r8), .alu .xor .r8 (.reg .r14),
   .mov .rsi (.reg .rbx), .alu .and .rsi (.reg .r8), .alu .xor .rdx (.reg .rdi),
   .alu .xor .rsi (.reg .rdx), .alu .xor .r12 (.reg .rsi), .alu .xor .rsi (.reg .r10),
   .alu .or .rdi (.reg .rsi), .alu .xor .rbx (.reg .r8), .alu .xor .rdi (.reg .rbx),
-  .alu .and .r10 (.reg .rax), .alu .xor .r10 (.reg .rdi), .alu .xor .r14 (.reg .r12),
+  .alu .and .r10 (.reg .rax), .alu .xor .r10 (.reg .rdi), .alu .xor .r15 (.reg .r12),
   .alu .or .rdx (.mem (spillAt 0)),
-  .alu .xor .rdx (.reg .r14), .alu .xor .rbp (.reg .rdx), .alu .and .rbp (.reg .rax),
-  .alu .xor .rbp (.reg .r12),
-  .alu .or .r14 (.mem (spillAt 0)),
-  .alu .xor .r14 (.mem (spillAt 0)),
-  .alu .and .rdi (.reg .r14), .alu .xor .r11 (.reg .rdx), .alu .xor .rdi (.reg .r11),
-  .alu .or .rdi (.reg .rax), .alu .xor .rdi (.reg .r12), .mov .rax (.reg .rbp),
+  .alu .xor .rdx (.reg .r15), .alu .xor .r14 (.reg .rdx), .alu .and .r14 (.reg .rax),
+  .alu .xor .r14 (.reg .r12),
+  .alu .or .r15 (.mem (spillAt 0)),
+  .alu .xor .r15 (.mem (spillAt 0)),
+  .alu .and .rdi (.reg .r15), .alu .xor .r11 (.reg .rdx), .alu .xor .rdi (.reg .r11),
+  .alu .or .rdi (.reg .rax), .alu .xor .rdi (.reg .r12), .mov .rax (.reg .r14),
   .mov .rbx (.reg .r10), .mov .rdx (.reg .r13), .mov .rsi (.reg .rdi)]
 
 def sboxCode : Nat → List Instr
@@ -368,7 +369,11 @@ def outputCode (ρ : Role) (j : Nat) : List Instr :=
     [.alu .xor (outReg i) (.mem (at_ (stSlot (writeWord ρ (outBit j i))))),
      st (stSlot (writeWord ρ (outBit j i))) (outReg i)]
 
-def sboxStep (ρ : Role) (j : Nat) : List Instr := inputCode ρ j ++ sboxCode j ++ outputCode ρ j
+/-- The S-box's circuit, which writes `r15`, with the round key in `xmm0`. -/
+def sboxKept (j : Nat) : List Instr :=
+  ([.xop (.movq .xmm0 .r15)] : List Instr) ++ sboxCode j ++ [.movqR .r15 .xmm0]
+
+def sboxStep (ρ : Role) (j : Nat) : List Instr := inputCode ρ j ++ sboxKept j ++ outputCode ρ j
 
 /-! ## Rounds -/
 
@@ -429,7 +434,7 @@ def swapBits (a b t m : Reg) (s : Nat) : List Instr :=
   [rr t a, .shift .shr t s, .alu .xor t (.reg b), .alu .and t (.reg m),
    .alu .xor b (.reg t), .shift .ror t (64 - s), .alu .xor a (.reg t)]
 
-def groupRegs : List Reg := [.rax, .rbx, .rdx, .rsi, .rdi, .rbp, .r8, .r9]
+def groupRegs : List Reg := [.rax, .rbx, .rdx, .rsi, .rdi, .r11, .r8, .r9]
 def groupReg (k : Nat) : Reg := groupRegs.getD k .rax
 
 /-- Three stages on eight words, the state words `word k`: the stage of

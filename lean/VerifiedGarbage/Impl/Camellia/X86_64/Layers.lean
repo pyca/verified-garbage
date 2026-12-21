@@ -29,7 +29,7 @@ the rounds' working space, below slot 96; then the bitsliced subkeys, eight
 planes each, in the order the rounds use them (from slot 96); then, while
 `crypt8` runs on a group, the address of the postwhitening's entry (368),
 the data pointer (369) and the number of blocks left (370), which it does
-not keep in registers; the callee-saved registers (371–376); and the tail
+not keep in registers; the callee-saved registers (371–375); and the tail
 buffer (377–392, eight blocks), through which every group is copied. The
 modes (`Impl/Modes/X86_64/`), which use slots 0–400 as Camellia's core
 (the working space of `vg_camellia_crypt_prepared`), keep their own state
@@ -71,10 +71,11 @@ def layerMasks : List (Nat × BitVec 64) :=
   [(evenSlot, 0x00FF00FF00FF00FF), (oddSlot, 0xFF00FF00FF00FF00),
    (m4Slot, 0x00FFFF0000000000), (m2Slot, 0x0000000000FFFF00), (m3Slot, 0x000000FFFF000000)]
 
-/-- The callee-saved registers, and their slots. -/
+/-- The callee-saved registers the code writes, and their slots: all but
+`rbp`, which keeps the caller's frame pointer. -/
 def savedRegs : List (Reg × Nat) :=
-  [(.rbx, savedSlot), (.rbp, savedSlot + 1), (.r12, savedSlot + 2), (.r13, savedSlot + 3),
-   (.r14, savedSlot + 4), (.r15, savedSlot + 5)]
+  [(.rbx, savedSlot), (.r12, savedSlot + 1), (.r13, savedSlot + 2), (.r14, savedSlot + 3),
+   (.r15, savedSlot + 4)]
 
 def saveRegs : List Instr := savedRegs.map fun (r, k) => st k r
 def restoreRegs : List Instr := savedRegs.map fun (r, k) => movS r k

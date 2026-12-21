@@ -37,23 +37,23 @@ open VG.Impl.Aes.X86_64 (q sb t0 t1 movR movS st imm setMasks)
 
 /-- The callee-saved registers the code uses, in the order of `savedRegs`. -/
 def sreg : Nat → Reg
-  | 0 => .rbx | 1 => .rbp | 2 => .r12 | 3 => .r13 | 4 => .r14 | _ => .r15
+  | 0 => .rbx | 1 => .r12 | 2 => .r13 | 3 => .r14 | _ => .r15
 
 def saveCfg : Cfg := { base := sb, slots := tailSlot, ext := sb, exts := 0 }
 
 def saveEnv : Env Nat :=
-  { reg := fun r => (List.range 6).find? (fun i => sreg i == r), slot := fun _ => none }
+  { reg := fun r => (List.range 5).find? (fun i => sreg i == r), slot := fun _ => none }
 
-def savePost (e : Env Nat) : Bool := (List.range 6).all fun i => e.slot (savedSlot + i) == some i
+def savePost (e : Env Nat) : Bool := (List.range 5).all fun i => e.slot (savedSlot + i) == some i
 
 theorem save_check : check (names 64) saveCfg (fun _ => none) saveRegs saveEnv savePost = true := by
   decide +kernel
 
 def restoreEnv : Env Nat :=
   { reg := fun _ => none,
-    slot := fun k => if savedSlot ≤ k ∧ k < savedSlot + 6 then some (k - savedSlot) else none }
+    slot := fun k => if savedSlot ≤ k ∧ k < savedSlot + 5 then some (k - savedSlot) else none }
 
-def restorePost (e : Env Nat) : Bool := (List.range 6).all fun i => e.reg (sreg i) == some i
+def restorePost (e : Env Nat) : Bool := (List.range 5).all fun i => e.reg (sreg i) == some i
 
 theorem restore_check :
     check (names 64) saveCfg (fun _ => none) restoreRegs restoreEnv restorePost = true := by
@@ -65,7 +65,7 @@ theorem saveCfg_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) �
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : Addr) (m : Mem) : Prop :=
-  ∀ i < 6, m.readW (wordAddr b (savedSlot + i)) 64 = s₀.gpr (sreg i)
+  ∀ i < 5, m.readW (wordAddr b (savedSlot + i)) 64 = s₀.gpr (sreg i)
 
 theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b) :
     ∃ s', runBlock isa saveRegs s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
@@ -92,8 +92,8 @@ theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s
 
 theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr)
     (hb : s.gpr sb = b) (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 6, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ Frame [⟨b, 8 * tailSlot⟩] s.mem s'.mem ∧
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 5, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 5, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ Frame [⟨b, 8 * tailSlot⟩] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ restore_check
   let V : Nat → BitVec 64 := fun i => s₀.gpr (sreg i)
@@ -115,10 +115,10 @@ theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Regio
     exact p.rel.reg _ i this
   · have : (restoreRegs.all fun i => i.dst != some r) = true := by
       have h0 := hr 0 (by omega_using []); have h1 := hr 1 (by omega_using []); have h2 := hr 2 (by omega_using [])
-      have h3 := hr 3 (by omega_using []); have h4 := hr 4 (by omega_using []); have h5 := hr 5 (by omega_using [])
-      simp only [sreg] at h0 h1 h2 h3 h4 h5
+      have h3 := hr 3 (by omega_using []); have h4 := hr 4 (by omega_using [])
+      simp only [sreg] at h0 h1 h2 h3 h4
       simp [restoreRegs, savedRegs, movS, reduceInstrDst, Ne.symm h0, Ne.symm h1, Ne.symm h2, Ne.symm h3,
-        Ne.symm h4, Ne.symm h5]
+        Ne.symm h4]
     simp [this]
   · have := p.frame
     simpa [slotRegion, saveCfg, hb] using this
@@ -329,7 +329,7 @@ theorem loadWords_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp :
     (fun kv hkv => by simp at hkv)
     (fun j hj => by simp [dataCfg] at hj)
   simp only [dataCfg] at hb' hkp f'
-  have hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => (loadWords h).all fun i => i.dst != some r) =
+  have hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => (loadWords h).all fun i => i.dst != some r) =
       true := by rcases hh with rfl | rfl <;> decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -354,7 +354,7 @@ theorem lin_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCt
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hm34 : m + 2 ≤ 34) {is : List Instr} {G : Nat → Nat → List Nat}
     (hchk : check (lanes 64 12) layerCfg (linExt 24) is bothEnv
       (linPostG 12 (qOuts G) [] (maskSlots ++ bothIns.map (·.1)) bothEnv) = true)
-    (hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => is.all fun i => i.dst != some r) = true) :
+    (hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => is.all fun i => i.dst != some r) = true) :
     ∃ s', runBlock isa is s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧
       s'.gpr .rdi = s.gpr .rdi ∧ (∀ j < 8, ∀ p < 64, (Qs s' j).getLsbD p = xorBits (bothW s) (G j p)) ∧
       (∀ j < 16, slotW s' (d1Slot + j) = slotW s (d1Slot + j)) ∧ (∀ k < 16, dataW s' k = dataW s k) := by
@@ -474,7 +474,7 @@ theorem whiten_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
       (∀ j < 8, ∀ p < 64, (slotW s' (d2Slot + j)).getLsbD p =
         ((slotW s (d2Slot + j)).getLsbD p ^^ (keyW s (8 + j)).getLsbD p)) := by
   obtain ⟨s', h', ho, hso, hkp, rd', wr', o', f'⟩ := both_ok hp hc hk hm34 whiten_check
-  have hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => whiten.all fun i => i.dst != some r) =
+  have hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => whiten.all fun i => i.dst != some r) =
       true := by decide +kernel
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -734,7 +734,7 @@ theorem keyOne_step {s : State} {b : Addr} {d e : Nat} (hd : d = 0 ∨ d = 8)
   simp only [keyCfg] at hb₁ hkp₁ f₁
   obtain hall₁ : ∀ r, r ∉ sboxWrites → ((keyLoad d).all fun i => i.dst != some r) = true := fun r hr => by
     obtain h := not_sboxWrites r hr
-    have : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => (keyLoad d).all fun i => i.dst != some r) =
+    have : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => (keyLoad d).all fun i => i.dst != some r) =
         true := by rcases hd with rfl | rfl <;> decide +kernel
     exact List.all_eq_true.mp this r h
   obtain k₁ : ∀ r, r ∉ sboxWrites → s₁.gpr r = s.gpr r := fun r hr => o₁ r (hall₁ r hr)
@@ -989,6 +989,18 @@ structure KeysPost (s₀ : State) (b sched : Addr) (g : Nat) (perm : Nat → Nat
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
+/-- From a state with the same registers and memory. -/
+theorem KeysPost.of_eq {s₀ s₀' s : State} {b sched : Addr} {g : Nat} {perm : Nat → Nat}
+    (h : KeysPost s₀' b sched g perm s) (hg : s₀'.gpr = s₀.gpr) (hm : s₀'.mem = s₀.mem) (hrd : s₀'.rd = s₀.rd)
+    (hwr : s₀'.wr = s₀.wr) : KeysPost s₀ b sched g perm s :=
+  ⟨h.pre, hm ▸ h.ent, h.masks, hm ▸ h.frame, hg ▸ h.regs, hrd ▸ h.rd, hwr ▸ h.wr⟩
+
+/-- `r8` is no register the table keeps. -/
+theorem KeysPost.setR8 {s₀ s : State} {b sched : Addr} {g : Nat} {perm : Nat → Nat}
+    (h : KeysPost s₀ b sched g perm s) (v : BitVec 64) : KeysPost s₀ b sched g perm (s.setReg .r8 v) :=
+  ⟨h.pre.congr rfl rfl rfl, h.ent, h.masks, h.frame,
+    fun r h1 h2 h3 => (RegUpd.gpr_setReg_of_ne _ _ fun e => h1 (by subst e; decide)).trans (h.regs r h1 h2 h3), h.rd, h.wr⟩
+
 theorem add8 (x : Addr) {w : Nat} :
     x + BitVec.ofNat 64 (8 * w) + (8 : BitVec 32).signExtend 64 = x + BitVec.ofNat 64 (8 * (w + 1)) := by
   rw [show (8 : BitVec 32).signExtend 64 = BitVec.ofNat 64 8 from rfl, addr_add,
@@ -1177,7 +1189,7 @@ section
 # Copying blocks on x86-64
 
 `copyBlocks_wp`: the loop `copyBlocks` copies `c ≥ 1` blocks of 16 bytes
-from `rax` to `rbx` (areas that do not overlap), through `rbp`, counting
+from `rax` to `rbx` (areas that do not overlap), through `r11`, counting
 down `rcx`, and changes nothing else in memory.
 -/
 
@@ -1188,18 +1200,18 @@ namespace VG.Proof.Camellia.X86_64
 open VG VG.X86_64 VG.Impl.Camellia.X86_64
 open VG.Impl.Aes.X86_64 (at_)
 
-/-- `mov rbp, [rax + d]; mov [rbx + d], rbp`. -/
+/-- `mov r10, [rax + d]; mov [rbx + d], r10`. -/
 theorem copyWord_ok (s : State) (d : Nat) (hr : InRegions (s.rd ++ s.wr) (s.gpr .rax + BitVec.ofNat 64 d) 8)
     (hw : InRegions s.wr (s.gpr .rbx + BitVec.ofNat 64 d) 8) :
-    ∃ s', runBlock isa [.mov .rbp (.mem (at_ .rax d)), .store (at_ .rbx d) .rbp] s = some s' ∧
+    ∃ s', runBlock isa [.mov .r10 (.mem (at_ .rax d)), .store (at_ .rbx d) .r10] s = some s' ∧
       s'.mem = s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) (s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64) ∧
-      (∀ r, r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      (∀ r, r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   let v := s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64
-  refine ⟨{ s.setReg .rbp v with mem := s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) v }, ?_, rfl,
+  refine ⟨{ s.setReg .r10 v with mem := s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) v }, ?_, rfl,
     fun r hr => RegUpd.gpr_setReg_of_ne _ _ hr, rfl, rfl⟩
   simp only [at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64, State.store64,
     State.ea, ofInt_nat, hr, ite_true, Option.map_some, RegUpd.gpr_setReg_self,
-    RegUpd.gpr_setReg_of_ne _ _ (show Reg.rbx ≠ .rbp by decide), RegUpd.wr_setReg, hw]
+    RegUpd.gpr_setReg_of_ne _ _ (show Reg.rbx ≠ .r10 by decide), RegUpd.wr_setReg, hw]
   rfl
 
 /-- Copying, after `j` of `c` blocks. -/
@@ -1209,7 +1221,7 @@ structure CopyInv (A B : Addr) (c : Nat) (s₀ : State) (j : Nat) (s : State) : 
   rcx : s.gpr .rcx = BitVec.ofNat 64 (c - j)
   copied : ∀ t < 16 * j, s.mem (B + BitVec.ofNat 64 t) = s₀.mem (A + BitVec.ofNat 64 t)
   frame : Frame [⟨B, 16 * c⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -1240,11 +1252,11 @@ theorem copyBlocks_wp {A B : Addr} {c : Nat} {s₀ : State} (hc : 0 < c) (hc8 : 
   obtain ⟨s₄, e₄, a₄, o₄, m₄, rd₄, wr₄⟩ := addImm_ok s₃ .rbx 16
   obtain ⟨s₅, e₅, c₅, z₅, o₅, m₅, rd₅, wr₅⟩ := subImm_ok s₄ .rcx 1
   refine WP.of_runBlock ⟨s₅, by
-    rw [show ([Instr.mov .rbp (.mem (at_ .rax 0)), .store (at_ .rbx 0) .rbp,
-      .mov .rbp (.mem (at_ .rax 8)), .store (at_ .rbx 8) .rbp,
+    rw [show ([Instr.mov .r10 (.mem (at_ .rax 0)), .store (at_ .rbx 0) .r10,
+      .mov .r10 (.mem (at_ .rax 8)), .store (at_ .rbx 8) .r10,
       .alu .add .rax (.imm 16), .alu .add .rbx (.imm 16), .alu .sub .rcx (.imm 1)] : List Instr) =
-      [.mov .rbp (.mem (at_ .rax 0)), .store (at_ .rbx 0) .rbp] ++
-      ([.mov .rbp (.mem (at_ .rax 8)), .store (at_ .rbx 8) .rbp] ++
+      [.mov .r10 (.mem (at_ .rax 0)), .store (at_ .rbx 0) .r10] ++
+      ([.mov .r10 (.mem (at_ .rax 8)), .store (at_ .rbx 8) .r10] ++
       ([.alu .add .rax (.imm 16)] ++ ([.alu .add .rbx (.imm 16)] ++ [.alu .sub .rcx (.imm 1)]))) from rfl,
       runBlock_append', e₁, Option.bind_some, runBlock_append', e₂, Option.bind_some, runBlock_append', e₃,
       Option.bind_some, runBlock_append', e₄, Option.bind_some, e₅], ?_⟩
@@ -1491,7 +1503,7 @@ theorem copy_wp {s : State} {X Y : Addr} {c : Nat} (hc : 0 < c) (hc8 : c ≤ 8)
     (hsep : Region.Disjoint ⟨X, 16 * c⟩ ⟨Y, 16 * c⟩) :
     WP isa copyBlocks s fun s' => (∀ t < 16 * c, s'.mem (Y + BitVec.ofNat 64 t) = s.mem (X + BitVec.ofNat 64 t)) ∧
       Frame [⟨Y, 16 * c⟩] s.mem s'.mem ∧
-      (∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
+      (∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
   WP.mono (copyBlocks_wp hc hc8 hX hY hsep ⟨by rw [hx]; simp, by rw [hy]; simp, by rw [hcx, Nat.sub_zero],
     fun t ht => by omega_arith, Frame.refl _ _, fun _ _ _ _ _ => rfl, rfl, rfl⟩)
     fun s' h => ⟨h.copied, h.frame, h.regs, h.rd, h.wr⟩
@@ -1579,7 +1591,7 @@ theorem dataGroup_wp {s₀ : State} {b D : Addr} {n g : Nat} {E : Nat → BitVec
   obtain base₃ : s₃.gpr sb = b := by rw [g₃ _ (by decide) (by decide) (by decide) (by decide), base₂]
   obtain wr₃' : s₃.wr = s.wr := by rw [wr₃, wr₂']
   obtain rd₃' : s₃.rd = s.rd := by rw [rd₃, rd₂']
-  obtain g₃' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s₃.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
+  obtain g₃' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s₃.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₃ r h1 h2 h3 h4, g₂ r h1 h2 h3]
   obtain sc₃ : ScrOk s₀ b g E s₃.mem := by
     refine hi.scr.frame hg4 (mem₂ ▸ f₃) fun t ht r hr => ?_
@@ -1714,7 +1726,7 @@ theorem dataGroup_wp {s₀ : State} {b D : Addr} {n g : Nat} {E : Nat → BitVec
     (by rw [o₈ _ (by decide), o₈a _ (by decide), c₇])
     (fun t ht => by rw [rd₈', wr₈']; exact inRd (inT t (by omega_arith)))
     (fun t ht => by rw [wr₈']; exact inA t ht) sepAT.symm) fun s₉ ⟨cp₉, f₉, g₉, rd₉, wr₉⟩ => ?_
-  obtain g₉' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s₉.gpr r = s₆.gpr r :=
+  obtain g₉' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s₉.gpr r = s₆.gpr r :=
     fun r h1 h2 h3 h4 => by rw [g₉ r h1 h2 h3 h4, g₈ r h1 h2 h3]
   obtain base₉ : s₉.gpr sb = b := by rw [g₉' _ (by decide) (by decide) (by decide) (by decide), base₆]
   obtain rdx₉ : s₉.gpr .rdx = A := by rw [g₉' _ (by decide) (by decide) (by decide) (by decide), rdx₆]

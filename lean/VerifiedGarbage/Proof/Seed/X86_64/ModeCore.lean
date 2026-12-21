@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 public import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
 meta import VerifiedGarbage.Proof.Seed.X86_64.SharedLit
 import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
@@ -535,8 +536,9 @@ theorem blockAt_of_ecb {K : Spec.Seed.Schedule} {d : Direction} {m m' : Mem} {D 
   have := congrArg (fun l => l[j]?) h
   cases d <;> simpa [Spec.Seed.blocksAt, Spec.Seed.ecb, cipher, hj] using this
 
-/-- The blocks functions write no `xmm` register. -/
-theorem blockCall_scal (d : Direction) : scalCode (blockCall d) = true := by
+/-- The blocks functions write none of `xmm12` … `xmm14`. -/
+theorem blockCall_keeps (d : Direction) :
+    ([XReg.xmm12, .xmm13, .xmm14].all fun x => keepsXCode x (blockCall d)) = true := by
   cases d <;> lit_decide
 
 theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule} (hB : s.gpr sb = B)
@@ -615,8 +617,12 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
       Frame [⟨bufAt B, 256⟩, ⟨B, 1088⟩, stkRegion (s.gpr .rsp) 8] s₉.mem s'.mem ∧
       Spec.Seed.blocksAt s'.mem (bufAt B) 16 =
         Spec.Seed.ecb (Spec.Seed.scheduleAt s₉.mem (schedAddr B)) d (Spec.Seed.blocksAt s₉.mem (bufAt B) 16)) ∧
-      s'.xmm = s₉.xmm ∧ s'.ymmHi = s₉.ymmHi := by
-    refine WP.vecKeep (blockCall_scal d) ?_
+      ∀ x ∈ [XReg.xmm12, .xmm13, .xmm14], s'.xmm x = s₉.xmm x := by
+    obtain kx := fun x hx => List.all_eq_true.mp (blockCall_keeps d) x hx
+    refine WP.mono (WP.xKeep (kx .xmm12 (by decide)) (WP.xKeep (kx .xmm13 (by decide))
+      (WP.xKeep (kx .xmm14 (by decide)) ?_))) fun s' ⟨⟨⟨p, h14⟩, h13⟩, h12⟩ => ⟨p, by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        exact ⟨h12, h13, h14⟩⟩
     rw [blockCall_eq]
     refine WP.call (k := Proof.Seed.blocksContract abi d) (blocks_verified d).1 (blocks_nosp d)
       (by rw [blocks_depth]; decide) (rd := [⟨schedAddr B, 128⟩]) (wr := [⟨bufAt B, 256⟩, ⟨B, 1088⟩]) ?_
@@ -656,7 +662,7 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
         Proof.Seed.blocksAt_frame hfr (p := bufAt B) (n := 16) (fun r hr => by
           rw [List.mem_singleton] at hr; subst hr; exact (stS.sub_right (Offset.sub_base B (by decide))).symm)
           (by decide)]
-  obtain ⟨t₁₀, s₁₀, e₁₀, ⟨rd₁₀, wr₁₀, cs₁₀, f₁₀, res₁₀⟩, xmm₁₀, -⟩ := w
+  obtain ⟨t₁₀, s₁₀, e₁₀, ⟨rd₁₀, wr₁₀, cs₁₀, f₁₀, res₁₀⟩, xmm₁₀⟩ := w
   refine WP.seq ⟨t₁₀, s₁₀, e₁₀, ?_⟩
   -- The three registers back.
   obtain ⟨u₁, q₁, v₁, p₁, n₁, rdu₁, wru₁, xu₁⟩ := Modes.X86_64.movqR_ok s₁₀ sb .xmm12
@@ -665,7 +671,6 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
   refine WP.of_runBlock ⟨u₃, by
     rw [show cryptTail = [.movqR sb .xmm12] ++ ([.movqR .r12 .xmm13] ++ [.movqR .r13 .xmm14]) from rfl,
       runBlock_app, q₁, Option.bind_some, runBlock_app, q₂, Option.bind_some, q₃], ?_⟩
-  obtain xx : u₂.xmm = s₃.xmm := by rw [xu₂, xu₁, xmm₁₀, xmm₉]
   obtain mu : u₃.mem = s₁₀.mem := by rw [n₃, n₂, n₁]
   obtain rspu : u₃.gpr .rsp = s.gpr .rsp := by
     rw [p₃ _ (by decide), p₂ _ (by decide), p₁ _ (by decide), cs₁₀ .rsp (by decide), rsp₉]
@@ -679,9 +684,9 @@ theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule}
     · exact (stS.sub_right (Offset.sub_base B (by decide))).symm
   refine ⟨?_, rspu, ?_, ?_, ⟨?_, by rw [rspu]; exact hst, by rw [rspu]; exact hsd⟩, ?_, fun j hj => ?_,
     by rw [rdu₃, rdu₂, rdu₁, rd₁₀, rd₉'], by rw [wru₃, wru₂, wru₁, wr₁₀, wr₉']⟩
-  · rw [p₃ _ (by decide), p₂ _ (by decide), v₁, xmm₁₀, xmm₉, x₃₁₂, Modes.X86_64.extract_zero_append, hB]
-  · rw [p₃ _ (by decide), v₂, xu₁, xmm₁₀, xmm₉, x₃₁₃, Modes.X86_64.extract_zero_append]
-  · rw [v₃, xx, x₃₁₄, Modes.X86_64.extract_zero_append]
+  · rw [p₃ _ (by decide), p₂ _ (by decide), v₁, xmm₁₀ _ (by decide), xmm₉, x₃₁₂, Modes.X86_64.extract_zero_append, hB]
+  · rw [p₃ _ (by decide), v₂, xu₁, xmm₁₀ _ (by decide), xmm₉, x₃₁₃, Modes.X86_64.extract_zero_append]
+  · rw [v₃, xu₂, xu₁, xmm₁₀ _ (by decide), xmm₉, x₃₁₄, Modes.X86_64.extract_zero_append]
   · rw [mu, scheduleAt_frame f₁₀ fsched, mem₉]; exact hk
   · show Frame (coreRegion (dirCore d) B :: stkList (dirCore d) (s.gpr .rsp)) s.mem u₃.mem
     rw [stkList_dirCore, core_eq, mu, ← mem₉]
@@ -709,6 +714,7 @@ def dirCoreSpec (d : Direction) : BlockSpec (dirCore d) where
     by simp only [dirCore, schedSlot, bufSlot]; decide⟩
   keyRegs_ok := by simp only [dirCore]; decide
   regs_ok := by simp only [dirCore, Modes.X86_64.regsOk]; decide
+  fp := by cases d <;> exact ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr _ hf := keyArgs_congr h hr hrd hwr hf
   ready_frame := ready_frame
   prepare_wp := prepare_wp d

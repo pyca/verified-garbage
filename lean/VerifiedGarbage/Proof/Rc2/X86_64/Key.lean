@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Rc2.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 
@@ -183,7 +184,7 @@ open VG VG.X86_64 VG.Impl.Rc2.X86_64
 
 theorem descendLoop_ok (s : State)
     (hlookup : InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 64) 16) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 < 128)
-    (len : s.gpr .rbp = BitVec.ofNat 64 t8) (start : s.gpr .rbx = BitVec.ofNat 64 (128 - t8))
+    (len : s.gpr .rdi = BitVec.ofNat 64 t8) (start : s.gpr .rbx = BitVec.ofNat 64 (128 - t8))
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .r14 + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (s.gpr .r14) l 128) :
     WP isa (.loop (.block descendKey) .ne) s (fun s' =>
@@ -201,7 +202,7 @@ theorem descendLoop_ok (s : State)
     ⟨start, KeyFrame.refl s, initialPrefix⟩
   intro j hj s₁ ⟨index₁, frame₁, prefix₁⟩
   obtain outPtr := frame₁.reg .r14 (by decide)
-  obtain len₁ := (frame₁.reg .rbp (by decide)).trans len
+  obtain len₁ := (frame₁.reg .rdi (by decide)).trans len
   obtain indexNew : s₁.gpr .rbx - 1#64 = BitVec.ofNat 64 (127 - t8 - j) := by
     rw [index₁, Offset.ofNat_sub_ofNat (show 1 ≤ 128 - t8 - j by omega_arith)]
     congr 1; omega_arith
@@ -209,7 +210,7 @@ theorem descendLoop_ok (s : State)
       s.gpr .r14 + BitVec.ofNat 64 (127 - t8 - j + 1) := by
     rw [outPtr, indexNew, BitVec.add_assoc]
     exact congrArg (s.gpr .r14 + ·) (counter_add _)
-  obtain hiAddr : s₁.gpr .r14 + (s₁.gpr .rbx - 1#64 + s₁.gpr .rbp) =
+  obtain hiAddr : s₁.gpr .r14 + (s₁.gpr .rbx - 1#64 + s₁.gpr .rdi) =
       s.gpr .r14 + BitVec.ofNat 64 (127 - t8 - j + t8) := by
     rw [outPtr, indexNew, len₁, ← BitVec.ofNat_add]
   have read₁ (i : Nat) (hi : i < 128) :
@@ -222,7 +223,7 @@ theorem descendLoop_ok (s : State)
     exact writable _ (by omega_arith)
   obtain readLo : InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .r14 + (s₁.gpr .rbx - 1#64) + 1#64) 1 := by
     rw [loAddr]; exact read₁ _ (by omega_arith)
-  obtain readHi : InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .r14 + (s₁.gpr .rbx - 1#64 + s₁.gpr .rbp)) 1 := by
+  obtain readHi : InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .r14 + (s₁.gpr .rbx - 1#64 + s₁.gpr .rdi)) 1 := by
     rw [hiAddr]; exact read₁ _ (by omega_arith)
   apply WP.mono (descendKey_ok s₁ (by
     rw [frame₁.wr, frame₁.reg .r8 (by decide)]; exact hlookup) readLo readHi write₁)
@@ -437,10 +438,10 @@ theorem maybeFill_ok (s : State)
 
 theorem setReduction_ok (s : State) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
     (input : s.gpr .r15 = BitVec.ofNat 64 bits) :
-    ∃ s', runBlock isa [rr .rbp .r15, .alu .add .rbp (.imm 7), .shift .shr .rbp 3,
-      imm .rbx 128, .alu .sub .rbx (.reg .rbp)] s = some s' ∧
-      s'.gpr .rbp = BitVec.ofNat 64 ((bits + 7) / 8) ∧
-      s'.gpr .rbx = BitVec.ofNat 64 (128 - (bits + 7) / 8) ∧ Keep [.rbp, .rbx] s s' := by
+    ∃ s', runBlock isa [rr .rdi .r15, .alu .add .rdi (.imm 7), .shift .shr .rdi 3,
+      imm .rbx 128, .alu .sub .rbx (.reg .rdi)] s = some s' ∧
+      s'.gpr .rdi = BitVec.ofNat 64 ((bits + 7) / 8) ∧
+      s'.gpr .rbx = BitVec.ofNat 64 (128 - (bits + 7) / 8) ∧ Keep [.rdi, .rbx] s s' := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSub, Nat.reducePow, and_self, BitVec.reduceSignExtend, rr, imm, runBlock_cons, runStep_some, runBlock_nil,
       exec, execAlu, execShift, readSrc, Option.bind_some, Option.map_some,
@@ -468,7 +469,7 @@ theorem setReduction_ok (s : State) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits �
 
 theorem maybeDescend_ok (s : State)
     (hlookup : InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 64) 16) (l : KeyBytes) (t8 : Nat) (ht : 1 ≤ t8) (ht' : t8 ≤ 128)
-    (len : s.gpr .rbp = BitVec.ofNat 64 t8) (start : s.gpr .rbx = BitVec.ofNat 64 (128 - t8))
+    (len : s.gpr .rdi = BitVec.ofNat 64 t8) (start : s.gpr .rbx = BitVec.ofNat 64 (128 - t8))
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .r14 + BitVec.ofNat 64 i) 1)
     (initialPrefix : BytesPrefix s.mem (s.gpr .r14) l 128) :
     WP isa (.seq (.block [.alu .cmp .rbx (.imm 0)])
@@ -503,7 +504,7 @@ theorem maybeDescend_ok (s : State)
         rw [keep₁.mem, ptr₁]; exact initialPrefix
       apply WP.mono (descendLoop_ok s₁ (by
         rw [keep₁.wr, keep₁.reg .r8 (by simp)]; exact hlookup) l t8 ht (by omega_arith)
-        ((keep₁.reg .rbp (by simp)).trans len) ((keep₁.reg .rbx (by simp)).trans start) writes initial)
+        ((keep₁.reg .rdi (by simp)).trans len) ((keep₁.reg .rbx (by simp)).trans start) writes initial)
       intro s₂ h₂
       exact ⟨frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
     · simp
@@ -572,7 +573,7 @@ theorem expandCopyFill_ok (s : State)
 
 theorem reduceDescend_ok (s : State)
     (hlookup : InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 64) 16) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits) (hb' : bits ≤ 1024)
-    (len : s.gpr .rbp = BitVec.ofNat 64 ((bits + 7) / 8))
+    (len : s.gpr .rdi = BitVec.ofNat 64 ((bits + 7) / 8))
     (index : s.gpr .rbx = BitVec.ofNat 64 (128 - (bits + 7) / 8))
     (mask : (s.gpr .rdx).setWidth 8 = BitVec.ofNat 8 (255 % 2 ^ (8 + bits - 8 * ((bits + 7) / 8))))
     (writable : ∀ i < 128, InRegions s.wr (s.gpr .r14 + BitVec.ofNat 64 i) 1)
@@ -601,7 +602,7 @@ theorem reduceDescend_ok (s : State)
     rw [keep₁.wr, ptr₁]; exact writable
   apply WP.mono (maybeDescend_ok s₁ (by
     rw [keep₁.wr, keep₁.reg .r8 (by decide)]; exact hlookup) (reduce l bits) ((bits + 7) / 8) bound.1 bound.2
-    ((keep₁.reg .rbp (by decide)).trans len) (h₁.1.trans index) write₁
+    ((keep₁.reg .rdi (by decide)).trans len) (h₁.1.trans index) write₁
     (by rw [ptr₁]; exact prefix₁))
   intro s₂ h₂
   exact ⟨frame₁.trans h₂.1, by rw [ptr₁] at h₂; exact h₂.2⟩
@@ -626,7 +627,7 @@ theorem expandReduce_ok (s : State)
     rw [frame.wr, ptr₂]; exact writable
   apply WP.mono (reduceDescend_ok s₂ (by
     rw [frame.wr, frame.reg .r8 (by decide)]; exact hlookup) l bits hb hb'
-    ((h₂.2.reg .rbp (by decide)).trans len₁) ((h₂.2.reg .rbx (by decide)).trans index₁) h₂.1 writes
+    ((h₂.2.reg .rdi (by decide)).trans len₁) ((h₂.2.reg .rbx (by decide)).trans index₁) h₂.1 writes
     (by rw [ptr₂, h₂.2.mem, keep₁.mem]; exact initialPrefix))
   intro s₃ h₃
   exact ⟨frame.trans (CoreFrame.of_key h₃.1), by rw [ptr₂] at h₃; exact h₃.2⟩
@@ -645,9 +646,9 @@ open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.Rc2.X86_64
 
 def savedReg (i : Nat) : Reg := saved.getD i .rbx
 
-theorem keySave_eq : save .r8 0 = saveCode .r8 savedReg 6 := by rfl
+theorem keySave_eq : save .r8 0 = saveCode .r8 savedReg 5 := by rfl
 
-theorem keyRestore_eq : restore .r8 0 = restoreCode .r8 savedReg (List.range 6) := by rfl
+theorem keyRestore_eq : restore .r8 0 = restoreCode .r8 savedReg (List.range 5) := by rfl
 
 theorem pinKey_ok (s : State) :
     ∃ s', runBlock isa [rr .r12 .rdi, rr .r13 .rsi, rr .r14 .rcx, rr .r15 .rdx, imm .rbx 0] s = some s' ∧
@@ -665,7 +666,7 @@ theorem pinKey_ok (s : State) :
   · constructor
     · intro r hr
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [gpr_setReg, hr.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2, ite_false]
+      simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
     · simp only [mem_setReg]
     · simp only [rd_setReg]
     · simp only [wr_setReg]
@@ -704,20 +705,21 @@ def keyContract : Contract isa where
 theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     WP isa expandKey s (fun s' => gprPreserved s s' ∧ keyContract.post s s') := by
   obtain ⟨hrd, hwr, keyOut, keyScratch, outScratch, retOut, retScratch, ht, ht', hb, hb'⟩ := hs
-  obtain writes : ∀ i < 6, InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 (8 * i)) 8 := by
+  obtain writes : ∀ i < 5, InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [hwr]
     exact ⟨⟨s.gpr .r8, 512⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
+  refine WP.gprPreserved_fp (by lit_decide) ?_
   rw [expandKey]
   apply WP.seq
   rw [WP.block_append_iff, keySave_eq]
-  apply WP.mono (saveCode_ok s .r8 savedReg 6 writes)
+  apply WP.mono (saveCode_ok s .r8 savedReg 5 writes)
   intro s₁ h₁
   obtain ⟨s₂, run₂, key₂, len₂, ptr₂, bits₂, zero₂, keep₂⟩ := pinKey_ok s₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   obtain scratchFrame : Frame [⟨s.gpr .r8, 512⟩] s.mem s₂.mem := by
     rw [keep₂.mem, h₁.2.2.2]
-    exact saveMem_frame_le _ _ _ 6 64 (by decide) (by decide)
+    exact saveMem_frame_le _ _ _ 5 64 (by decide) (by decide)
   rw [h₁.1] at key₂ len₂ ptr₂ bits₂
   obtain rd₂ : s₂.rd = s.rd := keep₂.rd.trans h₁.2.1
   obtain wr₂ : s₂.wr = s.wr := keep₂.wr.trans h₁.2.2.1
@@ -768,31 +770,31 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     obtain length : (Spec.Rc2.bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat).length = (s.gpr .rsi).toNat := by
       simp [Spec.Rc2.bytesAt]
     rw [length]; exact h
-  obtain scratchRead : ∀ i ∈ List.range 6,
+  obtain scratchRead : ∀ i ∈ List.range 5,
       InRegions (s₄.rd ++ s₄.wr) (s₄.gpr .r8 + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [rd₄, wr₄, r8₄, hrd, hwr]
     obtain bound := List.mem_range.mp hi
     exact ⟨⟨s.gpr .r8, 512⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  obtain stored : ∀ i ∈ List.range 6,
+  obtain stored : ∀ i ∈ List.range 5,
       s₄.mem.readW (s₄.gpr .r8 + BitVec.ofNat 64 (8 * i)) 64 = s.gpr (savedReg i) := by
     intro i hi
     obtain bound := List.mem_range.mp hi
     rw [r8₄, outFrame.readW (r := ⟨s.gpr .r8, 512⟩)
       (Offset.contains_base _ (by omega_arith) (by omega_arith)) (by simpa using outScratch.symm) (by decide),
       keep₂.mem, h₁.2.2.2]
-    exact saveMem_read _ _ _ 6 (by decide) i bound
+    exact saveMem_read _ _ _ 5 (by decide) i bound
   rw [keyRestore_eq]
-  apply WP.mono (restoreCode_ok s₄ .r8 savedReg (List.range 6) s.gpr
+  apply WP.mono (restoreCode_ok s₄ .r8 savedReg (List.range 5) s.gpr
     (by decide) scratchRead stored)
   intro s₅ h₅
   constructor
   · constructor
-    · intro r hr
-      by_cases hm : r ∈ (List.range 6).map savedReg
+    · intro r hr hbp
+      by_cases hm : r ∈ (List.range 5).map savedReg
       · exact h₅.1 r hm
-      · have covered : ∀ r ∈ calleeSaved, r ∈ (List.range 6).map savedReg ∨ r = .rsp := by decide
-        obtain he := (covered r hr).resolve_left hm
+      · have covered : ∀ r ∈ calleeSaved, r ∈ (List.range 5).map savedReg ∨ r = .rbp ∨ r = .rsp := by decide
+        obtain he := ((covered r hr).resolve_left hm).resolve_left hbp
         subst r
         exact (h₅.2.reg .rsp hm).trans rsp₄
     · have frame : Frame [⟨s.gpr .rcx, 128⟩, ⟨s.gpr .r8, 512⟩] s.mem s₅.mem := by

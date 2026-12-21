@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Sm4.Layout
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+public import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -84,7 +86,7 @@ theorem keyOne_step {s : State} {b : Addr} {e h : Nat} (hh : h = 0 ∨ h = 1)
     (fun j hj => ⟨by simp only [keyCfg] at hj; omega_arith, by simp only [keyCfg, Nat.zero_add]⟩)
   simp only [keyCfg] at hb₁ hkp₁ f₁
   obtain hall₁ : ∀ r, r ∉ sboxWrites → ((keyLoad h).all fun i => i.dst != some r) = true := fun r hr => by
-    have : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => (keyLoad h).all fun i => i.dst != some r) =
+    have : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => (keyLoad h).all fun i => i.dst != some r) =
         true := by rcases hh with rfl | rfl <;> decide +kernel
     exact List.all_eq_true.mp this r (not_sboxWrites r hr)
   obtain k₁ : ∀ r, r ∉ sboxWrites → s₁.gpr r = s.gpr r := fun r hr => o₁ r (hall₁ r hr)
@@ -465,6 +467,20 @@ theorem keys_wp (dir : Dir) {s₀ : State} {b sched : Addr} (hp : SchedPre s₀ 
   · exact keysGen_wp .encrypt tableSlot (by simp [rsiAt]) (by decide) hp hrdi hm
   · exact keysGen_wp .decrypt (tableSlot + 8 * 31) (by simp [rsiAt, tableSlot_eq]) (by decide) hp hrdi hm
 
+theorem keys_keepsX (dir : Dir) : keepsXCode .xmm14 (keys dir) = true := by cases dir <;> decide +kernel
+
+/-- The table, with `r8` in `xmm14` meanwhile. -/
+theorem keysParked_wp (dir : Dir) {s₀ : State} {b sched : Addr} (hp : SchedPre s₀ b sched)
+    (hrdi : s₀.gpr .rdi = sched) (hm : MasksOk s₀) :
+    WP isa (Impl.Aes.X86_64.parked .xmm14 .r8 (keys dir)) s₀ fun s => KeysPost s₀ b sched dir s ∧ s.gpr .r8 = s₀.gpr .r8 := by
+  refine WP.mono (WP.parked (keys_keepsX dir) (keys_wp dir (s₀ := parkState .xmm14 .r8 s₀)
+    ⟨hp.base, hp.scr, hp.fit, hp.sch, hp.schFit, hp.sep⟩ hrdi hm)) fun s ⟨u, k, hu⟩ => ?_
+  subst hu
+  refine ⟨⟨⟨k.pre.base, k.pre.scr, k.pre.fit, k.pre.sch, k.pre.schFit, k.pre.sep⟩, ⟨k.key.scr, k.key.fit, k.key.keys⟩,
+    k.masks, k.rdi, k.frame, fun r h1 h2 h3 => ?_, k.rd, k.wr⟩, RegUpd.gpr_setReg_self _ _ _⟩
+  rw [RegUpd.gpr_setReg_of_ne _ _ (fun h => h1 (by subst h; decide))]
+  exact k.regs r h1 h2 h3
+
 end VG.Proof.Sm4.X86_64
 
 end
@@ -496,25 +512,25 @@ theorem sb_ne_t0 : sb ≠ t0 := by decide
 
 /-! ## Saving and restoring the callee-saved registers -/
 
-/-- The callee-saved registers the code uses, in the order of `savedRegs`. -/
+/-- The registers the code saves, in the order of `savedRegs`. -/
 def sreg : Nat → Reg
-  | 0 => .rbx | 1 => .rbp | 2 => .r12 | 3 => .r13 | 4 => .r14 | _ => .r15
+  | 0 => .rbx | 1 => .r12 | 2 => .r13 | 3 => .r14 | _ => .r15
 
 def saveCfg : Cfg := { base := sb, slots := slots, ext := sb, exts := 0 }
 
 def saveEnv : Env Nat :=
-  { reg := fun r => (List.range 6).find? (fun i => sreg i == r), slot := fun _ => none }
+  { reg := fun r => (List.range 5).find? (fun i => sreg i == r), slot := fun _ => none }
 
-def savePost (e : Env Nat) : Bool := (List.range 6).all fun i => e.slot (savedSlot + i) == some i
+def savePost (e : Env Nat) : Bool := (List.range 5).all fun i => e.slot (savedSlot + i) == some i
 
 theorem save_check : check (names 64) saveCfg (fun _ => none) saveRegs saveEnv savePost = true := by
   decide +kernel
 
 def restoreEnv : Env Nat :=
   { reg := fun _ => none,
-    slot := fun k => if savedSlot ≤ k ∧ k < savedSlot + 6 then some (k - savedSlot) else none }
+    slot := fun k => if savedSlot ≤ k ∧ k < savedSlot + 5 then some (k - savedSlot) else none }
 
-def restorePost (e : Env Nat) : Bool := (List.range 6).all fun i => e.reg (sreg i) == some i
+def restorePost (e : Env Nat) : Bool := (List.range 5).all fun i => e.reg (sreg i) == some i
 
 theorem restore_check :
     check (names 64) saveCfg (fun _ => none) restoreRegs restoreEnv restorePost = true := by
@@ -526,7 +542,7 @@ theorem saveCfg_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) �
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : Addr) (m : Mem) : Prop :=
-  ∀ i < 6, m.readW (wordAddr b (savedSlot + i)) 64 = s₀.gpr (sreg i)
+  ∀ i < 5, m.readW (wordAddr b (savedSlot + i)) 64 = s₀.gpr (sreg i)
 
 theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b) :
     ∃ s', runBlock isa saveRegs s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
@@ -553,8 +569,8 @@ theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s
 
 theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr)
     (hb : s.gpr sb = b) (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 6, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ Frame [⟨b, 8 * slots⟩] s.mem s'.mem ∧
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 5, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 5, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ Frame [⟨b, 8 * slots⟩] s.mem s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ restore_check
   let V : Nat → BitVec 64 := fun i => s₀.gpr (sreg i)
@@ -576,10 +592,10 @@ theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Regio
     exact p.rel.reg _ i this
   · have : (restoreRegs.all fun i => i.dst != some r) = true := by
       have h0 := hr 0 (by omega_using []); have h1 := hr 1 (by omega_using []); have h2 := hr 2 (by omega_using [])
-      have h3 := hr 3 (by omega_using []); have h4 := hr 4 (by omega_using []); have h5 := hr 5 (by omega_using [])
-      simp only [sreg] at h0 h1 h2 h3 h4 h5
+      have h3 := hr 3 (by omega_using []); have h4 := hr 4 (by omega_using [])
+      simp only [sreg] at h0 h1 h2 h3 h4
       simp [restoreRegs, savedRegs, movS, reduceInstrDst, Ne.symm h0, Ne.symm h1, Ne.symm h2, Ne.symm h3,
-        Ne.symm h4, Ne.symm h5]
+        Ne.symm h4]
     simp [this]
   · have := p.frame
     simpa [slotRegion, saveCfg, hb] using this
@@ -661,7 +677,7 @@ section
 # Copying blocks on x86-64
 
 `copyBlocks_wp`: the loop `copyBlocks` copies `c ≥ 1` blocks of 16 bytes
-from `rax` to `rbx` (areas that do not overlap), through `rbp`, counting
+from `rax` to `rbx` (areas that do not overlap), through `r10`, counting
 down `rcx`, and changes nothing else in memory.
 -/
 
@@ -673,18 +689,18 @@ open VG VG.X86_64 VG.Impl.Sm4.X86_64
 open VG.Proof.Sm4 (writeW_readW_apply off_sub_toNat off_sub_not not_in_of_disjoint ofInt_nat)
 open VG.Impl.Aes.X86_64 (at_)
 
-/-- `mov rbp, [rax + d]; mov [rbx + d], rbp`. -/
+/-- `mov r10, [rax + d]; mov [rbx + d], r10`. -/
 theorem copyWord_ok (s : State) (d : Nat) (hr : InRegions (s.rd ++ s.wr) (s.gpr .rax + BitVec.ofNat 64 d) 8)
     (hw : InRegions s.wr (s.gpr .rbx + BitVec.ofNat 64 d) 8) :
-    ∃ s', runBlock isa [.mov .rbp (.mem (at_ .rax d)), .store (at_ .rbx d) .rbp] s = some s' ∧
+    ∃ s', runBlock isa [.mov .r10 (.mem (at_ .rax d)), .store (at_ .rbx d) .r10] s = some s' ∧
       s'.mem = s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) (s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64) ∧
-      (∀ r, r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+      (∀ r, r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   let v := s.mem.readW (s.gpr .rax + BitVec.ofNat 64 d) 64
-  refine ⟨{ s.setReg .rbp v with mem := s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) v }, ?_, rfl,
+  refine ⟨{ s.setReg .r10 v with mem := s.mem.writeW (s.gpr .rbx + BitVec.ofNat 64 d) v }, ?_, rfl,
     fun r hr => RegUpd.gpr_setReg_of_ne _ _ hr, rfl, rfl⟩
   simp only [at_, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64, State.store64,
     State.ea, ofInt_nat, hr, ite_true, Option.map_some, RegUpd.gpr_setReg_self,
-    RegUpd.gpr_setReg_of_ne _ _ (show Reg.rbx ≠ .rbp by decide), RegUpd.wr_setReg, hw]
+    RegUpd.gpr_setReg_of_ne _ _ (show Reg.rbx ≠ .r10 by decide), RegUpd.wr_setReg, hw]
   rfl
 
 /-- Copying, after `j` of `c` blocks. -/
@@ -694,7 +710,7 @@ structure CopyInv (A B : Addr) (c : Nat) (s₀ : State) (j : Nat) (s : State) : 
   rcx : s.gpr .rcx = BitVec.ofNat 64 (c - j)
   copied : ∀ t < 16 * j, s.mem (B + BitVec.ofNat 64 t) = s₀.mem (A + BitVec.ofNat 64 t)
   frame : Frame [⟨B, 16 * c⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -725,11 +741,11 @@ theorem copyBlocks_wp {A B : Addr} {c : Nat} {s₀ : State} (hc : 0 < c) (hc16 :
   obtain ⟨s₄, e₄, a₄, o₄, m₄, rd₄, wr₄⟩ := addImm_ok s₃ .rbx 16
   obtain ⟨s₅, e₅, c₅, z₅, o₅, m₅, rd₅, wr₅⟩ := subImm_ok s₄ .rcx 1
   refine WP.of_runBlock ⟨s₅, by
-    rw [show ([Instr.mov .rbp (.mem (at_ .rax 0)), .store (at_ .rbx 0) .rbp,
-      .mov .rbp (.mem (at_ .rax 8)), .store (at_ .rbx 8) .rbp,
+    rw [show ([Instr.mov .r10 (.mem (at_ .rax 0)), .store (at_ .rbx 0) .r10,
+      .mov .r10 (.mem (at_ .rax 8)), .store (at_ .rbx 8) .r10,
       .alu .add .rax (.imm 16), .alu .add .rbx (.imm 16), .alu .sub .rcx (.imm 1)] : List Instr) =
-      [.mov .rbp (.mem (at_ .rax 0)), .store (at_ .rbx 0) .rbp] ++
-      ([.mov .rbp (.mem (at_ .rax 8)), .store (at_ .rbx 8) .rbp] ++
+      [.mov .r10 (.mem (at_ .rax 0)), .store (at_ .rbx 0) .r10] ++
+      ([.mov .r10 (.mem (at_ .rax 8)), .store (at_ .rbx 8) .r10] ++
       ([.alu .add .rax (.imm 16)] ++ ([.alu .add .rbx (.imm 16)] ++ [.alu .sub .rcx (.imm 1)]))) from rfl,
       runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, runBlock_app, e₃,
       Option.bind_some, runBlock_app, e₄, Option.bind_some, e₅], ?_⟩
@@ -963,7 +979,7 @@ theorem copy_wp {s : State} {X Y : Addr} {c : Nat} (hc : 0 < c) (hc16 : c ≤ 16
     (hsep : Region.Disjoint ⟨X, 16 * c⟩ ⟨Y, 16 * c⟩) :
     WP isa copyBlocks s fun s' => (∀ t < 16 * c, s'.mem (Y + BitVec.ofNat 64 t) = s.mem (X + BitVec.ofNat 64 t)) ∧
       Frame [⟨Y, 16 * c⟩] s.mem s'.mem ∧
-      (∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
+      (∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
   WP.mono (copyBlocks_wp hc hc16 hX hY hsep ⟨by rw [hx]; simp, by rw [hy]; simp, by rw [hcx, Nat.sub_zero],
     fun t ht => by omega, Frame.refl _ _, fun _ _ _ _ _ => rfl, rfl, rfl⟩)
     fun s' h => ⟨h.copied, h.frame, h.regs, h.rd, h.wr⟩
@@ -1077,7 +1093,7 @@ theorem toBs_step {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s₀
     (fun kv hkv => ⟨by have := mask_lt hkv; simp only [bsCfg, tableSlot_eq]; omega_arith, hc.masks kv hkv⟩)
     (fun j hj => by simp [bsCfg] at hj)
   simp only [bsCfg] at hb' hso hkp
-  have hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => toBs.all fun i => i.dst != some r) = true := by
+  have hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => toBs.all fun i => i.dst != some r) = true := by
     lit_decide
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -1114,7 +1130,7 @@ theorem fromBs_step {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : KeyCtx s�
     (fun kv hkv => ⟨by have := mask_lt hkv; simp only [bsCfg, tableSlot_eq]; omega_arith, hc.masks kv hkv⟩)
     (fun j hj => by simp [bsCfg] at hj)
   simp only [bsCfg] at hb' hso hkp
-  have hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r => fromBs.all fun i => i.dst != some r) = true := by
+  have hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r => fromBs.all fun i => i.dst != some r) = true := by
     lit_decide
   have hkeep : ∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r := fun r hr =>
     o' r (List.all_eq_true.mp hall r (not_sboxWrites r hr))
@@ -1198,6 +1214,20 @@ def CryptCorrect (crypt : Prog isa) : Prop :=
     WP isa crypt s₀ fun s' => Ctx16 s₀ s' ∧
       ∀ b < 16, tailBlock s' b = outBlock (quads .enc E 8 (ofBlock (tailBlock s₀ b)))
 
+/-- The transform with `r8` in `xmm14` meanwhile. -/
+theorem CryptCorrect.parked {crypt : Prog isa} (h : CryptCorrect crypt) (hx : keepsXCode .xmm14 crypt = true)
+    {s₀ sRef : State} {E : Nat → Spec.Sm4.Word} (hs : Saved sRef (s₀.gpr sb) s₀.mem) (hk : KeyCtx s₀ E) (hst : Stk16 s₀)
+    (hm : MasksOk s₀) (hrdi : s₀.gpr .rdi = s₀.gpr sb + BitVec.ofNat 64 (8 * tableEnd)) :
+    WP isa (Impl.Aes.X86_64.parked .xmm14 .r8 crypt) s₀ fun s' => Ctx16 s₀ s' ∧
+      (∀ b < 16, tailBlock s' b = outBlock (quads .enc E 8 (ofBlock (tailBlock s₀ b)))) ∧
+      s'.gpr .r8 = s₀.gpr .r8 := by
+  refine WP.mono (WP.parked hx (h (s₀ := parkState .xmm14 .r8 s₀) hs ⟨hk.scr, hk.fit, hk.keys⟩ hst hm hrdi))
+    fun s' ⟨u, ⟨c, o⟩, hu⟩ => ?_
+  subst hu
+  refine ⟨⟨c.rd, c.wr, fun r h1 h2 => ?_, c.frame, c.masks⟩, o, RegUpd.gpr_setReg_self _ _ _⟩
+  rw [RegUpd.gpr_setReg_of_ne _ _ (fun h => h1 (by subst h; decide))]
+  exact c.keep r h1 h2
+
 end VG.Proof.Sm4.X86_64
 
 end
@@ -1224,7 +1254,7 @@ open VG VG.X86_64 VG.X86_64.Straight VG.Impl.Sm4.X86_64
 open VG.Impl.Aes.X86_64 (q sb t0 t1 movR movS st at_)
 open VG.Proof.Sm4 (DInv ofInt_nat quads ofBlock outBlock not_contains_off toNat_off blockAt_getD)
 
-theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : State} {b D : Addr} {n : Nat} {E : Nat → Spec.Sm4.Word} (hp : GPre s₀ b D n)
+theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (hx : keepsXCode .xmm14 crypt = true) {s₀ : State} {b D : Addr} {n : Nat} {E : Nat → Spec.Sm4.Word} (hp : GPre s₀ b D n)
     {k : Nat} {s : State} (hi : GInv s₀ b D n E k s) :
     WP isa (groupWith crypt) s fun s' => (s'.zf = some true ∧ GDone s₀ b D n E s') ∨
       (s'.zf = some false ∧ GInv s₀ b D n E (k + 1) s') := by
@@ -1274,7 +1304,7 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
     (fun t ht => by rw [rd₂', wr₂']; exact inRd (inA t ht))
     (fun t ht => by rw [wr₂']; exact inT t (by omega_arith)) sepAT) fun s₃ ⟨cp₃, f₃, g₃, rd₃, wr₃⟩ => ?_
   obtain f₃' : Frame [⟨T, 16 * c⟩] s.mem s₃.mem := by rw [← mem₂]; exact f₃
-  obtain g₃' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s₃.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
+  obtain g₃' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s₃.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₃ r h1 h2 h3 h4, g₂ r h1 h2 h3]
   obtain base₃ : s₃.gpr sb = b := by rw [g₃' _ (by decide) (by decide) (by decide) (by decide), hi.base]
   obtain wr₃' : s₃.wr = s.wr := by rw [wr₃, wr₂']
@@ -1294,8 +1324,8 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
     rw [g₃' _ (by decide) (by decide) (by decide) (by decide), hi.rdi, base₃]
   obtain rsp₃ : s₃.gpr .rsp = s₀.gpr .rsp := by
     rw [g₃' _ (by decide) (by decide) (by decide) (by decide), hi.rsp]
-  refine WP.seq (WP.mono (hcrypt (by rw [base₃]; exact sc₃.saved) hkey (by unfold Stk16; rw [rsp₃, base₃]; exact hp.stk)
-    (sc₃.masks.ok base₃) hrdi₃) fun s₄ ⟨c₄, b₄⟩ => ?_)
+  refine WP.seq (WP.mono (hcrypt.parked hx (by rw [base₃]; exact sc₃.saved) hkey (by unfold Stk16; rw [rsp₃, base₃]; exact hp.stk)
+    (sc₃.masks.ok base₃) hrdi₃) fun s₄ ⟨c₄, b₄, k₄⟩ => ?_)
   obtain base₄ : s₄.gpr sb = b := by rw [c₄.base, base₃]
   obtain f₄ : Frame [⟨b, 8 * tableSlot⟩, below (s₀.gpr .rsp) 16] s₃.mem s₄.mem := by
     have := c₄.frame; rw [base₃, rsp₃] at this; exact this
@@ -1312,7 +1342,8 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
     · rcases ht with rfl | rfl <;>
         exact (hp.stk.sub_right (VG.Offset.sub_base b (by simp only [tableSlot_eq, savedSlot_eq, slots_eq]; omega_arith))).symm
   -- The tail buffer back to the group's blocks.
-  obtain r8₄ : s₄.gpr .r8 = BitVec.ofNat 64 v := by rw [g₄ _ (by decide) (by decide), hi.r8]
+  obtain r8₄ : s₄.gpr .r8 = BitVec.ofNat 64 v := by
+    rw [k₄, g₃' _ (by decide) (by decide) (by decide) (by decide), hi.r8]
   obtain rdx₄ : s₄.gpr .rdx = A := by rw [g₄ _ (by decide) (by decide), hi.rdx]
   unfold copyOut
   refine WP.seq (WP.seq (WP.mono (groupCount_wp r8₄ hv) fun s₅ ⟨c₅, o₅, m₅, rd₅, wr₅⟩ => ?_))
@@ -1332,7 +1363,7 @@ theorem dataGroup_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : St
     (by rw [o₆ _ (by decide), o₆a _ (by decide), c₅])
     (fun t ht => by rw [rd₆', wr₆']; exact inRd (inT t (by omega_arith)))
     (fun t ht => by rw [wr₆']; exact inA t ht) sepAT.symm) fun s₇ ⟨cp₇, f₇, g₇, rd₇, wr₇⟩ => ?_
-  obtain g₇' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s₇.gpr r = s₄.gpr r :=
+  obtain g₇' : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r10 → s₇.gpr r = s₄.gpr r :=
     fun r h1 h2 h3 h4 => by rw [g₇ r h1 h2 h3 h4, g₆ r h1 h2 h3]
   obtain base₇ : s₇.gpr sb = b := by rw [g₇' _ (by decide) (by decide) (by decide) (by decide), base₄]
   obtain rdx₇ : s₇.gpr .rdx = A := by rw [g₇' _ (by decide) (by decide) (by decide) (by decide), rdx₄]
@@ -1518,13 +1549,13 @@ theorem testSelf_ok (s : State) (r : Reg) :
   · simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some]
   · simp only [RegUpd.zf_arithFlags, BitVec.and_self]
 
-theorem dataLoop_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) {s₀ : State} {b D : Addr} {n : Nat} {E : Nat → Spec.Sm4.Word} (hp : GPre s₀ b D n)
+theorem dataLoop_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (hx : keepsXCode .xmm14 crypt = true) {s₀ : State} {b D : Addr} {n : Nat} {E : Nat → Spec.Sm4.Word} (hp : GPre s₀ b D n)
     {s : State} (hi : GInv s₀ b D n E 0 s) :
     WP isa (.loop (groupWith crypt) .ne) s (GDone s₀ b D n E) := by
   refine WP.loop (M := isa) (fun m s => ∃ k, m = n - 16 * k ∧ GInv s₀ b D n E k s) (fun m s hs => ?_) n s
     ⟨0, by omega_using [], hi⟩
   obtain ⟨k, rfl, hk⟩ := hs
-  refine WP.mono (dataGroup_wp crypt hcrypt hp hk) fun s' h => ?_
+  refine WP.mono (dataGroup_wp crypt hcrypt hx hp hk) fun s' h => ?_
   rcases h with ⟨z, d⟩ | ⟨z, d⟩
   · exact .inl ⟨by simp [X86_64.eval, z], d⟩
   · exact .inr ⟨by simp [X86_64.eval, z], n - 16 * (k + 1), by have := d.lt; have := hk.lt; omega_arith,
@@ -1575,9 +1606,12 @@ theorem outF_spec (dir : Dir) (m : Mem) (sch : Spec.Sm4.Schedule) (D : Addr) (j 
   · simp only [outF, blockFn, specDir, Spec.Sm4.encryptBlock, crypt_eq]; rfl
   · simp only [outF, blockFn, specDir, Spec.Sm4.decryptBlock, crypt_eq]; rfl
 
-theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
+theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (hx : keepsXCode .xmm14 crypt = true)
+    {dir : Dir}
+    (hfp : noFp (ecbWith crypt dir) = true) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     WP isa (ecbWith crypt dir) s₀ fun s' => gprPreserved s₀ s' ∧ (ecbX86_64 dir).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, dRD, dRS, tD, tS, fitK, fitD, fitB⟩ := hp
+  refine WP.gprPreserved_fp hfp ?_
   let b := s₀.gpr .rcx
   let D := s₀.gpr .rsi
   let n := (s₀.gpr .rdx).toNat
@@ -1593,7 +1627,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
     ⟨b₁, by rw [wr₁]; exact hwS, fitB, List.mem_append_left _ (by rw [rd₁]; exact hrK), fitK, dSS⟩
   obtain rdi₁ : s₁.gpr .rdi = sched := g₁ _ (by decide) (by decide) (by decide) (by decide)
   -- The table.
-  refine WP.seq (WP.mono (keys_wp dir hk₁ rdi₁ m₁) fun s₂ k₂ => ?_)
+  refine WP.seq (WP.mono (keysParked_wp dir hk₁ rdi₁ m₁) fun s₂ ⟨k₂, k8₂⟩ => ?_)
   let E : Nat → Spec.Sm4.Word := dirKeys dir (Spec.Sm4.scheduleAt s₀.mem sched)
   obtain hsch : Spec.Sm4.scheduleAt s₁.mem sched = Spec.Sm4.scheduleAt s₀.mem sched :=
     hk₁.sched_eq' (Nat.le_refl _) f₁
@@ -1621,7 +1655,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
     f₀₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
   obtain rsp₂ : s₂.gpr .rsp = s₀.gpr .rsp := by
     rw [k₂.regs _ (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide) (by decide)]
-  obtain r8₂ : s₂.gpr .r8 = s₀.gpr .rdx := by rw [k₂.regs _ (by decide) (by decide) (by decide), r8₁]
+  obtain r8₂ : s₂.gpr .r8 = s₀.gpr .rdx := k8₂.trans r8₁
   obtain rdx₂ : s₂.gpr .rdx = D := by rw [k₂.regs _ (by decide) (by decide) (by decide), rdx₁]
   obtain rd₂ : s₂.rd = s₀.rd := by rw [k₂.rd, rd₁]
   obtain wr₂ : s₂.wr = s₀.wr := by rw [k₂.wr, wr₁]
@@ -1637,23 +1671,23 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
     exact WP.block_nil ⟨by rw [g₃, base₂], by rw [g₃, rsp₂], by rw [m₃]; exact sc₂, fun i hi => by omega,
       by rw [m₃]; exact fr₂, by rw [rd₃, rd₂], by rw [wr₃, wr₂]⟩
   · have hn0 : n ≠ 0 := by simpa using h0
-    refine dataLoop_wp crypt hcrypt ⟨hwS, hwD, dDS, fitB, fitD, tS, tD⟩ ⟨by rw [g₃, base₂], by rw [g₃, rsp₂],
+    refine dataLoop_wp crypt hcrypt hx ⟨hwS, hwD, dDS, fitB, fitD, tS, tD⟩ ⟨by rw [g₃, base₂], by rw [g₃, rsp₂],
       by rw [g₃, rdx₂]; simp, by rw [g₃, r8₂, Nat.mul_zero, Nat.sub_zero]; simp [n], by omega_using [hn0],
       by rw [g₃, k₂.rdi], by rw [m₃]; exact sc₂, fun i hi => ?_, by rw [m₃]; exact fr₂, by rw [rd₃, rd₂],
       by rw [wr₃, wr₂]⟩
     rw [m₃, data₂ i hi, ite_eq_right (by omega_using [])]
   -- The epilogue.
   obtain ⟨s₅, e₅, rg₅, o₅, f₅, rd₅, wr₅⟩ := restore_ok (by rw [d₄.wr]; exact hwS) d₄.base d₄.scr.saved
-  refine WP.of_runBlock ⟨s₅, e₅, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₅, e₅, ⟨fun r hr hbp => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rg₅ 0 (by omega_using [])
-    · exact rg₅ 1 (by omega_using [])
+    · exact absurd rfl hbp
     · rw [o₅ _ (fun i hi => by unfold sreg; split <;> decide), d₄.rsp]
+    · exact rg₅ 1 (by omega_using [])
     · exact rg₅ 2 (by omega_using [])
     · exact rg₅ 3 (by omega_using [])
     · exact rg₅ 4 (by omega_using [])
-    · exact rg₅ 5 (by omega_using [])
   · -- The return address is untouched.
     obtain fr : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩, below (s₀.gpr .rsp) 16] s₀.mem s₅.mem :=
       d₄.frame.trans (f₅.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, by
@@ -1680,6 +1714,7 @@ theorem ecbWith_wp (crypt : Prog isa) (hcrypt : CryptCorrect crypt) (dir : Dir) 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     WP isa (ecb dir) s₀ fun s' => gprPreserved s₀ s' ∧ (ecbX86_64 dir).post s₀ s' :=
   ecbWith_wp crypt16 (fun _ hp hs hm hrdi =>
-    WP.mono (crypt16_wp hp hs.stk hm hrdi) fun _ ⟨hc, ho⟩ => ⟨hc.wide, ho⟩) dir hp
+    WP.mono (crypt16_wp hp hs.stk hm hrdi) fun _ ⟨hc, ho⟩ => ⟨hc.wide, ho⟩) (by decide +kernel)
+    (by cases dir <;> decide +kernel) hp
 
 end VG.Proof.Sm4.X86_64

@@ -99,7 +99,7 @@ theorem blockLoop_wp (body : List Instr) {T A : Addr} {n : Nat} (J : Nat → Sta
 structure CopyInv (c : Core) (S T : Addr) (n : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
   copied : ∀ t < 8 * c.bw * j, s.mem (T + BitVec.ofNat 64 t) = s₀.mem (S + BitVec.ofNat 64 t)
   frame : Frame [⟨T, 8 * c.bw * n⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -191,7 +191,7 @@ structure UInv (c : Core) (T A H : Addr) (nb : Nat) (s₀ : State) (j : Nat) (s 
   chain : ∀ u < 8 * c.bw, s.mem (H + BitVec.ofNat 64 u) =
     if j = 0 then s₀.mem (H + BitVec.ofNat 64 u) else s₀.mem (A + BitVec.ofNat 64 (8 * c.bw * (j - 1) + u))
   frame : Frame [⟨T, 8 * c.bw * nb⟩, ⟨A, 8 * c.bw * nb⟩, ⟨H, 8 * c.bw⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -336,14 +336,14 @@ mode's slots. -/
 theorem entry_ok (hsm : 8 * c.total < 2 ^ 31) (hroom : c.slots + 8 ≤ c.total) {r : CtrRegs} (s : State) {B : Addr}
     (hB : s.gpr r.scr = B) (hs : ScrIn s B c.ctrSlots) :
     ∃ s', runBlock isa (c.ctrEntry r) s = some s' ∧ s'.gpr sb = B ∧
-      (∀ i < 6, s'.mem.readW (wordAddr B (c.slots + i)) 64 = s.gpr (Core.savedRegs.getD i .rbx)) ∧
+      (∀ i < 5, s'.mem.readW (wordAddr B (c.slots + i)) 64 = s.gpr (Core.savedRegs.getD i .rbx)) ∧
       Frame [modeRegion c B] s.mem s'.mem ∧ (∀ x, x ≠ sb → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain hN : 8 * c.ctrSlots < 2 ^ 64 := by simp only [Core.ctrSlots]; omega_using [hsm]
   obtain ⟨s₁, e₁, b₁, o₁, m₁, rd₁, wr₁⟩ := movR_ok s sb r.scr
   obtain b₁' : s₁.gpr sb = B := by rw [b₁, hB]
-  obtain ⟨s₂, e₂, v₂, f₂, g₂, rd₂, wr₂⟩ := stores_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 6 s₁ b₁'
+  obtain ⟨s₂, e₂, v₂, f₂, g₂, rd₂, wr₂⟩ := stores_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 5 s₁ b₁'
     (fun i hi => by rw [wr₁]; exact slot_wr hs.wr hN (by simp only [Core.ctrSlots]; omega_using [hroom, hi])) (by omega_using [hsm, hroom])
-  obtain hsv : ∀ i < 6, Core.savedRegs.getD i .rbx ≠ sb := by decide
+  obtain hsv : ∀ i < 5, Core.savedRegs.getD i .rbx ≠ sb := by decide
   refine ⟨s₂, by rw [ctrEntry_eq, runBlock_app, e₁, Option.bind_some, e₂], by rw [g₂, b₁'],
     fun i hi => by rw [v₂ i hi, o₁ _ (hsv i hi)], ?_, fun x hx => by rw [g₂, o₁ x hx], by rw [rd₂, rd₁],
     by rw [wr₂, wr₁]⟩
@@ -357,7 +357,7 @@ structure CInv (cs : BlockSpec c) (s₀ : State) (B D : Addr) (n : Nat) (k : cs.
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
   ready : cs.Ready s B k
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   dataR : s.gpr c.dataReg = D + BitVec.ofNat 64 (8 * c.bw * (c.G * g))
   leftR : s.gpr c.leftReg = BitVec.ofNat 64 (n - c.G * g)
   lt : c.G * g < n
@@ -373,7 +373,7 @@ structure CDone (cs : BlockSpec c) (s₀ : State) (B D : Addr) (n : Nat) (k : cs
     Prop where
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   data : DInv (8 * c.bw) s₀.mem s.mem D n n (cbcOut (8 * c.bw) (cs.cipher k) s₀.mem D iv)
   frame : Frame ([⟨B, 8 * c.ctrSlots⟩, ⟨D, 8 * c.bw * n⟩] ++ stkList c (s₀.gpr .rsp)) s₀.mem s.mem
   rd : s.rd = s₀.rd
@@ -458,7 +458,7 @@ theorem cbcDecGroup_wp (cs : BlockSpec c) {s₀ : State} {B D : Addr} {n : Nat} 
     (fun t ht => by rw [rd₂', wr₂']; exact inRd (inA t ht)) (fun t ht => by rw [wr₂']; exact inT t ht) dAT
     (by rw [a₂]) (by rw [b₂, o₁ _ dc, hi.dataR])
     (by rw [o₂ _ (by decide) (by decide) (by decide), c₁])) fun s₃ h₃ sy₃ => ?_)
-  obtain keep₃ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → s₃.gpr r = s.gpr r :=
+  obtain keep₃ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → s₃.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 h5 => by rw [h₃.regs r h1 h2 h3 h4, keep₂ r h1 h2 h3 h5]
   obtain base₃ : s₃.gpr sb = B := by rw [keep₃ _ (by decide) (by decide) (by decide) (by decide) (by decide), hi.base]
   obtain rd₃' : s₃.rd = s.rd := by rw [h₃.rd, rd₂']
@@ -493,7 +493,7 @@ theorem cbcDecGroup_wp (cs : BlockSpec c) {s₀ : State} {B D : Addr} {n : Nat} 
     (by rw [o₆ _ (by decide) (by decide) (by decide), c₅])) fun s₇ ⟨h₇, rbx₇⟩ sy₇ => ?_)
   obtain f₇ : Frame [⟨T, 8 * c.bw * cc⟩, ⟨A, 8 * c.bw * cc⟩, ⟨H, 8 * c.bw⟩] s₄.mem s₇.mem := by
     rw [← mem₆]; exact h₇.frame
-  obtain g₇ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → s₇.gpr r = s₄.gpr r :=
+  obtain g₇ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → s₇.gpr r = s₄.gpr r :=
     fun r h1 h2 h3 h4 h5 => by rw [h₇.regs r h1 h2 h3 h4, o₆ r h1 h2 h5, o₅ r h3]
   obtain left₇ : s₇.gpr c.leftReg = BitVec.ofNat 64 v := by rw [g₇ _ la lb lc lbp l10, left₄]
   obtain r10₇ : s₇.gpr .r10 = BitVec.ofNat 64 cc := by
@@ -503,7 +503,7 @@ theorem cbcDecGroup_wp (cs : BlockSpec c) {s₀ : State} {B D : Addr} {n : Nat} 
   refine WP.of_runBlock ⟨s₈, e₈, ?_⟩
   obtain hz : s₈.zf = some (decide (v = cc)) := by
     rw [z₈, left₇, r10₇, VG.Offset.ofNat_sub_ofNat_beq hv (by omega_using [hfitD, h8n])]
-  obtain keep₈ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → r ≠ c.dataReg → r ≠ c.leftReg →
+  obtain keep₈ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → r ≠ c.dataReg → r ≠ c.leftReg →
       s₈.gpr r = s₄.gpr r := fun r h1 h2 h3 h4 h5 h6 h7 => by rw [o₈ r h6 h7, g₇ r h1 h2 h3 h4 h5]
   obtain ready₈ : cs.Ready s₈ B k := by
     refine cs.ready_frame ready₄ (by rw [m₈]; exact f₇) (fun r hr => ?_) ⟨fun r hr => ?_, ?_, ?_, ?_⟩ fun r hr => ?_
@@ -620,7 +620,7 @@ theorem cbcDecGroup_wp (cs : BlockSpec c) {s₀ : State} {B D : Addr} {n : Nat} 
         subA).symm)
     · exact VG.Offset.disjoint B (.inl (by simp only [Core.hiSlot]; omega_using [h2])) (by omega_using [hsm, hroom, h2])
         (by simp only [Core.hiSlot]; omega_using [hsm, hroom, hbw2])
-  obtain saved₈ : ∀ i < 6, s₈.mem.readW (wordAddr B (c.slots + i)) 64 =
+  obtain saved₈ : ∀ i < 5, s₈.mem.readW (wordAddr B (c.slots + i)) 64 =
       s₀.mem.readW (wordAddr B (c.slots + i)) 64 := fun i hi6 => by
     rw [m₈, ← hi.saved i hi6]
     refine (f₇.readW (Region.contains_self _ _) (wS _ (by omega_using []) (by omega_using [hi6])) (by decide)).trans ?_

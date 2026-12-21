@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 public import VerifiedGarbage.Impl.Rc2.X86_64.Cbc
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
+public import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 
@@ -187,7 +188,7 @@ namespace VG.Proof.Rc2.X86_64.Cbc
 
 open VG VG.X86_64 VG.Impl.Rc2.X86_64
 
-def kept : List Reg := [.rdi, .rsi, .rdx, .rbx, .rbp, .rsp]
+def kept : List Reg := [.rdi, .rsi, .rdx, .rbx, .rsp]
 
 theorem block_keeps (d : Spec.Rc2.Direction) :
     ((instrs (.block (blockCode d) : Prog isa)).all fun i => kept.all fun r => !Taint.clobbers i r) = true := by
@@ -209,7 +210,7 @@ theorem block_correct' (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract
   · exact encrypt_correct s hs
   · exact decrypt_correct s hs
 
-theorem blockCall_eq (d : Spec.Rc2.Direction) : Impl.Rc2.X86_64.Cbc.blockCall d =
+theorem call_eq (d : Spec.Rc2.Direction) : Impl.Rc2.X86_64.Cbc.call d =
     .call (match d with | .encrypt => "vg_rc2_encrypt_block" | .decrypt => "vg_rc2_decrypt_block")
       (.block (blockCode d)) := by cases d <;> rfl
 
@@ -231,9 +232,9 @@ structure CallPost (d : Spec.Rc2.Direction) (s s' : State) : Prop where
   output : Spec.Rc2.blockAt s'.mem (s.gpr .rsi) =
     cipher d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) (Spec.Rc2.blockAt s.mem (s.gpr .rsi))
 
-theorem call_ok (d : Spec.Rc2.Direction) (s : State) (hp : CallPre s) :
-    WP isa (Impl.Rc2.X86_64.Cbc.blockCall d) s (CallPost d s) := by
-  rw [blockCall_eq]
+theorem call_ok' (d : Spec.Rc2.Direction) (s : State) (hp : CallPre s) :
+    WP isa (Impl.Rc2.X86_64.Cbc.call d) s (CallPost d s) := by
+  rw [call_eq]
   refine WP.call (k := blockContract d) (block_correct' d)
     (block_keeps_reg d (by decide)) (by change 16 < 2 ^ 64; decide)
     (rd := [⟨s.gpr .rdi, 128⟩]) (wr := [⟨s.gpr .rsi, 8⟩, ⟨s.gpr .rdx, 256⟩]) ?_ hp.reads hp.writes ?_
@@ -252,6 +253,25 @@ theorem call_ok (d : Spec.Rc2.Direction) (s : State) (hp : CallPre s) :
       State.callEntry_gpr _ (by decide : Reg.rdi ≠ .rsp), State.callEntry_gpr _ (by decide : Reg.rsi ≠ .rsp),
       key, input, mem₂] at out₂
     exact out₂
+
+theorem call_keepsX (d : Spec.Rc2.Direction) : keepsXCode .xmm15 (Impl.Rc2.X86_64.Cbc.call d) = true := by
+  cases d <;> lit_decide
+
+theorem call_ok (d : Spec.Rc2.Direction) (s : State) (hp : CallPre s) :
+    WP isa (Impl.Rc2.X86_64.Cbc.blockCall d) s (CallPost d s) := by
+  have hp' : CallPre (parkState .xmm15 .r12 s) :=
+    ⟨hp.reads, hp.writes, hp.keyScratch, hp.dataScratch, hp.stackKey, hp.stackData, hp.stackScratch⟩
+  refine WP.mono (WP.parked (call_keepsX d) (call_ok' d _ hp')) fun t ⟨u, hu, ht⟩ => ?_
+  have other : ∀ r, r ≠ .r12 → t.gpr r = u.gpr r := fun r hr => by rw [ht]; exact RegUpd.gpr_setReg_of_ne _ _ hr
+  have ne : ∀ r ∈ kept, r ≠ .r12 := by decide
+  refine ⟨fun r hr => (other r (ne r hr)).trans (hu.reg r hr), fun r hr => ?_, ?_, ?_, ?_, ?_⟩
+  · by_cases h : r = .r12
+    · rw [h, ht]; exact RegUpd.gpr_setReg_self _ _ _
+    · exact (other r h).trans (hu.callee r hr)
+  · rw [ht]; exact hu.rd
+  · rw [ht]; exact hu.wr
+  · rw [ht]; exact hu.mem
+  · rw [ht]; exact hu.output
 
 end VG.Proof.Rc2.X86_64.Cbc
 
@@ -307,8 +327,8 @@ theorem xor64_ok (s : State) (dst iv : Reg) (hd : dst ≠ .rax) (hi : iv ≠ .ra
 
 theorem advance_ok (s : State) :
     ∃ s', runBlock isa Impl.Rc2.X86_64.Cbc.advance s = some s' ∧
-      s'.gpr .rsi = s.gpr .rsi + 8 ∧ s'.gpr .rbp = s.gpr .rbp - 1 ∧
-      s'.zf = some ((s.gpr .rbp - 1) == 0) ∧ Keep [.rsi, .rbp] s s' := by
+      s'.gpr .rsi = s.gpr .rsi + 8 ∧ s'.gpr .r12 = s.gpr .r12 - 1 ∧
+      s'.zf = some ((s.gpr .r12 - 1) == 0) ∧ Keep [.rsi, .r12] s s' := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, BitVec.reduceSignExtend, Impl.Rc2.X86_64.Cbc.advance,
       runBlock_cons, runStep_some, runBlock_nil, reduceExec, execAlu, readSrc,

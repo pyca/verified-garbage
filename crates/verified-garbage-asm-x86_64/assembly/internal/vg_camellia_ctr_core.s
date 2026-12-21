@@ -11,11 +11,10 @@ vg_camellia_ctr_core:
 	add r9, 8
 	mov r9, r9
 	mov QWORD PTR [r9+3208], rbx
-	mov QWORD PTR [r9+3216], rbp
-	mov QWORD PTR [r9+3224], r12
-	mov QWORD PTR [r9+3232], r13
-	mov QWORD PTR [r9+3240], r14
-	mov QWORD PTR [r9+3248], r15
+	mov QWORD PTR [r9+3216], r12
+	mov QWORD PTR [r9+3224], r13
+	mov QWORD PTR [r9+3232], r14
+	mov QWORD PTR [r9+3240], r15
 	mov rax, QWORD PTR [rdx]
 	bswap rax
 	mov rbx, QWORD PTR [rdx+8]
@@ -41,6 +40,7 @@ vg_camellia_ctr_core:
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
+	movq xmm14, r8
 	je 20f
 	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
@@ -49,6 +49,7 @@ vg_camellia_ctr_core:
 	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 21:
+	movq r8, xmm14
 	test r8, r8
 	je 22f
 23:
@@ -141,12 +142,12 @@ vg_camellia_ctr_core:
 	mov rbx, rdx
 	mov r10, rcx
 26:
-	mov rbp, QWORD PTR [rax]
-	xor rbp, QWORD PTR [rbx]
-	mov QWORD PTR [rbx], rbp
-	mov rbp, QWORD PTR [rax+8]
-	xor rbp, QWORD PTR [rbx+8]
-	mov QWORD PTR [rbx+8], rbp
+	mov r11, QWORD PTR [rax]
+	xor r11, QWORD PTR [rbx]
+	mov QWORD PTR [rbx], r11
+	mov r11, QWORD PTR [rax+8]
+	xor r11, QWORD PTR [rbx+8]
+	mov QWORD PTR [rbx+8], r11
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
@@ -156,11 +157,10 @@ vg_camellia_ctr_core:
 	jne 23b
 22:
 	mov rbx, QWORD PTR [r9+3208]
-	mov rbp, QWORD PTR [r9+3216]
-	mov r12, QWORD PTR [r9+3224]
-	mov r13, QWORD PTR [r9+3232]
-	mov r14, QWORD PTR [r9+3240]
-	mov r15, QWORD PTR [r9+3248]
+	mov r12, QWORD PTR [r9+3216]
+	mov r13, QWORD PTR [r9+3224]
+	mov r14, QWORD PTR [r9+3232]
+	mov r15, QWORD PTR [r9+3240]
 	add rsp, 3280
 	ret
 	.p2align 6

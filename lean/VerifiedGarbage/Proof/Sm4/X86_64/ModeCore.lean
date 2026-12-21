@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Modes.X86_64.Core
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Impl.Sm4.X86_64.Ctr
 public import VerifiedGarbage.Spec.Sm4.Cbc
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Sm4.CtrCipher
@@ -28,9 +30,9 @@ encryption's, for CTR.
 `prepare` is ECB's key setup, inline; `crypt` calls `vg_sm4_crypt_prepared`
 (`WP.call`, with its contract on x86-64 and what it leaves in `sb`,
 `cryptCallX86_64`) on the core's slots, its return address stored in the 8
-bytes below `rsp`, which the core's slots are apart from. It keeps `rdx` and
-`r8`, which the function never writes, and the slots' address in `sb`, where
-the function moves `ws`.
+bytes below `rsp`, which the core's slots are apart from. It keeps `rdx`,
+which the function never writes, and the slots' address in `sb`, where
+the function moves `ws`; `r8` is in `xmm14` meanwhile (`WP.parked`).
 -/
 
 @[expose] public section
@@ -180,12 +182,12 @@ theorem prepare_core (d : Dir) {s : State} {B p : Addr} (hB : s.gpr sb = B) (hw 
   obtain hpre : SchedPre s₁ B p := ⟨b₁, by rw [wr₁]; exact hw, fitB,
     List.mem_append_left _ (by rw [rd₁]; exact hin), hfit, hsep⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
-  refine WP.mono (keys_wp d hpre (by rw [g₁ _ (by decide), hp]) v₁) fun s₂ k₂ => ?_
+  refine WP.mono (keysParked_wp d hpre (by rw [g₁ _ (by decide), hp]) v₁) fun s₂ ⟨k₂, k8₂⟩ => ?_
   have b₂ : s₂.gpr sb = B := k₂.pre.base
   obtain keep : ∀ r, r ∉ sboxWrites → r ≠ .rsi → r ≠ .rdi → r ≠ t0 → s₂.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [k₂.regs r h1 h2 h3, g₁ r h4]
   refine ⟨⟨k₂.masks.at b₂, fun e he => ?_⟩, b₂, keep _ (by decide) (by decide) (by decide) (by decide),
-    keep _ (by decide) (by decide) (by decide) (by decide), keep _ (by decide) (by decide) (by decide) (by decide), ?_⟩
+    keep _ (by decide) (by decide) (by decide) (by decide), k8₂.trans (g₁ _ (by decide)), ?_⟩
   · have := k₂.key.keys e he
     rw [b₂, hsch] at this
     exact this
@@ -229,10 +231,11 @@ theorem crypt_nosp : NoSp cryptPrepared := crypt_keeps (by lit_decide)
 
 theorem crypt_depth : Code.depth cryptPrepared = 1 := rfl
 
-theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : s.gpr sb = B)
+/-- The call, without `r8`. -/
+theorem cryptCall_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : s.gpr sb = B)
     (hs : ScrIn s B (dirCore d).total) (hr : Ready d s B k) :
-    WP isa (dirCore d).crypt s fun s' => s'.gpr sb = B ∧ s'.gpr .rsp = s.gpr .rsp ∧
-      s'.gpr .rdx = s.gpr .rdx ∧ s'.gpr .r8 = s.gpr .r8 ∧ Ready d s' B k ∧
+    WP isa cryptCall s fun s' => s'.gpr sb = B ∧ s'.gpr .rsp = s.gpr .rsp ∧
+      s'.gpr .rdx = s.gpr .rdx ∧ Ready d s' B k ∧
       Frame (coreFrame (dirCore d) B (s.gpr .rsp)) s.mem s'.mem ∧
       (∀ j < (dirCore d).G, bytesAt s'.mem (bufAddr (dirCore d) B j) 16 =
         dirCipher d k (bytesAt s.mem (bufAddr (dirCore d) B j) 16)) ∧
@@ -245,7 +248,6 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
     refine holds_of_words ?_
     rw [ofSpecDir_specDir]
     exact words_of_readyAt hready
-  show WP isa cryptCall s _
   refine WP.seq ?_
   obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂⟩ := movR_ok s .rdi sb
   obtain ⟨s₃, e₃, r₃, o₃, m₃, rd₃, wr₃⟩ := movImm_ok s₂ .rsi (BitVec.ofNat 64 slots)
@@ -259,7 +261,6 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
   obtain rdi₃ : s₃.gpr .rdi = B := by rw [o₃ _ (by decide), r₂, hB]
   have rsi₃ : s₃.gpr .rsi = BitVec.ofNat 64 slots := r₃
   obtain rdx₃ : s₃.gpr .rdx = s.gpr .rdx := by rw [o₃ _ (by decide), o₂ _ (by decide)]
-  obtain r8₃ : s₃.gpr .r8 = s.gpr .r8 := by rw [o₃ _ (by decide), o₂ _ (by decide)]
   obtain hE := (s.gpr .rsp).isLt
   obtain stS : Region.Disjoint (stkRegion (s.gpr .rsp) 16) ⟨B, 8 * slots⟩ :=
     sW.sub_right (Region.sub_prefix (by rw [slots_eq]; omega_using []))
@@ -306,8 +307,7 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
   obtain sb' : s'.gpr sb = B := by rw [← g₂' _ (by decide)]; exact hsb.trans eRdi
   obtain rsp' : s'.gpr .rsp = s.gpr .rsp := (cs .rsp (by decide)).trans rsp₃
   obtain rdx' : s'.gpr .rdx = s.gpr .rdx := (clob .rdx (crypt_keeps (by lit_decide))).trans rdx₃
-  obtain r8' : s'.gpr .r8 = s.gpr .r8 := (clob .r8 (crypt_keeps (by lit_decide))).trans r8₃
-  refine ⟨sb', rsp', rdx', r8', ⟨?_, by rw [rsp']; exact hst, by rw [rsp']; exact sW⟩, ?_, fun j hj => ?_,
+  refine ⟨sb', rsp', rdx', ⟨?_, by rw [rsp']; exact hst, by rw [rsp']; exact sW⟩, ?_, fun j hj => ?_,
     by rw [rd', rd₃'], by rw [wr', wr₃']⟩
   · have := readyAt_of_words (words_of_holds (holds_of_keeps hHE hK))
     rw [ofSpecDir_specDir] at this
@@ -329,6 +329,19 @@ theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : 
       exact (stS.sub_right (VG.Offset.sub_base _ (by simp only [layout, tailSlot_eq, slots_eq]; omega_using [hj']))).symm
     rw [ha, dirCipher_bytes, bytesAt_eq_blockAt, blockAt_of_ecb hEcb hj', hblk, quads_spec]
 
+theorem crypt_wp (d : Dir) {s : State} {B : Addr} {k : Spec.Sm4.Schedule} (hB : s.gpr sb = B)
+    (hs : ScrIn s B (dirCore d).total) (hr : Ready d s B k) :
+    WP isa (dirCore d).crypt s fun s' => s'.gpr sb = B ∧ s'.gpr .rsp = s.gpr .rsp ∧
+      s'.gpr .rdx = s.gpr .rdx ∧ s'.gpr .r8 = s.gpr .r8 ∧ Ready d s' B k ∧
+      Frame (coreFrame (dirCore d) B (s.gpr .rsp)) s.mem s'.mem ∧
+      (∀ j < (dirCore d).G, bytesAt s'.mem (bufAddr (dirCore d) B j) 16 =
+        dirCipher d k (bytesAt s.mem (bufAddr (dirCore d) B j) 16)) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  refine WP.mono (WP.parked (by lit_decide) (cryptCall_wp d (s := parkState .xmm14 .r8 s) hB ⟨hs.wr, hs.fit⟩ hr))
+    fun s' ⟨u, ⟨sb', rsp', rdx', rdy', f', o', rd', wr'⟩, hu⟩ => ?_
+  subst hu
+  exact ⟨sb', rsp', rdx', RegUpd.gpr_setReg_self _ _ _, rdy', f', o', rd', wr'⟩
+
 /-- The core's blocks are two words. -/
 @[simp] theorem dirCore_bw (d : Dir) : (dirCore d).bw = 2 := rfl
 
@@ -343,6 +356,7 @@ def dirCoreSpec (d : Dir) : CoreSpec (dirCore d) where
     by simp only [dirCore]; decide⟩
   keyRegs_ok := by simp only [dirCore]; decide
   regs_ok := by simp only [dirCore, Modes.X86_64.regsOk]; decide
+  fp := by cases d <;> exact ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr _ hf := keyArgs_congr h hr hrd hwr hf
   ready_frame h hf hd _ hg := by
     obtain hsp : _ := hg .rsp (by simp only [Modes.X86_64.modeRegs, dirCore]; decide)

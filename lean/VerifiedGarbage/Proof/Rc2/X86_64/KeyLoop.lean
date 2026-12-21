@@ -334,13 +334,13 @@ theorem storeByte_ok (s : State)
 
 theorem descendInput_ok (s : State)
     (readLo : InRegions (s.rd ++ s.wr) (s.gpr .r14 + (s.gpr .rbx - 1#64) + 1#64) 1)
-    (readHi : InRegions (s.rd ++ s.wr) (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rbp)) 1) :
+    (readHi : InRegions (s.rd ++ s.wr) (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rdi)) 1) :
     ∃ s', runBlock isa
       [.alu .sub .rbx (.imm 1), .movzx8 .rax (indexed .r14 .rbx 1), rr .r9 .rbx,
-       .alu .add .r9 (.reg .rbp), .movzx8 .rcx (indexed .r14 .r9), .alu .xor .rax (.reg .rcx)] s = some s' ∧
+       .alu .add .r9 (.reg .rdi), .movzx8 .rcx (indexed .r14 .r9), .alu .xor .rax (.reg .rcx)] s = some s' ∧
       s'.gpr .rbx = s.gpr .rbx - 1 ∧
       s'.gpr .rax = (s.mem (s.gpr .r14 + (s.gpr .rbx - 1#64) + 1#64)).setWidth 64 ^^^
-        (s.mem (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rbp))).setWidth 64 ∧
+        (s.mem (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rdi))).setWidth 64 ∧
       Keep [.rax, .rbx, .rcx, .r9] s s' := by
   have one : (1#32).signExtend 64 = 1#64 := by decide
   refine ⟨_, by
@@ -433,14 +433,14 @@ theorem cmpZero_ok (s : State) :
 theorem descendKey_ok (s : State)
     (hlookup : InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 64) 16)
     (readLo : InRegions (s.rd ++ s.wr) (s.gpr .r14 + (s.gpr .rbx - 1#64) + 1#64) 1)
-    (readHi : InRegions (s.rd ++ s.wr) (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rbp)) 1)
+    (readHi : InRegions (s.rd ++ s.wr) (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rdi)) 1)
     (writable : InRegions s.wr (s.gpr .r14 + (s.gpr .rbx - 1#64)) 1) :
     WP isa (.block descendKey) s (fun s' =>
       s'.gpr .rbx = s.gpr .rbx - 1 ∧ s'.zf = some ((s.gpr .rbx - 1) == 0) ∧
       Keep keyTemps {s with
         mem := s.mem.writeW (s.gpr .r14 + (s.gpr .rbx - 1#64))
           (Spec.Rc2.pi (s.mem (s.gpr .r14 + (s.gpr .rbx - 1#64) + 1#64) ^^^
-            s.mem (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rbp))))} s') := by
+            s.mem (s.gpr .r14 + (s.gpr .rbx - 1#64 + s.gpr .rdi))))} s') := by
   rw [descendKey, List.append_assoc, WP.block_append_iff]
   obtain ⟨s₁, run₁, index₁, out₁, keep₁⟩ := descendInput_ok s readLo readHi
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩

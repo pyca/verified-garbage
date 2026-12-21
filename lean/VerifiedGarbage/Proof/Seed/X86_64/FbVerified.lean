@@ -156,7 +156,7 @@ theorem fb_wp' (mo : Impl.Modes.FbMode) {s₀ : State} (hp : fbPre blkLen s₀) 
     dVS dDS dVD fitD
     ⟨s₀.gpr .rdi, rfl, rfl, by rw [hrd]; simp, fitK, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dKS, hst, fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact dTS⟩ ⟨Modes.X86_64.keepsIv_of_scal (by lit_decide),
+      simp only [List.mem_singleton] at hr; subst hr; exact dTS⟩ ⟨Modes.X86_64.keepsIv_of_ivSafe (by lit_decide),
       Modes.X86_64.keepsIv_of_ivSafe (by lit_decide)⟩ (hstk := stkOk hwr dTV dTD dTS hst .encrypt))
     fun s' ⟨hcs, hdata, hiv, hf, _, _⟩ =>
     ⟨⟨hcs, ?_⟩, by

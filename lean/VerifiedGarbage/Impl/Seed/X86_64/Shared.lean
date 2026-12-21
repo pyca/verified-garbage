@@ -21,8 +21,7 @@ open VG.X86_64
 open VG.Spec.Seed (Direction)
 
 /-- A round, from its key in `r11` and `r12`. -/
-def roundCode : Prog isa :=
-  .block (lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++ swapHalves)
+def roundCode : Prog isa := .block roundBody
 
 /-- `c`, called as the round. -/
 def roundCall (c : Prog isa) : Prog isa := .call "vg_seed_round" c
@@ -30,7 +29,7 @@ def roundCall (c : Prog isa) : Prog isa := .call "vg_seed_round" c
 /-- One round, with its key at `rdi`; advances `rdi` and counts down `r8`. -/
 def round (w : Prog isa → Prog isa) (d : Direction) : Prog isa :=
   .seq (.block [.mov32 .r11 (.mem { base := .rdi, disp := 0 }), .mov32 .r12 (.mem { base := .rdi, disp := 4 })])
-    (.seq (w roundCode) (.block [.alu .add .rdi (.imm (BitVec.ofInt 32 (keyStep d))), .alu .sub .r8 (.imm 1)]))
+    (.seq (Impl.Aes.X86_64.parked .xmm11 .r8 (w roundCode)) (.block [.alu .add .rdi (.imm (BitVec.ofInt 32 (keyStep d))), .alu .sub .r8 (.imm 1)]))
 
 /-- Sixteen rounds, then the key pointer back to the first round's key. -/
 def rounds (w : Prog isa → Prog isa) (d : Direction) : Prog isa :=

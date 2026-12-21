@@ -87,8 +87,9 @@ namespace Core
 
 variable (c : Core)
 
-/-- The callee-saved registers, each kept in a slot of the mode. -/
-def savedRegs : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+/-- The callee-saved registers, each kept in a slot of the mode, but `rbp`, which stays the
+caller's frame pointer. -/
+def savedRegs : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
 def savedSlot (i : Nat) : Nat := c.slots + i
 def hiSlot : Nat := c.slots + 6
@@ -97,8 +98,8 @@ def loSlot : Nat := c.slots + 7
 among them. -/
 def ctrSlots : Nat := c.total
 
-def saveRegs : List Instr := (List.range 6).map fun i => st (c.savedSlot i) (savedRegs.getD i .rbx)
-def restoreRegs : List Instr := (List.range 6).map fun i => movS (savedRegs.getD i .rbx) (c.savedSlot i)
+def saveRegs : List Instr := (List.range 5).map fun i => st (c.savedSlot i) (savedRegs.getD i .rbx)
+def restoreRegs : List Instr := (List.range 5).map fun i => movS (savedRegs.getD i .rbx) (c.savedSlot i)
 
 /-! ## The counter -/
 
@@ -136,10 +137,10 @@ def groupCount : Prog isa :=
   .seq (.block [.movImm64 .rcx (BitVec.ofNat 64 c.G), .alu .cmp c.leftReg (.imm (BitVec.ofNat 32 c.G))])
     (.ite .b (.block [movR .rcx c.leftReg]) (.block []))
 
-/-- XOR `rcx` blocks at `rax` into the blocks at `rbx` (through `rbp`). -/
+/-- XOR `rcx` blocks at `rax` into the blocks at `rbx` (through `r11`). -/
 def xorBlocks : Prog isa :=
-  .loop (.block [.mov .rbp (.mem (at_ .rax 0)), .alu .xor .rbp (.mem (at_ .rbx 0)), .store (at_ .rbx 0) .rbp,
-      .mov .rbp (.mem (at_ .rax 8)), .alu .xor .rbp (.mem (at_ .rbx 8)), .store (at_ .rbx 8) .rbp,
+  .loop (.block [.mov .r11 (.mem (at_ .rax 0)), .alu .xor .r11 (.mem (at_ .rbx 0)), .store (at_ .rbx 0) .r11,
+      .mov .r11 (.mem (at_ .rax 8)), .alu .xor .r11 (.mem (at_ .rbx 8)), .store (at_ .rbx 8) .r11,
       .alu .add .rax (.imm 16), .alu .add .rbx (.imm 16), .alu .sub .rcx (.imm 1)]) .ne
 
 /-- The buffer's address to `rax`, the data's to `rbx`, the count to `r10`. -/

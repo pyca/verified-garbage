@@ -1,6 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Seed.X86_64.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Seed.Memory
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -1462,6 +1464,10 @@ theorem keyStart_ext (d : Spec.Seed.Direction) :
   cases d <;> rfl
 
 theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre s) : WP isa (ecb d) s (EcbPost d s) := by
+  refine WP.of_fp (by
+    cases d
+    · exact (by lit_decide : noFp encrypt = true)
+    · exact (by lit_decide : noFp decrypt = true)) ?_
   let n := (s.gpr .rdx).toNat
   let D := s.gpr .rsi
   let S := s.gpr .rdi
@@ -1540,7 +1546,8 @@ theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre s) : WP isa (ec
       simp only [List.mem_singleton] at hr; subst hr
       exact h.dataBuf.sub_left (Offset.sub_base _ (by omega_arith))
   -- after the loop (or none), the registers restored
-  obtain finish : ∀ s₆ : State, BatchesPost d s₅ n s₆ → WP isa (.block restore) s₆ (EcbPost d s) := by
+  obtain finish : ∀ s₆ : State, BatchesPost d s₅ n s₆ → WP isa (.block restore) s₆
+      fun s' => s'.gpr .rbp = s.gpr .rbp → EcbPost d s s' := by
     intro s₆ p
     obtain r9₆ : s₆.gpr .r9 = s₅.gpr .r9 := p.regs _ (by simp)
     obtain room₆ : Room s₆ := room_congr room₅ r9₆ p.wr
@@ -1558,7 +1565,7 @@ theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre s) : WP isa (ec
         simp only [workR, r9₅]
         exact Region.sub_prefix (by unfold scratchSlots; omega_arith)
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-    refine ⟨⟨fun r hr => ?_, ?_⟩, fun b hb => ?_, frame⟩
+    refine fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, fun b hb => ?_, frame⟩
     · have saved : ∀ q ∈ Impl.Seed.X86_64.savedRegs, s'.gpr q.1 = s.gpr q.1 := by
         intro q hq
         obtain hq' := savedRegs_ok q hq
@@ -1577,12 +1584,12 @@ theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre s) : WP isa (ec
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact saved (.rbx, 125) (by decide)
-      · exact saved (.rbp, 126) (by decide)
+      · exact hbp
       · rw [keep' .rsp (by decide), p.regs _ (by simp), rsp₅]
-      · exact saved (.r12, 127) (by decide)
-      · exact saved (.r13, 128) (by decide)
-      · exact saved (.r14, 129) (by decide)
-      · exact saved (.r15, 130) (by decide)
+      · exact saved (.r12, 126) (by decide)
+      · exact saved (.r13, 127) (by decide)
+      · exact saved (.r14, 128) (by decide)
+      · exact saved (.r15, 129) (by decide)
     · refine frame.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) ?_ (by decide)
       intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

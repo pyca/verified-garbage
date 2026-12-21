@@ -48,16 +48,16 @@ def nextBlock : List Instr :=
   [.alu .add .rax (.imm (BitVec.ofNat 32 (8 * c.bw))), .alu .add .rbx (.imm (BitVec.ofNat 32 (8 * c.bw))),
    .alu .sub .rcx (.imm 1)]
 
-/-- Copy `rcx` blocks at `rbx` to `rax` (through `rbp`). -/
-def copyBlocks : Prog isa := .loop (.block ((List.range c.bw).flatMap (copyW .rbp .rax .rbx 0 0) ++ c.nextBlock)) .ne
+/-- Copy `rcx` blocks at `rbx` to `rax` (through `r11`). -/
+def copyBlocks : Prog isa := .loop (.block ((List.range c.bw).flatMap (copyW .r11 .rax .rbx 0 0) ++ c.nextBlock)) .ne
 
 /-- `rcx` blocks: the decryptions at `rax`, the ciphertexts at `rbx`. Each
 block: the chaining value XORed into the decryption, the ciphertext to the
-chaining value, the plaintext to the data (through `rbp`). -/
+chaining value, the plaintext to the data (through `r11`). -/
 def unchainBlocks : Prog isa :=
-  .loop (.block ((List.range c.bw).flatMap (xorW .rbp .rax sb 0 (8 * c.hiSlot)) ++
-    (List.range c.bw).flatMap (copyW .rbp sb .rbx (8 * c.hiSlot) 0) ++
-    (List.range c.bw).flatMap (copyW .rbp .rbx .rax 0 0) ++ c.nextBlock)) .ne
+  .loop (.block ((List.range c.bw).flatMap (xorW .r11 .rax sb 0 (8 * c.hiSlot)) ++
+    (List.range c.bw).flatMap (copyW .r11 sb .rbx (8 * c.hiSlot) 0) ++
+    (List.range c.bw).flatMap (copyW .r11 .rbx .rax 0 0) ++ c.nextBlock)) .ne
 
 /-- One group: its ciphertext blocks to the buffer, decrypted, and the
 plaintext blocks back to the data. -/

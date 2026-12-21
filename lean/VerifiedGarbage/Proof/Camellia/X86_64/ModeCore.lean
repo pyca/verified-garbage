@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.Modes.X86_64.Core
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Impl.Camellia.X86_64.Ctr
 public import VerifiedGarbage.Spec.Camellia.Cbc
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Camellia.CtrCipher
@@ -216,17 +219,17 @@ theorem crypt_spec (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) (w : List (BitVe
 
 /-! ## The body -/
 
-theorem saveRegs_eq : saveRegs = (List.range 6).map fun i => st (savedSlot + i) (sreg i) := rfl
+theorem saveRegs_eq : saveRegs = (List.range 5).map fun i => st (savedSlot + i) (sreg i) := rfl
 
-theorem restoreRegs_eq : restoreRegs = (List.range 6).map fun i => movS (sreg i) (savedSlot + i) := rfl
+theorem restoreRegs_eq : restoreRegs = (List.range 5).map fun i => movS (sreg i) (savedSlot + i) := rfl
 
 theorem sreg_ne_sb (i : Nat) : sreg i ≠ sb := by unfold sreg; split <;> decide
 
 /-- The registers' saves write their slots alone. -/
 theorem save_saved {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b) :
     ∃ s', runBlock isa saveRegs s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨wordAddr b savedSlot, 48⟩] s.mem s'.mem := by
-  obtain ⟨s', e', v', f', g', rd', wr'⟩ := Proof.Modes.X86_64.stores_ok savedSlot sreg 6 s hb
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨wordAddr b savedSlot, 40⟩] s.mem s'.mem := by
+  obtain ⟨s', e', v', f', g', rd', wr'⟩ := Proof.Modes.X86_64.stores_ok savedSlot sreg 5 s hb
     (fun i hi => ⟨_, hw, by
       rw [wordAddr]; exact VG.Offset.contains_base b (by rw [savedSlot_eq, slots_eq]; omega_using [hi]) (by rw [savedSlot_eq]; omega_using [hi])⟩)
     (by rw [savedSlot_eq]; omega_using [])
@@ -235,9 +238,9 @@ theorem save_saved {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) �
 /-- The registers' restores read their slots. -/
 theorem restore_loads {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b)
     (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 6, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  obtain ⟨s', e', v', o', m', rd', wr'⟩ := Proof.Modes.X86_64.loads_ok savedSlot sreg 6 s hb
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 5, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 5, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain ⟨s', e', v', o', m', rd', wr'⟩ := Proof.Modes.X86_64.loads_ok savedSlot sreg 5 s hb
     (fun i _ => sreg_ne_sb i) (by decide)
     (fun i hi => ⟨_, List.mem_append_right _ hw, by
       rw [wordAddr]; exact VG.Offset.contains_base b (by rw [savedSlot_eq, slots_eq]; omega_using [hi]) (by rw [savedSlot_eq]; omega_using [hi])⟩)
@@ -269,7 +272,7 @@ rounds in the order of `d`. It leaves the working space's address in `sb`. -/
 theorem cryptBody_wp {s₀ : State} (hwr : (⟨s₀.gpr .rsi, 8 * slots⟩ : Region) ∈ s₀.wr)
     (fitB : (s₀.gpr .rsi).toNat + 8 * slots ≤ 2 ^ 64) (hR : (s₀.gpr .rdi).toNat = 18 ∨ (s₀.gpr .rdi).toNat = 24)
     {w : List (BitVec 64)} {d : Dir} (hr : ReadyAt d (s₀.gpr .rdi).toNat s₀.mem (s₀.gpr .rsi) w) :
-    WP isa cryptPrepared s₀ fun s' => (∀ i < 6, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa cryptPrepared s₀ fun s' => (∀ i < 5, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.gpr .rsp = s₀.gpr .rsp ∧ s'.gpr sb = s₀.gpr .rsi ∧
       ReadyAt d (s₀.gpr .rdi).toNat s'.mem (s₀.gpr .rsi) w ∧
       Frame [⟨s₀.gpr .rsi, 8 * keySlot⟩, ⟨wordAddr (s₀.gpr .rsi) endSlot, 8⟩,
@@ -532,19 +535,20 @@ theorem mask_byte {m m' : Mem} {B : Addr} {R R' : Nat} {w w' : List (BitVec 64)}
   rw [hm, hm]
 
 /-- The callee-saved registers, from those the body restores and `rsp`. -/
-theorem helperGpr_of {s s' : State} (h₁ : ∀ i < 6, s'.gpr (sreg i) = s.gpr (sreg i))
-    (h₂ : s'.gpr .rsp = s.gpr .rsp) (h₃ : s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64) :
+theorem helperGpr_of {s s' : State} (h₁ : ∀ i < 5, s'.gpr (sreg i) = s.gpr (sreg i))
+    (h₂ : s'.gpr .rsp = s.gpr .rsp) (hfp : s'.gpr .rbp = s.gpr .rbp)
+    (h₃ : s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64) :
     gprPreserved s s' := by
   refine ⟨fun r hr => ?_, h₃⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact h₁ 0 (by omega_using [])
-  · exact h₁ 1 (by omega_using [])
+  · exact hfp
   · exact h₂
+  · exact h₁ 1 (by omega_using [])
   · exact h₁ 2 (by omega_using [])
   · exact h₁ 3 (by omega_using [])
   · exact h₁ 4 (by omega_using [])
-  · exact h₁ 5 (by omega_using [])
 
 theorem crypt_correct (s : State) (hs : cryptX86_64.pre s) :
     ∃ t s', Exec isa cryptPrepared s t s' ∧ abiPreserved s s' ∧ cryptX86_64.post s s' := by
@@ -562,7 +566,7 @@ theorem crypt_correct (s : State) (hs : cryptX86_64.pre s) :
   have hF' : Frame [⟨s.gpr .rsi, 8 * keySlot⟩, ⟨wordAddr (s.gpr .rsi) endSlot, 8⟩,
       ⟨wordAddr (s.gpr .rsi) savedSlot, 8 * (tailSlot + 16 - savedSlot)⟩] s.mem s'.mem := hF
   refine ⟨t, s'.withRegions s.rd s.wr, he', abiPreserved_of_exec (c := cryptPrepared) (by lit_decide) he'
-    (helperGpr_of h₁ hrsp ?_), fun w d hw => ?_, fun i hi hout => ?_⟩
+    (helperGpr_of h₁ hrsp (Exec.fp (by lit_decide) he') ?_), fun w d hw => ?_, fun i hi hout => ?_⟩
   · refine hF'.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -740,14 +744,15 @@ theorem prepare_core (d : Dir) {s : State} {B p : Addr} {R : Nat} (hB : s.gpr sb
     rw [z₂, g₁ _ (by decide), hrsi, show (18 : BitVec 32).signExtend 64 = BitVec.ofNat 64 18 from rfl,
       VG.Offset.ofNat_sub_ofNat_beq (by omega_arith) (by decide)]
   obtain b₂ : s₂.gpr sb = B := by rw [g₂, g₁ _ (by decide), hB]
-  obtain hpre : KeyPre s₂ B p := ⟨b₂, by rw [wr₂, wr₁]; exact hw, fitB,
-    List.mem_append_left _ (by rw [rd₂, rd₁]; exact hin), hfit, hsep⟩
+  obtain hpre : KeyPre (parkState .xmm14 .r8 s₂) B p := ⟨b₂, (wr₂.trans wr₁).symm ▸ hw, fitB,
+    List.mem_append_left _ ((rd₂.trans rd₁).symm ▸ hin), hfit, hsep⟩
   obtain rdi₂ : s₂.gpr .rdi = p := by rw [g₂, g₁ _ (by decide), hp]
   obtain mk₂ : MasksOk s₂ := fun kv hkv => by
     show s₂.mem.readW (wordAddr (s₂.gpr sb) kv.1) 64 = kv.2
     rw [m₂, g₂]; exact v₁ kv hkv
   show WP isa (.seq (.block (setMasks layerMasks ++ ([.alu .cmp .rsi (.imm 18)] : List Instr)))
-    (.ite .e (.seq (keys d 3) (.block [.movImm64 .rdi 18])) (.seq (keys d 4) (.block [.movImm64 .rdi 24])))) s _
+    (Impl.Aes.X86_64.parked .xmm14 .r8 (.ite .e (.seq (keys d 3) (.block [.movImm64 .rdi 18]))
+      (.seq (keys d 4) (.block [.movImm64 .rdi 24]))))) s _
   refine WP.seq (WP.of_runBlock ⟨s₂, by rw [runBlock_append', e₁, Option.bind_some, e₂], ?_⟩)
   obtain ⟨g, hgR⟩ : ∃ g, R / 6 = g := ⟨_, rfl⟩
   obtain hg : g = 3 ∨ g = 4 := by omega_arith
@@ -758,24 +763,34 @@ theorem prepare_core (d : Dir) {s : State} {B p : Addr} {R : Nat} (hB : s.gpr sb
         s'.rd = s₃.rd ∧ s'.wr = s₃.wr := fun v hv s₃ k₃ => by
     obtain ⟨s₄, e₄, r₄, o₄, m₄, rd₄, wr₄⟩ := movImm_ok s₃ .rdi v
     exact WP.of_runBlock ⟨s₄, e₄, s₃, k₃, m₄, o₄, by rw [r₄, hv], rd₄, wr₄⟩
-  refine WP.mono (M := isa) (Q := fun s' => ∃ s₃, KeysPost s₂ B p g (permOf d g) s₃ ∧
+  obtain hite : WP isa (.ite .e (.seq (keys d 3) (.block [.movImm64 .rdi 18]))
+      (.seq (keys d 4) (.block [.movImm64 .rdi 24]))) (parkState .xmm14 .r8 s₂) fun s' => ∃ s₃, KeysPost s₂ B p g (permOf d g) s₃ ∧
         s'.mem = s₃.mem ∧ (∀ r, r ≠ .rdi → s'.gpr r = s₃.gpr r) ∧ s'.gpr .rdi = BitVec.ofNat 64 R ∧
-        s'.rd = s₃.rd ∧ s'.wr = s₃.wr) (WP.ite (decide (R = 18)) (by simp [X86_64.eval, hz]) (fun h => ?_) (fun h => ?_))
-    fun s₄ ⟨s₃, k₃, m₄, o₄, rdi₄, rd₄, wr₄⟩ => ?_
-  · obtain rfl : R = 18 := of_decide_eq_true h
-    obtain rfl : g = 3 := by omega_arith
-    exact WP.seq (WP.mono (keys_wp d (Or.inl rfl) hpre rdi₂ mk₂) fun s₃ ⟨k₃, _⟩ => hmov _ rfl s₃ k₃)
-  · have hR4 : R = 24 := by have := of_decide_eq_false h; omega_arith
-    subst hR4
-    obtain rfl : g = 4 := by omega_arith
-    exact WP.seq (WP.mono (keys_wp d (Or.inr rfl) hpre rdi₂ mk₂) fun s₃ ⟨k₃, _⟩ => hmov _ rfl s₃ k₃)
+        s'.rd = s₃.rd ∧ s'.wr = s₃.wr := by
+    refine WP.ite (decide (R = 18)) (by show s₂.zf = _; exact hz) (fun h => ?_) (fun h => ?_)
+    · obtain rfl : R = 18 := of_decide_eq_true h
+      obtain rfl : g = 3 := by omega_arith
+      exact WP.seq (WP.mono (keys_wp (s₀ := parkState .xmm14 .r8 s₂) d (Or.inl rfl) hpre rdi₂ mk₂) fun s₃ ⟨k₃, _⟩ =>
+        hmov _ rfl s₃ (k₃.of_eq rfl rfl rfl rfl))
+    · have hR4 : R = 24 := by have := of_decide_eq_false h; omega_arith
+      subst hR4
+      obtain rfl : g = 4 := by omega_arith
+      exact WP.seq (WP.mono (keys_wp (s₀ := parkState .xmm14 .r8 s₂) d (Or.inr rfl) hpre rdi₂ mk₂) fun s₃ ⟨k₃, _⟩ =>
+        hmov _ rfl s₃ (k₃.of_eq rfl rfl rfl rfl))
+  refine WP.mono (WP.parked (by cases d <;> decide +kernel) hite)
+    fun s₄ ⟨u, ⟨s₃, k₃, m₄, o₄, rdi₄, rd₄, wr₄⟩, hu⟩ => ?_
+  replace m₄ : s₄.mem = s₃.mem := by rw [hu]; exact m₄
+  replace o₄ : ∀ r, r ≠ .rdi → r ≠ .r8 → s₄.gpr r = s₃.gpr r := fun r h1 h2 => by
+    rw [hu, RegUpd.gpr_setReg_of_ne _ _ h2, o₄ r h1]
+  replace rdi₄ : s₄.gpr .rdi = BitVec.ofNat 64 R := by rw [hu, RegUpd.gpr_setReg_of_ne _ _ (by decide), rdi₄]
+  obtain r8₄ : s₄.gpr .r8 = s.gpr .r8 := by rw [hu, RegUpd.gpr_setReg_self, g₂, g₁ _ (by decide)]
   have b₃ : s₃.gpr sb = B := k₃.pre.base
   obtain keep : ∀ r, r ∉ sboxWrites → r ≠ kp → r ≠ .rdi → r ≠ t0 → s₄.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
-    rw [o₄ r h3, k₃.regs r h1 h2 h3, g₂, g₁ r h4]
+    rw [o₄ r h3 (fun h => h1 (by subst h; decide)), k₃.regs r h1 h2 h3, g₂, g₁ r h4]
   refine ⟨⟨by rw [m₄]; exact k₃.masks.at b₃, fun i hi => ?_⟩, rdi₄,
     by rw [keep sb (by decide) (by decide) (by decide) (by decide), hB],
     keep _ (by decide) (by decide) (by decide) (by decide),
-    keep _ (by decide) (by decide) (by decide) (by decide), keep _ (by decide) (by decide) (by decide) (by decide), ?_⟩
+    keep _ (by decide) (by decide) (by decide) (by decide), r8₄, ?_⟩
   · rw [hgR] at hi
     have := k₃.ent i hi
     rw [m₂] at this
@@ -1037,6 +1052,7 @@ def dirCoreSpec (d : Dir) : CoreSpec (dirCore d) where
     by simp only [dirCore]; decide⟩
   keyRegs_ok := by simp only [dirCore]; decide
   regs_ok := by simp only [dirCore, Modes.X86_64.regsOk]; decide
+  fp := by cases d <;> exact ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr _ hf := keyArgs_congr h hr hrd hwr hf
   ready_frame := ready_frame
   prepare_wp := prepare_wp d

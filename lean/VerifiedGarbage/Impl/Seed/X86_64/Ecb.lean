@@ -50,8 +50,10 @@ def cSlot : Nat := 77
 def dSlot : Nat := 85
 /-- The array of word `w` of the blocks: `L0`, `L1`, `R0`, `R1`. -/
 def arrSlot (w : Nat) : Nat := 93 + 8 * w
+/-- The callee-saved registers the code writes, and their slots: all but
+`rbp`, which keeps the caller's frame pointer. -/
 def savedRegs : List (Reg × Nat) :=
-  [(.rbx, 125), (.rbp, 126), (.r12, 127), (.r13, 128), (.r14, 129), (.r15, 130)]
+  [(.rbx, 125), (.r12, 126), (.r13, 127), (.r14, 128), (.r15, 129)]
 /-- The scratch buffer's size, in slots. -/
 def scratchSlots : Nat := 132
 
@@ -101,11 +103,15 @@ def keyStart : Direction → Nat
   | .encrypt => 0
   | .decrypt => 120
 
-/-- One round, with its key at `rdi`; advances `rdi` and counts down `r8`. -/
+/-- A round, from its key in `r11` and `r12`. -/
+def roundBody : List Instr :=
+  lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++ swapHalves
+
+/-- One round, with its key at `rdi`; advances `rdi` and counts down `r8`,
+which is in `xmm11` meanwhile (`G` writes it). -/
 def round (d : Direction) : List Instr :=
   ([.mov32 .r11 (.mem { base := .rdi, disp := 0 }), .mov32 .r12 (.mem { base := .rdi, disp := 4 })] : List Instr) ++
-  lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++
+  ([.xop (.movq .xmm11 .r8)] ++ roundBody ++ [.movqR .r8 .xmm11]) ++
   ([.alu .add .rdi (.imm (BitVec.ofInt 32 (keyStep d))), .alu .sub .r8 (.imm 1)] : List Instr)
 
 /-- Sixteen rounds, then the key pointer back to the first round's key. -/

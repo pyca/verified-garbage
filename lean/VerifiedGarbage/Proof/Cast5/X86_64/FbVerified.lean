@@ -444,6 +444,7 @@ def dirCoreSpec (up : Bool) : BlockSpec (dirCore up) where
     by simp only [dirCore, schedSlot]; decide⟩
   keyRegs_ok := by simp only [dirCore]; decide
   regs_ok := by simp only [dirCore, Modes.X86_64.regsOk]; decide
+  fp := by cases up <;> exact ⟨by lit_decide, by lit_decide⟩
   keyArgs_congr h hr hrd hwr hsy hf := keyArgs_congr h hr hrd hwr hsy hf
   ready_frame h hf hd hw hg := ready_frame h hf hd hw hg
   prepare_wp := prepare_wp
@@ -581,7 +582,7 @@ theorem noClobber {c : Prog isa} {r : Reg} (h : c.allInstrs (fun i => !Taint.clo
 /-- `store` counts `rcx` down by one. -/
 theorem store_rcx {s s' : State} {t : List Leak} (h : execBlock isa store s = some (s', t)) :
     s'.gpr .rcx = s.gpr .rcx - 1 := by
-  obtain ⟨u, _, _, h₁, h₂⟩ := execBlock_app_inv (a := [.bswap32 .rbp, .store32 (at_ .rdx 0) .rbp, .bswap32 .rbx,
+  obtain ⟨u, _, _, h₁, h₂⟩ := execBlock_app_inv (a := [.bswap32 .r15, .store32 (at_ .rdx 0) .r15, .bswap32 .rbx,
     .store32 (at_ .rdx 4) .rbx, .alu .add .rdx (imm 8)]) (b := [.alu .sub .rcx (imm 1)]) h
   rw [← execBlock_gpr (r := .rcx) (by decide) h₁]
   simp only [execBlock, isa, exec, execAlu, readSrc, imm, Option.bind_some, Option.map_some, Option.some.injEq,

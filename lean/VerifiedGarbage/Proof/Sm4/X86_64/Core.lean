@@ -304,12 +304,12 @@ theorem sbox_check :
 def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, t0, t1]
 
 theorem sbox_writes_rest :
-    [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all
+    [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all
       (fun r => Impl.Sm4.X86_64.sboxCode.all fun i => i.dst != some r) = true := by
   decide +kernel
 
 theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) :
-    r ∈ [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9] := by
+    r ∈ [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9] := by
   revert hr; cases r <;> decide
 
 theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) :
@@ -532,7 +532,7 @@ theorem round_ok (l : Lin) {a b c d : Nat} (ha : a < 4)
       (linPostG 12 (qOuts (preG a b c d)) [] (keyMaskSlots ++ stateSlots) preEnv) = true)
     (hlin : check (lanes 64 12) linCfg (linExt 40) (lin l a) linEnv
       (linPostG 12 [] (linOuts l a) (linKeep a) linEnv) = true)
-    (hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r =>
+    (hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r =>
       (preX a b c d ++ lin l a).all fun i => i.dst != some r) = true)
     {s : State} (hok : Ok layerCfg s) (hm : MasksOk s) {X : Nat → Nat → Spec.Sm4.Word} {k : Spec.Sm4.Word}
     (hX : StRel s X) (hK : WordRel (fun j => keyW s (8 * a + j)) fun _ => k)
@@ -821,7 +821,7 @@ theorem round_step (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : 
       (linPostG 12 (qOuts (preG a b c d)) [] (keyMaskSlots ++ stateSlots) preEnv) = true)
     (hlin : check (lanes 64 12) linCfg (linExt 40) (lin l a) linEnv
       (linPostG 12 [] (linOuts l a) (linKeep a) linEnv) = true)
-    (hall : ([Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all fun r =>
+    (hall : ([Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all fun r =>
       (preX a b c d ++ lin l a).all fun i => i.dst != some r) = true)
     (hk : AtEntry s (s₀.gpr sb) m) (hm : m + 4 ≤ 32) {X : Nat → Nat → Spec.Sm4.Word} (hX : StRel s X) :
     WP isa (roundP l a a b c d) s fun s' => Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧

@@ -153,14 +153,14 @@ theorem ctrSetup_eq (c : Core) (r : CtrRegs) : c.ctrSetup r =
       (([.store (at_ r.ctr 8) .rbx] : List Instr) ++ ([.store (at_ r.ctr 0) .rax] : List Instr)))))))))) := rfl
 
 theorem ctrEntry_eq (c : Core) (r : CtrRegs) : c.ctrEntry r =
-    ([movR sb r.scr] : List Instr) ++ ((List.range 6).map fun i => st (c.slots + i) (Core.savedRegs.getD i .rbx)) :=
+    ([movR sb r.scr] : List Instr) ++ ((List.range 5).map fun i => st (c.slots + i) (Core.savedRegs.getD i .rbx)) :=
   rfl
 
 /-- The registers of a mode's arguments: none of them `sb`, `rax` or `rbx`. -/
 structure RegsOk (r : CtrRegs) : Prop where
   ctr : r.ctr ≠ sb ∧ r.ctr ≠ .rax ∧ r.ctr ≠ .rbx
   data : r.data ≠ sb ∧ r.data ≠ .rax ∧ r.data ≠ .rbx
-  n : r.n ≠ sb ∧ r.n ≠ .rax ∧ r.n ≠ .rbx
+  n : r.n ≠ sb ∧ r.n ≠ .rax ∧ r.n ≠ .rbx ∧ r.n ≠ .rbp
 
 variable {c : Core}
 
@@ -169,7 +169,7 @@ theorem setup_ok (hL : Layout c) {r : CtrRegs} (hr : RegsOk r) (s : State) {B P 
     (hB : s.gpr r.scr = B) (hs : ScrIn s B c.ctrSlots) (hP : s.gpr r.ctr = P) (hwP : (⟨P, 16⟩ : Region) ∈ s.wr)
     (hsep : Region.Disjoint ⟨P, 16⟩ ⟨B, 8 * c.ctrSlots⟩) :
     ∃ s', runBlock isa (c.ctrEntry r ++ c.ctrSetup r) s = some s' ∧ s'.gpr sb = B ∧
-      (∀ i < 6, s'.mem.readW (wordAddr B (c.slots + i)) 64 = s.gpr (Core.savedRegs.getD i .rbx)) ∧
+      (∀ i < 5, s'.mem.readW (wordAddr B (c.slots + i)) 64 = s.gpr (Core.savedRegs.getD i .rbx)) ∧
       s'.mem.readW (wordAddr B c.hiSlot) 64 = hiOf (ctrVal s.mem P) ∧
       s'.mem.readW (wordAddr B c.loSlot) 64 = loOf (ctrVal s.mem P) ∧
       bytesAt s'.mem P 16 = Spec.Ctr.ofNat (ctrVal s.mem P + (s.gpr r.n).toNat) 16 ∧
@@ -186,7 +186,7 @@ theorem setup_ok (hL : Layout c) {r : CtrRegs} (hr : RegsOk r) (s : State) {B P 
   obtain b₁' : s₁.gpr sb = B := by rw [b₁, hB]
   have keep₁ : ∀ x, x ≠ sb → s₁.gpr x = s.gpr x := o₁
   -- The callee-saved registers.
-  obtain ⟨s₂, e₂, v₂, f₂, g₂, rd₂, wr₂⟩ := stores_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 6 s₁ b₁'
+  obtain ⟨s₂, e₂, v₂, f₂, g₂, rd₂, wr₂⟩ := stores_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 5 s₁ b₁'
     (fun i hi => by rw [wr₁]; exact sl _ (by omega_arith) (by simp only [Core.ctrSlots]; omega_arith))
     (by omega_arith)
   let s₄ := s₂
@@ -244,7 +244,7 @@ theorem setup_ok (hL : Layout c) {r : CtrRegs} (hr : RegsOk r) (s : State) {B P 
     (by rw [wr₉, wr₈']; exact sl _ (by simp only [Core.loSlot]; omega_arith) hLo)
   let N := (s.gpr r.n).toNat
   obtain n₁₀ : s₁₀.gpr r.n = BitVec.ofNat 64 N := by
-    rw [g₁₀, g₉, g₈ _ hr.n.2.1 hr.n.2.2, keep₄ _ hr.n.1]; simp [N]
+    rw [g₁₀, g₉, g₈ _ hr.n.2.1 hr.n.2.2.1, keep₄ _ hr.n.1]; simp [N]
   obtain ⟨s₁₁, e₁₁, h₁₁, l₁₁, o₁₁, m₁₁, rd₁₁, wr₁₁⟩ := addN_ok s₁₀ r.n (V := V) (N := N) (s.gpr r.n).isLt
     (by rw [g₁₀, g₉, rax₈]) (by rw [g₁₀, g₉, rbx₈]) n₁₀
   obtain ⟨s₁₂, e₁₂, r₁₂, o₁₂, m₁₂, rd₁₂, wr₁₂⟩ := bswap_ok s₁₁ .rax
@@ -280,7 +280,7 @@ theorem setup_ok (hL : Layout c) {r : CtrRegs} (hr : RegsOk r) (s : State) {B P 
   obtain mem10 : ∀ k, c.slots ≤ k → k < c.ctrSlots → k ≠ c.hiSlot → k ≠ c.loSlot →
       s₁₀.mem.readW (wordAddr B k) 64 = s₄.mem.readW (wordAddr B k) 64 := fun k h1 h2 hh hl => by
     rw [mem₁₀, readW_slot_write _ (b8 k h2) (b8 _ hLo), ite_eq_right hl, readW_slot_write _ (b8 k h2) (b8 _ hH), ite_eq_right hh]
-  obtain hsv : ∀ i < 6, Core.savedRegs.getD i .rbx ≠ sb := by decide
+  obtain hsv : ∀ i < 5, Core.savedRegs.getD i .rbx ≠ sb := by decide
   refine ⟨s₁₅, ?_, ?_, fun i hi => ?_, ?_, ?_, ?_, ?_, fun x h1 h2 h3 => ?_,
     by rw [rd₁₅, rd₁₄, rd₁₃, rd₁₂, rd₁₁, rd₁₀, rd₉, rd₈'], by rw [wr₁₅, wr₁₄, wr₁₃']⟩
   · rw [runBlock_app, ctrEntry_eq, runBlock_app, e₁, Option.bind_some, e₂, Option.bind_some, ctrSetup_eq,

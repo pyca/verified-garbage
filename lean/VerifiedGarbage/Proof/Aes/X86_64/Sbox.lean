@@ -40,7 +40,7 @@ theorem sbox_check : check (table 64 256) sboxCfg (fun _ => none) sboxCode sboxE
 def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, t0, t1]
 
 theorem sbox_writes_rest :
-    [Reg.rdx, .rsp, .rsi, .rdi, .r8, .r9].all (fun r => sboxCode.all fun i => i.dst != some r) = true := by
+    [Reg.rdx, .rbp, .rsp, .rsi, .rdi, .r9].all (fun r => sboxCode.all fun i => i.dst != some r) = true := by
   decide +kernel
 
 theorem sbox_writes (r : Reg) (hr : r ∉ sboxWrites) : (sboxCode.all fun i => i.dst != some r) = true :=

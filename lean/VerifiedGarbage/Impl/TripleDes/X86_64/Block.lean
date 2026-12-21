@@ -12,7 +12,8 @@ formed with fixed shifts and XORs with the round key, passed through Boolean
 circuits, and XORed directly into their P-permuted destinations. The three
 passes share IP and FP, and one loop runs them, with the pass's first key
 and its step chosen by the passes left. Round counters and key addresses
-are public. Scratch slots 0–5 save callee-saved registers, 6 saves the
+are public. Scratch slots 0–5 save callee-saved registers and the data
+pointer (`rsi`, a temporary in between), 6 saves the
 schedule pointer, 7 holds the round counter, 8–55 are the S-box's fixed
 spills, 56 holds the key step (8 or −8) and 57 the passes left.
 -/
@@ -24,7 +25,8 @@ namespace VG.Impl.TripleDes.X86_64
 open VG.X86_64
 open VG.Spec.TripleDes (Direction)
 
-def savedRegs : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+/-- `rbp` stays the caller's frame pointer throughout. -/
+def savedRegs : List Reg := [.rbx, .rsi, .r12, .r13, .r14, .r15]
 
 def blockSave : List Instr :=
   (savedRegs.zipIdx.map fun (r, i) => .store (memOp .rdx (8 * i)) r) ++
@@ -36,7 +38,7 @@ def blockRestore : List Instr :=
 
 def blockLoad : List Instr :=
   ([.mov .rax (.mem (memOp .rsi 0)), .bswap .rax] : List Instr) ++
-    permuteCode Spec.TripleDes.ip 64 .rbx .rax .rbp ++
+    permuteCode Spec.TripleDes.ip 64 .rbx .rax .r8 ++
     [rr .r12 .rbx, .shift .shr .r12 32, .mov32 .r13 (.reg .rbx)]
 
 /-- Six inputs, least significant first, for public S-box number `i`.
@@ -46,8 +48,8 @@ def sboxInputs (i : Nat) : List Instr :=
   ([.mov .rbx (.mem (memOp .rdi 0))] : List Instr) ++ (List.range 6).flatMap fun j =>
     let k := 6 * i + 5 - j
     [rr (q j) .r13] ++ shr (q j) (32 - Spec.TripleDes.expansion.getD k 1) ++
-      [rr .rbp .rbx] ++ shr .rbp (47 - k) ++
-      ([.alu .xor (q j) (.reg .rbp), .alu .and (q j) (.imm 1)] : List Instr)
+      [rr .rsi .rbx] ++ shr .rsi (47 - k) ++
+      ([.alu .xor (q j) (.reg .rsi), .alu .and (q j) (.imm 1)] : List Instr)
 
 /-- Deposit each output's low bit directly into its destination in L.
 The P table contains all 32 positions, so each destination is unique. -/
@@ -110,7 +112,7 @@ def pass (direction : Direction) : Prog isa :=
 
 def blockStore : List Instr :=
   [rr .rax .r12, .shift .ror .rax 32, .alu .xor .rax (.reg .r13)] ++
-    permuteCode Spec.TripleDes.fp 64 .rbx .rax .rbp ++
+    permuteCode Spec.TripleDes.fp 64 .rbx .rax .r8 ++
     ([.bswap .rbx, rr .rax .rbx] : List Instr)
 
 def blockBody (direction : Direction) : Prog isa :=

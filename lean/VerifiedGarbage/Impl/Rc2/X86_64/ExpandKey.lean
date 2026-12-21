@@ -15,7 +15,7 @@ namespace VG.Impl.Rc2.X86_64
 
 open VG.X86_64
 
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+def saved : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
 def save (base : Reg) (offset : Nat) : List Instr :=
   saved.zipIdx |>.map fun (r, i) => .store (memOp base (offset + 8 * i)) r
@@ -48,7 +48,7 @@ def reduceKey : List Instr :=
 
 def descendKey : List Instr :=
   ([.alu .sub .rbx (.imm 1), .movzx8 .rax (indexed .r14 .rbx 1), rr .r9 .rbx,
-   .alu .add .r9 (.reg .rbp), .movzx8 .rcx (indexed .r14 .r9), .alu .xor .rax (.reg .rcx)] : List Instr) ++
+   .alu .add .r9 (.reg .rdi), .movzx8 .rcx (indexed .r14 .r9), .alu .xor .rax (.reg .rcx)] : List Instr) ++
     Sse2.piLookup ++ ([.store8 (indexed .r14 .rbx) .rax, .alu .cmp .rbx (.imm 0)] : List Instr)
 
 def expandCopyFill : Prog isa :=
@@ -57,8 +57,8 @@ def expandCopyFill : Prog isa :=
       (.ite .ne (.loop (.block fillKey) .ne) (.block [])))
 
 def expandReduce : Prog isa :=
-  .seq (.block [rr .rbp .r15, .alu .add .rbp (.imm 7), .shift .shr .rbp 3,
-      imm .rbx 128, .alu .sub .rbx (.reg .rbp)])
+  .seq (.block [rr .rdi .r15, .alu .add .rdi (.imm 7), .shift .shr .rdi 3,
+      imm .rbx 128, .alu .sub .rbx (.reg .rdi)])
     (.seq maskCode
       (.seq (.block reduceKey)
         (.seq (.block [.alu .cmp .rbx (.imm 0)])

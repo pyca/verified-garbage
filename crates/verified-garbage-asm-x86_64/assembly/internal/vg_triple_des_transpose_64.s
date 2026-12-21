@@ -13,7 +13,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+192]
 	mov rsi, QWORD PTR [rcx+256]
 	mov rdi, QWORD PTR [rcx+320]
-	mov rbp, QWORD PTR [rcx+384]
+	mov r11, QWORD PTR [rcx+384]
 	mov r8, QWORD PTR [rcx+448]
 	mov r9, QWORD PTR [rcx+512]
 	mov r10, rax
@@ -25,9 +25,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -65,13 +65,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -88,9 +88,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -105,7 +105,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+192], rdx
 	mov QWORD PTR [rcx+256], rsi
 	mov QWORD PTR [rcx+320], rdi
-	mov QWORD PTR [rcx+384], rbp
+	mov QWORD PTR [rcx+384], r11
 	mov QWORD PTR [rcx+448], r8
 	mov QWORD PTR [rcx+512], r9
 	mov rax, QWORD PTR [rcx+72]
@@ -113,7 +113,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+200]
 	mov rsi, QWORD PTR [rcx+264]
 	mov rdi, QWORD PTR [rcx+328]
-	mov rbp, QWORD PTR [rcx+392]
+	mov r11, QWORD PTR [rcx+392]
 	mov r8, QWORD PTR [rcx+456]
 	mov r9, QWORD PTR [rcx+520]
 	mov r10, rax
@@ -125,9 +125,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -165,13 +165,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -188,9 +188,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -205,7 +205,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+200], rdx
 	mov QWORD PTR [rcx+264], rsi
 	mov QWORD PTR [rcx+328], rdi
-	mov QWORD PTR [rcx+392], rbp
+	mov QWORD PTR [rcx+392], r11
 	mov QWORD PTR [rcx+456], r8
 	mov QWORD PTR [rcx+520], r9
 	mov rax, QWORD PTR [rcx+80]
@@ -213,7 +213,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+208]
 	mov rsi, QWORD PTR [rcx+272]
 	mov rdi, QWORD PTR [rcx+336]
-	mov rbp, QWORD PTR [rcx+400]
+	mov r11, QWORD PTR [rcx+400]
 	mov r8, QWORD PTR [rcx+464]
 	mov r9, QWORD PTR [rcx+528]
 	mov r10, rax
@@ -225,9 +225,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -265,13 +265,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -288,9 +288,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -305,7 +305,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+208], rdx
 	mov QWORD PTR [rcx+272], rsi
 	mov QWORD PTR [rcx+336], rdi
-	mov QWORD PTR [rcx+400], rbp
+	mov QWORD PTR [rcx+400], r11
 	mov QWORD PTR [rcx+464], r8
 	mov QWORD PTR [rcx+528], r9
 	mov rax, QWORD PTR [rcx+88]
@@ -313,7 +313,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+216]
 	mov rsi, QWORD PTR [rcx+280]
 	mov rdi, QWORD PTR [rcx+344]
-	mov rbp, QWORD PTR [rcx+408]
+	mov r11, QWORD PTR [rcx+408]
 	mov r8, QWORD PTR [rcx+472]
 	mov r9, QWORD PTR [rcx+536]
 	mov r10, rax
@@ -325,9 +325,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -365,13 +365,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -388,9 +388,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -405,7 +405,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+216], rdx
 	mov QWORD PTR [rcx+280], rsi
 	mov QWORD PTR [rcx+344], rdi
-	mov QWORD PTR [rcx+408], rbp
+	mov QWORD PTR [rcx+408], r11
 	mov QWORD PTR [rcx+472], r8
 	mov QWORD PTR [rcx+536], r9
 	mov rax, QWORD PTR [rcx+96]
@@ -413,7 +413,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+224]
 	mov rsi, QWORD PTR [rcx+288]
 	mov rdi, QWORD PTR [rcx+352]
-	mov rbp, QWORD PTR [rcx+416]
+	mov r11, QWORD PTR [rcx+416]
 	mov r8, QWORD PTR [rcx+480]
 	mov r9, QWORD PTR [rcx+544]
 	mov r10, rax
@@ -425,9 +425,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -465,13 +465,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -488,9 +488,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -505,7 +505,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+224], rdx
 	mov QWORD PTR [rcx+288], rsi
 	mov QWORD PTR [rcx+352], rdi
-	mov QWORD PTR [rcx+416], rbp
+	mov QWORD PTR [rcx+416], r11
 	mov QWORD PTR [rcx+480], r8
 	mov QWORD PTR [rcx+544], r9
 	mov rax, QWORD PTR [rcx+104]
@@ -513,7 +513,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+232]
 	mov rsi, QWORD PTR [rcx+296]
 	mov rdi, QWORD PTR [rcx+360]
-	mov rbp, QWORD PTR [rcx+424]
+	mov r11, QWORD PTR [rcx+424]
 	mov r8, QWORD PTR [rcx+488]
 	mov r9, QWORD PTR [rcx+552]
 	mov r10, rax
@@ -525,9 +525,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -565,13 +565,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -588,9 +588,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -605,7 +605,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+232], rdx
 	mov QWORD PTR [rcx+296], rsi
 	mov QWORD PTR [rcx+360], rdi
-	mov QWORD PTR [rcx+424], rbp
+	mov QWORD PTR [rcx+424], r11
 	mov QWORD PTR [rcx+488], r8
 	mov QWORD PTR [rcx+552], r9
 	mov rax, QWORD PTR [rcx+112]
@@ -613,7 +613,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+240]
 	mov rsi, QWORD PTR [rcx+304]
 	mov rdi, QWORD PTR [rcx+368]
-	mov rbp, QWORD PTR [rcx+432]
+	mov r11, QWORD PTR [rcx+432]
 	mov r8, QWORD PTR [rcx+496]
 	mov r9, QWORD PTR [rcx+560]
 	mov r10, rax
@@ -625,9 +625,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -665,13 +665,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -688,9 +688,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -705,7 +705,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+240], rdx
 	mov QWORD PTR [rcx+304], rsi
 	mov QWORD PTR [rcx+368], rdi
-	mov QWORD PTR [rcx+432], rbp
+	mov QWORD PTR [rcx+432], r11
 	mov QWORD PTR [rcx+496], r8
 	mov QWORD PTR [rcx+560], r9
 	mov rax, QWORD PTR [rcx+120]
@@ -713,7 +713,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+248]
 	mov rsi, QWORD PTR [rcx+312]
 	mov rdi, QWORD PTR [rcx+376]
-	mov rbp, QWORD PTR [rcx+440]
+	mov r11, QWORD PTR [rcx+440]
 	mov r8, QWORD PTR [rcx+504]
 	mov r9, QWORD PTR [rcx+568]
 	mov r10, rax
@@ -725,9 +725,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 32
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 32
 	xor rbx, r10
 	mov r10, rdx
@@ -765,13 +765,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 48
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 16
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 48
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 8
 	xor r10, rbx
@@ -788,9 +788,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 8
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 56
 	xor rdi, r10
 	mov r10, r8
@@ -805,7 +805,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+248], rdx
 	mov QWORD PTR [rcx+312], rsi
 	mov QWORD PTR [rcx+376], rdi
-	mov QWORD PTR [rcx+440], rbp
+	mov QWORD PTR [rcx+440], r11
 	mov QWORD PTR [rcx+504], r8
 	mov QWORD PTR [rcx+568], r9
 	movabs r13, 1085102592571150095
@@ -816,7 +816,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+80]
 	mov rsi, QWORD PTR [rcx+88]
 	mov rdi, QWORD PTR [rcx+96]
-	mov rbp, QWORD PTR [rcx+104]
+	mov r11, QWORD PTR [rcx+104]
 	mov r8, QWORD PTR [rcx+112]
 	mov r9, QWORD PTR [rcx+120]
 	mov r10, rax
@@ -828,9 +828,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -868,13 +868,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -891,9 +891,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -908,7 +908,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+80], rdx
 	mov QWORD PTR [rcx+88], rsi
 	mov QWORD PTR [rcx+96], rdi
-	mov QWORD PTR [rcx+104], rbp
+	mov QWORD PTR [rcx+104], r11
 	mov QWORD PTR [rcx+112], r8
 	mov QWORD PTR [rcx+120], r9
 	mov rax, QWORD PTR [rcx+128]
@@ -916,7 +916,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+144]
 	mov rsi, QWORD PTR [rcx+152]
 	mov rdi, QWORD PTR [rcx+160]
-	mov rbp, QWORD PTR [rcx+168]
+	mov r11, QWORD PTR [rcx+168]
 	mov r8, QWORD PTR [rcx+176]
 	mov r9, QWORD PTR [rcx+184]
 	mov r10, rax
@@ -928,9 +928,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -968,13 +968,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -991,9 +991,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1008,7 +1008,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+144], rdx
 	mov QWORD PTR [rcx+152], rsi
 	mov QWORD PTR [rcx+160], rdi
-	mov QWORD PTR [rcx+168], rbp
+	mov QWORD PTR [rcx+168], r11
 	mov QWORD PTR [rcx+176], r8
 	mov QWORD PTR [rcx+184], r9
 	mov rax, QWORD PTR [rcx+192]
@@ -1016,7 +1016,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+208]
 	mov rsi, QWORD PTR [rcx+216]
 	mov rdi, QWORD PTR [rcx+224]
-	mov rbp, QWORD PTR [rcx+232]
+	mov r11, QWORD PTR [rcx+232]
 	mov r8, QWORD PTR [rcx+240]
 	mov r9, QWORD PTR [rcx+248]
 	mov r10, rax
@@ -1028,9 +1028,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -1068,13 +1068,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -1091,9 +1091,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1108,7 +1108,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+208], rdx
 	mov QWORD PTR [rcx+216], rsi
 	mov QWORD PTR [rcx+224], rdi
-	mov QWORD PTR [rcx+232], rbp
+	mov QWORD PTR [rcx+232], r11
 	mov QWORD PTR [rcx+240], r8
 	mov QWORD PTR [rcx+248], r9
 	mov rax, QWORD PTR [rcx+256]
@@ -1116,7 +1116,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+272]
 	mov rsi, QWORD PTR [rcx+280]
 	mov rdi, QWORD PTR [rcx+288]
-	mov rbp, QWORD PTR [rcx+296]
+	mov r11, QWORD PTR [rcx+296]
 	mov r8, QWORD PTR [rcx+304]
 	mov r9, QWORD PTR [rcx+312]
 	mov r10, rax
@@ -1128,9 +1128,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -1168,13 +1168,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -1191,9 +1191,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1208,7 +1208,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+272], rdx
 	mov QWORD PTR [rcx+280], rsi
 	mov QWORD PTR [rcx+288], rdi
-	mov QWORD PTR [rcx+296], rbp
+	mov QWORD PTR [rcx+296], r11
 	mov QWORD PTR [rcx+304], r8
 	mov QWORD PTR [rcx+312], r9
 	mov rax, QWORD PTR [rcx+320]
@@ -1216,7 +1216,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+336]
 	mov rsi, QWORD PTR [rcx+344]
 	mov rdi, QWORD PTR [rcx+352]
-	mov rbp, QWORD PTR [rcx+360]
+	mov r11, QWORD PTR [rcx+360]
 	mov r8, QWORD PTR [rcx+368]
 	mov r9, QWORD PTR [rcx+376]
 	mov r10, rax
@@ -1228,9 +1228,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -1268,13 +1268,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -1291,9 +1291,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1308,7 +1308,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+336], rdx
 	mov QWORD PTR [rcx+344], rsi
 	mov QWORD PTR [rcx+352], rdi
-	mov QWORD PTR [rcx+360], rbp
+	mov QWORD PTR [rcx+360], r11
 	mov QWORD PTR [rcx+368], r8
 	mov QWORD PTR [rcx+376], r9
 	mov rax, QWORD PTR [rcx+384]
@@ -1316,7 +1316,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+400]
 	mov rsi, QWORD PTR [rcx+408]
 	mov rdi, QWORD PTR [rcx+416]
-	mov rbp, QWORD PTR [rcx+424]
+	mov r11, QWORD PTR [rcx+424]
 	mov r8, QWORD PTR [rcx+432]
 	mov r9, QWORD PTR [rcx+440]
 	mov r10, rax
@@ -1328,9 +1328,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -1368,13 +1368,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -1391,9 +1391,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1408,7 +1408,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+400], rdx
 	mov QWORD PTR [rcx+408], rsi
 	mov QWORD PTR [rcx+416], rdi
-	mov QWORD PTR [rcx+424], rbp
+	mov QWORD PTR [rcx+424], r11
 	mov QWORD PTR [rcx+432], r8
 	mov QWORD PTR [rcx+440], r9
 	mov rax, QWORD PTR [rcx+448]
@@ -1416,7 +1416,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+464]
 	mov rsi, QWORD PTR [rcx+472]
 	mov rdi, QWORD PTR [rcx+480]
-	mov rbp, QWORD PTR [rcx+488]
+	mov r11, QWORD PTR [rcx+488]
 	mov r8, QWORD PTR [rcx+496]
 	mov r9, QWORD PTR [rcx+504]
 	mov r10, rax
@@ -1428,9 +1428,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -1468,13 +1468,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -1491,9 +1491,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1508,7 +1508,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+464], rdx
 	mov QWORD PTR [rcx+472], rsi
 	mov QWORD PTR [rcx+480], rdi
-	mov QWORD PTR [rcx+488], rbp
+	mov QWORD PTR [rcx+488], r11
 	mov QWORD PTR [rcx+496], r8
 	mov QWORD PTR [rcx+504], r9
 	mov rax, QWORD PTR [rcx+512]
@@ -1516,7 +1516,7 @@ vg_triple_des_transpose_64:
 	mov rdx, QWORD PTR [rcx+528]
 	mov rsi, QWORD PTR [rcx+536]
 	mov rdi, QWORD PTR [rcx+544]
-	mov rbp, QWORD PTR [rcx+552]
+	mov r11, QWORD PTR [rcx+552]
 	mov r8, QWORD PTR [rcx+560]
 	mov r9, QWORD PTR [rcx+568]
 	mov r10, rax
@@ -1528,9 +1528,9 @@ vg_triple_des_transpose_64:
 	xor rax, r10
 	mov r10, rbx
 	shr r10, 4
-	xor r10, rbp
+	xor r10, r11
 	and r10, r13
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 60
 	xor rbx, r10
 	mov r10, rdx
@@ -1568,13 +1568,13 @@ vg_triple_des_transpose_64:
 	xor r8, r10
 	ror r10, 62
 	xor rdi, r10
-	mov r10, rbp
+	mov r10, r11
 	shr r10, 2
 	xor r10, r9
 	and r10, r14
 	xor r9, r10
 	ror r10, 62
-	xor rbp, r10
+	xor r11, r10
 	mov r10, rax
 	shr r10, 1
 	xor r10, rbx
@@ -1591,9 +1591,9 @@ vg_triple_des_transpose_64:
 	xor rdx, r10
 	mov r10, rdi
 	shr r10, 1
-	xor r10, rbp
+	xor r10, r11
 	and r10, r15
-	xor rbp, r10
+	xor r11, r10
 	ror r10, 63
 	xor rdi, r10
 	mov r10, r8
@@ -1608,7 +1608,7 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+528], rdx
 	mov QWORD PTR [rcx+536], rsi
 	mov QWORD PTR [rcx+544], rdi
-	mov QWORD PTR [rcx+552], rbp
+	mov QWORD PTR [rcx+552], r11
 	mov QWORD PTR [rcx+560], r8
 	mov QWORD PTR [rcx+568], r9
 	ret

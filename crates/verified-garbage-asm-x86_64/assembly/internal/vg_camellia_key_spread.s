@@ -7,7 +7,7 @@
 vg_camellia_key_spread:
 	mov rbx, rax
 	mov rcx, rax
-	mov rbp, rax
+	mov r8, rax
 	mov r10, rax
 	mov r11, rax
 	mov r12, rax
@@ -43,13 +43,13 @@ vg_camellia_key_spread:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -99,13 +99,13 @@ vg_camellia_key_spread:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -155,13 +155,13 @@ vg_camellia_key_spread:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -171,9 +171,9 @@ vg_camellia_key_spread:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -199,9 +199,9 @@ vg_camellia_key_spread:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10

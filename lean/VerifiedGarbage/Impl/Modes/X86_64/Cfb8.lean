@@ -37,12 +37,12 @@ variable (c : Core)
 /-- The output's first byte XORed into the byte at `dataReg`; the
 ciphertext byte is left in `rax`. -/
 def cfb8Xor (enc : Bool) : List Instr :=
-  [.movzx8 .rax (at_ c.dataReg 0), .movzx8 .rbp (at_ sb (8 * c.buf)),
-    if enc then .alu .xor .rax (.reg .rbp) else .alu .xor .rbp (.reg .rax),
-    .store8 (at_ c.dataReg 0) (if enc then .rax else .rbp)]
+  [.movzx8 .rax (at_ c.dataReg 0), .movzx8 .r11 (at_ sb (8 * c.buf)),
+    if enc then .alu .xor .rax (.reg .r11) else .alu .xor .r11 (.reg .rax),
+    .store8 (at_ c.dataReg 0) (if enc then .rax else .r11)]
 
-/-- Byte `i + 1` of the input block at `rcx` to byte `i`, through `rbp`. -/
-def shiftByte (i : Nat) : List Instr := [.movzx8 .rbp (at_ .rcx (i + 1)), .store8 (at_ .rcx i) .rbp]
+/-- Byte `i + 1` of the input block at `rcx` to byte `i`, through `r11`. -/
+def shiftByte (i : Nat) : List Instr := [.movzx8 .r11 (at_ .rcx (i + 1)), .store8 (at_ .rcx i) .r11]
 
 /-- The input block, at the IV (whose address is in `rcx`), shifted left by a
 byte, with `al` shifted in. -/

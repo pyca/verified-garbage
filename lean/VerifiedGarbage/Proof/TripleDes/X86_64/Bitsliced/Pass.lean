@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 public import VerifiedGarbage.Proof.TripleDes.Bitslice.Pass
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -34,7 +36,7 @@ Untrusted. The kernel checks each allocated circuit on all 64 inputs, and
 the truth-table evaluator lifts that check to every bit position of
 arbitrary 64-bit words, as for the scalar code (`../Sbox.lean`). The
 circuits spill to the scratch buffer (`[rcx + 8k]`, `k < spills`) and leave
-`rcx`, `rsp` and `r15` (the round key) alone.
+`rcx` and `rsp` alone; the round key, in `r15`, is kept in `xmm0` around them.
 -/
 
 @[expose] public section
@@ -74,8 +76,7 @@ theorem sboxLiteral_eq : ∀ j < 8, sboxLiteral j = .block (sboxCode j)
   | 7, _ => sbox7.lit_eq.symm
   | n + 8, h => by omega
 
-theorem sbox_preserves : ∀ j < 8,
-    (instrs (sboxLiteral j)).all (fun op => op.dst != some .r15) = true := by
+theorem sbox_keeps : ∀ j < 8, (instrs (sboxLiteral j)).all (keepsXI .xmm0) = true := by
   lit_decide
 
 /-- Bit `p` of each input register, as the S-box's input. -/
@@ -87,13 +88,13 @@ theorem inputAt_bit (s : State) (p k : Nat) (hk : k < 6) :
   simp only [inputAt, BitVec.testBit_toNat, getLsbD_ofBits, hk, decide_true, Bool.true_and]
 
 /-- Every S-box output bit, for arbitrary input words and spill slots. Only
-the spill slots change in memory, and `rcx`, `rsp` and `r15` are left alone. -/
+the spill slots change in memory, and `rcx` and `rsp` are left alone. -/
 theorem sbox_ok (j : Nat) (hj : j < 8) {s : State} (hok : Ok sboxCfg s) :
     ∃ s', runBlock isa (sboxCode j) s = some s' ∧
       (∀ i < 4, ∀ p < 64, (s'.gpr (outReg i)).getLsbD p =
         (Spec.TripleDes.sBox j (inputAt s p)).getLsbD i) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.gpr .rcx = s.gpr .rcx ∧ s'.gpr .rsp = s.gpr .rsp ∧
-      s'.gpr .r15 = s.gpr .r15 ∧ Frame [slotRegion sboxCfg s] s.mem s'.mem := by
+      Frame [slotRegion sboxCfg s] s.mem s'.mem := by
   have codeEq : instrs (sboxLiteral j) = sboxCode j := by rw [sboxLiteral_eq j hj]; rfl
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ (sbox_check j hj)
   rw [codeEq] at he
@@ -117,10 +118,7 @@ theorem sbox_ok (j : Nat) (hj : j < 8) {s : State} (hok : Ok sboxCfg s) :
     simp only [TableRel, inputTable, testBit_tableOf, hc, decide_true, Bool.true_and,
       inputAt_bit s p k hk6]
   obtain ⟨s', hs', p₀⟩ := key 0 (by decide)
-  refine ⟨s', hs', fun i hi p hp => ?_, p₀.rd, p₀.wr, p₀.base, p₀.ext, p₀.other .r15 (by
-    have h := sbox_preserves j hj
-    rw [codeEq] at h
-    simp [h]), p₀.frame⟩
+  refine ⟨s', hs', fun i hi p hp => ?_, p₀.rd, p₀.wr, p₀.base, p₀.ext, p₀.frame⟩
   obtain ⟨s'', hs'', p₁⟩ := key p hp
   obtain rfl := run_unique hs'' hs'
   have h := p₁.rel.reg (outReg i) _ (hout i hi)
@@ -128,6 +126,24 @@ theorem sbox_ok (j : Nat) (hj : j < 8) {s : State} (hok : Ok sboxCfg s) :
     decide_true, Bool.true_and] at h
   rw [BitVec.ofNat_toNat] at h
   exact h.symm
+
+/-- `sbox_ok`, with the round key in `xmm0` around the circuit: `r15` is left alone too. -/
+theorem sboxKept_ok (j : Nat) (hj : j < 8) {s : State} (hok : Ok sboxCfg s) :
+    ∃ s', runBlock isa (sboxKept j) s = some s' ∧
+      (∀ i < 4, ∀ p < 64, (s'.gpr (outReg i)).getLsbD p =
+        (Spec.TripleDes.sBox j (inputAt s p)).getLsbD i) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.gpr .rcx = s.gpr .rcx ∧ s'.gpr .rsp = s.gpr .rsp ∧
+      s'.gpr .r15 = s.gpr .r15 ∧ Frame [slotRegion sboxCfg s] s.mem s'.mem := by
+  obtain ⟨u, run, out, rd, wr, c, sp, f⟩ := sbox_ok j hj (s := parkState .xmm0 .r15 s)
+    ⟨hok.slotIn, hok.extIn, hok.slots, hok.sep⟩
+  have hk : (sboxCode j).all (keepsXI .xmm0) = true := by
+    have h := sbox_keeps j hj
+    rwa [show instrs (sboxLiteral j) = sboxCode j by rw [sboxLiteral_eq j hj]; rfl] at h
+  have hne : ∀ i < 4, outReg i ≠ .r15 := by decide
+  exact ⟨_, runBlock_parked hk run, fun i hi p hp => by
+      rw [RegUpd.gpr_setReg_of_ne (s := u) _ (hne i hi)]; exact out i hi p hp,
+    rd, wr, (RegUpd.gpr_setReg_of_ne (s := u) _ (by decide)).trans c, (RegUpd.gpr_setReg_of_ne (s := u) _ (by decide)).trans sp,
+    RegUpd.gpr_setReg_self (s := u) _ _, f⟩
 
 end VG.Proof.TripleDes.X86_64.Bitsliced
 
@@ -536,7 +552,7 @@ theorem sboxStep_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) 
   have h₁ := h.congr c₁ wr₁
   have ok₁ : Ok sboxCfg s₁ :=
     Ok.of_region h₁.scratch rfl (by show 8 * spills ≤ 1024; decide) (by decide) rfl
-  obtain ⟨s₂, run₂, out₂, rd₂, wr₂, c₂, sp₂, k₂, f₂⟩ := sbox_ok j hj ok₁
+  obtain ⟨s₂, run₂, out₂, rd₂, wr₂, c₂, sp₂, k₂, f₂⟩ := sboxKept_ok j hj ok₁
   have h₂ := h₁.congr c₂ wr₂
   obtain ⟨s₃, run₃, sl₃, rd₃, wr₃, c₃, sp₃, k₃, f₃⟩ := outputs_ok ρ hj h₂
   have sl₂ : ∀ x < 128, spills ≤ x → sl s₂ x = sl s x := by

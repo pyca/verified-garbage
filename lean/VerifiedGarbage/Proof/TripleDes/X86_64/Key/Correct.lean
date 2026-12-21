@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Rc2.X86_64.Lookup
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -297,44 +298,44 @@ namespace VG.Proof.TripleDes.X86_64.Key
 
 open VG VG.X86_64 VG.Impl.TripleDes.X86_64
 
-/-- The six callee-saved registers, in slot order. -/
+/-- The five callee-saved registers, in slot order. -/
 def savedReg (i : Nat) : Reg := (Impl.TripleDes.X86_64.Key.savedRegs).getD i .rdi
 
-theorem save_eq : Impl.TripleDes.X86_64.Key.save = VG.Proof.Rc2.X86_64.saveCode .rcx savedReg 6 := by
+theorem save_eq : Impl.TripleDes.X86_64.Key.save = VG.Proof.Rc2.X86_64.saveCode .rcx savedReg 5 := by
   decide +kernel
 
-theorem restore_eq : Impl.TripleDes.X86_64.Key.restore = VG.Proof.Rc2.X86_64.restoreCode .rcx savedReg (List.range 6) := by
+theorem restore_eq : Impl.TripleDes.X86_64.Key.restore = VG.Proof.Rc2.X86_64.restoreCode .rcx savedReg (List.range 5) := by
   decide +kernel
 
 def Saved (original current : State) : Prop :=
-  ∀ i < 6, current.mem.readW (current.gpr .rcx + BitVec.ofNat 64 (8 * i)) 64 =
+  ∀ i < 5, current.mem.readW (current.gpr .rcx + BitVec.ofNat 64 (8 * i)) 64 =
     original.gpr (savedReg i)
 
 theorem save_ok (s : State)
-    (hw : ∀ i < 6, InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8) :
+    (hw : ∀ i < 5, InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8) :
     WP isa (.block Impl.TripleDes.X86_64.Key.save) s (fun s' =>
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Saved s s' ∧
-      Frame [⟨s.gpr .rcx, 48⟩] s.mem s'.mem) := by
+      Frame [⟨s.gpr .rcx, 40⟩] s.mem s'.mem) := by
   rw [save_eq]
-  apply WP.mono (VG.Proof.Rc2.X86_64.saveCode_ok s .rcx savedReg 6 hw)
+  apply WP.mono (VG.Proof.Rc2.X86_64.saveCode_ok s .rcx savedReg 5 hw)
   intro s' hs
   refine ⟨hs.1, hs.2.1, hs.2.2.1, ?_, ?_⟩
   · intro i hi
     rw [hs.1, hs.2.2.2]
-    exact VG.Proof.Rc2.X86_64.saveMem_read _ _ _ 6 (by decide) i hi
+    exact VG.Proof.Rc2.X86_64.saveMem_read _ _ _ 5 (by decide) i hi
   · rw [hs.2.2.2]
-    exact VG.Proof.Rc2.X86_64.saveMem_frame _ _ _ 6 (by decide)
+    exact VG.Proof.Rc2.X86_64.saveMem_frame _ _ _ 5 (by decide)
 
-theorem savedReg_separate : ∀ i < 6, savedReg i ≠ .rcx := by decide +kernel
+theorem savedReg_separate : ∀ i < 5, savedReg i ≠ .rcx := by decide +kernel
 
 theorem restore_ok (original s : State) (hsaved : Saved original s)
-    (hread : ∀ i < 6, InRegions (s.rd ++ s.wr) (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8) :
+    (hread : ∀ i < 5, InRegions (s.rd ++ s.wr) (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8) :
     WP isa (.block Impl.TripleDes.X86_64.Key.restore) s (fun s' =>
       (∀ r ∈ Impl.TripleDes.X86_64.Key.savedRegs, s'.gpr r = original.gpr r) ∧
       VG.Proof.Rc2.X86_64.Keep (Impl.TripleDes.X86_64.Key.savedRegs) s s') := by
   rw [restore_eq]
-  have hregs : (List.range 6).map savedReg = Impl.TripleDes.X86_64.Key.savedRegs := by decide +kernel
-  have h := VG.Proof.Rc2.X86_64.restoreCode_ok s .rcx savedReg (List.range 6) original.gpr
+  have hregs : (List.range 5).map savedReg = Impl.TripleDes.X86_64.Key.savedRegs := by decide +kernel
+  have h := VG.Proof.Rc2.X86_64.restoreCode_ok s .rcx savedReg (List.range 5) original.gpr
     (fun i hi => savedReg_separate i (List.mem_range.mp hi))
     (fun i hi => hread i (List.mem_range.mp hi))
     (fun i hi => hsaved i (List.mem_range.mp hi))
@@ -358,8 +359,9 @@ open VG VG.X86_64
 
  theorem expand_correct (s : State) (hs : contract.pre s) :
     WP isa Impl.TripleDes.X86_64.Key.expandKey s (fun s' => gprPreserved s s' ∧ contract.post s s') := by
+  refine WP.gprPreserved_fp (by lit_decide) ?_
   obtain ⟨hrd, hwr, keyOutput, keyScratch, outputScratch, retOutput, retScratch, valid⟩ := hs
-  have scratchWrites : ∀ i < 6, InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8 := by
+  have scratchWrites : ∀ i < 5, InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [hwr]
     exact ⟨⟨s.gpr .rcx, 512⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
@@ -402,7 +404,7 @@ open VG VG.X86_64
     have saved₁ := h₁.2.2.2.1 i hi
     rw [g₁] at saved₁
     exact mem.trans saved₁
-  have scratchReads : ∀ i < 6, InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8 := by
+  have scratchReads : ∀ i < 5, InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [h₂.rd, h₂.wr, h₁.2.1, h₁.2.2.1, g₂ .rcx (by decide)]
     obtain ⟨r, hr, hc⟩ := scratchWrites i hi
@@ -417,12 +419,12 @@ open VG VG.X86_64
     scratchFrame (Nat.le_of_lt (BitVec.isLt _)) (by simpa using keyScratch)
   constructor
   · constructor
-    · intro r hr
+    · intro r hr hbp
       by_cases hrsp : r = .rsp
       · subst r
         exact (h₃.2.reg .rsp (by decide)).trans (g₂ .rsp (by decide))
-      · have saved : ∀ r ∈ calleeSaved, r ≠ .rsp → r ∈ Impl.TripleDes.X86_64.Key.savedRegs := by decide
-        exact h₃.1 r (saved r hr hrsp)
+      · have saved : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbp → r ∈ Impl.TripleDes.X86_64.Key.savedRegs := by decide
+        exact h₃.1 r (saved r hr hrsp hbp)
     · have frame : Frame [⟨s.gpr .rdx, 384⟩, ⟨s.gpr .rcx, 512⟩] s.mem s₃.mem := by
         rw [h₃.2.mem]
         exact (scratchFrame.mono (by simp)).trans (frame₂.mono (by simp))

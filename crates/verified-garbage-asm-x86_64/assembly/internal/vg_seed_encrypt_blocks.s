@@ -7,11 +7,10 @@
 vg_seed_encrypt_blocks:
 	mov r9, rcx
 	mov QWORD PTR [r9+1000], rbx
-	mov QWORD PTR [r9+1008], rbp
-	mov QWORD PTR [r9+1016], r12
-	mov QWORD PTR [r9+1024], r13
-	mov QWORD PTR [r9+1032], r14
-	mov QWORD PTR [r9+1040], r15
+	mov QWORD PTR [r9+1008], r12
+	mov QWORD PTR [r9+1016], r13
+	mov QWORD PTR [r9+1024], r14
+	mov QWORD PTR [r9+1032], r15
 	movabs r14, 6148914691236517205
 	mov QWORD PTR [r9+384], r14
 	movabs r14, 3689348814741910323
@@ -62,7 +61,9 @@ vg_seed_encrypt_blocks:
 24:
 	mov r11d, DWORD PTR [rdi]
 	mov r12d, DWORD PTR [rdi+4]
+	movq xmm11, r8
 	call {vg_seed_round}
+	movq r8, xmm11
 	add rdi, 8
 	sub r8, 1
 	jne 24b
@@ -101,10 +102,9 @@ vg_seed_encrypt_blocks:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r9+1000]
-	mov rbp, QWORD PTR [r9+1008]
-	mov r12, QWORD PTR [r9+1016]
-	mov r13, QWORD PTR [r9+1024]
-	mov r14, QWORD PTR [r9+1032]
-	mov r15, QWORD PTR [r9+1040]
+	mov r12, QWORD PTR [r9+1008]
+	mov r13, QWORD PTR [r9+1016]
+	mov r14, QWORD PTR [r9+1024]
+	mov r15, QWORD PTR [r9+1032]
 	ret
 	.p2align 6

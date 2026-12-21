@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Modes.CbcNext
 public import VerifiedGarbage.Impl.Modes.X86_64.CbcChained
 public import VerifiedGarbage.Proof.Modes.X86_64.Setup
 public import VerifiedGarbage.TCB.X86_64.Target
+import VerifiedGarbage.Proof.Modes.X86_64.KeepFp
 import VerifiedGarbage.Proof.Modes.X86_64.Fb
 import VerifiedGarbage.Proof.Modes.X86_64.Ctr
 import VerifiedGarbage.Proof.Modes.X86_64.CbcGroup
@@ -55,7 +56,7 @@ structure EInv (cs : BlockSpec c) (s₀ : State) (m₀ : Mem) (B D : Addr) (n : 
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
   ready : cs.Ready s B k
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   dataR : s.gpr c.dataReg = D + BitVec.ofNat 64 (8 * c.bw * j)
   leftR : s.gpr c.leftReg = BitVec.ofNat 64 (n - j)
   lt : j < n
@@ -70,7 +71,7 @@ structure EDone (cs : BlockSpec c) (s₀ : State) (m₀ : Mem) (B D : Addr) (n :
     (s : State) : Prop where
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   data : DInv (8 * c.bw) m₀ s.mem D n n (cbcEncC (8 * c.bw) (cs.cipher k) m₀ D iv)
   frame : Frame ([⟨B, 8 * c.ctrSlots⟩, ⟨D, 8 * c.bw * n⟩] ++ stkList c (s₀.gpr .rsp)) s₀.mem s.mem
   rd : s.rd = s₀.rd
@@ -208,14 +209,14 @@ theorem cbcEncBlock_wp (cs : BlockSpec c) {s₀ : State} {m₀ : Mem} {B D : Add
   obtain T₃ : ∀ u < 8 * c.bw, s₃.mem (T + BitVec.ofNat 64 u) = (cbcEncC (8 * c.bw) ciph m₀ D iv j).getD u 0 :=
     fun u hu => by rw [mem₃, over_sep dAT hu (by omega_arith), C₂ u hu]
   -- The slots.
-  obtain slotOut : ∀ i < 6, ∀ {R : Region}, (Region.Sub R ⟨D, 8 * c.bw * n⟩ ∨ R = ⟨T, 8 * c.bw⟩ ∨
+  obtain slotOut : ∀ i < 5, ∀ {R : Region}, (Region.Sub R ⟨D, 8 * c.bw * n⟩ ∨ R = ⟨T, 8 * c.bw⟩ ∨
       R = coreRegion c B) → Region.Disjoint ⟨wordAddr B (c.slots + i), 8⟩ R := fun i hi6 R hR => by
     rcases hR with h | rfl | rfl
     · exact ((dDS (VG.Offset.sub_base B (show 8 * (c.slots + i) + 8 ≤ 8 * c.ctrSlots by
         simp only [Core.ctrSlots]; omega_arith))).sub_left h).symm
     · exact VG.Offset.disjoint B (.inr (by omega_arith)) (by omega_arith) (by omega_arith)
     · exact VG.Offset.disjoint_base B (by omega_arith) (by omega_arith)
-  obtain saved₃ : ∀ i < 6, s₃.mem.readW (wordAddr B (c.slots + i)) 64 =
+  obtain saved₃ : ∀ i < 5, s₃.mem.readW (wordAddr B (c.slots + i)) 64 =
       s₀.mem.readW (wordAddr B (c.slots + i)) 64 := fun i hi6 => by
     rw [← hi.saved i hi6]
     refine (f₃.readW (Region.contains_self _ _) (fun r hr => by
@@ -416,7 +417,7 @@ structure EDoneC (cs : BlockSpec c) (s₀ : State) (m₀ : Mem) (B P D : Addr) (
     (iv : List Byte) (s : State) : Prop where
   base : s.gpr sb = B
   rsp : s.gpr .rsp = s₀.gpr .rsp
-  saved : ∀ i < 6, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
+  saved : ∀ i < 5, s.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.mem.readW (wordAddr B (c.slots + i)) 64
   data : DInv (8 * c.bw) m₀ s.mem D n n (cbcEncC (8 * c.bw) (cs.cipher k) m₀ D iv)
   frame : Frame ([⟨B, 8 * c.ctrSlots⟩, ⟨D, 8 * c.bw * n⟩, ⟨P, 8 * c.bw⟩] ++ stkList c (s₀.gpr .rsp)) s₀.mem s.mem
   ivOut : bytesAt s.mem P (8 * c.bw) = Spec.Cbc.next iv (Spec.Cbc.encrypt (cs.cipher k) iv (blocksOf (8 * c.bw) m₀ D n))
@@ -440,6 +441,7 @@ theorem cbcEncryptChained_wp (cs : BlockSpec c) {r : CtrRegs} (hr : RegsOk r) (h
       Frame ([⟨B, 8 * c.ctrSlots⟩, ⟨D, 8 * c.bw * n⟩, ⟨P, 8 * c.bw⟩] ++ stkList c (s₀.gpr .rsp)) s₀.mem s'.mem ∧
       s'.rd = s₀.rd ∧
       s'.wr = s₀.wr := by
+  refine WP.of_fp (cbcEncryptChained_noFp cs.regs_ok cs.fp hr.n.2.2.2) ?_
   have hL := cs.layout
   have hsm := hL.small
   have hroom := hL.room
@@ -474,7 +476,7 @@ theorem cbcEncryptChained_wp (cs : BlockSpec c) {r : CtrRegs} (hr : RegsOk r) (h
   unfold Core.cbcEncryptChained
   refine WP.seq (WP.of_runBlock ⟨s₁, by rw [runBlock_app, eE, Option.bind_some, eS], ?_⟩)
   obtain b₁ : s₁.gpr sb = B := by rw [gS, b₁]
-  obtain sv₁ : ∀ i < 6, s₁.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.gpr (Core.savedRegs.getD i .rbx) :=
+  obtain sv₁ : ∀ i < 5, s₁.mem.readW (wordAddr B (c.slots + i)) 64 = s₀.gpr (Core.savedRegs.getD i .rbx) :=
     fun i hi => by rw [mS, sv₁ i hi]
   obtain f₁ : Frame [modeRegion c B] s₀.mem s₁.mem := by rw [mS]; exact f₁
   obtain rd₁ : s₁.rd = s₀.rd := by rw [rdS, rdE]
@@ -620,7 +622,7 @@ theorem cbcEncryptChained_wp (cs : BlockSpec c) {r : CtrRegs} (hr : RegsOk r) (h
     obtain ⟨s₇a, e₇a, ax₇a, o₇a, m₇a, rd₇a, wr₇a, -⟩ := movqR_ok s₆ .rax Core.ivX
     obtain ax₇ : s₇a.gpr .rax = P := by rw [ax₇a, x₆, x₅, extract_zero_append]
     refine WP.block_append (WP.of_runBlock ⟨s₇a, e₇a, WP.mono (copyN_wp (k := c.bw)
-      (t := .rbp) (rd := .rax) (rs := sb) (od := 0) (os := 8 * c.buf) (P := P) (Q := T)
+      (t := .r11) (rd := .rax) (rs := sb) (od := 0) (os := 8 * c.buf) (P := P) (Q := T)
       ⟨by rw [ax₇]; simp, by rw [o₇a _ (by decide), d₆.base], by decide, by decide,
         fun w hw => by rw [wr₇a, wr₆]; exact ⟨_, hwP, VG.Offset.contains_base P (by omega_arith) (by omega_arith)⟩,
         fun w hw => by
@@ -655,15 +657,15 @@ theorem cbcEncryptChained_wp (cs : BlockSpec c) {r : CtrRegs} (hr : RegsOk r) (h
       rw [mem₇, over_at hu (by omega_arith)]
       exact d₆.last hn0 u hu
   -- The exit.
-  obtain hsv : ∀ i < 6, Core.savedRegs.getD i .rbx ≠ sb := by decide
-  obtain hinj : ∀ i < 6, ∀ j < 6, Core.savedRegs.getD i .rbx = Core.savedRegs.getD j .rbx → i = j := by decide
-  obtain ⟨s₈, e₈, v₈, o₈, m₈, rd₈, wr₈⟩ := loads_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 6 s₆
+  obtain hsv : ∀ i < 5, Core.savedRegs.getD i .rbx ≠ sb := by decide
+  obtain hinj : ∀ i < 5, ∀ j < 5, Core.savedRegs.getD i .rbx = Core.savedRegs.getD j .rbx → i = j := by decide
+  obtain ⟨s₈, e₈, v₈, o₈, m₈, rd₈, wr₈⟩ := loads_ok (B := B) c.slots (fun i => Core.savedRegs.getD i .rbx) 5 s₆
     d₆.base hsv hinj (fun i hi' => by
       rw [d₆.rd, d₆.wr, rd₅', wr₅']
       exact inRd (slot_wr hs.wr hN (by simp only [Core.ctrSlots]; omega_arith)))
-  refine WP.of_runBlock ⟨s₈, e₈, fun x hx => ?_, ?_, ?_, ?_, by rw [rd₈, d₆.rd, rd₅'], by rw [wr₈, d₆.wr, wr₅']⟩
+  refine WP.of_runBlock ⟨s₈, e₈, fun hbp => ⟨fun x hx => ?_, ?_, ?_, ?_, by rw [rd₈, d₆.rd, rd₅'], by rw [wr₈, d₆.wr, wr₅']⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hx
-    obtain hsaved : ∀ i < 6, s₈.gpr (Core.savedRegs.getD i .rbx) = s₀.gpr (Core.savedRegs.getD i .rbx) :=
+    obtain hsaved : ∀ i < 5, s₈.gpr (Core.savedRegs.getD i .rbx) = s₀.gpr (Core.savedRegs.getD i .rbx) :=
       fun i hi' => by
         rw [v₈ i hi', d₆.saved i hi', mem₅, ← sv₁ i hi']
         refine (f₄.readW (Region.contains_self _ _) (hstk.coreFrame_disj
@@ -676,12 +678,12 @@ theorem cbcEncryptChained_wp (cs : BlockSpec c) {r : CtrRegs} (hr : RegsOk r) (h
             simp only [Core.ctrSlots]; omega_arith))).symm) (by decide)
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsaved 0 (by decide)
-    · exact hsaved 1 (by decide)
+    · exact hbp
     · rw [o₈ _ (fun i hi' => by revert i; decide), d₆.rsp, rsp₅]
+    · exact hsaved 1 (by decide)
     · exact hsaved 2 (by decide)
     · exact hsaved 3 (by decide)
     · exact hsaved 4 (by decide)
-    · exact hsaved 5 (by decide)
   · rw [m₈]; exact cbcEnc_of_dinv (cs.cipher_len k) d₆.data
   · rw [m₈]; exact d₆.ivOut
   · rw [m₈]

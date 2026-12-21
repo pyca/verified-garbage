@@ -11,11 +11,10 @@ vg_seed_cbc_encrypt_chained:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+1472], rbx
-	mov QWORD PTR [r9+1480], rbp
-	mov QWORD PTR [r9+1488], r12
-	mov QWORD PTR [r9+1496], r13
-	mov QWORD PTR [r9+1504], r14
-	mov QWORD PTR [r9+1512], r15
+	mov QWORD PTR [r9+1480], r12
+	mov QWORD PTR [r9+1488], r13
+	mov QWORD PTR [r9+1496], r14
+	mov QWORD PTR [r9+1504], r15
 	movq xmm15, rsi
 	test rcx, rcx
 	je 20f
@@ -97,17 +96,16 @@ vg_seed_cbc_encrypt_chained:
 	test r13, r13
 	jne 22b
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9+1088]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [r9+1096]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [r9+1088]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [r9+1096]
+	mov QWORD PTR [rax+8], r11
 21:
 	mov rbx, QWORD PTR [r9+1472]
-	mov rbp, QWORD PTR [r9+1480]
-	mov r12, QWORD PTR [r9+1488]
-	mov r13, QWORD PTR [r9+1496]
-	mov r14, QWORD PTR [r9+1504]
-	mov r15, QWORD PTR [r9+1512]
+	mov r12, QWORD PTR [r9+1480]
+	mov r13, QWORD PTR [r9+1488]
+	mov r14, QWORD PTR [r9+1496]
+	mov r15, QWORD PTR [r9+1504]
 	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -159,11 +157,10 @@ vg_seed_cbc_decrypt_chained:
 	add r8, 8
 	mov r9, r8
 	mov QWORD PTR [r9+1472], rbx
-	mov QWORD PTR [r9+1480], rbp
-	mov QWORD PTR [r9+1488], r12
-	mov QWORD PTR [r9+1496], r13
-	mov QWORD PTR [r9+1504], r14
-	mov QWORD PTR [r9+1512], r15
+	mov QWORD PTR [r9+1480], r12
+	mov QWORD PTR [r9+1488], r13
+	mov QWORD PTR [r9+1496], r14
+	mov QWORD PTR [r9+1504], r15
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [r9+1520], rax
 	mov rax, QWORD PTR [rsi+8]
@@ -228,10 +225,10 @@ vg_seed_cbc_decrypt_chained:
 	mov rbx, r12
 	mov r10, rcx
 25:
-	mov rbp, QWORD PTR [rbx]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [rbx+8]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [rbx]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [rbx+8]
+	mov QWORD PTR [rax+8], r11
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
@@ -261,20 +258,20 @@ vg_seed_cbc_decrypt_chained:
 	mov rbx, r12
 	mov r10, rcx
 28:
-	mov rbp, QWORD PTR [rax]
-	xor rbp, QWORD PTR [r9+1520]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [rax+8]
-	xor rbp, QWORD PTR [r9+1528]
-	mov QWORD PTR [rax+8], rbp
-	mov rbp, QWORD PTR [rbx]
-	mov QWORD PTR [r9+1520], rbp
-	mov rbp, QWORD PTR [rbx+8]
-	mov QWORD PTR [r9+1528], rbp
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [rbx], rbp
-	mov rbp, QWORD PTR [rax+8]
-	mov QWORD PTR [rbx+8], rbp
+	mov r11, QWORD PTR [rax]
+	xor r11, QWORD PTR [r9+1520]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [rax+8]
+	xor r11, QWORD PTR [r9+1528]
+	mov QWORD PTR [rax+8], r11
+	mov r11, QWORD PTR [rbx]
+	mov QWORD PTR [r9+1520], r11
+	mov r11, QWORD PTR [rbx+8]
+	mov QWORD PTR [r9+1528], r11
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [rbx], r11
+	mov r11, QWORD PTR [rax+8]
+	mov QWORD PTR [rbx+8], r11
 	add rax, 16
 	add rbx, 16
 	sub rcx, 1
@@ -284,11 +281,10 @@ vg_seed_cbc_decrypt_chained:
 	jne 22b
 21:
 	mov rbx, QWORD PTR [r9+1472]
-	mov rbp, QWORD PTR [r9+1480]
-	mov r12, QWORD PTR [r9+1488]
-	mov r13, QWORD PTR [r9+1496]
-	mov r14, QWORD PTR [r9+1504]
-	mov r15, QWORD PTR [r9+1512]
+	mov r12, QWORD PTR [r9+1480]
+	mov r13, QWORD PTR [r9+1488]
+	mov r14, QWORD PTR [r9+1496]
+	mov r15, QWORD PTR [r9+1504]
 	add rsp, 1544
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1

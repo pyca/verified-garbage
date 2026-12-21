@@ -20,7 +20,7 @@ puts them in the tail buffer as a block, the last first and each
 big-endian, whose 64-bit words byte-swapped are the schedule's next
 16 bytes.
 
-Only `rdi`, `rsi` (the table's end, and the round key's entry), `r8` (the
+Only `rdi`, `rsi` (the table's end, and the round key's entry), `rdx` (the
 schedule) and `r9` hold public values; no address and no branch depends on
 anything else.
 -/
@@ -45,19 +45,19 @@ def ckEntries : List (Nat × BitVec 64) :=
 def ckTable : List Instr := setMasks ckEntries
 
 /-- The four new round keys, from the tail buffer's first block to the
-schedule at `r8`. -/
+schedule at `rdx`. -/
 def extract : List Instr :=
-  [movS t0 (tailAt 0 1), .bswap t0, .store (at_ .r8 0) t0,
-   movS t0 (tailAt 0 0), .bswap t0, .store (at_ .r8 8) t0]
+  [movS t0 (tailAt 0 1), .bswap t0, .store (at_ .rdx 0) t0,
+   movS t0 (tailAt 0 0), .bswap t0, .store (at_ .rdx 8) t0]
 
 /-- Four rounds of the key schedule, and their round keys to the schedule. -/
 def keyTail : List Instr :=
-  [.alu .add kp (.imm 256)] ++ fromBs ++ extract ++ [.alu .add .r8 (.imm 16), .alu .cmp kp (.reg .rdi)]
+  [.alu .add kp (.imm 256)] ++ fromBs ++ extract ++ [.alu .add .rdx (.imm 16), .alu .cmp kp (.reg .rdi)]
 
 def keyBody : Prog isa := .seq (rounds4P .key) (.block keyTail)
 
 def expandKey : Prog isa :=
-  .seq (.block ([movR sb .rdx, movR .r8 .rsi] ++ saveRegs ++ setMasks keyMasks ++ ckTable ++ loadHalf 0 ++
+  .seq (.block ([movR sb .rdx, movR .rdx .rsi] ++ saveRegs ++ setMasks keyMasks ++ ckTable ++ loadHalf 0 ++
       loadHalf 1 ++ toBs ++
       slotAddr .rdi tableEnd ++ slotAddr kp tableSlot))
     (.seq (.loop keyBody .ne) (.block restoreRegs))

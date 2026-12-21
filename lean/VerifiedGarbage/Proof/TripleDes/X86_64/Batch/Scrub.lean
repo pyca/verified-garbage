@@ -198,7 +198,7 @@ structure Inv (cfb : Bool) (s₀ : State) (K P D B : Addr) (n j : Nat) (s : Stat
     (outB cfb (Spec.TripleDes.scheduleAt s₀.mem K) s₀.mem D (bytesAt s₀.mem P 8))
   frame : Frame (frameRs s₀ P D B n) s₀.mem s.mem
   iv : bytesAt s.mem P 8 = Spec.Cbc.next (bytesAt s₀.mem P 8) (blocksOf 8 s₀.mem D n)
-  saved : ∀ i < 6, s.mem.readW (B + BitVec.ofNat 64 (8 * (G + 1 + i))) 64 = s₀.gpr (savedReg i)
+  saved : ∀ i < 5, s.mem.readW (B + BitVec.ofNat 64 (8 * (G + 1 + i))) 64 = s₀.gpr (savedReg i)
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mx : s.mxcsr = s₀.mxcsr
@@ -373,7 +373,7 @@ theorem before_wp (cfb : Bool) {s₀ : State} {K P D B : Addr} {n j : Nat} (L : 
       bytes1 f₃ sepAT (by simp only; omega_using [hfD]) ht, mem₂, addr_add, hi.data _ (by omega_using [ht]), ite_eq_right (by omega_using []),
       bytesAt_getD _ _ (Nat.mod_lt _ (by decide)), addr_add]
     exact congrArg (fun x => s₀.mem (D + BitVec.ofNat 64 x)) (show 8 * j + t = 8 * (j + t / 8) + t % 8 by omega_using [])
-  obtain keep₃ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → s₃.gpr r = s.gpr r :=
+  obtain keep₃ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → s₃.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 h5 => by rw [h₃.regs r h1 h2 h3 h4, o₂ r h1 h2 h5, o₁ r h3]
   obtain r10₃ : s₃.gpr .r10 = BitVec.ofNat 64 cc := by
     rw [h₃.regs _ (by decide) (by decide) (by decide) (by decide), t₂, c₁]
@@ -435,7 +435,7 @@ structure XorInv (X A : Addr) (n : Nat) (s₀ : State) (j : Nat) (s : State) : P
   done : ∀ t < 8 * j, s.mem (A + BitVec.ofNat 64 t) = s₀.mem (A + BitVec.ofNat 64 t) ^^^ s₀.mem (X + BitVec.ofNat 64 t)
   rest : ∀ t, 8 * j ≤ t → t < 8 * n → s.mem (A + BitVec.ofNat 64 t) = s₀.mem (A + BitVec.ofNat 64 t)
   frame : Frame [⟨A, 8 * n⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -456,7 +456,7 @@ theorem xorBlocks_wp {X A : Addr} {n : Nat} {s₀ : State} (hn : 0 < n) (hfit : 
     hi.frame.bytes (R := ⟨X, 8 * n⟩) (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hsep)
       (by simp only; omega_using [hfit]) ht
   obtain hlt : 8 * j + 8 ≤ 8 * n := by omega_using [hj]
-  refine WP.mono (xorN_wp (k := 1) (t := .rbp) (rd := .rbx) (rs := .rax) (od := 0) (os := 0)
+  refine WP.mono (xorN_wp (k := 1) (t := .r11) (rd := .rbx) (rs := .rax) (od := 0) (os := 0)
     (P := A + BitVec.ofNat 64 (8 * j)) (Q := X + BitVec.ofNat 64 (8 * j))
     ⟨by rw [hbx]; simp, by rw [hax]; simp, by decide, by decide,
       fun w hw => by rw [hi.wr, addr_add, show 8 * j + 8 * w = 8 * j by omega_using [hw]]; exact hA j hj,
@@ -684,7 +684,7 @@ theorem after_wp (cfb : Bool) {s₀ : State} {K P D B : Addr} {n j : Nat} (L : L
     (fun t ht => by rw [rd₉', wr₉', addr_add, ← Nat.mul_add]; exact inRd (L.wB (by omega_using [hW, hGe, hoff, hcc, ht])))
     (fun t ht => by rw [wr₉', addr_add, ← Nat.mul_add]; exact L.wD (by omega_using [hcc, ht]))
     sepXA X₉ A₉ C₉) fun s₁₀ ⟨x₁₀, rbx₁₀⟩ => ?_)
-  obtain k₁₀ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → r ≠ sb → s₁₀.gpr r = s₆.gpr r :=
+  obtain k₁₀ : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → r ≠ sb → s₁₀.gpr r = s₆.gpr r :=
     fun r h1 h2 h3 h4 h5 h6 => by rw [x₁₀.regs r h1 h2 h3 h4, o₉ r h1 h2 h5, o₈ r h3, o₇ r h6]
   obtain r10₁₀ : s₁₀.gpr .r10 = BitVec.ofNat 64 c := by
     rw [x₁₀.regs _ (by decide) (by decide) (by decide) (by decide), T₉]
@@ -695,8 +695,8 @@ theorem after_wp (cfb : Bool) {s₀ : State} {K P D B : Addr} {n j : Nat} (L : L
   unfold finish
   rw [List.append_assoc]
   refine WP.block_append (WP.of_runBlock ⟨s₁₁, e₁₁, ?_⟩)
-  rw [show copyW .rbp sb .rax 0 0 0 = (List.range 1).flatMap (copyW .rbp sb .rax 0 0) from rfl]
-  refine WP.block_append (WP.mono (copyN_wp (k := 1) (t := .rbp) (rd := sb) (rs := .rax) (od := 0) (os := 0)
+  rw [show copyW .r11 sb .rax 0 0 0 = (List.range 1).flatMap (copyW .r11 sb .rax 0 0) from rfl]
+  refine WP.block_append (WP.mono (copyN_wp (k := 1) (t := .r11) (rd := sb) (rs := .rax) (od := 0) (os := 0)
     (P := B) (Q := B + BitVec.ofNat 64 (8 * c))
     ⟨by rw [o₁₁ _ (by decide), sb₁₀]; simp, by rw [a₁₁]; simp, by decide, by decide,
       fun w hw => by rw [wr₁₁, x₁₀.wr, wr₉', show w = 0 by omega_using [hw]]; simpa using L.wB (i := 0) (by omega_using [hW]),
@@ -704,7 +704,7 @@ theorem after_wp (cfb : Bool) {s₀ : State} {K P D B : Addr} {n j : Nat} (L : L
                      exact inRd (L.wB (by omega_using [hW, hGe, hcc])),
       Offset.base_disjoint B (by omega_using [hc0]) (by omega_using [hGe, hcc]), by decide⟩) fun s₁₂ h₁₂ => ?_)
   obtain ⟨s₁₃, e₁₃, d₁₃, l₁₃, z₁₃, o₁₃, m₁₃, rd₁₃, wr₁₃⟩ := advance_ok (c := core) (by decide) (by decide) s₁₂
-  obtain k₁₂ : ∀ r, r ≠ .rax → r ≠ .rbp → s₁₂.gpr r = s₁₁.gpr r ∧ s₁₁.gpr r = s₁₀.gpr r := fun r h1 h2 =>
+  obtain k₁₂ : ∀ r, r ≠ .rax → r ≠ .r11 → s₁₂.gpr r = s₁₁.gpr r ∧ s₁₁.gpr r = s₁₀.gpr r := fun r h1 h2 =>
     ⟨h₁₂.regs r h2, o₁₁ r h1⟩
   obtain mem₁₃ : s₁₃.mem = over s₁₀.mem B 8 fun i => s₁₀.mem (B + BitVec.ofNat 64 (8 * c) + BitVec.ofNat 64 i) := by
     rw [m₁₃, h₁₂.mem, m₁₁]
@@ -722,7 +722,7 @@ theorem after_wp (cfb : Bool) {s₀ : State} {K P D B : Addr} {n j : Nat} (L : L
       exact x₁₀.frame.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨⟨B, 8 * (c + 1)⟩, by simp, Region.sub_prefix (by omega_using [])⟩
-  obtain keep : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .rbp → r ≠ .r10 → r ≠ sb → r ≠ .r12 → r ≠ .r14 →
+  obtain keep : ∀ r, r ≠ .rax → r ≠ .rbx → r ≠ .rcx → r ≠ .r11 → r ≠ .r10 → r ≠ sb → r ≠ .r12 → r ≠ .r14 →
       s₁₃.gpr r = s₆.gpr r := fun r h1 h2 h3 h4 h5 h6 h7 h8 => by
     rw [o₁₃ r h7 h8, (k₁₂ r h1 h4).1, (k₁₂ r h1 h4).2, k₁₀ r h1 h2 h3 h4 h5 h6]
   obtain r14₁₂ : s₁₂.gpr .r14 = BitVec.ofNat 64 (n - j) := by
@@ -872,6 +872,13 @@ def contract (cfb : Bool) : Contract isa where
 theorem core_total : core.total = W := rfl
 theorem core_slots : core.slots = G + 1 := rfl
 
+/-- The function never writes `rbp`. -/
+theorem decrypt_noFp (v : EcbImpl) (cfb : Bool) :
+    noFp (decrypt cfb (v.name (dir cfb)) (v.code (dir cfb))) = true := by
+  have h := v.fp (dir cfb)
+  simp only [noFp, decrypt, group, Code.all, Bool.and_eq_true] at h ⊢
+  exact ⟨by lit_decide, ⟨by lit_decide, by cases cfb <;> lit_decide, h, by cases cfb <;> lit_decide⟩, by lit_decide⟩
+
 theorem regs_ok : RegsOk regs := ⟨by decide, by decide, by decide⟩
 
 theorem entry_wp (cfb : Bool) {s₀ : State} {K P D B : Addr} {n : Nat} (L : Lay s₀ K P D B n)
@@ -1015,6 +1022,7 @@ theorem decrypt_wp (v : EcbImpl) (cfb : Bool) {s₀ : State} (hp : (contract cfb
   obtain L := Lay.of_preC hp
   have hW := W_eq
   have hGe := G_eq
+  refine WP.gprPreserved_fp (decrypt_noFp v cfb) ?_
   unfold decrypt
   refine WP.seq (WP.mono (entry_wp cfb L rfl rfl rfl rfl rfl) fun s ⟨z, h0⟩ => ?_)
   refine WP.seq (WP.mono (Q := Inv cfb s₀ (s₀.gpr .rdi) (s₀.gpr .rsi) (s₀.gpr .rdx) (s₀.gpr .r8)
@@ -1026,22 +1034,22 @@ theorem decrypt_wp (v : EcbImpl) (cfb : Bool) {s₀ : State} (hp : (contract cfb
     exact WP.block_nil h0
   · exact loop_wp v cfb L h0 (by simp at h; omega_using [h])
   · -- The exit.
-    obtain ⟨s₅, e₅, v₅, o₅, m₅, rd₅, wr₅⟩ := loads_ok (B := s₀.gpr .r8) core.slots savedReg 6 s₄ h₄.base
+    obtain ⟨s₅, e₅, v₅, o₅, m₅, rd₅, wr₅⟩ := loads_ok (B := s₀.gpr .r8) core.slots savedReg 5 s₄ h₄.base
       (by decide) (by decide) (fun i hi => by
         rw [h₄.rd, h₄.wr]
         exact inRd (L.wB (by rw [core_slots]; omega_using [hW, hGe, hi])))
-    refine WP.of_runBlock ⟨s₅, e₅, ⟨fun r hr => ?_, ?_⟩, ?_, ?_⟩
-    · have hsaved : ∀ i < 6, s₅.gpr (savedReg i) = s₀.gpr (savedReg i) := fun i hi => by
+    refine WP.of_runBlock ⟨s₅, e₅, ⟨fun r hr hbp => ?_, ?_⟩, ?_, ?_⟩
+    · have hsaved : ∀ i < 5, s₅.gpr (savedReg i) = s₀.gpr (savedReg i) := fun i hi => by
         rw [v₅ i hi, ← h₄.saved i hi]; rfl
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact hsaved 0 (by decide)
-      · exact hsaved 1 (by decide)
+      · exact absurd rfl hbp
       · rw [o₅ _ (fun i hi => by revert i; decide), h₄.rsp]
+      · exact hsaved 1 (by decide)
       · exact hsaved 2 (by decide)
       · exact hsaved 3 (by decide)
       · exact hsaved 4 (by decide)
-      · exact hsaved 5 (by decide)
     · rw [m₅]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

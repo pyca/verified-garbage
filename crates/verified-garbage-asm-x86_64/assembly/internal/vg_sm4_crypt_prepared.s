@@ -7,11 +7,10 @@
 vg_sm4_crypt_prepared:
 	mov r9, rdi
 	mov QWORD PTR [r9+3072], rbx
-	mov QWORD PTR [r9+3080], rbp
-	mov QWORD PTR [r9+3088], r12
-	mov QWORD PTR [r9+3096], r13
-	mov QWORD PTR [r9+3104], r14
-	mov QWORD PTR [r9+3112], r15
+	mov QWORD PTR [r9+3080], r12
+	mov QWORD PTR [r9+3088], r13
+	mov QWORD PTR [r9+3096], r14
+	mov QWORD PTR [r9+3104], r15
 	mov rdi, r9
 	add rdi, 3072
 	movabs r14, 4294901760
@@ -32,7 +31,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+912]
 	mov rcx, QWORD PTR [r9+800]
 	mov r12, QWORD PTR [r9+928]
-	mov rbp, QWORD PTR [r9+816]
+	mov r8, QWORD PTR [r9+816]
 	mov r13, QWORD PTR [r9+944]
 	mov r14, rax
 	shr r14, 16
@@ -55,13 +54,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -111,13 +110,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -167,20 +166,20 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov QWORD PTR [r9+768], rax
 	mov QWORD PTR [r9+896], r10
 	mov QWORD PTR [r9+784], rbx
 	mov QWORD PTR [r9+912], r11
 	mov QWORD PTR [r9+800], rcx
 	mov QWORD PTR [r9+928], r12
-	mov QWORD PTR [r9+816], rbp
+	mov QWORD PTR [r9+816], r8
 	mov QWORD PTR [r9+944], r13
 	mov rax, QWORD PTR [r9+832]
 	mov r10, QWORD PTR [r9+960]
@@ -188,7 +187,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+976]
 	mov rcx, QWORD PTR [r9+864]
 	mov r12, QWORD PTR [r9+992]
-	mov rbp, QWORD PTR [r9+880]
+	mov r8, QWORD PTR [r9+880]
 	mov r13, QWORD PTR [r9+1008]
 	mov r14, rax
 	shr r14, 16
@@ -211,13 +210,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -267,13 +266,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -323,20 +322,20 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov QWORD PTR [r9+832], rax
 	mov QWORD PTR [r9+960], r10
 	mov QWORD PTR [r9+848], rbx
 	mov QWORD PTR [r9+976], r11
 	mov QWORD PTR [r9+864], rcx
 	mov QWORD PTR [r9+992], r12
-	mov QWORD PTR [r9+880], rbp
+	mov QWORD PTR [r9+880], r8
 	mov QWORD PTR [r9+1008], r13
 	mov rax, QWORD PTR [r9+776]
 	mov r10, QWORD PTR [r9+904]
@@ -344,7 +343,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+920]
 	mov rcx, QWORD PTR [r9+808]
 	mov r12, QWORD PTR [r9+936]
-	mov rbp, QWORD PTR [r9+824]
+	mov r8, QWORD PTR [r9+824]
 	mov r13, QWORD PTR [r9+952]
 	mov r14, rax
 	shr r14, 16
@@ -367,13 +366,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -423,13 +422,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -479,20 +478,20 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov QWORD PTR [r9+776], rax
 	mov QWORD PTR [r9+904], r10
 	mov QWORD PTR [r9+792], rbx
 	mov QWORD PTR [r9+920], r11
 	mov QWORD PTR [r9+808], rcx
 	mov QWORD PTR [r9+936], r12
-	mov QWORD PTR [r9+824], rbp
+	mov QWORD PTR [r9+824], r8
 	mov QWORD PTR [r9+952], r13
 	mov rax, QWORD PTR [r9+840]
 	mov r10, QWORD PTR [r9+968]
@@ -500,7 +499,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+984]
 	mov rcx, QWORD PTR [r9+872]
 	mov r12, QWORD PTR [r9+1000]
-	mov rbp, QWORD PTR [r9+888]
+	mov r8, QWORD PTR [r9+888]
 	mov r13, QWORD PTR [r9+1016]
 	mov r14, rax
 	shr r14, 16
@@ -523,13 +522,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -579,13 +578,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -635,25 +634,25 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov QWORD PTR [r9+840], rax
 	mov QWORD PTR [r9+968], r10
 	mov QWORD PTR [r9+856], rbx
 	mov QWORD PTR [r9+984], r11
 	mov QWORD PTR [r9+872], rcx
 	mov QWORD PTR [r9+1000], r12
-	mov QWORD PTR [r9+888], rbp
+	mov QWORD PTR [r9+888], r8
 	mov QWORD PTR [r9+1016], r13
 	mov rax, QWORD PTR [r9+768]
 	mov rbx, QWORD PTR [r9+784]
 	mov rcx, QWORD PTR [r9+800]
-	mov rbp, QWORD PTR [r9+816]
+	mov r8, QWORD PTR [r9+816]
 	mov r10, QWORD PTR [r9+832]
 	mov r11, QWORD PTR [r9+848]
 	mov r12, QWORD PTR [r9+864]
@@ -679,13 +678,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -695,9 +694,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -723,9 +722,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -745,7 +744,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+512], rax
 	mov QWORD PTR [r9+520], rbx
 	mov QWORD PTR [r9+528], rcx
-	mov QWORD PTR [r9+536], rbp
+	mov QWORD PTR [r9+536], r8
 	mov QWORD PTR [r9+544], r10
 	mov QWORD PTR [r9+552], r11
 	mov QWORD PTR [r9+560], r12
@@ -753,7 +752,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+896]
 	mov rbx, QWORD PTR [r9+912]
 	mov rcx, QWORD PTR [r9+928]
-	mov rbp, QWORD PTR [r9+944]
+	mov r8, QWORD PTR [r9+944]
 	mov r10, QWORD PTR [r9+960]
 	mov r11, QWORD PTR [r9+976]
 	mov r12, QWORD PTR [r9+992]
@@ -779,13 +778,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -795,9 +794,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -823,9 +822,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -845,7 +844,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+576], rax
 	mov QWORD PTR [r9+584], rbx
 	mov QWORD PTR [r9+592], rcx
-	mov QWORD PTR [r9+600], rbp
+	mov QWORD PTR [r9+600], r8
 	mov QWORD PTR [r9+608], r10
 	mov QWORD PTR [r9+616], r11
 	mov QWORD PTR [r9+624], r12
@@ -853,7 +852,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+776]
 	mov rbx, QWORD PTR [r9+792]
 	mov rcx, QWORD PTR [r9+808]
-	mov rbp, QWORD PTR [r9+824]
+	mov r8, QWORD PTR [r9+824]
 	mov r10, QWORD PTR [r9+840]
 	mov r11, QWORD PTR [r9+856]
 	mov r12, QWORD PTR [r9+872]
@@ -879,13 +878,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -895,9 +894,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -923,9 +922,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -945,7 +944,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+640], rax
 	mov QWORD PTR [r9+648], rbx
 	mov QWORD PTR [r9+656], rcx
-	mov QWORD PTR [r9+664], rbp
+	mov QWORD PTR [r9+664], r8
 	mov QWORD PTR [r9+672], r10
 	mov QWORD PTR [r9+680], r11
 	mov QWORD PTR [r9+688], r12
@@ -953,7 +952,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+904]
 	mov rbx, QWORD PTR [r9+920]
 	mov rcx, QWORD PTR [r9+936]
-	mov rbp, QWORD PTR [r9+952]
+	mov r8, QWORD PTR [r9+952]
 	mov r10, QWORD PTR [r9+968]
 	mov r11, QWORD PTR [r9+984]
 	mov r12, QWORD PTR [r9+1000]
@@ -979,13 +978,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -995,9 +994,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -1023,9 +1022,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -1045,7 +1044,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+704], rax
 	mov QWORD PTR [r9+712], rbx
 	mov QWORD PTR [r9+720], rcx
-	mov QWORD PTR [r9+728], rbp
+	mov QWORD PTR [r9+728], r8
 	mov QWORD PTR [r9+736], r10
 	mov QWORD PTR [r9+744], r11
 	mov QWORD PTR [r9+752], r12
@@ -1065,10 +1064,10 @@ vg_sm4_crypt_prepared:
 	xor rcx, QWORD PTR [r9+656]
 	xor rcx, QWORD PTR [r9+720]
 	xor rcx, QWORD PTR [rsi+16]
-	mov rbp, QWORD PTR [r9+600]
-	xor rbp, QWORD PTR [r9+664]
-	xor rbp, QWORD PTR [r9+728]
-	xor rbp, QWORD PTR [rsi+24]
+	mov r8, QWORD PTR [r9+600]
+	xor r8, QWORD PTR [r9+664]
+	xor r8, QWORD PTR [r9+728]
+	xor r8, QWORD PTR [rsi+24]
 	mov r10, QWORD PTR [r9+608]
 	xor r10, QWORD PTR [r9+672]
 	xor r10, QWORD PTR [r9+736]
@@ -1130,8 +1129,8 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	ror r15, 16
 	xor r14, r15
-	xor r14, rbp
-	mov r15, rbp
+	xor r14, r8
+	mov r15, r8
 	ror r15, 48
 	xor r14, r15
 	xor r14, QWORD PTR [r9+536]
@@ -1148,7 +1147,7 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	xor r14, QWORD PTR [r9+544]
 	mov QWORD PTR [r9+544], r14
-	mov r14, rbp
+	mov r14, r8
 	mov r15, r14
 	ror r15, 16
 	xor r14, r15
@@ -1196,10 +1195,10 @@ vg_sm4_crypt_prepared:
 	xor rcx, QWORD PTR [r9+720]
 	xor rcx, QWORD PTR [r9+528]
 	xor rcx, QWORD PTR [rsi+80]
-	mov rbp, QWORD PTR [r9+664]
-	xor rbp, QWORD PTR [r9+728]
-	xor rbp, QWORD PTR [r9+536]
-	xor rbp, QWORD PTR [rsi+88]
+	mov r8, QWORD PTR [r9+664]
+	xor r8, QWORD PTR [r9+728]
+	xor r8, QWORD PTR [r9+536]
+	xor r8, QWORD PTR [rsi+88]
 	mov r10, QWORD PTR [r9+672]
 	xor r10, QWORD PTR [r9+736]
 	xor r10, QWORD PTR [r9+544]
@@ -1261,8 +1260,8 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	ror r15, 16
 	xor r14, r15
-	xor r14, rbp
-	mov r15, rbp
+	xor r14, r8
+	mov r15, r8
 	ror r15, 48
 	xor r14, r15
 	xor r14, QWORD PTR [r9+600]
@@ -1279,7 +1278,7 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	xor r14, QWORD PTR [r9+608]
 	mov QWORD PTR [r9+608], r14
-	mov r14, rbp
+	mov r14, r8
 	mov r15, r14
 	ror r15, 16
 	xor r14, r15
@@ -1327,10 +1326,10 @@ vg_sm4_crypt_prepared:
 	xor rcx, QWORD PTR [r9+528]
 	xor rcx, QWORD PTR [r9+592]
 	xor rcx, QWORD PTR [rsi+144]
-	mov rbp, QWORD PTR [r9+728]
-	xor rbp, QWORD PTR [r9+536]
-	xor rbp, QWORD PTR [r9+600]
-	xor rbp, QWORD PTR [rsi+152]
+	mov r8, QWORD PTR [r9+728]
+	xor r8, QWORD PTR [r9+536]
+	xor r8, QWORD PTR [r9+600]
+	xor r8, QWORD PTR [rsi+152]
 	mov r10, QWORD PTR [r9+736]
 	xor r10, QWORD PTR [r9+544]
 	xor r10, QWORD PTR [r9+608]
@@ -1392,8 +1391,8 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	ror r15, 16
 	xor r14, r15
-	xor r14, rbp
-	mov r15, rbp
+	xor r14, r8
+	mov r15, r8
 	ror r15, 48
 	xor r14, r15
 	xor r14, QWORD PTR [r9+664]
@@ -1410,7 +1409,7 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	xor r14, QWORD PTR [r9+672]
 	mov QWORD PTR [r9+672], r14
-	mov r14, rbp
+	mov r14, r8
 	mov r15, r14
 	ror r15, 16
 	xor r14, r15
@@ -1458,10 +1457,10 @@ vg_sm4_crypt_prepared:
 	xor rcx, QWORD PTR [r9+592]
 	xor rcx, QWORD PTR [r9+656]
 	xor rcx, QWORD PTR [rsi+208]
-	mov rbp, QWORD PTR [r9+536]
-	xor rbp, QWORD PTR [r9+600]
-	xor rbp, QWORD PTR [r9+664]
-	xor rbp, QWORD PTR [rsi+216]
+	mov r8, QWORD PTR [r9+536]
+	xor r8, QWORD PTR [r9+600]
+	xor r8, QWORD PTR [r9+664]
+	xor r8, QWORD PTR [rsi+216]
 	mov r10, QWORD PTR [r9+544]
 	xor r10, QWORD PTR [r9+608]
 	xor r10, QWORD PTR [r9+672]
@@ -1523,8 +1522,8 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	ror r15, 16
 	xor r14, r15
-	xor r14, rbp
-	mov r15, rbp
+	xor r14, r8
+	mov r15, r8
 	ror r15, 48
 	xor r14, r15
 	xor r14, QWORD PTR [r9+728]
@@ -1541,7 +1540,7 @@ vg_sm4_crypt_prepared:
 	xor r14, r15
 	xor r14, QWORD PTR [r9+736]
 	mov QWORD PTR [r9+736], r14
-	mov r14, rbp
+	mov r14, r8
 	mov r15, r14
 	ror r15, 16
 	xor r14, r15
@@ -1595,7 +1594,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+704]
 	mov rbx, QWORD PTR [r9+712]
 	mov rcx, QWORD PTR [r9+720]
-	mov rbp, QWORD PTR [r9+728]
+	mov r8, QWORD PTR [r9+728]
 	mov r10, QWORD PTR [r9+736]
 	mov r11, QWORD PTR [r9+744]
 	mov r12, QWORD PTR [r9+752]
@@ -1621,13 +1620,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -1637,9 +1636,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -1665,9 +1664,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -1687,7 +1686,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+768], rax
 	mov QWORD PTR [r9+784], rbx
 	mov QWORD PTR [r9+800], rcx
-	mov QWORD PTR [r9+816], rbp
+	mov QWORD PTR [r9+816], r8
 	mov QWORD PTR [r9+832], r10
 	mov QWORD PTR [r9+848], r11
 	mov QWORD PTR [r9+864], r12
@@ -1695,7 +1694,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+640]
 	mov rbx, QWORD PTR [r9+648]
 	mov rcx, QWORD PTR [r9+656]
-	mov rbp, QWORD PTR [r9+664]
+	mov r8, QWORD PTR [r9+664]
 	mov r10, QWORD PTR [r9+672]
 	mov r11, QWORD PTR [r9+680]
 	mov r12, QWORD PTR [r9+688]
@@ -1721,13 +1720,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -1737,9 +1736,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -1765,9 +1764,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -1787,7 +1786,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+896], rax
 	mov QWORD PTR [r9+912], rbx
 	mov QWORD PTR [r9+928], rcx
-	mov QWORD PTR [r9+944], rbp
+	mov QWORD PTR [r9+944], r8
 	mov QWORD PTR [r9+960], r10
 	mov QWORD PTR [r9+976], r11
 	mov QWORD PTR [r9+992], r12
@@ -1795,7 +1794,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+576]
 	mov rbx, QWORD PTR [r9+584]
 	mov rcx, QWORD PTR [r9+592]
-	mov rbp, QWORD PTR [r9+600]
+	mov r8, QWORD PTR [r9+600]
 	mov r10, QWORD PTR [r9+608]
 	mov r11, QWORD PTR [r9+616]
 	mov r12, QWORD PTR [r9+624]
@@ -1821,13 +1820,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -1837,9 +1836,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -1865,9 +1864,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -1887,7 +1886,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+776], rax
 	mov QWORD PTR [r9+792], rbx
 	mov QWORD PTR [r9+808], rcx
-	mov QWORD PTR [r9+824], rbp
+	mov QWORD PTR [r9+824], r8
 	mov QWORD PTR [r9+840], r10
 	mov QWORD PTR [r9+856], r11
 	mov QWORD PTR [r9+872], r12
@@ -1895,7 +1894,7 @@ vg_sm4_crypt_prepared:
 	mov rax, QWORD PTR [r9+512]
 	mov rbx, QWORD PTR [r9+520]
 	mov rcx, QWORD PTR [r9+528]
-	mov rbp, QWORD PTR [r9+536]
+	mov r8, QWORD PTR [r9+536]
 	mov r10, QWORD PTR [r9+544]
 	mov r11, QWORD PTR [r9+552]
 	mov r12, QWORD PTR [r9+560]
@@ -1921,13 +1920,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 60
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 4
 	xor r14, r13
 	and r14, QWORD PTR [r9+48]
 	xor r13, r14
 	ror r14, 60
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 2
 	xor r14, rcx
@@ -1937,9 +1936,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rbx
 	shr r14, 2
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+40]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 62
 	xor rbx, r14
 	mov r14, r10
@@ -1965,9 +1964,9 @@ vg_sm4_crypt_prepared:
 	xor rax, r14
 	mov r14, rcx
 	shr r14, 1
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+32]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 63
 	xor rcx, r14
 	mov r14, r10
@@ -1987,7 +1986,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+904], rax
 	mov QWORD PTR [r9+920], rbx
 	mov QWORD PTR [r9+936], rcx
-	mov QWORD PTR [r9+952], rbp
+	mov QWORD PTR [r9+952], r8
 	mov QWORD PTR [r9+968], r10
 	mov QWORD PTR [r9+984], r11
 	mov QWORD PTR [r9+1000], r12
@@ -1998,7 +1997,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+912]
 	mov rcx, QWORD PTR [r9+800]
 	mov r12, QWORD PTR [r9+928]
-	mov rbp, QWORD PTR [r9+816]
+	mov r8, QWORD PTR [r9+816]
 	mov r13, QWORD PTR [r9+944]
 	mov r14, rax
 	shr r14, 8
@@ -2021,13 +2020,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 8
 	xor r14, rax
@@ -2049,13 +2048,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -2105,13 +2104,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -2146,7 +2145,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+912], r11
 	mov QWORD PTR [r9+800], rcx
 	mov QWORD PTR [r9+928], r12
-	mov QWORD PTR [r9+816], rbp
+	mov QWORD PTR [r9+816], r8
 	mov QWORD PTR [r9+944], r13
 	mov rax, QWORD PTR [r9+832]
 	mov r10, QWORD PTR [r9+960]
@@ -2154,7 +2153,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+976]
 	mov rcx, QWORD PTR [r9+864]
 	mov r12, QWORD PTR [r9+992]
-	mov rbp, QWORD PTR [r9+880]
+	mov r8, QWORD PTR [r9+880]
 	mov r13, QWORD PTR [r9+1008]
 	mov r14, rax
 	shr r14, 8
@@ -2177,13 +2176,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 8
 	xor r14, rax
@@ -2205,13 +2204,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -2261,13 +2260,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -2302,7 +2301,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+976], r11
 	mov QWORD PTR [r9+864], rcx
 	mov QWORD PTR [r9+992], r12
-	mov QWORD PTR [r9+880], rbp
+	mov QWORD PTR [r9+880], r8
 	mov QWORD PTR [r9+1008], r13
 	mov rax, QWORD PTR [r9+776]
 	mov r10, QWORD PTR [r9+904]
@@ -2310,7 +2309,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+920]
 	mov rcx, QWORD PTR [r9+808]
 	mov r12, QWORD PTR [r9+936]
-	mov rbp, QWORD PTR [r9+824]
+	mov r8, QWORD PTR [r9+824]
 	mov r13, QWORD PTR [r9+952]
 	mov r14, rax
 	shr r14, 8
@@ -2333,13 +2332,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 8
 	xor r14, rax
@@ -2361,13 +2360,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -2417,13 +2416,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -2458,7 +2457,7 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+920], r11
 	mov QWORD PTR [r9+808], rcx
 	mov QWORD PTR [r9+936], r12
-	mov QWORD PTR [r9+824], rbp
+	mov QWORD PTR [r9+824], r8
 	mov QWORD PTR [r9+952], r13
 	mov rax, QWORD PTR [r9+840]
 	mov r10, QWORD PTR [r9+968]
@@ -2466,7 +2465,7 @@ vg_sm4_crypt_prepared:
 	mov r11, QWORD PTR [r9+984]
 	mov rcx, QWORD PTR [r9+872]
 	mov r12, QWORD PTR [r9+1000]
-	mov rbp, QWORD PTR [r9+888]
+	mov r8, QWORD PTR [r9+888]
 	mov r13, QWORD PTR [r9+1016]
 	mov r14, rax
 	shr r14, 8
@@ -2489,13 +2488,13 @@ vg_sm4_crypt_prepared:
 	xor r12, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
 	xor r14, r13
 	and r14, QWORD PTR [r9+24]
 	xor r13, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, rax
 	shr r14, 8
 	xor r14, rax
@@ -2517,13 +2516,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 56
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 8
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+16]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 56
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 8
 	xor r14, r10
@@ -2573,13 +2572,13 @@ vg_sm4_crypt_prepared:
 	xor rcx, r14
 	ror r14, 48
 	xor rcx, r14
-	mov r14, rbp
+	mov r14, r8
 	shr r14, 16
-	xor r14, rbp
+	xor r14, r8
 	and r14, QWORD PTR [r9+8]
-	xor rbp, r14
+	xor r8, r14
 	ror r14, 48
-	xor rbp, r14
+	xor r8, r14
 	mov r14, r10
 	shr r14, 16
 	xor r14, r10
@@ -2614,13 +2613,12 @@ vg_sm4_crypt_prepared:
 	mov QWORD PTR [r9+984], r11
 	mov QWORD PTR [r9+872], rcx
 	mov QWORD PTR [r9+1000], r12
-	mov QWORD PTR [r9+888], rbp
+	mov QWORD PTR [r9+888], r8
 	mov QWORD PTR [r9+1016], r13
 	mov rbx, QWORD PTR [r9+3072]
-	mov rbp, QWORD PTR [r9+3080]
-	mov r12, QWORD PTR [r9+3088]
-	mov r13, QWORD PTR [r9+3096]
-	mov r14, QWORD PTR [r9+3104]
-	mov r15, QWORD PTR [r9+3112]
+	mov r12, QWORD PTR [r9+3080]
+	mov r13, QWORD PTR [r9+3088]
+	mov r14, QWORD PTR [r9+3096]
+	mov r15, QWORD PTR [r9+3104]
 	ret
 	.p2align 6

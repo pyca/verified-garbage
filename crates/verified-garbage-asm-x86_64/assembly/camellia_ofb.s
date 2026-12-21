@@ -11,11 +11,10 @@ vg_camellia_ofb:
 	add r9, 8
 	mov r9, r9
 	mov QWORD PTR [r9+3208], rbx
-	mov QWORD PTR [r9+3216], rbp
-	mov QWORD PTR [r9+3224], r12
-	mov QWORD PTR [r9+3232], r13
-	mov QWORD PTR [r9+3240], r14
-	mov QWORD PTR [r9+3248], r15
+	mov QWORD PTR [r9+3216], r12
+	mov QWORD PTR [r9+3224], r13
+	mov QWORD PTR [r9+3232], r14
+	mov QWORD PTR [r9+3240], r15
 	movq xmm15, rdx
 	mov rdx, rcx
 	mov r8, r8
@@ -30,6 +29,7 @@ vg_camellia_ofb:
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
+	movq xmm14, r8
 	je 20f
 	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
@@ -38,11 +38,12 @@ vg_camellia_ofb:
 	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 21:
+	movq r8, xmm14
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9+3016], rbp
-	mov rbp, QWORD PTR [rax+8]
-	mov QWORD PTR [r9+3024], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9+3016], r11
+	mov r11, QWORD PTR [rax+8]
+	mov QWORD PTR [r9+3024], r11
 	test r8, r8
 	je 22f
 23:
@@ -66,16 +67,15 @@ vg_camellia_ofb:
 	jne 23b
 22:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9+3016]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [r9+3024]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [r9+3016]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [r9+3024]
+	mov QWORD PTR [rax+8], r11
 	mov rbx, QWORD PTR [r9+3208]
-	mov rbp, QWORD PTR [r9+3216]
-	mov r12, QWORD PTR [r9+3224]
-	mov r13, QWORD PTR [r9+3232]
-	mov r14, QWORD PTR [r9+3240]
-	mov r15, QWORD PTR [r9+3248]
+	mov r12, QWORD PTR [r9+3216]
+	mov r13, QWORD PTR [r9+3224]
+	mov r14, QWORD PTR [r9+3232]
+	mov r15, QWORD PTR [r9+3240]
 	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -128,11 +128,10 @@ vg_camellia_ofb_final:
 	add r9, 8
 	mov r9, r9
 	mov QWORD PTR [r9+3208], rbx
-	mov QWORD PTR [r9+3216], rbp
-	mov QWORD PTR [r9+3224], r12
-	mov QWORD PTR [r9+3232], r13
-	mov QWORD PTR [r9+3240], r14
-	mov QWORD PTR [r9+3248], r15
+	mov QWORD PTR [r9+3216], r12
+	mov QWORD PTR [r9+3224], r13
+	mov QWORD PTR [r9+3232], r14
+	mov QWORD PTR [r9+3240], r15
 	movq xmm15, rdx
 	mov rdx, rcx
 	mov r8, r8
@@ -147,6 +146,7 @@ vg_camellia_ofb_final:
 	movabs r14, 1099494850560
 	mov QWORD PTR [r9+416], r14
 	cmp rsi, 18
+	movq xmm14, r8
 	je 20f
 	call {vg_camellia_table_encrypt_24}
 	mov rdi, 24
@@ -155,11 +155,12 @@ vg_camellia_ofb_final:
 	call {vg_camellia_table_encrypt_18}
 	mov rdi, 18
 21:
+	movq r8, xmm14
 	movq rax, xmm15
-	mov rbp, QWORD PTR [rax]
-	mov QWORD PTR [r9+3016], rbp
-	mov rbp, QWORD PTR [rax+8]
-	mov QWORD PTR [r9+3024], rbp
+	mov r11, QWORD PTR [rax]
+	mov QWORD PTR [r9+3016], r11
+	mov r11, QWORD PTR [rax+8]
+	mov QWORD PTR [r9+3024], r11
 	test r8, r8
 	je 22f
 23:
@@ -199,16 +200,15 @@ vg_camellia_ofb_final:
 	jne 23b
 22:
 	movq rax, xmm15
-	mov rbp, QWORD PTR [r9+3016]
-	mov QWORD PTR [rax], rbp
-	mov rbp, QWORD PTR [r9+3024]
-	mov QWORD PTR [rax+8], rbp
+	mov r11, QWORD PTR [r9+3016]
+	mov QWORD PTR [rax], r11
+	mov r11, QWORD PTR [r9+3024]
+	mov QWORD PTR [rax+8], r11
 	mov rbx, QWORD PTR [r9+3208]
-	mov rbp, QWORD PTR [r9+3216]
-	mov r12, QWORD PTR [r9+3224]
-	mov r13, QWORD PTR [r9+3232]
-	mov r14, QWORD PTR [r9+3240]
-	mov r15, QWORD PTR [r9+3248]
+	mov r12, QWORD PTR [r9+3216]
+	mov r13, QWORD PTR [r9+3224]
+	mov r14, QWORD PTR [r9+3232]
+	mov r15, QWORD PTR [r9+3240]
 	add rsp, 3280
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1

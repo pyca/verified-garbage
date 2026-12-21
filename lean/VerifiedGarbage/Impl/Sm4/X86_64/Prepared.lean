@@ -12,7 +12,7 @@ public import VerifiedGarbage.Spec.Sm4.Contract
 it (`Ctr.lean`).
 
 `cryptPrepared(ws = rdi, ws_len = rsi)` moves `ws` to `sb`, saves the
-callee-saved registers in their slots (384–389), transforms the sixteen
+callee-saved registers in their slots (384–388), transforms the sixteen
 blocks of the tail buffer (`crypt16`) under the table and the masks, and
 restores the registers.
 
@@ -25,8 +25,8 @@ The modes build the table themselves, ECB's key setup inline in their
 core's `prepare`: its loop stores through a pointer that the analysis of
 constant time cannot place, which would leave it nothing known of the
 working space after a call, and the core keeps the modes' data pointer
-and count (`rdx`, `r8`) in registers that `vg_sm4_crypt_prepared` does not
-write.
+in `rdx`, which `vg_sm4_crypt_prepared` does not write, and their count in
+`xmm14` meanwhile (`Ctr.lean`).
 -/
 
 @[expose] public section

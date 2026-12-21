@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 public import VerifiedGarbage.Spec.Cbc
 public import VerifiedGarbage.Impl.Modes.X86_64.Ctr
@@ -149,19 +150,19 @@ structure Layout (c : Core) : Prop where
   small : 8 * c.total < 2 ^ 31
 
 /-- The registers the modes write between the core's code: their own
-(`rax`, `rbx`, `rcx`, `rbp`, `r10`) and the two the core keeps for them. -/
-def modeRegs (c : Core) : List Reg := [.rax, .rbx, .rcx, .rbp, .r10, c.dataReg, c.leftReg]
+(`rax`, `rbx`, `rcx`, `r11`, `r10`) and the two the core keeps for them. -/
+def modeRegs (c : Core) : List Reg := [.rax, .rbx, .rcx, .r11, .r10, c.dataReg, c.leftReg]
 
 theorem of_not_modeRegs {c : Core} {r : Reg} (h : r ∉ modeRegs c) :
-    r ≠ .rax ∧ r ≠ .rbx ∧ r ≠ .rcx ∧ r ≠ .rbp ∧ r ≠ .r10 ∧ r ≠ c.dataReg ∧ r ≠ c.leftReg := by
+    r ≠ .rax ∧ r ≠ .rbx ∧ r ≠ .rcx ∧ r ≠ .r11 ∧ r ≠ .r10 ∧ r ≠ c.dataReg ∧ r ≠ c.leftReg := by
   simp only [modeRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at h
   exact h
 
 /-- The registers a core keeps for a mode: neither among the registers the
-modes use (`rax`, `rbx`, `rcx`, `rbp`, `r10`), `sb` or `rsp`, nor a key
+modes use (`rax`, `rbx`, `rcx`, `r11`, `r10`), `sb`, `rsp` or `rbp`, nor a key
 argument, nor the same. -/
 def regsOk (c : Core) : Bool :=
-  [c.dataReg, c.leftReg].all (fun r => !([Reg.rax, .rbx, .rcx, .rbp, .r10, sb, .rsp].contains r) &&
+  [c.dataReg, c.leftReg].all (fun r => !([Reg.rax, .rbx, .rcx, .rbp, .r10, .r11, sb, .rsp].contains r) &&
     !(c.keyRegs.contains r)) && c.dataReg != c.leftReg
 
 /-- What the modes need of the core `c` (see above). -/
@@ -174,6 +175,7 @@ structure CoreSpec (c : Core) where
   layout : Layout c
   keyRegs_ok : c.keyRegs.all (fun r => r != .rax && r != .rbx && r != sb) = true
   regs_ok : regsOk c = true
+  fp : noFp c.prepare = true ∧ noFp c.crypt = true
   keyArgs_congr : ∀ {s s' : State} {rs : List Region} {k : Key}, KeyArgs s rs k →
     (∀ r ∈ c.keyRegs, s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms →
     Frame rs s.mem s'.mem → KeyArgs s' rs k
@@ -225,6 +227,7 @@ structure BlockSpec (c : Core) where
   layout : BLayout c
   keyRegs_ok : c.keyRegs.all (fun r => r != .rax && r != .rbx && r != sb) = true
   regs_ok : regsOk c = true
+  fp : noFp c.prepare = true ∧ noFp c.crypt = true
   keyArgs_congr : ∀ {s s' : State} {rs : List Region} {k : Key}, KeyArgs s rs k →
     (∀ r ∈ c.keyRegs, s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms →
     Frame rs s.mem s'.mem → KeyArgs s' rs k
@@ -255,15 +258,22 @@ def CoreSpec.toBlock {c : Core} (cs : CoreSpec c) (h : c.bw = 2) : BlockSpec c w
     cs.layout.small⟩
   keyRegs_ok := cs.keyRegs_ok
   regs_ok := cs.regs_ok
+  fp := cs.fp
   keyArgs_congr := cs.keyArgs_congr
   ready_frame hr hf hd hw hg := cs.ready_frame hr hf (by simpa only [blkRegion, h] using hd) hw hg
   prepare_wp := cs.prepare_wp
   crypt_wp hB hs hr := WP.mono (cs.crypt_wp hB hs hr) fun _ ⟨b, sp, d, l, r, f, e, rd, wr⟩ =>
     ⟨b, sp, d, l, r, f, by simpa only [blkAddr, bufAddr, h] using e, rd, wr⟩
 
+/-- The registers a core keeps for a mode are not `rbp`. -/
+theorem regsOk_fp {c : Core} (h : regsOk c = true) : c.dataReg ≠ .rbp ∧ c.leftReg ≠ .rbp := by
+  simp only [regsOk, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true, Bool.not_eq_true',
+    List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, decide_eq_false_iff_not, not_or] at h
+  exact ⟨h.1.1.1.2.2.2.1, h.1.2.1.2.2.2.1⟩
+
 /-- What `regsOk` says, one register at a time. -/
 theorem regsOk_ne {c : Core} (h : regsOk c = true) :
-    (∀ r ∈ [c.dataReg, c.leftReg], r ≠ .rax ∧ r ≠ .rbx ∧ r ≠ .rcx ∧ r ≠ .rbp ∧ r ≠ .r10 ∧ r ≠ sb ∧ r ≠ .rsp ∧
+    (∀ r ∈ [c.dataReg, c.leftReg], r ≠ .rax ∧ r ≠ .rbx ∧ r ≠ .rcx ∧ r ≠ .r11 ∧ r ≠ .r10 ∧ r ≠ sb ∧ r ≠ .rsp ∧
       r ∉ c.keyRegs) ∧ c.dataReg ≠ c.leftReg := by
   simp only [regsOk, Bool.and_eq_true, List.all_eq_true, bne_iff_ne, ne_eq] at h
   refine ⟨fun r hr => ?_, h.2⟩

@@ -80,14 +80,14 @@ def lanes (r : Reg) : List Instr :=
 
 /-- One of the five steps of the rotation of `eax` left by the low 5 bits of
 `r9` (shifted right by `b` so far): rotate by `2 ^ b` if bit 0 of `r9` is set.
-`r14` := 0 if it is, all ones if not; the rotation is in `r15`. -/
+`r14` := 0 if it is, all ones if not; the rotation is in `r10`. -/
 def rotateStep (b : Nat) : List Instr :=
   ([.mov32 .r14 (.reg .r9), .alu32 .and .r14 (imm 1), .alu32 .sub .r14 (imm 1),
-   .mov32 .r15 (.reg .rax), .shift32 .ror .r15 (32 - 2 ^ b),
-   .alu32 .xor .rax (.reg .r15), .alu32 .and .rax (.reg .r14), .alu32 .xor .rax (.reg .r15)] : List Instr) ++
+   .mov32 .r10 (.reg .rax), .shift32 .ror .r10 (32 - 2 ^ b),
+   .alu32 .xor .rax (.reg .r10), .alu32 .and .rax (.reg .r14), .alu32 .xor .rax (.reg .r10)] : List Instr) ++
   (if b < 4 then [.shift32 .shr .r9 1] else [])
 
-/-- `eax` rotated left by the low 5 bits of `r9`. Clobbers `r9`, `r14`, `r15`. -/
+/-- `eax` rotated left by the low 5 bits of `r9`. Clobbers `r9`, `r10`, `r14`. -/
 def rotate : List Instr := (List.range 5).flatMap rotateStep
 
 /-- The bytes `Id, Ic, Ib, Ia` of `I` in `eax` into the lanes of `xmm0`.
@@ -102,12 +102,12 @@ def spread : List Instr :=
    .xop (.bin .punpcklqdq .xmm0 .xmm4)]
 
 /-- The round function's first step, `I` (before the rotation) in `eax`, for
-`Kmᵢ` at `r12` and `D` in `ebp`: `Kmᵢ + D`, `Kmᵢ ^ D` or `Kmᵢ - D` for Type
+`Kmᵢ` at `r12` and `D` in `r15d`: `Kmᵢ + D`, `Kmᵢ ^ D` or `Kmᵢ - D` for Type
 1, 2 or 3. -/
 def mask : Nat → List Instr
-  | 1 => [.mov32 .rax (.mem (at_ .r12 0)), .alu32 .add .rax (.reg .rbp)]
-  | 2 => [.mov32 .rax (.mem (at_ .r12 0)), .alu32 .xor .rax (.reg .rbp)]
-  | _ => [.mov32 .rax (.mem (at_ .r12 0)), .alu32 .sub .rax (.reg .rbp)]
+  | 1 => [.mov32 .rax (.mem (at_ .r12 0)), .alu32 .add .rax (.reg .r15)]
+  | 2 => [.mov32 .rax (.mem (at_ .r12 0)), .alu32 .xor .rax (.reg .r15)]
+  | _ => [.mov32 .rax (.mem (at_ .r12 0)), .alu32 .sub .rax (.reg .r15)]
 
 /-- `f` from `S4[Id], S3[Ic], S2[Ib], S1[Ia]` at `r8 + 0, 4, 8, 12`, into `eax`. -/
 def combine : Nat → List Instr
@@ -118,10 +118,10 @@ def combine : Nat → List Instr
   | _ => [.mov32 .rax (.mem (at_ .r8 12)), .alu32 .add .rax (.mem (at_ .r8 8)),
           .alu32 .xor .rax (.mem (at_ .r8 4)), .alu32 .sub .rax (.mem (at_ .r8 0))]
 
-/-- `(L, R)` in `(ebx, ebp)` := `(R, L ^ f)`, then `r12` to the next round's
+/-- `(L, R)` in `(ebx, r15d)` := `(R, L ^ f)`, then `r12` to the next round's
 subkeys: up for encryption, down for decryption. -/
 def feistel (up : Bool) : List Instr :=
-  [.alu32 .xor .rax (.reg .rbx), .mov32 .rbx (.reg .rbp), .mov32 .rbp (.reg .rax),
+  [.alu32 .xor .rax (.reg .rbx), .mov32 .rbx (.reg .r15), .mov32 .r15 (.reg .rax),
    if up then .alu .add .r12 (imm 4) else .alu .sub .r12 (imm 4)]
 
 /-- A round of Type `t` (1, 2 or 3) with the subkeys `Kmᵢ` at `r12` and `Krᵢ`
@@ -142,14 +142,14 @@ def group (up : Bool) : Prog isa :=
 def groups : List Instr :=
   [.mov .r13 (.reg .rsi), .shift .shr .r13 2, .alu .add .r13 (imm 1), .alu .cmp .rsi (imm 16)]
 
-/-- The block at `rdx` into `(ebx, ebp)` = `(L₀, R₀)`. -/
+/-- The block at `rdx` into `(ebx, r15d)` = `(L₀, R₀)`. -/
 def load : List Instr :=
-  [.mov32 .rbx (.mem (at_ .rdx 0)), .bswap32 .rbx, .mov32 .rbp (.mem (at_ .rdx 4)), .bswap32 .rbp]
+  [.mov32 .rbx (.mem (at_ .rdx 0)), .bswap32 .rbx, .mov32 .r15 (.mem (at_ .rdx 4)), .bswap32 .r15]
 
 /-- `(Rₙ, Lₙ)` to the block at `rdx`, then on to the next block (ZF set when
 none are left). -/
 def store : List Instr :=
-  [.bswap32 .rbp, .store32 (at_ .rdx 0) .rbp, .bswap32 .rbx, .store32 (at_ .rdx 4) .rbx,
+  [.bswap32 .r15, .store32 (at_ .rdx 0) .r15, .bswap32 .rbx, .store32 (at_ .rdx 4) .rbx,
    .alu .add .rdx (imm 8), .alu .sub .rcx (imm 1)]
 
 /-- Encrypting a block: rounds 1–15 in groups of three, then round 16 if
@@ -168,9 +168,10 @@ def decryptBlock : Prog isa :=
     (.seq (.ite .e (round 1 false) (.block []))
       (.seq (.loop (group false) .ne) (.block store)))
 
-/-- The registers saved in the working space, and where. -/
+/-- The registers saved in the working space, and where. (`rbp` stays the
+caller's frame pointer.) -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 16), (.rbp, 24), (.r12, 32), (.r13, 40), (.r14, 48), (.r15, 56)]
+  [(.rbx, 16), (.r12, 32), (.r13, 40), (.r14, 48), (.r15, 56)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .r8 d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r8 d))

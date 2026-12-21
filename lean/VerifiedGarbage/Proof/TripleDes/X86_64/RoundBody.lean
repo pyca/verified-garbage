@@ -170,7 +170,7 @@ theorem contributions_roundFunction (r k : BitVec 64) (l : BitVec 64) :
     (boxPieces_eq_roundFunction (r.setWidth 32) (k.setWidth 48))
   exact congrArg (fun x => l ^^^ x) ((hinit.symm.trans hf).trans hg)
 
-def roundOuterKept : List Reg := [.rdi, .rsi, .rdx, .rsp]
+def roundOuterKept : List Reg := [.rdi, .rdx, .rsp]
 
 theorem swapHalves_ok (s : State) :
     ∃ s', runBlock isa swapHalves s = some s' ∧

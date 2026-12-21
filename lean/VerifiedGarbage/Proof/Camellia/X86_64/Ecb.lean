@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Camellia.X86_64.Group
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
+import VerifiedGarbage.Proof.Framework.X86_64.Parked
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -152,6 +154,7 @@ theorem prologue_ok {s₀ : State} {b : Addr} (hb : s₀.gpr .r8 = b) (hw : (⟨
 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     WP isa (ecb dir) s₀ fun s' => gprPreserved s₀ s' ∧ (ecbX86_64 dir).post s₀ s' := by
+  refine WP.gprPreserved_fp (by cases dir <;> decide +kernel) ?_
   obtain ⟨hrd, hwr, dSD, dSS, dDS, dRD, dRS, fitK, fitD, fitB, hR⟩ := hp
   let b := s₀.gpr .r8
   let D := s₀.gpr .rdx
@@ -177,13 +180,21 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
   -- The table.
   obtain ⟨g, hgR⟩ : ∃ g, R / 6 = g := ⟨_, rfl⟩
   rw [hgR] at hg hg4
-  refine WP.seq (WP.mono (M := isa) (Q := fun s => KeysPost s₁ b sched g (permOf dir g) s ∧
-      s.gpr .rdi = b + BitVec.ofNat 64 (8 * keySlot + 512 * g))
-    (WP.ite (decide (R = 18)) (by simp [X86_64.eval, hz₁]) (fun h => ?_) (fun h => ?_)) fun s₂ ⟨k₂, rdi₂⟩ => ?_)
-  · obtain rfl : g = 3 := by simp at h; omega_arith
-    exact keys_wp dir (Or.inl rfl) hk₁ rdi₁ m₁
-  · obtain rfl : g = 4 := by simp at h; omega_arith
-    exact keys_wp dir (Or.inr rfl) hk₁ rdi₁ m₁
+  obtain hite : WP isa (.ite .e (keys dir 3) (keys dir 4)) (parkState .xmm14 .r8 s₁)
+      fun s => KeysPost s₁ b sched g (permOf dir g) s ∧ s.gpr .rdi = b + BitVec.ofNat 64 (8 * keySlot + 512 * g) := by
+    refine WP.ite (decide (R = 18)) (by show s₁.zf = _; exact hz₁) (fun h => ?_) (fun h => ?_)
+    · obtain rfl : g = 3 := by simp at h; omega_arith
+      exact WP.mono (keys_wp (s₀ := parkState .xmm14 .r8 s₁) dir (Or.inl rfl) (hk₁.congr rfl rfl rfl) rdi₁ m₁)
+        fun _ ⟨k, r⟩ => ⟨k.of_eq rfl rfl rfl rfl, r⟩
+    · obtain rfl : g = 4 := by simp at h; omega_arith
+      exact WP.mono (keys_wp (s₀ := parkState .xmm14 .r8 s₁) dir (Or.inr rfl) (hk₁.congr rfl rfl rfl) rdi₁ m₁)
+        fun _ ⟨k, r⟩ => ⟨k.of_eq rfl rfl rfl rfl, r⟩
+  refine WP.seq (WP.mono (WP.parked (by cases dir <;> decide +kernel) hite) fun s₂ ⟨u, ⟨k₂, rdi₂⟩, hu⟩ => ?_)
+  replace rdi₂ : s₂.gpr .rdi = b + BitVec.ofNat 64 (8 * keySlot + 512 * g) := by
+    rw [hu, RegUpd.gpr_setReg_of_ne _ _ (by decide), rdi₂]
+  obtain r8₂ : s₂.gpr .r8 = s₀.gpr .rcx := by rw [hu, RegUpd.gpr_setReg_self, r8₁]
+  replace k₂ := k₂.setR8 (s₁.gpr .r8)
+  rw [← hu] at k₂
   -- The scratch buffer and the data before the groups.
   let E : Nat → BitVec 64 := fun i => (schedWords s₀.mem sched R).getD (permOf dir g i) 0
   have hfitB := fitB
@@ -216,7 +227,6 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     f₀₂.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
   obtain rsp₂ : s₂.gpr .rsp = s₀.gpr .rsp := by
     rw [k₂.regs _ (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide)]
-  obtain r8₂ : s₂.gpr .r8 = s₀.gpr .rcx := by rw [k₂.regs _ (by decide) (by decide) (by decide), r8₁]
   obtain rdx₂ : s₂.gpr .rdx = D := by
     rw [k₂.regs _ (by decide) (by decide) (by decide), g₁ _ (by decide) (by decide) (by decide)]
   obtain rd₂ : s₂.rd = s₀.rd := by rw [k₂.rd, rd₁]
@@ -240,16 +250,16 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     rw [m₃, data₂ i hi, ite_eq_right (by omega_arith)]
   -- The epilogue.
   obtain ⟨s₅, e₅, rg₅, o₅, f₅, rd₅, wr₅⟩ := restore_ok (by rw [d₄.wr]; exact hwS) d₄.base d₄.scr.saved
-  refine WP.of_runBlock ⟨s₅, e₅, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₅, e₅, ⟨fun r hr hbp => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rg₅ 0 (by omega_arith)
-    · exact rg₅ 1 (by omega_arith)
+    · exact absurd rfl hbp
     · rw [o₅ _ (fun i hi => by unfold sreg; split <;> decide), d₄.rsp]
+    · exact rg₅ 1 (by omega_arith)
     · exact rg₅ 2 (by omega_arith)
     · exact rg₅ 3 (by omega_arith)
     · exact rg₅ 4 (by omega_arith)
-    · exact rg₅ 5 (by omega_arith)
   · -- The return address is untouched.
     obtain fr : Frame [⟨b, 8 * slots⟩, ⟨D, 16 * n⟩] s₀.mem s₅.mem :=
       d₄.frame.trans (f₅.sub fun r hr => ⟨⟨b, 8 * slots⟩, List.mem_cons_self, by

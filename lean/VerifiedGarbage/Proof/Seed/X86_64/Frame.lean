@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Seed.X86_64.ConstantTime
 public import VerifiedGarbage.TCB.X86_64.Target
 public import VerifiedGarbage.Impl.Seed.X86_64.ExpandKey
 public import VerifiedGarbage.Proof.Seed.X86_64.Round
+import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Seed.X86_64.Ecb
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -854,6 +855,7 @@ theorem expandKey_eq_code : expandKey = .seq (.block (([movR .r9 .rdx] ++
   rfl
 
 theorem expandKey_ok {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s) := by
+  refine WP.of_fp (by decide +kernel) ?_
   let key := Spec.Seed.blockAt s.mem (s.gpr .rdi)
   rw [expandKey_eq_code]
   -- `r9 := rdx`
@@ -940,7 +942,7 @@ theorem expandKey_ok {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s)
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by unfold scratchSlots; omega_using [])⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-  refine ⟨⟨fun r hr => ?_, ?_⟩, ?_, frame⟩
+  refine fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, ?_, frame⟩
   · have saved : ∀ q ∈ Impl.Seed.X86_64.savedRegs, s'.gpr q.1 = s.gpr q.1 := by
       intro q hq
       obtain hq' := savedRegs_ok q hq
@@ -964,13 +966,13 @@ theorem expandKey_ok {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s)
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact saved (.rbx, 125) (by decide)
-    · exact saved (.rbp, 126) (by decide)
+    · exact hbp
     · rw [keep' .rsp (by decide), rsp₇, g₆ _ (by simp), G₅ _ (by decide) (by decide) (by decide),
         G₃ _ (by decide) (by decide)]
-    · exact saved (.r12, 127) (by decide)
-    · exact saved (.r13, 128) (by decide)
-    · exact saved (.r14, 129) (by decide)
-    · exact saved (.r15, 130) (by decide)
+    · exact saved (.r12, 126) (by decide)
+    · exact saved (.r13, 127) (by decide)
+    · exact saved (.r14, 128) (by decide)
+    · exact saved (.r15, 129) (by decide)
   · refine frame.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) ?_ (by decide)
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

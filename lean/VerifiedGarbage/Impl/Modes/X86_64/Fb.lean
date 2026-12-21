@@ -64,11 +64,11 @@ def fbEntry (r : CtrRegs) : List Instr :=
 
 /-- The IV to the buffer's first block. -/
 def fbLoad : List Instr :=
-  ([.movqR .rax ivX] : List Instr) ++ (List.range c.bw).flatMap (copyW .rbp sb .rax (8 * c.buf) 0)
+  ([.movqR .rax ivX] : List Instr) ++ (List.range c.bw).flatMap (copyW .r11 sb .rax (8 * c.buf) 0)
 
 /-- The buffer's first block back to the IV. -/
 def fbStore : List Instr :=
-  ([.movqR .rax ivX] : List Instr) ++ (List.range c.bw).flatMap (copyW .rbp .rax sb 0 (8 * c.buf))
+  ([.movqR .rax ivX] : List Instr) ++ (List.range c.bw).flatMap (copyW .r11 .rax sb 0 (8 * c.buf))
 
 /-- `Oⱼ`, in the buffer's first block, XORed into the block at `dataReg`, and
 the buffer made `Iⱼ₊₁`. -/
