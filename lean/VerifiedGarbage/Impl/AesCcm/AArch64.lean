@@ -343,7 +343,7 @@ def «seal».body (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
 
 /-- `vg_aes_ccm_seal`, with the working space `u` needs in its frame. -/
 def «seal» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 («seal».body u c) (skip := ["vg_aes_ctr32_neon"])
+  Impl.Frame.AArch64.recordCalls 2 («seal».body u c)
 
 /-- The registers `vg_aes_ccm_open`'s own instructions write. -/
 def openOwn : Clear :=
@@ -357,7 +357,7 @@ def «open».body (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
 /-- `vg_aes_ccm_open`, whose result is 32 bits, with the working space `u`
 needs in its frame. -/
 def «open» (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32) : Prog isa :=
-  Impl.Frame.AArch64.recordCalls 1 («open».body u c) (skip := ["vg_aes_ctr32_neon"])
+  Impl.Frame.AArch64.recordCalls 2 («open».body u c)
 
 end Fn
 

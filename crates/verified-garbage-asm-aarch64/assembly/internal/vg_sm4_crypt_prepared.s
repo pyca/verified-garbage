@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_crypt_prepared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x5, x0, #0
 	str x19, [x5, #3072]
 	str x20, [x5, #3080]
@@ -1912,5 +1914,6 @@ vg_sm4_crypt_prepared:
 	ldr x26, [x5, #3128]
 	ldr x27, [x5, #3136]
 	ldr x28, [x5, #3144]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

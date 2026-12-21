@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_gcm_stream_finish_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #768
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -86,7 +88,7 @@ vg_sm4_gcm_stream_finish_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	ldr x16, [sp, #768]
+	ldr x16, [sp, #784]
 	blr x16
 	lsl x9, x26, #3
 	rev x9, x9
@@ -99,7 +101,7 @@ vg_sm4_gcm_stream_finish_core:
 	add x1, x20, #16
 	add x4, x19, #512
 	add x2, x19, #96
-	ldr x16, [sp, #768]
+	ldr x16, [sp, #784]
 	blr x16
 	ldr x9, [x20, #16]
 	str x9, [x19, #0]
@@ -109,7 +111,7 @@ vg_sm4_gcm_stream_finish_core:
 	add x1, x20, #0
 	add x2, x19, #0
 	movz x3, #1, lsl #0
-	ldr x16, [sp, #776]
+	ldr x16, [sp, #792]
 	blr x16
 	ldr x9, [x19, #0]
 	str x9, [x28, #0]
@@ -122,5 +124,6 @@ vg_sm4_gcm_stream_finish_core:
 	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #768
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

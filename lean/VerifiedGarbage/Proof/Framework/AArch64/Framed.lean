@@ -789,35 +789,33 @@ theorem tablesCall_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa} {ts : List
 
 end
 
-/-- Code verified for a function, whose arguments are all in registers and
-whose postcondition does not read the frame record's bytes, is verified in a
-frame that holds its frame record, with 16 more bytes of stack:
-it meets its contract in constant time, returns without secret residue, and
-uses the frame pointer so that a profiler can follow it. -/
-theorem framed_keptS {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
-    (h : VerifiedScrubbed target c (sig.contract A pre post wa stack leak) rb)
-    (hc : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
-    (hk : (sig.words A.ptrBits).length ≤ 8)
-    (hpost : PostKept (sig.contract A pre post wa stack leak) (sig.contract A pre post wa (stack + 16) leak))
-    (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
-    VerifiedScrubbed target (framed c) (sig.contract A pre post wa (stack + 16) leak) rb := by
-  obtain ⟨⟨hcor, hct, -⟩, hres, -, hfp⟩ := h
-  have hrun : ∀ s, (sig.contract A pre post wa (stack + 16) leak).pre s → ∃ t u m,
-      Exec isa c (inner s) t u ∧ abiPreserved (inner s) u ∧
+/-- What `framed c` does from a state that meets the contract with the frame
+record's 16 bytes, for code `c` verified without them. -/
+theorem framed_runs {c : Prog isa} (hA : FrameAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hk : (sig.words A.ptrBits).length ≤ 8) {s : State} (hs : (sig.contract A pre post wa (stack + 16) leak).pre s) :
+    ∃ t u m, Exec isa c (inner s) t u ∧ abiPreserved (inner s) u ∧
       (sig.contract A pre post wa stack leak).post (inner s) u ∧
       Exec isa (framed c) s
         ((addrs (.pushPair .x29 .x30 16) s).map .addr ++ t ++ (addrs (.popPair .x29 .x30 16) u).map .addr)
         (framedEnd s u m) ∧
       ∀ x, m x = if (record s).Contains x 1 then
         lose (withRecord s) (s.sp - BitVec.ofNat 64 16) 16 u.unknowns x else u.mem x := by
-    intro s hs
-    obtain ⟨h₁, h₂, h₃⟩ := hA.contractPre hk hs
-    obtain ⟨t, u, he, ha, hq⟩ := hcor _ h₃
-    obtain ⟨m, hm⟩ := framed_run h₁ h₂ he
-    exact ⟨t, u, m, he, ha, hq, hm⟩
-  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => ?_, (fun ty _ h => by cases ty <;> cases h), ⟨?_, ?_⟩⟩
-  · obtain ⟨t, u, m, -, ha, hq, e, hm⟩ := hrun s hs
+  obtain ⟨h₁, h₂, h₃⟩ := hA.contractPre hk hs
+  obtain ⟨t, u, he, ha, hq⟩ := h.1 _ h₃
+  obtain ⟨m, hm⟩ := framed_run h₁ h₂ he
+  exact ⟨t, u, m, he, ha, hq, hm⟩
+
+/-- Code verified for a function, whose arguments are all in registers and
+whose postcondition does not read the frame record's bytes, meets its contract
+in constant time in a frame that holds its frame record, with 16 more bytes of
+stack. -/
+theorem Verified.framed {c : Prog isa} (hA : FrameAbi A)
+    (h : Verified target c (sig.contract A pre post wa stack leak)) (hk : (sig.words A.ptrBits).length ≤ 8)
+    (hpost : PostKept (sig.contract A pre post wa stack leak) (sig.contract A pre post wa (stack + 16) leak))
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
+    Verified target (framed c) (sig.contract A pre post wa (stack + 16) leak) := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
+  · obtain ⟨t, u, m, -, ha, hq, e, hm⟩ := framed_runs hA h hk hs
     refine ⟨_, _, e, ⟨fun r hr => ?_, rfl, ha.2.2⟩, hpost s u m hs hq fun x hx => ?_⟩
     · have h29 : r ≠ .x29 := by rintro rfl; exact absurd hr (by decide)
       by_cases h30 : r = .x30
@@ -826,20 +824,34 @@ theorem framed_keptS {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
         simp only [inner, h29, ite_false] at this
         simp only [framedEnd, h29, h30, ite_false]; exact this
     · rw [hm, ite_eq_right hx]
-  · obtain ⟨u₁, v₁, m₁, f₁, a₁, -, x₁, -⟩ := hrun s₁ h₁
-    obtain ⟨u₂, v₂, m₂, f₂, a₂, -, x₂, -⟩ := hrun s₂ h₂
+  · obtain ⟨u₁, v₁, m₁, f₁, a₁, -, x₁, -⟩ := framed_runs hA h hk h₁
+    obtain ⟨u₂, v₂, m₂, f₂, a₂, -, x₂, -⟩ := framed_runs hA h hk h₂
     obtain ⟨hsp, hp'⟩ := hA.contractPub hk hp
     have hv : v₁.sp = v₂.sp := by
       rw [a₁.2.1, a₂.2.1]; show _ - _ = _ - _; rw [hsp]
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1,
-      hct _ _ _ _ _ _ (hA.contractPre hk h₁).2.2 (hA.contractPre hk h₂).2.2 hp' f₁ f₂]
+      h.2.1 _ _ _ _ _ _ (hA.contractPre hk h₁).2.2 (hA.contractPre hk h₂).2.2 hp' f₁ f₂]
     simp only [addrs, hsp, hv]
+
+/-- `Verified.framed` of code with its cleanup, which also returns without
+secret residue, and uses the frame pointer so that a profiler can follow it. -/
+theorem framed_keptS {c : Prog isa} {rb : Nat} (hA : FrameAbi A)
+    (h : VerifiedScrubbed target c (sig.contract A pre post wa stack leak) rb)
+    (hc : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
+    (hk : (sig.words A.ptrBits).length ≤ 8)
+    (hpost : PostKept (sig.contract A pre post wa stack leak) (sig.contract A pre post wa (stack + 16) leak))
+    (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s) :
+    VerifiedScrubbed target (framed c) (sig.contract A pre post wa (stack + 16) leak) rb := by
+  obtain ⟨hv, hres, -, hfp⟩ := h
+  have hrun := fun s => framed_runs (s := s) hA hv hk
+  refine ⟨Verified.framed hA hv hk hpost hsat,
+    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => ?_, (fun ty _ h => by cases ty <;> cases h), ⟨?_, ?_⟩⟩
   · obtain ⟨u₁, v₁, m₁, f₁, -, -, x₁, w₁⟩ := hrun s₁ h₁
     obtain ⟨u₂, v₂, m₂, f₂, -, -, x₂, w₂⟩ := hrun s₂ h₂
     obtain ⟨hsp, hp'⟩ := hA.contractPub hk hp
     have p₁ := (hA.contractPre hk h₁).2.2
     have p₂ := (hA.contractPre hk h₂).2.2
-    obtain rfl := hct _ _ _ _ _ _ p₁ p₂ hp' f₁ f₂
+    obtain rfl := hv.2.1 _ _ _ _ _ _ p₁ p₂ hp' f₁ f₂
     have hun := (Exec.unknowns_agreeS f₁ [] [] f₂ (hc s₁ s₂ (contract_pub hp)) (by show _ - _ = _ - _; rw [hsp]) hu rfl).2
     obtain ⟨r₁, r₂, r₃, r₄, -, r₆, r₇, r₈, r₉, r₁₀, r₁₁, r₁₂⟩ := hres _ _ _ _ _ _ p₁ p₂ hp' ho.inner hu f₁ f₂
     rw [(Exec.det e₁ x₁).2, (Exec.det e₂ x₂).2]
@@ -998,6 +1010,17 @@ theorem lt_of_scrubSide {c : Prog isa} {W rb : Nat} {cl : VG.Impl.Scrub.AArch64.
   · omega_using [hW]
   · simp only [scrubSide, hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at hs
     exact hs.1.1.1.1.1.1.1
+
+/-- What a cleanup that clears the link registers needs of code in a frame that
+holds a frame record, over 16 more bytes, from what it needs of the code. -/
+theorem scrubSide_framed {c : Prog isa} {W rb : Nat} {cl : VG.Impl.Scrub.AArch64.Clear} {ts : List (String × List FnTable)}
+    (hs : scrubSide c W rb cl ts = true) (hW : 0 < W) (hW' : W + 16 < 4096)
+    (hl : (linkRegs.all fun q => !(keptG cl).contains q) = true) : scrubSide (framed c) (W + 16) rb cl ts = true := by
+  simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, Nat.succ_ne_zero, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq,
+    beq_iff_eq] at hs ⊢
+  obtain ⟨⟨⟨⟨⟨⟨⟨-, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, -⟩ := hs
+  exact ⟨⟨⟨⟨⟨⟨⟨hW', by omega_using [h2]⟩, by rw [depth_framed]; omega_using [h3]⟩, h4⟩, h5⟩, h6⟩,
+    (recAll_framed c).trans h7⟩, by rw [hl, Bool.or_true]⟩
 
 /-! ## Satisfiability with more stack -/
 

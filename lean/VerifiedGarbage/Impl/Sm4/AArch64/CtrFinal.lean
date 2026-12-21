@@ -135,7 +135,7 @@ def ctr.body : Prog isa := scrubAll 3264 0 ctrClear ctrFramed
 /-- `vg_sm4_ctr`: `ctrFramed`, its registers cleared and its 3264 bytes of
 stack zeroed. -/
 def ctr : Prog AArch64.isa :=
-  Frame.AArch64.framed ctr.body
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 ctr.body)
 
 /-- The registers `vg_sm4_ctr_final`'s own instructions write. -/
 def ctrFinalOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x6, .x7, .x9, .x10, .x16, .x17], [], []⟩
@@ -149,7 +149,7 @@ def ctrFinal.body (cl : Clear) (name : String) (whole : Prog isa) : Prog isa :=
 `vg_sm4_ctr`, which writes the registers `cl`: `ctrFinal` with `save` in its
 frame, its registers cleared and its 3344 bytes of stack zeroed. -/
 def ctrFinal (cl : VG.Impl.Scrub.AArch64.Clear) (name : String) (whole : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
-  Frame.AArch64.framed (ctrFinal.body cl name whole)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 (ctrFinal.body cl name whole))
 
 end Fn
 

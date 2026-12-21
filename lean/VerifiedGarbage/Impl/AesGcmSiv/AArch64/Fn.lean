@@ -46,10 +46,10 @@ def openCode (v : Calls) : Prog isa :=
 /-- `vg_aes_gcm_siv_seal`: its working space after a copy of its stack
 argument. -/
 def «seal» (v : Calls) : Prog isa :=
-  framed <| scrubAll (wn v + 16) 0 own (withStackArgScratch (wn v + 16) 0 (sealCode v))
+  framed <| Impl.Frame.AArch64.recordCalls 1 <| scrubAll (wn v + 16) 0 own (withStackArgScratch (wn v + 16) 0 (sealCode v))
 
 /-- `vg_aes_gcm_siv_open`, which returns 32 bits, as `seal`. -/
 def «open» (v : Calls) : Prog isa :=
-  framed <| scrubAll (wn v + 16) 32 own (withStackArgScratch (wn v + 16) 0 (openCode v))
+  framed <| Impl.Frame.AArch64.recordCalls 1 <| scrubAll (wn v + 16) 32 own (withStackArgScratch (wn v + 16) 0 (openCode v))
 
 end VG.Impl.AesGcmSiv.AArch64.Fn

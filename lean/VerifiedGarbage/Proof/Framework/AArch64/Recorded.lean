@@ -2470,6 +2470,24 @@ theorem tablesCall_pub {c : Prog isa} (h : tablesCall c ts = true) :
     ∀ s₁ s₂, (A.withTables sig ts).pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n :=
   fun _ _ hp n hn => tables_pub_syms hp n (of_decide_eq_true (List.all_eq_true.mp h n hn))
 
+/-- `LocalContract` of a contract that reads the memory on entry, and on return, only within the function's
+buffers. -/
+theorem _root_.VG.LocalContract.of_bufs {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words A.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words A.ptrBits) pre vs m₁ → Curry.apply (sig.words A.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' x, vs.length = (sig.words A.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words A.ptrBits) post vs m₁ m' x → Curry.apply (sig.words A.ptrBits) post vs m₂ m' x)
+    (hpostR : PostOut A sig pre post) (hleak : Sig.LeakLocal A.ptrBits sig leak := by trivial) :
+    LocalContract A sig fun n => sig.contract A pre post wa n leak :=
+  ⟨pre, post, wa, leak, fun _ => rfl,
+    ⟨fun vs m m' hlen hb => hpre vs m m' hlen hb.1,
+      fun vs m m' m₁ x hlen hb _ _ => hpost vs m m' m₁ x hlen hb.1,
+      fun vs m m₁ m₂ x hlen hb hp => hpostR vs m m₁ m₂ x hlen hp hb,
+      fun g hg vs m m' hlen hb _ => by subst hg; exact hleak vs m m' hlen hb.1⟩⟩
+
 /-- `recorded` for a function that is passed the tables of functions `ts`. -/
 theorem recordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hc : recordable stack c ts = true) (ht : tablesFit sig.params ts = true) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
@@ -2487,6 +2505,16 @@ theorem recorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrub
     (hc : recordable stack c = true) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
     VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb :=
   recordedT (ts := []) hA hl h hc rfl hsat
+
+/-- `recorded` for a function that calls others by addresses that are public. -/
+theorem recordedF (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
+    (hd : 16 * c.aarch64Depth ≤ stack) (hn : recordsOk c = true)
+    (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
+    VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb := by
+  have := recordCalls_depth₁ (skip := skip) d c
+  exact Recs.recorded ((recordCalls_recs (go := false) d c).fpSafe h.fpSafe.sets)
+    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hn)).same.ret)
+    hA.ghostOk hl h hy (Nat.le_add_right _ _) (by omega_using [this, hd]) hsat
 
 /-- `recorded`, the frames of the functions it calls being Go's. -/
 theorem goRecordedIn (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)

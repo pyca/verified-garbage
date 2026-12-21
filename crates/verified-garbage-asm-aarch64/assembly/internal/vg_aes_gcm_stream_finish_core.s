@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_gcm_stream_finish_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #2560
 	ldr xzr, [sp]
 	add x6, sp, #0
@@ -125,5 +127,6 @@ vg_aes_gcm_stream_finish_core:
 	ldp x28, x30, [x19, #200]
 	ldr x19, [x19, #128]
 	add sp, sp, #2560
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

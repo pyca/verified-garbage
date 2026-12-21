@@ -1222,6 +1222,46 @@ theorem recordedEntryS {A : Abi isa} {sig : Sig} {K : Nat → Contract isa}
     exact hvia.inames (inames_of_noIcall (noIcall_of_sideAll hs)) m
       (by simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm)
 
+open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
+/-- `recordedEntryS` for `4080 < W < 8176` bytes of stack (`scrubAllLC`). -/
+theorem recordedEntrySL {A : Abi isa} {sig : Sig} {K : Nat → Contract isa}
+    {S : List String} {name : String} {c c' : Prog isa} {W rb d : Nat} {cl : Clear} (hB : FrameAbi A) (hA : RecAbi A)
+    (hl : LocalContract A sig K)
+    (hcl : cl.WF) (hkp : cl.Keeps (Impl.Sha3.AArch64.entryS S [] name c')) (hvia : Via S 0 c c')
+    (hv : Verified target (Impl.Sha3.AArch64.entryS S [] name c') (K W))
+    (hok : ScrubAllOk (K W) W rb) (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0)
+    (hd : 16 * c.aarch64Depth + frameDS S.length 0 ≤ W)
+    (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64)
+    (hsy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ m ∈ S, s₁.syms m = s₂.syms m)
+    (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (W + 16 * d + 16)).pre s) :
+    VerifiedScrubbed target
+      (Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls d
+        (scrubAllLC W rb cl (Impl.Sha3.AArch64.entryS S [] name c'))))
+      (K (W + 16 * d + 16)) rb := by
+  have hm := frameDS_mod16 S.length 0
+  have hdc : 16 * (Impl.Sha3.AArch64.entryS S [] name c').aarch64Depth ≤ W := by
+    show 16 * (max 0 (max c'.aarch64Depth 0) + frameDS S.length 0 / 16) ≤ W
+    rw [hvia.depth, Nat.zero_max, Nat.max_zero]
+    omega_using [hm, hd]
+  have ha := noDit_entryS (name := name) hvia hs
+  have hin : ∀ m ∈ inames (Impl.Sha3.AArch64.entryS S [] name c'), m ∈ S := fun m hm =>
+    hvia.inames (inames_of_noIcall (noIcall_of_sideAll hs)) m
+      (by simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm)
+  have hpub : ∀ s₁ s₂, (K W).pub s₁ s₂ → A.pub s₁ s₂ := by
+    obtain ⟨pre, post, wa, leak, hK, -⟩ := hl
+    intro s₁ s₂ hp
+    rw [hK] at hp
+    exact contract_pub hp
+  refine framed_recordedF hB hA hl
+    ⟨Verified.scrubAllLC hcl hv hW hrb hok,
+      noResidue_scrubAllLC hcl hkp hv hW hok.room hdc ha
+        (fun s₁ s₂ hp m hm => hsy s₁ s₂ (hpub s₁ s₂ hp) m (hin m hm)) hrb,
+      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllLC hW ha hok.room hdc⟩
+    (depth_scrubAllLC hW hdc) (recordsOk_of_recAll (recAll_scrubAllLC hW.1 ha))
+    (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (hin m ?_)) hk hsat
+  rwa [scrubAllLC, inames, inames_withRet, inames, inames_of_noIcall (noIcall_clearCode true cl),
+    inames_of_noIcall (c := scrubTailL W) rfl, List.append_nil, List.append_nil] at hm
+
 open VG.AArch64.Scrub in
 /-- `verifiedScrubbedEntryAll` of a function in its frame, with a frame record too in
 the functions it calls that call others (`recordCalls`). -/

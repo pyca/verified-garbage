@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Spec.GcmSiv.Contract
 public import VerifiedGarbage.Proof.AesCbc.Wipe
 public import VerifiedGarbage.Proof.AesEcb.Wipe
 public import VerifiedGarbage.Proof.Framework.EntryLocal
@@ -104,5 +105,11 @@ theorem cbcDecrypt_local (S : Nat → Bool) {M : ISA} (A : Abi M) :
 theorem ecb_local (g : List Byte → Spec.Aes.State → Spec.Aes.State) (w : Nat) {M : ISA} (A : Abi M) :
     LocalContract A Spec.Aes.blocksSig fun n => AesEcb.wipedContract g w A n := by
   entry_local [Spec.Aes.blocksSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem gcmSivSeal_local {M : ISA} (A : Abi M) : LocalContract A Spec.GcmSiv.sealSig fun n => Spec.GcmSiv.sealContract A n := by
+  entry_local [Spec.GcmSiv.sealSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem gcmSivOpen_local {M : ISA} (A : Abi M) : LocalContract A Spec.GcmSiv.openSig fun n => Spec.GcmSiv.openContract A n := by
+  entry_local [Spec.GcmSiv.openSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
 
 end VG.Proof.Modes

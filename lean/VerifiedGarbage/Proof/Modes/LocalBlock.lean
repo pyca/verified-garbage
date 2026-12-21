@@ -1,5 +1,9 @@
 module
 
+public import VerifiedGarbage.Spec.Sm4.Cbc
+public import VerifiedGarbage.Spec.Sm4.Cfb
+public import VerifiedGarbage.Spec.Sm4.Ctr
+public import VerifiedGarbage.Spec.Sm4.CtrFinal
 public import VerifiedGarbage.Proof.Camellia.CbcScratch
 public import VerifiedGarbage.Proof.Camellia.FbScratch
 public import VerifiedGarbage.Proof.Camellia.Scratch
@@ -68,5 +72,20 @@ theorem camelliaCtr_local {M : ISA} (A : Abi M) : LocalContract A Spec.Camellia.
 theorem camelliaCtrFinal_local {M : ISA} (A : Abi M) : LocalContract A Spec.Camellia.ctrFinalSig fun n => Spec.Camellia.ctrFinalContract A n := by
   entry_local [Spec.Camellia.ctrFinalSig, Spec.Camellia.scheduleLength, Spec.Camellia.rounds, List.length_take, List.length_drop, List.length_map, List.length_range]
   all_goals exact camellia_schedule_lt (by assumption) (by assumption)
+
+theorem sm4Ecb_local {M : ISA} (A : Abi M) (d : Spec.Sm4.Direction) : LocalContract A Spec.Sm4.ecbSig fun n => Spec.Sm4.ecbContract A d n := by
+  entry_local [Spec.Sm4.ecbSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem sm4CbcDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.cbcChainedSig fun n => Spec.Sm4.cbcDecryptChainedContract A n := by
+  entry_local [Spec.Sm4.cbcChainedSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem sm4CfbDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.cfbSig fun n => Spec.Sm4.cfbDecryptContract A n := by
+  entry_local [Spec.Sm4.cfbSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem sm4Ctr_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.ctrSig fun n => Spec.Sm4.ctrContract A n := by
+  entry_local [Spec.Sm4.ctrSig, List.length_take, List.length_drop, List.length_map, List.length_range]
+
+theorem sm4CtrFinal_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.ctrFinalSig fun n => Spec.Sm4.ctrFinalContract A n := by
+  entry_local [Spec.Sm4.ctrFinalSig, List.length_take, List.length_drop, List.length_map, List.length_range]
 
 end VG.Proof.Modes

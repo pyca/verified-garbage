@@ -732,10 +732,10 @@ bytes over an implementation that needs no working space, else 2224. -/
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesSiv.AArch64.Fn.init v.expand v.callee v.suffix)
-      (Spec.Siv.initContract abi (48 + sivInitW v + 16 * 1 + 16)) 0 := by
+      (Spec.Siv.initContract abi (48 + sivInitW v + 16 * 2 + 16)) 0 := by
   unfold Impl.AesSiv.AArch64.Fn.init
   rw [v.scratch_eq]
-  exact AArch64.recordedAll (d := 1) .abi .abi (Proof.Modes.sivInit_local _) (init_framed v) (initOk _ (by omega_using [])) (init_side v)
+  exact AArch64.recordedAll (d := 2) .abi .abi (Proof.Modes.sivInit_local _) (init_framed v) (initOk _ (by omega_using [])) (init_side v)
     (AArch64.sat_regsOf (List.replicate 8 32) (by decide) (by rcases v.scratch_ok with h | h <;> simp only [Impl.AesSiv.AArch64.Fn.initWork, h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 private theorem encrypt_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update)
@@ -776,11 +776,11 @@ bytes over implementations that need no working space, else 2448. -/
 theorem encrypt_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesSiv.AArch64.Fn.encrypt v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.encryptContract abi (272 + sivNw v + 16 * 1 + 16)) 0 := by
+      (Spec.Siv.encryptContract abi (272 + sivNw v + 16 * 2 + 16)) 0 := by
   unfold Impl.AesSiv.AArch64.Fn.encrypt
   rw [v.scratch_eq, v.ctr.scratch_eq]
-  exact AArch64.recordedAll (d := 1) .abi .abi (Proof.Modes.sivEncrypt_local _) (Proof.AesSiv.encrypt_keyed (encrypt_framed v)) (encryptOk _ (by omega_using [])) (encrypt_side v)
-    (AArch64.sat_regsOf [0, 10] (by decide) (by change 272 + sivNw v + 16 * 1 + 16 ≤ 2 ^ 20; rcases sivNw_cases v with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
+  exact AArch64.recordedAll (d := 2) .abi .abi (Proof.Modes.sivEncrypt_local _) (Proof.AesSiv.encrypt_keyed (encrypt_framed v)) (encryptOk _ (by omega_using [])) (encrypt_side v)
+    (AArch64.sat_regsOf [0, 10] (by decide) (by change 272 + sivNw v + 16 * 2 + 16 ≤ 2 ^ 20; rcases sivNw_cases v with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 private theorem decrypt_all {p : Instr → Bool} (B : Nat) (u : Impl.CmacAes.AArch64.Update)
     (c : Impl.Aes.AArch64.Ctr32) (sfx : String)
@@ -820,10 +820,10 @@ bytes over implementations that need no working space, else 2448. -/
 theorem decrypt_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesSiv.AArch64.Fn.decrypt v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.decryptContract abi (272 + sivNw v + 16 * 1 + 16)) 32 := by
+      (Spec.Siv.decryptContract abi (272 + sivNw v + 16 * 2 + 16)) 32 := by
   unfold Impl.AesSiv.AArch64.Fn.decrypt
   rw [v.scratch_eq, v.ctr.scratch_eq]
-  exact AArch64.recordedAll (d := 1) .abi .abi (Proof.Modes.sivDecrypt_local _) (Proof.AesSiv.decrypt_keyed (decrypt_framed v)) (decryptOk _ (by omega_using [])) (decrypt_side v)
-    (AArch64.sat_regsOf [0, 10] (by decide) (by change 272 + sivNw v + 16 * 1 + 16 ≤ 2 ^ 20; rcases sivNw_cases v with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
+  exact AArch64.recordedAll (d := 2) .abi .abi (Proof.Modes.sivDecrypt_local _) (Proof.AesSiv.decrypt_keyed (decrypt_framed v)) (decryptOk _ (by omega_using [])) (decrypt_side v)
+    (AArch64.sat_regsOf [0, 10] (by decide) (by change 272 + sivNw v + 16 * 2 + 16 ≤ 2 ^ 20; rcases sivNw_cases v with h | h <;> rw [h] <;> decide) (by decide +kernel) (.inl rfl)) (by omega_using [])
 
 end VG.Proof.AesSiv.AArch64

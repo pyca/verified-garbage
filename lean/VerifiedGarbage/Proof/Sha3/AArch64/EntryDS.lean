@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.AArch64.Entry
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
-public import VerifiedGarbage.Proof.Framework.AArch64.Framed
+public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 public import VerifiedGarbage.Proof.Sha3.AArch64.ViaD8At
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -1260,16 +1260,17 @@ theorem verifiedScrubbed_viaDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) 
     exact (pub_fnsL hp).2 m (inames_viaDAt hic m hm)
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
-/-- `verifiedScrubbed_viaDS` of a function in its frame. -/
-theorem framed_viaDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
+/-- `verifiedScrubbed_viaDS` of a function in a frame that holds its frame record, as are its code `F` and the
+functions `F` calls that call others (`recordCalls`). -/
+theorem recorded_viaDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
-    {p₀ : String × VReg} {L' : List (String × VReg)} {core : String} {F : Prog isa} {W rb : Nat}
+    {p₀ : String × VReg} {L' : List (String × VReg)} {core : String} {F : Prog isa} {W rb d : Nat}
     (hF : Verified target F (sig.contract abi pre post wa W leak))
     (hs : scrubSide F W rb ⟨allGprs, allVecs, []⟩ [] = true)
-    (hok : ScrubAllOk (sig.contract abi pre post wa (W + frameDS (nStack sig) (p₀ :: L').length) leak)
-      (W + frameDS (nStack sig) (p₀ :: L').length) rb)
+    (hok : ScrubAllOk (sig.contract abi pre post wa (W + 16 + frameDS (nStack sig) (p₀ :: L').length) leak)
+      (W + 16 + frameDS (nStack sig) (p₀ :: L').length) rb)
     (hn : ((p₀ :: L').map (·.2)).Nodup) (hhi : ∀ p ∈ p₀ :: L', p.2 ∈ hiVecs)
-    (hW : 0 < W) (hE : W + frameDS (nStack sig) (p₀ :: L').length < 4096)
+    (hW : 0 < W) (hE : W + 16 + frameDS (nStack sig) (p₀ :: L').length < 4096)
     (hwf : wfB (clearDL (p₀ :: L')) = true) (hl : Sig.noLists sig.params = true)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
@@ -1279,32 +1280,36 @@ theorem framed_viaDS {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → P
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' x →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' x)
     (hpostR : ∀ vs m m₁ m₂ x, vs.length = (sig.words abi.ptrBits).length →
-      (Sig.bufs sig.params vs).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) →
       Curry.apply (sig.words abi.ptrBits) pre vs m →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ x →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ x)
-    (hsat : ∃ s, (sig.contract abi pre post wa W leak).pre s)
     (hk : (sig.words abi.ptrBits).length ≤ 8)
-    (hsat' : ∃ s, (sig.contract abi pre post wa (W + frameDS (nStack sig) (p₀ :: L').length + 16) leak).pre s)
+    (hsat' : ∃ s, (sig.contract abi pre post wa (W + 16 + frameDS (nStack sig) (p₀ :: L').length + 16 * d + 16) leak).pre s)
     (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial) :
     VerifiedScrubbed target
-      (Impl.Frame.AArch64.framed (scrubAll (W + frameDS (nStack sig) (p₀ :: L').length) rb (clearDL (p₀ :: L'))
-        (entryDS (p₀ :: L') core (nStack sig) (Code.viaDAt (p₀ :: L') F))))
+      (Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls d
+        (scrubAll (W + 16 + frameDS (nStack sig) (p₀ :: L').length) rb (clearDL (p₀ :: L'))
+          (entryDS (p₀ :: L') core (nStack sig) (Code.viaDAt (p₀ :: L') (Impl.Frame.AArch64.framed F))))))
       (sig.contract (abi.withFns ((p₀ :: L').map (·.1))) pre post wa
-        (W + frameDS (nStack sig) (p₀ :: L').length + 16) leak) rb := by
-  obtain ⟨hic, -⟩ := of_side hs hW
-  refine framed_keptS (.withFns .abi _)
-    (verifiedScrubbed_viaDS hF hs hok hn hhi hW hE hwf hl hpre hpost hpostR hsat
-      (FrameAbi.abi.stackMono hk (Nat.le_add_right _ _) hsat') hleak)
-    (fun s₁ s₂ hp m hm => hp.2 m ?_) hk
-    ((FrameAbi.withFns .abi _).kept_of_scrub hk ?_ (scrubAllOk_withFnsL hok).scrubOk) hsat'
-  · rw [inames_scrubAll] at hm
-    simp only [entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] at hm
-    exact inames_viaDAt hic m hm
-  · have h := hs
-    simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    omega_using [h.1.1.1.1.1.1.2, hW]
+        (W + 16 + frameDS (nStack sig) (p₀ :: L').length + 16 * d + 16) leak) rb := by
+  have hB : FrameAbi abi := .abi
+  have hout : PostOut abi sig pre post := fun vs m m₁ m₂ x hlen hp hb h => hpostR vs m m₁ m₂ x hlen hp hb h
+  have hF' := Verified.framed hB hF hk (hB.kept_of_out hk hout) (hB.stackMono hk (by omega_using []) hsat')
+  have hs' := scrubSide_framed hs hW (by omega_using [hE]) (by decide)
+  have hS := scrubSide_entryDS (L := p₀ :: L') (core := core) (k := nStack sig) hs' (Nat.add_pos_left hW _) hE hwf
+  obtain ⟨hic, -⟩ := of_side hs' (Nat.add_pos_left hW _)
+  obtain ⟨hcl, -, hdit, -⟩ := keeps_of_side hS
+  refine framed_recordedF (A := abi.withFns ((p₀ :: L').map (·.1))) (.withFns hB _) (.withFns .abi _)
+    (.of_bufs hpre hpost hout hleak)
+    (verifiedScrubbed_viaDS hF' hs' hok hn hhi (Nat.add_pos_left hW _) hE hwf hl hpre hpost
+      (fun vs m m₁ m₂ x hlen _ hp hb h => hpostR vs m m₁ m₂ x hlen hp hb h) hF'.2.2
+      (hB.stackMono hk (by omega_using []) hsat') hleak)
+    (depth_scrubAll (depth_of_side hS)) (recordsOk_of_recAll (recAll_scrubAll hcl hdit))
+    (fun s₁ s₂ hp m hm => hp.2 m ?_) hk hsat'
+  rw [inames_scrubAll] at hm
+  simp only [entryDS, AArch64.Scrub.inames, List.nil_append, List.append_nil] at hm
+  exact inames_viaDAt hic m hm
 
 end
 

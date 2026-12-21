@@ -60,15 +60,20 @@ def copySeal (f : Fn) : Prog isa :=
     (.free 32)
 
 /-- `vg_aes_gcm_seal_contiguous_prepared` of the implementations `v`, calling
-`gh`, as emitted. -/
+`gh`, as emitted once the functions it calls save frame records. -/
 def contiguous (v : Calls) (gh : Fn) : Fn :=
-  ⟨"vg_aes_gcm_seal_contiguous_prepared" ++ v.suffix, Prepare.sealContiguousPrepared v gh⟩
+  ⟨"vg_aes_gcm_seal_contiguous_prepared" ++ v.suffix, Prepare.sealContiguousCode v gh⟩
 
 /-- `x9 = len / 1024`: zero for the records the copy takes. -/
 def guard : List Instr := [.ldrSp .x9 8, .lsr .x .x9 .x9 10]
 
+/-- `vg_aes_gcm_seal_gather_prepared`, before the functions it calls save frame
+records. -/
+def sealGatherCode (v : Calls) (gh : Fn) : Prog isa :=
+  .seq (.block guard) (Code.iteCold (.nonzero .x .x9) (DirectGather.longSeal v) (copySeal (contiguous v gh)))
+
 /-- `vg_aes_gcm_seal_gather_prepared`. -/
 def sealGatherPrepared (v : Calls) (gh : Fn) : Prog isa :=
-  .seq (.block guard) (Code.iteCold (.nonzero .x .x9) (DirectGather.longSeal v) (copySeal (contiguous v gh)))
+  Impl.Frame.AArch64.recordCalls 1 (sealGatherCode v gh)
 
 end VG.Impl.AesGcm.AArch64.GatherCopy

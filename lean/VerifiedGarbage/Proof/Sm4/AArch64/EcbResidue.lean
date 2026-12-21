@@ -27,7 +27,8 @@ public import VerifiedGarbage.Proof.Variants.Sm4Ctr.AArch64
 public meta import VerifiedGarbage.Proof.Variants.Sm4Ctr.AArch64
 public import VerifiedGarbage.TCB.AArch64.Residue
 public meta import VerifiedGarbage.TCB.AArch64.Residue
-import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Modes.LocalBlock
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Framework.AArch64.Clears
@@ -65,13 +66,10 @@ theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.body :
 without secret residue. -/
 theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbEncrypt
-      (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt (3264 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.body
-    (by
-      unfold Impl.Sm4.AArch64.Fn.ecbEncrypt.body
-      exact AArch64.noIcall_scrubAllC (by lit_decide))
-    (by decide)
-    (fun vs m m₁ m₂ r hl _ => Proof.Sm4.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
+      (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.encrypt (3264 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.sm4Ecb_local _ _)
+    Proof.Sm4.AArch64.EcbResidue.ecbEncryptCode_scrubbed.body
+    (AArch64.recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `ecbDecryptCode_scrubbed`, before the function is put in its frame. -/
@@ -86,13 +84,10 @@ theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.body :
 without secret residue. -/
 theorem _root_.VG.Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed :
     VerifiedScrubbed AArch64.target Impl.Sm4.AArch64.Fn.ecbDecrypt
-      (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt (3264 + 16)) 0 :=
-  AArch64.framed_scrubbed .abi Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.body
-    (by
-      unfold Impl.Sm4.AArch64.Fn.ecbDecrypt.body
-      exact AArch64.noIcall_scrubAllC (by lit_decide))
-    (by decide)
-    (fun vs m m₁ m₂ r hl _ => Proof.Sm4.ecbPostOut_local _ _ vs m m₁ m₂ r hl)
+      (Spec.Sm4.ecbContract AArch64.abi Spec.Sm4.Direction.decrypt (3264 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.sm4Ecb_local _ _)
+    Proof.Sm4.AArch64.EcbResidue.ecbDecryptCode_scrubbed.body
+    (AArch64.recordable_scrubOfC (by lit_decide) (by lit_decide)) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Sm4.AArch64.EcbResidue

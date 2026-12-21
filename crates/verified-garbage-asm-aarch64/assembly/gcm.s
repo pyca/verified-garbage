@@ -18150,7 +18150,7 @@ vg_aes_gcm_init:
 	tst x1, x1
 	mov v9.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2576
+	sub sp, sp, #2592
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18164,7 +18164,8 @@ vg_aes_gcm_init:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #2576
+	str q31, [x9, #16]
+	add sp, sp, #2592
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -18230,7 +18231,7 @@ vg_aes_gcm_stream_init:
 	tst x1, x1
 	mov v8.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2576
+	sub sp, sp, #2592
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18244,7 +18245,8 @@ vg_aes_gcm_stream_init:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #2576
+	str q31, [x9, #16]
+	add sp, sp, #2592
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -18310,7 +18312,7 @@ vg_aes_gcm_stream_aad:
 	tst x1, x1
 	mov v8.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2576
+	sub sp, sp, #2592
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18324,7 +18326,8 @@ vg_aes_gcm_stream_aad:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #2576
+	str q31, [x9, #16]
+	add sp, sp, #2592
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -18398,7 +18401,7 @@ vg_aes_gcm_stream_encrypt:
 	mov v8.d[1], x1
 	mov v9.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2592
+	sub sp, sp, #2608
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18413,7 +18416,8 @@ vg_aes_gcm_stream_encrypt:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	add sp, sp, #2592
+	str q31, [x9, #32]
+	add sp, sp, #2608
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -18487,7 +18491,7 @@ vg_aes_gcm_stream_decrypt:
 	mov v8.d[1], x1
 	mov v9.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2592
+	sub sp, sp, #2608
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18502,7 +18506,8 @@ vg_aes_gcm_stream_decrypt:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	add sp, sp, #2592
+	str q31, [x9, #32]
+	add sp, sp, #2608
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -18576,7 +18581,7 @@ vg_aes_gcm_stream_finish:
 	mov v8.d[1], x1
 	mov v9.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #2592
+	sub sp, sp, #2608
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18591,7 +18596,8 @@ vg_aes_gcm_stream_finish:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	add sp, sp, #2592
+	str q31, [x9, #32]
+	add sp, sp, #2608
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -18665,7 +18671,7 @@ vg_aes_gcm_stream_verify:
 	mov v8.d[1], x1
 	mov v9.d[1], x1
 	add w0, w0, #0
-	sub sp, sp, #2592
+	sub sp, sp, #2608
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -18680,7 +18686,8 @@ vg_aes_gcm_stream_verify:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	add sp, sp, #2592
+	str q31, [x9, #32]
+	add sp, sp, #2608
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

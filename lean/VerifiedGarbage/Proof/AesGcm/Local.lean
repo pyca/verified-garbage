@@ -1,0 +1,69 @@
+module
+
+public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Spec.Gcm.Contiguous
+public import VerifiedGarbage.Spec.Gcm.Contract
+public import VerifiedGarbage.Spec.Gcm.Prepared
+
+/-!
+# AES-GCM: the contracts read the memory on entry only within the buffers
+-/
+
+@[expose] public section
+
+namespace VG.Proof.AesGcm
+
+theorem init_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.initSig fun n => Spec.Gcm.initContract A n := by
+  entry_local [Spec.Gcm.initSig, Spec.Gcm.initPre, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamInit_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.streamInitSig fun n => Spec.Gcm.streamInitContract A n := by
+  entry_local [Spec.Gcm.streamInitSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamAad_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.streamAadSig fun n => Spec.Gcm.streamAadContract A n := by
+  entry_local [Spec.Gcm.streamAadSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamEncrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.streamCryptSig fun n => Spec.Gcm.streamEncryptContract A n := by
+  entry_local [Spec.Gcm.streamCryptSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamDecrypt_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.streamCryptSig fun n => Spec.Gcm.streamDecryptContract A n := by
+  entry_local [Spec.Gcm.streamCryptSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamFinish_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.streamFinishSig fun n => Spec.Gcm.streamFinishContract A n := by
+  entry_local [Spec.Gcm.streamFinishSig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamVerify_local {M : ISA} (A : Abi M) : LocalContract A Spec.Gcm.streamVerifySig fun n => Spec.Gcm.streamVerifyContract A n := by
+  entry_local [Spec.Gcm.streamVerifySig, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+/-- A prepared key context of AArch64's layout holds 8 powers, and no more. -/
+theorem preparedRepr_narrow (m : Mem) (p : Addr) : Spec.Gcm.PreparedRepr m p .narrow =
+    (Spec.Gcm.powerCount m p .narrow = 8 ∧ Spec.Gcm.PreparedPowers8Repr m p) := by
+  refine propext ⟨fun h => ?_, fun ⟨hc, h⟩ => ⟨fun _ => h, ?_, ?_, fun _ hn => Option.some.inj hn ▸ hc⟩⟩
+  · have hc := h.2.2.2 8 rfl
+    exact ⟨hc, h.1 (Nat.le_of_eq hc.symm)⟩
+  all_goals rw [hc]; exact fun h => absurd h (by decide)
+
+theorem openPrepared_local {M : ISA} (A : Abi M) :
+    LocalContract A (Spec.Gcm.openPreparedSig .narrow) fun n => Spec.Gcm.openPreparedContract A n .narrow := by
+  unfold Spec.Gcm.openPreparedContract Spec.Gcm.openPreparedPre
+  simp only [preparedRepr_narrow]
+  entry_local [Spec.Gcm.openPreparedSig, Spec.Gcm.Layout.narrow, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem openToPrepared_local {M : ISA} (A : Abi M) :
+    LocalContract A (Spec.Gcm.openToPreparedSig .narrow) fun n => Spec.Gcm.openToPreparedContract A n .narrow := by
+  unfold Spec.Gcm.openToPreparedContract Spec.Gcm.openToPreparedPre
+  simp only [preparedRepr_narrow]
+  entry_local [Spec.Gcm.openToPreparedSig, Spec.Gcm.Layout.narrow, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem sealContiguousPrepared_local {M : ISA} (A : Abi M) :
+    LocalContract A (Spec.Gcm.sealContiguousSig 49) fun n => Spec.Gcm.sealContiguousPreparedContract A n .narrow := by
+  unfold Spec.Gcm.sealContiguousPreparedContract Spec.Gcm.sealPreparedPre
+  simp only [preparedRepr_narrow]
+  entry_local [Spec.Gcm.sealContiguousSig, Spec.Gcm.Layout.narrow, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem sealGatherPrepared_local {M : ISA} (A : Abi M) :
+    LocalContract A (Spec.Gcm.sealGatherPreparedSig .narrow) fun n => Spec.Gcm.sealGatherPreparedContract A n .narrow := by
+  unfold Spec.Gcm.sealGatherPreparedContract Spec.Gcm.sealGatherPreparedPre
+  simp only [preparedRepr_narrow]
+  entry_local [Spec.Gcm.sealGatherPreparedSig, Spec.Gcm.Layout.narrow, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+end VG.Proof.AesGcm

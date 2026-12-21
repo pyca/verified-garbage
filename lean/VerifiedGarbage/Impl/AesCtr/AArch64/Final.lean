@@ -105,7 +105,7 @@ def crypt.body (c : Ctr32) : Prog isa :=
 
 /-- `vg_aes_ctr`: `crypt`, its registers cleared; it uses no stack. -/
 def crypt (c : Ctr32) : Prog isa :=
-  Impl.Frame.AArch64.framed (crypt.body c)
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (crypt.body c))
 
 /-- The registers `vg_aes_ctr_final`'s own instructions write. -/
 def cryptFinalOwn : Clear :=
@@ -119,7 +119,7 @@ def cryptFinal.body (c : Ctr32) (sfx : String) : Prog isa :=
 /-- `vg_aes_ctr_final`: `cryptFinal` with `save` in its frame, its registers
 cleared and its 80 bytes of stack zeroed. -/
 def cryptFinal (c : VG.Impl.Aes.AArch64.Ctr32) (sfx : String) : Prog AArch64.isa :=
-  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 1 (cryptFinal.body c sfx) (skip := ["vg_aes_ctr32_neon"]))
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 2 (cryptFinal.body c sfx))
 
 end Fn
 

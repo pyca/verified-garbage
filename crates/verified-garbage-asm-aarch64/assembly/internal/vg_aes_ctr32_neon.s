@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_ctr32_neon:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	cbz x4, 20f
 	sub x6, x4, #1
 	lsr x6, x6, #2
@@ -354,5 +356,6 @@ vg_aes_ctr32_neon:
 	cbnz x4, 221b
 22:
 20:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

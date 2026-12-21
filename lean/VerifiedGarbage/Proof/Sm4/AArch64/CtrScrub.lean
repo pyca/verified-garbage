@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Sm4.AArch64.CtrFinal
 public import VerifiedGarbage.Impl.Sm4.AArch64.Serial.Key
 import VerifiedGarbage.Proof.Framework.AArch64.Framed
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.Modes.LocalBlock
 import VerifiedGarbage.Proof.Sm4.AArch64.Serial.Key
 import VerifiedGarbage.Proof.Sm4.AArch64.CtrVerified
 import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Modes
@@ -96,9 +98,9 @@ theorem ctr.body :
 
 /-- `ctr`, in its frame. -/
 theorem ctr :
-    VerifiedScrubbed target Impl.Sm4.AArch64.Fn.ctr (Spec.Sm4.ctrContract abi (3264 + 16)) 0 :=
-  AArch64.framed_ok .abi ctr.body (by lit_decide) (by decide)
-    (by decide) (Proof.Sm4.AArch64.CtrScrub.ctrOk _)
+    VerifiedScrubbed target Impl.Sm4.AArch64.Fn.ctr (Spec.Sm4.ctrContract abi (3264 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.sm4Ctr_local _) ctr.body
+    (AArch64.recordable_scrubAll (by lit_decide) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 private theorem ctrFinal_all {p : Instr → Bool} (name : String) (code : Prog isa)
@@ -138,13 +140,9 @@ theorem ctrFinal.body (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
 /-- `ctrFinal`, in its frame. -/
 theorem ctrFinal (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
     VerifiedScrubbed target (Impl.Sm4.AArch64.Fn.ctrFinal v.clear v.name v.code)
-      (Spec.Sm4.ctrFinalContract abi (3344 + 16)) 0 :=
-  AArch64.framed_ok .abi (ctrFinal.body v)
-    (by
-      unfold Impl.Sm4.AArch64.Fn.ctrFinal.body
-      exact AArch64.noIcall_scrubAll (AArch64.noIcall_of_scrubSide (ctrFinal_side v)))
-    (by decide)
-    (by decide) Proof.Sm4.AArch64.CtrScrub.ctrFinalOk
+      (Spec.Sm4.ctrFinalContract abi (3344 + 16 * 1 + 16)) 0 :=
+  AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.sm4CtrFinal_local _) (ctrFinal.body v)
+    (AArch64.recordable_scrubAll (ctrFinal_side v) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Sm4.AArch64.CtrScrub

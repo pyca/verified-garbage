@@ -1412,8 +1412,8 @@ theorem seal_scrubbed.body (v : Proof.CmacAes.AArch64.UpdateImpl) :
 theorem seal_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesCcm.AArch64.Fn.seal v.callee v.ctr.callee)
-      (Spec.Ccm.sealContract AArch64.abi (416 + v.scratch + 16 * 1)) 0 :=
-  AArch64.recorded (d := 1) .abi (Proof.Modes.ccmSeal_local _) (seal_scrubbed.body v)
+      (Spec.Ccm.sealContract AArch64.abi (416 + v.scratch + 16 * 2)) 0 :=
+  AArch64.recorded (d := 2) .abi (Proof.Modes.ccmSeal_local _) (seal_scrubbed.body v)
     (by
       unfold Impl.AesCcm.AArch64.Fn.seal.body
       rw [v.scratch_eq]
@@ -1468,8 +1468,8 @@ theorem open_scrubbed.body (v : Proof.CmacAes.AArch64.UpdateImpl) :
 theorem open_scrubbed (v : Proof.CmacAes.AArch64.UpdateImpl) :
     VerifiedScrubbed AArch64.target
       (Impl.AesCcm.AArch64.Fn.open v.callee v.ctr.callee)
-      (Spec.Ccm.openContract AArch64.abi (416 + v.scratch + 16 * 1)) 32 :=
-  AArch64.recorded (d := 1) .abi (Proof.Modes.ccmOpen_local _) (open_scrubbed.body v)
+      (Spec.Ccm.openContract AArch64.abi (416 + v.scratch + 16 * 2)) 32 :=
+  AArch64.recorded (d := 2) .abi (Proof.Modes.ccmOpen_local _) (open_scrubbed.body v)
     (by
       unfold Impl.AesCcm.AArch64.Fn.open.body
       rw [v.scratch_eq]

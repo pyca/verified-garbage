@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.AesGcm.AArch64.Contiguous.Public
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Prepare
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.AesGcm.Local
 import VerifiedGarbage.Proof.AesGcm.Scratch
 import VerifiedGarbage.Proof.AesGcm.ScratchPowers8
 import VerifiedGarbage.Proof.AesGcm.ScratchPrepared16
@@ -86,6 +87,14 @@ theorem depth_withPtrArg {bytes m W : Nat} {r : Reg} {off : Nat} {c : Prog isa} 
     (hb : bytes % 16 = 0) : 16 * (withPtrArg bytes m r off c).aarch64Depth ≤ W + bytes := by
   simp only [withPtrArg, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
   omega
+
+theorem inames_withPtrArg {bytes m : Nat} {r : Reg} {off : Nat} {c : Prog isa} :
+    inames (withPtrArg bytes m r off c) = inames c := by
+  simp only [withPtrArg, inames, List.nil_append]
+
+theorem tablesCall_withPtrArg {bytes m : Nat} {r : Reg} {off : Nat} {c : Prog isa} {ts : List (String × List FnTable)}
+    (h : inames c = []) : tablesCall (withPtrArg bytes m r off c) ts = true := by
+  rw [tablesCall, inames_withPtrArg, h]; rfl
 
 /-! ## The prepared function -/
 
@@ -446,10 +455,10 @@ theorem openPSat_ctx : Spec.Gcm.PreparedRepr openPSat.mem 0x1000 .narrow := by
   · obtain rfl : 8 = n := Option.some.inj hn
     exact hc
 
-theorem openPSat_pre {S : Nat} (hS : S = 832 ∨ S = 1088 ∨ S = 2624) :
+theorem openPSat_pre {S : Nat} (hS : S ≤ 4096) :
     (openO.contract abi (Spec.Gcm.openPreparedPre abi.ptrBits .narrow) (Spec.Gcm.openPost abi.ptrBits) true S
       (some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))).pre openPSat := by
-  rcases hS with rfl | rfl | rfl <;>
+  refine abi_preMono hS ?_
   · sig_pre [openRest, Spec.Gcm.openSig, Spec.Gcm.openPreparedPre, Spec.Gcm.openPost,
       Spec.Gcm.openPreparedLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
       List.getD, List.range, List.range.loop, List.cons_append, List.nil_append, openPSat, stackArg,
@@ -540,29 +549,35 @@ open VG.Proof.AesGcm.AArch64 in
 /-- `vg_aes_gcm_open_prepared` calling `w`, as emitted, cleanup included. -/
 theorem openPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openPrepared g.calls w.fn)
-      (Spec.Gcm.openPreparedContract AArch64.abi (g.calls.pwWn + 32 + 32) .narrow) 32 := by
+      (Spec.Gcm.openPreparedContract AArch64.abi (g.calls.pwWn + 32 + 32 + 16 * 1) .narrow) 32 := by
   obtain ⟨hic, hd, hf⟩ := of_scrubSide (Scrubbed.openWithPowers_side g.impl.callsOk w) (by omega)
-  have hS : g.calls.pwWn + 32 + 32 = 832 ∨ g.calls.pwWn + 32 + 32 = 1088 ∨ g.calls.pwWn + 32 + 32 = 2624 := by
+  have hS : g.calls.pwWn ≤ 2560 := by
     rcases Scrubbed.pw_cases g.impl.callsOk with ⟨-, h | h⟩ | ⟨-, h | h⟩ <;>
-      (rw [show g.calls.pwWn = g.impl.calls.pwWn from rfl, h]; decide)
-  exact scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
-    (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
-    (openWithPowers_scrubbed g w) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
-    (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
-    ⟨_, openPSat_pre hS⟩
+      exact (show g.calls.pwWn = _ from h).trans_le (by decide)
+  exact recorded .abi (AesGcm.openPrepared_local _)
+    (scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
+      (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
+      (openWithPowers_scrubbed g w) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
+      (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
+      ⟨_, openPSat_pre (by omega)⟩)
+    (recordable_of (depth_withPtrArg hd (by decide)) (noDit_withPtrArg hf) (tablesCall_withPtrArg hic))
+    ⟨_, openPSat_pre (by omega)⟩
 
 open VG.Proof.AesGcm.AArch64 in
 /-- `vg_aes_gcm_open_prepared` of implementations without code that reads the
 powers, as emitted, cleanup included. -/
 theorem openPreparedBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openPreparedBase g.calls)
-      (Spec.Gcm.openPreparedContract AArch64.abi (2592 + 32) .narrow) 32 := by
+      (Spec.Gcm.openPreparedContract AArch64.abi (2592 + 32 + 16 * 1) .narrow) 32 := by
   obtain ⟨hic, hd, hf⟩ := of_scrubSide (Scrubbed.openWithPowersBase_side g.impl.callsOk) (by omega)
-  exact scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
-    (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
-    (openWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
-    (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
-    ⟨_, openPSat_pre (.inr (.inr rfl))⟩
+  exact recorded .abi (AesGcm.openPrepared_local _)
+    (scrubbed_prepared (rest := openRest) (ret := some .u32) (bytes := 32) (preM := openPreM)
+      (leakI := some (Proof.Gcm.openWithPowersLeak abi.ptrBits)) (leakO := some (Spec.Gcm.openPreparedLeak abi.ptrBits .narrow))
+      (openWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
+      (by decide) open_pw openPreM_imp open_hextra open_hpre open_hpost open_hpostOut open_hleak
+      ⟨_, openPSat_pre (by omega)⟩)
+    (recordable_of (depth_withPtrArg hd (by decide)) (noDit_withPtrArg hf) (tablesCall_withPtrArg hic))
+    ⟨_, openPSat_pre (by omega)⟩
 
 /-! ## `open_to`'s contracts -/
 
@@ -688,10 +703,10 @@ def openToPSat : State where
   rd := [⟨0x1000, 392⟩, ⟨0x2000, 0⟩, ⟨0x3000, 0⟩, ⟨0x4000, 0⟩, ⟨0, 0⟩, ⟨0x8000, 32⟩]
   wr := [⟨0, 0⟩]
 
-theorem openToPSat_pre {S : Nat} (hS : S = 864 ∨ S = 1120 ∨ S = 2656) :
+theorem openToPSat_pre {S : Nat} (hS : S ≤ 4096) :
     (openToO.contract abi (Spec.Gcm.openToPreparedPre abi.ptrBits .narrow) (Spec.Gcm.openToPost abi.ptrBits) true S
       (some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))).pre openToPSat := by
-  rcases hS with rfl | rfl | rfl <;>
+  refine abi_preMono hS ?_
   · sig_pre [openToRest, Spec.Gcm.openToSig, Spec.Gcm.openToPreparedPre, Spec.Gcm.openToPost,
       Spec.Gcm.openToPreparedLeak, AArch64.abi, AArch64.argRegs, AArch64.stackArg, AArch64.stackArgAddr,
       List.getD, List.range, List.range.loop, List.cons_append, List.nil_append, openToPSat, stackArg,
@@ -707,31 +722,37 @@ open VG.Proof.AesGcm.AArch64 in
 /-- `vg_aes_gcm_open_to_prepared` calling `w`, as emitted, cleanup included. -/
 theorem openToPrepared_scrubbed (g : GcmVariant) (w : GhashWithImpl) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openToPrepared g.calls w.fn)
-      (Spec.Gcm.openToPreparedContract AArch64.abi (g.calls.pwWn + 48 + 48) .narrow) 32 := by
+      (Spec.Gcm.openToPreparedContract AArch64.abi (g.calls.pwWn + 48 + 48 + 16 * 1) .narrow) 32 := by
   obtain ⟨hic, hd, hf⟩ := of_scrubSide (Scrubbed.openToWithPowers_side g.impl.callsOk w) (by omega)
-  have hS : g.calls.pwWn + 48 + 48 = 864 ∨ g.calls.pwWn + 48 + 48 = 1120 ∨ g.calls.pwWn + 48 + 48 = 2656 := by
+  have hS : g.calls.pwWn ≤ 2560 := by
     rcases Scrubbed.pw_cases g.impl.callsOk with ⟨-, h | h⟩ | ⟨-, h | h⟩ <;>
-      (rw [show g.calls.pwWn = g.impl.calls.pwWn from rfl, h]; decide)
-  exact scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
-    (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
-    (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
-    (openToWithPowers_scrubbed g w) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
-    (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
-    openTo_hpost openTo_hpostOut openTo_hleak ⟨_, openToPSat_pre hS⟩
+      exact (show g.calls.pwWn = _ from h).trans_le (by decide)
+  exact recorded .abi (AesGcm.openToPrepared_local _)
+    (scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
+      (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
+      (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
+      (openToWithPowers_scrubbed g w) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
+      (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
+      openTo_hpost openTo_hpostOut openTo_hleak ⟨_, openToPSat_pre (by omega)⟩)
+    (recordable_of (depth_withPtrArg hd (by decide)) (noDit_withPtrArg hf) (tablesCall_withPtrArg hic))
+    ⟨_, openToPSat_pre (by omega)⟩
 
 open VG.Proof.AesGcm.AArch64 in
 /-- `vg_aes_gcm_open_to_prepared` of implementations without code that reads
 the powers, as emitted, cleanup included. -/
 theorem openToPreparedBase_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target (Impl.AesGcm.AArch64.Prepare.openToPreparedBase g.calls)
-      (Spec.Gcm.openToPreparedContract AArch64.abi (2608 + 48) .narrow) 32 := by
+      (Spec.Gcm.openToPreparedContract AArch64.abi (2608 + 48 + 16 * 1) .narrow) 32 := by
   obtain ⟨hic, hd, hf⟩ := of_scrubSide (Scrubbed.openToWithPowersBase_side g.impl.callsOk) (by omega)
-  exact scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
-    (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
-    (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
-    (openToWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
-    (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
-    openTo_hpost openTo_hpostOut openTo_hleak ⟨_, openToPSat_pre (.inr (.inr rfl))⟩
+  exact recorded .abi (AesGcm.openToPrepared_local _)
+    (scrubbed_prepared (rest := openToRest) (ret := some .u32) (bytes := 48) (preM := openToPreM)
+      (leakI := some (Proof.Gcm.openToWithPowersLeak abi.ptrBits))
+      (leakO := some (Spec.Gcm.openToPreparedLeak abi.ptrBits .narrow))
+      (openToWithPowersBase_scrubbed g) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
+      (by decide) pw_first openToPreM_imp (hextra_of (by decide) (by decide) (by decide) openTo_hM) openTo_hpre
+      openTo_hpost openTo_hpostOut openTo_hleak ⟨_, openToPSat_pre (by omega)⟩)
+    (recordable_of (depth_withPtrArg hd (by decide)) (noDit_withPtrArg hf) (tablesCall_withPtrArg hic))
+    ⟨_, openToPSat_pre (by omega)⟩
 
 /-! ## `vg_aes_gcm_seal_contiguous_prepared` -/
 
@@ -911,13 +932,14 @@ theorem sealPSat_ctx : Spec.Gcm.PreparedRepr sealPSat.mem 0x1000 .narrow := by
   obtain rfl : 8 = n := Option.some.inj hn
   exact hc
 
-theorem sealPSat_pre :
+theorem sealPSat_pre {S : Nat} (hS : S ≤ 4096) :
     (sealO.contract abi
       (fun ctx rounds nonce nl aad al _src dst len tag =>
         Spec.Gcm.sealPreparedPre abi.ptrBits .narrow ctx rounds nonce nl aad al dst len tag)
-      (Spec.Gcm.sealContiguousPost abi.ptrBits) true (2640 + 32)
+      (Spec.Gcm.sealContiguousPost abi.ptrBits) true S
       (some fun ctx rounds nonce nl aad al _src dst len tag =>
         Spec.Gcm.sealPreparedLeak abi.ptrBits .narrow ctx rounds nonce nl aad al dst len tag)).pre sealPSat := by
+  refine abi_preMono hS ?_
   sig_pre [Sig.bufs.eq_7, Sig.lists.eq_7, Sig.descs.eq_7, Sig.alignedBufs.eq_7, sealRest,
     Spec.Gcm.sealContiguousSig, Spec.Gcm.sealPreparedPre, abi, argRegs, List.cons_append, List.nil_append,
     stackArg, stackArgAddr, Mem.readW, Mem.read, sealPSat]
@@ -933,10 +955,10 @@ theorem sealPSat_pre :
       | decide
 
 open VG.Proof.AesGcm.AArch64 in
-/-- `vg_aes_gcm_seal_contiguous_prepared`, as emitted, cleanup included. -/
-theorem sealContiguousPrepared_scrubbed (g : GcmVariant) :
+/-- `vg_aes_gcm_seal_contiguous_prepared`, cleanup included, before the functions it calls save frame records. -/
+theorem sealContiguousCode_scrubbed (g : GcmVariant) :
     VerifiedScrubbed AArch64.target
-      (Impl.AesGcm.AArch64.Prepare.sealContiguousPrepared g.calls GhashWithImpl.aes.fn)
+      (Impl.AesGcm.AArch64.Prepare.sealContiguousCode g.calls GhashWithImpl.aes.fn)
       (Spec.Gcm.sealContiguousPreparedContract AArch64.abi (2640 + 32) .narrow) 0 := by
   have f := Contiguous.backendFacts g.impl GhashWithImpl.aes
   obtain ⟨hic, hd, hf⟩ := select_facts f
@@ -946,6 +968,17 @@ theorem sealContiguousPrepared_scrubbed (g : GcmVariant) :
       Spec.Gcm.sealPreparedLeak abi.ptrBits .narrow ctx rounds nonce nl aad al dst len tag)
     (Contiguous.public_verified f) (by decide) (by decide) (by decide) (by decide) hic hd hf (by decide)
     (by decide) pw_first sealPreM_imp (hextra_of (by decide) (by decide) (by decide) seal_hM) seal_hpre
-    seal_hpost seal_hpostOut (fun _ _ _ _ _ _ _ _ _ _ _ => trivial) ⟨_, sealPSat_pre⟩
+    seal_hpost seal_hpostOut (fun _ _ _ _ _ _ _ _ _ _ _ => trivial) ⟨_, sealPSat_pre (by decide)⟩
+
+open VG.Proof.AesGcm.AArch64 in
+/-- `vg_aes_gcm_seal_contiguous_prepared`, as emitted, cleanup included. -/
+theorem sealContiguousPrepared_scrubbed (g : GcmVariant) :
+    VerifiedScrubbed AArch64.target
+      (Impl.AesGcm.AArch64.Prepare.sealContiguousPrepared g.calls GhashWithImpl.aes.fn)
+      (Spec.Gcm.sealContiguousPreparedContract AArch64.abi (2640 + 32 + 16 * 1) .narrow) 0 := by
+  obtain ⟨hic, hd, hf⟩ := select_facts (Contiguous.backendFacts g.impl GhashWithImpl.aes)
+  exact recorded .abi (AesGcm.sealContiguousPrepared_local _) (sealContiguousCode_scrubbed g)
+    (recordable_of (depth_withPtrArg hd (by decide)) (noDit_withPtrArg hf) (tablesCall_withPtrArg hic))
+    ⟨_, sealPSat_pre (by decide)⟩
 
 end VG.Proof.AesGcm.AArch64.PreparedPw
