@@ -266,10 +266,10 @@ theorem contains_prefix (q : Addr) {j k : Nat} (h : j ≤ k) : (⟨q, k⟩ : Reg
 /-- The copy loop's state after `j` of `k` bytes, from `s₀`. -/
 structure CopyI (s₀ : State) (dst src : Addr) (r k j : Nat) (s : State) : Prop where
   j_le : j ≤ k
-  rbp : s.gpr .rbp = src + BitVec.ofNat 64 j
+  r11 : s.gpr .r11 = src + BitVec.ofNat 64 j
   r13 : s.gpr .r13 = BitVec.ofNat 64 (r + j)
   rax : s.gpr .rax = BitVec.ofNat 64 (k - j)
-  other : ∀ x, x ≠ .r9 → x ≠ .rax → x ≠ .rbp → x ≠ .r13 → s.gpr x = s₀.gpr x
+  other : ∀ x, x ≠ .r9 → x ≠ .rax → x ≠ .r11 → x ≠ .r13 → s.gpr x = s₀.gpr x
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mem : s.mem = writeBytes s₀.mem dst ((bytesAt s₀.mem src k).take j)
@@ -278,10 +278,10 @@ structure CopyI (s₀ : State) (dst src : Addr) (r k j : Nat) (s : State) : Prop
 theorem CopyI.of_flags {s₀ : State} {dst src : Addr} {r k j : Nat} {s s' : State} (h : CopyI s₀ dst src r k j s)
     (g : s'.gpr = s.gpr) (m : s'.mem = s.mem) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) :
     CopyI s₀ dst src r k j s' :=
-  ⟨h.j_le, by rw [g, h.rbp], by rw [g, h.r13], by rw [g, h.rax], fun x h1 h2 h3 h4 => by rw [g, h.other x h1 h2 h3 h4],
+  ⟨h.j_le, by rw [g, h.r11], by rw [g, h.r13], by rw [g, h.rax], fun x h1 h2 h3 h4 => by rw [g, h.other x h1 h2 h3 h4],
     rd.trans h.rd, wr.trans h.wr, m.trans h.mem⟩
 
-/-- The loop copying `k - i ≥ 1` bytes from `src` (at `rbp`) to the buffer, from
+/-- The loop copying `k - i ≥ 1` bytes from `src` (at `r11`) to the buffer, from
 byte `r` on (in `r13`), after `i` bytes. -/
 theorem copyLoop_ok {s₀ : State} {st src : Addr} {r k i : Nat} (hk : i < k) (hk' : r + k < 2 ^ 32)
     (hrbx : s₀.gpr .rbx = st)
@@ -307,7 +307,7 @@ theorem copyLoop_ok {s₀ : State} {st src : Addr} {r k i : Nat} (hk : i < k) (h
   have hout : InRegions s.wr (st + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 j) 1 := by
     rw [h.wr]; exact hdst j hj
   have hrbx' : s.gpr .rbx = st := by rw [h.other .rbx (by decide) (by decide) (by decide) (by decide), hrbx]
-  refine wp_movzx8 (d := .r9) (a := src + BitVec.ofNat 64 j) (by simp [State.ea, h.rbp]) hin
+  refine wp_movzx8 (d := .r9) (a := src + BitVec.ofNat 64 j) (by simp [State.ea, h.r11]) hin
     fun s₁ u₁ => ?_
   refine wp_store8 (r := .r9) (a := st + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 j) ?_
     (by rw [u₁.wr]; exact hout) fun s₂ g₂ m₂ rd₂ wr₂ => ?_
@@ -315,14 +315,14 @@ theorem copyLoop_ok {s₀ : State} {st src : Addr} {r k i : Nat} (hk : i < k) (h
       N_eq, BitVec.ofNat_add, BitVec.mul_one, ofInt_natCast]
     ac_rfl
   refine wp_addi fun s₃ u₃ => wp_addi fun s₄ u₄ => wp_subi fun s₅ u₅ hz₅ => WP.block_nil ?_
-  have g : ∀ x, x ≠ .rax → x ≠ .r13 → x ≠ .rbp → x ≠ .r9 → s₅.gpr x = s.gpr x := fun x h1 h2 h3 h4 => by
+  have g : ∀ x, x ≠ .rax → x ≠ .r13 → x ≠ .r11 → x ≠ .r9 → s₅.gpr x = s.gpr x := fun x h1 h2 h3 h4 => by
     rw [u₅.other x h1, u₄.other x h2, u₃.other x h3, g₂, u₁.other x h4]
   have hrax' : s₅.gpr .rax = BitVec.ofNat 64 (k - (j + 1)) := by
     rw [u₅.gpr, u₄.other .rax (by decide), u₃.other .rax (by decide), g₂, u₁.other .rax (by decide), h.rax,
       sx1, ofNat_pred (by omega_using [hj]), Nat.sub_sub]
   have hI : CopyI s₀ (st + BitVec.ofNat 64 (bufOff w + r)) src r k (j + 1) s₅ := by
     refine ⟨by omega_using [hj], ?_, ?_, hrax', fun x h1 h2 h3 h4 => ?_, ?_, ?_, ?_⟩
-    · rw [u₅.other .rbp (by decide), u₄.other .rbp (by decide), u₃.gpr, g₂, u₁.other .rbp (by decide), h.rbp,
+    · rw [u₅.other .r11 (by decide), u₄.other .r11 (by decide), u₃.gpr, g₂, u₁.other .r11 (by decide), h.r11,
         sx1, ofNat_succ, BitVec.add_assoc]
     · rw [u₅.other .r13 (by decide), u₄.gpr, u₃.other .r13 (by decide), g₂, u₁.other .r13 (by decide), h.r13,
         sx1, ← Nat.add_assoc, ofNat_succ]
@@ -358,8 +358,8 @@ theorem copyWord_ok {s₀ : State} {st src : Addr} {r k j : Nat} (hj : j + 8 ≤
     (hdst : ∀ i, i + 8 ≤ k → InRegions s₀.wr (st + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 i) 8)
     (hd : Region.Disjoint ⟨src, k⟩ ⟨st + BitVec.ofNat 64 (bufOff w + r), k⟩)
     {s : State} (h : CopyI s₀ (st + BitVec.ofNat 64 (bufOff w + r)) src r k j s) :
-    WP isa (.block [.mov .r9 (.mem { base := .rbp }), .store (bufByte (w := w)) .r9,
-      .alu .add .rbp (.imm 8), .alu .add .r13 (.imm 8), .alu .sub .rax (.imm 8), .alu .cmp .rax (.imm 8)]) s
+    WP isa (.block [.mov .r9 (.mem { base := .r11 }), .store (bufByte (w := w)) .r9,
+      .alu .add .r11 (.imm 8), .alu .add .r13 (.imm 8), .alu .sub .rax (.imm 8), .alu .cmp .rax (.imm 8)]) s
       fun s' => CopyI s₀ (st + BitVec.ofNat 64 (bufOff w + r)) src r k (j + 8) s' ∧
         s'.cf = some (decide (k - (j + 8) < 8)) := by
   have hxs : (bytesAt s₀.mem src k).length = k := by simp [bytesAt]
@@ -373,7 +373,7 @@ theorem copyWord_ok {s₀ : State} {st src : Addr} {r k j : Nat} (hj : j + 8 ≤
   have hout : InRegions s.wr (st + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 j) 8 := by
     rw [h.wr]; exact hdst j hj
   have hrbx' : s.gpr .rbx = st := by rw [h.other .rbx (by decide) (by decide) (by decide) (by decide), hrbx]
-  refine wp_movm (d := .r9) (a := src + BitVec.ofNat 64 j) (by simp [State.ea, h.rbp]) hin
+  refine wp_movm (d := .r9) (a := src + BitVec.ofNat 64 j) (by simp [State.ea, h.r11]) hin
     fun s₁ u₁ => ?_
   refine wp_store (r := .r9) (a := st + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 j) ?_
     (by rw [u₁.wr]; exact hout) fun s₂ g₂ m₂ rd₂ wr₂ => ?_
@@ -382,13 +382,13 @@ theorem copyWord_ok {s₀ : State} {st src : Addr} {r k j : Nat} (hj : j + 8 ≤
     ac_rfl
   refine wp_addi fun s₃ u₃ => wp_addi fun s₄ u₄ => wp_subi fun s₅ u₅ _ =>
     wp_cmpi fun s₆ g₆ m₆ rd₆ wr₆ cf₆ _ => WP.block_nil ?_
-  have g : ∀ x, x ≠ .rax → x ≠ .r13 → x ≠ .rbp → x ≠ .r9 → s₆.gpr x = s.gpr x := fun x h1 h2 h3 h4 => by
+  have g : ∀ x, x ≠ .rax → x ≠ .r13 → x ≠ .r11 → x ≠ .r9 → s₆.gpr x = s.gpr x := fun x h1 h2 h3 h4 => by
     rw [g₆, u₅.other x h1, u₄.other x h2, u₃.other x h3, g₂, u₁.other x h4]
   have hrax' : s₅.gpr .rax = BitVec.ofNat 64 (k - (j + 8)) := by
     rw [u₅.gpr, u₄.other .rax (by decide), u₃.other .rax (by decide), g₂, u₁.other .rax (by decide), h.rax,
       sx8, sub_ofNat (by omega_using [hj]), Nat.sub_sub]
   refine ⟨⟨hj, ?_, ?_, by rw [g₆, hrax'], fun x h1 h2 h3 h4 => ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [g₆, u₅.other .rbp (by decide), u₄.other .rbp (by decide), u₃.gpr, g₂, u₁.other .rbp (by decide), h.rbp,
+  · rw [g₆, u₅.other .r11 (by decide), u₄.other .r11 (by decide), u₃.gpr, g₂, u₁.other .r11 (by decide), h.r11,
       sx8, BitVec.add_assoc, ← BitVec.ofNat_add]
   · rw [g₆, u₅.other .r13 (by decide), u₄.gpr, u₃.other .r13 (by decide), g₂, u₁.other .r13 (by decide), h.r13,
       sx8, ← BitVec.ofNat_add, Nat.add_assoc]
@@ -412,10 +412,10 @@ theorem copyWord_ok {s₀ : State} {st src : Addr} {r k j : Nat} (hj : j + 8 ≤
       ← List.take_add]
   · rw [cf₆, hrax', sx8, toNat_ofNat_lt (by omega_using [hk']), toNat_ofNat_lt (by omega_using [])]
 
-/-- `k ≥ 1` bytes copied from `src` (at `rbp`) to the buffer, from byte `r` on
+/-- `k ≥ 1` bytes copied from `src` (at `r11`) to the buffer, from byte `r` on
 (in `r13`). -/
 theorem copyAll_ok {s₀ : State} {st src : Addr} {r k : Nat} (hk' : r + k < 2 ^ 32)
-    (hrbx : s₀.gpr .rbx = st) (hrbp : s₀.gpr .rbp = src) (hr13 : s₀.gpr .r13 = BitVec.ofNat 64 r)
+    (hrbx : s₀.gpr .rbx = st) (hr11 : s₀.gpr .r11 = src) (hr13 : s₀.gpr .r13 = BitVec.ofNat 64 r)
     (hrax : s₀.gpr .rax = BitVec.ofNat 64 k)
     (hsrc : ∀ i n, i + n ≤ k → InRegions (s₀.rd ++ s₀.wr) (src + BitVec.ofNat 64 i) n)
     (hdst : ∀ i n, i + n ≤ k → InRegions s₀.wr (st + BitVec.ofNat 64 (bufOff w + r) + BitVec.ofNat 64 i) n)
@@ -425,7 +425,7 @@ theorem copyAll_ok {s₀ : State} {st src : Addr} {r k : Nat} (hk' : r + k < 2 ^
     WP isa (copy (w := w)) s₀ Q := by
   unfold copy
   have h₀ : CopyI s₀ (st + BitVec.ofNat 64 (bufOff w + r)) src r k 0 s₀ :=
-    ⟨by omega_using [], by simp [hrbp], by rw [hr13, Nat.add_zero], by rw [hrax, Nat.sub_zero],
+    ⟨by omega_using [], by simp [hr11], by rw [hr13, Nat.add_zero], by rw [hrax, Nat.sub_zero],
       fun _ _ _ _ _ => rfl, rfl, rfl, by rw [List.take_zero, writeBytes_nil]⟩
   refine WP.seq (wp_cmpi fun s₁ g₁ m₁ rd₁ wr₁ cf₁ _ => WP.block_nil ?_)
   have h₁ := h₀.of_flags g₁ m₁ rd₁ wr₁

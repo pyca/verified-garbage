@@ -23,7 +23,7 @@ of buffered bytes follows.
   hash value to `out`.
 
 The compression function (`compress`, `Impl/Blake2/X86_64.lean`) is called
-with `scratch` as its scratch space; it preserves `rbx, rbp, r12–r15`, so our
+with `scratch` as its scratch space; it preserves `rbx` and `r12`–`r15`, so our
 own variables live there across it (`rbx` = `state`, `r15` = `scratch`), and
 our caller's values of those registers are saved in `scratch[512..560)`. It
 never writes `rdi` or `r9`, which hold `state` and `scratch` when it is
@@ -50,9 +50,10 @@ def B : Nat := 16 * ws w
 
 end
 
-/-- The callee-saved registers, and where they are saved in `scratch`. -/
+/-- The callee-saved registers but `rbp`, which keeps the caller's frame
+pointer throughout, and where they are saved in `scratch`. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 512), (.rbp, 520), (.r12, 528), (.r13, 536), (.r14, 544), (.r15, 552)]
+  [(.rbx, 512), (.r12, 528), (.r13, 536), (.r14, 544), (.r15, 552)]
 
 /-- Save them, with `scratch` in `b`. -/
 def save (b : Reg) : List Instr := saved.map fun (r, d) => .store (at_ b d) r
@@ -91,19 +92,24 @@ def compressWith (callee : Callee) (args : List Instr) : Prog isa :=
     (.seq (.call callee.name callee.code)
       (.block [.mov .rbx (.reg .rdi), .mov .r15 (.reg .r9)]))
 
-/-- The loop copying eight bytes of `data` (at `rbp`) at a time to the buffer,
+/-- `c`, a call of the compression function, with `r11` kept across it in
+`r13`, which counts no bytes in the buffer after it. -/
+def keepR11 (c : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r13 (.reg .r11)]) (.seq c (.block [.mov .r11 (.reg .r13), .alu32 .xor .r13 (.reg .r13)]))
+
+/-- The loop copying eight bytes of `data` (at `r11`) at a time to the buffer,
 from byte `r13` on, while at least eight of the `rax` left remain. -/
 def copyWords : Prog isa :=
-  .loop (.block [.mov .r9 (.mem { base := .rbp }), .store (bufByte (w := w)) .r9,
-    .alu .add .rbp (.imm 8), .alu .add .r13 (.imm 8), .alu .sub .rax (.imm 8), .alu .cmp .rax (.imm 8)]) .ae
+  .loop (.block [.mov .r9 (.mem { base := .r11 }), .store (bufByte (w := w)) .r9,
+    .alu .add .r11 (.imm 8), .alu .add .r13 (.imm 8), .alu .sub .rax (.imm 8), .alu .cmp .rax (.imm 8)]) .ae
 
-/-- The loop copying `rax ≥ 1` bytes of `data` (at `rbp`) to the buffer, from
+/-- The loop copying `rax ≥ 1` bytes of `data` (at `r11`) to the buffer, from
 byte `r13` on. -/
 def copyLoop : Prog isa :=
-  .loop (.block [.movzx8 .r9 { base := .rbp }, .store8 (bufByte (w := w)) .r9,
-    .alu .add .rbp (.imm 1), .alu .add .r13 (.imm 1), .alu .sub .rax (.imm 1)]) .ne
+  .loop (.block [.movzx8 .r9 { base := .r11 }, .store8 (bufByte (w := w)) .r9,
+    .alu .add .r11 (.imm 1), .alu .add .r13 (.imm 1), .alu .sub .rax (.imm 1)]) .ne
 
-/-- Copy `rax` bytes of `data` (at `rbp`) to the buffer, from byte `r13` on:
+/-- Copy `rax` bytes of `data` (at `r11`) to the buffer, from byte `r13` on:
 eight at a time, then one at a time. -/
 def copy : Prog isa :=
   .seq (.block [.alu .cmp .rax (.imm 8)])
@@ -113,7 +119,7 @@ def copy : Prog isa :=
 
 /-! ## `update`
 
-Registers: `rbp` = `data`, `r12` = bytes of `data` left, `r13` = bytes in the
+Registers: `r11` = `data`, `r12` = bytes of `data` left, `r13` = bytes in the
 buffer, `r14` = the byte count so far. -/
 
 /-- Copy `min(B - r13, r12)` bytes of `data` to the buffer. -/
@@ -127,9 +133,8 @@ def fill : Prog isa :=
 /-- Compress the (full) buffer, which is not the last block: its counter is
 the byte count. -/
 def compressBuf (callee : Callee) : Prog isa :=
-  .seq (compressWith callee [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (N w))),
-      .mov32 .rdx (.imm 1), .mov .rcx (.reg .r14), .alu32 .xor .r8 (.reg .r8)])
-    (.block [.alu32 .xor .r13 (.reg .r13)])
+  keepR11 (compressWith callee [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (N w))),
+    .mov32 .rdx (.imm 1), .mov .rcx (.reg .r14), .alu32 .xor .r8 (.reg .r8)])
 
 /-- If the buffer is not empty: fill it, and if more data follows, compress
 it. -/
@@ -146,11 +151,11 @@ def direct (callee : Callee) : Prog isa :=
   .seq (.block [.mov .rax (.reg .r12), .alu .sub .rax (.imm 1), .shift .shr .rax (Nat.log2 (B w)),
       .alu .test .rax (.reg .rax)])
     (.ite .e (.block [])
-      (.seq (compressWith callee [.mov .rsi (.reg .rbp), .mov .rdx (.reg .rax), .mov .rcx (.reg .r14),
-          .alu .add .rcx (.imm (BitVec.ofNat 32 (B w))), .alu32 .xor .r8 (.reg .r8)])
+      (.seq (keepR11 (compressWith callee [.mov .rsi (.reg .r11), .mov .rdx (.reg .rax), .mov .rcx (.reg .r14),
+          .alu .add .rcx (.imm (BitVec.ofNat 32 (B w))), .alu32 .xor .r8 (.reg .r8)]))
         (.block [.mov .rax (.reg .r12), .alu .sub .rax (.imm 1),
           .alu .and .rax (.imm (BitVec.ofNat 32 (B w - 1))), .alu .add .rax (.imm 1),
-          .alu .sub .r12 (.reg .rax), .alu .add .rbp (.reg .r12), .alu .add .r14 (.reg .r12),
+          .alu .sub .r12 (.reg .rax), .alu .add .r11 (.reg .r12), .alu .add .r14 (.reg .r12),
           .mov .r12 (.reg .rax)])))
 
 /-- Copy the last `r12` (1 to `B`) bytes of `data` to the (empty) buffer. -/
@@ -164,7 +169,7 @@ def rest (callee : Callee) : Prog isa :=
 
 /-- Save registers and set up ours. -/
 def updateStart : List Instr :=
-  save .r8 ++ ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .r8), .mov .rbp (.reg .rdx),
+  save .r8 ++ ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .r8), .mov .r11 (.reg .rdx),
     .mov .r12 (.reg .rcx), .mov .r14 (.reg .rsi)] : List Instr)
 
 def update (callee : Callee := scalar P) : Prog isa :=
@@ -174,7 +179,7 @@ def update (callee : Callee := scalar P) : Prog isa :=
 
 /-! ## `finalize`
 
-Registers: `rbp` = `out`, `r13` = bytes in the buffer, `r14` = `count`. -/
+Registers: `r12` = `out`, `r13` = bytes in the buffer, `r14` = `count`. -/
 
 /-- The loop zeroing the buffer from byte `r13` on, `rax ≥ 1` bytes (`r9 = 0`). -/
 def zeroLoop : Prog isa :=
@@ -191,13 +196,13 @@ def compressLast (callee : Callee) : Prog isa :=
   compressWith callee [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (N w))),
     .mov32 .rdx (.imm 1), .mov .rcx (.reg .r14), .mov32 .r8 (.imm 1)]
 
-/-- Copy the hash value (at `rbx`) to `out` (at `rbp`). -/
+/-- Copy the hash value (at `rbx`) to `out` (at `r12`). -/
 def output : List Instr :=
   (List.range (N w / 8)).flatMap fun k =>
-    [.mov .rax (.mem (at_ .rbx (8 * k))), .store (at_ .rbp (8 * k)) .rax]
+    [.mov .rax (.mem (at_ .rbx (8 * k))), .store (at_ .r12 (8 * k)) .rax]
 
 def finalize (callee : Callee := scalar P) : Prog isa :=
-  .seq (.block (save .rcx ++ ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .rcx), .mov .rbp (.reg .rdx),
+  .seq (.block (save .rcx ++ ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .rcx), .mov .r12 (.reg .rdx),
       .mov .r14 (.reg .rsi)] : List Instr)))
     (.seq (bufLen (w := w)) (.seq (pad (w := w)) (.seq (compressLast (w := w) callee)
       (.block (output (w := w) ++ restore)))))
