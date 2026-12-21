@@ -443,9 +443,8 @@ func nistecRuns(t testing.TB) []run {
 // another goroutine collects garbage: so that SIGPROF, and the SIGURG with
 // which the garbage collector preempts goroutines, arrive while the verified
 // code runs. Their handler reads the current goroutine from a register (R28
-// on arm64, which the code never names) and unwinds the stack, which stops
-// at the code's functions on arm64 (TOPFRAME); a profile written, and every
-// result right, is the test.
+// on arm64, which the code never names) and unwinds the stack; a profile
+// written, and every result right, is the test.
 func TestCPUProfile(t *testing.T) {
 	allImplementations(t, "nistec", func(t *testing.T) { testCPUProfile(t, nistecRuns) })
 }

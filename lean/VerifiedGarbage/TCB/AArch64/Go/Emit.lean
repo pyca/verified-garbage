@@ -14,47 +14,52 @@ its stubs, and what it refuses: a function any of whose lines names `R28`
 `namesR28`), and one with more arguments on the stack than the stub has
 registers to copy them by (`stackRegs`).
 
-Each verified function is a file-local `NOSPLIT|NOFRAME|TOPFRAME` function.
-Its code writes the stack pointer only in its frames (`alloc` and `free`, and
-`strLrPre` and `ldrLrPost`, which save the return address too; the printer
-refuses the other forms), which the printer writes as `SUB`/`ADD` of `RSP`,
-which the assembler records in its `pcsp` table.
+Each verified function is a file-local `NOSPLIT` function. One that calls
+nothing declares no bytes (`$0`), for which Go's assembler writes no frame
+(`cmd/internal/obj/arm64/obj7.go`, `preprocess`: "A leaf function with no
+locals has no frame"), so the function is the code. Its code writes the stack
+pointer only in its frames (`alloc` and `free`, and `strLrPre` and `ldrLrPost`,
+which save the return address too; the printer refuses the other forms), which
+the printer writes as `SUB`/`ADD` of `RSP`, which the assembler records in its
+`pcsp` table.
 
-Or its code is a frame as Go's own functions have ("Go's frames" at `push` in
-`TCB/AArch64/Isa.lean`): `strLrPre n`, `sturFp`, `subSp .x29 8`, a body, `ldurFp`
-and `ldrLrPost n`. Those are the instructions Go's assembler writes for a `TEXT`
-without `NOFRAME` that declares `n - 16` bytes and whose function makes a call
-(`cmd/internal/obj/arm64/obj7.go`, `preprocess`, which adds 8 bytes for `R30`
-and 8 "to save FP"), so the function is that `TEXT` with the body under it
-(`frame`). The proofs are about the whole code, those instructions included.
-`sturFp` and `ldurFp` are refused elsewhere, and so is a body with no call, for
-which the assembler writes a different frame (`refuseCode`): a function that
-calls nothing and needs a frame opens it in its code (`strLrPre` alone).
+The code of one that calls others is a frame as Go's own functions have ("Go's
+frames" at `push` in `TCB/AArch64/Isa.lean`): `strLrPre n`, `sturFp`, `subSp
+.x29 8`, a body, `ldurFp` and `ldrLrPost n`. Those are the instructions Go's
+assembler writes for a `TEXT` that declares `n - 16` bytes and whose function
+makes a call (`cmd/internal/obj/arm64/obj7.go`, `preprocess`, which adds 8
+bytes for `R30` and 8 "to save FP"), so the function is that `TEXT` with the
+body under it (`frame`). The proofs are about the whole code, those
+instructions included. `sturFp` and `ldurFp` are refused elsewhere
+(`refuseCode`). So is a body with no call in such a frame, for which the
+assembler writes a different one: a function that calls nothing and needs a
+frame opens it in its code (`strLrPre` alone). And so is a call in code that is
+not in such a frame, to which the assembler would add one of its own.
 
 Who sets PSTATE.DIT, the mode of the target (`AArch64.abi`'s `mode`), for
 code Go calls is Go's runtime (`Rust.ModeOwner.runtime`;
 `TCB/AArch64/Go/Target.lean`, "PSTATE.DIT is the runtime's"): no function
 that sets it is emitted, and no stub runs one.
 
-## Tracebacks: `TOPFRAME`
+## Tracebacks
 
-Each file-local function is marked `TOPFRAME`: Go's unwinder (`runtime`'s
-`unwinder.resolveInternal`) stops at a function so marked, at once, without
-reading a return address (`frame.lr = 0`, and the traceback ends without an
-error). The code keeps its return address in `x30`, a vector lane, a
-register or its frame, wherever its proof put it, not where Go's unwinder
-would look for it (at `0(RSP)` with a frame open, in `R30` without one:
-`cmd/compile/abi-internal.md`, "arm64 architecture"): an unwinder that
-followed it would read a word of the frame or a register as a return
-address, which could be secret, and Go 1.27's throws "traceback stuck"
-where it reads the address of the instruction it is at, which a sample
-taken right after a `BL` made with no frame open does. With `TOPFRAME`, a
-CPU profile's sample taken in the code has the function it is in and
-nothing above it; the stub and its Go callers are in every other sample.
-No other unwinding starts inside the code: the garbage collector never
-stops a goroutine in assembly (`isAsyncSafePoint` refuses
-`abi.FuncFlagAsm`), the code calls no Go code, and a panic needs a fault,
-which the contracts exclude.
+Go's unwinder (`runtime`'s `unwinder.resolveInternal`) finds the return
+address of a function that has moved the stack pointer at `0(RSP)`, and that of
+the innermost function, if it has not, in `R30`. Every function that calls
+others has a frame of Go's, which holds it there; one that calls nothing leaves
+it in `R30`, or stores it at `0(RSP)` when it opens its frame. So a CPU
+profile's sample taken in the code has the stub and its Go callers above it,
+and the frame pointers a system-wide profiler follows lead there too.
+
+That a function that calls nothing and overwrites `R30` has opened such a frame
+is not checked here (its proof puts it there): for one that had not, a traceback
+would be wrong, but no result of the code would. Between the two instructions
+that open such a frame, `0(RSP)` is not written yet: the profiler, which reads
+the stack in a signal handler, then ends or garbles that sample's traceback, and
+never fails (`unwindSilentErrors`). No other unwinding starts inside the code:
+the garbage collector never stops a goroutine in assembly (`isAsyncSafePoint`
+refuses `abi.FuncFlagAsm`), the code calls no Go code, and a panic needs a
+fault, which the contracts exclude.
 
 ## Stack
 
@@ -185,6 +190,7 @@ def frame : Prog AArch64.isa → Option (Nat × Prog AArch64.isa)
 module docs), or `none`. -/
 def refuseCode (framed : Bool) (c : Prog AArch64.isa) : Option String :=
   if framed && c.calls.isEmpty then some "has a frame of Go's, but calls nothing"
+  else if !framed && !c.calls.isEmpty then some "calls a function, but is not in a frame of Go's"
   else VG.Rust.ownFirstSome? (fun
     | .sturFp | .ldurFp => some "has a part of a frame of Go's elsewhere"
     | _ => none) c
@@ -195,7 +201,7 @@ def arch : Arch where
   goarch := "arm64"
   cpu := "ARM64"
   mode := .runtime
-  textFlags := "NOSPLIT|NOFRAME|TOPFRAME"
+  textFlags := "NOSPLIT"
   frame := frame
   refuseCode := refuseCode
   symLine reg sym := s!"MOVD ${sym}, {reg}"
