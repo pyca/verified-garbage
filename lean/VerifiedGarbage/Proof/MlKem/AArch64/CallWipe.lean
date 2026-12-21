@@ -1142,7 +1142,7 @@ private theorem same_callWipe {a b : Prog isa} (h : SameExec a b)
   exact same_frame (same_seq (same_refl _) (same_seq (same_call h _) (same_refl _))) _ _
 
 private theorem same_link {a b : Prog isa} (h : SameExec a b) (go : Bool) :
-    SameExec (Impl.MlKem.AArch64.Wipe.link go a) (Impl.MlKem.AArch64.Wipe.link go b) := by
+    SameExec (Impl.Sha3.AArch64.link go a) (Impl.Sha3.AArch64.link go b) := by
   cases go
   · exact same_frame (same_seq (same_refl _) h) _ _
   · exact h
@@ -1576,7 +1576,7 @@ def CallWipeSOk (go : Bool) (A : Abi isa) (p : String) (L : List String) : Prop 
     (∃ s, (sig.contract (A.withFns (p :: L)) pre post' wa (128 + records go + entryBytes go + 32) leak).pre s) →
     Sig.LeakLocal A.ptrBits sig leak →
     Verified target (Impl.CallWipe.AArch64.callWipe (argRegs.getD i .x0) n ename
-      (Impl.MlKem.AArch64.Wipe.link go (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core go L body)))
+      (Impl.Sha3.AArch64.link go (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core go L body)))
       "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide)
       (sig.contract (A.withFns (p :: L)) pre post' wa (128 + records go + entryBytes go + 32) leak)
 
@@ -1634,7 +1634,7 @@ theorem core_depth (go : Bool) (L : List String) {p : String} {c : Prog isa} (h 
   rw [Impl.MlKem.AArch64.Wipe.core, (via_viaSAt L _ 0).depth]; exact recorded_depth go h
 
 theorem link_depth (go : Bool) (c : Prog isa) :
-    16 * (Impl.MlKem.AArch64.Wipe.link go c).aarch64Depth + 32 = 16 * c.aarch64Depth + entryBytes go := by
+    16 * (Impl.Sha3.AArch64.link go c).aarch64Depth + 32 = 16 * c.aarch64Depth + entryBytes go := by
   cases go
   · show 16 * (Impl.Frame.AArch64.framed c).aarch64Depth + 32 = _ + 48
     rw [depth_framed]; omega_using []
@@ -1684,7 +1684,7 @@ theorem callWipeSOk_consts {c₀ : String × List (BitVec 64)} {cs : List (Strin
     (fun vs m m₁ m₂ x hlen _ hb => hpostR vs m m₁ m₂ x hlen hb)
     (hsatN _ (by rw [hF']; omega_using [hE])) hleak
   rw [hF'] at he
-  have hw : Verified target (Impl.MlKem.AArch64.Wipe.link go
+  have hw : Verified target (Impl.Sha3.AArch64.link go
       (Impl.Sha3.AArch64.entryS L [(p, .v8)] name (Impl.MlKem.AArch64.Wipe.core go L body)))
       (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (p :: L)) pre post wa (128 + records go + entryBytes go) leak) := by
     cases go

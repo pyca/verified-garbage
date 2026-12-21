@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa65_sign_message_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	lsr x9, x4, #8
 	cbnz x9, 20f
 	movz x9, #37888, lsl #0
@@ -46,7 +48,7 @@ vg_mldsa65_sign_message_core:
 	add x3, x3, #64
 	movz x4, #64, lsl #0
 	add x5, x26, #200
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz x2, #64, lsl #0
 	add x0, x26, #0
@@ -54,7 +56,7 @@ vg_mldsa65_sign_message_core:
 	add x3, x26, #984
 	movz x4, #2, lsl #0
 	add x5, x26, #200
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz x2, #66, lsl #0
 	add x0, x26, #0
@@ -62,7 +64,7 @@ vg_mldsa65_sign_message_core:
 	ldr x3, [x26, #944]
 	ldr x4, [x26, #952]
 	add x5, x26, #200
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
@@ -70,14 +72,14 @@ vg_mldsa65_sign_message_core:
 	ldr x3, [x26, #928]
 	ldr x4, [x26, #936]
 	add x5, x26, #200
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
 	movz x1, #136, lsl #0
 	movz x3, #31, lsl #0
 	add x4, x26, #200
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	add x0, x26, #0
 	movz x1, #136, lsl #0
@@ -85,14 +87,14 @@ vg_mldsa65_sign_message_core:
 	add x3, x26, #840
 	movz x4, #64, lsl #0
 	add x5, x26, #200
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr x0, [x26, #920]
 	add x1, x26, #840
 	ldr x2, [x26, #960]
 	ldr x3, [x26, #968]
 	ldr x4, [x26, #976]
-	ldr x16, [sp, #24]
+	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x26, #912]
 	ldr x26, [x26, #904]
@@ -100,5 +102,6 @@ vg_mldsa65_sign_message_core:
 20:
 	movz x0, #2, lsl #0
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

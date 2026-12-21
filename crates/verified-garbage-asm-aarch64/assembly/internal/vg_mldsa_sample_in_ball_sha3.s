@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa_sample_in_ball_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x25, [x4, #2016]
 	str x26, [x4, #2024]
 	str x27, [x4, #2032]
@@ -204,5 +206,6 @@ vg_mldsa_sample_in_ball_sha3:
 	ldr x26, [x25, #2024]
 	ldr x27, [x25, #2032]
 	ldr x25, [x25, #2016]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

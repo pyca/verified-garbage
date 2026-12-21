@@ -43,7 +43,7 @@ def perms (sha3 : Bool) : List String :=
 /-- `c`, with its cleanup and its frame record, but in Go's functions: its stack is 192 bytes, or 272
 with the frame records of the functions it calls. -/
 def emitted (go : Bool) (c : Prog isa) : Prog isa :=
-  Wipe.link go (scrubOfC (if go then 192 else 272) 32 c)
+  Impl.Sha3.AArch64.link go (scrubOfC (if go then 192 else 272) 32 c)
 
 /-- `PRF₂` and `SamplePolyCBD₂`, with the polynomial stored with 16 bits,
 hashing with the fixed hash over `c`. -/

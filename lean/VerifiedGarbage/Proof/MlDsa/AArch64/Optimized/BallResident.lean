@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Ball
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.RejNtt
+public import VerifiedGarbage.Proof.MlDsa.Local
+public import VerifiedGarbage.Proof.Sha3.AArch64.Link
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallInitial
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.BallLoop
@@ -373,7 +375,7 @@ open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf W)
       exact ⟨hu.env,heq.symm ▸ hu.parser.x10,heq.symm ▸ hu.parser.stored⟩
 
  theorem correctWith (v : Proof.Sha3.AArch64.Permutation) (σ : State) (hp : sbK.pre σ) :
-    WP isa (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee) σ
+    WP isa (Impl.MlDsa.AArch64.Optimized.Ball.main v.callee) σ
       (fun u => abiPreserved σ u ∧ sbK.post σ u) := by
   refine WP.seq (WP.mono (Sample.Ball.pro_ok hp) fun _ h0 =>
     WP.seq (WP.mono (spongeResume_ok (Sample.Ball.spOk hp) v (rate := 136) (outlen := 136)
@@ -612,13 +614,19 @@ theorem sponge_depth (rate len : Nat) : (spongeWith v.callee rate len).aarch64De
   simp only [spongeWith, Code.aarch64Depth, Nat.max_le, v.absorb_depth, v.pad_depth, v.squeeze_depth,
     Nat.zero_le, and_self]
 
-theorem rejNTT_depth : (rejNTTWith v.callee).aarch64Depth ≤ 3 := by
-  simp only [rejNTTWith, zeroPoly, rnLoop, rnBody, Code.aarch64Depth, Nat.max_le, sponge_depth v,
-    Nat.zero_le, and_self]
+theorem rejNTT_depth : (rejNTTWith v.callee).aarch64Depth ≤ 4 := by
+  have h : (rejNTTMain v.callee).aarch64Depth ≤ 3 := by
+    simp only [rejNTTMain, zeroPoly, rnLoop, rnBody, Code.aarch64Depth, Nat.max_le, sponge_depth v,
+      Nat.zero_le, and_self]
+  rw [rejNTTWith, Proof.Sha3.AArch64.depth_link]
+  split <;> omega
 
-theorem expandMask_depth : (expandMaskWith v.callee).aarch64Depth ≤ 3 := by
-  simp only [expandMaskWith, expandMaskTailWith, emLoop, Code.aarch64Depth, Nat.max_le, sponge_depth v,
-    Nat.zero_le, and_self]
+theorem expandMask_depth : (expandMaskWith v.callee).aarch64Depth ≤ 4 := by
+  have h : (expandMaskMain v.callee).aarch64Depth ≤ 3 := by
+    simp only [expandMaskMain, expandMaskTailWith, emLoop, Code.aarch64Depth, Nat.max_le, sponge_depth v,
+      Nat.zero_le, and_self]
+  rw [expandMaskWith, Proof.Sha3.AArch64.depth_link]
+  split <;> omega
 
 /-! ## No access to the mode -/
 
@@ -627,11 +635,13 @@ theorem sponge_noDit (rate len : Nat) : (spongeWith v.callee rate len).all (fun 
   rfl
 
 theorem rejNTT_noDit : (rejNTTWith v.callee).all (fun i => !i.touchesDit) = true := by
-  simp only [rejNTTWith, zeroPoly, rnLoop, rnBody, Code.all, sponge_noDit v, Bool.true_and]
+  rw [rejNTTWith, Proof.Sha3.AArch64.noDit_link]
+  simp only [rejNTTMain, zeroPoly, rnLoop, rnBody, Code.all, sponge_noDit v, Bool.true_and]
   decide
 
 theorem expandMask_noDit : (expandMaskWith v.callee).all (fun i => !i.touchesDit) = true := by
-  simp only [expandMaskWith, expandMaskTailWith, emLoop, Code.all, sponge_noDit v, Bool.true_and]
+  rw [expandMaskWith, Proof.Sha3.AArch64.noDit_link]
+  simp only [expandMaskMain, expandMaskTailWith, emLoop, Code.all, sponge_noDit v, Bool.true_and]
   decide
 
 end VG.Proof.MlDsa.AArch64.Sample
@@ -825,7 +835,7 @@ open VG.Proof.MlDsa.AArch64.Sample
 open VG.Proof.MlDsa.AArch64.Sample.Ball (spOf pub_eq)
 
  theorem ctWith (v : Proof.Sha3.AArch64.Permutation) :
-    ConstantTime isa sbK.pre sbK.pub (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee) := by
+    ConstantTime isa sbK.pre sbK.pub (Impl.MlDsa.AArch64.Optimized.Ball.main v.callee) := by
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono (Q := fun _ _ => True)
     (P := Rel2 sbK.pre sbK.pub fun σ s => s=σ)
     ?_ (fun s₁ s₂ h => ⟨s₁,s₂,h.1,h.2.1,h.2.2,rfl,rfl⟩) fun _ _ _ => trivial)
@@ -857,7 +867,7 @@ open VG.Proof.MlDsa.Sample
 open VG.Spec.MlDsa (H)
 open VG.Spec.Sha3 (bytesAt)
 
-theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee)
+theorem main_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.main v.callee)
     (Proof.MlDsa.sampleInBallContract AArch64.abi 48) :=
   Verified.of_correct (correctWith v) (ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
@@ -888,17 +898,32 @@ theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verifie
       sat := by sig_implies_sat [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
         AArch64.abi, AArch64.argRegs] [sbSat] using sbSat }
 
+theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee)
+    (Proof.MlDsa.sampleInBallContract AArch64.abi 64) :=
+  Proof.Sha3.AArch64.Verified.linkL .abi (sampleInBall_local _) (by decide) _ (main_verified v)
+    (by sig_implies_sat [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
+      AArch64.abi, AArch64.argRegs] [sbSat] using sbSat)
+
 open VG.Impl.MlDsa.AArch64.Optimized.Ball
 
-theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth≤3 := by
-  simp only [codeWith,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
+theorem main_depth (v : Proof.Sha3.AArch64.Permutation) : (main v.callee).aarch64Depth≤3 := by
+  simp only [main,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
     Code.aarch64Depth,Nat.max_le,sponge_depth v,v.squeeze_depth,Nat.zero_le,and_self]
 
-theorem codeWith_noDit (v : Proof.Sha3.AArch64.Permutation) :
-    (codeWith v.callee).all (fun i => !i.touchesDit) = true := by
-  simp only [codeWith,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
+theorem main_noDit (v : Proof.Sha3.AArch64.Permutation) :
+    (main v.callee).all (fun i => !i.touchesDit) = true := by
+  simp only [main,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
     Code.all,sponge_noDit v,v.squeeze_noDit,Bool.true_and]
   decide
+
+theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth ≤ 4 := by
+  have := main_depth v
+  rw [codeWith, Proof.Sha3.AArch64.depth_link]
+  split <;> omega
+
+theorem codeWith_noDit (v : Proof.Sha3.AArch64.Permutation) :
+    (codeWith v.callee).all (fun i => !i.touchesDit) = true :=
+  (Proof.Sha3.AArch64.noDit_link _ _).trans (main_noDit v)
 
 end VG.Proof.MlDsa.AArch64.Optimized.Ball
 

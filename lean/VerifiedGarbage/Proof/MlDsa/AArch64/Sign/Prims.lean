@@ -317,7 +317,7 @@ open VG.Spec.Sha3 (bytesAt)
 /-- What the proofs need of the implementations `P` of the primitives, with
 `S` bytes of stack for each call. -/
 structure PrimsOk (P : Prims) (S : Nat) : Prop where
-  s48 : 48 ≤ S
+  room : 64 ≤ S
   sl : S < 2 ^ 16
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
   rej3 : CalleeOk S P.rej3 (rejNTT3Contract AArch64.abi S)
@@ -343,6 +343,8 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   ballMax : ∀ s t s', (sampleInBallContract AArch64.abi S).pre s → Exec isa P.ball s t s' →
     (s'.gpr .x0).setWidth 32 = 1 →
     (sampleInBall ((s.gpr .x2).setWidth 32).toNat maxBounds.ball (bytesAt s.mem (s.gpr .x0) (s.gpr .x1).toNat)).isSome
+
+theorem PrimsOk.s48 {P : Prims} {S : Nat} (h : PrimsOk P S) : 48 ≤ S := Nat.le_trans (by decide) h.room
 
 theorem PrimsOk.s64 {P : Prims} {S : Nat} (h : PrimsOk P S) : S < 2 ^ 64 := by have := h.sl; omega_using [this]
 

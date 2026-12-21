@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa_expand_mask_poly:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x25, [x3, #2016]
 	str x26, [x3, #2024]
 	str x27, [x3, #2032]
@@ -134,5 +136,6 @@ vg_mldsa_expand_mask_poly:
 	ldr x26, [x25, #2024]
 	ldr x27, [x25, #2032]
 	ldr x25, [x25, #2016]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

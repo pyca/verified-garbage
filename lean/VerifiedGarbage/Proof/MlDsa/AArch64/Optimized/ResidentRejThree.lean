@@ -1044,7 +1044,7 @@ theorem squeezeN_ok {sha3 : Bool} {σ s : State} {b n : Nat} {L : Nat → List Z
 end squeeze
 
 section result
-open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej (sixth flags rejNTT3)
+open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej (sixth flags rejNTT3Main)
 open VG.Proof.MlDsa.Sample
 
 theorem sixth_ok {sha3 : Bool} {σ s : State} (hp : Pre 3 σ) (h : Rows 3 5 σ (fun k => prefixRow σ k 840) s)
@@ -1087,7 +1087,7 @@ theorem finish_ok {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
     ht.2.2.2.2.trans he.wr,by simpa only [ht.2.1,hb.mem,ha.mem] using h.stored,
     ht.2.2.1.trans eflag⟩
 
-theorem three_ok {sha3 : Bool} {σ : State} (hp : Pre 3 σ) : WP isa (rejNTT3 sha3) σ (Result 3 σ) := by
+theorem three_ok {sha3 : Bool} {σ : State} (hp : Pre 3 σ) : WP isa (rejNTT3Main sha3) σ (Result 3 σ) := by
   refine WP.seq (WP.mono (start_ok hp) fun a ha => WP.seq ?_)
   refine WP.mono (squeezeN_ok hp ha (b := 0) (n := 5) (by decide) (by decide)) fun b hb => WP.seq ?_
   refine WP.mono (segments_ok hp hb rfl (by decide : 0 + 3 * 280 ≤ 168 * 5) (by decide) 0) fun c hc => WP.seq ?_

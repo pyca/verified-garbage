@@ -135,9 +135,9 @@ def zOne (i : Nat) : Prog isa :=
     (.seq (normLtAt P (zP p i) (p.γ₁ - p.β)) (.block and24))
 
 /-- `ρ` to the seed, `Â`, and `c`. -/
-def samples (via : Bool := false) (d : Nat := 0) : Prog isa :=
-  .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (expAll P p via (oRV p) d)
-    (sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p) via d) (cP p)))
+def samples : Prog isa :=
+  .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (expAll P p (oRV p))
+    (sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p)) (cP p)))
 
 end
 

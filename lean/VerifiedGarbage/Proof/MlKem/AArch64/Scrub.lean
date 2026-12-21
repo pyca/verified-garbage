@@ -239,12 +239,12 @@ structure CodeOk (go : Bool) (fs : List String) (c : Prog isa) : Prop where
   depth : 16 * c.aarch64Depth ≤ bodyStack go
 
 theorem link_recAll (go : Bool) {c : Prog isa} (h : recAll (fun i => !i.writesDit) c = true) :
-    recAll (fun i => !i.writesDit) (Impl.MlKem.AArch64.Wipe.link go c) = true := by
+    recAll (fun i => !i.writesDit) (Impl.Sha3.AArch64.link go c) = true := by
   cases go
   · exact (recAll_framed _).trans h
   · exact h
 
-theorem link_inames (go : Bool) (c : Prog isa) : inames (Impl.MlKem.AArch64.Wipe.link go c) = inames c := by
+theorem link_inames (go : Bool) (c : Prog isa) : inames (Impl.Sha3.AArch64.link go c) = inames c := by
   cases go <;> rfl
 
 theorem core_recAll (go : Bool) (L : List String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
@@ -303,13 +303,13 @@ theorem hArgs_ok {go : Bool} {fs : List String} {c : Prog isa} (h : EntryOk go f
 theorem callWipe_ok (go : Bool) {r : Reg}
     (hr : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.saveArg r)) = true)
     (n : Nat) (name : String) {fs : List String} {c : Prog isa} (h : EntryOk go fs c) :
-    CodeOk go fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.MlKem.AArch64.Wipe.link go c) "vg_zeroize"
+    CodeOk go fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.Sha3.AArch64.link go c) "vg_zeroize"
       Impl.Zeroize.AArch64.zeroizeWide) := by
   refine ⟨?_, ?_, ?_⟩
   · have z : recAll (fun i => !i.writesDit) Impl.Zeroize.AArch64.zeroizeWide = true := recAll_of_sideAll (by lit_decide)
     have a : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.zeroArgs n)) = true := rfl
     have t : recAll (fun i => !i.writesDit) (.block Impl.CallWipe.AArch64.restore) = true := rfl
-    show (true && (recAll _ (.block _) && (recAll _ (Impl.MlKem.AArch64.Wipe.link go c) && (recAll _ (.block _) &&
+    show (true && (recAll _ (.block _) && (recAll _ (Impl.Sha3.AArch64.link go c) && (recAll _ (.block _) &&
       (recAll _ Impl.Zeroize.AArch64.zeroizeWide && recAll _ (.block _))))) && true) = true
     rw [hr, z, a, t, link_recAll go h.noDit]; rfl
   · intro m hm
@@ -319,7 +319,7 @@ theorem callWipe_ok (go : Bool) {r : Reg}
   · have l := Wipe.link_depth go c
     have z := Wipe.zeroize_depth
     have d := h.depth
-    show 16 * (max 0 (max (Impl.MlKem.AArch64.Wipe.link go c).aarch64Depth
+    show 16 * (max 0 (max (Impl.Sha3.AArch64.link go c).aarch64Depth
       (max 0 (max Impl.Zeroize.AArch64.zeroizeWide.aarch64Depth 0))) + 2) ≤ 128 + Wipe.records go + Wipe.entryBytes go + 32
     rw [Nat.eq_zero_of_le_zero (Nat.le_of_mul_le_mul_left z (by decide)), Nat.zero_max, Nat.max_self, Nat.max_zero]
     omega_using [l, d]

@@ -181,23 +181,23 @@ spec_apis mldsaPkTr
 /-- ML-DSA's preparation of keys. -/
 def mldsaPrepare : List (Artifact AArch64.target) := [
     Spec.MlDsa.preparePublicKey44Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 },
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44 (go := true)
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 (go := true) },
     Spec.MlDsa.prepareSecretKey44Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa44
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 },
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa44 (go := true)
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 (go := true) },
     Spec.MlDsa.preparePublicKey65Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa65
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 },
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa65 (go := true)
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 (go := true) },
     Spec.MlDsa.prepareSecretKey65Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa65
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 },
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa65 (go := true)
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 (go := true) },
     Spec.MlDsa.preparePublicKey87Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa87
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 },
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa87 (go := true)
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 (go := true) },
     Spec.MlDsa.prepareSecretKey87Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 }]
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87 (go := true)
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 (go := true) }]
 
 spec_apis mldsaPrepare
 

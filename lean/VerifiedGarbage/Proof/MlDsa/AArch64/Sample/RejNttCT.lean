@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.Common
+public import VerifiedGarbage.Proof.MlDsa.Local
+public import VerifiedGarbage.Proof.Sha3.AArch64.Link
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.RejNttLoop
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Rel
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sample.Sponge
@@ -226,7 +228,7 @@ theorem end_ok {σ s : State} (hp : rnK.pre σ) (h : LP σ s) :
     exact stored_polyIs h.st hf
 
 theorem correctWith (v : Proof.Sha3.AArch64.Permutation) (σ : State) (hp : rnK.pre σ) :
-    ∃ t s', Exec isa (rejNTTWith v.callee) σ t s' ∧ abiPreserved σ s' ∧ rnK.post σ s' :=
+    ∃ t s', Exec isa (rejNTTMain v.callee) σ t s' ∧ abiPreserved σ s' ∧ rnK.post σ s' :=
   WP.seq (WP.mono (pro_ok hp) fun _ h1 =>
     WP.seq (WP.mono (spongeWith_ok (v := v) (spOk hp) (rate := 168) (outlen := 1008) (by decide) (by decide) h1)
       fun _ h2 => WP.seq (WP.mono (zero_ok hp h2) fun _ h3 =>
@@ -311,7 +313,7 @@ theorem regs3 {s₁ s₂ : State} {a b c : Reg} (ha : s₁.gpr a = s₂.gpr a) (
     (hc : s₁.gpr c = s₂.gpr c) : ∀ r ∈ [a, b, c], s₁.gpr r = s₂.gpr r := fun r hr => by
   rcases mem3 hr with rfl | rfl | rfl <;> with_reducible assumption
 
-theorem ctWith (v : Proof.Sha3.AArch64.Permutation) : ConstantTime isa rnK.pre rnK.pub (rejNTTWith v.callee) := by
+theorem ctWith (v : Proof.Sha3.AArch64.Permutation) : ConstantTime isa rnK.pre rnK.pub (rejNTTMain v.callee) := by
   obtain ⟨hint, hhint⟩ := v.mldsaNttTaint
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono (Q := fun _ _ => True) (P := Rel2 rnK.pre rnK.pub fun σ s => s = σ)
     ?_ (fun s₁ s₂ h => ⟨s₁, s₂, h.1, h.2.1, h.2.2, rfl, rfl⟩) fun _ _ _ => trivial)
@@ -355,8 +357,8 @@ def rnSat : State where
   rd := [⟨0x1000, 34⟩]
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
-theorem rejNTT_verifiedWith (v : Proof.Sha3.AArch64.Permutation) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 48) :=
+theorem rejNTTMain_verified (v : Proof.Sha3.AArch64.Permutation) :
+    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTMain v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 48) :=
   Verified.of_correct (RejNtt.correctWith v) (RejNtt.ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
         AArch64.argRegs]
@@ -381,5 +383,11 @@ theorem rejNTT_verifiedWith (v : Proof.Sha3.AArch64.Permutation) :
         exact ⟨hx0, hx1, hx2, hsp, VG.Proof.MlKem.map_toNat_inj hb⟩
       sat := by sig_implies_sat [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
         AArch64.argRegs] [rnSat] using rnSat }
+
+theorem rejNTT_verifiedWith (v : Proof.Sha3.AArch64.Permutation) :
+    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 64) :=
+  Proof.Sha3.AArch64.Verified.linkL .abi (rejNTT_local _) (by decide) _ (rejNTTMain_verified v)
+    (by sig_implies_sat [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
+      AArch64.argRegs] [rnSat] using rnSat)
 
 end VG.Proof.MlDsa.AArch64.Sample

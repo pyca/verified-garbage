@@ -15,6 +15,6 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 open VG VG.AArch64
-materialize_code threeNeon := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 false
-materialize_code threeSha3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 true
+materialize_code threeNeon := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3Main false
+materialize_code threeSha3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3Main true
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
