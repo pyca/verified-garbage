@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_256s_verify_body:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	lsr x9, x4, #8
 	movz x10, #29792, lsl #0
 	sub x10, x6, x10
@@ -57,7 +59,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x24, #0
 	movz x4, #32, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	movz x2, #32, lsl #0
 	add x0, x19, #2368
@@ -65,7 +67,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x19, #1728
 	movz x4, #32, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	movz x2, #64, lsl #0
 	add x0, x19, #2368
@@ -73,7 +75,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x19, #1760
 	movz x4, #32, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	movz x2, #96, lsl #0
 	add x0, x19, #2368
@@ -81,7 +83,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x19, #1632
 	movz x4, #2, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	add x2, x0, #0
 	add x0, x19, #2368
@@ -89,7 +91,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x22, #0
 	add x4, x23, #0
 	add x5, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	add x2, x0, #0
 	add x0, x19, #2368
@@ -97,14 +99,14 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x20, #0
 	add x4, x21, #0
 	add x5, x19, #2568
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	add x2, x0, #0
 	add x0, x19, #2368
 	movz x1, #136, lsl #0
 	movz x3, #31, lsl #0
 	add x4, x19, #2568
-	ldr x16, [sp, #24]
+	ldr x16, [sp, #40]
 	blr x16
 	movz x2, #0, lsl #0
 	add x0, x19, #2368
@@ -112,7 +114,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x3, x19, #1792
 	movz x4, #47, lsl #0
 	add x5, x19, #2568
-	ldr x16, [sp, #32]
+	ldr x16, [sp, #48]
 	blr x16
 	ldr q16, [x19, #1728]
 	str q16, [x19, #3136]
@@ -269,5 +271,6 @@ vg_slhdsa_shake_256s_verify_body:
 20:
 	movz x0, #0, lsl #0
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

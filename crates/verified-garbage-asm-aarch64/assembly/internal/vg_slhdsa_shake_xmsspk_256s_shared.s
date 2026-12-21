@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_xmsspk_256s_shared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #1152]
 	str x20, [x0, #1160]
 	str x21, [x0, #1168]
@@ -205,7 +207,7 @@ vg_slhdsa_shake_xmsspk_256s_shared:
 	movz x2, #96, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	b 28f
 27:
@@ -214,7 +216,7 @@ vg_slhdsa_shake_xmsspk_256s_shared:
 	movz x2, #96, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #40]
 	blr x16
 28:
 	add x10, x19, x22
@@ -354,7 +356,7 @@ vg_slhdsa_shake_xmsspk_256s_shared:
 	movz x2, #2208, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	ldr q16, [x19, #3712]
 	str q16, [x19, #3200]
@@ -400,7 +402,7 @@ vg_slhdsa_shake_xmsspk_256s_shared:
 	movz x2, #128, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #32]
 	blr x16
 	add x25, x25, #1
 	sub x9, x25, #8
@@ -418,5 +420,6 @@ vg_slhdsa_shake_xmsspk_256s_shared:
 	ldr x26, [x19, #1208]
 	ldr x30, [x19, #1216]
 	ldr x19, [x19, #1152]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

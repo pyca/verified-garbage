@@ -21,7 +21,7 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHA2_FEATURES: verified_garbage_cpu::Featur
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen_sha2(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
@@ -36,8 +36,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen_sha2(seeds: *const [u
 bl {vg_slhdsa_sha2_128s_keygen_entry}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_keygen_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_entry::vg_slhdsa_sha2_128s_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -67,7 +68,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_SHA2_FEATURES: verified_garbage_cpu::Features
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_sha2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
@@ -88,8 +89,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_sha2(sk: *const [u8; 64
 bl {vg_slhdsa_sha2_128s_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_sign_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_entry::vg_slhdsa_sha2_128s_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -119,7 +121,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_SHA2_FEATURES: verified_garbage
 /// * `sk` must have been written by `vg_slhdsa_sha2_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic_sha2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
@@ -140,8 +142,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic_sha2(sk: 
 bl {vg_slhdsa_sha2_128s_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_det_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_det_body::vg_slhdsa_sha2_128s_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -170,7 +173,7 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_SHA2_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify_sha2(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -194,8 +197,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify_sha2(pk: *const [u8; 
 bl {vg_slhdsa_sha2_128s_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_verify_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_body::vg_slhdsa_sha2_128s_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -222,7 +226,7 @@ bl {vg_clear_regs_hi}
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
@@ -236,8 +240,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48
 bl {vg_slhdsa_sha2_128s_keygen_entry}
 .inst 0xf9400bfe,0x910083ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd10143ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0x3d80113f,0x910143ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_keygen_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_entry::vg_slhdsa_sha2_128s_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -264,7 +269,7 @@ bl {vg_clear_regs_hi}
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -284,8 +289,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign(sk: *const [u8; 64], ms
 bl {vg_slhdsa_sha2_128s_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_sign_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_entry::vg_slhdsa_sha2_128s_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -312,7 +318,7 @@ bl {vg_clear_regs_hi}
 /// * `sk` must have been written by `vg_slhdsa_sha2_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -332,8 +338,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic(sk: *cons
 bl {vg_slhdsa_sha2_128s_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_det_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_det_body::vg_slhdsa_sha2_128s_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -359,7 +366,7 @@ bl {vg_clear_regs_hi}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -382,8 +389,9 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], 
 bl {vg_slhdsa_sha2_128s_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd101c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f
-.inst 0xad027d3f,0x3d80193f,0x9101c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
+.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
+.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_verify_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_body::vg_slhdsa_sha2_128s_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,

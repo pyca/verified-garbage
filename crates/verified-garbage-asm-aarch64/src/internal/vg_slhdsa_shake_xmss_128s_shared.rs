@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_xmss_128s_shared() {
     core::arch::naked_asm!(
-        r".inst 0xf9024013,0xf9024414,0xf9024815,0xf9024c16,0xf902501e,0x91000013,0x91000034,0x91000055
-.inst 0xd280000c,0xd28001eb,0x911f026e,0x911d026f,0xd280020d
+        r".inst 0xa9bf7bfd,0x910003fd,0xf9024013,0xf9024414,0xf9024815,0xf9024c16,0xf902501e,0x91000013
+.inst 0x91000034,0x91000055,0xd280000c,0xd28001eb,0x911f026e,0x911d026f,0xd280020d
 20:
 .inst 0x394001c9,0xd344fd2a,0x8a0b0129,0x390001ea,0x390005e9,0x8b0a018c,0x8b09018c,0x910005ce
 .inst 0x910009ef,0xd10005ad
@@ -29,7 +29,8 @@ cbnz x9, 21b
 .inst 0xf902f669,0xd2800009,0xf902fa69,0x91000260,0xd2861801,0x8b010261,0xd2804002,0xd2800003
 .inst 0x91000144,0x91000285
 bl {vg_slhdsa_shake_levels_n16_shared}
-.inst 0x3dcc3270,0x3d81f270,0xf9424674,0xf9424a75,0xf9424e76,0xf942527e,0xf9424273,0xd65f03c0
+.inst 0x3dcc3270,0x3d81f270,0xf9424674,0xf9424a75,0xf9424e76,0xf942527e,0xf9424273,0xa8c17bfd
+.inst 0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_wots4_n16_shared = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_wots4_n16_shared::vg_slhdsa_shake_wots4_n16_shared,
         vg_slhdsa_shake_levels_n16_shared = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_levels_n16_shared::vg_slhdsa_shake_levels_n16_shared,

@@ -20,14 +20,20 @@ vg_slhdsa_shake_128s_keygen_sha3_apple:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #80
+	sub sp, sp, #144
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
 	str q31, [x9, #64]
-	add sp, sp, #80
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -57,15 +63,22 @@ vg_slhdsa_shake_128s_sign_sha3_apple:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -95,15 +108,22 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3_apple:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -136,15 +156,22 @@ vg_slhdsa_shake_128s_verify_sha3_apple:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -165,14 +192,20 @@ vg_slhdsa_shake_128s_keygen_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #80
+	sub sp, sp, #144
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
 	str q31, [x9, #64]
-	add sp, sp, #80
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -202,15 +235,22 @@ vg_slhdsa_shake_128s_sign_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -240,15 +280,22 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -281,15 +328,22 @@ vg_slhdsa_shake_128s_verify_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -310,14 +364,20 @@ vg_slhdsa_shake_128s_keygen:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #80
+	sub sp, sp, #144
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
 	str q31, [x9, #64]
-	add sp, sp, #80
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -347,15 +407,22 @@ vg_slhdsa_shake_128s_sign:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -385,15 +452,22 @@ vg_slhdsa_shake_128s_sign_deterministic:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -426,15 +500,22 @@ vg_slhdsa_shake_128s_verify:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #112
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
 	str q31, [x9, #96]
-	add sp, sp, #112
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	str q31, [x9, #144]
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

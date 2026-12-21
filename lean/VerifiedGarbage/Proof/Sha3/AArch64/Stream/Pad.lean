@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 # The SHA-3 sponge on AArch64: `pad`
 
 The same structure as the x86-64 proof (`VG.Proof.Sha3.X86_64.Stream.Pad`),
-inside the frame that saves `x30` (`WP.saving`).
+inside the frame that saves `x30` (`WP.linkFrame`).
 -/
 
 @[expose] public section
@@ -147,34 +147,26 @@ theorem correctMain (v : Permutation) {s₀ : State} (hp : Pre s₀) :
   · rw [e', u₁₁.mem, hS, absorb_pad (by omega_arith) (by omega_arith), ← hm,
       show Rep ((s₀.gpr .x1).toNat) msg = stateAt s₀.mem (st s₀) from hR.symm]
 
-/-- The state `padMain` starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
-
 theorem correct (v : Permutation) {s₀ : State} (hp : Pre s₀) (hs : Stack s₀) :
     WP isa (Impl.Sha3.AArch64.Stream.padWith v.callee) s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Sha3.padAArch64.post s₀ s' := by
-  have hpi : Pre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_scr, hp.rate, hp.pos_lt, sp_inner hs.sp48⟩
   have hst := hs.st.sub_left (below_frame s₀.sp 32 (by decide))
   have hscr := hs.scr.sub_left (below_frame s₀.sp 32 (by decide))
-  refine WP.saving (hn := by have := v.padMain_depth; omega) (by omega_using [hs.sp48]) (fun R hR => ?_)
-    (WP.mono ((correctMain v) hpi) fun s' ⟨hk, hsp, hv, hpost⟩ mm u f => ?_)
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+  refine WP.linkFrame (by omega_using [hs.sp48]) (fun R hR => ?_) (fun p m f => ?_)
+    (by have := v.padMain_depth; omega)
+  · rw [hp.rd, hp.wr] at hR
+    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl
     · exact hst
     · exact hscr
-  · refine ⟨⟨fun r hr => ?_, rfl, hv⟩, fun msg hm hc => ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
-    · -- The state lies apart from the frame, whose bytes the pop loses.
-      refine Eq.trans (Proof.Sha3.stateAt_congr (p := s₀.gpr .x0) fun i hi =>
-        lost_byte (R := stR s₀) f hst.symm hi) ?_
-      exact hpost msg (by
-        show stateAt (inner s₀).mem (st s₀) = _
-        rw [write_frame_state hst]; exact hm) hc
+  · have hpi : Pre (entered s₀ p m) := ⟨hp.rd, hp.wr, hp.st_scr, hp.rate, hp.pos_lt, sp_inner hs.sp48⟩
+    refine WP.mono ((correctMain v) hpi) fun u ⟨hk, _, hv, hpost⟩ s' hl =>
+      ⟨⟨hl.kept hk, hl.sp, fun r hr => by rw [hl.v]; exact hv r hr⟩, fun msg hm hc => ?_⟩
+    -- The state lies apart from the frame, whose bytes the pop loses.
+    refine Eq.trans (Proof.Sha3.stateAt_congr (p := s₀.gpr .x0) fun i hi =>
+      lost_byte (R := stR s₀) hl.mem hst.symm hi) ?_
+    exact hpost msg ((Proof.Sha3.stateAt_congr (p := s₀.gpr .x0) fun i hi =>
+      lost_byte (R := stR s₀) f hst.symm hi).trans hm) hc
 
 theorem agree₀ {s₁ s₂ : State} (hpub : Proof.Sha3.padAArch64.pub s₁ s₂) :
     VG.AArch64.Taint.Agree (VG.AArch64.Taint.ofRegs [.x0, .x1, .x2, .x4]) s₁ s₂ := by

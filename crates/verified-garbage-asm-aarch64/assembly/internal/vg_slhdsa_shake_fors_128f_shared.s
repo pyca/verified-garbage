@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_fors_128f_shared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #1280]
 	str x20, [x0, #1288]
 	str x21, [x0, #1296]
@@ -149,7 +151,7 @@ vg_slhdsa_shake_fors_128f_shared:
 	movz x2, #64, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #48]
 	blr x16
 	add x11, x25, x26
 	add x12, x11, #0
@@ -229,7 +231,7 @@ vg_slhdsa_shake_fors_128f_shared:
 	movz x2, #64, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #48]
 	blr x16
 	add x10, x26, #0
 	lsl x10, x10, #4
@@ -296,7 +298,7 @@ vg_slhdsa_shake_fors_128f_shared:
 	movz x2, #576, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #48]
 	blr x16
 	ldr q16, [x19, #3696]
 	str q16, [x19, #1984]
@@ -309,5 +311,6 @@ vg_slhdsa_shake_fors_128f_shared:
 	ldr x27, [x19, #1336]
 	ldr x30, [x19, #1344]
 	ldr x19, [x19, #1280]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -73,6 +73,6 @@ def exchangeP384 : Prog AArch64.isa :=
 /-- `exchangeP384` as Go's: in a frame of Go's, with one too in the functions it calls that call
 others. -/
 def exchangeP384.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 exchangeP384.body (go := true) (j := 1))
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 exchangeP384.body (fr := .go) (j := 1))
 
 end VG.Impl.Ecdh.AArch64.Fn

@@ -14,11 +14,11 @@ open VG.Proof.SlhDsa.AArch64
 
 /-- FEAT_SHA256: SHA2's `thash4` and the hashes of the message with its
 compression function. -/
-def sha2 : Sha2Impl := ⟨Thash4Sha2.sha2_16, Proof.Variants.Sha256Compress.AArch64.sha2⟩
+def sha2 : Sha2Impl := ⟨Thash4Sha2.sha2_16, Proof.Variants.Sha256Compress.AArch64.sha2, by lit_decide⟩
 
 /-- The baseline: SHA2's `thash4` and the hashes of the message with the
 compression function in general registers. -/
-def scalar : Sha2Impl := ⟨Thash4Sha2.scalar16, Proof.Variants.Sha256Compress.AArch64.scalar⟩
+def scalar : Sha2Impl := ⟨Thash4Sha2.scalar16, Proof.Variants.Sha256Compress.AArch64.scalar, by lit_decide⟩
 
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its

@@ -57,7 +57,7 @@ def verifyHashP521Neon : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 3 verifyHashP521Neon.body)
 
 /-- `verifyHashP521` as Go's: with a frame of Go's in the functions it calls that call others. -/
-def verifyHashP521.go : Prog isa := Frame.AArch64.recordCalls 3 verifyHashP521.body (go := true)
+def verifyHashP521.go : Prog isa := Frame.AArch64.recordCalls 3 verifyHashP521.body (fr := .go)
 
 end Fn
 

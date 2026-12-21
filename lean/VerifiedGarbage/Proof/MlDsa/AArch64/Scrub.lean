@@ -490,14 +490,14 @@ of paired sampler (`Callee.pairedSha3`), and hold for every implementation
 
 /-- The backend with the holes, of either kind of paired sampler, without a function for whole
 blocks (`holed`) and with one (`holedB`). -/
-private abbrev holed (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (ts : Bool := false) :
+private abbrev holed (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (fr : Impl.Frame.AArch64.Frames) (ts : Bool := false) :
     Impl.Sha3.AArch64.Callee :=
-  ⟨"", .block [], sfx, cl, ps, none, sfx, ts⟩
+  ⟨"", .block [], sfx, cl, ps, none, sfx, ts, fr⟩
 
 @[inherit_doc holed]
-private abbrev holedB (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (ts : Bool := false) :
+private abbrev holedB (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (fr : Impl.Frame.AArch64.Frames) (ts : Bool := false) :
     Impl.Sha3.AArch64.Callee :=
-  ⟨"", .block [], sfx, cl, ps, some ("", .seq (.block []) (.block [])), sfx, ts⟩
+  ⟨"", .block [], sfx, cl, ps, some ("", .seq (.block []) (.block [])), sfx, ts, fr⟩
 
 /-- What `side_depth_of_fill2` needs of the closed code `e`. -/
 private noncomputable def sdB (e : Prog isa) (d : Nat) : Bool :=
@@ -521,19 +521,19 @@ private noncomputable def sdT (c : Impl.Sha3.AArch64.Callee) : Bool :=
 
 /-- The code of every function, in one evaluation: the functions, the parameter sets and the kinds
 of backend share most of it, which the kernel generates once. -/
-private theorem sd_all (sfx : String) (cl : Impl.Scrub.AArch64.Clear) :
-    (((sdC (holed sfx cl false) && sdC (holed sfx cl true)) &&
-      (sdC (holedB sfx cl false) && sdC (holedB sfx cl true))) &&
-      (sdT (holed sfx cl true true) && sdT (holedB sfx cl true true))) = true := by
-  kernel_rfl
+private theorem sd_all (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (fr : Impl.Frame.AArch64.Frames) :
+    (((sdC (holed sfx cl false fr) && sdC (holed sfx cl true fr)) &&
+      (sdC (holedB sfx cl false fr) && sdC (holedB sfx cl true fr))) &&
+      (sdT (holed sfx cl true fr true) && sdT (holedB sfx cl true fr true))) = true := by
+  cases fr <;> kernel_rfl
 
 private theorem sdB_spec {e : Prog isa} {d : Nat} (h : sdB e d = true) :
     sideAll (fun i => !i.writesDit) e = true ∧ Nat.ble (Code.aarch64Depth2 2 2 e) d = true :=
   (Bool.and_eq_true _ _).mp h
 
-private theorem sdC_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) :
-    sdC (holed sfx cl ps) = true ∧ sdC (holedB sfx cl ps) = true := by
-  have h := sd_all sfx cl
+private theorem sdC_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (fr : Impl.Frame.AArch64.Frames) :
+    sdC (holed sfx cl ps fr) = true ∧ sdC (holedB sfx cl ps fr) = true := by
+  have h := sd_all sfx cl fr
   simp only [Bool.and_eq_true] at h
   cases ps
   · exact ⟨h.1.1.1, h.1.2.1⟩
@@ -559,14 +559,14 @@ private theorem sdC_params {c : Impl.Sha3.AArch64.Callee} (h : sdC c = true) {p 
   · exact h3
 
 /-- The same of signing, of either kind. -/
-private theorem sdS_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps ts : Bool) {p : Params}
+private theorem sdS_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (fr : Impl.Frame.AArch64.Frames) (ts : Bool) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps (ps && ts))
-      (Impl.MlDsa.AArch64.Fn.signPrims (holed sfx cl ps (ps && ts))) p) 5 = true ∧
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps (ps && ts))
-      (Impl.MlDsa.AArch64.Fn.signPrims (holedB sfx cl ps (ps && ts))) p) 5 = true := by
-  have h := sdC_ok sfx cl ps
-  have hT := sd_all sfx cl
+    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps fr (ps && ts))
+      (Impl.MlDsa.AArch64.Fn.signPrims (holed sfx cl ps fr (ps && ts))) p) 5 = true ∧
+    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps fr (ps && ts))
+      (Impl.MlDsa.AArch64.Fn.signPrims (holedB sfx cl ps fr (ps && ts))) p) 5 = true := by
+  have h := sdC_ok sfx cl ps fr
+  have hT := sd_all sfx cl fr
   simp only [Bool.and_eq_true] at hT
   cases ps
   · exact ⟨(sdC_params h.1 hp).2.1, (sdC_params h.2 hp).2.1⟩
@@ -589,18 +589,18 @@ private theorem keyGen_sd (c : Impl.Sha3.AArch64.Callee)
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p) = true ∧
       (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p).aarch64Depth ≤ 3 := by
-  rcases c with ⟨n, code, sfx, cl, ps, ao⟩
+  rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
-  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps).1 hp).1
+  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).1 hp).1
     refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith (holed sfx cl ps) p)
+      (e := Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith (holed sfx cl ps fr) p)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases hp with rfl | rfl | rfl <;> cases ps <;> kernel_rfl
-  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps).2 hp).1
+    rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
+  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).2 hp).1
     refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith (holedB sfx cl ps) p)
+      (e := Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith (holedB sfx cl ps fr) p)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases hp with rfl | rfl | rfl <;> cases ps <;> kernel_rfl
+    rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
 
 /-! The entries (`Sign.entry`, `Verify.entry`) only call the function that
 works with the cached key, and the functions that take a message only hash
@@ -618,20 +618,20 @@ private theorem signWC_sd (c : Impl.Sha3.AArch64.Callee)
         (Impl.MlDsa.AArch64.Fn.signPrims c) p) = true ∧
       (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c
         (Impl.MlDsa.AArch64.Fn.signPrims c) p).aarch64Depth ≤ 5 := by
-  rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts⟩
+  rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
-  · have h := sdB_spec (sdS_ok sfx cl ps ts hp).1
+  · have h := sdB_spec (sdS_ok sfx cl ps fr ts hp).1
     refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps (ps && ts))
-        (Impl.MlDsa.AArch64.Fn.signPrims (holed sfx cl ps (ps && ts))) p)
+      (e := Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps fr (ps && ts))
+        (Impl.MlDsa.AArch64.Fn.signPrims (holed sfx cl ps fr (ps && ts))) p)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases hp with rfl | rfl | rfl <;> cases ps <;> cases ts <;> kernel_rfl
-  · have h := sdB_spec (sdS_ok sfx cl ps ts hp).2
+    rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> cases ts <;> kernel_rfl
+  · have h := sdB_spec (sdS_ok sfx cl ps fr ts hp).2
     refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps (ps && ts))
-        (Impl.MlDsa.AArch64.Fn.signPrims (holedB sfx cl ps (ps && ts))) p)
+      (e := Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps fr (ps && ts))
+        (Impl.MlDsa.AArch64.Fn.signPrims (holedB sfx cl ps fr (ps && ts))) p)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases hp with rfl | rfl | rfl <;> cases ps <;> cases ts <;> kernel_rfl
+    rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> cases ts <;> kernel_rfl
 
 private theorem verifyWC_sd (c : Impl.Sha3.AArch64.Callee)
     (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
@@ -642,20 +642,20 @@ private theorem verifyWC_sd (c : Impl.Sha3.AArch64.Callee)
         (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) = true ∧
       (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c
         (Impl.MlDsa.AArch64.KeyGen.primsWith c) p).aarch64Depth ≤ 5 := by
-  rcases c with ⟨n, code, sfx, cl, ps, ao⟩
+  rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
-  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps).1 hp).2.2
+  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).1 hp).2.2
     refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.PreparedKey.Verify.withCache (holed sfx cl ps)
-        (Impl.MlDsa.AArch64.KeyGen.primsWith (holed sfx cl ps)) p)
+      (e := Impl.MlDsa.AArch64.PreparedKey.Verify.withCache (holed sfx cl ps fr)
+        (Impl.MlDsa.AArch64.KeyGen.primsWith (holed sfx cl ps fr)) p)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases hp with rfl | rfl | rfl <;> cases ps <;> kernel_rfl
-  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps).2 hp).2.2
+    rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
+  · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).2 hp).2.2
     refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.PreparedKey.Verify.withCache (holedB sfx cl ps)
-        (Impl.MlDsa.AArch64.KeyGen.primsWith (holedB sfx cl ps)) p)
+      (e := Impl.MlDsa.AArch64.PreparedKey.Verify.withCache (holedB sfx cl ps fr)
+        (Impl.MlDsa.AArch64.KeyGen.primsWith (holedB sfx cl ps fr)) p)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases hp with rfl | rfl | rfl <;> cases ps <;> kernel_rfl
+    rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
 
 private theorem muHash_sd (c : Impl.Sha3.AArch64.Callee)
     (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
@@ -664,18 +664,18 @@ private theorem muHash_sd (c : Impl.Sha3.AArch64.Callee)
     (htr : tr = .slotOff Impl.MlDsa.AArch64.Message.fKey 64 ∨ tr = .slot Impl.MlDsa.AArch64.Message.fRnd) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.Message.muHash c tr) = true ∧
       (Impl.MlDsa.AArch64.Message.muHash c tr).aarch64Depth ≤ 4 := by
-  rcases c with ⟨n, code, sfx, cl, ps, ao⟩
+  rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
-  · have h := sdB_spec (sdC_muHash (sdC_ok sfx cl ps).1 htr)
+  · have h := sdB_spec (sdC_muHash (sdC_ok sfx cl ps fr).1 htr)
     refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.Message.muHash (holed sfx cl ps) tr)
+      (e := Impl.MlDsa.AArch64.Message.muHash (holed sfx cl ps fr) tr)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases htr with rfl | rfl <;> cases ps <;> kernel_rfl
-  · have h := sdB_spec (sdC_muHash (sdC_ok sfx cl ps).2 htr)
+    rcases htr with rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
+  · have h := sdB_spec (sdC_muHash (sdC_ok sfx cl ps fr).2 htr)
     refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
-      (e := Impl.MlDsa.AArch64.Message.muHash (holedB sfx cl ps) tr)
+      (e := Impl.MlDsa.AArch64.Message.muHash (holedB sfx cl ps fr) tr)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
-    rcases htr with rfl | rfl <;> cases ps <;> kernel_rfl
+    rcases htr with rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
 
 private theorem signEntry_sd {name : String} {code : Prog isa} {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (prepared : Bool) {d : Nat}
@@ -725,7 +725,7 @@ private theorem signMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f : 
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.Message.signMessage c n f p) = true ∧
       (Impl.MlDsa.AArch64.Message.signMessage c n f p).aarch64Depth ≤ d := by
   have hb : sideAll (fun i => !i.writesDit)
-      (Impl.MlDsa.AArch64.Message.signMessage (holed "" ⟨[], [], []⟩ false) n (.block []) p) = true := by
+      (Impl.MlDsa.AArch64.Message.signMessage (holed "" ⟨[], [], []⟩ false .rust) n (.block []) p) = true := by
     rcases hp with rfl | rfl | rfl <;> kernel_rfl
   refine ⟨?_, ?_⟩
   · simp only [Impl.MlDsa.AArch64.Message.signMessage, Impl.MlDsa.AArch64.Message.top,
@@ -948,7 +948,7 @@ private theorem verifyMessage_ofS {c : Impl.Sha3.AArch64.Callee} {n : String} {f
       (∀ m ∈ inames (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n f p), m ∈ S) ∧
       (Impl.MlDsa.AArch64.Optimized.verifyMessageCached c n f p).aarch64Depth ≤ d := by
   have hb : sideAll (fun i => !i.writesDit)
-      (Impl.MlDsa.AArch64.Optimized.verifyMessageCached (holed "" ⟨[], [], []⟩ false) n (.block []) p) = true := by
+      (Impl.MlDsa.AArch64.Optimized.verifyMessageCached (holed "" ⟨[], [], []⟩ false .rust) n (.block []) p) = true := by
     rcases hp with rfl | rfl | rfl <;> kernel_rfl
   have hb' := recAll_of_sideAll hb
   have hma := recAll_of_sideAll hm.1

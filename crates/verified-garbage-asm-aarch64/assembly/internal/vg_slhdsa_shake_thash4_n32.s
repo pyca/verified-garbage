@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_thash4_n32:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #936]
 	str x20, [x4, #944]
 	str x21, [x4, #952]
@@ -162,5 +164,6 @@ vg_slhdsa_shake_thash4_n32:
 	ldr x26, [x19, #992]
 	ldr x27, [x19, #1000]
 	ldr x19, [x19, #936]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

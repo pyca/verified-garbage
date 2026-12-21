@@ -70,4 +70,50 @@ def backend : Permutation where
   mldsaSignDecodeTaint := Callers.mldsaSignDecodeTaint _ callerSums
   mldsaSignCommitTaint := Callers.mldsaSignCommitTaint _ callerSums
 
+/-! ## For Go's functions, whose frames differ -/
+
+sponge_taint_summaries SumsGo Impl.Sha3.AArch64.Sha3.Vector.callee.forGo
+
+theorem callerSumsGo : Taint.AllOk VectorTaint.taint (Callers.sums Impl.Sha3.AArch64.Sha3.Vector.callee.forGo) :=
+  Callers.sums_ok (by
+    exact
+      .cons (SumsGo.absorb.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.pad.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.pad.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.pad.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.squeeze.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.squeeze.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.squeeze.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .nil)
+
+/-- `backend`, for Go's functions. -/
+def backendGo : Permutation :=
+  { backend with
+    callee := Impl.Sha3.AArch64.Sha3.Vector.callee.forGo
+    callerSums := callerSumsGo
+    absorbTaint := by sponge_taint_decide SumsGo
+    padTaint := by sponge_taint_decide SumsGo
+    squeezeTaint := by sponge_taint_decide SumsGo
+    mldsaNttTaint := Callers.mldsaNttTaint _ callerSumsGo
+    mldsaBallTaint := Callers.mldsaBallTaint _ callerSumsGo
+    mldsaBallNextTaint := Callers.mldsaBallNextTaint _ callerSumsGo
+    mldsaMaskTaint := Callers.mldsaMaskTaint _ callerSumsGo
+    mldsaSeedsTaint := Callers.mldsaSeedsTaint _ callerSumsGo
+    mldsaTrHashTaint := Callers.mldsaTrHashTaint _ callerSumsGo
+    mldsaVerifyHashTaint := Callers.mldsaVerifyHashTaint _ callerSumsGo
+    mldsaSignDecodeTaint := Callers.mldsaSignDecodeTaint _ callerSumsGo
+    mldsaSignCommitTaint := Callers.mldsaSignCommitTaint _ callerSumsGo }
+
 end VG.Proof.Sha3.AArch64.Sha3.Vector

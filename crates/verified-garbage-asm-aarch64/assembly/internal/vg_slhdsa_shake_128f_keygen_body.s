@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_128f_keygen_body:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #1536]
 	str x20, [x3, #1544]
 	str x21, [x3, #1552]
@@ -95,5 +97,6 @@ vg_slhdsa_shake_128f_keygen_body:
 	ldr x25, [x19, #1584]
 	ldr x30, [x19, #1592]
 	ldr x19, [x19, #1536]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

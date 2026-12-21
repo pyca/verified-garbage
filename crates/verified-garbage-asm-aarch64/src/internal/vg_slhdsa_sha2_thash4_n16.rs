@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_thash4_n16() {
     core::arch::naked_asm!(
-        r".inst 0xd101004e
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101004e
 cbnz x14, 20f",
         concat!("adrp x13, ", vg_sym_page!("{VG_SLHDSA_SHA2_F}")),
         concat!("add x13, x13, ", vg_sym_pageoff!("{VG_SLHDSA_SHA2_F}")),
@@ -76,7 +76,7 @@ bl {vg_sha256_compress}
 cbnz x24, 27b
 .inst 0xf941be74,0xf941c275,0xf941c676,0xf941ca77,0xf941ce7e,0xf941d278,0xf941ba73
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha256_compress = sym crate::sha256::vg_sha256_compress::vg_sha256_compress,
         VG_SLHDSA_SHA2_F = sym crate::consts::VG_SLHDSA_SHA2_F,

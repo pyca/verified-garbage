@@ -69,6 +69,10 @@ theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple t
     (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two).aarch64Depth ≤ 2 := by
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
+theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+    Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) .rust true = true := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,
 named with its suffix. -/
 def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha3.AArch64.X2Permutation)
@@ -82,6 +86,7 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
   verified := thash4_verified n hn v.sha3 apple
   side := thash4_side n hn v.sha3 apple false
   depth := thash4_depth n hn v.sha3 apple false
+  plain := thash4_plain n hn v.sha3 apple false
   t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple true
   t1_eq _ := rfl
   pair_verified := verifiedAt (thash2_verified n hn v.sha3 apple) _
@@ -91,5 +96,6 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
       ⟨s', e, a, fun ht => ho ht 0 (by decide), hf⟩, h.2.1, h.2.2⟩
   t1_side := thash4_side n hn v.sha3 apple true
   t1_depth := thash4_depth n hn v.sha3 apple true
+  t1_plain := thash4_plain n hn v.sha3 apple true
 
 end VG.Proof.SlhDsa.AArch64

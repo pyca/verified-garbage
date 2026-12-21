@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.Impl.Frame.AArch64.Frames
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
@@ -22,8 +23,8 @@ secret sampling with the four-way samplers of `v`, and positive transform
 arithmetic, which needs no CPU feature. Where the paired-state kernels may
 use the SHA3 instructions (`pairedSha3`), the matrix entries left after the
 groups of four are sampled as a pair; otherwise one at a time. -/
-def artifacts : List (Artifact AArch64.target) :=
-  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  (VG.Proof.Variants.Keccak.AArch64.pairedVariantsFor frames).flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
     Spec.MlDsa.keyGen44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
@@ -62,8 +63,8 @@ def artifactsFor (v : Proof.Sha3.AArch64.Permutation) : List (Artifact AArch64.t
     code := Impl.MlDsa.AArch64.Fn.pkTr v.callee Spec.MlDsa.mlDsa87
     verified := Proof.MlDsa.AArch64.Fn.pkTr87 v }]
 
-def artifacts : List (Artifact AArch64.target) :=
-  VG.Proof.Variants.Keccak.AArch64.variants.flatMap artifactsFor
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  (VG.Proof.Variants.Keccak.AArch64.variantsFor frames).flatMap artifactsFor
 
 end VG.Artifacts.MlDsa.AArch64.PkTr
 
@@ -73,8 +74,8 @@ open VG VG.Spec.MlDsa
 
 /-- Signing a message representative, with the key's bytes and with a prepared
 key, for each parameter set. -/
-def artifacts : List (Artifact AArch64.target) :=
-  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  (VG.Proof.Variants.Keccak.AArch64.pairedVariantsFor frames).flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
     sign44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
@@ -114,8 +115,8 @@ open VG VG.Spec.MlDsa
 
 /-- Signing a message, with the key's bytes and with a prepared key, for each
 parameter set. -/
-def artifacts : List (Artifact AArch64.target) :=
-  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  (VG.Proof.Variants.Keccak.AArch64.pairedVariantsFor frames).flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
     signMessage44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
@@ -196,8 +197,8 @@ open VG VG.Spec.MlDsa
 
 /-- Verifying a signature of a message representative, with the key's bytes and
 with a prepared key, for each parameter set. -/
-def artifacts : List (Artifact AArch64.target) :=
-  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  (VG.Proof.Variants.Keccak.AArch64.pairedVariantsFor frames).flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
     verify44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
@@ -237,8 +238,8 @@ open VG VG.Spec.MlDsa
 
 /-- Verifying a signature of a message, with the key's bytes and with a prepared
 key, for each parameter set. -/
-def artifacts : List (Artifact AArch64.target) :=
-  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  (VG.Proof.Variants.Keccak.AArch64.pairedVariantsFor frames).flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
     verifyMessageCached44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
@@ -274,9 +275,9 @@ end VG.Artifacts.MlDsa.AArch64.VerifyMessageCached
 
 namespace VG.Artifacts.MlDsa.AArch64
 
-public def artifacts : List (Artifact AArch64.target) :=
-  KeyGen.artifacts ++
-  PkTr.artifacts ++
+public def artifactsFor (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  KeyGen.artifacts frames ++
+  PkTr.artifacts frames ++
   [
     Spec.MlDsa.preparePublicKey44Api.artifact AArch64.target {
       code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44
@@ -296,11 +297,16 @@ public def artifacts : List (Artifact AArch64.target) :=
     Spec.MlDsa.prepareSecretKey87Api.artifact AArch64.target {
       code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87
       verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 }] ++
-  Sign.artifacts ++
-  SignMessage.artifacts ++
+  Sign.artifacts frames ++
+  SignMessage.artifacts frames ++
   SignMessageDeterministic.artifacts ++
-  Verify.artifacts ++
-  VerifyMessageCached.artifacts
+  Verify.artifacts frames ++
+  VerifyMessageCached.artifacts frames
+
+spec_apis artifactsFor
+
+/-- The functions in Rust's frames. -/
+public def artifacts : List (Artifact AArch64.target) := artifactsFor .rust
 
 spec_apis artifacts
 

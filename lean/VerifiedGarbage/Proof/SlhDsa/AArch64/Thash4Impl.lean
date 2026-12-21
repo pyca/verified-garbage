@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSide
 public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 
@@ -55,6 +56,8 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   /-- What the cleanup of a function that calls it needs of its code. -/
   side : Scrub.sideAll (fun i => !i.writesDit) code = true
   depth : code.aarch64Depth ≤ 2
+  /-- What a frame record in it, and in the functions that call it, needs of its code. -/
+  plain : Impl.Frame.AArch64.plain code .rust true = true
   /-- `thash1` returns the first pair for F and at least lane 0
   for the other hashes. -/
   t1 : Prog isa
@@ -64,5 +67,6 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   t1_verified : Verified AArch64.target t1 (thash1Contract (Thash4Fam.of φ) n)
   t1_side : Scrub.sideAll (fun i => !i.writesDit) t1 = true
   t1_depth : t1.aarch64Depth ≤ 2
+  t1_plain : Impl.Frame.AArch64.plain t1 .rust true = true
 
 end VG.Proof.SlhDsa.AArch64
