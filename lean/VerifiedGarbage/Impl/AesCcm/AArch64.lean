@@ -108,7 +108,7 @@ def rO : Nat := 272
 def scrO : Nat := 384
 
 /-- The 16 bytes at `W + d` zeroed. -/
-def zero16 (d : Nat) : List Instr := [imm .x9 0, .str .x .x9 .x19 d, .str .x .x9 .x19 (d + 8)]
+def zero16 (d : Nat) : List Instr := [.strz .x19 d, .strz .x19 (d + 8)]
 
 variable (u : Impl.CmacAes.AArch64.Update) (c : Impl.Aes.AArch64.Ctr32)
 

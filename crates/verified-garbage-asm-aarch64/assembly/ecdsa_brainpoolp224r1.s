@@ -459,11 +459,10 @@ vg_ecdsa_brainpoolp224r1_verify:
 	str x4, [x0, #600]
 	b 211f
 210:
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #25335, lsl #0
 	movk x1, #8373, lsl #16
 	movk x1, #30814, lsl #32
@@ -482,11 +481,10 @@ vg_ecdsa_brainpoolp224r1_verify:
 	movz x1, #1553, lsl #0
 	movk x1, #31030, lsl #16
 	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 211:
 	ldr x1, [x0, #320]
 	str x1, [x0, #704]
@@ -549,11 +547,10 @@ vg_ecdsa_brainpoolp224r1_verify:
 	str x4, [x0, #600]
 	b 213f
 212:
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #25335, lsl #0
 	movk x1, #8373, lsl #16
 	movk x1, #30814, lsl #32
@@ -572,11 +569,10 @@ vg_ecdsa_brainpoolp224r1_verify:
 	movz x1, #1553, lsl #0
 	movk x1, #31030, lsl #16
 	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 213:
 	ldr x1, [x0, #1280]
 	str x1, [x0, #704]
@@ -637,11 +633,10 @@ vg_ecdsa_brainpoolp224r1_verify:
 	ldr x4, [x0, #600]
 	str x4, [x16, #88]
 	cbnz x19, 27b
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #25335, lsl #0
 	movk x1, #8373, lsl #16
 	movk x1, #30814, lsl #32
@@ -660,11 +655,10 @@ vg_ecdsa_brainpoolp224r1_verify:
 	movz x1, #1553, lsl #0
 	movk x1, #31030, lsl #16
 	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 	movz x19, #128, lsl #0
 214:
 	sub x19, x19, #1
@@ -816,9 +810,8 @@ vg_ecdsa_brainpoolp224r1_verify:
 	movk x1, #57224, lsl #16
 	movk x1, #56302, lsl #32
 	str x1, [x0, #104]
-	movz x1, #0, lsl #48
-	str x1, [x0, #112]
-	str x1, [x0, #120]
+	str xzr, [x0, #112]
+	str xzr, [x0, #120]
 	mov v31.d[1], x30
 	mov v31.d[0], x21
 	mov v30.d[0], x22

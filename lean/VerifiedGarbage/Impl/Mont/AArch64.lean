@@ -91,11 +91,14 @@ def constShort (r : Reg) (v : BitVec 64) : List Instr :=
 /-- Word `j` of `x`. -/
 def constWord (x j : Nat) : BitVec 64 := BitVec.ofNat 64 (x >>> (64 * j))
 
-/-- `[x0 + o + 8 j]` = word `j` of `x`, through `x1`, which holds the word
-before it: built only where it differs. -/
+/-- `[x0 + o + 8 j]` = word `j` of `x`: from the zero register if it is zero,
+and otherwise through `x1`, which holds the word before it if that is not
+zero: built only where it differs. -/
 def constStep (o x j : Nat) : List Instr :=
-  (if j ≠ 0 ∧ constWord x j = constWord x (j - 1) then [] else constShort .x1 (constWord x j)) ++
-    [st .x1 (o + 8 * j)]
+  if constWord x j = 0 then [.strz .x0 (o + 8 * j)]
+  else
+    (if j ≠ 0 ∧ constWord x j = constWord x (j - 1) then [] else constShort .x1 (constWord x j)) ++
+      [st .x1 (o + 8 * j)]
 
 /-- `x7 = 0`, for the carries. -/
 def zero7 : Instr := .movz .x .x7 0 0

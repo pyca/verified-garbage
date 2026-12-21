@@ -96,7 +96,7 @@ def copy16 (s d : Nat) : List Instr :=
   [.ldr .x .x9 .x19 s, .str .x .x9 .x19 d, .ldr .x .x9 .x19 (s + 8), .str .x .x9 .x19 (d + 8)]
 
 /-- The 16 bytes at `W + d` zeroed. -/
-def zero16 (d : Nat) : List Instr := [imm .x9 0, .str .x .x9 .x19 d, .str .x .x9 .x19 (d + 8)]
+def zero16 (d : Nat) : List Instr := [.strz .x19 d, .strz .x19 (d + 8)]
 
 /-- The arguments of `vg_aes_ctr32` but the data: the encryption key's
 schedule, the counter block's copy at `W + 112`, one block and the working

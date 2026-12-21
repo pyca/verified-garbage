@@ -622,15 +622,14 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x4, [x0, #1144]
 	b 211f
 210:
-	movz x1, #0, lsl #48
-	str x1, [x0, #960]
-	str x1, [x0, #968]
-	str x1, [x0, #976]
-	str x1, [x0, #984]
-	str x1, [x0, #992]
-	str x1, [x0, #1000]
-	str x1, [x0, #1008]
-	str x1, [x0, #1016]
+	str xzr, [x0, #960]
+	str xzr, [x0, #968]
+	str xzr, [x0, #976]
+	str xzr, [x0, #984]
+	str xzr, [x0, #992]
+	str xzr, [x0, #1000]
+	str xzr, [x0, #1008]
+	str xzr, [x0, #1016]
 	movz x1, #46861, lsl #0
 	movk x1, #42949, lsl #16
 	movk x1, #40873, lsl #32
@@ -671,15 +670,14 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movk x1, #25159, lsl #32
 	movk x1, #21794, lsl #48
 	str x1, [x0, #1080]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1088]
-	str x1, [x0, #1096]
-	str x1, [x0, #1104]
-	str x1, [x0, #1112]
-	str x1, [x0, #1120]
-	str x1, [x0, #1128]
-	str x1, [x0, #1136]
-	str x1, [x0, #1144]
+	str xzr, [x0, #1088]
+	str xzr, [x0, #1096]
+	str xzr, [x0, #1104]
+	str xzr, [x0, #1112]
+	str xzr, [x0, #1120]
+	str xzr, [x0, #1128]
+	str xzr, [x0, #1136]
+	str xzr, [x0, #1144]
 211:
 	ldr x1, [x0, #576]
 	str x1, [x0, #1344]
@@ -790,15 +788,14 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x4, [x0, #1144]
 	b 213f
 212:
-	movz x1, #0, lsl #48
-	str x1, [x0, #960]
-	str x1, [x0, #968]
-	str x1, [x0, #976]
-	str x1, [x0, #984]
-	str x1, [x0, #992]
-	str x1, [x0, #1000]
-	str x1, [x0, #1008]
-	str x1, [x0, #1016]
+	str xzr, [x0, #960]
+	str xzr, [x0, #968]
+	str xzr, [x0, #976]
+	str xzr, [x0, #984]
+	str xzr, [x0, #992]
+	str xzr, [x0, #1000]
+	str xzr, [x0, #1008]
+	str xzr, [x0, #1016]
 	movz x1, #46861, lsl #0
 	movk x1, #42949, lsl #16
 	movk x1, #40873, lsl #32
@@ -839,15 +836,14 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movk x1, #25159, lsl #32
 	movk x1, #21794, lsl #48
 	str x1, [x0, #1080]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1088]
-	str x1, [x0, #1096]
-	str x1, [x0, #1104]
-	str x1, [x0, #1112]
-	str x1, [x0, #1120]
-	str x1, [x0, #1128]
-	str x1, [x0, #1136]
-	str x1, [x0, #1144]
+	str xzr, [x0, #1088]
+	str xzr, [x0, #1096]
+	str xzr, [x0, #1104]
+	str xzr, [x0, #1112]
+	str xzr, [x0, #1120]
+	str xzr, [x0, #1128]
+	str xzr, [x0, #1136]
+	str xzr, [x0, #1144]
 213:
 	ldr x1, [x0, #2496]
 	str x1, [x0, #1344]
@@ -956,15 +952,14 @@ vg_ecdsa_brainpoolp512r1_verify:
 	ldr x4, [x0, #1144]
 	str x4, [x16, #184]
 	cbnz x19, 27b
-	movz x1, #0, lsl #48
-	str x1, [x0, #960]
-	str x1, [x0, #968]
-	str x1, [x0, #976]
-	str x1, [x0, #984]
-	str x1, [x0, #992]
-	str x1, [x0, #1000]
-	str x1, [x0, #1008]
-	str x1, [x0, #1016]
+	str xzr, [x0, #960]
+	str xzr, [x0, #968]
+	str xzr, [x0, #976]
+	str xzr, [x0, #984]
+	str xzr, [x0, #992]
+	str xzr, [x0, #1000]
+	str xzr, [x0, #1008]
+	str xzr, [x0, #1016]
 	movz x1, #46861, lsl #0
 	movk x1, #42949, lsl #16
 	movk x1, #40873, lsl #32
@@ -1005,15 +1000,14 @@ vg_ecdsa_brainpoolp512r1_verify:
 	movk x1, #25159, lsl #32
 	movk x1, #21794, lsl #48
 	str x1, [x0, #1080]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1088]
-	str x1, [x0, #1096]
-	str x1, [x0, #1104]
-	str x1, [x0, #1112]
-	str x1, [x0, #1120]
-	str x1, [x0, #1128]
-	str x1, [x0, #1136]
-	str x1, [x0, #1144]
+	str xzr, [x0, #1088]
+	str xzr, [x0, #1096]
+	str xzr, [x0, #1104]
+	str xzr, [x0, #1112]
+	str xzr, [x0, #1120]
+	str xzr, [x0, #1128]
+	str xzr, [x0, #1136]
+	str xzr, [x0, #1144]
 	movz x19, #256, lsl #0
 214:
 	sub x19, x19, #1
@@ -1294,10 +1288,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	str x1, [x0, #152]
 	movz x1, #1, lsl #0
 	str x1, [x0, #160]
-	movz x1, #0, lsl #48
-	str x1, [x0, #168]
-	str x1, [x0, #176]
-	str x1, [x0, #184]
+	str xzr, [x0, #168]
+	str xzr, [x0, #176]
+	str xzr, [x0, #184]
 	mov v31.d[1], x30
 	mov v31.d[0], x23
 	mov v30.d[0], x25

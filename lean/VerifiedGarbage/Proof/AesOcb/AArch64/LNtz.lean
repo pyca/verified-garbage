@@ -86,18 +86,14 @@ theorem blockAtMem_words (m : Mem) (p : Addr) :
     Spec.Ocb.ofBytes (le8 (m.readW p 64) ++ le8 (m.readW (p + BitVec.ofNat 64 8) 64)) = blockAtMem m p := by
   rw [le8_readW, le8_readW, ← Proof.Cmac.bytesAt_split]; rfl
 
-theorem imm0 : BitVec.setWidth 64 (BitVec.ofNat 16 0) <<< (16 * 0) = (0 : BitVec 64) := by decide
-
 /-- `zero16 d`: `W + d ← 0`. -/
 theorem zero16_ok {W : Addr} {s : State} {d : Nat} (hd : d % 8 = 0 ∧ d ≤ 504) (h19 : s.gpr .x19 = W)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
     ∃ s', runBlock isa (zero16 d) s = some s' ∧ BlkStep W d 0 [.x9] s s' := by
   refine ⟨_, by orun [zero16, addr8, h19, w₀, w₁, hd.1, hd.2], ?_⟩
-  refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · simp only [imm0]; rw [← addr8 W d]; exact Proof.Cmac.frame_store2 _ _ _
-  · simp only [imm0]; rw [← addr8 W d, blockAtMem_store2]; decide
-  · simp only [List.mem_singleton] at hr
-    simp only [gpr_write, hr, ite_false]
+  refine ⟨?_, ?_, fun _ _ => rfl, rfl, rfl, rfl⟩
+  · rw [← addr8 W d]; exact Proof.Cmac.frame_store2 _ _ _
+  · rw [← addr8 W d, blockAtMem_store2]; decide
 
 /-- `copy16 a d`: `W + d ← W + a`. -/
 theorem copy16_ok {W : Addr} {s : State} {a d : Nat} (ha : a % 8 = 0 ∧ a ≤ 504)

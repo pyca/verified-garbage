@@ -153,10 +153,8 @@ vg_aes_ocb_seal_aes:
 	rev x9, x9
 	rev x10, x10
 	stp x9, x10, [x19, #80]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #32]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #112]
+	stp xzr, xzr, [x19, #32]
+	stp xzr, xzr, [x19, #112]
 	ldp x12, x13, [x19, #272]
 	add x11, x19, #128
 	sub x11, x11, x13
@@ -250,10 +248,8 @@ vg_aes_ocb_seal_aes:
 	rev x10, x10
 	stp x9, x10, [x19, #16]
 	stp x9, x10, [x19, #304]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #48]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #144]
+	stp xzr, xzr, [x19, #48]
+	stp xzr, xzr, [x19, #144]
 	ldp x23, x26, [x19, #256]
 	lsr x26, x26, #4
 	movz x25, #1, lsl #0
@@ -340,8 +336,7 @@ vg_aes_ocb_seal_aes:
 	eor x9, x9, x11
 	eor x10, x10, x12
 	stp x9, x10, [x19, #144]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #384]
+	stp xzr, xzr, [x19, #384]
 	add x11, x19, #384
 	add x12, x23, #0
 	add x13, x24, #0
@@ -735,8 +730,7 @@ vg_aes_ocb_seal_aes:
 	add x1, x22, #0
 	add x4, x19, #512
 	bl {vg_aes_encrypt_blocks_aes}
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #128]
+	stp xzr, xzr, [x19, #128]
 	add x11, x19, #128
 	add x12, x23, #0
 	add x13, x24, #0
@@ -928,10 +922,8 @@ vg_aes_ocb_open_aes:
 	rev x9, x9
 	rev x10, x10
 	stp x9, x10, [x19, #80]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #32]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #112]
+	stp xzr, xzr, [x19, #32]
+	stp xzr, xzr, [x19, #112]
 	ldp x12, x13, [x19, #272]
 	add x11, x19, #128
 	sub x11, x11, x13
@@ -1025,10 +1017,8 @@ vg_aes_ocb_open_aes:
 	rev x10, x10
 	stp x9, x10, [x19, #16]
 	stp x9, x10, [x19, #304]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #48]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #144]
+	stp xzr, xzr, [x19, #48]
+	stp xzr, xzr, [x19, #144]
 	ldp x23, x26, [x19, #256]
 	lsr x26, x26, #4
 	movz x25, #1, lsl #0
@@ -1115,8 +1105,7 @@ vg_aes_ocb_open_aes:
 	eor x9, x9, x11
 	eor x10, x10, x12
 	stp x9, x10, [x19, #144]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #384]
+	stp xzr, xzr, [x19, #384]
 	add x11, x19, #384
 	add x12, x23, #0
 	add x13, x24, #0
@@ -1522,8 +1511,7 @@ vg_aes_ocb_open_aes:
 	add x11, x11, #1
 	sub x13, x13, #1
 	cbnz x13, 230b
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #128]
+	stp xzr, xzr, [x19, #128]
 	add x11, x19, #128
 	add x12, x23, #0
 	add x13, x24, #0
@@ -1864,10 +1852,8 @@ vg_aes_ocb_seal:
 	rev x9, x9
 	rev x10, x10
 	stp x9, x10, [x19, #80]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #32]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #112]
+	stp xzr, xzr, [x19, #32]
+	stp xzr, xzr, [x19, #112]
 	ldp x12, x13, [x19, #272]
 	add x11, x19, #128
 	sub x11, x11, x13
@@ -1961,10 +1947,8 @@ vg_aes_ocb_seal:
 	rev x10, x10
 	stp x9, x10, [x19, #16]
 	stp x9, x10, [x19, #304]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #48]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #144]
+	stp xzr, xzr, [x19, #48]
+	stp xzr, xzr, [x19, #144]
 	ldp x23, x26, [x19, #256]
 	lsr x26, x26, #4
 	movz x25, #1, lsl #0
@@ -2051,8 +2035,7 @@ vg_aes_ocb_seal:
 	eor x9, x9, x11
 	eor x10, x10, x12
 	stp x9, x10, [x19, #144]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #384]
+	stp xzr, xzr, [x19, #384]
 	add x11, x19, #384
 	add x12, x23, #0
 	add x13, x24, #0
@@ -2446,8 +2429,7 @@ vg_aes_ocb_seal:
 	add x1, x22, #0
 	add x4, x19, #512
 	bl {vg_aes_encrypt_blocks_neon}
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #128]
+	stp xzr, xzr, [x19, #128]
 	add x11, x19, #128
 	add x12, x23, #0
 	add x13, x24, #0
@@ -2642,10 +2624,8 @@ vg_aes_ocb_open:
 	rev x9, x9
 	rev x10, x10
 	stp x9, x10, [x19, #80]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #32]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #112]
+	stp xzr, xzr, [x19, #32]
+	stp xzr, xzr, [x19, #112]
 	ldp x12, x13, [x19, #272]
 	add x11, x19, #128
 	sub x11, x11, x13
@@ -2739,10 +2719,8 @@ vg_aes_ocb_open:
 	rev x10, x10
 	stp x9, x10, [x19, #16]
 	stp x9, x10, [x19, #304]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #48]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #144]
+	stp xzr, xzr, [x19, #48]
+	stp xzr, xzr, [x19, #144]
 	ldp x23, x26, [x19, #256]
 	lsr x26, x26, #4
 	movz x25, #1, lsl #0
@@ -2829,8 +2807,7 @@ vg_aes_ocb_open:
 	eor x9, x9, x11
 	eor x10, x10, x12
 	stp x9, x10, [x19, #144]
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #384]
+	stp xzr, xzr, [x19, #384]
 	add x11, x19, #384
 	add x12, x23, #0
 	add x13, x24, #0
@@ -3236,8 +3213,7 @@ vg_aes_ocb_open:
 	add x11, x11, #1
 	sub x13, x13, #1
 	cbnz x13, 230b
-	movz x9, #0, lsl #0
-	stp x9, x9, [x19, #128]
+	stp xzr, xzr, [x19, #128]
 	add x11, x19, #128
 	add x12, x23, #0
 	add x13, x24, #0

@@ -1285,11 +1285,10 @@ vg_ecdsa_p256_verify:
 	str x1, [x0, #592]
 	ldr x1, [x0, #792]
 	str x1, [x0, #600]
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #1, lsl #0
 	str x1, [x0, #544]
 	movz x1, #65535, lsl #32
@@ -1300,11 +1299,10 @@ vg_ecdsa_p256_verify:
 	movz x1, #65534, lsl #0
 	movk x1, #65535, lsl #16
 	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 	movz x19, #256, lsl #0
 	bl {vg_p256_verify_cached_digit}
 	add x16, x0, x19
@@ -3028,9 +3026,8 @@ vg_ecdsa_p256_verify:
 	movk x1, #1363, lsl #32
 	movk x1, #17177, lsl #48
 	str x1, [x0, #104]
-	movz x1, #0, lsl #48
-	str x1, [x0, #112]
-	str x1, [x0, #120]
+	str xzr, [x0, #112]
+	str xzr, [x0, #120]
 	mov v29.d[0], x30
 	add x14, x0, #1056
 	add x15, x0, #1152

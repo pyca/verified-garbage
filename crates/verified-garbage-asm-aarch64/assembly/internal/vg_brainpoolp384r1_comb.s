@@ -38,8 +38,7 @@ vg_brainpoolp384r1_comb:
 	movk x1, #28862, lsl #32
 	movk x1, #14755, lsl #48
 	str x1, [x0, #1208]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1216]
+	str xzr, [x0, #1216]
 	ldr x8, [x0, #1552]
 	ldr x9, [x0, #1560]
 	ldr x10, [x0, #1568]

@@ -72,8 +72,7 @@ vg_ecdsa_p384_sign_k:
 	str x1, [x0, #3896]
 	ldr x1, [x0, #872]
 	str x1, [x0, #3904]
-	movz x1, #0, lsl #48
-	str x1, [x0, #3912]
+	str xzr, [x0, #3912]
 	movz x1, #2048, lsl #0
 	movk x1, #61440, lsl #32
 	movk x1, #65535, lsl #48

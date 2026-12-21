@@ -362,24 +362,21 @@ vg_ecdsa_p224_verify:
 	str x1, [x0, #1264]
 	ldr x1, [x0, #600]
 	str x1, [x0, #1272]
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
 	movn x1, #0, lsl #48
 	str x1, [x0, #552]
-	movz x1, #0, lsl #48
-	str x1, [x0, #560]
-	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #560]
+	str xzr, [x0, #568]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 	movz x1, #34952, lsl #0
 	movk x1, #34952, lsl #16
 	movk x1, #34952, lsl #32
@@ -566,9 +563,8 @@ vg_ecdsa_p224_verify:
 	movk x1, #8007, lsl #16
 	movk x1, #59740, lsl #32
 	str x1, [x0, #104]
-	movz x1, #0, lsl #48
-	str x1, [x0, #112]
-	str x1, [x0, #120]
+	str xzr, [x0, #112]
+	str xzr, [x0, #120]
 	mov v29.d[0], x30
 	add x14, x0, #1056
 	add x15, x0, #1152

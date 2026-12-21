@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.Mont
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 public import VerifiedGarbage.Proof.Mont.Words
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Weierstrass.MontContract
@@ -110,6 +111,22 @@ theorem st_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d :
     WP isa (.block [st t d]) s fun s' => s' = { s with mem := s.mem.writeW (off base d) (s.gpr t) } := by
   apply WP.of_runBlock
   simp only [runBlock_cons, exec_st hs hd ha, runStep_some, runBlock_nil, Option.some.injEq,
+    exists_eq_left']
+
+theorem exec_stz {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat}
+    (hd : d + 8 ≤ size) (ha : d % 8 = 0) :
+    exec (.strz .x0 d) s = some { s with mem := s.mem.writeW (off base d) (0 : BitVec 64) } := by
+  have hw : InRegions s.wr (base + BitVec.ofNat 64 d) 8 := hs.x0 ▸ hs.st hd
+  simp only [reduceExec, addr, (hs.enc8 hd ha).1, (hs.enc8 hd ha).2, and_self, ite_true, Option.bind_some,
+    State.store, hs.x0, hw, Mem.writeW]
+  rfl
+
+/-- `[x0 + d] = 0`, from the zero register. -/
+theorem stz_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat}
+    (hd : d + 8 ≤ size) (ha : d % 8 = 0) :
+    WP isa (.block [.strz .x0 d]) s fun s' => s' = { s with mem := s.mem.writeW (off base d) (0 : BitVec 64) } := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, exec_stz hs hd ha, runStep_some, runBlock_nil, Option.some.injEq,
     exists_eq_left']
 
 theorem Scr.of_keeps {rs : List Reg} {s s' : State} {base : Addr} {size : Nat}

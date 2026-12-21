@@ -133,7 +133,7 @@ def restore : List Instr := (savedPairs.map fun (r, q, d) => ld2 r q .x19 d) ++ 
 /-! ## Blocks of `W` -/
 
 /-- `W + d ← 0` (16 bytes). -/
-def zero16 (d : Nat) : List Instr := [imm .x9 0, st2 .x19 d .x9 .x9]
+def zero16 (d : Nat) : List Instr := [.stpz .x19 d]
 
 /-- `W + d ← W + s`. -/
 def copy16 (s d : Nat) : List Instr :=

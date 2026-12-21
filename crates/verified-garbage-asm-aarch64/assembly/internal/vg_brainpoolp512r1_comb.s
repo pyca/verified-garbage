@@ -48,8 +48,7 @@ vg_brainpoolp512r1_comb:
 	movk x1, #12579, lsl #32
 	movk x1, #10897, lsl #48
 	str x1, [x0, #1592]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1600]
+	str xzr, [x0, #1600]
 	ldr x8, [x0, #2048]
 	ldr x9, [x0, #2056]
 	ldr x10, [x0, #2064]

@@ -1414,11 +1414,10 @@ vg_p256_verify_mixed_add:
 	subs x16, x1, x5
 	sbc x2, x7, x7
 	cbnz x2, 24f
-	movz x1, #0, lsl #48
-	str x1, [x0, #608]
-	str x1, [x0, #616]
-	str x1, [x0, #624]
-	str x1, [x0, #632]
+	str xzr, [x0, #608]
+	str xzr, [x0, #616]
+	str xzr, [x0, #624]
+	str xzr, [x0, #632]
 	movz x1, #1, lsl #0
 	str x1, [x0, #640]
 	movz x1, #65535, lsl #32
@@ -1429,11 +1428,10 @@ vg_p256_verify_mixed_add:
 	movz x1, #65534, lsl #0
 	movk x1, #65535, lsl #16
 	str x1, [x0, #664]
-	movz x1, #0, lsl #48
-	str x1, [x0, #672]
-	str x1, [x0, #680]
-	str x1, [x0, #688]
-	str x1, [x0, #696]
+	str xzr, [x0, #672]
+	str xzr, [x0, #680]
+	str xzr, [x0, #688]
+	str xzr, [x0, #696]
 	b 25f
 24:
 	mov v29.d[0], x30

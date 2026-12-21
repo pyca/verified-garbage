@@ -103,21 +103,19 @@ vg_ec_p384_compress_public_key:
 	str x1, [x0, #136]
 	str x1, [x0, #144]
 	str x1, [x0, #152]
-	movz x1, #0, lsl #48
-	str x1, [x0, #208]
-	str x1, [x0, #216]
-	str x1, [x0, #224]
-	str x1, [x0, #232]
-	str x1, [x0, #240]
-	str x1, [x0, #248]
+	str xzr, [x0, #208]
+	str xzr, [x0, #216]
+	str xzr, [x0, #224]
+	str xzr, [x0, #232]
+	str xzr, [x0, #240]
+	str xzr, [x0, #248]
 	movz x1, #1, lsl #0
 	str x1, [x0, #256]
-	movz x1, #0, lsl #48
-	str x1, [x0, #264]
-	str x1, [x0, #272]
-	str x1, [x0, #280]
-	str x1, [x0, #288]
-	str x1, [x0, #296]
+	str xzr, [x0, #264]
+	str xzr, [x0, #272]
+	str xzr, [x0, #280]
+	str xzr, [x0, #288]
+	str xzr, [x0, #296]
 	movn x1, #65534, lsl #0
 	movk x1, #0, lsl #16
 	str x1, [x0, #304]
@@ -126,10 +124,9 @@ vg_ec_p384_compress_public_key:
 	str x1, [x0, #312]
 	movz x1, #1, lsl #0
 	str x1, [x0, #320]
-	movz x1, #0, lsl #48
-	str x1, [x0, #328]
-	str x1, [x0, #336]
-	str x1, [x0, #344]
+	str xzr, [x0, #328]
+	str xzr, [x0, #336]
+	str xzr, [x0, #344]
 	movz x1, #65532, lsl #0
 	movk x1, #65535, lsl #16
 	movk x1, #3, lsl #32
@@ -278,17 +275,15 @@ vg_ec_p384_compress_public_key:
 	movk x1, #45694, lsl #32
 	movk x1, #14492, lsl #48
 	str x1, [x0, #608]
-	movz x1, #0, lsl #48
-	str x1, [x0, #616]
-	str x1, [x0, #624]
-	str x1, [x0, #632]
-	movz x1, #0, lsl #48
-	str x1, [x0, #736]
-	str x1, [x0, #744]
-	str x1, [x0, #752]
-	str x1, [x0, #760]
-	str x1, [x0, #768]
-	str x1, [x0, #776]
+	str xzr, [x0, #616]
+	str xzr, [x0, #624]
+	str xzr, [x0, #632]
+	str xzr, [x0, #736]
+	str xzr, [x0, #744]
+	str xzr, [x0, #752]
+	str xzr, [x0, #760]
+	str xzr, [x0, #768]
+	str xzr, [x0, #776]
 	movn x1, #65534, lsl #0
 	movk x1, #0, lsl #16
 	str x1, [x0, #784]
@@ -297,17 +292,15 @@ vg_ec_p384_compress_public_key:
 	str x1, [x0, #792]
 	movz x1, #1, lsl #0
 	str x1, [x0, #800]
-	movz x1, #0, lsl #48
-	str x1, [x0, #808]
-	str x1, [x0, #816]
-	str x1, [x0, #824]
-	movz x1, #0, lsl #48
-	str x1, [x0, #832]
-	str x1, [x0, #840]
-	str x1, [x0, #848]
-	str x1, [x0, #856]
-	str x1, [x0, #864]
-	str x1, [x0, #872]
+	str xzr, [x0, #808]
+	str xzr, [x0, #816]
+	str xzr, [x0, #824]
+	str xzr, [x0, #832]
+	str xzr, [x0, #840]
+	str xzr, [x0, #848]
+	str xzr, [x0, #856]
+	str xzr, [x0, #864]
+	str xzr, [x0, #872]
 	movn x1, #0, lsl #48
 	str x1, [x0, #2176]
 	movz x1, #1, lsl #0
@@ -323,8 +316,7 @@ vg_ec_p384_compress_public_key:
 	str x1, [x0, #1960]
 	movz x1, #1, lsl #0
 	str x1, [x0, #1968]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1976]
+	str xzr, [x0, #1976]
 	movz x1, #11724, lsl #0
 	movk x1, #40257, lsl #16
 	movk x1, #34929, lsl #32
@@ -467,8 +459,7 @@ vg_ec_p384_decompress_public_key:
 	str x1, [x0, #1960]
 	movz x1, #1, lsl #0
 	str x1, [x0, #1968]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1976]
+	str xzr, [x0, #1976]
 	movz x1, #11724, lsl #0
 	movk x1, #40257, lsl #16
 	movk x1, #34929, lsl #32

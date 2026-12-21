@@ -78,8 +78,7 @@ vg_ecdsa_p192_sign_k:
 	movk x1, #26902, lsl #32
 	movk x1, #22405, lsl #48
 	str x1, [x0, #464]
-	movz x1, #0, lsl #48
-	str x1, [x0, #472]
+	str xzr, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_p192_mul}
 	umov x30, v29.d[0]
@@ -105,8 +104,7 @@ vg_ecdsa_p192_sign_k:
 	str x1, [x0, #2640]
 	movz x1, #8, lsl #48
 	str x1, [x0, #2648]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2656]
+	str xzr, [x0, #2656]
 	movz x1, #1, lsl #0
 	str x1, [x0, #2664]
 	mov v29.d[0], x30
@@ -272,8 +270,7 @@ vg_ecdsa_p192_sign_k:
 	movk x1, #23153, lsl #32
 	movk x1, #25367, lsl #48
 	str x1, [x0, #2648]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2656]
+	str xzr, [x0, #2656]
 	movz x1, #53039, lsl #0
 	movk x1, #3547, lsl #16
 	movk x1, #29191, lsl #32

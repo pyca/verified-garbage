@@ -161,11 +161,10 @@ vg_p256_verify_cached_digit:
 	subs x16, x1, x5
 	sbc x2, x7, x7
 	cbnz x2, 210f
-	movz x1, #0, lsl #48
-	str x1, [x0, #608]
-	str x1, [x0, #616]
-	str x1, [x0, #624]
-	str x1, [x0, #632]
+	str xzr, [x0, #608]
+	str xzr, [x0, #616]
+	str xzr, [x0, #624]
+	str xzr, [x0, #632]
 	movz x1, #1, lsl #0
 	str x1, [x0, #640]
 	movz x1, #65535, lsl #32
@@ -176,11 +175,10 @@ vg_p256_verify_cached_digit:
 	movz x1, #65534, lsl #0
 	movk x1, #65535, lsl #16
 	str x1, [x0, #664]
-	movz x1, #0, lsl #48
-	str x1, [x0, #672]
-	str x1, [x0, #680]
-	str x1, [x0, #688]
-	str x1, [x0, #696]
+	str xzr, [x0, #672]
+	str xzr, [x0, #680]
+	str xzr, [x0, #688]
+	str xzr, [x0, #696]
 	b 211f
 210:
 	mov v29.d[0], x30

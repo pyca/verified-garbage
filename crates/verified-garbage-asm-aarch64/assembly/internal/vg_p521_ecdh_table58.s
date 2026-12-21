@@ -153,18 +153,16 @@ vg_p521_ecdh_table58:
 	str x1, [x0, #5856]
 	ldr x1, [x0, #1280]
 	str x1, [x0, #5864]
-	movz x1, #0, lsl #48
-	str x1, [x0, #5872]
-	str x1, [x0, #5880]
-	str x1, [x0, #5888]
+	str xzr, [x0, #5872]
+	str xzr, [x0, #5880]
+	str xzr, [x0, #5888]
 	movz x1, #128, lsl #16
 	str x1, [x0, #5896]
-	movz x1, #0, lsl #48
-	str x1, [x0, #5904]
-	str x1, [x0, #5912]
-	str x1, [x0, #5920]
-	str x1, [x0, #5928]
-	str x1, [x0, #5936]
+	str xzr, [x0, #5904]
+	str xzr, [x0, #5912]
+	str xzr, [x0, #5920]
+	str xzr, [x0, #5928]
+	str xzr, [x0, #5936]
 	movz x1, #1, lsl #0
 	str x1, [x0, #5944]
 	mov v29.d[0], x30

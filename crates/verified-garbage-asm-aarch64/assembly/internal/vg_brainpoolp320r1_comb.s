@@ -33,8 +33,7 @@ vg_brainpoolp320r1_comb:
 	movk x1, #56431, lsl #32
 	movk x1, #5712, lsl #48
 	str x1, [x0, #1016]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1024]
+	str xzr, [x0, #1024]
 	ldr x8, [x0, #1304]
 	ldr x9, [x0, #1312]
 	ldr x10, [x0, #1320]

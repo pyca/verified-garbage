@@ -216,23 +216,20 @@ vg_secp256k1_mul:
 	ldr x4, [x0, #696]
 	str x4, [x1, #88]
 	cbnz x19, 21b
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #977, lsl #0
 	movk x1, #1, lsl #32
 	str x1, [x0, #544]
-	movz x1, #0, lsl #48
-	str x1, [x0, #552]
-	str x1, [x0, #560]
-	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #552]
+	str xzr, [x0, #560]
+	str xzr, [x0, #568]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 	movz x19, #65, lsl #0
 22:
 	sub x19, x19, #1

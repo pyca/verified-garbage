@@ -51,18 +51,16 @@ vg_ecdh_p521_neon:
 	and x2, x2, x5
 	strb w2, [x17, #3311]
 	cbnz x19, 20b
-	movz x1, #0, lsl #48
-	str x1, [x0, #2872]
+	str xzr, [x0, #2872]
 	movz x1, #16384, lsl #32
 	str x1, [x0, #2880]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2888]
-	str x1, [x0, #2896]
-	str x1, [x0, #2904]
-	str x1, [x0, #2912]
-	str x1, [x0, #2920]
-	str x1, [x0, #2928]
-	str x1, [x0, #2936]
+	str xzr, [x0, #2888]
+	str xzr, [x0, #2896]
+	str xzr, [x0, #2904]
+	str xzr, [x0, #2912]
+	str xzr, [x0, #2920]
+	str xzr, [x0, #2928]
+	str xzr, [x0, #2936]
 	movz x1, #25479, lsl #0
 	movk x1, #44632, lsl #16
 	movk x1, #25935, lsl #32
@@ -561,18 +559,16 @@ vg_ecdh_p521_neon:
 	str x1, [x0, #5856]
 	ldr x1, [x0, #1280]
 	str x1, [x0, #5864]
-	movz x1, #0, lsl #48
-	str x1, [x0, #5872]
-	str x1, [x0, #5880]
-	str x1, [x0, #5888]
+	str xzr, [x0, #5872]
+	str xzr, [x0, #5880]
+	str xzr, [x0, #5888]
 	movz x1, #128, lsl #16
 	str x1, [x0, #5896]
-	movz x1, #0, lsl #48
-	str x1, [x0, #5904]
-	str x1, [x0, #5912]
-	str x1, [x0, #5920]
-	str x1, [x0, #5928]
-	str x1, [x0, #5936]
+	str xzr, [x0, #5904]
+	str xzr, [x0, #5912]
+	str xzr, [x0, #5920]
+	str xzr, [x0, #5928]
+	str xzr, [x0, #5936]
 	movz x1, #1, lsl #0
 	str x1, [x0, #5944]
 	mov v29.d[0], x30
@@ -774,18 +770,16 @@ vg_ecdh_p521:
 	and x2, x2, x5
 	strb w2, [x17, #3311]
 	cbnz x19, 20b
-	movz x1, #0, lsl #48
-	str x1, [x0, #2872]
+	str xzr, [x0, #2872]
 	movz x1, #16384, lsl #32
 	str x1, [x0, #2880]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2888]
-	str x1, [x0, #2896]
-	str x1, [x0, #2904]
-	str x1, [x0, #2912]
-	str x1, [x0, #2920]
-	str x1, [x0, #2928]
-	str x1, [x0, #2936]
+	str xzr, [x0, #2888]
+	str xzr, [x0, #2896]
+	str xzr, [x0, #2904]
+	str xzr, [x0, #2912]
+	str xzr, [x0, #2920]
+	str xzr, [x0, #2928]
+	str xzr, [x0, #2936]
 	movz x1, #25479, lsl #0
 	movk x1, #44632, lsl #16
 	movk x1, #25935, lsl #32
@@ -1678,18 +1672,16 @@ vg_ecdh_p521:
 	str x1, [x0, #5856]
 	ldr x1, [x0, #1280]
 	str x1, [x0, #5864]
-	movz x1, #0, lsl #48
-	str x1, [x0, #5872]
-	str x1, [x0, #5880]
-	str x1, [x0, #5888]
+	str xzr, [x0, #5872]
+	str xzr, [x0, #5880]
+	str xzr, [x0, #5888]
 	movz x1, #128, lsl #16
 	str x1, [x0, #5896]
-	movz x1, #0, lsl #48
-	str x1, [x0, #5904]
-	str x1, [x0, #5912]
-	str x1, [x0, #5920]
-	str x1, [x0, #5928]
-	str x1, [x0, #5936]
+	str xzr, [x0, #5904]
+	str xzr, [x0, #5912]
+	str xzr, [x0, #5920]
+	str xzr, [x0, #5928]
+	str xzr, [x0, #5936]
 	movz x1, #1, lsl #0
 	str x1, [x0, #5944]
 	mov v29.d[0], x30

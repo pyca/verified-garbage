@@ -252,38 +252,35 @@ vg_ecdsa_p521_verify_neon:
 	str x1, [x0, #192]
 	movz x1, #511, lsl #0
 	str x1, [x0, #200]
-	movz x1, #0, lsl #48
-	str x1, [x0, #280]
-	str x1, [x0, #288]
-	str x1, [x0, #296]
-	str x1, [x0, #304]
-	str x1, [x0, #312]
-	str x1, [x0, #320]
-	str x1, [x0, #328]
-	str x1, [x0, #336]
-	str x1, [x0, #344]
+	str xzr, [x0, #280]
+	str xzr, [x0, #288]
+	str xzr, [x0, #296]
+	str xzr, [x0, #304]
+	str xzr, [x0, #312]
+	str xzr, [x0, #320]
+	str xzr, [x0, #328]
+	str xzr, [x0, #336]
+	str xzr, [x0, #344]
 	movz x1, #1, lsl #0
 	str x1, [x0, #352]
-	movz x1, #0, lsl #48
-	str x1, [x0, #360]
-	str x1, [x0, #368]
-	str x1, [x0, #376]
-	str x1, [x0, #384]
-	str x1, [x0, #392]
-	str x1, [x0, #400]
-	str x1, [x0, #408]
-	str x1, [x0, #416]
+	str xzr, [x0, #360]
+	str xzr, [x0, #368]
+	str xzr, [x0, #376]
+	str xzr, [x0, #384]
+	str xzr, [x0, #392]
+	str xzr, [x0, #400]
+	str xzr, [x0, #408]
+	str xzr, [x0, #416]
 	movz x1, #128, lsl #48
 	str x1, [x0, #424]
-	movz x1, #0, lsl #48
-	str x1, [x0, #432]
-	str x1, [x0, #440]
-	str x1, [x0, #448]
-	str x1, [x0, #456]
-	str x1, [x0, #464]
-	str x1, [x0, #472]
-	str x1, [x0, #480]
-	str x1, [x0, #488]
+	str xzr, [x0, #432]
+	str xzr, [x0, #440]
+	str xzr, [x0, #448]
+	str xzr, [x0, #456]
+	str xzr, [x0, #464]
+	str xzr, [x0, #472]
+	str xzr, [x0, #480]
+	str xzr, [x0, #488]
 	movn x1, #384, lsl #48
 	str x1, [x0, #496]
 	movn x1, #0, lsl #48
@@ -486,42 +483,38 @@ vg_ecdsa_p521_verify_neon:
 	movk x1, #15548, lsl #32
 	movk x1, #727, lsl #48
 	str x1, [x0, #888]
-	movz x1, #0, lsl #48
-	str x1, [x0, #896]
-	str x1, [x0, #904]
-	str x1, [x0, #912]
-	str x1, [x0, #920]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1072]
-	str x1, [x0, #1080]
-	str x1, [x0, #1088]
-	str x1, [x0, #1096]
-	str x1, [x0, #1104]
-	str x1, [x0, #1112]
-	str x1, [x0, #1120]
-	str x1, [x0, #1128]
-	str x1, [x0, #1136]
+	str xzr, [x0, #896]
+	str xzr, [x0, #904]
+	str xzr, [x0, #912]
+	str xzr, [x0, #920]
+	str xzr, [x0, #1072]
+	str xzr, [x0, #1080]
+	str xzr, [x0, #1088]
+	str xzr, [x0, #1096]
+	str xzr, [x0, #1104]
+	str xzr, [x0, #1112]
+	str xzr, [x0, #1120]
+	str xzr, [x0, #1128]
+	str xzr, [x0, #1136]
 	movz x1, #128, lsl #48
 	str x1, [x0, #1144]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1152]
-	str x1, [x0, #1160]
-	str x1, [x0, #1168]
-	str x1, [x0, #1176]
-	str x1, [x0, #1184]
-	str x1, [x0, #1192]
-	str x1, [x0, #1200]
-	str x1, [x0, #1208]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1216]
-	str x1, [x0, #1224]
-	str x1, [x0, #1232]
-	str x1, [x0, #1240]
-	str x1, [x0, #1248]
-	str x1, [x0, #1256]
-	str x1, [x0, #1264]
-	str x1, [x0, #1272]
-	str x1, [x0, #1280]
+	str xzr, [x0, #1152]
+	str xzr, [x0, #1160]
+	str xzr, [x0, #1168]
+	str xzr, [x0, #1176]
+	str xzr, [x0, #1184]
+	str xzr, [x0, #1192]
+	str xzr, [x0, #1200]
+	str xzr, [x0, #1208]
+	str xzr, [x0, #1216]
+	str xzr, [x0, #1224]
+	str xzr, [x0, #1232]
+	str xzr, [x0, #1240]
+	str xzr, [x0, #1248]
+	str xzr, [x0, #1256]
+	str xzr, [x0, #1264]
+	str xzr, [x0, #1272]
+	str xzr, [x0, #1280]
 	movn x1, #0, lsl #48
 	str x1, [x0, #3232]
 	movz x19, #72, lsl #0
@@ -592,18 +585,16 @@ vg_ecdsa_p521_verify_neon:
 	rev x5, x5
 	lsr x5, x5, #48
 	str x5, [x0, #2288]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2872]
+	str xzr, [x0, #2872]
 	movz x1, #16384, lsl #32
 	str x1, [x0, #2880]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2888]
-	str x1, [x0, #2896]
-	str x1, [x0, #2904]
-	str x1, [x0, #2912]
-	str x1, [x0, #2920]
-	str x1, [x0, #2928]
-	str x1, [x0, #2936]
+	str xzr, [x0, #2888]
+	str xzr, [x0, #2896]
+	str xzr, [x0, #2904]
+	str xzr, [x0, #2912]
+	str xzr, [x0, #2920]
+	str xzr, [x0, #2928]
+	str xzr, [x0, #2936]
 	movz x1, #25479, lsl #0
 	movk x1, #44632, lsl #16
 	movk x1, #25935, lsl #32
@@ -1657,18 +1648,16 @@ vg_ecdsa_p521_verify_neon:
 216:
 	bl {vg_p521_verify_slow}
 217:
-	movz x1, #0, lsl #48
-	str x1, [x0, #2512]
+	str xzr, [x0, #2512]
 	movz x1, #16384, lsl #32
 	str x1, [x0, #2520]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2528]
-	str x1, [x0, #2536]
-	str x1, [x0, #2544]
-	str x1, [x0, #2552]
-	str x1, [x0, #2560]
-	str x1, [x0, #2568]
-	str x1, [x0, #2576]
+	str xzr, [x0, #2528]
+	str xzr, [x0, #2536]
+	str xzr, [x0, #2544]
+	str xzr, [x0, #2552]
+	str xzr, [x0, #2560]
+	str xzr, [x0, #2568]
+	str xzr, [x0, #2576]
 	movn x1, #64256, lsl #48
 	str x1, [x0, #2152]
 	movz x1, #39986, lsl #0
@@ -1719,11 +1708,10 @@ vg_ecdsa_p521_verify_neon:
 	str x1, [x0, #160]
 	movz x1, #5, lsl #0
 	str x1, [x0, #168]
-	movz x1, #0, lsl #48
-	str x1, [x0, #176]
-	str x1, [x0, #184]
-	str x1, [x0, #192]
-	str x1, [x0, #200]
+	str xzr, [x0, #176]
+	str xzr, [x0, #184]
+	str xzr, [x0, #192]
+	str xzr, [x0, #200]
 	mov v29.d[0], x30
 	movz x1, #2512, lsl #0
 	movz x2, #2296, lsl #0
@@ -2271,38 +2259,35 @@ vg_ecdsa_p521_verify:
 	str x1, [x0, #192]
 	movz x1, #511, lsl #0
 	str x1, [x0, #200]
-	movz x1, #0, lsl #48
-	str x1, [x0, #280]
-	str x1, [x0, #288]
-	str x1, [x0, #296]
-	str x1, [x0, #304]
-	str x1, [x0, #312]
-	str x1, [x0, #320]
-	str x1, [x0, #328]
-	str x1, [x0, #336]
-	str x1, [x0, #344]
+	str xzr, [x0, #280]
+	str xzr, [x0, #288]
+	str xzr, [x0, #296]
+	str xzr, [x0, #304]
+	str xzr, [x0, #312]
+	str xzr, [x0, #320]
+	str xzr, [x0, #328]
+	str xzr, [x0, #336]
+	str xzr, [x0, #344]
 	movz x1, #1, lsl #0
 	str x1, [x0, #352]
-	movz x1, #0, lsl #48
-	str x1, [x0, #360]
-	str x1, [x0, #368]
-	str x1, [x0, #376]
-	str x1, [x0, #384]
-	str x1, [x0, #392]
-	str x1, [x0, #400]
-	str x1, [x0, #408]
-	str x1, [x0, #416]
+	str xzr, [x0, #360]
+	str xzr, [x0, #368]
+	str xzr, [x0, #376]
+	str xzr, [x0, #384]
+	str xzr, [x0, #392]
+	str xzr, [x0, #400]
+	str xzr, [x0, #408]
+	str xzr, [x0, #416]
 	movz x1, #128, lsl #48
 	str x1, [x0, #424]
-	movz x1, #0, lsl #48
-	str x1, [x0, #432]
-	str x1, [x0, #440]
-	str x1, [x0, #448]
-	str x1, [x0, #456]
-	str x1, [x0, #464]
-	str x1, [x0, #472]
-	str x1, [x0, #480]
-	str x1, [x0, #488]
+	str xzr, [x0, #432]
+	str xzr, [x0, #440]
+	str xzr, [x0, #448]
+	str xzr, [x0, #456]
+	str xzr, [x0, #464]
+	str xzr, [x0, #472]
+	str xzr, [x0, #480]
+	str xzr, [x0, #488]
 	movn x1, #384, lsl #48
 	str x1, [x0, #496]
 	movn x1, #0, lsl #48
@@ -2505,42 +2490,38 @@ vg_ecdsa_p521_verify:
 	movk x1, #15548, lsl #32
 	movk x1, #727, lsl #48
 	str x1, [x0, #888]
-	movz x1, #0, lsl #48
-	str x1, [x0, #896]
-	str x1, [x0, #904]
-	str x1, [x0, #912]
-	str x1, [x0, #920]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1072]
-	str x1, [x0, #1080]
-	str x1, [x0, #1088]
-	str x1, [x0, #1096]
-	str x1, [x0, #1104]
-	str x1, [x0, #1112]
-	str x1, [x0, #1120]
-	str x1, [x0, #1128]
-	str x1, [x0, #1136]
+	str xzr, [x0, #896]
+	str xzr, [x0, #904]
+	str xzr, [x0, #912]
+	str xzr, [x0, #920]
+	str xzr, [x0, #1072]
+	str xzr, [x0, #1080]
+	str xzr, [x0, #1088]
+	str xzr, [x0, #1096]
+	str xzr, [x0, #1104]
+	str xzr, [x0, #1112]
+	str xzr, [x0, #1120]
+	str xzr, [x0, #1128]
+	str xzr, [x0, #1136]
 	movz x1, #128, lsl #48
 	str x1, [x0, #1144]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1152]
-	str x1, [x0, #1160]
-	str x1, [x0, #1168]
-	str x1, [x0, #1176]
-	str x1, [x0, #1184]
-	str x1, [x0, #1192]
-	str x1, [x0, #1200]
-	str x1, [x0, #1208]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1216]
-	str x1, [x0, #1224]
-	str x1, [x0, #1232]
-	str x1, [x0, #1240]
-	str x1, [x0, #1248]
-	str x1, [x0, #1256]
-	str x1, [x0, #1264]
-	str x1, [x0, #1272]
-	str x1, [x0, #1280]
+	str xzr, [x0, #1152]
+	str xzr, [x0, #1160]
+	str xzr, [x0, #1168]
+	str xzr, [x0, #1176]
+	str xzr, [x0, #1184]
+	str xzr, [x0, #1192]
+	str xzr, [x0, #1200]
+	str xzr, [x0, #1208]
+	str xzr, [x0, #1216]
+	str xzr, [x0, #1224]
+	str xzr, [x0, #1232]
+	str xzr, [x0, #1240]
+	str xzr, [x0, #1248]
+	str xzr, [x0, #1256]
+	str xzr, [x0, #1264]
+	str xzr, [x0, #1272]
+	str xzr, [x0, #1280]
 	movn x1, #0, lsl #48
 	str x1, [x0, #3232]
 	movz x19, #72, lsl #0
@@ -2611,18 +2592,16 @@ vg_ecdsa_p521_verify:
 	rev x5, x5
 	lsr x5, x5, #48
 	str x5, [x0, #2288]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2872]
+	str xzr, [x0, #2872]
 	movz x1, #16384, lsl #32
 	str x1, [x0, #2880]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2888]
-	str x1, [x0, #2896]
-	str x1, [x0, #2904]
-	str x1, [x0, #2912]
-	str x1, [x0, #2920]
-	str x1, [x0, #2928]
-	str x1, [x0, #2936]
+	str xzr, [x0, #2888]
+	str xzr, [x0, #2896]
+	str xzr, [x0, #2904]
+	str xzr, [x0, #2912]
+	str xzr, [x0, #2920]
+	str xzr, [x0, #2928]
+	str xzr, [x0, #2936]
 	movz x1, #25479, lsl #0
 	movk x1, #44632, lsl #16
 	movk x1, #25935, lsl #32
@@ -3671,18 +3650,16 @@ vg_ecdsa_p521_verify:
 216:
 	bl {vg_p521_verify_slow}
 217:
-	movz x1, #0, lsl #48
-	str x1, [x0, #2512]
+	str xzr, [x0, #2512]
 	movz x1, #16384, lsl #32
 	str x1, [x0, #2520]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2528]
-	str x1, [x0, #2536]
-	str x1, [x0, #2544]
-	str x1, [x0, #2552]
-	str x1, [x0, #2560]
-	str x1, [x0, #2568]
-	str x1, [x0, #2576]
+	str xzr, [x0, #2528]
+	str xzr, [x0, #2536]
+	str xzr, [x0, #2544]
+	str xzr, [x0, #2552]
+	str xzr, [x0, #2560]
+	str xzr, [x0, #2568]
+	str xzr, [x0, #2576]
 	movn x1, #64256, lsl #48
 	str x1, [x0, #2152]
 	movz x1, #39986, lsl #0
@@ -3733,11 +3710,10 @@ vg_ecdsa_p521_verify:
 	str x1, [x0, #160]
 	movz x1, #5, lsl #0
 	str x1, [x0, #168]
-	movz x1, #0, lsl #48
-	str x1, [x0, #176]
-	str x1, [x0, #184]
-	str x1, [x0, #192]
-	str x1, [x0, #200]
+	str xzr, [x0, #176]
+	str xzr, [x0, #184]
+	str xzr, [x0, #192]
+	str xzr, [x0, #200]
 	mov v29.d[0], x30
 	movz x1, #2512, lsl #0
 	movz x2, #2296, lsl #0

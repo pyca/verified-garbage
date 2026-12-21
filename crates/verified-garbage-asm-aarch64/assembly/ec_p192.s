@@ -81,8 +81,7 @@ vg_ec_p192_public_key:
 	movk x1, #26902, lsl #32
 	movk x1, #22405, lsl #48
 	str x1, [x0, #464]
-	movz x1, #0, lsl #48
-	str x1, [x0, #472]
+	str xzr, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_p192_mul}
 	umov x30, v29.d[0]
@@ -108,8 +107,7 @@ vg_ec_p192_public_key:
 	str x1, [x0, #2640]
 	movz x1, #8, lsl #48
 	str x1, [x0, #2648]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2656]
+	str xzr, [x0, #2656]
 	movz x1, #1, lsl #0
 	str x1, [x0, #2664]
 	mov v29.d[0], x30

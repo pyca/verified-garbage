@@ -139,24 +139,21 @@ vg_p224_window:
 	ldr x4, [x0, #696]
 	str x4, [x1, #88]
 	cbnz x19, 20b
-	movz x1, #0, lsl #48
-	str x1, [x0, #512]
-	str x1, [x0, #520]
-	str x1, [x0, #528]
-	str x1, [x0, #536]
+	str xzr, [x0, #512]
+	str xzr, [x0, #520]
+	str xzr, [x0, #528]
+	str xzr, [x0, #536]
 	movz x1, #65535, lsl #32
 	movk x1, #65535, lsl #48
 	str x1, [x0, #544]
 	movn x1, #0, lsl #48
 	str x1, [x0, #552]
-	movz x1, #0, lsl #48
-	str x1, [x0, #560]
-	str x1, [x0, #568]
-	movz x1, #0, lsl #48
-	str x1, [x0, #576]
-	str x1, [x0, #584]
-	str x1, [x0, #592]
-	str x1, [x0, #600]
+	str xzr, [x0, #560]
+	str xzr, [x0, #568]
+	str xzr, [x0, #576]
+	str xzr, [x0, #584]
+	str xzr, [x0, #592]
+	str xzr, [x0, #600]
 	movz x19, #65, lsl #0
 21:
 	sub x19, x19, #1

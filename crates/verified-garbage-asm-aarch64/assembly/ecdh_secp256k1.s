@@ -57,16 +57,14 @@ vg_ecdh_secp256k1:
 	str x1, [x0, #1312]
 	movz x1, #1, lsl #0
 	str x1, [x0, #1320]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1328]
-	str x1, [x0, #1336]
+	str xzr, [x0, #1328]
+	str xzr, [x0, #1336]
 	movz x1, #6839, lsl #0
 	movk x1, #7, lsl #32
 	str x1, [x0, #1344]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1352]
-	str x1, [x0, #1360]
-	str x1, [x0, #1368]
+	str xzr, [x0, #1352]
+	str xzr, [x0, #1360]
+	str xzr, [x0, #1368]
 	add x2, x6, #33
 	ldr x5, [x2, #24]
 	rev x5, x5
@@ -112,10 +110,9 @@ vg_ecdh_secp256k1:
 	movz x1, #20517, lsl #0
 	movk x1, #21, lsl #32
 	str x1, [x0, #448]
-	movz x1, #0, lsl #48
-	str x1, [x0, #456]
-	str x1, [x0, #464]
-	str x1, [x0, #472]
+	str xzr, [x0, #456]
+	str xzr, [x0, #464]
+	str xzr, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_secp256k1_mul}
 	umov x30, v29.d[0]
@@ -141,9 +138,8 @@ vg_ecdh_secp256k1:
 	movk x1, #7816, lsl #16
 	movk x1, #4, lsl #48
 	str x1, [x0, #2640]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2648]
-	str x1, [x0, #2656]
+	str xzr, [x0, #2648]
+	str xzr, [x0, #2656]
 	movz x1, #13617, lsl #0
 	movk x1, #53797, lsl #16
 	movk x1, #2333, lsl #32

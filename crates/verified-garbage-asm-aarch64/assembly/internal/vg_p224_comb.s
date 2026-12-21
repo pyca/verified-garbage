@@ -17,10 +17,9 @@ vg_p224_comb:
 	movk x1, #36771, lsl #16
 	movk x1, #29870, lsl #32
 	str x1, [x0, #808]
-	movz x1, #0, lsl #48
-	str x1, [x0, #816]
-	str x1, [x0, #824]
-	str x1, [x0, #832]
+	str xzr, [x0, #816]
+	str xzr, [x0, #824]
+	str xzr, [x0, #832]
 	ldr x8, [x0, #1152]
 	ldr x9, [x0, #1160]
 	ldr x10, [x0, #1168]
@@ -1361,9 +1360,8 @@ vg_p224_comb:
 	str x1, [x0, #704]
 	movn x1, #0, lsl #48
 	str x1, [x0, #712]
-	movz x1, #0, lsl #48
-	str x1, [x0, #720]
-	str x1, [x0, #728]
+	str xzr, [x0, #720]
+	str xzr, [x0, #728]
 	add x3, x9, #0
 	ldr x1, [x0, #640]
 	ldr x2, [x0, #672]

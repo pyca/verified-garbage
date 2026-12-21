@@ -26,8 +26,7 @@ vg_brainpoolp224r1_comb:
 	movz x1, #26026, lsl #0
 	movk x1, #5151, lsl #16
 	str x1, [x0, #824]
-	movz x1, #0, lsl #48
-	str x1, [x0, #832]
+	str xzr, [x0, #832]
 	ldr x8, [x0, #1056]
 	ldr x9, [x0, #1064]
 	ldr x10, [x0, #1072]

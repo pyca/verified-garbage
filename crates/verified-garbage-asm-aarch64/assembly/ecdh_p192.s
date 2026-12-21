@@ -57,8 +57,7 @@ vg_ecdh_p192:
 	str x1, [x0, #1320]
 	movz x1, #2, lsl #0
 	str x1, [x0, #1328]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1336]
+	str xzr, [x0, #1336]
 	movz x1, #45361, lsl #0
 	movk x1, #22464, lsl #16
 	movk x1, #61125, lsl #32
@@ -74,8 +73,7 @@ vg_ecdh_p192:
 	movk x1, #52658, lsl #32
 	movk x1, #29313, lsl #48
 	str x1, [x0, #1360]
-	movz x1, #0, lsl #48
-	str x1, [x0, #1368]
+	str xzr, [x0, #1368]
 	add x2, x6, #25
 	ldr x5, [x2, #16]
 	rev x5, x5
@@ -132,8 +130,7 @@ vg_ecdh_p192:
 	movk x1, #26902, lsl #32
 	movk x1, #22405, lsl #48
 	str x1, [x0, #464]
-	movz x1, #0, lsl #48
-	str x1, [x0, #472]
+	str xzr, [x0, #472]
 	mov v29.d[0], x30
 	bl {vg_p192_mul}
 	umov x30, v29.d[0]
@@ -159,8 +156,7 @@ vg_ecdh_p192:
 	str x1, [x0, #2640]
 	movz x1, #8, lsl #48
 	str x1, [x0, #2648]
-	movz x1, #0, lsl #48
-	str x1, [x0, #2656]
+	str xzr, [x0, #2656]
 	movz x1, #1, lsl #0
 	str x1, [x0, #2664]
 	mov v29.d[0], x30
