@@ -161,19 +161,19 @@ theorem scalarMain_ok (s : State) (hwr : s.wr = [pairR (s.gpr .x0), stR (s.gpr .
   · rw [one (by decide) d01 w₁₁, one (by decide) d0k w₁₀, e₁]
   · rw [← Scalar.stateFrom_stateAt]; exact Scalar.eq_stateFrom r₁₁
 
-theorem scalar_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hp : K.pre s) :
-    WP isa (Impl.Sha3.AArch64.Hybrid.X3.scalar fr) s fun t => abiPreserved s t ∧ K.post s t := by
+theorem scalar_ok (s : State) (hp : K.pre s) :
+    WP isa Impl.Sha3.AArch64.Hybrid.X3.scalar s fun t => abiPreserved s t ∧ K.post s t := by
   obtain ⟨hrd, hwr, d01, -, -, hsp, d0, d1, d2⟩ := hp
-  have g0 := linkState_gpr fr s (show Reg.x0 ≠ .x29 by decide)
-  have g1 := linkState_gpr fr s (show Reg.x1 ≠ .x29 by decide)
-  have g2 := linkState_gpr fr s (show Reg.x2 ≠ .x29 by decide)
-  have h := scalarMain_ok (linkState fr s) (by rw [g0, g1, g2]; cases fr <;> exact hwr) (by rw [g0, g1]; exact d01)
-    (linkState_sp fr hsp) (by rw [g0]; exact linkState_below fr d0) (by rw [g1]; exact linkState_below fr d1)
-  refine link_ok (R := fun m _ => stateX2At m (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
+  have g0 := inner_gpr (s := s) (show Reg.x0 ≠ .x29 by decide)
+  have g1 := inner_gpr (s := s) (show Reg.x1 ≠ .x29 by decide)
+  have g2 := inner_gpr (s := s) (show Reg.x2 ≠ .x29 by decide)
+  have h := scalarMain_ok (inner s) (by rw [g0, g1, g2]; exact hwr) (by rw [g0, g1]; exact d01)
+    (inner_sp hsp) (by rw [g0]; exact inner_below d0) (by rw [g1]; exact inner_below d1)
+  refine framed_ok48 (R := fun m _ => stateX2At m (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
     stateX2At m (s.gpr .x0) 1 = keccakF (stateX2At s.mem (s.gpr .x0) 1) ∧
     stateAt m (s.gpr .x1) = keccakF (stateAt s.mem (s.gpr .x1))) hsp
     (by rw [hrd, hwr]; simpa using ⟨d0, d1, d2⟩) (h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩)
-  simp only [K, linkState_mem, g0, g1] at hq
+  simp only [K, inner_mem, g0, g1] at hq
   have e : ∀ k < 2, stateX2At m (s.gpr .x0) k = stateX2At u.mem (s.gpr .x0) k := fun k hk => by
     rw [← stateFrom_x2, ← stateFrom_x2]
     exact Scalar.stateFrom_congr fun i hi => by
@@ -710,19 +710,18 @@ theorem vector_ok (s : State) (hp : K.pre s) : WP isa vector s fun t => abiPrese
 theorem correct (sha3 : Impl.Sha3.AArch64.PairKernel) (s : State) (hp : K.pre s) :
     ∃ tr t, Exec isa (code sha3) s tr t ∧ abiPreserved s t ∧ K.post s t := by
   cases sha3
-  · exact scalar_ok .rust s hp
+  · exact scalar_ok s hp
   · exact vector_ok s hp
-  · exact scalar_ok .go s hp
 
 /-! ## Constant time -/
 
-theorem scalar_ct (fr : Impl.Frame.AArch64.Frames) : ConstantTime isa K.pre K.pub (scalar fr) :=
+theorem scalar_ct : ConstantTime isa K.pre K.pub scalar :=
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2]) (fun _ _ _ _ h => ⟨⟨h.2.2.2, fun r hr => by
     simp only [VectorTaint.ofRegs, Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact h.1
     · exact h.2.1
-    · exact h.2.2.1⟩, fun v hv => by simp [VectorTaint.ofRegs] at hv⟩) (by cases fr <;> exact ⟨_, by taint_decide⟩)
+    · exact h.2.2.1⟩, fun v hv => by simp [VectorTaint.ofRegs] at hv⟩) (⟨_, by taint_decide⟩)
 
 /-- A block whose addresses are in public registers. -/
 theorem relBlock {P : State → State → Prop} {c : Prog isa} (rs : List Reg) (hp : ∀ a b, P a b → a.sp = b.sp ∧ ∀ r ∈ rs, a.gpr r = b.gpr r)
@@ -785,8 +784,7 @@ theorem vector_ct : ConstantTime isa K.pre K.pub vector :=
 
 theorem ct (sha3 : Impl.Sha3.AArch64.PairKernel) : ConstantTime isa K.pre K.pub (code sha3) := by
   cases sha3
-  · exact scalar_ct .rust
+  · exact scalar_ct
   · exact vector_ct
-  · exact scalar_ct .go
 
 end VG.Proof.Sha3.AArch64.Hybrid.X3

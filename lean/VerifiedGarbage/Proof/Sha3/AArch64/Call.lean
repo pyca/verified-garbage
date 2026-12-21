@@ -249,12 +249,12 @@ theorem mem_of_untouched {r : Reg} (h : r ∈ untouched) {l : List Reg}
 theorem preserved_cases : ∀ r ∈ preserved, r ≠ .x30 → (∃ k < 6, sv k = r) ∨ r ∈ untouched := by
   decide
 
-/-- The state code in the frame `linkFrame` runs from: `s`, with the stack pointer
+/-- The state code in the frame `framed` runs from: `s`, with the stack pointer
 at the frame, a frame pointer `p` and the memory `m`. -/
 def entered (s : State) (p : BitVec 64) (m : Mem) : State :=
   { s with sp := s.sp - 16, gpr := fun r => if r = .x29 then p else s.gpr r, mem := m }
 
-/-- The state `linkFrame` returns in, called from `s`, when its code ends in `u`. -/
+/-- The state `framed` returns in, called from `s`, when its code ends in `u`. -/
 structure Left (s u s' : State) : Prop where
   sp : s'.sp = s.sp
   v : s'.v = u.v
@@ -262,35 +262,19 @@ structure Left (s u s' : State) : Prop where
   link : s'.gpr .x30 = s.gpr .x30
   mem : Frame [⟨s.sp - 16, 16⟩] u.mem s'.mem
 
-/-- `linkFrame fr c` establishes what `c` does in the frame. -/
-theorem WP.linkFrame {fr : Impl.Frame.AArch64.Frames} {c : Prog isa} {s : State} {Q : State → Prop} (hsp : 16 ≤ s.sp.toNat)
+/-- `framed c` establishes what `c` does in the frame. -/
+theorem WP.framedEntered {c : Prog isa} {s : State} {Q : State → Prop} (hsp : 16 ≤ s.sp.toNat)
     (hd : ∀ R ∈ s.rd ++ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R)
-    (h : ∀ p m, Frame [⟨s.sp - 16, 16⟩] s.mem m → WP isa c (entered s p m) fun u => ∀ s', Left s u s' → Q s')
-    (hn : 16 * c.aarch64Depth + 16 < 2 ^ 64) :
-    WP isa (Impl.Sha3.AArch64.Stream.linkFrame fr c) s Q := by
-  cases fr with
-  | rust =>
-    refine WP.framed hsp hd (WP.mono (h _ _ fun _ _ => rfl)
-      fun u hu m f => hu _ ⟨rfl, rfl, fun r h₁ h₂ => ?_, rfl, f⟩)
-    simp only [framedEnd, h₁, h₂, ite_false]
-  | go =>
-    have e : ∀ m, entered s (s.gpr .x29) m = { s with sp := s.sp - 16, mem := m } := fun m => by
-      have : (fun r => if r = .x29 then s.gpr .x29 else s.gpr r) = s.gpr := funext fun r => by
-        split
-        · next h => rw [h]
-        · rfl
-      rw [entered, this]
-    refine WP.saving hsp (fun R hR => hd R (List.mem_append_right _ hR))
-      (WP.mono (e _ ▸ h _ _ fun x hx => ?_)
-        fun u hu m k f => hu _ ⟨rfl, rfl, fun r _ h₂ => ?_, ?_, f⟩) hn
-    · exact Mem.write_apply fun h => hx _ (List.mem_singleton_self _) (by simp only [Region.Contains]; omega_using [h])
-    · simp only [State.write, h₂, ite_false]
-    · simp [State.write]
+    (h : ∀ p m, Frame [⟨s.sp - 16, 16⟩] s.mem m → WP isa c (entered s p m) fun u => ∀ s', Left s u s' → Q s') :
+    WP isa (Impl.Frame.AArch64.framed c) s Q := by
+  refine WP.framed hsp hd (WP.mono (h _ _ fun _ _ => rfl)
+    fun u hu m f => hu _ ⟨rfl, rfl, fun r h₁ h₂ => ?_, rfl, f⟩)
+  simp only [framedEnd, h₁, h₂, ite_false]
 
 /-- A callee-saved register is not the frame pointer. -/
 theorem preserved_ne_fp : ∀ r ∈ preserved, r ≠ .x29 := by decide
 
-/-- The callee-saved registers are kept in `linkFrame`, if its code keeps them but `x30`. -/
+/-- The callee-saved registers are kept in `framed`, if its code keeps them but `x30`. -/
 theorem Left.kept {s u s' : State} {p : BitVec 64} {m : Mem} (h : Left s u s')
     (hk : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = (entered s p m).gpr r) : ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
   intro r hr

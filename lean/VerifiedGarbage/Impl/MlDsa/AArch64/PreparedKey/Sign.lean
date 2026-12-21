@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Impl.StackScratch.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.CachedLoop
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Three
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedPairedChecks
@@ -44,15 +45,16 @@ def withCacheMain (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog
       (.seq (.block [.addImm .x .x21 .x5 0, .addImm .x .x22 .x6 0])
         (core c P p)))
 
-/-- `withCacheMain`, with its frame record. -/
-def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  Impl.Sha3.AArch64.link c.frames (withCacheMain c P p)
+/-- `withCacheMain`, with its frame record: two of them for Go's functions (`.go`), as it keeps data
+on the stack (`framedData`). -/
+def withCache (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+  Impl.Frame.AArch64.framedData frames (withCacheMain c P p)
 
-def entry (fr : Impl.Frame.AArch64.Frames) (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  Impl.Sha3.AArch64.Stream.linkFrame fr
-    (.seq (.block (if prepared then
+/-- A call of `code`, but for its frame record. -/
+def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
+  .seq (.block (if prepared then
       lea .x5 .x0 p.skLen ++ movV .x6 (1024 * (p.ℓ + 2 * p.k))
-      else [.addImm .x .x5 .x0 0] ++ movV .x6 0)) (.call name code))
+      else [.addImm .x .x5 .x0 0] ++ movV .x6 0)) (.call name code)
 
 end Sign
 end VG.Impl.MlDsa.AArch64.PreparedKey

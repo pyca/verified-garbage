@@ -93,7 +93,7 @@ def permuteMain : Prog isa :=
   (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore)))
 
 /-- The permutation. -/
-def permute (fr : Impl.Frame.AArch64.Frames := .rust) : Prog isa := link fr permuteMain
+def permute : Prog isa := Impl.Frame.AArch64.framed permuteMain
 
 /-- Lane `i` of the data at `x16` XORed into the state. -/
 def xorLane (i : Nat) : List Instr := [.ldr .x .x17 .x16 (8 * i), eor (lreg i) (lreg i) .x17 (pend i)]
@@ -131,7 +131,7 @@ def absorbBlocksMain : Prog isa :=
     (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore ++ ([.umov .x .x0 .v2 0] : List Instr))))
 
 /-- The absorption of whole blocks. -/
-def absorbBlocks (fr : Impl.Frame.AArch64.Frames := .rust) : Prog isa := link fr absorbBlocksMain
+def absorbBlocks : Prog isa := Impl.Frame.AArch64.framed absorbBlocksMain
 
 /-- The sponge's callee. -/
 def callee : Callee where
@@ -144,12 +144,5 @@ def callee : Callee where
 /-- The same, with paired states permuted with FEAT_SHA3's instructions, for
 the functions that permute both. -/
 def pairs : Callee := { callee with pairedSha3 := true, fnSuffix := "_x2_sha3", threeStates := true }
-
-/-- `callee`, for Go's functions. -/
-def calleeGo : Callee :=
-  { callee with code := permute .go, blocks := some ("vg_keccak_absorb_blocks", absorbBlocks .go), frames := .go }
-
-/-- `pairs`, for Go's functions. -/
-def pairsGo : Callee := { calleeGo with pairedSha3 := true, fnSuffix := "_x2_sha3", threeStates := true }
 
 end VG.Impl.Sha3.AArch64.Scalar

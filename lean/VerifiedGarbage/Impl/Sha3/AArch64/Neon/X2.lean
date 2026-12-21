@@ -68,18 +68,17 @@ def scalarMain : Prog isa :=
   (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 8 ++ restore)))))
 
 /-- One state after the other. -/
-def scalar (fr : Impl.Frame.AArch64.Frames := .rust) : Prog isa := link fr scalarMain
+def scalar : Prog isa := Impl.Frame.AArch64.framed scalarMain
 
 def code (sha3 : PairKernel) (apple : Bool := false) : Prog isa :=
   if apple then compact else match sha3 with
     | .general => scalar
     | .simd => vector
-    | .generalGo => scalar .go
 
 def name (sha3 : PairKernel) (apple : Bool := false) : String :=
   if apple then "vg_keccak_f1600_x2_sha3_apple" else match sha3 with
     | .simd => "vg_keccak_f1600_x2_sha3"
-    | _ => "vg_keccak_f1600_x2"
+    | .general => "vg_keccak_f1600_x2"
 
 /-- The permutation of the states at `rp`, with its working space at `rb + off`
 (128 bytes, and the return address after them), by the address at `sp` if

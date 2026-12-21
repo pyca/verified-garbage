@@ -182,17 +182,17 @@ theorem scalarMain_ok (s : State) (hwr : s.wr = [pairR (s.gpr .x0), scrR (s.gpr 
   rw [keep (k := 0) (by decide) f₈ i hi, work f₇ i hi 0 (by decide)]
   exact r₆ i hi
 
-theorem scalar_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hp : x2K.pre s) :
-    WP isa (scalar fr) s fun t => abiPreserved s t ∧ x2K.post s t := by
+theorem scalar_ok (s : State) (hp : x2K.pre s) :
+    WP isa scalar s fun t => abiPreserved s t ∧ x2K.post s t := by
   obtain ⟨hrd, hwr, -, hsp, d1, d2⟩ := hp
-  have g0 := linkState_gpr fr s (show Reg.x0 ≠ .x29 by decide)
-  have g1 := linkState_gpr fr s (show Reg.x1 ≠ .x29 by decide)
-  have h := scalarMain_ok (linkState fr s) (by rw [g0, g1]; cases fr <;> exact hwr) (linkState_sp fr hsp)
-    (by rw [g0]; exact linkState_below fr d1)
-  refine link_ok (R := fun m _ => stateX2At m (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
+  have g0 := inner_gpr (s := s) (show Reg.x0 ≠ .x29 by decide)
+  have g1 := inner_gpr (s := s) (show Reg.x1 ≠ .x29 by decide)
+  have h := scalarMain_ok (inner s) (by rw [g0, g1]; exact hwr) (inner_sp hsp)
+    (by rw [g0]; exact inner_below d1)
+  refine framed_ok48 (R := fun m _ => stateX2At m (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
     stateX2At m (s.gpr .x0) 1 = keccakF (stateX2At s.mem (s.gpr .x0) 1)) hsp
     (by rw [hrd, hwr]; simpa using ⟨d1, d2⟩) (h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩)
-  simp only [x2K, linkState_mem, g0] at hq
+  simp only [x2K, inner_mem, g0] at hq
   have e : ∀ k < 2, stateX2At m (s.gpr .x0) k = stateX2At u.mem (s.gpr .x0) k := fun k hk => by
     rw [← stateFrom_x2, ← stateFrom_x2]
     exact Scalar.stateFrom_congr fun i hi => by
@@ -206,9 +206,8 @@ theorem scalar_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hp : x2K.pre s) 
 theorem code_ok (sha3 : Impl.Sha3.AArch64.PairKernel) (s : State) (hp : x2K.pre s) :
     WP isa (code sha3) s fun t => abiPreserved s t ∧ x2K.post s t := by
   cases sha3
-  · exact scalar_ok .rust s hp
+  · exact scalar_ok s hp
   · exact vector_ok body_ok s hp
-  · exact scalar_ok .go s hp
 
 theorem code_taint (sha3 : Impl.Sha3.AArch64.PairKernel) :
     ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0, .x1]) (code sha3) h).isSome = true := by

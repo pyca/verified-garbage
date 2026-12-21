@@ -988,7 +988,7 @@ theorem last_ok (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr)
     pre := fun s => (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr ∧ 48 ≤ s.sp.toNat ∧
       ∀ r ∈ s.rd ++ s.wr, r.Disjoint ⟨s.sp - 48, 48⟩ }
   refine Proof.Sha3.AArch64.callVD (k := K) (rd := []) (wr := [lastR (W σ)])
-    (fun s h => Proof.Sha3.AArch64.Scalar.permute_state_ok .rust s h.1 h.2.1 h.2.2)
+    (fun s h => Proof.Sha3.AArch64.Scalar.permute_state_ok s h.1 h.2.1 h.2.2)
     ⟨?_, by change 48 ≤ v.sp.toNat; rw [vsp]; exact hp.sp_le, fun r hr => by
       rw [List.mem_singleton.mp hr]
       change (lastR (W σ)).Disjoint ⟨v.sp - 48, 48⟩

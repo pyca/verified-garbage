@@ -30,7 +30,7 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   pairSuffix := c.pairSuffix
   ntt := Arith.Neon.ntt
   rejNtt := Sample.rejNTTWith c
-  rej3 := Optimized.ResidentRej.rejNTT3 c.pairedSha3 c.frames
+  rej3 := Optimized.ResidentRej.rejNTT3 c.pairedSha3
   ball := Optimized.Ball.codeWith c
   normLt := Round.normLt
   bitUnpack := Pack.bitUnpack

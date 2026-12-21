@@ -661,17 +661,17 @@ structure Streams (p : Params) (σ : State) (r b : Nat) (s : State) : Prop where
   fed : Fed p σ r s
   raw : ∀j<3,bytesAt s.mem (pa s (sc (oR4 p+680*j))) (136*b)=H (seedS (rho'Of p σ) (r+j)) (136*b)
 
-theorem streams_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hstk : 64 ≤ S) (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) :
-    Piece p S (Fed p · r) (Streams p · r b) (callAt (Impl.MlDsa.AArch64.Optimized.MaskThree.name sha3) (Impl.MlDsa.AArch64.Optimized.MaskThree.code sha3 fr)
+theorem streams_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hstk : 64 ≤ S) (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (sha3 : Bool) :
+    Piece p S (Fed p · r) (Streams p · r b) (callAt (Impl.MlDsa.AArch64.Optimized.MaskThree.name sha3) (Impl.MlDsa.AArch64.Optimized.MaskThree.code sha3)
       (MaskThree.callArgs 1408 2048 (oR4 p) 2736 b)) := by
   have hkl:=hF.kl; have hl:=hF.l; have hk:=hF.k; have hsc:=kg_eq p
   have b1 : 1≤b := by omega_using [hb]
   have b5 : b≤5 := by omega_using [hb]
   have hc : MaskThree.callChk kgR (kgW p) 1408 2048 (oR4 p) 2736=true := by layd
-  refine ⟨fun σ s hp h => ?_,rel_of (MaskThree.call_tr (Q := fun x y => Lay S kgR (kgW p) x ∧ Lay S kgR (kgW p) y ∧ x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp) hc sha3 fr (by omega) b1 b5 fun _ _ h => h)
+  refine ⟨fun σ s hp h => ?_,rel_of (MaskThree.call_tr (Q := fun x y => Lay S kgR (kgW p) x ∧ Lay S kgR (kgW p) y ∧ x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp) hc sha3 (by omega) b1 b5 fun _ _ h => h)
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ?_⟩
   · have L:=h.ks.k1.kc.lay hF hp
-    refine WP.mono (MaskThree.call_ok L hc sha3 fr (by omega) b1 b5) fun u ⟨P,h2,h3,_,h24⟩ =>
+    refine WP.mono (MaskThree.call_ok L hc sha3 (by omega) b1 b5) fun u ⟨P,h2,h3,_,h24⟩ =>
       ⟨⟨h.ks.keep hF hp P (by unfold k1Chk kcChk; layd) (fun k hk=>by layd) (fun k hk=>by layd) h24,
         h.sd.keep L P (by unfold tailChk; layd) (by unfold rhoChk; layd),fun j hj => (L.keepBytes P (by layd)).trans (h.nr j hj)⟩,
         fun j hj => ?_⟩
@@ -783,7 +783,7 @@ theorem Parsed.ok {p : Params} {σ s : State} {r b : Nat} (h : Parsed p σ r b s
 
 theorem try_piece {p : Params} (hF : PFacts p) {S r b : Nat} (hstk : 64 ≤ S) (hr : r+3≤p.ℓ+p.k) (hb : b=2∨b=4) (c : Impl.Sha3.AArch64.Callee) :
     Piece p S (Fed p · r) (Parsed p · r b) (secretTry c p r b) :=
-  (streams_piece hF hstk hr hb c.pairedSha3 c.frames).seq (parsed_piece hF hr hb)
+  (streams_piece hF hstk hr hb c.pairedSha3).seq (parsed_piece hF hr hb)
 
 theorem retry_piece {p : Params} (hF : PFacts p) {S r : Nat} (hstk : 64 ≤ S) (hr : r+3≤p.ℓ+p.k) (c : Impl.Sha3.AArch64.Callee) :
     Piece p S (Parsed p · r 2) (Grouped p · r) (.ite (.zero .x .x0) (secretTry c p r 4) (.block [])) := by

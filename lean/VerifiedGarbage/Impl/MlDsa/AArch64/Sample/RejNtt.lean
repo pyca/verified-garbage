@@ -27,7 +27,7 @@ namespace VG.Impl.MlDsa.AArch64.Sample
 
 open VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov)
-open VG.Impl.Sha3.AArch64 (link)
+open VG.Impl.Frame.AArch64 (framed)
 
 /-- The value of the 3 bytes at `x2` in `x11`. -/
 def rnChunk : List Instr :=
@@ -55,6 +55,6 @@ def rejNTTMain (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   .seq (.block (pro .x2 .x1 (.movz .x .x27 0 0) (.movz .x .x4 34 0)))
     (.seq (spongeWith c 168 1008) (.seq zeroPoly (.seq rnLoop (.block (retZ ++ epi)))))
 
-def rejNTTWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := link c.frames (rejNTTMain c)
+def rejNTTWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := framed (rejNTTMain c)
 
 end VG.Impl.MlDsa.AArch64.Sample

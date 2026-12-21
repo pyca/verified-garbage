@@ -23,6 +23,13 @@ open VG.AArch64
 def framed (c : Prog isa) : Prog isa :=
   .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16)
 
+/-- `c`, which keeps data in a frame of its own, with its frame record; two of
+them for Go's functions, whose frames have 16 bytes more (`toGo`,
+`Impl/Frame/AArch64/Go.lean`). -/
+def framedData (frames : Frames) (c : Prog isa) : Prog isa := match frames with
+  | .rust => framed c
+  | .go => framed (framed c)
+
 /-- `c`, in the frame Go's assembler writes for a function whose `TEXT` declares
 none (`$0-0`, without `NOFRAME`; "Go's frames" at `push` in
 `TCB/AArch64/Isa.lean`): `str x30, [sp, #-16]!`, `stur x29, [sp, #-8]`,

@@ -51,7 +51,7 @@ def secretPack (η : Nat) : String := if η=2 then "vg_mldsa_eta2_pack3" else "v
 
 /-- Polynomials `r` to `r + 2`, from `n` blocks of each stream. -/
 def secretTry (c : Impl.Sha3.AArch64.Callee) (p : Params) (r n : Nat) : Prog isa :=
-  .seq (callAt (MaskThree.name c.pairedSha3) (MaskThree.code c.pairedSha3 c.frames)
+  .seq (callAt (MaskThree.name c.pairedSha3) (MaskThree.code c.pairedSha3)
       [(.x0,.ptr (sc 1408)),(.x1,.ptr (sc 2048)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc 2736)),(.x4,.imm n)])
     (callAt secretParse EtaParse.code
       [(.x0,.ptr (sc (oR4 p))),(.x1,.ptr (sP p r)),(.x2,.ptr (sc 2736)),(.x3,.imm (n*136/16)),(.x4,.imm (p.η-2))])

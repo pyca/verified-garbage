@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Impl.Sha3.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
-public import VerifiedGarbage.Impl.Frame.AArch64.Frames
 
 @[expose] public section
 
@@ -32,12 +31,6 @@ structure Callee where
   registers along with each pair: the vector instructions leave those cores'
   integer units idle. -/
   threeStates : Bool := false
-  /-- Whose stack frames the functions that call it keep: Go's differ
-  (`Stream.linkFrame`). -/
-  frames : Impl.Frame.AArch64.Frames := .rust
-
-/-- The permutation, for Go's functions. -/
-def Callee.forGo (c : Callee) : Callee := { c with frames := .go }
 
 /-- The suffix of the functions that call the paired-state kernels alone. -/
 def Callee.pairSuffix (c : Callee) : String := if c.pairedSha3 then "_sha3" else ""

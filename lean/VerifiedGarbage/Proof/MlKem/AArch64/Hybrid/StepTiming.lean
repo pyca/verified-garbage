@@ -303,7 +303,6 @@ theorem plainStep_relCT {σ₁ σ₂ : State} (sp : σ₁.sp = σ₂.sp)
   cases sha3
   · exact rel_vtaint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
   · exact rel_taint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
-  · exact rel_vtaint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
 
 theorem sstep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {init₁ init₂ s₁ s₂ : State}
     {p e st : Addr} {E₁ E₂ : List Byte} {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {j m k : Nat} (hk : k < 3)

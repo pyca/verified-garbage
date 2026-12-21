@@ -116,15 +116,14 @@ def scalarMain : Prog isa :=
   (.seq callCore (.block (([.umov .x .x16 .v31 0] : List Instr) ++ store .x16 8 0 ++ restore)))))))
 
 /-- One state after another. -/
-def scalar (fr : Impl.Frame.AArch64.Frames := .rust) : Prog isa := link fr scalarMain
+def scalar : Prog isa := Impl.Frame.AArch64.framed scalarMain
 
 def code (sha3 : PairKernel) : Prog isa := match sha3 with
   | .general => scalar
   | .simd => vector
-  | .generalGo => scalar .go
 
 def name (sha3 : PairKernel) : String := match sha3 with
   | .simd => "vg_keccak_f1600_x3_sha3"
-  | _ => "vg_keccak_f1600_x3"
+  | .general => "vg_keccak_f1600_x3"
 
 end VG.Impl.Sha3.AArch64.Hybrid.X3

@@ -65,7 +65,7 @@ func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek or m (distinct Go
 //     objects never do).
-//   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -106,7 +106,7 @@ func vgMLKEM768EncapsX2Sha3(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[108
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek, h or m (distinct Go
 //     objects never do).
-//   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -149,7 +149,7 @@ func vgMLKEM768EncapsHX2Sha3(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]
 //     zero.
 //   - ek, dk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
-//   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
+//   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -193,7 +193,7 @@ func vgMLKEM768KeygenMatrixX2Sha3(seed *[64]byte, ek *[1184]byte, dk *[7016]byte
 //     zero.
 //   - key and scratch must not overlap each other, dk or ct (distinct Go
 //     objects never do).
-//   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
+//   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -231,7 +231,7 @@ func vgMLKEM768DecapsMatrixX2Sha3(dk *[7016]byte, ct *[1088]byte, key *[32]byte,
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek or m (distinct Go
 //     objects never do).
-//   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -272,7 +272,7 @@ func vgMLKEM1024EncapsX2Sha3(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[15
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek, h or m (distinct Go
 //     objects never do).
-//   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -315,7 +315,7 @@ func vgMLKEM1024EncapsHX2Sha3(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32
 //     zero.
 //   - ek, dk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
-//   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
+//   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -359,7 +359,7 @@ func vgMLKEM1024KeygenMatrixX2Sha3(seed *[64]byte, ek *[1568]byte, dk *[11368]by
 //     zero.
 //   - key and scratch must not overlap each other, dk or ct (distinct Go
 //     objects never do).
-//   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
+//   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //   - The CPU must support the sha3 CPU feature.
@@ -397,7 +397,7 @@ func vgMLKEM1024DecapsMatrixX2Sha3(dk *[11368]byte, ct *[1568]byte, key *[32]byt
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek or m (distinct Go
 //     objects never do).
-//   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //
@@ -437,7 +437,7 @@ func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek, h or m (distinct Go
 //     objects never do).
-//   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //
@@ -479,7 +479,7 @@ func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, 
 //     zero.
 //   - ek, dk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
-//   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
+//   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //
@@ -522,7 +522,7 @@ func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scra
 //     zero.
 //   - key and scratch must not overlap each other, dk or ct (distinct Go
 //     objects never do).
-//   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
+//   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //
@@ -559,7 +559,7 @@ func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scrat
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek or m (distinct Go
 //     objects never do).
-//   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //
@@ -599,7 +599,7 @@ func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byt
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek, h or m (distinct Go
 //     objects never do).
-//   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 //
@@ -641,7 +641,7 @@ func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte,
 //     zero.
 //   - ek, dk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
-//   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
+//   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //
@@ -684,7 +684,7 @@ func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, sc
 //     zero.
 //   - key and scratch must not overlap each other, dk or ct (distinct Go
 //     objects never do).
-//   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
+//   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //
@@ -767,7 +767,7 @@ func MLKEM768CheckEkAuto(ek *[1184]byte) uint32 {
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek or m (distinct Go
 //     objects never do).
-//   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
@@ -814,7 +814,7 @@ func MLKEM768EncapsAuto(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]by
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek, h or m (distinct Go
 //     objects never do).
-//   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) uint32 {
@@ -863,7 +863,7 @@ func MLKEM768EncapsHAuto(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte
 //     zero.
 //   - ek, dk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
-//   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
+//   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) uint32 {
@@ -913,7 +913,7 @@ func MLKEM768KeygenMatrixAuto(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, sc
 //     zero.
 //   - key and scratch must not overlap each other, dk or ct (distinct Go
 //     objects never do).
-//   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
+//   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) uint32 {
@@ -957,7 +957,7 @@ func MLKEM768DecapsMatrixAuto(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scr
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek or m (distinct Go
 //     objects never do).
-//   - None of ek, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
@@ -1004,7 +1004,7 @@ func MLKEM1024EncapsAuto(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]b
 //     zero.
 //   - key, ct and scratch must not overlap each other, ek, h or m (distinct Go
 //     objects never do).
-//   - None of ek, h, m, key, ct and scratch may overlap the 192 bytes of stack
+//   - None of ek, h, m, key, ct and scratch may overlap the 336 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
 func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) uint32 {
@@ -1053,7 +1053,7 @@ func MLKEM1024EncapsHAuto(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byt
 //     zero.
 //   - ek, dk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
-//   - None of seed, ek, dk and scratch may overlap the 192 bytes of stack below
+//   - None of seed, ek, dk and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) uint32 {
@@ -1103,7 +1103,7 @@ func MLKEM1024KeygenMatrixAuto(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, 
 //     zero.
 //   - key and scratch must not overlap each other, dk or ct (distinct Go
 //     objects never do).
-//   - None of dk, ct, key and scratch may overlap the 192 bytes of stack below
+//   - None of dk, ct, key and scratch may overlap the 336 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 func MLKEM1024DecapsMatrixAuto(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) uint32 {

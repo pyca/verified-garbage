@@ -24,7 +24,7 @@ permutation's working space (at 600) and the caller's registers (at 736).
 namespace VG.Impl.MlDsa.AArch64.Optimized.MaskThree
 open VG VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov)
-open VG.Impl.Sha3.AArch64 (link)
+open VG.Impl.Frame.AArch64 (framed)
 
 def saved : List Reg := [.x19,.x20,.x21,.x22,.x23]
 
@@ -74,7 +74,7 @@ def name (sha3 : Bool) : String := if sha3 then "vg_mldsa_mask3_sha3" else "vg_m
 /-- The function's code, but for its frame record. -/
 def main (sha3 : Sha3.AArch64.PairKernel) : Prog isa := .seq (.block start) (.seq (.loop (step sha3) (.nonzero .x .x23)) (.block epi))
 
-def code (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Prog isa := link fr (main (.of sha3 fr))
+def code (sha3 : Bool) : Prog isa := framed (main sha3)
 
 /-! ## The message of the third state, from a seed -/
 

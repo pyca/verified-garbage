@@ -92,11 +92,6 @@ theorem lastPrep_ct {sb ss a k bo N₀ : Nat} (hss : ss < 4096) (hbo : 4096 ≤ 
     exact Paired.vct_eraseOff_eq [.x27] (lastPrep_erase (sha3 := .general) hss hbo) h
   · apply ct_eraseOff_eq [.x27] (d := Code.eraseOff (lastPrep .simd 0 0 0 1 4096 0)) (lastPrep_erase (sha3 := .simd) hss hbo)
     taint_decide
-  · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
-    obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
-        (Code.eraseOff (lastPrep .generalGo 0 0 0 1 4096 0)) hc).isSome = true := by
-      taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
-    exact Paired.vct_eraseOff_eq [.x27] (lastPrep_erase (sha3 := .generalGo) hss hbo) h
 
 /-- After `lastPrep`: what the rejection needs. -/
 structure LastPreparedP (w16 : Bool) (B : Nat → Byte) (p out table : Addr) (s t : State) : Prop where

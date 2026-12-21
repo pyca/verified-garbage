@@ -33,8 +33,6 @@ open VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 /-- The code of the polynomial primitives that signing calls. -/
 structure Prims where
   suffix : String := ""
-  /-- Whether the code is Go's (`Sha3.AArch64.Callee.frames`). -/
-  frames : Impl.Frame.AArch64.Frames := .rust
   /-- The suffix of `rej3`, which calls only the paired-state kernels. -/
   pairSuffix : String := ""
   ntt : Prog isa

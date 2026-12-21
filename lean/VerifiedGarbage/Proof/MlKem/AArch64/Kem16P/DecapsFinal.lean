@@ -999,14 +999,12 @@ theorem matrixPJ768_depth :
   cases sha3
   · decide +kernel
   · decide +kernel
-  · decide +kernel
 
 theorem matrixPJ1024_depth :
     (Impl.MlKem.AArch64.Kem16P.matrixP sha3 Impl.MlKem1024.AArch64.lay1024
       (Impl.MlKem.AArch64.Kem16.jSrc Impl.MlKem1024.AArch64.lay1024)
       (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8 := by
   cases sha3
-  · decide +kernel
   · decide +kernel
   · decide +kernel
 

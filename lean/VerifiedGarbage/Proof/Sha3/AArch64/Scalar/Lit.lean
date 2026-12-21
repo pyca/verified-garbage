@@ -15,7 +15,5 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 namespace VG.Impl.Sha3.AArch64.Scalar
 materialize_code core
 materialize_code permuteLink := permute
-materialize_code permuteGo := permute .go
 materialize_code absorbLink := absorbBlocks
-materialize_code absorbGo := absorbBlocks .go
 end VG.Impl.Sha3.AArch64.Scalar

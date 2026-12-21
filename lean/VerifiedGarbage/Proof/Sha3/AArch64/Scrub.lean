@@ -70,25 +70,11 @@ whole blocks if it has one. -/
 
 /-- A permutation that does nothing: a function's code with it has the
 function's own instructions only. -/
-def stub (fr : Impl.Frame.AArch64.Frames := .rust) : Impl.Sha3.AArch64.Callee :=
-  { name := "", code := .block [], suffix := "", clear := ⟨[], [], []⟩, blocks := some ("", .block []), frames := fr }
-
-/-- What the cleanup needs of the instructions of a `linkFrame`. -/
-private noncomputable def linkAll (p : Instr → Bool) (fr : Impl.Frame.AArch64.Frames) : Bool :=
-  sideAll p (Impl.Sha3.AArch64.Stream.linkFrame fr (.block []))
-
-private theorem linkFrame_all (p : Instr → Bool) (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) :
-    sideAll p (Impl.Sha3.AArch64.Stream.linkFrame fr c) = (linkAll p fr && sideAll p c) := by
-  cases fr with
-  | rust => simp only [linkAll, Impl.Sha3.AArch64.Stream.linkFrame, sideAll_framed]; rfl
-  | go =>
-    simp [linkAll, Impl.Sha3.AArch64.Stream.linkFrame, Impl.StackScratch.AArch64.saving, sideAll, Code.allInstrs,
-      Bool.and_assoc, Bool.and_comm, Bool.and_left_comm]
-
-private theorem stub_frames (fr : Impl.Frame.AArch64.Frames) : (stub fr).frames = fr := rfl
+def stub : Impl.Sha3.AArch64.Callee :=
+  { name := "", code := .block [], suffix := "", clear := ⟨[], [], []⟩, blocks := some ("", .block []) }
 
 private theorem tryBlocks_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.tryBlocks (stub c.frames)) = true)
+    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.tryBlocks stub) = true)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll p code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.tryBlocks c) = true := by
   rcases h : c.blocks with _ | ⟨n, code⟩
@@ -97,11 +83,11 @@ private theorem tryBlocks_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee
     simp only [h0, ho n code h, and_self]
 
 private theorem absorb_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (rate : Nat)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.absorb (stub c.frames) rate) = true) (hc : sideAll p c.code = true)
+    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.absorb stub rate) = true) (hc : sideAll p c.code = true)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll p code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.absorb c rate) = true := by
   simp only [Impl.Sha3.AArch64.Instances.absorb, Impl.Sha3.AArch64.Instances.update,
-    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.absorbWith, linkFrame_all, stub_frames,
+    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.absorbWith, sideAll_framed,
     Impl.Sha3.AArch64.Stream.absorbMainWith,
     Impl.Sha3.AArch64.Stream.absorbBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, sideAll,
     Bool.and_eq_true] at h0 ⊢
@@ -109,28 +95,28 @@ private theorem absorb_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (
   simp only [h0, hc, ht, and_self]
 
 private theorem finalize_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (rate len : Nat)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.finalize (stub c.frames) rate len) = true) (hc : sideAll p c.code = true) :
+    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.finalize stub rate len) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.finalize c rate len) = true := by
   simp only [Impl.Sha3.AArch64.Instances.finalize, Impl.Sha3.AArch64.Instances.finBody,
-    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.padWith, linkFrame_all,
+    Impl.StackScratch.AArch64.withStackScratch, Impl.Sha3.AArch64.Stream.padWith, sideAll_framed,
     Impl.Sha3.AArch64.Stream.padMainWith, Impl.Sha3.AArch64.Stream.squeezeWith,
     Impl.Sha3.AArch64.Stream.squeezeMainWith, Impl.Sha3.AArch64.Stream.squeezeBodyWith,
     Impl.Sha3.AArch64.Stream.permuteAtWith, stub, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
 private theorem xofFinalize_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (rate : Nat)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.xofFinalize (stub c.frames) rate) = true) (hc : sideAll p c.code = true) :
+    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.xofFinalize stub rate) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.xofFinalize c rate) = true := by
   simp only [Impl.Sha3.AArch64.Instances.xofFinalize, Impl.StackScratch.AArch64.withStackScratch,
-    Impl.Sha3.AArch64.Stream.padWith, linkFrame_all, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
+    Impl.Sha3.AArch64.Stream.padWith, sideAll_framed, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
 private theorem xofSqueeze_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee) (rate : Nat)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.xofSqueeze (stub c.frames) rate) = true) (hc : sideAll p c.code = true) :
+    (h0 : sideAll p (Impl.Sha3.AArch64.Instances.xofSqueeze stub rate) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Instances.xofSqueeze c rate) = true := by
   simp only [Impl.Sha3.AArch64.Instances.xofSqueeze, Impl.StackScratch.AArch64.withStackScratch,
-    Impl.Sha3.AArch64.Stream.squeezeWith, linkFrame_all, Impl.Sha3.AArch64.Stream.squeezeMainWith,
+    Impl.Sha3.AArch64.Stream.squeezeWith, sideAll_framed, Impl.Sha3.AArch64.Stream.squeezeMainWith,
     Impl.Sha3.AArch64.Stream.squeezeBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, stub,
     sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
@@ -138,27 +124,27 @@ private theorem xofSqueeze_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Calle
 /-! The functions' own instructions write only the registers `Impl/` states
 (`Impl.Sha3.AArch64.Fn.updateOwn`, `Impl.Sha3.AArch64.Fn.finalizeOwn`, `Impl.Sha3.AArch64.Fn.xofFinalizeOwn`), at any rate. -/
 
-private theorem absorb_own (fr : Impl.Frame.AArch64.Frames) (rate : Nat) :
-    calleeSide (Impl.Sha3.AArch64.Instances.absorb (stub fr) rate) Impl.Sha3.AArch64.Fn.updateOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem absorb_own (rate : Nat) :
+    calleeSide (Impl.Sha3.AArch64.Instances.absorb stub rate) Impl.Sha3.AArch64.Fn.updateOwn = true := by
+  kernel_rfl
 
-private theorem finalize_own (fr : Impl.Frame.AArch64.Frames) (rate len : Nat) :
-    calleeSide (Impl.Sha3.AArch64.Instances.finalize (stub fr) rate len) Impl.Sha3.AArch64.Fn.finalizeOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem finalize_own (rate len : Nat) :
+    calleeSide (Impl.Sha3.AArch64.Instances.finalize stub rate len) Impl.Sha3.AArch64.Fn.finalizeOwn = true := by
+  kernel_rfl
 
-private theorem xofFinalize_own (fr : Impl.Frame.AArch64.Frames) (rate : Nat) :
-    calleeSide (Impl.Sha3.AArch64.Instances.xofFinalize (stub fr) rate) Impl.Sha3.AArch64.Fn.xofFinalizeOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem xofFinalize_own (rate : Nat) :
+    calleeSide (Impl.Sha3.AArch64.Instances.xofFinalize stub rate) Impl.Sha3.AArch64.Fn.xofFinalizeOwn = true := by
+  kernel_rfl
 
-private theorem xofSqueeze_own (fr : Impl.Frame.AArch64.Frames) (rate : Nat) :
-    calleeSide (Impl.Sha3.AArch64.Instances.xofSqueeze (stub fr) rate) Impl.Sha3.AArch64.Fn.finalizeOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem xofSqueeze_own (rate : Nat) :
+    calleeSide (Impl.Sha3.AArch64.Instances.xofSqueeze stub rate) Impl.Sha3.AArch64.Fn.finalizeOwn = true := by
+  kernel_rfl
 
 theorem update_side (v : Permutation) (rate : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.absorb v.callee rate) 704 64
       (Impl.Sha3.AArch64.Fn.updateOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
-    (absorb_all v.callee rate (sideAll_union_left (absorb_own _ rate)) (sideAll_union_right v.scrub)
+    (absorb_all v.callee rate (sideAll_union_left (absorb_own rate)) (sideAll_union_right v.scrub)
       fun n code h => sideAll_union_right (v.blocksScrub n code h)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.absorb, Impl.Sha3.AArch64.Instances.update,
     Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
@@ -168,7 +154,7 @@ theorem finalize_side (v : Permutation) (rate len : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.finalize v.callee rate len) 736 0
       (Impl.Sha3.AArch64.Fn.finalizeOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
-    (finalize_all v.callee rate len (sideAll_union_left (finalize_own _ rate len))
+    (finalize_all v.callee rate len (sideAll_union_left (finalize_own rate len))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.finalize, Impl.Sha3.AArch64.Instances.finBody,
     Impl.StackScratch.AArch64.withStackScratch, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.max_zero, Nat.reduceDiv]
@@ -178,7 +164,7 @@ theorem xofFinalize_side (v : Permutation) (rate : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.xofFinalize v.callee rate) 704 0
       (Impl.Sha3.AArch64.Fn.xofFinalizeOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
-    (xofFinalize_all v.callee rate (sideAll_union_left (xofFinalize_own _ rate))
+    (xofFinalize_all v.callee rate (sideAll_union_left (xofFinalize_own rate))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.xofFinalize, Impl.StackScratch.AArch64.withStackScratch,
     Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
@@ -188,7 +174,7 @@ theorem xofSqueeze_side (v : Permutation) (rate : Nat) :
     scrubSide (Impl.Sha3.AArch64.Instances.xofSqueeze v.callee rate) 704 64
       (Impl.Sha3.AArch64.Fn.finalizeOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
-    (xofSqueeze_all v.callee rate (sideAll_union_left (xofSqueeze_own _ rate))
+    (xofSqueeze_all v.callee rate (sideAll_union_left (xofSqueeze_own rate))
       (sideAll_union_right v.scrub)) (by decide)
   simp only [Impl.Sha3.AArch64.Instances.xofSqueeze, Impl.StackScratch.AArch64.withStackScratch,
     Code.aarch64Depth, Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
@@ -203,48 +189,48 @@ only registers of `update`'s, `xofFinalize`'s and `finalize`'s, which `own` is
 to include, and `v`'s own proof. -/
 
 private theorem absorbWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.absorbWith (stub c.frames)) = true) (hc : sideAll p c.code = true)
+    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.absorbWith stub) = true) (hc : sideAll p c.code = true)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll p code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.absorbWith c) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.absorbWith, linkFrame_all, stub_frames, Impl.Sha3.AArch64.Stream.absorbMainWith,
+  simp only [Impl.Sha3.AArch64.Stream.absorbWith, sideAll_framed, Impl.Sha3.AArch64.Stream.absorbMainWith,
     Impl.Sha3.AArch64.Stream.absorbBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, sideAll,
     Bool.and_eq_true] at h0 ⊢
   have ht := tryBlocks_all c (by simp only [h0]) ho
   simp only [h0, hc, ht, and_self]
 
 private theorem padWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.padWith (stub c.frames)) = true) (hc : sideAll p c.code = true) :
+    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.padWith stub) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.padWith c) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.padWith, linkFrame_all, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
+  simp only [Impl.Sha3.AArch64.Stream.padWith, sideAll_framed, Impl.Sha3.AArch64.Stream.padMainWith, stub, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
 private theorem squeezeWith_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
-    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith (stub c.frames)) = true) (hc : sideAll p c.code = true) :
+    (h0 : sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith stub) = true) (hc : sideAll p c.code = true) :
     sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith c) = true := by
-  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, linkFrame_all, Impl.Sha3.AArch64.Stream.squeezeMainWith,
+  simp only [Impl.Sha3.AArch64.Stream.squeezeWith, sideAll_framed, Impl.Sha3.AArch64.Stream.squeezeMainWith,
     Impl.Sha3.AArch64.Stream.squeezeBodyWith, Impl.Sha3.AArch64.Stream.permuteAtWith, stub, sideAll,
     Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
-private theorem absorbWith_own (fr : Impl.Frame.AArch64.Frames) :
-    calleeSide (Impl.Sha3.AArch64.Stream.absorbWith (stub fr)) Impl.Sha3.AArch64.Fn.updateOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem absorbWith_own :
+    calleeSide (Impl.Sha3.AArch64.Stream.absorbWith stub) Impl.Sha3.AArch64.Fn.updateOwn = true := by
+  kernel_rfl
 
-private theorem padWith_own (fr : Impl.Frame.AArch64.Frames) :
-    calleeSide (Impl.Sha3.AArch64.Stream.padWith (stub fr)) Impl.Sha3.AArch64.Fn.xofFinalizeOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem padWith_own :
+    calleeSide (Impl.Sha3.AArch64.Stream.padWith stub) Impl.Sha3.AArch64.Fn.xofFinalizeOwn = true := by
+  kernel_rfl
 
-private theorem squeezeWith_own (fr : Impl.Frame.AArch64.Frames) :
-    calleeSide (Impl.Sha3.AArch64.Stream.squeezeWith (stub fr)) Impl.Sha3.AArch64.Fn.finalizeOwn = true := by
-  cases fr <;> kernel_rfl
+private theorem squeezeWith_own :
+    calleeSide (Impl.Sha3.AArch64.Stream.squeezeWith stub) Impl.Sha3.AArch64.Fn.finalizeOwn = true := by
+  kernel_rfl
 
 theorem absorbWith_side (v : Permutation) {own : Impl.Scrub.AArch64.Clear}
     (hs : (Impl.Sha3.AArch64.Fn.updateOwn.gprs.all own.gprs.contains &&
       Impl.Sha3.AArch64.Fn.updateOwn.vecs.all own.vecs.contains &&
       Impl.Sha3.AArch64.Fn.updateOwn.his.all own.his.contains) = true) :
     calleeSide (Impl.Sha3.AArch64.Stream.absorbWith v.callee) (own.union v.callee.clear) = true :=
-  absorbWith_all v.callee (calleeSide_union_mono hs (sideAll_union_left (absorbWith_own _)))
+  absorbWith_all v.callee (calleeSide_union_mono hs (sideAll_union_left (absorbWith_own)))
     (sideAll_union_right v.scrub) fun n code h => sideAll_union_right (v.blocksScrub n code h)
 
 theorem padWith_side (v : Permutation) {own : Impl.Scrub.AArch64.Clear}
@@ -252,7 +238,7 @@ theorem padWith_side (v : Permutation) {own : Impl.Scrub.AArch64.Clear}
       Impl.Sha3.AArch64.Fn.xofFinalizeOwn.vecs.all own.vecs.contains &&
       Impl.Sha3.AArch64.Fn.xofFinalizeOwn.his.all own.his.contains) = true) :
     calleeSide (Impl.Sha3.AArch64.Stream.padWith v.callee) (own.union v.callee.clear) = true :=
-  padWith_all v.callee (calleeSide_union_mono hs (sideAll_union_left (padWith_own _)))
+  padWith_all v.callee (calleeSide_union_mono hs (sideAll_union_left (padWith_own)))
     (sideAll_union_right v.scrub)
 
 theorem squeezeWith_side (v : Permutation) {own : Impl.Scrub.AArch64.Clear}
@@ -260,7 +246,7 @@ theorem squeezeWith_side (v : Permutation) {own : Impl.Scrub.AArch64.Clear}
       Impl.Sha3.AArch64.Fn.finalizeOwn.vecs.all own.vecs.contains &&
       Impl.Sha3.AArch64.Fn.finalizeOwn.his.all own.his.contains) = true) :
     calleeSide (Impl.Sha3.AArch64.Stream.squeezeWith v.callee) (own.union v.callee.clear) = true :=
-  squeezeWith_all v.callee (calleeSide_union_mono hs (sideAll_union_left (squeezeWith_own _)))
+  squeezeWith_all v.callee (calleeSide_union_mono hs (sideAll_union_left (squeezeWith_own)))
     (sideAll_union_right v.scrub)
 
 end VG.Proof.Sha3.AArch64.Scrub

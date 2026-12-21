@@ -23,8 +23,7 @@ namespace VG.Impl.MlDsa.AArch64.Deterministic
 
 open VG.AArch64
 open VG.Spec.MlDsa (Params)
-open VG.Impl.Scrub.AArch64 (scrubAllC Clear)
-open VG.Impl.MlDsa.AArch64.Fn (signMessageEntry)
+open VG.Impl.MlDsa.AArch64.Fn (emitted signMessageEntry)
 
 /-- `scratch` to `x7`, `sig` to `x6`, and the address of the 32 zero bytes
 to `x5`. -/
@@ -34,8 +33,8 @@ def setup : List Instr :=
 /-- `vg_<module>_sign_message_deterministic`, or
 `vg_<module>_sign_message_prepared_deterministic`: `setup`, then
 `Fn.signMessage`'s entry and call of its core. -/
-def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC (if c.frames = .go then 144 else 224) 32 Clear.all
-    (.seq (.block setup) (signMessageEntry c p module prepared))
+def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) (frames : Impl.Frame.AArch64.Frames := .rust) :
+    Prog isa :=
+  emitted frames 224 (.seq (.block setup) (signMessageEntry frames c p module prepared))
 
 end VG.Impl.MlDsa.AArch64.Deterministic

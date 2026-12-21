@@ -185,7 +185,7 @@ def pkTrSat (p : Params) : State where
   rd := [⟨0x1000, p.pkLen⟩]
   wr := [⟨0x4000, 64⟩, ⟨0x10000, scratchWords p * 8⟩]
 
-theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {W : Nat} (hW : W ≤ 80) :
+theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {W : Nat} (hW : W ≤ 128) :
     (Spec.MlDsa.pkTrContract p AArch64.abi W).pre (pkTrSat p) := by
   refine FrameAbi.abi.preMono (Nat.le_of_ble_eq_true rfl) hW ?_
   rcases hp with rfl | rfl | rfl

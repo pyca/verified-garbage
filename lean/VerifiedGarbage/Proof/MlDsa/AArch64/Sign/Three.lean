@@ -80,19 +80,19 @@ theorem permuteChk_ok {p : Params} (hp : Ok3 p) : permuteChk p=true := by
 abbrev permuteWrites (p : Params) : List (Ptr × Nat) := [(sc (oR4 p),2040),(sc oPS,776)]
 
 /-- What the streams of the two seeds and of the message give. -/
-theorem permute_ok {P : Prims} {p : Params} {S : Nat} {s : State} (hstk : 64 ≤ S) (hp : Ok3 p) (L : Lay S (sgR p) (sgW p) s) :
-    WP isa (permute P p) s fun u => PPostB S s u (permuteWrites p) ∧
+theorem permute_ok {p : Params} {S : Nat} {s : State} (hstk : 64 ≤ S) (hp : Ok3 p) (L : Lay S (sgR p) (sgW p) s) :
+    WP isa (permute p) s fun u => PPostB S s u (permuteWrites p) ∧
       (∀j<2,bytesAt u.mem (pa u (sc (oR4 p+680*j))) (zLen p)=H (bytesAt s.mem (pa s (sc (oMP+66*j))) 66) (zLen p)) ∧
       MaskThree.Blocks u.mem (pa u (sc (oR4 p+1360))) 5 (VG.Proof.Sha3.absorbN 136 (bytesAt s.mem (pa s (sc oMG)) 680)) ∧
       stateAt u.mem (pa u (sc (oPS+400)))=Spec.Sha3.absorb 136 (bytesAt s.mem (pa s (sc oMG)) 680) := by
-  refine WP.mono (MaskThree.call_ok L (permuteChk_ok hp) true P.frames (n := 5) (by omega) (by decide) (by decide)) fun u ⟨hu,h2,hb,ht,_⟩ =>
+  refine WP.mono (MaskThree.call_ok L (permuteChk_ok hp) true (n := 5) (by omega) (by decide) (by decide)) fun u ⟨hu,h2,hb,ht,_⟩ =>
     ⟨hu,fun j hj => ?_,hb,?_⟩
   · exact ResidentMask.stream_bytes (b := 5) (by rcases hp with rfl|rfl|rfl <;> decide) (VG.Proof.Sha3.bytesAt_length _ _ _) (h2 j hj)
   · rw [ht,VG.Proof.Sha3.absorb_eq,VG.Proof.Sha3.bytesAt_length]
 
-theorem permute_tr {P : Prims} {p : Params} {S : Nat} (hstk : 64 ≤ S) (hp : Ok3 p) :
-    RelCT isa (LRel S (sgR p) (sgW p)) (permute P p) fun _ _ => True :=
-  MaskThree.call_tr (permuteChk_ok hp) true P.frames (by omega) (by decide) (by decide) fun _ _ R => ⟨R.lx,R.ly,R.regs .x26 (by decide),R.sp⟩
+theorem permute_tr {p : Params} {S : Nat} (hstk : 64 ≤ S) (hp : Ok3 p) :
+    RelCT isa (LRel S (sgR p) (sgW p)) (permute p) fun _ _ => True :=
+  MaskThree.call_tr (permuteChk_ok hp) true (by omega) (by decide) (by decide) fun _ _ R => ⟨R.lx,R.ly,R.regs .x26 (by decide),R.sp⟩
 
 /-! ## Two seeds -/
 
@@ -233,10 +233,10 @@ theorem thirdSeedR_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} {t r x 
   · exact (h.l.st.lay.keepBytes hu k0).trans (hs 0 hj)
   · exact (h.l.st.lay.keepBytes hu k1).trans (hs 1 hj)
 
-theorem permute3_ok {P : Prims} {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat} (hr : r+2≤p.ℓ)
+theorem permute3_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t r : Nat} (hr : r+2≤p.ℓ)
     (h : PositiveICm p S σ t r s) (hs : Seeds (rppOf p σ) (p.ℓ*t+r) 2 s)
     (hm : bytesAt s.mem (pa s (sc oMG)) 680=seedMessage (rppOf p σ++integerToBytes (p.ℓ*t+(r+2)) 2)) :
-    WP isa (permute P p) s fun u => PositiveICm p S σ t r u ∧ Raw p (rppOf p σ) (p.ℓ*t+r) 3 u := by
+    WP isa (permute p) s fun u => PositiveICm p S σ t r u ∧ Raw p (rppOf p σ) (p.ℓ*t+r) 3 u := by
   have hc := tripleChk_ok hp r (by omega_using [hr])
   simp only [tripleChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,_,_,_,_,_,c,_⟩ := hc
@@ -378,8 +378,8 @@ structure Absorbed (p : Params) (S : Nat) (σ : State) (t : Nat) (s : State) : P
   state : stateAt s.mem (pa s (sc (oPS+400)))=Spec.Sha3.absorb 136 ((muW1 p σ t).take 680)
   rest : bytesAt s.mem (pa s (sc (oW1+616))) (p.k*w1Len p-616)=(muW1 p σ t).drop 680
 
-theorem hashPermute_ok {P : Prims} {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : Ready p S σ t s) :
-    WP isa (permute P p) s (Absorbed p S σ t) := by
+theorem hashPermute_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : Ready p S σ t s) :
+    WP isa (permute p) s (Absorbed p S σ t) := by
   have hc := threeHashChk_ok hp
   simp only [threeHashChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,_,_,c5,c6,c7,_⟩ := hc
@@ -413,8 +413,8 @@ theorem rest_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : St
   rw [h.rest,List.take_append_drop]
   simp only [CTv,ctF,w1Encode,List.flatMap_map]
 
-theorem hash_ok {P : Prims} {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
-    WP isa (Three.hash keccak.callee P p) s fun u => PositiveIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
+theorem hash_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} {t : Nat} (h : PositiveICh p S σ t p.k s) :
+    WP isa (Three.hash keccak.callee p) s fun u => PositiveIC p S σ t u ∧ Raw p (rppOf p σ) (p.ℓ*t+p.ℓ) 2 u := by
   unfold Three.hash
   refine WP.seq (WP.mono (muCopy_ok hp h) fun a ⟨ha,ma⟩ => ?_)
   exact WP.seq (WP.mono (hashSeeds_ok hp ha ma) fun b hb =>
@@ -542,8 +542,8 @@ theorem masks_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3
     rw [Nat.zero_add,hl] at this
     exact this
 
-theorem hash_tr {P : Prims} {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
-    RelCT isa (RootRS p S E (PositiveICh p S · t p.k)) (Three.hash keccak.callee P p) (RootRS p S E (PositiveIC p S · t)) := by
+theorem hash_tr {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {E : State → State → Prop} {t : Nat} :
+    RelCT isa (RootRS p S E (PositiveICh p S · t p.k)) (Three.hash keccak.callee p) (RootRS p S E (PositiveIC p S · t)) := by
   have hl : p.ℓ≤7 := by rcases hp with rfl|rfl|rfl <;> decide
   unfold Three.hash
   refine RelCT.seq (lift_tr (fun _ _ h => h.c.masks.l.st) (fun _ _ h => muCopy_ok hp h) (lrel_tr (fun _ _ h => h) muCopy_taint)) ?_
@@ -581,8 +581,8 @@ theorem first_ok {S : Nat} {p : Params} (hp : Ok3 p) {σ s : State} (h : Positiv
     (⟨h,fun _ h => absurd h (Nat.not_lt_zero _),fun _ h => absurd h (Nat.not_lt_zero _)⟩ : PositiveICm p S σ 0 0 s))
     fun _ h => ⟨h.1.l,h.2.1⟩
 
-theorem held_ok {P : Prims} {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} (h : First p S σ s) :
-    WP isa (permute P p) s fun u => PositiveIL p S σ 0 u ∧ (carry hp).held σ 0 u := by
+theorem held_ok {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p) {σ s : State} (h : First p S σ s) :
+    WP isa (permute p) s fun u => PositiveIL p S σ 0 u ∧ (carry hp).held σ 0 u := by
   have hc := tripleChk_ok hp 0 (Nat.zero_le _)
   simp only [tripleChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨_,_,_,_,_,_,_,c,_⟩ := hc
@@ -591,12 +591,12 @@ theorem held_ok {P : Prims} {S : Nat} (hstk : 64 ≤ S) {p : Params} (hp : Ok3 p
   exact WP.mono_syms (permute_ok hstk hp h.1.st.lay) fun u ⟨hu,h2,_⟩ hy => ⟨(hm.step hu hy c).l,fun j hj =>
     (h2 j (by omega_using [hj, hn])).trans (congrArg (H · (zLen p)) (h.2 j (by omega_using [hj, hn])))⟩
 
-theorem entry_dle (P : Prims) (p : Params) (r : Nat) : DLe 5 (.seq (seeds r) (permute P p)) := by
-  have h := DLe.of_fd (MaskThree.callee 64 (by decide) true P.frames).fd (MaskThree.callee 64 (by decide) true P.frames).nd
+theorem entry_dle (p : Params) (r : Nat) : DLe 5 (.seq (seeds r) (permute p)) := by
+  have h := DLe.of_fd (MaskThree.callee 64 (by decide) true).fd (MaskThree.callee 64 (by decide) true).nd
   exact DLe.seq (by unfold seeds maskSeedAt; dle_tac) (by unfold permute; dle_tac)
 
-theorem entry_depth {P : Prims} {S : Nat} (h : 80≤S) (p : Params) : 16*(Code.seq (seeds 0) (permute P p)).aarch64Depth≤S := by
-  have := (entry_dle P p 0).le
+theorem entry_depth {S : Nat} (h : 80≤S) (p : Params) : 16*(Code.seq (seeds 0) (permute p)).aarch64Depth≤S := by
+  have := (entry_dle p 0).le
   omega_using [this, h]
 
 theorem signLoop_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p)
@@ -624,7 +624,7 @@ theorem signLoop_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : 
 theorem commit_dle {p : Params} (hp : Ok3 p) : DLe 5 (commit keccak.callee (primsWith keccak.callee) p) := by
   have C := prims_okWith (keccak := keccak)
   obtain ⟨ha,hpad,hs⟩ := keccak_dle keccak
-  have hm := DLe.of_fd (MaskThree.callee 64 (by decide) true keccak.callee.frames).fd (MaskThree.callee 64 (by decide) true keccak.callee.frames).nd
+  have hm := DLe.of_fd (MaskThree.callee 64 (by decide) true).fd (MaskThree.callee 64 (by decide) true).nd
   have hu := DLe.of_fd C.bitUnpack.fd C.bitUnpack.nd
   have hn : DLe 5 Impl.MlDsa.AArch64.Optimized.Ntt.outNtt := ⟨by decide +kernel,by lit_decide⟩
   have hd : DLe 5 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
@@ -639,7 +639,7 @@ theorem signLoop_dle {p : Params} (hp : Ok3 p) : DLe 5 (Three.signLoop keccak.ca
   have hc := commit_dle (keccak := keccak) hp
   have hb := pairedBall_dle keccak p
   have hk := pairedChecks_dle p
-  have he := entry_dle (primsWith keccak.callee) p 0
+  have he := entry_dle p 0
   unfold Three.signLoop Impl.MlDsa.AArch64.Sign.Cached.iter
   dle_tac
 

@@ -18,5 +18,4 @@ namespace VG.Impl.Sha3.AArch64.Hybrid.X3
 materialize_code vector
 materialize_code baseline := code .general
 materialize_code sha3 := code .simd
-materialize_code baselineGo := code .generalGo
 end VG.Impl.Sha3.AArch64.Hybrid.X3

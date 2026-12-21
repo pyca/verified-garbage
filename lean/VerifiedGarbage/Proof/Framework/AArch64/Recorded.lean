@@ -2035,28 +2035,31 @@ structure GhostOk (k k' : Contract isa) (D : Nat) : Prop where
   post : ∀ s u α U V, k'.pre s → Stk D s α → k.post (s.gh α U) (u.gh (fun _ => none) V) → k'.post s u
   sat : ∃ s, k'.pre s
 
-/-- `Sim₀` for runs that return with the link register, `r`, they started with. -/
-def Sim₁ (c c' : Prog isa) (σ₀ : State) (t : List Leak) : Prop :=
-  ∀ lo : Nat, lo + 16 * c'.aarch64Depth ≤ σ₀.sp.toNat → ∃ t' k, ∀ (f r : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost),
+/-- `Sim₀` for runs that return with the link register, `r`, they started with,
+with room for `d` bytes of stack, which the memory `m₀` has as they find them. -/
+def Sim₁ (d : Nat) (c c' : Prog isa) (σ₀ : State) (t : List Leak) : Prop :=
+  ∀ lo : Nat, lo + d ≤ σ₀.sp.toNat → ∃ t' k, ∀ (f r : BitVec 64) (m₀ : Mem) (W V : Nat → BitVec 64) (β : Ghost),
     Supp lo σ₀.sp β → ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ', τ.sp = σ₀.sp → τ.gpr .x29 = f → τ.gpr .x30 = r → τ.unknowns = W →
+      (∀ x : Addr, lo ≤ x.toNat → x.toNat < σ₀.sp.toNat → τ.mem x = m₀ x) →
       Clr lo σ₀.sp τ → (∀ n ∈ inames c, σ₀.syms n = τ.syms n) → Exec isa c (τ.gh α U) t σ' → σ'.gpr .x30 = r →
       ∃ τ', Exec isa c' τ t' τ' ∧ σ' = τ'.gh β V ∧ τ'.unknowns = (fun m => W (m + k))
 
-theorem Sim₀.ret {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim₀ c c' σ₀ t) : Sim₁ c c' σ₀ t := by
+theorem Sim₀.ret {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim₀ c c' σ₀ t) :
+    Sim₁ (16 * c'.aarch64Depth) c c' σ₀ t := by
   intro lo hlo
   obtain ⟨t', k, h⟩ := h lo hlo
-  refine ⟨t', k, fun f r W V β hβ => ?_⟩
+  refine ⟨t', k, fun f r _ W V β hβ => ?_⟩
   obtain ⟨U, α, hα, h⟩ := h f W V β hβ
-  exact ⟨U, α, hα, fun τ σ' h₁ h₂ _ h₃ h₄ h₅ e _ => h τ σ' h₁ h₂ h₃ h₄ h₅ e⟩
+  exact ⟨U, α, hα, fun τ σ' h₁ h₂ _ h₃ _ h₄ h₅ e _ => h τ σ' h₁ h₂ h₃ h₄ h₅ e⟩
 
 /-- `plain` code run with a frame record of its own. -/
 theorem Sim.own {fr : Frames} {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim fr false 1 c c' σ₀ t) (hp : plain c fr = true)
-    (ht : fr = .go → tight c' = true) : Sim₁ c (framedAs fr c') σ₀ t := by
+    (ht : fr = .go → tight c' = true) : Sim₁ (16 * (framedAs fr c').aarch64Depth) c (framedAs fr c') σ₀ t := by
   intro lo hlo
   obtain ⟨t', k, h⟩ := h.wrap (j := 0) hp ht hlo rfl (by decide)
-  refine ⟨t', k, fun f r W V β hβ => ?_⟩
+  refine ⟨t', k, fun f r _ W V β hβ => ?_⟩
   obtain ⟨U, α, hα, -, h⟩ := h f f r W V β (fun _ => rfl) hβ fun _ x h₁ h₂ => absurd h₂ (Nat.not_lt.mpr h₁)
-  refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr => ?_⟩
+  refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ _ h₅ h₆ e hr => ?_⟩
   rw [← src_self, h₁, h₂] at e
   obtain ⟨τ', e', rfl, h₇, h₈⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr
   refine ⟨τ', e', ?_, h₇⟩
@@ -2064,12 +2067,12 @@ theorem Sim.own {fr : Frames} {c c' : Prog isa} {σ₀ : State} {t : List Leak} 
 
 /-- The runs of the code with the records, `c'`, and of that without them, `c`,
 from every state that agrees with `s₀` on what is public. -/
-theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
-    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ c c' s t)
-    (h : VerifiedScrubbed target c k rb) (hd : 16 * c'.aarch64Depth ≤ D)
+theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
+    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ d c c' s t)
+    (h : VerifiedScrubbed target c k rb) (hd : d ≤ D)
     (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
-    ∀ s₀, k'.pre s₀ → ∃ t', ∀ (f r : BitVec 64) W, ∃ U α V, Stk D s₀ α ∧ ∀ s, k'.pre s → k'.pub s₀ s →
-      s.gpr .x29 = f → s.gpr .x30 = r → s.unknowns = W →
+    ∀ s₀, k'.pre s₀ → ∃ t', ∀ (f r : BitVec 64) (m₀ : Mem) W, ∃ U α V, Stk D s₀ α ∧ ∀ s, k'.pre s → k'.pub s₀ s →
+      s.gpr .x29 = f → s.gpr .x30 = r → (∀ x, (∀ r ∈ s.rd ++ s.wr, ¬ r.Contains x 1) → s.mem x = m₀ x) → s.unknowns = W →
       ∃ t σ' u, Exec isa c (s.gh α U) t σ' ∧ abiPreserved (s.gh α U) σ' ∧ k.post (s.gh α U) σ' ∧ Exec isa c' s t' u ∧
         σ' = u.gh (fun _ => none) V ∧ u.gpr .x29 = f := by
   obtain ⟨⟨hcor, hct, -⟩, -, -, -, hkept⟩ := h
@@ -2078,24 +2081,25 @@ theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
   obtain ⟨t, σ₀', e₀, -, -⟩ := hcor _ (hk.pre s₀ _ s₀.unknowns h₀ (hno s₀))
   have hroom := hk.room s₀ h₀
   obtain ⟨t', n, h⟩ := hsim e₀ (s₀.sp.toNat - D) (by show _ ≤ s₀.sp.toNat; omega_using [hroom, hd])
-  refine ⟨t', fun f r W => ?_⟩
-  obtain ⟨U, α, hα, h⟩ := h f r W (fun m => W (m + n)) (fun _ => none) (hno s₀)
-  refine ⟨U, α, fun m => W (m + n), hα, fun s hs hp hx hr hu => ?_⟩
+  refine ⟨t', fun f r m₀ W => ?_⟩
+  obtain ⟨U, α, hα, h⟩ := h f r m₀ W (fun m => W (m + n)) (fun _ => none) (hno s₀)
+  refine ⟨U, α, fun m => W (m + n), hα, fun s hs hp hx hr hm hu => ?_⟩
   have hsp := hk.sp _ _ hp
   have hα' : Stk D s α := by unfold Stk; rw [← hsp]; exact hα
   have hs' := hk.pre s α U hs hα'
   obtain ⟨t₂, σ', e, ha, hq⟩ := hcor _ hs'
   obtain rfl := hct _ _ _ _ _ _ (hk.pre s₀ _ s₀.unknowns h₀ (hno s₀)) hs' (hk.pub _ _ _ _ _ _ h₀ hs hp (hno s₀) hα') e₀ e
-  obtain ⟨u, e', rfl, -⟩ := h s σ' hsp.symm hx hr hu (by have := hk.clr s hs; rw [← hsp] at this; exact this) (hf _ _ hp) e
+  have hclr : Clr (s₀.sp.toNat - D) s₀.sp s := by have := hk.clr s hs; rw [← hsp] at this; exact this
+  obtain ⟨u, e', rfl, -⟩ := h s σ' hsp.symm hx hr hu (fun x h₁ h₂ => hm x fun r hr hx => hclr r hr x hx ⟨h₁, h₂⟩) hclr (hf _ _ hp) e
     ((ha.1 .x30 (by decide)).trans hr)
   exact ⟨t, _, u, e, ha, hq, e', rfl, (hkept _ _ _ hs' e).trans hx⟩
 
 /-- Code verified for a function, whose called functions' records are in its
 stack, is verified with them. -/
-theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
+theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb d D : Nat}
     (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
-    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ c c' s t)
-    (h : VerifiedScrubbed target c k rb) (hd : 16 * c'.aarch64Depth ≤ D)
+    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ d c c' s t)
+    (h : VerifiedScrubbed target c k rb) (hd : d ≤ D)
     (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
     VerifiedScrubbed target c' k' rb := by
   have hrun := Recs.run hsim h hd hk hf
@@ -2104,31 +2108,32 @@ theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => ?_, (fun ty _ h => by cases ty <;> cases h),
     ⟨hr, fun s t s' hs e => ?_⟩⟩
   · obtain ⟨t', h⟩ := hrun s hs
-    obtain ⟨U, α, V, hα, h⟩ := h _ _ _
-    obtain ⟨t, σ', u, -, ha, hq, e, rfl, -⟩ := h s hs (hk.refl s hs) rfl rfl rfl
+    obtain ⟨U, α, V, hα, h⟩ := h _ _ s.mem _
+    obtain ⟨t, σ', u, -, ha, hq, e, rfl, -⟩ := h s hs (hk.refl s hs) rfl rfl (fun _ _ => rfl) rfl
     exact ⟨t', u, e, ha, hk.post s u α U V hs hα hq⟩
   · obtain ⟨t', h⟩ := hrun s₁ h₁
-    obtain ⟨_, _, _, -, h'⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.unknowns
-    obtain ⟨_, _, _, -, -, -, x₁, -⟩ := h' s₁ h₁ (hk.refl s₁ h₁) rfl rfl rfl
-    obtain ⟨_, _, _, -, h'⟩ := h (s₂.gpr .x29) (s₂.gpr .x30) s₂.unknowns
-    obtain ⟨_, _, _, -, -, -, x₂, -⟩ := h' s₂ h₂ hp rfl rfl rfl
+    obtain ⟨_, _, _, -, h'⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.mem s₁.unknowns
+    obtain ⟨_, _, _, -, -, -, x₁, -⟩ := h' s₁ h₁ (hk.refl s₁ h₁) rfl rfl (fun _ _ => rfl) rfl
+    obtain ⟨_, _, _, -, h'⟩ := h (s₂.gpr .x29) (s₂.gpr .x30) s₂.mem s₂.unknowns
+    obtain ⟨_, _, _, -, -, -, x₂, -⟩ := h' s₂ h₂ hp rfl rfl (fun _ _ => rfl) rfl
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
   · obtain ⟨t', h⟩ := hrun s₁ h₁
-    obtain ⟨U, α, V, hα, h⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.unknowns
+    obtain ⟨U, α, V, hα, h⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.mem s₁.unknowns
     have h29 := ho.2.2.1 .x29 (by decide)
     have h30 := ho.2.2.1 .x30 (by decide)
     have hsp := hk.sp _ _ hp
     have hα' : Stk D s₂ α := by unfold Stk; rw [← hsp]; exact hα
-    obtain ⟨u₁, _, v₁, f₁, -, -, x₁, rfl, y₁⟩ := h s₁ h₁ (hk.refl s₁ h₁) rfl rfl rfl
-    obtain ⟨u₂, _, v₂, f₂, -, -, x₂, rfl, y₂⟩ := h s₂ h₂ hp h29.symm h30.symm hu.symm
+    obtain ⟨u₁, _, v₁, f₁, -, -, x₁, rfl, y₁⟩ := h s₁ h₁ (hk.refl s₁ h₁) rfl rfl (fun _ _ => rfl) rfl
+    obtain ⟨u₂, _, v₂, f₂, -, -, x₂, rfl, y₂⟩ := h s₂ h₂ hp h29.symm h30.symm
+      (fun x hx => (ho.2.2.2.2.2.2.2.2.2.2.2 x (by rw [ho.1, ho.2.1]; exact hx)).symm) hu.symm
     rw [(Exec.det e₁ x₁).2, (Exec.det e₂ x₂).2]
     obtain ⟨r₁, r₂, r₃, r₄, r₅, r₆, r₇, r₈, r₉, r₁₀, r₁₁, r₁₂⟩ := ho
     have o := hres _ _ _ _ _ _ (hk.pre s₁ α U h₁ hα) (hk.pre s₂ α U h₂ hα') (hk.pub _ _ _ _ _ _ h₁ h₂ hp hα hα') ?_ rfl f₁ f₂
     · exact o
     exact ⟨r₁, r₂, r₃, r₄, r₅, r₆, r₇, r₈, r₉, r₁₀, r₁₁, fun x hx => congrArg (Option.getD (α x)) (r₁₂ x hx)⟩
   · obtain ⟨t', h⟩ := hrun s hs
-    obtain ⟨_, _, _, -, h'⟩ := h (s.gpr .x29) (s.gpr .x30) s.unknowns
-    obtain ⟨_, _, _, -, -, -, x, -, y⟩ := h' s hs (hk.refl s hs) rfl rfl rfl
+    obtain ⟨_, _, _, -, h'⟩ := h (s.gpr .x29) (s.gpr .x30) s.mem s.unknowns
+    obtain ⟨_, _, _, -, -, -, x, -, y⟩ := h' s hs (hk.refl s hs) rfl rfl (fun _ _ => rfl) rfl
     rw [(Exec.det e x).2]; exact y
 
 /-! ## The contracts of `Sig.contract` -/
@@ -2783,11 +2788,11 @@ def Ghosts (A : Abi isa) (sig : Sig) : Prop :=
 
 /-- `Recs.scrubbed` for a contract that reads the memory on entry only within
 the function's buffers. -/
-theorem Recs.recorded {c' : Prog isa} (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
-    (hs : ∀ {s s' t}, Exec isa c s t s' → Sim₁ c c' s t)
+theorem Recs.recorded {c' : Prog isa} {w : Nat} (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
+    (hs : ∀ {s s' t}, Exec isa c s t s' → Sim₁ w c c' s t)
     (hG : Ghosts A sig) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
-    (hN : stack ≤ N) (hd : 16 * c'.aarch64Depth ≤ N) (hsat : ∃ s, (K N).pre s) :
+    (hN : stack ≤ N) (hd : w ≤ N) (hsat : ∃ s, (K N).pre s) :
     VerifiedScrubbed target c' (K N) rb := by
   obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
   rw [hK] at h hsat ⊢
@@ -2868,7 +2873,7 @@ theorem goRecorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScr
     (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (by omega_using []) ?_ hsat
   have : recUnits .go = 2 := rfl
   rw [this] at hd
-  rw [show goFramed _ = framedAs .go _ from rfl, depth_framedAs, this]
+  rw [depth_framedAs, this]
   omega_using [hd, hc]
 
 /-- `goRecorded` in frames of any other function's, for a function that is passed the tables of functions `ts`:
@@ -2885,7 +2890,7 @@ theorem ownRecordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) s
     (fun hl hN hs => hA.ghostOkT hl hN ht hs) hl h (tablesCall_pub hc.2) (by omega_using []) ?_ hsat
   have : recUnits .rust = 1 := rfl
   rw [this] at hd
-  rw [show framed _ = framedAs .rust _ from rfl, depth_framedAs, this]
+  rw [depth_framedAs, this]
   omega_using [hd, hc]
 
 /-- `ownRecordedT` for a function that is passed no tables of functions. -/
@@ -2934,8 +2939,8 @@ theorem recorded_written (hA : RecAbi A) (hl : LocalContract A sig K) (h : Verif
     (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret) h
     (by omega_using [hd, hc]) g (fun s₁ s₂ _ n hn => by
       have := List.all_eq_true.mp hc.2 n hn; simp only [tableFns, List.flatMap_nil, List.not_mem_nil, decide_false] at this; cases this) s hs
-  obtain ⟨U, α, V, hα, hr⟩ := hr _ _ _
-  obtain ⟨_, _, u, x, -, -, y, rfl, -⟩ := hr s hs (g.refl s hs) rfl rfl rfl
+  obtain ⟨U, α, V, hα, hr⟩ := hr _ _ s.mem _
+  obtain ⟨_, _, u, x, -, -, y, rfl, -⟩ := hr s hs (g.refl s hs) rfl rfl (fun _ _ => rfl) rfl
   obtain rfl := (Exec.det e y).2
   have hw := hw _ _ _ (g.pre s α U hs hα) x
   obtain ⟨f, he, -, -, -, -, ha, -, hf⟩ := hA.entry hl hN hs

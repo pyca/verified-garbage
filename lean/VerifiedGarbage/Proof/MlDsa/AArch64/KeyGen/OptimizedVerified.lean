@@ -112,8 +112,8 @@ theorem prefix_dle {p : Spec.MlDsa.Params} (he : p.η=2∨p.η=4) :
   obtain ⟨ha,hp,hs⟩ := keccak_dle v
   have hn := DLe.of_fd C.rejNtt.fd C.rejNtt.nd
   have h3 := DLe.of_fd C.rej3.fd C.rej3.nd
-  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 64 (by decide) v.callee.pairedSha3 v.callee.frames).fd
-    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 64 (by decide) v.callee.pairedSha3 v.callee.frames).nd
+  have hm := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 64 (by decide) v.callee.pairedSha3).fd
+    (VG.Proof.MlDsa.AArch64.Optimized.MaskThree.callee 64 (by decide) v.callee.pairedSha3).nd
   have hb := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).fd
     (VG.Proof.MlDsa.AArch64.Optimized.EtaParse.callee 16).nd
   have hk := DLe.of_fd (VG.Proof.MlDsa.AArch64.Optimized.EtaPack.callee he 16).fd

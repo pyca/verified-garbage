@@ -13,7 +13,7 @@ open VG VG.AArch64
 namespace VG.Impl.MlDsa.AArch64.Optimized.Ball
 open VG.Impl.MlDsa.AArch64.Sample
 open VG.Impl.MlKem.AArch64 (mov)
-open VG.Impl.Sha3.AArch64 (link)
+open VG.Impl.Frame.AArch64 (framed)
 def zeroWide : Prog isa := .block <| ([.vop (.movi0 .v0)] : List Instr) ++
  (List.range 64).map (fun i => .strq .v0 .x26 (16*i))
 def earlyBody : Prog isa := .seq bTry <| .seq
@@ -39,5 +39,5 @@ def main (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
  .seq zeroWide <| .seq first <|
  .seq (.ite (.zero .x .x11) (.block []) (second c))
  (.block (.lsr .x .x0 .x10 8 :: epi))
-def codeWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := link c.frames (main c)
+def codeWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := framed (main c)
 end VG.Impl.MlDsa.AArch64.Optimized.Ball

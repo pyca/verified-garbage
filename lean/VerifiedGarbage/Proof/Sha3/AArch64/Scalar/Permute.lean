@@ -407,21 +407,21 @@ theorem permuteMain_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.w
 
 /-- The scalar implementation needs just the state and its stack frames.
 Callers can keep other live states in the space reserved for scratch. -/
-theorem permute_state_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 48 ≤ s.sp.toNat)
+theorem permute_state_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 48 ≤ s.sp.toNat)
     (hd : ∀ r ∈ s.rd ++ s.wr, r.Disjoint ⟨s.sp - 48, 48⟩) :
-    WP isa (permute fr) s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
-  refine link_ok (R := fun m _ => stateAt m (s.gpr .x0) = keccakF (stateAt s.mem (s.gpr .x0))) hsp hd ?_
-  have h := permuteMain_ok (linkState fr s) (by cases fr <;> exact hw) (linkState_sp fr hsp)
+    WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
+  refine framed_ok48 (R := fun m _ => stateAt m (s.gpr .x0) = keccakF (stateAt s.mem (s.gpr .x0))) hsp hd ?_
+  have h := permuteMain_ok (inner s) (hw) (inner_sp hsp)
   refine h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩
-  simp only [Proof.Sha3.permuteAArch64, linkState_mem, linkState_gpr fr s (show Reg.x0 ≠ .x29 by decide)] at hq
+  simp only [Proof.Sha3.permuteAArch64, inner_mem, inner_gpr (s := s) (show Reg.x0 ≠ .x29 by decide)] at hq
   rw [← hq, ← stateFrom_stateAt, ← stateFrom_stateAt]
   exact stateFrom_congr fun i hi => by
     simp only [Mem.readW]
     rw [hm ⟨s.gpr .x0, 200⟩ (hd _ (List.mem_append_right _ hw)) (Offset.contains_base _ (by omega) (by omega)) (by decide)]
 
-theorem permute_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
-    WP isa (permute fr) s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
+theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
+    WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
   obtain ⟨hrd, hwr, -, hsp, d1, d2⟩ := hp
-  exact permute_state_ok fr s (by simp [hwr]) hsp (by rw [hrd, hwr]; simpa using ⟨d1, d2⟩)
+  exact permute_state_ok s (by simp [hwr]) hsp (by rw [hrd, hwr]; simpa using ⟨d1, d2⟩)
 
 end VG.Proof.Sha3.AArch64.Scalar

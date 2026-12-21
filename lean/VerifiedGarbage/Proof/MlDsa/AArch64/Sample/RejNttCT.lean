@@ -386,7 +386,7 @@ theorem rejNTTMain_verified (v : Proof.Sha3.AArch64.Permutation) :
 
 theorem rejNTT_verifiedWith (v : Proof.Sha3.AArch64.Permutation) :
     Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 80) :=
-  Proof.Sha3.AArch64.Verified.linkL .abi (rejNTT_local _) (by decide) _ (rejNTTMain_verified v)
+  (rejNTTMain_verified v).framedL .abi (rejNTT_local _) (by decide)
     (by sig_implies_sat [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
       AArch64.argRegs] [rnSat] using rnSat)
 

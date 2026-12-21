@@ -104,7 +104,7 @@ def prepSat (bytes count : Nat) : State where
   wr := [⟨0x10000, bytes + 1024 * count⟩, ⟨0x100000, 1024⟩]
 
 theorem public_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (preparePublicKeyContract p AArch64.abi 96).pre s := by
+    ∃ s, (preparePublicKeyContract p AArch64.abi 128).pre s := by
   rcases hp with rfl | rfl | rfl
   · refine ⟨prepSat mlDsa44.pkLen mlDsa44.k, ?_⟩
     sig_sat_check [preparePublicKeyContract, preparePublicKeySig, AArch64.abi, VG.AArch64.argRegs]
@@ -114,7 +114,7 @@ theorem public_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa8
     sig_sat_check [preparePublicKeyContract, preparePublicKeySig, AArch64.abi, VG.AArch64.argRegs]
 
 theorem secret_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (prepareSecretKeyContract p AArch64.abi 96).pre s := by
+    ∃ s, (prepareSecretKeyContract p AArch64.abi 128).pre s := by
   rcases hp with rfl | rfl | rfl
   · refine ⟨prepSat mlDsa44.skLen (mlDsa44.ℓ + 2 * mlDsa44.k), ?_⟩
     sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, AArch64.abi, VG.AArch64.argRegs]

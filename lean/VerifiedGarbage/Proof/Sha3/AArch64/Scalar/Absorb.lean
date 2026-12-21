@@ -288,23 +288,23 @@ theorem absorbMain_ok (o : State) (hp : MainPre o) :
     · rw [u₁₃.gpr, v₁₂, v₁₁, u₁₀.vec, hL.v2]
     · rw [u₁₃.mem, m₁₂, hA]
 
-theorem absorbBlocks_ok (fr : Impl.Frame.AArch64.Frames) (o : State) (hp : blocksK.pre o) :
-    WP isa (absorbBlocks fr) o fun t => abiPreserved o t ∧ blocksK.post o t := by
+theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
+    WP isa absorbBlocks o fun t => abiPreserved o t ∧ blocksK.post o t := by
   obtain ⟨hrd, hwr, -, d2, d3, hrt, hle, hsp, k1, k2, k3⟩ := hp
-  have g : ∀ {r}, r ≠ Reg.x29 → (linkState fr o).gpr r = o.gpr r := fun h => linkState_gpr fr o h
+  have g : ∀ {r}, r ≠ Reg.x29 → (inner o).gpr r = o.gpr r := fun h => inner_gpr h
   have g0 := g (show Reg.x0 ≠ .x29 by decide)
   have g1 := g (show Reg.x1 ≠ .x29 by decide)
   have g2 := g (show Reg.x2 ≠ .x29 by decide)
   have g3 := g (show Reg.x3 ≠ .x29 by decide)
   have g4 := g (show Reg.x4 ≠ .x29 by decide)
-  have h := absorbMain_ok (linkState fr o) (by
+  have h := absorbMain_ok (inner o) (by
     simp only [MainPre, g0, g1, g2, g3, g4]
-    exact ⟨by cases fr <;> exact hrd, by cases fr <;> exact hwr, d2, d3, hrt, hle, linkState_sp fr hsp, linkState_below fr k1⟩)
-  refine link_ok (R := fun m x => ∃ n, 0 < n ∧ (o.gpr .x1).toNat * n ≤ (o.gpr .x3).toNat ∧
+    exact ⟨hrd, hwr, d2, d3, hrt, hle, inner_sp hsp, inner_below k1⟩)
+  refine framed_ok48 (R := fun m x => ∃ n, 0 < n ∧ (o.gpr .x1).toNat * n ≤ (o.gpr .x3).toNat ∧
       x = BitVec.ofNat 64 ((o.gpr .x3).toNat - (o.gpr .x1).toNat * n) ∧
       stateAt m (o.gpr .x0) = absorbed (o.gpr .x1).toNat o.mem (o.gpr .x2) (stateAt o.mem (o.gpr .x0)) n)
     hsp (by rw [hrd, hwr]; simpa using ⟨k1, k2, k3⟩) (h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩)
-  simp only [blocksK, linkState_mem, g0, g1, g2, g3] at hq
+  simp only [blocksK, inner_mem, g0, g1, g2, g3] at hq
   obtain ⟨n, n0, n1, n2, n3⟩ := hq
   refine ⟨n, n0, n1, n2, ?_⟩
   rw [← n3, ← stateFrom_stateAt, ← stateFrom_stateAt]

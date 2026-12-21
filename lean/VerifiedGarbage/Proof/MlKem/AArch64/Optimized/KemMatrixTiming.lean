@@ -112,21 +112,6 @@ theorem fullPrefix_ct {sb ss off a k : Nat} (hss : ss<4096) : ConstantTime isa (
         (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
           Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_right ho]; rfl)
       taint_decide
-  · by_cases ho : off<4096
-    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
-      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x19,.x27])
-          (Code.eraseOff (fullPrefix .generalGo 0 0 0 0 1)) hc).isSome = true := by
-        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
-      exact vct_eraseOff_eq [.x19,.x27]
-        (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
-          Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_left ho]; rfl) h
-    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
-      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x19,.x27])
-          (Code.eraseOff (fullPrefix .generalGo 0 0 4096 0 1)) hc).isSome = true := by
-        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
-      exact vct_eraseOff_eq [.x19,.x27]
-        (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
-          Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_right ho]; rfl) h
 end VG.Proof.MlKem.AArch64.Paired
 
 end

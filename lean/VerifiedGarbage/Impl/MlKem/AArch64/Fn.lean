@@ -10,6 +10,7 @@ public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Impl.MlKem1024.AArch64.CheckEk
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.Impl.Scrub.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64.Go
 
 
 /-!
@@ -22,8 +23,8 @@ extension's two- and three-state functions or the baseline's (`sha3`): each
 is its code, which calls its body and wipes `scratch` (`Wipe`), then its
 cleanup, which clears the registers the code may write and zeroes its
 stack (`scrubOfC`), so that it returns without secret residue. Each function
-that calls another saves its frame record, but in Go's (`c.frames`). `sfx`
-is the suffix of the instance, which names its body.
+that calls another saves its frame record. With `.go`, they are Go's, with its
+frames (`goEntry`). `sfx` is the suffix of the instance, which names its body.
 
 `vg_mlkem768_check_ek` and `vg_mlkem1024_check_ek` have no stack and no
 secrets but in the registers they clear.
@@ -34,16 +35,17 @@ secrets but in the registers they clear.
 namespace VG.Impl.MlKem.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubOfC withClears)
+open VG.Impl.Scrub.AArch64 (Clear scrubOfC withClears)
 
 /-- The two- and three-state permutations: the SHA-3 extension's, or the baseline's. -/
 def perms (sha3 : Sha3.AArch64.PairKernel) : List String :=
   [Impl.Sha3.AArch64.Neon.X2.name sha3, Impl.Sha3.AArch64.Hybrid.X3.name sha3]
 
-/-- `c`, with its cleanup and its frame record, but in Go's functions: its stack is 192 bytes, or 272
-with the frame records of the functions it calls. -/
-def emitted (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa :=
-  Impl.Sha3.AArch64.link fr (scrubOfC (if fr = .go then 192 else 272) 32 c)
+/-- `c`, with its cleanup and its frame record: its stack is 272 bytes with the frame records of the
+functions it calls. In Go's functions (`.go`), with Go's frames. -/
+def emitted (frames : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa := match frames with
+  | .rust => Impl.Frame.AArch64.framed (scrubOfC 272 32 c)
+  | .go => Impl.Frame.AArch64.goEntry 32 (Clear.of c) c
 
 /-- `PRF₂` and `SamplePolyCBD₂`, with the polynomial stored with 16 bits,
 hashing with the fixed hash over `c`. -/
@@ -51,40 +53,40 @@ def prf (c : Impl.Sha3.AArch64.Callee) : Nat → Nat → Prog isa := fun N off =
   Optimized.prfCbdUsing (FixedHash.code c .x27 KEM.ST KEM.WK 136 31 [⟨.x27, KEM.RB, 33⟩] [⟨.x27, KEM.PB, 128⟩]) N off
 
 /-- `vg_mlkem768_keygen_matrix`: key generation keeping `Â` after the key (`Kem16P.keyGenM`). -/
-def keyGenM (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames (Wipe.keyGenM c.frames sfx c.name (perms sha3) (Kem16P.keyGenM sha3 (FixedHash.code c) c lay768))
+def keyGenM (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames (Wipe.keyGenM frames sfx c.name (perms sha3) (Kem16P.keyGenM sha3 (FixedHash.code c) c lay768))
 
 /-- `vg_mlkem768_encaps`. -/
-def encaps (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames (Wipe.encaps c.frames sfx c.name (perms sha3) (Kem16P.encapsG sha3 (prf c) lay768))
+def encaps (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames (Wipe.encaps frames sfx c.name (perms sha3) (Kem16P.encapsG sha3 (prf c) lay768))
 
 /-- `vg_mlkem768_encaps_h`. -/
-def encapsH (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames (Wipe.encapsH c.frames sfx c.name (perms sha3) (Kem16P.encapsHG sha3 (prf c) lay768))
+def encapsH (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames (Wipe.encapsH frames sfx c.name (perms sha3) (Kem16P.encapsHG sha3 (prf c) lay768))
 
 /-- `vg_mlkem768_decaps_matrix`: `Â` read from after the key where the flag after it is set. -/
-def decapsM (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames (Wipe.decapsM c.frames sfx c.name (perms sha3)
+def decapsM (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames (Wipe.decapsM frames sfx c.name (perms sha3)
     (Kem16P.decapsM sha3 (FixedHash.code c) (prf c) c lay768))
 
 /-- `vg_mlkem1024_keygen_matrix`: key generation keeping `Â` after the key (`Kem16P.keyGenM`). -/
-def keyGenM1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames (Wipe.keyGenM1024 c.frames sfx c.name (perms sha3)
+def keyGenM1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames (Wipe.keyGenM1024 frames sfx c.name (perms sha3)
     (Kem16P.keyGenM sha3 (FixedHash.code c) c Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_encaps`. -/
-def encaps1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames
-    (Wipe.encaps1024 c.frames sfx c.name (perms sha3) (Kem16P.encaps sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
+def encaps1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames
+    (Wipe.encaps1024 frames sfx c.name (perms sha3) (Kem16P.encaps sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_encaps_h`. -/
-def encapsH1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames
-    (Wipe.encapsH1024 c.frames sfx c.name (perms sha3) (Kem16P.encapsH sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
+def encapsH1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames
+    (Wipe.encapsH1024 frames sfx c.name (perms sha3) (Kem16P.encapsH sha3 (FixedHash.code c) (prf c) Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem1024_decaps_matrix`: `Â` read from after the key where the flag after it is set. -/
-def decapsM1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
-  emitted c.frames (Wipe.decapsM1024 c.frames sfx c.name (perms sha3)
+def decapsM1024 (sfx : String) (sha3 : Sha3.AArch64.PairKernel) (c : Impl.Sha3.AArch64.Callee) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
+  emitted frames (Wipe.decapsM1024 frames sfx c.name (perms sha3)
     (Kem16P.decapsM sha3 (FixedHash.code c) (prf c) c Impl.MlKem1024.AArch64.lay1024))
 
 /-- `vg_mlkem768_check_ek`, then the registers it leaves cleared. -/
