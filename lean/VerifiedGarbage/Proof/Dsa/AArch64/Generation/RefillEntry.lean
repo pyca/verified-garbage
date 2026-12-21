@@ -170,7 +170,7 @@ theorem OutputPlan.apart {p : GenerationContext} (o : OutputPlan p) :
   have hh := p.geo.small_bound (d := VG.Impl.Dsa.Generation.Layout.hash) (n := oRsa) (by decide) (by decide)
   refine ⟨o.separate ⟨p.geo.F, frameBytes⟩ (by simp [GenerationContext.changed]), ?_, ?_⟩
   · exact (o.separate ⟨p.geo.B, usedBytes p.geo.pLen⟩ (by simp [GenerationContext.changed])).sub_right (p.geo.part_sub hh)
-  · exact (o.separate (below p.geo.F 272) (by simp [GenerationContext.changed])).sub_right
+  · exact (o.separate (below p.geo.F 288) (by simp [GenerationContext.changed])).sub_right
       (below_sub (a := 16) (by decide) (by decide))
 
 theorem OutputPlan.packed {p : GenerationContext} (o : OutputPlan p) :
@@ -226,8 +226,8 @@ end
 
 `vg_dsa_parameter_search(out = x0, out_len = x1, used = x2, rand = x3,
 rand_len = x4, scratch = x5, scratch_len = x6, state = x7)`: eight
-arguments in registers. Its stack is 768 octets: its frame of 480 and the
-288 below it that the attempts' calls use. -/
+arguments in registers. Its stack is 784 octets: its frame of 480 and the
+304 below it that the attempts' calls use. -/
 
 @[expose] public section
 
@@ -237,7 +237,7 @@ open VG VG.AArch64 VG.Proof.Bignum VG.Proof.Bignum.AArch64
 open VG.Impl.RsaOaep.AArch64 (frameBytes)
 
 /-- The stack the search uses below its stack pointer. -/
-abbrev refillStack : Nat := 768
+abbrev refillStack : Nat := 784
 
 def inOut (s : State) : Region := ⟨s.gpr .x0, (s.gpr .x1).toNat⟩
 def inUsed (s : State) : Region := ⟨s.gpr .x2, 8⟩
@@ -291,7 +291,7 @@ theorem refillABI_of {s : State} (h : (Proof.Dsa.parameterSearchAskedContract ab
 
 /-! ## The frames
 
-The stack below the stack pointer, from `low = sp - 768` up: the 288 octets
+The stack below the stack pointer, from `low = sp - 784` up: the 304 octets
 the attempts' calls use, then the frame of 480 (`refillBase`): the attempts'
 words, the saved registers and the controller's words. -/
 
@@ -306,13 +306,13 @@ def ctlRegion (F : Addr) : Region := ⟨off F 448, 32⟩
 /-- The controller's `k`-th word. -/
 def ctlWord (m : Mem) (F : Addr) (k : Nat) : BitVec 64 := m.readW (off F (448 + 8 * k)) 64
 
-theorem refillBase_low (s : State) : refillBase s = off (low s) 288 := by
+theorem refillBase_low (s : State) : refillBase s = off (low s) 304 := by
   simp only [refillBase, low, off]
-  rw [Offset.sub_ofNat_eq s.sp (by decide : 480 ≤ 768)]
+  rw [Offset.sub_ofNat_eq s.sp (by decide : 480 ≤ 784)]
 
 theorem refillBase_toNat {pBytes : Nat} {s : State} (h : RefillABI pBytes s) :
     (refillBase s).toNat = s.sp.toNat - 480 := by
-  have hl : 768 ≤ s.sp.toNat := h.stackLower
+  have hl : 784 ≤ s.sp.toNat := h.stackLower
   simp only [refillBase, BitVec.toNat_sub, BitVec.toNat_ofNat]
   have := s.sp.isLt
   omega_using [hl]
@@ -321,15 +321,15 @@ theorem low_sub {d n : Nat} (s : State) (h : d + n ≤ refillStack) :
     Region.Sub ⟨off (low s) d, n⟩ (below s.sp refillStack) :=
   Offset.sub_base _ h
 
-theorem refillBase_below (s : State) {n : Nat} (hn : n ≤ 288) :
-    below (refillBase s) n = ⟨off (low s) (288 - n), n⟩ := by
+theorem refillBase_below (s : State) {n : Nat} (hn : n ≤ 304) :
+    below (refillBase s) n = ⟨off (low s) (304 - n), n⟩ := by
   simp only [below, refillBase, low, off]
   congr 1
-  rw [BitVec.sub_sub, ← BitVec.ofNat_add, Offset.sub_ofNat_eq s.sp (by omega_using [hn] : 480 + n ≤ 768)]
+  rw [BitVec.sub_sub, ← BitVec.ofNat_add, Offset.sub_ofNat_eq s.sp (by omega_using [hn] : 480 + n ≤ 784)]
   congr 2
   omega_using []
 
-theorem ctlRegion_eq (s : State) : ctlRegion (refillBase s) = ⟨off (low s) 736, 32⟩ := by
+theorem ctlRegion_eq (s : State) : ctlRegion (refillBase s) = ⟨off (low s) 752, 32⟩ := by
   simp only [ctlRegion, refillBase_low, off_off]
 
 /-- Regions of the stack below the stack pointer are disjoint from the buffers. -/
@@ -380,10 +380,10 @@ def refillGeometry {pBytes : Nat} {s : State} (h : RefillABI pBytes s) : Generat
   frameBound := by
     rw [refillBase_toNat h]; have hb := s.sp.isLt
     unfold VG.Impl.RsaOaep.AArch64.frameBytes; omega_using []
-  stackSize := by rw [refillBase_toNat h]; have hl : 768 ≤ s.sp.toNat := h.stackLower; omega_using [hl]
+  stackSize := by rw [refillBase_toNat h]; have hl : 784 ≤ s.sp.toNat := h.stackLower; omega_using [hl]
   frameArena := by rw [refillBase_low]; exact h.stack_arena (by decide)
   stackArena := by rw [refillBase_below s (by decide)]; exact h.stack_arena (by decide)
-  callSize := by rw [refillBase_toNat h]; have hl : 768 ≤ s.sp.toNat := h.stackLower; omega_using [hl]
+  callSize := by rw [refillBase_toNat h]; have hl : 784 ≤ s.sp.toNat := h.stackLower; omega_using [hl]
   callArena := by rw [refillBase_below s (by decide)]; exact h.stack_arena (by decide)
 
 /-- The random tape. -/
@@ -400,12 +400,12 @@ def randTape {pBytes : Nat} {s : State} (h : RefillABI pBytes s) : GenerationTap
     exact (h.stack_disjoint (r := inRand s) (by decide) (by simp)).symm
   stack := by
     rw [bytesAt_length]
-    change (inRand s).Disjoint (below (refillBase s) 272)
+    change (inRand s).Disjoint (below (refillBase s) 288)
     rw [refillBase_below s (by decide)]
     exact (h.stack_disjoint (by decide) (by simp)).symm
   callStack := by
     rw [bytesAt_length]
-    change (inRand s).Disjoint (below (refillBase s) 288)
+    change (inRand s).Disjoint (below (refillBase s) 304)
     rw [refillBase_below s (by decide)]
     exact (h.stack_disjoint (by decide) (by simp)).symm
 
@@ -465,7 +465,7 @@ theorem refillOutputPlan {pBytes : Nat} {s : State} (h : RefillABI pBytes s) : O
     · change (inOut s).Disjoint ⟨refillBase s, frameBytes⟩
       rw [refillBase_low]
       exact (h.stack_disjoint (by decide) (by simp)).symm
-    · change (inOut s).Disjoint (below (refillBase s) 272)
+    · change (inOut s).Disjoint (below (refillBase s) 288)
       rw [refillBase_below s (by decide)]
       exact (h.stack_disjoint (by decide) (by simp)).symm
 
@@ -711,7 +711,7 @@ theorem ctl_contains (F : Addr) {k : Nat} (hk : k < 4) :
 theorem ctl_frame (F : Addr) : (ctlRegion F).Disjoint ⟨F, frameBytes⟩ :=
   (Offset.base_disjoint F (e := 448) (n := 32) (k := frameBytes) (by decide) (by omega_using [])).symm
 
-theorem ctl_below (F : Addr) {n : Nat} (hn : n ≤ 288) : (ctlRegion F).Disjoint (below F n) :=
+theorem ctl_below (F : Addr) {n : Nat} (hn : n ≤ 304) : (ctlRegion F).Disjoint (below F n) :=
   Offset.disjoint_below F (n := n) (d := 448) (k := 32) (by omega_using [hn])
 
 theorem ctl_write (m : Mem) (F : Addr) {k : Nat} (hk : k < 4) (v : BitVec 64) :
@@ -753,7 +753,7 @@ structure RefillAllocated {pBytes : Nat} {s₀ : State} (h : RefillABI pBytes s�
 
 theorem refillBase_bound {pBytes : Nat} {s : State} (h : RefillABI pBytes s) :
     (refillBase s).toNat + 480 ≤ 2 ^ 64 := by
-  rw [refillBase_toNat h]; have := s.sp.isLt; have : 768 ≤ s.sp.toNat := h.stackLower; omega_using []
+  rw [refillBase_toNat h]; have := s.sp.isLt; have : 784 ≤ s.sp.toNat := h.stackLower; omega_using []
 
 /-- The regions the entry and the search write in the frame, and the saved
 registers', are disjoint from each buffer. -/
@@ -769,7 +769,7 @@ theorem RefillABI.geo {pBytes : Nat} {s : State} (h : RefillABI pBytes s) :
     (by decide) (by decide)
   exact ⟨by
       show 16 ≤ (refillBase s).toNat
-      rw [refillBase_toNat h]; have : 768 ≤ s.sp.toNat := h.stackLower; omega_using [this],
+      rw [refillBase_toNat h]; have : 784 ≤ s.sp.toNat := h.stackLower; omega_using [this],
     (refillGeometry h).frameBound,
     (refillGeometry h).part_bound hh, (refillGeometry h).frame_part hh,
     ((refillGeometry h).stack_part hh).sub_left (below_sub (a := 16) (by decide) (by decide)),

@@ -2,10 +2,11 @@ module
 
 public import VerifiedGarbage.Impl.Ffdh.AArch64.KeyGeneration.Search
 public import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Generate
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-! The cached controller consumes p_len bytes per attempt and retains the existing
 budgets, statuses and zeroing convention. The immutable context is reloaded from the caller's public stack arguments;
-only the existing link-register frame and the attempt arguments need stack space. -/
+only the frame record and the attempt arguments need stack space. -/
 @[expose] public section
 namespace VG.Impl.Ffdh.AArch64.Cached.Search
 open VG VG.AArch64 VG.Impl.Bignum.AArch64
@@ -29,7 +30,7 @@ def iteration (attempt : Prog isa) : Prog isa :=
  .seq (.block [ldf .x9 0]) (.seq (branch attempt) (.block [ldf .x9 14,.subImm .x .x9 .x9 4]))
 
 def search (attempt : Prog isa) : Prog isa :=
- .frame (.push .x30) (.loop (iteration attempt) (.zero .x .x9)) (.pop .x30)
+ Impl.Frame.AArch64.framed (.loop (iteration attempt) (.zero .x .x9))
 
 def code (attempt : Prog isa) : Prog isa :=
  .seq (.block entry) (.seq (search attempt) (.block finish))

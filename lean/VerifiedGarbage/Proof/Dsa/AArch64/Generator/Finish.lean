@@ -1350,11 +1350,10 @@ theorem searchBody_ok (M : Mont) (hb : Supported pLen) (A : StageABI pLen s) {u 
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> simp [stageChanged]
 
-theorem search_ok (M : Mont) {suffix : String} (hb : Supported pLen) (A : StageABI pLen s) {u : State} (E : Entered pLen s u) :
-    WP isa (Impl.Dsa.AArch64.Generation.generatorSearchCall M.mm suffix) u (Searched hb A u) := by
-  obtain ⟨tr, v, he, S, hx⟩ := searchBody_ok M hb A (u := u.callEntry) (E.called)
-  exact ⟨_, v, Exec.call (call_callEntry u) he (by simp only [isa, VG.AArch64.ret, hx, ite_true]),
-    S.lay, S.rep, S.scr, S.bytes, S.frame, S.rd, S.wr⟩
+theorem search_ok (M : Mont) (hb : Supported pLen) (A : StageABI pLen s) {u : State} (E : Entered pLen s u) :
+    WP isa (Impl.Dsa.AArch64.Generation.generatorSearch M.mm) u (Searched hb A u) := by
+  obtain ⟨tr, v, he, S, _⟩ := searchBody_ok M hb A E
+  exact ⟨_, v, he, S⟩
 
 /-- What packing leaves. -/
 structure Packed (hb : Supported pLen) (A : StageABI pLen s) (u t : State) : Prop where

@@ -1182,7 +1182,7 @@ pub const VG_DSA_PARAMETER_SEARCH_SHA1_SHA2_SHA256_SHA2_FEATURES: verified_garba
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 928 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_sha1_sha2_sha256_sha2(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
@@ -1209,11 +1209,11 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_sha1_sha2_sha256_sha2(ou
 bl {vg_dsa_parameter_search_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10d03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
+.inst 0x9100013e,0x11000000,0xd10d83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x910d03ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910d83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_parameter_search_core = sym super::dsa::vg_dsa_parameter_search_core::vg_dsa_parameter_search_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1245,7 +1245,7 @@ cbnz x10, 20b
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 928 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
@@ -1271,11 +1271,11 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: u
 bl {vg_dsa_parameter_search_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10d03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
+.inst 0x9100013e,0x11000000,0xd10d83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001aa
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x910d03ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910d83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_parameter_search_core = sym super::dsa::vg_dsa_parameter_search_core::vg_dsa_parameter_search_core,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
@@ -1323,10 +1323,6 @@ pub(crate) mod vg_dsa_generator_2048;
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_generator_3072.rs"]
 pub(crate) mod vg_dsa_generator_3072;
-
-#[rustfmt::skip]
-#[path = "internal/vg_dsa_generator_search.rs"]
-pub(crate) mod vg_dsa_generator_search;
 
 #[rustfmt::skip]
 #[path = "internal/vg_dsa_miller_rabin_round.rs"]

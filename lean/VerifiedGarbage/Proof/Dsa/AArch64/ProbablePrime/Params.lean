@@ -28,6 +28,10 @@ abbrev stack : Nat := 272
 abbrev contract (bits : Nat) : Contract isa :=
   Proof.Dsa.ProbablePrime.contract (Impl.Dsa.AArch64.ProbablePrime.layout bits) abi stack
 
+/-- The test's contract as parameter generation calls it, with the 16 bytes of its frame record. -/
+abbrev callContract (bits : Nat) : Contract isa :=
+  Proof.Dsa.ProbablePrime.contract (Impl.Dsa.AArch64.ProbablePrime.layout bits) abi (stack + 16)
+
 structure PrimeABI (bits : Nat) (s : State) : Prop where
   stackLower : stack ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .x2, (s.gpr .x3).toNat⟩]

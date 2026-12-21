@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Bignum.AArch64.Core
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-! # The native FFDH parameter-search controller on AArch64
 
@@ -10,8 +11,8 @@ the attempts run out, or the tape does, consuming the octets of each
 rejected candidate. The first four state words are the attempts left, the
 width, the entropy cap and the next request; the rest are private working
 space, whose base is kept in the callee-saved `x19` (the caller's `x19`
-saved in word 4). The loop runs in a frame saving `x30`, which the calls
-change; each candidate in a frame of 16 bytes holding its stack argument.
+saved in word 4). The loop runs in a frame that holds the function's frame
+record (`x30`, which the calls change, and `x29`); each candidate in a frame of 16 bytes holding its stack argument.
 
 `vg_ffdh_generate_parameters(out = x0, out_len = x1, used = x2, bits = x3,
 generator = w4, rand = x5, rand_len = x6, scratch = x7,
@@ -96,7 +97,7 @@ def iteration : Prog isa :=
   .seq (.block [ldf .x9 0]) (.seq (.ite (.zero .x .x9) exhausted (.seq (candidateRun candidate) classify))
     (.block [ldf .x9 14, .subImm .x .x9 .x9 4]))
 
-def search : Prog isa := .frame (.push .x30) (.loop (iteration candidate) (.zero .x .x9)) (.pop .x30)
+def search : Prog isa := Impl.Frame.AArch64.framed (.loop (iteration candidate) (.zero .x .x9))
 
 /-- All loads before the store of `used`, and the caller's `x19` restored. -/
 def finish : List Instr := [ldf .x1 7, ldf .x2 12, ldf .x0 14, ldf .x19 4, .str .x .x2 .x1 0]

@@ -445,7 +445,8 @@ vg_ffdh_generate_key_search_cached:
 	str x11, [x19, #96]
 	str x12, [x19, #104]
 	str x4, [x19, #120]
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 20:
 	ldr x9, [x19, #0]
 	cbz x9, 21f
@@ -622,7 +623,7 @@ vg_ffdh_generate_key_search_cached:
 	ldr x9, [x19, #112]
 	sub x9, x9, #4
 	cbz x9, 20b
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ldr x1, [x19, #120]
 	ldr x2, [x19, #88]
 	ldr x0, [x19, #112]
@@ -3383,7 +3384,8 @@ vg_ffdh_generate_parameters:
 	str x13, [x19, #96]
 	str x7, [x19, #104]
 	str x9, [x19, #120]
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 20:
 	ldr x9, [x19, #0]
 	cbz x9, 21f
@@ -3491,7 +3493,7 @@ vg_ffdh_generate_parameters:
 	ldr x9, [x19, #112]
 	sub x9, x9, #4
 	cbz x9, 20b
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ldr x1, [x19, #56]
 	ldr x2, [x19, #96]
 	ldr x0, [x19, #112]

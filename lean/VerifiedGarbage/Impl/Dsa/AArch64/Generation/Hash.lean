@@ -16,10 +16,11 @@ open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 
 def hashTest : List Instr := [.ldrSp .x0 sLabLen, .subImm .x .x0 .x0 20]
 
-/-- Where the addresses of SHA-1's functions and of SHA-256's are, above the search's frame, in the
+/-- Where the addresses of SHA-1's functions and of SHA-256's are, above the search's frame and its frame
+record, in the
 form that calls them by their addresses. -/
-def addr1 : Nat := 480
-def addr256 : Nat := 504
+def addr1 : Nat := 496
+def addr256 : Nat := 520
 
 /-- The seed's hash, by name, or by the addresses at `sp + a` if `via`. -/
 def hashAt (H : Hash) (via : Bool) (a : Nat) : Prog isa :=

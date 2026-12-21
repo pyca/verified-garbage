@@ -906,7 +906,7 @@ def fills (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) (gen prime : Nat → Prog isa)
    .call G256.initN G256.initC, .call G256.updN G256.updC, .call G256.finN G256.finC,
    gen 128, gen 256, gen 384, prime 160, prime 256, prime 1024, prime 2048, prime 3072]
 
-private theorem le17 {d : Nat} (h : 16 * d ≤ 272) : d ≤ 17 := by omega
+private theorem le18 {d : Nat} (h : 16 * d ≤ 288) : d ≤ 18 := by omega
 
 /-! ## The search, its hash functions called by their addresses -/
 
@@ -923,18 +923,18 @@ private theorem via_call {L : List String} {d : Nat} (k : Nat) {o : Nat} {n : St
     (ho : o = d + 8 * k) : Via L d (.call n b) (Impl.Sha3.AArch64.callAs true o n b) := by
   subst ho; exact .byAddr h
 
-private theorem via_label1 : Via (addrsV G1 G256) 480 (hashAt G1 false addr1) (hashAt G1 true addr1) :=
+private theorem via_label1 : Via (addrsV G1 G256) 496 (hashAt G1 false addr1) (hashAt G1 true addr1) :=
   .seq .refl (.seq (via_call 0 rfl rfl) (.seq .refl (.seq (via_call 1 rfl rfl) (.seq .refl (via_call 2 rfl rfl)))))
 
-private theorem via_label256 : Via (addrsV G1 G256) 480 (hashAt G256 false addr256) (hashAt G256 true addr256) :=
+private theorem via_label256 : Via (addrsV G1 G256) 496 (hashAt G256 false addr256) (hashAt G256 true addr256) :=
   .seq .refl (.seq (via_call 3 rfl rfl) (.seq .refl (.seq (via_call 4 rfl rfl) (.seq .refl (via_call 5 rfl rfl)))))
 
-private theorem via_hashes {G : Hash} {a : Nat} (h : Via (addrsV G1 G256) 480 (hashAt G false 0) (hashAt G true a))
-    (pLen qLen : Nat) : Via (addrsV G1 G256) 480 (pConstruct G pLen qLen) (pConstruct G pLen qLen true a) :=
+private theorem via_hashes {G : Hash} {a : Nat} (h : Via (addrsV G1 G256) 496 (hashAt G false 0) (hashAt G true a))
+    (pLen qLen : Nat) : Via (addrsV G1 G256) 496 (pConstruct G pLen qLen) (pConstruct G pLen qLen true a) :=
   .seq (.seq (.seq .refl (.loop (.seq (.seq (.seq .refl (.seq .refl h)) .refl) .refl))) .refl) .refl
 
 private theorem via_attempt (pLen qLen : Nat) :
-    Via (addrsV G1 G256) 480 (pAttempt G1 G256 prime pLen qLen) (pAttempt G1 G256 prime pLen qLen true) := by
+    Via (addrsV G1 G256) 496 (pAttempt G1 G256 prime pLen qLen) (pAttempt G1 G256 prime pLen qLen true) := by
   refine .seq .refl (.seq (.seq ?_ .refl) .refl)
   by_cases h : qLen = 20
   · simp only [h, ↓reduceIte]
@@ -943,16 +943,17 @@ private theorem via_attempt (pLen qLen : Nat) :
     exact via_hashes via_label256 _ _
 
 private theorem via_search (pLen qLen : Nat) :
-    Via (addrsV G1 G256) 480 (Refill.search G1 G256 gen prime pLen qLen) (Refill.search G1 G256 gen prime pLen qLen true) :=
+    Via (addrsV G1 G256) 496 (Refill.search G1 G256 gen prime pLen qLen) (Refill.search G1 G256 gen prime pLen qLen true) :=
   .seq .refl (.seq (.loop (.seq .refl (.seq (.ite .refl (.seq .refl (.ite .refl (.seq .refl (.seq
     (.seq (.seq .refl (.seq (.seq (.seq .refl (.ite via_label1 via_label256)) .refl) .refl))
       (.seq .refl (.ite (.seq (.seq .refl (.seq .refl (.loop (.seq (via_attempt pLen qLen) .refl)))) .refl) .refl)))
     .refl))))) .refl))) .refl)
 
-private theorem via_code : Via (addrsV G1 G256) 0 (Impl.Dsa.AArch64.Generation.code G1 G256 gen prime)
-    (Impl.Dsa.AArch64.Generation.code G1 G256 gen prime true) :=
-  .frame (.seq .refl (.seq .refl (.seq (.seq .refl (.ite (via_search _ _) (.seq .refl (.ite (via_search _ _) (via_search _ _)))))
-    .refl)))
+private theorem via_code : Via (addrsV G1 G256) 0
+    (Impl.Frame.AArch64.framed (Impl.Dsa.AArch64.Generation.code G1 G256 gen prime))
+    (Impl.Frame.AArch64.framed (Impl.Dsa.AArch64.Generation.code G1 G256 gen prime true)) :=
+  .frame (.seq .refl <| .frame (.seq .refl (.seq .refl (.seq (.seq .refl (.ite (via_search _ _) (.seq .refl (.ite (via_search _ _) (via_search _ _)))))
+    .refl))))
 
 end Via
 
@@ -1000,7 +1001,7 @@ private theorem asked_eqF (f : String) (fs : List String) (stack : Nat) :
       Spec.Dsa.parameterSearchSig.contract (abi.withFns (f :: fs)) sPre sPost true stack (some sLeak) := rfl
 
 private theorem searchSat : ∃ s, (Spec.Dsa.parameterSearchSig.contract abi sPre sPost true
-    (768 + Impl.Sha3.AArch64.frameDS 6 0) (some sLeak)).pre s := Generation.Refill.refill_satisfiable (.inr (.inl rfl))
+    (800 + Impl.Sha3.AArch64.frameDS 6 0) (some sLeak)).pre s := Generation.Refill.refill_satisfiable (.inr (.inr (.inl rfl)))
 
 private theorem searchPre_local : ∀ (vs : List (BitVec 64)) (m₁ m₂ : Mem), vs.length = (Spec.Dsa.parameterSearchSig.words abi.ptrBits).length →
     (∀ b ∈ Sig.bufs Spec.Dsa.parameterSearchSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) → Curry.apply (Spec.Dsa.parameterSearchSig.words abi.ptrBits) sPre vs m₁ → Curry.apply (Spec.Dsa.parameterSearchSig.words abi.ptrBits) sPre vs m₂
@@ -1057,14 +1058,14 @@ arithmetic of the round's implementation `v`, cleanup included. -/
 theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Proof.Dsa.parameterSearchAskedContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (832 + 16 * 3 + 16)) 32 := by
+      (Proof.Dsa.parameterSearchAskedContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (864 + 16 * 3 + 16)) 32 := by
   obtain ⟨hs, hd⟩ := side_depth_of_fillN (p := fun i => !i.writesDit)
     (c := Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
       (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm))
     (e := Impl.Dsa.AArch64.Generation.code (holeHash p.sha1.H 0) (holeHash p.sha256.H 3) holeGen holePrime)
     (bs := fills p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
       (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm))
-    (ds := [1, 1, 1, 1, 1, 1, 17, 17, 17, 17, 17, 17, 17, 17]) (d := 47)
+    (ds := [1, 1, 1, 1, 1, 1, 18, 18, 18, 18, 18, 18, 18, 18]) (d := 48)
     (by kernel_rfl)
     (by
       intro b hb
@@ -1078,49 +1079,55 @@ theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
         ProbablePrime.testCode_side v (.inr (.inr (.inr (.inr rfl))))])
     (.cons p.sha1.ok.stream.initDepth (.cons p.sha1.ok.stream.updDepth (.cons p.sha1.ok.stream.finDepth
       (.cons p.sha256.ok.stream.initDepth (.cons p.sha256.ok.stream.updDepth (.cons p.sha256.ok.stream.finDepth
-      (.cons (le17 (Generator.code_depth v 128)) (.cons (le17 (Generator.code_depth v 256))
-      (.cons (le17 (Generator.code_depth v 384)) (.cons (le17 (ProbablePrime.testCode_depth v 160))
-      (.cons (le17 (ProbablePrime.testCode_depth v 256)) (.cons (le17 (ProbablePrime.testCode_depth v 1024))
-      (.cons (le17 (ProbablePrime.testCode_depth v 2048)) (.cons (le17 (ProbablePrime.testCode_depth v 3072))
+      (.cons (le18 (Generator.code_depth v 128)) (.cons (le18 (Generator.code_depth v 256))
+      (.cons (le18 (Generator.code_depth v 384)) (.cons (le18 (ProbablePrime.testCode_depth v 160))
+      (.cons (le18 (ProbablePrime.testCode_depth v 256)) (.cons (le18 (ProbablePrime.testCode_depth v 1024))
+      (.cons (le18 (ProbablePrime.testCode_depth v 2048)) (.cons (le18 (ProbablePrime.testCode_depth v 3072))
       .nil))))))))))))))
     (by kernel_rfl) (Nat.le_of_ble_eq_true (by kernel_rfl))
-  have hv : Verified target (Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H
-      (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm) (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm))
-      (Spec.Dsa.parameterSearchSig.contract abi sPre sPost true 768 (some sLeak)) :=
-    Generation.Refill.backend_verified p.sha1 p.sha256 v p.h1 p.h256
+  have hv : Verified target (Impl.Frame.AArch64.framed (Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H
+      (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm) (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm)))
+      (Spec.Dsa.parameterSearchSig.contract abi sPre sPost true 800 (some sLeak)) :=
+    Verified.framedL (stack := 784) .abi (Proof.Dsa.parameterSearchAsked_local _)
+      (Generation.Refill.backend_verified p.sha1 p.sha256 v p.h1 p.h256) (by decide)
+      (Generation.Refill.refill_satisfiable (.inr (.inl rfl)))
+  replace hs := (Scrub.sideAll_framed _).trans hs
   have hvia := via_code (G1 := p.sha1.H) (G256 := p.sha256.H)
     (gen := Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
     (prime := Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm)
-  have hd' : 16 * (Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
-      (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm)).aarch64Depth ≤ 768 :=
-    Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide)
+  have hd' : 16 * (Impl.Frame.AArch64.framed (Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H
+      (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
+      (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm))).aarch64Depth ≤ 800 := by
+    rw [depth_framed]
+    exact Nat.le_trans (Nat.mul_le_mul_left 16 (Nat.add_le_add_right hd 1)) (by decide)
   have hr := Proof.Sha3.AArch64.Verified.via (Proof.Sha3.AArch64.Verified.dL_nil hv) hvia
     (Proof.Sha3.AArch64.okI_of_sideAll hs) (by show _ + 8 * 6 ≤ _; omega)
     (let ⟨s, h⟩ := searchSat
-     ⟨_, Proof.Sha3.AArch64.f_bodyPre0 (S := Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) (R := []) (stack := 768)
+     ⟨_, Proof.Sha3.AArch64.f_bodyPre0 (S := Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) (R := []) (stack := 800)
        (by simp) (by decide) rfl (by show Impl.Sha3.AArch64.frameDS 6 0 < 4096; decide) searchPre_local (s := s) h⟩)
   have he := Proof.Sha3.AArch64.Verified.entry0 (name := "vg_dsa_parameter_search_core" ++ v.suffix)
-    (R := []) (S := Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) (stack := 768) rfl (by simp) hr (by decide) rfl
+    (R := []) (S := Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) (stack := 800) rfl (by simp) hr (by decide) rfl
     (by show Impl.Sha3.AArch64.frameDS 6 0 < 4096; decide)
     (by rw [hvia.depth]; exact hd') searchPre_local searchPost_local searchPostOut_local
     (Proof.Sha3.AArch64.sat_fnsA searchSat) searchLeak_local
   have hpub : ∀ s₁ s₂, (Proof.Dsa.parameterSearchAskedContract
-        (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 832).pub s₁ s₂ →
-      (Proof.Dsa.parameterSearchAskedContract abi 832).pub s₁ s₂ ∧
+        (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 864).pub s₁ s₂ →
+      (Proof.Dsa.parameterSearchAskedContract abi 864).pub s₁ s₂ ∧
         ∀ g ∈ Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H, s₁.syms g = s₂.syms g := fun _ _ h =>
     Proof.Sha3.AArch64.pub_fnsA (sig := Spec.Dsa.parameterSearchSig) (A := abi)
       (f := p.sha1.H.initN) (fs := [p.sha1.H.updN, p.sha1.H.finN, p.sha256.H.initN, p.sha256.H.updN, p.sha256.H.finN]) h
-  have hok := parameterSearchOk 832
-  rw [show 768 + Impl.Sha3.AArch64.frameDS (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H).length
-    ([] : List (String × VReg)).length = 832 from by
+  have hok := parameterSearchOk 864
+  rw [show 800 + Impl.Sha3.AArch64.frameDS (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H).length
+    ([] : List (String × VReg)).length = 864 from by
       rw [show (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H).length = 6 from rfl]; decide] at he
   replace he : Verified target
       (Impl.Sha3.AArch64.entryS (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) []
         ("vg_dsa_parameter_search_core" ++ v.suffix)
-        (Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
-          (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm) true))
+        (Impl.Frame.AArch64.framed
+          (Impl.Dsa.AArch64.Generation.code p.sha1.H p.sha256.H (Impl.Dsa.AArch64.Fn.generator v.suffix v.mont.mm)
+            (Impl.Dsa.AArch64.Fn.probablePrime v.suffix v.mont.mm v.roundMont.mm) true)))
       (Proof.Dsa.parameterSearchAskedContract
-        (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 832) := by
+        (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) 864) := by
     rw [show abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H) = abi.withFns [p.sha1.H.initN,
       p.sha1.H.updN, p.sha1.H.finN, p.sha256.H.initN, p.sha256.H.updN, p.sha256.H.finN] from rfl, asked_eqF]
     exact he
@@ -1128,18 +1135,18 @@ theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     (Proof.Dsa.parameterSearchAsked_local _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
     hvia he ⟨hok.room, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩ (by decide)
     (by show _ + Impl.Sha3.AArch64.frameDS 6 0 ≤ _; exact Nat.add_le_add_right hd' _) hs (.inr (.inl rfl))
-    (fun s₁ s₂ hp => hp.2) (Nat.le_of_ble_eq_true rfl) (Proof.Sha3.AArch64.sat_fnsA (Generation.Refill.refill_satisfiable (.inr (.inr rfl))))
+    (fun s₁ s₂ hp => hp.2) (Nat.le_of_ble_eq_true rfl) (Proof.Sha3.AArch64.sat_fnsA (Generation.Refill.refill_satisfiable (.inr (.inr (.inr rfl)))))
 
 theorem parameterSearch (p : Generation.Refill.Hashes) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (832 + 16 * 3 + 16)) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (864 + 16 * 3 + 16)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked p v) id
 
 theorem parameterSearch_public (p : Generation.Refill.Hashes) (v : RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H))
       (Impl.Dsa.AArch64.Fn.parameterSearch p.sha1.H p.sha256.H v.suffix v.mont.mm v.roundMont.mm)
-      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (832 + 16 * 3 + 16)) :=
+      (Spec.Dsa.parameterSearchContract (abi.withFns (Impl.Dsa.AArch64.Fn.searchAddrs p.sha1.H p.sha256.H)) (864 + 16 * 3 + 16)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked p v)
 
 end VG.Proof.Dsa.AArch64.Scrub

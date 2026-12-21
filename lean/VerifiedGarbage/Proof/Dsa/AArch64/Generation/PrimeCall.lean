@@ -41,8 +41,8 @@ structure PrimeTest where
   name : Nat → String
   code : Nat → Prog isa
   verified : ∀ bits, ProbablePrime.Supported bits →
-    Verified target (code bits) (ProbablePrime.contract bits)
-  depth : ∀ bits, 16 * (code bits).aarch64Depth ≤ ProbablePrime.stack
+    Verified target (code bits) (ProbablePrime.callContract bits)
+  depth : ∀ bits, 16 * (code bits).aarch64Depth ≤ ProbablePrime.stack + 16
   /-- It never touches PSTATE.DIT (`ConstantTime.withDit`). -/
   noDit : ∀ bits, ProbablePrime.Supported bits → (code bits).all (fun i => !i.touchesDit) = true
 
@@ -64,7 +64,7 @@ open VG.Impl.RsaOaep.AArch64 VG.Proof.RsaOaep.AArch64 VG.Impl.Dsa.Generation.Lay
 open VG.Impl.Bignum.AArch64 (movi)
 
 /-- The stack the test's frames take below the generation's frame. -/
-abbrev callStack : Nat := ProbablePrime.stack
+abbrev callStack : Nat := ProbablePrime.stack + 16
 
 /-- What calling the test of `bits` bits needs of the generation's state: the
 frame, the scratch base `A` in frame word 5, the witness tape `rand` at `rp`
@@ -175,7 +175,7 @@ theorem primeCall_pre {bits : Nat} {F S A rp : Addr} {rand : List Byte}
     (h0 : u.gpr .x0 = A) (h1 : u.gpr .x1 = BitVec.ofNat 64 (domainCheck / 8))
     (h2 : u.gpr .x2 = rp + BitVec.ofNat 64 used) (h3 : u.gpr .x3 = BitVec.ofNat 64 (rand.length - used))
     (h4 : u.gpr .x4 = off F 152) (hm : u.mem = s.mem) (hsp : u.sp = F) :
-    (ProbablePrime.contract bits).pre
+    (ProbablePrime.callContract bits).pre
       (u.callEntry.withRegions (primeCallRd rp rand used) (primeCallWr F A)) := by
   obtain hdc : (BitVec.ofNat 64 (domainCheck / 8)).toNat * 8 = domainCheck := by decide
   have hn := h.tapeSize
@@ -187,7 +187,7 @@ theorem primeCall_pre {bits : Nat} {F S A rp : Addr} {rand : List Byte}
     unfold Proof.Dsa.ProbablePrime.candidateAt
     rw [hm]
     exact h.candidate
-  sig_pre [ProbablePrime.contract, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
+  sig_pre [ProbablePrime.callContract, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
   sig_and_intros
   all_goals try simp only [h0, h1, h2, h3, h4, hsp, hdc, hl]
   · exact g.stackSize
@@ -231,7 +231,7 @@ structure PrimeCalled (bits : Nat) (F A : Addr) (rand : List Byte) (N used : Nat
 /-- What the callee starts from: its precondition, regions of the caller's,
 and the candidate and the tape it reads. -/
 structure PrimeEntry (bits : Nat) (F A rp : Addr) (rand : List Byte) (N used : Nat) (u : State) : Prop where
-  pre : (ProbablePrime.contract bits).pre
+  pre : (ProbablePrime.callContract bits).pre
     (u.callEntry.withRegions (primeCallRd rp rand used) (primeCallWr F A))
   reads : Covers (primeCallRd rp rand used ++ primeCallWr F A) (u.rd ++ u.wr)
   writes : Covers (primeCallWr F A) u.wr
@@ -295,7 +295,7 @@ theorem primeCall_call_ok (T : PrimeTest) {bits : Nat} (hb : ProbablePrime.Suppo
   refine WP.callF (T.verified bits hb).1 E.pre E.reads E.writes ?_
     (by have : ProbablePrime.stack = 272 := rfl; omega_using [hd, this])
   intro t hrd' hwr' hsp' hf _ hpost
-  sig_post [ProbablePrime.contract, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
+  sig_post [ProbablePrime.callContract, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
     at hpost
   simp only [h0, h1, h2, h3, h4, hl] at hpost
   rw [hval, htape] at hpost

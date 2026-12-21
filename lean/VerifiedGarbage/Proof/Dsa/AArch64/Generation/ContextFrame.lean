@@ -215,7 +215,7 @@ def GenerationGeometry.subgroupPlan (p : GenerationGeometry) (rand seed : Genera
       hashTest := by
         change ∀ r ∈ [(⟨VG.Proof.Bignum.off (W 5) arithmetic, arithmeticBytes⟩ : Region),
           ⟨VG.Proof.Bignum.off (W 5) witness, 8 * p.qLen / 8⟩,
-          below p.F 272], (⟨p.hash, oRsa⟩ : Region).Disjoint r
+          below p.F 288], (⟨p.hash, oRsa⟩ : Region).Disjoint r
         rw [h5, Nat.mul_div_cancel_left _ (by decide)]
         intro r hr
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -324,7 +324,7 @@ theorem GenerationMemory.subgroup_frame {p : GenerationContext} {W : Nat → Bit
   apply GenerationContext.frame_parts hf
   change ∀ r ∈ [⟨VG.Proof.Bignum.off p.geo.B q, p.geo.qLen⟩, ⟨p.geo.hash, oRsa⟩, retR p.geo.F] ++
     [⟨VG.Proof.Bignum.off p.geo.B arithmetic, arithmeticBytes⟩, ⟨VG.Proof.Bignum.off p.geo.B witness, p.geo.qLen⟩,
-      below p.geo.F 272] ++
+      below p.geo.F 288] ++
     [⟨p.geo.F, frameBytes⟩], ∃ out ∈ p.changed, Region.Sub r out
   have qn : p.geo.qLen ≤ 32 := by rcases p.geo.qWidth with hh | hh <;> omega_using [hh]
   have part (d n : Nat) (hd : d ≤ domainCheck) (hn : n ≤ arithmeticBytes) :
@@ -336,10 +336,10 @@ theorem GenerationMemory.subgroup_frame {p : GenerationContext} {W : Nat → Bit
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact part q p.geo.qLen (by decide) (by unfold arithmeticBytes; omega_using [qn])
   · exact part VG.Impl.Dsa.Generation.Layout.hash oRsa (by decide) (by decide)
-  · exact ⟨below p.geo.F 272, by simp [GenerationContext.changed], below_sub (by decide) (by decide)⟩
+  · exact ⟨below p.geo.F 288, by simp [GenerationContext.changed], below_sub (by decide) (by decide)⟩
   · exact part arithmetic arithmeticBytes (by decide) (by rfl)
   · exact part witness p.geo.qLen (by decide) (by unfold arithmeticBytes; omega_using [qn])
-  · exact ⟨below p.geo.F 272, by simp [GenerationContext.changed], fun _ h => h⟩
+  · exact ⟨below p.geo.F 288, by simp [GenerationContext.changed], fun _ h => h⟩
   · exact ⟨⟨p.geo.F, frameBytes⟩, by simp [GenerationContext.changed], fun _ h => h⟩
 
 end VG.Proof.Dsa.AArch64.Generation

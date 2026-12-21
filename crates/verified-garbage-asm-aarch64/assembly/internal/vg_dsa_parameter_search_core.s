@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_parameter_search_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #480
 	ldr xzr, [sp]
 	str x19, [sp, #304]
@@ -108,7 +110,7 @@ vg_dsa_parameter_search_core:
 	cbz x0, 29f
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #504]
+	ldr x16, [sp, #520]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -117,7 +119,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #512]
+	ldr x16, [sp, #528]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -126,13 +128,13 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #520]
+	ldr x16, [sp, #536]
 	blr x16
 	b 210f
 29:
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #480]
+	ldr x16, [sp, #496]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -141,7 +143,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #488]
+	ldr x16, [sp, #504]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -150,7 +152,7 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #496]
+	ldr x16, [sp, #512]
 	blr x16
 210:
 	ldr x2, [sp, #0]
@@ -231,7 +233,7 @@ vg_dsa_parameter_search_core:
 	umov x30, v30.d[1]
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #504]
+	ldr x16, [sp, #520]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -240,7 +242,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #512]
+	ldr x16, [sp, #528]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -249,7 +251,7 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #520]
+	ldr x16, [sp, #536]
 	blr x16
 	ldr x12, [sp, #96]
 	add x12, x12, #3328
@@ -620,7 +622,7 @@ vg_dsa_parameter_search_core:
 	cbz x0, 255f
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #504]
+	ldr x16, [sp, #520]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -629,7 +631,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #512]
+	ldr x16, [sp, #528]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -638,13 +640,13 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #520]
+	ldr x16, [sp, #536]
 	blr x16
 	b 256f
 255:
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #480]
+	ldr x16, [sp, #496]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -653,7 +655,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #488]
+	ldr x16, [sp, #504]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -662,7 +664,7 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #496]
+	ldr x16, [sp, #512]
 	blr x16
 256:
 	ldr x2, [sp, #0]
@@ -743,7 +745,7 @@ vg_dsa_parameter_search_core:
 	umov x30, v30.d[1]
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #504]
+	ldr x16, [sp, #520]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -752,7 +754,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #512]
+	ldr x16, [sp, #528]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -761,7 +763,7 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #520]
+	ldr x16, [sp, #536]
 	blr x16
 	ldr x12, [sp, #96]
 	add x12, x12, #3328
@@ -1133,7 +1135,7 @@ vg_dsa_parameter_search_core:
 	cbz x0, 2101f
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #504]
+	ldr x16, [sp, #520]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -1142,7 +1144,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #512]
+	ldr x16, [sp, #528]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -1151,13 +1153,13 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #520]
+	ldr x16, [sp, #536]
 	blr x16
 	b 2102f
 2101:
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #480]
+	ldr x16, [sp, #496]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -1166,7 +1168,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #488]
+	ldr x16, [sp, #504]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -1175,7 +1177,7 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #496]
+	ldr x16, [sp, #512]
 	blr x16
 2102:
 	ldr x2, [sp, #0]
@@ -1256,7 +1258,7 @@ vg_dsa_parameter_search_core:
 	umov x30, v30.d[1]
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
-	ldr x16, [sp, #480]
+	ldr x16, [sp, #496]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -1265,7 +1267,7 @@ vg_dsa_parameter_search_core:
 	ldr x3, [sp, #208]
 	ldr x4, [sp, #96]
 	add x4, x4, #3520
-	ldr x16, [sp, #488]
+	ldr x16, [sp, #504]
 	blr x16
 	ldr x0, [sp, #96]
 	add x0, x0, #3072
@@ -1274,7 +1276,7 @@ vg_dsa_parameter_search_core:
 	add x2, x2, #3328
 	ldr x3, [sp, #96]
 	add x3, x3, #3520
-	ldr x16, [sp, #496]
+	ldr x16, [sp, #512]
 	blr x16
 	ldr x12, [sp, #96]
 	add x12, x12, #3328
@@ -1634,5 +1636,6 @@ vg_dsa_parameter_search_core:
 	ldr x28, [sp, #376]
 	ldr x30, [sp, #296]
 	add sp, sp, #480
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

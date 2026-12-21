@@ -95,7 +95,7 @@ def exit : List Instr :=
 
 /-- The stage the generation runs once p is accepted. -/
 def stage (mul : Nat → Nat → Nat → Prog isa) (pLen : Nat) (suffix : String) : Prog isa :=
-  .seq (generatorSearchCall mul suffix) (onSuccess (finishDomain mul pLen (qLen pLen) suffix))
+  .seq (generatorSearch mul) (onSuccess (finishDomain mul pLen (qLen pLen) suffix))
 
 def code (mul : Nat → Nat → Nat → Prog isa) (pLen : Nat) (suffix : String) : Prog isa :=
   .frame (.alloc 272) (seqs [.block save, .block (entry pLen), stage mul pLen suffix, .block exit, .block restore]) (.free 272)

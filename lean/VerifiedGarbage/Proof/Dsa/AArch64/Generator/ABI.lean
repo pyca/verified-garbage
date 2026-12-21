@@ -139,6 +139,10 @@ abbrev stack : Nat := 288
 abbrev contract (pLen : Nat) : Contract isa :=
   Proof.Dsa.GeneratorStage.contract (Impl.Dsa.AArch64.Generator.layout pLen) abi stack
 
+/-- The stage's contract as parameter generation calls it, with the 16 bytes of its frame record. -/
+abbrev callContract (pLen : Nat) : Contract isa :=
+  Proof.Dsa.GeneratorStage.contract (Impl.Dsa.AArch64.Generator.layout pLen) abi (stack + 16)
+
 /-- p, q and the exponent, in memory `m` of the working space `ws`. -/
 abbrev pOf (pLen : Nat) (m : Mem) (ws : Addr) : Nat :=
   Proof.Dsa.GeneratorStage.pAt (Impl.Dsa.AArch64.Generator.layout pLen) m ws

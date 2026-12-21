@@ -617,8 +617,8 @@ open VG VG.AArch64
 structure GeneratorStage where
   name : Nat → String
   code : Nat → Prog isa
-  verified : ∀ pLen, Generator.Supported pLen → Verified target (code pLen) (Generator.contract pLen)
-  depth : ∀ pLen, 16 * (code pLen).aarch64Depth ≤ 272
+  verified : ∀ pLen, Generator.Supported pLen → Verified target (code pLen) (Generator.callContract pLen)
+  depth : ∀ pLen, 16 * (code pLen).aarch64Depth ≤ 288
   /-- It never touches PSTATE.DIT (`ConstantTime.withDit`). -/
   noDit : ∀ pLen, Generator.Supported pLen → (code pLen).all (fun i => !i.touchesDit) = true
 
@@ -704,12 +704,12 @@ structure GeneratorCalled (p : GenerationContext) (value q : Nat) (s u t : State
       Spec.Dsa.encodeParams p.geo.pLen p.geo.qLen a
   keeps : Proof.Dsa.ModPow.Keeps p.geo.B (usedBytes p.geo.pLen / 8)
     (Impl.Dsa.AArch64.Generator.layout p.geo.pLen).scratch s.mem t.mem
-  frame : Frame [⟨p.geo.B, usedBytes p.geo.pLen⟩, below p.geo.F 272] s.mem t.mem
+  frame : Frame [⟨p.geo.B, usedBytes p.geo.pLen⟩, below p.geo.F 288] s.mem t.mem
 
 /-- What the callee starts from: its precondition, regions of the caller's,
 and the values it reads. -/
 structure GeneratorEntry (p : GenerationContext) (value qval : Nat) (u : State) : Prop where
-  pre : (Generator.contract p.geo.pLen).pre (u.callEntry.withRegions (generatorCallRd p) (generatorCallWr p))
+  pre : (Generator.callContract p.geo.pLen).pre (u.callEntry.withRegions (generatorCallRd p) (generatorCallWr p))
   reads : Covers (generatorCallRd p ++ generatorCallWr p) (u.rd ++ u.wr)
   writes : Covers (generatorCallWr p) u.wr
   pv : Proof.Dsa.GeneratorStage.pAt (Impl.Dsa.AArch64.Generator.layout p.geo.pLen) u.mem p.geo.B = value
@@ -755,11 +755,11 @@ theorem generatorCall_entry {p : GenerationContext} {W : Nat → BitVec 64} {s u
       exact ⟨_, hmem, o, hbase, hle⟩
   have cR : Covers (generatorCallRd p) (u.rd ++ u.wr) := by
     rw [hrd, hwr]; exact h.hs.cover
-  have frameBelow : Region.Disjoint ⟨p.geo.F, frameBytes⟩ (below p.geo.F 288) :=
+  have frameBelow : Region.Disjoint ⟨p.geo.F, frameBytes⟩ (below p.geo.F 304) :=
     Offset.base_disjoint_below p.geo.F (by decide)
-  have pre : (Generator.contract p.geo.pLen).pre
+  have pre : (Generator.callContract p.geo.pLen).pre
       (u.callEntry.withRegions (generatorCallRd p) (generatorCallWr p)) := by
-    sig_pre [Generator.contract, Proof.Dsa.GeneratorStage.contract, Proof.Dsa.GeneratorStage.sig, abi, argRegs]
+    sig_pre [Generator.callContract, Proof.Dsa.GeneratorStage.contract, Proof.Dsa.GeneratorStage.sig, abi, argRegs]
     sig_and_intros
     all_goals try simp only [h0, h1, h2, h3, hsp, hl, hw.1, generatorCallRd, generatorCallWr]
     · exact p.geo.callSize
@@ -800,7 +800,7 @@ theorem generatorCall_call_ok (G : GeneratorStage) {p : GenerationContext} {W : 
   refine WP.callF (G.verified p.geo.pLen hb).1 E.pre E.reads E.writes ?_
     (by have := hd; omega_using [hd])
   intro t hrd' hwr' hsp' hf _ hpost
-  sig_post [Generator.contract, Proof.Dsa.GeneratorStage.contract, Proof.Dsa.GeneratorStage.sig, abi, argRegs]
+  sig_post [Generator.callContract, Proof.Dsa.GeneratorStage.contract, Proof.Dsa.GeneratorStage.sig, abi, argRegs]
     at hpost
   simp only [h0, h1, h2, h3, hl] at hpost
   rw [pv, qv] at hpost
@@ -824,7 +824,7 @@ theorem generatorCall_call_ok (G : GeneratorStage) {p : GenerationContext} {W : 
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
     · rw [hsp]
-      exact ⟨below p.geo.F 272, by simp, below_sub (by omega_using [hd]) (by decide)⟩
+      exact ⟨below p.geo.F 288, by simp, below_sub (by omega_using [hd]) (by decide)⟩
 
 end VG.Proof.Dsa.AArch64.Generation
 
@@ -879,13 +879,13 @@ theorem GenerationMemory.search_frame {p : GenerationContext} {W : Nat → BitVe
       (by have := p.geo.hashSizes.2.1; unfold arithmeticBytes; omega_using [this])
   · exact part wrappedSeed p.geo.qLen (by decide) (by unfold arithmeticBytes; omega_using [qn])
   · exact part VG.Impl.Dsa.Generation.Layout.hash oRsa (by decide) (by decide)
-  · exact ⟨below p.geo.F 272, by simp [GenerationContext.changed], below_sub (by decide) (by decide)⟩
+  · exact ⟨below p.geo.F 288, by simp [GenerationContext.changed], below_sub (by decide) (by decide)⟩
   · exact part arithmetic arithmeticBytes (by decide) (by rfl)
   · exact part VG.Impl.Dsa.Generation.Layout.p p.geo.pLen (by decide) (by unfold arithmeticBytes; omega_using [pn])
   · exact part exponent p.geo.pLen (by decide) (by unfold arithmeticBytes; omega_using [pn])
   · exact part arithmetic arithmeticBytes (by decide) (by rfl)
   · exact part witness p.geo.pLen (by decide) (by unfold arithmeticBytes; omega_using [pn])
-  · exact ⟨below p.geo.F 272, by simp [GenerationContext.changed], fun _ h => h⟩
+  · exact ⟨below p.geo.F 288, by simp [GenerationContext.changed], fun _ h => h⟩
   · exact ⟨⟨p.geo.F, frameBytes⟩, by simp [GenerationContext.changed], fun _ h => h⟩
 
 end VG.Proof.Dsa.AArch64.Generation

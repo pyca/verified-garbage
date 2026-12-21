@@ -953,25 +953,12 @@ theorem iteration_depth (c : Cand) : (iteration c.call).aarch64Depth = 2 := by
     Instr.frameUnits]
   rfl
 
-/-- After the frame saving `x30`: a finished search, with `x30` and the stack
-pointer back. -/
-theorem SearchDone.popped {p : SearchPublic} {original s : State} {r : PrimeSearchResult}
-    (h : SearchDone p original r s) (v sp : BitVec 64) :
-    SearchDone p original r { s.write .x .x30 v with sp := sp } := by
-  refine ⟨h.input, h.rd, h.wr, ?_, fun reg hr h19 h30 => ?_, h.vcs, h.savedX19, h.usedPtr, h.stp,
-    h.len, h.cap, h.remaining, h.request, h.used, h.status, h.output⟩
-  · show (s.write .x .x30 v).gpr .x19 = _
-    rw [RegUpd.gpr_write]; exact h.x19
-  · show (s.write .x .x30 v).gpr reg = _
-    rw [RegUpd.gpr_write, ite_eq_right h30]; exact h.saved reg hr h19 h30
-
-/-- After the frame saving `x30`, whose slot is lost: a finished search, with
-`x30` and the stack pointer back. -/
-theorem SearchDone.released {p : SearchPublic} {original s : State} {r : PrimeSearchResult}
-    (h : SearchDone p original r s) (v sp : BitVec 64) {m : Mem} (u : Nat → BitVec 64)
+/-- After the frame of the record, whose bytes are lost: a finished search, with
+`x29`, `x30` and the stack pointer back. -/
+theorem SearchDone.released {p : SearchPublic} {original s t : State} {r : PrimeSearchResult}
+    (h : SearchDone p original r s) (hrd : t.rd = original.rd) (hwr : t.wr = p.frame :: original.wr) {m : Mem}
     (hf : Frame [⟨p.F - 16, 16⟩] s.mem m) :
-    SearchDone p original r { s.write .x .x30 v with sp := sp, mem := m, unknowns := u } := by
-  have h' := h.popped v sp
+    SearchDone p original r (framedEnd t s m) := by
   have hslot : Region.Sub ⟨p.F - 16, 16⟩ ⟨original.sp - BitVec.ofNat 64 stackUse, 48⟩ := by
     rw [F_16, h.input.sp_eq]
     exact Offset.sub_below _ (a := 176) (b := 208) (by decide) (by decide)
@@ -982,7 +969,9 @@ theorem SearchDone.released {p : SearchPublic} {original s : State} {r : PrimeSe
     hO ▸ (h.input.stack_disjoint (r := inOut original) (by simp [inWrites])).symm.sub_right
       fun x hx => Offset.sub_below original.sp (a := stackUse) (n := 48) (b := stackUse) (m := stackUse)
         (by decide) (by decide) x (hslot x hx)
-  refine ⟨h'.input, h'.rd, h'.wr, h'.x19, h'.saved, h'.vcs, (hc 4 (by decide)).trans h.savedX19,
+  refine ⟨h.input, hrd, hwr, (framedEnd_gpr (by decide) (by decide)).trans h.x19, fun reg hr h19 h30 =>
+      (framedEnd_gpr h30 (fun e => absurd (e ▸ hr) (by decide))).trans (h.saved reg hr h19 h30), h.vcs,
+    (hc 4 (by decide)).trans h.savedX19,
     (hc 7 (by decide)).trans h.usedPtr, (hc 18 (by decide)).trans h.stp, (hc 1 (by decide)).trans h.len,
     (hc 2 (by decide)).trans h.cap, (hc 0 (by decide)).trans h.remaining,
     (hc 3 (by decide)).trans h.request, (hc 16 (by decide)).trans h.used,
@@ -996,34 +985,10 @@ theorem search_body (c : Cand) {p : SearchPublic} {s t : State} (h : SearchInput
       SearchDone p s (searchResult s) u ∧ u.gpr .x30 = s.gpr .x30 ∧ u.sp = p.F := by
   obtain hl := search_start h hx hm k
   obtain htsp : t.sp = p.F := k.sp.trans (alloc_sp h)
-  have hroom : 208 ≤ p.sp.toNat := h.room
-  have hF := h.F_toNat
-  obtain hsp : 16 ≤ t.sp.toNat := by
-    rw [htsp, hF]; exact Nat.le_sub_of_add_le (Nat.le_trans (by decide) hroom)
+  obtain ⟨hsp, hd⟩ := search_record h k
   unfold search
-  refine WP.frameReg hsp ?_ ?_ ?_
-  · intro R hR
-    rw [k.wr, alloc_wr h] at hR
-    rw [htsp]
-    rcases List.mem_cons.mp hR with rfl | hR
-    · rw [F_16]
-      obtain hs := Offset.sep_below p.sp 208 (a := 176) (n := 16) (b := 160) (k := 160) (by decide) (by decide)
-        (Or.inl (by decide)) (by decide) (by decide)
-      exact fun x hx hy => hs x (Nat.lt_of_succ_le (by simpa only [Region.Contains] using hx))
-        (Nat.lt_of_succ_le (by simpa only [Region.Contains, SearchPublic.F] using hy))
-    · rw [h.1.2.2.2.1] at hR
-      obtain hd := h.stack_disjoint (r := R) (List.mem_append_left _ hR)
-      refine hd.sub_left ?_
-      rw [F_16, h.sp_eq]
-      exact Offset.sub_below s.sp (a := 176) (b := 208) (by decide) (by decide)
-  · refine WP.mono (search_loop c (search_initial h hl)) fun u hu m uu f => ?_
-    rw [htsp] at f
-    refine ⟨hu.released _ _ uu f, ?_, htsp⟩
-    show (u.write .x .x30 (t.gpr .x30)).gpr .x30 = _
-    rw [RegUpd.gpr_write, ite_eq_left rfl]
-    exact k.gpr .x30 (by decide)
-  · show 16 * (Code.loop (iteration c.call) (.zero .x .x9)).aarch64Depth + 16 < 2 ^ 64
-    simp only [Code.aarch64Depth, iteration_depth c]
-    decide
+  refine WP.framed hsp hd (WP.mono (search_loop c (search_initial h hl)) fun u hu m f => ?_)
+  refine ⟨hu.released (k.rd) (k.wr.trans (alloc_wr h)) (htsp ▸ f), ?_, htsp⟩
+  exact k.gpr .x30 (by decide)
 
 end VG.Proof.RsaKeyGen.AArch64.Search

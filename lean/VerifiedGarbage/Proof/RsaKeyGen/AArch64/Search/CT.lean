@@ -558,7 +558,12 @@ theorem search_loop_ct (c : Cand) :
     (Q := fun _ _ => True) LoopPair (iteration_pair c) (q.inputs.randLen - q.used + 1)
     _ _ _ _ _ _ ⟨q, rfl, hs, ht, hsp⟩ he₁ he₂
 
-/-! ## The frame saving `x30` -/
+/-! ## A frame saving `x30` -/
+
+/-- The state the body of a frame saving `x30` starts in (`WP.frameReg`), as
+the key search's is. -/
+abbrev pushedX30 (t : State) : State :=
+  { t with sp := t.sp - 16, mem := t.mem.write (t.sp - 16) 8 (t.gpr .x30) }
 
 /-- A frame saving `x30` around a body proven with the permissions outside
 it (as `WP.frameReg` runs it) leaks what the body does there: the body's
@@ -656,7 +661,7 @@ theorem tail_initial {p : SearchPublic} {s : State} (h : SearchInput p s) :
 def initialPoint (a : SearchPublic × List Nat) : SearchPoint := ⟨a.1, 0, a.1.remaining, a.2⟩
 
 private theorem entered_ctl {a : SearchPublic × List Nat} {t : State} (h : Entered a t) :
-    SearchCTL (initialPoint a) (pushedX30 t) := by
+    SearchCTL (initialPoint a) (inner t) := by
   obtain ⟨s, ⟨hi, ht⟩, hx, hm, k⟩ := h
   exact ⟨s, search_start hi hx hm k, by
     show (tailOf a.1 s 0 a.1.remaining).trace = a.2
@@ -667,17 +672,17 @@ def DoneCT (p : SearchPublic) (s : State) : Prop := ∃ original r, SearchDone p
 
 private theorem search_ct (c : Cand) : RelCT isa (Two Entered) (search c.call) (fun _ _ => True) := by
   unfold search
-  refine relCT_pushX30 (fun _ _ ⟨_, _, _, hsp⟩ => hsp) (fun x y ⟨a, h₁, h₂, _⟩ => ?_) ?_
-  · obtain ⟨o₁, hl₁, -⟩ := entered_ctl h₁
-    obtain ⟨o₂, hl₂, -⟩ := entered_ctl h₂
-    obtain ⟨t, s', e, -⟩ := search_loop c (final := (tailOf a.1 o₁ 0 a.1.remaining).consume 0 [])
-      ⟨hl₁, [], rfl⟩
-    obtain ⟨t', s'', e', -⟩ := search_loop c (final := (tailOf a.1 o₂ 0 a.1.remaining).consume 0 [])
-      ⟨hl₂, [], rfl⟩
-    exact ⟨⟨t, s', e⟩, ⟨t', s'', e'⟩⟩
+  have hrun : ∀ a u, Entered a u → 16 ≤ u.sp.toNat ∧ (∀ r ∈ u.rd ++ u.wr, (record u).Disjoint r) ∧
+      WP isa (.loop (iteration c.call) (.zero .x .x9)) (inner u) fun _ => True := fun a u h => by
+    obtain ⟨o, hl, -⟩ := entered_ctl h
+    obtain ⟨t, s', e, -⟩ := search_loop c (final := (tailOf a.1 o 0 a.1.remaining).consume 0 []) ⟨hl, [], rfl⟩
+    obtain ⟨s, ⟨hi, -⟩, _, _, k⟩ := h
+    exact ⟨(search_record hi k).1, (search_record hi k).2, t, s', e, trivial⟩
+  refine RelCT.framedInner (R := fun _ _ => True) (fun _ _ ⟨_, _, _, hsp⟩ => hsp)
+    (fun x y ⟨a, h₁, h₂, _⟩ s hs => hs.elim (fun e => e ▸ hrun a x h₁) fun e => e ▸ hrun a y h₂) ?_
   · refine (search_loop_ct c).mono ?_ fun _ _ h => h
     rintro _ _ ⟨x, y, ⟨a, h₁, h₂, hsp⟩, rfl, rfl⟩
-    exact ⟨initialPoint a, entered_ctl h₁, entered_ctl h₂, by simp only [hsp]⟩
+    exact ⟨initialPoint a, entered_ctl h₁, entered_ctl h₂, by simp only [inner, hsp]⟩
 
 private theorem search_ready (c : Cand) (a : SearchPublic × List Nat) (t : State) (h : Entered a t) :
     WP isa (search c.call) t (DoneCT a.1) := by

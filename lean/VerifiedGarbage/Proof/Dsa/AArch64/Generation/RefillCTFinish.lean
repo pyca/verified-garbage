@@ -1717,7 +1717,7 @@ theorem stageCall_ct (G : GeneratorStage) (pLen : Nat) (hb : Generator.Supported
       hr₂ hw₂
     subst hp
     refine ⟨_, _, _, _, E₁.pre, E₂.pre, ?_, E₁.reads, E₁.writes, E₂.reads, E₂.writes⟩
-    sig_pub [Generator.contract, Proof.Dsa.GeneratorStage.contract, Proof.Dsa.GeneratorStage.sig, abi, argRegs]
+    sig_pub [Generator.callContract, Proof.Dsa.GeneratorStage.contract, Proof.Dsa.GeneratorStage.sig, abi, argRegs]
     rw [hsp₁, hsp₂, h0₁, h0₂, h1₁, h1₂, h2₁, h2₂, h3₁, h3₂]
     have hl : (BitVec.ofNat 64 a.ctx.hs.bytes.length).toNat = a.ctx.hs.bytes.length := by
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt a.ctx.hs.size]

@@ -35,7 +35,8 @@ vg_rsa_prime_search:
 	movz x13, #0, lsl #0
 	str x13, [x19, #24]
 	str x13, [x19, #128]
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 20:
 	ldr x9, [x19, #0]
 	cbz x9, 21f
@@ -164,7 +165,7 @@ vg_rsa_prime_search:
 	ldr x9, [x19, #136]
 	sub x9, x9, #4
 	cbz x9, 20b
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ldr x8, [x19, #144]
 	ldr x9, [x19, #0]
 	ldr x10, [x19, #8]

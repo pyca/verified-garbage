@@ -37,6 +37,7 @@ public import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Search
 meta import VerifiedGarbage.Impl.Ffdh.AArch64.KeyGeneration.Search
 meta import VerifiedGarbage.Impl.Ffdh.AArch64.Cached.Search
 import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 meta import VerifiedGarbage.Proof.Framework.Omega
@@ -55,7 +56,7 @@ section
 
 section
 
-/-! # After its entry, in the frame saving `x30`, the controller is at the tape's start -/
+/-! # After its entry, in the frame of its record, the controller is at the tape's start -/
 
 @[expose] public section
 
@@ -66,10 +67,6 @@ open VG.Proof.MlKem.AArch64 (Keep)
 open VG.Proof.Ffdh.AArch64 (Slots)
 open VG.Proof.Ffdh.Control (writeController writeController_frame writeController_word
   controllerValue)
-
-/-- The state the body of the frame saving `x30` starts in (`WP.frameReg`). -/
-abbrev pushedX30 (t : State) : State :=
-  { t with sp := t.sp - 16, mem := t.mem.write (t.sp - 16) 8 (t.gpr .x30) }
 
 private theorem word_zero (m : Mem) (B : Addr) : word m B 0 = m.readW B 64 := by
   simp only [Bignum.word, off, BitVec.add_zero]
@@ -98,36 +95,36 @@ theorem entry_headers {p : KeyPublic} {s : State} (h : KeyInput p s) :
     exact hw.trans (by simp only [keyLen, BitVec.ofNat_toNat, BitVec.setWidth_eq])
   all_goals rfl
 
-/-- The push of `x30` writes only below the stack pointer. -/
-theorem push_frame {p : KeyPublic} {s : State} (h : KeyInput p s) (m : Mem) (v : BitVec 64) :
-    Frame (KeyInput.callChanges s) m (m.write (s.sp - 16) 8 v) := by
-  refine Frame.write (Frame.refl _ _) (r := below s.sp stackUse)
-    (by simp [KeyInput.callChanges]) _ ?_
-  have := h.1.2.1
-  exact Offset.contains_below s.sp (a := 16) (b := 64) (by decide) (by decide) (by decide)
+/-- The record is in the stack space of the contract, apart from the buffers. -/
+theorem record_sub {s t : State} (hsp : t.sp = s.sp) : Region.Sub (record t) (below s.sp stackUse) := by
+  change Region.Sub ⟨t.sp - 16, 16⟩ _
+  rw [hsp]
+  exact Offset.sub_below s.sp (a := 16) (b := 64) (by decide) (by decide)
+
+theorem key_record {p : KeyPublic} {s t : State} (h : KeyInput p s) (k : Keep [.x8, .x9, .x10, .x11, .x12, .x13, .x14, .x19] s t) :
+    16 ≤ t.sp.toNat ∧ ∀ r ∈ t.rd ++ t.wr, (record t).Disjoint r := by
+  refine ⟨by rw [k.sp, ← h.sp_eq]; have := h.sp_room; omega_using [this], fun R hR => ?_⟩
+  rw [k.rd, k.wr, h.1.2.2.1, h.1.2.2.2.1] at hR
+  exact (h.stack_disjoint (r := R) (List.mem_append.mpr (List.mem_append.mp hR).symm)).sub_left (record_sub k.sp)
 
 theorem key_start {p : KeyPublic} {s t : State} (h : KeyInput p s)
     (hx : t.gpr .x19 = p.control) (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep [.x8, .x9, .x10, .x11, .x12, .x13, .x14, .x19] s t) :
-    KeyLive p s 0 p.keys p.scalars (pushedX30 t) := by
+    KeyLive p s 0 p.keys p.scalars (VG.AArch64.inner t) := by
   have hf := writeController_frame s.mem p.control (entryValues s) (entryValues_bound s)
   have hf₁ : Frame (KeyInput.changes s) s.mem t.mem := by
     rw [hm]
     exact hf.sub fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
       exact ⟨inCtl s, by simp [KeyInput.changes, inWrites], by rw [← h.2]; exact fun _ hi => hi⟩
-  have hp := push_frame h t.mem (t.gpr .x30)
-  rw [← k.sp] at hp
-  have hf₂ : Frame (KeyInput.changes s) s.mem (pushedX30 t).mem :=
-    hf₁.trans (frame_of_callChanges s hp)
-  have hc (j : Nat) (hj : j < 16) : word (pushedX30 t).mem p.control (8 * j) = word t.mem p.control (8 * j) :=
-    h.control_frame hp j hj
-  refine ⟨h, Nat.zero_le _, h.keys_le, h.scalars_le, k.rd, k.wr, ?_, hx, ?_, k.vcs, ?_, ?_, ?_, ?_,hf₂⟩
+  have hf₂ : Frame (KeyInput.changes s) s.mem (VG.AArch64.inner t).mem := hf₁
+  refine ⟨h, Nat.zero_le _, h.keys_le, h.scalars_le, k.rd, k.wr, ?_, (inner_gpr (by decide)).trans hx, ?_, k.vcs, ?_, ?_, ?_, ?_,hf₂⟩
   · show t.sp - 16 = p.sp - 16
     rw [k.sp, h.sp_eq]
   · intro r hr h19 _
-    exact k.gpr r (by revert r hr h19; decide)
-  · rw [show (32 : Nat) = 8 * 4 from rfl, hc 4 (by decide), hm,
+    exact (inner_preserved hr).trans (k.gpr r (by revert r hr h19; decide))
+  · change word t.mem _ _ = _
+    rw [show (32 : Nat) = 8 * 4 from rfl, hm,
       writeController_word _ _ _ (entryValues_bound s) 4 (by decide)]
     rfl
   · rw [h.random_frame hf₂]
@@ -137,7 +134,8 @@ theorem key_start {p : KeyPublic} {s t : State} (h : KeyInput p s)
     cases h.2
     rfl
   · intro e he
-    rw [hc e.1 (KeyPublic.headers_index he), hm]
+    change word t.mem _ _ = _
+    rw [hm]
     exact entry_headers h e he
 
 end VG.Proof.Ffdh.AArch64.Cached.SearchProof
@@ -148,7 +146,7 @@ end
 
 /-! # The key-generation controller's correctness (AArch64)
 
-The loop runs in the frame saving `x30` (`WP.frameReg`); `finish` then
+The loop runs in the frame of the record (`WP.framed`); `finish` then
 stores the octets consumed, returns the status and restores `x19`.
 -/
 
@@ -266,30 +264,20 @@ theorem iteration_depth (a : Attempt) : (iteration a.call).aarch64Depth = 3 := b
     a.depth, Instr.frameUnits]
   rfl
 
-/-- After the frame: a finished search, with `x30` and the stack pointer back. -/
-theorem KeyDone.popped {p : KeyPublic} {original s : State} {r : Spec.Ffdh.KeySearchResult}
-    (h : KeyDone p original r s) (v sp : BitVec 64) :
-    KeyDone p original r { s.write .x .x30 v with sp := sp } := by
-  refine ⟨h.input, h.rd, h.wr, ?_, fun reg hr h19 h30 => ?_, h.vcs, h.savedX19, h.usedPtr, h.used,
-    h.status, h.policy, h.output⟩
-  · show (s.write .x .x30 v).gpr .x19 = _
-    rw [RegUpd.gpr_write]; exact h.x19
-  · show (s.write .x .x30 v).gpr reg = _
-    rw [RegUpd.gpr_write, ite_eq_right h30]; exact h.saved reg hr h19 h30
-
-/-- After the frame, whose slot is lost: a finished search, with `x30` and the
-stack pointer back. -/
-theorem KeyDone.released {p : KeyPublic} {original s : State} {r : Spec.Ffdh.KeySearchResult}
-    (h : KeyDone p original r s) (v sp : BitVec 64) {m : Mem} (u : Nat → BitVec 64)
+/-- After the frame of the record, whose bytes are lost: a finished search, with
+`x29`, `x30` and the stack pointer back. -/
+theorem KeyDone.released {p : KeyPublic} {original s t : State} {r : Spec.Ffdh.KeySearchResult}
+    (h : KeyDone p original r s) (hrd : t.rd = original.rd) (hwr : t.wr = original.wr) {m : Mem}
     (hf : Frame [below original.sp stackUse] s.mem m) :
-    KeyDone p original r { s.write .x .x30 v with sp := sp, mem := m, unknowns := u } := by
-  have h' := h.popped v sp
+    KeyDone p original r (framedEnd t s m) := by
   have hc := h.input.control_frame (hf.sub fun R hR => ⟨R, by
     obtain rfl := List.mem_singleton.mp hR; simp [KeyInput.callChanges], fun _ hi => hi⟩)
   rw [← h.input.sp_eq] at hf
   have hx := fun {i} (hi : i < p.len) => lost_byte (i := i) hf h.input.outStack.1 hi
   have hy := fun {i} (hi : i < p.len) => lost_byte (i := i) hf h.input.outStack.2 hi
-  refine ⟨h'.input, h'.rd, h'.wr, h'.x19, h'.saved, h'.vcs, (hc 4 (by decide)).trans h.savedX19,
+  refine ⟨h.input, hrd, hwr, (framedEnd_gpr (by decide) (by decide)).trans h.x19, fun reg hr h19 h30 =>
+      (framedEnd_gpr h30 (fun e => absurd (e ▸ hr) (by decide))).trans (h.saved reg hr h19 h30), h.vcs,
+    (hc 4 (by decide)).trans h.savedX19,
     (hc 15 (by decide)).trans h.usedPtr, (hc 11 (by decide)).trans h.used,
     (hc 14 (by decide)).trans h.status,
     (List.map_congr_left fun i hi => hc i (by have := List.mem_range.mp hi; omega_using [this])).trans
@@ -313,31 +301,16 @@ theorem key_search {p : KeyPublic} {s t : State} (a : Attempt) (h : KeyInput p s
     WP isa (search a.call) t fun u => ∃ r, r.outcome = (keyResult s).outcome ∧
       r.used = (keyResult s).used ∧ KeyDone p s r u ∧ u.gpr .x30 = s.gpr .x30 ∧ u.sp = s.sp := by
   have hl := key_start h hx hm k
-  have hsp : 16 ≤ t.sp.toNat := by rw [k.sp, ← h.sp_eq]; have := h.sp_room; omega_using [this]
   unfold search
-  refine WP.frameReg hsp ?_ ?_ ?_
-  · intro R hR
-    rw [k.wr, h.1.2.2.2.1] at hR
-    have hd := h.stack_disjoint (r := R) (List.mem_append_left _ hR)
-    refine hd.sub_left ?_
-    rw [k.sp]
-    exact Offset.sub_below s.sp (a := 16) (b := 64) (by decide) (by decide)
-  · have hinit : keyResult s = p.tail (keyRand s) 0 p.keys p.scalars := by
-      cases h.2
-      simp only [keyResult, KeyPublic.tail, keyTail, after, keyOfState, KeyPublic.a, List.drop_zero,
-        Nat.zero_add,VG.Proof.Ffdh.GenerationPolicy.search]
-    refine WP.mono (key_loop a (expected := keyResult s) (n := 128 * p.keys + p.scalars + 1)
-      ⟨0, p.keys, p.scalars, rfl, hl, by rw [hinit], by rw [hinit]⟩) fun u hu m uu f => ?_
-    refine ⟨keyResult s, rfl, rfl, hu.released _ _ uu (f.sub fun R hR => ⟨_, List.mem_singleton_self _, ?_⟩),
-      ?_, k.sp⟩
-    · obtain rfl := List.mem_singleton.mp hR
-      rw [k.sp]
-      exact Offset.sub_below s.sp (a := 16) (b := 64) (by decide) (by decide)
-    show (u.write .x .x30 (t.gpr .x30)).gpr .x30 = _
-    rw [RegUpd.gpr_write, ite_eq_left rfl]
-    exact k.gpr .x30 (by decide)
-  · show 16 * (iteration a.call).aarch64Depth + 16 < 2 ^ 64
-    rw [iteration_depth a]; decide
+  have hinit : keyResult s = p.tail (keyRand s) 0 p.keys p.scalars := by
+    cases h.2
+    simp only [keyResult, KeyPublic.tail, keyTail, after, keyOfState, KeyPublic.a, List.drop_zero,
+      Nat.zero_add,VG.Proof.Ffdh.GenerationPolicy.search]
+  refine WP.framed (key_record h k).1 (key_record h k).2 (WP.mono (key_loop a (expected := keyResult s)
+    (n := 128 * p.keys + p.scalars + 1) ⟨0, p.keys, p.scalars, rfl, hl, by rw [hinit], by rw [hinit]⟩)
+    fun u hu m f => ?_)
+  exact ⟨keyResult s, rfl, rfl, hu.released k.rd k.wr (f.sub fun R hR => ⟨_, List.mem_singleton_self _,
+    List.mem_singleton.mp hR ▸ record_sub k.sp⟩), k.gpr .x30 (by decide), k.sp⟩
 
 theorem key_correct_ok (a : Attempt) {s : State} (h : keyPre s) :
     WP isa (code a.call) s fun t => keyPost s t ∧ abiPreserved s t := by
@@ -1062,35 +1035,6 @@ theorem key_loop_ct (a : Attempt) :
     (Q := fun _ _ => True) LoopPair (iteration_pair a) (128 * q.keys + q.scalars + 1)
     _ _ _ _ _ _ ⟨q, rfl, hs, ht, hsp⟩ he₁ he₂
 
-/-! ## The frame saving `x30` -/
-
-/-- A frame saving `x30` around a body proven with the permissions outside
-it (as `WP.frameReg` runs it) leaks what the body does there: the body's
-run in the frame is that run, with more permissions (`Exec.widen`). -/
-theorem relCT_pushX30 {body : Prog isa} {P : State → State → Prop}
-    (hsp : ∀ a b, P a b → a.sp = b.sp)
-    (hwp : ∀ a b, P a b → (∃ t s', Exec isa body (pushedX30 a) t s') ∧
-      (∃ t s', Exec isa body (pushedX30 b) t s'))
-    (hct : RelCT isa (fun x y => ∃ a b, P a b ∧ x = pushedX30 a ∧ y = pushedX30 b) body
-      fun _ _ => True) :
-    RelCT isa P (.frame (.push .x30) body (.pop .x30)) fun _ _ => True := by
-  refine RelCT.pushFrame (R := fun _ _ => True) hsp ?_
-  have widen : ∀ a, ∀ {t s'}, Exec isa body (pushedX30 a) t s' →
-      Exec isa body (pushed .x30 a) t (s'.withRegions a.rd (⟨a.sp - 16, 16⟩ :: a.wr)) := by
-    intro a t s' e
-    have := Exec.widen e (rd := a.rd) (wr := ⟨a.sp - 16, 16⟩ :: a.wr)
-      (Covers.of_mem fun r hr => by
-        rcases List.mem_append.mp hr with hr | hr
-        · exact List.mem_append_left _ hr
-        · exact List.mem_append_right _ (List.mem_cons_of_mem _ hr))
-      (Covers.of_mem fun r hr => List.mem_cons_of_mem _ hr)
-    exact this
-  rintro x y tx ty x' y' ⟨a, b, hab, rfl, rfl⟩ ex ey
-  obtain ⟨⟨ta, sa, ea⟩, ⟨tb, sb, eb⟩⟩ := hwp a b hab
-  obtain ⟨rfl, -⟩ := Exec.det ex (widen a ea)
-  obtain ⟨rfl, -⟩ := Exec.det ey (widen b eb)
-  exact ⟨(hct _ _ _ _ _ _ ⟨a, b, hab, rfl, rfl⟩ ea eb).1, trivial⟩
-
 /-! ## Entry and return -/
 
 /-- A run's entry, with its public descriptor and its result's statuses. -/
@@ -1133,7 +1077,7 @@ private theorem entry_ready (a : KeyPublic × List Nat) (s : State) (h : KeyStar
 private def initialPoint (a : KeyPublic × List Nat) : KeyPoint := ⟨a.1, 0, a.1.keys, a.1.scalars, a.2⟩
 
 private theorem entered_ctl {a : KeyPublic × List Nat} {t : State} (h : KeyEntered a t) :
-    KeyCTL (initialPoint a) (pushedX30 t) := by
+    KeyCTL (initialPoint a) (VG.AArch64.inner t) := by
   rcases a with ⟨p, l⟩
   obtain ⟨s, ⟨hi, hst⟩, hx, hm, k⟩ := h
   refine ⟨s, key_start hi hx hm k, ?_⟩
@@ -1149,19 +1093,19 @@ def KeyCTDone (p : KeyPublic) (s : State) : Prop := ∃ original r, KeyDone p or
 
 private theorem search_ct (a : Attempt) : RelCT isa (Two KeyEntered) (search a.call) (fun _ _ => True) := by
   unfold search
-  refine relCT_pushX30 (fun _ _ ⟨_, _, _, hsp⟩ => hsp) (fun x y ⟨q, h₁, h₂, _⟩ => ?_) ?_
-  · obtain ⟨original, hl, -⟩ := entered_ctl h₁
-    obtain ⟨original', hl', -⟩ := entered_ctl h₂
+  have hrun : ∀ q u, KeyEntered q u → 16 ≤ u.sp.toNat ∧ (∀ r ∈ u.rd ++ u.wr, (record u).Disjoint r) ∧
+      WP isa (.loop (iteration a.call) (.zero .x .x9)) (VG.AArch64.inner u) fun _ => True := fun q u h => by
+    obtain ⟨original, hl, -⟩ := entered_ctl h
     obtain ⟨t, s', e, -⟩ := key_loop a (n := 128 * q.1.keys + q.1.scalars + 1)
       (expected := (initialPoint q).inputs.tail (keyRand original) 0 q.1.keys q.1.scalars)
       ⟨0, _, _, rfl, hl, rfl, rfl⟩
-    obtain ⟨t', s'', e', -⟩ := key_loop a (n := 128 * q.1.keys + q.1.scalars + 1)
-      (expected := (initialPoint q).inputs.tail (keyRand original') 0 q.1.keys q.1.scalars)
-      ⟨0, _, _, rfl, hl', rfl, rfl⟩
-    exact ⟨⟨t, s', e⟩, ⟨t', s'', e'⟩⟩
+    obtain ⟨s, ⟨hi, -⟩, _, _, k⟩ := h
+    exact ⟨(key_record hi k).1, (key_record hi k).2, t, s', e, trivial⟩
+  refine RelCT.framedInner (R := fun _ _ => True) (fun _ _ ⟨_, _, _, hsp⟩ => hsp)
+    (fun x y ⟨q, h₁, h₂, _⟩ s hs => hs.elim (fun e => e ▸ hrun q x h₁) fun e => e ▸ hrun q y h₂) ?_
   · refine (key_loop_ct a).mono ?_ fun _ _ h => h
     rintro _ _ ⟨x, y, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
-    exact ⟨initialPoint q, entered_ctl h₁, entered_ctl h₂, by simp only [hsp]⟩
+    exact ⟨initialPoint q, entered_ctl h₁, entered_ctl h₂, by simp only [VG.AArch64.inner, hsp]⟩
 
 private theorem search_ready (a : Attempt) (q : KeyPublic × List Nat) (t : State) (h : KeyEntered q t) :
     WP isa (search a.call) t (KeyCTDone q.1) := by

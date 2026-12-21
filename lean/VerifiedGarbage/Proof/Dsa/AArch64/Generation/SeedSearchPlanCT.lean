@@ -161,7 +161,7 @@ theorem primeCallTest_ct (T : PrimeTest) {bits : Nat} (hb : ProbablePrime.Suppor
   have E₁ := primeCall_entry i₁ a.geometry h0₁ h1₁ h2₁ h3₁ h4₁ hm₁ hsp₁ hrd₁ hwr₁
   have E₂ := primeCall_entry i₂ a.geometry h0₂ h1₂ h2₂ h3₂ h4₂ hm₂ hsp₂ hrd₂ hwr₂
   refine ⟨_, _, _, _, E₁.pre, E₂.pre, ?_, E₁.reads, E₁.writes, E₂.reads, E₂.writes⟩
-  sig_pub [ProbablePrime.contract, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
+  sig_pub [ProbablePrime.callContract, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
   have hl : (BitVec.ofNat 64 (a.rand.length - a.used)).toNat = a.rand.length - a.used := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := i₁.tapeSize; omega_using [this])]
   rw [hsp₁, hsp₂, h0₁, h0₂, h2₁, h2₂, h3₁, h3₂, h1₁, h1₂, h4₁, h4₂, hl, E₁.candidate, E₂.candidate,

@@ -1443,7 +1443,7 @@ def searchCall (v : RoundImpl) : Prog isa :=
 
 theorem searchCode_depth (v : RoundImpl) : (Search.searchCode v).aarch64Depth = 13 := by
   simp only [Search.searchCode, Impl.RsaKeyGen.AArch64.Search.code, Impl.RsaKeyGen.AArch64.Search.search,
-    Code.aarch64Depth, Search.iteration_depth, Instr.frameUnits, Impl.RsaKeyGen.AArch64.Search.frameBytes]
+    Impl.Frame.AArch64.framed, Code.aarch64Depth, Search.iteration_depth, Instr.frameUnits, Impl.RsaKeyGen.AArch64.Search.frameBytes]
   decide
 
 /-- What the search may write, as the controller sees it. -/

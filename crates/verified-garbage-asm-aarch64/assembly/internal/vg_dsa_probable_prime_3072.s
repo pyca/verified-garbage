@@ -5,6 +5,8 @@
 // gives.
 
 vg_dsa_probable_prime_3072:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	str x30, [sp, #144]
@@ -77,5 +79,6 @@ vg_dsa_probable_prime_3072:
 	sub x0, x0, x3
 	ldr x30, [sp, #144]
 	add sp, sp, #272
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

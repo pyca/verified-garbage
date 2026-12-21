@@ -2974,7 +2974,7 @@ vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #832
+	sub sp, sp, #864
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -2987,7 +2987,9 @@ vg_dsa_parameter_search_sha1_sha2_sha256_sha2:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	add sp, sp, #832
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	add sp, sp, #864
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -3023,7 +3025,7 @@ vg_dsa_parameter_search:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #832
+	sub sp, sp, #864
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -3036,7 +3038,9 @@ vg_dsa_parameter_search:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	add sp, sp, #832
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	add sp, sp, #864
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

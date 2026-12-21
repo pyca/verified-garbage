@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.SearchSpec
 public import VerifiedGarbage.Proof.RsaKeyGen.SearchFrame
 public import VerifiedGarbage.Proof.Bignum.AArch64.Run
 public import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 
 /-! ### `RsaKeyGen.AArch64.Search.Data`, which this module and modules that import it used -/
 
@@ -22,7 +23,7 @@ section
 
 As on x86-64 (`Proof/RsaKeyGen/X86_64/Search/Data.lean`): the search keeps its
 working state in its frame of 20 words at `sp - 160` (`SearchPublic.F`), with
-its base in `x19`; the loop runs below it, in the frame saving `x30`.
+its base in `x19`; the loop runs below it, in the frame record.
 -/
 
 @[expose] public section
@@ -130,7 +131,7 @@ theorem frame_sub (h : SearchInput p s) : Region.Sub p.frame (below s.sp stackUs
   exact Offset.sub_below p.sp (by decide) (by decide)
 
 /-- What a candidate call may write: the outputs, the working space, and the
-stack arguments below the frame saving `x30`. -/
+stack arguments below the frame record. -/
 def callChanges (s : State) : List Region :=
   [inOut s, inUsed s, inScr s, ⟨s.sp - BitVec.ofNat 64 stackUse, 48⟩]
 
@@ -379,25 +380,39 @@ theorem entry_ok {p : SearchPublic} {s : State} (h : SearchInput p s) :
     hs 16 (by decide), hs 24 (by decide), hs 128 (by decide)]
   rfl
 
-/-- The state the body of the frame saving `x30` starts in (`WP.frameReg`). -/
-abbrev pushedX30 (t : State) : State :=
-  { t with sp := t.sp - 16, mem := t.mem.write (t.sp - 16) 8 (t.gpr .x30) }
-
 theorem F_16 (p : SearchPublic) : p.F - 16 = p.sp - BitVec.ofNat 64 176 := by
   rw [SearchPublic.F, BitVec.sub_sub]; rfl
 
-/-- The push of `x30` writes only below the frame. -/
-theorem push_frame {p : SearchPublic} {s : State} (h : SearchInput p s) (m : Mem) (v : BitVec 64) :
-    Frame (SearchInput.callChanges s) m (m.write (p.F - 16) 8 v) := by
-  refine Frame.write (Frame.refl _ _) (r := ⟨s.sp - BitVec.ofNat 64 stackUse, 48⟩)
-    (by simp [SearchInput.callChanges]) _ ?_
-  rw [F_16, h.sp_eq]
-  exact Offset.contains_below s.sp (a := 176) (b := 208) (by decide) (by decide) (by decide)
+/-- The record is apart from the search's frame and its buffers. -/
+theorem search_record {p : SearchPublic} {s t : State} (h : SearchInput p s) (k : Keep entryRegs (allocated 160 s) t) :
+    16 ≤ t.sp.toNat ∧ ∀ r ∈ t.rd ++ t.wr, (record t).Disjoint r := by
+  have hroom : 208 ≤ p.sp.toNat := h.room
+  have hF := h.F_toNat
+  have htsp : t.sp = p.F := k.sp.trans (alloc_sp h)
+  have hsub : Region.Sub ⟨p.F - 16, 16⟩ (below s.sp stackUse) := by
+    rw [F_16, h.sp_eq]
+    exact Offset.sub_below s.sp (a := 176) (b := 208) (by decide) (by decide)
+  refine ⟨by rw [htsp, hF]; exact Nat.le_sub_of_add_le (Nat.le_trans (by decide) hroom), fun R hR => ?_⟩
+  change Region.Disjoint ⟨t.sp - 16, 16⟩ R
+  rw [k.rd, k.wr, alloc_wr h] at hR
+  rw [htsp]
+  rcases List.mem_append.mp hR with hR | hR
+  · change R ∈ s.rd at hR
+    rw [h.1.2.2.1] at hR
+    exact (h.stack_disjoint (r := R) (List.mem_append_right _ hR)).sub_left hsub
+  · rcases List.mem_cons.mp hR with rfl | hR
+    · rw [F_16]
+      obtain hs := Offset.sep_below p.sp 208 (a := 176) (n := 16) (b := 160) (k := 160) (by decide) (by decide)
+        (Or.inl (by decide)) (by decide) (by decide)
+      exact fun x hx hy => hs x (Nat.lt_of_succ_le (by simpa only [Region.Contains] using hx))
+        (Nat.lt_of_succ_le (by simpa only [Region.Contains, SearchPublic.F] using hy))
+    · rw [h.1.2.2.2.1] at hR
+      exact (h.stack_disjoint (r := R) (List.mem_append_left _ hR)).sub_left hsub
 
 theorem search_start {p : SearchPublic} {s t : State} (h : SearchInput p s)
     (hx : t.gpr .x19 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
     (k : Keep entryRegs (allocated 160 s) t) :
-    SearchLive p s 0 p.remaining (pushedX30 t) := by
+    SearchLive p s 0 p.remaining (inner t) := by
   have hb := entryValues_bound s
   have hf₁ : Frame (SearchInput.changes s) s.mem t.mem := by
     rw [hm]
@@ -406,27 +421,23 @@ theorem search_start {p : SearchPublic} {s t : State} (h : SearchInput p s)
     obtain rfl := List.mem_singleton.mp hregion
     exact ⟨_, by simp [SearchInput.changes], h.frame_sub⟩
   have htsp : t.sp = p.F := k.sp.trans (alloc_sp h)
-  have hp := push_frame h t.mem (t.gpr .x30)
-  rw [← htsp] at hp
-  have hf₂ : Frame (SearchInput.changes s) s.mem (pushedX30 t).mem :=
-    hf₁.trans (frame_of_callChanges s hp)
-  have hc (j : Nat) (hj : j < 20) : word (pushedX30 t).mem p.F (8 * j) = word t.mem p.F (8 * j) :=
-    h.frame_words hp j hj
+  have hf₂ : Frame (SearchInput.changes s) s.mem (inner t).mem := hf₁
   have hw (j : Nat) (hj : j < 20) :
-      word (pushedX30 t).mem p.F (8 * j) = frameValue (entryValues s) j (word s.mem p.F (8 * j)) := by
-    rw [hc j hj, hm]; exact writeFrame_word _ _ _ hb j hj
+      word (inner t).mem p.F (8 * j) = frameValue (entryValues s) j (word s.mem p.F (8 * j)) := by
+    change word t.mem _ _ = _
+    rw [hm]; exact writeFrame_word _ _ _ hb j hj
   have hL : p.len ≤ 512 := by rw [← h.2]; exact h.1.2.2.2.2.2.2.2.2.1.2.1
   have hx1 : s.gpr .x1 = BitVec.ofNat 64 p.len := by
     rw [← h.2]; exact (BitVec.ofNat_toNat _ _).trans (BitVec.setWidth_eq _) |>.symm
   have hcap : (s.gpr .x1 <<< 15) + s.gpr .x1 = BitVec.ofNat 64 (primeEntropy p.len) := by
     rw [hx1, SearchInit.shl_ofNat _ _ (by omega_using [hL]), SearchInit.add_ofNat]
     unfold primeEntropy; congr 1; omega_using []
-  refine ⟨h, Nat.zero_le _, Nat.le_refl _, k.rd, k.wr.trans (alloc_wr h), ?_, hx, ?_, k.vcs, ?_, ?_, ?_,
+  refine ⟨h, Nat.zero_le _, Nat.le_refl _, k.rd, k.wr.trans (alloc_wr h), ?_, (inner_gpr (by decide)).trans hx, ?_, k.vcs, ?_, ?_, ?_,
     ?_, ?_⟩
   · show t.sp - 16 = p.F - 16
     rw [htsp]
   · intro r hr h19 _
-    exact k.gpr r (by revert r hr h19; decide)
+    exact (inner_preserved hr).trans (k.gpr r (by revert r hr h19; decide))
   · rw [show (32 : Nat) = 8 * 4 from rfl, hw 4 (by decide)]
     rfl
   · rw [h.random_frame hf₂]; rw [← h.2]; rfl

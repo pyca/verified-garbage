@@ -98,15 +98,15 @@ def deriveKey (mul : Nat → Nat → Nat → Prog isa) (stack : Nat) : Prog isa 
 /-- `vg_dsa_generator_<bits>`, the generator stage for a p of `pLen` bytes
 with the multiplication `mm`, as `vg_dsa_parameter_search` calls it. -/
 def generator (suffix : String) (mm : Nat → Nat → Nat → Prog isa) (pLen : Nat) : Prog isa :=
-  .call (s!"vg_dsa_generator_{8 * (Generator.layout pLen).pLen}" ++ suffix) (Generator.code mm pLen suffix)
+  .call (s!"vg_dsa_generator_{8 * (Generator.layout pLen).pLen}" ++ suffix) (framed (Generator.code mm pLen suffix))
 
 /-- `vg_dsa_probable_prime_<bits>`, the test with the multiplication `mm`,
 calling the round for public candidates, whose multiplication is `rmm`, as
 `vg_dsa_parameter_search` calls it. -/
 def probablePrime (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) (bits : Nat) : Prog isa :=
   .call (s!"vg_dsa_probable_prime_{(ProbablePrime.layout bits).bits}" ++ suffix)
-    (ProbablePrime.code bits mm
-      [Impl.MillerRabin.AArch64.Caller.call ("vg_dsa_miller_rabin_round" ++ suffix) (Generation.publicRound rmm)])
+    (framed (ProbablePrime.code bits mm
+      [Impl.MillerRabin.AArch64.Caller.call ("vg_dsa_miller_rabin_round" ++ suffix) (Generation.publicRound rmm)]))
 
 /-- The functions the search calls by their addresses, in the order their addresses are in its
 caller's frame (`Generation.addr1`, `Generation.addr256`). -/
@@ -115,11 +115,11 @@ def searchAddrs (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) : List String :=
 
 /-- `vg_dsa_parameter_search` as emitted: the search, which is one function for
 every SHA-1 `G1` and SHA-256 `G256`, whose functions it calls by the addresses in this function's frame,
-and calls the functions above, then its cleanup over the 832 bytes of stack it uses. -/
+and calls the functions above, then its cleanup over the 864 bytes of stack it uses. -/
 def parameterSearch (G1 G256 : Impl.Pbkdf2.Md.AArch64.Hash) (suffix : String)
     (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  framed <| recordCalls 3 <| Impl.Scrub.AArch64.scrubOfC 832 32
+  framed <| recordCalls 3 <| Impl.Scrub.AArch64.scrubOfC 864 32
     (Impl.Sha3.AArch64.entryS (searchAddrs G1 G256) [] ("vg_dsa_parameter_search_core" ++ suffix)
-      (Generation.code G1 G256 (generator suffix mm) (probablePrime suffix mm rmm) true))
+      (framed (Generation.code G1 G256 (generator suffix mm) (probablePrime suffix mm rmm) true)))
 
 end VG.Impl.Dsa.AArch64.Fn

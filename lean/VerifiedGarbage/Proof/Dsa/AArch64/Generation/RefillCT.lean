@@ -481,7 +481,7 @@ theorem buffer_prior {q : Region} (hq : q = inOut s₀ ∨ q = inUsed s₀ ∨ q
   · exact scr.sub_right h.arena_sub
   · show q.Disjoint ⟨refillBase s₀, frameBytes⟩
     simpa only [off, BitVec.add_zero] using h.frame_disjoint hq' (d := 0) (n := frameBytes) (by decide)
-  · change q.Disjoint (below (refillBase s₀) 272)
+  · change q.Disjoint (below (refillBase s₀) 288)
     rw [refillBase_below s₀ (by decide)]
     exact (h.stack_disjoint (by decide) hq').symm
 
