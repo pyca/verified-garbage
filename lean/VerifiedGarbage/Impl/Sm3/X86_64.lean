@@ -16,7 +16,9 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 * The message expansion is kept as a 16-word window `W[i mod 16]` in
   `scratch[0..64)`: iteration `j` computes `W_{j+4}` (from the block while
   `j + 4 < 16`), then reads `W_j` and `W_{j+4}` for `W_j` and `W'_j`.
-* `rbx, rbp, r12–r15` are saved in `scratch[64..112)` and restored on exit.
+* `rbx, r12–r15` are saved in `scratch[64..72)` and `scratch[80..112)`, and
+  restored on exit; `rbp`, the frame pointer, is never written. The count of
+  blocks left is in `scratch[72..80)`, so that a working variable has `rdx`.
 * Rotations left are rotations right by the complement (`ror`).
 * `rdi, rsi, rdx, rcx` (the pointers and the block count) are public; no
   address and no branch depends on anything else.
@@ -29,7 +31,7 @@ namespace VG.Impl.Sm3.X86_64
 open VG.X86_64
 
 /-- The registers holding `A … D`. -/
-def group₁ : List Reg := [.rax, .rbx, .rbp, .r8]
+def group₁ : List Reg := [.rax, .rbx, .rdx, .r8]
 
 /-- The registers holding `E … H`. -/
 def group₂ : List Reg := [.r9, .r10, .r11, .r12]
@@ -146,7 +148,10 @@ def rounds : Nat → Prog isa
   | n + 1 => .seq (rounds n) (.block (expand (n + 4) ++ round n))
 
 /-- The callee-saved registers we use, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.rbx, 64), (.rbp, 72), (.r12, 80), (.r13, 88), (.r14, 96), (.r15, 104)]
+def saved : List (Reg × Nat) := [(.rbx, 64), (.r12, 80), (.r13, 88), (.r14, 96), (.r15, 104)]
+
+/-- Where the number of blocks left is kept. -/
+def left : MemOp := at_ .rcx 72
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rcx d))
@@ -160,14 +165,16 @@ def update : List Instr :=
   (List.range 8).map (fun k => .alu32 .xor (var 0 k) (.mem (at_ .rdi (4 * k)))) ++
   (List.range 8).map (fun k => .store32 (at_ .rdi (4 * k)) (var 0 k))
 
-/-- Advance to the next block and decrement the count (setting ZF when it hits 0). -/
-def advance : List Instr := [.alu .add .rsi (.imm 64), .alu .sub .rdx (.imm 1)]
+/-- Advance to the next block and decrement the count (setting ZF when it hits
+0), through `T0`. -/
+def advance : List Instr :=
+  [.alu .add .rsi (.imm 64), .mov T0 (.mem left), .alu .sub T0 (.imm 1), .store left T0]
 
 /-- One block. -/
 def body : Prog isa := .seq (.block load) (.seq (rounds 64) (.block (update ++ advance)))
 
 def compress : Prog isa :=
-  .seq (.block (save ++ ([.alu .test .rdx (.reg .rdx)] : List Instr)))
+  .seq (.block (save ++ ([.store left .rdx, .alu .test .rdx (.reg .rdx)] : List Instr)))
     (.seq (.ite .e (.block []) (.loop body .ne)) (.block restore))
 
 end VG.Impl.Sm3.X86_64

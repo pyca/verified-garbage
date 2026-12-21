@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.StartTaint
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 public import VerifiedGarbage.Proof.Sm3.Spec
 public import VerifiedGarbage.Impl.Sm3.X86_64
@@ -15,6 +16,7 @@ import VerifiedGarbage.Proof.Sm3.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
 meta import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+meta import VerifiedGarbage.Proof.Framework.X86_64.StartTaint
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Proof.Sm3.Spec
 meta import VerifiedGarbage.Impl.Sm3.X86_64
@@ -175,7 +177,7 @@ def Vars (t : Nat) (s : State) (v : HashValue) : Prop :=
   s.gpr (var t 6) = v[6].setWidth 64 ∧ s.gpr (var t 7) = v[7].setWidth 64
 
 /-- The registers that hold pointers and the count, and `rsp`: never written by the iterations. -/
-def pubRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .rsp]
+def pubRegs : List Reg := [.rdi, .rsi, .rcx, .rsp, .rbp]
 
 /-- `A … D` move one register along each iteration, and so do `E … H`:
 the new `A` and `E` are written over `D` and `H`. -/
@@ -221,7 +223,7 @@ theorem round_ne2 (t : Nat) :
   revert this; revert c; decide
 
 theorem round_ne3 (t : Nat) :
-    ¬Reg.rdx = var t 1 ∧ ¬Reg.rdx = var t 3 ∧ ¬Reg.rdx = var t 5 ∧ ¬Reg.rdx = var t 7 ∧
+    ¬Reg.rbp = var t 1 ∧ ¬Reg.rbp = var t 3 ∧ ¬Reg.rbp = var t 5 ∧ ¬Reg.rbp = var t 7 ∧
       ¬Reg.rsp = var t 1 ∧ ¬Reg.rsp = var t 3 ∧ ¬Reg.rsp = var t 5 ∧ ¬Reg.rsp = var t 7 ∧
       ¬var t 0 = var t 1 ∧ ¬var t 0 = var t 3 ∧ ¬var t 0 = var t 5 ∧ ¬var t 0 = var t 7 := by
   simp only [var]
@@ -616,11 +618,15 @@ abbrev Saved (s₀ : State) (m : Mem) : Prop := Spill.Saved m (scr s₀) s₀.gp
 
 theorem saved_bound : ∀ p ∈ saved, 64 ≤ p.2 ∧ p.2 + 8 ≤ 112 := by decide
 
+/-- Where the number of blocks left is kept. -/
+abbrev leftA (s₀ : State) : Addr := Spill.slot (scr s₀) 72
+
 /-- What holds between blocks, after `i` of them. -/
 structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
   rdi : s.gpr .rdi = st s₀
   rcx : s.gpr .rcx = scr s₀
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   frame : Frame [stR s₀, scrR s₀] s₀.mem s.mem
@@ -630,32 +636,31 @@ structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
 /-- The loop invariant, at the start of block `i`. -/
 structure LInv (s₀ : State) (i : Nat) (s : State) : Prop extends Common s₀ i s where
   rsi : s.gpr .rsi = blkAddr s₀ i
-  rdx : s.gpr .rdx = BitVec.ofNat 64 (nb s₀ - i)
+  left : s.mem.readW (leftA s₀) 64 = BitVec.ofNat 64 (nb s₀ - i)
 
 /-! ## One block -/
 
 theorem load_eq : load = [
     .mov32 .rax (.mem (at_ .rdi (4 * 0))), .mov32 .rbx (.mem (at_ .rdi (4 * 1))),
-    .mov32 .rbp (.mem (at_ .rdi (4 * 2))), .mov32 .r8 (.mem (at_ .rdi (4 * 3))),
+    .mov32 .rdx (.mem (at_ .rdi (4 * 2))), .mov32 .r8 (.mem (at_ .rdi (4 * 3))),
     .mov32 .r9 (.mem (at_ .rdi (4 * 4))), .mov32 .r10 (.mem (at_ .rdi (4 * 5))),
     .mov32 .r11 (.mem (at_ .rdi (4 * 6))), .mov32 .r12 (.mem (at_ .rdi (4 * 7)))] := by
   decide
 
-theorem update_eq : update ++ advance = [
+theorem update_eq : update = [
     .alu32 .xor .rax (.mem (at_ .rdi (4 * 0))), .alu32 .xor .rbx (.mem (at_ .rdi (4 * 1))),
-    .alu32 .xor .rbp (.mem (at_ .rdi (4 * 2))), .alu32 .xor .r8 (.mem (at_ .rdi (4 * 3))),
+    .alu32 .xor .rdx (.mem (at_ .rdi (4 * 2))), .alu32 .xor .r8 (.mem (at_ .rdi (4 * 3))),
     .alu32 .xor .r9 (.mem (at_ .rdi (4 * 4))), .alu32 .xor .r10 (.mem (at_ .rdi (4 * 5))),
     .alu32 .xor .r11 (.mem (at_ .rdi (4 * 6))), .alu32 .xor .r12 (.mem (at_ .rdi (4 * 7))),
     .store32 (at_ .rdi (4 * 0)) .rax, .store32 (at_ .rdi (4 * 1)) .rbx,
-    .store32 (at_ .rdi (4 * 2)) .rbp, .store32 (at_ .rdi (4 * 3)) .r8,
+    .store32 (at_ .rdi (4 * 2)) .rdx, .store32 (at_ .rdi (4 * 3)) .r8,
     .store32 (at_ .rdi (4 * 4)) .r9, .store32 (at_ .rdi (4 * 5)) .r10,
-    .store32 (at_ .rdi (4 * 6)) .r11, .store32 (at_ .rdi (4 * 7)) .r12,
-    .alu .add .rsi (.imm 64), .alu .sub .rdx (.imm 1)] := by
+    .store32 (at_ .rdi (4 * 6)) .r11, .store32 (at_ .rdi (4 * 7)) .r12] := by
   decide
 
 theorem vars0 (s : State) (v : HashValue) : Vars 0 s v ↔
     s.gpr .rax = v[0].setWidth 64 ∧ s.gpr .rbx = v[1].setWidth 64 ∧
-    s.gpr .rbp = v[2].setWidth 64 ∧ s.gpr .r8 = v[3].setWidth 64 ∧
+    s.gpr .rdx = v[2].setWidth 64 ∧ s.gpr .r8 = v[3].setWidth 64 ∧
     s.gpr .r9 = v[4].setWidth 64 ∧ s.gpr .r10 = v[5].setWidth 64 ∧
     s.gpr .r11 = v[6].setWidth 64 ∧ s.gpr .r12 = v[7].setWidth 64 := Iff.rfl
 
@@ -720,11 +725,9 @@ theorem update_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue) (
     (hrdi : s.gpr .rdi = st s₀) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr)
     (hH : ∀ k : Nat, (hk : k < 8) →
       s.mem.readW (st s₀ + BitVec.ofInt 64 ((4 * k : Nat) : Int)) 32 = H[k]) :
-    WP isa (.block (update ++ advance)) s fun s' =>
+    WP isa (.block update) s fun s' =>
       s'.mem = writeState s.mem (st s₀) (Vector.zipWith (· ^^^ ·) V H) ∧
-      s'.gpr .rsi = s.gpr .rsi + 64 ∧ s'.gpr .rdx = s.gpr .rdx - 1 ∧
-      s'.zf = some (s.gpr .rdx - 1 == 0) ∧
-      s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .rcx = s.gpr .rcx ∧ s'.gpr .rsp = s.gpr .rsp ∧
+      (∀ r ∈ pubRegs, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hin : ∀ k : Nat, k < 8 →
       InRegions (s.rd ++ s.wr) (st s₀ + BitVec.ofInt 64 ((4 * k : Nat) : Int)) 4 := by
@@ -746,19 +749,44 @@ theorem update_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue) (
   apply WP.of_runBlock
   rw [update_eq]
   simp only [runBlock_cons, runStep_some,
-    runBlock_nil, reduceExec, execAlu32, execAlu, readSrc32, readSrc,
+    runBlock_nil, reduceExec, execAlu32, readSrc32,
     isa, ea_at, State.load32, State.store32, State.setReg32, RegUpd.gpr_setReg_self,
     RegUpd.gpr_setReg_of_ne, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
-    RegUpd.zf_setReg, RegUpd.zf_arithFlags, not_false_eq_true, reduceCtorEq, hrdi, i0, i1, i2, i3,
+    not_false_eq_true, reduceCtorEq, hrdi, i0, i1, i2, i3,
     i4, i5, i6, i7, o0, o1, o2, o3, o4, o5, o6, o7,
     m0, m1, m2, m3, m4, m5, m6, m7, v0, v1, v2, v3, v4, v5, v6, v7, ite_true,
     RegUpd.setWidth_setWidth_32,
     Option.bind_some, Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ?_, trivial, trivial⟩
+  · simp only [writeState, Vector.getElem_zipWith]
+  · intro r hr
+    simp only [pubRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+      simp only [RegUpd.gpr_setReg_of_ne, RegUpd.gpr_arithFlags, not_false_eq_true, reduceCtorEq]
+
+theorem advance_ok {s₀ : State} (hp : Pre s₀) {s : State} (hrcx : s.gpr .rcx = scr s₀)
+    (hwr : s.wr = s₀.wr) {c : BitVec 64} (hc : s.mem.readW (leftA s₀) 64 = c) :
+    WP isa (.block advance) s fun s' =>
+      s'.mem = s.mem.writeW (leftA s₀) (c - 1) ∧ s'.gpr .rsi = s.gpr .rsi + 64 ∧
+      s'.zf = some (c - 1 == 0) ∧
+      s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .rcx = s.gpr .rcx ∧ s'.gpr .rsp = s.gpr .rsp ∧
+      s'.gpr .rbp = s.gpr .rbp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
+  have hr : scrR s₀ ∈ s.wr := by simp [hwr, hp.wr]
+  have hk : (scrR s₀).Contains (leftA s₀) 8 := Offset.contains_base _ (by decide) (by decide)
+  have ho : InRegions s.wr (leftA s₀) 8 := ⟨_, hr, hk⟩
+  have hi : InRegions (s.rd ++ s.wr) (leftA s₀) 8 := ⟨_, List.mem_append_right _ hr, hk⟩
+  have ha : ∀ s' : State, s'.gpr .rcx = scr s₀ → s'.ea left = leftA s₀ := fun s' h => by
+    rw [left, ea_at, ofInt_natCast, h]
+  apply WP.of_runBlock
+  simp only [advance, T0, runBlock_cons, runStep_some, runBlock_nil, reduceExec, execAlu, readSrc, isa, ha,
+    State.load64, State.store64, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne, RegUpd.mem_setReg,
+    RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags,
+    RegUpd.wr_arithFlags, RegUpd.zf_setReg, RegUpd.zf_arithFlags, not_false_eq_true, reduceCtorEq, hrcx, hi, ho, hc,
+    ite_true, Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   have e64 : BitVec.signExtend 64 (64 : BitVec 32) = 64 := by decide
   have e1 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := by decide
-  refine ⟨?_, by rw [e64], by rw [e1], by rw [e1], trivial, trivial, trivial, trivial, trivial⟩
-  simp only [writeState, Vector.getElem_zipWith]
+  exact ⟨by rw [e1], by rw [e64], by rw [e1], trivial, trivial, trivial, trivial, trivial, trivial⟩
 
 theorem saved_frame {s₀ : State} (hp : Pre s₀) {m m' : Mem} (h : Saved s₀ m)
     (hf : Frame [winRegion (scr s₀)] m m' ∨ Frame [stR s₀] m m') : Saved s₀ m' := by
@@ -786,6 +814,67 @@ theorem blk_word {s₀ : State} (i t : Nat) (ht : t < 16) :
 
 theorem win_sub (p : Addr) : Region.Sub (winRegion p) ⟨p, 112⟩ := Region.sub_prefix (by bdd_omega)
 
+/-- The state's new value, and the step to the next block, after the rounds have
+left the working variables `V` in the registers. -/
+theorem tail_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s s₂ : State}
+    (hL : LInv s₀ i s) (V : HashValue) (hv : Vars 0 s₂ V) (hpub : ∀ r ∈ pubRegs, s₂.gpr r = s.gpr r)
+    (hrd : s₂.rd = s.rd) (hwr : s₂.wr = s.wr) (hf : Frame [winRegion (scr s₀)] s.mem s₂.mem) :
+    WP isa (.block (update ++ advance)) s₂ fun s₃ =>
+      s₃.gpr .rdi = st s₀ ∧ s₃.gpr .rcx = scr s₀ ∧ s₃.gpr .rsp = s₀.gpr .rsp ∧
+      s₃.gpr .rbp = s₀.gpr .rbp ∧ s₃.gpr .rsi = blkAddr s₀ i + 64 ∧ s₃.rd = s₀.rd ∧ s₃.wr = s₀.wr ∧
+      s₃.mem = (writeState s₂.mem (st s₀) (Vector.zipWith (· ^^^ ·) V (stateAt s.mem (st s₀)))).writeW
+        (leftA s₀) (BitVec.ofNat 64 (nb s₀ - (i + 1))) ∧
+      s₃.zf = some (BitVec.ofNat 64 (nb s₀ - (i + 1)) == 0) := by
+  have hst : ∀ r' ∈ [winRegion (scr s₀)], (stR s₀).Disjoint r' := by
+    simpa using Region.Disjoint.sub_right hp.st_scr (win_sub _)
+  have hcnt : ∀ r' ∈ [winRegion (scr s₀)], (⟨leftA s₀, 8⟩ : Region).Disjoint r' := by
+    simpa using Offset.disjoint_base (scr s₀) (by decide) (by decide)
+  have hcst : ∀ r' ∈ [stR s₀], (⟨leftA s₀, 8⟩ : Region).Disjoint r' := by
+    simpa using Region.Disjoint.sub_left hp.st_scr.symm (Offset.sub_base _ (by decide))
+  rw [WP.block_append_iff]
+  refine WP.mono (update_ok hp V (stateAt s.mem (st s₀)) hv ((hpub .rdi (by decide)).trans hL.rdi)
+    (hrd.trans hL.rd) (hwr.trans hL.wr) fun k hk => ?_) fun sᵤ ⟨hmᵤ, hpubᵤ, hrdᵤ, hwrᵤ⟩ => ?_
+  · rw [hf.readW (contains_offset' (by bdd_omega) (by bdd_omega)) hst (by decide),
+      stateAt_get _ _ hk]
+  have pub : ∀ r ∈ pubRegs, sᵤ.gpr r = s.gpr r := fun r hr => (hpubᵤ r hr).trans (hpub r hr)
+  have hleft : sᵤ.mem.readW (leftA s₀) 64 = BitVec.ofNat 64 (nb s₀ - i) := by
+    rw [hmᵤ, (frame_writeState (Frame.refl _ _) _).readW (Region.contains_self _ _) hcst (by decide),
+      hf.readW (Region.contains_self _ _) hcnt (by decide), hL.left]
+  refine WP.mono (advance_ok hp ((pub .rcx (by decide)).trans hL.rcx)
+    (hwrᵤ.trans (hwr.trans hL.wr)) hleft) fun s₃ h₃ => ?_
+  rw [show BitVec.ofNat 64 (nb s₀ - i) - 1 = BitVec.ofNat 64 (nb s₀ - (i + 1)) by
+    rw [show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, Offset.ofNat_sub_ofNat (by bdd_omega),
+      Nat.sub_sub]] at h₃
+  obtain ⟨hm₃, hrsi₃, hzf₃, hrdi₃, hrcx₃, hrsp₃, hrbp₃, hrd₃, hwr₃⟩ := h₃
+  exact ⟨hrdi₃.trans ((pub .rdi (by decide)).trans hL.rdi), hrcx₃.trans ((pub .rcx (by decide)).trans hL.rcx),
+    hrsp₃.trans ((pub .rsp (by decide)).trans hL.rsp), hrbp₃.trans ((pub .rbp (by decide)).trans hL.rbp),
+    by rw [hrsi₃, pub .rsi (by decide), hL.rsi], hrd₃.trans (hrdᵤ.trans (hrd.trans hL.rd)),
+    hwr₃.trans (hwrᵤ.trans (hwr.trans hL.wr)), by rw [hm₃, hmᵤ], hzf₃⟩
+
+/-- What the memory holds after a block. -/
+theorem tail_mem {s₀ : State} (hp : Pre s₀) {m m₂ : Mem} (c : BitVec 64) (V : HashValue)
+    (hm : Frame [stR s₀, scrR s₀] s₀.mem m) (hs : Saved s₀ m)
+    (hf : Frame [winRegion (scr s₀)] m m₂) :
+    Frame [stR s₀, scrR s₀] s₀.mem ((writeState m₂ (st s₀) V).writeW (leftA s₀) c) ∧
+    stateAt ((writeState m₂ (st s₀) V).writeW (leftA s₀) c) (st s₀) = V ∧
+    Saved s₀ ((writeState m₂ (st s₀) V).writeW (leftA s₀) c) := by
+  have hw : Frame [stR s₀] m₂ (writeState m₂ (st s₀) V) := frame_writeState (Frame.refl _ _) V
+  have hV := stateAt_writeState m₂ (st s₀) V
+  generalize writeState m₂ (st s₀) V = m₃ at hw hV ⊢
+  refine ⟨?_, ?_, ?_⟩
+  · refine ((hm.trans (hf.sub fun r hr => ⟨scrR s₀, by simp, ?_⟩)).trans
+      (hw.sub fun r hr => ⟨r, by simp [List.mem_singleton.mp hr], fun _ h => h⟩)).writeW
+      (List.mem_cons_of_mem _ (List.mem_singleton_self _)) _ (Offset.contains_base _ (by decide) (by decide))
+    rw [List.mem_singleton.mp hr]; exact win_sub _
+  · have hc : Frame [⟨leftA s₀, 8⟩] m₃ (m₃.writeW (leftA s₀) c) :=
+      (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+    refine (stateAt_eq fun k hk => ?_).trans hV
+    rw [hc.readW (contains_offset' (by bdd_omega) (by bdd_omega)) (r := stR s₀)
+      (by simpa using Region.Disjoint.sub_right hp.st_scr (Offset.sub_base _ (by decide)))
+      (by decide), stateAt_get _ _ hk]
+  · exact Spill.Saved.writeW (saved_frame hp (saved_frame hp hs (.inl hf)) (.inr hw)) _
+      (by decide) (by decide) (by decide)
+
 theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s : State}
     (hL : LInv s₀ i s) :
     WP isa body s fun s' =>
@@ -807,46 +896,24 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     (by rw [hwr₁, hL.wr]; exact hp.out_slot)
     (fun t ht => by rw [hrd₁, hwr₁, hL.rd, hL.wr]; exact hp.in_blk hi ht) hblk hv₁ 64 (Nat.le_refl _))
     fun s₂ hR => ?_)
-  have hst : ∀ r' ∈ [winRegion (scr s₀)], (stR s₀).Disjoint r' := by
-    simpa using Region.Disjoint.sub_right hp.st_scr (win_sub _)
-  have hrdi₂ : s₂.gpr .rdi = st s₀ := by
-    rw [hR.pub .rdi (by decide), hpub₁ .rdi (by decide), hL.rdi]
-  refine WP.mono (update_ok hp _ (stateAt s.mem (st s₀)) hR.vars hrdi₂
-    (by rw [hR.rd, hrd₁, hL.rd]) (by rw [hR.wr, hwr₁, hL.wr]) fun k hk => ?_) fun s₃ h₃ => ?_
-  · rw [hR.frame.readW (contains_offset' (by bdd_omega) (by bdd_omega)) hst (by decide), hm₁,
-      stateAt_get _ _ hk]
-  obtain ⟨hm₃, hrsi₃, hrdx₃, hzf₃, hrdi₃, hrcx₃, hrsp₃, hrd₃, hwr₃⟩ := h₃
-  have pub₂ : ∀ r ∈ pubRegs, s₂.gpr r = s.gpr r := fun r hr => by
-    rw [hR.pub r hr, hpub₁ r hr]
-  have hrdx : s₂.gpr .rdx - 1 = BitVec.ofNat 64 (nb s₀ - (i + 1)) := by
-    rw [pub₂ .rdx (by decide), hL.rdx]
-    rw [show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, Offset.ofNat_sub_ofNat (by bdd_omega), Nat.sub_sub]
-  have hframe : Frame [stR s₀, scrR s₀] s₀.mem s₃.mem := by
-    refine hL.frame.trans ?_
-    rw [← hm₁]
-    refine Frame.trans (hR.frame.sub fun r hr => ⟨scrR s₀, by simp, by simp at hr; subst hr; exact win_sub _⟩) ?_
-    rw [hm₃]
-    exact (frame_writeState (Frame.refl _ _) _).sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
-  have hcommon : ∀ j, j = i + 1 → Common s₀ j s₃ := by
-    rintro j rfl
-    refine ⟨by rw [hrdi₃, hrdi₂], by rw [hrcx₃, pub₂ .rcx (by decide), hL.rcx],
-      by rw [hrsp₃, pub₂ .rsp (by decide), hL.rsp], by rw [hrd₃, hR.rd, hrd₁, hL.rd],
-      by rw [hwr₃, hR.wr, hwr₁, hL.wr], hframe, ?_, ?_⟩
-    · rw [hm₃, stateAt_writeState, compressBlocks_succ, ← hL.state]
-      rfl
-    · rw [hm₃]
-      refine saved_frame hp ?_ (.inr (frame_writeState (Frame.refl _ _) _))
-      refine saved_frame hp ?_ (.inl hR.frame)
-      rw [hm₁]; exact hL.saved
-  have hev : eval .ne s₃ = some (!(s₂.gpr .rdx - 1 == 0)) := by
-    simp [eval, hzf₃]
-  rw [hrdx] at hev
+  have hf₂ : Frame [winRegion (scr s₀)] s.mem s₂.mem := hm₁ ▸ hR.frame
+  refine WP.mono (tail_ok hp hi hL _ hR.vars (fun r hr => (hR.pub r hr).trans (hpub₁ r hr))
+    (hR.rd.trans hrd₁) (hR.wr.trans hwr₁) hf₂) fun s₃ h₃ => ?_
+  obtain ⟨hrdi, hrcx, hrsp, hrbp, hrsi, hrd, hwr, hm, hzf⟩ := h₃
+  obtain ⟨hF, hS, hV⟩ := tail_mem hp (BitVec.ofNat 64 (nb s₀ - (i + 1))) _ hL.frame hL.saved hf₂
+  rw [← hm] at hF hS hV
+  have hcommon : Common s₀ (i + 1) s₃ := by
+    refine ⟨hrdi, hrcx, hrsp, hrbp, hrd, hwr, hF, ?_, hV⟩
+    rw [hS, compressBlocks_succ, ← hL.state]
+    rfl
+  have hev : eval .ne s₃ = some (!(BitVec.ofNat 64 (nb s₀ - (i + 1)) == 0)) := by
+    simp [eval, hzf]
   by_cases hlast : i + 1 = nb s₀
   · left
-    refine ⟨by rw [hev, hlast]; simp, hlast ▸ hcommon _ rfl⟩
+    refine ⟨by rw [hev, hlast]; simp, hlast ▸ hcommon⟩
   · right
     have hne : nb s₀ - (i + 1) ≠ 0 := by bdd_omega
-    refine ⟨?_, by bdd_omega, { hcommon _ rfl with rsi := ?_, rdx := ?_ }⟩
+    refine ⟨?_, by bdd_omega, { hcommon with rsi := ?_, left := ?_ }⟩
     · rw [hev]
       have := hp.nb_lt
       have h0 : BitVec.ofNat 64 (nb s₀ - (i + 1)) ≠ 0 := by
@@ -855,38 +922,43 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by bdd_omega)] at h'
         exact hne h'
       simpa using h0
-    · rw [hrsi₃, pub₂ .rsi (by decide), hL.rsi]
+    · rw [hrsi]
       exact (Offset.add_add _ _ 64).trans
         (congrArg (bp s₀ + ·) (congrArg (BitVec.ofNat 64) (by bdd_omega)))
-    · rw [hrdx₃, hrdx]
+    · rw [hm]; exact Mem.readW_writeW_self64 _ _ _
 
 /-! ## Prologue and epilogue -/
 
 /-- The memory after the prologue. -/
-abbrev saveMem (s₀ : State) : Mem := Spill.saveMem s₀.mem (scr s₀) s₀.gpr saved
+abbrev saveMem (s₀ : State) : Mem :=
+  (Spill.saveMem s₀.mem (scr s₀) s₀.gpr saved).writeW (leftA s₀) (s₀.gpr .rdx)
 
 theorem save_ok {s₀ : State} (hp : Pre s₀) :
-    WP isa (.block (save ++ ([.alu .test .rdx (.reg .rdx)] : List Instr))) s₀ fun s₁ =>
+    WP isa (.block (save ++ ([.store left .rdx, .alu .test .rdx (.reg .rdx)] : List Instr))) s₀ fun s₁ =>
       s₁.gpr = s₀.gpr ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr ∧ s₁.mem = saveMem s₀ ∧
       s₁.zf = some (s₀.gpr .rdx &&& s₀.gpr .rdx == 0) := by
   rw [WP.block_append_iff]
   refine WP.mono (Spill.save_ok .rcx saved s₀ fun p hp' => ?_) fun s₁ ⟨hg, hrd, hwr, hm⟩ => ?_
   · have := saved_bound p hp'
     exact ⟨scrR s₀, by simp [hp.wr], Offset.contains_base _ (by bdd_omega) (by bdd_omega)⟩
-  · apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, reduceExec, execAlu, readSrc, arithFlags,
-      State.setFlags, Option.bind_some, Option.some.injEq, exists_eq_left']
-    exact ⟨hg, hrd, hwr, hm, by rw [hg]⟩
+  · have ho : InRegions s₁.wr (leftA s₀) 8 :=
+      ⟨scrR s₀, by simp [hwr, hp.wr], Offset.contains_base _ (by decide) (by decide)⟩
+    have ha : s₁.ea left = leftA s₀ := by rw [left, ea_at, ofInt_natCast, hg]
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, reduceExec, execAlu, readSrc, arithFlags, ha,
+      State.store64, ho, ite_true, State.setFlags, Option.bind_some, Option.some.injEq, exists_eq_left']
+    exact ⟨hg, hrd, hwr, by rw [hm, hg], by rw [hg]⟩
 
 theorem saveMem_saved {s₀ : State} : Saved s₀ (saveMem s₀) :=
-  Spill.saveMem_saved _ _ _ _ (by decide)
+  (Spill.saveMem_saved _ _ _ _ (by decide)).writeW _ (by decide) (by decide) (by decide)
 
 theorem saveMem_frame {s₀ : State} : Frame [scrR s₀] s₀.mem (saveMem s₀) :=
-  Spill.saveMem_frame_base _ _ _ _ (fun p hp => by have := saved_bound p hp; omega_using [this]) (by decide)
+  (Spill.saveMem_frame_base _ _ _ _ (fun p hp => by have := saved_bound p hp; omega_using [this])
+    (by decide)).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
 
 theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State} (hg : s₁.gpr = s₀.gpr)
     (hrd : s₁.rd = s₀.rd) (hwr : s₁.wr = s₀.wr) (hm : s₁.mem = saveMem s₀) : Common s₀ 0 s₁ := by
-  refine ⟨by rw [hg], by rw [hg], by rw [hg], hrd, hwr, ?_, ?_, by rw [hm]; exact saveMem_saved⟩
+  refine ⟨by rw [hg], by rw [hg], by rw [hg], by rw [hg], hrd, hwr, ?_, ?_, by rw [hm]; exact saveMem_saved⟩
   · rw [hm]; exact saveMem_frame.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
   · rw [hm]
     apply stateAt_eq
@@ -906,7 +978,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ 
   · have := saved_bound p hp'
     rw [hc.rcx, hc.rd, hc.wr]
     exact ⟨scrR s₀, by simp [hp.wr], Offset.contains_base _ (by bdd_omega) (by bdd_omega)⟩
-  · exact ⟨⟨Spill.calleeSaved_ok h₁ h₂ (by decide) hc.rsp, by rw [hm]; exact hret⟩,
+  · exact ⟨⟨Spill.calleeSaved_fp h₁ h₂ (by decide) hc.rsp hc.rbp, by rw [hm]; exact hret⟩,
       by show stateAt _ _ = _; rw [hm]; exact hc.state⟩
 
 /-! ## The whole function -/
@@ -934,7 +1006,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     have hL₀ : LInv s₀ 0 s₁ :=
       { hc₀ with
         rsi := by rw [hg]; simp [blkAddr]
-        rdx := by rw [hg]; simp [nb] }
+        left := by rw [hm]; exact (Mem.readW_writeW_self64 _ _ _).trans (by simp [nb]) }
     exact WP.loop (M := isa) Inv hstep (nb s₀) s₁ ⟨0, rfl, hpos, hL₀⟩
 
 /-- A state satisfying the precondition (with no blocks). -/
@@ -954,11 +1026,9 @@ theorem compress_verified :
   refine ⟨fun s hs => ?_, ?_, ?_⟩
   · obtain ⟨t, s', he, h⟩ := correct (pre_of s hs)
     exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he h.1, h.2⟩
-  · refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx]) ?_ (by taint_decide)
-    intro s₁ s₂ _ _ ⟨h1, h2, h3, h4⟩
-    refine Taint.agree_ofRegs fun r hr => ?_
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
+  · exact VG.Taint.constantTime (A := taint) (X86_64.Taint.mdStart 32 112)
+      (fun _ _ ⟨_, w₁, d₁, _⟩ ⟨_, w₂, d₂, _⟩ ⟨h1, h2, h3, h4⟩ =>
+        X86_64.Taint.agree_mdStart (by decide) (by decide) w₁ d₁ w₂ d₂ h1 h2 h3 h4) (by taint_decide)
   · refine ⟨satState, rfl, rfl, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
     | exact Offset.disjoint_of_le (by decide) (by decide)
