@@ -57449,6 +57449,7 @@ TEXT ·vgECP384PublicKey(SB), $16-28
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_ec_p384_public_key<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+24(FP)
@@ -57460,6 +57461,7 @@ TEXT ·vgECP521PublicKey(SB), $16-28
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_ec_p521_public_key<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+24(FP)
@@ -57472,6 +57474,7 @@ TEXT ·vgECDHP384(SB), $16-36
 	MOVD peer+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_ecdh_p384<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -57484,6 +57487,7 @@ TEXT ·vgECDHP521(SB), $16-36
 	MOVD peer+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_ecdh_p521<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -57497,6 +57501,7 @@ TEXT ·vgECDSAP384Verify(SB), $16-52
 	MOVD sig+32(FP), R3
 	MOVD scratch+40(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_ecdsa_p384_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)
@@ -57510,6 +57515,7 @@ TEXT ·vgECDSAP521Verify(SB), $16-52
 	MOVD sig+32(FP), R3
 	MOVD scratch+40(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_ecdsa_p521_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+48(FP)

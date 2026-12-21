@@ -31327,6 +31327,7 @@ TEXT ·vgMLDSA44KeygenX2Sha3(SB), $16-36
 	MOVD sk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_keygen_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31340,6 +31341,7 @@ TEXT ·vgMLDSA65KeygenX2Sha3(SB), $16-36
 	MOVD sk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_keygen_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31353,6 +31355,7 @@ TEXT ·vgMLDSA87KeygenX2Sha3(SB), $16-36
 	MOVD sk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_keygen_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31365,6 +31368,7 @@ TEXT ·vgMLDSA44Keygen(SB), $16-36
 	MOVD sk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_keygen<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31377,6 +31381,7 @@ TEXT ·vgMLDSA65Keygen(SB), $16-36
 	MOVD sk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_keygen<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31389,6 +31394,7 @@ TEXT ·vgMLDSA87Keygen(SB), $16-36
 	MOVD sk+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_keygen<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31400,6 +31406,7 @@ TEXT ·vgMLDSA44PkTr(SB), $16-24
 	MOVD tr+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_pk_tr<>(SB)
 	ADD $16, RSP
 	RET
@@ -31410,6 +31417,7 @@ TEXT ·vgMLDSA65PkTr(SB), $16-24
 	MOVD tr+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_pk_tr<>(SB)
 	ADD $16, RSP
 	RET
@@ -31420,6 +31428,7 @@ TEXT ·vgMLDSA87PkTr(SB), $16-24
 	MOVD tr+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_pk_tr<>(SB)
 	ADD $16, RSP
 	RET
@@ -31430,6 +31439,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKey(SB), $16-24
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_prepare_verifying_key<>(SB)
 	ADD $16, RSP
 	RET
@@ -31440,6 +31450,7 @@ TEXT ·vgMLDSA44PrepareSigningKey(SB), $16-24
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_prepare_signing_key<>(SB)
 	ADD $16, RSP
 	RET
@@ -31450,6 +31461,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKey(SB), $16-24
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_prepare_verifying_key<>(SB)
 	ADD $16, RSP
 	RET
@@ -31460,6 +31472,7 @@ TEXT ·vgMLDSA65PrepareSigningKey(SB), $16-24
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_prepare_signing_key<>(SB)
 	ADD $16, RSP
 	RET
@@ -31470,6 +31483,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKey(SB), $16-24
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_prepare_verifying_key<>(SB)
 	ADD $16, RSP
 	RET
@@ -31480,6 +31494,7 @@ TEXT ·vgMLDSA87PrepareSigningKey(SB), $16-24
 	MOVD prepared+8(FP), R1
 	MOVD scratch+16(FP), R2
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_prepare_signing_key<>(SB)
 	ADD $16, RSP
 	RET
@@ -31493,6 +31508,7 @@ TEXT ·vgMLDSA44SignX2Sha3(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31507,6 +31523,7 @@ TEXT ·vgMLDSA44SignPreparedX2Sha3(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31521,6 +31538,7 @@ TEXT ·vgMLDSA65SignX2Sha3(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31535,6 +31553,7 @@ TEXT ·vgMLDSA65SignPreparedX2Sha3(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31549,6 +31568,7 @@ TEXT ·vgMLDSA87SignX2Sha3(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31563,6 +31583,7 @@ TEXT ·vgMLDSA87SignPreparedX2Sha3(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31576,6 +31597,7 @@ TEXT ·vgMLDSA44Sign(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31589,6 +31611,7 @@ TEXT ·vgMLDSA44SignPrepared(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31602,6 +31625,7 @@ TEXT ·vgMLDSA65Sign(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31615,6 +31639,7 @@ TEXT ·vgMLDSA65SignPrepared(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31628,6 +31653,7 @@ TEXT ·vgMLDSA87Sign(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31641,6 +31667,7 @@ TEXT ·vgMLDSA87SignPrepared(SB), $16-44
 	MOVD sig+24(FP), R3
 	MOVD scratch+32(FP), R4
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+40(FP)
@@ -31658,6 +31685,7 @@ TEXT ·vgMLDSA44SignMessageX2Sha3(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_message_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31675,6 +31703,7 @@ TEXT ·vgMLDSA44SignMessagePreparedX2Sha3(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_message_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31692,6 +31721,7 @@ TEXT ·vgMLDSA65SignMessageX2Sha3(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_message_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31709,6 +31739,7 @@ TEXT ·vgMLDSA65SignMessagePreparedX2Sha3(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_message_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31726,6 +31757,7 @@ TEXT ·vgMLDSA87SignMessageX2Sha3(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_message_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31743,6 +31775,7 @@ TEXT ·vgMLDSA87SignMessagePreparedX2Sha3(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_message_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31759,6 +31792,7 @@ TEXT ·vgMLDSA44SignMessage(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_message<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31775,6 +31809,7 @@ TEXT ·vgMLDSA44SignMessagePrepared(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_sign_message_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31791,6 +31826,7 @@ TEXT ·vgMLDSA65SignMessage(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_message<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31807,6 +31843,7 @@ TEXT ·vgMLDSA65SignMessagePrepared(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_sign_message_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31823,6 +31860,7 @@ TEXT ·vgMLDSA87SignMessage(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_message<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31839,6 +31877,7 @@ TEXT ·vgMLDSA87SignMessagePrepared(SB), $16-84
 	MOVD sig+64(FP), R6
 	MOVD scratch+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_sign_message_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -31852,6 +31891,7 @@ TEXT ·vgMLDSA44VerifyX2Sha3(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31865,6 +31905,7 @@ TEXT ·vgMLDSA44VerifyPreparedX2Sha3(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31878,6 +31919,7 @@ TEXT ·vgMLDSA65VerifyX2Sha3(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31891,6 +31933,7 @@ TEXT ·vgMLDSA65VerifyPreparedX2Sha3(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31904,6 +31947,7 @@ TEXT ·vgMLDSA87VerifyX2Sha3(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31917,6 +31961,7 @@ TEXT ·vgMLDSA87VerifyPreparedX2Sha3(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31929,6 +31974,7 @@ TEXT ·vgMLDSA44Verify(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31941,6 +31987,7 @@ TEXT ·vgMLDSA44VerifyPrepared(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31953,6 +32000,7 @@ TEXT ·vgMLDSA65Verify(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31965,6 +32013,7 @@ TEXT ·vgMLDSA65VerifyPrepared(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31977,6 +32026,7 @@ TEXT ·vgMLDSA87Verify(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -31989,6 +32039,7 @@ TEXT ·vgMLDSA87VerifyPrepared(SB), $16-36
 	MOVD sig+16(FP), R2
 	MOVD scratch+24(FP), R3
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+32(FP)
@@ -32006,6 +32057,7 @@ TEXT ·vgMLDSA44VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_message_cached_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32023,6 +32075,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedX2Sha3(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_message_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32040,6 +32093,7 @@ TEXT ·vgMLDSA65VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_message_cached_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32057,6 +32111,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedX2Sha3(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_message_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32074,6 +32129,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedX2Sha3(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_message_cached_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32091,6 +32147,7 @@ TEXT ·vgMLDSA87VerifyMessagePreparedX2Sha3(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_message_prepared_x2_sha3<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32107,6 +32164,7 @@ TEXT ·vgMLDSA44VerifyMessageCached(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_message_cached<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32123,6 +32181,7 @@ TEXT ·vgMLDSA44VerifyMessagePrepared(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa44_verify_message_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32139,6 +32198,7 @@ TEXT ·vgMLDSA65VerifyMessageCached(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_message_cached<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32155,6 +32215,7 @@ TEXT ·vgMLDSA65VerifyMessagePrepared(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa65_verify_message_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32171,6 +32232,7 @@ TEXT ·vgMLDSA87VerifyMessageCached(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_message_cached<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
@@ -32187,6 +32249,7 @@ TEXT ·vgMLDSA87VerifyMessagePrepared(SB), $16-84
 	MOVD scratch+64(FP), R6
 	MOVD tr+72(FP), R7
 	SUB $16, RSP
+	MOVD R30, 0(RSP)
 	BL vg_mldsa87_verify_message_prepared<>(SB)
 	ADD $16, RSP
 	MOVW R0, ret+80(FP)
