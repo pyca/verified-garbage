@@ -19,6 +19,7 @@ has the first two states, interleaved, the third (at 400), the three outputs
 
 namespace VG.Impl.MlDsa.AArch64.Optimized.ResidentRej
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Sample
+open VG.Impl.Sha3.AArch64 (link)
 
 /-- The third state, absorbed into zeros at 400. -/
 def absorbThird : List Instr := ([.addImm .x .x3 .x20 68] : List Instr) ++
@@ -58,8 +59,11 @@ def sixth (sha3 : Bool) : Prog isa :=
   .ite (.zero .x .x27) (.block [])
     (.seq (squeezeN sha3 840 1) (.seq (segments 0 840 56 3) (.block flags)))
 
-def rejNTT3 (sha3 : Bool) : Prog isa :=
+/-- The function's code, but for its frame record. -/
+def rejNTT3Main (sha3 : Bool) : Prog isa :=
   .seq (.block start) (.seq (squeezeN sha3 0 5) (.seq (segments 0 0 280 3) (.seq (.block flags) (.seq (sixth sha3)
     (.block (([.subImm .x .x27 .x27 1, .lsr .x .x27 .x27 63] : List Instr) ++ Rej4.epi))))))
+
+def rejNTT3 (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Prog isa := link fr (rejNTT3Main sha3)
 
 end VG.Impl.MlDsa.AArch64.Optimized.ResidentRej

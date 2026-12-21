@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_core() {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0xf90003fe,0x91148004,0xd2820005
+        r".inst 0xa9bf7bfd,0x910003fd,0x91148004,0xd2820005
 bl {vg_mldsa44_verify_with_cache}
-.inst 0xf94003fe,0x910043ff,0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mldsa44_verify_with_cache = sym crate::mldsa44::vg_mldsa44_verify_with_cache::vg_mldsa44_verify_with_cache,
     )

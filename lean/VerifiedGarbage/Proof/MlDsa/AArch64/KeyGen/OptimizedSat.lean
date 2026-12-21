@@ -41,7 +41,7 @@ def keyGenSatWith (p : Params) (m : Mem) : State where
   rd := [⟨0x1000,32⟩,⟨1048576,3904⟩,⟨1052480,3904⟩]
   wr := [⟨0x4000,p.pkLen⟩,⟨0x5000,p.skLen⟩,⟨0x10000,kgLen p⟩]
 
-theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=48∨W=112) (m : Mem)
+theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=64∨W=160) (m : Mem)
     (hf : ∀j<488,m.readW (1048576+BitVec.ofNat 64 (8*j)) 64=
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD j 0)
     (hi : ∀j<488,m.readW (1052480+BitVec.ofNat 64 (8*j)) 64=
@@ -79,7 +79,7 @@ theorem keyGenSatWith_pre {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) 
 
 def keyGenSat (p : Params) : State := keyGenSatWith p (Sign.optimizedSignSat p).mem
 
-theorem keyGen_sat {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=48∨W=112) :
+theorem keyGen_sat {p : Params} (hp : p=mlDsa44∨p=mlDsa65∨p=mlDsa87) {W : Nat} (hW : W=64∨W=160) :
     (keyGenContract p (abi.withConsts signRootConsts) W).pre (keyGenSat p) := by
   have roots := (Sign.staticRoots_entry (by decide : 0<Sign.signStack) (Sign.optimizedSign_sat hp)).2
   apply keyGenSatWith_pre hp hW

@@ -239,12 +239,12 @@ structure CodeOk (fr : Impl.Frame.AArch64.Frames) (fs : List String) (c : Prog i
   depth : 16 * c.aarch64Depth ≤ bodyStack fr
 
 theorem link_recAll (fr : Impl.Frame.AArch64.Frames) {c : Prog isa} (h : recAll (fun i => !i.writesDit) c = true) :
-    recAll (fun i => !i.writesDit) (Impl.MlKem.AArch64.Wipe.link fr c) = true := by
+    recAll (fun i => !i.writesDit) (Impl.Sha3.AArch64.link fr c) = true := by
   cases fr
   · exact (recAll_framed _).trans h
   · exact h
 
-theorem link_inames (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : inames (Impl.MlKem.AArch64.Wipe.link fr c) = inames c := by
+theorem link_inames (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : inames (Impl.Sha3.AArch64.link fr c) = inames c := by
   cases fr <;> rfl
 
 theorem core_recAll (fr : Impl.Frame.AArch64.Frames) (L : List String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
@@ -303,13 +303,13 @@ theorem hArgs_ok {fr : Impl.Frame.AArch64.Frames} {fs : List String} {c : Prog i
 theorem callWipe_ok (fr : Impl.Frame.AArch64.Frames) {r : Reg}
     (hr : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.saveArg r)) = true)
     (n : Nat) (name : String) {fs : List String} {c : Prog isa} (h : EntryOk fr fs c) :
-    CodeOk fr fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.MlKem.AArch64.Wipe.link fr c) "vg_zeroize"
+    CodeOk fr fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.Sha3.AArch64.link fr c) "vg_zeroize"
       Impl.Zeroize.AArch64.zeroizeWide) := by
   refine ⟨?_, ?_, ?_⟩
   · have z : recAll (fun i => !i.writesDit) Impl.Zeroize.AArch64.zeroizeWide = true := recAll_of_sideAll (by lit_decide)
     have a : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.zeroArgs n)) = true := rfl
     have t : recAll (fun i => !i.writesDit) (.block Impl.CallWipe.AArch64.restore) = true := rfl
-    show (true && (recAll _ (.block _) && (recAll _ (Impl.MlKem.AArch64.Wipe.link fr c) && (recAll _ (.block _) &&
+    show (true && (recAll _ (.block _) && (recAll _ (Impl.Sha3.AArch64.link fr c) && (recAll _ (.block _) &&
       (recAll _ Impl.Zeroize.AArch64.zeroizeWide && recAll _ (.block _))))) && true) = true
     rw [hr, z, a, t, link_recAll fr h.noDit]; rfl
   · intro m hm
@@ -319,7 +319,7 @@ theorem callWipe_ok (fr : Impl.Frame.AArch64.Frames) {r : Reg}
   · have l := Wipe.link_depth fr c
     have z := Wipe.zeroize_depth
     have d := h.depth
-    show 16 * (max 0 (max (Impl.MlKem.AArch64.Wipe.link fr c).aarch64Depth
+    show 16 * (max 0 (max (Impl.Sha3.AArch64.link fr c).aarch64Depth
       (max 0 (max Impl.Zeroize.AArch64.zeroizeWide.aarch64Depth 0))) + 2) ≤ 128 + Wipe.records fr + Wipe.entryBytes fr + 32
     rw [Nat.eq_zero_of_le_zero (Nat.le_of_mul_le_mul_left z (by decide)), Nat.zero_max, Nat.max_self, Nat.max_zero]
     omega_using [l, d]

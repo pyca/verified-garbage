@@ -13,6 +13,7 @@ open VG VG.AArch64
 namespace VG.Impl.MlDsa.AArch64.Optimized.Ball
 open VG.Impl.MlDsa.AArch64.Sample
 open VG.Impl.MlKem.AArch64 (mov)
+open VG.Impl.Sha3.AArch64 (link)
 def zeroWide : Prog isa := .block <| ([.vop (.movi0 .v0)] : List Instr) ++
  (List.range 64).map (fun i => .strq .v0 .x26 (16*i))
 def earlyBody : Prog isa := .seq bTry <| .seq
@@ -31,10 +32,12 @@ def next (c : Impl.Sha3.AArch64.Callee) : Prog isa := .seq
  .addImm .x .x2 .x25 840,.movz .x .x5 136 0] : List Instr) ++ movQ .x12 ++
  ([.subImm .x .x12 .x12 2,.movz .x .x15 1 0] : List Instr))
 def second (c : Impl.Sha3.AArch64.Callee) : Prog isa := .seq (next c) loop
-def codeWith (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+/-- The function's code, but for its frame record. -/
+def main (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
  .seq (.block (pro .x4 .x3 (.addImm .w .x27 .x2 0) (mov .x4 .x1))) <|
  .seq (spongeWith c 136 136) <|
  .seq zeroWide <| .seq first <|
  .seq (.ite (.zero .x .x11) (.block []) (second c))
  (.block (.lsr .x .x0 .x10 8 :: epi))
+def codeWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := link c.frames (main c)
 end VG.Impl.MlDsa.AArch64.Optimized.Ball

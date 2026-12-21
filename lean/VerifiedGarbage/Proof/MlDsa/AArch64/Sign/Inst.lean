@@ -473,7 +473,7 @@ theorem loop_ok' {s : State} (h : J6 136 640 (spOf σ) σ s) {c : Nat} (hc : c =
 end
 
 theorem correctWith (v : Proof.Sha3.AArch64.Permutation) (σ : State) (hp : emK.pre σ) :
-    ∃ t s', Exec isa (expandMaskWith v.callee) σ t s' ∧ abiPreserved σ s' ∧ emK.post σ s' := by
+    ∃ t s', Exec isa (expandMaskMain v.callee) σ t s' ∧ abiPreserved σ s' ∧ emK.post σ s' := by
   have hg := gamma hp
   obtain ⟨e1, e2, e3⟩ := emC_eq hg
   refine WP.seq (WP.mono (pro_ok hp) fun _ h1 =>
@@ -504,7 +504,7 @@ theorem correctWith (v : Proof.Sha3.AArch64.Permutation) (σ : State) (hp : emK.
 theorem pub_eq {σ₁ σ₂ : State} (hq : emK.pub σ₁ σ₂) : spOf σ₁ = spOf σ₂ := by
   rw [spOf, spOf, hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1]
 
-theorem ctWith (v : Proof.Sha3.AArch64.Permutation) : ConstantTime isa emK.pre emK.pub (expandMaskWith v.callee) := by
+theorem ctWith (v : Proof.Sha3.AArch64.Permutation) : ConstantTime isa emK.pre emK.pub (expandMaskMain v.callee) := by
   obtain ⟨hint, hhint⟩ := v.mldsaMaskTaint
   refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono (Q := fun _ _ => True)
     (P := Rel2 emK.pre emK.pub fun σ s => s = σ)
@@ -534,7 +534,7 @@ def emSat : State where
   rd := [⟨0x1000, 66⟩]
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
-theorem expandMask_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Sample.expandMaskWith v.callee)
+theorem expandMaskMain_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Sample.expandMaskMain v.callee)
     (Proof.MlDsa.expandMaskContract AArch64.abi 48) :=
   Verified.of_correct (ExpandMask.correctWith v) (ExpandMask.ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, emK,
@@ -545,6 +545,12 @@ theorem expandMask_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified 
         AArch64.abi, AArch64.argRegs]
       sat := by sig_implies_sat [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, emK,
         AArch64.abi, AArch64.argRegs] [emSat] using emSat }
+
+theorem expandMask_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Sample.expandMaskWith v.callee)
+    (Proof.MlDsa.expandMaskContract AArch64.abi 64) :=
+  Proof.Sha3.AArch64.Verified.linkL .abi (expandMask_local _) (by decide) _ (expandMaskMain_verified v)
+    (by sig_implies_sat [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, emK,
+      AArch64.abi, AArch64.argRegs] [emSat] using emSat)
 
 end VG.Proof.MlDsa.AArch64.Sample
 
@@ -598,10 +604,11 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   suffix := c.suffix
   pairSuffix := c.pairSuffix
   ntt := Impl.MlDsa.AArch64.Arith.Neon.ntt
-  rej3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 c.pairedSha3
+  rej3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 c.pairedSha3 c.frames
   rejNTT := Impl.MlDsa.AArch64.Sample.rejNTTWith c
   expandMask := Impl.MlDsa.AArch64.Sample.expandMaskWith c
   pairedMask := c.pairedSha3
+  frames := c.frames
   expandMaskPair := Impl.MlDsa.AArch64.Optimized.ResidentMask.raw
   ball := Impl.MlDsa.AArch64.Optimized.Ball.codeWith c
   highPack := Impl.MlDsa.AArch64.Optimized.W1.highPack
@@ -610,49 +617,52 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
 
 /-- The stack signing gives each call. -/
-abbrev signStack : Nat := 48
+abbrev signStack : Nat := 64
 
 /-! ## The samplers' results -/
 
 section
 open VG.Proof.MlDsa.AArch64.Sample VG.Proof.MlDsa.Sample
+open VG.Proof.Sha3.AArch64 (link_run linkState_mem linkState_gpr)
 
 theorem rn_pre (s : State) (h : (rejNTTContract AArch64.abi 48).pre s) : rnK.pre s := by
   revert s h
   sig_implies_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi, AArch64.argRegs]
 
-theorem rn_pub (s₁ s₂ : State) (h : (rejNTTContract AArch64.abi 48).pub s₁ s₂) :
+theorem rn_pub (s₁ s₂ : State) (h : (rejNTTContract AArch64.abi 64).pub s₁ s₂) :
     bytesAt s₁.mem (s₁.gpr .x0) 34 = bytesAt s₂.mem (s₂.gpr .x0) 34 := by
   sig_pub [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨_, hb, _⟩ := h
   exact VG.Proof.MlKem.map_toNat_inj hb
 
-theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract AArch64.abi 48).pre s)
+theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract AArch64.abi 64).pre s)
     (e : Exec isa (Impl.MlDsa.AArch64.Sample.rejNTTWith keccak.callee) s tr s') :
     (s'.gpr .x0).setWidth 32 =
       if (rnFold [] (G (bytesAt s.mem (s.gpr .x0) 34) 1008)).length = 256 then 1 else 0 := by
-  obtain ⟨_, _, e', _, hq⟩ := RejNtt.correctWith keccak s (rn_pre s h)
-  obtain ⟨-, rfl⟩ := Exec.det e e'
-  exact hq.1
+  obtain ⟨hp, _, u, e₀, hx⟩ := link_run .abi (by decide) (rejNTTMain_verified keccak) h e
+  obtain ⟨_, _, e', _, hq⟩ := RejNtt.correctWith keccak _ (rn_pre _ hp)
+  obtain ⟨-, rfl⟩ := Exec.det e₀ e'
+  rw [hx, hq.1, linkState_mem, linkState_gpr _ _ (by decide)]
 
 theorem sb_pre (s : State) (h : (sampleInBallContract AArch64.abi 48).pre s) : sbK.pre s := by
   revert s h
   sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, AArch64.abi, AArch64.argRegs]
 
-theorem sb_pub (s₁ s₂ : State) (h : (sampleInBallContract AArch64.abi 48).pub s₁ s₂) :
+theorem sb_pub (s₁ s₂ : State) (h : (sampleInBallContract AArch64.abi 64).pub s₁ s₂) :
     tauOf s₁ = tauOf s₂ ∧
       bytesAt s₁.mem (s₁.gpr .x0) (s₁.gpr .x1).toNat = bytesAt s₂.mem (s₂.gpr .x0) (s₂.gpr .x1).toNat := by
   sig_pub [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨_, hb, _, _, hx2, _, _⟩ := h
   exact ⟨by rw [tauOf, tauOf, hx2], VG.Proof.MlKem.map_toNat_inj hb⟩
 
-theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract AArch64.abi 48).pre s)
+theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract AArch64.abi 64).pre s)
     (e : Exec isa (Impl.MlDsa.AArch64.Optimized.Ball.codeWith keccak.callee) s tr s') :
     (s'.gpr .x0).setWidth 32 =
       if (ballFold (tauOf s) (H (bytesAt s.mem (s.gpr .x0) (s.gpr .x1).toNat) 272)).2 = 256 then 1 else 0 := by
-  obtain ⟨_, _, e', _, hq⟩ := Optimized.Ball.correctWith keccak s (sb_pre s h)
-  obtain ⟨-, rfl⟩ := Exec.det e e'
-  exact hq.1
+  obtain ⟨hp, _, u, e₀, hx⟩ := link_run .abi (by decide) (Optimized.Ball.main_verified keccak) h e
+  obtain ⟨_, _, e', _, hq⟩ := Optimized.Ball.correctWith keccak _ (sb_pre _ hp)
+  obtain ⟨-, rfl⟩ := Exec.det e₀ e'
+  rw [hx, hq.1, tauOf, linkState_mem, linkState_gpr _ _ (by decide), linkState_gpr _ _ (by decide), linkState_gpr _ _ (by decide), tauOf]
 
 end
 
@@ -660,22 +670,18 @@ theorem one_ne_zero32 : (1 : BitVec 32) ≠ 0 := by decide
 
 /-- The primitives satisfy what the proofs of signing need of them. -/
 theorem prims_okWith : PrimsOk (primsWith keccak.callee) signStack where
-  s48 := by decide
+  room := by decide
   sl := by decide
   ntt := by
     have h := Proof.MlDsa.AArch64.Arith.Neon.ntt_verified
     unfold Proof.MlDsa.nttContract at h ⊢
     exact CalleeOk.of_verified (by decide) h (by decide) (by dsimp only [primsWith]; decide +kernel) (by dsimp only [primsWith]; lit_decide)
   rej3 := CalleeOk.of_verified (S := signStack) (by decide)
-    (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
-    (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3; dsimp only [primsWith, signStack]; omega)
-    (Optimized.ResidentRej.three_noDit _)
-  rej3Ret := Optimized.ResidentRej.three_ret _ (by decide) (by decide)
-  rej3Max := fun s t s' h e h1 k hk => by
-    obtain ⟨_,u,x,r⟩ := Optimized.ResidentRej.three_ok (sha3 := keccak.callee.pairedSha3)
-      (Optimized.ResidentRej.pre_three (by decide) (by decide) h)
-    obtain ⟨_,rfl⟩ := Exec.det e x
-    exact r.status_max h1 hk
+    (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3 keccak.callee.frames) (by decide)
+    (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3 keccak.callee.frames; dsimp only [primsWith, signStack]; omega)
+    (Optimized.ResidentRej.three_noDit _ _)
+  rej3Ret := Optimized.ResidentRej.three_ret _ _
+  rej3Max := fun _ _ _ h e h1 _ hk => Optimized.ResidentRej.three_max h e h1 hk
   rejNTT := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.rejNTT_verifiedWith keccak) (by decide)
     (by have := Sample.rejNTT_depth keccak; dsimp only [primsWith, signStack]; omega) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
   expandMask := CalleeOk.of_verified (S := signStack) (by decide) (Proof.MlDsa.AArch64.Sample.expandMask_verifiedWith keccak) (by decide)

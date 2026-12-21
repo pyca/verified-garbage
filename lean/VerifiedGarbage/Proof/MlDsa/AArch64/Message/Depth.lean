@@ -66,8 +66,8 @@ theorem DLe.seqR {f : Nat → Prog isa} (h : ∀ k, DLe d (f k)) :
   | a, n + 1 => DLe.seq (h a) (DLe.seqR h (a + 1) n)
 
 theorem DLe.of_fd {c : Prog isa} {S : Nat} (h : 16 * c.aarch64Depth ≤ S)
-    (hnd : c.all (fun i => !i.touchesDit) = true) (hS : S ≤ 48 := by decide) :
-    DLe 3 c := ⟨by omega_using [h, hS], hnd⟩
+    (hnd : c.all (fun i => !i.touchesDit) = true) (hS : S ≤ 64 := by decide) :
+    DLe 4 c := ⟨by omega_using [h, hS], hnd⟩
 
 /-- A callee's: its frames and its no-DIT fact (`CalleeOk.fd`, `CalleeOk.nd`). -/
 theorem DLe.of_callee {S : Nat} {c : Prog isa} {k : Contract isa} (C : CalleeOk S c k) :
@@ -125,9 +125,10 @@ section
 variable (v : Proof.Sha3.AArch64.Permutation)
 
 theorem keccak_dle :
-    DLe 3 (Impl.Sha3.AArch64.Stream.absorbWith v.callee) ∧ DLe 3 (Impl.Sha3.AArch64.Stream.padWith v.callee) ∧
-      DLe 3 (Impl.Sha3.AArch64.Stream.squeezeWith v.callee) :=
-  ⟨⟨v.absorb_depth, v.absorb_noDit⟩, ⟨v.pad_depth, v.pad_noDit⟩, ⟨v.squeeze_depth, v.squeeze_noDit⟩⟩
+    DLe 4 (Impl.Sha3.AArch64.Stream.absorbWith v.callee) ∧ DLe 4 (Impl.Sha3.AArch64.Stream.padWith v.callee) ∧
+      DLe 4 (Impl.Sha3.AArch64.Stream.squeezeWith v.callee) :=
+  ⟨⟨Nat.le_succ_of_le v.absorb_depth, v.absorb_noDit⟩, ⟨Nat.le_succ_of_le v.pad_depth, v.pad_noDit⟩,
+    ⟨Nat.le_succ_of_le v.squeeze_depth, v.squeeze_noDit⟩⟩
 
 end
 

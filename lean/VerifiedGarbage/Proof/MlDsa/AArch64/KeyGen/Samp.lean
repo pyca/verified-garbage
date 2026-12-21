@@ -212,7 +212,7 @@ open VG.Spec.MlDsa
 /-- Implementations of the primitives, correct and constant time with `S`
 bytes of stack. -/
 structure PrimsOk (P : Prims) (S : Nat) : Prop where
-  s48 : 48 ≤ S
+  room : 64 ≤ S
   sl : S < 2 ^ 16
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
   rejNtt : CalleeOk S P.rejNtt (rejNTTContract AArch64.abi S)
@@ -223,6 +223,8 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   bitUnpack : CalleeOk S P.bitUnpack (bitUnpackContract AArch64.abi S)
   unpackT1 : CalleeOk S P.unpackT1 (unpackT1Contract AArch64.abi S)
   hintUnpack : CalleeOk S P.hintUnpack (hintBitUnpackContract AArch64.abi S)
+
+theorem PrimsOk.s48 {P : Prims} {S : Nat} (h : PrimsOk P S) : 48 ≤ S := Nat.le_trans (by decide) h.room
 
 theorem PrimsOk.s64 {P : Prims} {S : Nat} (h : PrimsOk P S) : S < 2 ^ 64 := by have := h.sl; omega_using [this]
 

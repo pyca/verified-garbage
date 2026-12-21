@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Frag
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
@@ -40,7 +41,7 @@ end VG.Impl.MlDsa.AArch64.PkTr
 
 `vg_mldsa*_pk_tr` is its code above, then its cleanup
 (`Impl.Scrub.AArch64.scrubAllC`): the registers it writes that the calling
-convention does not preserve are cleared and the 16 bytes of stack it uses
+convention does not preserve are cleared and the stack it uses
 are zeroed, so that it returns without secret residue. The registers are
 those its own instructions write, stated here, and those the permutation it
 calls states it writes (`Callee.clear`). -/
@@ -58,6 +59,7 @@ def pkTrOwn : Impl.Scrub.AArch64.Clear :=
 
 /-- `vg_mldsa*_pk_tr` for the parameter set `p`, with the permutation `c`. -/
 def pkTr (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog AArch64.isa :=
-  Impl.Scrub.AArch64.scrubAllC 48 0 (pkTrOwn.union c.clear) (PkTr.pkTrWith c p)
+  Impl.Scrub.AArch64.scrubAllC (if c.frames = .go then 48 else 64) 0 (pkTrOwn.union c.clear)
+    (Impl.Sha3.AArch64.link c.frames (PkTr.pkTrWith c p))
 
 end VG.Impl.MlDsa.AArch64.Fn

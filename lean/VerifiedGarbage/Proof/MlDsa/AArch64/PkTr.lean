@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.TaintSumGeneric
 public import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MlKem.Mem
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.PkTr
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Variant
@@ -184,8 +185,9 @@ def pkTrSat (p : Params) : State where
   rd := [⟨0x1000, p.pkLen⟩]
   wr := [⟨0x4000, 64⟩, ⟨0x10000, scratchWords p * 8⟩]
 
-theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    (Spec.MlDsa.pkTrContract p AArch64.abi 48).pre (pkTrSat p) := by
+theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {W : Nat} (hW : W ≤ 64) :
+    (Spec.MlDsa.pkTrContract p AArch64.abi W).pre (pkTrSat p) := by
+  refine FrameAbi.abi.preMono (Nat.le_of_ble_eq_true rfl) hW ?_
   rcases hp with rfl | rfl | rfl
   all_goals sig_pre [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, AArch64.abi, VG.AArch64.argRegs, pkTrSat]
   all_goals sig_and_intros
@@ -196,7 +198,7 @@ theorem pkTr_verified (v : Proof.Sha3.AArch64.Permutation) (p : Params)
     Verified AArch64.target (pkTrWith v.callee p) (Spec.MlDsa.pkTrContract p AArch64.abi 48) := by
   obtain ⟨hint, hh⟩ := pkTr_taint v.callee v.callerSums p hp
   refine ⟨fun σ hσ => ?_, RelCT.constantTime (VectorTaint.relRegs [.x0, .x1, .x2] (fun x y ⟨_, _, h⟩ => ?_) hh),
-    ⟨pkTrSat p, pkTrSat_pre hp⟩⟩
+    ⟨pkTrSat p, pkTrSat_pre hp (by decide)⟩⟩
   · obtain ⟨t, s', he, ha, hb⟩ := pkTr_ok v hp (by decide) (by decide) hσ
     refine ⟨t, s', he, ha, ?_⟩
     sig_post [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, AArch64.abi, VG.AArch64.argRegs]

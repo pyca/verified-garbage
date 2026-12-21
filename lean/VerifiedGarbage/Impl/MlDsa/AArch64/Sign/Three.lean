@@ -39,8 +39,8 @@ def oMG : Nat := 1984
 abbrev carried (p : Params) : Nat := p.ℓ % 3
 
 /-- Five blocks of the two seeds at `oMP` and of the message. -/
-def permute (p : Params) : Prog isa :=
-  callAt (VG.Impl.MlDsa.AArch64.Optimized.MaskThree.name true) (VG.Impl.MlDsa.AArch64.Optimized.MaskThree.code true)
+def permute (P : Prims) (p : Params) : Prog isa :=
+  callAt (VG.Impl.MlDsa.AArch64.Optimized.MaskThree.name true) (VG.Impl.MlDsa.AArch64.Optimized.MaskThree.code true P.frames)
     [(.x0,.ptr (sc oMP)),(.x1,.ptr (sc oMG)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc oPS)),(.x4,.imm 5)]
 
 /-- Mask `r` from the bytes of stream `j`. -/
@@ -57,7 +57,7 @@ def seeds (r : Nat) : Prog isa := .seq (maskSeedAt oMP r) (maskSeedAt (oMP+66) (
 
 /-- Masks `r` to `r+2`. -/
 def triple (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .seq (seeds r) (.seq (thirdSeed (r+2)) (.seq (permute p) (seqR (fun j => unpack P p j (r+j)) 0 3)))
+  .seq (seeds r) (.seq (thirdSeed (r+2)) (.seq (permute P p) (seqR (fun j => unpack P p j (r+j)) 0 3)))
 
 /-- The masks of an attempt: those carried over, then the others in threes. -/
 def masks (P : Prims) (p : Params) : Prog isa :=
@@ -74,17 +74,17 @@ def muCopy : Prog isa :=
     (.block (lea .x10 .x26 (oMG+32) ++ Impl.MlKem.AArch64.copy32 .x27 32 .x10 0))
 
 /-- The commitment hash, and the bytes of the next attempt's first two masks. -/
-def hash (c : VG.Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  .seq muCopy (.seq (seeds p.ℓ) (.seq (permute p) (rest c p)))
+def hash (c : VG.Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+  .seq muCopy (.seq (seeds p.ℓ) (.seq (permute P p) (rest c p)))
 
 /-- The masks, `w₁` and the commitment hash of an attempt. -/
 def commit (c : VG.Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (masks P p) (.seq (seqR (Optimized.rowW p) 0 p.k)
-    (.seq (seqR (w1R P p) 0 p.k) (hash c p)))
+    (.seq (seqR (w1R P p) 0 p.k) (hash c P p)))
 
 /-- The attempts, after the first one's first masks. -/
 def signLoop (c : VG.Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) (checks : Prog isa) : Prog isa :=
   .seq (.block (setQ (sc oKAP) 0++setQ (sc oCNT) 814))
-    (.seq (.seq (seeds 0) (permute p)) (.loop (Cached.iter (commit c P p) P p checks) (.nonzero .x .x9)))
+    (.seq (.seq (seeds 0) (permute P p)) (.loop (Cached.iter (commit c P p) P p checks) (.nonzero .x .x9)))
 
 end VG.Impl.MlDsa.AArch64.Sign.Three

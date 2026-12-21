@@ -160,18 +160,18 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 
-theorem prims_okWith : PrimsOk (primsWith keccak.callee) 48 where
-  s48 := Nat.le_refl _
+theorem prims_okWith : PrimsOk (primsWith keccak.callee) 64 where
+  room := by decide
   sl := by decide
   ntt := by
     have h := Arith.Neon.ntt_verified
     unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract at h ⊢
     exact CalleeOk.of_verified (by decide) h (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   rejNtt := CalleeOk.of_verified (by decide) (Sample.rejNTT_verifiedWith keccak) (by decide) (by have := Sample.rejNTT_depth keccak; dsimp only [primsWith]; omega) (VG.Proof.MlDsa.AArch64.Sample.rejNTT_noDit keccak)
-  rej3 := CalleeOk.of_verified (by decide) (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3) (by decide)
-    (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3; dsimp only [primsWith]; omega)
-    (Optimized.ResidentRej.three_noDit _)
-  rej3Ret := Optimized.ResidentRej.three_ret _ (by decide) (by decide)
+  rej3 := CalleeOk.of_verified (by decide) (Optimized.ResidentRej.three_verified keccak.callee.pairedSha3 keccak.callee.frames) (by decide)
+    (by have := Optimized.ResidentRej.three_depth keccak.callee.pairedSha3 keccak.callee.frames; dsimp only [primsWith]; omega)
+    (Optimized.ResidentRej.three_noDit _ _)
+  rej3Ret := Optimized.ResidentRej.three_ret _ _
   ball := CalleeOk.of_verified (by decide) (Optimized.Ball.sampleInBall_verifiedWith keccak) (by decide) (by have := Optimized.Ball.codeWith_depth keccak; dsimp only [primsWith]; omega) (VG.Proof.MlDsa.AArch64.Optimized.Ball.codeWith_noDit keccak)
   normLt := CalleeOk.of_verified (by decide) Round.normLt_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)
   bitUnpack := CalleeOk.of_verified (by decide) Pack.bitUnpack_verified (by decide) (by dsimp only [primsWith]; decide) (by dsimp only [primsWith]; lit_decide)

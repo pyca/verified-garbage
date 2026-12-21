@@ -870,23 +870,23 @@ open VG VG.AArch64
 
 theorem cachedCommit_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp3 : p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) :
-    DLe 3 (Impl.MlDsa.AArch64.Sign.Cached.commit (Sign.primsWith v.callee) p) := by
+    DLe 4 (Impl.MlDsa.AArch64.Sign.Cached.commit (Sign.primsWith v.callee) p) := by
   have C := Sign.prims_okWith (keccak := v)
   have hm := DLe.of_fd C.expandMask.fd C.expandMask.nd
   have hm2 := DLe.of_fd C.expandMaskPair.fd C.expandMaskPair.nd
-  have hn : DLe 3 Impl.MlDsa.AArch64.Optimized.Ntt.outNtt := ⟨by decide +kernel, by lit_decide⟩
-  have hd : DLe 3 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
+  have hn : DLe 4 Impl.MlDsa.AArch64.Optimized.Ntt.outNtt := ⟨by decide +kernel, by lit_decide⟩
+  have hd : DLe 4 (Impl.MlDsa.AArch64.Optimized.DotInverse.staticCode p.ℓ) := by
     rcases hp3 with rfl|rfl <;> exact ⟨by decide +kernel, by lit_decide⟩
-  have hh : DLe 3 ((Sign.primsWith v.callee).highPack p.γ₂) := by
+  have hh : DLe 4 ((Sign.primsWith v.callee).highPack p.γ₂) := by
     rcases hp3 with rfl|rfl <;>
     (dsimp only [Sign.primsWith,Impl.MlDsa.AArch64.Optimized.W1.highPack]; dle_tac)
-  have hc : DLe 3 Impl.MlDsa.AArch64.Sign.CommitTail.code := ⟨by decide +kernel, by lit_decide⟩
+  have hc : DLe 4 Impl.MlDsa.AArch64.Sign.CommitTail.code := ⟨by decide +kernel, by lit_decide⟩
   unfold Impl.MlDsa.AArch64.Sign.Cached.commit
   dle_tac
 
 theorem cachedSignLoop_dle (v : Proof.Sha3.AArch64.Permutation)
     {p : Spec.MlDsa.Params} (hp : p=Spec.MlDsa.mlDsa65∨p=Spec.MlDsa.mlDsa87) :
-    DLe 3 (Impl.MlDsa.AArch64.Sign.Cached.signLoop (Sign.primsWith v.callee) p
+    DLe 4 (Impl.MlDsa.AArch64.Sign.Cached.signLoop (Sign.primsWith v.callee) p
       (Impl.MlDsa.AArch64.Sign.Optimized.pairedChecks p)) := by
   have hc := cachedCommit_dle v hp
   have hb := pairedBall_dle v p

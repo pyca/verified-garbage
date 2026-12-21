@@ -27,12 +27,7 @@ and calls the ordinary encapsulation core.
 namespace VG.Impl.MlKem.AArch64.Wipe
 
 open VG.AArch64 VG.Impl.CallWipe.AArch64
-open VG.Impl.Sha3.AArch64 (entryS)
-
-/-- `c`, with its frame record, but in Go's functions. -/
-def link (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa := match fr with
-  | .go => c
-  | .rust => Impl.Frame.AArch64.framed c
+open VG.Impl.Sha3.AArch64 (entryS link)
 
 /-- Keccak's functions that call another: code whose functions save no frame
 records calls them too, so they save none. -/

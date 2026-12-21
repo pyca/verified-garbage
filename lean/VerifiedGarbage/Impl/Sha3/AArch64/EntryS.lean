@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
 public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 
@@ -39,6 +40,11 @@ def entryS (S : List String) (R : List (String × VReg)) (name : String) (body :
   .frame (.alloc (frameDS S.length R.length))
     (.seq (.block (enterS S R)) (.seq (.call name body) (.block (leaveDS R S.length))))
     (.free (frameDS S.length R.length))
+
+/-- `c`, with its frame record, but in Go's functions, whose callers do not read them. -/
+def link (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa := match fr with
+  | .go => c
+  | .rust => Impl.Frame.AArch64.framed c
 
 /-- The bytes of stack a push takes. -/
 def frameBytes : Instr → Nat

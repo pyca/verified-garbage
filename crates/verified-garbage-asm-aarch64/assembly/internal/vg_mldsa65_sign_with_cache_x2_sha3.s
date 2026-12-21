@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa65_sign_with_cache_x2_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #16
 	ldr xzr, [sp]
 	str x21, [sp, #0]
@@ -1325,5 +1327,6 @@ vg_mldsa65_sign_with_cache_x2_sha3:
 	add sp, sp, #16
 	ldr x21, [sp, #0]
 	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

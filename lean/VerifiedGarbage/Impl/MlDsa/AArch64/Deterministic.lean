@@ -14,7 +14,7 @@ ctx_len = x4, sig = x5, scratch = x6) -> w0` (and
 table of 32 zero bytes (`VG_MLDSA_ZERO_RND`); then its code is
 `sign_message`'s (`Fn.signMessage`): the same entry, which keeps `x0`–`x7`,
 and the same call of its core, `vg_<module>_sign_message_core`, so that the
-core is emitted once and the stack is the same (144 bytes).
+core is emitted once and the stack is the same.
 -/
 
 @[expose] public section
@@ -24,7 +24,7 @@ namespace VG.Impl.MlDsa.AArch64.Deterministic
 open VG.AArch64
 open VG.Spec.MlDsa (Params)
 open VG.Impl.Scrub.AArch64 (scrubAllC Clear)
-open VG.Impl.MlDsa.AArch64.Fn (messageAddrs signName sign)
+open VG.Impl.MlDsa.AArch64.Fn (signMessageEntry)
 
 /-- `scratch` to `x7`, `sig` to `x6`, and the address of the 32 zero bytes
 to `x5`. -/
@@ -35,9 +35,7 @@ def setup : List Instr :=
 `vg_<module>_sign_message_prepared_deterministic`: `setup`, then
 `Fn.signMessage`'s entry and call of its core. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 144 32 Clear.all
-    (.seq (.block setup)
-      (Impl.Sha3.AArch64.entryS (messageAddrs c (signName c module prepared)) [] s!"vg_{module}_sign_message_core"
-        (Message.signMessage c (signName c module prepared) (sign c p module prepared) p (via := true))))
+  scrubAllC (if c.frames = .go then 144 else 208) 32 Clear.all
+    (.seq (.block setup) (signMessageEntry c p module prepared))
 
 end VG.Impl.MlDsa.AArch64.Deterministic

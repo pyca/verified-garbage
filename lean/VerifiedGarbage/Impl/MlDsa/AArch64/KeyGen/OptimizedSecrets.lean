@@ -50,21 +50,21 @@ def secretParse : String := "vg_mldsa_rej_bounded_parse3"
 def secretPack (η : Nat) : String := if η=2 then "vg_mldsa_eta2_pack3" else "vg_mldsa_eta4_pack3"
 
 /-- Polynomials `r` to `r + 2`, from `n` blocks of each stream. -/
-def secretTry (c : Impl.Sha3.AArch64.Callee) (p : Params) (r n : Nat) (via : Bool := false) : Prog isa :=
-  .seq (callAt (MaskThree.name c.pairedSha3) (MaskThree.code c.pairedSha3)
-      [(.x0,.ptr (sc 1408)),(.x1,.ptr (sc 2048)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc 2736)),(.x4,.imm n)] via 0)
+def secretTry (c : Impl.Sha3.AArch64.Callee) (p : Params) (r n : Nat) : Prog isa :=
+  .seq (callAt (MaskThree.name c.pairedSha3) (MaskThree.code c.pairedSha3 c.frames)
+      [(.x0,.ptr (sc 1408)),(.x1,.ptr (sc 2048)),(.x2,.ptr (sc (oR4 p))),(.x3,.ptr (sc 2736)),(.x4,.imm n)])
     (callAt secretParse EtaParse.code
       [(.x0,.ptr (sc (oR4 p))),(.x1,.ptr (sP p r)),(.x2,.ptr (sc 2736)),(.x3,.imm (n*136/16)),(.x4,.imm (p.η-2))])
 
-def secretGroup (c : Impl.Sha3.AArch64.Callee) (p : Params) (r : Nat) (via : Bool := false) : Prog isa :=
-  .seq (.block (secretNumbers r)) (.seq (secretTry c p r 2 via)
-    (.seq (.ite (.zero .x .x0) (secretTry c p r 4 via) (.block []))
+def secretGroup (c : Impl.Sha3.AArch64.Callee) (p : Params) (r : Nat) : Prog isa :=
+  .seq (.block (secretNumbers r)) (.seq (secretTry c p r 2)
+    (.seq (.ite (.zero .x .x0) (secretTry c p r 4) (.block []))
       (.seq (.block and24) (callAt (secretPack p.η) (EtaPack.code p.η) [(.x0,.ptr (sc 2736)),(.x1,.ptr (.x27,128+lenS p*r))]))))
 
 /-- The first polynomial of group `g`. -/
 def secretFirst (p : Params) (g : Nat) : Nat := min (3*g) (p.ℓ+p.k-3)
 
-def secretsWith (c : Impl.Sha3.AArch64.Callee) (p : Params) (via : Bool := false) : Prog isa :=
-  .seq (.block secretInit) (seqR (fun g => secretGroup c p (secretFirst p g) via) 0 ((p.ℓ+p.k+2)/3))
+def secretsWith (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
+  .seq (.block secretInit) (seqR (fun g => secretGroup c p (secretFirst p g)) 0 ((p.ℓ+p.k+2)/3))
 
 end VG.Impl.MlDsa.AArch64.KeyGen.Optimized

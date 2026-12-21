@@ -280,23 +280,23 @@ public def artifactsFor (frames : Impl.Frame.AArch64.Frames) : List (Artifact AA
   PkTr.artifacts frames ++
   [
     Spec.MlDsa.preparePublicKey44Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 },
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44 frames
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 frames },
     Spec.MlDsa.prepareSecretKey44Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa44
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 },
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa44 frames
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 frames },
     Spec.MlDsa.preparePublicKey65Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa65
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 },
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa65 frames
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 frames },
     Spec.MlDsa.prepareSecretKey65Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa65
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 },
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa65 frames
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 frames },
     Spec.MlDsa.preparePublicKey87Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa87
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 },
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa87 frames
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 frames },
     Spec.MlDsa.prepareSecretKey87Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 }] ++
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87 frames
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 frames }] ++
   Sign.artifacts frames ++
   SignMessage.artifacts frames ++
   SignMessageDeterministic.artifacts ++

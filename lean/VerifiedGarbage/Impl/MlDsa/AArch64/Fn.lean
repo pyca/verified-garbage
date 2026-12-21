@@ -44,14 +44,15 @@ namespace VG.Impl.MlDsa.AArch64.Fn
 open VG.AArch64
 open VG.Impl.Scrub.AArch64 (scrubAllC Clear)
 open VG.Spec.MlDsa (Params)
-open VG.Impl.Sha3.AArch64 (entryS)
+open VG.Impl.Sha3.AArch64 (entryS link viaSAt)
 
 /-- The primitives signing calls, over `c`. -/
 def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims where
   suffix := c.suffix
+  frames := c.frames
   pairSuffix := c.pairSuffix
   ntt := Impl.MlDsa.AArch64.Arith.Neon.ntt
-  rej3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 c.pairedSha3
+  rej3 := Impl.MlDsa.AArch64.Optimized.ResidentRej.rejNTT3 c.pairedSha3 c.frames
   rejNTT := Impl.MlDsa.AArch64.Sample.rejNTTWith c
   expandMask := Impl.MlDsa.AArch64.Sample.expandMaskWith c
   pairedMask := c.pairedSha3
@@ -63,7 +64,7 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
 
 /-- The functions key generation calls by their addresses in its frame
-(`callAs`): the streams of three of the secrets, the sampler of three of the
+(`viaSAt`): the streams of three of the secrets, the sampler of three of the
 matrix's entries, the sponge's functions, and, if entries are left after the
 groups of three, their sampler. -/
 def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
@@ -75,19 +76,19 @@ def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
 /-- `vg_mldsa<n>_keygen`: its code is the same for every implementation of the
 permutation. -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  scrubAllC 112 32 Clear.all
-    (entryS (keyGenAddrs c p) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
-      (KeyGen.Optimized.keyGenWith c p (via := true)))
+  scrubAllC (if c.frames = .go then 112 else 160) 32 Clear.all
+    (link c.frames (entryS (keyGenAddrs c p) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
+      (viaSAt (keyGenAddrs c p) 0 (link c.frames (KeyGen.Optimized.keyGenWith c p)))))
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
 representative, with the key's bytes or a prepared key. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 96 32 Clear.all
-    (PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
+  scrubAllC (if c.frames = .go then 96 else 128) 32 Clear.all
+    (PreparedKey.Sign.entry c.frames (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
       (PreparedKey.Sign.withCache c (signPrims c) p) p prepared)
 
 /-- The functions the message wrappers call by their addresses in their frame
-(`callAs`): the sponge's, and the function on `μ`, `f`. -/
+(`viaSAt`): the sponge's, and the function on `μ`, `f`. -/
 def messageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) : List String :=
   ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
     "vg_keccak_squeeze_scratch" ++ c.suffix, f]
@@ -100,17 +101,22 @@ def signName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool) 
 def verifyName (c : Impl.Sha3.AArch64.Callee) (module : String) (prepared : Bool) : String :=
   (if prepared then s!"vg_{module}_verify_prepared" else s!"vg_{module}_verify") ++ c.fnSuffix
 
+/-- `signMessage`, but for its cleanup. -/
+def signMessageEntry (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
+  let S := messageAddrs c (signName c module prepared)
+  link c.frames (entryS S [] s!"vg_{module}_sign_message_core"
+    (viaSAt S 0 (link c.frames
+      (Message.signMessage c (signName c module prepared) (sign c p module prepared) p))))
+
 /-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared`:
 their code is the same for every implementation of the permutation, and for
 prepared keys. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 144 32 Clear.all
-    (entryS (messageAddrs c (signName c module prepared)) [] s!"vg_{module}_sign_message_core"
-      (Message.signMessage c (signName c module prepared) (sign c p module prepared) p (via := true)))
+  scrubAllC (if c.frames = .go then 144 else 208) 32 Clear.all
+    (signMessageEntry c p module prepared)
 
 /-- The functions verification calls by their addresses
-(`PreparedKey.Verify.withCacheS`), where `sp + 8 * i` holds the `i`th: in
-the places key generation's are (`keyGenAddrs`), but the first. -/
+(`viaSAt`), where `sp + 8 * i` holds the `i`th: in the places key generation's are (`keyGenAddrs`), but the first. -/
 def verifyAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
   ["vg_mldsa_sample_in_ball" ++ c.suffix, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
     "vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
@@ -124,11 +130,11 @@ key. The functions it calls, `vg_<module>_verify_core` (or
 `vg_<module>_verify_with_cache`, are the same code for every implementation
 of the permutation. -/
 def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC 160 32 Clear.all
-    (entryS (verifyAddrs c p) []
+  scrubAllC (if c.frames = .go then 160 else 208) 32 Clear.all
+    (link c.frames (entryS (verifyAddrs c p) []
       (if prepared then s!"vg_{module}_verify_prepared_core" else s!"vg_{module}_verify_core")
-      (PreparedKey.Verify.entry s!"vg_{module}_verify_with_cache"
-        (PreparedKey.Verify.withCacheS c (KeyGen.primsWith c) p) p prepared))
+      (viaSAt (verifyAddrs c p) 0 (PreparedKey.Verify.entry c.frames s!"vg_{module}_verify_with_cache"
+        (PreparedKey.Verify.withCache c (KeyGen.primsWith c) p) p prepared))))
 
 /-- The functions `verifyMessage` calls by their addresses: `messageAddrs`,
 then those of `verifyAddrs` that are not among them, which the function it
@@ -138,17 +144,19 @@ def verifyMessageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) (p : Params) 
   messageAddrs c f ++ ["vg_mldsa_sample_in_ball" ++ c.suffix, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix] ++
     if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
 
-/-- The stack `verifyMessage` uses: `verify`'s 128 bytes, below a frame that
-holds `verifyMessageAddrs`. -/
-def verifyMessageStack (p : Params) : Nat :=
-  if p.k * p.ℓ % 3 = 0 then 224 else 240
+/-- The stack `verifyMessage` uses: `verify`'s, below a frame that holds
+`verifyMessageAddrs`, and, but in Go's functions, its two frame records. -/
+def verifyMessageStack (fr : Impl.Frame.AArch64.Frames) (p : Params) : Nat :=
+  (if fr = .go then 160 else 240) + if p.k * p.ℓ % 3 = 0 then 64 else 80
 
 /-- `vg_<module>_verify_message_cached`, or
 `vg_<module>_verify_message_prepared`: as `signMessage`. -/
 def verifyMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) :
     Prog isa :=
-  scrubAllC (verifyMessageStack p) 32 Clear.all
-    (entryS (verifyMessageAddrs c (verifyName c module prepared) p) [] s!"vg_{module}_verify_message_core"
-      (Optimized.verifyMessageCached c (verifyName c module prepared) (verify c p module prepared) p (via := true)))
+  let S := verifyMessageAddrs c (verifyName c module prepared) p
+  scrubAllC (verifyMessageStack c.frames p) 32 Clear.all
+    (link c.frames (entryS S [] s!"vg_{module}_verify_message_core"
+      (viaSAt S 0 (link c.frames
+        (Optimized.verifyMessageCached c (verifyName c module prepared) (verify c p module prepared) p)))))
 
 end VG.Impl.MlDsa.AArch64.Fn
