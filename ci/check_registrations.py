@@ -60,8 +60,10 @@ A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
 
   * the functions whose code is Go's alone, those in a stack frame of Go's, if
     it has any: private lists of artifacts of `<T>`, `def <name> : List
-    (Artifact <T>.target) := [ … ]`, each with its `spec_apis <name>`, held to
-    all that a registration file of `<T>` is (`target_problems`);
+    (Artifact <T>.target) := [ … ]`, or that for each of a list of variants
+    (`<variants>.flatMap fun (v : …) => [ … ]`), each with its `spec_apis
+    <name>`, held to all that a registration file of `<T>` is
+    (`target_problems`);
   * its list, the implementations of the functions it names (`Api`s of
     `Spec/`) among those and the artifacts of registration files of `<T>`, as
     artifacts of the Go target (`GO_TARGETS`' function, which `Proof/`
@@ -381,7 +383,8 @@ def go_problems(rel: str, target: str, code: str, line) -> list[str]:
     whose code is Go's alone, and its list, of the functions it names among those and the
     artifacts of registration files of `target`."""
     name = re.escape(f"Go.{target}Go")
-    own = re.compile(r"def (\w+) : List \(Artifact " + target + r"\.target\) :=\s+\[.*?\]\s+"
+    own = re.compile(r"def (\w+) : List \(Artifact " + target + r"\.target\) :=\s+"
+                     r"(?:[\w.]+\.flatMap fun \(\w+ : [\w.]+\) =>\s+)?\[.*?\]\s+"
                      r"spec_apis (\w+)\s+", re.S)
     i = code.find("namespace ")
     start = re.compile(r"namespace VG\.Artifacts\." + name + r"\s+").match(code, max(i, 0))

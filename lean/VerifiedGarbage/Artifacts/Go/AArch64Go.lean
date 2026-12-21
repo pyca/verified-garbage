@@ -31,7 +31,8 @@ import VerifiedGarbage.Proof.P384.GTable9
 import VerifiedGarbage.Proof.P521.GTable9
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Artifacts.MlKem.AArch64
-import VerifiedGarbage.Artifacts.MlDsa.AArch64
+import VerifiedGarbage.Proof.MlDsa.AArch64.Scrub
+import VerifiedGarbage.Proof.Variants.Keccak.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Go.OfAapcs
 import VerifiedGarbage.Proof.Framework.SpecApis
 
@@ -62,6 +63,215 @@ def nistec : List (Artifact AArch64.target) := [
 
 spec_apis nistec
 
+/-- ML-DSA's key generation, over Keccak's for Go's functions. -/
+def mldsaKeyGen : List (Artifact AArch64.target) :=
+  Proof.Variants.Keccak.AArch64.pairedVariantsGo.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    Spec.MlDsa.keyGen44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.keyGen v.callee Spec.MlDsa.mlDsa44
+      verified := Proof.MlDsa.AArch64.Fn.keyGen44 v },
+    Spec.MlDsa.keyGen65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.keyGen v.callee Spec.MlDsa.mlDsa65
+      verified := Proof.MlDsa.AArch64.Fn.keyGen65 v },
+    Spec.MlDsa.keyGen87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.keyGen v.callee Spec.MlDsa.mlDsa87
+      verified := Proof.MlDsa.AArch64.Fn.keyGen87 v }]
+
+spec_apis mldsaKeyGen
+
+/-- ML-DSA's public-key hashes, which permute one state at a time. -/
+def mldsaPkTr : List (Artifact AArch64.target) :=
+  Proof.Variants.Keccak.AArch64.variantsGo.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    Spec.MlDsa.pkTr44Api.artifact AArch64.target {
+      suffix := v.callee.suffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.pkTr v.callee Spec.MlDsa.mlDsa44
+      verified := Proof.MlDsa.AArch64.Fn.pkTr44 v },
+    Spec.MlDsa.pkTr65Api.artifact AArch64.target {
+      suffix := v.callee.suffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.pkTr v.callee Spec.MlDsa.mlDsa65
+      verified := Proof.MlDsa.AArch64.Fn.pkTr65 v },
+    Spec.MlDsa.pkTr87Api.artifact AArch64.target {
+      suffix := v.callee.suffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.pkTr v.callee Spec.MlDsa.mlDsa87
+      verified := Proof.MlDsa.AArch64.Fn.pkTr87 v }]
+
+spec_apis mldsaPkTr
+
+/-- ML-DSA's preparation of keys. -/
+def mldsaPrepare : List (Artifact AArch64.target) := [
+    Spec.MlDsa.preparePublicKey44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 },
+    Spec.MlDsa.prepareSecretKey44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa44
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 },
+    Spec.MlDsa.preparePublicKey65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa65
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 },
+    Spec.MlDsa.prepareSecretKey65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa65
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 },
+    Spec.MlDsa.preparePublicKey87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa87
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 },
+    Spec.MlDsa.prepareSecretKey87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 }]
+
+spec_apis mldsaPrepare
+
+/-- ML-DSA's signing of a message representative. -/
+def mldsaSign : List (Artifact AArch64.target) :=
+  Proof.Variants.Keccak.AArch64.pairedVariantsGo.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    Spec.MlDsa.sign44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee Spec.MlDsa.mlDsa44 "mldsa44" false
+      verified := Proof.MlDsa.AArch64.Fn.sign44 v false },
+    Spec.MlDsa.preparedSign44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee Spec.MlDsa.mlDsa44 "mldsa44" true
+      verified := Proof.MlDsa.AArch64.Fn.sign44 v true },
+    Spec.MlDsa.sign65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee Spec.MlDsa.mlDsa65 "mldsa65" false
+      verified := Proof.MlDsa.AArch64.Fn.sign65 v false },
+    Spec.MlDsa.preparedSign65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee Spec.MlDsa.mlDsa65 "mldsa65" true
+      verified := Proof.MlDsa.AArch64.Fn.sign65 v true },
+    Spec.MlDsa.sign87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee Spec.MlDsa.mlDsa87 "mldsa87" false
+      verified := Proof.MlDsa.AArch64.Fn.sign87 v false },
+    Spec.MlDsa.preparedSign87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee Spec.MlDsa.mlDsa87 "mldsa87" true
+      verified := Proof.MlDsa.AArch64.Fn.sign87 v true }]
+
+spec_apis mldsaSign
+
+/-- ML-DSA's signing of a message. -/
+def mldsaSignMessage : List (Artifact AArch64.target) :=
+  Proof.Variants.Keccak.AArch64.pairedVariantsGo.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    Spec.MlDsa.signMessage44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee Spec.MlDsa.mlDsa44 "mldsa44" false
+      verified := Proof.MlDsa.AArch64.Fn.signMessage44 v false },
+    Spec.MlDsa.preparedSignMessage44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee Spec.MlDsa.mlDsa44 "mldsa44" true
+      verified := Proof.MlDsa.AArch64.Fn.signMessage44 v true },
+    Spec.MlDsa.signMessage65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee Spec.MlDsa.mlDsa65 "mldsa65" false
+      verified := Proof.MlDsa.AArch64.Fn.signMessage65 v false },
+    Spec.MlDsa.preparedSignMessage65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee Spec.MlDsa.mlDsa65 "mldsa65" true
+      verified := Proof.MlDsa.AArch64.Fn.signMessage65 v true },
+    Spec.MlDsa.signMessage87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee Spec.MlDsa.mlDsa87 "mldsa87" false
+      verified := Proof.MlDsa.AArch64.Fn.signMessage87 v false },
+    Spec.MlDsa.preparedSignMessage87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee Spec.MlDsa.mlDsa87 "mldsa87" true
+      verified := Proof.MlDsa.AArch64.Fn.signMessage87 v true }]
+
+spec_apis mldsaSignMessage
+
+/-- ML-DSA's verification of a message representative. -/
+def mldsaVerify : List (Artifact AArch64.target) :=
+  Proof.Variants.Keccak.AArch64.pairedVariantsGo.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    Spec.MlDsa.verify44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee Spec.MlDsa.mlDsa44 "mldsa44" false
+      verified := Proof.MlDsa.AArch64.Fn.verify44 v false },
+    Spec.MlDsa.preparedVerify44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee Spec.MlDsa.mlDsa44 "mldsa44" true
+      verified := Proof.MlDsa.AArch64.Fn.verify44 v true },
+    Spec.MlDsa.verify65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee Spec.MlDsa.mlDsa65 "mldsa65" false
+      verified := Proof.MlDsa.AArch64.Fn.verify65 v false },
+    Spec.MlDsa.preparedVerify65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee Spec.MlDsa.mlDsa65 "mldsa65" true
+      verified := Proof.MlDsa.AArch64.Fn.verify65 v true },
+    Spec.MlDsa.verify87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee Spec.MlDsa.mlDsa87 "mldsa87" false
+      verified := Proof.MlDsa.AArch64.Fn.verify87 v false },
+    Spec.MlDsa.preparedVerify87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee Spec.MlDsa.mlDsa87 "mldsa87" true
+      verified := Proof.MlDsa.AArch64.Fn.verify87 v true }]
+
+spec_apis mldsaVerify
+
+/-- ML-DSA's verification of a message. -/
+def mldsaVerifyMessage : List (Artifact AArch64.target) :=
+  Proof.Variants.Keccak.AArch64.pairedVariantsGo.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    Spec.MlDsa.verifyMessageCached44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee Spec.MlDsa.mlDsa44 "mldsa44" false
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage44 v false },
+    Spec.MlDsa.preparedVerifyMessage44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee Spec.MlDsa.mlDsa44 "mldsa44" true
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage44 v true },
+    Spec.MlDsa.verifyMessageCached65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee Spec.MlDsa.mlDsa65 "mldsa65" false
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage65 v false },
+    Spec.MlDsa.preparedVerifyMessage65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee Spec.MlDsa.mlDsa65 "mldsa65" true
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage65 v true },
+    Spec.MlDsa.verifyMessageCached87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee Spec.MlDsa.mlDsa87 "mldsa87" false
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage87 v false },
+    Spec.MlDsa.preparedVerifyMessage87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee Spec.MlDsa.mlDsa87 "mldsa87" true
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage87 v true }]
+
+spec_apis mldsaVerifyMessage
+
 public def artifacts : List (Artifact AArch64Go.target) :=
   Artifact.toGoAArch64s
     [Spec.EcKey.P384.publicKeyApi, Spec.EcKey.P521.publicKeyApi,
@@ -86,7 +296,8 @@ public def artifacts : List (Artifact AArch64Go.target) :=
       Spec.MlDsa.preparedSignMessage87Api, Spec.MlDsa.preparedVerify87Api,
       Spec.MlDsa.preparedVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
       Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
-    (nistec ++ MlKem.AArch64.artifacts ++ MlDsa.AArch64.artifacts)
+    (nistec ++ MlKem.AArch64.artifacts ++ mldsaKeyGen ++ mldsaPkTr ++ mldsaPrepare ++ mldsaSign ++ mldsaSignMessage ++
+      mldsaVerify ++ mldsaVerifyMessage)
 
 spec_apis artifacts
 

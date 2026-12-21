@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 
 The same structure as the x86-64 proof
 (`VG.Proof.Sha3.X86_64.Stream.Squeeze`), inside the frame that saves `x30`
-(`WP.saving`).
+(`WP.linkFrame`).
 -/
 
 @[expose] public section
@@ -478,40 +478,34 @@ theorem correctMain (v : Permutation) {s₀ : State} (hp : SPre s₀) :
     · exact hsv k hk
     · exact hu r hu'
 
-/-- The state `squeezeMain` starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
-
 theorem correct (v : Permutation) {s₀ : State} (hp : SPre s₀) (hs : Stack s₀) :
     WP isa (squeezeWith v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha3.squeezeAArch64.post s₀ s' := by
   obtain ⟨a, b, c⟩ := hs.sub (below_body (sp := s₀.sp) (n := 32))
   obtain ⟨hst, ho, hc⟩ := hs.sub (below_frame s₀.sp 32 (by decide))
-  have hpi : SPre (inner s₀) := ⟨hp.rd, hp.wr, hp.st_o, hp.st_c, hp.o_c, hp.rate_mem, hp.pos_le,
-    sp_inner hs.sp48, a, b, c⟩
-  have e : stateAt (inner s₀).mem (stp s₀) = stateAt s₀.mem (stp s₀) := write_frame_state hst
-  refine WP.saving (hn := by have := v.squeezeMain_depth; omega) (by omega_using [hs.sp48]) (fun R hR => ?_)
-    (WP.mono ((correctMain v) hpi) fun s' ⟨hk, hsp, hv, hpost⟩ mm u f => ?_)
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+  refine WP.linkFrame (by omega_using [hs.sp48]) (fun R hR => ?_) (fun p m f => ?_)
+    (by have := v.squeezeMain_depth; omega)
+  · rw [hp.rd, hp.wr] at hR
+    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl | rfl
     · exact hst
     · exact ho
     · exact hc
-  · obtain ⟨h1, h2, h3⟩ := hpost
-    refine ⟨⟨fun r hr => ?_, rfl, hv⟩, ?_, h2, fun d => ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
+  · have hpi : SPre (entered s₀ p m) := ⟨hp.rd, hp.wr, hp.st_o, hp.st_c, hp.o_c, hp.rate_mem, hp.pos_le,
+      sp_inner hs.sp48, a, b, c⟩
+    have e : stateAt (entered s₀ p m).mem ((entered s₀ p m).gpr .x0) = stateAt s₀.mem (stp s₀) :=
+      Proof.Sha3.stateAt_congr (p := s₀.gpr .x0) fun i hi => lost_byte (R := SR s₀) f hst.symm hi
+    refine WP.mono ((correctMain v) hpi) fun u ⟨hk, _, hv, h1, h2, h3⟩ s' hl =>
+      ⟨⟨hl.kept hk, hl.sp, fun r hr => by rw [hl.v]; exact hv r hr⟩, ?_, ?_, fun d => ?_⟩
     · -- The output and the state lie apart from the frame, whose bytes the pop loses.
-      have := h1
-      rw [show stateAt (inner s₀).mem (inner s₀ |>.gpr .x0) = stateAt s₀.mem (stp s₀) from e] at this
+      rw [e] at h1
       exact Eq.trans (List.map_congr_left fun i hi =>
-        lost_byte (R := OR s₀) f ho.symm (List.mem_range.mp hi)) this
+        lost_byte (R := OR s₀) hl.mem ho.symm (List.mem_range.mp hi)) h1
+    · rw [hl.gpr _ (by decide) (by decide)]
+      exact h2
     · have := h3 d
-      rw [show stateAt (inner s₀).mem (inner s₀ |>.gpr .x0) = stateAt s₀.mem (stp s₀) from e] at this
-      rw [Proof.Sha3.stateAt_congr (m := s'.mem) (m' := mm) (p := s₀.gpr .x0) fun i hi =>
-        lost_byte (R := SR s₀) f hst.symm hi]
+      rw [e] at this
+      rw [Proof.Sha3.stateAt_congr (m := u.mem) (m' := s'.mem) (p := s₀.gpr .x0) fun i hi =>
+        lost_byte (R := SR s₀) hl.mem hst.symm hi, hl.gpr _ (by decide) (by decide)]
       exact this
 
 /-! ## Constant time -/

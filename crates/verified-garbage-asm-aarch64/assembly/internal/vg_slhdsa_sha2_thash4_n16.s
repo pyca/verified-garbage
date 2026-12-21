@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_sha2_thash4_n16:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub x14, x2, #64
 	cbnz x14, 20f
 	adrp x13, {VG_SLHDSA_SHA2_F}
@@ -305,5 +307,6 @@ vg_slhdsa_sha2_thash4_n16:
 	ldr x24, [x19, #928]
 	ldr x19, [x19, #880]
 21:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

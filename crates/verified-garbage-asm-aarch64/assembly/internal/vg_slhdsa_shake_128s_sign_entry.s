@@ -5,11 +5,9 @@
 // gives.
 
 vg_slhdsa_shake_128s_sign_entry:
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x30, [sp, #0]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	bl {vg_slhdsa_shake_128s_sign_body}
-	ldr x30, [sp, #0]
-	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

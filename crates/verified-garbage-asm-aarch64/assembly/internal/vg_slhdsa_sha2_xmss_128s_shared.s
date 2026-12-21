@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_sha2_xmss_128s_shared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #1152]
 	str x20, [x0, #1160]
 	str x21, [x0, #1168]
@@ -84,5 +86,6 @@ vg_slhdsa_sha2_xmss_128s_shared:
 	ldr x22, [x19, #1176]
 	ldr x30, [x19, #1184]
 	ldr x19, [x19, #1152]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

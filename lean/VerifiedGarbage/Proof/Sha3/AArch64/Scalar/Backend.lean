@@ -76,8 +76,58 @@ def backend : Permutation where
   mldsaSignDecodeTaint := Callers.mldsaSignDecodeTaint _ callerSums
   mldsaSignCommitTaint := Callers.mldsaSignCommitTaint _ callerSums
 
+/-! ## For Go's functions, whose frames differ -/
+
+sponge_taint_summaries SumsGo Impl.Sha3.AArch64.Scalar.callee.forGo saving using Sums.rounds
+
+theorem callerSumsGo : Taint.AllOk VectorTaint.taint (Callers.sums Impl.Sha3.AArch64.Scalar.callee.forGo) :=
+  Callers.sums_ok (by
+    exact
+      .cons (SumsGo.absorb23.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb24.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb28.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb27.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.absorb24_26.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.pad28.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.pad27.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.pad26.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.squeeze28.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.squeeze27.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.squeeze26.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm28s.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm27s.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm26s.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.permS.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm28.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm27.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm26.restrict (by decide) (by decide)) <|
+      .cons (SumsGo.perm.restrict (by decide) (by decide)) <|
+      .nil)
+
+/-- `backend`, for Go's functions. -/
+def backendGo : Permutation :=
+  { backend with
+    callee := Impl.Sha3.AArch64.Scalar.callee.forGo
+    callerSums := callerSumsGo
+    absorbTaint := by sponge_taint_decide SumsGo
+    padTaint := by sponge_taint_decide SumsGo
+    squeezeTaint := by sponge_taint_decide SumsGo
+    mldsaNttTaint := Callers.mldsaNttTaint _ callerSumsGo
+    mldsaBallTaint := Callers.mldsaBallTaint _ callerSumsGo
+    mldsaBallNextTaint := Callers.mldsaBallNextTaint _ callerSumsGo
+    mldsaMaskTaint := Callers.mldsaMaskTaint _ callerSumsGo
+    mldsaSeedsTaint := Callers.mldsaSeedsTaint _ callerSumsGo
+    mldsaTrHashTaint := Callers.mldsaTrHashTaint _ callerSumsGo
+    mldsaVerifyHashTaint := Callers.mldsaVerifyHashTaint _ callerSumsGo
+    mldsaSignDecodeTaint := Callers.mldsaSignDecodeTaint _ callerSumsGo
+    mldsaSignCommitTaint := Callers.mldsaSignCommitTaint _ callerSumsGo }
+
 /-- The backend in general registers, with FEAT_SHA3 for paired states. -/
 def pairs : Permutation :=
   { backend with callee := Impl.Sha3.AArch64.Scalar.pairs }
+
+/-- `pairs`, for Go's functions. -/
+def pairsGo : Permutation :=
+  { backendGo with callee := Impl.Sha3.AArch64.Scalar.pairs.forGo }
 
 end VG.Proof.Sha3.AArch64.Scalar

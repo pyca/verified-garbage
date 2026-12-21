@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_thash1_n16_sha2() {
     core::arch::naked_asm!(
-        r".inst 0xd101004e
+        r".inst 0xa9bf7bfd,0x910003fd,0xd101004e
 cbnz x14, 20f
 .inst 0x910003cf,0xd280002b
 bl {vg_slhdsa_sha2_pairs_n16_sha2}
@@ -37,7 +37,7 @@ bl {vg_sha256_compress_sha2}
 .inst 0xb9003a89,0xb942ce69,0x5ac00929,0xb9003e89,0x8b150294,0xf941be74,0xf941c275,0xf941c676
 .inst 0xf941ca77,0xf941ce7e,0xf941d278,0xf941ba73
 21:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_pairs_n16_sha2 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_pairs_n16_sha2::vg_slhdsa_sha2_pairs_n16_sha2,
         vg_sha256_compress_sha2 = sym crate::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
