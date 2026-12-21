@@ -123,7 +123,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
-//   - None of out, d, peer and scratch may overlap the 128 bytes of stack below
+//   - None of out, d, peer and scratch may overlap the 96 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 //
@@ -158,7 +158,7 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 112 bytes of
+//   - None of public, digest, sig and scratch may overlap the 144 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
 //
@@ -193,7 +193,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 176 bytes of
+//   - None of public, digest, sig and scratch may overlap the 208 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
 //
@@ -327,7 +327,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
-//   - None of out, d, peer and scratch may overlap the 128 bytes of stack below
+//   - None of out, d, peer and scratch may overlap the 96 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
 func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
@@ -364,7 +364,7 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]ui
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 112 bytes of
+//   - None of public, digest, sig and scratch may overlap the 144 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
 func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) uint32 {
@@ -401,7 +401,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 176 bytes of
+//   - None of public, digest, sig and scratch may overlap the 208 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
 func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) uint32 {

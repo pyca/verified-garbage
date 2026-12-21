@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Spec.Ecdh.P521
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
+import VerifiedGarbage.Proof.Framework.AArch64.GoEntry
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Framework.GetElem
@@ -248,10 +249,10 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstra
 theorem exchange_scrubbed.go (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521.go
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (32 * 3 + 32) Spec.Ecdh.P521.scratchWords) 32 :=
-  AArch64.goRecorded (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.scratchWords)
-    .abi (Proof.EcKey.exchange_local Spec.EcKey.P521.inst _ AArch64.abi)
-    (exchange_scrubbed.body hL hI hO hK) (by lit_decide) (by lit_decide)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (0 + 16 * 3 + 48) Spec.Ecdh.P521.scratchWords) 32 :=
+  AArch64.goCalls_verified (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.scratchWords)
+    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P521.inst _ AArch64.abi) (ecdh_verified hL hI hO hK)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOkW _ 48 (by decide) Spec.Ecdh.P521.scratchWords) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.P521

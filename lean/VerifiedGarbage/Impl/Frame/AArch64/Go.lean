@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
+public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
 /-!
 # Go's frames in place of any other function's (AArch64)
@@ -137,6 +138,11 @@ open VG.Impl.Scrub.AArch64 (Clear) in
 stack needs none: each function leaves nothing there that is secret. -/
 def goEntry (rb : Nat) (cl : Clear) (c : Prog isa) : Prog isa :=
   if dataOf c = 0 then goFrame 16 (toGo 0 (goBody rb cl c)) else goData (dataOf c) (toGo (dataOf c) (goBody rb cl c))
+
+/-- `goEntry` of code whose functions have no frame records, which Go's frames stand for: with
+those of the functions called that call others, nested at most `d` deep. -/
+def goCalls (rb d : Nat) (c : Prog isa) : Prog isa :=
+  goEntry rb (Impl.Scrub.AArch64.Clear.of (recordCalls d c)) (recordCalls d c)
 
 /-- Whether `goEntry` knows the frames of `c`. -/
 def goable (c : Prog isa) : Bool :=

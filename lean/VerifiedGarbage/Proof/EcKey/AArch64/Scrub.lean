@@ -38,9 +38,9 @@ theorem bytesAt_congr {m₁ m₂ : Mem} {p : Addr} {n k : Nat} (hk : n ≤ k)
 variable (I : Instance)
 
 /-- `publicKeyOk` for code that takes tables of constants. -/
-theorem publicKeyOk_consts (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) :
-    ScrubAllOk (I.publicKeyContract (abi.withConsts (c₀ :: cs)) 0) 0 (I.publicKeySig.retBits abi.ptrBits) :=
-  scrubAllOk_consts0 (sig := I.publicKeySig) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
+theorem publicKeyOk_consts (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) {W : Nat} :
+    ScrubAllOk (I.publicKeyContract (abi.withConsts (c₀ :: cs)) W) W (I.publicKeySig.retBits abi.ptrBits) :=
+  scrubAllOk_consts_any (sig := I.publicKeySig) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨d, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
@@ -177,10 +177,10 @@ theorem verifyHashOk (J : Spec.Ecdsa.Instance) (words : Nat := Spec.Ecdsa.scratc
 /-- `verifyHashOk` for code that takes tables of constants. -/
 theorem verifyHashOk_consts (J : Spec.Ecdsa.Instance)
     (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64)))
-    (words : Nat := Spec.Ecdsa.scratchWords) :
-    ScrubAllOk (J.verifyHashContract (abi.withConsts (c₀ :: cs)) 80 words) 80
+    (words : Nat := Spec.Ecdsa.scratchWords) {W : Nat} :
+    ScrubAllOk (J.verifyHashContract (abi.withConsts (c₀ :: cs)) W words) W
       ((J.verifyHashSig words).retBits abi.ptrBits) :=
-  scrubAllOk_consts (sig := J.verifyHashSig words) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen _ h => by
+  scrubAllOk_consts_any (sig := J.verifyHashSig words) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen _ h => by
     obtain ⟨pk, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 4) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨dg, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
