@@ -5,6 +5,8 @@
 // gives.
 
 vg_pbkdf2_hmac_sha512_256_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3408
 	ldr xzr, [sp]
 	add x7, sp, #0
@@ -37,13 +39,13 @@ vg_pbkdf2_hmac_sha512_256_core:
 	add x2, x19, #0
 	add x3, x20, #0
 	add x4, x23, #0
-	ldr x16, [sp, #3408]
+	ldr x16, [sp, #3424]
 	blr x16
 	add x0, x23, #2528
 	add x1, x20, #0
 	add x2, x23, #2784
 	add x3, x23, #0
-	ldr x16, [sp, #3416]
+	ldr x16, [sp, #3432]
 	blr x16
 	add x2, x23, #2784
 	movz x3, #32, lsl #0
@@ -60,7 +62,7 @@ vg_pbkdf2_hmac_sha512_256_core:
 	add x0, x23, #1952
 	add x1, x23, #2144
 	add x4, x23, #0
-	ldr x16, [sp, #3424]
+	ldr x16, [sp, #3440]
 	blr x16
 	add x12, x23, #1952
 	add x13, x23, #2336
@@ -93,7 +95,7 @@ vg_pbkdf2_hmac_sha512_256_core:
 	add x2, x21, #0
 	add x3, x22, #0
 	add x4, x23, #0
-	ldr x16, [sp, #3408]
+	ldr x16, [sp, #3424]
 	blr x16
 	add x20, x22, #0
 	ldr x22, [x23, #1928]
@@ -134,14 +136,14 @@ vg_pbkdf2_hmac_sha512_256_core:
 	add x2, x23, #2848
 	movz x3, #4, lsl #0
 	add x4, x23, #0
-	ldr x16, [sp, #3408]
+	ldr x16, [sp, #3424]
 	blr x16
 	add x0, x23, #2528
 	add x1, x23, #2144
 	add x2, x20, #132
 	add x3, x23, #2720
 	add x4, x23, #0
-	ldr x16, [sp, #3432]
+	ldr x16, [sp, #3448]
 	blr x16
 	add x12, x23, #2720
 	add x13, x23, #2752
@@ -183,5 +185,6 @@ vg_pbkdf2_hmac_sha512_256_core:
 	ldr x30, [x23, #1912]
 	ldr x23, [x23, #1920]
 	add sp, sp, #3408
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

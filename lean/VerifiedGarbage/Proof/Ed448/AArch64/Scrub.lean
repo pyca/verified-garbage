@@ -79,7 +79,7 @@ private theorem publicKey_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee
     (hp : sideAll p (Impl.Sha3.AArch64.Stream.padWith c) = true)
     (hs : sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith c) = true) :
     sideAll p (PublicKey.publicKeyWith c) = true := by
-  simp only [PublicKey.publicKeyWith, Impl.Ed25519.AArch64.Whole.wrap, PublicKey.body, PublicKey.hash,
+  simp only [PublicKey.publicKeyWith, Impl.Ed25519.AArch64.Whole.wrap, sideAll_framed, PublicKey.body, PublicKey.hash,
     Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, ha, hp, hs, and_self]
 
@@ -89,7 +89,7 @@ private theorem signCached_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Calle
     (hp : sideAll p (Impl.Sha3.AArch64.Stream.padWith c) = true)
     (hs : sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith c) = true) :
     sideAll p (SignCached.signCachedWith c) = true := by
-  simp only [SignCached.signCachedWith, Impl.Ed25519.AArch64.Whole.wrap, SignCached.body,
+  simp only [SignCached.signCachedWith, Impl.Ed25519.AArch64.Whole.wrap, sideAll_framed, SignCached.body,
     SignCached.seedHash, SignCached.nonceHash, SignCached.chalHash, Impl.Ed448.AArch64.Whole.zeroSt,
     Impl.Ed448.AArch64.Whole.kabs, Impl.Ed448.AArch64.Whole.kpad, Impl.Ed448.AArch64.Whole.ksqz,
     Impl.Ed448.AArch64.Whole.callS, Impl.Sha3.AArch64.callAs, sideAll, Bool.and_eq_true] at h0 ⊢
@@ -101,7 +101,7 @@ private theorem verify_all {p : Instr → Bool} (c : Impl.Sha3.AArch64.Callee)
     (hp : sideAll p (Impl.Sha3.AArch64.Stream.padWith c) = true)
     (hs : sideAll p (Impl.Sha3.AArch64.Stream.squeezeWith c) = true) :
     sideAll p (Verify.verifyWith c) = true := by
-  simp only [Verify.verifyWith, Impl.Ed25519.AArch64.Whole.wrap, Verify.body, Verify.hash,
+  simp only [Verify.verifyWith, Impl.Ed25519.AArch64.Whole.wrap, sideAll_framed, Verify.body, Verify.hash,
     Impl.Ed448.AArch64.Whole.zeroSt, Impl.Ed448.AArch64.Whole.kabs, Impl.Ed448.AArch64.Whole.kpad,
     Impl.Ed448.AArch64.Whole.ksqz, Impl.Ed448.AArch64.Whole.callS, Impl.Sha3.AArch64.callAs, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, ha, hp, hs, and_self]
@@ -126,7 +126,7 @@ theorem publicKey_side (v : Permutation) :
   simp only [Bool.and_eq_true] at h
   obtain ⟨ha, hp, hs⟩ := sponge_side v
   refine ⟨publicKey_all v.callee h.1.1 ha hp hs, ?_⟩
-  simp only [PublicKey.publicKeyWith, Impl.Ed25519.AArch64.Whole.wrap, Code.aarch64Depth,
+  simp only [PublicKey.publicKeyWith, Impl.Ed25519.AArch64.Whole.wrap, Impl.Frame.AArch64.framed, Code.aarch64Depth,
     Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
   exact Nat.le_trans (Nat.mul_le_mul_left 16
     (Nat.add_le_add_right (Nat.add_le_add_right (Proof.Ed448.AArch64.PublicKey.body_depth v) 20) 1))
@@ -138,7 +138,7 @@ theorem signCached_side (v : Permutation) :
   simp only [Bool.and_eq_true] at h
   obtain ⟨ha, hp, hs⟩ := sponge_side v
   refine ⟨signCached_all v.callee h.1.2 ha hp hs, ?_⟩
-  simp only [SignCached.signCachedWith, Impl.Ed25519.AArch64.Whole.wrap, Code.aarch64Depth,
+  simp only [SignCached.signCachedWith, Impl.Ed25519.AArch64.Whole.wrap, Impl.Frame.AArch64.framed, Code.aarch64Depth,
     Instr.frameUnits, Nat.zero_max, Nat.reduceDiv]
   exact Nat.le_trans (Nat.mul_le_mul_left 16
     (Nat.add_le_add_right (Nat.add_le_add_right (Proof.Ed448.AArch64.SignCached.body_depth v) 20) 1))
@@ -150,7 +150,7 @@ theorem verify_side (v : Permutation) :
   simp only [Bool.and_eq_true] at h
   obtain ⟨ha, hp, hs⟩ := sponge_side v
   refine ⟨verify_all v.callee h.2 ha hp hs, ?_⟩
-  simp only [Verify.verifyWith, Impl.Ed25519.AArch64.Whole.wrap, Code.aarch64Depth,
+  simp only [Verify.verifyWith, Impl.Ed25519.AArch64.Whole.wrap, Impl.Frame.AArch64.framed, Code.aarch64Depth,
     Instr.frameUnits, Nat.zero_max, Nat.max_zero, Nat.reduceDiv]
   exact Nat.le_trans (Nat.mul_le_mul_left 16
     (Nat.add_le_add_right (Nat.add_le_add_right (Proof.Ed448.AArch64.Verify.body_depth v) 20) 1))
@@ -184,7 +184,7 @@ private theorem ksqz_via {scr : Nat} {out : Src} :
 
 private theorem wrap_via {b b' : Prog isa} (h : Via (addrs c) 336 b b') :
     Via (addrs c) 0 (Impl.Ed25519.AArch64.Whole.wrap b) (Impl.Ed25519.AArch64.Whole.wrap b') :=
-  .frame (.frame (.seq .refl h))
+  .frame (.seq .refl (.frame (.seq .refl h)))
 
 private theorem publicKey_via :
     Via (addrs c) 0 (PublicKey.publicKeyWith c) (PublicKey.publicKeyWith c true) :=

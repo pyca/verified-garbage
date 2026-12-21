@@ -14,51 +14,6 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 namespace VG.Proof.Ed25519.AArch64.Whole
 open VG VG.AArch64 VG.Impl.Ed25519.AArch64.Whole
 
-/-- Relational rule for a register-saving frame. -/
-theorem frame_ct {r r' : Reg} {body : Prog isa} {P R : State → State → Prop}
-    (hsp : ∀ a b, P a b → a.sp = b.sp)
-    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = pushed r s ∧ b = pushed r t) body R) :
-    RelCT isa P (.frame (.push r) body (.pop r')) fun _ _ => True := by
-  intro s t ts tt s' t' hp es et
-  have push_eq : ∀ {a b : State}, isa.push (.push r) a = some b → b = pushed r a := by
-    intro a b h
-    simp only [isa, push] at h
-    split at h <;> cases h
-    rfl
-  cases es with
-  | frame ps bs qs =>
-    cases et with
-    | frame pt bt qt =>
-      have ea := push_eq ps
-      have eb := push_eq pt
-      subst ea eb
-      obtain ⟨rfl, _⟩ := hb _ _ _ _ _ _ ⟨s, t, hp, rfl, rfl⟩ bs bt
-      have sp₁ := (Exec.rdwr bs).2.2
-      have sp₂ := (Exec.rdwr bt).2.2
-      have he := hsp s t hp
-      refine ⟨?_, trivial⟩
-      simp only [addrs, sp₁, sp₂, pushed, he]
-
-/-- Allocating and freeing a buffer emits no data-address leakage. -/
-theorem alloc_ct {bytes : Nat} {body : Prog isa} {P R : State → State → Prop}
-    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = allocated bytes s ∧ b = allocated bytes t) body R) :
-    RelCT isa P (.frame (.alloc bytes) body (.free bytes)) fun _ _ => True := by
-  intro s t ts tt s' t' hp es et
-  have alloc_eq : ∀ {a b : State}, isa.push (.alloc bytes) a = some b → b = allocated bytes a := by
-    intro a b h
-    simp only [isa, push] at h
-    split at h <;> cases h
-    rfl
-  cases es with
-  | frame ps bs qs =>
-    cases et with
-    | frame pt bt qt =>
-      have ea := alloc_eq ps
-      have eb := alloc_eq pt
-      subst ea eb
-      obtain ⟨rfl, _⟩ := hb _ _ _ _ _ _ ⟨s, t, hp, rfl, rfl⟩ bs bt
-      exact ⟨rfl, trivial⟩
-
 /-- The trace from wider permissions is determined by any terminating
 execution with the narrowed body permissions. -/
 theorem body_trace {c : Prog isa} {s : State} {rd wr : List Region} {P : State → Prop}
@@ -72,30 +27,14 @@ theorem body_trace {c : Prog isa} {s : State} {rd wr : List Region} {P : State �
   obtain ⟨rfl, _⟩ := Exec.det he hw'
   exact ⟨_, hu⟩
 
-theorem saved_covers {s p : State} (hp : Saved (entered s) 6 p) :
-    Covers (bodyRd s ++ bodyWr s) (p.rd ++ p.wr) ∧ Covers (bodyWr s) p.wr := by
-  constructor
-  · refine Covers.of_sub fun r hr => ?_
-    simp only [bodyRd, bodyWr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rw [hp.step.rd, hp.step.wr, entered_wr]
-    rcases hr with (hr | rfl) | (rfl | hr)
-    · exact ⟨r, List.mem_append_left _ hr, 0, by simp⟩
-    · exact ⟨⟨base s, 320⟩, List.mem_append_right _ List.mem_cons_self, 256, rfl, by change 256 + 48 ≤ 320; decide⟩
-    · exact ⟨⟨base s, 320⟩, List.mem_append_right _ List.mem_cons_self, 0, by simp⟩
-    · exact ⟨r, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)), 0, by simp⟩
-  · refine Covers.of_sub fun r hr => ?_
-    rw [hp.step.wr, entered_wr]
-    simp only [bodyWr, List.mem_cons] at hr
-    rcases hr with rfl | hr
-    · exact ⟨⟨base s, 320⟩, List.mem_cons_self, 0, by simp⟩
-    · exact ⟨r, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr), 0, by simp⟩
-
 theorem saveArgs_ct : RelCT isa (fun s t => s.sp = t.sp) (.block saveArgs) (fun _ _ => True) := by
   refine (RelCT.taint (A := taint) (Taint.ofRegs []) (fun s t h => ?_) (by taint_decide))
   exact ⟨h, fun _ hr => False.elim (by simp at hr)⟩
 
 /-- The saved-argument prologue and both frames preserve body constant time. -/
-theorem wrap_ct {body : Prog isa} {Pre : State → Prop} {Pub : State → State → Prop}
+theorem wrap_ct {kb : Nat} {body : Prog isa} {Pre : State → Prop} {Pub : State → State → Prop}
+    (hcl : ∀ s, Pre s → 336 + kb ≤ s.sp.toNat ∧ (∀ r ∈ s.rd, (below s.sp (336 + kb)).Disjoint r) ∧
+      ∀ r ∈ s.wr, (below s.sp (336 + kb)).Disjoint r)
     (hsp : ∀ s t, Pub s t → s.sp = t.sp)
     (hb : ∀ s, Pre s → ∀ p, Saved (entered s) 6 p →
       WP isa body (p.withRegions (bodyRd s) (bodyWr s)) (fun _ => True))
@@ -104,8 +43,20 @@ theorem wrap_ct {body : Prog isa} {Pre : State → Prop} {Pub : State → State 
         a = p.withRegions (bodyRd s) (bodyWr s) ∧ b = q.withRegions (bodyRd t) (bodyWr t))
       body (fun _ _ => True)) : ConstantTime isa Pre Pub (wrap body) := by
   apply RelCT.constantTime
-  refine frame_ct (fun s t h => hsp s t h.2.2) (alloc_ct (R := fun _ _ => True) ?_)
-  rintro a b ta tb a' b' ⟨p, q, ⟨s, t, ⟨ps, pt, pub⟩, rfl, rfl⟩, rfl, rfl⟩ ea eb
+  have hrun : ∀ s, Pre s → 320 + 16 ≤ s.sp.toNat ∧ (∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r) ∧
+      WP isa (.seq (.block saveArgs) body) (allocated 320 (inner s)) fun _ => True := fun s ps => by
+    obtain ⟨h₁, h₂, h₃⟩ := hcl s ps
+    have hlt := s.sp.isLt
+    have hs : Region.Sub (record s) (below s.sp (336 + kb)) := below_sub (by omega_using []) (by omega_using [h₁, hlt])
+    refine ⟨by omega_using [h₁], fun r h => ((List.mem_append.mp h).elim (h₂ r) (h₃ r)).sub_left hs,
+      WP.seq (WP.mono (saveArgs_ok (s := entered s) (by simp [entered_wr, entered_sp])) fun p hp => ?_)⟩
+    obtain ⟨_, _, hu, _⟩ := hb s ps p hp
+    have hw' := Exec.widen hu (rd := p.rd) (wr := p.wr) (by simpa using (saved_covers hp).1) (by simpa using (saved_covers hp).2)
+    simp only [State.withRegions_withRegions, State.withRegions_self] at hw'
+    exact ⟨_, _, hw', trivial⟩
+  refine RelCT.framedAlloc (R := fun _ _ => True) (fun s t h => hsp s t h.2.2) (by decide)
+    (fun a b h s hs => hs.elim (fun e => e ▸ hrun a h.1) fun e => e ▸ hrun b h.2.1) ?_
+  rintro a b ta tb a' b' ⟨s, t, ⟨ps, pt, pub⟩, rfl, rfl⟩ ea eb
   cases ea with
   | seq esa eba =>
     cases eb with

@@ -81,7 +81,7 @@ cbnz x10, 25b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3472 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
@@ -102,11 +102,11 @@ cbnz x23, 21b
 .inst 0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007,0xd2800008
 .inst 0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010
 .inst 0xd2800011,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0xea01003f,0xd2800000
-.inst 0xd13583ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
+.inst 0xd135c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28006aa
 22:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 22b
-.inst 0x3d80013f,0x3d80053f,0x913583ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9135c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_camellia_ctr_core = sym super::camellia_ctr::vg_camellia_ctr_core::vg_camellia_ctr_core,
     )

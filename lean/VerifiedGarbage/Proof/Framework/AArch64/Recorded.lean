@@ -2664,6 +2664,16 @@ theorem framed_written (hA : FrameAbi A) (hl : LocalContract A sig K) (h : Verif
       rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
       exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) h₂
 
+/-- `Verified.framed`, for a contract that is `EntryLocal`: of code that is not
+a function as emitted, such as an internal function with data on the stack. -/
+theorem _root_.VG.Verified.framedL (hA : FrameAbi A) (hl : LocalContract A sig K) (h : Verified target c (K stack))
+    (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16)).pre s) :
+    Verified target (framed c) (K (stack + 16)) := by
+  obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
+  rw [hK] at h hsat ⊢
+  exact VG.AArch64.Verified.framed hA h hk
+    (hA.kept_of_out hk fun vs m m₁ m₂ r hv hp ha hq => hl.onExit vs m m₁ m₂ r hv ha hp hq) hsat
+
 theorem framed_recs (hB : FrameAbi A) (hG : Ghosts A sig) (hl : LocalContract A sig K)
     (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : recordsOk c = true)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)

@@ -10,7 +10,8 @@ vg_ed448_verify_core:
 	movz x0, #0, lsl #0
 	b 21f
 20:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #320
 	ldr xzr, [sp]
 	add x15, sp, #256
@@ -142,7 +143,7 @@ vg_ed448_verify_core:
 	add x3, x3, #0
 	bl {vg_ed448_verify_equation}
 	add sp, sp, #320
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 21:
 	ret
 	.p2align 6

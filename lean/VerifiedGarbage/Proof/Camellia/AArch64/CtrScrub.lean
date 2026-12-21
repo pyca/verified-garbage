@@ -43,9 +43,9 @@ theorem ctrOk : ScrubAllOk (Spec.Camellia.ctrContract abi 3344) 3344 (Spec.Camel
         Proof.AesEcb.bytesAt_congr (Proof.AesEcb.agree_of hb.2.1)]
       exact h'
 
-theorem ctrFinalOk : ScrubAllOk (Spec.Camellia.ctrFinalContract abi 3424) 3424
+theorem ctrFinalOk : ScrubAllOk (Spec.Camellia.ctrFinalContract abi 3440) 3440
     (Spec.Camellia.ctrFinalSig.retBits abi.ptrBits) :=
-  scrubAllOk_regs (sig := Spec.Camellia.ctrFinalSig) (by decide) (W := 3424) (by decide) (Nat.le_refl _)
+  scrubAllOk_regs (sig := Spec.Camellia.ctrFinalSig) (by decide) (W := 3440) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [_, _, _, _, n], _ =>
@@ -85,7 +85,7 @@ theorem ctr : VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctr (Spec.Camelli
 
 /-- `ctrFinal`, before the function is put in its frame. -/
 theorem ctrFinal.body :
-    VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctrFinal.body (Spec.Camellia.ctrFinalContract abi 3424) 0 :=
+    VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctrFinal.body (Spec.Camellia.ctrFinalContract abi 3440) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.ctrFinalApi)
     { code := Impl.StackScratch.AArch64.withStackScratchWiped 80 .x5 10 Impl.Camellia.AArch64.ctrFinal,
       verified := CtrFinal.ctrFinal_framed }
@@ -93,7 +93,7 @@ theorem ctrFinal.body :
 
 /-- `ctrFinal`, in its frame. -/
 theorem ctrFinal :
-    VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctrFinal (Spec.Camellia.ctrFinalContract abi (3424 + 16 * 1 + 16)) 0 :=
+    VerifiedScrubbed target Impl.Camellia.AArch64.Fn.ctrFinal (Spec.Camellia.ctrFinalContract abi (3440 + 16 * 1 + 16)) 0 :=
   AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.camelliaCtrFinal_local _) ctrFinal.body
     (AArch64.recordable_scrubAll (by lit_decide) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 18) (by decide) (by decide) (by decide +kernel) (.inl rfl))

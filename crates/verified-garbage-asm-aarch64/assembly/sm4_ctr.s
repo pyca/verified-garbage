@@ -738,7 +738,7 @@ vg_sm4_ctr_final_sm4:
 	movi v23.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #3344
+	sub sp, sp, #3360
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -752,7 +752,8 @@ vg_sm4_ctr_final_sm4:
 	sub x10, x10, #1
 	cbnz x10, 22b
 	str q31, [x9, #0]
-	add sp, sp, #3344
+	str q31, [x9, #16]
+	add sp, sp, #3360
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -858,7 +859,7 @@ vg_sm4_ctr_final:
 	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #3344
+	sub sp, sp, #3360
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -872,7 +873,8 @@ vg_sm4_ctr_final:
 	sub x10, x10, #1
 	cbnz x10, 22b
 	str q31, [x9, #0]
-	add sp, sp, #3344
+	str q31, [x9, #16]
+	add sp, sp, #3360
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

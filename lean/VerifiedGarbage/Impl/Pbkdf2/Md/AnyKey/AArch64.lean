@@ -128,12 +128,12 @@ def pbkdf2 (H : Hash) : Prog isa :=
 /-- `vg_pbkdf2_hmac_<n>`, for a hash function with several implementations:
 one function, `vg_pbkdf2_hmac_<n>_core`, with its working space in a frame of
 its own, serves them all (and one `iterate`), calling the functions of which each
-has its own by the addresses in this function's frame. -/
+has its own by the addresses in this function's frame, above the core's frame record. -/
 def pbkdf2Shared (n : String) (H : Hash) : Prog isa :=
-  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 1 <| scrubOfC (16 + 8 * H.anyW + Sha3.AArch64.frameDS H.addrs.length 0) 0
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 1 <| scrubOfC (16 + 8 * H.anyW + (Sha3.AArch64.frameDS H.addrs.length 0 + 16)) 0
     (Sha3.AArch64.entryS H.addrs [] s!"vg_pbkdf2_hmac_{n}_core"
-      (withStackScratch (8 * H.anyW) .x7
-        (H.pbkdf2 true (8 * H.anyW) s!"vg_pbkdf2_hmac_{n}_iterate_core")))
+      (Impl.Frame.AArch64.framed (withStackScratch (8 * H.anyW) .x7
+        (H.pbkdf2 true (16 + 8 * H.anyW) s!"vg_pbkdf2_hmac_{n}_iterate_core"))))
 
 end Fn
 

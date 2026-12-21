@@ -29,6 +29,7 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.AArch64.Taint
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
@@ -63,6 +64,7 @@ meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
+meta import VerifiedGarbage.Proof.Framework.AArch64.Framed
 meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratchWipe
@@ -75,13 +77,13 @@ meta import VerifiedGarbage.Proof.Framework.AddrArith
 `ctrFinal_framed c`: `vg_sm4_ctr_final` (`Impl/Sm4/AArch64/CtrFinal.lean`)
 meets `Spec.Sm4.ctrFinalContract`, for any implementation `c` of the
 `vg_sm4_ctr` it calls (`CtrImpl`): the bitsliced one of the baseline ISA
-(`CtrImpl.scalar`), whose frame is the 3264 bytes below the stack pointer,
+(`CtrImpl.scalar`), whose frame is the 3280 bytes below the stack pointer,
 and the one with the Armv8 SM4 instructions (`CtrImpl.sm4`,
 `vg_sm4_ctr_sm4`), whose frame of 224 bytes is within them.
 
 The code is proven against `ctrFinalAArch64`, with the arguments
 `(schedule = x0, ctr = x1, data = x2, len = x3, save = x4)`, a fifth argument `save` (`x4`) of 80 bytes for its caller's registers and
-return address and a block of its own, and 3264 bytes of stack for its
+return address and a block of its own, and 3280 bytes of stack for its
 calls (`ctrFinal_implies`: the shared contract with it), as a caller of
 `vg_sm4_ctr`, framed by its own working space on the stack,
 through a contract of its own, `ctrF`, which the callee's shared contract
@@ -111,23 +113,23 @@ namespace VG.Proof.Sm4.AArch64.CtrFinal
 open VG VG.AArch64
 open VG.Spec.Aes (bytesAt)
 open VG.AArch64.RegUpd
-open VG.Impl.Sm4.AArch64 (ctrFramed ctrFramedSm4 ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
+open VG.Impl.Sm4.AArch64 (ctrCore ctrFramedSm4 ctrFinalSave ctrFinalMoves ctrFinalSetup ctrFinalTailMoves
   ctrFinalTailArgs ctrFinalTail ctrFinal)
 open VG.Impl.AesCfb.AArch64 (finalSaved finalRestore)
 open VG.Impl.AesCtr.AArch64 (zeroSlots tailKey)
 
 /-! ## The callee -/
 
-/-- `vg_sm4_ctr(schedule = x0, ctr = x1, data = x2, n = x3)` with its 3264
+/-- `vg_sm4_ctr(schedule = x0, ctr = x1, data = x2, n = x3)` with its 3280
 bytes of stack. -/
 def ctrF : Contract isa where
   pre s :=
     let sched : Region := ⟨s.gpr .x0, 128⟩
     let ctr : Region := ⟨s.gpr .x1, 16⟩
     let data : Region := ⟨s.gpr .x2, 16 * (s.gpr .x3).toNat⟩
-    3264 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
-      ctr.Disjoint data ∧ (below s.sp 3264).Disjoint sched ∧ (below s.sp 3264).Disjoint ctr ∧
-      (below s.sp 3264).Disjoint data ∧
+    3280 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
+      ctr.Disjoint data ∧ (below s.sp 3280).Disjoint sched ∧ (below s.sp 3280).Disjoint ctr ∧
+      (below s.sp 3280).Disjoint data ∧
       (s.gpr .x0).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .x1).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .x2).toNat + 16 * (s.gpr .x3).toNat ≤ 2 ^ 64
   post s s' :=
@@ -139,7 +141,7 @@ def ctrF : Contract isa where
     s₁.sp = s₂.sp ∧ s₁.dit = s₂.dit ∧ s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
       s₁.gpr .x3 = s₂.gpr .x3
 
-theorem ctrF_implies : (Spec.Sm4.ctrContract AArch64.abi 3264).Implies ctrF where
+theorem ctrF_implies : (Spec.Sm4.ctrContract AArch64.abi (3264 + 16)).Implies ctrF where
   pre s hs := by
     sig_pre [Spec.Sm4.ctrContract, Spec.Sm4.ctrSig, AArch64.abi, AArch64.argRegs]
     simp only [Nat.mul_comm (s.gpr .x3).toNat 16]
@@ -157,22 +159,28 @@ theorem ctrF_implies : (Spec.Sm4.ctrContract AArch64.abi 3264).Implies ctrF wher
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
       Region.disjoint_of_sep (by decide), by decide, by decide, by decide⟩⟩
 
-theorem ctr_noDit : ctrFramed.all (fun i => !i.writesDit) = true := by lit_decide
+/-- `ctrCore` meets the contract, with 16 bytes more of stack than `ctrFramed`. -/
+theorem ctrCore_verified : Verified AArch64.target ctrCore (Spec.Sm4.ctrContract AArch64.abi (3264 + 16)) :=
+  VG.AArch64.Verified.framed .abi (post := Proof.Sm4.ctrPost AArch64.abi.ptrBits) Sm4.AArch64.ctr_framed (by decide)
+    (FrameAbi.abi.kept_of_out (by decide) fun vs m m₁ m₂ x hlen _ hb h => Proof.Sm4.ctrPostOut_local _ vs m m₁ m₂ x hlen hb h)
+    (sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-theorem ctr_depth : 16 * ctrFramed.aarch64Depth ≤ 3264 := by lit_decide
+theorem ctr_noDit : ctrCore.all (fun i => !i.setsDit) = true := by lit_decide
 
-theorem ctr_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFramed s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
-  (Sm4.AArch64.ctr_framed.of_implies ctrF_implies).1
+theorem ctr_depth : 16 * ctrCore.aarch64Depth ≤ 3280 := by lit_decide
 
-theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFramed :=
-  (Sm4.AArch64.ctr_framed.of_implies ctrF_implies).2.1
+theorem ctr_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrCore s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
+  (ctrCore_verified.of_implies ctrF_implies).1
+
+theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrCore :=
+  (ctrCore_verified.of_implies ctrF_implies).2.1
 
 /-- `ctrF` from the contract with a frame of 224 bytes, which is within the
-3264 below the stack pointer. -/
+3280 below the stack pointer. -/
 theorem ctrF_implies_sm4 : (Spec.Sm4.ctrContract AArch64.abi 224).Implies ctrF where
   pre s hs := by
     obtain ⟨hsp, hrd, hwr, d1, d2, d3, k1, k2, k3, f1, f2, f3⟩ := hs
-    have sub : Region.Sub (below s.sp 224) (below s.sp 3264) := Offset.sub_below s.sp (by decide) (by decide)
+    have sub : Region.Sub (below s.sp 224) (below s.sp 3280) := Offset.sub_below s.sp (by decide) (by decide)
     sig_pre [Spec.Sm4.ctrContract, Spec.Sm4.ctrSig, AArch64.abi, AArch64.argRegs]
     simp only [Nat.mul_comm (s.gpr .x3).toNat 16]
     exact ⟨by omega_using [hsp], hrd, hwr, d1, d2, d3, k1.sub_left sub, k2.sub_left sub, k3.sub_left sub, f1, f2, f3⟩
@@ -192,24 +200,24 @@ theorem ctrSm4_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFramedSm4 s t s'
 theorem ctrSm4_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFramedSm4 :=
   (Sm4.AArch64.Sm4e.ctr_framed.of_implies ctrF_implies_sm4).2.1
 
-theorem ctrSm4_depth : 16 * ctrFramedSm4.aarch64Depth ≤ 3264 := by lit_decide
+theorem ctrSm4_depth : 16 * ctrFramedSm4.aarch64Depth ≤ 3280 := by lit_decide
 
-theorem ctrSm4_noDit : ctrFramedSm4.all (fun i => !i.writesDit) = true := by lit_decide
+theorem ctrSm4_noDit : ctrFramedSm4.all (fun i => !i.setsDit) = true := by lit_decide
 
 /-- The implementations keep the low halves of `v8`–`v15`. -/
-theorem ctrFramed_keepsV : ctrFramed.allInstrs keepsV = true := by lit_decide
+theorem ctrCore_keepsV : ctrCore.allInstrs keepsV = true := by lit_decide
 
 theorem ctrFramedSm4_keepsV : ctrFramedSm4.allInstrs keepsV = true := by lit_decide
 
 /-- An implementation of `vg_sm4_ctr` on AArch64, whose frames are within
-the 3264 bytes below the stack pointer. -/
+the 3280 bytes below the stack pointer. -/
 structure CtrImpl where
   name : String
   code : Prog isa
   ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ ctrF.post s s'
   ct : ConstantTime isa ctrF.pre ctrF.pub code
-  depth : 16 * code.aarch64Depth ≤ 3264
-  noDit : code.all (fun i => !i.writesDit) = true
+  depth : 16 * code.aarch64Depth ≤ 3280
+  noDit : code.all (fun i => !i.setsDit) = true
   keepsV : code.allInstrs keepsV = true
   suffix : String
   /-- The registers the code writes that the calling convention does not
@@ -222,12 +230,12 @@ namespace CtrImpl
 /-- `vg_sm4_ctr`, bitsliced, in the baseline ISA. -/
 def scalar : CtrImpl where
   name := "vg_sm4_ctr_core"
-  code := ctrFramed
+  code := ctrCore
   ok := ctr_ok
   ct := ctr_ct
   depth := ctr_depth
   noDit := ctr_noDit
-  keepsV := ctrFramed_keepsV
+  keepsV := ctrCore_keepsV
   suffix := ""
   clear := Impl.Sm4.AArch64.Fn.ctrClear
   scrub := by lit_decide
@@ -250,7 +258,7 @@ end CtrImpl
 /-! ## The contract -/
 
 /-- The code's contract, with the arguments `(schedule = x0, ctr = x1,
-data = x2, len = x3, save = x4)`, `save` of 80 bytes, and 3264 bytes of stack
+data = x2, len = x3, save = x4)`, `save` of 80 bytes, and 3280 bytes of stack
 for the calls: the data and the counter block as `Spec.Ctr.CryptFinal` says,
 by SM4 with the schedule at `schedule`. -/
 def ctrFinalAArch64 : Contract isa where
@@ -259,8 +267,8 @@ def ctrFinalAArch64 : Contract isa where
     let ctr : Region := ⟨s.gpr .x1, 16⟩
     let data : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
     let sv : Region := ⟨s.gpr .x4, 80⟩
-    let stack := below s.sp 3264
-    3264 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
+    let stack := below s.sp 3280
+    3280 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧ ctr.Disjoint data ∧ ctr.Disjoint sv ∧
       data.Disjoint sv ∧
       stack.Disjoint sched ∧ stack.Disjoint ctr ∧ stack.Disjoint data ∧ stack.Disjoint sv ∧
@@ -274,10 +282,10 @@ def ctrFinalAArch64 : Contract isa where
       s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.gpr .x4 = s₂.gpr .x4 ∧ s₁.sp = s₂.sp ∧ s₁.dit = s₂.dit
 
 /-- The contract the frame needs: the shared one, with `save`, 80 bytes, as a
-fifth argument, and 3264 bytes of stack (`vg_sm4_ctr`'s frame). -/
+fifth argument, and 3280 bytes of stack (`vg_sm4_ctr`'s frame). -/
 abbrev ctrFinalScratchContract : Contract isa :=
   Sig.scratchContract AArch64.abi Spec.Sm4.ctrFinalSig "save" .u64 10 (Curry.const (fun _ => True) _)
-    (Proof.Sm4.ctrFinalPost AArch64.abi.ptrBits) true 3264
+    (Proof.Sm4.ctrFinalPost AArch64.abi.ptrBits) true 3280
 
 /-- A state satisfying the precondition (no data). -/
 def ctrFinalSat : State where
@@ -328,7 +336,7 @@ abbrev kSv64 : Region := ⟨kV s₀, 64⟩
 abbrev kBk : Addr := kV s₀ + BitVec.ofNat 64 64
 abbrev kBlk : Region := ⟨kBk s₀, 16⟩
 /-- The stack the calls use. -/
-abbrev kStk : Region := below s₀.sp 3264
+abbrev kStk : Region := below s₀.sp 3280
 /-- The memory once the registers are saved. -/
 abbrev kSvMem : Mem := Spill.saveMem s₀.mem (kV s₀) s₀.gpr finalSaved
 /-- The cipher on entry. -/
@@ -345,7 +353,7 @@ end
 
 /-- The precondition, by name. -/
 structure KPre (s₀ : State) : Prop where
-  sp : 3264 ≤ s₀.sp.toNat
+  sp : 3280 ≤ s₀.sp.toNat
   rd : s₀.rd = [kSch s₀]
   wr : s₀.wr = [kIv s₀, fData s₀, kSv s₀]
   sch_iv : (kSch s₀).Disjoint (kIv s₀)
@@ -578,7 +586,7 @@ theorem call_frame (c : CtrImpl) {s₀ s s' : State} (hsp : s.sp = s₀.sp) {wr 
 
 theorem whole_wp (c : CtrImpl) {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s) :
     WP isa (.call c.name c.code) s (KWhole s₀) := by
-  refine WP.of_dit (c := .call _ c.code) c.noDit ?_
+  refine WP.of_noSet (c := .call _ c.code) c.noDit ?_
   obtain ⟨eK, eIv, eB⟩ := sv_bytes hp
   obtain ⟨hpre, hc, hw⟩ := whole_pre hp h
   refine WP.callF (k := ctrF) c.ok (rd := [kSch s₀]) (wr := [kIv s₀, fBlk s₀]) hpre hc hw ?_
@@ -1040,22 +1048,22 @@ theorem ctrFinal_verified (c : CtrImpl) :
 The final function has four argument words, so `save` is its fifth, in `x4`:
 it runs its code in a frame of 80 bytes on the stack (`withStackScratchWiped`),
 `save`'s 80 bytes (the registers, then the block that held the last output
-block), which it zeroes before returning. Its calls use 3264 bytes below it,
-so 3344 in all. -/
+block), which it zeroes before returning. Its calls use 3280 bytes below it,
+so 3360 in all. -/
 
 /-- A state satisfying the shared contract's precondition. -/
 def ctrFinalFrameSat : State := { ctrFinalSat with wr := [⟨0x2000, 16⟩, ⟨0x3000, 0⟩] }
 
-theorem ctrFinalFrameSat_pre : ∃ s, (Spec.Sm4.ctrFinalContract AArch64.abi 3344).pre s := by
+theorem ctrFinalFrameSat_pre : ∃ s, (Spec.Sm4.ctrFinalContract AArch64.abi 3360).pre s := by
   implies_sat [Spec.Sm4.ctrFinalContract, Spec.Sm4.ctrFinalSig, AArch64.abi, AArch64.argRegs]
     [ctrFinalFrameSat, ctrFinalSat] using ctrFinalFrameSat
 
 theorem ctrFinal_framed (c : CtrImpl) :
     Verified AArch64.target (Impl.StackScratch.AArch64.withStackScratchWiped 80 .x4 10 (ctrFinal c.name c.code))
-      (Spec.Sm4.ctrFinalContract AArch64.abi 3344) := by
+      (Spec.Sm4.ctrFinalContract AArch64.abi 3360) := by
   rw [Proof.Sm4.ctrFinalContract_eq]
   exact AArch64.Verified.stackScratchWiped (sig := Spec.Sm4.ctrFinalSig) (nm := "save") (e := .u64) (n := 10)
-    (post := Proof.Sm4.ctrFinalPost AArch64.abi.ptrBits) (wa := true) (stack := 3264) (bytes := 80) (words := 10)
+    (post := Proof.Sm4.ctrFinalPost AArch64.abi.ptrBits) (wa := true) (stack := 3280) (bytes := 80) (words := 10)
     (ctrFinal_verified c) (by decide) (by decide) (by decide) (Proof.Sm4.ctrFinalPostOut_local _) ctrFinalFrameSat_pre
 
 end VG.Proof.Sm4.AArch64.CtrFinal

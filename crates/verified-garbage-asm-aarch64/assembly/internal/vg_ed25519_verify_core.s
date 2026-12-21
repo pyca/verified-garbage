@@ -5,7 +5,8 @@
 // gives.
 
 vg_ed25519_verify_core:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #320
 	ldr xzr, [sp]
 	add x15, sp, #256
@@ -89,6 +90,6 @@ vg_ed25519_verify_core:
 	add x3, x3, #0
 	bl {vg_ed25519_verify_equation}
 	add sp, sp, #320
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

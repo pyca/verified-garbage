@@ -995,6 +995,19 @@ open VG VG.AArch64 VG.Impl.Ed448.AArch64.SignCached
 open VG.Proof.Ed25519.AArch64.Whole (entered bodyRd bodyWr)
 open VG.Impl.X448.AArch64.Base (combSym)
 
+theorem entry_reads {s : State} (h : scLocal.pre s) :
+    ∀ r ∈ s.rd, (below s.sp 384).Disjoint r := by
+  obtain ⟨hr', _, _, _, _, _, _, _, _, _, _, _, ks, kp, kc, km, _, _, _, _, _, _, _, _, -, -, dj⟩ := h
+  intro r hr
+  rw [hr'] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact ks
+  · exact kp
+  · exact kc
+  · exact km
+  · exact (dj (below s.sp 384) (by simp)).symm
+
 theorem entry_writes {s : State} (h : scLocal.pre s) : ∀ r ∈ s.wr, (below s.sp 384).Disjoint r := by
   intro r hr
   rw [h.2.1] at hr
@@ -1088,7 +1101,7 @@ theorem signCached_ok_body (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed44
 theorem signCached_ok (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.BaseOk) {s : State}
     (h : scLocal.pre s) :
     WP isa (signCachedWith v.callee) s fun u => abiPreserved s u ∧ scLocal.post s u := by
-  have hw := VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) (entry_below h) (entry_writes h)
+  have hw := VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) (entry_below h) (entry_reads h) (entry_writes h)
     (P := fun m m' _ => Spec.Ed448.bytesAt m' (s.gpr .x0) 114 = Spec.Ed448.sign
       (Spec.Ed448.bytesAt m (s.gpr .x1) 57) (Spec.Ed448.bytesAt m (s.gpr .x3) (s.gpr .x4).toNat)
       (Spec.Ed448.bytesAt m (s.gpr .x5) (s.gpr .x6).toNat))
@@ -1365,7 +1378,8 @@ theorem lay_eq {s t : State} (hp : scLocal.pub s t) : lay s = lay t := by
 
 theorem signCached_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.BaseOk) :
     ConstantTime isa scLocal.pre scLocal.pub (signCachedWith v.callee) := by
-  refine VG.Proof.Ed25519.AArch64.Whole.wrap_ct (fun _ _ hp => hp.1) ?_ ?_
+  refine VG.Proof.Ed25519.AArch64.Whole.wrap_ct (kb := 48) (fun _ h => ⟨entry_below h, entry_reads h, entry_writes h⟩)
+    (fun _ _ hp => hp.1) ?_ ?_
   · intro s hs p hp
     exact WP.mono (signCached_ok_body v hb hs hp) fun _ _ => trivial
   · intro s t hs ht hp

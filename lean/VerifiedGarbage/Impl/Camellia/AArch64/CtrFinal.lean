@@ -51,6 +51,9 @@ open VG.Impl.Modes.AArch64 (xorByte)
 /-- `vg_camellia_ctr`, with its working space on the stack. -/
 def ctrFramed : Prog isa := Impl.StackScratch.AArch64.withStackScratch 3344 .x5 ctr
 
+/-- `vg_camellia_ctr_core`: `ctrFramed`, in a frame that holds its frame record. -/
+def ctrCore : Prog isa := Frame.AArch64.framed ctrFramed
+
 /-- The registers saved in `save`, at `x5`. -/
 def ctrFinalSave : List Instr := finalSaved.map fun (r, d) => .str .x r .x5 d
 
@@ -77,12 +80,12 @@ def ctrFinalTailArgs : List Instr :=
 /-- The partial last block: the output block `CIPH_K(Tₙ₊₁)` in the block of
 `save`, and its first `u` bytes XORed into the data. -/
 def ctrFinalTail : Prog isa :=
-  .seq (.block ctrFinalTailArgs) (.seq (.call "vg_camellia_ctr_core" ctrFramed)
+  .seq (.block ctrFinalTailArgs) (.seq (.call "vg_camellia_ctr_core" ctrCore)
     (.seq (.block tailKey) (.loop (.block (xorByte .x22 .x23)) (.nonzero .x .x23))))
 
 /-- `vg_camellia_ctr_final`. -/
 def ctrFinal : Prog isa :=
-  .seq (.block ctrFinalSetup) (.seq (.call "vg_camellia_ctr_core" ctrFramed)
+  .seq (.block ctrFinalSetup) (.seq (.call "vg_camellia_ctr_core" ctrCore)
     (.seq (.ite (.zero .x .x23) (.block []) ctrFinalTail) (.block finalRestore)))
 
 end VG.Impl.Camellia.AArch64
@@ -93,7 +96,7 @@ open VG.AArch64
 
 /-- The code of `ctrFinal`, cleanup included, before its frame. -/
 def ctrFinal.body : Prog isa :=
-  VG.Impl.Scrub.AArch64.scrubAll 3424 0
+  VG.Impl.Scrub.AArch64.scrubAll 3440 0
     ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
      [.v26, .v27, .v28, .v29, .v30],
      []⟩
@@ -102,7 +105,7 @@ def ctrFinal.body : Prog isa :=
 /-- The last blocks of Camellia-CTR as emitted: their code with the space
 for the saved registers on the stack
 (`Impl.StackScratch.AArch64.withStackScratchWiped`), then the registers it
-writes that the calling convention does not preserve cleared and its 3424
+writes that the calling convention does not preserve cleared and its 3440
 bytes of stack zeroed (`Impl.Scrub.AArch64.scrubAll`), so that it returns
 without secret residue. -/
 def ctrFinal : Prog AArch64.isa :=

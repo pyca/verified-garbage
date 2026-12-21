@@ -359,6 +359,15 @@ theorem entry_writes {s : State} (h : (pkLocalWith n post).pre s) :
   · exact h.2.2.2.2.2.1
   · exact h.2.2.2.2.2.2.2.1
 
+theorem entry_reads {s : State} (h : (pkLocalWith n post).pre s) :
+    ∀ r ∈ s.rd, (below s.sp 352).Disjoint r := by
+  intro r hr
+  rw [h.1] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact h.2.2.2.2.2.2.1
+  · exact (h.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (below s.sp 352) (by simp)).symm
+
 theorem entry_ctx {s p : State} (h : (pkLocalWith n post).pre s) (hp : Whole.Saved (Whole.entered s) 6 p) :
     Ctx (lay n s) s.gpr s.v p.mem (p.withRegions (Whole.bodyRd s) (Whole.bodyWr s)) := by
   have hc := Whole.saved_ctx hp
@@ -632,7 +641,7 @@ theorem bodyE_depth : (bodyFrom copyExpanded).aarch64Depth ≤ 1 := by
 
 theorem pkE_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] {s : State} (h : pkLocalE.pre s) :
     WP isa codeExpanded s fun u => abiPreserved s u ∧ pkLocalE.post s u := by
-  have hw := Whole.wrap_ok bodyE_depth (entry_below h) (entry_writes h)
+  have hw := Whole.wrap_ok bodyE_depth (entry_below h) (entry_reads h) (entry_writes h)
     (P := fun m m' _ => Spec.Ed25519.bytesAt m' (s.gpr .x0) 32 = Spec.Ed25519.encodePoint
       (Spec.Ed25519.pointMul (Spec.Ed25519.prune (Spec.Ed25519.bytesAt m (s.gpr .x1) 64))
         Spec.Ed25519.basePoint))
@@ -661,7 +670,7 @@ theorem pkE_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] {s : State} (h : pkLocal
 
 theorem pkE_ct [VG.Proof.Ed25519.AArch64.Divstep.Sound] :
     ConstantTime isa pkLocalE.pre pkLocalE.pub codeExpanded := by
-  refine Whole.wrap_ct (fun _ _ hp => hp.1) ?_ ?_
+  refine Whole.wrap_ct (kb := 16) (fun _ h => ⟨entry_below h, entry_reads h, entry_writes h⟩) (fun _ _ hp => hp.1) ?_ ?_
   · intro s hs p hp
     have hL : (lay 64 s).Ok := lay_ok hs
     have ha := entry_args hs hp
@@ -1130,7 +1139,7 @@ abbrev pkWr (s : State) : List Region := [OUT s, SCR s]
 
 theorem pk_depth : PublicKey.codeExpanded.aarch64Depth ≤ 22 := by
   have h := PublicKey.bodyE_depth
-  simp only [PublicKey.codeExpanded, Impl.Ed25519.AArch64.Whole.wrap, Code.aarch64Depth,
+  simp only [PublicKey.codeExpanded, Impl.Ed25519.AArch64.Whole.wrap, Impl.Frame.AArch64.framed, Code.aarch64Depth,
     AArch64.Instr.frameUnits, Nat.zero_max]
   exact Nat.add_le_add_right (Nat.add_le_add_right h _) _
 

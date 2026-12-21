@@ -5,7 +5,8 @@
 // gives.
 
 vg_ed25519_public_key_expanded:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #320
 	ldr xzr, [sp]
 	add x15, sp, #256
@@ -154,6 +155,6 @@ vg_ed25519_public_key_expanded:
 	movz x14, #0, lsl #0
 	str x14, [x15, #248]
 	add sp, sp, #320
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

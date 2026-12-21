@@ -13,7 +13,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.Union
 `ctrFinal name whole` (schedule = x0, ctr = x1, data = x2, len = x3,
 save = x4): the code of `vg_sm4_ctr_final`, around calls of an
 implementation of `vg_sm4_ctr`, the function `name` with the code `whole`
-(the bitsliced one, `ctrFramed`, or the one with the Armv8 SM4
+(the bitsliced one, `ctrCore`, or the one with the Armv8 SM4
 instructions, `ctrFramedSm4`). Its registration frames it with a buffer of its
 own on the stack, `save`, of 80 bytes, passed in `x4`:
 the caller's callee-saved registers and the return address, then a block of
@@ -54,6 +54,9 @@ open VG.Impl.Modes.AArch64 (xorByte)
 /-- `vg_sm4_ctr`, with its working space on the stack, which it leaves to its
 registration to zero. -/
 def ctrFramed : Prog isa := Impl.StackScratch.AArch64.withStackScratch 3264 .x4 ctr
+
+/-- `vg_sm4_ctr_core`: `ctrFramed`, in a frame that holds its frame record. -/
+def ctrCore : Prog isa := Frame.AArch64.framed ctrFramed
 
 /-- `vg_sm4_ctr_sm4`, with its working space on the stack, which it leaves to
 the function as emitted to zero. -/
@@ -142,12 +145,12 @@ def ctrFinalOwn : Clear := ⟨[.x1, .x2, .x3, .x4, .x6, .x7, .x9, .x10, .x16, .x
 
 /-- The code of `ctrFinal`, cleanup included, before its frame. -/
 def ctrFinal.body (cl : Clear) (name : String) (whole : Prog isa) : Prog isa :=
-  scrubAll 3344 0 (ctrFinalOwn.union cl)
+  scrubAll 3360 0 (ctrFinalOwn.union cl)
     (Impl.StackScratch.AArch64.withStackScratchWiped 80 .x4 10 (Sm4.AArch64.ctrFinal name whole))
 
 /-- `vg_sm4_ctr_final` around the implementation `name`, `whole` of
 `vg_sm4_ctr`, which writes the registers `cl`: `ctrFinal` with `save` in its
-frame, its registers cleared and its 3344 bytes of stack zeroed. -/
+frame, its registers cleared and its 3360 bytes of stack zeroed. -/
 def ctrFinal (cl : VG.Impl.Scrub.AArch64.Clear) (name : String) (whole : VG.Prog VG.AArch64.isa) : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 1 (ctrFinal.body cl name whole))
 

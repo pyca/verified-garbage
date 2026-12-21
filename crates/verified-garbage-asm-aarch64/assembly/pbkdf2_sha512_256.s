@@ -32,7 +32,7 @@ vg_pbkdf2_hmac_sha512_256_sha512:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3488
+	sub sp, sp, #3504
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -47,7 +47,8 @@ vg_pbkdf2_hmac_sha512_256_sha512:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	add sp, sp, #3488
+	str q31, [x9, #32]
+	add sp, sp, #3504
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -80,7 +81,7 @@ vg_pbkdf2_hmac_sha512_256:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #3488
+	sub sp, sp, #3504
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -95,7 +96,8 @@ vg_pbkdf2_hmac_sha512_256:
 	cbnz x10, 20b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
-	add sp, sp, #3488
+	str q31, [x9, #32]
+	add sp, sp, #3504
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

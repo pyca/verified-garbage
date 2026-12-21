@@ -1146,6 +1146,18 @@ theorem entry_writes {s : State} (h : verifyMessageLocal.pre s) :
   subst r
   exact hc
 
+theorem entry_reads {s : State} (h : verifyMessageLocal.pre s) :
+    ∀ r ∈ s.rd, (below s.sp 352).Disjoint r := by
+  obtain ⟨hr', _, _, _, _, kp, km, ks, _, _, _, _, _, _, -, -, dj⟩ := h
+  intro r hr
+  rw [hr'] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact kp
+  · exact km
+  · exact ks
+  · exact (dj (below s.sp 352) (by simp)).symm
+
 theorem lay_ok {s : State} (h : verifyMessageLocal.pre s) : (lay s).Ok := by
   obtain ⟨_,_,pc,mc,sc,kp,km,ks,kc,np,nm,ns,nc,hb,-,fit,dj⟩ := h
   have dt := dj ⟨s.gpr .x4,8192⟩ (by simp)
@@ -1363,7 +1375,7 @@ open VG VG.AArch64 VG.Impl.Ed25519.AArch64.VerifyMessage
 
 theorem verifyMessage_ok (backend : Whole.Backend) {s : State} (h : verifyMessageLocal.pre s) :
     WP isa (code backend.code backend.suffix) s fun u => abiPreserved s u ∧ verifyMessageLocal.post s u := by
-  have hw := Whole.wrap_ok (body_depth backend) (entry_below h) (entry_writes h)
+  have hw := Whole.wrap_ok (body_depth backend) (entry_below h) (entry_reads h) (entry_writes h)
     (P := fun m _ r => r = signWord (Spec.Ed25519.verify
       (Spec.Ed25519.bytesAt m (s.gpr .x0) 32)
       (Spec.Ed25519.bytesAt m (s.gpr .x1) (s.gpr .x2).toNat)
@@ -1433,7 +1445,7 @@ theorem saved_inputs_eq {s t p q : State} (hs : verifyMessageLocal.pre s) (ht : 
 
 theorem verifyMessage_ct (backend : Whole.Backend) :
     ConstantTime isa verifyMessageLocal.pre verifyMessageLocal.pub (code backend.code backend.suffix) := by
-  refine Whole.wrap_ct (fun _ _ hp => hp.1) ?_ ?_
+  refine Whole.wrap_ct (kb := 16) (fun _ h => ⟨entry_below h, entry_reads h, entry_writes h⟩) (fun _ _ hp => hp.1) ?_ ?_
   · intro s hs p hp
     exact WP.mono (body_ok backend (entry_ctx hs hp) (lay_ok hs) (entry_args hs hp) (entry_syms hp))
       fun _ _ => trivial
@@ -1606,7 +1618,7 @@ open VG.Proof.Sha3.AArch64 (Via) in
 /-- The code as emitted, with its calls by addresses. -/
 private theorem verify_via (c : Prog isa) (sfx : String) :
     Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 0 (Impl.Ed25519.AArch64.VerifyMessage.code c sfx) (Impl.Ed25519.AArch64.VerifyMessage.code c sfx true) :=
-  .frame (.frame (.seq .refl (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl)))
+  .frame (.seq .refl (.frame (.seq .refl (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl))))
 
 /-- `vg_ed25519_verify` over `v` as emitted, cleanup included. -/
 theorem verifyMessage_scrubbed (v : Whole.Backend) :

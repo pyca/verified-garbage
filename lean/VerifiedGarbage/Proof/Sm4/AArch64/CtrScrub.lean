@@ -45,7 +45,7 @@ theorem ctrOk (W : Nat) (hW : 0 < W := by decide) :
   scrubAllOk_regs (sig := Spec.Sm4.ctrSig) (post := Proof.Sm4.ctrPost abi.ptrBits) (by decide) hW (Nat.le_refl _)
     (Proof.Sm4.ctrPostOut_local _)
 
-theorem ctrFinalOk : ScrubAllOk (Spec.Sm4.ctrFinalContract abi 3344) 3344
+theorem ctrFinalOk : ScrubAllOk (Spec.Sm4.ctrFinalContract abi 3360) 3360
     (Spec.Sm4.ctrFinalSig.retBits abi.ptrBits) := by
   rw [Proof.Sm4.ctrFinalContract_eq]
   exact scrubAllOk_regs (by decide) (by decide) (Nat.le_refl _) (Proof.Sm4.ctrFinalPostOut_local _)
@@ -119,7 +119,7 @@ private theorem ctrFinal_own :
 
 theorem ctrFinal_side (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
     scrubSide (Impl.StackScratch.AArch64.withStackScratchWiped 80 .x4 10
-      (Impl.Sm4.AArch64.ctrFinal v.name v.code)) 3344 0
+      (Impl.Sm4.AArch64.ctrFinal v.name v.code)) 3360 0
       (Impl.Sm4.AArch64.Fn.ctrFinalOwn.union v.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (ctrFinal_all v.name v.code (sideAll_union_left ctrFinal_own) (sideAll_union_right v.scrub))
@@ -132,7 +132,7 @@ theorem ctrFinal_side (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
 /-- `ctrFinal`, before the function is put in its frame. -/
 theorem ctrFinal.body (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
     VerifiedScrubbed target (Impl.Sm4.AArch64.Fn.ctrFinal.body v.clear v.name v.code)
-      (Spec.Sm4.ctrFinalContract abi 3344) 0 :=
+      (Spec.Sm4.ctrFinalContract abi 3360) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ctrFinalApi)
     { code := Impl.StackScratch.AArch64.withStackScratchWiped 80 .x4 10 (Impl.Sm4.AArch64.ctrFinal v.name v.code)
       verified := Proof.Sm4.AArch64.CtrFinal.ctrFinal_framed v } _ ctrFinalOk (ctrFinal_side v)
@@ -140,7 +140,7 @@ theorem ctrFinal.body (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
 /-- `ctrFinal`, in its frame. -/
 theorem ctrFinal (v : Proof.Sm4.AArch64.CtrFinal.CtrImpl) :
     VerifiedScrubbed target (Impl.Sm4.AArch64.Fn.ctrFinal v.clear v.name v.code)
-      (Spec.Sm4.ctrFinalContract abi (3344 + 16 * 1 + 16)) 0 :=
+      (Spec.Sm4.ctrFinalContract abi (3360 + 16 * 1 + 16)) 0 :=
   AArch64.framed_recorded (d := 1) .abi .abi (Proof.Modes.sm4CtrFinal_local _) (ctrFinal.body v)
     (AArch64.recordable_scrubAll (ctrFinal_side v) (fun h => absurd h (by decide))) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)

@@ -355,7 +355,8 @@ private theorem entry_eqInputs {s t p q:State} (hs:vLocal.pre s) (ht:vLocal.pre 
 theorem wrap_ct (v : Proof.Sha3.AArch64.Permutation) (hQ : Proof.Ed448.AArch64.Sparse.EqOk) :
     ConstantTime isa (fun s => vLocal.pre s ∧ (s.gpr .x2).toNat < 256) vLocal.pub
       (Impl.Ed25519.AArch64.Whole.wrap (body v.callee)) := by
-  refine VG.Proof.Ed25519.AArch64.Whole.wrap_ct (fun _ _ hp => hp.1) ?_ ?_
+  refine VG.Proof.Ed25519.AArch64.Whole.wrap_ct (kb := 48)
+    (fun _ h => ⟨h.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1, entry_reads h.1, entry_writes h.1⟩) (fun _ _ hp => hp.1) ?_ ?_
   · intro s hs p hp
     exact WP.mono (body_ok v hQ (lay_ok hs.1 hs.2) (entry_ctx hs.1 hp) (entry_args hs.1 hp) (entry_x6 hp)
       (entry_syms hp)) fun _ _ => trivial

@@ -5,7 +5,8 @@
 // gives.
 
 vg_ed448_sign_cached_core:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #320
 	ldr xzr, [sp]
 	add x15, sp, #256
@@ -309,6 +310,6 @@ vg_ed448_sign_cached_core:
 	add x4, x4, #0
 	bl {vg_ed448_scalar_mul_add}
 	add sp, sp, #320
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

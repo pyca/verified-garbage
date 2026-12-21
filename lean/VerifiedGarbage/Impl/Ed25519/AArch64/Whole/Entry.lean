@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-! Shared saved arguments and stack frame for complete Ed25519 operations. -/
 
@@ -17,8 +17,8 @@ def saveWord (j : Nat) : List Instr :=
 
 def saveArgs : List Instr := (List.range 6).flatMap saveWord
 
+/-- `body` in 320 bytes of locals, the arguments saved in them, below a frame record. -/
 def wrap (body : Prog isa) : Prog isa :=
-  .frame (.push .x30)
-    (.frame (.alloc 320) (.seq (.block saveArgs) body) (.free 320)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc 320) (.seq (.block saveArgs) body) (.free 320))
 
 end VG.Impl.Ed25519.AArch64.Whole

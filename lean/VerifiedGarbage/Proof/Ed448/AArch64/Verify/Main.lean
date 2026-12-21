@@ -128,6 +128,25 @@ theorem take57' (m : Mem) (p : Addr) :
     (Spec.Sha3.bytesAt m p 114).take 57 = Spec.Sha3.bytesAt m p 57 := by
   simp [Spec.Sha3.bytesAt, ← List.map_take, List.take_range]
 
+theorem entry_reads {s : State} (h : vLocal.pre s) :
+    ∀ r ∈ s.rd, (below s.sp 384).Disjoint r := by
+  obtain ⟨hr', _, _, _, _, _, kp, kc, km, ks, _, _, _, _, _, -, -, dj⟩ := h
+  intro r hr
+  rw [hr'] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact kp
+  · exact kc
+  · exact km
+  · exact ks
+  · exact (dj (below s.sp 384) (by simp)).symm
+
+theorem entry_writes {s : State} (h : vLocal.pre s) : ∀ r ∈ s.wr, (below s.sp 384).Disjoint r := by
+  intro r hr
+  rw [h.2.1, List.mem_singleton] at hr
+  subst hr
+  exact h.2.2.2.2.2.2.2.2.2.2.1
+
 theorem entry_ctx {s p : State} (h : vLocal.pre s) (hp : VG.Proof.Ed25519.AArch64.Whole.Saved (entered s) 6 p) :
     Ctx0 (lay s) s.gpr s.v p.mem (p.withRegions (bodyRd s) (bodyWr s)) := by
   have hc := VG.Proof.Ed25519.AArch64.Whole.saved_ctxK 48 hp
@@ -185,8 +204,7 @@ theorem verify_ok (v : Proof.Sha3.AArch64.Permutation) (hQ : Proof.Ed448.AArch64
     have hc' : (t.gpr .x2).toNat < 256 := hc2 ▸ hc
     have hL := lay_ok hpre hc'
     refine WP.mono (VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) hpre.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      (fun r hr => by
-        rw [hpre.2.1] at hr; simp only [List.mem_singleton] at hr; subst hr; exact hpre.2.2.2.2.2.2.2.2.2.2.1)
+      (entry_reads hpre) (entry_writes hpre)
       (P := fun m _ x0 => x0 = if Spec.Ed448.verifyEquation (Spec.Ed448.bytesAt m (t.gpr .x0) 57)
         (Spec.Ed448.bytesAt m (t.gpr .x5) 114) (Spec.Ed448.scalarReduce
           (Spec.Sha3.shake256 (hashIn (lay t) m) 114)) then 1 else 0)

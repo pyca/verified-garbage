@@ -5,6 +5,8 @@
 // gives.
 
 vg_camellia_ctr_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3344
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -157,5 +159,6 @@ vg_camellia_ctr_core:
 	ldr x27, [x5, #3312]
 	ldr x28, [x5, #3320]
 	add sp, sp, #3344
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

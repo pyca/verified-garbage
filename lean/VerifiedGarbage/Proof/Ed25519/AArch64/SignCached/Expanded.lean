@@ -297,6 +297,18 @@ theorem entry_writes {s : State} (h : (signLocalWith n key post).pre s) :
   · exact ko
   · exact kc
 
+theorem entry_reads {s : State} (h : (signLocalWith n key post).pre s) :
+    ∀ r ∈ s.rd, (below s.sp 352).Disjoint r := by
+  obtain ⟨hr', _, _, _, _, _, _, _, _, _, ks, kp, km, _, _, _, _, _, _, _, _, -, -, dj⟩ := h
+  intro r hr
+  rw [hr'] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact ks
+  · exact kp
+  · exact km
+  · exact (dj (below s.sp 352) (by simp)).symm
+
 theorem lay_ok {s : State} (h : (signLocalWith n key post).pre s) (hn : 32 ≤ n) : (lay n s).Ok := by
   obtain ⟨_, _, os, op, om, oc, sc, pc, mc, ko, ks, kp, km, kc, no, ns, np, nm, nc, hb, _, -, fit, dj⟩ := h
   have dk := dj (below s.sp 352) (by simp)
@@ -1073,7 +1085,7 @@ theorem signE_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) {s
     (h : signLocalE.pre s) :
     WP isa (codeExpanded v.code v.suffix) s fun u => abiPreserved s u ∧ signLocalE.post s u := by
   obtain ⟨seed, -, hE, hk⟩ := expanded_key h
-  have hw := Whole.wrap_ok (bodyE_depth v) (entry_below h) (entry_writes h)
+  have hw := Whole.wrap_ok (bodyE_depth v) (entry_below h) (entry_reads h) (entry_writes h)
     (P := fun m m' _ => Spec.Ed25519.bytesAt m (s.gpr .x1) 64 = Spec.Sha512.sha512 seed ∧
       Spec.Ed25519.bytesAt m' (s.gpr .x0) 64 = Spec.Ed25519.sign seed
         (Spec.Ed25519.bytesAt m (s.gpr .x3) (s.gpr .x4).toNat))
@@ -1103,7 +1115,7 @@ theorem signE_ok [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) {s
 
 theorem signE_ct [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) :
     ConstantTime isa signLocalE.pre signLocalE.pub (codeExpanded v.code v.suffix) := by
-  refine Whole.wrap_ct (fun _ _ hp => hp.1) ?_ ?_
+  refine Whole.wrap_ct (kb := 16) (fun _ h => ⟨entry_below h, entry_reads h, entry_writes h⟩) (fun _ _ hp => hp.1) ?_ ?_
   · intro s hs p hp
     obtain ⟨seed, -, hE, hk⟩ := expanded_key hs
     have hf := Whole.saved_frame hp
@@ -1338,9 +1350,9 @@ open VG.Proof.Sha3.AArch64 (Via) in
 /-- The code as emitted, with its calls by addresses. -/
 private theorem signExpanded_via (c : Prog isa) (sfx : String) :
     Via (Impl.Ed25519.AArch64.Whole.addrs sfx) 0 (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx) (Impl.Ed25519.AArch64.SignCached.codeExpanded c sfx true) :=
-  .frame (.frame (.seq .refl (.seq .refl (.seq
+  .frame (.seq .refl (.frame (.seq .refl (.seq .refl (.seq
     (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl)))) .refl)
-    (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl)))))
+    (.seq (.seq .refl (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (.seq (via_as 0 rfl) (via_as 1 rfl))))) .refl))))))
 
 /-- `vg_ed25519_sign_expanded` over `v` as emitted, cleanup included. -/
 theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whole.Backend) :

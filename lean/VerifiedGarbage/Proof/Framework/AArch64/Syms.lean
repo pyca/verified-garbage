@@ -235,6 +235,12 @@ theorem WP.of_dit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) {s 
   let ⟨t, s', e, q⟩ := h
   ⟨t, s', e, q (Exec.dit hc e)⟩
 
+/-- `WP.of_dit` of code that may use the frame pointer. -/
+theorem WP.of_noSet {c : Prog isa} (hc : c.all (fun i => !i.setsDit) = true) {s : State} {Q : State → Prop}
+    (h : WP isa c s fun t => t.dit = s.dit → Q t) : WP isa c s Q :=
+  let ⟨t, s', e, q⟩ := h
+  ⟨t, s', e, q (Exec.dit_of_noSet hc e)⟩
+
 /-- `WP`, and the mode kept, for code that never writes it. -/
 theorem WP.dit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) {s : State} {Q : State → Prop}
     (h : WP isa c s Q) : WP isa c s fun t => Q t ∧ t.dit = s.dit :=

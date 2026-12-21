@@ -32,7 +32,7 @@ vg_pbkdf2_hmac_sha256_sha2:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #1680
+	sub sp, sp, #1696
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -46,7 +46,8 @@ vg_pbkdf2_hmac_sha256_sha2:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #1680
+	str q31, [x9, #16]
+	add sp, sp, #1696
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -79,7 +80,7 @@ vg_pbkdf2_hmac_sha256:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #1680
+	sub sp, sp, #1696
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -93,7 +94,8 @@ vg_pbkdf2_hmac_sha256:
 	sub x10, x10, #1
 	cbnz x10, 20b
 	str q31, [x9, #0]
-	add sp, sp, #1680
+	str q31, [x9, #16]
+	add sp, sp, #1696
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

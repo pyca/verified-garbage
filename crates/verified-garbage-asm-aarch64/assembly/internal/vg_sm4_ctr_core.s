@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_ctr_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3264
 	ldr xzr, [sp]
 	add x4, sp, #0
@@ -292,5 +294,6 @@ vg_sm4_ctr_core:
 	ldr x28, [x5, #3240]
 21:
 	add sp, sp, #3264
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

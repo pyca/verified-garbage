@@ -19,7 +19,7 @@ pub const VG_PBKDF2_HMAC_SHA224_SHA2_FEATURES: verified_garbage_cpu::Features = 
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1712 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1728 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224_sha2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
@@ -43,11 +43,11 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224_sha2(password: *const u8, 
 bl {vg_pbkdf2_hmac_sha224_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11a43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280034a
+.inst 0x9100013e,0xd2800000,0xd11a83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280034a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x911a43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911a83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha224_core = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_core::vg_pbkdf2_hmac_sha224_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
@@ -72,7 +72,7 @@ cbnz x10, 20b
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 28`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the 1712 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the 1728 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
@@ -95,11 +95,11 @@ pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha224(password: *const u8, passw
 bl {vg_pbkdf2_hmac_sha224_core}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd11a43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280034a
+.inst 0x9100013e,0xd2800000,0xd11a83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280034a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x911a43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x911a83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_pbkdf2_hmac_sha224_core = sym super::pbkdf2_sha224::vg_pbkdf2_hmac_sha224_core::vg_pbkdf2_hmac_sha224_core,
         vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,

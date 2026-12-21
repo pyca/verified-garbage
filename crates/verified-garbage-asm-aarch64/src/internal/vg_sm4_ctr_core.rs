@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_core() {
     core::arch::naked_asm!(
-        r".inst 0xd13303ff,0xf94003ff,0x910003e4,0x9100086d,0xd343fdad
+        r".inst 0xa9bf7bfd,0x910003fd,0xd13303ff,0xf94003ff,0x910003e4,0x9100086d,0xd343fdad
 cbz x13, 20f
 .inst 0x91000085,0xf90630b3,0xf90634b4,0xf90638b5,0xf9063cb6,0xf90640b7,0xf90644b8,0xf90648b9
 .inst 0xf9064cba,0xf90650bb,0xf90654bc,0xf9400026,0xdac00cc6,0xf9400427,0xdac00ce7,0xf90658a6
@@ -85,7 +85,7 @@ cbnz x24, 28b
 .inst 0xf94630b3,0xf94634b4,0xf94638b5,0xf9463cb6,0xf94640b7,0xf94644b8,0xf94648b9,0xf9464cba
 .inst 0xf94650bb,0xf94654bc
 21:
-.inst 0x913303ff,0xd65f03c0
+.inst 0x913303ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_prepare_keys = sym crate::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym crate::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Whole.Layout
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 
 /-! Merged from `Proof.Ed25519.AArch64.Whole.Entry`. -/
@@ -84,7 +85,7 @@ namespace VG.Proof.Ed25519.AArch64.Whole
 open VG VG.AArch64 VG.Impl.Ed25519.AArch64.Whole
 
 abbrev base (s : State) : Addr := s.sp - 336
-abbrev entered (s : State) : State := allocated 320 (pushed .x30 s)
+abbrev entered (s : State) : State := allocated 320 (inner s)
 abbrev bodyRd (s : State) : List Region := s.rd ++ [ARGS (base s)]
 abbrev bodyWr (s : State) : List Region := FR (base s) :: s.wr
 
@@ -100,8 +101,8 @@ theorem base_lr (s : State) : base s + 320 = s.sp - 16 := by
 theorem base_return (s : State) : base s + 320 + 16 = s.sp := by
   rw [base_lr, BitVec.sub_add_cancel]
 
-theorem entered_wr (s : State) : (entered s).wr = ⟨base s, 320⟩ :: ⟨s.sp - 16, 16⟩ :: s.wr := by
-  change ⟨(entered s).sp, 320⟩ :: ⟨s.sp - 16, 16⟩ :: s.wr = _
+theorem entered_wr (s : State) : (entered s).wr = ⟨base s, 320⟩ :: s.wr := by
+  change ⟨(entered s).sp, 320⟩ :: s.wr = _
   rw [entered_sp]
 
 /-- The frame of a callee of the body is in the 352 bytes below the stack pointer. -/
@@ -146,7 +147,7 @@ theorem saved_ctxK (k : Nat) {s p : State} (hs : Saved (entered s) 6 p) :
     CtxK k (base s) s.gpr s.v p.mem (bodyRd s) s.wr (p.withRegions (bodyRd s) (bodyWr s)) := by
   refine ⟨rfl, rfl, hs.step.sp.trans (entered_sp s), ?_, ?_, Frame.refl _ _⟩
   · intro r hr _
-    exact hs.step.regs r (by intro h; subst r; simp [preserved] at hr)
+    exact (hs.step.regs r (by intro h; subst r; simp [preserved] at hr)).trans (inner_preserved hr)
   · intro r _
     change (p.v r).extractLsb' 0 64 = _
     rw [hs.step.v]
@@ -158,28 +159,48 @@ theorem saved_ctx {s p : State} (hs : Saved (entered s) 6 p) :
 
 theorem saved_frame {s p : State} (hs : Saved (entered s) 6 p) :
     Frame [below s.sp 336] s.mem p.mem := by
-  have hp : Frame [below s.sp 336] s.mem (entered s).mem := by
-    exact Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _
-      (below_frame_contains s.sp 320 (by decide))
-  refine hp.trans (Frame.sub hs.frame fun r hr => ?_)
+  refine Frame.sub (m := s.mem) hs.frame fun r hr => ?_
   rw [List.mem_singleton.mp hr, entered_sp]
   exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by decide : 256 + 48 ≤ 336)⟩
+
+theorem argReg_ne29 (j : Nat) : argReg j ≠ .x29 := by
+  unfold argReg
+  split <;> decide
 
 theorem saved_words {s p : State} (hs : Saved (entered s) 6 p) {j : Nat} (hj : j < 6) :
     p.mem.readW (base s + BitVec.ofNat 64 (256 + 8 * j)) 64 = s.gpr (argReg j) := by
   have h := hs.words j hj
   rw [entered_sp] at h
-  exact h
+  exact h.trans (inner_gpr (argReg_ne29 j))
 
-attribute [local instance_reducible] freed
+theorem record_sub (s : State) : Region.Sub (record s) (below s.sp 336) := below_sub (by decide) (by decide)
 
-/-- The complete operations share one LR save and a 320-byte allocation.
+/-- What the body may access covers no less in the state its frame gives it. -/
+theorem saved_covers {s p : State} (hp : Saved (entered s) 6 p) :
+    Covers (bodyRd s ++ bodyWr s) (p.rd ++ p.wr) ∧ Covers (bodyWr s) p.wr := by
+  constructor
+  · refine Covers.of_sub fun r hr => ?_
+    simp only [bodyRd, bodyWr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rw [hp.step.rd, hp.step.wr, entered_wr]
+    rcases hr with (hr | rfl) | (rfl | hr)
+    · exact ⟨r, List.mem_append_left _ hr, 0, by simp⟩
+    · exact ⟨⟨base s, 320⟩, List.mem_append_right _ List.mem_cons_self, 256, rfl, by change 256 + 48 ≤ 320; decide⟩
+    · exact ⟨⟨base s, 320⟩, List.mem_append_right _ List.mem_cons_self, 0, by simp⟩
+    · exact ⟨r, List.mem_append_right _ (List.mem_cons_of_mem _ hr), 0, by simp⟩
+  · refine Covers.of_sub fun r hr => ?_
+    rw [hp.step.wr, entered_wr]
+    simp only [bodyWr, List.mem_cons] at hr
+    rcases hr with rfl | hr
+    · exact ⟨⟨base s, 320⟩, List.mem_cons_self, 0, by simp⟩
+    · exact ⟨r, List.mem_cons_of_mem _ hr, 0, by simp⟩
+
+/-- The complete operations share a frame record and a 320-byte allocation.
 Their body sees writable locals and readonly saved arguments, and its
 callees' frames take `kb` more bytes below them. The postcondition `P` must
 hold whatever the two frames' bytes hold once they are released (`hP`). -/
 theorem wrapK_ok {kb : Nat} {body : Prog isa} (hn : 16 * body.aarch64Depth ≤ kb) {s : State}
     (hsp : 336 + kb ≤ s.sp.toNat)
-    (hw : ∀ r ∈ s.wr, (below s.sp (336 + kb)).Disjoint r)
+    (hr : ∀ r ∈ s.rd, (below s.sp (336 + kb)).Disjoint r) (hw : ∀ r ∈ s.wr, (below s.sp (336 + kb)).Disjoint r)
     {P : Mem → Mem → BitVec 64 → Prop}
     (hb : ∀ p, Saved (entered s) 6 p →
       WP isa body (p.withRegions (bodyRd s) (bodyWr s)) fun u =>
@@ -188,72 +209,20 @@ theorem wrapK_ok {kb : Nat} {body : Prog isa} (hn : 16 * body.aarch64Depth ≤ k
     WP isa (wrap body) s fun t => abiPreserved s t ∧
       ∃ m, Frame [below s.sp 336] s.mem m ∧ P m t.mem (t.gpr .x0) := by
   have hlt := s.sp.isLt
-  refine WP.frameAlloc (by omega_using [hsp]) (by decide) ?_ ?_
-  · change 320 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by change 16 ≤ s.sp.toNat; omega_using [hsp])]
-    change 320 ≤ s.sp.toNat - 16
-    omega_using [hsp]
+  refine WP.framedAlloc (n := 320) (by omega_using [hsp]) (by decide) (fun r h => ?_) ?_
+  · have hs : Region.Sub (record s) (below s.sp (336 + kb)) := below_sub (by omega_using []) (by omega_using [hsp, hlt])
+    exact ((List.mem_append.mp h).elim (hr r) (hw r)).sub_left hs
   · refine WP.seq (WP.mono (saveArgs_ok (s := entered s) (by simp [entered_wr, entered_sp])) fun p hp => ?_)
-    refine WP.narrowF (hb p hp) ?_ ?_ ?_ (by omega_using [hn, hsp, hlt])
-    · refine Covers.of_sub fun r hr => ?_
-      simp only [bodyRd, bodyWr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rw [hp.step.rd, hp.step.wr, entered_wr]
-      rcases hr with (hr | rfl) | (rfl | hr)
-      · exact ⟨r, List.mem_append_left _ hr, 0, by simp⟩
-      · exact ⟨⟨base s, 320⟩, List.mem_append_right _ List.mem_cons_self, 256, rfl, by change 256 + 48 ≤ 320; decide⟩
-      · exact ⟨⟨base s, 320⟩, List.mem_append_right _ List.mem_cons_self, 0, by simp⟩
-      · exact ⟨r, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)), 0, by simp⟩
-    · refine Covers.of_sub fun r hr => ?_
-      rw [hp.step.wr, entered_wr]
-      simp only [bodyWr, List.mem_cons] at hr
-      rcases hr with rfl | hr
-      · exact ⟨⟨base s, 320⟩, List.mem_cons_self, 0, by simp⟩
-      · exact ⟨r, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr), 0, by simp⟩
-    · intro u _ _ hsu hf ⟨hc, ho⟩ mm uu fl
-      have usp : u.sp = base s := hc.sp
-      have lr_sep : ∀ r ∈ bodyWr s ++ [below p.sp (16 * body.aarch64Depth)],
-          (⟨s.sp - 16, 16⟩ : Region).Disjoint r := by
-        intro r hr
-        simp only [bodyWr, List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | hr | rfl
-        · rw [← base_lr]
-          exact Offset.disjoint_base _ (by decide) (by decide)
-        · exact (hw r hr).sub_left (below_sub (by omega_using []) (by omega_using [hsp, hlt]))
-        · rw [hp.step.sp, entered_sp, ← base_lr]
-          exact (Offset.below_disjoint (base s) (m := 16 * body.aarch64Depth) (l := 336) (by omega_using [hn, hsp, hlt])).symm.sub_left
-            (Offset.sub_base _ (by decide : 320 + 16 ≤ 336))
-      have lr : u.mem.read (base s + 320) 8 = s.gpr .x30 := by
-        rw [base_lr, hf.read (r := ⟨s.sp - 16, 16⟩) (by simp [Region.Contains]) lr_sep (by decide)]
-        rw [hp.frame.read (r := ⟨s.sp - 16, 16⟩) (by simp [Region.Contains]) ?_ (by decide)]
-        · exact read_write_self _ _ _
-        · rintro r hr
-          rw [List.mem_singleton.mp hr, entered_sp, ← base_lr]
-          exact Offset.disjoint _ (d := 320) (e := 256) (by decide) (by decide) (by decide)
-      refine ⟨⟨?_, ?_, ?_⟩, p.mem, saved_frame hp, ?_⟩
-      · intro r hr
-        change ((freed 320 u).write .x .x30 (u.mem.read (u.sp + 320#64) 8)).gpr r = _
-        rw [usp]
-        change ((freed 320 u).write .x .x30 (u.mem.read (base s + (320 : BitVec 64)) 8)).gpr r = _
-        rw [lr, RegUpd.gpr_write]
-        by_cases h30 : r = .x30
-        · subst r; simp only [ite_true, BitVec.setWidth_eq]
-        · simp only [h30, ite_false]
-          exact hc.cs r hr h30
-      · change u.sp + 320#64 + 16 = s.sp
-        rw [usp]
-        exact base_return s
-      · intro r hr
-        change (((freed 320 u).write .x .x30 (u.mem.read (u.sp + 320#64) 8)).v r).extractLsb' 0 64 = _
-        rw [RegUpd.v_write]
-        exact hc.vs r hr
-      · -- The frames' bytes are lost.
-        change P p.mem mm (((freed 320 u).write .x .x30 (u.mem.read (u.sp + 320#64) 8)).gpr .x0)
-        rw [RegUpd.gpr_write_of_ne _ _ _ (by decide)]
-        exact hP _ _ _ _ fl ho
+    refine WP.narrowF (hb p hp) (saved_covers hp).1 (saved_covers hp).2 ?_ (by omega_using [hn, hsp, hlt])
+    intro u _ _ hsu hf ⟨hc, ho⟩ mm uu fl
+    refine ⟨⟨fun r h => framedEnd_kept fun h30 => (hc.cs r h h30).trans (inner_preserved h).symm, rfl,
+      fun r h => hc.vs r h⟩, p.mem, saved_frame hp, ?_⟩
+    rw [framedEnd_gpr (by decide) (by decide)]
+    exact hP _ _ _ _ fl ho
 
 theorem wrap_ok {body : Prog isa} (hn : body.aarch64Depth ≤ 1) {s : State}
     (hsp : 352 ≤ s.sp.toNat)
-    (hw : ∀ r ∈ s.wr, (below s.sp 352).Disjoint r)
+    (hr : ∀ r ∈ s.rd, (below s.sp 352).Disjoint r) (hw : ∀ r ∈ s.wr, (below s.sp 352).Disjoint r)
     {P : Mem → Mem → BitVec 64 → Prop}
     (hb : ∀ p, Saved (entered s) 6 p →
       WP isa body (p.withRegions (bodyRd s) (bodyWr s)) fun u =>
@@ -261,6 +230,6 @@ theorem wrap_ok {body : Prog isa} (hn : body.aarch64Depth ≤ 1) {s : State}
     (hP : ∀ m₀ m₁ m₂ x, Frame [below s.sp 336] m₁ m₂ → P m₀ m₁ x → P m₀ m₂ x) :
     WP isa (wrap body) s fun t => abiPreserved s t ∧
       ∃ m, Frame [below s.sp 336] s.mem m ∧ P m t.mem (t.gpr .x0) :=
-  wrapK_ok (kb := 16) (by omega_using [hn]) hsp hw hb hP
+  wrapK_ok (kb := 16) (by omega_using [hn]) hsp hr hw hb hP
 
 end VG.Proof.Ed25519.AArch64.Whole

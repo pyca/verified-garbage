@@ -691,6 +691,15 @@ theorem lay_ok {s : State} (h : pkLocal.pre s) : (lay s).Ok := by
 
 theorem entry_below {s : State} (h : pkLocal.pre s) : 384 ≤ s.sp.toNat := h.2.2.2.2.2.2.2.2.2.2.2.1
 
+theorem entry_reads {s : State} (h : pkLocal.pre s) :
+    ∀ r ∈ s.rd, (below s.sp 384).Disjoint r := by
+  intro r hr
+  rw [h.1] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact h.2.2.2.2.2.2.1
+  · exact (h.2.2.2.2.2.2.2.2.2.2.2.2.2.2 (below s.sp 384) (by simp)).symm
+
 theorem entry_writes {s : State} (h : pkLocal.pre s) :
     ∀ r ∈ s.wr, (below s.sp 384).Disjoint r := by
   intro r hr
@@ -751,7 +760,7 @@ theorem body_depth (v : Proof.Sha3.AArch64.Permutation) : (body v.callee).aarch6
 theorem publicKey_ok (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.BaseOk) {s : State}
     (h : pkLocal.pre s) :
     WP isa (publicKeyWith v.callee) s fun u => abiPreserved s u ∧ pkLocal.post s u := by
-  have hw := VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) (entry_below h) (entry_writes h)
+  have hw := VG.Proof.Ed25519.AArch64.Whole.wrapK_ok (kb := 48) (Nat.mul_le_mul_left 16 (body_depth v)) (entry_below h) (entry_reads h) (entry_writes h)
     (P := fun m m' _ => Spec.Ed448.bytesAt m' (s.gpr .x0) 57 =
       Spec.Ed448.publicKey (Spec.Ed448.bytesAt m (s.gpr .x1) 57))
     (hP := fun _ _ _ _ f hq => (List.map_congr_left fun i hi => VG.AArch64.lost_byte f
@@ -983,7 +992,8 @@ theorem lay_eq {s t : State} (hp : pkLocal.pub s t) : lay s = lay t := by
 
 theorem publicKey_ct (v : Proof.Sha3.AArch64.Permutation) (hb : Proof.Ed448.AArch64.BaseOk) :
     ConstantTime isa pkLocal.pre pkLocal.pub (publicKeyWith v.callee) := by
-  refine VG.Proof.Ed25519.AArch64.Whole.wrap_ct (fun _ _ hp => hp.1) ?_ ?_
+  refine VG.Proof.Ed25519.AArch64.Whole.wrap_ct (kb := 48) (fun _ h => ⟨entry_below h, entry_reads h, entry_writes h⟩)
+    (fun _ _ hp => hp.1) ?_ ?_
   · intro s hs p hp
     exact WP.mono (body_ok v hb (entry_ctx hs hp) (lay_ok hs) (entry_args hs hp) (entry_syms hp))
       fun _ _ => trivial

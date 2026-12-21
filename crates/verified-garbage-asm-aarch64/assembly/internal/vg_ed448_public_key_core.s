@@ -5,7 +5,8 @@
 // gives.
 
 vg_ed448_public_key_core:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #320
 	ldr xzr, [sp]
 	add x15, sp, #256
@@ -104,6 +105,6 @@ vg_ed448_public_key_core:
 	add x2, x2, #0
 	bl {vg_ed448_scalar_base}
 	add sp, sp, #320
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

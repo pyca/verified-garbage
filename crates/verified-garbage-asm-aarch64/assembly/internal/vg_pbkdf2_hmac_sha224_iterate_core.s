@@ -52,7 +52,7 @@ vg_pbkdf2_hmac_sha224_iterate_core:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	ldr x16, [sp, #1648]
+	ldr x16, [sp, #1664]
 	blr x16
 	ldr q0, [x19, #0]
 	ldr q1, [x19, #16]
@@ -71,7 +71,7 @@ vg_pbkdf2_hmac_sha224_iterate_core:
 	add x0, x19, #0
 	movz x2, #1, lsl #0
 	add x3, x20, #0
-	ldr x16, [sp, #1648]
+	ldr x16, [sp, #1664]
 	blr x16
 	ldr q0, [x19, #0]
 	ldr q1, [x19, #16]
