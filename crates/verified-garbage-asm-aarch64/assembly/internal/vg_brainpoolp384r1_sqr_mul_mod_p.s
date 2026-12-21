@@ -5,6 +5,8 @@
 // gives.
 
 vg_brainpoolp384r1_sqr_mul_mod_p:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v16.d[0], x19
 	mov v16.d[1], x30
 	mov v17.d[0], x21
@@ -36,5 +38,6 @@ vg_brainpoolp384r1_sqr_mul_mod_p:
 	umov x23, v18.d[0]
 	umov x24, v18.d[1]
 	umov x25, v19.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

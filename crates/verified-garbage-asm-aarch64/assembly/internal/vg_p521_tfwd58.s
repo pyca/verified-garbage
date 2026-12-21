@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_tfwd58:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v24.d[0], x30
 	add x27, x0, #1152
 	ldp x1, x2, [x27, #0]
@@ -631,5 +633,6 @@ vg_p521_tfwd58:
 	lsr x16, x8, #51
 	str x16, [x27, #136]
 	umov x30, v24.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

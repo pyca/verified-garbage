@@ -5,6 +5,8 @@
 // gives.
 
 vg_ecdsa_p521_verify_neon:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -2017,10 +2019,13 @@ vg_ecdsa_p521_verify_neon:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 
 vg_ecdsa_p521_verify:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #80
 	ldr xzr, [sp]
 	add x5, sp, #0
@@ -4028,6 +4033,7 @@ vg_ecdsa_p521_verify:
 	stp q31, q31, [x9, #32]
 	str q31, [x9, #64]
 	add sp, sp, #80
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
 

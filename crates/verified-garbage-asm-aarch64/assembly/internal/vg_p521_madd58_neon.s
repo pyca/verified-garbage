@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_madd58_neon:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str q8, [x0, #1744]
 	str q9, [x0, #1760]
 	str q10, [x0, #1776]
@@ -2606,5 +2608,6 @@ vg_p521_madd58_neon:
 	ldr q13, [x0, #1824]
 	ldr q14, [x0, #1840]
 	ldr q15, [x0, #1856]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

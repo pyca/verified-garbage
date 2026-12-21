@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p384_sign_k() {
     core::arch::naked_asm!(
-        r".inst 0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
+        r".inst 0xa9bf7bfd,0x910003fd,0xa9005093,0xa9015895,0xa9026097,0xa9037899,0x91000014,0x91000080
 bl {vg_p384_setup}
 .inst 0xf9401c1e,0xd2800613,0xd2800025
 20:
@@ -88,7 +88,7 @@ bl {vg_p384_mul_mod_n}
 .inst 0x8a030021,0xdac00c21,0xf9002a81,0xf9443001,0x8a030021,0xdac00c21,0xf9002681,0xf9443401
 .inst 0x8a030021,0xdac00c21,0xf9002281,0xf9443801,0x8a030021,0xdac00c21,0xf9001e81,0xf9443c01
 .inst 0x8a030021,0xdac00c21,0xf9001a81,0xa9405013,0xa9415815,0xa9426017,0xa9437819,0xd2800021
-.inst 0x8a010060,0xd65f03c0
+.inst 0x8a010060,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_comb = sym crate::ec_p384::vg_p384_comb::vg_p384_comb,

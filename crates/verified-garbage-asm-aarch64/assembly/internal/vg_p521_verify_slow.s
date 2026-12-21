@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_verify_slow:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	dup v21.2d, x30
 	ldr x5, [x0, #2512]
 	ldr x6, [x0, #2520]
@@ -772,5 +774,6 @@ vg_p521_verify_slow:
 	orr x4, x4, x9
 	str x4, [x0, #1208]
 	umov x30, v21.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

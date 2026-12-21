@@ -5,6 +5,8 @@
 // gives.
 
 vg_ecdsa_p521_verify_digits:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x16, x0, x19
 	ldrb w2, [x16, #4024]
 	cbnz x2, 20f
@@ -1815,5 +1817,6 @@ vg_ecdsa_p521_verify_digits:
 	str x1, [x0, #1280]
 217:
 213:
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

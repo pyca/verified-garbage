@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p384_table_head() {
     core::arch::naked_asm!(
-        r".inst 0x4e081fdf,0x9109c01a,0xa9405b51,0xa9412f57,0xa942374c,0x9101801a,0xa9005b51,0xa9012f57
-.inst 0xa902374c,0x9100001a,0x4e081f56,0x910a801a,0x9109c01b
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081fdf,0x9109c01a,0xa9405b51,0xa9412f57,0xa942374c,0x9101801a
+.inst 0xa9005b51,0xa9012f57,0xa902374c,0x9100001a,0x4e081f56,0x910a801a,0x9109c01b
 bl {vg_p384_plain_mul}
 .inst 0x9100c01a,0x4e081f56,0x910b401a,0x9109c01b
 bl {vg_p384_plain_mul}
@@ -221,7 +221,7 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_sub}
 .inst 0x9101801a,0x4e081f56,0x9101801a,0x9111401b
 bl {vg_p384_plain_mul}
-.inst 0x4e083ffe,0xd65f03c0
+.inst 0x4e083ffe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym crate::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,

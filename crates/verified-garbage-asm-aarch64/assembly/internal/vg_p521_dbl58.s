@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_dbl58:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v31.d[0], x30
 	add x27, x0, #432
 	ldp x1, x2, [x27, #0]
@@ -358,5 +360,6 @@ vg_p521_dbl58:
 	add x27, x0, #360
 	bl {vg_p521_mul58_add}
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

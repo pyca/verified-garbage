@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p384_joint_add() {
     core::arch::naked_asm!(
-        r".inst 0x4e080fdf,0xf9412001
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e080fdf,0xf9412001
 cbnz x1, 20f
 .inst 0x9107801a,0xa9405b51,0xa9412f57,0xa942374c,0x9100001a,0xa9005b51,0xa9012f57,0xa902374c
 .inst 0x9108401a,0xa9405b51,0xa9412f57,0xa942374c,0x9100c01a,0xa9005b51,0xa9012f57,0xa902374c
@@ -66,7 +66,7 @@ b 24f
 24:
 22:
 21:
-.inst 0x4e083ffe,0xd65f03c0
+.inst 0x4e083ffe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,

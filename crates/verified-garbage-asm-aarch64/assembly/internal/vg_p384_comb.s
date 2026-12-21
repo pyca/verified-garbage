@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_comb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v27.d[0], x30
 	ldr x1, [x0, #1552]
 	str x1, [x0, #4576]
@@ -529,5 +531,6 @@ vg_p384_comb:
 	ldr x1, [x0, #4232]
 	str x1, [x0, #872]
 	umov x30, v27.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

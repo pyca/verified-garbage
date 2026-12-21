@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify_digits() {
     core::arch::naked_asm!(
-        r".inst 0x8b130010,0x397ee202
+        r".inst 0xa9bf7bfd,0x910003fd,0x8b130010,0x397ee202
 cbnz x2, 20f
 b 21f
 20:
@@ -323,7 +323,7 @@ b 217f
 .inst 0xf9435001,0xf9027801,0xf9435401,0xf9027c01,0xf9435801,0xf9028001
 217:
 213:
-.inst 0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_prod_mod_p = sym crate::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,

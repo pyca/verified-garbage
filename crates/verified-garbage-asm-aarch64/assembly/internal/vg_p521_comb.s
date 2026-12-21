@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_comb:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v27.d[0], x30
 	ldr x1, [x0, #2296]
 	str x1, [x0, #5392]
@@ -1665,5 +1667,6 @@ vg_p521_comb:
 	str x15, [x0, #1272]
 	str x21, [x0, #1280]
 	umov x30, v27.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

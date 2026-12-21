@@ -11,9 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p521_madd58_neon_head() {
     core::arch::naked_asm!(
-        r".inst 0x4e081fdf,0x9106c01b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9107e01b
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081fdf,0x9106c01b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367
+.inst 0xf9402369,0x9107e01b
 bl {vg_p521_sqr58}
-.inst 0x4e083ffe,0xd65f03c0
+.inst 0x4e083ffe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p521_sqr58 = sym crate::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
     )

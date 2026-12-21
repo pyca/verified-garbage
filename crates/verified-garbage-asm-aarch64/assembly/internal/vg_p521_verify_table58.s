@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_verify_table58:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	dup v25.2d, x30
 	ldr x1, [x0, #2800]
 	str x1, [x0, #5248]
@@ -295,5 +297,6 @@ vg_p521_verify_table58:
 	sub x19, x19, #1
 	cbnz x19, 23b
 	umov x30, v25.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

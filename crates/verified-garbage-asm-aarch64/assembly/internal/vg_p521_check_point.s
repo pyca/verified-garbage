@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_check_point:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v24.d[0], x21
 	mov v24.d[1], x22
 	mov v25.d[0], x23
@@ -416,5 +418,6 @@ vg_p521_check_point:
 	umov x23, v25.d[0]
 	umov x24, v25.d[1]
 	umov x25, v26.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

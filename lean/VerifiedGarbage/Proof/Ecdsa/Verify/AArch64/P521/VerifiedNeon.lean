@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointVerified
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.LitNeon
 import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Madd
 import VerifiedGarbage.Proof.Framework.AArch64.VecSave
@@ -55,6 +57,18 @@ theorem verifyHashNeon_verified_wide (hL : Weierstrass.Law Spec.P521.curve) (hO 
   verifyHash_verified_wide_with hL hO hI hT (fun H _ => VG.Proof.Fe58.AArch64.Neon.dblN_dok H) dblN_ct
     (fun H _ => VG.Proof.Fe58.AArch64.Neon.maddN_mok H) maddN_ct dblN_keepsV
 
+/-- `verifyNeon_scrubbed`, before the function is put in its frame. -/
+theorem verifyNeon_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
+    (hI : Weierstrass.AArch64.InvSounds)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
+    VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521Neon.body
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
+        Spec.Ecdsa.P521.scratchWords) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P521.verifyHashApi)
+    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Neon
+      verified := verifyHashNeon_verified_wide hL hO hI hT } _
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
+
 /-- ECDSA verification over P-521 with its doublings in AdvSIMD as it is emitted, its cleanup included
 (`Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521Neon`), meets its contract in constant time and returns without secret
 residue. -/
@@ -62,11 +76,11 @@ theorem verifyNeon_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierst
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521Neon
-      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) (80 + 16 * 3 + 16)
         Spec.Ecdsa.P521.scratchWords) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P521.verifyHashApi)
-    { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Neon
-      verified := verifyHashNeon_verified_wide hL hO hI hT } _
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
+  AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) n Spec.Ecdsa.P521.scratchWords)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P521.inst Spec.Ecdsa.P521.scratchWords _)
+    (verifyNeon_scrubbed.body hL hO hI hT) (by lit_decide) (by decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521

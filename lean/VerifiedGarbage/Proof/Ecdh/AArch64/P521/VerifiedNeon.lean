@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Verified
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Ecdh.AArch64.P521.LitNeon
 import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Madd
 import VerifiedGarbage.Proof.Framework.AArch64.VecSave
@@ -64,14 +66,24 @@ theorem ecdhNeon_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstra
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) :=
   Verified.of_correct (ecdhNeon_a64 hL hI hO hK) ecdhNeon_ct impliesW
 
+/-- `exchangeNeon_scrubbed`, before the function is put in its frame. -/
+theorem exchangeNeon_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
+    VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521Neon.body
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P521.exchangeApi)
+    { code := exchangeP521Neon, verified := ecdhNeon_verified hL hI hO hK } _
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
+
 /-- ECDH over P-521 with its doublings in AdvSIMD as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP521Neon`), meets its contract in constant time and returns without secret residue. -/
 theorem exchangeNeon_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521Neon
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P521.exchangeApi)
-    { code := exchangeP521Neon, verified := ecdhNeon_verified hL hI hO hK } _
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (16 * 3 + 16) Spec.Ecdh.P521.scratchWords) 32 :=
+  AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.scratchWords)
+    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P521.inst Spec.Ecdh.P521.scratchWords _)
+    (exchangeNeon_scrubbed.body hL hI hO hK) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.P521

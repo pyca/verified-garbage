@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_window_double:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v28.d[0], x30
 	mov v29.d[0], x30
 	movz x1, #1720, lsl #0
@@ -127,5 +129,6 @@ vg_p521_window_double:
 	add x4, x0, #1792
 	bl {vg_p521_sub_mod_p}
 	umov x30, v28.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

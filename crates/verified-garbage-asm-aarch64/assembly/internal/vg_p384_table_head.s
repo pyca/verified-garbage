@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_table_head:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	mov v31.d[0], x30
 	add x26, x0, #624
 	ldp x17, x22, [x26, #0]
@@ -536,5 +538,6 @@ vg_p384_table_head:
 	add x27, x0, #1104
 	bl {vg_p384_plain_mul}
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

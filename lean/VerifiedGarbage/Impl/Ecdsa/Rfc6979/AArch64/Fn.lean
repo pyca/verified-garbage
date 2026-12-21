@@ -66,13 +66,13 @@ def p256 (hs : List Hash) : Prog isa :=
 save no record, as Go's functions call them too. -/
 def p384 (hs : List Hash) : Prog isa :=
   sign Impl.Ecdsa.AArch64.p384 false 0 8
-    "vg_ecdsa_p384_sign_k" Impl.Ecdsa.AArch64.signP384 hs 0
+    "vg_ecdsa_p384_sign_k" Impl.Ecdsa.AArch64.signP384 hs
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `hs`. The functions it calls
 save no record, as Go's functions call them too. -/
 def p521 (hs : List Hash) : Prog isa :=
   sign Impl.Ecdsa.AArch64.p521 true 7 8
-    "vg_ecdsa_p521_sign_k" Impl.Ecdsa.AArch64.signP521 hs 0
+    "vg_ecdsa_p521_sign_k" Impl.Ecdsa.AArch64.signP521 hs
 
 /-- `vg_ecdsa_p224_sign`, with the tables of `hs`. -/
 def p224 (hs : List Hash) : Prog isa :=
@@ -103,7 +103,7 @@ def brainpoolp320r1 (hs : List Hash) : Prog isa :=
 calls save no record, as P-384's share one of them (`vg_inv6`). -/
 def brainpoolp384r1 (hs : List Hash) : Prog isa :=
   sign Impl.Ecdsa.AArch64.BrainpoolP384r1.combCfg false 0 128
-    "vg_ecdsa_brainpoolp384r1_sign_k" Impl.Ecdsa.AArch64.BrainpoolP384r1.signComb hs 0
+    "vg_ecdsa_brainpoolp384r1_sign_k" Impl.Ecdsa.AArch64.BrainpoolP384r1.signComb hs
 
 /-- `vg_ecdsa_brainpoolp512r1_sign`, with the tables of `hs`. -/
 def brainpoolp512r1 (hs : List Hash) : Prog isa :=

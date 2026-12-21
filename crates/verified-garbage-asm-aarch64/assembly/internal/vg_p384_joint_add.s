@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_joint_add:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	dup v31.2d, x30
 	ldr x1, [x0, #576]
 	cbnz x1, 20f
@@ -171,5 +173,6 @@ vg_p384_joint_add:
 22:
 21:
 	umov x30, v31.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

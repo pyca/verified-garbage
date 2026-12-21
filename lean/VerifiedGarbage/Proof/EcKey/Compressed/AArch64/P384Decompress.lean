@@ -23,6 +23,8 @@ public import VerifiedGarbage.Impl.EcKey.Compressed.Root
 public import VerifiedGarbage.Impl.Ecdsa.P384.AArch64.Cfg
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 
 /-! # Instantiate shared compression with P384's field configuration -/
 
@@ -72,15 +74,24 @@ theorem stepCall : StepCall p384 := stepCall_none (by decide +kernel)
     (decompress_implies Spec.EcKey.P384.inst _
       (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sat)
 
+/-- `scrubbed`, before the function is put in its frame. -/
+theorem scrubbed.body (hL : Proof.Weierstrass.Law Spec.P384.curve)
+    (hI : Proof.Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP384.body
+      (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 0) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
+    { code := code, verified := verified hL hI } _
+    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_p384_decompress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.decompressP384`), meets its contract in constant time and
 returns without secret residue. -/
 theorem scrubbed (hL : Proof.Weierstrass.Law Spec.P384.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP384
-      (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
-    { code := code, verified := verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+      (Spec.EcKey.P384.inst.decompressPublicKeyContract abi (16)) 32 :=
+  AArch64.framed_recorded (d := 0) (skip := []) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.P384.inst _)
+    (scrubbed.body hL hI) (by lit_decide) (by decide)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.Compressed.AArch64.P384Decompress

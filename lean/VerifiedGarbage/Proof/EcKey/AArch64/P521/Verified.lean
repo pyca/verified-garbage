@@ -187,22 +187,30 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Pri
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) :=
   Verified.of_correct (pk_a64 hL hO hI) pk_ct implies
 
+/-- `pk_scrubbed`, before the function is put in its frame. -/
+theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.body
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.publicKeyApi)
+    { code := publicKeyP521, verified := pk_verified hL hO hI } _
+    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+
 /-- `vg_ec_p521_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.publicKeyApi)
-    { code := publicKeyP521, verified := pk_verified hL hO hI } _
-    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
+    (pk_scrubbed.body hL hO hI) (by lit_decide) (by decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 /-- `pk_scrubbed`, for the function as Go's. -/
 theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.go
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (32 * 1 + 32)) 32 :=
   AArch64.goRecorded (d := 1) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
-    (pk_scrubbed hL hO hI) (by lit_decide) (by lit_decide)
+    (pk_scrubbed.body hL hO hI) (by lit_decide) (by lit_decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.AArch64.P521

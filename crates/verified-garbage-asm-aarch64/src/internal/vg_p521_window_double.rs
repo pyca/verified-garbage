@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p521_window_double() {
     core::arch::naked_asm!(
-        r".inst 0x4e081fdc,0x4e081fdd,0xd280d701,0xd2809802,0xd2809803
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081fdc,0x4e081fdd,0xd280d701,0xd2809802,0xd2809803
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd280e001,0xd2808f02,0xd2808f03
 bl {vg_p521_sqr_mod_p}
@@ -63,7 +63,7 @@ bl {vg_p521_sub_mod_p}
 bl {vg_p521_prod_mod_p}
 .inst 0x4e083fbe,0x9111e005,0x9111e003,0x911c0004
 bl {vg_p521_sub_mod_p}
-.inst 0x4e083f9e,0xd65f03c0
+.inst 0x4e083f9e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
         vg_p521_add_mod_p = sym crate::ecdsa_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,

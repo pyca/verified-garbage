@@ -24,6 +24,8 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP384r1.AArch64.Joint
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.BrainpoolP384r1.Joint.Verified
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
@@ -105,7 +107,7 @@ theorem brainpoolp384r1Sign_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.brainpoolp384r1 Proof.Variants.MdHash.AArch64.hashes)
       (specF Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1 Impl.Ecdsa.AArch64.BrainpoolP384r1.combCfg.combConsts
-        Proof.Variants.MdHash.AArch64.variants 0)
+        Proof.Variants.MdHash.AArch64.variants)
       32 :=
   Scrub.sign_scrubbed (R := brainpoolp384r1 hL hI) (n := 128)
     (brainpoolp384r1T_verified hL hI _ ⟨Scrub.variants_ok, of_decide_eq_true (by kernel_rfl)⟩)
@@ -129,9 +131,10 @@ constant time and returns without secret residue. What the cleanup needs of
 the code (`Scrub.scrubSide`) is evaluated here, by the kernel. -/
 theorem brainpoolp384r1Verify (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.BrainpoolP384r1.Joint.Fn.verifyHash
-      (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract AArch64.abi (80 + 16)) 32 :=
-  AArch64.framed_ok .abi (brainpoolp384r1Verify.body hL hI) (by lit_decide) (by decide)
-    (by decide) (Proof.EcKey.AArch64.Scrub.verifyHashOk _)
+      (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract AArch64.abi (80 + 16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract AArch64.abi n)
+    .abi .abi (Proof.EcKey.verifyHash_local Spec.Ecdsa.BrainpoolP384r1.inst _ _)
+    (brainpoolp384r1Verify.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

@@ -5,6 +5,8 @@
 // gives.
 
 vg_p521_ecdh_table58:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	dup v25.2d, x30
 	ldr x1, [x0, #2800]
 	str x1, [x0, #5248]
@@ -187,5 +189,6 @@ vg_p521_ecdh_table58:
 	ldr x1, [x0, #2216]
 	str x1, [x0, #5312]
 	umov x30, v25.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

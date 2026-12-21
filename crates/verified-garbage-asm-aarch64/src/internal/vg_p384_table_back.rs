@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p384_table_back() {
     core::arch::naked_asm!(
-        r".inst 0x4e081fdf,0x9102401a,0x4e081f56,0x9109001a,0x9100001b
+        r".inst 0xa9bf7bfd,0x910003fd,0x4e081fdf,0x9102401a,0x4e081f56,0x9109001a,0x9100001b
 bl {vg_p384_plain_sqr}
 .inst 0x9122801a,0x4e081f56,0x9122801a,0x9102401b
 bl {vg_p384_plain_mul}
@@ -89,7 +89,7 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x9118c01a,0x4e081f56,0x9118c01a,0x9102401b
 bl {vg_p384_plain_mul}
-.inst 0x4e083ffe,0xd65f03c0
+.inst 0x4e083ffe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
