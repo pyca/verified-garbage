@@ -11,8 +11,10 @@ for words of `w` bits (64 for BLAKE2b, 32 for BLAKE2s, in the low half of the
 registers, with the 32-bit forms of the instructions) and the parameters `P`
 (`Spec.Blake2.b` or `Spec.Blake2.s`).
 
-`rdi` (`state`) and `r9` (`scratch`) are never written, so every store is
-through one of them at a constant offset. `scratch` is laid out as:
+`r9` (`scratch`) is never written, and `state` is in `rdi` between blocks and
+in `rsi` after the rounds, so every store is through one of them at a constant
+offset. `rbp`, the caller's frame pointer, is not used. `scratch` is laid out
+as:
 
 * `[0, 128)`: a copy of the current block (word `j` at `(w/8)·j`), so that the
   rounds address the message through `r9`;
@@ -20,9 +22,10 @@ through one of them at a constant offset. `scratch` is laid out as:
   bits): the slots of words 8–11 during the rounds, and of words 12–15
   after them;
 * `[256, 296)`: the current block's address, the blocks left, the offset
-  counter (low word; and for BLAKE2b the high word), and the final block flag
-  as all-zero or all-one bits;
-* `[296, 344)`: the saved `rbx, rbp, r12–r15`.
+  counter (low word; and for BLAKE2b the high word), and the state's address,
+  whose register holds word 7 during the rounds;
+* `[304, 312)`: the final block flag as all-zero or all-one bits;
+* `[296, 304)` and `[312, 344)`: the saved `rbx` and `r12–r15`.
 
 During the rounds, words 0–7 and 12–15 live in fixed registers (`wreg`), and
 words 8–11 (the third row) in their slots: each half of a `G` loads its
@@ -34,7 +37,7 @@ run a half at a time: the first halves of all four, then their second halves
 (`half`), so that the four independent chains of dependent instructions
 overlap. The rounds are fully unrolled.
 
-Every address is `r9`, `rdi` or the block's address plus a constant, and
+Every address is `r9`, `state` or the block's address plus a constant, and
 the only branches are on `last` and on the count of blocks, so only the
 pointers, `n`, `t` and `last` can affect timing.
 -/
@@ -76,13 +79,14 @@ def blOff : Nat := 256
 def nOff : Nat := 264
 def tloOff : Nat := 272
 def thiOff : Nat := 280
-def fOff : Nat := 288
+def stOff : Nat := 288
+def fOff : Nat := 304
 
 /-- The register holding word `k`, for the words not in the third row (whose
 `wreg` is unused: they are in their slots). -/
 def wreg : Nat → Reg
   | 0 => .rax | 1 => .rbx | 2 => .rcx | 3 => .rdx
-  | 4 => .r14 | 5 => .r15 | 6 => .rbp | 7 => .r8
+  | 4 => .r14 | 5 => .r15 | 6 => .r8 | 7 => .rdi
   | 8 => .r14 | 9 => .r14 | 10 => .r14 | 11 => .r14
   | 12 => .r10 | 13 => .r11 | 14 => .r12 | _ => .r13
 
@@ -137,7 +141,8 @@ def copy : List Instr :=
     [ld w .rax (at_ .rsi (ws w * j)), st w (at_ .r9 (msgOff w j)) .rax]
 
 /-- Initialize the work vector (RFC 7693 §3.2): words 8–11 in their slots,
-the others in their registers. -/
+the others in their registers. Word 7, the last one loaded from the state,
+replaces its address. -/
 def init : List Instr :=
   [imm w .rax P.IV[0], st w (at_ .r9 (vOff 8)) .rax, imm w .rax P.IV[1],
     st w (at_ .r9 (vOff 9)) .rax, imm w .rax P.IV[2],
@@ -154,33 +159,39 @@ def spillWords : List Nat := [12, 13, 14, 15]
 /-- Store the words of the second half that are in registers to their slots. -/
 def spill : List Instr := spillWords.map fun k => st w (at_ .r9 (vOff k)) (wreg k)
 
-/-- XOR the two halves of the work vector into the state:
+/-- Load the addresses of the state and the block and the count of blocks,
+before `finish` stores to the state. -/
+def fetch : List Instr :=
+  [.mov .rsi (.mem (at_ .r9 stOff)), .mov .r10 (.mem (at_ .r9 blOff)), .mov .r13 (.mem (at_ .r9 nOff))]
+
+/-- XOR the two halves of the work vector into the state (at `rsi`):
 `h[i] := h[i] ^ v[i] ^ v[i + 8]`, with `v[i]` in its register. -/
 def finish : List Instr :=
   (List.range 8).flatMap fun i =>
-    [xor w (wreg i) (.mem (at_ .r9 (vOff (i + 8)))), xor w (wreg i) (.mem (at_ .rdi (ws w * i))),
-      st w (at_ .rdi (ws w * i)) (wreg i)]
+    [xor w (wreg i) (.mem (at_ .r9 (vOff (i + 8)))), xor w (wreg i) (.mem (at_ .rsi (ws w * i))),
+      st w (at_ .rsi (ws w * i)) (wreg i)]
 
 /-- Advance to the next block and its offset counter, and decrement the count
-of blocks (setting ZF when it hits 0), in their slots. BLAKE2b's counter is
-128 bits: the carry goes to its high word. -/
+of blocks (setting ZF when it hits 0), in their slots, and put the state's
+address back in `rdi`. BLAKE2b's counter is 128 bits: the carry goes to its
+high word. -/
 def advance : List Instr :=
-  ([.mov .rsi (.mem (at_ .r9 blOff)), .alu .add .rsi (.imm (BitVec.ofNat 32 (16 * ws w))),
-    .store (at_ .r9 blOff) .rsi,
+  ([.mov .rdi (.reg .rsi), .store (at_ .r9 stOff) .rsi,
+    .alu .add .r10 (.imm (BitVec.ofNat 32 (16 * ws w))), .store (at_ .r9 blOff) .r10,
     .mov .rcx (.mem (at_ .r9 tloOff)), .alu .add .rcx (.imm (BitVec.ofNat 32 (16 * ws w))),
     .store (at_ .r9 tloOff) .rcx] : List Instr) ++
   (if w = 64 then [.mov .r8 (.mem (at_ .r9 thiOff)), .alu .adc .r8 (.imm 0),
     .store (at_ .r9 thiOff) .r8] else []) ++
-  ([.mov .rdx (.mem (at_ .r9 nOff)), .alu .sub .rdx (.imm 1), .store (at_ .r9 nOff) .rdx] : List Instr)
+  ([.alu .sub .r13 (.imm 1), .store (at_ .r9 nOff) .r13] : List Instr)
 
 def body : Prog isa :=
-  .seq (.block (copy (w := w) ++ init P)) (.seq (rounds P P.r) (.block (spill (w := w) ++ finish (w := w) ++ advance (w := w))))
+  .seq (.block (copy (w := w) ++ init P)) (.seq (rounds P P.r) (.block (spill (w := w) ++ fetch ++ finish (w := w) ++ advance (w := w))))
 
 /-! ## The whole function -/
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 296), (.rbp, 304), (.r12, 312), (.r13, 320), (.r14, 328), (.r15, 336)]
+  [(.rbx, 296), (.r12, 312), (.r13, 320), (.r14, 328), (.r15, 336)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .r9 d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r9 d))
@@ -189,7 +200,7 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r9 d))
 starts at 0), and test `last` (a 32-bit argument, whose upper half is
 unspecified). -/
 def setup : List Instr :=
-  [.mov32 .r8 (.reg .r8), .store (at_ .r9 blOff) .rsi,
+  [.mov32 .r8 (.reg .r8), .store (at_ .r9 stOff) .rdi, .store (at_ .r9 blOff) .rsi,
     .store (at_ .r9 nOff) .rdx, .store (at_ .r9 tloOff) .rcx, .alu32 .xor .rax (.reg .rax),
     .store (at_ .r9 thiOff) .rax, .alu .test .r8 (.reg .r8)]
 
