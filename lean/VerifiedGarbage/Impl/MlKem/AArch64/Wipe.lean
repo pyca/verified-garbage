@@ -29,15 +29,10 @@ namespace VG.Impl.MlKem.AArch64.Wipe
 open VG.AArch64 VG.Impl.CallWipe.AArch64
 open VG.Impl.Sha3.AArch64 (entryS link)
 
-/-- Keccak's functions that call another: code whose functions save no frame
-records calls them too, so they save none. -/
-def keccak : List String :=
-  ["vg_keccak_f1600", "vg_keccak_absorb_blocks", "vg_keccak_f1600_x2", "vg_keccak_f1600_x3"]
-
 /-- `c`, with its frame record and those of the functions it calls, but in Go's functions. -/
 def recorded (go : Bool) (c : Prog isa) : Prog isa := match go with
   | true => c
-  | false => Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 3 c keccak (lf := true))
+  | false => Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 3 c (lf := true))
 
 /-- The name of the function `m` where it is called `d` bytes of frames below the entry: a core
 calls the rejection of a pair's extra blocks, and so does its sampling with PRF outputs, whose

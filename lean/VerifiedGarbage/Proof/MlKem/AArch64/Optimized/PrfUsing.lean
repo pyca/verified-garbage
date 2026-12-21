@@ -19,7 +19,7 @@ def PrfHashValid (hash : Prog isa) (n : String) : Prop :=
  (∀p∈[Piece.mk .x27 RB 33],PieceOk .x27 ST WK s false p)→
  (∀p∈[Piece.mk .x27 PB 128],PieceOk .x27 ST WK s true p)→
  WP isa hash s fun t=>
-  Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 48 :: [preg s ⟨.x27,PB,128⟩]) s t ∧
+  Kept (STr .x27 ST s :: WKr .x27 WK s :: below s.sp 64 :: [preg s ⟨.x27,PB,128⟩]) s t ∧
   Outs s t.mem 136 (absorb 136 (pad 136 (BitVec.ofNat 8 31) (bytesAt s.mem (s.gpr .x27+BitVec.ofNat 64 RB) 33))) 0 [⟨.x27,PB,128⟩]
 
 theorem prfCbd_using_ok (hash : Prog isa) {n : String} (valid : PrfHashValid hash n) {s₀ : State} (hp : Pre P L s₀) {N off : Nat} (hN : N < 256) (ho : PO P off) {s : State}

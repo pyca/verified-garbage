@@ -18,7 +18,7 @@ pub const VG_SHA3_224_UPDATE_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 144.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_224_update_sha3(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
@@ -67,12 +67,12 @@ cbnz x24, 23b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
@@ -95,7 +95,7 @@ pub const VG_SHA3_224_FINALIZE_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `pos` must be less than 144.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_224_finalize_sha3(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
@@ -111,11 +111,11 @@ bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f
-.inst 0xd2800000,0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd2800000,0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -137,7 +137,7 @@ pub const VG_SHA3_256_UPDATE_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 136.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_256_update_sha3(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
@@ -186,12 +186,12 @@ cbnz x24, 23b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
@@ -214,7 +214,7 @@ pub const VG_SHA3_256_FINALIZE_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `pos` must be less than 136.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_256_finalize_sha3(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
@@ -230,11 +230,11 @@ bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f
-.inst 0xd2800000,0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd2800000,0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -256,7 +256,7 @@ pub const VG_SHA3_384_UPDATE_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 104.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_384_update_sha3(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
@@ -305,12 +305,12 @@ cbnz x24, 23b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
@@ -333,7 +333,7 @@ pub const VG_SHA3_384_FINALIZE_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `pos` must be less than 104.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_384_finalize_sha3(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
@@ -349,11 +349,11 @@ bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f
-.inst 0xd2800000,0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd2800000,0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -375,7 +375,7 @@ pub const VG_SHA3_512_UPDATE_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 72.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_512_update_sha3(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
@@ -424,12 +424,12 @@ cbnz x24, 23b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
@@ -452,7 +452,7 @@ pub const VG_SHA3_512_FINALIZE_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `pos` must be less than 72.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_512_finalize_sha3(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
@@ -468,11 +468,11 @@ bl {vg_keccak_squeeze_scratch_sha3}
 .inst 0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418
 .inst 0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f
 .inst 0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f
-.inst 0xd2800000,0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd2800000,0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
@@ -494,7 +494,7 @@ pub const VG_SHAKE128_UPDATE_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 168.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_update_sha3(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
@@ -543,12 +543,12 @@ cbnz x24, 23b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks_sha3 = sym super::ed448::vg_keccak_absorb_blocks_sha3::vg_keccak_absorb_blocks_sha3,
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
@@ -568,7 +568,7 @@ pub const VG_SHAKE128_FINALIZE_SHA3_FEATURES: verified_garbage_cpu::Features = v
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 168.
-/// * `state` must not overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_finalize_sha3(state: *mut [u64; 25], pos: usize) {
@@ -582,12 +582,12 @@ bl {vg_keccak_f1600_sha3}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10ac3ff,0xf94003ff,0x6f00e41f
-.inst 0x910003e9,0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10b03ff,0xf94003ff,0x6f00e41f
+.inst 0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
     )
@@ -608,7 +608,7 @@ pub const VG_SHAKE128_SQUEEZE_SHA3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 168.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_squeeze_sha3(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
@@ -640,12 +640,12 @@ cbnz x24, 21b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 26:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 26b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
     )
@@ -664,7 +664,7 @@ pub const VG_SHAKE256_FINALIZE_SHA3_FEATURES: verified_garbage_cpu::Features = v
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 136.
-/// * `state` must not overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake256_finalize_sha3(state: *mut [u64; 25], pos: usize) {
@@ -678,12 +678,12 @@ bl {vg_keccak_f1600_sha3}
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10ac3ff,0xf94003ff,0x6f00e41f
-.inst 0x910003e9,0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10b03ff,0xf94003ff,0x6f00e41f
+.inst 0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
     )
@@ -704,7 +704,7 @@ pub const VG_SHAKE256_SQUEEZE_SHA3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 136.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake256_squeeze_sha3(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
@@ -736,12 +736,12 @@ cbnz x24, 21b
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
 .inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b
-.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0xd280014a
+.inst 0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9
+.inst 0xd280016a
 26:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 26b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600_sha3 = sym super::ed448::vg_keccak_f1600_sha3::vg_keccak_f1600_sha3,
     )
@@ -759,7 +759,7 @@ cbnz x10, 26b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 144.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_224_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
@@ -807,11 +807,11 @@ cbnz x24, 23b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -831,7 +831,7 @@ cbnz x10, 210b
 /// * `pos` must be less than 144.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_224_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
@@ -846,11 +846,11 @@ bl {vg_keccak_squeeze_scratch}
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -869,7 +869,7 @@ cbnz x10, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 136.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_256_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
@@ -917,11 +917,11 @@ cbnz x24, 23b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -941,7 +941,7 @@ cbnz x10, 210b
 /// * `pos` must be less than 136.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_256_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
@@ -956,11 +956,11 @@ bl {vg_keccak_squeeze_scratch}
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -979,7 +979,7 @@ cbnz x10, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 104.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_384_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
@@ -1027,11 +1027,11 @@ cbnz x24, 23b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1051,7 +1051,7 @@ cbnz x10, 210b
 /// * `pos` must be less than 104.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_384_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
@@ -1066,11 +1066,11 @@ bl {vg_keccak_squeeze_scratch}
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -1089,7 +1089,7 @@ cbnz x10, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 72.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_512_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
@@ -1137,11 +1137,11 @@ cbnz x24, 23b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1161,7 +1161,7 @@ cbnz x10, 210b
 /// * `pos` must be less than 72.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 736 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha3_512_finalize(state: *mut [u64; 25], pos: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
@@ -1176,11 +1176,11 @@ bl {vg_keccak_squeeze_scratch}
 .inst 0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411
 .inst 0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419
 .inst 0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000
-.inst 0xd10b43ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
+.inst 0xd10b83ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x910b43ff,0xa8c17bfd,0xd65f03c0
+.inst 0x3d80013f,0x3d80053f,0x910b83ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
@@ -1199,7 +1199,7 @@ cbnz x10, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `pos` must be less than 168.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_update(state: *mut [u64; 25], pos: usize, data: *const u8, len: usize) -> usize {
     core::arch::naked_asm!(
@@ -1247,11 +1247,11 @@ cbnz x24, 23b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 210:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 210b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_absorb_blocks = sym super::ed448::vg_keccak_absorb_blocks::vg_keccak_absorb_blocks,
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
@@ -1268,7 +1268,7 @@ cbnz x10, 210b
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 168.
-/// * `state` must not overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
@@ -1281,12 +1281,12 @@ bl {vg_keccak_f1600}
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
-.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10ac3ff,0xf94003ff,0x6f00e41f
-.inst 0x910003e9,0xd280014a
+.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10b03ff,0xf94003ff,0x6f00e41f
+.inst 0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -1304,7 +1304,7 @@ cbnz x10, 20b
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 168.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake128_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
@@ -1335,11 +1335,11 @@ cbnz x24, 21b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 26:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 26b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -1355,7 +1355,7 @@ cbnz x10, 26b
 ///
 /// * `state` must be valid for reads and writes of 200 bytes.
 /// * `pos` must be less than 136.
-/// * `state` must not overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * `state` must not overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake256_finalize(state: *mut [u64; 25], pos: usize) {
     core::arch::naked_asm!(
@@ -1368,12 +1368,12 @@ bl {vg_keccak_f1600}
 .inst 0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404
 .inst 0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414
 .inst 0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c
-.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10ac3ff,0xf94003ff,0x6f00e41f
-.inst 0x910003e9,0xd280014a
+.inst 0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0xd2800000,0xd10b03ff,0xf94003ff,0x6f00e41f
+.inst 0x910003e9,0xd280016a
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
@@ -1391,7 +1391,7 @@ cbnz x10, 20b
 /// * `out` must be valid for reads and writes of `outlen` bytes.
 /// * `pos` must be at most 136.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_shake256_squeeze(state: *mut [u64; 25], pos: usize, out: *mut u8, outlen: usize) -> usize {
     core::arch::naked_asm!(
@@ -1422,11 +1422,11 @@ cbnz x24, 21b
 .inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
 .inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
 .inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10ac3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280014a
+.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0xd10b03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd280016a
 26:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 26b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ac3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910b03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_keccak_f1600 = sym super::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

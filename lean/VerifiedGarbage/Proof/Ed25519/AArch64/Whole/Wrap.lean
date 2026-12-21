@@ -124,23 +124,23 @@ theorem base_16 {s : State} (h : 352 ≤ s.sp.toNat) : 16 ≤ (base s).toNat := 
   change 16 ≤ s.sp.toNat - 336
   omega_using [h]
 
-/-- The 48 bytes below the locals are in the 384 bytes below the stack pointer. -/
-theorem ck48_sub (s : State) : Region.Sub (CK48 (base s)) (below s.sp 384) := by
+/-- The 64 bytes below the locals are in the 400 bytes below the stack pointer. -/
+theorem ck64_sub (s : State) : Region.Sub (CK64 (base s)) (below s.sp 400) := by
   intro x hx
   simp only [Region.Contains] at hx ⊢
-  have e : s.sp - BitVec.ofNat 64 336 - BitVec.ofNat 64 48 = s.sp - BitVec.ofNat 64 384 :=
+  have e : s.sp - BitVec.ofNat 64 336 - BitVec.ofNat 64 64 = s.sp - BitVec.ofNat 64 400 :=
     Offset.sub_sub_ofNat _ _ _
-  change (x - (s.sp - BitVec.ofNat 64 336 - BitVec.ofNat 64 48)).toNat + 1 ≤ 48 at hx
+  change (x - (s.sp - BitVec.ofNat 64 336 - BitVec.ofNat 64 64)).toNat + 1 ≤ 64 at hx
   rw [e] at hx
   omega_using [hx]
 
-theorem stk_sub384 (s : State) : Region.Sub ⟨base s, 336⟩ (below s.sp 384) :=
+theorem stk_sub400 (s : State) : Region.Sub ⟨base s, 336⟩ (below s.sp 400) :=
   below_sub (by decide) (by decide)
 
-theorem base_48 {s : State} (h : 384 ≤ s.sp.toNat) : 48 ≤ (base s).toNat := by
-  change 48 ≤ (s.sp - 336#64).toNat
+theorem base_64 {s : State} (h : 400 ≤ s.sp.toNat) : 64 ≤ (base s).toNat := by
+  change 64 ≤ (s.sp - 336#64).toNat
   rw [BitVec.toNat_sub_of_le (by change 336 ≤ s.sp.toNat; omega_using [h])]
-  change 48 ≤ s.sp.toNat - 336
+  change 64 ≤ s.sp.toNat - 336
   omega_using [h]
 
 theorem saved_ctxK (k : Nat) {s p : State} (hs : Saved (entered s) 6 p) :

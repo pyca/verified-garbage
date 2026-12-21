@@ -41,7 +41,7 @@ section
 # Ed448 verification on AArch64: where everything is
 
 The contract the proof is written against (`vLocal`: the facts of
-`Spec.Ed448.verifyContract` for 384 bytes of stack, stated for AArch64), and
+`Spec.Ed448.verifyContract` for 400 bytes of stack, stated for AArch64), and
 the layout of a call (`Lay`): the buffers, the frame's base `E`, and the
 `Env` of the frame's body, which keeps `scratch` and the header of `dom4` in
 its locals.
@@ -55,7 +55,7 @@ open VG VG.AArch64 VG.Impl.Ed448.AArch64.Verify
 open VG.Proof.Ed448.AArch64.Whole (Env WCtx sigWord TBL)
 open VG.Impl.Ed448.AArch64.Sparse (baseSym baseWords)
 open VG.Proof.Ed448.AArch64.Sparse (BaseHeld)
-open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK48)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK64)
 
 /-- Public verification inputs, as permitted by the reviewed API leak. -/
 def PublicBytes (s t:State) : Prop :=
@@ -67,7 +67,7 @@ def PublicBytes (s t:State) : Prop :=
   Spec.Ed448.bytesAt s.mem (s.gpr .x5) 114=Spec.Ed448.bytesAt t.mem (t.gpr .x5) 114
 
 /-- `vg_ed448_verify(pk = x0, context = x1, ctxlen = x2, message = x3, len = x4,
-signature = x5, scratch = x6)`, with 384 bytes of stack. -/
+signature = x5, scratch = x6)`, with 400 bytes of stack. -/
 def vLocal : Contract isa where
   pre s :=
     let pk : Region := ⟨s.gpr .x0, 57⟩
@@ -75,12 +75,12 @@ def vLocal : Contract isa where
     let msg : Region := ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
     let sig : Region := ⟨s.gpr .x5, 114⟩
     let scr : Region := ⟨s.gpr .x6, 8192⟩
-    let stk : Region := below s.sp 384
+    let stk : Region := below s.sp 400
     s.rd = [pk, ctx, msg, sig, TBL (s.syms baseSym) baseWords] ∧ s.wr = [scr] ∧
       pk.Disjoint scr ∧ ctx.Disjoint scr ∧ msg.Disjoint scr ∧ sig.Disjoint scr ∧
       stk.Disjoint pk ∧ stk.Disjoint ctx ∧ stk.Disjoint msg ∧ stk.Disjoint sig ∧ stk.Disjoint scr ∧
       (s.gpr .x0).toNat + 57 ≤ 2 ^ 64 ∧ (s.gpr .x5).toNat + 114 ≤ 2 ^ 64 ∧
-      (s.gpr .x6).toNat + 8192 ≤ 2 ^ 64 ∧ 384 ≤ s.sp.toNat ∧ BaseHeld s [scr, stk]
+      (s.gpr .x6).toNat + 8192 ≤ 2 ^ 64 ∧ 400 ≤ s.sp.toNat ∧ BaseHeld s [scr, stk]
   post s t := t.gpr .x0 = if Spec.Ed448.verify (Spec.Ed448.bytesAt s.mem (s.gpr .x0) 57)
     (Spec.Ed448.bytesAt s.mem (s.gpr .x1) (s.gpr .x2).toNat)
     (Spec.Ed448.bytesAt s.mem (s.gpr .x3) (s.gpr .x4).toNat)
@@ -138,19 +138,19 @@ structure Ok : Prop where
   km : L.STK.Disjoint L.MSG
   ks : L.STK.Disjoint L.SIG
   kc : L.STK.Disjoint L.SCR
-  cp : (CK48 L.E).Disjoint L.PK
-  cx : (CK48 L.E).Disjoint L.CTX
-  cm : (CK48 L.E).Disjoint L.MSG
-  cs : (CK48 L.E).Disjoint L.SIG
-  ck : (CK48 L.E).Disjoint L.SCR
+  cp : (CK64 L.E).Disjoint L.PK
+  cx : (CK64 L.E).Disjoint L.CTX
+  cm : (CK64 L.E).Disjoint L.MSG
+  cs : (CK64 L.E).Disjoint L.SIG
+  ck : (CK64 L.E).Disjoint L.SCR
   np : L.pk.toNat + 57 ≤ 2 ^ 64
   ns : L.sig.toNat + 114 ≤ 2 ^ 64
   nc : L.scr.toNat + 8192 ≤ 2 ^ 64
-  e48 : 48 ≤ L.E.toNat
+  e64 : 64 ≤ L.E.toNat
   cl : L.ctxLen.toNat < 256
   tbc : L.TB.Disjoint L.SCR
   tbk : L.TB.Disjoint L.STK
-  tbck : L.TB.Disjoint (CK48 L.E)
+  tbck : L.TB.Disjoint (CK64 L.E)
   tbfit : L.T.toNat + 8 * baseWords.length ≤ 2 ^ 64
 
 end Lay
@@ -173,12 +173,12 @@ theorem env_ok {L : Lay} (hL : L.Ok) : L.env.Ok:=by
     simp only [Lay.env, List.mem_singleton] at hR
     subst hR
     exact hL.ck
-  · exact hL.e48
+  · exact hL.e64
   · exact List.mem_append_left _ (List.mem_of_getElem? (i:=4) rfl)
   ·
     change L.TB.Disjoint (FR L.E)
     exact hL.tbk.sub_right (frame_sub L)
-  · change L.TB.Disjoint (CK48 L.E);exact hL.tbck
+  · change L.TB.Disjoint (CK64 L.E);exact hL.tbck
   ·
     intro R hR
     simp only [Lay.env, List.mem_singleton] at hR
@@ -193,12 +193,12 @@ def lay (s : State) : Lay :=
 
 theorem lay_ok {s : State} (h : vLocal.pre s) (hc : (s.gpr .x2).toNat < 256) : (lay s).Ok := by
   obtain ⟨_, _, pc, cc, mc, sc, kp, kx, km, ks, kc, np, ns, nc, hsp, -, fit, dj⟩ := h
-  have st := VG.Proof.Ed25519.AArch64.Whole.stk_sub384 s
-  have ck := VG.Proof.Ed25519.AArch64.Whole.ck48_sub s
-  have dk := dj (below s.sp 384) (by simp)
+  have st := VG.Proof.Ed25519.AArch64.Whole.stk_sub400 s
+  have ck := VG.Proof.Ed25519.AArch64.Whole.ck64_sub s
+  have dk := dj (below s.sp 400) (by simp)
   exact ⟨pc, cc, mc, sc, kp.sub_left st, kx.sub_left st, km.sub_left st, ks.sub_left st, kc.sub_left st,
     kp.sub_left ck, kx.sub_left ck, km.sub_left ck, ks.sub_left ck, kc.sub_left ck, np, ns, nc,
-    VG.Proof.Ed25519.AArch64.Whole.base_48 hsp, hc, dj ⟨s.gpr .x6, 8192⟩ (by simp), dk.sub_right st,
+    VG.Proof.Ed25519.AArch64.Whole.base_64 hsp, hc, dj ⟨s.gpr .x6, 8192⟩ (by simp), dk.sub_right st,
     dk.sub_right ck, fit⟩
 
 end VG.Proof.Ed448.AArch64.Verify
@@ -213,7 +213,7 @@ namespace VG.Proof.Ed448.AArch64.Verify
 open VG VG.AArch64 VG.Impl.Ed448.AArch64.Verify
 open VG.Impl.Ed448.AArch64.Whole (Src setupS keep hdr)
 open VG.Proof.Ed448.AArch64.Whole (Env WCtx Kept sigWord srcValue readW_eq_read)
-open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK48)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK64)
 
 variable {L : Lay} {g : Reg → Addr} {vec : VReg → BitVec 128} {m₀ : Mem} {t : State}
 
@@ -223,17 +223,17 @@ def Args (L : Lay) (m : Mem) : Prop :=
     VG.Proof.Ed448.AArch64.Whole.TblWords L.T m VG.Impl.Ed448.AArch64.Sparse.baseWords
 
 abbrev Ctx0 (L : Lay) (g : Reg → Addr) (vec : VReg → BitVec 128) (m₀ : Mem) (t : State) : Prop :=
-  VG.Proof.Ed25519.AArch64.Whole.CtxK 48 L.E g vec m₀ L.env.ins L.env.outs t
+  VG.Proof.Ed25519.AArch64.Whole.CtxK 64 L.E g vec m₀ L.env.ins L.env.outs t
 
 theorem args_sub (L : Lay) : Region.Sub (ARGS L.E) L.STK := Offset.sub_base _ (by decide : 256 + 48 ≤ 336)
 
 /-- What the body may write misses the saved arguments. -/
-theorem args_apart (hL : L.Ok) : ∀ r ∈ L.env.outs ++ [FR L.E, CK48 L.E], (ARGS L.E).Disjoint r := by
+theorem args_apart (hL : L.Ok) : ∀ r ∈ L.env.outs ++ [FR L.E, CK64 L.E], (ARGS L.E).Disjoint r := by
   simp only [Lay.env, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
   rintro r (rfl | rfl | rfl)
   · exact hL.kc.sub_left (args_sub L)
   · exact Offset.disjoint_base _ (by decide : 256 ≤ 256) (by decide : 256 + 48 ≤ 2 ^ 64)
-  · exact ((Offset.below_disjoint L.E (m := 48) (l := 304) (by decide)).sub_right
+  · exact ((Offset.below_disjoint L.E (m := 64) (l := 304) (by decide)).sub_right
       (Offset.sub_base _ (by decide : 256 + 48 ≤ 304))).symm
 
 theorem arg_word (hL : L.Ok) (hc : Ctx0 L g vec m₀ t) (ha : Args L m₀) {j : Nat} (hj : j < 6) :
@@ -324,7 +324,7 @@ open VG VG.AArch64
 open VG.Proof.Ed448.AArch64.Whole
 open VG.Impl.Ed448.AArch64.Sparse (baseSym baseWords)
 open VG.Proof.Ed448.AArch64.Sparse (BaseHeld)
-open VG.Proof.Ed25519.AArch64.Whole (FR CK48 Within)
+open VG.Proof.Ed25519.AArch64.Whole (FR CK64 Within)
 variable {V:Env} {g:Reg → Addr} {vec:VReg → BitVec 128} {m₀:Mem} {u:State}
 
 theorem baseHeld_of (hV : V.Ok) (hcfg:V.sym=baseSym ∧ V.words=baseWords) (hu : WCtx V g vec m₀ u) (hm : TblWords V.T m₀ baseWords) {ws : List Region}
@@ -363,7 +363,7 @@ theorem equation_call (hQ : Proof.Ed448.AArch64.Sparse.EqOk) (hV : V.Ok) (hcfg:V
     (hrp : Readable V ⟨pk, 57⟩) (hrs : Readable V ⟨sig, 114⟩) (hrc : Readable V ⟨ch, 57⟩)
     (hws : Writable V ⟨scr, 8192⟩) (hm : TblWords V.T m₀ baseWords) :
     WP isa (.call "vg_ed448_verify_equation" Impl.Ed448.AArch64.Sparse.verifyEquation) u fun w =>
-      WCtx V g vec m₀ w ∧ Frame ([⟨scr, 8192⟩] ++ [CK48 V.E]) u.mem w.mem ∧
+      WCtx V g vec m₀ w ∧ Frame ([⟨scr, 8192⟩] ++ [CK64 V.E]) u.mem w.mem ∧
       w.gpr .x0 = if Spec.Ed448.verifyEquation (Spec.Ed448.bytesAt u.mem pk 57)
         (Spec.Ed448.bytesAt u.mem sig 114) (Spec.Ed448.bytesAt u.mem ch 57) then 1 else 0 := by
   have hw : ∀ r ∈ [(⟨scr, 8192⟩ : Region)], Writable V r := by
@@ -415,7 +415,7 @@ open VG.Impl.Ed448.AArch64.Whole (Src)
 open VG.Proof.Ed448.AArch64.Whole (Env WCtx Kept sigWord srcValue srcValid noRet ScrOk ST KS
   st_within ks_within kabs_chain kpad_ok ksqz_ok zeroSt_ok repr_nil hdr_bytes shake256_eq ofNat_toNat64
   readW_eq_read Apart)
-open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK48 ck48_frame)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR ARGS CK64 ck64_frame)
 
 variable {L : Lay} {g : Reg → Addr} {vec : VReg → BitVec 128} {m₀ : Mem} {t : State}
 
@@ -462,7 +462,7 @@ theorem hash_ok (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) (hc : WCtx L.en
   refine WP.seq (WP.mono (kabs_chain (msg := []) v hV hs hc₁ (src := .val (.frame fHdr)) (len := .val (.const 10))
     (pos := .val (.const 0)) (dp := L.E + BitVec.ofNat 64 fHdr) (n := 10) (show fHdr < 4096 by decide)
     (show 10 < 65536 by decide) (show 0 < 65536 by decide) rfl rfl rfl rfl rfl (by decide)
-    (.inl ⟨fHdr, rfl, show fHdr + 10 ≤ 256 by decide⟩) (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck48_frame (by decide))
+    (.inl ⟨fHdr, rfl, show fHdr + 10 ≤ 256 by decide⟩) (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck64_frame (by decide))
     (repr_nil hz₁)) fun t₂ ⟨hc₂, _, hr₂, hx₂⟩ => ?_)
   rw [hb₁, List.nil_append] at hr₂ hx₂
   -- The context.
@@ -519,7 +519,7 @@ theorem hash_ok (v : Proof.Sha3.AArch64.Permutation) (hL : L.Ok) (hc : WCtx L.en
       simp only [Lay.env, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;>
         exact Offset.disjoint _ (by simp [fScr, fHdr, fH]) (by simp [fScr, fHdr]) (by simp [fH])⟩)
-    (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck48_frame (by decide))) fun u ⟨hu, _, hb⟩ => ⟨hu, ?_⟩
+    (fr_st hL (by decide)) (fr_ks hL (by decide)) (ck64_frame (by decide))) fun u ⟨hu, _, hb⟩ => ⟨hu, ?_⟩
   rw [hb, hst, ← shake256_eq]
 
 end VG.Proof.Ed448.AArch64.Verify
@@ -544,7 +544,7 @@ open VG VG.AArch64 VG.Impl.Ed448.AArch64.Verify
 open VG.Impl.Ed448.AArch64.Whole (Src setupS callS)
 open VG.Proof.Ed448.AArch64.Whole (Env WCtx srcValue srcValid ScrOk wsetup_ok reduce_call
   Readable Writable Apart)
-open VG.Proof.Ed25519.AArch64.Whole (Within FR CK48)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR CK64)
 
 attribute [local irreducible] VG.Impl.X448.AArch64.Base.combWords VG.Impl.Ed448.AArch64.Sparse.baseWords
 

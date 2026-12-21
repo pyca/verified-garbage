@@ -74,7 +74,7 @@ def blocksK : Contract isa where
     let scratch : Region := ⟨s.gpr .x4, 512⟩
     s.rd = [data] ∧ s.wr = [state, scratch] ∧ state.Disjoint scratch ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
       (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x1).toNat ≤ (s.gpr .x3).toNat ∧
-      32 ≤ s.sp.toNat ∧ data.Disjoint ⟨s.sp - 32, 32⟩
+      48 ≤ s.sp.toNat ∧ data.Disjoint ⟨s.sp - 48, 48⟩ ∧ state.Disjoint ⟨s.sp - 48, 48⟩ ∧ scratch.Disjoint ⟨s.sp - 48, 48⟩
   post s s' :=
     ∃ n, 0 < n ∧ (s.gpr .x1).toNat * n ≤ (s.gpr .x3).toNat ∧
       s'.gpr .x0 = BitVec.ofNat 64 ((s.gpr .x3).toNat - (s.gpr .x1).toNat * n) ∧
@@ -94,9 +94,11 @@ theorem sign_sub (x r : BitVec 64) (hr : r.toNat ≤ 168) (h : (x - r) >>> 63 = 
 abbrev rt (o : State) : Nat := (o.gpr .x1).toNat
 abbrev ln (o : State) : Nat := (o.gpr .x3).toNat
 
-theorem rt_bounds {o : State} (hp : blocksK.pre o) : 72 ≤ rt o ∧ rt o ≤ 168 ∧ rt o % 8 = 0 := by
-  have : rt o ∈ rates := hp.2.2.2.2.2.1
+theorem rt_bounds_of {o : State} (this : rt o ∈ rates) : 72 ≤ rt o ∧ rt o ≤ 168 ∧ rt o % 8 = 0 := by
   simp only [rates, List.mem_cons, List.not_mem_nil, or_false] at this
   omega
+
+theorem rt_bounds {o : State} (hp : blocksK.pre o) : 72 ≤ rt o ∧ rt o ≤ 168 ∧ rt o % 8 = 0 :=
+  rt_bounds_of hp.2.2.2.2.2.1
 
 end VG.Proof.Sha3.AArch64.Blocks

@@ -21,7 +21,7 @@ from `Paired.finish_ok`.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR)
@@ -32,7 +32,7 @@ open VG.Proof.Sha3 (iterF)
 open VG.Spec.Sha3 (stateAt bytesAt)
 open VG.Proof.MlKem (polyRegion)
 
-def beginMCode (sha3 : Bool) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m oa ob : Nat)
+def beginMCode (sha3 : Impl.Sha3.AArch64.PairKernel) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m oa ob : Nat)
     (w16 : Bool := false) : Prog isa :=
   .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k)
     (.seq (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)
@@ -71,7 +71,7 @@ theorem Context.frame3 {s t : State} {p a b c st sp : Addr} (h : Context p a b c
     Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch, by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB, h.farA, h.farB, h.apart, ?_, by simpa only [hr, hw] using h.readable,
-    h.tableScratch, h.tableA, h.tableB, by rw [hs]; exact h.sp32, by rw [hs]; exact h.stkP,
+    h.tableScratch, h.tableA, h.tableB, by rw [hs]; exact h.sp48, by rw [hs]; exact h.stkP,
     by rw [hs]; exact h.stkA, by rw [hs]; exact h.stkB, by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
@@ -100,8 +100,8 @@ theorem beginM_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc)
           by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
           fun i hi => buB.byte hi⟩ pu svu) fun t ht' => ?_
       have fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := by rw [← ku.sp]; exact ht'.frame
-      have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
-        below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+      have kk : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) :=
+        below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide)
       refine ⟨(ku.trans ht'.keep).mono (by simp [beginRegs3]),
         ((fu.mono (by simp [startWrites, pairWrites3, stepWrites])).trans
           (fut.mono (fun r hr => List.mem_append_left _ hr))),ht'.saved,ht'.progress,ht'.flag,?_,?_⟩

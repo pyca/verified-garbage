@@ -130,7 +130,7 @@ theorem t4pre {F : Thash4Fam} {n : Nat} {s : State} {S : Addr} {o st len : Nat} 
 
 /-- A call of `thash4` on the lanes at `S + o`: its outputs if the table holds. -/
 theorem thashCallN_ok {φ : Family} {n : Nat} {code : Prog isa} {count len : Nat}
-    (hv : Verified AArch64.target code (thashAt (Thash4Fam.of φ) n count len)) (hd : code.aarch64Depth ≤ 2)
+    (hv : Verified AArch64.target code (thashAt (Thash4Fam.of φ) n count len)) (hd : code.aarch64Depth ≤ 3)
     (name : String) {s : State} {S : Addr} {o st : Nat}
     (hscr : (⟨S, 65536⟩ : Region) ∈ s.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (ho : 1024 ≤ o) (hol : o + 4 * st ≤ 65536)
@@ -149,7 +149,7 @@ theorem thashCallN_ok {φ : Family} {n : Nat} {code : Prog isa} {count len : Nat
   have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
   have hpre := t4pre (n := n) hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk
   have hcov := t4cov (F := Thash4Fam.of φ) (s := s) hscr hol
-  refine Proof.Sha3.AArch64.callVD hv.1 hpre hcov.1 hcov.2 (D := 32) (by have := hd; omega)
+  refine Proof.Sha3.AArch64.callVD hv.1 hpre hcov.1 hcov.2 (D := 48) (by have := hd; omega)
     (by decide) (fun s' hrd hwr hsp' _ hcs hv hpost => k s' hrd hwr hsp' hcs hv ?_ ?_)
   · intro htab j hj
     obtain ⟨hout, _⟩ := hpost (by rw [ce_gpr _ _ (show Reg.x2 ∉ linkRegs by decide), h2])
@@ -211,7 +211,7 @@ theorem t1call_ok' {φ : Family} {n : Nat} (T : Thash4Impl φ n) (name : String)
   have hlen' : (BitVec.ofNat 64 len).toNat = len := by rw [BitVec.toNat_ofNat]; omega_using [hol, hll]
   have hpre := t4pre (n := n) hfit ho hol h0 h1 h2 h3 h4 hlp hlm hll hno hlo hsp hstk
   have hcov := t4cov (F := Thash4Fam.of φ) (s := s) hscr hol
-  refine Proof.Sha3.AArch64.callVD T.t1_verified.1 hpre hcov.1 hcov.2 (D := 32) (by have := T.t1_depth; omega)
+  refine Proof.Sha3.AArch64.callVD T.t1_verified.1 hpre hcov.1 hcov.2 (D := 48) (by have := T.t1_depth; omega)
     (by decide) (fun s' hrd hwr hsp' _ hcs hv hpost => k s' hrd hwr hsp' hcs hv ?_ ?_)
   · intro htab
     obtain ⟨hout, _⟩ := hpost

@@ -87,7 +87,7 @@ structure WideM (P : KemLay) (s : State) : Prop where
 theorem preM_wide (hP : P.Wf) (hl : P.dkLen + mLen P ≤ 65536) {s : State} (h : (keyGenAArch64M P).pre s) :
     WideM P s := by
   obtain ⟨-, -, d01, d02, d03, d12, d13, d23, -, k0, k1, k2, k3⟩ := h
-  have sub : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
+  have sub : Region.Sub ⟨s.sp - 64, 64⟩ (frame s.sp) := below_sub (by decide) (by decide)
   have stk : ∀ b < 4, (frame s.sp).Disjoint ⟨kA s b, kLM P b⟩ := fun b hb => by
     rcases (by omega_using [hb] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl
     exacts [k0, k1, k2, k3]
@@ -317,12 +317,12 @@ theorem covK {s : State}
       Nat.le_of_eq (Nat.zero_add _)⟩
 
 /-- Key generation up to `keepMat`, on `dk` narrowed to the key. -/
-theorem runK {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+theorem runK {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
       (narrowK P s) fun u => ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧
@@ -340,12 +340,12 @@ theorem runK {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHas
 
 /-- **Key generation keeping `Â` after the key**: key generation on `dk`
 narrowed to the key, `keepMat`, and the epilogue. -/
-theorem keyGenM_correct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+theorem keyGenM_correct {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hl : P.dkLen + mLen P ≤ 65536) (hF : MatFit P) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     (hdep : 16 * (Kem16P.keyGenWith sha3 hash P
       (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)])).aarch64Depth ≤ 128)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
@@ -443,12 +443,12 @@ theorem keyGenM_correct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash
 
 /-- The run up to `keepMat` from a state of the contract, as from the state
 narrowed to the key. -/
-theorem runK_exec {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+theorem runK_exec {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s)
     {tr : List Leak} {sA : State}
     (e : Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
@@ -463,12 +463,12 @@ theorem runK_exec {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : Fix
   obtain ⟨rfl, rfl⟩ := Exec.det e e₁'
   exact ⟨s₁, e₁, rfl, rfl, rfl, rfl, q₁⟩
 
-theorem keyGenM_ct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
+theorem keyGenM_ct {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn)
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
     (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
@@ -555,7 +555,7 @@ theorem keyGenM_ct {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) (hash : Fi
 /-! ## ML-KEM-768 -/
 
 section
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
 
 theorem matFit768 : MatFit lay768 := ⟨by decide, by decide, by decide⟩
@@ -573,16 +573,22 @@ theorem keyGenWithM768_depth (v : Proof.Sha3.AArch64.Permutation) :
     16 * (Kem16P.keyGenWith sha3 (fixedHash v.callee) lay768
       (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 128 := by
   cases sha3
-  · rw [show Kem16P.keyGenWith false (fixedHash v.callee) lay768 (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]) =
-      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith false (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])) by kernel_rfl]
-    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith false (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
-    have : (Kem16P.keyGenWith false (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 6 := by decide +kernel
+  · rw [show Kem16P.keyGenWith .general (fixedHash v.callee) lay768 (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]) =
+      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .general (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])) by kernel_rfl]
+    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .general (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
+    have : (Kem16P.keyGenWith .general (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 5 := by decide +kernel
     have := v.depth
     omega
-  · rw [show Kem16P.keyGenWith true (fixedHash v.callee) lay768 (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]) =
-      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith true (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])) by kernel_rfl]
-    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith true (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
-    have : (Kem16P.keyGenWith true (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 6 := by decide +kernel
+  · rw [show Kem16P.keyGenWith .simd (fixedHash v.callee) lay768 (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]) =
+      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .simd (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])) by kernel_rfl]
+    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .simd (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
+    have : (Kem16P.keyGenWith .simd (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 5 := by decide +kernel
+    have := v.depth
+    omega
+  · rw [show Kem16P.keyGenWith .generalGo (fixedHash v.callee) lay768 (Kem16.kgTailWith v.callee lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]) =
+      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])) by kernel_rfl]
+    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)]))
+    have : (Kem16P.keyGenWith .generalGo (fixedHash hole) lay768 (Kem16.kgTailWith hole lay768 [Kem16.dkTo10 lay768, .block (Kem16.kgFin lay768)])).aarch64Depth ≤ 5 := by decide +kernel
     have := v.depth
     omega
 
@@ -624,7 +630,7 @@ theorem keyGenM768_base (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteBo
 end
 
 section
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
 variable (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrixWriteBodyContract abi 128 (matKeptF 3)).pre s)
 include hsat
@@ -672,7 +678,7 @@ end
 /-! ## ML-KEM-1024 -/
 
 section
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
 
 theorem matFit1024 : MatFit Impl.MlKem1024.AArch64.lay1024 := ⟨by decide, by decide, by decide⟩
@@ -691,16 +697,22 @@ theorem keyGenWithM1024_depth (v : Proof.Sha3.AArch64.Permutation) :
     16 * (Kem16P.keyGenWith sha3 (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024
       (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 128 := by
   cases sha3
-  · rw [show Kem16P.keyGenWith false (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) =
-      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith false (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
-    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith false (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
-    have : (Kem16P.keyGenWith false (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 6 := by decide +kernel
+  · rw [show Kem16P.keyGenWith .general (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) =
+      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .general (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
+    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .general (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
+    have : (Kem16P.keyGenWith .general (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 5 := by decide +kernel
     have := v.depth
     omega
-  · rw [show Kem16P.keyGenWith true (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) =
-      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith true (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
-    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith true (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
-    have : (Kem16P.keyGenWith true (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 6 := by decide +kernel
+  · rw [show Kem16P.keyGenWith .simd (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) =
+      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .simd (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
+    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .simd (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
+    have : (Kem16P.keyGenWith .simd (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 5 := by decide +kernel
+    have := v.depth
+    omega
+  · rw [show Kem16P.keyGenWith .generalGo (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith v.callee Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]) =
+      Code.fillHoles v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])) by kernel_rfl]
+    have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (Kem16P.keyGenWith .generalGo (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)]))
+    have : (Kem16P.keyGenWith .generalGo (fixedHash hole) Impl.MlKem1024.AArch64.lay1024 (Kem16.kgTailWith hole Impl.MlKem1024.AArch64.lay1024 [Kem16.dkTo10 Impl.MlKem1024.AArch64.lay1024, .block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024)])).aarch64Depth ≤ 5 := by decide +kernel
     have := v.depth
     omega
 
@@ -742,7 +754,7 @@ theorem keyGenM1024_base (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024Wr
 end
 
 section
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.FixedHash (fixedHash hole symSums)
 variable (hsat : ∃ s, (Proof.MlKem.Scrubbed.keyGenMatrix1024WriteBodyContract abi 128 (matKeptF 4)).pre s)
 include hsat

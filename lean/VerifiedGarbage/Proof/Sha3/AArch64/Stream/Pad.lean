@@ -46,18 +46,21 @@ structure Pre (s₀ : State) : Prop where
   st_scr : (stR s₀).Disjoint (scR s₀)
   rate : rt s₀ ∈ rates
   pos_lt : pos s₀ < rt s₀
-  sp32 : 32 ≤ s₀.sp.toNat
+  sp48 : 48 ≤ s₀.sp.toNat
+  pk_st : (⟨s₀.sp - 48, 48⟩ : Region).Disjoint (stR s₀)
+  pk_scr : (⟨s₀.sp - 48, 48⟩ : Region).Disjoint (scR s₀)
 
 /-- The stack (the frame, and the permutation's below it) is below the stack
 pointer, and disjoint from the buffers. -/
 structure Stack (s₀ : State) : Prop where
-  sp48 : 48 ≤ s₀.sp.toNat
-  st : (⟨s₀.sp - 48, 48⟩ : Region).Disjoint (stR s₀)
-  scr : (⟨s₀.sp - 48, 48⟩ : Region).Disjoint (scR s₀)
+  sp64 : 64 ≤ s₀.sp.toNat
+  st : (⟨s₀.sp - 64, 64⟩ : Region).Disjoint (stR s₀)
+  scr : (⟨s₀.sp - 64, 64⟩ : Region).Disjoint (scR s₀)
 
 theorem pre_of {s₀ : State} (h : Proof.Sha3.padAArch64.pre s₀) : Pre s₀ ∧ Stack s₀ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  exact ⟨⟨h1, h2, h3, h7, h8, by omega⟩, ⟨h4, h5, h6⟩⟩
+  have hb := below_sub (sp := s₀.sp) (a := 48) (b := 64) (by decide) (by decide)
+  exact ⟨⟨h1, h2, h3, h7, h8, by omega, h5.sub_left hb, h6.sub_left hb⟩, ⟨h4, h5, h6⟩⟩
 
 theorem x80 : ((0x80 : BitVec 16).setWidth 64).setWidth 8 = (0x80 : BitVec 8) := by decide
 
@@ -130,7 +133,8 @@ theorem correctMain (v : Permutation) {s₀ : State} (hp : Pre s₀) :
     (by rw [k₁₁ _ (by decide) (by decide) (by decide) (by decide)])
     (by rw [u₁₁.gpr, g₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), k₄ _ (by decide) (by decide)])
-    (hp.st_scr.sub_right e512) (by rw [sp₁₁]; exact hp.sp32)
+    (hp.st_scr.sub_right e512) (by rw [sp₁₁]; exact hp.sp48)
+    (by rw [sp₁₁]; exact hp.pk_st.symm) (by rw [sp₁₁]; exact hp.pk_scr.symm.sub_left e512)
     (by
       rw [u₁₁.wr, g₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, g₄.wr, u₃.wr, u₂.wr, u₁.wr, hp.wr]
       apply Covers.of_sub
@@ -150,16 +154,18 @@ theorem correctMain (v : Permutation) {s₀ : State} (hp : Pre s₀) :
 theorem correct (v : Permutation) {s₀ : State} (hp : Pre s₀) (hs : Stack s₀) :
     WP isa (Impl.Sha3.AArch64.Stream.padWith v.callee) s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Sha3.padAArch64.post s₀ s' := by
-  have hst := hs.st.sub_left (below_frame s₀.sp 32 (by decide))
-  have hscr := hs.scr.sub_left (below_frame s₀.sp 32 (by decide))
-  refine WP.linkFrame (by omega_using [hs.sp48]) (fun R hR => ?_) (fun p m f => ?_)
-    (by have := v.padMain_depth; omega)
+  have hb := below_body (sp := s₀.sp) (n := 48)
+  have hst := hs.st.sub_left (below_frame s₀.sp 48 (by decide))
+  have hscr := hs.scr.sub_left (below_frame s₀.sp 48 (by decide))
+  refine WP.linkFrame (by omega_using [hs.sp64]) (fun R hR => ?_) (fun p m f => ?_)
+    (by have := v.padMain_depthOf; split at this <;> omega)
   · rw [hp.rd, hp.wr] at hR
     simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl
     · exact hst
     · exact hscr
-  · have hpi : Pre (entered s₀ p m) := ⟨hp.rd, hp.wr, hp.st_scr, hp.rate, hp.pos_lt, sp_inner hs.sp48⟩
+  · have hpi : Pre (entered s₀ p m) := ⟨hp.rd, hp.wr, hp.st_scr, hp.rate, hp.pos_lt, sp_inner hs.sp64,
+      hs.st.sub_left hb, hs.scr.sub_left hb⟩
     refine WP.mono ((correctMain v) hpi) fun u ⟨hk, _, hv, hpost⟩ s' hl =>
       ⟨⟨hl.kept hk, hl.sp, fun r hr => by rw [hl.v]; exact hv r hr⟩, fun msg hm hc => ?_⟩
     -- The state lies apart from the frame, whose bytes the pop loses.

@@ -47,7 +47,7 @@ structure Ctx (p : Params) (σ t : State) : Prop where
   hdr : bytesAt t.mem (at' (σ.gpr .x7) Layout.oHdr) 2 = [0, BitVec.ofNat 8 (σ.gpr .x4).toNat]
   keys : ∀ c < 2, bytesAt t.mem (at' (σ.gpr .x7) (Layout.oPkSeed + 32 * c)) p.n =
     bytesAt σ.mem (σ.gpr .x0 + BitVec.ofNat 64 (p.n * c)) p.n
-  frame : Frame [SCR σ, below σ.sp 48] σ.mem t.mem
+  frame : Frame [SCR σ, below σ.sp 64] σ.mem t.mem
 
 /-- The registers the hash reads: `msg`, `msg_len`, `ctx`, `ctx_len`. -/
 structure HRegs (σ t : State) : Prop where
@@ -58,10 +58,10 @@ structure HRegs (σ t : State) : Prop where
 
 /-- A region the body may write without breaking `Ctx`. -/
 def Free (σ : State) (r : Region) : Prop :=
-  (Region.Sub r (SCR σ) ∧ r.Disjoint (PROT σ)) ∨ Region.Sub r (below σ.sp 48)
+  (Region.Sub r (SCR σ) ∧ r.Disjoint (PROT σ)) ∨ Region.Sub r (below σ.sp 64)
 
 theorem frame_free {σ : State} {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
-    (h : ∀ r ∈ rs, Free σ r) : Frame [SCR σ, below σ.sp 48] m m' :=
+    (h : ∀ r ∈ rs, Free σ r) : Frame [SCR σ, below σ.sp 64] m m' :=
   hf.sub fun r hr => by
     rcases h r hr with ⟨h1, -⟩ | h1
     · exact ⟨_, List.mem_cons_self .., h1⟩
@@ -184,15 +184,15 @@ theorem pro_ok {p : Params} (hz : Sz p) {σ s : State} (hK : VG p σ) (hs : Only
     · exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega)⟩
     · exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega) (by omega)⟩
   have hsc' : ∀ {o l : Nat}, o + l ≤ scratchLen → ∀ r ∈ [(⟨S + BitVec.ofNat 64 o, l⟩ : Region)],
-      ∃ r' ∈ [SCR σ, below σ.sp 48], Region.Sub r r' := fun {o l} h r hr => by
+      ∃ r' ∈ [SCR σ, below σ.sp 64], Region.Sub r r' := fun {o l} h r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_self .., by show Region.Sub _ ⟨σ.gpr .x7, scratchLen⟩; rw [hS]; exact hsub h⟩
-  have hall : Frame [SCR σ, below σ.sp 48] σ.mem t.mem := by
-    have h1 : Frame [SCR σ, below σ.sp 48] s.mem s₁.mem :=
+  have hall : Frame [SCR σ, below σ.sp 64] σ.mem t.mem := by
+    have h1 : Frame [SCR σ, below σ.sp 64] s.mem s₁.mem :=
       f₁.sub (hsc' (by simp only [topSaved, List.length]; omega))
-    have h2 : Frame [SCR σ, below σ.sp 48] s₁.mem s₁₁.mem := by
+    have h2 : Frame [SCR σ, below σ.sp 64] s₁.mem s₁₁.mem := by
       rw [← hm₉]; exact F₁₁.sub (hsc' (by omega))
-    have h3 : Frame [SCR σ, below σ.sp 48] s₁₁.mem t.mem := ht.frame.sub (hsc' (by omega))
+    have h3 : Frame [SCR σ, below σ.sp 64] s₁₁.mem t.mem := ht.frame.sub (hsc' (by omega))
     rw [← hs.mem]; exact h1.trans (h2.trans h3)
   refine ⟨⟨by rw [ht.keep.rd, k₁₁.rd, hs.rd], by rw [ht.keep.wr, k₁₁.wr, hs.wr], by rw [ht.keep.sp, k₁₁.sp, hs.sp],
     by rw [ht.keep.get .x19, m₁₁.gpr, m₁₀.gpr, h19, hS], by rw [ht.keep.get .x24, m₁₁.gpr, m₁₀.gpr, h24],

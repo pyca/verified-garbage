@@ -88,7 +88,7 @@ theorem part_regions {p : Params} (hsl : p.sigLen < 2 ^ 63) {σ : State} (hK : S
   omega
 
 /-- The stack `thash4`'s permutation uses, at the entry of a call on
-`scratch` and a part of the signature: within the 48 bytes below `σ`'s stack
+`scratch` and a part of the signature: within the 64 bytes below `σ`'s stack
 pointer, apart from both. -/
 theorem stk_call {p : Params} {σ u : State} (hK : SG p σ) (hc : Ctx p σ u) {off l : Nat} (hoff : off + l ≤ p.sigLen) :
     t4Stack ≤ (u.callEntry.withRegions [] [⟨σ.gpr .x7, scratchLen⟩, ⟨σ.gpr .x6 + BitVec.ofNat 64 off, l⟩]).sp.toNat ∧
@@ -97,13 +97,13 @@ theorem stk_call {p : Params} {σ u : State} (hK : SG p σ) (hc : Ctx p σ u) {o
     (below (u.callEntry.withRegions [] [⟨σ.gpr .x7, scratchLen⟩, ⟨σ.gpr .x6 + BitVec.ofNat 64 off, l⟩]).sp
       t4Stack).Disjoint ⟨σ.gpr .x6 + BitVec.ofNat 64 off, l⟩ := by
   simp only [State.withRegions_sp, State.callEntry_sp, hc.sp]
-  have hs : Region.Sub (below σ.sp t4Stack) (below σ.sp 48) := below_sub (by decide) (by decide)
-  exact ⟨by have := hK.sp; show 32 ≤ σ.sp.toNat; omega, hK.stk_scr.sub_left hs,
+  have hs : Region.Sub (below σ.sp t4Stack) (below σ.sp 64) := below_sub (by decide) (by decide)
+  exact ⟨by have := hK.sp; show 48 ≤ σ.sp.toNat; omega, hK.stk_scr.sub_left hs,
     (hK.stk_sig.sub_left hs).sub_right (Offset.sub_base _ hoff)⟩
 
 theorem xmssCall_ok {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 63) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     {σ u : State} (hK : SG p σ) (hc : Ctx p σ u) (h0 : u.gpr .x0 = σ.gpr .x7) (h1 : (u.gpr .x1).toNat < 2 ^ 32)
     {off : Nat} (h2 : u.gpr .x2 = σ.gpr .x6 + BitVec.ofNat 64 off) (hoff : off + p.xmssSigLen ≤ p.sigLen)
     (hxp : 0 < p.xmssSigLen)
@@ -129,7 +129,7 @@ theorem xmssCall_ok {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 63) {f : Impl
       by rw [hg _ (by decide), hg _ (by decide), h0, h2]; exact hdo, fun _ h => absurd h List.not_mem_nil,
       fun _ h => absurd h List.not_mem_nil, hst.1, by rw [hg _ (by decide), h0]; exact hst.2.1,
       by rw [hg _ (by decide), h2]; exact hst.2.2, fun _ h => absurd h List.not_mem_nil⟩, ⟨pkSeed, a16, by rw [hg _ (by decide), h0]; exact henv⟩,
-      by rw [hg _ (by decide)]; exact h1⟩ hcv hcw (D := 32) (by omega) (by decide)
+      by rw [hg _ (by decide)]; exact h1⟩ hcv hcw (D := 48) (by omega) (by decide)
       (fun s' hrd hwr hsp hfr hpres hv hpost => ?_)
   dsimp only [xmssContract] at hpost
   simp only [hg _ (show Reg.x0 ∉ linkRegs by decide),
@@ -148,7 +148,7 @@ theorem xmssCall_ok {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 63) {f : Impl
 
 theorem forsCall_ok {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 63) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3)
     {σ u : State} (hK : SG p σ) (hc : Ctx p σ u) (h0 : u.gpr .x0 = σ.gpr .x7) (h2 : (u.gpr .x2).toNat < 2 ^ 32)
     {off : Nat} (h1 : u.gpr .x1 = σ.gpr .x6 + BitVec.ofNat 64 off) (hoff : off + p.forsSigLen ≤ p.sigLen)
     (hfp : 0 < p.forsSigLen)
@@ -175,7 +175,7 @@ theorem forsCall_ok {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 63) {f : Impl
       by rw [hg _ (by decide), hg _ (by decide), h0, h1]; exact hdo, fun _ h => absurd h List.not_mem_nil,
       fun _ h => absurd h List.not_mem_nil, hst.1, by rw [hg _ (by decide), h0]; exact hst.2.1,
       by rw [hg _ (by decide), h1]; exact hst.2.2, fun _ h => absurd h List.not_mem_nil⟩, ⟨pkSeed, a16, by rw [hg _ (by decide), h0]; exact henv⟩,
-      by rw [hg _ (by decide)]; exact h2⟩ hcv hcw (D := 32) (by omega) (by decide)
+      by rw [hg _ (by decide)]; exact h2⟩ hcv hcw (D := 48) (by omega) (by decide)
       (fun s' hrd hwr hsp hfr hpres hv hpost => ?_)
   dsimp only [forsContract] at hpost
   simp only [hg _ (show Reg.x0 ∉ linkRegs by decide),

@@ -218,7 +218,7 @@ theorem nodesAt_length (m : Mem) (a : Addr) (c : Nat) : (nodesAt p m a c).length
 subtree roots. -/
 theorem subH_ok (hz : Sz p) {t4name ln : String} {t4 : Prog isa}
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA U2 V4 idx : Nat} {pk a16 sk : List Byte} {u : State}
     (h19 : u.gpr .x19 = S) (hKP : (u.gpr .x20).toNat < 2 ^ 32) (h21 : u.gpr .x21 = BitVec.ofNat 64 idx)
     (hidx : idx < 2 ^ 32) (h24 : u.gpr .x24 = AU) (h25 : u.gpr .x25 = BitVec.ofNat 64 U2)
@@ -245,7 +245,7 @@ theorem subH_ok (hz : Sz p) {t4name ln : String} {t4 : Prog isa}
     fun v hc => ?_)
   have hv := hc.sb
   have hvsp : v.sp = u.sp := hv.keep.sp
-  refine WP.seq (Proof.Sha3.AArch64.callVD hL.1 hc.pre hc.c₁ hc.c₂ (D := 32) (by omega) (by decide)
+  refine WP.seq (Proof.Sha3.AArch64.callVD hL.1 hc.pre hc.c₁ hc.c₂ (D := 48) (by omega) (by decide)
     (fun s' h₁ h₂ h₃ _ h₅ h₇ hpost => ?_))
   have h2h : (BitVec.ofNat 64 (2 ^ s p.a)).toNat = 2 ^ s p.a := by rw [BitVec.toNat_ofNat]; omega
   have E0 : (v.callEntry.withRegions [] (sbW p.n p.a S AU)).gpr .x0 = S := by

@@ -413,8 +413,8 @@ theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : 
 /-! ## Frames, depth, and calls of `wotsLeaves4` -/
 
 /-- `wotsLeaves4`'s frames are its permutation's, at most 32 bytes deep. -/
-theorem wots4_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch64Depth ≤ 2) :
-    (Wots.wotsLeaves4 L name t4).aarch64Depth ≤ 2 := by
+theorem wots4_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch64Depth ≤ 3) :
+    (Wots.wotsLeaves4 L name t4).aarch64Depth ≤ 3 := by
   simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.leaves, thashCall, Code.aarch64Depth, h]
 
 /-- A call of `wotsLeaves4`, given its precondition at the call's entry
@@ -422,12 +422,12 @@ theorem wots4_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch64
 theorem wots4call_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name wn : String) {s : State}
     {rd wr : List Region} (hpre : (wots4Contract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 32]) s.mem s'.mem →
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 48]) s.mem s'.mem →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
       (wots4Contract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (.call wn (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code)) s Q :=
-  Proof.Sha3.AArch64.callVD (wots4_correct hz T name) hpre hc hw (D := 32)
+  Proof.Sha3.AArch64.callVD (wots4_correct hz T name) hpre hc hw (D := 48)
     (by have := wots4_depth (L p) name T.depth; omega) (by decide) hQ
 
 /-! ## A state satisfying the precondition -/
@@ -450,12 +450,12 @@ theorem wsat_stk {p : Params} (hz : Sz p) :
   have hn := hz.n32
   have hl := hz.len
   have hln : p.len * p.n ≤ 2144 := by rw [hl]; rcases hz.nv with e | e | e <;> rw [e] <;> decide
-  have e : (below (wsat p).sp t4Stack).base.toNat = 0x200000 - 32 := by
-    show (BitVec.ofNat 64 0x200000 - BitVec.ofNat 64 32).toNat = _; decide
+  have e : (below (wsat p).sp t4Stack).base.toNat = 0x200000 - 48 := by
+    show (BitVec.ofNat 64 0x200000 - BitVec.ofNat 64 48).toNat = _; decide
   exact ⟨(Offset.disjoint_of_le (r₁ := ⟨satS, scratchLen⟩) (by show 0x100000 + 65536 ≤ _; rw [e]; decide)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm,
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm,
     (Offset.disjoint_of_le (r₁ := ⟨satSig, p.len * p.n⟩) (by show 0x10000 + p.len * p.n ≤ _; rw [e]; omega_using [hln])
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm⟩
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm⟩
 
 theorem bytesAt_zero (a : Addr) (l : Nat) : bytesAt (fun _ => 0) a l = List.replicate l 0 := by
   refine List.eq_replicate_iff.mpr ⟨by simp [bytesAt], fun b hb => ?_⟩
@@ -473,7 +473,7 @@ theorem wsat_pre {p : Params} (hz : Sz p) : (wots4Contract p).pre (wsat p) := by
     by show satSig.toNat + p.len * p.n ≤ _; rw [hG]; omega_using [hln],
     Offset.disjoint_of_le (by show satSig.toNat + p.len * p.n ≤ satS.toNat; rw [hG, hS]; omega_using [hln])
       (by show satS.toNat + Layout.oSigTmp ≤ _; rw [hS]; decide),
-    fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil, by show 32 ≤ (BitVec.ofNat 64 0x200000).toNat; decide, (wsat_stk hz).1,
+    fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil, by show 48 ≤ (BitVec.ofNat 64 0x200000).toNat; decide, (wsat_stk hz).1,
     (wsat_stk hz).2, fun _ h => absurd h List.not_mem_nil⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn satS⟩,
     rfl, by show (0 + 4) * p.n ≤ 32 * Layout.nodeSlots; rw [nodeSlots_eq]; omega_using [hn],

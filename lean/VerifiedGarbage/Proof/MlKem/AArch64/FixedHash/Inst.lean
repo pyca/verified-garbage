@@ -26,7 +26,7 @@ open VG.Proof.Sha3.AArch64
 
 /-- The functions are emitted for `x2` and `v`: not for the baseline `x2`
 with the SHA-3 backend. -/
-def paired (x2 : X2Permutation) (v : Permutation) : Bool := x2.sha3 || !v.callee.pairedSha3
+def paired (x2 : X2Permutation) (v : Permutation) : Bool := x2.sha3 == .simd || !v.callee.pairedSha3
 
 /-- The tags and suffixes of the two variants, for `qualifiedName`. -/
 def parts (x2 : X2Permutation) (v : Permutation) : List (String × String) :=
@@ -42,9 +42,9 @@ def variants : List Pair :=
   (VG.Proof.Variants.KeccakX2.AArch64.variants.flatMap fun x2 =>
     VG.Proof.Variants.Keccak.AArch64.variants.map fun v => (x2, v)).filter fun xv => paired xv.1 xv.2
 
-/-- `variants`, over the single-state permutations Go runs, whose callers save no frame records. -/
+/-- `variants`, over the permutations Go runs, whose callers save no frame records. -/
 def variantsGo : List Pair :=
-  (VG.Proof.Variants.KeccakX2.AArch64.variants.flatMap fun x2 =>
+  (VG.Proof.Variants.KeccakX2.AArch64.variantsGo.flatMap fun x2 =>
     VG.Proof.Variants.Keccak.AArch64.variantsGo.map fun v => (x2, v)).filter fun xv => paired xv.1 xv.2
 
 end VG.Proof.MlKem.AArch64.FixedHash.Inst

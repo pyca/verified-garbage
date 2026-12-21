@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
@@ -34,20 +34,20 @@ theorem rate_frame {m m' : Mem} {p : Addr} {A : Spec.Sha3.State} {rs : List Regi
   rw [hf.readW hc hd (by decide)]
   exact h i hi
 
-def nextBlock (sha3 : Bool) : Prog isa := .seq (.block [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904])
+def nextBlock (sha3 : Impl.Sha3.AArch64.PairKernel) : Prog isa := .seq (.block [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904])
   (.seq (Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 1536)
     (.block (Impl.Sha3.AArch64.Neon.X2.squeeze 21 .x19 .x20 .x21 ++ Impl.MlKem.AArch64.Rej8.rejConsts)))
 
 /-- What a block writes, with the stack pointer at `sp`: the permutation's frame too. -/
 def nextWrites (p sp : Addr) : List Region :=
-  [pairR p,rateR21 (p+400),rateR21 (p+904),X2.callR (p+1536),⟨p+1408,8⟩,⟨sp - 32, 32⟩]
+  [pairR p,rateR21 (p+400),rateR21 (p+904),X2.callR (p+1536),⟨p+1408,8⟩,⟨sp - 48, 48⟩]
 
 def nextRegs : List Reg := X2.volatile++[.x20,.x21]
 
 theorem nextBlock_ok {s : State} {p : Addr} {A B : Spec.Sha3.State}
     (hp : s.gpr .x19=p) (hc : Covers [⟨p,2048⟩] s.wr) (pair : PairAt s.mem p A B)
-    (hsp : 32 ≤ s.sp.toNat) (hk : (⟨p,2048⟩ : Region).Disjoint ⟨s.sp - 32, 32⟩) :
-    WP isa (nextBlock sha3) s fun u => Keep nextRegs s u ∧ Frame [⟨p,2048⟩, ⟨s.sp - 32, 32⟩] s.mem u.mem ∧
+    (hsp : 48 ≤ s.sp.toNat) (hk : (⟨p,2048⟩ : Region).Disjoint ⟨s.sp - 48, 48⟩) :
+    WP isa (nextBlock sha3) s fun u => Keep nextRegs s u ∧ Frame [⟨p,2048⟩, ⟨s.sp - 48, 48⟩] s.mem u.mem ∧
       Frame (nextWrites p s.sp) s.mem u.mem ∧ u.gpr .x19=p ∧ PairAt u.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 u.mem (p+400) (Spec.Sha3.keccakF A) ∧ Rate21 u.mem (p+904) (Spec.Sha3.keccakF B) ∧
       Rej8.Constants u ∧ u.gpr .x16=u.syms "VG_MLKEM_REJ_SHUFFLE" := by
@@ -89,7 +89,7 @@ theorem nextBlock_ok {s : State} {p : Addr} {A B : Spec.Sha3.State}
   refine WP.mono hsq fun b ⟨hb,pb,ba,bb,fb,vb⟩ => ?_
   have kb : Keep blockRegs a b := ⟨hb.gpr,hb.rd,hb.wr,hb.sp,vb⟩
   have b19 : b.gpr .x19=p := (hb.gpr .x19 (by decide)).trans ((ha.get .x19).trans hp)
-  have fb' : Frame [⟨p,2048⟩, ⟨s.sp - 32, 32⟩] s.mem b.mem := by
+  have fb' : Frame [⟨p,2048⟩, ⟨s.sp - 48, 48⟩] s.mem b.mem := by
     rw [←ha.mem, ← ha.sp]
     exact fb.sub (by
       intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr

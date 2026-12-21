@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # SLH-DSA (SHAKE) on AArch64: signing without secret residue
 
-Signing's direct calls have at most 48 bytes of frames. The shared SHAKE
+Signing's direct calls have at most 64 bytes of frames. The shared SHAKE
 entry and its cleanup are proved in `Shared.lean`.
 What the cleanup
 needs of the code is evaluated by the kernel once for each parameter set and
@@ -71,18 +71,18 @@ theorem sign_fill {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : St
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 /-- What the kernel evaluates of signing, for each parameter set and Keccak:
-with `thash4` a hole of depth 2, its frames are at most 48 bytes deep, the
+with `thash4` a hole of depth 3, its frames are at most 64 bytes deep, the
 sponge functions', and it writes no PSTATE.DIT. -/
 theorem stub_ok {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set))) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set)))) 3 =
+      Nat.ble (Code.aarch64Depth2 3 0 (Impl.SlhDsa.AArch64.Shake.sign p (stubOf (fnsOf' p sha3 apple sfx set)))) 4 =
         true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;>
     exact ⟨by kernel_rfl, by kernel_rfl⟩
 
 theorem sign_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)) = true ∧
-      (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)).aarch64Depth ≤ 3 := by
+      (Impl.SlhDsa.AArch64.Shake.sign p (fnsOf p T set)).aarch64Depth ≤ 4 := by
   have h := stub_ok hp T.sha3 T.apple T.sfx set
   have ht := KeyGen.t4_side hp.shake T set
   rw [show fnsOf p T set = fnsOf' p T.sha3 T.apple T.sfx set from rfl, sign_fill hp]
@@ -103,7 +103,7 @@ theorem sign_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (s
 
 /-- `forsSign` over `T` has frames at most 32 bytes deep, its permutation's. -/
 theorem fors_depth {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.family p.n) (set : String) :
-    (Impl.SlhDsa.AArch64.Shake.forsCode p (fnsOf p T set)).aarch64Depth ≤ 2 := by
+    (Impl.SlhDsa.AArch64.Shake.forsCode p (fnsOf p T set)).aarch64Depth ≤ 3 := by
   have e : Impl.SlhDsa.AArch64.Shake.forsCode p (fnsOf p T set) =
       Impl.SlhDsa.AArch64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k (fnsOf p T set).t4name
         (fnsOf p T set).levelsName T.code := by
@@ -112,7 +112,7 @@ theorem fors_depth {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.famil
   exact Fors.fors_depth _ _ _ _ _ T.depth (Levels.levels_depth _ _ T.depth)
 
 theorem signOk (p : Params) :
-    ScrubAllOk (signContract p AArch64.abi 48) 48 ((signSig p).retBits AArch64.abi.ptrBits) :=
+    ScrubAllOk (signContract p AArch64.abi 64) 64 ((signSig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := signSig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with

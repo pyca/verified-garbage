@@ -73,7 +73,7 @@ end
 stack pointer. -/
 theorem tree_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3)
     {S SG : Addr} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {ix₁ ix₂ : Nat → Nat} {t₀₁ t₀₂ : State}
     (M₁ : MC p S SG t₀₁) (M₂ : MC p S SG t₀₂) (hix₁ : ∀ i < p.k, ix₁ i < 2 ^ p.a)
     (hix₂ : ∀ i < p.k, ix₂ i < 2 ^ p.a) (hsp : t₀₁.sp = t₀₂.sp) {tt : Nat} (htt : tt < p.k) :
@@ -119,7 +119,7 @@ theorem tree_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
 pointer: each at the same tree, the measure being the trees left. -/
 theorem trees_ct (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3)
     {S SG : Addr} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {ix₁ ix₂ : Nat → Nat} {t₀₁ t₀₂ : State}
     (M₁ : MC p S SG t₀₁) (M₂ : MC p S SG t₀₂) (hix₁ : ∀ i < p.k, ix₁ i < 2 ^ p.a)
     (hix₂ : ∀ i < p.k, ix₂ i < 2 ^ p.a) (hsp : t₀₁.sp = t₀₂.sp) (n : Nat) :

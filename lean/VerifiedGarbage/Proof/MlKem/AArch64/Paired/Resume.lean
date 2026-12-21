@@ -81,7 +81,7 @@ namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 /-- What a step writes, with the stack pointer at `sp`: the permutation's frame too. -/
-def stepWrites (p a b sp : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b,⟨sp - 32, 32⟩]
+def stepWrites (p a b sp : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b,⟨sp - 48, 48⟩]
 
 structure Context (p a b c : Addr) (s : State) : Prop where
   scratch : Covers [⟨p,2048⟩] s.wr
@@ -96,18 +96,18 @@ structure Context (p a b c : Addr) (s : State) : Prop where
   tableA : (Region.mk c 4096).Disjoint (polyRegion a)
   tableB : (Region.mk c 4096).Disjoint (polyRegion b)
   /-- The permutation's frame, below the stack pointer, apart from the rest. -/
-  sp32 : 32 ≤ s.sp.toNat
-  stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩
-  stkA : (polyRegion a).Disjoint ⟨s.sp - 32, 32⟩
-  stkB : (polyRegion b).Disjoint ⟨s.sp - 32, 32⟩
-  stkT : (Region.mk c 4096).Disjoint ⟨s.sp - 32, 32⟩
+  sp48 : 48 ≤ s.sp.toNat
+  stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩
+  stkA : (polyRegion a).Disjoint ⟨s.sp - 48, 48⟩
+  stkB : (polyRegion b).Disjoint ⟨s.sp - 48, 48⟩
+  stkT : (Region.mk c 4096).Disjoint ⟨s.sp - 48, 48⟩
 
 theorem Context.frame {s t : State} {p a b c : Addr} (h : Context p a b c s)
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.sp=s.sp) (hf : Frame (stepWrites p a b s.sp) s.mem t.mem) :
     Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch,by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB,h.farA,h.farB,h.apart,?_,by simpa only [hr,hw] using h.readable,
-    h.tableScratch,h.tableA,h.tableB,by rw [hs]; exact h.sp32,by rw [hs]; exact h.stkP,by rw [hs]; exact h.stkA,
+    h.tableScratch,h.tableA,h.tableB,by rw [hs]; exact h.sp48,by rw [hs]; exact h.stkP,by rw [hs]; exact h.stkA,
     by rw [hs]; exact h.stkB,by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
@@ -183,7 +183,7 @@ section
 /-! # Finalize both bounded matrix samples, retaining zero-filled failure outputs -/
 section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 theorem zeroBoth_ok {w16 : Bool} {s : State} {p a b c : Addr} {L M : List Zq}
@@ -228,11 +228,11 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem VG.Proof.Sha3
 open VG.Proof.Sha3.AArch64.Neon
 
-def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b,⟨sp - 32, 32⟩]
+def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b,⟨sp - 48, 48⟩]
 
 def resumeRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x29,.x20,.x21,.x22,.x23]
 

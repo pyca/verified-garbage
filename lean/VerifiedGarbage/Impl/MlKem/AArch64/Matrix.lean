@@ -42,7 +42,7 @@ def keepMatAt (L : KemLay) : Prog isa :=
 def keepMat (L : KemLay) : Prog isa := .seq (.block [.ldr .x .x3 .x27 (KG.DK L)]) (keepMatAt L)
 
 /-- `keyGen`, keeping `Â` after the key (`keepMat`) before the epilogue. -/
-def keyGenM (sha3 : Bool) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch64.Callee) (L : KemLay)
+def keyGenM (sha3 : Sha3.AArch64.PairKernel) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch64.Callee) (L : KemLay)
     (via : Bool := false) : Prog isa :=
   .seq (keyGenWith sha3 hash L (Kem16.kgTailWith c L [Kem16.dkTo10 L, .block (Kem16.kgFin L)]) via)
     (.seq (keepMat L) (.block (Kem16.kgEpi L)))
@@ -63,7 +63,7 @@ into the third state, one `x3` permutation of the three, and the first 128
 bytes of each of the pair's states to the buffer at `x4` and the one 168 bytes
 after it, `x19`, `x20` and `x21` kept in the pair's working space as its
 functions keep them. -/
-def jPrfBody (sha3 : Bool) (via : Bool := false) : Prog isa :=
+def jPrfBody (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
   seqs [.block (([.str .x .x19 .x0 1800, .str .x .x20 .x0 1808, .str .x .x21 .x0 1816,
         mov .x19 .x0, .addImm .x .x20 .x4 0, .addImm .x .x21 .x4 168] : List Instr) ++
       (List.range 25).flatMap (prfWordBy .x1 0 (mov .x9 .x2) .x19 (fun w => 0 + 16 * w)) ++
@@ -82,7 +82,7 @@ def jArgs (L : KemLay) (b : Nat) : List Instr :=
 
 /-- Block `b` of `z ‖ c` and `PRF₂(r, 2b)`, `PRF₂(r, 2b + 1)` into their
 buffers, by `jPrfBody`, one function for every block. -/
-def jPrf (sha3 : Bool) (L : KemLay) (b : Nat) (via : Bool := false) : Prog isa :=
+def jPrf (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (b : Nat) (via : Bool := false) : Prog isa :=
   .seq (.block (jArgs L b)) (.call "vg_mlkem_jprf2" (jPrfBody (via := via) sha3))
 
 /-- The rest of `J(z ‖ c)`, from block `j`, by the single-state permutation `c`. -/
@@ -96,7 +96,7 @@ which both ways share; then the flag after `Â` (from `dk`, in `x25`) into
 not: the PRF outputs the matrix's pairs compute in `decaps`, with `J(z ‖ c)`
 (`jPrf`, `jTopFrom`), `J(z ‖ c)` to `JB`, then `decaps`'s re-encryption,
 reading `Â` after the key, and selection. -/
-def decapsM (sha3 : Bool) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa)
+def decapsM (sha3 : Sha3.AArch64.PairKernel) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa)
     (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (via : Bool := false) : Prog isa :=
   let n := placed L (Hybrid.hashPairs (Kem16.jSrc L))
   .seq (FixedHashDecaps.deStartUsing hash L)

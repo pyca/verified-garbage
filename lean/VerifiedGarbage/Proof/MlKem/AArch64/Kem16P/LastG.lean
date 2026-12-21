@@ -25,7 +25,7 @@ that leaves the stream of entry `a`.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR wordAddr outAddr)
@@ -66,7 +66,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
     (ku : Keep startBRegs s u) (svu : Noise.Saved p s u.mem) (u19 : u.gpr .x19 = p)
     (ctx : SingleContext p out table u) (ht : u.syms "VG_MLKEM_REJ_SHUFFLE" = table)
     (stream : ∀ i < 504, u.mem ((p + 400) + BitVec.ofNat 64 i) = xofByte B i)
-    (seedEq : seedBytes u.mem seed a L.k = B) (hseedK : (Region.mk seed 32).Disjoint ⟨u.sp - 32, 32⟩) :
+    (seedEq : seedBytes u.mem seed a L.k = B) (hseedK : (Region.mk seed 32).Disjoint ⟨u.sp - 48, 48⟩) :
     WP isa (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts)
       (.seq (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)
        (.seq (.ite (.zero .x .x22) (Paired.fullSampleCode sha3 sb ss off a L.k w16) (.block []))
@@ -140,7 +140,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
           (by rw [kw.rd, kw.wr]; exact hin) ctw.scratch ctw.output
           hsep ctx.apart svw (by rw [syw, syv, ht]; exact ctw.artifact)
           (by rw [syw, syv, ht]; exact ctw.readable) (by rw [syw, syv, ht]; exact ctx.tableScratch)
-          (by rw [syw, syv, ht]; exact ctx.tableOut) ctw.sp32 ctw.stkP
+          (by rw [syw, syv, ht]; exact ctx.tableOut) ctw.sp48 ctw.stkP
           (by rw [syw, syv, ht]; exact ctw.stkT)) fun t ht' => ?_
       refine ⟨(kw.trans ht'.keep).mono (by decide), fuw.trans (by rw [← wsp]; exact ht'.frame), ht'.saved, ht'.ptr, ?_,
         ht'.reduced, ?_⟩
@@ -655,8 +655,8 @@ theorem lastG_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed out table s
     Bool.false_eq_true, ↓reduceIte]
   refine lastGStart_ok (sha3 := sha3) L hN hbo (by decide) (by decide) (by decide) h28 h26 hp hseed hin hsep hl hB
     fun u hu syu => ?_
-  have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
-    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+  have kk : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide)
   have fF : frame s.sp ∈ gStartW p st K B₀ s.sp := by simp [gStartW]
   obtain ctxu : SingleContext p out table u :=
     ⟨by rw [hu.keep.wr]; exact ctx.scratch, by rw [hu.keep.wr]; exact ctx.output, ctx.apart,

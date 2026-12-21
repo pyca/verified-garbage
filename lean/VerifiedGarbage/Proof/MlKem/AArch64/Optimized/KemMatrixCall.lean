@@ -27,10 +27,10 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Boundary
 /-! # Complete singleton matrix sampling and restoration of its caller -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Impl.MlKem.AArch64
 
-def lastCode (sha3 : Bool) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
+def lastCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k))
   (.seq (Impl.MlKem.AArch64.Paired.squeeze sha3)
    (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts)
@@ -72,7 +72,7 @@ theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a 
     (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table)
     (hstatus : s.gpr .x24=0 ∨ s.gpr .x24=1)
-    (hseedK : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hseedK : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (lastCode sha3 sb ss a k off w16) s (LastPostW w16 (seedBytes s.mem seed a k) p out s) := by
   have combined := WP.mono_syms (lastStart_ok (sha3 := sha3) (w16 := w16) (a := a) (k := k) (by omega_using [hss]) hsb h8 hoff hk hk256 hp hseed hout hin hsep ctx ht)
     (R := fun u => WP isa (.seq (.ite (.zero .x .x22) (fullSampleCode sha3 sb ss off a k w16) (.block []))
@@ -93,7 +93,7 @@ theorem lastCode_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a 
             (by rw [hu.keep.rd,hu.keep.wr]; exact hin) hu.context.scratch hu.context.output
             hsep ctx.apart hu.saved (by rw [sy,ht]; exact hu.context.artifact)
             (by rw [sy,ht]; exact hu.context.readable) (by rw [sy,ht]; exact ctx.tableScratch)
-            (by rw [sy,ht]; exact ctx.tableOut) hu.context.sp32 hu.context.stkP
+            (by rw [sy,ht]; exact ctx.tableOut) hu.context.sp48 hu.context.stkP
             (by rw [sy,ht]; exact hu.context.stkT)) fun t h => ?_
           have hf := h.frame
           rw [hu.keep.sp] at hf
@@ -131,7 +131,7 @@ section
 /-! # The complete paired matrix sampler -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 
 theorem pair_iff {w16 : Bool} (L : KemLay) (kg : Bool) (a : Nat) (s : State) (Q : State→Prop) :
@@ -251,10 +251,10 @@ def lastWrites (L : Layout) (s₀ : State) (e : Nat) : List Region :=
   Paired.fullWrites (sA L s₀ SS) (aP L s₀ e) s₀.sp
 
 /-- The permutation's frame is in the stack the function may use. -/
-theorem stk_sub (s₀ : State) : Region.Sub ⟨s₀.sp - 32, 32⟩ (below s₀.sp 48) :=
-  below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide)
+theorem stk_sub (s₀ : State) : Region.Sub ⟨s₀.sp - 48, 48⟩ (below s₀.sp 64) :=
+  below_sub (sp := s₀.sp) (a := 48) (b := 64) (by decide) (by decide)
 
-theorem safe_stk {s₀ : State} (hp : Pre P L s₀) : Safe P L s₀ ⟨s₀.sp - 32, 32⟩ :=
+theorem safe_stk {s₀ : State} (hp : Pre P L s₀) : Safe P L s₀ ⟨s₀.sp - 48, 48⟩ :=
   ⟨(safe_below hp).1.sub_right (stk_sub s₀), fun b hb => ((safe_below hp).2 b hb).sub_right (stk_sub s₀)⟩
 
 theorem pair_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
@@ -291,7 +291,7 @@ theorem pair_sub {s₀ : State} {e : Nat} (he : e+1<P.k*P.k) :
   · exact ⟨_,by simp,fun _ h => h⟩
   · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
   · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
-  · exact ⟨below s₀.sp 48,by simp,stk_sub s₀⟩
+  · exact ⟨below s₀.sp 64,by simp,stk_sub s₀⟩
 
 theorem last_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
     {o l : Nat} (hf : o+l≤SV P+48)
@@ -324,7 +324,7 @@ theorem last_sub {s₀ : State} {e : Nat} (he : e<P.k*P.k) :
   rcases hr with rfl|rfl|rfl
   · exact ⟨_,by simp,fun _ h => h⟩
   · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
-  · exact ⟨below s₀.sp 48,by simp,stk_sub s₀⟩
+  · exact ⟨below s₀.sp 64,by simp,stk_sub s₀⟩
 
 end VG.Proof.MlKem.AArch64.Kem
 
@@ -339,7 +339,7 @@ section
 /-! # Advance the encryption matrix invariant by pairs and the odd final entry -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Kem
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 variable {P : KemLay} {L : Layout}
@@ -410,7 +410,7 @@ end
 /-! # Instantiate paired matrix calls at encryption scratch addresses -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Kem
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Spec.MlKem
 open VG.Proof.MlKem
 variable {P : KemLay} {L : Layout}
@@ -419,11 +419,11 @@ structure MatrixTable (P : KemLay) (L : Layout) (s₀ s : State) : Prop where
  artifact : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE")
  readable : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr)
  apart : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ L.sc,P.scl⟩
- stk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s₀.sp - 32, 32⟩
+ stk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s₀.sp - 48, 48⟩
 
 theorem MatrixTable.frame {s₀ s t : State} {rs : List Region} (h : MatrixTable P L s₀ s)
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.syms=s.syms) (hf : Frame rs s.mem t.mem)
-    (sub : ∀r∈rs,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 32, 32⟩) : MatrixTable P L s₀ t := by
+    (sub : ∀r∈rs,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 48, 48⟩) : MatrixTable P L s₀ t := by
   refine ⟨?_,?_,?_,?_⟩
   · rw [hs]; exact h.artifact.frame hf (fun r hh => (sub r hh).elim (h.apart.sub_right ·) (h.stk.sub_right ·))
   · rw [hs,hr,hw]; exact h.readable
@@ -437,7 +437,7 @@ theorem scratch_sub {s₀ : State} (hp : Pre P L s₀) {o l : Nat} (hf : o+l≤S
   exact R.sub hh
 
 theorem pair_scratch {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k) :
-    ∀r∈pairWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 32, 32⟩ := by
+    ∀r∈pairWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 48, 48⟩ := by
   have hw := hp.wf
   intro r hr; simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
@@ -447,7 +447,7 @@ theorem pair_scratch {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*
   · exact .inr fun _ h => h
 
 theorem last_scratch {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k) :
-    ∀r∈lastWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 32, 32⟩ := by
+    ∀r∈lastWrites L s₀ e,Region.Sub r ⟨kA s₀ L.sc,P.scl⟩ ∨ Region.Sub r ⟨s₀.sp - 48, 48⟩ := by
   have hw := hp.wf
   intro r hr; simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -457,7 +457,7 @@ theorem last_scratch {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.
 
 /-- A buffer of `scratch` is apart from the permutation's frame. -/
 theorem scr_stk {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s) {o l : Nat} (hf : o+l≤SV P+48) :
-    (R (kA s₀) L.sc o l).Disjoint ⟨s.sp - 32, 32⟩ := by
+    (R (kA s₀) L.sc o l).Disjoint ⟨s.sp - 48, 48⟩ := by
   rw [h.sp]; exact (below_R hp hp.scb (hp.fs hf)).sub_right (stk_sub s₀)
 
 theorem pair_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
@@ -467,7 +467,7 @@ theorem pair_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.
   refine ⟨cov_s hp h (by lom),cov_s hp h (by lom),cov_s hp h (by lom),
     sdisj hp (by lom) (by lom) (by lom),sdisj hp (by lom) (by lom) (by lom),
     sdisj hp (by lom) (by lom) (by lom),tb.artifact,tb.readable,?_,?_,?_,
-    by rw [h.sp]; have := hp.sp48; omega,scr_stk hp h (by lom),scr_stk hp h (by lom),scr_stk hp h (by lom),
+    by rw [h.sp]; have := hp.sp64; omega,scr_stk hp h (by lom),scr_stk hp h (by lom),scr_stk hp h (by lom),
     by rw [h.sp]; exact tb.stk⟩ <;>
     exact tb.apart.sub_right (scratch_sub hp (by lom))
 
@@ -476,7 +476,7 @@ theorem singleton_context {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e
     Paired.SingleContext (sA L s₀ SS) (aP L s₀ e) (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
   have hw := hp.wf
   refine ⟨cov_s hp h (by lom),cov_s hp h (by lom),sdisj hp (by lom) (by lom) (by lom),
-    tb.artifact,tb.readable,?_,?_,by rw [h.sp]; have := hp.sp48; omega,scr_stk hp h (by lom),scr_stk hp h (by lom),
+    tb.artifact,tb.readable,?_,?_,by rw [h.sp]; have := hp.sp64; omega,scr_stk hp h (by lom),scr_stk hp h (by lom),
     by rw [h.sp]; exact tb.stk⟩ <;> exact tb.apart.sub_right (scratch_sub hp (by lom))
 
 theorem paired_step {w16 : Bool} {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : List Byte} {e : Nat}

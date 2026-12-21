@@ -26,11 +26,11 @@ vg_ed448_public_key_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #432
+	sub sp, sp, #448
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -39,10 +39,7 @@ vg_ed448_public_key_sha3:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #432
+	add sp, sp, #448
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -69,11 +66,11 @@ vg_ed448_public_key:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #432
+	sub sp, sp, #448
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -82,10 +79,7 @@ vg_ed448_public_key:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #432
+	add sp, sp, #448
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -112,11 +106,11 @@ vg_ed448_sign_cached_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #432
+	sub sp, sp, #448
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -125,10 +119,7 @@ vg_ed448_sign_cached_sha3:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #432
+	add sp, sp, #448
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -155,11 +146,11 @@ vg_ed448_sign_cached:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #432
+	sub sp, sp, #448
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -168,10 +159,7 @@ vg_ed448_sign_cached:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #432
+	add sp, sp, #448
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -198,11 +186,11 @@ vg_ed448_verify_sha3:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #432
+	sub sp, sp, #448
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -211,10 +199,7 @@ vg_ed448_verify_sha3:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #432
+	add sp, sp, #448
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -241,11 +226,11 @@ vg_ed448_verify:
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #432
+	sub sp, sp, #448
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #6, lsl #0
+	movz x10, #7, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -254,10 +239,7 @@ vg_ed448_verify:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #432
+	add sp, sp, #448
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

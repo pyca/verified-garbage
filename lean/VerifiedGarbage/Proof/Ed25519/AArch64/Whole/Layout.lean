@@ -198,11 +198,11 @@ theorem call_okF {E : Addr} {g : Reg → BitVec 64} {v : VReg → BitVec 128}
     WP isa (.call name c) t Q :=
   call_okK h hv (by omega_using [hd]) (by decide) hpre hcov hw hQ
 
-/-- The 48 bytes below the locals: the frame of a callee of depth 3. -/
-abbrev CK48 (E : Addr) : Region := below E 48
+/-- The 64 bytes below the locals: the frame of a callee of depth 4. -/
+abbrev CK64 (E : Addr) : Region := below E 64
 
-/-- A callee's 48-byte frame is below the locals. -/
-theorem ck48_frame {E : Addr} {d n : Nat} (h : d + n ≤ 304) : (CK48 E).Disjoint ⟨E + BitVec.ofNat 64 d, n⟩ :=
-  (Offset.below_disjoint E (m := 48) (l := 304) (by decide)).sub_right (Offset.sub_base _ h)
+/-- A callee's 64-byte frame is below the locals. -/
+theorem ck64_frame {E : Addr} {d n : Nat} (h : d + n ≤ 304) : (CK64 E).Disjoint ⟨E + BitVec.ofNat 64 d, n⟩ :=
+  (Offset.below_disjoint E (m := 64) (l := 304) (by decide)).sub_right (Offset.sub_base _ h)
 
 end VG.Proof.Ed25519.AArch64.Whole

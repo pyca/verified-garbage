@@ -160,7 +160,7 @@ theorem resume_call_ok (v : Proof.Sha3.AArch64.Permutation) {P : Sp} {σ s : Sta
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_using [])) (by omega_using []) (by omega_using []))
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_using [])) (by omega_using []) (by omega_using []))
     (disj_scr (.inr (by omega_using [])) (by omega_using []) (by omega_using []))
-    (by rw [he.sp]; exact hp.sp48) (by rw [stk,he.sp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_using [])))
+    (by rw [he.sp]; exact hp.sp64) (by rw [stk,he.sp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_using [])))
     (by rw [stk,he.sp]; exact stk_scr' hp (by omega_using [])) (by rw [stk,he.sp]; exact stk_scr' hp (by omega_using []))
     (cov_rd cw) cw fun u hk hout _ _ => ?_
   refine ⟨he.call hp hk ?_,hs.keep hk.frame ?_,stored_frame hc hk.frame ?_,hout.trans hn⟩
@@ -610,19 +610,19 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Sample
 
 variable (v : Proof.Sha3.AArch64.Permutation)
 
-theorem sponge_depth (rate len : Nat) : (spongeWith v.callee rate len).aarch64Depth ≤ 3 := by
+theorem sponge_depth (rate len : Nat) : (spongeWith v.callee rate len).aarch64Depth ≤ 4 := by
   simp only [spongeWith, Code.aarch64Depth, Nat.max_le, v.absorb_depth, v.pad_depth, v.squeeze_depth,
     Nat.zero_le, and_self]
 
-theorem rejNTT_depth : (rejNTTWith v.callee).aarch64Depth ≤ 4 := by
-  have h : (rejNTTMain v.callee).aarch64Depth ≤ 3 := by
+theorem rejNTT_depth : (rejNTTWith v.callee).aarch64Depth ≤ 5 := by
+  have h : (rejNTTMain v.callee).aarch64Depth ≤ 4 := by
     simp only [rejNTTMain, zeroPoly, rnLoop, rnBody, Code.aarch64Depth, Nat.max_le, sponge_depth v,
       Nat.zero_le, and_self]
   rw [rejNTTWith, Proof.Sha3.AArch64.depth_link]
   split <;> omega
 
-theorem expandMask_depth : (expandMaskWith v.callee).aarch64Depth ≤ 4 := by
-  have h : (expandMaskMain v.callee).aarch64Depth ≤ 3 := by
+theorem expandMask_depth : (expandMaskWith v.callee).aarch64Depth ≤ 5 := by
+  have h : (expandMaskMain v.callee).aarch64Depth ≤ 4 := by
     simp only [expandMaskMain, expandMaskTailWith, emLoop, Code.aarch64Depth, Nat.max_le, sponge_depth v,
       Nat.zero_le, and_self]
   rw [expandMaskWith, Proof.Sha3.AArch64.depth_link]
@@ -868,7 +868,7 @@ open VG.Spec.MlDsa (H)
 open VG.Spec.Sha3 (bytesAt)
 
 theorem main_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.main v.callee)
-    (Proof.MlDsa.sampleInBallContract AArch64.abi 48) :=
+    (Proof.MlDsa.sampleInBallContract AArch64.abi 64) :=
   Verified.of_correct (correctWith v) (ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
         AArch64.abi, AArch64.argRegs]
@@ -899,14 +899,14 @@ theorem main_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.ta
         AArch64.abi, AArch64.argRegs] [sbSat] using sbSat }
 
 theorem sampleInBall_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Optimized.Ball.codeWith v.callee)
-    (Proof.MlDsa.sampleInBallContract AArch64.abi 64) :=
+    (Proof.MlDsa.sampleInBallContract AArch64.abi 80) :=
   Proof.Sha3.AArch64.Verified.linkL .abi (sampleInBall_local _) (by decide) _ (main_verified v)
     (by sig_implies_sat [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK,
       AArch64.abi, AArch64.argRegs] [sbSat] using sbSat)
 
 open VG.Impl.MlDsa.AArch64.Optimized.Ball
 
-theorem main_depth (v : Proof.Sha3.AArch64.Permutation) : (main v.callee).aarch64Depth≤3 := by
+theorem main_depth (v : Proof.Sha3.AArch64.Permutation) : (main v.callee).aarch64Depth≤4 := by
   simp only [main,zeroWide,first,second,next,loop,earlyBody,Impl.MlDsa.AArch64.Sample.bTry,
     Code.aarch64Depth,Nat.max_le,sponge_depth v,v.squeeze_depth,Nat.zero_le,and_self]
 
@@ -916,7 +916,7 @@ theorem main_noDit (v : Proof.Sha3.AArch64.Permutation) :
     Code.all,sponge_noDit v,v.squeeze_noDit,Bool.true_and]
   decide
 
-theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth ≤ 4 := by
+theorem codeWith_depth (v : Proof.Sha3.AArch64.Permutation) : (codeWith v.callee).aarch64Depth ≤ 5 := by
   have := main_depth v
   rw [codeWith, Proof.Sha3.AArch64.depth_link]
   split <;> omega

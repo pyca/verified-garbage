@@ -108,7 +108,7 @@ def verifySat (p : Params) : State where
   wr := [⟨0x100000000, scratchWords * 8⟩]
 
 theorem verifySat_pre {p : Params} (hz : Sz p) :
-    (Spec.SlhDsa.verifyContract p AArch64.abi 48).pre (verifySat p) := by
+    (Spec.SlhDsa.verifyContract p AArch64.abi 64).pre (verifySat p) := by
   have hn := hz.n32
   have hpk : p.pkLen ≤ 64 := by simp only [Params.pkLen]; omega
   sig_pre [Spec.SlhDsa.verifyContract, Spec.SlhDsa.verifySig, AArch64.abi, VG.AArch64.argRegs, verifySat]
@@ -151,7 +151,7 @@ structure VPub (p : Params) (σ₁ σ₂ : State) : Prop where
   sig : bytesAt σ₁.mem (σ₁.gpr .x5) (σ₁.gpr .x6).toNat = bytesAt σ₂.mem (σ₁.gpr .x5) (σ₁.gpr .x6).toNat
 
 theorem vpub_of {p : Params} {s₁ s₂ : State}
-    (h : (Spec.SlhDsa.verifyContract p AArch64.abi 48).pub s₁ s₂) : VPub p s₁ s₂ := by
+    (h : (Spec.SlhDsa.verifyContract p AArch64.abi 64).pub s₁ s₂) : VPub p s₁ s₂ := by
   sig_pub [Spec.SlhDsa.verifyContract, Spec.SlhDsa.verifySig, AArch64.abi, VG.AArch64.argRegs] at h
   obtain ⟨hsp, elk, h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
   have e := vleak_inj elk

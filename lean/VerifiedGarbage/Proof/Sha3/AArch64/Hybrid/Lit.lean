@@ -15,8 +15,8 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 @[expose] public section
 
 namespace VG.Impl.Sha3.AArch64.Hybrid.X3
-materialize_code scalar
 materialize_code vector
-materialize_code baseline := code false
-materialize_code sha3 := code true
+materialize_code baseline := code .general
+materialize_code sha3 := code .simd
+materialize_code baselineGo := code .generalGo
 end VG.Impl.Sha3.AArch64.Hybrid.X3

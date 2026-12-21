@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.Pair
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Noise
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
@@ -32,11 +32,11 @@ theorem squeezePair_ok {s : State} {p a b w : Addr} {rp ra rb : Reg} {A B : Spec
     (hd : (rateR a).Disjoint (rateR b))
     (hpa : (pairR p).Disjoint (rateR a)) (hpb : (pairR p).Disjoint (rateR b))
     (hpw : (pairR p).Disjoint (X2.callR w)) (hcov : Covers [pairR p, X2.callR w] s.wr)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩) (hwk : (X2.callR w).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩) (hwk : (X2.callR w).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa ((.seq (Impl.Sha3.AArch64.Neon.X2.call sha3 rp .x19 1536) (.block (Impl.Sha3.AArch64.Neon.X2.squeeze 16 rp ra rb)))) s fun t =>
       RegKeep blockRegs s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate128 t.mem a (Spec.Sha3.keccakF A) ∧ Rate128 t.mem b (Spec.Sha3.keccakF B) ∧
-      Frame [pairR p,rateR a,rateR b,X2.callR w,⟨s.sp - 32, 32⟩] s.mem t.mem ∧
+      Frame [pairR p,rateR a,rateR b,X2.callR w,⟨s.sp - 48, 48⟩] s.mem t.mem ∧
       (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) := by
   refine WP.seq (WP.mono (X2.callAny_ok sha3 (by decide) (by decide) hp1 (by decide) (by decide)
     hp hw hpw hsp hpk hwk hpair hcov) fun t ⟨hkt,hvcs,hf,hpt⟩ => ?_)

@@ -128,7 +128,7 @@ theorem scr_big {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) 
   rcases hp with rfl | rfl | rfl <;> decide
 
 theorem pkTr_ok (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
-    {S : Nat} (h48 : 48 ≤ S) (hS : S < 2 ^ 64) {σ : State} (hpre : (Spec.MlDsa.pkTrContract p AArch64.abi S).pre σ) :
+    {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {σ : State} (hpre : (Spec.MlDsa.pkTrContract p AArch64.abi S).pre σ) :
     WP isa (pkTrWith v.callee p) σ fun s' => abiPreserved σ s' ∧
       bytesAt s'.mem (σ.gpr .x1) 64 = Spec.MlDsa.pkTr (bytesAt σ.mem (σ.gpr .x0) p.pkLen) := by
   have hpre' := hpre
@@ -150,7 +150,7 @@ theorem pkTr_ok (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : p = mlDs
       exact inRegions_sub hscr (by omega_using [hbig, hk]) (by omega_using [hsm])
   refine WP.seq (WP.mono (KeyGen.pro_ok hin) fun s ⟨ht, _, hf⟩ => ?_)
   have L := trLay hp hpre o ht e3 e2
-  refine WP.seq (WP.mono (shake_ok (keccak := v) h48 hS L (by simp) (hchk hp)) fun s' ⟨hP, _, ho⟩ => ?_)
+  refine WP.seq (WP.mono (shake_ok (keccak := v) hstk hS L (by simp) (hchk hp)) fun s' ⟨hP, _, ho⟩ => ?_)
   have ht' := ht.step L hP (keepSv hp)
   have hin' : InRegions (s'.rd ++ s'.wr) (σ₁.gpr .x3 + BitVec.ofNat 64 Impl.MlDsa.AArch64.KeyGen.SV) 48 := by
     obtain ⟨r, hr, hc⟩ := inRegions_sub (off := Impl.MlDsa.AArch64.KeyGen.SV) (l := 48) hscr (by omega_using [hbig]) (by omega_using [hsm])
@@ -185,7 +185,7 @@ def pkTrSat (p : Params) : State where
   rd := [⟨0x1000, p.pkLen⟩]
   wr := [⟨0x4000, 64⟩, ⟨0x10000, scratchWords p * 8⟩]
 
-theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {W : Nat} (hW : W ≤ 64) :
+theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {W : Nat} (hW : W ≤ 80) :
     (Spec.MlDsa.pkTrContract p AArch64.abi W).pre (pkTrSat p) := by
   refine FrameAbi.abi.preMono (Nat.le_of_ble_eq_true rfl) hW ?_
   rcases hp with rfl | rfl | rfl
@@ -195,7 +195,7 @@ theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa
 
 theorem pkTr_verified (v : Proof.Sha3.AArch64.Permutation) (p : Params)
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    Verified AArch64.target (pkTrWith v.callee p) (Spec.MlDsa.pkTrContract p AArch64.abi 48) := by
+    Verified AArch64.target (pkTrWith v.callee p) (Spec.MlDsa.pkTrContract p AArch64.abi 64) := by
   obtain ⟨hint, hh⟩ := pkTr_taint v.callee v.callerSums p hp
   refine ⟨fun σ hσ => ?_, RelCT.constantTime (VectorTaint.relRegs [.x0, .x1, .x2] (fun x y ⟨_, _, h⟩ => ?_) hh),
     ⟨pkTrSat p, pkTrSat_pre hp (by decide)⟩⟩

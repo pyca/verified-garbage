@@ -18,4 +18,10 @@ emitted with each (the registration files that import this), and its
 dispatcher tries them in this order. -/
 def variants := [sha3, scalar]
 
+/-- `scalar`, for Go's functions. -/
+def scalarGo : Proof.Sha3.AArch64.X2Permutation := Proof.Variants.KeccakX2.AArch64.Scalar.variantGo
+
+/-- `variants`, for Go's functions. -/
+def variantsGo := [sha3, scalarGo]
+
 end VG.Proof.Variants.KeccakX2.AArch64

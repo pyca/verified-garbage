@@ -51,12 +51,13 @@ def backend : Permutation where
   scrub := by lit_decide
   blocksScrub := by intro _ _ h; cases h; lit_decide
   ok := fun s h => permute_ok s h
-  depth := by lit_decide
+  depthOf := by lit_decide
   plain := by lit_decide
+  notLeaf := by lit_decide
   noDit := by lit_decide
   callerSums := callerSums
   blocksOk := by intro _ _ h s hp; cases h; exact absorbBlocks_ok s hp
-  blocksDepth := by intro _ _ h; cases h; lit_decide
+  blocksDepthOf := by intro _ _ h; cases h; lit_decide
   blocksNoDit := by intro _ _ h; cases h; lit_decide
   absorbTaint := by sponge_taint_decide Sums
   padTaint := by sponge_taint_decide Sums
@@ -103,6 +104,8 @@ theorem callerSumsGo : Taint.AllOk VectorTaint.taint (Callers.sums Impl.Sha3.AAr
 def backendGo : Permutation :=
   { backend with
     callee := Impl.Sha3.AArch64.Sha3.Vector.callee.forGo
+    depthOf := by lit_decide
+    blocksDepthOf := by intro _ _ h; cases h; lit_decide
     callerSums := callerSumsGo
     absorbTaint := by sponge_taint_decide SumsGo
     padTaint := by sponge_taint_decide SumsGo

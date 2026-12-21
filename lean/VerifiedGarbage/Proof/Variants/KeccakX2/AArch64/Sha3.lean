@@ -15,11 +15,11 @@ The variant `VG.Variants.KeccakX2.AArch64.Sha3.variant`
 namespace VG.Proof.Variants.KeccakX2.AArch64.Sha3
 
 def variant : Proof.Sha3.AArch64.X2Permutation where
-  sha3 := true
+  sha3 := .simd
   suffix := "_sha3"
   features := ["sha3"]
-  code := Impl.Sha3.AArch64.Neon.X2.code true
+  code := Impl.Sha3.AArch64.Neon.X2.code .simd
   code_eq := rfl
-  verified := Proof.Sha3.AArch64.Neon.X2.verified true
+  verified := Proof.Sha3.AArch64.Neon.X2.verified .simd
 
 end VG.Proof.Variants.KeccakX2.AArch64.Sha3

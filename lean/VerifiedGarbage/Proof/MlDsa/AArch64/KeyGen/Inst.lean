@@ -160,7 +160,7 @@ variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen
 
-theorem prims_okWith : PrimsOk (primsWith keccak.callee) 64 where
+theorem prims_okWith : PrimsOk (primsWith keccak.callee) 80 where
   room := by decide
   sl := by decide
   ntt := by

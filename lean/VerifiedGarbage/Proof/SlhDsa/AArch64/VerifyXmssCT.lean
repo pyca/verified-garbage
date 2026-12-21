@@ -803,10 +803,10 @@ theorem xmssPk_correct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ 
   obtain ⟨t, s', e, abi, post⟩ := xmssPk_wp hz T ht ht1 (by omega) (by omega) h
   exact ⟨t, s', e, abi, post⟩
 
-theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 2)
-    (h1 : f.t1.aarch64Depth ≤ 2) :
-    (Impl.SlhDsa.AArch64.Verify.xmssPk p f).aarch64Depth ≤ 2 := by
-  have hs : (Impl.SlhDsa.AArch64.Verify.stepHash p f).aarch64Depth ≤ 2 := by
+theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 3)
+    (h1 : f.t1.aarch64Depth ≤ 3) :
+    (Impl.SlhDsa.AArch64.Verify.xmssPk p f).aarch64Depth ≤ 3 := by
+  have hs : (Impl.SlhDsa.AArch64.Verify.stepHash p f).aarch64Depth ≤ 3 := by
     simp only [Impl.SlhDsa.AArch64.Verify.stepHash]
     simp [Impl.SlhDsa.AArch64.thashCall, Code.aarch64Depth, Nat.max_le, h, h1]
   simp only [Impl.SlhDsa.AArch64.Verify.xmssPk, Impl.SlhDsa.AArch64.Verify.chainGroup,
@@ -837,7 +837,7 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
   have eG : xSig.toNat = 0x200000 := rfl
   refine ⟨⟨rfl, rfl, by show xS.toNat + scratchLen ≤ 2 ^ 64; rw [eS]; decide,
     by show xS.toNat + 0 ≤ 2 ^ 64; rw [eS]; decide, fun x h _ => by simp [Region.Contains] at h,
-    fun r hr => ?_, fun r hr => ?_, by show 32 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
+    fun r hr => ?_, fun r hr => ?_, by show 48 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
     fun x _ h => by simp [Region.Contains] at h, fun r hr => ?_⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hz.n32 xS⟩, by
       show (0 : BitVec 64).toNat < 2 ^ p.hp; exact Nat.two_pow_pos _⟩
@@ -847,15 +847,15 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
     exact (Offset.disjoint_of_le (r₁ := ⟨xS, scratchLen⟩) (r₂ := ⟨xSig, p.xmssSigLen⟩)
       (by show xS.toNat + scratchLen ≤ xSig.toNat; rw [eS, eG]; decide)
       (by show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega)).symm
-  · have e : (below (xmssPkSat p).sp t4Stack).base.toNat = 0x400000 - 32 := by
-      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 32).toNat = _; decide
+  · have e : (below (xmssPkSat p).sp t4Stack).base.toNat = 0x400000 - 48 := by
+      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 48).toNat = _; decide
     exact (Offset.disjoint_of_le (r₁ := ⟨xS, scratchLen⟩) (by show xS.toNat + 65536 ≤ _; rw [eS, e]; decide)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm
   · simp only [List.mem_singleton] at hr; subst hr
-    have e : (below (xmssPkSat p).sp t4Stack).base.toNat = 0x400000 - 32 := by
-      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 32).toNat = _; decide
+    have e : (below (xmssPkSat p).sp t4Stack).base.toNat = 0x400000 - 48 := by
+      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 48).toNat = _; decide
     exact (Offset.disjoint_of_le (r₁ := ⟨xSig, p.xmssSigLen⟩) (by show xSig.toNat + p.xmssSigLen ≤ _; rw [eG, e]; omega)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm
 
 /-- `xmssPk` meets `xmssPkContract`, for the six SHAKE parameter sets and
 every implementation of `thash4`. -/
@@ -875,7 +875,7 @@ theorem xmssPkcall_ok (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
       (xmssPkContract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (.call fn (Impl.SlhDsa.AArch64.Verify.xmssPk p f)) s Q :=
-  Proof.Sha3.AArch64.callVD (xmssPk_correct hz hh T ht ht1) hpre hc hw (D := 32)
+  Proof.Sha3.AArch64.callVD (xmssPk_correct hz hh T ht ht1) hpre hc hw (D := 48)
     (Nat.mul_le_mul_left 16 (xmssPk_depth p f (by rw [ht]; exact T.depth) (by rw [ht1]; exact T.t1_depth))) (by decide) hQ
 
 end VG.Proof.SlhDsa.AArch64.XmssPk

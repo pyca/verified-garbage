@@ -36,9 +36,9 @@ structure Kept (rs : List Region) (s s' : State) : Prop where
   frame : Frame rs s.mem s'.mem
   vcs : ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
 
-/-- The 48 bytes below the stack pointer that a call of the sponge uses: where it saves `x30`,
+/-- The 64 bytes below the stack pointer that a call of the sponge uses: where it saves `x30`,
 and the permutation's frame below. -/
-abbrev stk (s : State) : Region := ⟨s.sp - 48, 48⟩
+abbrev stk (s : State) : Region := ⟨s.sp - 64, 64⟩
 
 theorem frame3 {a b c : Region} {m m' : Mem} (h : Frame ([a, b] ++ [c]) m m') : Frame [a, b, c] m m' := h
 
@@ -54,12 +54,12 @@ theorem absorb_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st dt 
     (h3 : s.gpr .x3 = dt) (h4 : (s.gpr .x4).toNat = len) (h5 : s.gpr .x5 = sc)
     (hr : rate ∈ rates) (hp : pos < rate)
     (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩) (d₂ : Region.Disjoint ⟨dt, len⟩ ⟨st, 200⟩)
-    (d₃ : Region.Disjoint ⟨dt, len⟩ ⟨sc, 640⟩) (hsp : 48 ≤ s.sp.toNat)
+    (d₃ : Region.Disjoint ⟨dt, len⟩ ⟨sc, 640⟩) (hsp : 64 ≤ s.sp.toNat)
     (k₁ : (stk s).Disjoint ⟨st, 200⟩) (k₂ : (stk s).Disjoint ⟨dt, len⟩)
     (k₃ : (stk s).Disjoint ⟨sc, 640⟩)
     (hc : Covers [⟨dt, len⟩, ⟨st, 200⟩, ⟨sc, 640⟩] (s.rd ++ s.wr))
     (hw : Covers [⟨st, 200⟩, ⟨sc, 640⟩] s.wr) {Q : State → Prop}
-    (hQ : ∀ s', Kept [⟨st, 200⟩, ⟨sc, 640⟩, below s.sp 48] s s' →
+    (hQ : ∀ s', Kept [⟨st, 200⟩, ⟨sc, 640⟩, below s.sp 64] s s' →
       (∀ msg, Repr s.mem st rate msg → pos = msg.length % rate →
         Repr s'.mem st rate (msg ++ bytesAt s.mem dt len)) →
       (s'.gpr .x0).toNat = (pos + len) % rate → Q s') :
@@ -71,7 +71,7 @@ theorem absorb_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st dt 
   have c4 : (s.callEntry.gpr .x4).toNat = len := by rw [gpr_entry s]; exact h4
   have c5 : s.callEntry.gpr .x5 = sc := (gpr_entry s).trans h5
   refine Proof.Sha3.AArch64.callFVle (k := Proof.Sha3.absorbAArch64) (Proof.Sha3.AArch64.Stream.Absorb.absorb_correct v)
-    (rd := [⟨dt, len⟩]) (wr := [⟨st, 200⟩, ⟨sc, 640⟩]) (D := 48) ?_ hc hw ?_ (by have := v.absorb_depth; omega)
+    (rd := [⟨dt, len⟩]) (wr := [⟨st, 200⟩, ⟨sc, 640⟩]) (D := 64) ?_ hc hw ?_ (by have := v.absorb_depth; omega)
   · simp only [Proof.Sha3.absorbAArch64, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, State.withRegions_sp, State.callEntry_sp, c0, c1, c2, c3, c4, c5]
     exact ⟨trivial, trivial, d₁, d₂, d₃, hsp, k₁, k₂, k₃, hr, hp⟩
@@ -84,11 +84,11 @@ theorem absorb_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st dt 
 theorem pad_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st sc : Addr} {rate pos : Nat}
     (h0 : s.gpr .x0 = st) (h1 : (s.gpr .x1).toNat = rate) (h2 : (s.gpr .x2).toNat = pos)
     (h4 : s.gpr .x4 = sc) (hr : rate ∈ rates) (hp : pos < rate)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩) (hsp : 48 ≤ s.sp.toNat)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩) (hsp : 64 ≤ s.sp.toNat)
     (k₁ : (stk s).Disjoint ⟨st, 200⟩) (k₃ : (stk s).Disjoint ⟨sc, 640⟩)
     (hc : Covers [⟨st, 200⟩, ⟨sc, 640⟩] (s.rd ++ s.wr))
     (hw : Covers [⟨st, 200⟩, ⟨sc, 640⟩] s.wr) {Q : State → Prop}
-    (hQ : ∀ s', Kept [⟨st, 200⟩, ⟨sc, 640⟩, below s.sp 48] s s' →
+    (hQ : ∀ s', Kept [⟨st, 200⟩, ⟨sc, 640⟩, below s.sp 64] s s' →
       (∀ msg, Repr s.mem st rate msg → pos = msg.length % rate →
         stateAt s'.mem st = absorb rate (pad rate ((s.gpr .x3).setWidth 8) msg)) → Q s') :
     WP isa (.call ("vg_keccak_pad_scratch" ++ v.callee.suffix) (Impl.Sha3.AArch64.Stream.padWith v.callee)) s Q := by
@@ -98,7 +98,7 @@ theorem pad_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st sc : A
   have c3 : s.callEntry.gpr .x3 = s.gpr .x3 := gpr_entry s
   have c4 : s.callEntry.gpr .x4 = sc := (gpr_entry s).trans h4
   refine Proof.Sha3.AArch64.callFVle (k := Proof.Sha3.padAArch64) (Proof.Sha3.AArch64.Stream.Pad.pad_correct v)
-    (rd := []) (wr := [⟨st, 200⟩, ⟨sc, 640⟩]) (D := 48) ?_ hc hw ?_ (by have := v.pad_depth; omega)
+    (rd := []) (wr := [⟨st, 200⟩, ⟨sc, 640⟩]) (D := 64) ?_ hc hw ?_ (by have := v.pad_depth; omega)
   · simp only [Proof.Sha3.padAArch64, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, State.withRegions_sp, State.callEntry_sp, c0, c1, c2, c4]
     exact ⟨trivial, trivial, d₁, hsp, k₁, k₃, hr, hp⟩
@@ -113,12 +113,12 @@ theorem squeeze_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st ou
     (h3 : s.gpr .x3 = out) (h4 : (s.gpr .x4).toNat = len) (h5 : s.gpr .x5 = sc)
     (hr : rate ∈ rates) (hp : pos ≤ rate)
     (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨out, len⟩) (d₂ : Region.Disjoint ⟨st, 200⟩ ⟨sc, 640⟩)
-    (d₃ : Region.Disjoint ⟨out, len⟩ ⟨sc, 640⟩) (hsp : 48 ≤ s.sp.toNat)
+    (d₃ : Region.Disjoint ⟨out, len⟩ ⟨sc, 640⟩) (hsp : 64 ≤ s.sp.toNat)
     (k₁ : (stk s).Disjoint ⟨st, 200⟩) (k₂ : (stk s).Disjoint ⟨out, len⟩)
     (k₃ : (stk s).Disjoint ⟨sc, 640⟩)
     (hc : Covers [⟨st, 200⟩, ⟨out, len⟩, ⟨sc, 640⟩] (s.rd ++ s.wr))
     (hw : Covers [⟨st, 200⟩, ⟨out, len⟩, ⟨sc, 640⟩] s.wr) {Q : State → Prop}
-    (hQ : ∀ s', Kept [⟨st, 200⟩, ⟨out, len⟩, ⟨sc, 640⟩, below s.sp 48] s s' →
+    (hQ : ∀ s', Kept [⟨st, 200⟩, ⟨out, len⟩, ⟨sc, 640⟩, below s.sp 64] s s' →
       bytesAt s'.mem out len = squeezeFrom rate (stateAt s.mem st) pos len →
       (s'.gpr .x0).toNat ≤ rate →
       (∀ d, squeezeFrom rate (stateAt s'.mem st) (s'.gpr .x0).toNat d =
@@ -131,7 +131,7 @@ theorem squeeze_callWith (v : Proof.Sha3.AArch64.Permutation) {s : State} {st ou
   have c4 : (s.callEntry.gpr .x4).toNat = len := by rw [gpr_entry s]; exact h4
   have c5 : s.callEntry.gpr .x5 = sc := (gpr_entry s).trans h5
   refine Proof.Sha3.AArch64.callFVle (k := Proof.Sha3.squeezeAArch64) (Proof.Sha3.AArch64.Stream.Squeeze.squeeze_correct v)
-    (rd := []) (wr := [⟨st, 200⟩, ⟨out, len⟩, ⟨sc, 640⟩]) (D := 48) ?_ hc hw ?_
+    (rd := []) (wr := [⟨st, 200⟩, ⟨out, len⟩, ⟨sc, 640⟩]) (D := 64) ?_ hc hw ?_
     (by have := v.squeeze_depth; omega)
   · simp only [Proof.Sha3.squeezeAArch64, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, State.withRegions_sp, State.callEntry_sp, c0, c1, c2, c3, c4, c5]

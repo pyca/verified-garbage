@@ -66,7 +66,7 @@ theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple tw
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
 theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
-    (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two).aarch64Depth ≤ 2 := by
+    (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two).aarch64Depth ≤ 3 := by
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
 theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
@@ -80,22 +80,22 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
     Thash4Impl .shake n where
   sfx := if apple then "_sha3_apple" else v.suffix
   apple := apple
-  sha3 := v.sha3
-  code := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple
+  sha3 := v.sha3 == .simd
+  code := Impl.SlhDsa.AArch64.Thash4.thash4 n (v.sha3 == .simd) apple
   code_eq _ := rfl
-  verified := thash4_verified n hn v.sha3 apple
-  side := thash4_side n hn v.sha3 apple false
-  depth := thash4_depth n hn v.sha3 apple false
-  plain := thash4_plain n hn v.sha3 apple false
-  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n v.sha3 apple true
+  verified := thash4_verified n hn (v.sha3 == .simd) apple
+  side := thash4_side n hn (v.sha3 == .simd) apple false
+  depth := thash4_depth n hn (v.sha3 == .simd) apple false
+  plain := thash4_plain n hn (v.sha3 == .simd) apple false
+  t1 := Impl.SlhDsa.AArch64.Thash4.thash4 n (v.sha3 == .simd) apple true
   t1_eq _ := rfl
-  pair_verified := verifiedAt (thash2_verified n hn v.sha3 apple) _
+  pair_verified := verifiedAt (thash2_verified n hn (v.sha3 == .simd) apple) _
   t1_verified := by
-    have h := thash2_verified n hn v.sha3 apple
+    have h := thash2_verified n hn (v.sha3 == .simd) apple
     exact ⟨fun s hs => (h.1 s hs).imp fun _ ⟨s', e, a, ho, hf⟩ =>
       ⟨s', e, a, fun ht => ho ht 0 (by decide), hf⟩, h.2.1, h.2.2⟩
-  t1_side := thash4_side n hn v.sha3 apple true
-  t1_depth := thash4_depth n hn v.sha3 apple true
-  t1_plain := thash4_plain n hn v.sha3 apple true
+  t1_side := thash4_side n hn (v.sha3 == .simd) apple true
+  t1_depth := thash4_depth n hn (v.sha3 == .simd) apple true
+  t1_plain := thash4_plain n hn (v.sha3 == .simd) apple true
 
 end VG.Proof.SlhDsa.AArch64

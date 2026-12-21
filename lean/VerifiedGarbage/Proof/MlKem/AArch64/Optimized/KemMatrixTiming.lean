@@ -44,7 +44,7 @@ section
 /-! # Complete singleton stream and vector parser entry for relational timing -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem
 
 structure LastInput (sb ss off : Nat) (p seed out table : Addr) (s : State) : Prop where
@@ -55,9 +55,9 @@ structure LastInput (sb ss off : Nat) (p seed out table : Addr) (s : State) : Pr
  separate : (Region.mk seed 32).Disjoint ⟨p,2048⟩
  context : SingleContext p out table s
  symbol : s.syms "VG_MLKEM_REJ_SHUFFLE"=table
- seedK : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩
+ seedK : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩
 
-def fullPrefix (sha3 : Bool) (sb ss off a k : Nat) : Prog isa :=
+def fullPrefix (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss off a k : Nat) : Prog isa :=
  .seq (.seq (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k))
    (.loop (singleBody sha3) (.nonzero .x .x22))) (.block (fullPrep off))
 def fullPrefixRegs : List Reg := fullStartRegs++prepRegs
@@ -74,7 +74,7 @@ theorem fullPrefix_ok {w16 : Bool} {s initial : State} {p seed out table : Addr}
     (h : LastInput sb ss off p seed out table s) (hp : s.gpr .x19=p)
     (sv : Noise.Saved p initial s.mem) :
     WP isa (fullPrefix sha3 sb ss off a k) s (FullPrefixPostW w16 (xofByte (seedBytes s.mem seed a k)) p out s) := by
-  refine WP.seq (WP.mono_syms (fullStart_ok (sha3 := sha3) (a:=a) (k:=k) hss hsb h8 hp h.ptr h.seedPtr h.readable h.context.scratch h.separate sv h.context.sp32 h.context.stkP)
+  refine WP.seq (WP.mono_syms (fullStart_ok (sha3 := sha3) (a:=a) (k:=k) hss hsb h8 hp h.ptr h.seedPtr h.readable h.context.scratch h.separate sv h.context.sp48 h.context.stkP)
     fun u ⟨ku,fu,_,_,u19,_,_,bu⟩ sy => ?_)
   have cu := h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
   refine WP.mono (fullPrep_ok (w16 := w16) hoff u19 (by rw [ku.get .x27]; exact h.outPtr)
@@ -89,29 +89,44 @@ theorem fullPrefix_ct {sb ss off a k : Nat} (hss : ss<4096) : ConstantTime isa (
   · by_cases ho : off<4096
     · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
       obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x19,.x27])
-          (Code.eraseOff (fullPrefix false 0 0 0 0 1)) hc).isSome = true := by
+          (Code.eraseOff (fullPrefix .general 0 0 0 0 1)) hc).isSome = true := by
         taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
       exact vct_eraseOff_eq [.x19,.x27]
         (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
           Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_left ho]; rfl) h
     · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
       obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x19,.x27])
-          (Code.eraseOff (fullPrefix false 0 0 4096 0 1)) hc).isSome = true := by
+          (Code.eraseOff (fullPrefix .general 0 0 4096 0 1)) hc).isSome = true := by
         taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
       exact vct_eraseOff_eq [.x19,.x27]
         (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
           Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_right ho]; rfl) h
   · by_cases ho : off<4096
     · apply ct_eraseOff_eq [.x19,.x27]
-        (d := Code.eraseOff (fullPrefix true 0 0 0 0 1))
+        (d := Code.eraseOff (fullPrefix .simd 0 0 0 0 1))
         (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
           Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_left ho]; rfl)
       taint_decide
     · apply ct_eraseOff_eq [.x19,.x27]
-        (d := Code.eraseOff (fullPrefix true 0 0 4096 0 1))
+        (d := Code.eraseOff (fullPrefix .simd 0 0 4096 0 1))
         (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
           Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_right ho]; rfl)
       taint_decide
+  · by_cases ho : off<4096
+    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
+      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x19,.x27])
+          (Code.eraseOff (fullPrefix .generalGo 0 0 0 0 1)) hc).isSome = true := by
+        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
+      exact vct_eraseOff_eq [.x19,.x27]
+        (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
+          Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_left ho]; rfl) h
+    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
+      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x19,.x27])
+          (Code.eraseOff (fullPrefix .generalGo 0 0 4096 0 1)) hc).isSome = true := by
+        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
+      exact vct_eraseOff_eq [.x19,.x27]
+        (by simp only [fullPrefix,fullInit_eq hss,fullInit_eq (by decide : 0<4096),fullPrep,fullEntry,
+          Impl.MlKem.AArch64.ptrTo,ite_eq_left hss,ite_eq_right ho]; rfl) h
 end VG.Proof.MlKem.AArch64.Paired
 
 end
@@ -121,7 +136,7 @@ end
 /-! # Singleton fallback timing depends only on the shared matrix seed -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem
 
 def fullSuffix (w16 : Bool := false) : Prog isa := .seq (.block [.logic .and .x .x24 .x24 .x0])
@@ -157,7 +172,7 @@ theorem LastInput.full_wp {w16 : Bool} {s initial : State} {p seed out table : A
     h.context.scratch h.context.output h.separate h.context.apart sv
     (by rw [h.symbol]; exact h.context.artifact) (by rw [h.symbol]; exact h.context.readable)
     (by rw [h.symbol]; exact h.context.tableScratch) (by rw [h.symbol]; exact h.context.tableOut)
-    h.context.sp32 h.context.stkP (by rw [h.symbol]; exact h.context.stkT)
+    h.context.sp48 h.context.stkP (by rw [h.symbol]; exact h.context.stkT)
 
 theorem fullSampleCode_relCT {w16 : Bool} {s u initialS initialU : State} {p seed out table : Addr} {sb ss off a k : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
@@ -211,11 +226,11 @@ section
 /-! # Shared-seed timing for the first singleton rejection pass -/
 section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem
 
 /-- `prepareCode`, and the constants the singleton's rejection needs. -/
-def lastPrepareCode (sha3 : Bool) (sb ss a k : Nat) : Prog isa :=
+def lastPrepareCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k : Nat) : Prog isa :=
  .seq (prepareCode sha3 sb ss a a k) (.block Impl.MlKem.AArch64.Rej8.rejConsts)
 def lastPrepareRegs : List Reg := startRegs++[.x9,.x16]
 
@@ -231,7 +246,7 @@ theorem lastPrepare_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss
     (h : LastInput sb ss off p seed out table s) :
     WP isa (lastPrepareCode sha3 sb ss a k) s (LastPreparedW w16 (xofByte (seedBytes s.mem seed a k)) p out table s) := by
   refine WP.seq (WP.mono_syms (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
-    h.ptr h.seedPtr h.readable h.context.scratch h.separate h.context.sp32 h.context.stkP)
+    h.ptr h.seedPtr h.readable h.context.scratch h.separate h.context.sp48 h.context.stkP)
     fun u ⟨ku,fu,_,u19,_,_,bu,_⟩ sy => ?_)
   have cu := h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
   refine WP.mono_syms (Rej8.constants_ok u (by
@@ -270,7 +285,7 @@ section
 
 section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem
 
 theorem lastStart_relCT {w16 : Bool} {s u : State} {p seed out table : Addr} {sb ss off a k : Nat}
@@ -292,9 +307,9 @@ theorem lastStart_relCT {w16 : Bool} {s u : State} {p seed out table : Addr} {sb
       · intro x y tx ty x' y' h ex ey
         rcases h with ⟨rfl,rfl⟩
         have px := exec_post (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
-          ps.ptr ps.seedPtr ps.readable ps.context.scratch ps.separate ps.context.sp32 ps.context.stkP) ex
+          ps.ptr ps.seedPtr ps.readable ps.context.scratch ps.separate ps.context.sp48 ps.context.stkP) ex
         have py := exec_post (start_ok (sha3 := sha3) (a:=a) (b:=a) (k:=k) hss hsb h8
-          pu.ptr pu.seedPtr pu.readable pu.context.scratch pu.separate pu.context.sp32 pu.context.stkP) ey
+          pu.ptr pu.seedPtr pu.readable pu.context.scratch pu.separate pu.context.sp48 pu.context.stkP) ey
         exact ⟨prepare_ct (sha3 := sha3) sb ss a a k x y tx ty x' y' trivial trivial
           (agree_of sp (by intro r hr; rw [List.mem_singleton.mp hr]; exact base)) ex ey,
           px.1.sp.trans (sp.trans py.1.sp.symm),px.2.2.2.1.trans py.2.2.2.1.symm⟩
@@ -333,10 +348,10 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem
 
-def lastTail (sha3 : Bool) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
+def lastTail (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.ite (.zero .x .x22) (fullSampleCode sha3 sb ss off a k w16) (.block []))
   (.block (Impl.MlKem.AArch64.Paired.saved.zipIdx.reverse.map fun (r,i)=>.ldr .x r .x19 (1800+8*i)))
 
@@ -351,7 +366,7 @@ theorem LastInput.afterStart {w16 : Bool} {s t : State} {p seed out table : Addr
 theorem LastStartPostW.seed {w16 : Bool} {s t : State} {p seed out table : Addr} {a k : Nat}
     (h : LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩) :
+    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
     seedBytes t.mem seed a k=seedBytes s.mem seed a k := by
   unfold seedBytes
   rw [bytesAt_frame h.frame (by

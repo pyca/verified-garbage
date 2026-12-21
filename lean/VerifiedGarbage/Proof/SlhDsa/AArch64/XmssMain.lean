@@ -278,7 +278,7 @@ theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
   obtain ⟨hpre, hc, hw⟩ := levels_pre hz (by omega) hhp9 hR hAU hv (by rw [h5]; exact hidx)
     (by rw [hv.keep.wr, hI.wr]) (by rw [hv.keep.sp, hI.sp]) hvenv
   have hvsp : v.sp = σ.sp := by rw [hv.keep.sp, hI.sp]
-  refine Proof.Sha3.AArch64.callVD hC.levels.1 hpre hc hw (D := 32) (by have := hC.levelsD; omega) (by decide)
+  refine Proof.Sha3.AArch64.callVD hC.levels.1 hpre hc hw (D := 48) (by have := hC.levelsD; omega) (by decide)
     (fun s' h₁ h₂ h₃ _ h₅ h₇ hpost => ?_)
   -- what the call did
   have E0 : (v.callEntry.withRegions [] [⟨S, scratchLen⟩, ⟨AU, p.hp * p.n⟩]).gpr .x0 = S := by

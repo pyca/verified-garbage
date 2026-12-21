@@ -411,7 +411,7 @@ theorem remaining_step (s : State) (p : Piece) (ps : List Piece) {i n : Nat}
    BitVec.add_assoc,←BitVec.ofNat_add,Nat.add_assoc]
 
 theorem chunkBytes_frame {s₀ s : State} {sc : Reg} {st wk : Nat} {p : Piece} {i n : Nat}
- (hp : PieceOk sc st wk s₀ false p) (hk : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] s₀ s)
+ (hp : PieceOk sc st wk s₀ false p) (hk : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] s₀ s)
  (hn : i+n≤p.len) : chunkBytes s p i n=chunkBytes s₀ p i n := by
  unfold chunkBytes
  rw [hk.cs p.base hp.base.1 hp.base.2]
@@ -458,7 +458,7 @@ theorem hsetup_rg {s t : State} {sc : Reg} {st wk rate : Nat}
  have e:=g.cs sc h.hsc.1 h.hsc.2
  refine ⟨h.hsc,h.hst,h.hwk,h.hrate,?_,?_,?_,?_,?_⟩
  · simpa only [e] using h.d
- · simpa only [g.sp] using h.sp48
+ · simpa only [g.sp] using h.sp64
  · simpa only [e,stk,g.sp] using h.kst
  · simpa only [e,stk,g.sp] using h.kwk
  · simpa only [e,g.wr] using h.cov
@@ -965,7 +965,7 @@ theorem hsetup_copy {s t : State} {sc : Reg} {st wk rate : Nat}
   have eq := k.get sc (squeeze_ne _ h.hsc.1)
   refine ⟨h.hsc,h.hst,h.hwk,h.hrate,?_,?_,?_,?_,?_⟩
   · simpa only [eq] using h.d
-  · simpa only [k.sp] using h.sp48
+  · simpa only [k.sp] using h.sp64
   · simpa only [eq,stk,k.sp] using h.kst
   · simpa only [eq,stk,k.sp] using h.kwk
   · simpa only [eq,k.wr] using h.cov
@@ -1217,14 +1217,14 @@ theorem finish_ok (v : Proof.Sha3.AArch64.Permutation)
  (hp : outs.Pairwise (fun p q=>(preg s₀ p).Disjoint (preg s₀ q)))
  (hn : ∀p∈outs,p.off+p.len≤65536 ∧ p.len%8=0)
  (ht : (outs.map Piece.len).sum≤rate)
- (hk : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] s₀ s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s)
+ (hk : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] s₀ s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s)
  (hm : stateAt s.mem (s₀.gpr sc+BitVec.ofNat 64 st)=Proof.Sha3.Rep rate msg)
  (hpos : pos=msg.length%rate)
  (hlink : s.mem.readW (linkSlot sc wk s₀) 64=s₀.gpr .x30) :
  WP isa (.seq (.block (padCode sc st rate pos sfx))
  (.seq (permute v.callee sc st wk)
  (.seq (.block (squeezeCode sc st 0 outs)) (.block [.ldr .x .x30 sc (wk+600)])))) s fun t=>
- Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 48::outs.map (preg s₀)) s₀ t ∧
+ Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 64::outs.map (preg s₀)) s₀ t ∧
  t.gpr .x30=s₀.gpr .x30 ∧
  Outs s₀ t.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx) msg)) 0 outs := by
  have gs:=hk.rg
@@ -1237,7 +1237,7 @@ theorem finish_ok (v : Proof.Sha3.AArch64.Permutation)
  have la : a.mem.readW (linkSlot sc wk s₀) 64=s₀.gpr .x30 := by
    rw [link_frame hs (ka.frame.mono (by simp)),hlink]
  refine WP.seq (WP.mono (permute_ok v hs kaa.rg da) fun b ⟨kb,mb⟩=>?_)
- have kb' : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] a b := kb.sub (by
+ have kb' : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] a b := kb.sub (by
    intro r hr; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
    rcases hr with rfl|rfl|rfl
    · exact ⟨_,by simp,fun _ h=>h⟩
@@ -1257,7 +1257,7 @@ theorem finish_ok (v : Proof.Sha3.AArch64.Permutation)
  refine WP.seq (WP.mono (squeeze_kept (hsetup_rg hs gb) (fun p h=>piece_rg hs (ho p h) gb)
    pb ha (by decide) (by omega_using [hb]) hn (by simpa using ht)) fun c ⟨kc,_,oc⟩=>?_)
  rw [maps] at kc
- have kcc : Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 48::outs.map (preg s₀)) s₀ c := (kbb.mono (by simp)).trans (kc.mono (by intro r hr; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))))
+ have kcc : Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 64::outs.map (preg s₀)) s₀ c := (kbb.mono (by simp)).trans (kc.mono (by intro r hr; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))))
  have lc : c.mem.readW (linkSlot sc wk s₀) 64=s₀.gpr .x30 := by
    rw [kc.frame.readW (w:=64) (r:=⟨linkSlot sc wk s₀,8⟩) (Region.contains_self _ _) ?_ (by decide),lb]
    intro r hr
@@ -1295,7 +1295,7 @@ theorem zeroSave_ok {sc : Reg} {st wk rate : Nat} {s₀ : State}
     (hS : HSetup sc st wk rate s₀)
     (hoff : (wk+600)%8=0 ∧ wk+600<32768) :
     WP isa (.block (zeroState sc st ++ ([.str .x .x30 sc (wk+600)] : List Instr))) s₀ fun t=>
-      Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] s₀ t ∧
+      Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] s₀ t ∧
       stateAt t.mem (s₀.gpr sc+BitVec.ofNat 64 st)=Spec.Sha3.zero ∧
       t.mem.readW (linkSlot sc wk s₀) 64=s₀.gpr .x30 := by
   rw [WP.block_append_iff]
@@ -1340,13 +1340,13 @@ theorem compile_ok (v : Proof.Sha3.AArch64.Permutation)
  {ps : List Piece} {i pos last : Nat} {acts : List Action}
  (valid : Valid rate ps i pos acts last) :
  ∀s msg, (∀p∈ps,PieceOk sc st wk s₀ false p) → (∀p∈ps,p.off+p.len≤65536) →
- Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] s₀ s → Proof.Sha3.AArch64.D8 v.callee.name s →
+ Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] s₀ s → Proof.Sha3.AArch64.D8 v.callee.name s →
  stateAt s.mem (s₀.gpr sc+BitVec.ofNat 64 st)=Rep rate msg → pos=msg.length%rate →
  WP isa (compile v.callee sc st wk rate acts) s fun t=>
- Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] s₀ t ∧
+ Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] s₀ t ∧
  stateAt t.mem (s₀.gpr sc+BitVec.ofNat 64 st)=Rep rate (msg++remainingBytes s₀ ps i) ∧
  last=(msg++remainingBytes s₀ ps i).length%rate ∧
- Frame [STr sc st s₀,⟨s₀.gpr sc+BitVec.ofNat 64 wk,512⟩,below s₀.sp 48] s.mem t.mem := by
+ Frame [STr sc st s₀,⟨s₀.gpr sc+BitVec.ofNat 64 wk,512⟩,below s₀.sp 64] s.mem t.mem := by
  induction valid with
  | done pos =>
    intro s msg _ _ hk _ hm hp
@@ -1372,7 +1372,7 @@ theorem compile_ok (v : Proof.Sha3.AArch64.Permutation)
    have dt := hd.of kt.vcs ty
    have k':=hk.trans (kt.mono (by simp))
    rw [hm,chunkBytes_frame pOk hk hi] at mt
-   have finish {u : State} (ku : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 48] s₀ u) (du : Proof.Sha3.AArch64.D8 v.callee.name u)
+   have finish {u : State} (ku : Kept [STr sc st s₀,WKr sc wk s₀,below s₀.sp 64] s₀ u) (du : Proof.Sha3.AArch64.D8 v.callee.name u)
        (mu : stateAt u.mem (s₀.gpr sc+BitVec.ofNat 64 st)=
          Rep rate (msg++chunkBytes s₀ p i (width w))) :=
      ih u (msg++chunkBytes s₀ p i (width w)) hp ho ku du mu nx
@@ -1422,7 +1422,7 @@ theorem compiled_ok (v : Proof.Sha3.AArch64.Permutation)
  (hn : ∀p∈outs,p.off+p.len≤65536 ∧ p.len%8=0)
  (ht : (outs.map Piece.len).sum≤rate) (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
  WP isa (compiled v.callee sc st wk rate sfx ins outs) s₀ fun t=>
- Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 48::outs.map (preg s₀)) s₀ t ∧
+ Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 64::outs.map (preg s₀)) s₀ t ∧
  t.gpr .x30=s₀.gpr .x30 ∧
  Outs s₀ t.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx)
    (ins.map (pbytes s₀)).flatten)) 0 outs := by
@@ -1450,7 +1450,7 @@ theorem code_ok (v : Proof.Sha3.AArch64.Permutation)
    (Impl.MlKem.AArch64.FixedHash.code v.callee sc st wk rate sfx ins outs))
  (hd : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
  WP isa (Impl.MlKem.AArch64.FixedHash.code v.callee sc st wk rate sfx ins outs) s₀ fun t=>
- Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 48::outs.map (preg s₀)) s₀ t ∧
+ Kept (STr sc st s₀::WKr sc wk s₀::below s₀.sp 64::outs.map (preg s₀)) s₀ t ∧
  Outs s₀ t.mem rate (absorb rate (pad rate (BitVec.ofNat 8 sfx)
    (ins.map (pbytes s₀)).flatten)) 0 outs := by
  apply same.wp.mp

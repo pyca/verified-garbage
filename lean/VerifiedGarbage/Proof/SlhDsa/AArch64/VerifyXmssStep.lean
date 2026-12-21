@@ -115,7 +115,7 @@ theorem hfields_ok (hz : Sz p) {t : State} {S : Addr} (h19 : t.gpr .x19 = S) (hw
 
 /-- `thashCall` on the lanes `A`, with messages of `len` bytes. -/
 theorem thA_ok (hz : Sz p) {n : Nat} (hn : n = p.n) {code : Prog isa} {count len : Nat}
-    (hv : Verified AArch64.target code (thashAt (Thash4Fam.of p.family) n count len)) (hd : code.aarch64Depth ≤ 2) (name : String) {t : State} {S : Addr}
+    (hv : Verified AArch64.target code (thashAt (Thash4Fam.of p.family) n count len)) (hd : code.aarch64Depth ≤ 3) (name : String) {t : State} {S : Addr}
     (h19 : t.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hfit : S.toNat + 65536 ≤ 2 ^ 64)
     (hl : len = 2 * p.n + 32 ∨ len = 3 * p.n + 32)
     (hsp : t4Stack ≤ t.sp.toNat) (hstk : (below t.sp t4Stack).Disjoint ⟨S, 65536⟩) {Q : State → Prop}
@@ -478,7 +478,7 @@ theorem stepHash_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
     WP isa (Impl.SlhDsa.AArch64.Verify.stepHash p f) t Q := by
   have run {u : State} (o : Only [.x10, .x11, .x13, .x14, .x15] t u) {code : Prog isa} {count : Nat}
       (hv : Verified AArch64.target code (thashAt (Thash4Fam.of p.family) p.n count (2 * p.n + 32)))
-      (hd : code.aarch64Depth ≤ 2) (name : String)
+      (hd : code.aarch64Depth ≤ 3) (name : String)
       (use : ∀ k < 4, ¬ j < D.getD (cOf p D g k) 0 → k < count) :
       WP isa (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ name code Layout.oA Layout.strideA (2 * p.n + 32)) u Q := by
     refine thA_ok hz rfl hv hd name (by rw [o.get .x19, hx.x19]) (by rw [o.wr]; exact hw) hfit (.inl rfl)

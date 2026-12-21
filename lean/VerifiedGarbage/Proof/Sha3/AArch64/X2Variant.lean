@@ -22,14 +22,14 @@ open VG VG.AArch64
 
 /-- An implementation of Keccak-f[1600] on two interleaved states. -/
 structure X2Permutation where
-  /-- Whether it uses the SHA-3 extension. -/
-  sha3 : Bool
+  /-- Which it is: with the SHA-3 extension, or in general registers. -/
+  sha3 : Impl.Sha3.AArch64.PairKernel
   suffix : String
   features : List String
   code : Prog isa
   /-- The code callers call: `Impl.Sha3.AArch64.Neon.X2.call sha3`'s. -/
   code_eq : code = Impl.Sha3.AArch64.Neon.X2.code sha3
-  /-- Its scalar code uses the 32 bytes below the stack pointer. -/
-  verified : Verified AArch64.target code (Proof.Sha3.permuteX2Contract AArch64.abi 32)
+  /-- Its scalar code uses the 48 bytes below the stack pointer. -/
+  verified : Verified AArch64.target code (Proof.Sha3.permuteX2Contract AArch64.abi 48)
 
 end VG.Proof.Sha3.AArch64
