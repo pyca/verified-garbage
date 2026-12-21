@@ -6,14 +6,13 @@
 
 vg_sha256_finalize_scratch_avx2:
 	mov QWORD PTR [rcx+560], rbx
-	mov QWORD PTR [rcx+568], rbp
 	mov QWORD PTR [rcx+576], r12
 	mov QWORD PTR [rcx+584], r13
 	mov QWORD PTR [rcx+592], r14
 	mov QWORD PTR [rcx+600], r15
+	mov QWORD PTR [rcx+568], rdx
 	mov rbx, rdi
 	mov r15, rcx
-	mov rbp, rdx
 	mov r12, rsi
 	mov r13, rsi
 	and r13, 63
@@ -119,32 +118,32 @@ vg_sha256_finalize_scratch_avx2:
 	xor r9d, r9d
 	sub r14, 1
 	je 22b
+	mov r11, QWORD PTR [r15+568]
 	mov eax, DWORD PTR [rbx]
 	bswap eax
-	mov DWORD PTR [rbp], eax
+	mov DWORD PTR [r11], eax
 	mov eax, DWORD PTR [rbx+4]
 	bswap eax
-	mov DWORD PTR [rbp+4], eax
+	mov DWORD PTR [r11+4], eax
 	mov eax, DWORD PTR [rbx+8]
 	bswap eax
-	mov DWORD PTR [rbp+8], eax
+	mov DWORD PTR [r11+8], eax
 	mov eax, DWORD PTR [rbx+12]
 	bswap eax
-	mov DWORD PTR [rbp+12], eax
+	mov DWORD PTR [r11+12], eax
 	mov eax, DWORD PTR [rbx+16]
 	bswap eax
-	mov DWORD PTR [rbp+16], eax
+	mov DWORD PTR [r11+16], eax
 	mov eax, DWORD PTR [rbx+20]
 	bswap eax
-	mov DWORD PTR [rbp+20], eax
+	mov DWORD PTR [r11+20], eax
 	mov eax, DWORD PTR [rbx+24]
 	bswap eax
-	mov DWORD PTR [rbp+24], eax
+	mov DWORD PTR [r11+24], eax
 	mov eax, DWORD PTR [rbx+28]
 	bswap eax
-	mov DWORD PTR [rbp+28], eax
+	mov DWORD PTR [r11+28], eax
 	mov rbx, QWORD PTR [r15+560]
-	mov rbp, QWORD PTR [r15+568]
 	mov r12, QWORD PTR [r15+576]
 	mov r13, QWORD PTR [r15+584]
 	mov r14, QWORD PTR [r15+592]

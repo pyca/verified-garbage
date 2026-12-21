@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_finalize_scratch_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SImZMAIAAEiJqTgCAABMiaFAAgAATImpSAIAAEyJsVACAABMiblYAgAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
+        r#".base64 "SImZMAIAAEyJoUACAABMialIAgAATImxUAIAAEyJuVgCAABIiZE4AgAASIn7SYnPSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
 jae 20f
 jmp 21f
 20:
@@ -64,7 +64,7 @@ jmp 216f
 call {vg_sha256_compress_avx2}
 .base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
-.base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQi0MUD8iJRRSLQxgPyIlFGItDHA/IiUUcSYufMAIAAEmLrzgCAABNi6dAAgAATYuvSAIAAE2Lt1ACAABNi79YAgAAww=="
+.base64 "TYufOAIAAIsDD8hBiQOLQwQPyEGJQwSLQwgPyEGJQwiLQwwPyEGJQwyLQxAPyEGJQxCLQxQPyEGJQxSLQxgPyEGJQxiLQxwPyEGJQxxJi58wAgAATYunQAIAAE2Lr0gCAABNi7dQAgAATYu/WAIAAMM="
 .p2align 6"#,
         vg_sha256_compress_avx2 = sym crate::sha256::vg_sha256_compress_avx2::vg_sha256_compress_avx2,
     )

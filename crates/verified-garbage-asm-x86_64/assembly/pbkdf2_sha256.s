@@ -15,24 +15,24 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov r10, r8
 	mov r8, QWORD PTR [rsp+16]
 	mov QWORD PTR [r8+144], rbx
-	mov QWORD PTR [r8+152], rbp
 	mov QWORD PTR [r8+160], r12
 	mov QWORD PTR [r8+168], r13
 	mov QWORD PTR [r8+176], r14
 	mov QWORD PTR [r8+184], r15
 	mov r15, r8
+	mov QWORD PTR [r15+152], rcx
 	mov QWORD PTR [r15+192], r9
 	mov eax, r10d
 	sub rax, 1
 	mov QWORD PTR [r15+200], rax
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r14, rsi
 	mov r12, rdx
 	mov r13, rcx
-	cmp rbp, 65
+	cmp r14, 65
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -42,12 +42,12 @@ vg_pbkdf2_hmac_sha256_shani:
 	add rdi, 496
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha256_update_scratch_shani}
 	mov rdi, r15
 	add rdi, 496
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 656
 	mov rcx, r15
@@ -76,7 +76,6 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov rcx, r13
 	mov r8, r15
 	call {vg_sha256_update_scratch_shani}
-	mov rbp, r13
 	mov r13, QWORD PTR [r15+192]
 	mov r12, QWORD PTR [rsp+8]
 	mov ebx, 1
@@ -95,7 +94,7 @@ vg_pbkdf2_hmac_sha256_shani:
 	mov DWORD PTR [r15+688], eax
 	mov rdi, r15
 	add rdi, 496
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+152]
 	add rsi, 64
 	mov rdx, r15
 	add rdx, 688
@@ -106,7 +105,7 @@ vg_pbkdf2_hmac_sha256_shani:
 	add rdi, 496
 	mov rsi, r15
 	add rsi, 304
-	mov rdx, rbp
+	mov rdx, QWORD PTR [r15+152]
 	add rdx, 68
 	mov rcx, r15
 	add rcx, 592
@@ -148,7 +147,6 @@ vg_pbkdf2_hmac_sha256_shani:
 	jne 24b
 23:
 	mov rbx, QWORD PTR [r15+144]
-	mov rbp, QWORD PTR [r15+152]
 	mov r12, QWORD PTR [r15+160]
 	mov r13, QWORD PTR [r15+168]
 	mov r14, QWORD PTR [r15+176]
@@ -212,24 +210,24 @@ vg_pbkdf2_hmac_sha256_avx2:
 	mov r10, r8
 	mov r8, QWORD PTR [rsp+16]
 	mov QWORD PTR [r8+704], rbx
-	mov QWORD PTR [r8+712], rbp
 	mov QWORD PTR [r8+720], r12
 	mov QWORD PTR [r8+728], r13
 	mov QWORD PTR [r8+736], r14
 	mov QWORD PTR [r8+744], r15
 	mov r15, r8
+	mov QWORD PTR [r15+712], rcx
 	mov QWORD PTR [r15+752], r9
 	mov eax, r10d
 	sub rax, 1
 	mov QWORD PTR [r15+760], rax
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r14, rsi
 	mov r12, rdx
 	mov r13, rcx
-	cmp rbp, 65
+	cmp r14, 65
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -239,12 +237,12 @@ vg_pbkdf2_hmac_sha256_avx2:
 	add rdi, 1056
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha256_update_scratch_avx2}
 	mov rdi, r15
 	add rdi, 1056
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 1216
 	mov rcx, r15
@@ -273,7 +271,6 @@ vg_pbkdf2_hmac_sha256_avx2:
 	mov rcx, r13
 	mov r8, r15
 	call {vg_sha256_update_scratch_avx2}
-	mov rbp, r13
 	mov r13, QWORD PTR [r15+752]
 	mov r12, QWORD PTR [rsp+8]
 	mov ebx, 1
@@ -292,7 +289,7 @@ vg_pbkdf2_hmac_sha256_avx2:
 	mov DWORD PTR [r15+1248], eax
 	mov rdi, r15
 	add rdi, 1056
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+712]
 	add rsi, 64
 	mov rdx, r15
 	add rdx, 1248
@@ -303,7 +300,7 @@ vg_pbkdf2_hmac_sha256_avx2:
 	add rdi, 1056
 	mov rsi, r15
 	add rsi, 864
-	mov rdx, rbp
+	mov rdx, QWORD PTR [r15+712]
 	add rdx, 68
 	mov rcx, r15
 	add rcx, 1152
@@ -345,7 +342,6 @@ vg_pbkdf2_hmac_sha256_avx2:
 	jne 24b
 23:
 	mov rbx, QWORD PTR [r15+704]
-	mov rbp, QWORD PTR [r15+712]
 	mov r12, QWORD PTR [r15+720]
 	mov r13, QWORD PTR [r15+728]
 	mov r14, QWORD PTR [r15+736]
@@ -409,24 +405,24 @@ vg_pbkdf2_hmac_sha256:
 	mov r10, r8
 	mov r8, QWORD PTR [rsp+16]
 	mov QWORD PTR [r8+256], rbx
-	mov QWORD PTR [r8+264], rbp
 	mov QWORD PTR [r8+272], r12
 	mov QWORD PTR [r8+280], r13
 	mov QWORD PTR [r8+288], r14
 	mov QWORD PTR [r8+296], r15
 	mov r15, r8
+	mov QWORD PTR [r15+264], rcx
 	mov QWORD PTR [r15+304], r9
 	mov eax, r10d
 	sub rax, 1
 	mov QWORD PTR [r15+312], rax
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r14, rsi
 	mov r12, rdx
 	mov r13, rcx
-	cmp rbp, 65
+	cmp r14, 65
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -436,12 +432,12 @@ vg_pbkdf2_hmac_sha256:
 	add rdi, 608
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha256_update_scratch}
 	mov rdi, r15
 	add rdi, 608
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 768
 	mov rcx, r15
@@ -470,7 +466,6 @@ vg_pbkdf2_hmac_sha256:
 	mov rcx, r13
 	mov r8, r15
 	call {vg_sha256_update_scratch}
-	mov rbp, r13
 	mov r13, QWORD PTR [r15+304]
 	mov r12, QWORD PTR [rsp+8]
 	mov ebx, 1
@@ -489,7 +484,7 @@ vg_pbkdf2_hmac_sha256:
 	mov DWORD PTR [r15+800], eax
 	mov rdi, r15
 	add rdi, 608
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+264]
 	add rsi, 64
 	mov rdx, r15
 	add rdx, 800
@@ -500,7 +495,7 @@ vg_pbkdf2_hmac_sha256:
 	add rdi, 608
 	mov rsi, r15
 	add rsi, 416
-	mov rdx, rbp
+	mov rdx, QWORD PTR [r15+264]
 	add rdx, 68
 	mov rcx, r15
 	add rcx, 704
@@ -542,7 +537,6 @@ vg_pbkdf2_hmac_sha256:
 	jne 24b
 23:
 	mov rbx, QWORD PTR [r15+256]
-	mov rbp, QWORD PTR [r15+264]
 	mov r12, QWORD PTR [r15+272]
 	mov r13, QWORD PTR [r15+280]
 	mov r14, QWORD PTR [r15+288]

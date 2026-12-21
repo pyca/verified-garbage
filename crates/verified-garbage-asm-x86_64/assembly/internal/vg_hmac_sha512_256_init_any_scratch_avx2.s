@@ -6,20 +6,19 @@
 
 vg_hmac_sha512_256_init_any_scratch_avx2:
 	mov QWORD PTR [r8+1568], rbx
-	mov QWORD PTR [r8+1576], rbp
 	mov QWORD PTR [r8+1584], r12
 	mov QWORD PTR [r8+1592], r13
 	mov QWORD PTR [r8+1600], r14
 	mov QWORD PTR [r8+1608], r15
 	mov r15, r8
 	mov rbx, rdx
-	mov rbp, rcx
+	mov r14, rcx
 	mov r12, rdi
 	mov r13, rsi
-	cmp rbp, 129
+	cmp r14, 129
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -29,12 +28,12 @@ vg_hmac_sha512_256_init_any_scratch_avx2:
 	add rdi, 2208
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha512_update_scratch_avx2}
 	mov rdi, r15
 	add rdi, 2208
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 2464
 	mov rcx, r15
@@ -48,7 +47,6 @@ vg_hmac_sha512_256_init_any_scratch_avx2:
 	mov r8, r15
 	call {vg_hmac_sha512_256_init_scratch_avx2}
 	mov rbx, QWORD PTR [r15+1568]
-	mov rbp, QWORD PTR [r15+1576]
 	mov r12, QWORD PTR [r15+1584]
 	mov r13, QWORD PTR [r15+1592]
 	mov r14, QWORD PTR [r15+1600]

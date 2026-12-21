@@ -11,16 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha256_scratch_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "TYnCTItEJBBJiZjAAgAASYmoyAIAAE2JoNACAABNiajYAgAATYmw4AIAAE2JuOgCAABNicdNiY/wAgAARInQSIPoAUmJh/gCAABIiftIifVJidRJic1Ig/1B"
+        r#".base64 "TYnCTItEJBBJiZjAAgAATYmg0AIAAE2JqNgCAABNibDgAgAATYm46AIAAE2Jx0mJj8gCAABNiY/wAgAARInQSIPoAUmJh/gCAABIiftJifZJidRJic1Jg/5B"
 jae 20f
-.base64 "SInaSInp"
+.base64 "SInaTInx"
 jmp 21f
 20:
 .base64 "TIn/SIHHIAQAAA=="
 call {vg_sha256_init_core}
-.base64 "TIn/SIHHIAQAADH2SInaSInpTYn4"
+.base64 "TIn/SIHHIAQAADH2SInaTInxTYn4"
 call {vg_sha256_update_scratch_avx2}
-.base64 "TIn/SIHHIAQAAEiJ7kyJ+kiBwsAEAABMifk="
+.base64 "TIn/SIHHIAQAAEyJ9kyJ+kiBwsAEAABMifk="
 call {vg_sha256_finalize_scratch_avx2}
 .base64 "TIn6SIHCwAQAALkgAAAA"
 21:
@@ -32,16 +32,16 @@ call {vg_hmac_sha256_init_scratch_avx2}
 jne 22b
 .base64 "TIn/SIHHwAMAAL5AAAAATIniTInpTYn4"
 call {vg_sha256_update_scratch_avx2}
-.base64 "TIntTYuv8AIAAEyLZCQIuwEAAABNheQ="
+.base64 "TYuv8AIAAEyLZCQIuwEAAABNheQ="
 je 23f
 24:
 .base64 "RTH2"
 25:
 .base64 "Qw+2hDfAAwAAQ4iENyAEAABJg8YBSYP+YA=="
 jne 25b
-.base64 "idgPyEGJh+AEAABMif9IgccgBAAASInuSIPGQEyJ+kiBwuAEAAC5BAAAAE2J+A=="
+.base64 "idgPyEGJh+AEAABMif9IgccgBAAASYu3yAIAAEiDxkBMifpIgcLgBAAAuQQAAABNifg="
 call {vg_sha256_update_scratch_avx2}
-.base64 "TIn/SIHHIAQAAEyJ/kiBxmADAABIiepIg8JETIn5SIHBgAQAAE2J+A=="
+.base64 "TIn/SIHHIAQAAEyJ/kiBxmADAABJi5fIAgAASIPCREyJ+UiBwYAEAABNifg="
 call {vg_hmac_sha256_finalize_scratch_avx2}
 .base64 "RTH2"
 26:
@@ -62,7 +62,7 @@ jne 29b
 .base64 "SQHNSIPDAUkpzA=="
 jne 24b
 23:
-.base64 "SYufwAIAAEmLr8gCAABNi6fQAgAATYuv2AIAAE2Lt+ACAABNi7/oAgAAww=="
+.base64 "SYufwAIAAE2Lp9ACAABNi6/YAgAATYu34AIAAE2Lv+gCAADD"
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_avx2 = sym crate::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,

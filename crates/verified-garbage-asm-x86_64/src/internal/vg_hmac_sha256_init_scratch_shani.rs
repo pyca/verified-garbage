@@ -11,27 +11,27 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha256_init_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYSIn7SYn0TYnHSInVSYnNSInf"
+        r#".base64 "SYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRNicdJidZJic1Iid8="
 call {vg_sha256_init_core}
 .base64 "TInn"
 call {vg_sha256_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0Mg8w9/QzDzD39DQPMPf0NQRTH2TInpSMHpBEiFyQ=="
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0Mg8w9/QzDzD39DQPMPf0NQTYnzRTH2TInpSMHpBEiFyQ=="
 je 20f
 21:
-.base64 "80IPb0w1AGYP78hNifJJg+Iw80IPf0wTIEmDxhBIg+kB"
+.base64 "80MPbwwzZg/vyE2J8kmD4jDzQg9/TBMgSYPGEEiD6QE="
 jne 21b
 20:
 .base64 "TTnu"
 je 22f
 23:
-.base64 "Qg+2RDUAg/A2TYnySYPiP0KIRBMgSYPGAU057g=="
+.base64 "Qw+2BDOD8DZNifJJg+I/QohEEyBJg8YBTTnu"
 jne 23b
 22:
 .base64 "SLhqampqampqamZID27IZg9syfMPb1MgZg/v0fNBD39UJCDzD29TMGYP79HzQQ9/VCQw8w9vU0BmD+/R80EPf1QkQPMPb1NQZg/v0fNBD39UJFBIid5Ig8YgSInfugEAAABMifk="
 call {vg_sha256_compress_shani}
 .base64 "SIn7SYnPTInjTInmSIPGIEiJ37oBAAAATIn5"
 call {vg_sha256_compress_shani}
-.base64 "SIn7SYnPSYtfMEmLbzhNi2dATYtvSE2Ld1BNi39Yww=="
+.base64 "SIn7SYnPSYtfME2LZ0BNi29ITYt3UE2Lf1jD"
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_compress_shani = sym crate::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,

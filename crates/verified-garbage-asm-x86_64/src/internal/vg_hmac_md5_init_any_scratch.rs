@@ -11,22 +11,22 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_md5_init_any_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYgAAAAEmJqIgAAABNiaCQAAAATYmomAAAAE2JsKAAAABNibioAAAATYnHSInTSInNSYn8SYn1SIP9QQ=="
+        r#".base64 "SYmYgAAAAE2JoJAAAABNiaiYAAAATYmwoAAAAE2JuKgAAABNicdIidNJic5JifxJifVJg/5B"
 jae 20f
-.base64 "SInaSInp"
+.base64 "SInaTInx"
 jmp 21f
 20:
 .base64 "TIn/SIHHsAEAAA=="
 call {vg_md5_init_core}
-.base64 "TIn/SIHHsAEAADH2SInaSInpTYn4"
+.base64 "TIn/SIHHsAEAADH2SInaTInxTYn4"
 call {vg_md5_update_scratch}
-.base64 "TIn/SIHHsAEAAEiJ7kyJ+kiBwiACAABMifk="
+.base64 "TIn/SIHHsAEAAEyJ9kyJ+kiBwiACAABMifk="
 call {vg_md5_finalize_scratch}
 .base64 "TIn6SIHCIAIAALkQAAAA"
 21:
 .base64 "TInnTInuTYn4"
 call {vg_hmac_md5_init_scratch}
-.base64 "SYufgAAAAEmLr4gAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAAww=="
+.base64 "SYufgAAAAE2Lp5AAAABNi6+YAAAATYu3oAAAAE2Lv6gAAADD"
 .p2align 6"#,
         vg_md5_init_core = sym crate::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_scratch = sym crate::md5::vg_md5_update_scratch::vg_md5_update_scratch,

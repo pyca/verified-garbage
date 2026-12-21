@@ -6,14 +6,13 @@
 
 vg_blake2b_update_scratch_avx512:
 	mov QWORD PTR [r8+512], rbx
-	mov QWORD PTR [r8+520], rbp
 	mov QWORD PTR [r8+528], r12
 	mov QWORD PTR [r8+536], r13
 	mov QWORD PTR [r8+544], r14
 	mov QWORD PTR [r8+552], r15
 	mov rbx, rdi
 	mov r15, r8
-	mov rbp, rdx
+	mov r11, rdx
 	mov r12, rcx
 	mov r14, rsi
 	mov r13, r14
@@ -45,9 +44,9 @@ vg_blake2b_update_scratch_avx512:
 	cmp rax, 8
 	jb 27f
 28:
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [r11]
 	mov QWORD PTR [rbx+r13*1+64], r9
-	add rbp, 8
+	add r11, 8
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
@@ -56,9 +55,9 @@ vg_blake2b_update_scratch_avx512:
 	test rax, rax
 	je 29f
 210:
-	movzx r9d, BYTE PTR [rbp]
+	movzx r9d, BYTE PTR [r11]
 	mov BYTE PTR [rbx+r13*1+64], r9b
-	add rbp, 1
+	add r11, 1
 	add r13, 1
 	sub rax, 1
 	jne 210b
@@ -66,6 +65,7 @@ vg_blake2b_update_scratch_avx512:
 26:
 	test r12, r12
 	je 211f
+	mov r13, r11
 	mov rdi, rbx
 	mov rsi, rbx
 	add rsi, 64
@@ -76,6 +76,7 @@ vg_blake2b_update_scratch_avx512:
 	call {vg_blake2b_compress_avx512}
 	mov rbx, rdi
 	mov r15, r9
+	mov r11, r13
 	xor r13d, r13d
 211:
 23:
@@ -86,8 +87,9 @@ vg_blake2b_update_scratch_avx512:
 	shr rax, 7
 	test rax, rax
 	je 213f
+	mov r13, r11
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, r11
 	mov rdx, rax
 	mov rcx, r14
 	add rcx, 128
@@ -96,12 +98,14 @@ vg_blake2b_update_scratch_avx512:
 	call {vg_blake2b_compress_avx512}
 	mov rbx, rdi
 	mov r15, r9
+	mov r11, r13
+	xor r13d, r13d
 	mov rax, r12
 	sub rax, 1
 	and rax, 127
 	add rax, 1
 	sub r12, rax
-	add rbp, r12
+	add r11, r12
 	add r14, r12
 	mov r12, rax
 213:
@@ -111,9 +115,9 @@ vg_blake2b_update_scratch_avx512:
 	cmp rax, 8
 	jb 214f
 215:
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [r11]
 	mov QWORD PTR [rbx+r13*1+64], r9
-	add rbp, 8
+	add r11, 8
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
@@ -122,9 +126,9 @@ vg_blake2b_update_scratch_avx512:
 	test rax, rax
 	je 216f
 217:
-	movzx r9d, BYTE PTR [rbp]
+	movzx r9d, BYTE PTR [r11]
 	mov BYTE PTR [rbx+r13*1+64], r9b
-	add rbp, 1
+	add r11, 1
 	add r13, 1
 	sub rax, 1
 	jne 217b
@@ -132,7 +136,6 @@ vg_blake2b_update_scratch_avx512:
 212:
 22:
 	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
 	mov r12, QWORD PTR [r15+528]
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]

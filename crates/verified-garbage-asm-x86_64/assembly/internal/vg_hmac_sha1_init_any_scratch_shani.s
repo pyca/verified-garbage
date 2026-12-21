@@ -6,20 +6,19 @@
 
 vg_hmac_sha1_init_any_scratch_shani:
 	mov QWORD PTR [r8+136], rbx
-	mov QWORD PTR [r8+144], rbp
 	mov QWORD PTR [r8+152], r12
 	mov QWORD PTR [r8+160], r13
 	mov QWORD PTR [r8+168], r14
 	mov QWORD PTR [r8+176], r15
 	mov r15, r8
 	mov rbx, rdx
-	mov rbp, rcx
+	mov r14, rcx
 	mov r12, rdi
 	mov r13, rsi
-	cmp rbp, 65
+	cmp r14, 65
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -29,12 +28,12 @@ vg_hmac_sha1_init_any_scratch_shani:
 	add rdi, 452
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha1_update_scratch_shani}
 	mov rdi, r15
 	add rdi, 452
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 576
 	mov rcx, r15
@@ -48,7 +47,6 @@ vg_hmac_sha1_init_any_scratch_shani:
 	mov r8, r15
 	call {vg_hmac_sha1_init_scratch_shani}
 	mov rbx, QWORD PTR [r15+136]
-	mov rbp, QWORD PTR [r15+144]
 	mov r12, QWORD PTR [r15+152]
 	mov r13, QWORD PTR [r15+160]
 	mov r14, QWORD PTR [r15+168]

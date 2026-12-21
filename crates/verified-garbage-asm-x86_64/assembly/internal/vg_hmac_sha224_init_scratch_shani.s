@@ -6,7 +6,6 @@
 
 vg_hmac_sha224_init_scratch_shani:
 	mov QWORD PTR [r8+48], rbx
-	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
 	mov QWORD PTR [r8+72], r13
 	mov QWORD PTR [r8+80], r14
@@ -14,7 +13,7 @@ vg_hmac_sha224_init_scratch_shani:
 	mov rbx, rdi
 	mov r12, rsi
 	mov r15, r8
-	mov rbp, rdx
+	mov r14, rdx
 	mov r13, rcx
 	mov rdi, rbx
 	call {vg_sha224_init_core}
@@ -27,13 +26,14 @@ vg_hmac_sha224_init_scratch_shani:
 	movdqu XMMWORD PTR [rbx+48], xmm0
 	movdqu XMMWORD PTR [rbx+64], xmm0
 	movdqu XMMWORD PTR [rbx+80], xmm0
+	mov r11, r14
 	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
 	je 20f
 21:
-	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
+	movdqu xmm1, XMMWORD PTR [r11+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
 	and r10, 48
@@ -45,7 +45,7 @@ vg_hmac_sha224_init_scratch_shani:
 	cmp r14, r13
 	je 22f
 23:
-	movzx eax, BYTE PTR [rbp+r14*1]
+	movzx eax, BYTE PTR [r11+r14*1]
 	xor eax, 54
 	mov r10, r14
 	and r10, 63
@@ -87,7 +87,6 @@ vg_hmac_sha224_init_scratch_shani:
 	mov rbx, rdi
 	mov r15, rcx
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]

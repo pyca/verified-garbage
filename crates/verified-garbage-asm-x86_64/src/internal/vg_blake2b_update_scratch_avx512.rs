@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_update_scratch_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYAAIAAEmJqAgCAABNiaAQAgAATYmoGAIAAE2JsCACAABNibgoAgAASIn7TYnHSInVSYnMSYn2TYn1SYPtAUmD5X9Jg8UBTYX2"
+        r#".base64 "SYmYAAIAAE2JoBACAABNiagYAgAATYmwIAIAAE2JuCgCAABIiftNicdJidNJicxJifZNifVJg+0BSYPlf0mDxQFNhfY="
 je 20f
 jmp 21f
 20:
@@ -32,46 +32,46 @@ je 26f
 .base64 "SIP4CA=="
 jb 27f
 28:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
+.base64 "TYsLTolMK0BJg8MISYPFCEiD6AhIg/gI"
 jae 28b
 27:
 .base64 "SIXA"
 je 29f
 210:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
+.base64 "RQ+2C0aITCtASYPDAUmDxQFIg+gB"
 jne 210b
 29:
 26:
 .base64 "TYXk"
 je 211f
-.base64 "SInfSIneSIPGQLoBAAAATInxRTHATYn5"
+.base64 "TYndSInfSIneSIPGQLoBAAAATInxRTHATYn5"
 call {vg_blake2b_compress_avx512}
-.base64 "SIn7TYnPRTHt"
+.base64 "SIn7TYnPTYnrRTHt"
 211:
 23:
 .base64 "TYXk"
 je 212f
 .base64 "TIngSIPoAUjB6AdIhcA="
 je 213f
-.base64 "SInfSInuSInCTInxSIHBgAAAAEUxwE2J+Q=="
+.base64 "TYndSInfTIneSInCTInxSIHBgAAAAEUxwE2J+Q=="
 call {vg_blake2b_compress_avx512}
-.base64 "SIn7TYnPTIngSIPoAUiD4H9Ig8ABSSnETAHlTQHmSYnE"
+.base64 "SIn7TYnPTYnrRTHtTIngSIPoAUiD4H9Ig8ABSSnETQHjTQHmSYnE"
 213:
 .base64 "TIngSQHGRTHkSIP4CA=="
 jb 214f
 215:
-.base64 "TItNAE6JTCtASIPFCEmDxQhIg+gISIP4CA=="
+.base64 "TYsLTolMK0BJg8MISYPFCEiD6AhIg/gI"
 jae 215b
 214:
 .base64 "SIXA"
 je 216f
 217:
-.base64 "RA+2TQBGiEwrQEiDxQFJg8UBSIPoAQ=="
+.base64 "RQ+2C0aITCtASYPDAUmDxQFIg+gB"
 jne 217b
 216:
 212:
 22:
-.base64 "SYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAAww=="
+.base64 "SYufAAIAAE2LpxACAABNi68YAgAATYu3IAIAAE2LvygCAADD"
 .p2align 6"#,
         vg_blake2b_compress_avx512 = sym crate::blake2b::vg_blake2b_compress_avx512::vg_blake2b_compress_avx512,
     )

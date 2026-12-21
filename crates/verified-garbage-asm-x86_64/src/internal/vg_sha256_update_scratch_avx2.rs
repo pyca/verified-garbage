@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_update_scratch_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYMAIAAEmJqDgCAABNiaBAAgAATYmoSAIAAE2JsFACAABNibhYAgAASIn7TYnHSInVSYnMSYn1SYPlPw=="
+        r#".base64 "SYmYMAIAAE2JoEACAABNiahIAgAATYmwUAIAAE2JuFgCAABIiftNicdJidNJicxJifVJg+U/"
 20:
 .base64 "TYXt"
 je 21f
@@ -24,20 +24,20 @@ jmp 24f
 .base64 "SSnESIP4CA=="
 jb 25f
 26:
-.base64 "TItNAEG6OAAAAE051U0PQtVOiUwTIEiDxQhJg8UISIPoCEiD+Ag="
+.base64 "TYsLQbo4AAAATTnVTQ9C1U6JTBMgSYPDCEmDxQhIg+gISIP4CA=="
 jae 26b
 25:
 .base64 "SIXA"
 je 27f
 28:
-.base64 "RA+2TQBBuj8AAABNOdVND0LVRohMEyBIg8UBSYPFAUiD6AE="
+.base64 "RQ+2C0G6PwAAAE051U0PQtVGiEwTIEmDwwFJg8UBSIPoAQ=="
 jne 28b
 27:
 .base64 "RTH2SYP9QA=="
 je 29f
 jmp 210f
 29:
-.base64 "SIneSIPGIEUx7UG+AQAAAA=="
+.base64 "SIneSIPGIEG+AQAAAA=="
 210:
 jmp 22f
 21:
@@ -52,37 +52,37 @@ jmp 214f
 .base64 "SSnESIP4CA=="
 jb 215f
 216:
-.base64 "TItNAEG6OAAAAE051U0PQtVOiUwTIEiDxQhJg8UISIPoCEiD+Ag="
+.base64 "TYsLQbo4AAAATTnVTQ9C1U6JTBMgSYPDCEmDxQhIg+gISIP4CA=="
 jae 216b
 215:
 .base64 "SIXA"
 je 217f
 218:
-.base64 "RA+2TQBBuj8AAABNOdVND0LVRohMEyBIg8UBSYPFAUiD6AE="
+.base64 "RQ+2C0G6PwAAAE051U0PQtVGiEwTIEmDwwFJg8UBSIPoAQ=="
 jne 218b
 217:
 .base64 "RTH2SYP9QA=="
 je 219f
 jmp 220f
 219:
-.base64 "SIneSIPGIEUx7UG+AQAAAA=="
+.base64 "SIneSIPGIEG+AQAAAA=="
 220:
 jmp 212f
 211:
-.base64 "SInuTIngSIPgP02J5kkpxkwB9UmJxEnB7gY="
+.base64 "TIneTIngSIPgP02J5kkpxk0B80mJxEnB7gY="
 212:
 22:
 .base64 "TYX2"
 jne 221f
 jmp 222f
 221:
-.base64 "SInfTInyTIn5"
+.base64 "TYndSInfTInyTIn5"
 call {vg_sha256_compress_avx2}
-.base64 "SIn7SYnP"
+.base64 "SIn7SYnPTYnrRTHt"
 222:
 .base64 "TYX2"
 jne 20b
-.base64 "SYufMAIAAEmLrzgCAABNi6dAAgAATYuvSAIAAE2Lt1ACAABNi79YAgAAww=="
+.base64 "SYufMAIAAE2Lp0ACAABNi69IAgAATYu3UAIAAE2Lv1gCAADD"
 .p2align 6"#,
         vg_sha256_compress_avx2 = sym crate::sha256::vg_sha256_compress_avx2::vg_sha256_compress_avx2,
     )

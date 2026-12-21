@@ -6,7 +6,6 @@
 
 vg_hmac_sha384_finalize_scratch_shani:
 	mov QWORD PTR [r8+48], rbx
-	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
 	mov QWORD PTR [r8+72], r13
 	mov QWORD PTR [r8+80], r14
@@ -34,15 +33,15 @@ vg_hmac_sha384_finalize_scratch_shani:
 	movdqu XMMWORD PTR [rbx+80], xmm0
 	movdqu xmm0, XMMWORD PTR [r15+128]
 	movdqu XMMWORD PTR [rbx+96], xmm0
-	mov rbp, rbx
-	add rbp, 64
+	mov r11, rbx
+	add r11, 64
 	mov eax, 128
 	movq xmm1, rax
-	movdqu XMMWORD PTR [rbp+48], xmm1
+	movdqu XMMWORD PTR [r11+48], xmm1
 	pxor xmm0, xmm0
-	movdqu XMMWORD PTR [rbp+64], xmm0
-	movdqu XMMWORD PTR [rbp+80], xmm0
-	movdqu XMMWORD PTR [rbp+96], xmm0
+	movdqu XMMWORD PTR [r11+64], xmm0
+	movdqu XMMWORD PTR [r11+80], xmm0
+	movdqu XMMWORD PTR [r11+96], xmm0
 	mov r12d, 176
 	mov rax, r12
 	shr rax, 61
@@ -55,46 +54,47 @@ vg_hmac_sha384_finalize_scratch_shani:
 	bswap rax
 	movq xmm8, rax
 	punpcklqdq xmm7, xmm8
-	movdqu XMMWORD PTR [rbp+112], xmm7
-	mov rsi, rbp
+	movdqu XMMWORD PTR [r11+112], xmm7
+	mov rsi, r11
 	mov rdi, rbx
 	mov edx, 1
 	mov rcx, r15
 	call {vg_sha512_compress_shani}
 	mov rbx, rdi
 	mov r15, rcx
+	mov r11, rbx
+	add r11, 64
 	mov rax, QWORD PTR [rbx]
 	bswap rax
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r11], rax
 	mov rax, QWORD PTR [rbx+8]
 	bswap rax
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r11+8], rax
 	mov rax, QWORD PTR [rbx+16]
 	bswap rax
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r11+16], rax
 	mov rax, QWORD PTR [rbx+24]
 	bswap rax
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r11+24], rax
 	mov rax, QWORD PTR [rbx+32]
 	bswap rax
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r11+32], rax
 	mov rax, QWORD PTR [rbx+40]
 	bswap rax
-	mov QWORD PTR [rbp+40], rax
+	mov QWORD PTR [r11+40], rax
 	mov rax, QWORD PTR [rbx+48]
 	bswap rax
-	mov QWORD PTR [rbp+48], rax
+	mov QWORD PTR [r11+48], rax
 	mov rax, QWORD PTR [rbx+56]
 	bswap rax
-	mov QWORD PTR [rbp+56], rax
-	movdqu xmm0, XMMWORD PTR [rbp]
+	mov QWORD PTR [r11+56], rax
+	movdqu xmm0, XMMWORD PTR [r11]
 	movdqu XMMWORD PTR [r13], xmm0
-	movdqu xmm0, XMMWORD PTR [rbp+16]
+	movdqu xmm0, XMMWORD PTR [r11+16]
 	movdqu XMMWORD PTR [r13+16], xmm0
-	movdqu xmm0, XMMWORD PTR [rbp+32]
+	movdqu xmm0, XMMWORD PTR [r11+32]
 	movdqu XMMWORD PTR [r13+32], xmm0
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]

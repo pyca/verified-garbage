@@ -11,27 +11,27 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_init_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "SYmY8AAAAEmJqPgAAABNiaAAAQAATYmoCAEAAE2JsBABAABNibgYAQAASIn7SYn0TYnHSInVSYnNSInf"
+        r#".base64 "SYmY8AAAAE2JoAABAABNiagIAQAATYmwEAEAAE2JuBgBAABIiftJifRNicdJidZJic1Iid8="
 call {vg_sha512_init_core}
 .base64 "TInn"
 call {vg_sha512_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAABFMfZMielIwekESIXJ"
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAABNifNFMfZMielIwekESIXJ"
 je 20f
 21:
-.base64 "80IPb0w1AGYP78hNifJJg+Jw80IPf0wTQEmDxhBIg+kB"
+.base64 "80MPbwwzZg/vyE2J8kmD4nDzQg9/TBNASYPGEEiD6QE="
 jne 21b
 20:
 .base64 "TTnu"
 je 22f
 23:
-.base64 "Qg+2RDUAg/A2TYnySYPif0KIRBNASYPGAU057g=="
+.base64 "Qw+2BDOD8DZNifJJg+J/QohEE0BJg8YBTTnu"
 jne 23b
 22:
 .base64 "SLhqampqampqamZID27IZg9syfMPb1NAZg/v0fNBD39UJEDzD29TUGYP79HzQQ9/VCRQ8w9vU2BmD+/R80EPf1QkYPMPb1NwZg/v0fNBD39UJHDzD2+TgAAAAGYP79HzQQ9/lCSAAAAA8w9vk5AAAABmD+/R80EPf5QkkAAAAPMPb5OgAAAAZg/v0fNBD3+UJKAAAADzD2+TsAAAAGYP79HzQQ9/lCSwAAAASIneSIPGQEiJ37oBAAAATIn5"
 call {vg_sha512_compress}
 .base64 "SIn7SYnPTInjTInmSIPGQEiJ37oBAAAATIn5"
 call {vg_sha512_compress}
-.base64 "SIn7SYnPSYuf8AAAAEmLr/gAAABNi6cAAQAATYuvCAEAAE2LtxABAABNi78YAQAAww=="
+.base64 "SIn7SYnPSYuf8AAAAE2LpwABAABNi68IAQAATYu3EAEAAE2LvxgBAADD"
 .p2align 6"#,
         vg_sha512_init_core = sym crate::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,

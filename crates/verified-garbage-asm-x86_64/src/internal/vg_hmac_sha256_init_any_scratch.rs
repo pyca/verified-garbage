@@ -11,22 +11,22 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha256_init_any_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYAAEAAEmJqAgBAABNiaAQAQAATYmoGAEAAE2JsCABAABNibgoAQAATYnHSInTSInNSYn8SYn1SIP9QQ=="
+        r#".base64 "SYmYAAEAAE2JoBABAABNiagYAQAATYmwIAEAAE2JuCgBAABNicdIidNJic5JifxJifVJg/5B"
 jae 20f
-.base64 "SInaSInp"
+.base64 "SInaTInx"
 jmp 21f
 20:
 .base64 "TIn/SIHHYAIAAA=="
 call {vg_sha256_init_core}
-.base64 "TIn/SIHHYAIAADH2SInaSInpTYn4"
+.base64 "TIn/SIHHYAIAADH2SInaTInxTYn4"
 call {vg_sha256_update_scratch}
-.base64 "TIn/SIHHYAIAAEiJ7kyJ+kiBwgADAABMifk="
+.base64 "TIn/SIHHYAIAAEyJ9kyJ+kiBwgADAABMifk="
 call {vg_sha256_finalize_scratch}
 .base64 "TIn6SIHCAAMAALkgAAAA"
 21:
 .base64 "TInnTInuTYn4"
 call {vg_hmac_sha256_init_scratch}
-.base64 "SYufAAEAAEmLrwgBAABNi6cQAQAATYuvGAEAAE2LtyABAABNi78oAQAAww=="
+.base64 "SYufAAEAAE2LpxABAABNi68YAQAATYu3IAEAAE2LvygBAADD"
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,

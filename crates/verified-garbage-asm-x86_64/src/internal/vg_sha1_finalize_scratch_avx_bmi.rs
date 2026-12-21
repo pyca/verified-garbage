@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha1_finalize_scratch_avx_bmi() {
     core::arch::naked_asm!(
-        r#".base64 "SIlZcEiJaXhMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIn7SYnPSInVSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
+        r#".base64 "SIlZcEyJoYAAAABMiamIAAAATImxkAAAAEyJuZgAAABIiVF4SIn7SYnPSYn0SYn1SYPlP0G5gAAAAEUx9kmD/Tg="
 jae 20f
 jmp 21f
 20:
@@ -64,7 +64,7 @@ jmp 216f
 call {vg_sha1_compress_avx_bmi}
 .base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
-.base64 "iwMPyIlFAItDBA/IiUUEi0MID8iJRQiLQwwPyIlFDItDEA/IiUUQSYtfcEmLb3hNi6eAAAAATYuviAAAAE2Lt5AAAABNi7+YAAAAww=="
+.base64 "TYtfeIsDD8hBiQOLQwQPyEGJQwSLQwgPyEGJQwiLQwwPyEGJQwyLQxAPyEGJQxBJi19wTYungAAAAE2Lr4gAAABNi7eQAAAATYu/mAAAAMM="
 .p2align 6"#,
         vg_sha1_compress_avx_bmi = sym crate::sha1::vg_sha1_compress_avx_bmi::vg_sha1_compress_avx_bmi,
     )

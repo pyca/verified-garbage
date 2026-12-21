@@ -6,18 +6,16 @@
 
 vg_md5_state_digest:
 	mov r8, rbx
-	mov r9, rbp
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r11, rsi
 	mov eax, DWORD PTR [rbx]
-	mov DWORD PTR [rbp], eax
+	mov DWORD PTR [r11], eax
 	mov eax, DWORD PTR [rbx+4]
-	mov DWORD PTR [rbp+4], eax
+	mov DWORD PTR [r11+4], eax
 	mov eax, DWORD PTR [rbx+8]
-	mov DWORD PTR [rbp+8], eax
+	mov DWORD PTR [r11+8], eax
 	mov eax, DWORD PTR [rbx+12]
-	mov DWORD PTR [rbp+12], eax
+	mov DWORD PTR [r11+12], eax
 	mov rbx, r8
-	mov rbp, r9
 	ret
 	.p2align 6

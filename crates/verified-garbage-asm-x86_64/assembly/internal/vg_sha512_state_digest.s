@@ -6,34 +6,32 @@
 
 vg_sha512_state_digest:
 	mov r8, rbx
-	mov r9, rbp
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r11, rsi
 	mov rax, QWORD PTR [rbx]
 	bswap rax
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r11], rax
 	mov rax, QWORD PTR [rbx+8]
 	bswap rax
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r11+8], rax
 	mov rax, QWORD PTR [rbx+16]
 	bswap rax
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r11+16], rax
 	mov rax, QWORD PTR [rbx+24]
 	bswap rax
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r11+24], rax
 	mov rax, QWORD PTR [rbx+32]
 	bswap rax
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r11+32], rax
 	mov rax, QWORD PTR [rbx+40]
 	bswap rax
-	mov QWORD PTR [rbp+40], rax
+	mov QWORD PTR [r11+40], rax
 	mov rax, QWORD PTR [rbx+48]
 	bswap rax
-	mov QWORD PTR [rbp+48], rax
+	mov QWORD PTR [r11+48], rax
 	mov rax, QWORD PTR [rbx+56]
 	bswap rax
-	mov QWORD PTR [rbp+56], rax
+	mov QWORD PTR [r11+56], rax
 	mov rbx, r8
-	mov rbp, r9
 	ret
 	.p2align 6

@@ -6,7 +6,6 @@
 
 vg_hmac_md5_finalize_scratch:
 	mov QWORD PTR [r8+48], rbx
-	mov QWORD PTR [r8+56], rbp
 	mov QWORD PTR [r8+64], r12
 	mov QWORD PTR [r8+72], r13
 	mov QWORD PTR [r8+80], r14
@@ -36,44 +35,43 @@ vg_hmac_md5_finalize_scratch:
 	mov DWORD PTR [rbx+24], eax
 	mov eax, DWORD PTR [r15+108]
 	mov DWORD PTR [rbx+28], eax
-	mov rbp, rbx
-	add rbp, 16
+	mov r11, rbx
+	add r11, 16
 	mov eax, 128
-	mov DWORD PTR [rbp+16], eax
+	mov DWORD PTR [r11+16], eax
 	xor eax, eax
-	mov DWORD PTR [rbp+20], eax
-	mov DWORD PTR [rbp+24], eax
-	mov DWORD PTR [rbp+28], eax
-	mov DWORD PTR [rbp+32], eax
-	mov DWORD PTR [rbp+36], eax
-	mov DWORD PTR [rbp+40], eax
-	mov DWORD PTR [rbp+44], eax
-	mov DWORD PTR [rbp+48], eax
-	mov DWORD PTR [rbp+52], eax
+	mov DWORD PTR [r11+20], eax
+	mov DWORD PTR [r11+24], eax
+	mov DWORD PTR [r11+28], eax
+	mov DWORD PTR [r11+32], eax
+	mov DWORD PTR [r11+36], eax
+	mov DWORD PTR [r11+40], eax
+	mov DWORD PTR [r11+44], eax
+	mov DWORD PTR [r11+48], eax
+	mov DWORD PTR [r11+52], eax
 	mov r12d, 80
 	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	mov QWORD PTR [rbx+72], rax
-	mov rsi, rbp
+	mov rsi, r11
 	mov rdi, rbx
 	mov edx, 1
 	mov rcx, r15
 	call {vg_md5_compress}
 	mov rbx, rdi
 	mov r15, rcx
-	mov rbp, r13
+	mov r11, r13
 	mov eax, DWORD PTR [rbx]
-	mov DWORD PTR [rbp], eax
+	mov DWORD PTR [r11], eax
 	mov eax, DWORD PTR [rbx+4]
-	mov DWORD PTR [rbp+4], eax
+	mov DWORD PTR [r11+4], eax
 	mov eax, DWORD PTR [rbx+8]
-	mov DWORD PTR [rbp+8], eax
+	mov DWORD PTR [r11+8], eax
 	mov eax, DWORD PTR [rbx+12]
-	mov DWORD PTR [rbp+12], eax
+	mov DWORD PTR [r11+12], eax
 	mov rbx, QWORD PTR [r15+48]
-	mov rbp, QWORD PTR [r15+56]
 	mov r12, QWORD PTR [r15+64]
 	mov r13, QWORD PTR [r15+72]
 	mov r14, QWORD PTR [r15+80]

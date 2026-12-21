@@ -15,24 +15,24 @@ vg_pbkdf2_hmac_sha512_shani:
 	mov r10, r8
 	mov r8, QWORD PTR [rsp+16]
 	mov QWORD PTR [r8+240], rbx
-	mov QWORD PTR [r8+248], rbp
 	mov QWORD PTR [r8+256], r12
 	mov QWORD PTR [r8+264], r13
 	mov QWORD PTR [r8+272], r14
 	mov QWORD PTR [r8+280], r15
 	mov r15, r8
+	mov QWORD PTR [r15+248], rcx
 	mov QWORD PTR [r15+288], r9
 	mov eax, r10d
 	sub rax, 1
 	mov QWORD PTR [r15+296], rax
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r14, rsi
 	mov r12, rdx
 	mov r13, rcx
-	cmp rbp, 129
+	cmp r14, 129
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -42,12 +42,12 @@ vg_pbkdf2_hmac_sha512_shani:
 	add rdi, 880
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha512_update_scratch_shani}
 	mov rdi, r15
 	add rdi, 880
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 1200
 	mov rcx, r15
@@ -76,7 +76,6 @@ vg_pbkdf2_hmac_sha512_shani:
 	mov rcx, r13
 	mov r8, r15
 	call {vg_sha512_update_scratch_shani}
-	mov rbp, r13
 	mov r13, QWORD PTR [r15+288]
 	mov r12, QWORD PTR [rsp+8]
 	mov ebx, 1
@@ -95,7 +94,7 @@ vg_pbkdf2_hmac_sha512_shani:
 	mov DWORD PTR [r15+1264], eax
 	mov rdi, r15
 	add rdi, 880
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+248]
 	add rsi, 128
 	mov rdx, r15
 	add rdx, 1264
@@ -106,7 +105,7 @@ vg_pbkdf2_hmac_sha512_shani:
 	add rdi, 880
 	mov rsi, r15
 	add rsi, 496
-	mov rdx, rbp
+	mov rdx, QWORD PTR [r15+248]
 	add rdx, 132
 	mov rcx, r15
 	add rcx, 1072
@@ -148,7 +147,6 @@ vg_pbkdf2_hmac_sha512_shani:
 	jne 24b
 23:
 	mov rbx, QWORD PTR [r15+240]
-	mov rbp, QWORD PTR [r15+248]
 	mov r12, QWORD PTR [r15+256]
 	mov r13, QWORD PTR [r15+264]
 	mov r14, QWORD PTR [r15+272]
@@ -210,24 +208,24 @@ vg_pbkdf2_hmac_sha512_avx2:
 	mov r10, r8
 	mov r8, QWORD PTR [rsp+16]
 	mov QWORD PTR [r8+1568], rbx
-	mov QWORD PTR [r8+1576], rbp
 	mov QWORD PTR [r8+1584], r12
 	mov QWORD PTR [r8+1592], r13
 	mov QWORD PTR [r8+1600], r14
 	mov QWORD PTR [r8+1608], r15
 	mov r15, r8
+	mov QWORD PTR [r15+1576], rcx
 	mov QWORD PTR [r15+1616], r9
 	mov eax, r10d
 	sub rax, 1
 	mov QWORD PTR [r15+1624], rax
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r14, rsi
 	mov r12, rdx
 	mov r13, rcx
-	cmp rbp, 129
+	cmp r14, 129
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -237,12 +235,12 @@ vg_pbkdf2_hmac_sha512_avx2:
 	add rdi, 2208
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha512_update_scratch_avx2}
 	mov rdi, r15
 	add rdi, 2208
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 2528
 	mov rcx, r15
@@ -271,7 +269,6 @@ vg_pbkdf2_hmac_sha512_avx2:
 	mov rcx, r13
 	mov r8, r15
 	call {vg_sha512_update_scratch_avx2}
-	mov rbp, r13
 	mov r13, QWORD PTR [r15+1616]
 	mov r12, QWORD PTR [rsp+8]
 	mov ebx, 1
@@ -290,7 +287,7 @@ vg_pbkdf2_hmac_sha512_avx2:
 	mov DWORD PTR [r15+2592], eax
 	mov rdi, r15
 	add rdi, 2208
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+1576]
 	add rsi, 128
 	mov rdx, r15
 	add rdx, 2592
@@ -301,7 +298,7 @@ vg_pbkdf2_hmac_sha512_avx2:
 	add rdi, 2208
 	mov rsi, r15
 	add rsi, 1824
-	mov rdx, rbp
+	mov rdx, QWORD PTR [r15+1576]
 	add rdx, 132
 	mov rcx, r15
 	add rcx, 2400
@@ -343,7 +340,6 @@ vg_pbkdf2_hmac_sha512_avx2:
 	jne 24b
 23:
 	mov rbx, QWORD PTR [r15+1568]
-	mov rbp, QWORD PTR [r15+1576]
 	mov r12, QWORD PTR [r15+1584]
 	mov r13, QWORD PTR [r15+1592]
 	mov r14, QWORD PTR [r15+1600]
@@ -406,24 +402,24 @@ vg_pbkdf2_hmac_sha512:
 	mov r10, r8
 	mov r8, QWORD PTR [rsp+16]
 	mov QWORD PTR [r8+432], rbx
-	mov QWORD PTR [r8+440], rbp
 	mov QWORD PTR [r8+448], r12
 	mov QWORD PTR [r8+456], r13
 	mov QWORD PTR [r8+464], r14
 	mov QWORD PTR [r8+472], r15
 	mov r15, r8
+	mov QWORD PTR [r15+440], rcx
 	mov QWORD PTR [r15+480], r9
 	mov eax, r10d
 	sub rax, 1
 	mov QWORD PTR [r15+488], rax
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r14, rsi
 	mov r12, rdx
 	mov r13, rcx
-	cmp rbp, 129
+	cmp r14, 129
 	jae 20f
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	jmp 21f
 20:
 	mov rdi, r15
@@ -433,12 +429,12 @@ vg_pbkdf2_hmac_sha512:
 	add rdi, 1072
 	xor esi, esi
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, r15
 	call {vg_sha512_update_scratch}
 	mov rdi, r15
 	add rdi, 1072
-	mov rsi, rbp
+	mov rsi, r14
 	mov rdx, r15
 	add rdx, 1392
 	mov rcx, r15
@@ -467,7 +463,6 @@ vg_pbkdf2_hmac_sha512:
 	mov rcx, r13
 	mov r8, r15
 	call {vg_sha512_update_scratch}
-	mov rbp, r13
 	mov r13, QWORD PTR [r15+480]
 	mov r12, QWORD PTR [rsp+8]
 	mov ebx, 1
@@ -486,7 +481,7 @@ vg_pbkdf2_hmac_sha512:
 	mov DWORD PTR [r15+1456], eax
 	mov rdi, r15
 	add rdi, 1072
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+440]
 	add rsi, 128
 	mov rdx, r15
 	add rdx, 1456
@@ -497,7 +492,7 @@ vg_pbkdf2_hmac_sha512:
 	add rdi, 1072
 	mov rsi, r15
 	add rsi, 688
-	mov rdx, rbp
+	mov rdx, QWORD PTR [r15+440]
 	add rdx, 132
 	mov rcx, r15
 	add rcx, 1264
@@ -539,7 +534,6 @@ vg_pbkdf2_hmac_sha512:
 	jne 24b
 23:
 	mov rbx, QWORD PTR [r15+432]
-	mov rbp, QWORD PTR [r15+440]
 	mov r12, QWORD PTR [r15+448]
 	mov r13, QWORD PTR [r15+456]
 	mov r14, QWORD PTR [r15+464]

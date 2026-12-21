@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_update_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "SYkYSYloCE2JYBBNiWgYTYlwIE2JeChIiftNicdIidVJicxJifVJg+V/"
+        r#".base64 "SYkYTYlgEE2JaBhNiXAgTYl4KEiJ+02Jx0mJ00mJzEmJ9UmD5X8="
 20:
 .base64 "TYXt"
 je 21f
@@ -24,20 +24,20 @@ jmp 24f
 .base64 "SSnESIP4CA=="
 jb 25f
 26:
-.base64 "TItNAEG6eAAAAE051U0PQtVOiUwTQEiDxQhJg8UISIPoCEiD+Ag="
+.base64 "TYsLQbp4AAAATTnVTQ9C1U6JTBNASYPDCEmDxQhIg+gISIP4CA=="
 jae 26b
 25:
 .base64 "SIXA"
 je 27f
 28:
-.base64 "RA+2TQBBun8AAABNOdVND0LVRohME0BIg8UBSYPFAUiD6AE="
+.base64 "RQ+2C0G6fwAAAE051U0PQtVGiEwTQEmDwwFJg8UBSIPoAQ=="
 jne 28b
 27:
 .base64 "RTH2SYH9gAAAAA=="
 je 29f
 jmp 210f
 29:
-.base64 "SIneSIPGQEUx7UG+AQAAAA=="
+.base64 "SIneSIPGQEG+AQAAAA=="
 210:
 jmp 22f
 21:
@@ -52,37 +52,37 @@ jmp 214f
 .base64 "SSnESIP4CA=="
 jb 215f
 216:
-.base64 "TItNAEG6eAAAAE051U0PQtVOiUwTQEiDxQhJg8UISIPoCEiD+Ag="
+.base64 "TYsLQbp4AAAATTnVTQ9C1U6JTBNASYPDCEmDxQhIg+gISIP4CA=="
 jae 216b
 215:
 .base64 "SIXA"
 je 217f
 218:
-.base64 "RA+2TQBBun8AAABNOdVND0LVRohME0BIg8UBSYPFAUiD6AE="
+.base64 "RQ+2C0G6fwAAAE051U0PQtVGiEwTQEmDwwFJg8UBSIPoAQ=="
 jne 218b
 217:
 .base64 "RTH2SYH9gAAAAA=="
 je 219f
 jmp 220f
 219:
-.base64 "SIneSIPGQEUx7UG+AQAAAA=="
+.base64 "SIneSIPGQEG+AQAAAA=="
 220:
 jmp 212f
 211:
-.base64 "SInuTIngSIPgf02J5kkpxkwB9UmJxEnB7gc="
+.base64 "TIneTIngSIPgf02J5kkpxk0B80mJxEnB7gc="
 212:
 22:
 .base64 "TYX2"
 jne 221f
 jmp 222f
 221:
-.base64 "SInfTInyTIn5"
+.base64 "TYndSInfTInyTIn5"
 call {vg_sha512_compress_shani}
-.base64 "SIn7SYnP"
+.base64 "SIn7SYnPTYnrRTHt"
 222:
 .base64 "TYX2"
 jne 20b
-.base64 "SYsfSYtvCE2LZxBNi28YTYt3IE2LfyjD"
+.base64 "SYsfTYtnEE2LbxhNi3cgTYt/KMM="
 .p2align 6"#,
         vg_sha512_compress_shani = sym crate::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani,
     )

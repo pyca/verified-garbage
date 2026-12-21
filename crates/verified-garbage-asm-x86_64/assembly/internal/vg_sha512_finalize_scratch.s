@@ -6,14 +6,13 @@
 
 vg_sha512_finalize_scratch:
 	mov QWORD PTR [rcx+192], rbx
-	mov QWORD PTR [rcx+200], rbp
 	mov QWORD PTR [rcx+208], r12
 	mov QWORD PTR [rcx+216], r13
 	mov QWORD PTR [rcx+224], r14
 	mov QWORD PTR [rcx+232], r15
+	mov QWORD PTR [rcx+200], rdx
 	mov rbx, rdi
 	mov r15, rcx
-	mov rbp, rdx
 	mov r12, rsi
 	mov r13, rsi
 	and r13, 127
@@ -127,32 +126,32 @@ vg_sha512_finalize_scratch:
 	xor r9d, r9d
 	sub r14, 1
 	je 22b
+	mov r11, QWORD PTR [r15+200]
 	mov rax, QWORD PTR [rbx]
 	bswap rax
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r11], rax
 	mov rax, QWORD PTR [rbx+8]
 	bswap rax
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r11+8], rax
 	mov rax, QWORD PTR [rbx+16]
 	bswap rax
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r11+16], rax
 	mov rax, QWORD PTR [rbx+24]
 	bswap rax
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r11+24], rax
 	mov rax, QWORD PTR [rbx+32]
 	bswap rax
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r11+32], rax
 	mov rax, QWORD PTR [rbx+40]
 	bswap rax
-	mov QWORD PTR [rbp+40], rax
+	mov QWORD PTR [r11+40], rax
 	mov rax, QWORD PTR [rbx+48]
 	bswap rax
-	mov QWORD PTR [rbp+48], rax
+	mov QWORD PTR [r11+48], rax
 	mov rax, QWORD PTR [rbx+56]
 	bswap rax
-	mov QWORD PTR [rbp+56], rax
+	mov QWORD PTR [r11+56], rax
 	mov rbx, QWORD PTR [r15+192]
-	mov rbp, QWORD PTR [r15+200]
 	mov r12, QWORD PTR [r15+208]
 	mov r13, QWORD PTR [r15+216]
 	mov r14, QWORD PTR [r15+224]

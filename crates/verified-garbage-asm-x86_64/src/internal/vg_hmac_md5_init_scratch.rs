@@ -11,27 +11,27 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_md5_init_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYSIn7SYn0TYnHSInVSYnNSInf"
+        r#".base64 "SYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRNicdJidZJic1Iid8="
 call {vg_md5_init_core}
 .base64 "TInn"
 call {vg_md5_init_core}
-.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0MQ8w9/QyDzD39DMPMPf0NARTH2TInpSMHpBEiFyQ=="
+.base64 "SLg2NjY2NjY2NmZID27AZg9swPMPf0MQ8w9/QyDzD39DMPMPf0NATYnzRTH2TInpSMHpBEiFyQ=="
 je 20f
 21:
-.base64 "80IPb0w1AGYP78hNifJJg+Iw80IPf0wTEEmDxhBIg+kB"
+.base64 "80MPbwwzZg/vyE2J8kmD4jDzQg9/TBMQSYPGEEiD6QE="
 jne 21b
 20:
 .base64 "TTnu"
 je 22f
 23:
-.base64 "Qg+2RDUAg/A2TYnySYPiP0KIRBMQSYPGAU057g=="
+.base64 "Qw+2BDOD8DZNifJJg+I/QohEExBJg8YBTTnu"
 jne 23b
 22:
 .base64 "SLhqampqampqamZID27IZg9syfMPb1MQZg/v0fNBD39UJBDzD29TIGYP79HzQQ9/VCQg8w9vUzBmD+/R80EPf1QkMPMPb1NAZg/v0fNBD39UJEBIid5Ig8YQSInfugEAAABMifk="
 call {vg_md5_compress}
 .base64 "SIn7SYnPTInjTInmSIPGEEiJ37oBAAAATIn5"
 call {vg_md5_compress}
-.base64 "SIn7SYnPSYtfMEmLbzhNi2dATYtvSE2Ld1BNi39Yww=="
+.base64 "SIn7SYnPSYtfME2LZ0BNi29ITYt3UE2Lf1jD"
 .p2align 6"#,
         vg_md5_init_core = sym crate::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,

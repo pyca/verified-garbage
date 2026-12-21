@@ -6,14 +6,13 @@
 
 vg_md5_update_scratch:
 	mov QWORD PTR [r8], rbx
-	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
 	mov QWORD PTR [r8+24], r13
 	mov QWORD PTR [r8+32], r14
 	mov QWORD PTR [r8+40], r15
 	mov rbx, rdi
 	mov r15, r8
-	mov rbp, rdx
+	mov r11, rdx
 	mov r12, rcx
 	mov r13, rsi
 	and r13, 63
@@ -32,12 +31,12 @@ vg_md5_update_scratch:
 	cmp rax, 8
 	jb 25f
 26:
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [r11]
 	mov r10d, 56
 	cmp r13, r10
 	cmovb r10, r13
 	mov QWORD PTR [rbx+r10*1+16], r9
-	add rbp, 8
+	add r11, 8
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
@@ -46,12 +45,12 @@ vg_md5_update_scratch:
 	test rax, rax
 	je 27f
 28:
-	movzx r9d, BYTE PTR [rbp]
+	movzx r9d, BYTE PTR [r11]
 	mov r10d, 63
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+16], r9b
-	add rbp, 1
+	add r11, 1
 	add r13, 1
 	sub rax, 1
 	jne 28b
@@ -63,7 +62,6 @@ vg_md5_update_scratch:
 29:
 	mov rsi, rbx
 	add rsi, 16
-	xor r13d, r13d
 	mov r14d, 1
 210:
 	jmp 22f
@@ -82,12 +80,12 @@ vg_md5_update_scratch:
 	cmp rax, 8
 	jb 215f
 216:
-	mov r9, QWORD PTR [rbp]
+	mov r9, QWORD PTR [r11]
 	mov r10d, 56
 	cmp r13, r10
 	cmovb r10, r13
 	mov QWORD PTR [rbx+r10*1+16], r9
-	add rbp, 8
+	add r11, 8
 	add r13, 8
 	sub rax, 8
 	cmp rax, 8
@@ -96,12 +94,12 @@ vg_md5_update_scratch:
 	test rax, rax
 	je 217f
 218:
-	movzx r9d, BYTE PTR [rbp]
+	movzx r9d, BYTE PTR [r11]
 	mov r10d, 63
 	cmp r13, r10
 	cmovb r10, r13
 	mov BYTE PTR [rbx+r10*1+16], r9b
-	add rbp, 1
+	add r11, 1
 	add r13, 1
 	sub rax, 1
 	jne 218b
@@ -113,17 +111,16 @@ vg_md5_update_scratch:
 219:
 	mov rsi, rbx
 	add rsi, 16
-	xor r13d, r13d
 	mov r14d, 1
 220:
 	jmp 212f
 211:
-	mov rsi, rbp
+	mov rsi, r11
 	mov rax, r12
 	and rax, 63
 	mov r14, r12
 	sub r14, rax
-	add rbp, r14
+	add r11, r14
 	mov r12, rax
 	shr r14, 6
 212:
@@ -132,17 +129,19 @@ vg_md5_update_scratch:
 	jne 221f
 	jmp 222f
 221:
+	mov r13, r11
 	mov rdi, rbx
 	mov rdx, r14
 	mov rcx, r15
 	call {vg_md5_compress}
 	mov rbx, rdi
 	mov r15, rcx
+	mov r11, r13
+	xor r13d, r13d
 222:
 	test r14, r14
 	jne 20b
 	mov rbx, QWORD PTR [r15]
-	mov rbp, QWORD PTR [r15+8]
 	mov r12, QWORD PTR [r15+16]
 	mov r13, QWORD PTR [r15+24]
 	mov r14, QWORD PTR [r15+32]

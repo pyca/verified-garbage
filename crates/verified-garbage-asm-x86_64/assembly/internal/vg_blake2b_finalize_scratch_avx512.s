@@ -6,14 +6,13 @@
 
 vg_blake2b_finalize_scratch_avx512:
 	mov QWORD PTR [rcx+512], rbx
-	mov QWORD PTR [rcx+520], rbp
 	mov QWORD PTR [rcx+528], r12
 	mov QWORD PTR [rcx+536], r13
 	mov QWORD PTR [rcx+544], r14
 	mov QWORD PTR [rcx+552], r15
 	mov rbx, rdi
 	mov r15, rcx
-	mov rbp, rdx
+	mov r12, rdx
 	mov r14, rsi
 	mov r13, r14
 	sub r13, 1
@@ -46,23 +45,22 @@ vg_blake2b_finalize_scratch_avx512:
 	mov rbx, rdi
 	mov r15, r9
 	mov rax, QWORD PTR [rbx]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r12], rax
 	mov rax, QWORD PTR [rbx+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r12+8], rax
 	mov rax, QWORD PTR [rbx+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r12+16], rax
 	mov rax, QWORD PTR [rbx+24]
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r12+24], rax
 	mov rax, QWORD PTR [rbx+32]
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r12+32], rax
 	mov rax, QWORD PTR [rbx+40]
-	mov QWORD PTR [rbp+40], rax
+	mov QWORD PTR [r12+40], rax
 	mov rax, QWORD PTR [rbx+48]
-	mov QWORD PTR [rbp+48], rax
+	mov QWORD PTR [r12+48], rax
 	mov rax, QWORD PTR [rbx+56]
-	mov QWORD PTR [rbp+56], rax
+	mov QWORD PTR [r12+56], rax
 	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
 	mov r12, QWORD PTR [r15+528]
 	mov r13, QWORD PTR [r15+536]
 	mov r14, QWORD PTR [r15+544]

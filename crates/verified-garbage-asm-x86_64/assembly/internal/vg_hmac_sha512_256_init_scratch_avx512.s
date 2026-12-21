@@ -6,7 +6,6 @@
 
 vg_hmac_sha512_256_init_scratch_avx512:
 	mov QWORD PTR [r8+1376], rbx
-	mov QWORD PTR [r8+1384], rbp
 	mov QWORD PTR [r8+1392], r12
 	mov QWORD PTR [r8+1400], r13
 	mov QWORD PTR [r8+1408], r14
@@ -14,7 +13,7 @@ vg_hmac_sha512_256_init_scratch_avx512:
 	mov rbx, rdi
 	mov r12, rsi
 	mov r15, r8
-	mov rbp, rdx
+	mov r14, rdx
 	mov r13, rcx
 	mov rdi, rbx
 	call {vg_sha512_256_init_core}
@@ -31,13 +30,14 @@ vg_hmac_sha512_256_init_scratch_avx512:
 	movdqu XMMWORD PTR [rbx+144], xmm0
 	movdqu XMMWORD PTR [rbx+160], xmm0
 	movdqu XMMWORD PTR [rbx+176], xmm0
+	mov r11, r14
 	xor r14d, r14d
 	mov rcx, r13
 	shr rcx, 4
 	test rcx, rcx
 	je 20f
 21:
-	movdqu xmm1, XMMWORD PTR [rbp+r14*1]
+	movdqu xmm1, XMMWORD PTR [r11+r14*1]
 	pxor xmm1, xmm0
 	mov r10, r14
 	and r10, 112
@@ -49,7 +49,7 @@ vg_hmac_sha512_256_init_scratch_avx512:
 	cmp r14, r13
 	je 22f
 23:
-	movzx eax, BYTE PTR [rbp+r14*1]
+	movzx eax, BYTE PTR [r11+r14*1]
 	xor eax, 54
 	mov r10, r14
 	and r10, 127
@@ -94,7 +94,6 @@ vg_hmac_sha512_256_init_scratch_avx512:
 	mov r8, r15
 	call {vg_sha512_compress2_avx512}
 	mov rbx, QWORD PTR [r15+1376]
-	mov rbp, QWORD PTR [r15+1384]
 	mov r12, QWORD PTR [r15+1392]
 	mov r13, QWORD PTR [r15+1400]
 	mov r14, QWORD PTR [r15+1408]

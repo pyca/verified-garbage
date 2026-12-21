@@ -11,22 +11,22 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha1_init_any_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYiAAAAEmJqJAAAABNiaCYAAAATYmooAAAAE2JsKgAAABNibiwAAAATYnHSInTSInNSYn8SYn1SIP9QQ=="
+        r#".base64 "SYmYiAAAAE2JoJgAAABNiaigAAAATYmwqAAAAE2JuLAAAABNicdIidNJic5JifxJifVJg/5B"
 jae 20f
-.base64 "SInaSInp"
+.base64 "SInaTInx"
 jmp 21f
 20:
 .base64 "TIn/SIHHxAEAAA=="
 call {vg_sha1_init_core}
-.base64 "TIn/SIHHxAEAADH2SInaSInpTYn4"
+.base64 "TIn/SIHHxAEAADH2SInaTInxTYn4"
 call {vg_sha1_update_scratch_shani}
-.base64 "TIn/SIHHxAEAAEiJ7kyJ+kiBwkACAABMifk="
+.base64 "TIn/SIHHxAEAAEyJ9kyJ+kiBwkACAABMifk="
 call {vg_sha1_finalize_scratch_shani}
 .base64 "TIn6SIHCQAIAALkUAAAA"
 21:
 .base64 "TInnTInuTYn4"
 call {vg_hmac_sha1_init_scratch_shani}
-.base64 "SYufiAAAAEmLr5AAAABNi6eYAAAATYuvoAAAAE2Lt6gAAABNi7+wAAAAww=="
+.base64 "SYufiAAAAE2Lp5gAAABNi6+gAAAATYu3qAAAAE2Lv7AAAADD"
 .p2align 6"#,
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch_shani = sym crate::sha1::vg_sha1_update_scratch_shani::vg_sha1_update_scratch_shani,
