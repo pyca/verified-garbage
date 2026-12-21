@@ -66,7 +66,7 @@ jne 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsSPYEJABJieBJg8AITInASIkYSIloCEyJYBBMiWgYTIlwIEyJeChIiftJifRJicdJic5Jg+YPSYnNTSn1SQHVSMHpBA=="
+        r#".base64 "SIPsSPYEJABJieBJg8AITInASIkYTIlgEEyJaBhMiXAgTIl4KEiJ+0mJ9EmJx0mJzkmD5g9Jic1NKfVJAdVIwekE"
 call {vg_sm4_ctr_core}
 .base64 "TYX2"
 je 20f
@@ -77,7 +77,7 @@ call {vg_sm4_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHs4AwAAPYEJAC5wAwAAA=="
+.base64 "TIn4SIsYTItgEEyLaBhMi3AgTIt4KEiDxEhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezgDAAA9gQkALnADAAA"
 22:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 22b

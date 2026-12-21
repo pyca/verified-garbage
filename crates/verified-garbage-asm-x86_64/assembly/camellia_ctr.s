@@ -213,13 +213,12 @@ vg_camellia_ctr_final:
 	add r9, 8
 	mov rax, r9
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
+	mov QWORD PTR [rax+8], rsi
 	mov QWORD PTR [rax+16], r12
 	mov QWORD PTR [rax+24], r13
 	mov QWORD PTR [rax+32], r14
 	mov QWORD PTR [rax+40], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r15, rax
 	mov r14, r8
@@ -236,7 +235,7 @@ vg_camellia_ctr_final:
 	mov QWORD PTR [rax+48], r10
 	mov QWORD PTR [rax+56], r10
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [rax+8]
 	mov rdx, r12
 	mov rcx, rax
 	add rcx, 48
@@ -256,7 +255,6 @@ vg_camellia_ctr_final:
 20:
 	mov rax, r15
 	mov rbx, QWORD PTR [rax]
-	mov rbp, QWORD PTR [rax+8]
 	mov r12, QWORD PTR [rax+16]
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]

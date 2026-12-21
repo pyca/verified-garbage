@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_vaes() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZEAgAAEmJqRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "SYmZEAgAAEmJsRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
 je 20f
 .base64 "TYnqTYnzSYsEJEmLTCQI"
 21:
 .base64 "SYtVAEgxwkmJVQBJi1UISDHKSYlVCEiJykgB0kgZ0kiB4ocAAABIAcBIEclIMdBJg8UQSYPuAQ=="
 jne 21b
-.base64 "TYnVTYneSInfSInuTInqTInxTYn4"
+.base64 "TYnVTYneSInfSYu3GAgAAEyJ6kyJ8U2J+A=="
 call {vg_aes_decrypt_blocks_vaes}
 .base64 "SYsEJEmLTCQI"
 22:
@@ -25,7 +25,7 @@ call {vg_aes_decrypt_blocks_vaes}
 jne 22b
 .base64 "SYkEJEmJTCQI"
 20:
-.base64 "SYufEAgAAEmLrxgIAABNi6cgCAAATYuvKAgAAE2LtzAIAABNi784CAAAww=="
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADD"
 .p2align 6"#,
         vg_aes_decrypt_blocks_vaes = sym crate::aes::vg_aes_decrypt_blocks_vaes::vg_aes_decrypt_blocks_vaes,
     )

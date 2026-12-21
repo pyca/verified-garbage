@@ -259,7 +259,6 @@ vg_sm4_ctr_final:
 	add r8, 8
 	mov rax, r8
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
 	mov QWORD PTR [rax+16], r12
 	mov QWORD PTR [rax+24], r13
 	mov QWORD PTR [rax+32], r14
@@ -300,7 +299,6 @@ vg_sm4_ctr_final:
 20:
 	mov rax, r15
 	mov rbx, QWORD PTR [rax]
-	mov rbp, QWORD PTR [rax+8]
 	mov r12, QWORD PTR [rax+16]
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]

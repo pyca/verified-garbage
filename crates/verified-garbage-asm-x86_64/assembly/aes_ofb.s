@@ -6,13 +6,12 @@
 
 vg_aes_ofb_vaes:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -21,7 +20,7 @@ vg_aes_ofb_vaes:
 	je 20f
 21:
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r12
 	mov ecx, 1
 	mov r8, r15
@@ -37,7 +36,6 @@ vg_aes_ofb_vaes:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -82,13 +80,12 @@ vg_aes_ofb_final_vaes:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
+	mov QWORD PTR [rax+8], rsi
 	mov QWORD PTR [rax+16], r12
 	mov QWORD PTR [rax+24], r13
 	mov QWORD PTR [rax+32], r14
 	mov QWORD PTR [rax+40], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r15, r9
 	mov r14, r8
@@ -100,8 +97,9 @@ vg_aes_ofb_final_vaes:
 	call {vg_aes_ofb_vaes_core}
 	test r14, r14
 	je 20f
+	mov rax, QWORD PTR [rsp+8]
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [rax+8]
 	mov rdx, r12
 	mov ecx, 1
 	mov r8, r15
@@ -119,7 +117,6 @@ vg_aes_ofb_final_vaes:
 20:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
-	mov rbp, QWORD PTR [rax+8]
 	mov r12, QWORD PTR [rax+16]
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
@@ -165,13 +162,12 @@ vg_aes_ofb_final_vaes:
 
 vg_aes_ofb_aesni:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -180,7 +176,7 @@ vg_aes_ofb_aesni:
 	je 20f
 21:
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r12
 	mov ecx, 1
 	mov r8, r15
@@ -196,7 +192,6 @@ vg_aes_ofb_aesni:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -241,13 +236,12 @@ vg_aes_ofb_final_aesni:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
+	mov QWORD PTR [rax+8], rsi
 	mov QWORD PTR [rax+16], r12
 	mov QWORD PTR [rax+24], r13
 	mov QWORD PTR [rax+32], r14
 	mov QWORD PTR [rax+40], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r15, r9
 	mov r14, r8
@@ -259,8 +253,9 @@ vg_aes_ofb_final_aesni:
 	call {vg_aes_ofb_aesni_core}
 	test r14, r14
 	je 20f
+	mov rax, QWORD PTR [rsp+8]
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [rax+8]
 	mov rdx, r12
 	mov ecx, 1
 	mov r8, r15
@@ -278,7 +273,6 @@ vg_aes_ofb_final_aesni:
 20:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
-	mov rbp, QWORD PTR [rax+8]
 	mov r12, QWORD PTR [rax+16]
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]
@@ -326,13 +320,12 @@ vg_aes_ofb_final_aesni:
 
 vg_aes_ofb:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -341,7 +334,7 @@ vg_aes_ofb:
 	je 20f
 21:
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r12
 	mov ecx, 1
 	mov r8, r15
@@ -357,7 +350,6 @@ vg_aes_ofb:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -402,13 +394,12 @@ vg_aes_ofb_final:
 	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
+	mov QWORD PTR [rax+8], rsi
 	mov QWORD PTR [rax+16], r12
 	mov QWORD PTR [rax+24], r13
 	mov QWORD PTR [rax+32], r14
 	mov QWORD PTR [rax+40], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r15, r9
 	mov r14, r8
@@ -420,8 +411,9 @@ vg_aes_ofb_final:
 	call {vg_aes_ofb_core}
 	test r14, r14
 	je 20f
+	mov rax, QWORD PTR [rsp+8]
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [rax+8]
 	mov rdx, r12
 	mov ecx, 1
 	mov r8, r15
@@ -439,7 +431,6 @@ vg_aes_ofb_final:
 20:
 	mov rax, QWORD PTR [rsp+8]
 	mov rbx, QWORD PTR [rax]
-	mov rbp, QWORD PTR [rax+8]
 	mov r12, QWORD PTR [rax+16]
 	mov r13, QWORD PTR [rax+24]
 	mov r14, QWORD PTR [rax+32]

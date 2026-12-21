@@ -6,13 +6,12 @@
 
 vg_aes_cfb8_encrypt_vaes:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -25,7 +24,7 @@ vg_aes_cfb8_encrypt_vaes:
 	mov rax, QWORD PTR [r12+8]
 	mov QWORD PTR [r15+2056], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r15
 	add rdx, 2048
 	mov ecx, 1
@@ -45,7 +44,6 @@ vg_aes_cfb8_encrypt_vaes:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -84,13 +82,12 @@ vg_aes_cfb8_encrypt_vaes:
 
 vg_aes_cfb8_decrypt_vaes:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -103,7 +100,7 @@ vg_aes_cfb8_decrypt_vaes:
 	mov rax, QWORD PTR [r12+8]
 	mov QWORD PTR [r15+2056], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r15
 	add rdx, 2048
 	mov ecx, 1
@@ -123,7 +120,6 @@ vg_aes_cfb8_decrypt_vaes:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -162,13 +158,12 @@ vg_aes_cfb8_decrypt_vaes:
 
 vg_aes_cfb8_encrypt_aesni:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -181,7 +176,7 @@ vg_aes_cfb8_encrypt_aesni:
 	mov rax, QWORD PTR [r12+8]
 	mov QWORD PTR [r15+2056], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r15
 	add rdx, 2048
 	mov ecx, 1
@@ -201,7 +196,6 @@ vg_aes_cfb8_encrypt_aesni:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -240,13 +234,12 @@ vg_aes_cfb8_encrypt_aesni:
 
 vg_aes_cfb8_decrypt_aesni:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -259,7 +252,7 @@ vg_aes_cfb8_decrypt_aesni:
 	mov rax, QWORD PTR [r12+8]
 	mov QWORD PTR [r15+2056], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r15
 	add rdx, 2048
 	mov ecx, 1
@@ -279,7 +272,6 @@ vg_aes_cfb8_decrypt_aesni:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -318,13 +310,12 @@ vg_aes_cfb8_decrypt_aesni:
 
 vg_aes_cfb8_encrypt:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -337,7 +328,7 @@ vg_aes_cfb8_encrypt:
 	mov rax, QWORD PTR [r12+8]
 	mov QWORD PTR [r15+2056], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r15
 	add rdx, 2048
 	mov ecx, 1
@@ -357,7 +348,6 @@ vg_aes_cfb8_encrypt:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
@@ -396,13 +386,12 @@ vg_aes_cfb8_encrypt:
 
 vg_aes_cfb8_decrypt:
 	mov QWORD PTR [r9+2064], rbx
-	mov QWORD PTR [r9+2072], rbp
+	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
 	mov QWORD PTR [r9+2088], r13
 	mov QWORD PTR [r9+2096], r14
 	mov QWORD PTR [r9+2104], r15
 	mov rbx, rdi
-	mov rbp, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
@@ -415,7 +404,7 @@ vg_aes_cfb8_decrypt:
 	mov rax, QWORD PTR [r12+8]
 	mov QWORD PTR [r15+2056], rax
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, QWORD PTR [r15+2072]
 	mov rdx, r15
 	add rdx, 2048
 	mov ecx, 1
@@ -435,7 +424,6 @@ vg_aes_cfb8_decrypt:
 	jne 21b
 20:
 	mov rbx, QWORD PTR [r15+2064]
-	mov rbp, QWORD PTR [r15+2072]
 	mov r12, QWORD PTR [r15+2080]
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]

@@ -76,18 +76,18 @@ jne 27b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsSPYEJABJieFJg8EITInISIkYSIloCEyJYBBMiWgYTIlwIEyJeChIiftIifVJidRJicdNicZJg+YPTYnFTSn1SQHNScHoBA=="
+        r#".base64 "SIPsSPYEJABJieFJg8EITInISIkYSIlwCEyJYBBMiWgYTIlwIEyJeChIiftJidRJicdNicZJg+YPTYnFTSn1SQHNScHoBA=="
 call {vg_camellia_ctr_core}
 .base64 "TYX2"
 je 20f
-.base64 "TIn4RTHSTIlQMEyJUDhIid9Iie5MieJIicFIg8EwQbgBAAAA"
+.base64 "TIn4RTHSTIlQMEyJUDhIid9Ii3AITIniSInBSIPBMEG4AQAAAA=="
 call {vg_camellia_ctr_core}
 .base64 "TIn4SIPAMA=="
 21:
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "TIn4SIsYSItoCEyLYBBMi2gYTItwIEyLeChIg8RIZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsIA0AAPYEJAC5AA0AAA=="
+.base64 "TIn4SIsYTItgEEyLaBhMi3AgTIt4KEiDxEhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgewgDQAA9gQkALkADQAA"
 22:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 22b
