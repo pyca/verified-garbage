@@ -146,12 +146,12 @@ def rest : Prog isa :=
 def updateStart : List Instr :=
   save .x4 ++ [mov .x19 .x0, mov .x20 .x4, mov .x21 .x2, mov .x22 .x3, mov .x24 .x1]
 
-/-- `update`, but for saving `x30`. -/
+/-- `update`, but for its frame record. -/
 def updateMain : Prog isa :=
   .seq (.block updateStart) (.seq (bufLen (w := w))
     (.seq (.ite (.zero .x .x22) (.block []) (.seq (head P) (rest P))) (.block restore)))
 
-def update : Prog isa := .frame (.push .x30) (updateMain P) (.pop .x30)
+def update : Prog isa := Frame.AArch64.framed (updateMain P)
 
 /-! ## `finalize` -/
 
@@ -173,13 +173,13 @@ def compressLast : Prog isa :=
 def output : List Instr :=
   (List.range (N w / 8)).flatMap fun k => [.ldr .x .x9 .x19 (8 * k), .str .x .x9 .x21 (8 * k)]
 
-/-- `finalize`, but for saving `x30`. -/
+/-- `finalize`, but for its frame record. -/
 def finalizeMain : Prog isa :=
   .seq (.block (save .x3 ++ [mov .x19 .x0, mov .x20 .x3, mov .x21 .x2, mov .x24 .x1]))
     (.seq (bufLen (w := w)) (.seq (pad (w := w)) (.seq (compressLast P)
       (.block (output (w := w) ++ restore)))))
 
-def finalize : Prog isa := .frame (.push .x30) (finalizeMain P) (.pop .x30)
+def finalize : Prog isa := Frame.AArch64.framed (finalizeMain P)
 
 /-! ## `init`
 

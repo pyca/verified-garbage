@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MdStream.AArch64.Common
 public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
@@ -877,36 +878,23 @@ theorem correctMain (hd : Dims P) {name : String} {code : Prog isa} (hf : Callee
       rwa [show c' = len s₀ by omega_arith] at hI'
     · exact .inr ⟨by rw [hz]; simp [hl], len s₀ - c', by omega_arith, c', rfl, by omega_arith, hI', hu''⟩
 
-/-- The state `updateMain` starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
-
-theorem correct (hd : Dims P) {name : String} {code : Prog isa} (hf : CalleeOk H code)
-    (hn : 16 * (updateMain P name code).aarch64Depth + 16 < 2 ^ 64) {s₀ : State} (hp : Pre P s₀)
+theorem correct (hd : Dims P) {name : String} {code : Prog isa} (hf : CalleeOk H code) {s₀ : State} (hp : Pre P s₀)
     (hs : Stack P s₀) :
     WP isa (update P name code) s₀ fun s' => abiPreserved s₀ s' ∧ (updK H).post s₀ s' := by
   apply WP.withPreservedV (hc := update_keepsV hf.keepsV)
   obtain hpi : Pre P (inner s₀) := ⟨hp.rd, hp.wr, hp.st_scr, hp.d_st, hp.d_scr⟩
-  refine WP.frameReg hs.sp16 (fun R hR => ?_)
-    (WP.mono (correctMain hd hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm u f => ?_)
-    hn
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
-    rcases hR with rfl | rfl
+  refine WP.framed hs.sp16 (fun R hR => ?_)
+    (WP.mono (correctMain hd hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm f => ?_)
+  · rw [hp.rd, hp.wr] at hR
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
+    rcases hR with rfl | rfl | rfl
+    · exact hs.d
     · exact hs.st
     · exact hs.scr
   · refine ⟨⟨fun r hr => ?_, rfl⟩, fun iv m hm hc => ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
-    · have e : bytesAt (inner s₀).mem (dp s₀) (len s₀) = bytesAt s₀.mem (dp s₀) (len s₀) :=
-        bytesAt_congr fun i hi => write_frame_bytes hs.d (len_lt s₀) hi
-      have := hpost iv m (H.repr_congr hd.pos (fun i hi => write_frame_bytes (R := stR P s₀) hs.st
-        (by have hd_N := hd.N; have hd_B := hd.B; show P.N + P.B < 2 ^ 64; omega_arith) hi) hm) hc
-      rw [e] at this
-      -- The state lies apart from the frame, whose bytes the pop loses.
-      exact H.repr_congr hd.pos (fun i hi => lost_byte (R := stR P s₀) f (hs.st.symm) hi) this
+    · exact framedEnd_kept (hk r hr)
+    · -- The state lies apart from the frame, whose bytes the pop loses.
+      exact H.repr_congr hd.pos (fun i hi => lost_byte (R := stR P s₀) f (hs.st.symm) hi) (hpost iv m hm hc)
 
 /-- A state satisfying the precondition (with no data). -/
 def sat (P : Params) : State where
@@ -921,12 +909,11 @@ def sat (P : Params) : State where
 analysis proves of each hash function's code) and fits its frames in the
 address space. -/
 theorem verified (hd : Dims P) {name : String} {code : Prog isa} (hf : CalleeOk H code)
-    (hct : ConstantTime isa (updK H).pre (updK H).pub (update P name code))
-    (hn : 16 * (updateMain P name code).aarch64Depth + 16 < 2 ^ 64) :
+    (hct : ConstantTime isa (updK H).pre (updK H).pub (update P name code)) :
     Verified AArch64.target (update P name code) (updK H) := by
   obtain hd_N := hd.N; have hd_B := hd.B; have hd_so := hd.so
   refine ⟨fun s hs' => ?_, hct, ?_⟩
-  · obtain ⟨t, s', he, h⟩ := correct hd hf hn (pre_of hs').1 (pre_of hs').2
+  · obtain ⟨t, s', he, h⟩ := correct hd hf (pre_of hs').1 (pre_of hs').2
     exact ⟨t, s', he, h⟩
   · refine ⟨sat P, rfl, rfl, ?_, ?_, ?_, by simp only [sat]; decide, ?_, ?_, ?_⟩
     all_goals try simp only [sat]

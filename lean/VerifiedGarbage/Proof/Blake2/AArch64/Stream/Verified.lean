@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Blake2.Spec
 import VerifiedGarbage.Proof.Framework.AArch64.Call
+import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 
 /-! ### `Blake2.AArch64.Stream.Update`, which this module and modules that import it used -/
 
@@ -32,8 +33,8 @@ section
 
 The functional correctness of `update`, for either word size and any correct
 compression function (`CalleeOk`). The same structure as the x86-64 proof
-(`VG.Proof.Blake2.X86_64.Stream.Update`), inside the frame saving `x30`
-(`WP.frameReg`).
+(`VG.Proof.Blake2.X86_64.Stream.Update`), inside the frame of the frame record
+(`WP.framed`).
 -/
 
 @[expose] public section
@@ -67,7 +68,7 @@ abbrev dR : Region := ⟨dp s₀, len s₀⟩
 abbrev scR (W : Nat) : Region := ⟨scr s₀, W⟩
 /-- The first `c` bytes of data. -/
 abbrev D (c : Nat) : List Byte := bytesAt s₀.mem (dp s₀) c
-/-- The frame saving `x30`, below the stack pointer. -/
+/-- The frame record's frame, below the stack pointer. -/
 abbrev stkR : Region := ⟨s₀.sp - 16, 16⟩
 
 end
@@ -747,40 +748,24 @@ theorem correctMain (hP : Ok P) (hf : CalleeOk P (compress P)) {s₀ : State} (h
     exact WP.seq (WP.mono (head_ok hP hf hp hr (by omega_using [hb]) hI) fun s₄ h =>
       WP.mono (rest_ok hP hf hp h) fun s₅ h => h.done hP)
 
-theorem noFrames_updateMain (hf : CalleeOk P (compress P)) : (updateMain P).noFrames = true := by
-  simp only [updateMain, head, rest, fill, compressBuf, direct, tail, Impl.Blake2.AArch64.Stream.compressWith,
-    copyLoop, Impl.Blake2.AArch64.Stream.bufLen, Code.noFrames, hf.noFrames, Bool.and_self]
-
-/-- The state `updateMain` starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
-
 theorem correct (hP : Ok P) (hf : CalleeOk P (compress P)) {s₀ : State} (hW : 104 ≤ W) (hW' : W ≤ 576)
     (hpre : (updateAArch64 P W).pre s₀) :
     WP isa (update P) s₀ fun s' => GprAbi s₀ s' ∧ (updateAArch64 P W).post s₀ s' := by
   obtain ⟨hp, hs⟩ := pre_of hW hW' hpre
   have hl := hP.len
   obtain hpi : Pre w W (inner s₀) := ⟨hp.hW, hp.hW', hp.rd, hp.wr, hp.st_scr, hp.d_st, hp.d_scr⟩
-  refine WP.frameReg hs.sp16 (fun R hR => ?_)
-    (WP.mono (correctMain hP hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm u f => ?_)
-    (by rw [fdepth_of_noFrames (noFrames_updateMain hf)]; decide)
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
-    rcases hR with rfl | rfl
+  refine WP.framed hs.sp16 (fun R hR => ?_)
+    (WP.mono (correctMain hP hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm f => ?_)
+  · rw [hp.rd, hp.wr] at hR
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
+    rcases hR with rfl | rfl | rfl
+    · exact hs.d
     · exact hs.st
     · exact hs.scr
   · refine ⟨⟨fun r hr => ?_, rfl⟩, fun h0 d hm hc hlt => ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
-    · have e : bytesAt (inner s₀).mem (dp s₀) (len s₀) = bytesAt s₀.mem (dp s₀) (len s₀) :=
-        bytesAt_congr fun i hi => write_frame_bytes hs.d (len_lt s₀) hi
-      have := hpost h0 d (repr_congr hP (fun i hi => write_frame_bytes (R := stR s₀ w) hs.st
-        (by show bufOff w + blockBytes w < 2 ^ 64; omega_using [hl]) hi) hm) hc hlt
-      rw [e] at this
-      -- The state lies apart from the frame, whose bytes the pop loses.
-      exact repr_congr hP (fun i hi => lost_byte (R := stR s₀ w) f hs.st.symm hi) this
+    · exact framedEnd_kept (hk r hr)
+    · -- The state lies apart from the frame, whose bytes the pop loses.
+      exact repr_congr hP (fun i hi => lost_byte (R := stR s₀ w) f hs.st.symm hi) (hpost h0 d hm hc hlt)
 
 end VG.Proof.Blake2.AArch64.Stream.Update
 
@@ -1247,7 +1232,7 @@ section
 /-!
 # Streaming BLAKE2 on AArch64: `finalize`
 
-Inside the frame saving `x30` (`WP.frameReg`), `finalize` saves the
+Inside the frame of the frame record (`WP.framed`), `finalize` saves the
 callee-saved registers (`prologue_ok`), computes the number of buffered bytes
 (`bufLen_ok`), zeroes the rest of the buffer (`pad_ok`), compresses it as the
 last block (`compressWith_ok`), copies the hash value out (`output_ok`) and
@@ -1277,7 +1262,7 @@ abbrev scr : Addr := s₀.gpr .x3
 abbrev stR (w : Nat) : Region := ⟨st s₀, bufOff w + blockBytes w⟩
 abbrev outR (w : Nat) : Region := ⟨op s₀, bufOff w⟩
 abbrev scR (W : Nat) : Region := ⟨scr s₀, W⟩
-/-- The frame saving `x30`, below the stack pointer. -/
+/-- The frame record's frame, below the stack pointer. -/
 abbrev stkR : Region := ⟨s₀.sp - 16, 16⟩
 
 end
@@ -1476,10 +1461,6 @@ end
 section
 variable {w W : Nat} {P : Params w}
 
-theorem noFrames_finalizeMain (hf : CalleeOk P (compress P)) : (finalizeMain P).noFrames = true := by
-  simp only [finalizeMain, pad, compressLast, Impl.Blake2.AArch64.Stream.compressWith, zeroLoop,
-    Impl.Blake2.AArch64.Stream.bufLen, Code.noFrames, hf.noFrames, Bool.and_self]
-
 /-- The registers kept from the prologue to the epilogue. -/
 abbrev commonKeep : List Reg := [.x19, .x20, .x21, .x24, .x25, .x26, .x27, .x28]
 
@@ -1601,34 +1582,25 @@ theorem correctMain (hP : Ok P) (hf : CalleeOk P (compress P)) {s₀ : State} (h
       congr 1
       exact bytesAt_congr fun i hi => by rw [Offset.add_ofNat_add_ofNat, hkeep _ (by omega_arith)]
 
-/-- The state `finalizeMain` starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
-
 theorem correct (hP : Ok P) (hf : CalleeOk P (compress P)) {s₀ : State} (hW : 104 ≤ W) (hW' : W ≤ 576)
     (hpre : (finalizeAArch64 P W).pre s₀) :
     WP isa (finalize P) s₀ fun s' => GprAbi s₀ s' ∧ (finalizeAArch64 P W).post s₀ s' := by
   obtain ⟨hp, hs⟩ := pre_of hW hW' hpre
   have hl := hP.len
   obtain hpi : Pre w W (inner s₀) := ⟨hp.hW, hp.hW', hp.rd, hp.wr, hp.st_out, hp.st_scr, hp.out_scr⟩
-  refine WP.frameReg hs.sp16 (fun R hR => ?_)
-    (WP.mono (correctMain hP hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm u f => ?_)
-    (by rw [fdepth_of_noFrames (noFrames_finalizeMain hf)]; decide)
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+  refine WP.framed hs.sp16 (fun R hR => ?_)
+    (WP.mono (correctMain hP hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm f => ?_)
+  · rw [hp.rd, hp.wr] at hR
+    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl | rfl
     · exact hs.st
     · exact hs.out
     · exact hs.scr
   · refine ⟨⟨fun r hr => ?_, rfl⟩, fun h0 d hm hlt hc => ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
+    · exact framedEnd_kept (hk r hr)
     · -- The output lies apart from the frame, whose bytes the pop loses.
       refine Eq.trans (Proof.Blake2.bytesAt_congr fun i hi => lost_byte (R := outR s₀ w) f hs.out.symm hi) ?_
-      exact hpost h0 d (repr_congr hP (fun i hi => write_frame_bytes (R := stR s₀ w) hs.st
-        (by show bufOff w + blockBytes w < 2 ^ 64; omega_arith) hi) hm) hlt hc
+      exact hpost h0 d hm hlt hc
 
 end
 
@@ -1642,7 +1614,7 @@ end
 Correctness (from `Init`, `Update` and `Finalize`, with the compression
 function of `Proof/Blake2/AArch64/Compress.lean`), constant time (from `CT`),
 and a state satisfying each precondition, for BLAKE2b and BLAKE2s. `update`
-and `finalize` save `x30` in 16 bytes below the stack pointer.
+and `finalize` save a frame record in 16 bytes below the stack pointer.
 -/
 
 namespace VG.Proof.Blake2.AArch64.Stream

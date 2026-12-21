@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-!
 # Streaming Merkle–Damgård hash functions: AArch64 implementation
@@ -160,14 +161,14 @@ def updateStart : List Instr :=
   save P .x4 ++ [mov .x19 .x0, mov .x20 .x4, mov .x21 .x2, mov .x22 .x3,
     .movz .x .x9 (BitVec.ofNat 16 (P.B - 1)) 0, .logic .and .x .x23 .x1 .x9]
 
-/-- `update`, but for saving `x30`. -/
+/-- `update`, but for its frame record. -/
 def updateMain (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block (updateStart P))
   (.seq (.ite (.zero .x .x22) (.block []) (.loop (updateBody P name code) (.nonzero .x .x22)))
     (.block (restore P)))
 
 def update (name : String) (code : Prog isa) : Prog isa :=
-  .frame (.push .x30) (updateMain P name code) (.pop .x30)
+  Frame.AArch64.framed (updateMain P name code)
 
 /-! ## `finalize`
 
@@ -210,14 +211,14 @@ def finalizeStart : List Instr :=
     -- Two blocks iff that leaves fewer than `L` bytes for the length (r > B - L).
     .addImm .x .x24 .x23 (P.L - 1), .lsr .x .x24 .x24 (lg P)]
 
-/-- `finalize`, but for saving `x30`. -/
+/-- `finalize`, but for its frame record. -/
 def finalizeMain (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block (finalizeStart P))
   (.seq (.loop (finalizeBody P name code) (.zero .x .x24))
     (.block (P.out ++ restore P)))
 
 def finalize (name : String) (code : Prog isa) : Prog isa :=
-  .frame (.push .x30) (finalizeMain P name code) (.pop .x30)
+  Frame.AArch64.framed (finalizeMain P name code)
 
 /-! ## Length fields and digests
 

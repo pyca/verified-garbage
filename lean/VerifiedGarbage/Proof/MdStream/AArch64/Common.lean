@@ -742,7 +742,7 @@ theorem update_keepsV {P : Params} {name : String} {code : Prog isa}
   have hw := List.all_eq_true.mp (storeWord_keepsV P)
   rw [Code.allInstrs_eq] at h ⊢
   have hc := List.all_eq_true.mp h
-  simp [update, updateMain, updateStart, updateBody, fill, copy, copyWordBody, copyBody, direct,
+  simp [update, Impl.Frame.AArch64.framed, updateMain, updateStart, updateBody, fill, copy, copyWordBody, copyBody, direct,
     compressN, compressWith, save, saved, restore, instrs, lg, mov, VG.AArch64.keepsV, vdstOf]
   exact ⟨fun x hx => hw x hx, fun x hx => hc x hx⟩
 
@@ -752,7 +752,7 @@ theorem finalize_keepsVD {P : Params} {H : Md P.B P.N P.L} {D : Nat} {name : Str
     (finalize P name code).allInstrs VG.AArch64.keepsV = true := by
   have hw := List.all_eq_true.mp (storeWord_keepsV P)
   rw [Code.allInstrs_eq] at h ⊢
-  simp [finalize, finalizeMain, finalizeStart, finalizeBody, zero, zeroWordBody, zeroBody,
+  simp [finalize, Impl.Frame.AArch64.framed, finalizeMain, finalizeStart, finalizeBody, zero, zeroWordBody, zeroBody,
     compressAt, compressWith, save, saved, restore, mov, instrs, lg,
     VG.AArch64.keepsV, vdstOf, h, hs.lenKeepsV, hs.outKeepsV]
   exact fun x hx => hw x hx

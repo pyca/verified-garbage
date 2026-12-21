@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.AArch64.Union
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -140,6 +141,12 @@ noncomputable def sideAll (p : Instr → Bool) : Prog isa → Bool
   | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16) => sideAll p c
   | .frame i b j => p i && sideAll p b && p j
   | .icall .. => false
+
+theorem sideAll_framed {p : Instr → Bool} (c : Prog isa) : sideAll p (Impl.Frame.AArch64.framed c) = sideAll p c := by
+  rw [Impl.Frame.AArch64.framed, sideAll]
+
+theorem recAll_framed {p : Instr → Bool} (c : Prog isa) : recAll p (Impl.Frame.AArch64.framed c) = recAll p c := by
+  rw [Impl.Frame.AArch64.framed, recAll]
 
 theorem recAll_of_sideAll {p : Instr → Bool} {c : Prog isa} (hc : sideAll p c = true) :
     recAll p c = true := by

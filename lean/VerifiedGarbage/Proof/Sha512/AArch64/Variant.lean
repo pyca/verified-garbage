@@ -274,13 +274,11 @@ theorem callee : CalleeOk (P := Stream.params) md v.code := ⟨v.verified.1, v.n
 
 theorem update_verified : Verified AArch64.target v.update Proof.Sha512.updateAArch64 := by
   have h := MdStream.AArch64.Update.verified Stream.dims v.callee v.updateCT
-    (by rw [v.updateDepth]; decide)
   exact h.of_implies ⟨fun _ h => h, fun _ _ _ h iv m hr hc => h iv m hr hc,
     fun _ _ _ _ h => h, h.2.2⟩
 
 theorem finalize_verified : Verified AArch64.target v.finalize Proof.Sha512.finalizeAArch64 := by
   have h := MdStream.AArch64.Finalize.verified Stream.dims Stream.shape v.callee v.finalizeCT
-    (by rw [v.finalizeDepth]; decide)
   exact h.of_implies ⟨fun _ h => h, fun _ _ _ h iv m hr hl hc => h iv m hr hl hc,
     fun _ _ _ _ h => h, h.2.2⟩
 
@@ -292,7 +290,7 @@ theorem finalizeDigest_verified {o : List Instr} {D : Nat}
       (finKD (P := { Stream.params with out := o }) md D) :=
   MdStream.AArch64.Finalize.verifiedD (P := { Stream.params with out := o })
     ⟨Stream.dims.1, Stream.dims.2, Stream.dims.3, Stream.dims.4⟩ hs
-    (v.callee.withOut o) dk.ct (by rw [dk.depth]; decide)
+    (v.callee.withOut o) dk.ct
 
 theorem update_keepsV : v.update.allInstrs VG.AArch64.keepsV = true := MdStream.AArch64.update_keepsV v.keepsV
 
@@ -300,11 +298,11 @@ theorem finalize_keepsV : v.finalize.allInstrs VG.AArch64.keepsV = true :=
   MdStream.AArch64.finalize_keepsV Stream.shape v.keepsV
 
 theorem update_depth : v.update.aarch64Depth = 1 := by
-  simp only [update, updateWith, Impl.MdStream.AArch64.update, Code.aarch64Depth, v.updateDepth]
+  simp only [update, updateWith, Impl.MdStream.AArch64.update, Impl.Frame.AArch64.framed, Code.aarch64Depth, v.updateDepth]
   rfl
 
 theorem finalize_depth : v.finalize.aarch64Depth = 1 := by
-  simp only [finalize, finalizeWith, Impl.MdStream.AArch64.finalize, Code.aarch64Depth, v.finalizeDepth]
+  simp only [finalize, finalizeWith, Impl.MdStream.AArch64.finalize, Impl.Frame.AArch64.framed, Code.aarch64Depth, v.finalizeDepth]
   rfl
 
 /-- The one-shot digest with the digest code `o` (writing `D` bytes), from `iv`. -/

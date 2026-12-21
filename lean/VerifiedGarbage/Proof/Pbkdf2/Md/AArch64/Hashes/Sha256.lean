@@ -133,10 +133,10 @@ def streamOK : Calls.StreamOK (hash v).stream where
   initDepth := by simp only [hash, Hash.stream] <;> decide +kernel
   updDepth := by
     show (Impl.MdStream.AArch64.update _ v.name v.code).aarch64Depth ≤ 1
-    simp only [Impl.MdStream.AArch64.update, Code.aarch64Depth, v.updateDepth]; decide
+    simp only [Impl.MdStream.AArch64.update, Impl.Frame.AArch64.framed, Code.aarch64Depth, v.updateDepth]; decide
   finDepth := by
     show (Impl.MdStream.AArch64.finalize _ v.name v.code).aarch64Depth ≤ 1
-    simp only [Impl.MdStream.AArch64.finalize, Code.aarch64Depth, v.finalizeDepth]; decide
+    simp only [Impl.MdStream.AArch64.finalize, Impl.Frame.AArch64.framed, Code.aarch64Depth, v.finalizeDepth]; decide
 
 def ok : HashOK (hash v) where
   initKeepsV := by rfl

@@ -195,13 +195,11 @@ theorem callee : CalleeOk (P := Stream.params) md v.code := ⟨v.verified.1, v.n
 
 theorem update_verified : Verified AArch64.target v.update Proof.Sha256.updateAArch64 := by
   have h := MdStream.AArch64.Update.verified Stream.dims v.callee v.updateCT
-    (by rw [v.updateDepth]; decide)
   exact h.of_implies ⟨fun _ h => h, fun _ _ _ h iv m hr hc => h iv m hr hc,
     fun _ _ _ _ h => h, h.2.2⟩
 
 theorem finalize_verified : Verified AArch64.target v.finalize Proof.Sha256.finalizeAArch64 := by
   have h := MdStream.AArch64.Finalize.verified Stream.dims Stream.shape v.callee v.finalizeCT
-    (by rw [v.finalizeDepth]; decide)
   exact h.of_implies ⟨fun _ h => h, fun _ _ _ h iv m hr hc => h iv m hr trivial hc,
     fun _ _ _ _ h => h, h.2.2⟩
 
@@ -209,7 +207,7 @@ theorem finalize224_verified :
     Verified AArch64.target v.finalize224 (finKD (P := Impl.Sha256.AArch64.Stream.params224) md 28) :=
   MdStream.AArch64.Finalize.verifiedD (P := Impl.Sha256.AArch64.Stream.params224)
     ⟨Stream.dims.1, Stream.dims.2, Stream.dims.3, Stream.dims.4⟩ Stream.shape224
-    (v.callee.withOut _) v.finalize224CT (by rw [v.finalize224Depth]; decide)
+    (v.callee.withOut _) v.finalize224CT
 
 /-- The one-shot digest with the digest code `o` (writing `D` bytes), from `iv`. -/
 theorem oneShot_verified {o : List Instr} {D : Nat} {iv : Spec.Sha256.HashValue} (hD : D ≤ 64)

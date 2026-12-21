@@ -1149,7 +1149,7 @@ compression function, from its own code's and the compression function's. -/
 theorem mdUpdate_side (P : Impl.MdStream.AArch64.Params) (n : String) {c : Prog isa}
     (h0 : sideAll p (Impl.MdStream.AArch64.update P "" (.block [])) = true) (hc : sideAll p c = true) :
     sideAll p (Impl.MdStream.AArch64.update P n c) = true := by
-  simp only [Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody,
+  simp only [Impl.MdStream.AArch64.update, AArch64.Scrub.sideAll_framed, Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody,
     Impl.MdStream.AArch64.compressN, Impl.MdStream.AArch64.compressWith, sideAll, Bool.and_eq_true] at h0 ⊢
   revert h0
   repeat' first
@@ -1161,7 +1161,7 @@ theorem mdUpdate_side (P : Impl.MdStream.AArch64.Params) (n : String) {c : Prog 
 theorem mdFinalize_side (P : Impl.MdStream.AArch64.Params) (n : String) {c : Prog isa}
     (h0 : sideAll p (Impl.MdStream.AArch64.finalize P "" (.block [])) = true) (hc : sideAll p c = true) :
     sideAll p (Impl.MdStream.AArch64.finalize P n c) = true := by
-  simp only [Impl.MdStream.AArch64.finalize, Impl.MdStream.AArch64.finalizeMain,
+  simp only [Impl.MdStream.AArch64.finalize, AArch64.Scrub.sideAll_framed, Impl.MdStream.AArch64.finalizeMain,
     Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt, Impl.MdStream.AArch64.compressWith,
     sideAll, Bool.and_eq_true] at h0 ⊢
   revert h0
@@ -1213,12 +1213,12 @@ own, over a compression function that has none. -/
 theorem mdUpdate_depth (P : Impl.MdStream.AArch64.Params) (n : String) (c : Prog isa)
     (h : (Impl.MdStream.AArch64.updateMain P n c).aarch64Depth = 0) :
     (Impl.MdStream.AArch64.update P n c).aarch64Depth ≤ 1 := by
-  simp only [Impl.MdStream.AArch64.update, Code.aarch64Depth, h, Instr.frameUnits, Nat.zero_add, Nat.le_refl]
+  simp only [Impl.MdStream.AArch64.update, Impl.Frame.AArch64.framed, Code.aarch64Depth, h]; decide
 
 theorem mdFinalize_depth (P : Impl.MdStream.AArch64.Params) (n : String) (c : Prog isa)
     (h : (Impl.MdStream.AArch64.finalizeMain P n c).aarch64Depth = 0) :
     (Impl.MdStream.AArch64.finalize P n c).aarch64Depth ≤ 1 := by
-  simp only [Impl.MdStream.AArch64.finalize, Code.aarch64Depth, h, Instr.frameUnits, Nat.zero_add, Nat.le_refl]
+  simp only [Impl.MdStream.AArch64.finalize, Impl.Frame.AArch64.framed, Code.aarch64Depth, h]; decide
 
 /-- The frames of code whose own nest at most once, in a frame of `F` bytes,
 fit in `16 + F` bytes of stack. -/

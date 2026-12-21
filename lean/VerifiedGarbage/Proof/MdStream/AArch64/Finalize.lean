@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 
 /-!
 # Streaming Merkle–Damgård hash functions on AArch64: `finalize`
@@ -724,33 +725,24 @@ theorem correctMain (hd : Dims P) (hs : ShapeD H D) {name : String} {code : Prog
     · rw [hC.x19, hC.x21]
       exact hp.st_out.sub_left (Region.sub_prefix (by omega_arith))
 
-/-- The state `finalizeMain` starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
-
 theorem correctD (hd : Dims P) (hs : ShapeD H D) {name : String} {code : Prog isa} (hf : CalleeOk H code)
-    (hn : 16 * (finalizeMain P name code).aarch64Depth + 16 < 2 ^ 64) {s₀ : State} (hp : PreD P D s₀)
-    (hst : StackD P D s₀) :
+    {s₀ : State} (hp : PreD P D s₀) (hst : StackD P D s₀) :
     WP isa (finalize P name code) s₀ fun s' => abiPreserved s₀ s' ∧ (finKD H D).post s₀ s' := by
   apply WP.withPreservedV (hc := finalize_keepsVD hs hf.keepsV)
   obtain hpi : PreD P D (inner s₀) := ⟨hp.rd, hp.wr, hp.st_out, hp.st_scr, hp.out_scr⟩
-  refine WP.frameReg hst.sp16 (fun R hR => ?_)
-    (WP.mono (correctMain hd hs hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm u f => ?_) hn
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
+  refine WP.framed hst.sp16 (fun R hR => ?_)
+    (WP.mono (correctMain hd hs hf hpi) fun s' ⟨hk, hsp, hpost⟩ mm f => ?_)
+  · rw [hp.rd, hp.wr] at hR
+    simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl | rfl
     · exact hst.st
     · exact hst.out
     · exact hst.scr
   · refine ⟨⟨fun r hr => ?_, rfl⟩, fun iv m hm hok hc => ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
+    · exact framedEnd_kept (hk r hr)
     · -- The output lies apart from the frame, whose bytes the pop loses.
       refine Eq.trans (bytesAt_congr fun i hi => lost_byte (R := outR s₀ D) f hst.out.symm hi) ?_
-      exact hpost iv m (H.repr_congr hd.pos (fun i hi => write_frame_bytes (R := stR P s₀) hst.st
-        (by have := hd.N; have := hd.B; show P.N + P.B < 2 ^ 64; omega_arith) hi) hm) hok hc
+      exact hpost iv m hm hok hc
 
 /-- A state satisfying the precondition of `finKD H D`. -/
 def satD (P : Params) (D : Nat) : State where
@@ -774,12 +766,11 @@ def sat (P : Params) : State where
 analysis proves of each hash function's code) and fits its frames in the
 address space. -/
 theorem verifiedD (hd : Dims P) (hs : ShapeD H D) {name : String} {code : Prog isa} (hf : CalleeOk H code)
-    (hct : ConstantTime isa (finKD H D).pre (finKD H D).pub (finalize P name code))
-    (hn : 16 * (finalizeMain P name code).aarch64Depth + 16 < 2 ^ 64) :
+    (hct : ConstantTime isa (finKD H D).pre (finKD H D).pub (finalize P name code)) :
     Verified AArch64.target (finalize P name code) (finKD H D) := by
   have := hd.N; have := hd.so; have := hd.B; have := hs.le
   refine ⟨fun s hs' => ?_, hct, ?_⟩
-  · obtain ⟨t, s', he, h⟩ := correctD hd hs hf hn (pre_ofD hs').1 (pre_ofD hs').2
+  · obtain ⟨t, s', he, h⟩ := correctD hd hs hf (pre_ofD hs').1 (pre_ofD hs').2
     exact ⟨t, s', he, h⟩
   · refine ⟨satD P D, rfl, rfl, ?_, ?_, ?_, by simp only [satD]; decide, ?_, ?_, ?_⟩
     all_goals try simp only [satD]
@@ -794,10 +785,9 @@ theorem verifiedD (hd : Dims P) (hs : ShapeD H D) {name : String} {code : Prog i
 analysis proves of each hash function's code) and fits its frames in the
 address space. -/
 theorem verified (hd : Dims P) (hs : Shape H) {name : String} {code : Prog isa} (hf : CalleeOk H code)
-    (hct : ConstantTime isa (finK H).pre (finK H).pub (finalize P name code))
-    (hn : 16 * (finalizeMain P name code).aarch64Depth + 16 < 2 ^ 64) :
+    (hct : ConstantTime isa (finK H).pre (finK H).pub (finalize P name code)) :
     Verified AArch64.target (finalize P name code) (finK H) :=
-  have h := verifiedD hd hs.toD hf hct hn
+  have h := verifiedD hd hs.toD hf hct
   h.of_implies ⟨fun _ h => h, fun _ _ _ h iv m hr hl hc =>
     (h iv m hr hl hc).trans (List.take_of_length_le (by rw [Md.hash, H.digest_length])),
     fun _ _ _ _ h => h, h.2.2⟩

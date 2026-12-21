@@ -2071,9 +2071,6 @@ theorem recordCalls_inames : ∀ d c, inames (recordCalls d c skip go) = inames 
   | 0, _ => rfl
   | d + 1, c => recordWith_inames (recordCalls_inames d) c
 
-theorem depth_framed (c : Prog isa) : (framed c).aarch64Depth = c.aarch64Depth + 1 := by
-  rw [framed, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Nat.zero_max]; rfl
-
 theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c).aarch64Depth ≤ c.aarch64Depth + d * recUnits go) :
     ∀ c, (recordWith f skip go c).aarch64Depth ≤ c.aarch64Depth + (d + 1) * recUnits go
   | .block _ => Nat.zero_le _

@@ -113,7 +113,7 @@ private theorem update_all {p : Instr → Bool} (name : String) (code : Prog isa
     (hc : sideAll p code = true) :
     sideAll p (Impl.StackScratch.AArch64.withStackScratch 112 .x4
       (Impl.MdStream.AArch64.update Impl.Sm3.AArch64.Stream.params name code)) = true := by
-  simp only [Impl.StackScratch.AArch64.withStackScratch, Impl.MdStream.AArch64.update,
+  simp only [Impl.StackScratch.AArch64.withStackScratch, Impl.MdStream.AArch64.update, sideAll_framed,
     Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody, Impl.MdStream.AArch64.compressN,
     Impl.MdStream.AArch64.compressWith, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
@@ -124,7 +124,7 @@ private theorem finalize_all {p : Instr → Bool} (name : String) (code : Prog i
     (hc : sideAll p code = true) :
     sideAll p (Impl.StackScratch.AArch64.withStackScratch 112 .x3
       (Impl.MdStream.AArch64.finalize Impl.Sm3.AArch64.Stream.params name code)) = true := by
-  simp only [Impl.StackScratch.AArch64.withStackScratch, Impl.MdStream.AArch64.finalize,
+  simp only [Impl.StackScratch.AArch64.withStackScratch, Impl.MdStream.AArch64.finalize, sideAll_framed,
     Impl.MdStream.AArch64.finalizeMain, Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt,
     Impl.MdStream.AArch64.compressWith, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
@@ -146,7 +146,7 @@ theorem update_side (v : Compress) :
       (Impl.Sm3.AArch64.Stream.Fn.updateOwn.union v.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (update_all v.name v.code (sideAll_union_left update_own) (sideAll_union_right v.scrub)) (by decide)
-  simp only [Impl.StackScratch.AArch64.withStackScratch, Compress.update, Impl.MdStream.AArch64.update,
+  simp only [Impl.StackScratch.AArch64.withStackScratch, Compress.update, Impl.MdStream.AArch64.update, Impl.Frame.AArch64.framed,
     Code.aarch64Depth, Instr.frameUnits, v.updateDepth]
   decide
 
@@ -155,7 +155,7 @@ theorem finalize_side (v : Compress) :
       (Impl.Sm3.AArch64.Stream.Fn.finalizeOwn.union v.clear) [] = true := by
   refine scrubSide_union (by decide) ?_ (by decide)
     (finalize_all v.name v.code (sideAll_union_left finalize_own) (sideAll_union_right v.scrub)) (by decide)
-  simp only [Impl.StackScratch.AArch64.withStackScratch, Compress.finalize, Impl.MdStream.AArch64.finalize,
+  simp only [Impl.StackScratch.AArch64.withStackScratch, Compress.finalize, Impl.MdStream.AArch64.finalize, Impl.Frame.AArch64.framed,
     Code.aarch64Depth, Instr.frameUnits, v.finalizeDepth]
   decide
 

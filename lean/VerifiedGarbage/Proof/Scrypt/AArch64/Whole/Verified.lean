@@ -1924,13 +1924,13 @@ theorem pbk_depth : (pbkOf c).aarch64Depth ≤ 1 :=
     c.noFrames
 
 theorem update_noDit : c.update.all (fun i => !i.touchesDit) = true := by
-  simp only [Proof.Sha256.AArch64.Compress.update, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.updateMain,
+  simp only [Proof.Sha256.AArch64.Compress.update, Impl.MdStream.AArch64.update, Impl.Frame.AArch64.framed, Impl.MdStream.AArch64.updateMain,
     Impl.MdStream.AArch64.updateBody, Impl.MdStream.AArch64.compressN, Impl.MdStream.AArch64.compressWith,
     Code.all, c.noDit, Bool.and_true]
   lit_decide
 
 theorem finalize_noDit : c.finalize.all (fun i => !i.touchesDit) = true := by
-  simp only [Proof.Sha256.AArch64.Compress.finalize, Impl.MdStream.AArch64.finalize,
+  simp only [Proof.Sha256.AArch64.Compress.finalize, Impl.MdStream.AArch64.finalize, Impl.Frame.AArch64.framed,
     Impl.MdStream.AArch64.finalizeMain, Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt,
     Impl.MdStream.AArch64.compressWith, Code.all, c.noDit, Bool.and_true]
   lit_decide

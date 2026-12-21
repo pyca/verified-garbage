@@ -1580,7 +1580,7 @@ open VG.AArch64.Scrub in
 private theorem verify_all {p : Instr → Bool} (c : Prog isa) (sfx : String)
     (h0 : sideAll p (Impl.Ed25519.AArch64.VerifyMessage.code (.block []) "") = true) (hc : sideAll p c = true) :
     sideAll p (Impl.Ed25519.AArch64.VerifyMessage.code c sfx) = true := by
-  simp only [Impl.Ed25519.AArch64.VerifyMessage.code, Impl.Ed25519.AArch64.VerifyMessage.body, Impl.Ed25519.AArch64.VerifyMessage.hash, Impl.Ed25519.AArch64.VerifyMessage.update, Impl.Ed25519.AArch64.VerifyMessage.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody, Impl.MdStream.AArch64.compressN, Impl.MdStream.AArch64.compressWith, Impl.MdStream.AArch64.finalize, Impl.MdStream.AArch64.finalizeMain, Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt, sideAll, Bool.and_eq_true] at h0 ⊢
+  simp only [Impl.Ed25519.AArch64.VerifyMessage.code, Impl.Ed25519.AArch64.VerifyMessage.body, Impl.Ed25519.AArch64.VerifyMessage.hash, Impl.Ed25519.AArch64.VerifyMessage.update, Impl.Ed25519.AArch64.VerifyMessage.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, sideAll_framed, Impl.MdStream.AArch64.updateMain, Impl.MdStream.AArch64.updateBody, Impl.MdStream.AArch64.compressN, Impl.MdStream.AArch64.compressWith, Impl.MdStream.AArch64.finalize, Impl.MdStream.AArch64.finalizeMain, Impl.MdStream.AArch64.finalizeBody, Impl.MdStream.AArch64.compressAt, sideAll, Bool.and_eq_true] at h0 ⊢
   simp only [h0, hc, and_self]
 
 open VG.AArch64.Scrub in
@@ -1588,7 +1588,7 @@ private theorem verify_own : sideAll (fun i => !i.writesDit) (Impl.Ed25519.AArch
   kernel_rfl
 
 private theorem verify_depth (v : Whole.Backend) : 16 * (Impl.Ed25519.AArch64.VerifyMessage.code v.code v.suffix).aarch64Depth ≤ 352 := by
-  simp only [Impl.Ed25519.AArch64.VerifyMessage.code, Impl.Ed25519.AArch64.VerifyMessage.body, Impl.Ed25519.AArch64.VerifyMessage.hash, Impl.Ed25519.AArch64.VerifyMessage.update, Impl.Ed25519.AArch64.VerifyMessage.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.MdStream.AArch64.finalize, Code.aarch64Depth, Instr.frameUnits, v.updateDepth, v.finalizeDepth]
+  simp only [Impl.Ed25519.AArch64.VerifyMessage.code, Impl.Ed25519.AArch64.VerifyMessage.body, Impl.Ed25519.AArch64.VerifyMessage.hash, Impl.Ed25519.AArch64.VerifyMessage.update, Impl.Ed25519.AArch64.VerifyMessage.finalize, Impl.Ed25519.AArch64.Whole.wrap, Impl.Ed25519.AArch64.Whole.callWith, Impl.Sha3.AArch64.callAs, Impl.Sha512.AArch64.Stream.updateWith, Impl.Sha512.AArch64.Stream.finalizeWith, Impl.MdStream.AArch64.update, Impl.Frame.AArch64.framed, Impl.MdStream.AArch64.finalize, Code.aarch64Depth, Instr.frameUnits, v.updateDepth, v.finalizeDepth]
   decide
 
 open VG.AArch64.Scrub in

@@ -849,23 +849,6 @@ private theorem via_inames {S : List String} {d : Nat} {c c' : Prog isa} (hv : V
     · exact List.mem_of_getElem? hk
     · exact h m hm
 
-private theorem all_mono {q r : Instr → Bool} (hqr : ∀ i, q i = true → r i = true) {c : Prog isa}
-    (h : c.all q = true) : c.all r = true := by
-  induction c with
-  | block is =>
-    simp only [Code.all, List.all_eq_true] at h ⊢
-    exact fun i hi => hqr i (h i hi)
-  | seq a b iha ihb | ite _ a b iha ihb =>
-    simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨iha h.1, ihb h.2⟩
-  | loop b _ ih | call _ b ih => exact ih h
-  | frame i b j ih =>
-    simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨⟨hqr i h.1.1, ih h.1.2⟩, hqr j h.2⟩
-  | icall i _ b n ihb ihn =>
-    simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨⟨hqr i h.1.1, ihb h.1.2⟩, ihn h.2⟩
-
-private theorem noWrite_of_noTouch (i : Instr) (h : (!i.touchesDit) = true) : (!i.writesDit) = true := by
-  cases i <;> first | exact h | cases h
-
 /-- The instructions of `entryS` around its body touch no PSTATE.DIT. -/
 private theorem entryS_all {q : Instr → Bool} (hq : ∀ i, i.touchesDit = false → q i = true)
     {S : List String} {n : String} {b : Prog isa} (h : b.all q = true) :
@@ -1674,7 +1657,8 @@ theorem verifyMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
     (blocks_depth v) (.inr rfl)
   obtain ⟨ma, mo, mn, md⟩ := verifyMessage_ofS (n := verifyName v.callee module prepared) hp
     (S := verifyMessageAddrs v.callee (verifyName v.callee module prepared) p) ⟨hm.1, Nat.le_trans hm.2 (by decide)⟩
-    (recAll_of_all (all_mono (fun i h => noWrite_of_noTouch i h) xt)) xo (fun m h => hsub m (xn m h)) xd
+    (recAll_scrubAllC (Proof.Sha3.AArch64.recAll_entryS
+      (verifyEntry_via v.callee s!"vg_{module}_verify_with_cache" hp prepared) (recAll_of_sideAll hs))) xo (fun m h => hsub m (xn m h)) xd
   have hsat := Proof.MlDsa.AArch64.PreparedKey.message_verify_sat hp prepared
     (W := Impl.MlDsa.AArch64.Fn.verifyMessageStack p) (by rcases hp with rfl | rfl | rfl <;> decide)
   have hW : 160 + Impl.Sha3.AArch64.frameDS
