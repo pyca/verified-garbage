@@ -5,7 +5,8 @@
 // gives.
 
 vg_scrypt_sha2:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	add x15, sp, #0
@@ -53,7 +54,7 @@ vg_scrypt_sha2:
 	ldr x7, [sp, #88]
 	bl {vg_pbkdf2_hmac_sha256_scratch_sha2}
 	add sp, sp, #64
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -70,7 +71,8 @@ vg_scrypt_sha2:
 	.p2align 6
 
 vg_scrypt:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	add x15, sp, #0
@@ -118,7 +120,7 @@ vg_scrypt:
 	ldr x7, [sp, #88]
 	bl {vg_pbkdf2_hmac_sha256_scratch}
 	add sp, sp, #64
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0

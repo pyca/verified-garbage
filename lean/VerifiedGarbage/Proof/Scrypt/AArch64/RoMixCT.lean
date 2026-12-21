@@ -1581,7 +1581,7 @@ open VG.Proof.Scrypt.Memory (InRegions.right)
 
 /-! ## The call of `vg_scrypt_blockmix` -/
 
-theorem blockMix_fdepth : Impl.Scrypt.AArch64.blockMix.aarch64Depth = 1 := by decide +kernel
+theorem blockMix_fdepth : Impl.Scrypt.AArch64.blockMix.aarch64Depth = 0 := by decide +kernel
 
 theorem bm_pre {s : State} {src dst scr : Addr} {r : Nat} (h0 : s.gpr .x0 = src)
     (h1 : s.gpr .x1 = BitVec.ofNat 64 r) (h2 : s.gpr .x2 = dst) (h3 : s.gpr .x3 = BitVec.ofNat 64 r)
@@ -1636,7 +1636,11 @@ theorem blockMixSpec : BlockMixSpec Impl.Scrypt.AArch64.blockMix := by
     State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x2 ∉ linkRegs), h0, h1, h2, tr] at hpost
   rw [blockMix_fdepth] at hf
-  exact hQ s₂ hrd hwr hsp' hcs hf hpost
+  refine hQ s₂ hrd hwr hsp' hcs (hf.sub fun R hR => ?_) hpost
+  rcases List.mem_append.mp hR with h | h
+  · exact ⟨R, List.mem_append_left _ h, fun _ hx => hx⟩
+  · rw [List.mem_singleton.mp h]
+    exact ⟨below s.sp 16, by simp, Offset.sub_below s.sp (a := 16 * 0) (n := 16 * 0) (b := 16) (m := 16) (by decide) (by decide)⟩
 
 /-! ## What each run knows -/
 

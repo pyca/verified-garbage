@@ -19,7 +19,7 @@ The contract the proof is written against (`encK`, with `P` bytes of stack
 for the call below the frames), the function's buffers and its stack, from
 the inner frame's base `Q` (`Lay`): below it the `P` bytes the call uses
 (`LOW`), from it the inner frame (`FR`: the call's stack arguments, the
-slots and `EM`), the frame holding our return address (`LR`, from
+slots and `EM`), our frame record (from
 `Q + 1072`) and our stack arguments (`ARGS`, from `Q + 1088`). `Ctx` is what
 holds between the frames' pushes and pops once the slots are written, and
 `Kept` the words in them that no step changes.
@@ -110,9 +110,8 @@ abbrev E : Region := ⟨L.e, L.el.toNat⟩
 abbrev MSG : Region := ⟨L.msg, L.ml.toNat⟩
 abbrev PS : Region := ⟨L.ps, L.pl.toNat⟩
 abbrev SCR : Region := ⟨L.scr, L.sl.toNat * 8⟩
-/-- The inner frame, the frame of our return address, our stack arguments. -/
+/-- The inner frame, and our stack arguments, above our frame record. -/
 abbrev FR : Region := ⟨L.Q, frameBytes⟩
-abbrev LR : Region := ⟨L.Q + BitVec.ofNat 64 1072, 16⟩
 abbrev ARGS : Region := ⟨L.Q + BitVec.ofNat 64 1088, L.al⟩
 /-- The stack the call uses, and all the stack used. -/
 abbrev LOW : Region := ⟨L.Q - BitVec.ofNat 64 L.P, L.P⟩
@@ -176,7 +175,7 @@ theorem add_add (p : Addr) (a b : Nat) :
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
 
 /-- The offsets of the kept words. -/
-def keptOff (d : Nat) : Prop := (d + 8 ≤ 32) ∨ (1072 ≤ d ∧ d + 8 ≤ 1088) ∨ (1088 ≤ d ∧ d + 8 ≤ 1120)
+def keptOff (d : Nat) : Prop := (d + 8 ≤ 32) ∨ (1088 ≤ d ∧ d + 8 ≤ 1120)
 
 namespace Lay.Ok
 
@@ -216,6 +215,24 @@ theorem fr_low {d n : Nat} (hd : d + n ≤ 1120) : Region.Disjoint ⟨L.Q + BitV
 theorem args_out : L.ARGS.Disjoint L.OUT := h.oA.symm
 theorem args_scr : L.ARGS.Disjoint L.SCR := h.sA.symm
 
+/-- Our stack misses everything the contract grants. -/
+theorem apart {R : Region} (hR : R ∈ [L.N, L.E, L.MSG, L.PS] ++ L.X ++ [L.ARGS] ++ [L.OUT, L.SCR]) :
+    Region.Disjoint L.STK R := by
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with (((rfl | rfl | rfl | rfl) | hR) | rfl) | rfl | rfl
+  · exact h.kN
+  · exact h.kE
+  · exact h.kM
+  · exact h.kP
+  · exact h.xK _ hR
+  · have := h.nQa
+    have := h.pQ
+    show Region.Disjoint _ ⟨L.Q + BitVec.ofNat 64 1088, L.al⟩
+    rw [q_add L.Q L.P 1088]
+    exact (Offset.disjoint_base _ (Nat.le_refl _) (by omega_arith)).symm
+  · exact h.kO
+  · exact h.kS
+
 /-- A kept word misses a range within `out` or `scratch`. -/
 theorem kept_buf {d : Nat} (hd : keptOff d) {R : Region} (hR : Region.Sub R L.OUT ∨ Region.Sub R L.SCR) :
     Region.Disjoint ⟨L.Q + BitVec.ofNat 64 d, 8⟩ R := by
@@ -235,28 +252,26 @@ end Lay.Ok
 /-! ## The words no step changes -/
 
 /-- The words in the frames and our stack arguments that stay as they are
-between the frames' pushes and pops, with our return address `lr`. -/
-structure Kept (L : Lay) (lr : BitVec 64) (m : Mem) : Prop where
+between the frames' pushes and pops. -/
+structure Kept (L : Lay) (m : Mem) : Prop where
   scr : m.readW (L.Q + BitVec.ofNat 64 0) 64 = L.scr
   sl : m.readW (L.Q + BitVec.ofNat 64 8) 64 = L.sl
   out : m.readW (L.Q + BitVec.ofNat 64 oOut) 64 = L.out
   k : m.readW (L.Q + BitVec.ofNat 64 oK) 64 = L.k
-  lr : m.readW (L.Q + BitVec.ofNat 64 1072) 64 = lr
   ps : m.readW (L.Q + BitVec.ofNat 64 (arg 0)) 64 = L.ps
   pl : m.readW (L.Q + BitVec.ofNat 64 (arg 1)) 64 = L.pl
   ascr : m.readW (L.Q + BitVec.ofNat 64 (arg 2)) 64 = L.scr
   asl : m.readW (L.Q + BitVec.ofNat 64 (arg 3)) 64 = L.sl
 
 /-- The kept words survive changes to memory that miss them. -/
-theorem Kept.frame {L : Lay} {lr : BitVec 64} {m m' : Mem} {rs : List Region} (hk : Kept L lr m)
+theorem Kept.frame {L : Lay} {m m' : Mem} {rs : List Region} (hk : Kept L m)
     (hf : Frame rs m m')
-    (hd : ∀ d, keptOff d → ∀ R ∈ rs, Region.Disjoint ⟨L.Q + BitVec.ofNat 64 d, 8⟩ R) : Kept L lr m' := by
+    (hd : ∀ d, keptOff d → ∀ R ∈ rs, Region.Disjoint ⟨L.Q + BitVec.ofNat 64 d, 8⟩ R) : Kept L m' := by
   have k : ∀ d, keptOff d →
       m'.readW (L.Q + BitVec.ofNat 64 d) 64 = m.readW (L.Q + BitVec.ofNat 64 d) 64 :=
     fun d hdd => hf.readW (Region.contains_self _ _) (hd d hdd) (by decide)
   exact ⟨(k 0 (by unfold keptOff; omega_using [])).trans hk.scr, (k 8 (by unfold keptOff; omega_using [])).trans hk.sl,
     (k oOut (by unfold keptOff oOut; omega_using [])).trans hk.out, (k oK (by unfold keptOff oK; omega_using [])).trans hk.k,
-    (k 1072 (by unfold keptOff; omega_using [])).trans hk.lr,
     (k _ (by unfold keptOff arg frameBytes; omega_using [])).trans hk.ps,
     (k _ (by unfold keptOff arg frameBytes; omega_using [])).trans hk.pl,
     (k _ (by unfold keptOff arg frameBytes; omega_using [])).trans hk.ascr,
@@ -269,11 +284,11 @@ written: `g` and `vv` are the registers on entry, `m₀` the memory. -/
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (vv : VReg → BitVec 128) (m₀ : Mem) (t : State) :
     Prop where
   rd : t.rd = [L.N, L.E, L.MSG, L.PS] ++ L.X ++ [L.ARGS]
-  wr : t.wr = [L.FR, L.LR, L.OUT, L.SCR]
+  wr : t.wr = [L.FR, L.OUT, L.SCR]
   sp : t.sp = L.Q
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (vv r).extractLsb' 0 64
-  kept : Kept L (g .x30) t.mem
+  kept : Kept L t.mem
   frame : Frame [L.OUT, L.SCR, L.STK] m₀ t.mem
 
 namespace Ctx

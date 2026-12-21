@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.EncVerified
 import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.EncCorrect
 import Aesop.BuiltinRules
@@ -410,51 +411,50 @@ theorem consistent_iff (P : Nat) (s : State) :
       some (Spec.Rsa.wordsAt s.mem (stackArg s 4) (stackArg s 5).toNat) := by
   rw [Consistent, preW_layP, prlW_layP]; rfl
 
+/-- What the frames ask of the state on entry. -/
+theorem frame_ok {P : Nat} {s : State}
+    (h : (Proof.RsaPkcs1Enc.encryptPrecomputedContract AArch64.abi (P + 1088)).pre s) :
+    frameBytes + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  obtain ⟨hL, hrd, hwr, -, hsp⟩ := pre_of h
+  refine ⟨by show 1072 + 16 ≤ _; omega_using [hsp], fun r hr => ?_⟩
+  rw [hrd, hwr, show (s.gpr .x1).toNat = (s.gpr .x3).toNat from hL.olk] at hr
+  refine Region.Disjoint.sub_left (hL.apart hr) ?_
+  have h0 := Lay.Ok.sub_stk (L := layP P s) (d := 1072) (n := 16) (by decide)
+  rw [show (layP P s).Q + BitVec.ofNat 64 1072 = s.sp - BitVec.ofNat 64 16 by simp only [layP, lay]; bv_omega] at h0
+  exact h0
+
+theorem body_ok (c : PdChecked) {s : State}
+    (h : (Proof.RsaPkcs1Enc.encryptPrecomputedContract AArch64.abi (c.stack + 1088)).pre s) :
+    WP isa (Impl.RsaPkcs1Enc.AArch64.Precomputed.body c.name c.code) (entered s) fun u =>
+      ∀ m k, Frame [below s.sp (frameBytes + 16)] u.mem m →
+        abiPreserved s (framedEnd s { u with unknowns := k } m) ∧
+          post c.stack s (framedEnd s { u with unknowns := k } m) := by
+  obtain ⟨hL, hrd, hwr, hpl, hsp⟩ := pre_of h
+  rw [body_eq]
+  refine WP.seq (WP.mono (entry_okX hL hrd hwr) fun t ⟨hc, hs⟩ => ?_)
+  refine WP.seq (WP.mono (psLoop_ok hL (setup_inv hc hs)) fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (sep_inv hL ⟨rfl, rfl⟩ h₁) fun t₂ h₂ => ?_)
+  refine WP.seq (WP.mono (msgCopy_ok hL h₂) fun t₃ h₃ => ?_)
+  refine WP.seq (WP.mono (callArgs_inv hL (preOk_of hpl) (regsOf _ s) h₃) fun t₄ h₄ => ?_)
+  refine WP.seq (WP.mono (pd_call c hL rfl h₄) fun t₅ h₅ => ?_)
+  refine WP.seq (WP.mono (maskArgs_inv h₅.toCalledF) fun t₆ h₆ => ?_)
+  refine WP.mono (maskLoop_ok hL h₆) fun u hu mm uu fl => ?_
+  have hc := hu.ctx
+  -- What the postcondition reads lies apart from the stack, whose frames' bytes are lost.
+  obtain hS : Region.Sub (below s.sp (1072 + 16)) (layP c.stack s).STK := by
+    obtain h0 := Lay.Ok.sub_stk (L := layP c.stack s) (d := 0) (n := 1088) (by decide)
+    rw [show (layP c.stack s).Q + BitVec.ofNat 64 0 = (layP c.stack s).Q from BitVec.add_zero _] at h0
+    exact h0
+  refine ⟨framedEnd_abi hc.cs hc.vs, fun hq => ?_⟩
+  refine result_ok hL.mlk hL.plk (y := t₅.mem) (r := t₅.gpr .x0)
+    (h₅.out ((consistent_iff c.stack s).2 hq)) hu.x0 fun i hi => ?_
+  exact (lost_byte (R := (layP c.stack s).OUT) fl (hL.kO.symm.sub_right hS) hi).trans (hu.done i hi)
+
 theorem code_ok (c : PdChecked) {s : State}
     (h : (Proof.RsaPkcs1Enc.encryptPrecomputedContract AArch64.abi (c.stack + 1088)).pre s) :
     WP isa (Impl.RsaPkcs1Enc.AArch64.Precomputed.code c.name c.code) s fun s' =>
-      abiPreserved s s' ∧ post c.stack s s' := by
-  obtain ⟨hL, hrd, hwr, hpl, hsp⟩ := pre_of h
-  refine WP.frameAlloc (by omega_using [hsp]) (by decide) ?_ ?_
-  · show 1072 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_using [hsp])]
-    show 1072 ≤ s.sp.toNat - 16
-    omega_using [hsp]
-  · show WP isa (Impl.RsaPkcs1Enc.AArch64.Precomputed.body c.name c.code) (entered s) _
-    rw [body_eq]
-    refine WP.seq (WP.mono (entry_okX hL hrd hwr) fun t ⟨hc, hs⟩ => ?_)
-    refine WP.seq (WP.mono (psLoop_ok hL (setup_inv hc hs)) fun t₁ h₁ => ?_)
-    refine WP.seq (WP.mono (sep_inv hL ⟨rfl, rfl⟩ h₁) fun t₂ h₂ => ?_)
-    refine WP.seq (WP.mono (msgCopy_ok hL h₂) fun t₃ h₃ => ?_)
-    refine WP.seq (WP.mono (callArgs_inv hL (preOk_of hpl) (regsOf _ s) h₃) fun t₄ h₄ => ?_)
-    refine WP.seq (WP.mono (pd_call c hL rfl h₄) fun t₅ h₅ => ?_)
-    refine WP.seq (WP.mono (maskArgs_inv h₅.toCalledF) fun t₆ h₆ => ?_)
-    refine WP.mono (maskLoop_ok hL h₆) fun u hu mm uu fl => ?_
-    have hc := hu.ctx
-    have hsp' : (freed frameBytes u).sp = (layP c.stack s).Q + BitVec.ofNat 64 1072 := by rw [freed_sp, hc.sp]; rfl
-    -- What the postcondition reads lies apart from the stack, whose frames' bytes are lost.
-    obtain hS : Region.Sub (below s.sp (1072 + 16)) (layP c.stack s).STK := by
-      obtain h0 := Lay.Ok.sub_stk (L := layP c.stack s) (d := 0) (n := 1088) (by decide)
-      rw [show (layP c.stack s).Q + BitVec.ofNat 64 0 = (layP c.stack s).Q from BitVec.add_zero _] at h0
-      exact h0
-    refine ⟨⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, fun hq => ?_⟩
-    · show (popped .x30 (freed frameBytes u)).gpr r = s.gpr r
-      by_cases h30 : r = .x30
-      · subst r
-        rw [popped_gpr_self, freed_mem, hsp']; exact hc.kept.lr
-      · rw [popped_gpr_ne _ h30, freed_gpr]
-        exact hc.cs r hr h30
-    · show (popped .x30 (freed frameBytes u)).sp = s.sp
-      rw [popped_sp, hsp']
-      show (layP c.stack s).Q + BitVec.ofNat 64 1072 + BitVec.ofNat 64 16 = s.sp
-      rw [add_add]; exact lay_Q _ s _ _
-    · exact hc.vs r hr
-    · refine result_ok hL.mlk hL.plk (y := t₅.mem) (r := t₅.gpr .x0)
-        (h₅.out ((consistent_iff c.stack s).2 hq)) ?_ fun i hi => ?_
-      · show (popped .x30 (freed frameBytes u)).gpr .x0 = _
-        rw [popped_gpr_ne _ (by decide), freed_gpr]
-        exact hu.x0
-      · exact (lost_byte (R := (layP c.stack s).OUT) fl (hL.kO.symm.sub_right hS) hi).trans (hu.done i hi)
+      abiPreserved s s' ∧ post c.stack s s' :=
+  WP.framedAlloc (frame_ok h).1 (by decide) (frame_ok h).2 (body_ok c h)
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Enc.Pc
 
@@ -584,12 +584,15 @@ theorem setup_ct (P : Nat) :
 theorem code_constantTime (c : PdChecked) :
     ConstantTime isa (contract c.stack).pre (contract c.stack).pub
       (Impl.RsaPkcs1Enc.AArch64.Precomputed.code c.name c.code) := by
-  refine RelCT.constantTime (RelCT.pushFrame (fun _ _ h => h.2.2.1.1) (RelCT.alloc (R := fun _ _ => True) ?_))
+  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ h => h.2.2.1.1) (by decide)
+    (fun a b h s hs => ?_) ?_)
+  · have h' : (contract c.stack).pre s := by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
+    exact ⟨(frame_ok h').1, (frame_ok h').2, (body_ok c h').mono fun _ _ => trivial⟩
   rw [body_eq]
   refine ((setup_ct c.stack).seq ((psLoop_ct _).seq ((sep_ct _).seq ((msgCopy_ct _).seq
     ((callArgs_ct _).seq ((call_ct c).seq ((maskArgs_ct _).seq (maskLoop_ct _)))))))).mono ?_
     fun _ _ _ => trivial
-  rintro _ _ ⟨_, _, ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩, rfl, rfl⟩
+  rintro _ _ ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
   exact ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Enc.Pc

@@ -5,6 +5,8 @@
 // gives.
 
 vg_scrypt_romix:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x4, #128]
 	str x20, [x4, #136]
 	str x22, [x4, #144]
@@ -102,5 +104,6 @@ vg_scrypt_romix:
 	ldr x24, [x21, #160]
 	ldr x30, [x21, #168]
 	ldr x21, [x21, #176]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.PcVerified
 import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -79,8 +80,8 @@ section
 
 The precondition by name (`RPre`), with `P` bytes of stack for the callee's
 callee (the stack is the two frames and the callee's `P + 1088`), the
-frames' base `Q s = sp - 1104` (`frameBytes` and the 16 bytes holding
-`x30`), and the state in which the inner frame's body starts (`entered`).
+frames' base `Q s = sp - 1104` (`frameBytes` and the 16 bytes of
+the frame record), and the state in which the inner frame's body starts (`entered`).
 -/
 
 @[expose] public section
@@ -249,36 +250,26 @@ theorem arg_contains (s : State) {j : Nat} (hj : j < 7) : (argsR s).Contains (st
   exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])
 
 /-- The state in which the inner frame's body starts. -/
-def entered (s : State) : State := allocated frameBytes (pushed .x30 s)
+def entered (s : State) : State := allocated frameBytes (inner s)
 
 @[simp] theorem entered_rd (s : State) : (entered s).rd = s.rd := rfl
-@[simp] theorem entered_gpr (s : State) : (entered s).gpr = s.gpr := rfl
+theorem entered_gpr {s : State} {r : Reg} (h : r ≠ .x29) : (entered s).gpr r = s.gpr r := inner_gpr h
 @[simp] theorem entered_v (s : State) : (entered s).v = s.v := rfl
 
 theorem entered_sp (s : State) : (entered s).sp = Q s := by
-  show s.sp - 16 - BitVec.ofNat 64 1088 = s.sp - BitVec.ofNat 64 1104
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 1088 = s.sp - BitVec.ofNat 64 1104
   rw [BitVec.sub_sub]; rfl
 
-theorem lr_slot (s : State) : s.sp - 16 = off (Q s) 1088 := by
-  simp only [Q, off]
-  rw [show (1104 : Nat) = 16 + 1088 from rfl, BitVec.ofNat_add, ← BitVec.sub_sub, BitVec.sub_add_cancel]
-  rfl
+theorem entered_wr (s : State) : (entered s).wr = ⟨Q s, frameBytes⟩ :: s.wr := by
+  show (⟨(entered s).sp, frameBytes⟩ : Region) :: s.wr = _
+  rw [entered_sp]
 
-theorem entered_wr (s : State) : (entered s).wr = ⟨Q s, frameBytes⟩ :: ⟨off (Q s) 1088, 16⟩ :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 1088, 1088⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 1088 = Q s from entered_sp s, lr_slot s]
-  rfl
-
-theorem entered_mem (s : State) : (entered s).mem = s.mem.writeW (off (Q s) 1088) (s.gpr .x30) := by
-  show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _
-  rw [lr_slot s]
-  simp only [Mem.writeW, Nat.reduceDiv, Nat.reduceMul, BitVec.setWidth_eq]
+theorem entered_mem (s : State) : (entered s).mem = s.mem := rfl
 
 /-- A stack argument, in the memory on entry to the frames' body. -/
-theorem arg_entered (s : State) {j : Nat} (hj : j < 7) :
+theorem arg_entered (s : State) {j : Nat} (_hj : j < 7) :
     (entered s).mem.readW (off (Q s) (1104 + 8 * j)) 64 = stackArg s j := by
-  rw [entered_mem, Mem.readW_writeW_sep (Offset.sep _ (.inr (by omega_using [])) (by omega_using [hj]) (by omega_using [])) (by decide)]
-  show _ = s.mem.readW (stackArgAddr s j) 64
+  show s.mem.readW _ 64 = s.mem.readW (stackArgAddr s j) 64
   rw [stackArgAddr_Q]
 
 theorem arg_read (s : State) {j : Nat} (hj : j < 7) :
@@ -326,7 +317,6 @@ structure InFrame (s t : State) : Prop where
   v : t.v = s.v
   fr : Frame [⟨Q s, 1104⟩] s.mem t.mem
   ps : t.mem.readW (off (Q s) oPs) 64 = BitVec.ofNat 64 (psLen s)
-  lr : t.mem.readW (off (Q s) 1088) 64 = s.gpr .x30
 
 /-- After `setup`. -/
 structure Before (s t : State) : Prop extends InFrame s t where
@@ -335,7 +325,7 @@ structure Before (s t : State) : Prop extends InFrame s t where
   x14 : t.gpr .x14 = off (Q s) oBuf
   x15 : t.gpr .x15 = BitVec.ofNat 64 (psLen s)
   x16 : t.gpr .x16 = BitVec.ofNat 64 (psLen s)
-  keep : Keeps [.x9, .x11, .x12, .x14, .x15, .x16] s t
+  keep : Keeps [.x9, .x11, .x12, .x14, .x15, .x16, .x29] s t
 
 theorem psLen_bv {P : Nat} {s : State} (hp : RPre P s) :
     s.gpr .x4 - stackArg s 0 - BitVec.ofNat 64 3 = BitVec.ofNat 64 (psLen s) := by
@@ -370,34 +360,27 @@ theorem setup_ok {P : Nat} {s : State} (hp : RPre P s) : WP isa (.block setup) (
   have hv : (s.gpr .x4 - stackArg s 0 - 3#64).setWidth 64 = BitVec.ofNat 64 (psLen s) := by
     rw [BitVec.setWidth_eq]; exact hps
   have hQ := Q_toNat hp
-  have hlr : (entered s).mem.readW (Q s + BitVec.ofNat 64 1088) 64 = s.gpr .x30 := by
-    rw [entered_mem]; exact Mem.readW_writeW_self64 _ _ _
-  refine ⟨⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
+  refine ⟨⟨rfl, rfl, rfl, rfl, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_⟩
   · show Frame _ s.mem ((entered s).mem.write _ 8 _)
-    rw [entered_mem]
-    refine ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_).write (List.mem_singleton_self _) _ ?_
-    · exact Offset.contains_base _ (by decide) (by omega_using [])
-    · exact Offset.contains_base _ (by decide) (by omega_using [])
+    exact (Frame.refl _ _).write (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by omega_using []))
   · show ((entered s).mem.write _ 8 _).readW _ 64 = _
     have := Mem.readW_writeW_self (entered s).mem (Q s + BitVec.ofNat 64 48) 8
       ((s.gpr .x4 - stackArg s 0 - 3#64).setWidth 64) (by decide)
     simp only [Mem.writeW, Nat.reduceDiv, Nat.reduceMul, BitVec.setWidth_eq] at this
-    simp only [oPs, off, entered_gpr]
+    simp only [oPs, off, entered_gpr (show Reg.x4 ≠ .x29 by decide)]
     rw [this, hps]
-  · show ((entered s).mem.write _ 8 _).readW _ 64 = _
-    rw [Bytes.readW_write_sep (Offset.sep _ (.inr (by decide)) (by decide) (by decide)) (by decide)]
-    exact hlr
   · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq]
   · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq]
   · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq]; rfl
-  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq, entered_gpr]
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq, entered_gpr (show Reg.x4 ≠ .x29 by decide)]
     exact hps
-  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq, entered_gpr,
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq, entered_gpr (show Reg.x4 ≠ .x29 by decide),
       BitVec.or_self]
     exact hps
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h9, h11, h12, h14, h15, h16⟩ := hr
-    simp only [RegUpd.gpr_write, h9, h11, h12, h14, h15, h16, ite_false, entered_gpr]
+    obtain ⟨h9, h11, h12, h14, h15, h16, h29⟩ := hr
+    simp only [RegUpd.gpr_write, h9, h11, h12, h14, h15, h16, ite_false]
+    exact entered_gpr h29
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Rnd
 
@@ -598,8 +581,7 @@ theorem branch_ok {P : Nat} {s t₀ u v : State} (hp : RPre P s) {i : Nat} (hI :
   have hx16 : v.gpr .x16 = BitVec.ofNat 64 (psLen s - (kept s i).length) :=
     (hv.other _ (by decide) (by decide) (by decide)).trans hI.x16
   have hfv : InFrame s v := ⟨hv.sp.trans hI.fr.sp, hv.rd.trans hI.fr.rd, hv.wr.trans hI.fr.wr,
-    hv.v.trans hI.fr.v, by rw [hv.mem]; exact hI.fr.fr, by rw [hv.mem]; exact hI.fr.ps,
-    by rw [hv.mem]; exact hI.fr.lr⟩
+    hv.v.trans hI.fr.v, by rw [hv.mem]; exact hI.fr.fr, by rw [hv.mem]; exact hI.fr.ps⟩
   by_cases hz : (randB s).getD i 0 = 0
   · have hk : kept s (i + 1) = kept s i := by rw [kept_succ hi, ite_eq_left hz]
     refine WP.ite true (by rw [eval_zero, h17, zero_byte, decide_eq_true hz]) (fun _ => WP.block_nil ?_)
@@ -617,16 +599,13 @@ theorem branch_ok {P : Nat} {s t₀ u v : State} (hp : RPre P s) {i : Nat} (hI :
     have hm : w.mem = v.mem.write (off (Q s) (oBuf + (kept s i).length)) 1 ((randB s).getD i 0) := by
       rw [hw'.mem, hx14, h17, byte_rt8]
     have kw := keeps_keep hw'
-    refine ⟨⟨hw'.sp.trans hfv.sp, hw'.rd.trans hfv.rd, hw'.wr.trans hfv.wr, hw'.v.trans hfv.v, ?_, ?_, ?_⟩,
+    refine ⟨⟨hw'.sp.trans hfv.sp, hw'.rd.trans hfv.rd, hw'.wr.trans hfv.wr, hw'.v.trans hfv.v, ?_, ?_⟩,
       (kuv.trans kw).mono (by simp), fun j hj => ?_, ?_, ?_, ?_, ?_, by omega_using [hi], by omega_using [hc, hl]⟩
     · rw [hm]
       exact hfv.fr.write (List.mem_singleton_self _) _ (Offset.contains_base _ (by unfold oBuf; omega_using [hc, hP]) (by omega_using [hc, hP, hoB]))
     · rw [hm, Bytes.readW_write_sep (Offset.sep _ (.inl (by unfold oPs oBuf; omega_using [])) (by omega_using [hoP]) (by omega_using [hc, hP, hoB]))
         (by decide)]
       exact hfv.ps
-    · rw [hm, Bytes.readW_write_sep (Offset.sep _ (.inr (by unfold oBuf; omega_using [hc, hP])) (by omega_using []) (by omega_using [hc, hP, hoB]))
-        (by decide)]
-      exact hfv.lr
     · rw [hm, hk]
       rw [hl] at hj
       rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
@@ -655,7 +634,7 @@ theorem step_ok {P : Nat} {s t₀ u : State} (hp : RPre P s) {i : Nat} (hI : At 
     WP.mono (mul_ok w) fun x ⟨hrd, hwr, hsp, hvv, hmem, h9, ho⟩ => ?_))
   have k9 : Keeps [.x9] w x := fun r hr => ho r (by simpa using hr)
   refine ⟨⟨⟨hsp.trans hw.fr.sp, hrd.trans hw.fr.rd, hwr.trans hw.fr.wr, hvv.trans hw.fr.v,
-    by rw [hmem]; exact hw.fr.fr, by rw [hmem]; exact hw.fr.ps, by rw [hmem]; exact hw.fr.lr⟩,
+    by rw [hmem]; exact hw.fr.fr, by rw [hmem]; exact hw.fr.ps⟩,
     (hw.keep.trans k9).mono (by simp), fun j hj => by rw [hmem]; exact hw.buf j hj,
     by rw [ho _ (by decide)]; exact hw.x11, by rw [ho _ (by decide)]; exact hw.x12,
     by rw [ho _ (by decide)]; exact hw.x14, by rw [ho _ (by decide)]; exact hw.x16, hw.hi, hw.hc⟩, ?_⟩
@@ -749,7 +728,7 @@ open VG VG.AArch64 VG.Impl.RsaPkcs1Enc.AArch64.Random
 
 /-- `PS` full after `i` octets, its octets `ps`. -/
 structure Ready (s u : State) (i : Nat) (pad : List Byte) : Prop extends InFrame s u where
-  keep : Keeps [.x9, .x11, .x12, .x14, .x15, .x16, .x17] s u
+  keep : Keeps [.x9, .x11, .x12, .x14, .x15, .x16, .x17, .x29] s u
   x12 : u.gpr .x12 = BitVec.ofNat 64 ((stackArg s 2).toNat - i)
   x15 : u.gpr .x15 = BitVec.ofNat 64 (psLen s)
   len : pad.length = psLen s
@@ -773,7 +752,6 @@ structure Args (s w : State) (i : Nat) (pad : List Byte) : Prop where
   v : w.v = s.v
   fr : Frame [⟨Q s, 1104⟩, tapeR s] s.mem w.mem
   ps : w.mem.readW (off (Q s) oPs) 64 = BitVec.ofNat 64 (psLen s)
-  lr : w.mem.readW (off (Q s) 1088) 64 = s.gpr .x30
   args : ∀ j < 6, w.mem.readW (off (Q s) (8 * j)) 64 = callArg s j
   buf : Spec.Rsa.bytesAt w.mem (off (Q s) oBuf) (psLen s) = pad
   len : pad.length = psLen s
@@ -787,7 +765,7 @@ structure Args (s w : State) (i : Nat) (pad : List Byte) : Prop where
   x5 : w.gpr .x5 = s.gpr .x6
   x6 : w.gpr .x6 = s.gpr .x7
   x7 : w.gpr .x7 = stackArg s 0
-  keep : Keeps [.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s w
+  keep : Keeps [.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] s w
 
 /-- A stack argument, in a frame's memory. -/
 theorem arg_u {P : Nat} {s u : State} (hp : RPre P s) (hf : InFrame s u) {j : Nat} (hj : j < 7) :
@@ -798,9 +776,7 @@ theorem arg_u {P : Nat} {s u : State} (hp : RPre P s) (hf : InFrame s u) {j : Na
       rw [List.mem_singleton.mp hr]
       exact Offset.disjoint_base (Q s) (d := 1104 + 8 * j) (n := 8) (k := 1104) (by omega_using []) (by omega_using [hj])) (by decide)
   rw [h]
-  have := arg_read s hj
-  rw [entered_mem] at this
-  rw [← this, Mem.writeW, Mem.read_write_sep (Offset.sep _ (.inr (by omega_using [])) (by omega_using [hj]) (by omega_using [])) (by decide)]
+  exact arg_read s hj
 
 /-- The memory after the call's arguments. -/
 def argMem (s u : State) : Mem :=
@@ -932,8 +908,8 @@ theorem args_ok {P : Nat} {s u : State} (hp : RPre P s) {i : Nat} {pad : List By
     · exact (dT.sub_right (Offset.sub_base _ h2)).symm
     · exact Offset.disjoint_base _ h1 (by omega_using [h2])
   obtain ⟨ht0, ht1⟩ := argMem_tape hp hx2 (u := u)
-  have keepS : ∀ r, r ∉ [Reg.x9, .x11, .x12, .x14, .x15, .x16, .x17] → u.gpr r = s.gpr r := h.keep
-  refine ⟨rfl, h.rd, h.wr, h.v, ?_, ?_, ?_, fun j hj => ?_, ?_, h.len, ?_, ht1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  have keepS : ∀ r, r ∉ [Reg.x9, .x11, .x12, .x14, .x15, .x16, .x17, .x29] → u.gpr r = s.gpr r := h.keep
+  refine ⟨rfl, h.rd, h.wr, h.v, ?_, ?_, fun j hj => ?_, ?_, h.len, ?_, ht1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     fun r hr => ?_⟩
   · exact (h.fr.mono (by simp)).trans (hfa.sub fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -945,9 +921,6 @@ theorem args_ok {P : Nat} {s u : State} (hp : RPre P s) {i : Nat} {pad : List By
   · show (argMem s u).readW _ 64 = _
     rw [hfa.readW (Region.contains_self _ _) (apart (d := oPs) (n := 8) (by decide) (by decide)) (by decide)]
     exact h.ps
-  · show (argMem s u).readW _ 64 = _
-    rw [hfa.readW (Region.contains_self _ _) (apart (d := 1088) (n := 8) (by decide) (by decide)) (by decide)]
-    exact h.lr
   · show (argMem s u).readW _ 64 = _
     rw [argMem_slot s u hj]
     match j, hj with
@@ -1066,7 +1039,7 @@ theorem call_pre {P : Nat} {s w : State} (hp : RPre P s) {i : Nat} {pad : List B
   unfold oBuf; omega_arith
 
 theorem enc_depth (c : PdChecked) : (encCode c).aarch64Depth = c.code.aarch64Depth + 68 := by
-  simp only [encCode, Impl.RsaPkcs1Enc.AArch64.Precomputed.code, Impl.RsaPkcs1Enc.AArch64.Precomputed.body,
+  simp only [encCode, Impl.Frame.AArch64.framed, Impl.RsaPkcs1Enc.AArch64.Precomputed.code, Impl.RsaPkcs1Enc.AArch64.Precomputed.body,
     Impl.RsaPkcs1Enc.AArch64.Encrypt.psLoop, Impl.RsaPkcs1Enc.AArch64.Encrypt.msgCopy,
     Impl.RsaPkcs1Enc.AArch64.Encrypt.msgLoop,
     Impl.RsaPkcs1Enc.AArch64.Encrypt.maskLoop, Code.aarch64Depth, Instr.frameUnits,
@@ -1138,7 +1111,6 @@ structure AfterCall (P : Nat) (s u : State) (i : Nat) (pad : List Byte) : Prop w
   vs : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
   fr : Frame [stkR P s, tapeR s, outR s, scrR s] s.mem u.mem
   ps : u.mem.readW (off (Q s) oPs) 64 = BitVec.ofNat 64 (psLen s)
-  lr : u.mem.readW (off (Q s) 1088) 64 = s.gpr .x30
   tape0 : u.mem.readW (s.gpr .x2) 64 = BitVec.ofNat 64 i
   tape1 : u.mem.readW (s.gpr .x2 + BitVec.ofNat 64 8) 64 = 0
   res : Spec.Rsa.publicPrecompute (nB s) = some (preW s) →
@@ -1199,10 +1171,10 @@ theorem call_ok (c : PdChecked)
         rw [h.sp]; exact Offset.disjoint_below _ (by omega_using [hQ, hd16, hd])) (Region.contains_self _ _)
   have tB : (tapeR s).Disjoint (below w.sp (16 * (encCode c).aarch64Depth)) := hp.dKt.symm.sub_right sB
   have hpk : ∀ r ∈ preserved, r ≠ .x30 →
-      r ∉ [Reg.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] := by
+      r ∉ [Reg.x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] := by
     decide
   refine ⟨hsp.trans h.sp, hrd.trans h.rd, hwr.trans h.wr, fun r hr h30 => (hcs r hr h30).trans (h.keep r (hpk r hr h30)),
-    fun r hr => by rw [hvs r hr, h.v], ?_, (slot _ (by decide)).trans h.ps, (slot _ (by decide)).trans h.lr,
+    fun r hr => by rw [hvs r hr, h.v], ?_, (slot _ (by decide)).trans h.ps,
     (apart hp.dOt.symm hp.dTs tB (by
       rw [z (s.gpr .x2)]; exact Offset.contains_base _ (by decide) (by decide))).trans h.tape0,
     (apart hp.dOt.symm hp.dTs tB (Offset.contains_base _ (by decide) (by decide))).trans h.tape1,
@@ -1328,7 +1300,6 @@ structure Fin (P : Nat) (s x : State) : Prop where
   rd : x.rd = s.rd
   wr : x.wr = (entered s).wr
   fr : Frame [stkR P s, tapeR s, outR s, scrR s] s.mem x.mem
-  lr : x.mem.readW (off (Q s) 1088) 64 = s.gpr .x30
   cs : ∀ r ∈ preserved, r ≠ .x30 → x.gpr r = s.gpr r
   vs : ∀ r ∈ preservedV, (x.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
 
@@ -1404,12 +1375,8 @@ theorem accTail_ok {P : Nat} {s u : State} (hp : RPre P s) {i : Nat} {pad : List
       (hw.keep r hr)
   refine ⟨⟨hx.sp.trans (hw.sp.trans h.sp), hx.rd.trans (hw.rd.trans h.rd), hx.wr.trans (hw.wr.trans h.wr),
     h.fr.trans (hf.sub fun r hr => ⟨stkR P s, by simp, by rw [List.mem_singleton.mp hr]; exact psR_sub s⟩),
-    ?_, fun r hr h30 => (kx r ?_).trans (h.cs r hr h30), fun r hr => by rw [hx.v, hw.vv]; exact h.vs r hr⟩,
+    fun r hr h30 => (kx r ?_).trans (h.cs r hr h30), fun r hr => by rw [hx.v, hw.vv]; exact h.vs r hr⟩,
     ?_, ?_, fun hq => ?_⟩
-  · rw [hf.readW (Region.contains_self _ _) (fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      exact Offset.disjoint _ (.inr (by unfold oBuf; omega_using [])) (by omega_using []) (by unfold oBuf; omega_using [])) (by decide)]
-    exact h.lr
   · revert hr h30; revert r; decide
   · have ht0 : (tapeR s).Contains (s.gpr .x2) 8 := by
       have := Offset.contains_base (s.gpr .x2) (d := 0) (n := 8) (k := 16) (by decide) (by decide)
@@ -1603,7 +1570,7 @@ theorem reject_ok {P : Nat} {s t₀ u : State} (hp : RPre P s) (hb : Before s t�
   have hrl := hp.randLen
   obtain hlen := (stackArg s 2).isLt
   have hfu := hI.fr
-  obtain keepS : Keeps [.x9, .x11, .x12, .x14, .x15, .x16, .x17] s u :=
+  obtain keepS : Keeps [.x9, .x11, .x12, .x14, .x15, .x16, .x17, .x29] s u :=
     (hb.keep.trans hI.keep).mono (by simp)
   obtain hx15 : u.gpr .x15 = BitVec.ofNat 64 (psLen s) := (hI.keep .x15 (by decide)).trans hb.x15
   -- `out` zeroed
@@ -1657,7 +1624,7 @@ theorem reject_ok {P : Nat} {s t₀ u : State} (hp : RPre P s) (hb : Before s t�
     exact B.trans C
   obtain keep₂ : Keeps [.x9, .x10, .x13] u u₂ :=
     ((S₁.keep.trans (Z₁.keep.trans (S₂.keep.trans S₂'.keep)))).mono (by simp)
-  obtain g₂ : ∀ r, r ∉ [Reg.x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] → u₂.gpr r = s.gpr r :=
+  obtain g₂ : ∀ r, r ∉ [Reg.x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] → u₂.gpr r = s.gpr r :=
     fun r hr => ((keepS.trans keep₂).mono (by decide)) r hr
   obtain hx2 : u₂.gpr .x2 = s.gpr .x2 := g₂ _ (by decide)
   obtain ha : InRegions (u₂.rd ++ u₂.wr) (u₂.sp + BitVec.ofNat 64 1120) 8 := by
@@ -1688,7 +1655,7 @@ theorem reject_ok {P : Nat} {s t₀ u : State} (hp : RPre P s) (hb : Before s t�
       · exact fun y h₁ h₂ => hp.dKo y (psR_sub s y h₂) (oS y h₁)
       · exact (hp.dOt.sub_left oS)) (by unfold kOf; omega_using []), zloop_bytes Z₁]
   obtain fin : Fin P s x := by
-    obtain k : Keeps [Reg.x0, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s x :=
+    obtain k : Keeps [Reg.x0, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] s x :=
       ((show Keeps _ s u₂ from g₂).trans Sx.keep).mono (by decide)
     obtain Fs : Frame [stkR P s, tapeR s, outR s, scrR s] s.mem x.mem := by
       obtain Fx' : Frame [stkR P s, tapeR s, outR s, scrR s] u₂.mem x.mem := Fx.mono (by simp)
@@ -1699,17 +1666,8 @@ theorem reject_ok {P : Nat} {s t₀ u : State} (hp : RPre P s) (hb : Before s t�
         have := frame_sub (P := P) s (d := 0) (n := 1104) (by decide)
         rwa [off, add_zero'] at this
       · exact ⟨outR s, by simp, fun _ h => h⟩
-    refine ⟨Sx.sp.trans hsp₃, Sx.rd.trans hrd₃, Sx.wr.trans hwr₃, Fs, ?_,
+    refine ⟨Sx.sp.trans hsp₃, Sx.rd.trans hrd₃, Sx.wr.trans hwr₃, Fs,
       fun r hr h30 => k r (by revert hr h30; revert r; decide), fun r _ => by rw [Sx.v, hv₃]⟩
-    obtain hd : ∀ r ∈ [outR s, psR s], Region.Disjoint ⟨off (Q s) 1088, 8⟩ r := fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hp.dKo.sub_left (frame_sub s (by decide))
-      · exact Offset.disjoint _ (.inr (by unfold oBuf; omega_using [])) (by omega_using []) (by unfold oBuf; omega_using [])
-    obtain hdt : ∀ r ∈ [tapeR s], Region.Disjoint ⟨off (Q s) 1088, 8⟩ r := fun r hr => by
-      rw [List.mem_singleton.mp hr]; exact hp.dKt.sub_left (frame_sub s (by decide))
-    rw [Fx.readW (Region.contains_self _ _) hdt (by decide), F₁.readW (Region.contains_self _ _) hd (by decide)]
-    exact hfu.lr
   refine ⟨fin, ?_⟩
   have hcap : Spec.RsaPkcs1Enc.padEntropy (psLen s) = psLen s + 128 := rfl
   show (∃ req, _ ∧ _ ∧ _) ∧ _
@@ -1814,11 +1772,6 @@ theorem body_ok (c : PdChecked)
     refine WP.ite false (by rw [eval_zero, hI.x16, hne]) (fun h => absurd h (by decide))
       (fun _ => reject_ok hp hb hI hlt)
 
-theorem popped_gpr (s : State) (r : Reg) :
-    (popped .x30 s).gpr r = if r = .x30 then s.mem.read s.sp 8 else s.gpr r := by
-  show (s.write .x .x30 _).gpr r = _
-  rw [RegUpd.gpr_write, BitVec.setWidth_eq]
-
 /-- `post` reads the memory only in the output and the tape's two words. -/
 theorem post_congr {s x y : State}
     (hb : Spec.Rsa.bytesAt y.mem (s.gpr .x0) (kOf s) = Spec.Rsa.bytesAt x.mem (s.gpr .x0) (kOf s))
@@ -1837,52 +1790,46 @@ theorem post_congr {s x y : State}
   generalize Spec.RsaPkcs1Enc.encrypt (nB s) (eB s) (msgB s) _ = C
   cases C <;> simp only [Spec.RsaPkcs1Enc.writtenRandom, hb, imp_self]
 
-theorem freed_mem' (b : Nat) (x : State) : (freed b x).mem = x.mem := rfl
+/-- What the frames ask of the state on entry. -/
+theorem frame_ok {P : Nat} {s : State} (hp : RPre P s) :
+    frameBytes + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  have hQ := Q_toNat hp
+  refine ⟨by show 1088 + 16 ≤ _; omega_using [hQ], fun r hr => Region.Disjoint.sub_left (r₁ := stkR P s) ?_ ?_⟩
+  · rw [hp.hrd, hp.hwr] at hr
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl | rfl | rfl
+    exacts [hp.dKn, hp.dKe, hp.dKm, hp.dKr, hp.dKq, hp.dKa, hp.dKo, hp.dKt, hp.dKs]
+  · have h := frame_sub (P := P) s (d := 1088) (n := 16) (by decide)
+    rw [show off (Q s) 1088 = s.sp - BitVec.ofNat 64 16 by simp only [Q, off]; bv_omega] at h
+    exact h
 
-theorem rd8 (m : Mem) (a : Addr) : m.read a 8 = m.readW a 64 := by
-  simp only [Mem.readW, Nat.reduceDiv, BitVec.setWidth_eq]
+/-- `body_ok`, with what the frames then leave. -/
+theorem body_framed (c : PdChecked)
+    (hsat : ∃ s, (Proof.RsaPkcs1Enc.encryptPrecomputedContract AArch64.abi (c.stack + 1088)).pre s)
+    {s : State} (hp : RPre c.stack s) :
+    WP isa (body (encName c) (encCode c)) (entered s) fun x =>
+      ∀ m k, Frame [below s.sp (frameBytes + 16)] x.mem m →
+        abiPreserved s (framedEnd s { x with unknowns := k } m) ∧ post s (framedEnd s { x with unknowns := k } m) := by
+  refine WP.mono (body_ok c hsat hp) fun x ⟨hx, hpo⟩ mm uu fl => ⟨framedEnd_abi hx.cs hx.vs, ?_⟩
+  -- The output and the tape lie apart from the stack, whose frames' bytes are lost.
+  obtain hS : Region.Sub (below s.sp (1088 + 16)) (stkR c.stack s) :=
+    Offset.sub_below s.sp (a := 1104) (n := 1104) (b := c.stack + 2191 + 1) (m := c.stack + 2191 + 1)
+      (by omega_arith) (by omega_arith)
+  obtain hT : ∀ R ∈ [below s.sp (1088 + 16)], (tapeR s).Disjoint R := fun R hR => by
+    simp only [List.mem_singleton] at hR; subst hR; exact hp.dKt.symm.sub_right hS
+  refine post_congr (x := x) ?_ ?_ ?_ rfl hpo
+  · exact List.map_congr_left fun i hi => lost_byte (R := outR s) fl (hp.dKo.symm.sub_right hS)
+      (show i < (s.gpr .x1).toNat by rw [hp.hsi]; exact List.mem_range.mp hi)
+  · exact fl.readW (r := tapeR s)
+      (by simp only [tapeR, Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; decide) hT (by decide)
+  · exact fl.readW (r := tapeR s) (Offset.contains_base (s.gpr .x2) (d := 8) (n := 64 / 8) (k := 16)
+      (by decide) (by decide)) hT (by decide)
 
 theorem code_ok (c : PdChecked)
     (hsat : ∃ s, (Proof.RsaPkcs1Enc.encryptPrecomputedContract AArch64.abi (c.stack + 1088)).pre s)
     {s : State} (hp : RPre c.stack s) :
-    WP isa (code (encName c) (encCode c)) s fun s' => abiPreserved s s' ∧ post s s' := by
-  have hQ := Q_toNat hp
-  refine WP.frameAlloc (by omega_using [hQ]) (by decide) ?_ ?_
-  · show 1088 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_using [hQ])]
-    show 1088 ≤ s.sp.toNat - 16
-    omega_using [hQ]
-  · show WP isa (body (encName c) (encCode c)) (entered s) _
-    refine WP.mono (body_ok c hsat hp) fun x ⟨hx, hpo⟩ mm uu fl => ?_
-    have hsp' : (freed frameBytes x).sp = off (Q s) 1088 := by
-      show x.sp + BitVec.ofNat 64 1088 = _; rw [hx.sp]
-    -- The output and the tape lie apart from the stack, whose frames' bytes are lost.
-    obtain hS : Region.Sub (below s.sp (1088 + 16)) (stkR c.stack s) :=
-      Offset.sub_below s.sp (a := 1104) (n := 1104) (b := c.stack + 2191 + 1) (m := c.stack + 2191 + 1)
-        (by omega_arith) (by omega_arith)
-    obtain hT : ∀ R ∈ [below s.sp (1088 + 16)], (tapeR s).Disjoint R := fun R hR => by
-      simp only [List.mem_singleton] at hR; subst hR; exact hp.dKt.symm.sub_right hS
-    refine ⟨⟨fun r hr => ?_, ?_, fun r hr => hx.vs r hr⟩, ?_⟩
-    · show (popped .x30 (freed frameBytes x)).gpr r = s.gpr r
-      rw [popped_gpr]
-      by_cases h30 : r = .x30
-      · subst h30
-        simp only [ite_true]
-        rw [hsp', freed_mem', rd8]
-        exact hx.lr
-      · simp only [h30, ite_false]; exact hx.cs r hr h30
-    · show x.sp + BitVec.ofNat 64 1088 + 16 = s.sp
-      rw [hx.sp, BitVec.add_assoc]
-      exact Q_sp s
-    · refine post_congr (x := x) ?_ ?_ ?_ ?_ hpo
-      · exact List.map_congr_left fun i hi => lost_byte (R := outR s) fl (hp.dKo.symm.sub_right hS)
-          (show i < (s.gpr .x1).toNat by rw [hp.hsi]; exact List.mem_range.mp hi)
-      · exact fl.readW (r := tapeR s)
-          (by simp only [tapeR, Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; decide) hT (by decide)
-      · exact fl.readW (r := tapeR s) (Offset.contains_base (s.gpr .x2) (d := 8) (n := 64 / 8) (k := 16)
-          (by decide) (by decide)) hT (by decide)
-      · show (popped .x30 (freed frameBytes x)).gpr .x0 = _
-        rw [popped_gpr, ite_eq_right_of_eq_false _ _ (by decide)]; rfl
+    WP isa (code (encName c) (encCode c)) s fun s' => abiPreserved s s' ∧ post s s' :=
+  WP.framedAlloc (frame_ok hp).1 (by decide) (frame_ok hp).2 (body_framed c hsat hp)
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Rnd
 
@@ -2214,7 +2161,7 @@ theorem setup_two : RelCT isa (Two (AllocPt P)) (.block setup) (Two (ScanPt P)) 
 
 /-- The registers both runs share, from the entry. -/
 theorem keepS {s t₀ u : State} (hb : Before s t₀) {i : Nat} (hI : At s t₀ i u) {r : Reg}
-    (hr : r ∉ [Reg.x9, .x11, .x12, .x14, .x15, .x16, .x17]) : u.gpr r = s.gpr r :=
+    (hr : r ∉ [Reg.x9, .x11, .x12, .x14, .x15, .x16, .x17, .x29]) : u.gpr r = s.gpr r :=
   ((hb.keep.trans hI.keep).mono (by decide)) r hr
 
 /-! ## `PS` full -/
@@ -2343,9 +2290,11 @@ theorem pub_refl (s : State) : pub s s :=
 theorem code_constantTime (c : PdChecked)
     (hsat : ∃ s, (Proof.RsaPkcs1Enc.encryptPrecomputedContract AArch64.abi (c.stack + 1088)).pre s) :
     ConstantTime isa (contract c.stack).pre (contract c.stack).pub (code (encName c) (encCode c)) := by
-  refine RelCT.constantTime (RelCT.pushFrame (fun _ _ h => h.2.2.1) (RelCT.alloc (R := fun _ _ => True)
-    ((body_ct c hsat).mono ?_ fun _ _ h => h)))
-  rintro _ _ ⟨_, _, ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩, rfl, rfl⟩
+  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ h => h.2.2.1) (by decide)
+    (fun a b h s hs => ?_) ((body_ct c hsat).mono ?_ fun _ _ h => h))
+  · have hp := pre_of (P := c.stack) (s := s) (by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1])
+    exact ⟨(frame_ok hp).1, (frame_ok hp).2, (body_ok c hsat hp).mono fun _ _ => trivial⟩
+  rintro _ _ ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
   refine ⟨s₁, ⟨s₁, ⟨h₁, pub_refl s₁⟩, rfl⟩, ⟨s₂, ⟨h₂, hp⟩, rfl⟩, ?_⟩
   show (entered s₁).sp = (entered s₂).sp
   rw [entered_sp, entered_sp]

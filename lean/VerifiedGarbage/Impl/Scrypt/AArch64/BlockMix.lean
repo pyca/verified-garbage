@@ -22,8 +22,7 @@ written (initially `B[2r - 1]`). The loop runs once for each pair
 `(2k, 2k + 1)`.
 
 `scratch` (128 bytes) holds Salsa20/8's working space (`[0, 64)`) and our
-caller's `x19`–`x24` (`[64, 112)`); our return address (`x30`), which each
-call replaces, is saved in a stack frame around the whole function. Across
+caller's `x19`–`x24` (`[64, 112)`). Across
 the calls, which preserve them, `x19` is `B[2k]`, `x20` is `y + 64k`, `x21`
 is `y + 64 (r + k)`, `x22` is `scratch`, `x23` counts the pairs left and
 `x24` is `X`. Every address is one of these plus a constant, and the only

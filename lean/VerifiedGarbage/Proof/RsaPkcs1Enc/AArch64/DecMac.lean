@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -378,30 +379,20 @@ theorem moves_ok {l : List (Nat × Nat)} (hl : MoveOk l) {t : State} (h9 : t.gpr
 /-! ## The setup -/
 
 /-- The state in which the inner frame's body starts. -/
-def entered (s : State) : State := allocated frameBytes (pushed .x30 s)
+def entered (s : State) : State := allocated frameBytes (inner s)
 
 @[simp] theorem entered_rd (s : State) : (entered s).rd = s.rd := rfl
-@[simp] theorem entered_gpr (s : State) : (entered s).gpr = s.gpr := rfl
+@[simp] theorem entered_mem (s : State) : (entered s).mem = s.mem := rfl
+theorem entered_gpr {s : State} {r : Reg} (h : r ≠ .x29) : (entered s).gpr r = s.gpr r := inner_gpr h
 @[simp] theorem entered_v (s : State) : (entered s).v = s.v := rfl
 
 theorem entered_sp (P : Nat) (s : State) : (entered s).sp = (lay P s).Q := by
-  show s.sp - 16 - BitVec.ofNat 64 224 = s.sp - BitVec.ofNat 64 240
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 224 = s.sp - BitVec.ofNat 64 240
   rw [BitVec.sub_sub]; rfl
 
-theorem lr_slot (P : Nat) (s : State) : s.sp - 16 = (lay P s).Q + BitVec.ofNat 64 224 := by
-  show s.sp - 16 = s.sp - BitVec.ofNat 64 240 + BitVec.ofNat 64 224
-  bv_omega
-
-theorem entered_wr (P : Nat) (s : State) :
-    (entered s).wr = (lay P s).FR :: (lay P s).LR :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 224, 224⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 224 = (lay P s).Q from entered_sp P s, lr_slot P]
-  rfl
-
-theorem entered_mem (P : Nat) (s : State) :
-    (entered s).mem = s.mem.writeW ((lay P s).Q + BitVec.ofNat 64 224) (s.gpr .x30) := by
-  show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _
-  rw [lr_slot P, write8]
+theorem entered_wr (P : Nat) (s : State) : (entered s).wr = (lay P s).FR :: s.wr := by
+  show (⟨(entered s).sp, 224⟩ : Region) :: s.wr = _
+  rw [entered_sp P s]; rfl
 
 theorem ourArg_lay (P : Nat) (s : State) : ∀ j, j < 15 → ourArg (lay P s) j = stackArg s j
   | 0, _ => rfl | 1, _ => rfl | 2, _ => rfl | 3, _ => rfl | 4, _ => rfl | 5, _ => rfl | 6, _ => rfl
@@ -487,20 +478,11 @@ theorem entry_ok {P : Nat} {s : State} (h : (decSpec P).pre s) :
   obtain harg : ∀ (u : State) d, u.rd = s.rd → 240 ≤ d → d + 8 ≤ 360 →
       InRegions (u.rd ++ u.wr) ((lay P s).Q + BitVec.ofNat 64 d) 8 :=
     fun u d hu h₁ h₂ => ⟨(lay P s).ARGS, by rw [hu, hrd]; simp, Offset.contains _ h₁ (by omega_arith) (by omega_arith)⟩
-  obtain eLr : (entered s).mem.readW ((lay P s).Q + BitVec.ofNat 64 224) 64 = s.gpr .x30 := by
-    rw [entered_mem P, Mem.readW_writeW_self64]
   obtain eArg : ∀ j, j < 15 → (entered s).mem.readW ((lay P s).Q + BitVec.ofNat 64 (240 + 8 * j)) 64 =
       stackArg s j := by
     intro j hj
-    rw [entered_mem P, Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-      stackArg, stackArgAddr, ← lay_Q P s, add_add]
-  obtain eFr : Frame [(lay P s).STK] s.mem (entered s).mem := by
-    rw [entered_mem P]
-    refine (Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_
-    show (⟨(lay P s).Q - BitVec.ofNat 64 P, P + 240⟩ : Region).Contains
-      ((lay P s).Q + BitVec.ofNat 64 224) (64 / 8)
-    rw [Enc.q_add (lay P s).Q P 224]
-    exact Offset.contains_base _ (by omega_arith) (by omega_arith)
+    rw [entered_mem, stackArg, stackArgAddr, ← lay_Q P s, add_add]
+  have eFr : Frame [(lay P s).STK] s.mem (entered s).mem := Frame.refl _ _
   rw [setup, saves_eq, List.append_assoc, WP.block_append_iff]
   -- `x9 = sp`.
   obtain h0 : WP isa (.block [.addSp .x9 0]) (entered s) fun t₀ => t₀ = (entered s).write .x .x9 (lay P s).Q := by
@@ -570,7 +552,7 @@ theorem entry_ok {P : Nat} {s : State} (h : (decSpec P).pre s) :
       S2 (r, d) hrd]
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hrd
     rcases hrd with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-      exact RegUpd.gpr_write_of_ne _ _ _ (by dsimp only; decide)
+      exact (RegUpd.gpr_write_of_ne _ _ _ (by dsimp only; decide)).trans (entered_gpr (by dsimp only; decide))
   obtain F : Frame [⟨(lay P s).Q, 224⟩] (entered s).mem u.mem := by
     rw [U]
     refine Frame.trans (F2.sub fun r hr => ?_) ((moveMem_frame argMoves_ok _ _).sub fun r hr => ?_)
@@ -578,14 +560,14 @@ theorem entry_ok {P : Nat} {s : State} (h : (decSpec P).pre s) :
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_arith)⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by unfold frameBytes; omega_arith)⟩
-  obtain go : ∀ r, r ≠ .x9 → r ≠ .x10 → t₃.gpr r = s.gpr r := fun r h₁ h₂ => by
-    rw [hm.other r h₂, hs.gpr]; exact RegUpd.gpr_write_of_ne _ _ _ h₁
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  obtain go : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x29 → t₃.gpr r = s.gpr r := fun r h₁ h₂ h₃ => by
+    rw [hm.other r h₂, hs.gpr]; exact (RegUpd.gpr_write_of_ne _ _ _ h₁).trans (entered_gpr h₃)
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [urd, hm.rd, hrd₂, hrd]; exact (List.append_nil _).symm
   · rw [uwr, hm.wr, hwr₂, entered_wr P, hwr]
   · rw [usp, hsp₃]
   · intro r hr _
-    rw [upr r hr, go r (Enc.preserved_ne hr (by decide)) (Enc.preserved_ne hr (by decide))]
+    rw [upr r hr, go r (Enc.preserved_ne hr (by decide)) (Enc.preserved_ne hr (by decide)) (Enc.preserved_ne hr (by decide))]
   · intro r _
     rw [uv, hm.v, hs.v, RegUpd.v_write, entered_v]
   · intro j hj
@@ -600,7 +582,6 @@ theorem entry_ok {P : Nat} {s : State} (h : (decSpec P).pre s) :
   · exact uMv (0, oDl) (by decide)
   · exact uMv (1, oIn) (by decide)
   · exact uMv (13, oScr) (by decide)
-  · rw [U, moveMem_read argMoves_ok _ _ (by decide) (by omega_arith), hi₂ 224 (by omega_arith) (by omega_arith), eLr]
   · intro j hj
     rw [uArg j hj, ourArg_lay P s j hj]
   · have hk : (lay P s).STK ∈ [(lay P s).OUT, (lay P s).ML, (lay P s).SCR, (lay P s).STK] := by simp
@@ -609,14 +590,14 @@ theorem entry_ok {P : Nat} {s : State} (h : (decSpec P).pre s) :
     obtain h224 := Lay.Ok.sub_stk (L := lay P s) (d := 0) (n := 224) (by omega_arith)
     rw [show (lay P s).Q + BitVec.ofNat 64 0 = (lay P s).Q from BitVec.add_zero _] at h224
     exact ⟨(lay P s).STK, hk, h224⟩
-  · rw [u0]; exact go .x0 (by decide) (by decide)
-  · rw [u1]; exact go .x4 (by decide) (by decide)
-  · rw [u2]; exact go .x3 (by decide) (by decide)
-  · rw [u3]; exact go .x4 (by decide) (by decide)
-  · rw [u4]; exact go .x5 (by decide) (by decide)
-  · rw [u5]; exact go .x6 (by decide) (by decide)
+  · rw [u0]; exact go .x0 (by decide) (by decide) (by decide)
+  · rw [u1]; exact go .x4 (by decide) (by decide) (by decide)
+  · rw [u2]; exact go .x3 (by decide) (by decide) (by decide)
+  · rw [u3]; exact go .x4 (by decide) (by decide) (by decide)
+  · rw [u4]; exact go .x5 (by decide) (by decide) (by decide)
+  · rw [u5]; exact go .x6 (by decide) (by decide) (by decide)
   · rw [u6, ← um, hsp₃]; exact uArg 1 (by decide)
-  · rw [u7]; exact go .x4 (by decide) (by decide)
+  · rw [u7]; exact go .x4 (by decide) (by decide) (by decide)
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Dec
 

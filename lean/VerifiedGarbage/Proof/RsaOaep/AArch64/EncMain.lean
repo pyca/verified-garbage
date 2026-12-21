@@ -244,7 +244,6 @@ abbrev MSG : Region := ⟨L.msg, L.ml.toNat⟩
 abbrev SD : Region := ⟨L.sd, L.D⟩
 abbrev SCR : Region := ⟨L.scr, L.sl.toNat * 8⟩
 abbrev FR : Region := ⟨L.Q, frameBytes⟩
-abbrev LR : Region := ⟨L.Q + BitVec.ofNat 64 272, 16⟩
 abbrev ARGS : Region := ⟨L.Q + BitVec.ofNat 64 288, L.al⟩
 abbrev LOW : Region := ⟨L.Q - BitVec.ofNat 64 L.P, L.P⟩
 abbrev STK : Region := ⟨L.Q - BitVec.ofNat 64 L.P, L.P + 288⟩
@@ -361,11 +360,10 @@ def ourArg (L : ELay) : Nat → BitVec 64
 structure Ctx (L : ELay) (g : Reg → BitVec 64) (vv : VReg → BitVec 128) (m₀ : Mem) (t : State) :
     Prop where
   rd : t.rd = [L.N, L.E, L.LAB, L.MSG, L.SD] ++ L.X ++ [L.ARGS]
-  wr : t.wr = [L.FR, L.LR, L.OUT, L.SCR]
+  wr : t.wr = [L.FR, L.OUT, L.SCR]
   sp : t.sp = L.Q
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (vv r).extractLsb' 0 64
-  lr : t.mem.readW (L.Q + BitVec.ofNat 64 272) 64 = g .x30
   args : ∀ j < 5, t.mem.readW (L.Q + BitVec.ofNat 64 (288 + 8 * j)) 64 = ourArg L j
   frame : Frame [L.OUT, L.SCR, L.STK] m₀ t.mem
 
@@ -424,7 +422,6 @@ theorem step (hP : 16 ≤ L.P) {ws : List Region} (hS : Step L.Q L.scr ws t t')
     fun d h₁ h₂ h₃ => hS.frame.readW (Region.contains_self _ _) (kept_apart hL hP hws h₁ h₂ h₃) (by decide)
   refine ⟨hS.rd.trans hc.rd, hS.wr.trans hc.wr, hS.sp.trans hc.sp,
     fun r hr h30 => (hS.cs r hr h30).trans (hc.cs r hr h30), fun r hr => (hS.vec r hr).trans (hc.vs r hr),
-    (hk 272 (by decide) (by decide) (by decide)).trans hc.lr,
     fun j hj => (hk _ (by omega_using []) (by omega_using []) (by omega_using [hj])).trans (hc.args j hj),
     hc.frame.trans (hS.frame.sub fun r hr => ?_)⟩
   simp only [List.mem_cons] at hr

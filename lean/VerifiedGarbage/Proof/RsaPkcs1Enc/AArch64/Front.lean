@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.AArch64.Front
 public import VerifiedGarbage.Spec.RsaPkcs1Enc.Contract
@@ -188,19 +189,19 @@ theorem fr_stk (s : State) {d n : Nat} (h : d + n ≤ 272) : Region.Sub ⟨F s +
   rw [F_off]; exact stk_sub s (by omega_arith)
 
 /-- The state in which the body starts. -/
-abbrev entered (s : State) : State := allocated frameBytes (pushed .x30 s)
+abbrev entered (s : State) : State := allocated frameBytes (inner s)
 
 theorem entered_sp (s : State) : (entered s).sp = F s := by
-  show s.sp - 16 - BitVec.ofNat 64 272 = s.sp - BitVec.ofNat 64 288
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 272 = s.sp - BitVec.ofNat 64 288
   rw [BitVec.sub_sub]; rfl
 
-theorem lr_addr (s : State) : s.sp - 16 = B s + BitVec.ofNat 64 3760 := Offset.sub_ofNat_eq s.sp (by decide)
+theorem entered_wr (s : State) : (entered s).wr = ⟨F s, frameBytes⟩ :: s.wr := by
+  show (⟨(entered s).sp, 272⟩ : Region) :: s.wr = _
+  rw [entered_sp]; rfl
 
-theorem entered_wr (s : State) : (entered s).wr = ⟨F s, frameBytes⟩ :: ⟨s.sp - 16, 16⟩ :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 272, 272⟩ : Region) :: _ = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 272 = F s from entered_sp s]; rfl
+theorem entered_mem (s : State) : (entered s).mem = s.mem := rfl
 
-theorem entered_mem (s : State) : (entered s).mem = s.mem.write (s.sp - 16) 8 (s.gpr .x30) := rfl
+theorem entered_gpr {s : State} {r : Reg} (h : r ≠ .x29) : (entered s).gpr r = s.gpr r := inner_gpr h
 
 /-! ## The setup -/
 
@@ -278,13 +279,12 @@ structure Ready (s w : State) : Prop where
   wr : w.wr = (entered s).wr
   v : w.v = s.v
   dit : w.dit = s.dit
-  gpr : ∀ r, r ≠ .x9 → r ≠ .x10 → w.gpr r = s.gpr r
+  gpr : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x29 → w.gpr r = s.gpr r
   fr : Frame [stkR s] s.mem w.mem
   args : ∀ j < 17, w.mem.readW (F s + BitVec.ofNat 64 (8 * j)) 64 = stackArg s j
   wOut : word w.mem (F s) sOut = s.gpr .x0
   wK : word w.mem (F s) sK = s.gpr .x4
   wMl : word w.mem (F s) sMl = s.gpr .x2
-  lr : w.mem.readW (s.sp - 16) 64 = s.gpr .x30
 
 theorem setup_ok {s : State} (hp : FPre s) :
     WP isa (.block Impl.RsaPkcs1Enc.AArch64.Front.setup) (entered s) (Ready s) := by
@@ -295,17 +295,18 @@ theorem setup_ok {s : State} (hp : FPre s) :
   -- The slots.
   rw [Impl.RsaPkcs1Enc.AArch64.Front.setup, WP.block_append_iff]
   refine WP.mono (Q := fun (u : State) => u.sp = F s ∧ u.rd = s.rd ∧ u.wr = (entered s).wr ∧ u.v = s.v ∧
-      u.dit = s.dit ∧ u.gpr .x9 = F s ∧ (∀ r, r ≠ .x9 → u.gpr r = s.gpr r) ∧
+      u.dit = s.dit ∧ u.gpr .x9 = F s ∧ (∀ r, r ≠ .x9 → r ≠ .x29 → u.gpr r = s.gpr r) ∧
       u.mem = (((entered s).mem.write (F s + BitVec.ofNat 64 152) 8 (s.gpr .x0)).write (F s + BitVec.ofNat 64 168) 8
         (s.gpr .x4)).write (F s + BitVec.ofNat 64 216) 8 (s.gpr .x2)) ?_ fun u hu => ?_
   · have h152 := hF 152 8 (by decide)
     have h168 := hF 168 8 (by decide)
     have h216 := hF 216 8 (by decide)
-    oaep_run [sOut, sK, sMl, entered_sp, BitVec.add_zero, h152, h168, h216]
+    oaep_run [sOut, sK, sMl, entered_sp, entered_gpr (show Reg.x0 ≠ .x29 by decide),
+      entered_gpr (show Reg.x4 ≠ .x29 by decide), entered_gpr (show Reg.x2 ≠ .x29 by decide), BitVec.add_zero, h152, h168, h216]
     and_intros
-    all_goals first | trivial | (intro r hr; simp only [hr, ite_false]; rfl) | skip
+    all_goals first | trivial | (intro r hr h29; simp only [hr, ite_false]; exact entered_gpr h29) | skip
   obtain ⟨usp, urd, uwr, uv, udit, u9, ugpr, um⟩ := hu
-  rw [F_off, F_off, F_off, entered_mem, lr_addr] at um
+  rw [F_off, F_off, F_off, entered_mem] at um
   -- The moves.
   refine WP.mono (moves_ok 17 (Nat.le_refl _) (by rw [u9, usp]) (fun j hj => by
       rw [usp, uwr]; exact hF _ _ (by omega_arith))
@@ -319,8 +320,7 @@ theorem setup_ok {s : State} (hp : FPre s) :
     Offset.contains_base _ h (by omega_arith)
   obtain fu : Frame [stkR s] s.mem u.mem := by
     rw [um]
-    exact ((((Frame.refl _ _).write (List.mem_singleton_self _) _ (hc (by decide))).write
-      (List.mem_singleton_self _) _ (hc (by decide))).write (List.mem_singleton_self _) _ (hc (by decide))).write
+    exact (((Frame.refl _ _).write (List.mem_singleton_self _) _ (hc (by decide))).write (List.mem_singleton_self _) _ (hc (by decide))).write
       (List.mem_singleton_self _) _ (hc (by decide))
   obtain hFd : ∀ {d : Nat}, 136 ≤ d → d + 8 ≤ 272 →
       w.mem.read (B s + BitVec.ofNat 64 (3488 + d)) 8 = u.mem.read (B s + BitVec.ofNat 64 (3488 + d)) 8 := @fun d h₁ h₂ =>
@@ -328,11 +328,10 @@ theorem setup_ok {s : State} (hp : FPre s) :
       rw [List.mem_singleton.mp hr, usp, F_B]
       exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide)
   refine ⟨hm.sp.trans usp, hm.rd.trans urd, hm.wr.trans uwr, hm.v.trans uv, hm.dit.trans udit,
-    fun r h9 h10 => (hm.gpr r h10).trans (ugpr r h9), fu.trans (hm.fr.sub fun r hr => ⟨stkR s,
+    fun r h9 h10 h29 => (hm.gpr r h10).trans (ugpr r h9 h29), fu.trans (hm.fr.sub fun r hr => ⟨stkR s,
       List.mem_singleton_self _, by rw [List.mem_singleton.mp hr, usp, F_B]; exact stk_sub s (by decide)⟩),
-    fun j hj => ?_, ?_, ?_, ?_, ?_⟩
+    fun j hj => ?_, ?_, ?_, ?_⟩
   · rw [← usp, hm.args j hj, usp, arg_addr, argA, rdW, um,
-      Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
       Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
       Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
       Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide), ← rdW,
@@ -346,13 +345,6 @@ theorem setup_ok {s : State} (hp : FPre s) :
       Mem.read_write_sep (hsep (.inl (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
       read_write_self]
   · rw [word, off, show sMl = 216 from rfl, F_off, rdW, hFd (by decide) (by decide), um, read_write_self]
-  · rw [lr_addr, rdW, hm.fr.read (r := ⟨B s + BitVec.ofNat 64 3760, 8⟩) (Region.contains_self _ _) (fun r hr => by
-        rw [List.mem_singleton.mp hr, usp, F_B]
-        exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide), um,
-      Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
-      Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
-      Mem.read_write_sep (hsep (.inr (by omega_arith)) (by omega_arith) (by omega_arith)) (by decide),
-      read_write_self]
 
 /-! ## Memory apart from our stack -/
 
@@ -404,9 +396,9 @@ theorem call_pre {s w : State} (h : (FK 3776).pre s) (hr : Ready s w) : (DK 3488
   sig_pre [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
     Proof.RsaPkcs1Enc.decryptSig, AArch64.abi, AArch64.argRegs, stackArgs17, List.append_eq,
     _root_.List.range, _root_.List.range.loop]
-  simp only [ce_argA hr, hr.gpr .x0 (by decide) (by decide), hr.gpr .x1 (by decide) (by decide), hr.gpr .x2 (by decide) (by decide),
-    hr.gpr .x3 (by decide) (by decide), hr.gpr .x4 (by decide) (by decide), hr.gpr .x5 (by decide) (by decide),
-    hr.gpr .x6 (by decide) (by decide), hr.gpr .x7 (by decide) (by decide), hr.sp,
+  simp only [ce_argA hr, hr.gpr .x0 (by decide) (by decide) (by decide), hr.gpr .x1 (by decide) (by decide) (by decide), hr.gpr .x2 (by decide) (by decide) (by decide),
+    hr.gpr .x3 (by decide) (by decide) (by decide), hr.gpr .x4 (by decide) (by decide) (by decide), hr.gpr .x5 (by decide) (by decide) (by decide),
+    hr.gpr .x6 (by decide) (by decide) (by decide), hr.gpr .x7 (by decide) (by decide) (by decide), hr.sp,
     ce_arg hr (j := 0) (by decide), ce_arg hr (j := 1) (by decide), ce_arg hr (j := 2) (by decide),
     ce_arg hr (j := 3) (by decide), ce_arg hr (j := 4) (by decide), ce_arg hr (j := 5) (by decide),
     ce_arg hr (j := 6) (by decide), ce_arg hr (j := 7) (by decide), ce_arg hr (j := 8) (by decide),
@@ -460,13 +452,12 @@ structure Called (s u : State) : Prop where
   wOut : word u.mem (F s) sOut = s.gpr .x0
   wK : word u.mem (F s) sK = s.gpr .x4
   wMl : word u.mem (F s) sMl = s.gpr .x2
-  lr : u.mem.readW (s.sp - 16) 64 = s.gpr .x30
   post : Proof.RsaPkcs1Enc.writtenMsgEnd u.mem (s.gpr .x0) (s.gpr .x2) (kOf s) ((u.gpr .x0).setWidth 32) (decOf s)
 
 theorem call_covers {s w : State} (hp : FPre s) (hr : Ready s w) :
     Covers (rdC s ++ s.wr) (w.rd ++ w.wr) ∧ Covers s.wr w.wr := by
   obtain cw : Covers s.wr w.wr := Covers.of_mem fun r hr' => by
-    rw [hr.wr, entered_wr]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr')
+    rw [hr.wr, entered_wr]; exact List.mem_cons_of_mem _ hr'
   refine ⟨Covers.append_left (Covers.append_left (Covers.left (Covers.of_mem fun r hr' => ?_)) ?_) cw.right, cw⟩
   · rw [hr.rd, hp.rd]; exact List.mem_append_left _ hr'
   · refine Covers.right (Covers.of_sub fun r hr' => ⟨⟨F s, frameBytes⟩, by rw [hr.wr, entered_wr]; exact List.mem_cons_self .., 0,
@@ -500,9 +491,9 @@ theorem call_ok {name : String} {callee : Prog isa}
   simp only [ce_arg hr (j := 0) (by decide), ce_arg hr (j := 1) (by decide), ce_arg hr (j := 3) (by decide),
     ce_arg hr (j := 4) (by decide), ce_arg hr (j := 5) (by decide), ce_arg hr (j := 6) (by decide),
     ce_arg hr (j := 7) (by decide), ce_arg hr (j := 9) (by decide), ce_arg hr (j := 11) (by decide),
-    hr.gpr .x0 (by decide) (by decide), hr.gpr .x2 (by decide) (by decide), hr.gpr .x3 (by decide) (by decide),
-    hr.gpr .x4 (by decide) (by decide), hr.gpr .x5 (by decide) (by decide), hr.gpr .x6 (by decide) (by decide),
-    hr.gpr .x7 (by decide) (by decide)] at hpost
+    hr.gpr .x0 (by decide) (by decide) (by decide), hr.gpr .x2 (by decide) (by decide) (by decide), hr.gpr .x3 (by decide) (by decide) (by decide),
+    hr.gpr .x4 (by decide) (by decide) (by decide), hr.gpr .x5 (by decide) (by decide) (by decide), hr.gpr .x6 (by decide) (by decide) (by decide),
+    hr.gpr .x7 (by decide) (by decide) (by decide)] at hpost
   rw [bytes_eq fw kN (by omega_arith), bytes_eq fw kE (by omega_arith), bytes_eq fw kD (by omega_arith),
     bytes_eq fw kP (by omega_arith), bytes_eq fw kQ (by omega_arith),
     bytes_eq fw (n := (stackArg s 4).toNat) (by rw [← dpl]; exact kDP) (by omega_arith),
@@ -525,12 +516,11 @@ theorem call_ok {name : String} {callee : Prog isa}
       · exact (hp.kM.sub_left sF)
       · exact (hp.kS.sub_left sF)
       · rw [hr.sp]; exact Offset.disjoint_below _ (by omega_arith)) (by decide)
-  obtain lrF : s.sp - 16 = F s + BitVec.ofNat 64 272 := by rw [F_off, lr_addr]
   refine ⟨hsp.trans hr.sp, hrd.trans hr.rd, hwr.trans hr.wr, fun r hr' h30 => ?_, fun r hr' => ?_, ?_,
     (hkeep 152 (by decide)).trans hr.wOut, (hkeep 168 (by decide)).trans hr.wK, (hkeep 216 (by decide)).trans hr.wMl,
-    by rw [lrF, hkeep 272 (by decide), ← lrF]; exact hr.lr, hpost⟩
+    hpost⟩
   · rw [hcs r hr' h30]
-    exact hr.gpr r (pres_ne r hr').1 (pres_ne r hr').2.1
+    exact hr.gpr r (pres_ne r hr').1 (pres_ne r hr').2.1 (by rintro rfl; revert hr'; decide)
   · rw [hvs r hr', hr.v]
   · refine (fw.sub fun r hr' => ⟨stkR s, by simp, by rw [List.mem_singleton.mp hr']; exact fun _ h => h⟩).trans
       (hf.sub fun r hr' => ?_)
@@ -604,7 +594,6 @@ structure En (s v : State) : Prop where
   cs : ∀ r ∈ preserved, r ≠ .x30 → v.gpr r = s.gpr r
   vs : ∀ r ∈ preservedV, (v.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
   fr : Frame [outR s, mlR s, scrR s, stkR s] s.mem v.mem
-  lr : v.mem.readW (s.sp - 16) 64 = s.gpr .x30
 
 /-- Between the pieces after the call, from what the callee left in `m0`
 with the result `R`: the frame and the working space as RSAES-OAEP's, with
@@ -737,11 +726,7 @@ theorem after_ok {s u : State} (hp : FPre s) (hc : Called s u) :
   obtain hen : En s v := ⟨vsp.trans hc.sp, vrd.trans hc.rd, vwr.trans hc.wr,
     fun r hr h30 => (vg r (pres_ne r hr).1 (pres_ne r hr).2.1).trans (hc.cs r hr h30),
     fun r hr => by rw [vv]; exact hc.vs r hr,
-    hc.fr.trans (fv.sub fun r hr => ⟨stkR s, by simp, by rw [List.mem_singleton.mp hr]; exact fun _ h => h⟩),
-    by rw [lr_addr, rdW, vm,
-      Mem.read_write_sep (Offset.sep _ (.inr (by decide)) (by omega_arith) (by omega_arith)) (by decide),
-      Mem.read_write_sep (Offset.sep _ (.inr (by decide)) (by omega_arith) (by omega_arith)) (by decide),
-      ← rdW, ← lr_addr]; exact hc.lr⟩
+    hc.fr.trans (fv.sub fun r hr => ⟨stkR s, by simp, by rw [List.mem_singleton.mp hr]; exact fun _ h => h⟩)⟩
   obtain hslot : word v.mem (F s) sScr = S s := by
     rw [word, off, show sScr = 96 from rfl, F_off, rdW, vm, read_write_self]
   refine ⟨u.mem, u.gpr .x0, M, _, _, ⟨hen, lay_of hp hen hslot, rep0 v.mem (F s) (S s),
@@ -783,37 +768,17 @@ theorem step_apart {s : State} (hp : FPre s) {ws : List Region} (hws : ∀ r ∈
   · exact hK.sub_right (retR_stk s)
   · rw [hws r hr]; exact hO
 
-theorem lr_apart {s : State} (hp : FPre s) : (⟨s.sp - 16, 8⟩ : Region).Disjoint (outR s) ∧
-    (⟨s.sp - 16, 8⟩ : Region).Disjoint (scrR s) ∧ ∀ r ∈ [⟨F s, frameBytes⟩, retR (F s)], (⟨s.sp - 16, 8⟩ : Region).Disjoint r := by
-  have hBn := B_toNat hp
-  have hsp2 := hp.sp2
-  obtain hsub : Region.Sub ⟨s.sp - 16, 8⟩ (stkR s) := by rw [lr_addr]; exact stk_sub s (by decide)
-  refine ⟨(hp.kO.sub_left hsub), (hp.kS.sub_left hsub), fun r hr => ?_⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · rw [lr_addr, F_B]; exact Offset.disjoint _ (.inr (by decide)) (by omega_arith) (by unfold frameBytes; omega_arith)
-  · rw [lr_addr, retR_eq]; exact Offset.disjoint _ (.inr (by decide)) (by omega_arith) (by omega_arith)
-
 theorem Mid.step {s v v' : State} {m0 : Mem} {R : BitVec 64} {M : List Byte} {V V' : Nat → Byte}
     {W W' : Nat → BitVec 64} (hp : FPre s) (h : Mid s v m0 R M V W) {ws : List Region}
     (hws : ∀ r ∈ ws, r = outR s) (hS : Step (F s) (S s) ws v v') (hR : Rep v'.mem (F s) (S s) V' W')
     (hW : ∀ j, j = 12 ∨ j = 19 ∨ j = 21 ∨ j = 27 ∨ j = 28 → W' j = W j) :
     Mid s v' m0 R M V' W' := by
-  obtain ⟨lO, lS, lF⟩ := lr_apart hp
   refine ⟨⟨hS.sp.trans h.en.sp, hS.rd.trans h.en.rd, hS.wr.trans h.en.wr,
     fun r hr h30 => (hS.cs r hr h30).trans (h.en.cs r hr h30), fun r hr => (hS.vec r hr).trans (h.en.vs r hr),
-    h.en.fr.trans (hS.frame.sub (step_sub hp hws)), ?_⟩,
+    h.en.fr.trans (hS.frame.sub (step_sub hp hws))⟩,
     h.L.congr hS.sp hS.wr (by rw [show sScr = 8 * 12 from rfl, hR.fr 12 (by decide), h.rep.fr 12 (by decide),
       hW 12 (by simp)]), hR, (hW 19 (by simp)).trans h.w19, (hW 21 (by simp)).trans h.w21,
     (hW 27 (by simp)).trans h.w27, (hW 28 (by simp)).trans h.w28, ?_, h.data⟩
-  · rw [hS.frame.readW (r := ⟨s.sp - 16, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)]
-    · exact h.en.lr
-    simp only [List.mem_cons] at hr
-    rcases hr with rfl | rfl | rfl | hr
-    · exact lF _ (by simp)
-    · exact lS.sub_right (sR_sub hp)
-    · exact lF _ (by simp)
-    · rw [hws r hr]; exact lO
   · rw [hS.frame.readW (r := mlR s) (Region.contains_self _ _) (step_apart hp hws hp.dOM.symm hp.dMS hp.kM.symm)
       (by decide)]
     exact h.ml
@@ -1305,59 +1270,62 @@ theorem body_ok {name : String} {callee : Prog isa}
   exact WP.seq (WP.mono (setup_ok hp) fun w hr => WP.seq (WP.mono (call_ok hv hd h hr) fun u hc =>
     WP.seq (WP.mono (after_ok hp hc) fun v h0 => tail_ok hp h0)))
 
-theorem popped_gpr (t : State) (r : Reg) :
-    (popped .x30 t).gpr r = if r = .x30 then t.mem.read t.sp 8 else t.gpr r := by
-  show (t.write .x .x30 _).gpr r = _
-  rw [RegUpd.gpr_write, BitVec.setWidth_eq]
+/-- What the frames ask of the state on entry. -/
+theorem frame_ok {s : State} (h : (FK 3776).pre s) :
+    272 + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  have hp := fpre_of h
+  refine ⟨Nat.le_trans (by decide) hp.sp1, fun r hr => record_disjoint (n := 3776) ?_ (by decide) (by decide)⟩
+  sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
+    AArch64.abi, AArch64.argRegs, stackArgs17, List.append_eq,
+    _root_.List.range, _root_.List.range.loop] at h
+  sig_split h
+  rename_i sp1 sp2 rd wr oM oN oE oD oI oP oQ oDP oDQ oQI oS oPr oA mN mE mD mI mP mQ mDP mDQ mQI mS mPr mA
+    nS eS dS iS pS qS dpS dqS qiS sPr sA kO kM kN kE kD kI kP kQ kDP kDQ kQI kS kPr kA bO bM bN bE bD bI bP bQ
+    bDP bDQ bQI bS bPr kv olk ilk el1 elk dl1 dlk pl1 plk ql1 qlk dpl qil dql slk prl
+  rw [rd, wr] at hr
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [kN, kE, kD, kI, kP, kQ, kDP, kDQ, kQI, kPr, kA, kO, kM, kS]
+
+/-- `body_ok`, with what the frames then leave. -/
+theorem body_framed {name : String} {callee : Prog isa}
+    (hv : ∀ s, (DK 3488).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (DK 3488).post s s')
+    (hd : 16 * callee.aarch64Depth ≤ 3488) {s : State} (h : (FK 3776).pre s) :
+    WP isa (Impl.RsaPkcs1Enc.AArch64.Front.body name callee) (entered s) fun x =>
+      ∀ m k, Frame [below s.sp (272 + 16)] x.mem m → abiPreserved s (framedEnd s { x with unknowns := k } m) ∧
+        (FK 3776).post s (framedEnd s { x with unknowns := k } m) := by
+  have hp := fpre_of h
+  have hsp1 := hp.sp1
+  refine WP.mono (body_ok hv hd h) fun x ⟨hx, m0, R, M, hD, hml, hb, hx0⟩ mm uu fl =>
+    ⟨framedEnd_abi hx.cs hx.vs, ?_⟩
+  obtain hS : Region.Sub (below s.sp (272 + 16)) (stkR s) := Offset.sub_below s.sp (by decide) (by decide)
+  sig_post [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
+    AArch64.abi, AArch64.argRegs, stackArgs17, List.append_eq,
+    _root_.List.range, _root_.List.range.loop]
+  have hbO := hp.bO
+  have holk := hp.olk
+  obtain hbm : Spec.Rsa.bytesAt mm (s.gpr .x0) (kOf s) = tgt s M := by
+    rw [← hb]
+    simp only [Spec.Rsa.bytesAt]
+    exact List.map_congr_left fun i hi => fl.bytes (R := outR s) (fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact (hp.kO.sub_left hS).symm) (by dsimp only; omega_arith)
+      (by show i < (s.gpr .x1).toNat; rw [holk]; exact List.mem_range.mp hi)
+  obtain hmm : mm.readW (s.gpr .x2) 64 = m0.readW (s.gpr .x2) 64 := by
+    rw [← hml]
+    exact fl.readW (r := mlR s) (Region.contains_self _ _) (fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact (hp.kM.sub_left hS).symm) (by decide)
+  obtain hr0 : (framedEnd s { x with unknowns := uu } mm).gpr .x0 = R :=
+    (framedEnd_gpr (by decide) (by decide)).trans hx0
+  show Spec.RsaPkcs1Enc.writtenMsg mm (s.gpr .x0) (s.gpr .x2) (kOf s)
+    ((framedEnd s { x with unknowns := uu } mm).gpr .x0 |>.setWidth 32) (decOf s)
+  rw [hr0]
+  exact hD.fin mm hbm hmm
 
 theorem front_ok {name : String} {callee : Prog isa}
     (hv : ∀ s, (DK 3488).pre s → ∃ t s', Exec isa callee s t s' ∧ abiPreserved s s' ∧ (DK 3488).post s s')
     (hd : 16 * callee.aarch64Depth ≤ 3488) {s : State} (h : (FK 3776).pre s) :
-    WP isa (Impl.RsaPkcs1Enc.AArch64.Front.code name callee) s fun s' => abiPreserved s s' ∧ (FK 3776).post s s' := by
-  have hp := fpre_of h
-  have hsp1 := hp.sp1
-  have hBn := B_toNat hp
-  refine WP.frameAlloc (by omega_arith) (by decide) ?_ ?_
-  · rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; show 16 ≤ s.sp.toNat; omega_arith)]
-    show 272 ≤ s.sp.toNat - 16
-    omega_arith
-  refine WP.mono (body_ok hv hd h) fun x ⟨hx, m0, R, M, hD, hml, hb, hx0⟩ mm uu fl => ?_
-  have hsp' : (freed frameBytes x).sp = s.sp - 16 := by
-    show x.sp + BitVec.ofNat 64 272 = _
-    rw [hx.sp, F_off, lr_addr]
-  obtain hS : Region.Sub (below s.sp (272 + 16)) (stkR s) := Offset.sub_below s.sp (by decide) (by decide)
-  refine ⟨⟨fun r hr => ?_, ?_, fun r hr => hx.vs r hr⟩, ?_⟩
-  · show (popped .x30 (freed frameBytes x)).gpr r = s.gpr r
-    rw [popped_gpr]
-    by_cases h30 : r = .x30
-    · subst h30
-      simp only [ite_true]
-      rw [hsp', show (freed frameBytes x).mem = x.mem from rfl, ← rdW]
-      exact hx.lr
-    · simp only [h30, ite_false]; exact hx.cs r hr h30
-  · show x.sp + BitVec.ofNat 64 272 + 16 = s.sp
-    rw [hx.sp, F_off, BitVec.add_assoc, show BitVec.ofNat 64 (3488 + 272) + 16 = BitVec.ofNat 64 3776 from rfl, ← sp_B]
-  · sig_post [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
-      AArch64.abi, AArch64.argRegs, stackArgs17, List.append_eq,
-      _root_.List.range, _root_.List.range.loop]
-    have hbO := hp.bO
-    have holk := hp.olk
-    obtain hbm : Spec.Rsa.bytesAt mm (s.gpr .x0) (kOf s) = tgt s M := by
-      rw [← hb]
-      simp only [Spec.Rsa.bytesAt]
-      exact List.map_congr_left fun i hi => fl.bytes (R := outR s) (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact (hp.kO.sub_left hS).symm) (by dsimp only; omega_arith)
-        (by show i < (s.gpr .x1).toNat; rw [holk]; exact List.mem_range.mp hi)
-    obtain hmm : mm.readW (s.gpr .x2) 64 = m0.readW (s.gpr .x2) 64 := by
-      rw [← hml]
-      exact fl.readW (r := mlR s) (Region.contains_self _ _) (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact (hp.kM.sub_left hS).symm) (by decide)
-    obtain hr0 : (popped .x30 (freed frameBytes x)).gpr .x0 = R := by
-      rw [popped_gpr]; simp only [reduceCtorEq, ite_false]; exact hx0
-    show Spec.RsaPkcs1Enc.writtenMsg mm (s.gpr .x0) (s.gpr .x2) (kOf s)
-      ((popped .x30 (freed frameBytes x)).gpr .x0 |>.setWidth 32) (decOf s)
-    rw [hr0]
-    exact hD.fin mm hbm hmm
+    WP isa (Impl.RsaPkcs1Enc.AArch64.Front.code name callee) s fun s' => abiPreserved s s' ∧ (FK 3776).post s s' :=
+  WP.framedAlloc (frame_ok h).1 (by decide) (frame_ok h).2 (body_framed hv hd h)
 
 /-! ## Constant time: the public data -/
 
@@ -1429,12 +1397,12 @@ theorem call_pub {s₁ s₂ w₁ w₂ : State} (h₁ : FPre s₁) (h₂ : FPre s
   have := h₂.bN
   have := h₁.bE
   have := h₂.bE
-  simp only [r₁.sp, r₂.sp, r₁.dit, r₂.dit, r₁.gpr .x0 (by decide) (by decide), r₁.gpr .x1 (by decide) (by decide),
-    r₁.gpr .x2 (by decide) (by decide), r₁.gpr .x3 (by decide) (by decide), r₁.gpr .x4 (by decide) (by decide),
-    r₁.gpr .x5 (by decide) (by decide), r₁.gpr .x6 (by decide) (by decide), r₁.gpr .x7 (by decide) (by decide),
-    r₂.gpr .x0 (by decide) (by decide), r₂.gpr .x1 (by decide) (by decide),
-    r₂.gpr .x2 (by decide) (by decide), r₂.gpr .x3 (by decide) (by decide), r₂.gpr .x4 (by decide) (by decide),
-    r₂.gpr .x5 (by decide) (by decide), r₂.gpr .x6 (by decide) (by decide), r₂.gpr .x7 (by decide) (by decide),
+  simp only [r₁.sp, r₂.sp, r₁.dit, r₂.dit, r₁.gpr .x0 (by decide) (by decide) (by decide), r₁.gpr .x1 (by decide) (by decide) (by decide),
+    r₁.gpr .x2 (by decide) (by decide) (by decide), r₁.gpr .x3 (by decide) (by decide) (by decide), r₁.gpr .x4 (by decide) (by decide) (by decide),
+    r₁.gpr .x5 (by decide) (by decide) (by decide), r₁.gpr .x6 (by decide) (by decide) (by decide), r₁.gpr .x7 (by decide) (by decide) (by decide),
+    r₂.gpr .x0 (by decide) (by decide) (by decide), r₂.gpr .x1 (by decide) (by decide) (by decide),
+    r₂.gpr .x2 (by decide) (by decide) (by decide), r₂.gpr .x3 (by decide) (by decide) (by decide), r₂.gpr .x4 (by decide) (by decide) (by decide),
+    r₂.gpr .x5 (by decide) (by decide) (by decide), r₂.gpr .x6 (by decide) (by decide) (by decide), r₂.gpr .x7 (by decide) (by decide) (by decide),
     ce_arg r₁ (j := 15) (by decide), ce_arg r₂ (j := 15) (by decide),
     bytes_eq r₁.fr h₁.kN (by omega_arith), bytes_eq r₂.fr h₂.kN (by omega_arith),
     bytes_eq r₁.fr h₁.kE (by omega_arith), bytes_eq r₂.fr h₂.kE (by omega_arith),
@@ -1667,10 +1635,12 @@ theorem call_ct {name : String} {callee : Prog isa} (hv : Verified AArch64.targe
 theorem front_ct {name : String} {callee : Prog isa} (hv : Verified AArch64.target callee (DK 3488))
     (hd : 16 * callee.aarch64Depth ≤ 3488) :
     ConstantTime isa (FK 3776).pre (FK 3776).pub (Impl.RsaPkcs1Enc.AArch64.Front.code name callee) := by
-  refine RelCT.constantTime (RelCT.pushFrame (fun _ _ h => (pub_of h.2.2).sp)
-    (RelCT.alloc (R := fun _ _ => True) ?_))
+  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ h => (pub_of h.2.2).sp) (by decide)
+    (fun a b h s hs => ?_) ?_)
+  · have hp : (FK 3776).pre s := by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
+    exact ⟨(frame_ok hp).1, (frame_ok hp).2, (body_ok hv.1 hd hp).mono fun _ _ => trivial⟩
   refine RelCT.mono (P := Rel fun s v => v = entered s) (Q := Rel Fin) ?_
-    (fun a b ⟨_, _, ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, e₁, e₂⟩, ea, eb⟩ => ⟨s₁, s₂, h₁, h₂, hp, by rw [ea, e₁], by rw [eb, e₂]⟩)
+    (fun a b ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, e₁, e₂⟩ => ⟨s₁, s₂, h₁, h₂, hp, e₁, e₂⟩)
     fun _ _ _ => trivial
   show RelCT isa _ (.seq (.block Impl.RsaPkcs1Enc.AArch64.Front.setup) (.seq (.call name callee)
     (.seq (.block Impl.RsaPkcs1Enc.AArch64.Front.after) Impl.RsaPkcs1Enc.AArch64.Front.tail))) _
@@ -1697,7 +1667,7 @@ theorem front_verified {name : String} {callee : Prog isa} (hv : Verified AArch6
 /-- How deeply its frames nest: its own two, over the callee's. -/
 theorem front_depth (name : String) (callee : Prog isa) :
     (Impl.RsaPkcs1Enc.AArch64.Front.code name callee).aarch64Depth = callee.aarch64Depth + 18 := by
-  simp only [Impl.RsaPkcs1Enc.AArch64.Front.code, Impl.RsaPkcs1Enc.AArch64.Front.body,
+  simp only [Impl.Frame.AArch64.framed, Impl.RsaPkcs1Enc.AArch64.Front.code, Impl.RsaPkcs1Enc.AArch64.Front.body,
     Impl.RsaPkcs1Enc.AArch64.Front.tail, Impl.RsaPkcs1Enc.AArch64.Front.copyIn,
     Impl.RsaPkcs1Enc.AArch64.Front.shift, Impl.RsaPkcs1Enc.AArch64.Front.copyOut, VG.Impl.RsaOaep.AArch64.Mgf1.seqs,
     Impl.RsaPkcs1Enc.AArch64.Front.clearK, Impl.RsaPkcs1Enc.AArch64.Front.passK, copyLoop, Code.aarch64Depth, Instr.frameUnits, frameBytes, Nat.zero_max, Nat.max_zero,

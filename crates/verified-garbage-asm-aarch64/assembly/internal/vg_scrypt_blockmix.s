@@ -5,7 +5,6 @@
 // gives.
 
 vg_scrypt_blockmix:
-	str x30, [sp, #-16]!
 	str x19, [x4, #64]
 	str x20, [x4, #72]
 	str x21, [x4, #80]
@@ -1011,6 +1010,5 @@ vg_scrypt_blockmix:
 	ldr x23, [x22, #88]
 	ldr x24, [x22, #96]
 	ldr x22, [x22, #104]
-	ldr x30, [sp], #16
 	ret
 	.p2align 6

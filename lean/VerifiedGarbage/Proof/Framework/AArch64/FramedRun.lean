@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 
 /-!
 # The run of code with a frame record (AArch64)
@@ -430,5 +431,83 @@ theorem RelCT.framed {c : Prog isa} {P R : State → State → Prop} (hsp : ∀ 
           have he := hsp s t hp
           refine ⟨?_, trivial⟩
           simp only [addrs, sp₁, sp₂, recordPushed, he]
+
+/-- `framed` around a buffer of `n` bytes (`WP.framed` around `WP.alloc`): the
+code runs from `allocated n (inner s)`, and establishes `Q` whatever memory `m`
+that differs from its own only in the two frames, the `n + 16` bytes below the
+stack pointer, and whatever unknowns. -/
+theorem WP.framedAlloc {n : Nat} {c : Prog isa} {s : State} {Q : State → Prop} (hsp : n + 16 ≤ s.sp.toNat)
+    (hn : 0 < n ∧ n < 4096 ∧ n % 16 = 0) (hd : ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r)
+    (h : WP isa c (allocated n (inner s)) fun u => ∀ m k, Frame [below s.sp (n + 16)] u.mem m →
+      Q (framedEnd s { u with unknowns := k } m)) :
+    WP isa (Impl.Frame.AArch64.framed (.frame (.alloc n) c (.free n))) s Q := by
+  have hs : (inner s).sp.toNat = s.sp.toNat - 16 := toNat_sub_ofNat' (by omega_using [hsp])
+  refine WP.framed (by omega_using [hsp]) hd (WP.alloc hn (by omega_using [hs, hsp])
+    (WP.mono h fun u hu m₁ k f₁ m₂ f₂ => ?_))
+  have hn' : n + 16 < 2 ^ 64 := by omega_using [hn]
+  refine hu m₂ k ((Frame.sub f₁ fun R hR => ?_).trans (Frame.sub f₂ fun R hR => ?_))
+  · simp only [List.mem_singleton] at hR; subst hR
+    exact ⟨_, List.mem_singleton_self _, below_body s.sp n⟩
+  · simp only [List.mem_singleton] at hR; subst hR
+    exact ⟨_, List.mem_singleton_self _, below_frame s.sp n hn'⟩
+
+/-- `RelCT.framed` for code verified from `inner`'s states: the run of code that
+terminates from there is the one in the frame, whose record adds only addresses
+the stack pointer gives. -/
+theorem RelCT.framedInner {c : Prog isa} {P R : State → State → Prop} (hsp : ∀ a b, P a b → a.sp = b.sp)
+    (hw : ∀ a b, P a b → ∀ s, s = a ∨ s = b → 16 ≤ s.sp.toNat ∧ (∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r) ∧
+      WP isa c (inner s) fun _ => True)
+    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = inner s ∧ b = inner t) c R) :
+    RelCT isa P (Impl.Frame.AArch64.framed c) fun _ _ => True := by
+  intro s t ts tt s' t' hp es et
+  obtain ⟨s₁, s₂, ls, us, xs, -⟩ := hw s t hp s (.inl rfl)
+  obtain ⟨t₁, t₂, lt, ut, xt, -⟩ := hw s t hp t (.inr rfl)
+  obtain ⟨_, fs, -⟩ := framed_run s₁ s₂ xs
+  obtain ⟨_, ft, -⟩ := framed_run t₁ t₂ xt
+  obtain ⟨rfl, -⟩ := hb _ _ _ _ _ _ ⟨s, t, hp, rfl, rfl⟩ xs xt
+  obtain ⟨rfl, -⟩ := Exec.det es fs
+  obtain ⟨rfl, -⟩ := Exec.det et ft
+  have e₁ : us.sp = s.sp - BitVec.ofNat 64 16 := (Exec.rdwr xs).2.2
+  have e₂ : ut.sp = t.sp - BitVec.ofNat 64 16 := (Exec.rdwr xt).2.2
+  exact ⟨by simp only [addrs, e₁, e₂, hsp s t hp], trivial⟩
+
+/-- `RelCT.framedInner` around a buffer of `n` bytes. -/
+theorem RelCT.framedAlloc {n : Nat} {c : Prog isa} {P R : State → State → Prop} (hsp : ∀ a b, P a b → a.sp = b.sp)
+    (hn : 0 < n ∧ n < 4096 ∧ n % 16 = 0)
+    (hw : ∀ a b, P a b → ∀ s, s = a ∨ s = b → n + 16 ≤ s.sp.toNat ∧ (∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r) ∧
+      WP isa c (allocated n (inner s)) fun _ => True)
+    (hb : RelCT isa (fun a b => ∃ s t, P s t ∧ a = allocated n (inner s) ∧ b = allocated n (inner t)) c R) :
+    RelCT isa P (Impl.Frame.AArch64.framed (.frame (.alloc n) c (.free n))) fun _ _ => True := by
+  refine RelCT.framedInner (R := fun _ _ => True) hsp (fun a b hp s hs => ?_) (RelCT.alloc (hb.mono ?_ fun _ _ h => h))
+  · obtain ⟨h₁, h₂, h₃⟩ := hw a b hp s hs
+    have e : (inner s).sp.toNat = s.sp.toNat - 16 := toNat_sub_ofNat' (by omega_using [h₁])
+    exact ⟨by omega_using [h₁], h₂, WP.alloc hn (by omega_using [e, h₁]) (h₃.mono fun _ _ _ _ _ => trivial)⟩
+  · rintro _ _ ⟨_, _, ⟨s, t, hp, rfl, rfl⟩, rfl, rfl⟩
+    exact ⟨s, t, hp, rfl, rfl⟩
+
+/-! ## Reading the states -/
+
+theorem inner_gpr {s : State} {r : Reg} (h : r ≠ .x29) : (inner s).gpr r = s.gpr r := ite_eq_right h
+
+/-- The callee-saved registers the calling convention's `abiPreserved` names do
+not include the frame pointer (`Code.fpSafe` keeps that). -/
+theorem inner_preserved {s : State} {r : Reg} (h : r ∈ preserved) : (inner s).gpr r = s.gpr r :=
+  inner_gpr fun e => absurd (e ▸ h) (by decide)
+
+theorem framedEnd_gpr {s u : State} {m : Mem} {r : Reg} (h₀ : r ≠ .x30) (h₁ : r ≠ .x29) :
+    (framedEnd s u m).gpr r = u.gpr r := by
+  simp only [framedEnd, h₀, h₁, ite_false]
+
+/-- `framed` keeps the calling convention if its code does, but for `x30`. -/
+theorem framedEnd_abi {s u : State} {m : Mem} (h : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = s.gpr r)
+    (hv : ∀ r ∈ preservedV, (u.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) :
+    abiPreserved s (framedEnd s u m) :=
+  ⟨fun r hr => framedEnd_kept fun h₀ => (h r hr h₀).trans (inner_preserved hr).symm, rfl, hv⟩
+
+/-- A region apart from the `n` bytes below the stack pointer is apart from the
+record. -/
+theorem record_disjoint {s : State} {n : Nat} {r : Region} (h : (below s.sp n).Disjoint r)
+    (h₁ : 16 ≤ n := by decide) (h₂ : n < 2 ^ 64 := by decide) : (record s).Disjoint r :=
+  h.sub_left (below_sub h₁ h₂)
 
 end VG.AArch64

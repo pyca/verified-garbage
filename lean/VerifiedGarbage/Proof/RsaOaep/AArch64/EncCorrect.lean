@@ -37,7 +37,7 @@ namespace VG.Proof.RsaOaep.AArch64.Enc
 open VG VG.AArch64 VG.Impl.RsaOaep.AArch64
 open VG.Proof.RsaPkcs1Enc.AArch64.Enc (q_add add_add read8 write8 toNat_sub_k preserved_ne)
 open VG.Proof.RsaOaep.AArch64.Dec (moveMem MoveOk moveMem_frame moveMem_read moveMem_moved moves_ok sub_trans
-  entered entered_rd entered_gpr entered_v)
+  entered entered_rd entered_gpr entered_v entered_mem)
 
 /-- The shared contract, with the label's hash function and MGF1's each one
 of the tables `ts` and `P + 288` bytes of stack. -/
@@ -131,23 +131,41 @@ theorem lay_ok {H : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : State} (h
 /-! ## The prologue -/
 
 theorem entered_sp (D P : Nat) (s : State) : (entered s).sp = (lay D P s).Q := by
-  show s.sp - 16 - BitVec.ofNat 64 272 = s.sp - BitVec.ofNat 64 288
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 272 = s.sp - BitVec.ofNat 64 288
   rw [BitVec.sub_sub]; rfl
 
 theorem lr_slot (D P : Nat) (s : State) : s.sp - 16 = (lay D P s).Q + BitVec.ofNat 64 272 := by
   show s.sp - 16 = s.sp - BitVec.ofNat 64 288 + BitVec.ofNat 64 272
   bv_omega
 
-theorem entered_wr (D P : Nat) (s : State) :
-    (entered s).wr = (lay D P s).FR :: (lay D P s).LR :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 272, 272⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 272 = (lay D P s).Q from entered_sp D P s, lr_slot D P]
-  rfl
+theorem entered_wr (D P : Nat) (s : State) : (entered s).wr = (lay D P s).FR :: s.wr := by
+  show (⟨(entered s).sp, 272⟩ : Region) :: s.wr = _
+  rw [entered_sp D P s]; rfl
 
-theorem entered_mem (D P : Nat) (s : State) :
-    (entered s).mem = s.mem.writeW ((lay D P s).Q + BitVec.ofNat 64 272) (s.gpr .x30) := by
-  show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _
-  rw [lr_slot D P, write8]
+/-- What the frames ask of the state on entry. -/
+theorem frame_ok {H : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : State} (h : (encSpec ts P).pre s)
+    (hH : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 8) = some H) :
+    frameBytes + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  obtain ⟨hL, hrd, hwr, -, hsp⟩ := lay_pre h hH
+  obtain hS : Region.Sub (record s) (lay H.len P s).STK := by
+    show Region.Sub ⟨s.sp - BitVec.ofNat 64 16, 16⟩ _
+    rw [show s.sp - BitVec.ofNat 64 16 = (lay H.len P s).Q + BitVec.ofNat 64 272 from lr_slot H.len P s]
+    exact ELay.Ok.sub_stk (by decide)
+  refine ⟨Nat.le_trans (Nat.le_add_left 288 P) hsp, fun r hr => ?_⟩
+  rw [hrd, hwr] at hr
+  simp only [List.mem_append] at hr
+  rcases hr with ((hr | hr) | hr) | hr
+  · exact (hL.kR r hr).sub_left hS
+  · exact (hL.xK r hr).sub_left hS
+  · rw [List.mem_singleton.mp hr]
+    have := hL.nQa
+    show Region.Disjoint ⟨s.sp - BitVec.ofNat 64 16, 16⟩ _
+    rw [show s.sp - BitVec.ofNat 64 16 = (lay H.len P s).Q + BitVec.ofNat 64 272 from lr_slot H.len P s]
+    exact Offset.disjoint _ (.inl (by decide)) (by omega_arith) (by omega_arith)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hL.kO.sub_left hS
+    · exact hL.kS.sub_left hS
 
 theorem ourArg_lay (D P : Nat) (s : State) : ∀ j, j < 5 → ourArg (lay D P s) j = stackArg s j
   | 0, _ => rfl | 1, _ => rfl | 2, _ => rfl | 3, _ => rfl | 4, _ => rfl
@@ -205,20 +223,10 @@ theorem prologue_ok {H : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : Stat
       InRegions (u.rd ++ u.wr) ((lay H.len P s).Q + BitVec.ofNat 64 d) 8 :=
     fun u d hu h₁ h₂ => ⟨(lay H.len P s).ARGS, by rw [hu, hrd]; simp,
       Offset.contains _ h₁ (by show d + 8 ≤ 288 + 80; omega_arith) (by have := hL.nQa; simp only [lay] at this ⊢; omega_arith)⟩
-  obtain eLr : (entered s).mem.readW ((lay H.len P s).Q + BitVec.ofNat 64 272) 64 = s.gpr .x30 := by
-    rw [entered_mem H.len P, Mem.readW_writeW_self64]
   obtain eArg : ∀ j, j < 6 → (entered s).mem.readW ((lay H.len P s).Q + BitVec.ofNat 64 (288 + 8 * j)) 64 =
       stackArg s j := by
     intro j hj
-    rw [entered_mem H.len P, Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-      stackArg, stackArgAddr, ← lay_Q H.len P s, add_add]
-  obtain eFr : Frame [(lay H.len P s).STK] s.mem (entered s).mem := by
-    rw [entered_mem H.len P]
-    refine (Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_
-    show (⟨(lay H.len P s).Q - BitVec.ofNat 64 P, P + 288⟩ : Region).Contains
-      ((lay H.len P s).Q + BitVec.ofNat 64 272) (64 / 8)
-    rw [q_add (lay H.len P s).Q P 272]
-    exact Offset.contains_base _ (by omega_arith) (by omega_arith)
+    rw [entered_mem, stackArg, stackArgAddr, ← lay_Q H.len P s, add_add]
   rw [encPrologue_eq, List.append_assoc, WP.block_append_iff]
   obtain h0 : WP isa (.block [.addSp .x9 0]) (entered s) fun t₀ =>
       t₀ = (entered s).write .x .x9 (lay H.len P s).Q := by
@@ -278,7 +286,7 @@ theorem prologue_ok {H : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : Stat
       S2 (r, d) hrd]
     simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hrd
     rcases hrd with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-      exact RegUpd.gpr_write_of_ne _ _ _ (by dsimp only; decide)
+      exact (RegUpd.gpr_write_of_ne _ _ _ (by dsimp only; decide)).trans (entered_gpr (by dsimp only; decide))
   obtain F : Frame [⟨(lay H.len P s).Q, 272⟩] (entered s).mem u.mem := by
     rw [U]
     refine Frame.trans (F2.sub fun r hr => ?_) ((moveMem_frame argMoves_ok _ _).sub fun r hr => ?_)
@@ -286,23 +294,22 @@ theorem prologue_ok {H : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : Stat
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_arith)⟩
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by unfold frameBytes; omega_arith)⟩
-  obtain go : ∀ r, r ≠ .x9 → r ≠ .x10 → u.gpr r = s.gpr r := fun r h₁ h₂ => by
-    rw [hm.other r h₂, hs.gpr]; exact RegUpd.gpr_write_of_ne _ _ _ h₁
+  obtain go : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x29 → u.gpr r = s.gpr r := fun r h₁ h₂ h₃ => by
+    rw [hm.other r h₂, hs.gpr]; exact (RegUpd.gpr_write_of_ne _ _ _ h₁).trans (entered_gpr h₃)
   obtain w8 : ∀ d, word u.mem (lay H.len P s).Q d = u.mem.readW ((lay H.len P s).Q + BitVec.ofNat 64 d) 64 :=
     fun _ => rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [hm.rd, hrd₂, hrd]
   · rw [hm.wr, hwr₂, entered_wr H.len P, hwr]
   · rw [hm.sp, hsp₂]
   · intro r hr _
-    exact go r (preserved_ne hr (by decide)) (preserved_ne hr (by decide))
+    exact go r (preserved_ne hr (by decide)) (preserved_ne hr (by decide)) (preserved_ne hr (by decide))
   · intro r _
     rw [hm.v, hs.v, RegUpd.v_write, entered_v]
-  · rw [U, moveMem_read argMoves_ok _ _ (by decide) (by omega_arith), hi₂ 272 (by omega_arith) (by omega_arith), eLr]
   · intro j hj
     rw [uArg j hj, ourArg_lay H.len P s j hj]
   · have hk : (lay H.len P s).STK ∈ [(lay H.len P s).OUT, (lay H.len P s).SCR, (lay H.len P s).STK] := by simp
-    refine Frame.trans (eFr.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact hk) (F.sub fun r hr => ?_)
+    refine Frame.trans (Frame.refl _ _) (F.sub fun r hr => ?_)
     rw [List.mem_singleton.mp hr]
     obtain h272 := ELay.Ok.sub_stk (L := lay H.len P s) (d := 0) (n := 272) (by omega_arith)
     rw [show (lay H.len P s).Q + BitVec.ofNat 64 0 = (lay H.len P s).Q from BitVec.add_zero _] at h272
@@ -352,8 +359,7 @@ open VG.Proof.HashTable.AArch64 (tables fnsOf Coh tabOK_of held_tableOf hashAt_t
 open VG.Proof.Pbkdf2.Md.AArch64.Calls (StreamOK)
 open VG.Proof.RsaPkcs1Sig.AArch64 (PdChecked)
 open VG.Proof.RsaOaep.AArch64.Dec (entered)
-open VG.Proof.RsaPkcs1Enc.AArch64.Enc (popped_mem popped_sp popped_v popped_gpr_self popped_gpr_ne freed_mem freed_sp
-  freed_v freed_gpr add_add)
+open VG.Proof.RsaPkcs1Enc.AArch64.Enc (add_add)
 
 variable {Hl : Hash} {Gm : Stream} (hH : StreamOK Hl.stream) (hG : StreamOK Gm) {f : Fns}
 
@@ -705,13 +711,13 @@ theorem result_ok {Hs Gs : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : St
   obtain rfl : Gs = G' := Option.some.inj (hG.symm.trans hG')
   exact hw ((consistent_iff Hs.len P s).2 hq)
 
-/-- `vg_rsa_oaep_encrypt_precomputed` meets the shared contract and the
-calling convention, with both hash functions the tables of `vs`. -/
-theorem enc_ok {vs : List MdHash} (hc : Coh vs) (c : PdChecked) {P : Nat} (hP : c.stack ≤ P)
+/-- The code between the frames' pushes and pops, with what the frames then
+leave. -/
+theorem body_framed {vs : List MdHash} (hc : Coh vs) (c : PdChecked) {P : Nat} (hP : c.stack ≤ P)
     (hP16 : 16 ≤ P) {s : State} (h : (encSpec (tables vs) P).pre s) :
-    WP isa (Impl.RsaOaep.AArch64.Precomputed.encrypt (fnsOf vs) c.name c.code) s fun s' =>
-      abiPreserved s s' ∧ (encSpec (tables vs) P).post s s' := by
-  obtain hsp := spec_sp h
+    WP isa (encBodyWith (Impl.RsaOaep.AArch64.Precomputed.encMain (fnsOf vs) c.name c.code)) (entered s) fun u' =>
+      ∀ m k, Frame [below s.sp (272 + 16)] u'.mem m → abiPreserved s (framedEnd s { u' with unknowns := k } m) ∧
+        (encSpec (tables vs) P).post s (framedEnd s { u' with unknowns := k } m) := by
   obtain ⟨⟨T₁, hT₁, hheld₁⟩, ⟨T, hT, hheld⟩, hpw⟩ := spec_tab h
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -721,42 +727,36 @@ theorem enc_ok {vs : List MdHash} (hc : Coh vs) (c : PdChecked) {P : Nat} (hP : 
   obtain ok := tabOK_of hc hpw hw
   obtain hHa := hashAt_tableOf hixL
   obtain hGa := hashAt_tableOf hix
-  refine WP.frameAlloc (by omega_arith) (by decide) ?_ ?_
-  · show 272 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_arith)]
-    show 272 ≤ s.sp.toNat - 16
-    omega_arith
-  · show WP isa (encBodyWith (Impl.RsaOaep.AArch64.Precomputed.encMain (fnsOf vs) c.name c.code))
-      (entered s) _
-    refine WP.mono (body_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
-      w.mgf.hash w.mgf.len (mgf_valid w.mgf) c hP hP16 h hHa okL hmL hDL ok hm hDm)
-      fun u' ⟨hc', hw'⟩ mm uu fl => ?_
-    obtain hsp' : (freed frameBytes u').sp = (lay w₁.mgf.G.len P s).Q + BitVec.ofNat 64 272 := by
-      rw [freed_sp, hc'.sp]; rfl
-    -- The output lies apart from the stack, whose frames' bytes are lost.
-    obtain hL := lay_ok h hHa
-    obtain hS : Region.Sub (below s.sp (272 + 16)) (lay w₁.mgf.G.len P s).STK := by
-      obtain h288 := ELay.Ok.sub_stk (L := lay w₁.mgf.G.len P s) (d := 0) (n := 288) (by omega_arith)
-      rw [show (lay w₁.mgf.G.len P s).Q + BitVec.ofNat 64 0 = (lay w₁.mgf.G.len P s).Q from BitVec.add_zero _]
-        at h288
-      exact h288
-    refine ⟨⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, ?_⟩
-    · show (popped .x30 (freed frameBytes u')).gpr r = s.gpr r
-      by_cases h30 : r = .x30
-      · subst r
-        rw [popped_gpr_self, freed_mem, hsp']; exact hc'.lr
-      · rw [popped_gpr_ne _ h30, freed_gpr]
-        exact hc'.cs r hr h30
-    · show (popped .x30 (freed frameBytes u')).sp = s.sp
-      rw [popped_sp, hsp']
-      show (lay w₁.mgf.G.len P s).Q + BitVec.ofNat 64 272 + BitVec.ofNat 64 16 = s.sp
-      rw [add_add]; exact lay_Q _ _ s
-    · exact hc'.vs r hr
-    · refine result_ok hHa hGa fun hq => ?_
-      refine Proof.Rsa.written_of_bytesAt (m := u'.mem) (List.map_congr_left fun i hi =>
-        lost_byte fl (hL.kO.symm.sub_right hS) (List.mem_range.mp hi)) ?_
-      show Spec.Rsa.written u'.mem _ _ (((popped .x30 (freed frameBytes u')).gpr .x0).setWidth 32) _
-      rw [popped_gpr_ne _ (by decide), freed_gpr]
-      exact hw' hq
+  refine WP.mono (body_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
+    w.mgf.hash w.mgf.len (mgf_valid w.mgf) c hP hP16 h hHa okL hmL hDL ok hm hDm)
+    fun u' ⟨hc', hw'⟩ mm uu fl => ⟨framedEnd_abi hc'.cs hc'.vs, ?_⟩
+  -- The output lies apart from the stack, whose frames' bytes are lost.
+  obtain hL := lay_ok h hHa
+  obtain hS : Region.Sub (below s.sp (272 + 16)) (lay w₁.mgf.G.len P s).STK := by
+    obtain h288 := ELay.Ok.sub_stk (L := lay w₁.mgf.G.len P s) (d := 0) (n := 288) (by omega_arith)
+    rw [show (lay w₁.mgf.G.len P s).Q + BitVec.ofNat 64 0 = (lay w₁.mgf.G.len P s).Q from BitVec.add_zero _]
+      at h288
+    exact h288
+  refine result_ok hHa hGa fun hq => ?_
+  refine Proof.Rsa.written_of_bytesAt (m := u'.mem) (List.map_congr_left fun i hi =>
+    lost_byte fl (hL.kO.symm.sub_right hS) (List.mem_range.mp hi)) ?_
+  show Spec.Rsa.written u'.mem _ _ (((framedEnd s { u' with unknowns := uu } mm).gpr .x0).setWidth 32) _
+  rw [framedEnd_gpr (by decide) (by decide)]
+  exact hw' hq
+
+/-- What the frames ask of the state on entry. -/
+theorem pre_frame {vs : List MdHash} {P : Nat} {s : State} (h : (encSpec (tables vs) P).pre s) :
+    272 + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  obtain ⟨⟨T₁, hT₁, hheld₁⟩, -, -⟩ := spec_tab h
+  obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
+  exact frame_ok h (hashAt_tableOf (held_tableOf hheld₁).2.1)
+
+/-- `vg_rsa_oaep_encrypt_precomputed` meets the shared contract and the
+calling convention, with both hash functions the tables of `vs`. -/
+theorem enc_ok {vs : List MdHash} (hc : Coh vs) (c : PdChecked) {P : Nat} (hP : c.stack ≤ P)
+    (hP16 : 16 ≤ P) {s : State} (h : (encSpec (tables vs) P).pre s) :
+    WP isa (Impl.RsaOaep.AArch64.Precomputed.encrypt (fnsOf vs) c.name c.code) s fun s' =>
+      abiPreserved s s' ∧ (encSpec (tables vs) P).post s s' :=
+  WP.framedAlloc (pre_frame h).1 (by decide) (pre_frame h).2 (body_framed hc c hP hP16 h)
 
 end VG.Proof.RsaOaep.AArch64.Enc

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AArch64
 
 /-!
@@ -327,7 +328,7 @@ abbrev body (privN : String) (priv : Prog isa) : Prog isa := bodyWith H setup pr
 
 /-- The frames around `bodyWith`. -/
 def codeWith (stage : List Instr) (privN : String) (priv : Prog isa) : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (bodyWith H stage privN priv) (.free frameBytes)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (bodyWith H stage privN priv) (.free frameBytes))
 
 /-- `vg_rsa_pkcs1_decrypt`. -/
 abbrev code (privN : String) (priv : Prog isa) : Prog isa := codeWith H setup privN priv

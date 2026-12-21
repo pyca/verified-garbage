@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.TCB.AArch64.Isa
 
 /-!
@@ -130,6 +131,6 @@ def body (encName : String) (enc : Prog isa) : Prog isa :=
 /-- `vg_rsa_pkcs1_encrypt_random`, calling an implementation of
 `vg_rsa_pkcs1_encrypt_precomputed`'s code `enc` by its name. -/
 def code (encName : String) (enc : Prog isa) : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (body encName enc) (.free frameBytes)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (body encName enc) (.free frameBytes))
 
 end VG.Impl.RsaPkcs1Enc.AArch64.Random

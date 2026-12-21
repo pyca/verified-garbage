@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Scrypt.Local
 public import VerifiedGarbage.Impl.Scrypt.AArch64.Scrypt
@@ -245,9 +246,8 @@ abbrev OUT : Region := ⟨L.out, L.ol.toNat⟩
 abbrev ARGS : Region := ⟨L.B + BitVec.ofNat 64 96, 40⟩
 /-- The stack used. -/
 abbrev STK : Region := ⟨L.B, 96⟩
-/-- The frames: our words, and our return address. -/
+/-- The frame that holds our words. -/
 abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 16, 64⟩
-abbrev LR : Region := ⟨L.B + BitVec.ofNat 64 80, 16⟩
 
 /-- `p` and `N`. -/
 abbrev pp : Nat := L.blen.toNat / L.r.toNat
@@ -346,31 +346,30 @@ end Lay.Ok
 /-! ## What the calls cannot change -/
 
 /-- The words in the frames and our stack arguments that stay as they are
-between the frames' pushes and pops, with our return address `lr`. -/
-structure Kept (L : Lay) (lr : BitVec 64) (m : Mem) : Prop where
+between the frames' pushes and pops. -/
+structure Kept (L : Lay) (m : Mem) : Prop where
   pw : m.readW (L.B + BitVec.ofNat 64 24) 64 = L.pw
   pwl : m.readW (L.B + BitVec.ofNat 64 32) 64 = L.pwl
   r : m.readW (L.B + BitVec.ofNat 64 40) 64 = L.r
   b : m.readW (L.B + BitVec.ofNat 64 48) 64 = L.b
   blen : m.readW (L.B + BitVec.ofNat 64 56) 64 = L.blen
   v : m.readW (L.B + BitVec.ofNat 64 64) 64 = L.v
-  lr : m.readW (L.B + BitVec.ofNat 64 80) 64 = lr
   vlen : m.readW (L.B + BitVec.ofNat 64 96) 64 = L.vlen
   scr : m.readW (L.B + BitVec.ofNat 64 104) 64 = L.scr
   out : m.readW (L.B + BitVec.ofNat 64 120) 64 = L.out
   ol : m.readW (L.B + BitVec.ofNat 64 128) 64 = L.ol
 
 /-- The kept words survive changes to memory that miss them. -/
-theorem Kept.frame {L : Lay} {lr : BitVec 64} {m m' : Mem} {rs : List Region} (hk : Kept L lr m)
+theorem Kept.frame {L : Lay} {m m' : Mem} {rs : List Region} (hk : Kept L m)
     (hf : Frame rs m m')
     (hd : ∀ d, (24 ≤ d ∧ d + 8 ≤ 96) ∨ (96 ≤ d ∧ d + 8 ≤ 136) → ∀ R ∈ rs,
-      Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, 8⟩ R) : Kept L lr m' := by
+      Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, 8⟩ R) : Kept L m' := by
   have k : ∀ d, (24 ≤ d ∧ d + 8 ≤ 96) ∨ (96 ≤ d ∧ d + 8 ≤ 136) →
       m'.readW (L.B + BitVec.ofNat 64 d) 64 = m.readW (L.B + BitVec.ofNat 64 d) 64 :=
     fun d hdd => hf.readW (Region.contains_self _ _) (hd d hdd) (by decide)
   exact ⟨(k 24 (by omega_arith)).trans hk.pw, (k 32 (by omega_arith)).trans hk.pwl, (k 40 (by omega_arith)).trans hk.r,
     (k 48 (by omega_arith)).trans hk.b, (k 56 (by omega_arith)).trans hk.blen, (k 64 (by omega_arith)).trans hk.v,
-    (k 80 (by omega_arith)).trans hk.lr, (k 96 (by omega_arith)).trans hk.vlen, (k 104 (by omega_arith)).trans hk.scr,
+    (k 96 (by omega_arith)).trans hk.vlen, (k 104 (by omega_arith)).trans hk.scr,
     (k 120 (by omega_arith)).trans hk.out, (k 128 (by omega_arith)).trans hk.ol⟩
 
 /-! ## Between the frames' pushes and pops -/
@@ -380,11 +379,11 @@ registers on entry, `m₀` the memory. -/
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (vv : VReg → BitVec 128) (m₀ : Mem) (t : State) :
     Prop where
   rd : t.rd = [L.PW, L.SALT, L.ARGS]
-  wr : t.wr = [L.FR, L.LR, L.BB, L.VV, L.SC, L.OUT]
+  wr : t.wr = [L.FR, L.BB, L.VV, L.SC, L.OUT]
   sp : t.sp = L.B + BitVec.ofNat 64 16
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (vv r).extractLsb' 0 64
-  kept : Kept L (g .x30) t.mem
+  kept : Kept L t.mem
   frame : Frame [L.BB, L.VV, L.SC, L.OUT, L.STK] m₀ t.mem
 
 /-- The regions a callee may be given. -/
@@ -793,29 +792,25 @@ theorem six_ok (B : Addr) (m : Mem) (a b c d e f : BitVec 64) :
       Mem.readW_writeW_self64]
 
 /-- The state in which the inner frame's body starts. -/
-def entered (s : State) : State := allocated 64 (pushed .x30 s)
+def entered (s : State) : State := allocated 64 (inner s)
 
 @[simp] theorem entered_rd (s : State) : (entered s).rd = s.rd := rfl
-@[simp] theorem entered_gpr (s : State) : (entered s).gpr = s.gpr := rfl
+theorem entered_gpr {s : State} {r : Reg} (h : r ≠ .x29) : (entered s).gpr r = s.gpr r := inner_gpr h
 @[simp] theorem entered_v (s : State) : (entered s).v = s.v := rfl
 
 theorem entered_sp (s : State) : (entered s).sp = (lay s).B + BitVec.ofNat 64 16 := by
-  show s.sp - 16 - BitVec.ofNat 64 64 = s.sp - BitVec.ofNat 64 96 + BitVec.ofNat 64 16
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 64 = s.sp - BitVec.ofNat 64 96 + BitVec.ofNat 64 16
   bv_omega
 
-theorem lr_slot (s : State) : s.sp - 16 = (lay s).B + BitVec.ofNat 64 80 := by
-  show s.sp - 16 = s.sp - BitVec.ofNat 64 96 + BitVec.ofNat 64 80
+theorem record_slot (s : State) : s.sp - BitVec.ofNat 64 16 = (lay s).B + BitVec.ofNat 64 80 := by
+  show s.sp - BitVec.ofNat 64 16 = s.sp - BitVec.ofNat 64 96 + BitVec.ofNat 64 80
   bv_omega
 
-theorem entered_wr (s : State) :
-    (entered s).wr = (lay s).FR :: (lay s).LR :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 64, 64⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 64 = (lay s).B + BitVec.ofNat 64 16 from entered_sp s, lr_slot]
+theorem entered_wr (s : State) : (entered s).wr = (lay s).FR :: s.wr := by
+  show (⟨(entered s).sp, 64⟩ : Region) :: s.wr = _
+  rw [entered_sp]
 
-theorem entered_mem (s : State) :
-    (entered s).mem = s.mem.writeW ((lay s).B + BitVec.ofNat 64 80) (s.gpr .x30) := by
-  show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _
-  rw [lr_slot, write8]
+theorem entered_mem (s : State) : (entered s).mem = s.mem := rfl
 
 theorem arg_slot (s : State) (i : Nat) (hi : i < 5) :
     stackArgAddr s i = (lay s).B + BitVec.ofNat 64 (96 + 8 * i) := by
@@ -840,41 +835,35 @@ theorem entry_ok {s : State} (h : Proof.Scrypt.scryptAArch64.pre s) :
     Size.bits, Size.bytes, BitVec.setWidth_eq, RegUpd.gpr_write, RegUpd.rd_write, RegUpd.wr_write,
     RegUpd.sp_write, RegUpd.mem_write, Option.bind_some, reduceCtorEq, ite_false, ite_true, entered_sp,
     add_add, Nat.reduceAdd, Nat.reduceMul, Nat.reduceMod, Nat.reduceLT, and_self, w24, w32, w40, w48, w56,
-    w64, write8, Option.some.injEq, exists_eq_left', BitVec.add_zero, entered_gpr]
+    w64, write8, Option.some.injEq, exists_eq_left', BitVec.add_zero, entered_gpr (show Reg.x0 ≠ .x29 by decide), entered_gpr (show Reg.x1 ≠ .x29 by decide), entered_gpr (show Reg.x4 ≠ .x29 by decide),
+    entered_gpr (show Reg.x5 ≠ .x29 by decide), entered_gpr (show Reg.x6 ≠ .x29 by decide), entered_gpr (show Reg.x7 ≠ .x29 by decide)]
   obtain ⟨f, k24, k32, k40, k48, k56, k64⟩ := six_ok (lay s).B (entered s).mem (s.gpr .x0) (s.gpr .x1)
     (s.gpr .x4) (s.gpr .x5) (s.gpr .x6) (s.gpr .x7)
   rw [entered_mem] at f k24 k32 k40 k48 k56 k64
   have keepF : ∀ d, ((lay s).B.toNat + d + 8 ≤ 2 ^ 64) → (72 ≤ d) →
       Region.Disjoint ⟨(lay s).B + BitVec.ofNat 64 d, 8⟩ ⟨(lay s).B + BitVec.ofNat 64 24, 48⟩ :=
     fun d h₁ h₂ => Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-  have lr : ∀ m : Mem, Frame [⟨(lay s).B + BitVec.ofNat 64 24, 48⟩]
-      (s.mem.writeW ((lay s).B + BitVec.ofNat 64 80) (s.gpr .x30)) m →
-      m.readW ((lay s).B + BitVec.ofNat 64 80) 64 = s.gpr .x30 := fun m hf => by
-    rw [hf.readW (Region.contains_self _ _) (fun R hR => by
-      simp only [List.mem_singleton] at hR; subst hR; exact keepF 80 (by omega_arith) (by omega_arith)) (by decide)]
-    exact Mem.readW_writeW_self64 _ _ _
   have arg : ∀ i, i < 5 → ∀ m : Mem, Frame [⟨(lay s).B + BitVec.ofNat 64 24, 48⟩]
-      (s.mem.writeW ((lay s).B + BitVec.ofNat 64 80) (s.gpr .x30)) m →
+      s.mem m →
       m.readW ((lay s).B + BitVec.ofNat 64 (96 + 8 * i)) 64 = stackArg s i := fun i hi m hf => by
     rw [hf.readW (Region.contains_self _ _) (fun R hR => by
-      simp only [List.mem_singleton] at hR; subst hR; exact keepF _ (by omega_arith) (by omega_arith)) (by decide),
-      Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide), stackArg,
+      simp only [List.mem_singleton] at hR; subst hR; exact keepF _ (by omega_arith) (by omega_arith)) (by decide), stackArg,
       arg_slot s i hi]
   rw [entered_mem]
-  refine ⟨⟨?_, ?_, rfl, ?_, fun _ _ => by simp only [RegUpd.v_write, entered_v], ⟨k24, k32, k40, k48, k56, k64, lr _ f, arg 0 (by omega_arith) _ f,
+  refine ⟨⟨?_, ?_, rfl, ?_, fun _ _ => by simp only [RegUpd.v_write, entered_v], ⟨k24, k32, k40, k48, k56, k64, arg 0 (by omega_arith) _ f,
     arg 1 (by omega_arith) _ f, arg 3 (by omega_arith) _ f, arg 4 (by omega_arith) _ f⟩, ?_⟩, ?_⟩
   · simp only [entered_rd]
     rw [h.2.2.1, ← lay_args]; rfl
   · rw [entered_wr, h.2.2.2.1]; rfl
   · intro r hr hr'
     rw [RegUpd.gpr_write_of_ne _ _ _ (by
-      intro e; subst e; simp [preserved] at hr), entered_gpr]
-  · refine Frame.trans (Frame.writeW (Frame.refl _ _) (r := (lay s).STK) (by simp) _
-      (Offset.contains_base _ (by omega_arith) (by omega_arith))) (Frame.sub f fun r hr => ?_)
+      intro e; subst e; simp [preserved] at hr), entered_gpr (by
+      intro e; subst e; simp [preserved] at hr)]
+  · refine Frame.sub f fun r hr => ?_
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨(lay s).STK, by simp, Offset.sub_base _ (by omega_arith)⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, entered_gpr] <;> rfl
+      simp only [RegUpd.gpr_write, reduceCtorEq, ite_false] <;> exact entered_gpr (by decide)
 
 end
 
@@ -1496,43 +1485,51 @@ variable {pbk : Prog isa} (hv : Verified AArch64.target pbk (Proof.Pbkdf2.Instan
   (hd : pbk.aarch64Depth ≤ 1) (name : String)
 include hv hd
 
+/-- The code between the frames' pushes and pops, with what the frames then
+leave. -/
+theorem body_framed {s : State} (h : Proof.Scrypt.scryptAArch64.pre s) :
+    WP isa (scryptBody name pbk) (entered s) fun u => ∀ m k, Frame [below s.sp (64 + 16)] u.mem m →
+      abiPreserved s (framedEnd s { u with unknowns := k } m) ∧
+        Proof.Scrypt.scryptAArch64.post s (framedEnd s { u with unknowns := k } m) := by
+  have hL := lay_ok h
+  refine WP.seq (WP.mono (entry_ok h) fun t ⟨hc, he⟩ => ?_)
+  refine WP.mono (rest_ok hv hd name hL hc he) fun u ⟨hu, ho⟩ mm uu fl => ⟨framedEnd_abi hu.cs hu.vs, ?_⟩
+  -- The output lies apart from the stack, whose frames' bytes are lost.
+  have hS : Region.Sub (below s.sp (64 + 16)) (lay s).STK :=
+    Offset.sub_below s.sp (a := 80) (n := 80) (b := 96) (m := 96) (by decide) (by decide)
+  have hb : Spec.Scrypt.bytesAt mm (stackArg s 3) (stackArg s 4).toNat =
+      Spec.Scrypt.bytesAt u.mem (stackArg s 3) (stackArg s 4).toNat :=
+    List.map_congr_left fun i hi => lost_byte (R := (lay s).OUT) fl (hL.ko.symm.sub_right hS)
+      (List.mem_range.mp hi)
+  show _ = some (Spec.Scrypt.bytesAt mm (stackArg s 3) (stackArg s 4).toNat)
+  rw [hb]; exact ho
+
+omit hv hd in
+/-- What the frames ask of the state on entry. -/
+theorem frame_ok {s : State} (h : Proof.Scrypt.scryptAArch64.pre s) :
+    64 + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  have hL := lay_ok h
+  have hnB := hL.nB
+  have hS : Region.Sub (record s) (lay s).STK := by
+    show Region.Sub ⟨s.sp - BitVec.ofNat 64 16, 16⟩ _
+    rw [record_slot]; exact Offset.sub_base _ (by decide)
+  refine ⟨Nat.le_trans (by decide) h.1, fun r hr => ?_⟩
+  rw [h.2.2.1, h.2.2.2.1, ← lay_args] at hr
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hL.kp.sub_left hS
+  · exact hL.ks.sub_left hS
+  · show Region.Disjoint ⟨s.sp - BitVec.ofNat 64 16, 16⟩ _
+    rw [record_slot]; exact Offset.disjoint _ (.inl (by decide)) (by omega_arith) (by omega_arith)
+  · exact hL.kb.sub_left hS
+  · exact hL.kv.sub_left hS
+  · exact hL.kc.sub_left hS
+  · exact hL.ko.sub_left hS
+
 /-- `vg_scrypt` meets `scryptAArch64` and the calling convention. -/
 theorem scrypt_ok {s : State} (h : Proof.Scrypt.scryptAArch64.pre s) :
-    WP isa (scrypt name pbk) s fun s' => abiPreserved s s' ∧ Proof.Scrypt.scryptAArch64.post s s' := by
-  have hL := lay_ok h
-  have h96 := h.1
-  refine WP.frameAlloc (by omega_arith) (by decide) ?_ ?_
-  · show 64 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_arith)]
-    show 64 ≤ s.sp.toNat - 16
-    omega_arith
-  · show WP isa (scryptBody name pbk) (entered s) _
-    refine WP.seq (WP.mono (entry_ok h) fun t ⟨hc, he⟩ => ?_)
-    refine WP.mono (rest_ok hv hd name hL hc he) fun u ⟨hu, ho⟩ mm uu fl => ?_
-    have lr : u.mem.read (u.sp + BitVec.ofNat 64 64) 8 = s.gpr .x30 := by
-      rw [hu.sp, add_add, read8]; exact hu.kept.lr
-    refine ⟨⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, ?_⟩
-    · show ((freed 64 u).write .x .x30 (u.mem.read (u.sp + BitVec.ofNat 64 64) 8)).gpr r = _
-      rw [lr, RegUpd.gpr_write]
-      by_cases h30 : r = .x30
-      · subst r; simp only [ite_true, BitVec.setWidth_eq]
-      · simp only [h30, ite_false]
-        exact hu.cs r hr h30
-    · show u.sp + BitVec.ofNat 64 64 + BitVec.ofNat 64 16 = s.sp
-      rw [hu.sp, add_add, add_add]
-      exact lay_top s
-    · show (((freed 64 u).write .x .x30 (u.mem.read (u.sp + BitVec.ofNat 64 64) 8)).v r).extractLsb' 0 64 = _
-      rw [RegUpd.v_write]
-      exact hu.vs r hr
-    · -- The output lies apart from the stack, whose frames' bytes are lost.
-      have hS : Region.Sub (below s.sp (64 + 16)) (lay s).STK :=
-        Offset.sub_below s.sp (a := 80) (n := 80) (b := 96) (m := 96) (by decide) (by decide)
-      have hb : Spec.Scrypt.bytesAt mm (stackArg s 3) (stackArg s 4).toNat =
-          Spec.Scrypt.bytesAt u.mem (stackArg s 3) (stackArg s 4).toNat :=
-        List.map_congr_left fun i hi => lost_byte (R := (lay s).OUT) fl (hL.ko.symm.sub_right hS)
-          (List.mem_range.mp hi)
-      show _ = some (Spec.Scrypt.bytesAt mm (stackArg s 3) (stackArg s 4).toNat)
-      rw [hb]; exact ho
+    WP isa (scrypt name pbk) s fun s' => abiPreserved s s' ∧ Proof.Scrypt.scryptAArch64.post s s' :=
+  WP.framedAlloc (frame_ok h).1 (by decide) (frame_ok h).2 (body_framed hv hd name h)
 
 end
 
@@ -1808,10 +1805,12 @@ theorem rest_ct (hnd : pbk.all (fun i => !i.touchesDit) = true) : RelCT isa (Two
 
 theorem scrypt_ct (hnd : pbk.all (fun i => !i.touchesDit) = true) :
     ConstantTime isa Proof.Scrypt.scryptAArch64.pre Proof.Scrypt.scryptAArch64.pub (scrypt name pbk) := by
-  refine RelCT.constantTime (RelCT.pushFrame (fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
-    (RelCT.alloc (R := fun _ _ => True) ?_))
+  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True)
+    (fun _ _ h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1) (by decide) (fun a b h s hs => ?_) ?_)
+  · have hp : Proof.Scrypt.scryptAArch64.pre s := by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
+    exact ⟨(frame_ok hp).1, (frame_ok hp).2, (body_framed hv hd name hp).mono fun _ _ => trivial⟩
   refine (save_ct.seq (rest_ct hv hd name hnd)).mono ?_ fun _ _ _ => trivial
-  rintro _ _ ⟨_, _, ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩, rfl, rfl⟩
+  rintro _ _ ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
   exact ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
 
 end
@@ -1956,7 +1955,7 @@ own code's (ROMix included) and PBKDF2's. -/
 theorem scrypt_side {p : Instr → Bool} (n : String) {pbk : Prog isa}
     (h0 : Scrub.sideAll p (scrypt "" (.block [])) = true) (hp : Scrub.sideAll p pbk = true) :
     Scrub.sideAll p (scrypt n pbk) = true := by
-  simp only [scrypt, scryptBody, pbkCall, romixLoop, Scrub.sideAll, Bool.and_eq_true] at h0 ⊢
+  simp only [scrypt, Scrub.sideAll_framed, scryptBody, pbkCall, romixLoop, Scrub.sideAll, Bool.and_eq_true] at h0 ⊢
   revert h0
   repeat' first
     | exact id
@@ -1966,7 +1965,7 @@ theorem scrypt_side {p : Instr → Bool} (n : String) {pbk : Prog isa}
 theorem scrypt_fdepth : 16 * (scrypt (pbkName c) (pbkOf c)).aarch64Depth ≤ 96 := by
   have hp := pbk_depth c
   have hr := roMix_depth
-  simp only [scrypt, scryptBody, pbkCall, romixLoop, Code.aarch64Depth, Instr.frameUnits]
+  simp only [scrypt, Impl.Frame.AArch64.framed, scryptBody, pbkCall, romixLoop, Code.aarch64Depth, Instr.frameUnits]
   omega
 
 theorem scrypt_noDit :

@@ -317,7 +317,7 @@ theorem priv_call (v : PrivImpl) (hL : L.Ok) (hP : L.P = v.S + 1) (hc : Ctx L g 
     fun d h₁ h₂ => hf.readW (Region.contains_self _ _) (hfr d h₁ h₂) (by decide)
   obtain hc' : Ctx L g vv m₀ s' :=
     ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, fun r hr h30 => (hcs r hr h30).trans (hc.cs r hr h30),
-      fun r hr => (hvs r hr).trans (hc.vs r hr), (hk' 272 (by decide) (by decide)).trans hc.lr,
+      fun r hr => (hvs r hr).trans (hc.vs r hr),
       fun j hj => (hk' _ (by omega_arith) (by omega_arith)).trans (hc.args j hj), hc.frame.trans (hf.sub fun r hr => by
         rcases hws r hr with hs | hs
         · exact ⟨L.SCR, by simp, hs⟩
@@ -376,8 +376,7 @@ open VG.Proof.Pbkdf2.Md.AArch64 (MdHash)
 open VG.Proof.HashTable.AArch64 (tables fnsOf Coh tabOK_of held_tableOf hashAt_tableOf)
 open VG.Proof.Pbkdf2.Md.AArch64.Calls (StreamOK)
 open VG.Proof.RsaPkcs1Enc.AArch64 (PrivImpl)
-open VG.Proof.RsaPkcs1Enc.AArch64.Enc (popped_mem popped_sp popped_v popped_gpr_self popped_gpr_ne freed_mem freed_sp
-  freed_v freed_gpr add_add)
+open VG.Proof.RsaPkcs1Enc.AArch64.Enc (add_add)
 
 /-- The private-key operation's result to its slot, zero-extended, and the
 check of `k`: `x11` all ones iff `k < 2 hLen + 2`. -/
@@ -602,17 +601,17 @@ theorem result_ok {Hs Gs : Spec.Mgf1.Hash} {ts : List FnTable} {P : Nat} {s : St
   rw [decrypt_eq (by simp [Spec.Rsa.bytesAt])]
   exact hw
 
-/-- `vg_rsa_oaep_decrypt` meets the shared contract and the calling
-convention, with both hash functions the tables of `vs`. -/
-theorem dec_ok {vs : List MdHash} (hc : Coh vs) (pv : PrivImpl) {s : State}
+/-- The code between the frames' pushes and pops, with what the frames then
+leave. -/
+theorem body_framed {vs : List MdHash} (hc : Coh vs) (pv : PrivImpl) {s : State}
     (h : (decSpec (tables vs) (pv.S + 1)).pre s) :
-    WP isa (decrypt (fnsOf vs) pv.name pv.code) s fun s' =>
-      abiPreserved s s' ∧ (decSpec (tables vs) (pv.S + 1)).post s s' := by
+    WP isa (decBody (fnsOf vs) pv.name pv.code) (entered s) fun u' =>
+      ∀ m k, Frame [below s.sp (272 + 16)] u'.mem m → abiPreserved s (framedEnd s { u' with unknowns := k } m) ∧
+        (decSpec (tables vs) (pv.S + 1)).post s (framedEnd s { u' with unknowns := k } m) := by
   have hL := lay_ok h
   have hnQ := hL.nQ
   have hpQ := hL.pQ
   have hS := pv.S15
-  have hsp := spec_sp h
   obtain ⟨⟨T₁, hT₁, hheld₁⟩, ⟨T, hT, hheld⟩, hpw⟩ := spec_tab h
   obtain ⟨w₁, hw₁, rfl⟩ := List.mem_map.mp hT₁
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -622,46 +621,40 @@ theorem dec_ok {vs : List MdHash} (hc : Coh vs) (pv : PrivImpl) {s : State}
   have ok := tabOK_of hc hpw hw
   have hHa := hashAt_tableOf hixL
   have hGa := hashAt_tableOf hix
-  refine WP.frameAlloc (by omega_arith) (by decide) ?_ ?_
-  · show 272 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_arith)]
-    show 272 ≤ s.sp.toNat - 16
-    omega_arith
-  · show WP isa (decBody (fnsOf vs) pv.name pv.code) (entered s) _
-    rw [decBody_eq]
-    refine WP.seq ?_
-    rw [WP.block_append_iff]
-    refine WP.mono (Table.wp_sy (prologue_ok h)) fun t ⟨⟨hc, h9, hpw⟩, sy⟩ => ?_
-    have sy' : t.syms = s.syms := sy
-    refine WP.mono (rest_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
-      w.mgf.hash w.mgf.len (mgf_valid w.mgf) pv hL rfl hc h9 hpw (sy' ▸ okL) (sy' ▸ hmL) hDL
-      (sy' ▸ ok) (sy' ▸ hm) hD) fun u hu => ?_
-    refine WP.mono hu fun u' ⟨hc', hw'⟩ mm uu fl => ?_
-    have hsp' : (freed frameBytes u').sp = (lay (pv.S + 1) s).Q + BitVec.ofNat 64 272 := by
-      rw [freed_sp, hc'.sp]; rfl
-    -- The output and its length lie apart from the stack, whose frames' bytes are lost.
-    obtain hS : Region.Sub (below s.sp (272 + 16)) (lay (pv.S + 1) s).STK := by
-      obtain h288 := DLay.Ok.sub_stk (L := lay (pv.S + 1) s) (d := 0) (n := 288) (by omega_arith)
-      rw [show (lay (pv.S + 1) s).Q + BitVec.ofNat 64 0 = (lay (pv.S + 1) s).Q from BitVec.add_zero _] at h288
-      exact h288
-    refine ⟨⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, ?_⟩
-    · show (popped .x30 (freed frameBytes u')).gpr r = s.gpr r
-      by_cases h30 : r = .x30
-      · subst r
-        rw [popped_gpr_self, freed_mem, hsp']; exact hc'.lr
-      · rw [popped_gpr_ne _ h30, freed_gpr]
-        exact hc'.cs r hr h30
-    · show (popped .x30 (freed frameBytes u')).sp = s.sp
-      rw [popped_sp, hsp']
-      show (lay (pv.S + 1) s).Q + BitVec.ofNat 64 272 + BitVec.ofNat 64 16 = s.sp
-      rw [add_add]; exact lay_Q _ s
-    · exact hc'.vs r hr
-    · refine result_ok hHa hGa (writtenDecrypt_congr (m := u'.mem)
-        (List.map_congr_left fun i hi => lost_byte fl (hL.kO.symm.sub_right hS) (List.mem_range.mp hi))
-        (fl.readW (r := (lay (pv.S + 1) s).ML) (Region.contains_self _ _) (fun R hR => by
-          simp only [List.mem_singleton] at hR; subst hR; exact hL.kM.symm.sub_right hS) (by decide)) ?_)
-      show Spec.RsaOaep.writtenDecrypt u'.mem _ _ _ (((popped .x30 (freed frameBytes u')).gpr .x0).setWidth 32) _
-      rw [popped_gpr_ne _ (by decide), freed_gpr]
-      exact hw'
+  rw [decBody_eq]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (Table.wp_sy (prologue_ok h)) fun t ⟨⟨hc, h9, hpw⟩, sy⟩ => ?_
+  have sy' : t.syms = s.syms := sy
+  refine WP.mono (rest_ok w₁.ok.stream w.ok.stream w₁.mgf.hash w₁.mgf.len (mgf_valid w₁.mgf)
+    w.mgf.hash w.mgf.len (mgf_valid w.mgf) pv hL rfl hc h9 hpw (sy' ▸ okL) (sy' ▸ hmL) hDL
+    (sy' ▸ ok) (sy' ▸ hm) hD) fun u hu => ?_
+  refine WP.mono hu fun u' ⟨hc', hw'⟩ mm uu fl =>
+    ⟨framedEnd_abi hc'.cs hc'.vs, ?_⟩
+  -- The output and its length lie apart from the stack, whose frames' bytes are lost.
+  obtain hS : Region.Sub (below s.sp (272 + 16)) (lay (pv.S + 1) s).STK := by
+    obtain h288 := DLay.Ok.sub_stk (L := lay (pv.S + 1) s) (d := 0) (n := 288) (by omega_arith)
+    rw [show (lay (pv.S + 1) s).Q + BitVec.ofNat 64 0 = (lay (pv.S + 1) s).Q from BitVec.add_zero _] at h288
+    exact h288
+  refine result_ok hHa hGa (writtenDecrypt_congr (m := u'.mem)
+    (List.map_congr_left fun i hi => lost_byte fl (hL.kO.symm.sub_right hS) (List.mem_range.mp hi))
+    (fl.readW (r := (lay (pv.S + 1) s).ML) (Region.contains_self _ _) (fun R hR => by
+      simp only [List.mem_singleton] at hR; subst hR; exact hL.kM.symm.sub_right hS) (by decide)) ?_)
+  show Spec.RsaOaep.writtenDecrypt u'.mem _ _ _ (((framedEnd s { u' with unknowns := uu } mm).gpr .x0).setWidth 32) _
+  rw [framedEnd_gpr (by decide) (by decide)]
+  exact hw'
+
+/-- What the frames ask of the state on entry. -/
+theorem pre_frame {ts : List FnTable} {P : Nat} {s : State} (h : (decSpec ts P).pre s) :
+    272 + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r :=
+  frame_ok (lay_ok h) (Nat.le_trans (Nat.le_add_left 288 P) (spec_sp h)) (spec_rdwr h).1 (spec_rdwr h).2
+
+/-- `vg_rsa_oaep_decrypt` meets the shared contract and the calling
+convention, with both hash functions the tables of `vs`. -/
+theorem dec_ok {vs : List MdHash} (hc : Coh vs) (pv : PrivImpl) {s : State}
+    (h : (decSpec (tables vs) (pv.S + 1)).pre s) :
+    WP isa (decrypt (fnsOf vs) pv.name pv.code) s fun s' =>
+      abiPreserved s s' ∧ (decSpec (tables vs) (pv.S + 1)).post s s' :=
+  WP.framedAlloc (pre_frame h).1 (by decide) (pre_frame h).2 (body_framed hc pv h)
 
 end VG.Proof.RsaOaep.AArch64.Dec

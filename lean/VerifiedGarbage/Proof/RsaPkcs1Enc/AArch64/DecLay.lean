@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.Taint
 The function's buffers and its stack, from the inner frame's base `Q`
 (`Lay`): below it the `P` bytes the calls use (`LOW`), from it the inner
 frame (`FR`: the private-key operation's stack arguments, then the slots),
-the frame holding our return address (`LR`, from `Q + 224`) and our stack
+our frame record (from `Q + 224`) and our stack
 arguments (`ARGS`, from `Q + 240`). `lay_ok` reads what the shared contract
 says of them (`Lay.Ok`). `Ctx` is what holds between the frames' pushes and
 pops once the slots are written, and `Kept` the words in the frames that
@@ -83,7 +83,6 @@ abbrev DQ : Region := ⟨L.dq, L.ql.toNat⟩
 abbrev QI : Region := ⟨L.qi, L.pl.toNat⟩
 abbrev SCR : Region := ⟨L.scr, L.sl.toNat * 8⟩
 abbrev FR : Region := ⟨L.Q, frameBytes⟩
-abbrev LR : Region := ⟨L.Q + BitVec.ofNat 64 224, 16⟩
 abbrev ARGS : Region := ⟨L.Q + BitVec.ofNat 64 240, 120⟩
 abbrev LOW : Region := ⟨L.Q - BitVec.ofNat 64 L.P, L.P⟩
 abbrev STK : Region := ⟨L.Q - BitVec.ofNat 64 L.P, L.P + 240⟩
@@ -188,6 +187,24 @@ theorem args_buf {d n : Nat} (h₁ : 240 ≤ d) (h₂ : d + n ≤ 360) {R : Regi
   · exact (h.mA.symm.sub_left hs).sub_right hR
   · exact (h.sA.symm.sub_left hs).sub_right hR
 
+/-- Our stack misses what is above it. -/
+theorem stk_above {d n : Nat} (hd : 240 ≤ d) (hn : d + n ≤ 360) :
+    Region.Disjoint L.STK ⟨L.Q + BitVec.ofNat 64 d, n⟩ := by
+  have := h.nQ
+  have := h.pQ
+  rw [Enc.q_add L.Q L.P d]
+  exact (Offset.disjoint_base _ (by omega_arith) (by omega_arith)).symm
+
+/-- Our stack misses everything the contract grants. -/
+theorem apart {R : Region} (hR : R ∈ L.ro ++ [L.ARGS] ++ [L.OUT, L.ML, L.SCR]) : Region.Disjoint L.STK R := by
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hR
+  rcases hR with (hR | rfl) | rfl | rfl | rfl
+  · exact h.kR _ hR
+  · exact h.stk_above (Nat.le_refl _) (by decide)
+  · exact h.kO
+  · exact h.kM
+  · exact h.kS
+
 end Lay.Ok
 
 /-! ## The words no step changes -/
@@ -198,10 +215,9 @@ def ourArg (L : Lay) : Nat → BitVec 64
   | 8 => L.dpl | 9 => L.dq | 10 => L.dql | 11 => L.qi | 12 => L.qil | 13 => L.scr | _ => L.sl
 
 /-- The words in the frames and our stack arguments that stay as they are
-between the slots' writes and the frames' pops, with our return address
-`lr`: the private-key operation's stack arguments (our own from `p` on),
+between the slots' writes and the frames' pops: the private-key operation's stack arguments (our own from `p` on),
 the slots of our arguments, and our stack arguments. -/
-structure Kept (L : Lay) (lr : BitVec 64) (m : Mem) : Prop where
+structure Kept (L : Lay) (m : Mem) : Prop where
   call : ∀ j < 12, m.readW (L.Q + BitVec.ofNat 64 (8 * j)) 64 = ourArg L (j + 3)
   out : m.readW (L.Q + BitVec.ofNat 64 oOut) 64 = L.out
   ml : m.readW (L.Q + BitVec.ofNat 64 oML) 64 = L.ml
@@ -213,22 +229,21 @@ structure Kept (L : Lay) (lr : BitVec 64) (m : Mem) : Prop where
   dl : m.readW (L.Q + BitVec.ofNat 64 oDl) 64 = L.dl
   inp : m.readW (L.Q + BitVec.ofNat 64 oIn) 64 = L.inp
   scr : m.readW (L.Q + BitVec.ofNat 64 oScr) 64 = L.scr
-  lr : m.readW (L.Q + BitVec.ofNat 64 224) 64 = lr
   args : ∀ j < 15, m.readW (L.Q + BitVec.ofNat 64 (240 + 8 * j)) 64 = ourArg L j
 
 /-- The offsets of the kept words. -/
 def keptOff (d : Nat) : Prop :=
-  (d + 8 ≤ 96) ∨ (112 ≤ d ∧ d + 8 ≤ 192) ∨ (224 ≤ d ∧ d + 8 ≤ 240) ∨ (240 ≤ d ∧ d + 8 ≤ 360)
+  (d + 8 ≤ 96) ∨ (112 ≤ d ∧ d + 8 ≤ 192) ∨ (240 ≤ d ∧ d + 8 ≤ 360)
 
 /-- The kept words survive changes to memory that miss them. -/
-theorem Kept.frame {L : Lay} {lr : BitVec 64} {m m' : Mem} {rs : List Region} (hk : Kept L lr m)
+theorem Kept.frame {L : Lay} {m m' : Mem} {rs : List Region} (hk : Kept L m)
     (hf : Frame rs m m')
-    (hd : ∀ d, keptOff d → ∀ R ∈ rs, Region.Disjoint ⟨L.Q + BitVec.ofNat 64 d, 8⟩ R) : Kept L lr m' := by
+    (hd : ∀ d, keptOff d → ∀ R ∈ rs, Region.Disjoint ⟨L.Q + BitVec.ofNat 64 d, 8⟩ R) : Kept L m' := by
   have k : ∀ d, keptOff d →
       m'.readW (L.Q + BitVec.ofNat 64 d) 64 = m.readW (L.Q + BitVec.ofNat 64 d) 64 :=
     fun d hdd => hf.readW (Region.contains_self _ _) (hd d hdd) (by decide)
   refine ⟨fun j hj => (k _ (by unfold keptOff; omega_using [hj])).trans (hk.call j hj), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, (k 224 (by unfold keptOff; omega_using [])).trans hk.lr,
+    ?_,
     fun j hj => (k _ (by unfold keptOff; omega_using [hj])).trans (hk.args j hj)⟩
   exacts [(k oOut (by unfold keptOff oOut; omega_using [])).trans hk.out, (k oML (by unfold keptOff oML; omega_using [])).trans hk.ml,
     (k oN (by unfold keptOff oN; omega_using [])).trans hk.n, (k oK (by unfold keptOff oK; omega_using [])).trans hk.k,
@@ -240,8 +255,7 @@ theorem Kept.frame {L : Lay} {lr : BitVec 64} {m m' : Mem} {rs : List Region} (h
 theorem Lay.Ok.kept_buf {L : Lay} (h : L.Ok) {d : Nat} (hd : keptOff d) {R : Region} (hR : InW L R) :
     Region.Disjoint ⟨L.Q + BitVec.ofNat 64 d, 8⟩ R := by
   unfold keptOff at hd
-  rcases hd with hd | hd | hd | hd
-  · exact h.stk_buf (by omega_using [hd]) hR
+  rcases hd with hd | hd | hd
   · exact h.stk_buf (by omega_using [hd]) hR
   · exact h.stk_buf (by omega_using [hd]) hR
   · exact h.args_buf hd.1 hd.2 hR
@@ -253,11 +267,11 @@ are the registers on entry, `m₀` the memory. -/
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (vv : VReg → BitVec 128) (m₀ : Mem) (t : State) :
     Prop where
   rd : t.rd = [L.N, L.E, L.D, L.INP, L.PP, L.QQ, L.DP, L.DQ, L.QI, L.ARGS] ++ L.X
-  wr : t.wr = [L.FR, L.LR, L.OUT, L.ML, L.SCR]
+  wr : t.wr = [L.FR, L.OUT, L.ML, L.SCR]
   sp : t.sp = L.Q
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (vv r).extractLsb' 0 64
-  kept : Kept L (g .x30) t.mem
+  kept : Kept L t.mem
   frame : Frame [L.OUT, L.ML, L.SCR, L.STK] m₀ t.mem
 
 /-- A range code may write: in a writable buffer, or one of the frame's

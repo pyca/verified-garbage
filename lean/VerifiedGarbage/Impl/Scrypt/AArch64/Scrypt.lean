@@ -89,7 +89,7 @@ def scryptBody (pbkName : String) (pbk : Prog isa) : Prog isa :=
 /-- `vg_scrypt`, calling the implementation `pbk` of PBKDF2-HMAC-SHA256,
 named `pbkName`. -/
 def scrypt (pbkName : String) (pbk : Prog isa) : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc 64) (scryptBody pbkName pbk) (.free 64)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc 64) (scryptBody pbkName pbk) (.free 64))
 
 /-- SHA-256's functions over the compression function `code`, named `name`,
 as PBKDF2 calls them: the names of the functions made with it end in

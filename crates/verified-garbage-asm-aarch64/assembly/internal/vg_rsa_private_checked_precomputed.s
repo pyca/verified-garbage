@@ -5,7 +5,8 @@
 // gives.
 
 vg_rsa_private_checked_precomputed:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #3232
 	ldr xzr, [sp]
 	add x15, sp, #0
@@ -126,6 +127,6 @@ vg_rsa_private_checked_precomputed:
 	cbnz x15, 22b
 	add x0, x13, #0
 	add sp, sp, #3232
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Impl.Bignum.AArch64.Core
 
@@ -161,8 +162,7 @@ def body (crtName : String) (crt : Prog isa) (pcName : String) (pc : Prog isa) (
 operation's `pc` and `pd`, by their names. -/
 def code (crtName : String) (crt : Prog isa) (pcName : String) (pc : Prog isa) (pdName : String)
     (pd : Prog isa) : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (body crtName crt pcName pc pdName pd) (.free frameBytes))
-    (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (body crtName crt pcName pc pdName pd) (.free frameBytes))
 
 /-! ## `vg_rsa_private_checked_precomputed`
 
@@ -184,8 +184,7 @@ def bodyP (crtName : String) (crt : Prog isa) (pdName : String) (pd : Prog isa) 
 /-- `vg_rsa_private_checked_precomputed`, calling the CRT `crt` and the
 public operation's `pd`, by their names. -/
 def codeP (crtName : String) (crt : Prog isa) (pdName : String) (pd : Prog isa) : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (bodyP crtName crt pdName pd) (.free frameBytes))
-    (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (bodyP crtName crt pdName pd) (.free frameBytes))
 
 /-- An implementation of the private-key operation, by the symbols and code
 of its functions: `vg_rsa_private_crt`, `vg_rsa_private_crt_precomputed`

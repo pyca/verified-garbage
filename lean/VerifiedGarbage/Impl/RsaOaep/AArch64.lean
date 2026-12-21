@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 public import VerifiedGarbage.Impl.RsaOaep.AArch64.Mgf1.Table
 
@@ -422,7 +423,7 @@ def decBody : Prog isa :=
 its stack argument 15 (`hash`, after the 23 words of `decryptSig`) and
 MGF1's the table that is its stack argument 16 (`mgf1`). -/
 def decrypt : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (decBody f privN privC) (.free frameBytes)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (decBody f privN privC) (.free frameBytes))
 
 /-! ## Decryption, given the key's precomputed values -/
 
@@ -443,6 +444,6 @@ def decBodyP : Prog isa :=
 values `pre` and `pre_len` (stack arguments 17 and 18, after `mgf1`), which
 it passes to `vg_rsa_private_checked_precomputed`. -/
 def decryptP : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (decBodyP f privN privC) (.free frameBytes)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (decBodyP f privN privC) (.free frameBytes))
 
 end VG.Impl.RsaOaep.AArch64

@@ -227,7 +227,7 @@ theorem Ctx.storeV (hL : L.Ok) {t t' : State} (hc : Ctx L g vv m₀ t) (hrd : t'
     (hg : ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) (hf : Frame [L.FR] t.mem t'.mem) :
     Ctx L g vv m₀ t' :=
   have h := hc.store (t' := { t' with v := t.v }) hL hrd hwr hsp rfl hg hf
-  ⟨h.rd, h.wr, h.sp, h.cs, fun r hr => (hv r hr).trans (hc.vs r hr), h.lr, h.frame⟩
+  ⟨h.rd, h.wr, h.sp, h.cs, fun r hr => (hv r hr).trans (hc.vs r hr), h.frame⟩
 
 /-- Changes only within `PRE`, from `Outside`. -/
 theorem pre_frame (hL : L.Ok) {m m' : Mem}
@@ -462,10 +462,20 @@ theorem narrowP_covers {s : State} (h : chkPA.pre s) :
   · exact ⟨_, mp, 0, (BitVec.add_zero _).symm, by dsimp only; omega_using [hpw]⟩
   · exact self _ (List.mem_append_right _ hw)
 
+/-- What the call may also read is apart from its stack. -/
+theorem XP_apart {s : State} (h : chkPA.pre s) : ∀ r ∈ XP s, (lay (narrowP s)).STK.Disjoint r := by
+  have hP := preIn h
+  intro r hr
+  rw [show XP s = _ from hP.x] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact (Offset.disjoint_base _ (by decide) (by simp only [arg, frameBytes]; omega_using [])).symm
+  · exact hP.pk
+
 /-- The code, from the narrowed call. -/
 theorem codeP_wp (v : CrtImpl) {s : State} (h : chkPA.pre s) :
     WP isa (codeWith v.calleeP v pcCopy) (narrowP s) fun s' => abiPreserved s s' ∧ chkA.post s s' :=
-  codeWith_correct v.calleeP v pcCopy (s := narrowP s) (R₀ := rd0 s) (X := XP s) h.1 rfl
+  codeWith_correct v.calleeP v pcCopy (s := narrowP s) (R₀ := rd0 s) (X := XP s) h.1 rfl (XP_apart h)
     (pcCopy_ok ((lay_ok h.1).withX _) (preIn (s := s) h))
     fun _ hc ha => keyProduct_call ((lay_ok h.1).withX _) hc ha (preIn (s := s) h)
 
@@ -539,9 +549,14 @@ theorem codeP_constantTime (v : CrtImpl) :
   · obtain ⟨t, s', he, -⟩ := codeP_wp v h
     exact ⟨t, s', he⟩
   refine codeWith_constantTime (G := GP) v.calleeP v pcCopy (H := PreIn) (fun _ g => g)
-    (fun _ _ _ _ _ hL _ hc ha hP => keyProduct_call hL hc ha hP) pcCopy_ct ?_ ?_
+    (fun _ _ _ _ _ hL _ hc ha hP => keyProduct_call hL hc ha hP) pcCopy_ct ?_ ?_ ?_
   · rintro _ _ - - ⟨s₁, s₂, -, -, hp, rfl, rfl⟩
     exact hp.1.2.1
+  · rintro _ ⟨s, h, rfl⟩
+    have hd := entry_apart (s := narrowP s) (R₀ := rd0 s) (X := XP s) h.1 rfl (XP_apart h)
+    exact ⟨hd.1, hd.2, (bodyWith_correct v.calleeP v pcCopy (s := narrowP s) (R₀ := rd0 s) (X := XP s) h.1 rfl
+      (pcCopy_ok ((lay_ok h.1).withX _) (preIn (s := s) h))
+      fun _ hc ha => keyProduct_call ((lay_ok h.1).withX _) hc ha (preIn (s := s) h)).mono fun _ _ => trivial⟩
   · rintro _ _ - - ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
     have e := lay_eq hp.1
     have eX : XP s₂ = XP s₁ := by
@@ -571,6 +586,7 @@ theorem codeP_verified (v : CrtImpl) :
 /-- `vg_rsa_private_checked_precomputed` never touches PSTATE.DIT, its callees not either. -/
 theorem privPCode_noDit (v : CrtImpl) : (privPCode v).all (fun i => !i.touchesDit) = true := by
   simp only [privPCode, codeP, bodyP, checkWith, pcCopy, tail, seqs, List.cons_append, List.nil_append,
+    Impl.Frame.AArch64.framed,
     Code.all, v.crtPNoDit, v.pdNoDit, VG.Impl.Bignum.AArch64.copyWords, VG.Impl.Bignum.AArch64.countLoop, cmpLoop,
     releaseLoop, Bool.true_and]
   decide
@@ -578,6 +594,7 @@ theorem privPCode_noDit (v : CrtImpl) : (privPCode v).all (fun i => !i.touchesDi
 /-- Its frames, as `vg_rsa_private_checked`'s. -/
 theorem privPCode_depth (v : CrtImpl) : (privPCode v).aarch64Depth = stackBytes / 16 := by
   simp only [privPCode, codeP, bodyP, checkWith, pcCopy, tail, seqs, List.cons_append, List.nil_append,
+    Impl.Frame.AArch64.framed,
     Code.aarch64Depth, aarch64Depth_of_noFrames v.crtPNoFrames, aarch64Depth_of_noFrames v.pdNoFrames,
     VG.Impl.Bignum.AArch64.copyWords, VG.Impl.Bignum.AArch64.countLoop, cmpLoop, releaseLoop,
     Instr.frameUnits, frameBytes, stackBytes]

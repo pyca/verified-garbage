@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.EncVerified
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivVerified
@@ -1014,8 +1015,7 @@ namespace VG.Proof.RsaPkcs1Enc.AArch64.Dec
 open VG VG.AArch64 VG.Impl.RsaPkcs1Enc.AArch64.Decrypt
 open VG.Proof.Sha256.AArch64 (Compress)
 open VG.Proof.RsaPkcs1Enc (outByte)
-open VG.Proof.RsaPkcs1Enc.AArch64.Enc (popped_mem popped_sp popped_v popped_gpr_self popped_gpr_ne freed_mem freed_sp
-  freed_v freed_gpr add_add bytesAt_length)
+open VG.Proof.RsaPkcs1Enc.AArch64.Enc (add_add bytesAt_length)
 
 theorem body_eq (stage : List Instr) (privN : String) (priv : Prog isa) (v : Compress) :
     bodyWith (HH v) stage privN priv = .seq (.block stage) (.seq (.call privN priv) (.seq dBuild (.seq (hashD (HH v))
@@ -1125,75 +1125,84 @@ theorem result_ok {P : Nat} {s : State} (h : (decSpec P).pre s) {x0c : BitVec 64
       simp
     · rw [hw, hml, hok]; simp [bm]
 
-/-- `vg_rsa_pkcs1_decrypt` meets the shared contract and the calling convention. -/
-theorem decW_ok (v : Compress) {P : Nat} (hP : 16 ≤ P) {s : State} {R₀ X : List Region} {pre : Addr}
+/-- What the frames ask of the state on entry. -/
+theorem frame_ok {P : Nat} {s : State} {R₀ X : List Region} (h : (decSpec P).pre (s.withRegions R₀ s.wr))
+    (hX : s.rd = R₀ ++ X) (hXk : ∀ r ∈ X, (lay P s).STK.Disjoint r) :
+    frameBytes + 16 ≤ s.sp.toNat ∧ ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r := by
+  have hsp : P + 240 ≤ s.sp.toNat := spec_sp (s := s.withRegions R₀ s.wr) h
+  obtain ⟨hrd, hwr⟩ := spec_rdwr h
+  refine ⟨by show 224 + 16 ≤ _; omega_using [hsp], fun r hr => ?_⟩
+  have hk : (lay P s).STK.Disjoint r := by
+    rcases List.mem_append.mp hr with hr | hr
+    · rw [hX] at hr
+      rcases List.mem_append.mp hr with hr | hr
+      · exact (lay_ok h).apart (List.mem_append_left _ (by
+          rw [show R₀ = _ from hrd] at hr; exact hr))
+      · exact hXk r hr
+    · exact (lay_ok h).apart (List.mem_append_right _ (by rw [show s.wr = _ from hwr] at hr; exact hr))
+  refine hk.sub_left ?_
+  have h0 := Lay.Ok.sub_stk (L := lay P s) (d := 224) (n := 16) (by decide)
+  rw [show (lay P s).Q + BitVec.ofNat 64 224 = s.sp - BitVec.ofNat 64 16 by simp only [lay]; bv_omega] at h0
+  exact h0
+
+/-- `vg_rsa_pkcs1_decrypt`'s code in its frames. -/
+theorem decW_body (v : Compress) {P : Nat} (hP : 16 ≤ P) {s : State} {R₀ X : List Region} {pre : Addr}
     {prl : BitVec 64}
     (h : (decSpec P).pre (s.withRegions R₀ s.wr)) (stage : List Instr) (name : String) (priv : Prog isa)
     (hcall : WP isa (.block stage) (entered s) fun t =>
       WP isa (.call name priv) t (Called (layW P s X pre prl) s.gpr s.v s.mem)) :
-    WP isa (codeWith (HH v) stage name priv) s fun s' =>
-      abiPreserved s s' ∧ (decSpec P).post (s.withRegions R₀ s.wr) s' := by
+    WP isa (bodyWith (HH v) stage name priv) (entered s) fun u =>
+      ∀ m k, Frame [below s.sp (frameBytes + 16)] u.mem m →
+        abiPreserved s (framedEnd s { u with unknowns := k } m) ∧
+          (decSpec P).post (s.withRegions R₀ s.wr) (framedEnd s { u with unknowns := k } m) := by
   have hL : (layW P s X pre prl).Ok := (lay_ok h).withX X pre prl
   have hnQ := hL.nQ
   have hpQ := hL.pQ
-  have hsp : P + 240 ≤ s.sp.toNat := spec_sp (s := s.withRegions R₀ s.wr) h
   have hP16 : 16 ≤ (layW P s X pre prl).P := hP
-  refine WP.frameAlloc (by omega_using [hsp]) (by decide) ?_ ?_
-  · show 224 ≤ (s.sp - 16).toNat
-    rw [BitVec.toNat_sub_of_le (by show 16 ≤ s.sp.toNat; omega_using [hsp])]
-    show 224 ≤ s.sp.toNat - 16
-    omega_using [hsp]
-  · show WP isa (bodyWith (HH v) stage name priv) (entered s) _
-    rw [body_eq]
-    refine WP.seq (WP.mono hcall fun t hw => ?_)
-    refine WP.seq (WP.mono hw fun t₁ h₁ => ?_)
-    refine WP.seq (WP.mono (dBuild_ok hL h₁) fun t₂ h₂ => ?_)
-    refine WP.seq (WP.mono (hashD_ok hL hP16 h₂) fun t₃ h₃ => ?_)
-    refine WP.seq (WP.mono (kdkMac_ok hL hP16 h₃) fun t₄ h₄ => ?_)
-    refine WP.seq (WP.mono (clLoop_ok hL hP16 h₄.post h₄.kdk) fun t₅ h₅ => ?_)
-    refine WP.seq (WP.mono (amLoop_ok hL hP16 h₅) fun t₆ h₆ => ?_)
-    have hAM : Spec.Rsa.bytesAt t₆.mem (scA (layW P s X pre prl) sAM) (layW P s X pre prl).k.toNat =
-        amOf (layW P s X pre prl) (Spec.RsaPkcs1Enc.kdk (layW P s X pre prl).k.toNat (dOf (layW P s X pre prl) s.mem)
-          (cOf (layW P s X pre prl) s.mem)) := h₆.am
-    refine WP.seq (WP.mono (maskPart_ok hL h₆) fun t₇ h₇ => ?_)
-    refine WP.seq (WP.mono (alPart_ok hL h₇) fun t₈ h₈ => ?_)
-    refine WP.seq (WP.mono (scanPart_ok hL h₈) fun t₉ h₉ => ?_)
-    refine WP.mono (selPart_ok hL h₉) fun u hu mm uu fl => ?_
-    have hc := hu.ctx
-    have hsp' : (freed frameBytes u).sp = (layW P s X pre prl).Q + BitVec.ofNat 64 224 := by
-      rw [freed_sp, hc.sp]; rfl
-    -- What the postcondition reads lies apart from the stack, whose frames' bytes are lost.
-    obtain hS : Region.Sub (below s.sp (224 + 16)) (layW P s X pre prl).STK := by
-      obtain h0 := Lay.Ok.sub_stk (L := layW P s X pre prl) (d := 0) (n := 240) (by decide)
-      rw [show (layW P s X pre prl).Q + BitVec.ofNat 64 0 = (layW P s X pre prl).Q from BitVec.add_zero _] at h0
-      exact h0
-    refine ⟨⟨fun r hr => ?_, ?_, fun r hr => ?_⟩, ?_⟩
-    · show (popped .x30 (freed frameBytes u)).gpr r = s.gpr r
-      by_cases h30 : r = .x30
-      · subst r
-        rw [popped_gpr_self, freed_mem, hsp']; exact hc.kept.lr
-      · rw [popped_gpr_ne _ h30, freed_gpr]
-        exact hc.cs r hr h30
-    · show (popped .x30 (freed frameBytes u)).sp = s.sp
-      rw [popped_sp, hsp']
-      show (layW P s X pre prl).Q + BitVec.ofNat 64 224 + BitVec.ofNat 64 16 = s.sp
-      rw [add_add]; exact lay_Q P s
-    · exact hc.vs r hr
-    · refine result_ok h rfl h₁.out ?_ (fun i hi => ?_) ?_ (by
-        have := bytesAt_length t₆.mem (scA (layW P s X pre prl) sAM) (layW P s X pre prl).k.toNat
-        rw [hAM] at this; exact this)
-      · show (popped .x30 (freed frameBytes u)).gpr .x0 = _
-        rw [popped_gpr_ne _ (by decide), freed_gpr]; exact hu.x0
-      · exact (lost_byte (R := (layW P s X pre prl).OUT) fl (hL.kO.symm.sub_right hS) hi).trans (hu.out i hi)
-      · exact (fl.readW (r := (layW P s X pre prl).ML) (Region.contains_self _ _) (fun R hR => by
-          simp only [List.mem_singleton] at hR; subst hR; exact hL.kM.symm.sub_right hS) (by decide)).trans hu.ml
+  rw [body_eq]
+  refine WP.seq (WP.mono hcall fun t hw => ?_)
+  refine WP.seq (WP.mono hw fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (dBuild_ok hL h₁) fun t₂ h₂ => ?_)
+  refine WP.seq (WP.mono (hashD_ok hL hP16 h₂) fun t₃ h₃ => ?_)
+  refine WP.seq (WP.mono (kdkMac_ok hL hP16 h₃) fun t₄ h₄ => ?_)
+  refine WP.seq (WP.mono (clLoop_ok hL hP16 h₄.post h₄.kdk) fun t₅ h₅ => ?_)
+  refine WP.seq (WP.mono (amLoop_ok hL hP16 h₅) fun t₆ h₆ => ?_)
+  have hAM : Spec.Rsa.bytesAt t₆.mem (scA (layW P s X pre prl) sAM) (layW P s X pre prl).k.toNat =
+      amOf (layW P s X pre prl) (Spec.RsaPkcs1Enc.kdk (layW P s X pre prl).k.toNat (dOf (layW P s X pre prl) s.mem)
+        (cOf (layW P s X pre prl) s.mem)) := h₆.am
+  refine WP.seq (WP.mono (maskPart_ok hL h₆) fun t₇ h₇ => ?_)
+  refine WP.seq (WP.mono (alPart_ok hL h₇) fun t₈ h₈ => ?_)
+  refine WP.seq (WP.mono (scanPart_ok hL h₈) fun t₉ h₉ => ?_)
+  refine WP.mono (selPart_ok hL h₉) fun u hu mm uu fl => ?_
+  have hc := hu.ctx
+  -- What the postcondition reads lies apart from the stack, whose frames' bytes are lost.
+  obtain hS : Region.Sub (below s.sp (224 + 16)) (layW P s X pre prl).STK := by
+    obtain h0 := Lay.Ok.sub_stk (L := layW P s X pre prl) (d := 0) (n := 240) (by decide)
+    rw [show (layW P s X pre prl).Q + BitVec.ofNat 64 0 = (layW P s X pre prl).Q from BitVec.add_zero _] at h0
+    exact h0
+  refine ⟨framedEnd_abi hc.cs hc.vs, result_ok h rfl h₁.out hu.x0 (fun i hi => ?_) ?_ (by
+    have := bytesAt_length t₆.mem (scA (layW P s X pre prl) sAM) (layW P s X pre prl).k.toNat
+    rw [hAM] at this; exact this)⟩
+  · exact (lost_byte (R := (layW P s X pre prl).OUT) fl (hL.kO.symm.sub_right hS) hi).trans (hu.out i hi)
+  · exact (fl.readW (r := (layW P s X pre prl).ML) (Region.contains_self _ _) (fun R hR => by
+      simp only [List.mem_singleton] at hR; subst hR; exact hL.kM.symm.sub_right hS) (by decide)).trans hu.ml
+
+/-- `decW_body`, in the frames: the shared contract and the calling convention. -/
+theorem decW_ok (v : Compress) {P : Nat} (hP : 16 ≤ P) {s : State} {R₀ X : List Region} {pre : Addr}
+    {prl : BitVec 64} (h : (decSpec P).pre (s.withRegions R₀ s.wr)) (hX : s.rd = R₀ ++ X)
+    (hXk : ∀ r ∈ X, (lay P s).STK.Disjoint r) (stage : List Instr) (name : String) (priv : Prog isa)
+    (hcall : WP isa (.block stage) (entered s) fun t =>
+      WP isa (.call name priv) t (Called (layW P s X pre prl) s.gpr s.v s.mem)) :
+    WP isa (codeWith (HH v) stage name priv) s fun s' =>
+      abiPreserved s s' ∧ (decSpec P).post (s.withRegions R₀ s.wr) s' :=
+  WP.framedAlloc (frame_ok h hX hXk).1 (by decide) (frame_ok h hX hXk).2 (decW_body v hP h stage name priv hcall)
 
 /-- `vg_rsa_pkcs1_decrypt` meets the shared contract and the calling convention. -/
 theorem dec_ok (v : Compress) (pv : PrivImpl) {s : State} (h : (decSpec (pv.S + 1)).pre s) :
     WP isa (code (HH v) pv.name pv.code) s fun s' => abiPreserved s s' ∧ (decSpec (pv.S + 1)).post s s' := by
   have hS := pv.S15
   have hL := lay_ok h
-  exact decW_ok v (by omega_using [hS]) (R₀ := s.rd) (X := []) h setup pv.name pv.code
+  exact decW_ok v (by omega_using [hS]) (R₀ := s.rd) (X := []) h (List.append_nil _).symm (by simp) setup pv.name pv.code
     (WP.mono (entry_ok h) fun t ⟨hc, hr⟩ => priv_call pv hL rfl hc hr)
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Dec
@@ -1228,12 +1237,17 @@ theorem pub_sp {P : Nat} {s₁ s₂ : State} (h : (decSpec P).pub s₁ s₂) : s
 theorem dec_ct (v : Compress) (pv : PrivImpl) :
     ConstantTime isa (decSpec (pv.S + 1)).pre (decSpec (pv.S + 1)).pub (code (HH v) pv.name pv.code) := by
   have hS := pv.S15
-  refine RelCT.constantTime (RelCT.pushFrame (fun _ _ h => pub_sp h.2.2) (RelCT.alloc (R := fun _ _ => True) ?_))
+  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ h => pub_sp h.2.2) (by decide)
+    (fun a b h s hs => ?_) ?_)
+  · have h' : (decSpec (pv.S + 1)).pre s := by rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
+    have hf := frame_ok (R₀ := s.rd) (X := []) h' (List.append_nil _).symm (by simp)
+    exact ⟨hf.1, hf.2, (decW_body v (by omega_using [hS]) (R₀ := s.rd) (X := []) h' setup pv.name pv.code
+      (WP.mono (entry_ok h') fun t ⟨hc, hr⟩ => priv_call pv (lay_ok h') rfl hc hr)).mono fun _ _ => trivial⟩
   rw [body_eq]
   refine ((setup_ct pv.S).seq ((priv_ct pv).seq ((dBuild_ct pv.S).seq ((hashD_ct (v := v) hS).seq
     ((kdkMac_ct hS).seq ((clLoop_ct hS).seq ((amLoop_ct hS).seq (maskPart_ct.seq (alPart_ct.seq
       (scanPart_ct.seq selPart_ct)))))))))).mono ?_ fun _ _ _ => trivial
-  rintro _ _ ⟨_, _, ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩, rfl, rfl⟩
+  rintro _ _ ⟨s₁, s₂, ⟨h₁, h₂, hp⟩, rfl, rfl⟩
   exact ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
 
 /-- The stack the function uses: the callee's and the frames'. -/
@@ -1728,6 +1742,21 @@ theorem blockP_ok {P : Nat} {s : State} (hD : (decSpec P).pre (s.withRegions (rd
   exact WP.mono (extra_ok hL' hX hc' { hr with }) fun u ⟨hc'', hr'', h96, h104⟩ =>
     ⟨hc'', hr'', h96, h104, hX⟩
 
+/-- What the narrowed call may also read is apart from its stack. -/
+theorem XD_apart {P : Nat} {s : State} (hD : (decSpec P).pre (s.withRegions (rdD s) s.wr)) (hx : PreD P s) :
+    ∀ r ∈ XD s, (lay P (narrowD s)).STK.Disjoint r := by
+  have hX := preX_of (s := s) hD hx
+  intro r hr
+  rw [show XD s = _ from hX.x] at hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · have : (lay P s).Q.toNat + 376 ≤ 2 ^ 64 := hX.nQ2
+    have : P ≤ (lay P s).Q.toNat := (lay_ok hD).pQ
+    show Region.Disjoint ⟨(lay P s).Q - BitVec.ofNat 64 P, P + 240⟩ ⟨(lay P s).Q + BitVec.ofNat 64 360, 16⟩
+    rw [Enc.q_add (lay P s).Q P 360]
+    exact (Offset.disjoint_base _ (by omega_arith) (by omega_arith)).symm
+  · exact hX.pk
+
 theorem stageP_ok (pv : PrivPImpl) {s : State} (hD : (decSpec (pv.S + 1)).pre (s.withRegions (rdD s) s.wr))
     (hx : PreD (pv.S + 1) s) :
     WP isa (.block (setup ++ extraMoves)) (entered (narrowD s)) fun t =>
@@ -1754,7 +1783,7 @@ theorem decP_correct (v : Compress) (pv : PrivPImpl) (s : State)
   have hS := pv.S15
   obtain ⟨hD, hx⟩ := decSpec_of h
   obtain ⟨t, s', he, ha, hp⟩ := decW_ok v (by omega_using [hS]) (s := narrowD s) (R₀ := rdD s) (X := XD s)
-    (pre := stackArg s 15) (prl := stackArg s 16) hD (setup ++ extraMoves) pv.name pv.code (stageP_ok pv hD hx)
+    (pre := stackArg s 15) (prl := stackArg s 16) hD rfl (XD_apart hD hx) (setup ++ extraMoves) pv.name pv.code (stageP_ok pv hD hx)
   obtain hw := Exec.widen he (narrowD_covers hx) (Covers.refl _)
   rw [narrowD_widen] at hw
   exact ⟨t, _, hw, ha, post_of hp⟩
@@ -1856,7 +1885,7 @@ theorem setupP_ct (S : Nat) : RelCT isa (EnteredP S) (.block (setup ++ extraMove
   obtain ht := (RelCT.taint (A := taint) (P := fun x y => x.sp = y.sp) (Taint.ofRegs [])
     (fun _ _ h => ⟨h, fun _ hr => False.elim (by simp at hr)⟩) (by taint_decide)
     _ _ _ _ _ _ (by
-      show s₁.sp - 16 - BitVec.ofNat 64 frameBytes = s₂.sp - 16 - BitVec.ofNat 64 frameBytes
+      show s₁.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 frameBytes = s₂.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 frameBytes
       rw [hsp]) e₁ e₂).1
   obtain ⟨_, u₁, x₁, y₁⟩ := blockP_ok hD₁ hx₁
   obtain ⟨_, u₂, x₂, y₂⟩ := blockP_ok hD₂ hx₂
@@ -1885,18 +1914,25 @@ theorem decPN_ct (v : Compress) (pv : PrivPImpl) :
         a = narrowD s₁ ∧ b = narrowD s₂)
       (codeP (HH v) pv.name pv.code) := by
   have hS := pv.S15
-  refine RelCT.constantTime (RelCT.pushFrame (fun _ _ ⟨_, _, ⟨s₁, s₂, _, _, hp, e₁, e₂⟩⟩ => by
+  refine RelCT.constantTime (RelCT.framedAlloc (R := fun _ _ => True) (fun _ _ ⟨_, _, ⟨s₁, s₂, _, _, hp, e₁, e₂⟩⟩ => by
       subst e₁ e₂
       sig_pub [Proof.RsaPkcs1Enc.decryptPrecomputedBodyContract, Proof.RsaPkcs1Enc.decryptPrecomputedBodySig,
         Proof.RsaPkcs1Enc.decryptSig, AArch64.abi, AArch64.argRegs, stackArgs_seventeen, List.append_eq,
         _root_.List.range, _root_.List.range.loop] at hp
-      exact hp.1) (RelCT.alloc (R := fun _ _ => True) ?_))
+      exact hp.1) (by decide) (fun a b h s hs => ?_) ?_)
+  · obtain ⟨s, h', rfl⟩ : ∃ s', (decPSpec pv.S).pre s' ∧ s = narrowD s' := by
+      rcases hs with rfl | rfl <;> [exact h.1; exact h.2.1]
+    obtain ⟨hD, hx⟩ := decSpec_of h'
+    have hf := frame_ok (s := narrowD s) (R₀ := rdD s) (X := XD s) hD rfl (XD_apart hD hx)
+    exact ⟨hf.1, hf.2, (decW_body v (by omega_using [hS]) (s := narrowD s) (R₀ := rdD s) (X := XD s)
+      (pre := stackArg s 15) (prl := stackArg s 16) hD (setup ++ extraMoves) pv.name pv.code
+      (stageP_ok pv hD hx)).mono fun _ _ => trivial⟩
   show RelCT isa _ (bodyWith (HH v) (setup ++ extraMoves) pv.name pv.code) _
   rw [body_eq]
   refine ((setupP_ct pv.S).seq ((privP_ct pv).seq ((dBuild_ct pv.S).seq ((hashD_ct (v := v) hS).seq
     ((kdkMac_ct hS).seq ((clLoop_ct hS).seq ((amLoop_ct hS).seq (maskPart_ct.seq (alPart_ct.seq
       (scanPart_ct.seq selPart_ct)))))))))).mono ?_ fun _ _ _ => trivial
-  rintro _ _ ⟨_, _, ⟨_, _, ⟨-, -, ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩⟩, rfl, rfl⟩, rfl, rfl⟩
+  rintro _ _ ⟨_, _, ⟨-, -, ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩⟩, rfl, rfl⟩
   exact ⟨s₁, s₂, h₁, h₂, hp, rfl, rfl⟩
 
 theorem decP_ct (v : Compress) (pv : PrivPImpl) :
@@ -1906,7 +1942,7 @@ theorem decP_ct (v : Compress) (pv : PrivPImpl) :
     (decPN_ct v pv)
   · obtain ⟨hD, hx⟩ := decSpec_of h
     obtain ⟨t, s', he, -⟩ := decW_ok v (by omega_using [hS]) (s := narrowD s) (R₀ := rdD s) (X := XD s)
-      (pre := stackArg s 15) (prl := stackArg s 16) hD (setup ++ extraMoves) pv.name pv.code (stageP_ok pv hD hx)
+      (pre := stackArg s 15) (prl := stackArg s 16) hD rfl (XD_apart hD hx) (setup ++ extraMoves) pv.name pv.code (stageP_ok pv hD hx)
     exact ⟨t, s', he⟩
   · exact narrowD_covers (decSpec_of h).2
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.AArch64.EncLay
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -44,38 +45,28 @@ theorem toNat_sub_k {a : Addr} {k : Nat} (h : k ≤ a.toNat) : (a - BitVec.ofNat
     show 2 ^ 64 - k + a.toNat = a.toNat - k + 2 ^ 64 by omega_arith, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega_arith)]
 
 /-- The state in which the inner frame's body starts. -/
-def entered (s : State) : State := allocated frameBytes (pushed .x30 s)
+def entered (s : State) : State := allocated frameBytes (inner s)
 
 @[simp] theorem entered_rd (s : State) : (entered s).rd = s.rd := rfl
-@[simp] theorem entered_gpr (s : State) : (entered s).gpr = s.gpr := rfl
+@[simp] theorem entered_mem (s : State) : (entered s).mem = s.mem := rfl
+theorem entered_gpr {s : State} {r : Reg} (h : r ≠ .x29) : (entered s).gpr r = s.gpr r := inner_gpr h
 @[simp] theorem entered_v (s : State) : (entered s).v = s.v := rfl
 
 theorem entered_sp (P : Nat) (s : State) (X : List Region := []) (al : Nat := 32) :
     (entered s).sp = (lay P s X al).Q := by
-  show s.sp - 16 - BitVec.ofNat 64 1072 = s.sp - BitVec.ofNat 64 1088
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 1072 = s.sp - BitVec.ofNat 64 1088
   rw [BitVec.sub_sub]; rfl
 
-theorem lr_slot (P : Nat) (s : State) (X : List Region := []) (al : Nat := 32) :
-    s.sp - 16 = (lay P s X al).Q + BitVec.ofNat 64 1072 := by
-  show s.sp - 16 = s.sp - BitVec.ofNat 64 1088 + BitVec.ofNat 64 1072
-  bv_omega
-
 theorem entered_wr (P : Nat) (s : State) (X : List Region := []) (al : Nat := 32) :
-    (entered s).wr = (lay P s X al).FR :: (lay P s X al).LR :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 1072, 1072⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 1072 = (lay P s X al).Q from entered_sp P s X al, lr_slot P s X al]
-  rfl
+    (entered s).wr = (lay P s X al).FR :: s.wr := by
+  show (⟨(entered s).sp, 1072⟩ : Region) :: s.wr = _
+  rw [entered_sp P s X al]; rfl
 
 theorem write8 (m : Mem) (a : Addr) (v : BitVec 64) : m.write a 8 v = m.writeW a v := by
   simp only [Mem.writeW, Nat.reduceDiv, Nat.reduceMul, BitVec.setWidth_eq]
 
 theorem read8 (m : Mem) (a : Addr) : m.read a 8 = m.readW a 64 := by
   simp only [Mem.readW, Nat.reduceDiv, BitVec.setWidth_eq]
-
-theorem entered_mem (P : Nat) (s : State) (X : List Region := []) (al : Nat := 32) :
-    (entered s).mem = s.mem.writeW ((lay P s X al).Q + BitVec.ofNat 64 1072) (s.gpr .x30) := by
-  show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _
-  rw [lr_slot P s X al, write8]
 
 /-- The registers once the slots are written, and the first two bytes of `EM`. -/
 structure Setup (L : Lay) (g : Reg → BitVec 64) (t : State) : Prop where
@@ -112,7 +103,7 @@ structure Loaded (s t : State) : Prop where
   x9 : t.gpr .x9 = (entered s).sp
   x10 : t.gpr .x10 = stackArg s 2
   x11 : t.gpr .x11 = stackArg s 3
-  other : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x11 → t.gpr r = s.gpr r
+  other : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x11 → r ≠ .x29 → t.gpr r = s.gpr r
 
 theorem loadArgs_ok {P : Nat} {X : List Region} {al : Nat} {s : State} (hL : (lay P s X al).Ok)
     (hrd : s.rd = [(lay P s X al).N, (lay P s X al).E, (lay P s X al).MSG, (lay P s X al).PS] ++ X ++
@@ -129,10 +120,10 @@ theorem loadArgs_ok {P : Nat} {X : List Region} {al : Nat} {s : State} (hL : (la
   obtain a2 : InRegions ((entered s).rd ++ (entered s).wr) ((lay P s X al).Q + BitVec.ofNat 64 1104) 8 := ha 2 (by decide)
   obtain a3 : InRegions ((entered s).rd ++ (entered s).wr) ((lay P s X al).Q + BitVec.ofNat 64 1112) 8 := ha 3 (by decide)
   obtain m2 : (entered s).mem.readW ((lay P s X al).Q + BitVec.ofNat 64 1104) 64 = stackArg s 2 := by
-    rw [entered_mem P s X al, Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
+    rw [entered_mem]
     exact arg_mem (j := 2)
   obtain m3 : (entered s).mem.readW ((lay P s X al).Q + BitVec.ofNat 64 1112) 64 = stackArg s 3 := by
-    rw [entered_mem P s X al, Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
+    rw [entered_mem]
     exact arg_mem (j := 3)
   apply WP.of_runBlock
   simp only [loadArgs, arg, frameBytes, runBlock_cons, runStep_some, runBlock_nil, exec, State.load,
@@ -143,7 +134,7 @@ theorem loadArgs_ok {P : Nat} {X : List Region} {al : Nat} {s : State} (hL : (la
     by simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq, entered_sp P s X al, BitVec.add_zero],
     by simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq],
     by simp only [RegUpd.gpr_write, reduceCtorEq, ite_true, ite_false, BitVec.setWidth_eq],
-    fun r h9 h10 h11 => by simp only [RegUpd.gpr_write, h9, h10, h11, ite_false, entered_gpr]⟩
+    fun r h9 h10 h11 h29 => by simp only [RegUpd.gpr_write, h9, h10, h11, ite_false]; exact entered_gpr h29⟩
 
 /-- After `emStart`, from the state `t` after the saves. -/
 structure Started (s t u : State) : Prop where
@@ -201,20 +192,12 @@ theorem entry_okX {P : Nat} {X : List Region} {al : Nat} {s : State} (hL : (lay 
   obtain harg : ∀ (u : State) d, u.rd = s.rd → 1088 ≤ d → d + 8 ≤ 1120 → InRegions (u.rd ++ u.wr) ((lay P s X al).Q + BitVec.ofNat 64 d) 8 :=
     fun u d hu h₁ h₂ => ⟨(lay P s X al).ARGS, by rw [hu, hrd]; simp, Offset.contains _ h₁ (by omega_arith) (by omega_arith)⟩
   -- The memory on entry to the frames' body.
-  obtain eLr : (entered s).mem.readW ((lay P s X al).Q + BitVec.ofNat 64 1072) 64 = s.gpr .x30 := by
-    rw [entered_mem P s X al, Mem.readW_writeW_self64]
   obtain eArg : ∀ j, j < 4 → (entered s).mem.readW ((lay P s X al).Q + BitVec.ofNat 64 (1088 + 8 * j)) 64 = stackArg s j := by
     intro j hj
-    rw [entered_mem P s X al, Mem.readW_writeW_sep (Offset.sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
+    rw [entered_mem]
     exact arg_mem
   have hpQ : P ≤ (lay P s X al).Q.toNat := hL.pQ
-  obtain eFr : Frame [(lay P s X al).STK] s.mem (entered s).mem := by
-    rw [entered_mem P s X al]
-    refine (Frame.refl _ _).writeW (List.mem_singleton_self _) _ ?_
-    show (⟨(lay P s X al).Q - BitVec.ofNat 64 P, P + 1088⟩ : Region).Contains
-      ((lay P s X al).Q + BitVec.ofNat 64 1072) (64 / 8)
-    rw [q_add (lay P s X al).Q P 1072]
-    exact Offset.contains_base _ (by omega_arith) (by omega_arith)
+  have eFr : Frame [(lay P s X al).STK] s.mem (entered s).mem := Frame.refl _ _
   rw [setup, WP.block_append_iff]
   refine WP.mono (loadArgs_ok hL hrd) fun t ht => ?_
   rw [WP.block_append_iff, saves_eq]
@@ -283,15 +266,14 @@ theorem entry_okX {P : Nat} {X : List Region} {al : Nat} {s : State} (hL : (lay 
   · intro r hr h30
     rw [hu.other r (preserved_ne hr (by decide)) (preserved_ne hr (by decide)) (preserved_ne hr (by decide))
       (preserved_ne hr (by decide)) (preserved_ne hr (by decide)) (preserved_ne hr (by decide)), g₂,
-      ht.other r (preserved_ne hr (by decide)) (preserved_ne hr (by decide)) (preserved_ne hr (by decide))]
+      ht.other r (preserved_ne hr (by decide)) (preserved_ne hr (by decide)) (preserved_ne hr (by decide)) (preserved_ne hr (by decide))]
   · intro r _
     rw [hu.v, hs.v, ht.v]
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [sv .x10 0 (by simp), ht.x10]; rfl
     · rw [sv .x11 8 (by simp), ht.x11]; rfl
-    · rw [sv .x0 oOut (by simp), ht.other .x0 (by decide) (by decide) (by decide)]; rfl
-    · rw [sv .x3 oK (by simp), ht.other .x3 (by decide) (by decide) (by decide)]; rfl
-    · rw [hi 1072 (by omega_arith) (by omega_arith), eLr]
+    · rw [sv .x0 oOut (by simp), ht.other .x0 (by decide) (by decide) (by decide) (by decide)]; rfl
+    · rw [sv .x3 oK (by simp), ht.other .x3 (by decide) (by decide) (by decide) (by decide)]; rfl
     · rw [show arg 0 = 1088 + 8 * 0 from rfl, hi (1088 + 8 * 0) (by omega_arith) (by omega_arith)]; exact eArg 0 (by decide)
     · rw [show arg 1 = 1088 + 8 * 1 from rfl, hi (1088 + 8 * 1) (by omega_arith) (by omega_arith)]; exact eArg 1 (by decide)
     · rw [show arg 2 = 1088 + 8 * 2 from rfl, hi (1088 + 8 * 2) (by omega_arith) (by omega_arith)]; exact eArg 2 (by decide)
@@ -304,16 +286,16 @@ theorem entry_okX {P : Nat} {X : List Region} {al : Nat} {s : State} (hL : (lay 
     rw [show (lay P s X al).Q + BitVec.ofNat 64 0 = (lay P s X al).Q from BitVec.add_zero _] at h42
     exact ⟨(lay P s X al).STK, hk, h42⟩
   · have go : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 →
-        u.gpr r = s.gpr r := fun r a b c d e f g' => by
-      rw [hu.other r b c d e f g', g₂, ht.other r a b c]
-    refine ⟨go .x0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      go .x7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+        r ≠ .x29 → u.gpr r = s.gpr r := fun r a b c d e f g' h => by
+      rw [hu.other r b c d e f g', g₂, ht.other r a b c h]
+    refine ⟨go .x0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x3 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x5 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x6 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+      go .x7 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
       hu.x11, hu.x12, by rw [hu.x13, hsp₂], hu.x14, hu.x15, ?_, ?_⟩
     · rw [hu.mem, hsp₂, Bytes.write1_ne _ _ hx40, Bytes.write1_self]; rfl
     · rw [hu.mem, hsp₂, Bytes.write1_self]; rfl

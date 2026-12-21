@@ -47,6 +47,6 @@ def epilogue : List Instr := saved.map (fun (r,d) => .ldr .x r .x22 d)
 def main : Prog isa := .seq (.block (prologue ++ load))
  (.seq (.loop body (.nonzero .x .x23)) (.block epilogue))
 
-/-- Retain the existing sixteen-byte stack bound and return-address frame. -/
-def code : Prog isa := .frame (.push .x30) main (.pop .x30)
+/-- It calls nothing, so it needs no frame. -/
+def code : Prog isa := main
 end VG.Impl.Scrypt.AArch64.Resident

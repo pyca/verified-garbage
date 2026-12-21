@@ -5,7 +5,8 @@
 // gives.
 
 vg_rsa_pkcs1_encrypt_precomputed:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1072
 	ldr xzr, [sp]
 	ldr x10, [sp, #1104]
@@ -71,6 +72,6 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	sub x12, x12, #1
 	cbnz x12, 24b
 	add sp, sp, #1072
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

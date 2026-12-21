@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.RsaOaep.AArch64
 
 /-!
@@ -38,7 +39,7 @@ table that is its stack argument 8 (`hash`, after the 16 words of
 `encryptTablesSig`'s other parameters) and MGF1's the table that is its
 stack argument 9 (`mgf1`). -/
 def encrypt : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (encBodyWith (encMain f pubN pubC))
-    (.free frameBytes)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (encBodyWith (encMain f pubN pubC))
+    (.free frameBytes))
 
 end VG.Impl.RsaOaep.AArch64.Precomputed

@@ -82,7 +82,7 @@ open Spec.Scrypt
 open VG.AArch64 in
 /-- AArch64 contract for `vg_scrypt_blockmix(b = x0, r = x1, y = x2, ry = x3,
 scratch = x4)`: if `ry = r > 0`, writes scryptBlockMix of the `128 r` bytes at
-`b` to `y`. Its frame (saving `x30`) is the 16 bytes below the stack pointer. -/
+`b` to `y`. It may use the 16 bytes below the stack pointer. -/
 def blockMixAArch64 : Contract AArch64.isa where
   pre s :=
     let r := (s.gpr .x1).toNat
@@ -325,9 +325,7 @@ end
 /-!
 # scryptBlockMix on AArch64: the loop's layout and invariants
 
-The function's body runs inside a frame saving `x30`; the state `s₀` here is
-the one the body starts in, and the frame is handled in
-this file.
+The state `s₀` here is the one on entry.
 -/
 
 @[expose] public section
@@ -616,7 +614,7 @@ end VG.Proof.Scrypt.AArch64.BlockMix
 
 The prologue saves our caller's `x19`–`x24` in `scratch` and sets up the
 loop's registers; the loop runs the `r` pairs; the epilogue restores the
-registers. Around all of it, a frame saves `x30`, which the calls replace.
+registers. It calls nothing, so `x30` stays as it was.
 -/
 
 namespace VG.Proof.Scrypt.AArch64.BlockMix
@@ -774,10 +772,6 @@ theorem pre_of {s₀ : State} (h : Proof.Scrypt.blockMixAArch64.pre s₀) : Pre 
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := h
   rw [h13] at h2 h3 h4 h8 h11
   exact ⟨⟨h1, h2, h3, h4, h5, h10, h11, h12, h13, h14⟩, ⟨h6, h7, h8, h9⟩⟩
-
-/-- The state the body starts in, inside the frame. -/
-abbrev inner (s₀ : State) : State :=
-  { s₀ with sp := s₀.sp - 16, mem := s₀.mem.write (s₀.sp - 16) 8 (s₀.gpr .x30) }
 
 end VG.Proof.Scrypt.AArch64.BlockMix
 
@@ -1305,40 +1299,18 @@ theorem correctMain {s₀ : State} (hp : BlockMix.Pre s₀) :
   rw [hm]
   exact BlockMix.post_of fun i hi => h₃.done i hi
 
-theorem correct
-    (hd : 16 * VG.Impl.Scrypt.AArch64.Resident.main.aarch64Depth + 16 < 2 ^ 64) {s₀ : State} (hp : BlockMix.Pre s₀) (hs : BlockMix.Stack s₀) :
-    WP isa VG.Impl.Scrypt.AArch64.Resident.code s₀ fun s' =>
-      GprAbi s₀ s' ∧ Proof.Scrypt.blockMixAArch64.post s₀ s' := by
-  have hpi : BlockMix.Pre (BlockMix.inner s₀) := ⟨hp.rd, hp.wr, hp.y_s, hp.b_y, hp.b_s, hp.b_nw, hp.y_nw, hp.s_nw,
-    hp.x3, hp.pos⟩
-  refine WP.frameReg hs.sp16 (fun R hR => ?_)
-    (WP.mono (correctMain hpi) fun s' ⟨hk, hsp, hpost⟩ mm u f => ?_) hd
-  · rw [hp.wr] at hR
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
-    rcases hR with rfl | rfl
-    · exact hs.y
-    · exact hs.s
-  · refine ⟨⟨fun r hr => ?_, rfl⟩, ?_⟩
-    · by_cases h30 : r = .x30
-      · subst h30; simp [State.write]
-      · simp only [State.write, h30, ite_false]
-        exact hk r hr h30
-    · have e : BlockMix.B (BlockMix.inner s₀) = bytesAt s₀.mem (bP s₀) (128 * rr s₀) :=
-        bytesAt_congr fun i hi => by
-          have hi' : i < 128 * rr s₀ := hi
-          exact write_frame_bytes (R := BlockMix.bR s₀) hs.b (by have := r_lt hp; simp only; omega_arith)
-            (by simp only; omega_arith)
-      -- The output lies apart from the frame, whose bytes the pop loses.
-      show bytesAt mm (yP s₀) (128 * rr s₀) = blockMix (rr s₀) (bytesAt s₀.mem (bP s₀) (128 * rr s₀))
-      rw [← e]
-      exact (bytesAt_congr fun i hi => lost_byte (R := BlockMix.yR s₀) f hs.y.symm
-        (show i < rr s₀ * 128 by omega_using [hi])).trans hpost
-
 theorem blockMix_correct (s : State) (hs : Proof.Scrypt.blockMixAArch64.pre s) :
     ∃ t s', Exec isa Impl.Scrypt.AArch64.blockMix s t s' ∧ abiPreserved s s' ∧
       Proof.Scrypt.blockMixAArch64.post s s' := by
-  obtain ⟨t,s',he,h⟩ := correct (by decide +kernel) (BlockMix.pre_of hs).1 (BlockMix.pre_of hs).2
-  exact ⟨t,s',he,⟨h.1.1,h.1.2,Exec.preservedV he (by lit_decide)⟩,h.2⟩
+  obtain ⟨t, s', he, hk, hsp, hpost⟩ := correctMain (BlockMix.pre_of hs).1
+  refine ⟨t, s', he, ⟨fun r hr => ?_, hsp, Exec.preservedV he (by lit_decide)⟩, hpost⟩
+  by_cases h30 : r = .x30
+  · subst h30
+    refine Exec.gpr (fun i hi => ?_) he (.inl (by lit_decide))
+    have h : (instrs Impl.Scrypt.AArch64.blockMix).all (fun i => !clobbers i .x30) = true := by
+      rw [← Code.allInstrs_eq]; decide +kernel
+    simpa using List.all_eq_true.mp h i hi
+  · exact hk r hr h30
 
 theorem blockMix_ct : ConstantTime isa Proof.Scrypt.blockMixAArch64.pre
     Proof.Scrypt.blockMixAArch64.pub Impl.Scrypt.AArch64.blockMix := by

@@ -5,7 +5,8 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #224
 	ldr xzr, [sp]
 	add x9, sp, #0
@@ -366,6 +367,6 @@ vg_rsa_pkcs1_decrypt_precomputed_body_sha256_sha2:
 	cbnz x12, 27b
 	ldr x0, [sp, #192]
 	add sp, sp, #224
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -233,18 +233,4 @@ theorem result_ok {P : Nat} {s : State} (hml : (s.gpr .x7).toNat + 11 ≤ (s.gpr
     refine ⟨rfl, ?_⟩
     rw [hb, List.map_const', bytesAt_length]
 
-theorem popped_mem (r : Reg) (s : State) : (popped r s).mem = s.mem := rfl
-theorem popped_sp (r : Reg) (s : State) : (popped r s).sp = s.sp + 16 := rfl
-theorem popped_v (r : Reg) (s : State) : (popped r s).v = s.v := rfl
-theorem popped_gpr_self (r : Reg) (s : State) : (popped r s).gpr r = s.mem.readW s.sp 64 := by
-  show (s.write .x r (s.mem.read s.sp 8)).gpr r = _
-  rw [RegUpd.gpr_write_self, read8]; rfl
-theorem popped_gpr_ne {r x : Reg} (s : State) (h : x ≠ r) : (popped r s).gpr x = s.gpr x := by
-  show (s.write .x r (s.mem.read s.sp 8)).gpr x = _
-  rw [RegUpd.gpr_write_of_ne _ _ _ h]
-theorem freed_mem (n : Nat) (s : State) : (freed n s).mem = s.mem := rfl
-theorem freed_sp (n : Nat) (s : State) : (freed n s).sp = s.sp + BitVec.ofNat 64 n := rfl
-theorem freed_v (n : Nat) (s : State) : (freed n s).v = s.v := rfl
-theorem freed_gpr (n : Nat) (s : State) : (freed n s).gpr = s.gpr := rfl
-
 end VG.Proof.RsaPkcs1Enc.AArch64.Enc

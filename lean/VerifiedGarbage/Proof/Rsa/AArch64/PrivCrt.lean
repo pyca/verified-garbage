@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivImpl
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -41,7 +42,7 @@ namespace VG.Proof.Rsa.AArch64
 open VG VG.AArch64
 
 /-- The stack below the stack pointer the function uses: a frame of 16 bytes
-saving `x30` and one of 3232 bytes; its callees use none. -/
+that holds the frame record and one of 3232 bytes; its callees use none. -/
 def stackBytes : Nat := 3248
 
 theorem stackArgs_twelve (s : State) :
@@ -171,7 +172,7 @@ end
 The function's buffers and the `stackBytes` bytes of stack below the stack
 pointer, from `B` up (`Lay`): the inner frame (`FR`, from `B`: the stack
 arguments of the calls, the slots, `M` at `oM` and `n`'s values at `oPre`),
-then the frame holding our return address (`LR`, at `B + frameBytes`). Our
+then our frame record, which the code's permissions leave out. Our
 stack arguments are at `B + stackBytes` (`ARGS`). `Lay.Ok` is what the
 contract says of them; `Ctx` is what holds between the frames' pushes and
 pops.
@@ -230,9 +231,8 @@ abbrev SC : Region := ⟨L.scr, L.sl.toNat * 8⟩
 abbrev ARGS : Region := ⟨L.B + BitVec.ofNat 64 stackBytes, 96⟩
 /-- The stack used. -/
 abbrev STK : Region := ⟨L.B, stackBytes⟩
-/-- The frames: the inner one, and our return address. -/
+/-- The inner frame. -/
 abbrev FR : Region := ⟨L.B, frameBytes⟩
-abbrev LR : Region := ⟨L.B + BitVec.ofNat 64 frameBytes, 16⟩
 
 /-- `w = ⌈k / 8⌉`, and the bytes of `n`'s values. -/
 abbrev pw : Nat := 2 * ((L.k.toNat + 7) / 8)
@@ -346,7 +346,7 @@ section
 # `vg_rsa_private_checked` on AArch64: between the frames' pushes and pops
 
 `Ctx` is what holds there: the permissions, `sp = B`, the callee-saved
-registers, our return address in its frame, and that memory changed only in
+registers, and that memory changed only in
 `out`, `scratch` and the stack. `Slots` is the arguments the code keeps in
 the inner frame's slots. `entered` is the state the inner frame's body
 starts in.
@@ -374,11 +374,10 @@ registers on entry, `m₀` the memory. -/
 structure Ctx (L : Lay) (g : Reg → BitVec 64) (vv : VReg → BitVec 128) (m₀ : Mem) (t : State) :
     Prop where
   rd : t.rd = [L.N, L.E, L.IN, L.P, L.Q, L.DP, L.DQ, L.QI, L.ARGS] ++ L.X
-  wr : t.wr = [L.FR, L.LR, L.OUT, L.SC]
+  wr : t.wr = [L.FR, L.OUT, L.SC]
   sp : t.sp = L.B
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = g r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (vv r).extractLsb' 0 64
-  lr : t.mem.readW (L.B + BitVec.ofNat 64 frameBytes) 64 = g .x30
   frame : Frame [L.OUT, L.SC, L.STK] m₀ t.mem
 
 /-- The arguments kept in the inner frame's slots. -/
@@ -444,7 +443,7 @@ the vector registers. -/
 theorem regs (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp = t.sp) (hm : t'.mem = t.mem)
     (hv : t'.v = t.v) (hg : ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r) : Ctx L g vv m₀ t' :=
   ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, fun r hr hr' => (hg r hr hr').trans (hc.cs r hr hr'),
-    fun r hr => by rw [hv]; exact hc.vs r hr, by rw [hm]; exact hc.lr, by rw [hm]; exact hc.frame⟩
+    fun r hr => by rw [hv]; exact hc.vs r hr, by rw [hm]; exact hc.frame⟩
 
 /-- Code that also writes the inner frame. -/
 theorem store (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp = t.sp)
@@ -453,46 +452,29 @@ theorem store (hL : L.Ok) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp
   have hnB := hL.nB
   refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp,
     fun r hr hr' => (hg r hr hr').trans (hc.cs r hr hr'), fun r hr => by rw [hv]; exact hc.vs r hr,
-    ?_, hc.frame.trans (Frame.sub hf fun r hr => ?_)⟩
-  · have hlr : L.LR.Contains (L.B + BitVec.ofNat 64 frameBytes) (64 / 8) := by
-      simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; decide
-    rw [hf.readW (r := L.LR) hlr (fun R hR => by
-      simp only [List.mem_singleton] at hR; subst hR
-      exact Offset.disjoint_base _ (Nat.le_refl _) (by simp only [frameBytes]; omega_using [])) (by decide)]
-    exact hc.lr
-  · simp only [List.mem_singleton] at hr; subst hr
-    have := Offset.sub_base L.B (d := 0) (n := frameBytes) (k := stackBytes) (by decide)
-    exact ⟨L.STK, by simp, by simpa using this⟩
+    hc.frame.trans (Frame.sub hf fun r hr => ?_)⟩
+  simp only [List.mem_singleton] at hr; subst hr
+  have := Offset.sub_base L.B (d := 0) (n := frameBytes) (k := stackBytes) (by decide)
+  exact ⟨L.STK, by simp, by simpa using this⟩
 
 end Ctx
 
 /-! ## Entering the frames -/
 
 /-- The state in which the inner frame's body starts. -/
-def entered (s : State) : State := allocated frameBytes (pushed .x30 s)
+def entered (s : State) : State := allocated frameBytes (inner s)
 
 @[simp] theorem entered_rd (s : State) : (entered s).rd = s.rd := rfl
-@[simp] theorem entered_gpr (s : State) : (entered s).gpr = s.gpr := rfl
 @[simp] theorem entered_v (s : State) : (entered s).v = s.v := rfl
+@[simp] theorem entered_mem (s : State) : (entered s).mem = s.mem := rfl
 
 theorem entered_sp (s : State) : (entered s).sp = (lay s).B := by
-  show s.sp - 16 - BitVec.ofNat 64 frameBytes = s.sp - BitVec.ofNat 64 stackBytes
-  simp only [frameBytes, stackBytes]
-  bv_omega
+  show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 frameBytes = s.sp - BitVec.ofNat 64 stackBytes
+  rw [BitVec.sub_sub]; rfl
 
-theorem lr_slot (s : State) : s.sp - 16 = (lay s).B + BitVec.ofNat 64 frameBytes := by
-  show s.sp - 16 = s.sp - BitVec.ofNat 64 stackBytes + BitVec.ofNat 64 frameBytes
-  simp only [frameBytes, stackBytes]
-  bv_omega
-
-theorem entered_wr (s : State) : (entered s).wr = (lay s).FR :: (lay s).LR :: s.wr := by
-  show (⟨s.sp - 16 - BitVec.ofNat 64 frameBytes, frameBytes⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
-  rw [show s.sp - 16 - BitVec.ofNat 64 frameBytes = (lay s).B from entered_sp s, lr_slot]
-
-theorem entered_mem (s : State) :
-    (entered s).mem = s.mem.writeW ((lay s).B + BitVec.ofNat 64 frameBytes) (s.gpr .x30) := by
-  show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _
-  rw [lr_slot, write8]
+theorem entered_wr (s : State) : (entered s).wr = (lay s).FR :: s.wr := by
+  show (⟨(entered s).sp, frameBytes⟩ : Region) :: s.wr = _
+  rw [entered_sp]
 
 theorem arg_slot (s : State) (j : Nat) (hj : j < 12) :
     stackArgAddr s j = (lay s).B + BitVec.ofNat 64 (arg j) := by
@@ -504,13 +486,9 @@ theorem arg_slot (s : State) (j : Nat) (hj : j < 12) :
 theorem entered_ctx {s : State} (h : chkA.pre s) : Ctx (lay s) s.gpr s.v s.mem (entered s) := by
   have hL := lay_ok h
   have hnB := hL.nB
-  refine ⟨?_, ?_, entered_sp s, fun _ _ _ => rfl, fun _ _ => rfl, ?_, ?_⟩
+  refine ⟨?_, ?_, entered_sp s, fun _ hr _ => inner_preserved hr, fun _ _ => rfl, Frame.refl _ _⟩
   · simp only [entered_rd]; rw [h.2.2.1, ← lay_args]; rfl
   · rw [entered_wr, h.2.2.2.1]; rfl
-  · rw [entered_mem]; exact Mem.readW_writeW_self64 _ _ _
-  · rw [entered_mem]
-    exact Frame.writeW (Frame.refl _ _) (r := (lay s).STK) (by simp) _
-      (Offset.contains_base _ (by simp only [frameBytes, stackBytes]; omega_using []) (by decide))
 
 /-- The layout of a call from `s` that may also read `X`. -/
 def layW (s : State) (X : List Region) : Lay := { lay s with X := X }
@@ -523,17 +501,13 @@ theorem entered_ctxW {s : State} {R₀ X : List Region} (h : chkA.pre (s.withReg
     (hX : s.rd = R₀ ++ X) : Ctx (layW s X) s.gpr s.v s.mem (entered s) := by
   have hL := lay_ok h
   have hnB := hL.nB
-  refine ⟨?_, ?_, entered_sp s, fun _ _ _ => rfl, fun _ _ => rfl, ?_, ?_⟩
+  refine ⟨?_, ?_, entered_sp s, fun _ hr _ => inner_preserved hr, fun _ _ => rfl, Frame.refl _ _⟩
   · simp only [entered_rd]
     rw [hX, show R₀ = (s.withRegions R₀ s.wr).rd from rfl, h.2.2.1,
       show stackArgAddr (s.withRegions R₀ s.wr) 0 = (layW s X).B + BitVec.ofNat 64 stackBytes from
         (lay_args s).symm]
     rfl
   · rw [entered_wr, show s.wr = (s.withRegions R₀ s.wr).wr from rfl, h.2.2.2.1]; rfl
-  · rw [entered_mem]; exact Mem.readW_writeW_self64 _ _ _
-  · rw [entered_mem]
-    exact Frame.writeW (Frame.refl _ _) (r := (lay s).STK) (by simp only [List.mem_cons]; right; right; left; rfl) _
-      (Offset.contains_base _ (by simp only [frameBytes, stackBytes]; omega_using []) (by decide))
 
 /-- The stack arguments on entry, at their place above the frames. -/
 theorem arg_m₀ {s : State} (j : Nat) (hj : j < 12) :
@@ -615,23 +589,16 @@ theorem InW.sub {L : Lay} (hL : L.Ok) {r : Region} (h : InW L r) :
   · refine ⟨L.STK, by simp, fun a ha => ?_⟩
     exact Offset.sub_base L.B (d := oM) (n := frameBytes - oM) (k := stackBytes) (by decide) a (h.sub a ha)
 
-/-- A region a callee may write misses the slots and our return address. -/
+/-- A region a callee may write misses the slots. -/
 theorem InW.disj {L : Lay} (hL : L.Ok) {r : Region} (h : InW L r) :
-    Region.Disjoint ⟨L.B + BitVec.ofNat 64 oOut, 48⟩ r ∧ Region.Disjoint L.LR r := by
+    Region.Disjoint ⟨L.B + BitVec.ofNat 64 oOut, 48⟩ r := by
   have hnB := hL.nB
+  have hs : Region.Sub ⟨L.B + BitVec.ofNat 64 oOut, 48⟩ L.STK := Offset.sub_base _ (by decide)
   rcases h with h | h | h
-  · have hs : Region.Sub ⟨L.B + BitVec.ofNat 64 oOut, 48⟩ L.STK :=
-      Offset.sub_base _ (by decide)
-    have hs' : Region.Sub L.LR L.STK := Offset.sub_base _ (by decide)
-    exact ⟨(hL.ko.sub_left hs).sub_right h.sub, (hL.ko.sub_left hs').sub_right h.sub⟩
-  · have hs : Region.Sub ⟨L.B + BitVec.ofNat 64 oOut, 48⟩ L.STK :=
-      Offset.sub_base _ (by decide)
-    have hs' : Region.Sub L.LR L.STK := Offset.sub_base _ (by decide)
-    exact ⟨(hL.ksc.sub_left hs).sub_right h.sub, (hL.ksc.sub_left hs').sub_right h.sub⟩
-  · exact ⟨(Offset.disjoint L.B (d := oOut) (n := 48) (e := oM) (k := frameBytes - oM) (by decide)
-        (by simp only [oOut]; omega_using []) (by simp only [oM, frameBytes]; omega_using [])).sub_right h.sub,
-      (Offset.disjoint L.B (d := frameBytes) (n := 16) (e := oM) (k := frameBytes - oM) (by decide)
-        (by simp only [frameBytes]; omega_using []) (by simp only [oM, frameBytes]; omega_using [])).sub_right h.sub⟩
+  · exact (hL.ko.sub_left hs).sub_right h.sub
+  · exact (hL.ksc.sub_left hs).sub_right h.sub
+  · exact (Offset.disjoint L.B (d := oOut) (n := 48) (e := oM) (k := frameBytes - oM) (by decide)
+      (by simp only [oOut]; omega_using []) (by simp only [oM, frameBytes]; omega_using [])).sub_right h.sub
 
 theorem covers {L : Lay} {g : Reg → BitVec 64} {vv : VReg → BitVec 128} {m₀ : Mem} {t : State}
     (hc : Ctx L g vv m₀ t) {rd wr : List Region}
@@ -671,12 +638,8 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {vv : VReg → Bit
   have hnB := hL.nB
   refine hQ s' ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp,
     fun r hr hr' => (hcs r hr hr').trans (hc.cs r hr hr'), fun r hr => (hvs r hr).trans (hc.vs r hr),
-    ?_, hc.frame.trans (Frame.sub hf fun r hr => (hwsub r hr).sub hL)⟩
-    (hs.frame hf (fun R hR => ((hwsub R hR).disj hL).1) (by omega_using [hnB])) hf hpost
-  have hlr : L.LR.Contains (L.B + BitVec.ofNat 64 frameBytes) (64 / 8) := by
-    simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; decide
-  rw [hf.readW hlr (fun R hR => ((hwsub R hR).disj hL).2) (by decide)]
-  exact hc.lr
+    hc.frame.trans (Frame.sub hf fun r hr => (hwsub r hr).sub hL)⟩
+    (hs.frame hf (fun R hR => (hwsub R hR).disj hL) (by omega_using [hnB])) hf hpost
 
 end VG.Proof.Rsa.AArch64
 

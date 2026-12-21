@@ -5,7 +5,8 @@
 // gives.
 
 vg_rsa_oaep_decrypt_precomputed:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	add x9, sp, #0
@@ -484,7 +485,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	and x0, x10, x12
 21:
 	add sp, sp, #272
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -508,7 +509,8 @@ vg_rsa_oaep_decrypt_precomputed:
 	.p2align 6
 
 vg_rsa_oaep_encrypt_precomputed:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	add x9, sp, #0
@@ -876,7 +878,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	movz x0, #0, lsl #0
 21:
 	add sp, sp, #272
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0

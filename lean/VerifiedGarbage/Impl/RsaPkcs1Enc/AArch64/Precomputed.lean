@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.AArch64.Encrypt
 
 /-!
@@ -30,6 +31,6 @@ def body (pubName : String) (pub : Prog isa) : Prog isa :=
 /-- `vg_rsa_pkcs1_encrypt_precomputed`, calling a precomputed public
 operation (`pub`) by its name. -/
 def code (pubName : String) (pub : Prog isa) : Prog isa :=
-  .frame (.push .x30) (.frame (.alloc frameBytes) (body pubName pub) (.free frameBytes)) (.pop .x30)
+  Frame.AArch64.framed (.frame (.alloc frameBytes) (body pubName pub) (.free frameBytes))
 
 end VG.Impl.RsaPkcs1Enc.AArch64.Precomputed

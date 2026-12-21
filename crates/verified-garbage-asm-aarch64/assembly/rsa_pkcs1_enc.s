@@ -5,7 +5,8 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_sha2:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	add x9, sp, #0
@@ -121,7 +122,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_sha2:
 	cbnz x13, 24b
 	ldr x0, [sp, #224]
 	add sp, sp, #272
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -144,7 +145,8 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_sha2:
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #272
 	ldr xzr, [sp]
 	add x9, sp, #0
@@ -260,7 +262,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	cbnz x13, 24b
 	ldr x0, [sp, #224]
 	add sp, sp, #272
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
@@ -283,7 +285,8 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	.p2align 6
 
 vg_rsa_pkcs1_encrypt_random:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #1088
 	ldr xzr, [sp]
 	ldr x9, [sp, #1104]
@@ -378,7 +381,7 @@ vg_rsa_pkcs1_encrypt_random:
 	cbnz x12, 28b
 25:
 	add sp, sp, #1088
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	add x9, x30, #0
 	bl {vg_clear_regs}
 	add x30, x9, #0
