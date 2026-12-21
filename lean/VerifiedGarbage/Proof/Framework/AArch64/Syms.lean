@@ -132,7 +132,33 @@ theorem usesFp_of_noDit {c : Prog isa} (h : c.all (fun i => !i.writesDit) = true
     · exact ihb h.1.2 hi
     · exact ihn h.2 hi
 
-theorem exec_dit {i : Instr} {s s' : State} (hi : i.writesDit = false) (h : exec i s = some s') :
+/-- Whether `i` writes PSTATE.DIT, and no more (`Instr.writesDit`). -/
+def Instr.setsDit : Instr → Bool
+  | .msrDitImm _ => true
+  | _ => false
+
+theorem Instr.setsDit_of_writesDit {i : Instr} (h : i.writesDit = false) : i.setsDit = false := by
+  cases i <;> first | exact h | rfl
+
+/-- Code that never writes PSTATE.DIT, nor uses the frame pointer, does not do the former. -/
+theorem noSet_of_noDit {c : Prog isa} (h : c.all (fun i => !i.writesDit) = true) :
+    c.all (fun i => !i.setsDit) = true := by
+  have one {i : Instr} (h : (!i.writesDit) = true) : (!i.setsDit) = true := by
+    rw [Bool.not_eq_true'] at h ⊢; exact Instr.setsDit_of_writesDit h
+  induction c with
+  | block is => exact List.all_eq_true.mpr fun i hi => one (List.all_eq_true.mp h i hi)
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    simp only [Code.all, Bool.and_eq_true] at h ⊢
+    exact ⟨iha h.1, ihb h.2⟩
+  | loop b _ ih | call _ b ih => exact ih h
+  | frame _ b _ ih =>
+    simp only [Code.all, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨one h.1.1, ih h.1.2⟩, one h.2⟩
+  | icall _ _ b n ihb ihn =>
+    simp only [Code.all, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨one h.1.1, ihb h.1.2⟩, ihn h.2⟩
+
+theorem exec_dit {i : Instr} {s s' : State} (hi : i.setsDit = false) (h : exec i s = some s') :
     s'.dit = s.dit := by
   cases i
   case msrDitImm => cases hi
@@ -157,7 +183,7 @@ theorem pop_dit {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s
   cases j <;> simp only [pop] at h <;> (repeat' split at h) <;> simp_all <;> (subst h; rfl)
 
 theorem execBlock_dit : ∀ {is : List Instr} {s s' : State} {t : List Leak},
-    (∀ i ∈ is, i.writesDit = false) → execBlock isa is s = some (s', t) → s'.dit = s.dit
+    (∀ i ∈ is, i.setsDit = false) → execBlock isa is s = some (s', t) → s'.dit = s.dit
   | [], _, _, _, _, h => by simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]
   | i :: is, s, s', t, hw, h => by
     simp only [execBlock] at h
@@ -169,8 +195,8 @@ theorem execBlock_dit : ∀ {is : List Instr} {s s' : State} {t : List Leak},
       exact (execBlock_dit (fun j hj => hw j (List.mem_cons_of_mem _ hj)) h₂).trans
         (exec_dit (hw i (List.mem_cons_self ..)) e)
 
-/-- Code that never writes PSTATE.DIT keeps it. -/
-theorem Exec.dit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) {s s' : State} {t : List Leak}
+/-- Code without `msr DIT` keeps PSTATE.DIT. -/
+theorem Exec.dit_of_noSet {c : Prog isa} (hc : c.all (fun i => !i.setsDit) = true) {s s' : State} {t : List Leak}
     (h : Exec isa c s t s') : s'.dit = s.dit := by
   induction h with
   | icall _ e₁ _ e₂ ih =>
@@ -197,6 +223,11 @@ theorem Exec.dit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) {s s
   | frame e₁ _ e₂ ih =>
     simp only [Code.all, Bool.and_eq_true] at hc
     exact (pop_dit e₂).trans ((ih hc.1.2).trans (push_dit e₁))
+
+/-- Code that never writes PSTATE.DIT keeps it. -/
+theorem Exec.dit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) {s s' : State} {t : List Leak}
+    (h : Exec isa c s t s') : s'.dit = s.dit :=
+  Exec.dit_of_noSet (noSet_of_noDit hc) h
 
 /-- `Q`, from `Q` given the entry's PSTATE.DIT, for code that never writes it. -/
 theorem WP.of_dit {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) {s : State} {Q : State → Prop}

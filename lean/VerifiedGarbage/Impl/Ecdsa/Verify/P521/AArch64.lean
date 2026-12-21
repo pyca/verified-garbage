@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Neon
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
@@ -45,6 +46,9 @@ def verifyHashP521Neon : Prog isa :=
       .v29, .v30, .v31],
      [.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]⟩
     (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521Neon)
+
+/-- `verifyHashP521` as Go's: with a frame of Go's in the functions it calls that call others. -/
+def verifyHashP521.go : Prog isa := Frame.AArch64.recordCalls 3 verifyHashP521 (go := true)
 
 end Fn
 

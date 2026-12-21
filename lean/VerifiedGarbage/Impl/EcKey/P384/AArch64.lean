@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64.Decompress
 public import VerifiedGarbage.Impl.Scrub.AArch64
@@ -39,6 +40,11 @@ def publicKeyP384 : Prog VG.AArch64.isa :=
      [.v0, .v1, .v2, .v3, .v4, .v5, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v24, .v27, .v29, .v30, .v31],
      []⟩
     EcKey.AArch64.publicKeyP384
+
+/-- `publicKeyP384` as Go's: in a frame of Go's, with one too in the functions it calls that call
+others. -/
+def publicKeyP384.go : Prog VG.AArch64.isa :=
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP384 (go := true))
 
 /-- `vg_ec_p384_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/

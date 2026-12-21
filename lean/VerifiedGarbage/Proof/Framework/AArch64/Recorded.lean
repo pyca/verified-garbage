@@ -724,19 +724,20 @@ theorem call_src {τ σ₁ : State} {p g : BitVec 64} {α : Ghost} {W U : Nat �
 /-! ## Code with frame records in the functions it calls -/
 
 /-- `c'` is `c`, but some of the functions called, that use neither the stack
-nor the frame pointer (`plain`), save a frame record. -/
-inductive Recs : Prog isa → Prog isa → Prop
-  | block (is) : Recs (.block is) (.block is)
-  | seq {a a' b b'} : Recs a a' → Recs b b' → Recs (.seq a b) (.seq a' b')
-  | ite {c t t' e e'} : Recs t t' → Recs e e' → Recs (.ite c t e) (.ite c t' e')
-  | loop {b b' c} : Recs b b' → Recs (.loop b c) (.loop b' c)
-  | call {n b b'} : Recs b b' → Recs (.call n b) (.call n b')
-  | callRec {n b b'} : plain b = true → Recs b b' → Recs (.call n b) (.call n (framed b'))
-  | frame {i b b' j} : Recs b b' → Recs (.frame i b j) (.frame i b' j)
-  | icall {i n b b' x x'} : Recs b b' → Recs x x' → Recs (.icall i n b x) (.icall i n b' x')
-  | icallRec {i n b b' x x'} : plain b = true → Recs b b' → Recs x x' → Recs (.icall i n b x) (.icall i n (framed b') x')
+nor the frame pointer (`plain`), save a frame record, in a frame of Go's with
+`go`. -/
+inductive Recs (go : Bool) : Prog isa → Prog isa → Prop
+  | block (is) : Recs go (.block is) (.block is)
+  | seq {a a' b b'} : Recs go a a' → Recs go b b' → Recs go (.seq a b) (.seq a' b')
+  | ite {c t t' e e'} : Recs go t t' → Recs go e e' → Recs go (.ite c t e) (.ite c t' e')
+  | loop {b b' c} : Recs go b b' → Recs go (.loop b c) (.loop b' c)
+  | call {n b b'} : Recs go b b' → Recs go (.call n b) (.call n b')
+  | callRec {n b b'} : plain b = true → Recs go b b' → Recs go (.call n b) (.call n (framedAs go b'))
+  | frame {i b b' j} : Recs go b b' → Recs go (.frame i b j) (.frame i b' j)
+  | icall {i n b b' x x'} : Recs go b b' → Recs go x x' → Recs go (.icall i n b x) (.icall i n b' x')
+  | icallRec {i n b b' x x'} : plain b = true → Recs go b b' → Recs go x x' → Recs go (.icall i n b x) (.icall i n (framedAs go b') x')
 
-theorem Recs.refl : ∀ c, Recs c c
+theorem Recs.refl {go : Bool} : ∀ c, Recs go c c
   | .block _ => .block _
   | .seq a b => .seq (refl a) (refl b)
   | .ite _ t e => .ite (refl t) (refl e)
@@ -744,6 +745,23 @@ theorem Recs.refl : ∀ c, Recs c c
   | .frame _ b _ => .frame (refl b)
   | .call _ b => .call (refl b)
   | .icall _ _ b nx => .icall (refl b) (refl nx)
+
+/-- Code whose functions called have only frames of Go's has only those. -/
+theorem Recs.tight {c c' : Prog isa} (h : Recs true c c') : plain c = true → VG.AArch64.tight c' = true := by
+  induction h with
+  | block => exact fun _ => rfl
+  | seq _ _ ih₁ ih₂ =>
+    intro hp
+    simp only [plain, Bool.and_eq_true] at hp
+    simp only [VG.AArch64.tight, ih₁ hp.1, ih₂ hp.2, Bool.and_self]
+  | ite _ _ ih₁ ih₂ =>
+    intro hp
+    simp only [plain, Bool.and_eq_true] at hp
+    simp only [VG.AArch64.tight, ih₁ hp.1.2, ih₂ hp.2, Bool.and_self]
+  | loop _ ih => exact fun hp => ih (Bool.and_eq_true_iff.mp hp).2
+  | call _ ih => exact fun hp => ih hp
+  | callRec => exact fun _ => rfl
+  | frame | icall | icallRec => exact fun hp => by cases hp
 
 theorem Exec.fpIdle {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa c s t s') :
     FpIdle c → s'.gpr .x29 = s.gpr .x29 := by
@@ -790,24 +808,104 @@ def recordBytes (a f r : BitVec 64) (W : Nat → BitVec 64) : Mem :=
 def overRecord (β : Ghost) (a f r : BitVec 64) (W : Nat → BitVec 64) : Ghost := fun x =>
   if (Region.mk a 16).Contains x 1 then some ((β x).getD (recordBytes a f r W x)) else β x
 
-theorem recordBytes_eq {s : State} {a : Addr} (ha : s.sp - BitVec.ofNat 64 16 = a) (W : Nat → BitVec 64) {x : Addr}
-    (hx : (Region.mk a 16).Contains x 1) :
-    lose (withRecord s) (s.sp - BitVec.ofNat 64 16) 16 W x = recordBytes a (s.gpr .x29) (s.gpr .x30) W x := by
+theorem recordBytes_eq {go : Bool} {s : State} {a : Addr} (ha : s.sp - BitVec.ofNat 64 (recOff go) = a)
+    (W : Nat → BitVec 64) {x : Addr} (hx : (Region.mk a 16).Contains x 1) :
+    lose (withRecordAs go s) (s.sp - BitVec.ofNat 64 (recOff go)) 16 W x = recordBytes a (s.gpr .x29) (s.gpr .x30) W x := by
   subst ha
-  have hx' : (x - (s.sp - BitVec.ofNat 64 16)).toNat < 16 := hx
-  have : withRecord s x = (Mem.write (fun _ => 0) (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x29)).write
-      (s.sp - BitVec.ofNat 64 16 + 8) 8 (s.gpr .x30) x := by
-    simp only [withRecord, Mem.write]
-    by_cases h₁ : (x - (s.sp - BitVec.ofNat 64 16 + 8)).toNat < 8
+  have hx' : (x - (s.sp - BitVec.ofNat 64 (recOff go))).toNat < 16 := hx
+  have : withRecordAs go s x = (Mem.write (fun _ => 0) (s.sp - BitVec.ofNat 64 (recOff go)) 8 (s.gpr .x29)).write
+      (s.sp - BitVec.ofNat 64 (recOff go) + 8) 8 (s.gpr .x30) x := by
+    simp only [withRecordAs, Mem.write]
+    by_cases h₁ : (x - (s.sp - BitVec.ofNat 64 (recOff go) + 8)).toNat < 8
     · simp only [h₁, ite_true]
-    · have h₂ : (x - (s.sp - BitVec.ofNat 64 16)).toNat < 8 := by bv_omega
+    · have h₂ : (x - (s.sp - BitVec.ofNat 64 (recOff go))).toNat < 8 := by bv_omega
       simp only [h₁, h₂, ite_true, ite_false]
   simp only [recordBytes, lose, this]
 
+/-- How many units of 16 bytes `framedAs` takes. -/
+def recUnits : Bool → Nat
+  | false => 1
+  | true => 2
+
+theorem depth_framedAs (go : Bool) (c : Prog isa) : (framedAs go c).aarch64Depth = c.aarch64Depth + recUnits go := by
+  cases go
+  · rw [framedAs, framed, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Nat.zero_max]; rfl
+  · rw [framedAs, goFramed, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Nat.zero_max]; rfl
+
+/-- `b` run as `b'` in a frame that holds a frame record, if `b` is `plain`,
+from a state whose link register is `r`, which `b` returns with. -/
+theorem Sim.wrap {go : Bool} {b b' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim b b' σ₀ t) (hp : plain b = true)
+    (ht : go = true → tight b' = true) {lo : Nat} {a : Addr}
+    (hlo : lo + 16 * (framedAs go b').aarch64Depth ≤ a.toNat) (ha : a.toNat ≤ σ₀.sp.toNat) :
+    ∃ t' k, ∀ (f g r : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), Supp lo σ₀.sp β →
+      ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ', τ.sp = a → τ.gpr .x29 = f → τ.gpr .x30 = r → τ.unknowns = W → Clr lo σ₀.sp τ →
+        (∀ n ∈ inames b, σ₀.syms n = τ.syms n) → Exec isa b (τ.src σ₀.sp g α U) t σ' → σ'.gpr .x30 = r →
+        ∃ τ', Exec isa (framedAs go b') τ t' τ' ∧ σ' = τ'.src σ₀.sp g β V ∧ τ'.unknowns = (fun m => W (m + k)) ∧
+          τ'.gpr .x29 = f ∧ τ'.gpr .x30 = r := by
+  have h30 : ∀ (s : State) p g α U, (s.src p g α U).gpr .x30 = s.gpr .x30 := fun s p g α U => by
+    simp only [State.src, State.tw, State.gh, reduceCtorEq, ite_false]
+  rw [depth_framedAs] at hlo
+  have hu : recOff go ≤ 16 * recUnits go ∧ 16 ≤ recOff go := by cases go <;> decide
+  have hoff : recOff go ≤ a.toNat := by omega_using [hlo, hu]
+  have ha' : (a - BitVec.ofNat 64 16).toNat = a.toNat - 16 := toNat_sub_ofNat' (by omega_using [hoff, hu])
+  have hb : (a - BitVec.ofNat 64 (recOff go)).toNat = a.toNat - recOff go := toNat_sub_ofNat' hoff
+  have hsz := a.isLt
+  obtain ⟨t', k, h⟩ := h lo (a - BitVec.ofNat 64 16) (by
+    rw [ha']; have : 1 ≤ recUnits go := by cases go <;> decide
+    omega_using [hlo, this]) (by rw [ha']; omega_using [ha]) (.inl hp)
+  refine ⟨openLeak go a ++ t' ++ closeLeak go a, k + recShift go, fun f g r W V β hβ => ?_⟩
+  have hrec : ∀ x, (Region.mk (a - BitVec.ofNat 64 (recOff go)) 16).Contains x 1 → lo ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat := fun x hx => by
+    have hx : (x - (a - BitVec.ofNat 64 (recOff go))).toNat < 16 := hx
+    have : x.toNat < a.toNat ∧ a.toNat - recOff go ≤ x.toNat := by
+      rw [← hb]; bv_omega
+    omega_using [this, ha, hlo, hu]
+  obtain ⟨U, α, hα, h⟩ := h (a - BitVec.ofNat 64 (recOff go)) g W V
+    (overRecord β (a - BitVec.ofNat 64 (recOff go)) f r (fun m => W (m + k))) (.inl hp) fun x hx => by
+      by_cases hr : (Region.mk (a - BitVec.ofNat 64 (recOff go)) 16).Contains x 1
+      · exact hrec x hr
+      · simp only [overRecord, hr, ite_false] at hx; exact hβ x hx
+  refine ⟨U, α, hα, fun τ σ' h₁ h₂ hx₀ h₃ h₄ h₅ he hx => ?_⟩
+  have hin : (innerAs go τ).src σ₀.sp g α U = τ.src σ₀.sp g α U := by
+    refine eq_src rfl (by simp only [State.src, State.tw, State.gh, ite_true]) rfl rfl (fun r hr => ?_) rfl
+    simp only [State.src, State.tw, State.gh, innerAs, hr, ite_false]
+  rw [← hin] at he
+  obtain ⟨u, e, rfl, h₆, h₇⟩ := h (innerAs go τ) σ' (by show _ - _ = _; rw [h₁]) (by simp only [innerAs, ite_true]; rw [h₁]) h₃
+    (h₄.congr rfl rfl) h₅ he
+  have hdis : ∀ r ∈ τ.rd ++ τ.wr, (recordAs go τ).Disjoint r := fun r hr x hx hx' =>
+    h₄ r hr x hx' (hrec x (by rw [← h₁]; exact hx))
+  obtain ⟨m, e₂, hmem⟩ := framedAs_run ht (by
+    rw [h₁]; cases go
+    · exact .inr ⟨rfl, hoff⟩
+    · refine .inl ?_
+      have : recUnits true = 2 := rfl
+      omega_using [hlo, this]) hdis e
+  obtain ⟨r₁, r₂, r₃⟩ := Exec.rdwr e
+  have hx' : u.gpr .x30 = r := by rw [h30] at hx; exact hx
+  rw [h₁] at e₂
+  refine ⟨_, e₂, ?_, ?_, ?_, ?_⟩
+  · refine eq_src rfl (by simp only [State.src, State.tw, State.gh, ite_true]) rfl (funext fun x => ?_) (fun r hr => ?_) ?_
+    · show ov _ u.mem x = ov β m x
+      by_cases hr : (Region.mk (a - BitVec.ofNat 64 (recOff go)) 16).Contains x 1
+      · have hr' : (recordAs go τ).Contains x 1 := by simp only [recordAs, h₁]; exact hr
+        simp only [ov, overRecord, hr, ite_true, Option.getD_some]
+        rw [hmem, ite_eq_left hr', recordBytes_eq (by rw [h₁]) _ hr, h₂, hx₀, h₆]
+      · have hr' : ¬ (recordAs go τ).Contains x 1 := by simp only [recordAs, h₁]; exact hr
+        simp only [ov, overRecord, hr, ite_false]
+        rw [hmem, ite_eq_right hr']
+    · simp only [State.src, State.tw, State.gh, framedEndAs, hr, ite_false]
+      by_cases hq : r = .x30
+      · rw [ite_eq_left hq, hq, hx', hx₀]
+      · rw [ite_eq_right hq]
+    · simp only [State.src, State.tw, State.gh, framedEndAs, r₁, r₂]; rfl
+  · funext m; show u.unknowns (m + recShift go) = _; rw [h₆]; exact congrArg W (by omega_using [])
+  · simp only [framedEndAs, reduceCtorEq, ite_false, ite_true]; exact h₂
+  · simp only [framedEndAs, ite_true]; exact hx₀
+
 /-- A function called, `b`, which `c'` calls as `b'` or, if it is `plain`, as
-`framed b'`. -/
-theorem Sim.fn {b b' b'' : Prog isa} {σ₀ σ₁₀ : State} {t : List Leak} (h : Sim b b' σ₁₀ t) (hsp : σ₁₀.sp = σ₀.sp)
-    (hsy : σ₁₀.syms = σ₀.syms) (hb : b'' = b' ∨ (plain b = true ∧ b'' = framed b')) {lo : Nat} {a : Addr}
+`framedAs go b'`. -/
+theorem Sim.fn {go : Bool} {b b' b'' : Prog isa} {σ₀ σ₁₀ : State} {t : List Leak} (h : Sim b b' σ₁₀ t) (hsp : σ₁₀.sp = σ₀.sp)
+    (hsy : σ₁₀.syms = σ₀.syms) (hb : b'' = b' ∨ (plain b = true ∧ b'' = framedAs go b'))
+    (hti : go = true → plain b = true → tight b' = true) {lo : Nat} {a : Addr}
     (hlo : lo + 16 * b''.aarch64Depth ≤ a.toNat) (ha : a.toNat ≤ σ₀.sp.toNat) (hm : plain b = true ∨ a = σ₀.sp) :
     ∃ t' k, ∀ (f g : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost), (plain b = true ∨ f = g) → Supp lo σ₀.sp β →
       ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ₁ σ₂ σ', τ.sp = a → τ.gpr .x29 = f → τ.unknowns = W → Clr lo σ₀.sp τ →
@@ -830,62 +928,17 @@ theorem Sim.fn {b b' b'' : Prog isa} {σ₀ σ₁₀ : State} {t : List Leak} (h
     cases hr
     rw [h30, h30] at hx
     exact ⟨τ₁, τ', τ', c₁, e, ite_eq_left hx, rfl, h₆.trans (funext fun m => by rw [Nat.add_assoc]), h₇⟩
-  · have hd : (framed b').aarch64Depth = b'.aarch64Depth + 1 := rfl
-    rw [hd] at hlo
-    have h16 : 16 ≤ a.toNat := by omega_using [hlo]
-    have ha' : (a - BitVec.ofNat 64 16).toNat = a.toNat - 16 := toNat_sub_ofNat' h16
-    obtain ⟨t', k, h⟩ := h lo (a - BitVec.ofNat 64 16) (by rw [ha']; omega_using [hlo]) (by rw [ha', hsp]; omega_using [ha]) (.inl hp)
-    refine ⟨((addrs (.pushPair .x29 .x30 16) { σ₀ with sp := a }).map .addr ++ t' ++
-      (addrs (.popPair .x29 .x30 16) { σ₀ with sp := a - BitVec.ofNat 64 16 }).map .addr), k + 8, fun f g W V β _ hβ => ?_⟩
-    rw [hsp, hsy] at h
-    have hrec : ∀ x, (Region.mk (a - BitVec.ofNat 64 16) 16).Contains x 1 → lo ≤ x.toNat ∧ x.toNat < σ₀.sp.toNat := fun x hx => by
-      simp only [Region.Contains] at hx
-      have := a.isLt
-      bv_omega
-    obtain ⟨U, α, hα, h⟩ := h (a - BitVec.ofNat 64 16) g (fun n => W (n + 4)) V
-      (overRecord β (a - BitVec.ofNat 64 16) f (W 0) (fun m => W (m + k + 4))) (.inl hp) fun x hx => by
-        by_cases hr : (Region.mk (a - BitVec.ofNat 64 16) 16).Contains x 1
-        · exact hrec x hr
-        · simp only [overRecord, hr, ite_false] at hx; exact hβ x hx
-    refine ⟨preCall W U, α, hα, fun τ σ₁ σ₂ σ' h₁ h₂ h₃ h₄ h₅ hc he hr => ?_⟩
+  · obtain ⟨t', k, h⟩ := h.wrap hp (fun hg => hti hg hp) hlo (hsp ▸ ha)
+    refine ⟨t', k + 4, fun f g W V β _ hβ => ?_⟩
+    obtain ⟨U, α, hα, h⟩ := h f g (W 0) (fun n => W (n + 4)) V β (hsp ▸ hβ)
+    refine ⟨preCall W U, α, hsp ▸ hα, fun τ σ₁ σ₂ σ' h₁ h₂ h₃ h₄ h₅ hc he hr => ?_⟩
     obtain ⟨τ₁, c₁, rfl, c₃, c₄, c₅, c₆, c₇, c₈, c₉⟩ := call_src h₃ hc
-    have hs₁ : τ₁.sp = a := c₄.trans h₁
-    have hin : (inner τ₁).src σ₀.sp g α U = τ₁.src σ₀.sp g α U := by
-      refine eq_src rfl (by simp only [State.src, State.tw, State.gh, ite_true]) rfl rfl (fun r hr => ?_) rfl
-      simp only [State.src, State.tw, State.gh, inner, hr, ite_false]
-    rw [← hin] at he
-    obtain ⟨u, e, rfl, h₆, h₇⟩ := h (inner τ₁) σ₂ (by show _ - _ = _; rw [hs₁]) (by simp only [inner, ite_true]; rw [hs₁]) c₃
-      ((h₄.congr c₇ c₈).congr rfl rfl) (fun n hn => (h₅ n hn).trans (congrFun c₉ n).symm) he
-    have hdis : ∀ r ∈ τ₁.rd ++ τ₁.wr, (record τ₁).Disjoint r := fun r hr x hx hx' =>
-      (h₄.congr c₇ c₈) r hr x hx' (hrec x (by rw [← hs₁]; exact hx))
-    obtain ⟨m, e₂, hmem⟩ := framed_run (by rw [hs₁]; exact h16) hdis e
+    rw [hsp, hsy] at h
     obtain ⟨hx, hr⟩ := Option.ite_none_right_eq_some.mp hr
     cases hr
-    have hx' : u.gpr .x30 = τ₁.gpr .x30 := by rw [h30, h30] at hx; exact hx
-    obtain ⟨r₁, r₂, r₃⟩ := Exec.rdwr e
-    have ht₁ : addrs (.pushPair .x29 .x30 16) τ₁ = addrs (.pushPair .x29 .x30 16) { σ₀ with sp := a } := by
-      simp only [addrs, hs₁]
-    have ht₂ : addrs (.popPair .x29 .x30 16) u = addrs (.popPair .x29 .x30 16) { σ₀ with sp := a - BitVec.ofNat 64 16 } := by
-      have : u.sp = a - BitVec.ofNat 64 16 := r₃.trans (by show _ - _ = _; rw [hs₁])
-      simp only [addrs, this]
-    rw [ht₁, ht₂] at e₂
-    refine ⟨τ₁, _, _, c₁, e₂, ite_eq_left rfl, ?_, ?_, ?_⟩
-    · refine eq_src rfl (by simp only [State.src, State.tw, State.gh, ite_true]) rfl (funext fun x => ?_) (fun r hr => ?_) ?_
-      · show ov _ u.mem x = ov β m x
-        by_cases hr : (Region.mk (a - BitVec.ofNat 64 16) 16).Contains x 1
-        · have hr' : (record τ₁).Contains x 1 := by simp only [record, hs₁]; exact hr
-          simp only [ov, overRecord, hr, ite_true, Option.getD_some]
-          rw [hmem, ite_eq_left hr', recordBytes_eq (by rw [hs₁]) _ hr, c₅, h₂, c₆, h₆]
-        · have hr' : ¬ (record τ₁).Contains x 1 := by simp only [record, hs₁]; exact hr
-          simp only [ov, overRecord, hr, ite_false]
-          rw [hmem, ite_eq_right hr']
-      · simp only [State.src, State.tw, State.gh, framedEnd, hr, ite_false]
-        by_cases hq : r = .x30
-        · rw [ite_eq_left hq, hq, hx']
-        · rw [ite_eq_right hq]
-      · simp only [State.src, State.tw, State.gh, framedEnd, r₁, r₂]; rfl
-    · funext m; show u.unknowns (m + 4) = _; rw [h₆]; exact congrArg W (by omega_using [])
-    · simp only [framedEnd, reduceCtorEq, ite_false, ite_true]; exact c₅.trans h₂
+    rw [h30, c₆] at hx
+    obtain ⟨τ', e, rfl, h₆, h₇, h₈⟩ := h τ₁ σ₂ (c₄.trans h₁) (c₅.trans h₂) c₆ c₃ (h₄.congr c₇ c₈) (by rw [c₉]; exact h₅) he hx
+    exact ⟨τ₁, τ', τ', c₁, e, ite_eq_left (h₈.trans c₆.symm), rfl, h₆.trans (funext fun m => by rw [Nat.add_assoc]), h₇⟩
 
 theorem plain_fp : ∀ {i : Instr}, plainI i = true → i.usesFp = false := by
   intro i h
@@ -1016,8 +1069,8 @@ theorem Sim₀.frame {i j : Instr} {b b' : Prog isa} {s s₁ s₂ : State} {t : 
 
 /-- The runs of `c` from one stack pointer with one trace are runs of code
 with frame records in the functions `c` calls. -/
-theorem Exec.recs {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : Exec isa c σ₀ t σ₀') :
-    ∀ {c' : Prog isa}, Recs c c' → FpIdle c → Sim c c' σ₀ t := by
+theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : Exec isa c σ₀ t σ₀') :
+    ∀ {c' : Prog isa}, Recs go c c' → FpIdle c → Sim c c' σ₀ t := by
   induction e₀ with
   | @block is s s' t hb =>
     intro c' hr hfp lo a hlo ha hm
@@ -1132,11 +1185,11 @@ theorem Exec.recs {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : 
           p₃.trans (funext fun m => congrArg W (by omega_using [])), p₄⟩
   | @call n b s s₁ s₂ s' t hc x hq ih =>
     intro c' hr hfp lo a hlo ha hm
-    obtain ⟨b', b'', rfl, r, hb⟩ : ∃ b' b'', c' = .call n b'' ∧ Recs b b' ∧ (b'' = b' ∨ (plain b = true ∧ b'' = framed b')) := by
+    obtain ⟨b', b'', rfl, r, hb⟩ : ∃ b' b'', c' = .call n b'' ∧ Recs go b b' ∧ (b'' = b' ∨ (plain b = true ∧ b'' = framedAs go b')) := by
       cases hr with
       | call r => exact ⟨_, _, rfl, r, .inl rfl⟩
       | callRec hp r => exact ⟨_, _, rfl, r, .inr ⟨hp, rfl⟩⟩
-    obtain ⟨t', k, h⟩ := (ih r hfp).fn (call_eq hc).2.2.1 (call_syms hc) hb hlo ha hm
+    obtain ⟨t', k, h⟩ := (ih r hfp).fn (call_eq hc).2.2.1 (call_syms hc) hb (fun hg => by subst hg; exact r.tight) hlo ha hm
     refine ⟨[] ++ t' ++ [], k, fun f g W V β hfg hβ => ?_⟩
     obtain ⟨U, α, hα, h⟩ := h f g W V β hfg hβ
     refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
@@ -1167,15 +1220,15 @@ theorem Exec.recs {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : 
       rw [← h₁, ← (Exec.rdwr e').2.2, ← h₇]; exact (src_self τ' β V).symm
   | @icall i n b nx s s₁ s₂ s' t hi hc x hq ih =>
     intro c' hr hfp lo a hlo ha hm
-    obtain ⟨b', b'', nx', rfl, r, hb⟩ : ∃ b' b'' nx', c' = .icall i n b'' nx' ∧ Recs b b' ∧
-        (b'' = b' ∨ (plain b = true ∧ b'' = framed b')) := by
+    obtain ⟨b', b'', nx', rfl, r, hb⟩ : ∃ b' b'' nx', c' = .icall i n b'' nx' ∧ Recs go b b' ∧
+        (b'' = b' ∨ (plain b = true ∧ b'' = framedAs go b')) := by
       cases hr with
       | icall r _ => exact ⟨_, _, _, rfl, r, .inl rfl⟩
       | icallRec hp r _ => exact ⟨_, _, _, rfl, r, .inr ⟨hp, rfl⟩⟩
     simp only [Code.aarch64Depth] at hlo
     simp only [plain, Bool.false_eq_true, false_or] at hm ⊢
     subst hm
-    obtain ⟨t', k, h⟩ := (ih r hfp.1).fn (call_eq hc).2.2.1 (call_syms hc) hb (lo := lo)
+    obtain ⟨t', k, h⟩ := (ih r hfp.1).fn (call_eq hc).2.2.1 (call_syms hc) hb (fun hg => by subst hg; exact r.tight) (lo := lo)
       (by omega_using [hlo]) ha (.inr rfl)
     refine ⟨(addrs i s).map .addr ++ .addr (isa.fnAddr s n) :: ([] ++ t' ++ []), k, fun f g W V β hfg hβ => ?_⟩
     have hfg := hfg
@@ -1203,7 +1256,7 @@ theorem Exec.recs {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : 
     · exact absurd hn hne
   | @icallNext i n b n₂ b₂ x₂ s s' t a₀ hi hne x ih =>
     intro c' hr hfp lo a hlo ha hm
-    obtain ⟨b', nx', rfl, r⟩ : ∃ b' nx', c' = .icall i n b' nx' ∧ Recs (.icall i n₂ b₂ x₂) nx' := by
+    obtain ⟨b', nx', rfl, r⟩ : ∃ b' nx', c' = .icall i n b' nx' ∧ Recs go (.icall i n₂ b₂ x₂) nx' := by
       cases hr with
       | icall _ r => exact ⟨_, _, rfl, r⟩
       | icallRec _ _ r => exact ⟨_, _, rfl, r⟩
@@ -1233,21 +1286,37 @@ theorem Exec.recs {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : 
         (fun m hm => h₅ m (List.mem_cons_of_mem _ (List.mem_append_right _ hm))) y
       exact ⟨τ', .icallNext hi' (by rw [← hn]; exact hne) z, h₆⟩
 
+theorem keepsFp_strLrPre (n : Nat) : isa.KeepsFp (.strLrPre n) := by
+  refine ⟨fun _ _ h => (by cases h), fun _ _ h => ?_, fun _ _ _ h => (by cases h)⟩
+  simp only [isa, push] at h
+  split at h <;> cases h
+  rfl
+
+theorem keepsFp_ldrLrPost (n : Nat) : isa.KeepsFp (.ldrLrPost n) := by
+  refine ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ h => ?_⟩
+  simp only [isa, pop] at h
+  split at h <;> cases h
+  rfl
+
+theorem framedAs_fpSafe (go : Bool) {b : Prog isa} (hb : b.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) :
+    (framedAs go b).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := by
+  cases go
+  · exact ⟨rfl, rfl, fun h => (Bool.noConfusion h), ⟨rfl, fun _ h => by cases h⟩, hb⟩
+  · exact ⟨rfl, rfl, fun _ => ⟨keepsFp_strLrPre _, keepsFp_ldrLrPost _⟩, rfl, rfl, fun h => (Bool.noConfusion h),
+      ⟨rfl, fun _ h => by cases h⟩, hb⟩
+
 /-- Frame records in functions called keep `FpSafe.sets`. -/
-theorem Recs.fpSafe {c c' : Prog isa} (h : Recs c c') : ∀ {first : Bool},
+theorem Recs.fpSafe {go : Bool} {c c' : Prog isa} (h : Recs go c c') : ∀ {first : Bool},
     c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp first → c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp first := by
-  have hfr : ∀ {b' : Prog isa}, b'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false →
-      (framed b').fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := fun hb =>
-    ⟨rfl, rfl, fun h => (Bool.noConfusion h), ⟨rfl, fun _ h => by cases h⟩, hb⟩
   induction h with
   | block is => exact fun h => h
   | seq _ _ ih₁ ih₂ => exact fun h => ⟨ih₁ h.1, ih₂ h.2⟩
   | ite _ _ ih₁ ih₂ => exact fun h => ⟨h.1, ih₁ h.2.1, ih₂ h.2.2⟩
   | loop _ ih | call _ ih => exact fun h => ⟨h.1, ih h.2⟩
-  | callRec _ _ ih => exact fun h => ⟨h.1, hfr (ih h.2)⟩
+  | callRec _ _ ih => exact fun h => ⟨h.1, framedAs_fpSafe go (ih h.2)⟩
   | frame _ ih => exact fun h => ⟨h.1, h.2.1, h.2.2.1, ih h.2.2.2⟩
   | icall _ _ ih₁ ih₂ => exact fun h => ⟨h.1, ih₁ h.2.1, ih₂ h.2.2⟩
-  | icallRec _ _ _ ih₁ ih₂ => exact fun h => ⟨h.1, hfr (ih₁ h.2.1), ih₂ h.2.2⟩
+  | icallRec _ _ _ ih₁ ih₂ => exact fun h => ⟨h.1, framedAs_fpSafe go (ih₁ h.2.1), ih₂ h.2.2⟩
 
 theorem set_sp (s : State) : s.write .x .x29 (s.sp + BitVec.ofNat 64 0) =
     { s with gpr := fun r => if r = .x29 then s.sp else s.gpr r } := by
@@ -1284,7 +1353,7 @@ theorem Sim₀.framed {c c' : Prog isa} (ih : ∀ {s s' t}, Exec isa c s t s' �
 
 /-- What a run of `c` says of `c'`, for `c` whose frame pointer is idle or
 that saves a frame record around such code. -/
-theorem Recs.same {c c' : Prog isa} (hr : Recs c c') (hs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
+theorem Recs.same {go : Bool} {c c' : Prog isa} (hr : Recs go c c') (hs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
     (hn : noRecords c = true) {s s' : State} {t : List Leak} (e : Exec isa c s t s') : Sim₀ c c' s t :=
   (Exec.recs e hr (fpIdle_of hs hn)).same
 
@@ -1307,14 +1376,41 @@ structure GhostOk (k k' : Contract isa) (D : Nat) : Prop where
   post : ∀ s u α U V, k'.pre s → Stk D s α → k.post (s.gh α U) (u.gh (fun _ => none) V) → k'.post s u
   sat : ∃ s, k'.pre s
 
+/-- `Sim₀` for runs that return with the link register, `r`, they started with. -/
+def Sim₁ (c c' : Prog isa) (σ₀ : State) (t : List Leak) : Prop :=
+  ∀ lo : Nat, lo + 16 * c'.aarch64Depth ≤ σ₀.sp.toNat → ∃ t' k, ∀ (f r : BitVec 64) (W V : Nat → BitVec 64) (β : Ghost),
+    Supp lo σ₀.sp β → ∃ U α, Supp lo σ₀.sp α ∧ ∀ τ σ', τ.sp = σ₀.sp → τ.gpr .x29 = f → τ.gpr .x30 = r → τ.unknowns = W →
+      Clr lo σ₀.sp τ → (∀ n ∈ inames c, σ₀.syms n = τ.syms n) → Exec isa c (τ.gh α U) t σ' → σ'.gpr .x30 = r →
+      ∃ τ', Exec isa c' τ t' τ' ∧ σ' = τ'.gh β V ∧ τ'.unknowns = (fun m => W (m + k))
+
+theorem Sim₀.ret {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim₀ c c' σ₀ t) : Sim₁ c c' σ₀ t := by
+  intro lo hlo
+  obtain ⟨t', k, h⟩ := h lo hlo
+  refine ⟨t', k, fun f r W V β hβ => ?_⟩
+  obtain ⟨U, α, hα, h⟩ := h f W V β hβ
+  exact ⟨U, α, hα, fun τ σ' h₁ h₂ _ h₃ h₄ h₅ e _ => h τ σ' h₁ h₂ h₃ h₄ h₅ e⟩
+
+/-- `plain` code run with a frame record of its own. -/
+theorem Sim.own {go : Bool} {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim c c' σ₀ t) (hp : plain c = true)
+    (ht : go = true → tight c' = true) : Sim₁ c (framedAs go c') σ₀ t := by
+  intro lo hlo
+  obtain ⟨t', k, h⟩ := h.wrap hp ht hlo (Nat.le_refl _)
+  refine ⟨t', k, fun f r W V β hβ => ?_⟩
+  obtain ⟨U, α, hα, h⟩ := h f f r W V β hβ
+  refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr => ?_⟩
+  rw [← src_self, h₁, h₂] at e
+  obtain ⟨τ', e', rfl, h₇, h₈, -⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ h₆ e hr
+  refine ⟨τ', e', ?_, h₇⟩
+  rw [← h₁, ← (Exec.rdwr e').2.2, ← h₈]; exact src_self τ' β V
+
 /-- The runs of the code with the records, `c'`, and of that without them, `c`,
 from every state that agrees with `s₀` on what is public. -/
 theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
-    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₀ c c' s t)
+    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ c c' s t)
     (h : VerifiedScrubbed target c k rb) (hd : 16 * c'.aarch64Depth ≤ D)
     (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
-    ∀ s₀, k'.pre s₀ → ∃ t', ∀ (f : BitVec 64) W, ∃ U α V, Stk D s₀ α ∧ ∀ s, k'.pre s → k'.pub s₀ s →
-      s.gpr .x29 = f → s.unknowns = W →
+    ∀ s₀, k'.pre s₀ → ∃ t', ∀ (f r : BitVec 64) W, ∃ U α V, Stk D s₀ α ∧ ∀ s, k'.pre s → k'.pub s₀ s →
+      s.gpr .x29 = f → s.gpr .x30 = r → s.unknowns = W →
       ∃ t σ' u, Exec isa c (s.gh α U) t σ' ∧ abiPreserved (s.gh α U) σ' ∧ k.post (s.gh α U) σ' ∧ Exec isa c' s t' u ∧
         σ' = u.gh (fun _ => none) V ∧ u.gpr .x29 = f := by
   obtain ⟨⟨hcor, hct, -⟩, -, -, -, hkept⟩ := h
@@ -1323,55 +1419,57 @@ theorem Recs.run {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
   obtain ⟨t, σ₀', e₀, -, -⟩ := hcor _ (hk.pre s₀ _ s₀.unknowns h₀ (hno s₀))
   have hroom := hk.room s₀ h₀
   obtain ⟨t', n, h⟩ := hsim e₀ (s₀.sp.toNat - D) (by show _ ≤ s₀.sp.toNat; omega_using [hroom, hd])
-  refine ⟨t', fun f W => ?_⟩
-  obtain ⟨U, α, hα, h⟩ := h f W (fun m => W (m + n)) (fun _ => none) (hno s₀)
-  refine ⟨U, α, fun m => W (m + n), hα, fun s hs hp hx hu => ?_⟩
+  refine ⟨t', fun f r W => ?_⟩
+  obtain ⟨U, α, hα, h⟩ := h f r W (fun m => W (m + n)) (fun _ => none) (hno s₀)
+  refine ⟨U, α, fun m => W (m + n), hα, fun s hs hp hx hr hu => ?_⟩
   have hsp := hk.sp _ _ hp
   have hα' : Stk D s α := by unfold Stk; rw [← hsp]; exact hα
   have hs' := hk.pre s α U hs hα'
   obtain ⟨t₂, σ', e, ha, hq⟩ := hcor _ hs'
   obtain rfl := hct _ _ _ _ _ _ (hk.pre s₀ _ s₀.unknowns h₀ (hno s₀)) hs' (hk.pub _ _ _ _ _ _ h₀ hs hp (hno s₀) hα') e₀ e
-  obtain ⟨u, e', rfl, -⟩ := h s σ' hsp.symm hx hu (by have := hk.clr s hs; rw [← hsp] at this; exact this) (hf _ _ hp) e
+  obtain ⟨u, e', rfl, -⟩ := h s σ' hsp.symm hx hr hu (by have := hk.clr s hs; rw [← hsp] at this; exact this) (hf _ _ hp) e
+    ((ha.1 .x30 (by decide)).trans hr)
   exact ⟨t, _, u, e, ha, hq, e', rfl, (hkept _ _ _ hs' e).trans hx⟩
 
 /-- Code verified for a function, whose called functions' records are in its
 stack, is verified with them. -/
-theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat} (hr : Recs c c')
-    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₀ c c' s t)
+theorem Recs.scrubbed {c c' : Prog isa} {k k' : Contract isa} {rb D : Nat}
+    (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
+    (hsim : ∀ {s s' t}, Exec isa c s t s' → Sim₁ c c' s t)
     (h : VerifiedScrubbed target c k rb) (hd : 16 * c'.aarch64Depth ≤ D)
     (hk : GhostOk k k' D) (hf : ∀ s₁ s₂, k'.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n) :
     VerifiedScrubbed target c' k' rb := by
   have hrun := Recs.run hsim h hd hk hf
   have hres := h.noResidue
-  have hfp := h.fpSafe.sets
   refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hk.sat⟩,
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp ho hu e₁ e₂ => ?_, (fun ty _ h => by cases ty <;> cases h),
-    ⟨hr.fpSafe hfp, fun s t s' hs e => ?_⟩⟩
+    ⟨hr, fun s t s' hs e => ?_⟩⟩
   · obtain ⟨t', h⟩ := hrun s hs
-    obtain ⟨U, α, V, hα, h⟩ := h _ _
-    obtain ⟨t, σ', u, -, ha, hq, e, rfl, -⟩ := h s hs (hk.refl s hs) rfl rfl
+    obtain ⟨U, α, V, hα, h⟩ := h _ _ _
+    obtain ⟨t, σ', u, -, ha, hq, e, rfl, -⟩ := h s hs (hk.refl s hs) rfl rfl rfl
     exact ⟨t', u, e, ha, hk.post s u α U V hs hα hq⟩
   · obtain ⟨t', h⟩ := hrun s₁ h₁
-    obtain ⟨_, _, _, -, h'⟩ := h (s₁.gpr .x29) s₁.unknowns
-    obtain ⟨_, _, _, -, -, -, x₁, -⟩ := h' s₁ h₁ (hk.refl s₁ h₁) rfl rfl
-    obtain ⟨_, _, _, -, h'⟩ := h (s₂.gpr .x29) s₂.unknowns
-    obtain ⟨_, _, _, -, -, -, x₂, -⟩ := h' s₂ h₂ hp rfl rfl
+    obtain ⟨_, _, _, -, h'⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.unknowns
+    obtain ⟨_, _, _, -, -, -, x₁, -⟩ := h' s₁ h₁ (hk.refl s₁ h₁) rfl rfl rfl
+    obtain ⟨_, _, _, -, h'⟩ := h (s₂.gpr .x29) (s₂.gpr .x30) s₂.unknowns
+    obtain ⟨_, _, _, -, -, -, x₂, -⟩ := h' s₂ h₂ hp rfl rfl rfl
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1]
   · obtain ⟨t', h⟩ := hrun s₁ h₁
-    obtain ⟨U, α, V, hα, h⟩ := h (s₁.gpr .x29) s₁.unknowns
+    obtain ⟨U, α, V, hα, h⟩ := h (s₁.gpr .x29) (s₁.gpr .x30) s₁.unknowns
     have h29 := ho.2.2.1 .x29 (by decide)
+    have h30 := ho.2.2.1 .x30 (by decide)
     have hsp := hk.sp _ _ hp
     have hα' : Stk D s₂ α := by unfold Stk; rw [← hsp]; exact hα
-    obtain ⟨u₁, _, v₁, f₁, -, -, x₁, rfl, y₁⟩ := h s₁ h₁ (hk.refl s₁ h₁) rfl rfl
-    obtain ⟨u₂, _, v₂, f₂, -, -, x₂, rfl, y₂⟩ := h s₂ h₂ hp h29.symm hu.symm
+    obtain ⟨u₁, _, v₁, f₁, -, -, x₁, rfl, y₁⟩ := h s₁ h₁ (hk.refl s₁ h₁) rfl rfl rfl
+    obtain ⟨u₂, _, v₂, f₂, -, -, x₂, rfl, y₂⟩ := h s₂ h₂ hp h29.symm h30.symm hu.symm
     rw [(Exec.det e₁ x₁).2, (Exec.det e₂ x₂).2]
     obtain ⟨r₁, r₂, r₃, r₄, r₅, r₆, r₇, r₈, r₉, r₁₀, r₁₁, r₁₂⟩ := ho
     have o := hres _ _ _ _ _ _ (hk.pre s₁ α U h₁ hα) (hk.pre s₂ α U h₂ hα') (hk.pub _ _ _ _ _ _ h₁ h₂ hp hα hα') ?_ rfl f₁ f₂
     · exact o
     exact ⟨r₁, r₂, r₃, r₄, r₅, r₆, r₇, r₈, r₉, r₁₀, r₁₁, fun x hx => congrArg (Option.getD (α x)) (r₁₂ x hx)⟩
   · obtain ⟨t', h⟩ := hrun s hs
-    obtain ⟨_, _, _, -, h'⟩ := h (s.gpr .x29) s.unknowns
-    obtain ⟨_, _, _, -, -, -, x, -, y⟩ := h' s hs (hk.refl s hs) rfl rfl
+    obtain ⟨_, _, _, -, h'⟩ := h (s.gpr .x29) (s.gpr .x30) s.unknowns
+    obtain ⟨_, _, _, -, -, -, x, -, y⟩ := h' s hs (hk.refl s hs) rfl rfl rfl
     rw [(Exec.det e x).2]; exact y
 
 /-! ## The contracts of `Sig.contract` -/
@@ -1883,9 +1981,9 @@ theorem RecAbi.ghostOkT {A : Abi isa} {sig : Sig} {ts : List (String × List FnT
 /-! ## `recordCalls` -/
 
 section
-variable {skip : List String}
+variable {skip : List String} {go : Bool}
 
-theorem recordWith_recs {f : Prog isa → Prog isa} (hf : ∀ c, Recs c (f c)) : ∀ c, Recs c (recordWith f skip c)
+theorem recordWith_recs {f : Prog isa → Prog isa} (hf : ∀ c, Recs go c (f c)) : ∀ c, Recs go c (recordWith f skip go c)
   | .block _ => .block _
   | .seq a b => .seq (recordWith_recs hf a) (recordWith_recs hf b)
   | .ite _ t e => .ite (recordWith_recs hf t) (recordWith_recs hf e)
@@ -1898,33 +1996,33 @@ theorem recordWith_recs {f : Prog isa → Prog isa} (hf : ∀ c, Recs c (f c)) :
     · exact .call (recordWith_recs hf b)
   | .icall _ _ b nx => .icall (Recs.refl b) (recordWith_recs hf nx)
 
-theorem recordCalls_recs : ∀ d c, Recs c (recordCalls d c skip)
+theorem recordCalls_recs : ∀ d c, Recs go c (recordCalls d c skip go)
   | 0, c => Recs.refl c
   | d + 1, c => recordWith_recs (recordCalls_recs d) c
 
-theorem inames_framed (c : Prog isa) : inames (framed c) = inames c := rfl
+theorem inames_framedAs (c : Prog isa) : inames (framedAs go c) = inames c := by cases go <;> rfl
 
 theorem recordWith_inames {f : Prog isa → Prog isa} (hf : ∀ c, inames (f c) = inames c) :
-    ∀ c, inames (recordWith f skip c) = inames c
+    ∀ c, inames (recordWith f skip go c) = inames c
   | .block _ => rfl
   | .seq a b | .ite _ a b => by simp only [recordWith, inames, recordWith_inames hf a, recordWith_inames hf b]
   | .loop b _ | .frame _ b _ => recordWith_inames hf b
   | .call n b => by
     simp only [recordWith, inames]
     split
-    · exact (inames_framed _).trans (hf b)
+    · exact (inames_framedAs _).trans (hf b)
     · exact recordWith_inames hf b
   | .icall i n b nx => by simp only [recordWith, inames, recordWith_inames hf nx]
 
-theorem recordCalls_inames : ∀ d c, inames (recordCalls d c skip) = inames c
+theorem recordCalls_inames : ∀ d c, inames (recordCalls d c skip go) = inames c
   | 0, _ => rfl
   | d + 1, c => recordWith_inames (recordCalls_inames d) c
 
 theorem depth_framed (c : Prog isa) : (framed c).aarch64Depth = c.aarch64Depth + 1 := by
   rw [framed, Code.aarch64Depth, Code.aarch64Depth, Code.aarch64Depth, Nat.zero_max]; rfl
 
-theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c).aarch64Depth ≤ c.aarch64Depth + d) :
-    ∀ c, (recordWith f skip c).aarch64Depth ≤ c.aarch64Depth + (d + 1)
+theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c).aarch64Depth ≤ c.aarch64Depth + d * recUnits go) :
+    ∀ c, (recordWith f skip go c).aarch64Depth ≤ c.aarch64Depth + (d + 1) * recUnits go
   | .block _ => Nat.zero_le _
   | .seq a b | .ite _ a b => by
     have h₁ := recordWith_depth hf a
@@ -1940,7 +2038,7 @@ theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c
     simp only [recordWith, Code.aarch64Depth]
     split
     · have h := hf b
-      rw [depth_framed]
+      rw [depth_framedAs, Nat.add_mul, Nat.one_mul]
       omega_using [h]
     · exact recordWith_depth hf b
   | .icall i n b nx => by
@@ -1948,9 +2046,12 @@ theorem recordWith_depth {f : Prog isa → Prog isa} {d : Nat} (hf : ∀ c, (f c
     simp only [recordWith, Code.aarch64Depth]
     omega_using [h₂]
 
-theorem recordCalls_depth : ∀ d c, (recordCalls d c skip).aarch64Depth ≤ c.aarch64Depth + d
-  | 0, _ => Nat.le_refl _
+theorem recordCalls_depth : ∀ d c, (recordCalls d c skip go).aarch64Depth ≤ c.aarch64Depth + d * recUnits go
+  | 0, _ => Nat.le_add_right _ _
   | d + 1, c => recordWith_depth (recordCalls_depth d) c
+
+theorem recordCalls_depth₁ (d : Nat) (c : Prog isa) : (recordCalls d c skip).aarch64Depth ≤ c.aarch64Depth + d :=
+  Nat.le_trans (recordCalls_depth d c) (Nat.le_of_eq (congrArg _ (Nat.mul_one d)))
 
 end
 
@@ -1974,14 +2075,15 @@ def Ghosts (A : Abi isa) (sig : Sig) : Prop :=
 
 /-- `Recs.scrubbed` for a contract that reads the memory on entry only within
 the function's buffers. -/
-theorem Recs.recorded {c' : Prog isa} (hr : Recs c c') (hs : ∀ {s s' t}, Exec isa c s t s' → Sim₀ c c' s t)
+theorem Recs.recorded {c' : Prog isa} (hr : c'.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
+    (hs : ∀ {s s' t}, Exec isa c s t s' → Sim₁ c c' s t)
     (hG : Ghosts A sig) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hN : stack ≤ N) (hd : 16 * c'.aarch64Depth ≤ N) (hsat : ∃ s, (K N).pre s) :
     VerifiedScrubbed target c' (K N) rb := by
   obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
   rw [hK] at h hsat ⊢
-  exact hr.scrubbed hs h hd (hG hl hN hsat) fun s₁ s₂ hp => hy s₁ s₂ (contract_pub hp)
+  exact Recs.scrubbed hr hs h hd (hG hl hN hsat) fun s₁ s₂ hp => hy s₁ s₂ (contract_pub hp)
 
 theorem tablesCall_pub {c : Prog isa} (h : tablesCall c ts = true) :
     ∀ s₁ s₂, (A.withTables sig ts).pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n :=
@@ -1992,8 +2094,9 @@ theorem recordedT (hA : RecAbi A) (hl : LocalContract (A.withTables sig ts) sig 
     (hc : recordable stack c ts = true) (ht : tablesFit sig.params ts = true) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
     VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb := by
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
-  have := recordCalls_depth (skip := skip) d c
-  exact (recordCalls_recs (skip := skip) d c).recorded (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same)
+  have := recordCalls_depth₁ (skip := skip) d c
+  exact Recs.recorded ((recordCalls_recs (go := false) d c).fpSafe h.fpSafe.sets)
+    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret)
     (fun hl hN hs => hA.ghostOkT hl hN ht hs) hl h (tablesCall_pub hc.2) (Nat.le_add_right _ _) (by omega_using [this, hc]) hsat
 
 /-- The function whose code is `c` is verified with a frame record in the
@@ -2003,6 +2106,34 @@ theorem recorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrub
     (hc : recordable stack c = true) (hsat : ∃ s, (K (stack + 16 * d)).pre s) :
     VerifiedScrubbed target (recordCalls d c skip) (K (stack + 16 * d)) rb :=
   recordedT (ts := []) hA hl h hc rfl hsat
+
+/-- `recorded`, the frames of the functions it calls being Go's. -/
+theorem goRecordedIn (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
+    (hc : recordable stack c = true) (hsat : ∃ s, (K (stack + 32 * d)).pre s) :
+    VerifiedScrubbed target (recordCalls d c skip true) (K (stack + 32 * d)) rb := by
+  simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
+  have hr := recordCalls_recs (skip := skip) (go := true) d c
+  have hd := recordCalls_depth (skip := skip) (go := true) d c
+  rw [show recUnits true = 2 from rfl] at hd
+  exact Recs.recorded (hr.fpSafe h.fpSafe.sets) (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret)
+    (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (Nat.le_add_right _ _)
+    (by omega_using [hd, hc]) hsat
+
+/-- The function whose code is `c`, which has no frame of its own, is verified in
+a frame of Go's, with one too in the functions it calls that call others. -/
+theorem goRecorded (hA : RecAbi A) (hl : LocalContract A sig K) (h : VerifiedScrubbed target c (K stack) rb)
+    (hc : recordable stack c = true) (hp : plain c = true) (hsat : ∃ s, (K (stack + 32 * d + 32)).pre s) :
+    VerifiedScrubbed target (goFramed (recordCalls d c skip true)) (K (stack + 32 * d + 32)) rb := by
+  simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
+  have hr := recordCalls_recs (skip := skip) (go := true) d c
+  have hd := recordCalls_depth (skip := skip) (go := true) d c
+  refine Recs.recorded (framedAs_fpSafe true (hr.fpSafe h.fpSafe.sets))
+    (fun e => (Exec.recs e hr (fpIdle_of h.fpSafe.sets hc.1.2)).own (go := true) hp fun _ => hr.tight hp)
+    (fun hl hN hs => hA.ghostOkT (ts := []) hl hN rfl hs) hl h (tablesCall_pub (ts := []) hc.2) (by omega_using []) ?_ hsat
+  have : recUnits true = 2 := rfl
+  rw [this] at hd
+  rw [show goFramed _ = framedAs true _ from rfl, depth_framedAs, this]
+  omega_using [hd, hc]
 
 theorem arrays_mem : ∀ {ps : List (String × Param)} {vs : List (BitVec 64)}, ∀ b ∈ Sig.arrays ps vs,
     ∃ w, (b.2, w) ∈ Sig.bufs ps vs
@@ -2034,17 +2165,17 @@ theorem recorded_written (hA : RecAbi A) (hl : LocalContract A sig K) (h : Verif
     ∀ s t s', (K (stack + 16 * d)).pre s → Exec isa (recordCalls d c skip) s t s' → Sig.writtenWithin A sig w s s' := by
   intro s t s' hs e
   simp only [recordable, Bool.and_eq_true, decide_eq_true_eq] at hc
-  have hd := recordCalls_depth (skip := skip) d c
+  have hd := recordCalls_depth₁ (skip := skip) d c
   obtain ⟨pre, post, wa, leak, hK, hl⟩ := hl
   have hN := Nat.le_add_right stack (16 * d)
   rw [hK] at h hs hw
   have g := hA.ghostOk hl hN ⟨s, hs⟩
   obtain ⟨t', hr⟩ := Recs.run (c' := recordCalls d c skip)
-    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same) h
+    (fun e => (Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets hc.1.2)).same.ret) h
     (by omega_using [hd, hc]) g (fun s₁ s₂ _ n hn => by
       have := List.all_eq_true.mp hc.2 n hn; simp only [tableFns, List.flatMap_nil, List.not_mem_nil, decide_false] at this; cases this) s hs
-  obtain ⟨U, α, V, hα, hr⟩ := hr _ _
-  obtain ⟨_, _, u, x, -, -, y, rfl, -⟩ := hr s hs (g.refl s hs) rfl rfl
+  obtain ⟨U, α, V, hα, hr⟩ := hr _ _ _
+  obtain ⟨_, _, u, x, -, -, y, rfl, -⟩ := hr s hs (g.refl s hs) rfl rfl rfl
   obtain rfl := (Exec.det e y).2
   have hw := hw _ _ _ (g.pre s α U hs hα) x
   obtain ⟨f, he, -, -, -, -, ha, -, hf⟩ := hA.entry hl hN hs
@@ -2111,9 +2242,10 @@ theorem framed_recs (hB : FrameAbi A) (hG : Ghosts A sig) (hl : LocalContract A 
     exact framed_keptS hB h hy hk
       (hB.kept_of_out hk fun vs m m₁ m₂ r hv hp ha hq => hl.onExit vs m m₁ m₂ r hv ha hp hq)
       (hsat.imp fun s hs => hB.preMono hk (by omega_using []) hs)
-  have := recordCalls_depth (skip := skip) d c
-  have hr : Recs (framed c) (framed (recordCalls d c skip)) := .frame (.seq (.block _) (recordCalls_recs (skip := skip) d c))
-  refine hr.recorded (fun e => Sim₀.framed (fun e => Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets.2.2.2.2 hn)) e)
+  have := recordCalls_depth₁ (skip := skip) d c
+  have hr : Recs false (framed c) (framed (recordCalls d c skip)) := .frame (.seq (.block _) (recordCalls_recs (skip := skip) d c))
+  refine Recs.recorded (hr.fpSafe h.fpSafe.sets)
+    (fun e => (Sim₀.framed (fun e => Exec.recs e (recordCalls_recs (skip := skip) d c) (fpIdle_of h.fpSafe.sets.2.2.2.2 hn)) e).ret)
     hG hl h hy (by omega_using []) ?_ hsat
   rw [depth_framed]
   omega_using [this, hd]

@@ -32,6 +32,9 @@ public import VerifiedGarbage.Impl.P521.GTable9
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
+import VerifiedGarbage.Proof.Framework.GetElem
 
 /-!
 # Deterministic ECDSA on AArch64: P-521
@@ -134,5 +137,16 @@ theorem p521Verify (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
         Impl.Ecdsa.Verify.AArch64.verifyP521
       verified := Proof.Ecdsa.Verify.AArch64.P521.verifyHash_verified_wide hL hO hI hT } _
     (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
+
+/-- `p521Verify`, for the function as Go's. -/
+theorem p521Verify.go (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
+    (hI : Weierstrass.AArch64.InvSounds)
+    (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
+    VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521.go
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) (80 + 32 * 3) Spec.Ecdsa.P521.scratchWords) 32 :=
+  AArch64.goRecordedIn (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) n Spec.Ecdsa.P521.scratchWords)
+    (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P521.inst _ _)
+    (p521Verify hL hO hI hT) (AArch64.recordable_scrubOfC (by lit_decide) (by lit_decide))
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

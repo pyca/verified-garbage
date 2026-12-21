@@ -22,6 +22,19 @@ open VG.AArch64
 def framed (c : Prog isa) : Prog isa :=
   .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16)
 
+/-- `c`, in the frame Go's assembler writes for a function whose `TEXT` declares
+none (`$0-0`, without `NOFRAME`; "Go's frames" at `push` in
+`TCB/AArch64/Isa.lean`): `str x30, [sp, #-16]!`, `stur x29, [sp, #-8]`,
+`sub x29, sp, #8`, `c`, `ldur x29, [sp, #-8]`, `ldr x30, [sp], #16`. The frame
+record is the two words at `sp - 8`. -/
+def goFramed (c : Prog isa) : Prog isa :=
+  .frame (.strLrPre 16) (.frame .sturFp (.seq (.block [.subSp .x29 8]) c) .ldurFp) (.ldrLrPost 16)
+
+/-- `c`, in the frame of a function of Go's or of any other. -/
+def framedAs (go : Bool) (c : Prog isa) : Prog isa := match go with
+  | false => framed c
+  | true => goFramed c
+
 /-! ## Frame records in the functions code calls -/
 
 /-- Whether an instruction in a block names neither the stack pointer nor
@@ -71,20 +84,21 @@ calls another and is `plain`: it runs the same wherever the stack pointer is,
 so one proof serves them all (`Proof/Framework/AArch64/Recorded.lean`). `f`
 does the same to the functions such a function calls. The functions of a table
 of functions stay as they are, as the code that takes one shares it with others,
-and so do those named in `skip`, which code without records calls too. -/
-def recordWith (f : Prog isa → Prog isa) (skip : List String := []) : Prog isa → Prog isa
+and so do those named in `skip`, which code without records calls too. The
+frames are Go's with `go`. -/
+def recordWith (f : Prog isa → Prog isa) (skip : List String := []) (go : Bool := false) : Prog isa → Prog isa
   | .block is => .block is
-  | .seq a b => .seq (recordWith f skip a) (recordWith f skip b)
-  | .ite c t e => .ite c (recordWith f skip t) (recordWith f skip e)
-  | .loop b c => .loop (recordWith f skip b) c
-  | .call n b => .call n (if calls b && plain b && !skip.contains n then framed (f b) else recordWith f skip b)
-  | .frame i b j => .frame i (recordWith f skip b) j
-  | .icall i n b nx => .icall i n b (recordWith f skip nx)
+  | .seq a b => .seq (recordWith f skip go a) (recordWith f skip go b)
+  | .ite c t e => .ite c (recordWith f skip go t) (recordWith f skip go e)
+  | .loop b c => .loop (recordWith f skip go b) c
+  | .call n b => .call n (if calls b && plain b && !skip.contains n then framedAs go (f b) else recordWith f skip go b)
+  | .frame i b j => .frame i (recordWith f skip go b) j
+  | .icall i n b nx => .icall i n b (recordWith f skip go nx)
 
 /-- `recordWith`, up to `d` functions that save a record nested in one another. -/
-def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) : Prog isa :=
+def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) (go : Bool := false) : Prog isa :=
   match d with
   | 0 => c
-  | d + 1 => recordWith (recordCalls d · skip) skip c
+  | d + 1 => recordWith (recordCalls d · skip go) skip go c
 
 end VG.Impl.Frame.AArch64

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ecdh.AArch64.WithMul
 public import VerifiedGarbage.Impl.Ecdsa.P384.AArch64.Cfg
 public import VerifiedGarbage.Impl.P384.AArch64.Window
@@ -63,5 +64,10 @@ def exchangeP384 : Prog VG.AArch64.isa :=
      [.v0, .v1, .v2, .v3, .v4, .v5, .v16, .v17, .v18, .v19, .v20, .v22, .v24, .v28, .v29, .v30, .v31],
      []⟩
     VG.Impl.Ecdh.AArch64.exchangeP384
+
+/-- `exchangeP384` as Go's: in a frame of Go's, with one too in the functions it calls that call
+others. -/
+def exchangeP384.go : Prog VG.AArch64.isa :=
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 exchangeP384 (go := true))
 
 end VG.Impl.Ecdh.AArch64.Fn

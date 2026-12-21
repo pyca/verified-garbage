@@ -19,12 +19,17 @@ public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.Deterministic
-import VerifiedGarbage.Artifacts.EcP384.AArch64
-import VerifiedGarbage.Artifacts.EcP521.AArch64
-import VerifiedGarbage.Artifacts.EcdhP384.AArch64
-import VerifiedGarbage.Artifacts.EcdhP521.AArch64
-import VerifiedGarbage.Artifacts.EcdsaP384.AArch64
-import VerifiedGarbage.Artifacts.EcdsaP521.AArch64
+import VerifiedGarbage.Proof.EcKey.AArch64.P384.Verified
+import VerifiedGarbage.Proof.EcKey.AArch64.P521.Verified
+import VerifiedGarbage.Proof.Ecdh.AArch64.P384.Verified
+import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Verified
+import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.P384
+import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.P521
+import VerifiedGarbage.Proof.P384.AArch64.Law
+import VerifiedGarbage.Proof.P521.AArch64.Law
+import VerifiedGarbage.Proof.P384.GTable9
+import VerifiedGarbage.Proof.P521.GTable9
+import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Artifacts.MlKem.AArch64
 import VerifiedGarbage.Artifacts.MlDsa.AArch64
 import VerifiedGarbage.Proof.Framework.AArch64.Go.OfAapcs
@@ -33,6 +38,29 @@ import VerifiedGarbage.Proof.Framework.SpecApis
 /-! # The functions of the Go module on arm64 -/
 
 namespace VG.Artifacts.Go.AArch64Go
+
+/-- The NIST curves' functions, in stack frames of Go's. -/
+def nistec : List (Artifact AArch64.target) := [
+  Spec.EcKey.P384.publicKeyApi.artifact AArch64.target {
+    code := Impl.EcKey.AArch64.Fn.publicKeyP384.go
+    verified := Proof.EcKey.AArch64.P384.pk_scrubbed.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.inv },
+  Spec.EcKey.P521.publicKeyApi.artifact AArch64.target {
+    code := Impl.EcKey.AArch64.Fn.publicKeyP521.go
+    verified := Proof.EcKey.AArch64.P521.pk_scrubbed.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.inv },
+  Spec.Ecdh.P384.exchangeApi.artifact AArch64.target {
+    code := Impl.Ecdh.AArch64.Fn.exchangeP384.go
+    verified := Proof.Ecdh.AArch64.P384.exchange_scrubbed.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.inv Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.killed },
+  Spec.Ecdh.P521.exchangeApi.artifact AArch64.target {
+    code := Impl.Ecdh.AArch64.Fn.exchangeP521.go
+    verified := Proof.Ecdh.AArch64.P521.exchange_scrubbed.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.inv Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.killed },
+  Spec.Ecdsa.P384.verifyHashApi.artifact AArch64.target {
+    code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP384.go
+    verified := Proof.Ecdsa.Rfc6979.AArch64.p384Verify.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.inv (Proof.P384.gtabOk9 Proof.P384.AArch64.hasLaw.law) },
+  Spec.Ecdsa.P521.verifyHashApi.artifact AArch64.target {
+    code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521.go
+    verified := Proof.Ecdsa.Rfc6979.AArch64.p521Verify.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.inv (Proof.P521.gtabOk9 Proof.P521.AArch64.hasLaw.law) }]
+
+spec_apis nistec
 
 public def artifacts : List (Artifact AArch64Go.target) :=
   Artifact.toGoAArch64s
@@ -58,10 +86,7 @@ public def artifacts : List (Artifact AArch64Go.target) :=
       Spec.MlDsa.preparedSignMessage87Api, Spec.MlDsa.preparedVerify87Api,
       Spec.MlDsa.preparedVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
       Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
-    (EcP384.AArch64.artifacts ++ EcP521.AArch64.artifacts ++
-      EcdhP384.AArch64.artifacts ++ EcdhP521.AArch64.artifacts ++
-      EcdsaP384.AArch64.artifacts ++ EcdsaP521.AArch64.artifacts ++ MlKem.AArch64.artifacts ++
-      MlDsa.AArch64.artifacts)
+    (nistec ++ MlKem.AArch64.artifacts ++ MlDsa.AArch64.artifacts)
 
 spec_apis artifacts
 

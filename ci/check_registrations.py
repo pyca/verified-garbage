@@ -56,12 +56,19 @@ compiled code and the theorem on its `Api`s, loads no proof (`public_problems`):
   * it imports no module of `Proof/` or `Impl/` publicly.
 
 A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
-`GO_TARGETS` names) binds no proof and no code (`go_problems`): from its
-namespace on it is exactly its list, the implementations of the functions it
-names (`Api`s of `Spec/`) among the artifacts of registration files of `<T>`,
-as artifacts of the Go target (`GO_TARGETS`' function, which `Proof/`
-defines), and `spec_apis artifacts`. So everything Go runs is registered, and
-reviewed, for `<T>`. It too keeps everything but its list private.
+`GO_TARGETS` names) is, from its namespace on, exactly this (`go_problems`):
+
+  * the functions whose code is Go's alone, those in a stack frame of Go's, if
+    it has any: private lists of artifacts of `<T>`, `def <name> : List
+    (Artifact <T>.target) := [ … ]`, each with its `spec_apis <name>`, held to
+    all that a registration file of `<T>` is (`target_problems`);
+  * its list, the implementations of the functions it names (`Api`s of
+    `Spec/`) among those and the artifacts of registration files of `<T>`, as
+    artifacts of the Go target (`GO_TARGETS`' function, which `Proof/`
+    defines), and `spec_apis artifacts`.
+
+So everything Go runs is registered, and reviewed, as an artifact of `<T>`. It
+too keeps everything but its list private.
 
 That each artifact is of its directory's target, whatever `target` means
 there, and that it is printed with that target's printer, is not checked here:
@@ -368,26 +375,36 @@ def public_problems(rel: str, code: str, line) -> list[str]:
     return out
 
 
-def go_problems(rel: str, target: str, code: str) -> list[str]:
+def go_problems(rel: str, target: str, code: str, line) -> list[str]:
     """What is wrong in the registration file `rel` of the Go target of `target`, whose
-    text without comments is `code`: anything but its list, the artifacts of registration
-    files of `target` of the functions it names."""
+    text without comments is `code`: anything but private lists of artifacts of `target`,
+    whose code is Go's alone, and its list, of the functions it names among those and the
+    artifacts of registration files of `target`."""
     name = re.escape(f"Go.{target}Go")
-    base = r"\w+\." + target + r"\.artifacts"
-    shape = re.compile(
-        r"namespace VG\.Artifacts\." + name + r"\s+"
-        r"public def artifacts : List \(Artifact " + target + r"Go\.target\) :=\s+"
-        r"Artifact\." + GO_TARGETS[target] + r"\s+\[Spec\.[\w.]+(?:,\s+Spec\.[\w.]+)*\]\s+"
-        r"\(" + base + r"(?:\s+\+\+\s+" + base + r")*\)\s+"
-        r"spec_apis artifacts\s+"
-        r"end VG\.Artifacts\." + name + r"\s*")
+    own = re.compile(r"def (\w+) : List \(Artifact " + target + r"\.target\) :=\s+\[.*?\]\s+"
+                     r"spec_apis (\w+)\s+", re.S)
     i = code.find("namespace ")
-    if i >= 0 and shape.fullmatch(code[i:]):
-        return []
+    start = re.compile(r"namespace VG\.Artifacts\." + name + r"\s+").match(code, max(i, 0))
+    if start:
+        lists = []
+        at = start.end()
+        while (m := own.match(code, at)) and m.group(1) == m.group(2):
+            lists.append(m.group(1))
+            at = m.end()
+        base = "(?:" + "|".join([r"\w+\." + target + r"\.artifacts", *lists]) + ")"
+        shape = re.compile(
+            r"public def artifacts : List \(Artifact " + target + r"Go\.target\) :=\s+"
+            r"Artifact\." + GO_TARGETS[target] + r"\s+\[Spec\.[\w.]+(?:,\s+Spec\.[\w.]+)*\]\s+"
+            r"\(" + base + r"(?:\s+\+\+\s+" + base + r")*\)\s+"
+            r"spec_apis artifacts\s+"
+            r"end VG\.Artifacts\." + name + r"\s*")
+        if shape.fullmatch(code, at):
+            return target_problems(rel, target, code, line)
     return [f"lean/{rel}: a registration file of a Go target is, from its namespace on, only "
-            f"`public def artifacts : List (Artifact {target}Go.target) := "
-            f"Artifact.{GO_TARGETS[target]} [Spec.…] (<Alg>.{target}.artifacts ++ …)` and "
-            f"`spec_apis artifacts` {SKILL}"]
+            f"`def <name> : List (Artifact {target}.target) := [ … ]` with `spec_apis <name>` for "
+            f"functions whose code is Go's alone, `public def artifacts : List (Artifact "
+            f"{target}Go.target) := Artifact.{GO_TARGETS[target]} [Spec.…] (<name> ++ "
+            f"<Alg>.{target}.artifacts ++ …)` and `spec_apis artifacts` {SKILL}"]
 
 
 def problems(lean: pathlib.Path) -> list[str]:
@@ -428,7 +445,7 @@ def problems(lean: pathlib.Path) -> list[str]:
                 out += target_problems(rel, t.group(1), code, line)
             g = GO_FILE.fullmatch(rel.removeprefix("VerifiedGarbage/"))
             if g:
-                out += go_problems(rel, g.group(1), code)
+                out += go_problems(rel, g.group(1), code, line)
     return out
 
 

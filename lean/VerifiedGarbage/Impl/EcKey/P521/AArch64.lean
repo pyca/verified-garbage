@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64
 public import VerifiedGarbage.Impl.EcKey.Compressed.AArch64.Decompress
 public import VerifiedGarbage.Impl.Scrub.AArch64
@@ -40,6 +41,11 @@ def publicKeyP521 : Prog VG.AArch64.isa :=
       .v27, .v28, .v29, .v30, .v31],
      []⟩
     EcKey.AArch64.publicKeyP521
+
+/-- `publicKeyP521` as Go's: in a frame of Go's, with one too in the functions it calls that call
+others. -/
+def publicKeyP521.go : Prog VG.AArch64.isa :=
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP521 (go := true))
 
 /-- `vg_ec_p521_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/

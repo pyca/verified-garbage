@@ -376,6 +376,317 @@ theorem framed_run {c : Prog isa} {s u : State} {t : List Leak} (hsp : 16 ≤ s.
       simp only [hx, hx', ite_false]
       exact (a x hx).symm
 
+/-! ## The run of a function in a frame of Go's
+
+Its frame record is not above the stack pointer of the code in the frame: the
+caller's frame pointer is in the word below it. Code whose own frames are all
+Go's (`tight`) leaves that word alone, as Go's functions do for each other. -/
+
+/-- Whether every frame of the code, those of the functions it calls included,
+is one of Go's: its highest word is not the frame's. -/
+def tight : Prog isa → Bool
+  | .block _ => true
+  | .seq a b | .ite _ a b => tight a && tight b
+  | .loop b _ | .call _ b => tight b
+  | .frame (.strLrPre _) _ (.ldrLrPost _) => true
+  | .frame .. => false
+  | .icall _ _ b nx => tight b && tight nx
+
+/-- No byte of `X` is in a region `s` permits, and all are at or above the word
+below its stack pointer. -/
+structure Near (X : Addr → Prop) (s : State) : Prop where
+  regions : ∀ r ∈ s.rd ++ s.wr, ∀ x, r.Contains x 1 → ¬ X x
+  sp : ∀ x, X x → s.sp.toNat ≤ x.toNat + 8
+
+theorem Near.congr {X : Addr → Prop} {s s' : State} (h : Near X s) (hr : s'.rd = s.rd) (hw : s'.wr = s.wr)
+    (hs : s'.sp = s.sp) : Near X s' :=
+  ⟨by rw [hr, hw]; exact h.regions, by rw [hs]; exact h.sp⟩
+
+/-- `Exec.above` for code whose frames are all Go's, which leaves the word below
+its stack pointer alone. -/
+theorem Exec.near {X : Addr → Prop} {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
+    tight c = true → Near X s → ∀ {m : Mem}, AgreeOff X s.mem m →
+      ∃ m', Exec isa c (s.withMem m) t (s'.withMem m') ∧ AgreeOff X s'.mem m' ∧
+        ∀ x, X x → m' x = m x := by
+  induction h with
+  | @block is s s' t hb =>
+    intro _ hA m hm
+    have hU : Unreached X 0 s := ⟨hA.regions, Nat.zero_le _, fun x hx => by
+      simp only [Region.Contains] at hx; omega_using [hx]⟩
+    obtain ⟨m', e, a⟩ := execBlock_unreached hb hU hm
+    exact ⟨m', .block e, a, fun x hx => (execBlock_regions e).2.2.2 x fun r hr hc =>
+      hA.regions r (List.mem_append_right _ hr) x hc hx⟩
+  | seq h₁ _ ih₁ ih₂ =>
+    intro ht hA m hm
+    simp only [tight, Bool.and_eq_true] at ht
+    obtain ⟨m₁, e₁, a₁, k₁⟩ := ih₁ ht.1 hA hm
+    have r := Exec.rdwr h₁
+    obtain ⟨m₂, e₂, a₂, k₂⟩ := ih₂ ht.2 (hA.congr r.1 r.2.1 r.2.2) a₁
+    exact ⟨m₂, .seq e₁ e₂, a₂, fun x hx => (k₂ x hx).trans (k₁ x hx)⟩
+  | iteT hc _ ih =>
+    intro ht hA m hm
+    simp only [tight, Bool.and_eq_true] at ht
+    obtain ⟨m', e, a⟩ := ih ht.1 hA hm
+    exact ⟨m', .iteT ((eval_withMem _ _ _).trans hc) e, a⟩
+  | iteF hc _ ih =>
+    intro ht hA m hm
+    simp only [tight, Bool.and_eq_true] at ht
+    obtain ⟨m', e, a⟩ := ih ht.2 hA hm
+    exact ⟨m', .iteF ((eval_withMem _ _ _).trans hc) e, a⟩
+  | loopExit _ hc ih =>
+    intro ht hA m hm
+    obtain ⟨m', e, a⟩ := ih ht hA hm
+    exact ⟨m', .loopExit e ((eval_withMem _ _ _).trans hc), a⟩
+  | loopNext h₁ hc _ ih₁ ih₂ =>
+    intro ht hA m hm
+    obtain ⟨m₁, e₁, a₁, k₁⟩ := ih₁ ht hA hm
+    have r := Exec.rdwr h₁
+    obtain ⟨m₂, e₂, a₂, k₂⟩ := ih₂ ht (hA.congr r.1 r.2.1 r.2.2) a₁
+    exact ⟨m₂, .loopNext e₁ ((eval_withMem _ _ _).trans hc) e₂, a₂, fun x hx => (k₂ x hx).trans (k₁ x hx)⟩
+  | @call name _ _ _ _ _ _ hc hb hr ih =>
+    intro ht hA m hm
+    obtain ⟨ec, r1, r2, r3, r4⟩ := call_withMem hc m
+    obtain ⟨m', e, a, k⟩ := ih ht (hA.congr r1 r2 r3) (r4 ▸ hm)
+    obtain ⟨er, rfl⟩ := ret_withMem hr m m'
+    have ex := Exec.call (M := isa) (name := name) ec e er
+    exact ⟨m', ex, a, k⟩
+  | @frame i j b s s₁ s₂ s' _ hp hb hq _ =>
+    intro ht hA m hm
+    unfold tight at ht
+    split at ht <;> first | cases ht; done | skip
+    all_goals rename_i heq; cases heq
+    rename_i n n'
+    simp only [isa, push] at hp
+    split at hp <;> [rename_i hc; cases hp]
+    have hn := toNat_sub_ofNat' hc.2.2.2
+    have hsp := s.sp.isLt
+    obtain rfl := Option.some.inj hp
+    have hlow : ∀ x, (Region.mk (s.sp - BitVec.ofNat 64 n) (n - 8)).Contains x 1 → ¬ X x := fun x hx hX => by
+      have := hA.sp x hX
+      simp only [Region.Contains] at hx
+      bv_omega
+    have hA₁ : Above X
+        { s with sp := s.sp - BitVec.ofNat 64 n, mem := s.mem.write (s.sp - BitVec.ofNat 64 n) 8 (s.gpr .x30), wr := ⟨s.sp - BitVec.ofNat 64 n + 8, n - 16⟩ :: s.wr } := by
+      refine ⟨fun r hr x hx => ?_, fun x hx => ?_⟩
+      · rcases List.mem_append.mp hr with hr | hr
+        · exact hA.regions r (List.mem_append_left _ hr) x hx
+        rcases List.mem_cons.mp hr with rfl | hr
+        · refine hlow x ?_
+          simp only [Region.Contains] at hx ⊢
+          bv_omega
+        · exact hA.regions r (List.mem_append_right _ hr) x hx
+      · have := hA.sp x hx
+        show (s.sp - BitVec.ofNat 64 n).toNat ≤ _
+        omega_using [this, hn, hc]
+    obtain ⟨m₂, e₂, a₂, -⟩ := Exec.above hb hA₁ (hm.write (s.sp - BitVec.ofNat 64 n) 8 (s.gpr .x30))
+    have k₂ := (Exec.above e₂ (hA₁.congr rfl rfl rfl) (m := m.write (s.sp - BitVec.ofNat 64 n) 8 (s.gpr .x30)) fun _ _ => rfl).choose_spec.2.2
+    simp only [isa, pop] at hq
+    split at hq <;> [rename_i hq'; cases hq]
+    obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := hq'
+    have hnn : n - 16 = n' - 16 := congrArg Region.len (Option.some.inj h₆)
+    obtain rfl : n = n' := by omega_using [hnn, h₁, hc]
+    have h₄' : s₂.sp = s.sp - BitVec.ofNat 64 n := h₄
+    obtain rfl := Option.some.inj hq
+    refine ⟨lose m₂ s₂.sp (n - 8) s₂.unknowns, ?_, a₂.lose _ _ _, fun x hx => ?_⟩
+    · have hr : s₂.mem.read s₂.sp 8 = m₂.read s₂.sp 8 := read_agree a₂ fun x hx => hlow x (by
+        rw [← h₄']; simp only [Region.Contains] at hx ⊢; omega_using [hx, h₁])
+      have hp' : isa.push (.strLrPre n) (s.withMem m) = some (State.withMem
+          { s with sp := s.sp - BitVec.ofNat 64 n, mem := s.mem.write (s.sp - BitVec.ofNat 64 n) 8 (s.gpr .x30), wr := ⟨s.sp - BitVec.ofNat 64 n + 8, n - 16⟩ :: s.wr }
+          (m.write (s.sp - BitVec.ofNat 64 n) 8 (s.gpr .x30))) := ite_eq_left hc
+      have ex := Exec.frame (M := isa) (j := .ldrLrPost n) hp' e₂ (ite_eq_left ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩)
+      simp only [isa, addrs_withMem] at ex
+      refine cast (congrArg (Exec isa _ _ _) ?_) ex
+      simp only [State.withMem, State.write, hr]
+    · have hx' : ¬ (x - s₂.sp).toNat < n - 8 := fun h => hlow x (by rw [← h₄']; exact h) hx
+      simp only [lose, hx', ite_false]
+      refine (k₂ x hx).trans ?_
+      simp only [State.withMem, Mem.write]
+      refine ite_eq_right fun h => hlow x ?_ hx
+      simp only [Region.Contains]
+      omega_using [h, hc]
+  | @icall i _ _ next s _ _ _ _ hi hc hb hr ih =>
+    intro ht hA m hm
+    simp only [tight, Bool.and_eq_true] at ht
+    obtain ⟨ec, r1, r2, r3, r4⟩ := call_withMem hc m
+    obtain ⟨m', e, a, k⟩ := ih ht.1 (hA.congr r1 r2 r3) (r4 ▸ hm)
+    obtain ⟨er, rfl⟩ := ret_withMem hr m m'
+    have ex := Exec.icall (M := isa) (next := next) ((icall_withMem _ _ m).trans hi) ec e er
+    have e₁ : isa.addrs i (s.withMem m) = isa.addrs i s := addrs_withMem _ _ _
+    rw [e₁] at ex
+    exact ⟨m', ex, a, k⟩
+  | icallNext hi hn _ ih =>
+    intro ht hA m hm
+    obtain ⟨m', e, a⟩ := ih (Bool.and_eq_true_iff.mp ht).2 hA hm
+    exact ⟨m', .icallNext ((icall_withMem _ _ m).trans hi) hn e, a⟩
+
+/-- How far below the caller's stack pointer the frame record of `framedAs` is. -/
+def recOff : Bool → Nat
+  | false => 16
+  | true => 24
+
+/-- How many unknowns the pops of `framedAs` use. -/
+def recShift : Bool → Nat
+  | false => 4
+  | true => 6
+
+/-- `inner`, for `framedAs`: the frame pointer is at the record. -/
+def innerAs (go : Bool) (s : State) : State :=
+  { s with sp := s.sp - BitVec.ofNat 64 16
+           gpr := fun r => if r = .x29 then s.sp - BitVec.ofNat 64 (recOff go) else s.gpr r }
+
+/-- The bytes of the record of `framedAs`. -/
+abbrev recordAs (go : Bool) (s : State) : Region := ⟨s.sp - BitVec.ofNat 64 (recOff go), 16⟩
+
+/-- The memory of `s` with the record of `framedAs`. -/
+def withRecordAs (go : Bool) (s : State) : Mem :=
+  (s.mem.write (s.sp - BitVec.ofNat 64 (recOff go)) 8 (s.gpr .x29)).write (s.sp - BitVec.ofNat 64 (recOff go) + 8) 8 (s.gpr .x30)
+
+/-- `framedEnd`, for `framedAs`. -/
+def framedEndAs (go : Bool) (s u : State) (m : Mem) : State :=
+  { u with
+    gpr := fun r => if r = .x30 then s.gpr .x30 else if r = .x29 then s.gpr .x29 else u.gpr r
+    sp := s.sp, rd := s.rd, wr := s.wr, mem := m
+    unknowns := fun n => u.unknowns (n + recShift go) }
+
+/-- The addresses the pushes of `framedAs` access, from the stack pointer `p`. -/
+def openLeak (go : Bool) (p : BitVec 64) : List Leak := match go with
+  | false => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 + 8)]
+  | true => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 - 8)]
+
+/-- And those its pops do. -/
+def closeLeak (go : Bool) (p : BitVec 64) : List Leak := match go with
+  | false => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 + 8)]
+  | true => [.addr (p - BitVec.ofNat 64 16 - 8), .addr (p - BitVec.ofNat 64 16)]
+
+theorem withRecordAs_off (go : Bool) (s : State) (x : Addr) (hx : ¬ (recordAs go s).Contains x 1) :
+    withRecordAs go s x = s.mem x := by
+  simp only [withRecordAs, Mem.write]
+  simp only [Region.Contains] at hx
+  rw [ite_eq_right (by bv_omega), ite_eq_right (by bv_omega)]
+
+/-- `framed_run` for a frame of Go's around code whose frames are Go's. -/
+theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c = true) (hsp : 32 ≤ s.sp.toNat)
+    (hd : ∀ r ∈ s.rd ++ s.wr, (recordAs true s).Disjoint r) (he : Exec isa c (innerAs true s) t u) :
+    ∃ m, Exec isa (goFramed c) s (openLeak true s.sp ++ t ++ closeLeak true s.sp) (framedEndAs true s u m) ∧
+      ∀ x, m x = if (recordAs true s).Contains x 1 then
+        lose (withRecordAs true s) (s.sp - BitVec.ofNat 64 24) 16 u.unknowns x else u.mem x := by
+  have hlt := s.sp.isLt
+  have hA : Near (fun x => (recordAs true s).Contains x 1) (innerAs true s) := ⟨fun r hr x hx hX => hd r hr x hX hx, fun x hx => by
+    change (s.sp - BitVec.ofNat 64 16).toNat ≤ x.toNat + 8
+    simp only [Region.Contains, recOff] at hx
+    bv_omega⟩
+  obtain ⟨m, e, a, k⟩ := Exec.near he ht hA (m := withRecordAs true s) fun x hx => (withRecordAs_off true s x hx).symm
+  obtain ⟨hr, hw, hs⟩ := Exec.rdwr he
+  have hs' : u.sp = s.sp - BitVec.ofNat 64 16 := hs
+  have h8 : s.sp - BitVec.ofNat 64 16 - 8 = s.sp - BitVec.ofNat 64 24 := by bv_omega
+  have h8' : s.sp - BitVec.ofNat 64 24 + 8 = s.sp - BitVec.ofNat 64 16 := by bv_omega
+  have hrec : withRecordAs true s = (s.mem.write (s.sp - BitVec.ofNat 64 24) 8 (s.gpr .x29)).write
+      (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30) := by rw [← h8']; rfl
+  have hread₁ : m.read (s.sp - BitVec.ofNat 64 24) 8 = s.gpr .x29 := by
+    refine Mem.read_eq_of_bytes fun i hi => ?_
+    rw [k _ (by simp only [Region.Contains, recOff]; bv_omega)]
+    rw [hrec]; simp only [Mem.write]
+    rw [ite_eq_right (by bv_omega), Mem.sub_ofNat_toNat _ (by omega_using [hi]), ite_eq_left hi]
+  have hread₂ : m.read (s.sp - BitVec.ofNat 64 16) 8 = s.gpr .x30 := by
+    refine Mem.read_eq_of_bytes fun i hi => ?_
+    rw [k _ (by simp only [Region.Contains, recOff]; bv_omega)]
+    rw [hrec]; simp only [Mem.write]
+    rw [Mem.sub_ofNat_toNat _ (by omega_using [hi]), ite_eq_left hi]
+  have hread₃ : ∀ w, (lose m (s.sp - BitVec.ofNat 64 24) 8 w).read (s.sp - BitVec.ofNat 64 16) 8 = s.gpr .x30 := fun w => by
+    rw [← hread₂]
+    refine Mem.read_congr fun i hi => ?_
+    simp only [lose]
+    exact ite_eq_right (by bv_omega)
+  -- The two regions of the frames, both of no bytes.
+  obtain ⟨n₁, hn₁⟩ : ∃ n₁ : Region, n₁ = ⟨s.sp - BitVec.ofNat 64 16 + 8, 0⟩ := ⟨_, rfl⟩
+  obtain ⟨n₂, hn₂⟩ : ∃ n₂ : Region, n₂ = ⟨s.sp - BitVec.ofNat 64 16, 0⟩ := ⟨_, rfl⟩
+  have hpush₁ : isa.push (.strLrPre 16) s = some { s with
+      sp := s.sp - BitVec.ofNat 64 16, mem := s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30), wr := n₁ :: s.wr } := by
+    rw [hn₁]; exact ite_eq_left ⟨by decide, by decide, by decide, by omega_using [hsp]⟩
+  have hsw : (s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30)).write (s.sp - BitVec.ofNat 64 24) 8 (s.gpr .x29) =
+      withRecordAs true s := by
+    funext x
+    rw [hrec]; simp only [Mem.write]
+    by_cases h₁ : (x - (s.sp - BitVec.ofNat 64 24)).toNat < 8
+    · have h₂ : ¬ (x - (s.sp - BitVec.ofNat 64 16)).toNat < 8 := by bv_omega
+      simp only [h₁, h₂, ite_true, ite_false]
+    · simp only [h₁, ite_false]
+  have hpush₂ : isa.push .sturFp { s with
+      sp := s.sp - BitVec.ofNat 64 16, mem := s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30), wr := n₁ :: s.wr } =
+      some { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs true s, wr := n₂ :: n₁ :: s.wr } := by
+    rw [hn₂, ← hsw, ← h8]
+    exact ite_eq_left (by show 8 ≤ (s.sp - BitVec.ofNat 64 16).toNat; bv_omega)
+  have hblk : Exec isa (.block [.subSp .x29 8])
+      { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs true s, wr := n₂ :: n₁ :: s.wr } []
+      (((innerAs true s).withMem (withRecordAs true s)).withRegions s.rd (n₂ :: n₁ :: s.wr)) :=
+    .block (by
+      simp only [execBlock, isa, reduceExec, show (8 : Nat) < 4096 by decide, ite_true, Option.map_some,
+        addrs, List.map_nil, List.append_nil, State.write, BitVec.setWidth_eq]
+      simp only [show s.sp - BitVec.ofNat 64 16 - BitVec.ofNat 64 8 = s.sp - BitVec.ofNat 64 24 from h8]
+      rfl)
+  have hwid := Exec.widen e (rd := s.rd) (wr := n₂ :: n₁ :: s.wr)
+    (Covers.append (Covers.refl _) (Covers.of_mem fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))
+    (Covers.of_mem fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))
+  have hpop₂ : isa.pop .ldurFp { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs true s, wr := n₂ :: n₁ :: s.wr }
+      ((u.withMem m).withRegions s.rd (n₂ :: n₁ :: s.wr)) = some { u with
+        gpr := fun r => if r = .x29 then s.gpr .x29 else u.gpr r
+        mem := lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns
+        unknowns := fun n => u.unknowns (n + 2), rd := s.rd, wr := n₁ :: s.wr } := by
+    refine (ite_eq_left ⟨hs', rfl, by rw [hn₂]; rfl⟩).trans ?_
+    simp only [State.withRegions, State.withMem, hs', h8, hread₁, State.write, BitVec.setWidth_eq, List.tail_cons]
+  have hpop₁ : isa.pop (.ldrLrPost 16) { s with
+      sp := s.sp - BitVec.ofNat 64 16, mem := s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30), wr := n₁ :: s.wr }
+      { u with
+        gpr := fun r => if r = .x29 then s.gpr .x29 else u.gpr r
+        mem := lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns
+        unknowns := fun n => u.unknowns (n + 2), rd := s.rd, wr := n₁ :: s.wr } =
+      some (framedEndAs true s u (lose (lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns) (s.sp - BitVec.ofNat 64 16) 8
+        fun n => u.unknowns (n + 2))) := by
+    refine (ite_eq_left ⟨by decide, by decide, by decide, hs', rfl, by rw [hn₁]; rfl⟩).trans ?_
+    simp only [hs', hread₃, State.write, BitVec.setWidth_eq, List.tail_cons, framedEndAs, recShift, BitVec.sub_add_cancel,
+      Nat.reduceDiv, Nat.reduceSub, Nat.add_assoc, Nat.reduceAdd]
+  refine ⟨lose (lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns) (s.sp - BitVec.ofNat 64 16) 8
+    fun n => u.unknowns (n + 2), ?_, fun x => ?_⟩
+  · have hex := Exec.frame hpush₁ (Exec.frame hpush₂ (Exec.seq hblk hwid) hpop₂) hpop₁
+    have ha : isa.addrs (.strLrPre 16) s = [s.sp - BitVec.ofNat 64 16] := rfl
+    simp only [isa, addrs, List.map_cons, List.map_nil, hs', List.nil_append, State.withRegions, State.withMem] at hex
+    simp only [openLeak, closeLeak]
+    simpa only [goFramed, List.append_assoc, List.cons_append, List.nil_append] using hex
+  · by_cases hx : (recordAs true s).Contains x 1
+    · have hx' : (x - (s.sp - BitVec.ofNat 64 24)).toNat < 16 := hx
+      rw [ite_eq_left hx]
+      by_cases h₁ : (x - (s.sp - BitVec.ofNat 64 24)).toNat < 8
+      · have h₂ : ¬ (x - (s.sp - BitVec.ofNat 64 16)).toNat < 8 := by bv_omega
+        simp only [lose, h₁, h₂, hx', ite_true, ite_false, k x hx]
+      · have h₂ : (x - (s.sp - BitVec.ofNat 64 16)).toNat < 8 := by bv_omega
+        have h₃ : (x - (s.sp - BitVec.ofNat 64 24)).toNat = (x - (s.sp - BitVec.ofNat 64 16)).toNat + 8 := by bv_omega
+        have h₄ : (x - (s.sp - BitVec.ofNat 64 24)).toNat / 8 = (x - (s.sp - BitVec.ofNat 64 16)).toNat / 8 + 1 := by
+          rw [h₃]; exact Nat.add_div_right _ (by decide)
+        have h₅ : (x - (s.sp - BitVec.ofNat 64 24)).toNat % 8 = (x - (s.sp - BitVec.ofNat 64 16)).toNat % 8 := by
+          rw [h₃]; exact Nat.add_mod_right _ _
+        simp only [lose, h₁, h₂, hx', ite_true, ite_false, k x hx, h₄, h₅, Nat.mul_add, Nat.mul_one, Nat.add_right_comm _ 1 2]
+    · have hx' : ¬ (x - (s.sp - BitVec.ofNat 64 24)).toNat < 16 := hx
+      have h₁ : ¬ (x - (s.sp - BitVec.ofNat 64 24)).toNat < 8 := by omega_using [hx']
+      have h₂ : ¬ (x - (s.sp - BitVec.ofNat 64 16)).toNat < 8 := by bv_omega
+      simp only [hx, lose, h₁, h₂, ite_false]
+      exact (a x hx).symm
+
+/-- `framed_run` for either frame. -/
+theorem framedAs_run {go : Bool} {c : Prog isa} {s u : State} {t : List Leak} (ht : go = true → tight c = true)
+    (hsp : 32 ≤ s.sp.toNat ∨ (go = false ∧ 16 ≤ s.sp.toNat))
+    (hd : ∀ r ∈ s.rd ++ s.wr, (recordAs go s).Disjoint r) (he : Exec isa c (innerAs go s) t u) :
+    ∃ m, Exec isa (framedAs go c) s (openLeak go s.sp ++ t ++ closeLeak go s.sp) (framedEndAs go s u m) ∧
+      ∀ x, m x = if (recordAs go s).Contains x 1 then
+        lose (withRecordAs go s) (s.sp - BitVec.ofNat 64 (recOff go)) 16 u.unknowns x else u.mem x := by
+  cases go with
+  | true => exact goFramed_run (ht rfl) (hsp.resolve_right (by simp only [reduceCtorEq, false_and, not_false_eq_true])) hd he
+  | false =>
+    obtain ⟨m, e, h⟩ := framed_run (by rcases hsp with h | ⟨-, h⟩ <;> omega_using [h]) hd he
+    have hs' : u.sp = s.sp - BitVec.ofNat 64 16 := (Exec.rdwr he).2.2
+    refine ⟨m, ?_, h⟩
+    simp only [addrs, hs', List.map_cons, List.map_nil] at e
+    exact e
+
 /-! ## Calling conventions with all arguments in registers -/
 
 /-- What `framed` needs of a calling convention, of functions whose arguments

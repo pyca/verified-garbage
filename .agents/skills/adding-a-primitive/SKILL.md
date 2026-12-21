@@ -205,14 +205,18 @@ instructions in an ISA model) go in their own PR before either.
 The Go module, `go/`, has the functions of the Go targets' registration
 files, one for each target (`Artifacts/Go/X86_64Go.lean` for amd64,
 `AArch64Go.lean` for arm64; `Emit.goTargets`), which `Emit.lean` and
-`EmitOne.lean` emit as they do every other target's. Such a file binds no
-proof: its artifacts are the implementations of the functions it names among
+`EmitOne.lean` emit as they do every other target's. Its
+artifacts are the implementations of the functions it names among
 those of the x86-64 or AArch64 registration files it lists that the CPU's
 features alone choose (`Artifact.toGoX86_64s`, `Artifact.toGoAArch64s`), in
 those files' order, so a new variant of one of them is in the generated
 package (`go/internal/generated/<package>/`, where every file is the
 emitter's and none is written by hand) at the next run of the emitter, with
-no edit. `ci/check_registrations.py` allows it nothing else. The generated
+no edit. The functions of Go's whose code differs, by the stack frames Go's
+assembler writes for them (`goFramed`, `Impl/Frame/AArch64.lean`), it binds
+itself, as AArch64 artifacts in a private list (`nistec`): the function is its
+own definition, `<name>.go`, next to the one Rust runs, with its own theorem.
+`ci/check_registrations.py` allows it nothing else. The generated
 package imports only the hand-written `go/internal/deps`: a variant that
 requires a CPU feature that package has no variable for (`deps.X86Has…`)
 needs one in its `deps_<goarch>.go`, and the build fails until it has. A

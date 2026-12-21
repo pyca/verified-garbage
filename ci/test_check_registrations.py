@@ -333,6 +333,23 @@ class Go(unittest.TestCase):
                                               "public def artifacts"))
         self.assertIn("a registration file of a Go target is", p)
 
+    # A function whose code is Go's alone, before the list.
+    OWN = ("def own : List (Artifact X86_64.target) := [\n"
+           "  Spec.C.hApi.artifact X86_64.target {\n"
+           "    code := Impl.C.X86_64.Fn.h.go\n"
+           "    verified := Proof.C.X86_64.h.go }]\n\nspec_apis own\n\n")
+
+    def with_own(self, own):
+        return self.problems(self.GOOD.replace("public def artifacts", own + "public def artifacts")
+                             .replace("(A.X86_64.artifacts ++", "(own ++ A.X86_64.artifacts ++"))
+
+    def test_functions_of_its_own(self):
+        self.assertEqual(self.with_own(self.OWN), [])
+        [p] = self.with_own(self.OWN.replace("Proof.C", "Foo.C"))
+        self.assertIn("a registration's `verified` that is not a theorem of `Proof/`", p)
+        [p] = self.with_own(self.OWN.replace("spec_apis own", ""))
+        self.assertIn("a registration file of a Go target is", p)
+
     def test_private(self):
         [p] = self.problems(self.GOOD.replace("import VerifiedGarbage.Proof", "public import VerifiedGarbage.Proof"))
         self.assertIn("a public import of a proof", p)

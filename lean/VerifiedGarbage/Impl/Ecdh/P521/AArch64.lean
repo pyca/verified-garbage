@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ecdh.P521.AArch64.Window
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Neon
 public import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
@@ -44,5 +45,10 @@ def exchangeP521Neon : Prog VG.AArch64.isa :=
       .v29, .v30, .v31],
      [.v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15]⟩
     VG.Impl.Ecdh.AArch64.exchangeP521Neon
+
+/-- `exchangeP521` as Go's: in a frame of Go's, with one too in the functions it calls that call
+others. -/
+def exchangeP521.go : Prog VG.AArch64.isa :=
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 3 exchangeP521 (go := true))
 
 end VG.Impl.Ecdh.AArch64.Fn

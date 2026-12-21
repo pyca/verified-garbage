@@ -13,6 +13,9 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
 meta import VerifiedGarbage.Impl.EcKey.P384.AArch64
 public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Contract
+import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+import VerifiedGarbage.Proof.EcKey.Local
+import VerifiedGarbage.Proof.Framework.GetElem
 
 /-! ### `EcKey.AArch64.P384.Contract`, which only this module used -/
 
@@ -193,5 +196,13 @@ theorem pk_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Pri
   AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384, verified := pk_verified hL hO hI } _
     (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+
+/-- `pk_scrubbed`, for the function as Go's. -/
+theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
+    VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP384.go
+      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (32 * 1 + 32)) 32 :=
+  AArch64.goRecorded (d := 1) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
+    (pk_scrubbed hL hO hI) (by lit_decide) (by lit_decide)
+    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) trivial)
 
 end VG.Proof.EcKey.AArch64.P384

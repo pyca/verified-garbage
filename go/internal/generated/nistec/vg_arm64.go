@@ -26,8 +26,9 @@ package nistec
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may wrap around the end of the address space
-//     (no Go object does).
+//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//     stack pointer, or wrap around the end of the address space (no Go object
+//     does).
 //
 //go:noescape
 func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
@@ -54,8 +55,9 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may wrap around the end of the address space
-//     (no Go object does).
+//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//     stack pointer, or wrap around the end of the address space (no Go object
+//     does).
 //
 //go:noescape
 func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
@@ -87,8 +89,9 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret 
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
-//   - None of out, d, peer and scratch may wrap around the end of the address
-//     space (no Go object does).
+//   - None of out, d, peer and scratch may overlap the 64 bytes of stack below
+//     the stack pointer, or wrap around the end of the address space (no Go
+//     object does).
 //
 //go:noescape
 func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
@@ -120,8 +123,9 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
-//   - None of out, d, peer and scratch may wrap around the end of the address
-//     space (no Go object does).
+//   - None of out, d, peer and scratch may overlap the 128 bytes of stack below
+//     the stack pointer, or wrap around the end of the address space (no Go
+//     object does).
 //
 //go:noescape
 func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
@@ -154,9 +158,9 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 80 bytes of stack
-//     below the stack pointer, or wrap around the end of the address space (no
-//     Go object does).
+//   - None of public, digest, sig and scratch may overlap the 112 bytes of
+//     stack below the stack pointer, or wrap around the end of the address
+//     space (no Go object does).
 //
 //go:noescape
 func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
@@ -189,9 +193,9 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 80 bytes of stack
-//     below the stack pointer, or wrap around the end of the address space (no
-//     Go object does).
+//   - None of public, digest, sig and scratch may overlap the 176 bytes of
+//     stack below the stack pointer, or wrap around the end of the address
+//     space (no Go object does).
 //
 //go:noescape
 func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
@@ -220,8 +224,9 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may wrap around the end of the address space
-//     (no Go object does).
+//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//     stack pointer, or wrap around the end of the address space (no Go object
+//     does).
 func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
 	return vgECP384PublicKey(out, d, scratch)
 }
@@ -250,8 +255,9 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may wrap around the end of the address space
-//     (no Go object does).
+//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//     stack pointer, or wrap around the end of the address space (no Go object
+//     does).
 func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
 	return vgECP521PublicKey(out, d, scratch)
 }
@@ -285,8 +291,9 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
-//   - None of out, d, peer and scratch may wrap around the end of the address
-//     space (no Go object does).
+//   - None of out, d, peer and scratch may overlap the 64 bytes of stack below
+//     the stack pointer, or wrap around the end of the address space (no Go
+//     object does).
 func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
 	return vgECDHP384(out, d, peer, scratch)
 }
@@ -320,8 +327,9 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
-//   - None of out, d, peer and scratch may wrap around the end of the address
-//     space (no Go object does).
+//   - None of out, d, peer and scratch may overlap the 128 bytes of stack below
+//     the stack pointer, or wrap around the end of the address space (no Go
+//     object does).
 func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
 	return vgECDHP521(out, d, peer, scratch)
 }
@@ -356,9 +364,9 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]ui
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 80 bytes of stack
-//     below the stack pointer, or wrap around the end of the address space (no
-//     Go object does).
+//   - None of public, digest, sig and scratch may overlap the 112 bytes of
+//     stack below the stack pointer, or wrap around the end of the address
+//     space (no Go object does).
 func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) uint32 {
 	return vgECDSAP384Verify(public, digest, sig, scratch)
 }
@@ -393,9 +401,9 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 80 bytes of stack
-//     below the stack pointer, or wrap around the end of the address space (no
-//     Go object does).
+//   - None of public, digest, sig and scratch may overlap the 176 bytes of
+//     stack below the stack pointer, or wrap around the end of the address
+//     space (no Go object does).
 func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) uint32 {
 	return vgECDSAP521Verify(public, digest, sig, scratch)
 }

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
 public import VerifiedGarbage.Spec.Ecdsa.P384
@@ -33,6 +34,9 @@ def verifyHashP384 : Prog isa :=
      [.v16, .v17, .v18, .v19, .v22, .v28, .v29, .v30, .v31],
      []⟩
     (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false verifyP384)
+
+/-- `verifyHashP384` as Go's: with a frame of Go's in the functions it calls that call others. -/
+def verifyHashP384.go : Prog isa := Frame.AArch64.recordCalls 1 verifyHashP384 (go := true)
 
 end Fn
 
