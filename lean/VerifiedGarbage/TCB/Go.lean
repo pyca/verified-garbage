@@ -444,7 +444,7 @@ that declares it. -/
 def Arch.text (name : String) (c : Prog A.target.isa) (lines : List Line) : Except String Text := do
   let (framed, t, body) := match A.frame c with
     | none => (false, ⟨name, A.textFlags, 0, lines⟩, c)
-    | some (n, b) => (true, ⟨name, "NOSPLIT|TOPFRAME", n, A.target.printer.function b⟩, b)
+    | some (n, b) => (true, ⟨name, A.textFlags, n, A.target.printer.function b⟩, b)
   if let some why := A.refuseCode framed body then throw s!"{A.target.name}: {name}: {why}"
   return t
 
