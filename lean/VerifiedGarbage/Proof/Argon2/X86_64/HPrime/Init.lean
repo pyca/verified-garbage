@@ -82,7 +82,7 @@ open Impl.Blake2.X86_64.Stream in
 private theorem update_nosp (v : Proof.Blake2.X86_64.Backend) : NoSp v.update := by
   apply nosp_of_check
   simp only [Proof.Blake2.X86_64.Backend.update, Proof.Blake2.X86_64.Backend.hashCallee,
-    update, updateStart, save, saved, bufLen, head, fill, copy, copyWords, copyLoop, compressBuf,
+    update, updateStart, save, saved, bufLen, head, fill, copy, copyWords, copyLoop, compressBuf, keepR11,
     compressWith, rest, direct, tail, restore, Code.allInstrs]
   rw [callee_check v]
   decide +kernel
@@ -105,7 +105,8 @@ theorem hash_ok (v : Proof.Blake2.X86_64.Backend) : HashOk (hash v) := by
     lit_decide
   · rfl
   · simp only [hash, Proof.Blake2.X86_64.Backend.update, Proof.Blake2.X86_64.Backend.hashCallee,
-      update, bufLen, head, fill, copy, copyWords, copyLoop, compressBuf, compressWith, rest, direct, tail,
+      update, bufLen, head, fill, copy, copyWords, copyLoop, compressBuf, keepR11, compressWith, rest,
+      direct, tail,
       Code.depth, v.callee.depth]
     rfl
   · simp only [hash, Proof.Blake2.X86_64.Backend.finalize, Proof.Blake2.X86_64.Backend.hashCallee,

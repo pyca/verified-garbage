@@ -54,22 +54,21 @@ theorem digest_wp (hs : Shape H) {s : State} (hpre : (digestK H).pre s) :
   obtain ⟨hrd, hwr, hvo, hrv, hro⟩ := hpre
   unfold digest
   rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (WP.keep [.r8, .r9, .rbx, .rbp] (Q := fun t => t.gpr .r8 = s.gpr .rbx ∧ t.gpr .r9 = s.gpr .rbp ∧
-      t.gpr .rbx = s.gpr .rdi ∧ t.gpr .rbp = s.gpr .rsi ∧ t.mem = s.mem) ?_ rfl) fun t ⟨⟨h8, h9, hb, hp, hm⟩, k⟩ => ?_
+  refine WP.mono (WP.keep [.r8, .rbx, .r11] (Q := fun t => t.gpr .r8 = s.gpr .rbx ∧
+      t.gpr .rbx = s.gpr .rdi ∧ t.gpr .r11 = s.gpr .rsi ∧ t.mem = s.mem) ?_ rfl) fun t ⟨⟨h8, hb, hp, hm⟩, k⟩ => ?_
   · xrun
   have i₁ : InRegions (t.rd ++ t.wr) (t.gpr .rbx) P.N := by
     rw [hb, k.2.1, hrd]; exact ⟨_, List.mem_append_left _ (List.mem_singleton_self _), Region.contains_self _ _⟩
-  have i₂ : InRegions t.wr (t.gpr .rbp) P.N := by
+  have i₂ : InRegions t.wr (t.gpr .r11) P.N := by
     rw [hp, k.2.2, hwr]; exact ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
-  have i₃ : Region.Disjoint ⟨t.gpr .rbx, P.N⟩ ⟨t.gpr .rbp, P.N⟩ := by rw [hb, hp]; exact hvo
+  have i₃ : Region.Disjoint ⟨t.gpr .rbx, P.N⟩ ⟨t.gpr .r11, P.N⟩ := by rw [hb, hp]; exact hvo
   refine WP.mono (hs.out t i₁ i₂ i₃) fun u ⟨hg, _, _, hmu⟩ => ?_
-  refine WP.mono (WP.keep [.rbx, .rbp] (Q := fun v => v.gpr .rbx = u.gpr .r8 ∧ v.gpr .rbp = u.gpr .r9 ∧
-      v.mem = u.mem) ?_ rfl) fun v ⟨⟨h₁, h₂, hmv⟩, k'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.mono (WP.keep [.rbx] (Q := fun v => v.gpr .rbx = u.gpr .r8 ∧ v.mem = u.mem) ?_ rfl)
+    fun v ⟨⟨h₁, hmv⟩, k'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · xrun
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h₁, hg .r8 (by decide), h8]
-    · rw [h₂, hg .r9 (by decide), h9]
     all_goals rw [k'.gpr (by decide), hg _ (by decide), k.gpr (by decide)]
   · have hl : (H.digest (H.stateAt s.mem (s.gpr .rdi))).length = P.N := H.digest_length _
     rw [hmv, hmu, hp, hb, hm]
@@ -244,12 +243,12 @@ def tabWords (m : Mem) (pH pG : Addr) : List (BitVec 64) :=
 
 /-- What the calls of the digest of `H` need of its code, which the kernel
 checks of each hash function: it never loads MXCSR or writes `rsp`, and
-writes only `r8`, `r9`, `rbx`, `rbp` (which it restores) and `rax`, and it
-is constant time. -/
+writes only `r8`, `rbx` (which it restores), `r11` and `rax`, and it is
+constant time. -/
 structure DigOK (H : Impl.Pbkdf2.Md.X86_64.Hash) : Prop where
   mx : (Impl.MdHashTable.X86_64.digest H.P).allInstrs (fun i => !loadsMxcsr i) = true
   sp : NoSp (Impl.MdHashTable.X86_64.digest H.P)
-  cl : ∀ r, r ∉ [Reg.r8, .r9, .rbx, .rbp, .rax] →
+  cl : ∀ r, r ∉ [Reg.r8, .rbx, .r11, .rax] →
     ∀ i ∈ instrs (Impl.MdHashTable.X86_64.digest H.P), Taint.clobbers i r = false
   ct : ∀ md : MdStream.Md H.P.B H.P.N H.P.L, ConstantTime isa (Proof.MdHashTable.X86_64.digestK (P := H.P) md).pre
     (Proof.MdHashTable.X86_64.digestK (P := H.P) md).pub (Impl.MdHashTable.X86_64.digest H.P)

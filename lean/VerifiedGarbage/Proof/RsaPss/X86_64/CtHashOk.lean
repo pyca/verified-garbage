@@ -403,11 +403,10 @@ theorem digestAt_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} 
       (hcs .rsp (by decide)) hwr
     refine ⟨L', ⟨fun r hr => ?_, hrd.trans hk.2.1, hwr.trans hk.2.2⟩, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      by_cases hb : r = .rbx ∨ r = .rbp
-      · rcases hb with rfl | rfl
-        all_goals rw [hcs _ (by decide), hk.gpr (by decide)]
-      · simp only [not_or] at hb
-        rw [hnc r (hdk.cl r (by simp [hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.2, hb.1, hb.2])), hk.gpr (by simp [hr.1, hr.2.1, hr.2.2.2.2.1])]
+      by_cases hb : r = .rbx
+      · subst hb
+        rw [hcs _ (by decide), hk.gpr (by decide)]
+      · rw [hnc r (hdk.cl r (by simp [hr.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2, hb])), hk.gpr (by simp [hr.1, hr.2.1, hr.2.2.2.2.1])]
     · have RE := Rep.callEntry Lv Rv
       obtain hst : hH.md.stateAt v.callEntry.mem (off S src) = hH.md.stateAt u.mem (off S src) := by
         rw [stateAt_rep hH Rv RE (o := src) hsrc (fun _ _ => rfl), hm]

@@ -701,7 +701,7 @@ theorem DigOK.of_P {H H' : Impl.Pbkdf2.Md.X86_64.Hash} (h : H.P = H'.P) (d : Dig
 theorem dig_of (P : Params) (hmx : (Impl.MdHashTable.X86_64.digest P).allInstrs (fun i => !loadsMxcsr i) = true)
     (hsp : NoSp (Impl.MdHashTable.X86_64.digest P))
     (hcl : (instrs (Impl.MdHashTable.X86_64.digest P)).all (fun i =>
-      [Reg.rcx, .rdx, .rsi, .rdi, .rsp, .r10, .r11, .r12, .r13, .r14, .r15].all fun r => !Taint.clobbers i r) = true)
+      [Reg.rcx, .rdx, .rsi, .rdi, .rsp, .rbp, .r9, .r10, .r12, .r13, .r14, .r15].all fun r => !Taint.clobbers i r) = true)
     (hct : ∃ hc, (taint.check (Taint.ofRegs [.rdi, .rsi]) (Impl.MdHashTable.X86_64.digest P) hc).isSome = true) :
     DigOK (ckH P 0) :=
   ⟨hmx, hsp, fun r hr i hi => by
