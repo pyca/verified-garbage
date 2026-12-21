@@ -420,11 +420,16 @@ theorem lose_mix {β : Ghost} {m : Mem} {a : Addr} {n : Nat} {W V : Nat → BitV
 theorem Ghost.below_none {β : Ghost} {a x : Addr} (h : a.toNat ≤ x.toNat) : β.below a x = none :=
   ite_eq_right (Nat.not_lt.mpr h)
 
+/-- Whether `i` opens one of the two frames of a function of Go's. -/
+def goPush : Instr → Bool
+  | .strLrPre _ | .sturFp => true
+  | _ => false
+
 /-- Opening a frame, with other bytes and unknowns, none of them in the
 frame. -/
 theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 64}
-    (h : isa.push i (τ.gh α U) = some σ₁) (hα : ∀ x, σ₁.sp.toNat ≤ x.toNat → α x = none) :
-    ∃ τ₁ n f, isa.push i τ = some τ₁ ∧ σ₁ = τ₁.gh α U ∧ n % 16 = 0 ∧ n ≤ τ.sp.toNat ∧ n ≤ 16 * i.frameUnits ∧
+    (hg : goPush i = false) (h : isa.push i (τ.gh α U) = some σ₁) (hα : ∀ x, σ₁.sp.toNat ≤ x.toNat → α x = none) :
+    ∃ τ₁ n f, isa.push i τ = some τ₁ ∧ σ₁ = τ₁.gh α U ∧ (n % 16 = 0 ∧ 0 < n) ∧ n ≤ τ.sp.toNat ∧ n ≤ 16 * i.frameUnits ∧
       τ₁.sp = τ.sp - BitVec.ofNat 64 n ∧ τ₁.rd = τ.rd ∧ τ₁.wr = f :: τ.wr ∧
       (∀ x, f.Contains x 1 → τ₁.sp.toNat ≤ x.toNat) ∧ (f.base - τ₁.sp).toNat + f.len = n := by
   have hw : ∀ {n k : Nat} {m : Mem} {v : BitVec (8 * 8)}, k + 8 ≤ n → n ≤ τ.sp.toNat →
@@ -438,11 +443,13 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
     ov_write fun x hx => h x (by have := τ.sp.isLt; bv_omega)
   have hsp := τ.sp.isLt
   cases i <;> simp only [isa, push, reduceCtorEq] at h ⊢
+  case strLrPre => cases hg
+  case sturFp => cases hg
   case push r =>
     split at h <;> [rename_i hc; cases h]
     cases h
     have hc' : 16 ≤ τ.sp.toNat := hc
-    refine ⟨_, 16, _, ite_eq_left hc, ?_, rfl, hc, Nat.le_refl _, rfl, rfl, rfl, fun x hx => ?_, by bv_omega⟩
+    refine ⟨_, 16, _, ite_eq_left hc, ?_, ⟨rfl, by decide⟩, hc, Nat.le_refl _, rfl, rfl, rfl, fun x hx => ?_, by bv_omega⟩
     · simp only [State.gh]
       congr 1
       exact hw₀ (n := 16) (by decide) hc' hα
@@ -451,8 +458,8 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
     split at h <;> [rename_i hc; cases h]
     cases h
     have hc' : 16 ≤ n ∧ n ≤ 496 ∧ n % 16 = 0 ∧ n ≤ τ.sp.toNat := hc
-    obtain ⟨k, m, hk, hr⟩ := pairRegion_eq t₁ (τ.sp - BitVec.ofNat 64 n) hc'.1
-    refine ⟨_, n, _, ite_eq_left hc, ?_, hc.2.2.1, hc.2.2.2, by simp only [Instr.frameUnits]; omega_using [hc'],
+    obtain ⟨k, m, hk, hr, -⟩ := pairRegion_eq t₁ (τ.sp - BitVec.ofNat 64 n) hc'.1
+    refine ⟨_, n, _, ite_eq_left hc, ?_, ⟨hc.2.2.1, by omega_using [hc']⟩, hc.2.2.2, by simp only [Instr.frameUnits]; omega_using [hc'],
       rfl, rfl, rfl, fun x hx => ?_, by rw [hr]; bv_omega⟩
     · simp only [State.gh]
       congr 1
@@ -463,14 +470,14 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
     split at h <;> [rename_i hc; cases h]
     cases h
     have hc' : n % 16 = 0 ∧ n ≤ τ.sp.toNat := hc.2.2
-    refine ⟨_, n, _, ite_eq_left hc, rfl, hc.2.2.1, hc.2.2.2, by simp only [Instr.frameUnits]; omega_using [hc'],
+    refine ⟨_, n, _, ite_eq_left hc, rfl, ⟨hc.2.2.1, hc.1⟩, hc.2.2.2, by simp only [Instr.frameUnits]; omega_using [hc'],
       rfl, rfl, rfl, fun x hx => ?_, by bv_omega⟩
     simp only [Region.Contains] at hx; bv_omega
   case allocDyn r tmp max =>
     split at h <;> [rename_i hc; cases h]
     cases h
     have hc' : (τ.gpr r).toNat ≤ max ∧ (τ.gpr r).toNat % 16 = 0 ∧ (τ.gpr r).toNat + 16 ≤ τ.sp.toNat := ⟨hc.2.1, hc.2.2.1, hc.2.2.2.1⟩
-    refine ⟨_, (τ.gpr r).toNat + 16, _, ite_eq_left hc, ?_, by omega_using [hc'], hc'.2.2,
+    refine ⟨_, (τ.gpr r).toNat + 16, _, ite_eq_left hc, ?_, ⟨by omega_using [hc'], by omega_using []⟩, hc'.2.2,
       by simp only [Instr.frameUnits]; omega_using [hc'], rfl, rfl, rfl, fun x hx => ?_, ?_⟩
     · simp only [State.gh]
       congr 1
@@ -486,7 +493,7 @@ theorem push_gh {i : Instr} {τ σ₁ : State} {α : Ghost} {U : Nat → BitVec 
 as without. -/
 theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : Nat → BitVec 64} {n : Nat} {f : Region}
     (hs : σ₁.sp = τ₁.sp) (hw : σ₁.wr = τ₁.wr) (hf : τ₁.wr.head? = some f)
-    (hn : (f.base - τ₁.sp).toNat + f.len = n) (hn8 : n % 8 = 0) (ha : τ₁.sp.toNat + n < 2 ^ 64)
+    (hn : (f.base - τ₁.sp).toNat + f.len = n) (hn8 : n % 16 = 0 ∧ 0 < n) (ha : τ₁.sp.toNat + n < 2 ^ 64)
     (hβ : ∀ x, β x ≠ none → x.toNat < τ₁.sp.toNat + n) (hW : τ₂.unknowns = W)
     (h : isa.pop j σ₁ (τ₂.gh (β.below τ₁.sp) (mixU β τ₁.sp n W V)) = some σ') :
     ∃ τ', isa.pop j τ₁ τ₂ = some τ' ∧ σ' = τ'.gh β V ∧ τ'.unknowns = fun m => W (m + n / 4) := by
@@ -496,9 +503,21 @@ theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : N
     ov_read fun x hx => Ghost.below_none (by bv_omega)
   have hr₀ : 8 ≤ n → (ov (β.below τ₁.sp) τ₂.mem).read τ₁.sp 8 = τ₂.mem.read τ₁.sp 8 := fun hk =>
     ov_read fun x hx => Ghost.below_none (by bv_omega)
-  have hl := lose_mix (m := τ₂.mem) (W := τ₂.unknowns) (V := V) hn8 ha hβ
+  have hl := lose_mix (m := τ₂.mem) (W := τ₂.unknowns) (V := V) (by omega_using [hn8]) ha hβ
   have hu := mixU_tail β τ₁.sp n τ₂.unknowns V
   cases j <;> simp only [isa, pop, reduceCtorEq, hs, hw, hf] at h ⊢
+  case ldrLrPost bytes =>
+    split at h <;> [rename_i hc; cases h]
+    obtain ⟨h₀, -, h₁, -, -, h₂⟩ := hc
+    cases h₂
+    have : (τ₁.sp + 8 - τ₁.sp).toNat = 8 := by bv_omega
+    dsimp only at hn
+    omega_using [this, hn, hn8, h₀, h₁]
+  case ldurFp =>
+    split at h <;> [rename_i hc; cases h]
+    cases hc.2.2
+    rw [BitVec.sub_self] at hn
+    exact absurd hn (Nat.ne_of_lt hn8.2)
   case freeDyn tmp =>
     split at h <;> [rename_i hc; cases h]
     cases h
@@ -538,7 +557,7 @@ theorem pop_gh {j : Instr} {τ₁ τ₂ σ₁ σ' : State} {β : Ghost} {W V : N
     obtain ⟨h₀, h₁, h₁', h₂, h₃, h₄, h₅⟩ := hc
     cases h₅
     have hn' : bytes = n := by
-      obtain ⟨k, m, hk, hr⟩ := pairRegion_eq t₁ τ₁.sp h₁
+      obtain ⟨k, m, hk, hr, -⟩ := pairRegion_eq t₁ τ₁.sp h₁
       rw [← hn, hr]; bv_omega
     subst hn'
     have h₃' : τ₂.sp = τ₁.sp := h₃
@@ -580,24 +599,25 @@ theorem eval_src {c : Cond} {τ : State} {p g : BitVec 64} {α : Ghost} {U : Nat
     all_goals split
     all_goals first | rfl | (rename_i h; rw [h])
 
-/-- Every instruction leaves the frame pointer as it was. -/
+/-- Every instruction leaves the frame pointer as it was, and no frame is
+Go's. -/
 def FpIdle : Prog isa → Prop
   | .block is => ∀ i ∈ is, isa.KeepsFp i
   | .seq a b => FpIdle a ∧ FpIdle b
   | .ite _ t e => FpIdle t ∧ FpIdle e
   | .loop b _ => FpIdle b
   | .call _ b => FpIdle b
-  | .frame i b j => isa.KeepsFp i ∧ isa.KeepsFp j ∧ FpIdle b
+  | .frame i b j => goPush i = false ∧ isa.KeepsFp i ∧ isa.KeepsFp j ∧ FpIdle b
   | .icall _ _ b nx => FpIdle b ∧ FpIdle nx
 
-/-- Whether no frame saves a frame record. -/
+/-- Whether no frame saves a frame record, nor is Go's. -/
 def noRecords : Prog isa → Bool
   | .block _ => true
   | .seq a b => noRecords a && noRecords b
   | .ite _ t e => noRecords t && noRecords e
   | .loop b _ => noRecords b
   | .call _ b => noRecords b
-  | .frame i b _ => !isa.savesFp i && noRecords b
+  | .frame i b _ => !(isa.savesFp i || goPush i) && noRecords b
   | .icall _ _ b nx => noRecords b && noRecords nx
 
 theorem fpIdle_of : ∀ {c : Prog isa}, c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false → noRecords c = true → FpIdle c
@@ -615,10 +635,10 @@ theorem fpIdle_of : ∀ {c : Prog isa}, c.fpSafe isa.KeepsFp isa.setsFp isa.save
   | .loop b _, h, hn => fpIdle_of (c := b) h.2 hn
   | .call _ b, h, hn => fpIdle_of (c := b) h.2 hn
   | .frame i _ _, h, hn => by
-    rw [noRecords, Bool.and_eq_true, Bool.not_eq_true'] at hn
+    rw [noRecords, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff] at hn
     have hb := h.2.2.2
-    rw [hn.1] at hb
-    exact ⟨(h.2.2.1 hn.1).1, (h.2.2.1 hn.1).2, fpIdle_of hb hn.2⟩
+    rw [hn.1.1] at hb
+    exact ⟨hn.1.2, (h.2.2.1 hn.1.1).1, (h.2.2.1 hn.1.1).2, fpIdle_of hb hn.2⟩
   | .icall _ _ _ _, h, hn => by
     rw [noRecords, Bool.and_eq_true] at hn
     exact ⟨fpIdle_of h.2.1 hn.1, fpIdle_of h.2.2 hn.2⟩
@@ -740,7 +760,7 @@ theorem Exec.fpIdle {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa 
   | loopExit _ _ ih => exact fun h => ih h
   | loopNext _ _ _ ih₁ ih₂ => exact fun h => (ih₂ h).trans (ih₁ h)
   | call hc _ hr ih => exact fun h => hcall hc hr (ih h)
-  | frame hp _ hq ih => exact fun h => (h.2.1.pop _ _ _ hq).trans ((ih h.2.2).trans (h.1.push _ _ hp))
+  | frame hp _ hq ih => exact fun h => (h.2.2.1.pop _ _ _ hq).trans ((ih h.2.2.2).trans (h.2.1.push _ _ hp))
   | icall _ hc _ hr ih => exact fun h => hcall hc hr (ih h.1)
   | icallNext _ _ _ ih => exact fun h => ih h.2
 
@@ -938,14 +958,14 @@ theorem Sim.same {c c' : Prog isa} {σ₀ : State} {t : List Leak} (h : Sim c c'
 
 /-- A frame around the two codes. -/
 theorem Sim₀.frame {i j : Instr} {b b' : Prog isa} {s s₁ s₂ : State} {t : List Leak} (hp : isa.push i s = some s₁)
-    (hi : ∀ s s', isa.push i s = some s' → s'.gpr .x29 = s.gpr .x29)
+    (hg : goPush i = false) (hi : ∀ s s', isa.push i s = some s' → s'.gpr .x29 = s.gpr .x29)
     (x : Exec isa b s₁ t s₂) (ih : Sim₀ b b' s₁ t) :
     Sim₀ (.frame i b j) (.frame i b' j) s ((addrs i s).map .addr ++ t ++ (addrs j s₂).map .addr) := by
   intro lo hlo
   simp only [Code.aarch64Depth] at hlo
   have hsz := s.sp.isLt
   obtain ⟨_, n, f₀, hp₀, hs₀, hn₁, hn₂, hn₃, hn₄, -⟩ :=
-    push_gh (τ := s) (α := fun _ => none) (U := s.unknowns) hp fun _ _ => rfl
+    push_gh (τ := s) (α := fun _ => none) (U := s.unknowns) hg hp fun _ _ => rfl
   have hs₁ : s₁.sp = s.sp - BitVec.ofNat 64 n := by rw [hs₀]; exact hn₄
   have hlt : s₁.sp.toNat = s.sp.toNat - n := by rw [hs₁]; exact toNat_sub_ofNat' hn₂
   obtain ⟨t', k, ih⟩ := ih lo (by rw [hlt]; omega_using [hlo, hn₃])
@@ -964,7 +984,7 @@ theorem Sim₀.frame {i j : Instr} {b b' : Prog isa} {s s₁ s₂ : State} {t : 
     rw [push_syms hp, push_syms hp']; exact h₅ m hm
   obtain rfl := Exec.trace_prefix x _ _ y hsy₁ hsp₁ ht
   have ha₂ := List.append_cancel_left ht
-  obtain ⟨τ₁, n', fr, z₁, rfl, w₁, w₂, w₃, w₄, w₅, w₆, w₇, w₈⟩ := push_gh hp' fun x hx => hα.none (by rw [hsp₁]; exact hx)
+  obtain ⟨τ₁, n', fr, z₁, rfl, w₁, w₂, w₃, w₄, w₅, w₆, w₇, w₈⟩ := push_gh hg hp' fun x hx => hα.none (by rw [hsp₁]; exact hx)
   have hsp₁' : s₁.sp = τ₁.sp := hsp₁
   obtain rfl : n' = n := by
     have : (τ₁.sp).toNat = τ.sp.toNat - n' := by rw [w₄]; exact toNat_sub_ofNat' w₂
@@ -985,7 +1005,7 @@ theorem Sim₀.frame {i j : Instr} {b b' : Prog isa} {s s₁ s₂ : State} {t : 
   obtain ⟨τ₂, z₂, rfl, p₁⟩ := ih τ₁ _ hsp₁'.symm hx₁ hu₁ hcl hsy₁ y
   have hwr : τ₁.wr.head? = some fr := by rw [w₆]; rfl
   rw [hsp₁'] at hq'
-  obtain ⟨τ', z₃, rfl, p₃⟩ := pop_gh (τ₁ := τ₁) (σ₁ := τ₁.gh α U) rfl rfl hwr w₈ (by omega_using [hn₁])
+  obtain ⟨τ', z₃, rfl, p₃⟩ := pop_gh (τ₁ := τ₁) (σ₁ := τ₁.gh α U) rfl rfl hwr w₈ hn₁
     (by show τ₁.sp.toNat + _ < _; rw [← hsp₁', hlt]; omega_using [hn₂, hsz]) (fun x hx => by
       have := (hβ x hx).2; show _ < τ₁.sp.toNat + _; rw [← hsp₁', hlt]; omega_using [this, hn₂]) p₁ hq'
   have ex := Exec.frame (M := isa) z₁ z₂ z₃
@@ -1134,7 +1154,7 @@ theorem Exec.recs {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : 
     | @frame _ _ b' _ r =>
       simp only [plain, Bool.false_eq_true, false_or] at hm ⊢
       subst hm
-      obtain ⟨t', k, h⟩ := Sim₀.frame (j := j) (s₂ := s₂) hp hfp.1.push x (ih r hfp.2.2).same lo hlo
+      obtain ⟨t', k, h⟩ := Sim₀.frame (j := j) (s₂ := s₂) hp hfp.1 hfp.2.1.push x (ih r hfp.2.2.2).same lo hlo
       refine ⟨t', k, fun f g W V β hfg hβ => ?_⟩
       subst hfg
       obtain ⟨U, α, hα, h⟩ := h f W V β hβ
@@ -1237,7 +1257,7 @@ theorem set_sp (s : State) : s.write .x .x29 (s.sp + BitVec.ofNat 64 0) =
 theorem Sim₀.framed {c c' : Prog isa} (ih : ∀ {s s' t}, Exec isa c s t s' → Sim c c' s t) {s s' : State} {t : List Leak}
     (e : Exec isa (framed c) s t s') : Sim₀ (framed c) (framed c') s t := by
   obtain ⟨s₁, u, s₂, rfl, hp, x, -⟩ := frame_inv e
-  refine Sim₀.frame hp (fun s s' h => ?_) x ?_
+  refine Sim₀.frame hp rfl (fun s s' h => ?_) x ?_
   · simp only [isa, push] at h
     split at h <;> cases h
     rfl
@@ -2150,7 +2170,11 @@ variable {W rb : Nat} {cl : Clear} {ts : List (String × List FnTable)}
 theorem savesFp_uses {i : Instr} (h : isa.savesFp i = true) : i.usesFp = true := by
   cases i with
   | pushPair a b n | popPair a b n => cases a <;> first | rfl | (cases h; done)
+  | sturFp | ldurFp => rfl
   | _ => cases h
+
+theorem goPush_uses {i : Instr} (h : goPush i = true) : i.usesFp = true := by
+  cases i <;> first | rfl | (cases h; done)
 
 /-- Code whose instructions leave the frame pointer alone saves no record. -/
 theorem noRecords_of_noDit : ∀ {c : Prog isa}, c.all (fun i => !i.writesDit) = true → noRecords c = true
@@ -2161,12 +2185,12 @@ theorem noRecords_of_noDit : ∀ {c : Prog isa}, c.all (fun i => !i.writesDit) =
   | .loop b _, h | .call _ b, h => noRecords_of_noDit (c := b) h
   | .frame i b _, h => by
     simp only [Code.all, Bool.and_eq_true] at h
-    have hi : isa.savesFp i = false := by
-      cases e : isa.savesFp i with
+    have hi : (isa.savesFp i || goPush i) = false := by
+      cases e : isa.savesFp i || goPush i with
       | false => rfl
       | true =>
         have := Instr.usesFp_of_writesDit (i := i) (by have := h.1.1; revert this; cases i.writesDit <;> simp)
-        rw [savesFp_uses e] at this; cases this
+        rw [(Bool.or_eq_true_iff.mp e).elim savesFp_uses goPush_uses] at this; cases this
     rw [noRecords, hi, noRecords_of_noDit h.1.2]; rfl
   | .icall _ _ a b, h => by
     simp only [Code.all, Bool.and_eq_true] at h

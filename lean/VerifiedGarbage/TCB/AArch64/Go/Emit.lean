@@ -19,6 +19,17 @@ Its code writes the stack pointer only in its frames (`alloc`, `free`; the
 printer refuses the other forms), which the printer writes as `SUB`/`ADD`
 of `RSP`, which the assembler records in its `pcsp` table.
 
+Or its code is a frame as Go's own functions have ("Go's frames" at `push` in
+`TCB/AArch64/Isa.lean`): `strLrPre n`, `sturFp`, `subSp .x29 8`, a body, `ldurFp`
+and `ldrLrPost n`. Those are the instructions Go's assembler writes for a `TEXT`
+without `NOFRAME` that declares `n - 16` bytes and whose function makes a call
+(`cmd/internal/obj/arm64/obj7.go`, `preprocess`, which adds 8 bytes for `R30`
+and 8 "to save FP"), so the function is that `TEXT` with the body under it
+(`frame`). The proofs are about the whole code, those instructions included.
+The assembler does not record a stack pointer moved by `MOVD.W` and `MOVD.P`
+written by hand, so they are refused elsewhere, and so is a body with no call,
+for which it writes a different frame (`refuseCode`).
+
 Who sets PSTATE.DIT, the mode of the target (`AArch64.abi`'s `mode`), for
 code Go calls is Go's runtime (`Rust.ModeOwner.runtime`;
 `TCB/AArch64/Go/Target.lean`, "PSTATE.DIT is the runtime's"): no function
@@ -158,6 +169,20 @@ def stub (fn : String) (frame : Frame) (_enter : Option String) : String :=
   s!"\tBL {local_ fn}\n\tADD ${below}, RSP\n" ++
   (match frame.ret with | some r => s!"\tMOVW R0, ret+{r}(FP)\n" | none => "") ++ "\tRET\n"
 
+/-- The frame a `TEXT` declares, and the code in it (see the module docs). -/
+def frame : Prog AArch64.isa → Option (Nat × Prog AArch64.isa)
+  | .frame (.strLrPre n) (.frame .sturFp (.seq (.block [.subSp .x29 8]) body) .ldurFp) (.ldrLrPost _) =>
+    some (n - 16, body)
+  | _ => none
+
+/-- Why code cannot be under a `TEXT`, or in the frame it declares (see the
+module docs), or `none`. -/
+def refuseCode (framed : Bool) (c : Prog AArch64.isa) : Option String :=
+  if framed && c.calls.isEmpty then some "has a frame of Go's, but calls nothing"
+  else VG.Rust.ownFirstSome? (fun
+    | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp => some "has a part of a frame of Go's elsewhere"
+    | _ => none) c
+
 /-- Go's ABI0 on arm64, for the Go emitter. -/
 def arch : Arch where
   target := .of AArch64Go.target AArch64Go.emitter
@@ -165,6 +190,8 @@ def arch : Arch where
   cpu := "ARM64"
   mode := .runtime
   textFlags := "NOSPLIT|NOFRAME|TOPFRAME"
+  frame := frame
+  refuseCode := refuseCode
   symLine reg sym := s!"MOVD ${sym}, {reg}"
   argRegs := argRegs.length
   stubFrame _ := 16

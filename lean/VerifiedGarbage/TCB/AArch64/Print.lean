@@ -350,7 +350,12 @@ def Instr.ins : Instr → List Ins
   | .pop r => [.raw s!"ldr {r.name .x}, [sp], #16"]
   | .pushPair t1 t2 bytes => [.raw s!"stp {t1.name .x}, {t2.name .x}, [sp, #-{bytes}]!"]
   | .popPair t1 t2 bytes => [.raw s!"ldp {t1.name .x}, {t2.name .x}, [sp], #{bytes}"]
+  | .strLrPre bytes => [.raw s!"str x30, [sp, #-{bytes}]!"]
+  | .ldrLrPost bytes => [.raw s!"ldr x30, [sp], #{bytes}"]
+  | .sturFp => [.raw "stur x29, [sp, #-8]"]
+  | .ldurFp => [.raw "ldur x29, [sp, #-8]"]
   | .addSp d imm => [.op "add" [d.ox, .sp, .imm imm]]
+  | .subSp d imm => [.op "sub" [d.ox, .sp, .imm imm]]
   | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b => [.op "sub" [.sp, .sp, .imm b], probeIns]
   | .free bytes => (freeParts bytes).map fun b => .op "add" [.sp, .sp, .imm b]
   | .allocDyn r tmp _ =>
@@ -437,6 +442,8 @@ def printer : Printer isa where
     | .align k =>
       if k ∈ [4, 5, 6] then none else some s!"`.p2align {k}`: only 4, 5 and 6 are allowed"
     | .adrSym .. => none
+    | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp =>
+      some "it is of Go's frames, which keep a word below the stack pointer, where only Go leaves it alone"
     | i => match i.encode with
       | none => some "an operand does not fit its field"
       | some ws => if (i.asm.filter (!Instr.textOnly ·)).length == ws.length then none
@@ -460,11 +467,12 @@ def emitter : Emitter isa where
   callBytes := 0
   frameBytes
     | .push _ => 16
-    | .pushPair _ _ bytes | .alloc bytes => bytes
+    | .pushPair _ _ bytes | .alloc bytes | .strLrPre bytes => bytes
+    | .sturFp => 8
     | .allocDyn _ _ max => max + 16
     | _ => 0
   frameAccesses
-    | .push _ | .pushPair .. => [0]
+    | .push _ | .pushPair .. | .strLrPre _ | .sturFp => [0]
     | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
     | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 16))
     | _ => []

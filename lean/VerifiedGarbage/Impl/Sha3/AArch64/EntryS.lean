@@ -45,10 +45,11 @@ def frameBytes : Instr → Nat
   | .alloc bytes | .pushPair _ _ bytes => bytes
   | _ => 16
 
-/-- Whether the bytes a frame's push takes are fixed (`frameBytes`): all but
-`allocDyn`'s, whose size is in a register. -/
+/-- Whether the bytes a frame's push takes are `frameBytes`: not `allocDyn`'s,
+whose size is in a register, nor Go's frames', which no code given to `viaSAt`
+has. -/
 def fixedFrame : Instr → Bool
-  | .allocDyn .. => false
+  | .allocDyn .. | .strLrPre _ | .sturFp => false
   | _ => true
 
 /-- Replace calls of the functions in the entry frame by indirect calls.

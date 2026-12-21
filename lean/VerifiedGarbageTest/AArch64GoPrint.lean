@@ -159,4 +159,48 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard (AArch64Go.printer.unencodable (.blr .x16)).isNone
 #guard (AArch64Go.printer.unencodable (.blr .x28)).isSome
 
+/-! Go's frames (`frame`, `TCB/AArch64/Go/Emit.lean`). The words are those
+Go 1.27's assembler writes for `TEXT f<>(SB), NOSPLIT, $0-0` and `$224-0` with a
+call in the function (`go tool objdump`). -/
+
+#guard go (.strLrPre 16) = ["MOVD.W R30, -16(RSP)"]
+#guard go (.sturFp) = ["MOVD R29, -8(RSP)"]
+#guard go (.subSp .x29 8) = ["SUB $8, RSP, R29"]
+#guard go (.ldurFp) = ["MOVD -8(RSP), R29"]
+#guard go (.ldrLrPost 240) = ["MOVD.P 240(RSP), R30"]
+#guard [Instr.strLrPre 16, .strLrPre 240, .sturFp, .subSp .x29 8, .ldurFp, .ldrLrPost 16, .ldrLrPost 240].map (·.encode) =
+  [0xf81f0ffe, 0xf8110ffe, 0xf81f83fd, 0xd10023fd, 0xf85f83fd, 0xf84107fe, 0xf84f07fe].map (some [·])
+#guard [Instr.strLrPre 0, .strLrPre 24, .strLrPre 256, .ldrLrPost 256].all (·.encode.isNone)
+-- Only Go's printer prints them.
+#guard [Instr.strLrPre 16, .sturFp, .ldurFp, .ldrLrPost 16].all fun i =>
+  (AArch64Go.printer.unencodable i).isNone && (AArch64.printer.unencodable i).isSome
+
+/-- `b` in a frame of `n` bytes as Go's assembler writes it. -/
+def goF (n : Nat) (b : Prog isa) : Prog isa :=
+  .frame (.strLrPre n) (.frame .sturFp (.seq (.block [.subSp .x29 8]) b) .ldurFp) (.ldrLrPost n)
+
+/-- The text of the function `vg_f` with the code `c`, or why it is refused. -/
+def fn (c : Prog isa) : Except String String :=
+  AArch64Go.arch.localFunction <$> AArch64Go.arch.text "vg_f" c (AArch64Go.printer.function c)
+
+def callG : Prog isa := .call "vg_g" (.block [])
+def refused (c : Prog isa) : Bool := !(fn c).toBool
+
+-- The frame is the `TEXT`'s, and the lines under it are the body's.
+#guard fn (goF 48 (.seq (.block [.strSp .x0 8]) callG)) matches .ok
+  "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $32-0\n\tMOVD R0, 8(RSP)\n\tBL vg_g<>(SB)\n\tRET\n"
+#guard fn (goF 16 callG) matches .ok
+  "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $0-0\n\tBL vg_g<>(SB)\n\tRET\n"
+#guard fn (goF 16 (.icall (.blr .x16) "vg_g" (.block []) (.block []))) matches .ok
+  "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $0-0\n\tCALL (R16)\n\tRET\n"
+-- Any other function has none.
+#guard fn callG matches .ok "\nTEXT vg_f<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0\n\tBL vg_g<>(SB)\n\tRET\n"
+-- Go's assembler writes a different frame for a function that calls nothing;
+-- and the frame's instructions are refused where they are not the function's.
+#guard refused (goF 16 (.block [.movz .x .x0 1 0]))
+#guard refused (.seq (.block [.movz .x .x0 1 0]) (goF 16 callG))
+#guard refused (.seq (goF 16 callG) (.block [.movz .x .x0 1 0]))
+#guard refused (goF 16 (goF 16 callG))
+#guard refused (.frame (.strLrPre 16) callG (.ldrLrPost 16))
+
 end VG.Test.AArch64Go

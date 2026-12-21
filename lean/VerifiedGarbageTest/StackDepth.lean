@@ -108,6 +108,7 @@ theorem aarch64_push {i : AArch64.Instr} {s s' : AArch64.State} (h : AArch64.pus
   all_goals split at h <;> cases h
   all_goals first
     | exact ⟨_, Nat.le_refl _, rfl⟩
+    | exact ⟨0, Nat.zero_le _, (BitVec.sub_zero _).symm⟩
     | (rename_i hc; exact ⟨_, Nat.add_le_add_right hc.2.1 _, rfl⟩)
 
 theorem arm_push {i : Arm.Instr} {s s' : Arm.State} (h : Arm.push i s = some s') :

@@ -223,9 +223,9 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
   | ccmp sz n imm nzcv cond =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     split <;> rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [reduceExec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
@@ -249,47 +249,61 @@ theorem execBlock_sp {is : List Instr} {s s' : State} {t : List Leak}
 theorem pairRegion_of_ne {t1 : Reg} (h : t1 ≠ .x29) (sp : Addr) (bytes : Nat) :
     pairRegion t1 sp bytes = ⟨sp, bytes⟩ := ite_eq_right h
 
+/-- The bytes at the top of a frame, above its region, that the code may not
+access, when `k` below it are not: the word a frame of Go's keeps for its
+caller's frame pointer (`strLrPre`), whose region alone starts at 8. -/
+def frameTop (k : Nat) : Nat := if k = 8 then 8 else 0
+
 /-- The region of a pair frame of `bytes` bytes at `sp` ends where the frame
 does, and starts at `sp` or above the frame record. -/
 theorem pairRegion_eq (t1 : Reg) (sp : Addr) {bytes : Nat} (h : 16 ≤ bytes) :
-    ∃ k n, k + n = bytes ∧ pairRegion t1 sp bytes = ⟨sp + BitVec.ofNat 64 k, n⟩ := by
+    ∃ k n, k + n = bytes ∧ pairRegion t1 sp bytes = ⟨sp + BitVec.ofNat 64 k, n⟩ ∧ k ≤ 16 ∧ frameTop k = 0 := by
   by_cases h' : t1 = .x29
-  · exact ⟨16, bytes - 16, Nat.add_sub_cancel' h, ite_eq_left h'⟩
-  · exact ⟨0, bytes, Nat.zero_add _, by rw [pairRegion_of_ne h', BitVec.add_zero]⟩
+  · exact ⟨16, bytes - 16, Nat.add_sub_cancel' h, ite_eq_left h', Nat.le_refl _, rfl⟩
+  · exact ⟨0, bytes, Nat.zero_add _, by rw [pairRegion_of_ne h', BitVec.add_zero], by decide, rfl⟩
 
 /-- Opening a frame subtracts its size from SP: its region's, `k` bytes
-above the new SP, and those `k` bytes. -/
+above the new SP, those `k` bytes, and those above the region. -/
 theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
-    ∃ k n, s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
-      s₁.sp = s.sp - (BitVec.ofNat 64 k + BitVec.ofNat 64 n) := by
+    ∃ k n, k ≤ 16 ∧ s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
+      s₁.sp = s.sp - BitVec.ofNat 64 (k + n + frameTop k) := by
   cases i <;> simp only [push, reduceCtorEq] at h
   all_goals split at h <;> cases h
-  case allocDyn => exact ⟨16, _, rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+  case allocDyn => exact ⟨16, _, Nat.le_refl _, rfl, by rw [Nat.add_comm 16] <;> rfl⟩
   case pushPair t1 _ _ hc =>
-    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 _) hc.1
-    exact ⟨k, n, congrArg some hr, by rw [← BitVec.ofNat_add, hk]⟩
-  all_goals exact ⟨0, _, by rw [BitVec.add_zero] <;> rfl, by rw [BitVec.zero_add] <;> rfl⟩
+    obtain ⟨k, n, hk, hr, h16, ht⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 _) hc.1
+    exact ⟨k, n, h16, congrArg some hr, by rw [ht, hk] <;> rfl⟩
+  case strLrPre bytes hc =>
+    exact ⟨8, bytes - 16, by decide, rfl, by
+      rw [show 8 + (bytes - 16) + frameTop 8 = bytes from by simp only [frameTop, ite_true]; omega]⟩
+  case sturFp => exact ⟨0, 0, by decide, by rw [BitVec.add_zero] <;> rfl, (BitVec.sub_zero _).symm⟩
+  all_goals exact ⟨0, _, by decide, by rw [BitVec.add_zero] <;> rfl, by rw [Nat.zero_add] <;> rfl⟩
 
 /-- Closing a frame adds back exactly its region's size. -/
 theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s') :
-    s₂.sp = s₁.sp ∧ ∃ k n, s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
-      s'.sp = s₂.sp + (BitVec.ofNat 64 k + BitVec.ofNat 64 n) := by
+    s₂.sp = s₁.sp ∧ ∃ k n, k ≤ 16 ∧ s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
+      s'.sp = s₂.sp + BitVec.ofNat 64 (k + n + frameTop k) := by
   cases j <;> simp only [pop, reduceCtorEq] at h
   case freeDyn =>
     split at h
     · rename_i b v hd
       split at h <;> cases h
       rename_i hc
-      exact ⟨hc.2.1, 16, v, by rw [hd, hc.1]; rfl, by rw [← BitVec.ofNat_add, Nat.add_comm] <;> rfl⟩
+      exact ⟨hc.2.1, 16, v, Nat.le_refl _, by rw [hd, hc.1]; rfl, by rw [Nat.add_comm 16] <;> rfl⟩
     · cases h
   all_goals split at h <;> cases h
   case pop r hc =>
-    exact ⟨hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2, by rw [BitVec.zero_add] <;> rfl⟩
+    exact ⟨hc.1, 0, 16, by decide, by rw [BitVec.add_zero]; exact hc.2.2, rfl⟩
   case free bytes hc =>
-    exact ⟨hc.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add] <;> rfl⟩
+    exact ⟨hc.2.2.2.1, 0, _, by decide, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [Nat.zero_add] <;> rfl⟩
+  case ldrLrPost bytes hc =>
+    exact ⟨hc.2.2.2.1, 8, bytes - 16, by decide, hc.2.2.2.2.2, by
+      rw [show 8 + (bytes - 16) + frameTop 8 = bytes from by simp only [frameTop, ite_true]; omega]⟩
+  case ldurFp hc =>
+    exact ⟨hc.1, 0, 0, by decide, by rw [BitVec.add_zero]; exact hc.2.2, (BitVec.add_zero _).symm⟩
   case popPair bytes hc =>
-    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ s₁.sp hc.2.1
-    exact ⟨hc.2.2.2.2.1, k, n, hc.2.2.2.2.2.2.trans (congrArg some hr), by rw [← BitVec.ofNat_add, hk]⟩
+    obtain ⟨k, n, hk, hr, h16, ht⟩ := pairRegion_eq _ s₁.sp hc.2.1
+    exact ⟨hc.2.2.2.2.1, k, n, h16, hc.2.2.2.2.2.2.trans (congrArg some hr), by rw [ht, hk] <;> rfl⟩
 
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :
     s'.sp = s.sp := by
@@ -308,12 +322,15 @@ theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c
     simp only [isa, call, ret, Option.some.injEq] at hc hr
     subst hc; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih
   | frame hp _ hq ih =>
-    obtain ⟨h₁, k', n', hh', h₂⟩ := pop_sp hq
-    obtain ⟨k, n, hh, hs⟩ := push_sp hp
+    obtain ⟨h₁, k', n', hk', hh', h₂⟩ := pop_sp hq
+    obtain ⟨k, n, hk₀, hh, hs⟩ := push_sp hp
     rw [hh] at hh'
     simp only [Option.some.injEq, Region.mk.injEq] at hh'
     obtain ⟨hk, rfl⟩ := hh'
-    rw [h₂, ih, ← (BitVec.add_right_inj _).mp hk, hs, BitVec.sub_add_cancel]
+    have e : k = k' := by
+      have := congrArg BitVec.toNat ((BitVec.add_right_inj _).mp hk)
+      rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at this
+    rw [h₂, ih, ← e, hs, BitVec.sub_add_cancel]
 
 end VG.AArch64
 

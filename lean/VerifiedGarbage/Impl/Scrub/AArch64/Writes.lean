@@ -27,11 +27,13 @@ def dstOf : Instr → Option Reg
   | .adds _ d .. | .adcs _ d .. | .subs _ d .. | .sbcs _ d .. | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adrSym d _ => some d
   | .add _ d .. | .sub _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .logic _ _ d .. | .logicRor _ _ d .. | .bicRor _ d .. | .ror _ d .. | .extr _ d ..
   | .lsr _ d .. | .lsl _ d .. | .madd _ d .. | .mul _ d .. | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .movz _ d .. | .movn _ d ..
-  | .addSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .allocDyn _ d _ | .freeDyn d | .umov _ d .. | .mrsDit d => some d
+  | .addSp d _ | .subSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .allocDyn _ d _ | .freeDyn d | .umov _ d .. | .mrsDit d => some d
   | .ldrTbl _ d .. => some d
+  | .ldrLrPost _ => some .x30
+  | .ldurFp => some .x29
   | .cselc _ d .. | .csneg _ d .. => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
-  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
+  | .ldp .. | .stp .. | .pushPair .. | .popPair .. | .strLrPre _ | .sturFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
@@ -53,10 +55,11 @@ def Reg.isFp : Reg → Bool
   | .x29 => true
   | _ => false
 
-/-- Whether instruction `i` writes the frame pointer, or is the push of a
-frame that saves it. -/
+/-- Whether instruction `i` writes the frame pointer, or is a push of a frame
+that saves it (Go's is of two instructions, `strLrPre` and `sturFp`). -/
 def Instr.usesFp : Instr → Bool
   | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .pushPair t1 t2 _ => t1.isFp || t2.isFp
+  | .sturFp | .strLrPre _ => true
   | i => match dstOf i with
     | some d => d.isFp
     | none => false

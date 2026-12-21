@@ -84,7 +84,7 @@ the stack pointer, and writes only there. -/
 theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm : AgreeOff X s.mem m)
     (h : push i s = some s₁) :
     ∃ m₁, push i (s.withMem m) = some (s₁.withMem m₁) ∧ AgreeOff X s₁.mem m₁ ∧ Above X s₁ ∧
-      (∀ x, X x → s₁.mem x = s.mem x) ∧ ∀ x, (Region.mk s₁.sp 16).Contains x 1 → ¬ X x := by
+      (∀ x, X x → s₁.mem x = s.mem x) ∧ ∀ x, (popReads s₁).Contains x 1 → ¬ X x := by
   have hw16 : ∀ {n : Nat} (_ : 16 ≤ n) (_ : n ≤ s.sp.toNat) (x : Addr),
       (Region.mk (s.sp - BitVec.ofNat 64 n) 16).Contains x 1 → ¬ X x := fun h16 hn x hx =>
     hA.below hn x (Nat.le_trans hx h16)
@@ -101,7 +101,9 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     split at h <;> [rename_i hc; cases h]
     cases h
     exact ⟨m, by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl, hm,
-      hA.frame hc.2.2.2 rfl rfl rfl (fun _ hx => hx), fun _ _ => rfl, hw16 (by omega_using [hc]) hc.2.2.2⟩
+      hA.frame hc.2.2.2 rfl rfl rfl (fun _ hx => hx), fun _ _ => rfl, by
+        rw [popReads_of_ne rfl fun e => absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)]
+        exact hw16 (by omega_using [hc]) hc.2.2.2⟩
   | pushPair t1 t2 bytes =>
     simp only [push] at h ⊢
     split at h <;> [rename_i hc; cases h]
@@ -110,7 +112,9 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
         (s.sp - BitVec.ofNat 64 bytes + 8) 8 (s.gpr t2),
       by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl,
       (hm.write _ _ _).write _ _ _, hA.frame hc.2.2.2 rfl rfl rfl (pairRegion_sub hc.1 (by omega_using [hc.2.1])),
-      fun x hx => ?_, hw16 hc.1 hc.2.2.2⟩
+      fun x hx => ?_, by
+        rw [popReads_of_ne rfl (pairRegion_ne hc.1 (by omega_using [hc.2.1]))]
+        exact hw16 hc.1 hc.2.2.2⟩
     refine (hwr (k := 8) (by omega_using [hc]) hc.2.2.2 _ _ x hx).trans ?_
     have := hwr (k := 0) (by omega_using [hc]) hc.2.2.2 s.mem (s.gpr t1) x hx
     rwa [BitVec.add_zero] at this
@@ -119,7 +123,9 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     split at h <;> [rename_i hc; cases h]
     cases h
     refine ⟨m.write (s.sp - 16) 8 (s.gpr r), by simp only [State.withMem_sp, hc, ite_true]; rfl,
-      hm.write _ _ _, hA.frame hc rfl rfl rfl (fun _ hx => hx), fun x hx => ?_, hw16 (n := 16) (by decide) hc⟩
+      hm.write _ _ _, hA.frame hc rfl rfl rfl (fun _ hx => hx), fun x hx => ?_, by
+        rw [popReads_of_ne rfl fun e => by cases congrArg Region.len e]
+        exact hw16 (n := 16) (by decide) hc⟩
     have := hwr (n := 16) (k := 0) (by decide) hc s.mem (s.gpr r) x hx
     rwa [BitVec.add_zero] at this
   | allocDyn r tmp max =>
@@ -128,11 +134,38 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
     cases h
     refine ⟨m.write (s.sp - BitVec.ofNat 64 ((s.gpr r).toNat + 16)) 8 s.sp, (ite_eq_left hc).trans rfl,
       hm.write _ _ _, hA.frame hc.2.2.2.1 rfl rfl rfl (fun x hx => ?_), fun x hx => ?_,
-      hw16 (by omega) hc.2.2.2.1⟩
+      by
+        rw [popReads_of_ne rfl fun e => absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)]
+        exact hw16 (by omega) hc.2.2.2.1⟩
     · have := hc.2.2.2.1
       have := s.sp.isLt
       simp only [Region.Contains] at hx ⊢; bv_omega
     · have := hwr (k := 0) (by omega) hc.2.2.2.1 s.mem s.sp x hx
+      rwa [BitVec.add_zero] at this
+  | strLrPre bytes =>
+    simp only [push] at h ⊢
+    split at h <;> [rename_i hc; cases h]
+    cases h
+    refine ⟨m.write (s.sp - BitVec.ofNat 64 bytes) 8 (s.gpr .x30),
+      by simp only [State.withMem_sp, hc, and_self, ite_true]; rfl,
+      hm.write _ _ _, hA.frame hc.2.2.2 rfl rfl rfl (fun x hx => ?_), fun x hx => ?_, by
+        rw [popReads_of_ne rfl fun e => by have := congrArg Region.base e; bv_omega]
+        exact hw16 hc.1 hc.2.2.2⟩
+    · have := hc.1
+      have := hc.2.1
+      simp only [Region.Contains] at hx ⊢
+      bv_omega
+    · have := hwr (k := 0) (by omega_using [hc]) hc.2.2.2 s.mem (s.gpr .x30) x hx
+      rwa [BitVec.add_zero] at this
+  | sturFp =>
+    simp only [push] at h ⊢
+    split at h <;> [rename_i hc; cases h]
+    cases h
+    refine ⟨m.write (s.sp - 8) 8 (s.gpr .x29), by simp only [State.withMem_sp, hc, ite_true]; rfl,
+      hm.write _ _ _, hA.frame (n := 0) (Nat.zero_le _) (BitVec.sub_zero _).symm rfl rfl (fun x hx => ?_),
+      fun x hx => ?_, by rw [popReads_fp rfl]; exact hA.below (n := 8) hc⟩
+    · simp only [Region.Contains] at hx; omega_using [hx]
+    · have := hwr (n := 8) (k := 0) (by decide) hc s.mem (s.gpr .x29) x hx
       rwa [BitVec.add_zero] at this
   | _ => simp only [push, reduceCtorEq] at h
 
@@ -140,21 +173,44 @@ theorem push_above {s s₁ : State} {i : Instr} (hA : Above X s) {m : Mem} (hm :
 theorem pop_above {i j : Instr} {s s₁ s₂ s' : State} (hA : Above X s) (hp : push i s = some s₁)
     (hq : pop j s₁ s₂ = some s') : ∀ x, X x → s'.mem x = s₂.mem x := by
   obtain ⟨r, hr, f⟩ := pop_mem hq
-  obtain ⟨n, hn, hsp, hk⟩ : ∃ n, n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
-      (r.base - s₁.sp).toNat + r.len = n := by
+  obtain ⟨n, hn, hk⟩ : ∃ n, n ≤ s.sp.toNat ∧ ∀ q : Region,
+      (q = ⟨s₁.sp, (r.base - s₁.sp).toNat + r.len⟩ ∨ r = ⟨s₁.sp, 0⟩ ∧ q = ⟨s₁.sp - 8, 8⟩) →
+        Region.Sub q ⟨s.sp - BitVec.ofNat 64 n, n⟩ := by
     cases i <;> simp only [push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;>
       simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
-    · exact ⟨16, hc, rfl, by bv_omega⟩
-    · obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ (s.sp - BitVec.ofNat 64 _) hc.1
+    · refine ⟨16, hc, fun q hq x hx => ?_⟩
+      rcases hq with rfl | ⟨e, -⟩ <;> [skip; cases congrArg Region.len e]
+      simp only [Region.Contains] at hx ⊢; bv_omega
+    · refine ⟨_, hc.2.2.2, fun q hq x hx => ?_⟩
+      rcases hq with rfl | ⟨e, -⟩ <;> [skip; exact absurd e (pairRegion_ne hc.1 (by omega_using [hc.2.1]))]
+      obtain ⟨k, n, hk, hr, -⟩ := pairRegion_eq _ (s.sp - BitVec.ofNat 64 _) hc.1
       have := hc.2.2.2
-      exact ⟨_, this, rfl, by rw [hr]; bv_omega⟩
-    · exact ⟨_, hc.2.2.2, rfl, by bv_omega⟩
-    · exact ⟨_, hc.2.2.2.1, rfl, by have := hc.2.2.2.1; bv_omega⟩
+      rw [hr] at hx
+      simp only [Region.Contains] at hx ⊢; bv_omega
+    · refine ⟨_, hc.2.2.2, fun q hq x hx => ?_⟩
+      have := hc.1
+      have := hc.2.1
+      rcases hq with rfl | ⟨e, -⟩ <;> [skip; (have := congrArg Region.base e; bv_omega)]
+      simp only [Region.Contains] at hx ⊢; bv_omega
+    · refine ⟨8, hc, fun q hq x hx => ?_⟩
+      rcases hq with rfl | ⟨-, rfl⟩ <;> [skip; exact hx]
+      simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero] at hx; omega_using [hx]
+    · refine ⟨_, hc.2.2.2, fun q hq x hx => ?_⟩
+      have := hc.2.2.2
+      rcases hq with rfl | ⟨e, -⟩ <;> [skip; exact absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)]
+      simp only [Region.Contains] at hx ⊢; bv_omega
+    · refine ⟨_, hc.2.2.2.1, fun q hq x hx => ?_⟩
+      have := hc.2.2.2.1
+      rcases hq with rfl | ⟨e, -⟩ <;> [skip; exact absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)]
+      simp only [Region.Contains] at hx ⊢; bv_omega
   intro x hx
-  refine f x fun r' hr' => ?_
-  simp only [List.mem_singleton] at hr'; subst hr'
-  rw [hk, hsp]
-  exact fun hc => hA.below hn x hc hx
+  rcases f with f | ⟨e, f⟩
+  · refine f x fun r' hr' => ?_
+    simp only [List.mem_singleton] at hr'; subst hr'
+    exact fun hc => hA.below hn x (hk _ (.inl rfl) x hc) hx
+  · refine f x fun r' hr' => ?_
+    simp only [List.mem_singleton] at hr'; subst hr'
+    exact fun hc => hA.below hn x (hk _ (.inr ⟨e, rfl⟩) x hc) hx
 
 /-- Code run with other bytes in `X`, which no region holds and which are
 above the stack pointer, runs the same, and changes no byte of `X`. -/

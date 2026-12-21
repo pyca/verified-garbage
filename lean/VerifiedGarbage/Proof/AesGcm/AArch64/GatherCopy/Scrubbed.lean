@@ -151,7 +151,7 @@ theorem Exec.flags {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsFlags i = true)
 
 /-- Whether an instruction is not a frame's release. -/
 def notPop : Instr → Bool
-  | .free _ | .pop _ | .popPair .. | .freeDyn _ => false
+  | .free _ | .pop _ | .popPair .. | .freeDyn _ | .ldrLrPost _ | .ldurFp => false
   | _ => true
 
 /-- Code without frames' releases or calls keeps the unknowns. -/

@@ -9,7 +9,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 import VerifiedGarbage.Proof.Framework.AArch64.Call
-import VerifiedGarbage.Proof.Framework.AArch64.Exec
+public import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
@@ -110,51 +110,86 @@ theorem execBlock_unknowns : ∀ {is : List Instr} {s₁ s₂ a b : State} {t₁
 theorem push_unknowns {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) : s₁.unknowns = s.unknowns := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h <;> split at h <;> cases h <;> rfl
 
-/-- A frame's release uses one unknown for every 4 bytes from the stack
-pointer to the end of the region its push added. -/
+/-- The unknowns a frame's release uses, when its push moved the stack pointer
+down by `n` bytes: one for every 4 of them, or, for the frame of `sturFp`, which
+does not move it, the 2 of the word below it. -/
+def frameUnknowns (n : Nat) : Nat := if n = 0 then 2 else n / 4
+
+/-- A frame's release uses the unknowns of the bytes from the stack pointer to
+the end of the region its push added, and the 8 above of a frame of Go's
+(`frameTop`). -/
 theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     ∃ r, s₁.wr.head? = some r ∧
-      s'.unknowns = fun m => s₂.unknowns (m + ((r.base - s₁.sp).toNat + r.len) / 4) := by
+      s'.unknowns = fun m => s₂.unknowns (m + frameUnknowns
+        ((r.base - s₁.sp).toNat + r.len + frameTop (r.base - s₁.sp).toNat)) := by
+  have eq (a : Nat) {b : Nat} (e : a = b) : (fun n => s₂.unknowns (n + a)) = fun m => s₂.unknowns (m + b) := by rw [e]
+  have ne {n : Nat} (hn : 0 < n) : n / 4 = frameUnknowns n := (ite_eq_right (Nat.ne_of_gt hn)).symm
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case freeDyn =>
     split at h
     · rename_i b v hd
       split at h <;> cases h
       rename_i hc
-      refine ⟨_, hd, ?_⟩
-      rw [hc.1, show s₁.sp + 16 - s₁.sp = 16 by bv_omega, Nat.add_comm]
-      rfl
+      refine ⟨_, hd, eq ((v + 16) / 4) ?_⟩
+      rw [hc.1, show s₁.sp + 16 - s₁.sp = 16 by bv_omega, ne (by omega), Nat.add_comm]; rfl
     · cases h
   all_goals split at h <;> cases h
   case pop hc =>
-    refine ⟨_, hc.2.2, ?_⟩
-    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
-    dsimp only [Nat.reduceDiv]
-  case popPair hc =>
-    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ s₁.sp hc.2.1
-    refine ⟨_, hc.2.2.2.2.2.2, ?_⟩
-    have := hc.2.2.1
-    rw [hr, show (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat + n = k + n by bv_omega, hk]
-  case free hc =>
-    refine ⟨_, hc.2.2.2.2.2, ?_⟩
-    rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
+    refine ⟨_, hc.2.2, eq 4 ?_⟩
+    rw [BitVec.sub_self]
+    show 4 = frameUnknowns 16
+    decide
+  case ldrLrPost bytes hc =>
+    refine ⟨_, hc.2.2.2.2.2, eq (bytes / 4) ?_⟩
+    have := hc.1
+    rw [show s₁.sp + 8 - s₁.sp = 8 by bv_omega, show (8 : Addr).toNat + (bytes - 16) + frameTop (8 : Addr).toNat = bytes from by
+      show 8 + (bytes - 16) + 8 = bytes; omega, ne (by omega)]
+  case ldurFp hc =>
+    refine ⟨_, hc.2.2, eq 2 ?_⟩
+    rw [BitVec.sub_self]; rfl
+  case popPair bytes hc =>
+    obtain ⟨k, n, hk, hr, h16, ht⟩ := pairRegion_eq _ s₁.sp hc.2.1
+    refine ⟨_, hc.2.2.2.2.2.2, eq (bytes / 4) ?_⟩
+    have := hc.2.1
+    rw [hr, show (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat = k by bv_omega, ht, Nat.add_zero, hk, ne (by omega)]
+  case free bytes hc =>
+    refine ⟨_, hc.2.2.2.2.2, eq (bytes / 4) ?_⟩
+    rw [BitVec.sub_self, ne hc.1]
+    show _ = frameUnknowns (0 + bytes + 0)
+    rw [Nat.zero_add, Nat.add_zero]
 
-/-- A frame's release uses one unknown for every 4 bytes its push moved the
-stack pointer down by. -/
+/-- A frame's release uses unknowns by how far its push moved the stack
+pointer down. -/
 theorem frame_unknowns {i j : Instr} {s s₁ s₂ s' : State} (hp : isa.push i s = some s₁)
     (hq : isa.pop j s₁ s₂ = some s') :
-    s'.unknowns = fun m => s₂.unknowns (m + (s.sp - s₁.sp).toNat / 4) := by
+    s'.unknowns = fun m => s₂.unknowns (m + frameUnknowns (s.sp - s₁.sp).toNat) := by
   obtain ⟨r, hr, hu⟩ := pop_unknowns_head hq
   rw [hu]
-  suffices e : (r.base - s₁.sp).toNat + r.len = (s.sp - s₁.sp).toNat by rw [e]
+  suffices e : (r.base - s₁.sp).toNat + r.len + frameTop (r.base - s₁.sp).toNat = (s.sp - s₁.sp).toNat by rw [e]
   cases i <;> simp only [isa, push, reduceCtorEq] at hp <;> split at hp <;> cases hp <;>
     simp only [List.head?_cons, Option.some.injEq] at hr <;> subst hr <;> rename_i hc
-  · have := hc; bv_omega
-  · obtain ⟨k, n, hk, hr⟩ := pairRegion_eq _ (s.sp - BitVec.ofNat 64 _) hc.1
+  · have := hc
+    rw [show s.sp - 16 - (s.sp - 16) = 0 from BitVec.sub_self _]
+    show 16 = _
+    bv_omega
+  · obtain ⟨k, n, hk, hr, h16, ht⟩ := pairRegion_eq _ (s.sp - BitVec.ofNat 64 _) hc.1
     have := hc.2.2.2
-    rw [hr]; bv_omega
-  · have := hc.2.2.2; bv_omega
-  · have := hc.2.2.2.1; bv_omega
+    rw [hr, show (s.sp - BitVec.ofNat 64 _ + BitVec.ofNat 64 k - (s.sp - BitVec.ofNat 64 _)).toNat = k by bv_omega, ht]
+    bv_omega
+  · have h := hc.1
+    have := hc.2.2.2
+    rw [show ∀ a : Addr, a + 8 - a = 8 from fun a => by bv_omega]
+    show 8 + (_ - 16) + 8 = _
+    bv_omega
+  · rw [BitVec.sub_self]; rfl
+  · have := hc.2.2.2
+    rw [BitVec.sub_self]
+    show 0 + _ + 0 = _
+    bv_omega
+  · have := hc.2.2.2.1
+    rw [show ∀ a : Addr, a + 16 - a = 16 from fun a => by bv_omega]
+    show 16 + _ + 0 = _
+    bv_omega
 
 /-- Two pushes of the same instruction from the same stack pointer that
 leak the same addresses move it to the same place. -/
@@ -170,6 +205,7 @@ theorem push_sp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s = 
     rw [BitVec.ofNat_add, BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.ofNat_toNat,
       BitVec.setWidth_eq, BitVec.setWidth_eq]
     exact ha
+  case sturFp => exact hs
   all_goals show s.sp - _ = s'.sp - _
   all_goals rw [hs]
 

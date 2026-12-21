@@ -57,6 +57,13 @@ instructions is what the assembler and linker must see:
   later; `cmd/internal/obj/arm64/obj7.go`, `preprocess`), so that the
   linker's `NOSPLIT` check adds up the stack of every chain of calls from a
   stub (`TCB/AArch64/Go/Emit.lean`, "Stack");
+* **Go's own frames**, the instructions `strLrPre`, `sturFp` and `subSp .x29 8`
+  that open one and `ldurFp` and `ldrLrPost` that close it ("Go's frames" at
+  `push` in `TCB/AArch64/Isa.lean`): `MOVD.W R30, -n(RSP)`, `MOVD R29, -8(RSP)`,
+  `SUB $8, RSP, R29`, `MOVD -8(RSP), R29` and `MOVD.P n(RSP), R30`. They are the
+  code Go's assembler writes for a frame of `n - 16` bytes that a `TEXT`
+  declares, and the emitter declares it instead of writing them, and refuses
+  them anywhere else (`frame`, `refuseCode`, `TCB/AArch64/Go/Emit.lean`);
 * the branches (`CBZ`, `CBNZ`, and their 32-bit forms `CBZW`, `CBNZW`, and
   `JMP`) to Go labels, local to their `TEXT` (`L20`, … for the structured
   code's `20:`, …, `TCB/Print.lean`), and the call (`BL name<>(SB)`) of a
@@ -212,7 +219,8 @@ def Ins.go (i : Ins) : Option String := do
       else return line (m.toUpper ++ w) gs.reverse
 
 /-- The lines of an instruction: `SUB`/`ADD` of the stack pointer for a
-frame (`alloc`, each step without its probe, and `free`), `CALL (Rn)` for an
+frame (`alloc`, each step without its probe, and `free`), the four of Go's own
+frames (`strLrPre`, …) as `MOVD`s, `CALL (Rn)` for an
 indirect call (`blr`, see the module docs), `PCALIGN` for `align`, and
 otherwise each instruction of its text as Go's (`Ins.go`), or, if Go's
 assembler does not have it, as the word of its encoding, `WORD`, with its
@@ -227,6 +235,10 @@ def Instr.goCode (i : Instr) : List Line :=
     match spImm 0x51000000 b with
     | some w => .code s!"SUB ${b}, RSP" (wordBytes w)
     | none => .text s!"SUB ${b}, RSP"
+  | .strLrPre n, some [w] => [.code s!"MOVD.W R30, -{n}(RSP)" (wordBytes w)]
+  | .ldrLrPost n, some [w] => [.code s!"MOVD.P {n}(RSP), R30" (wordBytes w)]
+  | .sturFp, some [w] => [.code "MOVD R29, -8(RSP)" (wordBytes w)]
+  | .ldurFp, some [w] => [.code "MOVD -8(RSP), R29" (wordBytes w)]
   | .free n, some _ => (freeParts n).map fun b =>
     match spImm 0x11000000 b with
     | some w => .code s!"ADD ${b}, RSP" (wordBytes w)
@@ -293,11 +305,12 @@ def emitter : Emitter isa where
   callBytes := 0
   frameBytes
     | .push _ => 16
-    | .pushPair _ _ bytes | .alloc bytes => bytes
+    | .pushPair _ _ bytes | .alloc bytes | .strLrPre bytes => bytes
+    | .sturFp => 8
     | _ => 0
   -- An `alloc`, printed without its probes, accesses none of the stack.
   frameAccesses
-    | .push _ | .pushPair .. => [0]
+    | .push _ | .pushPair .. | .strLrPre _ | .sturFp => [0]
     | _ => []
 
 end VG.AArch64Go

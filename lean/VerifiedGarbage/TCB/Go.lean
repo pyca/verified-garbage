@@ -16,7 +16,8 @@ architecture:
   * every table of constants as file-local read-only data
     (`DATA`/`GLOBL name<>(SB), RODATA|NOPTR`);
   * every artifact and every internal function (`Rust.internalsOf`) as a
-    file-local function, `TEXT name<>(SB), <Arch.textFlags>, $0-0`, its code
+    file-local function, `TEXT name<>(SB), <Arch.textFlags>, $0-0` (or with
+    the frame its code opens with: `Arch.frame`), its code
     as the model runs it and as the target's printer prints it, with no
     alignment of its own (no `PCALIGN`, where the other printers end a
     function with `.p2align 6`), in
@@ -360,6 +361,12 @@ structure Arch where
   mode : ModeOwner
   /-- The flags of a file-local function's `TEXT`. -/
   textFlags : String
+  /-- Of code that is one frame of the instructions Go's assembler writes for
+  the frame a `TEXT` declares: the bytes to declare, and the code in it. -/
+  frame : Prog target.isa → Option (Nat × Prog target.isa) := fun _ => none
+  /-- Why the code under a `TEXT` (that in its frame, if it declares one)
+  cannot be there, or `none`. -/
+  refuseCode : (framed : Bool) → Prog target.isa → Option String := fun _ _ => none
   /-- The line of a function's body that forms the address of the file-local
   symbol `sym` (`local_`) in the register the printer names `reg`
   (`Line.sym`). -/
@@ -423,10 +430,27 @@ def isLabel : Line → Bool
   | .text s => (labelLine s).endsWith ":"
   | _ => false
 
-/-- A file-local function: its `TEXT` and lines. -/
-def Arch.localFunction (name : String) (lines : List Line) : String :=
-  s!"\nTEXT {local_ name}, {A.textFlags}, $0-0\n" ++
-    String.join (lines.map fun l =>
+/-- A file-local function: its `TEXT` and the lines under it. -/
+structure Text where
+  name : String
+  flags : String
+  frame : Nat
+  lines : List Line
+
+/-- The function `name` of the code `c`, whose lines are `lines`: they are
+written under a `TEXT` with no frame, but where Go's assembler writes the
+frame the code is (`Arch.frame`), those of the code in it are, under a `TEXT`
+that declares it. -/
+def Arch.text (name : String) (c : Prog A.target.isa) (lines : List Line) : Except String Text := do
+  let (framed, t, body) := match A.frame c with
+    | none => (false, ⟨name, A.textFlags, 0, lines⟩, c)
+    | some (n, b) => (true, ⟨name, "NOSPLIT|TOPFRAME", n, A.target.printer.function b⟩, b)
+  if let some why := A.refuseCode framed body then throw s!"{A.target.name}: {name}: {why}"
+  return t
+
+def Arch.localFunction (t : Text) : String :=
+  s!"\nTEXT {local_ t.name}, {t.flags}, ${t.frame}-0\n" ++
+    String.join (t.lines.map fun l =>
       if isLabel l then A.goLine l ++ "\n" else "\t" ++ A.goLine l ++ "\n")
 
 /-- No line of the function `name` is one the architecture refuses. -/
@@ -717,9 +741,9 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
   let c := Rust.Checked.of A.target as A.mode
   c.check
   let own := c.callable
-  let fns : List (String × List Line) :=
-    c.ps.map (fun p => (p.own.name, p.lines)) ++ c.l.hs.map fun h => (h.name, h.lines)
-  for (n, ls) in fns do A.checkLines n ls
+  let fns := (← c.ps.mapM fun p => A.text p.own.name p.own.code p.lines) ++
+    (← c.l.hs.mapM fun h => A.text h.name h.code h.lines)
+  for f in fns do A.checkLines f.name f.lines
   forMPar own A.checkStub
   let stubs := own.map (A.stubOf c.needs)
   let stubOfName (n : String) := stubs.find? (·.art.name == n)
@@ -735,7 +759,7 @@ def Arch.files (pkg : String) (as : List (Artifact A.target.toTarget)) :
     fun acc (n, ws) => if acc.any (·.1 == n) then acc else acc ++ [(n, ws)]
   let asm := header ++ "\n//go:build !purego\n\n#include \"textflag.h\"\n\n" ++
     String.join (tables.map fun (n, ws) => tableData n ws) ++
-    String.join (fns.map fun (n, ls) => A.localFunction n ls) ++
+    String.join (fns.map A.localFunction) ++
     String.join (stubs.map A.stubText)
   let useVars := A.useVars pkg dispatched
   let go := header ++ "\n//go:build !purego\n\npackage " ++ pkg ++ "\n" ++

@@ -178,9 +178,9 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     simp only [ho, and_self, ite_true, State.withRegions_sp, load_widen hc hv, Option.map_some]
     rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
@@ -275,9 +275,9 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     split <;> exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
@@ -355,9 +355,9 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     split <;> rfl
-  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
+  | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
@@ -386,58 +386,56 @@ theorem ret_eq {s₁ s₂ s' : State} (h : isa.ret s₁ s₂ = some s') : s' = s
   simp only [isa, ret] at h; split at h <;> cases h; rfl
 
 /-- A frame's push adds its region at the head of `wr`, changes only the
-register it writes (`allocDyn` its scratch register), and moves `sp` down by
-that region and the `k` bytes below it, at the new `sp`. -/
+register it writes (`allocDyn` its scratch register), and moves `sp`. -/
 theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧ (∀ r, clobbers i r = false → s₁.gpr r = s.gpr r) ∧
-      ∃ k, s₁.sp = s.sp - (BitVec.ofNat 64 k + BitVec.ofNat 64 f.len) ∧
-        f.base = s₁.sp + BitVec.ofNat 64 k := by
+      ∃ k, s₁.sp = s.sp - BitVec.ofNat 64 k := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
   all_goals split at h <;> cases h
   case allocDyn r tmp max _ =>
-    refine ⟨_, rfl, rfl, fun q hq => ?_, 16, by rw [← BitVec.ofNat_add, Nat.add_comm], rfl⟩
+    refine ⟨_, rfl, rfl, fun q hq => ?_, _, rfl⟩
     have hq' := dstOf_ne_of_clobbers hq
     simp only [dstOf, ne_eq, Option.some.injEq] at hq'
     simp [State.flagsAdd, State.write, Ne.symm hq']
-  case pushPair t1 _ _ hc =>
-    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 _) hc.1
-    exact ⟨_, rfl, rfl, fun _ _ => rfl, k, by rw [hr, ← BitVec.ofNat_add, hk], by rw [hr]⟩
-  all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, 0, by rw [BitVec.zero_add] <;> rfl,
-    by rw [BitVec.add_zero]⟩
+  case push => exact ⟨_, rfl, rfl, fun _ _ => rfl, 16, rfl⟩
+  case sturFp => exact ⟨_, rfl, rfl, fun _ _ => rfl, 0, (BitVec.sub_zero _).symm⟩
+  all_goals exact ⟨_, rfl, rfl, fun _ _ => rfl, _, rfl⟩
 
 /-- A frame's pop removes the region at the head of `wr`, and changes only
 its register. -/
 theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     s₂.wr = s₁.wr ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr.tail ∧
       (∀ r, clobbers j r = false → s'.gpr r = s₂.gpr r) ∧ s₂.sp = s₁.sp ∧
-      ∃ k, s'.sp = s₂.sp + (BitVec.ofNat 64 k + BitVec.ofNat 64 (s₁.wr.headD ⟨0, 0⟩).len) := by
+      ∃ k, s'.sp = s₂.sp + BitVec.ofNat 64 k := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   case freeDyn tmp =>
     split at h
     · rename_i b v hd
       split at h <;> cases h
       rename_i hc
-      refine ⟨hc.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.1, 16, ?_⟩
-      · simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
-        simp [State.write, Ne.symm hr]
-      · simp only [List.headD_eq_head?_getD, hd, Option.getD_some]
-        rw [← BitVec.ofNat_add, Nat.add_comm]
+      refine ⟨hc.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.1, _, rfl⟩
+      simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
+      simp [State.write, Ne.symm hr]
     · cases h
   all_goals split at h <;> cases h
   case pop r hc =>
-    refine ⟨hc.2.1, rfl, rfl, fun r' hr => ?_, hc.1, 0, ?_⟩
-    · simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
-      simp [State.write, Ne.symm hr]
-    · simp only [List.headD_eq_head?_getD, hc.2.2, Option.getD_some, BitVec.zero_add]; rfl
+    refine ⟨hc.2.1, rfl, rfl, fun r' hr => ?_, hc.1, 16, rfl⟩
+    simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
+    simp [State.write, Ne.symm hr]
   case free bytes hc =>
-    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.1, 0, ?_⟩
-    simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2, Option.getD_some, BitVec.zero_add]
+    exact ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.1, _, rfl⟩
+  case ldrLrPost bytes hc =>
+    refine ⟨hc.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.1, _, rfl⟩
+    simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
+    simp [State.write, Ne.symm hr]
+  case ldurFp hc =>
+    refine ⟨hc.2.1, rfl, rfl, fun r' hr => ?_, hc.1, 0, (BitVec.add_zero _).symm⟩
+    simp only [clobbers, dstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq] at hr
+    simp [State.write, Ne.symm hr]
   case popPair t1 t2 bytes hc =>
-    obtain ⟨k, n, hk, hr'⟩ := pairRegion_eq t1 s₁.sp hc.2.1
-    refine ⟨hc.2.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.2.1, k, ?_⟩
-    · simp only [clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hr
-      simp [State.write, hr.1, hr.2]
-    · simp only [List.headD_eq_head?_getD, hc.2.2.2.2.2.2, Option.getD_some, hr', ← BitVec.ofNat_add, hk]
+    refine ⟨hc.2.2.2.2.2.1, rfl, rfl, fun r' hr => ?_, hc.2.2.2.2.1, _, rfl⟩
+    simp only [clobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hr
+    simp [State.write, hr.1, hr.2]
 
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
@@ -472,6 +470,13 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
   case free bytes hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw,
       hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
+    rfl
+  case ldrLrPost bytes hc =>
+    simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw,
+      hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
+    rfl
+  case ldurFp hc =>
+    simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.2, and_self, ite_true]
     rfl
   case popPair t1 t2 bytes hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, State.withRegions_mem, hw,
@@ -552,6 +557,7 @@ theorem clobbers_fp {i : Instr} (h : i.usesFp = false) : clobbers i .x29 = false
   have hn {r : Reg} (hr : r.isFp = false) : (Reg.x29 == r) = false := by revert hr; cases r <;> decide
   cases i <;> first
     | rfl
+    | (cases h; done)
     | (simp only [Instr.usesFp, Bool.or_eq_false_iff] at h
        simp only [clobbers, hn h.1, hn h.2, Bool.or_self])
     | (simp only [Instr.usesFp, dstOf] at h
@@ -567,6 +573,7 @@ theorem keepsFp {i : Instr} (h : i.usesFp = false) : isa.KeepsFp i where
 theorem savesFp_eq {i : Instr} (h : i.usesFp = false) : isa.savesFp i = false := by
   cases i <;> first
     | rfl
+    | (cases h; done)
     | (rename_i t1 t2 _
        simp only [Instr.usesFp, Bool.or_eq_false_iff] at h
        revert h; cases t1 <;> first | exact fun _ => rfl | exact fun h => nomatch h.1)

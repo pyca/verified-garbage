@@ -110,7 +110,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
         ⟨s.sp - BitVec.ofNat 64 (pushBytes i) + BitVec.ofNat 64 k, pushBytes i - k⟩ :: s.wr) ∧ s₁.rd = s.rd ∧
       s₁.syms = s.syms ∧ MemOff [⟨s.sp - BitVec.ofNat 64 (pushBytes i), pushBytes i⟩] s.mem s₁.mem := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
-  case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
+  case allocDyn | strLrPre | sturFp => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
@@ -124,7 +124,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
   case pushPair t1 t2 b =>
     split at h <;> cases h
     rename_i hb
-    obtain ⟨k, n, hk, hr⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 b) hb.1
+    obtain ⟨k, n, hk, hr, -⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 b) hb.1
     refine ⟨hb.2.2.2, rfl, ⟨k, Nat.le.intro hk, congrArg (· :: s.wr) (hr.trans ?_)⟩, rfl, rfl, ?_⟩
     · rw [show n = pushBytes (.pushPair t1 t2 b) - k from Nat.eq_sub_of_add_eq' hk]; rfl
     have hw₁ : InRegions [⟨s.sp - BitVec.ofNat 64 b, b⟩] (s.sp - BitVec.ofNat 64 b) 8 :=
@@ -142,7 +142,7 @@ theorem push_spec {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (h
 theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hi : fixedFrame i = true) :
     pushBytes i = 16 * i.frameUnits := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h
-  case allocDyn => simp only [fixedFrame, Bool.false_eq_true] at hi
+  case allocDyn | strLrPre | sturFp => simp only [fixedFrame, Bool.false_eq_true] at hi
   case alloc b =>
     split at h <;> cases h
     rename_i hb
@@ -155,26 +155,41 @@ theorem push_units {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (
     simp only [pushBytes, frameBytes, Instr.frameUnits]
     omega
 
-/-- What a push leaves, for frames of every size: it moves `sp` down by `n`
-bytes, changing memory only in them, and gives the frame the bytes from `k`
-above the new `sp` (16 for `allocDyn` and for a frame record, the back chain or
-the record below them). -/
+/-- What a push leaves, for every frame: it moves `sp` down by `n` bytes,
+changing memory only below the old one, and gives the frame `m` bytes from `k`
+above the new `sp`. Only a frame with no bytes, `sturFp`'s, uses memory below
+the new `sp`: the 8 bytes there. -/
 theorem push_off {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
-    ∃ n k, k ≤ n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
-      s₁.wr = ⟨s₁.sp + BitVec.ofNat 64 k, n - k⟩ :: s.wr ∧ MemOff [⟨s₁.sp, n⟩] s.mem s₁.mem := by
-  cases hf : fixedFrame i
-  · cases i <;> simp only [fixedFrame, Bool.true_eq_false] at hf
-    case allocDyn r tmp max =>
-      simp only [isa, push] at h
-      split at h <;> cases h
-      rename_i hc
-      refine ⟨(s.gpr r).toNat + 16, 16, by omega, by omega_using [hc.2.2.2.1], rfl,
-        by rw [Nat.add_sub_cancel]; rfl, ?_⟩
-      exact memOff_write_in ⟨_, List.mem_singleton_self _, by
-        simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega⟩ _ _
-  · obtain ⟨hn, h₁, ⟨k, hk, hw⟩, -, -, ho⟩ := push_spec h hf
-    exact ⟨pushBytes i, k, hk, hn, h₁, by rw [hw, h₁],
-      by rwa [h₁]⟩
+    ∃ n k m, k + m ≤ n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
+      s₁.wr = ⟨s₁.sp + BitVec.ofNat 64 k, m⟩ :: s.wr ∧ (∀ x, s.sp.toNat ≤ x.toNat → s₁.mem x = s.mem x) ∧
+      (⟨s₁.sp + BitVec.ofNat 64 k, m⟩ = (⟨s₁.sp, 0⟩ : Region) → 8 ≤ s₁.sp.toNat) := by
+  have hwr : ∀ {n : Nat} {v : BitVec (8 * 8)}, 8 ≤ n → n ≤ s.sp.toNat → ∀ x, s.sp.toNat ≤ x.toNat →
+      (s.mem.write (s.sp - BitVec.ofNat 64 n) 8 v) x = s.mem x := fun hn hs x hx => by
+    simp only [Mem.write]
+    exact ite_eq_right (by have := s.sp.isLt; bv_omega)
+  cases i <;> simp only [isa, push, reduceCtorEq] at h <;> (split at h <;> cases h; rename_i hc)
+  case allocDyn r tmp max =>
+    exact ⟨(s.gpr r).toNat + 16, 16, (s.gpr r).toNat, by omega_using [], hc.2.2.2.1, rfl, rfl,
+      hwr (by omega_using []) hc.2.2.2.1, fun e => absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)⟩
+  case strLrPre bytes =>
+    exact ⟨bytes, 8, bytes - 16, by omega_using [hc], hc.2.2.2, rfl, rfl, hwr (by omega_using [hc]) hc.2.2.2,
+      fun e => by have := congrArg Region.base e; bv_omega⟩
+  case sturFp =>
+    exact ⟨0, 0, 0, Nat.le_refl _, Nat.zero_le _, (BitVec.sub_zero _).symm, by rw [BitVec.add_zero],
+      hwr (n := 8) (Nat.le_refl _) hc, fun _ => hc⟩
+  case alloc bytes =>
+    exact ⟨bytes, 0, bytes, Nat.le_of_eq (Nat.zero_add _), hc.2.2.2, rfl, by rw [BitVec.add_zero], fun _ _ => rfl,
+      fun e => absurd (congrArg Region.len e) (Nat.ne_of_gt hc.1)⟩
+  case push r =>
+    exact ⟨16, 0, 16, Nat.le_refl _, hc, rfl, by rw [BitVec.add_zero], hwr (n := 16) (by decide) hc,
+      fun e => absurd (congrArg Region.len e) (Nat.succ_ne_zero 15)⟩
+  case pushPair t1 t2 bytes =>
+    obtain ⟨k, n, hk, hr, -⟩ := pairRegion_eq t1 (s.sp - BitVec.ofNat 64 bytes) hc.1
+    refine ⟨bytes, k, n, Nat.le_of_eq hk, hc.2.2.2, rfl, congrArg (· :: s.wr) hr, fun x hx => ?_, fun e => ?_⟩
+    · refine Eq.trans ?_ (hwr (n := bytes) (v := s.gpr t1) (by omega_using [hc]) hc.2.2.2 x hx)
+      simp only [Mem.write]
+      exact ite_eq_right (by have := s.sp.isLt; have := hc.1; have := hc.2.2.2; bv_omega)
+    · exact absurd (hr.trans e) (pairRegion_ne hc.1 (by omega_using [hc.2.1]))
 
 theorem frame_notIn {sp x : Addr} {n : Nat} (hn : n ≤ sp.toNat) (hx : sp.toNat ≤ x.toNat) :
     ¬ Region.Contains ⟨sp - BitVec.ofNat 64 n, n⟩ x 1 := by
@@ -204,30 +219,33 @@ theorem Exec.memOff {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa 
     simp only [isa, call, ret, Option.some.injEq] at hc hr
     subst hc; obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp hr; cases h; exact ih x hs hx
   | icallNext _ _ _ ih => exact ih
-  | @frame _ _ _ _ s₁ _ _ _ hp e hq ih =>
+  | @frame _ _ _ s s₁ s₂ s₃ _ hp e hq ih =>
     intro x hs hx
-    obtain ⟨n, k, hk, hn, h₁, hw, ho⟩ := push_off hp
-    have hni := frame_notIn hn hs
-    rw [← h₁] at hni
-    obtain ⟨f, hf, hh⟩ := pop_mem hq
-    rw [hw, List.head?_cons, Option.some.injEq] at hf
-    subst hf
-    have hk' : (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat = k := by
-      have := s.sp.isLt
-      rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-    dsimp only at hh
-    rw [hk', Nat.add_sub_cancel' hk] at hh
-    rw [hh x (fun r hr => by rw [List.mem_singleton.mp hr]; exact hni)]
-    rw [ih x (by rw [h₁, BitVec.toNat_sub, BitVec.toNat_ofNat]; have := x.isLt; omega) (fun r hr => by
-      rw [hw] at hr
-      rcases List.mem_cons.mp hr with rfl | hr
-      · intro hc
-        apply hni
-        simp only [Region.Contains, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at hc ⊢
-        have := x.isLt; have := s₁.sp.isLt
-        omega
-      · exact hx r hr)]
-    exact (ho x (fun r hr => by rw [List.mem_singleton.mp hr]; exact hni)).symm
+    obtain ⟨n, k, m, hk, hn, h₁, hw, ho, h8⟩ := push_off hp
+    have hlt : s₁.sp.toNat = s.sp.toNat - n := by rw [h₁]; exact toNat_sub_ofNat' hn
+    have hs' : s₁.sp.toNat ≤ x.toNat := by omega_using [hs, hlt]
+    have hsz := s.sp.isLt
+    have hk' : (s₁.sp + BitVec.ofNat 64 k - s₁.sp).toNat = k := by bv_omega
+    have hni : ¬ Region.Contains ⟨s₁.sp, k + m⟩ x 1 := by
+      simp only [Region.Contains]; bv_omega
+    have hh : s₃.mem x = s₂.mem x := by
+      obtain ⟨f, hf, hh⟩ := pop_mem hq
+      rw [hw, List.head?_cons, Option.some.injEq] at hf
+      subst hf
+      rcases hh with hh | ⟨e, hh⟩
+      · rw [hk'] at hh
+        exact hh x fun r hr => by rw [List.mem_singleton.mp hr]; exact hni
+      · have := h8 e
+        exact hh x fun r hr => by
+          rw [List.mem_singleton.mp hr]; simp only [Region.Contains]; bv_omega
+    rw [hh, ih x hs' fun r hr => ?_, ho x hs]
+    rw [hw] at hr
+    rcases List.mem_cons.mp hr with rfl | hr
+    · intro hc
+      apply hni
+      simp only [Region.Contains] at hc ⊢
+      bv_omega
+    · exact hx r hr
 
 /-! ## The addresses along a run -/
 

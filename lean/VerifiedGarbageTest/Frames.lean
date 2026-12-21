@@ -372,13 +372,51 @@ def a64Fp : Option AArch64.State := (AArch64.push (.pushPair .x29 .x30 32) a64r)
 #guard ((a64Fp.bind fun s => AArch64.pop (.popPair .x29 .x30 32) s (s.write .x .x30 1)).map fun s =>
     (s.sp, AArch64.isa.fp s, s.gpr .x30, s.wr.map (·.len))) == some (0x10000, 0x12340, 0x4444, [8])
 
+-- Go's frame: `str x30, [sp, #-32]!`, `stur x29, [sp, #-8]`, `sub x29, sp, #8`: the
+-- return address at the new `sp`, the caller's frame pointer in the word below
+-- it, and the frame pointer at that word. The code in the frame may access
+-- what is between the return address and the frame's highest word.
+def a64Go₁ : Option AArch64.State := AArch64.push (.strLrPre 32) a64r
+def a64Go : Option AArch64.State :=
+  (a64Go₁.bind (AArch64.push .sturFp)).bind (AArch64.exec (.subSp .x29 8))
+
+#guard (a64Go.map fun s => (s.sp, AArch64.isa.fp s, s.mem.read 0xffe0 8, s.mem.read 0xffd8 8,
+    s.wr.map (·.base), s.wr.map (·.len))) ==
+  some (0xffe0, 0xffd8, 0x4444, 0x12340, [0xffe0, 0xffe8, 0x8000], [0, 16, 8])
+#guard [0, 8, 16, 24].map (fun off => (a64Go.bind (AArch64.exec (.strSp .x0 off))).isSome) ==
+  [false, true, true, false]
+#guard [0, 8, 16, 24].map (fun off => (a64Go.bind (AArch64.exec (.ldrSp .x0 off))).isSome) ==
+  [false, true, true, false]
+-- `ldur x29, [sp, #-8]` and `ldr x30, [sp], #32` load both back.
+def a64GoPop (n : Nat) (f : AArch64.State → AArch64.State := id) : Option AArch64.State := do
+  let s₁ ← a64Go₁
+  let s₂ ← AArch64.push .sturFp s₁
+  let s₃ ← AArch64.exec (.subSp .x29 8) s₂
+  let s₄ ← AArch64.pop .ldurFp s₂ (f s₃)
+  AArch64.pop (.ldrLrPost n) s₁ s₄
+#guard ((a64GoPop 32 (·.write .x .x30 1)).map fun s =>
+    (s.sp, AArch64.isa.fp s, s.gpr .x30, s.wr.map (·.len))) == some (0x10000, 0x12340, 0x4444, [8])
+-- They load what memory holds, and close only the frame that was opened.
+#guard ((a64GoPop 32 fun s => { s with mem := s.mem.write 0xffd8 8 7 }).map AArch64.isa.fp) == some 7
+#guard (a64GoPop 48).isNone
+#guard (a64GoPop 32 fun s => { s with sp := s.sp + 16 }).isNone
+-- What they release is lost, but the frame's highest word, where the caller's `stur x29` was.
+#guard ((a64GoPop 32 fun s => { s with unknowns := fun _ => -1, mem := s.mem.write 0xfff8 8 9 }).map fun s =>
+    [0xffd8, 0xffe0, 0xffe8, 0xfff0, 0xfff8].map (s.mem.read · 8)) == some [-1, -1, -1, -1, 9]
+-- The sizes Go's assembler writes them for, a multiple of 16 up to 240.
+#guard [0, 16, 24, 240, 256].map (fun n => (AArch64.push (.strLrPre n) a64r).isSome) ==
+  [false, true, false, true, false]
+#guard (AArch64.push .sturFp { a64r with sp := 0 }).isNone
+#guard [AArch64.Instr.strLrPre 16, .sturFp, .ldurFp, .ldrLrPost 16].all fun i => (AArch64.exec i a64r).isNone
+
 /-! `Code.fpSafe`: the frame pointer is set by the first instruction of a frame
 that saved it, in every such frame, and nowhere else. (The last is
 `Instr.usesFp` here, for these tests to evaluate, rather than what an
-instruction does, `ISA.KeepsFp`.) -/
+instruction does, `ISA.KeepsFp`; `Instr.usesFp` counts `strLrPre`, which keeps
+it.) -/
 
 def a64Safe (c : Prog AArch64.isa) : Prop :=
-  c.fpSafe (fun i => i.usesFp = false) AArch64.isa.setsFp AArch64.isa.savesFp false
+  c.fpSafe (fun i => i.usesFp = false ∨ i matches .strLrPre _) AArch64.isa.setsFp AArch64.isa.savesFp false
 def a64Rec (b : Prog AArch64.isa) : Prog AArch64.isa := .frame (.pushPair .x29 .x30 16) b (.popPair .x29 .x30 16)
 def a64Set : AArch64.Instr := .addSp .x29 0
 
@@ -405,6 +443,14 @@ example : ¬ a64Safe (.block [.movz .x .x29 0 0]) := by a64_safe
 example : ¬ a64Safe (.frame (.pushPair .x29 .x30 16) (.block [a64Set]) (.free 16)) := by a64_safe
 example : ¬ a64Safe (.frame (.alloc 16) (.block []) (.popPair .x29 .x30 16)) := by a64_safe
 example : ¬ a64Safe (.frame (.pushPair .x30 .x29 16) (.block []) (.popPair .x30 .x29 16)) := by a64_safe
+
+-- Go's frame sets it, 8 below the stack pointer, in the frame of `sturFp`.
+def a64GoF (b : Prog AArch64.isa) : Prog AArch64.isa :=
+  .frame (.strLrPre 32) (.frame .sturFp b .ldurFp) (.ldrLrPost 32)
+example : a64Safe (a64GoF (.seq (.block [.subSp .x29 8]) (.block []))) := by simp only [a64GoF]; a64_safe
+example : ¬ a64Safe (a64GoF (.block [])) := by simp only [a64GoF]; a64_safe
+example : ¬ a64Safe (a64GoF (.block [.subSp .x29 16])) := by simp only [a64GoF]; a64_safe
+example : ¬ a64Safe (.frame (.strLrPre 32) (.block [.subSp .x29 8]) (.ldrLrPost 32)) := by a64_safe
 
 /-- `FpSafe` of code with a record. -/
 example (k : Contract AArch64.isa) : FpSafe AArch64.isa (a64Rec (.block [a64Set])) k where

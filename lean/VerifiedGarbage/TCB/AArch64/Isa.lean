@@ -29,7 +29,8 @@ Modelling choices:
   (`FpSafe`, `isa.fp`): only a frame that saved it and `x30`
   as a frame record (`pushPair .x29 .x30`) sets it, to that record, with its
   first instruction (`addSp .x29 0`, `mov x29, sp`), and the frame's pop
-  loads it back. The push gives the code no access to the record it stored
+  loads it back; or, in Go's code, the frame Go's assembler writes ("Go's
+  frames" at `push`). The push gives the code no access to the record it stored
   (`pairRegion`). AAPCS64 section 6.4.6 delegates
   frame-chain requirements to the platform; Apple requires `x29` to always
   address a valid frame record, even when a leaf function omits its own
@@ -618,6 +619,8 @@ inductive Instr
   | strSp (t : Reg) (off : Nat)
   /-- `add xd, sp, #imm`, 64-bit ADD (immediate), without shifting. -/
   | addSp (d : Reg) (imm : Nat)
+  /-- `sub xd, sp, #imm`, 64-bit SUB (immediate), without shifting. -/
+  | subSp (d : Reg) (imm : Nat)
   /-- `stp xt1, xt2, [sp, #-bytes]!` (STP, 64-bit, pre-index): the push of a
   frame of `bytes` bytes, a multiple of 16 from 16 to 496, that holds `t1`
   and then `t2` at its bottom (see `push`) -/
@@ -626,6 +629,20 @@ inductive Instr
   frame of `bytes` bytes (as for `pushPair`), which loads `t1` and `t2`,
   which must differ, from its bottom (see `pop`) -/
   | popPair (t1 t2 : Reg) (bytes : Nat)
+  /-- `str x30, [sp, #-bytes]!` (STR (immediate), 64-bit, pre-index): the push
+  of a frame as Go lays it out, of `bytes` bytes, a multiple of 16 from 16 to
+  240, that holds the return address at its bottom ("Go's frames" at `push`) -/
+  | strLrPre (bytes : Nat)
+  /-- `ldr x30, [sp], #bytes` (LDR (immediate), 64-bit, post-index): the pop
+  of that frame (see `pop`) -/
+  | ldrLrPost (bytes : Nat)
+  /-- `stur x29, [sp, #-8]` (STUR, 64-bit): the caller's frame pointer in the
+  word below the stack pointer, where Go keeps it. It opens a frame of no
+  bytes, in which that word holds (only `push`; "Go's frames" there) -/
+  | sturFp
+  /-- `ldur x29, [sp, #-8]` (LDUR, 64-bit): the caller's frame pointer back
+  from there, closing that frame (only `pop`) -/
+  | ldurFp
   /-- `sub sp, sp, #bytes`, opening an aligned frame (only `push`). -/
   | alloc (bytes : Nat)
   /-- `add sp, sp, #bytes`, closing that frame (only `pop`). -/
@@ -1457,6 +1474,8 @@ def exec : Instr → State → Option State
     else none
   | .addSp d imm, s =>
     if imm < 4096 then some (s.write .x d (s.sp + BitVec.ofNat 64 imm)) else none
+  | .subSp d imm, s =>
+    if imm < 4096 then some (s.write .x d (s.sp - BitVec.ofNat 64 imm)) else none
   | .vop op, s => (op.eval s).map fun (d, x) => s.setV d x
   | .ldrq t n off, s => (addr s 16 n off).bind fun a => (s.load a 16).map fun x => s.setV t x
   | .strq t n off, s => (addr s 16 n off).bind fun a => s.store a 16 (s.v t)
@@ -1530,6 +1549,7 @@ def exec : Instr → State → Option State
   -- Frame delimiters execute only through `push` and `pop`, and the
   -- instruction of an indirect call only through `icall`.
   | .push _, _ | .pop _, _ | .pushPair .., _ | .popPair .., _ | .alloc _, _ | .free _, _
+  | .strLrPre _, _ | .ldrLrPost _, _ | .sturFp, _ | .ldurFp, _
   | .allocDyn .., _ | .freeDyn _, _ | .blr _, _ => none
 
 def addrs : Instr → State → List Addr
@@ -1552,6 +1572,9 @@ def addrs : Instr → State → List Addr
   | .pop _, s => [s.sp]
   | .pushPair _ _ bytes, s => [s.sp - BitVec.ofNat 64 bytes, s.sp - BitVec.ofNat 64 bytes + 8]
   | .popPair .., s => [s.sp, s.sp + 8]
+  | .strLrPre bytes, s => [s.sp - BitVec.ofNat 64 bytes]
+  | .ldrLrPost _, s => [s.sp]
+  | .sturFp, s | .ldurFp, s => [s.sp - 8]
   -- The address of the back chain it stores (see `push`), from which its
   -- probes' addresses follow.
   | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
@@ -1626,7 +1649,7 @@ or above the stack pointer).
 
 DDI 0602, ADD/SUB (immediate), `sf=1`, `sh=0`, `Rn=Rd=31`:
 `operand1 = SP[64]`, and the non-flag-setting result is written to `SP[64]`.
-`addSp` uses `Rn=31`, `Rd != 31` and writes the result to `X[d,64]`.
+`addSp` and `subSp` use `Rn=31`, `Rd != 31` and write the result to `X[d,64]`.
 These are baseline A64 instructions, requiring no optional feature.
 https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/ADD--immediate---Add--immediate--
 https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/SUB--immediate---Subtract--immediate--
@@ -1675,8 +1698,50 @@ them, the back chain's, are in no region, so the code in the frame neither
 reads nor writes them. Faults unless `0 < v ≤ max` and `v` is a multiple of
 16 (the stack pointer stays aligned), if `r` is `tmp`, or if the frame or
 the page above its bottom would wrap around the address space.
--/
+
+**Go's frames.** `strLrPre bytes`, then `sturFp`, then `subSp .x29 8`, are the
+instructions Go's assembler writes at the start of a function whose `TEXT`
+declares a frame of up to 224 bytes (`MOVD.W R30, -bytes(RSP)`, `MOVD R29,
+-8(RSP)`, `SUB $8, RSP, R29`: `cmd/internal/obj/arm64/obj7.go`, `preprocess`),
+and `ldurFp`, then `ldrLrPost bytes`, those it writes before its return. The
+return address is the frame's lowest word, and the caller's frame pointer the
+word *below* the stack pointer: "R30 is saved at 0(RSP) and R29 is saved at
+-8(RSP), after RSP is updated" (`cmd/compile/abi-internal.md`, "arm64
+architecture", "Stack layout"). That is the highest word of the frame of
+whatever function this one calls, which Go's assembler leaves there for it
+(`preprocess`: "Allocate extra 8 bytes on the frame top to save FP"). So:
+
+* `strLrPre bytes` (DDI 0487 C6.2 "STR (immediate)", 64-bit, pre-index:
+  `address = SP[] + offset` with `offset = -bytes`; `Mem[address, 8] =
+  X[30]`; `SP[] = address`) gives the code in the frame its bytes but the
+  lowest 8, the return address, and the highest 8, the caller's saved frame
+  pointer. It may read and write neither.
+* `sturFp` (C6.2 "STUR", 64-bit: `address = SP[] - 8`; `Mem[address, 8] =
+  X[29]`) moves no stack pointer and gives the code nothing: the region it
+  adds is empty.
+
+The word below the stack pointer keeps its value only on Go's stacks, so only
+Go's printer prints these instructions, and the AAPCS64 one refuses them
+(`printer.unencodable`): AAPCS64 lets anything write there (`lose`). On a
+goroutine's stack nothing does, as every Go function relies on: a signal
+handler runs on a stack of its own (`SA_ONSTACK`), but on iOS, whose red zone
+has that word (`lose`), and the runtime pushes a call below the stack pointer of
+a goroutine it stopped only at a safe point (`runtime/preempt.go`,
+`isAsyncSafePoint`), which no instruction of assembly is.
+Within the model, the frames that only move the stack pointer (`alloc`, `push`,
+`pushPair`) give the code all of theirs, that word included, and lose it when
+they are released: code that opens one under `sturFp`'s, in the function or in
+one it calls, cannot be proven to load its caller's frame pointer back. -/
 def push : Instr → State → Option State
+  | .strLrPre bytes, s =>
+    if 16 ≤ bytes ∧ bytes ≤ 240 ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
+      let sp := s.sp - BitVec.ofNat 64 bytes
+      some { s with sp := sp, mem := s.mem.write sp 8 (s.gpr .x30), wr := ⟨sp + 8, bytes - 16⟩ :: s.wr }
+    else none
+  | .sturFp, s =>
+    if 8 ≤ s.sp.toNat then
+      some { s with mem := s.mem.write (s.sp - 8) 8 (s.gpr .x29), wr := ⟨s.sp, 0⟩ :: s.wr }
+    else none
   | .allocDyn r tmp max, s =>
     let v := (s.gpr r).toNat
     if 0 < v ∧ v ≤ max ∧ v % 16 = 0 ∧ v + 16 ≤ s.sp.toNat ∧
@@ -1750,8 +1815,29 @@ regions are those the push left, the frame being the region at their head,
 of `v` bytes 16 above `sp`, and the back chain holds the stack pointer `v +
 16` above `sp`, which it leaves in `tmp` too. The released frame's bytes are then below
 the stack pointer, and are `lose`'s: the next of the state's `unknowns`,
-two for each doubleword of the frame, say what each holds. -/
+two for each doubleword of the frame, say what each holds.
+
+`ldurFp`, for the frame of `sturFp`, is "LDUR" of `x29` at `[sp, #-8]`, and
+`ldrLrPost bytes`, for that of `strLrPre bytes`, "LDR (immediate)", 64-bit,
+post-index, of `x30` ("Go's frames" at `push`), under the same conditions on the
+stack pointer and the regions. `ldurFp` loses the word it loads, and `ldrLrPost`
+its frame's bytes but the highest 8 (and skips their two unknowns): that word is
+the one the caller's `sturFp` stored, and keeps its value. -/
 def pop : Instr → State → State → Option State
+  | .ldrLrPost bytes, s₁, s₂ =>
+    if 16 ≤ bytes ∧ bytes ≤ 240 ∧ bytes % 16 = 0 ∧
+        s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 8, bytes - 16⟩ then
+      some { s₂.write .x .x30 (s₂.mem.read s₂.sp 8) with
+        sp := s₂.sp + BitVec.ofNat 64 bytes, wr := s₂.wr.tail,
+        mem := lose s₂.mem s₂.sp (bytes - 8) s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + bytes / 4) }
+    else none
+  | .ldurFp, s₁, s₂ =>
+    if s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, 0⟩ then
+      some { s₂.write .x .x29 (s₂.mem.read (s₂.sp - 8) 8) with
+        wr := s₂.wr.tail, mem := lose s₂.mem (s₂.sp - 8) 8 s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + 2) }
+    else none
   | .freeDyn tmp, s₁, s₂ =>
     match s₁.wr.head? with
     | some ⟨b, v⟩ =>
@@ -1864,13 +1950,15 @@ abbrev isa : ISA where
   writesSp _ := false
   fp s := s.gpr .x29
   -- "MOV (to/from SP)", `mov x29, sp`, an alias of "ADD (immediate)" with an
-  -- immediate of 0.
-  setsFp i := i matches .addSp .x29 0
+  -- immediate of 0; and `sub x29, sp, #8`, for the frame pointer `sturFp` saved.
+  setsFp i := i matches .addSp .x29 0 | .subSp .x29 8
   -- AAPCS64 6.4.6, "The Frame Pointer", on a frame record: "The lowest
   -- addressed double-word shall point to the previous frame record and the
   -- highest addressed double-word shall contain the value passed in LR on
   -- entry to the current function."
-  savesFp i := i matches .pushPair .x29 .x30 _ | .popPair .x29 .x30 _
+  -- In Go's frames the two are the same way round, 8 bytes below the stack
+  -- pointer (`sturFp`, and `strLrPre` before it).
+  savesFp i := i matches .pushPair .x29 .x30 _ | .popPair .x29 .x30 _ | .sturFp | .ldurFp
   push := push
   pop := pop
   requires := Instr.requires

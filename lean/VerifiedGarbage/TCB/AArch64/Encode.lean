@@ -326,6 +326,7 @@ def Instr.encode : Instr → Option (List Nat)
   | .addImm sz d n imm => (addSubImm 0x11000000 sz d.index n.index imm).map ([·])
   | .subImm sz d n imm => (addSubImm 0x51000000 sz d.index n.index imm).map ([·])
   | .addSp d imm => (addSubImm 0x11000000 .x d.index r31 imm).map ([·])
+  | .subSp d imm => (addSubImm 0x51000000 .x d.index r31 imm).map ([·])
   -- "SUB (immediate)" of `sp`, then the probe ("Probes" in `Print.lean`),
   -- `probeWord`, for each step of the frame; "ADD (immediate)" of `sp`.
   | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
@@ -447,6 +448,19 @@ def Instr.encode : Instr → Option (List Nat)
   | .blr n => some [0xD63F0000 ||| n.index * 2 ^ 5]
   | .push r => some [0xF8000C00 ||| (512 - 16) * 2 ^ 12 ||| r31 * 2 ^ 5 ||| r.index]
   | .pop r => some [0xF8400400 ||| 16 * 2 ^ 12 ||| r31 * 2 ^ 5 ||| r.index]
+  -- The same two, of `x30`, by `bytes`.
+  | .strLrPre bytes =>
+    if 16 ≤ bytes ∧ bytes ≤ 240 ∧ bytes % 16 = 0 then
+      some [0xF8000C00 ||| (512 - bytes) * 2 ^ 12 ||| r31 * 2 ^ 5 ||| Reg.x30.index]
+    else none
+  | .ldrLrPost bytes =>
+    if 16 ≤ bytes ∧ bytes ≤ 240 ∧ bytes % 16 = 0 then
+      some [0xF8400400 ||| bytes * 2 ^ 12 ||| r31 * 2 ^ 5 ||| Reg.x30.index]
+    else none
+  -- "STUR", 64-bit: `11 111 0 00 00 0 imm9 00 Rn Rt`; "LDUR": `… 01 0 imm9 00
+  -- Rn Rt`; `imm9 = -8`.
+  | .sturFp => some [0xF8000000 ||| (512 - 8) * 2 ^ 12 ||| r31 * 2 ^ 5 ||| Reg.x29.index]
+  | .ldurFp => some [0xF8400000 ||| (512 - 8) * 2 ^ 12 ||| r31 * 2 ^ 5 ||| Reg.x29.index]
   -- "STP", 64-bit, pre-index: `10 101 0 011 0 imm7 Rt2 Rn Rt`; "LDP", 64-bit,
   -- post-index: `10 101 0 001 1 imm7 Rt2 Rn Rt`; `imm7 = offset / 8`, in two's
   -- complement for the push's negative offset.
