@@ -192,16 +192,17 @@ def refused (c : Prog isa) : Bool := !(fn c).toBool
 
 -- The frame is the `TEXT`'s, and the lines under it are the body's.
 #guard fn (goF 48 (.seq (.block [.strSp .x0 8]) callG)) matches .ok
-  "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $32-0\n\tMOVD R0, 8(RSP)\n\tBL vg_g<>(SB)\n\tRET\n"
+  "\nTEXT vg_f<>(SB), NOSPLIT, $32-0\n\tMOVD R0, 8(RSP)\n\tBL vg_g<>(SB)\n\tRET\n"
 #guard fn (goF 16 callG) matches .ok
-  "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $0-0\n\tBL vg_g<>(SB)\n\tRET\n"
+  "\nTEXT vg_f<>(SB), NOSPLIT, $0-0\n\tBL vg_g<>(SB)\n\tRET\n"
 #guard fn (goF 16 (.icall (.blr .x16) "vg_g" (.block []) (.block []))) matches .ok
-  "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $0-0\n\tCALL (R16)\n\tRET\n"
--- Any other function has none.
-#guard fn callG matches .ok "\nTEXT vg_f<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0\n\tBL vg_g<>(SB)\n\tRET\n"
+  "\nTEXT vg_f<>(SB), NOSPLIT, $0-0\n\tCALL (R16)\n\tRET\n"
+-- Any other function has none, so it calls nothing: the assembler would write one.
+#guard fn (.block [.strSp .x0 8]) matches .ok "\nTEXT vg_f<>(SB), NOSPLIT, $0-0\n\tMOVD R0, 8(RSP)\n\tRET\n"
+#guard refused callG
 -- A frame that saves the return address alone is written in the function.
 #guard fn (.frame (.strLrPre 32) (.block [.strSp .x0 8]) (.ldrLrPost 32)) matches .ok
-  "\nTEXT vg_f<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0\n\tSUB $32, RSP\n\tMOVD R30, 0(RSP)\n\tMOVD R0, 8(RSP)\n\
+  "\nTEXT vg_f<>(SB), NOSPLIT, $0-0\n\tSUB $32, RSP\n\tMOVD R30, 0(RSP)\n\tMOVD R0, 8(RSP)\n\
     \tMOVD 0(RSP), R30\n\tADD $32, RSP\n\tRET\n"
 -- Go's assembler writes a different frame for a function that calls nothing;
 -- and the instructions that save the frame pointer are refused where they are
