@@ -324,17 +324,17 @@ def Code.okI : Prog isa → Bool
 
 theorem okI_of_sideAll {p : Instr → Bool} {c : Prog isa} (h : AArch64.Scrub.sideAll p c = true) :
     Code.okI c = true := by
-  induction c with
-  | block => rfl
-  | seq a b iha ihb | ite _ a b iha ihb =>
-    simp only [AArch64.Scrub.sideAll, Code.okI, Bool.and_eq_true] at h ⊢
+  fun_induction AArch64.Scrub.sideAll p c with
+  | case1 => rfl
+  | case2 _ _ iha ihb | case3 _ _ _ iha ihb =>
+    simp only [Code.okI, Bool.and_eq_true] at h ⊢
     exact ⟨iha h.1, ihb h.2⟩
-  | loop b _ ih => exact ih h
-  | call m b ih => exact ih h
-  | frame i b j ih =>
-    simp only [AArch64.Scrub.sideAll, Bool.and_eq_true] at h
+  | case4 _ _ ih | case5 _ _ ih => exact ih h
+  | case6 _ ih => simp only [Code.okI, Bool.true_and]; exact ih h
+  | case7 _ _ _ _ ih =>
+    simp only [Bool.and_eq_true] at h
     exact ih h.1.2
-  | icall => simp only [AArch64.Scrub.sideAll, Bool.false_eq_true] at h
+  | case8 => cases h
 
 theorem okI_fill {n : String} {b : Prog isa} (hb : Code.okI b = true) {e : Prog isa} (h : Code.okI e = true) :
     Code.okI (Code.fillCallsI n b e) = true := by

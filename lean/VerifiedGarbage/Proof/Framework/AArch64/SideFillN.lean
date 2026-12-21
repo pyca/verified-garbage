@@ -98,16 +98,13 @@ fillings'. -/
 theorem sideAll_fillN {p : Instr → Bool} {bs : List (Prog isa)} {e : Prog isa}
     (hb : ∀ b ∈ bs, sideAll p b = true) (he : sideAll p e = true) :
     sideAll p (Code.fillN bs e) = true := by
-  induction e with
-  | block is => exact he
-  | seq x y ihx ihy =>
-    simp only [Code.fillN, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨ihx he.1, ihy he.2⟩
-  | ite cd t e iht ihe =>
-    simp only [Code.fillN, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨iht he.1, ihe he.2⟩
-  | loop x cd ih => simp only [Code.fillN, sideAll] at he ⊢; exact ih he
-  | call m body ih =>
+  fun_induction sideAll p e with
+  | case1 is => exact he
+  | case2 x y ihx ihy | case3 _ x y ihx ihy =>
+    rw [Bool.and_eq_true] at he
+    simp only [Code.fillN, sideAll, ihx he.1, ihy he.2, Bool.and_self]
+  | case4 x cd ih => simp only [Code.fillN, sideAll]; exact ih he
+  | case5 m body ih =>
     unfold Code.fillN
     split
     · rename_i k _
@@ -115,11 +112,12 @@ theorem sideAll_fillN {p : Instr → Bool} {bs : List (Prog isa)} {e : Prog isa}
       cases hk : bs[k]? with
       | none => exact he
       | some b => exact hb b (List.mem_of_getElem? hk)
-    · simp only [sideAll] at he ⊢; exact ih he
-  | frame i x j ih =>
-    simp only [Code.fillN, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨⟨he.1.1, ih he.1.2⟩, he.2⟩
-  | icall i m x y => simp only [sideAll, Bool.false_eq_true] at he
+    · simp only [sideAll]; exact ih he
+  | case6 _ ih => exact ih he
+  | case7 _ _ _ _ ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at he
+    exact sideAll_frame he.1.1 (ih he.1.2) he.2
+  | case8 => cases he
 
 /-- What a cleanup needs of code `c` that is the closed code `e` with its
 holes filled by `bs`: `sideAll p` and the depth of `e`, which the kernel
@@ -150,22 +148,21 @@ theorem calleeSide_low {c : Prog isa} {cl : Clear} (h : calleeSide c cl = true)
       intro w hw
       rw [keepsV_ne h2 ((show ∀ w ∈ keptV ⟨allGprs, allVecs, []⟩, w ∈ preservedV by decide) w hw)]; rfl
   unfold calleeSide at h ⊢
-  induction c with
-  | block is =>
+  fun_induction sideAll (sideI (RegSet.ofList (keptG cl)) (RegSet.ofList (keptV cl))) c with
+  | case1 is =>
     simp only [sideAll, Code.allInstrs_eq, List.all_eq_true] at h hv ⊢
     exact fun i hm => hi i (h i hm) (hv i hm)
-  | seq a b iha ihb =>
+  | case2 a b iha ihb | case3 _ a b iha ihb =>
     simp only [sideAll, Code.allInstrs, Bool.and_eq_true] at h hv ⊢
     exact ⟨iha h.1 hv.1, ihb h.2 hv.2⟩
-  | ite _ t e iht ihe =>
-    simp only [sideAll, Code.allInstrs, Bool.and_eq_true] at h hv ⊢
-    exact ⟨iht h.1 hv.1, ihe h.2 hv.2⟩
-  | loop b _ ih => simp only [sideAll, Code.allInstrs] at h hv ⊢; exact ih h hv
-  | call _ b ih => simp only [sideAll, Code.allInstrs] at h hv ⊢; exact ih h hv
-  | frame i b j ih =>
-    simp only [sideAll, Code.allInstrs, Bool.and_eq_true] at h hv ⊢
-    exact ⟨⟨hi i h.1.1 hv.1.1, ih h.1.2 hv.1.2⟩, hi j h.2 hv.2⟩
-  | icall => simp only [sideAll, Bool.false_eq_true] at h
+  | case4 _ _ ih | case5 _ _ ih => simp only [sideAll, Code.allInstrs] at hv ⊢; exact ih h hv
+  | case6 _ ih =>
+    simp only [Code.allInstrs, Bool.and_eq_true] at hv
+    exact ih h hv.1.2.2
+  | case7 i b j _ ih =>
+    simp only [Code.allInstrs, Bool.and_eq_true] at h hv
+    exact sideAll_frame (hi i h.1.1 hv.1.1) (ih h.1.2 hv.1.2) (hi j h.2 hv.2)
+  | case8 => cases h
 
 end AArch64.Scrub
 

@@ -1328,16 +1328,28 @@ theorem finalize_scrubbed (v : Compress) :
     (fun vs m m₁ m₂ r hl _ => Proof.Sha512.finalizePost_out _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- `Impl.Sha512.AArch64.Stream.Fn.digest512`, the function as emitted, cleanup included: it meets its
-contract in constant time and returns without secret residue. -/
-theorem digest512_scrubbed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512 v.suffix v.code)
+/-- `digest512_scrubbed`, before the function is put in its frame. -/
+theorem digest512_scrubbed.body (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512.body v.suffix v.code)
       (Spec.Sha512.digestContract AArch64.abi 64 Spec.Sha512.sha512 Proof.Sha512.AArch64.OneShot.stack) 0 :=
   AArch64.Scrub.verifiedScrubbedOf
     ((v.oneShot_verified (by decide) Proof.Sha512.AArch64.Stream.shape.toD v.oneShot512).of_implies (Proof.Sha512.AArch64.OneShot.implies (by decide) fun m => List.take_of_length_le (Nat.le_of_eq (Hmac.Generic.Common.finalHash_length _ m))))
     (AArch64.Scrub.scrubAllOk_regs (sig := (Spec.Sha512.digestSig 64)) (by decide) (by decide) (Nat.le_refl _) (Proof.Sha512.digestPost_out _ _ _ (by decide)))
     (by decide) (mdDigest_depth _ _ _ _ (by decide) v.noFrames)
     (mdDigest_side _ _ _ (by kernel_rfl) v.side) (Or.inl rfl)
+
+/-- `Impl.Sha512.AArch64.Stream.Fn.digest512`, the function as emitted, cleanup included: it meets its
+contract in constant time and returns without secret residue. -/
+theorem digest512_scrubbed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512 v.suffix v.code)
+      (Spec.Sha512.digestContract AArch64.abi 64 Spec.Sha512.sha512 (Proof.Sha512.AArch64.OneShot.stack + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (digest512_scrubbed.body v)
+    (by
+      unfold Impl.Sha512.AArch64.Stream.Fn.digest512.body
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (mdDigest_side _ _ _ (by kernel_rfl) v.side)))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha512.digestPost_out _ _ _ (by decide) vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `finalize384_scrubbed`, before the function is put in its frame. -/
 theorem finalize384_scrubbed.body (v : Compress) :
@@ -1362,16 +1374,28 @@ theorem finalize384_scrubbed (v : Compress) :
     (fun vs m m₁ m₂ r hl _ => Proof.Sha512.finalizeDigestPostOut_local _ _ _ _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- `Impl.Sha512.AArch64.Stream.Fn.digest384`, the function as emitted, cleanup included: it meets its
-contract in constant time and returns without secret residue. -/
-theorem digest384_scrubbed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest384 v.suffix v.code)
+/-- `digest384_scrubbed`, before the function is put in its frame. -/
+theorem digest384_scrubbed.body (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest384.body v.suffix v.code)
       (Spec.Sha512.digestContract AArch64.abi 48 Spec.Sha512.sha384 Proof.Sha512.AArch64.OneShot.stack) 0 :=
   AArch64.Scrub.verifiedScrubbedOf
     ((v.oneShot_verified (by decide) Proof.Sha512.AArch64.Stream.shape384 v.oneShot384).of_implies (Proof.Sha512.AArch64.OneShot.implies (by decide) fun _ => rfl))
     (AArch64.Scrub.scrubAllOk_regs (sig := (Spec.Sha512.digestSig 48)) (by decide) (by decide) (Nat.le_refl _) (Proof.Sha512.digestPost_out _ _ _ (by decide)))
     (by decide) (mdDigest_depth _ _ _ _ (by decide) v.noFrames)
     (mdDigest_side _ _ _ (by kernel_rfl) v.side) (Or.inl rfl)
+
+/-- `Impl.Sha512.AArch64.Stream.Fn.digest384`, the function as emitted, cleanup included: it meets its
+contract in constant time and returns without secret residue. -/
+theorem digest384_scrubbed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest384 v.suffix v.code)
+      (Spec.Sha512.digestContract AArch64.abi 48 Spec.Sha512.sha384 (Proof.Sha512.AArch64.OneShot.stack + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (digest384_scrubbed.body v)
+    (by
+      unfold Impl.Sha512.AArch64.Stream.Fn.digest384.body
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (mdDigest_side _ _ _ (by kernel_rfl) v.side)))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha512.digestPost_out _ _ _ (by decide) vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `finalize512_256_scrubbed`, before the function is put in its frame. -/
 theorem finalize512_256_scrubbed.body (v : Compress) :
@@ -1396,16 +1420,28 @@ theorem finalize512_256_scrubbed (v : Compress) :
     (fun vs m m₁ m₂ r hl _ => Proof.Sha512.finalizeDigestPostOut_local _ _ _ _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- `Impl.Sha512.AArch64.Stream.Fn.digest512_256`, the function as emitted, cleanup included: it meets its
-contract in constant time and returns without secret residue. -/
-theorem digest512_256_scrubbed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512_256 v.suffix v.code)
+/-- `digest512_256_scrubbed`, before the function is put in its frame. -/
+theorem digest512_256_scrubbed.body (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512_256.body v.suffix v.code)
       (Spec.Sha512.digestContract AArch64.abi 32 Spec.Sha512.sha512_256 Proof.Sha512.AArch64.OneShot.stack) 0 :=
   AArch64.Scrub.verifiedScrubbedOf
     ((v.oneShot_verified (by decide) Proof.Sha512.AArch64.Stream.shape512_256 v.oneShot512_256).of_implies (Proof.Sha512.AArch64.OneShot.implies (by decide) fun _ => rfl))
     (AArch64.Scrub.scrubAllOk_regs (sig := (Spec.Sha512.digestSig 32)) (by decide) (by decide) (Nat.le_refl _) (Proof.Sha512.digestPost_out _ _ _ (by decide)))
     (by decide) (mdDigest_depth _ _ _ _ (by decide) v.noFrames)
     (mdDigest_side _ _ _ (by kernel_rfl) v.side) (Or.inl rfl)
+
+/-- `Impl.Sha512.AArch64.Stream.Fn.digest512_256`, the function as emitted, cleanup included: it meets its
+contract in constant time and returns without secret residue. -/
+theorem digest512_256_scrubbed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512_256 v.suffix v.code)
+      (Spec.Sha512.digestContract AArch64.abi 32 Spec.Sha512.sha512_256 (Proof.Sha512.AArch64.OneShot.stack + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (digest512_256_scrubbed.body v)
+    (by
+      unfold Impl.Sha512.AArch64.Stream.Fn.digest512_256.body
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (mdDigest_side _ _ _ (by kernel_rfl) v.side)))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha512.digestPost_out _ _ _ (by decide) vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-- `finalize512_224_scrubbed`, before the function is put in its frame. -/
 theorem finalize512_224_scrubbed.body (v : Compress) :
@@ -1430,16 +1466,28 @@ theorem finalize512_224_scrubbed (v : Compress) :
     (fun vs m m₁ m₂ r hl _ => Proof.Sha512.finalizeDigestPostOut_local _ _ _ _ vs m m₁ m₂ r hl)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
-/-- `Impl.Sha512.AArch64.Stream.Fn.digest512_224`, the function as emitted, cleanup included: it meets its
-contract in constant time and returns without secret residue. -/
-theorem digest512_224_scrubbed (v : Compress) :
-    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512_224 v.suffix v.code)
+/-- `digest512_224_scrubbed`, before the function is put in its frame. -/
+theorem digest512_224_scrubbed.body (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512_224.body v.suffix v.code)
       (Spec.Sha512.digestContract AArch64.abi 28 Spec.Sha512.sha512_224 Proof.Sha512.AArch64.OneShot.stack) 0 :=
   AArch64.Scrub.verifiedScrubbedOf
     ((v.oneShot_verified (by decide) Proof.Sha512.AArch64.Stream.shape512_224 v.oneShot512_224).of_implies (Proof.Sha512.AArch64.OneShot.implies (by decide) fun _ => rfl))
     (AArch64.Scrub.scrubAllOk_regs (sig := (Spec.Sha512.digestSig 28)) (by decide) (by decide) (Nat.le_refl _) (Proof.Sha512.digestPost_out _ _ _ (by decide)))
     (by decide) (mdDigest_depth _ _ _ _ (by decide) v.noFrames)
     (mdDigest_side _ _ _ (by kernel_rfl) v.side) (Or.inl rfl)
+
+/-- `Impl.Sha512.AArch64.Stream.Fn.digest512_224`, the function as emitted, cleanup included: it meets its
+contract in constant time and returns without secret residue. -/
+theorem digest512_224_scrubbed (v : Compress) :
+    VerifiedScrubbed AArch64.target (Impl.Sha512.AArch64.Stream.Fn.digest512_224 v.suffix v.code)
+      (Spec.Sha512.digestContract AArch64.abi 28 Spec.Sha512.sha512_224 (Proof.Sha512.AArch64.OneShot.stack + 16)) 0 :=
+  AArch64.framed_scrubbed .abi (digest512_224_scrubbed.body v)
+    (by
+      unfold Impl.Sha512.AArch64.Stream.Fn.digest512_224.body
+      exact AArch64.noIcall_scrubAll (AArch64.Scrub.noIcall_of_sideAll (mdDigest_side _ _ _ (by kernel_rfl) v.side)))
+    (by decide)
+    (fun vs m m₁ m₂ r hl _ => Proof.Sha512.digestPost_out _ _ _ (by decide) vs m m₁ m₂ r hl)
+    (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 /-! ## SHA-384 -/
 

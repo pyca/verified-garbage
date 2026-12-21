@@ -1009,7 +1009,7 @@ theorem guard_hb {k₁ k₂ : Contract isa} (h₁ : ∀ s, specContract.pre s �
 theorem contiguous_facts (g : GcmVariant) :
     16 * (contiguous g.calls GhashWithImpl.aes.fn).code.aarch64Depth ≤ 2672 ∧
       Scrub.inames (contiguous g.calls GhashWithImpl.aes.fn).code = [] ∧
-      (contiguous g.calls GhashWithImpl.aes.fn).code.all (fun i => !i.writesDit) = true := by
+      recAll (fun i => !i.writesDit) (contiguous g.calls GhashWithImpl.aes.fn).code = true := by
   obtain ⟨hic, hd, hf⟩ := PreparedPw.select_facts (Contiguous.backendFacts g.impl GhashWithImpl.aes)
   rw [show g.calls = g.impl.calls from rfl]
   refine and_assoc.mp ⟨?_, PreparedPw.noDit_withPtrArg hf⟩
@@ -1036,7 +1036,7 @@ theorem sealGatherPrepared_scrubbed (g : GcmVariant) :
       (fun s s' u u' hs hs' hq e e' => ?_) copySat_pre,
     Scrub.noResidue_entryBranch (p := isLong) lR cR (fun s u t hs e => ?_)
       (fun s s' u u' t t' hs hs' hq ho e e' => ?_), (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_of_noDit ?_⟩
+    fpSafe_of_recAll ?_ fun s hs => (Scrub.room_of_pre (Nat.le_refl _) hs).mono ?_⟩
   · rw [guard_run s (arg1_in hs)] at e
     rw [guard_run s' (arg1_in hs')] at e'
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj e)
@@ -1052,13 +1052,20 @@ theorem sealGatherPrepared_scrubbed (g : GcmVariant) :
     obtain ⟨rfl, -⟩ := Prod.mk.inj (Option.some.inj e')
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, a1, -, -⟩ := gatherPub_of hq
     exact ⟨by simp only [isLong, a1], guarded_outside ho a1, fun _ => guard_pub hq, fun _ => guard_pub hq⟩
-  · have hl : (DirectGather.longSeal g.calls).all (fun i => !i.writesDit) = true :=
+  · have hl : recAll (fun i => !i.writesDit) (DirectGather.longSeal g.calls) = true :=
       (PreparedPw.of_scrubSide (DirectGather.generalSide g.impl.callsOk) (by omega)).2.2
-    have hc : (copySeal (contiguous g.calls GhashWithImpl.aes.fn)).all (fun i => !i.writesDit) = true := by
-      simp only [copySeal, Code.all, Bool.and_eq_true]
-      exact ⟨⟨rfl, by lit_decide, by lit_decide, by lit_decide, hf, rfl⟩, rfl⟩
-    simp only [sealGatherPrepared, Code.iteCold, Code.all, Bool.and_eq_true]
+    have hc : recAll (fun i => !i.writesDit) (copySeal (contiguous g.calls GhashWithImpl.aes.fn)) = true := by
+      refine recAll_frame rfl ?_ rfl
+      simp only [recAll, Bool.and_eq_true]
+      exact ⟨by lit_decide, by lit_decide, by lit_decide, hf, rfl⟩
+    simp only [sealGatherPrepared, Code.iteCold, recAll, Bool.and_eq_true]
     exact ⟨by lit_decide, ⟨⟨rfl, rfl⟩, hl⟩, hc⟩
+  · have hl := (PreparedPw.of_scrubSide (DirectGather.generalSide g.impl.callsOk) (by omega)).2.1
+    have hw := (DirectGather.generalSize g.impl.callsOk).2.1
+    have hl' : 16 * (DirectGather.longSeal g.calls).aarch64Depth ≤ 2592 := Nat.le_trans hl (by omega)
+    have hg : Code.aarch64Depth SealGather.gather = 0 := by lit_decide
+    simp only [sealGatherPrepared, Code.iteCold, copySeal, Code.aarch64Depth, AArch64.Instr.frameUnits]
+    omega
 
 end
 

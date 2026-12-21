@@ -132,14 +132,14 @@ theorem sign_scrubbed {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance}
     (hk : sideAll (fun i => !i.writesDit) R.coreC = true)
     (hc : signCode (cfgS R.E R.big R.sh n R.coreN R.coreC) =
       Code.fill2 (.call R.coreN R.coreC) (.block []) (signCode (cfgS R.E R.big R.sh n "" (.block []))))
-    (he : (signCode (cfgS R.E R.big R.sh n "" (.block []))).allInstrs (fun i => !i.writesDit) = true)
+    (he : recAll (fun i => !i.writesDit) (signCode (cfgS R.E R.big R.sh n "" (.block []))) = true)
     (hd : Code.aarch64Depth2 0 0 (signCode (cfgS R.E R.big R.sh n "" (.block []))) ≤ 40)
     {d : Nat} (hd₃ : d ≤ 3 := by decide) :
     VerifiedScrubbed target (Impl.Ecdsa.Rfc6979.AArch64.Fn.sign R.E R.big R.sh n R.coreN R.coreC hashes d)
       (specF T cs variants d) 32 := by
-  have ha : (signCode (cfgS R.E R.big R.sh n R.coreN R.coreC)).allInstrs (fun i => !i.writesDit) = true := by
+  have ha : recAll (fun i => !i.writesDit) (signCode (cfgS R.E R.big R.sh n R.coreN R.coreC)) = true := by
     rw [hc]
-    exact allInstrs_fill2 (allInstrs_of_sideAll hk) rfl he
+    exact recAll_fill2 (recAll_of_sideAll hk) rfl he
   have hda : (signCode (cfgS R.E R.big R.sh n R.coreN R.coreC)).aarch64Depth ≤ 40 := by
     rw [hc]
     exact Nat.le_trans (Code.aarch64Depth_fill2_le (a := .call R.coreN R.coreC) (b := .block []) (da := 0) (db := 0)
@@ -159,7 +159,7 @@ theorem sign_scrubbed {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance}
     (verifiedScrubbedOfTAC (W := 640) hv (signOk T cs variants) (by decide)
       hdc hdit (fun _ _ h => contract_pub h) htc
       (.inr (.inl rfl)))
-    (by unfold Impl.Ecdsa.Rfc6979.AArch64.Fn.sign.body; exact recordable_of (depth_scrubAllC hdc) (noDit_scrubAllC hdit) (tablesCall_scrubAllC htc))
+    (by unfold Impl.Ecdsa.Rfc6979.AArch64.Fn.sign.body; exact recordable_of (depth_scrubAllC hdc) (recAll_scrubAllC hdit) (tablesCall_scrubAllC htc))
     rfl (Nat.le_of_ble_eq_true rfl) (hsat.imp fun _ => specF_le hd₃)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64.Scrub

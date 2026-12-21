@@ -1308,9 +1308,9 @@ theorem framedAll {c : Prog isa} {rb W : Nat} {cl : VG.Impl.Scrub.AArch64.Clear}
   have hW' : 0 < W ∧ W < 4096 ∧ W % 16 = 0 := ⟨hW, hs'.1.1.1.1.1.1.1, hs'.1.1.1.1.1.1.2⟩
   have hn := noIcall_of_scrubSide hs (Nat.pos_iff_ne_zero.mp hW)
   exact framed_ok hA ⟨Verified.scrubAllOfV hv hok hs,
-      noResidue_scrubAll hwf hkp hv hW' hok.sp hs'.1.1.1.1.1.2 hdit
+      noResidue_scrubAll hwf hkp hv hW' hok.room hs'.1.1.1.1.1.2 hdit
         (fun _ _ _ n h => by rw [inames_of_noIcall hn] at h; cases h) hrb,
-      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit⟩
+      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit hok.room hs'.1.1.1.1.1.2⟩
     (noIcall_scrubAll hn) hk (by omega_using [hW']) hok hsat
 
 /-- `framedAll` for a function whose cleanup is `scrubAllC`'s. -/
@@ -1327,9 +1327,9 @@ theorem framedAllC {c : Prog isa} {rb W : Nat} {cl : VG.Impl.Scrub.AArch64.Clear
   have hW' : 0 < W ∧ W < 4096 ∧ W % 16 = 0 := ⟨hW, hs'.1.1.1.1.1.1.1, hs'.1.1.1.1.1.1.2⟩
   have hn := noIcall_of_scrubSide hs (Nat.pos_iff_ne_zero.mp hW)
   exact framed_ok hA ⟨Verified.scrubAllCOfV hv hok hs,
-      noResidue_scrubAllC hwf hkp hv hW' hok.sp hs'.1.1.1.1.1.2 hdit
+      noResidue_scrubAllC hwf hkp hv hW' hok.room hs'.1.1.1.1.1.2 hdit
         (fun _ _ _ n h => by rw [inames_of_noIcall hn] at h; cases h) hrb,
-      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllC hdit⟩
+      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllC hdit hok.room hs'.1.1.1.1.1.2⟩
     (noIcall_scrubAllC hn) hk (by omega_using [hW']) hok hsat
 
 /-- The stack a cleanup wipes is less than 4096 bytes. -/

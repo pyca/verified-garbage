@@ -600,48 +600,34 @@ theorem eval_src {c : Cond} {τ : State} {p g : BitVec 64} {α : Ghost} {U : Nat
     all_goals first | rfl | (rename_i h; rw [h])
 
 /-- Every instruction leaves the frame pointer as it was, and no frame is
-Go's. -/
-def FpIdle : Prog isa → Prop
+Go's, but for frames that save a frame record around code of which `P` holds. -/
+def FpIdle (P : Prog isa → Prop) : Prog isa → Prop
   | .block is => ∀ i ∈ is, isa.KeepsFp i
-  | .seq a b => FpIdle a ∧ FpIdle b
-  | .ite _ t e => FpIdle t ∧ FpIdle e
-  | .loop b _ => FpIdle b
-  | .call _ b => FpIdle b
-  | .frame i b j => goPush i = false ∧ isa.KeepsFp i ∧ isa.KeepsFp j ∧ FpIdle b
-  | .icall _ _ b nx => FpIdle b ∧ FpIdle nx
+  | .seq a b => FpIdle P a ∧ FpIdle P b
+  | .ite _ t e => FpIdle P t ∧ FpIdle P e
+  | .loop b _ => FpIdle P b
+  | .call _ b => FpIdle P b
+  | .frame i b j => (goPush i = false ∧ isa.KeepsFp i ∧ isa.KeepsFp j ∧ FpIdle P b) ∨
+      ∃ c, i = .pushPair .x29 .x30 16 ∧ b = .seq (.block [.addSp .x29 0]) c ∧ j = .popPair .x29 .x30 16 ∧ P c
+  | .icall _ _ b nx => FpIdle P b ∧ FpIdle P nx
 
-/-- Whether no frame saves a frame record, nor is Go's. -/
-def noRecords : Prog isa → Bool
+/-- Whether every frame that saves a frame record is `framed`'s, and none is Go's. -/
+def recordsOk : Prog isa → Bool
   | .block _ => true
-  | .seq a b => noRecords a && noRecords b
-  | .ite _ t e => noRecords t && noRecords e
-  | .loop b _ => noRecords b
-  | .call _ b => noRecords b
-  | .frame i b _ => !(isa.savesFp i || goPush i) && noRecords b
-  | .icall _ _ b nx => noRecords b && noRecords nx
+  | .seq a b => recordsOk a && recordsOk b
+  | .ite _ t e => recordsOk t && recordsOk e
+  | .loop b _ => recordsOk b
+  | .call _ b => recordsOk b
+  | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16) => recordsOk c
+  | .frame i b _ => !(isa.savesFp i || goPush i) && recordsOk b
+  | .icall _ _ b nx => recordsOk b && recordsOk nx
 
-theorem fpIdle_of : ∀ {c : Prog isa}, c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false → noRecords c = true → FpIdle c
-  | .block [], _, _ => fun _ h => by cases h
-  | .block (_ :: _), h, _ => fun j hj => by
-    rcases List.mem_cons.mp hj with rfl | hj
-    · exact h.1
-    · exact h.2 j hj
-  | .seq _ _, h, hn => by
-    rw [noRecords, Bool.and_eq_true] at hn
-    exact ⟨fpIdle_of h.1 hn.1, fpIdle_of h.2 hn.2⟩
-  | .ite _ _ _, h, hn => by
-    rw [noRecords, Bool.and_eq_true] at hn
-    exact ⟨fpIdle_of h.2.1 hn.1, fpIdle_of h.2.2 hn.2⟩
-  | .loop b _, h, hn => fpIdle_of (c := b) h.2 hn
-  | .call _ b, h, hn => fpIdle_of (c := b) h.2 hn
-  | .frame i _ _, h, hn => by
-    rw [noRecords, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff] at hn
-    have hb := h.2.2.2
-    rw [hn.1.1] at hb
-    exact ⟨hn.1.2, (h.2.2.1 hn.1.1).1, (h.2.2.1 hn.1.1).2, fpIdle_of hb hn.2⟩
-  | .icall _ _ _ _, h, hn => by
-    rw [noRecords, Bool.and_eq_true] at hn
-    exact ⟨fpIdle_of h.2.1 hn.1, fpIdle_of h.2.2 hn.2⟩
+theorem recordsOk_frame {i j : Instr} {b : Prog isa} (hi : (isa.savesFp i || goPush i) = false) (hb : recordsOk b = true) :
+    recordsOk (.frame i b j) = true := by
+  unfold recordsOk
+  split <;> rename_i e <;> cases e
+  · cases hi
+  · rw [hi, hb]; rfl
 
 theorem execBlock_fp : ∀ {is : List Instr} {s s' : State} {t : List Leak}, (∀ i ∈ is, isa.KeepsFp i) →
     execBlock isa is s = some (s', t) → s'.gpr .x29 = s.gpr .x29
@@ -763,24 +749,38 @@ theorem Recs.tight {c c' : Prog isa} (h : Recs true c c') : plain c = true → V
   | callRec => exact fun _ => rfl
   | frame | icall | icallRec => exact fun hp => by cases hp
 
-theorem Exec.fpIdle {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa c s t s') :
-    FpIdle c → s'.gpr .x29 = s.gpr .x29 := by
+/-- The frame pointer comes back, from a state with room for the frames. -/
+theorem Exec.fpIdle {P : Prog isa → Prop} {c : Prog isa} {s s' : State} {t : List Leak} (e : Exec isa c s t s') :
+    FpIdle P c → Room (16 * c.aarch64Depth) s → s'.gpr .x29 = s.gpr .x29 := by
   have hcall : ∀ {s s₁ s₂ s' : State}, isa.call s = some s₁ → isa.ret s₁ s₂ = some s' → s₂.gpr .x29 = s₁.gpr .x29 →
       s'.gpr .x29 = s.gpr .x29 := fun hc hr h => by
     obtain ⟨-, hr⟩ := Option.ite_none_right_eq_some.mp hr
     cases hr
     exact h.trans ((call_eq hc).2.2.2.2 _ (by decide))
   induction e with
-  | block h => exact fun hi => execBlock_fp hi h
-  | seq _ _ ih₁ ih₂ => exact fun h => (ih₂ h.2).trans (ih₁ h.1)
-  | iteT _ _ ih => exact fun h => ih h.1
-  | iteF _ _ ih => exact fun h => ih h.2
-  | loopExit _ _ ih => exact fun h => ih h
-  | loopNext _ _ _ ih₁ ih₂ => exact fun h => (ih₂ h).trans (ih₁ h)
-  | call hc _ hr ih => exact fun h => hcall hc hr (ih h)
-  | frame hp _ hq ih => exact fun h => (h.2.2.1.pop _ _ _ hq).trans ((ih h.2.2.2).trans (h.2.1.push _ _ hp))
-  | icall _ hc _ hr ih => exact fun h => hcall hc hr (ih h.1)
-  | icallNext _ _ _ ih => exact fun h => ih h.2
+  | block h => exact fun hi _ => execBlock_fp hi h
+  | seq x _ ih₁ ih₂ =>
+    intro h hr
+    simp only [Code.aarch64Depth] at hr
+    obtain ⟨-, w, p⟩ := Exec.rdwr x
+    exact (ih₂ h.2 ((hr.mono (by omega_using [])).congr w p)).trans (ih₁ h.1 (hr.mono (by omega_using [])))
+  | iteT _ _ ih => exact fun h hr => ih h.1 (hr.mono (by simp only [Code.aarch64Depth]; omega_using []))
+  | iteF _ _ ih => exact fun h hr => ih h.2 (hr.mono (by simp only [Code.aarch64Depth]; omega_using []))
+  | loopExit _ _ ih => exact fun h hr => ih h hr
+  | loopNext x _ _ ih₁ ih₂ =>
+    intro h hr
+    obtain ⟨-, w, p⟩ := Exec.rdwr x
+    exact (ih₂ h (hr.congr w p)).trans (ih₁ h hr)
+  | call hc _ hr' ih => exact fun h hr => hcall hc hr' (ih h (hr.congr (call_eq hc).2.1 (call_eq hc).2.2.1))
+  | frame hp x hq ih =>
+    rintro (h | ⟨c, rfl, rfl, rfl, -⟩) hr
+    · exact (h.2.2.1.pop _ _ _ hq).trans ((ih h.2.2.2 (Room.push hp (hr.mono (by simp only [Code.aarch64Depth]; omega_using [])))).trans (h.2.1.push _ _ hp))
+    · exact Exec.fp_record (.frame hp x hq) (hr.mono (by simp only [Code.aarch64Depth, Instr.frameUnits]; omega_using []))
+  | icall _ hc _ hr' ih =>
+    intro h hr
+    simp only [Code.aarch64Depth] at hr
+    exact hcall hc hr' (ih h.1 ((hr.mono (by omega_using [])).congr (call_eq hc).2.1 (call_eq hc).2.2.1))
+  | icallNext _ _ _ ih => exact fun h hr => ih h.2 (hr.mono (by simp only [Code.aarch64Depth]; omega_using []))
 
 /-- What the runs of `c` from `σ₀`'s stack pointer with the trace `t` say of
 `c'`: from the stack pointer `a`, with room above `lo` for its frames, it has
@@ -1067,10 +1067,60 @@ theorem Sim₀.frame {i j : Instr} {b b' : Prog isa} {s s₁ s₂ : State} {t : 
   rw [ha₁', ha₂']
   exact ⟨τ', ex, rfl, p₃.trans (funext fun m => congrArg W (by omega_using []))⟩
 
+theorem set_sp (s : State) : s.write .x .x29 (s.sp + BitVec.ofNat 64 0) =
+    { s with gpr := fun r => if r = .x29 then s.sp else s.gpr r } := by
+  simp only [State.write, BitVec.setWidth_eq, BitVec.add_zero]
+
+/-- A frame that holds a frame record, around the two codes. -/
+theorem Sim₀.framed {c c' : Prog isa} (ih : ∀ {s s' t}, Exec isa c s t s' → Sim c c' s t) {s s' : State} {t : List Leak}
+    (e : Exec isa (framed c) s t s') : Sim₀ (framed c) (framed c') s t := by
+  obtain ⟨s₁, u, s₂, rfl, hp, x, -⟩ := frame_inv e
+  refine Sim₀.frame hp rfl (fun s s' h => ?_) x ?_
+  · simp only [isa, push] at h
+    split at h <;> cases h
+    rfl
+  obtain ⟨u₁, u₂, m, rfl, x₁, x₂⟩ := seq_inv x
+  have hset : ∀ {σ σ' : State} {v : List Leak}, Exec isa (.block [.addSp .x29 0]) σ v σ' → v = [] ∧
+      σ' = { σ with gpr := fun r => if r = .x29 then σ.sp else σ.gpr r } := fun e => by
+    cases e with
+    | block h =>
+      cases h
+      exact ⟨rfl, set_sp _⟩
+  obtain ⟨rfl, rfl⟩ := hset x₁
+  intro lo hlo
+  obtain ⟨t', k, h⟩ := (ih x₂).same lo (by simpa only [Code.aarch64Depth, Nat.zero_max] using hlo)
+  refine ⟨t', k, fun f W V β hβ => ?_⟩
+  obtain ⟨U, α, hα, h⟩ := h s₁.sp W V β hβ
+  refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
+  obtain ⟨v₁, v₂, σ, ht, y₁, y₂⟩ := seq_inv e
+  obtain ⟨rfl, rfl⟩ := hset y₁
+  cases ht
+  obtain ⟨τ', e', h₆⟩ := h { τ with gpr := fun r => if r = .x29 then τ.sp else τ.gpr r } σ' h₁ (by simp only [ite_true]; exact h₁)
+    h₃ (h₄.congr rfl rfl) h₅ y₂
+  refine ⟨τ', .seq (t₁ := []) (.block ?_) e', h₆⟩
+  rw [← set_sp τ]; rfl
+
+/-- Frame records in the functions `c` calls only add to its stack. -/
+theorem Recs.depth_le {go : Bool} {c c' : Prog isa} (h : Recs go c c') : c.aarch64Depth ≤ c'.aarch64Depth := by
+  induction h with
+  | block => exact Nat.le_refl _
+  | seq _ _ ih₁ ih₂ | ite _ _ ih₁ ih₂ | icall _ _ ih₁ ih₂ => simp only [Code.aarch64Depth]; omega_using [ih₁, ih₂]
+  | loop _ ih | call _ ih => exact ih
+  | callRec _ _ ih => simp only [Code.aarch64Depth, depth_framedAs]; omega_using [ih]
+  | frame _ ih => simp only [Code.aarch64Depth]; omega_using [ih]
+  | icallRec _ _ _ ih₁ ih₂ => simp only [Code.aarch64Depth, depth_framedAs]; omega_using [ih₁, ih₂]
+
+theorem Clr.room {lo n : Nat} {s : State} (h : Clr lo s.sp s) (hn : lo + n ≤ s.sp.toNat) : Room n s :=
+  ⟨by omega_using [hn], fun r hr x hx hb => h r (List.mem_append_right _ hr) x hx ⟨by omega_using [hb.1, hn], hb.2⟩⟩
+
+/-- The runs of `c` are runs of any code with frame records in the functions `c` calls. -/
+def Recorded (go : Bool) (c : Prog isa) : Prop :=
+  ∀ {s s' : State} {t : List Leak} {c' : Prog isa}, Exec isa c s t s' → Recs go c c' → Sim c c' s t
+
 /-- The runs of `c` from one stack pointer with one trace are runs of code
 with frame records in the functions `c` calls. -/
 theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Leak} (e₀ : Exec isa c σ₀ t σ₀') :
-    ∀ {c' : Prog isa}, Recs go c c' → FpIdle c → Sim c c' σ₀ t := by
+    ∀ {c' : Prog isa}, Recs go c c' → FpIdle (Recorded go) c → Sim c c' σ₀ t := by
   induction e₀ with
   | @block is s s' t hb =>
     intro c' hr hfp lo a hlo ha hm
@@ -1207,7 +1257,13 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
     | @frame _ _ b' _ r =>
       simp only [plain, Bool.false_eq_true, false_or] at hm ⊢
       subst hm
-      obtain ⟨t', k, h⟩ := Sim₀.frame (j := j) (s₂ := s₂) hp hfp.1 hfp.2.1.push x (ih r hfp.2.2.2).same lo hlo
+      have hd := (Recs.frame (i := i) (j := j) r).depth_le
+      have h₀ : Sim₀ (.frame i b j) (.frame i b' j) s ((addrs i s).map .addr ++ t ++ (addrs j s₂).map .addr) := by
+        rcases hfp with hfp | ⟨c, rfl, rfl, rfl, hc⟩
+        · exact Sim₀.frame (j := j) (s₂ := s₂) hp hfp.1 hfp.2.1.push x (ih r hfp.2.2.2).same
+        · cases r with
+          | seq r₁ r₂ => cases r₁; exact Sim₀.framed (fun e => hc e r₂) (.frame hp x hq)
+      obtain ⟨t', k, h⟩ := h₀ lo hlo
       refine ⟨t', k, fun f g W V β hfg hβ => ?_⟩
       subst hfg
       obtain ⟨U, α, hα, h⟩ := h f W V β hβ
@@ -1215,7 +1271,9 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
       have hself : τ.src s.sp f α U = τ.gh α U := by rw [← h₁, ← h₂]; exact src_self τ α U
       rw [hself] at e
       obtain ⟨τ', e', rfl, h₆⟩ := h τ σ' h₁ h₂ h₃ h₄ h₅ e
-      have h₇ : τ'.gpr .x29 = f := (Exec.fpIdle e hfp).trans h₂
+      have h₇ : τ'.gpr .x29 = f := (Exec.fpIdle e hfp (Clr.room (lo := lo) (h₁.symm ▸ h₄.congr rfl rfl) (by
+        have h₁ : (τ.gh α U).sp = s.sp := h₁
+        rw [h₁]; omega_using [hlo, hd]))).trans h₂
       refine ⟨τ', e', ?_, h₆, h₇⟩
       rw [← h₁, ← (Exec.rdwr e').2.2, ← h₇]; exact (src_self τ' β V).symm
   | @icall i n b nx s s₁ s₂ s' t hi hc x hq ih =>
@@ -1286,6 +1344,34 @@ theorem Exec.recs {go : Bool} {c : Prog isa} {σ₀ σ₀' : State} {t : List Le
         (fun m hm => h₅ m (List.mem_cons_of_mem _ (List.mem_append_right _ hm))) y
       exact ⟨τ', .icallNext hi' (by rw [← hn]; exact hne) z, h₆⟩
 
+/-- Code that keeps the frame pointer (`Code.fpSafe`), with its frame records in frames like `framed`'s. -/
+theorem fpIdle_of {go : Bool} : ∀ {c : Prog isa}, c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false → recordsOk c = true →
+    FpIdle (Recorded go) c
+  | .block [], _, _ => fun _ h => by cases h
+  | .block (_ :: _), h, _ => fun j hj => by
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact h.1
+    · exact h.2 j hj
+  | .seq _ _, h, hn => by
+    rw [recordsOk, Bool.and_eq_true] at hn
+    exact ⟨fpIdle_of h.1 hn.1, fpIdle_of h.2 hn.2⟩
+  | .ite _ _ _, h, hn => by
+    rw [recordsOk, Bool.and_eq_true] at hn
+    exact ⟨fpIdle_of h.2.1 hn.1, fpIdle_of h.2.2 hn.2⟩
+  | .loop b _, h, hn => fpIdle_of (c := b) h.2 hn
+  | .call _ b, h, hn => fpIdle_of (c := b) h.2 hn
+  | .frame i b j, h, hn => by
+    unfold recordsOk at hn
+    split at hn <;> rename_i e <;> cases e
+    · exact .inr ⟨_, rfl, rfl, rfl, fun e r => Exec.recs e r (fpIdle_of h.2.2.2.2 hn)⟩
+    · rw [Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff] at hn
+      have hb := h.2.2.2
+      rw [hn.1.1] at hb
+      exact .inl ⟨hn.1.2, (h.2.2.1 hn.1.1).1, (h.2.2.1 hn.1.1).2, fpIdle_of hb hn.2⟩
+  | .icall _ _ _ _, h, hn => by
+    rw [recordsOk, Bool.and_eq_true] at hn
+    exact ⟨fpIdle_of h.2.1 hn.1, fpIdle_of h.2.2 hn.2⟩
+
 theorem keepsFp_strLrPre (n : Nat) : isa.KeepsFp (.strLrPre n) := by
   refine ⟨fun _ _ h => (by cases h), fun _ _ h => ?_, fun _ _ _ h => (by cases h)⟩
   simp only [isa, push] at h
@@ -1318,43 +1404,10 @@ theorem Recs.fpSafe {go : Bool} {c c' : Prog isa} (h : Recs go c c') : ∀ {firs
   | icall _ _ ih₁ ih₂ => exact fun h => ⟨h.1, ih₁ h.2.1, ih₂ h.2.2⟩
   | icallRec _ _ _ ih₁ ih₂ => exact fun h => ⟨h.1, framedAs_fpSafe go (ih₁ h.2.1), ih₂ h.2.2⟩
 
-theorem set_sp (s : State) : s.write .x .x29 (s.sp + BitVec.ofNat 64 0) =
-    { s with gpr := fun r => if r = .x29 then s.sp else s.gpr r } := by
-  simp only [State.write, BitVec.setWidth_eq, BitVec.add_zero]
-
-/-- A frame that holds a frame record, around the two codes. -/
-theorem Sim₀.framed {c c' : Prog isa} (ih : ∀ {s s' t}, Exec isa c s t s' → Sim c c' s t) {s s' : State} {t : List Leak}
-    (e : Exec isa (framed c) s t s') : Sim₀ (framed c) (framed c') s t := by
-  obtain ⟨s₁, u, s₂, rfl, hp, x, -⟩ := frame_inv e
-  refine Sim₀.frame hp rfl (fun s s' h => ?_) x ?_
-  · simp only [isa, push] at h
-    split at h <;> cases h
-    rfl
-  obtain ⟨u₁, u₂, m, rfl, x₁, x₂⟩ := seq_inv x
-  have hset : ∀ {σ σ' : State} {v : List Leak}, Exec isa (.block [.addSp .x29 0]) σ v σ' → v = [] ∧
-      σ' = { σ with gpr := fun r => if r = .x29 then σ.sp else σ.gpr r } := fun e => by
-    cases e with
-    | block h =>
-      cases h
-      exact ⟨rfl, set_sp _⟩
-  obtain ⟨rfl, rfl⟩ := hset x₁
-  intro lo hlo
-  obtain ⟨t', k, h⟩ := (ih x₂).same lo (by simpa only [Code.aarch64Depth, Nat.zero_max] using hlo)
-  refine ⟨t', k, fun f W V β hβ => ?_⟩
-  obtain ⟨U, α, hα, h⟩ := h s₁.sp W V β hβ
-  refine ⟨U, α, hα, fun τ σ' h₁ h₂ h₃ h₄ h₅ e => ?_⟩
-  obtain ⟨v₁, v₂, σ, ht, y₁, y₂⟩ := seq_inv e
-  obtain ⟨rfl, rfl⟩ := hset y₁
-  cases ht
-  obtain ⟨τ', e', h₆⟩ := h { τ with gpr := fun r => if r = .x29 then τ.sp else τ.gpr r } σ' h₁ (by simp only [ite_true]; exact h₁)
-    h₃ (h₄.congr rfl rfl) h₅ y₂
-  refine ⟨τ', .seq (t₁ := []) (.block ?_) e', h₆⟩
-  rw [← set_sp τ]; rfl
-
 /-- What a run of `c` says of `c'`, for `c` whose frame pointer is idle or
 that saves a frame record around such code. -/
 theorem Recs.same {go : Bool} {c c' : Prog isa} (hr : Recs go c c') (hs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false)
-    (hn : noRecords c = true) {s s' : State} {t : List Leak} (e : Exec isa c s t s') : Sim₀ c c' s t :=
+    (hn : recordsOk c = true) {s s' : State} {t : List Leak} (e : Exec isa c s t s') : Sim₀ c c' s t :=
   (Exec.recs e hr (fpIdle_of hs hn)).same
 
 /-! ## A function with frame records in those it calls is verified -/
@@ -2064,7 +2117,7 @@ variable {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {stack N rb d : Na
 /-- What `recorded` needs of the code: `W` bytes hold its frames, it saves no
 frame record itself and calls indirectly only the functions of the tables `ts`. -/
 def recordable (W : Nat) (c : Prog isa) (ts : List (String × List FnTable) := []) : Bool :=
-  decide (16 * c.aarch64Depth ≤ W) && noRecords c && tablesCall c ts
+  decide (16 * c.aarch64Depth ≤ W) && recordsOk c && tablesCall c ts
 
 /-- The contracts of the signature `sig` that read the memory only within the function's buffers
 hold with other bytes below the stack pointer. -/
@@ -2232,7 +2285,7 @@ theorem framed_written (hA : FrameAbi A) (hl : LocalContract A sig K) (h : Verif
       exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) h₂
 
 theorem framed_recs (hB : FrameAbi A) (hG : Ghosts A sig) (hl : LocalContract A sig K)
-    (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : noRecords c = true)
+    (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : recordsOk c = true)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) :
     VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 16 * d + 16)) rb := by
@@ -2253,7 +2306,7 @@ theorem framed_recs (hB : FrameAbi A) (hG : Ghosts A sig) (hl : LocalContract A 
 /-- `framed_recorded` for a function that calls functions through pointers which are
 addresses of functions the contract gives (`Abi.withFns`). -/
 theorem framed_recordedF (hB : FrameAbi A) (hA : RecAbi A) (hl : LocalContract A sig K)
-    (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : noRecords c = true)
+    (h : VerifiedScrubbed target c (K stack) rb) (hd : 16 * c.aarch64Depth ≤ stack) (hn : recordsOk c = true)
     (hy : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hk : (sig.words A.ptrBits).length ≤ 8) (hsat : ∃ s, (K (stack + 16 * d + 16)).pre s) :
     VerifiedScrubbed target (framed (recordCalls d c skip)) (K (stack + 16 * d + 16)) rb :=
@@ -2308,44 +2361,27 @@ theorem savesFp_uses {i : Instr} (h : isa.savesFp i = true) : i.usesFp = true :=
 theorem goPush_uses {i : Instr} (h : goPush i = true) : i.usesFp = true := by
   cases i <;> first | rfl | (cases h; done)
 
-/-- Code whose instructions leave the frame pointer alone saves no record. -/
-theorem noRecords_of_noDit : ∀ {c : Prog isa}, c.all (fun i => !i.writesDit) = true → noRecords c = true
-  | .block _, _ => rfl
-  | .seq a b, h | .ite _ a b, h => by
-    simp only [Code.all, Bool.and_eq_true] at h
-    simp only [noRecords, noRecords_of_noDit h.1, noRecords_of_noDit h.2, Bool.and_self]
-  | .loop b _, h | .call _ b, h => noRecords_of_noDit (c := b) h
-  | .frame i b _, h => by
-    simp only [Code.all, Bool.and_eq_true] at h
-    have hi : (isa.savesFp i || goPush i) = false := by
-      cases e : isa.savesFp i || goPush i with
-      | false => rfl
-      | true =>
-        have := Instr.usesFp_of_writesDit (i := i) (by have := h.1.1; revert this; cases i.writesDit <;> simp)
-        rw [(Bool.or_eq_true_iff.mp e).elim savesFp_uses goPush_uses] at this; cases this
-    rw [noRecords, hi, noRecords_of_noDit h.1.2]; rfl
-  | .icall _ _ a b, h => by
-    simp only [Code.all, Bool.and_eq_true] at h
-    simp only [noRecords, noRecords_of_noDit h.1.2, noRecords_of_noDit h.2, Bool.and_self]
+/-- Code that uses the frame pointer only in frame records. -/
+theorem recordsOk_of_recAll {c : Prog isa} (h : recAll (fun i => !i.writesDit) c = true) : recordsOk c = true := by
+  fun_induction recAll (fun i => !i.writesDit) c with
+  | case1 => rfl
+  | case2 _ _ iha ihb | case3 _ _ _ iha ihb =>
+    rw [Bool.and_eq_true] at h; simp only [recordsOk, iha h.1, ihb h.2, Bool.and_self]
+  | case4 _ _ ih | case5 _ _ ih | case6 _ ih => exact ih h
+  | case7 i _ _ _ ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at h
+    refine recordsOk_frame ?_ (ih h.1.2)
+    cases e : isa.savesFp i || goPush i with
+    | false => rfl
+    | true =>
+      have := Instr.usesFp_of_writesDit (i := i) (by simpa using h.1.1)
+      rw [(Bool.or_eq_true_iff.mp e).elim savesFp_uses goPush_uses] at this; cases this
+  | case8 _ _ _ _ iha ihb =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at h; simp only [recordsOk, iha h.1.2, ihb h.2, Bool.and_self]
 
-theorem depth_scrubTail (W : Nat) : 16 * (scrubTail W).aarch64Depth ≤ W := by
-  unfold scrubTail
-  split <;> simp only [scrubTailLoop, scrubTailG, scrubLoopBody, Code.aarch64Depth, Instr.frameUnits, Nat.max_self, Nat.zero_add] <;>
-    exact Nat.mul_div_le _ _
-
-theorem depth_scrubAll {c : Prog isa} (h : 16 * c.aarch64Depth ≤ W) : 16 * (scrubAll W rb cl c).aarch64Depth ≤ W := by
-  have := depth_scrubTail W
-  unfold scrubAll
-  split <;> simp only [withRet, Code.aarch64Depth] <;> omega_using [h, this]
-
-theorem depth_scrubAllC {c : Prog isa} (h : 16 * c.aarch64Depth ≤ W) : 16 * (scrubAllC W rb cl c).aarch64Depth ≤ W := by
-  have := depth_scrubTail W
-  unfold scrubAllC
-  split <;> simp only [withRet, Code.aarch64Depth, depth_clearCode] <;> omega_using [h, this]
-
-theorem recordable_of {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : c.all (fun i => !i.writesDit) = true)
+theorem recordable_of {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : recAll (fun i => !i.writesDit) c = true)
     (ht : tablesCall c ts = true) : recordable W c ts = true := by
-  simp only [recordable, decide_eq_true hd, noRecords_of_noDit hn, ht, Bool.and_self]
+  simp only [recordable, decide_eq_true hd, recordsOk_of_recAll hn, ht, Bool.and_self]
 
 theorem tablesCall_of_noIcall {c : Prog isa} (h : noIcall c = true) : tablesCall c ts = true := by
   rw [tablesCall, inames_of_noIcall h]; rfl
@@ -2360,7 +2396,7 @@ theorem recordable_scrubAll {c : Prog isa} (h : scrubSide c W rb cl ts = true)
     split at h
     · next h0 => rw [beq_iff_eq.mp h]; exact ⟨Nat.zero_le _, ht h0⟩
     · simp only [Bool.and_eq_true, decide_eq_true_eq] at h; exact ⟨h.1.2, h.2⟩
-  exact recordable_of (depth_scrubAll h.1) (noDit_scrubAll hwf hn) (tablesCall_scrubAll h.2)
+  exact recordable_of (depth_scrubAll h.1) (recAll_scrubAll hwf hn) (tablesCall_scrubAll h.2)
 
 /-- `recordable_scrubAll`, the registers cleared by a call. -/
 theorem recordable_scrubAllC {c : Prog isa} (h : scrubSide c W rb cl ts = true)
@@ -2373,37 +2409,28 @@ theorem recordable_scrubAllC {c : Prog isa} (h : scrubSide c W rb cl ts = true)
     split at h
     · next h0 => rw [beq_iff_eq.mp h]; exact ⟨Nat.zero_le _, ht h0⟩
     · simp only [Bool.and_eq_true, decide_eq_true_eq] at h; exact ⟨h.1.2, h.2⟩
-  exact recordable_of (depth_scrubAllC h.1) (noDit_scrubAllC hn) (tablesCall_scrubAllC h.2)
+  exact recordable_of (depth_scrubAllC h.1) (recAll_scrubAllC hn) (tablesCall_scrubAllC h.2)
 
 theorem recordable_scrubOf {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hs : sideAll (fun i => !i.writesDit) c = true) :
     recordable W (scrubAll W rb (Clear.of c) c) = true :=
-  recordable_of (depth_scrubAll hd) (noDit_scrubAll (Clear.of_wf _) (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))
+  recordable_of (depth_scrubAll hd) (recAll_scrubAll (Clear.of_wf _) (recAll_of_sideAll hs))
     (tablesCall_scrubAll (tablesCall_of_noIcall (noIcall_of_sideAll hs)))
 
 theorem recordable_scrubOfC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hs : sideAll (fun i => !i.writesDit) c = true) :
     recordable W (scrubAllC W rb cl c) = true :=
-  recordable_of (depth_scrubAllC hd) (noDit_scrubAllC (Code.all_of_allInstrs (allInstrs_of_sideAll hs)))
+  recordable_of (depth_scrubAllC hd) (recAll_scrubAllC (recAll_of_sideAll hs))
     (tablesCall_scrubAllC (tablesCall_of_noIcall (noIcall_of_sideAll hs)))
 
 /-- `recordable_scrubOfC` for `4080 < W < 8176` bytes of stack. -/
 theorem recordable_scrubOfLC {c : Prog isa} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (hd : 16 * c.aarch64Depth ≤ W)
-    (hs : sideAll (fun i => !i.writesDit) c = true) : recordable W (scrubAllLC W rb cl c) = true := by
-  have hn := noRecords_of_noDit (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
-  have hcl : noRecords (clearCode true cl) = true := by
-    simp only [clearCode, ite_true, clearsCall]
-    split <;> rfl
-  have ht := tablesCall_of_noIcall (ts := []) (noIcall_scrubAllLC (W := W) (rb := rb) (cl := cl) (noIcall_of_sideAll hs))
-  simp only [recordable, ht, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · simp only [scrubAllLC, scrubTailL, scrubLoopBody, withRet, Code.aarch64Depth, Instr.frameUnits, depth_clearCode,
-      Nat.max_self, Nat.max_zero, Nat.zero_add]
-    omega_using [hW, hd]
-  · simp only [scrubAllLC, withRet, noRecords, hn, hcl, Bool.and_self]; rfl
+    (hs : sideAll (fun i => !i.writesDit) c = true) : recordable W (scrubAllLC W rb cl c) = true :=
+  recordable_of (depth_scrubAllLC hW hd) (recAll_scrubAllLC hW.1 (recAll_of_sideAll hs))
+    (tablesCall_of_noIcall (noIcall_scrubAllLC (noIcall_of_sideAll hs)))
 
 /-- `recordable_scrubOfC` for code that calls through the tables `ts`. -/
-theorem recordable_scrubOfTC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : c.all (fun i => !i.writesDit) = true)
+theorem recordable_scrubOfTC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : recAll (fun i => !i.writesDit) c = true)
     (ht : tablesCall c ts = true) : recordable W (scrubAllC W rb cl c) ts = true :=
-  recordable_of (depth_scrubAllC hd) (noDit_scrubAllC hn) (tablesCall_scrubAllC ht)
+  recordable_of (depth_scrubAllC hd) (recAll_scrubAllC hn) (tablesCall_scrubAllC ht)
 
 /-- `framedAll`, with a frame record too in the functions it calls that call others. -/
 theorem recordedAll {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Prog isa} {d : Nat} {skip : List String} {cl : Clear}
@@ -2416,9 +2443,9 @@ theorem recordedAll {A : Abi isa} {sig : Sig} {K : Nat → Contract isa} {c : Pr
   simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hs'
   have hn := noIcall_of_scrubSide hs (Nat.pos_iff_ne_zero.mp hW)
   exact framed_recorded hB hA hl ⟨Verified.scrubAllOfV hv hok hs,
-      noResidue_scrubAll hwf hkp hv ⟨hW, hs'.1.1.1.1.1.1.1, hs'.1.1.1.1.1.1.2⟩ hok.sp hs'.1.1.1.1.1.2 hdit
+      noResidue_scrubAll hwf hkp hv ⟨hW, hs'.1.1.1.1.1.1.1, hs'.1.1.1.1.1.1.2⟩ hok.room hs'.1.1.1.1.1.2 hdit
         (fun _ _ _ n h => by rw [inames_of_noIcall hn] at h; cases h) hrb,
-      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit⟩
+      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit hok.room hs'.1.1.1.1.1.2⟩
     (recordable_scrubAll hs (fun h => absurd h (Nat.pos_iff_ne_zero.mp hW))) hk hsat
 
 /-- `verifiedScrubbedOfC` of a function in its frame, with a frame record too in the functions

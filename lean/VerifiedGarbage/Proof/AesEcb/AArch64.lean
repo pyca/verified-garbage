@@ -125,13 +125,16 @@ private theorem wiped_scrubbed {g : List Byte → Spec.Aes.State → Spec.Aes.St
     (AArch64.sat_regsOf (List.replicate 8 10) (by decide) (by decide) (by decide +kernel) (.inl rfl))
 
 private theorem fpSafe_withClears {c : Prog isa} {cl : Impl.Scrub.AArch64.Clear} {vs : List VReg}
-    {k : Contract isa} (h : Scrub.calleeSide c cl = true) :
+    {k : Contract isa} (h : Scrub.calleeSide c cl = true) (hf : c.noFrames = true) :
     FpSafe isa (Impl.Scrub.AArch64.withClears [] vs none c) k := by
-  refine fpSafe_of_noDit ?_
-  rw [Impl.Scrub.AArch64.withClears, Code.all, Bool.and_eq_true]
-  refine ⟨Code.all_of_allInstrs (Scrub.allInstrs_of_sideAll (Scrub.sideAll_noDit_of_calleeSide h)), ?_⟩
-  simp only [Code.all, Impl.Scrub.AArch64.clears, List.map_nil, List.nil_append, List.append_nil, List.all_map, List.all_eq_true]
-  exact fun _ _ => rfl
+  refine fpSafe_of_recAll ?_ fun s _ => ?_
+  · rw [Impl.Scrub.AArch64.withClears, recAll, Bool.and_eq_true]
+    refine ⟨Scrub.recAll_of_sideAll (Scrub.sideAll_noDit_of_calleeSide h), ?_⟩
+    simp only [recAll, Code.allInstrs_eq, instrs, Impl.Scrub.AArch64.clears, List.map_nil, List.nil_append,
+      List.append_nil, List.all_map, List.all_eq_true]
+    exact fun _ _ => rfl
+  · rw [Impl.Scrub.AArch64.withClears, Code.aarch64Depth, depth_of_noFrames hf]
+    exact room_zero s
 
 /-- `vg_aes_ecb_encrypt` over `v`, as emitted: its code with the vector
 registers it writes cleared where it needs no `scratch`, the call wiping
@@ -144,7 +147,7 @@ theorem encrypt_wipes (v : BlocksImpl) :
   by_cases h : v.scratch = 0
   · simp only [h, ↓reduceIte]
     exact ⟨Clears.Verified.withClears (encrypt_free v h) v.encVecsOk, v.encRes h _, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_withClears v.encScrub⟩
+    fpSafe_withClears v.encScrub v.encNoFrames⟩
   · simp only [h, ↓reduceIte]
     exact wiped_scrubbed (encrypt_verified v) (wipedOk enc) (Scrub.sideAll_noDit_of_calleeSide v.encScrub)
       v.encNoFrames
@@ -168,7 +171,7 @@ theorem decrypt_wipes (v : BlocksImpl) :
   by_cases h : v.scratch = 0
   · simp only [h, ↓reduceIte]
     exact ⟨Clears.Verified.withClears (decrypt_free v h) v.decVecsOk, v.decRes h _, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_withClears v.decScrub⟩
+    fpSafe_withClears v.decScrub v.decNoFrames⟩
   · simp only [h, ↓reduceIte]
     exact wiped_scrubbed (decrypt_verified v) (wipedOk dec) (Scrub.sideAll_noDit_of_calleeSide v.decScrub)
       v.decNoFrames

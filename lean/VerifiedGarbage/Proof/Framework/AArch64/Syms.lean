@@ -250,4 +250,131 @@ def DitDet (c : Prog isa) : Prop :=
 theorem DitDet.of_noWrite {c : Prog isa} (hc : c.all (fun i => !i.writesDit) = true) : DitDet c :=
   fun _ _ _ _ _ e₁ e₂ hd => by rw [Exec.dit hc e₁, Exec.dit hc e₂, hd]
 
+/-! ## Code that saves frame records
+
+`c.all p` for code whose functions called may save frame records, as
+`Impl.Frame.AArch64.framed` does: its push, the instruction that sets the frame
+pointer and its pop, and no other use of the frame pointer, are apart from
+what `p` says of the instructions. -/
+
+/-- `p` of every instruction of `c`, but those of its frame records. Only the
+kernel evaluates it (`Code.allInstrs`). -/
+noncomputable def recAll (p : Instr → Bool) : Prog isa → Bool
+  | .block is => Code.allInstrs p (.block is : Prog isa)
+  | .seq a b => recAll p a && recAll p b
+  | .ite _ t e => recAll p t && recAll p e
+  | .loop b _ => recAll p b
+  | .call _ b => recAll p b
+  | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16) => recAll p c
+  | .frame i b j => p i && recAll p b && p j
+  | .icall i _ b n => p i && recAll p b && recAll p n
+
+/-- `recAll`, as a predicate to do induction on. -/
+inductive RecAll (p : Instr → Bool) : Prog isa → Prop
+  | block {is} : (∀ i ∈ is, p i = true) → RecAll p (.block is)
+  | seq {a b} : RecAll p a → RecAll p b → RecAll p (.seq a b)
+  | ite {c a b} : RecAll p a → RecAll p b → RecAll p (.ite c a b)
+  | loop {b c} : RecAll p b → RecAll p (.loop b c)
+  | call {n b} : RecAll p b → RecAll p (.call n b)
+  | record {c} : RecAll p c →
+      RecAll p (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16))
+  | frame {i b j} : p i = true → RecAll p b → p j = true → RecAll p (.frame i b j)
+  | icall {i n b x} : p i = true → RecAll p b → RecAll p x → RecAll p (.icall i n b x)
+
+theorem RecAll.of_recAll {p : Instr → Bool} {c : Prog isa} (h : recAll p c = true) : RecAll p c := by
+  fun_induction recAll p c with
+  | case1 is =>
+    rw [Code.allInstrs_eq] at h
+    exact .block (List.all_eq_true.mp h)
+  | case2 a b iha ihb => rw [Bool.and_eq_true] at h; exact .seq (iha h.1) (ihb h.2)
+  | case3 _ a b iha ihb => rw [Bool.and_eq_true] at h; exact .ite (iha h.1) (ihb h.2)
+  | case4 _ _ ih => exact .loop (ih h)
+  | case5 _ _ ih => exact .call (ih h)
+  | case6 _ ih => exact .record (ih h)
+  | case7 _ _ _ _ ih => rw [Bool.and_eq_true, Bool.and_eq_true] at h; exact .frame h.1.1 (ih h.1.2) h.2
+  | case8 _ _ _ _ iha ihb => rw [Bool.and_eq_true, Bool.and_eq_true] at h; exact .icall h.1.1 (iha h.1.2) (ihb h.2)
+
+/-- Code all of whose instructions `p` holds of, those of frame records included. -/
+theorem recAll_of_all {p : Instr → Bool} {c : Prog isa} (h : c.all p = true) : recAll p c = true := by
+  fun_induction recAll p c with
+  | case1 is => rw [Code.allInstrs_eq]; exact h
+  | case2 a b iha ihb | case3 _ a b iha ihb =>
+    simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨iha h.1, ihb h.2⟩
+  | case4 _ _ ih | case5 _ _ ih => exact ih h
+  | case6 _ ih => simp only [Code.all, Bool.and_eq_true] at h; exact ih h.1.2.2
+  | case7 _ _ _ _ ih => simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨⟨h.1.1, ih h.1.2⟩, h.2⟩
+  | case8 _ _ _ _ iha ihb =>
+    simp only [Code.all, Bool.and_eq_true] at h ⊢; exact ⟨⟨h.1.1, iha h.1.2⟩, ihb h.2⟩
+
+theorem recAll_frame {p : Instr → Bool} {i j : Instr} {b : Prog isa} (hi : p i = true) (hb : recAll p b = true)
+    (hj : p j = true) : recAll p (.frame i b j) = true := by
+  unfold recAll
+  split <;> rename_i e <;> cases e
+  · exact (Bool.and_eq_true_iff.mp hb).2
+  · rw [hi, hb, hj]; rfl
+
+/-- An instruction of a frame record (`recAll`). -/
+def IsRecord (i : Instr) : Prop := i = .pushPair .x29 .x30 16 ∨ i = .addSp .x29 0 ∨ i = .popPair .x29 .x30 16
+
+/-- An instruction of code that `recAll p` holds of is one `p` holds of, or a frame record's. -/
+theorem RecAll.instrs {p : Instr → Bool} {c : Prog isa} (h : RecAll p c) :
+    ∀ i ∈ VG.instrs c, p i = true ∨ IsRecord i := by
+  induction h with
+  | block h => exact fun i hi => .inl (h i hi)
+  | seq _ _ iha ihb | ite _ _ iha ihb => exact fun i hi => (List.mem_append.mp hi).elim (iha i) (ihb i)
+  | loop _ ih | call _ ih => exact ih
+  | record _ ih =>
+    intro i hi
+    simp only [VG.instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
+    rcases hi with (rfl | rfl | hi) | rfl
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr (.inl rfl))
+    · exact ih i hi
+    · exact .inr (.inr (.inr rfl))
+  | frame hi₁ _ hj ih =>
+    intro i hi
+    simp only [VG.instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
+    rcases hi with (rfl | hi) | rfl
+    · exact .inl hi₁
+    · exact ih i hi
+    · exact .inl hj
+  | icall hi₁ _ _ iha ihb =>
+    intro i hi
+    simp only [VG.instrs, List.mem_cons, List.mem_append] at hi
+    rcases hi with (rfl | hi) | hi
+    · exact .inl hi₁
+    · exact iha i hi
+    · exact ihb i hi
+
+theorem recAll_mono {p q : Instr → Bool} (h : ∀ i, p i = true → q i = true) {c : Prog isa} (hc : recAll p c = true) :
+    recAll q c = true := by
+  fun_induction recAll p c with
+  | case1 is =>
+    rw [Code.allInstrs_eq, List.all_eq_true] at hc
+    rw [recAll, Code.allInstrs_eq, List.all_eq_true]
+    exact fun i hi => h i (hc i hi)
+  | case2 a b iha ihb | case3 _ a b iha ihb =>
+    rw [Bool.and_eq_true] at hc; rw [recAll, Bool.and_eq_true]; exact ⟨iha hc.1, ihb hc.2⟩
+  | case4 _ _ ih | case5 _ _ ih | case6 _ ih => rw [recAll]; exact ih hc
+  | case7 _ _ _ hn ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at hc
+    rw [recAll, Bool.and_eq_true, Bool.and_eq_true]
+    · exact ⟨⟨h _ hc.1.1, ih hc.1.2⟩, h _ hc.2⟩
+    · exact hn
+  | case8 _ _ _ _ iha ihb =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at hc
+    rw [recAll, Bool.and_eq_true, Bool.and_eq_true]
+    exact ⟨⟨h _ hc.1.1, iha hc.1.2⟩, ihb hc.2⟩
+
+/-- Code whose instructions, but those of frame records, never write
+PSTATE.DIT never writes it. -/
+theorem noSet_of_recAll {c : Prog isa} (h : recAll (fun i => !i.writesDit) c = true) :
+    c.all (fun i => !i.setsDit) = true := by
+  refine Code.all_of_allInstrs ?_
+  rw [Code.allInstrs_eq, List.all_eq_true]
+  intro i hi
+  rcases (RecAll.of_recAll h).instrs i hi with h | rfl | rfl | rfl
+  · rw [Bool.not_eq_true'] at h ⊢; exact Instr.setsDit_of_writesDit h
+  all_goals rfl
+
 end VG.AArch64

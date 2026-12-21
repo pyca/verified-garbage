@@ -154,6 +154,7 @@ theorem View.caller (c : Caller o) : Caller t := by
   · simpa only [v.keep.sp] using c.room
   · simpa only [v.keep.sp] using c.top
   · simpa only [v.keep.others .x1 (by decide)] using c.rounds
+  · exact c.wroom.congr v.keep.wr v.keep.sp
 
 theorem View.powers (p : Prepared.Powers o) : Prepared.Powers t := by
   have pow : Prepared.powerR t = Prepared.powerR o := by unfold Prepared.powerR; rw [v.stackArg]
@@ -204,9 +205,12 @@ structure Branch (p l r : State → Prop) (code : List Instr) (cond : Cond) wher
 theorem Branch.checked {p l r : State → Prop} {code : List Instr} {cond : Cond}
     (g : Branch p l r code cond) {yes no : Prog isa} (left : Checked l yes) (right : Checked r no) :
     Checked p (.seq (.block code) (.ite cond yes no)) := by
-  have nd : (.seq (.block code) (.ite cond yes no) : Prog isa).all (fun i => !i.writesDit) = true := by
-    simp only [Code.all,Bool.and_eq_true]; exact ⟨g.noDit,left.1,right.1⟩
-  refine ⟨nd,fun sat => ⟨⟨?_,ct_of ?_,sat⟩,?_,(fun ty _ h => by cases ty <;> cases h),fpSafe_of_noDit nd⟩⟩
+  have nd : recAll (fun i => !i.writesDit) (.seq (.block code) (.ite cond yes no) : Prog isa) = true := by
+    simp only [recAll,Bool.and_eq_true]; exact ⟨recAll_of_all (c := .block code) g.noDit,left.1.1,right.1.1⟩
+  have depth : 16 * (.seq (.block code) (.ite cond yes no) : Prog isa).aarch64Depth ≤ 2640 := by
+    simp only [Code.aarch64Depth]; omega_using [left.1.2,right.1.2]
+  refine ⟨⟨nd,depth⟩,fun sat => ⟨⟨?_,ct_of ?_,sat⟩,?_,(fun ty _ h => by cases ty <;> cases h),
+    fpSafe_of_recAll nd fun s hs => hs.1.wroom.mono depth⟩⟩
   · intro s ps
     refine WP.seq ((g.run s ps).mono ?_)
     intro t ⟨v,eval,hl,hr⟩
@@ -442,6 +446,9 @@ private theorem caller (same : Bool) : Caller (exampleState same) := by
       repeat' apply And.intro
       all_goals first | exact Region.disjoint_of_sep (by decide) | decide
     | decide
+    | refine .of_disjoint (by decide) ?_
+      simp only [exampleState,List.forall_mem_cons,List.not_mem_nil,forall_false,implies_true,and_true]
+      constructor <;> exact Region.disjoint_of_sep (by decide)
 
 theorem examplePowers (same : Bool) : Prepared.Powers (exampleState same) := by
   constructor
@@ -492,6 +499,7 @@ open VG VG.AArch64 VG.Impl.AesGcm.AArch64.Contiguous
 abbrev publicContract := Proof.Gcm.sealContiguousWithPowersContract abi 2640
 
 theorem public_pre {s : State} (h : publicContract.pre s) : (leafContract Guard.any).pre s := by
+  have wroom : Room 2640 s := VG.AArch64.Scrub.room_of_pre (Nat.le_refl 2640) h
   by_cases eq : s.gpr .x6=s.gpr .x7
   all_goals
     sig_pre [Sig.bufs.eq_7,Sig.lists.eq_7,Sig.descs.eq_7,Sig.alignedBufs.eq_7,
@@ -503,7 +511,7 @@ theorem public_pre {s : State} (h : publicContract.pre s) : (leafContract Guard.
   case pos =>
     obtain ⟨room,top,rd,wr,kd,kt,nd,nt,ad,atg,dt,dp,da,_,_,sk,sn,sa,sd,st,spw,_,bk,bn,ba,bd,bt,_,rounds,pow⟩ := h
     have ed : srcR s = dstR s := by simp only [srcR,dstR,eq]
-    refine ⟨⟨?_,?_,kd,kt,nd,nt,ad,atg,.inr eq,ed ▸ dt,dt,da,?_,?_,room,by omega,rounds⟩,
+    refine ⟨⟨?_,?_,kd,kt,nd,nt,ad,atg,.inr eq,ed ▸ dt,dt,da,?_,?_,room,by omega,rounds,wroom⟩,
       ⟨?_,dp.symm,spw.symm,pow⟩,trivial⟩
     · apply Covers.of_mem
       simp [rd,wr,Gather.kR,Gather.nR,Gather.aR,srcR,callerArgs,eq,Gather.K,Gather.Nn,Gather.NL,Gather.Ad,Gather.AL]
@@ -517,7 +525,7 @@ theorem public_pre {s : State} (h : publicContract.pre s) : (leafContract Guard.
       simp [Prepared.powerR,rd,wr]
   case neg =>
     obtain ⟨room,top,rd,wr,kd,kt,nd,nt,ad,atg,sd,st,dt,dp,da,_,_,sk,sn,sa,ss,sds,sts,spw,_,bk,bn,ba,bs,bd,bt,_,rounds,pow⟩ := h
-    refine ⟨⟨?_,?_,kd,kt,nd,nt,ad,atg,.inl sd,st,dt,da,?_,?_,room,by omega,rounds⟩,
+    refine ⟨⟨?_,?_,kd,kt,nd,nt,ad,atg,.inl sd,st,dt,da,?_,?_,room,by omega,rounds,wroom⟩,
       ⟨?_,dp.symm,spw.symm,pow⟩,trivial⟩
     · apply Covers.of_mem
       simp [rd,wr,Gather.kR,Gather.nR,Gather.aR,srcR,callerArgs,Gather.K,Gather.Nn,Gather.NL,Gather.Ad,Gather.AL]

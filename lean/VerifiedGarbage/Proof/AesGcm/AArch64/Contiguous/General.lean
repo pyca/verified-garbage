@@ -35,6 +35,7 @@ structure Caller (s : State) : Prop where
   room : 2640 ≤ s.sp.toNat
   top : s.sp.toNat+24 ≤ 2^64
   rounds : VG.Proof.AesGcm.AArch64.rounds (s.gpr .x1)
+  wroom : Room 2640 s
 
 /-! The caller’s three stack arguments remain readable across either bounded frame. -/
 namespace BoundedArgs

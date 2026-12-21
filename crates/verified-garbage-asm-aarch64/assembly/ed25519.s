@@ -27,11 +27,11 @@ vg_ed25519_key_pair_sha512:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #944
+	sub sp, sp, #960
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #14, lsl #0
+	movz x10, #15, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -40,10 +40,7 @@ vg_ed25519_key_pair_sha512:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #944
+	add sp, sp, #960
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -71,11 +68,11 @@ vg_ed25519_key_pair:
 	bl {vg_clear_regs}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #944
+	sub sp, sp, #960
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	movz x10, #14, lsl #0
+	movz x10, #15, lsl #0
 20:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
@@ -84,10 +81,7 @@ vg_ed25519_key_pair:
 	add x9, x9, #64
 	sub x10, x10, #1
 	cbnz x10, 20b
-	str q31, [x9, #0]
-	str q31, [x9, #16]
-	str q31, [x9, #32]
-	add sp, sp, #944
+	add sp, sp, #960
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

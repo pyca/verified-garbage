@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.AArch64.StackArgScratch
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueCT
 import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
-import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
@@ -775,12 +775,225 @@ theorem clearedOf_unknowns (b : Bool) (cl : Clear) {u₁ u₂ : State} (h : u₁
   · simp only [clearedC, h]
   · exact h
 
+/-! ## The frame pointer, in code that saves frame records -/
+
+/-- The `n` bytes below `s`'s stack pointer are in no region it may write. -/
+structure _root_.VG.AArch64.Room (n : Nat) (s : State) : Prop where
+  sp : n ≤ s.sp.toNat
+  wr : ∀ r ∈ s.wr, ∀ x, r.Contains x 1 → ¬ (s.sp.toNat - n ≤ x.toNat ∧ x.toNat < s.sp.toNat)
+
+theorem _root_.VG.AArch64.Room.mono {n m : Nat} {s : State} (h : Room n s) (hm : m ≤ n) : Room m s :=
+  ⟨Nat.le_trans hm h.sp, fun r hr x hx hb => h.wr r hr x hx ⟨by omega_using [hb.1, hm], hb.2⟩⟩
+
+theorem _root_.VG.AArch64.Room.congr {n : Nat} {s s' : State} (h : Room n s) (hw : s'.wr = s.wr) (hs : s'.sp = s.sp) :
+    Room n s' := ⟨by rw [hs]; exact h.sp, by rw [hs, hw]; exact h.wr⟩
+
+theorem _root_.VG.AArch64.room_zero (s : State) : Room 0 s :=
+  ⟨Nat.zero_le _, fun _ _ _ _ h => by omega_using [h]⟩
+
+/-- `Room` of a stack below the stack pointer that is apart from each region that may be written. -/
+theorem _root_.VG.AArch64.Room.of_disjoint {n : Nat} {s : State} (hn : n ≤ s.sp.toNat)
+    (hd : ∀ r ∈ s.wr, (⟨s.sp - BitVec.ofNat 64 n, n⟩ : Region).Disjoint r) : Room n s := by
+  refine ⟨hn, fun r hr x hx hb => hd r hr x ?_ hx⟩
+  have := s.sp.isLt
+  simp only [Region.Contains]
+  bv_omega
+
+/-- `Room` of `s`'s stack pointer once a frame is open. -/
+theorem _root_.VG.AArch64.Room.push {i : Instr} {n : Nat} {s s₁ : State} (h : isa.push i s = some s₁)
+    (hr : Room (n + 16 * i.frameUnits) s) : Room n s₁ := by
+  obtain ⟨k, f, hk, hks, hs, hw, hf⟩ : ∃ k f, k ≤ 16 * i.frameUnits ∧ k ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 k ∧
+      s₁.wr = f :: s.wr ∧ ∀ x, f.Contains x 1 → s₁.sp.toNat ≤ x.toNat := by
+    have hsp := s.sp.isLt
+    cases i <;> simp only [isa, VG.AArch64.push, reduceCtorEq] at h
+    case push r =>
+      split at h <;> [rename_i hc; cases h]
+      cases h
+      have hc : 16 ≤ s.sp.toNat := hc
+      exact ⟨16, _, Nat.le_refl _, hc, rfl, rfl, fun x hx => by simp only [Region.Contains] at hx; bv_omega⟩
+    case pushPair t₁ t₂ n =>
+      split at h <;> [rename_i hc; cases h]
+      cases h
+      have hc : 16 ≤ n ∧ n ≤ 496 ∧ n % 16 = 0 ∧ n ≤ s.sp.toNat := hc
+      refine ⟨n, _, by simp only [Instr.frameUnits]; omega_using [hc], hc.2.2.2, rfl, rfl, fun x hx => ?_⟩
+      have hx := pairRegion_sub hc.1 (by omega_using [hc.2.1]) x hx
+      simp only [Region.Contains] at hx
+      bv_omega
+    case alloc n =>
+      split at h <;> [rename_i hc; cases h]
+      cases h
+      have hc : n % 16 = 0 ∧ n ≤ s.sp.toNat := hc.2.2
+      refine ⟨n, _, by simp only [Instr.frameUnits]; omega_using [hc], hc.2, rfl, rfl, fun x hx => ?_⟩
+      simp only [Region.Contains] at hx
+      bv_omega
+    case allocDyn r tmp max =>
+      split at h <;> [rename_i hc; cases h]
+      cases h
+      have hc : (s.gpr r).toNat ≤ max ∧ (s.gpr r).toNat + 16 ≤ s.sp.toNat := ⟨hc.2.1, hc.2.2.2.1⟩
+      refine ⟨(s.gpr r).toNat + 16, _, by simp only [Instr.frameUnits]; omega_using [hc], hc.2, rfl, rfl, fun x hx => ?_⟩
+      simp only [Region.Contains] at hx
+      generalize (s.gpr r).toNat = v at hx hc ⊢
+      bv_omega
+    case strLrPre n =>
+      split at h <;> [rename_i hc; cases h]
+      cases h
+      have hc : 16 ≤ n ∧ n ≤ 240 ∧ n % 16 = 0 ∧ n ≤ s.sp.toNat := hc
+      refine ⟨n, _, by simp only [Instr.frameUnits]; omega_using [hc], hc.2.2.2, rfl, rfl, fun x hx => ?_⟩
+      simp only [Region.Contains] at hx
+      bv_omega
+    case sturFp =>
+      split at h <;> [skip; cases h]
+      cases h
+      refine ⟨0, _, Nat.zero_le _, Nat.zero_le _, (BitVec.sub_zero _).symm, rfl, fun x hx => ?_⟩
+      simp only [Region.Contains] at hx
+      omega_using [hx]
+  have hs' : s₁.sp.toNat = s.sp.toNat - k := by rw [hs]; exact toNat_sub_ofNat' hks
+  have h₁ := hr.sp
+  refine ⟨by omega_using [hs', h₁, hk], fun r hm x hx hb => ?_⟩
+  rw [hw] at hm
+  rcases List.mem_cons.mp hm with rfl | hm
+  · exact absurd (hf x hx) (Nat.not_le.mpr hb.2)
+  · exact hr.wr r hm x hx ⟨by omega_using [hb.1, hs', hk], by omega_using [hb.2, hs']⟩
+
+/-- A frame that saves a frame record gives the caller's frame pointer back,
+whatever the code in it does: the record is in none of the regions the code
+may write, and above its frames. -/
+theorem _root_.VG.AArch64.Exec.fp_record {c : Prog isa} {s s' : State} {t : List Leak}
+    (h : Exec isa (.frame (.pushPair .x29 .x30 16) c (.popPair .x29 .x30 16)) s t s')
+    (hr : Room (16 * c.aarch64Depth + 16) s) : s'.gpr .x29 = s.gpr .x29 := by
+  cases h with
+  | @frame _ _ _ _ s₁ s₂ _ _ hp x hq =>
+  have hr₁ := hr.push (i := .pushPair .x29 .x30 16) hp
+  have hsz := s.sp.isLt
+  have hf := Exec.frameSp x (by have := hr₁.sp; have := s₁.sp.isLt; omega)
+  simp only [isa, VG.AArch64.push] at hp
+  split at hp <;> [rename_i hc; cases hp]
+  have hc : 16 ≤ s.sp.toNat := hc.2.2.2
+  have hs₁ : s₁.sp = s.sp - BitVec.ofNat 64 16 := by cases hp; rfl
+  have hw₁ : s₁.wr = pairRegion .x29 (s.sp - BitVec.ofNat 64 16) 16 :: s.wr := by cases hp; rfl
+  have hm₁ : s₁.mem = (s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x29)).write (s.sp - BitVec.ofNat 64 16 + 8) 8
+      (s.gpr .x30) := by cases hp; rfl
+  have hread : s₂.mem.read (s.sp - BitVec.ofNat 64 16) 8 = s.gpr .x29 := by
+    refine Mem.read_eq_of_bytes fun i hi => ?_
+    have hb : (s.sp - BitVec.ofNat 64 16 + BitVec.ofNat 64 i).toNat = s.sp.toNat - 16 + i := by bv_omega
+    rw [hf _ fun r hm hx => ?_, hm₁]
+    · simp only [Mem.write]
+      rw [ite_eq_right (by bv_omega), Mem.sub_ofNat_toNat _ (by omega_using [hi]), ite_eq_left hi]
+    · rw [hw₁] at hm
+      rcases List.mem_append.mp hm with hm | hm
+      · rcases List.mem_cons.mp hm with rfl | hm
+        · simp only [pairRegion, ite_true, Region.Contains] at hx
+          omega_using [hx]
+        · refine hr.wr r hm _ hx ⟨?_, ?_⟩ <;> rw [hb] <;> omega_using [hi, hc]
+      · rw [List.mem_singleton.mp hm, hs₁] at hx
+        have h₀ := hr.sp
+        simp only [Region.Contains] at hx
+        bv_omega
+  simp only [isa, VG.AArch64.pop] at hq
+  split at hq <;> [rename_i hc₂; cases hq]
+  have hsp₂ : s₂.sp = s.sp - BitVec.ofNat 64 16 := hc₂.2.2.2.2.1.trans hs₁
+  cases hq
+  simp only [State.write, reduceCtorEq, ite_false, ite_true, BitVec.setWidth_eq, hsp₂, hread]
+
+/-- Code that uses the frame pointer only in the frame records of functions it
+calls (`recAll`) keeps it, from a state with room for its frames. -/
+theorem _root_.VG.AArch64.Exec.fp_recAll {c : Prog isa} (hc : RecAll (fun i => !i.writesDit) c) :
+    ∀ {s s' : State} {t : List Leak}, Exec isa c s t s' → Room (16 * c.aarch64Depth) s → s'.gpr .x29 = s.gpr .x29 := by
+  have hcall : ∀ {s s₁ s₂ s' : State}, isa.call s = some s₁ → isa.ret s₁ s₂ = some s' → s₂.gpr .x29 = s₁.gpr .x29 →
+      s'.gpr .x29 = s.gpr .x29 := fun hc hr h => by
+    rw [ret_eq hr]; exact h.trans ((call_eq hc).2.2.2.2 _ (by decide))
+  have hk : ∀ {i : Instr}, (!i.writesDit) = true → clobbers i .x29 = false := fun h =>
+    clobbers_fp (Instr.usesFp_of_writesDit (by simpa using h))
+  induction hc with
+  | @block is h =>
+    intro s s' t e _
+    exact Exec.gpr (c := .block is) (fun i hi => hk (h i hi)) e
+  | @seq a b _ _ iha ihb =>
+    intro s s' t e hr
+    cases e with
+    | seq x y =>
+      obtain ⟨-, w, p⟩ := Exec.rdwr x
+      simp only [Code.aarch64Depth] at hr
+      exact (ihb y ((hr.mono (by omega_using [])).congr w p)).trans (iha x (hr.mono (by omega_using [])))
+  | @ite _ a b _ _ iha ihb =>
+    intro s s' t e hr
+    simp only [Code.aarch64Depth] at hr
+    cases e with
+    | iteT _ x => exact iha x (hr.mono (by omega_using []))
+    | iteF _ x => exact ihb x (hr.mono (by omega_using []))
+  | @loop b cd _ ih =>
+    intro s s' t e hr
+    generalize hc : (Code.loop b cd : Prog isa) = c at e
+    induction e with
+    | loopExit x _ => cases hc; exact ih x hr
+    | loopNext x _ _ _ ih₂ =>
+      cases hc
+      obtain ⟨-, w, p⟩ := Exec.rdwr x
+      exact (ih₂ (hr.congr w p) rfl).trans (ih x hr)
+    | _ => cases hc
+  | call _ ih =>
+    intro s s' t e hr
+    cases e with
+    | call hc x hr' =>
+      obtain ⟨-, w, p, -⟩ := call_eq hc
+      exact hcall hc hr' (ih x (hr.congr w p))
+  | @record c _ _ =>
+    intro s s' t e hr
+    refine Exec.fp_record e (hr.mono ?_)
+    simp only [Code.aarch64Depth, Instr.frameUnits]
+    omega_using []
+  | @frame i b j hi _ hj ih =>
+    intro s s' t e hr
+    cases e with
+    | frame hp x hq =>
+      obtain ⟨_, -, -, g₁, -⟩ := push_eq hp
+      refine ((pop_eq hq).2.2.2.1 _ (hk hj)).trans ((ih x (Room.push hp (hr.mono ?_))).trans (g₁ _ (hk hi)))
+      simp only [Code.aarch64Depth]
+      omega_using []
+  | @icall i n b x _ _ _ ihb ihx =>
+    intro s s' t e hr
+    simp only [Code.aarch64Depth] at hr
+    cases e with
+    | icall _ hc y hr' =>
+      obtain ⟨-, w, p, -⟩ := call_eq hc
+      exact hcall hc hr' (ihb y ((hr.mono (by omega_using [])).congr w p))
+    | icallNext _ _ y => exact ihx y (hr.mono (by omega_using []))
+
+/-- Such code meets `Code.fpSafe`. -/
+theorem _root_.VG.AArch64.RecAll.sets {c : Prog isa} (hc : RecAll (fun i => !i.writesDit) c) :
+    c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := by
+  have hk : ∀ {i : Instr}, (!i.writesDit) = true → i.usesFp = false := fun h =>
+    Instr.usesFp_of_writesDit (by simpa using h)
+  induction hc with
+  | @block is h =>
+    cases is with
+    | nil => rfl
+    | cons i is =>
+      exact ⟨by simpa only [Bool.false_eq_true, ite_false] using keepsFp (hk (h i (List.mem_cons_self ..))),
+        fun j hj => keepsFp (hk (h j (List.mem_cons_of_mem _ hj)))⟩
+  | seq _ _ iha ihb => exact ⟨iha, ihb⟩
+  | ite _ _ iha ihb => exact ⟨rfl, iha, ihb⟩
+  | loop _ ih | call _ ih => exact ⟨rfl, ih⟩
+  | record _ ih => exact ⟨rfl, rfl, fun h => Bool.noConfusion h, ⟨rfl, fun _ h => by cases h⟩, ih⟩
+  | @frame i b j hi _ hj ih =>
+    refine ⟨rfl, (savesFp_eq (hk hi)).trans (savesFp_eq (hk hj)).symm, fun _ => ⟨keepsFp (hk hi), keepsFp (hk hj)⟩, ?_⟩
+    rw [savesFp_eq (hk hi)]; exact ih
+  | icall _ _ _ iha ihb => exact ⟨rfl, iha, ihb⟩
+
+/-- Code that uses the frame pointer only in the frame records of functions it
+calls meets `FpSafe`, under a contract with room for its frames. -/
+theorem _root_.VG.AArch64.fpSafe_of_recAll {c : Prog isa} {k : Contract isa} (h : recAll (fun i => !i.writesDit) c = true)
+    (hr : ∀ s, k.pre s → Room (16 * c.aarch64Depth) s) : FpSafe isa c k where
+  sets := (RecAll.of_recAll h).sets
+  kept s _ _ hs e := Exec.fp_recAll (RecAll.of_recAll h) e (hr s hs)
+
 /-- After the clears, two runs of `c` from states that agree outside the buffers agree on
 every register but `x0`, and the flags. -/
 theorem clearedOf_agree {b : Bool} {cl : Clear} {c : Prog isa} (hwf : cl.WF) (hkp : cl.Keeps c) {s₁ s₂ u₁ u₂ : State}
     {t₁ t₂ : List Leak} (f₁ : Exec isa c s₁ t₁ u₁) (f₂ : Exec isa c s₂ t₂ u₂)
     (ha₁ : abiPreserved s₁ u₁) (ha₂ : abiPreserved s₂ u₂) (hg : ∀ q, q ≠ .x0 → s₁.gpr q = s₂.gpr q)
-    (hvv : s₁.v = s₂.v) (hdit : c.all (fun i => !i.writesDit) = true) :
+    (hvv : s₁.v = s₂.v) (hdit : recAll (fun i => !i.writesDit) c = true)
+    (hr₁ : Room (16 * c.aarch64Depth) s₁) (hr₂ : Room (16 * c.aarch64Depth) s₂) :
     (∀ q, q ≠ .x0 → (clearedOf b cl u₁).gpr q = (clearedOf b cl u₂).gpr q) ∧
       (clearedOf b cl u₁).v = (clearedOf b cl u₂).v ∧
       (clearedOf b cl u₁).c = (clearedOf b cl u₂).c ∧ (clearedOf b cl u₁).nf = (clearedOf b cl u₂).nf ∧
@@ -788,7 +1001,7 @@ theorem clearedOf_agree {b : Bool} {cl : Clear} {c : Prog isa} (hwf : cl.WF) (hk
   have hpres : ∀ q, q ≠ .x0 → q ∉ allGprs → u₁.gpr q = u₂.gpr q := fun q h0 hq => by
     by_cases hf : q = .x29
     · subst hf
-      rw [Exec.fp (usesFp_of_noDit hdit) f₁, Exec.fp (usesFp_of_noDit hdit) f₂]; exact hg _ h0
+      rw [Exec.fp_recAll (.of_recAll hdit) f₁ hr₁, Exec.fp_recAll (.of_recAll hdit) f₂ hr₂]; exact hg _ h0
     have := preserved_of h0 hf hq
     rw [ha₁.1 q this, ha₂.1 q this]; exact hg q h0
   have hlo : ∀ w ∈ hiVecs, (u₁.v w).extractLsb' 0 64 = (u₂.v w).extractLsb' 0 64 := fun w hw => by
@@ -930,12 +1143,13 @@ bytes (`TailOk`), returns without secret residue with an `rb`-bit result. -/
 theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c)
     (hv : Verified target c k) (hW : W % 16 = 0) (hT : TailOk W T)
-    (hsp : ∀ s, k.pre s → W ≤ s.sp.toNat) (hd : 16 * c.aarch64Depth ≤ W)
-    (hdit : c.all (fun i => !i.writesDit) = true)
+    (hrm : ∀ s, k.pre s → Room W s) (hd : 16 * c.aarch64Depth ≤ W)
+    (hdit : recAll (fun i => !i.writesDit) c = true)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (.seq (withRet rb (.seq c (clearCode b cl))) T) k rb := by
   obtain ⟨g9, f10, trf, hT⟩ := hT
+  have hsp : ∀ s, k.pre s → W ≤ s.sp.toNat := fun s hs => (hrm s hs).sp
   intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
   -- One run: the code, the clearing, the result's fix and the tail.
   have run : ∀ s t s'', k.pre s → Exec isa (.seq (withRet rb (.seq c (clearCode b cl)))
@@ -972,7 +1186,7 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
   have hspu : u₁.sp = u₂.sp := by rw [hsp₁, hsp₂, hsp0]
   obtain ⟨fr₁, fw₁, fs₁, fm₁, fd₁⟩ := clearedOf_frame b cl u₁
   obtain ⟨fr₂, fw₂, fs₂, fm₂, fd₂⟩ := clearedOf_frame b cl u₂
-  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv hdit
+  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv hdit ((hrm s₁ h₁).mono hd) ((hrm s₂ h₂).mono hd)
   have Au := clearedOf_unknowns b cl hU
   refine ⟨by rw [tr₁.rd, tr₂.rd]; exact fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
     by rw [tr₁.wr, tr₂.wr]; exact fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_, ?_,
@@ -980,7 +1194,7 @@ theorem noResidue_scrubAllT {b : Bool} {c T : Prog isa} {k : Contract isa} {W rb
     by rw [tr₁.nf, tr₂.nf]; exact An, by rw [tr₁.zf, tr₂.zf]; exact Az, by rw [tr₁.vf, tr₂.vf]; exact Af,
     by
       rw [tr₁.dit, tr₂.dit]
-      exact fd₁.trans ((Exec.dit hdit f₁).trans (hdi.trans ((Exec.dit hdit f₂).symm.trans fd₂.symm))), ?_, ?_⟩
+      exact fd₁.trans ((Exec.dit_of_noSet (noSet_of_recAll hdit) f₁).trans (hdi.trans ((Exec.dit_of_noSet (noSet_of_recAll hdit) f₂).symm.trans fd₂.symm))), ?_, ?_⟩
   · have hreg : ∀ q, q ≠ .x0 → g₁ q = g₂ q := by
       intro q hq0
       rw [hgq₁ q hq0, hgq₂ q hq0]; exact Ag q hq0
@@ -1067,24 +1281,24 @@ without secret residue with an `rb`-bit result. -/
 theorem noResidue_scrubAll {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c)
     (hv : Verified target c k) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0)
-    (hsp : ∀ s, k.pre s → W ≤ s.sp.toNat) (hd : 16 * c.aarch64Depth ≤ W)
-    (hdit : c.all (fun i => !i.writesDit) = true)
+    (hrm : ∀ s, k.pre s → Room W s) (hd : 16 * c.aarch64Depth ≤ W)
+    (hdit : recAll (fun i => !i.writesDit) c = true)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (scrubAll W rb cl c) k rb := by
   rw [scrubAll_eq hW]
-  exact noResidue_scrubAllT hwf hkp hv hW.2.2 (tailOk_tail hW) hsp hd hdit hsy hrb
+  exact noResidue_scrubAllT hwf hkp hv hW.2.2 (tailOk_tail hW) hrm hd hdit hsy hrb
 
 /-- `noResidue_scrubAll` for `4080 < W < 8176` bytes, zeroed by `scrubAllL`. -/
 theorem noResidue_scrubAllL {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c)
     (hv : Verified target c k) (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0)
-    (hsp : ∀ s, k.pre s → W ≤ s.sp.toNat) (hd : 16 * c.aarch64Depth ≤ W)
-    (hdit : c.all (fun i => !i.writesDit) = true)
+    (hrm : ∀ s, k.pre s → Room W s) (hd : 16 * c.aarch64Depth ≤ W)
+    (hdit : recAll (fun i => !i.writesDit) c = true)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (scrubAllL W rb cl c) k rb :=
-  noResidue_scrubAllT (b := false) hwf hkp hv hW.2.2 (tailOk_l hW) hsp hd hdit hsy hrb
+  noResidue_scrubAllT (b := false) hwf hkp hv hW.2.2 (tailOk_l hW) hrm hd hdit hsy hrb
 
 /-! ## Code without frames -/
 
@@ -1092,7 +1306,7 @@ open VG.AArch64.Scrub VG.AArch64.RTaintG VG.AArch64.RTaintF in
 /-- `noResidue_scrubAllT` for code without frames, which needs no stack zeroed. -/
 theorem noResidue_scrubAllG0 {b : Bool} {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c) (hv : Verified target c k) (hd : c.aarch64Depth = 0)
-    (hdit : c.all (fun i => !i.writesDit) = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    (hdit : recAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (withRet rb (.seq c (clearCode b cl))) k rb := by
   intro s₁ s₂ t₁ t₂ s₁'' s₂'' h₁ h₂ hp ho hu e₁ e₂
   have run : ∀ s t s'', k.pre s → Exec isa (withRet rb (.seq c (clearCode b cl))) s t s'' →
@@ -1121,11 +1335,11 @@ theorem noResidue_scrubAllG0 {b : Bool} {c : Prog isa} {k : Contract isa} {rb : 
   have hspu : u₁.sp = u₂.sp := by rw [hsp₁, hsp₂, hsp0]
   obtain ⟨fr₁, fw₁, fs₁, fm₁, fd₁⟩ := clearedOf_frame b cl u₁
   obtain ⟨fr₂, fw₂, fs₂, fm₂, fd₂⟩ := clearedOf_frame b cl u₂
-  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv hdit
+  obtain ⟨Ag, Av, Ac, An, Az, Af⟩ := clearedOf_agree hwf hkp f₁ f₂ ha₁ ha₂ hg hvv hdit (by rw [hd]; exact room_zero _) (by rw [hd]; exact room_zero _)
   refine ⟨fr₁.trans (hrd₁.trans (hrd.trans (hrd₂.symm.trans fr₂.symm))),
     fw₁.trans (hwr₁.trans (hwr.trans (hwr₂.symm.trans fw₂.symm))), fun q hq0 => ?_,
     by simp only [hg0₁, hg0₂], fs₁.trans (hspu.trans fs₂.symm), Ac, An, Az, Af,
-    fd₁.trans ((Exec.dit hdit f₁).trans (hdi.trans ((Exec.dit hdit f₂).symm.trans fd₂.symm))), Av, ?_⟩
+    fd₁.trans ((Exec.dit_of_noSet (noSet_of_recAll hdit) f₁).trans (hdi.trans ((Exec.dit_of_noSet (noSet_of_recAll hdit) f₂).symm.trans fd₂.symm))), Av, ?_⟩
   · show g₁ q = g₂ q
     rw [hgq₁ q hq0, hgq₂ q hq0]; exact Ag q hq0
   · intro x hx
@@ -1152,14 +1366,17 @@ theorem noResidue_scrubAllG0 {b : Bool} {c : Prog isa} {k : Contract isa} {rb : 
 /-! ## Keeping the code verified -/
 
 /-- What `Verified.scrubAll` needs of a contract: room for the `W` bytes below
-the stack pointer, a postcondition that reads neither them, nor any register
+the stack pointer, which the code may write to only in its frames, a postcondition that reads neither them, nor any register
 but the low `rb` bits of `x0`, and a public stack pointer. -/
 structure ScrubAllOk (k : Contract isa) (W rb : Nat) : Prop where
-  sp : ∀ s, k.pre s → W ≤ s.sp.toNat
+  room : ∀ s, k.pre s → Room W s
   post : ∀ s u u', k.pre s → k.post s u →
     (∀ a, ¬ (a - (s.sp - BitVec.ofNat 64 W)).toNat < W → u'.mem a = u.mem a) →
     (u'.gpr .x0).setWidth rb = (u.gpr .x0).setWidth rb → k.post s u'
   pub : ∀ s₁ s₂, k.pub s₁ s₂ → s₁.sp = s₂.sp
+
+theorem ScrubAllOk.sp {k : Contract isa} {W rb : Nat} (h : ScrubAllOk k W rb) (s : State) (hs : k.pre s) :
+    W ≤ s.sp.toNat := (h.room s hs).sp
 
 open VG.AArch64.Scrub VG.AArch64.RTaintG VG.AArch64.RTaintF in
 /-- Code verified against its contract, followed by the clearing of the
@@ -1315,7 +1532,7 @@ theorem scrubAllC_zero (rb : Nat) (cl : Clear) (c : Prog isa) :
 with no stack zeroed. -/
 theorem noResidue_scrubAll0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c) (hv : Verified target c k) (hd : c.aarch64Depth = 0)
-    (hdit : c.all (fun i => !i.writesDit) = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    (hdit : recAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (scrubAll 0 rb cl c) k rb := by
   rw [scrubAll_zero]
   exact noResidue_scrubAllG0 hwf hkp hv hd hdit hrb
@@ -1342,13 +1559,13 @@ theorem Verified.scrubAllC {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl : 
 theorem noResidue_scrubAllC {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c)
     (hv : Verified target c k) (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0)
-    (hsp : ∀ s, k.pre s → W ≤ s.sp.toNat) (hd : 16 * c.aarch64Depth ≤ W)
-    (hdit : c.all (fun i => !i.writesDit) = true)
+    (hrm : ∀ s, k.pre s → Room W s) (hd : 16 * c.aarch64Depth ≤ W)
+    (hdit : recAll (fun i => !i.writesDit) c = true)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (VG.Impl.Scrub.AArch64.scrubAllC W rb cl c) k rb := by
   rw [scrubAllC_eq hW]
-  exact noResidue_scrubAllT hwf hkp hv hW.2.2 (tailOk_tail hW) hsp hd hdit hsy hrb
+  exact noResidue_scrubAllT hwf hkp hv hW.2.2 (tailOk_tail hW) hrm hd hdit hsy hrb
 
 /-- For code without frames. -/
 theorem Verified.scrubAllC0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : Clear} (hwf : cl.WF)
@@ -1360,7 +1577,7 @@ theorem Verified.scrubAllC0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : C
 
 theorem noResidue_scrubAllC0 {c : Prog isa} {k : Contract isa} {rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c) (hv : Verified target c k) (hd : c.aarch64Depth = 0)
-    (hdit : c.all (fun i => !i.writesDit) = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
+    (hdit : recAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (VG.Impl.Scrub.AArch64.scrubAllC 0 rb cl c) k rb := by
   rw [scrubAllC_zero]
   exact noResidue_scrubAllG0 hwf hkp hv hd hdit hrb
@@ -1374,18 +1591,43 @@ theorem Verified.scrubAllLC {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl :
 theorem noResidue_scrubAllLC {c : Prog isa} {k : Contract isa} {W rb : Nat} {cl : Clear}
     (hwf : cl.WF) (hkp : cl.Keeps c)
     (hv : Verified target c k) (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0)
-    (hsp : ∀ s, k.pre s → W ≤ s.sp.toNat) (hd : 16 * c.aarch64Depth ≤ W)
-    (hdit : c.all (fun i => !i.writesDit) = true)
+    (hrm : ∀ s, k.pre s → Room W s) (hd : 16 * c.aarch64Depth ≤ W)
+    (hdit : recAll (fun i => !i.writesDit) c = true)
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ n ∈ inames c, s₁.syms n = s₂.syms n)
     (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     NoResidue (VG.Impl.Scrub.AArch64.scrubAllLC W rb cl c) k rb :=
-  noResidue_scrubAllT (b := true) hwf hkp hv hW.2.2 (tailOk_l hW) hsp hd hdit hsy hrb
+  noResidue_scrubAllT (b := true) hwf hkp hv hW.2.2 (tailOk_l hW) hrm hd hdit hsy hrb
 
 /-! ## Contracts that `Sig.contract` derives -/
 
 section
 variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
   {wa : Bool} {stack : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
+
+/-- The contract's stack is in no buffer the function may write. -/
+theorem room_of_pre {W : Nat} (hWs : W ≤ stack) {s : State} (hs : (sig.contract abi pre post wa stack leak).pre s) :
+    Room W s := by
+  have hst : W = 0 ∨ stack ≤ s.sp.toNat := by
+    obtain ⟨⟨h0, -⟩, -⟩ := pre_args_imp (argsOk_of_pre hs) hs
+    rcases h0 with h0 | h0 <;> omega_using [h0, hWs]
+  rcases hst with rfl | hst
+  · exact room_zero s
+  rcases Nat.eq_zero_or_pos W with rfl | hW
+  · exact room_zero s
+  refine ⟨Nat.le_trans hWs hst, fun r hr x hx hb => ?_⟩
+  simp only [Sig.contract] at hs
+  split at hs
+  · exact hs
+  · obtain ⟨-, -, hwr, -, hres, -⟩ := hs
+    have hr : r ∈ abi.wr s := hr
+    rw [hwr] at hr
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hr
+    have hsz := s.sp.isLt
+    refine hres ⟨s.sp - BitVec.ofNat 64 stack, stack⟩ ?_ a (List.mem_filter.mp ha).1 x ?_ hx
+    · show _ ∈ stackBelow s.sp stack
+      rw [stackBelow_pos _ (by omega_using [hW, hWs])]; exact List.mem_singleton_self _
+    · simp only [Region.Contains]
+      bv_omega
 
 /-- `ScrubAllOk` of a contract whose arguments are all in registers, whose
 stack holds the `W` bytes and whose postcondition reads the memory on return
@@ -1397,7 +1639,7 @@ theorem scrubAllOk_regs (hk : (sig.words abi.ptrBits).length ≤ 8) {W : Nat} (h
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract abi pre post wa stack leak) W (sig.retBits abi.ptrBits) where
-  sp s hs := (RTaintF.scrubOk_regs (pre := pre) (post := post) (wa := wa) (leak := leak) hk hW hWs hpost).sp s hs
+  room _ hs := room_of_pre hWs hs
   post s u u' hs hq hm hx := by
     rw [post_regs hk] at hq ⊢
     rw [hx]
@@ -1416,7 +1658,7 @@ theorem scrubAllOk_regs_pre (hk : (sig.words abi.ptrBits).length ≤ 8) {W : Nat
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract abi pre post wa stack leak) W (sig.retBits abi.ptrBits) where
-  sp := RTaintG.sp_of_pre hk hW hWs
+  room _ hs := room_of_pre hWs hs
   post s u u' hs hq hm hx := by
     have hp := ((pre_regs hk).mp hs).2.2.2.2.2.2
     rw [post_regs hk] at hq ⊢
@@ -1449,9 +1691,7 @@ theorem scrubAllOk_args {W : Nat} (hW : 0 < W) (hWs : W ≤ stack)
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract abi pre post wa stack leak) W (sig.retBits abi.ptrBits) where
-  sp s hs := by
-    obtain ⟨⟨h0, -⟩, -⟩ := pre_args_imp (argsOk_of_pre hs) hs
-    rcases h0 with h0 | h0 <;> omega
+  room _ hs := room_of_pre hWs hs
   post s u u' hs hq hm hx := by
     have hA := argsOk_of_pre hs
     rw [post_args hA] at hq ⊢
@@ -1471,7 +1711,7 @@ theorem scrubAllOk_args0
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract abi pre post wa stack leak) 0 (sig.retBits abi.ptrBits) where
-  sp _ _ := Nat.zero_le _
+  room s _ := room_zero s
   post s u u' hs hq hm hx := by
     have hA := argsOk_of_pre hs
     rw [post_args hA] at hq ⊢
@@ -1502,9 +1742,7 @@ theorem scrubAllOk_args_pre_any
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract abi pre post wa stack leak) stack (sig.retBits abi.ptrBits) where
-  sp s hs := by
-    obtain ⟨⟨h0, -⟩, -⟩ := pre_args_imp (argsOk_of_pre hs) hs
-    rcases h0 with h0 | h0 <;> omega
+  room _ hs := room_of_pre (Nat.le_refl _) hs
   post s u u' hs hq hm hx := by
     have hA := argsOk_of_pre hs
     have hp := (pre_args_imp hA hs).2.2
@@ -1528,7 +1766,7 @@ theorem scrubAllOk_regs0 (hk : (sig.words abi.ptrBits).length ≤ 8)
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract abi pre post wa stack leak) 0 (sig.retBits abi.ptrBits) where
-  sp _ _ := Nat.zero_le _
+  room s _ := room_zero s
   post s u u' _ hq hm hx := by
     rw [post_regs hk] at hq ⊢
     rw [hx]
@@ -1544,8 +1782,7 @@ theorem scrubAllOk_consts {c₀ : String × List (BitVec 64)} {cs : List (String
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak) W
       (sig.retBits abi.ptrBits) where
-  sp s hs := (scrubAllOk_regs (pre := pre) (post := post) (wa := wa) (leak := leak) hk hW hWs hpost).sp
-    (stripConsts (c₀ :: cs) s) (pre_consts.mp hs).1
+  room _ hs := (room_of_pre hWs (pre_consts.mp hs).1).congr rfl rfl
   post s u u' hs hq hm hx := by
     have e : ∀ v, (sig.contract abi pre post wa stack leak).post s v ↔
         (sig.contract abi pre post wa stack leak).post (stripConsts (c₀ :: cs) s) v := fun v => by
@@ -1566,8 +1803,7 @@ theorem scrubAllOk_consts0 {c₀ : String × List (BitVec 64)} {cs : List (Strin
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r) :
     ScrubAllOk (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa stack leak) 0
       (sig.retBits abi.ptrBits) where
-  sp s hs := (scrubAllOk_regs0 (pre := pre) (post := post) (wa := wa) (leak := leak) hk hpost).sp
-    (stripConsts (c₀ :: cs) s) (pre_consts.mp hs).1
+  room s _ := room_zero s
   post s u u' hs hq hm hx := by
     have e : ∀ v, (sig.contract abi pre post wa stack leak).post s v ↔
         (sig.contract abi pre post wa stack leak).post (stripConsts (c₀ :: cs) s) v := fun v => by
@@ -1636,7 +1872,7 @@ theorem pub_of_tables {s₁ s₂ : State}
 the precondition requires and to what two runs agree on. -/
 theorem scrubAllOk_tables {W rb : Nat} (hk : ScrubAllOk (sig.contract A pre post wa stack leak) W rb) :
     ScrubAllOk (sig.contract (A.withTables sig (t :: ts)) pre post wa stack leak) W rb where
-  sp s hs := hk.sp s (pre_of_tables hs)
+  room s hs := hk.room s (pre_of_tables hs)
   post s u u' hs hq hm hx := hk.post s u u' (pre_of_tables hs) hq hm hx
   pub s₁ s₂ hp := hk.pub s₁ s₂ (pub_of_tables hp)
 

@@ -615,9 +615,10 @@ theorem keepsV_of_gatherSide {c : Prog isa} {bytes : Nat}
   simp only [scrubSide,Bool.and_eq_true] at side
   rw [Code.allInstrs_eq,List.all_eq_true]
   intro i hi
-  have hi := List.all_eq_true.mp ((Code.allInstrs_eq _ _).symm.trans side.1.2) i hi
-  simp only [sideI_eq,Bool.and_eq_true] at hi
-  exact keepsV_of_vkeeps hi.2 (by decide)
+  rcases (RecAll.of_recAll side.1.2).instrs i hi with hi | rfl | rfl | rfl
+  · simp only [sideI_eq,Bool.and_eq_true] at hi
+    exact keepsV_of_vkeeps hi.2 (by decide)
+  all_goals rfl
 
 end VG.Proof.AesGcm.AArch64.DirectGather
 

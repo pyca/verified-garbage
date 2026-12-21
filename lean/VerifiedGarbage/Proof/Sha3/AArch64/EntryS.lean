@@ -1005,21 +1005,44 @@ theorem Verified.dL_nil {c : Prog isa} {k : Contract isa} (h : Verified target c
     hct s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp, s, hs, fun _ h => absurd h List.not_mem_nil⟩
 
 open VG.AArch64.Scrub in
-theorem Via.allInstrs {p : Instr → Bool} (hl : ∀ off, p (.ldrSp .x16 off) = true) (hb : p (.blr .x16) = true)
-    {S : List String} {d : Nat} {c c' : Prog isa} (hv : Via S d c c') (h : c.allInstrs p = true) :
-    c'.allInstrs p = true := by
-  induction hv with
-  | refl => exact h
-  | seq _ _ iha ihb | ite _ _ iha ihb =>
-    simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
-    exact ⟨iha h.1, ihb h.2⟩
-  | loop _ ih | call _ ih => exact ih h
-  | frame _ _ ih =>
-    simp only [Code.allInstrs, Bool.and_eq_true] at h ⊢
-    exact ⟨⟨h.1.1, ih h.1.2⟩, h.2⟩
-  | byAddr _ =>
-    simp only [callS, Code.allInstrs, hl, hb, Bool.true_and, Bool.and_true]
-    exact h
+theorem Via.recAll {p : Instr → Bool} (hl : ∀ off, p (.ldrSp .x16 off) = true) (hb : p (.blr .x16) = true)
+    {S : List String} {d : Nat} {c c' : Prog isa} (hv : Via S d c c') (h : recAll p c = true) :
+    recAll p c' = true := by
+  revert d c'
+  fun_induction AArch64.recAll p c <;> intro d c' hv
+  case case1 => cases hv; exact h
+  case case2 iha ihb =>
+    simp only [Bool.and_eq_true] at h
+    cases hv with
+    | refl => simp only [AArch64.recAll, h, Bool.and_self]
+    | seq ha hb => simp only [AArch64.recAll, iha h.1 ha, ihb h.2 hb, Bool.and_self]
+  case case3 iha ihb =>
+    simp only [Bool.and_eq_true] at h
+    cases hv with
+    | refl => simp only [AArch64.recAll, h, Bool.and_self]
+    | ite ha hb => simp only [AArch64.recAll, iha h.1 ha, ihb h.2 hb, Bool.and_self]
+  case case4 ih =>
+    cases hv with
+    | refl => exact h
+    | loop hv => exact (ih h hv :)
+  case case5 ih =>
+    cases hv with
+    | refl => exact h
+    | call hv => exact (ih h hv :)
+    | byAddr => simp only [callS, AArch64.recAll, Code.allInstrs, hl, hb, h, Bool.and_self]
+  case case6 ih =>
+    cases hv with
+    | refl => exact h
+    | frame hv =>
+      cases hv with
+      | refl => exact h
+      | seq ha hv => cases ha; exact (ih h hv :)
+  case case7 ih =>
+    simp only [Bool.and_eq_true] at h
+    cases hv with
+    | refl => exact recAll_frame h.1.1 h.1.2 h.2
+    | frame hv => exact recAll_frame h.1.1 (ih h.1.2 hv) h.2
+  case case8 => cases hv; exact h
 
 open VG.AArch64.Scrub in
 /-- The functions the code calls by their addresses are those `S` lists. -/
@@ -1047,16 +1070,23 @@ theorem putAddrs_all {p : Instr → Bool} (ha : ∀ m, p (.adrSym .x16 m) = true
       Bool.and_self]
 
 open VG.AArch64.Scrub in
-/-- The entry does not touch `DIT`, if the code does not. -/
-theorem noDit_entryS {S : List String} {name : String} {c c' : Prog isa} (hvia : Via S 0 c c')
-    (hs : sideAll (fun i => !i.writesDit) c = true) :
-    (Impl.Sha3.AArch64.entryS S [] name c').allInstrs (fun i => !i.writesDit) = true := by
-  have h := hvia.allInstrs (p := fun i => !i.writesDit) (fun _ => rfl) rfl (allInstrs_of_sideAll hs)
-  rw [Code.allInstrs_eq] at h ⊢
-  simp only [Impl.Sha3.AArch64.entryS, enterS, leaveDS, saveRegs, restoreRegs, instrs, List.nil_append,
-    List.all_cons, List.all_append, List.all_nil, h,
+/-- The entry does not write `DIT`, if the code does not. -/
+theorem recAll_entryS {S : List String} {name : String} {c c' : Prog isa} (hvia : Via S 0 c c')
+    (hs : recAll (fun i => !i.writesDit) c = true) :
+    recAll (fun i => !i.writesDit) (Impl.Sha3.AArch64.entryS S [] name c') = true := by
+  have h := hvia.recAll (p := fun i => !i.writesDit) (fun _ => rfl) rfl hs
+  refine recAll_frame rfl ?_ rfl
+  simp only [recAll, h, Code.allInstrs_eq, enterS, leaveDS, restoreRegs, instrs, List.nil_append,
+    List.all_cons, List.all_append, List.all_nil,
     putAddrs_all (p := fun i => !i.writesDit) (fun _ => rfl) (fun _ => rfl) S 0]
   rfl
+
+open VG.AArch64.Scrub in
+/-- `recAll_entryS` of code the cleanup is for. -/
+theorem noDit_entryS {S : List String} {name : String} {c c' : Prog isa} (hvia : Via S 0 c c')
+    (hs : sideAll (fun i => !i.writesDit) c = true) :
+    recAll (fun i => !i.writesDit) (Impl.Sha3.AArch64.entryS S [] name c') = true :=
+  recAll_entryS hvia (recAll_of_sideAll hs)
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
 /-- **A function as emitted that calls the functions `S` lists by their
@@ -1080,12 +1110,12 @@ theorem verifiedScrubbedEntryS {S : List String} {name : String} {c c' : Prog is
     omega
   have ha := noDit_entryS (name := name) hvia hs
   exact ⟨Verified.scrubAllC hcl hv hW hrb hok,
-    noResidue_scrubAllC hcl hkp hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+    noResidue_scrubAllC hcl hkp hv hW hok.room hdc ha
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (hvia.inames
         (inames_of_noIcall (noIcall_of_sideAll hs)) m (by
           simpa only [Impl.Sha3.AArch64.entryS, inames, List.nil_append, List.append_nil] using hm))) hrb,
     (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (Code.all_of_allInstrs ha)⟩
+    fpSafe_scrubAllC ha hok.room hdc⟩
 
 open VG.AArch64.Scrub in
 /-- A function as emitted: the entry of the code of which `c` is the form that
@@ -1134,7 +1164,7 @@ theorem verifiedScrubbedEntryAll {sig : Sig} {pre : Curry (sig.words abi.ptrBits
     (by rw [hvia.depth]; exact hd) hpre hpost hpostR (sat_fnsA ⟨_, hsat'⟩) hleak
   simp only [List.length_nil, hF] at he
   exact verifiedScrubbedEntryS clearAll_wf (clearAll_keeps _) hvia he
-    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
+    ⟨hok.room, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
     (by rw [hF]; omega_using [hd]) hs hrb (fun s₁ s₂ hp m hm => (pub_fnsA hp).2 m hm)
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
@@ -1180,7 +1210,7 @@ theorem recordedEntryS {A : Abi isa} {sig : Sig} {K : Nat → Contract isa}
   have hm := frameDS_mod16 S.length 0
   refine framed_recordedF hB hA hl
     (verifiedScrubbedEntryS hcl hkp hvia hv hok hW hd hs hrb fun s₁ s₂ hp => hsy s₁ s₂ ?_)
-    (depth_scrubAllC ?_) (noRecords_of_noDit (noDit_scrubAllC (Code.all_of_allInstrs (noDit_entryS hvia hs))))
+    (depth_scrubAllC ?_) (recordsOk_of_recAll (recAll_scrubAllC (noDit_entryS hvia hs)))
     (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m ?_) hk hsat
   · obtain ⟨pre, post, wa, leak, hK, -⟩ := hl
     rw [hK] at hp
@@ -1231,7 +1261,7 @@ theorem recordedEntryAll {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem �
     (.withFns hA _) (.withFns (.withConsts .abi _) _) hloc
     (verifiedScrubbedEntryAll hF hF' hSW hv hvia hs hd hk hl hpre hpost hpostR hleak
       (hsat.imp fun s h => hA.preMono hk (by omega_using []) h) hok hW hrb)
-    (depth_scrubAllC ?_) (noRecords_of_noDit (noDit_scrubAllC (Code.all_of_allInstrs (noDit_entryS hvia hs))))
+    (depth_scrubAllC ?_) (recordsOk_of_recAll (recAll_scrubAllC (noDit_entryS hvia hs)))
     (fun s₁ s₂ hp m hm => hp.2 m ?_) hk (sat_fnsA hsat)
   · show 16 * (max 0 (max c'.aarch64Depth 0) + frameDS (f :: fs).length 0 / 16) ≤ W
     rw [hvia.depth, Nat.zero_max, Nat.max_zero]

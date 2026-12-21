@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Core
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Scrub
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
-import VerifiedGarbage.Proof.Sha512.PostOut
+import VerifiedGarbage.Proof.Pbkdf2.Md.AArch64.Hashes.Sha512
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Hmac.Generic.Common
 import VerifiedGarbage.Proof.Framework.Sig
@@ -25,7 +25,6 @@ meta import VerifiedGarbage.Spec.Ed25519.KeyPair
 meta import VerifiedGarbage.Impl.Ed25519.AArch64.KeyPair
 meta import VerifiedGarbage.Proof.Sha512.AArch64.OneShot
 meta import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
-meta import VerifiedGarbage.Proof.Sha512.PostOut
 meta import VerifiedGarbage.Proof.Framework.AArch64.Call
 meta import VerifiedGarbage.Proof.Hmac.Generic.Common
 meta import VerifiedGarbage.Proof.Framework.Sig
@@ -719,9 +718,9 @@ compression function, as it is emitted, scrubbed whole (`dgCode`), which writes 
 proof uses only the two callees' contracts.
 
 Addresses on the stack are offsets of `K s`, the lowest byte of the stack the
-contract gives it (`sp - 944` on entry): `x30` is saved at `K s + 928`, the
-allocation is at `K s + 896` (`out`, `expanded` and `scratch` in its first
-three words), and both calls enter with `sp = K s + 896`.
+contract gives it (`sp - 960` on entry): `x30` is saved at `K s + 944`, the
+allocation is at `K s + 912` (`out`, `expanded` and `scratch` in its first
+three words), and both calls enter with `sp = K s + 912`.
 -/
 
 @[expose] public section
@@ -733,21 +732,21 @@ open VG.Proof.Ed25519.AArch64 (TBL CombHeld)
 
 /-- The contract. -/
 abbrev spec : Contract isa :=
-  Spec.Ed25519.keyPairContract (AArch64.abi.withConsts combConsts) 944
+  Spec.Ed25519.keyPairContract (AArch64.abi.withConsts combConsts) 960
 
 /-- The lowest byte of the stack used. -/
-abbrev K (s : State) : Addr := s.sp - BitVec.ofNat 64 944
+abbrev K (s : State) : Addr := s.sp - BitVec.ofNat 64 960
 
 abbrev OUT (s : State) : Region := ⟨s.gpr .x0, 32⟩
 abbrev EXP (s : State) : Region := ⟨s.gpr .x1, 64⟩
 abbrev SEED (s : State) : Region := ⟨s.gpr .x2, 32⟩
 abbrev SCR (s : State) : Region := ⟨s.gpr .x3, 8192⟩
-abbrev STK (s : State) : Region := ⟨K s, 944⟩
+abbrev STK (s : State) : Region := ⟨K s, 960⟩
 abbrev TB (s : State) : Region := ⟨s.syms combSym, 8 * combWords.length⟩
 
 /-- The precondition, spelled out. -/
 structure Pre (s : State) : Prop where
-  sp : 944 ≤ s.sp.toNat
+  sp : 960 ≤ s.sp.toNat
   rd : s.rd = [SEED s, TB s]
   wr : s.wr = [OUT s, EXP s, SCR s]
   held : ∀ i < combWords.length,
@@ -808,21 +807,21 @@ theorem add_add (p : Addr) (a b : Nat) :
     p + BitVec.ofNat 64 a + BitVec.ofNat 64 b = p + BitVec.ofNat 64 (a + b) := by
   rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
 
-theorem sp_eq (s : State) : s.sp = K s + BitVec.ofNat 64 944 := by
+theorem sp_eq (s : State) : s.sp = K s + BitVec.ofNat 64 960 := by
   simp only [K, BitVec.sub_add_cancel]
 
-theorem sp16 (s : State) : s.sp - 16 = K s + BitVec.ofNat 64 928 := by
+theorem sp16 (s : State) : s.sp - 16 = K s + BitVec.ofNat 64 944 := by
   rw [sp_eq s]; exact off_sub _ (b := 16) (by decide) (by decide)
 
-theorem sp48 (s : State) : s.sp - 16 - BitVec.ofNat 64 32 = K s + BitVec.ofNat 64 896 := by
+theorem sp48 (s : State) : s.sp - 16 - BitVec.ofNat 64 32 = K s + BitVec.ofNat 64 912 := by
   rw [sp16 s]; exact off_sub _ (by decide) (by decide)
 
-theorem stk_sub (s : State) {d n : Nat} (h : d + n ≤ 944) : Region.Sub ⟨K s + BitVec.ofNat 64 d, n⟩ (STK s) :=
+theorem stk_sub (s : State) {d n : Nat} (h : d + n ≤ 960) : Region.Sub ⟨K s + BitVec.ofNat 64 d, n⟩ (STK s) :=
   Offset.sub_base _ h
 
-theorem K_toNat {s : State} (h : Pre s) {d : Nat} (hd : d ≤ 944) :
+theorem K_toNat {s : State} (h : Pre s) {d : Nat} (hd : d ≤ 960) :
     (K s + BitVec.ofNat 64 d).toNat = (K s).toNat + d := by
-  have hk : (K s).toNat + 944 = s.sp.toNat := by
+  have hk : (K s).toNat + 960 = s.sp.toNat := by
     have := h.sp
     simp only [K, BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_using [this]
@@ -834,15 +833,15 @@ namespace Pre
 
 variable {s : State}
 
-theorem kO (h : Pre s) {d n : Nat} (hd : d + n ≤ 944) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (OUT s) :=
+theorem kO (h : Pre s) {d n : Nat} (hd : d + n ≤ 960) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (OUT s) :=
   h.ko.sub_left (stk_sub s hd)
-theorem kE (h : Pre s) {d n : Nat} (hd : d + n ≤ 944) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (EXP s) :=
+theorem kE (h : Pre s) {d n : Nat} (hd : d + n ≤ 960) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (EXP s) :=
   h.ke.sub_left (stk_sub s hd)
-theorem kS (h : Pre s) {d n : Nat} (hd : d + n ≤ 944) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (SEED s) :=
+theorem kS (h : Pre s) {d n : Nat} (hd : d + n ≤ 960) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (SEED s) :=
   h.ks.sub_left (stk_sub s hd)
-theorem kC (h : Pre s) {d n : Nat} (hd : d + n ≤ 944) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (SCR s) :=
+theorem kC (h : Pre s) {d n : Nat} (hd : d + n ≤ 960) : Region.Disjoint ⟨K s + BitVec.ofNat 64 d, n⟩ (SCR s) :=
   h.kc.sub_left (stk_sub s hd)
-theorem kT (h : Pre s) {d n : Nat} (hd : d + n ≤ 944) : Region.Disjoint (TB s) ⟨K s + BitVec.ofNat 64 d, n⟩ :=
+theorem kT (h : Pre s) {d n : Nat} (hd : d + n ≤ 960) : Region.Disjoint (TB s) ⟨K s + BitVec.ofNat 64 d, n⟩ :=
   h.tK.sub_right (stk_sub s hd)
 
 end Pre
@@ -850,28 +849,28 @@ end Pre
 /-! ## Between the frame's allocation and its release -/
 
 /-- The allocation. -/
-abbrev AL (s : State) : Region := ⟨K s + BitVec.ofNat 64 896, 32⟩
+abbrev AL (s : State) : Region := ⟨K s + BitVec.ofNat 64 912, 32⟩
 /-- Where `x30` is saved. -/
-abbrev LR (s : State) : Region := ⟨K s + BitVec.ofNat 64 928, 16⟩
+abbrev LR (s : State) : Region := ⟨K s + BitVec.ofNat 64 944, 16⟩
 
 /-- What holds after the arguments are saved, for the entry state `s`. -/
 structure Ctx (s t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = AL s :: LR s :: s.wr
-  sp : t.sp = K s + BitVec.ofNat 64 896
+  sp : t.sp = K s + BitVec.ofNat 64 912
   cs : ∀ r ∈ preserved, r ≠ .x30 → t.gpr r = s.gpr r
   vs : ∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64
-  lr : t.mem.read (K s + BitVec.ofNat 64 928) 8 = s.gpr .x30
-  fOut : t.mem.read (K s + BitVec.ofNat 64 896) 8 = s.gpr .x0
-  fExp : t.mem.read (K s + BitVec.ofNat 64 904) 8 = s.gpr .x1
-  fScr : t.mem.read (K s + BitVec.ofNat 64 912) 8 = s.gpr .x3
+  lr : t.mem.read (K s + BitVec.ofNat 64 944) 8 = s.gpr .x30
+  fOut : t.mem.read (K s + BitVec.ofNat 64 912) 8 = s.gpr .x0
+  fExp : t.mem.read (K s + BitVec.ofNat 64 920) 8 = s.gpr .x1
+  fScr : t.mem.read (K s + BitVec.ofNat 64 928) 8 = s.gpr .x3
   sym : t.syms = s.syms
   frame : Frame [OUT s, EXP s, SCR s, STK s] s.mem t.mem
 
 /-- The state the body starts in. -/
 abbrev entered (s : State) : State := allocated 32 (pushed .x30 s)
 
-theorem entered_sp (s : State) : (entered s).sp = K s + BitVec.ofNat 64 896 := sp48 s
+theorem entered_sp (s : State) : (entered s).sp = K s + BitVec.ofNat 64 912 := sp48 s
 
 theorem entered_wr (s : State) : (entered s).wr = AL s :: LR s :: s.wr := by
   show (⟨s.sp - 16 - BitVec.ofNat 64 32, 32⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
@@ -900,13 +899,13 @@ theorem digestArgs_ok (s : State) :
     RegUpd.gpr_write_of_ne (h := (show ¬Reg.x0 = Reg.x1 by decide)),
     RegUpd.gpr_write_of_ne (h := (show ¬Reg.x2 = Reg.x1 by decide))]
   have e0 : (entered s).gpr = s.gpr := rfl
-  have em : (entered s).mem = s.mem.write (K s + BitVec.ofNat 64 928) 8 (s.gpr .x30) := by
+  have em : (entered s).mem = s.mem.write (K s + BitVec.ofNat 64 944) 8 (s.gpr .x30) := by
     show s.mem.write (s.sp - 16) 8 (s.gpr .x30) = _; rw [sp16]
   rw [e0, em, entered_sp, add_add, add_add]
-  have sep : ∀ {d e : Nat}, d + 8 ≤ e ∨ e + 8 ≤ d → d + 8 ≤ 944 → e + 8 ≤ 944 →
+  have sep : ∀ {d e : Nat}, d + 8 ≤ e ∨ e + 8 ≤ d → d + 8 ≤ 960 → e + 8 ≤ 960 →
       Mem.Sep (K s + BitVec.ofNat 64 d) 8 (K s + BitVec.ofNat 64 e) 8 :=
     fun h₁ h₂ h₃ => Offset.sep _ h₁ (by omega_using [h₂]) (by omega_using [h₃])
-  have kc : ∀ {d : Nat}, d + 8 ≤ 944 → (STK s).Contains (K s + BitVec.ofNat 64 d) 8 :=
+  have kc : ∀ {d : Nat}, d + 8 ≤ 960 → (STK s).Contains (K s + BitVec.ofNat 64 d) 8 :=
     fun hd => Offset.contains_base _ hd (by omega_using [hd])
   have hk : STK s ∈ [OUT s, EXP s, SCR s, STK s] := by simp
   refine ⟨⟨rfl, entered_wr s, rfl, fun r hr hr' => ?_, fun _ _ => rfl, ?_, ?_, ?_, ?_, rfl,
@@ -948,23 +947,23 @@ theorem Ctx.bytes {s t : State} (hc : Ctx s t) {p : Addr} {n : Nat}
   · exact h₄
 
 /-- What a call from the frame may change below `sp`, `16 d` bytes: within the stack used. -/
-theorem below_sub {s t : State} (hc : Ctx s t) {d : Nat} (hd : 16 * d ≤ 896) :
+theorem below_sub {s t : State} (hc : Ctx s t) {d : Nat} (hd : 16 * d ≤ 912) :
     Region.Sub (below t.sp (16 * d)) (STK s) := by
   rw [hc.sp]
-  show Region.Sub ⟨K s + BitVec.ofNat 64 896 - BitVec.ofNat 64 (16 * d), 16 * d⟩ _
+  show Region.Sub ⟨K s + BitVec.ofNat 64 912 - BitVec.ofNat 64 (16 * d), 16 * d⟩ _
   rw [off_sub _ hd (by decide)]
   exact stk_sub s (by omega_using [hd])
 
 /-- After a call from the frame that writes `wr` (within `out`, `expanded` and
 `scratch`) and the stack below `sp` the callee uses, `Ctx` holds again. -/
 theorem Ctx.call {s t t' : State} (h : Pre s) (hc : Ctx s t) {wr : List Region} {d : Nat}
-    (hd : 16 * d ≤ 896) (hsub : ∀ r ∈ wr, r = OUT s ∨ r = EXP s ∨ r = SCR s)
+    (hd : 16 * d ≤ 912) (hsub : ∀ r ∈ wr, r = OUT s ∨ r = EXP s ∨ r = SCR s)
     (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp = t.sp)
     (hf : Frame (wr ++ [below t.sp (16 * d)]) t.mem t'.mem)
     (hcs : ∀ r ∈ preserved, r ≠ .x30 → t'.gpr r = t.gpr r)
     (hvs : ∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
     (hsy : t'.syms = t.syms) : Ctx s t' := by
-  have keep : ∀ e, 896 ≤ e → e + 8 ≤ 944 →
+  have keep : ∀ e, 912 ≤ e → e + 8 ≤ 960 →
       t'.mem.read (K s + BitVec.ofNat 64 e) 8 = t.mem.read (K s + BitVec.ofNat 64 e) 8 := by
     intro e h₁ h₂
     refine hf.read (r := ⟨K s + BitVec.ofNat 64 e, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -974,14 +973,14 @@ theorem Ctx.call {s t t' : State} (h : Pre s) (hc : Ctx s t) {wr : List Region} 
       · exact h.kE (by omega_using [h₂])
       · exact h.kC (by omega_using [h₂])
     · rw [List.mem_singleton.mp hr, hc.sp]
-      have e' : K s + BitVec.ofNat 64 e = K s + BitVec.ofNat 64 896 + BitVec.ofNat 64 (e - 896) := by
+      have e' : K s + BitVec.ofNat 64 e = K s + BitVec.ofNat 64 912 + BitVec.ofNat 64 (e - 912) := by
         rw [add_add, Nat.add_sub_cancel' h₁]
       rw [e']
       exact Offset.disjoint_below _ (by omega_using [hd, h₂])
   refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp,
     fun r hr hr' => (hcs r hr hr').trans (hc.cs r hr hr'), fun r hr => (hvs r hr).trans (hc.vs r hr),
-    (keep 928 (by decide) (by decide)).trans hc.lr, (keep 896 (by decide) (by decide)).trans hc.fOut,
-    (keep 904 (by decide) (by decide)).trans hc.fExp, (keep 912 (by decide) (by decide)).trans hc.fScr,
+    (keep 944 (by decide) (by decide)).trans hc.lr, (keep 912 (by decide) (by decide)).trans hc.fOut,
+    (keep 920 (by decide) (by decide)).trans hc.fExp, (keep 928 (by decide) (by decide)).trans hc.fScr,
     hsy.trans hc.sym, hc.frame.trans (hf.sub fun r hr => ?_)⟩
   rcases List.mem_append.mp hr with hr | hr
   · rcases hsub r hr with rfl | rfl | rfl
@@ -1000,18 +999,14 @@ abbrev dgRaw : Prog isa :=
   Proof.Sha512.AArch64.oneShotWith (Impl.MdStream.AArch64.out64 8) Spec.Sha512.H0_512 v.suffix v.code
 
 /-- `vg_sha512_digest` as it is emitted (`Impl.Scrub.AArch64.scrubAll`): the
-digest, then the registers it may write cleared and its frame zeroed. -/
+digest, then the registers it may write cleared and its frame zeroed, with a
+frame record around it. -/
 abbrev dgCode : Prog isa :=
-  VG.Impl.Scrub.AArch64.scrubAll Proof.Sha512.AArch64.OneShot.stack 0
+  Impl.Frame.AArch64.framed <| VG.Impl.Scrub.AArch64.scrubAll Proof.Sha512.AArch64.OneShot.stack 0
     (VG.Impl.Scrub.AArch64.Clear.of (dgRaw v)) (dgRaw v)
 
 abbrev dgK : Contract isa :=
-  Spec.Sha512.digestContract AArch64.abi 64 Spec.Sha512.sha512 Proof.Sha512.AArch64.OneShot.stack
-
-/-- The digest's postcondition reads the memory on return only within its output. -/
-theorem dgOk : AArch64.Scrub.ScrubAllOk dgK Proof.Sha512.AArch64.OneShot.stack 0 :=
-  AArch64.Scrub.scrubAllOk_regs (sig := Spec.Sha512.digestSig 64) (by decide) (by decide) (Nat.le_refl _)
-    (Proof.Sha512.digestPost_out _ _ _ (by decide))
+  Spec.Sha512.digestContract AArch64.abi 64 Spec.Sha512.sha512 (Proof.Sha512.AArch64.OneShot.stack + 16)
 
 /-- The digest never writes PSTATE.DIT: its own code does not, and `v`'s
 compression function does not (`Compress.noDit`). -/
@@ -1022,18 +1017,12 @@ theorem dgRaw_noDit : (dgRaw v).all (fun i => !i.writesDit) = true := by
     Bool.and_true]
   decide
 
-/-- Nor does the scrubbing after it. -/
-theorem dg_noDit : (dgCode v).all (fun i => !i.writesDit) = true := by
-  exact Scrub.noDit_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) (dgRaw_noDit v)
-
-theorem dgRaw_verified : Verified AArch64.target (dgRaw v) dgK :=
-  (v.oneShot_verified (by decide) Proof.Sha512.AArch64.Stream.shape.toD v.oneShot512).of_implies
-    (Proof.Sha512.AArch64.OneShot.implies (by decide) fun m =>
-      List.take_of_length_le (Nat.le_of_eq (VG.Proof.Hmac.Generic.Common.finalHash_length _ m)))
+/-- Nor does the scrubbing after it, or the frame record around both. -/
+theorem dg_noDit : (dgCode v).all (fun i => !i.setsDit) = true :=
+  noSet_of_recAll (Scrub.recAll_scrubAll (c := dgRaw v) (Impl.Scrub.AArch64.Clear.of_wf _) (recAll_of_all (dgRaw_noDit v)))
 
 theorem dg_verified : Verified AArch64.target (dgCode v) dgK :=
-  AArch64.Scrub.Verified.scrubAll (VG.Impl.Scrub.AArch64.Clear.of_wf _) (dgRaw_verified v)
-    (by decide) (.inl rfl) dgOk
+  (Proof.Pbkdf2.Md.AArch64.Sha512.digest512_scrubbed v).verified
 
 theorem dgRaw_depth : (dgRaw v).aarch64Depth ≤ 56 := by
   have h0 := Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames v.noFrames
@@ -1046,9 +1035,13 @@ theorem dgRaw_depth : (dgRaw v).aarch64Depth ≤ 56 := by
     AArch64.Instr.frameUnits, Nat.zero_add]
   decide
 
-/-- The scrubbing's frame is the digest's: 56 units. -/
-theorem dg_depth : (dgCode v).aarch64Depth ≤ 56 := by
+/-- The scrubbing's frame is the digest's, 56 units, and the frame record is one more. -/
+theorem dg_depth : (dgCode v).aarch64Depth ≤ 57 := by
   have hl := dgRaw_depth v
+  suffices h : (VG.Impl.Scrub.AArch64.scrubAll Proof.Sha512.AArch64.OneShot.stack 0
+      (VG.Impl.Scrub.AArch64.Clear.of (dgRaw v)) (dgRaw v)).aarch64Depth ≤ 56 by
+    simp only [Impl.Frame.AArch64.framed, Code.aarch64Depth, AArch64.Instr.frameUnits, Nat.zero_max]
+    omega
   show Code.aarch64Depth (.seq (VG.Impl.Scrub.AArch64.withRet 0
     (.seq (dgRaw v) (.block (VG.Impl.Scrub.AArch64.clearsOf _))))
     (VG.Impl.Scrub.AArch64.scrubTailLoop 896)) ≤ 56
@@ -1065,9 +1058,10 @@ theorem dg_pre {s t : State} (h : Pre s) (hc : Ctx s t) (hx0 : t.gpr .x0 = s.gpr
     dgK.pre (t.callEntry.withRegions [SEED s] [EXP s]) := by
   sig_pre [Spec.Sha512.digestContract, Spec.Sha512.digestSig, Spec.Sha512.digestPost, AArch64.abi,
     AArch64.argRegs, stackBelow]
-  rw [hc.sp, hx0, hx1, hx2, BitVec.add_sub_cancel, show (BitVec.ofNat 64 32).toNat = 32 from rfl]
+  rw [show Proof.Sha512.AArch64.OneShot.stack + 15 + 1 = 912 from rfl, hc.sp, hx0, hx1, hx2, BitVec.add_sub_cancel,
+    show (BitVec.ofNat 64 32).toNat = 32 from rfl]
   have k0 : ∀ {n}, (⟨K s, n⟩ : Region) = ⟨K s + BitVec.ofNat 64 0, n⟩ := by simp
-  refine ⟨by rw [K_toNat h (by decide)]; show 896 ≤ _; omega_using [], rfl, rfl, h.es.symm, ?_, ?_, h.ns, h.ne⟩
+  refine ⟨by rw [K_toNat h (by decide)]; show 912 ≤ _; omega_using [], rfl, rfl, h.es.symm, ?_, ?_, h.ns, h.ne⟩
   · rw [k0]; exact h.kS (by decide)
   · rw [k0]; exact h.kE (by decide)
 
@@ -1126,7 +1120,7 @@ theorem pkArgs_ok {s t : State} (hc : Ctx s t) :
     RegUpd.wr_write, RegUpd.gpr_write_self, RegUpd.gpr_write_of_ne (h := (show ¬Reg.x0 = Reg.x1 by decide)),
     RegUpd.gpr_write_of_ne (h := (show ¬Reg.x0 = Reg.x2 by decide)),
     RegUpd.gpr_write_of_ne (h := (show ¬Reg.x1 = Reg.x2 by decide))]
-  have e0 : t.sp = K s + BitVec.ofNat 64 896 := hc.sp
+  have e0 : t.sp = K s + BitVec.ofNat 64 912 := hc.sp
   rw [e0, add_add, add_add]
   exact ⟨((hc.write (by decide) _).write (by decide) _).write (by decide) _, trivial, hc.fOut, hc.fExp,
     hc.fScr⟩
@@ -1231,7 +1225,7 @@ theorem keyPair_ok {s : State} (hs : spec.pre s) {dn pn : String} :
     (WP.mono (body_ok v h) fun u ⟨hu, hE, hO⟩ m uu f => ⟨?_, ?_⟩)
   · show 32 ≤ (s.sp - 16).toNat
     rw [sp16, K_toNat h (by decide)]; omega_using []
-  · have hsp' : (freed 32 u).sp = K s + BitVec.ofNat 64 928 := by
+  · have hsp' : (freed 32 u).sp = K s + BitVec.ofNat 64 944 := by
       show u.sp + BitVec.ofNat 64 32 = _; rw [hu.sp, add_add]
     refine ⟨fun r hr => ?_, ?_, fun r hr => hu.vs r hr⟩
     · by_cases h30 : r = .x30
@@ -1244,10 +1238,10 @@ theorem keyPair_ok {s : State} (hs : spec.pre s) {dn pn : String} :
       rw [hsp', sp_eq s]; exact add_add _ _ _
   · sig_post [Spec.Ed25519.keyPairContract, Spec.Ed25519.keyPairSig, Spec.Ed25519.scratchWords,
       AArch64.abi, AArch64.argRegs, combConsts_eq, Abi.withConsts]
-    have hb : VG.AArch64.below s.sp 48 = ⟨K s + BitVec.ofNat 64 896, 48⟩ := by
+    have hb : VG.AArch64.below s.sp 48 = ⟨K s + BitVec.ofNat 64 912, 48⟩ := by
       show (⟨s.sp - BitVec.ofNat 64 48, 48⟩ : Region) = _
       rw [sp_eq s, off_sub _ (by decide) (by decide)]
-    have hl : ∀ {R : Region} {n : Nat}, Region.Disjoint ⟨K s + BitVec.ofNat 64 896, 48⟩ R → R.len = n →
+    have hl : ∀ {R : Region} {n : Nat}, Region.Disjoint ⟨K s + BitVec.ofNat 64 912, 48⟩ R → R.len = n →
         Spec.Ed25519.bytesAt m R.base n = Spec.Ed25519.bytesAt u.mem R.base n := by
       intro R n hd hn
       subst hn
@@ -1324,7 +1318,8 @@ theorem body_ct {dn pn : String} :
     obtain ⟨-, rfl⟩ := Exec.det e₂ x₂
     exact ⟨ht, s₁, s₂, h₁, h₂, hp', y₁.1, y₂.1, y₁.2, y₂.2, hm'⟩
   have b₂ : RelCT isa (Rel Φ₁) (.call dn (dgCode v)) (Rel Φ₂) := by
-    refine rel_wp (DitDet.of_noWrite (dg_noDit v)) (RelCT.callEx (dg_verified v).1 (dg_verified v).2.1 fun a b hr => ?_)
+    refine rel_wp (fun _ _ _ _ _ e₁ e₂ hd => by
+      rw [Exec.dit_of_noSet (c := .call _ (dgCode v)) (dg_noDit v) e₁, Exec.dit_of_noSet (c := .call _ (dgCode v)) (dg_noDit v) e₂, hd]) (RelCT.callEx (dg_verified v).1 (dg_verified v).2.1 fun a b hr => ?_)
       fun s _ h hc ⟨hx0, hx1, hx2⟩ => digest_ok v h hc hx0 hx1 hx2
     obtain ⟨s₁, s₂, h₁, h₂, hp, c₁, c₂, ⟨d₁, i₁, x₁⟩, ⟨d₂, i₂, x₂⟩, hm⟩ := hr
     refine ⟨_, _, _, _, dg_pre h₁ c₁ d₁ i₁ x₁, dg_pre h₂ c₂ d₂ i₂ x₂, ?_, (dg_cov h₁ c₁).1, (dg_cov h₁ c₁).2,
@@ -1411,7 +1406,7 @@ theorem keyPair_side {p : Instr → Bool} (dn pn : String) {dg pk : Prog isa}
 constant time and returns without secret residue. -/
 theorem keyPair_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.Ed25519.AArch64.KeyPair.Fn.keyPair v.suffix v.code)
-      (Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) (944 + 16 * 2 + 16)) 0 :=
+      (Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) (960 + 16 * 2 + 16)) 0 :=
   AArch64.recordedOfC (K := fun n => Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) n)
     (c := VG.Impl.Ed25519.AArch64.KeyPair.keyPair _ (dgCode v) _ _) (.withConsts .abi _) (.withConsts .abi _)
     (Proof.Ed25519.keyPair_local _) (verified v) Proof.Ed25519.AArch64.Scrub.keyPairOk (by decide)

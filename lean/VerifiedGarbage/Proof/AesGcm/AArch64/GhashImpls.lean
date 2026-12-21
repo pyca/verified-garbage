@@ -2252,7 +2252,12 @@ theorem generalSize {c : Calls} (h : CallsOk c) :
 
 private theorem generalScrub {wn : Nat} (h : wn ≤ 2560) :
     ScrubAllOk (gatherAArch64 .plain) (wn+32) 0 := by
-  refine ⟨fun s hs => by have := (Gather.lay hs.1).w₁; omega,?_,fun _ _ hp => hp.2.2.2.2.2.2.2.2.1⟩
+  refine ⟨fun s hs => .mono (n := 2592) (.of_disjoint (Gather.lay hs.1).w₁ fun r hr => ?_) (by omega),?_,fun _ _ hp => hp.2.2.2.2.2.2.2.2.1⟩
+  · have l := Gather.lay hs.1
+    rw [l.pre.2.1] at hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    exacts [l.bd, l.bt]
   intro s t u hs post mem _
   have l := Gather.lay hs.1
   have f : Frame [genStack s wn] t.mem u.mem := fun a ha => mem a fun bad =>
@@ -2272,10 +2277,10 @@ theorem wrapGeneral {c : Calls} (h : CallsOk c) (raw : Verified target (framed c
   have hk := generalScrub sizes.2.1
   obtain ⟨wf,kp,dit,rb⟩ := keeps_of_side side
   refine ⟨Verified.scrubAllOfV raw hk side,?_, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll wf dit⟩
+    fpSafe_scrubAll wf dit hk.room (depth_of_side side)⟩
   have pos : 0 < c.pwWn+32 := by omega
   simp only [scrubSide,Nat.ne_of_gt pos,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at side
-  refine noResidue_scrubAll wf kp raw ⟨pos,by omega,by omega⟩ hk.sp side.1.1.1.1.1.2 dit ?_ rb
+  refine noResidue_scrubAll wf kp raw ⟨pos,by omega,by omega⟩ hk.room side.1.1.1.1.1.2 dit ?_ rb
   intro a b _ n hn
   have bad := of_decide_eq_true (List.all_eq_true.mp side.1.1.1.1.2 n hn)
   exact False.elim (List.not_mem_nil bad)
@@ -2649,7 +2654,7 @@ theorem viaS_scrubbed {sig : Sig} {post : sig.Post AArch64.abi.ptrBits} {c : Cal
     (sat_fnsA (by rw [h32]; simpa only [Nat.add_assoc] using hsat₁))
   rw [h32, Nat.add_assoc] at he
   exact framedEntryS (.withFns .abi _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hvia he
-    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
+    ⟨hok.room, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
     (by rw [show Impl.Sha3.AArch64.frameDS [c.callees.gh.name, c.callees.ctr.name].length 0 = 32 from h32]
         have := hs.2; omega) hside hrb
     (fun s₁ s₂ hp => hp.2) hk hsat

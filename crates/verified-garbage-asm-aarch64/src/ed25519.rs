@@ -20,7 +20,7 @@ pub const VG_ED25519_KEY_PAIR_SHA512_FEATURES: verified_garbage_cpu::Features = 
 /// * The 64 bytes written to `expanded` are secret: the caller must destroy them after use.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out`, `expanded` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `expanded`, `seed` and `scratch` may overlap the 992 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `expanded`, `seed` and `scratch` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_key_pair_sha512(out: *mut [u8; 32], expanded: *mut [u8; 64], seed: *const [u8; 32], scratch: *mut [u64; 1024]) {
@@ -32,11 +32,11 @@ bl {vg_sha512_digest_sha512}
 bl {vg_ed25519_public_key_expanded}
 .inst 0x910083ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10ec3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ca
+.inst 0x9100013e,0xd2800000,0xd10f03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ec3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910f03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_digest_sha512 = sym super::sha512::vg_sha512_digest_sha512,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,
@@ -58,7 +58,7 @@ cbnz x10, 20b
 /// * The 64 bytes written to `expanded` are secret: the caller must destroy them after use.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out`, `expanded` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `expanded`, `seed` and `scratch` may overlap the 992 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `expanded`, `seed` and `scratch` may overlap the 1008 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_key_pair(out: *mut [u8; 32], expanded: *mut [u8; 64], seed: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
@@ -69,11 +69,11 @@ bl {vg_sha512_digest}
 bl {vg_ed25519_public_key_expanded}
 .inst 0x910083ff,0xf84107fe,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0xd2800000,0xd10ec3ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ca
+.inst 0x9100013e,0xd2800000,0xd10f03ff,0xf94003ff,0x6f00e41f,0x910003e9,0xd28001ea
 20:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 20b
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x910ec3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x910f03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_digest = sym super::sha512::vg_sha512_digest,
         vg_ed25519_public_key_expanded = sym super::ed25519::vg_ed25519_public_key_expanded::vg_ed25519_public_key_expanded,

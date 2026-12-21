@@ -219,7 +219,7 @@ theorem fnsOk {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem 
     {wa : Bool} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {st W rb : Nat} {n : String} {L : List String}
     (h : ScrubAllOk (sig.contract A pre post wa st leak) W rb) :
     ScrubAllOk (sig.contract (A.withFns (n :: L)) pre post wa st leak) W rb :=
-  ⟨h.sp, h.post, fun _ _ hp => h.pub _ _ (Proof.Sha3.AArch64.pub_fnsA hp).1⟩
+  ⟨h.room, h.post, fun _ _ hp => h.pub _ _ (Proof.Sha3.AArch64.pub_fnsA hp).1⟩
 
 open VG.Proof.MlKem.AArch64.FixedHash (hole fixedHash prfW)
 open VG.Proof.MlKem.AArch64.FixedHash.Inst (parts)

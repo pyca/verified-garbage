@@ -178,17 +178,18 @@ pub const VG_SHA384_DIGEST_SHA512_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 48 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_digest_sha512(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd293db09,0xf2b820a9,0xf2d3aba9,0xf2f97769,0xd29aa0ea
-.inst 0xf2a6cf8a,0xf2c5254a,0xf2ec534a,0xa9002809,0xd29ba2e9,0xf2a60e09,0xf2c02b49,0xf2f22b29
-.inst 0xd28b272a,0xf2bee1ca,0xf2dd9b0a,0xf2e2a5ea,0xa9012809,0xd2816629,0xf2bff809,0xf2c4cce9
-.inst 0xf2ece669,0xd282a22a,0xf2ad0b0a,0xf2c950ea,0xf2f1d68a,0xa9022809,0xd291f4e9,0xf2ac9f29
-.inst 0xf2c5c1a9,0xf2fb6189,0xd289f48a,0xf2b7df4a,0xf2c903aa,0xf2e8f6aa,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd293db09,0xf2b820a9,0xf2d3aba9
+.inst 0xf2f97769,0xd29aa0ea,0xf2a6cf8a,0xf2c5254a,0xf2ec534a,0xa9002809,0xd29ba2e9,0xf2a60e09
+.inst 0xf2c02b49,0xf2f22b29,0xd28b272a,0xf2bee1ca,0xf2dd9b0a,0xf2e2a5ea,0xa9012809,0xd2816629
+.inst 0xf2bff809,0xf2c4cce9,0xf2ece669,0xd282a22a,0xf2ad0b0a,0xf2c950ea,0xf2f1d68a,0xa9022809
+.inst 0xd291f4e9,0xf2ac9f29,0xf2c5c1a9,0xf2fb6189,0xd289f48a,0xf2b7df4a,0xf2c903aa,0xf2e8f6aa
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress_sha512}
@@ -242,7 +243,7 @@ bl {vg_sha512_compress_sha512}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
     )
@@ -323,16 +324,17 @@ cbnz x10, 29b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 48 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_digest(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd293db09,0xf2b820a9,0xf2d3aba9,0xf2f97769,0xd29aa0ea
-.inst 0xf2a6cf8a,0xf2c5254a,0xf2ec534a,0xa9002809,0xd29ba2e9,0xf2a60e09,0xf2c02b49,0xf2f22b29
-.inst 0xd28b272a,0xf2bee1ca,0xf2dd9b0a,0xf2e2a5ea,0xa9012809,0xd2816629,0xf2bff809,0xf2c4cce9
-.inst 0xf2ece669,0xd282a22a,0xf2ad0b0a,0xf2c950ea,0xf2f1d68a,0xa9022809,0xd291f4e9,0xf2ac9f29
-.inst 0xf2c5c1a9,0xf2fb6189,0xd289f48a,0xf2b7df4a,0xf2c903aa,0xf2e8f6aa,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd293db09,0xf2b820a9,0xf2d3aba9
+.inst 0xf2f97769,0xd29aa0ea,0xf2a6cf8a,0xf2c5254a,0xf2ec534a,0xa9002809,0xd29ba2e9,0xf2a60e09
+.inst 0xf2c02b49,0xf2f22b29,0xd28b272a,0xf2bee1ca,0xf2dd9b0a,0xf2e2a5ea,0xa9012809,0xd2816629
+.inst 0xf2bff809,0xf2c4cce9,0xf2ece669,0xd282a22a,0xf2ad0b0a,0xf2c950ea,0xf2f1d68a,0xa9022809
+.inst 0xd291f4e9,0xf2ac9f29,0xf2c5c1a9,0xf2fb6189,0xd289f48a,0xf2b7df4a,0xf2c903aa,0xf2e8f6aa
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress}
@@ -385,7 +387,7 @@ bl {vg_sha512_compress}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -588,17 +590,18 @@ pub const VG_SHA512_DIGEST_SHA512_FEATURES: verified_garbage_cpu::Features = ver
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_digest_sha512(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd2992109,0xf2be7789,0xf2dccce9,0xf2ed4129,0xd294e76a
-.inst 0xf2b0994a,0xf2d5d0aa,0xf2f76cea,0xa9002809,0xd29f0569,0xf2bfd289,0xf2de6e49,0xf2e78dc9
-.inst 0xd286de2a,0xf2abe3aa,0xf2dea74a,0xf2f4a9ea,0xa9012809,0xd2905a29,0xf2b5bcc9,0xf2ca4fe9
-.inst 0xf2ea21c9,0xd28d83ea,0xf2a567ca,0xf2cd118a,0xf2f360aa,0xa9022809,0xd297ad69,0xf2bf6829
-.inst 0xf2db3569,0xf2e3f069,0xd2842f2a,0xf2a26fca,0xf2d9a32a,0xf2eb7c0a,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd2992109,0xf2be7789,0xf2dccce9
+.inst 0xf2ed4129,0xd294e76a,0xf2b0994a,0xf2d5d0aa,0xf2f76cea,0xa9002809,0xd29f0569,0xf2bfd289
+.inst 0xf2de6e49,0xf2e78dc9,0xd286de2a,0xf2abe3aa,0xf2dea74a,0xf2f4a9ea,0xa9012809,0xd2905a29
+.inst 0xf2b5bcc9,0xf2ca4fe9,0xf2ea21c9,0xd28d83ea,0xf2a567ca,0xf2cd118a,0xf2f360aa,0xa9022809
+.inst 0xd297ad69,0xf2bf6829,0xf2db3569,0xf2e3f069,0xd2842f2a,0xf2a26fca,0xf2d9a32a,0xf2eb7c0a
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress_sha512}
@@ -653,7 +656,7 @@ bl {vg_sha512_compress_sha512}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
     )
@@ -841,16 +844,17 @@ cbnz x10, 29b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_digest(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd2992109,0xf2be7789,0xf2dccce9,0xf2ed4129,0xd294e76a
-.inst 0xf2b0994a,0xf2d5d0aa,0xf2f76cea,0xa9002809,0xd29f0569,0xf2bfd289,0xf2de6e49,0xf2e78dc9
-.inst 0xd286de2a,0xf2abe3aa,0xf2dea74a,0xf2f4a9ea,0xa9012809,0xd2905a29,0xf2b5bcc9,0xf2ca4fe9
-.inst 0xf2ea21c9,0xd28d83ea,0xf2a567ca,0xf2cd118a,0xf2f360aa,0xa9022809,0xd297ad69,0xf2bf6829
-.inst 0xf2db3569,0xf2e3f069,0xd2842f2a,0xf2a26fca,0xf2d9a32a,0xf2eb7c0a,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd2992109,0xf2be7789,0xf2dccce9
+.inst 0xf2ed4129,0xd294e76a,0xf2b0994a,0xf2d5d0aa,0xf2f76cea,0xa9002809,0xd29f0569,0xf2bfd289
+.inst 0xf2de6e49,0xf2e78dc9,0xd286de2a,0xf2abe3aa,0xf2dea74a,0xf2f4a9ea,0xa9012809,0xd2905a29
+.inst 0xf2b5bcc9,0xf2ca4fe9,0xf2ea21c9,0xd28d83ea,0xf2a567ca,0xf2cd118a,0xf2f360aa,0xa9022809
+.inst 0xd297ad69,0xf2bf6829,0xf2db3569,0xf2e3f069,0xd2842f2a,0xf2a26fca,0xf2d9a32a,0xf2eb7c0a
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress}
@@ -904,7 +908,7 @@ bl {vg_sha512_compress}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -992,17 +996,18 @@ pub const VG_SHA512_224_DIGEST_SHA512_FEATURES: verified_garbage_cpu::Features =
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest_sha512(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd289b449,0xf2a32a89,0xf2c6f909,0xf2f187a9,0xd29a9aca
-.inst 0xf2b13b8a,0xf2d32cca,0xf2ee7c2a,0xa9002809,0xd2939049,0xf2a65fe9,0xf2d6f5c9,0xf2e3bf49
-.inst 0xd293f9ea,0xf2ab05ea,0xf2daa28a,0xf2ecf3aa,0xa9012809,0xd289b509,0xf2af7a89,0xf2c56d29
-.inst 0xf2e1eda9,0xd291284a,0xf2a0988a,0xf2cdee6a,0xf2eefc6a,0xa9022809,0xd286d909,0xf2ad43a9
-.inst 0xf2d0b509,0xf2e7f3a9,0xd292542a,0xf2b23aca,0xf2dcd5aa,0xf2e2224a,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd289b449,0xf2a32a89,0xf2c6f909
+.inst 0xf2f187a9,0xd29a9aca,0xf2b13b8a,0xf2d32cca,0xf2ee7c2a,0xa9002809,0xd2939049,0xf2a65fe9
+.inst 0xf2d6f5c9,0xf2e3bf49,0xd293f9ea,0xf2ab05ea,0xf2daa28a,0xf2ecf3aa,0xa9012809,0xd289b509
+.inst 0xf2af7a89,0xf2c56d29,0xf2e1eda9,0xd291284a,0xf2a0988a,0xf2cdee6a,0xf2eefc6a,0xa9022809
+.inst 0xd286d909,0xf2ad43a9,0xf2d0b509,0xf2e7f3a9,0xd292542a,0xf2b23aca,0xf2dcd5aa,0xf2e2224a
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress_sha512}
@@ -1055,7 +1060,7 @@ bl {vg_sha512_compress_sha512}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
     )
@@ -1135,16 +1140,17 @@ cbnz x10, 29b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd289b449,0xf2a32a89,0xf2c6f909,0xf2f187a9,0xd29a9aca
-.inst 0xf2b13b8a,0xf2d32cca,0xf2ee7c2a,0xa9002809,0xd2939049,0xf2a65fe9,0xf2d6f5c9,0xf2e3bf49
-.inst 0xd293f9ea,0xf2ab05ea,0xf2daa28a,0xf2ecf3aa,0xa9012809,0xd289b509,0xf2af7a89,0xf2c56d29
-.inst 0xf2e1eda9,0xd291284a,0xf2a0988a,0xf2cdee6a,0xf2eefc6a,0xa9022809,0xd286d909,0xf2ad43a9
-.inst 0xf2d0b509,0xf2e7f3a9,0xd292542a,0xf2b23aca,0xf2dcd5aa,0xf2e2224a,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd289b449,0xf2a32a89,0xf2c6f909
+.inst 0xf2f187a9,0xd29a9aca,0xf2b13b8a,0xf2d32cca,0xf2ee7c2a,0xa9002809,0xd2939049,0xf2a65fe9
+.inst 0xf2d6f5c9,0xf2e3bf49,0xd293f9ea,0xf2ab05ea,0xf2daa28a,0xf2ecf3aa,0xa9012809,0xd289b509
+.inst 0xf2af7a89,0xf2c56d29,0xf2e1eda9,0xd291284a,0xf2a0988a,0xf2cdee6a,0xf2eefc6a,0xa9022809
+.inst 0xd286d909,0xf2ad43a9,0xf2d0b509,0xf2e7f3a9,0xd292542a,0xf2b23aca,0xf2dcd5aa,0xf2e2224a
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress}
@@ -1196,7 +1202,7 @@ bl {vg_sha512_compress}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -1284,17 +1290,18 @@ pub const VG_SHA512_256_DIGEST_SHA512_FEATURES: verified_garbage_cpu::Features =
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest_sha512(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd29ee589,0xf2bf8569,0xf2c43289,0xf2e44629,0xd28c984a
-.inst 0xf2b9098a,0xf2cbf46a,0xf2f3eaaa,0xa9002809,0xd2962a29,0xf2adea69,0xf2d70d69,0xf2e47269
-.inst 0xd29d57aa,0xf2ab280a,0xf2cee32a,0xf2f2c70a,0xa9012809,0xd29ffc69,0xf2b511c9,0xf2c7dc49
-.inst 0xf2f2c509,0xd287324a,0xf2aa70ca,0xf2c3c4aa,0xf2f7cbca,0xa9022809,0xd2971549,0xf2a590a9
-.inst 0xf2d33f89,0xf2e56029,0xd285944a,0xf2b038aa,0xf2c5bb8a,0xf2e1d6ea,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd29ee589,0xf2bf8569,0xf2c43289
+.inst 0xf2e44629,0xd28c984a,0xf2b9098a,0xf2cbf46a,0xf2f3eaaa,0xa9002809,0xd2962a29,0xf2adea69
+.inst 0xf2d70d69,0xf2e47269,0xd29d57aa,0xf2ab280a,0xf2cee32a,0xf2f2c70a,0xa9012809,0xd29ffc69
+.inst 0xf2b511c9,0xf2c7dc49,0xf2f2c509,0xd287324a,0xf2aa70ca,0xf2c3c4aa,0xf2f7cbca,0xa9022809
+.inst 0xd2971549,0xf2a590a9,0xf2d33f89,0xf2e56029,0xd285944a,0xf2b038aa,0xf2c5bb8a,0xf2e1d6ea
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress_sha512}
@@ -1347,7 +1354,7 @@ bl {vg_sha512_compress_sha512}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress_sha512 = sym super::sha512::vg_sha512_compress_sha512::vg_sha512_compress_sha512,
     )
@@ -1427,16 +1434,17 @@ cbnz x10, 29b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 896 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 912 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r".inst 0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a,0xa903795c,0x91000039
-.inst 0x9100005a,0x9100001b,0x910003e0,0xd29ee589,0xf2bf8569,0xf2c43289,0xf2e44629,0xd28c984a
-.inst 0xf2b9098a,0xf2cbf46a,0xf2f3eaaa,0xa9002809,0xd2962a29,0xf2adea69,0xf2d70d69,0xf2e47269
-.inst 0xd29d57aa,0xf2ab280a,0xf2cee32a,0xf2f2c70a,0xa9012809,0xd29ffc69,0xf2b511c9,0xf2c7dc49
-.inst 0xf2f2c509,0xd287324a,0xf2aa70ca,0xf2c3c4aa,0xf2f7cbca,0xa9022809,0xd2971549,0xf2a590a9
-.inst 0xf2d33f89,0xf2e56029,0xd285944a,0xf2b038aa,0xf2c5bb8a,0xf2e1d6ea,0xa9032809,0xd347ff3c
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10e03ff,0xf94003ff,0x910d03ea,0xa9005553,0xa9016556,0xa9026d5a
+.inst 0xa903795c,0x91000039,0x9100005a,0x9100001b,0x910003e0,0xd29ee589,0xf2bf8569,0xf2c43289
+.inst 0xf2e44629,0xd28c984a,0xf2b9098a,0xf2cbf46a,0xf2f3eaaa,0xa9002809,0xd2962a29,0xf2adea69
+.inst 0xf2d70d69,0xf2e47269,0xd29d57aa,0xf2ab280a,0xf2cee32a,0xf2f2c70a,0xa9012809,0xd29ffc69
+.inst 0xf2b511c9,0xf2c7dc49,0xf2f2c509,0xd287324a,0xf2aa70ca,0xf2c3c4aa,0xf2f7cbca,0xa9022809
+.inst 0xd2971549,0xf2a590a9,0xf2d33f89,0xf2e56029,0xd285944a,0xf2b038aa,0xf2c5bb8a,0xf2e1d6ea
+.inst 0xa9032809,0xd347ff3c
 cbz x28, 20f
 .inst 0x910003e0,0x91000361,0x91000382,0x910303e3
 bl {vg_sha512_compress}
@@ -1488,7 +1496,7 @@ bl {vg_sha512_compress}
 29:
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
 cbnz x10, 29b
-.inst 0x910e03ff,0xd65f03c0
+.inst 0x910e03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )

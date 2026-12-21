@@ -138,25 +138,23 @@ open VG.Impl.Scrub.AArch64
 the fillings'. -/
 theorem sideAll_fill2 {p : Instr → Bool} {a b e : Prog isa} (ha : sideAll p a = true)
     (hb : sideAll p b = true) (he : sideAll p e = true) : sideAll p (Code.fill2 a b e) = true := by
-  induction e with
-  | block is => exact he
-  | seq x y ihx ihy =>
-    simp only [Code.fill2, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨ihx he.1, ihy he.2⟩
-  | ite cd t e iht ihe =>
-    simp only [Code.fill2, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨iht he.1, ihe he.2⟩
-  | loop x cd ih => simp only [Code.fill2, sideAll] at he ⊢; exact ih he
-  | call m body ih =>
+  fun_induction sideAll p e with
+  | case1 is => exact he
+  | case2 x y ihx ihy | case3 _ x y ihx ihy =>
+    rw [Bool.and_eq_true] at he
+    simp only [Code.fill2, sideAll, ihx he.1, ihy he.2, Bool.and_self]
+  | case4 x cd ih => simp only [Code.fill2, sideAll]; exact ih he
+  | case5 m body ih =>
     unfold Code.fill2
     split
     · exact ha
     · exact hb
-    · simp only [sideAll] at he ⊢; exact ih he
-  | frame i x j ih =>
-    simp only [Code.fill2, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨⟨he.1.1, ih he.1.2⟩, he.2⟩
-  | icall i m x y => simp only [sideAll, Bool.false_eq_true] at he
+    · simp only [sideAll]; exact ih he
+  | case6 _ ih => exact ih he
+  | case7 _ _ _ _ ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at he
+    exact sideAll_frame he.1.1 (ih he.1.2) he.2
+  | case8 => cases he
 
 /-- What `verifiedScrubbedOf` needs of code `c` that is the closed code `e`
 with its two kinds of holes filled by `a` and `b`: from `sideAll` and the
@@ -173,26 +171,24 @@ theorem side_depth_of_fill2 {c e a b : Prog isa} {da db d : Nat} (hc : c = Code.
 filling's. -/
 theorem sideAll_fillCalls {p : Instr → Bool} {n : String} {b e : Prog isa} (hb : sideAll p b = true)
     (he : sideAll p e = true) : sideAll p (Code.fillCalls n b e) = true := by
-  induction e with
-  | block is => exact he
-  | seq x y ihx ihy =>
-    simp only [Code.fillCalls, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨ihx he.1, ihy he.2⟩
-  | ite cd t e iht ihe =>
-    simp only [Code.fillCalls, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨iht he.1, ihe he.2⟩
-  | loop x cd ih => simp only [Code.fillCalls, sideAll] at he ⊢; exact ih he
-  | call m body ih =>
+  fun_induction sideAll p e with
+  | case1 is => exact he
+  | case2 x y ihx ihy | case3 _ x y ihx ihy =>
+    rw [Bool.and_eq_true] at he
+    simp only [Code.fillCalls, sideAll, ihx he.1, ihy he.2, Bool.and_self]
+  | case4 x cd ih => simp only [Code.fillCalls, sideAll]; exact ih he
+  | case5 m body ih =>
     cases body with
     | block is =>
       cases is with
       | nil => exact hb
       | cons i is => exact he
-    | _ => simp only [Code.fillCalls, sideAll] at he ⊢; exact ih he
-  | frame i x j ih =>
-    simp only [Code.fillCalls, sideAll, Bool.and_eq_true] at he ⊢
-    exact ⟨⟨he.1.1, ih he.1.2⟩, he.2⟩
-  | icall i m x y => simp only [sideAll, Bool.false_eq_true] at he
+    | _ => exact ih he
+  | case6 _ ih => exact ih he
+  | case7 _ _ _ _ ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at he
+    exact sideAll_frame he.1.1 (ih he.1.2) he.2
+  | case8 => cases he
 
 /-- No instruction of an implementation that proves `calleeSide` writes
 PSTATE.DIT, and it calls nothing indirectly. -/
@@ -230,10 +226,10 @@ theorem verifiedScrubbedClearAll {c : Prog isa} {k : Contract isa} {W rb : Nat} 
     (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     VerifiedScrubbed target (scrubAll W rb Clear.all c) k rb :=
   ⟨Verified.scrubAll clearAll_wf hv hW hrb hok,
-    noResidue_scrubAll clearAll_wf (clearAll_keeps _) hv hW hok.sp hd
-      (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
+    noResidue_scrubAll clearAll_wf (clearAll_keeps _) hv hW hok.room hd
+      (recAll_of_sideAll hs)
       (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (clearAll_wf) (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
+    fpSafe_scrubAll (clearAll_wf) (recAll_of_sideAll hs) hok.room hd⟩
 
 /-- `verifiedScrubbedClearAll` with the registers cleared by a call (`scrubAllC`). -/
 theorem verifiedScrubbedClearAllC {c : Prog isa} {k : Contract isa} {W rb : Nat} (hv : Verified target c k)
@@ -241,10 +237,10 @@ theorem verifiedScrubbedClearAllC {c : Prog isa} {k : Contract isa} {W rb : Nat}
     (hs : sideAll (fun i => !i.writesDit) c = true) (hrb : rb = 0 ∨ rb = 32 ∨ rb = 64) :
     VerifiedScrubbed target (scrubAllC W rb Clear.all c) k rb :=
   ⟨Verified.scrubAllC clearAll_wf hv hW hrb hok,
-    noResidue_scrubAllC clearAll_wf (clearAll_keeps _) hv hW hok.sp hd
-      (Code.all_of_allInstrs (allInstrs_of_sideAll hs))
+    noResidue_scrubAllC clearAll_wf (clearAll_keeps _) hv hW hok.room hd
+      (recAll_of_sideAll hs)
       (fun _ _ _ n hn => by rw [inames_of_noIcall (noIcall_of_sideAll hs)] at hn; cases hn) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
+    fpSafe_scrubAllC (recAll_of_sideAll hs) hok.room hd⟩
 
 /-- `c`, which has no frames, with the registers it may write cleared
 (`scrubOf 0`: no stack to zero) meets `c`'s contract in constant time and
@@ -257,8 +253,8 @@ theorem verifiedScrubbedOf0 {c : Prog isa} {k : Contract isa} {rb : Nat} (hv : V
     VerifiedScrubbed target (scrubOf 0 rb c) k rb :=
   ⟨Verified.scrubAll0 (Clear.of_wf _) hv hrb hok,
     noResidue_scrubAll0 (Clear.of_wf _) (Clear.of_keeps _) hv hd
-      (Code.all_of_allInstrs (allInstrs_of_sideAll hs)) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (Clear.of_wf _) (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
+      (recAll_of_sideAll hs) hrb, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAll (Clear.of_wf _) (recAll_of_sideAll hs) hok.room (by rw [hd])⟩
 
 /-- What code without frames states it writes of a buffer
 (`Registration.written`) holds of it with its registers cleared

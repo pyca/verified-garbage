@@ -49,8 +49,8 @@ theorem verifiedScrubbedOfC0 {c : Prog isa} {k : Contract isa} {rb : Nat} (hv : 
     VerifiedScrubbed target (Impl.Scrub.AArch64.scrubOfC 0 rb c) k rb :=
   ⟨Verified.scrubAllC0 (Impl.Scrub.AArch64.Clear.of_wf _) hv hrb hok,
     noResidue_scrubAllC0 (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) hv hd
-      (Code.all_of_allInstrs (allInstrs_of_sideAll hs)) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (Code.all_of_allInstrs (allInstrs_of_sideAll hs))⟩
+      (recAll_of_sideAll hs) hrb, (fun ty _ h => by cases ty <;> cases h),
+    fpSafe_scrubAllC (recAll_of_sideAll hs) hok.room (by rw [hd])⟩
 
 /-- `vg_ffdh_generate_key_precompute`, without frame records. -/
 theorem precompute_scrubbed.body :

@@ -97,7 +97,7 @@ theorem shared_ok {inner : Option String} {sig : Sig} {pre : Curry (sig.words ab
     (fun vs m m₁ m₂ x h _ => hpostR vs m m₁ m₂ x h) (sat_fnsA ⟨_, hsat'⟩) hleak
   simp only [List.length_nil, hF] at he
   exact framedEntryS (.withFns .abi _) clearAll_wf (clearAll_keeps _) hvia he
-    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
+    ⟨hok.room, hok.post, fun _ _ hp => hok.pub _ _ (pub_fnsA hp).1⟩ hW
     (by rw [hF]; omega_using [hd']) hs' hrb (fun s₁ s₂ hp m hm => hp.2 m hm) hk (sat_fnsA hsat)
 
 open VG.Spec.Sha3 (bytesAt)

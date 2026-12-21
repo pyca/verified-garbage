@@ -1103,31 +1103,29 @@ theorem scrubSide_entryDS {L : List (String × VReg)} {core : String} {k : Nat} 
     simp only [entryDS, inames, List.nil_append, List.append_nil] at hf
     have := inames_viaDAt (L := L) hc f hf
     simp [tableFns, this]
-  · rw [Code.allInstrs_eq, List.all_eq_true] at h7 ⊢
-    intro i hi
-    simp only [entryDS, enterDS, leaveDS, instrs, List.mem_cons, List.mem_append, List.not_mem_nil,
-      or_false, List.cons_append, or_assoc] at hi
-    rcases hi with rfl | rfl | hi | rfl | hi | hi | hi | rfl | rfl
-    · rfl
-    · exact sideI_clearDL_of L rfl rfl
-    · obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
-      simp only [copyArg, List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl
+  · have h := recAll_viaDAt (L := L) (fun p _ => sideI_clearDL_of L rfl rfl) (sideI_clearDL_of L rfl rfl)
+      (recAll_mono (fun i => sideI_mono (fun q hq => hq) (fun w hw => by
+        simp only [keptV, clearDL, List.mem_append, List.mem_filter] at hw ⊢
+        rcases hw with ⟨h1, h2⟩ | ⟨h1, -⟩
+        · exact .inl ⟨h1, h2⟩
+        · exact .inr ⟨h1, rfl⟩)) h7)
+    refine recAll_frame rfl ?_ rfl
+    simp only [recAll, Code.allInstrs_eq, instrs, Bool.and_eq_true, List.all_eq_true]
+    refine ⟨fun i hi => ?_, h, fun i hi => ?_⟩
+    · simp only [enterDS, List.mem_cons, List.mem_append, List.cons_append] at hi
+      rcases hi with rfl | hi | rfl | hi
       · exact sideI_clearDL_of L rfl rfl
+      · obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
+        simp only [copyArg, List.mem_cons, List.not_mem_nil, or_false] at hj
+        rcases hj with rfl | rfl
+        · exact sideI_clearDL_of L rfl rfl
+        · exact sideI_clearDL_of L rfl rfl
       · exact sideI_clearDL_of L rfl rfl
-    · exact sideI_clearDL_of L rfl rfl
-    · exact sideI_saveRegs _ 0 L hLL i hi
-    · rcases instrs_viaDAt L F hi with h | ⟨p, -, rfl⟩ | rfl
-      · exact sideI_mono (fun q hq => hq) (fun w hw => by
-          simp only [keptV, clearDL, List.mem_append, List.mem_filter] at hw ⊢
-          rcases hw with ⟨h1, h2⟩ | ⟨h1, -⟩
-          · exact .inl ⟨h1, h2⟩
-          · exact .inr ⟨h1, rfl⟩) (h7 i h)
+      · exact sideI_saveRegs _ 0 L hLL i hi
+    · simp only [leaveDS, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
+      rcases hi with hi | rfl
+      · exact sideI_restoreRegs _ 0 L hLL i hi
       · exact sideI_clearDL_of L rfl rfl
-      · exact sideI_clearDL_of L rfl rfl
-    · exact sideI_restoreRegs _ 0 L hLL i hi
-    · exact sideI_clearDL_of L rfl rfl
-    · rfl
   · rw [keptG_clearDL]; exact Bool.or_eq_true_iff.mpr (.inr (by decide))
 
 /-! ## A function made so, as emitted -/
@@ -1193,11 +1191,11 @@ theorem noHi_of_side {F : Prog isa} {W rb : Nat} (hs : scrubSide F W rb ⟨allGp
   simp only [scrubSide, Bool.and_eq_true] at hs
   have hi := hs.1.2
   intro i hi' w hw
-  rw [Code.allInstrs_eq, List.all_eq_true] at hi
-  have := hi i hi'
   have hk : keptV ⟨allGprs, allVecs, []⟩ = hiVecs := by decide
-  simp only [sideI_eq, vkeeps_ofList, hk, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true'] at this
-  exact this.2 w hw
+  rcases (RecAll.of_recAll hi).instrs i hi' with this | rfl | rfl | rfl
+  · simp only [sideI_eq, vkeeps_ofList, hk, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true'] at this
+    exact this.2 w hw
+  all_goals rfl
 
 open VG.AArch64.Scrub in
 /-- `ScrubAllOk` of a contract under `abi.withFns (f :: fs)`, from that under
@@ -1207,7 +1205,7 @@ theorem scrubAllOk_withFnsL {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Me
     {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {W rb : Nat} {f : String} {fs : List String}
     (h : ScrubAllOk (sig.contract abi pre post wa st leak) W rb) :
     ScrubAllOk (sig.contract (abi.withFns (f :: fs)) pre post wa st leak) W rb :=
-  ⟨h.sp, h.post, fun _ _ hp => h.pub _ _ (pub_fnsL hp).1⟩
+  ⟨h.room, h.post, fun _ _ hp => h.pub _ _ (pub_fnsL hp).1⟩
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
 /-- **A function as emitted that calls the functions `L` names by the

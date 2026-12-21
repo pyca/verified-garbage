@@ -57,8 +57,8 @@ theorem depth_scrubAll {W rb : Nat} {cl : Clear} {c : Prog isa} (h : 16 * c.aarc
 code, which `scrubAll` keeps. -/
 theorem of_scrubSide {c : Prog isa} {W rb : Nat} {cl : Clear} (h : scrubSide c W rb cl [] = true)
     (hW : W ≠ 0) : inames (scrubAll W rb cl c) = [] ∧ 16 * (scrubAll W rb cl c).aarch64Depth ≤ W ∧
-      (scrubAll W rb cl c).all (fun i => !i.writesDit) = true := by
-  have hf := noDit_scrubAll (W := W) (rb := rb) (keeps_of_side h).1 (keeps_of_side h).2.2.1
+      recAll (fun i => !i.writesDit) (scrubAll W rb cl c) = true := by
+  have hf := recAll_scrubAll (W := W) (rb := rb) (keeps_of_side h).1 (keeps_of_side h).2.2.1
   simp only [scrubSide, hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, hd⟩, ht⟩, -⟩, -⟩, -⟩, -⟩ := h
   refine ⟨?_, depth_scrubAll hd, hf⟩
@@ -71,15 +71,21 @@ theorem of_scrubSide {c : Prog isa} {W rb : Nat} {cl : Clear} (h : scrubSide c W
 /-- `withPtrArg`'s own instructions write neither PSTATE.DIT nor the frame
 pointer. -/
 theorem noDit_withPtrArg {bytes m : Nat} {r : Reg} {off : Nat} {c : Prog isa}
-    (hc : c.all (fun i => !i.writesDit) = true) :
-    (withPtrArg bytes m r off c).all (fun i => !i.writesDit) = true := by
+    (hc : recAll (fun i => !i.writesDit) c = true) :
+    recAll (fun i => !i.writesDit) (withPtrArg bytes m r off c) = true := by
   have h : (setPtrArgs bytes m r off).all (fun i => !i.writesDit) = true := by
     refine List.all_eq_true.mpr fun i hi => ?_
     simp only [setPtrArgs, copyArg, List.cons_append, List.mem_cons, List.mem_append, List.mem_flatMap,
       List.not_mem_nil, or_false] at hi
     rcases hi with rfl | ⟨_, -, rfl | rfl⟩ | rfl | rfl <;> rfl
-  simp only [withPtrArg, Code.all, Bool.and_eq_true]
-  exact ⟨⟨rfl, h, hc⟩, rfl⟩
+  refine recAll_frame rfl ?_ rfl
+  simp only [recAll, Bool.and_eq_true]
+  exact ⟨recAll_of_all (c := .block _) h, hc⟩
+
+theorem depth_withPtrArg {bytes m W : Nat} {r : Reg} {off : Nat} {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W)
+    (hb : bytes % 16 = 0) : 16 * (withPtrArg bytes m r off c).aarch64Depth ≤ W + bytes := by
+  simp only [withPtrArg, Code.aarch64Depth, Instr.frameUnits, Nat.zero_max]
+  omega
 
 /-! ## The prepared function -/
 
@@ -111,7 +117,7 @@ theorem scrubbed_prepared {F : Prog isa} {W rb bytes : Nat}
     (hk : 8 ≤ ((sigO rest ret).words abi.ptrBits).length) (hl : Sig.noLists rest = true)
     (hlO : Sig.noLists (sigO rest ret).params = true)
     (hb : PtrFits (nStack (sigO rest ret)) bytes 256)
-    (hic : inames F = []) (hd : 16 * F.aarch64Depth ≤ W) (hf : F.all (fun i => !i.writesDit) = true)
+    (hic : inames F = []) (hd : 16 * F.aarch64Depth ≤ W) (hf : recAll (fun i => !i.writesDit) F = true)
     (h0 : FirstPubAddr (sigO rest ret)) (hall : AllPub64 (sigO rest ret))
     (hpw : PtrInBuf (sigO rest ret) .u64 16 256)
     (hpM : ∀ vs m, vs.length = ((sigI rest ret).words abi.ptrBits).length →
@@ -166,7 +172,8 @@ theorem scrubbed_prepared {F : Prog isa} {W rb bytes : Nat}
   exact ⟨Verified.ptrArg hVM hk hb hpw h0 hpre hpost hpostOut hleak hsat hlO,
     noResidue_ptrArg hVM hRM hk hb hpw h0 hall hic hd hpre hleak hlO,
     (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_of_noDit (noDit_withPtrArg hf)⟩
+    fpSafe_of_recAll (noDit_withPtrArg hf) fun _ hs =>
+      (room_of_pre (Nat.le_refl _) hs).mono (depth_withPtrArg hd hb.2.2.1)⟩
 
 end
 
@@ -733,8 +740,8 @@ open VG.Impl.AesGcm.AArch64 VG.Impl.AesGcm.AArch64.Contiguous in
 holds their frames, and call nothing indirectly. -/
 theorem select_facts {v : GcmImpl} {g : GhashWithImpl} (f : Contiguous.BackendFacts v g) :
     inames (select v.calls g.fn) = [] ∧ 16 * (select v.calls g.fn).aarch64Depth ≤ 2640 ∧
-      (select v.calls g.fn).all (fun i => !i.writesDit) = true := by
-  refine and_assoc.mp ⟨?_, (Contiguous.Guard.selected f).1⟩
+      recAll (fun i => !i.writesDit) (select v.calls g.fn) = true := by
+  refine and_assoc.mp ⟨?_, (Contiguous.Guard.selected f).1.1⟩
   have hw := f.sizes
   obtain ⟨fb₁, fb₂, -⟩ := of_scrubSide f.fallbackSide (by omega)
   obtain ⟨pt₁, pt₂, -⟩ := of_scrubSide (f.prepared true) (by omega)

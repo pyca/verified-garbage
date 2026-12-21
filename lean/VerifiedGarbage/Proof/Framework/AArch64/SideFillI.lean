@@ -83,50 +83,42 @@ noncomputable def sideAllI (fs : List String) (p : Instr → Bool) : Prog isa �
   | .ite _ t e => sideAllI fs p t && sideAllI fs p e
   | .loop b _ => sideAllI fs p b
   | .call _ b => sideAllI fs p b
+  | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16) => sideAllI fs p c
   | .frame i b j => p i && sideAllI fs p b && p j
   | .icall i m x y => p i && (match x with | .block [] => true | _ => fs.contains m && sideAll p x) && sideAllI fs p y
 
 theorem icallKept {fs : List String} {p : Instr → Bool} {n m' : String} {i : Instr} {x y : Prog isa}
-    (hi : p i = true) (hx : (fs.contains m' && sideAll p x) = true) (ay : y.allInstrs p = true)
+    (hi : p i = true) (hx : (fs.contains m' && sideAll p x) = true) (ay : recAll p y = true)
     (ny : ∀ m ∈ inames y, m = n ∨ m ∈ fs) :
-    (Code.icall i m' x y : Prog isa).allInstrs p = true ∧
+    recAll p (Code.icall i m' x y : Prog isa) = true ∧
       ∀ m ∈ inames (Code.icall i m' x y : Prog isa), m = n ∨ m ∈ fs := by
   simp only [Bool.and_eq_true, List.contains_iff_mem] at hx
-  refine ⟨by simp only [Code.allInstrs, hi, ay, allInstrs_of_sideAll hx.2, Bool.and_self], fun m hm => ?_⟩
+  refine ⟨by simp only [recAll, hi, ay, recAll_of_sideAll hx.2, Bool.and_self], fun m hm => ?_⟩
   simp only [inames, inames_of_noIcall (noIcall_of_sideAll hx.2), List.mem_append, List.mem_singleton] at hm
   exact hm.elim (fun e => .inr (e ▸ hx.1)) (ny m)
 
 /-- What the cleanup needs of the closed code `e` with its holes filled by
-`b`: every instruction meets `p`, and the functions it calls indirectly are
-`n` and `fs`. -/
+`b`: every instruction but those of frame records meets `p`, and the
+functions it calls indirectly are `n` and `fs`. -/
 theorem fillCallsI_ok {fs : List String} {p : Instr → Bool} {n : String} {b e : Prog isa} (hb : sideAll p b = true)
     (he : sideAllI fs p e = true) :
-    (Code.fillCallsI n b e).allInstrs p = true ∧ ∀ m ∈ inames (Code.fillCallsI n b e), m = n ∨ m ∈ fs := by
-  have hb' := allInstrs_of_sideAll hb
+    recAll p (Code.fillCallsI n b e) = true ∧ ∀ m ∈ inames (Code.fillCallsI n b e), m = n ∨ m ∈ fs := by
+  have hb' := recAll_of_sideAll hb
   have hbn : inames b = [] := inames_of_noIcall (noIcall_of_sideAll hb)
-  induction e with
-  | block is => exact ⟨he, fun _ h => by simp [Code.fillCallsI, inames] at h⟩
-  | seq x y ihx ihy =>
-    simp only [sideAllI, Bool.and_eq_true] at he
+  fun_induction sideAllI fs p e with
+  | case1 is => exact ⟨he, fun _ h => by simp [Code.fillCallsI, inames] at h⟩
+  | case2 x y ihx ihy | case3 _ x y ihx ihy =>
+    rw [Bool.and_eq_true] at he
     obtain ⟨ax, nx⟩ := ihx he.1
     obtain ⟨ay, ny⟩ := ihy he.2
-    refine ⟨by simp only [Code.fillCallsI, Code.allInstrs, ax, ay, Bool.and_self], fun m hm => ?_⟩
+    refine ⟨by simp only [Code.fillCallsI, recAll, ax, ay, Bool.and_self], fun m hm => ?_⟩
     simp only [Code.fillCallsI, inames, List.mem_append] at hm
     exact hm.elim (nx m) (ny m)
-  | ite cd t f iht ihf =>
-    simp only [sideAllI, Bool.and_eq_true] at he
-    obtain ⟨at', nt⟩ := iht he.1
-    obtain ⟨af, nf⟩ := ihf he.2
-    refine ⟨by simp only [Code.fillCallsI, Code.allInstrs, at', af, Bool.and_self], fun m hm => ?_⟩
-    simp only [Code.fillCallsI, inames, List.mem_append] at hm
-    exact hm.elim (nt m) (nf m)
-  | loop x cd ih =>
-    simp only [sideAllI] at he
+  | case4 x cd ih =>
     obtain ⟨a, nm⟩ := ih he
-    exact ⟨by simpa only [Code.fillCallsI, Code.allInstrs] using a,
+    exact ⟨by simpa only [Code.fillCallsI, recAll] using a,
       fun m hm => nm m (by simpa only [Code.fillCallsI, inames] using hm)⟩
-  | call m' body ih =>
-    simp only [sideAllI] at he
+  | case5 m' body ih =>
     cases body with
     | block is =>
       cases is with
@@ -137,24 +129,30 @@ theorem fillCallsI_ok {fs : List String} {p : Instr → Bool} {n : String} {b e 
     | _ =>
       obtain ⟨a, nm⟩ := ih he
       exact ⟨a, fun m hm => nm m hm⟩
-  | frame i x j ih =>
-    simp only [sideAllI, Bool.and_eq_true] at he
+  | case6 _ ih =>
+    obtain ⟨a, nm⟩ := ih he
+    exact ⟨a, fun m hm => nm m hm⟩
+  | case7 _ _ _ _ ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at he
     obtain ⟨a, nm⟩ := ih he.1.2
-    exact ⟨by simp only [Code.fillCallsI, Code.allInstrs, he.1.1, he.2, a, Bool.and_self],
-      fun m hm => nm m (by simpa only [Code.fillCallsI, inames] using hm)⟩
-  | icall i m' x y ihx ihy =>
-    simp only [sideAllI, Bool.and_eq_true] at he
-    obtain ⟨⟨hi, hx⟩, hy⟩ := he
-    obtain ⟨ay, ny⟩ := ihy hy
-    cases x with
-    | block is =>
-      cases is with
-      | nil =>
-        refine ⟨by simp only [Code.fillCallsI, Code.allInstrs, hi, hb', ay, Bool.and_self], fun m hm => ?_⟩
-        simp only [Code.fillCallsI, inames, hbn, List.mem_append, List.mem_singleton] at hm
-        exact hm.elim .inl (ny m)
-      | cons i' is => exact icallKept hi hx ay ny
-    | _ => exact icallKept hi hx ay ny
+    exact ⟨recAll_frame he.1.1 a he.2, fun m hm => nm m (by simpa only [Code.fillCallsI, inames] using hm)⟩
+  | case8 i m' x y ihy =>
+    simp only [Bool.and_eq_true] at he
+    obtain ⟨ay, ny⟩ := ihy he.2
+    have hole (hx : x = .block []) : recAll p (Code.fillCallsI n b (.icall i m' x y)) = true ∧
+        ∀ m ∈ inames (Code.fillCallsI n b (.icall i m' x y)), m = n ∨ m ∈ fs := by
+      subst hx
+      refine ⟨by simp only [Code.fillCallsI, recAll, he.1.1, hb', ay, Bool.and_self], fun m hm => ?_⟩
+      simp only [Code.fillCallsI, inames, hbn, List.mem_append, List.mem_singleton] at hm
+      exact hm.elim .inl (ny m)
+    have hx := he.1.2
+    split at hx
+    · exact hole rfl
+    · rename_i hn
+      have hf : (Code.fillCallsI n b (.icall i m' x y) : Prog isa) = .icall i m' x (Code.fillCallsI n b y) := by
+        rw [Code.fillCallsI]; exact hn
+      rw [hf]
+      exact icallKept he.1.1 hx ay ny
 
 /-- `verifiedScrubbedOfFill` for code whose holes are direct or indirect
 calls of the implementation `n`, whose address the contract makes public
@@ -173,9 +171,9 @@ theorem verifiedScrubbedOfFillI {c e b : Prog isa} {n : String} {fs : List Strin
     omega_using [hbd, hd, this]
   subst hc
   exact ⟨Verified.scrubAll (Clear.of_wf _) hv hW hrb hok,
-    noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+    noResidue_scrubAll (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.room hdc ha
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (Clear.of_wf _) (Code.all_of_allInstrs ha)⟩
+    fpSafe_scrubAll (Clear.of_wf _) ha hok.room hdc⟩
 
 /-- `verifiedScrubbedOfFillI` with the registers cleared by a call (`scrubOfC`). -/
 theorem verifiedScrubbedOfFillIC {c e b : Prog isa} {n : String} {fs : List String} {k : Contract isa} {W rb : Nat}
@@ -192,9 +190,9 @@ theorem verifiedScrubbedOfFillIC {c e b : Prog isa} {n : String} {fs : List Stri
     omega_using [hbd, hd, this]
   subst hc
   exact ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
-    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.room hdc ha
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (Code.all_of_allInstrs ha)⟩
+    fpSafe_scrubAllC ha hok.room hdc⟩
 
 /-- `verifiedScrubbedOfFillIC` for a callee whose frames reach at most `db`
 units of stack: the cleanup covers the code with holes and the callee below it. -/
@@ -213,9 +211,9 @@ theorem verifiedScrubbedOfFillICD {c e b : Prog isa} {n : String} {fs : List Str
     omega_using [hbd, hd, this]
   subst hc
   exact ⟨Verified.scrubAllC (Clear.of_wf _) hv hW hrb hok,
-    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.sp hdc (Code.all_of_allInstrs ha)
+    noResidue_scrubAllC (Clear.of_wf _) (Clear.of_keeps _) hv hW hok.room hdc ha
       (fun s₁ s₂ hp m hm => hsy s₁ s₂ hp m (List.mem_cons.mpr (hn m hm))) hrb, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAllC (Code.all_of_allInstrs ha)⟩
+    fpSafe_scrubAllC ha hok.room hdc⟩
 
 end AArch64.Scrub
 

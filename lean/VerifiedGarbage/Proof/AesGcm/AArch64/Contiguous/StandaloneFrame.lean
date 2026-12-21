@@ -24,10 +24,11 @@ def leafContract (extra : State → Prop) : Contract isa where
   post := result
   pub a b := onePub 3 a b ∧ a.dit=b.dit
 
-/-- What each path of a branch on public lengths proves: it writes neither
-PSTATE.DIT nor the frame pointer, whether or not any state reaches it, and it is verified and scrubbed if one does. -/
+/-- What each path of a branch on public lengths proves: it does not
+write PSTATE.DIT, uses the frame pointer only in frame records and at most 2640 bytes of stack, whether or not any
+state reaches it, and it is verified and scrubbed if one does. -/
 abbrev Checked (p : State → Prop) (code : Prog isa) : Prop :=
-  code.all (fun i => !i.writesDit) = true ∧
+  (recAll (fun i => !i.writesDit) code = true ∧ 16 * code.aarch64Depth ≤ 2640) ∧
     ((∃ s, (leafContract p).pre s) → VerifiedScrubbed target code (leafContract p) 0)
 
 theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
@@ -36,7 +37,7 @@ theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
     (raw : (∃ s, (leafContract p).pre s) → Verified target code (leafContract p)) :
     Checked p (scrubAll W 0 cl code) := by
   have hk : ScrubAllOk (leafContract p) W 0 := by
-    refine ⟨fun s hs => Nat.le_trans sizes.2.1 hs.1.room,?_,fun _ _ hp => hp.1.2.2.2.2.2.2.2.2.1⟩
+    refine ⟨fun s hs => hs.1.wroom.mono sizes.2.1,?_,fun _ _ hp => hp.1.2.2.2.2.2.2.2.2.1⟩
     intro s t u hs post mem _
     apply result_frame hs.1 sizes.2.1 post
     intro a ha
@@ -44,12 +45,12 @@ theorem scrubLeaf {cl : Clear} {p : State → Prop} {code : Prog isa} {W : Nat}
       change (a-(s.sp-BitVec.ofNat 64 W)).toNat+1 ≤ W
       exact bad)
   obtain ⟨wf,kp,dit,rb⟩ := keeps_of_side side
-  have nd := noDit_scrubAll (W := W) (rb := 0) (cl := cl) wf dit
-  refine ⟨nd,fun sat => ?_⟩
+  have nd := recAll_scrubAll (W := W) (rb := 0) (cl := cl) wf dit
+  refine ⟨⟨nd,Nat.le_trans (depth_scrubAll (depth_of_side side)) sizes.2.1⟩,fun sat => ?_⟩
   have raw := raw sat
-  refine ⟨Verified.scrubAllOfV raw hk side,?_,(fun ty _ h => by cases ty <;> cases h),fpSafe_of_noDit nd⟩
+  refine ⟨Verified.scrubAllOfV raw hk side,?_,(fun ty _ h => by cases ty <;> cases h),fpSafe_scrubAll wf dit hk.room (depth_of_side side)⟩
   simp only [scrubSide,Nat.ne_of_gt sizes.1,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at side
-  refine noResidue_scrubAll wf kp raw ⟨sizes.1,by omega,sizes.2.2⟩ hk.sp side.1.1.1.1.1.2 dit ?_ rb
+  refine noResidue_scrubAll wf kp raw ⟨sizes.1,by omega,sizes.2.2⟩ hk.room side.1.1.1.1.1.2 dit ?_ rb
   intro _ _ _ n hn
   exact False.elim (List.not_mem_nil (of_decide_eq_true (List.all_eq_true.mp side.1.1.1.1.2 n hn)))
 

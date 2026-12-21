@@ -26,10 +26,10 @@ namespace VG.Proof.Ed25519.AArch64.Scrub
 open VG.AArch64 VG.AArch64.Scrub
 open VG.Proof.Ed25519.WholeLocal (bytesAt_congr)
 
-theorem keyPairOk : ScrubAllOk (Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) 944)
-    944 (Spec.Ed25519.keyPairSig.retBits AArch64.abi.ptrBits) :=
+theorem keyPairOk : ScrubAllOk (Spec.Ed25519.keyPairContract (AArch64.abi.withConsts Impl.Ed25519.AArch64.combConsts) 960)
+    960 (Spec.Ed25519.keyPairSig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed25519.keyPairSig) (c₀ := (Impl.Ed25519.AArch64.combSym, Impl.Ed25519.AArch64.combWords))
-    (cs := []) (W := 944) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
+    (cs := []) (W := 960) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [o, ex, sd, sc], _ =>
       simp only [Spec.Ed25519.keyPairSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,

@@ -605,50 +605,27 @@ registers (`scrubSide`) is what it needs of the code, and of
 calls indirectly are those `L` names, whose addresses the contract makes
 public. -/
 
-theorem instrs_viaDAt (L : List (String × VReg)) (c : Prog isa) {i : Instr}
-    (h : i ∈ instrs (Code.viaDAt L c)) :
-    i ∈ instrs c ∨ (∃ p ∈ L, i = .umov .x .x16 p.2 0) ∨ i = .blr .x16 := by
-  induction c with
-  | block is => exact .inl h
-  | seq a b iha ihb =>
-    simp only [Code.viaDAt, instrs, List.mem_append] at h ⊢
-    rcases h with h | h
-    · rcases iha h with h | h
-      exacts [.inl (.inl h), .inr h]
-    · rcases ihb h with h | h
-      exacts [.inl (.inr h), .inr h]
-  | ite cd a b iha ihb =>
-    simp only [Code.viaDAt, instrs, List.mem_append] at h ⊢
-    rcases h with h | h
-    · rcases iha h with h | h
-      exacts [.inl (.inl h), .inr h]
-    · rcases ihb h with h | h
-      exacts [.inl (.inr h), .inr h]
-  | loop b cd ih => exact ih h
-  | call m b ih =>
-    simp only [Code.viaDAt] at h
-    split at h
+open VG.AArch64.Scrub in
+/-- `recAll` of code made to call the functions `L` lists by address, from that of the code. -/
+theorem recAll_viaDAt {L : List (String × VReg)} {p : Instr → Bool} (hL : ∀ q ∈ L, p (.umov .x .x16 q.2 0) = true)
+    (hb : p (.blr .x16) = true) {c : Prog isa} (h : recAll p c = true) : recAll p (Code.viaDAt L c) = true := by
+  fun_induction recAll p c with
+  | case1 => exact h
+  | case2 a b iha ihb | case3 _ a b iha ihb =>
+    simp only [Bool.and_eq_true] at h
+    simp only [Code.viaDAt, recAll, iha h.1, ihb h.2, Bool.and_self]
+  | case4 _ _ ih | case6 _ ih => exact ih h
+  | case5 _ _ ih =>
+    simp only [Code.viaDAt]
+    split
     · rename_i v hl
-      simp only [callDV, instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with h | h | h
-      exacts [.inr (.inl ⟨(m, v), lookup_mem hl, h⟩), .inr (.inr h), ih h]
+      simp only [callDV, recAll, Code.allInstrs, hb, ih h, Bool.and_true]
+      exact hL _ (lookup_mem hl)
     · exact ih h
-  | frame i' b j ih =>
-    simp only [Code.viaDAt, instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false,
-      or_assoc] at h ⊢
-    rcases h with h | h | h
-    · exact .inl h
-    · rcases ih h with h | h
-      exacts [.inr (.inl h), .inr (.inr (.inr h))]
-    · exact .inr (.inr (.inl h))
-  | icall _ _ _ _ _ _ => exact .inl h
-
-theorem instrs_viaD8At (n : String) (c : Prog isa) {i : Instr} (h : i ∈ instrs (Code.viaD8At n c)) :
-    i ∈ instrs c ∨ i = .umov .x .x16 .v8 0 ∨ i = .blr .x16 := by
-  rcases instrs_viaDAt _ c h with h | ⟨p, hp, rfl⟩ | h
-  · exact .inl h
-  · rw [List.mem_singleton.mp hp]; exact .inr (.inl rfl)
-  · exact .inr (.inr h)
+  | case7 _ _ _ _ ih =>
+    simp only [Bool.and_eq_true] at h
+    exact recAll_frame h.1.1 (ih h.1.2) h.2
+  | case8 => simp only [Code.viaDAt, recAll, h]
 
 theorem depth_viaDAt (L : List (String × VReg)) (c : Prog isa) :
     (Code.viaDAt L c).aarch64Depth = c.aarch64Depth := by
@@ -700,12 +677,12 @@ theorem verifiedScrubbed_ofSide {c : Prog isa} {k : Contract isa} {W rb : Nat} {
     (hsy : ∀ s₁ s₂, k.pub s₁ s₂ → ∀ m ∈ inames c, s₁.syms m = s₂.syms m) :
     VerifiedScrubbed target (scrubAll W rb cl c) k rb := by
   refine ⟨Verified.scrubAllOfV hv hok hs, ?_, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_scrubAll (keeps_of_side hs).1 (keeps_of_side hs).2.2.1⟩
+    fpSafe_scrubAll (keeps_of_side hs).1 (keeps_of_side hs).2.2.1 hok.room (depth_of_side hs)⟩
   obtain ⟨hwf, hkp, hdit, hrb⟩ := keeps_of_side hs
   have h := hs
   simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq,
     beq_iff_eq] at h
-  exact noResidue_scrubAll hwf hkp hv ⟨hW, h.1.1.1.1.1.1.1, h.1.1.1.1.1.1.2⟩ hok.sp h.1.1.1.1.1.2 hdit hsy hrb
+  exact noResidue_scrubAll hwf hkp hv ⟨hW, h.1.1.1.1.1.1.1, h.1.1.1.1.1.1.2⟩ hok.room h.1.1.1.1.1.2 hdit hsy hrb
 
 theorem icallFree_of_inames {c : Prog isa} (h : AArch64.Scrub.inames c = []) : Code.icallFree c = true := by
   induction c with
@@ -728,10 +705,10 @@ theorem of_side {F : Prog isa} {W rb : Nat} (hs : scrubSide F W rb ⟨allGprs, a
     cases hn : inames F with
     | nil => rfl
     | cons m ms => rw [hn, List.all_cons] at ht; simp [tableFns] at ht
-  · rw [Code.allInstrs_eq, List.all_eq_true] at hi
-    have := hi i hi'
-    simp only [sideI_eq, vkeeps_ofList, Bool.and_eq_true, List.all_eq_true] at this
-    simpa using this.2 .v8 (by decide)
+  · rcases (RecAll.of_recAll hi).instrs i hi' with this | rfl | rfl | rfl
+    · simp only [sideI_eq, vkeeps_ofList, Bool.and_eq_true, List.all_eq_true] at this
+      simpa using this.2 .v8 (by decide)
+    all_goals rfl
 
 open VG.AArch64.Scrub VG.Impl.Scrub.AArch64 in
 /-- `scrubSide` of a function that calls `F`, made to call `n` by `d8`, by
@@ -755,16 +732,12 @@ theorem scrubSide_entryD8 {n core : String} {F : Prog isa} {W rb : Nat}
     simp only [entryD8, inames, List.nil_append, List.append_nil] at hf
     rw [inames_viaD8At hc f hf]
     simp [tableFns]
-  · rw [Code.allInstrs_eq, List.all_eq_true] at h7 ⊢
-    intro i hi
-    simp only [entryD8, enterD8, leaveD8, instrs, List.mem_cons, List.mem_append, List.not_mem_nil,
-      or_false, List.cons_append, List.nil_append, or_assoc] at hi
-    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | hi | rfl | rfl | rfl | rfl
-    any_goals rfl
-    rcases instrs_viaD8At n F hi with h | rfl | rfl
-    · exact sideI_mono (fun q hq => hq)
-        (by decide : ∀ w ∈ keptV clearD8, w ∈ keptV ⟨allGprs, allVecs, []⟩) (h7 i h)
-    all_goals rfl
+  · have h := recAll_viaDAt (L := [(n, .v8)]) (fun q hq => by rw [List.mem_singleton.mp hq]; rfl) rfl
+      (recAll_mono (fun i => sideI_mono (fun q hq => hq)
+        (by decide : ∀ w ∈ keptV clearD8, w ∈ keptV ⟨allGprs, allVecs, []⟩)) h7)
+    refine recAll_frame rfl ?_ rfl
+    simp only [recAll, Bool.and_eq_true]
+    exact ⟨rfl, h, rfl⟩
   · rfl
 
 theorem args_setV {ws : List Nat} {vals : State → List (BitVec 64)} (h : abi.args ws = some vals)
@@ -806,6 +779,6 @@ theorem scrubAllOk_withFns {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem
     {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {W rb : Nat} {n : String}
     (h : ScrubAllOk (sig.contract abi pre post wa st leak) W rb) :
     ScrubAllOk (sig.contract (abi.withFns [n]) pre post wa st leak) W rb :=
-  ⟨h.sp, h.post, fun _ _ hp => h.pub _ _ (pub_fns hp).1⟩
+  ⟨h.room, h.post, fun _ _ hp => h.pub _ _ (pub_fns hp).1⟩
 
 end VG.Proof.Sha3.AArch64

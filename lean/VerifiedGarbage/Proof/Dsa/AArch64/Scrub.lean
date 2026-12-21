@@ -1126,7 +1126,7 @@ theorem parameterSearch_asked (p : Generation.Refill.Hashes) (v : RoundImpl) :
     exact he
   exact Proof.Sha3.AArch64.recordedEntryS (d := 3) (.withFns .abi _) (.withFns .abi _)
     (Proof.Dsa.parameterSearchAsked_local _) (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
-    hvia he ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩ (by decide)
+    hvia he ⟨hok.room, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩ (by decide)
     (by show _ + Impl.Sha3.AArch64.frameDS 6 0 ≤ _; exact Nat.add_le_add_right hd' _) hs (.inr (.inl rfl))
     (fun s₁ s₂ hp => hp.2) (Nat.le_of_ble_eq_true rfl) (Proof.Sha3.AArch64.sat_fnsA (Generation.Refill.refill_satisfiable (.inr (.inr rfl))))
 

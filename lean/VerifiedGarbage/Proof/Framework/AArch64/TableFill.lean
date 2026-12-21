@@ -32,9 +32,9 @@ noncomputable def tabCallee (c : Prog isa) (m : Nat) : Bool :=
 def tableStub (m : Nat) : Prog isa := .frame (.alloc (16 * m)) (.block []) (.free (16 * m))
 
 theorem tabCallee_parts {c : Prog isa} {m : Nat} (h : tabCallee c m = true) :
-    c.allInstrs (fun i => !i.writesDit) = true ∧ inames c = [] ∧ c.aarch64Depth ≤ m := by
+    recAll (fun i => !i.writesDit) c = true ∧ inames c = [] ∧ c.aarch64Depth ≤ m := by
   simp only [tabCallee, Bool.and_eq_true] at h
-  exact ⟨allInstrs_of_sideAll h.1, inames_of_noIcall (noIcall_of_sideAll h.1), Nat.le_of_ble_eq_true h.2⟩
+  exact ⟨recAll_of_sideAll h.1, inames_of_noIcall (noIcall_of_sideAll h.1), Nat.le_of_ble_eq_true h.2⟩
 
 /-- `b` is `a` with each indirect call of a stub (`Code.icalls i
 [("t", tableStub m)]`) replaced by indirect calls by the same instruction of
@@ -78,26 +78,47 @@ theorem depth_le {a b : Prog isa} (h : TFill m N a b) : b.aarch64Depth ≤ a.aar
 
 theorem icalls_all (i : Instr) (hi : (!i.writesDit) = true) :
     ∀ ts : List (String × Prog isa), (∀ q ∈ ts, tabCallee q.2 m = true) →
-      (Code.icalls i ts).allInstrs (fun i => !i.writesDit) = true
+      recAll (fun i => !i.writesDit) (Code.icalls i ts) = true
   | [], _ => rfl
   | q :: ts, h => by
-    simp only [Code.icalls, Code.allInstrs, Bool.and_eq_true]
+    simp only [Code.icalls, recAll, Bool.and_eq_true]
     exact ⟨⟨hi, (tabCallee_parts (h q (List.mem_cons_self ..))).1⟩,
       icalls_all i hi ts fun r hr => h r (List.mem_cons_of_mem _ hr)⟩
 
-/-- `b` writes PSTATE.DIT nowhere if `a` does not. -/
-theorem all {a b : Prog isa} (h : TFill m N a b) (ha : a.allInstrs (fun i => !i.writesDit) = true) :
-    b.allInstrs (fun i => !i.writesDit) = true := by
+/-- `b` writes PSTATE.DIT nowhere, and uses the frame pointer only in frame
+records, if `a` does. -/
+theorem all {a b : Prog isa} (h : TFill m N a b) : recAll (fun i => !i.writesDit) a = true →
+    recAll (fun i => !i.writesDit) b = true := by
+  -- Of the body of a frame record too, whose first block uses the frame pointer.
+  suffices hs : (recAll (fun i => !i.writesDit) a = true → recAll (fun i => !i.writesDit) b = true) ∧
+      ∀ c, a = .seq (.block [.addSp .x29 0]) c → recAll (fun i => !i.writesDit) c = true →
+        ∃ c', b = .seq (.block [.addSp .x29 0]) c' ∧ recAll (fun i => !i.writesDit) c' = true from hs.1
   induction h with
-  | block | same => exact ha
+  | block => exact ⟨id, fun _ h => by cases h⟩
+  | same => exact ⟨id, fun c h hc => ⟨c, h, hc⟩⟩
   | tab i ts hts =>
-    simp only [Code.icalls, Code.allInstrs, Bool.and_eq_true] at ha
+    refine ⟨fun ha => ?_, fun _ h => by cases h⟩
+    simp only [Code.icalls, recAll, Bool.and_eq_true] at ha
     exact icalls_all i ha.1.1 ts fun q hq => (hts q hq).1
-  | seq _ _ iha ihb | ite _ _ _ iha ihb =>
-    simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
-  | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at ha ⊢; exact ih ha
-  | frame _ _ _ ih =>
-    simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
+  | seq ha' hb' iha ihb =>
+    refine ⟨fun ha => ?_, fun c h hc => ?_⟩
+    · simp only [recAll, Bool.and_eq_true] at ha ⊢; exact ⟨iha.1 ha.1, ihb.1 ha.2⟩
+    · cases h
+      cases ha' <;> exact ⟨_, rfl, ihb.1 hc⟩
+  | ite _ _ _ iha ihb =>
+    refine ⟨fun ha => ?_, fun _ h => by cases h⟩
+    simp only [recAll, Bool.and_eq_true] at ha ⊢; exact ⟨iha.1 ha.1, ihb.1 ha.2⟩
+  | loop _ _ ih | call _ _ _ ih =>
+    refine ⟨fun ha => ?_, fun _ h => by cases h⟩
+    simp only [recAll] at ha ⊢; exact ih.1 ha
+  | @frame b _ i j _ ih =>
+    refine ⟨fun ha => ?_, fun _ h => by cases h⟩
+    unfold recAll at ha
+    split at ha <;> rename_i e <;> cases e
+    · obtain ⟨c', rfl, hc⟩ := ih.2 _ rfl ha
+      exact hc
+    · rw [Bool.and_eq_true, Bool.and_eq_true] at ha
+      exact recAll_frame ha.1.1 (ih.1 ha.1.2) ha.2
 
 theorem icalls_inames (i : Instr) : ∀ ts : List (String × Prog isa),
     (∀ q ∈ ts, tabCallee q.2 m = true ∧ q.1 ∈ N) → ∀ f ∈ Scrub.inames (Code.icalls i ts), f ∈ N
@@ -132,33 +153,34 @@ theorem ifp {p : Prop} [Decidable p] {a a' x y : Prog isa} (h : TFill m N a x) (
 evaluated of its code over stubs, `a`, given that the names `N` of the
 implementations are those of the tables `ts`. -/
 theorem ok {a b : Prog isa} {ts : List (String × List FnTable)} {d : Nat} (h : TFill m N a b)
-    (hN : ∀ f ∈ N, f ∈ tableFns ts) (ha : a.allInstrs (fun i => !i.writesDit) = true) (hd : a.aarch64Depth ≤ d) :
-    b.all (fun i => !i.writesDit) = true ∧ tablesCall b ts = true ∧ b.aarch64Depth ≤ d :=
-  ⟨Code.all_of_allInstrs (h.all ha),
+    (hN : ∀ f ∈ N, f ∈ tableFns ts) (ha : recAll (fun i => !i.writesDit) a = true) (hd : a.aarch64Depth ≤ d) :
+    recAll (fun i => !i.writesDit) b = true ∧ tablesCall b ts = true ∧ b.aarch64Depth ≤ d :=
+  ⟨h.all ha,
     List.all_eq_true.mpr fun f hf => decide_eq_true (hN f (h.names f hf)), Nat.le_trans h.depth_le hd⟩
 
 end TFill
 
-/-- `Code.allInstrs` of code with its holes filled, from the code's and the
+/-- `recAll` of code with its holes filled, from the code's and the
 fillings'. -/
-theorem allInstrs_fill2 {p : Instr → Bool} {a b e : Prog isa} (ha : a.allInstrs p = true)
-    (hb : b.allInstrs p = true) (he : e.allInstrs p = true) : (Code.fill2 a b e).allInstrs p = true := by
-  induction e with
-  | block is => exact he
-  | seq x y ihx ihy | ite _ x y ihx ihy =>
-    simp only [Code.fill2, Code.allInstrs, Bool.and_eq_true] at he ⊢
-    exact ⟨ihx he.1, ihy he.2⟩
-  | loop x cd ih => simp only [Code.fill2, Code.allInstrs] at he ⊢; exact ih he
-  | call m body ih =>
+theorem recAll_fill2 {p : Instr → Bool} {a b e : Prog isa} (ha : recAll p a = true)
+    (hb : recAll p b = true) (he : recAll p e = true) : recAll p (Code.fill2 a b e) = true := by
+  fun_induction recAll p e with
+  | case1 is => exact he
+  | case2 x y ihx ihy | case3 _ x y ihx ihy =>
+    rw [Bool.and_eq_true] at he
+    simp only [Code.fill2, recAll, ihx he.1, ihy he.2, Bool.and_self]
+  | case4 x cd ih => simp only [Code.fill2, recAll]; exact ih he
+  | case5 m body ih =>
     unfold Code.fill2
     split
     · exact ha
     · exact hb
-    · simp only [Code.allInstrs] at he ⊢; exact ih he
-  | frame i x j ih =>
-    simp only [Code.fill2, Code.allInstrs, Bool.and_eq_true] at he ⊢
-    exact ⟨⟨he.1.1, ih he.1.2⟩, he.2⟩
-  | icall i m x y => exact he
+    · simp only [recAll]; exact ih he
+  | case6 _ ih => exact ih he
+  | case7 _ _ _ _ ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at he
+    exact recAll_frame he.1.1 (ih he.1.2) he.2
+  | case8 => simp only [Code.fill2, recAll]; exact he
 
 /-- What `verifiedScrubbedOfT` needs of code `c` that is the closed code `e` with its
 hole filled by `a`, code without indirect calls, and the implementations of
@@ -169,9 +191,9 @@ needed of it (`tabCallee`, in `hf`) once. -/
 theorem table_depth_of_tfill {c e a : Prog isa} {ts : List (String × List FnTable)} {m da d : Nat}
     {N : List String} (hf : TFill m N (Code.fill2 a (.block []) e) c) (hN : ∀ f ∈ N, f ∈ tableFns ts)
     (ha : sideAll (fun i => !i.writesDit) a = true) (hda : a.aarch64Depth ≤ da)
-    (he : e.allInstrs (fun i => !i.writesDit) = true) (hd : Code.aarch64Depth2 da 0 e ≤ d) :
-    c.all (fun i => !i.writesDit) = true ∧ tablesCall c ts = true ∧ c.aarch64Depth ≤ d :=
-  hf.ok hN (allInstrs_fill2 (allInstrs_of_sideAll ha) rfl he)
+    (he : recAll (fun i => !i.writesDit) e = true) (hd : Code.aarch64Depth2 da 0 e ≤ d) :
+    recAll (fun i => !i.writesDit) c = true ∧ tablesCall c ts = true ∧ c.aarch64Depth ≤ d :=
+  hf.ok hN (recAll_fill2 (recAll_of_sideAll ha) rfl he)
     (Nat.le_trans (Code.aarch64Depth_fill2_le hda (Nat.le_refl 0) e) hd)
 
 /-- Proves `TFill m N a b` of a function's code over stubs (`a`) and over

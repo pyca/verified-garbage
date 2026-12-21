@@ -128,46 +128,56 @@ theorem sideI_eq (g : RegSet Reg) (v : RegSet VReg) (i : Instr) :
 theorem _root_.VG.AArch64.fpSafe_of_noDit {c : Prog isa} {k : Contract isa}
     (h : c.all (fun i => !i.writesDit) = true) : FpSafe isa c k := fpSafe_of_instrs (usesFp_of_noDit h)
 
-/-- `c.allInstrs p`, of code that calls nothing indirectly. Only the kernel
-evaluates it (`Code.allInstrs`). -/
+/-- `recAll p c` (`c.allInstrs p`, the instructions of frame records apart), of
+code that calls nothing indirectly. Only the kernel evaluates it
+(`Code.allInstrs`). -/
 noncomputable def sideAll (p : Instr → Bool) : Prog isa → Bool
   | .block is => Code.allInstrs p (.block is : Prog isa)
   | .seq a b => sideAll p a && sideAll p b
   | .ite _ t e => sideAll p t && sideAll p e
   | .loop b _ => sideAll p b
   | .call _ b => sideAll p b
+  | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16) => sideAll p c
   | .frame i b j => p i && sideAll p b && p j
   | .icall .. => false
 
-theorem allInstrs_of_sideAll {p : Instr → Bool} {c : Prog isa} (hc : sideAll p c = true) :
-    c.allInstrs p = true := by
-  induction c with
-  | block is => exact hc
-  | seq a b iha ihb =>
-    simp only [sideAll, Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
-  | ite _ t e iht ihe =>
-    simp only [sideAll, Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨iht hc.1, ihe hc.2⟩
-  | loop b _ ih => simp only [sideAll, Code.allInstrs] at hc ⊢; exact ih hc
-  | call _ b ih => simp only [sideAll, Code.allInstrs] at hc ⊢; exact ih hc
-  | frame i b j ih =>
-    simp only [sideAll, Code.allInstrs, Bool.and_eq_true] at hc ⊢
-    exact ⟨⟨hc.1.1, ih hc.1.2⟩, hc.2⟩
-  | icall => simp only [sideAll, Bool.false_eq_true] at hc
+theorem recAll_of_sideAll {p : Instr → Bool} {c : Prog isa} (hc : sideAll p c = true) :
+    recAll p c = true := by
+  fun_induction sideAll p c with
+  | case1 is => exact hc
+  | case2 a b iha ihb | case3 _ a b iha ihb =>
+    rw [Bool.and_eq_true] at hc; rw [recAll, Bool.and_eq_true]; exact ⟨iha hc.1, ihb hc.2⟩
+  | case4 _ _ ih | case5 _ _ ih | case6 _ ih => rw [recAll]; exact ih hc
+  | case7 _ _ _ hn ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at hc
+    rw [recAll, Bool.and_eq_true, Bool.and_eq_true]
+    · exact ⟨⟨hc.1.1, ih hc.1.2⟩, hc.2⟩
+    · exact hn
+  | case8 => cases hc
+
+theorem sideAll_frame {p : Instr → Bool} {i j : Instr} {b : Prog isa} (hi : p i = true) (hb : sideAll p b = true)
+    (hj : p j = true) : sideAll p (.frame i b j) = true := by
+  unfold sideAll
+  split <;> rename_i e <;> cases e
+  · exact (Bool.and_eq_true_iff.mp hb).2
+  · rw [hi, hb, hj]; rfl
 
 theorem sideAll_mono {p q : Instr → Bool} (h : ∀ i, p i = true → q i = true) {c : Prog isa}
     (hc : sideAll p c = true) : sideAll q c = true := by
-  induction c with
-  | block is =>
-    simp only [sideAll, Code.allInstrs_eq, List.all_eq_true] at hc ⊢
+  fun_induction sideAll p c with
+  | case1 is =>
+    rw [Code.allInstrs_eq, List.all_eq_true] at hc
+    rw [sideAll, Code.allInstrs_eq, List.all_eq_true]
     exact fun i hi => h i (hc i hi)
-  | seq a b iha ihb => simp only [sideAll, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
-  | ite _ t e iht ihe => simp only [sideAll, Bool.and_eq_true] at hc ⊢; exact ⟨iht hc.1, ihe hc.2⟩
-  | loop b _ ih => simp only [sideAll] at hc ⊢; exact ih hc
-  | call _ b ih => simp only [sideAll] at hc ⊢; exact ih hc
-  | frame i b j ih =>
-    simp only [sideAll, Bool.and_eq_true] at hc ⊢
-    exact ⟨⟨h i hc.1.1, ih hc.1.2⟩, h j hc.2⟩
-  | icall => simp only [sideAll, Bool.false_eq_true] at hc
+  | case2 a b iha ihb | case3 _ a b iha ihb =>
+    rw [Bool.and_eq_true] at hc; rw [sideAll, Bool.and_eq_true]; exact ⟨iha hc.1, ihb hc.2⟩
+  | case4 _ _ ih | case5 _ _ ih | case6 _ ih => rw [sideAll]; exact ih hc
+  | case7 _ _ _ hn ih =>
+    rw [Bool.and_eq_true, Bool.and_eq_true] at hc
+    rw [sideAll, Bool.and_eq_true, Bool.and_eq_true]
+    · exact ⟨⟨h _ hc.1.1, ih hc.1.2⟩, h _ hc.2⟩
+    · exact hn
+  | case8 => cases hc
 
 /-- `sideI` of fewer registers. -/
 theorem sideI_mono {g g' : List Reg} {v v' : List VReg} (hg : ∀ q, q ∈ g' → q ∈ g)

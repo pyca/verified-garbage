@@ -1789,7 +1789,7 @@ theorem pbkdf2Shared_scrubbed (n : String) (v : MdHash) :
   have hok := pbkdf2Ok v.I (16 + pbkdf2Frame v.I + callFrame) (by omega)
   have hok' : AArch64.Scrub.ScrubAllOk (v.I.pbkdf2Contract (AArch64.abi.withFns v.H.addrs) (16 + pbkdf2Frame v.I + callFrame))
       (16 + pbkdf2Frame v.I + callFrame) (Spec.Pbkdf2.pbkdf2Sig.retBits AArch64.abi.ptrBits) :=
-    ⟨hok.sp, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩
+    ⟨hok.room, hok.post, fun _ _ hp => hok.pub _ _ (hpub _ _ hp).1⟩
   refine AArch64.framed_keptS (sig := Spec.Pbkdf2.pbkdf2Sig) (.withFns .abi _)
     (Proof.Sha3.AArch64.verifiedScrubbedEntryS (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _)
       hvia he hok' (by omega) (by show _ + callFrame ≤ _; omega) hside (Or.inl rfl)
@@ -1826,12 +1826,19 @@ theorem verifiedScrubbedH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.is
 
 theorem noDit_scrubH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {W : Nat}
     (hs : AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) :
-    (Impl.Pbkdf2.Md.AArch64.Fn.scrubH H W c).all (fun i => !i.writesDit) = true := by
-  have hc := Code.all_of_allInstrs (AArch64.Scrub.allInstrs_of_sideAll hs)
+    AArch64.recAll (fun i => !i.writesDit) (Impl.Pbkdf2.Md.AArch64.Fn.scrubH H W c) = true := by
+  have hc := AArch64.Scrub.recAll_of_sideAll hs
   unfold Impl.Pbkdf2.Md.AArch64.Fn.scrubH
   split
-  · exact AArch64.Scrub.noDit_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) hc
-  · exact AArch64.Scrub.noDit_scrubAllC hc
+  · exact AArch64.Scrub.recAll_scrubAll (Impl.Scrub.AArch64.Clear.of_wf _) hc
+  · exact AArch64.Scrub.recAll_scrubAllC hc
+
+theorem depth_scrubH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {W : Nat}
+    (hd : 16 * c.aarch64Depth ≤ W) : 16 * (Impl.Pbkdf2.Md.AArch64.Fn.scrubH H W c).aarch64Depth ≤ W := by
+  unfold Impl.Pbkdf2.Md.AArch64.Fn.scrubH
+  split
+  · exact AArch64.Scrub.depth_scrubAll hd
+  · exact AArch64.Scrub.depth_scrubAllC hd
 
 theorem noIcall_scrubH {H : Impl.Pbkdf2.Md.AArch64.Hash} {c : Prog AArch64.isa} {W : Nat}
     (hs : AArch64.Scrub.sideAll (fun i => !i.writesDit) c = true) :
@@ -1878,11 +1885,16 @@ theorem stateBytes_lt (v : MdHash) : v.I.S.stateBytes < 2 ^ 64 := by
   rw [← v.hSH, v.ok.hS]; have := v.ok.N_le; have := v.ok.B_le
   omega_arith
 
-private theorem noDit_initEntry {B : Nat} {a b : Prog isa} (ha : a.all (fun i => !i.writesDit) = true)
-    (hb : b.all (fun i => !i.writesDit) = true) :
-    (Impl.Pbkdf2.Md.AArch64.initEntry B a b).all (fun i => !i.writesDit) = true := by
-  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, Code.all, Bool.and_eq_true]
+private theorem noDit_initEntry {B : Nat} {a b : Prog isa} (ha : AArch64.recAll (fun i => !i.writesDit) a = true)
+    (hb : AArch64.recAll (fun i => !i.writesDit) b = true) :
+    AArch64.recAll (fun i => !i.writesDit) (Impl.Pbkdf2.Md.AArch64.initEntry B a b) = true := by
+  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, AArch64.recAll, Bool.and_eq_true]
   exact ⟨rfl, ⟨⟨rfl, rfl⟩, hb⟩, ha⟩
+
+private theorem depth_initEntry {B W : Nat} {a b : Prog isa} (ha : 16 * a.aarch64Depth ≤ W)
+    (hb : 16 * b.aarch64Depth ≤ W) : 16 * (Impl.Pbkdf2.Md.AArch64.initEntry B a b).aarch64Depth ≤ W := by
+  simp only [Impl.Pbkdf2.Md.AArch64.initEntry, Code.iteCold, Code.aarch64Depth]
+  omega
 
 private theorem noIcall_initEntry {B : Nat} {a b : Prog isa} (ha : AArch64.Scrub.noIcall a = true)
     (hb : AArch64.Scrub.noIcall b = true) :
@@ -1919,9 +1931,13 @@ theorem hmacInit_scrubbed (v : MdHash) :
   refine AArch64.framed_ok (sig := Spec.Hmac.initSig v.I.S) .abi (stack := 16 + anyFrame v.I)
     ⟨initEntry_verified short.verified long.verified (by omega) (by omega) v.hB v.hmacAnyF.2.2,
     initEntry_noResidue short.noResidue long.noResidue (by omega) (by omega) v.hB, (fun ty _ h => by cases ty <;> cases h),
-    fpSafe_of_noDit (noDit_initEntry (noDit_scrubH shortDit)
-      (AArch64.Scrub.noDit_scrubAllC (Code.all_of_allInstrs (AArch64.Scrub.allInstrs_of_sideAll longDit))))⟩
+    AArch64.fpSafe_of_recAll (noDit_initEntry (noDit_scrubH shortDit)
+      (AArch64.Scrub.recAll_scrubAllC (AArch64.Scrub.recAll_of_sideAll longDit))) fun s hs =>
+        (AArch64.Scrub.room_of_pre (Nat.le_refl _) hs).mono ?_⟩
     ?_ (Nat.le_of_ble_eq_true rfl) (by omega) (initLongOk v.I v.reprLocal v.stateBytes_lt) v.hmacAnySat
+  · exact depth_initEntry
+      (Nat.le_trans (depth_scrubH (by rw [AArch64.Scrub.depth_withStackScratch]; omega)) (by omega))
+      (AArch64.Scrub.depth_scrubAllC (depth_frame_le hdA))
   exact noIcall_initEntry (noIcall_scrubH shortDit) (AArch64.noIcall_scrubAllC (AArch64.Scrub.noIcall_of_sideAll longDit))
 
 end MdHash
