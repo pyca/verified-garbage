@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 space at the start of `scratch`): if the pieces are in the layout (a check
 evaluated on the pointers, `hashChk`), it writes `H` of the concatenation of
 the input pieces to the output piece, and changes nothing else but the Keccak
-state and working space and the 48 bytes of stack below the stack pointer
+state and working space and the 64 bytes of stack below the stack pointer
 (`shake_ok`).
 -/
 
@@ -55,24 +55,24 @@ theorem hashChk_parts {st wk : Nat} {rbs wbs : List (Reg × Nat)} {ins : List Im
   exact ⟨hc.1.1.1.1, hc.1.1.1.2, hc.1.1.2, hc.1.2, hc.2⟩
 
 section
-variable {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) (h48 : 48 ≤ S) (hS : S < 2 ^ 64)
-include L h48 hS
+variable {S : Nat} {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay S rbs wbs s) (hstk : 64 ≤ S) (hS : S < 2 ^ 64)
+include L hstk hS
 
-theorem Lay.stk48 {p : Ptr} {l : Nat} (h : inB (rbs ++ wbs) p l = true) :
+theorem Lay.stk64 {p : Ptr} {l : Nat} (h : inB (rbs ++ wbs) p l = true) :
     (VG.Proof.MlKem.AArch64.stk s).Disjoint ⟨pa s p, l⟩ :=
-  (L.stkD h).sub_left (below_sub h48 hS)
+  (L.stkD h).sub_left (below_sub hstk hS)
 
 theorem hsetup {st wk : Nat} (hs : st < 65536) (hw : wk < 65536) (hc : inB wbs (sc st) 200 = true) (hc' : inB wbs (sc wk) 640 = true)
     (hd : sepB rbs wbs (sc st) 200 (sc wk) 640 = true) : HSetup .x26 st wk 136 s := by
   have i1 : inB (rbs ++ wbs) (sc st) 200 = true := (sepB_spec hd).1
   have i2 : inB (rbs ++ wbs) (sc wk) 640 = true := (sepB_spec hd).2.1
   have hd' := L.disj hd
-  have k1 := L.stk48 h48 hS i1
-  have k2 := L.stk48 h48 hS i2
+  have k1 := L.stk64 hstk hS i1
+  have k2 := L.stk64 hstk hS i2
   have cv := Covers.cons (L.cW hc) (L.cW hc')
   simp only [pa] at hd' k1 k2 cv
   have hr : (136 : Nat) ∈ Spec.Sha3.rates := by simp [Spec.Sha3.rates]
-  have hsp : 48 ≤ s.sp.toNat := by have := L.spS; omega_using [h48, this]
+  have hsp : 64 ≤ s.sp.toNat := by have := L.spS; omega_using [hstk, this]
   exact ⟨by decide, hs, hw, hr, hd', hsp, k1, k2, cv⟩
 
 theorem pieceOk {st wk : Nat} {w : Bool} {q : Impl.MlKem.AArch64.Piece} (hc : pieceChk st wk rbs wbs w q = true) :
@@ -83,7 +83,7 @@ theorem pieceOk {st wk : Nat} {w : Bool} {q : Impl.MlKem.AArch64.Piece} (hc : pi
   have hb : q.base ∈ keptRegs := L.ptrBs hin
   have e1 := L.disj d1
   have e2 := L.disj d2
-  have e3 := L.stk48 h48 hS hin
+  have e3 := L.stk64 hstk hS hin
   simp only [pa] at e1 e2 e3
   refine ⟨kept_pres _ hb, ho, hl, e1, e2, e3, ?_⟩
   cases w
@@ -104,9 +104,9 @@ theorem repr_of_blocks {m : Mem} {a : Addr} {msg : List Byte}
   rw [hm, List.drop_eq_nil_of_le (by have := Nat.div_add_mod msg.length 136; omega_using [this, hl]), Proof.Sha3.xorBytes_nil]
 
 /-- What a hash leaves, of the layout. -/
-theorem hash_post {S : Nat} (h48 : 48 ≤ S) (hS : S < 2 ^ 64) {st wk : Nat} {s s' : State}
+theorem hash_post {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {st wk : Nat} {s s' : State}
     {out : Impl.MlKem.AArch64.Piece}
-    (k : Kept [⟨pa s (sc st), 200⟩, ⟨pa s (sc wk), 640⟩, below s.sp 48, preg s out] s s') :
+    (k : Kept [⟨pa s (sc st), 200⟩, ⟨pa s (sc wk), 640⟩, below s.sp 64, preg s out] s s') :
     PPostB S s s' [(sc st, 200), (sc wk, 640), pieceP out] := by
   refine ⟨k.rd, k.wr, k.sp, fun r hr => k.cs r (kept_pres r hr).1 (kept_pres r hr).2, ?_, k.vcs⟩
   refine k.frame.sub fun r hr => ?_
@@ -114,25 +114,25 @@ theorem hash_post {S : Nat} (h48 : 48 ≤ S) (hS : S < 2 ^ 64) {st wk : Nat} {s 
   rcases hr with rfl | rfl | rfl | rfl
   · exact ⟨_, List.mem_append_left _ (List.mem_cons_self ..), fun _ h => h⟩
   · exact ⟨_, List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), fun _ h => h⟩
-  · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_sub h48 hS⟩
+  · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_sub hstk hS⟩
   · exact ⟨_, List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))),
       fun _ h => h⟩
 
 /-- `H` of the input pieces, to the output piece. -/
-theorem shake_ok {S : Nat} (h48 : 48 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
+theorem shake_ok {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
     (L : Lay S rbs wbs s) {ins : List Impl.MlKem.AArch64.Piece} {out : Impl.MlKem.AArch64.Piece}
     (hne : ins ≠ []) (hc : hashChk rbs wbs ins out = true) :
     WP isa (Impl.MlKem.AArch64.hashWith keccak.callee .x26 0 200 136 0x1f ins [out]) s fun s' =>
       PPostB S s s' [(sc 0, 200), (sc 200, 640), pieceP out] ∧ s'.gpr .x24 = s.gpr .x24 ∧
       bytesAt s'.mem (pa s (out.base, out.off)) out.len = Spec.MlDsa.H (ins.map (pbytes s)).flatten out.len := by
   obtain ⟨c1, c2, c3, c4, c5⟩ := hashChk_parts hc
-  exact WP.mono (hashWith_ok keccak (hsetup L h48 hS (by decide) (by decide) c1 c2 c3) (by decide) hne (fun q hq => pieceOk L h48 hS (c4 q hq))
-    (fun q hq => by rw [List.mem_singleton.mp hq]; exact pieceOk L h48 hS c5) (List.pairwise_singleton _ _))
-    fun s' ⟨k', o'⟩ => ⟨hash_post h48 hS k', k'.cs .x24 (by decide) (by decide), by rw [shake256_eq']; exact o'.1⟩
+  exact WP.mono (hashWith_ok keccak (hsetup L hstk hS (by decide) (by decide) c1 c2 c3) (by decide) hne (fun q hq => pieceOk L hstk hS (c4 q hq))
+    (fun q hq => by rw [List.mem_singleton.mp hq]; exact pieceOk L hstk hS c5) (List.pairwise_singleton _ _))
+    fun s' ⟨k', o'⟩ => ⟨hash_post hstk hS k', k'.cs .x24 (by decide) (by decide), by rw [shake256_eq']; exact o'.1⟩
 
 /-- The rest of `H` of `msg` and the input pieces, to the output piece, from
 the state at `st` that has absorbed `msg`, whole blocks. -/
-theorem shakeFrom_ok {S : Nat} (h48 : 48 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
+theorem shakeFrom_ok {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
     (L : Lay S rbs wbs s) {st wk : Nat} (hs : st < 65536) (hw : wk < 65536) {ins : List Impl.MlKem.AArch64.Piece}
     {out : Impl.MlKem.AArch64.Piece} (hne : ins ≠ []) (hc : hashChkAt st wk rbs wbs ins out = true) {msg : List Byte}
     (hm : VG.Spec.Sha3.stateAt s.mem (pa s (sc st)) = Spec.Sha3.absorb 136 msg) (hl : msg.length % 136 = 0) :
@@ -140,9 +140,9 @@ theorem shakeFrom_ok {S : Nat} (h48 : 48 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : Lis
       PPostB S s s' [(sc st, 200), (sc wk, 640), pieceP out] ∧ s'.gpr .x24 = s.gpr .x24 ∧
       bytesAt s'.mem (pa s (out.base, out.off)) out.len = Spec.MlDsa.H (msg ++ (ins.map (pbytes s)).flatten) out.len := by
   obtain ⟨c1, c2, c3, c4, c5⟩ := hashChk_parts hc
-  exact WP.mono (hashFromWith_ok keccak (hsetup L h48 hS hs hw c1 c2 c3) (by decide) hne (fun q hq => pieceOk L h48 hS (c4 q hq))
-    (fun q hq => by rw [List.mem_singleton.mp hq]; exact pieceOk L h48 hS c5) (List.pairwise_singleton _ _)
+  exact WP.mono (hashFromWith_ok keccak (hsetup L hstk hS hs hw c1 c2 c3) (by decide) hne (fun q hq => pieceOk L hstk hS (c4 q hq))
+    (fun q hq => by rw [List.mem_singleton.mp hq]; exact pieceOk L hstk hS c5) (List.pairwise_singleton _ _)
     (VG.Proof.MlKem.AArch64.Kept.refl _ _) (repr_of_blocks hm hl) hl)
-    fun s' ⟨k', o'⟩ => ⟨hash_post h48 hS k', k'.cs .x24 (by decide) (by decide), by rw [shake256_eq']; exact o'.1⟩
+    fun s' ⟨k', o'⟩ => ⟨hash_post hstk hS k', k'.cs .x24 (by decide) (by decide), by rw [shake256_eq']; exact o'.1⟩
 
 end VG.Proof.MlDsa.AArch64

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Sha3.AArch64.Link
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
@@ -32,11 +33,11 @@ open VG.Proof.Sha3 (stateX2At)
 /-- The working space. -/
 def scrR (q : Addr) : Region := ⟨q, 128⟩
 
-/-- The contract, in registers: the scalar code also uses the 32 bytes below
-the stack pointer. -/
+/-- The contract, in registers: the scalar code also uses the 48 bytes below
+the stack pointer, for its frame record and the rounds' frame. -/
 def x2K : Contract isa where
   pre s := s.rd = [] ∧ s.wr = [pairR (s.gpr .x0), scrR (s.gpr .x1)] ∧ (pairR (s.gpr .x0)).Disjoint (scrR (s.gpr .x1)) ∧
-    32 ≤ s.sp.toNat ∧ (pairR (s.gpr .x0)).Disjoint ⟨s.sp - 32, 32⟩
+    48 ≤ s.sp.toNat ∧ (pairR (s.gpr .x0)).Disjoint ⟨s.sp - 48, 48⟩ ∧ (scrR (s.gpr .x1)).Disjoint ⟨s.sp - 48, 48⟩
   post s s' := stateX2At s'.mem (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
     stateX2At s'.mem (s.gpr .x0) 1 = keccakF (stateX2At s.mem (s.gpr .x0) 1)
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.sp = s₂.sp
@@ -114,11 +115,12 @@ theorem stateFrom_x2 (m : Mem) (p : Addr) (k : Nat) : Scalar.stateFrom m p 16 (8
   refine Scalar.eq_stateFrom fun i hi => ?_
   rw [stateX2_get m p hi]
 
-theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPreserved s t ∧ x2K.post s t := by
-  obtain ⟨hrd, hwr, -, hsp, hds⟩ := hp
+theorem scalarMain_ok (s : State) (hwr : s.wr = [pairR (s.gpr .x0), scrR (s.gpr .x1)]) (hsp : 32 ≤ s.sp.toNat)
+    (hds : (pairR (s.gpr .x0)).Disjoint ⟨s.sp - 32, 32⟩) :
+    WP isa scalarMain s fun t => abiPreserved s t ∧ x2K.post s t := by
   have inS : ∀ i < 25, ∀ k < 2, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (16 * i + 8 * k)) 8 := fun i hi k hk =>
     ⟨pairR (s.gpr .x0), by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  unfold scalar
+  unfold scalarMain
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -180,21 +182,39 @@ theorem scalar_ok (s : State) (hp : x2K.pre s) : WP isa scalar s fun t => abiPre
   rw [keep (k := 0) (by decide) f₈ i hi, work f₇ i hi 0 (by decide)]
   exact r₆ i hi
 
+theorem scalar_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hp : x2K.pre s) :
+    WP isa (scalar fr) s fun t => abiPreserved s t ∧ x2K.post s t := by
+  obtain ⟨hrd, hwr, -, hsp, d1, d2⟩ := hp
+  have g0 := linkState_gpr fr s (show Reg.x0 ≠ .x29 by decide)
+  have g1 := linkState_gpr fr s (show Reg.x1 ≠ .x29 by decide)
+  have h := scalarMain_ok (linkState fr s) (by rw [g0, g1]; cases fr <;> exact hwr) (linkState_sp fr hsp)
+    (by rw [g0]; exact linkState_below fr d1)
+  refine link_ok (R := fun m _ => stateX2At m (s.gpr .x0) 0 = keccakF (stateX2At s.mem (s.gpr .x0) 0) ∧
+    stateX2At m (s.gpr .x0) 1 = keccakF (stateX2At s.mem (s.gpr .x0) 1)) hsp
+    (by rw [hrd, hwr]; simpa using ⟨d1, d2⟩) (h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩)
+  simp only [x2K, linkState_mem, g0] at hq
+  have e : ∀ k < 2, stateX2At m (s.gpr .x0) k = stateX2At u.mem (s.gpr .x0) k := fun k hk => by
+    rw [← stateFrom_x2, ← stateFrom_x2]
+    exact Scalar.stateFrom_congr fun i hi => by
+      simp only [Mem.readW]
+      rw [hm (pairR (s.gpr .x0)) d1 (Offset.contains_base _ (by omega) (by omega)) (by decide)]
+  rw [e 0 (by decide), e 1 (by decide)]
+  exact hq
+
 /-! ## Both -/
 
-theorem code_ok (sha3 : Bool) (s : State) (hp : x2K.pre s) :
+theorem code_ok (sha3 : Impl.Sha3.AArch64.PairKernel) (s : State) (hp : x2K.pre s) :
     WP isa (code sha3) s fun t => abiPreserved s t ∧ x2K.post s t := by
   cases sha3
-  · exact scalar_ok s hp
+  · exact scalar_ok .rust s hp
   · exact vector_ok body_ok s hp
+  · exact scalar_ok .go s hp
 
-theorem code_taint (sha3 : Bool) :
+theorem code_taint (sha3 : Impl.Sha3.AArch64.PairKernel) :
     ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0, .x1]) (code sha3) h).isSome = true := by
-  cases sha3
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
+  cases sha3 <;> exact ⟨_, by taint_decide⟩
 
-theorem code_ct (sha3 : Bool) : ConstantTime isa x2K.pre x2K.pub (code sha3) :=
+theorem code_ct (sha3 : Impl.Sha3.AArch64.PairKernel) : ConstantTime isa x2K.pre x2K.pub (code sha3) :=
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1]) (fun _ _ _ _ h => ⟨⟨h.2.2, fun r hr => by
     simp only [VectorTaint.ofRegs, Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -210,7 +230,7 @@ def sat : State where
   rd := []
   wr := [⟨0x1000, 400⟩, ⟨0x2000, 128⟩]
 
-theorem verified (sha3 : Bool) : Verified AArch64.target (code sha3) (Proof.Sha3.permuteX2Contract AArch64.abi 32) :=
+theorem verified (sha3 : Impl.Sha3.AArch64.PairKernel) : Verified AArch64.target (code sha3) (Proof.Sha3.permuteX2Contract AArch64.abi 48) :=
   Verified.of_correct (T := AArch64.target) (k := x2K) (code_ok sha3) (code_ct sha3) (by
     contract_implies [Proof.Sha3.permuteX2Contract, Proof.Sha3.permuteX2Sig, x2K, pairR, scrR, AArch64.abi, AArch64.argRegs]
       [sat] using sat)

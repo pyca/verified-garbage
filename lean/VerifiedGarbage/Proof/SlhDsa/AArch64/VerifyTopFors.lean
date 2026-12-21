@@ -219,8 +219,8 @@ theorem vstk_call {p : Params} {σ u : State} (hK : VG p σ) (hc : Ctx p σ u) (
     (below (u.callEntry.withRegions rd wr).sp t4Stack).Disjoint ⟨σ.gpr .x7, 0⟩ ∧
     (below (u.callEntry.withRegions rd wr).sp t4Stack).Disjoint ⟨σ.gpr .x5 + BitVec.ofNat 64 off, l⟩ := by
   simp only [State.withRegions_sp, State.callEntry_sp, hc.sp]
-  have hs : Region.Sub (below σ.sp t4Stack) (below σ.sp 48) := below_sub (by decide) (by decide)
-  exact ⟨by have := hK.sp; show 32 ≤ σ.sp.toNat; omega, hK.stk_scr.sub_left hs,
+  have hs : Region.Sub (below σ.sp t4Stack) (below σ.sp 64) := below_sub (by decide) (by decide)
+  exact ⟨by have := hK.sp; show 48 ≤ σ.sp.toNat; omega, hK.stk_scr.sub_left hs,
     (empty_disj _ _).symm, (hK.stk_sig.sub_left hs).sub_right (Offset.sub_base _ (by rw [hsl]; exact hoff))⟩
 
 /-- After `forsPk`. -/

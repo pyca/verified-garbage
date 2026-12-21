@@ -39,7 +39,7 @@ caller computes once for the key (`MidTab`). The outputs are the family's
 hashes when the table holds, which the precondition does not require: the
 rest of the contract, and its constant time, are about the registers and the
 regions alone. Its calls (`bl`) store nothing
-on the stack, but the permutation may use the 32 bytes below the stack
+on the stack, but the permutation may use the 48 bytes below the stack
 pointer (`t4Stack`), apart from the lanes and `work`, which it may change
 too. The pointers, `stride` and `len` are public; the messages are not.
 -/
@@ -216,7 +216,7 @@ and the nine callee-saved registers it saves (72). -/
 def workUsed : Nat := 1008
 
 /-- The bytes below the stack pointer that `thash4`'s permutation may use. -/
-abbrev t4Stack : Nat := 32
+abbrev t4Stack : Nat := 48
 
 /-- Message `k` at the entry state `s`. -/
 def msg (s : State) (k : Nat) : List Byte :=

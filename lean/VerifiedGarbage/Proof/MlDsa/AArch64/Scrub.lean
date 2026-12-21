@@ -114,7 +114,7 @@ theorem preparedSignOk_consts {W N : Nat} (c₀ : String × List (BitVec 64)) (c
 
 open VG.Proof.MlDsa.AArch64.PreparedKey (rawSignK)
 
-theorem signPairedOk (prepared : Bool) {W : Nat} (hW : 0 < W) (hN : W ≤ 128) : ScrubAllOk
+theorem signPairedOk (prepared : Bool) {W : Nat} (hW : 0 < W) (hN : W ≤ 144) : ScrubAllOk
     (rawSignK p prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) W 32 := by
   rw [rawSignK, Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq]
   cases prepared
@@ -122,15 +122,15 @@ theorem signPairedOk (prepared : Bool) {W : Nat} (hW : 0 < W) (hN : W ≤ 128) :
   · exact preparedSignOk_consts p _ _ hW hN
 
 /-- The stack signing a message representative takes, and cleans up: Go's has no frame record of its own. -/
-abbrev signW (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 96 else 128
+abbrev signW (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 96 else 144
 
 theorem signW_ok (fr : Impl.Frame.AArch64.Frames) : 0 < signW fr ∧ signW fr < 4096 ∧ signW fr % 16 = 0 := by cases fr <;> decide
-theorem signW_le (fr : Impl.Frame.AArch64.Frames) : signW fr ≤ 128 := by cases fr <;> decide
+theorem signW_le (fr : Impl.Frame.AArch64.Frames) : signW fr ≤ 144 := by cases fr <;> decide
 
 /-- The depth of the frames of signing with its cleanup is that without. -/
 theorem depth_sign {c : Prog isa} {fr : Impl.Frame.AArch64.Frames} (cl : VG.Impl.Scrub.AArch64.Clear)
-    (h : c.aarch64Depth ≤ (if fr = .go then 5 else 7) + 1) :
-    (VG.Impl.Scrub.AArch64.scrubAllC (signW fr) 32 cl c).aarch64Depth ≤ (if fr = .go then 5 else 7) + 1 := by
+    (h : c.aarch64Depth ≤ (if fr = .go then 5 else 8) + 1) :
+    (VG.Impl.Scrub.AArch64.scrubAllC (signW fr) 32 cl c).aarch64Depth ≤ (if fr = .go then 5 else 8) + 1 := by
   have h' := depth_scrubAllC (cl := cl) (rb := 32) (c := c) (W := signW fr)
     (Nat.le_trans (Nat.mul_le_mul_left 16 h) (by cases fr <;> decide))
   cases fr <;> simp only [signW, reduceCtorEq, ↓reduceIte] at h' ⊢ <;> omega_using [h']
@@ -138,11 +138,11 @@ theorem depth_sign {c : Prog isa} {fr : Impl.Frame.AArch64.Frames} (cl : VG.Impl
 /-! ## The entries the message functions call -/
 
 /-- The message functions call the entries as emitted, scrubbed whole: that
-code keeps `Message.DLe 8`, its frame of 128 bytes being 8 units, whatever
+code keeps `Message.DLe 9`, its frame of 144 bytes being 9 units, whatever
 registers it clears. -/
 theorem dle_scrubAll {c : Prog VG.AArch64.isa} (cl : VG.Impl.Scrub.AArch64.Clear) (fr : Impl.Frame.AArch64.Frames)
-    (h : VG.Proof.MlDsa.AArch64.Message.DLe 8 c) :
-    VG.Proof.MlDsa.AArch64.Message.DLe 8 (VG.Impl.Scrub.AArch64.scrubAllC (signW fr) 32 cl c) := by
+    (h : VG.Proof.MlDsa.AArch64.Message.DLe 9 c) :
+    VG.Proof.MlDsa.AArch64.Message.DLe 9 (VG.Impl.Scrub.AArch64.scrubAllC (signW fr) 32 cl c) := by
   refine ⟨?_, ?_⟩
   · have hl := h.le
     have ht := depth_scrubTail (signW fr)
@@ -307,18 +307,18 @@ private theorem pkTr_own (p : Params) :
 
 theorem pkTr_side (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
     scrubSide (Impl.Sha3.AArch64.link v.callee.frames (Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee p))
-      (if v.callee.frames = .go then 48 else 64) 0
+      (if v.callee.frames = .go then 48 else 80) 0
       (Impl.MlDsa.AArch64.Fn.pkTrOwn.union v.callee.clear) [] = true := by
   refine scrubSide_union (by cases v.callee.frames <;> decide) ?_ (by decide)
     ((Proof.Sha3.AArch64.sideAll_link _ _).trans (pkTr_all v.callee p (sideAll_union_left (pkTr_own p))
       (absorbWith_side v (by decide)) (padWith_side v (by decide)) (squeezeWith_side v (by decide)))) (by decide)
-  suffices h : (Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee p).aarch64Depth ≤ 3 by
+  suffices h : (Impl.MlDsa.AArch64.PkTr.pkTrWith v.callee p).aarch64Depth ≤ (if v.callee.frames = .go then 2 else 3) + 1 by
     rw [Proof.Sha3.AArch64.depth_link]
-    cases v.callee.frames <;> simp only [reduceCtorEq, ↓reduceIte] <;> omega_using [h]
+    cases hg : v.callee.frames <;> simp only [hg, reduceCtorEq, ↓reduceIte] at h ⊢ <;> omega_using [h]
   simp only [Impl.MlDsa.AArch64.PkTr.pkTrWith, Impl.MlDsa.AArch64.KeyGen.shake256With,
     Impl.MlKem.AArch64.hashWith, Impl.MlKem.AArch64.hashFromWith, Impl.MlKem.AArch64.absorbsWith, Impl.MlKem.AArch64.squeezesWith, Impl.Sha3.AArch64.callAs,
     Code.aarch64Depth]
-  have := v.absorb_depth; have := v.pad_depth; have := v.squeeze_depth
+  have := v.absorb_depthOf; have := v.pad_depthOf; have := v.squeeze_depthOf
   omega
 
 end VG.Proof.MlDsa.AArch64.Scrub
@@ -395,22 +395,22 @@ theorem prepareSecret87 (fr : Impl.Frame.AArch64.Frames := .rust) :
 
 private theorem pkTrOf (v : Proof.Sha3.AArch64.Permutation) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee p) (pkTrContract p abi 64) 0 :=
-  linkedLeaf (sig := pkTrSig p) (n := 48)
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee p) (pkTrContract p abi 80) 0 :=
+  linkedLeaf (sig := pkTrSig p) (n := 64)
     (Proof.MlDsa.AArch64.PkTr.pkTr_verified v _ hp) (Nat.le_of_ble_eq_true rfl) (by cases v.callee.frames <;> decide)
     (Scrub.pkTrOk _ (by decide) (by decide)) (Scrub.pkTrOk _ (by cases v.callee.frames <;> decide) (by cases v.callee.frames <;> decide))
     (Scrub.pkTr_side v _) ⟨_, Proof.MlDsa.AArch64.PkTr.pkTrSat_pre hp (by decide)⟩
 
 theorem pkTr44 (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa44) (pkTrContract mlDsa44 abi 64) 0 :=
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa44) (pkTrContract mlDsa44 abi 80) 0 :=
   pkTrOf v (.inl rfl)
 
 theorem pkTr65 (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa65) (pkTrContract mlDsa65 abi 64) 0 :=
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa65) (pkTrContract mlDsa65 abi 80) 0 :=
   pkTrOf v (.inr (.inl rfl))
 
 theorem pkTr87 (v : Proof.Sha3.AArch64.Permutation) :
-    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa87) (pkTrContract mlDsa87 abi 64) 0 :=
+    VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.pkTr v.callee mlDsa87) (pkTrContract mlDsa87 abi 80) 0 :=
   pkTrOf v (.inr (.inr rfl))
 
 /-! ### Key generation, signing and verification, with any implementation of the permutation
@@ -435,32 +435,38 @@ private abbrev holedB (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool)
     Impl.Sha3.AArch64.Callee :=
   ⟨"", .block [], sfx, cl, ps, some ("", .seq (.block []) (.block [])), sfx, ts, fr⟩
 
+/-- The depth of the permutation's frames, and of its function for whole blocks: Go's save no frame record. -/
+private abbrev pmD (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 2 else 3
+
 /-- What `side_depth_of_fill2` needs of the closed code `e`. -/
-private noncomputable def sdB (e : Prog isa) (d : Nat) : Bool :=
-  sideAll (fun i => !i.writesDit) e && Nat.ble (Code.aarch64Depth2 2 2 e) d
+private noncomputable def sdB (fr : Impl.Frame.AArch64.Frames) (e : Prog isa) (d : Nat) : Bool :=
+  sideAll (fun i => !i.writesDit) e && Nat.ble (Code.aarch64Depth2 (pmD fr) (pmD fr) e) d
 
 /-- The depth of the frames of key generation, and of the code that signs and verifies: Go's functions have no
 frame records but those that take the place of a saved link register. -/
-private abbrev kgD (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 3 else 4
+private abbrev kgD (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 3 else 5
 
 @[inherit_doc kgD]
-private abbrev wcD (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 5 else 7
+private abbrev wcD (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 5 else 8
+
+/-- The depth of the frames of the hash of a message. -/
+private abbrev muD (fr : Impl.Frame.AArch64.Frames) : Nat := if fr = .go then 4 else 5
 
 private noncomputable def sdP (c : Impl.Sha3.AArch64.Callee) (p : Params) : Bool :=
-  sdB (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p) (kgD c.frames) && (
-  sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) p) (wcD c.frames) &&
-  sdB (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) (wcD c.frames))
+  sdB c.frames (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p) (kgD c.frames) && (
+  sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) p) (wcD c.frames) &&
+  sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) (wcD c.frames))
 
 private noncomputable def sdC (c : Impl.Sha3.AArch64.Callee) : Bool :=
   (sdP c mlDsa44 && (sdP c mlDsa65 && sdP c mlDsa87)) &&
-  (sdB (Impl.MlDsa.AArch64.Message.muHash c (.slotOff Impl.MlDsa.AArch64.Message.fKey 64)) 4 &&
-   sdB (Impl.MlDsa.AArch64.Message.muHash c (.slot Impl.MlDsa.AArch64.Message.fRnd)) 4)
+  (sdB c.frames (Impl.MlDsa.AArch64.Message.muHash c (.slotOff Impl.MlDsa.AArch64.Message.fKey 64)) (muD c.frames) &&
+   sdB c.frames (Impl.MlDsa.AArch64.Message.muHash c (.slot Impl.MlDsa.AArch64.Message.fRnd)) (muD c.frames))
 
 /-- Signing with three states at a time (`Callee.threeStates`), which no other function has. -/
 private noncomputable def sdT (c : Impl.Sha3.AArch64.Callee) : Bool :=
-  sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa44) (wcD c.frames) && (
-  sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa65) (wcD c.frames) &&
-  sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa87) (wcD c.frames))
+  sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa44) (wcD c.frames) && (
+  sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa65) (wcD c.frames) &&
+  sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa87) (wcD c.frames))
 
 /-- The code of every function, in one evaluation: the functions, the parameter sets and the kinds
 of backend share most of it, which the kernel generates once. -/
@@ -470,8 +476,8 @@ private theorem sd_all (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (fr : Impl
       (sdT (holed sfx cl true fr true) && sdT (holedB sfx cl true fr true))) = true := by
   cases fr <;> kernel_rfl
 
-private theorem sdB_spec {e : Prog isa} {d : Nat} (h : sdB e d = true) :
-    sideAll (fun i => !i.writesDit) e = true ∧ Nat.ble (Code.aarch64Depth2 2 2 e) d = true :=
+private theorem sdB_spec {fr : Impl.Frame.AArch64.Frames} {e : Prog isa} {d : Nat} (h : sdB fr e d = true) :
+    sideAll (fun i => !i.writesDit) e = true ∧ Nat.ble (Code.aarch64Depth2 (pmD fr) (pmD fr) e) d = true :=
   (Bool.and_eq_true _ _).mp h
 
 private theorem sdC_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (fr : Impl.Frame.AArch64.Frames) :
@@ -484,16 +490,16 @@ private theorem sdC_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool
 
 private theorem sdT_params {c : Impl.Sha3.AArch64.Callee} (h : sdT c = true) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) p) (wcD c.frames) = true := by
+    sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) p) (wcD c.frames) = true := by
   simp only [sdT, Bool.and_eq_true] at h
   rcases hp with rfl | rfl | rfl
   exacts [h.1, h.2.1, h.2.2]
 
 private theorem sdC_params {c : Impl.Sha3.AArch64.Callee} (h : sdC c = true) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    sdB (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p) (kgD c.frames) = true ∧
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) p) (wcD c.frames) = true ∧
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) (wcD c.frames) = true := by
+    sdB c.frames (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p) (kgD c.frames) = true ∧
+    sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c (Impl.MlDsa.AArch64.Fn.signPrims c) p) (wcD c.frames) = true ∧
+    sdB c.frames (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) (wcD c.frames) = true := by
   simp only [sdC, sdP, Bool.and_eq_true] at h
   obtain ⟨⟨h1, h2, h3⟩, -⟩ := h
   rcases hp with rfl | rfl | rfl
@@ -504,9 +510,9 @@ private theorem sdC_params {c : Impl.Sha3.AArch64.Callee} (h : sdC c = true) {p 
 /-- The same of signing, of either kind. -/
 private theorem sdS_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool) (fr : Impl.Frame.AArch64.Frames) (ts : Bool) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps fr (ps && ts))
+    sdB fr (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps fr (ps && ts))
       (Impl.MlDsa.AArch64.Fn.signPrims (holed sfx cl ps fr (ps && ts))) p) (wcD fr) = true ∧
-    sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps fr (ps && ts))
+    sdB fr (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps fr (ps && ts))
       (Impl.MlDsa.AArch64.Fn.signPrims (holedB sfx cl ps fr (ps && ts))) p) (wcD fr) = true := by
   have h := sdC_ok sfx cl ps fr
   have hT := sd_all sfx cl fr
@@ -519,28 +525,28 @@ private theorem sdS_ok (sfx : String) (cl : Impl.Scrub.AArch64.Clear) (ps : Bool
 
 private theorem sdC_muHash {c : Impl.Sha3.AArch64.Callee} (h : sdC c = true) {tr : Impl.MlDsa.AArch64.Message.Arg}
     (htr : tr = .slotOff Impl.MlDsa.AArch64.Message.fKey 64 ∨ tr = .slot Impl.MlDsa.AArch64.Message.fRnd) :
-    sdB (Impl.MlDsa.AArch64.Message.muHash c tr) 4 = true := by
+    sdB c.frames (Impl.MlDsa.AArch64.Message.muHash c tr) (muD c.frames) = true := by
   simp only [sdC, Bool.and_eq_true] at h
   rcases htr with rfl | rfl
   · exact h.2.1
   · exact h.2.2
 
 private theorem keyGen_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {p : Params}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p) = true ∧
       (Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith c p).aarch64Depth ≤ kgD c.frames := by
   rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
   · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).1 hp).1
-    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith (holed sfx cl ps fr) p)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
   · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).2 hp).1
-    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.KeyGen.Optimized.keyGenWith (holedB sfx cl ps fr) p)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
@@ -553,9 +559,9 @@ what holds of an entry and of a message function follows from the shape of
 its code. -/
 
 private theorem signWC_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {p : Params}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c
         (Impl.MlDsa.AArch64.Fn.signPrims c) p) = true ∧
@@ -564,22 +570,22 @@ private theorem signWC_sd (c : Impl.Sha3.AArch64.Callee)
   rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
   · have h := sdB_spec (sdS_ok sfx cl ps fr ts hp).1
-    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holed sfx cl ps fr (ps && ts))
         (Impl.MlDsa.AArch64.Fn.signPrims (holed sfx cl ps fr (ps && ts))) p)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> cases ts <;> kernel_rfl
   · have h := sdB_spec (sdS_ok sfx cl ps fr ts hp).2
-    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.PreparedKey.Sign.withCache (holedB sfx cl ps fr (ps && ts))
         (Impl.MlDsa.AArch64.Fn.signPrims (holedB sfx cl ps fr (ps && ts))) p)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> cases ts <;> kernel_rfl
 
 private theorem verifyWC_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {p : Params}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c
         (Impl.MlDsa.AArch64.KeyGen.primsWith c) p) = true ∧
@@ -588,34 +594,34 @@ private theorem verifyWC_sd (c : Impl.Sha3.AArch64.Callee)
   rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
   · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).1 hp).2.2
-    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.PreparedKey.Verify.withCache (holed sfx cl ps fr)
         (Impl.MlDsa.AArch64.KeyGen.primsWith (holed sfx cl ps fr)) p)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
   · have h := sdB_spec (sdC_params (sdC_ok sfx cl ps fr).2 hp).2.2
-    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.PreparedKey.Verify.withCache (holedB sfx cl ps fr)
         (Impl.MlDsa.AArch64.KeyGen.primsWith (holedB sfx cl ps fr)) p)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases hp with rfl | rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
 
 private theorem muHash_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {tr : Impl.MlDsa.AArch64.Message.Arg}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {tr : Impl.MlDsa.AArch64.Message.Arg}
     (htr : tr = .slotOff Impl.MlDsa.AArch64.Message.fKey 64 ∨ tr = .slot Impl.MlDsa.AArch64.Message.fRnd) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.Message.muHash c tr) = true ∧
-      (Impl.MlDsa.AArch64.Message.muHash c tr).aarch64Depth ≤ 4 := by
+      (Impl.MlDsa.AArch64.Message.muHash c tr).aarch64Depth ≤ muD c.frames := by
   rcases c with ⟨n, code, sfx, cl, ps, ao, fs, ts, fr⟩
   rcases ao with _ | ⟨bn, bc⟩
   · have h := sdB_spec (sdC_muHash (sdC_ok sfx cl ps fr).1 htr)
-    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .block []) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.Message.muHash (holed sfx cl ps fr) tr)
       ?_ hb hbd rfl (Nat.zero_le _) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases htr with rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
   · have h := sdB_spec (sdC_muHash (sdC_ok sfx cl ps fr).2 htr)
-    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := 2) (db := 2)
+    refine side_depth_of_fill2 (a := .call n code) (b := .call bn bc) (da := pmD fr) (db := pmD fr)
       (e := Impl.MlDsa.AArch64.Message.muHash (holedB sfx cl ps fr) tr)
       ?_ hb hbd (ho bn bc rfl) (hod bn bc rfl) h.1 (Nat.le_of_ble_eq_true h.2)
     rcases htr with rfl | rfl <;> cases fr <;> cases ps <;> kernel_rfl
@@ -680,9 +686,9 @@ private theorem signMessage_of {c : Impl.Sha3.AArch64.Callee} {n : String} {f : 
     exact ⟨hm.2, hf.2⟩
 
 private theorem sign_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {p : Params}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (name : String) (prepared : Bool) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.PreparedKey.Sign.entry c.frames name
         (Impl.MlDsa.AArch64.PreparedKey.Sign.withCache c
@@ -693,9 +699,9 @@ private theorem sign_sd (c : Impl.Sha3.AArch64.Callee)
   signEntry_sd hp prepared (signWC_sd c hb hbd ho hod hp)
 
 private theorem verify_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {p : Params}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (name : String) (prepared : Bool) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.PreparedKey.Verify.entry c.frames name
         (Impl.MlDsa.AArch64.PreparedKey.Verify.withCache c
@@ -716,9 +722,9 @@ private theorem verifyEntry_nd (v : Proof.Sha3.AArch64.Permutation) (p : Params)
   split <;> simp only [List.all_append, VG.Proof.MlDsa.AArch64.lea_noDit, VG.Proof.MlDsa.AArch64.movV_noDit] <;> rfl
 
 private theorem signMessage_sd (c : Impl.Sha3.AArch64.Callee)
-    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ 2)
+    (hb : sideAll (fun i => !i.writesDit) c.code = true) (hbd : c.code.aarch64Depth ≤ pmD c.frames)
     (ho : ∀ n code, c.blocks = some (n, code) → sideAll (fun i => !i.writesDit) code = true)
-    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ 2) {p : Params}
+    (hod : ∀ n code, c.blocks = some (n, code) → code.aarch64Depth ≤ pmD c.frames) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (name name' : String) (prepared : Bool) :
     sideAll (fun i => !i.writesDit) (Impl.MlDsa.AArch64.Message.signMessage c name'
         (VG.Impl.Scrub.AArch64.scrubAllC (Scrub.signW c.frames) 32 VG.Impl.Scrub.AArch64.Clear.all (Impl.MlDsa.AArch64.PreparedKey.Sign.entry c.frames name
@@ -1043,7 +1049,7 @@ private theorem blocks_side (n : String) (code : Prog isa) (h : v.callee.blocks 
     sideAll (fun i => !i.writesDit) code = true := sideAll_noDit_of_calleeSide (v.blocksScrub n code h)
 
 private theorem blocks_depth (n : String) (code : Prog isa) (h : v.callee.blocks = some (n, code)) :
-    code.aarch64Depth ≤ 2 := v.blocksDepth n code h
+    code.aarch64Depth ≤ pmD v.callee.frames := v.blocksDepthOf n code h
 
 open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 /-- `vg_mldsa<n>_keygen` over `v`, as emitted. -/
@@ -1051,10 +1057,10 @@ theorem keyGen {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
     (ha : keyGenAddrs v.callee p = f :: fs)
     (hF : Impl.Sha3.AArch64.frameDS (keyGenAddrs v.callee p).length 0 = 16 * 4) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee p)
-      (keyGenContract p ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns (f :: fs)) 160)
+      (keyGenContract p ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns (f :: fs)) 176)
       32 := by
   have hc : CodeOk (keyGenAddrs v.callee p) _ _ :=
-    .of_side (keyGen_sd v.callee (perm_side v) v.depth (blocks_side v) (blocks_depth v) hp)
+    .of_side (keyGen_sd v.callee (perm_side v) v.depthOf (blocks_side v) (blocks_depth v) hp)
   refine scrubbedFns ha (entryVerifiedLink v.callee.frames (sg := keyGenSig p) ha
       (verified_fns f [] (Proof.MlDsa.AArch64.KeyGen.Optimized.keyGen_verified v hp))
       (fun m h => by rw [List.mem_singleton.mp h, ha]; exact List.mem_cons_self ..) hc hF (by decide)
@@ -1086,21 +1092,21 @@ open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 theorem keyGen44 :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa44)
       (keyGenContract mlDsa44 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (keyGenAddrs v.callee mlDsa44)) 160) 32 :=
+        (keyGenAddrs v.callee mlDsa44)) 176) 32 :=
   keyGen v (.inl rfl) rfl (by rw [show (keyGenAddrs v.callee mlDsa44).length = 6 from rfl]; decide)
 
 open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 theorem keyGen65 :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa65)
       (keyGenContract mlDsa65 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (keyGenAddrs v.callee mlDsa65)) 160) 32 :=
+        (keyGenAddrs v.callee mlDsa65)) 176) 32 :=
   keyGen v (.inr (.inl rfl)) rfl (by rw [show (keyGenAddrs v.callee mlDsa65).length = 5 from rfl]; decide)
 
 open VG.Impl.MlDsa.AArch64.Fn (keyGenAddrs) in
 theorem keyGen87 :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.keyGen v.callee mlDsa87)
       (keyGenContract mlDsa87 ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (keyGenAddrs v.callee mlDsa87)) 160) 32 :=
+        (keyGenAddrs v.callee mlDsa87)) 176) 32 :=
   keyGen v (.inr (.inr rfl)) rfl (by rw [show (keyGenAddrs v.callee mlDsa87).length = 6 from rfl]; decide)
 
 open VG.Proof.MlDsa.AArch64.PreparedKey (rawSignK rawVerifyK messageSignK messageVerifyK)
@@ -1110,7 +1116,7 @@ theorem sign {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (mo
     (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.sign v.callee p module prepared)
       (rawSignK p prepared (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) 32 := by
-  obtain ⟨hs, hd⟩ := sign_sd v.callee (perm_side v) v.depth
+  obtain ⟨hs, hd⟩ := sign_sd v.callee (perm_side v) v.depthOf
     (blocks_side v) (blocks_depth v) hp
     (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) prepared
   exact verifiedScrubbedClearAllC (Proof.MlDsa.AArch64.PreparedKey.sign_entry_verified v hp _ prepared)
@@ -1138,11 +1144,11 @@ theorem verify {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (
     (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verify v.callee p module prepared)
       (rawVerifyK p prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (verifyAddrs v.callee p)) 208) 32 := by
-  have hc : CodeOk (verifyAddrs v.callee p) _ _ := .of_side (verify_sd v.callee (perm_side v) v.depth
+        (verifyAddrs v.callee p)) 224) 32 := by
+  have hc : CodeOk (verifyAddrs v.callee p) _ _ := .of_side (verify_sd v.callee (perm_side v) v.depthOf
     (blocks_side v) (blocks_depth v) hp s!"vg_{module}_verify_with_cache" prepared)
   have hv := Proof.MlDsa.AArch64.PreparedKey.verify_entry_verified v hp s!"vg_{module}_verify_with_cache" prepared
-  have hsat := Proof.MlDsa.AArch64.PreparedKey.raw_verify_constants_sat hp prepared (W := 208) (.inr rfl)
+  have hsat := Proof.MlDsa.AArch64.PreparedKey.raw_verify_constants_sat hp prepared (W := 224) (.inr rfl)
   have hF := verifyAddrs_frame v.callee hp
   rw [show Proof.MlDsa.AArch64.Verify.OptimizedSelected.selectedAbi =
     abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts from rfl] at hv
@@ -1248,10 +1254,10 @@ private theorem messageAddrs_frame (c : Impl.Sha3.AArch64.Callee) (f : String) :
 /-- What the cleanup needs of the entry of signing a message. -/
 private theorem signMessageEntry_ok {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (module : String)
     (prepared : Bool) :
-    CodeOk (messageAddrs v.callee (signName v.callee module prepared)) (if v.callee.frames = .go then 9 else 13)
+    CodeOk (messageAddrs v.callee (signName v.callee module prepared)) (if v.callee.frames = .go then 9 else 14)
       (Impl.MlDsa.AArch64.Fn.signMessageEntry v.callee p module prepared) := by
   have hc : CodeOk (messageAddrs v.callee (signName v.callee module prepared)) _ _ :=
-    .of_side (signMessage_sd v.callee (perm_side v) v.depth (blocks_side v) (blocks_depth v) hp
+    .of_side (signMessage_sd v.callee (perm_side v) v.depthOf (blocks_side v) (blocks_depth v) hp
       (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) (signName v.callee module prepared) prepared)
   exact (((hc.link _).entryS (messageAddrs_frame _ _)).link _).mono (fun _ h => h)
     (by cases v.callee.frames <;> decide)
@@ -1263,15 +1269,15 @@ theorem signMessageEntryV {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p =
     (prepared : Bool) :
     Verified target (Impl.MlDsa.AArch64.Fn.signMessageEntry v.callee p module prepared)
         (messageSignK p prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
-          (messageAddrs v.callee (signName v.callee module prepared))) 208) ∧
-      ∀ W, 0 < W → W ≤ 208 → ScrubAllOk (messageSignK p prepared
-        (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) 208) W 32 := by
+          (messageAddrs v.callee (signName v.callee module prepared))) 224) ∧
+      ∀ W, 0 < W → W ≤ 224 → ScrubAllOk (messageSignK p prepared
+        (abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts) 224) W 32 := by
   have hc : CodeOk (messageAddrs v.callee (signName v.callee module prepared)) _ _ :=
-    .of_side (signMessage_sd v.callee (perm_side v) v.depth (blocks_side v) (blocks_depth v) hp
+    .of_side (signMessage_sd v.callee (perm_side v) v.depthOf (blocks_side v) (blocks_depth v) hp
       (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) (signName v.callee module prepared) prepared)
   have hv := Proof.MlDsa.AArch64.PreparedKey.message_sign_verified v hp (n := signName v.callee module prepared)
     (Scrub.message_sign_fn_scrub p v hp (s!"vg_{module}_sign_with_cache" ++ v.callee.fnSuffix) prepared)
-  have hsat := Proof.MlDsa.AArch64.PreparedKey.message_sign_sat hp prepared (Nat.le_refl 208)
+  have hsat := Proof.MlDsa.AArch64.PreparedKey.message_sign_sat hp prepared (Nat.le_refl 224)
   rw [Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq] at hv hsat ⊢
   cases prepared <;> simp only [Proof.MlDsa.AArch64.PreparedKey.messageSignK, Bool.false_eq_true, ↓reduceIte]
     at hv hsat ⊢
@@ -1369,7 +1375,7 @@ theorem signMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa
     (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee p module prepared)
       (messageSignK p prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
-        (messageAddrs v.callee (signName v.callee module prepared))) 208) 32 := by
+        (messageAddrs v.callee (signName v.callee module prepared))) 224) 32 := by
   have he := signMessageEntryV v hp module prepared
   have hc := signMessageEntry_ok v hp module prepared
   cases prepared <;> simp only [messageSignK, Bool.false_eq_true, ↓reduceIte] at he ⊢ <;>
@@ -1379,7 +1385,7 @@ theorem signMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa
 /-- The frame of the entry of verifying a message, and all its stack. -/
 private theorem verifyMessageAddrs_frame (c : Impl.Sha3.AArch64.Callee) (f : String) {p : Params}
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ F, Impl.Sha3.AArch64.frameDS (verifyMessageAddrs c f p).length 0 = 16 * F ∧
-      F < 200 ∧ 208 + 16 * F + 32 = Impl.MlDsa.AArch64.Fn.verifyMessageStack .rust p := by
+      F < 200 ∧ 224 + 16 * F + 32 = Impl.MlDsa.AArch64.Fn.verifyMessageStack .rust p := by
   rcases hp with rfl | rfl | rfl
   · exact ⟨5, by rw [show (verifyMessageAddrs c f mlDsa44).length = 7 from rfl]; decide, by decide, by decide⟩
   · exact ⟨4, by rw [show (verifyMessageAddrs c f mlDsa65).length = 6 from rfl]; decide, by decide, by decide⟩
@@ -1394,11 +1400,11 @@ theorem verifyMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
         (verifyMessageAddrs v.callee (verifyName v.callee module prepared) p))
         (Impl.MlDsa.AArch64.Fn.verifyMessageStack .rust p)) 32 := by
   have hF := verifyAddrs_frame v.callee hp
-  have hE : CodeOk (verifyAddrs v.callee p) _ _ := .of_side (verify_sd v.callee (perm_side v) v.depth
+  have hE : CodeOk (verifyAddrs v.callee p) _ _ := .of_side (verify_sd v.callee (perm_side v) v.depthOf
     (blocks_side v) (blocks_depth v) hp s!"vg_{module}_verify_with_cache" prepared)
-  have hf : CodeOk (verifyAddrs v.callee p) (if v.callee.frames = .go then 10 else 13)
+  have hf : CodeOk (verifyAddrs v.callee p) (if v.callee.frames = .go then 10 else 14)
       (Impl.MlDsa.AArch64.Fn.verify v.callee p module prepared) :=
-    (((hE.entryS hF).link _).scrub (W := if v.callee.frames = .go then 160 else 208) (by cases v.callee.frames <;> decide)
+    (((hE.entryS hF).link _).scrub (W := if v.callee.frames = .go then 160 else 224) (by cases v.callee.frames <;> decide)
       (by cases v.callee.frames <;> decide)).mono (fun _ h => h) (by cases v.callee.frames <;> decide)
   have hsub : ∀ m ∈ verifyAddrs v.callee p,
       m ∈ verifyMessageAddrs v.callee (verifyName v.callee module prepared) p := by
@@ -1413,7 +1419,7 @@ theorem verifyMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
       linked_nd (verifyEntry_nd v p s!"vg_{module}_verify_with_cache" prepared) _ (by cases v.callee.frames <;> decide)
         (by cases v.callee.frames <;> decide)⟩⟩
   have hv := Proof.MlDsa.AArch64.PreparedKey.message_verify_verified v hp (n := verifyName v.callee module prepared) hV
-  have hm := muHash_sd v.callee (perm_side v) v.depth (blocks_side v) (blocks_depth v) (.inr rfl)
+  have hm := muHash_sd v.callee (perm_side v) v.depthOf (blocks_side v) (blocks_depth v) (.inr rfl)
   have hc := verifyMessage_ofS (n := verifyName v.callee module prepared) hp
     ⟨hm.1, Nat.le_trans hm.2 (by cases v.callee.frames <;> decide)⟩ (hf.mono hsub (Nat.le_refl _))
   have hsat := Proof.MlDsa.AArch64.PreparedKey.message_verify_sat hp prepared
@@ -1425,7 +1431,7 @@ theorem verifyMessage {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
     cases v.callee.frames <;> rcases hp with rfl | rfl | rfl <;> decide
   have hWN : Impl.MlDsa.AArch64.Fn.verifyMessageStack v.callee.frames p ≤ Impl.MlDsa.AArch64.Fn.verifyMessageStack .rust p := by
     cases v.callee.frames <;> rcases hp with rfl | rfl | rfl <;> decide
-  have hdW : 16 * ((if v.callee.frames = .go then 10 else 13) + (if v.callee.frames = .go then 0 else 1) + F +
+  have hdW : 16 * ((if v.callee.frames = .go then 10 else 14) + (if v.callee.frames = .go then 0 else 1) + F +
       (if v.callee.frames = .go then 0 else 1)) ≤ Impl.MlDsa.AArch64.Fn.verifyMessageStack v.callee.frames p := by
     simp only [Impl.MlDsa.AArch64.Fn.verifyMessageStack, reduceCtorEq, ↓reduceIte] at hN ⊢
     cases v.callee.frames <;> simp only [reduceCtorEq, ↓reduceIte] <;> omega_using [hN]
@@ -1531,37 +1537,37 @@ theorem sign87 (prepared : Bool) :
 theorem verify44 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa44 "mldsa44" prepared)
       (rawVerifyK mlDsa44 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (VG.Impl.MlDsa.AArch64.Fn.verifyAddrs v.callee mlDsa44)) 208) 32 :=
+        (VG.Impl.MlDsa.AArch64.Fn.verifyAddrs v.callee mlDsa44)) 224) 32 :=
   verify v (.inl rfl) "mldsa44" prepared
 
 theorem verify65 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa65 "mldsa65" prepared)
       (rawVerifyK mlDsa65 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (VG.Impl.MlDsa.AArch64.Fn.verifyAddrs v.callee mlDsa65)) 208) 32 :=
+        (VG.Impl.MlDsa.AArch64.Fn.verifyAddrs v.callee mlDsa65)) 224) 32 :=
   verify v (.inr (.inl rfl)) "mldsa65" prepared
 
 theorem verify87 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa87 "mldsa87" prepared)
       (rawVerifyK mlDsa87 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.signRootConsts).withFns
-        (VG.Impl.MlDsa.AArch64.Fn.verifyAddrs v.callee mlDsa87)) 208) 32 :=
+        (VG.Impl.MlDsa.AArch64.Fn.verifyAddrs v.callee mlDsa87)) 224) 32 :=
   verify v (.inr (.inr rfl)) "mldsa87" prepared
 
 theorem signMessage44 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" prepared)
       (messageSignK mlDsa44 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
-        (messageAddrs v.callee (signName v.callee "mldsa44" prepared))) 208) 32 :=
+        (messageAddrs v.callee (signName v.callee "mldsa44" prepared))) 224) 32 :=
   signMessage v (.inl rfl) "mldsa44" prepared
 
 theorem signMessage65 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" prepared)
       (messageSignK mlDsa65 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
-        (messageAddrs v.callee (signName v.callee "mldsa65" prepared))) 208) 32 :=
+        (messageAddrs v.callee (signName v.callee "mldsa65" prepared))) 224) 32 :=
   signMessage v (.inr (.inl rfl)) "mldsa65" prepared
 
 theorem signMessage87 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" prepared)
       (messageSignK mlDsa87 prepared ((abi.withConsts Proof.MlDsa.AArch64.Sign.pairedSignRootConsts).withFns
-        (messageAddrs v.callee (signName v.callee "mldsa87" prepared))) 208) 32 :=
+        (messageAddrs v.callee (signName v.callee "mldsa87" prepared))) 224) 32 :=
   signMessage v (.inr (.inr rfl)) "mldsa87" prepared
 
 theorem verifyMessage44 (prepared : Bool) :
@@ -1597,7 +1603,7 @@ open VG.Proof.MlDsa.Det (zeroRnd) in
 open VG.Proof.MlDsa.AArch64.Sign VG.Proof.MlDsa.AArch64.Optimized VG.Proof.MlDsa.AArch64.PreparedKey in
 /-- The deterministic contract can be met. -/
 theorem detMessage_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (prepared : Bool) {W : Nat}
-    (hW : W = 208) :
+    (hW : W = 224) :
     ∃ s, (messageDetK p prepared (abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)) W).pre s := by
   obtain roots := pairedRoots_entry (by decide) (pairedSign_sat hp)
   let m := (pairedSignSat p).mem
@@ -1681,11 +1687,11 @@ theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
     (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee p module prepared)
       (messageDetK p prepared ((abi.withConsts (zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
-        (messageAddrs v.callee (signName v.callee module prepared))) 208) 32 := by
+        (messageAddrs v.callee (signName v.callee module prepared))) 224) 32 := by
   have he := (signMessageEntryV v hp module prepared).1
   have hc := signMessageEntry_ok v hp module prepared
-  have hsat := detMessage_sat hp prepared (W := 208) rfl
-  have hok : ∀ W, 0 < W → W ≤ 208 → _ := fun W hW hN =>
+  have hsat := detMessage_sat hp prepared (W := 224) rfl
+  have hok : ∀ W, 0 < W → W ≤ 224 → _ := fun W hW hN =>
     detMessageOk_consts p prepared zeroRnd Proof.MlDsa.AArch64.Sign.pairedSignRootConsts hW hN
   rw [Proof.MlDsa.AArch64.Sign.pairedSignRootConsts_eq] at he hsat hok ⊢
   cases prepared <;> simp only [messageDetK, Proof.MlDsa.AArch64.PreparedKey.messageSignK, Bool.false_eq_true,
@@ -1740,19 +1746,19 @@ theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
 theorem signMessageDet44 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" prepared)
       (messageDetK mlDsa44 prepared ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
-        (Impl.MlDsa.AArch64.Fn.messageAddrs v.callee (Impl.MlDsa.AArch64.Fn.signName v.callee "mldsa44" prepared))) 208) 32 :=
+        (Impl.MlDsa.AArch64.Fn.messageAddrs v.callee (Impl.MlDsa.AArch64.Fn.signName v.callee "mldsa44" prepared))) 224) 32 :=
   signMessageDet v (.inl rfl) "mldsa44" prepared
 
 theorem signMessageDet65 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" prepared)
       (messageDetK mlDsa65 prepared ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
-        (Impl.MlDsa.AArch64.Fn.messageAddrs v.callee (Impl.MlDsa.AArch64.Fn.signName v.callee "mldsa65" prepared))) 208) 32 :=
+        (Impl.MlDsa.AArch64.Fn.messageAddrs v.callee (Impl.MlDsa.AArch64.Fn.signName v.callee "mldsa65" prepared))) 224) 32 :=
   signMessageDet v (.inr (.inl rfl)) "mldsa65" prepared
 
 theorem signMessageDet87 (prepared : Bool) :
     VerifiedScrubbed target (Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" prepared)
       (messageDetK mlDsa87 prepared ((abi.withConsts (Proof.MlDsa.Det.zeroRnd :: Proof.MlDsa.AArch64.Sign.pairedSignRootConsts)).withFns
-        (Impl.MlDsa.AArch64.Fn.messageAddrs v.callee (Impl.MlDsa.AArch64.Fn.signName v.callee "mldsa87" prepared))) 208) 32 :=
+        (Impl.MlDsa.AArch64.Fn.messageAddrs v.callee (Impl.MlDsa.AArch64.Fn.signName v.callee "mldsa87" prepared))) 224) 32 :=
   signMessageDet v (.inr (.inr rfl)) "mldsa87" prepared
 
 end

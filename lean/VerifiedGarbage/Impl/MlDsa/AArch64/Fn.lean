@@ -76,14 +76,14 @@ def keyGenAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
 /-- `vg_mldsa<n>_keygen`: its code is the same for every implementation of the
 permutation. -/
 def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
-  scrubAllC (if c.frames = .go then 112 else 160) 32 Clear.all
+  scrubAllC (if c.frames = .go then 112 else 176) 32 Clear.all
     (link c.frames (entryS (keyGenAddrs c p) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
       (viaSAt (keyGenAddrs c p) 0 (link c.frames (KeyGen.Optimized.keyGenWith c p)))))
 
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared`: signing a message
 representative, with the key's bytes or a prepared key. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC (if c.frames = .go then 96 else 128) 32 Clear.all
+  scrubAllC (if c.frames = .go then 96 else 144) 32 Clear.all
     (PreparedKey.Sign.entry c.frames (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
       (PreparedKey.Sign.withCache c (signPrims c) p) p prepared)
 
@@ -112,7 +112,7 @@ def signMessageEntry (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : Strin
 their code is the same for every implementation of the permutation, and for
 prepared keys. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC (if c.frames = .go then 144 else 208) 32 Clear.all
+  scrubAllC (if c.frames = .go then 144 else 224) 32 Clear.all
     (signMessageEntry c p module prepared)
 
 /-- The functions verification calls by their addresses
@@ -130,7 +130,7 @@ key. The functions it calls, `vg_<module>_verify_core` (or
 `vg_<module>_verify_with_cache`, are the same code for every implementation
 of the permutation. -/
 def verify (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC (if c.frames = .go then 160 else 208) 32 Clear.all
+  scrubAllC (if c.frames = .go then 160 else 224) 32 Clear.all
     (link c.frames (entryS (verifyAddrs c p) []
       (if prepared then s!"vg_{module}_verify_prepared_core" else s!"vg_{module}_verify_core")
       (viaSAt (verifyAddrs c p) 0 (PreparedKey.Verify.entry c.frames s!"vg_{module}_verify_with_cache"
@@ -147,7 +147,7 @@ def verifyMessageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) (p : Params) 
 /-- The stack `verifyMessage` uses: `verify`'s, below a frame that holds
 `verifyMessageAddrs`, and, but in Go's functions, its two frame records. -/
 def verifyMessageStack (fr : Impl.Frame.AArch64.Frames) (p : Params) : Nat :=
-  (if fr = .go then 160 else 240) + if p.k * p.ℓ % 3 = 0 then 64 else 80
+  (if fr = .go then 160 else 256) + if p.k * p.ℓ % 3 = 0 then 64 else 80
 
 /-- `vg_<module>_verify_message_cached`, or
 `vg_<module>_verify_message_prepared`: as `signMessage`. -/

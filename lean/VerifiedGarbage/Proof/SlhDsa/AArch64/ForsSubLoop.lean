@@ -187,7 +187,7 @@ theorem loopW_keep (hn32 : p.n ≤ 32) {S AU sp : Addr} (hAUd : Region.Disjoint 
 /-- A subtree. -/
 theorem sub_ok (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte} {t₀ : State}
     (C : SC p S SG AU L dA tt idx t₀) {u : Nat} {t : State} (hu : u < 2 ^ (p.a - s p.a))
     (hI : ST p S AU pk a16 sk (t₀.gpr .x20).toNat tt idx t₀ u t) :
@@ -430,7 +430,7 @@ abbrev SI (p : Params) (S AU : Addr) (pk a16 sk : List Byte) (kp tt idx : Nat) (
 /-- A pass of the loop of subtrees. -/
 theorem sub_step (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte} {t₀ : State}
     (C : SC p S SG AU L dA tt idx t₀) :
     ∀ m t, SI p S AU pk a16 sk (t₀.gpr .x20).toNat tt idx t₀ m t →
@@ -462,7 +462,7 @@ theorem sub_step (T : Thash4Impl p.family p.n) (name ln : String)
 /-- The loop of the `2^(a-s)` subtrees of a tree. -/
 theorem subs_ok (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte} {t₀ : State}
     (C : SC p S SG AU L dA tt idx t₀) (hI : ST p S AU pk a16 sk (t₀.gpr .x20).toNat tt idx t₀ 0 t₀) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Fors.subtreeBody ⟨p.n, p.len⟩ p.a name ln T.code) (.nonzero .x .x9)) t₀

@@ -34,7 +34,7 @@ function's own proof (`X3.correct`, by `WP.callFV`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR pair_contains)
@@ -49,7 +49,7 @@ def clobbered : List Reg :=
 theorem clobbered_preserved (r : Reg) (h : r ∉ clobbered) : r ∈ preserved := by
   cases r <;> first | exact absurd (by decide) h | decide
 
-theorem depth (sha3 : Bool) : (Impl.Sha3.AArch64.Hybrid.X3.code sha3).aarch64Depth ≤ 8 := by
+theorem depth (sha3 : Impl.Sha3.AArch64.PairKernel) : (Impl.Sha3.AArch64.Hybrid.X3.code sha3).aarch64Depth ≤ 8 := by
   cases sha3 <;> decide
 
 /-- The function's frame. -/
@@ -121,9 +121,12 @@ theorem x3call_ok {s : State} {p q st : Addr} {A B S : Spec.Sha3.State}
       by simpa only [ent .x1 (by simp), ent .x2 (by simp), h1, h2'] using d12.sub_right hscr,
       by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄]; omega,
       by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄, ent .x0 (by simp), h0]
-         exact (fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm,
+         exact (fP.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm,
       by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄, ent .x1 (by simp), h1]
-         exact (fS.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm⟩
+         exact (fS.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm,
+      by simp only [State.withRegions_sp, State.callEntry_sp, hsp₄, ent .x2 (by simp), h2']
+         exact ((f2.sub_right hscr).sub_left
+           (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm⟩
     (by rw [hw]; exact Covers.right (hsub.trans hcov)) (by rw [hw]; exact hsub.trans hcov) ?_
     (by have hd := depth sha3; omega_using [hd]))
   intro t hr hwr hsp hf hk hv hpost
@@ -202,7 +205,7 @@ state as it was.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR wordAddr outAddr)
@@ -353,17 +356,17 @@ theorem plainStep_ok (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State} {p a b e s
       t.gpr .x20 = a + 168 ∧ t.gpr .x21 = b + 168 := by
   refine WP.mono (Paired.plainStep_ok (sha3 := sha3) h19 h20 h21 pair hl.hin hl.hwa hl.hwb hl.dAB hl.dPA hl.dPB hl.dPC
     hl.dCA hl.dCB (covers_mono hl.cov (by simp)) (by omega_using [hl.sp])
-    (hl.fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm
-    (hl.fC.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+    (hl.fP.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm
+    (hl.fC.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm)
     fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
-  obtain fr : ∀ r ∈ [pairR p, rateR21 a, rateR21 b, callR (p + 1536), ⟨s.sp - 32, 32⟩], (stR st).Disjoint r := by
+  obtain fr : ∀ r ∈ [pairR p, rateR21 a, rateR21 b, callR (p + 1536), ⟨s.sp - 48, 48⟩], (stR st).Disjoint r := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact hl.dPS.symm
     · exact hl.dSA
     · exact hl.dSB
     · exact hl.dSC
-    · exact (hl.fS.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm
+    · exact (hl.fS.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm
   exact ⟨kt.mono (by simp [stepRegs, clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]),
     ft.sub (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -393,7 +396,7 @@ state. `startM_ok`: with the pair's initialization before them (as
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR wordAddr outAddr)

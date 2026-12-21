@@ -17,9 +17,9 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # SLH-DSA (SHAKE) on AArch64: key generation without secret residue
 
-Key generation's direct calls have at most 32 bytes of frames. The
+Key generation's direct calls have at most 48 bytes of frames. The
 shared SHAKE entry and its cleanup are proved in `Shared.lean`.
-What the cleanup needs of the code (frames at most 32 bytes
+What the cleanup needs of the code (frames at most 48 bytes
 deep, no write of PSTATE.DIT, no indirect call) is evaluated by the kernel once, of the code
 with `thash4`'s calls holes (`stubOf`), whatever the names of the functions
 (`keyGen_fill`), and `T` gives it of its own code (`Thash4Impl.side`).
@@ -108,15 +108,15 @@ theorem stub_ok {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 theorem t4_side {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.family p.n) (set : String) :
-    sideAll (fun i => !i.writesDit) (fnsOf p T set).t4 = true ∧ (fnsOf p T set).t4.aarch64Depth ≤ 2 := by
+    sideAll (fun i => !i.writesDit) (fnsOf p T set).t4 = true ∧ (fnsOf p T set).t4.aarch64Depth ≤ 3 := by
   have e : (fnsOf p T set).t4 = T.code := (T.code_eq hs).symm
   rw [e]
   exact ⟨T.side, T.depth⟩
 
 /-- `xmssTree` over a `thash4` with frames at most 32 bytes deep has frames
 at most 32 bytes deep. -/
-theorem xmss_depthF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) (ht : f.t4.aarch64Depth ≤ 2) :
-    (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2 := by
+theorem xmss_depthF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) (ht : f.t4.aarch64Depth ≤ 3) :
+    (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3 := by
   rw [xmss_fill]
   have := Code.aarch64Depth_fillCalls_le f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f))
   have h := (stub_ok hp f).2.2
@@ -124,14 +124,14 @@ theorem xmss_depthF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fn
 
 /-- `xmssTree` over `T` has frames at most 32 bytes deep, its permutation's. -/
 theorem xmss_depth {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
-    (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)).aarch64Depth ≤ 2 :=
+    (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)).aarch64Depth ≤ 3 :=
   xmss_depthF (.inl hp) _ (t4_side hp.shake T set).2
 
 theorem keyGen_sideF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
-    (ht : sideAll (fun i => !i.writesDit) f.t4 = true ∧ f.t4.aarch64Depth ≤ 2)
-    (hpr : sideAll (fun i => !i.writesDit) f.prep = true ∧ f.prep.aarch64Depth ≤ 2) :
+    (ht : sideAll (fun i => !i.writesDit) f.t4 = true ∧ f.t4.aarch64Depth ≤ 3)
+    (hpr : sideAll (fun i => !i.writesDit) f.prep = true ∧ f.prep.aarch64Depth ≤ 3) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p f) = true ∧
-      (Impl.SlhDsa.AArch64.Shake.keyGen p f).aarch64Depth ≤ 2 := by
+      (Impl.SlhDsa.AArch64.Shake.keyGen p f).aarch64Depth ≤ 3 := by
   have h := stub_ok hp f
   have hd := keyGen_depth p f
   rw [keyGen_sideAll, keyGen_fill, hpr.1, Bool.and_true]
@@ -144,7 +144,7 @@ theorem keyGen_sideF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.F
 
 theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) = true ∧
-      (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 2 :=
+      (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 3 :=
   keyGen_sideF (.inl hp) _ (t4_side hp.shake T set) ⟨rfl, Nat.zero_le _⟩
 
 theorem seq_plain {a b c : Prog isa} (h : Impl.Frame.AArch64.plain (.seq a (.seq (.block []) c)) .rust true = true)
@@ -182,7 +182,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
   omega_using [this, hi, hn]
 
 theorem keyGenOk (p : Params) :
-    ScrubAllOk (keyGenContract p AArch64.abi 32) 32 ((keyGenSig p).retBits AArch64.abi.ptrBits) :=
+    ScrubAllOk (keyGenContract p AArch64.abi 48) 48 ((keyGenSig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := keyGenSig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with

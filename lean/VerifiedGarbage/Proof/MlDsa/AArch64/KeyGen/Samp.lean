@@ -212,7 +212,7 @@ open VG.Spec.MlDsa
 /-- Implementations of the primitives, correct and constant time with `S`
 bytes of stack. -/
 structure PrimsOk (P : Prims) (S : Nat) : Prop where
-  room : 64 ≤ S
+  room : 80 ≤ S
   sl : S < 2 ^ 16
   ntt : CalleeOk S P.ntt (nttContract AArch64.abi S)
   rejNtt : CalleeOk S P.rejNtt (rejNTTContract AArch64.abi S)
@@ -224,7 +224,7 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   unpackT1 : CalleeOk S P.unpackT1 (unpackT1Contract AArch64.abi S)
   hintUnpack : CalleeOk S P.hintUnpack (hintBitUnpackContract AArch64.abi S)
 
-theorem PrimsOk.s48 {P : Prims} {S : Nat} (h : PrimsOk P S) : 48 ≤ S := Nat.le_trans (by decide) h.room
+theorem PrimsOk.stk {P : Prims} {S : Nat} (h : PrimsOk P S) : 64 ≤ S := Nat.le_trans (by decide) h.room
 
 theorem PrimsOk.s64 {P : Prims} {S : Nat} (h : PrimsOk P S) : S < 2 ^ 64 := by have := h.sl; omega_using [this]
 
@@ -408,7 +408,7 @@ theorem bytes64 (m : Mem) (a : Addr) : bytesAt m a 64 = bytesAt m a 32 ++ bytesA
 theorem sc_pa {S : Nat} {s s' : State} {W : List Region} (hP : PostB S s s' W) (o : Nat) :
     pa s' (sc o) = pa s (sc o) := hP.pa (show Reg.x26 ∈ keptRegs by decide)
 
-theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h48 : 48 ≤ S) (hSl : S < 2 ^ 64) {σ : State}
+theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (hstk : 64 ≤ S) (hSl : S < 2 ^ 64) {σ : State}
     (hp : kgPre p S σ) {s : State} (h : KC p σ s) (h24 : s.gpr .x24 = 1) (hxi : XI σ s) :
     WP isa ((seedsWith keccak.callee) p) s fun s' => K1 p σ s' ∧ s'.gpr .x24 = 1 := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := kg_eq p
@@ -418,7 +418,7 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h48 : 48 ≤ S) (hSl : 
     fun s₁ ⟨hP₁, k₁, hb₁⟩ => ?_)
   have h₁ := h.step hF hp hP₁ (by unfold kcChk; layd)
   have L₁ := h₁.lay hF hp
-  refine WP.seq (WP.mono (shake_ok h48 hSl L₁ (ins := [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩]) (out := ⟨.x26, oHX, 128⟩)
+  refine WP.seq (WP.mono (shake_ok hstk hSl L₁ (ins := [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩]) (out := ⟨.x26, oHX, 128⟩)
     (by simp) (by unfold hashChk hashChkAt pieceChk; layd)) fun s₂ ⟨hP₂, x₂, ho₂⟩ => ?_)
   have h₂ := h₁.step hF hp hP₂ (by unfold kcChk; layd)
   have L₂ := h₂.lay hF hp
@@ -469,7 +469,7 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {S : Nat} (h48 : 48 ≤ S) (hSl : 
 theorem setKL_taint : ∀ v < 16, ∀ w < 16, (taint.check (AArch64.Taint.ofRegs [.x26])
     (.block (setB (sc oKL) v ++ setB (sc (oKL + 1)) w)) (.block [])).isSome = true := by decide +kernel
 
-theorem seeds_tr {p : Params} (hF : PFacts p) {S : Nat} (h48 : 48 ≤ S) (hSl : S < 2 ^ 64) :
+theorem seeds_tr {p : Params} (hF : PFacts p) {S : Nat} (hstk : 64 ≤ S) (hSl : S < 2 ^ 64) :
     RelCT isa (Two p S) ((seedsWith keccak.callee) p) fun _ _ => True := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl; have hsc := kg_eq p
   unfold seedsWith
@@ -477,14 +477,14 @@ theorem seeds_tr {p : Params} (hF : PFacts p) {S : Nat} (h48 : 48 ≤ S) (hSl : 
     fun x L => WP.mono (setTwo_ok L (o := oKL) (a := p.k) (b := p.ℓ) (by decide) (by layd) (by layd))
       fun _ h => ⟨_, h.1⟩) ?_
   refine RelCT.seq (Two.step (VectorTaint.relRegs [.x25, .x26, .x27] (fun x y h => h.bases) keccak.mldsaSeedsTaint.choose_spec)
-    fun x L => WP.mono (shake_ok h48 hSl L (ins := [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩]) (out := ⟨.x26, oHX, 128⟩)
+    fun x L => WP.mono (shake_ok hstk hSl L (ins := [⟨.x26, oXI, 32⟩, ⟨.x26, oKL, 2⟩]) (out := ⟨.x26, oHX, 128⟩)
       (by simp) (by unfold hashChk hashChkAt pieceChk; layd)) fun _ h => ⟨_, h.1⟩) ?_
   exact taintRel [.x26] (fun x y h => h.x26) (by taint_decide)
 
-theorem seeds_piece {p : Params} (hF : PFacts p) {S : Nat} (h48 : 48 ≤ S) (hSl : S < 2 ^ 64) :
+theorem seeds_piece {p : Params} (hF : PFacts p) {S : Nat} (hstk : 64 ≤ S) (hSl : S < 2 ^ 64) :
     Piece p S (fun σ s => KC p σ s ∧ s.gpr .x24 = 1 ∧ XI σ s) (fun σ s => K1 p σ s ∧ s.gpr .x24 = 1) ((seedsWith keccak.callee) p) :=
-  ⟨fun _ _ hp h => seeds_ok hF h48 hSl hp h.1 h.2.1 h.2.2,
-    rel_of (seeds_tr hF h48 hSl) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
+  ⟨fun _ _ hp h => seeds_ok hF hstk hSl hp h.1 h.2.1 h.2.2,
+    rel_of (seeds_tr hF hstk hSl) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.1 h₂.1⟩
 
 end VG.Proof.MlDsa.AArch64.KeyGen
 

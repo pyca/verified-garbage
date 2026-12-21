@@ -261,15 +261,15 @@ open VG.Spec.Sha3 (bytesAt)
 abbrev tauOf (s : State) : Nat := ((s.gpr .x2).setWidth 32).toNat
 
 /-- `vg_mldsa_sample_in_ball(ctilde = x0, len = x1, tau = w2, c = x3, scratch = x4) -> w0`,
-with 48 bytes of stack below `sp`. -/
+with 64 bytes of stack below `sp`. -/
 def sbK : Contract isa where
   pre s :=
     let ct : Region := ⟨s.gpr .x0, (s.gpr .x1).toNat⟩
     let c : Region := ⟨s.gpr .x3, 1024⟩
     let scratch : Region := ⟨s.gpr .x4, 2048⟩
-    let stack : Region := ⟨s.sp - 48, 48⟩
+    let stack : Region := ⟨s.sp - 64, 64⟩
     s.rd = [ct] ∧ s.wr = [c, scratch] ∧ ct.Disjoint c ∧ ct.Disjoint scratch ∧
-    c.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint ct ∧ stack.Disjoint c ∧
+    c.Disjoint scratch ∧ 64 ≤ s.sp.toNat ∧ stack.Disjoint ct ∧ stack.Disjoint c ∧
     stack.Disjoint scratch ∧ ((s.gpr .x1).toNat, tauOf s) ∈ ballParams
   post s s' :=
     (s'.gpr .x0).setWidth 32 =
@@ -430,7 +430,7 @@ theorem call3Resume_ok (v : Proof.Sha3.AArch64.Permutation) {rate outlen : Nat} 
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_using [])) (by omega_using []) (by omega_using [ho]))
     (by rw [← at_zero (P := P)]; exact disj_scr (.inl (by omega_using [])) (by omega_using []) (by omega_using []))
     (disj_scr (.inr (by omega_using [])) (by omega_using [ho]) (by omega_using []))
-    (by rw [hsp]; exact hp.sp48) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_using [])))
+    (by rw [hsp]; exact hp.sp64) (by rw [stk, hsp]; exact hp.stk_scr.sub_right (sub_scr0 (by omega_using [])))
     (by rw [stk, hsp]; exact stk_scr' hp (by omega_using [ho])) (by rw [stk, hsp]; exact stk_scr' hp (by omega_using []))
     (cov_rd cw) cw fun s' hk hout hpos hresume => ⟨⟨Env.call hp h.env hk ?_, ?_⟩, hpos, ?_⟩
   · intro r hr

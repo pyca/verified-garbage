@@ -133,7 +133,7 @@ end VG.Impl.Ed448.AArch64.Whole
 permutation, with the addresses of the sponge's functions in their frame
 (`entryS`), then clean up (`Impl.Scrub.AArch64.scrubAllC`): the registers that
 the calling convention does not preserve are cleared, but the 32 bits of
-`verify`'s result, and the 432 bytes of stack they use are zeroed, so that they
+`verify`'s result, and the 448 bytes of stack they use are zeroed, so that they
 return without secret residue. -/
 
 namespace VG.Impl.Ed448.AArch64.Fn
@@ -148,7 +148,7 @@ def addrs (c : Impl.Sha3.AArch64.Callee) : List String :=
 /-- A function as emitted: the call of its code, `name`, and its cleanup, but
 for `rb` bits of its result. -/
 def whole (c : Impl.Sha3.AArch64.Callee) (rb : Nat) (name : String) (code : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 3 <| Impl.Scrub.AArch64.scrubAllC 432 rb Impl.Scrub.AArch64.Clear.all
+  Impl.Frame.AArch64.framed <| Impl.Frame.AArch64.recordCalls 3 <| Impl.Scrub.AArch64.scrubAllC 448 rb Impl.Scrub.AArch64.Clear.all
     (Impl.Sha3.AArch64.entryS (addrs c) [] name code)
 
 end VG.Impl.Ed448.AArch64.Fn

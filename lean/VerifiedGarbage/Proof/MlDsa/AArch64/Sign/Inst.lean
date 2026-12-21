@@ -407,15 +407,15 @@ open VG.Spec.Sha3 (bytesAt)
 abbrev gammaOf (s : State) : Nat := ((s.gpr .x1).setWidth 32).toNat
 
 /-- `vg_mldsa_expand_mask_poly(seed = x0, gamma1 = w1, a = x2, scratch = x3)`,
-with 48 bytes of stack below `sp`. -/
+with 64 bytes of stack below `sp`. -/
 def emK : Contract isa where
   pre s :=
     let seed : Region := ⟨s.gpr .x0, 66⟩
     let a : Region := ⟨s.gpr .x2, 1024⟩
     let scratch : Region := ⟨s.gpr .x3, 2048⟩
-    let stack : Region := ⟨s.sp - 48, 48⟩
+    let stack : Region := ⟨s.sp - 64, 64⟩
     s.rd = [seed] ∧ s.wr = [a, scratch] ∧ seed.Disjoint a ∧ seed.Disjoint scratch ∧
-    a.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
+    a.Disjoint scratch ∧ 64 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
     stack.Disjoint scratch ∧ (gammaOf s = 2 ^ 17 ∨ gammaOf s = 2 ^ 19)
   post s s' :=
     PolyIs s'.mem (s.gpr .x2) (toRq (bitUnpack (H (bytesAt s.mem (s.gpr .x0) 66)
@@ -535,7 +535,7 @@ def emSat : State where
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
 theorem expandMaskMain_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Sample.expandMaskMain v.callee)
-    (Proof.MlDsa.expandMaskContract AArch64.abi 48) :=
+    (Proof.MlDsa.expandMaskContract AArch64.abi 64) :=
   Verified.of_correct (ExpandMask.correctWith v) (ExpandMask.ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, emK,
         AArch64.abi, AArch64.argRegs]
@@ -547,7 +547,7 @@ theorem expandMaskMain_verified (v : Proof.Sha3.AArch64.Permutation) : Verified 
         AArch64.abi, AArch64.argRegs] [emSat] using emSat }
 
 theorem expandMask_verifiedWith (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target (Impl.MlDsa.AArch64.Sample.expandMaskWith v.callee)
-    (Proof.MlDsa.expandMaskContract AArch64.abi 64) :=
+    (Proof.MlDsa.expandMaskContract AArch64.abi 80) :=
   Proof.Sha3.AArch64.Verified.linkL .abi (expandMask_local _) (by decide) _ (expandMaskMain_verified v)
     (by sig_implies_sat [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, emK,
       AArch64.abi, AArch64.argRegs] [emSat] using emSat)
@@ -617,7 +617,7 @@ def primsWith (c : Impl.Sha3.AArch64.Callee) : Prims where
   hintBitPack := Impl.MlDsa.AArch64.Pack.hintBitPack
 
 /-- The stack signing gives each call. -/
-abbrev signStack : Nat := 64
+abbrev signStack : Nat := 80
 
 /-! ## The samplers' results -/
 
@@ -625,17 +625,17 @@ section
 open VG.Proof.MlDsa.AArch64.Sample VG.Proof.MlDsa.Sample
 open VG.Proof.Sha3.AArch64 (link_run linkState_mem linkState_gpr)
 
-theorem rn_pre (s : State) (h : (rejNTTContract AArch64.abi 48).pre s) : rnK.pre s := by
+theorem rn_pre (s : State) (h : (rejNTTContract AArch64.abi 64).pre s) : rnK.pre s := by
   revert s h
   sig_implies_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi, AArch64.argRegs]
 
-theorem rn_pub (s₁ s₂ : State) (h : (rejNTTContract AArch64.abi 64).pub s₁ s₂) :
+theorem rn_pub (s₁ s₂ : State) (h : (rejNTTContract AArch64.abi 80).pub s₁ s₂) :
     bytesAt s₁.mem (s₁.gpr .x0) 34 = bytesAt s₂.mem (s₂.gpr .x0) 34 := by
   sig_pub [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨_, hb, _⟩ := h
   exact VG.Proof.MlKem.map_toNat_inj hb
 
-theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract AArch64.abi 64).pre s)
+theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract AArch64.abi 80).pre s)
     (e : Exec isa (Impl.MlDsa.AArch64.Sample.rejNTTWith keccak.callee) s tr s') :
     (s'.gpr .x0).setWidth 32 =
       if (rnFold [] (G (bytesAt s.mem (s.gpr .x0) 34) 1008)).length = 256 then 1 else 0 := by
@@ -644,18 +644,18 @@ theorem rn_ret {s s' : State} {tr : List Leak} (h : (rejNTTContract AArch64.abi 
   obtain ⟨-, rfl⟩ := Exec.det e₀ e'
   rw [hx, hq.1, linkState_mem, linkState_gpr _ _ (by decide)]
 
-theorem sb_pre (s : State) (h : (sampleInBallContract AArch64.abi 48).pre s) : sbK.pre s := by
+theorem sb_pre (s : State) (h : (sampleInBallContract AArch64.abi 64).pre s) : sbK.pre s := by
   revert s h
   sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, AArch64.abi, AArch64.argRegs]
 
-theorem sb_pub (s₁ s₂ : State) (h : (sampleInBallContract AArch64.abi 64).pub s₁ s₂) :
+theorem sb_pub (s₁ s₂ : State) (h : (sampleInBallContract AArch64.abi 80).pub s₁ s₂) :
     tauOf s₁ = tauOf s₂ ∧
       bytesAt s₁.mem (s₁.gpr .x0) (s₁.gpr .x1).toNat = bytesAt s₂.mem (s₂.gpr .x0) (s₂.gpr .x1).toNat := by
   sig_pub [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨_, hb, _, _, hx2, _, _⟩ := h
   exact ⟨by rw [tauOf, tauOf, hx2], VG.Proof.MlKem.map_toNat_inj hb⟩
 
-theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract AArch64.abi 64).pre s)
+theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract AArch64.abi 80).pre s)
     (e : Exec isa (Impl.MlDsa.AArch64.Optimized.Ball.codeWith keccak.callee) s tr s') :
     (s'.gpr .x0).setWidth 32 =
       if (ballFold (tauOf s) (H (bytesAt s.mem (s.gpr .x0) (s.gpr .x1).toNat) 272)).2 = 256 then 1 else 0 := by

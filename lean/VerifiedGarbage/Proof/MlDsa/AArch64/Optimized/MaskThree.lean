@@ -378,15 +378,15 @@ structure PreN (N : Nat) (σ : State) : Prop where
   ko : (Region.mk (ou σ) 2040).Disjoint (below σ.sp N)
   kr : (Region.mk (sr σ) 776).Disjoint (below σ.sp N)
 
-/-- For the code, whose permutation takes 32 bytes. -/
-abbrev Pre := PreN 32
+/-- For the code, whose permutation takes 48 bytes. -/
+abbrev Pre := PreN 48
 
 /-- What the function leaves as its caller had it, or can restore. -/
 structure Env (σ s : State) : Prop where
   x19 : s.gpr .x19 = sr σ
   keep : ∀ r ∈ preserved, r ∉ saved → s.gpr r = σ.gpr r
   saved : Words s.mem (sr σ + BitVec.ofNat 64 736) 5 fun i => σ.gpr (saved[i]!)
-  frame : Frame [⟨ou σ, 2040⟩, ⟨sr σ, 776⟩, ⟨σ.sp - 32, 32⟩] σ.mem s.mem
+  frame : Frame [⟨ou σ, 2040⟩, ⟨sr σ, 776⟩, ⟨σ.sp - 48, 48⟩] σ.mem s.mem
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
   sp : s.sp = σ.sp
@@ -416,7 +416,7 @@ theorem Env.low (h : Env σ s) (hp : Pre σ) {rs : List Reg} {W : List Region} {
 theorem Env.lowK (h : Env σ s) (hp : Pre σ) {rs : List Reg} {W : List Region} {t : State} (hk : Keep rs s t)
     (hr : ∀ r ∈ preserved, r ∉ Impl.MlDsa.AArch64.Optimized.MaskThree.saved → r ∉ rs) (h19 : Reg.x19 ∉ rs)
     (hf : Frame W s.mem t.mem)
-    (hW : ∀ r ∈ W, Region.Sub r ⟨ou σ, 2040⟩ ∨ Region.Sub r ⟨sr σ, 736⟩ ∨ Region.Sub r ⟨σ.sp - 32, 32⟩) :
+    (hW : ∀ r ∈ W, Region.Sub r ⟨ou σ, 2040⟩ ∨ Region.Sub r ⟨sr σ, 736⟩ ∨ Region.Sub r ⟨σ.sp - 48, 48⟩) :
     Env σ t where
   x19 := (hk.gpr _ h19).trans h.x19
   keep r h1 h2 := (hk.gpr r (hr r h1 h2)).trans (h.keep r h1 h2)
@@ -490,7 +490,7 @@ theorem callAt (hp : Pre σ) (h : Env σ s) :
     · exact ⟨0, (BitVec.add_zero _).symm, by change 0 + 400 ≤ 776; decide⟩
     · exact ⟨400, rfl, by change 400 + 200 ≤ 776; decide⟩
     · exact ⟨600, rfl, by change 600 + 136 ≤ 776; decide⟩
-  sp32 := by rw [h.sp]; exact hp.room
+  sp48 := by rw [h.sp]; exact hp.room
   d0k := by rw [h.sp]; exact hp.kr.sub_left (Region.sub_prefix (by decide : 400 ≤ 776))
   d1k := by rw [h.sp]; exact hp.kr.sub_left (Offset.sub_base _ (d := 400) (n := 200) (k := 776) (by decide))
   dqk := by rw [h.sp]; exact hp.kr.sub_left (Offset.sub_base _ (d := 600) (n := 136) (k := 776) (by decide))
@@ -592,7 +592,7 @@ theorem absorbStep_ok {b : Nat} (hp : Pre σ) (h : Inv σ b s) (hb : b < 5) :
   · exact VG.Proof.Sha3.AArch64.Hybrid.X3.pairAt_frame h.pair hfa (by
       simp only [List.mem_singleton, forall_eq]; exact Offset.base_disjoint _ (by decide) (by decide))
 
-theorem step_ok {sha3 : Bool} {b : Nat} (hp : Pre σ) (h : Inv σ b s) (hn : b < nb σ) : WP isa (step sha3) s (Inv σ (b + 1)) := by
+theorem step_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {b : Nat} (hp : Pre σ) (h : Inv σ b s) (hn : b < nb σ) : WP isa (step sha3) s (Inv σ (b + 1)) := by
   have hb : b < 5 := by have := hp.n5; omega
   refine WP.seq (WP.mono (absorbStep_ok hp h hb) fun a ⟨ha, hfa, hea, sa, hPa⟩ => WP.seq ?_)
   refine WP.mono (Sha3.AArch64.Hybrid.X3.call_keep (callAt hp hea) (by decide) (by decide) (by decide) (by decide) (by decide) hPa)
@@ -609,12 +609,12 @@ theorem step_ok {sha3 : Bool} {b : Nat} (hp : Pre σ) (h : Inv σ b s) (hn : b <
   refine WP.mono (serialize_ok hp hec hb (by rw [hc.get .x22 (by decide), ha.get .x22, h.x22]) hPc)
     fun t ⟨ht, hft, ⟨r0, r1, r2⟩, e21, e22, e23⟩ => ?_
   have hfs : Frame (stR (th σ) :: pairR (sr σ) :: VG.Proof.Sha3.AArch64.Neon.X2.callR (sr σ + BitVec.ofNat 64 600) ::
-      ⟨σ.sp - 32, 32⟩ :: outs σ b) s.mem t.mem :=
+      ⟨σ.sp - 48, 48⟩ :: outs σ b) s.mem t.mem :=
     ((hfa.mono (by simp)).trans (hfc.mono (by simp))).trans (hft.mono (by simp))
   have dis {o : Nat} (ho : o + 136 * b ≤ 2040) (h0 : o + 136 * b ≤ 136 * b ∨ 136 * b + 136 ≤ o)
       (h1 : o + 136 * b ≤ 680 + 136 * b ∨ 816 + 136 * b ≤ o) (h2 : o + 136 * b ≤ 1360 + 136 * b ∨ 1496 + 136 * b ≤ o) :
       ∀ r ∈ stR (th σ) :: pairR (sr σ) :: VG.Proof.Sha3.AArch64.Neon.X2.callR (sr σ + BitVec.ofNat 64 600) ::
-          ⟨σ.sp - 32, 32⟩ :: outs σ b,
+          ⟨σ.sp - 48, 48⟩ :: outs σ b,
         (Region.mk (ou σ + BitVec.ofNat 64 o) (136 * b)).Disjoint r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     have hs := hp.os.sub_left (Offset.sub_base (ou σ) ho)
@@ -778,7 +778,7 @@ theorem loop_eval {b : Nat} (hp : Pre σ) (h : Inv σ b s) : isa.eval (.nonzero 
   rw [h.x23]
   exact congrArg some ((by decide : ∀ n < 6, (BitVec.ofNat 64 n != 0) = decide (n ≠ 0)) _ e)
 
-theorem loop_ok {sha3 : Bool} (hp : Pre σ) (h : Inv σ 0 s) : WP isa (.loop (step sha3) (.nonzero .x .x23)) s (Inv σ (nb σ)) := by
+theorem loop_ok {sha3 : Impl.Sha3.AArch64.PairKernel} (hp : Pre σ) (h : Inv σ 0 s) : WP isa (.loop (step sha3) (.nonzero .x .x23)) s (Inv σ (nb σ)) := by
   refine WP.loop (M := isa) (fun m t => ∃ j, j < nb σ ∧ m = nb σ - j ∧ Inv σ j t) (fun m t ⟨j, hj, hm, hi⟩ => ?_) (nb σ) s
     ⟨0, hp.n1, rfl, h⟩
   subst hm
@@ -831,7 +831,7 @@ theorem epi_ok (hp : Pre σ) (h : Inv σ (nb σ) s) : WP isa (.block epi) s fun 
   · refine ⟨by rw [hm]; exact h.out0, by rw [hm]; exact h.out1, by rw [hm]; exact h.out2, ?_⟩
     rw [hm, h.third]
 
-theorem main_ok {sha3 : Bool} (hp : Pre σ) : WP isa (main sha3) σ fun t => abiPreserved σ t ∧ Result σ t :=
+theorem main_ok {sha3 : Impl.Sha3.AArch64.PairKernel} (hp : Pre σ) : WP isa (main sha3) σ fun t => abiPreserved σ t ∧ Result σ t :=
   WP.seq (WP.mono (start_ok hp) fun _ ha => WP.seq (WP.mono (loop_ok hp ha) fun _ hb => epi_ok hp hb))
 
 /-! ## Constant time -/
@@ -843,7 +843,7 @@ def Pub (σ τ : State) : Prop := sd σ = sd τ ∧ mg σ = mg τ ∧ ou σ = ou
 
 variable {τ t : State}
 
-theorem step_relCT {sha3 : Bool} {b : Nat} (hp : Pre σ) (hq : Pre τ) (pub : Pub σ τ) (hn : b < nb σ) (hs : Inv σ b s) (ht : Inv τ b t) :
+theorem step_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {b : Nat} (hp : Pre σ) (hq : Pre τ) (pub : Pub σ τ) (hn : b < nb σ) (hs : Inv σ b s) (ht : Inv τ b t) :
     RelCT isa (Eq2 s t) (step sha3) TT := by
   have hb : b < 5 := by have := hp.n5; omega
   obtain ⟨_, e1, e2, e3, _, e4⟩ := pub
@@ -876,7 +876,7 @@ theorem step_relCT {sha3 : Bool} {b : Nat} (hp : Pre σ) (hq : Pre τ) (pub : Pu
   · rw [hx.1.get .x21 (by decide), hy.1.get .x21 (by decide), ku.get .x21, kv.get .x21, h21]
   · rw [hx.1.get .x22 (by decide), hy.1.get .x22 (by decide), ku.get .x22, kv.get .x22, h22]
 
-theorem loop_relCT {sha3 : Bool} (hp : Pre σ) (hq : Pre τ) (pub : Pub σ τ) (hs : Inv σ 0 s) (ht : Inv τ 0 t) :
+theorem loop_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} (hp : Pre σ) (hq : Pre τ) (pub : Pub σ τ) (hs : Inv σ 0 s) (ht : Inv τ 0 t) :
     RelCT isa (Eq2 s t) (.loop (step sha3) (.nonzero .x .x23)) TT := by
   have en : nb σ = nb τ := congrArg BitVec.toNat pub.2.2.2.2.1
   refine (RelCT.loop (M := isa) (Q := TT) (fun m s t => ∃ j, j < nb σ ∧ m = nb σ - j ∧ Inv σ j s ∧ Inv τ j t) (fun m => ?_) (nb σ)).mono
@@ -895,7 +895,7 @@ theorem loop_relCT {sha3 : Bool} (hp : Pre σ) (hq : Pre τ) (pub : Pub σ τ) (
     exact absurd he (by decide)
   exact ⟨nb σ - (j + 1), by omega, j + 1, hne, rfl, hu, hv⟩
 
-theorem main_ct {sha3 : Bool} : ConstantTime isa Pre Pub (main sha3) := ct_of fun σ τ hp hq pub => by
+theorem main_ct {sha3 : Impl.Sha3.AArch64.PairKernel} : ConstantTime isa Pre Pub (main sha3) := ct_of fun σ τ hp hq pub => by
   refine rel_seq (rel_taint [.x0, .x1, .x2, .x3, .x4] pub.2.2.2.2.2 (fun r hr => ?_) ⟨_, by taint_decide⟩)
     (start_ok hp) (start_ok hq) fun a b ha hb => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -962,11 +962,11 @@ theorem linked_eq (fr : Impl.Frame.AArch64.Frames) (σ : State) {t : State} (h :
 
 /-- Its contract: the first two states' outputs, the third's, and the third state. -/
 def K : Contract isa where
-  pre := PreN 48
+  pre := PreN 64
   post := Result
   pub := Pub
 
-theorem code_ok {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} (hp : PreN 48 σ) : WP isa (code sha3 fr) σ fun t => abiPreserved σ t ∧ Result σ t := by
+theorem code_ok {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} (hp : PreN 64 σ) : WP isa (code sha3 fr) σ fun t => abiPreserved σ t ∧ Result σ t := by
   have hr := hp.record
   have h' := hp.less (n := 16) (by decide)
   refine WP.mono (link_wp (R := fun m => Result σ (σ.withMem m)) hr.1 hr.2
@@ -974,10 +974,10 @@ theorem code_ok {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} (hp : PreN 48 σ)
   have := (linked_eq fr σ hu).keep hp.n5 hm h'.ko h'.kr
   exact ⟨this.1, this.2, this.3, this.4⟩
 
-theorem code_ct {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} : ConstantTime isa (PreN 48) Pub (code sha3 fr) :=
+theorem code_ct {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} : ConstantTime isa (PreN 64) Pub (code sha3 fr) :=
   RelCT.constantTime (Q := fun _ _ => True) (link_ct (R := fun _ _ => True) (fun _ _ h => h.2.2.2.2.2.2.2)
     (fun a b ⟨pa, pb, _⟩ s hs => by
-      have hp : PreN 48 s := by rcases hs with rfl | rfl <;> with_reducible assumption
+      have hp : PreN 64 s := by rcases hs with rfl | rfl <;> with_reducible assumption
       exact ⟨hp.record.1, hp.record.2, (main_ok (hp.link fr)).mono fun _ _ => trivial⟩)
     (RelCT.mono (P := fun x y => Pre x ∧ Pre y ∧ Pub x y) (Q := fun _ _ => True)
       (fun _ _ _ _ _ _ h es et => ⟨main_ct _ _ _ _ _ _ h.1 h.2.1 h.2.2 es et, trivial⟩) (fun _ _ ⟨a, b, ⟨pa, pb, q⟩, ea, eb⟩ => by
@@ -987,13 +987,13 @@ theorem code_ct {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} : ConstantTime is
       · exact ⟨q.1, q.2.1, q.2.2.1, q.2.2.2.1, q.2.2.2.2.1, congrArg (· - BitVec.ofNat 64 16) q.2.2.2.2.2⟩
       · exact q) fun _ _ _ => trivial))
 
-theorem code_depth (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : (code sha3 fr).aarch64Depth ≤ 3 := by
-  have h : (main sha3).aarch64Depth ≤ 2 := by cases sha3 <;> lit_decide
+theorem code_depth (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : (code sha3 fr).aarch64Depth ≤ 4 := by
+  have h : (main (.of sha3 fr)).aarch64Depth ≤ 3 := by cases sha3 <;> cases fr <;> lit_decide
   rw [code, depth_link]; split <;> omega_using [h]
 
-theorem callee (S : Nat) (h48 : 48 ≤ S) (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : CalleeOk S (code sha3 fr) K :=
+theorem callee (S : Nat) (hstk : 64 ≤ S) (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : CalleeOk S (code sha3 fr) K :=
   CalleeOk.of_ct (fun _ h => by obtain ⟨t, s', he, ha, hr⟩ := code_ok h; exact ⟨t, s', he, ha, hr⟩) code_ct
-    ((noDit_link fr _).trans (by cases sha3 <;> lit_decide))
+    ((noDit_link fr _).trans (by cases sha3 <;> cases fr <;> lit_decide))
     (fun _ _ h => ⟨h.rd, h.wr, h.so, h.ss, h.mo, h.ms, h.os, h.n1, h.n5, h.room, h.ks, h.km, h.ko, h.kr⟩)
     (by have := code_depth sha3 fr; omega)
 
@@ -1172,14 +1172,14 @@ theorem callIn (hn : n≤5) (h : Args (callArgs a b o w n) s s1) (rd wr : List R
 variable (L : Lay S rbs wbs s) (hc : callChk rbs wbs a b o w=true) (h1n : 1≤n) (hn : n≤5)
 include L hc
 
-theorem call_pre (h48 : 48 ≤ S) (h1n : 1≤n) (hn : n≤5) (h : Args (callArgs a b o w n) s s1) :
-    PreN 48 (s1.callEntry.withRegions (callReads s a b) (callOuts s o w)) := by
+theorem call_pre (hstk : 64 ≤ S) (h1n : 1≤n) (hn : n≤5) (h : Args (callArgs a b o w n) s s1) :
+    PreN 64 (s1.callEntry.withRegions (callReads s a b) (callOuts s o w)) := by
   simp only [callChk,Bool.and_eq_true,and_assoc] at hc
   obtain ⟨i1,i2,_,_,d1,d2,d3,d4,d5⟩ := hc
   have I := callIn hn h (callReads s a b) (callOuts s o w)
-  have sub : Region.Sub (below s.sp 48) (below s.sp S) := below_sub h48 L.s64
+  have sub : Region.Sub (below s.sp 64) (below s.sp S) := below_sub hstk L.s64
   have stk {p : Ptr} {l : Nat} (hi : inB (rbs ++ wbs) p l = true) :
-      (Region.mk (pa s p) l).Disjoint (below s.sp 48) := ((L.stkD hi).sub_left sub).symm
+      (Region.mk (pa s p) l).Disjoint (below s.sp 64) := ((L.stkD hi).sub_left sub).symm
   refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · rw [I.sd,I.mg]; rfl
   · rw [I.ou,I.sr]; rfl
@@ -1203,7 +1203,7 @@ theorem call_cov : Covers (callReads s a b++callOuts s o w) (s.rd++s.wr) ∧ Cov
   exact ⟨Covers.append_left (Covers.cons (L.cR i1) (L.cR i2)) (Covers.right hW),hW⟩
 
 /-- What the streams of the two seeds and of the message give. -/
-theorem call_ok (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) (h48 : 48 ≤ S) (h1n : 1≤n) (hn : n≤5) :
+theorem call_ok (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) (hstk : 64 ≤ S) (h1n : 1≤n) (hn : n≤5) :
     WP isa (Impl.MlDsa.AArch64.Call.callAt (name sha3) (code sha3 fr) (callArgs a b o w n)) s fun u =>
       PPostB S s u [(sc o,2040),(sc w,776)] ∧
       (∀j<2,Resident.StreamOutput u.mem (pa u (sc (o+680*j))) 8 n (ResidentSeed66.A0 (bytesAt s.mem (pa s (sc (a+66*j))) 66))) ∧
@@ -1211,8 +1211,8 @@ theorem call_ok (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) (h48 : 48 ≤ S) 
       stateAt u.mem (pa u (sc (w+400)))=VG.Proof.Sha3.absorbN 136 (bytesAt s.mem (pa s (sc b)) 680) n ∧
       u.gpr .x24=s.gpr .x24 := by
   have cv := call_cov L hc
-  refine WP.mono (callAt_ok L.s64 (callee S h48 sha3 fr) callArgs_ok (by simp [callArgs])
-    (fun s1 h1 => call_pre L hc h48 h1n hn h1) cv.1 cv.2) fun u ⟨hP,s1,h1,hq⟩ => ?_
+  refine WP.mono (callAt_ok L.s64 (callee S hstk sha3 fr) callArgs_ok (by simp [callArgs])
+    (fun s1 h1 => call_pre L hc hstk h1n hn h1) cv.1 cv.2) fun u ⟨hP,s1,h1,hq⟩ => ?_
   have hu : PPostB S s u [(sc o,2040),(sc w,776)] := hP.b
   have I := callIn hn h1 (callReads s a b) (callOuts s o w)
   obtain ⟨o0,o1,o2,o3⟩ := hq
@@ -1230,15 +1230,15 @@ theorem call_ok (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) (h48 : 48 ≤ S) 
   · rw [k,← pa_sc]; exact o3
 
 omit L in
-theorem call_tr (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) (h48 : 48 ≤ S) (h1n : 1≤n) (hn : n≤5) {Q : State → State → Prop}
+theorem call_tr (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) (hstk : 64 ≤ S) (h1n : 1≤n) (hn : n≤5) {Q : State → State → Prop}
     (hQ : ∀x y,Q x y → Lay S rbs wbs x ∧ Lay S rbs wbs y ∧ x.gpr .x26=y.gpr .x26 ∧ x.sp=y.sp) :
     RelCT isa Q (Impl.MlDsa.AArch64.Call.callAt (name sha3) (code sha3 fr) (callArgs a b o w n)) fun _ _ => True := by
-  refine callAt_tr (callee S h48 sha3 fr) callArgs_ok (by simp [callArgs]) fun x y x1 y1 q h1 h2 => ?_
+  refine callAt_tr (callee S hstk sha3 fr) callArgs_ok (by simp [callArgs]) fun x y x1 y1 q h1 h2 => ?_
   obtain ⟨Lx,Ly,e28,esp⟩ := hQ x y q
   have k (o : Nat) : pa x (sc o)=pa y (sc o) := congrArg (·+_) e28
   have er : callReads x a b=callReads y a b := by simp only [callReads,k]
   have ew : callOuts x o w=callOuts y o w := by simp only [callOuts,k]
-  refine ⟨callReads x a b,callOuts x o w,call_pre Lx hc h48 h1n hn h1,by rw [er,ew]; exact call_pre Ly hc h48 h1n hn h2,?_,
+  refine ⟨callReads x a b,callOuts x o w,call_pre Lx hc hstk h1n hn h1,by rw [er,ew]; exact call_pre Ly hc hstk h1n hn h2,?_,
     (call_cov Lx hc).1,(call_cov Lx hc).2,by rw [er,ew]; exact (call_cov Ly hc).1,by rw [ew]; exact (call_cov Ly hc).2⟩
   exact ⟨(Args.r0 h1).trans ((k _).trans (Args.r0 h2).symm),(Args.r1 h1).trans ((k _).trans (Args.r1 h2).symm),
     (Args.r2 h1).trans ((k _).trans (Args.r2 h2).symm),(Args.r3 h1).trans ((k _).trans (Args.r3 h2).symm),

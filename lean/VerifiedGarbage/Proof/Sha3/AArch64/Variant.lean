@@ -246,12 +246,13 @@ structure Permutation where
   ok : ∀ s, Proof.Sha3.permuteAArch64.pre s →
     ∃ t s', Exec isa callee.code s t s' ∧ abiPreserved s s' ∧
       Proof.Sha3.permuteAArch64.post s s'
-  /-- Its frames use at most 32 bytes below the stack pointer. -/
-  depth : callee.code.aarch64Depth ≤ 2
-  /-- The functions it calls may have frame records between their stack pointer and its caller's: it
+  /-- Its frames use at most 48 bytes below the stack pointer, 32 in Go's functions, which save no frame record. -/
+  depthOf : callee.code.aarch64Depth ≤ if callee.frames = .go then 2 else 3
+  /-- Calling it, it and the functions it calls may have frame records between their stack pointer and its caller's: it
   loads nothing through the stack pointer but in frames of their own, so its callers can save frame records
   (`Verified.recordCalls`). -/
-  plain : Impl.Frame.AArch64.plain callee.code .rust true = true
+  plain : Impl.Frame.AArch64.plain (.call callee.name callee.code) .rust true = true
+  notLeaf : Impl.Frame.AArch64.isLeaf callee.code = false
   /-- The permutation never reads or writes PSTATE.DIT, so its callers' runs agree from any
   mode (`ConstantTime.withDit`). -/
   noDit : callee.code.all (fun i => !i.touchesDit) = true
@@ -260,7 +261,7 @@ structure Permutation where
   callerSums : Taint.AllOk VectorTaint.taint (Callers.sums callee)
   blocksOk : ∀ n code, callee.blocks = some (n, code) → ∀ s, Blocks.blocksK.pre s →
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ Blocks.blocksK.post s s'
-  blocksDepth : ∀ n code, callee.blocks = some (n, code) → code.aarch64Depth ≤ 2
+  blocksDepthOf : ∀ n code, callee.blocks = some (n, code) → code.aarch64Depth ≤ if callee.frames = .go then 2 else 3
   blocksNoDit : ∀ n code, callee.blocks = some (n, code) → code.all (fun i => !i.touchesDit) = true
   absorbTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4, .x5])
     (Impl.Sha3.AArch64.Stream.absorbWith callee) h).isSome = true
@@ -310,43 +311,59 @@ theorem linkFrame_noDit (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) :
   cases fr <;> simp [Impl.Sha3.AArch64.Stream.linkFrame, Impl.Frame.AArch64.framed, Impl.StackScratch.AArch64.saving,
     Code.all, Instr.touchesDit]
 
-theorem Permutation.tryBlocks_depth (v : Permutation) : (Impl.Sha3.AArch64.Stream.tryBlocks v.callee).aarch64Depth ≤ 2 := by
+theorem Permutation.depth (v : Permutation) : v.callee.code.aarch64Depth ≤ 3 :=
+  Nat.le_trans v.depthOf (by split <;> decide)
+
+theorem Permutation.blocksDepth (v : Permutation) (n : String) (code : Prog isa)
+    (h : v.callee.blocks = some (n, code)) : code.aarch64Depth ≤ 3 :=
+  Nat.le_trans (v.blocksDepthOf n code h) (by split <;> decide)
+
+theorem Permutation.tryBlocks_depthOf (v : Permutation) : (Impl.Sha3.AArch64.Stream.tryBlocks v.callee).aarch64Depth ≤ if v.callee.frames = .go then 2 else 3 := by
   rcases h : v.callee.blocks with _ | ⟨n, code⟩
-  · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth]; decide
+  · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth]; exact Nat.zero_le _
   · simp only [Impl.Sha3.AArch64.Stream.tryBlocks, h, Code.aarch64Depth, Nat.max_le,
-      v.blocksDepth n code h, Nat.zero_le, and_self]
+      v.blocksDepthOf n code h, Nat.zero_le, and_self]
 
-theorem Permutation.absorbMain_depth (v : Permutation) :
-    (Impl.Sha3.AArch64.Stream.absorbMainWith v.callee).aarch64Depth ≤ 2 := by
+theorem Permutation.absorbMain_depthOf (v : Permutation) :
+    (Impl.Sha3.AArch64.Stream.absorbMainWith v.callee).aarch64Depth ≤ if v.callee.frames = .go then 2 else 3 := by
   simp only [Impl.Sha3.AArch64.Stream.absorbMainWith, Impl.Sha3.AArch64.Stream.absorbBodyWith,
-    Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth, Nat.max_le, v.depth, v.tryBlocks_depth,
+    Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth, Nat.max_le, v.depthOf, v.tryBlocks_depthOf,
     Nat.zero_le, and_self]
 
-theorem Permutation.absorb_depth (v : Permutation) :
-    (Impl.Sha3.AArch64.Stream.absorbWith v.callee).aarch64Depth ≤ 3 := by
+theorem Permutation.absorb_depthOf (v : Permutation) :
+    (Impl.Sha3.AArch64.Stream.absorbWith v.callee).aarch64Depth ≤ (if v.callee.frames = .go then 2 else 3) + 1 := by
   rw [Impl.Sha3.AArch64.Stream.absorbWith, linkFrame_depth]
-  exact Nat.add_le_add_right v.absorbMain_depth 1
+  exact Nat.add_le_add_right v.absorbMain_depthOf 1
 
-theorem Permutation.padMain_depth (v : Permutation) :
-    (Impl.Sha3.AArch64.Stream.padMainWith v.callee).aarch64Depth ≤ 2 := by
-  simp only [Impl.Sha3.AArch64.Stream.padMainWith, Code.aarch64Depth, Nat.max_le, v.depth,
+theorem Permutation.padMain_depthOf (v : Permutation) :
+    (Impl.Sha3.AArch64.Stream.padMainWith v.callee).aarch64Depth ≤ if v.callee.frames = .go then 2 else 3 := by
+  simp only [Impl.Sha3.AArch64.Stream.padMainWith, Code.aarch64Depth, Nat.max_le, v.depthOf,
     Nat.zero_le, and_self]
 
-theorem Permutation.pad_depth (v : Permutation) :
-    (Impl.Sha3.AArch64.Stream.padWith v.callee).aarch64Depth ≤ 3 := by
+theorem Permutation.pad_depthOf (v : Permutation) :
+    (Impl.Sha3.AArch64.Stream.padWith v.callee).aarch64Depth ≤ (if v.callee.frames = .go then 2 else 3) + 1 := by
   rw [Impl.Sha3.AArch64.Stream.padWith, linkFrame_depth]
-  exact Nat.add_le_add_right v.padMain_depth 1
+  exact Nat.add_le_add_right v.padMain_depthOf 1
 
-theorem Permutation.squeezeMain_depth (v : Permutation) :
-    (Impl.Sha3.AArch64.Stream.squeezeMainWith v.callee).aarch64Depth ≤ 2 := by
+theorem Permutation.squeezeMain_depthOf (v : Permutation) :
+    (Impl.Sha3.AArch64.Stream.squeezeMainWith v.callee).aarch64Depth ≤ if v.callee.frames = .go then 2 else 3 := by
   simp only [Impl.Sha3.AArch64.Stream.squeezeMainWith, Impl.Sha3.AArch64.Stream.squeezeBodyWith,
-    Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth, Nat.max_le, v.depth,
+    Impl.Sha3.AArch64.Stream.permuteAtWith, Code.aarch64Depth, Nat.max_le, v.depthOf,
     Nat.zero_le, and_self]
 
-theorem Permutation.squeeze_depth (v : Permutation) :
-    (Impl.Sha3.AArch64.Stream.squeezeWith v.callee).aarch64Depth ≤ 3 := by
+theorem Permutation.squeeze_depthOf (v : Permutation) :
+    (Impl.Sha3.AArch64.Stream.squeezeWith v.callee).aarch64Depth ≤ (if v.callee.frames = .go then 2 else 3) + 1 := by
   rw [Impl.Sha3.AArch64.Stream.squeezeWith, linkFrame_depth]
-  exact Nat.add_le_add_right v.squeezeMain_depth 1
+  exact Nat.add_le_add_right v.squeezeMain_depthOf 1
+
+theorem Permutation.absorb_depth (v : Permutation) : (Impl.Sha3.AArch64.Stream.absorbWith v.callee).aarch64Depth ≤ 4 :=
+  Nat.le_trans v.absorb_depthOf (by split <;> decide)
+
+theorem Permutation.pad_depth (v : Permutation) : (Impl.Sha3.AArch64.Stream.padWith v.callee).aarch64Depth ≤ 4 :=
+  Nat.le_trans v.pad_depthOf (by split <;> decide)
+
+theorem Permutation.squeeze_depth (v : Permutation) : (Impl.Sha3.AArch64.Stream.squeezeWith v.callee).aarch64Depth ≤ 4 :=
+  Nat.le_trans v.squeeze_depthOf (by split <;> decide)
 
 theorem Permutation.tryBlocks_noDit (v : Permutation) :
     (Impl.Sha3.AArch64.Stream.tryBlocks v.callee).all (fun i => !i.touchesDit) = true := by
@@ -412,12 +429,13 @@ def Permutation.scalar : Permutation where
   scrub := by lit_decide
   blocksScrub := by intro _ _ h; cases h
   ok := permute_correct
-  depth := Nat.le_trans (Nat.le_of_eq (fdepth_of_noFrames permute_noFrames)) (by decide)
+  depthOf := Nat.le_trans (Nat.le_of_eq (fdepth_of_noFrames permute_noFrames)) (by decide)
   plain := by lit_decide
+  notLeaf := by lit_decide
   noDit := by lit_decide
   callerSums := scalarSums
   blocksOk := by intro _ _ h; cases h
-  blocksDepth := by intro _ _ h; cases h
+  blocksDepthOf := by intro _ _ h; cases h
   blocksNoDit := by intro _ _ h; cases h
   absorbTaint := Taint.exists_check_of_sumOk_call ScalarSums.absorb (VG.AArch64.VectorTaint.le_refl _) rfl
   padTaint := Taint.exists_check_of_sumOk_call ScalarSums.pad (VG.AArch64.VectorTaint.le_refl _) rfl

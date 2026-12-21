@@ -60,9 +60,9 @@ open VG.Impl.SlhDsa.AArch64.Fn (signDetArgs signDetBody)
 
 /-! ## The contract, as the proof uses it -/
 
-/-- `signDeterministicContract`'s precondition with 128 bytes of stack, a fact at a time. -/
+/-- `signDeterministicContract`'s precondition with 144 bytes of stack, a fact at a time. -/
 structure DG (p : Params) (s : State) : Prop where
-  sp : 128 ≤ s.sp.toNat
+  sp : 144 ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .x0, p.skLen⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩]
   wr : s.wr = [⟨s.gpr .x5, p.sigLen⟩, ⟨s.gpr .x6, scratchWords * 8⟩]
   sk_sig : Region.Disjoint ⟨s.gpr .x0, p.skLen⟩ ⟨s.gpr .x5, p.sigLen⟩
@@ -72,11 +72,11 @@ structure DG (p : Params) (s : State) : Prop where
   ctx_sig : Region.Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ⟨s.gpr .x5, p.sigLen⟩
   ctx_scr : Region.Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ⟨s.gpr .x6, scratchWords * 8⟩
   sig_scr : Region.Disjoint ⟨s.gpr .x5, p.sigLen⟩ ⟨s.gpr .x6, scratchWords * 8⟩
-  stk_sk : Region.Disjoint (below s.sp 128) ⟨s.gpr .x0, p.skLen⟩
-  stk_msg : Region.Disjoint (below s.sp 128) ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
-  stk_ctx : Region.Disjoint (below s.sp 128) ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
-  stk_sig : Region.Disjoint (below s.sp 128) ⟨s.gpr .x5, p.sigLen⟩
-  stk_scr : Region.Disjoint (below s.sp 128) ⟨s.gpr .x6, scratchWords * 8⟩
+  stk_sk : Region.Disjoint (below s.sp 144) ⟨s.gpr .x0, p.skLen⟩
+  stk_msg : Region.Disjoint (below s.sp 144) ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
+  stk_ctx : Region.Disjoint (below s.sp 144) ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
+  stk_sig : Region.Disjoint (below s.sp 144) ⟨s.gpr .x5, p.sigLen⟩
+  stk_scr : Region.Disjoint (below s.sp 144) ⟨s.gpr .x6, scratchWords * 8⟩
   f_sk : (s.gpr .x0).toNat + p.skLen ≤ 2 ^ 64
   f_msg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64
   f_ctx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64
@@ -112,7 +112,7 @@ def dgSat (p : Params) : State where
   wr := [⟨0x100000, p.sigLen⟩, ⟨0x100000000, scratchWords * 8⟩]
 
 theorem dg_implies {p : Params} (hp : Set7 p) :
-    (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p AArch64.abi 128) := by
+    (dgK p).Implies (Spec.SlhDsa.signDeterministicContract p AArch64.abi 144) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨dgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, AArch64.abi,
       VG.AArch64.argRegs] at h
@@ -204,7 +204,7 @@ structure Nu (p : Params) (σ ν : State) : Prop where
   dit : ν.dit = σ.dit
   rd : ν.rd = rdOf p σ
   wr : ν.wr = wrOf p σ
-  mem : Frame [below σ.sp 128] σ.mem ν.mem
+  mem : Frame [below σ.sp 144] σ.mem ν.mem
 
 theorem nu_of {p : Params} {σ w : State} (hw : Blk p (inner σ) w) (hd : w.dit = σ.dit) :
     Nu p σ (w.callEntry.withRegions (rdOf p σ) (wrOf p σ)) := by
@@ -248,8 +248,8 @@ theorem nu_covers {p : Params} {σ : State} (h : DG p σ) :
 section
 variable {p : Params} {σ ν : State}
 
-theorem frame128 {sp : Addr} {m m' : Mem} (hf : Frame [below sp 128] m m') {q : Addr} {N : Nat}
-    (hd : Region.Disjoint (below sp 128) ⟨q, N⟩) : bytesAt m' q N = bytesAt m q N :=
+theorem frame144 {sp : Addr} {m m' : Mem} (hf : Frame [below sp 144] m m') {q : Addr} {N : Nat}
+    (hd : Region.Disjoint (below sp 144) ⟨q, N⟩) : bytesAt m' q N = bytesAt m q N :=
   KeyGen.bytesAt_of (Nat.le_refl _) fun a ha =>
     (hf a fun r hr hc => by simp only [List.mem_singleton] at hr; subst hr; exact hd a hc ha).symm
 
@@ -262,11 +262,11 @@ theorem toNat_sub16 {x : Addr} (h : 16 ≤ x.toNat) : (x - 16).toNat = x.toNat -
   rfl
 
 /-- The callee's precondition. -/
-theorem nu_pre (hp : Set7 p) (h : DG p σ) (hn : Nu p σ ν) : (signContract p AArch64.abi 112).pre ν := by
+theorem nu_pre (hp : Set7 p) (h : DG p σ) (hn : Nu p σ ν) : (signContract p AArch64.abi 128).pre ν := by
   have hsp := h.sp
   have hn' := n_le hp
   have hrnd := rnd_sub (p := p) (σ.gpr .x0)
-  have hK : Region.Sub (below (σ.sp - 16) 112) (below σ.sp 128) := below_body σ.sp 112
+  have hK : Region.Sub (below (σ.sp - 16) 128) (below σ.sp 144) := below_body σ.sp 128
   have h2n : (BitVec.ofNat 64 (2 * p.n)).toNat = 2 * p.n := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have hfsk := h.f_sk
@@ -303,12 +303,12 @@ theorem nu_pre (hp : Set7 p) (h : DG p σ) (hn : Nu p σ ν) : (signContract p A
 theorem nu_leak (h : DG p σ) (hn : Nu p σ ν) :
     signMessageLeak p (bytesAt ν.mem (ν.gpr .x0) p.skLen) (bytesAt ν.mem (ν.gpr .x1) (ν.gpr .x2).toNat)
       (bytesAt ν.mem (ν.gpr .x3) (ν.gpr .x4).toNat) (bytesAt ν.mem (ν.gpr .x5) p.n) = dgLeak p σ := by
-  rw [hn.x0, hn.x1, hn.x2, hn.x3, hn.x4, hn.x5, frame128 hn.mem h.stk_sk, frame128 hn.mem h.stk_msg,
-    frame128 hn.mem h.stk_ctx, frame128 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), seed_bytes]
+  rw [hn.x0, hn.x1, hn.x2, hn.x3, hn.x4, hn.x5, frame144 hn.mem h.stk_sk, frame144 hn.mem h.stk_msg,
+    frame144 hn.mem h.stk_ctx, frame144 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), seed_bytes]
   rfl
 
 theorem sg_pub {σ₁ σ₂ ν₁ ν₂ : State} (h₁ : DG p σ₁) (h₂ : DG p σ₂) (n₁ : Nu p σ₁ ν₁)
-    (n₂ : Nu p σ₂ ν₂) (hpub : (dgK p).pub σ₁ σ₂) : (signContract p AArch64.abi 112).pub ν₁ ν₂ := by
+    (n₂ : Nu p σ₂ ν₂) (hpub : (dgK p).pub σ₁ σ₂) : (signContract p AArch64.abi 128).pub ν₁ ν₂ := by
   sig_pub [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, AArch64.abi, VG.AArch64.argRegs]
   obtain ⟨psp, pdit, pleak, p0, p1, p2, p3, p4, p5, p6⟩ := hpub
   exact ⟨by rw [n₁.sp, n₂.sp, psp], by rw [n₁.dit, n₂.dit, pdit], by rw [nu_leak h₁ n₁, nu_leak h₂ n₂, pleak],
@@ -317,12 +317,12 @@ theorem sg_pub {σ₁ σ₂ ν₁ ν₂ : State} (h₁ : DG p σ₁) (h₂ : DG 
 
 /-- The callee's postcondition, as the caller's. -/
 theorem post_of (h : DG p σ) (hn : Nu p σ ν) {s₂ : State}
-    (hpost : (signContract p AArch64.abi 112).post ν s₂) {m : Mem} {r : BitVec 32}
+    (hpost : (signContract p AArch64.abi 128).post ν s₂) {m : Mem} {r : BitVec 32}
     (hr : r = (s₂.gpr .x0).setWidth 32) (hm : bytesAt m (σ.gpr .x5) p.sigLen = bytesAt s₂.mem (σ.gpr .x5) p.sigLen) :
     dgOut p σ m r := by
   sig_post [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, AArch64.abi, VG.AArch64.argRegs] at hpost
-  rw [hn.x0, hn.x1, hn.x2, hn.x3, hn.x4, hn.x5, hn.x6, frame128 hn.mem h.stk_sk, frame128 hn.mem h.stk_msg,
-    frame128 hn.mem h.stk_ctx, frame128 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), frame128 hn.mem h.stk_sig,
+  rw [hn.x0, hn.x1, hn.x2, hn.x3, hn.x4, hn.x5, hn.x6, frame144 hn.mem h.stk_sk, frame144 hn.mem h.stk_msg,
+    frame144 hn.mem h.stk_ctx, frame144 hn.mem (h.stk_sk.sub_right (rnd_sub (p := p) _)), frame144 hn.mem h.stk_sig,
     seed_bytes] at hpost
   unfold dgOut
   rw [hm, hr]
@@ -337,15 +337,15 @@ variable {p : Params} {name : String} {body : Prog isa}
 
 /-- What the code in `signDetBody`'s frame does, and what the frame needs. -/
 theorem signDet_in (hp : Set7 p)
-    (hv : ∀ s, (signContract p AArch64.abi 112).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
-      (signContract p AArch64.abi 112).post s s')
-    (hd : body.aarch64Depth ≤ 7) {σ : State} (h : DG p σ) :
+    (hv : ∀ s, (signContract p AArch64.abi 128).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
+      (signContract p AArch64.abi 128).post s s')
+    (hd : body.aarch64Depth ≤ 8) {σ : State} (h : DG p σ) :
     16 ≤ σ.sp.toNat ∧ (∀ R ∈ σ.rd ++ σ.wr, (record σ).Disjoint R) ∧
       WP isa (.seq (.block (signDetArgs p)) (.call name body)) (inner σ) fun t => ∀ m, Frame [record σ] t.mem m →
         abiPreserved σ (framedEnd σ t m) ∧ dgOut p σ m (((framedEnd σ t m).gpr .x0).setWidth 32) := by
   have hsp := h.sp
   have hdis : ∀ R ∈ σ.rd ++ σ.wr, (record σ).Disjoint R := fun R hR => by
-    have hF : Region.Sub ⟨σ.sp - 16, 16⟩ (below σ.sp 128) := below_frame σ.sp 112 (by decide)
+    have hF : Region.Sub ⟨σ.sp - 16, 16⟩ (below σ.sp 144) := below_frame σ.sp 128 (by decide)
     rw [h.rd, h.wr] at hR
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl | rfl | rfl | rfl
@@ -362,7 +362,7 @@ theorem signDet_in (hp : Set7 p)
   rw [← show w.wr = σ.wr from hw.wr] at hcw
   refine WP.callFV hv (nu_pre hp h hn) hc hcw
     (fun t _ _ tsp tf tg tv hpost => fun m hf => ?_) (by omega)
-  have hFr : Region.Sub ⟨σ.sp - 16, 16⟩ (below σ.sp 128) := below_frame σ.sp 112 (by decide)
+  have hFr : Region.Sub ⟨σ.sp - 16, 16⟩ (below σ.sp 144) := below_frame σ.sp 128 (by decide)
   refine ⟨⟨fun r hr => ?_, rfl, fun r hr => ?_⟩, ?_⟩
   · exact framedEnd_kept fun h30 => by
       rw [tg r hr h30, hw.gpr r (by revert hr h30; revert r; decide)]
@@ -375,9 +375,9 @@ theorem signDet_in (hp : Set7 p)
     refine post_of h hn hpost rfl hb
 
 theorem signDet_wp (hp : Set7 p)
-    (hv : ∀ s, (signContract p AArch64.abi 112).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
-      (signContract p AArch64.abi 112).post s s')
-    (hd : body.aarch64Depth ≤ 7) {σ : State} (h : DG p σ) :
+    (hv : ∀ s, (signContract p AArch64.abi 128).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
+      (signContract p AArch64.abi 128).post s s')
+    (hd : body.aarch64Depth ≤ 8) {σ : State} (h : DG p σ) :
     WP isa (signDetBody p name body) σ fun s' => abiPreserved σ s' ∧ dgOut p σ s'.mem ((s'.gpr .x0).setWidth 32) :=
   let ⟨h₁, h₂, h₃⟩ := signDet_in (name := name) hp hv hd h
   WP.framed h₁ h₂ h₃
@@ -392,10 +392,10 @@ theorem rdOf_eq {σ₁ σ₂ : State} (hpub : (dgK p).pub σ₁ σ₂) : rdOf p 
   exact ⟨by simp only [rdOf, p0, p1, p2, p3, p4], by simp only [wrOf, p5, p6]⟩
 
 theorem signDet_ct (hp : Set7 p)
-    (hv : ∀ s, (signContract p AArch64.abi 112).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
-      (signContract p AArch64.abi 112).post s s')
-    (hct : ConstantTime isa (signContract p AArch64.abi 112).pre (signContract p AArch64.abi 112).pub body)
-    (hd : body.aarch64Depth ≤ 7) :
+    (hv : ∀ s, (signContract p AArch64.abi 128).pre s → ∃ t s', Exec isa body s t s' ∧ abiPreserved s s' ∧
+      (signContract p AArch64.abi 128).post s s')
+    (hct : ConstantTime isa (signContract p AArch64.abi 128).pre (signContract p AArch64.abi 128).pub body)
+    (hd : body.aarch64Depth ≤ 8) :
     ConstantTime isa (dgK p).pre (dgK p).pub (signDetBody p name body) := by
   intro σ₁ σ₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   have hK₁ : DG p σ₁ := h₁
@@ -434,9 +434,9 @@ theorem signDet_ct (hp : Set7 p)
     · rw [hb.wr]; exact w₂
   exact (hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
-theorem signDet_verified (hp : Set7 p) (hv : Verified AArch64.target body (signContract p AArch64.abi 112))
-    (hd : body.aarch64Depth ≤ 7) :
-    Verified AArch64.target (signDetBody p name body) (signDeterministicContract p AArch64.abi 128) :=
+theorem signDet_verified (hp : Set7 p) (hv : Verified AArch64.target body (signContract p AArch64.abi 128))
+    (hd : body.aarch64Depth ≤ 8) :
+    Verified AArch64.target (signDetBody p name body) (signDeterministicContract p AArch64.abi 144) :=
   Verified.of_correct (k := dgK p) (fun s h => by
       obtain ⟨t, s', e, ha, hq⟩ := signDet_wp (name := name) hp hv.1 hd h
       exact ⟨t, s', e, ha, hq⟩)
@@ -447,7 +447,7 @@ end
 /-! ## Without secret residue -/
 
 theorem signDetOk (p : Params) :
-    ScrubAllOk (signDeterministicContract p AArch64.abi 128) 128 ((signDeterministicSig p).retBits AArch64.abi.ptrBits) :=
+    ScrubAllOk (signDeterministicContract p AArch64.abi 144) 144 ((signDeterministicSig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := signDeterministicSig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with

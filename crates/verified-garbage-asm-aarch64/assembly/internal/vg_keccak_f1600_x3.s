@@ -5,6 +5,8 @@
 // gives.
 
 vg_keccak_f1600_x3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	dup v16.2d, x19
 	dup v17.2d, x20
 	dup v18.2d, x21
@@ -317,5 +319,6 @@ vg_keccak_f1600_x3:
 	umov x26, v23.d[0]
 	umov x27, v24.d[0]
 	umov x30, v25.d[0]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

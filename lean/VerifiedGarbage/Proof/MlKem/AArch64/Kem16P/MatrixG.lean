@@ -20,7 +20,7 @@ singleton, in the matrix's invariant; `matrixG_ok`: the matrix.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -161,7 +161,7 @@ structure GIn (p seed out table st K B₀ : Addr) (s : State) : Prop where
   lay : LayG p st K B₀ s
   tW : ∀ r ∈ gStartW p st K B₀ s.sp, (Region.mk table 4096).Disjoint r
   sW : ∀ r ∈ gStartW p st K B₀ s.sp, (Region.mk seed 32).Disjoint r
-  seedK : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩
+  seedK : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩
 
 /-- The singleton's state, sampling entry `e` after the pairs hashing `ek`. -/
 theorem singleton_gIn {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀) {e : Nat}

@@ -27,9 +27,9 @@ variable {p : Params}
 
 /-! ## Frames, depth, and the cleanup's side conditions -/
 
-theorem fors_depth (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog isa} (hT : t4.aarch64Depth ≤ 2)
-    (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 2) :
-    (Impl.SlhDsa.AArch64.Fors.forsSign L a k t4name ln t4).aarch64Depth ≤ 2 := by
+theorem fors_depth (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog isa} (hT : t4.aarch64Depth ≤ 3)
+    (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 3) :
+    (Impl.SlhDsa.AArch64.Fors.forsSign L a k t4name ln t4).aarch64Depth ≤ 3 := by
   simp only [Impl.SlhDsa.AArch64.Fors.forsSign, Impl.SlhDsa.AArch64.Fors.treeBody,
     Impl.SlhDsa.AArch64.Fors.subtreeBody, Impl.SlhDsa.AArch64.Fors.leafBody,
     Impl.SlhDsa.AArch64.Fors.subtreeHeights, Impl.SlhDsa.AArch64.Fors.topHeights,

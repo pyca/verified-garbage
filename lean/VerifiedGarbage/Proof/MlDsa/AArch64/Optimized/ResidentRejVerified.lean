@@ -1203,7 +1203,7 @@ theorem start_relCT {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3
   · obtain ⟨rfl, rfl⟩ := h
     exact ⟨start_ok hp, start_ok hq⟩
 
-theorem step_relCT {sha3 : Bool} {σ τ s t : State} {b : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
+theorem step_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ τ s t : State} {b : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
     (pub : Pub 3 σ τ) (hs : Rows 3 b σ L s) (ht : Rows 3 b τ M t) (h24 : s.gpr .x24 = t.gpr .x24) :
     RelCT isa (Eq2 s t) (step sha3) TT := by
   have e : scr τ = scr σ := pub.2.2.1.symm
@@ -1230,7 +1230,7 @@ theorem step_relCT {sha3 : Bool} {σ τ s t : State} {b : Nat} {L M : Nat → Li
   · rw [hu.1.gpr _ (by decide), hv.1.gpr _ (by decide), ha.base, hb'.base]
   · rw [hu.1.gpr _ (by decide), hv.1.gpr _ (by decide), h24]
 
-theorem squeezeN_relCT {sha3 : Bool} {σ τ : State} {b n : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
+theorem squeezeN_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ τ : State} {b n : Nat} {L M : Nat → List Zq} (hp : Pre 3 σ) (hq : Pre 3 τ)
     (pub : Pub 3 σ τ) (hn : 0 < n) (hb : b + n ≤ 6)
     (check : ∃ h, (VG.AArch64.taint.check (Taint.ofRegs [.x19])
       (.block [.addImm .x .x24 .x19 (840 + 168 * b), .movz .x .x22 (BitVec.ofNat 16 n) 0]) h).isSome = true) :
@@ -1303,7 +1303,7 @@ theorem flags_relCT {blocks n : Nat} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h) (by taint_decide))
     (fun _ h => flagsSemantic_ok hp h) (fun _ h => flagsSemantic_ok hq h)
 
-theorem sixth_relCT {sha3 : Bool} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
+theorem sixth_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
     RelCT isa (fun s t => Flagged 5 840 σ s ∧ Flagged 5 840 τ t) (sixth sha3) (fun s t => Done 3 σ s ∧ Done 3 τ t) := by
   have ct : RelCT isa (fun s t => Flagged 5 840 σ s ∧ Flagged 5 840 τ t) (sixth sha3) (fun _ _ => True) := by
     apply RelCT.ite
@@ -1320,7 +1320,7 @@ theorem sixth_relCT {sha3 : Bool} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ
   exact (ct.wp fun _ _ h => ⟨sixth_ok hp h.1.1 h.1.2, sixth_ok hq h.2.1 h.2.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
 
 /-- The sampler leaks only the seeds, its pointers and `sp`. -/
-theorem three_relCT {sha3 : Bool} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
+theorem three_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ) (pub : Pub 3 σ τ) :
     RelCT isa (Eq2 σ τ) (rejNTT3Main sha3) TT := by
   refine RelCT.seq (start_relCT hp hq pub) ?_
   refine RelCT.seq (squeezeN_relCT (b := 0) (n := 5) hp hq pub (by decide) (by decide) ⟨_, by taint_decide⟩) ?_
@@ -1331,17 +1331,17 @@ theorem three_relCT {sha3 : Bool} {σ τ : State} (hp : Pre 3 σ) (hq : Pre 3 τ
     (VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h) (by taint_decide))
     (fun _ h => finish_ok hp h) (fun _ h => finish_ok hq h)).mono (fun _ _ h => h) fun _ _ _ => True.intro
 
-theorem three_ct (sha3 : Bool) : ConstantTime isa (Pre 3) (Pub 3) (rejNTT3Main sha3) :=
+theorem three_ct (sha3 : Impl.Sha3.AArch64.PairKernel) : ConstantTime isa (Pre 3) (Pub 3) (rejNTT3Main sha3) :=
   VG.Proof.AesGcm.AArch64.ct_of fun _ _ hp hq pub => three_relCT hp hq pub
 
 def threePreProps (s : State) : Prop := s.rd=[seedsR 3 s] ∧ s.wr=[aR 3 s,scrR s] ∧
   (seedsR 3 s).Disjoint (aR 3 s) ∧ (seedsR 3 s).Disjoint (scrR s) ∧
-  (aR 3 s).Disjoint (scrR s) ∧ 32 ≤ s.sp.toNat ∧ Region.Disjoint ⟨s.sp - 32, 32⟩ (seedsR 3 s) ∧
-  Region.Disjoint ⟨s.sp - 32, 32⟩ (aR 3 s) ∧ Region.Disjoint ⟨s.sp - 32, 32⟩ (scrR s)
+  (aR 3 s).Disjoint (scrR s) ∧ 48 ≤ s.sp.toNat ∧ Region.Disjoint ⟨s.sp - 48, 48⟩ (seedsR 3 s) ∧
+  Region.Disjoint ⟨s.sp - 48, 48⟩ (aR 3 s) ∧ Region.Disjoint ⟨s.sp - 48, 48⟩ (scrR s)
 
-theorem pre_three {S : Nat} (hS : 32 ≤ S) (hS' : S < 2 ^ 64) {σ : State}
+theorem pre_three {S : Nat} (hS : 48 ≤ S) (hS' : S < 2 ^ 64) {σ : State}
     (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi S).pre σ) : Pre 3 σ := by
-  have hp : ∀s,(Proof.MlDsa.rejNTT3Contract AArch64.abi 32).pre s → threePreProps s := by
+  have hp : ∀s,(Proof.MlDsa.rejNTT3Contract AArch64.abi 48).pre s → threePreProps s := by
     sig_implies_pre [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,threePreProps,
       seedsR,aR,scrR,seedP,aP,scr,AArch64.abi,AArch64.argRegs,
       VG.Proof.MlDsa.AArch64.Sample.Rej4.seedP,VG.Proof.MlDsa.AArch64.Sample.Rej4.aP,
@@ -1383,7 +1383,7 @@ def threeSat : State where
   rd := [⟨0x1000,102⟩]
   wr := [⟨0x2000,3072⟩,⟨0x4000,8192⟩]
 
-theorem threeMain_verified (sha3 : Bool) : Verified target (rejNTT3Main sha3) (Proof.MlDsa.rejNTT3Contract abi 48) := by
+theorem threeMain_verified (sha3 : Impl.Sha3.AArch64.PairKernel) : Verified target (rejNTT3Main sha3) (Proof.MlDsa.rejNTT3Contract abi 64) := by
   refine ⟨?_,?_,?_⟩
   · intro s hs
     obtain ⟨tr,t,he,ht⟩ := three_ok (sha3 := sha3) (pre_three (by decide) (by decide) hs)
@@ -1395,32 +1395,32 @@ theorem threeMain_verified (sha3 : Bool) : Verified target (rejNTT3Main sha3) (P
   · sig_implies_sat [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,abi,argRegs]
       [threeSat] using threeSat
 
-theorem three_verified (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Verified target (rejNTT3 sha3 fr) (Proof.MlDsa.rejNTT3Contract abi 64) :=
-  Proof.Sha3.AArch64.Verified.linkL .abi (rejNTT3_local _) (by decide) _ (threeMain_verified sha3)
+theorem three_verified (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Verified target (rejNTT3 sha3 fr) (Proof.MlDsa.rejNTT3Contract abi 80) :=
+  Proof.Sha3.AArch64.Verified.linkL .abi (rejNTT3_local _) (by decide) _ (threeMain_verified (.of sha3 fr))
     (by sig_implies_sat [Proof.MlDsa.rejNTT3Contract,Proof.MlDsa.rejNTT3Sig,abi,argRegs]
       [threeSat] using threeSat)
 
-theorem three_depth (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : (rejNTT3 sha3 fr).aarch64Depth ≤ 3 := by
-  have h : (rejNTT3Main sha3).aarch64Depth ≤ 2 := by cases sha3 <;> lit_decide
+theorem three_depth (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : (rejNTT3 sha3 fr).aarch64Depth ≤ 4 := by
+  have h : (rejNTT3Main (.of sha3 fr)).aarch64Depth ≤ 3 := by cases sha3 <;> cases fr <;> lit_decide
   rw [rejNTT3, Proof.Sha3.AArch64.depth_link]
   split <;> omega
 
 theorem three_noDit (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : (rejNTT3 sha3 fr).all (fun i => !i.touchesDit) = true :=
-  (Proof.Sha3.AArch64.noDit_link _ _).trans (by cases sha3 <;> lit_decide)
+  (Proof.Sha3.AArch64.noDit_link _ _).trans (by cases sha3 <;> cases fr <;> lit_decide)
 
 /-- What the sampler does, from a state of the contract's precondition: what its code does, from
 the state the code runs from. -/
 theorem three_run {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} {s s' : State} {t : List Leak}
-    (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi 64).pre s) (e : Exec isa (rejNTT3 sha3 fr) s t s') :
+    (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi 80).pre s) (e : Exec isa (rejNTT3 sha3 fr) s t s') :
     ∃ u, Result 3 (Proof.Sha3.AArch64.linkState fr s) u ∧ s'.gpr .x0 = u.gpr .x0 := by
-  obtain ⟨hp, _, u, e₀, hx⟩ := Proof.Sha3.AArch64.link_run .abi (by decide) (threeMain_verified sha3) h e
-  obtain ⟨_, _, x, r⟩ := three_ok (sha3 := sha3) (pre_three (by decide) (by decide) hp)
+  obtain ⟨hp, _, u, e₀, hx⟩ := Proof.Sha3.AArch64.link_run .abi (by decide) (threeMain_verified (.of sha3 fr)) h e
+  obtain ⟨_, _, x, r⟩ := three_ok (sha3 := .of sha3 fr) (pre_three (by decide) (by decide) hp)
   obtain ⟨_, rfl⟩ := Exec.det e₀ x
   exact ⟨u, r, hx⟩
 
 /-- The sampler succeeds only if `RejNTTPoly` does within `maxBounds`. -/
 theorem three_max {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} {s s' : State} {t : List Leak}
-    (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi 64).pre s) (e : Exec isa (rejNTT3 sha3 fr) s t s')
+    (h : (Proof.MlDsa.rejNTT3Contract AArch64.abi 80).pre s) (e : Exec isa (rejNTT3 sha3 fr) s t s')
     (h1 : (s'.gpr .x0).setWidth 32 = 1) {k : Nat} (hk : k < 3) :
     (Spec.MlDsa.rejNTTPoly Spec.MlDsa.maxBounds.rejNTT (Proof.MlDsa.seed4 s.mem (s.gpr .x0) k)).isSome := by
   obtain ⟨u, r, hx⟩ := three_run h e
@@ -1428,13 +1428,13 @@ theorem three_max {sha3 : Bool} {fr : Impl.Frame.AArch64.Frames} {s s' : State} 
   rwa [Proof.Sha3.AArch64.linkState_mem, show seedP _ = _ from Proof.Sha3.AArch64.linkState_gpr _ _ (by decide)] at this
 
 /-- The result is public. -/
-theorem three_ret (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : RetPub (Proof.MlDsa.rejNTT3Contract AArch64.abi 64) (rejNTT3 sha3 fr) :=
+theorem three_ret (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : RetPub (Proof.MlDsa.rejNTT3Contract AArch64.abi 80) (rejNTT3 sha3 fr) :=
   RetPub.of_noDit (three_noDit _ _) (fun _ d h => pre_withDit d h) fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁,h₂,hp⟩ e₁ e₂ => by
     obtain ⟨u₁, r₁, x₁⟩ := three_run h₁ e₁
     obtain ⟨u₂, r₂, x₂⟩ := three_run h₂ e₂
     refine ⟨(three_verified sha3 fr).2.1 _ _ _ _ _ _ h₁ h₂ hp e₁ e₂, congrArg (BitVec.setWidth 32) ?_⟩
     rw [x₁, x₂]
-    exact r₁.status_pub r₂ (pub_three (S := 48) (Proof.Sha3.AArch64.link_pub .abi (by decide) fr hp))
+    exact r₁.status_pub r₂ (pub_three (S := 64) (Proof.Sha3.AArch64.link_pub .abi (by decide) fr hp))
 
 end VG.Proof.MlDsa.AArch64.Optimized.ResidentRej
 

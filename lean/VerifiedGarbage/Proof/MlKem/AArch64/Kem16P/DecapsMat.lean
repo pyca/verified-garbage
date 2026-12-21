@@ -109,7 +109,7 @@ structure JT (P : KemLay) (s₀ : State) (b : Nat) (s : State) : Prop where
 
 /-- Bytes of `scratch` past the permutation's working space are not written by a step. -/
 theorem jt_bytes {s₀ : State} (hp : Pre P (deL P) s₀) {m m' : Mem}
-    (hf : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48] m m') {o l : Nat}
+    (hf : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 64] m m') {o l : Nat}
     (h0 : 712 ≤ o) (h1 : o + l ≤ SV P + 48) :
     bytesAt m' (sA (deL P) s₀ o) l = bytesAt m (sA (deL P) s₀ o) l := by
   have hw := hp.wf
@@ -126,7 +126,7 @@ theorem jStep (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P 
     (H : JT P s₀ b s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (.seq (Impl.MlKem.AArch64.Kem16P.absorbTop (Kem16.jSrc P) b) (Kem16.kgPerm v.callee)) s
       fun w => JT P s₀ (b + 1) w ∧ Proof.Sha3.AArch64.D8 v.callee.name w ∧
-        Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48] s.mem w.mem := by
+        Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 64] s.mem w.mem := by
   have hw := hp.wf
   have kb := H.kb
   have mo : MsgOk P (deL P) (jM P) s₀ := jM_ok hp hk hs
@@ -150,7 +150,7 @@ theorem jStep (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P 
     · exact s0
     · exact s1
     · rw [kbt.sp]; exact safe_below hp
-  obtain fw : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48] s.mem w.mem :=
+  obtain fw : Frame [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 64] s.mem w.mem :=
     (ft.mono (by simp)).trans (by rw [kbt.sp] at kw; exact kw.frame)
   obtain fb : ∀ {o l : Nat}, 712 ≤ o → o + l ≤ SV P + 48 →
       bytesAt w.mem (sA (deL P) s₀ o) l = bytesAt s.mem (sA (deL P) s₀ o) l :=
@@ -417,7 +417,7 @@ theorem jpAbs_ok {u : State} {p st e : Addr} (u19 : u.gpr .x19 = p) (u1 : u.gpr 
 
 /-- **`jPrfBody`**: `PRF₂(r, N)` and `PRF₂(r, N + 1)` to the buffers at `D`
 and `D + 168`, and the block at `e` absorbed into the third state, permuted. -/
-theorem jPrfBody_ok {sha3 : Bool} {s : State} {p st R e D : Addr} {N : Nat}
+theorem jPrfBody_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {s : State} {p st R e D : Addr} {N : Nat}
     (h0 : s.gpr .x0 = p) (h1 : s.gpr .x1 = R) (h2 : s.gpr .x2 = BitVec.ofNat 64 (N + 0x1f00))
     (h3 : s.gpr .x3 = e) (h4 : s.gpr .x4 = D) (h28 : s.gpr .x27 = st) (hl : JPLay p st R e D s) :
     WP isa (Impl.MlKem.AArch64.Kem16P.jPrfBody sha3) s fun t =>
@@ -573,7 +573,7 @@ theorem callBody_relCT {n : String} {c : Prog isa} {σ₁ σ₂ : State}
 /-- **`jPrfBody` leaks only its public pointers**: the set-up and the
 absorption by the taint analysis, the call by `Hybrid.x3call_relCT`, and the
 squeeze by the taint analysis from `x19`, `x20` and `x21`. -/
-theorem jPrfBody_relCT {sha3 : Bool} {σ₁ σ₂ : State} {p st R e D : Addr} {N : Nat}
+theorem jPrfBody_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {σ₁ σ₂ : State} {p st R e D : Addr} {N : Nat}
     (h0₁ : σ₁.gpr .x0 = p) (h1₁ : σ₁.gpr .x1 = R) (h2₁ : σ₁.gpr .x2 = BitVec.ofNat 64 (N + 0x1f00))
     (h3₁ : σ₁.gpr .x3 = e) (h4₁ : σ₁.gpr .x4 = D) (h28₁ : σ₁.gpr .x27 = st) (hl₁ : JPLay p st R e D σ₁)
     (h0₂ : σ₂.gpr .x0 = p) (h1₂ : σ₂.gpr .x1 = R) (h2₂ : σ₂.gpr .x2 = BitVec.ofNat 64 (N + 0x1f00))
@@ -722,7 +722,7 @@ theorem jpLay_of {s₀ u : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL 
     by rw [State.callEntry_sp, kbu.sp]; exact hk.sp⟩
 
 /-- **Block `b` of `z ‖ c` and `PRF₂(r, 2b)`, `PRF₂(r, 2b + 1)`**, by one call of `jPrfBody`. -/
-theorem jPrf_ok {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P (deL P) s₀)
+theorem jPrf_ok {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P (deL P) s₀)
     (hk : Stk128 P (deL P) s₀) {b : Nat} (hb : 136 * b + 136 ≤ 32 + P.ctLen)
     (hN : 2 * b + 0x1f00 < 65536)
     (hbuf : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (2 * b) + 296 ≤ CB P - 32)
@@ -796,7 +796,7 @@ theorem jPrf_ok {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) {s₀ s : Sta
       exact rb
 
 /-- **The first blocks of `z ‖ c` and the first `2n` PRF outputs**, two at a time. -/
-theorem jPrfs_ok {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P (deL P) s₀)
+theorem jPrfs_ok {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : Pre P (deL P) s₀)
     (hk : Stk128 P (deL P) s₀) {n : Nat} (hn : 1 ≤ n)
     (hroom : ∀ b < n, 136 * b + 136 ≤ 32 + P.ctLen ∧ 2 * b + 0x1f00 < 65536 ∧
       Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (2 * b) + 296 ≤ CB P - 32 ∧
@@ -819,7 +819,7 @@ open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_taint)
 
 /-- **One call of `jPrfBody` leaks only public pointers**, in two runs with
 `scratch` at the same address. -/
-theorem jPrf_relCT {sha3 : Bool} {s₀ u₀ w₁ w₂ : State} (hp₁ : Pre P (deL P) s₀) (hk₁ : Stk128 P (deL P) s₀)
+theorem jPrf_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} {s₀ u₀ w₁ w₂ : State} (hp₁ : Pre P (deL P) s₀) (hk₁ : Stk128 P (deL P) s₀)
     (hp₂ : Pre P (deL P) u₀) (hk₂ : Stk128 P (deL P) u₀) (hsc : kA s₀ (deL P).sc = kA u₀ (deL P).sc)
     (hsp : s₀.sp = u₀.sp) {b : Nat} (hb : 136 * b + 136 ≤ 32 + P.ctLen) (hN : 2 * b + 0x1f00 < 65536)
     (hbuf : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (2 * b) + 296 ≤ CB P - 32)
@@ -860,7 +860,7 @@ theorem seqs_cons_ne {a : Prog isa} {l : List (Prog isa)} (h : l ≠ []) :
   | cons => rfl
 
 /-- **The calls of `jPrfBody` leak only public pointers.** -/
-theorem jPrfs_relCT {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) {s₀ u₀ : State}
+theorem jPrfs_relCT {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) {s₀ u₀ : State}
     (hp₁ : Pre P (deL P) s₀) (hk₁ : Stk128 P (deL P) s₀) (hp₂ : Pre P (deL P) u₀) (hk₂ : Stk128 P (deL P) u₀)
     (hsc : kA s₀ (deL P).sc = kA u₀ (deL P).sc) (hsp : s₀.sp = u₀.sp) {n : Nat}
     (hroom : ∀ b < n, 136 * b + 136 ≤ 32 + P.ctLen ∧ 2 * b + 0x1f00 < 65536 ∧
@@ -905,7 +905,7 @@ theorem jTopFrom_ok (v : Proof.Sha3.AArch64.Permutation) {s₀ s : State} (hp : 
   have hw := hp.wf
   have hpart := ho.part
   obtain far : ∀ {o l : Nat}, 712 ≤ o → o + l ≤ SV P + 48 →
-      ∀ r ∈ [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 48], (R (kA s₀) (deL P).sc o l).Disjoint r :=
+      ∀ r ∈ [R (kA s₀) (deL P).sc 0 200, R (kA s₀) (deL P).sc 200 512, below s₀.sp 64], (R (kA s₀) (deL P).sc o l).Disjoint r :=
     fun h0 h1 r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
@@ -991,7 +991,7 @@ theorem prefixM_ok (hash : FixedHash.HashFn) (v : Proof.Sha3.AArch64.Permutation
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
     {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Optimized.Tables s₀)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (h8d : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
     WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
@@ -1040,7 +1040,7 @@ theorem matBase_key {s₀ : State} (hp : Pre P (deL P) s₀) :
 
 /-- The branch for `Â` after the key, after `z ‖ c`'s copy: from any state `JT` describes, with its tables, their
 stack apart, `Â` unchanged and the entry's symbols. -/
-theorem decapsMatRest_ok (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation)
+theorem decapsMatRest_ok (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation)
     (valid : PrfValidW P (deL P) prf v.callee.name)
     {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))

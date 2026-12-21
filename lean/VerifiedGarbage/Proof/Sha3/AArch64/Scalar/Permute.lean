@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.AArch64.Scalar.Core
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
+import VerifiedGarbage.Proof.Sha3.AArch64.Link
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 
@@ -366,13 +367,11 @@ theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A)
   refine h w (cu.ofV vw e (g _ (by decide))) (vw.trans d.vec) ?_ r (by rw [← d.mem]; exact f)
   rw [g _ b16]; exact hx
 
-/-- The scalar implementation needs just the state and its stack frame.
-Callers can keep other live states in the space reserved for scratch. -/
-theorem permute_state_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 32 ≤ s.sp.toNat) :
-    WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
+theorem permuteMain_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 32 ≤ s.sp.toNat) :
+    WP isa permuteMain s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
   have inS : ∀ i < 25, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (8 * i + 0)) 8 := fun i hi =>
     ⟨⟨s.gpr .x0, 200⟩, hw, Offset.contains_base _ (by omega) (by omega)⟩
-  unfold permute
+  unfold permuteMain
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -406,9 +405,23 @@ theorem permute_state_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s
     simp only [Proof.Sha3.permuteAArch64]
     rw [h.2.1, hA]
 
-theorem permute_ok (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
-    WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
-  obtain ⟨_, hwr, _, hsp⟩ := hp
-  exact permute_state_ok s (by simp [hwr]) hsp
+/-- The scalar implementation needs just the state and its stack frames.
+Callers can keep other live states in the space reserved for scratch. -/
+theorem permute_state_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 48 ≤ s.sp.toNat)
+    (hd : ∀ r ∈ s.rd ++ s.wr, r.Disjoint ⟨s.sp - 48, 48⟩) :
+    WP isa (permute fr) s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
+  refine link_ok (R := fun m _ => stateAt m (s.gpr .x0) = keccakF (stateAt s.mem (s.gpr .x0))) hsp hd ?_
+  have h := permuteMain_ok (linkState fr s) (by cases fr <;> exact hw) (linkState_sp fr hsp)
+  refine h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩
+  simp only [Proof.Sha3.permuteAArch64, linkState_mem, linkState_gpr fr s (show Reg.x0 ≠ .x29 by decide)] at hq
+  rw [← hq, ← stateFrom_stateAt, ← stateFrom_stateAt]
+  exact stateFrom_congr fun i hi => by
+    simp only [Mem.readW]
+    rw [hm ⟨s.gpr .x0, 200⟩ (hd _ (List.mem_append_right _ hw)) (Offset.contains_base _ (by omega) (by omega)) (by decide)]
+
+theorem permute_ok (fr : Impl.Frame.AArch64.Frames) (s : State) (hp : Proof.Sha3.permuteAArch64.pre s) :
+    WP isa (permute fr) s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
+  obtain ⟨hrd, hwr, -, hsp, d1, d2⟩ := hp
+  exact permute_state_ok fr s (by simp [hwr]) hsp (by rw [hrd, hwr]; simpa using ⟨d1, d2⟩)
 
 end VG.Proof.Sha3.AArch64.Scalar

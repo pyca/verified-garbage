@@ -39,7 +39,7 @@ squeezed (`ksqz_ok`).
 namespace VG.Proof.Ed448.AArch64.Whole
 
 open VG VG.AArch64 VG.Impl.Ed448.AArch64.Whole
-open VG.Proof.Ed25519.AArch64.Whole (Within FR CK48)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR CK64)
 open VG.Spec.Sha3 (stateAt)
 
 /-- `scratch` is kept in the locals at `d`, and written. -/
@@ -59,9 +59,9 @@ theorem st_within (scr : Addr) : Within (ST scr) ⟨scr, 8192⟩ :=
   ⟨0, (BitVec.add_zero _).symm, by show 0 + 200 ≤ 8192; decide⟩
 theorem ks_within (scr : Addr) : Within (KS scr) ⟨scr, 8192⟩ := ⟨256, rfl, by show 256 + 640 ≤ 8192; decide⟩
 
-theorem ScrOk.ck_st (hV : V.Ok) (h : ScrOk V d scr) : (CK48 V.E).Disjoint (ST scr) :=
+theorem ScrOk.ck_st (hV : V.Ok) (h : ScrOk V d scr) : (CK64 V.E).Disjoint (ST scr) :=
   (hV.co _ h.out).sub_right (st_within scr).sub
-theorem ScrOk.ck_ks (hV : V.Ok) (h : ScrOk V d scr) : (CK48 V.E).Disjoint (KS scr) :=
+theorem ScrOk.ck_ks (hV : V.Ok) (h : ScrOk V d scr) : (CK64 V.E).Disjoint (KS scr) :=
   (hV.co _ h.out).sub_right (ks_within scr).sub
 
 theorem ScrOk.sponge_writes (h : ScrOk V d scr) :
@@ -111,7 +111,7 @@ theorem absorb_pre (hV : V.Ok) (hs : ScrOk V d scr) {u : State} (hsp : u.sp = V.
     (h3 : u.gpr .x3 = dp) (h4 : u.gpr .x4 = BitVec.ofNat 64 n) (h5 : u.gpr .x5 = scr + BitVec.ofNat 64 256)
     (hql : q < 136) (hnl : n < 2 ^ 64)
     (dS : Region.Disjoint ⟨dp, n⟩ (ST scr)) (dK : Region.Disjoint ⟨dp, n⟩ (KS scr))
-    (kD : (CK48 V.E).Disjoint ⟨dp, n⟩) :
+    (kD : (CK64 V.E).Disjoint ⟨dp, n⟩) :
     Proof.Sha3.absorbAArch64.pre (u.callEntry.withRegions [⟨dp, n⟩] [ST scr, KS scr]) := by
   have hn' := toNat_ofNat64 hnl
   have hq' := toNat_ofNat64 (show q < 2 ^ 64 by omega_using [hql])
@@ -123,7 +123,7 @@ theorem absorb_pre (hV : V.Ok) (hs : ScrOk V d scr) {u : State} (hsp : u.sp = V.
     State.callEntry_gpr _ (by decide : Reg.x3 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x5 ∉ linkRegs), h0, h1, h2, h3, h4, h5, hsp, hn', hq']
-  exact ⟨trivial, trivial, st_ks scr, dS, dK, hV.e48, hs.ck_st hV, kD, hs.ck_ks hV, by decide, hql⟩
+  exact ⟨trivial, trivial, st_ks scr, dS, dK, hV.e64, hs.ck_st hV, kD, hs.ck_ks hV, by decide, hql⟩
 
 theorem kabs_ok (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d scr)
     (hc : WCtx V g vec m₀ t) {src len pos : Src} (hvs : srcValid src) (hvl : srcValid len)
@@ -133,9 +133,9 @@ theorem kabs_ok (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d
     (hq : srcValue V.E t.mem (t.gpr .x0) pos = BitVec.ofNat 64 q) (hql : q < 136) (hnl : n < 2 ^ 64)
     (hin : Within ⟨dp, n⟩ (FR V.E) ∨ ∃ R ∈ V.ins ++ V.outs, Within ⟨dp, n⟩ R)
     (dS : Region.Disjoint ⟨dp, n⟩ (ST scr)) (dK : Region.Disjoint ⟨dp, n⟩ (KS scr))
-    (kD : (CK48 V.E).Disjoint ⟨dp, n⟩) :
+    (kD : (CK64 V.E).Disjoint ⟨dp, n⟩) :
     WP isa (kabs v.callee d src len pos) t fun u => WCtx V g vec m₀ u ∧
-      Frame [ST scr, KS scr, CK48 V.E] t.mem u.mem ∧
+      Frame [ST scr, KS scr, CK64 V.E] t.mem u.mem ∧
       (∀ msg, Spec.Sha3.Repr t.mem scr 136 msg → q = msg.length % 136 →
         Spec.Sha3.Repr u.mem scr 136 (msg ++ Spec.Sha3.bytesAt t.mem dp n)) ∧
       (u.gpr .x0).toNat = (q + n) % 136 := by
@@ -221,13 +221,13 @@ theorem pad_pre (hV : V.Ok) (hs : ScrOk V d scr) {u : State} (hsp : u.sp = V.E) 
     State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x2 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs), h0, h1, h2, h4, hsp, hq']
-  exact ⟨trivial, trivial, st_ks scr, hV.e48, hs.ck_st hV, hs.ck_ks hV, by decide, hql⟩
+  exact ⟨trivial, trivial, st_ks scr, hV.e64, hs.ck_st hV, hs.ck_ks hV, by decide, hql⟩
 
 theorem kpad_ok (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d scr)
     (hc : WCtx V g vec m₀ t) {pos : Src} (hvp : srcValid pos) {q : Nat}
     (hq : srcValue V.E t.mem (t.gpr .x0) pos = BitVec.ofNat 64 q) (hql : q < 136) :
     WP isa (kpad v.callee d pos) t fun u => WCtx V g vec m₀ u ∧
-      Frame [ST scr, KS scr, CK48 V.E] t.mem u.mem ∧
+      Frame [ST scr, KS scr, CK64 V.E] t.mem u.mem ∧
       (∀ msg, Spec.Sha3.Repr t.mem scr 136 msg → q = msg.length % 136 →
         stateAt u.mem scr = Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 Spec.Sha3.shakeSuffix msg)) := by
   have hd := hV.ls _ hs.kept
@@ -290,7 +290,7 @@ theorem squeeze_pre (hV : V.Ok) (hs : ScrOk V d scr) {u : State} (hsp : u.sp = V
     (h0 : u.gpr .x0 = scr) (h1 : u.gpr .x1 = BitVec.ofNat 64 136) (h2 : u.gpr .x2 = BitVec.ofNat 64 0)
     (h3 : u.gpr .x3 = op) (h4 : u.gpr .x4 = BitVec.ofNat 64 114) (h5 : u.gpr .x5 = scr + BitVec.ofNat 64 256)
     (dS : Region.Disjoint ⟨op, 114⟩ (ST scr)) (dK : Region.Disjoint ⟨op, 114⟩ (KS scr))
-    (kD : (CK48 V.E).Disjoint ⟨op, 114⟩) :
+    (kD : (CK64 V.E).Disjoint ⟨op, 114⟩) :
     Proof.Sha3.squeezeAArch64.pre (u.callEntry.withRegions [] [ST scr, ⟨op, 114⟩, KS scr]) := by
   simp only [Proof.Sha3.squeezeAArch64, State.withRegions_rd, State.withRegions_wr,
     State.withRegions_sp, State.callEntry_sp,
@@ -301,7 +301,7 @@ theorem squeeze_pre (hV : V.Ok) (hs : ScrOk V d scr) {u : State} (hsp : u.sp = V
     State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x5 ∉ linkRegs), h0, h1, h2, h3, h4, h5, hsp,
     toNat_ofNat64 (show 114 < 2 ^ 64 by decide)]
-  exact ⟨trivial, trivial, dS.symm, st_ks scr, dK, hV.e48, hs.ck_st hV, kD, hs.ck_ks hV, by decide,
+  exact ⟨trivial, trivial, dS.symm, st_ks scr, dK, hV.e64, hs.ck_st hV, kD, hs.ck_ks hV, by decide,
     by decide⟩
 
 theorem ksqz_ok (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d scr)
@@ -309,9 +309,9 @@ theorem ksqz_ok (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk V d
     (hop : srcValue V.E t.mem (t.gpr .x0) out = op)
     (hw : Apart V ⟨op, 114⟩ ∨ ∃ R ∈ V.outs, Within ⟨op, 114⟩ R)
     (dS : Region.Disjoint ⟨op, 114⟩ (ST scr)) (dK : Region.Disjoint ⟨op, 114⟩ (KS scr))
-    (kD : (CK48 V.E).Disjoint ⟨op, 114⟩) :
+    (kD : (CK64 V.E).Disjoint ⟨op, 114⟩) :
     WP isa (ksqz v.callee d out) t fun u => WCtx V g vec m₀ u ∧
-      Frame [ST scr, ⟨op, 114⟩, KS scr, CK48 V.E] t.mem u.mem ∧
+      Frame [ST scr, ⟨op, 114⟩, KS scr, CK64 V.E] t.mem u.mem ∧
       Spec.Sha3.bytesAt u.mem op 114 = Spec.Sha3.squeezeFrom 136 (stateAt t.mem scr) 0 114 := by
   have hd := hV.ls _ hs.kept
   simp only at hd
@@ -384,9 +384,9 @@ theorem kabs_chain (v : Proof.Sha3.AArch64.Permutation) (hV : V.Ok) (hs : ScrOk 
     (hq : srcValue V.E t.mem (t.gpr .x0) pos = BitVec.ofNat 64 (msg.length % 136)) (hnl : n < 2 ^ 64)
     (hin : Within ⟨dp, n⟩ (FR V.E) ∨ ∃ R ∈ V.ins ++ V.outs, Within ⟨dp, n⟩ R)
     (dS : Region.Disjoint ⟨dp, n⟩ (ST scr)) (dK : Region.Disjoint ⟨dp, n⟩ (KS scr))
-    (kD : (CK48 V.E).Disjoint ⟨dp, n⟩) (hr : Spec.Sha3.Repr t.mem scr 136 msg) :
+    (kD : (CK64 V.E).Disjoint ⟨dp, n⟩) (hr : Spec.Sha3.Repr t.mem scr 136 msg) :
     WP isa (kabs v.callee d src len pos) t fun u => WCtx V g vec m₀ u ∧
-      Frame [ST scr, KS scr, CK48 V.E] t.mem u.mem ∧
+      Frame [ST scr, KS scr, CK64 V.E] t.mem u.mem ∧
       Spec.Sha3.Repr u.mem scr 136 (msg ++ Spec.Sha3.bytesAt t.mem dp n) ∧
       u.gpr .x0 = BitVec.ofNat 64 ((msg ++ Spec.Sha3.bytesAt t.mem dp n).length % 136) := by
   refine WP.mono (kabs_ok v hV hs hc hvs hvl hvp hrs hrl hdp hn hq (Nat.mod_lt _ (by decide)) hnl hin dS dK kD)
@@ -422,7 +422,7 @@ postcondition after the call (`*_call`), which keeps `WCtx`.
 namespace VG.Proof.Ed448.AArch64.Whole
 
 open VG VG.AArch64
-open VG.Proof.Ed25519.AArch64.Whole (Within FR CK48)
+open VG.Proof.Ed25519.AArch64.Whole (Within FR CK64)
 
 variable {V : Env} {g : Reg → Addr} {vec : VReg → BitVec 128} {m₀ : Mem} {u : State}
 
@@ -471,7 +471,7 @@ theorem covers_rw {rd wr : List Region} (hr : ∀ r ∈ rd, Readable V r) (hw : 
     · exact hr r h
     · exact (hw r h).readable
 
-theorem noFrames_depth {c : Prog isa} (h : c.noFrames = true) : c.aarch64Depth ≤ 3 := by
+theorem noFrames_depth {c : Prog isa} (h : c.noFrames = true) : c.aarch64Depth ≤ 4 := by
   rw [VG.Proof.Ed25519.AArch64.Whole.depth_zero_of_noFrames h]; decide
 
 theorem reduce_noFrames : Impl.Ed448.AArch64.scalarReduce.noFrames = true := by lit_decide
@@ -495,7 +495,7 @@ theorem reduce_call (hV : V.Ok) (hu : WCtx V g vec m₀ u) {op wp scr : Addr}
     (hd : Region.Disjoint ⟨wp, 114⟩ ⟨scr, 8192⟩) (hr : Readable V ⟨wp, 114⟩)
     (hwo : Writable V ⟨op, 57⟩) (hws : Writable V ⟨scr, 8192⟩) :
     WP isa (.call "vg_ed448_scalar_reduce" Impl.Ed448.AArch64.scalarReduce) u fun w =>
-      WCtx V g vec m₀ w ∧ Frame ([⟨op, 57⟩, ⟨scr, 8192⟩] ++ [CK48 V.E]) u.mem w.mem ∧
+      WCtx V g vec m₀ w ∧ Frame ([⟨op, 57⟩, ⟨scr, 8192⟩] ++ [CK64 V.E]) u.mem w.mem ∧
       Spec.Ed448.bytesAt w.mem op 57 = Spec.Ed448.scalarReduce (Spec.Ed448.bytesAt u.mem wp 114) := by
   have hw : ∀ r ∈ [(⟨op, 57⟩ : Region), ⟨scr, 8192⟩], Writable V r := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -534,7 +534,7 @@ theorem base_call (hb : Proof.Ed448.AArch64.BaseOk) (hV : V.Ok) (hcfg:V.sym=comb
     (hn : scr.toNat + 8192 ≤ 2 ^ 64) (hr : Readable V ⟨sp, 57⟩)
     (hwo : Writable V ⟨op, 57⟩) (hws : Writable V ⟨scr, 8192⟩) (hm : TblWords V.T m₀) :
     WP isa (.call "vg_ed448_scalar_base" Impl.Ed448.AArch64.scalarBase) u fun w =>
-      WCtx V g vec m₀ w ∧ Frame ([⟨op, 57⟩, ⟨scr, 8192⟩] ++ [CK48 V.E]) u.mem w.mem ∧
+      WCtx V g vec m₀ w ∧ Frame ([⟨op, 57⟩, ⟨scr, 8192⟩] ++ [CK64 V.E]) u.mem w.mem ∧
       Spec.Ed448.bytesAt w.mem op 57 = Spec.Ed448.scalarBase (Spec.Ed448.bytesAt u.mem sp 57) := by
   have hw : ∀ r ∈ [(⟨op, 57⟩ : Region), ⟨scr, 8192⟩], Writable V r := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -577,7 +577,7 @@ theorem mulAdd_call (hV : V.Ok) (hu : WCtx V g vec m₀ u) {op rp kp sp scr : Ad
     (hrr : Readable V ⟨rp, 57⟩) (hrk : Readable V ⟨kp, 57⟩) (hrs : Readable V ⟨sp, 57⟩)
     (hwo : Writable V ⟨op, 57⟩) (hws : Writable V ⟨scr, 8192⟩) :
     WP isa (.call "vg_ed448_scalar_mul_add" Impl.Ed448.AArch64.scalarMulAdd) u fun w =>
-      WCtx V g vec m₀ w ∧ Frame ([⟨op, 57⟩, ⟨scr, 8192⟩] ++ [CK48 V.E]) u.mem w.mem ∧
+      WCtx V g vec m₀ w ∧ Frame ([⟨op, 57⟩, ⟨scr, 8192⟩] ++ [CK64 V.E]) u.mem w.mem ∧
       Spec.Ed448.bytesAt w.mem op 57 = Spec.Ed448.scalarMulAdd (Spec.Ed448.bytesAt u.mem rp 57)
         (Spec.Ed448.bytesAt u.mem kp 57) (Spec.Ed448.bytesAt u.mem sp 57) := by
   have hw : ∀ r ∈ [(⟨op, 57⟩ : Region), ⟨scr, 8192⟩], Writable V r := by

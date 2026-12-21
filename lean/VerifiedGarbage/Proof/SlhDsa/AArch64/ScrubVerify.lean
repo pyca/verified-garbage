@@ -34,7 +34,7 @@ open VG.Proof.SlhDsa.AArch64.Sign (fnsOf')
 
 /-! ## `Verified` -/
 
-theorem vg_implies {p : Params} (hz : Sz p) : (vgK p).Implies (verifyContract p AArch64.abi 48) := by
+theorem vg_implies {p : Params} (hz : Sz p) : (vgK p).Implies (verifyContract p AArch64.abi 64) := by
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨verifySat p, verifySat_pre hz⟩⟩
   · sig_pre [Spec.SlhDsa.verifyContract, Spec.SlhDsa.verifySig, AArch64.abi, VG.AArch64.argRegs] at h
     sig_split h
@@ -63,7 +63,7 @@ implementation `T` of `thash4`, meets `verifyContract` in constant time. -/
 theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (ht1 : f.t1 = T.t1)
     (g : Impl.SlhDsa.AArch64.Verify.VFns) (hpr : f.prep = .block []) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.verify p f g) (Spec.SlhDsa.verifyContract p AArch64.abi 48) :=
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Verify.verify p f g) (Spec.SlhDsa.verifyContract p AArch64.abi 64) :=
   have hp := (X86_64.VerifyTop.S6.parS hS).toVPar
   Verified.of_correct (verify_correct hp (Shake6.shake hS) (Shake6.hh hS) v hv T ht ht1 g hpr)
     (verify_ct (.inl hS) hp (Shake6.shake hS) (Shake6.hh hS) v hv hpr T ht ht1 g)
@@ -87,25 +87,25 @@ theorem verify_fill {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : 
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 /-- What the kernel evaluates of verification, for each parameter set and
-Keccak: with both hash calls holes of depth 2, its frames nest at most three deep,
+Keccak: with both hash calls holes of depth 3, its frames nest at most four deep,
 and it writes no PSTATE.DIT. -/
 theorem vstub_ok {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 2 (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-        (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx))) 3 = true := by
+      Nat.ble (Code.aarch64Depth2 3 3 (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
+        (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx))) 4 = true := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> exact ⟨by kernel_rfl, by kernel_rfl⟩
 
 theorem verify_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)) = true ∧
-      (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)).aarch64Depth ≤ 3 := by
+      (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)).aarch64Depth ≤ 4 := by
   have h := vstub_ok hp T.sha3 T.apple T.sfx set
   have ht := KeyGen.t4_side hp.shake T set
   have ht1 : (fnsOf p T set).t1 = T.t1 := (T.t1_eq hp.shake).symm
-  exact side_depth_of_fill2 (verify_fill hp T.sha3 T.apple T.sfx set) (da := 2) (db := 2)
+  exact side_depth_of_fill2 (verify_fill hp T.sha3 T.apple T.sfx set) (da := 3) (db := 3)
     (by simpa only [sideAll] using ht.1) (by simpa only [Code.aarch64Depth] using ht.2)
     (by simpa only [sideAll] using (show sideAll (fun i => !i.writesDit) (fnsOf p T set).t1 = true by rw [ht1]; exact T.t1_side))
-    (by simpa only [Code.aarch64Depth] using (show (fnsOf p T set).t1.aarch64Depth ≤ 2 by rw [ht1]; exact T.t1_depth))
+    (by simpa only [Code.aarch64Depth] using (show (fnsOf p T set).t1.aarch64Depth ≤ 3 by rw [ht1]; exact T.t1_depth))
     h.1 (Nat.le_of_ble_eq_true h.2)
 
 /-- What frame records need of verification, for each parameter set and Keccak, with both hashes holes. -/
@@ -124,7 +124,7 @@ theorem verify_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) 
     (plain_fill2 (plain_call_of ht) (plain_call_of ht1) (vstub_plain hp T.sha3 T.apple T.sfx set))
 
 theorem verifyOk (p : Params) :
-    ScrubAllOk (verifyContract p AArch64.abi 48) 48 ((verifySig p).retBits AArch64.abi.ptrBits) :=
+    ScrubAllOk (verifyContract p AArch64.abi 64) 64 ((verifySig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := verifySig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen _ h => by
     match vs, hlen with

@@ -349,7 +349,7 @@ section
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Proof.Sha3.AArch64.Neon
 
 def stepRegs : List Reg := nextRegs++bothRegs
@@ -378,7 +378,7 @@ theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.
  have grouped : WP isa (.seq (nextBlock sha3) (Impl.MlKem.AArch64.Paired.extraBoth w16)) s
      (StepPostW w16 A B (sampleAfter L (Proof.Sha3.byteOf (Spec.Sha3.keccakF A)) 56)
        (sampleAfter M (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) 56) p a b c s) := by
-  refine WP.seq (WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp32 ctx.stkP) fun u h hsym => ?_)
+  refine WP.seq (WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp48 ctx.stkP) fun u h hsym => ?_)
   rcases h with ⟨ku,fu,precise,up,pu,ra,rb,cs,ut⟩
   have fu' : Frame (stepWrites p a b s.sp) s.mem u.mem := fu.mono (by simp [stepWrites])
   have cu := ctx.frame ku.rd ku.wr ku.sp fu'
@@ -462,7 +462,7 @@ end
 /-! # Complete the paired matrix sampler within the shared five-block bound -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem VG.Proof.Sha3
 
 theorem advance_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State} {n : Nat}
@@ -493,10 +493,10 @@ end
 /-! # Complete paired samples and restore the enclosing matrix loop -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def finishCode (sha3 : Bool) (w16 : Bool := false) : Prog isa := .seq
+def finishCode (sha3 : Impl.Sha3.AArch64.PairKernel) (w16 : Bool := false) : Prog isa := .seq
   (.ite (.zero .x .x6) (Impl.MlKem.AArch64.Paired.extraPairCall sha3 w16) (.block []))
   (.block (Impl.MlKem.AArch64.Paired.saved.zipIdx.reverse.map fun (r,i)=>
     .ldr .x r .x19 (1800+8*i)))

@@ -860,13 +860,13 @@ theorem permPairs_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : B
       · exact Region.sub_prefix (by decide)
       · exact Offset.sub_base _ (by simp only [oPair1]; omega_using [])
     · exact Offset.sub_base _ (by simp only [oX2]; omega_using [])
-  have k936 : Region.Disjoint ⟨W σ, 936⟩ ⟨σ.sp - 32, 32⟩ :=
+  have k936 : Region.Disjoint ⟨W σ, 936⟩ ⟨σ.sp - 48, 48⟩ :=
     (hp.stk_work.sub_right (Region.sub_prefix (by decide))).symm
   have dk : ∀ p, p = W σ ∨ p = W σ + BitVec.ofNat 64 oPair1 → ∀ r ∈ [pairR p,
-      Proof.Sha3.AArch64.Neon.X2.callR (W σ + BitVec.ofNat 64 oX2)], r.Disjoint ⟨σ.sp - 32, 32⟩ :=
+      Proof.Sha3.AArch64.Neon.X2.callR (W σ + BitVec.ofNat 64 oX2)], r.Disjoint ⟨σ.sp - 48, 48⟩ :=
     fun p hp' r hr => k936.sub_left (sub p hp' r hr)
   have dc : ∀ R, R = pairR (W σ + BitVec.ofNat 64 oPair1) →
-      ∀ r ∈ [pairR (W σ), Proof.Sha3.AArch64.Neon.X2.callR (W σ + BitVec.ofNat 64 oX2), ⟨σ.sp - 32, 32⟩],
+      ∀ r ∈ [pairR (W σ), Proof.Sha3.AArch64.Neon.X2.callR (W σ + BitVec.ofNat 64 oX2), ⟨σ.sp - 48, 48⟩],
         R.Disjoint r := by
     rintro R rfl r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -875,7 +875,7 @@ theorem permPairs_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : B
     · exact d1
     · exact dk _ (.inr rfl) _ List.mem_cons_self
   have fr : ∀ p, p = W σ ∨ p = W σ + BitVec.ofNat 64 oPair1 → ∀ r ∈ [pairR p,
-      Proof.Sha3.AArch64.Neon.X2.callR (W σ + BitVec.ofNat 64 oX2), ⟨σ.sp - 32, 32⟩],
+      Proof.Sha3.AArch64.Neon.X2.callR (W σ + BitVec.ofNat 64 oX2), ⟨σ.sp - 48, 48⟩],
       ∃ r' ∈ [(⟨W σ, 936⟩ : Region), below σ.sp t4Stack], r.Sub r' := by
     rintro p hp' r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -883,11 +883,11 @@ theorem permPairs_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : B
     · exact ⟨_, List.mem_cons_self, sub p hp' _ List.mem_cons_self⟩
     · exact ⟨_, List.mem_cons_self, sub p hp' _ (List.mem_cons_of_mem _ List.mem_cons_self)⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-  have hsp32 : 32 ≤ σ.sp.toNat := hp.sp_le
+  have hsp48 : 48 ≤ σ.sp.toNat := hp.sp_le
   unfold permPairs
   refine WP.seq (WP.mono (Proof.Sha3.AArch64.Neon.X2.callAny_ok sha3 (apple := apple) (p := W σ) (q := W σ + BitVec.ofNat 64 oX2)
     (by decide) (by decide) (by decide) (by decide) (by decide) h19 (by rw [h19]) d0
-    (by rw [hsp]; exact hsp32) (by rw [hsp]; exact dk _ (.inl rfl) _ List.mem_cons_self)
+    (by rw [hsp]; exact hsp48) (by rw [hsp]; exact dk _ (.inl rfl) _ List.mem_cons_self)
     (by rw [hsp]; exact dk _ (.inl rfl) _ (List.mem_cons_of_mem _ List.mem_cons_self)) P0
     (Covers.pair (cov0 hp hwr (by decide)) (cov hp hwr (by decide)))) fun t ⟨kt, vt, ft, Pt⟩ => ?_)
   rw [hsp] at ft
@@ -904,7 +904,7 @@ theorem permPairs_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : B
     (q := W σ + BitVec.ofNat 64 oX2)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by rw [u₁.gpr, t19])
     (by rw [u₁.other _ (by decide), t19]) d1
-    (by rw [sp₁]; exact hsp32) (by rw [sp₁]; exact dk _ (.inr rfl) _ List.mem_cons_self)
+    (by rw [sp₁]; exact hsp48) (by rw [sp₁]; exact dk _ (.inr rfl) _ List.mem_cons_self)
     (by rw [sp₁]; exact dk _ (.inr rfl) _ (List.mem_cons_of_mem _ List.mem_cons_self)) P1t
     (Covers.pair (cov hp (by rw [u₁.wr, kt.wr, hwr]) (by decide)) (cov hp (by rw [u₁.wr, kt.wr, hwr]) (by decide))))
     fun v ⟨kv, vv, fv, Pv⟩ => ?_
@@ -985,11 +985,15 @@ theorem last_ok (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr)
     rw [d.mem, m.mem]; exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
   have hc : Covers [lastR (W σ)] v.wr := cov hp (d.wr.trans (m.wr.trans hwr)) (by decide)
   let K : Contract isa := { Proof.Sha3.permuteAArch64 with
-    pre := fun s => (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr ∧ 32 ≤ s.sp.toNat }
+    pre := fun s => (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr ∧ 48 ≤ s.sp.toNat ∧
+      ∀ r ∈ s.rd ++ s.wr, r.Disjoint ⟨s.sp - 48, 48⟩ }
   refine Proof.Sha3.AArch64.callVD (k := K) (rd := []) (wr := [lastR (W σ)])
-    (fun s h => Proof.Sha3.AArch64.Scalar.permute_state_ok s h.1 h.2)
-    ⟨?_, by change 32 ≤ v.sp.toNat; rw [vsp]; exact hp.sp_le⟩
-    (Covers.right hc) hc (D := 32) (by decide) (by decide) (fun z rd wr sp fr g vcs post => ?_)
+    (fun s h => Proof.Sha3.AArch64.Scalar.permute_state_ok .rust s h.1 h.2.1 h.2.2)
+    ⟨?_, by change 48 ≤ v.sp.toNat; rw [vsp]; exact hp.sp_le, fun r hr => by
+      rw [List.mem_singleton.mp hr]
+      change (lastR (W σ)).Disjoint ⟨v.sp - 48, 48⟩
+      rw [vsp]; exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))⟩
+    (Covers.right hc) hc (D := 48) (by decide) (by decide) (fun z rd wr sp fr g vcs post => ?_)
   · change (⟨v.gpr .x0, 200⟩ : Region) ∈ [lastR (W σ)]
     rw [v0]; exact List.mem_cons_self
   change stateAt z.mem (v.gpr .x0) = keccakF (stateAt v.mem (v.gpr .x0)) at post

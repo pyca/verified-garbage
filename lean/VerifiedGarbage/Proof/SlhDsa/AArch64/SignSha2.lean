@@ -157,7 +157,7 @@ theorem env_R : ∀ r ∈ [Reg.x20, .x21, .x22, .x23, .x24, .x25], r ∈ (signEn
 `scratch` and the stack. -/
 theorem env_piece' {a : Addr} {l : Nat} (hl : l < 2 ^ 64) (h₁ : Covers [⟨a, l⟩] (σ₁.rd ++ σ₁.wr))
     (h₂ : Covers [⟨a, l⟩] (σ₂.rd ++ σ₂.wr)) (hd : Region.Disjoint ⟨a, l⟩ ⟨σ₁.gpr .x7, scratchLen⟩)
-    (hs : (below σ₁.sp 48).Disjoint ⟨a, l⟩) : (signEnv hz hK₁ hK₂ hE).Piece a l :=
+    (hs : (below σ₁.sp 64).Disjoint ⟨a, l⟩) : (signEnv hz hK₁ hK₂ hE).Piece a l :=
   ⟨fun t h => by
     rcases h with ⟨c, _⟩ | ⟨c, _⟩
     · rw [c.rd, c.wr]; exact h₁
@@ -167,7 +167,7 @@ theorem env_piece' {a : Addr} {l : Nat} (hl : l < 2 ^ 64) (h₁ : Covers [⟨a, 
 
 theorem env_piece {a : Addr} {l : Nat} (hl : l < 2 ^ 64) (h₁ : (⟨a, l⟩ : Region) ∈ σ₁.rd ++ σ₁.wr)
     (h₂ : (⟨a, l⟩ : Region) ∈ σ₂.rd ++ σ₂.wr) (hd : Region.Disjoint ⟨a, l⟩ ⟨σ₁.gpr .x7, scratchLen⟩)
-    (hs : (below σ₁.sp 48).Disjoint ⟨a, l⟩) : (signEnv hz hK₁ hK₂ hE).Piece a l :=
+    (hs : (below σ₁.sp 64).Disjoint ⟨a, l⟩) : (signEnv hz hK₁ hK₂ hE).Piece a l :=
   ⟨fun t h => by
     rcases h with ⟨c, _⟩ | ⟨c, _⟩
     · rw [c.rd, c.wr]; exact Covers.of_mem fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact h₁
@@ -367,11 +367,11 @@ against their contracts and SHA-256's streaming functions over `C`, meets
 theorem sign2_verified
     (hpc : f.prep = Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code)
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode sha2_128s f.toFns) (xmssContract sha2_128s))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode sha2_128s f.toFns).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode sha2_128s f.toFns).aarch64Depth ≤ 3)
     (hF : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s f.toFns) (forsContract sha2_128s))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s f.toFns).aarch64Depth ≤ 2) :
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s f.toFns).aarch64Depth ≤ 3) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s f)
-      (Spec.SlhDsa.signContract sha2_128s AArch64.abi 48) :=
+      (Spec.SlhDsa.signContract sha2_128s AArch64.abi 64) :=
   signWith_verified lp_128s (by decide)
     (fun _ _ hK h4 hs => bodyWith_ok par_128s lp_128s hx hxn hF hfn (hpc ▸ Sha2Mid.prep_ok C rfl rfl) hK h4 hs
       (fun _ c r => hashR2_ok rfl C hf hK h4 c r) (fun _ c r R => hashD2_ok rfl C hf hK h4 c r R))

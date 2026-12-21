@@ -57,7 +57,7 @@ section
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 structure ZeroReadyW (w16 : Bool) (L : List Zq) (slot : Nat) (aP : Addr) (s : State) : Prop where
@@ -121,7 +121,7 @@ section
 /-! # The paired failure cleanup depends only on the public accepted lengths -/
 section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 theorem ZeroReadyW.frame {w16 : Bool} {s u : State} {L : List Zq} {p : Addr} {slot : Nat} {rs : List Region}
@@ -171,10 +171,10 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def StepTimingW (sha3 : Bool) (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) : Prop :=
+def StepTimingW (sha3 : Impl.Sha3.AArch64.PairKernel) (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) : Prop :=
   ∀{s u : State}{n : Nat}, n=3 ∨ n=4 → ProgressW w16 A B n p a b c s → ProgressW w16 A B n p a b c u →
     s.syms "VG_MLKEM_REJ_SHUFFLE"=c → u.syms "VG_MLKEM_REJ_SHUFFLE"=c → s.sp=u.sp →
     RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) (fun _ _=>True)
@@ -288,7 +288,7 @@ section
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 structure ResumeW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (aP : Addr) (s : State) : Prop where
@@ -337,7 +337,7 @@ section
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 theorem load_resume {w16 : Bool} {s : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
@@ -414,7 +414,7 @@ section
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 theorem bothStart_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Taint.ofRegs []))
@@ -492,7 +492,7 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Proof.Sha3.AArch64.Neon
 
 structure StepReadyW (w16 : Bool) (A B : Spec.Sha3.State) (L M : List Zq) (p a b c : Addr) (s : State) : Prop where
@@ -513,7 +513,7 @@ theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : 
    BothReadyW w16 L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
      (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b u := by
  rcases h with ⟨ctx,hp,sym,pair,hl,hm,ca,cb,sa,sb⟩
- refine WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp32 ctx.stkP) fun u h hsym => ?_
+ refine WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp48 ctx.stkP) fun u h hsym => ?_
  rcases h with ⟨ku,fu,precise,up,pu,ra,rb,cs,ut⟩
  have fu' : Frame (stepWrites p a b s.sp) s.mem u.mem := fu.mono (by simp [stepWrites])
  have cu := ctx.frame ku.rd ku.wr ku.sp fu'
@@ -595,7 +595,7 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 
 theorem stepTiming {w16 : Bool} (A B : Spec.Sha3.State) (p a b c : Addr) : StepTimingW sha3 w16 A B p a b c := by
@@ -639,7 +639,7 @@ end
 /-! # Public completion flags and fixed-address restoration -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 
 theorem restore_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Taint.ofRegs [.x19]))
@@ -684,7 +684,7 @@ end
 /-! # Paired matrix sampling has public-seed-dependent leakage only -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 
 theorem pairCode_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}

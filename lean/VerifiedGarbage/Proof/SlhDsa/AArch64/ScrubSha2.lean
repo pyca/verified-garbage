@@ -71,7 +71,7 @@ writes no PSTATE.DIT, and its frames are the compression function's, none. -/
 theorem prep_side (C : Proof.Sha256.AArch64.Compress) :
     sideAll (fun i => !i.writesDit)
         (Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code) = true ∧
-      (Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code).aarch64Depth ≤ 2 := by
+      (Impl.SlhDsa.AArch64.Thash4Sha2.prep Impl.SlhDsa.AArch64.Layout.oPkSeed C.name C.code).aarch64Depth ≤ 3 := by
   have hd := Proof.Sha3.AArch64.fdepth_of_noFrames C.noFrames
   simp only [Impl.SlhDsa.AArch64.Thash4Sha2.prep, Impl.SlhDsa.AArch64.Thash4Sha2.midPrep, sideAll,
     Code.aarch64Depth, C.side, hd, Bool.and_true]
@@ -99,19 +99,19 @@ theorem forsV (V : Sha2Impl) (set : String) :
   Fors.fors_verified sz (by unfold Fors.As; decide) V.T _ _
 
 theorem fors_depth (V : Sha2Impl) (set : String) :
-    (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s (V.fns set).toFns).aarch64Depth ≤ 2 :=
+    (Impl.SlhDsa.AArch64.Shake.forsCode sha2_128s (V.fns set).toFns).aarch64Depth ≤ 3 :=
   Fors.fors_depth _ _ _ _ _ V.T.depth (Levels.levels_depth _ _ V.T.depth)
 
 theorem keyGen_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGenSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
-      (keyGenSha2_128sApi.contract (AArch64.abi.withFns V.kgTargets) 160) 0 := by
+      (keyGenSha2_128sApi.contract (AArch64.abi.withFns V.kgTargets) 176) 0 := by
   have hv := KeyGen.keyGen_verified (.inr rfl) (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
     (Sha2Mid.prep_ok V.C rfl rfl) (Sha2Hash.prep_ct V.C)
   have hs := KeyGen.keyGen_sideF (.inr rfl) (V.fns "128s").toFns ⟨V.T.side, V.T.depth⟩ (prep_side V.C)
   unfold Impl.SlhDsa.AArch64.Fn.keyGenSha2Shared
   refine Shared.keyGen_gen ?_ hv hs.1 (by omega) (KeyGen.keyGen_plainF (.inr rfl) _ V.T.plain (prep_plain V)) ⟨KeyGen.kgSat sha2_128s, ?_⟩ _ _
   · change Impl.Sha3.AArch64.frameDS 2 0 = 32; decide
-  · change (keyGenContract sha2_128s AArch64.abi 160).pre _
+  · change (keyGenContract sha2_128s AArch64.abi 176).pre _
     sig_pre [keyGenContract, keyGenSig, AArch64.abi, VG.AArch64.argRegs, KeyGen.kgSat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
@@ -238,14 +238,14 @@ theorem signS_fill (f : Impl.SlhDsa.AArch64.Shake.Fns) :
         (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block []))) := by
   kernel_rfl
 
-/-- What the kernel evaluates of signing, with `thash4` a hole of depth 2 and
-no hashes of the message: its frames are at most 48 bytes deep, and it
+/-- What the kernel evaluates of signing, with `thash4` a hole of depth 3 and
+no hashes of the message: its frames are at most 64 bytes deep, and it
 writes no PSTATE.DIT. -/
 theorem stubS_ok (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.signWith
         (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block []))) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 0 (Impl.SlhDsa.AArch64.Shake.signWith
-        (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block [])))) 3 = true :=
+      Nat.ble (Code.aarch64Depth2 3 0 (Impl.SlhDsa.AArch64.Shake.signWith
+        (Impl.SlhDsa.AArch64.Shake.signBodyWith sha2_128s (stubOf f) (.block []) (.block [])))) 4 = true :=
   ⟨by kernel_rfl, by kernel_rfl⟩
 
 theorem stream_side (C : Proof.Sha256.AArch64.Compress) :
@@ -260,7 +260,7 @@ theorem stream_side (C : Proof.Sha256.AArch64.Compress) :
 
 theorem sign_side (V : Sha2Impl) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)) = true ∧
-      (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)).aarch64Depth ≤ 3 := by
+      (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns set)).aarch64Depth ≤ 4 := by
   obtain ⟨hI, hU, hF, dI, dU, dF⟩ := stream_side V.C
   have h := stubS_ok (V.fns set).toFns
   have h0 := signS_fill (V.fns set).toFns
@@ -274,7 +274,7 @@ theorem sign_side (V : Sha2Impl) (set : String) :
     exact Nat.le_trans (Sign.depth_fillCalls _ _ _ V.T.depth) (Nat.le_of_ble_eq_true h.2)
 
 theorem sign_direct (V : Sha2Impl) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns "128s")) (signContract sha2_128s AArch64.abi 48) :=
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns "128s")) (signContract sha2_128s AArch64.abi 64) :=
   Sign.sign2_verified V.C rfl rfl (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.T.depth)
     (forsV V "128s") (fors_depth V "128s")
 
@@ -296,22 +296,22 @@ theorem sign_plain (V : Sha2Impl) (set : String) :
 /-- Signing with its frame records, and as emitted. -/
 theorem sign_both (V : Sha2Impl) :
     Verified AArch64.target (Impl.SlhDsa.AArch64.Fn.recorded (Impl.SlhDsa.AArch64.Sha2.sign sha2_128s (V.fns "128s")))
-        (signContract sha2_128s AArch64.abi 112) ∧
+        (signContract sha2_128s AArch64.abi 128) ∧
       VerifiedScrubbed AArch64.target
         (Impl.SlhDsa.AArch64.Fn.signSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
-        (signSha2_128sApi.contract (AArch64.abi.withFns V.targets) 192) 32 := by
+        (signSha2_128sApi.contract (AArch64.abi.withFns V.targets) 208) 32 := by
   have hs := sign_side V "128s"
   unfold Impl.SlhDsa.AArch64.Fn.signSha2Shared
   refine Shared.sign_gen ?_ (sign_direct V) hs.1 (by omega) (sign_plain V "128s") ⟨Sign.sgSat sha2_128s, ?_⟩ _ _
   · change Impl.Sha3.AArch64.frameDS 4 0 = 48; decide
-  · change (signContract sha2_128s AArch64.abi 192).pre _
+  · change (signContract sha2_128s AArch64.abi 208).pre _
     sig_pre [signContract, signSig, AArch64.abi, VG.AArch64.argRegs, Sign.sgSat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
 
 theorem sign_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.signSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
-      (signSha2_128sApi.contract (AArch64.abi.withFns V.targets) 192) 32 :=
+      (signSha2_128sApi.contract (AArch64.abi.withFns V.targets) 208) 32 :=
   (sign_both V).2
 
 /-! ## Verification -/
@@ -350,21 +350,21 @@ theorem verifyS_fill (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch6
   kernel_rfl
 
 /-- What the kernel evaluates of verification, with `thash4` and the one-lane
-`thash` holes of depth 2 and no hash of the message. -/
+`thash` holes of depth 3 and no hash of the message. -/
 theorem stubV_ok (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : Impl.SlhDsa.AArch64.Verify.VFns) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
         (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV f) g (.block []))) = true ∧
-      Nat.ble (Code.aarch64Depth2 2 2 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
-        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV f) g (.block [])))) 3 = true :=
+      Nat.ble (Code.aarch64Depth2 3 3 (Impl.SlhDsa.AArch64.Verify.verifyWith sha2_128s
+        (Impl.SlhDsa.AArch64.Verify.verifyBodyWith sha2_128s (stubV f) g (.block [])))) 4 = true :=
   ⟨by kernel_rfl, by kernel_rfl⟩
 
 theorem verify_side (V : Sha2Impl) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)) = true ∧
-      (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)).aarch64Depth ≤ 3 := by
+      (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns set) (V.vfns set)).aarch64Depth ≤ 4 := by
   obtain ⟨hI, hU, hF, dI, dU, dF⟩ := stream_side V.C
   have h := stubV_ok (V.fns set).toFns (V.vfns set)
   obtain ⟨hs, hd⟩ := side_depth_of_fill2 (verifyS_fill (V.fns set).toFns (V.vfns set))
-    (a := .call _ V.T.code) (b := .call _ V.T.t1) (da := 2) (db := 2)
+    (a := .call _ V.T.code) (b := .call _ V.T.t1) (da := 3) (db := 3)
     (by simpa only [sideAll] using V.T.side) (by simpa only [Code.aarch64Depth] using V.T.depth)
     (by simpa only [sideAll] using V.T.t1_side) (by simpa only [Code.aarch64Depth] using V.T.t1_depth)
     h.1 (Nat.le_of_ble_eq_true h.2)
@@ -393,9 +393,9 @@ theorem verify_plain (V : Sha2Impl) (set : String) :
 theorem verify_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target
       (Impl.SlhDsa.AArch64.Fn.verifySha2Shared sha2_128s (V.fns "128s") (V.vfns "128s") V.C.name "128s")
-      (verifySha2_128sApi.contract (AArch64.abi.withFns ((V.fns "128s").t1name :: V.targets)) 192) 32 := by
+      (verifySha2_128sApi.contract (AArch64.abi.withFns ((V.fns "128s").t1name :: V.targets)) 208) 32 := by
   have hv : Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns "128s") (V.vfns "128s"))
-      (Spec.SlhDsa.verifyContract sha2_128s AArch64.abi 48) :=
+      (Spec.SlhDsa.verifyContract sha2_128s AArch64.abi 64) :=
     Verified.of_correct (VerifyTop.verify2_correct V.C rfl V.T rfl rfl _ rfl)
       (VerifyTop.verify2_ct V.C rfl V.T rfl rfl _ rfl)
       (VerifyTop.vg_implies sz)
@@ -403,7 +403,7 @@ theorem verify_scrubbed (V : Sha2Impl) :
   unfold Impl.SlhDsa.AArch64.Fn.verifySha2Shared
   refine Shared.verify_gen ?_ hv hs.1 (by omega) (verify_plain V "128s") ⟨VerifyTop.verifySat sha2_128s, ?_⟩ _
   · change Impl.Sha3.AArch64.frameDS 5 0 = 64; decide
-  · change (verifyContract sha2_128s AArch64.abi 192).pre _
+  · change (verifyContract sha2_128s AArch64.abi 208).pre _
     sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
@@ -412,12 +412,12 @@ theorem verify_scrubbed (V : Sha2Impl) :
 
 theorem signDet_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.detSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
-      (signDeterministicSha2_128sApi.contract (AArch64.abi.withFns V.targets) 192) 32 := by
+      (signDeterministicSha2_128sApi.contract (AArch64.abi.withFns V.targets) 208) 32 := by
   obtain ⟨hs, hd⟩ := sign_side V "128s"
   unfold Impl.SlhDsa.AArch64.Fn.detSha2Shared
   refine Shared.det_body (.inr rfl) ?_ (sign_both V).1 hs hd ⟨SignDet.dgSat sha2_128s, ?_⟩ _ _
   · change Impl.Sha3.AArch64.frameDS 4 0 = 48; decide
-  · change (signDeterministicContract sha2_128s AArch64.abi 192).pre _
+  · change (signDeterministicContract sha2_128s AArch64.abi 208).pre _
     sig_pre [signDeterministicContract, signDeterministicSig, AArch64.abi, VG.AArch64.argRegs, SignDet.dgSat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide

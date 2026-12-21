@@ -22,6 +22,11 @@ open VG.Impl.Sha3.AArch64.Neon.X2
 -- The call without FEAT_SHA3, with the offsets erased.
 taint_summary erased : VectorTaint.taint
   (VectorTaint.ofRegs [.x0, .x1, .x19, .x20, .x21, .x22, .x27])
-  (.call (name false) (Code.eraseOff (code false)))
+  (.call (name .general) (Code.eraseOff (code .general)))
+
+-- The same, of the function Go runs.
+taint_summary erasedGo : VectorTaint.taint
+  (VectorTaint.ofRegs [.x0, .x1, .x19, .x20, .x21, .x22, .x27])
+  (.call (name .generalGo) (Code.eraseOff (code .generalGo)))
 
 end VG.Proof.Sha3.AArch64.Neon.X2Sums

@@ -21,7 +21,7 @@ invariant, the writes since `G` (`bWP`), and the first `c` PRF outputs
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -254,7 +254,7 @@ theorem paired_stepP_link {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L 
     rcases List.mem_append.mp hr with hr | hr
     · rcases List.mem_append.mp hr with hr | hr
       · exact (pair_scratch hp he r hr).elim .inl fun h =>
-          .inr fun a ha => below_sub (sp := s₀.sp) (a := 32) (b := 128) (by decide) (by decide) a (h a ha)
+          .inr fun a ha => below_sub (sp := s₀.sp) (a := 48) (b := 128) (by decide) (by decide) a (h a ha)
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · exact .inl (by rw [stR_sc]; exact scratch_sub hp (by lom))
@@ -412,7 +412,7 @@ theorem singleton_stepP {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s�
       sdisj hp (by lom) (by lom) (by lom), by rw [bR]; exact cov_s hp h.b.kb (by lom),
       by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
       by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
-      by rw [h.b.kb.sp]; exact Nat.le_trans (by decide) hp.sp48,
+      by rw [h.b.kb.sp]; exact Nat.le_trans (by decide) hp.sp64,
       scr_stk hp h.b.kb (by lom), scr_stk hp h.b.kb (by lom),
       by rw [bR]; exact scr_stk hp h.b.kb (by lom)⟩
   obtain ap : BufApart (sA L s₀ SS) (sA L s₀ SB) (aP L s₀ (P.k * P.k - 1)) (s.syms "VG_MLKEM_REJ_SHUFFLE")

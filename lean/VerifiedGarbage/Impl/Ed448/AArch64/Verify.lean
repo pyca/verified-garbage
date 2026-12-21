@@ -80,7 +80,7 @@ end VG.Impl.Ed448.AArch64.Verify
 namespace VG.Impl.Ed448.AArch64.Fn
 
 /-- `vg_ed448_verify`: `Verify.verifyWith`, its registers cleared but its
-result, and its 432 bytes of stack zeroed. -/
+result, and its 448 bytes of stack zeroed. -/
 def verify (c : Impl.Sha3.AArch64.Callee) : Prog AArch64.isa :=
   whole c 32 "vg_ed448_verify_core" (Verify.verifyWith c (via := true))
 

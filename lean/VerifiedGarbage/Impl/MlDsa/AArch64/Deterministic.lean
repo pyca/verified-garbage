@@ -35,7 +35,7 @@ def setup : List Instr :=
 `vg_<module>_sign_message_prepared_deterministic`: `setup`, then
 `Fn.signMessage`'s entry and call of its core. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) : Prog isa :=
-  scrubAllC (if c.frames = .go then 144 else 208) 32 Clear.all
+  scrubAllC (if c.frames = .go then 144 else 224) 32 Clear.all
     (.seq (.block setup) (signMessageEntry c p module prepared))
 
 end VG.Impl.MlDsa.AArch64.Deterministic

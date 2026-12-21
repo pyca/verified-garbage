@@ -31,7 +31,7 @@ theorem positiveCommitmentHash_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : 
   have hc := cChk_ok hp
   simp only [cChk,Bool.and_eq_true] at hc
   obtain ⟨⟨_,hs⟩,hk⟩ := hc
-  refine WP.mono_syms (shake_ok hP.s48 hP.s64 h.c.masks.l.st.lay (by simp) hs)
+  refine WP.mono_syms (shake_ok hP.stk hP.s64 h.c.masks.l.st.lay (by simp) hs)
     fun u ⟨hPu,_,hb⟩ hy => ⟨h.c.step hPu hy hk (commitmentHashWrites_ok hp),?_⟩
   rw [hPu.pa (by decide),hb]
   simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil]

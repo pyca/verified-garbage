@@ -79,7 +79,7 @@ computing PRF outputs, by `Kem16P.pairPCode_relCT`. -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.KeyGen
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KG VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Optimized
@@ -406,7 +406,7 @@ constant time. -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.KeyGen
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KG VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Optimized
@@ -434,7 +434,7 @@ def keyGenAArch64S (P : KemLay) : Contract AArch64.isa where
 theorem preKS {s : State} (h : (keyGenAArch64S P).pre s) :
     (keyGenAArch64 P).pre s ∧ 128 ≤ s.sp.toNat ∧ ∀ b < 4, (frame s.sp).Disjoint ⟨kA s b, kL P b⟩ := by
   obtain ⟨rd, wr, d01, d02, d03, d12, d13, d23, sp128, k0, k1, k2, k3⟩ := h
-  have sub : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) := below_sub (by decide) (by decide)
+  have sub : Region.Sub ⟨s.sp - 64, 64⟩ (frame s.sp) := below_sub (by decide) (by decide)
   refine ⟨⟨rd, wr, d01, d02, d03, d12, d13, d23, by omega_using [sp128],
     k0.sub_left sub, k1.sub_left sub, k2.sub_left sub, k3.sub_left sub⟩, sp128, ?_⟩
   intro b hb
@@ -447,13 +447,13 @@ theorem preKS {s : State} (h : (keyGenAArch64S P).pre s) :
 /-! ## The noise and `ŝ` -/
 
 /-- The noise, before `ŝ`'s encodings into `dk` (`Kem16P.kgPre`). -/
-abbrev kgNoise (sha3 : Bool) (P : KemLay) : List (Prog isa) :=
+abbrev kgNoise (sha3 : Impl.Sha3.AArch64.PairKernel) (P : KemLay) : List (Prog isa) :=
   ((List.range 6).map (Kem16P.kgOut P)) ++
     ((List.range (P.k - 3)).map fun i => Noise.noisePairWith sha3 Ntt16.Readonly.nttAtWithW P true (6 + 2 * i))
 
 /-- The taint checks of `Kem16P.kgPre`: the noise, from the pointers; each encoding of `ŝ`, from
 the pointers and `dk`'s, loaded into `x1`; and the all-zero third state. -/
-def PreTaint (sha3 : Bool) (P : KemLay) : Prop :=
+def PreTaint (sha3 : Impl.Sha3.AArch64.PairKernel) (P : KemLay) : Prop :=
   (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
     (seqs (kgNoise sha3 P)) h).isSome = true) ∧
   (∀ j < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
@@ -563,8 +563,8 @@ theorem keyGenWith_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.
     (symbols : ∀ name ∈ restSymbols, σ.syms name = τ.syms name)
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
     (hpre : PreTaint sha3 P)
@@ -643,8 +643,8 @@ theorem keyGenP_relCT (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.Has
     (dσ : Proof.Sha3.AArch64.D8 v.callee.name σ) (dτ : Proof.Sha3.AArch64.D8 v.callee.name τ) (called : σ.syms v.callee.name = τ.syms v.callee.name)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
     (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
       (Code.eraseI (FixedHashCallers.kgAUsing hash P)) h).isSome = true)
     (hpre : PreTaint sha3 P)
@@ -664,8 +664,8 @@ theorem keyGenP_ct (v : Proof.Sha3.AArch64.Permutation) (hash : FixedHash.HashFn
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 ST WK 72 6
       [⟨.x25,0,32⟩,⟨.x27,BK,1⟩] [⟨.x27,SB,32⟩,⟨.x27,SG,32⟩])
     (hw : P.Wf) (hr : Noise.Room P) (hk3 : 3 ≤ P.k)
-    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 3)
-    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 3)
+    (depthA : (FixedHashCallers.kgAUsing hash P).aarch64Depth ≤ 4)
+    (depthP : (Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     (qa : Code.IcallsP (· = v.callee.name) (FixedHashCallers.kgAUsing hash P))
     (qm : Code.IcallsP (· = v.callee.name) (seqs (tailMid v.callee P)))
     (ha : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0,.x1,.x2,.x3])
@@ -720,7 +720,7 @@ taint analyses of its pieces, decided on each parameter set, and `Verified`
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.KeyGen
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Optimized
@@ -746,6 +746,7 @@ theorem kgPre768_taint : PreTaint sha3 lay768 := by
   · cases sha3
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
+    · exact ⟨_, by taint_decide⟩
   · rcases (show j = 0 ∨ j = 1 ∨ j = 2 by have : lay768.k = 3 := rfl; omega_using [hj, this]) with rfl | rfl | rfl
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
@@ -753,15 +754,17 @@ theorem kgPre768_taint : PreTaint sha3 lay768 := by
 
 /-! The noise of ML-KEM-1024, whose pair of noise polynomials calls the paired Keccak, as
 literals: the check of the code as its generator gives it reads no literal of the code it calls
-(`rw_lit` looks for constants with a literal, and the paired Keccak's is of `X2.code false`), so
+(`rw_lit` looks for constants with a literal, and the paired Keccak's is of `X2.code .general`), so
 the kernel built the function's two permutations before analysing them. -/
-materialize_code kgNoise1024Scalar := seqs (kgNoise false Impl.MlKem1024.AArch64.lay1024)
-materialize_code kgNoise1024Sha3 := seqs (kgNoise true Impl.MlKem1024.AArch64.lay1024)
+materialize_code kgNoise1024Scalar := seqs (kgNoise .general Impl.MlKem1024.AArch64.lay1024)
+materialize_code kgNoise1024Go := seqs (kgNoise .generalGo Impl.MlKem1024.AArch64.lay1024)
+materialize_code kgNoise1024Sha3 := seqs (kgNoise .simd Impl.MlKem1024.AArch64.lay1024)
 
 theorem kgPre1024_taint : PreTaint sha3 Impl.MlKem1024.AArch64.lay1024 := by
   unfold PreTaint
   refine ⟨?_, fun j hj => ?_, ⟨_, by taint_decide⟩⟩
   · cases sha3
+    · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
     · exact ⟨_, by taint_decide⟩
   · rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 by
@@ -820,13 +823,15 @@ theorem kgFin1024_taint : ∃ h, ((VectorSymbols.analysis restSymbols).check
     (.block (Kem16.kgFin Impl.MlKem1024.AArch64.lay1024 ++ Kem16.kgEpi Impl.MlKem1024.AArch64.lay1024)) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 3 := by
+theorem kgPre768_depth : (Kem16P.kgPre sha3 lay768).aarch64Depth ≤ 4 := by
   cases sha3
+  · decide
   · decide
   · decide
 
-theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 3 := by
+theorem kgPre1024_depth : (Kem16P.kgPre sha3 Impl.MlKem1024.AArch64.lay1024).aarch64Depth ≤ 4 := by
   cases sha3
+  · decide
   · decide
   · decide
 

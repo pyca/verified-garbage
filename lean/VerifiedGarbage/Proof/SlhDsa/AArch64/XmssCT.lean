@@ -86,9 +86,9 @@ theorem body_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (
     refine relSeq (B₁ := fun w => w.sp = σ₁.sp) (B₂ := fun w => w.sp = σ₂.sp)
       (RelCT.call hC.wots.1 hC.wots.2.1 [] [⟨S, scratchLen⟩, ⟨sig, p.len * p.n⟩] fun x y ⟨hx, hy⟩ =>
           ⟨hx.pre, hy.pre, wots_pub hx hy hsp, hx.c₁, hx.c₂, hy.c₁, hy.c₂⟩)
-      (fun x hx => Proof.Sha3.AArch64.callVD hC.wots.1 hx.pre hx.c₁ hx.c₂ (D := 32) (by have := hC.wotsD; omega)
+      (fun x hx => Proof.Sha3.AArch64.callVD hC.wots.1 hx.pre hx.c₁ hx.c₂ (D := 48) (by have := hC.wotsD; omega)
         (by decide) (fun s' _ _ h₃ _ _ _ _ => by rw [h₃, hx.sp]))
-      (fun y hy => Proof.Sha3.AArch64.callVD hC.wots.1 hy.pre hy.c₁ hy.c₂ (D := 32) (by have := hC.wotsD; omega)
+      (fun y hy => Proof.Sha3.AArch64.callVD hC.wots.1 hy.pre hy.c₁ hy.c₂ (D := 48) (by have := hC.wotsD; omega)
         (by decide) (fun s' _ _ h₃ _ _ _ _ => by rw [h₃, hy.sp]))
       (ct_next hh fun x y ⟨hx, hy⟩ => by rw [hx, hy, hsp])
   · exact RelCT.of_false fun x y ⟨⟨j, hj₁, hj₂, _⟩, _⟩ => hm ⟨by omega, by omega⟩
@@ -223,9 +223,9 @@ theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String
 /-! ## Frames, depth, and calls of `xmssTree` -/
 
 theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog isa)
-    (hW : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 L t4name t4).aarch64Depth ≤ 2)
-    (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 2) :
-    (Impl.SlhDsa.AArch64.Xmss.xmssTree L hp t4name wn ln t4).aarch64Depth ≤ 2 := by
+    (hW : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 L t4name t4).aarch64Depth ≤ 3)
+    (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 3) :
+    (Impl.SlhDsa.AArch64.Xmss.xmssTree L hp t4name wn ln t4).aarch64Depth ≤ 3 := by
   simp only [Impl.SlhDsa.AArch64.Xmss.xmssTree, Impl.SlhDsa.AArch64.Xmss.leafBody,
     Impl.SlhDsa.AArch64.Xmss.heights, Impl.SlhDsa.AArch64.Xmss.digits, Code.aarch64Depth, Nat.max_le, hW, hL,
     Nat.zero_le, and_self]
@@ -236,14 +236,14 @@ theorem xmsscall_ok (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t
     (hC : Callees p T t4name) {s : State} {rd wr : List Region}
     (hpre : (xmssContract p).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 32]) s.mem s'.mem →
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 48]) s.mem s'.mem →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
       (xmssContract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (.call xn (xmssCode p T t4name wn ln)) s Q := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
-  exact Proof.Sha3.AArch64.callVD (xmss_correct hz T t4name wn ln hC hhp hhp9) hpre hc hw (D := 32)
+  exact Proof.Sha3.AArch64.callVD (xmss_correct hz T t4name wn ln hC hhp hhp9) hpre hc hw (D := 48)
     (Nat.mul_le_mul_left 16 (xmss_depth ⟨p.n, p.len⟩ p.hp t4name wn ln T.code hC.wotsD hC.levelsD)) (by decide) hQ
 
 /-- What the cleanup of `xmssTree`'s callers needs of its code (`Scrub.sideAll`). -/
@@ -283,19 +283,19 @@ theorem xsat_pre (hz : Sz p) (hhp9 : p.hp ≤ 9) : (xmssContract p).pre (xsat p)
   refine ⟨⟨rfl, rfl, by show xS.toNat + scratchLen ≤ 2 ^ 64; rw [eS]; decide,
     by show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega, ?_,
     fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil,
-    by show 32 ≤ (0x400000 : BitVec 64).toNat; decide, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩,
+    by show 48 ≤ (0x400000 : BitVec 64).toNat; decide, ?_, ?_, fun _ h => absurd h List.not_mem_nil⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn32 xS⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
   · exact (Offset.disjoint_of_le (r₁ := ⟨xS, Layout.oSigTmp⟩) (r₂ := ⟨xSig, p.xmssSigLen⟩)
       (by show xS.toNat + Layout.oSigTmp ≤ xSig.toNat; rw [eS, eG]; decide)
       (by show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega)).symm
-  · have e : (below (xsat p).sp t4Stack).base.toNat = 0x400000 - 32 := by
-      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 32).toNat = _; decide
+  · have e : (below (xsat p).sp t4Stack).base.toNat = 0x400000 - 48 := by
+      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 48).toNat = _; decide
     exact (Offset.disjoint_of_le (r₁ := ⟨xS, scratchLen⟩) (by show xS.toNat + 65536 ≤ _; rw [eS, e]; decide)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm
-  · have e : (below (xsat p).sp t4Stack).base.toNat = 0x400000 - 32 := by
-      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 32).toNat = _; decide
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm
+  · have e : (below (xsat p).sp t4Stack).base.toNat = 0x400000 - 48 := by
+      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 48).toNat = _; decide
     exact (Offset.disjoint_of_le (r₁ := ⟨xSig, p.xmssSigLen⟩) (by show xSig.toNat + p.xmssSigLen ≤ _; rw [eG, e]; omega)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm
 
 /-! ## `Verified` -/
 
@@ -311,7 +311,7 @@ theorem xmss_verified' (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n)
 /-- `Callees` from `levels`'s proof, `wotsLeaves4`'s being `wots4_verified`. -/
 theorem callees_of (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLf : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2) : Callees p T t4name :=
+    (hLf : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3) : Callees p T t4name :=
   ⟨Wots4.wots4_verified hz T t4name, Wots4.wots4_depth _ _ T.depth, hL, hLf⟩
 
 /-- `xmssTree` for the SHAKE parameter sets, with any `thash4`, over its

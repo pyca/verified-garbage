@@ -141,9 +141,9 @@ def rnK : Contract isa where
     let seed : Region := ⟨s.gpr .x0, 34⟩
     let a : Region := ⟨s.gpr .x1, 1024⟩
     let scratch : Region := ⟨s.gpr .x2, 2048⟩
-    let stack : Region := ⟨s.sp - 48, 48⟩
+    let stack : Region := ⟨s.sp - 64, 64⟩
     s.rd = [seed] ∧ s.wr = [a, scratch] ∧ seed.Disjoint a ∧ seed.Disjoint scratch ∧
-    a.Disjoint scratch ∧ 48 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
+    a.Disjoint scratch ∧ 64 ≤ s.sp.toNat ∧ stack.Disjoint seed ∧ stack.Disjoint a ∧
     stack.Disjoint scratch
   post s s' :=
     (s'.gpr .x0).setWidth 32 =
@@ -358,7 +358,7 @@ def rnSat : State where
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
 theorem rejNTTMain_verified (v : Proof.Sha3.AArch64.Permutation) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTMain v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 48) :=
+    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTMain v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 64) :=
   Verified.of_correct (RejNtt.correctWith v) (RejNtt.ctWith v)
     { pre := by sig_implies_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
         AArch64.argRegs]
@@ -385,7 +385,7 @@ theorem rejNTTMain_verified (v : Proof.Sha3.AArch64.Permutation) :
         AArch64.argRegs] [rnSat] using rnSat }
 
 theorem rejNTT_verifiedWith (v : Proof.Sha3.AArch64.Permutation) :
-    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 64) :=
+    Verified AArch64.target (Impl.MlDsa.AArch64.Sample.rejNTTWith v.callee) (Proof.MlDsa.rejNTTContract AArch64.abi 80) :=
   Proof.Sha3.AArch64.Verified.linkL .abi (rejNTT_local _) (by decide) _ (rejNTTMain_verified v)
     (by sig_implies_sat [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, rnK, AArch64.abi,
       AArch64.argRegs] [rnSat] using rnSat)

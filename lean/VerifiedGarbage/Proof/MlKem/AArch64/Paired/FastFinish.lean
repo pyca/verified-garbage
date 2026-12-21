@@ -53,7 +53,7 @@ end
 /-! # Successful initial rejection bypasses both continuation blocks -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 theorem full_coeffs {w16 : Bool} {m : Mem} {p : Addr} {L : List Zq}

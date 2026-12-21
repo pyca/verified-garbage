@@ -109,7 +109,7 @@ theorem venv_R : ∀ r ∈ [Reg.x20, .x21, .x22, .x23, .x24], r ∈ (verifyEnv h
 
 theorem venv_piece {a : Addr} {l : Nat} (hl : l < 2 ^ 64) (h₁ : Covers [⟨a, l⟩] (σ₁.rd ++ σ₁.wr))
     (h₂ : Covers [⟨a, l⟩] (σ₂.rd ++ σ₂.wr)) (hd : Region.Disjoint ⟨a, l⟩ ⟨σ₁.gpr .x7, scratchLen⟩)
-    (hs : (below σ₁.sp 48).Disjoint ⟨a, l⟩) : (verifyEnv hz hK₁ hK₂ hS).Piece a l :=
+    (hs : (below σ₁.sp 64).Disjoint ⟨a, l⟩) : (verifyEnv hz hK₁ hK₂ hS).Piece a l :=
   ⟨fun t h => by
     rcases h with ⟨c, _⟩ | ⟨c, _⟩
     · rw [c.rd, c.wr]; exact h₁

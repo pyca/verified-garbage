@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Sha3.AArch64.Scalar.Permute
 public import VerifiedGarbage.Proof.Sha3.AArch64.Blocks
 import VerifiedGarbage.Proof.Sha3.Arith
+import VerifiedGarbage.Proof.Sha3.AArch64.Link
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
@@ -146,11 +147,20 @@ structure LInv (o : State) (k : Nat) (s : State) : Prop where
   v2 : vdword (s.v .v2) 0 = BitVec.ofNat 64 (ln o - rt o * k)
   frame : Frame [⟨o.gpr .x4, 512⟩, ⟨o.sp - 32, 32⟩] o.mem s.mem
 
-theorem step_ok {o : State} (hp : blocksK.pre o) {k : Nat} {s : State} (hI : LInv o k s) (hk : rt o * k + rt o ≤ ln o) :
+/-- What the absorption needs but for its frame record. -/
+def MainPre (s : State) : Prop :=
+  let state : Region := ⟨s.gpr .x0, 200⟩
+  let data : Region := ⟨s.gpr .x2, (s.gpr .x3).toNat⟩
+  let scratch : Region := ⟨s.gpr .x4, 512⟩
+  s.rd = [data] ∧ s.wr = [state, scratch] ∧ data.Disjoint state ∧ data.Disjoint scratch ∧
+    (s.gpr .x1).toNat ∈ rates ∧ (s.gpr .x1).toNat ≤ (s.gpr .x3).toNat ∧
+    32 ≤ s.sp.toNat ∧ data.Disjoint ⟨s.sp - 32, 32⟩
+
+theorem step_ok {o : State} (hp : MainPre o) {k : Nat} {s : State} (hI : LInv o k s) (hk : rt o * k + rt o ≤ ln o) :
     WP isa absorbStep s fun t => LInv o (k + 1) t ∧
       t.gpr .x17 = (BitVec.ofNat 64 (ln o - rt o * (k + 1)) - o.gpr .x1) >>> 63 := by
-  have hb := rt_bounds hp
-  obtain ⟨hrd, hwr, d1, d2, d3, hrt, -, hsp, dsk⟩ := hp
+  obtain ⟨hrd, hwr, d2, d3, hrt, -, hsp, dsk⟩ := hp
+  have hb := rt_bounds_of hrt
   have hln : ln o < 2 ^ 64 := (o.gpr .x3).isLt
   have hmul : rt o * (k + 1) = rt o * k + rt o := by rw [Nat.mul_add, Nat.mul_one]
   unfold absorbStep
@@ -211,14 +221,14 @@ theorem step_ok {o : State} (hp : blocksK.pre o) {k : Nat} {s : State} (hI : LIn
     exact hI.frame.trans (f.mono (by simp))
   · rw [u₁₄.gpr, u₁₃.gpr, u₁₂.gpr, hx16, u₁₁.other _ (by decide), u₁₀.gpr, u₉.vec, hv8 _ (by decide) (by decide) (by decide), hI.v0]
 
-theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
-    WP isa absorbBlocks o fun t => abiPreserved o t ∧ blocksK.post o t := by
-  have hb := rt_bounds hp
+theorem absorbMain_ok (o : State) (hp : MainPre o) :
+    WP isa absorbBlocksMain o fun t => abiPreserved o t ∧ blocksK.post o t := by
   have hpre := hp
-  obtain ⟨hrd, hwr, d1, d2, d3, hrt, hle, -⟩ := hp
+  obtain ⟨hrd, hwr, d2, d3, hrt, hle, -⟩ := hp
+  have hb := rt_bounds_of hrt
   have inS : ∀ i < 25, InRegions o.wr (o.gpr .x0 + BitVec.ofNat 64 (8 * i + 0)) 8 := fun i hi =>
     ⟨⟨o.gpr .x0, 200⟩, by simp [hwr], Offset.contains_base _ (by omega) (by omega)⟩
-  unfold absorbBlocks
+  unfold absorbBlocksMain
   refine WP.seq ?_
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -277,5 +287,29 @@ theorem absorbBlocks_ok (o : State) (hp : blocksK.pre o) :
     · rw [u₁₃.other r (by rintro rfl; exact absurd hr (by decide))]; exact a1 r hr
     · rw [u₁₃.gpr, v₁₂, v₁₁, u₁₀.vec, hL.v2]
     · rw [u₁₃.mem, m₁₂, hA]
+
+theorem absorbBlocks_ok (fr : Impl.Frame.AArch64.Frames) (o : State) (hp : blocksK.pre o) :
+    WP isa (absorbBlocks fr) o fun t => abiPreserved o t ∧ blocksK.post o t := by
+  obtain ⟨hrd, hwr, -, d2, d3, hrt, hle, hsp, k1, k2, k3⟩ := hp
+  have g : ∀ {r}, r ≠ Reg.x29 → (linkState fr o).gpr r = o.gpr r := fun h => linkState_gpr fr o h
+  have g0 := g (show Reg.x0 ≠ .x29 by decide)
+  have g1 := g (show Reg.x1 ≠ .x29 by decide)
+  have g2 := g (show Reg.x2 ≠ .x29 by decide)
+  have g3 := g (show Reg.x3 ≠ .x29 by decide)
+  have g4 := g (show Reg.x4 ≠ .x29 by decide)
+  have h := absorbMain_ok (linkState fr o) (by
+    simp only [MainPre, g0, g1, g2, g3, g4]
+    exact ⟨by cases fr <;> exact hrd, by cases fr <;> exact hwr, d2, d3, hrt, hle, linkState_sp fr hsp, linkState_below fr k1⟩)
+  refine link_ok (R := fun m x => ∃ n, 0 < n ∧ (o.gpr .x1).toNat * n ≤ (o.gpr .x3).toNat ∧
+      x = BitVec.ofNat 64 ((o.gpr .x3).toNat - (o.gpr .x1).toNat * n) ∧
+      stateAt m (o.gpr .x0) = absorbed (o.gpr .x1).toNat o.mem (o.gpr .x2) (stateAt o.mem (o.gpr .x0)) n)
+    hsp (by rw [hrd, hwr]; simpa using ⟨k1, k2, k3⟩) (h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩)
+  simp only [blocksK, linkState_mem, g0, g1, g2, g3] at hq
+  obtain ⟨n, n0, n1, n2, n3⟩ := hq
+  refine ⟨n, n0, n1, n2, ?_⟩
+  rw [← n3, ← stateFrom_stateAt, ← stateFrom_stateAt]
+  exact stateFrom_congr fun i hi => by
+    simp only [Mem.readW]
+    rw [hm ⟨o.gpr .x0, 200⟩ k2 (Offset.contains_base _ (by omega) (by omega)) (by decide)]
 
 end VG.Proof.Sha3.AArch64.Scalar

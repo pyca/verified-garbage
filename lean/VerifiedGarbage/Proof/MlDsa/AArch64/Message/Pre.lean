@@ -44,7 +44,7 @@ variable (p : Params) (s : State)
 abbrev rKey (n : Nat) : Region := ⟨s.gpr .x0, n⟩
 abbrev rMsg : Region := ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
 abbrev rCtx : Region := ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
-abbrev rStk : Region := ⟨s.sp - 48#64, 48⟩
+abbrev rStk : Region := ⟨s.sp - 64#64, 64⟩
 
 end
 

@@ -175,7 +175,7 @@ section
 /-! # Public-address timing for paired and singleton SHAKE128 generation -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 
 theorem ct_eraseOff_eq {c d : Prog isa} (rs : List Reg)
@@ -216,11 +216,13 @@ theorem nextBlock_ct : ConstantTime isa (fun _ => True)
     (VG.AArch64.Taint.Agree (Taint.ofRegs [.x19])) (nextBlock sha3) := by
   cases sha3
   -- With the call written out, the checks read the literal of the paired Keccak's code
-  -- (`X2.code false`, `X2.code true`), which they do not look for behind `nextBlock`.
+  -- (`X2.code .general`, `X2.code .simd`), which they do not look for behind `nextBlock`.
   · exact VectorTaint.constantTime (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h)
       (by unfold nextBlock Impl.Sha3.AArch64.Neon.X2.call; taint_decide)
   · exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x19])
       (fun _ _ _ _ h => h) (by unfold nextBlock Impl.Sha3.AArch64.Neon.X2.call; taint_decide)
+  · exact VectorTaint.constantTime (Taint.ofRegs [.x19]) (fun _ _ _ _ h => h)
+      (by unfold nextBlock Impl.Sha3.AArch64.Neon.X2.call; taint_decide)
 
 end VG.Proof.MlKem.AArch64.Paired
 
@@ -477,10 +479,10 @@ end
 /-! # The initial paired matrix parse observes only the public seed -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem
 
-def prepareCode (sha3 : Bool) (sb ss a b k : Nat) : Prog isa :=
+def prepareCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a b k : Nat) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k)) (Impl.MlKem.AArch64.Paired.squeeze sha3)
 
 structure BeginInput (sb ss oa ob : Nat) (p seed outA outB table : Addr) (s : State) : Prop where
@@ -503,7 +505,7 @@ theorem prepare_ok {s : State} {p seed outA outB table : Addr} {sb ss a b k oa o
     WP isa (prepareCode sha3 sb ss a b k) s
       (Prepared (seedState s.mem seed a k) (seedState s.mem seed b k) oa ob p outA outB table s) :=
   WP.mono_syms (start_ok (sha3 := sha3) (a:=a) (b:=b) (k:=k) hss hsb h8
-    h.ptr h.seedPtr h.readable h.context.scratch h.separate h.context.sp32 h.context.stkP) fun u ⟨ku,fu,_,u19,_,_,buA,buB⟩ sy =>
+    h.ptr h.seedPtr h.readable h.context.scratch h.separate h.context.sp48 h.context.stkP) fun u ⟨ku,fu,_,u19,_,_,buA,buB⟩ sy =>
     ⟨ku,h.context.frame ku.rd ku.wr ku.sp (fu.mono (by simp [stepWrites])),u19,by rw [ku.get .x27]; exact h.outLeft,
       by rw [ku.get .x27]; exact h.outRight,by rw [sy]; exact h.symbol,fun i hi => buA.byte hi,fun i hi => buB.byte hi⟩
 
@@ -513,25 +515,38 @@ theorem prepare_ct (sb ss a b k : Nat) : ConstantTime isa (fun _=>True)
   · by_cases hs : ss<4096
     · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
       obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
-          (Code.eraseOff (prepareCode false 0 0 0 0 1)) hc).isSome = true := by
+          (Code.eraseOff (prepareCode .general 0 0 0 0 1)) hc).isSome = true := by
         taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
       exact vct_eraseOff_eq [.x27]
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_left hs]; rfl) h
     · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
       obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
-          (Code.eraseOff (prepareCode false 0 4096 0 0 1)) hc).isSome = true := by
+          (Code.eraseOff (prepareCode .general 0 4096 0 0 1)) hc).isSome = true := by
         taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
       exact vct_eraseOff_eq [.x27]
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl) h
   · by_cases hs : ss<4096
     · apply ct_eraseOff_eq [.x27]
-        (d:=Code.eraseOff (prepareCode true 0 0 0 0 1))
+        (d:=Code.eraseOff (prepareCode .simd 0 0 0 0 1))
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_left hs]; rfl)
       taint_decide
     · apply ct_eraseOff_eq [.x27]
-        (d:=Code.eraseOff (prepareCode true 0 4096 0 0 1))
+        (d:=Code.eraseOff (prepareCode .simd 0 4096 0 0 1))
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl)
       taint_decide
+  · by_cases hs : ss<4096
+    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
+      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
+          (Code.eraseOff (prepareCode .generalGo 0 0 0 0 1)) hc).isSome = true := by
+        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
+      exact vct_eraseOff_eq [.x27]
+        (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_left hs]; rfl) h
+    · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
+      obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
+          (Code.eraseOff (prepareCode .generalGo 0 4096 0 0 1)) hc).isSome = true := by
+        taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
+      exact vct_eraseOff_eq [.x27]
+        (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl) h
 theorem begin_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoa : oa<65536) (hob : ob<65536)
     (ps : BeginInput sb ss oa ob p seed outA outB table s) (pu : BeginInput sb ss oa ob p seed outA outB table u)

@@ -69,7 +69,7 @@ def absorbBlock (S : HSrc) (b : Nat) : List Instr :=
 
 /-- `vg_keccak_f1600_x3` on the pair at `x19`, the third state at `scratch`
 (`ST = 0`) and its working space at `x19 + 1536`, keeping `x30` after it. -/
-def x3call (sha3 : Bool) (via : Bool := false) : Prog isa :=
+def x3call (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
   .seq (.block [.addImm .x .x2 .x19 1536, .str .x .x30 .x2 128, .addImm .x .x0 .x19 0,
       .addImm .x .x1 .x27 0])
     (.seq (Impl.Sha3.AArch64.callAs via 8 (Impl.Sha3.AArch64.Hybrid.X3.name sha3) (Impl.Sha3.AArch64.Hybrid.X3.code sha3))
@@ -84,23 +84,23 @@ def absorbStep (S : HSrc) (b : Nat) : Prog isa :=
   else .block (absorbBlock S b)
 
 /-- One main squeeze absorbing block `b`. -/
-def step3 (sha3 : Bool) (S : HSrc) (b : Nat) (via : Bool := false) : Prog isa :=
+def step3 (sha3 : Sha3.AArch64.PairKernel) (S : HSrc) (b : Nat) (via : Bool := false) : Prog isa :=
   .seq (absorbStep S b) (.seq (x3call (via := via) sha3) Paired.squeezeTailCall)
 
 /-- A main squeeze absorbing no block: `vg_keccak_f1600_x2` alone. -/
-abbrev plainStep (sha3 : Bool) (via : Bool := false) : Prog isa := Paired.plainStep (via := via) sha3
+abbrev plainStep (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa := Paired.plainStep (via := via) sha3
 
 /-- Main squeeze `k` of a pair absorbing blocks `j`, …, `j + m - 1`. -/
-def stepM (sha3 : Bool) (S : HSrc) (j m k : Nat) (via : Bool := false) : Prog isa :=
+def stepM (sha3 : Sha3.AArch64.PairKernel) (S : HSrc) (j m k : Nat) (via : Bool := false) : Prog isa :=
   if k < m then step3 (via := via) sha3 S (j + k) else plainStep (via := via) sha3
 
 /-- The three main squeezes of a pair, the first `m` absorbing blocks `j`, …, `j + m - 1`. -/
-def squeezeM (sha3 : Bool) (S : HSrc) (j m : Nat) (via : Bool := false) : Prog isa :=
+def squeezeM (sha3 : Sha3.AArch64.PairKernel) (S : HSrc) (j m : Nat) (via : Bool := false) : Prog isa :=
   .seq (stepM (via := via) sha3 S j m 0) (.seq (stepM (via := via) sha3 S j m 1) (stepM (via := via) sha3 S j m 2))
 
 /-- `Paired.pair` with `squeezeM` for the three main squeezes, its seed at `sb`,
 its working space at `ss` and its entries at `off`. -/
-def pairM (sha3 : Bool) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def pairM (sha3 : Sha3.AArch64.PairKernel) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
   seqs [Paired.initCall sb ss a (a+1) L.k, squeezeM (via := via) sha3 S j m,
     Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) w16,
     .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3 w16) (.block []),
@@ -108,7 +108,7 @@ def pairM (sha3 : Bool) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) 
 
 /-- `Paired.pair` (encapsulation) whose three main squeezes absorb blocks `3i`, `3i + 1`
 and `3i + 2`. -/
-def pair3 (sha3 : Bool) (L : KemLay) (S : HSrc) (a i : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def pair3 (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (S : HSrc) (a i : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
   pairM (via := via) sha3 SB SS AH L S a (3 * i) 3 w16
 
 /-- The prologue, `m`, the all-zero third state and `ρ`. -/

@@ -15,7 +15,7 @@ hash implementation's: `""`, `"_sha3"` or `"_sha3_apple"`), whether it
 uses FEAT_SHA3 (which also chooses the single-state Keccak of the sponge
 functions, `Shake.keccakOf`), its code, which for SHAKE is `Thash4.thash4 n sha3 apple`, its
 proof against `thash4Contract`, and what a call of it (`callVD`: its
-permutation's frames, at most 32 bytes below the stack pointer) and the
+permutation's frames, at most 48 bytes below the stack pointer) and the
 cleanup of its callers (`verifiedScrubbedClearAll`,
 `verifiedScrubbedOfFill`: no instruction writes PSTATE.DIT, nothing is
 called indirectly, frames at most 32 bytes deep) need of its code. The functions above it
@@ -55,7 +55,7 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   verified : Verified AArch64.target code (thash4Contract (Thash4Fam.of φ) n)
   /-- What the cleanup of a function that calls it needs of its code. -/
   side : Scrub.sideAll (fun i => !i.writesDit) code = true
-  depth : code.aarch64Depth ≤ 2
+  depth : code.aarch64Depth ≤ 3
   /-- What a frame record in it, and in the functions that call it, needs of its code. -/
   plain : Impl.Frame.AArch64.plain code .rust true = true
   /-- `thash1` returns the first pair for F and at least lane 0
@@ -66,7 +66,7 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   pair_verified : Verified AArch64.target t1 (thashAt (Thash4Fam.of φ) n 2 (2 * n + 32))
   t1_verified : Verified AArch64.target t1 (thash1Contract (Thash4Fam.of φ) n)
   t1_side : Scrub.sideAll (fun i => !i.writesDit) t1 = true
-  t1_depth : t1.aarch64Depth ≤ 2
+  t1_depth : t1.aarch64Depth ≤ 3
   t1_plain : Impl.Frame.AArch64.plain t1 .rust true = true
 
 end VG.Proof.SlhDsa.AArch64

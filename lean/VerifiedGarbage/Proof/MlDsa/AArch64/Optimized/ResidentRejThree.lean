@@ -897,7 +897,7 @@ theorem callAt {σ s : State} (hp : Pre 3 σ) (he : Env 3 σ s) :
     · exact ⟨400 * 0, rfl, by change 400 * 0 + 400 ≤ 8192; decide⟩
     · exact ⟨400 * 1, rfl, by change 400 * 1 + 200 ≤ 8192; decide⟩
     · exact ⟨3872, rfl, by change 3872 + 136 ≤ 8192; decide⟩
-  sp32 := by rw [he.sp]; exact hp.sp32
+  sp48 := by rw [he.sp]; exact hp.sp48
   d0k := by
     rw [he.sp]
     exact hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := 400 * 0) (n := 400) (by decide))
@@ -909,12 +909,12 @@ theorem callAt {σ s : State} (hp : Pre 3 σ) (he : Env 3 σ s) :
 /-- What a permutation and the blocks it gives write. -/
 def stepWrites (σ : State) (b : Nat) : List Region :=
   [pairR (stateP σ 0), stR (stateP σ 1), X2.callR (scr σ + BitVec.ofNat 64 3872), blkR σ b 0, blkR σ b 1, blkR σ b 2,
-    ⟨σ.sp - 32, 32⟩]
+    ⟨σ.sp - 48, 48⟩]
 
 theorem stepWrites_out {σ : State} {b d n : Nat} (hb : b < 6) (h : 600 ≤ d ∧ d + n ≤ 8192)
     (hc : d + n ≤ 3872 ∨ 4008 ≤ d)
     (hk : ∀ k < 3, d + n ≤ 840 + 1008 * k + 168 * b ∨ 840 + 1008 * k + 168 * b + 168 ≤ d)
-    (hkk : (Region.mk (scr σ + BitVec.ofNat 64 d) n).Disjoint ⟨σ.sp - 32, 32⟩) :
+    (hkk : (Region.mk (scr σ + BitVec.ofNat 64 d) n).Disjoint ⟨σ.sp - 48, 48⟩) :
     ∀ r ∈ stepWrites σ b, (Region.mk (scr σ + BitVec.ofNat 64 d) n).Disjoint r := by
   intro r hr
   simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -928,7 +928,7 @@ theorem stepWrites_out {σ : State} {b d n : Nat} (hb : b < 6) (h : 600 ≤ d �
   · exact hkk
 
 theorem stepWrites_low {σ : State} {b : Nat} (hb : b < 6) :
-    ∀ r ∈ stepWrites σ b, Region.Sub r (lowR σ) ∨ r = ⟨σ.sp - 32, 32⟩ := by
+    ∀ r ∈ stepWrites σ b, Region.Sub r (lowR σ) ∨ r = ⟨σ.sp - 48, 48⟩ := by
   intro r hr
   simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -940,10 +940,10 @@ theorem stepWrites_low {σ : State} {b : Nat} (hb : b < 6) :
   · exact .inl (blk_low σ hb (by decide))
   · exact .inr rfl
 
-theorem save_stk {σ : State} (hp : Pre 3 σ) : (saveR σ).Disjoint ⟨σ.sp - 32, 32⟩ :=
+theorem save_stk {σ : State} (hp : Pre 3 σ) : (saveR σ).Disjoint ⟨σ.sp - 48, 48⟩ :=
   hp.stk_scr.sub_left (Offset.sub_base (scr σ) (d := Impl.MlDsa.AArch64.Sample.Rej4.oSave) (n := 144) (by decide))
 
-theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s) (hb : b < 6)
+theorem step_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s) (hb : b < 6)
     (h24 : s.gpr .x24 = blk σ b 0) :
     WP isa (step sha3) s fun t => Rows 3 (b + 1) σ L t ∧ t.gpr .x24 = blk σ (b + 1) 0 ∧ t.gpr .x22 = s.gpr .x22 - 1 := by
   have hP := h.pairs 0 (by decide)
@@ -951,7 +951,7 @@ theorem step_ok {sha3 : Bool} {σ s : State} {b : Nat} {L : Nat → List Zq} (hp
     (by decide) hP) fun a ⟨ha, hfa, hPa, hta⟩ => ?_)
   rw [h.env.sp] at hfa
   have inSW : ∀ r ∈ [pairR (stateP σ 0), stR (stateP σ 1), X2.callR (scr σ + BitVec.ofNat 64 3872),
-      ⟨σ.sp - 32, 32⟩], r ∈ stepWrites σ b := fun r hr => by
+      ⟨σ.sp - 48, 48⟩], r ∈ stepWrites σ b := fun r hr => by
     simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
     rcases hr with rfl | rfl | rfl | rfl <;> simp
   have hea : Env 3 σ a := h.env.frameStepK hfa (fun r hr => (stepWrites_low hb r (inSW r hr)).elim
@@ -1019,7 +1019,7 @@ theorem squeezeInit_ok {σ s : State} {b n : Nat} {L : Nat → List Zq} (h : Row
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     omega
 
-theorem stepI_ok {sha3 : Bool} {σ s : State} {b j n : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 (b + j) σ L s)
+theorem stepI_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} {b j n : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 (b + j) σ L s)
     (hb : b + j < 6) (h24 : s.gpr .x24 = blk σ (b + j) 0) (h28 : s.gpr .x22 = BitVec.ofNat 64 (n - j)) (hj : j < n) :
     WP isa (step sha3) s fun t => Rows 3 (b + (j + 1)) σ L t ∧ t.gpr .x24 = blk σ (b + (j + 1)) 0 ∧
       t.gpr .x22 = BitVec.ofNat 64 (n - (j + 1)) := by
@@ -1028,7 +1028,7 @@ theorem stepI_ok {sha3 : Bool} {σ s : State} {b j n : Nat} {L : Nat → List Zq
   exact BitVec.add_sub_cancel _ _
 
 /-- The next `n` blocks of each stream. -/
-theorem squeezeN_ok {sha3 : Bool} {σ s : State} {b n : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s)
+theorem squeezeN_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} {b n : Nat} {L : Nat → List Zq} (hp : Pre 3 σ) (h : Rows 3 b σ L s)
     (hn : 0 < n) (hb : b + n ≤ 6) : WP isa (squeezeN sha3 (168 * b) n) s (Rows 3 (b + n) σ L) := by
   unfold squeezeN
   refine WP.seq (WP.mono (squeezeInit_ok h hn hb) fun d hd => ?_)
@@ -1047,7 +1047,7 @@ section result
 open VG.Impl.MlDsa.AArch64.Optimized.ResidentRej (sixth flags rejNTT3Main)
 open VG.Proof.MlDsa.Sample
 
-theorem sixth_ok {sha3 : Bool} {σ s : State} (hp : Pre 3 σ) (h : Rows 3 5 σ (fun k => prefixRow σ k 840) s)
+theorem sixth_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ s : State} (hp : Pre 3 σ) (h : Rows 3 5 σ (fun k => prefixRow σ k 840) s)
     (hf : Flags 3 (fun k => prefixRow σ k 840) s) : WP isa (sixth sha3) s (Done 3 σ) := by
   by_cases hz : s.gpr .x27 = 0#64
   · exact WP.ite true (by rw [eval_zero, hz]; rfl) (fun _ => WP.block_nil (h.early_done hf hz)) (by simp)
@@ -1059,7 +1059,7 @@ theorem sixth_ok {sha3 : Bool} {σ s : State} (hp : Pre 3 σ) (h : Rows 3 5 σ (
 
 structure Result (v : Nat) (σ t : State) : Prop where
   abi : abiPreserved σ t
-  frame : Frame [aR v σ,scrR σ,⟨σ.sp - 32, 32⟩] σ.mem t.mem
+  frame : Frame [aR v σ,scrR σ,⟨σ.sp - 48, 48⟩] σ.mem t.mem
   rd : t.rd=σ.rd
   wr : t.wr=σ.wr
   stored : ∀k<v,Stored t.mem (polyP σ k) (prefixRow σ k 1008)
@@ -1087,7 +1087,7 @@ theorem finish_ok {v : Nat} {σ s : State} (hp : Pre v σ) (h : Done v σ s) :
     ht.2.2.2.2.trans he.wr,by simpa only [ht.2.1,hb.mem,ha.mem] using h.stored,
     ht.2.2.1.trans eflag⟩
 
-theorem three_ok {sha3 : Bool} {σ : State} (hp : Pre 3 σ) : WP isa (rejNTT3Main sha3) σ (Result 3 σ) := by
+theorem three_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {σ : State} (hp : Pre 3 σ) : WP isa (rejNTT3Main sha3) σ (Result 3 σ) := by
   refine WP.seq (WP.mono (start_ok hp) fun a ha => WP.seq ?_)
   refine WP.mono (squeezeN_ok hp ha (b := 0) (n := 5) (by decide) (by decide)) fun b hb => WP.seq ?_
   refine WP.mono (segments_ok hp hb rfl (by decide : 0 + 3 * 280 ≤ 168 * 5) (by decide) 0) fun c hc => WP.seq ?_

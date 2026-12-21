@@ -18,7 +18,7 @@ section
 /-! # One matrix-squeeze iteration and its public counter -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
@@ -146,12 +146,12 @@ theorem plainStep_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hca : (X2.callR (p+1536)).Disjoint (rateR21 a)) (hcb : (X2.callR (p+1536)).Disjoint (rateR21 b))
     (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
-    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (Impl.MlKem.AArch64.Paired.plainStep sha3) s fun t =>
       Keep (blockRegs++([.x20,.x21] : List Reg)) s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 t.mem a (Spec.Sha3.keccakF A) ∧ Rate21 t.mem b (Spec.Sha3.keccakF B) ∧
-      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536),⟨s.sp - 32, 32⟩] s.mem t.mem ∧
+      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536),⟨s.sp - 48, 48⟩] s.mem t.mem ∧
       t.gpr .x20=a+168 ∧ t.gpr .x21=b+168 := by
   refine WP.seq (WP.mono (X2.callAny_ok sha3 (by decide) (by decide) (by decide) (by decide) (by decide)
     hp (by rw [hp]; rfl) hpw hsp hpk hck pair hcov) fun u ⟨hu,vu,fu,pu⟩ => ?_)
@@ -169,7 +169,7 @@ theorem plainStep_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     rcases hr with rfl|rfl|rfl; exact hpa; exact hpb; exact hpw) (by decide)]
   exact pu i hi
 
-def squeezeBody (sha3 : Bool) : Prog isa :=
+def squeezeBody (sha3 : Impl.Sha3.AArch64.PairKernel) : Prog isa :=
  .seq (Impl.MlKem.AArch64.Paired.plainStep sha3) (.block [.subImm .x .x22 .x22 1])
 
 theorem squeezeStep_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
@@ -183,12 +183,12 @@ theorem squeezeStep_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hca : (X2.callR (p+1536)).Disjoint (rateR21 a)) (hcb : (X2.callR (p+1536)).Disjoint (rateR21 b))
     (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
-    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (squeezeBody sha3) s fun t =>
       Keep squeezeRegs s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 t.mem a (Spec.Sha3.keccakF A) ∧ Rate21 t.mem b (Spec.Sha3.keccakF B) ∧
-      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536),⟨s.sp - 32, 32⟩] s.mem t.mem ∧
+      Frame [pairR p,rateR21 a,rateR21 b,X2.callR (p+1536),⟨s.sp - 48, 48⟩] s.mem t.mem ∧
       t.gpr .x20=a+168 ∧ t.gpr .x21=b+168 ∧ t.gpr .x22=s.gpr .x22-1 := by
   refine WP.seq (WP.mono (plainStep_ok (sha3 := sha3) hp ha hb pair hin hwa hwb hd hpa hpb hpw hca hcb hcov hsp hpk hck)
     fun v ⟨kv,pv,av,bv,fv,v20,v21⟩ => wp_subImm (by decide) fun t ht et => wp_nil ?_)
@@ -207,7 +207,7 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3 (iterF iterF_succ)
@@ -221,7 +221,7 @@ theorem block_sub (a : Addr) {j : Nat} (hj : j<3) :
     Region.Sub (rateR21 (blockAt a j)) (streamR a) :=
   Offset.sub_base a (by omega_using [hj])
 
-def squeezeWrites (p a b sp : Addr) : List Region := [pairR p,streamR a,streamR b,X2.callR (p+1536),⟨sp - 32, 32⟩]
+def squeezeWrites (p a b sp : Addr) : List Region := [pairR p,streamR a,streamR b,X2.callR (p+1536),⟨sp - 48, 48⟩]
 
 structure SInv (initial : State) (p a b : Addr) (A B : Spec.Sha3.State) (k : Nat) (s : State) : Prop where
   keep : Keep squeezeRegs initial s
@@ -268,9 +268,9 @@ theorem squeeze_ok {s : State} {p a b : Addr} {A B : Spec.Sha3.State}
     (hwb' : (X2.callR (p+1536)).Disjoint (streamR b))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
-    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩)
-    (hak : (streamR a).Disjoint ⟨s.sp - 32, 32⟩) (hbk : (streamR b).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 48, 48⟩)
+    (hak : (streamR a).Disjoint ⟨s.sp - 48, 48⟩) (hbk : (streamR b).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (Impl.MlKem.AArch64.Paired.squeeze sha3) s (SInv s p a b A B 3) := by
   apply count_loop (by decide : 0<3) (SInv s p a b A B)
   · intro k hk t h

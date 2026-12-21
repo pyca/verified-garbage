@@ -102,19 +102,19 @@ theorem st_wk (S : Addr) : (stR S).Disjoint (wkR S) :=
 /-- What the sponge functions' calls need of the state `s`, with `scratch` at `S`. -/
 structure KS (s : State) (S : Addr) : Prop where
   x19 : s.gpr .x19 = S
-  sp48 : 48 ≤ s.sp.toNat
+  sp64 : 64 ≤ s.sp.toNat
   kst : (stk s).Disjoint (stR S)
   kwk : (stk s).Disjoint (wkR S)
   cov : Covers [stR S, wkR S] s.wr
 
 theorem KS.kept {s s' : State} {S : Addr} {rs : List Region} (h : KS s S) (hk : Kept rs s s') : KS s' S :=
-  ⟨by rw [hk.cs .x19 (by decide) (by decide), h.x19], by rw [hk.sp]; exact h.sp48,
+  ⟨by rw [hk.cs .x19 (by decide) (by decide), h.x19], by rw [hk.sp]; exact h.sp64,
     by rw [show stk s' = stk s by simp only [stk, hk.sp]]; exact h.kst,
     by rw [show stk s' = stk s by simp only [stk, hk.sp]]; exact h.kwk, by rw [hk.wr]; exact h.cov⟩
 
 theorem KS.keep {s s' : State} {S : Addr} {rs : List Reg} (h : KS s S) (hk : Keep rs s s')
     (h19 : Reg.x19 ∉ rs) : KS s' S :=
-  ⟨by rw [hk.gpr .x19 h19, h.x19], by rw [hk.sp]; exact h.sp48,
+  ⟨by rw [hk.gpr .x19 h19, h.x19], by rw [hk.sp]; exact h.sp64,
     by rw [show stk s' = stk s by simp only [stk, hk.sp]]; exact h.kst,
     by rw [show stk s' = stk s by simp only [stk, hk.sp]]; exact h.kwk, by rw [hk.wr]; exact h.cov⟩
 
@@ -136,7 +136,7 @@ theorem kabs_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     {s : State} {S : Addr} (H : KS s S) {msg : List Byte} (hr : Repr s.mem (at' S Layout.oStream) 136 msg)
     (hq : (argVal s pos).toNat = msg.length % 136)
     (hpc : PieceIn s S (argVal s src) (argVal s len).toNat) :
-    WP isa (Shake.kabs f src len pos) s fun s' => Kept [stR S, wkR S, below s.sp 48] s s' ∧
+    WP isa (Shake.kabs f src len pos) s fun s' => Kept [stR S, wkR S, below s.sp 64] s s' ∧
       Repr s'.mem (at' S Layout.oStream) 136 (msg ++ bytesAt s.mem (argVal s src) (argVal s len).toNat) ∧
       (s'.gpr .x0).toNat = (msg.length + (argVal s len).toNat) % 136 := by
   unfold Shake.kabs Shake.callA
@@ -167,15 +167,15 @@ theorem kabs_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     (by rw [o₆.get .x3, o₅.get .x3, e₄, v₄])
     (by rw [o₆.get .x4, e₅, v₅])
     (by rw [e₆, v₆]) rate136 (Nat.mod_lt _ (by decide)) (st_wk S) hpc.dst hpc.dwk
-    (by rw [k₆.sp]; exact H.sp48) (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact H.kst)
+    (by rw [k₆.sp]; exact H.sp64) (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact H.kst)
     (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact hpc.stk)
     (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact H.kwk)
     (by rw [k₆.rd, k₆.wr]; exact Covers.cons (MlKem.AArch64.Covers.head hpc.cov) (Covers.right H.cov))
     (by rw [k₆.wr]; exact H.cov) fun s' kp rp xp => ?_
   have m₆ : s₆.mem = s.mem := by rw [O.mem]
-  have kk : Kept [stR S, wkR S, below s.sp 48] s s' := by
+  have kk : Kept [stR S, wkR S, below s.sp 64] s s' := by
     have k0 : Kept [] s s₆ := MlKem.AArch64.Kept.of_keep k₆ m₆ (by decide)
-    rw [show below s₆.sp 48 = below s.sp 48 by rw [k₆.sp]] at kp
+    rw [show below s₆.sp 64 = below s.sp 64 by rw [k₆.sp]] at kp
     exact (k0.mono (by simp)).trans kp
   refine ⟨kk, ?_, ?_⟩
   · have := rp msg (by rw [m₆]; exact hr) rfl
@@ -186,7 +186,7 @@ theorem kabs_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
 theorem kpad_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = v.callee) {pos : Arg}
     (hp : ArgOk pos) {s : State} {S : Addr} (H : KS s S) {msg : List Byte}
     (hr : Repr s.mem (at' S Layout.oStream) 136 msg) (hq : (argVal s pos).toNat = msg.length % 136) :
-    WP isa (Shake.kpad f pos) s fun s' => Kept [stR S, wkR S, below s.sp 48] s s' ∧
+    WP isa (Shake.kpad f pos) s fun s' => Kept [stR S, wkR S, below s.sp 64] s s' ∧
       stateAt s'.mem (at' S Layout.oStream) = absorb 136 (pad 136 Spec.Sha3.shakeSuffix msg) := by
   unfold Shake.kpad Shake.callA
   simp only [hv]
@@ -210,14 +210,14 @@ theorem kpad_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     (by rw [o₅.get .x1, o₄.get .x1, e₃]; rfl)
     (by rw [o₅.get .x2, o₄.get .x2, o₃.get .x2, o₂.get .x2, e₁, hq])
     (by rw [e₅, v₅]) rate136 (Nat.mod_lt _ (by decide)) (st_wk S)
-    (by rw [k₅.sp]; exact H.sp48) (by rw [show stk s₅ = stk s by simp only [stk, k₅.sp]]; exact H.kst)
+    (by rw [k₅.sp]; exact H.sp64) (by rw [show stk s₅ = stk s by simp only [stk, k₅.sp]]; exact H.kst)
     (by rw [show stk s₅ = stk s by simp only [stk, k₅.sp]]; exact H.kwk)
     (by rw [k₅.rd, k₅.wr]; exact Covers.right H.cov)
     (by rw [k₅.wr]; exact H.cov) fun s' kp rp => ?_
   have m₅ : s₅.mem = s.mem := by rw [O.mem]
-  have kk : Kept [stR S, wkR S, below s.sp 48] s s' := by
+  have kk : Kept [stR S, wkR S, below s.sp 64] s s' := by
     have k0 : Kept [] s s₅ := MlKem.AArch64.Kept.of_keep k₅ m₅ (by decide)
-    rw [show below s₅.sp 48 = below s.sp 48 by rw [k₅.sp]] at kp
+    rw [show below s₅.sp 64 = below s.sp 64 by rw [k₅.sp]] at kp
     exact (k0.mono (by simp)).trans kp
   refine ⟨kk, ?_⟩
   have := rp msg (by rw [m₅]; exact hr) rfl
@@ -236,7 +236,7 @@ theorem ksqz_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     (hd : ArgOk dst) (hdr : dst ≠ .ret) (hl : len < 2 ^ 64) {s : State} {S : Addr} (H : KS s S)
     (hpc : PieceOut s S (argVal s dst) len) :
     WP isa (Shake.ksqz f dst len) s fun s' =>
-      Kept [stR S, ⟨argVal s dst, len⟩, wkR S, below s.sp 48] s s' ∧
+      Kept [stR S, ⟨argVal s dst, len⟩, wkR S, below s.sp 64] s s' ∧
       bytesAt s'.mem (argVal s dst) len = squeezeFrom 136 (stateAt s.mem (at' S Layout.oStream)) 0 len := by
   unfold Shake.ksqz Shake.callA
   simp only [hv]
@@ -266,14 +266,14 @@ theorem ksqz_ok (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     (by rw [o₆.get .x3, o₅.get .x3, e₄, v₄])
     (by rw [o₆.get .x4, e₅]; simp only [argVal, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hl])
     (by rw [e₆, v₆]) rate136 (by decide) hpc.dst (st_wk S) hpc.dwk
-    (by rw [k₆.sp]; exact H.sp48) (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact H.kst)
+    (by rw [k₆.sp]; exact H.sp64) (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact H.kst)
     (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact hpc.stk)
     (by rw [show stk s₆ = stk s by simp only [stk, k₆.sp]]; exact H.kwk)
     (by rw [k₆.rd, k₆.wr]; exact Covers.right hcov) (by rw [k₆.wr]; exact hcov) fun s' kp bp _ _ => ?_
   have m₆ : s₆.mem = s.mem := by rw [O.mem]
-  have kk : Kept [stR S, ⟨argVal s dst, len⟩, wkR S, below s.sp 48] s s' := by
+  have kk : Kept [stR S, ⟨argVal s dst, len⟩, wkR S, below s.sp 64] s s' := by
     have k0 : Kept [] s s₆ := MlKem.AArch64.Kept.of_keep k₆ m₆ (by decide)
-    rw [show below s₆.sp 48 = below s.sp 48 by rw [k₆.sp]] at kp
+    rw [show below s₆.sp 64 = below s.sp 64 by rw [k₆.sp]] at kp
     exact (k0.mono (by simp)).trans kp
   refine ⟨kk, ?_⟩
   rw [bp, m₆]
@@ -318,7 +318,7 @@ structure HashIn (n : Nat) (s : State) (S : Addr) (xs : List Arg) (dst : Arg) (l
   len : len < 2 ^ 64
 
 /-- The regions the hash changes. -/
-abbrev hashR (s : State) (S : Addr) : List Region := [stR S, wkR S, below s.sp 48]
+abbrev hashR (s : State) (S : Addr) : List Region := [stR S, wkR S, below s.sp 64]
 
 theorem PieceIn.kept {s s' : State} {S a : Addr} {l : Nat} {rs : List Region} (h : PieceIn s S a l)
     (hk : Kept rs s s') : PieceIn s' S a l :=
@@ -629,7 +629,7 @@ theorem kabs_ct (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     have c5 : t1.callEntry.gpr .x5 = at' S (Layout.oStream + 200) := (entry_gpr t1).trans mt.x5
     simp only [Proof.Sha3.absorbAArch64, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
       State.withRegions_sp, State.callEntry_sp, c0, c1, c2, c3, c4, c5, k.sp]
-    exact ⟨trivial, trivial, st_wk S, pt.dst, pt.dwk, kt.sp48, kt.kst, pt.stk, kt.kwk, rate136, by rw [toNat_136]; exact qt⟩
+    exact ⟨trivial, trivial, st_wk S, pt.dst, pt.dwk, kt.sp64, kt.kst, pt.stk, kt.kwk, rate136, by rw [toNat_136]; exact qt⟩
   have cov : ∀ {t t1 : State}, KS t S → PieceIn t S (argVal t src) (argVal t len).toNat →
       AbsArgs t S src len pos t1 → Covers ([⟨argVal t src, (argVal t len).toNat⟩] ++ [stR S, wkR S]) (t1.rd ++ t1.wr) ∧
         Covers [stR S, wkR S] t1.wr := fun kt pt mt => by
@@ -695,7 +695,7 @@ theorem kpad_ct (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     have c4 : t1.callEntry.gpr .x4 = at' S (Layout.oStream + 200) := (entry_gpr t1).trans mt.x4
     simp only [Proof.Sha3.padAArch64, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
       State.withRegions_sp, State.callEntry_sp, c0, c1, c2, c4, k.sp]
-    exact ⟨trivial, trivial, st_wk S, kt.sp48, kt.kst, kt.kwk, rate136, by rw [toNat_136]; exact qt⟩
+    exact ⟨trivial, trivial, st_wk S, kt.sp64, kt.kst, kt.kwk, rate136, by rw [toNat_136]; exact qt⟩
   have cov : ∀ {t t1 : State}, KS t S → PadArgs t S pos t1 →
       Covers ([] ++ [stR S, wkR S]) (t1.rd ++ t1.wr) ∧ Covers [stR S, wkR S] t1.wr := fun kt mt => by
     rw [mt.only.rd, mt.only.wr]
@@ -741,7 +741,7 @@ theorem ksqz_ct (v : Proof.Sha3.AArch64.Permutation) {f : Fns} (hv : f.keccak = 
     simp only [Proof.Sha3.squeezeAArch64, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
       State.withRegions_sp, State.callEntry_sp, c0, c1, c2, c3, c4, c5, k.sp, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt hl]
-    exact ⟨trivial, trivial, ot.dst, st_wk S, ot.dwk, kt.sp48, kt.kst, ot.stk, kt.kwk, rate136, by decide⟩
+    exact ⟨trivial, trivial, ot.dst, st_wk S, ot.dwk, kt.sp64, kt.kst, ot.stk, kt.kwk, rate136, by decide⟩
   have cov : ∀ {t t1 : State}, KS t S → PieceOut t S (argVal t dst) len → AbsArgs t S dst (.imm len) (.imm 0) t1 →
       Covers ([] ++ [stR S, ⟨argVal t dst, len⟩, wkR S]) (t1.rd ++ t1.wr) ∧
         Covers [stR S, ⟨argVal t dst, len⟩, wkR S] t1.wr := fun {t t1} kt ot mt => by

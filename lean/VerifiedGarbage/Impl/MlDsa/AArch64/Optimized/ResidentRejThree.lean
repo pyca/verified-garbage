@@ -44,10 +44,10 @@ def serialize : List Instr :=
   Resident.squeeze 21 .x24 .x25 ++ copyThird ++
   ([.addImm .x .x24 .x24 168, .subImm .x .x22 .x22 1] : List Instr)
 
-def step (sha3 : Bool) : Prog isa := .seq (Impl.Sha3.AArch64.Hybrid.X3.call sha3 .x19 400 3872) (.block serialize)
+def step (sha3 : Sha3.AArch64.PairKernel) : Prog isa := .seq (Impl.Sha3.AArch64.Hybrid.X3.call sha3 .x19 400 3872) (.block serialize)
 
 /-- `n` blocks, from `off` bytes into the outputs. -/
-def squeezeN (sha3 : Bool) (off n : Nat) : Prog isa :=
+def squeezeN (sha3 : Sha3.AArch64.PairKernel) (off n : Nat) : Prog isa :=
   .seq (.block [.addImm .x .x24 .x19 (840+off), .movz .x .x22 (BitVec.ofNat 16 n) 0])
     (.loop (step sha3) (.nonzero .x .x22))
 
@@ -55,15 +55,15 @@ def squeezeN (sha3 : Bool) (off n : Nat) : Prog isa :=
 def flags : List Instr := ([.ldr .x .x27 .x19 counts] : List Instr) ++
   (List.range 2).flatMap (fun k => [.ldr .x .x6 .x19 (counts+8*(k+1)), .logic .orr .x .x27 .x27 .x6])
 
-def sixth (sha3 : Bool) : Prog isa :=
+def sixth (sha3 : Sha3.AArch64.PairKernel) : Prog isa :=
   .ite (.zero .x .x27) (.block [])
     (.seq (squeezeN sha3 840 1) (.seq (segments 0 840 56 3) (.block flags)))
 
 /-- The function's code, but for its frame record. -/
-def rejNTT3Main (sha3 : Bool) : Prog isa :=
+def rejNTT3Main (sha3 : Sha3.AArch64.PairKernel) : Prog isa :=
   .seq (.block start) (.seq (squeezeN sha3 0 5) (.seq (segments 0 0 280 3) (.seq (.block flags) (.seq (sixth sha3)
     (.block (([.subImm .x .x27 .x27 1, .lsr .x .x27 .x27 63] : List Instr) ++ Rej4.epi))))))
 
-def rejNTT3 (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Prog isa := link fr (rejNTT3Main sha3)
+def rejNTT3 (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Prog isa := link fr (rejNTT3Main (.of sha3 fr))
 
 end VG.Impl.MlDsa.AArch64.Optimized.ResidentRej

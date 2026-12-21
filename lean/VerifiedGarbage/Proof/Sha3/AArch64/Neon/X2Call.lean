@@ -31,23 +31,23 @@ def volatile : List Reg :=
 theorem volatile_or : ∀ r : Reg, r ∉ volatile → r = .x30 ∨ (r ∈ preserved ∧ r ≠ .x30 ∧ r ∉ linkRegs) := by
   intro r h; cases r <;> revert h <;> decide
 
-private theorem depth : ∀ sha3 apple, (code sha3 apple).aarch64Depth ≤ 2 := by
+private theorem depth : ∀ sha3 apple, (code sha3 apple).aarch64Depth ≤ 3 := by
   intro sha3 apple; cases apple <;> cases sha3 <;> lit_decide
 
-theorem codeWith_ok (sha3 apple : Bool) (s : State) (hp : x2K.pre s) :
+theorem codeWith_ok (sha3 : Impl.Sha3.AArch64.PairKernel) (apple : Bool) (s : State) (hp : x2K.pre s) :
     WP isa (code sha3 apple) s fun t => abiPreserved s t ∧ x2K.post s t := by
   cases apple
   · exact code_ok sha3 s hp
   · exact vector_ok Sha3.Vector.body_ok s hp
 
-theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Addr} {A B : Spec.Sha3.State}
+theorem callAny_ok (sha3 : Impl.Sha3.AArch64.PairKernel) {s : State} {rp rb : Reg} {off : Nat} {p q : Addr} {A B : Spec.Sha3.State}
     (hoff : off < 8190) (h8 : off % 8 = 0) (hrp : rp ≠ .x1) (hrb : rb ∉ volatile) (hrb30 : rb ≠ .x30)
     (hp : s.gpr rp = p) (hq : s.gpr rb + BitVec.ofNat 64 off = q) (hd : (pairR p).Disjoint (callR q))
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩) (hqk : (callR q).Disjoint ⟨s.sp - 32, 32⟩)
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩) (hqk : (callR q).Disjoint ⟨s.sp - 48, 48⟩)
     (hP : PairAt s.mem p A B) (hc : Covers [pairR p, callR q] s.wr) (apple : Bool := false) :
     WP isa (Impl.Sha3.AArch64.Neon.X2.call sha3 rp rb off false apple) s fun t => RegKeep volatile s t ∧
       (∀ r ∈ preservedV, (t.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) ∧
-      Frame [pairR p, callR q, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) := by
+      Frame [pairR p, callR q, ⟨s.sp - 48, 48⟩] s.mem t.mem ∧ PairAt t.mem p (keccakF A) (keccakF B) := by
   have hrb1 : rb ≠ .x1 ∧ rb ≠ .x0 := ⟨fun e => hrb (by rw [e]; decide), fun e => hrb (by rw [e]; decide)⟩
   have sub : Covers [pairR p, scrR q] [pairR p, callR q] := by
     intro a n ⟨R, hR, hcn⟩
@@ -59,7 +59,7 @@ theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Ad
   have slot : InRegions s.wr (q + BitVec.ofNat 64 128) 8 :=
     hc _ _ ⟨callR q, by simp, Offset.contains_base _ (by decide) (by decide)⟩
   have dps : (pairR p).Disjoint (scrR q) := fun a h1 h2 => hd a h1 (Region.sub_prefix (by decide) a h2)
-  have dslot : ∀ r ∈ [pairR p, scrR q, ⟨s.sp - 32, 32⟩], (Region.mk (q + BitVec.ofNat 64 128) 8).Disjoint r := by
+  have dslot : ∀ r ∈ [pairR p, scrR q, ⟨s.sp - 48, 48⟩], (Region.mk (q + BitVec.ofNat 64 128) 8).Disjoint r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -99,8 +99,10 @@ theorem callAny_ok (sha3 : Bool) {s : State} {rp rb : Reg} {off : Nat} {p q : Ad
     ⟨rfl, by simp only [State.withRegions_wr, State.withRegions_gpr, e0, e1], by
       simp only [State.withRegions_gpr, e0, e1]; exact dps, by
       simp only [State.withRegions_sp, State.callEntry_sp, sp₄]; exact hsp, by
-      simp only [State.withRegions_sp, State.callEntry_sp, State.withRegions_gpr, e0, sp₄]; exact hpk⟩
-    hcr hcov (D := 32) (by have := depth sha3 apple; omega) (by decide) (fun t₅ rd₅ wr₅ sp₅ f₅ g₅ v₅ post => ?_))
+      simp only [State.withRegions_sp, State.callEntry_sp, State.withRegions_gpr, e0, sp₄]; exact hpk, by
+      simp only [State.withRegions_sp, State.callEntry_sp, State.withRegions_gpr, e1, sp₄]
+      exact hqk.sub_left (Region.sub_prefix (by decide))⟩
+    hcr hcov (D := 48) (by have := depth sha3 apple; omega) (by decide) (fun t₅ rd₅ wr₅ sp₅ f₅ g₅ v₅ post => ?_))
   rw [sp₄] at f₅
   simp only [x2K, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, e0] at post
   have hA := stateX2_of_pairAt P₄

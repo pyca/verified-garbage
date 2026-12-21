@@ -39,9 +39,9 @@ variable {p : Params}
 frames at most 32 bytes deep (for `callVD`). -/
 structure Callees (p : Params) (T : Thash4Impl p.family p.n) (t4name : String) : Prop where
   wots : Verified AArch64.target (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code) (wots4Contract p)
-  wotsD : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2
+  wotsD : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3
   levels : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p)
-  levelsD : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2
+  levelsD : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3
 
 /-! ## The prologue -/
 
@@ -292,7 +292,7 @@ theorem leaf_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String)
   have hln : p.len * p.n ≤ 2144 := by rw [hz.len]; rcases hz.nv with e | e | e <;> rw [e] <;> decide
   unfold leafCode Impl.SlhDsa.AArch64.Xmss.leafBody
   refine WP.seq (WP.mono (args_ok hz hhp9 hR hidx hj hI) fun v ⟨c1, hg, hmv, hrdv, hwrv, hvv⟩ => ?_)
-  refine WP.seq (Proof.Sha3.AArch64.callVD hC.wots.1 c1.pre c1.c₁ c1.c₂ (D := 32) (by have := hC.wotsD; omega)
+  refine WP.seq (Proof.Sha3.AArch64.callVD hC.wots.1 c1.pre c1.c₁ c1.c₂ (D := 48) (by have := hC.wotsD; omega)
     (by decide) (fun s' h₁ h₂ h₃ _ h₅ h₇ hpost => ?_))
   -- what the call did
   have e0 : (v.callEntry.withRegions [] [⟨S, scratchLen⟩, ⟨sig, p.len * p.n⟩]).gpr .x0 = S := by

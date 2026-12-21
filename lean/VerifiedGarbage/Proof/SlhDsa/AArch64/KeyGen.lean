@@ -209,7 +209,7 @@ against its contract. -/
 theorem keyGen_wp {p : Params} (hz : Sz p) (hh : Hps p.hp) (hd : p.d - 1 < 2 ^ 16)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hprep : TreeBase.PrepOk p f.prep)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3) (hprep : TreeBase.PrepOk p f.prep)
     {σ : State} (hK : KG p σ) :
     WP isa (Impl.SlhDsa.AArch64.Shake.keyGen p f) σ fun s' => abiPreserved σ s' ∧ (kgK p).post σ s' := by
   have hn32 := hz.n32
@@ -226,7 +226,7 @@ theorem keyGen_wp {p : Params} (hz : Sz p) (hh : Hps p.hp) (hd : p.d - 1 < 2 ^ 1
     fun u ⟨hrd, hwr, hsp, hcs, h012, hv, htab, hf⟩ => ?_)
   obtain ⟨hu, htab'⟩ := kpro_prep hz hu₀ hrd hwr hsp hcs h012 hv htab hf
   obtain ⟨hpre, hc, hw'⟩ := call_pre hz hh hK hS hu htab'
-  refine WP.seq (Proof.Sha3.AArch64.callVD hx.1 hpre hc hw' (D := 32) (by omega) (by decide)
+  refine WP.seq (Proof.Sha3.AArch64.callVD hx.1 hpre hc hw' (D := 48) (by omega) (by decide)
     (fun s' hrd hwr hsp hfr hpres hv hpost => ?_))
   have hvx0 : (u.callEntry.withRegions [] (callW p S)).gpr .x0 = S := by
     rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hu.x0]

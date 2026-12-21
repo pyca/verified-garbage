@@ -103,8 +103,23 @@ theorem plain_fill2 {fr : Frames} {lf : Bool} {a b e : Prog isa} (ha : plain a f
 
 /-! ## What the cleanup needs of the code with the records -/
 
+/-- An indirect call of what a call accepts, but for a block with data in a frame of its own. -/
+theorem plain_icall_call {fr : Impl.Frame.AArch64.Frames} {lf : Bool} {i : Instr} {n : String} {b nx : Prog isa} (hl : isLeaf b = false)
+    (hi : plainT i = true) (hb : plain (.call n b) fr lf = true) (hx : plain nx fr lf = true) :
+    plain (.icall i n b nx) fr lf = true := by
+  unfold plain at hb ⊢
+  split at hb <;> rename_i e <;> cases e
+  · simp only [Bool.and_eq_true] at hb ⊢
+    exact ⟨⟨hi, hb⟩, hx⟩
+  · cases hl
+  · split <;> rename_i e <;> cases e
+    · rename_i h _; exact absurd rfl (h _)
+    · simp only [Bool.and_eq_true]
+      exact ⟨⟨hi, hb⟩, hx⟩
+
 /-- `plain_fillCalls` for holes that are indirect calls too. -/
-theorem plain_fillCallsI {fr : Impl.Frame.AArch64.Frames} {lf : Bool} {n : String} {b e : Prog isa} (hb : plain b fr lf = true)
+theorem plain_fillCallsI {fr : Impl.Frame.AArch64.Frames} {lf : Bool} {n : String} {b e : Prog isa} (hl : isLeaf b = false)
+    (hb : plain (.call n b) fr lf = true)
     (he : plain e fr lf = true) : plain (Code.fillCallsI n b e) fr lf = true := by
   fun_induction plain e fr lf with
   | case1 => exact he
@@ -116,7 +131,7 @@ theorem plain_fillCallsI {fr : Impl.Frame.AArch64.Frames} {lf : Bool} {n : Strin
     rw [Bool.and_eq_true, Bool.and_eq_true] at he
     unfold Code.fillCallsI
     split
-    · exact plain_icall_of (by rw [he.1.1, hb, ih₂ hb he.2]; rfl)
+    · exact plain_icall_call hl he.1.1 hb (ih₂ hb he.2)
     · exact plain_icall_of (by rw [he.1.1, he.1.2, ih₂ hb he.2]; rfl)
   | case2 _ _ _ _ ih₁ ih₂ =>
     rw [Bool.and_eq_true] at he
@@ -134,7 +149,7 @@ theorem plain_fillCallsI {fr : Impl.Frame.AArch64.Frames} {lf : Bool} {n : Strin
   | case7 _ _ _ _ _ _ ih =>
     unfold Code.fillCallsI
     split
-    · exact plain_call_of hb
+    · exact hb
     · exact plain_call_of (ih hb he)
   | case10 => cases he
 

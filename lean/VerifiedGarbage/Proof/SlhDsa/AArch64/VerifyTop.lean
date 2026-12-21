@@ -38,7 +38,7 @@ open VG.Proof.SlhDsa.AArch64.Sign (mPrime)
 
 /-- `verifyContract`'s precondition, a fact at a time. -/
 structure VG (p : Params) (s : State) : Prop where
-  sp : 48 ≤ s.sp.toNat
+  sp : 64 ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .x0, p.pkLen⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
     ⟨s.gpr .x5, (s.gpr .x6).toNat⟩]
   wr : s.wr = [⟨s.gpr .x7, scratchLen⟩]
@@ -46,11 +46,11 @@ structure VG (p : Params) (s : State) : Prop where
   msg_scr : Region.Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩ ⟨s.gpr .x7, scratchLen⟩
   ctx_scr : Region.Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩ ⟨s.gpr .x7, scratchLen⟩
   sig_scr : Region.Disjoint ⟨s.gpr .x5, (s.gpr .x6).toNat⟩ ⟨s.gpr .x7, scratchLen⟩
-  stk_pk : (below s.sp 48).Disjoint ⟨s.gpr .x0, p.pkLen⟩
-  stk_msg : (below s.sp 48).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
-  stk_ctx : (below s.sp 48).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
-  stk_sig : (below s.sp 48).Disjoint ⟨s.gpr .x5, (s.gpr .x6).toNat⟩
-  stk_scr : (below s.sp 48).Disjoint ⟨s.gpr .x7, scratchLen⟩
+  stk_pk : (below s.sp 64).Disjoint ⟨s.gpr .x0, p.pkLen⟩
+  stk_msg : (below s.sp 64).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
+  stk_ctx : (below s.sp 64).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
+  stk_sig : (below s.sp 64).Disjoint ⟨s.gpr .x5, (s.gpr .x6).toNat⟩
+  stk_scr : (below s.sp 64).Disjoint ⟨s.gpr .x7, scratchLen⟩
   f_pk : (s.gpr .x0).toNat + p.pkLen ≤ 2 ^ 64
   f_msg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64
   f_ctx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64

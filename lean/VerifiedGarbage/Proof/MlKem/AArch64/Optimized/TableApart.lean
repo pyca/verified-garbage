@@ -199,7 +199,7 @@ open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
 def pairWrites (p f g w sp : Addr) : List Region :=
- [savedR p,pairR p,rateR (p+400),rateR (p+528),X2.callR (p+1536),⟨f,1024⟩,⟨g,1024⟩,⟨w,1024⟩,⟨sp - 32, 32⟩]
+ [savedR p,pairR p,rateR (p+400),rateR (p+528),X2.callR (p+1536),⟨f,1024⟩,⟨g,1024⟩,⟨w,1024⟩,⟨sp - 48, 48⟩]
 def sampled (m : Mem) (a : Addr) (n : Nat) (tr : Bool) : Poly :=
  let f := samplePolyCBD 2 (prf 2 (bytesAt m a 32) (BitVec.ofNat 8 n))
  if tr then ntt f else f
@@ -222,10 +222,10 @@ structure TailSetup (s : State) (p f g w : Addr) : Prop where
   gw : (Region.mk g 1024).Disjoint ⟨w,1024⟩
   savedFar : ∀r∈[Region.mk f 1024,⟨g,1024⟩,⟨w,1024⟩], (savedR p).Disjoint r
   /-- The permutation's frame, below the stack pointer, apart from the pair's buffers. -/
-  sp32 : 32 ≤ s.sp.toNat
-  stkP : (pairR p).Disjoint ⟨s.sp - 32, 32⟩
-  stkC : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩
-  stkS : (savedR p).Disjoint ⟨s.sp - 32, 32⟩
+  sp48 : 48 ≤ s.sp.toNat
+  stkP : (pairR p).Disjoint ⟨s.sp - 48, 48⟩
+  stkC : (X2.callR (p+1536)).Disjoint ⟨s.sp - 48, 48⟩
+  stkS : (savedR p).Disjoint ⟨s.sp - 48, 48⟩
 
 end VG.Proof.MlKem.AArch64.Noise
 
@@ -377,7 +377,7 @@ variable {P : KemLay} {L : Layout}
 
 theorem readonly_enc {s₀ s : State} (hp : Pre P L s₀) (h : KB P L s₀ s)
     {kE eo kC co : Nat} (ha : EncArgs P L kE eo kC co)
-    {r : Region} (td : ∀q∈s.wr,r.Disjoint q) (ts : r.Disjoint (below s.sp 48)) :
+    {r : Region} (td : ∀q∈s.wr,r.Disjoint q) (ts : r.Disjoint (below s.sp 64)) :
     ∀q∈encW P L s₀ kC co,r.Disjoint q := by
   have hw := hp.wf
   intro q hq

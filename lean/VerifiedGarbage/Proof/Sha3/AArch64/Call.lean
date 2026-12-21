@@ -73,33 +73,34 @@ theorem callFVle {name : String} {c : Prog isa} {k : Contract isa}
     WP isa (.call name c) s Q :=
   callVD hv hpre hc hw hd hD hQ
 
-/-- Inside a frame of 16 bytes, 32 of the 48 bytes below the stack pointer
+/-- Inside a frame of 16 bytes, 48 of the 64 bytes below the stack pointer
 are left for the permutation's. -/
-theorem sp_inner {sp : Addr} (h : 48 ≤ sp.toNat) : 32 ≤ (sp - 16).toNat := by
+theorem sp_inner {sp : Addr} (h : 64 ≤ sp.toNat) : 48 ≤ (sp - 16).toNat := by
   rw [BitVec.toNat_sub]
-  show 32 ≤ (2 ^ 64 - 16 + sp.toNat) % 2 ^ 64
+  show 48 ≤ (2 ^ 64 - 16 + sp.toNat) % 2 ^ 64
   omega
 
 /-- Calling `vg_keccak_f1600` on the state at `x0`, with scratch space at
 `x1`: the callee-saved registers other than `x30` are kept, and memory
-changes only in the state, the scratch space and the 32 bytes below the
-stack pointer, the callee's frame. -/
+changes only in the state, the scratch space and the 48 bytes below the
+stack pointer, the callee's frames. -/
 theorem call_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 = st) (h1 : s.gpr .x1 = scr)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 48 ≤ s.sp.toNat)
+    (k₁ : Region.Disjoint ⟨st, 200⟩ ⟨s.sp - 48, 48⟩) (k₂ : Region.Disjoint ⟨scr, 512⟩ ⟨s.sp - 48, 48⟩)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 48, 48⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (.call v.callee.name v.callee.code) s Q := by
   have c0 : s.callEntry.gpr .x0 = st := (State.callEntry_gpr _ (by decide)).trans h0
   have c1 : s.callEntry.gpr .x1 = scr := (State.callEntry_gpr _ (by decide)).trans h1
   refine callVD (k := Proof.Sha3.permuteAArch64) v.ok
-    (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw (D := 32) (by have := v.depth; omega) (by decide) ?_
+    (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw (D := 48) (by have := v.depth; omega) (by decide) ?_
   · simp only [Proof.Sha3.permuteAArch64, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, State.withRegions_sp, State.callEntry_sp, c0, c1]
-    exact ⟨trivial, trivial, d₁, hsp⟩
+    exact ⟨trivial, trivial, d₁, hsp, k₁, k₂⟩
   · intro a n h
     obtain ⟨r, hr, hc⟩ := hw a n (by simpa using h)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
@@ -110,19 +111,21 @@ theorem call_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 = 
 /-- `permuteAt`: calling `vg_keccak_f1600` on the state at `x19`, with
 scratch space at `x20`. -/
 theorem permuteAt_ok (v : Permutation) {s : State} {st scr : Addr} (h19 : s.gpr .x19 = st) (h20 : s.gpr .x20 = scr)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 48 ≤ s.sp.toNat)
+    (k₁ : Region.Disjoint ⟨st, 200⟩ ⟨s.sp - 48, 48⟩) (k₂ : Region.Disjoint ⟨scr, 512⟩ ⟨s.sp - 48, 48⟩)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 48, 48⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (Impl.Sha3.AArch64.Stream.permuteAtWith v.callee) s Q := by
   unfold Impl.Sha3.AArch64.Stream.permuteAtWith
   refine WP.seq (wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_nil ?_)
   have m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
   refine call_ok v (st := st) (scr := scr) (by rw [u₂.other _ (by decide), u₁.gpr, h19])
-    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) d₁ (by rw [u₂.sp, u₁.sp]; exact hsp) (by rw [u₂.wr, u₁.wr]; exact hw)
+    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) d₁ (by rw [u₂.sp, u₁.sp]; exact hsp)
+    (by rw [u₂.sp, u₁.sp]; exact k₁) (by rw [u₂.sp, u₁.sp]; exact k₂) (by rw [u₂.wr, u₁.wr]; exact hw)
     fun s' rd' wr' sp' cs' vc' f' e' => ?_
   refine hQ s' (by rw [rd', u₂.rd, u₁.rd]) (by rw [wr', u₂.wr, u₁.wr]) (by rw [sp', u₂.sp, u₁.sp])
     (fun r hr h30 => ?_) (fun r hr => by rw [vc' r hr, u₂.vec, u₁.vec]) (by rw [← m₂, show s.sp = s₂.sp by rw [u₂.sp, u₁.sp]]; exact f') (by rw [e', m₂])

@@ -353,7 +353,7 @@ theorem tree_post {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀
 /-- Tree `tt`. -/
 theorem tree_ok (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 3)
     {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)
     (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt : Nat} (htt : tt < p.k) {t : State}
     (hI : TL p S SG pk a16 sk ix t₀ tt t) :
@@ -400,7 +400,7 @@ abbrev TI (p : Params) (S SG : Addr) (pk a16 sk : List Byte) (ix : Nat → Nat) 
 /-- A pass of the loop of trees. -/
 theorem tree_step (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 3)
     {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)
     (hix : ∀ i < p.k, ix i < 2 ^ p.a) :
     ∀ m t, TI p S SG pk a16 sk ix t₀ m t →
@@ -423,7 +423,7 @@ theorem tree_step (T : Thash4Impl p.family p.n) (name ln : String)
 /-- The loop of the `k` trees. -/
 theorem trees_ok (T : Thash4Impl p.family p.n) (name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name T.code).aarch64Depth ≤ 3)
     {S SG : Addr} {pk a16 sk : List Byte} {ix : Nat → Nat} {t₀ : State} (M : MC p S SG t₀)
     (hix : ∀ i < p.k, ix i < 2 ^ p.a) (hI : TL p S SG pk a16 sk ix t₀ 0 t₀) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Fors.treeBody ⟨p.n, p.len⟩ p.a p.k name ln T.code) (.nonzero .x .x9)) t₀

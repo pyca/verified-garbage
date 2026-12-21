@@ -14,7 +14,7 @@ Each entry puts the addresses of the variant's hashes in its frame and
 calls code shared by all implementations (`shared`): for SHAKE, `thash4`
 and the sponge's functions; for SHA2, `thash4`, the compression function
 and SHA-256's streaming functions. Every function that calls another saves
-its frame record, but for the permutations of Keccak (`keccak`). Key
+its frame record. Key
 generation and signing call their code through a function that does only that,
 so that their tree code and deterministic signing's find the addresses at the
 same offsets. The cleanup clears every volatile
@@ -65,14 +65,9 @@ def targets (f : Shake.Fns) : List String :=
   [f.t4name, "vg_keccak_absorb_scratch" ++ f.keccak.suffix, "vg_keccak_pad_scratch" ++ f.keccak.suffix,
     "vg_keccak_squeeze_scratch" ++ f.keccak.suffix]
 
-/-- Keccak's functions that call another: code whose functions save no frame
-records calls them too, so they save none. -/
-def keccak : List String :=
-  ["vg_keccak_f1600", "vg_keccak_absorb_blocks", "vg_keccak_f1600_x2", "vg_keccak_f1600_x3"]
-
 /-- `c`, with its frame record and those of the functions it calls. -/
 def recorded (c : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 3 c keccak (lf := true))
+  Impl.Frame.AArch64.framed (Impl.Frame.AArch64.recordCalls 3 c (lf := true))
 
 /-- Key generation and hedged signing call the tree code at the same
 depth as deterministic signing, whose argument adapter calls signing's.
@@ -86,18 +81,18 @@ def shared (W rb : Nat) (L : List String) (name : String) (c : Prog isa) : Prog 
   Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubAllC W rb Clear.all (entryS L [] name (viaSAt L 0 c))
 
 def keyGenShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  shared 144 0 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_entry"
+  shared 160 0 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_entry"
     (atDepth (some s!"vg_slhdsa_shake_{set}_keygen_body") (recorded (Shake.keyGen p f)))
 
 def signShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  shared 176 32 (targets f) s!"vg_slhdsa_shake_{set}_sign_entry"
+  shared 192 32 (targets f) s!"vg_slhdsa_shake_{set}_sign_entry"
     (atDepth (some s!"vg_slhdsa_shake_{set}_sign_body") (recorded (Shake.sign p f)))
 
 def verifyShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) (set : String) : Prog isa :=
-  shared 176 32 (f.t1name :: targets f) s!"vg_slhdsa_shake_{set}_verify_body" (recorded (Verify.verify p f g))
+  shared 192 32 (f.t1name :: targets f) s!"vg_slhdsa_shake_{set}_verify_body" (recorded (Verify.verify p f g))
 
 def detShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  shared 176 32 (targets f) s!"vg_slhdsa_shake_{set}_det_body"
+  shared 192 32 (targets f) s!"vg_slhdsa_shake_{set}_det_body"
     (signDetBody p s!"vg_slhdsa_shake_{set}_sign_body" (recorded (Shake.sign p f)))
 
 /-! ## Shared SHA2 callers
@@ -111,18 +106,18 @@ addresses in the entry frame. -/
 def targetsSha2 (f : Sha2.Fns) (cname : String) : List String := [f.t4name, cname, f.hs.updN, f.hs.finN]
 
 def keyGenSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
-  shared 144 0 [f.t4name, cname] s!"vg_slhdsa_sha2_{set}_keygen_entry"
+  shared 160 0 [f.t4name, cname] s!"vg_slhdsa_sha2_{set}_keygen_entry"
     (atDepth (some s!"vg_slhdsa_sha2_{set}_keygen_body") (recorded (Shake.keyGen p f.toFns)))
 
 def signSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
-  shared 176 32 (targetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_sign_entry"
+  shared 192 32 (targetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_sign_entry"
     (atDepth (some s!"vg_slhdsa_sha2_{set}_sign_body") (recorded (Sha2.sign p f)))
 
 def verifySha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Verify.VFns) (cname set : String) : Prog isa :=
-  shared 176 32 (f.t1name :: targetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_verify_body" (recorded (Sha2.verify p f g))
+  shared 192 32 (f.t1name :: targetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_verify_body" (recorded (Sha2.verify p f g))
 
 def detSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
-  shared 176 32 (targetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_det_body"
+  shared 192 32 (targetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_det_body"
     (signDetBody p s!"vg_slhdsa_sha2_{set}_sign_body" (recorded (Sha2.sign p f)))
 
 end VG.Impl.SlhDsa.AArch64.Fn

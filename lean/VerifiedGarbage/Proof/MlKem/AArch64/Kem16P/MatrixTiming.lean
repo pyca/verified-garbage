@@ -60,14 +60,14 @@ the restore as there.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Paired (LastInput seedBytes fullWrites exec_post seq_parts
   fullSampleCode_relCT restore_ct reject_relCT ct_eraseOff_eq)
 
 /-- The singleton's start, three main squeezes and constants. -/
-def lastPrep (sha3 : Bool) (sb ss a k bo N₀ : Nat) : Prog isa :=
+def lastPrep (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k bo N₀ : Nat) : Prog isa :=
   .seq (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k ++ Impl.MlKem.AArch64.ptrTo .x21 .x27 bo))
     (.seq (Impl.MlKem.AArch64.Kem16P.stepB sha3 Impl.MlKem.AArch64.KEM.RB N₀) (.seq (Impl.MlKem.AArch64.Kem16P.stepB sha3 Impl.MlKem.AArch64.KEM.RB (N₀ + 1))
       (Impl.MlKem.AArch64.Kem16P.stepB sha3 Impl.MlKem.AArch64.KEM.RB (N₀ + 2)))))
@@ -87,11 +87,16 @@ theorem lastPrep_ct {sb ss a k bo N₀ : Nat} (hss : ss < 4096) (hbo : 4096 ≤ 
   cases sha3
   · -- The call of the paired Keccak by its summary (`X2Sums.erased`).
     obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
-        (Code.eraseOff (lastPrep false 0 0 0 1 4096 0)) hc).isSome = true := by
+        (Code.eraseOff (lastPrep .general 0 0 0 1 4096 0)) hc).isSome = true := by
       taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erased]
-    exact Paired.vct_eraseOff_eq [.x27] (lastPrep_erase (sha3 := false) hss hbo) h
-  · apply ct_eraseOff_eq [.x27] (d := Code.eraseOff (lastPrep true 0 0 0 1 4096 0)) (lastPrep_erase (sha3 := true) hss hbo)
+    exact Paired.vct_eraseOff_eq [.x27] (lastPrep_erase (sha3 := .general) hss hbo) h
+  · apply ct_eraseOff_eq [.x27] (d := Code.eraseOff (lastPrep .simd 0 0 0 1 4096 0)) (lastPrep_erase (sha3 := .simd) hss hbo)
     taint_decide
+  · -- The call of the paired Keccak by its summary (`X2Sums.erasedGo`).
+    obtain ⟨hc, h⟩ : ∃ hc, (VectorTaint.taint.check (VectorTaint.ofRegs [.x27])
+        (Code.eraseOff (lastPrep .generalGo 0 0 0 1 4096 0)) hc).isSome = true := by
+      taint_decide_sum [VG.Proof.Sha3.AArch64.Neon.X2Sums.erasedGo]
+    exact Paired.vct_eraseOff_eq [.x27] (lastPrep_erase (sha3 := .generalGo) hss hbo) h
 
 /-- After `lastPrep`: what the rejection needs. -/
 structure LastPreparedP (w16 : Bool) (B : Nat → Byte) (p out table : Addr) (s t : State) : Prop where
@@ -212,7 +217,7 @@ theorem LastStartPostP.seed {w16 : Bool} {s t : State} {p seed out table R B₀ 
     {B : Nat → Byte} (h : LastStartPostP w16 B p out table R B₀ N₀ s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
     (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hb : (Region.mk seed 32).Disjoint (bufR B₀))
-    (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
     seedBytes t.mem seed a k = seedBytes s.mem seed a k := by
   unfold seedBytes
   rw [bytesAt_frame h.frame (by
@@ -312,7 +317,7 @@ run's invariant after `G` (`PRel`), the pairs computing PRF outputs
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -337,7 +342,7 @@ theorem layB_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3
     sdisj hp (by lom) (by lom) (by lom), by rw [bR]; exact cov_s hp h (by lom),
     by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
     by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
-    by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp48,
+    by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp64,
     scr_stk hp h (by lom), scr_stk hp h (by lom), by rw [bR]; exact scr_stk hp h (by lom)⟩
 
 /-- The singleton's buffers, apart from the rest of its memory. -/
