@@ -247,7 +247,7 @@ theorem fadd_eq (g : Fn) (b c d e : Word) : fadd g b c d e = e + fval g b c d :=
 
 /-- The registers of a round are all different. -/
 theorem round_nodup (t : Nat) :
-    [var t 0, var t 1, var t 2, var t 3, var t 4, T1, .rdi, .rsi, .rdx, .rcx, .rsp].Nodup := by
+    [var t 0, var t 1, var t 2, var t 3, var t 4, T1, .rdi, .rsi, .rdx, .rcx, .rsp, .rbp].Nodup := by
   simp only [var, Impl.Sha1.X86_64.work, T1]
   obtain h5 := Nat.mod_lt t (show 5 > 0 by omega_arith)
   generalize t % 5 = c at *
@@ -307,7 +307,7 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (wk : Word)
     List.getElem_cons_succ] <;>
   refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, trivial⟩ <;>
   simp only [pubRegs, List.mem_cons, List.not_mem_nil, or_false] at hr <;>
-  rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [hd']
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [hd']
 
 /-- `roundV` is a round of the specification, given `Wₜ + Kₜ`. -/
 theorem roundV_eq (M : Block) (v : HashValue) {t : Nat} :
@@ -737,7 +737,7 @@ theorem updateH_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue) 
       s'.gpr .rsi = s.gpr .rsi + 64 ∧ s'.gpr .rdx = s.gpr .rdx - 1 ∧
       s'.zf = some (s.gpr .rdx - 1 == 0) ∧
       s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .rcx = s.gpr .rcx ∧ s'.gpr .rsp = s.gpr .rsp ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm := by
+      s'.gpr .rbp = s.gpr .rbp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.xmm = s.xmm := by
   obtain hin : ∀ k : Nat, k < 5 →
       InRegions (s.rd ++ s.wr) (st s₀ + BitVec.ofInt 64 ((4 * k : Nat) : Int)) 4 := by
     rw [hrd, hwr]; exact fun k hk => hp.in_state hk
@@ -842,7 +842,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
   refine WP.mono (updateH_ok hp _ (stateAt s.mem (st s₀)) hv₆ hrdi₆
     (by rw [hs₆.rd, hrd₅, hL.rd]) (by rw [hs₆.wr, hwr₅, hL.wr]) fun k hk => ?_) fun s₇ h₇ => ?_
   · rw [stw hs₆.frame k hk, stw hf₅ k hk, stateAt_get _ _ hk]
-  obtain ⟨hm₇, hrsi₇, hrdx₇, hzf₇, hrdi₇, hrcx₇, hrsp₇, hrd₇, hwr₇, hx₇⟩ := h₇
+  obtain ⟨hm₇, hrsi₇, hrdx₇, hzf₇, hrdi₇, hrcx₇, hrsp₇, hrbp₇, hrd₇, hwr₇, hx₇⟩ := h₇
   obtain hrdx : s₆.gpr .rdx - 1 = BitVec.ofNat 64 (nb s₀ - (i + 1)) := by
     rw [pub₆ .rdx (by decide), hL.rdx, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl,
       Offset.ofNat_sub_ofNat (by omega_arith), Nat.sub_sub]
@@ -854,7 +854,8 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     exact (frame_writeState (Frame.refl _ _) _).sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
   obtain hcommon : Common' s₀ (i + 1) s₇ := by
     refine ⟨⟨by rw [hrdi₇, hrdi₆], by rw [hrcx₇, pub₆ .rcx (by decide), hL.rcx],
-      by rw [hrsp₇, pub₆ .rsp (by decide), hL.rsp], by rw [hrd₇, hs₆.rd, hrd₅, hL.rd],
+      by rw [hrsp₇, pub₆ .rsp (by decide), hL.rsp],
+      by rw [hrbp₇, pub₆ .rbp (by decide), hL.rbp], by rw [hrd₇, hs₆.rd, hrd₅, hL.rd],
       by rw [hwr₇, hs₆.wr, hwr₅, hL.wr], hframe, ?_, ?_⟩, ?_⟩
     · rw [hm₇, stateAt_writeState, compressBlocks_succ, ← hL.state]
       rfl
@@ -925,7 +926,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ 
     rw [hc.rcx, hc.rd, hc.wr]
     exact ⟨scrR s₀, by simp [hp.wr], Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
   obtain hm := (Spill.restoreState_mem s₀.gpr s saved).1
-  obtain hg := Spill.restoreState_calleeSaved (l := saved) (by decide) hc.rsp
+  obtain hg := Spill.restoreState_calleeSaved_fp (l := saved) (by decide) hc.rsp hc.rbp
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.exec, Option.some.injEq,
     exists_eq_left']
@@ -936,7 +937,8 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨hg, hrd, hwr, hm, hzf, hc⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common' s₀ (nb s₀)) ?_ fun s₂ hc => restore_ok hp hc.toCommon)
   obtain hc₀ : Common' s₀ 0 s₁ := by
-    refine ⟨⟨by rw [hg _ (by decide)], by rw [hg _ (by decide)], by rw [hg _ (by decide)], hrd, hwr, ?_, ?_,
+    refine ⟨⟨by rw [hg _ (by decide)], by rw [hg _ (by decide)], by rw [hg _ (by decide)],
+      by rw [hg _ (by decide)], hrd, hwr, ?_, ?_,
       by rw [hm]; exact saveMem_saved⟩, hc⟩
     · rw [hm]; exact saveMem_frame.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
     · rw [hm]

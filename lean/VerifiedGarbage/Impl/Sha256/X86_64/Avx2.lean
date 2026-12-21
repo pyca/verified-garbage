@@ -29,9 +29,11 @@ registers, and the rounds in general-purpose registers.
   an immediate, since the model has no constant pool.
 * If only one block is left, it is loaded into both lanes and only the
   first block's rounds run.
-* `rbx, rbp, r12–r15` are saved in `scratch[512..560)` and restored on exit;
-  `vzeroupper` before returning avoids the penalty of dirty upper halves in
-  the caller's SSE code.
+* `rbx, r12–r15` are saved in `scratch[512..520)` and `scratch[528..560)`,
+  and restored on exit; `rbp`, the frame pointer, is never written. The count
+  of blocks left is in `scratch[520..528)`, so that a working variable has
+  `rdx`. `vzeroupper` before returning avoids the penalty of dirty upper
+  halves in the caller's SSE code.
 * `rdi, rsi, rdx, rcx` (the pointers and the block count) are public; no
   address and no branch depends on anything else.
 -/
@@ -48,7 +50,7 @@ def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
 /-! ## Rounds -/
 
 /-- The registers holding the working variables. -/
-def work : List Reg := [.rax, .rbx, .rbp, .r8, .r9, .r10, .r11, .r12]
+def work : List Reg := [.rax, .rbx, .rdx, .r8, .r9, .r10, .r11, .r12]
 
 /-- The register holding working variable `k` (`a = 0, …, h = 7`) at the start of round `t`. -/
 def var (t k : Nat) : Reg := work.getD ((k + 8 - t % 8) % 8) .rax
@@ -185,7 +187,10 @@ def maskDC : BitVec 128 := 0x0b0a090803020100ffffffffffffffff#128
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 512), (.rbp, 520), (.r12, 528), (.r13, 536), (.r14, 544), (.r15, 552)]
+  [(.rbx, 512), (.r12, 528), (.r13, 536), (.r14, 544), (.r15, 552)]
+
+/-- Where the number of blocks left is kept. -/
+def left : MemOp := at_ .rcx 520
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rcx d))
@@ -199,25 +204,31 @@ def addState : List Instr :=
   (List.range 8).map (fun k => .alu32 .add (var 0 k) (.mem (at_ .rdi (4 * k)))) ++
   (List.range 8).map (fun k => .store32 (at_ .rdi (4 * k)) (var 0 k))
 
+/-- Advance `a` bytes and take `b` blocks off the count (setting ZF when it hits
+0), through `T`. -/
+def advance (a b : BitVec 32) : List Instr :=
+  [.alu .add .rsi (.imm a), .mov T (.mem left), .alu .sub T (.imm b), .store left T]
+
 /-- One iteration: two blocks, or the last one. The second block is at
-`rsi + 64` if there is one (`rdx ≥ 2`), and otherwise the first is loaded
+`rsi + 64` if there is one (the count is at
+least 2), and otherwise the first is loaded
 twice; `r15` points at it while the words are loaded. -/
 def body : Prog isa :=
-  .seq (.block [.mov T (.reg .rsi), .alu .cmp .rdx (.imm 1)])
+  .seq (.block [.mov T (.reg .rsi), .mov .rdx (.mem left), .alu .cmp .rdx (.imm 1)])
   (.seq (.ite .e (.block []) (.block [.alu .add T (.imm 64)]))
   (.seq (.block (load 0 ++ load 1 ++ load 2 ++ load 3 ++ loadState ++ initCarry))
   (.seq (groups 16)
   (.seq (.block addState)
-  (.seq (.block [.alu .cmp .rdx (.imm 1)])
+  (.seq (.block [.mov T (.mem left), .alu .cmp T (.imm 1)])
   (.ite .e
-    (.block [.alu .add .rsi (.imm 64), .alu .sub .rdx (.imm 1)])
+    (.block (advance 64 1))
     (.seq (.block initCarry)
     (.seq (rounds2 64)
-      (.block (addState ++ ([.alu .add .rsi (.imm 128), .alu .sub .rdx (.imm 2)] : List Instr)))))))))))
+      (.block (addState ++ advance 128 2))))))))))
 
 def compress : Prog isa :=
   .seq (.block (save ++ const mBswap bswapMask ++ const mBA maskBA ++ const mDC maskDC ++
-      ([.alu .test .rdx (.reg .rdx)] : List Instr)))
+      ([.store left .rdx, .alu .test .rdx (.reg .rdx)] : List Instr)))
     (.seq (.ite .e (.block []) (.loop body .ne)) (.block (restore ++ ([.vop .vzeroupper] : List Instr))))
 
 end VG.Impl.Sha256.X86_64.Avx2

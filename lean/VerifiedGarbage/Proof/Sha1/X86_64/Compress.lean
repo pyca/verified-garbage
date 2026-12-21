@@ -43,8 +43,8 @@ def Vars (t : Nat) (s : State) (v : HashValue) : Prop :=
   s.gpr (var t 2) = v[2].setWidth 64 ∧ s.gpr (var t 3) = v[3].setWidth 64 ∧
   s.gpr (var t 4) = v[4].setWidth 64
 
-/-- The registers that hold pointers and the count, and `rsp`: never written by the rounds. -/
-def pubRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .rsp]
+/-- The registers that hold pointers and the count, `rsp` and `rbp`: never written by the rounds. -/
+def pubRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .rsp, .rbp]
 
 /-- The working variables move one register along each round. -/
 theorem var_succ (t k : Nat) (hk : k < 4) : var (t + 1) (k + 1) = var t k := by
@@ -72,7 +72,7 @@ theorem work_ne {r : Reg} (h : r ∈ work) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 
 
 theorem pubRegs_ne {r : Reg} (h : r ∈ pubRegs) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 := by
   simp only [pubRegs, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-! ## One round -/
 
@@ -596,6 +596,7 @@ structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
   rdi : s.gpr .rdi = st s₀
   rcx : s.gpr .rcx = scr s₀
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   frame : Frame [stR s₀, scrR s₀] s₀.mem s.mem
@@ -611,23 +612,23 @@ structure LInv (s₀ : State) (i : Nat) (s : State) : Prop extends Common s₀ i
 
 theorem load_eq : load = [
     .mov32 .rax (.mem (at_ .rdi (4 * 0))), .mov32 .rbx (.mem (at_ .rdi (4 * 1))),
-    .mov32 .rbp (.mem (at_ .rdi (4 * 2))), .mov32 .r8 (.mem (at_ .rdi (4 * 3))),
+    .mov32 .r10 (.mem (at_ .rdi (4 * 2))), .mov32 .r8 (.mem (at_ .rdi (4 * 3))),
     .mov32 .r9 (.mem (at_ .rdi (4 * 4)))] := by
   decide
 
 theorem update_eq : update ++ advance = [
     .alu32 .add .rax (.mem (at_ .rdi (4 * 0))), .alu32 .add .rbx (.mem (at_ .rdi (4 * 1))),
-    .alu32 .add .rbp (.mem (at_ .rdi (4 * 2))), .alu32 .add .r8 (.mem (at_ .rdi (4 * 3))),
+    .alu32 .add .r10 (.mem (at_ .rdi (4 * 2))), .alu32 .add .r8 (.mem (at_ .rdi (4 * 3))),
     .alu32 .add .r9 (.mem (at_ .rdi (4 * 4))),
     .store32 (at_ .rdi (4 * 0)) .rax, .store32 (at_ .rdi (4 * 1)) .rbx,
-    .store32 (at_ .rdi (4 * 2)) .rbp, .store32 (at_ .rdi (4 * 3)) .r8,
+    .store32 (at_ .rdi (4 * 2)) .r10, .store32 (at_ .rdi (4 * 3)) .r8,
     .store32 (at_ .rdi (4 * 4)) .r9,
     .alu .add .rsi (.imm 64), .alu .sub .rdx (.imm 1)] := by
   decide
 
 theorem vars0 (s : State) (v : HashValue) : Vars 0 s v ↔
     s.gpr .rax = v[0].setWidth 64 ∧ s.gpr .rbx = v[1].setWidth 64 ∧
-    s.gpr .rbp = v[2].setWidth 64 ∧ s.gpr .r8 = v[3].setWidth 64 ∧
+    s.gpr .r10 = v[2].setWidth 64 ∧ s.gpr .r8 = v[3].setWidth 64 ∧
     s.gpr .r9 = v[4].setWidth 64 := Iff.rfl
 
 set_option simprocs false in
@@ -687,7 +688,7 @@ theorem update_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue) (
       s'.gpr .rsi = s.gpr .rsi + 64 ∧ s'.gpr .rdx = s.gpr .rdx - 1 ∧
       s'.zf = some (s.gpr .rdx - 1 == 0) ∧
       s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .rcx = s.gpr .rcx ∧ s'.gpr .rsp = s.gpr .rsp ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
+      s'.gpr .rbp = s.gpr .rbp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hin : ∀ k : Nat, k < 5 →
       InRegions (s.rd ++ s.wr) (st s₀ + BitVec.ofInt 64 ((4 * k : Nat) : Int)) 4 := by
     rw [hrd, hwr]; exact fun k hk => hp.in_state hk
@@ -765,7 +766,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     (by rw [hR.rd, hrd₁, hL.rd]) (by rw [hR.wr, hwr₁, hL.wr]) fun k hk => ?_) fun s₃ h₃ => ?_
   · rw [hR.frame.readW (contains_offset' (by bdd_omega) (by bdd_omega)) hst (by decide), hm₁,
       stateAt_get _ _ hk]
-  obtain ⟨hm₃, hrsi₃, hrdx₃, hzf₃, hrdi₃, hrcx₃, hrsp₃, hrd₃, hwr₃⟩ := h₃
+  obtain ⟨hm₃, hrsi₃, hrdx₃, hzf₃, hrdi₃, hrcx₃, hrsp₃, hrbp₃, hrd₃, hwr₃⟩ := h₃
   have pub₂ : ∀ r ∈ pubRegs, s₂.gpr r = s.gpr r := fun r hr => by
     rw [hR.pub r hr, hpub₁ r hr]
   have hrdx : s₂.gpr .rdx - 1 = BitVec.ofNat 64 (nb s₀ - (i + 1)) := by
@@ -780,7 +781,8 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
   have hcommon : ∀ j, j = i + 1 → Common s₀ j s₃ := by
     rintro j rfl
     refine ⟨by rw [hrdi₃, hrdi₂], by rw [hrcx₃, pub₂ .rcx (by decide), hL.rcx],
-      by rw [hrsp₃, pub₂ .rsp (by decide), hL.rsp], by rw [hrd₃, hR.rd, hrd₁, hL.rd],
+      by rw [hrsp₃, pub₂ .rsp (by decide), hL.rsp],
+      by rw [hrbp₃, pub₂ .rbp (by decide), hL.rbp], by rw [hrd₃, hR.rd, hrd₁, hL.rd],
       by rw [hwr₃, hR.wr, hwr₁, hL.wr], hframe, ?_, ?_⟩
     · rw [hm₃, stateAt_writeState, compressBlocks_succ, ← hL.state]
       rfl
@@ -837,7 +839,7 @@ theorem saveMem_frame {s₀ : State} : Frame [scrR s₀] s₀.mem (saveMem s₀)
 
 theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State} (hg : s₁.gpr = s₀.gpr)
     (hrd : s₁.rd = s₀.rd) (hwr : s₁.wr = s₀.wr) (hm : s₁.mem = saveMem s₀) : Common s₀ 0 s₁ := by
-  refine ⟨by rw [hg], by rw [hg], by rw [hg], hrd, hwr, ?_, ?_, by rw [hm]; exact saveMem_saved⟩
+  refine ⟨by rw [hg], by rw [hg], by rw [hg], by rw [hg], hrd, hwr, ?_, ?_, by rw [hm]; exact saveMem_saved⟩
   · rw [hm]; exact saveMem_frame.sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
   · rw [hm]
     apply stateAt_eq
@@ -857,7 +859,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ 
   · have := saved_bound p hp'
     rw [hc.rcx, hc.rd, hc.wr]
     exact ⟨scrR s₀, by simp [hp.wr], Offset.contains_base _ (by bdd_omega) (by bdd_omega)⟩
-  · exact ⟨⟨Spill.calleeSaved_ok h₁ h₂ (by decide) hc.rsp, by rw [hm]; exact hret⟩,
+  · exact ⟨⟨Spill.calleeSaved_fp h₁ h₂ (by decide) hc.rsp hc.rbp, by rw [hm]; exact hret⟩,
       by show stateAt _ _ = _; rw [hm]; exact hc.state⟩
 
 /-! ## The whole function -/

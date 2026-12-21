@@ -421,9 +421,9 @@ def Vars (t : Nat) (s : State) (v : HashValue) : Prop :=
   s.gpr (var t 6) = v[6].setWidth 64 ∧ s.gpr (var t 7) = v[7].setWidth 64 ∧
   s.gpr (carry t) = (v[1] ^^^ v[2]).setWidth 64
 
-/-- The registers that hold pointers and the count, and `rsp`: never written
+/-- The registers that hold pointers, `rsp` and `rbp`: never written
 by the rounds. -/
-def pubRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .rsp]
+def pubRegs : List Reg := [.rdi, .rsi, .rbp, .rcx, .rsp]
 
 theorem var_succ (t k : Nat) (hk : k < 7) : var (t + 1) (k + 1) = var t k := by
   simp only [var]; congr 1; omega
@@ -434,7 +434,7 @@ theorem var_succ_zero (t : Nat) : var (t + 1) 0 = var t 7 := by
 /-- The registers of a round are all different. -/
 theorem round_nodup (t : Nat) :
     [var t 0, var t 1, var t 2, var t 3, var t 4, var t 5, var t 6, var t 7, carry t, carry (t + 1), T,
-      .rdi, .rsi, .rdx, .rcx, .rsp].Nodup := by
+      .rdi, .rsi, .rbp, .rcx, .rsp].Nodup := by
   have e : carry (t + 1) = if t % 2 = 0 then .r14 else .r13 := by
     simp only [carry]; split <;> split <;> first | rfl | omega
   rw [e]

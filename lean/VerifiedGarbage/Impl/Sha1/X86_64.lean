@@ -13,7 +13,8 @@ public import VerifiedGarbage.TCB.X86_64.Isa
   rounds rename them: in round `t`, variable `k` is in `var t k`.
 * The message schedule is kept as a 16-word window `W[t mod 16]` in
   `scratch[0..64)`.
-* `rbx, rbp, r12–r15` are saved in `scratch[64..112)` and restored on exit.
+* `rbx, r12–r15` are saved in `scratch[64..112)` and restored on exit; `rbp`,
+  the frame pointer, is never written.
 * `rdi, rsi, rdx, rcx` (the pointers and the block count) are public; no
   address and no branch depends on anything else.
 -/
@@ -26,7 +27,7 @@ open VG.X86_64
 open VG.Spec.Sha1 (K)
 
 /-- The registers holding the working variables. -/
-def work : List Reg := [.rax, .rbx, .rbp, .r8, .r9]
+def work : List Reg := [.rax, .rbx, .r10, .r8, .r9]
 
 /-- The register holding working variable `k` (`a = 0, …, e = 4`) at the start of round `t`. -/
 def var (t k : Nat) : Reg := work.getD ((k + 5 - t % 5) % 5) .rax
@@ -99,7 +100,7 @@ def rounds : Nat → Prog isa
   | n + 1 => .seq (rounds n) (.block (schedule n ++ round n))
 
 /-- The callee-saved registers we use, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.rbx, 64), (.rbp, 72), (.r12, 80), (.r13, 88), (.r14, 96), (.r15, 104)]
+def saved : List (Reg × Nat) := [(.rbx, 64), (.r12, 80), (.r13, 88), (.r14, 96), (.r15, 104)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rcx d))

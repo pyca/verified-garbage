@@ -30,7 +30,8 @@ buffer, or the stack) and loads them back before returning. Given the list
   (`restoreState`, a `setReg` per pair);
 * `save_then`, `restore_then`: the same, followed by more code;
 * `calleeSaved_ok`: restoring every callee-saved register but `rsp` meets
-  the calling convention's obligation on them.
+  the calling convention's obligation on them; `calleeSaved_fp`: so does
+  restoring every one but `rsp` and `rbp`, for code that writes neither.
 
 Everything is proven once, by induction on `l`.
 -/
@@ -253,5 +254,26 @@ theorem restoreState_calleeSaved {l : List (Reg × Nat)} {g : Reg → BitVec 64}
     ∀ r ∈ calleeSaved, (restoreState s g l).gpr r = g r :=
   calleeSaved_ok (fun r hr => by simp only [restoreState_gpr, hr, ite_true])
     (fun r hr => by simp only [restoreState_gpr, hr, ite_false]) hl hsp
+
+/-- After restoring every callee-saved register but `rsp` and `rbp` (which the
+code kept), all of them have their values under `g`. -/
+theorem calleeSaved_fp {l : List (Reg × Nat)} {g : Reg → BitVec 64} {s s' : State}
+    (h₁ : ∀ r ∈ l.map Prod.fst, s'.gpr r = g r) (h₂ : ∀ r, r ∉ l.map Prod.fst → s'.gpr r = s.gpr r)
+    (hl : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbp → r ∈ l.map Prod.fst) (hsp : s.gpr .rsp = g .rsp)
+    (hbp : s.gpr .rbp = g .rbp) : ∀ r ∈ calleeSaved, s'.gpr r = g r := by
+  intro r hr
+  by_cases hm : r ∈ l.map Prod.fst
+  · exact h₁ r hm
+  · by_cases hsp' : r = .rsp
+    · subst hsp'; rw [h₂ _ hm, hsp]
+    · by_cases hbp' : r = .rbp
+      · subst hbp'; rw [h₂ _ hm, hbp]
+      · exact absurd (hl r hr hsp' hbp') hm
+
+theorem restoreState_calleeSaved_fp {l : List (Reg × Nat)} {g : Reg → BitVec 64} {s : State}
+    (hl : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbp → r ∈ l.map Prod.fst) (hsp : s.gpr .rsp = g .rsp)
+    (hbp : s.gpr .rbp = g .rbp) : ∀ r ∈ calleeSaved, (restoreState s g l).gpr r = g r :=
+  calleeSaved_fp (fun r hr => by simp only [restoreState_gpr, hr, ite_true])
+    (fun r hr => by simp only [restoreState_gpr, hr, ite_false]) hl hsp hbp
 
 end VG.X86_64.Spill
