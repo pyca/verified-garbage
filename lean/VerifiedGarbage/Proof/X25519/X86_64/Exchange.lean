@@ -111,17 +111,17 @@ theorem x25519IfmaC_inlineOk : Impl.X25519.X86_64.x25519IfmaC.InlineOkN 2 = true
 
 theorem x25519C_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519C :=
-  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+  VG.Taint.constantTime (A := taintP) { t := τX }
     (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519AdxC_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519AdxC :=
-  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+  VG.Taint.constantTime (A := taintP) { t := τX }
     (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519IfmaC_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519IfmaC :=
-  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+  VG.Taint.constantTime (A := taintP) { t := τX }
     (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 section

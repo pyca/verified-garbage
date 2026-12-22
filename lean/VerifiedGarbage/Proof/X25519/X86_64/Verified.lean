@@ -106,7 +106,7 @@ theorem x25519_ok [DivstepInv] (s : State) (hs : Proof.X25519.x25519X86_64.pre s
 
 theorem x25519_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519 :=
-  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+  VG.Taint.constantTime (A := taintP) { t := τX }
     (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519_verified [DivstepInv] :
