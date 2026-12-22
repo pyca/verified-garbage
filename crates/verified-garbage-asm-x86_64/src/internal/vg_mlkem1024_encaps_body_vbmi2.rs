@@ -136,13 +136,13 @@ jne 224f
 jmp 225f
 224:
 .base64 "McCIg4ADAAAxwEiJA0iJQwhIiUMQSIlDGEiJQyBIiUMoSIlDMEiJQzhIiUNASIlDSEiJQ1BIiUNYSIlDYEiJQ2hIiUNwSIlDeEiJg4AAAABIiYOIAAAASImDkAAAAEiJg5gAAABIiYOgAAAASImDqAAAAEiJg7AAAABIiYO4AAAASImDwAAAAEiJ30iDxwC+iAAAADHSSInZSIHBIAQAAEG4IAAAAEmJ2UmBwcgAAAA="
-call {vg_keccak_absorb_scratch}
+call {vg_keccak_absorb_scratch_avx512}
 .base64 "SInfSIPHAL6IAAAAuiAAAABIidlIgcGAAwAAQbgBAAAASYnZSYHByAAAAA=="
-call {vg_keccak_absorb_scratch}
+call {vg_keccak_absorb_scratch_avx512}
 .base64 "SInfSIPHAL6IAAAAuiEAAAC5HwAAAEmJ2EmBwMgAAAA="
-call {vg_keccak_pad_scratch}
+call {vg_keccak_pad_scratch_avx512}
 .base64 "SInfSIPHAL6IAAAAMdJIidlIgcEAYgAAQbiAAAAASYnZSYHByAAAAA=="
-call {vg_keccak_squeeze_scratch}
+call {vg_keccak_squeeze_scratch_avx512}
 .base64 "SInfSIHHAEIAAEiJ3kiBxiAEAABJidhJgcCAYgAAuggAAABBuQEfAAA="
 call {vg_mlkem_prf8_avx512}
 .base64 "SInfSIHHAGIAAEiJ3kiBxgAwAAA="
@@ -180,9 +180,6 @@ jne 226b
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
-        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mlkem_prf8_avx512 = sym crate::mlkem1024::vg_mlkem_prf8_avx512::vg_mlkem_prf8_avx512,
         vg_mlkem16_cbd2_avx512 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx512::vg_mlkem16_cbd2_avx512,
         vg_mlkem1024_kpke_encrypt_avx512 = sym crate::mlkem1024::vg_mlkem1024_kpke_encrypt_avx512::vg_mlkem1024_kpke_encrypt_avx512,

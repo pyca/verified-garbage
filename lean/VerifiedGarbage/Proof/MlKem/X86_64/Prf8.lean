@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Sha3.Arith
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.MlKem.X86_64.ArithOk
+import VerifiedGarbage.Proof.Variants.Keccak.X86_64.Avx512
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Frag
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
@@ -517,7 +518,7 @@ theorem prfsAvx512_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wb
   have h0 : 0 < n - (n - 8) := by omega_arith
   rw [prfsAvx512, ite_eq_right h4]
   generalize n - 8 = r at hr hm hm' h0 ⊢
-  refine WP.seq (WP.mono (prfsScalar_lead L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (prfsScalar_lead VG.Proof.Variants.Keccak.X86_64.Avx512.permutation L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
   have L₁ := L.post h₁.post.b hcs
   have e {p : Nat} : pa s₁ (sc p) = pa s (sc p) := h₁.post.pa rbx_cs
   refine WP.mono (Prf8.prf8At_ok (Prf8.At.of L₁ hc hr) hm' h0 hm) fun s' ⟨hP, out⟩ =>
@@ -548,26 +549,26 @@ theorem prfsAvx512_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl :
   unfold prfsAvx512
   split
   · exact prfsAvx2_tr hcs hN hc
-  · exact RelCT.seq (prfsScalar_trL hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1) <| Prf8.prf8At_tr (by omega_arith) (by omega_arith) (by omega_arith) fun x y h =>
+  · exact RelCT.seq (prfsScalar_trL VG.Proof.Variants.Keccak.X86_64.Avx512.permutation hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1) <| Prf8.prf8At_tr (by omega_arith) (by omega_arith) (by omega_arith) fun x y h =>
       ⟨.of h.1 hc (Nat.sub_le ..), .of h.2.1 hc (Nat.sub_le ..), h.eq (rdOk_in hsg), h.2.2.2⟩
 
 theorem prfsAvx512_ctl (N₀ n o wl : Nat) : ctlOk (prfsAvx512 N₀ n o wl) = true := by
   unfold prfsAvx512
   split
   · exact prfsAvx2_ctl _ _ _ _
-  · exact ctlOk_seq (prfsScalar_ctl _ _ _ _) <| ctlOk_seq rfl (ctlOk_call (ctlOk_of_noLoad (Code.noMx_of_bits rfl Prf8.checks)))
+  · exact ctlOk_seq (prfsScalar_ctl (.inr rfl) _ _ _ _) <| ctlOk_seq rfl (ctlOk_call (ctlOk_of_noLoad (Code.noMx_of_bits rfl Prf8.checks)))
 
 theorem prfsAvx512_sp (N₀ n o wl : Nat) : (prfsAvx512 N₀ n o wl).all (fun i => !isa.writesSp i) = true := by
   unfold prfsAvx512
   split
   · exact prfsAvx2_sp _ _ _ _
-  · exact all_seq (prfsScalar_sp _ _ _ _) <| all_seq (by kernel_rfl) (all_call Prf8.sp)
+  · exact all_seq (prfsScalar_sp (.inr rfl) _ _ _ _) <| all_seq (by kernel_rfl) (all_call Prf8.sp)
 
 theorem prfsAvx512_xd (N₀ n o wl : Nat) : (prfsAvx512 N₀ n o wl).x86_64Depth ≤ 16 := by
   unfold prfsAvx512
   split
   · exact prfsAvx2_xd _ _ _ _
-  · refine xd_seq (prfsScalar_xd _ _ _ _) ?_
+  · refine xd_seq (prfsScalar_xd (.inr rfl) _ _ _ _) ?_
     simp only [prf8At, Code.x86_64Depth]
     exact Nat.max_le.2 ⟨Nat.zero_le _, Nat.add_le_add_right Prf8.xd 8⟩
 

@@ -48,6 +48,7 @@ import VerifiedGarbage.Proof.MlKem.PolyW
 import VerifiedGarbage.Proof.MlKem.X86_64.FragCall
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
 import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
+import VerifiedGarbage.Proof.Sha3.X86_64.Zmm.Lit
 import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 import all Init.Data.Nat.Bitwise.Basic
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
@@ -1526,9 +1527,9 @@ def scalar : Sample4Impl where
   s16 := fun _ _ h => nomatch h
   prfs_ok := fun L hcs => prfsScalar_ok L hcs
   prfs_tr := fun hcs => prfsScalar_tr hcs
-  prfs_ctl := prfsScalar_ctl
-  prfs_sp := prfsScalar_sp
-  prfs_xd := prfsScalar_xd
+  prfs_ctl := prfsScalar_ctl (.inl rfl)
+  prfs_sp := prfsScalar_sp (.inl rfl)
+  prfs_xd := prfsScalar_xd (.inl rfl)
   arith := ArithOk.sse
   batchH16 := fun _ h => nomatch h
   batchHM16 := fun _ h => nomatch h
