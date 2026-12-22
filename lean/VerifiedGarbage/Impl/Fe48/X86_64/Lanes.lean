@@ -128,6 +128,8 @@ structure Geo where
   n : Nat
   p0 : Nat
   ns : Nat
+  /-- The registers for temporaries. -/
+  tmps : List Nat := (List.range 16).map (16 + ·)
   deriving Inhabited
 
 abbrev M := StateT GS (Except String)
@@ -186,8 +188,7 @@ def limbOf (g : Geo) (i : Nat) (cache : List (Nat × Nat)) (loc : Nat → Option
   match cache.lookup v with
   | some r => .ok (.inr r)
   | none => match loc v with
-    | some 0 => .ok (.inr i)
-    | some b => if b < 32 then .error s!"variable {v} in registers {b}" else .ok (.inl (b + i))
+    | some b => if b < 32 then .ok (.inr (b + i)) else .ok (.inl (b + i))
     | none => .error s!"variable {v} is nowhere ({g.n})"
 
 /-- Limb `i` of `e` into a register; `true` if it is a temporary of its own. -/
@@ -384,8 +385,8 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
   for (v, b') in outs do
     match getA s.loc v with
     | some b => if b == b' then place := place ++ [(v, b')] else
-        if used.contains b' then throw s!"output place {b'} is in use" else place := place ++ [(v, b')]; stores := stores ++ [v]
-    | none => if used.contains b' then throw s!"output place {b'} is in use" else place := place ++ [(v, b')]; stores := stores ++ [v]
+        if 32 ≤ b' && used.contains b' then throw s!"output place {b'} is in use" else place := place ++ [(v, b')]; stores := stores ++ [v]
+    | none => if 32 ≤ b' && used.contains b' then throw s!"output place {b'} is in use" else place := place ++ [(v, b')]; stores := stores ++ [v]
   -- the elements after the block
   let factor (e : VE) (b : Nat) : Except String (List (OOut × Nat)) :=
     [0, 1, 2, 3].mapM fun k => do
@@ -403,7 +404,7 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
   let loc (v : Nat) : Option Nat := getA s.loc v
   let mut code : Array Instr := #[]
   for i in List.range g.n do
-    let mut cs : CS := {}
+    let mut cs : CS := { free := g.tmps }
     -- pending combinations that are stored or are factors, into temporaries
     let need := pend.filter fun p => stores.contains p.v || (a.map (·.vars.contains p.v)).getD false ||
       (b.map (·.vars.contains p.v)).getD false
@@ -416,7 +417,8 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
       let b := (place.lookup v).getD 0
       let (r, own, cs') ← liftM ((do let (r, own) ← evalVE g al i cache loc (.var v); pure (r, own)).run cs) >>= fun x => pure (x.1.1, x.1.2, x.2)
       cs := cs'
-      cs := { cs with code := cs.code.push (.evStore (at_ .rdi (al + 32 * (b + i - 32))) (VG.Impl.Fe48.X86_64.v r)) }
+      cs := { cs with code := cs.code.push (if b < 32 then mov (b + i) r else
+        .evStore (at_ .rdi (al + 32 * (b + i - 32))) (VG.Impl.Fe48.X86_64.v r)) }
       if own then cs := { cs with free := r :: cs.free }
     -- the first factor into a temporary (or left in place), the second into its registers, then the first: both
     -- may read the registers of the product before
