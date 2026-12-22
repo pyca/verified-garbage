@@ -103,7 +103,7 @@ def main (args : List String) : IO UInt32 := do
   -- (Code as `.block [...]` is no constant: only code a constant of the
   -- project names, or a template's function, can be reached.)
   let mut lits : NameMap (Array (Name × Name)) := {}
-  for (n, ci) in env.constants.map₁.toList do
+  for (n, ci) in env.constants.map₁ do
     if let .str p "lit_eq" := n then
       if env.contains (.str p "lit") then
         if let some (_, lhs, _) := ci.type.eq? then
@@ -114,7 +114,7 @@ def main (args : List String) : IO UInt32 := do
               lits := lits.insert c ((lits.find? c |>.getD #[]).push (modOf n, p))
   let mut memo : NameMap NameSet := {}
   let mut seesMemo : NameMap NameSet := {}
-  for (n, ci) in env.constants.map₁.toList do
+  for (n, ci) in env.constants.map₁ do
     let m := modOf n
     unless codeModule m do continue
     if n matches .str _ "lit_eq" then continue
