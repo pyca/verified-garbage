@@ -178,4 +178,234 @@ theorem stV_ok {r : Reg} {b : Nat} {s : State} {W : Addr} {o : Nat} (hr : s.gpr 
       have := readW_writeW_off t.mem W (s.vy (vreg (b + n))) (d := d) (e := o + 32 * n) (n := 8) (by omega) (by omega) (by omega)
       exact this.trans (ht.keep d hd (by omega))
 
+
+/-! ## Places -/
+
+theorem pl_slotA (al : Nat) (s : State) {p : Nat} (hp : 32 ≤ p) (k : Nat) :
+    pl al s p k = (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (al + 32 * (p - 32) + 8 * k)) 64).toInt := by
+  unfold pl leafP
+  rw [show Nat.blt p 32 = false from Bool.eq_false_iff.2 fun h => absurd (Nat.blt_eq.mp h) (by omega)]
+  rfl
+
+theorem pl_reg' (al : Nat) (s : State) {p : Nat} (hp : p < 32) (k : Nat) : pl al s p k = (qv s (vreg p) k).toInt := by
+  unfold pl leafP
+  rw [Nat.blt_eq.mpr hp]
+  rfl
+
+/-- An element held where the limbs are the same. -/
+theorem Hd.congr {m : Nat} [NeZero m] {al n : Nat} {s t : State} {a a' : Ent} {x : Fin m} (hu : a'.u = a.u)
+    (h : ∀ j < n, pl al t (a'.b + j) a'.k = pl al s (a.b + j) a.k) (hd : Hd al n s a x) : Hd al n t a' x where
+  bd j hj := by rw [h j hj, hu]; exact hd.bd j hj
+  val := by
+    rw [← hd.val]
+    unfold numL
+    exact congrArg _ (sumL_congr fun j hj => h j (List.mem_range.1 hj))
+
+
+/-! ## A table of slots -/
+
+/-- The offset of place `p` in the working space. -/
+def poff (al p : Nat) : Nat := al + 32 * (p - 32)
+
+/-- The slots: slot `i`, at place `pS + n i`, holds the four elements `x i`, with the bounds `us` if `U` has them. -/
+structure SHolds {m : Nat} [NeZero m] (al n : Nat) (s : State) (pS : Nat) (U : List (Option (List Nat))) (x : Nat → Nat → Fin m) : Prop where
+  hd : ∀ i us, U[i]? = some (some us) → ∀ k < 4, Hd al n s ⟨pS + n * i, k, us.getD k 0⟩ (x i k)
+
+/-- Slots hold what they held where their limbs are the same. -/
+theorem SHolds.congr {m : Nat} [NeZero m] {al n pS : Nat} {s t : State} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m}
+    (h : ∀ i us, U[i]? = some (some us) → ∀ j < n, ∀ k < 4, pl al t (pS + n * i + j) k = pl al s (pS + n * i + j) k)
+    (hs : SHolds al n s pS U x) : SHolds al n t pS U x :=
+  ⟨fun i us hi k hk => Hd.congr (a := ⟨pS + n * i, k, us.getD k 0⟩) (a' := ⟨pS + n * i, k, us.getD k 0⟩) rfl (fun j hj => h i us hi j hj k hk) (hs.hd i us hi k hk)⟩
+
+/-- A slot's limbs loaded into the registers from `b`. -/
+theorem ldV_hd {m : Nat} [NeZero m] {al n pS : Nat} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {r : Reg} {b i : Nat}
+    {us : List Nat} {s t : State} (hpS : 32 ≤ pS) (hr : s.gpr r = s.gpr .rdi + BitVec.ofNat 64 (poff al (pS + n * i)))
+    (hi : U[i]? = some (some us)) (hb : b + n ≤ 32) (hs : SHolds al n s pS U x) (ht : LdInv s r b n t) :
+    ∀ k < 4, Hd al n t ⟨b, k, us.getD k 0⟩ (x i k) := by
+  intro k hk
+  refine Hd.congr (a := ⟨pS + n * i, k, us.getD k 0⟩) (a' := ⟨b, k, us.getD k 0⟩) rfl (fun j hj => ?_) (hs.hd i us hi k hk)
+  show pl al t (b + j) k = pl al s (pS + n * i + j) k
+  rw [pl_reg' al t (by omega), ht.ld j hj k hk, pl_slotA al s (by omega), hr, VG.Offset.add_add]
+  unfold poff
+  congr 4
+  omega
+
+
+/-- What a slot holds after the registers from `b` are stored to it. -/
+theorem stV_hd {m : Nat} [NeZero m] {al n pS o b : Nat} {s t : State} {e : Ent} {y : Fin m}
+    (hpS : 32 ≤ pS) (hb : e.b = b) (hb' : b + n ≤ 32) (hk : e.k < 4) (ht : StInv s (s.gpr .rdi) (poff al (pS + n * o)) b n t)
+    (hd : Hd al n s e y) : Hd al n t ⟨pS + n * o, e.k, e.u⟩ y := by
+  refine Hd.congr (a := e) (a' := ⟨pS + n * o, e.k, e.u⟩) rfl (fun j hj => ?_) hd
+  show pl al t (pS + n * o + j) e.k = pl al s (e.b + j) e.k
+  have hg : t.gpr = s.gpr := by rw [ht.eq]
+  rw [pl_slotA al t (by omega), hg, hb, pl_reg' al s (by omega)]
+  have := ht.st j hj e.k hk
+  unfold poff at this
+  rw [show al + 32 * (pS + n * o + j - 32) + 8 * e.k = al + 32 * (pS + n * o - 32) + 32 * j + 8 * e.k by omega, this]
+
+/-- A store to slot `o` leaves the other slots as they were. -/
+theorem stV_keep {al n pS o : Nat} {s t : State} {b : Nat} (hpS : 32 ≤ pS) (hw : al + 32 * (pS - 32 + n * (o + 1)) < 2 ^ 61)
+    (ht : StInv s (s.gpr .rdi) (poff al (pS + n * o)) b n t) {i : Nat} (hi : i ≠ o) (hiw : al + 32 * (pS - 32 + n * (i + 1)) < 2 ^ 61) :
+    ∀ j < n, ∀ k < 4, pl al t (pS + n * i + j) k = pl al s (pS + n * i + j) k := by
+  intro j hj k hk
+  rw [Nat.mul_succ] at hw hiw
+  have hg : t.gpr = s.gpr := by rw [ht.eq]
+  rw [pl_slotA al t (by omega), pl_slotA al s (by omega), hg]
+  unfold poff at ht
+  rw [ht.keep _ (by omega) ?_]
+  rcases Nat.lt_or_gt_of_ne hi with h | h
+  · left
+    have : n * (i + 1) ≤ n * o := Nat.mul_le_mul_left n h
+    rw [Nat.mul_succ] at this
+    omega
+  · right
+    have : n * (o + 1) ≤ n * i := Nat.mul_le_mul_left n h
+    rw [Nat.mul_succ] at this
+    omega
+
+
+/-! ## Products of slots -/
+
+open VG.Proof.Weierstrass (Unch)
+
+theorem ctx_of_eq {P : Par} {s t : State} (hc : Ctx P s) (hg : t.gpr = s.gpr) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr)
+    (hm : t.mem = s.mem) : Ctx P t where
+  win d hd := by rw [hwr, hg]; exact hc.win d hd
+  small := hc.small
+  rd b d h1 h2 h3 := by rw [hrd, hwr, hg]; exact hc.rd b d h1 h2 h3
+  sep b d h1 h2 h3 := by rw [hg]; exact hc.sep b d h1 h2 h3
+  crd d hd := by rw [hrd, hwr, hg]; exact hc.crd d hd
+  csep d hd := by rw [hg]; exact hc.csep d hd
+  cst i hi := by rw [hm, hg]; exact hc.cst i hi
+  cb := hc.cb
+
+/-- The slots: at places from `pS` on, in the working space, and apart from the parts `zs`. -/
+structure SlotsOk (P : Par) (n pS S : Nat) (zs : List (Nat × Nat)) : Prop where
+  p : 32 ≤ pS
+  win : P.al + 32 * (pS - 32 + n * S) ≤ P.win
+  small : P.al + 32 * (pS - 32 + n * S) < 2 ^ 20
+  z : ∀ z ∈ zs, P.al + 32 * (pS - 32 + n * S) ≤ z.1 ∨ z.1 + z.2 ≤ P.al + 32 * (pS - 32)
+
+theorem SlotsOk.slot {P : Par} {n pS S : Nat} {zs : List (Nat × Nat)} (h : SlotsOk P n pS S zs) {i : Nat} (hi : i < S)
+    {k u : Nat} (hk : k < 4) : Slot P.al n zs ⟨pS + n * i, k, u⟩ := by
+  have e : n * (i + 1) ≤ n * S := Nat.mul_le_mul_left n hi
+  rw [Nat.mul_succ] at e
+  have := h.p; have := h.small
+  refine ⟨by dsimp only; omega, by dsimp only; omega, fun z hz => ?_, hk⟩
+  dsimp only
+  rcases h.z z hz with h' | h'
+  · left; omega
+  · right; omega
+
+theorem SlotsOk.ofs {P : Par} {n pS S : Nat} {zs : List (Nat × Nat)} (h : SlotsOk P n pS S zs) {i : Nat} (hi : i < S) :
+    poff P.al (pS + n * i) + 32 * n ≤ P.win ∧ P.al + 32 * (pS - 32 + n * (i + 1)) < 2 ^ 61 := by
+  have e : n * (i + 1) ≤ n * S := Nat.mul_le_mul_left n hi
+  have := h.win; have := h.small; have := h.p
+  unfold poff
+  rw [Nat.mul_succ] at e ⊢
+  omega
+
+/-- A routine's product of the slots `a` and `b` into slot `o`: the operands loaded through `rsi` and `rdx`, the
+result stored through `rcx`. -/
+def mulS (n : Nat) (ml : List Instr) : List Instr := ldV .rsi 0 n ++ ldV .rdx n n ++ ml ++ stV .rcx 0 n
+
+theorem ld_regions {P : Par} {s : State} (hc : Ctx P s) {r : Reg} {o n : Nat} (hr : s.gpr r = s.gpr .rdi + BitVec.ofNat 64 o)
+    (hw : o + 32 * n ≤ P.win) : ∀ j < n, InRegions (s.rd ++ s.wr) (s.gpr r + BitVec.ofNat 64 (32 * j)) 32 := by
+  intro j hj
+  obtain ⟨g, hg, h⟩ := hc.win (o + 32 * j) (by omega)
+  refine ⟨g, List.mem_append_right _ hg, ?_⟩
+  rw [hr, VG.Offset.add_add]; exact h
+
+theorem mulS_ok {P : Par} {m n : Nat} [NeZero m] {zs : List (Nat × Nat)} {sq ml : List Instr} (hP : Prods P m n n zs sq ml)
+    (hn : 2 * n ≤ 32) (hz : P.zs = zs) {pS S : Nat} (hS : SlotsOk P n pS S zs) {U : List (Option (List Nat))} (hU : U.length ≤ S)
+    {x : Nat → Nat → Fin m} {s : State} (hc : Ctx P s) (hH : SHolds P.al n s pS U x)
+    {a b o : Nat} {ua ub : List Nat} (ha : U[a]? = some (some ua)) (hb : U[b]? = some (some ub))
+    (hua : ∀ k < 4, ua.getD k 0 ≤ ux n) (hub : ∀ k < 4, ub.getD k 0 ≤ ux n) (ho : o < U.length)
+    (hsi : s.gpr .rsi = s.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * a)))
+    (hdx : s.gpr .rdx = s.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * b)))
+    (hcx : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) :
+    WP isa (.block (mulS n ml)) s fun t => t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      SHolds P.al n t pS (U.set o (some [1, 1, 1, 1])) (fun i k => if i = o then x a k * x b k else x i k) := by
+  have hal : a < S := by have := (List.getElem?_eq_some_iff.1 ha).1; omega
+  have hbl : b < S := by have := (List.getElem?_eq_some_iff.1 hb).1; omega
+  have hol : o < S := by omega
+  unfold mulS
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (ldV_ok n (by omega) (ld_regions hc hsi (hS.ofs hal).1)) fun s1 h1 => ?_
+  have g1 : s1.gpr = s.gpr := by rw [← h1.vm]; rfl
+  have r1 : s1.rd = s.rd ∧ s1.wr = s.wr := by rw [← h1.vm]; exact ⟨rfl, rfl⟩
+  have hc1 := ctx_of_eq hc g1 r1.1 r1.2 h1.mem
+  refine WP.mono (ldV_ok n (by omega) (ld_regions hc1 (by rw [g1]; exact hdx) (hS.ofs hbl).1)) fun s2 h2 => ?_
+  have g2 : s2.gpr = s.gpr := by rw [← h2.vm, ← g1]; rfl
+  have r2 : s2.rd = s.rd ∧ s2.wr = s.wr := by rw [← h2.vm, ← r1.1, ← r1.2]; exact ⟨rfl, rfl⟩
+  have m2 : s2.mem = s.mem := h2.mem.trans h1.mem
+  have hc2 := ctx_of_eq hc g2 r2.1 r2.2 m2
+  -- the slots as they were
+  have slot2 : ∀ p, 32 ≤ p → ∀ k, pl P.al s2 p k = pl P.al s p k := fun p hp k => by
+    rw [pl_slotA _ _ hp, pl_slotA _ _ hp, g2, m2]
+  have hH2 : SHolds P.al n s2 pS U x := hH.congr fun i _ _ j _ k _ => slot2 _ (by have := hS.p; omega) k
+  -- the factors in the registers
+  have fa : ∀ k < 4, Hd P.al n s2 ⟨0, k, ua.getD k 0⟩ (x a k) := by
+    intro k hk
+    have := ldV_hd hS.p (by rw [hsi]) ha (by omega) hH h1 k hk
+    exact Hd.congr (a := ⟨0, k, ua.getD k 0⟩) (a' := ⟨0, k, ua.getD k 0⟩) rfl (fun j hj => by
+      show pl P.al s2 (0 + j) k = pl P.al s1 (0 + j) k
+      rw [pl_reg' _ _ (by omega), pl_reg' _ _ (by omega), h2.keep _ (by omega) (by omega)]) this
+  have fb : ∀ k < 4, Hd P.al n s2 ⟨n, k, ub.getD k 0⟩ (x b k) := by
+    have hH1 : SHolds P.al n s1 pS U x := hH.congr fun i _ _ j _ k _ => by
+      rw [pl_slotA _ _ (by have := hS.p; omega), pl_slotA _ _ (by have := hS.p; omega), g1, h1.mem]
+    exact ldV_hd hS.p (by rw [g1]; exact hdx) hb (by omega) hH1 h2
+  let K8 : List Ent := [⟨0, 0, ua.getD 0 0⟩, ⟨0, 1, ua.getD 1 0⟩, ⟨0, 2, ua.getD 2 0⟩, ⟨0, 3, ua.getD 3 0⟩,
+    ⟨n, 0, ub.getD 0 0⟩, ⟨n, 1, ub.getD 1 0⟩, ⟨n, 2, ub.getD 2 0⟩, ⟨n, 3, ub.getD 3 0⟩]
+  let xs : Nat → Fin m := fun i => if i < 4 then x a i else x b (i - 4)
+  have hK : Holds P.al n s2 K8 xs := by
+    intro i hi
+    rcases (by simp only [K8, List.length_cons, List.length_nil] at hi; omega : i < 4 ∨ (4 ≤ i ∧ i < 8)) with h | h
+    · have e : K8.getD i .zero = ⟨0, i, ua.getD i 0⟩ := by
+        rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
+      rw [e, show xs i = x a i from if_pos h]; exact fa i h
+    · have e : K8.getD i .zero = ⟨n, i - 4, ub.getD (i - 4) 0⟩ := by
+        rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl <;> rfl
+      rw [e, show xs i = x b (i - 4) from if_neg (by omega)]; exact fb (i - 4) (by omega)
+  have hA : Args P.al n n zs 8 K8 := by
+    refine ⟨by simp [K8], fun i hi => ?_, fun e he => by simp [K8] at he⟩
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals first
+      | exact ⟨rfl, rfl, hua _ (by decide)⟩
+      | exact ⟨rfl, rfl, hub _ (by decide)⟩
+  refine WP.mono (hP.mul_ok hc2 hA hK) fun s3 ⟨hv3, h3⟩ => ?_
+  have g3 : s3.gpr = s.gpr := hv3.gpr.trans g2
+  have r3 : s3.rd = s.rd ∧ s3.wr = s.wr := ⟨hv3.rd.trans r2.1, (by rw [← hv3.eq]; exact r2.2)⟩
+  refine WP.mono (stV_ok (W := s3.gpr .rdi) (o := poff P.al (pS + n * o)) (by rw [g3]; exact hcx) n
+    (by have := (hS.ofs hol).1; have := hc.small; omega)
+    (fun j hj => by
+      obtain ⟨g, hg, h⟩ := hc.win (poff P.al (pS + n * o) + 32 * j) (by have := (hS.ofs hol).1; omega)
+      exact ⟨g, by rw [r3.2]; exact hg, by rw [g3]; exact h⟩)) fun t ht => ?_
+  have gt : t.gpr = s3.gpr := by rw [ht.eq]
+  refine ⟨gt.trans g3, by rw [ht.eq]; exact r3.1, by rw [ht.eq]; exact r3.2, ⟨fun i us hi k hk => ?_⟩⟩
+  rw [List.getElem?_set] at hi
+  by_cases e : o = i
+  · subst e
+    rw [if_pos rfl, if_pos ho] at hi
+    cases hi
+    rw [if_pos rfl]
+    have := h3 k (by simp [one4]; omega)
+    have e1 : (one4 ++ K8.drop 8).getD k .zero = ⟨0, k, 1⟩ := by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+    rw [e1] at this
+    have h' := stV_hd (e := ⟨0, k, 1⟩) hS.p rfl (by dsimp only; omega) hk ht this
+    have e2 : ([1, 1, 1, 1] : List Nat).getD k 0 = 1 := by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+    rw [e2]
+    simpa [xs, hk, show ¬ (4 + k < 4) by omega] using h'
+  · rw [if_neg e] at hi
+    rw [if_neg (Ne.symm e)]
+    have hil : i < S := by have := (List.getElem?_eq_some_iff.1 hi).1; omega
+    have h2' := hH2.hd i us hi k hk
+    have h3' : Hd P.al n s3 ⟨pS + n * i, k, us.getD k 0⟩ (x i k) := Hd.keep (zs := P.zs) hv3 ?_ h2'
+    · exact Hd.congr (a := ⟨pS + n * i, k, us.getD k 0⟩) (a' := ⟨pS + n * i, k, us.getD k 0⟩) rfl
+        (stV_keep hS.p (hS.ofs hol).2 ht (Ne.symm e) (hS.ofs hil).2 · · k hk |>.trans (by rfl)) h3'
+    · rw [hz]; exact hS.slot hil hk
+
 end VG.Proof.Fe48.X86_64
