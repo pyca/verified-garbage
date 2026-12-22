@@ -11,27 +11,27 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_keccak_absorb_scratch_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "SYmZAAIAAE2JoRACAABNiakYAgAATYmxIAIAAE2JuSgCAABIiftJifdJidRJic1NicZMic5NhfY="
 je 20f
 21:
 .base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
 je 22f
-.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFJOew="
+.base64 "QQ+2RQBCD7YMI0gxyEKIBCNJg8UBSYPEAUmD7gFNOfw="
 jmp 23f
 22:
-.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ISTns"
+.base64 "SYtFAEozBCNKiQQjSYPFCEmDxAhJg+4ITTn8"
 23:
 je 24f
 jmp 25f
 24:
-.base64 "RTHkSInfTIn+"
+.base64 "RTHkSInf"
 call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
+.base64 "SIn7"
 25:
 .base64 "TYX2"
 jne 21b
 20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAAww=="
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAADD"
 .p2align 6"#,
         vg_keccak_f1600_avx512 = sym crate::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )

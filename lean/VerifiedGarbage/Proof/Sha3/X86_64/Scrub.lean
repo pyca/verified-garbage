@@ -439,10 +439,10 @@ theorem finalizeSha3_512_spSafe (V : Variant) : (Impl.Sha3.X86_64.Fn.finalizeSha
 
 /-! ## The scalar permutation -/
 
-theorem scalar_residue : Residues Permutation.scalar.callee [(8, 13), (456, 13)] := by
+theorem scalar_residue : Residues Permutation.scalar.callee [(8, 13), (408, 1), (456, 13)] := by
   taint_decide_sels
 
-theorem scalar_sides : Sides Permutation.scalar.callee [(8, 13), (456, 13)] := by
+theorem scalar_sides : Sides Permutation.scalar.callee [(8, 13), (408, 1), (456, 13)] := by
   lit_decide
 
 theorem scalar_side : calleeSide Impl.Sha3.X86_64.Stream.Callee.scalar.code VecLevel.sse.level 0 = true := by
@@ -450,7 +450,7 @@ theorem scalar_side : calleeSide Impl.Sha3.X86_64.Stream.Callee.scalar.code VecL
 
 def Variant.scalar : Variant where
   toPermutation := .scalar
-  xofFinRuns := [(8, 13), (456, 13)]
+  xofFinRuns := [(8, 13), (408, 1), (456, 13)]
   residue := scalar_residue
   sides := scalar_sides
   side := scalar_side

@@ -11,16 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_keccak_squeeze_scratch_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZAAIAAEmJqQgCAABNiaEQAgAATYmpGAIAAE2JsSACAABNibkoAgAASIn7SIn1SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "SYmZAAIAAE2JoRACAABNiakYAgAATYmxIAIAAE2JuSgCAABIiftJifdJidRJic1NicZMic5NhfY="
 je 20f
 21:
-.base64 "STns"
+.base64 "TTn8"
 je 22f
 jmp 23f
 22:
-.base64 "RTHkSInfTIn+"
+.base64 "RTHkSInf"
 call {vg_keccak_f1600_avx512}
-.base64 "SIn7SYn3"
+.base64 "SIn7"
 23:
 .base64 "TYniQbsHAAAATSHaTYnzSYPrCEnB6z9NCdpNhdI="
 je 24f
@@ -31,7 +31,7 @@ jmp 25f
 25:
 jne 21b
 20:
-.base64 "TIngSYufAAIAAEmLrwgCAABNi6cQAgAATYuvGAIAAE2LtyACAABNi78oAgAAww=="
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAADD"
 .p2align 6"#,
         vg_keccak_f1600_avx512 = sym crate::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )

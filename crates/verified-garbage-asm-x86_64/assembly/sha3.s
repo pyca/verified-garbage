@@ -15,17 +15,16 @@ vg_sha3_224_update_avx512:
 	mov rdx, rsi
 	mov esi, 144
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -45,7 +44,7 @@ vg_sha3_224_update_avx512:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -54,28 +53,25 @@ vg_sha3_224_update_avx512:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -138,23 +134,23 @@ vg_sha3_224_finalize_avx512:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 144
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch_avx512}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov eax, DWORD PTR [rdi+24]
-	mov DWORD PTR [rbp+24], eax
-	mov rbp, QWORD PTR [r12+648]
+	mov DWORD PTR [r13+24], eax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
@@ -225,17 +221,16 @@ vg_sha3_256_update_avx512:
 	mov rdx, rsi
 	mov esi, 136
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -255,7 +250,7 @@ vg_sha3_256_update_avx512:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -264,28 +259,25 @@ vg_sha3_256_update_avx512:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -348,23 +340,23 @@ vg_sha3_256_finalize_avx512:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 136
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch_avx512}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [rbp+24], rax
-	mov rbp, QWORD PTR [r12+648]
+	mov QWORD PTR [r13+24], rax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
@@ -435,17 +427,16 @@ vg_sha3_384_update_avx512:
 	mov rdx, rsi
 	mov esi, 104
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -465,7 +456,7 @@ vg_sha3_384_update_avx512:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -474,28 +465,25 @@ vg_sha3_384_update_avx512:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -558,27 +546,27 @@ vg_sha3_384_finalize_avx512:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 104
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch_avx512}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r13+24], rax
 	mov rax, QWORD PTR [rdi+32]
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r13+32], rax
 	mov rax, QWORD PTR [rdi+40]
-	mov QWORD PTR [rbp+40], rax
-	mov rbp, QWORD PTR [r12+648]
+	mov QWORD PTR [r13+40], rax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
@@ -649,17 +637,16 @@ vg_sha3_512_update_avx512:
 	mov rdx, rsi
 	mov esi, 72
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -679,7 +666,7 @@ vg_sha3_512_update_avx512:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -688,28 +675,25 @@ vg_sha3_512_update_avx512:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -772,31 +756,31 @@ vg_sha3_512_finalize_avx512:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 72
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch_avx512}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r13+24], rax
 	mov rax, QWORD PTR [rdi+32]
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r13+32], rax
 	mov rax, QWORD PTR [rdi+40]
-	mov QWORD PTR [rbp+40], rax
+	mov QWORD PTR [r13+40], rax
 	mov rax, QWORD PTR [rdi+48]
-	mov QWORD PTR [rbp+48], rax
+	mov QWORD PTR [r13+48], rax
 	mov rax, QWORD PTR [rdi+56]
-	mov QWORD PTR [rbp+56], rax
-	mov rbp, QWORD PTR [r12+648]
+	mov QWORD PTR [r13+56], rax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	vpxor xmm0, xmm0, xmm0
@@ -867,17 +851,16 @@ vg_shake128_update_avx512:
 	mov rdx, rsi
 	mov esi, 168
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -897,7 +880,7 @@ vg_shake128_update_avx512:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -906,28 +889,25 @@ vg_shake128_update_avx512:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -1069,30 +1049,27 @@ vg_shake128_squeeze_avx512:
 	mov rdx, rsi
 	mov esi, 168
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
-	cmp r12, rbp
+	cmp r12, r15
 	je 22f
 	jmp 23f
 22:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 23:
 	mov r10, r12
 	mov r11d, 7
@@ -1119,12 +1096,11 @@ vg_shake128_squeeze_avx512:
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -1266,30 +1242,27 @@ vg_shake256_squeeze_avx512:
 	mov rdx, rsi
 	mov esi, 136
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
-	cmp r12, rbp
+	cmp r12, r15
 	je 22f
 	jmp 23f
 22:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600_avx512}
 	mov rbx, rdi
-	mov r15, rsi
 23:
 	mov r10, r12
 	mov r11d, 7
@@ -1316,12 +1289,11 @@ vg_shake256_squeeze_avx512:
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
@@ -1389,17 +1361,16 @@ vg_sha3_224_update:
 	mov rdx, rsi
 	mov esi, 144
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -1419,7 +1390,7 @@ vg_sha3_224_update:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -1428,28 +1399,25 @@ vg_sha3_224_update:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1531,23 +1499,23 @@ vg_sha3_224_finalize:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 144
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov eax, DWORD PTR [rdi+24]
-	mov DWORD PTR [rbp+24], eax
-	mov rbp, QWORD PTR [r12+648]
+	mov DWORD PTR [r13+24], eax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	pxor xmm0, xmm0
@@ -1638,17 +1606,16 @@ vg_sha3_256_update:
 	mov rdx, rsi
 	mov esi, 136
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -1668,7 +1635,7 @@ vg_sha3_256_update:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -1677,28 +1644,25 @@ vg_sha3_256_update:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -1780,23 +1744,23 @@ vg_sha3_256_finalize:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 136
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [rbp+24], rax
-	mov rbp, QWORD PTR [r12+648]
+	mov QWORD PTR [r13+24], rax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	pxor xmm0, xmm0
@@ -1887,17 +1851,16 @@ vg_sha3_384_update:
 	mov rdx, rsi
 	mov esi, 104
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -1917,7 +1880,7 @@ vg_sha3_384_update:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -1926,28 +1889,25 @@ vg_sha3_384_update:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -2029,27 +1989,27 @@ vg_sha3_384_finalize:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 104
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r13+24], rax
 	mov rax, QWORD PTR [rdi+32]
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r13+32], rax
 	mov rax, QWORD PTR [rdi+40]
-	mov QWORD PTR [rbp+40], rax
-	mov rbp, QWORD PTR [r12+648]
+	mov QWORD PTR [r13+40], rax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	pxor xmm0, xmm0
@@ -2140,17 +2100,16 @@ vg_sha3_512_update:
 	mov rdx, rsi
 	mov esi, 72
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -2170,7 +2129,7 @@ vg_sha3_512_update:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -2179,28 +2138,25 @@ vg_sha3_512_update:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -2282,31 +2238,31 @@ vg_sha3_512_finalize:
 	mov rcx, rsp
 	add rcx, 8
 	mov QWORD PTR [rcx+640], r12
-	mov QWORD PTR [rcx+648], rbp
+	mov QWORD PTR [rcx+648], r13
 	mov r12, rcx
-	mov rbp, rdx
+	mov r13, rdx
 	mov rdx, rsi
 	mov esi, 72
 	mov ecx, 6
 	mov r8, r12
 	call {vg_keccak_pad_scratch}
 	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [rbp], rax
+	mov QWORD PTR [r13], rax
 	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [rbp+8], rax
+	mov QWORD PTR [r13+8], rax
 	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r13+16], rax
 	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [rbp+24], rax
+	mov QWORD PTR [r13+24], rax
 	mov rax, QWORD PTR [rdi+32]
-	mov QWORD PTR [rbp+32], rax
+	mov QWORD PTR [r13+32], rax
 	mov rax, QWORD PTR [rdi+40]
-	mov QWORD PTR [rbp+40], rax
+	mov QWORD PTR [r13+40], rax
 	mov rax, QWORD PTR [rdi+48]
-	mov QWORD PTR [rbp+48], rax
+	mov QWORD PTR [r13+48], rax
 	mov rax, QWORD PTR [rdi+56]
-	mov QWORD PTR [rbp+56], rax
-	mov rbp, QWORD PTR [r12+648]
+	mov QWORD PTR [r13+56], rax
+	mov r13, QWORD PTR [r12+648]
 	mov r12, QWORD PTR [r12+640]
 	add rsp, 664
 	pxor xmm0, xmm0
@@ -2397,17 +2353,16 @@ vg_shake128_update:
 	mov rdx, rsi
 	mov esi, 168
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
@@ -2427,7 +2382,7 @@ vg_shake128_update:
 	add r13, 1
 	add r12, 1
 	sub r14, 1
-	cmp r12, rbp
+	cmp r12, r15
 	jmp 23f
 22:
 	mov rax, QWORD PTR [r13]
@@ -2436,28 +2391,25 @@ vg_shake128_update:
 	add r13, 8
 	add r12, 8
 	sub r14, 8
-	cmp r12, rbp
+	cmp r12, r15
 23:
 	je 24f
 	jmp 25f
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 25:
 	test r14, r14
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -2585,6 +2537,7 @@ vg_shake128_finalize:
 	movdqu XMMWORD PTR [rsp+488], xmm0
 	movdqu XMMWORD PTR [rsp+472], xmm0
 	movdqu XMMWORD PTR [rsp+456], xmm0
+	movdqu XMMWORD PTR [rsp+408], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
@@ -2622,30 +2575,27 @@ vg_shake128_squeeze:
 	mov rdx, rsi
 	mov esi, 168
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
-	cmp r12, rbp
+	cmp r12, r15
 	je 22f
 	jmp 23f
 22:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 23:
 	mov r10, r12
 	mov r11d, 7
@@ -2672,12 +2622,11 @@ vg_shake128_squeeze:
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
@@ -2805,6 +2754,7 @@ vg_shake256_finalize:
 	movdqu XMMWORD PTR [rsp+488], xmm0
 	movdqu XMMWORD PTR [rsp+472], xmm0
 	movdqu XMMWORD PTR [rsp+456], xmm0
+	movdqu XMMWORD PTR [rsp+408], xmm0
 	movdqu XMMWORD PTR [rsp+200], xmm0
 	movdqu XMMWORD PTR [rsp+184], xmm0
 	movdqu XMMWORD PTR [rsp+168], xmm0
@@ -2842,30 +2792,27 @@ vg_shake256_squeeze:
 	mov rdx, rsi
 	mov esi, 136
 	mov QWORD PTR [r9+512], rbx
-	mov QWORD PTR [r9+520], rbp
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
 	mov QWORD PTR [r9+544], r14
 	mov QWORD PTR [r9+552], r15
 	mov rbx, rdi
-	mov rbp, rsi
+	mov r15, rsi
 	mov r12, rdx
 	mov r13, rcx
 	mov r14, r8
-	mov r15, r9
+	mov rsi, r9
 	test r14, r14
 	je 20f
 21:
-	cmp r12, rbp
+	cmp r12, r15
 	je 22f
 	jmp 23f
 22:
 	xor r12d, r12d
 	mov rdi, rbx
-	mov rsi, r15
 	call {vg_keccak_f1600}
 	mov rbx, rdi
-	mov r15, rsi
 23:
 	mov r10, r12
 	mov r11d, 7
@@ -2892,12 +2839,11 @@ vg_shake256_squeeze:
 	jne 21b
 20:
 	mov rax, r12
-	mov rbx, QWORD PTR [r15+512]
-	mov rbp, QWORD PTR [r15+520]
-	mov r12, QWORD PTR [r15+528]
-	mov r13, QWORD PTR [r15+536]
-	mov r14, QWORD PTR [r15+544]
-	mov r15, QWORD PTR [r15+552]
+	mov rbx, QWORD PTR [rsi+512]
+	mov r12, QWORD PTR [rsi+528]
+	mov r13, QWORD PTR [rsi+536]
+	mov r14, QWORD PTR [rsi+544]
+	mov r15, QWORD PTR [rsi+552]
 	add rsp, 648
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
