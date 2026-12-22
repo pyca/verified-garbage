@@ -99,13 +99,15 @@ structure Pt where
 
 def xApart (a b : Pt) : List (VE × Int) := [(.var b.x, 1), (.var a.x, -1)]
 
+/-- The rise, times `l` if any. -/
+def riseBy (rise : List (VE × Int)) : Option Nat → B Nat
+  | some l => mul rise (V l)
+  | none => lin rise
+
 /-- −(a + b) at the new scale. -/
 def chord (a b : Pt) (l : Option Nat) (q2 q3 : Nat) : B Pt := do
   let w ← mul [(.var a.x, 1), (.var b.x, 1)] (V q2)
-  let rise := [(.var b.n, 1), (.var a.n, -1)]
-  let s ← match l with
-    | some l => mul rise (V l)
-    | none => lin rise
+  let s ← riseBy [(.var b.n, 1), (.var a.n, -1)] l
   let ss ← sqr (V s)
   let X ← lin [(.var ss, 1), (.var w, -1)]
   let st ← mul (V s) [(.var X, 2), (.var w, -1)]

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Tree
 public import VerifiedGarbage.Proof.Fe48.X86_64.Fld
+public import VerifiedGarbage.Proof.Weierstrass.Tree
 
 /-!
 # What the P-384 comb's statements compute
@@ -353,6 +354,131 @@ theorem sqr_ok (E₀ : Nat → Nat → Fin m) (a : List (VE × Int)) (s : BS) (h
   rw [newSt_val E₀ _ (fun _ => rfl)]
   show run E₀ r1.2.body r1.1 k * run E₀ r1.2.body r1.1 k = _
   rw [h1.val k hk]
+
+theorem bind_run {α β : Type} (x : B α) (g : α → B β) (s : BS) : (x >>= g).run s = (g (x.run s).1).run (x.run s).2 := rfl
+
+theorem pure_run {α : Type} (a : α) (s : BS) : (pure a : B α).run s = (a, s) := rfl
+
+theorem tsLt_vars {n : Nat} : ∀ {ts : List (VE × Int)}, (∀ t ∈ ts, ∃ v, t.1 = .var v ∧ v < n) → TsLt n ts := by
+  intro ts h t ht k p hp
+  obtain ⟨v, e, hv⟩ := h t ht
+  rw [e] at hp; cases hp; exact hv
+
+theorem linV_one (E : Nat → Nat → Fin m) (v k : Nat) : linV E [(.var v, 1)] k = E v k := by
+  show 0 + icf 1 (E v k) = E v k; rw [icf_one]; grind
+
+theorem linV_two (E : Nat → Nat → Fin m) (a b k : Nat) (c d : Int) :
+    linV E [(.var a, c), (.var b, d)] k = icf c (E a k) + icf d (E b k) := by
+  show 0 + icf d (E b k) + icf c (E a k) = _; grind
+
+theorem icf_m1 (x : Fin m) : icf (-1) x = -x := by
+  have h1 : icf ((1 : Nat) : Int) x = x := icf_one x
+  rw [show (-1 : Int) = -((1 : Nat) : Int) from rfl, icf_neg, ← icf_nat, h1]
+
+theorem icf_2 (x : Fin m) : icf 2 x = x + x := by
+  have := icf_add 1 1 x; rw [icf_one] at this; exact this
+
+/-- A point of the comb: its abscissa and twice its ordinate, at some scale. -/
+abbrev Pt := VG.Impl.Fe48.X86_64.P384Tree.Pt
+
+/-- What `chord` leaves, lane by lane. -/
+theorem chord_ok (E₀ : Nat → Nat → Fin m) (a b : Pt) (l : Option Nat) (q2 q3 : Nat) (s : BS)
+    (ha : a.x < s.next ∧ a.n < s.next) (hb : b.x < s.next ∧ b.n < s.next) (hl : ∀ v, l = some v → v < s.next)
+    (hq : q2 < s.next ∧ q3 < s.next) :
+    let r := (chord a b l q2 q3).run s
+    Ext E₀ s r.2 ∧ r.1.x < r.2.next ∧ r.1.n < r.2.next ∧ ∀ k < 4,
+      let E := run E₀ s.body
+      (run E₀ r.2.body r.1.x k, run E₀ r.2.body r.1.n k) =
+        VG.Proof.Weierstrass.chordF (E a.x k) (E a.n k) (E b.x k) (E b.n k) (match l with | some v => E v k | none => 1)
+          (E q2 k) (E q3 k) := by
+  intro r
+  obtain ⟨hax, han⟩ := ha; obtain ⟨hbx, hbn⟩ := hb; obtain ⟨hq2, hq3⟩ := hq
+  simp only [r, chord, bind_run]
+  have t1 : ∀ {n v : Nat} {c : Int}, v < n → TsLt n [(.var v, c)] := fun h => tsLt_vars (by simpa using h)
+  have t2 : ∀ {n v w : Nat} {c d : Int}, v < n → w < n → TsLt n [(.var v, c), (.var w, d)] := fun h h' =>
+    tsLt_vars (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro t (rfl | rfl) <;> simp [*])
+  -- w
+  have h1 := mul_ok E₀ [(.var a.x, 1), (.var b.x, 1)] (V q2) s (t2 hax hbx) (t1 hq2)
+  generalize (mul [(.var a.x, 1), (.var b.x, 1)] (V q2)).run s = r1 at h1 ⊢
+  have n1 := h1.ext.le
+  have l1 := h1.lt
+  -- s
+  have h2 : VarOk E₀ r1.2 ((riseBy [(.var b.n, 1), (.var a.n, -1)] l).run r1.2)
+      (fun k => (run E₀ r1.2.body b.n k - run E₀ r1.2.body a.n k) *
+        (match l with | some v => run E₀ r1.2.body v k | none => 1)) := by
+    cases l with
+    | some v =>
+      show VarOk E₀ r1.2 ((mul [(.var b.n, 1), (.var a.n, -1)] (V v)).run r1.2) _
+      have h := mul_ok E₀ [(.var b.n, 1), (.var a.n, -1)] (V v) r1.2 (t2 (by omega) (by omega)) (t1 (by have := hl v rfl; omega))
+      exact ⟨h.ext, h.lt, fun k hk => by rw [h.val k hk]; simp only [V, linV_two, linV_one, icf_one, icf_m1]; grind⟩
+    | none =>
+      show VarOk E₀ r1.2 ((lin [(.var b.n, 1), (.var a.n, -1)]).run r1.2) _
+      have h := lin_ok E₀ [(.var b.n, 1), (.var a.n, -1)] r1.2 (t2 (by omega) (by omega))
+      exact ⟨h.ext, h.lt, fun k hk => by rw [h.val k hk, linV_two, icf_one, icf_m1]; grind⟩
+  generalize (riseBy [(.var b.n, 1), (.var a.n, -1)] l).run r1.2 = r2 at h2 ⊢
+  have n2 := h2.ext.le
+  have l2 := h2.lt
+  -- ss
+  have h3 := sqr_ok E₀ (V r2.1) r2.2 (t1 h2.lt)
+  generalize (sqr (V r2.1)).run r2.2 = r3 at h3 ⊢
+  have n3 := h3.ext.le
+  have l3 := h3.lt
+  -- X
+  have h4 := lin_ok E₀ [(.var r3.1, 1), (.var r1.1, -1)] r3.2 (t2 h3.lt (by omega))
+  generalize (lin [(.var r3.1, 1), (.var r1.1, -1)]).run r3.2 = r4 at h4 ⊢
+  have n4 := h4.ext.le
+  have l4 := h4.lt
+  -- st
+  have h5 := mul_ok E₀ (V r2.1) [(.var r4.1, 2), (.var r1.1, -1)] r4.2 (t1 (by omega)) (t2 h4.lt (by omega))
+  generalize (mul (V r2.1) [(.var r4.1, 2), (.var r1.1, -1)]).run r4.2 = r5 at h5 ⊢
+  have n5 := h5.ext.le
+  have l5 := h5.lt
+  -- nq
+  have h6 := mul_ok E₀ [(.var a.n, 1), (.var b.n, 1)] (V q3) r5.2 (t2 (by omega) (by omega)) (t1 (by omega))
+  generalize (mul [(.var a.n, 1), (.var b.n, 1)] (V q3)).run r5.2 = r6 at h6 ⊢
+  have n6 := h6.ext.le
+  have l6 := h6.lt
+  -- N
+  have h7 := lin_ok E₀ [(.var r5.1, 1), (.var r6.1, 1)] r6.2 (t2 (by omega) h6.lt)
+  generalize (lin [(.var r5.1, 1), (.var r6.1, 1)]).run r6.2 = r7 at h7 ⊢
+  have n7 := h7.ext.le
+  have l7 := h7.lt
+  have e47 := h5.ext.trans (h6.ext.trans h7.ext)
+  rw [pure_run]
+  dsimp only
+  refine ⟨h1.ext.trans (h2.ext.trans (h3.ext.trans (h4.ext.trans e47))), by show r4.1 < _; omega, h7.lt, fun k hk => ?_⟩
+  have x14 := h2.ext.trans (h3.ext.trans h4.ext)
+  have x25 := h3.ext.trans (h4.ext.trans h5.ext)
+  have x05 := h1.ext.trans (h2.ext.trans x25)
+  have v4 : run E₀ r7.2.body r4.1 k = run E₀ r3.2.body r3.1 k - run E₀ r3.2.body r1.1 k := by
+    rw [e47.keep _ l4, h4.val k hk, linV_two, icf_one, icf_m1]; grind
+  have v3 : run E₀ r3.2.body r3.1 k = run E₀ r2.2.body r2.1 k * run E₀ r2.2.body r2.1 k := by
+    rw [h3.val k hk]; simp only [V, linV_one]
+  have w3 : run E₀ r3.2.body r1.1 k = (run E₀ s.body a.x k + run E₀ s.body b.x k) * run E₀ s.body q2 k := by
+    rw [(h2.ext.trans h3.ext).keep _ l1, h1.val k hk, linV_two, icf_one, icf_one]; simp only [V, linV_one]
+  have v2 : run E₀ r2.2.body r2.1 k = (run E₀ s.body b.n k - run E₀ s.body a.n k) *
+      (match l with | some v => run E₀ s.body v k | none => 1) := by
+    rw [h2.val k hk, h1.ext.keep _ hbn, h1.ext.keep _ han]
+    cases l with
+    | some v => dsimp only; rw [h1.ext.keep _ (hl v rfl)]
+    | none => rfl
+  have v7 : run E₀ r7.2.body r7.1 k = run E₀ r6.2.body r5.1 k + run E₀ r6.2.body r6.1 k := by
+    rw [h7.val k hk, linV_two, icf_one, icf_one]
+  have v5 : run E₀ r6.2.body r5.1 k = run E₀ r2.2.body r2.1 k *
+      ((run E₀ r3.2.body r3.1 k - run E₀ r3.2.body r1.1 k) + (run E₀ r3.2.body r3.1 k - run E₀ r3.2.body r1.1 k) -
+        run E₀ r3.2.body r1.1 k) := by
+    rw [h6.ext.keep _ l5, h5.val k hk]
+    simp only [V, linV_one, linV_two, icf_2, icf_m1]
+    rw [(h3.ext.trans h4.ext).keep _ l2, h4.val k hk, linV_two, icf_one, icf_m1, h4.ext.keep _ (by omega),
+      ← h3.ext.keep _ (by omega)]
+    grind
+  have v6 : run E₀ r6.2.body r6.1 k = (run E₀ s.body a.n k + run E₀ s.body b.n k) * run E₀ s.body q3 k := by
+    rw [h6.val k hk, linV_two, icf_one, icf_one]
+    simp only [V, linV_one]
+    rw [x05.keep _ han, x05.keep _ hbn, x05.keep _ hq3]
+  rw [v4, v7, v5, v6, v3, w3, v2]
+  simp only [VG.Proof.Weierstrass.chordF]
+  grind
 
 end
 
