@@ -544,6 +544,9 @@ theorem Wp.pure {E₀ : Nat → Nat → Fin m} {α : Type} {a : α} {s : BS} {Q 
 theorem Wp.mono {E₀ : Nat → Nat → Fin m} {α : Type} {x : B α} {s : BS} {P Q : α → BS → Prop} (h : Wp E₀ x s P)
     (hPQ : ∀ a s', P a s' → Q a s') : Wp E₀ x s Q := ⟨h.1, hPQ _ _ h.2⟩
 
+theorem Wp.mono' {E₀ : Nat → Nat → Fin m} {α : Type} {x : B α} {s : BS} {P Q : α → BS → Prop} (h : Wp E₀ x s P)
+    (hPQ : ∀ a s', Ext E₀ s s' → P a s' → Q a s') : Wp E₀ x s Q := ⟨h.1, hPQ _ _ h.1 h.2⟩
+
 theorem mul_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : List (VE × Int)} {fa fb : Nat → Fin m}
     (ha : LinVal E₀ s a fa) (hb : LinVal E₀ s b fb) :
     Wp E₀ (mul a b) s (fun r s' => Val E₀ s' r (fun k => fa k * fb k)) := by
@@ -764,6 +767,234 @@ theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves :
     rw [show (top :: rest).getD (n - 1 - j) ⟨0, 0⟩ = rest.getD (n - 2 - j) ⟨0, 0⟩ by
       rw [show n - 1 - j = (n - 2 - j) + 1 by omega]; rfl]
     exact this
+
+
+/-! ## Lanes as values: the quad-add rounds -/
+
+theorem icf_mul (k c : Int) (x : Fin m) : icf (k * c) x = icf k (icf c x) := by
+  unfold icf
+  rw [Int.natAbs_mul]
+  have hm : ∀ a b : Nat, Fin.ofNat m (a * b) = Fin.ofNat m a * Fin.ofNat m b := by
+    intro a b; apply Fin.ext; simp [Fin.val_mul, Nat.mul_mod]
+  rw [hm]
+  rcases Int.lt_or_le k 0 with hk | hk <;> rcases Int.lt_or_le c 0 with hc | hc
+  · have : ¬ k * c < 0 := by have := Int.mul_pos_of_neg_of_neg hk hc; omega
+    simp [hk, hc, this]; grind
+  · rcases Int.lt_or_eq_of_le hc with hc | hc
+    · have : k * c < 0 := Int.mul_neg_of_neg_of_pos hk hc
+      simp [hk, Int.not_lt.2 (Int.le_of_lt hc), this]; grind
+    · subst hc; simp [hk]; grind
+  · rcases Int.lt_or_eq_of_le hk with hk | hk
+    · have : k * c < 0 := Int.mul_neg_of_pos_of_neg hk hc
+      simp [hc, Int.not_lt.2 (Int.le_of_lt hk), this]; grind
+    · subst hk; simp [hc]; grind
+  · have : ¬ k * c < 0 := by have := Int.mul_nonneg hk hc; omega
+    simp [Int.not_lt.2 hk, Int.not_lt.2 hc, this]; grind
+
+theorem icf_add_x (k : Int) (x y : Fin m) : icf k (x + y) = icf k x + icf k y := by
+  unfold icf; cases decide (k < 0) <;> simp only [Bool.cond_true, Bool.cond_false] <;> grind
+
+/-- A lane's combination of variables of `s`, whose value is `x`. -/
+structure ScVal (E₀ : Nat → Nat → Fin m) (s : BS) (l : Sc) (x : Fin m) : Prop where
+  lt : ∀ t ∈ l, t.1 < s.next
+  val : scV (run E₀ s.body) l = x
+
+theorem ScVal.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {l : Sc} {x : Fin m} (h : ScVal E₀ s l x)
+    (e : Ext E₀ s s') : ScVal E₀ s' l x :=
+  ⟨fun t ht => Nat.lt_of_lt_of_le (h.lt t ht) e.le,
+    (scV_congr fun t ht => e.keep _ (h.lt t ht) _).trans h.val⟩
+
+theorem ScVal.congr {E₀ : Nat → Nat → Fin m} {s : BS} {l : Sc} {x y : Fin m} (h : ScVal E₀ s l x) (e : x = y) :
+    ScVal E₀ s l y := e ▸ h
+
+theorem ScVal.append {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Sc} {x y : Fin m} (ha : ScVal E₀ s a x)
+    (hb : ScVal E₀ s b y) : ScVal E₀ s (a ++ b) (x + y) :=
+  ⟨fun t ht => (List.mem_append.1 ht).elim (ha.lt t) (hb.lt t), by rw [scV_append, ha.val, hb.val]⟩
+
+theorem scV_ssc (E : Nat → Nat → Fin m) (k : Int) : ∀ a : Sc, scV E (ssc k a) = icf k (scV E a)
+  | [] => (icf_x0 k).symm
+  | (v, j, c) :: l => by
+    show scV E (ssc k l) + icf (k * c) (E v j) = _
+    rw [scV_ssc E k l, icf_mul, scV, icf_add_x]
+
+theorem ScVal.ssc {E₀ : Nat → Nat → Fin m} {s : BS} {a : Sc} {x : Fin m} (h : ScVal E₀ s a x) (k : Int) :
+    ScVal E₀ s (ssc k a) (icf k x) :=
+  ⟨fun t ht => by
+      obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
+      exact h.lt u hu,
+    by rw [scV_ssc, h.val]⟩
+
+theorem Val.sc {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f) {j : Nat}
+    (hj : j < 4) : ScVal E₀ s (S v j) (f j) :=
+  ⟨fun t ht => by simp only [S, List.mem_cons, List.not_mem_nil, or_false] at ht; subst ht; exact h.lt,
+    by show 0 + icf 1 _ = _; rw [icf_one, h.val j hj]; grind⟩
+
+theorem lanes_wp {E₀ : Nat → Nat → Fin m} {s : BS} (ls : List Sc) (f : Nat → Fin m)
+    (h : ∀ k < ls.length, ScVal E₀ s (ls.getD k []) (f k)) :
+    Wp E₀ (lanes ls) s (fun r s' => Val E₀ s' r (fun k => if k < ls.length then f k else 0)) := by
+  have h' := lanes_ok E₀ ls s (fun l hl t ht => by
+    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hl
+    have := (h k hk).lt t
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some] at this
+    exact this ht)
+  refine ⟨h'.ext, h'.lt, fun k hk => ?_⟩
+  rw [h'.val k hk]
+  by_cases hkl : k < ls.length
+  · rw [ite_eq_left hkl, (h k hkl).val]
+  · rw [ite_eq_right hkl, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
+
+/-- A round: lane `i` of its product is `A i * B' i`. -/
+theorem round_wp {E₀ : Nat → Nat → Fin m} {s : BS} (ps : List (Sc × Sc)) (A B' : Nat → Fin m)
+    (hl : ps.length ≤ 4)
+    (h : ∀ i < ps.length, ScVal E₀ s (ps.getD i ([], [])).1 (A i) ∧ ScVal E₀ s (ps.getD i ([], [])).2 (B' i)) :
+    Wp E₀ (round ps) s (fun r s' => r.1.length = ps.length ∧ ∀ i < ps.length, ScVal E₀ s' (r.1.getD i []) (A i * B' i)) := by
+  have gm : ∀ (f : Sc × Sc → Sc) (k : Nat), k < ps.length → (ps.map f).getD k [] = f (ps.getD k ([], [])) :=
+    fun f k hk => getD_map_lt' f hk
+  have g1 : ∀ k < (ps.map (·.1)).length, ScVal E₀ s ((ps.map (·.1)).getD k []) (A k) := by
+    intro k hk; rw [List.length_map] at hk; rw [gm _ k hk]; exact (h k hk).1
+  unfold round
+  refine Wp.bind (lanes_wp _ A g1) fun a s₁ e₁ ha => ?_
+  have g2 : ∀ k < (ps.map (·.2)).length, ScVal E₀ s₁ ((ps.map (·.2)).getD k []) (B' k) := by
+    intro k hk; rw [List.length_map] at hk; rw [gm _ k hk]; exact (h k hk).2.mono e₁
+  refine Wp.bind (lanes_wp _ B' g2) fun b s₂ e₂ hb => ?_
+  refine Wp.bind (mul_wp (ha.mono e₂).lin hb.lin) fun p s₃ _ hp => Wp.pure ⟨by simp, fun i hi => ?_⟩
+  rw [getD_map_lt' _ (d := 0) (by rw [List.length_range]; exact hi),
+    List.getD_eq_getElem?_getD (l := List.range _), List.getElem?_range hi, Option.getD_some]
+  refine (hp.sc (by omega)).congr ?_
+  simp only [List.length_map, ite_eq_left hi]
+
+
+theorem getBang (l : List Sc) (i : Nat) : l[i]! = l.getD i [] := by
+  rw [List.getD_eq_getElem?_getD, getElem!_def]; cases l[i]? <;> rfl
+
+theorem round4_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a0 b0 a1 b1 a2 b2 a3 b3 : Sc}
+    {A0 B0 A1 B1 A2 B2 A3 B3 : Fin m} (h0 : ScVal E₀ s a0 A0) (h0' : ScVal E₀ s b0 B0) (h1 : ScVal E₀ s a1 A1)
+    (h1' : ScVal E₀ s b1 B1) (h2 : ScVal E₀ s a2 A2) (h2' : ScVal E₀ s b2 B2) (h3 : ScVal E₀ s a3 A3)
+    (h3' : ScVal E₀ s b3 B3) :
+    Wp E₀ (round [(a0, b0), (a1, b1), (a2, b2), (a3, b3)]) s (fun r s' =>
+      ScVal E₀ s' r.1[0]! (A0 * B0) ∧ ScVal E₀ s' r.1[1]! (A1 * B1) ∧ ScVal E₀ s' r.1[2]! (A2 * B2) ∧
+        ScVal E₀ s' r.1[3]! (A3 * B3)) := by
+  refine (round_wp _ (fun i => [A0, A1, A2, A3].getD i 0) (fun i => [B0, B1, B2, B3].getD i 0) (by simp)
+    fun i hi => ?_).mono fun r s' h => ?_
+  · match i, hi with
+    | 0, _ => exact ⟨h0, h0'⟩
+    | 1, _ => exact ⟨h1, h1'⟩
+    | 2, _ => exact ⟨h2, h2'⟩
+    | 3, _ => exact ⟨h3, h3'⟩
+  · simp only [getBang]
+    exact ⟨h.2 0 (by simp), h.2 1 (by simp), h.2 2 (by simp), h.2 3 (by simp)⟩
+
+theorem round2_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a0 b0 a1 b1 : Sc} {A0 B0 A1 B1 : Fin m}
+    (h0 : ScVal E₀ s a0 A0) (h0' : ScVal E₀ s b0 B0) (h1 : ScVal E₀ s a1 A1) (h1' : ScVal E₀ s b1 B1) :
+    Wp E₀ (round [(a0, b0), (a1, b1)]) s (fun r s' => ScVal E₀ s' r.1[0]! (A0 * B0) ∧ ScVal E₀ s' r.1[1]! (A1 * B1)) := by
+  refine (round_wp _ (fun i => [A0, A1].getD i 0) (fun i => [B0, B1].getD i 0) (by simp)
+    fun i hi => ?_).mono fun r s' h => ?_
+  · match i, hi with
+    | 0, _ => exact ⟨h0, h0'⟩
+    | 1, _ => exact ⟨h1, h1'⟩
+  · simp only [getBang]
+    exact ⟨h.2 0 (by simp), h.2 1 (by simp)⟩
+
+
+/-- The values of `quad`'s results, in its order. -/
+def quadV (X N z e C x n c cube : Fin m) (last unit : Bool) : Fin m × Fin m × Fin m × Fin m × Fin m :=
+  let l := (X + icf (-1) C) * (X + C)
+  let g := N * N
+  let q := if unit then N else N * e
+  let xz := if unit then x else x * z
+  let L := icf 3 l
+  let LL := L * L
+  let b := icf (-1) X * g
+  let gq := q * g
+  let U := xz * g
+  let M := icf 2 b + LL
+  let D := M + b
+  let h := M + icf (-1) U
+  let H := icf 2 (L * D) + g * g
+  let s := H + gq * n
+  let I := icf 4 (h * h)
+  let zw := if last then C else z
+  let v := h * icf 2 H
+  let w := if unit then g else g * zw
+  let E := s * s + icf (-1) ((icf 2 M + U) * I)
+  let sE := E * s
+  let F := E * E
+  let j := sE + v * I
+  let e' := E * gq * F
+  let z' := w * F
+  let k := j + sE
+  let zc := if last then e' else z'
+  let by_ := if last then cube else c
+  (U * F + v * k, (icf 2 H * j + icf (-1) F) * k + e' * n, z', e', zc * by_)
+
+theorem quad1_wp {E₀ : Nat → Nat → Fin m} {s : BS} (R : QR) (x : Sc) (unit : Bool) {X N z e C xv : Fin m}
+    (hX : ScVal E₀ s R.X X) (hN : ScVal E₀ s R.N N) (hz : ScVal E₀ s R.z z) (he : ScVal E₀ s R.e e)
+    (hC : ScVal E₀ s R.C C) (hx : ScVal E₀ s x xv) :
+    Wp E₀ (round ([(R.X ++ ssc (-1) R.C, R.X ++ R.C), (R.N, R.N)] ++ if unit then [] else [(R.N, R.e), (x, R.z)])) s
+      (fun r s' => ScVal E₀ s' r.1[0]! ((X + icf (-1) C) * (X + C)) ∧ ScVal E₀ s' r.1[1]! (N * N) ∧
+        ScVal E₀ s' (if unit then R.N else r.1[2]!) (if unit then N else N * e) ∧
+        ScVal E₀ s' (if unit then x else r.1[3]!) (if unit then xv else xv * z)) := by
+  cases unit
+  · exact (round4_wp (hX.append (hC.ssc (-1))) (hX.append hC) hN hN hN he hx hz).mono fun r s' h => h
+  · exact (round2_wp (hX.append (hC.ssc (-1))) (hX.append hC) hN hN).mono' fun r s' e h =>
+      ⟨h.1, h.2, hN.mono e, hx.mono e⟩
+
+
+theorem quad_wp {E₀ : Nat → Nat → Fin m} {s : BS} (R : QR) (x n zwSel c cube : Sc) (last unit : Bool)
+    {X N z e C xv nv cv cubev : Fin m}
+    (hX : ScVal E₀ s R.X X) (hN : ScVal E₀ s R.N N) (hz : ScVal E₀ s R.z z) (he : ScVal E₀ s R.e e)
+    (hC : ScVal E₀ s R.C C) (hx : ScVal E₀ s x xv) (hn : ScVal E₀ s n nv) (hc : ScVal E₀ s c cv)
+    (hcu : ScVal E₀ s cube cubev) :
+    Wp E₀ (quad R x n zwSel last c cube unit) s (fun R' s' =>
+      ScVal E₀ s' R'.X (quadV X N z e C xv nv cv cubev last unit).1 ∧
+      ScVal E₀ s' R'.N (quadV X N z e C xv nv cv cubev last unit).2.1 ∧
+      ScVal E₀ s' R'.z (quadV X N z e C xv nv cv cubev last unit).2.2.1 ∧
+      ScVal E₀ s' R'.e (quadV X N z e C xv nv cv cubev last unit).2.2.2.1 ∧
+      ScVal E₀ s' R'.C (quadV X N z e C xv nv cv cubev last unit).2.2.2.2) := by
+  unfold quad
+  refine Wp.bind (quad1_wp R x unit hX hN hz he hC hx) fun ⟨r1, _⟩ s₁ e₁ ⟨h10, h11, hq, hxz⟩ => ?_
+  dsimp only
+  refine Wp.bind (round4_wp (h10.ssc 3) (h10.ssc 3) ((hX.mono e₁).ssc (-1)) h11 hq h11 hxz h11)
+    fun ⟨r2, _⟩ s₂ e₂ ⟨h20, h21, h22, h23⟩ => ?_
+  dsimp only
+  have hM := (h21.ssc 2).append h20
+  have hD := hM.append h21
+  have hh := hM.append (h23.ssc (-1))
+  refine Wp.bind (round4_wp ((h10.ssc 3).mono e₂) hD (h11.mono e₂) (h11.mono e₂) hh hh h22 (hn.mono (e₁.trans e₂)))
+    fun ⟨r3, _⟩ s₃ e₃ ⟨h30, h31, h32, h33⟩ => ?_
+  dsimp only
+  have hH := (h30.ssc 2).append h31
+  have hs := hH.append h33
+  have hI := h32.ssc 4
+  have e03 := e₁.trans (e₂.trans e₃)
+  have hzw : ScVal E₀ s₃ (if last then R.C else R.z) (if last then C else z) := by
+    cases last
+    · exact hz.mono e03
+    · exact hC.mono e03
+  refine Wp.bind (round4_wp hs hs (h11.mono (e₂.trans e₃)) hzw (hh.mono e₃) (hH.ssc 2) (((hM.ssc 2).append h23).mono e₃) hI)
+    fun ⟨r4, _⟩ s₄ e₄ ⟨h40, h41, h42, h43⟩ => ?_
+  dsimp only
+  have hw : ScVal E₀ s₄ (if unit then r1[1]! else r4[1]!) (if unit then N * N else N * N * (if last then C else z)) := by
+    cases unit
+    · exact h41
+    · exact h11.mono (e₂.trans (e₃.trans e₄))
+  have hE := h40.append (h43.ssc (-1))
+  refine Wp.bind (round4_wp hE (hs.mono e₄) hE hE hE (h22.mono (e₃.trans e₄)) h42 (hI.mono e₄))
+    fun ⟨r5, _⟩ s₅ e₅ ⟨h50, h51, h52, h53⟩ => ?_
+  dsimp only
+  have hj := h50.append h53
+  refine Wp.bind (round4_wp ((hH.ssc 2).mono (e₄.trans e₅)) hj (h23.mono (e₃.trans (e₄.trans e₅))) h51 h52 h51
+    (hw.mono e₅) h51) fun ⟨r6, _⟩ s₆ e₆ ⟨h60, h61, h62, h63⟩ => ?_
+  dsimp only
+  have hk := (hj.mono e₆).append (h50.mono e₆)
+  have e06 := e03.trans (e₄.trans (e₅.trans e₆))
+  cases last
+  · refine Wp.bind (round4_wp (h60.append ((h51.mono e₆).ssc (-1))) hk (h42.mono (e₅.trans e₆)) hk h62 (hn.mono e06)
+      h63 (hc.mono e06)) fun ⟨r7, _⟩ s₇ e₇ ⟨h70, h71, h72, h73⟩ => ?_
+    exact Wp.pure ⟨(h61.mono e₇).append h71, h70.append h72, h63.mono e₇, h62.mono e₇, h73⟩
+  · refine Wp.bind (round4_wp (h60.append ((h51.mono e₆).ssc (-1))) hk (h42.mono (e₅.trans e₆)) hk h62 (hn.mono e06)
+      h62 (hcu.mono e06)) fun ⟨r7, _⟩ s₇ e₇ ⟨h70, h71, h72, h73⟩ => ?_
+    exact Wp.pure ⟨(h61.mono e₇).append h71, h70.append h72, h63.mono e₇, h62.mono e₇, h73⟩
 
 end
 
