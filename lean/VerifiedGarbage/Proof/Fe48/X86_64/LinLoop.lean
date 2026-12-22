@@ -433,4 +433,100 @@ theorem loop_ok {P : Par} {s : State} {ps : List Reg} {o : Reg} {r : Nat} {W : A
     rw [ev]
     exact ⟨by simp [e], 8 - (j + 1), by omega, j + 1, rfl, by omega, h'⟩
 
+/-! ## The field elements of a sum -/
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- A lane's terms, of field elements `y i j`. -/
+def evSF (y : Nat → Nat → Fin m) : List LTm → Fin m
+  | [] => 0
+  | t :: l => bif t.s then evSF y l - Fin.ofNat m t.c * y t.i t.j else evSF y l + Fin.ofNat m t.c * y t.i t.j
+
+theorem evSF_ofI (g : Nat → Nat → Int) : ∀ l : List LTm, ofI m (evS g l) = evSF (fun i j => ofI m (g i j)) l
+  | [] => by show ofI m ((0 : Nat) : Int) = 0; rw [ofI_natCast]; rfl
+  | t :: l => by
+    unfold evS evSF
+    cases t.s with
+    | false => show ofI m (evS g l + _) = _ + _; rw [ofI_add, ofI_mul, ofI_natCast, evSF_ofI g l]
+    | true => show ofI m (evS g l - _) = _ - _; rw [ofI_sub, ofI_mul, ofI_natCast, evSF_ofI g l]
+
+theorem evSF_congr {y y' : Nat → Nat → Fin m} : ∀ {l : List LTm}, (∀ t ∈ l, y t.i t.j = y' t.i t.j) → evSF y l = evSF y' l
+  | [], _ => rfl
+  | t :: l, h => by
+    unfold evSF
+    rw [h t List.mem_cons_self, evSF_congr fun t ht => h t (List.mem_cons_of_mem _ ht)]
+
+end
+
+theorem sumL_evS (g : Nat → Nat → Nat → Int) (l : List LTm) (W R : List Nat) :
+    sumL W (fun r => evS (g r) l) R = evS (fun i j => sumL W (fun r => g r i j) R) l := by
+  induction l with
+  | nil =>
+    simp only [evS]
+    induction R generalizing W with
+    | nil => rfl
+    | cons r R ih => show 0 + 2 ^ wd W * sumL (wtl W) (fun _ => 0) R = 0; rw [ih, Int.mul_zero]; rfl
+  | cons t l ih =>
+    simp only [evS]
+    cases t.s with
+    | false => rw [← ih]; exact sumL_lin _ _ _ _ R
+    | true =>
+      rw [← ih]
+      have := sumL_lin (fun r => evS (g r) l) (fun r => g r t.i t.j) (-(t.c : Int)) W R
+      simp only [Int.neg_mul, ← Int.sub_eq_add_neg] at this
+      exact this
+
+/-- The bound of a lane's terms, in units of the inputs' bounds `U i` (the limbs are signed). -/
+def evSB (U : Nat → Nat) : List LTm → Nat
+  | [] => 0
+  | t :: l => evSB U l + t.c * U t.i
+
+theorem evS_bound {U : Nat → Nat} {g : Nat → Nat → Int} (D : Nat) : ∀ {l : List LTm},
+    (∀ t ∈ l, -((U t.i * D : Nat) : Int) ≤ g t.i t.j ∧ g t.i t.j ≤ (U t.i * D : Nat)) →
+    -((evSB U l * D : Nat) : Int) ≤ evS g l ∧ evS g l ≤ (evSB U l * D : Nat)
+  | [], _ => by simp only [evS, evSB, Nat.zero_mul]; omega
+  | t :: l, h => by
+    obtain ⟨h1, h2⟩ := evS_bound (U := U) (g := g) D fun t ht => h t (List.mem_cons_of_mem _ ht)
+    obtain ⟨h3, h4⟩ := h t List.mem_cons_self
+    simp only [evS, evSB]
+    generalize U t.i = u at *
+    generalize g t.i t.j = v at *
+    have p1 := Int.mul_le_mul_of_nonneg_left h4 (Int.natCast_nonneg t.c)
+    have p2 := Int.mul_le_mul_of_nonneg_left h3 (Int.natCast_nonneg t.c)
+    rw [Int.mul_neg] at p2
+    have e : ((t.c * (u * D) : Nat) : Int) = (t.c : Int) * ((u * D : Nat) : Int) := by push_cast; rfl
+    rw [← e] at p1 p2
+    have e1 : (((evSB U l + t.c * u) * D : Nat) : Int) = ((evSB U l * D : Nat) : Int) + ((t.c * (u * D) : Nat) : Int) := by
+      rw [Nat.add_mul, Nat.mul_assoc t.c u D, Int.natCast_add]
+    rw [e1]
+    generalize ((t.c * (u * D) : Nat) : Int) = q at p1 p2
+    generalize (t.c : Int) * v = w at p1 p2
+    cases t.s <;> simp only [Bool.cond_true, Bool.cond_false] <;> omega
+
+/-- A slot's lane whose limbs are a lane's terms of field elements is that combination of them. -/
+theorem hd_sum {m : Nat} [NeZero m] {al : Nat} {s₀ s : State} {pin : Nat → Nat} {pout k : Nat} {l : List LTm} {U : Nat → Nat}
+    {y : Nat → Nat → Fin m} (hp : 32 ≤ pout) (hin : ∀ t ∈ l, Hd al 8 s₀ ⟨pin t.i, t.j, U t.i⟩ (y t.i t.j))
+    (hr : ∀ j < 8, R64 (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (al + 32 * (pout + j - 32) + 8 * k)) 64)
+      (evS (fun i jj => pl al s₀ (pin i + j) jj) l))
+    (hb : evSB U l * un 8 < 2 ^ 63) : Hd al 8 s ⟨pout, k, evSB U l⟩ (evSF y l) := by
+  have n0 : nn 8 = 0 := rfl
+  have hv : ∀ j < 8, pl al s (pout + j) k = evS (fun i jj => pl al s₀ (pin i + j) jj) l ∧
+      -((evSB U l * un 8 : Nat) : Int) ≤ pl al s (pout + j) k ∧ pl al s (pout + j) k ≤ (evSB U l * un 8 : Nat) := by
+    intro j hj
+    have b := evS_bound (U := U) (g := fun i jj => pl al s₀ (pin i + j) jj) (l := l) (un 8) fun t ht => by
+      have := (hin t ht).bd j hj
+      rw [n0, Nat.sub_zero] at this
+      exact this
+    have hu := hb
+    have q : pl al s (pout + j) k = evS (fun i jj => pl al s₀ (pin i + j) jj) l := by
+      rw [pl_slotA al s (show 32 ≤ pout + j by omega) k, show pout + j - 32 = pout + j - 32 from rfl]
+      exact (hr j hj).int (by omega) (by omega)
+    rw [q]; exact ⟨rfl, b⟩
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rw [n0, Nat.sub_zero]; exact (hv j hj).2
+  · show ofI m (sumL (wds 8) (fun j => pl al s (pout + j) k) (List.range 8)) = _
+    rw [sumL_congr fun j hj => (hv j (List.mem_range.1 hj)).1, sumL_evS, evSF_ofI]
+    exact evSF_congr fun t ht => (hin t ht).val
+
 end VG.Proof.Fe48.X86_64
