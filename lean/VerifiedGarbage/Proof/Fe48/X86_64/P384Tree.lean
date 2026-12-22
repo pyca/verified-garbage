@@ -1260,6 +1260,69 @@ theorem comb_wp (E₀ : Nat → Nat → Fin m) :
     fun r s₂₁ e₂₁ hr => ?_
   exact Wp.pure hr
 
+/-! ## The joins as quad-adds -/
+
+theorem icf_3 (x : Fin m) : icf 3 x = x + x + x := by
+  have := icf_add 2 1 x; rw [icf_one, icf_2] at this; exact this
+theorem icf_4 (x : Fin m) : icf 4 x = x + x + x + x := by
+  have := icf_add 3 1 x; rw [icf_one, icf_3] at this; exact this
+/-- The middle joins compute `quadF`. -/
+theorem quadV_ff (X N z e C x n c cube : Fin m) :
+    (quadV X N z e C x n c cube false false) = (VG.Proof.Weierstrass.quadF X N z e C x n c) := by
+  simp only [quadV, VG.Proof.Weierstrass.quadF, icf_m1, icf_2, icf_3, icf_4, Bool.false_eq_true, ↓reduceIte]
+  generalize hm1 : (X - C) * (X + C) = m1
+  rw [show (X + -C) * (X + C) = m1 by rw [← hm1]; grind]
+  generalize N * N = g
+  generalize N * e = p
+  generalize x * z = xz
+  generalize hL : 3 * m1 = L
+  rw [show m1 + m1 + m1 = L by rw [← hL]; grind]
+  generalize L * L = A
+  generalize hb : g * X = b1
+  rw [show -X * g = -b1 by rw [← hb]; grind]
+  generalize hgp : g * p = gp
+  rw [show p * g = gp by rw [← hgp]; grind]
+  generalize hU : g * xz = U
+  rw [show xz * g = U by rw [← hU]; grind]
+  generalize hM : A - 2 * b1 = M
+  rw [show -b1 + -b1 + A = M by rw [← hM]; grind]
+  generalize hD : A - 3 * b1 = D
+  rw [show M + -b1 = D by rw [← hD, ← hM]; grind]
+  generalize hh : M - U = h
+  rw [show M + -U = h by rw [← hh]; grind]
+  generalize L * D = LD
+  generalize g * g = G
+  generalize gp * n = S
+  generalize hI : h * h = I
+  generalize hH : G + 2 * LD = H
+  rw [show LD + LD + G = H by rw [← hH]; grind]
+  generalize H + S = r
+  generalize g * z = w
+  generalize hE : r * r - 4 * (I * (U + 2 * M)) = E
+  rw [show r * r + -((M + M + U) * (I + I + I + I)) = E by rw [← hE]; grind]
+  generalize E * E = FF
+  generalize hv : gp * E = v
+  rw [show E * gp = v by rw [← hv]; grind]
+  generalize hq : 2 * (h * H) = q
+  rw [show h * (H + H) = q by rw [← hq]; grind]
+  simp only [Prod.mk.injEq]
+  exact ⟨by grind, by grind, trivial, trivial, by grind⟩
+
+/-- The first join, from `z = e = 1`. -/
+theorem quadV_unit (X N z e C x n c cube : Fin m) :
+    quadV X N z e C x n c cube false true = quadV X N 1 1 C x n c cube false false := by
+  simp only [quadV, Fin.mul_one, ↓reduceIte, Bool.false_eq_true]
+
+/-- The last join: `z` takes the factor `c`, and `C` is `e` times `cube`. -/
+theorem quadV_last (X N z e x n c cube : Fin m) :
+    quadV X N z e (c * z) x n c cube true false =
+      ((quadV X N z e (c * z) x n c cube false false).1, (quadV X N z e (c * z) x n c cube false false).2.1,
+        c * (quadV X N z e (c * z) x n c cube false false).2.2.1, (quadV X N z e (c * z) x n c cube false false).2.2.2.1,
+        (quadV X N z e (c * z) x n c cube false false).2.2.2.1 * cube) := by
+  have key : ∀ g F : Fin m, g * (c * z) * F = c * (g * z * F) := by intro g F; grind
+  simp only [quadV, ↓reduceIte, Bool.false_eq_true, Prod.mk.injEq]
+  exact ⟨trivial, trivial, key _ _, trivial⟩
+
 end
 
 end VG.Proof.Fe48.X86_64.P384Tree
