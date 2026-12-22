@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.Dsa.AArch64.DeriveChecked
 public import VerifiedGarbage.Proof.Dsa.AArch64.ParametersCT
 public import VerifiedGarbage.Spec.Dsa.Prevalidated
 import VerifiedGarbage.Proof.Bignum.AArch64.PcCode
+public import VerifiedGarbage.Proof.Variants.MillerRabin.AArch64.Base
 import VerifiedGarbage.Proof.Dsa.Encoding
 import VerifiedGarbage.Proof.Dsa.DomainWidths
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
@@ -569,6 +570,8 @@ theorem scrubs :
 
 def variant : Backend where
   mul := Mont.calledProductEight.mm
+  mulF := MillerRabin.AArch64.Base.calledProduct_within
+  mulFP := MillerRabin.AArch64.Base.calledProduct_plain
   suffix := ""
   features := []
   signVerified := signing_verified Mont.calledProductEight

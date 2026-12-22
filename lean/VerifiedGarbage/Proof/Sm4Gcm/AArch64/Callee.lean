@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.Sm4Gcm.AArch64
 public import VerifiedGarbage.Proof.AesGcm.AArch64.Callee
 public import VerifiedGarbage.Spec.Sm4.Gcm
@@ -226,6 +227,10 @@ structure KeyImpl where
   stack_le : stack ≤ 3280
   depth : 16 * fn.code.aarch64Depth ≤ stack
   keepsV : fn.code.allInstrs keepsV = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed.Recordable fn.code false 0 := by calls_framed
+
+attribute [instance] KeyImpl.codeF
 
 namespace KeyImpl
 
@@ -268,6 +273,10 @@ structure CtrImpl where
   key : KeyImpl
   key_stack : key.stack ≤ stack
   suffix : String
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed.Recordable fn.code false 0 := by calls_framed
+
+attribute [instance] CtrImpl.codeF
 
 namespace CtrImpl
 

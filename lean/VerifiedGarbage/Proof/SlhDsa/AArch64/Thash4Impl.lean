@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 public import VerifiedGarbage.Impl.Frame.AArch64
@@ -68,5 +69,14 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   t1_side : Scrub.sideAll (fun i => !i.writesDit) t1 = true
   t1_depth : t1.aarch64Depth ≤ 3
   t1_plain : Impl.Frame.AArch64.plain t1 .rust true = true
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one. -/
+  codeF : CallsFramed.Recordable code true 0 := by calls_framed
+  t1F : CallsFramed.Recordable t1 true 0 := by calls_framed
+
+attribute [instance] Thash4Impl.codeF Thash4Impl.t1F
+
+instance {φ : Spec.SlhDsa.Family} {n : Nat} (v : Thash4Impl φ n) : CallsFramed.Plain v.code .rust true := ⟨v.plain⟩
+
+instance {φ : Spec.SlhDsa.Family} {n : Nat} (v : Thash4Impl φ n) : CallsFramed.Plain v.t1 .rust true := ⟨v.t1_plain⟩
 
 end VG.Proof.SlhDsa.AArch64

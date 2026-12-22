@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSide
 public import VerifiedGarbage.Proof.Sha512.AArch64.Stream.Md
 public import VerifiedGarbage.Proof.Sha512.AArch64.Compress
@@ -191,6 +192,12 @@ structure Compress where
   (`Scrub.scrubSide_union`). -/
   clear : Impl.Scrub.AArch64.Clear
   scrub : AArch64.Scrub.calleeSide code clear = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one, and
+  so may code that calls it. -/
+  codeF : CallsFramed code := by calls_framed
+  codeFP : ∀ n, CallsFramed.PlainCall n code .rust false := by intro _; calls_framed
+
+attribute [instance] Compress.codeF Compress.codeFP
 
 /-- The implementation, as the code of a function that hashes takes it. -/
 def Compress.impl (v : Compress) : Impl.Sha512.AArch64.Stream.Compress := ⟨v.code, v.suffix, v.clear⟩

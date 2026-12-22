@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.AesGcm.AArch64
 public import VerifiedGarbage.Proof.Aes.AArch64.Variant
 public import VerifiedGarbage.Proof.Gcm.AArch64.Ghash
@@ -49,6 +50,10 @@ structure GhashWithImpl where
   every other register the calling convention does not preserve
   (`Impl.AesGcm.AArch64.Fn.own`), needs of it. -/
   side : AArch64.Scrub.calleeSide fn.code ⟨Impl.Scrub.AArch64.allGprs, Impl.Scrub.AArch64.allVecs, []⟩ = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed fn.code := by calls_framed
+
+attribute [instance] GhashWithImpl.codeF
 
 /-- An implementation of `vg_ghash` on AArch64. -/
 structure GhashImpl where
@@ -69,6 +74,10 @@ structure GhashImpl where
   /-- Its `vg_ghash_with_powers`, if it has one, which the `*_with_powers`
   functions call on the path for TLS records. -/
   withPowers : Option GhashWithImpl := none
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed fn.code := by calls_framed
+
+attribute [instance] GhashImpl.codeF
 
 /-- An implementation of `vg_aes_expand_key_scratch` on AArch64. -/
 structure KeyImpl where
@@ -82,6 +91,10 @@ structure KeyImpl where
   preserve, which the cleanup of a function that calls it clears (`side`). -/
   clear : Impl.Scrub.AArch64.Clear
   side : AArch64.Scrub.calleeSide fn.code clear = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed.Recordable fn.code false 0 := by calls_framed
+
+attribute [instance] KeyImpl.codeF
 
 namespace KeyImpl
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.AesCbc.AArch64.Fn
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.AesCbc.Wipe
@@ -215,6 +216,13 @@ structure CbcImpl where
     (wipedContract decPost (fun i => decide (i < 2176)) abi 32)
   decSide : Scrub.sideAll (fun i => !i.writesDit) dec = true
   decDepth : dec.aarch64Depth = 0
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one. -/
+  encF : CallsFramed.Recordable enc false 1 := by calls_framed
+  encW : CallsFramed.Within enc false 1 := by calls_framed
+  decF : CallsFramed.Recordable dec false 0 := by calls_framed
+  decW : CallsFramed.Within dec false 1 := by calls_framed
+
+attribute [instance] CbcImpl.encF CbcImpl.decF CbcImpl.encW CbcImpl.decW
 
 theorem encrypt_side (b : Impl.Aes.AArch64.Blocks)
     (h : Scrub.sideAll (fun i => !i.writesDit) b.code = true) :
@@ -235,7 +243,9 @@ theorem decrypt_side (b : Impl.Aes.AArch64.Blocks)
   exact Scrub.sideAll_fillCalls h (by kernel_rfl)
 
 /-- The functions calling the blocks functions of `v`. -/
-def CbcImpl.blocks (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_aes") : CbcImpl where
+def CbcImpl.blocks (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_aes")
+    (decF : CallsFramed.Recordable (Impl.AesCbc.AArch64.decrypt v.dec) false 0 := by calls_framed) : CbcImpl where
+  decF := decF
   suffix := v.suffix
   enc := Impl.AesCbc.AArch64.encrypt v.enc
   encOk := by
@@ -256,9 +266,13 @@ def CbcImpl.neon (v : BlocksImpl) (h : v.enc.name ≠ "vg_aes_encrypt_blocks_aes
     CbcImpl where
   suffix := v.suffix
   enc := Impl.AesCbc.AArch64.encrypt v.enc
-  encOk := (CbcImpl.blocks v h).encOk
-  encSide := (CbcImpl.blocks v h).encSide
-  encDepth := (CbcImpl.blocks v h).encDepth
+  encOk := by
+    have := encrypt_verified v
+    rwa [encrypt, Caller.encrypt, ite_eq_right h] at this
+  encSide := encrypt_side v.enc (Scrub.sideAll_noDit_of_calleeSide v.encScrub)
+  encDepth := by
+    have := encrypt_depth v
+    rwa [Caller.encrypt, ite_eq_right h] at this
   dec := Impl.AesCbc.AArch64.Neon.decrypt
   decOk := by rw [hs]; exact decryptNeon_verified
   decSide := by kernel_rfl

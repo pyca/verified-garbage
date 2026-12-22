@@ -7,7 +7,9 @@ public import VerifiedGarbage.Proof.Variants.AesBlocks.AArch64
 
 Each implementation of the block functions with the code that decrypts whole
 blocks with it: the Cryptographic Extension's and AdvSIMD's each have their
-own, and the scalar one calls its block function. -/
+own. One that calls its block function (`CfbImpl.ofBlocks`, as the scalar one
+would) needs its block function to call no other: decryption's callers give
+records to two functions nested. -/
 
 @[expose] public section
 
@@ -19,7 +21,6 @@ def aes : CfbImpl := .aes Proof.Variants.AesBlocks.AArch64.aes
 
 def neon : CfbImpl := .neon Proof.Variants.AesBlocks.AArch64.neon
 
-def scalar : CfbImpl := .ofBlocks Proof.Variants.AesBlocks.AArch64.scalar
 
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its

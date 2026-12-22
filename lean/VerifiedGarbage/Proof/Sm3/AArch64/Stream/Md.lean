@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.MdStream.AArch64.Update
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSide
 public import VerifiedGarbage.Proof.MdStream.AArch64.Finalize
@@ -97,6 +98,10 @@ structure Compress where
   (`Scrub.scrubSide_union`). -/
   clear : Impl.Scrub.AArch64.Clear
   scrub : AArch64.Scrub.calleeSide code clear = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed code := by calls_framed
+
+attribute [instance] Compress.codeF
 
 namespace Compress
 

@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 public import VerifiedGarbage.Impl.Dsa.AArch64.Generate
 public import VerifiedGarbage.Impl.Dsa.AArch64.Fn
@@ -88,5 +89,11 @@ structure Backend where
   /-- Those with arguments on the stack, cleanup included, may run below a frame record. -/
   prevalidatedPlain : Impl.Frame.AArch64.plain (Impl.Scrub.AArch64.scrubAllC stack 32 Fn.clear (Prevalidated.verify mul)) = true
   derivePlain : Impl.Frame.AArch64.plain (Impl.Scrub.AArch64.scrubAllC stack 32 Fn.clear (Generate.deriveKey mul)) = true
+  /-- With the frame records `recordCalls` adds, `mul` calls functions only in frames that hold one, and
+  so may code that calls it. -/
+  mulF : ∀ o a b, CallsFramed.Within (mul o a b) false 1
+  mulFP : ∀ o a b, CallsFramed.Plain (mul o a b) .rust false
+
+attribute [instance] Backend.mulF Backend.mulFP
 
 end VG.Proof.Dsa.AArch64

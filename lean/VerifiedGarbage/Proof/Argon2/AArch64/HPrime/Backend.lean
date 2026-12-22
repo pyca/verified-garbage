@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Blake2.AArch64.Stream.Verified
 public import VerifiedGarbage.Impl.Argon2.AArch64.HPrime
 public import VerifiedGarbage.Proof.Blake2.AArch64.Stream.CT
@@ -69,6 +70,16 @@ structure Backend where
   initScrub : AArch64.Scrub.calleeSide hash.init hash.clear = true
   updateScrub : AArch64.Scrub.calleeSide hash.update hash.clear = true
   finalizeScrub : AArch64.Scrub.calleeSide hash.finalize hash.clear = true
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one, and
+  so may code that calls them. -/
+  initF : CallsFramed.Recordable hash.init false 0 := by calls_framed
+  initFP : ∀ n, CallsFramed.PlainCall n hash.init .rust false := by intro _; calls_framed
+  updateF : CallsFramed.Recordable hash.update false 0 := by calls_framed
+  updateFP : ∀ n, CallsFramed.PlainCall n hash.update .rust false := by intro _; calls_framed
+  finalizeF : CallsFramed.Recordable hash.finalize false 0 := by calls_framed
+  finalizeFP : ∀ n, CallsFramed.PlainCall n hash.finalize .rust false := by intro _; calls_framed
+
+attribute [instance] Backend.initF Backend.initFP Backend.updateF Backend.updateFP Backend.finalizeF Backend.finalizeFP
 
 def scalar : Backend where
   suffix := ""

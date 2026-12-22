@@ -125,6 +125,47 @@ theorem calledProduct_side (o a b : Nat) :
   · exact Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨h, by kernel_rfl⟩⟩
   · exact h
 
+/-- What a frame record in the functions that call it needs of code, and in those it calls. -/
+def recordChecks (c : VG.Prog VG.AArch64.isa) : Bool :=
+  VG.Impl.Frame.AArch64.plain c && VG.AArch64.CallsFramed.recFramed false 1 true c
+
+theorem squareEightCall_framed (o a b : Nat) : recordChecks (VG.Impl.Bignum.AArch64.SquareEightCall.mm o a b) = true :=
+  squareEightCall_cases (P := fun c => recordChecks c = true) (by kernel_rfl) (by kernel_rfl)
+    (blockedMm_cases (P := fun c => recordChecks c = true) (by intro o a; kernel_rfl) (by intro o a; kernel_rfl)
+      (by intro o a b; kernel_rfl)) o a b
+
+theorem product_framed (o a b : Nat) : recordChecks (VG.Impl.Bignum.AArch64.ProductDispatch.mm o a b) = true := by
+  unfold VG.Impl.Bignum.AArch64.ProductDispatch.mm VG.Impl.Bignum.AArch64.ProductDispatch.guarded
+  have h := squareEightCall_framed o a b
+  split
+  · have h := Bool.and_eq_true_iff.mp h
+    have m : recordChecks (VG.Impl.Bignum.AArch64.ProductCalls.multiplyMm o a b) = true := by kernel_rfl
+    have m := Bool.and_eq_true_iff.mp m
+    exact Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr
+        ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, m.1⟩, h.1⟩⟩, h.1⟩⟩,
+      Bool.and_eq_true_iff.mpr ⟨by kernel_rfl, Bool.and_eq_true_iff.mpr ⟨Bool.and_eq_true_iff.mpr ⟨m.2, h.2⟩, h.2⟩⟩⟩
+  · exact h
+
+/-- The helpers the products share, evaluated one by one. -/
+theorem shared_framed : VG.Impl.Bignum.AArch64.MulFixedCall.shared.all (fun t => recordChecks
+    (VG.Impl.Bignum.AArch64.MulFixedCall.mm t.1 t.2.1 t.2.2)) = true := by kernel_rfl
+
+theorem calledProduct_framed (o a b : Nat) : recordChecks (VG.Impl.Bignum.AArch64.MulFixedCall.mm o a b) = true := by
+  by_cases h : (o, a, b) ∈ VG.Impl.Bignum.AArch64.MulFixedCall.shared
+  · exact List.all_eq_true.mp shared_framed _ h
+  · unfold VG.Impl.Bignum.AArch64.MulFixedCall.mm
+    rw [ite_eq_right h]
+    exact product_framed o a b
+
+/-- What the frame records of the functions that multiply need of the products. -/
+theorem calledProduct_within (o a b : Nat) :
+    AArch64.CallsFramed.Within (VG.Proof.Bignum.AArch64.Mont.calledProductEight.mm o a b) false 1 :=
+  ⟨(Bool.and_eq_true_iff.mp (calledProduct_framed o a b)).2⟩
+
+theorem calledProduct_plain (o a b : Nat) :
+    AArch64.CallsFramed.Plain (VG.Proof.Bignum.AArch64.Mont.calledProductEight.mm o a b) .rust false :=
+  ⟨(Bool.and_eq_true_iff.mp (calledProduct_framed o a b)).1⟩
+
 def variant : RoundImpl where
   mont := Mont.calledProductEight
   roundMont := Mont.calledProductEight
@@ -134,6 +175,10 @@ def variant : RoundImpl where
   mmNoDit := calledProduct_noDit
   side := by lit_decide
   mmSide := calledProduct_side
+  mmF := calledProduct_within
+  mmFP := calledProduct_plain
+  roundMmF := calledProduct_within
+  roundMmFP := calledProduct_plain
   suffix := ""
   features := []
 

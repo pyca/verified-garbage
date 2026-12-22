@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.AesXts.AArch64.CT
 import VerifiedGarbage.Proof.Aes.AArch64.CodeLit
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -1616,6 +1617,14 @@ structure XtsImpl where
   (`Scrub.scrubSide_union0`). -/
   encScrub : AArch64.Scrub.calleeSide enc.code enc.clear = true
   decScrub : AArch64.Scrub.calleeSide dec.code dec.clear = true
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one, and
+  so may code that calls them. -/
+  encF : CallsFramed.Recordable enc.code false 1 := by calls_framed
+  encFP : ∀ n, CallsFramed.PlainCall n enc.code .rust false := by intro _; calls_framed
+  decF : CallsFramed.Recordable dec.code false 1 := by calls_framed
+  decFP : ∀ n, CallsFramed.PlainCall n dec.code .rust false := by intro _; calls_framed
+
+attribute [instance] XtsImpl.encF XtsImpl.encFP XtsImpl.decF XtsImpl.decFP
 
 namespace XtsImpl
 

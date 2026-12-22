@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.MillerRabin.AArch64.Kernel
 import VerifiedGarbage.Proof.MillerRabin.AArch64.Verified
 public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
@@ -34,6 +35,14 @@ structure RoundImpl where
   mmSide : ∀ o a b, Scrub.sideAll (fun i => !i.writesDit) (mont.mm o a b) = true
   suffix : String
   features : List String
+  /-- With the frame records `recordCalls` adds, both multiplications call functions only in frames
+  that hold one, and so may code that calls them. -/
+  mmF : ∀ o a b, CallsFramed.Within (mont.mm o a b) false 1
+  mmFP : ∀ o a b, CallsFramed.Plain (mont.mm o a b) .rust false
+  roundMmF : ∀ o a b, CallsFramed.Within (roundMont.mm o a b) false 1
+  roundMmFP : ∀ o a b, CallsFramed.Plain (roundMont.mm o a b) .rust false
+
+attribute [instance] RoundImpl.mmF RoundImpl.mmFP RoundImpl.roundMmF RoundImpl.roundMmFP
 
 def RoundImpl.name (v : RoundImpl) : String :=
   "vg_miller_rabin_round" ++ v.suffix

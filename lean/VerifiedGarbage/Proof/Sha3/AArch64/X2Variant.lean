@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
 public import VerifiedGarbage.Proof.Sha3.X2Contract
 public import VerifiedGarbage.TCB.AArch64.Target
@@ -31,5 +32,9 @@ structure X2Permutation where
   code_eq : code = Impl.Sha3.AArch64.Neon.X2.code sha3
   /-- Its scalar code uses the 48 bytes below the stack pointer. -/
   verified : Verified AArch64.target code (Proof.Sha3.permuteX2Contract AArch64.abi 48)
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed code := by calls_framed
+
+attribute [instance] X2Permutation.codeF
 
 end VG.Proof.Sha3.AArch64

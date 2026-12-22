@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Sha512.AArch64.OneShot
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
@@ -114,6 +115,12 @@ structure Compress where
   finalizeDepth : (finalizeMain Stream.params name code).aarch64Depth = 0
   /-- The one-shot digest. -/
   oneShot : OneShotCT name code
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one, and
+  so may code that calls it. -/
+  codeF : CallsFramed code := by calls_framed
+  codeFP : ∀ n, CallsFramed.PlainCall n code .rust false := by intro _; calls_framed
+
+attribute [instance] Compress.codeF Compress.codeFP
 
 /-! ## The one-shot digest's common facts -/
 

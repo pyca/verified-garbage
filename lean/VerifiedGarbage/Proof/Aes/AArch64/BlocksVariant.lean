@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
+public import VerifiedGarbage.Impl.AesEcb.AArch64
 public import VerifiedGarbage.Proof.Aes.AArch64.Variant
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Proof.Aes.AArch64.Aese.Blocks
@@ -109,6 +111,20 @@ structure BlocksImpl where
   decVecsOk : (Impl.Scrub.AArch64.clears [] dec.clear.vecs none).all Clears.clearOk = true := by decide
   encRes : scratch = 0 → ∀ k, NoResidue (Impl.Scrub.AArch64.withClears [] enc.clear.vecs none enc.code) k 0
   decRes : scratch = 0 → ∀ k, NoResidue (Impl.Scrub.AArch64.withClears [] dec.clear.vecs none dec.code) k 0
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one, and
+  so may code that calls them. -/
+  encF : CallsFramed.Recordable enc.code false 0 := by calls_framed
+  encFP : ∀ n, CallsFramed.PlainCall n enc.code .rust false := by intro _; calls_framed
+  decF : CallsFramed.Recordable dec.code false 0 := by calls_framed
+  decFP : ∀ n, CallsFramed.PlainCall n dec.code .rust false := by intro _; calls_framed
+  expandF : CallsFramed.Recordable expand.code false 0 := by calls_framed
+  expandFP : ∀ n, CallsFramed.PlainCall n expand.code .rust false := by intro _; calls_framed
+  /-- So do `vg_aes_ecb_encrypt` and `vg_aes_ecb_decrypt` over them. -/
+  ecbEncP : CallsFramed (Impl.AesEcb.AArch64.Fn.blocks enc) := by calls_framed
+  ecbDecP : CallsFramed (Impl.AesEcb.AArch64.Fn.blocks dec) := by calls_framed
+
+attribute [instance] BlocksImpl.encF BlocksImpl.encFP BlocksImpl.decF BlocksImpl.decFP BlocksImpl.expandF BlocksImpl.expandFP
+  BlocksImpl.ecbEncP BlocksImpl.ecbDecP
 
 namespace BlocksImpl
 

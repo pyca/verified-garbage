@@ -17,7 +17,6 @@ open VG.Proof.AesCbc.AArch64.Wiped (CbcImpl)
 
 def neon : CbcImpl := .neon Proof.Variants.AesBlocks.AArch64.neon (by decide) rfl
 
-def scalar : CbcImpl := .blocks Proof.Variants.AesBlocks.AArch64.scalar (by decide)
 
 /-- Every implementation, best first: each function generic over them is
 emitted with each (the registration files that import this), and its

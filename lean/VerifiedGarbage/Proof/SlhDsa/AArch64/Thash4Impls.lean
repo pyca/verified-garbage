@@ -73,6 +73,11 @@ theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple t
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) .rust true = true := by
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
+theorem thash4_framed (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+    CallsFramed.Recordable (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) true 0 := by
+  constructor
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
+
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,
 named with its suffix. -/
 def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha3.AArch64.X2Permutation)
@@ -97,5 +102,7 @@ def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha
   t1_side := thash4_side n hn (v.sha3 == .simd) apple true
   t1_depth := thash4_depth n hn (v.sha3 == .simd) apple true
   t1_plain := thash4_plain n hn (v.sha3 == .simd) apple true
+  codeF := thash4_framed n hn (v.sha3 == .simd) apple false
+  t1F := thash4_framed n hn (v.sha3 == .simd) apple true
 
 end VG.Proof.SlhDsa.AArch64

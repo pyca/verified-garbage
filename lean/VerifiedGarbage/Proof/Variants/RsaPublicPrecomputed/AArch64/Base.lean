@@ -29,6 +29,7 @@ def variant : PublicImpl where
   depth := by decide +kernel
   noDit := by lit_decide
   side := by kernel_rfl
+  codeF := ⟨by lit_decide⟩
   suffix := ""
   features := []
 

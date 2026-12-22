@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Sha256.AArch64.Stream.Digest
 public import VerifiedGarbage.Proof.MdStream.AArch64.OneShot
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
@@ -117,6 +118,12 @@ structure Compress where
   /-- The one-shot digests of SHA-256 and SHA-224. -/
   oneShot256 : OneShotCT Impl.Sha256.AArch64.Stream.out256 32 Spec.Sha256.H0 name code
   oneShot224 : OneShotCT (out32 7 true) 28 Spec.Sha256.H0_224 name code
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one, and
+  so may code that calls it. -/
+  codeF : CallsFramed code := by calls_framed
+  codeFP : ∀ n, CallsFramed.PlainCall n code .rust false := by intro _; calls_framed
+
+attribute [instance] Compress.codeF Compress.codeFP
 
 /-! ## The one-shot digests' common facts -/
 

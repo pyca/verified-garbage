@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Rsa.AArch64.PdChecked
 public import VerifiedGarbage.Proof.Framework.AArch64.Depth
 import VerifiedGarbage.Proof.Framework.Omega
@@ -31,5 +32,9 @@ structure PublicImpl where
   side : AArch64.Scrub.sideAll (fun i => !i.writesDit) code = true
   suffix : String
   features : List String
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed.Recordable code false 1 := by calls_framed
+
+attribute [instance] PublicImpl.codeF
 
 end VG.Proof.Rsa.AArch64

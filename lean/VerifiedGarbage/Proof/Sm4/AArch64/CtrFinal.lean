@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.Sm4.AArch64.CtrFinal
 public import VerifiedGarbage.Proof.Sm4.CtrFinal
 public import VerifiedGarbage.Proof.Sm4.Scratch
@@ -224,6 +225,10 @@ structure CtrImpl where
   preserve: what a function that calls it clears before returning. -/
   clear : Impl.Scrub.AArch64.Clear
   scrub : AArch64.Scrub.calleeSide code clear = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  codeF : CallsFramed.Recordable code false 0 := by calls_framed
+
+attribute [instance] CtrImpl.codeF
 
 namespace CtrImpl
 

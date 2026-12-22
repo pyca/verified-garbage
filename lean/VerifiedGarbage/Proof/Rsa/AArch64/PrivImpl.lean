@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Rsa.AArch64.PrivCallees
 public import VerifiedGarbage.Impl.Rsa.AArch64.PrivChecked
 public import VerifiedGarbage.Proof.Framework.Semantics
@@ -63,6 +64,14 @@ structure CrtImpl extends Impl.Rsa.AArch64.PrivChecked.Crt where
   /-- The CPU features its code and that of the public operation require,
   which `vg_rsa_private_checked` requires too. -/
   features : List String
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one, and
+  so may code that calls them. -/
+  codeF : CallsFramed.Recordable code false 3 := by calls_framed
+  crtPF : CallsFramed.Recordable crtP false 3 := by calls_framed
+  pcF : CallsFramed.Recordable pc false 1 := by calls_framed
+  pdF : CallsFramed.Recordable pd false 1 := by calls_framed
+
+attribute [instance] CrtImpl.codeF CrtImpl.crtPF CrtImpl.pcF CrtImpl.pdF
 
 namespace CrtImpl
 

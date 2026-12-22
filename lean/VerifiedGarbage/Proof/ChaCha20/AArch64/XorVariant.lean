@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.ChaCha20.AArch64.Xor
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
@@ -86,6 +87,12 @@ structure XorImpl where
   openToSide : (AArch64.Scrub.calleeSide (Impl.ChaCha20Poly1305.AArch64.Fn.openToBody callee stitched)
       (Impl.ChaCha20Poly1305.AArch64.Fn.openOwn.union callee.clear) &&
     decide (16 * (Impl.ChaCha20Poly1305.AArch64.Fn.openToBody callee stitched).aarch64Depth ≤ 1328)) = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one, and
+  so may code that calls it. -/
+  calleeF : CallsFramed.Recordable callee.code false 0 := by calls_framed
+  calleeFP : ∀ n, CallsFramed.PlainCall n callee.code .rust false := by intro _; calls_framed
+
+attribute [instance] XorImpl.calleeF XorImpl.calleeFP
 
 /-- A call's arguments, but the destination's register (`x4`): the state at
 `St`, the `n` bytes of the source at `S`, the destination at `T` and `buf` at

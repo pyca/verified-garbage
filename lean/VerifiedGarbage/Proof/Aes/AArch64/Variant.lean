@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Aes.AArch64.ExpandKey
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Proof.Aes.AArch64.Aese.ExpandKey
@@ -93,6 +94,16 @@ structure Ctr32Impl where
   /-- `expand.code` writes only the registers `Impl/` states
   (`expand.clear`), as `scrub` is of `callee.code`. -/
   expandScrub : AArch64.Scrub.calleeSide expand.code expand.clear = true
+  /-- With the frame records `recordCalls` adds, they call functions only in frames that hold one, and
+  so may code that calls them. -/
+  calleeF : CallsFramed.Recordable callee.code false 0 := by calls_framed
+  calleeFP : ∀ n, CallsFramed.PlainCall n callee.code .rust false := by intro _; calls_framed
+  toF : CallsFramed.Recordable to.code false 0 := by calls_framed
+  toFP : ∀ n, CallsFramed.PlainCall n to.code .rust false := by intro _; calls_framed
+  expandF : CallsFramed.Recordable expand.code false 0 := by calls_framed
+  expandFP : ∀ n, CallsFramed.PlainCall n expand.code .rust false := by intro _; calls_framed
+
+attribute [instance] Ctr32Impl.calleeF Ctr32Impl.calleeFP Ctr32Impl.toF Ctr32Impl.toFP Ctr32Impl.expandF Ctr32Impl.expandFP
 
 /-- Code without frames uses no stack. -/
 theorem depth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : c.aarch64Depth = 0 := by

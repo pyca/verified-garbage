@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Proof.Sha3.AArch64.Permute
 public import VerifiedGarbage.Proof.Sha3.AArch64.Blocks
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubSide
@@ -300,6 +301,14 @@ structure Permutation where
     (Impl.MlDsa.AArch64.Sign.shakeAtWith callee [⟨.x27, 0, 64⟩,
       ⟨.x26, 2048, p.k * Impl.MlDsa.AArch64.Sign.w1Len p⟩]
       ⟨.x26, 1040, Impl.MlDsa.AArch64.Sign.cLen p⟩) h).isSome = true
+  /-- The permutation and the function for whole blocks call functions only in frames that hold a
+  frame record, and code that calls them may be given one. -/
+  codeF : CallsFramed callee.code := by calls_framed
+  callF : ∀ n, CallsFramed.PlainCall n callee.code .rust true := by intro _; calls_framed
+  blocksF : CallsFramed.SomeFramed callee.blocks := by calls_framed
+  blocksCallF : CallsFramed.SomePlain callee.blocks .rust true := by calls_framed
+
+attribute [instance] Permutation.codeF Permutation.callF Permutation.blocksF Permutation.blocksCallF
 
 theorem fdepth_of_noFrames {c : Prog isa} (h : c.noFrames = true) : c.aarch64Depth = 0 := by
   induction c <;> simp_all [Code.noFrames, Code.aarch64Depth]

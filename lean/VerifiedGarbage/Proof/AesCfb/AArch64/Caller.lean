@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.AesCfb.AArch64
 public import VerifiedGarbage.Impl.AesCfb.AArch64.Decrypt
 public import VerifiedGarbage.Impl.AesCfb.AArch64.Neon
@@ -108,6 +109,11 @@ structure CfbImpl where
   decKeepsV : dec.allInstrs keepsV = true
   /-- `dec` has no indirect call and never writes `DIT`. -/
   decSide : AArch64.Scrub.sideAll (fun i => !i.writesDit) dec = true
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one. -/
+  decF : CallsFramed.Recordable dec false 0 := by calls_framed
+  decW : CallsFramed.Within dec false 1 := by calls_framed
+
+attribute [instance] CfbImpl.decF CfbImpl.decW
 
 namespace CfbImpl
 
@@ -163,7 +169,9 @@ theorem decrypt_noFrames (v : BlocksImpl) : (Impl.AesCfb.AArch64.decrypt v.enc).
     Bool.and_self]
 
 /-- Decryption that calls the block function of `v`. -/
-def ofBlocks (v : BlocksImpl) : CfbImpl where
+def ofBlocks (v : BlocksImpl)
+    (decF : CallsFramed.Recordable (Impl.AesCfb.AArch64.decrypt v.enc) false 0 := by calls_framed) : CfbImpl where
+  decF := decF
   blocks := v
   dec := Impl.AesCfb.AArch64.decrypt v.enc
   written := []

@@ -163,6 +163,24 @@ theorem checks :
   rw [e, eg, eb, ep]
   lit_decide
 
+open VG.Impl.Rsa.AArch64.WindowFive (crtWindow crtSelect) in
+/-- With the frame records `recordCalls` adds, the functions call others only in frames that hold one. -/
+theorem framedChecks :
+    CallsFramed.Recordable WindowFive.code false 3 ∧ CallsFramed.Recordable WindowFive.codeGiven false 3 ∧
+    CallsFramed.Recordable (Impl.Rsa.AArch64.Precompute.code Mont.base.mm) false 1 ∧
+    CallsFramed.Recordable (Impl.Rsa.AArch64.Folded.checked Mont.calledProductEight.mm) false 1 := by
+  have e : WindowFive.code = Impl.Rsa.AArch64.WindowFive.code crtWindow crtSelect
+      Impl.Bignum.AArch64.MulFixedCall.mm := by kernel_rfl
+  have eg : WindowFive.codeGiven = Impl.Rsa.AArch64.WindowFive.codeGiven crtWindow crtSelect
+      Impl.Bignum.AArch64.MulFixedCall.mm := by kernel_rfl
+  have eb : Mont.base.mm = Impl.Bignum.AArch64.SquareEightCall.mm := rfl
+  have ep : Mont.calledProductEight.mm = Impl.Bignum.AArch64.MulFixedCall.mm := rfl
+  refine ⟨⟨?_⟩, ⟨?_⟩, ⟨?_⟩, ⟨?_⟩⟩
+  · rw [e]; lit_decide
+  · rw [eg]; lit_decide
+  · rw [eb]; lit_decide
+  · rw [ep]; lit_decide
+
 def variant : Proof.Rsa.AArch64.CrtImpl where
   name := "vg_rsa_private_crt"
   code := WindowFive.code
@@ -186,6 +204,10 @@ def variant : Proof.Rsa.AArch64.CrtImpl where
   pdNoFrames := checks.2.2.1
   pdNoDit := checks.2.2.2
   pdSide := by kernel_rfl
+  codeF := framedChecks.1
+  crtPF := framedChecks.2.1
+  pcF := framedChecks.2.2.1
+  pdF := framedChecks.2.2.2
   suffix := ""
   features := []
 

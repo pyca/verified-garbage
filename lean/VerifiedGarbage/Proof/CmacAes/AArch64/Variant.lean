@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.CmacAes.AArch64.Aese
 public import VerifiedGarbage.Impl.CmacAes.AArch64.Callee
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
@@ -816,6 +817,12 @@ structure UpdateImpl where
   ctrFeatures : ctr.features = features
   /-- Its counter-mode implementation needs no more working space than it does. -/
   ctrScratch : ctr.scratch ≤ scratch
+  /-- With the frame records `recordCalls` adds, it calls functions only in frames that hold one, and
+  so may code that calls it. -/
+  calleeF : CallsFramed.Recordable callee.code false 1 := by calls_framed
+  calleeFP : ∀ n, CallsFramed.PlainCall n callee.code .rust false := by intro _; calls_framed
+
+attribute [instance] UpdateImpl.calleeF UpdateImpl.calleeFP
 
 /-- `Impl.CmacAes.AArch64.update`'s own instructions write only the registers
 `Impl/` states (`Impl.CmacAes.AArch64.updateOwn`): evaluated once, with code

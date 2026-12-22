@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Proof.Framework.AArch64.Framed
@@ -1320,6 +1321,26 @@ def pbkdf2Frame (I : Spec.Hmac.Instance) : Nat := 8 * I.pbkdf2Scratch
 its core calls by address (`Hash.addrs`), and its core's frame record. -/
 abbrev callFrame : Nat := Impl.Sha3.AArch64.frameDS 5 0 + 16
 
+/-- The functions of a hash function that HMAC and PBKDF2 call, and theirs, call functions only in
+frames that hold a frame record, and may be given one. -/
+structure FramedSide (H : Hash) : Prop where
+  compC : CallsFramed.Recordable H.compC false 0 := by calls_framed
+  compCP : ∀ n, CallsFramed.PlainCall n H.compC .rust false := by intro _; calls_framed
+  initC : CallsFramed.Recordable H.initC false 0 := by calls_framed
+  initCP : ∀ n, CallsFramed.PlainCall n H.initC .rust false := by intro _; calls_framed
+  updC : CallsFramed.Recordable H.updC false 0 := by calls_framed
+  updCP : ∀ n, CallsFramed.PlainCall n H.updC .rust false := by intro _; calls_framed
+  finC : CallsFramed.Recordable H.finC false 0 := by calls_framed
+  finCP : ∀ n, CallsFramed.PlainCall n H.finC .rust false := by intro _; calls_framed
+  compF : CallsFramed H.compC := by calls_framed
+  initF : CallsFramed H.initC := by calls_framed
+  updF : CallsFramed H.updC := by calls_framed
+  finF : CallsFramed H.finC := by calls_framed
+  hmacInitP : CallsFramed.Plain H.hmacInit .rust false := by calls_framed
+  hmacFinP : CallsFramed.Plain H.hmacFin .rust false := by calls_framed
+  iterateP : CallsFramed.Plain (H.iterate false (0 + 32)) .rust false := by calls_framed
+  iterateWipedP : CallsFramed.Plain (H.iterate true (16 + 8 * H.anyW + 32)) .rust false := by calls_framed
+
 /-- A Merkle–Damgård hash function on AArch64, with one implementation of
 its compression function: its functions, verified against the contracts of
 its instance `I` (`Spec/Hmac/Generic.lean`, `Spec/Pbkdf2/Generic.lean`). -/
@@ -1415,6 +1436,57 @@ structure MdHash where
   /-- The CPU features its compression function requires, which the
   functions built on it require too. -/
   features : List String
+  framedSide : FramedSide H
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.compC false 0 := v.framedSide.compC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.compC .rust false := v.framedSide.compCP n
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.initC false 0 := v.framedSide.initC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.initC .rust false := v.framedSide.initCP n
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.updC false 0 := v.framedSide.updC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.updC .rust false := v.framedSide.updCP n
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.finC false 0 := v.framedSide.finC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.finC .rust false := v.framedSide.finCP n
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.stream.initC false 0 := v.framedSide.initC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.stream.initC .rust false := v.framedSide.initCP n
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.stream.updC false 0 := v.framedSide.updC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.stream.updC .rust false := v.framedSide.updCP n
+
+instance (v : MdHash) : CallsFramed.Recordable v.H.stream.finC false 0 := v.framedSide.finC
+
+instance (v : MdHash) (n : String) : CallsFramed.PlainCall n v.H.stream.finC .rust false := v.framedSide.finCP n
+
+instance (v : MdHash) : CallsFramed v.H.compC := v.framedSide.compF
+
+instance (v : MdHash) : CallsFramed v.H.initC := v.framedSide.initF
+
+instance (v : MdHash) : CallsFramed v.H.stream.initC := v.framedSide.initF
+
+instance (v : MdHash) : CallsFramed v.H.updC := v.framedSide.updF
+
+instance (v : MdHash) : CallsFramed v.H.stream.updC := v.framedSide.updF
+
+instance (v : MdHash) : CallsFramed v.H.finC := v.framedSide.finF
+
+instance (v : MdHash) : CallsFramed v.H.stream.finC := v.framedSide.finF
+
+instance (v : MdHash) : CallsFramed.Plain v.H.hmacInit .rust false := v.framedSide.hmacInitP
+
+instance (v : MdHash) : CallsFramed.Plain v.H.hmacFin .rust false := v.framedSide.hmacFinP
+
+instance (v : MdHash) : CallsFramed.Plain (v.H.iterate false (0 + 32)) .rust false := v.framedSide.iterateP
+
+instance (v : MdHash) : CallsFramed.Plain (v.H.iterate true (16 + 8 * v.H.anyW + 32)) .rust false := v.framedSide.iterateWipedP
 
 namespace MdHash
 
@@ -1613,7 +1685,9 @@ def MdHash.of {H : Hash} {I : Spec.Hmac.Instance} (hH : HashOK H) (C : CoreOK (c
     (hiE : initW = H.initW) (hfE : finW = H.finW) (hle : 8 * initW ≤ anyFrame I)
     (hlt : I.pbkdf2Scratch < 500 ∧ initW < 510 ∧ finW < 510)
     (cs : CalleeSide H) (S : CoreSide (core H))
-    (suffix : String) (features : List String) : MdHash where
+    (suffix : String) (features : List String) (framedSide : FramedSide H := by exact {}) :
+    MdHash where
+  framedSide := framedSide
   H := H
   I := I
   ok := hH
