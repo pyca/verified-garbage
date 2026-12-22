@@ -57,10 +57,12 @@ def matrixKeyFlag (len : Nat) (m : Mem) (key : Addr) : BitVec 64 :=
   m.readW (key + BitVec.ofNat 64 len) 64
 
 /-- The rows at `rows` hold the polynomials `ts` (`k` of them) and the matrix `Â`
-of the seed `ρ` (for some bound on `RejNTTPoly`'s loop): row `r` is `ts[r]`, then
-`Â[r, 0], …, Â[r, ℓ - 1]`. -/
+of the seed `ρ`: row `r` is `ts[r]`, then `Â[r, 0], …, Â[r, ℓ - 1]`. `RejNTTPoly`'s
+loops finish within `maxBounds`, the bounds that the leakage of signing is stated
+for (`signLeak`): where they do not, signing may leak `ρ` only, and so could not
+use the rows. -/
 def MatrixRows (p : Params) (ρ : List Byte) (ts : List Poly) (m : Mem) (rows : Addr) : Prop :=
-  ∃ b Â, expandA p b ρ = some Â ∧ ∀ r < p.k,
+  ∃ Â, expandA p maxBounds ρ = some Â ∧ ∀ r < p.k,
     PolyStored m (rows + BitVec.ofNat 64 (4 * n * ((p.ℓ + 1) * r))) ts[r]! ∧
     ∀ s < p.ℓ, PolyStored m (rows + BitVec.ofNat 64 (4 * n * ((p.ℓ + 1) * r + 1 + s))) Â[r]![s]!
 
