@@ -4,7 +4,7 @@ name = "VerifiedGarbage"
 # load a native library (which includes that same module) while compiling it.
 defaultTargets = ["NativeAuditRecords", "NativeTCB", "NativeTCBX86_64", "NativeTCBX86", "NativeTCBAArch64", "NativeTCBArm",
   "NativeTCBPPC64LE", "NativeTCBRISCV64", "NativeSpec", "NativeForward", "NativeHintSearch", "NativeCodeOnce",
-  "NativeScrubX86_64", "NativeScrubAArch64",
+  "NativeScrubX86_64", "NativeScrubAArch64", "TrustedSpec",
   "VerifiedGarbage", "VerifiedGarbageTest", "AuditBase"]
 # Lake already checks several files concurrently. Limit each compiler to
 # two threads so declaration tasks do not contend across all of those files.
@@ -82,6 +82,15 @@ rev = "v4.37.0"
 name = "VerifiedGarbage"
 # Every module under `VerifiedGarbage/` (the library has no root module).
 globs = ["VerifiedGarbage.+"]
+# Lean core's `constructorNameAsVariable` (a variable named like a constructor
+# of its type: `| red => …` for `| .red => …`, which matches anything) walks
+# the info tree of every command and reduces the type of every variable bound
+# in it: a third of the time of all linters. Off here, where a proof or the
+# kernel finds what such a slip breaks. It stays on in the trusted modules,
+# whose meaning no proof checks: `Spec/` (`TrustedSpec`, `NativeSpec`) and
+# `TCB/` (`NativeTCB…`, `NativeAuditRecords`), which are those libraries'
+# modules and not this one's (`ci/check_lean_imports.py` checks it).
+leanOptions = { linter.constructorNameAsVariable = false }
 # A module importing a module of a precompiled library below (`NativeTCB`,
 # `NativeSpec`, `NativeTactics`) loads that whole library's shared library,
 # and Lake would add the shared library to the module's trace: editing any
@@ -95,6 +104,16 @@ platformIndependent = true
 # Writes the audit records of each module (`NativeAuditRecords`). Lake leaves
 # the plugin out of the trace too (`platformIndependent`), but not `needs`: a
 # module is rebuilt when the plugin changes, which changes its records.
+plugins = ["NativeAuditRecords:shared"]
+needs = ["NativeAuditRecords:shared"]
+
+# The specifications, for the linter that `VerifiedGarbage` turns off. Declared
+# after it, and before it in `defaultTargets`, so that they are this library's.
+[[lean_lib]]
+name = "TrustedSpec"
+globs = ["VerifiedGarbage.Spec.+"]
+# See `VerifiedGarbage`.
+platformIndependent = true
 plugins = ["NativeAuditRecords:shared"]
 needs = ["NativeAuditRecords:shared"]
 

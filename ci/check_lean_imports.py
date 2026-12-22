@@ -35,6 +35,8 @@ proofs. Exits non-zero on violations.
     Lean or a dependency, trusted as TCB/AuditBase.lean lists it: what a
     proof imports from these libraries would escape the audits
     (https://github.com/pyca/verified-garbage/issues/6304).
+  * lean/lakefile.toml does not turn off, for a module of TCB/ or Spec/, a
+    linter of `TRUSTED_LINTERS`.
   * Every library of lean/lakefile.toml loads the plugin that writes the
     audit records (`AUDIT_PLUGIN`), but the plugin's own and the audit
     base's check (`UNRECORDED_LIBRARIES`). The audits read the records of
@@ -92,6 +94,44 @@ def plugin_problems(config: dict) -> list[str]:
             "(TCB/AuditRecords.lean would trust its modules unread)"
             for lib in config.get("lean_lib", [])
             if lib.get("name") not in UNRECORDED_LIBRARIES and AUDIT_PLUGIN not in lib.get("plugins", [])]
+
+
+# Linters that find a definition that does not mean what it seems to, which
+# only a review would find in the modules nothing is proven about.
+TRUSTED_LINTERS = ("linter.constructorNameAsVariable",)
+
+
+def option(lib: dict, name: str):
+    """The value of `name` in the `leanOptions` of `lib`, or None: TOML reads
+    a dotted key as nested tables."""
+    at = lib.get("leanOptions", {})
+    for part in name.split("."):
+        at = at.get(part) if isinstance(at, dict) else None
+    return at
+
+
+def trusted_linter_problems(config: dict, trusted: list[str]) -> list[str]:
+    """A line for each of `TRUSTED_LINTERS` that `config` (lean/lakefile.toml)
+    turns off for a module of `trusted`. A module is of the last library
+    declared that lists it, or of the first in `defaultTargets`, when Lake
+    builds those: neither may turn one off."""
+    libs = {lib["name"]: lib for lib in config.get("lean_lib", [])}
+    if any(option(config, o) is False or option(config, "weak." + o) is False for o in TRUSTED_LINTERS):
+        return ["lean/lakefile.toml: the package turns off a linter that TCB/ and Spec/ need "
+                f"({', '.join(TRUSTED_LINTERS)}): turn it off in the library `VerifiedGarbage`"]
+    out = []
+    for order, names in (("last declared", list(libs)[::-1]),
+                         ("first in `defaultTargets`", config.get("defaultTargets", []))):
+        names = [n for n in names if n in libs]
+        off = {n for n in names for o in TRUSTED_LINTERS
+               if False in (option(libs[n], o), option(libs[n], "weak." + o))}
+        members = {n: lean_shards.library_members(libs[n], dict.fromkeys(trusted, frozenset())) for n in names}
+        for m in trusted:
+            lib = next((n for n in names if m in members[n]), None)
+            if lib in off:
+                out.append(f"{m}: its library ({order}), {lib}, turns off a linter that TCB/ and Spec/ need "
+                           f"({', '.join(TRUSTED_LINTERS)}): list it in one that does not (lean/lakefile.toml)")
+    return out
 
 
 def other_library_imports(lean: pathlib.Path, texts: dict[pathlib.Path, str]) -> list[str]:
@@ -234,7 +274,10 @@ def main() -> int:
     texts = {f: f.read_text() for f in mods.values()}
     errors = tcb_lemmas(LEAN, texts)
     errors += other_library_imports(LEAN, texts)
-    errors += plugin_problems(tomllib.loads((LEAN.parent / "lakefile.toml").read_text()))
+    config = tomllib.loads((LEAN.parent / "lakefile.toml").read_text())
+    errors += plugin_problems(config)
+    errors += trusted_linter_problems(
+        config, [m for m in mods if m.startswith(("VerifiedGarbage.TCB.", "VerifiedGarbage.Spec."))])
     targets = {p.name for p in (LEAN / "TCB").iterdir() if p.is_dir()}
     lean = len(str(LEAN)) + 1
     for f in sorted(LEAN.rglob("*.lean")):

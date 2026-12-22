@@ -397,6 +397,8 @@ namespace VG.Proof.Md5.X86_64
 * `lake build` turns off Mathlib's style and tactic-analysis linters (the
   lakefile's `weak.` options), 5–8% of the build: never turn them back on
   in a module.
+  It also turns off Lean's `constructorNameAsVariable`, but not in `Spec/`
+  and `TCB/`, whose meaning no proof checks.
 * No two modules declare the same name, unless as the same theorem (same
   statement): no module may import both, and `lake check` imports every
   module together (`ci/lean_unique_decls.lean`, which CI runs on the whole

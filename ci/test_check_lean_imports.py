@@ -78,6 +78,30 @@ class Plugins(unittest.TestCase):
             "(TCB/AuditRecords.lean would trust its modules unread)" for n in ("NewTests", "Other")])
 
 
+class TrustedLinters(unittest.TestCase):
+    OFF = {"leanOptions": {"linter": {"constructorNameAsVariable": False}}}
+    TRUSTED = ["VG.Spec.A", "VG.TCB.B"]
+
+    def problems(self, libs, targets=(), **package):
+        config = {"lean_lib": [{"name": n, "globs": g, **more} for n, g, more in libs],
+                  "defaultTargets": list(targets), **package}
+        return [p.split(", turns off")[0] for p in check_lean_imports.trusted_linter_problems(config, self.TRUSTED)]
+
+    def test_the_library_that_builds_a_module_decides(self):
+        every, spec, tcb = ("All", ["VG.+"], self.OFF), ("Spec", ["VG.Spec.+"], {}), ("TCB", ["VG.TCB.B"], {})
+        self.assertEqual(self.problems([every, spec, tcb], ["TCB", "Spec", "All"]), [])
+        # No library of its own; declared before the one that turns it off;
+        # after it in `defaultTargets`.
+        self.assertEqual(self.problems([every, spec]), ["VG.TCB.B: its library (last declared), All"])
+        self.assertEqual(self.problems([spec, every, tcb]), ["VG.Spec.A: its library (last declared), All"])
+        self.assertEqual(self.problems([every, spec, tcb], ["Spec", "All", "TCB"]),
+                         ["VG.TCB.B: its library (first in `defaultTargets`), All"])
+
+    def test_not_for_the_whole_package(self):
+        for options in (self.OFF, {"leanOptions": {"weak": self.OFF["leanOptions"]}}):
+            self.assertEqual(len(self.problems([("All", ["VG.+"], {})], **options)), 1)
+
+
 class Imports(unittest.TestCase):
     def test_lines_and_kinds(self):
         text = ("module\n\npublic import A.B\n  meta import all C\npublic meta import D\n"
