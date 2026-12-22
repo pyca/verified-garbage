@@ -314,17 +314,33 @@ theorem hDig62_eq (B : Nat) : hDig B 6 2 0 0 = 2 * (dig62 B : Int) - 1365 := by
   simp only [hDig, isum, e, dig62, Nat.reduceMul, Nat.reduceAdd, Nat.reducePow, Nat.div_one, Int.reducePow]
   omega
 
+/-- `p` of every number below `n`: a loop the kernel runs without `Decidable` instances. -/
+def allBelow (p : Nat → Bool) : Nat → Bool
+  | 0 => true
+  | n + 1 => p n && allBelow p n
+
+theorem allBelow_spec {p : Nat → Bool} : ∀ {n : Nat}, allBelow p n = true → ∀ k < n, p k = true
+  | 0, _, k, hk => absurd hk (Nat.not_lt_zero k)
+  | n + 1, h, k, hk => by
+    rw [allBelow, Bool.and_eq_true] at h
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
+    · exact allBelow_spec h.2 k hk
+    · exact h.1
+
 /-- The last addition of a comb of `6` teeth in `2` rounds is of distinct points for every
 `k < n` (`n ∤ k - d`, `d` its first digit, at most `1365`) where it is for the `k` and `n - k`
 below `1366`, which the kernel checks, in `Nat` (`hDig62_eq`). -/
 theorem safe62_of_checks {n c0 : Nat} (hn : 2732 < n)
-    (hlo : ∀ k < 1366, 2 * dig62 (k + c0) ≠ k + 1365)
-    (hhi : ∀ j < 1366, 1 ≤ j → 2 * dig62 (n - j + c0) + j ≠ 1365) :
+    (hlo : allBelow (fun k => !Nat.beq (2 * dig62 (k + c0)) (k + 1365)) 1366 = true)
+    (hhi : allBelow (fun j => !Nat.beq (2 * dig62 (n - (j + 1) + c0) + (j + 1)) 1365) 1365 = true) :
     ∀ k < n, ¬ (n : Int) ∣ ((k : Int) - hDig (k + c0) 6 2 0 0) := by
   replace hlo : ∀ k < 1366, hDig (k + c0) 6 2 0 0 ≠ k := fun k hk h =>
-    hlo k hk (by rw [hDig62_eq] at h; omega)
+    absurd (allBelow_spec hlo k hk) (by
+      rw [hDig62_eq] at h; rw [show 2 * dig62 (k + c0) = k + 1365 by omega, Nat.beq_refl]; decide)
   replace hhi : ∀ j < 1366, 1 ≤ j → hDig (n - j + c0) 6 2 0 0 ≠ -(j : Int) := fun j hj h1 h =>
-    hhi j hj h1 (by rw [hDig62_eq] at h; omega)
+    absurd (allBelow_spec hhi (j - 1) (by omega)) (by
+      rw [hDig62_eq] at h
+      rw [show j - 1 + 1 = j by omega, show 2 * dig62 (n - j + c0) + j = 1365 by omega]; decide)
   intro k hk ⟨m, hm⟩
   obtain ⟨b1, b2⟩ := hDig62_le (k + c0)
   have hm01 : m = 0 ∨ m = 1 := by
