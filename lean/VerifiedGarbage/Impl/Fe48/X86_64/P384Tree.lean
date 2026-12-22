@@ -115,32 +115,49 @@ def chord (a b : Pt) (l : Option Nat) (q2 q3 : Nat) : B Pt := do
   let N ← lin [(.var st, 1), (.var nq, 1)]
   return ⟨X, N⟩
 
-/-- A level of sums of neighbours, and its factor `Q`. -/
+/-- The products `h i * prev` for `c` successive `i` from `i`, each the next one's `prev`. -/
+def prefixes (h : Nat → List (VE × Int)) : Nat → Nat → Nat → B (List Nat)
+  | 0, _, _ => pure []
+  | c + 1, i, prev => do
+    let v ← mul (h i) (V prev)
+    let r ← prefixes h c (i + 1) v
+    pure (v :: r)
+
+/-- The chords of pairs `i + 1` down to `0`: the factor of each is `after` (the product of the differences
+above it) times the product of those below it, `before[i]`. -/
+def mids (chd : Nat → Option Nat → B Pt) (h : Nat → List (VE × Int)) (more : List (VE × Int) → B Nat)
+    (before : List Nat) : Nat → Nat → B (List Pt)
+  | 0, after => do
+    let l ← more (V after)
+    let c ← chd 0 (some l)
+    pure [c]
+  | i + 1, after => do
+    let l ← mul (V after) (V (before.getD i 0))
+    let a' ← mul (h (i + 1)) (V after)
+    let c ← chd (i + 1) (some l)
+    let r ← mids chd h more before i a'
+    pure (c :: r)
+
+/-- The differences of `x` in a level times `b`, if any. -/
+def moreBy (by_ : Option Nat) (x : List (VE × Int)) : B Nat := match by_ with
+  | none => asV x
+  | some b => mul x (V b)
+
+/-- A level of sums of neighbours (at least two pairs), and its factor `Q`. -/
 def level (p : List Pt) (leaves : Bool) (by_ : Option Nat := none) : B (List Pt × Nat) := do
   let n := p.length / 2
   let h (i : Nat) := xApart (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩)
-  let more (x : List (VE × Int)) : B Nat := match by_ with
-    | none => do match x with | [(.var v, 1)] => pure v | _ => lin x
-    | some b => mul x (V b)
-  let mut before : Array Nat := #[← more (h 0)]
-  for i in (List.range n).drop 1 do
-    before := before.push (← mul (h i) (V before[i-1]!))
-  let q := before[n-1]!
+  let b0 ← moreBy by_ (h 0)
+  let bs ← prefixes h (n - 1) 1 b0
+  let before := b0 :: bs
+  let q := before.getD (n - 1) 0
   let q2 ← sqr (if leaves then V q else sc 2 (V q))
   let q3 ← mul (V q2) (V q)
-  let mut after ← lin (h (n-1))
-  let mut out : Array Pt := Array.replicate n ⟨0, 0⟩
-  for i' in List.range n do
-    let i := n - 1 - i'
-    let l ← if n == 1 then pure none
-      else if i == n - 1 then pure (some before[n-2]!)
-      else if i > 0 then do
-        let l ← mul (V after) (V before[i-1]!)
-        after ← mul (h i) (V after)
-        pure (some l)
-      else some <$> more (V after)
-    out := out.set! i (← chord (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩) l q2 q3)
-  return (out.toList, q)
+  let after ← lin (h (n - 1))
+  let chd (i : Nat) (l : Option Nat) := chord (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩) l q2 q3
+  let top ← chd (n - 1) (some (before.getD (n - 2) 0))
+  let rest ← mids chd h (moreBy by_) before (n - 2) after
+  return ((top :: rest).reverse, q)
 
 def alone (a b : Pt) (l : Nat) : B Pt := do
   let q ← mul (xApart a b) (V l)

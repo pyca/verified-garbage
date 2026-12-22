@@ -480,6 +480,291 @@ theorem chord_ok (E₀ : Nat → Nat → Fin m) (a b : Pt) (l : Option Nat) (q2 
   simp only [VG.Proof.Weierstrass.chordF]
   grind
 
+
+/-! ## Values that later statements keep -/
+
+/-- `v` is a variable of `s` whose lanes are `f`. -/
+structure Val (E₀ : Nat → Nat → Fin m) (s : BS) (v : Nat) (f : Nat → Fin m) : Prop where
+  lt : v < s.next
+  val : ∀ k < 4, run E₀ s.body v k = f k
+
+theorem Val.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f)
+    (e : Ext E₀ s s') : Val E₀ s' v f :=
+  ⟨Nat.lt_of_lt_of_le h.lt e.le, fun k hk => (e.keep v h.lt k).trans (h.val k hk)⟩
+
+theorem Val.congr {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f g : Nat → Fin m} (h : Val E₀ s v f)
+    (e : ∀ k < 4, f k = g k) : Val E₀ s v g :=
+  ⟨h.lt, fun k hk => (h.val k hk).trans (e k hk)⟩
+
+/-- A combination of variables of `s` whose lanes are `f`. -/
+structure LinVal (E₀ : Nat → Nat → Fin m) (s : BS) (ts : List (VE × Int)) (f : Nat → Fin m) : Prop where
+  lt : TsLt s.next ts
+  val : ∀ k < 4, linV (run E₀ s.body) ts k = f k
+
+theorem LinVal.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {ts : List (VE × Int)} {f : Nat → Fin m}
+    (h : LinVal E₀ s ts f) (e : Ext E₀ s s') : LinVal E₀ s' ts f :=
+  ⟨h.lt.mono e.le, fun k hk => (linV_congr (fun v hv k => e.keep v hv k) h.lt k).trans (h.val k hk)⟩
+
+theorem Val.lin {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f) :
+    LinVal E₀ s (V v) f :=
+  ⟨tsLt_vars (by simp only [V, List.mem_cons, List.not_mem_nil, or_false]; rintro t rfl; exact ⟨v, rfl, h.lt⟩),
+    fun k hk => by rw [V, linV_one, h.val k hk]⟩
+
+theorem Val.lin2 {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Nat} {f g : Nat → Fin m} (ha : Val E₀ s a f)
+    (hb : Val E₀ s b g) (c d : Int) :
+    LinVal E₀ s [(.var a, c), (.var b, d)] (fun k => icf c (f k) + icf d (g k)) :=
+  ⟨tsLt_vars (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro t (rfl | rfl)
+      · exact ⟨a, rfl, ha.lt⟩
+      · exact ⟨b, rfl, hb.lt⟩),
+    fun k hk => by rw [linV_two, ha.val k hk, hb.val k hk]⟩
+
+theorem Val.lin2x {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f) :
+    LinVal E₀ s (sc 2 (V v)) (fun k => f k + f k) :=
+  ⟨tsLt_vars (by simp only [sc, V, List.map, List.mem_cons, List.not_mem_nil, or_false]; rintro t rfl; exact ⟨v, rfl, h.lt⟩),
+    fun k hk => by
+      show 0 + icf (2 * 1) (run E₀ s.body v k) = _
+      rw [show (2 * 1 : Int) = 2 from rfl, icf_2, h.val k hk]; grind⟩
+
+/-- What a helper run from `s` leaves: `s` kept, and `Q` of its result. -/
+def Wp (E₀ : Nat → Nat → Fin m) {α : Type} (x : B α) (s : BS) (Q : α → BS → Prop) : Prop :=
+  Ext E₀ s (x.run s).2 ∧ Q (x.run s).1 (x.run s).2
+
+theorem Wp.bind {E₀ : Nat → Nat → Fin m} {α β : Type} {x : B α} {g : α → B β} {s : BS} {P : α → BS → Prop}
+    {Q : β → BS → Prop} (hx : Wp E₀ x s P) (hg : ∀ a s₁, Ext E₀ s s₁ → P a s₁ → Wp E₀ (g a) s₁ Q) :
+    Wp E₀ (x >>= g) s Q := by
+  have h := hg _ _ hx.1 hx.2
+  unfold Wp; rw [bind_run]
+  exact ⟨hx.1.trans h.1, h.2⟩
+
+theorem Wp.pure {E₀ : Nat → Nat → Fin m} {α : Type} {a : α} {s : BS} {Q : α → BS → Prop} (h : Q a s) :
+    Wp E₀ (Pure.pure a) s Q := ⟨Ext.refl E₀ s, h⟩
+
+theorem Wp.mono {E₀ : Nat → Nat → Fin m} {α : Type} {x : B α} {s : BS} {P Q : α → BS → Prop} (h : Wp E₀ x s P)
+    (hPQ : ∀ a s', P a s' → Q a s') : Wp E₀ x s Q := ⟨h.1, hPQ _ _ h.2⟩
+
+theorem mul_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : List (VE × Int)} {fa fb : Nat → Fin m}
+    (ha : LinVal E₀ s a fa) (hb : LinVal E₀ s b fb) :
+    Wp E₀ (mul a b) s (fun r s' => Val E₀ s' r (fun k => fa k * fb k)) := by
+  have h := mul_ok E₀ a b s ha.lt hb.lt
+  exact ⟨h.ext, h.lt, fun k hk => by rw [h.val k hk, ha.val k hk, hb.val k hk]⟩
+
+theorem sqr_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a : List (VE × Int)} {fa : Nat → Fin m}
+    (ha : LinVal E₀ s a fa) : Wp E₀ (sqr a) s (fun r s' => Val E₀ s' r (fun k => fa k * fa k)) := by
+  have h := sqr_ok E₀ a s ha.lt
+  exact ⟨h.ext, h.lt, fun k hk => by rw [h.val k hk, ha.val k hk]⟩
+
+theorem lin_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a : List (VE × Int)} {fa : Nat → Fin m}
+    (ha : LinVal E₀ s a fa) : Wp E₀ (lin a) s (fun r s' => Val E₀ s' r fa) := by
+  have h := lin_ok E₀ a s ha.lt
+  exact ⟨h.ext, h.lt, fun k hk => by rw [h.val k hk, ha.val k hk]⟩
+
+theorem asV_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a : List (VE × Int)} {fa : Nat → Fin m}
+    (ha : LinVal E₀ s a fa) : Wp E₀ (asV a) s (fun r s' => Val E₀ s' r fa) := by
+  have h := asV_ok E₀ a s ha.lt
+  exact ⟨h.ext, h.lt, fun k hk => by rw [h.val k hk, ha.val k hk]⟩
+
+/-- A factor that may be absent: its value, or one. -/
+def OVal (E₀ : Nat → Nat → Fin m) (s : BS) : Option Nat → (Nat → Fin m) → Prop
+  | some v, f => Val E₀ s v f
+  | none, f => ∀ k, f k = 1
+
+theorem OVal.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {l : Option Nat} {f : Nat → Fin m} (h : OVal E₀ s l f)
+    (e : Ext E₀ s s') : OVal E₀ s' l f := by
+  cases l with
+  | some v => exact Val.mono h e
+  | none => exact h
+
+/-- The chord's two results as values. -/
+def ChordV (E₀ : Nat → Nat → Fin m) (xa ma xb mb L Q2 Q3 : Nat → Fin m) (r : Pt) (s : BS) : Prop :=
+  Val E₀ s r.x (fun k => (VG.Proof.Weierstrass.chordF (xa k) (ma k) (xb k) (mb k) (L k) (Q2 k) (Q3 k)).1) ∧
+  Val E₀ s r.n (fun k => (VG.Proof.Weierstrass.chordF (xa k) (ma k) (xb k) (mb k) (L k) (Q2 k) (Q3 k)).2)
+
+theorem ChordV.mono {E₀ : Nat → Nat → Fin m} {xa ma xb mb L Q2 Q3 : Nat → Fin m} {r : Pt} {s s' : BS}
+    (h : ChordV E₀ xa ma xb mb L Q2 Q3 r s) (e : Ext E₀ s s') : ChordV E₀ xa ma xb mb L Q2 Q3 r s' :=
+  ⟨h.1.mono e, h.2.mono e⟩
+
+theorem chord_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Pt} {l : Option Nat} {q2 q3 : Nat}
+    {xa ma xb mb L Q2 Q3 : Nat → Fin m} (hax : Val E₀ s a.x xa) (han : Val E₀ s a.n ma) (hbx : Val E₀ s b.x xb)
+    (hbn : Val E₀ s b.n mb) (hl : OVal E₀ s l L) (h2 : Val E₀ s q2 Q2) (h3 : Val E₀ s q3 Q3) :
+    Wp E₀ (chord a b l q2 q3) s (ChordV E₀ xa ma xb mb L Q2 Q3) := by
+  have hl' : ∀ v, l = some v → v < s.next := by
+    intro v e; subst e; exact Val.lt hl
+  have hc := chord_ok E₀ a b l q2 q3 s ⟨hax.lt, han.lt⟩ ⟨hbx.lt, hbn.lt⟩ hl' ⟨h2.lt, h3.lt⟩
+  unfold Wp
+  dsimp only at hc
+  generalize (chord a b l q2 q3).run s = r at hc ⊢
+  obtain ⟨he, hx, hn, hv⟩ := hc
+  have e : ∀ k < 4, (run E₀ r.2.body r.1.x k, run E₀ r.2.body r.1.n k) =
+      VG.Proof.Weierstrass.chordF (xa k) (ma k) (xb k) (mb k) (L k) (Q2 k) (Q3 k) := by
+    intro k hk
+    have e := hv k hk
+    rw [hax.val k hk, han.val k hk, hbx.val k hk, hbn.val k hk, h2.val k hk, h3.val k hk] at e
+    rw [e]
+    cases l with
+    | some v => dsimp only; rw [show run E₀ s.body v k = L k from hl.val k hk]
+    | none => dsimp only; rw [show L k = 1 from hl k]
+  exact ⟨he, ⟨hx, fun k hk => congrArg Prod.fst (e k hk)⟩, ⟨hn, fun k hk => congrArg Prod.snd (e k hk)⟩⟩
+
+
+theorem LinVal.congr {E₀ : Nat → Nat → Fin m} {s : BS} {ts : List (VE × Int)} {f g : Nat → Fin m}
+    (h : LinVal E₀ s ts f) (e : ∀ k < 4, f k = g k) : LinVal E₀ s ts g :=
+  ⟨h.lt, fun k hk => (h.val k hk).trans (e k hk)⟩
+
+/-! ## A level of the tree -/
+
+/-- `D a * D (a + 1) * … * D (a + c - 1)`. -/
+def rp (D : Nat → Nat → Fin m) : Nat → Nat → Nat → Fin m
+  | _, 0, _ => 1
+  | a, c + 1, k => D a k * rp D (a + 1) c k
+
+theorem rp_succ (D : Nat → Nat → Fin m) : ∀ (a c k : Nat), rp D a (c + 1) k = rp D a c k * D (a + c) k
+  | a, 0, k => by simp only [rp, Nat.add_zero]; grind
+  | a, c + 1, k => by
+    rw [rp, rp_succ D (a + 1) c k, rp, show a + 1 + c = a + (c + 1) by omega]; grind
+
+theorem moreBy_wp {E₀ : Nat → Nat → Fin m} {by_ : Option Nat} {B : Nat → Fin m} {s₀ s : BS}
+    {x : List (VE × Int)} {f : Nat → Fin m} (hby : OVal E₀ s₀ by_ B) (e : Ext E₀ s₀ s) (hx : LinVal E₀ s x f) :
+    Wp E₀ (moreBy by_ x) s (fun r s' => Val E₀ s' r (fun k => B k * f k)) := by
+  cases by_ with
+  | none =>
+    show Wp E₀ (asV x) s _
+    exact (asV_wp hx).mono fun r s' h => h.congr fun k _ => by rw [show B k = 1 from hby k]; grind
+  | some b =>
+    show Wp E₀ (mul x (V b)) s _
+    exact (mul_wp hx (Val.lin (Val.mono (f := B) hby e))).mono fun r s' h => h.congr fun k _ => by grind
+
+theorem prefixes_wp {E₀ : Nat → Nat → Fin m} {s₀ : BS} (h : Nat → List (VE × Int)) (D : Nat → Nat → Fin m)
+    (B : Nat → Fin m) :
+    ∀ (c i prev : Nat) (s : BS), Ext E₀ s₀ s → (∀ j, i ≤ j → j < i + c → LinVal E₀ s₀ (h j) (D j)) →
+      Val E₀ s prev (fun k => B k * rp D 0 i k) →
+      Wp E₀ (prefixes h c i prev) s (fun r s' => r.length = c ∧
+        ∀ t < c, Val E₀ s' (r.getD t 0) (fun k => B k * rp D 0 (i + t + 1) k))
+  | 0, _, _, _, _, _, _ => Wp.pure ⟨rfl, fun t ht => absurd ht (Nat.not_lt_zero t)⟩
+  | c + 1, i, prev, s, e, hh, hp => by
+    rw [prefixes]
+    refine Wp.bind (mul_wp ((hh i (Nat.le_refl _) (by omega)).mono e) hp.lin) fun v s₁ e₁ hv => ?_
+    refine Wp.bind (prefixes_wp h D B c (i + 1) v s₁ (e.trans e₁) (fun j h₁ h₂ => hh j (by omega) (by omega))
+      (hv.congr fun k _ => by rw [rp_succ, Nat.zero_add]; grind)) fun r s₂ e₂ hr => ?_
+    refine Wp.pure ⟨by simp [hr.1], fun t ht => ?_⟩
+    cases t with
+    | zero => exact (hv.mono e₂).congr fun k _ => by rw [Nat.add_zero, rp_succ, Nat.zero_add]; grind
+    | succ t =>
+      exact (hr.2 t (by omega)).congr fun k _ => by rw [show i + 1 + t + 1 = i + (t + 1) + 1 by omega]
+
+theorem mids_wp {E₀ : Nat → Nat → Fin m} {s₀ : BS} (chd : Nat → Option Nat → B Pt) (h : Nat → List (VE × Int))
+    (more : List (VE × Int) → B Nat) (before : List Nat) (n : Nat) (D : Nat → Nat → Fin m) (B : Nat → Fin m)
+    (P : Nat → (Nat → Fin m) → Pt → BS → Prop) (hP : ∀ j L r s s', P j L r s → Ext E₀ s s' → P j L r s')
+    (hchd : ∀ j < n, ∀ l L s, Ext E₀ s₀ s → Val E₀ s l L → Wp E₀ (chd j (some l)) s (P j L))
+    (hmore : ∀ x f s, Ext E₀ s₀ s → LinVal E₀ s x f → Wp E₀ (more x) s (fun r s' => Val E₀ s' r (fun k => B k * f k)))
+    (hh : ∀ j < n, LinVal E₀ s₀ (h j) (D j))
+    (hb : ∀ t < n, Val E₀ s₀ (before.getD t 0) (fun k => B k * rp D 0 (t + 1) k)) :
+    ∀ (i after : Nat) (s : BS), Ext E₀ s₀ s → i + 1 < n → Val E₀ s after (rp D (i + 1) (n - 1 - i)) →
+      Wp E₀ (mids chd h more before i after) s (fun r s' => r.length = i + 1 ∧ ∀ t ≤ i,
+        P (i - t) (fun k => B k * rp D 0 (i - t) k * rp D (i - t + 1) (n - 1 - (i - t)) k) (r.getD t ⟨0, 0⟩) s')
+  | 0, after, s, e, _, ha => by
+    rw [mids]
+    refine Wp.bind (hmore _ _ s e ha.lin) fun l s₁ e₁ hl => ?_
+    refine Wp.bind (hchd 0 (by omega) l (fun k => B k * rp D 0 (0 - 0) k * rp D (0 - 0 + 1) (n - 1 - (0 - 0)) k) s₁ (e.trans e₁)
+      (hl.congr fun k _ => by simp only [rp, Nat.sub_zero, Nat.zero_add]; grind)) fun c s₂ _ hc => ?_
+    exact Wp.pure ⟨rfl, fun t ht => by cases Nat.le_zero.1 ht; exact hc⟩
+  | i + 1, after, s, e, hi, ha => by
+    rw [mids]
+    refine Wp.bind (mul_wp ha.lin ((hb i (by omega)).mono e).lin) fun l s₁ e₁ hl => ?_
+    refine Wp.bind (mul_wp ((hh (i + 1) (by omega)).mono (e.trans e₁)) (ha.mono e₁).lin) fun a' s₂ e₂ ha' => ?_
+    refine Wp.bind (hchd (i + 1) (by omega) l (fun k => B k * rp D 0 (i + 1 - 0) k * rp D (i + 1 - 0 + 1) (n - 1 - (i + 1 - 0)) k)
+      s₂ (e.trans (e₁.trans e₂)) ((hl.mono e₂).congr fun k _ => by simp only [Nat.sub_zero]; grind))
+      fun c s₃ e₃ hc => ?_
+    refine Wp.bind (mids_wp chd h more before n D B P hP hchd hmore hh hb i a' s₃ (e.trans (e₁.trans (e₂.trans e₃)))
+      (by omega) ((ha'.mono e₃).congr fun k _ => by
+        rw [show n - 1 - i = (n - 1 - (i + 1)) + 1 by omega, rp])) fun r s₄ e₄ hr => ?_
+    refine Wp.pure ⟨by simp [hr.1], fun t ht => ?_⟩
+    cases t with
+    | zero => exact hP _ _ _ _ _ hc e₄
+    | succ t =>
+      have := hr.2 t (by omega)
+      rw [show i + 1 - (t + 1) = i - t by omega]
+      exact this
+
+theorem getD_reverse' {α : Type} (l : List α) (d : α) {j : Nat} (hj : j < l.length) :
+    l.reverse.getD j d = l.getD (l.length - 1 - j) d := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_reverse (by simpa using hj)]
+
+
+/-- The pairs of a level as values: pair `j` is `(xa j, ma j)` and `(xb j, mb j)`. -/
+def PairsV (E₀ : Nat → Nat → Fin m) (s : BS) (p : List Pt) (xa ma xb mb : Nat → Nat → Fin m) : Prop :=
+  ∀ j < p.length / 2, Val E₀ s (p.getD (2 * j) ⟨0, 0⟩).x (xa j) ∧ Val E₀ s (p.getD (2 * j) ⟨0, 0⟩).n (ma j) ∧
+    Val E₀ s (p.getD (2 * j + 1) ⟨0, 0⟩).x (xb j) ∧ Val E₀ s (p.getD (2 * j + 1) ⟨0, 0⟩).n (mb j)
+
+/-- A level: each pair's chord, whose factor is the product of the other pairs' differences of `x` and `B`;
+the factor `Q` of the level is the product of all of them and `B`. -/
+theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves : Bool) (by_ : Option Nat)
+    (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (hn : 2 ≤ p.length / 2)
+    (hp : PairsV E₀ s p xa ma xb mb) (hby : OVal E₀ s by_ B) :
+    let n := p.length / 2
+    let D := fun j k => xb j k - xa j k
+    let Q := fun k => B k * rp D 0 n k
+    let cq := fun k => if leaves then Q k else Q k + Q k
+    Wp E₀ (level p leaves by_) s (fun r s' => r.1.length = n ∧ Val E₀ s' r.2 Q ∧ ∀ j < n,
+      ChordV E₀ (xa j) (ma j) (xb j) (mb j) (fun k => B k * rp D 0 j k * rp D (j + 1) (n - 1 - j) k)
+        (fun k => cq k * cq k) (fun k => cq k * cq k * Q k) (r.1.getD j ⟨0, 0⟩) s') := by
+  intro n D Q cq
+  have hh : ∀ j < n, LinVal E₀ s (xApart (p.getD (2 * j) ⟨0, 0⟩) (p.getD (2 * j + 1) ⟨0, 0⟩)) (D j) :=
+    fun j hj => ((hp j hj).2.2.1.lin2 (hp j hj).1 1 (-1)).congr fun k _ => by rw [icf_one, icf_m1]; grind
+  unfold level
+  refine Wp.bind (moreBy_wp hby (Ext.refl _ _) (hh 0 (by omega))) fun b0 s₁ e₁ hb0 => ?_
+  refine Wp.bind (prefixes_wp _ D B (n - 1) 1 b0 s₁ e₁ (fun j _ hj => hh j (by omega))
+    (hb0.congr fun k _ => by simp only [rp]; grind)) fun bs s₂ e₂ hbs => ?_
+  have hbef : ∀ t < n, Val E₀ s₂ ((b0 :: bs).getD t 0) (fun k => B k * rp D 0 (t + 1) k) := by
+    intro t ht
+    cases t with
+    | zero => exact (hb0.mono e₂).congr fun k _ => by simp only [rp]; grind
+    | succ t => exact (hbs.2 t (by omega)).congr fun k _ => by rw [show 1 + t + 1 = t + 1 + 1 by omega]
+  have hq : Val E₀ s₂ ((b0 :: bs).getD (n - 1) 0) Q :=
+    (hbef (n - 1) (by omega)).congr fun k _ => by rw [show n - 1 + 1 = n by omega]
+  have hcq : LinVal E₀ s₂ (if leaves then V ((b0 :: bs).getD (n - 1) 0) else sc 2 (V ((b0 :: bs).getD (n - 1) 0))) cq := by
+    cases leaves
+    · exact hq.lin2x
+    · exact hq.lin
+  refine Wp.bind (sqr_wp hcq) fun q2 s₃ e₃ hq2 => ?_
+  refine Wp.bind (mul_wp hq2.lin (hq.mono e₃).lin) fun q3 s₄ e₄ hq3 => ?_
+  refine Wp.bind (lin_wp ((hh (n - 1) (by omega)).mono (e₁.trans (e₂.trans (e₃.trans e₄))))) fun af s₅ e₅ haf => ?_
+  have e05 : Ext E₀ s s₅ := e₁.trans (e₂.trans (e₃.trans (e₄.trans e₅)))
+  have hchd : ∀ j < n, ∀ l L s', Ext E₀ s₅ s' → OVal E₀ s' l L →
+      Wp E₀ (chord (p.getD (2 * j) ⟨0, 0⟩) (p.getD (2 * j + 1) ⟨0, 0⟩) l q2 q3) s'
+        (ChordV E₀ (xa j) (ma j) (xb j) (mb j) L (fun k => cq k * cq k) (fun k => cq k * cq k * Q k)) := by
+    intro j hj l L s' e hl
+    obtain ⟨h1, h2, h3, h4⟩ := hp j hj
+    exact chord_wp (h1.mono (e05.trans e)) (h2.mono (e05.trans e)) (h3.mono (e05.trans e)) (h4.mono (e05.trans e)) hl
+      ((hq2.mono e₄).mono (e₅.trans e)) (hq3.mono (e₅.trans e))
+  have e25 : Ext E₀ s₂ s₅ := e₃.trans (e₄.trans e₅)
+  refine Wp.bind (hchd (n - 1) (by omega) _ (fun k => B k * rp D 0 (n - 1) k * rp D (n - 1 + 1) (n - 1 - (n - 1)) k)
+    s₅ (Ext.refl _ _) (((hbef (n - 2) (by omega)).mono e25).congr fun k _ => by
+      rw [show n - 2 + 1 = n - 1 by omega, Nat.sub_self]; simp only [rp]; grind)) fun top s₆ e₆ htop => ?_
+  refine Wp.bind (mids_wp (s₀ := s₅)
+    (fun i l => chord (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩) l q2 q3)
+    (fun i => xApart (p.getD (2 * i) ⟨0, 0⟩) (p.getD (2 * i + 1) ⟨0, 0⟩)) (moreBy by_) (b0 :: bs) n D B
+    (fun j L r s' => ChordV E₀ (xa j) (ma j) (xb j) (mb j) L (fun k => cq k * cq k) (fun k => cq k * cq k * Q k) r s')
+    (fun _ _ _ _ _ h e => h.mono e) (fun j hj l L s' e hl => hchd j hj (some l) L s' e hl)
+    (fun x f s' e hx => moreBy_wp hby (e05.trans e) hx) (fun j hj => (hh j hj).mono e05)
+    (fun t ht => (hbef t ht).mono e25) (n - 2) af s₆ e₆ (by omega)
+    ((haf.mono e₆).congr fun k _ => by
+      rw [show n - 2 + 1 = n - 1 by omega, show n - 1 - (n - 2) = 1 by omega]; simp only [rp]; grind))
+    fun rest s₇ e₇ hr => ?_
+  have hlen : (top :: rest).length = n := by simp only [List.length_cons, hr.1]; omega
+  refine Wp.pure ⟨by rw [List.length_reverse, hlen], (hq.mono (e25.trans (e₆.trans e₇))), fun j hj => ?_⟩
+  rw [getD_reverse' _ _ (by omega), hlen]
+  by_cases hj' : j = n - 1
+  · subst hj'
+    simp only [Nat.sub_self] at htop ⊢
+    exact htop.mono e₇
+  · have := hr.2 (n - 2 - j) (by omega)
+    rw [show n - 2 - (n - 2 - j) = j by omega] at this
+    rw [show (top :: rest).getD (n - 1 - j) ⟨0, 0⟩ = rest.getD (n - 2 - j) ⟨0, 0⟩ by
+      rw [show n - 1 - j = (n - 2 - j) + 1 by omega]; rfl]
+    exact this
+
 end
 
 end VG.Proof.Fe48.X86_64.P384Tree
