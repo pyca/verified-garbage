@@ -420,20 +420,30 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
       if own then cs := { cs with free := r :: cs.free }
     -- the first factor into a temporary (or left in place), the second into its registers, then the first: both
     -- may read the registers of the product before
+    -- a factor that is a variable in a slot is loaded straight into its register, after the other factor
+    let slotOf (e : Option VE) : Option Nat := match e with
+      | some (.var v) => if cache.lookup v |>.isSome then none else match loc v with
+        | some p => if 32 ≤ p then some (p + i) else none
+        | none => none
+      | _ => none
     let stepA : CM Nat := match a with
       | none => pure i
-      | some e => do
+      | some e => if (slotOf a).isSome then pure i else do
         let (r, own) ← evalVE g al i cache loc e
         if r == i then pure i else if own then pure r else do let t ← tmp; emit (mov t r); pure t
     let (ra, cs1) ← liftM (stepA.run cs)
     let stepB : CM Unit := match b with
       | none => pure ()
-      | some e => do
-        let (r, own) ← evalVE g al i cache loc e
-        emit (mov (8 + i) r)
-        if own then rel r
+      | some e => match slotOf b with
+        | some p => emit (.evLoad (VG.Impl.Fe48.X86_64.v (8 + i)) (at_ .rdi (al + 32 * (p - 32))))
+        | none => do
+          let (r, own) ← evalVE g al i cache loc e
+          emit (mov (8 + i) r)
+          if own then rel r
     let ((), cs2) ← liftM (stepB.run cs1)
-    let cs3 := if ra == i then cs2 else { cs2 with code := cs2.code.push (mov i ra) }
+    let cs3 := match slotOf a with
+      | some p => { cs2 with code := cs2.code.push (.evLoad (VG.Impl.Fe48.X86_64.v i) (at_ .rdi (al + 32 * (p - 32)))) }
+      | none => if ra == i then cs2 else { cs2 with code := cs2.code.push (mov i ra) }
     code := code ++ cs3.code
   -- the block, and the elements as variables' lanes (the factors as no variable's)
   let outsO := all.map (·.1)
