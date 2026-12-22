@@ -2451,10 +2451,9 @@ vg_ed25519_decode_powers_adx:
 	mov QWORD PTR [rdi+680], r9
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
-	mov QWORD PTR [rdi+512], rsi
-	movabs rsi, 3210084860757546245
+	movabs rbx, 3210084860757546245
 20:
-	test rsi, 128
+	test rbx, 128
 	jne 21f
 	mov r8, QWORD PTR [rdi+544]
 	mov r9, QWORD PTR [rdi+552]
@@ -2491,8 +2490,6 @@ vg_ed25519_decode_powers_adx:
 	mov QWORD PTR [rdi+720], r10
 	mov QWORD PTR [rdi+728], r11
 22:
-	mov rbx, rsi
-	and rbx, 127
 23:
 	mov rdx, QWORD PTR [rdi+544]
 	xor ebp, ebp
@@ -2639,6 +2636,7 @@ vg_ed25519_decode_powers_adx:
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
 	sub rbx, 1
+	test rbx, 127
 	jne 23b
 	mov rdx, QWORD PTR [rdi+576]
 	xor ebp, ebp
@@ -2804,7 +2802,7 @@ vg_ed25519_decode_powers_adx:
 	mov QWORD PTR [rdi+680], r9
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
-	test rsi, 256
+	test rbx, 256
 	jne 24f
 	jmp 25f
 24:
@@ -2825,10 +2823,9 @@ vg_ed25519_decode_powers_adx:
 	mov QWORD PTR [rdi+752], r10
 	mov QWORD PTR [rdi+760], r11
 25:
-	shr rsi, 9
-	test rsi, rsi
+	shr rbx, 9
+	test rbx, rbx
 	jne 20b
-	mov rsi, QWORD PTR [rdi+512]
 	mov rdx, QWORD PTR [rdi+544]
 	xor ebp, ebp
 	mulx r10, r9, QWORD PTR [rdi+552]

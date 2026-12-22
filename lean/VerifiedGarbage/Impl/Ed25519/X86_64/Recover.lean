@@ -52,30 +52,30 @@ def rootSteps : List (Nat × Bool × Bool) :=
 def rootStepsWord : Nat :=
   rootSteps.foldr (fun st acc => st.1 + 128 * st.2.1.toNat + 256 * st.2.2.toNat + 512 * acc) 0
 
-/-- One of `rootSteps`, read from the low bits of `rsi`, for `W` in slots 15 and 19, `T` in
-16 and 20 and `S` in 17 and 21; then `rsi` shifted to the next step (ZF set past the last). -/
+/-- One of `rootSteps`, read from the low bits of `rbx`, for `W` in slots 15 and 19, `T` in
+16 and 20 and `S` in 17 and 21; then `rbx` shifted to the next step (ZF set past the last). Its
+squarings count down the low seven bits of `rbx`, which hold `n`: the field code writes every
+other register that could hold the steps. -/
 def rootStep (fld : Arith) : Prog isa :=
-  .seq (.block [.alu .test .rsi (.imm 128)]) <|
+  .seq (.block [.alu .test .rbx (.imm 128)]) <|
   .seq (.ite .ne (.block (fieldCode fld [.copy 16 17, .copy 20 21]))
     (.block (fieldCode fld [.copy 16 15, .copy 20 19]))) <|
-  .seq (.block [.mov .rbx (.reg .rsi), .alu .and .rbx (.imm 127)]) <|
-  .seq (.loop (.block (fieldCode fld [.sqr 15 15, .sqr 19 19] ++ [.alu .sub .rbx (.imm 1)])) .ne) <|
-  .seq (.block (fieldCode fld [.mul 15 15 16, .mul 19 19 20] ++ [.alu .test .rsi (.imm 256)])) <|
+  .seq (.loop (.block (fieldCode fld [.sqr 15 15, .sqr 19 19] ++
+    [.alu .sub .rbx (.imm 1), .alu .test .rbx (.imm 127)])) .ne) <|
+  .seq (.block (fieldCode fld [.mul 15 15 16, .mul 19 19 20] ++ [.alu .test .rbx (.imm 256)])) <|
   .seq (.ite .ne (.block (fieldCode fld [.copy 17 15, .copy 21 19])) (.block []))
-    (.block [.shift .shr .rsi 9, .alu .test .rsi (.reg .rsi)])
+    (.block [.shift .shr .rbx 9, .alu .test .rbx (.reg .rbx)])
 
 /-- `rootPower`'s chain for slot 2 (into slot 15, through slots 14–17) and for slot 3 (into
 slot 19, through slots 18–21) at once, each step beside its copy: `2^5 - 1`, then `rootSteps`
-in a loop (`rootStep`, `rsi` kept in slot 14 meanwhile), then the last two squarings and the
-product. -/
+in a loop (`rootStep`, the steps in `rbx`), then the last two squarings and the product. -/
 def rootPower2 (fld : Arith) : Prog isa :=
   .seq (.block (fieldCode fld [.sqr 14 2, .sqr 18 3])) <|
   .seq (.block (fieldCode fld [.sqr 15 14, .sqr 19 18, .sqr 15 15, .sqr 19 19])) <|
   .seq (.block (fieldCode fld [.mul 15 2 15, .mul 19 3 19, .mul 14 14 15, .mul 18 18 19,
     .sqr 16 14, .sqr 20 18, .mul 15 15 16, .mul 19 19 20])) <|
-  .seq (.block [.store (Impl.X25519.X86_64.sc (offset 14)) .rsi, .movImm64 .rsi (BitVec.ofNat 64 rootStepsWord)]) <|
+  .seq (.block [.movImm64 .rbx (BitVec.ofNat 64 rootStepsWord)]) <|
   .seq (.loop (rootStep fld) .ne) <|
-  .seq (.block [.mov .rsi (.mem (Impl.X25519.X86_64.sc (offset 14)))]) <|
   .seq (sqn2 fld 15 15 19 19 2) (.block (fieldCode fld [.mul 15 15 2, .mul 19 19 3]))
 
 end VG.Impl.Ed25519.X86_64

@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Mont.Read
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.VecKeep
+import VerifiedGarbage.Proof.Framework.X86_64.ResidueKeep
+import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.X25519.X86_64.Divstep.FRow
 public import VerifiedGarbage.Proof.X25519.X86_64.Env
 public import VerifiedGarbage.TCB.X86_64.Target
@@ -100,9 +102,9 @@ theorem copy4_ok {s : State} {base : Addr} (hs : Scr s base) {dst src : Nat} (hd
   · rw [mt, k1.2.1]; exact st4_outside _ _ (by omega_using [hd]) _ _ _ _
 
 /-- The count of batches less one. -/
-theorem batchEnd_ok (s : State) {j : Nat} (hj : 1 ≤ j) (hj' : j ≤ 10) (hc : s.gpr .rbp = BitVec.ofNat 64 (256 * j)) :
+theorem batchEnd_ok (s : State) {j : Nat} (hj : 1 ≤ j) (hj' : j ≤ 10) (hc : s.gpr .rsi = BitVec.ofNat 64 (256 * j)) :
     WP isa (.block batchEnd) s fun t =>
-      t.gpr .rbp = BitVec.ofNat 64 (256 * (j - 1)) ∧ t.zf = some (decide (j - 1 = 0)) ∧ Keeps [.rbp] s t := by
+      t.gpr .rsi = BitVec.ofNat 64 (256 * (j - 1)) ∧ t.zf = some (decide (j - 1 = 0)) ∧ Keeps [.rsi] s t := by
   obtain e : BitVec.ofNat 64 (256 * j) - BitVec.signExtend 64 (256 : BitVec 32) = BitVec.ofNat 64 (256 * (j - 1)) := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
@@ -133,9 +135,9 @@ theorem Outside.wide {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o 
 
 /-- A batch. -/
 theorem dbatch_ok {s : State} {base : Addr} (hs : Scr s base) {t₀ : DSt} (hm : DMem s.mem base t₀) {j : Nat}
-    (hj : 1 ≤ j) (hj10 : j ≤ 10) (hc : s.gpr .rbp = BitVec.ofNat 64 (256 * j)) :
+    (hj : 1 ≤ j) (hj10 : j ≤ 10) (hc : s.gpr .rsi = BitVec.ofNat 64 (256 * j)) :
     WP isa dbatch s fun u =>
-      DMem u.mem base (dbatchV t₀) ∧ u.gpr .rbp = BitVec.ofNat 64 (256 * (j - 1)) ∧
+      DMem u.mem base (dbatchV t₀) ∧ u.gpr .rsi = BitVec.ofNat 64 (256 * (j - 1)) ∧
       u.zf = some (decide (j - 1 = 0)) ∧ Outside base 512 256 s.mem u.mem ∧
       (∀ r, r ∉ dsClob → u.gpr r = s.gpr r) ∧ u.rd = s.rd ∧ u.wr = s.wr := by
   have hn := hs.nowrap
@@ -161,8 +163,8 @@ theorem dbatch_ok {s : State} {base : Addr} (hs : Scr s base) {t₀ : DSt} (hm :
   rw [WP.block_append_iff]
   refine WP.mono (copy4_ok hs₆ (by decide) (by decide)) fun s₇ ⟨f7, O7, g7, r7, w7⟩ => ?_
   obtain hs₇ : Scr s₇ base := ⟨(g7 _ (by decide)).trans hs₆.rdi, w7 ▸ hs₆.wr, hs.nowrap⟩
-  obtain nb : Reg.rbp ∉ rowClob := by decide
-  obtain c7 : s₇.gpr .rbp = BitVec.ofNat 64 (256 * j) := by
+  obtain nb : Reg.rsi ∉ rowClob := by decide
+  obtain c7 : s₇.gpr .rsi = BitVec.ofNat 64 (256 * j) := by
     rw [g7 _ (by decide), g6 _ nb, g5 _ nb, g4 _ (by decide), g3 _ nb, g2 _ nb, b1, hc]
   refine WP.mono (batchEnd_ok s₇ hj hj10 c7) fun u ⟨cu, zu, ku⟩ =>
     ⟨⟨?_, ?_, ?_, ?_, ?_⟩, cu, zu, ?_, fun r hr => ?_, ?_, ?_⟩
@@ -184,7 +186,7 @@ theorem dbatch_ok {s : State} {base : Addr} (hs : Scr s base) {t₀ : DSt} (hm :
     rfl
   · exact (O1.wide (by decide) (by decide)).trans <| (O2.wide (by decide) (by decide)).trans <| (O3.wide (by decide) (by decide)).trans <|
       (O4.wide (by decide) (by decide)).trans <| (O5.wide (by decide) (by decide)).trans <| (O6.wide (by decide) (by decide)).trans (O7.wide (by decide) (by decide))
-  · have h' : r ≠ .rbp := by intro h; subst h; exact hr (by decide)
+  · have h' : r ≠ .rsi := by intro h; subst h; exact hr (by decide)
     obtain hr' : r ∉ rowClob := fun h => hr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
@@ -225,7 +227,7 @@ abbrev dinitB : List Instr :=
   ((List.range 4).flatMap fun i =>
     [.movImm64 .rax (BitVec.ofNat 64 (pNat >>> (64 * i))), .store (sc (dsF + 8 * i)) .rax]) ++
   [.alu32 .xor .rax (.reg .rax)] ++ stores dsA .rax .rax .rax .rax ++ stores dsB .rax .rax .rax .rax ++
-  [.mov32 .rax (.imm 1), .store (sc dsB) .rax, .store (sc dsD) .rax, .mov32 .rbp (.imm 2560)]
+  [.mov32 .rax (.imm 1), .store (sc dsB) .rax, .store (sc dsD) .rax, .mov32 .rsi (.imm 2560)]
 
 theorem dinit_eq : dinit = freeze Z2 ++ (store4 dsG ++ dinitB) := by
   simp only [dinit, dinitB, List.append_assoc]
@@ -241,9 +243,9 @@ theorem z2560 : (2560 : BitVec 32).setWidth 64 = BitVec.ofNat 64 (256 * 10) := b
 theorem dinitB_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (.block dinitB) s fun t =>
       fe t.mem base dsF = Spec.X25519.P ∧ fe t.mem base dsA = 0 ∧ fe t.mem base dsB = 1 ∧
-      word t.mem base dsD = 1 ∧ t.gpr .rbp = BitVec.ofNat 64 (256 * 10) ∧
+      word t.mem base dsD = 1 ∧ t.gpr .rsi = BitVec.ofNat 64 (256 * 10) ∧
       fe t.mem base dsG = fe s.mem base dsG ∧ Outside base 512 256 s.mem t.mem ∧
-      (∀ r, r ≠ .rax → r ≠ .rbp → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+      (∀ r, r ≠ .rax → r ≠ .rsi → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have hn := hs.nowrap
   simp only [dinitB, stores, List.range, List.range.loop, List.flatMap_cons, List.flatMap_nil, List.cons_append,
     List.nil_append, List.append_nil, dsF, dsG, dsA, dsB, dsD, Nat.reduceMul, Nat.reduceAdd]
@@ -267,7 +269,7 @@ theorem dinitB_ok {s : State} {base : Addr} (hs : Scr s base) :
 /-- The start: the state `drun x 0` for the fully reduced `x`, and the count. -/
 theorem dinit_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (.block dinit) s fun t =>
-      DMem t.mem base (drun (fe s.mem base Z2 % Spec.X25519.P) 0) ∧ t.gpr .rbp = BitVec.ofNat 64 (256 * 10) ∧
+      DMem t.mem base (drun (fe s.mem base Z2 % Spec.X25519.P) 0) ∧ t.gpr .rsi = BitVec.ofNat 64 (256 * 10) ∧
       Outside base 512 256 s.mem t.mem ∧ (∀ r, r ∉ dsClob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have hn := hs.nowrap
   rw [dinit_eq, WP.block_append_iff]
@@ -284,7 +286,7 @@ theorem dinit_ok {s : State} {base : Addr} (hs : Scr s base) :
       exact Outside.wide (st4_outside _ _ (by decide) _ _ _ _) (by decide) (by decide)
     exact O2.trans O
   · have h' : r ≠ .rax := by intro h; subst h; exact hr (by decide)
-    obtain h'' : r ≠ .rbp := by intro h; subst h; exact hr (by decide)
+    obtain h'' : r ≠ .rsi := by intro h; subst h; exact hr (by decide)
     rw [gt r h' h'', g2, k1.1 r (fun h => hr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide))]
@@ -293,12 +295,12 @@ theorem dinit_ok {s : State} {base : Addr} (hs : Scr s base) :
 
 /-- The batches: from `drun x 0` and the count `10`, `drun x 10`. -/
 theorem dloops_ok {s : State} {base : Addr} (hs : Scr s base) {x : Nat} (hm : DMem s.mem base (drun x 0))
-    (hc : s.gpr .rbp = BitVec.ofNat 64 (256 * 10)) :
+    (hc : s.gpr .rsi = BitVec.ofNat 64 (256 * 10)) :
     WP isa (.loop dbatch .ne) s fun t =>
       DMem t.mem base (drun x 10) ∧ Outside base 512 256 s.mem t.mem ∧
       (∀ r, r ∉ dsClob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   refine cntLoop_ok (n := 10)
-    (Inv := fun j t => DMem t.mem base (drun x (10 - j)) ∧ t.gpr .rbp = BitVec.ofNat 64 (256 * j) ∧
+    (Inv := fun j t => DMem t.mem base (drun x (10 - j)) ∧ t.gpr .rsi = BitVec.ofNat 64 (256 * j) ∧
       Outside base 512 256 s.mem t.mem ∧ (∀ r, r ∉ dsClob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr)
     (fun j t hj1 hjN ⟨mt, ct, Ot, gt, rt, wt⟩ => ?_) (fun t ⟨mt, _, Ot, gt, rt, wt⟩ => ⟨mt, Ot, gt, rt, wt⟩)
     (by decide) ⟨hm, hc, Outside.refl _ _ _ _, fun _ _ => rfl, rfl, rfl⟩
@@ -510,50 +512,60 @@ theorem setXmm_xmm' (s : State) (r r' : XReg) (v : BitVec 128) :
 theorem invSaves_ok (s : State) :
     WP isa (.block invSaves) s fun s' =>
       s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      s'.xmm .xmm0 = (0 : BitVec 64) ++ s.gpr .rbx ∧ s'.xmm .xmm1 = (0 : BitVec 64) ++ s.gpr .rbp ∧
+      s'.xmm .xmm0 = (0 : BitVec 64) ++ s.gpr .rbx ∧
       s'.xmm .xmm2 = (0 : BitVec 64) ++ s.gpr .r12 ∧ s'.xmm .xmm3 = (0 : BitVec 64) ++ s.gpr .r13 ∧
       s'.xmm .xmm4 = (0 : BitVec 64) ++ s.gpr .r14 ∧ s'.xmm .xmm5 = (0 : BitVec 64) ++ s.gpr .r15 := by
   apply WP.of_runBlock
   simp only [invSaves, runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec,
     Option.some.injEq, exists_eq_left', setXmm_gpr', setXmm_mem', setXmm_rd', setXmm_wr', setXmm_xmm',
     reduceCtorEq, ↓reduceIte]
-  exact ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial⟩
+  exact ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial, trivial⟩
 
 /-- `invRestores`: the callee-saved registers out of `xmm0`–`xmm5`, nothing else changed but
 them. -/
 theorem invRestores_ok (s : State) :
     WP isa (.block invRestores) s fun s' =>
-      s'.gpr .rbx = (s.xmm .xmm0).extractLsb' 0 64 ∧ s'.gpr .rbp = (s.xmm .xmm1).extractLsb' 0 64 ∧
+      s'.gpr .rbx = (s.xmm .xmm0).extractLsb' 0 64 ∧
       s'.gpr .r12 = (s.xmm .xmm2).extractLsb' 0 64 ∧ s'.gpr .r13 = (s.xmm .xmm3).extractLsb' 0 64 ∧
       s'.gpr .r14 = (s.xmm .xmm4).extractLsb' 0 64 ∧ s'.gpr .r15 = (s.xmm .xmm5).extractLsb' 0 64 ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
   simp only [invRestores, runBlock_cons, runStep_some, runBlock_nil, exec, Option.some.injEq,
     exists_eq_left', RegUpd.xmm_setReg]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun r a b c d e f => ?_, rfl, rfl, rfl⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, fun r a b c d e => ?_, rfl, rfl, rfl⟩
   all_goals try (simp only [RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]; done)
   simp only [RegUpd.gpr_setReg_of_ne _ _ a, RegUpd.gpr_setReg_of_ne _ _ b, RegUpd.gpr_setReg_of_ne _ _ c,
-    RegUpd.gpr_setReg_of_ne _ _ d, RegUpd.gpr_setReg_of_ne _ _ e, RegUpd.gpr_setReg_of_ne _ _ f]
+    RegUpd.gpr_setReg_of_ne _ _ d, RegUpd.gpr_setReg_of_ne _ _ e]
+
+/-- The inversion writes no vector register, so the callee-saved registers it saves in them
+come back. -/
+private theorem invertDS_noVec : (invertDS baseline).all (fun i => !Impl.Scrub.X86_64.writesVec i) = true := by
+  lit_decide
 
 /-- `invertFn` as the inline inversion `invertDS` is to its caller: slot 17
 becomes slot 4's power `p - 2`, and only the working area `[512, 768)` and the
-registers `clob` and `rbx` change (it keeps more). -/
+registers `clob` change (it keeps more). -/
 theorem invertFn_pow [DivstepInv] {s : State} {base : Addr} (hs : Scr s base) :
     WP isa invertFn s fun t =>
-      (∀ r, r ∉ clob → r ≠ .rbx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      (∀ r, r ∉ clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Outside base 512 256 s.mem t.mem ∧
       E t.mem base 17 = Spec.X25519.pow (E s.mem base 4) (Spec.X25519.P - 2) := by
-  refine WP.seq (WP.mono (invSaves_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁, _⟩ => ?_)
+  refine WP.seq (WP.mono (invSaves_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁, x₁, _⟩ => ?_)
   have hs₁ : Scr s₁ base := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
-  refine WP.seq (WP.mono (invertDS_pow baseline_ok hs₁) fun s₂ ⟨g₂, rd₂, wr₂, o₂, e₂⟩ => ?_)
-  refine WP.mono (invRestores_ok s₂) fun s₃ ⟨_, _, _, _, _, _, k₃, m₃, rd₃, wr₃⟩ => ?_
-  refine ⟨fun r hc hb => ?_, by rw [rd₃, rd₂, rd₁], by rw [wr₃, wr₂, wr₁], ?_, ?_⟩
-  · have hne : ∀ q ∈ [Reg.rbp, .r12, .r13, .r14, .r15], r ≠ q := fun q hq h => hc (by
+  obtain ⟨t₂, s₂, x₂, g₂, rd₂, wr₂, o₂, e₂⟩ := invertDS_pow baseline_ok hs₁
+  have xk : s₂.xmm = s₁.xmm := VG.X86_64.Residue.Exec.xmmKeep (fun i hi => by
+    simpa using Code.all_instrs invertDS_noVec i hi) x₂
+  refine WP.seq ⟨t₂, s₂, x₂, ?_⟩
+  refine WP.mono (invRestores_ok s₂) fun s₃ ⟨rb₃, _, _, _, _, k₃, m₃, rd₃, wr₃⟩ => ?_
+  refine ⟨fun r hc => ?_, by rw [rd₃, rd₂, rd₁], by rw [wr₃, wr₂, wr₁], ?_, ?_⟩
+  · by_cases hb : r = .rbx
+    · subst hb; rw [rb₃, xk, x₁, BitVec.extractLsb'_append_eq_right]
+    have hne : ∀ q ∈ [Reg.r12, .r13, .r14, .r15], r ≠ q := fun q hq h => hc (by
       subst h; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl <;> decide)
-    rw [k₃ r hb (hne _ (by simp)) (hne _ (by simp)) (hne _ (by simp)) (hne _ (by simp))
-      (hne _ (by simp)), g₂ r hc hb, g₁]
+      rcases hq with rfl | rfl | rfl | rfl <;> decide)
+    rw [k₃ r hb (hne _ (by simp)) (hne _ (by simp)) (hne _ (by simp)) (hne _ (by simp)),
+      g₂ r hc hb, g₁]
   · rw [m₃]; rw [← m₁]; exact o₂
   · rw [m₃, e₂, m₁]
 

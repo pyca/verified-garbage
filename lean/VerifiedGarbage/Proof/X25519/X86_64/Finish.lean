@@ -104,9 +104,31 @@ theorem bytesAt_st4 (m : Mem) (q : Addr) (w0 w1 w2 w3 : BitVec 64) :
   have := ((st4 m q 0 w0 w1 w2 w3).readW (q + 24) 64).isLt
   exact bytesAt_leBytes_words64 _ _ _ (by omega_using [e]) (by omega_using [e]) (by omega_using [e]) (by omega_using [e])
 
-theorem movRsi_ok (s : State) :
-    WP isa (.block ([.mov .rsi (.reg .r12)] : List Instr)) s fun s' =>
-      s'.gpr .rsi = s.gpr .r12 ∧ Keeps [.rsi] s s' := by
+/-- `out` into the working space, for the ladder and the inversion, which use every register. -/
+theorem storeOut_ok {s : State} {base : Addr} (hs : Scr s base) :
+    WP isa (.block ([.store (sc OUT) .r12] : List Instr)) s fun s' =>
+      s'.mem = s.mem.writeW (off base OUT) (s.gpr .r12) ∧ s'.gpr = s.gpr ∧ s'.rd = s.rd ∧
+        s'.wr = s.wr := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store64,
+    show InRegions s.wr (off base OUT) 8 from ⟨_, hs.wr, contains_sc (by decide)⟩, ite_true,
+    Option.some.injEq, exists_eq_left']
+  exact ⟨trivial, trivial, trivial, trivial⟩
+
+/-- `out` back into `r`. -/
+theorem loadOut_ok {s : State} {base : Addr} (hs : Scr s base) (r : Reg) :
+    WP isa (.block ([.mov r (.mem (sc OUT))] : List Instr)) s fun s' =>
+      s'.gpr r = word s.mem base OUT ∧ Keeps [r] s s' := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs (show OUT + 8 ≤ 4096 by decide),
+    RegUpd.gpr_setReg, ite_true, Option.map_some, Option.some.injEq, exists_eq_left']
+  refine ⟨trivial, fun q hq => ?_, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [RegUpd.gpr_setReg, hq, ite_false]
+
+theorem movRsiRbx_ok (s : State) :
+    WP isa (.block ([.mov .rsi (.reg .rbx)] : List Instr)) s fun s' =>
+      s'.gpr .rsi = s.gpr .rbx ∧ Keeps [.rsi] s s' := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg,
     ite_true, Option.map_some, Option.some.injEq, exists_eq_left']

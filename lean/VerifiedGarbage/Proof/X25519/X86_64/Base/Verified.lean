@@ -728,7 +728,7 @@ theorem base_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : base
 with 16 bytes of stack if, inlined with the code of those calls in place, it is the
 code `old.inline` that the proofs run. -/
 theorem base_verifiedC_of {c old : Prog isa}
-    (hj : (c.joinCallsTo "vg_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
+    (hj : (c.joinCallsTo "vg_gf25519_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
     (hcor : ∀ s, baseLocal.pre s → ∃ t s', Exec isa old.inline s t s' ∧ abiPreserved s s' ∧ baseLocal.post s s')
     (hct : ConstantTime isa baseLocal.pre baseLocal.pub old.inline) :
     Verified X86_64.target c (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=
@@ -740,7 +740,7 @@ theorem base_verifiedC_of {c old : Prog isa}
     (fun s b hv u hs hp => base_patch16 s b hv u (base_implies16.pre s hs) (Sig.clearN_of_pre_consts (d := 1) hs) hp)
     (fun s₁ s₂ h₁ h₂ hp => (base_implies16.pub s₁ s₂ h₁ h₂ hp).1)
 
-theorem x25519BaseC_join : ((x25519BaseC Impl.X25519.X86_64.baseline).joinCallsTo "vg_divsteps14").inlineAll =
+theorem x25519BaseC_join : ((x25519BaseC Impl.X25519.X86_64.baseline).joinCallsTo "vg_gf25519_divsteps14").inlineAll =
     (x25519Base Impl.X25519.X86_64.baseline).inline := by
   kernel_rfl
 

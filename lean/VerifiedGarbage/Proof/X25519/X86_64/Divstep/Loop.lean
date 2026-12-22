@@ -96,7 +96,7 @@ theorem pk_mul_lo (a b : BitVec 64) : BitVec.ofNat 64 (a.toNat * b.toNat) = a * 
   apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, BitVec.toNat_mul]
 
 /-- The registers a chunk's steps write. -/
-abbrev pkRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r13]
+abbrev pkRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r13]
 
 /-! ## A step -/
 
@@ -213,8 +213,8 @@ theorem pkSet_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t +
 theorem pkExt_ok (s : State) :
     WP isa (.block pkExt) s fun s' =>
       s'.gpr .r8 = Divstep.pextLo (s.gpr .r8) ∧ s'.gpr .rcx = Divstep.pextHi (s.gpr .r8) ∧
-      s'.gpr .r13 = Divstep.pextLo (s.gpr .r13) ∧ s'.gpr .rbp = Divstep.pextHi (s.gpr .r13) ∧
-      Keeps [.rcx, .rbp, .r8, .r13] s s' := by
+      s'.gpr .r13 = Divstep.pextLo (s.gpr .r13) ∧ s'.gpr .rsi = Divstep.pextHi (s.gpr .r13) ∧
+      Keeps [.rcx, .rsi, .r8, .r13] s s' := by
   drun [pkExt, pkExtC, Divstep.pextLo, Divstep.pextHi, Divstep.pextC, pk_sext16k]
   refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -259,7 +259,7 @@ theorem pkLow_ok {s : State} {base : Addr} (hs : Scr s base) {n t : Nat} (hn : 1
     WP isa (.block (pkLow n t)) s fun s' =>
       word s'.mem base t = (word s.mem base (t + 8) * s.gpr .rcx + word s.mem base t * s.gpr .r8) >>> n ∧
       word s'.mem base (t + 8) =
-        (word s.mem base (t + 8) * s.gpr .rbp + word s.mem base t * s.gpr .r13) >>> n ∧
+        (word s.mem base (t + 8) * s.gpr .rsi + word s.mem base t * s.gpr .r13) >>> n ∧
       PKeep [.rax, .rdx] s s' ∧ Outside base t 24 s.mem s'.mem := by
   simp only [pkLow, List.append_assoc]
   rw [WP.block_append_iff]
@@ -281,7 +281,7 @@ theorem pkLow_ok {s : State} {base : Addr} (hs : Scr s base) {n t : Nat} (hn : 1
   refine WP.mono (pkStore_ok hs₅ .rax (d := t) (by omega_arith)) fun s₆ ⟨m₆, g₆, k₆⟩ => ?_
   obtain hs₆ := hs₅.of_pk k₆ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (pkLdMul_ok hs₆ (d := t + 8) (by omega_arith) .rbp (by decide)) fun s₇ ⟨a₇, k₇⟩ => ?_
+  refine WP.mono (pkLdMul_ok hs₆ (d := t + 8) (by omega_arith) .rsi (by decide)) fun s₇ ⟨a₇, k₇⟩ => ?_
   obtain hs₇ := hs₆.of_keeps k₇ (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (pkAddShr_ok hs₇ (d := t) (e := t + 8) (by omega_arith) (by omega_arith) hn) fun s₈ ⟨m₈, k₈⟩ => ?_
@@ -322,10 +322,10 @@ theorem pkLow_ok {s : State} {base : Addr} (hs : Scr s base) {n t : Nat} (hn : 1
       (word s.mem base (t + 8) * s.gpr .rcx + word s.mem base t * s.gpr .r8) >>> n := by
     rw [m₆, ap _ _ _ _ (by omega_arith) (by omega_arith) (by omega_arith), k₅.2.1, w4_16]
   obtain hG : (s₇.gpr .rax + word s₇.mem base t) >>> n =
-      (word s.mem base (t + 8) * s.gpr .rbp + word s.mem base t * s.gpr .r13) >>> n := by
-    rw [a₇, k₇.2.1, w6_8, w6_0, R6 .rbp (by decide)]
+      (word s.mem base (t + 8) * s.gpr .rsi + word s.mem base t * s.gpr .r13) >>> n := by
+    rw [a₇, k₇.2.1, w6_8, w6_0, R6 .rsi (by decide)]
   obtain w8_8 : word s₈.mem base (t + 8) =
-      (word s.mem base (t + 8) * s.gpr .rbp + word s.mem base t * s.gpr .r13) >>> n := by
+      (word s.mem base (t + 8) * s.gpr .rsi + word s.mem base t * s.gpr .r13) >>> n := by
     rw [m₈, pk_word_self, hG]
   obtain w8_16 : word s₈.mem base (t + 16) =
       (word s.mem base (t + 8) * s.gpr .rcx + word s.mem base t * s.gpr .r8) >>> n := by
@@ -344,7 +344,7 @@ theorem pkLow_ok {s : State} {base : Addr} (hs : Scr s base) {n t : Nat} (hn : 1
 /-- The first chunk's matrix into `r9`–`r12`. -/
 theorem pkFirst_ok (s : State) :
     WP isa (.block pkFirst) s fun s' =>
-      s'.gpr .r9 = s.gpr .r8 ∧ s'.gpr .r10 = s.gpr .rcx ∧ s'.gpr .r11 = s.gpr .r13 ∧ s'.gpr .r12 = s.gpr .rbp ∧
+      s'.gpr .r9 = s.gpr .r8 ∧ s'.gpr .r10 = s.gpr .rcx ∧ s'.gpr .r11 = s.gpr .r13 ∧ s'.gpr .r12 = s.gpr .rsi ∧
         Keeps [.r9, .r10, .r11, .r12] s s' := by
   drun [pkFirst]
   refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
@@ -356,17 +356,17 @@ theorem pkCol_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t +
     {x y : Reg} (hx : x = .r9 ∧ y = .r11 ∨ x = .r10 ∧ y = .r12) :
     WP isa (.block (pkCol x y t)) s fun s' =>
       s'.gpr x = s.gpr .r8 * s.gpr x + s.gpr .rcx * s.gpr y ∧
-      s'.gpr y = s.gpr .rbp * s.gpr y + s.gpr .r13 * s.gpr x ∧
+      s'.gpr y = s.gpr .rsi * s.gpr y + s.gpr .r13 * s.gpr x ∧
       PKeep [.rax, .rdx, x, y] s s' ∧ Outside base t 8 s.mem s'.mem := by
   have hN := hs.nowrap
-  obtain F : ∀ r ∈ [Reg.rax, .rdx, .r8, .rcx, .rbp, .r13, .rdi], (¬ r = x ∧ ¬ x = r) ∧ (¬ r = y ∧ ¬ y = r) := by
+  obtain F : ∀ r ∈ [Reg.rax, .rdx, .r8, .rcx, .rsi, .r13, .rdi], (¬ r = x ∧ ¬ x = r) ∧ (¬ r = y ∧ ¬ y = r) := by
     rcases hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   obtain hxy : ¬ x = y ∧ ¬ y = x := by rcases hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   obtain ⟨⟨a1, a2⟩, a3, a4⟩ := F .rax (by simp)
   obtain ⟨⟨d1, d2⟩, d3, d4⟩ := F .rdx (by simp)
   obtain ⟨⟨e1, e2⟩, e3, e4⟩ := F .r8 (by simp)
   obtain ⟨⟨c1, c2⟩, c3, c4⟩ := F .rcx (by simp)
-  obtain ⟨⟨b1, b2⟩, b3, b4⟩ := F .rbp (by simp)
+  obtain ⟨⟨b1, b2⟩, b3, b4⟩ := F .rsi (by simp)
   obtain ⟨⟨f1, f2⟩, f3, f4⟩ := F .r13 (by simp)
   obtain ⟨⟨i1, i2⟩, i3, i4⟩ := F .rdi (by simp)
   rw [pkCol, WP.block_append_iff, WP.block_append_iff,
@@ -383,8 +383,8 @@ theorem pkCol_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t +
   refine WP.mono (pkStore_ok hs₁ .rax (d := t) ht) fun s₂ ⟨m₂, g₂, k₂⟩ => ?_
   obtain hs₂ := hs₁.of_pk k₂ (by decide)
   obtain h1 : WP isa (.block [.mov .rax (.reg .r8), .mul x, .mov x (.reg .rax), .mov .rax (.reg .rcx), .mul y,
-      .alu .add x (.reg .rax), .mov .rax (.reg .rbp), .mul y]) s₂ fun s₃ =>
-      s₃.gpr x = s₂.gpr .r8 * s₂.gpr x + s₂.gpr .rcx * s₂.gpr y ∧ s₃.gpr .rax = s₂.gpr .rbp * s₂.gpr y ∧
+      .alu .add x (.reg .rax), .mov .rax (.reg .rsi), .mul y]) s₂ fun s₃ =>
+      s₃.gpr x = s₂.gpr .r8 * s₂.gpr x + s₂.gpr .rcx * s₂.gpr y ∧ s₃.gpr .rax = s₂.gpr .rsi * s₂.gpr y ∧
         Keeps [.rax, .rdx, x] s₂ s₃ := by
     drun [pk_mul_lo, a1, a2, a3, a4, d1, d2, d3, d4, e1, e2, c1, c2, b1, b2, b3, b4, hxy.1, hxy.2,
       RegUpd.gpr_setReg_self]
@@ -398,7 +398,7 @@ theorem pkCol_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t +
   obtain t3 : word s₃.mem base t = s.gpr .r13 * s.gpr x := by rw [k₃.2.1, m₂, pk_word_self, a₁]
   obtain xx : s₃.gpr x = s.gpr .r8 * s.gpr x + s.gpr .rcx * s.gpr y := by
     rw [x₃, R .r8 (by decide), R x (by simp [a2, d2]), R .rcx (by decide), R y (by simp [a4, d4])]
-  obtain ra : s₃.gpr .rax = s.gpr .rbp * s.gpr y := by rw [a₃, R .rbp (by decide), R y (by simp [a4, d4])]
+  obtain ra : s₃.gpr .rax = s.gpr .rsi * s.gpr y := by rw [a₃, R .rsi (by decide), R y (by simp [a4, d4])]
   drun [load_sc hs₃ ht, a1, a2, a3, a4, hxy.1, hxy.2, RegUpd.gpr_setReg_self, t3, xx, ra]
   refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -412,14 +412,14 @@ theorem pkCol_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t +
 theorem pkComp_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t + 8 ≤ 4096) :
     WP isa (.block (pkComp t)) s fun s' =>
       s'.gpr .r9 = s.gpr .r8 * s.gpr .r9 + s.gpr .rcx * s.gpr .r11 ∧
-      s'.gpr .r11 = s.gpr .rbp * s.gpr .r11 + s.gpr .r13 * s.gpr .r9 ∧
+      s'.gpr .r11 = s.gpr .rsi * s.gpr .r11 + s.gpr .r13 * s.gpr .r9 ∧
       s'.gpr .r10 = s.gpr .r8 * s.gpr .r10 + s.gpr .rcx * s.gpr .r12 ∧
-      s'.gpr .r12 = s.gpr .rbp * s.gpr .r12 + s.gpr .r13 * s.gpr .r10 ∧
+      s'.gpr .r12 = s.gpr .rsi * s.gpr .r12 + s.gpr .r13 * s.gpr .r10 ∧
       PKeep [.rax, .rdx, .r9, .r10, .r11, .r12] s s' ∧ Outside base t 8 s.mem s'.mem := by
   rw [pkComp, WP.block_append_iff]
   refine WP.mono (pkCol_ok hs ht (Or.inl ⟨rfl, rfl⟩)) fun s₁ ⟨x₁, y₁, k₁, o₁⟩ => ?_
   refine WP.mono (pkCol_ok (hs.of_pk k₁ (by decide)) ht (Or.inr ⟨rfl, rfl⟩)) fun s₂ ⟨x₂, y₂, k₂, o₂⟩ => ?_
-  obtain g : ∀ r ∈ [Reg.r8, .rcx, .rbp, .r13, .r10, .r12], s₁.gpr r = s.gpr r := fun r hr => k₁.gpr r (by
+  obtain g : ∀ r ∈ [Reg.r8, .rcx, .rsi, .r13, .r10, .r12], s₁.gpr r = s.gpr r := fun r hr => k₁.gpr r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h | h <;> subst h <;> decide)
   obtain g' : ∀ r ∈ [Reg.r9, .r11], s₂.gpr r = s₁.gpr r := fun r hr => k₂.gpr r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h <;> subst h <;> decide)
@@ -427,12 +427,12 @@ theorem pkComp_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t 
   · rw [g' .r9 (by simp), x₁]
   · rw [g' .r11 (by simp), y₁]
   · rw [x₂, g .r8 (by simp), g .r10 (by simp), g .rcx (by simp), g .r12 (by simp)]
-  · rw [y₂, g .rbp (by simp), g .r12 (by simp), g .r13 (by simp), g .r10 (by simp)]
+  · rw [y₂, g .rsi (by simp), g .r12 (by simp), g .r13 (by simp), g .r10 (by simp)]
 
 /-! ## A chunk -/
 
 /-- The registers a chunk writes. -/
-abbrev pkChunkRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13]
+abbrev pkChunkRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13]
 
 /-- The words of a chunk's state in `s`: `~d` in `rbx`, the low words at
 `[t]`, `[t + 8]`, and the batch's matrix in `r9`–`r12`. -/
@@ -472,7 +472,7 @@ theorem pkChunk_ok {s : State} {base : Addr} (hs : Scr s base) {t n : Nat} {firs
   obtain rbx₃ : s₃.gpr .rbx = E' := by rw [k₃.1 _ (by decide), d₂]
   rw [WP.block_append_iff]
   obtain hlow : WP isa (.block (if last = true then [] else pkLow n t)) s₃ fun s₄ =>
-      (∀ r ∈ [Reg.rbx, .r8, .rcx, .r13, .rbp, .r9, .r10, .r11, .r12], s₄.gpr r = s₃.gpr r) ∧
+      (∀ r ∈ [Reg.rbx, .r8, .rcx, .r13, .rsi, .r9, .r10, .r11, .r12], s₄.gpr r = s₃.gpr r) ∧
       word s₄.mem base t = (if last then word s.mem base t else
         (word s.mem base (t + 8) * Divstep.pextHi R1 + word s.mem base t * Divstep.pextLo R1) >>> n) ∧
       word s₄.mem base (t + 8) = (if last then word s.mem base (t + 8) else
@@ -480,7 +480,7 @@ theorem pkChunk_ok {s : State} {base : Addr} (hs : Scr s base) {t n : Nat} {firs
       PKeep [.rax, .rdx] s₃ s₄ ∧ Outside base t 24 s₃.mem s₄.mem := by
     cases last
     · simp only [Bool.false_eq_true, ↓reduceIte]
-      obtain kr : ∀ r ∈ [Reg.rbx, .r8, .rcx, .r13, .rbp, .r9, .r10, .r11, .r12], r ∉ [Reg.rax, .rdx] := by decide
+      obtain kr : ∀ r ∈ [Reg.rbx, .r8, .rcx, .r13, .rsi, .r9, .r10, .r11, .r12], r ∉ [Reg.rax, .rdx] := by decide
       refine WP.mono (pkLow_ok hs₃ ⟨hn.1, by omega_arith⟩ ht) fun s₄ ⟨w0, w1, k₄, o₄⟩ =>
         ⟨fun r hr => k₄.gpr r (kr r hr), ?_, ?_, k₄, o₄⟩
       · rw [w0, mem₃, u₃, v₃]
@@ -507,9 +507,9 @@ theorem pkChunk_ok {s : State} {base : Addr} (hs : Scr s base) {t n : Nat} {firs
           keep₃ .r9 (by simp), keep₃ .r11 (by simp)]
       · rw [x10, R₄ .r8 (by simp), R₄ .rcx (by simp), R₄ .r10 (by simp), R₄ .r12 (by simp), u₃, v₃,
           keep₃ .r10 (by simp), keep₃ .r12 (by simp)]
-      · rw [x11, R₄ .rbp (by simp), R₄ .r13 (by simp), R₄ .r9 (by simp), R₄ .r11 (by simp), q₃, r₃,
+      · rw [x11, R₄ .rsi (by simp), R₄ .r13 (by simp), R₄ .r9 (by simp), R₄ .r11 (by simp), q₃, r₃,
           keep₃ .r9 (by simp), keep₃ .r11 (by simp)]
-      · rw [x12, R₄ .rbp (by simp), R₄ .r13 (by simp), R₄ .r10 (by simp), R₄ .r12 (by simp), q₃, r₃,
+      · rw [x12, R₄ .rsi (by simp), R₄ .r13 (by simp), R₄ .r10 (by simp), R₄ .r12 (by simp), q₃, r₃,
           keep₃ .r10 (by simp), keep₃ .r12 (by simp)]
     · rw [← mem₃]; exact o₄.trans (fun x hx => o₅ x (by omega_arith))
   · simp only [↓reduceIte]
@@ -523,7 +523,7 @@ theorem pkChunk_ok {s : State} {base : Addr} (hs : Scr s base) {t n : Nat} {firs
     · rw [x9, R₄ .r8 (by simp), u₃]
     · rw [x10, R₄ .rcx (by simp), v₃]
     · rw [x11, R₄ .r13 (by simp), q₃]
-    · rw [x12, R₄ .rbp (by simp), r₃]
+    · rw [x12, R₄ .rsi (by simp), r₃]
 
 end VG.Proof.X25519.X86_64
 
@@ -606,7 +606,7 @@ theorem xor_ones (x : BitVec 64) : x ^^^ BitVec.allOnes 64 = ~~~x := BitVec.xor_
 `g` copied to `dsT`, and `~d` into `rbx`. -/
 theorem dstart_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (.block dstart) s fun t =>
-      t.gpr .rbx = ~~~word s.mem base dsD ∧ t.gpr .r14 = s.gpr .rbp ∧
+      t.gpr .rbx = ~~~word s.mem base dsD ∧ t.gpr .r14 = s.gpr .rsi ∧
       word t.mem base dsT = word s.mem base dsF ∧ word t.mem base (dsT + 8) = word s.mem base dsG ∧
       Outside base dsT 16 s.mem t.mem ∧ PKeep [.rax, .rbx, .r14] s t := by
   have hn := hs.nowrap
@@ -624,13 +624,13 @@ theorem dstart_ok {s : State} {base : Addr} (hs : Scr s base) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ↓reduceIte]
 
-/-- `d` and the matrix stored, the count back in `rbp`. -/
+/-- `d` and the matrix stored, the count back in `rsi`. -/
 theorem dstore_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (.block [.alu .xor .rbx (.imm (-1)), .store (sc dsD) .rbx, .store (sc dsU) .r9, .store (sc dsV) .r10,
-      .store (sc dsQ) .r11, .store (sc dsR) .r12, .mov .rbp (.reg .r14)]) s fun t =>
+      .store (sc dsQ) .r11, .store (sc dsR) .r12, .mov .rsi (.reg .r14)]) s fun t =>
       word t.mem base dsD = ~~~s.gpr .rbx ∧ word t.mem base dsU = s.gpr .r9 ∧ word t.mem base dsV = s.gpr .r10 ∧
       word t.mem base dsQ = s.gpr .r11 ∧ word t.mem base dsR = s.gpr .r12 ∧ Outside base dsD 40 s.mem t.mem ∧
-      t.gpr .rbp = s.gpr .r14 ∧ (∀ r, r ≠ .rbp → r ≠ .rbx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+      t.gpr .rsi = s.gpr .r14 ∧ (∀ r, r ≠ .rsi → r ≠ .rbx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have hn := hs.nowrap
   drun [State.store64, ea_sc, hs.rdi, inW hs (show dsD + 8 ≤ 4096 by decide), inW hs (show dsU + 8 ≤ 4096 by decide),
     inW hs (show dsV + 8 ≤ 4096 by decide), inW hs (show dsQ + 8 ≤ 4096 by decide),
@@ -673,13 +673,13 @@ theorem pkChunkT_ok {s : State} {base : Addr} (hs : Scr s base) {n : Nat} {first
   WP.mono (pkChunk_ok hs hn (by decide)) fun t ⟨e, k, o⟩ => ⟨e.trans (by rw [hw]), k, o⟩
 
 /-- A batch's divsteps: `d` and the matrix of its packed chunks, stored; the
-count of batches kept in `rbp`. -/
+count of batches kept in `rsi`. -/
 theorem dsteps_ok {s : State} {base : Addr} (hs : Scr s base) :
     WP isa dsteps s fun t =>
       word t.mem base dsD = ~~~(pkW s.mem base).E ∧ word t.mem base dsU = (pkW s.mem base).U ∧
       word t.mem base dsV = (pkW s.mem base).V ∧ word t.mem base dsQ = (pkW s.mem base).Q ∧
       word t.mem base dsR = (pkW s.mem base).R ∧ Outside base dsD 64 s.mem t.mem ∧
-      t.gpr .rbp = s.gpr .rbp ∧
+      t.gpr .rsi = s.gpr .rsi ∧
       (∀ r, r ∉ dsClob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have hn := hs.nowrap
   rw [dsteps, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
@@ -719,7 +719,7 @@ theorem dsteps_ok {s : State} {base : Addr} (hs : Scr s base) :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h
       rcases h with rfl | rfl | rfl <;> decide)
     rw [k5.gpr r h1, k4.gpr r h1, k3.gpr r h1, k2.gpr r h1, k1.gpr r h2]
-  obtain r14 : s₅.gpr .r14 = s.gpr .rbp := by
+  obtain r14 : s₅.gpr .r14 = s.gpr .rsi := by
     rw [k5.gpr _ (by decide), k4.gpr _ (by decide), k3.gpr _ (by decide), k2.gpr _ (by decide), c1]
   refine ⟨eD.trans (by rw [cE]), eU.trans cU, eV.trans cV, eQ.trans cQ, eR.trans cR, ?_, eb.trans r14,
     fun r hr => ?_, ?_, ?_⟩
@@ -728,7 +728,7 @@ theorem dsteps_ok {s : State} {base : Addr} (hs : Scr s base) :
     exact (Ow O1 (by decide) (by decide)).trans <| (Ow O2 (by decide) (by decide)).trans <|
       (Ow O3 (by decide) (by decide)).trans <| (Ow O4 (by decide) (by decide)).trans <|
       (Ow O5 (by decide) (by decide)).trans (Ow O (by decide) (by decide))
-  · have h1 : r ≠ .rbp := by intro h; subst h; exact hr (by decide)
+  · have h1 : r ≠ .rsi := by intro h; subst h; exact hr (by decide)
     obtain h2 : r ≠ .rbx := by intro h; subst h; exact hr (by decide)
     rw [gt r h1 h2, kc r hr]
   · rw [rt, k5.rd, k4.rd, k3.rd, k2.rd, k1.rd]

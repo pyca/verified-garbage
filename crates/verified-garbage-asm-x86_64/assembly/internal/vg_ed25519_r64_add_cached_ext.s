@@ -34,7 +34,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+192]
 	mov r15, QWORD PTR [rdi+200]
 	mov rcx, QWORD PTR [rdi+208]
-	mov rbp, QWORD PTR [rdi+216]
+	mov rsi, QWORD PTR [rdi+216]
 	mov rax, QWORD PTR [rdi+320]
 	mul r14
 	mov r8, rax
@@ -68,7 +68,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+320]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -89,7 +89,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+328]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -105,7 +105,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+336]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -115,7 +115,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+344]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -123,22 +123,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -178,7 +178,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+224]
 	mov r15, QWORD PTR [rdi+232]
 	mov rcx, QWORD PTR [rdi+240]
-	mov rbp, QWORD PTR [rdi+248]
+	mov rsi, QWORD PTR [rdi+248]
 	mov rax, QWORD PTR [rdi+352]
 	mul r14
 	mov r8, rax
@@ -212,7 +212,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+352]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -233,7 +233,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+360]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -249,7 +249,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+368]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -259,7 +259,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+376]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -267,22 +267,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -301,7 +301,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+256]
 	mov r15, QWORD PTR [rdi+264]
 	mov rcx, QWORD PTR [rdi+272]
-	mov rbp, QWORD PTR [rdi+280]
+	mov rsi, QWORD PTR [rdi+280]
 	mov rax, QWORD PTR [rdi+160]
 	mul r14
 	mov r8, rax
@@ -335,7 +335,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+160]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -356,7 +356,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+168]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -372,7 +372,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+176]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -382,7 +382,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+184]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -390,22 +390,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -424,7 +424,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+288]
 	mov r15, QWORD PTR [rdi+296]
 	mov rcx, QWORD PTR [rdi+304]
-	mov rbp, QWORD PTR [rdi+312]
+	mov rsi, QWORD PTR [rdi+312]
 	mov rax, QWORD PTR [rdi+128]
 	mul r14
 	mov r8, rax
@@ -458,7 +458,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+128]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -479,7 +479,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+136]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -495,7 +495,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+144]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -505,7 +505,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+152]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -513,22 +513,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -619,7 +619,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+480]
 	mov r15, QWORD PTR [rdi+488]
 	mov rcx, QWORD PTR [rdi+496]
-	mov rbp, QWORD PTR [rdi+504]
+	mov rsi, QWORD PTR [rdi+504]
 	mov rax, QWORD PTR [rdi+448]
 	mul r14
 	mov r8, rax
@@ -653,7 +653,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+448]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -674,7 +674,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+456]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -690,7 +690,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+464]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -700,7 +700,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+472]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -708,22 +708,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -742,7 +742,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+544]
 	mov r15, QWORD PTR [rdi+552]
 	mov rcx, QWORD PTR [rdi+560]
-	mov rbp, QWORD PTR [rdi+568]
+	mov rsi, QWORD PTR [rdi+568]
 	mov rax, QWORD PTR [rdi+512]
 	mul r14
 	mov r8, rax
@@ -776,7 +776,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+512]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -797,7 +797,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+520]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -813,7 +813,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+528]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -823,7 +823,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+536]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -831,22 +831,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -865,7 +865,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+512]
 	mov r15, QWORD PTR [rdi+520]
 	mov rcx, QWORD PTR [rdi+528]
-	mov rbp, QWORD PTR [rdi+536]
+	mov rsi, QWORD PTR [rdi+536]
 	mov rax, QWORD PTR [rdi+480]
 	mul r14
 	mov r8, rax
@@ -899,7 +899,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+480]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -920,7 +920,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+488]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -936,7 +936,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+496]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -946,7 +946,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+504]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -954,22 +954,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -988,7 +988,7 @@ vg_ed25519_r64_add_cached_ext:
 	mov r14, QWORD PTR [rdi+544]
 	mov r15, QWORD PTR [rdi+552]
 	mov rcx, QWORD PTR [rdi+560]
-	mov rbp, QWORD PTR [rdi+568]
+	mov rsi, QWORD PTR [rdi+568]
 	mov rax, QWORD PTR [rdi+448]
 	mul r14
 	mov r8, rax
@@ -1022,7 +1022,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+448]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -1043,7 +1043,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+456]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -1059,7 +1059,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+464]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -1069,7 +1069,7 @@ vg_ed25519_r64_add_cached_ext:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+472]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -1077,22 +1077,22 @@ vg_ed25519_r64_add_cached_ext:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx

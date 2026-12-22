@@ -728,10 +728,10 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 variable {fld : Arith} [EdArith fld]
 
 def SignCTPre (base : Addr) (b : Bool) (x : Spec.X25519.Fe) (s : State) : Prop :=
-  Scratch s base ∧ s.gpr .rsi = signWord b ∧ env s.mem base 0 = x
+  Scratch s base ∧ s.gpr .rbx = signWord b ∧ env s.mem base 0 = x
 
 theorem parityBlock_ok {s : State} {base : Addr} (hs : Scratch s base)
-    (b : Bool) (hb : s.gpr .rsi = signWord b) :
+    (b : Bool) (hb : s.gpr .rbx = signWord b) :
     WP isa (.block (Impl.X25519.X86_64.freeze (offset 0) ++ recoverParity)) s fun t =>
       Keep base s t ∧ t.zf = some (((env s.mem base 0).val % 2 == 1) == b) := by
   rw [WP.block_append_iff]
@@ -791,14 +791,14 @@ variable {fld : Arith} [EdArith fld]
 
 theorem testThenSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
     RelCT isa (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.seq (.block [.alu .test .rsi (.reg .rsi)]) (.ite .ne recoverInvalid (recoverAdjustSign fld)))
+      (.seq (.block [.alu .test .rbx (.reg .rbx)]) (.ite .ne recoverInvalid (recoverAdjustSign fld)))
       (fun _ _ => True) := by
   obtain ht : RelCT isa (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.block [.alu .test .rsi (.reg .rsi)]) (fun _ _ => True) := by
+      (.block [.alu .test .rbx (.reg .rbx)]) (fun _ _ => True) := by
     apply taintFld (Taint.ofRegs []) _ (by fld_taint_decide)
     exact fun _ _ _ => Taint.agree_ofRegs (by simp)
   have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block [.alu .test .rsi (.reg .rsi)]) s fun t =>
+      WP isa (.block [.alu .test .rbx (.reg .rbx)]) s fun t =>
         SignCTPre base b x t ∧ t.zf = some (!b) := by
     refine WP.mono (testSign_ok b h.2.1) fun t ⟨tz, kt⟩ => ?_
     refine ⟨⟨h.1.of_keeps kt (by simp), (kt.1 _ (by simp)).trans h.2.1, ?_⟩, tz⟩
@@ -923,7 +923,7 @@ theorem recoverChecks_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
       (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)
 
 def RecoverCTPre (base : Addr) (b : Bool) (y : Spec.X25519.Fe) (s : State) : Prop :=
-  Scratch s base ∧ s.gpr .rsi = signWord b ∧ env s.mem base 1 = y ∧ env s.mem base 15 = rootPow y
+  Scratch s base ∧ s.gpr .rbx = signWord b ∧ env s.mem base 1 = y ∧ env s.mem base 15 = rootPow y
 
 theorem recoverPoint_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
     RelCT isa (fun s t => RecoverCTPre base b y s ∧ RecoverCTPre base b y t)
@@ -935,7 +935,7 @@ theorem recoverPoint_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
       WP isa (recoverCandidate fld) s (RootCTState base b y) := by
     refine WP.mono (recoverCandidate_ok h.1 (by rw [h.2.2.1]; exact h.2.2.2))
       fun t ⟨kt, tx, _, _, tu, _, tv, tn⟩ => ?_
-    refine ⟨⟨kt.scratch h.1, (kt.gpr _ (by decide) (by decide)).trans h.2.1, ?_⟩, ?_, ?_, ?_⟩
+    refine ⟨⟨h.1.of_keep kt, (kt.gpr _ (by decide)).trans h.2.1, ?_⟩, ?_, ?_, ?_⟩
     · rw [tx, h.2.2.1]
     · rw [tv, h.2.2.1]
     · rw [tu, h.2.2.1]

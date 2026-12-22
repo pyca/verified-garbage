@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.X25519.X86_64.InvCall
 
 The code as emitted: the encoding's inversion is a call of
 `vg_gf25519_r64_invert` as X25519 emits it (`invertCallC`, its divsteps
-calls of `vg_divsteps14`), where `pointEncode`, which the proofs run, calls
+calls of `vg_gf25519_divsteps14`), where `pointEncode`, which the proofs run, calls
 the inversion with its divsteps in place. Inlined, the two are the same code.
 -/
 

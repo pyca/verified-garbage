@@ -47,7 +47,7 @@ theorem invertWide_ok [DivstepInv] {s : State} {base : Addr} (hs : Scratch s bas
     intro r hr
     obtain rfl := List.mem_singleton.mp hr
     exact ⟨⟨base, 8192⟩, hs.wr, 0, (BitVec.add_zero base).symm, by change 0 + 4096 ≤ 8192; decide⟩
-  refine ⟨tr, t.withRegions s.rd s.wr, ?_, hg, rfl, rfl, hm, hv⟩
+  refine ⟨tr, t.withRegions s.rd s.wr, ?_, fun r h _ => hg r h, rfl, rfl, hm, hv⟩
   have e := VG.X86_64.Exec.widen he (Covers.append (fun _ _ h => h) cw) cw
   simpa only [narrow, State.withRegions_withRegions, State.withRegions_rd, State.withRegions_self] using e
 
@@ -280,7 +280,7 @@ theorem parity_flag (w : BitVec 64) (b : Bool) :
   have h : w.toNat % 2 = 0 ∨ w.toNat % 2 = 1 := by omega_using []
   rcases h with h | h <;> rw [h] <;> cases b <;> decide
 
-theorem recoverParity_ok {s : State} (b : Bool) (hs : s.gpr .rsi = signWord b) :
+theorem recoverParity_ok {s : State} (b : Bool) (hs : s.gpr .rbx = signWord b) :
     WP isa (.block recoverParity) s fun t =>
       t.zf = some (((val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) % 2 == 1) == b)) ∧
       Keeps [.rax] s t := by
@@ -306,8 +306,8 @@ theorem returnFlag_ok (s : State) (b : Bool) :
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     exact RegUpd.gpr_setReg_of_ne _ _ hr
 
-theorem testSign_ok {s : State} (b : Bool) (hs : s.gpr .rsi = signWord b) :
-    WP isa (.block [.alu .test .rsi (.reg .rsi)]) s fun t => t.zf = some (!b) ∧ Keeps [] s t := by
+theorem testSign_ok {s : State} (b : Bool) (hs : s.gpr .rbx = signWord b) :
+    WP isa (.block [.alu .test .rbx (.reg .rbx)]) s fun t => t.zf = some (!b) ∧ Keeps [] s t := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
     RegUpd.zf_arithFlags, Option.bind_some, Option.some.injEq, exists_eq_left', BitVec.and_self, hs]

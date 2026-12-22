@@ -11,9 +11,9 @@ namespace VG.Impl.Ed25519.X86_64
 
 open VG.X86_64
 
-/-- The public sign bit is 0 or 1 in rsi. -/
+/-- The public sign bit is 0 or 1 in rbx. -/
 def recoverParity : List Instr :=
-  [.mov .rax (.reg .r8), .alu .and .rax (.imm 1), .alu .xor .rax (.reg .rsi),
+  [.mov .rax (.reg .r8), .alu .and .rax (.imm 1), .alu .xor .rax (.reg .rbx),
     .alu .test .rax (.reg .rax)]
 
 def recoverSuccessOps : List FieldOp := [.const 2 1, .mul 3 0 1]
@@ -29,10 +29,10 @@ def recoverInvalid : Prog isa := .block [.alu32 .xor .rax (.reg .rax)]
 
 def recoverSign (fld : Arith) : Prog isa :=
   .seq (.block (fieldZero 0)) (.ite .e
-    (.seq (.block [.alu .test .rsi (.reg .rsi)]) (.ite .ne recoverInvalid (recoverAdjustSign fld)))
+    (.seq (.block [.alu .test .rbx (.reg .rbx)]) (.ite .ne recoverInvalid (recoverAdjustSign fld)))
     (recoverAdjustSign fld))
 
-/-- The sign bit is in rsi; the canonical y-coordinate is in slot 1. -/
+/-- The sign bit is in rbx; the canonical y-coordinate is in slot 1. -/
 def recoverPoint (fld : Arith) : Prog isa :=
   .seq (recoverCandidate fld) (.seq (.block (fieldEqual fld 11 6)) (.ite .e (recoverSign fld)
     (.seq (.block (fieldEqual fld 11 12)) (.ite .e

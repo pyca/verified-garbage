@@ -6,7 +6,6 @@
 
 vg_gf25519_r64_invert:
 	movq xmm0, rbx
-	movq xmm1, rbp
 	movq xmm2, r12
 	movq xmm3, r13
 	movq xmm4, r14
@@ -75,9 +74,9 @@ vg_gf25519_r64_invert:
 	mov eax, 1
 	mov QWORD PTR [rdi+512], rax
 	mov QWORD PTR [rdi+704], rax
-	mov ebp, 2560
+	mov esi, 2560
 20:
-	mov r14, rbp
+	mov r14, rsi
 	mov rax, QWORD PTR [rdi+576]
 	mov QWORD PTR [rdi+744], rax
 	mov rax, QWORD PTR [rdi+608]
@@ -92,17 +91,17 @@ vg_gf25519_r64_invert:
 	and r13, 32767
 	movabs rax, 140737488355328
 	add r13, rax
-	call {vg_divsteps14}
+	call {vg_gf25519_divsteps14}
 	mov rax, r13
 	add rax, r8
 	mov rdx, r13
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -118,9 +117,9 @@ vg_gf25519_r64_invert:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -136,7 +135,7 @@ vg_gf25519_r64_invert:
 	mul r13
 	mov QWORD PTR [rdi+744], rax
 	mov rax, QWORD PTR [rdi+752]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+744]
 	shr rax, 15
 	mov QWORD PTR [rdi+752], rax
@@ -145,7 +144,7 @@ vg_gf25519_r64_invert:
 	mov r9, r8
 	mov r10, rcx
 	mov r11, r13
-	mov r12, rbp
+	mov r12, rsi
 	mov r8, QWORD PTR [rdi+744]
 	and r8, 32767
 	movabs rax, 2147483648
@@ -154,17 +153,17 @@ vg_gf25519_r64_invert:
 	and r13, 32767
 	movabs rax, 140737488355328
 	add r13, rax
-	call {vg_divsteps14}
+	call {vg_gf25519_divsteps14}
 	mov rax, r13
 	add rax, r8
 	mov rdx, r13
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -180,9 +179,9 @@ vg_gf25519_r64_invert:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -198,7 +197,7 @@ vg_gf25519_r64_invert:
 	mul r13
 	mov QWORD PTR [rdi+744], rax
 	mov rax, QWORD PTR [rdi+752]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+744]
 	shr rax, 15
 	mov QWORD PTR [rdi+752], rax
@@ -213,7 +212,7 @@ vg_gf25519_r64_invert:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+760]
 	mov r11, rax
@@ -226,7 +225,7 @@ vg_gf25519_r64_invert:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+760]
 	mov r12, rax
@@ -238,17 +237,17 @@ vg_gf25519_r64_invert:
 	and r13, 32767
 	movabs rax, 140737488355328
 	add r13, rax
-	call {vg_divsteps14}
+	call {vg_gf25519_divsteps14}
 	mov rax, r13
 	add rax, r8
 	mov rdx, r13
 	sub rdx, r8
 	mov rcx, -2
 	sub rcx, rbx
-	mov rbp, r13
-	shl rbp, 49
+	mov rsi, r13
+	shl rsi, 49
 	cmove rax, r13
-	add rbp, rbx
+	add rsi, rbx
 	cmovb rax, rdx
 	cmovb r8, r13
 	cmovb rbx, rcx
@@ -264,9 +263,9 @@ vg_gf25519_r64_invert:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -282,7 +281,7 @@ vg_gf25519_r64_invert:
 	mul r13
 	mov QWORD PTR [rdi+744], rax
 	mov rax, QWORD PTR [rdi+752]
-	mul rbp
+	mul rsi
 	add rax, QWORD PTR [rdi+744]
 	shr rax, 15
 	mov QWORD PTR [rdi+752], rax
@@ -297,7 +296,7 @@ vg_gf25519_r64_invert:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+760]
 	mov r11, rax
@@ -310,7 +309,7 @@ vg_gf25519_r64_invert:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+760]
 	mov r12, rax
@@ -322,7 +321,7 @@ vg_gf25519_r64_invert:
 	and r13, 32767
 	movabs rax, 140737488355328
 	add r13, rax
-	call {vg_divsteps14}
+	call {vg_gf25519_divsteps14}
 	movabs rcx, 2305878194659524608
 	add r8, rcx
 	add r13, rcx
@@ -332,9 +331,9 @@ vg_gf25519_r64_invert:
 	shl r8, 17
 	shr r8, 48
 	sub r8, 16384
-	mov rbp, r13
-	shr rbp, 47
-	sub rbp, 16384
+	mov rsi, r13
+	shr rsi, 47
+	sub rsi, 16384
 	shl r13, 17
 	shr r13, 48
 	sub r13, 16384
@@ -347,7 +346,7 @@ vg_gf25519_r64_invert:
 	mov rax, rcx
 	mul r11
 	add r9, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r11
 	add rax, QWORD PTR [rdi+760]
 	mov r11, rax
@@ -360,7 +359,7 @@ vg_gf25519_r64_invert:
 	mov rax, rcx
 	mul r12
 	add r10, rax
-	mov rax, rbp
+	mov rax, rsi
 	mul r12
 	add rax, QWORD PTR [rdi+760]
 	mov r12, rax
@@ -370,7 +369,7 @@ vg_gf25519_r64_invert:
 	mov QWORD PTR [rdi+720], r10
 	mov QWORD PTR [rdi+728], r11
 	mov QWORD PTR [rdi+736], r12
-	mov rbp, r14
+	mov rsi, r14
 	mov rcx, QWORD PTR [rdi+712]
 	mov r14, rcx
 	shr r14, 63
@@ -789,7 +788,7 @@ vg_gf25519_r64_invert:
 	mov QWORD PTR [rdi+552], r9
 	mov QWORD PTR [rdi+560], r10
 	mov QWORD PTR [rdi+568], r11
-	sub rbp, 256
+	sub rsi, 256
 	jne 20b
 	mov rdx, QWORD PTR [rdi+600]
 	shr rdx, 63
@@ -822,7 +821,7 @@ vg_gf25519_r64_invert:
 	mov r14, QWORD PTR [rdi+640]
 	mov r15, QWORD PTR [rdi+648]
 	mov rcx, QWORD PTR [rdi+656]
-	mov rbp, QWORD PTR [rdi+664]
+	mov rsi, QWORD PTR [rdi+664]
 	mov rax, QWORD PTR [rdi+544]
 	mul r14
 	mov r8, rax
@@ -856,7 +855,7 @@ vg_gf25519_r64_invert:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+544]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -877,7 +876,7 @@ vg_gf25519_r64_invert:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+552]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -893,7 +892,7 @@ vg_gf25519_r64_invert:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+560]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -903,7 +902,7 @@ vg_gf25519_r64_invert:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+568]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -911,22 +910,22 @@ vg_gf25519_r64_invert:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -943,7 +942,6 @@ vg_gf25519_r64_invert:
 	mov QWORD PTR [rdi+560], r10
 	mov QWORD PTR [rdi+568], r11
 	movq rbx, xmm0
-	movq rbp, xmm1
 	movq r12, xmm2
 	movq r13, xmm3
 	movq r14, xmm4

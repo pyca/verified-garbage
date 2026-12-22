@@ -532,7 +532,7 @@ section
 `EdBase bs`: `bs` is a body of `vg_ed25519_scalar_base`, correct and constant
 time for its contract (for states whose buffers are apart from the 16 bytes below
 `rsp`, where its call of `vg_gf25519_r64_invert`, and that function's calls of
-`vg_divsteps14`, store their return addresses), and its every instruction keeps `rsp`
+`vg_gf25519_divsteps14`, store their return addresses), and its every instruction keeps `rsp`
 (the calls need both) in two levels of calls: `scalarBase_precomputedC`, `scalarBase_adxC`
 and `scalarBase_ifmaC`, the bodies as emitted, whose inversion's divsteps are calls; inlined,
 with those calls' code in place, each is the code its proofs run (`edBase_of`).
@@ -566,9 +566,9 @@ theorem scalarBase_patchN (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs :
   exact (bytes_patch hb).trans hp
 
 /-- A body as emitted, `c`, from the proofs of its code `old`: inlined, with the code of its calls
-of `vg_divsteps14` in place, `c` is `old.inline`. -/
+of `vg_gf25519_divsteps14` in place, `c` is `old.inline`. -/
 theorem edBase_of [X25519.X86_64.DivstepInv] {c old : Prog isa}
-    (hj : (c.joinCallsTo "vg_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
+    (hj : (c.joinCallsTo "vg_gf25519_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
     (hok : ∀ s, scalarBaseLocal.pre s → ∃ t s', Exec isa old.inline s t s' ∧ abiPreserved s s' ∧
       scalarBaseLocal.post s s')
     (hct : ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub old.inline)
@@ -584,13 +584,13 @@ theorem edBase_of [X25519.X86_64.DivstepInv] {c old : Prog isa}
     hi, hd⟩
 
 theorem scalarBase_precomputedC_join :
-    ((scalarBase_precomputedC Impl.X25519.X86_64.baseline).joinCallsTo "vg_divsteps14").inlineAll =
+    ((scalarBase_precomputedC Impl.X25519.X86_64.baseline).joinCallsTo "vg_gf25519_divsteps14").inlineAll =
       (scalarBase_precomputed Impl.X25519.X86_64.baseline).inline := by kernel_rfl
 
-theorem scalarBase_adxC_join : (scalarBase_adxC.joinCallsTo "vg_divsteps14").inlineAll = scalarBase_adx.inline := by
+theorem scalarBase_adxC_join : (scalarBase_adxC.joinCallsTo "vg_gf25519_divsteps14").inlineAll = scalarBase_adx.inline := by
   kernel_rfl
 
-theorem scalarBase_ifmaC_join : (scalarBase_ifmaC.joinCallsTo "vg_divsteps14").inlineAll = scalarBase_ifma.inline := by
+theorem scalarBase_ifmaC_join : (scalarBase_ifmaC.joinCallsTo "vg_gf25519_divsteps14").inlineAll = scalarBase_ifma.inline := by
   kernel_rfl
 
 instance [X25519.X86_64.DivstepInv] : EdBase (scalarBase_precomputedC Impl.X25519.X86_64.baseline) :=

@@ -5,8 +5,8 @@
 // gives.
 
 vg_ed25519_point_decode:
-	mov rsi, QWORD PTR [rdx+24]
-	shr rsi, 63
+	mov rbx, QWORD PTR [rdx+24]
+	shr rbx, 63
 	mov r8, QWORD PTR [rdx]
 	mov r9, QWORD PTR [rdx+8]
 	mov r10, QWORD PTR [rdx+16]
@@ -53,7 +53,7 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+208], r10
 	mov QWORD PTR [rdi+216], r11
 	mov rcx, QWORD PTR [rdi+104]
-	mov rbp, QWORD PTR [rdi+112]
+	mov rsi, QWORD PTR [rdi+112]
 	mov r15, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+96]
 	mul rcx
@@ -63,7 +63,7 @@ vg_ed25519_point_decode:
 	xor r12d, r12d
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+96]
-	mul rbp
+	mul rsi
 	add r10, rax
 	adc r11, rdx
 	mov rax, QWORD PTR [rdi+96]
@@ -72,7 +72,7 @@ vg_ed25519_point_decode:
 	adc r12, rdx
 	adc r13, 0
 	mov rax, QWORD PTR [rdi+104]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -97,10 +97,10 @@ vg_ed25519_point_decode:
 	mov rax, QWORD PTR [rdi+96]
 	mul rax
 	mov r8, rax
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+104]
 	mul rax
-	add r9, rbp
+	add r9, rsi
 	adc r10, rax
 	adc r11, rdx
 	sbb rcx, rcx
@@ -120,22 +120,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -172,7 +172,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
-	mov rbp, QWORD PTR [rdi+120]
+	mov rsi, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+576]
 	mul r14
 	mov r8, rax
@@ -206,7 +206,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+576]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -227,7 +227,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+584]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -243,7 +243,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+592]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -253,7 +253,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+600]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -261,22 +261,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -295,7 +295,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
-	mov rbp, QWORD PTR [rdi+120]
+	mov rsi, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+288]
 	mul r14
 	mov r8, rax
@@ -329,7 +329,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+288]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -350,7 +350,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+296]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -366,7 +366,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+304]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -376,7 +376,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+312]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -384,22 +384,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -434,7 +434,7 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+304], r10
 	mov QWORD PTR [rdi+312], r11
 	mov rcx, QWORD PTR [rdi+296]
-	mov rbp, QWORD PTR [rdi+304]
+	mov rsi, QWORD PTR [rdi+304]
 	mov r15, QWORD PTR [rdi+312]
 	mov rax, QWORD PTR [rdi+288]
 	mul rcx
@@ -444,7 +444,7 @@ vg_ed25519_point_decode:
 	xor r12d, r12d
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+288]
-	mul rbp
+	mul rsi
 	add r10, rax
 	adc r11, rdx
 	mov rax, QWORD PTR [rdi+288]
@@ -453,7 +453,7 @@ vg_ed25519_point_decode:
 	adc r12, rdx
 	adc r13, 0
 	mov rax, QWORD PTR [rdi+296]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -478,10 +478,10 @@ vg_ed25519_point_decode:
 	mov rax, QWORD PTR [rdi+288]
 	mul rax
 	mov r8, rax
-	mov rbp, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+296]
 	mul rax
-	add r9, rbp
+	add r9, rsi
 	adc r10, rax
 	adc r11, rdx
 	sbb rcx, rcx
@@ -501,22 +501,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -535,7 +535,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+288]
 	mov r15, QWORD PTR [rdi+296]
 	mov rcx, QWORD PTR [rdi+304]
-	mov rbp, QWORD PTR [rdi+312]
+	mov rsi, QWORD PTR [rdi+312]
 	mov rax, QWORD PTR [rdi+320]
 	mul r14
 	mov r8, rax
@@ -569,7 +569,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+320]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -590,7 +590,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+328]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -606,7 +606,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+336]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -616,7 +616,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+344]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -624,22 +624,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -687,7 +687,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+352]
 	mov r15, QWORD PTR [rdi+360]
 	mov rcx, QWORD PTR [rdi+368]
-	mov rbp, QWORD PTR [rdi+376]
+	mov rsi, QWORD PTR [rdi+376]
 	mov rax, QWORD PTR [rdi+256]
 	mul r14
 	mov r8, rax
@@ -721,7 +721,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+256]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -742,7 +742,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+264]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -758,7 +758,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+272]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -768,7 +768,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+280]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -776,22 +776,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -810,7 +810,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+544]
 	mov r15, QWORD PTR [rdi+552]
 	mov rcx, QWORD PTR [rdi+560]
-	mov rbp, QWORD PTR [rdi+568]
+	mov rsi, QWORD PTR [rdi+568]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -844,7 +844,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -865,7 +865,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -881,7 +881,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -891,7 +891,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -899,22 +899,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -933,7 +933,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+64]
 	mov r15, QWORD PTR [rdi+72]
 	mov rcx, QWORD PTR [rdi+80]
-	mov rbp, QWORD PTR [rdi+88]
+	mov rsi, QWORD PTR [rdi+88]
 	mov rax, QWORD PTR [rdi+288]
 	mul r14
 	mov r8, rax
@@ -967,7 +967,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+288]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -988,7 +988,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+296]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -1004,7 +1004,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+304]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -1014,7 +1014,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+312]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -1022,22 +1022,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -1056,7 +1056,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+64]
 	mov r15, QWORD PTR [rdi+72]
 	mov rcx, QWORD PTR [rdi+80]
-	mov rbp, QWORD PTR [rdi+88]
+	mov rsi, QWORD PTR [rdi+88]
 	mov rax, QWORD PTR [rdi+416]
 	mul r14
 	mov r8, rax
@@ -1090,7 +1090,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+416]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -1111,7 +1111,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+424]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -1127,7 +1127,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+432]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -1137,7 +1137,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+440]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -1145,22 +1145,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -1324,7 +1324,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+640]
 	mov r15, QWORD PTR [rdi+648]
 	mov rcx, QWORD PTR [rdi+656]
-	mov rbp, QWORD PTR [rdi+664]
+	mov rsi, QWORD PTR [rdi+664]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -1358,7 +1358,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -1379,7 +1379,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -1395,7 +1395,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -1405,7 +1405,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -1413,22 +1413,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -1532,7 +1532,7 @@ vg_ed25519_point_decode:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 28f
 	xor r8d, r8d
@@ -1576,7 +1576,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
-	mov rbp, QWORD PTR [rdi+120]
+	mov rsi, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -1610,7 +1610,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -1631,7 +1631,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -1647,7 +1647,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -1657,7 +1657,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -1665,22 +1665,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -1699,7 +1699,7 @@ vg_ed25519_point_decode:
 	mov eax, 1
 	jmp 27f
 26:
-	test rsi, rsi
+	test rbx, rbx
 	jne 29f
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -1743,7 +1743,7 @@ vg_ed25519_point_decode:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 211f
 	xor r8d, r8d
@@ -1787,7 +1787,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
-	mov rbp, QWORD PTR [rdi+120]
+	mov rsi, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -1821,7 +1821,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -1842,7 +1842,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -1858,7 +1858,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -1868,7 +1868,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -1876,22 +1876,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -2004,7 +2004,7 @@ vg_ed25519_point_decode:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 214f
 	xor r8d, r8d
@@ -2048,7 +2048,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
-	mov rbp, QWORD PTR [rdi+120]
+	mov rsi, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -2082,7 +2082,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -2103,7 +2103,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -2119,7 +2119,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -2129,7 +2129,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -2137,22 +2137,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -2171,7 +2171,7 @@ vg_ed25519_point_decode:
 	mov eax, 1
 	jmp 213f
 212:
-	test rsi, rsi
+	test rbx, rbx
 	jne 215f
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -2215,7 +2215,7 @@ vg_ed25519_point_decode:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 217f
 	xor r8d, r8d
@@ -2259,7 +2259,7 @@ vg_ed25519_point_decode:
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
-	mov rbp, QWORD PTR [rdi+120]
+	mov rsi, QWORD PTR [rdi+120]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -2293,7 +2293,7 @@ vg_ed25519_point_decode:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -2314,7 +2314,7 @@ vg_ed25519_point_decode:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -2330,7 +2330,7 @@ vg_ed25519_point_decode:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -2340,7 +2340,7 @@ vg_ed25519_point_decode:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -2348,22 +2348,22 @@ vg_ed25519_point_decode:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx

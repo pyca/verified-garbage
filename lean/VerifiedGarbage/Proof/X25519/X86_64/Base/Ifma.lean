@@ -51,7 +51,7 @@ theorem x25519BaseIfma_verified [DivstepInv] : Verified X86_64.target x25519Base
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 8) :=
   base_verified_of (by lit_decide) x25519BaseIfma_ok x25519BaseIfma_ct
 
-theorem x25519BaseIfmaC_join : (x25519BaseIfmaC.joinCallsTo "vg_divsteps14").inlineAll = x25519BaseIfma.inline := by kernel_rfl
+theorem x25519BaseIfmaC_join : (x25519BaseIfmaC.joinCallsTo "vg_gf25519_divsteps14").inlineAll = x25519BaseIfma.inline := by kernel_rfl
 
 theorem x25519BaseIfmaC_verified [DivstepInv] : Verified X86_64.target x25519BaseIfmaC
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=

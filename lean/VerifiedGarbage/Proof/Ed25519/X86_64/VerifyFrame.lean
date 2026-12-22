@@ -54,8 +54,8 @@ private theorem encoded_top (m : Mem) (p : Addr) :
 theorem loadSign_ok (s : State) (p : Addr) (hp : s.gpr .rdx = p)
     (hr : InRegions (s.rd ++ s.wr) (off p 24) 8) :
     WP isa (.block loadSign) s fun t =>
-      t.gpr .rsi = signWord (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem p 32) / 2 ^ 255 == 1) ∧
-      Keeps [.rsi] s t := by
+      t.gpr .rbx = signWord (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem p 32) / 2 ^ 255 == 1) ∧
+      Keeps [.rbx] s t := by
   have hn := decodeLE_lt (Spec.Ed25519.bytesAt s.mem p 32)
   have hl : (Spec.Ed25519.bytesAt s.mem p 32).length = 32 := by
     simp only [Spec.Ed25519.bytesAt, List.length_map, List.length_range]

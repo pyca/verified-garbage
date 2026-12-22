@@ -26,12 +26,12 @@ theorem fe_lt (m : Mem) (base : Addr) (a : Nat) : fe m base a < 2 ^ 256 := by
   have := (word m base (a + 16)).isLt; have := (word m base (a + 24)).isLt
   omega_arith
 
-/-- `a₁, a₂, a₃` into `rcx, rbp, r15`. -/
+/-- `a₁, a₂, a₃` into `rcx, rsi, r15`. -/
 theorem sqrLoad_ok {s : State} {base : Addr} (hs : Scr s base) {a : Nat} (ha : Slot a) :
-    WP isa (.block [.mov .rcx (.mem (sc (a + 8))), .mov .rbp (.mem (sc (a + 16))),
+    WP isa (.block [.mov .rcx (.mem (sc (a + 8))), .mov .rsi (.mem (sc (a + 16))),
       .mov .r15 (.mem (sc (a + 24)))]) s fun s' =>
-      s'.gpr .rcx = word s.mem base (a + 8) ∧ s'.gpr .rbp = word s.mem base (a + 16) ∧
-      s'.gpr .r15 = word s.mem base (a + 24) ∧ Keeps [.rcx, .rbp, .r15] s s' := by
+      s'.gpr .rcx = word s.mem base (a + 8) ∧ s'.gpr .rsi = word s.mem base (a + 16) ∧
+      s'.gpr .r15 = word s.mem base (a + 24) ∧ Keeps [.rcx, .rsi, .r15] s s' := by
   have L : ∀ e, e + 8 ≤ 4096 → InRegions (s.rd ++ s.wr) (off base e) 8 :=
     fun e he => ⟨_, List.mem_append_right _ hs.wr, contains_sc he⟩
   apply WP.of_runBlock
@@ -134,15 +134,15 @@ theorem sbbMask_ok (s : State) {c : Bool} (hc : s.cf = some c) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
-/-- The start of `sqrDiag`: `a₁²` and the high half of `a₀²` (in `rbp`) added at `r9–r11`. -/
+/-- The start of `sqrDiag`: `a₁²` and the high half of `a₀²` (in `rsi`) added at `r9–r11`. -/
 theorem diag1_ok (s : State) {d : Nat} {v : BitVec 64}
     (hsrc : readSrc s (.mem (sc d)) = some v) :
-    WP isa (.block [.mov .rax (.mem (sc d)), .mul .rax, .alu .add .r9 (.reg .rbp),
+    WP isa (.block [.mov .rax (.mem (sc d)), .mul .rax, .alu .add .r9 (.reg .rsi),
       .alu .adc .r10 (.reg .rax), .alu .adc .r11 (.reg .rdx)]) s fun s' =>
       (∃ c' : Bool, ((s'.gpr .r9).toNat + 2 ^ 64 * (s'.gpr .r10).toNat +
             2 ^ 128 * (s'.gpr .r11).toNat + 2 ^ 192 * c'.toNat =
           (s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat + 2 ^ 128 * (s.gpr .r11).toNat +
-            (s.gpr .rbp).toNat + 2 ^ 64 * (v.toNat * v.toNat)) ∧
+            (s.gpr .rsi).toNat + 2 ^ 64 * (v.toNat * v.toNat)) ∧
         s'.cf = some c') ∧
       Keeps [.r9, .r10, .r11, .rax, .rdx] s s' := by
   apply WP.of_runBlock
@@ -152,8 +152,8 @@ theorem diag1_ok (s : State) {d : Nat} {v : BitVec 64}
     RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg, ite_true, ite_false,
     reduceCtorEq, Option.some.injEq, exists_eq_left']
   obtain ⟨hmul, -⟩ := mul_lo_hi v v
-  have e0 := add_carry (s.gpr .r9) (s.gpr .rbp)
-  generalize decide (2 ^ 64 ≤ (s.gpr .r9).toNat + (s.gpr .rbp).toNat) = c0 at e0 ⊢
+  have e0 := add_carry (s.gpr .r9) (s.gpr .rsi)
+  generalize decide (2 ^ 64 ≤ (s.gpr .r9).toNat + (s.gpr .rsi).toNat) = c0 at e0 ⊢
   have e1 := adc_carry (s.gpr .r10) (BitVec.ofNat 64 (v.toNat * v.toNat)) c0
   generalize decide (2 ^ 64 ≤ (s.gpr .r10).toNat + _ + c0.toNat) = c1 at e1 ⊢
   have e2 := adc_carry (s.gpr .r11) (BitVec.ofNat 64 (v.toNat * v.toNat / 2 ^ 64)) c1
@@ -188,7 +188,7 @@ theorem sqrProd_ok {s : State} {base : Addr} (hs : Scr s base) {a : Nat} (ha : S
   refine WP.mono (zero_ok s₄ .r13) fun s₅ ⟨z5, k5⟩ => ?_
   have hs₅ := hs₄.of_keeps k5 (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (acc2_ok s₅ (b := .rbp) (readSrc_sc hs₅ (by omega)) (by decide) (by decide)
+  refine WP.mono (acc2_ok s₅ (b := .rsi) (readSrc_sc hs₅ (by omega)) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)) fun s₆ ⟨⟨c6, e6⟩, k6⟩ => ?_
   have hs₆ := hs₅.of_keeps k6 (by decide)
   rw [WP.block_append_iff]

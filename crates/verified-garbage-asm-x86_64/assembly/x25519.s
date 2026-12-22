@@ -2377,7 +2377,7 @@ vg_x25519_base:
 	mov r14, QWORD PTR [rdi+544]
 	mov r15, QWORD PTR [rdi+552]
 	mov rcx, QWORD PTR [rdi+560]
-	mov rbp, QWORD PTR [rdi+568]
+	mov rsi, QWORD PTR [rdi+568]
 	mov rax, QWORD PTR [rdi+64]
 	mul r14
 	mov r8, rax
@@ -2411,7 +2411,7 @@ vg_x25519_base:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+64]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -2432,7 +2432,7 @@ vg_x25519_base:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+72]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -2448,7 +2448,7 @@ vg_x25519_base:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+80]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -2458,7 +2458,7 @@ vg_x25519_base:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+88]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -2466,22 +2466,22 @@ vg_x25519_base:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx
@@ -2500,7 +2500,7 @@ vg_x25519_base:
 	mov r14, QWORD PTR [rdi+544]
 	mov r15, QWORD PTR [rdi+552]
 	mov rcx, QWORD PTR [rdi+560]
-	mov rbp, QWORD PTR [rdi+568]
+	mov rsi, QWORD PTR [rdi+568]
 	mov rax, QWORD PTR [rdi+96]
 	mul r14
 	mov r8, rax
@@ -2534,7 +2534,7 @@ vg_x25519_base:
 	adc r12, 0
 	xor r13d, r13d
 	mov rax, QWORD PTR [rdi+96]
-	mul rbp
+	mul rsi
 	add r11, rax
 	adc r12, rdx
 	adc r13, 0
@@ -2555,7 +2555,7 @@ vg_x25519_base:
 	adc r13, 0
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+104]
-	mul rbp
+	mul rsi
 	add r12, rax
 	adc r13, rdx
 	adc r14, 0
@@ -2571,7 +2571,7 @@ vg_x25519_base:
 	adc r14, 0
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+112]
-	mul rbp
+	mul rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -2581,7 +2581,7 @@ vg_x25519_base:
 	adc r14, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+120]
-	mul rbp
+	mul rsi
 	add r14, rax
 	adc r15, rdx
 	mov ecx, 38
@@ -2589,22 +2589,22 @@ vg_x25519_base:
 	mul rcx
 	add r8, rax
 	adc r9, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r13
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r9, rax
 	adc r10, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r14
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r10, rax
 	adc r11, rdx
-	sbb rbp, rbp
+	sbb rsi, rsi
 	mov rax, r15
 	mul rcx
-	sub rdx, rbp
+	sub rdx, rsi
 	add r11, rax
 	adc rdx, 0
 	mov r12, rdx

@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.X25519.Contract
 public import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Part1
 public import VerifiedGarbage.Proof.X25519.X86_64.Iter
 public import VerifiedGarbage.Proof.X25519.X86_64.Main
+import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
@@ -546,8 +548,8 @@ theorem x25519Ifma_ok [DivstepInv] (s : State) (hs : Proof.X25519.x25519X86_64.p
 
 theorem x25519Ifma_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre
     Proof.X25519.x25519X86_64.pub Impl.X25519.X86_64.x25519Ifma :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-    (fun s₁ s₂ _ _ hp => x25519_agree s₁ s₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519Ifma_verified [DivstepInv] :
     Verified X86_64.target Impl.X25519.X86_64.x25519Ifma (Proof.X25519.x25519Contract X86_64.abi 8) :=

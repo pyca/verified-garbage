@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.X25519.Contract
 public import VerifiedGarbage.Proof.Xdh.X86_64
 public import VerifiedGarbage.Proof.X25519.X86_64.Ifma.Verified
 public import VerifiedGarbage.Spec.X25519.Contract
+import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.PowLit
@@ -81,10 +83,10 @@ theorem x25519_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
   exact hp
 
 /-- An implementation of `vg_x25519` as emitted, `c`, is verified with 16 bytes of
-stack if, inlined with the code of its calls of `vg_divsteps14` in place, it is the
+stack if, inlined with the code of its calls of `vg_gf25519_divsteps14` in place, it is the
 code `old.inline` that the proofs run. -/
 theorem x25519C_verified_of {c old : Prog isa}
-    (hj : (c.joinCallsTo "vg_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
+    (hj : (c.joinCallsTo "vg_gf25519_divsteps14").inlineAll = old.inline) (hc : c.InlineOkN 2 = true)
     (hok : ∀ s, Proof.X25519.x25519X86_64.pre s → ∃ t s', Exec isa old.inline s t s' ∧ abiPreserved s s' ∧
       Proof.X25519.x25519X86_64.post s s')
     (hct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub c) :
@@ -92,13 +94,13 @@ theorem x25519C_verified_of {c old : Prog isa}
   Verified.of_same_ct (SameRuns.of_joinCallsTo hj) hc (by decide) hok hct x25519_implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) x25519_patch16
 
-theorem x25519C_join : (Impl.X25519.X86_64.x25519C.joinCallsTo "vg_divsteps14").inlineAll =
+theorem x25519C_join : (Impl.X25519.X86_64.x25519C.joinCallsTo "vg_gf25519_divsteps14").inlineAll =
     Impl.X25519.X86_64.x25519.inline := by kernel_rfl
 
-theorem x25519AdxC_join : (Impl.X25519.X86_64.x25519AdxC.joinCallsTo "vg_divsteps14").inlineAll =
+theorem x25519AdxC_join : (Impl.X25519.X86_64.x25519AdxC.joinCallsTo "vg_gf25519_divsteps14").inlineAll =
     Impl.X25519.X86_64.x25519Adx.inline := by kernel_rfl
 
-theorem x25519IfmaC_join : (Impl.X25519.X86_64.x25519IfmaC.joinCallsTo "vg_divsteps14").inlineAll =
+theorem x25519IfmaC_join : (Impl.X25519.X86_64.x25519IfmaC.joinCallsTo "vg_gf25519_divsteps14").inlineAll =
     Impl.X25519.X86_64.x25519Ifma.inline := by kernel_rfl
 
 theorem x25519C_inlineOk : Impl.X25519.X86_64.x25519C.InlineOkN 2 = true := by lit_decide
@@ -109,18 +111,18 @@ theorem x25519IfmaC_inlineOk : Impl.X25519.X86_64.x25519IfmaC.InlineOkN 2 = true
 
 theorem x25519C_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519C :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-    (fun s₁ s₂ _ _ hp => x25519_agree s₁ s₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519AdxC_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519AdxC :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-    (fun s₁ s₂ _ _ hp => x25519_agree s₁ s₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519IfmaC_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519IfmaC :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-    (fun s₁ s₂ _ _ hp => x25519_agree s₁ s₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 section
 variable [VG.Proof.X25519.X86_64.DivstepInv]

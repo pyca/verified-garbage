@@ -37,6 +37,8 @@ def D : Nat := 320
 def T1 : Nat := 544
 def SWAP : Nat := 640
 def BITS : Nat := 768
+/-- `out`, kept during the ladder, whose registers are all in use; the inversion keeps it in `rbx`. -/
+def OUT : Nat := 48
 
 /-- The words of a product, lowest first. -/
 def T : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
@@ -59,9 +61,9 @@ def zero4 : List Instr := [.alu32 .xor .r8 (.reg .r8), .alu32 .xor .r9 (.reg .r9
 /-- Row `i` of a product: `t[i..i+4] += a_i · b`, `a_i` from `[rdi + a + 8i]`,
 `b` from `[rdi + b]`. -/
 def row (a b i : Nat) : List Instr :=
-  [.mov .rcx (.mem (sc (a + 8 * i))), .alu32 .xor .rbp (.reg .rbp)] ++
-    ((List.range 4).flatMap fun j => mulStep (t (i + j)) .rbp .rcx (.mem (sc (b + 8 * j)))) ++
-    [.mov (t (i + 4)) (.reg .rbp)]
+  [.mov .rcx (.mem (sc (a + 8 * i))), .alu32 .xor .rsi (.reg .rsi)] ++
+    ((List.range 4).flatMap fun j => mulStep (t (i + j)) .rsi .rcx (.mem (sc (b + 8 * j)))) ++
+    [.mov (t (i + 4)) (.reg .rsi)]
 
 /-- `r8–r11 += rax`, with the carry out folded in as 38 (which cannot carry
 again). -/
@@ -99,21 +101,21 @@ def acc3 (t0 t1 t2 b : Reg) (a : Nat) : List Instr :=
   acc2 t0 t1 b a ++ [.alu .adc t2 (.imm 0)]
 
 /-- `t1:t0 += 38 h + 2⁶⁴ c` (with `rcx = 38`), for the carry `c` that the mask
-`rbp` holds (`sub`, into the product's high half, which is at most 37), the
+`rsi` holds (`sub`, into the product's high half, which is at most 37), the
 carry out of it then the mask (`sbb`). -/
 def redStep (t0 t1 h : Reg) : List Instr :=
-  [.mov .rax (.reg h), .mul .rcx, .alu .sub .rdx (.reg .rbp), .alu .add t0 (.reg .rax),
-    .alu .adc t1 (.reg .rdx), .alu .sbb .rbp (.reg .rbp)]
+  [.mov .rax (.reg h), .mul .rcx, .alu .sub .rdx (.reg .rsi), .alu .add t0 (.reg .rax),
+    .alu .adc t1 (.reg .rdx), .alu .sbb .rsi (.reg .rsi)]
 
 /-- `r8–r11 + 2²⁵⁶ r12 = r8–r11 + 38 · r12–r15`: each `38 h_i` (`rdx:rax`)
-added at its two words, with the carry out of them kept as a mask in `rbp`
+added at its two words, with the carry out of them kept as a mask in `rsi`
 for the next (`redStep`). -/
 def reduceLoC : List Instr :=
   [.mov32 .rcx (.imm 38),
     .mov .rax (.reg .r12), .mul .rcx, .alu .add .r8 (.reg .rax), .alu .adc .r9 (.reg .rdx),
-    .alu .sbb .rbp (.reg .rbp)] ++
+    .alu .sbb .rsi (.reg .rsi)] ++
     redStep .r9 .r10 .r13 ++ redStep .r10 .r11 .r14 ++
-    [.mov .rax (.reg .r15), .mul .rcx, .alu .sub .rdx (.reg .rbp), .alu .add .r11 (.reg .rax),
+    [.mov .rax (.reg .r15), .mul .rcx, .alu .sub .rdx (.reg .rsi), .alu .add .r11 (.reg .rax),
       .alu .adc .rdx (.imm 0), .mov .r12 (.reg .rdx)]
 
 /-- `r8–r11 + 2²⁵⁶ r12` (`r12` small) folded at bit 255: bit 255 shifted out
@@ -140,19 +142,19 @@ def reduceC2 : List Instr := reduceLoC ++ dbl5 ++ fold19X
 def accCol (t0 t1 t2 : Reg) (ps : List (Reg × Nat)) : List Instr :=
   ps.flatMap fun p => acc3 t0 t1 t2 p.1 p.2
 
-/-- `r8–r15 = [a] · [b]`: `b` in `r14, r15, rcx, rbp`, and the products
+/-- `r8–r15 = [a] · [b]`: `b` in `r14, r15, rcx, rsi`, and the products
 `a_i b_j` column by column (`i + j`), each added to the three words of its
 column (`accCol`), the two highest in the registers of `b₀` and `b₁`, which
 the columns before them used last. -/
 def mulProd (a b : Nat) : List Instr :=
-  loads b .r14 .r15 .rcx .rbp ++
+  loads b .r14 .r15 .rcx .rsi ++
     prod2 .r8 .r9 .r14 a ++ [zero .r10] ++ [zero .r11] ++ acc2 .r9 .r10 .r15 a ++
     accCol .r9 .r10 .r11 [(.r14, a + 8)] ++
     [zero .r12] ++ accCol .r10 .r11 .r12 [(.rcx, a), (.r15, a + 8), (.r14, a + 16)] ++
-    [zero .r13] ++ accCol .r11 .r12 .r13 [(.rbp, a), (.rcx, a + 8), (.r15, a + 16), (.r14, a + 24)] ++
-    [zero .r14] ++ accCol .r12 .r13 .r14 [(.rbp, a + 8), (.rcx, a + 16), (.r15, a + 24)] ++
-    [zero .r15] ++ accCol .r13 .r14 .r15 [(.rbp, a + 16), (.rcx, a + 24)] ++
-    acc2 .r14 .r15 .rbp (a + 24)
+    [zero .r13] ++ accCol .r11 .r12 .r13 [(.rsi, a), (.rcx, a + 8), (.r15, a + 16), (.r14, a + 24)] ++
+    [zero .r14] ++ accCol .r12 .r13 .r14 [(.rsi, a + 8), (.rcx, a + 16), (.r15, a + 24)] ++
+    [zero .r15] ++ accCol .r13 .r14 .r15 [(.rsi, a + 16), (.rcx, a + 24)] ++
+    acc2 .r14 .r15 .rsi (a + 24)
 
 /-- `[o] = [a] · [b]` (`o` may be `a` or `b`). -/
 def mul (o a b : Nat) : List Instr := mulProd a b ++ reduceC ++ store4 o
@@ -161,12 +163,12 @@ def mul (o a b : Nat) : List Instr := mulProd a b ++ reduceC ++ store4 o
 def mul2 (o a b : Nat) : List Instr := mulProd a b ++ reduceC2 ++ store4 o
 
 /-- `r9–r14 = Σ a_i a_j` (`i < j`), column by column, with `a₁, a₂, a₃` in
-`rcx, rbp, r15`. -/
+`rcx, rsi, r15`. -/
 def sqrCross (a : Nat) : List Instr :=
-  [.mov .rcx (.mem (sc (a + 8))), .mov .rbp (.mem (sc (a + 16))), .mov .r15 (.mem (sc (a + 24)))] ++
+  [.mov .rcx (.mem (sc (a + 8))), .mov .rsi (.mem (sc (a + 16))), .mov .r15 (.mem (sc (a + 24)))] ++
     prod2 .r9 .r10 .rcx a ++ [zero .r11] ++ [zero .r12] ++ [zero .r13] ++
-    acc2 .r10 .r11 .rbp a ++
-    accCol .r11 .r12 .r13 [(.r15, a), (.rbp, a + 8)] ++
+    acc2 .r10 .r11 .rsi a ++
+    accCol .r11 .r12 .r13 [(.r15, a), (.rsi, a + 8)] ++
     [zero .r14] ++ accCol .r12 .r13 .r14 [(.r15, a + 8)] ++
     acc2 .r13 .r14 .r15 (a + 16)
 
@@ -186,8 +188,8 @@ def diagAdd (t0 t1 : Reg) (d : Nat) : List Instr :=
 time, the carry between them kept as a mask in `rcx` (`sbb`) across the next
 `mul` (`diagAdd`). -/
 def sqrDiag (a : Nat) : List Instr :=
-  prod2 .r8 .rbp .rax a ++
-    [.mov .rax (.mem (sc (a + 8))), .mul .rax, .alu .add .r9 (.reg .rbp), .alu .adc .r10 (.reg .rax),
+  prod2 .r8 .rsi .rax a ++
+    [.mov .rax (.mem (sc (a + 8))), .mul .rax, .alu .add .r9 (.reg .rsi), .alu .adc .r10 (.reg .rax),
       .alu .adc .r11 (.reg .rdx)] ++ [.alu .sbb .rcx (.reg .rcx)] ++
     diagAdd .r12 .r13 (a + 16) ++ [.alu .sbb .rcx (.reg .rcx)] ++ diagAdd .r14 .r15 (a + 24)
 
@@ -297,7 +299,7 @@ def a24 : BitVec 32 := 121665
 /-- The field multiplications, as each implementation of X25519 does them;
 the rest of the code is the same for all. Both read the working space and
 write `[o]` (which may be an operand), and use only the registers `rax`,
-`rcx`, `rdx`, `rbp` and `r8–r15`. -/
+`rcx`, `rdx`, `rsi` and `r8–r15`. -/
 structure Field where
   /-- `[o] = [a] · [b]` -/
   mul : Nat → Nat → Nat → List Instr
@@ -452,7 +454,7 @@ sign of `f`, one multiplication of `F`.
 `2²⁵⁶`. The working area is `[512, 768)`: `b`, `a` (the result's slot),
 `f`, `g`, then `f'` (the constant at the end), `a'`, the words `d` and the
 matrix, and the divsteps' low words of `f` and `g` and a temporary (`dsT`).
-The count of batches is in `rbp` (times 256), and in `r14` during the
+The count of batches is in `rsi` (times 256), and in `r14` during the
 divsteps; it is public, as the branch on it is.
 
 A batch's 59 divsteps run in packed chunks of `15, 15, 15, 14`, as the
@@ -499,8 +501,8 @@ zero flag), and adding `~d` carries if `g` is odd and `d ≥ 0` (the swap):
 doubled, and `~d` becomes `~(2 - d)` on a swap and `~(d + 2)` if not. -/
 def pkStep (j : Nat) (g t : Reg) : List Instr :=
   [.mov t (.reg g), .alu .add t (.reg .r8), .mov .rdx (.reg g), .alu .sub .rdx (.reg .r8),
-    .mov .rcx (.imm (-2)), .alu .sub .rcx (.reg .rbx), .mov .rbp (.reg g), .shift .shl .rbp (63 - j),
-    .cmov .e t (.reg g), .alu .add .rbp (.reg .rbx), .cmov .b t (.reg .rdx), .cmov .b .r8 (.reg g),
+    .mov .rcx (.imm (-2)), .alu .sub .rcx (.reg .rbx), .mov .rsi (.reg g), .shift .shl .rsi (63 - j),
+    .cmov .e t (.reg g), .alu .add .rsi (.reg .rbx), .cmov .b t (.reg .rdx), .cmov .b .r8 (.reg g),
     .cmov .b .rbx (.reg .rcx), .alu .add .r8 (.reg .r8), .alu .sub .rbx (.imm 2)]
 
 /-- The `g` row's register before step `j`: `r13` and `rax` in turn. -/
@@ -521,12 +523,12 @@ def pkSet (t : Nat) : List Instr := pkSetRow .r8 t (2 ^ 31) ++ pkSetRow .r13 (t 
 /-- What makes the rows' fields nonnegative: `2^30` below bit 31, `2^14` at bits 31 and 47. -/
 def pkExtC : BitVec 64 := 2 ^ 30 + 2 ^ 45 + 2 ^ 61
 
-/-- The matrix `u, v, q, r` into `r8`, `rcx`, `r13`, `rbp`, from the rows in `r8`, `r13`. -/
+/-- The matrix `u, v, q, r` into `r8`, `rcx`, `r13`, `rsi`, from the rows in `r8`, `r13`. -/
 def pkExt : List Instr :=
   [.movImm64 .rcx pkExtC, .alu .add .r8 (.reg .rcx), .alu .add .r13 (.reg .rcx),
     .mov .rcx (.reg .r8), .shift .shr .rcx 47, .alu .sub .rcx (.imm 16384),
     .shift .shl .r8 17, .shift .shr .r8 48, .alu .sub .r8 (.imm 16384),
-    .mov .rbp (.reg .r13), .shift .shr .rbp 47, .alu .sub .rbp (.imm 16384),
+    .mov .rsi (.reg .r13), .shift .shr .rsi 47, .alu .sub .rsi (.imm 16384),
     .shift .shl .r13 17, .shift .shr .r13 48, .alu .sub .r13 (.imm 16384)]
 
 /-- `rax = [d] r` (the low word of the product), through `rdx`. -/
@@ -540,19 +542,19 @@ def pkAddShr (d n e : Nat) : List Instr :=
 (modulo `2^64`), through `rax`, `rdx` and `[t + 16]`. -/
 def pkLow (n t : Nat) : List Instr :=
   pkLdMul t .r8 ++ [.store (sc (t + 16)) .rax] ++ pkLdMul (t + 8) .rcx ++ pkAddShr (t + 16) n (t + 16) ++
-    pkLdMul t .r13 ++ [.store (sc t) .rax] ++ pkLdMul (t + 8) .rbp ++ pkAddShr t n (t + 8) ++
+    pkLdMul t .r13 ++ [.store (sc t) .rax] ++ pkLdMul (t + 8) .rsi ++ pkAddShr t n (t + 8) ++
     [.mov .rax (.mem (sc (t + 16))), .store (sc t) .rax]
 
 /-- The first chunk's matrix is the batch's so far. -/
 def pkFirst : List Instr :=
-  [.mov .r9 (.reg .r8), .mov .r10 (.reg .rcx), .mov .r11 (.reg .r13), .mov .r12 (.reg .rbp)]
+  [.mov .r9 (.reg .r8), .mov .r10 (.reg .rcx), .mov .r11 (.reg .r13), .mov .r12 (.reg .rsi)]
 
 /-- A column `(x, y)` of the batch's matrix, times the chunk's: `x = u x + v y`
 and `y = q x + r y`, through `rax`, `rdx` and `[t]`. -/
 def pkCol (x y : Reg) (t : Nat) : List Instr :=
   [.mov .rax (.reg .r13), .mul x, .store (sc t) .rax] ++
     [.mov .rax (.reg .r8), .mul x, .mov x (.reg .rax), .mov .rax (.reg .rcx), .mul y, .alu .add x (.reg .rax),
-      .mov .rax (.reg .rbp), .mul y] ++
+      .mov .rax (.reg .rsi), .mul y] ++
     [.alu .add .rax (.mem (sc t)), .mov y (.reg .rax)]
 
 /-- The batch's matrix times the chunk's. -/
@@ -567,16 +569,16 @@ def pkChunk (t n : Nat) (first last : Bool) : List Instr :=
 /-- A batch's start: the count of batches into `r14`, the low words of `f`
 and `g` into `[dsT]`, `[dsT + 8]`, and `~d` into `rbx`. -/
 def dstart : List Instr :=
-  [.mov .r14 (.reg .rbp), .mov .rax (.mem (sc dsF)), .store (sc dsT) .rax, .mov .rax (.mem (sc dsG)),
+  [.mov .r14 (.reg .rsi), .mov .rax (.mem (sc dsF)), .store (sc dsT) .rax, .mov .rax (.mem (sc dsG)),
     .store (sc (dsT + 8)) .rax, .mov .rbx (.mem (sc dsD)), .alu .xor .rbx (.imm (-1))]
 
 /-- 59 divsteps in chunks of `15, 15, 15, 14`; then `d` and the matrix
-stored, and the count of batches back in `rbp`. -/
+stored, and the count of batches back in `rsi`. -/
 def dsteps : Prog isa :=
   .block (dstart ++ pkChunk dsT 15 true false ++ pkChunk dsT 15 false false ++ pkChunk dsT 15 false false ++
     pkChunk dsT 14 false true ++
     [.alu .xor .rbx (.imm (-1)), .store (sc dsD) .rbx, .store (sc dsU) .r9, .store (sc dsV) .r10,
-      .store (sc dsQ) .r11, .store (sc dsR) .r12, .mov .rbp (.reg .r14)])
+      .store (sc dsQ) .r11, .store (sc dsR) .r12, .mov .rsi (.reg .r14)])
 
 /-- `a = |[m]|` and `k` = the mask of `[m]`'s sign, through `rax`. -/
 def absMk (m : Nat) (a k : Reg) : List Instr :=
@@ -639,8 +641,8 @@ def aRow (m₁ m₂ dst : Nat) : List Instr :=
 /-- `[dst] = [src]` (four words), through `r8–r11`. -/
 def copy4 (dst src : Nat) : List Instr := loads src .r8 .r9 .r10 .r11 ++ store4 dst
 
-/-- The count of batches (times 256, in `rbp`) less one, its zero flag for the loop. -/
-def batchEnd : List Instr := [.alu .sub .rbp (.imm 256)]
+/-- The count of batches (times 256, in `rsi`) less one, its zero flag for the loop. -/
+def batchEnd : List Instr := [.alu .sub .rsi (.imm 256)]
 
 /-- A batch. -/
 def dbatch : Prog isa :=
@@ -663,7 +665,7 @@ def dinit : List Instr :=
   ((List.range 4).flatMap fun i =>
     [.movImm64 .rax (BitVec.ofNat 64 (pNat >>> (64 * i))), .store (sc (dsF + 8 * i)) .rax]) ++
   [.alu32 .xor .rax (.reg .rax)] ++ stores dsA .rax .rax .rax .rax ++ stores dsB .rax .rax .rax .rax ++
-  [.mov32 .rax (.imm 1), .store (sc dsB) .rax, .store (sc dsD) .rax, .mov32 .rbp (.imm 2560)]
+  [.mov32 .rax (.imm 1), .store (sc dsB) .rax, .store (sc dsD) .rax, .mov32 .rsi (.imm 2560)]
 
 /-- `[dsK] = 2⁻⁵⁹⁰` if `f ≥ 0`, else `p - 2⁻⁵⁹⁰`. -/
 def dsel : List Instr :=
@@ -677,14 +679,14 @@ def dsel : List Instr :=
 def invertDS (F : Field) : Prog isa :=
   .seq (.block dinit) (.seq (.loop dbatch .ne) (.block (dsel ++ F.mul T1 T1 dsK)))
 
-/-- The callee-saved registers the inversion writes, into `xmm0`–`xmm5`. -/
+/-- The callee-saved registers the inversion writes, into `xmm0` and `xmm2`–`xmm5`. -/
 def invSaves : List Instr :=
-  [.xop (.movq .xmm0 .rbx), .xop (.movq .xmm1 .rbp), .xop (.movq .xmm2 .r12),
+  [.xop (.movq .xmm0 .rbx), .xop (.movq .xmm2 .r12),
     .xop (.movq .xmm3 .r13), .xop (.movq .xmm4 .r14), .xop (.movq .xmm5 .r15)]
 
-/-- The callee-saved registers back from `xmm0`–`xmm5`. -/
+/-- The callee-saved registers back from `xmm0` and `xmm2`–`xmm5`. -/
 def invRestores : List Instr :=
-  [.movqR .rbx .xmm0, .movqR .rbp .xmm1, .movqR .r12 .xmm2, .movqR .r13 .xmm3, .movqR .r14 .xmm4,
+  [.movqR .rbx .xmm0, .movqR .r12 .xmm2, .movqR .r13 .xmm3, .movqR .r14 .xmm4,
     .movqR .r15 .xmm5]
 
 /-- `vg_gf25519_r64_invert(ws = rdi)`: `[T1] = [Z2]^(p-2)` by divsteps, with the
@@ -718,10 +720,10 @@ def setup : List Instr :=
     [.alu32 .xor .rax (.reg .rax), .mov32 .rdx (.imm 1)] ++ stores X2 .rdx .rax .rax .rax ++
     stores Z2 .rax .rax .rax .rax ++ stores Z3 .rdx .rax .rax .rax ++ [.store (sc SWAP) .rax]
 
-/-- `x2 · z2^(p-2)`, reduced fully, to `out`, and the saved registers
+/-- `x2 · z2^(p-2)`, reduced fully, to `out` (in `rbx`), and the saved registers
 restored (before the stores, which do not touch the working space). -/
 def finish (F : Field) : List Instr :=
-  F.mul X2 X2 T1 ++ freeze X2 ++ restore ++
+  F.mul X2 X2 T1 ++ freeze X2 ++ [.mov .rsi (.reg .rbx)] ++ restore ++
   [.store (at_ .rsi 0) .r8, .store (at_ .rsi 8) .r9, .store (at_ .rsi 16) .r10,
     .store (at_ .rsi 24) .r11]
 
@@ -734,8 +736,8 @@ def lastSwap : List Instr :=
 working space as `ladder` does) and the field multiplications `F` for the
 inversion. -/
 def x25519Of (F : Field) (lad : Prog isa) : Prog isa :=
-  .seq (.block setup) <| .seq bits <| .seq (.block [.mov .rsi (.reg .r12)]) <| .seq lad <|
-    .seq (.block lastSwap) <| .seq invertCall (.block (finish F))
+  .seq (.block setup) <| .seq bits <| .seq (.block [.store (sc OUT) .r12]) <| .seq lad <|
+    .seq (.block lastSwap) <| .seq (.block [.mov .rbx (.mem (sc OUT))]) <| .seq invertCall (.block (finish F))
 
 /-- X25519 with the field multiplications `F`. -/
 def x25519With (F : Field) : Prog isa := x25519Of F (ladder F)

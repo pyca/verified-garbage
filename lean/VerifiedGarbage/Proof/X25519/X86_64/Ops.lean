@@ -28,20 +28,20 @@ open VG VG.X86_64 VG.Impl.X25519.X86_64
 
 /-- A row of a product, into the registers `r0`–`r4`. -/
 def rowR (a b i : Nat) (r0 r1 r2 r3 r4 : Reg) : List Instr :=
-  [.mov .rcx (.mem (sc (a + 8 * i))), .alu32 .xor .rbp (.reg .rbp)] ++
-    (mulStep r0 .rbp .rcx (.mem (sc (b + 8 * 0))) ++ (mulStep r1 .rbp .rcx (.mem (sc (b + 8 * 1))) ++
-      (mulStep r2 .rbp .rcx (.mem (sc (b + 8 * 2))) ++ (mulStep r3 .rbp .rcx (.mem (sc (b + 8 * 3))) ++
-        [.mov r4 (.reg .rbp)]))))
+  [.mov .rcx (.mem (sc (a + 8 * i))), .alu32 .xor .rsi (.reg .rsi)] ++
+    (mulStep r0 .rsi .rcx (.mem (sc (b + 8 * 0))) ++ (mulStep r1 .rsi .rcx (.mem (sc (b + 8 * 1))) ++
+      (mulStep r2 .rsi .rcx (.mem (sc (b + 8 * 2))) ++ (mulStep r3 .rsi .rcx (.mem (sc (b + 8 * 3))) ++
+        [.mov r4 (.reg .rsi)]))))
 
 theorem row_eq (a b i : Nat) :
     row a b i = rowR a b i (t i) (t (i + 1)) (t (i + 2)) (t (i + 3)) (t (i + 4)) := by
   simp only [row, rowR, List.append_assoc]
   rfl
 
-/-- The start of a row: `rcx = a_i`, `rbp = 0`. -/
+/-- The start of a row: `rcx = a_i`, `rsi = 0`. -/
 theorem rowStart_ok {s : State} {base : Addr} (hs : Scr s base) {d : Nat} (hd : d + 8 ≤ 4096) :
-    WP isa (.block [.mov .rcx (.mem (sc d)), .alu32 .xor .rbp (.reg .rbp)]) s fun s' =>
-      s'.gpr .rcx = word s.mem base d ∧ s'.gpr .rbp = 0 ∧ Keeps [.rcx, .rbp] s s' := by
+    WP isa (.block [.mov .rcx (.mem (sc d)), .alu32 .xor .rsi (.reg .rsi)]) s fun s' =>
+      s'.gpr .rcx = word s.mem base d ∧ s'.gpr .rsi = 0 ∧ Keeps [.rcx, .rsi] s s' := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc_sc hs hd, RegUpd.execAlu32_xor_self,
     Option.map_some, State.setReg32, RegUpd.gpr_setReg, ite_true, ite_false, reduceCtorEq,
@@ -53,12 +53,12 @@ theorem rowStart_ok {s : State} {base : Addr} (hs : Scr s base) {d : Nat} (hd : 
 /-- A row: `r0 + 2⁶⁴ r1 + 2¹²⁸ r2 + 2¹⁹² r3 + a_i · b`, into `r0`–`r4`. -/
 theorem rowR_ok {s : State} {base : Addr} (hs : Scr s base) {a b i : Nat}
     (ha : a + 8 * i + 8 ≤ 4096) (hb : b + 32 ≤ 4096) {r0 r1 r2 r3 r4 : Reg}
-    (hd : ([r0, r1, r2, r3, r4, .rax, .rdx, .rcx, .rbp, .rdi] : List Reg).Nodup) :
+    (hd : ([r0, r1, r2, r3, r4, .rax, .rdx, .rcx, .rsi, .rdi] : List Reg).Nodup) :
     WP isa (.block (rowR a b i r0 r1 r2 r3 r4)) s fun s' =>
       val4 (s'.gpr r0) (s'.gpr r1) (s'.gpr r2) (s'.gpr r3) + 2 ^ 256 * (s'.gpr r4).toNat =
         val4 (s.gpr r0) (s.gpr r1) (s.gpr r2) (s.gpr r3) +
           (word s.mem base (a + 8 * i)).toNat * fe s.mem base b ∧
-      Keeps [r0, r1, r2, r3, r4, .rax, .rdx, .rcx, .rbp] s s' := by
+      Keeps [r0, r1, r2, r3, r4, .rax, .rdx, .rcx, .rsi] s s' := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hd
   obtain ⟨⟨h01, h02, h03, h04, h0a, h0d, h0c, h0b, h0i⟩, ⟨h12, h13, h14, h1a, h1d, h1c, h1b, h1i⟩,
     ⟨h23, h24, h2a, h2d, h2c, h2b, h2i⟩, ⟨h34, h3a, h3d, h3c, h3b, h3i⟩,
@@ -147,13 +147,13 @@ theorem mul38_halves (h k : BitVec 64) (hk : k.toNat = 38) :
   constructor <;> omega_arith
 
 theorem redStep_ok (s : State) {t0 t1 h : Reg} {c : Bool}
-    (hd : ([t0, t1, .rax, .rdx, .rbp] : List Reg).Nodup)
-    (hk : (s.gpr .rcx).toNat = 38) (hm : s.gpr .rbp = 0#64 - (BitVec.ofBool c).setWidth 64) :
+    (hd : ([t0, t1, .rax, .rdx, .rsi] : List Reg).Nodup)
+    (hk : (s.gpr .rcx).toNat = 38) (hm : s.gpr .rsi = 0#64 - (BitVec.ofBool c).setWidth 64) :
     WP isa (.block (redStep t0 t1 h)) s fun s' =>
       (∃ c' : Bool, (s'.gpr t0).toNat + 2 ^ 64 * (s'.gpr t1).toNat + 2 ^ 128 * c'.toNat =
           (s.gpr t0).toNat + 2 ^ 64 * (s.gpr t1).toNat + 38 * (s.gpr h).toNat + 2 ^ 64 * c.toNat ∧
-        s'.gpr .rbp = 0#64 - (BitVec.ofBool c').setWidth 64) ∧
-      Keeps [t0, t1, .rax, .rdx, .rbp] s s' := by
+        s'.gpr .rsi = 0#64 - (BitVec.ofBool c').setWidth 64) ∧
+      Keeps [t0, t1, .rax, .rdx, .rsi] s s' := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hd
   obtain ⟨⟨h01, h0a, h0d, h0b⟩, ⟨h1a, h1d, h1b⟩, -⟩ := hd
   apply WP.of_runBlock
@@ -179,12 +179,12 @@ theorem redStep_ok (s : State) {t0 t1 h : Reg} {c : Bool}
 /-- The start of `reduceLoC`: `38 r12` added at `r8, r9`. -/
 theorem red0_ok (s : State) :
     WP isa (.block [.mov32 .rcx (.imm 38), .mov .rax (.reg .r12), .mul .rcx,
-      .alu .add .r8 (.reg .rax), .alu .adc .r9 (.reg .rdx), .alu .sbb .rbp (.reg .rbp)]) s fun s' =>
+      .alu .add .r8 (.reg .rax), .alu .adc .r9 (.reg .rdx), .alu .sbb .rsi (.reg .rsi)]) s fun s' =>
       (s'.gpr .rcx).toNat = 38 ∧
       (∃ c' : Bool, (s'.gpr .r8).toNat + 2 ^ 64 * (s'.gpr .r9).toNat + 2 ^ 128 * c'.toNat =
           (s.gpr .r8).toNat + 2 ^ 64 * (s.gpr .r9).toNat + 38 * (s.gpr .r12).toNat ∧
-        s'.gpr .rbp = 0#64 - (BitVec.ofBool c').setWidth 64) ∧
-      Keeps [.r8, .r9, .rax, .rdx, .rcx, .rbp] s s' := by
+        s'.gpr .rsi = 0#64 - (BitVec.ofBool c').setWidth 64) ∧
+      Keeps [.r8, .r9, .rax, .rdx, .rcx, .rsi] s s' := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, reduceExec, readSrc, readSrc32, execMul,
     execAlu, State.setReg32, Option.map_some, Option.bind_some, RegUpd.gpr_setReg,
@@ -206,8 +206,8 @@ theorem red0_ok (s : State) :
 
 /-- The end of `reduceLoC`: `38 r15` and the carry added at `r11`, the word above into `r12`. -/
 theorem redEnd_ok (s : State) {c : Bool} (hk : (s.gpr .rcx).toNat = 38)
-    (hm : s.gpr .rbp = 0#64 - (BitVec.ofBool c).setWidth 64) :
-    WP isa (.block [.mov .rax (.reg .r15), .mul .rcx, .alu .sub .rdx (.reg .rbp),
+    (hm : s.gpr .rsi = 0#64 - (BitVec.ofBool c).setWidth 64) :
+    WP isa (.block [.mov .rax (.reg .r15), .mul .rcx, .alu .sub .rdx (.reg .rsi),
       .alu .add .r11 (.reg .rax), .alu .adc .rdx (.imm 0), .mov .r12 (.reg .rdx)]) s fun s' =>
       (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .r12).toNat =
         (s.gpr .r11).toNat + 38 * (s.gpr .r15).toNat + 2 ^ 64 * c.toNat ∧
@@ -241,7 +241,7 @@ theorem reduceLoC_ok (s : State) :
       val4 (s'.gpr .r8) (s'.gpr .r9) (s'.gpr .r10) (s'.gpr .r11) + 2 ^ 256 * (s'.gpr .r12).toNat =
         val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
           38 * val4 (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s' := by
   have g : ∀ {x y : State} {rs : List Reg} (k : Keeps rs x y) (r : Reg), r ∉ rs → y.gpr r = x.gpr r :=
     fun k r h => k.1 r h
   rw [reduceLoC, List.append_assoc, List.append_assoc, WP.block_append_iff]
@@ -271,7 +271,7 @@ theorem reduceC_ok (s : State) :
         (val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
           2 ^ 256 * val4 (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15)) % P ∧
       val4 (s'.gpr .r8) (s'.gpr .r9) (s'.gpr .r10) (s'.gpr .r11) ≤ 2 * P ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [reduceC, WP.block_append_iff]
   refine WP.mono (reduceLoC_ok s) fun s₁ ⟨hv, k1⟩ => ?_
   have h12 : (s₁.gpr .r12).toNat < 39 := by
@@ -366,7 +366,7 @@ open VG VG.X86_64 VG.Impl.X25519.X86_64 VG.Proof.X25519
 abbrev F (m : Mem) (base : Addr) (o : Nat) : Spec.X25519.Fe := toFe (fe m base o)
 
 /-- The registers the field arithmetic uses. -/
-def clob : List Reg := [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def clob : List Reg := [.rax, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15, .rbp]
 
 /-- A field operation's effect but for its result: the registers but `clob`,
 the regions and the memory outside the 32 bytes at `base + o` are unchanged. -/
@@ -514,7 +514,7 @@ theorem mulProd_ok {s : State} {base : Addr} (hs : Scr s base) {a b : Nat} (ha :
         and_intros <;> first | decide | omega)
     (by rw [z13]; simp only [List.length_cons, List.length_nil]; decide)) fun s₁₄ ⟨e14, _, k14⟩ => ?_
   have hs₁₄ := hs₁₃.of_keeps k14 (by decide)
-  refine WP.mono (acc2_ok s₁₄ (b := .rbp) (readSrc_sc hs₁₄ (by omega)) (by decide) (by decide)
+  refine WP.mono (acc2_ok s₁₄ (b := .rsi) (readSrc_sc hs₁₄ (by omega)) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide)) fun s₁₅ ⟨⟨c15, e15⟩, k15⟩ => ?_
   refine ⟨?_,
     (k1.mono (by decide)).trans ((k2.mono (by decide)).trans ((k3.mono (by decide)).trans
@@ -578,7 +578,7 @@ theorem reduceC2_ok (s : State) :
       val4 (s'.gpr .r8) (s'.gpr .r9) (s'.gpr .r10) (s'.gpr .r11) % P =
         (2 * (val4 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) +
           2 ^ 256 * val4 (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15))) % P ∧
-      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rbp] s s' := by
+      Keeps [.r8, .r9, .r10, .r11, .r12, .rax, .rcx, .rdx, .rsi] s s' := by
   rw [reduceC2, List.append_assoc, WP.block_append_iff]
   refine WP.mono (reduceLoC_ok s) fun s₁ ⟨hv, k1⟩ => ?_
   have h12 : (s₁.gpr .r12).toNat < 39 := by

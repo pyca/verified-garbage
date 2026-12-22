@@ -5,8 +5,8 @@
 // gives.
 
 vg_ed25519_point_decode_adx:
-	mov rsi, QWORD PTR [rdx+24]
-	shr rsi, 63
+	mov rbx, QWORD PTR [rdx+24]
+	shr rbx, 63
 	mov r8, QWORD PTR [rdx]
 	mov r9, QWORD PTR [rdx+8]
 	mov r10, QWORD PTR [rdx+16]
@@ -1150,7 +1150,7 @@ vg_ed25519_point_decode_adx:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 28f
 	xor r8d, r8d
@@ -1276,7 +1276,7 @@ vg_ed25519_point_decode_adx:
 	mov eax, 1
 	jmp 27f
 26:
-	test rsi, rsi
+	test rbx, rbx
 	jne 29f
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -1320,7 +1320,7 @@ vg_ed25519_point_decode_adx:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 211f
 	xor r8d, r8d
@@ -1540,7 +1540,7 @@ vg_ed25519_point_decode_adx:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 214f
 	xor r8d, r8d
@@ -1666,7 +1666,7 @@ vg_ed25519_point_decode_adx:
 	mov eax, 1
 	jmp 213f
 212:
-	test rsi, rsi
+	test rbx, rbx
 	jne 215f
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -1710,7 +1710,7 @@ vg_ed25519_point_decode_adx:
 	xor r11, r15
 	mov rax, r8
 	and rax, 1
-	xor rax, rsi
+	xor rax, rbx
 	test rax, rax
 	je 217f
 	xor r8d, r8d

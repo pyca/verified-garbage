@@ -48,7 +48,7 @@ theorem x25519BaseAdx_verified [DivstepInv] : Verified X86_64.target x25519BaseA
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 8) :=
   base_verified_of (by lit_decide) x25519BaseAdx_ok x25519BaseAdx_ct
 
-theorem x25519BaseAdxC_join : (x25519BaseAdxC.joinCallsTo "vg_divsteps14").inlineAll = x25519BaseAdx.inline := by kernel_rfl
+theorem x25519BaseAdxC_join : (x25519BaseAdxC.joinCallsTo "vg_gf25519_divsteps14").inlineAll = x25519BaseAdx.inline := by kernel_rfl
 
 theorem x25519BaseAdxC_verified [DivstepInv] : Verified X86_64.target x25519BaseAdxC
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16) :=

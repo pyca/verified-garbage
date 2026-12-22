@@ -598,9 +598,9 @@ theorem fsum_arith (V T₁ T₂ : Nat) (h₁ : T₁ ≤ 2 ^ 63) (h₂ : T₂ ≤
   rw [h, mod320_div]
 
 /-- The registers the inversion writes. -/
-abbrev dsClob : List Reg := [.rax, .rbx, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+abbrev dsClob : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
-/-- The registers a row writes: those of the inversion but `rbp`. -/
+/-- The registers a row writes: those of the inversion but `rsi`. -/
 abbrev rowClob : List Reg := [.rax, .rbx, .rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 theorem fRow_eq (m₁ m₂ dst : Nat) :

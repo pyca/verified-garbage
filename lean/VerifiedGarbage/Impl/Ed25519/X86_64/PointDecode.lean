@@ -11,7 +11,7 @@ namespace VG.Impl.Ed25519.X86_64
 open VG.X86_64
 open VG.Impl.X25519.X86_64 (at_ low63 loadU store4)
 
-def loadSign : List Instr := [.mov .rsi (.mem (at_ .rdx 24)), .shift .shr .rsi 63]
+def loadSign : List Instr := [.mov .rbx (.mem (at_ .rdx 24)), .shift .shr .rbx 63]
 
 /-- Add 19 to a 255-bit y. Its high bit is set precisely for y >= p. -/
 def canonicalY : List Instr :=

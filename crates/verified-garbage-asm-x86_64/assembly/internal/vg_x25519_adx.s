@@ -85,7 +85,7 @@ vg_x25519_adx:
 	mov BYTE PTR [rdi+770], al
 	mov eax, 1
 	mov BYTE PTR [rdi+1022], al
-	mov rsi, r12
+	mov QWORD PTR [rdi+48], r12
 	xor eax, eax
 	mov BYTE PTR [rdi+1023], al
 	mov ebx, 252
@@ -1484,6 +1484,7 @@ vg_x25519_adx:
 	mov QWORD PTR [rdi+200], r13
 	mov QWORD PTR [rdi+208], r14
 	mov QWORD PTR [rdi+216], r15
+	mov rbx, QWORD PTR [rdi+48]
 	call {vg_gf25519_r64_invert}
 	mov rdx, QWORD PTR [rdi+544]
 	xor ebp, ebp
@@ -1607,6 +1608,7 @@ vg_x25519_adx:
 	xor r15, r11
 	and r15, rcx
 	xor r11, r15
+	mov rsi, rbx
 	mov rbx, QWORD PTR [rdi]
 	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]

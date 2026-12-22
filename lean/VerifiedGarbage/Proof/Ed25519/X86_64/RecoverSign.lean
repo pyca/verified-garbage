@@ -49,7 +49,7 @@ private theorem adjustBranch_ok {s : State} {base : Addr} (hs : Scratch s base) 
     · rw [vt]; rfl
 
 theorem recoverAdjustSign_ok {s : State} {base : Addr} (hs : Scratch s base)
-    (b : Bool) (hb : s.gpr .rsi = signWord b) :
+    (b : Bool) (hb : s.gpr .rbx = signWord b) :
     WP isa (recoverAdjustSign fld) s fun t => Keep base s t ∧ t.gpr .rax = 1 ∧
       point (env t.mem base) 0 1 2 3 = recoveredPoint (signedX (env s.mem base 0) b) (env s.mem base 1) := by
   rw [recoverAdjustSign]
@@ -88,7 +88,7 @@ theorem recoverInvalid_ok (s : State) (base : Addr) :
   WP.mono (VG.Proof.X25519.X86_64.movZero_ok s .rax) fun _ ⟨tr, kt⟩ => ⟨Keep.of_keeps kt (by decide), tr⟩
 
 theorem recoverSign_ok {s : State} {base : Addr} (hs : Scratch s base)
-    (b : Bool) (hb : s.gpr .rsi = signWord b) :
+    (b : Bool) (hb : s.gpr .rbx = signWord b) :
     WP isa (recoverSign fld) s fun t => Keep base s t ∧
       DecodeResult base (signResult (env s.mem base 0) (env s.mem base 1) b) t := by
   rw [recoverSign]

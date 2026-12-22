@@ -1357,5 +1357,9 @@ pub(crate) mod vg_ed25519_verify_equation_adx;
 pub(crate) mod vg_ed25519_verify_equation_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf25519_divsteps14.rs"]
+pub(crate) mod vg_gf25519_divsteps14;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf25519_r64_invert.rs"]
 pub(crate) mod vg_gf25519_r64_invert;

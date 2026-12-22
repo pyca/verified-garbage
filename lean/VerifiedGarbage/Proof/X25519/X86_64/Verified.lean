@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.X25519.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.TacticTemplate
+import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
 meta import VerifiedGarbage.Proof.X25519.X86_64.Main
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
@@ -15,6 +16,7 @@ meta import VerifiedGarbage.Proof.X25519.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.TacticTemplate
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintPtr
 meta import VerifiedGarbage.Proof.X25519.Contract
 
 /-!
@@ -67,13 +69,32 @@ theorem x25519_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     Spec.X25519.bytesAt b.mem (s.gpr .rdi) 32 from bytes_patch hb]
   exact hp
 
-/-- The arguments and `rsp` are public. -/
-theorem x25519_agree (s₁ s₂ : State) (hp : Proof.X25519.x25519X86_64.pub s₁ s₂) :
-    X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) s₁ s₂ := by
-  obtain ⟨h0, h1, h2, h3, h4⟩ := hp
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
+/-- The arguments and `rsp` are public, and `rdi` and `rcx` point at the output and the working
+space, where the ladder and the inversion keep `out` (`taintP` follows it). -/
+def τX : X86_64.Taint.T :=
+  { regs := .ofList [.rdi, .rsi, .rdx, .rcx, .rsp], flags := false, lens := [32, 4096],
+    bases := [(.rdi, 0, 0), (.rcx, 1, 0)] }
+
+theorem x25519_agree {s₁ s₂ : State} (h₁ : Proof.X25519.x25519X86_64.pre s₁)
+    (h₂ : Proof.X25519.x25519X86_64.pre s₂) (hp : Proof.X25519.x25519X86_64.pub s₁ s₂) :
+    X86_64.Taint.Agree τX s₁ s₂ := by
+  obtain ⟨p0, p1, p2, p3, p4⟩ := hp
+  have wf : ∀ s, Proof.X25519.x25519X86_64.pre s → X86_64.Taint.Wf τX s := by
+    intro s hs
+    obtain hP := Pre.of s hs
+    refine ⟨fun _ => ⟨by simp [hP.wr, τX], by simp [hP.wr, hP.out_sc], by simp [hP.wr]⟩,
+      fun p hp => ?_⟩
+    simp only [τX, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [X86_64.Taint.region, hP.wr]
+  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, wf _ h₁, wf _ h₂, ?_, ?_,
+    X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
+  · simp only [τX, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
+  · rw [(Pre.of _ h₁).wr, (Pre.of _ h₂).wr]
+    simp only [outR, scR]
+    rw [show s₁.gpr .rdi = s₂.gpr .rdi by with_reducible assumption, show s₁.gpr .rcx = s₂.gpr .rcx by with_reducible assumption]
+  · intro sl h; simp [τX] at h
+  · intro sl h; simp [τX] at h
 
 theorem x25519_inlineOk : Impl.X25519.X86_64.x25519.InlineOk = true := by lit_decide
 
@@ -85,8 +106,8 @@ theorem x25519_ok [DivstepInv] (s : State) (hs : Proof.X25519.x25519X86_64.pre s
 
 theorem x25519_ct : ConstantTime isa Proof.X25519.x25519X86_64.pre Proof.X25519.x25519X86_64.pub
     Impl.X25519.X86_64.x25519 :=
-  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp])
-    (fun s₁ s₂ _ _ hp => x25519_agree s₁ s₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintP) ⟨τX, []⟩
+    (fun _ _ h₁ h₂ hp => (x25519_agree h₁ h₂ hp).toP) (by taint_decide)
 
 theorem x25519_verified [DivstepInv] :
     Verified X86_64.target Impl.X25519.X86_64.x25519 (Proof.X25519.x25519Contract X86_64.abi 8) :=
