@@ -36,7 +36,7 @@ def Instr.normF : Instr → Instr
   | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m
   | .vpmadd52Load _ _ _ m | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m
   | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m => .evLoad (.lo .xmm0) m.erase
-  | .store m _ | .store32 m _ | .store8 m _ | .store16 m _ | .movdquStore m _ | .vmovdquStore _ m _
+  | .store m _ | .storeImm m _ | .store32 m _ | .store8 m _ | .store16 m _ | .movdquStore m _ | .vmovdquStore _ m _
   | .vmovdqu32Store m _ | .evStore m _ | .e5ExtractStore m _ _ | .e5Store m _ | .stmxcsr m => .ldmxcsr m.erase
   | i => i.erase
 
@@ -104,7 +104,7 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
   have st : ∀ {m : MemOp} {w : Nat} {p : Bool}, storeStepKD τ m w p = some τ' → τ'.slots = [] := st' h
   have nx : (noX τ).slots = [] := hs
   cases i with
-  | store m r | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
+  | store m r | storeImm m _ | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
   | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | stmxcsr m => exact st e
   | vmovdquStore l m _ => cases l <;> exact st e
   | kStore m k _ | kStore8 m k _ =>

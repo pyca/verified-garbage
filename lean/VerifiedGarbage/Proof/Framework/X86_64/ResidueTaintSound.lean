@@ -947,6 +947,14 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     cases e₁; cases e₂
     show (s₁.mem.writeW _ _) X = (s₂.mem.writeW _ _) X
     rw [← hea, ← ha.reg hp]; exact writeW_same _ hX
+  case storeImm m' v =>
+    simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    simp only [reduceExec, State.store64] at e₁ e₂
+    split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
+    cases e₁; cases e₂
+    show (s₁.mem.writeW _ _) X = (s₂.mem.writeW _ _) X
+    rw [← hea]; exact writeW_same _ hX
   case store32 m' r =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
     have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
@@ -2628,7 +2636,7 @@ theorem stepFn_eq (i : Instr) (τ : FT) : (stepFn i).run τ = step τ i := by
   · cases hpl : isPlain i
     · simp only [Bool.cond_false]
       cases i
-      case store m r | store32 m r | store8 m r | store16 m r =>
+      case store m r | storeImm m _ | store32 m r | store8 m r | store16 m r =>
         cases hx : m.index
         · simp only [hx, Option.isNone_none, Bool.cond_true]
           refine fastStore_eq hsp (fun τ => baseStep_store ?_ (fun _ => rfl) rfl) (fun _ => rfl) rfl (fun _ => rfl)

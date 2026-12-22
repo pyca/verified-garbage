@@ -184,6 +184,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [reduceExec]
     rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, load16_widen hc hv]; rfl
   | store m r => exact store64_widen hw h
+  | storeImm m v => exact store64_widen hw h
   | store32 m r => exact store32_widen hw h
   | store8 m r => exact store8_widen hw h
   | store16 m r => exact store16_widen hw h
@@ -229,6 +230,8 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     cases op <;> (simp only [Option.some.injEq] at h; subst h; rfl)
   | movImm64 d v => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | leaSym d name => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | lea d m => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | inc d | dec d => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | aluTbl op d m n ws =>
     have e : ∀ b, execAluW op d b (s.withRegions rd wr) = (execAluW op d b s).map (·.withRegions rd wr) := by
       intro b; cases op <;> first | rfl | (simp only [execAluW, Option.map_map]; rfl)
@@ -484,7 +487,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') : s'.rd = s.rd ∧ s'.
 
 theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.mem := by
   cases i with
-  | store m r =>
+  | store m r | storeImm m v =>
     simp only [reduceExec, State.store64] at h; split at h <;> cases h
     rename_i hi; obtain ⟨r, hr, hc⟩ := hi; exact (Frame.refl _ _).writeW hr _ hc
   | store32 m r =>
@@ -759,6 +762,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
     rw [h', hc] at hi; cases hi
   | none =>
     cases i <;> cases hd
+    · simp only [reduceExec, State.store64] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, State.store64] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, State.store8] at h; split at h <;> cases h; rfl

@@ -276,6 +276,7 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
   | movzx8 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load8_patch hc]; rfl
   | movzx16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
   | store m r => exact store64_patch hc _ _
+  | storeImm m v => exact store64_patch hc _ _
   | store32 m r => exact store32_patch hc _ _
   | store8 m r => exact store8_patch hc _ _
   | store16 m r => exact store16_patch hc _ _
@@ -455,6 +456,9 @@ def Instr.rspFree : Instr → Bool
   | .store8 m r => m.noRsp && r != .rsp
   | .store16 m r => m.noRsp && r != .rsp
   | .leaSym d _ => d != .rsp
+  | .storeImm m _ => m.noRsp
+  | .lea d m => d != .rsp && m.noRsp
+  | .inc d | .dec d => d != .rsp
   | .vop op => op.rspFree
   | .vbinLoad _ _ _ _ m | .vmovdquStore _ m _ => m.noRsp
   | .zop _ => true
@@ -744,6 +748,18 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | leaSym d n =>
     simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_some, setReg_setRsp hi]; rfl
+  | storeImm m v =>
+    simp only [reduceRspFree] at hi
+    simp only [reduceExec, ea_setRsp hi, store64_setRsp]
+  | lea d m =>
+    simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, ea_setRsp hi.2, setReg_setRsp hi.1]
+  | inc d =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execInc, Option.map_some, setRsp_gpr hi, setFlags_setRsp, setReg_setRsp hi]; rfl
+  | dec d =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, execDec, Option.map_some, setRsp_gpr hi, setFlags_setRsp, setReg_setRsp hi]; rfl
   | vop op =>
     simp only [reduceExec, Option.map_some]; congr 1
     cases op <;> simp only [reduceRspFree, VOp.rspFree, bne_iff_ne, ne_eq] at hi
@@ -854,7 +870,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [srcAddrs_setRsp hi.2]
   case store | store32 | store8 | store16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
-  case movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
+  case storeImm | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
       | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
       | e5Store | e5Broadcast =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]

@@ -51,7 +51,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
     cases len
     · simp only [reduceExec, State.store128] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, State.store256] at h; split at h <;> cases h; rfl
-  | store m r => simp only [reduceExec, State.store64] at h; split at h <;> cases h; rfl
+  | store m r | storeImm m v => simp only [reduceExec, State.store64] at h; split at h <;> cases h; rfl
   | store32 m r => simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl
   | store8 m r => simp only [reduceExec, State.store8] at h; split at h <;> cases h; rfl
   | store16 m r => simp only [reduceExec, State.store16] at h; split at h <;> cases h; rfl
@@ -81,7 +81,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | mov | mov32 | movzx8 | movzx16 | movdquLoad | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | vmovdqu32Load | vbroadcasti32x4 | vbroadcasti32x4H | zbcst | vpbroadcastdZ | vmovshdupLoad | zbcstd
   | vpmadd52Load | kLoad | kLoad8 =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
-  | bswap32 | bswap | movImm64 | leaSym | lfence | mul | imul | imul3 | popcnt | vpcompressw | andn32 | andn | vpmovmskb | vpcmpltuw | evCmpUq
+  | bswap32 | bswap | movImm64 | leaSym | lea | inc | dec | lfence | mul | imul | imul3 | popcnt | vpcompressw | andn32 | andn | vpmovmskb | vpcmpltuw | evCmpUq
   | movqR | shiftCl | shiftx | kmovwK | kmovwR | kxorw =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
   | rorx32 => simp only [reduceExec, execRorx32] at h; split at h <;> cases h; rfl

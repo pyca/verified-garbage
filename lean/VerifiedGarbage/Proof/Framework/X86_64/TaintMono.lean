@@ -478,6 +478,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [Bool.or_eq_true] at hp ⊢
     exact hp.imp (fun hp => hp.imp hw.srcPubM h.loadPubM) hw.loPubM
   | store m r => exact h.store m (by decide) (hw.pubM) hs
+  | storeImm m _ => exact h.store m (by decide) id hs
   | store32 m r => exact h.store m (by decide) (hw.pubM) hs
   | store8 m r => exact h.store m (by decide) (hw.pubM) hs
   | store16 m r => exact h.store m (by decide) (hw.pubM) hs
@@ -494,7 +495,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases writes op
     · exact h.regs
     · exact set_mono hw d hp
-  | shift32 _ d _ | shift _ d _ | btr d _ =>
+  | shift32 _ d _ | shift _ d _ | btr d _ | inc d | dec d =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     refine ⟨_, rfl, h.upd h.regs (fun hp => ?_) (h.killM d) empty_subset'⟩
@@ -582,6 +583,10 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       exact hw.pubM hm
     rw [ite_t hm']
     exact ⟨_, rfl, h.clearX⟩
+  | lea d m =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, h.upd (set_mono hw d hw.memPubM) h.flags (h.killM d) empty_subset'⟩
   | vpmovmskb _ d _ | leaSym d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -949,7 +954,7 @@ theorem ne_of_clobbers {i : Instr} {d : Reg} {j : Nat} (hd : clobbers i d = true
 theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat} (hc : NoWrite i j)
     (hr : σ.regs.bits.testBit j = true) : σ'.regs.bits.testBit j = true := by
   cases i
-  case store | store32 | store8 | store16 | movdquStore | vmovdqu32Store | stmxcsr | evStore | e5ExtractStore | e5Store =>
+  case store | storeImm | store32 | store8 | store16 | movdquStore | vmovdqu32Store | stmxcsr | evStore | e5ExtractStore | e5Store =>
     rw [storeStep_regs hs]; exact hr
   case kStore | kStore8 =>
     simp only [reduceStep] at hs

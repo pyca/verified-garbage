@@ -42,6 +42,10 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.cmov .b .rdx (.reg .r11)) = ["CMOVQCS R11, DX"]
 #guard go (.shld .rax .rbx 3) = ["SHLQ $3, BX, AX"]
 #guard go (.imul3 .rax .rbx 19) = ["IMUL3Q $19, BX, AX"]
+#guard go (.lea .r12 { base := .rax, index := some .r14, disp := -32 }) = ["LEAQ -32(AX)(R14*1), R12"]
+#guard go (.inc .rsi) = ["INCQ SI"]
+#guard go (.dec .r9) = ["DECQ R9"]
+#guard go (.storeImm { base := .rsp, disp := 96 } (-1)) = ["MOVQ $-1, 96(SP)"]
 -- SSE instructions have Go's names, VEX and EVEX ones Intel's.
 #guard go (.xop (.bin .paddd .xmm1 .xmm2)) = ["PADDL X2, X1"]
 #guard go (.xop (.bin .pmuludq .xmm1 .xmm2)) = ["PMULULQ X2, X1"]

@@ -45,6 +45,8 @@ def Instr.erase : Instr → Instr
   | .mov d s => .mov d s.erase
   | .mov32 d s => .mov32 d s.erase
   | .store m r => .store m.erase r
+  | .storeImm m _ => .storeImm m.erase 0
+  | .lea d m => .lea d m.erase
   | .store32 m r => .store32 m.erase r
   | .store8 m r => .store8 m.erase r
   | .store16 m r => .store16 m.erase r
@@ -125,6 +127,7 @@ theorem stepKD_erase (h : τ.bases = []) (i : Instr) : stepKD τ i.erase = stepK
   | mov32 d s => simp only [Instr.erase, stepKD, stepKDFn, srcOkK_erase, srcPub_erase, loadPubK_erase h,
       loPub_erase]
   | store m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
+  | storeImm m v => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
   | store32 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
   | store8 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
   | store16 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
@@ -162,6 +165,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
     | _ => exact k d
   | mov32 d s => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | store m r => exact storeStepKD_nil h hs
+  | storeImm m v => exact storeStepKD_nil h hs
   | store32 m r => exact storeStepKD_nil h hs
   | store8 m r => exact storeStepKD_nil h hs
   | store16 m r => exact storeStepKD_nil h hs
@@ -186,6 +190,8 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | kBroadcastLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | movImm64 d _ => cases hs; exact k d
   | leaSym d _ => cases hs; exact k d
+  | lea d _ => cases hs; exact k d
+  | inc d | dec d => cases hs; exact k d
   | movzx8 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | movzx16 d m => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
   | aluTbl _ d m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact k d

@@ -42,7 +42,9 @@ Modelling choices:
   `imul` (`IMUL`, whose opcodes it lists include `0xaf`, the two-operand
   form, and `0x69`, the three-operand form with a 32-bit immediate), `shld`
   (`SHLD`, opcode `0xa4`, by an immediate), `btr` (`BTR`, opcode `0xba`, by
-  an immediate), SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
+  an immediate), `lea` (`LEA`, opcode `0x8d`), `inc` and `dec` (`INC` and
+  `DEC`, each with opcode `0xff`), the store of an immediate (`MOV`, opcode
+  `0xc7`), SSE2's `pcmpeqd` and its VEX forms `vpcmpeqd` (`PCMPEQD`,
   `VPCMPEQD`), and `vmovshdup` (`VMOVSHDUP`). `cmovcc` is not a branch: whether the condition holds
   changes the destination, not which instructions run or for how long, so
   the model's leakage of it is only its memory source's address (`addrs`),
@@ -259,6 +261,9 @@ inductive Instr
   | mov (dst : Reg) (src : Src)
   /-- `mov QWORD PTR [dst], src` -/
   | store (dst : MemOp) (src : Reg)
+  /-- `mov QWORD PTR [dst], imm32` (`REX.W C7 /0 id`): the immediate,
+  sign-extended to 64 bits. -/
+  | storeImm (dst : MemOp) (imm : BitVec 32)
   /-- Two-operand ALU instruction `op dst, src` (64-bit). -/
   | alu (op : AluOp) (dst : Reg) (src : Src)
   /-- `mov r32, src` (32-bit; `DWORD PTR` for a memory source). An immediate
@@ -312,6 +317,15 @@ inductive Instr
   /-- `lea r64, [rip + name]` (REX.W + 8D /r, with a RIP-relative memory
   operand): the address of the `static` `name`, `State.syms name`. -/
   | leaSym (dst : Reg) (name : String)
+  /-- `lea r64, [src]` (`REX.W 8D /r`): the effective address of `src`, which
+  is not accessed. -/
+  | lea (dst : Reg) (src : MemOp)
+  /-- `inc r64` (`REX.W FF /0`) with a register operand: `dst := dst + 1`, CF
+  unchanged. -/
+  | inc (dst : Reg)
+  /-- `dec r64` (`REX.W FF /1`) with a register operand: `dst := dst - 1`, CF
+  unchanged. -/
+  | dec (dst : Reg)
   /-- `op r64, QWORD PTR [m]` (REX.W + 03 /r, 2B /r, 23 /r, 0B /r, 33 /r,
   3B /r, 85 /r, 13 /r, 1B /r: the memory forms of `alu`), whose base register
   holds the address of the `static` `name`, whose words are `words`: the
@@ -800,6 +814,10 @@ R8B–R15B; SDM Vol. 1 §3.4.1.1). Neither affects the flags. -/
 def exec : Instr → State → Option State
   | .mov d src, s => (readSrc s src).map fun v => s.setReg d v
   | .store m r, s => s.store64 (s.ea m) (s.gpr r)
+  -- SDM Vol. 2, "MOV—Move", the form `MOV r/m64, imm32` (`REX.W + C7 /0
+  -- id`) with a memory operand: "Move imm32 sign extended to 64-bits to
+  -- r/m64"; `DEST := SRC`. No flags are affected.
+  | .storeImm m v, s => s.store64 (s.ea m) (v.signExtend 64)
   | .alu op d src, s => execAlu op d src s
   | .mov32 d src, s => (readSrc32 s src).map fun v => s.setReg32 d v
   | .store32 m r, s => s.store32 (s.ea m) ((s.gpr r).setWidth 32)
@@ -841,6 +859,14 @@ def exec : Instr → State → Option State
   -- `X86_64_RELOC_SIGNED`; COFF's `IMAGE_REL_AMD64_REL32`): `DEST := S`. A
   -- static beyond `disp32`'s range (±2 GB) does not link.
   | .leaSym d name, s => some (s.setReg d (s.syms name))
+  -- SDM Vol. 2, "LEA—Load Effective Address", the form `LEA r64, m`
+  -- (`REX.W + 8D /r`): for 64-bit operands and addresses, `DEST :=
+  -- EffectiveAddress(SRC); (* 64-bit address *)`. It accesses no memory, so
+  -- the address may be outside the permitted regions, and is not observed
+  -- (`addrs`). No flags are affected.
+  | .lea d m, s => some (s.setReg d (s.ea m))
+  | .inc d, s => some (execInc d s)
+  | .dec d, s => some (execDec d s)
   -- `aluTbl`: as `alu op d (.mem m)` (SDM Vol. 2, ADD, SUB, AND, OR, XOR,
   -- CMP, TEST, ADC, SBB, the `r64, r/m64` forms; `execAlu`), its source the
   -- 8 bytes at `m`, little-endian: when `m`'s base register holds the
@@ -1144,6 +1170,7 @@ def exec : Instr → State → Option State
 def addrs : Instr → State → List Addr
   | .mov _ src, s => srcAddrs s src
   | .store m _, s => [s.ea m]
+  | .storeImm m _, s => [s.ea m]
   | .alu _ _ src, s => srcAddrs s src
   | .mov32 _ src, s => srcAddrs s src
   | .store32 m _, s => [s.ea m]
@@ -1164,6 +1191,7 @@ def addrs : Instr → State → List Addr
   | .shiftx .., _ => []
   | .movImm64 .., _ => []
   | .leaSym .., _ => []
+  | .lea .., _ | .inc _, _ | .dec _, _ => []
   -- The offset in the table: the static's address does not depend on the
   -- data (see the module docs).
   | .aluTbl _ _ m .., s => [s.ea m - s.gpr m.base]
@@ -1426,11 +1454,11 @@ two, `rax` and `rdx`, and stores and SSE instructions none. -/
 def Instr.dst : Instr → Option Reg
   | .mov d _ | .alu _ d _ | .mov32 d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
-  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .aluTbl _ d .. | .adcx d _ | .adox d _
+  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _ =>
     some d
-  | .store .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
+  | .store .. | .storeImm .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _ | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vbroadcasti128 .. | .vbinLoad .. | .zop _
   | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst ..
   | .vpmadd52Load .. | .vmovshdupLoad ..

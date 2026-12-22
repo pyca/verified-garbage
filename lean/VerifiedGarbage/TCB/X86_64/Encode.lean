@@ -577,12 +577,13 @@ operand does not fit its field (see the module docs), or for `leaSym`,
 which is text. -/
 def Instr.encode : Instr → Option (List (List Nat))
   -- "MOV": `REX.W 89 /r` between registers, `REX.W C7 /0 id`, `REX.W 8B /r`
-  -- (a load), `REX.W 89 /r` (a store); without `REX.W` 32-bit, and
-  -- `B8+rd id`.
+  -- (a load), `REX.W 89 /r` (a store), `REX.W C7 /0 id` (a store of an
+  -- immediate); without `REX.W` 32-bit, and `B8+rd id`.
   | .mov d (.reg s) => (legacy [] true [0x89] (reg s) (.reg (reg d))).map ([·])
   | .mov d (.imm v) => (legacy [] true [0xC7] 0 (.reg (reg d)) (le 4 v.toNat)).map ([·])
   | .mov d (.mem m) => (legacy [] true [0x8B] (reg d) (.mem m)).map ([·])
   | .store m r => (legacy [] true [0x89] (reg r) (.mem m)).map ([·])
+  | .storeImm m v => (legacy [] true [0xC7] 0 (.mem m) (le 4 v.toNat)).map ([·])
   | .mov32 d (.reg s) => (legacy [] false [0x89] (reg s) (.reg (reg d))).map ([·])
   | .mov32 d (.imm v) => some [plusReg false [] 0xB8 (reg d) (le 4 v.toNat)]
   | .mov32 d (.mem m) => (legacy [] false [0x8B] (reg d) (.mem m)).map ([·])
@@ -596,6 +597,10 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "BSWAP" (`0F C8+rd`, `REX.W 0F C8+rd`).
   | .bswap32 d => some [plusReg false [0x0F] 0xC8 (reg d)]
   | .bswap d => some [plusReg true [0x0F] 0xC8 (reg d)]
+  -- "LEA" (`REX.W 8D /r`), "INC" (`REX.W FF /0`), "DEC" (`REX.W FF /1`).
+  | .lea d m => (legacy [] true [0x8D] (reg d) (.mem m)).map ([·])
+  | .inc d => (legacy [] true [0xFF] 0 (.reg (reg d))).map ([·])
+  | .dec d => (legacy [] true [0xFF] 1 (.reg (reg d))).map ([·])
   -- "RORX" (`VEX.LZ.F2.0F3A.W0`/`W1 F0 /r ib`), "ANDN" (`VEX.LZ.0F38.W0`/`W1
   -- F2 /r`).
   | .rorx32 d s n => do return [← vex 3 3 false 0 0 0xF0 (reg d) (.reg (reg s)) (← ib n)]

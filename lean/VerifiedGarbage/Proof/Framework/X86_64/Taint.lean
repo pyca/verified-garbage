@@ -326,14 +326,16 @@ def step (τ : T) : Instr → Option T
         regs := set τ d (srcPub τ src || loadPub τ 4 src || loPub τ src), bases := kill τ d, lo := .empty }
     else none
   | .store m r => storeStep τ m 8 (pub τ r)
+  | .storeImm m _ => storeStep τ m 8 true
   | .store32 m r => storeStep τ m 4 (pub τ r)
   | .store8 m r => storeStep τ m 1 (pub τ r)
   | .store16 m r => storeStep τ m 2 (pub τ r)
   | .alu op d src => aluStep τ op d src true
   | .alu32 op d src => aluStep τ op d src false
   -- The result is a function of the old value of `d`, and so are the
-  -- flags that change (`btr` keeps ZF and leaves OF and SF undefined).
-  | .shift32 _ d _ | .shift _ d _ | .btr d _ =>
+  -- flags that change (`btr` keeps ZF and leaves OF and SF undefined; `inc`
+  -- and `dec` keep CF).
+  | .shift32 _ d _ | .shift _ d _ | .btr d _ | .inc d | .dec d =>
     some { τ with flags := τ.flags && pub τ d, bases := kill τ d, lo := .empty }
   | .bswap32 d | .bswap d => some { τ with bases := kill τ d, lo := .empty }
   -- `shl`/`shr`/`sar d, cl`: the result is a function of `d` and the count;
@@ -365,6 +367,9 @@ def step (τ : T) : Instr → Option T
   | .movImm64 d _ => some { τ with regs := set τ d true, bases := kill τ d, lo := .empty }
   -- The analysis does not track the addresses of statics.
   | .leaSym d _ => some { τ with regs := set τ d false, bases := kill τ d, lo := .empty }
+  -- An address `lea` computes is a function of its registers, which may be
+  -- secret: it is not accessed. The analysis does not track it as a base.
+  | .lea d m => some { τ with regs := set τ d (memPub τ m), bases := kill τ d, lo := .empty }
   | .movzx8 d m | .movzx16 d m =>
     if memPub τ m then some { τ with regs := set τ d false, bases := kill τ d, lo := .empty } else none
   -- A word of a table of constants: secret (the analysis does not track
@@ -943,7 +948,7 @@ def keepsSp : Instr → Bool
   | .mulx hi lo _ => !(Nat.beq hi.ctorIdx Reg.rsp.ctorIdx || Nat.beq lo.ctorIdx Reg.rsp.ctorIdx)
   | .mov d _ | .alu _ d _ | .mov32 d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
-  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .aluTbl _ d .. | .adcx d _ | .adox d _
+  | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .aluTbl _ d .. | .adcx d _ | .adox d _
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .imul d _
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _ =>
     !Nat.beq d.ctorIdx Reg.rsp.ctorIdx
@@ -1240,7 +1245,7 @@ theorem exec_nonstore_k {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : St
   case movImm64 v =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
-  case leaSym name =>
+  case leaSym name | lea m | inc | dec =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
   case vpmovmskb len r =>
@@ -1534,6 +1539,14 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.store (n := 8) hok (by decide) fun hp => by rw [ha.reg hp]⟩
+  | storeImm m v =>
+    simp only [reduceStep, storeStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    simp only [reduceExec, State.store64] at e₁ e₂
+    split at e₁ <;> [cases e₁; cases e₁]
+    split at e₂ <;> [cases e₂; cases e₂]
+    exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.store (n := 8) hok (by decide) fun _ => rfl⟩
   | store32 m r =>
     simp only [reduceStep, storeStep] at hs
     split at hs <;> [skip; cases hs]
@@ -2101,6 +2114,28 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact ⟨regs_set (p := true) ha.rf.1 fun _ => rfl, by simpa only [setReg_cf, setReg_zf,
+                                                           setReg_sf, setReg_of] using ha.rf.2⟩
+  | inc d | dec d =>
+    simp only [reduceStep, Option.some.injEq] at hs
+    subst hs
+    refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    simp only [reduceExec, execInc, execDec, Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
+    refine ⟨fun r hr => ?_, fun hf => ?_⟩
+    · by_cases hrd : r = d
+      · subst hrd; simp only [State.setReg, ha.rf.1 r hr, ↓reduceIte]
+      · simp only [State.setReg, State.setFlags, hrd, ↓reduceIte]; exact ha.rf.1 r hr
+    · simp only [Bool.and_eq_true] at hf
+      have hd := ha.reg hf.2
+      obtain ⟨hc, -, -, -⟩ := ha.rf.2 hf.1
+      simp only [State.setReg, hd, State.setFlags, hc, and_self]
+  | lea d m =>
+    simp only [reduceStep, Option.some.injEq] at hs
+    subst hs
+    refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    simp only [reduceExec, Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
+    exact ⟨regs_set ha.rf.1 fun hp => ha.ea hp, by simpa only [setReg_cf, setReg_zf,
                                                            setReg_sf, setReg_of] using ha.rf.2⟩
   | leaSym d name =>
     simp only [reduceStep, Option.some.injEq] at hs
@@ -2713,12 +2748,13 @@ def stepK (τ : T) : Instr → Option T
         regs := setK τ d (srcPub τ src || loadPubK τ 4 src || loPub τ src), bases := killK τ d, lo := .empty }
     else none
   | .store m r => storeStepK τ m 8 (pub τ r)
+  | .storeImm m _ => storeStepK τ m 8 true
   | .store32 m r => storeStepK τ m 4 (pub τ r)
   | .store8 m r => storeStepK τ m 1 (pub τ r)
   | .store16 m r => storeStepK τ m 2 (pub τ r)
   | .alu op d src => aluStepK τ op d src true
   | .alu32 op d src => aluStepK τ op d src false
-  | .shift32 _ d _ | .shift _ d _ | .btr d _ =>
+  | .shift32 _ d _ | .shift _ d _ | .btr d _ | .inc d | .dec d =>
     some { τ with flags := τ.flags && pub τ d, bases := killK τ d, lo := .empty }
   | .bswap32 d | .bswap d => some { τ with bases := killK τ d, lo := .empty }
   | .shiftCl _ d =>
@@ -2742,6 +2778,7 @@ def stepK (τ : T) : Instr → Option T
     some { τ with regs := setK τ d p, flags := p, bases := killK τ d, lo := .empty }
   | .movImm64 d _ => some { τ with regs := setK τ d true, bases := killK τ d, lo := .empty }
   | .leaSym d _ => some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty }
+  | .lea d m => some { τ with regs := setK τ d (memPub τ m), bases := killK τ d, lo := .empty }
   | .movzx8 d m | .movzx16 d m =>
     bif memPub τ m then some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty } else none
   | .aluTbl _ d m .. =>
@@ -3008,12 +3045,13 @@ def stepKDFn : Instr → Step
         some ⟨setK τ d (srcPub τ src || loadPubK τ 4 src || loPub τ src), f, l, killK τ d, sl, .empty, x, kr⟩
     else none⟩
   | .store m r => ⟨fun τ => storeStepKD τ m 8 (pub τ r)⟩
+  | .storeImm m _ => ⟨fun τ => storeStepKD τ m 8 true⟩
   | .store32 m r => ⟨fun τ => storeStepKD τ m 4 (pub τ r)⟩
   | .store8 m r => ⟨fun τ => storeStepKD τ m 1 (pub τ r)⟩
   | .store16 m r => ⟨fun τ => storeStepKD τ m 2 (pub τ r)⟩
   | .alu op d src => ⟨fun τ => aluStepK τ op d src true⟩
   | .alu32 op d src => ⟨fun τ => aluStepK τ op d src false⟩
-  | .shift32 _ d _ | .shift _ d _ | .btr d _ => ⟨fun τ =>
+  | .shift32 _ d _ | .shift _ d _ | .btr d _ | .inc d | .dec d => ⟨fun τ =>
     match τ with
     | ⟨rg, f, l, _, sl, _, x, kr⟩ => some ⟨rg, f && pub τ d, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .bswap32 d | .bswap d => ⟨fun τ => match τ with
@@ -3053,6 +3091,8 @@ def stepKDFn : Instr → Step
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d true, f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .leaSym d _ => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x, kr⟩⟩
+  | .lea d m => ⟨fun τ => match τ with
+    | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d (memPub τ m), f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .movzx8 d m | .movzx16 d m => ⟨fun τ =>
     match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ =>
@@ -3187,6 +3227,7 @@ theorem stepKD_spec (τ : T) (i : Instr) :
     · exact .inr ⟨_, _, rfl, rfl, Sim.refl _⟩
   cases i
   case store m r => exact st m 8 _
+  case storeImm m _ => exact st m 8 _
   case store32 m r => exact st m 4 _
   case store8 m r => exact st m 1 _
   case store16 m r => exact st m 2 _
@@ -3353,7 +3394,7 @@ def stepKeepFn : Instr → Step
     else none⟩
   | .alu op d src => ⟨fun τ => aluStepKeep τ op d src true⟩
   | .alu32 op d src => ⟨fun τ => aluStepKeep τ op d src false⟩
-  | .shift32 _ d _ | .shift _ d _ | .btr d _ => ⟨fun τ =>
+  | .shift32 _ d _ | .shift _ d _ | .btr d _ | .inc d | .dec d => ⟨fun τ =>
     match τ with
     | ⟨rg, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨rg, f && pub τ d, l, b', sl, .empty, x, kr⟩⟩
   | .bswap32 d | .bswap d => ⟨fun τ => match τ with
@@ -3394,6 +3435,8 @@ def stepKeepFn : Instr → Step
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d true, f, l, b', sl, .empty, x, kr⟩⟩
   | .leaSym d _ => ⟨fun τ => match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d false, f, l, b', sl, .empty, x, kr⟩⟩
+  | .lea d m => ⟨fun τ => match τ with
+    | ⟨_, f, l, b, sl, _, x, kr⟩ => keepKill τ b d fun b' => ⟨setK τ d (memPub τ m), f, l, b', sl, .empty, x, kr⟩⟩
   | .movzx8 d m | .movzx16 d m => ⟨fun τ =>
     match τ with
     | ⟨_, f, l, b, sl, _, x, kr⟩ =>
@@ -3444,6 +3487,7 @@ def stepKeepFn : Instr → Step
         keepKill τ b d fun b' => ⟨setK τ d p, f, l, b', sl, .empty, x, kr⟩
     else none⟩
   | .store m r => ⟨fun τ => storeStepF τ m 8 (pub τ r)⟩
+  | .storeImm m _ => ⟨fun τ => storeStepF τ m 8 true⟩
   | .store32 m r => ⟨fun τ => storeStepF τ m 4 (pub τ r)⟩
   | .store8 m r => ⟨fun τ => storeStepF τ m 1 (pub τ r)⟩
   | .store16 m r => ⟨fun τ => storeStepF τ m 2 (pub τ r)⟩
@@ -3523,7 +3567,7 @@ theorem stepKeepFn_run (i : Instr) (τ : T) : (stepKeepFn i).run τ = (stepKDFn 
     rw [Bool.and_eq_true] at h
     rw [hk h.1]; exact filter_noBase h.2
   cases i <;> try rfl
-  case store m r | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
+  case store m r | storeImm m _ | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
       | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | stmxcsr m => exact storeStepF_eq ..
   case vmovdquStore l m _ => cases l <;> exact storeStepF_eq ..
   case kStore m k _ | kStore8 m k _ =>

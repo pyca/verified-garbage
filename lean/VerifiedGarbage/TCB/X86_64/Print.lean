@@ -395,6 +395,7 @@ def kClear : Ins := .op "kxorw" [.k 1, .k 1, .k 1]
 def Instr.ins : Instr → List Ins
   | .mov d s => [.gp 64 "mov" [r64 d, s.opnd 64]]
   | .store m r => [.gp 64 "mov" [.mem m 64, r64 r]]
+  | .storeImm m v => [.gp 64 "mov" [.mem m 64, .imm v.toInt]]
   | .alu op d s => [.gp 64 op.name [r64 d, s.opnd 64]]
   | .aluTbl op d m .. => [.gp 64 op.name [r64 d, .mem m 64]]
   | .mov32 d s => [.gp 32 "mov" [r32 d, s.opnd 32]]
@@ -417,6 +418,9 @@ def Instr.ins : Instr → List Ins
   -- `movabs` selects the `REX.W + B8+rd io` encoding, whatever the value.
   | .movImm64 d v => [.gp 64 (if Enc.fitsI32 v.toInt then "mov" else "movabs") [r64 d, .imm v.toInt]]
   | .leaSym d name => [.op "lea" [r64 d, .raw s!"[rip + {name}]"]]
+  | .lea d m => [.gp 64 "lea" [r64 d, .mem m 64]]
+  | .inc d => [.gp 64 "inc" [r64 d]]
+  | .dec d => [.gp 64 "dec" [r64 d]]
   | .movdquLoad d m => [.op "movdqu" [xo d.num, .mem m 128]]
   | .movdquStore m r => [.op "movdqu" [.mem m 128, xo r.num]]
   | .movqR d r => [.op "movq" [r64 d, xo r.num]]
@@ -519,12 +523,12 @@ def Src.memOps : Src → List MemOp
   | .reg _ | .imm _ => []
   | .mem m => [m]
 
-/-- The memory operands of an instruction. -/
+/-- The memory operands of an instruction, `lea`'s included. -/
 def Instr.memOps : Instr → List MemOp
   | .mov _ s | .alu _ _ s | .mov32 _ s | .alu32 _ _ s | .mulx _ _ s | .adcx _ s | .adox _ s
   | .cmov _ _ s => s.memOps
   | .aluTbl _ _ m .. => [m]
-  | .store m _ | .store32 m _ | .movzx8 _ m | .movzx16 _ m | .store8 m _ | .store16 m _ | .movdquLoad _ m
+  | .store m _ | .storeImm m _ | .lea _ m | .store32 m _ | .movzx8 _ m | .movzx16 _ m | .store8 m _ | .store16 m _ | .movdquLoad _ m
   | .movdquStore m _ | .movdquTbl _ m .. | .vmovqLoad _ m | .vpbroadcastqLoad _ m
   | .vmovdquLoad _ _ m | .vmovdquStore _ m _ | .vmovdquTbl _ m .. | .vbroadcasti128 _ m | .vbinLoad _ _ _ _ m
   | .vmovdqu32Load _ m | .vmovdqu32Store m _ | .vmovdqu32Tbl _ m .. | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpmadd52Load _ _ _ m
@@ -534,7 +538,7 @@ def Instr.memOps : Instr → List MemOp
   | .e5Broadcast _ m | .kBroadcastLoad _ _ m
   | .stmxcsr m | .ldmxcsr m | .callm m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
-  | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .movqR .. | .xop _ | .vop _
+  | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt ..

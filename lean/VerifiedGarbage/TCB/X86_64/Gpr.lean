@@ -9,8 +9,8 @@ public import VerifiedGarbage.TCB.X86_64.State
 the x86-64 model in `TCB/X86_64/Isa.lean`: source operands, the ALU
 operations and their flags, shifts (by an immediate, by CL, and BMI2's
 `shlx` and `shrx`), rotates (including BMI2's `rorx`), BMI1's
-`andn`, byte swaps, `mul`, `imul` (two- and three-operand), `shld`,
-`btr`, `popcnt`, BMI2's `mulx` and ADX's `adcx` and `adox`.
+`andn`, byte swaps, `inc`, `dec`, `mul`, `imul` (two- and three-operand),
+`shld`, `btr`, `popcnt`, BMI2's `mulx` and ADX's `adcx` and `adox`.
 (`cmovcc`, which reads the flags through a branch condition, is in
 `Isa.lean`, with the conditions.)
 -/
@@ -98,6 +98,26 @@ def execAlu (op : AluOp) (dst : Reg) (src : Src) (s : State) : Option State :=
   | .or => let r := a ||| b; some ((arithFlags s r false false).setReg dst r)
   | .xor => let r := a ^^^ b; some ((arithFlags s r false false).setReg dst r)
   | .test => let r := a &&& b; some (arithFlags s r false false)
+
+/-- SDM Vol. 2, "INC—Increment by 1", the form `INC r/m64` (`REX.W + FF /0`)
+with a register operand: `DEST := DEST + 1;`. "The CF flag is not affected.
+The OF, SF, ZF, AF, and PF flags are set according to the result." OF is that
+of the addition of 1. CF is kept even if it is undefined. (AF and PF are not
+modelled.) -/
+def execInc (dst : Reg) (s : State) : State :=
+  let a := s.gpr dst
+  let r := a + 1
+  (s.setFlags s.cf (some (addOverflow a 1 r)) (some (r == 0)) (some r.msb)).setReg dst r
+
+/-- SDM Vol. 2, "DEC—Decrement by 1", the form `DEC r/m64` (`REX.W + FF /1`)
+with a register operand: `DEST := DEST – 1;`. "The CF flag is not affected.
+The OF, SF, ZF, AF, and PF flags are set according to the result." OF is that
+of the subtraction of 1. CF is kept even if it is undefined. (AF and PF are
+not modelled.) -/
+def execDec (dst : Reg) (s : State) : State :=
+  let a := s.gpr dst
+  let r := a - 1
+  (s.setFlags s.cf (some (subOverflow a 1 r)) (some (r == 0)) (some r.msb)).setReg dst r
 
 /-- `execAlu` with the source operand's value `b` given: the operation on
 `dst` and `b`, as `execAlu` computes it once it has read its source

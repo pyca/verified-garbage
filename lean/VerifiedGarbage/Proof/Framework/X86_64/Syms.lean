@@ -26,7 +26,7 @@ the regions. -/
 theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     s'.syms = s.syms ∧ s'.unknowns = s.unknowns ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   cases i with
-  | store m r | store32 m r | store8 m r | store16 m r | movdquStore m r | stmxcsr m =>
+  | store m r | storeImm m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | stmxcsr m =>
     simp only [reduceExec, State.store64, State.store32, State.store8, State.store16, State.store128] at h
     split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquStore len m r =>
