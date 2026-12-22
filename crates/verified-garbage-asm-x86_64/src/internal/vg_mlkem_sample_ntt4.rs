@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem_sample_ntt4() {
     core::arch::naked_asm!(
-        r#".base64 "SImaIBEAAEiJqigRAABMiaIwEQAATImqOBEAAEyJskARAABIidNJifxJifVBvgEAAABMiedIg8cATInuSIPGAEiJ2kiBwgAYAAA="
+        r#".base64 "SImaIBEAAEyJuigRAABMiaIwEQAATImqOBEAAEyJskARAABIidNJifxJifVBvgEAAABMiedIg8cATInuSIPGAEiJ2kiBwgAYAAA="
 call {vg_mlkem_sample_ntt}
 .base64 "QSHGTInnSIPHIkyJ7kiBxgAEAABIidpIgcIAGAAA"
 call {vg_mlkem_sample_ntt}
@@ -19,7 +19,7 @@ call {vg_mlkem_sample_ntt}
 call {vg_mlkem_sample_ntt}
 .base64 "QSHGTInnSIPHZkyJ7kiBxgAMAABIidpIgcIAGAAA"
 call {vg_mlkem_sample_ntt}
-.base64 "QSHGRInwTIuzQBEAAEyLqzgRAABMi6MwEQAASIurKBEAAEiLmyARAADD"
+.base64 "QSHGRInwTIuzQBEAAEyLqzgRAABMi6MwEQAATIu7KBEAAEiLmyARAADD"
 .p2align 6"#,
         vg_mlkem_sample_ntt = sym crate::mlkem1024::vg_mlkem_sample_ntt::vg_mlkem_sample_ntt,
     )

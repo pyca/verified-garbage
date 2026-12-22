@@ -6,10 +6,10 @@
 
 vg_mlkem_sample_ntt:
 	mov QWORD PTR [rdx+1680], rbx
-	mov QWORD PTR [rdx+1688], rbp
+	mov QWORD PTR [rdx+1688], r15
 	mov QWORD PTR [rdx+1696], rdi
 	mov rbx, rdx
-	mov rbp, rsi
+	mov r15, rsi
 	mov rcx, rdi
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
@@ -79,14 +79,14 @@ vg_mlkem_sample_ntt:
 	jb 21f
 	jmp 22f
 21:
-	mov DWORD PTR [rbp+rdi*4], r9d
+	mov DWORD PTR [r15+rdi*4], r9d
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 23f
 	jmp 24f
 23:
-	mov DWORD PTR [rbp+rdi*4], r8d
+	mov DWORD PTR [r15+rdi*4], r8d
 	cmp r8d, 3329
 	adc rdi, 0
 24:
@@ -167,14 +167,14 @@ vg_mlkem_sample_ntt:
 	jb 28f
 	jmp 29f
 28:
-	mov DWORD PTR [rbp+rdi*4], r9d
+	mov DWORD PTR [r15+rdi*4], r9d
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 210f
 	jmp 211f
 210:
-	mov DWORD PTR [rbp+rdi*4], r8d
+	mov DWORD PTR [r15+rdi*4], r8d
 	cmp r8d, 3329
 	adc rdi, 0
 211:
@@ -185,7 +185,7 @@ vg_mlkem_sample_ntt:
 26:
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, QWORD PTR [rbx+1688]
+	mov r15, QWORD PTR [rbx+1688]
 	mov rbx, QWORD PTR [rbx+1680]
 	ret
 	.p2align 6

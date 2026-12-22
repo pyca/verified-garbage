@@ -123,7 +123,7 @@ theorem permY_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {Y : Spec.Sha3.St
       (∀ r < 24, ∀ k < 4, s'.mem.readW (la (scr σ) (50 + r) k) 64 = RC r) ∧
       Lanes4 s'.mem (scr σ) (L3 σ (t + n + 1) (keccakF Y)) ∧
       (∀ k < 3, ∀ p < 168 * n, s'.mem (at' σ (oBuf + 504 * k + p)) = xofByte (B σ k) (168 * t + p)) ∧
-      Frame [lowR σ] s.mem s'.mem ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 ∧
+      Frame [lowR σ] s.mem s'.mem ∧ s'.gpr .r15 = s.gpr .r15 ∧ s'.gpr .r10 = s.gpr .r10 ∧
       (∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rdi → g ≠ .rsi → g ≠ .rcx → s'.gpr g = s.gpr g) → WP isa rest s' Q) :
     WP isa (.seq (.block permArgs) (.seq (Impl.Sha3.X86_64.X4.permute4 fast) rest)) s Q := by
   refine WP.seq (WP.mono (args_ok h.env) fun s₁ ⟨⟨hm, hdi, hsi, hdx, hcx⟩, k₁⟩ => ?_)
@@ -158,12 +158,12 @@ theorem permY_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {Y : Spec.Sha3.St
           (by omega_arith), hm]
     exact h.buf k hk p hp'
 
-/-- `squeeze`, to block `n`: after `n + 1` squeezes, with `rbp`, `r10`,
+/-- `squeeze`, to block `n`: after `n + 1` squeezes, with `r15`, `r10`,
 `r8` and `r9` kept; it writes only below the saved registers. -/
 theorem sqY_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {Y : Spec.Sha3.State} {t n : Nat} (hn : n < 3) {s : State}
-    (h : SqY w16 σ Y t n s) (hbp : s.gpr .rbp = at' σ (oBuf + 168 * n)) :
+    (h : SqY w16 σ Y t n s) (hbp : s.gpr .r15 = at' σ (oBuf + 168 * n)) :
     WP isa (squeeze fast) s fun s' => (SqY w16 σ (keccakF Y) t (n + 1) s' ∧ Frame [lowR σ] s.mem s'.mem) ∧
-      s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 ∧ s'.gpr .r8 = s.gpr .r8 ∧ s'.gpr .r9 = s.gpr .r9 := by
+      s'.gpr .r15 = s.gpr .r15 ∧ s'.gpr .r10 = s.gpr .r10 ∧ s'.gpr .r8 = s.gpr .r8 ∧ s'.gpr .r9 = s.gpr .r9 := by
   unfold squeeze
   exact permY_ok (fast := fast) hp hn h fun s' ⟨he, h14, hrc, hl, hb, hf, h₁, h₂, hg⟩ =>
     WP.mono (ext_ok (by decide) (by decide) he.rbx (by rw [h₁, hbp]) (inScr hp he.wr) hl hn) fun s'' x =>
@@ -174,11 +174,11 @@ theorem sqY_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {Y : Spec.Sha3.Stat
         by rw [x.keep.gpr (by decide), hg _ (by decide) (by decide) (by decide) (by decide) (by decide)],
         by rw [x.keep.gpr (by decide), hg _ (by decide) (by decide) (by decide) (by decide) (by decide)]⟩
 
-/-- `SqY` does not depend on `rbp`, `r10` or the flags. -/
+/-- `SqY` does not depend on `r15`, `r10` or the flags. -/
 theorem SqY.frame {σ : State} {Y : Spec.Sha3.State} {t n : Nat} {s s' : State} (h : SqY w16 σ Y t n s)
     (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r, r ≠ .rbp → r ≠ .r10 → s'.gpr r = s.gpr r) : SqY w16 σ Y t n s' := by
-  obtain k : Keep [.rbp, .r10] s s' := ⟨fun r hr => hg r (fun e => hr (by simp [e])) (fun e => hr (by simp [e])), hrd, hwr⟩
+    (hg : ∀ r, r ≠ .r15 → r ≠ .r10 → s'.gpr r = s.gpr r) : SqY w16 σ Y t n s' := by
+  obtain k : Keep [.r15, .r10] s s' := ⟨fun r hr => hg r (fun e => hr (by simp [e])) (fun e => hr (by simp [e])), hrd, hwr⟩
   exact ⟨h.env.keep hm k (by decide), by rw [k.gpr (by decide), h.r14], by rw [hm]; exact h.rc,
     by rw [hm]; exact h.lanes, by rw [hm]; exact h.buf⟩
 
@@ -203,7 +203,7 @@ theorem SqY.apart {σ : State} {Y : Spec.Sha3.State} {t n : Nat} (hn : n ≤ 3) 
     {rs : List Region} (hf : Frame rs s.mem s'.mem) (hlow : ∀ r ∈ rs, (lowR σ).Disjoint r)
     (hsv : ∀ r ∈ rs, (⟨at' σ oSave, 40⟩ : Region).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ R ∈ [aRW w16 σ, scrR σ, stkR σ], Region.Sub r R) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s'.gpr r = s.gpr r) : SqY w16 σ Y t n s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s'.gpr r = s.gpr r) : SqY w16 σ Y t n s' := by
   refine ⟨h.env.apart hf hsv hsub hrd hwr fun r hr => hg r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
     by rw [hg .r14 (by simp), h.r14], fun r hr k hk => ?_, fun i hi k hk => ?_, fun k hk p hp' => ?_⟩
@@ -329,7 +329,7 @@ theorem proF_ok {σ : State} (hp : PreW w16 σ) :
     WP isa (.block pro) σ fun s => I0W w16 σ s ∧ Frame [⟨at' σ oSave, 40⟩] σ.mem s.mem := by
   rw [pro_eq]
   refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14] (Q := fun s =>
-      s.mem = ((((σ.mem.writeW (at' σ 4384) (σ.gpr .rbx)).writeW (at' σ 4392) (σ.gpr .rbp)).writeW (at' σ 4400)
+      s.mem = ((((σ.mem.writeW (at' σ 4384) (σ.gpr .rbx)).writeW (at' σ 4392) (σ.gpr .r15)).writeW (at' σ 4400)
           (σ.gpr .r12)).writeW (at' σ 4408) (σ.gpr .r13)).writeW (at' σ 4416) (σ.gpr .r14) ∧
         s.gpr .rbx = scr σ ∧ s.gpr .r12 = sd σ ∧ s.gpr .r13 = aP σ ∧ s.gpr .r14 = 1)
     (by xrun [in_scr hp rfl (a := 4384) (n := 8) (by omega_arith), in_scr hp rfl (a := 4392) (n := 8) (by omega_arith),
@@ -459,7 +459,7 @@ structure HXI (w16 : Bool) (σ : State) (Y : Spec.Sha3.State) (i J : Nat) (s₀ 
   buf : ∀ k < 3, ∀ p < 168 * i, s.mem (at' σ (oBuf + 504 * k + p)) = VG.Proof.MlKem.xofByte (B σ k) p
   hr : HR σ s.mem
   r8 : s.gpr .r8 = hbA σ i
-  keep : s.gpr .rbp = s₀.gpr .rbp ∧ s.gpr .r10 = s₀.gpr .r10
+  keep : s.gpr .r15 = s₀.gpr .r15 ∧ s.gpr .r10 = s₀.gpr .r10
   fr : Frame [lowR σ] s₀.mem s.mem
 
 open VG.Proof.Sha3.X86_64 (wp_movm wp_xorm wp_store wp_nil) in
@@ -523,7 +523,7 @@ theorem hxor_ok {σ : State} (hp : PreW w16 σ) {Y : Spec.Sha3.State} {i : Nat} 
     (h : SqY w16 σ Y 0 i s) (hr : HR σ s.mem) (h8 : s.gpr .r8 = hbA σ i) :
     WP isa (.block hxor) s fun s' => (SqY w16 σ (xorAt Y 0 (hblk σ i)) 0 i s' ∧ HR σ s'.mem ∧
       s'.gpr .r8 = hbA σ (i + 1) ∧ Frame [lowR σ] s.mem s'.mem) ∧
-      s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 := by
+      s'.gpr .r15 = s.gpr .r15 ∧ s'.gpr .r10 = s.gpr .r10 := by
   rw [hxor_eq, WP.block_append_iff]
   refine WP.mono (wp_range_flatMap (M := isa) (fun J t => HXI w16 σ Y i J s t) (fun J t hJ ht => hxor_step hp hi hJ ht)
     17 (Nat.le_refl _) s ⟨h.env, h.r14, h.rc, fun j hj k hk => ?_, fun k hk p hp' => ?_, hr, h8, ⟨rfl, rfl⟩,
@@ -761,7 +761,7 @@ theorem run1EndY_ok {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K <
   refine WP.mono_syms (keepCnt_ok hp (by omega_using [hK]) h₂) fun s₃ ⟨hm, k⟩ sy => ?_
   obtain hf₃ : Frame [cntR σ] s₂.mem s₃.mem := by rw [hm]; exact cnt_write (by omega_using [hK]) _
   obtain g₂ := env_regs h.sq.env h₂.lb.env h₂.lb.r14
-  obtain g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
+  obtain g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
   obtain hL : ∀ k t, (Lt σ k t).length ≤ 256 := fun k t => Lt_le σ k t
   refine ⟨(h.sq.apart (by decide) h₂.lb.fr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_poly hp (by omega_using [hK]))
       (fun r hr => by
@@ -909,7 +909,7 @@ theorem run2EndY_ok {Y : Spec.Sha3.State} {H : Mem → Prop} {K : Nat} (hK : K <
   refine WP.mono_syms (keepCnt_ok hp (by omega_using [hK]) h₂) fun s₃ ⟨hm, k⟩ sy => ?_
   obtain hf₃ : Frame [cntR σ] s₂.mem s₃.mem := by rw [hm]; exact cnt_write (by omega_using [hK]) _
   obtain g₂ := env_regs h.sq.env h₂.lb.env h₂.lb.r14
-  obtain g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
+  obtain g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
   obtain hL : ∀ k t, (Lt σ k t).length ≤ 256 := fun k t => Lt_le σ k t
   refine ⟨(h.sq.apart (by decide) h₂.lb.fr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_poly hp (by omega_using [hK]))
       (fun r hr => by
@@ -1077,10 +1077,10 @@ theorem end3G_ok {H : Mem → Prop} {s : State} (h : Done3 w16 σ H s) :
   obtain hin : ∀ i < 5, InRegions (s.rd ++ s.wr) (scr σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi =>
     in_scr' hp h.env.rd h.env.wr (by simp only [oSave]; omega_using [hi])
   rw [epi_eq]
-  refine WP.mono (WP.keep [.rax, .r14, .r13, .r12, .rbp, .rbx] (Q := fun s' => s'.mem = s.mem ∧
+  refine WP.mono (WP.keep [.rax, .r14, .r13, .r12, .r15, .rbx] (Q := fun s' => s'.mem = s.mem ∧
       (s'.gpr .rax).setWidth 32 = (s.gpr .r14).setWidth 32 ∧
       s'.gpr .r14 = s.mem.readW (at' σ (oSave + 8 * 4)) 64 ∧ s'.gpr .r13 = s.mem.readW (at' σ (oSave + 8 * 3)) 64 ∧
-      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .rbp = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
+      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .r15 = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
       s'.gpr .rbx = s.mem.readW (at' σ (oSave + 8 * 0)) 64)
     (by
       obtain h0 := hin 0 (by decide); have h1 := hin 1 (by decide); have h2 := hin 2 (by decide)
@@ -1096,12 +1096,12 @@ theorem end3G_ok {H : Mem → Prop} {s : State} (h : Done3 w16 σ H s) :
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [hbx]; exact h.env.saved 0 (by decide)
-    · rw [hbp]; exact h.env.saved 1 (by decide)
+    · rw [k.gpr (by decide)]; exact h.env.rbp
     · rw [k.gpr (by decide)]; exact h.env.rsp
     · rw [h12]; exact h.env.saved 2 (by decide)
     · rw [h13]; exact h.env.saved 3 (by decide)
     · rw [h14]; exact h.env.saved 4 (by decide)
-    · rw [k.gpr (by decide)]; exact h.env.r15
+    · rw [hbp]; exact h.env.saved 1 (by decide)
   · rw [hm]
     exact h.env.frame.readW (Region.contains_self _ _) (by
       simpa using ⟨hp.ret_a, hp.ret_scr, Offset.base_disjoint_below (σ.gpr .rsp) (n := 24) (k := 8) (by omega_using [])⟩)

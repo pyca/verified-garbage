@@ -54,7 +54,7 @@ theorem permT_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {t n : Nat} (hn :
       (∀ r < 24, ∀ k < 4, s'.mem.readW (la (scr σ) (50 + r) k) 64 = RC r) ∧
       Lanes4 s'.mem (scr σ) (fun k => iterF (t + n + 1) (A0 (B σ k))) ∧
       (∀ k < 4, ∀ p < 168 * n, s'.mem (at' σ (oBuf + 504 * k + p)) = xofByte (B σ k) (168 * t + p)) ∧
-      Frame [lowR σ] s.mem s'.mem ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 → WP isa rest s' Q) :
+      Frame [lowR σ] s.mem s'.mem ∧ s'.gpr .r15 = s.gpr .r15 ∧ s'.gpr .r10 = s.gpr .r10 → WP isa rest s' Q) :
     WP isa (.seq (.block permArgs) (.seq (Impl.Sha3.X86_64.X4.permute4 fast) rest)) s Q := by
   refine WP.seq (WP.mono (args_ok h.env) fun s₁ ⟨⟨hm, hdi, hsi, hdx, hcx⟩, k₁⟩ => ?_)
   have hrd : s₁.rd = σ.rd := k₁.2.1.trans h.env.rd
@@ -157,12 +157,12 @@ theorem inScr {σ s : State} (hp : PreW w16 σ) (hw : s.wr = σ.wr) : InRegions 
 
 end
 
-/-- `squeeze`, to block `n`: after `n + 1` squeezes, with `rbp` and `r10`
+/-- `squeeze`, to block `n`: after `n + 1` squeezes, with `r15` and `r10`
 kept; it writes only below the saved registers. -/
 theorem sqT_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {t n : Nat} (hn : n < 3) {s : State} (h : SqTW w16 σ t n s)
-    (hbp : s.gpr .rbp = at' σ (oBuf + 168 * n)) :
+    (hbp : s.gpr .r15 = at' σ (oBuf + 168 * n)) :
     WP isa (squeeze fast) s fun s' => (SqTW w16 σ t (n + 1) s' ∧ Frame [lowR σ] s.mem s'.mem) ∧
-      s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 := by
+      s'.gpr .r15 = s.gpr .r15 ∧ s'.gpr .r10 = s.gpr .r10 := by
   unfold squeeze
   exact permT_ok (fast := fast) hp hn h fun s' ⟨he, h14, hrc, hl, hb, hf, h₁, h₂⟩ =>
     WP.mono (ext_ok (by decide) (by decide) he.rbx (by rw [h₁, hbp]) (inScr hp he.wr) hl hn) fun s'' x =>
@@ -171,11 +171,11 @@ theorem sqT_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {t n : Nat} (hn : n
         fun k hk p hp' => x.xof (B_length σ k) hk hn rfl (hb k hk) hp'⟩, hf.trans x.lowR⟩,
         by rw [x.keep.gpr (by decide), h₁], by rw [x.keep.gpr (by decide), h₂]⟩
 
-/-- `SqT` does not depend on `rbp`, `r10` or the flags. -/
+/-- `SqT` does not depend on `r15`, `r10` or the flags. -/
 theorem SqTW.frame {σ : State} {t n : Nat} {s s' : State} (h : SqTW w16 σ t n s) (hm : s'.mem = s.mem)
-    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hg : ∀ r, r ≠ .rbp → r ≠ .r10 → s'.gpr r = s.gpr r) :
+    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hg : ∀ r, r ≠ .r15 → r ≠ .r10 → s'.gpr r = s.gpr r) :
     SqTW w16 σ t n s' := by
-  have k : Keep [.rbp, .r10] s s' := ⟨fun r hr => hg r (fun e => hr (by simp [e])) (fun e => hr (by simp [e])), hrd, hwr⟩
+  have k : Keep [.r15, .r10] s s' := ⟨fun r hr => hg r (fun e => hr (by simp [e])) (fun e => hr (by simp [e])), hrd, hwr⟩
   exact ⟨h.env.keep hm k (by decide), by rw [k.gpr (by decide), h.r14], by rw [hm]; exact h.rc,
     by rw [hm]; exact h.lanes, by rw [hm]; exact h.buf⟩
 
@@ -198,9 +198,9 @@ theorem sqTs_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {t b n : Nat} (hn 
 theorem EnvW.apart {σ s s' : State} (he : EnvW w16 σ s) {rs : List Region} (hf : Frame rs s.mem s'.mem)
     (hsv : ∀ r ∈ rs, (⟨at' σ oSave, 40⟩ : Region).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ R ∈ [aRW w16 σ, scrR σ, stkR σ], Region.Sub r R) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
-    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .r15 (by simp), he.r15],
+    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .rbp (by simp), he.rbp],
     fun i hi => ?_, he.frame.trans (hf.sub hsub)⟩
   rw [hf.readW (Region.contains_self _ _) (fun r hr => (hsv r hr).sub_left
     (Offset.sub (scr σ) (d := oSave + 8 * i) (n := 8) (e := oSave) (k := 40) (by omega_arith) (by omega_arith))) (by decide)]
@@ -211,7 +211,7 @@ theorem SqTW.apart {σ : State} {t n : Nat} (hn : n ≤ 3) {s s' : State} (h : S
     (hf : Frame rs s.mem s'.mem) (hlow : ∀ r ∈ rs, (lowR σ).Disjoint r)
     (hsv : ∀ r ∈ rs, (⟨at' σ oSave, 40⟩ : Region).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ R ∈ [aRW w16 σ, scrR σ, stkR σ], Region.Sub r R) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s'.gpr r = s.gpr r) : SqTW w16 σ t n s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s'.gpr r = s.gpr r) : SqTW w16 σ t n s' := by
   refine ⟨h.env.apart hf hsv hsub hrd hwr fun r hr => hg r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
     by rw [hg .r14 (by simp), h.r14], fun r hr k hk => ?_, fun i hi k hk => ?_, fun k hk p hp' => ?_⟩

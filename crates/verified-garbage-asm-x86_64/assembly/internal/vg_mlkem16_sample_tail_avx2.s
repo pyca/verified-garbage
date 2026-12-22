@@ -9,8 +9,8 @@ vg_mlkem16_sample_tail_avx2:
 	mov rsi, rbx
 	add rsi, 2368
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 0
+	mov r15, r13
+	add r15, 0
 	mov r10d, 21
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -39,14 +39,14 @@ vg_mlkem16_sample_tail_avx2:
 	jb 26f
 	jmp 27f
 26:
-	mov WORD PTR [rbp+rdi*2], r9w
+	mov WORD PTR [r15+rdi*2], r9w
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 28f
 	jmp 29f
 28:
-	mov WORD PTR [rbp+rdi*2], r8w
+	mov WORD PTR [r15+rdi*2], r8w
 	cmp r8d, 3329
 	adc rdi, 0
 29:
@@ -75,10 +75,10 @@ vg_mlkem16_sample_tail_avx2:
 	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
 	vinserti128 ymm2, ymm2, xmm3, 1
 	vpshufb ymm0, ymm0, ymm2
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rdx*4+4192]
 	vextracti128 xmm0, ymm0, 1
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 24
 22:
@@ -88,8 +88,8 @@ vg_mlkem16_sample_tail_avx2:
 	mov rsi, rbx
 	add rsi, 2872
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 512
+	mov r15, r13
+	add r15, 512
 	mov r10d, 21
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -118,14 +118,14 @@ vg_mlkem16_sample_tail_avx2:
 	jb 216f
 	jmp 217f
 216:
-	mov WORD PTR [rbp+rdi*2], r9w
+	mov WORD PTR [r15+rdi*2], r9w
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 218f
 	jmp 219f
 218:
-	mov WORD PTR [rbp+rdi*2], r8w
+	mov WORD PTR [r15+rdi*2], r8w
 	cmp r8d, 3329
 	adc rdi, 0
 219:
@@ -154,10 +154,10 @@ vg_mlkem16_sample_tail_avx2:
 	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
 	vinserti128 ymm2, ymm2, xmm3, 1
 	vpshufb ymm0, ymm0, ymm2
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rdx*4+4192]
 	vextracti128 xmm0, ymm0, 1
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 24
 212:
@@ -167,8 +167,8 @@ vg_mlkem16_sample_tail_avx2:
 	mov rsi, rbx
 	add rsi, 3376
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 1024
+	mov r15, r13
+	add r15, 1024
 	mov r10d, 21
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -197,14 +197,14 @@ vg_mlkem16_sample_tail_avx2:
 	jb 226f
 	jmp 227f
 226:
-	mov WORD PTR [rbp+rdi*2], r9w
+	mov WORD PTR [r15+rdi*2], r9w
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 228f
 	jmp 229f
 228:
-	mov WORD PTR [rbp+rdi*2], r8w
+	mov WORD PTR [r15+rdi*2], r8w
 	cmp r8d, 3329
 	adc rdi, 0
 229:
@@ -233,10 +233,10 @@ vg_mlkem16_sample_tail_avx2:
 	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
 	vinserti128 ymm2, ymm2, xmm3, 1
 	vpshufb ymm0, ymm0, ymm2
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rdx*4+4192]
 	vextracti128 xmm0, ymm0, 1
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 24
 222:
@@ -258,20 +258,20 @@ vg_mlkem16_sample_tail_avx2:
 	jmp 231f
 230:
 	mov r14d, 1
-	mov rbp, rbx
-	add rbp, 2368
+	mov r15, rbx
+	add r15, 2368
 	mov r10d, 2
 232:
 	call {vg_mlkem16_squeeze4_avx2}
-	add rbp, 168
+	add r15, 168
 	sub r10, 1
 	jne 232b
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
 	mov rdi, QWORD PTR [rbx+4424]
-	mov rbp, r13
-	add rbp, 0
+	mov r15, r13
+	add r15, 0
 	mov r10d, 14
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -300,14 +300,14 @@ vg_mlkem16_sample_tail_avx2:
 	jb 239f
 	jmp 240f
 239:
-	mov WORD PTR [rbp+rdi*2], r9w
+	mov WORD PTR [r15+rdi*2], r9w
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 241f
 	jmp 242f
 241:
-	mov WORD PTR [rbp+rdi*2], r8w
+	mov WORD PTR [r15+rdi*2], r8w
 	cmp r8d, 3329
 	adc rdi, 0
 242:
@@ -336,10 +336,10 @@ vg_mlkem16_sample_tail_avx2:
 	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
 	vinserti128 ymm2, ymm2, xmm3, 1
 	vpshufb ymm0, ymm0, ymm2
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rdx*4+4192]
 	vextracti128 xmm0, ymm0, 1
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 24
 235:
@@ -349,8 +349,8 @@ vg_mlkem16_sample_tail_avx2:
 	mov rsi, rbx
 	add rsi, 2872
 	mov rdi, QWORD PTR [rbx+4432]
-	mov rbp, r13
-	add rbp, 512
+	mov r15, r13
+	add r15, 512
 	mov r10d, 14
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -379,14 +379,14 @@ vg_mlkem16_sample_tail_avx2:
 	jb 249f
 	jmp 250f
 249:
-	mov WORD PTR [rbp+rdi*2], r9w
+	mov WORD PTR [r15+rdi*2], r9w
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 251f
 	jmp 252f
 251:
-	mov WORD PTR [rbp+rdi*2], r8w
+	mov WORD PTR [r15+rdi*2], r8w
 	cmp r8d, 3329
 	adc rdi, 0
 252:
@@ -415,10 +415,10 @@ vg_mlkem16_sample_tail_avx2:
 	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
 	vinserti128 ymm2, ymm2, xmm3, 1
 	vpshufb ymm0, ymm0, ymm2
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rdx*4+4192]
 	vextracti128 xmm0, ymm0, 1
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 24
 245:
@@ -428,8 +428,8 @@ vg_mlkem16_sample_tail_avx2:
 	mov rsi, rbx
 	add rsi, 3376
 	mov rdi, QWORD PTR [rbx+4440]
-	mov rbp, r13
-	add rbp, 1024
+	mov r15, r13
+	add r15, 1024
 	mov r10d, 14
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -458,14 +458,14 @@ vg_mlkem16_sample_tail_avx2:
 	jb 259f
 	jmp 260f
 259:
-	mov WORD PTR [rbp+rdi*2], r9w
+	mov WORD PTR [r15+rdi*2], r9w
 	cmp r9d, 3329
 	adc rdi, 0
 	cmp rdi, 256
 	jb 261f
 	jmp 262f
 261:
-	mov WORD PTR [rbp+rdi*2], r8w
+	mov WORD PTR [r15+rdi*2], r8w
 	cmp r8d, 3329
 	adc rdi, 0
 262:
@@ -494,10 +494,10 @@ vg_mlkem16_sample_tail_avx2:
 	vmovdqu ymm3, YMMWORD PTR [r11+rax*8]
 	vinserti128 ymm2, ymm2, xmm3, 1
 	vpshufb ymm0, ymm0, ymm2
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rdx*4+4192]
 	vextracti128 xmm0, ymm0, 1
-	vmovdqu XMMWORD PTR [rbp+rdi*2], xmm0
+	vmovdqu XMMWORD PTR [r15+rdi*2], xmm0
 	add rdi, QWORD PTR [r11+rax*4+4192]
 	add rsi, 24
 255:
@@ -520,7 +520,7 @@ vg_mlkem16_sample_tail_avx2:
 	mov r14, QWORD PTR [rbx+4416]
 	mov r13, QWORD PTR [rbx+4408]
 	mov r12, QWORD PTR [rbx+4400]
-	mov rbp, QWORD PTR [rbx+4392]
+	mov r15, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
 	.p2align 6

@@ -6,7 +6,7 @@
 
 vg_mlkem16_sample8_fin_avx512:
 	mov QWORD PTR [rdx+4384], rbx
-	mov QWORD PTR [rdx+4392], rbp
+	mov QWORD PTR [rdx+4392], r15
 	mov QWORD PTR [rdx+4400], r12
 	mov QWORD PTR [rdx+4408], r13
 	mov QWORD PTR [rdx+4416], r14

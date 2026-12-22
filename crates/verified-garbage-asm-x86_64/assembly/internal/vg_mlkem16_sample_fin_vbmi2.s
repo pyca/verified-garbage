@@ -9,8 +9,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 2368
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 0
+	mov r15, r13
+	add r15, 0
 	mov r10d, 10
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -43,14 +43,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 22f
 21:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 22:
 	add rsi, 48
@@ -77,14 +77,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 24f
 23:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 24:
 	add rsi, 48
@@ -92,8 +92,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 2872
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 512
+	mov r15, r13
+	add r15, 512
 	mov r10d, 10
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -126,14 +126,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 27f
 26:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 27:
 	add rsi, 48
@@ -160,14 +160,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 29f
 28:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 29:
 	add rsi, 48
@@ -175,8 +175,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 3376
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 1024
+	mov r15, r13
+	add r15, 1024
 	mov r10d, 10
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -209,14 +209,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 212f
 211:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 212:
 	add rsi, 48
@@ -243,14 +243,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 214f
 213:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 214:
 	add rsi, 48
@@ -258,8 +258,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 3880
 	xor edi, edi
-	mov rbp, r13
-	add rbp, 1536
+	mov r15, r13
+	add r15, 1536
 	mov r10d, 10
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -292,14 +292,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 217f
 216:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 217:
 	add rsi, 48
@@ -326,14 +326,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 219f
 218:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 219:
 	add rsi, 48
@@ -356,20 +356,20 @@ vg_mlkem16_sample_fin_vbmi2:
 	jmp 221f
 220:
 	mov r14d, 1
-	mov rbp, rbx
-	add rbp, 2368
+	mov r15, rbx
+	add r15, 2368
 	mov r10d, 2
 222:
 	call {vg_mlkem16_squeeze4_avx512}
-	add rbp, 168
+	add r15, 168
 	sub r10, 1
 	jne 222b
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
 	mov rdi, QWORD PTR [rbx+4424]
-	mov rbp, r13
-	add rbp, 0
+	mov r15, r13
+	add r15, 0
 	mov r10d, 7
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -402,14 +402,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 225f
 224:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 225:
 	add rsi, 48
@@ -419,8 +419,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 2872
 	mov rdi, QWORD PTR [rbx+4432]
-	mov rbp, r13
-	add rbp, 512
+	mov r15, r13
+	add r15, 512
 	mov r10d, 7
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -453,14 +453,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 228f
 227:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 228:
 	add rsi, 48
@@ -470,8 +470,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 3376
 	mov rdi, QWORD PTR [rbx+4440]
-	mov rbp, r13
-	add rbp, 1024
+	mov r15, r13
+	add r15, 1024
 	mov r10d, 7
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -504,14 +504,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 231f
 230:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 231:
 	add rsi, 48
@@ -521,8 +521,8 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov rsi, rbx
 	add rsi, 3880
 	mov rdi, QWORD PTR [rbx+4448]
-	mov rbp, r13
-	add rbp, 1536
+	mov r15, r13
+	add r15, 1536
 	mov r10d, 7
 	vmovdqu ymm8, YMMWORD PTR [r11+4096]
 	vmovdqu ymm9, YMMWORD PTR [r11+4128]
@@ -555,14 +555,14 @@ vg_mlkem16_sample_fin_vbmi2:
 	shl rdx, cl
 	sub rdx, 1
 	kmovq k1, rdx
-	vmovdqu8 ZMMWORD PTR [rbp+rdi*2] {k1}, zmm0
+	vmovdqu8 ZMMWORD PTR [r15+rdi*2] {k1}, zmm0
 	add rdi, rax
 	mov ecx, 256
 	cmp rdi, rcx
 	cmovae rdi, rcx
 	jmp 234f
 233:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*2], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*2], zmm0
 	add rdi, rax
 234:
 	add rsi, 48
@@ -588,7 +588,7 @@ vg_mlkem16_sample_fin_vbmi2:
 	mov r14, QWORD PTR [rbx+4416]
 	mov r13, QWORD PTR [rbx+4408]
 	mov r12, QWORD PTR [rbx+4400]
-	mov rbp, QWORD PTR [rbx+4392]
+	mov r15, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
 	.p2align 6

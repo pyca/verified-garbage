@@ -6,7 +6,7 @@
 
 vg_mlkem16_sample8_start_avx512:
 	mov QWORD PTR [rdx+4384], rbx
-	mov QWORD PTR [rdx+4392], rbp
+	mov QWORD PTR [rdx+4392], r15
 	mov QWORD PTR [rdx+4400], r12
 	mov QWORD PTR [rdx+4408], r13
 	mov QWORD PTR [rdx+4416], r14
@@ -198,7 +198,7 @@ vg_mlkem16_sample8_start_avx512:
 	mov r14, QWORD PTR [rbx+4416]
 	mov r13, QWORD PTR [rbx+4408]
 	mov r12, QWORD PTR [rbx+4400]
-	mov rbp, QWORD PTR [rbx+4392]
+	mov r15, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
 	.p2align 6

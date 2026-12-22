@@ -183,10 +183,10 @@ vg_mlkem16_squeeze4_avx512:
 	vperm2i128 ymm2, ymm2, ymm3, 49
 	vperm2i128 ymm3, ymm0, ymm1, 32
 	vperm2i128 ymm0, ymm0, ymm1, 49
-	vmovdqu YMMWORD PTR [rbp], ymm4
-	vmovdqu YMMWORD PTR [rbp+1008], ymm2
-	vmovdqu YMMWORD PTR [rbp+504], ymm3
-	vmovdqu YMMWORD PTR [rbp+1512], ymm0
+	vmovdqu YMMWORD PTR [r15], ymm4
+	vmovdqu YMMWORD PTR [r15+1008], ymm2
+	vmovdqu YMMWORD PTR [r15+504], ymm3
+	vmovdqu YMMWORD PTR [r15+1512], ymm0
 	vmovdqu ymm0, YMMWORD PTR [rbx+128]
 	vmovdqu ymm1, YMMWORD PTR [rbx+192]
 	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rbx+160]
@@ -197,10 +197,10 @@ vg_mlkem16_squeeze4_avx512:
 	vperm2i128 ymm2, ymm2, ymm3, 49
 	vperm2i128 ymm3, ymm0, ymm1, 32
 	vperm2i128 ymm0, ymm0, ymm1, 49
-	vmovdqu YMMWORD PTR [rbp+32], ymm4
-	vmovdqu YMMWORD PTR [rbp+1040], ymm2
-	vmovdqu YMMWORD PTR [rbp+536], ymm3
-	vmovdqu YMMWORD PTR [rbp+1544], ymm0
+	vmovdqu YMMWORD PTR [r15+32], ymm4
+	vmovdqu YMMWORD PTR [r15+1040], ymm2
+	vmovdqu YMMWORD PTR [r15+536], ymm3
+	vmovdqu YMMWORD PTR [r15+1544], ymm0
 	vmovdqu ymm0, YMMWORD PTR [rbx+256]
 	vmovdqu ymm1, YMMWORD PTR [rbx+320]
 	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rbx+288]
@@ -211,10 +211,10 @@ vg_mlkem16_squeeze4_avx512:
 	vperm2i128 ymm2, ymm2, ymm3, 49
 	vperm2i128 ymm3, ymm0, ymm1, 32
 	vperm2i128 ymm0, ymm0, ymm1, 49
-	vmovdqu YMMWORD PTR [rbp+64], ymm4
-	vmovdqu YMMWORD PTR [rbp+1072], ymm2
-	vmovdqu YMMWORD PTR [rbp+568], ymm3
-	vmovdqu YMMWORD PTR [rbp+1576], ymm0
+	vmovdqu YMMWORD PTR [r15+64], ymm4
+	vmovdqu YMMWORD PTR [r15+1072], ymm2
+	vmovdqu YMMWORD PTR [r15+568], ymm3
+	vmovdqu YMMWORD PTR [r15+1576], ymm0
 	vmovdqu ymm0, YMMWORD PTR [rbx+384]
 	vmovdqu ymm1, YMMWORD PTR [rbx+448]
 	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rbx+416]
@@ -225,10 +225,10 @@ vg_mlkem16_squeeze4_avx512:
 	vperm2i128 ymm2, ymm2, ymm3, 49
 	vperm2i128 ymm3, ymm0, ymm1, 32
 	vperm2i128 ymm0, ymm0, ymm1, 49
-	vmovdqu YMMWORD PTR [rbp+96], ymm4
-	vmovdqu YMMWORD PTR [rbp+1104], ymm2
-	vmovdqu YMMWORD PTR [rbp+600], ymm3
-	vmovdqu YMMWORD PTR [rbp+1608], ymm0
+	vmovdqu YMMWORD PTR [r15+96], ymm4
+	vmovdqu YMMWORD PTR [r15+1104], ymm2
+	vmovdqu YMMWORD PTR [r15+600], ymm3
+	vmovdqu YMMWORD PTR [r15+1608], ymm0
 	vmovdqu ymm0, YMMWORD PTR [rbx+512]
 	vmovdqu ymm1, YMMWORD PTR [rbx+576]
 	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rbx+544]
@@ -239,17 +239,17 @@ vg_mlkem16_squeeze4_avx512:
 	vperm2i128 ymm2, ymm2, ymm3, 49
 	vperm2i128 ymm3, ymm0, ymm1, 32
 	vperm2i128 ymm0, ymm0, ymm1, 49
-	vmovdqu YMMWORD PTR [rbp+128], ymm4
-	vmovdqu YMMWORD PTR [rbp+1136], ymm2
-	vmovdqu YMMWORD PTR [rbp+632], ymm3
-	vmovdqu YMMWORD PTR [rbp+1640], ymm0
+	vmovdqu YMMWORD PTR [r15+128], ymm4
+	vmovdqu YMMWORD PTR [r15+1136], ymm2
+	vmovdqu YMMWORD PTR [r15+632], ymm3
+	vmovdqu YMMWORD PTR [r15+1640], ymm0
 	mov rax, QWORD PTR [rbx+640]
-	mov QWORD PTR [rbp+160], rax
+	mov QWORD PTR [r15+160], rax
 	mov rax, QWORD PTR [rbx+648]
-	mov QWORD PTR [rbp+664], rax
+	mov QWORD PTR [r15+664], rax
 	mov rax, QWORD PTR [rbx+656]
-	mov QWORD PTR [rbp+1168], rax
+	mov QWORD PTR [r15+1168], rax
 	mov rax, QWORD PTR [rbx+664]
-	mov QWORD PTR [rbp+1672], rax
+	mov QWORD PTR [r15+1672], rax
 	ret
 	.p2align 6

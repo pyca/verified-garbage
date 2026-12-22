@@ -184,7 +184,7 @@ theorem keepCnt_ok {s₀ : State} {K b t : Nat} (hK : K < 4) {s : State} (h : LA
 omit hp in
 /-- The registers `Env` fixes, and `r14`. -/
 theorem env_regs {s₀ s : State} (e₀ : EnvW w16 σ s₀) (e : EnvW w16 σ s) (h14 : s.gpr .r14 = s₀.gpr .r14) :
-    ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s.gpr r = s₀.gpr r := by
+    ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s.gpr r = s₀.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
@@ -192,7 +192,7 @@ theorem env_regs {s₀ s : State} (e₀ : EnvW w16 σ s₀) (e : EnvW w16 σ s) 
   · rw [e.r12, e₀.r12]
   · rw [e.r13, e₀.r13]
   · rw [e.rsp, e₀.rsp]
-  · rw [e.r15, e₀.r15]
+  · rw [e.rbp, e₀.rbp]
   · exact h14
 
 /-! ## The first runs -/
@@ -212,7 +212,7 @@ theorem run1End_ok {K : Nat} (hK : K < 4) {s s₂ : State} (h : P1W w16 σ K s) 
   refine WP.mono_syms (keepCnt_ok hp hK h₂) fun s₃ ⟨hm, k⟩ sy => ?_
   have hf₃ : Frame [cntR σ] s₂.mem s₃.mem := by rw [hm]; exact cnt_write hK _
   have g₂ := env_regs h.sq.env h₂.lb.env h₂.lb.r14
-  have g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
+  have g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
   have hL : ∀ k t, (Lt σ k t).length ≤ 256 := fun k t => Lt_le σ k t
   refine ⟨(h.sq.apart (by decide) h₂.lb.fr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_poly hp hK)
       (fun r hr => by
@@ -354,7 +354,7 @@ theorem run2End_ok {K : Nat} (hK : K < 4) {s s₂ : State} (h : P2W w16 σ K s) 
   refine WP.mono_syms (keepCnt_ok hp hK h₂) fun s₃ ⟨hm, k⟩ sy => ?_
   have hf₃ : Frame [cntR σ] s₂.mem s₃.mem := by rw [hm]; exact cnt_write hK _
   have g₂ := env_regs h.sq.env h₂.lb.env h₂.lb.r14
-  have g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
+  have g₃ : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s₃.gpr r = s₂.gpr r := fun r _ => k.gpr (by simp)
   have hL : ∀ k t, (Lt σ k t).length ≤ 256 := fun k t => Lt_le σ k t
   refine ⟨(h.sq.apart (by decide) h₂.lb.fr (fun r hr => by rw [List.mem_singleton.mp hr]; exact low_poly hp hK)
       (fun r hr => by

@@ -427,7 +427,7 @@ theorem zmask_byte (X : BitVec 512) {l : Nat} (hl : l < 4) :
 
 /-- The state after `zputL l` from `s`, with the candidates of `X`. -/
 structure ZPL (X : BitVec 512) (l : Nat) (s s' : State) : Prop where
-  mem : s'.mem = s.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) (zcompW X l)
+  mem : s'.mem = s.mem.writeW (s.gpr .r15 + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) (zcompW X l)
   rdi : (s'.gpr .rdi).toNat = (s.gpr .rdi).toNat + zcntL X l
   z0 : ∀ i < 4, s'.zlane .xmm0 i = s.zlane .xmm0 i
   zc : ZC s'
@@ -446,13 +446,13 @@ theorem ztail_ok {s s₁ : State} {X : BitVec 512} {l : Nat}
     (hdx : (s₁.gpr .rdx).toNat = 2 * zmaskL X l) (hg : ∀ r, r ≠ .rdx → s₁.gpr r = s.gpr r) (hm : s₁.mem = s.mem)
     (hrd : s₁.rd = s.rd) (hwr : s₁.wr = s.wr) (hsy : s₁.syms = s.syms)
     (ht : s.gpr .r11 = s.syms tblName) (hdi : (s.gpr .rdi).toNat < 2 ^ 32)
-    (hout : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) 16) :
+    (hout : InRegions s.wr (s.gpr .r15 + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) 16) :
     WP isa (.block [.vmovdquStore .l128 aJ16 .xmm1, .aluTbl .add .rdi (numE .rdx) tblName tblWords]) s₁ (ZPL X l s) := by
   have hm0 : zmaskL X l < 256 := zmaskL_lt X l
   have c0 := zcntL_le X l
-  have bp : s₁.gpr .rbp = s.gpr .rbp := hg _ (by decide)
+  have bp : s₁.gpr .r15 = s.gpr .r15 := hg _ (by decide)
   have di : s₁.gpr .rdi = s.gpr .rdi := hg _ (by decide)
-  refine wp_vst128Z (a := s.gpr .rbp + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) (by rw [ea_aJ16, bp, di])
+  refine wp_vst128Z (a := s.gpr .r15 + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) (by rw [ea_aJ16, bp, di])
     (by rw [hwr]; exact hout) fun s6 g6 l6 m6 r6 w6 y6 => ?_
   have t6 : s6.gpr .r11 = s6.syms tblName := by rw [g6, y6, hg _ (by decide), hsy]; exact ht
   refine wp_addTblZ (o := 524 + zmaskL X l) t6 (ea_numE (by rw [g6]; exact hdx) hm0 t6)
@@ -472,7 +472,7 @@ theorem zputL_ok {s : State} (hc : ZC s) {X : BitVec 512} {l : Nat} (hl : l < 4)
     (h0 : ∀ i < 4, s.zlane .xmm0 i = zcandW X i)
     (hrax : (s.gpr .rax).toNat = zmaskL X 0 + 256 * zmaskL X 1 + 65536 * zmaskL X 2 + 16777216 * zmaskL X 3)
     (ht : s.gpr .r11 = s.syms tblName) (hdi : (s.gpr .rdi).toNat < 2 ^ 32)
-    (hout : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) 16) :
+    (hout : InRegions s.wr (s.gpr .r15 + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) 16) :
     WP isa (.block (zputL l)) s (ZPL X l s) := by
   have hm0 : zmaskL X l < 256 := zmaskL_lt X l
   have hE32 : zmaskL X 0 + 256 * zmaskL X 1 + 65536 * zmaskL X 2 + 16777216 * zmaskL X 3 < 2 ^ 32 := by

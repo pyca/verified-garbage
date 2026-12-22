@@ -51,25 +51,25 @@ theorem WP.all {c : Prog isa} {s : State} {α : Sort _} {Pre : α → Prop} {Q :
 /-! ## A try -/
 
 theorem traceTry (r : Reg) {h : VG.Taint.Hint X86_64.Taint.T}
-    (c : (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi]) (.block (snTry r w16)) h).isSome = true) :
-    RelCT isa (fun s₁ s₂ => s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧
+    (c : (taint.check (X86_64.Taint.ofRegs [.r15, .rdi]) (.block (snTry r w16)) h).isSome = true) :
+    RelCT isa (fun s₁ s₂ => s₁.gpr .r15 = s₂.gpr .r15 ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧
       (s₁.gpr r).setWidth 32 = (s₂.gpr r).setWidth 32) (.block (snTry r w16)) fun _ _ => True :=
-  taintRel [.rbp, .rdi] (fun x y h r hr => by
+  taintRel [.r15, .rdi] (fun x y h r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     exacts [h.1, h.2.1]) c
 
 /-- The taint analysis of the two tries, of either width. -/
 theorem try_taint : ∃ h₈ h₉ : VG.Taint.Hint X86_64.Taint.T,
-    (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi]) (.block (snTry .r8 w16)) h₈).isSome = true ∧
-      (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi]) (.block (snTry .r9 w16)) h₉).isSome = true := by
+    (taint.check (X86_64.Taint.ofRegs [.r15, .rdi]) (.block (snTry .r8 w16)) h₈).isSome = true ∧
+      (taint.check (X86_64.Taint.ofRegs [.r15, .rdi]) (.block (snTry .r9 w16)) h₉).isSome = true := by
   cases w16
   · exact ⟨_, _, by taint_decide, by taint_decide⟩
   · exact ⟨_, _, by taint_decide, by taint_decide⟩
 
 /-- The hypotheses of `snTry_ok`. -/
 structure TryPre (s : State) (aP : Addr) (L : List Zq) : Prop where
-  rbp : s.gpr .rbp = aP
+  r15 : s.gpr .r15 = aP
   rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
   len : L.length < 256
   wr : WrA w16 s.wr aP
@@ -90,14 +90,14 @@ theorem snTry_all (r : Reg) (s : State) (hne : ∃ aP L, TryPre w16 s aP L) :
     (Q := fun p s' => s'.gpr .rdi = BitVec.ofNat 64 (tryL p.2 ((s.gpr r).setWidth 32).toNat).length ∧
       Stored w16 s'.mem p.1 (tryL p.2 ((s.gpr r).setWidth 32).toNat) ∧ Frame [cRegion w16 p.1] s.mem s'.mem ∧
         Keep [.rdi, r] s s')
-    (fun p h => snTry_ok w16 r s h.rbp h.rdi h.len h.wr h.st) (by obtain ⟨aP, L, h⟩ := hne; exact ⟨(aP, L), h⟩)
+    (fun p h => snTry_ok w16 r s h.r15 h.rdi h.len h.wr h.st) (by obtain ⟨aP, L, h⟩ := hne; exact ⟨(aP, L), h⟩)
   exact WP.mono this fun s' h aP L hp => h (aP, L) hp
 
 /-! ## The middle of an iteration -/
 
 /-- The hypotheses of `snMid_ok`. -/
 structure MPre (s : State) (aP : Addr) (L : List Zq) : Prop where
-  rbp : s.gpr .rbp = aP
+  r15 : s.gpr .r15 = aP
   rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
   len : L.length ≤ 256
   wr : WrA w16 s.wr aP
@@ -111,7 +111,7 @@ def R1 (s₁ s₂ : State) : Prop :=
 
 /-- After the first try. -/
 structure P3 (s : State) (aP : Addr) (L : List Zq) : Prop where
-  rbp : s.gpr .rbp = aP
+  r15 : s.gpr .r15 = aP
   rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
   len : L.length ≤ 256
   wr : WrA w16 s.wr aP
@@ -137,19 +137,19 @@ theorem tailTry_ct : RelCT isa (R4 w16) (.ite .b (.block (snTry .r8 w16)) (.bloc
           Keep [.rdi, .r8] x x')
       (RelCT.mono (traceTry w16 .r8 c8) (fun x y h => by
         obtain ⟨⟨aP, L, p1, p2, e8, _, _, _⟩, _⟩ := h
-        exact ⟨by rw [p1.rbp, p2.rbp], by rw [p1.rdi, p2.rdi], by rw [e8]⟩) fun _ _ h => h) ?_ ?_
+        exact ⟨by rw [p1.r15, p2.r15], by rw [p1.rdi, p2.rdi], by rw [e8]⟩) fun _ _ h => h) ?_ ?_
     · intro x y ⟨⟨aP, L, p1, p2, _, _, c1, _⟩, hb⟩
       have hl : L.length < 256 := by
         have : x.cf = some true := hb
         rw [c1] at this; simpa using this
-      exact ⟨snTry_all w16 .r8 x ⟨aP, L, p1.rbp, p1.rdi, hl, p1.wr, p1.st⟩,
-        snTry_all w16 .r8 y ⟨aP, L, p2.rbp, p2.rdi, hl, p2.wr, p2.st⟩⟩
+      exact ⟨snTry_all w16 .r8 x ⟨aP, L, p1.r15, p1.rdi, hl, p1.wr, p1.st⟩,
+        snTry_all w16 .r8 y ⟨aP, L, p2.r15, p2.rdi, hl, p2.wr, p2.st⟩⟩
     · intro x y x' y' ⟨⟨aP, L, p1, p2, _, ecx, c1, _⟩, hb⟩ f1 f2
       have hl : L.length < 256 := by
         have : x.cf = some true := hb
         rw [c1] at this; simpa using this
-      rw [(f1 aP L ⟨p1.rbp, p1.rdi, hl, p1.wr, p1.st⟩).2.2.2.gpr (by decide),
-        (f2 aP L ⟨p2.rbp, p2.rdi, hl, p2.wr, p2.st⟩).2.2.2.gpr (by decide), ecx]
+      rw [(f1 aP L ⟨p1.r15, p1.rdi, hl, p1.wr, p1.st⟩).2.2.2.gpr (by decide),
+        (f2 aP L ⟨p2.r15, p2.rdi, hl, p2.wr, p2.st⟩).2.2.2.gpr (by decide), ecx]
   · refine RelCT.postDep (F := fun (x x' : State) => x' = x) (taintRel [] (fun _ _ _ _ h => absurd h List.not_mem_nil)
       (by taint_decide)) (fun x y _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) ?_
     intro x y x' y' ⟨⟨_, _, _, _, _, ecx, _, _⟩, _⟩ f1 f2
@@ -162,7 +162,7 @@ theorem cmp256_ct : RelCT isa (R3 w16) (.block [.alu .cmp .rdi (.imm 256)]) (R4 
     (fun x y _ => ⟨cmpRdi_ok x, cmpRdi_ok y⟩) fun x y x' y' ⟨aP, L, p1, p2, e8, ecx⟩ f1 f2 => by
       have ep : ∀ {s s' : State}, P3 w16 s aP L → (s'.cf = some (decide ((s.gpr .rdi).toNat < 256)) ∧ s'.mem = s.mem ∧
           s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr) → P3 w16 s' aP L ∧ s'.cf = some (decide (L.length < 256)) :=
-        fun {s s'} p ⟨c, m, g, _, w⟩ => ⟨⟨by rw [g, p.rbp], by rw [g, p.rdi], p.len, by rw [w]; exact p.wr,
+        fun {s s'} p ⟨c, m, g, _, w⟩ => ⟨⟨by rw [g, p.r15], by rw [g, p.rdi], p.len, by rw [w]; exact p.wr,
           by rw [m]; exact p.st⟩, by rw [c, p.rdi, ofNat64_toNat' p.len]⟩
       obtain ⟨q1, c1⟩ := ep p1 f1
       obtain ⟨q2, c2⟩ := ep p2 f2
@@ -181,23 +181,23 @@ theorem mid_ct : RelCT isa (R1 w16)
           Keep [.rdi, .r9] x x')
       (RelCT.mono (traceTry w16 .r9 c9) (fun x y h => by
         obtain ⟨⟨aP, L, p1, p2, e9, _, _⟩, _⟩ := h
-        exact ⟨by rw [p1.rbp, p2.rbp], by rw [p1.rdi, p2.rdi], by rw [e9]⟩) fun _ _ h => h) ?_ ?_
+        exact ⟨by rw [p1.r15, p2.r15], by rw [p1.rdi, p2.rdi], by rw [e9]⟩) fun _ _ h => h) ?_ ?_
     · intro x y ⟨⟨aP, L, p1, p2, _⟩, hb⟩
       have hl : L.length < 256 := by
         have : x.cf = some true := hb
         rw [p1.cf, p1.rdi, ofNat64_toNat' p1.len] at this; simpa using this
-      exact ⟨snTry_all w16 .r9 x ⟨aP, L, p1.rbp, p1.rdi, hl, p1.wr, p1.st⟩,
-        snTry_all w16 .r9 y ⟨aP, L, p2.rbp, p2.rdi, hl, p2.wr, p2.st⟩⟩
+      exact ⟨snTry_all w16 .r9 x ⟨aP, L, p1.r15, p1.rdi, hl, p1.wr, p1.st⟩,
+        snTry_all w16 .r9 y ⟨aP, L, p2.r15, p2.rdi, hl, p2.wr, p2.st⟩⟩
     · intro x y x' y' ⟨⟨aP, L, p1, p2, e9, e8, ecx⟩, hb⟩ f1 f2
       have hl : L.length < 256 := by
         have : x.cf = some true := hb
         rw [p1.cf, p1.rdi, ofNat64_toNat' p1.len] at this; simpa using this
-      obtain ⟨d1, s1, _, k1⟩ := f1 aP L ⟨p1.rbp, p1.rdi, hl, p1.wr, p1.st⟩
-      obtain ⟨d2, s2, _, k2⟩ := f2 aP L ⟨p2.rbp, p2.rdi, hl, p2.wr, p2.st⟩
+      obtain ⟨d1, s1, _, k1⟩ := f1 aP L ⟨p1.r15, p1.rdi, hl, p1.wr, p1.st⟩
+      obtain ⟨d2, s2, _, k2⟩ := f2 aP L ⟨p2.r15, p2.rdi, hl, p2.wr, p2.st⟩
       rw [e9] at d1 s1
       have hl' := tryL_len L ((y.gpr .r9).setWidth 32).toNat
-      exact ⟨aP, _, ⟨by rw [k1.gpr (by decide), p1.rbp], d1, by omega_using [hl, hl'], by rw [k1.2.2]; exact p1.wr, s1⟩,
-        ⟨by rw [k2.gpr (by decide), p2.rbp], d2, by omega_using [hl, hl'], by rw [k2.2.2]; exact p2.wr, s2⟩,
+      exact ⟨aP, _, ⟨by rw [k1.gpr (by decide), p1.r15], d1, by omega_using [hl, hl'], by rw [k1.2.2]; exact p1.wr, s1⟩,
+        ⟨by rw [k2.gpr (by decide), p2.r15], d2, by omega_using [hl, hl'], by rw [k2.2.2]; exact p2.wr, s2⟩,
         by rw [k1.gpr (by decide), k2.gpr (by decide), e8], by rw [k1.gpr (by decide), k2.gpr (by decide), ecx]⟩
   · refine RelCT.postDep (F := fun (x x' : State) => x' = x) (taintRel [] (fun _ _ _ _ h => absurd h List.not_mem_nil)
       (by taint_decide)) (fun x y _ => ⟨WP.block_nil rfl, WP.block_nil rfl⟩) ?_
@@ -208,7 +208,7 @@ theorem mid_ct : RelCT isa (R1 w16)
 
 /-- The hypotheses of `snBody_ok`. -/
 structure BPre (s : State) (aP : Addr) (L : List Zq) : Prop where
-  rbp : s.gpr .rbp = aP
+  r15 : s.gpr .r15 = aP
   rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
   len : L.length ≤ 256
   wr : WrA w16 s.wr aP
@@ -237,7 +237,7 @@ theorem load_ct : RelCT isa (BRel w16) (.block snLoad) (R1 w16) := by
   rw [add_ofNat_zero, add_ofNat_zero] at e0
   have mp : ∀ {s s' : State}, BPre w16 s aP L → s'.cf = some (decide ((s.gpr .rdi).toNat < 256)) →
       s'.mem = s.mem → s'.gpr .rdi = s.gpr .rdi → Keep [.rax, .rdx, .r8, .r9, .rdi] s s' → MPre w16 s' aP L :=
-    fun {s s'} p c m d kk => ⟨by rw [kk.gpr (by decide), p.rbp], by rw [d, p.rdi], p.len, by rw [kk.2.2]; exact p.wr,
+    fun {s s'} p c m d kk => ⟨by rw [kk.gpr (by decide), p.r15], by rw [d, p.rdi], p.len, by rw [kk.2.2]; exact p.wr,
       by rw [m]; exact p.st, by rw [c, d]⟩
   exact ⟨aP, L, mp p1 hc hm hdi k, mp p2 hc' hm' hdi' k', by rw [h9, h9', e0, eb 1 (by decide)],
     by rw [h8, h8', eb 1 (by decide), eb 2 (by decide)], by rw [k.gpr (by decide), k'.gpr (by decide), ecx]⟩
@@ -278,7 +278,7 @@ def LI (w16 : Bool) (N n : Nat) (s₁ s₂ : State) : Prop :=
 
 theorem bpre {σ : State} (hp : (sampleKW w16).pre σ) {N t : Nat} (hN : N ≤ 280) (ht : t < N) {s : State}
     (h : LAt w16 σ N t s) : BPre w16 s (aP σ) (Lt σ t) :=
-  ⟨h.env.rbp, h.rdi, sampleAfter_length_le (a := []) (by simp) _ t, WrA.of_mem (by rw [h.env.wr, hp.2.1]; simp), h.stored,
+  ⟨h.env.r15, h.rdi, sampleAfter_length_le (a := []) (by simp) _ t, WrA.of_mem (by rw [h.env.wr, hp.2.1]; simp), h.stored,
     by simpa using lat_regions hp hN h (k := 0) (by omega_using [ht]), lat_regions hp hN h (by omega_using [ht]),
     lat_regions hp hN h (by omega_using [ht])⟩
 

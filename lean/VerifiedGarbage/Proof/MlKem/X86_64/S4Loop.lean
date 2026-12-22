@@ -79,12 +79,12 @@ structure LVW (w16 : Bool) (σ s₀ : State) (K b t : Nat) (s : State) : Prop wh
   vc : w16 = true → (Lt σ K (b + t)).length < 241 → VC s
 
 theorem setup_eq (K : Nat) (w16 : Bool) (n : Nat) : setup K w16 n = [.mov .rsi (.reg .rbx),
-    .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * K))), .alu32 .xor .rdi (.reg .rdi), .mov .rbp (.reg .r13),
-    .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * K))), .mov32 .r10 (.imm (BitVec.ofNat 32 n))] := rfl
+    .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * K))), .alu32 .xor .rdi (.reg .rdi), .mov .r15 (.reg .r13),
+    .alu .add .r15 (.imm (BitVec.ofNat 32 (pBytes w16 * K))), .mov32 .r10 (.imm (BitVec.ofNat 32 n))] := rfl
 
 theorem contSetup_eq (K : Nat) (w16 : Bool) (n : Nat) : contSetup K w16 n = [.mov .rsi (.reg .rbx),
     .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * K))), .mov .rdi (.mem (at_ .rbx (oCnt + 8 * K))),
-    .mov .rbp (.reg .r13), .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * K))),
+    .mov .r15 (.reg .r13), .alu .add .r15 (.imm (BitVec.ofNat 32 (pBytes w16 * K))),
     .mov32 .r10 (.imm (BitVec.ofNat 32 n))] := rfl
 
 theorem zext_ofNat {n : Nat} (hn : n < 2 ^ 32) : (BitVec.ofNat 32 n).setWidth 64 = BitVec.ofNat 64 n := by
@@ -135,8 +135,8 @@ theorem cst_ok {s₀ : State} {K b t : Nat} {s : State} (l₁ : LAtW w16 σ s₀
 theorem setupN_ok {K : Nat} (hK : K < 4) {n : Nat} (hn : n < 2 ^ 32) {s : State} (h : LBW w16 σ s K 0 s) :
     WP isa (.block (setup K w16 n)) s fun s' => LAtW w16 σ s K 0 0 s' ∧ s'.gpr .r10 = BitVec.ofNat 64 n := by
   rw [setup_eq]
-  refine WP.mono_syms (WP.keep [.rsi, .rdi, .rbp, .r10] (Q := fun s' => s'.mem = s.mem ∧
-      s'.gpr .rsi = at' σ (oBuf + 504 * K) ∧ s'.gpr .rdi = 0 ∧ s'.gpr .rbp = poly4W w16 (aP σ) K ∧
+  refine WP.mono_syms (WP.keep [.rsi, .rdi, .r15, .r10] (Q := fun s' => s'.mem = s.mem ∧
+      s'.gpr .rsi = at' σ (oBuf + 504 * K) ∧ s'.gpr .rdi = 0 ∧ s'.gpr .r15 = poly4W w16 (aP σ) K ∧
       s'.gpr .r10 = BitVec.ofNat 64 n)
     (by xrun [h.env.rbx, h.env.r13, sx_ofNat (show oBuf + 504 * K < 2 ^ 31 by simp only [oBuf]; omega_arith),
       sx_ofNat (show pBytes w16 * K < 2 ^ 31 by wd_omega), zext_ofNat hn]) rfl)
@@ -159,9 +159,9 @@ theorem contSetupN_ok {K : Nat} (hK : K < 4) {n : Nat} (hn : n < 2 ^ 32) {s : St
   obtain hin : InRegions (s.rd ++ s.wr) (scr σ + BitVec.ofNat 64 (oCnt + 8 * K)) 8 :=
     in_scr' hp h.env.rd h.env.wr (by simp only [oCnt]; omega_arith)
   rw [contSetup_eq]
-  exact WP.mono_syms (WP.keep [.rsi, .rdi, .rbp, .r10] (Q := fun s' => s'.mem = s.mem ∧
+  exact WP.mono_syms (WP.keep [.rsi, .rdi, .r15, .r10] (Q := fun s' => s'.mem = s.mem ∧
       s'.gpr .rsi = at' σ (oBuf + 504 * K) ∧ s'.gpr .rdi = BitVec.ofNat 64 (Lt σ K 168).length ∧
-      s'.gpr .rbp = poly4W w16 (aP σ) K ∧ s'.gpr .r10 = BitVec.ofNat 64 n)
+      s'.gpr .r15 = poly4W w16 (aP σ) K ∧ s'.gpr .r10 = BitVec.ofNat 64 n)
     (by
       xrun [h.env.rbx, h.env.r13, sx_ofNat (show oBuf + 504 * K < 2 ^ 31 by simp only [oBuf]; omega_arith),
         sx_ofNat (show pBytes w16 * K < 2 ^ 31 by wd_omega), hin, hj, zext_ofNat hn]) rfl)
@@ -299,7 +299,7 @@ theorem vec2a_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) {s�
   obtain ⟨hax, h0, -, -, -, wr₁, sy₁, g₁⟩ := id hf
   obtain hdi : (s₁.gpr .rdi).toNat = (Lt σ K (b + t)).length := by
     rw [g₁ _ (by decide), h.rdi, ofNat64_toNat (by omega_arith)]
-  obtain hbp : s₁.gpr .rbp = poly4W true (aP σ) K := by rw [g₁ _ (by decide), h.rbp]
+  obtain hbp : s₁.gpr .r15 = poly4W true (aP σ) K := by rw [g₁ _ (by decide), h.r15]
   exact WP.mono (vputA_ok h0 hax (by rw [g₁ _ (by decide), sy₁]; exact h.lb.tab) (by rw [hdi]; omega_arith)
     (by rw [hbp, hdi]; exact out_reg hp rfl hK h wr₁ (by omega_arith)))
     fun s₂ hv => ⟨⟨s, s₁, h, hl, hf, hv⟩, hv.gpr _ (by decide) (by decide) (by decide)⟩
@@ -326,7 +326,7 @@ theorem vec2b_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) (ht
     rw [acc_mask hc1, List.length_map]
   obtain hdi : (s₁.gpr .rdi).toNat = (Lt σ K (b + t)).length := by
     rw [g₁ _ (by decide), h.rdi, ofNat64_toNat (by omega_arith)]
-  obtain hbp : s₁.gpr .rbp = poly4W true (aP σ) K := by rw [g₁ _ (by decide), h.rbp]
+  obtain hbp : s₁.gpr .r15 = poly4W true (aP σ) K := by rw [g₁ _ (by decide), h.r15]
   refine WP.mono (vputB_gen (n := 24) (by decide) (by decide) (by decide) (bsum_lt _ 8) hv
     (by rw [g₁ _ (by decide), sy₁]; exact h.lb.tab) (by rw [hdi]; omega_arith)
     (by rw [hbp, hdi, e0]; exact out_reg hp rfl hK h wr₁ (by omega_arith)))
@@ -351,7 +351,7 @@ theorem vec2b_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) (ht
   obtain gk : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rdi → r ≠ .rsi → s₂.gpr r = s.gpr r := fun r h1 h2 h3 h4 => by
     rw [g₂ r h1 h2 h3 h4, g₁ r h1]
   refine ⟨⟨h.lb.poly hp hK hf (rd₂.trans rd₁) (wr₂.trans wr₁) (fun r hr => gk r ?_ ?_ ?_ ?_) (sy₂.trans sy₁), ?_, ?_,
-    by rw [gk _ (by decide) (by decide) (by decide) (by decide), h.rbp], by rw [hL8, hm₂]; exact st1⟩, c₁.of l₂,
+    by rw [gk _ (by decide) (by decide) (by decide) (by decide), h.r15], by rw [hL8, hm₂]; exact st1⟩, c₁.of l₂,
     by rw [gk _ (by decide) (by decide) (by decide) (by decide), hv.gpr _ (by decide) (by decide) (by decide),
       g₁ _ (by decide)]⟩
   all_goals try (simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -410,7 +410,7 @@ theorem skip_ok {s₀ : State} {K b t : Nat} {s : State} (h : LAtW w16 σ s₀ K
     (by xrun [show BitVec.signExtend 64 (24 : BitVec 32) = BitVec.ofNat 64 24 by decide]) (by decide))
     fun s' ⟨⟨hm, hsi⟩, k⟩ sy => ?_
   exact ⟨⟨h.lb.keep hm k sy, by rw [hsi, h.rsi, Offset.add_add, show 3 * (t + 8) = 3 * t + 24 by omega_arith],
-    by rw [k.gpr (by decide), e]; exact h.rdi, by rw [k.gpr (by decide)]; exact h.rbp,
+    by rw [k.gpr (by decide), e]; exact h.rdi, by rw [k.gpr (by decide)]; exact h.r15,
     by rw [hm, e]; exact h.stored⟩, k.gpr (by decide)⟩
 
 /-- Eight iterations with `snBody` while there are fewer than 256 coefficients. -/
@@ -584,7 +584,7 @@ theorem zlane_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) {s 
   obtain hL := Lz_len σ K b t l
   obtain hA := acc4_length (xofByte (B σ K)) (3 * (b + t) + 12 * l)
   obtain hdi : (s'.gpr .rdi).toNat = (Lz σ K b t l).length := by rw [hz.rdi, ofNat64_toNat (by omega_arith)]
-  obtain hbp : s'.gpr .rbp = poly4W true (aP σ) K := by rw [hz.gpr _ (by decide) (by decide) (by decide), h.rbp]
+  obtain hbp : s'.gpr .r15 = poly4W true (aP σ) K := by rw [hz.gpr _ (by decide) (by decide) (by decide), h.r15]
   refine WP.mono (zputL_ok hz.zc hl hz.z0 hz.rax
     (by rw [hz.gpr _ (by decide) (by decide) (by decide), hz.syms]; exact h.lb.tab) (by rw [hdi]; omega_arith)
     (by rw [hbp, hdi]; exact out_reg hp rfl hK h hz.wr (by omega_arith))) fun s'' hv => ?_
@@ -687,7 +687,7 @@ theorem zfinish_ok (hw : w16 = true) {s₀ : State} {K b t : Nat} (hK : K < 4) {
     rw [g6 r h4, z5.gpr r h1 h2 h3]
   obtain e4 := Lz_four (σ := σ) hl
   refine ⟨⟨h.lb.poly hp hK (by rw [m6]; exact z5.fr) (rd6.trans z5.rd) (wr6.trans z5.wr) (fun r hr => gk r ?_ ?_ ?_ ?_)
-      (sy6.trans z5.syms), ?_, ?_, by rw [gk _ (by decide) (by decide) (by decide) (by decide), h.rbp],
+      (sy6.trans z5.syms), ?_, ?_, by rw [gk _ (by decide) (by decide) (by decide) (by decide), h.r15],
       by rw [e4, m6]; exact z5.stored⟩, z5.zc.same fun r _ i _ => zl6 r i, g6 _ (by decide)⟩
   all_goals try (simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)

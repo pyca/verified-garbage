@@ -557,9 +557,9 @@ structure SqO (w16 : Bool) (σ : State) (P : Spec.Sha3.State) (i : Nat) (t t' : 
 /-- A squeeze with `P`, which `pl` loads, in the fourth state. -/
 theorem squeeze1_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {i : Nat} (hi : i < 3) {P : Spec.Sha3.State}
     {pl : List Instr} {t : State} (hl : Load4 w16 σ P i pl t) (h8 : t.gpr .r8 = poA σ i)
-    (hbp : t.gpr .rbp = at' σ (oBuf + 168 * i)) :
+    (hbp : t.gpr .r15 = at' σ (oBuf + 168 * i)) :
     WP isa (.seq (.block pl) (.seq (squeeze fast) (.block pext))) t fun t' => SqO w16 σ P i t t' ∧
-      t'.gpr .rbp = t.gpr .rbp ∧ t'.gpr .r10 = t.gpr .r10 := by
+      t'.gpr .r15 = t.gpr .r15 ∧ t'.gpr .r10 = t.gpr .r10 := by
   refine WP.seq (WP.mono hl fun t₁ ⟨q₁, f₁, rd₁, wr₁, g₁⟩ => ?_)
   refine WP.seq (WP.mono (sqY_ok (fast := fast) hp (by omega_arith) q₁ (by rw [g₁ _ (by decide), hbp])) fun t₂ ⟨⟨q₂, f₂⟩, bp₂, r10₂, r8₂, r9₂⟩ => ?_)
   refine WP.mono (pext_ok hp q₂ (by omega_arith) (o := oPO + 128 * i) (by simp only [oPO]; omega_arith) (by simp only [oPO]; omega_arith)
@@ -591,8 +591,8 @@ theorem r9_next {v : BitVec 64} {N₀ i : Nat} (h : v = BitVec.ofNat 64 (0x1f00 
     congrArg (BitVec.ofNat 64) (show 0x1f00 + N₀ + i + 1 = 0x1f00 + N₀ + (i + 1) by omega_arith)]
 
 theorem squeezeP_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {N₀ i : Nat} (hi : i < 3) (hN : N₀ + i < 256) {t : State}
-    (h : PI w16 σ N₀ i t) (hbp : t.gpr .rbp = at' σ (oBuf + 168 * i)) :
-    WP isa (squeezeP fast) t fun t' => PI w16 σ N₀ (i + 1) t' ∧ t'.gpr .rbp = t.gpr .rbp ∧ t'.gpr .r10 = t.gpr .r10 := by
+    (h : PI w16 σ N₀ i t) (hbp : t.gpr .r15 = at' σ (oBuf + 168 * i)) :
+    WP isa (squeezeP fast) t fun t' => PI w16 σ N₀ (i + 1) t' ∧ t'.gpr .r15 = t.gpr .r15 ∧ t'.gpr .r10 = t.gpr .r10 := by
   have hl := pload_ok hp h.sq (by omega_arith) (os := oPS) (by decide) (by decide) (N := N₀ + i) hN (by rw [h.r9, Nat.add_assoc])
   rw [h.hr.sig] at hl
   refine WP.mono (squeeze1_ok (fast := fast) hp hi hl h.r8 hbp) fun t' ⟨o, g⟩ => ⟨⟨o.sq, h.hr.frame o.fr fun r hr => ?_, o.r8,
@@ -630,8 +630,8 @@ theorem HR.gB {σ : State} {m : Mem} (h : HR σ m) : bytesAt m (at' σ oPS) 64 =
     exact h _ (by omega_arith)
 
 theorem squeezeG_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {N₀ : Nat} {t : State} (h : PI w16 σ N₀ 0 t)
-    (hbp : t.gpr .rbp = at' σ oBuf) :
-    WP isa (squeezeG fast) t fun t' => PG w16 σ N₀ 1 t' ∧ t'.gpr .rbp = t.gpr .rbp ∧ t'.gpr .r10 = t.gpr .r10 := by
+    (hbp : t.gpr .r15 = at' σ oBuf) :
+    WP isa (squeezeG fast) t fun t' => PG w16 σ N₀ 1 t' ∧ t'.gpr .r15 = t.gpr .r15 ∧ t'.gpr .r10 = t.gpr .r10 := by
   have hl := gload_ok hp h.sq (by decide)
   rw [h.hr.gB] at hl
   refine WP.mono (squeeze1_ok (fast := fast) hp (by decide) hl h.r8 hbp) fun t' ⟨o, g⟩ => ⟨⟨o.sq, o.r8,
@@ -640,8 +640,8 @@ theorem squeezeG_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {N₀ : Nat} {
   exact ⟨e.1, by rw [at', ← Offset.add_add]; exact e.2⟩
 
 theorem squeezeP2_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {N₀ i : Nat} (h1 : 1 ≤ i) (hi : i < 3) (hN : N₀ + i < 256)
-    {t : State} (h : PG w16 σ N₀ i t) (hbp : t.gpr .rbp = at' σ (oBuf + 168 * i)) :
-    WP isa (squeezeP fast (squeeze fast) (oPO + 32)) t fun t' => PG w16 σ N₀ (i + 1) t' ∧ t'.gpr .rbp = t.gpr .rbp ∧
+    {t : State} (h : PG w16 σ N₀ i t) (hbp : t.gpr .r15 = at' σ (oBuf + 168 * i)) :
+    WP isa (squeezeP fast (squeeze fast) (oPO + 32)) t fun t' => PG w16 σ N₀ (i + 1) t' ∧ t'.gpr .r15 = t.gpr .r15 ∧
       t'.gpr .r10 = t.gpr .r10 := by
   have hl := pload_ok hp h.sq (by omega_arith) (os := oPO + 32) (by decide) (by decide) (N := N₀ + i) hN (by rw [h.r9, Nat.add_assoc])
   rw [h.k.2] at hl
@@ -681,7 +681,7 @@ theorem startP_ok {σ : State} (hp : PreW true σ) {N₀ : Nat} (h9 : σ.gpr .r9
       (PI true σ N₀ 0) := by
   rw [show ∀ (a b c d : List Instr), a ++ b ++ c ++ d = (a ++ b ++ c) ++ d from fun _ _ _ _ => by
     simp only [List.append_assoc], WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbx, .rbp, .r12, .r13, .r14] (startF_ok hp) (by decide +kernel))
+  refine WP.mono (WP.keep [.rax, .rbx, .r15, .r12, .r13, .r14] (startF_ok hp) (by decide +kernel))
     fun s₁ ⟨⟨h₁, r₁⟩, k₁⟩ => wp_mov fun s₂ u₂ => wp_addi fun s₄ u₄ => wp_nil ?_
   have hm : s₄.mem = s₁.mem := u₄.mem.trans u₂.mem
   have k : Keep [.r8] s₁ s₄ := ⟨fun r hr => by

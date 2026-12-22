@@ -6,7 +6,7 @@
 
 vg_mlkem16_sample_prf_avx512:
 	mov QWORD PTR [rdx+4384], rbx
-	mov QWORD PTR [rdx+4392], rbp
+	mov QWORD PTR [rdx+4392], r15
 	mov QWORD PTR [rdx+4400], r12
 	mov QWORD PTR [rdx+4408], r13
 	mov QWORD PTR [rdx+4416], r14
@@ -196,8 +196,8 @@ vg_mlkem16_sample_prf_avx512:
 	mov BYTE PTR [rbx+671], al
 	mov r8, rbx
 	add r8, 7424
-	mov rbp, rbx
-	add rbp, 2368
+	mov r15, rbx
+	add r15, 2368
 	mov r10d, 3
 20:
 	mov rax, QWORD PTR [rbx+6920]
@@ -284,7 +284,7 @@ vg_mlkem16_sample_prf_avx512:
 	mov QWORD PTR [r8+120], rax
 	add r8, 128
 	add r9, 1
-	add rbp, 168
+	add r15, 168
 	sub r10, 1
 	jne 20b
 	call {vg_mlkem16_sample_tail_avx512}

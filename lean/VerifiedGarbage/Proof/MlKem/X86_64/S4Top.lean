@@ -48,7 +48,7 @@ theorem start_ok : WP isa (.block (pro ++ Impl.Sha3.X86_64.X4.rcTable .rbx (oRc 
 
 omit hp in
 theorem epi_eq : epi = [.mov32 .rax (.reg .r14), .mov .r14 (.mem (at_ .rbx 4416)), .mov .r13 (.mem (at_ .rbx 4408)),
-    .mov .r12 (.mem (at_ .rbx 4400)), .mov .rbp (.mem (at_ .rbx 4392)), .mov .rbx (.mem (at_ .rbx 4384))] := rfl
+    .mov .r12 (.mem (at_ .rbx 4400)), .mov .r15 (.mem (at_ .rbx 4392)), .mov .rbx (.mem (at_ .rbx 4384))] := rfl
 
 /-- The callee-saved registers restored. -/
 theorem epi_ok {s : State} (h : EnvW w16 σ s) :
@@ -56,10 +56,10 @@ theorem epi_ok {s : State} (h : EnvW w16 σ s) :
   have hin : ∀ i < 5, InRegions (s.rd ++ s.wr) (scr σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi =>
     in_scr' hp h.rd h.wr (by simp only [oSave]; omega_using [hi])
   rw [epi_eq]
-  refine WP.mono (WP.keep [.rax, .r14, .r13, .r12, .rbp, .rbx] (Q := fun s' => s'.mem = s.mem ∧
+  refine WP.mono (WP.keep [.rax, .r14, .r13, .r12, .r15, .rbx] (Q := fun s' => s'.mem = s.mem ∧
       (s'.gpr .rax).setWidth 32 = (s.gpr .r14).setWidth 32 ∧
       s'.gpr .r14 = s.mem.readW (at' σ (oSave + 8 * 4)) 64 ∧ s'.gpr .r13 = s.mem.readW (at' σ (oSave + 8 * 3)) 64 ∧
-      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .rbp = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
+      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .r15 = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
       s'.gpr .rbx = s.mem.readW (at' σ (oSave + 8 * 0)) 64)
     (by
       have h0 := hin 0 (by decide); have h1 := hin 1 (by decide); have h2 := hin 2 (by decide)
@@ -71,12 +71,12 @@ theorem epi_ok {s : State} (h : EnvW w16 σ s) :
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [hbx]; exact h.saved 0 (by decide)
-    · rw [hbp]; exact h.saved 1 (by decide)
+    · rw [k.gpr (by decide)]; exact h.rbp
     · rw [k.gpr (by decide)]; exact h.rsp
     · rw [h12]; exact h.saved 2 (by decide)
     · rw [h13]; exact h.saved 3 (by decide)
     · rw [h14]; exact h.saved 4 (by decide)
-    · rw [k.gpr (by decide)]; exact h.r15
+    · rw [hbp]; exact h.saved 1 (by decide)
   · rw [hm]
     exact h.frame.readW (Region.contains_self _ _) (by
       simpa using ⟨hp.ret_a, hp.ret_scr, Offset.base_disjoint_below (σ.gpr .rsp) (n := 24) (k := 8) (by omega_using [])⟩)

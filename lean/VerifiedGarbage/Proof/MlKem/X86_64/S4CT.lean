@@ -61,7 +61,7 @@ in the loops they are at the same iteration with the same coefficients
 sampled: each group of eight iterations takes the same branch (on `j < 241`,
 `vgrp_ct`); the vector code computes the same mask of the candidates in `eax`
 (`VIW.rax`), so it loads the same entry of the table, stores to the same
-address and counts the same (the taint analysis, from `rax`, `rbx`, `rbp`,
+address and counts the same (the taint analysis, from `rax`, `rbx`, `r15`,
 `rdi` and `rsi`), and `vg_mlkem_sample_ntt`'s loop runs as in that function
 (`body_ct`). The check of the counts gives both runs the same flags, so they
 both squeeze the two more blocks and run the 112 more iterations, or neither
@@ -157,7 +157,7 @@ theorem relInvX {X : State → State → Prop} {I I' : State → State → State
 theorem bpre {σ : State} (hp : (sample4KW w16).pre σ) {s₀ : State} {K b t : Nat} (hK : K < 4) (ht : t < 168) {s : State}
     (h : LAtW w16 σ s₀ K b t s) : BPre w16 s (poly4W w16 (aP σ) K) (Lt σ K (b + t)) := by
   have hp' := preW_of hp
-  refine ⟨h.rbp, h.rdi, sampleAfter_length_le (a := []) (by simp) _ (b + t), fun j hj => ?_, h.stored,
+  refine ⟨h.r15, h.rdi, sampleAfter_length_le (a := []) (by simp) _ (b + t), fun j hj => ?_, h.stored,
     by simpa using lat_regions hp' hK h (j := 0) (by bdd_omega), lat_regions hp' hK h (by bdd_omega),
     lat_regions hp' hK h (by bdd_omega)⟩
   rw [h.lb.env.wr, hp'.wr]
@@ -291,7 +291,7 @@ theorem scaG_ct {X : State → State → Prop} {K b t : Nat} {c : BitVec 64} (hK
 /-- The registers `vput` reads, after `vcand`, are the same in both runs. -/
 theorem viw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ s₀₂ : State} {K b t : Nat} (hK : K < 4)
     (ht : t + 8 ≤ 168) (hbt : b + t + 8 ≤ 280) {x y : State} (h₁ : VIW w16 σ₁ s₀₁ K b t x)
-    (h₂ : VIW w16 σ₂ s₀₂ K b t y) : ∀ r ∈ [Reg.rax, .rbp, .rdi, .rsi], x.gpr r = y.gpr r := by
+    (h₂ : VIW w16 σ₂ s₀₂ K b t y) : ∀ r ∈ [Reg.rax, .r15, .rdi, .rsi], x.gpr r = y.gpr r := by
   obtain ⟨u₁, l₁, -, a₁, -, -, -, -, -, -, g₁⟩ := h₁
   obtain ⟨u₂, l₂, -, a₂, -, -, -, -, -, -, g₂⟩ := h₂
   intro r hr
@@ -300,14 +300,14 @@ theorem viw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ 
   · apply BitVec.eq_of_toNat_eq
     rw [a₁, a₂, maskL_eq ht hbt l₁ (l := 0) (by decide), maskL_eq ht hbt l₁ (l := 1) (by decide),
       maskL_eq ht hbt l₂ (l := 0) (by decide), maskL_eq ht hbt l₂ (l := 1) (by decide), pub_B hq hK]
-  · rw [g₁ _ (by decide), g₂ _ (by decide), l₁.rbp, l₂.rbp, pub_aP hq]
+  · rw [g₁ _ (by decide), g₂ _ (by decide), l₁.r15, l₂.r15, pub_aP hq]
   · rw [g₁ _ (by decide), g₂ _ (by decide), l₁.rdi, l₂.rdi, pub_Lt hq hK]
   · rw [g₁ _ (by decide), g₂ _ (by decide), l₁.rsi, l₂.rsi, at', at', pub_scr hq]
 
 /-- The registers `vputB` reads, after `vputA`, are the same in both runs. -/
 theorem vpw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ s₀₂ : State} {K b t : Nat} (hK : K < 4)
     (ht : t + 8 ≤ 168) (hbt : b + t + 8 ≤ 280) {x y : State} (h₁ : VPW w16 σ₁ s₀₁ K b t x)
-    (h₂ : VPW w16 σ₂ s₀₂ K b t y) : ∀ r ∈ [Reg.rax, .rbp, .rdi, .rsi], x.gpr r = y.gpr r := by
+    (h₂ : VPW w16 σ₂ s₀₂ K b t y) : ∀ r ∈ [Reg.rax, .r15, .rdi, .rsi], x.gpr r = y.gpr r := by
   obtain ⟨u₁, v₁, l₁, -, f₁, p₁⟩ := h₁
   obtain ⟨u₂, v₂, l₂, -, f₂, p₂⟩ := h₂
   have g₁ := f₁.2.2.2.2.2.2.2
@@ -318,7 +318,7 @@ theorem vpw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ 
   · apply BitVec.eq_of_toNat_eq
     rw [p₁.rax, p₂.rax, maskL_eq ht hbt l₁ (l := 1) (by decide), maskL_eq ht hbt l₂ (l := 1) (by decide), pub_B hq hK]
   · rw [p₁.gpr _ (by decide) (by decide) (by decide), p₂.gpr _ (by decide) (by decide) (by decide), g₁ _ (by decide),
-      g₂ _ (by decide), l₁.rbp, l₂.rbp, pub_aP hq]
+      g₂ _ (by decide), l₁.r15, l₂.r15, pub_aP hq]
   · apply BitVec.eq_of_toNat_eq
     have d₁ := p₁.rdi; have d₂ := p₂.rdi
     rw [d₁, d₂, g₁ _ (by decide), g₂ _ (by decide), l₁.rdi, l₂.rdi, maskL_eq ht hbt l₁ (l := 0) (by decide),
@@ -355,11 +355,11 @@ theorem vgrp_ct {X : State → State → Prop} {K b t : Nat} {c : BitVec 64} (hK
           (relInvX (I' := fun σ s₀ s => VPW true σ s₀ K b t s ∧ s.gpr .r10 = c)
             (fun σ s₀ s hp _ h => WP.mono (vec2a_ok (preW_of hp) rfl hK h.1) fun _ ⟨hv, h10⟩ =>
               ⟨hv, by rw [h10]; exact h.2⟩)
-            (taintRel [.rax, .rbp, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ =>
+            (taintRel [.rax, .r15, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ =>
               viw_regs hq hK ht hbt h₁.1 h₂.1) (by taint_decide)))
           (relInvX (fun σ s₀ s hp _ h => WP.mono (vec2b_ok (preW_of hp) rfl hK ht hbt h.1) fun _ ⟨l, v, h10⟩ =>
               ⟨⟨l, fun _ _ => v⟩, by rw [h10]; exact h.2⟩)
-            (taintRel [.rax, .rbp, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ =>
+            (taintRel [.rax, .r15, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ =>
               vpw_regs hq hK ht hbt h₁.1 h₂.1) (by taint_decide))))))
       (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, ⟨s₀₁, x₁, ⟨⟨l₁, v₁⟩, d₁⟩, f₁⟩, ⟨s₀₂, x₂, ⟨⟨l₂, v₂⟩, d₂⟩, f₂⟩⟩, hb⟩ => ?_)
       fun _ _ h => h
@@ -523,7 +523,7 @@ theorem pub_Lz {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {K : Nat} (
 /-- The registers lane `l` of `zput` reads are the same in both runs. -/
 theorem zlw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ s₀₂ : State} {K b t l : Nat} (hK : K < 4)
     (ht : t + 16 ≤ 168) (hbt : b + t + 16 ≤ 280) {x y : State} (h₁ : ZLW w16 σ₁ s₀₁ K b t l x)
-    (h₂ : ZLW w16 σ₂ s₀₂ K b t l y) : ∀ r ∈ [Reg.rax, .rbp, .rdi, .rsi], x.gpr r = y.gpr r := by
+    (h₂ : ZLW w16 σ₂ s₀₂ K b t l y) : ∀ r ∈ [Reg.rax, .r15, .rdi, .rsi], x.gpr r = y.gpr r := by
   obtain ⟨u₁, l₁, -, z₁⟩ := h₁
   obtain ⟨u₂, l₂, -, z₂⟩ := h₂
   intro r hr
@@ -534,14 +534,14 @@ theorem zlw_regs {σ₁ σ₂ : State} (hq : sample4K.pub σ₁ σ₂) {s₀₁ 
       zmaskL_eq ht hbt l₁ (l := 2) (by decide), zmaskL_eq ht hbt l₁ (l := 3) (by decide),
       zmaskL_eq ht hbt l₂ (l := 0) (by decide), zmaskL_eq ht hbt l₂ (l := 1) (by decide),
       zmaskL_eq ht hbt l₂ (l := 2) (by decide), zmaskL_eq ht hbt l₂ (l := 3) (by decide), pub_B hq hK]
-  · rw [z₁.gpr _ (by decide) (by decide) (by decide), z₂.gpr _ (by decide) (by decide) (by decide), l₁.rbp, l₂.rbp,
+  · rw [z₁.gpr _ (by decide) (by decide) (by decide), z₂.gpr _ (by decide) (by decide) (by decide), l₁.r15, l₂.r15,
       pub_aP hq]
   · rw [z₁.rdi, z₂.rdi, pub_Lz hq hK]
   · rw [z₁.gpr _ (by decide) (by decide) (by decide), z₂.gpr _ (by decide) (by decide) (by decide), l₁.rsi, l₂.rsi,
       at', at', pub_scr hq]
 
 theorem zputL_taint {l : Nat} (hl : l < 4) : ∃ h : VG.Taint.Hint X86_64.Taint.T,
-    (taint.check (X86_64.Taint.ofRegs [.rax, .rbp, .rdi, .rsi]) (.block (zputL l)) h).isSome = true := by
+    (taint.check (X86_64.Taint.ofRegs [.rax, .r15, .rdi, .rsi]) (.block (zputL l)) h).isSome = true := by
   rcases (by omega_using [hl] : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 /-- Lane `l` of `zput`. -/
@@ -552,7 +552,7 @@ theorem zlane_ct (hw : w16 = true) {X : State → State → Prop} {K b t : Nat} 
   obtain ⟨_, ct⟩ := zputL_taint hl
   exact relInvX (fun σ s₀ s hp _ h => WP.mono (zlaneW_ok (preW_of hp) hw hK ht hbt hl h.1) fun _ ⟨z, g⟩ =>
       ⟨z, by rw [g]; exact h.2⟩)
-    (taintRel [.rax, .rbp, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ =>
+    (taintRel [.rax, .r15, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ =>
       zlw_regs hq hK ht hbt h₁.1 h₂.1) ct)
 
 /-- The stores of sixteen iterations' coefficients, after `zcand`. -/
@@ -779,11 +779,11 @@ theorem cend_ct {X : State → State → Prop} {K b e v : Nat} {c : BitVec 64} (
 theorem cput_ct {X : State → State → Prop} {K b e v : Nat} {c : BitVec 64} (hK : K < 4) (hv : v ≤ 16) :
     RelCT isa (RXW true X fun σ s₀ s => CE σ s₀ K b e v s ∧ s.gpr .r10 = c) cput (RCW X K b (e + 16) 0 c) :=
   relInvX (fun σ s₀ s hp _ h => WP.mono (cend_ok (preW_of hp) hK hv h.1) fun _ ⟨w, g⟩ => ⟨w, by rw [g]; exact h.2⟩)
-    (taintRel [.rax, .rbp, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ r hr => by
+    (taintRel [.rax, .r15, .rdi, .rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, ⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · rw [h₁.1.pre.rax, h₂.1.pre.rax, pub_B hq hK]
-      · rw [h₁.1.pre.rbp, h₂.1.pre.rbp, pub_aP hq]
+      · rw [h₁.1.pre.r15, h₂.1.pre.r15, pub_aP hq]
       · rw [h₁.1.pre.rdi, h₂.1.pre.rdi, pub_Lt hq hK]
       · rw [h₁.1.rsi, h₂.1.rsi, at', at', pub_scr hq]) (by taint_decide))
 

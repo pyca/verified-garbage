@@ -6,7 +6,7 @@
 
 vg_mlkem16_prf_j_avx512:
 	mov QWORD PTR [rdx+4384], rbx
-	mov QWORD PTR [rdx+4392], rbp
+	mov QWORD PTR [rdx+4392], r15
 	mov QWORD PTR [rdx+4400], r12
 	mov QWORD PTR [rdx+4408], r13
 	mov QWORD PTR [rdx+4416], r14
@@ -163,8 +163,8 @@ vg_mlkem16_prf_j_avx512:
 	mov r8, rbx
 	add r8, 6920
 	mov r9d, 7936
-	mov rbp, rbx
-	add rbp, 2368
+	mov r15, rbx
+	add r15, 2368
 	mov r10d, 3
 20:
 	mov rax, QWORD PTR [rbx+7328]
@@ -322,7 +322,7 @@ vg_mlkem16_prf_j_avx512:
 	mov QWORD PTR [rbx+536], rax
 	add r8, 136
 	call {vg_mlkem16_squeeze4_avx512}
-	add rbp, 168
+	add r15, 168
 	sub r10, 1
 	jne 20b
 	mov rax, QWORD PTR [rbx+24]
@@ -380,7 +380,7 @@ vg_mlkem16_prf_j_avx512:
 	mov r14, QWORD PTR [rbx+4416]
 	mov r13, QWORD PTR [rbx+4408]
 	mov r12, QWORD PTR [rbx+4400]
-	mov rbp, QWORD PTR [rbx+4392]
+	mov r15, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
 	.p2align 6

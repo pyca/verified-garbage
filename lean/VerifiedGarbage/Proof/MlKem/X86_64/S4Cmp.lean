@@ -272,7 +272,7 @@ theorem zword_of_zlane {s s' : State} (h : ∀ x l, s'.zlane x l = s.zlane x l) 
 
 /-- What both stores need: `A` in `zmm0`, its length in `rax`, to be put after `L`. -/
 structure CPre (aP : Addr) (L A : List Zq) (s : State) : Prop where
-  rbp : s.gpr .rbp = aP
+  r15 : s.gpr .r15 = aP
   rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
   rax : s.gpr .rax = BitVec.ofNat 64 A.length
   hL : L.length ≤ 256
@@ -282,13 +282,13 @@ structure CPre (aP : Addr) (L A : List Zq) (s : State) : Prop where
   stored : Stored true s.mem aP L
 
 theorem CPre.keep {aP : Addr} {L A : List Zq} {rs : List Reg} {s s' : State} (h : CPre aP L A s) (hm : s'.mem = s.mem)
-    (hk : Keep rs s s') (hr : .rbp ∉ rs ∧ .rdi ∉ rs ∧ .rax ∉ rs) (hz : ∀ x l, s'.zlane x l = s.zlane x l) : CPre aP L A s' :=
-  ⟨by rw [hk.gpr hr.1, h.rbp], by rw [hk.gpr hr.2.1, h.rdi], by rw [hk.gpr hr.2.2, h.rax], h.hL, h.hA,
+    (hk : Keep rs s s') (hr : .r15 ∉ rs ∧ .rdi ∉ rs ∧ .rax ∉ rs) (hz : ∀ x l, s'.zlane x l = s.zlane x l) : CPre aP L A s' :=
+  ⟨by rw [hk.gpr hr.1, h.r15], by rw [hk.gpr hr.2.1, h.rdi], by rw [hk.gpr hr.2.2, h.rax], h.hL, h.hA,
     fun i hi => by rw [zword_of_zlane hz, h.hv i hi], by rw [hk.2.2]; exact h.wr, by rw [hm]; exact h.stored⟩
 
 theorem CPre.ea {aP : Addr} {L A : List Zq} {s : State} (h : CPre aP L A s) : s.ea aJ16 = aP + BitVec.ofNat 64 (2 * L.length) := by
   have := h.hL
-  rw [ea_aJ16, h.rbp, h.rdi, ofNat64_toNat (by omega_arith)]
+  rw [ea_aJ16, h.r15, h.rdi, ofNat64_toNat (by omega_arith)]
 
 theorem CPre.cov {aP : Addr} {L A : List Zq} {s : State} (h : CPre aP L A s) {n : Nat} (hn : L.length + n ≤ 256) :
     Covers [⟨aP + BitVec.ofNat 64 (2 * L.length), 2 * n⟩] s.wr :=
@@ -420,7 +420,7 @@ structure CS (σ s₀ : State) (K b e v : Nat) (s : State) : Prop where
   lb : LBW true σ s₀ K b s
   rsi : s.gpr .rsi = at' σ (oBuf + 504 * K) + BitVec.ofNat 64 (3 * e)
   rdi : s.gpr .rdi = BitVec.ofNat 64 (Lt σ K (b + (e + v))).length
-  rbp : s.gpr .rbp = poly4W true (aP σ) K
+  r15 : s.gpr .r15 = poly4W true (aP σ) K
   stored : Stored true s.mem (poly4W true (aP σ) K) (Lt σ K (b + (e + v)))
   zc : ZC s
 
@@ -433,10 +433,10 @@ structure CM (σ s₀ : State) (K b e v u : Nat) (s : State) : Prop where
 omit hp in
 theorem CS.keep {s₀ : State} {K b e v : Nat} {s s' : State} (h : CS σ s₀ K b e v s) (m : s'.mem = s.mem)
     {rs : List Reg} (k : Keep rs s s') (sy : s'.syms = s.syms) (hz : ZC s')
-    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14, .r11], r ∉ rs := by decide)
-    (hrs' : Reg.rsi ∉ rs ∧ Reg.rdi ∉ rs ∧ Reg.rbp ∉ rs := by decide) : CS σ s₀ K b e v s' :=
+    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], r ∉ rs := by decide)
+    (hrs' : Reg.rsi ∉ rs ∧ Reg.rdi ∉ rs ∧ Reg.r15 ∉ rs := by decide) : CS σ s₀ K b e v s' :=
   ⟨h.lb.keep m k sy hrs, by rw [k.gpr hrs'.1]; exact h.rsi, by rw [k.gpr hrs'.2.1]; exact h.rdi,
-    by rw [k.gpr hrs'.2.2]; exact h.rbp, by rw [m]; exact h.stored, hz⟩
+    by rw [k.gpr hrs'.2.2]; exact h.r15, by rw [m]; exact h.stored, hz⟩
 
 theorem cvec_ok {s₀ : State} {K b e v : Nat} (hK : K < 4) (he : e + 16 ≤ 168) (hbe : b + e + 16 ≤ 280) {s : State}
     (h : CS σ s₀ K b e v s) :
@@ -477,7 +477,7 @@ theorem ccomp_ok {s₀ : State} {K b e v : Nat} (hK : K < 4) (hv : v ≤ 16) {s 
     Nat.le_trans (List.length_filter_le _ _) (by simp)
   refine ⟨⟨h.cs.lb.keep m k sy, by rw [k.gpr (by decide), h.cs.rsi], ?_,
     h.cs.zc.same fun r hr l hl => zo r (by rintro rfl; revert hr; decide) l hl⟩, k.gpr (by decide)⟩
-  refine ⟨by rw [k.gpr (by decide), h.cs.rbp], by rw [k.gpr (by decide), h.cs.rdi], by rw [ax, ← hA, List.length_map], hL,
+  refine ⟨by rw [k.gpr (by decide), h.cs.r15], by rw [k.gpr (by decide), h.cs.rdi], by rw [ax, ← hA, List.length_map], hL,
     by rw [← hA, List.length_map]; exact hlen, fun i hi => ?_, ?_, by rw [m]; exact h.cs.stored⟩
   · rw [← hA, List.length_map] at hi
     have hm := List.getElem_mem hi
@@ -500,7 +500,7 @@ theorem cend_ok {s₀ : State} {K b e v : Nat} (hK : K < 4) (hv : v ≤ 16) {s :
     exact (sampleAfter_take (a := []) (by simp) _ _ _).symm
   rw [eL] at p
   refine ⟨⟨h.lb.poly hp hK p.fr p.keep.2.1 p.keep.2.2 (fun r hr => p.keep.gpr ?_) p.syms, ?_, p.rdi,
-    by rw [p.keep.gpr (by decide), h.pre.rbp], p.stored, h.zc.same fun r hr l _ => p.zl r l⟩, p.keep.gpr (by decide)⟩
+    by rw [p.keep.gpr (by decide), h.pre.r15], p.stored, h.zc.same fun r hr l _ => p.zl r l⟩, p.keep.gpr (by decide)⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   · rw [si, h.rsi, Offset.add_add]
@@ -508,11 +508,11 @@ theorem cend_ok {s₀ : State} {K b e v : Nat} (hK : K < 4) (hv : v ≤ 16) {s :
 
 omit hp in
 theorem CS.lat {s₀ : State} {K b e v : Nat} {s : State} (h : CS σ s₀ K b e v s) (hv : v = 0) : LAtW true σ s₀ K b e s := by
-  subst hv; exact ⟨h.lb, h.rsi, h.rdi, h.rbp, h.stored⟩
+  subst hv; exact ⟨h.lb, h.rsi, h.rdi, h.r15, h.stored⟩
 
 omit hp in
 theorem CS.of_lat {s₀ : State} {K b t : Nat} {s : State} (h : LAtW true σ s₀ K b t s) (hc : ZC s) : CS σ s₀ K b t 0 s :=
-  ⟨h.lb, h.rsi, h.rdi, h.rbp, h.stored, hc⟩
+  ⟨h.lb, h.rsi, h.rdi, h.r15, h.stored, hc⟩
 
 theorem cgrp_ok {s₀ : State} {K b e : Nat} (hK : K < 4) (he : e + 16 ≤ 168) (hbe : b + e + 16 ≤ 280) {s : State}
     (h : CS σ s₀ K b e 0 s) :
@@ -555,7 +555,7 @@ omit hp in
 theorem CS.sub24 {s₀ : State} {K b e : Nat} {s : State} (h : CS σ s₀ K b (e + 8) 0 s) :
     WP isa (.block [.alu .sub .rsi (.imm 24)]) s fun s' => CS σ s₀ K b e 8 s' ∧ s'.gpr .r10 = s.gpr .r10 := by
   refine WP.mono (subSi24_ok s) fun s' ⟨⟨m, si, zl, sy⟩, k⟩ => ?_
-  refine ⟨⟨h.lb.keep m k sy (by decide), ?_, by rw [k.gpr (by decide)]; exact h.rdi, by rw [k.gpr (by decide)]; exact h.rbp,
+  refine ⟨⟨h.lb.keep m k sy (by decide), ?_, by rw [k.gpr (by decide)]; exact h.rdi, by rw [k.gpr (by decide)]; exact h.r15,
     by rw [m]; exact h.stored, h.zc.same fun r _ j _ => zl r j⟩, k.gpr (by decide)⟩
   rw [si, h.rsi, show 3 * (e + 8) = 3 * e + 24 by omega_arith, BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.add_sub_cancel]
 

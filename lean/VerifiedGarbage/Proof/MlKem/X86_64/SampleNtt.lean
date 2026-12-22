@@ -72,7 +72,7 @@ namespace SampleNtt
 theorem sx200 : BitVec.signExtend 64 (200 : BitVec 32) = BitVec.ofNat 64 200 := by decide
 theorem sx840 : BitVec.signExtend 64 (840 : BitVec 32) = BitVec.ofNat 64 840 := by decide
 
-theorem r12_not {r : Reg} (hr : r ∈ [Reg.r12, .r13, .r14, .r15]) :
+theorem r12_not {r : Reg} (hr : r ∈ [Reg.r12, .r13, .r14, .rbp]) :
     r ∉ [Reg.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11] := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl <;> decide
@@ -94,10 +94,10 @@ structure Env (w16 : Bool) (σ s : State) : Prop where
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
   rbx : s.gpr .rbx = scr σ
-  rbp : s.gpr .rbp = aP σ
+  r15 : s.gpr .r15 = aP σ
   rsp : s.gpr .rsp = σ.gpr .rsp
-  cs : ∀ r ∈ [Reg.r12, .r13, .r14, .r15], s.gpr r = σ.gpr r
-  saved : s.mem.readW (at' σ 1680) 64 = σ.gpr .rbx ∧ s.mem.readW (at' σ 1688) 64 = σ.gpr .rbp ∧
+  cs : ∀ r ∈ [Reg.r12, .r13, .r14, .rbp], s.gpr r = σ.gpr r
+  saved : s.mem.readW (at' σ 1680) 64 = σ.gpr .rbx ∧ s.mem.readW (at' σ 1688) 64 = σ.gpr .r15 ∧
     s.mem.readW (at' σ 1696) 64 = sd σ
   frame : Frame [cRegion w16 (aP σ), scrR σ, below (σ.gpr .rsp) 16] σ.mem s.mem
 
@@ -146,7 +146,7 @@ omit hp in
 theorem Env.saved_frame {s s' : State} (he : Env w16 σ s) {rs : List Region}
     (hd : ∀ k, 1680 ≤ k → k + 8 ≤ 2048 → ∀ r ∈ rs, (⟨at' σ k, 8⟩ : Region).Disjoint r)
     (hf : Frame rs s.mem s'.mem) :
-    s'.mem.readW (at' σ 1680) 64 = σ.gpr .rbx ∧ s'.mem.readW (at' σ 1688) 64 = σ.gpr .rbp ∧
+    s'.mem.readW (at' σ 1680) 64 = σ.gpr .rbx ∧ s'.mem.readW (at' σ 1688) 64 = σ.gpr .r15 ∧
       s'.mem.readW (at' σ 1696) 64 = sd σ := by
   rw [hf.readW (Region.contains_self _ _) (hd 1680 (by omega_arith) (by omega_arith)) (by decide),
     hf.readW (Region.contains_self _ _) (hd 1688 (by omega_arith) (by omega_arith)) (by decide),
@@ -167,7 +167,7 @@ theorem Env.call {s s' : State} (he : Env w16 σ s) {rs : List Region} (hrs : �
     · simp only [List.mem_singleton] at hr; subst hr
       rw [he.rsp]; exact (stk_scr hp hk').symm
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hcs .rbx (by simp [calleeSaved]), he.rbx],
-    by rw [hcs .rbp (by simp [calleeSaved]), he.rbp], by rw [hsp, he.rsp], fun r hr => ?_, ?_, ?_⟩
+    by rw [hcs .r15 (by simp [calleeSaved]), he.r15], by rw [hsp, he.rsp], fun r hr => ?_, ?_, ?_⟩
   · have hr' : r ∈ calleeSaved := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> decide
@@ -196,7 +196,7 @@ omit hp in
 /-- `Env` after a block that writes only caller-saved registers and no memory. -/
 theorem Env.keep {s s' : State} (he : Env w16 σ s) (hm : s'.mem = s.mem)
     (hk : Keep [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11] s s') : Env w16 σ s' :=
-  ⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, by rw [hk.gpr (by decide), he.rbx], by rw [hk.gpr (by decide), he.rbp],
+  ⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, by rw [hk.gpr (by decide), he.rbx], by rw [hk.gpr (by decide), he.r15],
     by rw [hk.gpr (by decide), he.rsp], fun r hr => by rw [hk.gpr (r12_not hr), he.cs r hr],
     by rw [hm]; exact he.saved, by rw [hm]; exact he.frame⟩
 
@@ -248,10 +248,10 @@ theorem abs_ok {s : State} (he : Env w16 σ s) (hcx : s.gpr .rcx = sd σ) : WP i
 theorem proA_ok : WP isa (.block snPro) σ (I1 w16 σ) := by
   unfold snPro
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rbx, .rbp, .rcx] (Q := fun s =>
-      s.mem = ((σ.mem.writeW (at' σ 1680) (σ.gpr .rbx)).writeW (at' σ 1688) (σ.gpr .rbp)).writeW (at' σ 1696)
+  refine WP.mono (WP.keep [.rbx, .r15, .rcx] (Q := fun s =>
+      s.mem = ((σ.mem.writeW (at' σ 1680) (σ.gpr .rbx)).writeW (at' σ 1688) (σ.gpr .r15)).writeW (at' σ 1696)
           (σ.gpr .rdi) ∧
-        s.gpr .rbx = scr σ ∧ s.gpr .rbp = aP σ ∧ s.gpr .rcx = sd σ)
+        s.gpr .rbx = scr σ ∧ s.gpr .r15 = aP σ ∧ s.gpr .rcx = sd σ)
     (by xrun [inScr hp rfl (a := 1680) (n := 8) (by omega_arith), inScr hp rfl (a := 1688) (n := 8) (by omega_arith),
       inScr hp rfl (a := 1696) (n := 8) (by omega_arith)])
     (by decide)) fun s1 ⟨⟨hm1, hbx, hbp, hcx⟩, k1⟩ => abs_ok hp ?_ hcx
@@ -421,7 +421,7 @@ theorem lat_step {N t : Nat} (hN : N ≤ 280) (ht : t < N) {s : State} (h : LAt 
     WP isa (snBody w16) s fun s' => LAt w16 σ N (t + 1) s' ∧ s'.zf = some (BitVec.ofNat 64 (N - t) - 1 == 0) := by
   have hL : (Lt σ t).length ≤ 256 := sampleAfter_length_le (a := []) (by simp) _ t
   have hw : cRegion w16 (aP σ) ∈ s.wr := by rw [h.env.wr, hp.2.1]; simp
-  refine WP.mono (snBody_ok w16 s (aP := aP σ) h.env.rbp h.rdi hL (WrA.of_mem hw) h.stored
+  refine WP.mono (snBody_ok w16 s (aP := aP σ) h.env.r15 h.rdi hL (WrA.of_mem hw) h.stored
     (by simpa using lat_regions hp hN h (k := 0) (by omega_arith)) (lat_regions hp hN h (by omega_arith))
     (lat_regions hp hN h (by omega_arith))) fun s' ⟨hdi, hst, hf, hsi, hcx, hz, hk⟩ => ?_
   have e0 := out_byte h (k := 0) (by omega_arith)
@@ -436,7 +436,7 @@ theorem lat_step {N t : Nat} (hN : N ≤ 280) (ht : t < N) {s : State} (h : LAt 
       exact hp.2.2.2.2.1.symm.sub_left (sub_scr hp hk)
   have hk' : Keep [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11] s s' := hk.mono (by simp)
   refine ⟨⟨⟨hk'.2.1.trans h.env.rd, hk'.2.2.trans h.env.wr, by rw [hk'.gpr (by decide), h.env.rbx],
-    by rw [hk'.gpr (by decide), h.env.rbp], by rw [hk'.gpr (by decide), h.env.rsp],
+    by rw [hk'.gpr (by decide), h.env.r15], by rw [hk'.gpr (by decide), h.env.rsp],
     fun r hr => by rw [hk'.gpr (r12_not hr), h.env.cs r hr], h.env.saved_frame dA hf,
     h.env.frame.trans (hf.mono (by simp))⟩,
     by rw [bytesAt_frame hf hd (by omega_arith)]; exact h.out, by rw [hsi, h.rsi,
@@ -574,9 +574,9 @@ omit hp in
 theorem epi_ok (s : State) (h8 : InRegions (s.rd ++ s.wr) (s.gpr .rbx + BitVec.ofNat 64 1688) 8)
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rbx + BitVec.ofNat 64 1680) 8) :
     WP isa (.block snEpi) s fun s' =>
-      (s'.gpr .rax = s.gpr .rdi >>> 8 ∧ s'.gpr .rbp = s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 1688) 64 ∧
+      (s'.gpr .rax = s.gpr .rdi >>> 8 ∧ s'.gpr .r15 = s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 1688) 64 ∧
         s'.gpr .rbx = s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 1680) 64 ∧ s'.mem = s.mem) ∧
-      Keep [.rax, .rbp, .rbx] s s' := by
+      Keep [.rax, .r15, .rbx] s s' := by
   refine WP.keep _ ?_ (by decide)
   unfold snEpi
   xrun [h8, h0]
@@ -623,10 +623,10 @@ theorem end_ok {s : State} (h : IEnd w16 σ s) : WP isa (.block snEpi) s (Fin w1
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hbx.trans hsv.1
+    · rw [k3.gpr (by decide)]; exact h.env.cs _ (by decide)
+    · rw [k3.gpr (by decide)]; exact h.env.rsp
+    iterate 3 (· rw [k3.gpr (by decide)]; exact h.env.cs _ (by decide))
     · exact hbp.trans hsv.2.1
-    all_goals rw [k3.gpr (by decide)]
-    · exact h.env.rsp
-    all_goals exact h.env.cs _ (by decide)
   · exact hfr.readW (Region.contains_self _ _) (by
       simpa using ⟨hp.2.2.2.2.2.2.1, hp.2.2.2.2.2.2.2.1, ret_below _⟩) (by decide)
 

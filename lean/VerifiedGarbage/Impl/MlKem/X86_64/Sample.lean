@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 # ML-KEM on x86-64: `vg_mlkem_sample_ntt`
 
 `sampleNTT(seed = rdi, a = rsi, scratch = rdx) -> eax` keeps `scratch` in
-`rbx` and `a` in `rbp`, whose caller's values it saves in
+`rbx` and `a` in `r15`, whose caller's values it saves in
 `scratch[1680..1696)` (the functions it calls preserve them), and `seed`
 in `scratch[1696..1704)`. `scratch` holds, from byte 0, the Keccak state
 (200 bytes), the working space of the sponge functions (640 bytes) and the
@@ -20,8 +20,8 @@ the 34 bytes of the seed with `vg_keccak_absorb` (rate 168), pads it with
 `vg_keccak_squeeze`, and loops `n` times, with `rsi` at the 3 bytes of the
 iteration, `rdi` = `j`, the number of coefficients sampled, and `rcx`
 counting down: while `j < 256`, each of the two 12-bit values `d₁`, `d₂`
-of the 3 bytes (in `r9` and `r8`) is stored to `a[j]` (at `rbp + 4 rdi`, or
-`rbp + 2 rdi` as a 16-bit coefficient for `vg_mlkem16_sample_ntt`),
+of the 3 bytes (in `r9` and `r8`) is stored to `a[j]` (at `r15 + 4 rdi`, or
+`r15 + 2 rdi` as a 16-bit coefficient for `vg_mlkem16_sample_ntt`),
 and `j` incremented by the carry of its comparison with `q`, 1 if it is
 less than `q` (`d₂` only if `j < 256` still). A value not counted is
 overwritten by the next, or lies past the coefficients sampled; without a
@@ -45,8 +45,8 @@ namespace VG.Impl.MlKem.X86_64
 
 open VG.X86_64
 
-/-- `a[j]`: `[rbp + 4 rdi]`, or `[rbp + 2 rdi]` for 16-bit coefficients (`h`). -/
-def aJ (h : Bool := false) : MemOp := { base := .rbp, index := some .rdi, scale := if h then 2 else 4 }
+/-- `a[j]`: `[r15 + 4 rdi]`, or `[r15 + 2 rdi]` for 16-bit coefficients (`h`). -/
+def aJ (h : Bool := false) : MemOp := { base := .r15, index := some .rdi, scale := if h then 2 else 4 }
 
 /-- The 25 lanes of the state at `b + off`, zeroed (with `rax` = 0). -/
 def zeroSt (b : Reg) (off : Nat) : List Instr := (List.range 25).flatMap fun i => [.store (at_ b (off + 8 * i)) .rax]
@@ -57,10 +57,10 @@ def snAbs : List Instr :=
     [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 168), .alu32 .xor .rdx (.reg .rdx), .mov32 .r8 (.imm 34),
       .mov .r9 (.reg .rbx), .alu .add .r9 (.imm 200)]
 
-/-- Save `rbx`, `rbp` and `seed`, keep the pointers, and `snAbs`. -/
+/-- Save `rbx`, `r15` and `seed`, keep the pointers, and `snAbs`. -/
 def snPro : List Instr :=
-  [.store (at_ .rdx 1680) .rbx, .store (at_ .rdx 1688) .rbp, .store (at_ .rdx 1696) .rdi, .mov .rbx (.reg .rdx),
-    .mov .rbp (.reg .rsi), .mov .rcx (.reg .rdi)] ++ snAbs
+  [.store (at_ .rdx 1680) .rbx, .store (at_ .rdx 1688) .r15, .store (at_ .rdx 1696) .rdi, .mov .rbx (.reg .rdx),
+    .mov .r15 (.reg .rsi), .mov .rcx (.reg .rdi)] ++ snAbs
 
 /-- The arguments of `pad`. -/
 def snPadArgs : List Instr :=
@@ -110,9 +110,9 @@ def snMore (h : Bool := false) : Prog isa :=
   .seq (.block [.alu .cmp .rdi (.imm 256)])
     (.ite .b (.seq (.block (.mov .rcx (.mem (at_ .rbx 1696)) :: snAbs)) (snSample 280 h)) (.block []))
 
-/-- The return value, and `rbx`, `rbp` restored. -/
+/-- The return value, and `rbx`, `r15` restored. -/
 def snEpi : List Instr :=
-  [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .rbp (.mem (at_ .rbx 1688)), .mov .rbx (.mem (at_ .rbx 1680))]
+  [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.mem (at_ .rbx 1688)), .mov .rbx (.mem (at_ .rbx 1680))]
 
 /-- `vg_mlkem_sample_ntt`, or `vg_mlkem16_sample_ntt` storing 16-bit
 coefficients (`h`): the same code, but for the stores of `snTry`. -/

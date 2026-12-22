@@ -66,7 +66,7 @@ structure LAtW (w16 : Bool) (σ s₀ : State) (K b t : Nat) (s : State) : Prop w
   lb : LBW w16 σ s₀ K b s
   rsi : s.gpr .rsi = at' σ (oBuf + 504 * K) + BitVec.ofNat 64 (3 * t)
   rdi : s.gpr .rdi = BitVec.ofNat 64 (Lt σ K (b + t)).length
-  rbp : s.gpr .rbp = poly4W w16 (aP σ) K
+  r15 : s.gpr .r15 = poly4W w16 (aP σ) K
   stored : Stored w16 s.mem (poly4W w16 (aP σ) K) (Lt σ K (b + t))
 
 /-- A byte apart from the regions of a frame. -/
@@ -98,9 +98,9 @@ theorem scr_poly {K : Nat} (hK : K < 4) {a n : Nat} (h : a + n ≤ 8192) :
 /-- `Env` after writes to polynomial `K`. -/
 theorem EnvW.poly {K : Nat} (hK : K < 4) {s s' : State} (he : EnvW w16 σ s)
     (hf : Frame [cRegion w16 (poly4W w16 (aP σ) K)] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
-    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .r15 (by simp), he.r15],
+    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .rbp (by simp), he.rbp],
     fun i hi => ?_, he.frame.trans (hf.sub fun r hr => ?_)⟩
   · rw [hf.readW (Region.contains_self _ _) (by
         simpa using scr_poly hp hK (a := oSave + 8 * i) (n := 8) (by simp only [oSave]; omega_arith)) (by decide)]
@@ -110,7 +110,7 @@ theorem EnvW.poly {K : Nat} (hK : K < 4) {s s' : State} (he : EnvW w16 σ s)
 /-- Writes to polynomial `K` keep `LBW`. -/
 theorem LBW.poly {s₀ : State} {K b : Nat} (hK : K < 4) {s s' : State} (h : LBW w16 σ s₀ K b s)
     (hf : Frame [cRegion w16 (poly4W w16 (aP σ) K)] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14, .r11], s'.gpr r = s.gpr r) (hsy : s'.syms = s.syms) :
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], s'.gpr r = s.gpr r) (hsy : s'.syms = s.syms) :
     LBW w16 σ s₀ K b s' :=
   ⟨EnvW.poly hp hK h.env hf hrd hwr fun r hr => hg r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
@@ -126,7 +126,7 @@ omit hp in
 /-- `LBW` after code that writes no memory and keeps its registers. -/
 theorem LBW.keep {s₀ : State} {K b : Nat} {s s' : State} (h : LBW w16 σ s₀ K b s) (hm : s'.mem = s.mem) {rs : List Reg}
     (k : Keep rs s s') (hsy : s'.syms = s.syms)
-    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14, .r11], r ∉ rs := by decide) :
+    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], r ∉ rs := by decide) :
     LBW w16 σ s₀ K b s' :=
   ⟨h.env.keep hm k fun r hr => hrs r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
@@ -138,15 +138,15 @@ omit hp in
 theorem LAtW.same {s₀ : State} {K b t : Nat} {s s' : State} (h : LAtW w16 σ s₀ K b t s) (g : s'.gpr = s.gpr)
     (m : s'.mem = s.mem) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr) (sy : s'.syms = s.syms) : LAtW w16 σ s₀ K b t s' :=
   ⟨h.lb.keep m (rs := []) ⟨fun r _ => by rw [g], rd, wr⟩ sy (by simp), by rw [g]; exact h.rsi,
-    by rw [g]; exact h.rdi, by rw [g]; exact h.rbp, by rw [m]; exact h.stored⟩
+    by rw [g]; exact h.rdi, by rw [g]; exact h.r15, by rw [m]; exact h.stored⟩
 
 omit hp in
 theorem LAtW.same' {s₀ : State} {K b t : Nat} {s s' : State} (h : LAtW w16 σ s₀ K b t s) (m : s'.mem = s.mem)
     {rs : List Reg} (k : Keep rs s s') (sy : s'.syms = s.syms)
-    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14, .r11], r ∉ rs := by decide)
-    (hrs' : Reg.rsi ∉ rs ∧ Reg.rdi ∉ rs ∧ Reg.rbp ∉ rs := by decide) : LAtW w16 σ s₀ K b t s' :=
+    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r11], r ∉ rs := by decide)
+    (hrs' : Reg.rsi ∉ rs ∧ Reg.rdi ∉ rs ∧ Reg.r15 ∉ rs := by decide) : LAtW w16 σ s₀ K b t s' :=
   ⟨h.lb.keep m k sy hrs, by rw [k.gpr hrs'.1]; exact h.rsi, by rw [k.gpr hrs'.2.1]; exact h.rdi,
-    by rw [k.gpr hrs'.2.2]; exact h.rbp, by rw [m]; exact h.stored⟩
+    by rw [k.gpr hrs'.2.2]; exact h.r15, by rw [m]; exact h.stored⟩
 
 omit hp in
 theorem LBW.out_byte {s₀ : State} {K b t : Nat} {s : State} (h : LBW w16 σ s₀ K b s)
@@ -180,7 +180,7 @@ theorem lat_step {s₀ : State} {K b t : Nat} (hK : K < 4) (ht : t < 168) (hbt :
     refine ⟨aRW w16 σ, by simp, ?_⟩
     rw [cAddr, poly4W, Offset.add_add]
     exact Offset.contains_base _ (by wd_omega) (by wd_omega)
-  refine WP.mono_syms (snBody_ok w16 s (aP := poly4W w16 (aP σ) K) h.rbp h.rdi hL hw h.stored
+  refine WP.mono_syms (snBody_ok w16 s (aP := poly4W w16 (aP σ) K) h.r15 h.rdi hL hw h.stored
     (by simpa using lat_regions hp hK h (j := 0) (by omega_arith)) (lat_regions hp hK h (by omega_arith))
     (lat_regions hp hK h (by omega_arith))) fun s' ⟨hdi, hst, hf, hsi, hcx, hz, hk⟩ hsy => ?_
   have e0 := out_byte h (j := 0) (by omega_arith) (by omega_arith)
@@ -191,12 +191,12 @@ theorem lat_step {s₀ : State} {K b t : Nat} (hK : K < 4) (ht : t < 168) (hbt :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) hsy,
     by rw [hsi, h.rsi, show (3 : BitVec 64) = BitVec.ofNat 64 3 from rfl, Offset.add_add, Nat.mul_succ], hdi,
-    by rw [hk.gpr (by decide), h.rbp], hst⟩, hcx, hz⟩
+    by rw [hk.gpr (by decide), h.r15], hst⟩, hcx, hz⟩
 
 omit hp in
 /-- `PCW` after code that writes no memory and keeps its registers. -/
 theorem PCW.keep {X : Mem → Prop} {K : Nat} {s s' : State} (h : PCW w16 X σ K s) (hm : s'.mem = s.mem) {rs : List Reg}
-    (hk : Keep rs s s') (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], r ∉ rs) : PCW w16 X σ K s' :=
+    (hk : Keep rs s s') (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], r ∉ rs) : PCW w16 X σ K s' :=
   ⟨h.env.keep hm hk fun r hr => hrs r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h | h | h | h <;> simp [h]),
     by rw [hm]; exact h.buf, by rw [hk.gpr (hrs .r14 (by simp)), h.r14],
@@ -254,12 +254,12 @@ theorem c_disjW {K : Nat} (hK : K < 4) {a n : Nat} (h : a + n ≤ oScalar) :
 
 /-- `PCW` after the call. -/
 theorem PCW.call {X : Mem → Prop} {K : Nat} (hK : K < 4) {s s' : State} (h : PCW w16 X σ K s) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15, .r14], s'.gpr r = s.gpr r)
+    (hwr : s'.wr = s.wr) (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14], s'.gpr r = s.gpr r)
     (hf : Frame (cWrW w16 σ K ++ [stkR σ]) s.mem s'.mem)
     (hX : ∀ m m', Frame (cWrW w16 σ K ++ [stkR σ]) m m' → X m → X m') : PCW w16 X σ K s' := by
   refine ⟨⟨hrd.trans h.env.rd, hwr.trans h.env.wr, by rw [hg .rbx (by simp), h.env.rbx],
       by rw [hg .r12 (by simp), h.env.r12], by rw [hg .r13 (by simp), h.env.r13], by rw [hg .rsp (by simp), h.env.rsp],
-      by rw [hg .r15 (by simp), h.env.r15], fun i hi => ?_, h.env.frame.trans (hf.sub (c_subW (σ := σ) hK))⟩,
+      by rw [hg .rbp (by simp), h.env.rbp], fun i hi => ?_, h.env.frame.trans (hf.sub (c_subW (σ := σ) hK))⟩,
     ?_, by rw [hg .r14 (by simp), h.r14], fun k hk f e => ?_⟩
   · rw [hf.readW (Region.contains_self _ _) (c_disjW hp hK (by simp only [oSave, oScalar]; omega_arith)) (by decide)]
     exact h.env.saved i hi
@@ -382,7 +382,7 @@ theorem andK_ok {X : Mem → Prop} {K : Nat} {s : State} (h : CallIW w16 X σ K 
   have h₃ := h.pinv
   refine ⟨⟨k₄.2.1.trans h₃.env.rd, k₄.2.2.trans h₃.env.wr, by rw [k₄.gpr (by decide), h₃.env.rbx],
       by rw [k₄.gpr (by decide), h₃.env.r12], by rw [k₄.gpr (by decide), h₃.env.r13],
-      by rw [k₄.gpr (by decide), h₃.env.rsp], by rw [k₄.gpr (by decide), h₃.env.r15],
+      by rw [k₄.gpr (by decide), h₃.env.rsp], by rw [k₄.gpr (by decide), h₃.env.rbp],
       by rw [hm₄]; exact h₃.env.saved, by rw [hm₄]; exact h₃.env.frame⟩,
     by rw [hm₄]; exact h₃.buf, by rw [h14, h₃.r14, h.rax, okN_succ], fun k hk f e => ?_⟩
   rw [hm₄]

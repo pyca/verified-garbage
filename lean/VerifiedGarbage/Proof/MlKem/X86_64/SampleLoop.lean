@@ -77,7 +77,7 @@ theorem snLoad_ok (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 1)
 def Stored (h : Bool) (m : Mem) (aP : Addr) (L : List Zq) : Prop :=
   ∀ k < L.length, (coeffAtW (cw h) m aP k).toNat = (L.getD k 0).val
 
-theorem ea_aJ (h : Bool) (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .rbp = aP)
+theorem ea_aJ (h : Bool) (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 j) (_hj : j < 256) : s.ea (aJ h) = cAddr h aP j := by
   simp only [State.ea, aJ, hbp, hdi]
   rw [cAddr, show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero]
@@ -130,7 +130,7 @@ theorem sw_cw (h : Bool) (x : BitVec 64) (hx : (x.setWidth 32).toNat < q) :
     omega_arith
 
 /-- The store of `snTry`: what it writes. -/
-theorem snTry_mem (h : Bool) (r : Reg) (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .rbp = aP)
+theorem snTry_mem (h : Bool) (r : Reg) (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 j) (hj : j < 256) (hin : InRegions s.wr (cAddr h aP j) (cw h / 8)) :
     WP isa (.block (snTry r h)) s fun s' =>
       (s'.mem = s.mem.writeW (cAddr h aP j) ((s.gpr r).setWidth (cw h)) ∧
@@ -145,7 +145,7 @@ theorem snTry_mem (h : Bool) (r : Reg) (s : State) {aP : Addr} {j : Nat} (hbp : 
     unfold snTry; xrun [ha, hin', qImm_toNat, sxZero, State.store16]; exact ⟨rfl, congrArg (· + _) (BitVec.add_zero _)⟩
 
 /-- Store the value of `r` to `a[j]`, and count it if it is less than `q`. -/
-theorem snTry_ok (h : Bool) (r : Reg) (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
+theorem snTry_ok (h : Bool) (r : Reg) (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 L.length) (hL : L.length < 256) (hw : WrA h s.wr aP)
     (hst : Stored h s.mem aP L) :
     WP isa (.block (snTry r h)) s fun s' =>
@@ -193,7 +193,7 @@ theorem ofNat64_toNat {j : Nat} (h : j < 2 ^ 64) : (BitVec.ofNat 64 j).toNat = j
 def midL (L : List Zq) (d1 d2 : Nat) : List Zq := if L.length < 256 then stepD L d1 d2 else L
 
 /-- The two tries, if `j < 256`. -/
-theorem snMid_ok (h : Bool) (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
+theorem snMid_ok (h : Bool) (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 L.length) (hL : L.length ≤ 256) (hw : WrA h s.wr aP)
     (hst : Stored h s.mem aP L) (hcf : s.cf = some (decide ((s.gpr .rdi).toNat < 256))) :
     WP isa (.ite .b (.seq (.block (snTry .r9 h)) (.seq (.block [.alu .cmp .rdi (.imm 256)])
@@ -251,7 +251,7 @@ theorem snStep_ok (s : State) :
   xrun
 
 /-- An iteration: what `sampleStepCap` does to the coefficients `L`. -/
-theorem snBody_ok (h : Bool) (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
+theorem snBody_ok (h : Bool) (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 L.length) (hL : L.length ≤ 256) (hw : WrA h s.wr aP)
     (hst : Stored h s.mem aP L) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 1)
     (h1 : InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofNat 64 1) 1)

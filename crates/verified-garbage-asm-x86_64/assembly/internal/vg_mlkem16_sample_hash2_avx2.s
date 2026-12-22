@@ -6,7 +6,7 @@
 
 vg_mlkem16_sample_hash2_avx2:
 	mov QWORD PTR [rdx+4384], rbx
-	mov QWORD PTR [rdx+4392], rbp
+	mov QWORD PTR [rdx+4392], r15
 	mov QWORD PTR [rdx+4400], r12
 	mov QWORD PTR [rdx+4408], r13
 	mov QWORD PTR [rdx+4416], r14
@@ -246,8 +246,8 @@ vg_mlkem16_sample_hash2_avx2:
 	mov QWORD PTR [rbx+792], rax
 	mov r8, rbx
 	add r8, 6920
-	mov rbp, rbx
-	add rbp, 2368
+	mov r15, rbx
+	add r15, 2368
 	mov r10d, 2
 20:
 	mov rax, QWORD PTR [r8]
@@ -303,7 +303,7 @@ vg_mlkem16_sample_hash2_avx2:
 	mov QWORD PTR [rbx+536], rax
 	add r8, 136
 	call {vg_mlkem16_squeeze4_avx2}
-	add rbp, 168
+	add r15, 168
 	sub r10, 1
 	jne 20b
 	mov rax, QWORD PTR [rbx+24]
@@ -356,12 +356,12 @@ vg_mlkem16_sample_hash2_avx2:
 	mov QWORD PTR [rbx+6904], rax
 	mov rax, QWORD PTR [rbx+792]
 	mov QWORD PTR [rbx+6912], rax
-	mov rbp, rbx
-	add rbp, 2704
+	mov r15, rbx
+	add r15, 2704
 	mov r10d, 1
 21:
 	call {vg_mlkem16_squeeze4_avx2}
-	add rbp, 168
+	add r15, 168
 	sub r10, 1
 	jne 21b
 	call {vg_mlkem16_sample_tail_avx2}

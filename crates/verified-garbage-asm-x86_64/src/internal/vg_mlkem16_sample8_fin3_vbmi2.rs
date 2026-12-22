@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample8_fin3_vbmi2() {
     core::arch::naked_asm!(
-        r#".base64 "SImaIBEAAEiJqigRAABMiaIwEQAATImqOBEAAEyJskARAABIidNJifxJifVBvgEAAAA="
+        r#".base64 "SImaIBEAAEyJuigRAABMiaIwEQAATImqOBEAAEyJskARAABIidNJifxJifVBvgEAAAA="
 call {vg_mlkem16_sample_tail_vbmi2}
 .base64 "ww=="
 .p2align 6"#,

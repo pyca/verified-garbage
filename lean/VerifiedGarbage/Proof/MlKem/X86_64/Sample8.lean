@@ -1038,7 +1038,7 @@ theorem plane3_ok {P S : Addr} (hp : s₀.gpr .rbx = P) (hw : InRegions s₀.wr 
 /-- A squeeze of the states `A`, as block `n` of their output. -/
 theorem sqA_ok (hp : PreW true σ) {A : Nat → Spec.Sha3.State} {n : Nat} (hn : n < 3) {s : State} (env : EnvW true σ s)
     (rc : ∀ r < 24, ∀ k < 4, s.mem.readW (la (scr σ) (50 + r) k) 64 = RC r) (l : Lanes4 s.mem (scr σ) A)
-    (hbp : s.gpr .rbp = at' σ (oBuf + 168 * n)) : WP isa (squeeze true) s fun s' => EnvW true σ s' ∧
+    (hbp : s.gpr .r15 = at' σ (oBuf + 168 * n)) : WP isa (squeeze true) s fun s' => EnvW true σ s' ∧
       (∀ r < 24, ∀ k < 4, s'.mem.readW (la (scr σ) (50 + r) k) 64 = RC r) ∧ Lanes4 s'.mem (scr σ) (fun k => keccakF (A k)) ∧
       (∀ k < 4, ∀ q < 504, s'.mem (at' σ (oBuf + 504 * k + q)) =
         if 168 * n ≤ q ∧ q < 168 * n + 168 then byteOf (keccakF (A k)) (q - 168 * n) else s.mem (at' σ (oBuf + 504 * k + q))) ∧
@@ -1095,9 +1095,9 @@ structure PJ (σ : State) (n : Nat) (s : State) : Prop where
   out : ∀ i < n, ∀ k < 3, ∀ q < 168, s.mem (at' σ (oBuf + 504 * k + (168 * i + q))) = byteOf (keccakF (P0 (rJ σ) (BitVec.ofNat 8 (3 * i + k)))) q
   fr : Frame [⟨scr σ, 4424⟩] σ.mem s.mem
 
-theorem stepPJ_ok (hp : PreW true σ) {n : Nat} (hn : n < 3) {s : State} (h : PJ σ n s) (hbp : s.gpr .rbp = at' σ (oBuf + 168 * n)) :
+theorem stepPJ_ok (hp : PreW true σ) {n : Nat} (hn : n < 3) {s : State} (h : PJ σ n s) (hbp : s.gpr .r15 = at' σ (oBuf + 168 * n)) :
     WP isa (.seq (.block ((List.range 25).flatMap plane3)) (squeezeH true)) s fun t =>
-      PJ σ (n + 1) t ∧ t.gpr .rbp = s.gpr .rbp ∧ t.gpr .r10 = s.gpr .r10 := by
+      PJ σ (n + 1) t ∧ t.gpr .r15 = s.gpr .r15 ∧ t.gpr .r10 = s.gpr .r10 := by
   have hw : ∀ {t : State}, t.wr = s.wr → InRegions t.wr (scr σ) 4384 := fun e => by
     rw [e, h.env.wr, hp.wr]; exact ⟨scrR σ, by simp, by simp [Region.Contains]⟩
   refine WP.seq (WP.mono (wp_range_flatMap (M := isa) (fun J t => T3 s (scr σ) (fun k => PV s.mem (at' σ oPJ) (BitVec.ofNat 64 (0x1f00 + (3 * n + k)))) J 0 t ∧
@@ -1195,7 +1195,7 @@ theorem prfJ_correct (σ : State) (hs : prfJK.pre σ) : ∃ t s', Exec isa (prfJ
   have h : WP isa (prfJ true) σ fun s' => prfJK.post σ s' ∧ gprPreserved σ s' := by
     rw [prfJ, SH.hsave_eq]
     refine WP.seq (WP.mono (startPJ_ok hp) fun s₁ h₁ => WP.seq (WP.mono (blocks_ok (P := PJ σ) (b := 0) (n := 3) (by decide) (by decide) (by decide) (by decide)
-      (fun i s s' h hm hr hw hg => ⟨h.env.keep hm (rs := [.rbp, .r10]) ⟨fun r hr => by
+      (fun i s s' h hm hr hw hg => ⟨h.env.keep hm (rs := [.r15, .r10]) ⟨fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr; exact hg r hr.1 hr.2, hr, hw⟩ (by decide),
         by rw [hm]; exact h.rc, by rw [hm]; exact h.l, (hg _ (by decide) (by decide)).trans h.r8, (hg _ (by decide) (by decide)).trans h.r9,
         by rw [hm]; exact h.out, by rw [hm]; exact h.fr⟩)
@@ -1207,7 +1207,7 @@ theorem prfJ_correct (σ : State) (hs : prfJK.pre σ) : ∃ t s', Exec isa (prfJ
     have e₄ : EnvW true σ s₄ := by
       have k := k₃.trans k₄
       refine ⟨k.2.1.trans h₂.env.rd, k.2.2.trans h₂.env.wr, (k.gpr (by decide)).trans h₂.env.rbx, (k.gpr (by decide)).trans h₂.env.r12,
-        (k.gpr (by decide)).trans h₂.env.r13, (k.gpr (by decide)).trans h₂.env.rsp, (k.gpr (by decide)).trans h₂.env.r15, fun i hi => ?_, ?_⟩
+        (k.gpr (by decide)).trans h₂.env.r13, (k.gpr (by decide)).trans h₂.env.rsp, (k.gpr (by decide)).trans h₂.env.rbp, fun i hi => ?_, ?_⟩
       · rw [m₄, f₃.readW (Region.contains_self _ _) (by
           simpa using Offset.disjoint (scr σ) (d := oSave + 8 * i) (n := 8) (e := oHS) (k := 200) (.inl (by simp only [oSave, oHS]; omega_arith))
             (by simp only [oSave]; omega_arith) (by simp only [oHS]; omega_arith)) (by decide)]

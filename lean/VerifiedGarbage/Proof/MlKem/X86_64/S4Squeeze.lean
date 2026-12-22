@@ -1183,9 +1183,9 @@ open VG.Proof.Sha3.X86_64 (wp_movi64)
 /-- `Env` after writes below the saved registers. -/
 theorem EnvW.write {σ s s' : State} (he : EnvW w16 σ s) {a n : Nat} (h : a + n ≤ oSave)
     (hf : Frame [⟨at' σ a, n⟩] s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
-    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .r15 (by simp), he.r15],
+    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .rbp (by simp), he.rbp],
     fun i hi => ?_, ?_⟩
   · rw [hf.readW (Region.contains_self _ _) (by
         simpa using Offset.disjoint (scr σ) (d := oSave + 8 * i) (n := 8) (e := a) (k := n) (by simp only [oSave] at h ⊢; omega_using [h])
@@ -1556,7 +1556,7 @@ end
 The padded seeds are the states that `Keccak-f` turns into the absorbed ones
 (`padded_A0`), and the four states hold them after `absorb4` (`lanes_A0`).
 Each `squeeze` permutes the four states (`permute4_ok`) and copies the
-first 168 bytes of each to block `n` of its output, at `rbp`, which then
+first 168 bytes of each to block `n` of its output, at `r15`, which then
 holds the first `168 (n + 1)` bytes of the seed's XOF output (`SqInvW`);
 `squeezes` runs them in a loop (`blocks_ok`).
 -/
@@ -1585,9 +1585,9 @@ theorem B_length (σ : State) (k : Nat) : (B σ k).length = 34 := VG.Proof.Sha3.
 /-- `Env` after writes below the saved registers. -/
 theorem EnvW.low {σ s s' : State} (he : EnvW w16 σ s) {rs : List Region} (hrs : ∀ r ∈ rs, Region.Sub r ⟨scr σ, oSave⟩)
     (hf : Frame rs s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp], s'.gpr r = s.gpr r) : EnvW w16 σ s' := by
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
-    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .r15 (by simp), he.r15],
+    by rw [hg .r13 (by simp), he.r13], by rw [hg .rsp (by simp), he.rsp], by rw [hg .rbp (by simp), he.rbp],
     fun i hi => ?_, ?_⟩
   · rw [hf.readW (Region.contains_self _ _) (fun r hr => ((Offset.base_disjoint (scr σ) (k := oSave)
         (e := oSave + 8 * i) (n := 8) (by omega_arith) (by simp only [oSave]; omega_arith)).symm).sub_right (hrs r hr))
@@ -1598,7 +1598,7 @@ theorem EnvW.low {σ s s' : State} (he : EnvW w16 σ s) {rs : List Region} (hrs 
 
 /-- `Env` after code that writes no memory and keeps its registers. -/
 theorem EnvW.keep {σ s s' : State} (he : EnvW w16 σ s) (hm : s'.mem = s.mem) {rs : List Reg} (hk : Keep rs s s')
-    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .r15], r ∉ rs) : EnvW w16 σ s' :=
+    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp], r ∉ rs) : EnvW w16 σ s' :=
   EnvW.low he (rs := []) (by simp) (by rw [hm]; exact Frame.refl _ _) hk.2.1 hk.2.2 fun r hr => hk.gpr (hrs r hr)
 
 /-! ## Loops of blocks -/
@@ -1625,24 +1625,24 @@ theorem cnt_sub (n : Nat) (h₁ : 1 ≤ n) :
 
 theorem eval_ne (s : State) : isa.eval .ne s = s.zf.map (!·) := rfl
 
-/-- In a loop of blocks: at block `i`, with `rbp` at `D + step (i - b)` and
+/-- In a loop of blocks: at block `i`, with `r15` at `D + step (i - b)` and
 `r10` the number of blocks left. -/
 def BInv (P : Nat → State → Prop) (D : Addr) (step b n m : Nat) (s : State) : Prop :=
-  ∃ i, b ≤ i ∧ i < b + n ∧ m = b + n - i ∧ P i s ∧ s.gpr .rbp = D + BitVec.ofNat 64 (step * (i - b)) ∧
+  ∃ i, b ≤ i ∧ i < b + n ∧ m = b + n - i ∧ P i s ∧ s.gpr .r15 = D + BitVec.ofNat 64 (step * (i - b)) ∧
     s.gpr .r10 = BitVec.ofNat 64 (b + n - i)
 
 open VG.Proof.Sha3.X86_64 (wp_mov wp_addi wp_mov32i wp_subi wp_nil) in
 /-- `blocks start step n body` from `P b`, where `P` does not depend on
-`rbp`, `r10` or the flags, and `body` takes block `i` (with `rbp` at
-`rbx + start + step (i - b)`) from `P i` to `P (i + 1)` and keeps `rbp`
+`r15`, `r10` or the flags, and `body` takes block `i` (with `r15` at
+`rbx + start + step (i - b)`) from `P i` to `P (i + 1)` and keeps `r15`
 and `r10`. -/
 theorem blocks_ok {start step b n : Nat} {body : Prog isa} {P : Nat → State → Prop} {s : State}
     (hn : 0 < n) (hn' : n < 2 ^ 31) (hst : start < 2 ^ 31) (hsp : step < 2 ^ 31)
     (hP : ∀ i s s', P i s → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
-      (∀ r, r ≠ .rbp → r ≠ .r10 → s'.gpr r = s.gpr r) → P i s')
+      (∀ r, r ≠ .r15 → r ≠ .r10 → s'.gpr r = s.gpr r) → P i s')
     (hbody : ∀ i t, b ≤ i → i < b + n → P i t →
-      t.gpr .rbp = s.gpr .rbx + BitVec.ofNat 64 start + BitVec.ofNat 64 (step * (i - b)) →
-      WP isa body t fun t' => P (i + 1) t' ∧ t'.gpr .rbp = t.gpr .rbp ∧ t'.gpr .r10 = t.gpr .r10)
+      t.gpr .r15 = s.gpr .rbx + BitVec.ofNat 64 start + BitVec.ofNat 64 (step * (i - b)) →
+      WP isa body t fun t' => P (i + 1) t' ∧ t'.gpr .r15 = t.gpr .r15 ∧ t'.gpr .r10 = t.gpr .r10)
     (h : P b s) : WP isa (blocks start step n body) s (P (b + n)) := by
   unfold blocks
   refine WP.seq (wp_mov fun s₁ u₁ => wp_addi fun s₂ u₂ => wp_mov32i fun s₃ u₃ => wp_nil ?_)

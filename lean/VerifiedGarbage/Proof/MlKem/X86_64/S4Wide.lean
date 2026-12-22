@@ -455,7 +455,7 @@ theorem ea_wJ (s : State) (b : Reg) : s.ea (wJ b) = s.gpr b + BitVec.ofNat 64 (2
   omega_arith
 
 theorem ea_aJ16 (s : State) : s.ea VG.Impl.MlKem.X86_64.Sample4.aJ16 =
-    s.gpr .rbp + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat) := ea_wJ s .rbp
+    s.gpr .r15 + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat) := ea_wJ s .r15
 
 open VG.Impl.MlKem.X86_64.Sample4 (idxE numE tblName tblWords oNum) in
 theorem ea_idxE {s : State} {r : Reg} {M : Nat} (h : (s.gpr r).toNat = 2 * M) (hM : M < 256)
@@ -608,13 +608,13 @@ theorem VC.of {s s' : State} (h : VC s)
     fun l h' => by rw [hl _ (by decide) (by decide) (by decide) l h', h.c10 l h']⟩
 
 /-- The state after `vputA` from `s`, with the candidates of `X`. -/
-abbrev VPA (X : BitVec 256) (s s' : State) : Prop := VPG .rbp (candW X) (maskL X) s s'
+abbrev VPA (X : BitVec 256) (s s' : State) : Prop := VPG .r15 (candW X) (maskL X) s s'
 
 /-- The candidates less than `q` of the low lane to `a[j..]`, and `j` advanced by their number. -/
 theorem vputA_ok {s : State} {X : BitVec 256} (h0 : ∀ l < 2, s.lane .xmm0 l = candW X l)
     (hrax : (s.gpr .rax).toNat = maskL X 0 + 256 * maskL X 0 + 65536 * maskL X 1 + 16777216 * maskL X 1)
     (ht : s.gpr .r11 = s.syms tblName) (hdi : (s.gpr .rdi).toNat < 2 ^ 32)
-    (hout0 : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) 16) :
+    (hout0 : InRegions s.wr (s.gpr .r15 + BitVec.ofNat 64 (2 * (s.gpr .rdi).toNat)) 16) :
     WP isa (.block vputA) s (VPA X s) :=
   vputA_gen (by decide) (by decide) h0 (bsum_lt _ 8) (bsum_lt _ 8) hrax ht hdi hout0
 

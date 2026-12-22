@@ -199,7 +199,7 @@ structure EnvW (w16 : Bool) (σ s : State) : Prop where
   r12 : s.gpr .r12 = sd σ
   r13 : s.gpr .r13 = aP σ
   rsp : s.gpr .rsp = σ.gpr .rsp
-  r15 : s.gpr .r15 = σ.gpr .r15
+  rbp : s.gpr .rbp = σ.gpr .rbp
   saved : ∀ i < 5, s.mem.readW (at' σ (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .rbx)
   frame : Frame [aRW w16 σ, scrR σ, stkR σ] σ.mem s.mem
 
@@ -244,7 +244,7 @@ theorem rd64_off {σ : State} {m : Mem} {d e : Nat} {v : BitVec 64} (hd : d < 2 
     (h : d + 8 ≤ e ∨ e + 8 ≤ d) : (m.writeW (at' σ e) v).readW (at' σ d) 64 = m.readW (at' σ d) 64 :=
   readW_writeW_off m _ v (n := 8) (by omega_using [hd]) (by omega_using [he]) h
 
-theorem pro_eq : pro = [.store (at_ .rdx 4384) .rbx, .store (at_ .rdx 4392) .rbp, .store (at_ .rdx 4400) .r12,
+theorem pro_eq : pro = [.store (at_ .rdx 4384) .rbx, .store (at_ .rdx 4392) .r15, .store (at_ .rdx 4400) .r12,
     .store (at_ .rdx 4408) .r13, .store (at_ .rdx 4416) .r14, .mov .rbx (.reg .rdx), .mov .r12 (.reg .rdi),
     .mov .r13 (.reg .rsi), .mov32 .r14 (.imm 1)] := rfl
 
@@ -259,7 +259,7 @@ abbrev I0 := I0W false
 theorem pro_ok {σ : State} (hp : PreW w16 σ) : WP isa (.block pro) σ (I0W w16 σ) := by
   rw [pro_eq]
   refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14] (Q := fun s =>
-      s.mem = ((((σ.mem.writeW (at' σ 4384) (σ.gpr .rbx)).writeW (at' σ 4392) (σ.gpr .rbp)).writeW (at' σ 4400)
+      s.mem = ((((σ.mem.writeW (at' σ 4384) (σ.gpr .rbx)).writeW (at' σ 4392) (σ.gpr .r15)).writeW (at' σ 4400)
           (σ.gpr .r12)).writeW (at' σ 4408) (σ.gpr .r13)).writeW (at' σ 4416) (σ.gpr .r14) ∧
         s.gpr .rbx = scr σ ∧ s.gpr .r12 = sd σ ∧ s.gpr .r13 = aP σ ∧ s.gpr .r14 = 1)
     (by xrun [in_scr hp rfl (a := 4384) (n := 8) (by omega_using []), in_scr hp rfl (a := 4392) (n := 8) (by omega_using []),

@@ -13,7 +13,7 @@ scratch space from byte 6144 of `scratch`. The one for AVX2
 (`sampleNTT4Avx2`) runs the four at once: the four SHAKE128 instances in the four 64-bit
 elements of `ymm` registers (`Impl/Sha3/X86_64/X4.lean`). It keeps
 `scratch` in `rbx`, `seeds` in `r12`, `a` in `r13` and the AND of the
-results in `r14`, and saves their caller's values and `rbp`'s in
+results in `r14`, and saves their caller's values and `r15`'s in
 `scratch[4384..4424)`. `scratch` holds, from byte 0, the four states
 (interleaved, 800 bytes), the second buffer of the permutation (800
 bytes), the table of the round constants (768 bytes), a buffer of 504
@@ -30,7 +30,7 @@ code zeroes the states, writes the seed's bytes, SHAKE's suffix `0x1f` (at
 byte 34) and the last bit of the padding (`0x80`, at byte 167) into each,
 and permutes them. It then copies the first 168 bytes of each state to its
 buffer, and permutes them again, three times in all, in a loop (`squeezes`)
-whose output pointer is `rbp` and whose count is `r10`. It then loads the
+whose output pointer is `r15` and whose count is `r10`. It then loads the
 static's address (`tabAddr`), and the constants into `ymm8` to `ymm10`.
 
 For each seed it runs 168 iterations of `SampleNTT`'s loop on its 504 bytes
@@ -104,7 +104,7 @@ def oScalar : Nat := 6144
 def oCnt : Nat := 4424
 
 /-- The registers saved, at `scratch + oSave + 8 k`. -/
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14]
+def saved : List Reg := [.rbx, .r15, .r12, .r13, .r14]
 
 /-- Save the callee-saved registers, keep the pointers, and `r14 ← 1`. -/
 def pro : List Instr :=
@@ -137,18 +137,18 @@ def permArgs : List Instr :=
     .mov .rdx (.reg .rbx), .alu .add .rdx (.imm (BitVec.ofNat 32 oRc)), .mov .rcx (.reg .rbx),
     .alu .add .rcx (.imm (BitVec.ofNat 32 oBuf))]
 
-/-- The first 168 bytes of each state to the block of its output at `rbp`
-(that of state `k` at `rbp + 504 k`). -/
-def extract : List Instr := Impl.Sha3.X86_64.X4.unzip4 .rbx .rbp 0 0 504 5
+/-- The first 168 bytes of each state to the block of its output at `r15`
+(that of state `k` at `r15 + 504 k`). -/
+def extract : List Instr := Impl.Sha3.X86_64.X4.unzip4 .rbx .r15 0 0 504 5
 
-/-- `n` iterations of `body` (`n > 0`), with `rbp` from `rbx + start`,
+/-- `n` iterations of `body` (`n > 0`), with `r15` from `rbx + start`,
 advanced by `step` after each, and `r10` counting them down. -/
 def blocks (start step n : Nat) (body : Prog isa) : Prog isa :=
-  .seq (.block [.mov .rbp (.reg .rbx), .alu .add .rbp (.imm (BitVec.ofNat 32 start)),
+  .seq (.block [.mov .r15 (.reg .rbx), .alu .add .r15 (.imm (BitVec.ofNat 32 start)),
       .mov32 .r10 (.imm (BitVec.ofNat 32 n))])
-    (.loop (.seq body (.block [.alu .add .rbp (.imm (BitVec.ofNat 32 step)), .alu .sub .r10 (.imm 1)])) .ne)
+    (.loop (.seq body (.block [.alu .add .r15 (.imm (BitVec.ofNat 32 step)), .alu .sub .r10 (.imm 1)])) .ne)
 
-/-- Permute the states and squeeze a block to `rbp`. -/
+/-- Permute the states and squeeze a block to `r15`. -/
 def squeeze (fast : Bool := false) : Prog isa :=
   .seq (.block permArgs) (.seq (permute4 fast) (.block extract))
 
@@ -246,8 +246,8 @@ def numE (r : Reg) : MemOp := { base := .r11, index := some r, scale := 4, disp 
 /-- `[b + 2 rdi]`: `a[j]`, for 16-bit words at `b`. -/
 def wJ (b : Reg) : MemOp := { base := b, index := some .rdi, scale := 2 }
 
-/-- `[rbp + 2 rdi]`: `a[j]`. -/
-def aJ16 : MemOp := wJ .rbp
+/-- `[r15 + 2 rdi]`: `a[j]`. -/
+def aJ16 : MemOp := wJ .r15
 
 /-- The bytes of a polynomial: 512 for 16-bit coefficients, 1024 otherwise. -/
 def pBytes (w16 : Bool) : Nat := if w16 then 512 else 1024
@@ -270,7 +270,7 @@ def vcand : List Instr :=
 by their count: `rdx` and `rax` become `2 m₀` and `2 m₁`; the masks of `m₀` and
 `m₁` move those of each half to its bottom (`vpshufb`), and the low half's
 eight words go to `a[j]`. -/
-def vputA (b : Reg := .rbp) : List Instr :=
+def vputA (b : Reg := .r15) : List Instr :=
   [.mov32 .rdx (.reg .rax), .alu32 .and .rdx (.imm 0xff), .shift32 .shr .rax 24,
     .alu32 .add .rdx (.reg .rdx), .alu32 .add .rax (.reg .rax),
     .vmovdquTbl .xmm2 (idxE .rdx) tblName tblWords, .vmovdquTbl .xmm3 (idxE .rax) tblName tblWords,
@@ -279,7 +279,7 @@ def vputA (b : Reg := .rbp) : List Instr :=
 
 /-- The high half's eight words to `a[j]`, `j` advanced by their count, and
 `rsi` by `n`. -/
-def vputB (b : Reg := .rbp) (n : BitVec 32 := 24) : List Instr :=
+def vputB (b : Reg := .r15) (n : BitVec 32 := 24) : List Instr :=
   [.vop (.vextracti128 .xmm0 .xmm0 1), .vmovdquStore .l128 (wJ b) .xmm0,
     .aluTbl .add .rdi (numE .rax) tblName tblWords, .alu .add .rsi (.imm n)]
 
@@ -371,7 +371,7 @@ def chalf : Prog isa :=
 /-- The setup of the loop of seed `k`. -/
 def setup (k : Nat) (w16 : Bool := false) (n : Nat := 21) : List Instr :=
   [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * k))),
-    .alu32 .xor .rdi (.reg .rdi), .mov .rbp (.reg .r13), .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * k))),
+    .alu32 .xor .rdi (.reg .rdi), .mov .r15 (.reg .r13), .alu .add .r15 (.imm (BitVec.ofNat 32 (pBytes w16 * k))),
     .mov32 .r10 (.imm (BitVec.ofNat 32 n))]
 
 /-- Return `r14`, and restore the callee-saved registers (`rbx` last). -/
@@ -394,8 +394,8 @@ def run1 (k : Nat) (w16 : Bool := false) (z : Bool := false) (c : Bool := false)
 /-- The setup of the continuation of seed `k`: from `j` kept. -/
 def contSetup (k : Nat) (w16 : Bool := false) (n : Nat := 14) : List Instr :=
   [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 (oBuf + 504 * k))),
-    .mov .rdi (.mem (at_ .rbx (oCnt + 8 * k))), .mov .rbp (.reg .r13),
-    .alu .add .rbp (.imm (BitVec.ofNat 32 (pBytes w16 * k))), .mov32 .r10 (.imm (BitVec.ofNat 32 n))]
+    .mov .rdi (.mem (at_ .rbx (oCnt + 8 * k))), .mov .r15 (.reg .r13),
+    .alu .add .r15 (.imm (BitVec.ofNat 32 (pBytes w16 * k))), .mov32 .r10 (.imm (BitVec.ofNat 32 n))]
 
 /-- 112 more iterations of the loop, on the buffer of seed `k` (bytes 504
 to 839 of its output), and `j` kept. -/
