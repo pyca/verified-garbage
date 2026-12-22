@@ -59,7 +59,7 @@ hedged function calls it (`Fn.signMessage`), then the cleanup. Its frame
 function's. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 304 (wrap d (Message.signMessage n (Fn.signShared b P p) p flag))
+  scrubAll v 32 304 (wrap d (Message.signMessage (.ofPrims P) n (Fn.signShared b P p) p flag))
     (lm := signLm p v flag)
 
 end VG.Impl.MlDsa.X86_64.Deterministic

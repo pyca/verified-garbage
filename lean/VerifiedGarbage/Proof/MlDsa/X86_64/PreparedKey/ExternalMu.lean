@@ -161,9 +161,9 @@ theorem verifyFn (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params
 theorem verifyMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
     (flag : Nat) : (Impl.MlDsa.X86_64.Message.verifyMessageCached n c p flag).all (fun i => !isa.writesSp i) = true := by
   generalize hq : (fun i => !isa.writesSp i) = q at hc ⊢
-  have ha : Impl.Sha3.X86_64.Stream.absorb.all q = true := hq ▸ kabs_spSafe
-  have hp' : Impl.Sha3.X86_64.Stream.pad.all q = true := hq ▸ kpad_spSafe
-  have hs : Impl.Sha3.X86_64.Stream.squeeze.all q = true := hq ▸ ksqz_spSafe
+  have ha : Sponge.scalar.absorb.all q = true := hq ▸ spOk_scalar.spSafe.1
+  have hp' : Sponge.scalar.pad.all q = true := hq ▸ spOk_scalar.spSafe.2.1
+  have hs : Sponge.scalar.squeeze.all q = true := hq ▸ spOk_scalar.spSafe.2.2
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
   simp only [Impl.MlDsa.X86_64.Message.verifyMessageCached, Impl.MlDsa.X86_64.Message.top,

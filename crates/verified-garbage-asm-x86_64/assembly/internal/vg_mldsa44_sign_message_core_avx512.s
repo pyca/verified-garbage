@@ -60,7 +60,7 @@ vg_mldsa44_sign_message_core_avx512:
 	mov r8d, 64
 	mov r9, QWORD PTR [rsp+8]
 	add r9, 78024
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
 	add rdi, 77824
 	mov esi, 136
@@ -69,7 +69,7 @@ vg_mldsa44_sign_message_core_avx512:
 	mov r8d, 2
 	mov r9, QWORD PTR [rsp+8]
 	add r9, 78024
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
 	add rdi, 77824
 	mov esi, 136
@@ -78,7 +78,7 @@ vg_mldsa44_sign_message_core_avx512:
 	mov r8, QWORD PTR [rsp+32]
 	mov r9, QWORD PTR [rsp+8]
 	add r9, 78024
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
 	add rdi, 77824
 	mov esi, 136
@@ -87,7 +87,7 @@ vg_mldsa44_sign_message_core_avx512:
 	mov r8, QWORD PTR [rsp+48]
 	mov r9, QWORD PTR [rsp+8]
 	add r9, 78024
-	call {vg_keccak_absorb_scratch}
+	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
 	add rdi, 77824
 	mov esi, 136
@@ -95,7 +95,7 @@ vg_mldsa44_sign_message_core_avx512:
 	mov ecx, 31
 	mov r8, QWORD PTR [rsp+8]
 	add r8, 78024
-	call {vg_keccak_pad_scratch}
+	call {vg_keccak_pad_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
 	add rdi, 77824
 	mov esi, 136
@@ -105,7 +105,7 @@ vg_mldsa44_sign_message_core_avx512:
 	mov r8d, 64
 	mov r9, QWORD PTR [rsp+8]
 	add r9, 78024
-	call {vg_keccak_squeeze_scratch}
+	call {vg_keccak_squeeze_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+64]
 	mov rsi, QWORD PTR [rsp+8]
 	add rsi, 78664

@@ -13,7 +13,7 @@ with a prepared key) and
 ctx_len = r8, sig = r9, scratch = [rsp + 8], tr = [rsp + 16]) -> eax`:
 `ML-DSA.Sign` and `ML-DSA.Verify` (FIPS 204 Algorithms 2 and 3), as calls of the sponge functions and of the
 functions on `μ` (`vg_mldsa*_sign`, `vg_mldsa*_verify`), named `n` and with
-the code `c`.
+the code `c`. Signing calls the sponge functions of its variant (`Sponge`).
 
 If `ctx_len ≥ 256` they return 2 at once. Otherwise they push a frame of
 nine words, which hold the arguments (at the offsets `f*`, from `rsp`) and,
@@ -108,8 +108,31 @@ def callA (n : String) (c : Prog isa) (as : List Arg) : Prog isa := .seq (.block
 
 /-! ## The sponge -/
 
+/-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
+`_squeeze_scratch` over an implementation of Keccak-f[1600], and what their
+names end with. -/
+structure Sponge where
+  absorb : Prog isa
+  pad : Prog isa
+  squeeze : Prog isa
+  sfx : String
+
+/-- Those over `vg_keccak_f1600`, in general registers. -/
+def Sponge.scalar : Sponge where
+  absorb := Impl.Sha3.X86_64.Stream.absorb
+  pad := Impl.Sha3.X86_64.Stream.pad
+  squeeze := Impl.Sha3.X86_64.Stream.squeeze
+  sfx := ""
+
+/-- Those the signing over `P` calls. -/
+def Sponge.ofPrims (P : Sign.Prims) : Sponge where
+  absorb := P.absorb
+  pad := P.pad
+  squeeze := P.squeeze
+  sfx := P.ksfx
+
 section
-variable (p : Params)
+variable (S : Sponge) (p : Params)
 
 /-- The Keccak state, the sponge functions' working space and `μ`. -/
 def aSt : Arg := .slotOff fScr (oE p)
@@ -123,21 +146,21 @@ def zeroSt : Prog isa :=
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate 136). -/
 def kabs (src len pos : Arg) : Prog isa :=
-  callA "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb [aSt p, .imm 136, pos, src, len, aKs p]
+  callA ("vg_keccak_absorb_scratch" ++ S.sfx) S.absorb [aSt p, .imm 136, pos, src, len, aKs p]
 
 /-- Pad at the position `pos`, with the suffix of SHAKE. -/
 def kpad (pos : Arg) : Prog isa :=
-  callA "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad [aSt p, .imm 136, pos, .imm 0x1f, aKs p]
+  callA ("vg_keccak_pad_scratch" ++ S.sfx) S.pad [aSt p, .imm 136, pos, .imm 0x1f, aKs p]
 
 /-- Squeeze 64 bytes from position 0 to `μ`. -/
 def ksqz : Prog isa :=
-  callA "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p]
+  callA ("vg_keccak_squeeze_scratch" ++ S.sfx) S.squeeze [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p]
 
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
 def muHash (tr : Arg) : Prog isa :=
-  .seq (zeroSt p) (.seq (kabs p tr (.imm 64) (.imm 0)) (.seq (kabs p .sp (.imm 2) (.imm 64))
-    (.seq (kabs p (.slot fCtx) (.slot fCtxLen) (.imm 66)) (.seq (kabs p (.slot fMsg) (.slot fLen) .ret)
-      (.seq (kpad p .ret) (ksqz p))))))
+  .seq (zeroSt p) (.seq (kabs S p tr (.imm 64) (.imm 0)) (.seq (kabs S p .sp (.imm 2) (.imm 64))
+    (.seq (kabs S p (.slot fCtx) (.slot fCtxLen) (.imm 66)) (.seq (kabs S p (.slot fMsg) (.slot fLen) .ret)
+      (.seq (kpad S p .ret) (ksqz S p))))))
 
 end
 
@@ -155,17 +178,19 @@ def top (pre : List Instr) (rs : List Reg) (body : Prog isa) : Prog isa :=
 
 /-- `vg_mldsa*_sign_message` (`flag = 0`) or `vg_mldsa*_sign_message_prepared`
 (`flag = 1`, with a prepared key) for the parameter set `p`, calling the signing
-function on `μ` `c`, named `n`, with the flag in `r9`. -/
-def signMessage (n : String) (c : Prog isa) (p : Params) (flag : Nat) : Prog isa :=
+function on `μ` `c`, named `n`, with the flag in `r9`, and hashing with the
+sponge functions `S`. -/
+def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (flag : Nat) : Prog isa :=
   top [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)] signRegs
-    (.seq (muHash p (.slotOff fKey 64))
+    (.seq (muHash S p (.slotOff fKey 64))
       (callA n c [.slot fKey, aMu p, .slot fRnd, .slot fSig, .slot fScr, .imm flag]))
 
 /-- `vg_mldsa*_verify_message_cached` (`flag = 0`) or `vg_mldsa*_verify_message_prepared`
 (`flag = 1`, with a prepared key) for the parameter set `p`, calling the
-verification function on `μ` `c`, named `n`, with the flag in `r8`. -/
+verification function on `μ` `c`, named `n`, with the flag in `r8`. Every variant shares it, so it
+hashes with the sponge functions in general registers. -/
 def verifyMessageCached (n : String) (c : Prog isa) (p : Params) (flag : Nat) : Prog isa :=
   top [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)] verifyRegs
-    (.seq (muHash p (.slot fRnd)) (callA n c [.slot fKey, aMu p, .slot fSig, .slot fScr, .imm flag]))
+    (.seq (muHash .scalar p (.slot fRnd)) (callA n c [.slot fKey, aMu p, .slot fSig, .slot fScr, .imm flag]))
 
 end VG.Impl.MlDsa.X86_64.Message

@@ -17,26 +17,26 @@ jb 20f
 jmp 21f
 20:
 .base64 "TItUJAhMi1wkELgAAAAAV1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIgccAlAEAuAAAAABIiQdIiUcISIlHEEiJRxhIiUcgSIlHKEiJRzBIiUc4SIlHQEiJR0hIiUdQSIlHWEiJR2BIiUdoSIlHcEiJR3hIiYeAAAAASImHiAAAAEiJh5AAAABIiYeYAAAASImHoAAAAEiJh6gAAABIiYewAAAASImHuAAAAEiJh8AAAABIi3wkCEiBxwCUAQC+iAAAALoAAAAASItMJEBIg8FAQbhAAAAATItMJAhJgcHIlAEA"
-call {vg_keccak_absorb_scratch}
+call {vg_keccak_absorb_scratch_avx512}
 .base64 "SIt8JAhIgccAlAEAvogAAAC6QAAAAEiJ4UG4AgAAAEyLTCQISYHByJQBAA=="
-call {vg_keccak_absorb_scratch}
+call {vg_keccak_absorb_scratch_avx512}
 .base64 "SIt8JAhIgccAlAEAvogAAAC6QgAAAEiLTCQoTItEJCBMi0wkCEmBwciUAQA="
-call {vg_keccak_absorb_scratch}
+call {vg_keccak_absorb_scratch_avx512}
 .base64 "SIt8JAhIgccAlAEAvogAAABIicJIi0wkOEyLRCQwTItMJAhJgcHIlAEA"
-call {vg_keccak_absorb_scratch}
+call {vg_keccak_absorb_scratch_avx512}
 .base64 "SIt8JAhIgccAlAEAvogAAABIicK5HwAAAEyLRCQISYHAyJQBAA=="
-call {vg_keccak_pad_scratch}
+call {vg_keccak_pad_scratch_avx512}
 .base64 "SIt8JAhIgccAlAEAvogAAAC6AAAAAEiLTCQISIHBSJcBAEG4QAAAAEyLTCQISYHByJQBAA=="
-call {vg_keccak_squeeze_scratch}
+call {vg_keccak_squeeze_scratch_avx512}
 .base64 "SIt8JEBIi3QkCEiBxkiXAQBIi1QkEEiLTCQYTItEJAhBuQEAAAA="
 call {vg_mldsa65_sign_with_cache_avx512}
 .base64 "QVtBW0FbQVtBW0FbQVtBW0Fb"
 21:
 .base64 "ww=="
 .p2align 6"#,
-        vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
         vg_mldsa65_sign_with_cache_avx512 = sym crate::mldsa65::vg_mldsa65_sign_with_cache_avx512::vg_mldsa65_sign_with_cache_avx512,
     )
 }

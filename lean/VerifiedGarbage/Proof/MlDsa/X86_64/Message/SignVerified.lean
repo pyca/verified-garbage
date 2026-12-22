@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
 public import VerifiedGarbage.TCB.Registration
 
@@ -13,8 +14,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 /-!
 # ML-DSA on x86-64, `sign_message`: verified
 
-Untrusted: everything here is checked by Lean. `signMessage n c p`, for any
-signing function on `μ` `c` that `sign_message` can call (`SignFn`), is
+Untrusted: everything here is checked by Lean. `signMessage S n c p`, for
+any verified sponge functions `S` (`SpOk`) and any signing function on `μ` `c` that `sign_message` can call (`SignFn`), is
 verified against `signMessageContract p X86_64.abi 272`.
 -/
 
@@ -51,24 +52,24 @@ theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageCo
 
 /-- `sign_message`, calling a signing function on `μ` that calls the functions
 `x :: xs` by their addresses. -/
-theorem signMessage_verifiedF {p : Params} {n x : String} {xs : List String} {c : Prog isa}
+theorem signMessage_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {n x : String} {xs : List String} {c : Prog isa}
     (hS : SignFn p (x :: xs) c) (hp : p ∈ params) :
-    Verified X86_64.target (signMessage n c p 0) (signMessageContract p (X86_64.abi.withFns (x :: xs)) 272) :=
-  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp (prep := false) hS hp (sPre_of h)
+    Verified X86_64.target (signMessage S n c p 0) (signMessageContract p (X86_64.abi.withFns (x :: xs)) 272) :=
+  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp hK (prep := false) hS hp (sPre_of h)
       ⟨t, s', he, ha, sPost_of hq⟩)
-    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct (prep := false) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct hK (prep := false) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
       (sPre_of h₁) (sPre_of h₂) ⟨sPub_of hpub.1, hpub.2⟩ e₁ e₂)
     (signMessage_sat hp)
 
 /-- `sign_message_prepared`, calling a signing function on `μ` that calls the
 functions `x :: xs` by their addresses. -/
-theorem signMessagePrepared_verifiedF {p : Params} {n x : String} {xs : List String} {c : Prog isa}
+theorem signMessagePrepared_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {n x : String} {xs : List String} {c : Prog isa}
     (hS : SignFn p (x :: xs) c) (hp : p ∈ params) (hsat : ∃ s, (preparedSignMessageContract p X86_64.abi 272).pre s) :
-    Verified X86_64.target (signMessage n c p 1)
+    Verified X86_64.target (signMessage S n c p 1)
       (preparedSignMessageContract p (X86_64.abi.withFns (x :: xs)) 272) :=
-  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp (prep := true) hS hp (sPreP_of h)
+  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp hK (prep := true) hS hp (sPreP_of h)
       ⟨t, s', he, ha, sPostP_of hq⟩)
-    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct (prep := true) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct hK (prep := true) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
       (sPreP_of h₁) (sPreP_of h₂) ⟨sPubP_of hpub.1, hpub.2⟩ e₁ e₂)
     hsat
 

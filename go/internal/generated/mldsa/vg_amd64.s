@@ -34151,7 +34151,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34160,7 +34160,7 @@ L20:
 	MOVL $2, R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34169,7 +34169,7 @@ L20:
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34178,7 +34178,7 @@ L20:
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34186,7 +34186,7 @@ L20:
 	MOVL $31, CX
 	MOVQ 8(SP), R8
 	ADDQ $78024, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34196,7 +34196,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
 	ADDQ $78664, SI
@@ -34273,7 +34273,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34282,7 +34282,7 @@ L20:
 	MOVL $2, R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34291,7 +34291,7 @@ L20:
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34300,7 +34300,7 @@ L20:
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34308,7 +34308,7 @@ L20:
 	MOVL $31, CX
 	MOVQ 8(SP), R8
 	ADDQ $103624, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34318,7 +34318,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
 	ADDQ $104264, SI
@@ -34395,7 +34395,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34404,7 +34404,7 @@ L20:
 	MOVL $2, R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34413,7 +34413,7 @@ L20:
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34422,7 +34422,7 @@ L20:
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34430,7 +34430,7 @@ L20:
 	MOVL $31, CX
 	MOVQ 8(SP), R8
 	ADDQ $144584, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34440,7 +34440,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
 	ADDQ $145224, SI
@@ -34517,7 +34517,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34526,7 +34526,7 @@ L20:
 	MOVL $2, R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34535,7 +34535,7 @@ L20:
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34544,7 +34544,7 @@ L20:
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34552,7 +34552,7 @@ L20:
 	MOVL $31, CX
 	MOVQ 8(SP), R8
 	ADDQ $78024, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $77824, DI
 	MOVL $136, SI
@@ -34562,7 +34562,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $78024, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
 	ADDQ $78664, SI
@@ -34639,7 +34639,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34648,7 +34648,7 @@ L20:
 	MOVL $2, R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34657,7 +34657,7 @@ L20:
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34666,7 +34666,7 @@ L20:
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34674,7 +34674,7 @@ L20:
 	MOVL $31, CX
 	MOVQ 8(SP), R8
 	ADDQ $103624, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $103424, DI
 	MOVL $136, SI
@@ -34684,7 +34684,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $103624, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
 	ADDQ $104264, SI
@@ -34761,7 +34761,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34770,7 +34770,7 @@ L20:
 	MOVL $2, R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34779,7 +34779,7 @@ L20:
 	MOVQ 32(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34788,7 +34788,7 @@ L20:
 	MOVQ 48(SP), R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_absorb_scratch<>(SB)
+	CALL vg_keccak_absorb_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34796,7 +34796,7 @@ L20:
 	MOVL $31, CX
 	MOVQ 8(SP), R8
 	ADDQ $144584, R8
-	CALL vg_keccak_pad_scratch<>(SB)
+	CALL vg_keccak_pad_scratch_avx512<>(SB)
 	MOVQ 8(SP), DI
 	ADDQ $144384, DI
 	MOVL $136, SI
@@ -34806,7 +34806,7 @@ L20:
 	MOVL $64, R8
 	MOVQ 8(SP), R9
 	ADDQ $144584, R9
-	CALL vg_keccak_squeeze_scratch<>(SB)
+	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ 64(SP), DI
 	MOVQ 8(SP), SI
 	ADDQ $145224, SI

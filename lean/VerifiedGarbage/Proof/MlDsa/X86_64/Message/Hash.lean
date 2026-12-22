@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Args
+public import VerifiedGarbage.Proof.MlKem.X86_64.KCall
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Keccak
 import VerifiedGarbage.Proof.MlKem.KPke
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
@@ -27,14 +28,19 @@ namespace VG.Proof.MlDsa.X86_64.Message
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
-open VG.Proof.MlKem.X86_64 (Keep WP.keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_pre squeeze_pre absorb_nosp
-  pad_nosp squeeze_nosp absorb_depth pad_depth squeeze_depth callEntry_repr callEntry_bytesAt callEntry_stateAt
+open VG.Proof.MlKem.X86_64 (Keep WP.keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_pre squeeze_pre
+  callEntry_repr callEntry_bytesAt callEntry_stateAt
   ofNat_toNat' rate_lt)
 open VG.Spec.Sha3 (bytesAt stateAt rates absorb pad squeezeFrom Repr)
 open VG.Spec.MlDsa (Params)
 
+/-- The sponge functions of `S` are verified against their contracts. -/
+abbrev SpOk (S : Sponge) : Prop := Proof.MlKem.X86_64.SpongeOk S.absorb S.pad S.squeeze
+
+theorem spOk_scalar : SpOk .scalar := Proof.MlKem.X86_64.SpongeOk.of_permutation .scalar
+
 section
-variable {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {p : Params}
+variable {S : Sponge} {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {p : Params}
 
 /-- The 16 bytes below `rsp` that a sponge function's call uses are in the
 32 bytes below the frame. -/
@@ -109,14 +115,14 @@ theorem zeroSt_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
 /-- The arguments of a call of `vg_keccak_absorb`. -/
 abbrev absArgs (p : Params) (src len pos : Arg) : List Arg := [aSt p, .imm 136, pos, src, len, aKs p]
 
-theorem kabs_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
+theorem kabs_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
     {src len pos : Arg} (hok : (absArgs p src len pos).all Arg.ok = true)
     {dp : Addr} {n q : Nat} (hdp : src.val t = dp) (hn : len.val t = BitVec.ofNat 64 n)
     (hq : pos.val t = BitVec.ofNat 64 q) (hql : q < 136) (hnl : n < 2 ^ 64)
     (hin : ∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp, n⟩ R)
     (dS : Region.Disjoint ⟨dp, n⟩ ⟨L.ST, 200⟩) (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩)
     (kD : Region.Disjoint ⟨L.B, 168⟩ ⟨dp, n⟩) :
-    WP isa (kabs p src len pos) t fun t' => Ctx L g mx m₀ t' ∧
+    WP isa (kabs S p src len pos) t fun t' => Ctx L g mx m₀ t' ∧
       Frame [⟨L.ST, 200⟩, ⟨L.KS, 640⟩, ⟨L.B, 168⟩] t.mem t'.mem ∧
       (∀ msg, Repr t.mem L.ST 136 msg → q = msg.length % 136 →
         Repr t'.mem L.ST 136 (msg ++ bytesAt t.mem dp n)) ∧ (t'.gpr .rax).toNat = (q + n) % 136 := by
@@ -131,8 +137,8 @@ theorem kabs_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ 
   obtain ha : AbsorbArgs t1 L.ST dp L.KS 136 q n :=
     ⟨e1, e2, e3, e4, e5, e6, by decide, hql, hnl, st_ks, dS, dK, k16 hc1 (k_st hL), k16 hc1 kD,
       k16 hc1 (k_ks hL)⟩
-  refine call_ok hL Proof.Sha3.X86_64.Stream.Absorb.absorb_correct absorb_nosp (by rw [absorb_depth]; decide)
-    hc1 (absorb_pre ha) (by simpa using hin) (fun r hr => by
+  refine call_ok hL hK.absorb.ok hK.absorb.nosp
+    (Nat.le_trans hK.absorb.depth (by decide)) hc1 (absorb_pre ha) (by simpa using hin) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [w_st, w_ks])
@@ -152,10 +158,10 @@ theorem kabs_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ 
 /-- The arguments of a call of `vg_keccak_pad`. -/
 abbrev padArgs (p : Params) (pos : Arg) : List Arg := [aSt p, .imm 136, pos, .imm 0x1f, aKs p]
 
-theorem kpad_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
+theorem kpad_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
     {pos : Arg} (hok : (padArgs p pos).all Arg.ok = true) {q : Nat}
     (hq : pos.val t = BitVec.ofNat 64 q) (hql : q < 136) :
-    WP isa (kpad p pos) t fun t' => Ctx L g mx m₀ t' ∧
+    WP isa (kpad S p pos) t fun t' => Ctx L g mx m₀ t' ∧
       Frame [⟨L.ST, 200⟩, ⟨L.KS, 640⟩, ⟨L.B, 168⟩] t.mem t'.mem ∧
       (∀ msg, Repr t.mem L.ST 136 msg → q = msg.length % 136 →
         stateAt t'.mem L.ST = absorb 136 (pad 136 Spec.Sha3.shakeSuffix msg)) := by
@@ -167,8 +173,8 @@ theorem kpad_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ 
   rw [hq] at e3
   obtain ha : PadArgs t1 L.ST L.KS 136 q :=
     ⟨e1, e2, e3, e5, by decide, hql, st_ks, k16 hc1 (k_st hL), k16 hc1 (k_ks hL)⟩
-  refine call_ok hL Proof.Sha3.X86_64.Stream.Pad.pad_correct pad_nosp (by rw [pad_depth]; decide)
-    hc1 (pad_pre ha) (by simp) (fun r hr => by
+  refine call_ok hL hK.pad.ok hK.pad.nosp
+    (Nat.le_trans hK.pad.depth (by decide)) hc1 (pad_pre ha) (by simp) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [w_st, w_ks])
@@ -187,8 +193,8 @@ theorem kpad_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ 
 /-- The arguments of a call of `vg_keccak_squeeze`. -/
 abbrev sqzArgs (p : Params) : List Arg := [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p]
 
-theorem ksqz_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t) :
-    WP isa (ksqz p) t fun t' => Ctx L g mx m₀ t' ∧
+theorem ksqz_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t) :
+    WP isa (ksqz S p) t fun t' => Ctx L g mx m₀ t' ∧
       Frame [⟨L.ST, 200⟩, ⟨L.MU, 64⟩, ⟨L.KS, 640⟩, ⟨L.B, 168⟩] t.mem t'.mem ∧
       bytesAt t'.mem L.MU 64 = squeezeFrom 136 (stateAt t.mem L.ST) 0 64 := by
   obtain hok : (sqzArgs p).all Arg.ok = true := by
@@ -205,8 +211,8 @@ theorem ksqz_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ 
   obtain ha : SqueezeArgs t1 L.ST L.MU L.KS 136 0 64 :=
     ⟨e1, e2, e3, e4, e5, e6, by decide, by decide, by decide, st_mu, st_ks, mu_ks, k16 hc1 (k_st hL),
       k16 hc1 (k_mu hL), k16 hc1 (k_ks hL)⟩
-  refine call_ok hL Proof.Sha3.X86_64.Stream.Squeeze.squeeze_correct squeeze_nosp
-    (by rw [squeeze_depth]; decide) hc1 (squeeze_pre ha) (by simp) (fun r hr => by
+  refine call_ok hL hK.squeeze.ok hK.squeeze.nosp
+    (Nat.le_trans hK.squeeze.depth (by decide)) hc1 (squeeze_pre ha) (by simp) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
       exacts [w_st, w_mu, w_ks])
@@ -245,13 +251,13 @@ theorem ofNat_toNat_self (x : BitVec 64) : BitVec.ofNat 64 x.toNat = x := by
 theorem ofNat_toNat_eq {x : BitVec 64} {n : Nat} (h : x.toNat = n) : x = BitVec.ofNat 64 n := by
   subst h; exact (ofNat_toNat_self x).symm
 
-theorem muHash_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
+theorem muHash_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
     {tr : Arg} (hok : tr.ok = true) {trp : Addr}
     (htr : ∀ t', Ctx L g mx m₀ t' → tr.val t' = trp)
     (hin : ∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨trp, 64⟩ R)
     (dS : Region.Disjoint ⟨trp, 64⟩ ⟨L.ST, 200⟩) (dK : Region.Disjoint ⟨trp, 64⟩ ⟨L.KS, 640⟩)
     (kD : Region.Disjoint ⟨L.B, 168⟩ ⟨trp, 64⟩) :
-    WP isa (muHash p tr) t fun t' => Ctx L g mx m₀ t' ∧ Frame [L.XS, ⟨L.B, 168⟩] t.mem t'.mem ∧
+    WP isa (muHash S p tr) t fun t' => Ctx L g mx m₀ t' ∧ Frame [L.XS, ⟨L.B, 168⟩] t.mem t'.mem ∧
       bytesAt t'.mem L.MU 64 = Spec.MlDsa.H (bytesAt t.mem trp 64 ++ hdrBytes L ++
         bytesAt m₀ L.ctx L.ctxLen.toNat ++ bytesAt m₀ L.msg L.len.toNat) 64 := by
   have hctx := hL.ctxLt
@@ -261,7 +267,7 @@ theorem muHash_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
     Proof.MlKem.bytesAt_congr fun i hi => hf1.bytes (R := ⟨trp, 64⟩) (by simpa using dS) (by show 64 ≤ 2 ^ 64; decide) hi
   obtain hR1 : Repr t1.mem L.ST 136 [] := Proof.MlKem.repr_nil hz
   -- `tr`.
-  refine WP.seq (WP.mono (kabs_ok hL hE hc1 (absOk hL hE hok rfl rfl) (htr t1 hc1) rfl rfl (by decide)
+  refine WP.seq (WP.mono (kabs_ok hK hL hE hc1 (absOk hL hE hok rfl rfl) (htr t1 hc1) rfl rfl (by decide)
     (by decide) hin dS dK kD) fun t2 ⟨hc2, hf2, hR2, hx2⟩ => ?_)
   obtain hR2 := hR2 [] hR1 rfl
   rw [List.nil_append, etr] at hR2
@@ -272,7 +278,7 @@ theorem muHash_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
     have := hL.stk_x (d := 168) (n := 2) (e := 0) (k := 200) (by omega_arith) (by omega_arith); simpa only [x0] using this
   obtain fK : Region.Disjoint ⟨L.SP, 2⟩ ⟨L.KS, 640⟩ := hL.stk_x (d := 168) (n := 2) (by omega_arith) (by omega_arith)
   obtain kF : Region.Disjoint ⟨L.B, 168⟩ ⟨L.SP, 2⟩ := Offset.base_disjoint _ (by omega_arith) (by omega_arith)
-  refine WP.seq (WP.mono (kabs_ok hL hE hc2 (absOk hL hE rfl rfl rfl) hsp2 rfl rfl (by decide) (by decide)
+  refine WP.seq (WP.mono (kabs_ok hK hL hE hc2 (absOk hL hE rfl rfl rfl) hsp2 rfl rfl (by decide) (by decide)
     wfr fS fK kF) fun t3 ⟨hc3, hf3, hR3, hx3⟩ => ?_)
   obtain hR3 := hR3 _ hR2 (by rw [Proof.MlKem.bytesAt_length])
   rw [hc2.hdr] at hR3
@@ -281,7 +287,7 @@ theorem muHash_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
     rw [hc3.slot, fCtxLen, hc3.pCtxLen, ofNat_toNat_self]
   obtain wc : ∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.ctx, L.ctxLen.toNat⟩ R :=
     ⟨L.CTX, List.mem_append_left _ hL.inCtx, within_self _⟩
-  refine WP.seq (WP.mono (kabs_ok hL hE hc3 (absOk hL hE (by decide) (by decide) (by decide))
+  refine WP.seq (WP.mono (kabs_ok hK hL hE hc3 (absOk hL hE (by decide) (by decide) (by decide))
     (by rw [hc3.slot, fCtx, hc3.pCtx]) hcl rfl (by decide) (by omega_arith) wc
     (by have := hL.x_r hL.xCtx (e := 0) (k := 200) (by omega_arith); simpa only [x0] using this.symm)
     (hL.x_r hL.xCtx (e := 200) (k := 640) (by omega_arith)).symm
@@ -294,7 +300,7 @@ theorem muHash_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
     rw [hc4.slot, fLen, hc4.pLen, ofNat_toNat_self]
   obtain wm : ∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.msg, L.len.toNat⟩ R :=
     ⟨L.MSG, List.mem_append_left _ hL.inMsg, within_self _⟩
-  refine WP.seq (WP.mono (kabs_ok hL hE hc4 (absOk hL hE (by decide) (by decide) rfl)
+  refine WP.seq (WP.mono (kabs_ok hK hL hE hc4 (absOk hL hE (by decide) (by decide) rfl)
     (by rw [hc4.slot, fMsg, hc4.pMsg]) hln (ofNat_toNat_eq hx4) (Nat.mod_lt _ (by decide))
     (by have := L.len.isLt; omega_arith) wm
     (by have := hL.x_r hL.xMsg (e := 0) (k := 200) (by omega_arith); simpa only [x0] using this.symm)
@@ -304,14 +310,14 @@ theorem muHash_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
   obtain hR5 := hR5 _ hR4 (by simp only [List.length_append, Proof.MlKem.bytesAt_length, List.length_cons, List.length_nil])
   rw [hc4.bytesAt_eq hL.xMsg hL.kMsg (by have := hL.nMsg; omega_arith)] at hR5
   -- Pad and squeeze.
-  refine WP.seq (WP.mono (kpad_ok hL hE hc5 (by
+  refine WP.seq (WP.mono (kpad_ok hK hL hE hc5 (by
       have := hL.hE
       simp only [padArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, List.all_cons,
         List.all_nil, Arg.ok, fScr, Bool.and_true, Bool.true_and, Bool.and_eq_true, decide_eq_true_eq, hE]
       omega_arith) (ofNat_toNat_eq hx5) (Nat.mod_lt _ (by decide)))
     fun t6 ⟨hc6, hf6, hS6⟩ => ?_)
   obtain hS6 := hS6 _ hR5 (by simp only [List.length_append, Proof.MlKem.bytesAt_length, List.length_cons, List.length_nil]; omega_arith)
-  refine WP.mono (ksqz_ok hL hE hc6) fun t7 ⟨hc7, hf7, hm7⟩ => ⟨hc7, ?_, ?_⟩
+  refine WP.mono (ksqz_ok hK hL hE hc6) fun t7 ⟨hc7, hf7, hm7⟩ => ⟨hc7, ?_, ?_⟩
   · have fx : ∀ {m m' : Mem} {rs : List Region}, Frame rs m m' →
         (∀ r ∈ rs, r = ⟨L.B, 168⟩ ∨ Within r L.XS) → Frame [L.XS, ⟨L.B, 168⟩] m m' := frameX
     obtain a1 := fx hf1 (by simp [w_st])

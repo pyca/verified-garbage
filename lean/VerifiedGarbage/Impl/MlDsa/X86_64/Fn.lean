@@ -89,7 +89,7 @@ which the deterministic functions call too (`Deterministic.signMessage`).
 Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
     Prog isa :=
-  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage n (signShared b P p) p flag))
+  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage (.ofPrims P) n (signShared b P p) p flag))
     (lm := signLm p v flag)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
