@@ -1,11 +1,13 @@
 module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
+public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
 public meta import VerifiedGarbage.TCB.AArch64.Isa
+public meta import VerifiedGarbage.TCB.Registration
 public meta import VerifiedGarbage.Impl.Frame.AArch64
 public meta import VerifiedGarbage.Impl.Frame.AArch64.Go
 public meta import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
@@ -22,17 +24,6 @@ public meta import Lean.Meta.Tactic.Delta
 @[expose] public section
 
 namespace VG
-
-/-- Whether `c`, and the functions it calls, call others only in an open frame
-that saved a frame record. -/
-def Code.callsFramed {I C : Type} (saves : I → Bool) : Bool → Code I C → Bool
-  | _, .block _ => true
-  | f, .seq a b => a.callsFramed saves f && b.callsFramed saves f
-  | f, .ite _ t e => t.callsFramed saves f && e.callsFramed saves f
-  | f, .loop b _ => b.callsFramed saves f
-  | f, .call _ b => f && b.callsFramed saves false
-  | f, .frame i b _ => b.callsFramed saves (f || saves i)
-  | f, .icall _ _ b n => f && b.callsFramed saves false && n.callsFramed saves f
 
 namespace AArch64
 
@@ -734,6 +725,12 @@ structure St where
   fails : Array MessageData := #[]
   orig : Expr := mkConst ``Bool
   stack : List String := []
+  /-- Closed code too by its shape, where the kernel does not evaluate it whole (a cleanup's
+  `Clear.of`, whose `Code.same` goes through a body of core that modules do not see): each closed
+  part that reaches no cleanup (`reachesCleanup`) is left to the kernel, the rest split. -/
+  strict : Bool := false
+  /-- `reachesCleanup`'s cache. -/
+  seen : Std.HashMap Name Bool := {}
 
 abbrev M := StateRefT St MetaM
 
@@ -843,6 +840,29 @@ def someOf? (X : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
     return some (o, y.getArg! 2, d.toExpr)
   return none
 
+/-- The cleanups that compute from code which registers to clear (`Clear.of`), which the kernel
+does not evaluate where the code calls a function twice. -/
+def cleanupNames : List Name :=
+  [`VG.Impl.Scrub.AArch64.Clear.of, `VG.Impl.Scrub.AArch64.scrubOfC, `VG.Impl.Scrub.AArch64.scrubAllC,
+    `VG.Impl.Scrub.AArch64.scrubAllLC, `VG.Impl.Scrub.AArch64.clearCode, `VG.Impl.Scrub.AArch64.clearsCall]
+
+/-- Whether `X` reaches a cleanup (`cleanupNames`), in itself or in the definitions of code
+(`VG.Impl`) it names, which `seen` caches. -/
+partial def reachesCleanup (env : Environment) (X : Expr) : StateM (Std.HashMap Name Bool) Bool := do
+  for n in X.getUsedConstants do
+    if cleanupNames.contains n then return true
+    unless (`VG.Impl).isPrefixOf n do continue
+    if let some b := (← get)[n]? then
+      if b then return true
+      continue
+    modify (·.insert n false)
+    let b ← match env.find? n with
+      | some (.defnInfo d) => reachesCleanup env d.value
+      | _ => pure false
+    modify (·.insert n b)
+    if b then return true
+  return false
+
 /-- An instance's proof. -/
 def inst? (X : Expr) : MetaM (Option Expr) := do
   if let some (o, n, h) ← someOf? X then
@@ -882,6 +902,24 @@ def le? (e d : Expr) : MetaM (Option Expr) := do
 def step? (e : Expr) : MetaM (Option Expr) := do
   let e₁ ← whnfCore e
   if e₁ != e then return some e₁
+  -- `recordFrom` by its equations, as `recordWith` of `recordFrom`: unfolded, smart unfolding
+  -- reduces on into the code it applies to (SM4-GCM's `if v.calls.stack + 832 < 4096`, which runs
+  -- out of recursion), and its body leaves `Nat.rec` where `recordFrom` was.
+  if e.isAppOfArity ``recordFrom 6 then
+    let A := e.getAppArgs
+    let lit (n : Expr) : MetaM (Option Nat) := do
+      if let some k := n.rawNatLit? <|> n.nat? then return some k
+      if n.hasFVar || n.hasMVar then return none
+      let w ← kwhnf n
+      return w.rawNatLit? <|> w.nat?
+    if let (some d, some j) := (← lit A[3]!, ← lit A[4]!) then
+      let C := A[5]!
+      match d, j with
+      | 0, 0 => return some C
+      | 0, j + 1 => return some (mkApp2 (mkConst ``recordNone) (mkNatLit (j + 1)) C)
+      | d + 1, _ =>
+        return some (mkAppN (mkConst ``recordWith)
+          #[mkAppN (mkConst ``recordFrom) #[A[0]!, A[1]!, A[2]!, mkNatLit d], A[0]!, A[1]!, A[2]!, A[4]!, C])
   withTransparency .all do
     let some e₂ ← unfoldDefinition? e | return none
     return some e₂.headBeta
@@ -906,11 +944,22 @@ def decided? (i : Expr) : MetaM (Option Bool) := do
   let b := mkApp2 (mkConst ``Decidable.decide) t.appArg! i
   let b ← instantiateMVars b
   if b.hasFVar && (b.find? (·.isConstOf ``plain)).isSome then return none
+  -- Which registers a cleanup clears (`Clear.of`) is not evaluated: both branches hold.
+  if (b.find? (·.isConstOf `VG.Impl.Scrub.AArch64.Clear.of)).isSome then return none
   -- One evaluation, rather than one for each value: one that is stuck costs as much as one that ends.
   let r ← kwhnf b
   if r.isConstOf ``Bool.true then return some true
   if r.isConstOf ``Bool.false then return some false
   return none
+
+/-- Whether `e` reduces to `false` by its head, within the recursion limit. -/
+def headFalse (e : Expr) : MetaM Bool := do
+  let s ← saveState
+  try
+    tryCatchRuntimeEx (return (← whnfD e).isConstOf ``Bool.false) fun _ => do
+      s.restore; return false
+  catch _ =>
+    s.restore; return false
 
 /-- Where the code is that these make code of. -/
 def via? (e : Expr) : Option Nat :=
@@ -1204,7 +1253,11 @@ where
     -- here too, each part's callees were evaluated again at every call of them, most of the
     -- time of the proofs of ML-KEM's functions. Where it does not hold, nothing would prove it,
     -- and the kernel rejects the proof.
-    unless X.hasFVar || X.hasMVar do return tru
+    unless X.hasFVar || X.hasMVar do
+      if !(← get).strict then return tru
+      let (b, seen) := (reachesCleanup (← getEnv) X).run (← get).seen
+      modify fun s => { s with seen }
+      if !b then return tru
     if top then
       if let some h ← cases? f X then return h
     shape f X
@@ -1279,8 +1332,11 @@ where
               if let some hc ← proveNoCalls P[0]! then
                 return mkAppN (mkConst ``CallsFramed.notCalled)
                   #[toExpr f, P[0]!, A[3]!, A[4]!, k.getArg! 1, p, q, hc, ← prove f A[4]!]
-              if !(← instantiateMVars (k.getArg! 1)).hasFVar then
-               if ← kIs false (k.getArg! 1) then
+              let pl ← instantiateMVars (k.getArg! 1)
+              -- A callee generic over variants that opens a frame of its own (`Search.code`) is not
+              -- `plain`, whatever its variants: its head says so. Where reducing it does not end
+              -- within the recursion limit (SLH-DSA's tree code), the head did not say so.
+              if ← (if pl.hasFVar then headFalse pl else kIs false pl) then
                 return mkAppN (mkConst ``CallsFramed.notRecorded)
                   #[toExpr f, P[1]!, P[2]!, P[0]!, A[3]!, A[4]!, k.getArg! 0, fls, p, q, ← prove f A[4]!]
               if (← kIs true p) && (← kIs true q) then
@@ -1370,64 +1426,102 @@ where
 end
 
 /-- Closes `CallsFramed c`, `Plain c fr lf`, `PlainCall n c fr lf`, or `SomeFramed` or `SomePlain` of an
-option that evaluates, and equations that say the same: by evaluation, where `c` is closed, else by
-the shape of the code and the instances for the variants it is made from. -/
-elab "calls_framed" : tactic => do
-  let g ← getMainGoal
-  g.withContext do
-    let t ← instantiateMVars (← g.getType)
-    let run (x : M (Option Expr)) : MetaM Expr := do
-      let (h, s) ← x.run {}
-      let some h := h | throwError "calls_framed: not proven: {t}"
-      if h.hasSorry || !s.fails.isEmpty then throwError "calls_framed: {MessageData.joinSep s.fails.toList "\n"}"
-      return h
-    let framed (c : Expr) := run (some <$> prove false c true)
-    let plain (n c fr lf : Expr) (called : Bool) : MetaM Expr := do
-      let x := if called then mkAppN (mkConst ``Code.call) #[mkConst ``Instr, mkConst ``Cond, n, c] else c
-      run (provePlain x (← whnf fr) lf)
-    let some' (o : Expr) : MetaM (Option (Expr × Expr)) := do
-      let o ← whnf o
-      if o.isAppOfArity ``Option.none 1 then return none
-      let q ← whnf o.appArg!
-      return some (q.getArg! 2, q.appArg!)
-    let A := t.getAppArgs
-    let h ←
-      if t.isAppOfArity ``CallsFramed 1 then pure (mkApp2 (mkConst ``CallsFramed.mk) A[0]! (← framed A[0]!))
-      else if t.isAppOfArity ``CallsFramed.Plain 3 then
-        pure (mkApp4 (mkConst ``CallsFramed.Plain.mk) A[0]! A[1]! A[2]! (← plain A[0]! A[0]! A[1]! A[2]! false))
-      else if t.isAppOfArity ``CallsFramed.Recordable 3 then
-        let (c, lf, d) := (A[0]!, A[1]!, A[2]!)
-        let ok (h : Expr) := mkApp4 (mkConst ``CallsFramed.Recordable.mk) c lf d h
-        let ev ← if c.hasFVar then pure false else
-          let .forallE _ e _ _ ← inferType (mkApp3 (mkConst ``CallsFramed.Recordable.mk) c lf d) | throwError "calls_framed"
-          kTrue (e.getArg! 1)
-        if ev then pure (ok tru)
-        else (do
-          let c' ← refold (← kwhnf c)
-          let some (i, e) ← recordable? c' lf | throwError "calls_framed: no instance"
-          let some hd ← le? e d | throwError "calls_framed: more records nested"
-          pure (mkAppN (mkConst ``CallsFramed.Recordable.le) #[lf, c', d, e, i, hd]))
-        <|> (do pure (mkApp4 (mkConst ``CallsFramed.recordable_of_P) lf c d (← framed c))) <|> do
-          pure (mkApp6 (mkConst ``CallsFramed.recordable_of_plain) lf c d (← run (proveRec lf d (mkConst ``Bool.true) c))
-            (← run (proveCalls c)) (← plain c c (mkConst ``Impl.Frame.AArch64.Frames.rust) lf false))
-      else if t.isAppOfArity ``CallsFramed.Within 3 then
-        pure (mkApp4 (mkConst ``CallsFramed.Within.mk) A[0]! A[1]! A[2]! (← run (proveRec A[1]! A[2]! (mkConst ``Bool.true) A[0]!)))
-      else if t.isAppOfArity ``CallsFramed.PlainCall 4 then
-        pure (mkApp5 (mkConst ``CallsFramed.PlainCall.mk) A[0]! A[1]! A[2]! A[3]! (← plain A[0]! A[1]! A[2]! A[3]! true))
-      else if t.isAppOfArity ``CallsFramed.SomeFramed 1 then
-        match ← some' A[0]! with
-        | none => pure (mkConst ``CallsFramed.someFramed_none)
-        | some (n, c) => pure (mkApp3 (mkConst ``CallsFramed.someFramed_some) c n (← framed c))
-      else if t.isAppOfArity ``CallsFramed.SomePlain 3 then
-        match ← some' A[0]! with
-        | none => pure (mkApp2 (mkConst ``CallsFramed.somePlain_none) A[1]! A[2]!)
-        | some (n, c) =>
-          let h ← withLocalDeclD `m (mkConst ``String) fun m => do mkLambdaFVars #[m] (← plain m c A[1]! A[2]! true)
-          pure (mkAppN (mkConst ``CallsFramed.somePlain_some) #[A[1]!, A[2]!, c, n, h])
-      else
-        let some (_, l, _) := t.eq? | throwError "calls_framed: {t}"
-        framed l.appArg!
-    g.assign (← mkExpectedTypeHint h t)
+option that evaluates, and equations that say the same, and `Artifact.callsFramed`: by evaluation,
+where `c` is closed, else by the shape of the code and the instances for the variants it is made
+from. A rule of its own, which a macro rule names, so that it runs before the TCB's fallback
+(see `calls_framed_closed`). -/
+syntax "calls_framed_shape" : tactic
+
+macro_rules
+  | `(tactic| calls_framed) => `(tactic| calls_framed_shape)
+
+elab_rules : tactic
+  | `(tactic| calls_framed_shape) => do
+    -- `Artifact.callsFramed`: `isa.framesCalls = true → c.callsFramed isa.savesFp false = true`.
+    if let .forallE _ h b _ := (← instantiateMVars (← getMainTarget)) then
+      let some (_, l, _) := h.eq? | throwError "calls_framed: {h}"
+      if ← withDefault (isDefEq l (mkConst ``Bool.false)) then
+        return ← evalTactic (← `(tactic| exact fun h => absurd h Bool.false_ne_true))
+      -- Closed code is `Proof/Framework/Registration.lean`'s.
+      if !b.hasFVar && !b.hasMVar then throwUnsupportedSyntax
+      evalTactic (← `(tactic| intro _))
+    let g ← getMainGoal
+    g.withContext do
+      let t ← instantiateMVars (← g.getType)
+      let run (x : M (Option Expr)) : MetaM Expr := do
+        let (h, s) ← x.run {}
+        let some h := h | throwError "calls_framed: not proven: {t}"
+        if h.hasSorry || !s.fails.isEmpty then throwError "calls_framed: {MessageData.joinSep s.fails.toList "\n"}"
+        return h
+      let framed (c : Expr) := run (some <$> prove false c true)
+      let plain (n c fr lf : Expr) (called : Bool) : MetaM Expr := do
+        let x := if called then mkAppN (mkConst ``Code.call) #[mkConst ``Instr, mkConst ``Cond, n, c] else c
+        run (provePlain x (← whnf fr) lf)
+      let some' (o : Expr) : MetaM (Option (Expr × Expr)) := do
+        let o ← whnf o
+        if o.isAppOfArity ``Option.none 1 then return none
+        let q ← whnf o.appArg!
+        return some (q.getArg! 2, q.appArg!)
+      let A := t.getAppArgs
+      let h ←
+        if t.isAppOfArity ``CallsFramed 1 then pure (mkApp2 (mkConst ``CallsFramed.mk) A[0]! (← framed A[0]!))
+        else if t.isAppOfArity ``CallsFramed.Plain 3 then
+          pure (mkApp4 (mkConst ``CallsFramed.Plain.mk) A[0]! A[1]! A[2]! (← plain A[0]! A[0]! A[1]! A[2]! false))
+        else if t.isAppOfArity ``CallsFramed.Recordable 3 then
+          let (c, lf, d) := (A[0]!, A[1]!, A[2]!)
+          let ok (h : Expr) := mkApp4 (mkConst ``CallsFramed.Recordable.mk) c lf d h
+          let ev ← if c.hasFVar then pure false else
+            let .forallE _ e _ _ ← inferType (mkApp3 (mkConst ``CallsFramed.Recordable.mk) c lf d) | throwError "calls_framed"
+            kTrue (e.getArg! 1)
+          if ev then pure (ok tru)
+          else (do
+            let c' ← refold (← kwhnf c)
+            let some (i, e) ← recordable? c' lf | throwError "calls_framed: no instance"
+            let some hd ← le? e d | throwError "calls_framed: more records nested"
+            pure (mkAppN (mkConst ``CallsFramed.Recordable.le) #[lf, c', d, e, i, hd]))
+          <|> (do pure (mkApp4 (mkConst ``CallsFramed.recordable_of_P) lf c d (← framed c))) <|> do
+            pure (mkApp6 (mkConst ``CallsFramed.recordable_of_plain) lf c d (← run (proveRec lf d (mkConst ``Bool.true) c))
+              (← run (proveCalls c)) (← plain c c (mkConst ``Impl.Frame.AArch64.Frames.rust) lf false))
+        else if t.isAppOfArity ``CallsFramed.Within 3 then
+          pure (mkApp4 (mkConst ``CallsFramed.Within.mk) A[0]! A[1]! A[2]! (← run (proveRec A[1]! A[2]! (mkConst ``Bool.true) A[0]!)))
+        else if t.isAppOfArity ``CallsFramed.PlainCall 4 then
+          pure (mkApp5 (mkConst ``CallsFramed.PlainCall.mk) A[0]! A[1]! A[2]! A[3]! (← plain A[0]! A[1]! A[2]! A[3]! true))
+        else if t.isAppOfArity ``CallsFramed.SomeFramed 1 then
+          match ← some' A[0]! with
+          | none => pure (mkConst ``CallsFramed.someFramed_none)
+          | some (n, c) => pure (mkApp3 (mkConst ``CallsFramed.someFramed_some) c n (← framed c))
+        else if t.isAppOfArity ``CallsFramed.SomePlain 3 then
+          match ← some' A[0]! with
+          | none => pure (mkApp2 (mkConst ``CallsFramed.somePlain_none) A[1]! A[2]!)
+          | some (n, c) =>
+            let h ← withLocalDeclD `m (mkConst ``String) fun m => do mkLambdaFVars #[m] (← plain m c A[1]! A[2]! true)
+            pure (mkAppN (mkConst ``CallsFramed.somePlain_some) #[A[1]!, A[2]!, c, n, h])
+        else
+          let some (_, l, _) := t.eq? | throwError "calls_framed: {t}"
+          framed l.appArg!
+      g.assign (← mkExpectedTypeHint h t)
+
+/-- `Artifact.callsFramed` of closed code: left to the kernel, which evaluates it once when it
+checks the declaration, but where the code reaches a cleanup that computes which registers to
+clear (`Clear.of`), which the kernel does not evaluate: there by its shape, each part that reaches
+none left to the kernel. `Proof/Framework/Registration.lean`'s rule runs it, by its name, where it
+is imported: evaluated in the tactic (`lit_decide`), the code of a registration file's many
+artifacts outran the heartbeats that its one declaration has (the Go ARM64 file's). -/
+syntax (name := callsFramedStrict) "calls_framed_strict" : tactic
+
+elab_rules : tactic
+  | `(tactic| calls_framed_strict) => do
+    let .forallE _ h _ _ := (← instantiateMVars (← getMainTarget)) | throwError "calls_framed_strict"
+    let some _ := h.eq? | throwError "calls_framed_strict: {h}"
+    evalTactic (← `(tactic| intro _))
+    let g ← getMainGoal
+    g.withContext do
+      let t ← instantiateMVars (← g.getType)
+      let some (_, l, _) := t.eq? | throwError "calls_framed_strict: {t}"
+      let (h, s) ← (prove false l.appArg! true).run { strict := true }
+      if h.hasSorry || !s.fails.isEmpty then
+        throwError "calls_framed_strict: {MessageData.joinSep s.fails.toList "\n"}"
+      g.assign (← mkExpectedTypeHint h t)
 
 end VG.AArch64.CallsFramedTactic
 

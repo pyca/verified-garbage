@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed -- shake: keep (`calls_framed` of its registrations, whose cleanups the kernel does not evaluate)
 public import VerifiedGarbage.Impl.Seed.AArch64.Fn
 public meta import VerifiedGarbage.Impl.Seed.AArch64.Fn
 public import VerifiedGarbage.TCB.Registration

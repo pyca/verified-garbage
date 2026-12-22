@@ -294,6 +294,45 @@ def enumFVar? (e : Expr) : MetaM (Option FVarId) := do
       return some fv
   return none
 
+/-- `calls_framed` where the ISA does not require calls to be framed (`ISA.framesCalls`), and of
+code that has no variables, by evaluation (`lit_decide`, by its shape, or else the kernel's);
+`Proof/Framework/AArch64/CallsFramed.lean` proves it of code generic over variants. A rule of
+its own, which a macro rule names: Lean tries macro rules, newest first, before any elaborator, so
+the TCB's fallback (`decide`, whose recursion limit on long code no `first` catches) runs last. -/
+syntax "calls_framed_closed" : tactic
+
+macro_rules
+  | `(tactic| calls_framed) => `(tactic| calls_framed_closed)
+
+elab_rules : tactic
+  | `(tactic| calls_framed_closed) => do
+    let t ← instantiateMVars (← getMainTarget)
+    let .forallE _ h b _ := t | throwUnsupportedSyntax
+    let some (_, l, _) := h.eq? | throwUnsupportedSyntax
+    -- Where the ISA does not require it (`EmitTarget.of`'s too, which `whnf` does not show).
+    if ← withDefault (isDefEq l (mkConst ``Bool.false)) then
+      return ← evalTactic (← `(tactic| exact fun h => absurd h Bool.false_ne_true))
+    let s ← saveState
+    if b.hasFVar || b.hasMVar then throwUnsupportedSyntax
+    -- Each way of evaluating, the cheapest first; a limit, which `try` alone does not catch, only
+    -- ends that one. Not `decide`: what it spends on code it cannot evaluate counts against the
+    -- declaration's heartbeats, which every artifact of a registration file's list shares.
+    let attempt (tac : TacticM Unit) : TacticM Bool := do
+      try
+        tryCatchRuntimeEx (do tac; pure true) fun _ => throwError "calls_framed: a limit"
+      catch _ => s.restore; pure false
+    -- On AArch64, `Proof/Framework/AArch64/CallsFramed.lean`'s rule, where it is imported (named
+    -- here, as this module does not import it): the kernel's, but by its shape where the kernel
+    -- cannot evaluate the code…
+    let strict := Syntax.node .none `VG.AArch64.CallsFramedTactic.callsFramedStrict #[Syntax.atom .none "calls_framed_strict"]
+    if ← attempt (evalTactic strict) then return
+    if ← attempt (evalTactic (← `(tactic| exact fun _ => by lit_decide))) then return
+    -- …else the kernel, once, when it checks the declaration, as `CallsFramed.lean` leaves closed
+    -- code to it. Through `decide`, which makes it reduce the code to a constructor.
+    let g ← getMainGoal
+    g.assign (← mkExpectedTypeHint (mkLambda `h .default h (← mkDecideProof b)) t)
+    replaceMainGoal []
+
 /-- `spSafe` of the code `c`, from an instance of `SpSafeCode c`. -/
 def spSafe? (c : Expr) : MetaM (Option Expr) := do
   let ty ← inferType c

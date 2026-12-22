@@ -1980,6 +1980,11 @@ abbrev isa : ISA where
   -- In Go's frames the two are the same way round, 8 bytes below the stack
   -- pointer (`sturFp`, and `strLrPre` before it).
   savesFp i := i matches .pushPair .x29 .x30 _ | .popPair .x29 .x30 _ | .sturFp | .ldurFp
+  -- AAPCS64 (§6.4.6, "The Frame Pointer"): a conforming function links its
+  -- frame to its caller's by a frame record, and Apple's ABI requires the
+  -- frame pointer always to address a valid one. A function that calls others
+  -- with no record of its own hides its caller from the profiler.
+  framesCalls := true
   push := push
   pop := pop
   requires := Instr.requires
