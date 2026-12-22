@@ -996,6 +996,56 @@ theorem quad_wp {E₀ : Nat → Nat → Fin m} {s : BS} (R : QR) (x n zwSel c cu
       h62 (hcu.mono e06)) fun ⟨r7, _⟩ s₇ e₇ ⟨h70, h71, h72, h73⟩ => ?_
     exact Wp.pure ⟨(h61.mono e₇).append h71, h70.append h72, h63.mono e₇, h62.mono e₇, h73⟩
 
+
+/-! ## The comb -/
+
+theorem alone_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Pt} {l : Nat} {xa ma xb mb L : Nat → Fin m}
+    (hax : Val E₀ s a.x xa) (han : Val E₀ s a.n ma) (hbx : Val E₀ s b.x xb) (hbn : Val E₀ s b.n mb)
+    (hl : Val E₀ s l L) :
+    let Q := fun k => (xb k - xa k) * L k
+    Wp E₀ (alone a b l) s (ChordV E₀ xa ma xb mb L (fun k => (Q k + Q k) * (Q k + Q k))
+      (fun k => (Q k + Q k) * (Q k + Q k) * Q k)) := by
+  intro Q
+  unfold alone
+  refine Wp.bind (mul_wp ((hbx.lin2 hax 1 (-1)).congr (g := fun k => xb k - xa k) fun k _ => by
+    rw [icf_one, icf_m1]; try grind) hl.lin)
+    fun q s₁ e₁ hq => ?_
+  refine Wp.bind (sqr_wp hq.lin2x) fun q2 s₂ e₂ hq2 => ?_
+  refine Wp.bind (mul_wp hq2.lin (hq.mono e₂).lin) fun q3 s₃ e₃ hq3 => ?_
+  have e03 := e₁.trans (e₂.trans e₃)
+  exact chord_wp (hax.mono e03) (han.mono e03) (hbx.mono e03) (hbn.mono e03) (hl.mono e03) (hq2.mono e₃) hq3
+
+theorem Val.perm {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f)
+    (i0 i1 i2 i3 : Nat) (hi : i0 < 4 ∧ i1 < 4 ∧ i2 < 4 ∧ i3 < 4) :
+    LinVal E₀ s [(.perm (.var v) i0 i1 i2 i3, 1)] (fun k => f ([i0, i1, i2, i3].getD k 0)) := by
+  have hk : ∀ k < 4, [i0, i1, i2, i3].getD k 0 < 4 := by
+    intro k hk
+    match k, hk with
+    | 0, _ => exact hi.1
+    | 1, _ => exact hi.2.1
+    | 2, _ => exact hi.2.2.1
+    | 3, _ => exact hi.2.2.2
+  refine ⟨fun t ht k p hp => ?_, fun k hk' => ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
+    subst ht; cases hp; exact h.lt
+  · show 0 + icf 1 (veV _ (.perm (.var v) i0 i1 i2 i3) k) = _
+    rw [icf_one]
+    show 0 + run E₀ s.body v ([i0, i1, i2, i3].getD k 0) = _
+    rw [h.val _ (hk k hk')]; grind
+
+/-- `others`: the product of the other lanes' values, and of all. -/
+theorem others_wp {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f) :
+    let p1 := fun k => [1, 0, 3, 2].getD k 0
+    let p2 := fun k => [2, 3, 0, 1].getD k 0
+    let l := fun k => f (p1 k) * (f (p2 k) * f (p1 (p2 k)))
+    Wp E₀ (others v) s (fun r s' => Val E₀ s' r.1 l ∧ Val E₀ s' r.2 (fun k => f k * l k)) := by
+  intro p1 p2 l
+  unfold others
+  refine Wp.bind (mul_wp h.lin (h.perm 1 0 3 2 (by decide))) fun b s₁ e₁ hb => ?_
+  refine Wp.bind (mul_wp ((h.mono e₁).perm 1 0 3 2 (by decide)) (hb.perm 2 3 0 1 (by decide))) fun l' s₂ e₂ hl => ?_
+  refine Wp.bind (mul_wp ((h.mono (e₁.trans e₂)).lin) hl.lin) fun all s₃ e₃ ha => ?_
+  exact Wp.pure ⟨hl.mono e₃, ha⟩
+
 end
 
 end VG.Proof.Fe48.X86_64.P384Tree
