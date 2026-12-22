@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
 /-!
 # Vectors of field elements loaded and stored through pointers
@@ -722,6 +723,189 @@ theorem rs_ok (hP : Prods P m n yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) 
   | r :: r' :: l, _, _, _, _, _, ⟨hr, hl⟩, ⟨hc, hcl⟩, hU, h =>
     WP.seq (WP.mono (RS.step_ok hP hal hz hS hps hcs r hr hc hU h) fun _ h' =>
       rs_ok hP hal hz hS hps hcs (r' :: l) hl hcl (by rw [RS.slots_len]; exact hU) h')
+
+end
+
+/-! ## Pointers -/
+
+/-- `r := rdi + o` for each `(r, o)`. -/
+def ptrs (l : List (Reg × Nat)) : List Instr :=
+  l.flatMap fun e => [.mov e.1 (.reg .rdi), .alu .add e.1 (.imm (BitVec.ofNat 32 e.2))]
+
+/-- What setting pointers leaves: the registers set, and the rest of the state but the flags. -/
+structure PtrInv (s : State) (l : List (Reg × Nat)) (t : State) : Prop where
+  mem : t.mem = s.mem
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  vy : t.vy = s.vy
+  other : ∀ r, (∀ e ∈ l, e.1 ≠ r) → t.gpr r = s.gpr r
+  set : ∀ e ∈ l, (∀ e' ∈ l, e'.1 = e.1 → e' = e) → t.gpr e.1 = s.gpr .rdi + BitVec.ofNat 64 e.2
+
+theorem ptrs_ok {s : State} : ∀ (l : List (Reg × Nat)), (∀ e ∈ l, e.1 ≠ .rdi ∧ e.2 < 2 ^ 31) →
+    WP isa (.block (ptrs l)) s (PtrInv s l)
+  | [], _ => WP.block_nil ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl, fun _ he => absurd he List.not_mem_nil⟩
+  | (r, o) :: l, hl => by
+    obtain ⟨hr, ho⟩ := hl (r, o) List.mem_cons_self
+    let s1 := s.setReg r (s.gpr .rdi)
+    let s2 := (arithFlags s1 (s1.gpr r + (BitVec.ofNat 32 o).signExtend 64) (2 ^ 64 ≤ (s1.gpr r).toNat + ((BitVec.ofNat 32 o).signExtend 64).toNat)
+      (addOverflow (s1.gpr r) ((BitVec.ofNat 32 o).signExtend 64) (s1.gpr r + (BitVec.ofNat 32 o).signExtend 64))).setReg r
+      (s1.gpr r + (BitVec.ofNat 32 o).signExtend 64)
+    have e2 : (BitVec.ofNat 32 o).signExtend 64 = BitVec.ofNat 64 o := by
+      have hm : (BitVec.ofNat 32 o).msb = false := by
+        rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; simp; omega
+      rw [BitVec.signExtend_eq_setWidth_of_msb_false hm]
+      apply BitVec.eq_of_toNat_eq
+      simp [Nat.mod_eq_of_lt (show o < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show o < 2 ^ 64 by omega)]
+    unfold ptrs
+    rw [List.flatMap_cons, WP.block_append_iff]
+    refine WP.block_cons_iff.2 ⟨s1, rfl, WP.block_cons_iff.2 ⟨s2, rfl, WP.block_nil ?_⟩⟩
+    refine WP.mono (ptrs_ok (s := s2) l fun e he => hl e (List.mem_cons_of_mem _ he)) fun t ht => ?_
+    obtain ⟨hm, hrd, hwr, hvy, hot, hset⟩ := ht
+    have g2 : ∀ x, s2.gpr x = if x = r then s.gpr .rdi + BitVec.ofNat 64 o else s.gpr x := by
+      intro x
+      simp only [s2, s1, RegUpd.gpr_setReg, RegUpd.gpr_setFlags, e2]
+      by_cases hx : x = r
+      · simp [hx]
+      · simp only [hx, if_false]; exact RegUpd.gpr_setReg_of_ne _ _ hx
+    have grdi : s2.gpr .rdi = s.gpr .rdi := by rw [g2, if_neg (Ne.symm hr)]
+    refine ⟨hm, hrd, hwr, hvy, fun x hx => ?_, fun e he hu => ?_⟩
+    · rw [hot x fun e he => hx e (List.mem_cons_of_mem _ he), g2, if_neg (Ne.symm (hx _ List.mem_cons_self))]
+    · rcases List.mem_cons.1 he with rfl | he
+      · by_cases hin : ∃ e' ∈ l, e'.1 = r
+        · obtain ⟨e', he', h1⟩ := hin
+          have h' := hu e' (List.mem_cons_of_mem _ he') h1
+          subst h'
+          rw [hset _ he' (fun e'' h'' h1' => hu e'' (List.mem_cons_of_mem _ h'') h1'), grdi]
+        · rw [hot r (fun e he h => hin ⟨e, he, h⟩), g2, if_pos rfl]
+      · rw [hset e he (fun e' he' h => hu e' (List.mem_cons_of_mem _ he') h), grdi]
+
+/-- The context holds where the window's and the constants' pointers and the memory are the same, when no other pointer has a region. -/
+theorem ctx_of_ptrs {P : Par} {s t : State} (hlim : ∀ b, P.lim b = 0) (hc : Ctx P s) (hrdi : t.gpr .rdi = s.gpr .rdi)
+    (hcb : t.gpr P.cb = s.gpr P.cb) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hm : t.mem = s.mem) : Ctx P t where
+  win d hd := by rw [hwr, hrdi]; exact hc.win d hd
+  small := hc.small
+  rd b d _ _ h := absurd h (by rw [hlim]; omega)
+  sep b d _ _ h := absurd h (by rw [hlim]; omega)
+  crd d hd := by rw [hrd, hwr, hcb]; exact hc.crd d hd
+  csep d hd z hz := by rw [hcb, hrdi]; exact hc.csep d hd z hz
+  cst i hi := by rw [hm, hcb]; exact hc.cst i hi
+  cb := hc.cb
+
+/-! ## Programs of calls -/
+
+/-- A call of a routine on the slots `as`. -/
+structure Call where
+  rout : List RS
+  as : List Nat
+
+/-- The pointers to a call's slots. -/
+def Call.pts (al n pS : Nat) (ps : List Reg) (c : Call) : List (Reg × Nat) :=
+  ps.zip (c.as.map fun a => poff al (pS + n * a))
+
+def Call.code (al n pS : Nat) (ps : List Reg) (sq ml : List Instr) (c : Call) : Prog isa :=
+  .seq (.block (ptrs (c.pts al n pS ps))) (rsCode ps n sq ml c.rout)
+
+def progCode (al n pS : Nat) (ps : List Reg) (sq ml : List Instr) : List Call → Prog isa
+  | [] => .block []
+  | [c] => c.code al n pS ps sq ml
+  | c :: l => .seq (c.code al n pS ps sq ml) (progCode al n pS ps sq ml l)
+
+def ProgOk (P : Par) (n yb S : Nat) (zs : List (Nat × Nat)) (ps : List Reg) : List (Option (List Nat)) → List Call → Prop
+  | _, [] => True
+  | U, c :: l => RoutOk P n yb zs [] c.rout ∧ CallOk S c.as [] U c.rout ∧ c.as.length ≤ ps.length ∧ (∀ a ∈ c.as, a < S) ∧
+      ProgOk P n yb S zs ps (rsSlots c.as [] U c.rout) l
+
+def progSlots : List (Option (List Nat)) → List Call → List (Option (List Nat))
+  | U, [] => U
+  | U, c :: l => progSlots (rsSlots c.as [] U c.rout) l
+
+def progVals {m : Nat} [NeZero m] : (Nat → Nat → Fin m) → List Call → (Nat → Nat → Fin m)
+  | x, [] => x
+  | x, c :: l => progVals (rsVals c.as [] x (fun _ => 0) c.rout) l
+
+/-- Between calls: the context, the registers but the pointers, and the slots. -/
+structure PInv {m : Nat} [NeZero m] (P : Par) (n pS : Nat) (ps : List Reg) (s₀ t : State) (U : List (Option (List Nat)))
+    (x : Nat → Nat → Fin m) : Prop where
+  ctx : Ctx P t
+  gpr : ∀ r, r ∉ ps → t.gpr r = s₀.gpr r
+  rd : t.rd = s₀.rd
+  wr : t.wr = s₀.wr
+  sl : SHolds P.al n t pS U x
+
+section
+variable {P : Par} {m n : Nat} [NeZero m] {zs : List (Nat × Nat)} {pS S yb : Nat} {sq ml : List Instr}
+
+theorem RS.slots_len' {as : List Nat} {KR : List Ent} : ∀ {l : List RS} {U : List (Option (List Nat))},
+    (rsSlots as KR U l).length = U.length := by
+  intro l; induction l generalizing KR with
+  | nil => intro U; rfl
+  | cons r l ih => intro U; rw [rsSlots, ih, RS.slots_len]
+
+theorem call_ok (hP : Prods P m n yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P n pS S zs)
+    (hlim : ∀ b, P.lim b = 0) {ps : List Reg} (hnd : ps.Nodup) (hrdi : Reg.rdi ∉ ps) (hcb : P.cb ∉ ps) {s₀ : State}
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) (32 * n))
+    {c : Call} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State}
+    (hr : RoutOk P n yb zs [] c.rout) (hc : CallOk S c.as [] U c.rout) (hlen : c.as.length ≤ ps.length) (has : ∀ a ∈ c.as, a < S) (hU : U.length ≤ S)
+    (h : PInv P n pS ps s₀ t U x) :
+    WP isa (c.code P.al n pS ps sq ml) t fun t' =>
+      PInv P n pS ps s₀ t' (rsSlots c.as [] U c.rout) (rsVals c.as [] x (fun _ => 0) c.rout) := by
+  have hpo : ∀ e ∈ c.pts P.al n pS ps, e.1 ≠ .rdi ∧ e.2 < 2 ^ 31 := by
+    intro e he
+    obtain ⟨h1, h2⟩ := List.of_mem_zip he
+    obtain ⟨a, ha, he2⟩ := List.mem_map.1 h2
+    refine ⟨fun h => hrdi (h ▸ h1), ?_⟩
+    rw [← he2]
+    have h3 := has a ha
+    have := hS.small
+    have : n * a ≤ n * S := Nat.mul_le_mul_left n (Nat.le_of_lt h3)
+    unfold poff
+    omega
+  refine WP.seq (WP.mono (ptrs_ok _ hpo) fun t1 h1 => ?_)
+  have hnot : ∀ r, r ∉ ps → ∀ e ∈ c.pts P.al n pS ps, e.1 ≠ r := fun r hr e he h =>
+    hr (h ▸ (List.of_mem_zip he).1)
+  have g1 : ∀ r, r ∉ ps → t1.gpr r = s₀.gpr r := fun r hr => (h1.other r (hnot r hr)).trans (h.gpr r hr)
+  have grdi : t1.gpr .rdi = t.gpr .rdi := h1.other _ (hnot _ hrdi)
+  have i0 : RInv P n pS t1 t1 U x [] (fun _ => 0) := by
+    refine ⟨ctx_of_ptrs hlim h.ctx grdi (h1.other _ (hnot _ hcb)) h1.rd h1.wr h1.mem, rfl, rfl, rfl, ?_,
+      fun i hi => absurd hi (Nat.not_lt_zero _), fun e he => absurd he List.not_mem_nil⟩
+    refine h.sl.congr fun i _ _ j _ k _ => ?_
+    rw [pl_slotA _ _ (by have := hS.p; omega), pl_slotA _ _ (by have := hS.p; omega), h1.mem, grdi]
+  have hps : ∀ i < c.as.length, t1.gpr (ps.getD i .rsi) = t1.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * c.as.getD i 0)) := by
+    intro i hi
+    have hip : i < ps.length := Nat.lt_of_lt_of_le hi hlen
+    have hmem : (ps.getD i .rsi, poff P.al (pS + n * c.as.getD i 0)) ∈ c.pts P.al n pS ps := by
+      unfold Call.pts
+      rw [List.mem_iff_getElem]
+      refine ⟨i, by simp; omega, ?_⟩
+      simp [List.getElem?_eq_getElem hip, List.getElem?_eq_getElem hi]
+    rw [h1.set _ hmem ?_, grdi]
+    intro e' he' h'
+    rw [List.mem_iff_getElem] at he'
+    obtain ⟨j, hj, rfl⟩ := he'
+    simp only [Call.pts, List.length_zip, List.length_map] at hj
+    simp only [Call.pts, List.getElem_zip, List.getElem_map] at h' ⊢
+    rw [← List.getElem_eq_getD (h := hip)] at h'
+    have hji : j = i := (List.Nodup.getElem_inj hnd).1 h'
+    subst hji
+    simp [List.getElem?_eq_getElem hip, List.getElem?_eq_getElem hi]
+  have hcs' : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (t1.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
+      (t1.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) (32 * n) := by
+    rw [g1 _ hcb, g1 _ hrdi]; exact hcs
+  refine WP.mono (rs_ok hP hal hz hS hps hcs' c.rout hr hc hU i0) fun t' ⟨_, _, h'⟩ => ?_
+  exact ⟨h'.ctx, fun r hr => by rw [h'.gpr]; exact g1 r hr, h'.rd.trans (h1.rd.trans h.rd),
+    h'.wr.trans (h1.wr.trans h.wr), h'.sl⟩
+
+theorem prog_ok (hP : Prods P m n yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P n pS S zs)
+    (hlim : ∀ b, P.lim b = 0) {ps : List Reg} (hnd : ps.Nodup) (hrdi : Reg.rdi ∉ ps) (hcb : P.cb ∉ ps) {s₀ : State}
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) (32 * n)) :
+    ∀ (l : List Call) {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State},
+    ProgOk P n yb S zs ps U l → U.length ≤ S → PInv P n pS ps s₀ t U x →
+    WP isa (progCode P.al n pS ps sq ml l) t fun t' => PInv P n pS ps s₀ t' (progSlots U l) (progVals x l)
+  | [], _, _, _, _, _, h => WP.block_nil h
+  | [_], _, _, _, ⟨hr, hc, hl, ha, _⟩, hU, h => call_ok hP hal hz hS hlim hnd hrdi hcb hcs hr hc hl ha hU h
+  | _ :: c' :: l, _, _, _, ⟨hr, hc, hl, ha, hp⟩, hU, h =>
+    WP.seq (WP.mono (call_ok hP hal hz hS hlim hnd hrdi hcb hcs hr hc hl ha hU h) fun _ h' =>
+      prog_ok hP hal hz hS hlim hnd hrdi hcb hcs (c' :: l) hp (by rw [RS.slots_len']; exact hU) h')
 
 end
 
