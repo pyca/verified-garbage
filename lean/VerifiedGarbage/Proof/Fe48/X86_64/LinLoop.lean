@@ -556,13 +556,13 @@ def SumC.code (al pS : Nat) (c : SumC) : Prog isa :=
 def iterPar (P : Par) (pi : List Reg) : Par := ⟨P.cb, P.cst, fun b => if b ∈ pi then 32 else 0, 0, [], P.al⟩
 
 /-- The checks of a sum's call. -/
-structure SumOk (P : Par) (S : Nat) (U : List (Option (List Nat))) (c : SumC) : Prop where
-  chk : iterChk (iterPar P c.pi) c.pi c.r c.spec c.is = some ()
-  len : c.ins.length ≤ 3
-  ins : ∀ a ∈ c.ins, a < S
-  out : c.out < U.length
-  bnd : ∀ i < c.ins.length, SlotLe U (c.ins.getD i 0) (List.replicate 4 (c.ub.getD i 0))
-  sb : ∀ k < 4, evSB (fun i => c.ub.getD i 0) (c.spec.getD k []) * un 8 < 2 ^ 63
+def SumOk (P : Par) (S : Nat) (U : List (Option (List Nat))) (c : SumC) : Prop :=
+  iterChk (iterPar P c.pi) c.pi c.r c.spec c.is = some () ∧ c.ins.length ≤ 3 ∧ (∀ a ∈ c.ins, a < S) ∧
+    c.out < U.length ∧ (∀ i < c.ins.length, SlotLe U (c.ins.getD i 0) (List.replicate 4 (c.ub.getD i 0))) ∧
+    ∀ k < 4, evSB (fun i => c.ub.getD i 0) (c.spec.getD k []) * un 8 < 2 ^ 63
+
+noncomputable instance (P : Par) (S : Nat) (U : List (Option (List Nat))) (c : SumC) : Decidable (SumOk P S U c) := by
+  unfold SumOk; infer_instance
 
 def SumC.slots (U : List (Option (List Nat))) (c : SumC) : List (Option (List Nat)) :=
   U.set c.out (some ((List.range 4).map fun k => evSB (fun i => c.ub.getD i 0) (c.spec.getD k [])))
@@ -650,8 +650,9 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
     {c : SumC} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State} (hc : SumOk P S U c) (hU : U.length ≤ S)
     (h : PInv P 8 pS cl s₀ t U x) :
     WP isa (c.code P.al pS) t fun t' => PInv P 8 pS cl s₀ t' (c.slots U) (c.vals x) := by
-  obtain ⟨hnd, hrdi', hax, hr8, hl, hsub⟩ := sumPs_take c.ins.length hc.len
-  have hout : c.out < S := by have := hc.out; omega
+  obtain ⟨hchk, hlen4, hins, hcout, hbnd, hsb⟩ := hc
+  obtain ⟨hnd, hrdi', hax, hr8, hl, hsub⟩ := sumPs_take c.ins.length hlen4
+  have hout : c.out < S := by have := hcout; omega
   have hsm := hS.small; have hp := hS.p
   have hpo : ∀ e ∈ c.pts P.al pS, e.1 ≠ .rdi ∧ e.2 < 2 ^ 31 := by
     intro e he
@@ -661,7 +662,7 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
     rw [← he2]
     have haS : a < S := by
       rcases List.mem_append.1 ha with ha | ha
-      · exact hc.ins a ha
+      · exact hins a ha
       · rw [List.mem_singleton.1 ha]; exact hout
     unfold poff; omega
   have hcl' : ∀ r ∈ c.pi, r ∈ cl := fun r hr => by
@@ -717,10 +718,10 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
   have gcb : t.gpr P.cb = s₀.gpr P.cb := h.gpr _ hcb
   have hofs : ∀ a < S, poff P.al (pS + 8 * a) + 256 ≤ P.win ∧ poff P.al (pS + 8 * a) + 256 < 2 ^ 20 := fun a ha => by
     have := hS.ofs ha; unfold poff at this ⊢; omega
-  have hoisS : ∀ i < c.ins.length, c.ins.getD i 0 < S := fun i hi => hc.ins _ (by
+  have hoisS : ∀ i < c.ins.length, c.ins.getD i 0 < S := fun i hi => hins _ (by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem _)
   have hL : LoopOk (iterPar P c.pi) (t1.setReg32 .rax (BitVec.ofNat 32 8)) c.pi .r8 c.r W ois oo c.spec c.is := by
-    refine ⟨hc.chk, rfl, rfl, fun b hb => ?_, hctx.cb, ⟨hcbS, hcb8, hcbA⟩, (List.nodup_append.1 hnd).1, ⟨hr8, by decide⟩, hax,
+    refine ⟨hchk, rfl, rfl, fun b hb => ?_, hctx.cb, ⟨hcbS, hcb8, hcbA⟩, (List.nodup_append.1 hnd).1, ⟨hr8, by decide⟩, hax,
       fun d hd => ?_, fun mm hm i hi => ?_, fun i hi j hj => ?_, fun j hj => ?_, ?_, fun i hi => ?_, fun i hi => ?_⟩
     · simp only [iterPar] at hb ⊢; split at hb <;> simp_all
     · simp only [iterPar] at hd ⊢; rw [rd2, wr2, gK _ hcbS hcb8 hcbA]; exact hctx.crd d hd
@@ -756,13 +757,13 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
       (fun i hi => by rw [gcb, grdi, hoo]; exact hcs _ hout i hi) hun i hi).trans (hctx.cst i hi).symm)
   refine ⟨hctx', fun r hr => ?_, hI'.rd.trans (rd2.trans h.rd), hI'.wr.trans (wr2.trans h.wr), ⟨fun i us hi k hk => ?_⟩⟩
   · exact (gK' r (fun e => hr (hcl' _ e)) (fun e => hr (e ▸ r8cl)) (fun e => hr (e ▸ raxcl))).trans (h.gpr r hr)
-  have hlanes := (iterChk_lanes hc.chk).2
+  have hlanes := (iterChk_lanes hchk).2
   unfold SumC.slots at hi
   rw [List.getElem?_set] at hi
   unfold SumC.vals
   by_cases e : c.out = i
   · subst e
-    rw [ite_eq_left rfl, ite_eq_left hc.out] at hi
+    rw [ite_eq_left rfl, ite_eq_left hcout] at hi
     cases hi
     rw [ite_eq_left rfl]
     have hu : ((List.range 4).map fun k => evSB (fun i => c.ub.getD i 0) (c.spec.getD k [])).getD k 0 =
@@ -770,10 +771,10 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
       rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk]; rfl
     rw [hu]
     refine hd_sum (s₀ := t) (pin := fun i => pS + 8 * c.ins.getD i 0) (U := fun i => c.ub.getD i 0)
-      (y := fun i jj => x (c.ins.getD i 0) jj) (by omega) (fun tm htm => ?_) (fun j hj => ?_) (hc.sb k hk)
+      (y := fun i jj => x (c.ins.getD i 0) jj) (by omega) (fun tm htm => ?_) (fun j hj => ?_) (hsb k hk)
     · obtain ⟨hj4, hil⟩ := hlanes k tm htm
       rw [hpil] at hil
-      obtain ⟨ua, hua, hle⟩ := (hc.bnd tm.i hil).ex
+      obtain ⟨ua, hua, hle⟩ := (hbnd tm.i hil).ex
       refine Hd.mono ?_ (h.sl.hd _ ua hua tm.j hj4)
       have := hle tm.j hj4
       rwa [List.getD_eq_getElem?_getD (l := List.replicate _ _), List.getElem?_replicate, ite_eq_left hj4, Option.getD_some] at this
@@ -793,5 +794,101 @@ theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat �
     refine pl_unch (p := pS + 8 * i + j) (by omega) (by rw [grdi', hW]) hun ?_ (by have := hofs _ hil; unfold poff at this; omega) hk
     rw [hoo]; unfold poff
     rcases Nat.lt_or_gt_of_ne e with e | e <;> [right; left] <;> omega
+
+/-! ## Programs of routines and sums -/
+
+/-- A step of a program: a call of a routine, with its pointers in `sumPs`, or a call of a sum. -/
+inductive PStep where
+  | rt (c : Call)
+  | sum (c : SumC)
+
+def PStep.code (al pS : Nat) (sq ml : List Instr) : PStep → Prog isa
+  | .rt c => c.code al 8 pS sumPs sq ml
+  | .sum c => c.code al pS
+
+def pCode (al pS : Nat) (sq ml : List Instr) : List PStep → Prog isa
+  | [] => .block []
+  | [c] => c.code al pS sq ml
+  | c :: l => .seq (c.code al pS sq ml) (pCode al pS sq ml l)
+
+def PStep.slots (U : List (Option (List Nat))) : PStep → List (Option (List Nat))
+  | .rt c => rsSlots c.as [] U c.rout
+  | .sum c => c.slots U
+
+def PStep.vals {m : Nat} [NeZero m] (x : Nat → Nat → Fin m) : PStep → (Nat → Nat → Fin m)
+  | .rt c => rsVals c.as [] x (fun _ => 0) c.rout
+  | .sum c => c.vals x
+
+def PStep.ok (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) (U : List (Option (List Nat))) : PStep → Prop
+  | .rt c => RoutOk P 8 yb zs [] c.rout ∧ CallOk S c.as [] U c.rout ∧ c.as.length ≤ 3 ∧ ∀ a ∈ c.as, a < S
+  | .sum c => SumOk P S U c
+
+def pSlots : List (Option (List Nat)) → List PStep → List (Option (List Nat))
+  | U, [] => U
+  | U, c :: l => pSlots (c.slots U) l
+
+def pVals {m : Nat} [NeZero m] : (Nat → Nat → Fin m) → List PStep → (Nat → Nat → Fin m)
+  | x, [] => x
+  | x, c :: l => pVals (c.vals x) l
+
+def POk (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) : List (Option (List Nat)) → List PStep → Prop
+  | _, [] => True
+  | U, c :: l => c.ok P yb S zs U ∧ POk P yb S zs (c.slots U) l
+
+/-- The registers a program writes: the pointers, the sums' output pointer and their count. -/
+def pClob : List Reg := [.rsi, .rdx, .rcx, .r8, .rax]
+
+theorem PStep.slots_len (U : List (Option (List Nat))) : ∀ c : PStep, (c.slots U).length = U.length
+  | .rt _ => RS.slots_len'
+  | .sum _ => List.length_set
+
+section
+variable {P : Par} {m : Nat} [NeZero m] {zs : List (Nat × Nat)} {pS S yb : Nat} {sq ml : List Instr}
+
+theorem rtCall_ok (hP : Prods P m 8 yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P 8 pS S zs)
+    (hlim : ∀ b, P.lim b = 0) (hcb : P.cb ∉ pClob) {s₀ : State}
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8))
+    {c : Call} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State}
+    (hc : (PStep.rt c).ok P yb S zs U) (hU : U.length ≤ S) (h : PInv P 8 pS pClob s₀ t U x) :
+    WP isa ((PStep.rt c).code P.al pS sq ml) t fun t' =>
+      PInv P 8 pS pClob s₀ t' ((PStep.rt c).slots U) ((PStep.rt c).vals x) := by
+  obtain ⟨hr, hcc, hl, ha⟩ := hc
+  have grdi : t.gpr .rdi = s₀.gpr .rdi := h.gpr _ (by decide)
+  have gcb : t.gpr P.cb = s₀.gpr P.cb := h.gpr _ hcb
+  have hsub : ∀ r, r ∈ sumPs → r ∈ pClob := fun r hr => by
+    simp only [sumPs, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide
+  have h0 : PInv P 8 pS sumPs t t U x := ⟨h.ctx, fun _ _ => rfl, rfl, rfl, h.sl⟩
+  refine WP.mono (call_ok hP hal hz hS hlim (by decide) (by decide) (fun e => hcb (hsub _ e))
+    (by rw [grdi, gcb]; exact hcs) hr hcc (by simpa [sumPs] using hl) ha hU h0) fun t' h' => ?_
+  refine ⟨h'.ctx, fun r hr => ?_, h'.rd.trans h.rd, h'.wr.trans h.wr, h'.sl⟩
+  rw [h'.gpr r (fun e => hr (hsub _ e))]
+  exact h.gpr r hr
+
+theorem pprog_ok (hP : Prods P m 8 yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P 8 pS S zs)
+    (hlim : ∀ b, P.lim b = 0) (hcb : P.cb ∉ pClob) {s₀ : State}
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8)) :
+    ∀ (l : List PStep) {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State},
+    POk P yb S zs U l → U.length ≤ S → PInv P 8 pS pClob s₀ t U x →
+    WP isa (pCode P.al pS sq ml l) t fun t' => PInv P 8 pS pClob s₀ t' (pSlots U l) (pVals x l) := by
+  have step : ∀ (c : PStep) {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State},
+      c.ok P yb S zs U → U.length ≤ S → PInv P 8 pS pClob s₀ t U x →
+      WP isa (c.code P.al pS sq ml) t fun t' => PInv P 8 pS pClob s₀ t' (c.slots U) (c.vals x) := by
+    intro c U x t hc hU h
+    cases c with
+    | rt c => exact rtCall_ok hP hal hz hS hlim hcb hcs hc hU h
+    | sum c => exact sumCall_ok hS hlim (fun r hr => hr) (by decide) hcb hcs hc hU h
+  intro l
+  induction l with
+  | nil => intro U x t _ _ h; exact WP.block_nil h
+  | cons c l ih =>
+    intro U x t hp hU h
+    cases l with
+    | nil => exact step c hp.1 hU h
+    | cons c' l' =>
+      exact WP.seq (WP.mono (step c hp.1 hU h) fun _ h' => ih hp.2 (by rw [PStep.slots_len]; exact hU) h')
+
+end
 
 end VG.Proof.Fe48.X86_64
