@@ -271,6 +271,41 @@ theorem twiceF_scl (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {X1 H X2 n2 G : Fe C} {P
     rw [twice_e1y, ky4, ← hm0, ← hE', ← hh0]; exact twice_fy X1 H X2 n2
 
 
+/-- The abscissa of an affine point. -/
+def afx : Point C → Fe C
+  | .affine a _ => a
+  | .infinity => 0
+
+/-- The ordinate of an affine point. -/
+def afy : Point C → Fe C
+  | .affine _ b => b
+  | .infinity => 0
+
+/-- `twiceF`'s factor `E` is not zero when `P + T` and `P` have distinct abscissas. -/
+theorem twiceF_E_ne (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {X1 H X2 n2 G : Fe C} {P T : Point C}
+    (hP : Scl C X1 (-H) G P) (hT : Scl C X2 n2 G T) (hx : X1 ≠ X2)
+    (hne : afx (Spec.Weierstrass.add P T) ≠ afx P) : (twiceF X1 H X2 n2).2.2 ≠ 0 := by
+  obtain ⟨hG, a1, b1, rfl, hX1, hH⟩ := hP
+  obtain ⟨-, a2, b2, rfl, hX2, hn2⟩ := hT
+  have ha : a1 ≠ a2 := fun e => hx (by rw [hX1, hX2, e])
+  have hd : a2 - a1 ≠ 0 := fun e => ha (eq_of_sub_eq_zero' e).symm
+  have hadd1 : Spec.Weierstrass.add (Point.affine a1 b1) (Point.affine a2 b2) =
+      .affine ((b2 - b1) * Spec.Weierstrass.inv (a2 - a1) * ((b2 - b1) * Spec.Weierstrass.inv (a2 - a1)) - a1 - a2)
+        ((b2 - b1) * Spec.Weierstrass.inv (a2 - a1) * (a1 - ((b2 - b1) * Spec.Weierstrass.inv (a2 - a1) *
+          ((b2 - b1) * Spec.Weierstrass.inv (a2 - a1)) - a1 - a2)) - b1) := by
+    simp only [Spec.Weierstrass.add, ha, false_and, ↓reduceIte, ne_eq, not_false_eq_true]
+  have hl1 : (b2 - b1) * Spec.Weierstrass.inv (a2 - a1) * (a2 - a1) = b2 - b1 := by
+    rw [Lean.Grind.Semiring.mul_assoc, Lean.Grind.CommSemiring.mul_comm (Spec.Weierstrass.inv _),
+      hC.inv_mul hd, Lean.Grind.Semiring.mul_one]
+  generalize (b2 - b1) * Spec.Weierstrass.inv (a2 - a1) = l1 at hadd1 hl1
+  rw [hadd1] at hne
+  simp only [afx] at hne
+  rw [twice_hEx hl1 rfl hX1 hX2 (neg_eq_iff' hH) hn2]
+  have hX : X1 - X2 ≠ 0 := fun e => hx (eq_of_sub_eq_zero' e)
+  have h4 : (4 : Fe C) ≠ 0 := by rw [show (4 : Fe C) = 2 * 2 by grind]; exact hC.mul_ne_zero h2 h2
+  exact hC.mul_ne_zero (fun e => hne (eq_of_sub_eq_zero' e))
+    (hC.mul_ne_zero (hC.mul_ne_zero h4 (hC.mul_ne_zero hG hG)) (hC.mul_ne_zero hX hX))
+
 section
 variable {F : Type _} [Lean.Grind.CommRing F]
 

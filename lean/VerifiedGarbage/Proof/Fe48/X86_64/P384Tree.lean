@@ -1390,16 +1390,6 @@ theorem level_scl (hC : Law C) (xa ma xb mb : Nat → Nat → Fe C) (B : Nat →
     · grind
 
 
-/-- The abscissa of an affine point. -/
-def afx : Point C → Fe C
-  | .affine a _ => a
-  | .infinity => 0
-
-/-- The ordinate of an affine point. -/
-def afy : Point C → Fe C
-  | .affine _ b => b
-  | .infinity => 0
-
 theorem scl_affine {x n F : Fe C} {P : Point C} (h : Scl C x n F P) :
     P = .affine (afx P) (afy P) ∧ x = afx P * (F * F) ∧ n = 2 * afy P * (F * F * F) := by
   obtain ⟨-, a, b, rfl, hx, hn⟩ := h
@@ -1543,6 +1533,48 @@ theorem lane_tree (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (E₀ : Nat → Nat → F
     ((CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k) (fun _ => CVP.A E₀ k) (fun j => CVP.UV E₀ k j) (by decide) hone
     (fun _ _ => hA) (fun j hj => hUV j hj) c6
   exact ⟨hC.mul_ne_zero (two_ne hC h2 hh) (hC.mul_ne_zero (two_ne hC h2 hg0) hf0), fun j hj => hLL j hj⟩
+
+
+/-- What a lane needs of its points: the two points of every chord have distinct abscissas. -/
+structure LaneOk (E₀ : Nat → Nat → Fe C) (k : Nat) : Prop where
+  c1 : ∀ j < 4, CV.lx E₀ 8 0 j k ≠ CV.lx E₀ 8 1 j k
+  c2 : ∀ j < 2, afx (CVP.S1 E₀ k (2 * j + 0)) ≠ afx (CVP.S1 E₀ k (2 * j + 1))
+  c3 : ∀ j < 4, CV.lx E₀ 0 0 j k ≠ CV.lx E₀ 0 1 j k
+  c4 : afx (CVP.S2 E₀ k 0) ≠ afx (CVP.S2 E₀ k 1)
+  c5 : ∀ j < 2, afx (CVP.R1 E₀ k (2 * j + 0)) ≠ afx (CVP.R1 E₀ k (2 * j + 1))
+  c6 : ∀ j < 2, afx (CVP.A E₀ k) ≠ afx (CVP.UV E₀ k j)
+  c7 : afx (CVP.LL E₀ k 0) ≠ afx (CVP.LL E₀ k 1)
+
+theorem LaneOk.tree (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} {k : Nat} (h : LaneOk E₀ k) :
+    CVP.GLL E₀ k ≠ 0 ∧ ∀ j < 2, Scl C (CV.LL E₀ j k).1 (CV.LL E₀ j k).2 (CVP.GLL E₀ k) (CVP.LL E₀ k j) :=
+  lane_tree hC h2 E₀ k h.c1 h.c2 h.c3 h.c4 h.c5 h.c6
+
+theorem LaneOk.scale (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} {k : Nat} (h : LaneOk E₀ k) :
+    CV.scale E₀ k ≠ 0 := by
+  obtain ⟨hG, hLL⟩ := h.tree hC h2
+  have hd := scl_sub_ne hC (hLL 0 (by decide)) (hLL 1 (by decide)) h.c7
+  have e : CV.scale E₀ k = ((CV.LL E₀ 1 k).1 - (CV.LL E₀ 0 k).1) * CVP.GLL E₀ k := by
+    simp only [CV.scale, CVP.GLL]; grind
+  rw [e]; exact hC.mul_ne_zero hd hG
+
+/-- A lane's point `B`, at the scale `2 half`, which every lane shares. -/
+theorem LaneOk.B (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} {k : Nat} (h : LaneOk E₀ k)
+    (hlo : CV.lo E₀ k ≠ 0) :
+    Scl C (CV.Bp E₀ k).1 (CV.Bp E₀ k).2 (CV.half E₀ k + CV.half E₀ k) (CVP.Bp E₀ k) := by
+  obtain ⟨hG, hLL⟩ := h.tree hC h2
+  have hB : Scl C (CV.Bp E₀ k).1 (CV.Bp E₀ k).2 ((CV.QB E₀ k + CV.QB E₀ k) * CVP.GLL E₀ k) (CVP.Bp E₀ k) :=
+    (alone_pts hC h2 hlo (hLL 0 (by decide)) (hLL 1 (by decide)) h.c7).2
+  have e : (CV.QB E₀ k + CV.QB E₀ k) * CVP.GLL E₀ k = CV.half E₀ k + CV.half E₀ k := by
+    simp only [CV.QB, CV.half, CV.scale, CVP.GLL]; grind
+  rwa [e] at hB
+
+/-- Every lane's `half` is the product of the four lanes' scales. -/
+theorem half_eq (E₀ : Nat → Nat → Fe C) :
+    ∀ k < 4, CV.half E₀ k = CV.scale E₀ 0 * CV.scale E₀ 1 * CV.scale E₀ 2 * CV.scale E₀ 3
+  | 0, _ => by simp only [CV.half, CV.lo]; simp; grind
+  | 1, _ => by simp only [CV.half, CV.lo]; simp; grind
+  | 2, _ => by simp only [CV.half, CV.lo]; simp; grind
+  | 3, _ => by simp only [CV.half, CV.lo]; simp; grind
 
 end Points
 
