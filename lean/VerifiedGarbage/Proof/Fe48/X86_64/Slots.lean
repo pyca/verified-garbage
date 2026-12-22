@@ -149,11 +149,12 @@ structure StInv (s : State) (W : Addr) (o b n : Nat) (t : State) : Prop where
   eq : t = { s with mem := t.mem }
   st : ∀ j < n, ∀ k < 4, t.mem.readW (W + BitVec.ofNat 64 (o + 32 * j + 8 * k)) 64 = qv s (vreg (b + j)) k
   keep : ∀ d, d + 8 < 2 ^ 62 → (d + 8 ≤ o ∨ o + 32 * n ≤ d) → t.mem.readW (W + BitVec.ofNat 64 d) 64 = s.mem.readW (W + BitVec.ofNat 64 d) 64
+  unch : VG.Proof.Weierstrass.Unch W [(o, 32 * n)] s.mem t.mem
 
 theorem stV_ok {r : Reg} {b : Nat} {s : State} {W : Addr} {o : Nat} (hr : s.gpr r = W + BitVec.ofNat 64 o) : ∀ (n : Nat),
     o + 32 * n < 2 ^ 62 → (∀ j < n, InRegions s.wr (W + BitVec.ofNat 64 (o + 32 * j)) 32) →
     WP isa (.block (stV r b n)) s (StInv s W o b n)
-  | 0, _, _ => WP.block_nil ⟨by cases s; rfl, fun j hj => absurd hj (Nat.not_lt_zero j), fun _ _ _ => rfl⟩
+  | 0, _, _ => WP.block_nil ⟨by cases s; rfl, fun j hj => absurd hj (Nat.not_lt_zero j), fun _ _ _ => rfl, fun _ _ => rfl⟩
   | n + 1, ho, hin => by
     unfold stV
     rw [List.range_succ, List.map_append, WP.block_append_iff]
@@ -163,7 +164,7 @@ theorem stV_ok {r : Reg} {b : Nat} {s : State} {W : Addr} {o : Nat} (hr : s.gpr 
     have hw : t.wr = s.wr := by rw [ht.eq]
     have h0 := hin n (Nat.lt_succ_self n)
     rw [← hw] at h0
-    refine WP.block_cons_iff.2 ⟨{ t with mem := t.mem.writeW (W + BitVec.ofNat 64 (o + 32 * n)) (s.vy (vreg (b + n))) }, ?_, WP.block_nil ⟨?_, fun j hj k hk => ?_, fun d hd hd' => ?_⟩⟩
+    refine WP.block_cons_iff.2 ⟨{ t with mem := t.mem.writeW (W + BitVec.ofNat 64 (o + 32 * n)) (s.vy (vreg (b + n))) }, ?_, WP.block_nil ⟨?_, fun j hj k hk => ?_, fun d hd hd' => ?_, fun y hy => ?_⟩⟩
     · simp only [List.map_cons, List.map_nil, exec, ea_at, hg, hr, VG.Offset.add_add, State.store256, h0, ite_true, hv]
     · rw [ht.eq]
     · show (t.mem.writeW _ _).readW _ 64 = _
@@ -177,6 +178,20 @@ theorem stV_ok {r : Reg} {b : Nat} {s : State} {W : Addr} {o : Nat} (hr : s.gpr 
     · show (t.mem.writeW _ _).readW _ 64 = _
       have := readW_writeW_off t.mem W (s.vy (vreg (b + n))) (d := d) (e := o + 32 * n) (n := 8) (by omega) (by omega) (by omega)
       exact this.trans (ht.keep d hd (by omega))
+    · have hy0 := hy (o, 32 * (n + 1)) (List.mem_singleton.2 rfl)
+      show (t.mem.writeW _ _) y = _
+      rw [writeW_byte_off _ _ _ _ ?_]
+      · exact ht.unch y fun w hw => by
+          rw [List.mem_singleton.1 hw]; dsimp only; omega
+      · simp only [VG.Proof.Mont.ofs] at hy0
+        rw [VG.Offset.toNat_sub_add y W (by omega)]
+        have := (y - W).isLt
+        show 256 / 8 ≤ _
+        rcases hy0 with h | h
+        · rw [Nat.mod_eq_of_lt (by omega)]; omega
+        · rw [show 2 ^ 64 - (o + 32 * n) + (y - W).toNat = ((y - W).toNat - (o + 32 * n)) + 2 ^ 64 by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          omega
 
 
 /-! ## Places -/
@@ -475,5 +490,126 @@ theorem sqrS_ok {P : Par} {m n : Nat} [NeZero m] {zs : List (Nat × Nat)} {sq ml
       Hd.keep (zs := P.zs) hv3 (by rw [hz]; exact hS.slot hil hk) (hH2.hd i us hi k hk)
     exact Hd.congr (a := ⟨pS + n * i, k, us.getD k 0⟩) (a' := ⟨pS + n * i, k, us.getD k 0⟩) rfl
       (stV_keep hS.p (hS.ofs hol).2 ht (Ne.symm e) (hS.ofs hil).2 · · k hk) h3'
+
+/-! ## Routines: loads, blocks and stores -/
+
+/-- The four lanes of a vector at place `b`, with the bounds `us`. -/
+def entV (b : Nat) (us : List Nat) : List Ent := [0, 1, 2, 3].map fun k => ⟨b, k, us.getD k 0⟩
+
+theorem entV_getD (b : Nat) (us : List Nat) {k : Nat} (hk : k < 4) : (entV b us).getD k .zero = ⟨b, k, us.getD k 0⟩ := by
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+
+theorem Hd.mono {m : Nat} [NeZero m] {al n : Nat} {s : State} {b k u u' : Nat} {x : Fin m} (h : u ≤ u') (hd : Hd al n s ⟨b, k, u⟩ x) :
+    Hd al n s ⟨b, k, u'⟩ x :=
+  ⟨fun j hj => bd_le (D := un n) h (hd.bd j hj), hd.val⟩
+
+/-- What holds while a routine runs, from `s₀` on: the slots, and the elements `KR` in the registers. -/
+structure RInv {m : Nat} [NeZero m] (P : Par) (n pS : Nat) (s₀ t : State) (U : List (Option (List Nat))) (x : Nat → Nat → Fin m)
+    (KR : List Ent) (xr : Nat → Fin m) : Prop where
+  ctx : Ctx P t
+  gpr : t.gpr = s₀.gpr
+  rd : t.rd = s₀.rd
+  wr : t.wr = s₀.wr
+  sl : SHolds P.al n t pS U x
+  rg : Holds P.al n t KR xr
+  regs : ∀ e ∈ KR, e.b + n ≤ 32
+
+section
+variable {P : Par} {m n : Nat} [NeZero m] {zs : List (Nat × Nat)} {pS S : Nat}
+
+theorem RInv.ld (hS : SlotsOk P n pS S zs) {s₀ t : State} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {KR : List Ent}
+    {xr : Nat → Fin m} (h : RInv P n pS s₀ t U x KR xr) {r : Reg} {a b : Nat} {ua us : List Nat}
+    (ha : U[a]? = some (some ua)) (hle : ∀ k < 4, ua.getD k 0 ≤ us.getD k 0) (haS : a < S) (hb : b + n ≤ 32)
+    (hd : ∀ e ∈ KR, e.b + n ≤ b ∨ b + n ≤ e.b)
+    (hr : s₀.gpr r = s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * a))) :
+    WP isa (.block (ldV r b n)) t fun t' => RInv P n pS s₀ t' U x (KR ++ entV b us)
+      (fun i => if i < KR.length then xr i else x a (i - KR.length)) := by
+  have hr' : t.gpr r = t.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * a)) := by rw [h.gpr]; exact hr
+  refine WP.mono (ldV_ok n hb (ld_regions h.ctx hr' (hS.ofs haS).1)) fun t' h' => ?_
+  have g : t'.gpr = t.gpr := by rw [← h'.vm]; rfl
+  have rw' : t'.rd = t.rd ∧ t'.wr = t.wr := by rw [← h'.vm]; exact ⟨rfl, rfl⟩
+  refine ⟨ctx_of_eq h.ctx g rw'.1 rw'.2 h'.mem, g.trans h.gpr, rw'.1.trans h.rd, rw'.2.trans h.wr, ?_, ?_, ?_⟩
+  · exact h.sl.congr fun i _ _ j _ k _ => by
+      rw [pl_slotA _ _ (by have := hS.p; omega), pl_slotA _ _ (by have := hS.p; omega), g, h'.mem]
+  · refine Holds.mk (y := x a) (fun i hi => ?_) (fun k hk => ?_)
+    · have hm : KR.getD i .zero ∈ KR := by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi
+      have hreg := h.regs _ hm
+      have hdis := hd _ hm
+      exact Hd.congr (a := KR.getD i .zero) (a' := KR.getD i .zero) rfl (fun j hj => by
+        rw [pl_reg' _ _ (by omega), pl_reg' _ _ (by omega), h'.keep _ (by omega) (by omega)]) (h.rg i hi)
+    · have hk : k < 4 := by simpa [entV] using hk
+      rw [entV_getD b us hk]
+      exact Hd.mono (hle k hk) (ldV_hd hS.p hr' ha hb h.sl h' k hk)
+  · intro e he
+    rcases List.mem_append.1 he with he | he
+    · exact h.regs e he
+    · simp only [entV, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at he
+      rcases he with rfl | rfl | rfl | rfl <;> exact hb
+
+theorem RInv.run {yb : Nat} {sq ml : List Instr} (hP : Prods P m n yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs)
+    (hS : SlotsOk P n pS S zs) {U : List (Option (List Nat))} (hU : U.length ≤ S) {s₀ t : State} {x : Nat → Nat → Fin m}
+    {KR : List Ent} {xr : Nat → Fin m} (h : RInv P n pS s₀ t U x KR xr) {l : List Blk} {K' : List Ent}
+    (hr : Run P n yb zs KR l K') (hreg : ∀ e ∈ K', e.b + n ≤ 32) :
+    WP isa (seqC sq ml l) t fun t' => RInv P n pS s₀ t' U x K' (seqX xr l) := by
+  refine WP.mono (run_ok hP hal hr h.ctx h.rg fun _ _ => rfl) fun t' ⟨hv, hc, hH⟩ => ?_
+  refine ⟨hc, hv.gpr.trans h.gpr, hv.rd.trans h.rd, (by rw [← hv.eq]; exact h.wr), ⟨fun i us hi k hk => ?_⟩, hH, hreg⟩
+  have hil : i < S := by have := (List.getElem?_eq_some_iff.1 hi).1; omega
+  exact Hd.keep (zs := P.zs) hv (by rw [hz]; exact hS.slot hil hk) (h.sl.hd i us hi k hk)
+
+theorem RInv.st (hS : SlotsOk P n pS S zs) {U : List (Option (List Nat))} (hU : U.length ≤ S) {s₀ t : State}
+    {x : Nat → Nat → Fin m} {KR : List Ent} {xr : Nat → Fin m} (h : RInv P n pS s₀ t U x KR xr) {r : Reg} {o b j : Nat}
+    {us : List Nat} (hj : ∀ k < 4, KR.getD (j + k) .zero = ⟨b, k, us.getD k 0⟩) (hjl : j + 4 ≤ KR.length) (hb : b + n ≤ 32)
+    (ho : o < U.length) (hr : s₀.gpr r = s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o)))
+    (hcs : ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) (32 * n)) :
+    WP isa (.block (stV r b n)) t fun t' => RInv P n pS s₀ t' (U.set o (some us))
+      (fun i k => if i = o then xr (j + k) else x i k) KR xr := by
+  have hol : o < S := by omega
+  have hr' : t.gpr r = t.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o)) := by rw [h.gpr]; exact hr
+  refine WP.mono (stV_ok (W := t.gpr .rdi) (o := poff P.al (pS + n * o)) hr' n
+    (by have := (hS.ofs hol).1; have := h.ctx.small; omega)
+    (fun j hj => by
+      obtain ⟨g, hg, h'⟩ := h.ctx.win (poff P.al (pS + n * o) + 32 * j) (by have := (hS.ofs hol).1; omega)
+      exact ⟨g, hg, h'⟩)) fun t' ht => ?_
+  have g : t'.gpr = t.gpr := by rw [ht.eq]
+  have rr : t'.rd = t.rd ∧ t'.wr = t.wr := by rw [ht.eq]; exact ⟨rfl, rfl⟩
+  have hc' : Ctx P t' := by
+    have hc := h.ctx
+    refine ⟨?_, hc.small, ?_, ?_, ?_, ?_, ?_, hc.cb⟩
+    · intro d hd; rw [rr.2, g]; exact hc.win d hd
+    · intro b d hb hcb hd; rw [rr.1, rr.2, g]; exact hc.rd b d hb hcb hd
+    · intro b d hb hcb hd; rw [g]; exact hc.sep b d hb hcb hd
+    · intro d hd; rw [rr.1, rr.2, g]; exact hc.crd d hd
+    · intro d hd; rw [g]; exact hc.csep d hd
+    · intro i hi
+      rw [← hc.cst i hi, g]
+      refine Mem.readW_congr fun j hj => ht.unch _ fun w hw => ?_
+      rw [List.mem_singleton.1 hw]
+      have hs := hcs i hi (t.gpr P.cb + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 j)
+        (by rw [← h.gpr, Mem.sub_ofNat_toNat _ (by omega)]; omega)
+      rw [← h.gpr, VG.Offset.lt_iff _ _ (by have := (hS.ofs hol).1; have := hc.small; omega)] at hs
+      simp only [VG.Proof.Mont.ofs]
+      omega
+  refine ⟨hc', g.trans h.gpr, rr.1.trans h.rd, rr.2.trans h.wr, ⟨fun i us' hi k hk => ?_⟩, ?_, h.regs⟩
+  · rw [List.getElem?_set] at hi
+    by_cases e : o = i
+    · subst e
+      rw [if_pos rfl, if_pos ho] at hi
+      cases hi
+      rw [if_pos rfl]
+      have := h.rg (j + k) (by omega)
+      rw [hj k hk] at this
+      exact stV_hd (e := ⟨b, k, us.getD k 0⟩) hS.p rfl hb hk ht this
+    · rw [if_neg e] at hi
+      rw [if_neg (Ne.symm e)]
+      have hil : i < S := by have := (List.getElem?_eq_some_iff.1 hi).1; omega
+      exact Hd.congr (a := ⟨pS + n * i, k, us'.getD k 0⟩) (a' := ⟨pS + n * i, k, us'.getD k 0⟩) rfl
+        (stV_keep hS.p (hS.ofs hol).2 ht (Ne.symm e) (hS.ofs hil).2 · · k hk) (h.sl.hd i us' hi k hk)
+  · intro i hi
+    have hm : KR.getD i .zero ∈ KR := by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi
+    have hreg := h.regs _ hm
+    exact Hd.congr (a := KR.getD i .zero) (a' := KR.getD i .zero) rfl (fun j' hj' => by
+      rw [pl_reg' _ _ (by omega), pl_reg' _ _ (by omega), ht.eq]; rfl) (h.rg i hi)
+
+end
 
 end VG.Proof.Fe48.X86_64
