@@ -1576,6 +1576,144 @@ theorem half_eq (E₀ : Nat → Nat → Fe C) :
   | 2, _ => by simp only [CV.half, CV.lo]; simp; grind
   | 3, _ => by simp only [CV.half, CV.lo]; simp; grind
 
+
+/-! ## The joins as points -/
+
+/-- One join, `R ← −(4 R + T)`: `R` affine `(rx, ry)` as `(X, N, z, e, C')` over the scale `F` with `z = Z²`,
+`e = Z³`, `C' = F² z`; `T` at the scale `F`. Unless `2 R = O`, `2 R` and `T` share an abscissa, or `2 R + T` and
+`2 R` do, the result is `−(4 R + T)` in the same form, over `Z'`. -/
+theorem join_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
+    {rx ry F Z X N z e C' x n c : Fe C} {T : Point C} (hF : F ≠ 0) (hZ : Z ≠ 0) (hy : ry ≠ 0)
+    (hX : X = rx * (F * F) * (Z * Z)) (hN : N = 2 * ry * (F * F * F) * (Z * Z * Z)) (hz : z = Z * Z)
+    (he : e = Z * Z * Z) (hC' : C' = F * F * z) (hc : c = F * F) (hT : Scl C x n F T)
+    (hST : afx (Spec.Weierstrass.add (.affine rx ry) (.affine rx ry)) ≠ afx T)
+    (hSTS : afx (Spec.Weierstrass.add (Spec.Weierstrass.add (.affine rx ry) (.affine rx ry)) T) ≠
+      afx (Spec.Weierstrass.add (.affine rx ry) (.affine rx ry))) :
+    ∃ Z', Z' ≠ 0 ∧
+      Scl C (quadF X N z e C' x n c).1 (quadF X N z e C' x n c).2.1 (F * Z')
+        (negPt (Spec.Weierstrass.add (Spec.Weierstrass.add (Spec.Weierstrass.add (.affine rx ry) (.affine rx ry)) T)
+          (Spec.Weierstrass.add (.affine rx ry) (.affine rx ry)))) ∧
+      (quadF X N z e C' x n c).2.2.1 = Z' * Z' ∧ (quadF X N z e C' x n c).2.2.2.1 = Z' * Z' * Z' ∧
+      (quadF X N z e C' x n c).2.2.2.2 = F * F * (Z' * Z') := by
+  have hd := dbl_scl hC ha h2 hF hZ hy hX hN (hC'.trans (by rw [hz]))
+  have hNZ : N * Z ≠ 0 := by
+    have := hd.1; intro e0; exact this (by rw [e0]; grind)
+  have hT' := hT.lift hC hNZ
+  have hd' : Scl C (quadM X N C') (-(quadH X N C')) (F * (N * Z))
+      (Spec.Weierstrass.add (.affine rx ry) (.affine rx ry)) := hd
+  have hx : quadM X N C' ≠ x * ((N * Z) * (N * Z)) := fun e0 =>
+    scl_sub_ne hC hd' hT' hST (by rw [← e0]; grind)
+  have hE := twiceF_E_ne hC h2 hd' hT' hx hSTS
+  obtain ⟨h1, h2', h3, h4⟩ := quadF_scl hC ha h2 hF hZ hy hX hN hz he hC' hT hx hE
+  refine ⟨_, fun e0 => h1.1 (by rw [e0]; grind), h1, h2', h3, by rw [h4, hc]⟩
+
+
+theorem lo_ne (hC : Law C) {E₀ : Nat → Nat → Fe C} (h : ∀ k < 4, CV.scale E₀ k ≠ 0) : ∀ k < 4, CV.lo E₀ k ≠ 0
+  | 0, _ => by
+    show CV.scale E₀ 1 * (CV.scale E₀ 2 * CV.scale E₀ 3) ≠ 0
+    exact hC.mul_ne_zero (h 1 (by decide)) (hC.mul_ne_zero (h 2 (by decide)) (h 3 (by decide)))
+  | 1, _ => by
+    show CV.scale E₀ 0 * (CV.scale E₀ 3 * CV.scale E₀ 2) ≠ 0
+    exact hC.mul_ne_zero (h 0 (by decide)) (hC.mul_ne_zero (h 3 (by decide)) (h 2 (by decide)))
+  | 2, _ => by
+    show CV.scale E₀ 3 * (CV.scale E₀ 0 * CV.scale E₀ 1) ≠ 0
+    exact hC.mul_ne_zero (h 3 (by decide)) (hC.mul_ne_zero (h 0 (by decide)) (h 1 (by decide)))
+  | 3, _ => by
+    show CV.scale E₀ 2 * (CV.scale E₀ 1 * CV.scale E₀ 0) ≠ 0
+    exact hC.mul_ne_zero (h 2 (by decide)) (hC.mul_ne_zero (h 1 (by decide)) (h 0 (by decide)))
+
+/-- Every lane's `B` at the scale `2 half` of lane 0. -/
+theorem lanes_B (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} (h : ∀ k < 4, LaneOk E₀ k) :
+    CV.half E₀ 0 ≠ 0 ∧ ∀ k < 4,
+      Scl C (CV.Bp E₀ k).1 (CV.Bp E₀ k).2 (CV.half E₀ 0 + CV.half E₀ 0) (CVP.Bp E₀ k) := by
+  have hs : ∀ k < 4, CV.scale E₀ k ≠ 0 := fun k hk => (h k hk).scale hC h2
+  have hlo := lo_ne hC hs
+  refine ⟨hC.mul_ne_zero (hs 0 (by decide)) (hlo 0 (by decide)), fun k hk => ?_⟩
+  have hB := (h k hk).B hC h2 (hlo k hk)
+  rwa [half_eq E₀ k hk, ← half_eq E₀ 0 (by decide)] at hB
+
+
+/-- `−(4 R + T)`, as the join computes it. -/
+def joinPt (R T : Point C) : Point C :=
+  negPt (Spec.Weierstrass.add (Spec.Weierstrass.add (Spec.Weierstrass.add R R) T) (Spec.Weierstrass.add R R))
+
+/-- What a join needs: `2 R ≠ O`, and `2 R` and `T`, and `2 R + T` and `2 R`, of distinct abscissas. -/
+structure JoinOk (R T : Point C) : Prop where
+  y : afy R ≠ 0
+  st : afx (Spec.Weierstrass.add R R) ≠ afx T
+  sts : afx (Spec.Weierstrass.add (Spec.Weierstrass.add R R) T) ≠ afx (Spec.Weierstrass.add R R)
+
+theorem join_step (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
+    {F Z X N z e C' x n c : Fe C} {R T : Point C} (hZ : Z ≠ 0) (hR : Scl C X N (F * Z) R) (hz : z = Z * Z)
+    (he : e = Z * Z * Z) (hC' : C' = F * F * z) (hc : c = F * F) (hT : Scl C x n F T) (hJ : JoinOk R T) :
+    ∃ Z', Z' ≠ 0 ∧ Scl C (quadF X N z e C' x n c).1 (quadF X N z e C' x n c).2.1 (F * Z') (joinPt R T) ∧
+      (quadF X N z e C' x n c).2.2.1 = Z' * Z' ∧ (quadF X N z e C' x n c).2.2.2.1 = Z' * Z' * Z' ∧
+      (quadF X N z e C' x n c).2.2.2.2 = F * F * (Z' * Z') := by
+  obtain ⟨eR, hX, hN⟩ := scl_affine hR
+  obtain ⟨hy, hst, hsts⟩ := hJ
+  rw [eR] at hst hsts
+  rw [eR, joinPt]
+  exact join_pts hC ha h2 hT.1 hZ hy (by rw [hX]; grind) (by rw [hN]; grind) hz he hC' hc hT hst hsts
+
+namespace CVP
+variable (E₀ : Nat → Nat → Fe C)
+def J1 : Point C := joinPt (Bp E₀ 3) (Bp E₀ 2)
+def J2 : Point C := joinPt (J1 E₀) (Bp E₀ 1)
+def J3 : Point C := joinPt (J2 E₀) (Bp E₀ 0)
+end CVP
+
+/-- The comb's result: the point `J3` in projective coordinates, unless a chord or a join meets an exceptional
+case. -/
+theorem comb_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
+    (E₀ : Nat → Nat → Fe C) (hL : ∀ k < 4, LaneOk E₀ k) (h1 : JoinOk (CVP.Bp E₀ 3) (CVP.Bp E₀ 2))
+    (h2' : JoinOk (CVP.J1 E₀) (CVP.Bp E₀ 1)) (h3 : JoinOk (CVP.J2 E₀) (CVP.Bp E₀ 0)) :
+    ∃ W : Fe C, W ≠ 0 ∧ CV.fin E₀ = [afx (CVP.J3 E₀) * W, afy (CVP.J3 E₀) * W, W] ∧
+      CVP.J3 E₀ = .affine (afx (CVP.J3 E₀)) (afy (CVP.J3 E₀)) := by
+  obtain ⟨hh, hB⟩ := lanes_B hC h2 hL
+  generalize hF : CV.half E₀ 0 + CV.half E₀ 0 = F at hB
+  have hF0 : F ≠ 0 := hF ▸ two_ne hC h2 hh
+  have hc : CV.c E₀ 0 = F * F := by rw [← hF]; rfl
+  -- join 1
+  have e1 : CV.R1 E₀ = quadF (CV.Bp E₀ 3).1 (CV.Bp E₀ 3).2 1 1 (CV.c E₀ 0) (CV.Bp E₀ 2).1 (CV.Bp E₀ 2).2 (CV.c E₀ 0) := by
+    rw [CV.R1, quadV_unit, quadV_ff]
+  obtain ⟨Z1, hZ1, hR1, hz1, he1, hC1⟩ := join_step (z := 1) (e := 1) (C' := CV.c E₀ 0) hC ha h2 hC.one_ne_zero
+    (by rw [Fin.mul_one]; exact hB 3 (by decide)) (by grind) (by grind) (by rw [hc]; grind) hc (hB 2 (by decide)) h1
+  rw [← e1] at hR1 hz1 he1 hC1
+  -- join 2
+  have e2 : CV.R2 E₀ = quadF (CV.R1 E₀).1 (CV.R1 E₀).2.1 (CV.R1 E₀).2.2.1 (CV.R1 E₀).2.2.2.1 (CV.R1 E₀).2.2.2.2
+      (CV.Bp E₀ 1).1 (CV.Bp E₀ 1).2 (CV.c E₀ 0) := by
+    rw [CV.R2, quadV_ff]
+  obtain ⟨Z2, hZ2, hR2, hz2, he2, hC2⟩ := join_step (C' := (CV.R1 E₀).2.2.2.2) hC ha h2 hZ1 hR1 hz1 he1 (by rw [hC1, hz1]) hc
+    (hB 1 (by decide)) h2'
+  rw [← e2] at hR2 hz2 he2 hC2
+  -- join 3, the last
+  have hC2' : (CV.R2 E₀).2.2.2.2 = CV.c E₀ 0 * (CV.R2 E₀).2.2.1 := by rw [hC2, hz2, hc]
+  have e3 : CV.R3 E₀ = ((CV.R2 E₀).2.2.2.2 |> fun _ =>
+      let q := quadF (CV.R2 E₀).1 (CV.R2 E₀).2.1 (CV.R2 E₀).2.2.1 (CV.R2 E₀).2.2.2.1 (CV.R2 E₀).2.2.2.2
+        (CV.Bp E₀ 0).1 (CV.Bp E₀ 0).2 (CV.c E₀ 0)
+      (q.1, q.2.1, CV.c E₀ 0 * q.2.2.1, q.2.2.2.1, q.2.2.2.1 * CV.cube E₀ 0)) := by
+    rw [CV.R3, hC2', quadV_last, quadV_ff]
+  obtain ⟨Z3, hZ3, hR3, hz3, he3, -⟩ := join_step (C' := (CV.R2 E₀).2.2.2.2) hC ha h2 hZ2 hR2 hz2 he2 (by rw [hC2, hz2]) hc
+    (hB 0 (by decide)) h3
+  generalize quadF (CV.R2 E₀).1 (CV.R2 E₀).2.1 (CV.R2 E₀).2.2.1 (CV.R2 E₀).2.2.2.1 (CV.R2 E₀).2.2.2.2
+    (CV.Bp E₀ 0).1 (CV.Bp E₀ 0).2 (CV.c E₀ 0) = q at hR3 hz3 he3 e3
+  obtain ⟨eJ, hx3, hn3⟩ := scl_affine hR3
+  have hcube : CV.cube E₀ 0 = F * F * CV.half E₀ 0 := by rw [CV.cube, hc]
+  have h4 : (4 : Fe C) ≠ 0 := by rw [show (4 : Fe C) = 2 * 2 by grind]; exact hC.mul_ne_zero h2 h2
+  refine ⟨CV.c E₀ 0 * q.2.2.1 * icf 4 (q.2.2.2.1 * CV.cube E₀ 0), ?_, ?_, eJ⟩
+  · rw [hz3, he3, hcube, hc, icf_4,
+      show ∀ y : Fe C, y + y + y + y = 4 * y from fun y => by grind]
+    have hFZ := hC.mul_ne_zero hF0 hZ3
+    exact hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hF0 hF0) (hC.mul_ne_zero hZ3 hZ3))
+      (hC.mul_ne_zero h4 (hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hZ3 hZ3) hZ3)
+        (hC.mul_ne_zero (hC.mul_ne_zero hF0 hF0) hh)))
+  · rw [CV.fin, e3]
+    simp only [List.cons.injEq, and_true]
+    rw [hz3, he3, hcube, hc, icf_4, hx3, hn3, ← hF]
+    unfold CVP.J3 CVP.J2 CVP.J1
+    generalize afx _ = x; generalize afy _ = y; generalize CV.half E₀ 0 = h
+    exact ⟨by grind, by grind⟩
+
 end Points
 
 end VG.Proof.Fe48.X86_64.P384Tree
