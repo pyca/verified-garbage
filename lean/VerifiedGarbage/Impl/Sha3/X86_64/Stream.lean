@@ -26,9 +26,10 @@ bytes of a partial block XORed into it as they arrive (see
 The permutation is called (`Callee`: `vg_keccak_f1600`,
 `Impl.Sha3.X86_64.permute`, or another implementation of it, with the same
 interface; the functions are named with its suffix) with the first 512 bytes of `scratch` as its scratch space. It preserves
-`rbx, rbp, r12–r15`, so `absorb` and `squeeze` keep their variables there
-across it (`rbx` = `state`, `r15` = `scratch`), and save their caller's
-values of those registers in `scratch[512..560)`. The call stores its return
+`rsi` and `rbx, r12–r15`, so `absorb` and `squeeze` keep their variables there
+across it (`rsi` = `scratch`, `rbx` = `state`), and save their caller's
+values of `rbx, r12–r15` in `scratch[512..560)`; `rbp` is left alone, so
+that it can hold the caller's frame pointer. The call stores its return
 address in the 8 bytes below `rsp`. Every address and branch depends only on
 the pointers, `rate`, `pos` and the lengths.
 -/
@@ -60,29 +61,28 @@ def Callee.scalar : Callee where
 
 /-- The callee-saved registers, and where they are saved in `scratch`. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 512), (.rbp, 520), (.r12, 528), (.r13, 536), (.r14, 544), (.r15, 552)]
+  [(.rbx, 512), (.r12, 528), (.r13, 536), (.r14, 544), (.r15, 552)]
 
 /-- Save them, with `scratch` in `b`. -/
 def save (b : Reg) : List Instr := saved.map fun (r, d) => .store (at_ b d) r
 
-/-- Restore them (`r15`, the base, last). -/
-def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))
+/-- Restore them, with `scratch` in `rsi`. -/
+def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rsi d))
 
 /-- `[rbx + r12]`: byte `r12` of the state. -/
 def stByte : MemOp := { base := .rbx, index := some .r12, scale := 1 }
 
-/-- Permute the state at `rbx`, with scratch space `r15`. (`rbx` and `r15`
-are copied back from `rdi` and `rsi`, which the permutation returns
-unchanged, only for the constant-time analysis, which tracks which registers
-hold the base address of a region through registers but not through
-memory.) -/
+/-- Permute the state at `rbx`, with scratch space `rsi`. (`rbx` is copied
+back from `rdi`, which the permutation returns unchanged, only for the
+constant-time analysis, which tracks which registers hold the base address
+of a region through registers but not through memory.) -/
 def permuteAt (c : Callee) : Prog isa :=
-  .seq (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .r15)])
-    (.seq (.call c.name c.code) (.block [.mov .rbx (.reg .rdi), .mov .r15 (.reg .rsi)]))
+  .seq (.block [.mov .rdi (.reg .rbx)])
+    (.seq (.call c.name c.code) (.block [.mov .rbx (.reg .rdi)]))
 
 /-! ## `absorb`
 
-Registers: `rbp` = `rate`, `r12` = the position in the block, `r13` =
+Registers: `r15` = `rate`, `r12` = the position in the block, `r13` =
 `data`, `r14` = bytes of `data` left. -/
 
 /-- ZF is set exactly when the position is at a lane (`r12 mod 8 = 0`) and at
@@ -95,13 +95,13 @@ def wordTest : List Instr :=
 /-- A lane of data XORed into the state; ZF is set if that completes the block. -/
 def absorbWord : List Instr :=
   [.mov .rax (.mem { base := .r13 }), .alu .xor .rax (.mem stByte), .store stByte .rax,
-    .alu .add .r13 (.imm 8), .alu .add .r12 (.imm 8), .alu .sub .r14 (.imm 8), .alu .cmp .r12 (.reg .rbp)]
+    .alu .add .r13 (.imm 8), .alu .add .r12 (.imm 8), .alu .sub .r14 (.imm 8), .alu .cmp .r12 (.reg .r15)]
 
 /-- A byte of data XORed into the state; ZF is set if that completes the block. -/
 def absorbByte : List Instr :=
   [.movzx8 .rax { base := .r13 }, .movzx8 .rcx stByte, .alu .xor .rax (.reg .rcx),
     .store8 stByte .rax, .alu .add .r13 (.imm 1), .alu .add .r12 (.imm 1),
-    .alu .sub .r14 (.imm 1), .alu .cmp .r12 (.reg .rbp)]
+    .alu .sub .r14 (.imm 1), .alu .cmp .r12 (.reg .r15)]
 
 def absorbBody (c : Callee) : Prog isa :=
   .seq (.block wordTest)
@@ -110,8 +110,8 @@ def absorbBody (c : Callee) : Prog isa :=
       (.block [.alu .test .r14 (.reg .r14)])))
 
 def absorbWith (c : Callee) : Prog isa :=
-  .seq (.block (save .r9 ++ ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx),
-      .mov .r13 (.reg .rcx), .mov .r14 (.reg .r8), .mov .r15 (.reg .r9), .alu .test .r14 (.reg .r14)] : List Instr)))
+  .seq (.block (save .r9 ++ ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .rsi), .mov .r12 (.reg .rdx),
+      .mov .r13 (.reg .rcx), .mov .r14 (.reg .r8), .mov .rsi (.reg .r9), .alu .test .r14 (.reg .r14)] : List Instr)))
   (.seq (.ite .e (.block []) (.loop (absorbBody c) .ne))
     (.block (.mov .rax (.reg .r12) :: restore)))
 
@@ -127,7 +127,7 @@ def padWith (c : Callee) : Prog isa :=
 
 /-! ## `squeeze`
 
-Registers: `rbp` = `rate`, `r12` = the position in the block, `r13` =
+Registers: `r15` = `rate`, `r12` = the position in the block, `r13` =
 `out`, `r14` = bytes of `out` left. -/
 
 /-- A lane of the state to `out`. -/
@@ -141,13 +141,13 @@ def squeezeByte : List Instr :=
     .alu .add .r12 (.imm 1), .alu .sub .r14 (.imm 1)]
 
 def squeezeBody (c : Callee) : Prog isa :=
-  .seq (.block [.alu .cmp .r12 (.reg .rbp)])
+  .seq (.block [.alu .cmp .r12 (.reg .r15)])
   (.seq (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) (permuteAt c)) (.block []))
     (.seq (.block wordTest) (.ite .e (.block squeezeWord) (.block squeezeByte))))
 
 def squeezeWith (c : Callee) : Prog isa :=
-  .seq (.block (save .r9 ++ ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx),
-      .mov .r13 (.reg .rcx), .mov .r14 (.reg .r8), .mov .r15 (.reg .r9), .alu .test .r14 (.reg .r14)] : List Instr)))
+  .seq (.block (save .r9 ++ ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .rsi), .mov .r12 (.reg .rdx),
+      .mov .r13 (.reg .rcx), .mov .r14 (.reg .r8), .mov .rsi (.reg .r9), .alu .test .r14 (.reg .r14)] : List Instr)))
   (.seq (.ite .e (.block []) (.loop (squeezeBody c) .ne))
     (.block (.mov .rax (.reg .r12) :: restore)))
 

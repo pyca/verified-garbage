@@ -438,24 +438,25 @@ theorem Aux.frame {s₀ : State} {m m' : Mem} (h : Aux s₀ m) {R : Region}
 theorem setup_eq : setup = Spill.saveCode .rsi saved ++
     (List.range 24).flatMap (fun k =>
       ([.movImm64 .rax (RC k), .store (at_ .rsi (200 + 8 * k)) .rax] : List Instr)) ++
-    ([.mov .r15 (.imm (-192))] : List Instr) := rfl
+    ([.mov .r14 (.imm (-192))] : List Instr) := rfl
 
 /-- During the stores of the round constants, from memory `m₁`. -/
 def RcInv (s₀ : State) (m₁ : Mem) (k : Nat) (s : State) : Prop :=
-  s.gpr .rdi = st s₀ ∧ s.gpr .rsi = scr s₀ ∧ s.gpr .rsp = s₀.gpr .rsp ∧
+  s.gpr .rdi = st s₀ ∧ s.gpr .rsi = scr s₀ ∧ s.gpr .rsp = s₀.gpr .rsp ∧ s.gpr .rbp = s₀.gpr .rbp ∧
     s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ Frame [⟨off s₀ 200, 192⟩] m₁ s.mem ∧
     ∀ j < k, s.mem.readW (off s₀ (200 + 8 * j)) 64 = RC j
 
 theorem rcs_ok {s₀ : State} (hp : Pre s₀) (s : State) (hs : RcInv s₀ s.mem 0 s) :
     WP isa (.block ((List.range 24).flatMap fun k =>
       [.movImm64 .rax (RC k), .store (at_ .rsi (200 + 8 * k)) .rax])) s (RcInv s₀ s.mem 24) := by
-  refine wp_range_flatMap (M := isa) (RcInv s₀ s.mem) (fun k s hk ⟨hdi, hsi, hsp, hrd, hwr, hf, hv⟩ => ?_)
+  refine wp_range_flatMap (M := isa) (RcInv s₀ s.mem) (fun k s hk ⟨hdi, hsi, hsp, hbp, hrd, hwr, hf, hv⟩ => ?_)
     24 (Nat.le_refl _) s hs
   refine wp_movi64 fun s₁ h₁ => wp_store (a := off s₀ (200 + 8 * k))
     (by rw [ea_at, h₁.other _ (by decide), hsi])
     (by rw [h₁.wr, hwr]; exact hp.off_in (by omega_arith)) fun s' g' m' r' w' => wp_nil ?_
   refine ⟨by rw [g', h₁.other _ (by decide), hdi], by rw [g', h₁.other _ (by decide), hsi],
-    by rw [g', h₁.other _ (by decide), hsp], by rw [r', h₁.rd, hrd], by rw [w', h₁.wr, hwr], ?_,
+    by rw [g', h₁.other _ (by decide), hsp], by rw [g', h₁.other _ (by decide), hbp],
+    by rw [r', h₁.rd, hrd], by rw [w', h₁.wr, hwr], ?_,
     fun j hj => ?_⟩
   · rw [m', h₁.mem]
     refine hf.writeW (List.mem_singleton_self _) _ ?_
@@ -475,7 +476,7 @@ open VG.Proof.Sha3.X86_64.Round (rowReg kept round_ok check₀ check₁ keeps₀
   complement_check complementRow_check complement_writes complement_writes' rows_of cmpl_cmpl)
 open VG.Proof.Sha3.Compl (cmpl)
 
-/-- `r15` before iteration `j` of the loop. -/
+/-- `r14`, the round counter, before iteration `j` of the loop. -/
 def r15At (j : Nat) : BitVec 64 := BitVec.ofNat 64 (16 * j) - 192
 
 /-- The rounds' invariant, before iteration `j` (round `2j`): the state,
@@ -484,8 +485,9 @@ with the lanes `complLanes` complemented, at `state`, and its row 4 in
 structure LInv (s₀ : State) (j : Nat) (s : State) : Prop where
   rdi : s.gpr .rdi = st s₀
   rsi : s.gpr .rsi = scr s₀
-  r15 : s.gpr .r15 = r15At j
+  r14 : s.gpr .r14 = r15At j
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   state : Lanes s.mem (st s₀) (cmpl ((List.range (2 * j)).foldl rnd (A₀ s₀)))
@@ -504,8 +506,8 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
   have f₁ : Frame [⟨off s₀ 392, 48⟩] s₀.mem s₁.mem := m₁ ▸ Spill.saveMem_frame _ _ _ _ fun p hp' => by
     have := saved_bound p hp'; exact Offset.contains _ (by omega_arith) (by omega_arith) (by omega_arith)
   have v₁ := m₁ ▸ Spill.saveMem_saved s₀.mem (scr s₀) s₀.gpr saved (by decide)
-  refine WP.mono (rcs_ok hp s₁ ⟨by rw [g₁], by rw [g₁], by rw [g₁], rd₁, wr₁, Frame.refl _ _,
-    fun _ h => absurd h (by omega_arith)⟩) fun s₂ ⟨di₂, si₂, sp₂, rd₂, wr₂, f₂, v₂⟩ => ?_
+  refine WP.mono (rcs_ok hp s₁ ⟨by rw [g₁], by rw [g₁], by rw [g₁], by rw [g₁], rd₁, wr₁, Frame.refl _ _,
+    fun _ h => absurd h (by omega_arith)⟩) fun s₂ ⟨di₂, si₂, sp₂, bp₂, rd₂, wr₂, f₂, v₂⟩ => ?_
   rw [List.singleton_append]
   refine WP.cons rfl ?_
   -- The prologue writes only scratch offsets 200 to 440 before complementing.
@@ -521,7 +523,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
     rw [List.mem_singleton.mp hr]
     have := saved_bound p hp'
     exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
-  let s₃ := s₂.setReg .r15 ((-192 : BitVec 32).signExtend 64)
+  let s₃ := s₂.setReg .r14 ((-192 : BitVec 32).signExtend 64)
   have hwr : (stR s₀) ∈ s₃.wr := by
     show stR s₀ ∈ s₂.wr; rw [wr₂, hp.wr]; simp
   obtain ⟨s₄, e₄, hs₄, hp₄, hr₄, hl₄, hf₄, rd₄, wr₄, k₄⟩ := slots_ok complementRow_check
@@ -533,7 +535,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨scrR s₀, by simp, sub_offset (by omega_arith) (by omega_arith)⟩
   refine ⟨by rw [k₄ .rdi (by decide)]; exact di₂, by rw [k₄ .rsi (by decide)]; exact si₂,
-    by rw [k₄ .r15 (by decide)]; rfl, by rw [k₄ .rsp (by decide)]; exact sp₂,
+    by rw [k₄ .r14 (by decide)]; rfl, by rw [k₄ .rsp (by decide)]; exact sp₂, by rw [k₄ .rbp (by decide)]; exact bp₂,
     by rw [rd₄]; exact rd₂, by rw [wr₄]; exact wr₂, by simpa using hl₄, fun x hx => ?_, ?_, ?_⟩
   · simpa using rows_of hr₄ hp₄ x hx
   · exact haux.frame (fun d hd hd' => (hp.region_off (.inl rfl) hd (by omega_arith)).symm) hf₄
@@ -552,8 +554,8 @@ theorem rcOff : ∀ j < 12, ∀ k : Nat, k < 2 →
   decide
 
 theorem ea_rcOp {s : State} {j k : Nat} (hj : j < 12) (hk : k < 2) {b : Addr} (hsi : s.gpr .rsi = b)
-    (h15 : s.gpr .r15 = r15At j) : s.ea (rcOp k) = b + BitVec.ofNat 64 (200 + 8 * (2 * j + k)) := by
-  simp only [State.ea, rcOp, hsi, h15]
+    (h14 : s.gpr .r14 = r15At j) : s.ea (rcOp k) = b + BitVec.ofNat 64 (200 + 8 * (2 * j + k)) := by
+  simp only [State.ea, rcOp, hsi, h14]
   rw [BitVec.add_assoc, rcOff j hj k hk]
 
 theorem cur_even (s₀ : State) (j : Nat) : cur s₀ (2 * j) = st s₀ ∧ oth s₀ (2 * j) = scr s₀ := by
@@ -578,7 +580,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {j : Nat} (hj : j < 12) {s : Stat
   have he₁ := hp.env (2 * j + 1) (by omega_arith)
   rw [c₀, o₀] at he₀
   rw [c₁, o₁] at he₁
-  have hea₀ := ea_rcOp (k := 0) hj (by omega_arith) hL.rsi hL.r15
+  have hea₀ := ea_rcOp (k := 0) hj (by omega_arith) hL.rsi hL.r14
   have hd₀ : Region.Disjoint ⟨scr s₀, 200⟩ ⟨off s₀ (200 + 8 * (2 * j + 1)), 8⟩ :=
     hp.region_off (.inr rfl) (by omega_arith) (by omega_arith)
   refine WP.mono (round_ok check₀ keeps₀ (by decide) (by decide) 0 (rc := RC (2 * j))
@@ -587,24 +589,25 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {j : Nat} (hj : j < 12) {s : Stat
     (by rw [hea₀]; exact hL.aux.2 (2 * j) (by omega_arith))) fun s₁ ⟨l₁, w₁, f₁, rd₁, wr₁, k₁⟩ => ?_
   have aux₁ : Aux s₀ s₁.mem := hL.aux.frame (fun d hd hd' => (hp.region_off (.inr rfl) hd (by omega_arith)).symm) f₁
   have hea₁ := ea_rcOp (k := 1) (b := scr s₀) hj (by omega_arith) (by rw [k₁ .rsi (by decide)]; exact hL.rsi)
-    (by rw [k₁ .r15 (by decide)]; exact hL.r15)
+    (by rw [k₁ .r14 (by decide)]; exact hL.r14)
   refine WP.mono (round_ok check₁ keeps₁ (by decide) (by decide) 1 (rc := RC (2 * j + 1))
     (src := scr s₀) (dst := st s₀)
     (by rw [k₁ .rsi (by decide)]; exact hL.rsi) (by rw [k₁ .rdi (by decide)]; exact hL.rdi)
     (by rw [rd₁, wr₁, hL.rd, hL.wr, hea₁]; exact he₁) l₁ w₁
     (by rw [hea₁]; exact aux₁.2 (2 * j + 1) (by omega_arith))) fun s₂ ⟨l₂, w₂, f₂, rd₂, wr₂, k₂⟩ => ?_
-  have h15 : s₂.gpr .r15 = r15At j := by rw [k₂ .r15 (by decide), k₁ .r15 (by decide), hL.r15]
+  have h15 : s₂.gpr .r14 = r15At j := by rw [k₂ .r14 (by decide), k₁ .r14 (by decide), hL.r14]
   refine wp_addi_zf fun s₃ u₃ z₃ => wp_nil ⟨?_, ?_⟩
   · simp only [eval, z₃, h15, r15At_succ j hj, r15At_zero j hj, Option.map_some]
-  · have keep : ∀ r ∈ kept, r ≠ .r15 → s₃.gpr r = s.gpr r := fun r hr h => by
+  · have keep : ∀ r ∈ kept, r ≠ .r14 → s₃.gpr r = s.gpr r := fun r hr h => by
       rw [u₃.other r h, k₂ r hr, k₁ r hr]
     have hst : cmpl (Proof.Sha3.outState (Proof.Sha3.outState ((List.range (2 * j)).foldl rnd (A₀ s₀))
         (RC (2 * j))) (RC (2 * j + 1))) = cmpl ((List.range (2 * (j + 1))).foldl rnd (A₀ s₀)) := by
       rw [Proof.Sha3.outState_eq, Proof.Sha3.outState_eq, foldl_two]
     rw [hst] at l₂ w₂
-    have hrow : ∀ x < 5, rowReg x ≠ .r15 := by decide
+    have hrow : ∀ x < 5, rowReg x ≠ .r14 := by decide
     exact ⟨by rw [keep .rdi (by decide) (by decide), hL.rdi], by rw [keep .rsi (by decide) (by decide), hL.rsi],
       by rw [u₃.gpr, h15, r15At_succ j hj], by rw [keep .rsp (by decide) (by decide), hL.rsp],
+      by rw [keep .rbp (by decide) (by decide), hL.rbp],
       by rw [u₃.rd, rd₂, rd₁, hL.rd], by rw [u₃.wr, wr₂, wr₁, hL.wr], by rw [u₃.mem]; exact l₂,
       fun x hx => by rw [u₃.other _ (hrow x hx), w₂ x hx],
       by rw [u₃.mem]; exact aux₁.frame (fun d hd hd' => (hp.region_off (.inl rfl) hd (by omega_arith)).symm) f₂,
@@ -622,6 +625,7 @@ structure EInv (s₀ s : State) : Prop where
   rdi : s.gpr .rdi = st s₀
   rsi : s.gpr .rsi = scr s₀
   rsp : s.gpr .rsp = s₀.gpr .rsp
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   state : Lanes s.mem (st s₀) (keccakF (A₀ s₀))
@@ -635,7 +639,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hE : EInv s₀ s)
     (by rw [hE.rsi]; exact hE.aux.1)) fun s' ⟨h₁, h₂, m, _⟩ => ?_
   · rw [hE.rsi, hE.rd, hE.wr]
     exact hp.in_all (hp.off_in (by have := saved_bound p hp'; omega_arith))
-  refine ⟨⟨Spill.calleeSaved_ok h₁ h₂ (by decide) hE.rsp, ?_⟩, ?_, by rw [h₂ _ (by decide), hE.rdi],
+  refine ⟨⟨Spill.calleeSaved_fp h₁ h₂ (by decide) hE.rsp hE.rbp, ?_⟩, ?_, by rw [h₂ _ (by decide), hE.rdi],
     by rw [h₂ _ (by decide), hE.rsi]⟩
   · rw [m]
     exact hE.frame.readW (Region.contains_self _ _) (by simpa using ⟨hp.ret_st, hp.ret_scr⟩) (by decide)
@@ -652,7 +656,8 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hL : LInv s₀ 1
   obtain ⟨s₁, -, hs₁, -, -, hl₁, hf₁, rd₁, wr₁, k₁⟩ :=
     slots_ok complement_check (fun _ h => h) complement_writes' hL.rdi hwr hL.state
   refine WP.of_runBlock ⟨s₁, hs₁, restore_ok hp ⟨by rw [k₁ .rdi (by decide), hL.rdi],
-    by rw [k₁ .rsi (by decide), hL.rsi], by rw [k₁ .rsp (by decide), hL.rsp], by rw [rd₁, hL.rd],
+    by rw [k₁ .rsi (by decide), hL.rsi], by rw [k₁ .rsp (by decide), hL.rsp],
+    by rw [k₁ .rbp (by decide), hL.rbp], by rw [rd₁, hL.rd],
     by rw [wr₁, hL.wr], ?_, ?_, ?_⟩⟩
   · rw [cmpl_cmpl] at hl₁; exact hl₁
   · exact hL.aux.frame (fun d hd hd' => (hp.region_off (.inl rfl) hd (by omega_arith)).symm) hf₁
@@ -779,34 +784,32 @@ theorem call_ok (P : Permutation) {s : State} {st scr : Addr} (hdi : s.gpr .rdi 
       (by rw [← hg₂ _ (by decide), hdi₂]) (by rw [← hg₂ _ (by decide), hsi₂])
 
 /-- `permuteAt`: calling the permutation `P` on the state at `rbx`, with
-scratch space at `r15`. -/
-theorem permuteAt_ok (P : Permutation) {s : State} {st scr : Addr} (hbx : s.gpr .rbx = st) (h15 : s.gpr .r15 = scr)
+scratch space at `rsi`. -/
+theorem permuteAt_ok (P : Permutation) {s : State} {st scr : Addr} (hbx : s.gpr .rbx = st) (hsi : s.gpr .rsi = scr)
     (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (d₂ : (below (s.gpr .rsp) 8).Disjoint ⟨st, 200⟩)
     (d₃ : (below (s.gpr .rsp) 8).Disjoint ⟨scr, 512⟩)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) → s'.gpr .rsi = scr →
       Frame [⟨st, 200⟩, ⟨scr, 512⟩, below (s.gpr .rsp) 8] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (Impl.Sha3.X86_64.Stream.permuteAt P.callee) s Q := by
   unfold Impl.Sha3.X86_64.Stream.permuteAt
-  refine WP.seq (wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_nil ?_)
-  have sp₂ : s₂.gpr .rsp = s.gpr .rsp := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
-  have cs₂ : ∀ r ∈ calleeSaved, s₂.gpr r = s.gpr r := fun r hr => by
+  refine WP.seq (wp_mov fun s₁ u₁ => wp_nil ?_)
+  have sp₁ : s₁.gpr .rsp = s.gpr .rsp := by rw [u₁.other _ (by decide)]
+  have cs₁ : ∀ r ∈ calleeSaved, s₁.gpr r = s.gpr r := fun r hr => by
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rw [u₂.other _ (by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
-      u₁.other _ (by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
+    rw [u₁.other _ (by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
   refine WP.seq (call_ok P (st := st) (scr := scr)
-    (by rw [u₂.other _ (by decide), u₁.gpr, hbx]) (by rw [u₂.gpr, u₁.other _ (by decide), h15])
-    d₁ (by rw [sp₂]; exact d₂) (by rw [sp₂]; exact d₃) (by rw [u₂.wr, u₁.wr]; exact hw)
-    fun s₃ rd₃ wr₃ cs₃ f₃ e₃ di₃ si₃ => wp_mov fun s₄ u₄ => wp_mov fun s₅ u₅ => wp_nil ?_)
-  refine hQ s₅ (by rw [u₅.rd, u₄.rd, rd₃, u₂.rd, u₁.rd]) (by rw [u₅.wr, u₄.wr, wr₃, u₂.wr, u₁.wr])
-    (fun r hr => ?_) (by rw [u₅.mem, u₄.mem, ← u₁.mem, ← u₂.mem, ← sp₂]; exact f₃)
-    (by rw [u₅.mem, u₄.mem, e₃, u₂.mem, u₁.mem])
-  by_cases h1 : r = .r15
-  · subst h1; rw [u₅.gpr, u₄.other _ (by decide), si₃, h15]
-  · by_cases h2 : r = .rbx
-    · subst h2; rw [u₅.other _ (by decide), u₄.gpr, di₃, hbx]
-    · rw [u₅.other _ h1, u₄.other _ h2, cs₃ r hr, cs₂ r hr]
+    (by rw [u₁.gpr, hbx]) (by rw [u₁.other _ (by decide), hsi])
+    d₁ (by rw [sp₁]; exact d₂) (by rw [sp₁]; exact d₃) (by rw [u₁.wr]; exact hw)
+    fun s₃ rd₃ wr₃ cs₃ f₃ e₃ di₃ si₃ => wp_mov fun s₄ u₄ => wp_nil ?_)
+  refine hQ s₄ (by rw [u₄.rd, rd₃, u₁.rd]) (by rw [u₄.wr, wr₃, u₁.wr])
+    (fun r hr => ?_) (by rw [u₄.other _ (by decide), si₃])
+    (by rw [u₄.mem, ← u₁.mem, ← sp₁]; exact f₃)
+    (by rw [u₄.mem, e₃, u₁.mem])
+  by_cases h2 : r = .rbx
+  · subst h2; rw [u₄.gpr, di₃, hbx]
+  · rw [u₄.other _ h2, cs₃ r hr, cs₁ r hr]
 
 end VG.Proof.Sha3.X86_64
 

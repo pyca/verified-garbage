@@ -23,7 +23,7 @@ A round (`round s d k`) is checked by evaluating its code over the ANF
 domain (`Bitslice.Anf`, with `Straight.eval`): the lanes of the state at
 `s`, as stored (complemented, `Compl.cmpl`), are atoms `0–24`, and row 4 of
 it is in `rowReg` on entry. The one instruction the evaluator does not
-model, ι's load of the round constant (`[rsi + r15 + …]`, a third memory
+model, ι's load of the round constant (`[rsi + r14 + …]`, a third memory
 area), splits the round in two: it XORs atom 25 into `r9`. `check` then
 compares what the round stores at `d`, and leaves in `rowReg`, with the
 round computed from the specification (`Compl.specP`), and `round_ok`
@@ -42,7 +42,7 @@ open VG VG.X86_64 VG.X86_64.Straight VG.Bitslice.Anf VG.Impl.Sha3.X86_64
 open VG.Proof.Sha3.Compl (specP)
 
 /-- The registers of row 4 between rounds. -/
-def rowReg (x : Nat) : Reg := [Reg.rax, .rbx, .rcx, .rdx, .rbp].getD x .rax
+def rowReg (x : Nat) : Reg := [Reg.rax, .rbx, .rcx, .rdx, .r15].getD x .rax
 
 /-- The output state at `d` (slots), the input state at `s` (external words). -/
 def cfg (s d : Reg) : Cfg := { base := d, slots := 25, ext := s, exts := 25 }
@@ -53,7 +53,7 @@ def ext (k : Nat) : Option Poly := some (atom k)
 def env₀ : Straight.Env Poly :=
   { reg := fun r => if r = .rax then some (atom 20) else if r = .rbx then some (atom 21)
       else if r = .rcx then some (atom 22) else if r = .rdx then some (atom 23)
-      else if r = .rbp then some (atom 24) else none
+      else if r = .r15 then some (atom 24) else none
     slot := fun _ => none }
 
 /-- The output, and row 4 of it in `rowReg`. -/
@@ -64,12 +64,12 @@ def post (e : Straight.Env Poly) : Bool :=
 /-- The round from `s` to `d`, with ι (the round constant, atom 25, XORed
 into `r9`) between `roundA` and `roundB`. -/
 noncomputable def check (s d : Reg) : Bool :=
-  Straight.check anf (cfg s d) ext (roundA s) env₀ fun e₁ => match e₁.reg .r9 with
+  Straight.check anf (cfg s d) ext (roundA s d) env₀ fun e₁ => match e₁.reg .r9 with
     | none => false
     | some a => Straight.check anf (cfg s d) ext (roundB s d) (e₁.setReg .r9 (pxor a (atom 25))) post
 
 theorem of_check {s d : Reg} (h : check s d = true) :
-    ∃ e₁ a, Straight.eval anf (cfg s d) ext (roundA s) env₀ = some e₁ ∧ e₁.reg .r9 = some a ∧
+    ∃ e₁ a, Straight.eval anf (cfg s d) ext (roundA s d) env₀ = some e₁ ∧ e₁.reg .r9 = some a ∧
       Straight.check anf (cfg s d) ext (roundB s d) (e₁.setReg .r9 (pxor a (atom 25))) post = true := by
   obtain ⟨e₁, he₁, h⟩ := Straight.of_check _ _ _ h
   split at h
@@ -78,11 +78,11 @@ theorem of_check {s d : Reg} (h : check s d = true) :
     exact ⟨e₁, a, he₁, ha, h⟩
 
 /-- The registers a round keeps. -/
-def kept : List Reg := [.rdi, .rsi, .r15, .rsp]
+def kept : List Reg := [.rdi, .rsi, .r14, .rsp, .rbp]
 
 /-- The round's instructions write none of `kept`. -/
 def keeps (s d : Reg) : Bool :=
-  (roundA s ++ roundB s d).all fun i => kept.all fun r => i.dst != some r
+  (roundA s d ++ roundB s d).all fun i => kept.all fun r => i.dst != some r
 
 theorem env₀_reg {r : Reg} {a : Poly} (h : env₀.reg r = some a) :
     ∃ x < 5, r = rowReg x ∧ a = atom (20 + x) := by
@@ -144,7 +144,7 @@ theorem round_ok {sR dR : Reg} (hc : check sR dR = true) (hk : keeps sR dR = tru
         simp only [cfg] at hj ⊢
         simp only [AnfRel, eval_atom, V, show j ≠ 25 by omega_using [hj], ite_false, hs] }
   obtain ⟨s₁, hs₁, p₁⟩ := Straight.run (anf_sound V) hok hrel he₁
-  have hk' : ∀ r ∈ kept, (roundA sR).all (fun i => i.dst != some r) = true ∧
+  have hk' : ∀ r ∈ kept, (roundA sR dR).all (fun i => i.dst != some r) = true ∧
       (roundB sR dR).all (fun i => i.dst != some r) = true := fun r hr => by
     simp only [keeps, List.all_append, Bool.and_eq_true, List.all_eq_true] at hk
     exact ⟨List.all_eq_true.mpr fun i hi => hk.1 i hi r hr, List.all_eq_true.mpr fun i hi => hk.2 i hi r hr⟩
@@ -152,7 +152,7 @@ theorem round_ok {sR dR : Reg} (hc : check sR dR = true) (hk : keeps sR dR = tru
     p₁.other r (by rw [(hk' r hr).1]; decide)
   -- ι
   have hea : s₁.ea (rcOp k) = s.ea (rcOp k) := by
-    simp only [State.ea, rcOp, k₁ .rsi (by decide), k₁ .r15 (by decide)]
+    simp only [State.ea, rcOp, k₁ .rsi (by decide), k₁ .r14 (by decide)]
   have hrc₁ : s₁.mem.readW (s.ea (rcOp k)) 64 = rc := by
     rw [p₁.frame.readW (Region.contains_self _ _) ?_ (by decide), hrc]
     simp only [slotRegion, cfg, List.mem_singleton, forall_eq, hd]
