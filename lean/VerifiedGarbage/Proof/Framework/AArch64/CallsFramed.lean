@@ -82,6 +82,14 @@ theorem frame {k : Instr} (h : P (f || isa.savesFp i) b) : P f (.frame i b k) :=
 theorem ifs {p : Prop} [Decidable p] (h₁ : P f a) (h₂ : P f b) : P f (if p then a else b) := by
   split <;> with_reducible assumption
 
+/-- The branch of an `if` whose condition evaluates: the kernel then evaluates the condition
+alone, rather than comparing the `if` with the branch. -/
+theorem ifs_pos {p : Prop} [Decidable p] (hp : decide p = true) (h : P f a) : P f (if p then a else b) := by
+  rw [ite_eq_left (of_decide_eq_true hp)]; exact h
+
+theorem ifs_neg {p : Prop} [Decidable p] (hp : decide p = false) (h : P f b) : P f (if p then a else b) := by
+  rw [ite_eq_right (of_decide_eq_false hp)]; exact h
+
 /-- `plain` code that calls a function does not do so in a frame. -/
 theorem not_plain : ∀ {c : Prog isa} {fr : Impl.Frame.AArch64.Frames} {lf : Bool}, P false c → calls c = true → plain c fr lf = false
   | .block _, _, _, _, h => by cases h
@@ -714,6 +722,10 @@ public meta section
 
 namespace VG.AArch64.CallsFramedTactic
 
+open VG VG.AArch64
+open Lean Meta in
+def synthI? (t : Expr) : MetaM (Option Expr) := synthInstance? t
+
 open Lean Meta Elab Tactic VG.Impl.Frame.AArch64
 
 structure St where
@@ -730,6 +742,7 @@ def kwhnf (e : Expr) : MetaM Expr := do
   | .ok e => return e
   | .error _ => return e
 
+/-- Whether the kernel finds `e` to be `b`. -/
 def kIs (b : Bool) (e : Expr) : MetaM Bool := do
   match Kernel.isDefEq (← getEnv) (← getLCtx) (← instantiateMVars e) (toExpr b) with
   | .ok b => return b
@@ -833,9 +846,9 @@ def someOf? (X : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
 /-- An instance's proof. -/
 def inst? (X : Expr) : MetaM (Option Expr) := do
   if let some (o, n, h) ← someOf? X then
-    if let some i ← (try synthInstance? (mkApp (mkConst ``CallsFramed.SomeFramed) o) catch _ => pure none) then
+    if let some i ← (try synthI? (mkApp (mkConst ``CallsFramed.SomeFramed) o) catch _ => pure none) then
       return some (mkAppN (mkConst ``CallsFramed.SomeFramed.ok) #[o, i, n, X, h])
-  let some i ← (try synthInstance? (mkApp (mkConst ``CallsFramed) X) catch _ => pure none) | return none
+  let some i ← (try synthI? (mkApp (mkConst ``CallsFramed) X) catch _ => pure none) | return none
   return mkApp2 (mkConst ``CallsFramed.ok) X i
 
 /-- `d`, where these arguments of `recordWith` are `recordFrom [] false false d` and what goes with
@@ -851,19 +864,19 @@ def recorded? (W : Array Expr) : MetaM (Option (Expr × Expr)) := do
   let lt := mkApp4 (mkConst ``LT.lt [0]) (mkConst ``Nat) (mkConst ``instLTNat)
     (mkNatAdd W[4]! (mkNatAdd F[3]! (mkNatLit 1))) (mkNatLit 1022)
   let hj ← mkDecide lt
-  unless ← kTrue hj do return none
+  unless ← kIs true hj do return none
   return some (F[3]!, tru)
 
 /-- An instance of `Recordable c lf`, with its depth. -/
 def recordable? (c lf : Expr) : MetaM (Option (Expr × Expr)) := do
   let e ← mkFreshExprMVar (mkConst ``Nat)
-  let some i ← (try synthInstance? (mkApp3 (mkConst ``CallsFramed.Recordable) c lf e) catch _ => pure none) | return none
+  let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Recordable) c lf e) catch _ => pure none) | return none
   return some (i, (← instantiateMVars (← inferType i)).getArg! 2)
 
 /-- A proof of `decide (e ≤ d) = true`, if it holds. -/
 def le? (e d : Expr) : MetaM (Option Expr) := do
   let hd ← mkDecide (mkApp4 (mkConst ``LE.le [0]) (mkConst ``Nat) (mkConst ``instLENat) e d)
-  return if ← kTrue hd then some tru else none
+  return if ← kIs true hd then some tru else none
 
 /-- `e` with its head reduced one step, or none. -/
 def step? (e : Expr) : MetaM (Option Expr) := do
@@ -873,10 +886,26 @@ def step? (e : Expr) : MetaM (Option Expr) := do
     let some e₂ ← unfoldDefinition? e | return none
     return some e₂.headBeta
 
+/-- `e` with its closed arguments of type `Nat` evaluated to literals, if any changes. -/
+def natArgs? (e : Expr) : MetaM (Option Expr) := do
+  let as := e.getAppArgs
+  let mut changed := false
+  let mut bs := #[]
+  for a in as do
+    if !a.hasFVar && !a.hasMVar && a.isApp && a.nat?.isNone then
+      if (← try isDefEq (← inferType a) (mkConst ``Nat) catch _ => pure false) then
+        let w ← whnf a
+        if let some n := w.rawNatLit? <|> w.nat? then
+          bs := bs.push (mkNatLit n); changed := true; continue
+    bs := bs.push a
+  return if changed then some (mkAppN e.getAppFn bs) else none
+
 /-- Whether the condition of `ite` with the instance `i` evaluates. -/
 def decided? (i : Expr) : MetaM (Option Bool) := do
   let t ← inferType i
   let b := mkApp2 (mkConst ``Decidable.decide) t.appArg! i
+  let b ← instantiateMVars b
+  if b.hasFVar && (b.find? (·.isConstOf ``plain)).isSome then return none
   if ← kIs true b then return some true
   if ← kIs false b then return some false
   return none
@@ -933,7 +962,7 @@ partial def proveNoCalls (X : Expr) : M (Option Expr) := do
 
 /-- That `X` calls a function. -/
 partial def proveCalls (X : Expr) : M (Option Expr) := do
-  if ← kTrue (mkApp (mkConst ``calls) X) then return some tru
+  if ← kIs true (mkApp (mkConst ``calls) X) then return some tru
   if let some (e, n, cs) ← enum? X then
     let b ← absTerm X e
     let mut hs := #[]
@@ -957,17 +986,29 @@ partial def proveCalls (X : Expr) : M (Option Expr) := do
 
 partial def provePlain (X fr lf : Expr) : M (Option Expr) := do
   let t := mkApp3 (mkConst ``plain) X fr lf
+  -- An instance of the code, or of what it unfolds to, before evaluating it.
+  if !isCtor X then
+    let mut Y := X
+    for _ in [0:8] do
+      if isCtor Y then break
+      if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Plain) Y fr lf) catch _ => pure none) then
+        return some (mkApp4 (mkConst ``CallsFramed.Plain.ok) X fr lf i)
+      if let some Yn ← natArgs? Y then
+        if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Plain) Yn fr lf) catch _ => pure none) then
+          return some (mkApp4 (mkConst ``CallsFramed.Plain.ok) X fr lf i)
+      let some Y' ← step? Y | break
+      Y := Y'
   if !X.hasFVar || X.isAppOf ``Code.block then
-    if ← kTrue t then return some tru
-  if let some i ← (try synthInstance? (mkApp3 (mkConst ``CallsFramed.Plain) X fr lf) catch _ => pure none) then
+    if ← kIs true t then return some tru
+  if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Plain) X fr lf) catch _ => pure none) then
     return some (mkApp4 (mkConst ``CallsFramed.Plain.ok) X fr lf i)
   let X₀ := X
   let X ← head X
   let A := X.getAppArgs
   if X != X₀ && (!X.hasFVar || X.isAppOf ``Code.block) then
-    if ← kTrue (mkApp3 (mkConst ``plain) X fr lf) then return some tru
+    if ← kIs true (mkApp3 (mkConst ``plain) X fr lf) then return some tru
   if !isCtor X && X != X₀ then
-    if let some i ← (try synthInstance? (mkApp3 (mkConst ``CallsFramed.Plain) X fr lf) catch _ => pure none) then
+    if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Plain) X fr lf) catch _ => pure none) then
       return some (mkApp4 (mkConst ``CallsFramed.Plain.ok) X fr lf i)
   if X.isAppOfArity ``ite 5 && (← enum? X₀).isNone then
     let some h₁ ← proveP A[3]! fr lf | return none
@@ -991,15 +1032,15 @@ partial def provePlain (X fr lf : Expr) : M (Option Expr) := do
     let some h₁ ← proveP A[3]! fr lf | return none
     let some h₂ ← proveP A[4]! fr lf | return none
     let c := mkApp (mkConst ``plainC) A[2]!
-    unless ← kTrue c do return none
+    unless ← kIs true c do return none
     return some (mkAppN (mkConst ``CallsFramed.plain_ite) #[fr, lf, A[3]!, A[4]!, A[2]!, tru, h₁, h₂])
   if X.isAppOf ``Code.loop then
     let some h₁ ← proveP A[2]! fr lf | return none
     let c := mkApp (mkConst ``plainC) A[3]!
-    unless ← kTrue c do return none
+    unless ← kIs true c do return none
     return some (mkAppN (mkConst ``CallsFramed.plain_loop) #[fr, lf, A[2]!, A[3]!, tru, h₁])
   if X.isAppOf ``Code.icall then
-    unless ← kTrue (mkApp (mkConst ``plainT) A[2]!) do return none
+    unless ← kIs true (mkApp (mkConst ``plainT) A[2]!) do return none
     let y ← mkFreshExprMVar (← inferType A[4]!)
     if ← isDefEq (mkApp (mkConst ``framed) y) A[4]! then
       let y ← instantiateMVars y
@@ -1008,7 +1049,7 @@ partial def provePlain (X fr lf : Expr) : M (Option Expr) := do
       return some (mkAppN (mkConst ``CallsFramed.plain_icallFramed) #[lf, y, A[5]!, A[3]!, A[2]!, tru, h₁, h₂])
     if ← kIs false lf then
       for b in [A[4]!, ← refold (← kwhnf A[4]!)] do
-        if let some i ← (try synthInstance? (mkApp4 (mkConst ``CallsFramed.PlainCall) A[3]! b fr lf) catch _ => pure none) then
+        if let some i ← (try synthI? (mkApp4 (mkConst ``CallsFramed.PlainCall) A[3]! b fr lf) catch _ => pure none) then
           let some h₂ ← proveP A[5]! fr lf | return none
           return some (mkAppN (mkConst ``CallsFramed.plain_icallCall) #[fr, b, A[5]!, A[3]!, A[2]!, tru,
             mkApp5 (mkConst ``CallsFramed.PlainCall.ok) A[3]! b fr lf i, h₂])
@@ -1017,14 +1058,14 @@ partial def provePlain (X fr lf : Expr) : M (Option Expr) := do
     return some (mkAppN (mkConst ``CallsFramed.plain_icall) #[fr, lf, A[4]!, A[5]!, A[3]!, A[2]!, tru, h₁, h₂])
   if X.isAppOf ``Code.call then
     if let some (o, n, h) ← someOf? A[3]! then
-      if let some i ← (try synthInstance? (mkApp3 (mkConst ``CallsFramed.SomePlain) o fr lf) catch _ => pure none) then
+      if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.SomePlain) o fr lf) catch _ => pure none) then
         return some (mkAppN (mkConst ``CallsFramed.SomePlain.ok) #[o, fr, lf, i, n, A[3]!, h, A[2]!])
     let y ← mkFreshExprMVar (← inferType A[3]!)
     if ← isDefEq (mkApp (mkConst ``framed) y) A[3]! then
       let some h ← proveP (← instantiateMVars y) fr lf | return none
       return some (mkAppN (mkConst ``CallsFramed.plain_callFramed) #[lf, ← instantiateMVars y, A[2]!, h])
     for b in [A[3]!, ← refold (← kwhnf A[3]!)] do
-      if let some i ← (try synthInstance? (mkApp4 (mkConst ``CallsFramed.PlainCall) A[2]! b fr lf) catch _ => pure none) then
+      if let some i ← (try synthI? (mkApp4 (mkConst ``CallsFramed.PlainCall) A[2]! b fr lf) catch _ => pure none) then
         return some (mkApp5 (mkConst ``CallsFramed.PlainCall.ok) A[2]! b fr lf i)
     let some h ← proveP A[3]! fr lf | return none
     return some (mkAppN (mkConst ``CallsFramed.plain_call) #[fr, lf, A[3]!, A[2]!, h])
@@ -1041,13 +1082,13 @@ partial def proveRec (lf d f X : Expr) : M (Option Expr) := do
   return r
 
 partial def proveRec' (lf d f X : Expr) : M (Option Expr) := do
-  if ← kTrue (mkApp4 (mkConst ``CallsFramed.recFramed) lf d f X) then return some tru
+  if ← kIs true (mkApp4 (mkConst ``CallsFramed.recFramed) lf d f X) then return some tru
   let some (n + 1) ← (Meta.evalNat d).run | return none
   let d' := mkRawNatLit n
-  if ← kTrue f then
+  if ← kIs true f then
     for X in [X, ← refold (← head X)] do
       let e ← mkFreshExprMVar (mkConst ``Nat)
-      if let some i ← (try synthInstance? (mkApp3 (mkConst ``CallsFramed.Within) X lf e) catch _ => pure none) then
+      if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Within) X lf e) catch _ => pure none) then
         let e := (← instantiateMVars (← inferType i)).getArg! 2
         if let some hd ← le? e d then
           return some (mkAppN (mkConst ``CallsFramed.Within.recF) #[lf, X, d, e, i, hd])
@@ -1070,7 +1111,7 @@ partial def proveRec' (lf d f X : Expr) : M (Option Expr) := do
   if (← matchMatcherApp? X).isSome then
     let t := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) (mkApp4 (mkConst ``CallsFramed.recFramed) lf d f X) (mkConst ``Bool.true)
     let g ← mkFreshExprSyntheticOpaqueMVar t
-    let some gs ← (try some <$> Split.splitMatch g.mvarId! X catch _ => pure none : MetaM _) | return none
+    let some gs ← (try some <$> (Split.splitMatch g.mvarId! X) catch _ => pure none : MetaM _) | return none
     for g in gs do
       let ok ← g.withContext do
         let t ← instantiateMVars (← g.getType)
@@ -1093,11 +1134,11 @@ partial def proveRec' (lf d f X : Expr) : M (Option Expr) := do
     let some h ← proveRec lf d f' A[3]! | return none
     return some (mkAppN (mkConst ``CallsFramed.rec_frame) #[f, lf, A[3]!, A[2]!, d', A[4]!, h])
   if X.isAppOf ``Code.call then
-    unless ← kTrue f do return none
+    unless ← kIs true f do return none
     let some h ← called A[3]! d' | return none
     return some (mkAppN (mkConst ``CallsFramed.Recordable.rec_call) #[lf, A[3]!, A[2]!, d', h])
   if X.isAppOf ``Code.icall then
-    unless ← kTrue f do return none
+    unless ← kIs true f do return none
     let some h ← called A[4]! d' | return none
     let some h₂ ← proveRec lf d f A[5]! | return none
     return some (mkAppN (mkConst ``CallsFramed.Recordable.rec_icall) #[lf, A[4]!, A[5]!, A[2]!, A[3]!, d', h, h₂])
@@ -1109,7 +1150,7 @@ where
       let some h ← called b.appArg! d | return none
       return some (mkAppN (mkConst ``CallsFramed.Recordable.viaDAt) #[b.appFn!.appArg!, b.appArg!, d, h])
     if let some (o, n, h) ← someOf? b then
-      if let some i ← (try synthInstance? (mkApp (mkConst ``CallsFramed.SomeFramed) o) catch _ => pure none) then
+      if let some i ← (try synthI? (mkApp (mkConst ``CallsFramed.SomeFramed) o) catch _ => pure none) then
         return some (mkApp4 (mkConst ``CallsFramed.recordable_of_P) lf b d
           (mkAppN (mkConst ``CallsFramed.SomeFramed.ok) #[o, i, n, b, h]))
     for b in [b, ← refold (← kwhnf b), ← head b] do
@@ -1117,7 +1158,7 @@ where
         if let some hd ← le? e d then
           return some (mkAppN (mkConst ``CallsFramed.Recordable.le) #[lf, b, d, e, i, hd])
     let .forallE _ e _ _ ← inferType (mkApp3 (mkConst ``CallsFramed.Recordable.mk) b lf d) | return none
-    if ← kTrue (e.getArg! 1) then return some (mkApp4 (mkConst ``CallsFramed.Recordable.mk) b lf d tru)
+    if ← kIs true (e.getArg! 1) then return some (mkApp4 (mkConst ``CallsFramed.Recordable.mk) b lf d tru)
     let st ← get
     let h ← prove false b
     if (← get).fails.size == st.fails.size then
@@ -1158,7 +1199,7 @@ where
       if let some h ← inst? X then return mono X h
     -- Code of a variant's own stops the evaluation, which would be done again at every part.
     unless X.hasFVar do
-      if ← kTrue (mkApp2 (mkConst ``CallsFramed.B) (toExpr f) X) then return tru
+      if ← kIs true (mkApp2 (mkConst ``CallsFramed.B) (toExpr f) X) then return tru
     if top then
       if let some h ← cases? f X then return h
     shape f X
@@ -1173,7 +1214,7 @@ where
       return mkAppN (mkConst ``CallsFramed.loop) #[toExpr f, A[2]!, A[3]!, ← prove f A[2]!]
     if X.isAppOf ``Code.frame then
       let s := mkApp2 (mkConst ``ISA.savesFp) (mkConst ``isa) A[2]!
-      let f' ← if f then pure true else kTrue s
+      let f' ← if f then pure true else kIs true s
       return mkAppN (mkConst ``CallsFramed.frame) #[toExpr f, A[3]!, A[2]!, A[4]!, ← prove f' A[3]!]
     if X.isAppOf ``Code.call then
       unless f do return ← fail X "call outside a frame"
@@ -1183,8 +1224,10 @@ where
       return mkAppN (mkConst ``CallsFramed.icall) #[A[4]!, A[5]!, A[2]!, A[3]!, ← prove false A[4]!, ← prove true A[5]!]
     if X.isAppOfArity ``ite 5 then
       match ← decided? A[2]! with
-      | some true => return ← prove f A[3]!
-      | some false => return ← prove f A[4]!
+      | some true =>
+        return mkAppN (mkConst ``CallsFramed.ifs_pos) #[toExpr f, A[3]!, A[4]!, A[1]!, A[2]!, tru, ← prove f A[3]!]
+      | some false =>
+        return mkAppN (mkConst ``CallsFramed.ifs_neg) #[toExpr f, A[3]!, A[4]!, A[1]!, A[2]!, fls, ← prove f A[4]!]
       | none =>
         -- A function called, as `recordWith` makes it.
         if A[1]!.isAppOfArity ``Eq 3 then
@@ -1231,10 +1274,11 @@ where
               if let some hc ← proveNoCalls P[0]! then
                 return mkAppN (mkConst ``CallsFramed.notCalled)
                   #[toExpr f, P[0]!, A[3]!, A[4]!, k.getArg! 1, p, q, hc, ← prove f A[4]!]
-              if ← kIs false (k.getArg! 1) then
+              if !(← instantiateMVars (k.getArg! 1)).hasFVar then
+               if ← kIs false (k.getArg! 1) then
                 return mkAppN (mkConst ``CallsFramed.notRecorded)
                   #[toExpr f, P[1]!, P[2]!, P[0]!, A[3]!, A[4]!, k.getArg! 0, fls, p, q, ← prove f A[4]!]
-              if (← kTrue p) && (← kTrue q) then
+              if (← kIs true p) && (← kIs true q) then
                 if let some hc ← proveCalls P[0]! then
                  if let some hp ← proveP P[0]! P[1]! P[2]! then
                   return mkAppN (mkConst ``CallsFramed.recorded) #[toExpr f, P[1]!, P[2]!, P[0]!, A[3]!, A[4]!, hc, hp, p, q, tru, tru, ← prove f A[3]!]
@@ -1266,10 +1310,10 @@ where
           if let some (d, hj) ← recorded? W then
             for c in [W[5]!, c] do
               let e ← mkFreshExprMVar (mkConst ``Nat)
-              if let some i ← (try synthInstance? (mkApp3 (mkConst ``CallsFramed.Within) c W[3]! e) catch _ => pure none) then
+              if let some i ← (try synthI? (mkApp3 (mkConst ``CallsFramed.Within) c W[3]! e) catch _ => pure none) then
                 let e := (← instantiateMVars (← inferType i)).getArg! 2
                 let hd ← mkDecide (mkApp4 (mkConst ``LE.le [0]) (mkConst ``Nat) (mkConst ``instLENat) e (mkNatAdd d (mkNatLit 1)))
-                if ← kTrue hd then
+                if ← kIs true hd then
                   return mkAppN (mkConst ``CallsFramed.Within.recorded) #[W[3]!, c, W[4]!, d, e, i, tru, hj]
         let h ← prove f X.appArg!
         let W := X.getAppArgs
@@ -1291,7 +1335,7 @@ where
   /-- By what `X` is made from. -/
   of? (f : Bool) (X : Expr) : M (Option Expr) := do
     let c ← mkFreshExprMVar (← inferType X)
-    let some i ← (try synthInstance? (mkApp2 (mkConst ``CallsFramed.Of) X c) catch _ => pure none) | return none
+    let some i ← (try synthI? (mkApp2 (mkConst ``CallsFramed.Of) X c) catch _ => pure none) | return none
     let c := ((← instantiateMVars (← inferType i)).getArg! 1)
     return some (mkApp5 (mkConst ``CallsFramed.Of.of) X c i (toExpr f) (← prove f c))
   /-- By cases on a field of a variant that is a value of an enumeration. -/
@@ -1306,7 +1350,7 @@ where
   split? (f : Bool) (X : Expr) : M (Option Expr) := do
     unless (← matchMatcherApp? X).isSome do return none
     let g ← mkFreshExprSyntheticOpaqueMVar (ty f X)
-    let some gs ← (try some <$> Split.splitMatch g.mvarId! X catch _ => pure none : MetaM _) | return none
+    let some gs ← (try some <$> (Split.splitMatch g.mvarId! X) catch _ => pure none : MetaM _) | return none
     for g in gs do
       g.withContext do
         let t ← instantiateMVars (← g.getType)

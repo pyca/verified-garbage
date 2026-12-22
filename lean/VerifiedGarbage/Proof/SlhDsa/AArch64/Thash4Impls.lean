@@ -78,6 +78,18 @@ theorem thash4_framed (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple 
   constructor
   rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
 
+/-- `thash4`'s calls of the permutation are plain, for each output size, so that `calls_framed`
+finds it by instance in code generic over the variant rather than evaluating it. -/
+instance (sha3 apple two : Bool) :
+    CallsFramed.Plain (Impl.SlhDsa.AArch64.Thash4.thash4 16 sha3 apple two) .rust true :=
+  ⟨thash4_plain 16 (by decide) sha3 apple two⟩
+instance (sha3 apple two : Bool) :
+    CallsFramed.Plain (Impl.SlhDsa.AArch64.Thash4.thash4 24 sha3 apple two) .rust true :=
+  ⟨thash4_plain 24 (by decide) sha3 apple two⟩
+instance (sha3 apple two : Bool) :
+    CallsFramed.Plain (Impl.SlhDsa.AArch64.Thash4.thash4 32 sha3 apple two) .rust true :=
+  ⟨thash4_plain 32 (by decide) sha3 apple two⟩
+
 /-- `thash4` for outputs of `n` bytes over the two-way permutation `v`,
 named with its suffix. -/
 def Thash4Impl.ofX2 (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (v : Proof.Sha3.AArch64.X2Permutation)
