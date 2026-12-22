@@ -906,8 +906,10 @@ def decided? (i : Expr) : MetaM (Option Bool) := do
   let b := mkApp2 (mkConst ``Decidable.decide) t.appArg! i
   let b ← instantiateMVars b
   if b.hasFVar && (b.find? (·.isConstOf ``plain)).isSome then return none
-  if ← kIs true b then return some true
-  if ← kIs false b then return some false
+  -- One evaluation, rather than one for each value: one that is stuck costs as much as one that ends.
+  let r ← kwhnf b
+  if r.isConstOf ``Bool.true then return some true
+  if r.isConstOf ``Bool.false then return some false
   return none
 
 /-- Where the code is that these make code of. -/
@@ -1198,8 +1200,11 @@ where
     if X.hasFVar then
       if let some h ← inst? X then return mono X h
     -- Code of a variant's own stops the evaluation, which would be done again at every part.
-    unless X.hasFVar do
-      if ← kIs true (mkApp2 (mkConst ``CallsFramed.B) (toExpr f) X) then return tru
+    -- Closed code is left to the kernel's evaluation, once, when it checks the proof: evaluated
+    -- here too, each part's callees were evaluated again at every call of them, most of the
+    -- time of the proofs of ML-KEM's functions. Where it does not hold, nothing would prove it,
+    -- and the kernel rejects the proof.
+    unless X.hasFVar || X.hasMVar do return tru
     if top then
       if let some h ← cases? f X then return h
     shape f X
