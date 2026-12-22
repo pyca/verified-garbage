@@ -135,7 +135,7 @@ theorem msb_sub_q {x : BitVec 32} (hx : x.toNat < 2 ^ 23) :
   simp only [Spec.MlDsa.q]
   by_cases h : x.toNat < 8380417 <;> simp [h] <;> omega_arith
 
-theorem ea_aJ (s : State) : s.ea aJ = s.gpr .rbp + BitVec.ofNat 64 (4 * (s.gpr .rdi).toNat) := by
+theorem ea_aJ (s : State) : s.ea aJ = s.gpr .r15 + BitVec.ofNat 64 (4 * (s.gpr .rdi).toNat) := by
   simp only [State.ea, aJ, show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero]
   congr 1
   apply BitVec.eq_of_toNat_eq
@@ -308,14 +308,14 @@ abbrev X (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi) 840
 /-- The coefficients of the first `m` candidates. -/
 abbrev Lt (σ : State) (m : Nat) : List Zq := rnFold [] ((X σ).take (3 * m))
 
-abbrev vol : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .rbp]
+abbrev vol : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r15]
 
 /-- After `m` candidates. -/
 structure LAt (σ : State) (m : Nat) (s : State) : Prop where
   rsi : s.gpr .rsi = σ.gpr .rdi + BitVec.ofNat 64 (3 * m)
   rdi : s.gpr .rdi = BitVec.ofNat 64 (Lt σ m).length
-  rbp : s.gpr .rbp = σ.gpr .rsi
-  r9 : s.gpr .r9 = σ.gpr .rbp
+  r15 : s.gpr .r15 = σ.gpr .rsi
+  r9 : s.gpr .r9 = σ.gpr .r15
   stored : Stored s.mem (σ.gpr .rsi) (Lt σ m)
   fr : Frame [pR (σ.gpr .rsi)] σ.mem s.mem
   kp : Keep vol σ s
@@ -414,13 +414,13 @@ theorem lat_wr {m : Nat} {s : State} (h : LAt σ m s) : pR (σ.gpr .rsi) ∈ s.w
 /-- An iteration. -/
 theorem lat_step {m : Nat} {s : State} (hm : m < 280) (h : LAt σ m s) : WP isa rnBody s fun s' => LAt σ (m + 1) s' ∧
     s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) ∧ s'.gpr .r10 = s.gpr .r10 := by
-  refine WP.mono (rnBody_ok s (aP := σ.gpr .rsi) h.rbp h.rdi (Lt_length_le σ m) (.of_mem (lat_wr hp h)) h.stored
+  refine WP.mono (rnBody_ok s (aP := σ.gpr .rsi) h.r15 h.rdi (Lt_length_le σ m) (.of_mem (lat_wr hp h)) h.stored
     (by simpa using lat_in hp h (k := 0) (n := 1) (by omega_using [hm])) (lat_in hp h (by omega_using [hm]))
     (lat_in hp h (by omega_using [hm]))) fun s' ⟨hdi, hst, hf, hsi, hcx, hz, hk⟩ => ?_
   have e0 := lat_byte hp h (k := 0) (by omega_using [hm])
   rw [add_ofNat_zero, Nat.add_zero] at e0
   rw [e0, lat_byte hp h (k := 1) (by omega_using [hm]), lat_byte hp h (k := 2) (by omega_using [hm]), ← Lt_succ σ hm] at hdi hst
-  exact ⟨⟨by rw [hsi, h.rsi, Offset.add_add, show 3 * (m + 1) = 3 * m + 3 by omega_using []], hdi, by rw [hk.gpr (by decide), h.rbp],
+  exact ⟨⟨by rw [hsi, h.rsi, Offset.add_add, show 3 * (m + 1) = 3 * m + 3 by omega_using []], hdi, by rw [hk.gpr (by decide), h.r15],
     by rw [hk.gpr (by decide), h.r9], hst, h.fr.trans hf, (h.kp.trans hk).mono (by simp)⟩, hcx, hz, hk.gpr (by decide)⟩
 
 /-- `n` iterations. -/
@@ -445,12 +445,12 @@ theorem wp_scal {c : Prog isa} {s : State} {Q : State → Prop}
 
 omit hp in
 theorem LAt.keep {m : Nat} {s s' : State} (h : LAt σ m s) (hm : s'.mem = s.mem) {rs : List Reg} (k : Keep rs s s')
-    (hr : rs.all (fun r => vol.contains r && ![Reg.rsi, .rdi, .rbp, .r9].contains r) = true) : LAt σ m s' := by
+    (hr : rs.all (fun r => vol.contains r && ![Reg.rsi, .rdi, .r15, .r9].contains r) = true) : LAt σ m s' := by
   have hr' := List.all_eq_true.mp hr
-  have hn : ∀ r ∈ [Reg.rsi, .rdi, .rbp, .r9], r ∉ rs := fun r h1 h2 => by
+  have hn : ∀ r ∈ [Reg.rsi, .rdi, .r15, .r9], r ∉ rs := fun r h1 h2 => by
     have := hr' r h2; simp only [Bool.and_eq_true, Bool.not_eq_true'] at this
     rw [List.contains_iff_mem.mpr h1] at this; exact absurd this.2 (by decide)
-  exact ⟨by rw [k.gpr (hn _ (by simp)), h.rsi], by rw [k.gpr (hn _ (by simp)), h.rdi], by rw [k.gpr (hn _ (by simp)), h.rbp],
+  exact ⟨by rw [k.gpr (hn _ (by simp)), h.rsi], by rw [k.gpr (hn _ (by simp)), h.rdi], by rw [k.gpr (hn _ (by simp)), h.r15],
     by rw [k.gpr (hn _ (by simp)), h.r9], by rw [hm]; exact h.stored, by rw [hm]; exact h.fr,
     (h.kp.trans k).mono fun r hr1 => by
       rcases List.mem_append.mp hr1 with h1 | h1
@@ -550,7 +550,7 @@ theorem adv_ok {m n w : Nat} {s s₂ : State} (hn : n ≤ 16) (hm : m + n ≤ 25
     fun s' ⟨⟨hm', hdi, hsi⟩, k'⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ((h.kp.trans k₂).trans k').mono (by simp)⟩, k'.gpr (by decide)⟩)
   · rw [hsi, k₂.gpr (by decide), h.rsi, Offset.add_add, Nat.mul_add]
   · rw [hdi, k₂.gpr (by decide), h.rdi, e, List.length_append, List.length_map, List.length_range, BitVec.ofNat_add]
-  · rw [k'.gpr (by decide), k₂.gpr (by decide), h.rbp]
+  · rw [k'.gpr (by decide), k₂.gpr (by decide), h.r15]
   · rw [k'.gpr (by decide), k₂.gpr (by decide), h.r9]
   · rw [hm', hm₂, e]; exact st
   · rw [hm', hm₂]
@@ -561,7 +561,7 @@ theorem lat_aJ {m n : Nat} {s s₁ : State} (hm : m + n ≤ 256) (h : LAt σ m s
       InRegions s₁.wr (coeffAddr (σ.gpr .rsi) (Lt σ m).length) (4 * n) := by
   have hl := Lt_le σ m (by omega_using [hm])
   refine ⟨?_, _, by rw [k₁.2.2]; exact lat_wr hp h, Offset.contains_base _ (by omega_using [hl, hm]) (by omega_using [hl, hm])⟩
-  rw [ea_aJ, k₁.gpr (by decide), k₁.gpr (by decide), h.rbp, h.rdi, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl, hm])]
+  rw [ea_aJ, k₁.gpr (by decide), k₁.gpr (by decide), h.r15, h.rdi, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl, hm])]
 
 /-- After `cand`, with all candidates less than `q`. -/
 theorem all8_ok {m : Nat} {s s₁ : State} (hm : m + 8 ≤ 256) (h : LAt σ m s) (hh : hit (Yb s) = true)
@@ -799,10 +799,10 @@ theorem cstG_ok (z : Bool) (s : State) : WP isa (.block (bif z then cstZ else cs
   · exact cstZ_ok s
 
 omit hp in
-theorem setup_ok (z : Bool) (σ : State) : WP isa (.block (([.mov .r9 (.reg .rbp), .mov .rbp (.reg .rsi), .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0),
+theorem setup_ok (z : Bool) (σ : State) : WP isa (.block (([.mov .r9 (.reg .r15), .mov .r15 (.reg .rsi), .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0),
     .mov32 .r10 (.imm (BitVec.ofNat 32 (gn z)))] : List Instr) ++ bif z then cstZ else cst)) σ (Grp z σ 0) := by
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.r9, .rbp, .rsi, .rdi, .r10] (Q := fun s => s.mem = σ.mem ∧ s.gpr .r9 = σ.gpr .rbp ∧ s.gpr .rbp = σ.gpr .rsi ∧
+  refine WP.mono (WP.keep [.r9, .r15, .rsi, .rdi, .r10] (Q := fun s => s.mem = σ.mem ∧ s.gpr .r9 = σ.gpr .r15 ∧ s.gpr .r15 = σ.gpr .rsi ∧
       s.gpr .rsi = σ.gpr .rdi ∧ s.gpr .rdi = 0 ∧ s.gpr .r10 = BitVec.ofNat 64 (gn z)) (by cases z <;> xrun) rfl) fun s ⟨⟨hm, h9, hb, hs, hd, h10⟩, k⟩ =>
     WP.mono (cstG_ok z s) fun s' ⟨hv, hm', k'⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, (k.trans k').mono (by simp)⟩, hv, ?_⟩
   · rw [k'.gpr (by decide), hs]; exact (BitVec.add_zero _).symm
@@ -847,7 +847,7 @@ theorem cmp_ok {z : Bool} {s : State} (h : Grp z σ (gn z) s) : WP isa (.block [
 /-- All candidates, or enough of them. -/
 structure Fin' (σ : State) (s : State) : Prop where
   len : s.gpr .rdi = BitVec.ofNat 64 (rnFold [] (X σ)).length
-  r9 : s.gpr .r9 = σ.gpr .rbp
+  r9 : s.gpr .r9 = σ.gpr .r15
   stored : Stored s.mem (σ.gpr .rsi) (rnFold [] (X σ))
   fr : Frame [pR (σ.gpr .rsi)] σ.mem s.mem
   kp : Keep vol σ s
@@ -869,28 +869,28 @@ theorem rest_ok {s : State} (h : Cmp σ s) :
 
 omit hp in
 theorem ret_ok {s : State} (h : Fin' σ s) :
-    WP isa (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .rbp (.reg .r9), .vop .vzeroupper]) s fun s' =>
-      parK.post σ s' ∧ Keep (vol.filter (· ≠ .rbp)) σ s' ∧ Frame [pR (σ.gpr .rsi)] σ.mem s'.mem := by
+    WP isa (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.reg .r9), .vop .vzeroupper]) s fun s' =>
+      parK.post σ s' ∧ Keep (vol.filter (· ≠ .r15)) σ s' ∧ Frame [pR (σ.gpr .rsi)] σ.mem s'.mem := by
   have hv : ∀ t : State, WP isa (.block [.vop .vzeroupper]) t fun s' => s'.mem = t.mem ∧ Keep [] t s' := fun t =>
     WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ⟨rfl, fun _ _ => rfl, rfl, rfl⟩⟩
-  rw [show ([.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .rbp (.reg .r9), .vop .vzeroupper] : List Instr) =
-    [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .rbp (.reg .r9)] ++ [.vop .vzeroupper] from rfl, WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rax = s.gpr .rdi >>> 8 ∧ s'.gpr .rbp = s.gpr .r9)
+  rw [show ([.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.reg .r9), .vop .vzeroupper] : List Instr) =
+    [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.reg .r9)] ++ [.vop .vzeroupper] from rfl, WP.block_append_iff]
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rax = s.gpr .rdi >>> 8 ∧ s'.gpr .r15 = s.gpr .r9)
     (by xrun) (by decide)) fun t ⟨⟨hm', ha', hb'⟩, k'⟩ => WP.mono (hv t) fun s' ⟨hm₁, k₁⟩ => ?_
   have hm : s'.mem = s.mem := hm₁.trans hm'
   have ha : s'.gpr .rax = s.gpr .rdi >>> 8 := by rw [k₁.gpr (by decide), ha']
-  have hb : s'.gpr .rbp = s.gpr .r9 := by rw [k₁.gpr (by decide), hb']
-  have k : Keep [.rax, .rbp] s s' := (k'.trans k₁).mono (by simp)
+  have hb : s'.gpr .r15 = s.gpr .r9 := by rw [k₁.gpr (by decide), hb']
+  have k : Keep [.rax, .r15] s s' := (k'.trans k₁).mono (by simp)
   refine ⟨⟨?_, by rw [hm]; exact h.stored⟩, ⟨fun r hr => ?_, k.2.1.trans h.kp.2.1, k.2.2.trans h.kp.2.2⟩, by rw [hm]; exact h.fr⟩
   · have hl : (rnFold [] (X σ)).length ≤ 256 := rnFold_length_le (by simp) _
     rw [ha, h.len, shr8 hl]; rfl
-  · by_cases e : r = .rbp
+  · by_cases e : r = .r15
     · rw [e, hb, h.r9]
     · have hr' : r ∉ vol := fun hv => hr (List.mem_filter.mpr ⟨hv, by simpa using e⟩)
       rw [k.gpr (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨fun h' => hr' (by rw [h']; decide), e⟩), h.kp.gpr hr']
 
 theorem parse_ok (z : Bool) : WP isa (parse z) σ fun s' =>
-    parK.post σ s' ∧ Keep (vol.filter (· ≠ .rbp)) σ s' ∧ Frame [pR (σ.gpr .rsi)] σ.mem s'.mem :=
+    parK.post σ s' ∧ Keep (vol.filter (· ≠ .r15)) σ s' ∧ Frame [pR (σ.gpr .rsi)] σ.mem s'.mem :=
   WP.seq (WP.mono (setup_ok z σ) fun _ h₀ => WP.seq (WP.mono (groups_ok hp h₀) fun _ h₁ =>
     WP.seq (WP.mono (cmp_ok h₁) fun _ h₂ => WP.seq (WP.mono (rest_ok hp h₂) fun _ h₃ => ret_ok h₃))))
 
@@ -912,7 +912,7 @@ theorem pub_X {σ₁ σ₂ : State} (h : parK.pub σ₁ σ₂) : X σ₁ = X σ�
 theorem pub_Lt {σ₁ σ₂ : State} (h : parK.pub σ₁ σ₂) (m : Nat) : Lt σ₁ m = Lt σ₂ m := by simp only [Lt, pub_X h]
 
 theorem bpre {σ : State} (hp : parK.pre σ) {m : Nat} (hm : m < 280) {s : State} (h : LAt σ m s) : BPre s (σ.gpr .rsi) (Lt σ m) :=
-  ⟨h.rbp, h.rdi, Lt_length_le σ m, .of_mem (lat_wr hp h), h.stored, by simpa using lat_in hp h (k := 0) (n := 1) (by omega_using [hm]),
+  ⟨h.r15, h.rdi, Lt_length_le σ m, .of_mem (lat_wr hp h), h.stored, by simpa using lat_in hp h (k := 0) (n := 1) (by omega_using [hm]),
     lat_in hp h (by omega_using [hm]), lat_in hp h (by omega_using [hm])⟩
 
 theorem brel {m : Nat} {v : BitVec 64} (hm : m < 280) (s₁ s₂ : State) (h : RR (fun σ s => LAt σ m s ∧ s.gpr .rcx = v) s₁ s₂) : BRel s₁ s₂ := by
@@ -966,10 +966,10 @@ theorem hitS_eq {z : Bool} {σ₁ σ₂ : State} (p₁ : parK.pre σ₁) (p₂ :
 
 /-- The taints of the parts that depend on `z`. -/
 theorem taints (z : Bool) :
-    (∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs []) (.block (([.mov .r9 (.reg .rbp), .mov .rbp (.reg .rsi),
+    (∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs []) (.block (([.mov .r9 (.reg .r15), .mov .r15 (.reg .rsi),
       .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0), .mov32 .r10 (.imm (BitVec.ofNat 32 (gn z)))] : List Instr) ++ bif z then cstZ else cst)) h).isSome = true) ∧
     (∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs [.rsi]) (.block (bif z then candZ else cand)) h).isSome = true) ∧
-    (∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs [.rbp, .rdi, .rsi]) (.block (bif z then all16 else all8)) h).isSome = true) ∧
+    (∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs [.r15, .rdi, .rsi]) (.block (bif z then all16 else all8)) h).isSome = true) ∧
     ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs []) (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 (gz z)))]) h).isSome = true := by
   cases z <;> exact ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩
 
@@ -987,10 +987,10 @@ theorem grp_ct {z : Bool} {t : Nat} (ht : t < gn z) : RelCT isa (RR fun σ => Gr
     obtain ⟨u₂, l₂, z₂, _⟩ := h₂.ex
     show x.zf = y.zf
     rw [z₁, z₂, hitS_eq p₁ p₂ hq ht l₁ l₂]
-  · refine taintRel [.rbp, .rdi, .rsi] (fun x y ⟨⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩, _⟩ r hr => ?_) hb
+  · refine taintRel [.r15, .rdi, .rsi] (fun x y ⟨⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩, _⟩ r hr => ?_) hb
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · rw [h₁.lat.rbp, h₂.lat.rbp, hq.2.1]
+    · rw [h₁.lat.r15, h₂.lat.r15, hq.2.1]
     · rw [h₁.lat.rdi, h₂.lat.rdi, pub_Lt hq]
     · rw [h₁.lat.rsi, h₂.lat.rsi, hq.1]
   · exact RelCT.mono (sca_ct (m := gz z * t) (n := gz z) (by omega_using [h256]) (gz_pos z) hc)

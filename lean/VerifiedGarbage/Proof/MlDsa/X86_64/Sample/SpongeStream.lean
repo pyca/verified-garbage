@@ -126,7 +126,7 @@ theorem env_param {s s' : State} (h : Env P σ s) {v : BitVec 64}
     (hm : s'.mem = s.mem) (hk : Keep [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12] s s') (hv : s'.gpr .r12 = v) :
     Env {P with prm := v} σ s' := by
   refine ⟨hk.2.1.trans h.rd, hk.2.2.trans h.wr, (hk.gpr (by decide)).trans h.rbx,
-    (hk.gpr (by decide)).trans h.rbp, hv, (hk.gpr (by decide)).trans h.rsp, ?_, ?_, ?_⟩
+    (hk.gpr (by decide)).trans h.r15, hv, (hk.gpr (by decide)).trans h.rsp, ?_, ?_, ?_⟩
   · intro r hr
     have hn : r ∉ [Reg.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12] := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

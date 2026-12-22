@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx2
 `ExpandMask`'s sampling of a polynomial (`vg_mldsa_expand_mask_poly`) on four
 66-byte seeds, to the four polynomials from `a`. Both keep `scratch` in
 `rbx`, `seeds` in `r12`, `a` in `r13` and `γ₁` in `r14`, and save their
-caller's values and `rbp`'s in `scratch[5088..5128)`. The baseline
+caller's values and `r15`'s in `scratch[5088..5128)`. The baseline
 implementation (`expandMask4`) calls `vg_mldsa_expand_mask_poly` on each
 seed, with its scratch space from byte 6144 of `scratch`.
 
@@ -44,7 +44,7 @@ def oSave : Nat := 5088
 def oScalar : Nat := 6144
 
 /-- The registers saved, at `scratch + oSave + 8 k`. -/
-def saved : List Reg := [.rbx, .rbp, .r12, .r13, .r14]
+def saved : List Reg := [.rbx, .r15, .r12, .r13, .r14]
 
 /-- Save the callee-saved registers, and keep the pointers and `γ₁`. -/
 def pro : List Instr :=

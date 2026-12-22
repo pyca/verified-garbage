@@ -411,9 +411,9 @@ theorem word_bc : ∀ w ∈ [2#16, 4#16, 5#16, 9#16, 10#16, 0x007F#16, 0xE001#16
 
 /-- The constants and the pointers. -/
 theorem rbExpandArgs_ok {η : Nat} (hη : η = 2 ∨ η = 4) (s : State) :
-    WP isa (.block (rbConsts η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)), .mov .rdx (.reg .rbp),
+    WP isa (.block (rbConsts η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)), .mov .rdx (.reg .r15),
       .mov32 .rcx (.imm 32)] : List Instr))) s fun s' => (ECs η s' ∧ s'.gpr .rsi = s.gpr .rbx + BitVec.ofNat 64 1384 ∧
-        s'.gpr .rdx = s.gpr .rbp ∧ s'.gpr .rcx = BitVec.ofNat 64 32 ∧ s'.mem = s.mem) ∧ Keep [.rax, .rsi, .rdx, .rcx] s s' := by
+        s'.gpr .rdx = s.gpr .r15 ∧ s'.gpr .rcx = BitVec.ofNat 64 32 ∧ s'.mem = s.mem) ∧ Keep [.rax, .rsi, .rdx, .rcx] s s' := by
   refine WP.keep _ ?_ (by rcases hη with rfl | rfl <;> exact Proof.MlKem.X86_64.writesOnly_of (by rfl))
   rcases hη with rfl | rfl
   · simp only [rbConsts, Impl.MlKem.X86_64.bcast, oNib]

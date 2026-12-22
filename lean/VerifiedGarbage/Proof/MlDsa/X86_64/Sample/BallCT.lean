@@ -68,13 +68,13 @@ theorem Env.poly {P : Sp} {σ s s' : State} (hp : SpOk P σ) (he : Env P σ s) (
   have hsv : ∀ k, 2024 ≤ k → k + 8 ≤ 2048 → s'.mem.readW (P.at' k) 64 = s.mem.readW (P.at' k) 64 := fun k h1 h2 =>
     hf.readW (Region.contains_self _ _) (by simpa using (a_scr' hp h2).symm) (by decide)
   refine ⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, by rw [hk.gpr (by decide), he.rbx],
-    by rw [hk.gpr (by decide), he.rbp], by rw [hk.gpr (by decide), he.r12], by rw [hk.gpr (by decide), he.rsp],
+    by rw [hk.gpr (by decide), he.r15], by rw [hk.gpr (by decide), he.r12], by rw [hk.gpr (by decide), he.rsp],
     fun r hr => by rw [hk.gpr (r13_not hr), he.cs r hr], ?_, he.frame.trans (hf.mono (by simp))⟩
   rw [hsv 2024 (by decide) (by decide), hsv 2032 (by decide) (by decide), hsv 2040 (by decide) (by decide)]
   exact he.saved
 
-/-- The 256 coefficients at `rbp` set to 0. -/
-theorem bZero_ok (s₀ : State) {aP : Addr} (hbp : s₀.gpr .rbp = aP) (hw : pR aP ∈ s₀.wr) :
+/-- The 256 coefficients at `r15` set to 0. -/
+theorem bZero_ok (s₀ : State) {aP : Addr} (hbp : s₀.gpr .r15 = aP) (hw : pR aP ∈ s₀.wr) :
     WP isa bZero s₀ fun s => Keep [.r9, .r10] s₀ s ∧ Frame [pR aP] s₀.mem s.mem ∧
       CStored s.mem aP (Vector.replicate n 0) := by
   refine WP.seq (WP.mono (WP.keep [.r9, .r10] (Q := fun s => s.mem = s₀.mem ∧ s.gpr .r9 = aP ∧
@@ -116,7 +116,7 @@ theorem bFold_zero {τ : Nat} {h : Array Bool} : ∀ (L : List Byte) {st : IPoly
 
 /-! ## An iteration -/
 
-theorem ea_cJ (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .rbp = aP) (hax : s.gpr .rax = BitVec.ofNat 64 j) :
+theorem ea_cJ (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .r15 = aP) (hax : s.gpr .rax = BitVec.ofNat 64 j) :
     s.ea cJ = coeffAddr aP j := by
   simp only [State.ea, cJ, hbp, hax]
   rw [show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero]
@@ -187,7 +187,7 @@ theorem putEnd_ok (s : State) {b : Addr} (hb : s.ea cJ = b) (hw : InRegions s.wr
   xrun [hb, hw]
 
 /-- What `bStep` does to the polynomial and `i`, for the byte in `rax`. -/
-theorem bPut_ok (s : State) {p : Addr} {c : IPoly} {i τ : Nat} {h : Array Bool} {j : Byte} (hbp : s.gpr .rbp = p)
+theorem bPut_ok (s : State) {p : Addr} {c : IPoly} {i τ : Nat} {h : Array Bool} {j : Byte} (hbp : s.gpr .r15 = p)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 i) (hax : s.gpr .rax = BitVec.ofNat 64 j.toNat) (h11 : s.gpr .r11 = 0)
     (hi : i < 256) (hw : pR p ∈ s.wr) (hst : CStored s.mem p c) (hz : ∀ k, i ≤ k → k < 256 → c[k]! = 0)
     (hsg : (s.gpr .r9).getLsbD 0 = h.getD (i + τ - 256) false) :
@@ -363,9 +363,9 @@ theorem qOk : SpOk (spQ σ) σ :=
   ⟨h.rd, h.wr, h.sd_a, h.sd_scr, h.a_scr, h.ret_sd, h.ret_a, h.ret_scr, h.stk_sd, h.stk_a, h.stk_scr, h.scr_end, h.len_lt⟩
 
 theorem pro_ok : WP isa (.block (pro .r8 .rcx (.reg .rdx) (.reg .rsi))) σ (J0 (spOf σ) σ) := by
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .rcx, .r8] (Q := fun s =>
-      s.mem = ((σ.mem.writeW ((spOf σ).at' 2024) (σ.gpr .rbx)).writeW ((spOf σ).at' 2032) (σ.gpr .rbp)).writeW
-        ((spOf σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .rbp = σ.gpr .rcx ∧
+  refine WP.mono (WP.keep [.rbx, .r15, .r12, .rcx, .r8] (Q := fun s =>
+      s.mem = ((σ.mem.writeW ((spOf σ).at' 2024) (σ.gpr .rbx)).writeW ((spOf σ).at' 2032) (σ.gpr .r15)).writeW
+        ((spOf σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .r15 = σ.gpr .rcx ∧
         s.gpr .r12 = BitVec.setWidth 64 ((σ.gpr .rdx).setWidth 32) ∧
         s.gpr .rcx = σ.gpr .rdi ∧ s.gpr .r8 = σ.gpr .rsi)
     (by unfold pro; xrun [inScrσ (spOk hp) (a := 2024) (n := 8) (by omega_arith),
@@ -436,7 +436,7 @@ structure ZDone (σ s : State) : Prop where
 
 theorem zero_ok {s : State} (h : J4 136 (spOf σ) σ s) : WP isa bZero s (ZDone σ) := by
   have hp' := spOk hp
-  refine WP.mono (bZero_ok s h.env.rbp (by rw [h.env.wr, hp.2.1]; simp)) fun s' ⟨k, hf, hst⟩ =>
+  refine WP.mono (bZero_ok s h.env.r15 (by rw [h.env.wr, hp.2.1]; simp)) fun s' ⟨k, hf, hst⟩ =>
     ⟨h.env.poly hp' hf (k.mono (by decide)), ?_, hst⟩
   rw [← h.st]
   exact Proof.Sha3.stateAt_congr fun j hj => hf.bytes (by simpa using (hp'.a_scr.sub_right (sub_scr0 (n := 200) (by decide))).symm)
@@ -515,7 +515,7 @@ theorem bat_step {o M t : Nat} {s : State} (ho' : o + M ≤ 2008) (hM : M ≤ 26
   refine WP.seq (WP.mono (bLoad_ok s (bat_rd hp ho' ht h)) fun s1 ⟨⟨hax, hm1⟩, k1⟩ => ?_)
   rw [hb] at hax
   refine WP.seq (WP.mono (bPut_ok s1 (p := σ.gpr .rcx) (c := (St σ t).1) (i := (St σ t).2) (τ := tauOf σ)
-    (h := signs (X σ)) ((k1.gpr (by decide)).trans h.env.rbp) ((k1.gpr (by decide)).trans h.rdi) hax
+    (h := signs (X σ)) ((k1.gpr (by decide)).trans h.env.r15) ((k1.gpr (by decide)).trans h.rdi) hax
     ((k1.gpr (by decide)).trans h.r11) hi (by rw [k1.2.2]; exact hw) (by rw [hm1]; exact h.st) (St_zero t)
     (by rw [k1.gpr (by decide), h.r9]; exact sign_bit hp hge hi)) fun s2 ⟨⟨hdi2, hst2, h92⟩, hf2, k2⟩ => ?_)
   rw [← St_succ (by omega_using [ht, hM])] at hdi2 hst2 h92
@@ -769,18 +769,18 @@ abbrev RR (I : State → State → Prop) : State → State → Prop := Rel2 sbK.
 /-- An iteration. -/
 theorem body_ct {o M t : Nat} (ho : o + M ≤ 2008) (ht : t < M) :
     RelCT isa (RR fun σ s => BAt σ o M t s) bBody fun _ _ => True := by
-  refine RelCT.seq (R := fun (x y : State) => ∀ r ∈ [Reg.rbp, .rdi, .rax], x.gpr r = y.gpr r) (RelCT.postDep
+  refine RelCT.seq (R := fun (x y : State) => ∀ r ∈ [Reg.r15, .rdi, .rax], x.gpr r = y.gpr r) (RelCT.postDep
     (F := fun (x x' : State) => (x'.gpr .rax = BitVec.ofNat 64 (x.mem (x.gpr .rsi)).toNat ∧ x'.mem = x.mem) ∧ Keep [.rax] x x')
     (taintRel [.rsi] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => ?_) (by taint_decide))
     (fun x y ⟨_, _, p₁, p₂, _, h₁, h₂⟩ => ⟨bLoad_ok x (bat_rd p₁ ho ht h₁), bLoad_ok y (bat_rd p₂ ho ht h₂)⟩)
     fun x y x' y' ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ ⟨⟨a₁, _⟩, k₁⟩ ⟨⟨a₂, _⟩, k₂⟩ r hr => ?_)
-    (taintRel [.rbp, .rdi, .rax] (fun _ _ h => h) (by taint_decide))
+    (taintRel [.r15, .rdi, .rax] (fun _ _ h => h) (by taint_decide))
   · simp only [List.mem_singleton] at hr
     subst hr
     rw [h₁.rsi, h₂.rsi]; exact at_pub (qPub hq) _
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · rw [k₁.gpr (by decide), k₂.gpr (by decide), h₁.env.rbp, h₂.env.rbp]; exact hq.2.2.2.1
+    · rw [k₁.gpr (by decide), k₂.gpr (by decide), h₁.env.r15, h₂.env.r15]; exact hq.2.2.2.1
     · rw [k₁.gpr (by decide), k₂.gpr (by decide), h₁.rdi, h₂.rdi, pub_St hq]
     · rw [a₁, a₂, h₁.rsi, h₂.rsi, h₁.buf t ht (Nat.le_refl _), h₂.buf t ht (Nat.le_refl _), pub_X hq]
 

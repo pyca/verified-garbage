@@ -11,17 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_sample_in_ball() {
     core::arch::naked_asm!(
-        r#".base64 "SYmY6AcAAEmJqPAHAABNiaD4BwAATInDSInNQYnUSIn5SYnwMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid++iAAAADHSSYnZSYHByAAAAA=="
+        r#".base64 "SYmY6AcAAE2JuPAHAABNiaD4BwAATInDSYnPQYnUSIn5SYnwMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid++iAAAADHSSYnZSYHByAAAAA=="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfvogAAABIicK5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
-.base64 "SYnpQboQAAAAZg/vwA=="
+.base64 "TYn5QboQAAAAZg/vwA=="
 20:
 .base64 "80EPfwHzQQ9/QRDzQQ9/QSDzQQ9/QTBJg8FASYPqAQ=="
 jne 20b
 .base64 "TIsLvwABAABEKedBvIgAAABIid5Ig8YIuYAAAABBuwAAAAA="
 21:
-.base64 "D7YGi1SFAIlUvQBNicpJ0eoZ0oHi/99/AIPCAUg5x0kPQtNND0PKSIPf/4lUhQBIg8YBSIPpAUiB/wABAABIGcBIIcg="
+.base64 "D7YGQYsUh0GJFL9NicpJ0eoZ0oHi/99/AIPCAUg5x0kPQtNND0PKSIPf/0GJFIdIg8YBSIPpAUiB/wABAABIGcBIIcg="
 jne 21b
 .base64 "SIH/AAEAAA=="
 jb 22f
@@ -31,10 +31,10 @@ jmp 23f
 call {vg_keccak_squeeze_scratch}
 .base64 "SIu74AcAAEyLi9gHAABIid5IgcbQAwAAuYgAAABBuwAAAAA="
 24:
-.base64 "D7YGi1SFAIlUvQBNicpJ0eoZ0oHi/99/AIPCAUg5x0kPQtNND0PKSIPf/4lUhQBIg8YBSIPpAUiB/wABAABIGcBIIcg="
+.base64 "D7YGQYsUh0GJFL9NicpJ0eoZ0oHi/99/AIPCAUg5x0kPQtNND0PKSIPf/0GJFIdIg8YBSIPpAUiB/wABAABIGcBIIcg="
 jne 24b
 23:
-.base64 "SIn4SMHoCEiLq/AHAABMi6P4BwAASIub6AcAAMM="
+.base64 "SIn4SMHoCEyLu/AHAABMi6P4BwAASIub6AcAAMM="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

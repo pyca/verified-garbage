@@ -6,10 +6,10 @@
 
 vg_mldsa_rej_ntt_poly:
 	mov QWORD PTR [rdx+2024], rbx
-	mov QWORD PTR [rdx+2032], rbp
+	mov QWORD PTR [rdx+2032], r15
 	mov QWORD PTR [rdx+2040], r12
 	mov rbx, rdx
-	mov rbp, rsi
+	mov r15, rsi
 	mov rcx, rdi
 	mov r8d, 34
 	xor eax, eax
@@ -82,7 +82,7 @@ vg_mldsa_rej_ntt_poly:
 	jb 23f
 	jmp 24f
 23:
-	mov DWORD PTR [rbp+rdi*4], r8d
+	mov DWORD PTR [r15+rdi*4], r8d
 	add rdi, 1
 24:
 22:
@@ -123,7 +123,7 @@ vg_mldsa_rej_ntt_poly:
 	jb 210f
 	jmp 211f
 210:
-	mov DWORD PTR [rbp+rdi*4], r8d
+	mov DWORD PTR [r15+rdi*4], r8d
 	add rdi, 1
 211:
 29:
@@ -132,14 +132,14 @@ vg_mldsa_rej_ntt_poly:
 	jne 27b
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
+	mov r15, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 	jmp 26f
 25:
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
+	mov r15, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 26:

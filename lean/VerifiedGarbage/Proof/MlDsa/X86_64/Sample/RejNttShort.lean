@@ -65,9 +65,9 @@ theorem sx34 : BitVec.signExtend 64 (34 : BitVec 32) = BitVec.ofNat 64 34 := by 
 
 theorem pro_ok : WP isa (.block rnShortPro) σ (J0 (spInit σ) σ) := by
   have hsp := initOk hp
-  refine WP.mono (WP.keep [.rbx, .rbp, .rcx, .r8] (Q := fun s =>
-      s.mem = ((σ.mem.writeW ((spInit σ).at' 2024) (σ.gpr .rbx)).writeW ((spInit σ).at' 2032) (σ.gpr .rbp)).writeW
-        ((spInit σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rdx ∧ s.gpr .rbp = σ.gpr .rsi ∧
+  refine WP.mono (WP.keep [.rbx, .r15, .rcx, .r8] (Q := fun s =>
+      s.mem = ((σ.mem.writeW ((spInit σ).at' 2024) (σ.gpr .rbx)).writeW ((spInit σ).at' 2032) (σ.gpr .r15)).writeW
+        ((spInit σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rdx ∧ s.gpr .r15 = σ.gpr .rsi ∧
         s.gpr .rcx = σ.gpr .rdi ∧ s.gpr .r8 = BitVec.ofNat 64 34)
     (by unfold rnShortPro; xrun [inScrσ hsp (a := 2024) (n := 8) (by decide),
       inScrσ hsp (a := 2032) (n := 8) (by decide), inScrσ hsp (a := 2040) (n := 8) (by decide), sx34])
@@ -119,7 +119,7 @@ theorem Lt_length_le (t : Nat) : (Lt σ t).length ≤ 256 := rnFold_length_le (b
 theorem lat_step {t : Nat} {s : State} (ht : t < 260) (h : LAt σ pos t s) :
     WP isa rnBody s fun s' => LAt σ pos (t + 1) s' ∧ s'.zf = some (BitVec.ofNat 64 (260 - t) - 1 == 0) := by
   have hw : pR (σ.gpr .rsi) ∈ s.wr := by rw [h.env.wr, hp.2.1]; simp
-  refine WP.mono (rnBody_ok s (aP := σ.gpr .rsi) h.env.rbp h.rdi (Lt_length_le t) (.of_mem hw) h.stored
+  refine WP.mono (rnBody_ok s (aP := σ.gpr .rsi) h.env.r15 h.rdi (Lt_length_le t) (.of_mem hw) h.stored
     (by simpa using lat_regions hp h (k := 0) (by omega_using [ht])) (lat_regions hp h (by omega_using [ht]))
     (lat_regions hp h (by omega_using [ht]))) fun s' ⟨hdi, hst, hf, hsi, hcx, hz, hk⟩ => ?_
   have e0 := out_byte h (k := 0) (by omega_using [ht])
@@ -136,7 +136,7 @@ theorem lat_step {t : Nat} {s : State} (ht : t < 260) (h : LAt σ pos t s) :
       s'.mem.readW ((spOf σ pos).at' k) 64 = s.mem.readW ((spOf σ pos).at' k) 64 := fun k h1 h2 =>
     hf.readW (Region.contains_self _ _) (by simpa using (a_scr' hp' h2).symm) (by decide)
   refine ⟨⟨⟨hk'.2.1.trans h.env.rd, hk'.2.2.trans h.env.wr, by rw [hk'.gpr (by decide), h.env.rbx],
-    by rw [hk'.gpr (by decide), h.env.rbp], by rw [hk'.gpr (by decide), h.env.r12],
+    by rw [hk'.gpr (by decide), h.env.r15], by rw [hk'.gpr (by decide), h.env.r12],
     by rw [hk'.gpr (by decide), h.env.rsp],
     fun r hr => by rw [hk'.gpr (r13_not hr), h.env.cs r hr],
     (by rw [hsv 2024 (by omega_using []) (by omega_using []), hsv 2032 (by omega_using []) (by omega_using []), hsv 2040 (by omega_using []) (by omega_using [])];

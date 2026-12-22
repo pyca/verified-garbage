@@ -262,7 +262,7 @@ theorem cont_ct {t : Nat} : RelCT isa (RR η fun σ s => LE σ pos 272 t s ∧ (
 
 /-- From the list on. -/
 theorem end_ct : RelCT isa (RR η fun σ s => ∃ A, Dn σ pos A s) (.seq (rbExpand η) (.block (retJ ++ epi))) (fun _ _ => True) := by
-  have hc : ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs (([.rbx, .rbp, .r12, .rsp] : List Reg) ++ []))
+  have hc : ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ []))
       (.seq (rbExpand η) (.block (retJ ++ epi))) h).isSome = true := by
     rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   obtain ⟨_, hc⟩ := hc

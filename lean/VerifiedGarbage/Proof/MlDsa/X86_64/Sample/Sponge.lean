@@ -78,15 +78,15 @@ structure Env (P : Sp) (σ s : State) : Prop where
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
   rbx : s.gpr .rbx = P.scr
-  rbp : s.gpr .rbp = P.a
+  r15 : s.gpr .r15 = P.a
   r12 : s.gpr .r12 = P.prm
   rsp : s.gpr .rsp = σ.gpr .rsp
-  cs : ∀ r ∈ [Reg.r13, .r14, .r15], s.gpr r = σ.gpr r
-  saved : s.mem.readW (P.at' 2024) 64 = σ.gpr .rbx ∧ s.mem.readW (P.at' 2032) 64 = σ.gpr .rbp ∧
+  cs : ∀ r ∈ [Reg.r13, .r14, .rbp], s.gpr r = σ.gpr r
+  saved : s.mem.readW (P.at' 2024) 64 = σ.gpr .rbx ∧ s.mem.readW (P.at' 2032) 64 = σ.gpr .r15 ∧
     s.mem.readW (P.at' 2040) 64 = σ.gpr .r12
   frame : Frame [pR P.a, P.scrR, below (σ.gpr .rsp) 16] σ.mem s.mem
 
-theorem r13_not {r : Reg} (hr : r ∈ [Reg.r13, .r14, .r15]) :
+theorem r13_not {r : Reg} (hr : r ∈ [Reg.r13, .r14, .rbp]) :
     r ∉ [Reg.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11] := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> decide
@@ -155,7 +155,7 @@ theorem Env.call {s s' : State} (he : Env P σ s) {rs : List Region} (hrs : ∀ 
     · simp only [List.mem_singleton] at hr; subst hr
       exact saved_apart hp hk hk' he.rsp _ (by simp)
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hcs .rbx (by simp [calleeSaved]), he.rbx],
-    by rw [hcs .rbp (by simp [calleeSaved]), he.rbp], by rw [hcs .r12 (by simp [calleeSaved]), he.r12],
+    by rw [hcs .r15 (by simp [calleeSaved]), he.r15], by rw [hcs .r12 (by simp [calleeSaved]), he.r12],
     by rw [hsp, he.rsp], fun r hr => ?_, ?_, ?_⟩
   · have hr' : r ∈ calleeSaved := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -175,7 +175,7 @@ omit hp in
 /-- `Env` after a block that writes only caller-saved registers and no memory. -/
 theorem Env.keep {s s' : State} (he : Env P σ s) (hm : s'.mem = s.mem)
     (hk : Keep [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11] s s') : Env P σ s' :=
-  ⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, by rw [hk.gpr (by decide), he.rbx], by rw [hk.gpr (by decide), he.rbp],
+  ⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, by rw [hk.gpr (by decide), he.rbx], by rw [hk.gpr (by decide), he.r15],
     by rw [hk.gpr (by decide), he.r12], by rw [hk.gpr (by decide), he.rsp],
     fun r hr => by rw [hk.gpr (r13_not hr), he.cs r hr], by rw [hm]; exact he.saved, by rw [hm]; exact he.frame⟩
 
@@ -269,7 +269,7 @@ theorem blk1_ok {rate : BitVec 32} (hr : spRate rate) {s : State} (h : J0 P σ s
     rw [hm3, hf2.readW (Region.contains_self _ _) (by
       simpa using (disj_scr0 (n := 200) (b := k) (m := 8) (by omega_arith) hk').symm) (by decide)]
   refine ⟨⟨k23.2.1.trans e1.rd, k23.2.2.trans e1.wr, by rw [k23.gpr (by decide), e1.rbx],
-    by rw [k23.gpr (by decide), e1.rbp], by rw [k23.gpr (by decide), e1.r12], hsp,
+    by rw [k23.gpr (by decide), e1.r15], by rw [k23.gpr (by decide), e1.r12], hsp,
     fun r hr => by rw [k23.gpr (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide), e1.cs r hr],
     (by rw [hsv 2024 (by omega_arith) (by omega_arith), hsv 2032 (by omega_arith) (by omega_arith), hsv 2040 (by omega_arith) (by omega_arith)];
         exact e1.saved), ?_⟩, by rw [hm3]; exact hz, ?_⟩
@@ -442,9 +442,9 @@ structure SpPub (P₁ P₂ : Sp) (σ₁ σ₂ : State) : Prop where
 
 /-- The registers of the layout agree. -/
 theorem env_pub {P₁ P₂ : Sp} {σ₁ σ₂ s₁ s₂ : State} (hq : SpPub P₁ P₂ σ₁ σ₂) (e₁ : Env P₁ σ₁ s₁)
-    (e₂ : Env P₂ σ₂ s₂) : s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .r12 = s₂.gpr .r12 ∧
+    (e₂ : Env P₂ σ₂ s₂) : s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .r15 = s₂.gpr .r15 ∧ s₁.gpr .r12 = s₂.gpr .r12 ∧
       s₁.gpr .rsp = s₂.gpr .rsp := by
-  rw [e₁.rbx, e₂.rbx, e₁.rbp, e₂.rbp, e₁.r12, e₂.r12, e₁.rsp, e₂.rsp, hq.scr, hq.a, hq.prm, hq.rsp]
+  rw [e₁.rbx, e₂.rbx, e₁.r15, e₂.r15, e₁.r12, e₂.r12, e₁.rsp, e₂.rsp, hq.scr, hq.a, hq.prm, hq.rsp]
   exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem at_pub {P₁ P₂ : Sp} {σ₁ σ₂ : State} (hq : SpPub P₁ P₂ σ₁ σ₂) (k : Nat) : P₁.at' k = P₂.at' k := by
@@ -468,12 +468,12 @@ theorem relSp {J J' : Sp → State → State → Prop} {c : Prog isa}
   relInv (fun σ s hp h => hw _ σ s (hok σ hp) h) ht
 
 omit hok in
-/-- Code the taint analysis proves constant time from `rbx`, `rbp`, `r12`
+/-- Code the taint analysis proves constant time from `rbx`, `r15`, `r12`
 and `rsp`, and the registers `rs`, which agree in runs related by `J`. -/
 theorem taintSp {J : Sp → State → State → Prop} (hJ : ∀ σ s, J (f σ) σ s → Env (f σ) σ s) {c : Prog isa}
     (rs : List Reg) (hr : ∀ s₁ s₂, Rel2 Pre Pub (fun σ => J (f σ) σ) s₁ s₂ → ∀ r ∈ rs, s₁.gpr r = s₂.gpr r)
     {hc : VG.Taint.Hint X86_64.Taint.T}
-    (h : (taint.check (X86_64.Taint.ofRegs (([.rbx, .rbp, .r12, .rsp] : List Reg) ++ rs)) c hc).isSome = true) :
+    (h : (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ rs)) c hc).isSome = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J (f σ) σ) c fun _ _ => True :=
   taintRel _ (fun s₁ s₂ hs r hr' => by
     rcases List.mem_append.mp hr' with hr' | hr'
@@ -498,8 +498,8 @@ structure Public (P₁ P₂ : Sp) (σ₁ σ₂ : State) : Prop where
 
 theorem core_env_pub {P₁ P₂ : Sp} {σ₁ σ₂ s₁ s₂ : State} (hq : Public P₁ P₂ σ₁ σ₂)
     (e₁ : Env P₁ σ₁ s₁) (e₂ : Env P₂ σ₂ s₂) :
-    s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .rbp = s₂.gpr .rbp ∧ s₁.gpr .rsp = s₂.gpr .rsp := by
-  rw [e₁.rbx, e₂.rbx, e₁.rbp, e₂.rbp, e₁.rsp, e₂.rsp, hq.scr, hq.a, hq.rsp]
+    s₁.gpr .rbx = s₂.gpr .rbx ∧ s₁.gpr .r15 = s₂.gpr .r15 ∧ s₁.gpr .rsp = s₂.gpr .rsp := by
+  rw [e₁.rbx, e₂.rbx, e₁.r15, e₂.r15, e₁.rsp, e₂.rsp, hq.scr, hq.a, hq.rsp]
   exact ⟨rfl, rfl, rfl⟩
 
 theorem core_at_pub {P₁ P₂ : Sp} {σ₁ σ₂ : State} (hq : Public P₁ P₂ σ₁ σ₂) (k : Nat) :
@@ -510,7 +510,7 @@ theorem taint_core {Pre : State → Prop} {Pub : State → State → Prop} {f : 
     {J : Sp → State → State → Prop} (hJ : ∀ σ s, J (f σ) σ s → Env (f σ) σ s) {c : Prog isa}
     (rs : List Reg) (hr : ∀ s₁ s₂, Rel2 Pre Pub (fun σ => J (f σ) σ) s₁ s₂ → ∀ r ∈ rs, s₁.gpr r = s₂.gpr r)
     {hc : VG.Taint.Hint X86_64.Taint.T}
-    (h : (taint.check (X86_64.Taint.ofRegs (([.rbx, .rbp, .rsp] : List Reg) ++ rs)) c hc).isSome = true) :
+    (h : (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .rsp] : List Reg) ++ rs)) c hc).isSome = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J (f σ) σ) c fun _ _ => True := by
   refine taintRel _ (fun x y hs r hr' => ?_) h
   rcases List.mem_append.mp hr' with hr' | hr'
@@ -531,9 +531,9 @@ include hok hpub
 
 /-- `absorbed`, whose runs need not agree in `r12`. -/
 theorem absorbed_ct {rate : BitVec 32} (hr : spRate rate) {h1 h2 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
+    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
       = true)
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true) :
+    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (absorbed rate) (Rel2 Pre Pub fun σ => J4 rate.toNat (f σ) σ) := by
   refine RelCT.seq (relSp hok (J' := J1 rate.toNat) (fun P σ s hp h => blk1_ok hp hr h)
     (taint_core hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c1))) ?_
@@ -586,10 +586,10 @@ include hok hpub
 
 theorem sponge_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024)
     {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
+    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
       = true)
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
-    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome
+    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
+    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .r12, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome
       = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
       (Rel2 Pre Pub fun σ => J6 rate.toNat outlen.toNat (f σ) σ) := by

@@ -6,10 +6,10 @@
 
 vg_mldsa_sample_in_ball:
 	mov QWORD PTR [r8+2024], rbx
-	mov QWORD PTR [r8+2032], rbp
+	mov QWORD PTR [r8+2032], r15
 	mov QWORD PTR [r8+2040], r12
 	mov rbx, r8
-	mov rbp, rcx
+	mov r15, rcx
 	mov r12d, edx
 	mov rcx, rdi
 	mov r8, rsi
@@ -52,7 +52,7 @@ vg_mldsa_sample_in_ball:
 	mov r8, rbx
 	add r8, 200
 	call {vg_keccak_pad_scratch}
-	mov r9, rbp
+	mov r9, r15
 	mov r10d, 16
 	pxor xmm0, xmm0
 20:
@@ -73,8 +73,8 @@ vg_mldsa_sample_in_ball:
 	mov r11d, 0
 21:
 	movzx eax, BYTE PTR [rsi]
-	mov edx, DWORD PTR [rbp+rax*4]
-	mov DWORD PTR [rbp+rdi*4], edx
+	mov edx, DWORD PTR [r15+rax*4]
+	mov DWORD PTR [r15+rdi*4], edx
 	mov r10, r9
 	shr r10, 1
 	sbb edx, edx
@@ -84,7 +84,7 @@ vg_mldsa_sample_in_ball:
 	cmovb rdx, r11
 	cmovae r9, r10
 	sbb rdi, -1
-	mov DWORD PTR [rbp+rax*4], edx
+	mov DWORD PTR [r15+rax*4], edx
 	add rsi, 1
 	sub rcx, 1
 	cmp rdi, 256
@@ -114,8 +114,8 @@ vg_mldsa_sample_in_ball:
 	mov r11d, 0
 24:
 	movzx eax, BYTE PTR [rsi]
-	mov edx, DWORD PTR [rbp+rax*4]
-	mov DWORD PTR [rbp+rdi*4], edx
+	mov edx, DWORD PTR [r15+rax*4]
+	mov DWORD PTR [r15+rdi*4], edx
 	mov r10, r9
 	shr r10, 1
 	sbb edx, edx
@@ -125,7 +125,7 @@ vg_mldsa_sample_in_ball:
 	cmovb rdx, r11
 	cmovae r9, r10
 	sbb rdi, -1
-	mov DWORD PTR [rbp+rax*4], edx
+	mov DWORD PTR [r15+rax*4], edx
 	add rsi, 1
 	sub rcx, 1
 	cmp rdi, 256
@@ -135,7 +135,7 @@ vg_mldsa_sample_in_ball:
 23:
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
+	mov r15, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 	ret

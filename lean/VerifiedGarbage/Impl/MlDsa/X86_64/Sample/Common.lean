@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Sample
 The sampling functions `vg_mldsa_rej_ntt_poly`, `vg_mldsa_rej_bounded_poly`,
 `vg_mldsa_expand_mask_poly` and `vg_mldsa_sample_in_ball` share a layout and
 a prologue. Each keeps its working space `scratch` (2048 bytes) in `rbx`, its
-output polynomial in `rbp`. `r12` holds the sampler parameter (`eta`,
+output polynomial in `r15`. `r12` holds the sampler parameter (`eta`,
 `gamma1` or `tau`) where needed, or the SHAKE position in streaming samplers.
 The caller's values are saved in `scratch[2024..2048)` (`save`) and
 restored at the end (`epi`); subcalls preserve the layout registers. `scratch`
@@ -34,12 +34,12 @@ open VG.Impl.MlKem.X86_64 (at_)
 /-- `q = 8380417`, as an immediate. -/
 def qImm : BitVec 32 := 8380417
 
-/-- Save `rbx`, `rbp` and `r12` at `scr + 2024`, and set up the layout: `rbx`
-= `scr`, `rbp` = `a`, `r12` = the parameter, `rcx` = the message (from `rdi`)
+/-- Save `rbx`, `r15` and `r12` at `scr + 2024`, and set up the layout: `rbx`
+= `scr`, `r15` = `a`, `r12` = the parameter, `rcx` = the message (from `rdi`)
 and `r8` = its length. -/
 def pro (scr a : Reg) (prm len : Src) : List Instr :=
-  [.store (at_ scr 2024) .rbx, .store (at_ scr 2032) .rbp, .store (at_ scr 2040) .r12, .mov .rbx (.reg scr),
-    .mov .rbp (.reg a), .mov32 .r12 prm, .mov .rcx (.reg .rdi), .mov .r8 len]
+  [.store (at_ scr 2024) .rbx, .store (at_ scr 2032) .r15, .store (at_ scr 2040) .r12, .mov .rbx (.reg scr),
+    .mov .r15 (.reg a), .mov32 .r12 prm, .mov .rcx (.reg .rdi), .mov .r8 len]
 
 /-- The 25 lanes of the state at `rbx`, zeroed (as `vg_mlkem_sample_ntt` does). -/
 def zeroSt : List Instr := ([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ Impl.MlKem.X86_64.zeroSt .rbx 0
@@ -98,14 +98,14 @@ def resumeArgs (offset count : BitVec 32) : List Instr :=
   [.mov .rdi (.mem (at_ .rbx 2016)), .mov .rsi (.reg .rbx),
     .alu .add .rsi (.imm offset), .mov32 .rcx (.imm count)]
 
-/-- `rbp`, `r12` and `rbx` restored. -/
+/-- `r15`, `r12` and `rbx` restored. -/
 def epi : List Instr :=
-  [.mov .rbp (.mem (at_ .rbx 2032)), .mov .r12 (.mem (at_ .rbx 2040)), .mov .rbx (.mem (at_ .rbx 2024))]
+  [.mov .r15 (.mem (at_ .rbx 2032)), .mov .r12 (.mem (at_ .rbx 2040)), .mov .rbx (.mem (at_ .rbx 2024))]
 
 /-- `rax ← rdi >> 8`: 1 if `rdi` = 256, 0 if it is less. -/
 def retJ : List Instr := [.mov .rax (.reg .rdi), .shift .shr .rax 8]
 
-/-- `a[rdi]`: `[rbp + 4 rdi]`. -/
-def aJ : MemOp := { base := .rbp, index := some .rdi, scale := 4 }
+/-- `a[rdi]`: `[r15 + 4 rdi]`. -/
+def aJ : MemOp := { base := .r15, index := some .rdi, scale := 4 }
 
 end VG.Impl.MlDsa.X86_64.Sample

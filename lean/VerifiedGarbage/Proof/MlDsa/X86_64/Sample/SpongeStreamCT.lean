@@ -70,10 +70,10 @@ include hok hpub
 
 theorem state_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024)
     {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
+    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
       = true)
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
-    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome
+    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
+    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome
       = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
       (fun x y => x.gpr .rax = y.gpr .rax ∧
@@ -111,9 +111,9 @@ theorem state_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen
 
 theorem stream_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2008)
     {h1 h2 h3 : VG.Taint.Hint X86_64.Taint.T}
-    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome = true)
-    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
-    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome = true) :
+    (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome = true)
+    (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true)
+    (c3 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (sqzArgs rate outlen)) h3).isSome = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (spongeStream rate outlen)
       (fun x y => ∃ pos, Rel2 Pre Pub (fun σ s => J6 rate.toNat outlen.toNat {f σ with prm := pos} σ s ∧
         Stream rate.toNat outlen.toNat {f σ with prm := pos} σ pos s) x y) := by
@@ -155,7 +155,7 @@ theorem more_ct {rate offset len : BitVec 32} {done : Nat} {pos : BitVec 64}
     (hprm : ∀ σ, Pre σ → (f σ).prm = pos)
     (hx : BitVec.signExtend 64 offset = BitVec.ofNat 64 (840 + done))
     {hc : VG.Taint.Hint X86_64.Taint.T}
-    (hcheck : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .rsp])
+    (hcheck : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .r12, .rsp])
       (.block (moreArgs rate offset len)) hc).isSome = true) :
     RelCT isa (Rel2 Pre Pub fun σ s => Env (f σ) σ s ∧ Stream rate.toNat done (f σ) σ pos s)
       (squeezeMore rate offset len) (Rel2 Pre Pub fun σ s => Env (f σ) σ s) := by

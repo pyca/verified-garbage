@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_poly() {
     core::arch::naked_asm!(
-        r#".base64 "SIma6AcAAEiJqvAHAABMiaL4BwAASInTSIn1SIn5QbgiAAAAMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid++qAAAADHSSYnZSYHByAAAAA=="
+        r#".base64 "SIma6AcAAEyJuvAHAABMiaL4BwAASInTSYn3SIn5QbgiAAAAMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid++qAAAADHSSYnZSYHByAAAAA=="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfvqgAAABIicK5HwAAAEmJ2EmBwMgAAAA="
 call {vg_keccak_pad_scratch}
@@ -27,7 +27,7 @@ jmp 22f
 jb 23f
 jmp 24f
 23:
-.base64 "RIlEvQBIg8cB"
+.base64 "RYkEv0iDxwE="
 24:
 22:
 .base64 "SIPGA0iD6QE="
@@ -46,15 +46,15 @@ jmp 29f
 jb 210f
 jmp 211f
 210:
-.base64 "RIlEvQBIg8cB"
+.base64 "RYkEv0iDxwE="
 211:
 29:
 .base64 "SIPGA0iD6QE="
 jne 27b
-.base64 "SIn4SMHoCEiLq/AHAABMi6P4BwAASIub6AcAAA=="
+.base64 "SIn4SMHoCEyLu/AHAABMi6P4BwAASIub6AcAAA=="
 jmp 26f
 25:
-.base64 "SIn4SMHoCEiLq/AHAABMi6P4BwAASIub6AcAAA=="
+.base64 "SIn4SMHoCEyLu/AHAABMi6P4BwAASIub6AcAAA=="
 26:
 .base64 "ww=="
 .p2align 6"#,

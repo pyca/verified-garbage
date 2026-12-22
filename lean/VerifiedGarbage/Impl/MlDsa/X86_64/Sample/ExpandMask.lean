@@ -40,7 +40,7 @@ def emBody (c : Nat) : List Instr :=
 
 /-- The 64 iterations, from the XOF output at `scratch + 840`. -/
 def emLoop (c : Nat) : Prog isa :=
-  .seq (.block [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm 840), .mov .rdi (.reg .rbp)])
+  .seq (.block [.mov .rsi (.reg .rbx), .alu .add .rsi (.imm 840), .mov .rdi (.reg .r15)])
     (.seq (.block [.mov32 .rcx (.imm 64)]) (.loop (.block (emBody c)) .ne))
 
 def expandMask : Prog isa :=

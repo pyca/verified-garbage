@@ -52,7 +52,7 @@ def LI (pos : BitVec 64) (n : Nat) (s₁ s₂ : State) : Prop :=
 
 theorem bpre {σ : State} (hp : rnK.pre σ) {t : Nat} (ht : t < 260) {s : State} (h : LAt σ pos t s) :
     BPre s (σ.gpr .rsi) (Lt σ t) :=
-  ⟨h.env.rbp, h.rdi, Lt_length_le t, .of_mem (by rw [h.env.wr, hp.2.1]; simp), h.stored,
+  ⟨h.env.r15, h.rdi, Lt_length_le t, .of_mem (by rw [h.env.wr, hp.2.1]; simp), h.stored,
     by simpa using lat_regions hp h (k := 0) (by omega_arith), lat_regions hp h (by omega_arith), lat_regions hp h (by omega_arith)⟩
 
 theorem li_brel {n : Nat} {s₁ s₂ : State} (h : LI pos n s₁ s₂) : BRel s₁ s₂ := by

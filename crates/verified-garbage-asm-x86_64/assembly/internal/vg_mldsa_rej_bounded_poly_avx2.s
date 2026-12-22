@@ -9,10 +9,10 @@ vg_mldsa_rej_bounded_poly_avx2:
 	je 20f
 	cmp r8d, 0
 	mov QWORD PTR [rcx+2024], rbx
-	mov QWORD PTR [rcx+2032], rbp
+	mov QWORD PTR [rcx+2032], r15
 	mov QWORD PTR [rcx+2040], r12
 	mov rbx, rcx
-	mov rbp, rdx
+	mov r15, rdx
 	mov rcx, rdi
 	mov r8d, 66
 	je 22f
@@ -159,7 +159,7 @@ vg_mldsa_rej_bounded_poly_avx2:
 	pshufd xmm6, xmm6, 0
 	mov rsi, rbx
 	add rsi, 1384
-	mov rdx, rbp
+	mov rdx, r15
 	mov ecx, 32
 28:
 	movdqu xmm0, XMMWORD PTR [rsi]
@@ -182,17 +182,17 @@ vg_mldsa_rej_bounded_poly_avx2:
 	jne 28b
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
+	mov r15, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 	jmp 21f
 20:
 	cmp r8d, 0
 	mov QWORD PTR [rcx+2024], rbx
-	mov QWORD PTR [rcx+2032], rbp
+	mov QWORD PTR [rcx+2032], r15
 	mov QWORD PTR [rcx+2040], r12
 	mov rbx, rcx
-	mov rbp, rdx
+	mov r15, rdx
 	mov rcx, rdi
 	mov r8d, 66
 	je 29f
@@ -351,7 +351,7 @@ vg_mldsa_rej_bounded_poly_avx2:
 	pshufd xmm10, xmm10, 0
 	mov rsi, rbx
 	add rsi, 1384
-	mov rdx, rbp
+	mov rdx, r15
 	mov ecx, 32
 215:
 	movdqu xmm0, XMMWORD PTR [rsi]
@@ -382,7 +382,7 @@ vg_mldsa_rej_bounded_poly_avx2:
 	jne 215b
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, QWORD PTR [rbx+2032]
+	mov r15, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 21:

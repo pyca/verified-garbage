@@ -6,7 +6,7 @@
 
 vg_mldsa_expand_mask_poly4_avx2:
 	mov QWORD PTR [rcx+5088], rbx
-	mov QWORD PTR [rcx+5096], rbp
+	mov QWORD PTR [rcx+5096], r15
 	mov QWORD PTR [rcx+5104], r12
 	mov QWORD PTR [rcx+5112], r13
 	mov QWORD PTR [rcx+5120], r14
@@ -46,7 +46,7 @@ vg_mldsa_expand_mask_poly4_avx2:
 	mov r14, QWORD PTR [rbx+5120]
 	mov r13, QWORD PTR [rbx+5112]
 	mov r12, QWORD PTR [rbx+5104]
-	mov rbp, QWORD PTR [rbx+5096]
+	mov r15, QWORD PTR [rbx+5096]
 	mov rbx, QWORD PTR [rbx+5088]
 	ret
 	.p2align 6

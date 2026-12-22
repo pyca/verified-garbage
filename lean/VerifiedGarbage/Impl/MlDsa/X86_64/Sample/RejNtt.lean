@@ -50,8 +50,8 @@ def rnLoopCount (count : Nat) : Prog isa :=
 
 /-- Save the sampler layout; the parameter register is unused until squeezing. -/
 def rnShortPro : List Instr :=
-  [.store (at_ .rdx 2024) .rbx, .store (at_ .rdx 2032) .rbp, .store (at_ .rdx 2040) .r12,
-    .mov .rbx (.reg .rdx), .mov .rbp (.reg .rsi), .mov .rcx (.reg .rdi), .mov32 .r8 (.imm 34)]
+  [.store (at_ .rdx 2024) .rbx, .store (at_ .rdx 2032) .r15, .store (at_ .rdx 2040) .r12,
+    .mov .rbx (.reg .rdx), .mov .r15 (.reg .rsi), .mov .rcx (.reg .rdi), .mov32 .r8 (.imm 34)]
 
 /-- Append only the remaining bytes and resume at the previous coefficient count. -/
 def rnContinueArgs : Prog isa :=

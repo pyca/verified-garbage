@@ -18,10 +18,10 @@ section
 /-!
 # ML-DSA on x86-64: the sampling functions' prologue and epilogue
 
-The prologue (`pro`) saves `rbx`, `rbp` and `r12` in the working space and
+The prologue (`pro`) saves `rbx`, `r15` and `r12` in the working space and
 sets up the layout: from what running it leaves, `J0` holds (`pro_J0`). The
 epilogue (`epi`) restores them: with `Env`, the calling convention's
-obligations hold at the end (`epi_ok`). A coefficient store of a loop (`[rbp +
+obligations hold at the end (`epi_ok`). A coefficient store of a loop (`[r15 +
 4 rdi]`) is apart from everything `Env` keeps (`ea_aJ`, `Env.store`).
 -/
 
@@ -47,10 +47,10 @@ theorem inScrσ {a n : Nat} (h : a + n ≤ 2048) : InRegions σ.wr (P.at' a) n :
 omit hp in
 /-- What running the prologue leaves: `J0`. -/
 theorem pro_J0 {s : State}
-    (hm : s.mem = ((σ.mem.writeW (P.at' 2024) (σ.gpr .rbx)).writeW (P.at' 2032) (σ.gpr .rbp)).writeW
+    (hm : s.mem = ((σ.mem.writeW (P.at' 2024) (σ.gpr .rbx)).writeW (P.at' 2032) (σ.gpr .r15)).writeW
       (P.at' 2040) (σ.gpr .r12))
-    (hbx : s.gpr .rbx = P.scr) (hbp : s.gpr .rbp = P.a) (h12 : s.gpr .r12 = P.prm) (hcx : s.gpr .rcx = P.sd)
-    (h8 : s.gpr .r8 = BitVec.ofNat 64 P.len) (hk : Keep [.rbx, .rbp, .r12, .rcx, .r8] σ s) : J0 P σ s := by
+    (hbx : s.gpr .rbx = P.scr) (hbp : s.gpr .r15 = P.a) (h12 : s.gpr .r12 = P.prm) (hcx : s.gpr .rcx = P.sd)
+    (h8 : s.gpr .r8 = BitVec.ofNat 64 P.len) (hk : Keep [.rbx, .r15, .r12, .rcx, .r8] σ s) : J0 P σ s := by
   have sep : ∀ a b, 2024 ≤ a → a + 8 ≤ b → b + 8 ≤ 2048 →
       Mem.Sep (P.at' a) (64 / 8) (P.at' b) (64 / 8) := fun a b h1 h2 h3 =>
     Offset.sep _ (.inl h2) (by omega_using [h2, h3]) (by omega_using [h3])
@@ -70,10 +70,10 @@ theorem pro_J0 {s : State}
     exact (((Frame.refl _ _).writeW (by simp) _ (hin 2024 (by omega_using []))).writeW (by simp) _
       (hin 2032 (by omega_using []))).writeW (by simp) _ (hin 2040 (by omega_using []))
 
-/-- The epilogue: `rbx`, `rbp` and `r12` restored. -/
+/-- The epilogue: `rbx`, `r15` and `r12` restored. -/
 theorem epi_ok {s : State} (he : Env P σ s) :
-    WP isa (.block epi) s fun s' => (s'.gpr .rbx = σ.gpr .rbx ∧ s'.gpr .rbp = σ.gpr .rbp ∧
-      s'.gpr .r12 = σ.gpr .r12 ∧ s'.mem = s.mem) ∧ Keep [.rbp, .r12, .rbx] s s' := by
+    WP isa (.block epi) s fun s' => (s'.gpr .rbx = σ.gpr .rbx ∧ s'.gpr .r15 = σ.gpr .r15 ∧
+      s'.gpr .r12 = σ.gpr .r12 ∧ s'.mem = s.mem) ∧ Keep [.r15, .r12, .rbx] s s' := by
   refine WP.keep _ ?_ (Proof.MlKem.X86_64.writesOnly_of (by decide))
   have e := he.saved
   unfold epi
@@ -86,17 +86,18 @@ theorem ret_below (sp : Addr) : Region.Disjoint ⟨sp, 8⟩ (below sp 16) :=
 
 /-- The calling convention's obligations, at the end of a sampling function:
 the callee-saved registers restored and the return address not written. -/
-theorem gpr_end {s s' : State} (he : Env P σ s) (hbx : s'.gpr .rbx = σ.gpr .rbx) (hbp : s'.gpr .rbp = σ.gpr .rbp)
-    (h12 : s'.gpr .r12 = σ.gpr .r12) (hk : Keep [.rax, .rbp, .r12, .rbx] s s') (hm : s'.mem = s.mem) :
+theorem gpr_end {s s' : State} (he : Env P σ s) (hbx : s'.gpr .rbx = σ.gpr .rbx) (hbp : s'.gpr .r15 = σ.gpr .r15)
+    (h12 : s'.gpr .r12 = σ.gpr .r12) (hk : Keep [.rax, .r15, .r12, .rbx] s s') (hm : s'.mem = s.mem) :
     gprPreserved σ s' := by
   refine ⟨fun r hr => ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hbx
-    · exact hbp
+    · rw [hk.gpr (by decide)]; exact he.cs _ (by decide)
     · rw [hk.gpr (by decide), he.rsp]
     · exact h12
-    all_goals rw [hk.gpr (by decide)]; exact he.cs _ (by decide)
+    iterate 2 (· rw [hk.gpr (by decide)]; exact he.cs _ (by decide))
+    · exact hbp
   · rw [hm]
     exact he.frame.readW (Region.contains_self _ _) (by
       simpa using ⟨hp.ret_a, hp.ret_scr, ret_below _⟩) (by decide)
@@ -127,7 +128,7 @@ theorem retEpi_le {s : State} (he : Env P σ s) {j : Nat} (hdi : s.gpr .rdi = Bi
   have he1 := he.keep hm1 (k1.mono (by decide))
   refine WP.mono (epi_ok hp he1) fun s2 ⟨⟨hbx, hbp, h12, hm2⟩, k2⟩ =>
     ⟨by rw [k2.gpr (by decide), hax, ret_val hdi hj], by rw [hm2, hm1], ?_⟩
-  exact gpr_end hp he hbx hbp h12 ((k1.trans k2).mono (rs' := [.rax, .rbp, .r12, .rbx]) (by simp)) (hm2.trans hm1)
+  exact gpr_end hp he hbx hbp h12 ((k1.trans k2).mono (rs' := [.rax, .r15, .r12, .rbx]) (by simp)) (hm2.trans hm1)
 
 theorem retEpi_ok {s : State} (he : Env P σ s) {j : Nat} (hdi : s.gpr .rdi = BitVec.ofNat 64 j) (hj : j ≤ 256) :
     WP isa (.block (retJ ++ epi)) s fun s' =>
@@ -141,8 +142,8 @@ end
 
 /-! ## Stores to the output polynomial -/
 
-/-- `a[j]`, with `rbp` = `a` and `rdi` = `j`. -/
-theorem ea_aJ (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .rbp = aP) (hdi : s.gpr .rdi = BitVec.ofNat 64 j) :
+/-- `a[j]`, with `r15` = `a` and `rdi` = `j`. -/
+theorem ea_aJ (s : State) {aP : Addr} {j : Nat} (hbp : s.gpr .r15 = aP) (hdi : s.gpr .rdi = BitVec.ofNat 64 j) :
     s.ea aJ = coeffAddr aP j := by
   simp only [State.ea, aJ, hbp, hdi]
   rw [show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero]
@@ -262,7 +263,7 @@ theorem CoeffsWr.of_mem {wr : List Region} {aP : Addr} (h : pR aP ∈ wr) : Coef
   fun _ hi => ⟨_, h, coeff_contains _ hi⟩
 
 /-- Storing the word `v` (less than `q`) as the next coefficient. -/
-theorem store_next {s : State} {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
+theorem store_next {s : State} {aP : Addr} {L : List Zq} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 L.length) (hL : L.length < 256) (hw : CoeffsWr s.wr aP)
     (hst : Stored s.mem aP L) (r : Reg) {v : BitVec 32} (hv : (s.gpr r).setWidth 32 = v) (hq : v.toNat < q) :
     WP isa (.block [.store32 aJ r, .alu .add .rdi (.imm 1)]) s fun s' =>
@@ -280,7 +281,7 @@ theorem store_next {s : State} {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
 
 /-- The hypotheses of a try. -/
 structure TryPre (s : State) (aP : Addr) (L : List Zq) : Prop where
-  rbp : s.gpr .rbp = aP
+  r15 : s.gpr .r15 = aP
   rdi : s.gpr .rdi = BitVec.ofNat 64 L.length
   len : L.length < 256
   wr : CoeffsWr s.wr aP
@@ -299,7 +300,7 @@ theorem rnTry_ok (s : State) {aP : Addr} {L : List Zq} (h : TryPre s aP L) :
   refine WP.ite (decide (((s.gpr .r8).setWidth 32).toNat < q)) hc (fun hb => ?_) (fun hb => ?_)
   · simp only [decide_eq_true_eq] at hb
     rw [rnTryL, ifT hb]
-    refine WP.mono (store_next (s := s1) (by rw [hg, h.rbp]) (by rw [hg, h.rdi]) h.len (by rw [hwr]; exact h.wr)
+    refine WP.mono (store_next (s := s1) (by rw [hg, h.r15]) (by rw [hg, h.rdi]) h.len (by rw [hwr]; exact h.wr)
       (by rw [hm]; exact h.st) .r8 (by rw [hg]) hb) fun s2 ⟨hdi, hst, hf, k2⟩ =>
       ⟨hdi, hst, by rw [← hm]; exact hf, (k1.trans k2).mono (by simp)⟩
   · simp only [decide_eq_false_iff_not] at hb
@@ -316,7 +317,7 @@ theorem rnStep_eq (L : List Zq) (b₀ b₁ b₂ : Byte) : rnStep L b₀ b₁ b�
   rw [rnStep, rnMid, rnw_toNat]; rfl
 
 /-- The try, if `j < 256`. -/
-theorem rnMid_ok (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
+theorem rnMid_ok (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 L.length) (hL : L.length ≤ 256) (hw : CoeffsWr s.wr aP)
     (hst : Stored s.mem aP L) (hcf : s.cf = some (decide ((s.gpr .rdi).toNat < 256))) :
     WP isa (.ite .b rnTry (.block [])) s fun s' =>
@@ -339,7 +340,7 @@ theorem sw32_64 (x : BitVec 32) : (BitVec.setWidth 64 x).setWidth 32 = x := by
 theorem sx3 : BitVec.signExtend 64 (3 : BitVec 32) = BitVec.ofNat 64 3 := by decide
 
 /-- An iteration: what `rnStep` does to the coefficients `L`. -/
-theorem rnBody_ok (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .rbp = aP)
+theorem rnBody_ok (s : State) {aP : Addr} {L : List Zq} (hbp : s.gpr .r15 = aP)
     (hdi : s.gpr .rdi = BitVec.ofNat 64 L.length) (hL : L.length ≤ 256) (hw : CoeffsWr s.wr aP)
     (hst : Stored s.mem aP L) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 1)
     (h1 : InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofNat 64 1) 1)

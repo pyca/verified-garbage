@@ -335,9 +335,9 @@ theorem spOk : SpOk (spOf σ) σ :=
 theorem gamma : gOf σ = 2 ^ 17 ∨ gOf σ = 2 ^ 19 := hp.2.2.2.2.2.2.2.2.2.2.2.2
 
 theorem pro_ok : WP isa (.block (pro .rcx .rdx (.reg .rsi) (.imm 66))) σ (J0 (spOf σ) σ) := by
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .rcx, .r8] (Q := fun s =>
-      s.mem = ((σ.mem.writeW ((spOf σ).at' 2024) (σ.gpr .rbx)).writeW ((spOf σ).at' 2032) (σ.gpr .rbp)).writeW
-        ((spOf σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .rbp = σ.gpr .rdx ∧
+  refine WP.mono (WP.keep [.rbx, .r15, .r12, .rcx, .r8] (Q := fun s =>
+      s.mem = ((σ.mem.writeW ((spOf σ).at' 2024) (σ.gpr .rbx)).writeW ((spOf σ).at' 2032) (σ.gpr .r15)).writeW
+        ((spOf σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .r15 = σ.gpr .rdx ∧
         s.gpr .r12 = BitVec.setWidth 64 ((σ.gpr .rsi).setWidth 32) ∧
         s.gpr .rcx = σ.gpr .rdi ∧ s.gpr .r8 = BitVec.ofNat 64 66)
     (by unfold pro; xrun [inScrσ (spOk hp) (a := 2024) (n := 8) (by omega_using []),
@@ -379,7 +379,7 @@ theorem eat_step {c g : Nat} (hc : emOk c) (hg : g < 64) {s : State} (h : EAt σ
       s'.mem.readW ((spOf σ).at' k) 64 = s.mem.readW ((spOf σ).at' k) 64 := fun k h1 h2 =>
     hf.readW (Region.contains_self _ _) (by simpa using (a_scr' hp' h2).symm) (by decide)
   refine ⟨⟨⟨hk'.2.1.trans h.env.rd, hk'.2.2.trans h.env.wr, by rw [hk'.gpr (by decide), h.env.rbx],
-    by rw [hk'.gpr (by decide), h.env.rbp], by rw [hk'.gpr (by decide), h.env.r12],
+    by rw [hk'.gpr (by decide), h.env.r15], by rw [hk'.gpr (by decide), h.env.r12],
     by rw [hk'.gpr (by decide), h.env.rsp],
     fun r hr => by rw [hk'.gpr (r13_not hr), h.env.cs r hr],
     (by rw [hsv 2024 (by omega_using []) (by omega_using []), hsv 2032 (by omega_using []) (by omega_using []), hsv 2040 (by omega_using []) (by omega_using [])];
@@ -396,7 +396,7 @@ theorem eat_step {c g : Nat} (hc : emOk c) (hg : g < 64) {s : State} (h : EAt σ
 theorem loop_ok {c : Nat} (hc : emOk c) {s : State} (h : J6 136 640 (spOf σ) σ s) :
     WP isa (emLoop c) s (EAt σ c 64) := by
   refine WP.seq (WP.mono (WP.keep [.rsi, .rdi] (Q := fun s' => s'.mem = s.mem ∧
-      s'.gpr .rsi = (spOf σ).at' 840 ∧ s'.gpr .rdi = σ.gpr .rdx) (by xrun [h.env.rbx, h.env.rbp, sx840])
+      s'.gpr .rsi = (spOf σ).at' 840 ∧ s'.gpr .rdi = σ.gpr .rdx) (by xrun [h.env.rbx, h.env.r15, sx840])
     (by decide)) fun s1 ⟨⟨hm1, hsi1, hdi1⟩, k1⟩ => ?_)
   refine WP.seq (WP.mono (WP.keep [.rcx] (Q := fun s' => s'.mem = s1.mem ∧ s'.gpr .rcx = BitVec.ofNat 64 64)
     (by xrun) (by decide)) fun s2 ⟨⟨hm2, hcx⟩, k2⟩ => ?_)
@@ -598,7 +598,7 @@ structure Env (σ s : State) : Prop where
   r13 : s.gpr .r13 = aP σ
   r14 : s.gpr .r14 = σ.gpr .rsi
   rsp : s.gpr .rsp = σ.gpr .rsp
-  r15 : s.gpr .r15 = σ.gpr .r15
+  rbp : s.gpr .rbp = σ.gpr .rbp
   saved : ∀ i < 5, s.mem.readW (at' σ (oSave + 8 * i)) 64 = σ.gpr (saved.getD i .rbx)
   frame : Frame [aR σ, scrR σ, stkR σ] σ.mem s.mem
 
@@ -644,7 +644,7 @@ theorem rd64_off {σ : State} {m : Mem} {d e : Nat} {v : BitVec 64} (hd : d < 2 
     (h : d + 8 ≤ e ∨ e + 8 ≤ d) : (m.writeW (at' σ e) v).readW (at' σ d) 64 = m.readW (at' σ d) 64 :=
   readW_writeW_off m _ v (n := 8) (by omega_using [hd]) (by omega_using [he]) h
 
-theorem pro_eq : pro = [.store (VG.Impl.MlKem.X86_64.at_ .rcx 5088) .rbx, .store (VG.Impl.MlKem.X86_64.at_ .rcx 5096) .rbp,
+theorem pro_eq : pro = [.store (VG.Impl.MlKem.X86_64.at_ .rcx 5088) .rbx, .store (VG.Impl.MlKem.X86_64.at_ .rcx 5096) .r15,
     .store (VG.Impl.MlKem.X86_64.at_ .rcx 5104) .r12, .store (VG.Impl.MlKem.X86_64.at_ .rcx 5112) .r13,
     .store (VG.Impl.MlKem.X86_64.at_ .rcx 5120) .r14, .mov .rbx (.reg .rcx), .mov .r12 (.reg .rdi),
     .mov .r13 (.reg .rdx), .mov .r14 (.reg .rsi)] := rfl
@@ -652,7 +652,7 @@ theorem pro_eq : pro = [.store (VG.Impl.MlKem.X86_64.at_ .rcx 5088) .rbx, .store
 theorem pro_ok {σ : State} (hp : Pre σ) : WP isa (.block pro) σ (Env σ) := by
   rw [pro_eq]
   refine WP.mono (WP.keep [.rbx, .r12, .r13, .r14] (Q := fun s =>
-      s.mem = ((((σ.mem.writeW (at' σ 5088) (σ.gpr .rbx)).writeW (at' σ 5096) (σ.gpr .rbp)).writeW (at' σ 5104)
+      s.mem = ((((σ.mem.writeW (at' σ 5088) (σ.gpr .rbx)).writeW (at' σ 5096) (σ.gpr .r15)).writeW (at' σ 5104)
           (σ.gpr .r12)).writeW (at' σ 5112) (σ.gpr .r13)).writeW (at' σ 5120) (σ.gpr .r14) ∧
         s.gpr .rbx = scr σ ∧ s.gpr .r12 = sd σ ∧ s.gpr .r13 = aP σ ∧ s.gpr .r14 = σ.gpr .rsi)
     (by xrun [in_scr hp rfl (a := 5088) (n := 8) (by omega_using []), in_scr hp rfl (a := 5096) (n := 8) (by omega_using []),
@@ -699,10 +699,10 @@ theorem H_getD (B : List Byte) {ℓ p : Nat} (hp : p < ℓ) : (Spec.MlDsa.H B �
 /-- `Env` after writes below the saved registers. -/
 theorem Env.low {σ s s' : State} (he : Env σ s) {rs : List Region} (hrs : ∀ r ∈ rs, Region.Sub r ⟨scr σ, oSave⟩)
     (hf : Frame rs s.mem s'.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
-    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .r15], s'.gpr r = s.gpr r) : Env σ s' := by
+    (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .rbp], s'.gpr r = s.gpr r) : Env σ s' := by
   refine ⟨hrd.trans he.rd, hwr.trans he.wr, by rw [hg .rbx (by simp), he.rbx], by rw [hg .r12 (by simp), he.r12],
     by rw [hg .r13 (by simp), he.r13], by rw [hg .r14 (by simp), he.r14], by rw [hg .rsp (by simp), he.rsp],
-    by rw [hg .r15 (by simp), he.r15],
+    by rw [hg .rbp (by simp), he.rbp],
     fun i hi => ?_, ?_⟩
   · rw [hf.readW (Region.contains_self _ _) (fun r hr => ((Offset.base_disjoint (scr σ) (k := oSave)
         (e := oSave + 8 * i) (n := 8) (by omega_arith) (by simp only [oSave]; omega_arith)).symm).sub_right (hrs r hr))
@@ -713,7 +713,7 @@ theorem Env.low {σ s s' : State} (he : Env σ s) {rs : List Region} (hrs : ∀ 
 
 /-- `Env` after code that writes no memory and keeps its registers. -/
 theorem Env.keep {σ s s' : State} (he : Env σ s) (hm : s'.mem = s.mem) {rs : List Reg} (hk : Keep rs s s')
-    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .r15], r ∉ rs) : Env σ s' :=
+    (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .rbp], r ∉ rs) : Env σ s' :=
   Env.low he (rs := []) (by simp) (by rw [hm]; exact Frame.refl _ _) hk.2.1 hk.2.2 fun r hr => hk.gpr (hrs r hr)
 
 /-- The output of the seeds, after writes apart from it. -/
@@ -871,11 +871,11 @@ theorem cov {s : State} (he : Env σ s) {K : Nat} (hK : K < 4) :
 
 /-- `PC` after the call. -/
 theorem PC.call {K : Nat} (hK : K < 4) {s s' : State} (h : PC σ K s) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .r15], s'.gpr r = s.gpr r)
+    (hwr : s'.wr = s.wr) (hg : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .rsp, .rbp], s'.gpr r = s.gpr r)
     (hf : Frame (cWr σ K ++ [stkR σ]) s.mem s'.mem) : PC σ K s' := by
   refine ⟨⟨hrd.trans h.env.rd, hwr.trans h.env.wr, by rw [hg .rbx (by simp), h.env.rbx],
       by rw [hg .r12 (by simp), h.env.r12], by rw [hg .r13 (by simp), h.env.r13], by rw [hg .r14 (by simp), h.env.r14],
-      by rw [hg .rsp (by simp), h.env.rsp], by rw [hg .r15 (by simp), h.env.r15], fun i hi => ?_,
+      by rw [hg .rsp (by simp), h.env.rsp], by rw [hg .rbp (by simp), h.env.rbp], fun i hi => ?_,
       h.env.frame.trans (hf.sub (c_sub (σ := σ) hK))⟩, fun k hk => ?_⟩
   · rw [hf.readW (Region.contains_self _ _) (c_disj hp hK (by simp only [oSave, oScalar]; omega_using [hi])) (by decide)]
     exact h.env.saved i hi
@@ -956,7 +956,7 @@ theorem callK_ok' {K : Nat} (hK : K < 4) {s : State} (h : PC σ K s) : WP isa (c
 
 omit hp in
 theorem epi_eq' : epi = [.mov .r14 (.mem (at_ .rbx 5120)), .mov .r13 (.mem (at_ .rbx 5112)),
-    .mov .r12 (.mem (at_ .rbx 5104)), .mov .rbp (.mem (at_ .rbx 5096)), .mov .rbx (.mem (at_ .rbx 5088))] := rfl
+    .mov .r12 (.mem (at_ .rbx 5104)), .mov .r15 (.mem (at_ .rbx 5096)), .mov .rbx (.mem (at_ .rbx 5088))] := rfl
 
 /-! ### The unpackings of `vg_mldsa_expand_mask_poly4_avx2` -/
 
@@ -1123,7 +1123,7 @@ theorem fcall_ok {fast : Bool} {n : String} {s : State} (h : ArgF σ s) :
   have a := h.pc.env
   refine ⟨⟨⟨hrd.trans a.rd, hwr.trans a.wr, by rw [hcs .rbx (by decide), a.rbx], by rw [hcs .r12 (by decide), a.r12],
     by rw [hcs .r13 (by decide), a.r13], by rw [hcs .r14 (by decide), a.r14], by rw [hcs .rsp (by decide), a.rsp],
-    by rw [hcs .r15 (by decide), a.r15], fun i hi => ?_, a.frame.trans (hsub.sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩)⟩,
+    by rw [hcs .rbp (by decide), a.rbp], fun i hi => ?_, a.frame.trans (hsub.sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩)⟩,
     fun k hk => absurd hk (by omega_using [])⟩, fun k hk p hp' => ?_⟩
   · rw [hf.readW (Region.contains_self _ _) (hd _ _ (by simp only [oSave, oBuf]; omega_using [hi])) (by decide)]
     exact a.saved i hi
@@ -1143,9 +1143,9 @@ theorem endS_ok {s : State} (h : PC σ 4 s) :
   have hin : ∀ i < 5, InRegions (s.rd ++ s.wr) (scr σ + BitVec.ofNat 64 (oSave + 8 * i)) 8 := fun i hi =>
     in_scr' hp h.env.rd h.env.wr (by simp only [oSave]; omega_using [hi])
   rw [epi_eq']
-  refine WP.mono (WP.keep [.r14, .r13, .r12, .rbp, .rbx] (Q := fun s' => s'.mem = s.mem ∧
+  refine WP.mono (WP.keep [.r14, .r13, .r12, .r15, .rbx] (Q := fun s' => s'.mem = s.mem ∧
       s'.gpr .r14 = s.mem.readW (at' σ (oSave + 8 * 4)) 64 ∧ s'.gpr .r13 = s.mem.readW (at' σ (oSave + 8 * 3)) 64 ∧
-      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .rbp = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
+      s'.gpr .r12 = s.mem.readW (at' σ (oSave + 8 * 2)) 64 ∧ s'.gpr .r15 = s.mem.readW (at' σ (oSave + 8 * 1)) 64 ∧
       s'.gpr .rbx = s.mem.readW (at' σ (oSave + 8 * 0)) 64)
     (by
       have h0 := hin 0 (by decide); have h1 := hin 1 (by decide); have h2 := hin 2 (by decide)
@@ -1158,12 +1158,12 @@ theorem endS_ok {s : State} (h : PC σ 4 s) :
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [hbx]; exact h.env.saved 0 (by decide)
-    · rw [hbp]; exact h.env.saved 1 (by decide)
+    · rw [k.gpr (by decide)]; exact h.env.rbp
     · rw [k.gpr (by decide)]; exact h.env.rsp
     · rw [h12]; exact h.env.saved 2 (by decide)
     · rw [h13]; exact h.env.saved 3 (by decide)
     · rw [h14]; exact h.env.saved 4 (by decide)
-    · rw [k.gpr (by decide)]; exact h.env.r15
+    · rw [hbp]; exact h.env.saved 1 (by decide)
   · rw [hm]
     exact h.env.frame.readW (Region.contains_self _ _) (by
       simpa using ⟨hp.ret_a, hp.ret_scr, Offset.base_disjoint_below (σ.gpr .rsp) (n := 24) (k := 8) (by omega_using [])⟩)

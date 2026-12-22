@@ -34,12 +34,12 @@ namespace VG.Impl.MlDsa.X86_64.Sample
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
 
-/-- `c[rax]`: `[rbp + 4 rax]`. -/
-def cJ : MemOp := { base := .rbp, index := some .rax, scale := 4 }
+/-- `c[rax]`: `[r15 + 4 rax]`. -/
+def cJ : MemOp := { base := .r15, index := some .rax, scale := 4 }
 
 /-- The 256 coefficients of `c` zeroed. -/
 def bZero : Prog isa :=
-  .seq (.block [.mov .r9 (.reg .rbp), .mov32 .r10 (.imm 16), .xop (.bin .pxor .xmm0 .xmm0)]) Pack.zeroBlocks
+  .seq (.block [.mov .r9 (.reg .r15), .mov32 .r10 (.imm 16), .xop (.bin .pxor .xmm0 .xmm0)]) Pack.zeroBlocks
 
 /-- The sign bits in `r9`, `i = 256 - τ`, and the position in the state's output in `r12`. -/
 def bSetup : List Instr :=

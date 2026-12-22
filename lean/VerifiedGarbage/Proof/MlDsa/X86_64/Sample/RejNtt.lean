@@ -109,7 +109,7 @@ theorem Lt_length_le (t : Nat) : (Lt σ t).length ≤ 256 := rnFold_length_le (b
 theorem lat_step {t : Nat} {s : State} (ht : t < 336) (h : LAt σ t s) :
     WP isa rnBody s fun s' => LAt σ (t + 1) s' ∧ s'.zf = some (BitVec.ofNat 64 (336 - t) - 1 == 0) := by
   have hw : pR (σ.gpr .rsi) ∈ s.wr := by rw [h.env.wr, hp.2.1]; simp
-  refine WP.mono (rnBody_ok s (aP := σ.gpr .rsi) h.env.rbp h.rdi (Lt_length_le t) (.of_mem hw) h.stored
+  refine WP.mono (rnBody_ok s (aP := σ.gpr .rsi) h.env.r15 h.rdi (Lt_length_le t) (.of_mem hw) h.stored
     (by simpa using lat_regions hp h (k := 0) (by omega_using [ht])) (lat_regions hp h (by omega_using [ht]))
     (lat_regions hp h (by omega_using [ht]))) fun s' ⟨hdi, hst, hf, hsi, hcx, hz, hk⟩ => ?_
   have e0 := out_byte h (k := 0) (by omega_using [ht])
@@ -126,7 +126,7 @@ theorem lat_step {t : Nat} {s : State} (ht : t < 336) (h : LAt σ t s) :
       s'.mem.readW ((spOf σ).at' k) 64 = s.mem.readW ((spOf σ).at' k) 64 := fun k h1 h2 =>
     hf.readW (Region.contains_self _ _) (by simpa using (a_scr' hp' h2).symm) (by decide)
   refine ⟨⟨⟨hk'.2.1.trans h.env.rd, hk'.2.2.trans h.env.wr, by rw [hk'.gpr (by decide), h.env.rbx],
-    by rw [hk'.gpr (by decide), h.env.rbp], by rw [hk'.gpr (by decide), h.env.r12],
+    by rw [hk'.gpr (by decide), h.env.r15], by rw [hk'.gpr (by decide), h.env.r12],
     by rw [hk'.gpr (by decide), h.env.rsp],
     fun r hr => by rw [hk'.gpr (r13_not hr), h.env.cs r hr],
     (by rw [hsv 2024 (by omega_using []) (by omega_using []), hsv 2032 (by omega_using []) (by omega_using []), hsv 2040 (by omega_using []) (by omega_using [])];

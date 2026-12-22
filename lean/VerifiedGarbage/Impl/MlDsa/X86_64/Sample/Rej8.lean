@@ -77,8 +77,8 @@ def gz (z : Bool) : Nat := bif z then 16 else 8
 /-- The groups. -/
 def gn (z : Bool) : Nat := bif z then 16 else 32
 
-/-- `[rbp + 4 rdi]`: `a[j]`. -/
-def aJ : MemOp := { base := .rbp, index := some .rdi, scale := 4 }
+/-- `[r15 + 4 rdi]`: `a[j]`. -/
+def aJ : MemOp := { base := .r15, index := some .rdi, scale := 4 }
 
 /-- All eight candidates stored. -/
 def all8 : List Instr :=
@@ -99,12 +99,12 @@ def grp (z : Bool) : Prog isa :=
 /-- `parse(x = rdi, a = rsi) -> eax`: the coefficients of the 840 bytes at `x`, to `a`, and whether there are 256,
 with AVX-512 if `z` and AVX2 otherwise. -/
 def parse (z : Bool) : Prog isa :=
-  .seq (.block ([.mov .r9 (.reg .rbp), .mov .rbp (.reg .rsi), .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0),
+  .seq (.block ([.mov .r9 (.reg .r15), .mov .r15 (.reg .rsi), .mov .rsi (.reg .rdi), .mov32 .rdi (.imm 0),
       .mov32 .r10 (.imm (BitVec.ofNat 32 (gn z)))] ++ bif z then cstZ else cst))
     (.seq (.loop (grp z) .ne)
       (.seq (.block [.alu .cmp .rdi (.imm 256)])
         (.seq (.ite .e (.block []) (.seq (.block [.mov32 .rcx (.imm 24)]) (.loop rnBody .ne)))
-          (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .rbp (.reg .r9), .vop .vzeroupper]))))
+          (.block [.mov .rax (.reg .rdi), .shift .shr .rax 8, .mov .r15 (.reg .r9), .vop .vzeroupper]))))
 
 /-- The working space of the calls, after the 6720 bytes of output. -/
 def oWork : Nat := 6720

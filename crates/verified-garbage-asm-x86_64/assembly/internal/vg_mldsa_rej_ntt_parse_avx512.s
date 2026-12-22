@@ -5,8 +5,8 @@
 // gives.
 
 vg_mldsa_rej_ntt_parse_avx512:
-	mov r9, rbp
-	mov rbp, rsi
+	mov r9, r15
+	mov r15, rsi
 	mov rsi, rdi
 	mov edi, 0
 	mov r10d, 16
@@ -45,7 +45,7 @@ vg_mldsa_rej_ntt_parse_avx512:
 	jb 26f
 	jmp 27f
 26:
-	mov DWORD PTR [rbp+rdi*4], r8d
+	mov DWORD PTR [r15+rdi*4], r8d
 	add rdi, 1
 27:
 25:
@@ -54,7 +54,7 @@ vg_mldsa_rej_ntt_parse_avx512:
 	jne 23b
 	jmp 22f
 21:
-	vmovdqu32 ZMMWORD PTR [rbp+rdi*4], zmm0
+	vmovdqu32 ZMMWORD PTR [r15+rdi*4], zmm0
 	add rdi, 16
 	add rsi, 48
 22:
@@ -80,7 +80,7 @@ vg_mldsa_rej_ntt_parse_avx512:
 	jb 212f
 	jmp 213f
 212:
-	mov DWORD PTR [rbp+rdi*4], r8d
+	mov DWORD PTR [r15+rdi*4], r8d
 	add rdi, 1
 213:
 211:
@@ -90,7 +90,7 @@ vg_mldsa_rej_ntt_parse_avx512:
 28:
 	mov rax, rdi
 	shr rax, 8
-	mov rbp, r9
+	mov r15, r9
 	vzeroupper
 	ret
 	.p2align 6

@@ -6,10 +6,10 @@
 
 vg_mldsa_expand_mask_poly:
 	mov QWORD PTR [rcx+2024], rbx
-	mov QWORD PTR [rcx+2032], rbp
+	mov QWORD PTR [rcx+2032], r15
 	mov QWORD PTR [rcx+2040], r12
 	mov rbx, rcx
-	mov rbp, rdx
+	mov r15, rdx
 	mov r12d, esi
 	mov rcx, rdi
 	mov r8, 66
@@ -65,7 +65,7 @@ vg_mldsa_expand_mask_poly:
 	je 20f
 	mov rsi, rbx
 	add rsi, 840
-	mov rdi, rbp
+	mov rdi, r15
 	mov ecx, 64
 22:
 	mov eax, DWORD PTR [rsi]
@@ -110,7 +110,7 @@ vg_mldsa_expand_mask_poly:
 20:
 	mov rsi, rbx
 	add rsi, 840
-	mov rdi, rbp
+	mov rdi, r15
 	mov ecx, 64
 23:
 	mov eax, DWORD PTR [rsi]
@@ -153,7 +153,7 @@ vg_mldsa_expand_mask_poly:
 	sub rcx, 1
 	jne 23b
 21:
-	mov rbp, QWORD PTR [rbx+2032]
+	mov r15, QWORD PTR [rbx+2032]
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 	ret

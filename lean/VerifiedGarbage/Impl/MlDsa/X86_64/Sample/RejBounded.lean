@@ -153,16 +153,16 @@ def rbExpandBody (η : Nat) : List Instr :=
       .movdquStore (at_ .rdx 16) .xmm1, .alu .add .rsi (.imm 16), .alu .add .rdx (.imm 32), .alu .sub .rcx (.imm 1)] :
       List Instr)
 
-/-- The first 256 half-bytes to the coefficients at `rbp`. -/
+/-- The first 256 half-bytes to the coefficients at `r15`. -/
 def rbExpand (η : Nat) : Prog isa :=
-  .seq (.block (rbConsts η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)), .mov .rdx (.reg .rbp),
+  .seq (.block (rbConsts η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)), .mov .rdx (.reg .r15),
       .mov32 .rcx (.imm 32)] : List Instr)))
     (.loop (.block (rbExpandBody η)) .ne)
 
 /-- Save the ordinary sampler layout. -/
 def rbShortPro : List Instr :=
-  [.alu32 .cmp .r8 (.imm 0), .store (at_ .rcx 2024) .rbx, .store (at_ .rcx 2032) .rbp, .store (at_ .rcx 2040) .r12,
-    .mov .rbx (.reg .rcx), .mov .rbp (.reg .rdx), .mov .rcx (.reg .rdi), .mov32 .r8 (.imm 66)]
+  [.alu32 .cmp .r8 (.imm 0), .store (at_ .rcx 2024) .rbx, .store (at_ .rcx 2032) .r15, .store (at_ .rcx 2040) .r12,
+    .mov .rbx (.reg .rcx), .mov .r15 (.reg .rdx), .mov .rcx (.reg .rdi), .mov32 .r8 (.imm 66)]
 
 /-- The first 272 bytes of output, unless they are there. -/
 def rbStream : Prog isa := .ite .e (spongeStream 136 272) (.block [.mov32 .r12 (.imm 136)])

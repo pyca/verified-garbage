@@ -65,9 +65,9 @@ theorem initOk : SpOk (spInit σ) σ := spOk hp
 
 theorem pro_ok : WP isa (.block rbShortPro) σ (P0 σ) := by
   have hsp := initOk hp
-  refine WP.mono (WP.keep [.rbx, .rbp, .rcx, .r8] (Q := fun s =>
-      s.zf = some ((σ.gpr .r8).setWidth 32 - 0 == 0) ∧ s.mem = ((σ.mem.writeW ((spInit σ).at' 2024) (σ.gpr .rbx)).writeW ((spInit σ).at' 2032) (σ.gpr .rbp)).writeW
-        ((spInit σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .rbp = σ.gpr .rdx ∧
+  refine WP.mono (WP.keep [.rbx, .r15, .rcx, .r8] (Q := fun s =>
+      s.zf = some ((σ.gpr .r8).setWidth 32 - 0 == 0) ∧ s.mem = ((σ.mem.writeW ((spInit σ).at' 2024) (σ.gpr .rbx)).writeW ((spInit σ).at' 2032) (σ.gpr .r15)).writeW
+        ((spInit σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .r15 = σ.gpr .rdx ∧
         s.gpr .rcx = σ.gpr .rdi ∧ s.gpr .r8 = BitVec.ofNat 64 66)
     (by unfold rbShortPro; xrun [inScrσ hsp (a := 2024) (n := 8) (by decide),
       inScrσ hsp (a := 2032) (n := 8) (by decide), inScrσ hsp (a := 2040) (n := 8) (by decide), sx66])
@@ -233,7 +233,7 @@ theorem dn_poly {A : List Nat} {s s' : State} (h : Dn σ pos A s) (hf : Frame [p
     hf.readW (Region.contains_self _ _) (by simpa using (a_scr' hp' h2).symm) (by decide)
   have he := h.env
   have hk' : Keep [.rax, .rcx, .rdx, .rsi, .rdi, .r8, .r9, .r10, .r11] s s' := hk.mono (by decide)
-  refine ⟨⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, (hk.gpr (by decide)).trans he.rbx, (hk.gpr (by decide)).trans he.rbp,
+  refine ⟨⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, (hk.gpr (by decide)).trans he.rbx, (hk.gpr (by decide)).trans he.r15,
     (hk.gpr (by decide)).trans he.r12, (hk.gpr (by decide)).trans he.rsp, fun r hr => (hk'.gpr (r13_not hr)).trans (he.cs r hr),
     ?_, he.frame.trans (hf.mono (by simp))⟩, (hk.gpr (by decide)).trans h.rdi,
     h.wds.frame hf (by simpa using (a_scr' hp' (a := 1384) (n := 544) (by decide)).symm) (Nat.le_of_lt h.len), h.len, h.lt, h.val⟩
@@ -279,11 +279,11 @@ theorem expand_step {A : List Nat} {i : Nat} (hi : i < 32) {s : State} (h : Ex �
 
 theorem expand0_ok {A : List Nat} {s : State} (h : Dn σ pos A s) :
     WP isa (.block (rbConsts (etaOf σ) ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)),
-      .mov .rdx (.reg .rbp), .mov32 .rcx (.imm 32)] : List Instr))) s fun s' => Ex σ pos A 0 s' ∧
+      .mov .rdx (.reg .r15), .mov32 .rcx (.imm 32)] : List Instr))) s fun s' => Ex σ pos A 0 s' ∧
         s'.gpr .rcx = BitVec.ofNat 64 32 := by
   refine WP.mono (rbExpandArgs_ok (eta hp) s) fun s' ⟨⟨hc, hsi, hdx, hcx, hm⟩, hk⟩ => ⟨⟨dn_poly hp h
     (by rw [hm]; exact Frame.refl _ _) (hk.mono (by decide)), hc, by rw [hsi, h.env.rbx], ?_, fun _ hk => absurd hk (Nat.not_lt_zero _)⟩, hcx⟩
-  rw [hdx, h.env.rbp]; exact (BitVec.add_zero _).symm
+  rw [hdx, h.env.r15]; exact (BitVec.add_zero _).symm
 
 /-- The coefficients stored, and the length of the list returned in `rdi`. -/
 theorem expand_ok {A : List Nat} {s : State} (h : Dn σ pos A s) : WP isa (rbExpand (etaOf σ)) s (Ex σ pos A 32) :=
