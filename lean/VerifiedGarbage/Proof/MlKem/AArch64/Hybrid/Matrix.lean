@@ -25,7 +25,7 @@ specification (as `Paired.PairPostW.outcome`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Hybrid.X3 (stR)
@@ -74,8 +74,8 @@ theorem pairMCode_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
   refine WP.mono (finish_ok (sha3 := sha3) (initial := initial) hk (Frame.refl _ _) hu.saved hu.progress
     (by rw [sy]; exact h.symbol) hu.flag (hu.keep.get .x24) h24) fun t ht => ?_
   have fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := ht.frame
-  have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
-    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+  have kk : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide)
   have hSt : ∀ r ∈ stepWrites p outA outB s.sp, (stR st).Disjoint r := by
     intro r hr; simp only [stepWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -149,7 +149,7 @@ stack pointer (`Stk128`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -363,7 +363,7 @@ theorem paired_step3 {w16 : Bool} {M : Msg} {s₀ s : State} (hp : Pre P L s₀)
   · refine tb.frame post.keep.rd post.keep.wr sy fr fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · exact (pair_scratch hp he r hr).elim .inl fun h =>
-        .inr fun a ha => below_sub (sp := s₀.sp) (a := 32) (b := 128) (by decide) (by decide) a (h a ha)
+        .inr fun a ha => below_sub (sp := s₀.sp) (a := 48) (b := 128) (by decide) (by decide) a (h a ha)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact .inl (by rw [stR_sc]; exact scratch_sub hp (by lom))

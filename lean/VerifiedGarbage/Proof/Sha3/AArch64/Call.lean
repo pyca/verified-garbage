@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.Variant
 public import VerifiedGarbage.Proof.Framework.AArch64.Spill
 import VerifiedGarbage.Proof.Sha3.Stream
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
+public import VerifiedGarbage.Proof.Framework.AArch64.FramedRun
+public import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
 
@@ -71,33 +73,34 @@ theorem callFVle {name : String} {c : Prog isa} {k : Contract isa}
     WP isa (.call name c) s Q :=
   callVD hv hpre hc hw hd hD hQ
 
-/-- Inside a frame of 16 bytes, 32 of the 48 bytes below the stack pointer
+/-- Inside a frame of 16 bytes, 48 of the 64 bytes below the stack pointer
 are left for the permutation's. -/
-theorem sp_inner {sp : Addr} (h : 48 ≤ sp.toNat) : 32 ≤ (sp - 16).toNat := by
+theorem sp_inner {sp : Addr} (h : 64 ≤ sp.toNat) : 48 ≤ (sp - 16).toNat := by
   rw [BitVec.toNat_sub]
-  show 32 ≤ (2 ^ 64 - 16 + sp.toNat) % 2 ^ 64
+  show 48 ≤ (2 ^ 64 - 16 + sp.toNat) % 2 ^ 64
   omega
 
 /-- Calling `vg_keccak_f1600` on the state at `x0`, with scratch space at
 `x1`: the callee-saved registers other than `x30` are kept, and memory
-changes only in the state, the scratch space and the 32 bytes below the
-stack pointer, the callee's frame. -/
+changes only in the state, the scratch space and the 48 bytes below the
+stack pointer, the callee's frames. -/
 theorem call_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 = st) (h1 : s.gpr .x1 = scr)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 48 ≤ s.sp.toNat)
+    (k₁ : Region.Disjoint ⟨st, 200⟩ ⟨s.sp - 48, 48⟩) (k₂ : Region.Disjoint ⟨scr, 512⟩ ⟨s.sp - 48, 48⟩)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 48, 48⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (.call v.callee.name v.callee.code) s Q := by
   have c0 : s.callEntry.gpr .x0 = st := (State.callEntry_gpr _ (by decide)).trans h0
   have c1 : s.callEntry.gpr .x1 = scr := (State.callEntry_gpr _ (by decide)).trans h1
   refine callVD (k := Proof.Sha3.permuteAArch64) v.ok
-    (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw (D := 32) (by have := v.depth; omega) (by decide) ?_
+    (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw (D := 48) (by have := v.depth; omega) (by decide) ?_
   · simp only [Proof.Sha3.permuteAArch64, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, State.withRegions_sp, State.callEntry_sp, c0, c1]
-    exact ⟨trivial, trivial, d₁, hsp⟩
+    exact ⟨trivial, trivial, d₁, hsp, k₁, k₂⟩
   · intro a n h
     obtain ⟨r, hr, hc⟩ := hw a n (by simpa using h)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
@@ -108,19 +111,21 @@ theorem call_ok (v : Permutation) {s : State} {st scr : Addr} (h0 : s.gpr .x0 = 
 /-- `permuteAt`: calling `vg_keccak_f1600` on the state at `x19`, with
 scratch space at `x20`. -/
 theorem permuteAt_ok (v : Permutation) {s : State} {st scr : Addr} (h19 : s.gpr .x19 = st) (h20 : s.gpr .x20 = scr)
-    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 32 ≤ s.sp.toNat)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (hsp : 48 ≤ s.sp.toNat)
+    (k₁ : Region.Disjoint ⟨st, 200⟩ ⟨s.sp - 48, 48⟩) (k₂ : Region.Disjoint ⟨scr, 512⟩ ⟨s.sp - 48, 48⟩)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 32, 32⟩] s.mem s'.mem →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, ⟨s.sp - 48, 48⟩] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) → Q s') :
     WP isa (Impl.Sha3.AArch64.Stream.permuteAtWith v.callee) s Q := by
   unfold Impl.Sha3.AArch64.Stream.permuteAtWith
   refine WP.seq (wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_nil ?_)
   have m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
   refine call_ok v (st := st) (scr := scr) (by rw [u₂.other _ (by decide), u₁.gpr, h19])
-    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) d₁ (by rw [u₂.sp, u₁.sp]; exact hsp) (by rw [u₂.wr, u₁.wr]; exact hw)
+    (by rw [u₂.gpr, u₁.other _ (by decide), h20]) d₁ (by rw [u₂.sp, u₁.sp]; exact hsp)
+    (by rw [u₂.sp, u₁.sp]; exact k₁) (by rw [u₂.sp, u₁.sp]; exact k₂) (by rw [u₂.wr, u₁.wr]; exact hw)
     fun s' rd' wr' sp' cs' vc' f' e' => ?_
   refine hQ s' (by rw [rd', u₂.rd, u₁.rd]) (by rw [wr', u₂.wr, u₁.wr]) (by rw [sp', u₂.sp, u₁.sp])
     (fun r hr h30 => ?_) (fun r hr => by rw [vc' r hr, u₂.vec, u₁.vec]) (by rw [← m₂, show s.sp = s₂.sp by rw [u₂.sp, u₁.sp]]; exact f') (by rw [e', m₂])
@@ -244,27 +249,55 @@ theorem mem_of_untouched {r : Reg} (h : r ∈ untouched) {l : List Reg}
 theorem preserved_cases : ∀ r ∈ preserved, r ≠ .x30 → (∃ k < 6, sv k = r) ∨ r ∈ untouched := by
   decide
 
-/-- A byte of a region disjoint from a frame is unchanged by the push. -/
-theorem write_frame_apply {m : Mem} {sp : Addr} {v : BitVec (8 * 8)} {R : Region}
-    (hd : Region.Disjoint ⟨sp - 16, 16⟩ R) {x : Addr} (hx : R.Contains x 1) :
-    m.write (sp - 16) 8 v x = m x :=
-  Mem.write_apply fun h => hd x (by simp only [Region.Contains]; omega_using [h]) hx
+/-- The state code in the frame `linkFrame` runs from: `s`, with the stack pointer
+at the frame, a frame pointer `p` and the memory `m`. -/
+def entered (s : State) (p : BitVec 64) (m : Mem) : State :=
+  { s with sp := s.sp - 16, gpr := fun r => if r = .x29 then p else s.gpr r, mem := m }
 
-/-- The bytes of a region disjoint from a frame are unchanged by the push. -/
-theorem write_frame_bytes {m : Mem} {sp : Addr} {v : BitVec (8 * 8)} {R : Region}
-    (hd : Region.Disjoint ⟨sp - 16, 16⟩ R) (hR : R.len < 2 ^ 64) {i : Nat} (hi : i < R.len) :
-    m.write (sp - 16) 8 v (R.base + BitVec.ofNat 64 i) = m (R.base + BitVec.ofNat 64 i) :=
-  write_frame_apply hd (by
-    simp only [Region.Contains]
-    rw [show R.base + BitVec.ofNat 64 i - R.base = BitVec.ofNat 64 i by bv_omega,
-      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hR, hi])]
-    omega_using [hi])
+/-- The state `linkFrame` returns in, called from `s`, when its code ends in `u`. -/
+structure Left (s u s' : State) : Prop where
+  sp : s'.sp = s.sp
+  v : s'.v = u.v
+  gpr : ∀ r, r ≠ .x29 → r ≠ .x30 → s'.gpr r = u.gpr r
+  link : s'.gpr .x30 = s.gpr .x30
+  mem : Frame [⟨s.sp - 16, 16⟩] u.mem s'.mem
 
-/-- The state is unchanged by the push. -/
-theorem write_frame_state {m : Mem} {sp : Addr} {v : BitVec (8 * 8)} {st : Addr}
-    (hd : Region.Disjoint ⟨sp - 16, 16⟩ ⟨st, 200⟩) :
-    stateAt (m.write (sp - 16) 8 v) st = stateAt m st :=
-  stateAt_congr fun _ hi => write_frame_bytes (R := ⟨st, 200⟩) hd (by simp) hi
+/-- `linkFrame fr c` establishes what `c` does in the frame. -/
+theorem WP.linkFrame {fr : Impl.Frame.AArch64.Frames} {c : Prog isa} {s : State} {Q : State → Prop} (hsp : 16 ≤ s.sp.toNat)
+    (hd : ∀ R ∈ s.rd ++ s.wr, Region.Disjoint ⟨s.sp - 16, 16⟩ R)
+    (h : ∀ p m, Frame [⟨s.sp - 16, 16⟩] s.mem m → WP isa c (entered s p m) fun u => ∀ s', Left s u s' → Q s')
+    (hn : 16 * c.aarch64Depth + 16 < 2 ^ 64) :
+    WP isa (Impl.Sha3.AArch64.Stream.linkFrame fr c) s Q := by
+  cases fr with
+  | rust =>
+    refine WP.framed hsp hd (WP.mono (h _ _ fun _ _ => rfl)
+      fun u hu m f => hu _ ⟨rfl, rfl, fun r h₁ h₂ => ?_, rfl, f⟩)
+    simp only [framedEnd, h₁, h₂, ite_false]
+  | go =>
+    have e : ∀ m, entered s (s.gpr .x29) m = { s with sp := s.sp - 16, mem := m } := fun m => by
+      have : (fun r => if r = .x29 then s.gpr .x29 else s.gpr r) = s.gpr := funext fun r => by
+        split
+        · next h => rw [h]
+        · rfl
+      rw [entered, this]
+    refine WP.saving hsp (fun R hR => hd R (List.mem_append_right _ hR))
+      (WP.mono (e _ ▸ h _ _ fun x hx => ?_)
+        fun u hu m k f => hu _ ⟨rfl, rfl, fun r _ h₂ => ?_, ?_, f⟩) hn
+    · exact Mem.write_apply fun h => hx _ (List.mem_singleton_self _) (by simp only [Region.Contains]; omega_using [h])
+    · simp only [State.write, h₂, ite_false]
+    · simp [State.write]
+
+/-- A callee-saved register is not the frame pointer. -/
+theorem preserved_ne_fp : ∀ r ∈ preserved, r ≠ .x29 := by decide
+
+/-- The callee-saved registers are kept in `linkFrame`, if its code keeps them but `x30`. -/
+theorem Left.kept {s u s' : State} {p : BitVec 64} {m : Mem} (h : Left s u s')
+    (hk : ∀ r ∈ preserved, r ≠ .x30 → u.gpr r = (entered s p m).gpr r) : ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
+  intro r hr
+  by_cases h30 : r = .x30
+  · rw [h30, h.link]
+  · rw [h.gpr r (preserved_ne_fp r hr) h30, hk r hr h30]
+    exact ite_eq_right (preserved_ne_fp r hr)
 
 theorem bytesAt_congr {mem mem' : Mem} {p : Addr} {n : Nat}
     (h : ∀ i < n, mem' (p + BitVec.ofNat 64 i) = mem (p + BitVec.ofNat 64 i)) :

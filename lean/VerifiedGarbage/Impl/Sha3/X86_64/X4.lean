@@ -129,4 +129,25 @@ def rcTable (b : Reg) (i : Nat) : List Instr :=
     [.movImm64 .rax (Spec.Sha3.RC k), .vop (.vmovq .xmm0 .rax), .vop (.vpbroadcastq .l256 .xmm0 .xmm0),
       st b (i + k) .xmm0]
 
+/-! ## The output -/
+
+/-- Lanes `i` to `i + 3` of the four states at `p + so`, those of state `k` to `d + o + st k + 8 i`:
+the transpose of four rows of four quadwords. -/
+def tr4 (p d : Reg) (so o st i : Nat) : List Instr :=
+  [.vmovdquLoad .l256 .xmm0 (at_ p (so + 32 * i)), .vmovdquLoad .l256 .xmm1 (at_ p (so + 32 * (i + 2))),
+    .vbinLoad .vpunpcklqdq .l256 .xmm2 .xmm0 (at_ p (so + 32 * (i + 1))),
+    .vbinLoad .vpunpckhqdq .l256 .xmm0 .xmm0 (at_ p (so + 32 * (i + 1))),
+    .vbinLoad .vpunpcklqdq .l256 .xmm3 .xmm1 (at_ p (so + 32 * (i + 3))),
+    .vbinLoad .vpunpckhqdq .l256 .xmm1 .xmm1 (at_ p (so + 32 * (i + 3))),
+    .vop (.vperm2i128 .xmm4 .xmm2 .xmm3 0x20), .vop (.vperm2i128 .xmm2 .xmm2 .xmm3 0x31),
+    .vop (.vperm2i128 .xmm3 .xmm0 .xmm1 0x20), .vop (.vperm2i128 .xmm0 .xmm0 .xmm1 0x31),
+    .vmovdquStore .l256 (at_ d (o + (st * 0 + 8 * i))) .xmm4, .vmovdquStore .l256 (at_ d (o + (st * 2 + 8 * i))) .xmm2,
+    .vmovdquStore .l256 (at_ d (o + (st * 1 + 8 * i))) .xmm3, .vmovdquStore .l256 (at_ d (o + (st * 3 + 8 * i))) .xmm0]
+
+/-- The first `4 g + 1` lanes of the four states at `p + so`, those of state `k` to `d + o + st k`:
+four lanes at a time in `ymm0`–`ymm4`, and the last through `rax`. -/
+def unzip4 (p d : Reg) (so o st g : Nat) : List Instr :=
+  (List.range g).flatMap (fun j => tr4 p d so o st (4 * j)) ++ (List.range 4).flatMap fun k =>
+    [.mov .rax (.mem (at_ p (so + (32 * (4 * g) + 8 * k)))), .store (at_ d (o + (st * k + 8 * (4 * g)))) .rax]
+
 end VG.Impl.Sha3.X86_64.X4

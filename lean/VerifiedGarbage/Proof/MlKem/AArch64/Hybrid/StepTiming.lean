@@ -34,7 +34,7 @@ from `x19`, `x20`, `x21`, which the call keeps.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR wordAddr outAddr)
@@ -107,15 +107,17 @@ theorem kpre {s s₄ : State} {p q st : Addr} (h : CallLay p q st s) (h₄ : Pre
   have e0 := ent_gpr s₄ [] [pairR p, stR st, scrR q] (r := .x0) (by decide)
   have e1 := ent_gpr s₄ [] [pairR p, stR st, scrR q] (r := .x1) (by decide)
   have e2 := ent_gpr s₄ [] [pairR p, stR st, scrR q] (r := .x2) (by decide)
-  have hk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
-    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
-  refine ⟨rfl, by simp only [State.withRegions_wr, e0, e1, e2, h₄.x0, h₄.x1, h₄.x2], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hk : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide)
+  refine ⟨rfl, by simp only [State.withRegions_wr, e0, e1, e2, h₄.x0, h₄.x1, h₄.x2], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [e0, e1, h₄.x0, h₄.x1]; exact h.d01
   · rw [e0, e2, h₄.x0, h₄.x2]; exact h.d02.sub_right hscr
   · rw [e1, e2, h₄.x1, h₄.x2]; exact h.d12.sub_right hscr
   · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; have := h.sp; omega
   · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; rw [e0, h₄.x0]; exact (h.f0.sub_left hk).symm
   · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; rw [e1, h₄.x1]; exact (h.f1.sub_left hk).symm
+  · simp only [State.withRegions_sp, State.callEntry_sp, h₄.sp]; rw [e2, h₄.x2]
+    exact ((h.f2.sub_right hscr).sub_left hk).symm
 
 theorem call_covers {p q st : Addr} {X : List Region} (hcov : Covers [pairR p, stR st, callR q] X) :
     Covers [pairR p, stR st, scrR q] X :=
@@ -301,6 +303,7 @@ theorem plainStep_relCT {σ₁ σ₂ : State} (sp : σ₁.sp = σ₂.sp)
   cases sha3
   · exact rel_vtaint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
   · exact rel_taint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
+  · exact rel_vtaint [.x19, .x20, .x21] sp hr ⟨_, by taint_decide⟩
 
 theorem sstep_relCT (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {init₁ init₂ s₁ s₂ : State}
     {p e st : Addr} {E₁ E₂ : List Byte} {A₁ B₁ A₂ B₂ : Spec.Sha3.State} {j m k : Nat} (hk : k < 3)

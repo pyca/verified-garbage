@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem1024_encaps_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x24, [x4, #30392]
 	str x30, [x4, #30400]
 	str x25, [x4, #30408]
@@ -68,7 +70,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -82,7 +84,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -96,7 +98,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -145,7 +147,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -159,7 +161,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -173,7 +175,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -222,7 +224,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -236,7 +238,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -250,7 +252,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -299,7 +301,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -313,7 +315,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -367,7 +369,7 @@ vg_mlkem1024_encaps_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -508,5 +510,6 @@ vg_mlkem1024_encaps_core:
 	ldr x25, [x27, #30408]
 	ldr x26, [x27, #30416]
 	ldr x27, [x27, #30424]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

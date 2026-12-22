@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa65_verify_with_cache:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	sub sp, sp, #16
 	ldr xzr, [sp]
 	str x21, [sp, #0]
@@ -172,7 +174,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 24f
@@ -191,7 +193,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 25f
@@ -210,7 +212,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 26f
@@ -229,7 +231,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 27f
@@ -248,7 +250,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 28f
@@ -267,7 +269,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 29f
@@ -286,7 +288,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 210f
@@ -305,7 +307,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 211f
@@ -324,7 +326,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 212f
@@ -343,7 +345,7 @@ vg_mldsa65_verify_with_cache:
 	add x1, x26, x1
 	movz x2, #48128, lsl #0
 	add x2, x26, x2
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #72]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 213f
@@ -358,7 +360,7 @@ vg_mldsa65_verify_with_cache:
 	movz x3, #48128, lsl #0
 	add x3, x26, x3
 	add x4, x26, #2048
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #64]
 	blr x16
 	and w24, w24, w0
 	movz x1, #48128, lsl #0
@@ -658,7 +660,7 @@ vg_mldsa65_verify_with_cache:
 	add x5, x26, #200
 	add x3, x26, #896
 	movz x4, #64, lsl #0
-	ldr x16, [sp, #64]
+	ldr x16, [sp, #80]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
@@ -667,14 +669,14 @@ vg_mldsa65_verify_with_cache:
 	movz x3, #34816, lsl #0
 	add x3, x26, x3
 	movz x4, #768, lsl #0
-	ldr x16, [sp, #64]
+	ldr x16, [sp, #80]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
 	movz x1, #136, lsl #0
 	add x4, x26, #200
 	movz x3, #31, lsl #0
-	ldr x16, [sp, #72]
+	ldr x16, [sp, #88]
 	blr x16
 	movz x2, #0, lsl #0
 	add x0, x26, #0
@@ -682,7 +684,7 @@ vg_mldsa65_verify_with_cache:
 	add x5, x26, #200
 	add x3, x26, #1024
 	movz x4, #48, lsl #0
-	ldr x16, [sp, #80]
+	ldr x16, [sp, #96]
 	blr x16
 	add x0, x26, #1024
 	add x1, x27, #0
@@ -712,5 +714,6 @@ vg_mldsa65_verify_with_cache:
 	add sp, sp, #16
 	ldr x21, [sp, #0]
 	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

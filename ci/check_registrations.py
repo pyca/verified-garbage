@@ -50,10 +50,14 @@ named code and a theorem about it and nothing else (`target_problems`):
 It keeps everything but its list private, so that the emitter, which reads the list's
 compiled code and the theorem on its `Api`s, loads no proof (`public_problems`):
 
-  * no `public section`, and the only thing it declares `public` is `def artifacts`;
+  * no `public section`, and the only thing it declares `public` is `def artifacts`, or
+    also `def artifactsFor (frames : Impl.Frame.AArch64.Frames)`, the same functions with
+    the frames `frames` says, whose Go's (`.go`) the Go target's file lists, and then exactly
+    `public def artifacts : List (Artifact <T>.target) := artifactsFor .rust`;
   * its last command but its namespace's `end` is `spec_apis artifacts`, which proves
     which `Api`s the artifacts are of (`Proof/Framework/SpecApis.lean`);
-  * it imports no module of `Proof/` or `Impl/` publicly.
+  * it imports no module of `Proof/` or `Impl/` publicly, but `Impl/Frame/AArch64/Frames.lean`,
+    the type of `artifactsFor`'s argument.
 
 A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
 `GO_TARGETS` names) is, from its namespace on, exactly this (`go_problems`):
@@ -63,7 +67,8 @@ A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
     (Artifact <T>.target) := [ … ]`, each with its `spec_apis <name>`, held to
     all that a registration file of `<T>` is (`target_problems`);
   * its list, the implementations of the functions it names (`Api`s of
-    `Spec/`) among those and the artifacts of registration files of `<T>`, as
+    `Spec/`) among those and the artifacts of registration files of `<T>`
+    (`<Alg>.<T>.artifacts`, or `<Alg>.<T>.artifactsFor .go`), as
     artifacts of the Go target (`GO_TARGETS`' function, which `Proof/`
     defines), and `spec_apis artifacts`.
 
@@ -351,22 +356,34 @@ def target_problems(rel: str, target: str, code: str, line) -> list[str]:
 
 PUBLIC = re.compile(r"^(?:@\[expose\]\s*)?public\s+(?!import|meta import)(.*)", re.M)
 LIST = re.compile(r"def artifacts :")
+# The same functions with the stack frames of Rust's (`.rust`) or Go's (`.go`), whose Go's the Go
+# target's file lists:
+# the list is then those for Rust's.
+GO_LIST = re.compile(r"def artifactsFor \(frames : Impl\.Frame\.AArch64\.Frames\) :")
+FROM_GO_LIST = re.compile(r"^public def artifacts : List \(Artifact \w+\.target\) := artifactsFor \.rust$", re.M)
 LAST = re.compile(r"\nspec_apis artifacts\s+end VG\.Artifacts\.[\w.]+\s*\Z")
-PUBLIC_IMPORT = re.compile(r"^public (?:meta )?import VerifiedGarbage\.(?:Proof|Impl)\..*", re.M)
+# But `Impl/Frame/AArch64/Frames.lean`, which defines only the type of `artifactsFor`'s argument.
+PUBLIC_IMPORT = re.compile(r"^public (?:meta )?import VerifiedGarbage\.(?:Proof|Impl)\.(?!Frame\.AArch64\.Frames$).*", re.M)
 
 
 def public_problems(rel: str, code: str, line) -> list[str]:
     """What the registration file of a target with `code` makes public, but its list."""
     out = []
     found = 0
+    with_go = 0
     for m in PUBLIC.finditer(code):
         if LIST.match(m.group(1)):
             found += 1
+        elif GO_LIST.match(m.group(1)):
+            with_go += 1
         else:
             out.append(f"lean/{rel}:{line(m.start())}: `public` in a registration file but on its "
                        f"list, `def artifacts`, which the emitter would load the proofs for {SKILL}")
     if found != 1:
         out.append(f"lean/{rel}: no `public def artifacts : …`, its list {SKILL}")
+    if with_go > 1 or (with_go and not FROM_GO_LIST.search(code)):
+        out.append(f"lean/{rel}: with `public def artifactsFor (frames : …)`, its list is exactly "
+                   f"`public def artifacts : List (Artifact <T>.target) := artifactsFor .rust` {SKILL}")
     if not LAST.search(code):
         out.append(f"lean/{rel}: does not end with `spec_apis artifacts` and its namespace's `end` {SKILL}")
     for m in PUBLIC_IMPORT.finditer(code):
@@ -391,7 +408,8 @@ def go_problems(rel: str, target: str, code: str, line) -> list[str]:
         while (m := own.match(code, at)) and m.group(1) == m.group(2):
             lists.append(m.group(1))
             at = m.end()
-        base = "(?:" + "|".join([r"\w+\." + target + r"\.artifacts", *lists]) + ")"
+        base = "(?:" + "|".join([r"\w+\." + target + r"\.artifacts",
+                                 r"\w+\." + target + r"\.artifactsFor \.go", *lists]) + ")"
         shape = re.compile(
             r"public def artifacts : List \(Artifact " + target + r"Go\.target\) :=\s+"
             r"Artifact\." + GO_TARGETS[target] + r"\s+\[Spec\.[\w.]+(?:,\s+Spec\.[\w.]+)*\]\s+"

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd512
 public import VerifiedGarbage.Impl.MlKem.X86_64.CompressAvx2
 public import VerifiedGarbage.Impl.MlKem.X86_64.SampleH
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16
+public import VerifiedGarbage.Impl.Sha3.X86_64.Zmm
 
 /-!
 # ML-KEM on x86-64: the pieces of the top-level functions
@@ -298,13 +299,14 @@ def seqR (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
 /-- `σ` (or `r`): the second half of `G`'s output. -/
 abbrev sigP : Ptr := sc (oG + 32)
 
-/-- `PRF₂(σ, N)` (128 bytes) to `out`, with `σ` at `G + 32`. -/
-def prf1 (N : Nat) (out : Ptr) : Prog isa :=
-  .seq (.block (setB (sc oNB) N)) (hashAt [(sigP, 32), (sc oNB, 1)] 136 0x1f out 128)
+/-- `PRF₂(σ, N)` (128 bytes) to `out`, with `σ` at `G + 32`, over the permutation `c`. -/
+def prf1 (N : Nat) (out : Ptr) (c : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prog isa :=
+  .seq (.block (setB (sc oNB) N)) (hashAtWith c [(sigP, 32), (sc oNB, 1)] 136 0x1f out 128)
 
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, one at a
 time (the working space at lane `wl` is not used). -/
-def prfsScalar (N₀ n o _wl : Nat) : Prog isa := seqR (fun i => prf1 (N₀ + i) (sc (o + 128 * i))) 0 n
+def prfsScalar (N₀ n o _wl : Nat) (c : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prog isa :=
+  seqR (fun i => prf1 (N₀ + i) (sc (o + 128 * i)) c) 0 n
 
 namespace Prf4
 
@@ -463,11 +465,18 @@ def prf8At (N₀ n o wl : Nat) : Prog isa :=
     ([.mov32 .rdx (.imm (BitVec.ofNat 32 n)), .mov32 .r9 (.imm (BitVec.ofNat 32 (0x1f00 + N₀)))] : List Instr)))
     (.call "vg_mlkem_prf8_avx512" prf8)
 
+/-- `vg_keccak_f1600_avx512`, the permutation of the outputs that `prfsAvx512` computes one at a time. -/
+def prfCallee : Impl.Sha3.X86_64.Stream.Callee where
+  name := "vg_keccak_f1600_avx512"
+  code := Impl.Sha3.X86_64.Zmm.permute
+  suffix := "_avx512"
+  vec := .avx
+
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, with AVX-512: up to four
-as `prfsAvx2` does, and of more the last eight at once and any others one at a time. -/
+as `prfsAvx2` does, and of more the last eight at once and any others one at a time (`prfCallee`). -/
 def prfsAvx512 (N₀ n o wl : Nat) : Prog isa :=
   if n ≤ 4 then prfsAvx2 N₀ n o wl true
-  else .seq (prfsScalar N₀ (n - 8) o wl) (prf8At (N₀ + (n - 8)) (n - (n - 8)) (o + 128 * (n - 8)) wl)
+  else .seq (prfsScalar N₀ (n - 8) o wl prfCallee) (prf8At (N₀ + (n - 8)) (n - (n - 8)) (o + 128 * (n - 8)) wl)
 
 /-- An implementation of the products of K-PKE (`Kpke16.lean`). -/
 inductive KMul

@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_enc_rest_dk_9() {
     core::arch::naked_asm!(
-        r".inst 0xf93b777e,0xf93b7b78,0xf93b7f73,0x91000013,0x91000038,0xd28c9300,0x8b000360,0xd28a1301
-.inst 0x8b010361
+        r".inst 0xa9bf7bfd,0x910003fd,0xf93b777e,0xf93b7b78,0xf93b7f73,0x91000013,0x91000038,0xd28c9300
+.inst 0x8b000360,0xd28a1301,0x8b010361
 bl {vg_mlkem16_cbd2}
 .inst 0xd28a1300,0x8b000360
 bl {vg_mlkem16_ntt}
@@ -149,7 +149,7 @@ bl {vg_mlkem_decode_decompress}
 bl {vg_mlkem_add}
 .inst 0xd28d1300,0x8b000360,0xd28000a1,0x91160302,0xd2801403
 bl {vg_mlkem1024_compress_encode}
-.inst 0xf97b777e,0xf97b7b78,0xf97b7f73,0xd65f03c0
+.inst 0xf97b777e,0xf97b7b78,0xf97b7f73,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem16_cbd2 = sym crate::mlkem1024::vg_mlkem16_cbd2::vg_mlkem16_cbd2,
         vg_mlkem16_ntt = sym crate::mlkem1024::vg_mlkem16_ntt::vg_mlkem16_ntt,

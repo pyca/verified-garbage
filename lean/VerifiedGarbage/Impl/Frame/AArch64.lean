@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
+public import VerifiedGarbage.Impl.Frame.AArch64.Frames
 
 /-!
 # A function with a frame record (AArch64)
@@ -31,9 +32,9 @@ def goFramed (c : Prog isa) : Prog isa :=
   .frame (.strLrPre 16) (.frame .sturFp (.seq (.block [.subSp .x29 8]) c) .ldurFp) (.ldrLrPost 16)
 
 /-- `c`, in the frame of a function of Go's or of any other. -/
-def framedAs (go : Bool) (c : Prog isa) : Prog isa := match go with
-  | false => framed c
-  | true => goFramed c
+def framedAs (frames : Frames) (c : Prog isa) : Prog isa := match frames with
+  | .rust => framed c
+  | .go => goFramed c
 
 /-! ## Frame records in the functions code calls -/
 
@@ -72,24 +73,53 @@ def plainT : Instr → Bool
   | .blr r => !r.isFp
   | _ => false
 
+/-- Whether an instruction in a block names neither the stack pointer nor the
+frame pointer, and does not read or write memory, but for tables of constants. -/
+def regI : Instr → Bool
+  | .ldr .. | .str .. | .ldrb .. | .strb .. | .ldp .. | .stp .. | .ldrq .. | .strq .. | .ldpq .. | .stpq ..
+  | .ldrqTbl .. => false
+  | i => plainI i
+
+/-- Whether a block's only memory is `n` bytes at the stack pointer, of which it
+reads only the words it has written, from `S` on. -/
+def leafBlock (n : Nat) : List Nat → List Instr → Bool
+  | _, [] => true
+  | S, .strSp t off :: is => !t.isFp && decide (off + 8 ≤ n) && leafBlock n (if S.contains off then S else off :: S) is
+  | S, .ldrSp t off :: is => !t.isFp && S.contains off && leafBlock n S is
+  | S, i :: is => regI i && leafBlock n S is
+
+/-- Whether code is a block in a frame of its own. -/
+def isLeaf : Prog isa → Bool
+  | .frame (.alloc _) (.block _) (.free _) => true
+  | _ => false
+
+/-- Whether code is a block in a frame of its own, its only memory: it does the
+same wherever the frame is. -/
+def leafOk : Prog isa → Bool
+  | .frame (.alloc n) (.block is) (.free m) => n == m && leafBlock n [] is
+  | _ => false
+
 /-- Whether code opens no frame, never writes through the stack pointer or takes
 its value, and does not name the frame pointer, in the functions it calls
 included: from another stack pointer it does the same, if what it loads through
 the stack pointer is at offsets that differ as much. A function called may be in
 a frame that holds its frame record (`framed`) already, but not if the frames are
-to be Go's (`go`): those are only among their own. -/
-def plain : Prog isa → (go : Bool := false) → Bool
-  | .block is, _ => is.all fun i => plainI i || argI i
-  | .seq a b, go => plain a go && plain b go
-  | .ite c t e, go => plainC c && plain t go && plain e go
-  | .loop b c, go => plainC c && plain b go
-  | .call _ (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16)), go =>
-    !go && plain b go
-  | .call _ b, go => plain b go
-  | .icall i _ (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16)) nx, go =>
-    plainT i && (!go && plain b go) && plain nx go
-  | .icall i _ b nx, go => plainT i && plain b go && plain nx go
-  | .frame .., _ => false
+to be Go's: those are only among their own. With `lf`, it may also be a
+block with data in a frame of its own (`leafOk`). -/
+def plain : Prog isa → (fr : Frames := .rust) → (lf : Bool := false) → Bool
+  | .block is, _, _ => is.all fun i => plainI i || argI i
+  | .seq a b, fr, lf => plain a fr lf && plain b fr lf
+  | .ite c t e, fr, lf => plainC c && plain t fr lf && plain e fr lf
+  | .loop b c, fr, lf => plainC c && plain b fr lf
+  | .call _ (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16)), fr, lf =>
+    fr.isRust && plain b fr lf
+  | .call _ (.frame (.alloc n) (.block is) (.free m)), fr, lf =>
+    fr.isRust && lf && leafOk (.frame (.alloc n) (.block is) (.free m))
+  | .call _ b, fr, lf => plain b fr lf
+  | .icall i _ (.frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) b) (.popPair .x29 .x30 16)) nx, fr, lf =>
+    plainT i && (fr.isRust && plain b fr lf) && plain nx fr lf
+  | .icall i _ b nx, fr, lf => plainT i && plain b fr lf && plain nx fr lf
+  | .frame .., _, _ => false
 
 /-- Whether code calls a function. -/
 def calls : Prog isa → Bool
@@ -118,7 +148,7 @@ def recordNone (j : Nat) : Prog isa → Prog isa
   | .seq a b => .seq (recordNone j a) (recordNone j b)
   | .ite c t e => .ite c (recordNone j t) (recordNone j e)
   | .loop b c => .loop (recordNone j b) c
-  | .call n b => .call n (recordNone j b)
+  | .call n b => .call n (if isLeaf b then b else recordNone j b)
   | .frame i b k => .frame i (recordNone j b) k
   | .icall i n b nx => .icall i n (recordNone j b) (recordNone j nx)
 
@@ -129,27 +159,28 @@ such a function calls. `j` is how many records there are between the stack
 pointer and where it was without them, which `f` is given with the record of the
 function it is for: what is loaded from the stack above them, a function's
 arguments, is as much further away. The functions named in `skip` save none,
-which code without records calls too. The frames are Go's with `go`. -/
-def recordWith (f : Nat → Prog isa → Prog isa) (skip : List String := []) (go : Bool := false) (j : Nat := 0) : Prog isa → Prog isa
+which code without records calls too. `fr` says whose frames they are. With `lf`, the
+functions may call blocks with data in frames of their own (`plain`). -/
+def recordWith (f : Nat → Prog isa → Prog isa) (skip : List String := []) (fr : Frames := .rust) (lf : Bool := false) (j : Nat := 0) : Prog isa → Prog isa
   | .block is => .block (shifted j is)
-  | .seq a b => .seq (recordWith f skip go j a) (recordWith f skip go j b)
-  | .ite c t e => .ite c (recordWith f skip go j t) (recordWith f skip go j e)
-  | .loop b c => .loop (recordWith f skip go j b) c
-  | .call n b => .call n (if calls b && plain b go && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
-      else recordWith f skip go j b)
-  | .frame i b k => .frame i (recordWith f skip go j b) k
-  | .icall i n b nx => .icall i n (if calls b && plain b go && !skip.contains n && decide (j < 1022) then framedAs go (f (j + 1) b)
-      else recordWith f skip go j b) (recordWith f skip go j nx)
+  | .seq a b => .seq (recordWith f skip fr lf j a) (recordWith f skip fr lf j b)
+  | .ite c t e => .ite c (recordWith f skip fr lf j t) (recordWith f skip fr lf j e)
+  | .loop b c => .loop (recordWith f skip fr lf j b) c
+  | .call n b => .call n (if isLeaf b then b else if calls b && plain b fr lf && !skip.contains n && decide (j < 1022) then framedAs fr (f (j + 1) b)
+      else recordWith f skip fr lf j b)
+  | .frame i b k => .frame i (recordWith f skip fr lf j b) k
+  | .icall i n b nx => .icall i n (if calls b && plain b fr lf && !skip.contains n && decide (j < 1022) then framedAs fr (f (j + 1) b)
+      else recordWith f skip fr lf j b) (recordWith f skip fr lf j nx)
 
 /-- `recordWith`, up to `d` functions that save a record nested in one another,
 from `j` records down. -/
-def recordFrom (skip : List String) (go : Bool) : Nat → Nat → Prog isa → Prog isa
+def recordFrom (skip : List String) (fr : Frames) (lf : Bool) : Nat → Nat → Prog isa → Prog isa
   | 0, 0 => fun c => c
   | 0, j + 1 => recordNone (j + 1)
-  | d + 1, j => recordWith (recordFrom skip go d) skip go j
+  | d + 1, j => recordWith (recordFrom skip fr lf d) skip fr lf j
 
 /-- `recordFrom`, from none, or from the function's own (`j := 1`). -/
-def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) (go : Bool := false) (j : Nat := 0) : Prog isa :=
-  recordFrom skip go d j c
+def recordCalls (d : Nat) (c : Prog isa) (skip : List String := []) (fr : Frames := .rust) (j : Nat := 0) (lf : Bool := false) : Prog isa :=
+  recordFrom skip fr lf d j c
 
 end VG.Impl.Frame.AArch64

@@ -101,6 +101,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tMOVD p_base+16(FP), R2\n\
    \tMOVD p_len+24(FP), R3\n\
    \tSUB $16, RSP\n\
+   \tMOVD R30, 0(RSP)\n\
    \tBL vg_f<>(SB)\n\
    \tADD $16, RSP\n\
    \tMOVW R0, ret+40(FP)\n\
@@ -115,6 +116,7 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
    \tMOVD a+0(FP), R0\n\
    \tMOVWU n+8(FP), R1\n\
    \tSUB $16, RSP\n\
+   \tMOVD R30, 0(RSP)\n\
    \tBL vg_g<>(SB)\n\
    \tADD $16, RSP\n\
    \tRET\n"
@@ -163,11 +165,13 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 Go 1.27's assembler writes for `TEXT f<>(SB), NOSPLIT, $0-0` and `$224-0` with a
 call in the function (`go tool objdump`). -/
 
-#guard go (.strLrPre 16) = ["MOVD.W R30, -16(RSP)"]
 #guard go (.sturFp) = ["MOVD R29, -8(RSP)"]
 #guard go (.subSp .x29 8) = ["SUB $8, RSP, R29"]
 #guard go (.ldurFp) = ["MOVD -8(RSP), R29"]
-#guard go (.ldrLrPost 240) = ["MOVD.P 240(RSP), R30"]
+-- Those with writeback are two instructions where they are not the `TEXT`'s: the
+-- assembler records only a stack pointer moved by `SUB` and `ADD`.
+#guard go (.strLrPre 16) = ["SUB $16, RSP", "MOVD R30, 0(RSP)"]
+#guard go (.ldrLrPost 240) = ["MOVD 0(RSP), R30", "ADD $240, RSP"]
 #guard [Instr.strLrPre 16, .strLrPre 240, .sturFp, .subSp .x29 8, .ldurFp, .ldrLrPost 16, .ldrLrPost 240].map (·.encode) =
   [0xf81f0ffe, 0xf8110ffe, 0xf81f83fd, 0xd10023fd, 0xf85f83fd, 0xf84107fe, 0xf84f07fe].map (some [·])
 #guard [Instr.strLrPre 0, .strLrPre 24, .strLrPre 256, .ldrLrPost 256].all (·.encode.isNone)
@@ -195,12 +199,17 @@ def refused (c : Prog isa) : Bool := !(fn c).toBool
   "\nTEXT vg_f<>(SB), NOSPLIT|TOPFRAME, $0-0\n\tCALL (R16)\n\tRET\n"
 -- Any other function has none.
 #guard fn callG matches .ok "\nTEXT vg_f<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0\n\tBL vg_g<>(SB)\n\tRET\n"
+-- A frame that saves the return address alone is written in the function.
+#guard fn (.frame (.strLrPre 32) (.block [.strSp .x0 8]) (.ldrLrPost 32)) matches .ok
+  "\nTEXT vg_f<>(SB), NOSPLIT|NOFRAME|TOPFRAME, $0-0\n\tSUB $32, RSP\n\tMOVD R30, 0(RSP)\n\tMOVD R0, 8(RSP)\n\
+    \tMOVD 0(RSP), R30\n\tADD $32, RSP\n\tRET\n"
 -- Go's assembler writes a different frame for a function that calls nothing;
--- and the frame's instructions are refused where they are not the function's.
+-- and the instructions that save the frame pointer are refused where they are
+-- not the function's.
 #guard refused (goF 16 (.block [.movz .x .x0 1 0]))
 #guard refused (.seq (.block [.movz .x .x0 1 0]) (goF 16 callG))
 #guard refused (.seq (goF 16 callG) (.block [.movz .x .x0 1 0]))
 #guard refused (goF 16 (goF 16 callG))
-#guard refused (.frame (.strLrPre 16) callG (.ldrLrPost 16))
+#guard refused (.seq (.frame .sturFp callG .ldurFp) (.block []))
 
 end VG.Test.AArch64Go

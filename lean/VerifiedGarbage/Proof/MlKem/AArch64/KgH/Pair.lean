@@ -60,12 +60,12 @@ def pairWrites (s₀ : State) (e : Nat) : List Region :=
     (kA s₀ 3+BitVec.ofNat 64 (AH+1024*(e+1))) s₀.sp
 
 /-- The permutation's frame is in the stack the function may use. -/
-theorem stk_sub (s₀ : State) : Region.Sub ⟨s₀.sp - 32, 32⟩ (below s₀.sp 48) :=
-  below_sub (sp := s₀.sp) (a := 32) (b := 48) (by decide) (by decide)
+theorem stk_sub (s₀ : State) : Region.Sub ⟨s₀.sp - 48, 48⟩ (below s₀.sp 64) :=
+  below_sub (sp := s₀.sp) (a := 48) (b := 64) (by decide) (by decide)
 
 /-- A buffer of the scratch argument is apart from the permutation's frame. -/
 theorem stkR {s₀ : State} (hp : Pre P s₀) {o l : Nat} (f : o+l≤kL P 3) :
-    (R (kA s₀) 3 o l).Disjoint ⟨s₀.sp - 32, 32⟩ :=
+    (R (kA s₀) 3 o l).Disjoint ⟨s₀.sp - 48, 48⟩ :=
   (below_R hp (by decide) f).sub_right (stk_sub s₀)
 
 theorem pair_far {s₀ : State} (hp : Pre P s₀) {e : Nat} (he : e+1<P.k*P.k)
@@ -179,7 +179,7 @@ structure MatrixTable (P : KemLay) (s₀ s : State) : Prop where
  artifact : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE")
  readable : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr)
  apart : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ 3,P.scl⟩
- stk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s₀.sp - 32, 32⟩
+ stk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s₀.sp - 48, 48⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -219,7 +219,7 @@ theorem pair_context {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e+1<P.k*
       (kA s₀ 3+BitVec.ofNat 64 (AH+1024*(e+1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
     refine ⟨cov_w hp h (b:=3) (o:=SS) (l:=2048) (by decide) f0,cov_w hp h (b:=3) (o:=AH+1024*e) (l:=1024) (by decide) f1,
       cov_w hp h (b:=3) (o:=AH+1024*(e+1)) (l:=1024) (by decide) f2,?_,?_,?_,tab,tr,apart f0,apart f1,apart f2,
-      by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp48,
+      by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp64,
       by rw [h.sp]; exact stkR hp f0, by rw [h.sp]; exact stkR hp f1, by rw [h.sp]; exact stkR hp f2,
       by rw [h.sp]; exact tb.stk⟩
     · exact hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SS) (l₁:=2048) (o₂:=AH+1024*e) (l₂:=1024) (by decide) (by decide) f0 f1 (by lom)
@@ -252,7 +252,7 @@ theorem singleton_context {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e<P
       cov_w hp h (b:=3) (o:=AH+1024*e) (l:=1024) (by decide) f1,
       hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SS) (l₁:=2048) (o₂:=AH+1024*e) (l₂:=1024)
         (by decide) (by decide) f0 f1 (by lom),tb.artifact,tb.readable,?_,?_,
-      by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp48,
+      by rw [h.sp]; exact Nat.le_trans (by decide) hp.sp64,
       by rw [h.sp]; exact stkR hp f0, by rw [h.sp]; exact stkR hp f1, by rw [h.sp]; exact tb.stk⟩
     · exact tb.apart.sub_right (Offset.sub_base (kA s₀ 3) f0)
     · exact tb.apart.sub_right (Offset.sub_base (kA s₀ 3) f1)
@@ -1104,7 +1104,7 @@ invariant `IL`. `last_step`: the final entry of an odd matrix. -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.KeyGen
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KG VG.Proof.MlKem.AArch64
 open VG.Spec.MlKem
@@ -1246,7 +1246,7 @@ theorem matrixTable_of {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s) (ta 
   obtain scratch : Covers [⟨kA s₀ 3, P.scl⟩] s.wr := by
     simpa only [R, ptr_zero] using cov_w hp h (b := 3) (o := 0) (l := P.scl) (by decide) (by kl)
   exact ⟨ta.shuffle, ta.shuffleRead, apart_of_covers ta.shuffleApart scratch,
-    by rw [← h.sp]; exact ta.shuffleStack.sub_right (below_sub (sp := s.sp) (a := 32) (b := 48) (by decide) (by decide))⟩
+    by rw [← h.sp]; exact ta.shuffleStack.sub_right (below_sub (sp := s.sp) (a := 48) (b := 64) (by decide) (by decide))⟩
 
 /-- The writes of a hashing pair lie in `scratch` and the frame. -/
 theorem pairH_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) {e : Nat} (he : e+1<P.k*P.k) :
@@ -1267,7 +1267,7 @@ theorem pairH_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) {e : Nat}
   · exact ⟨_, sc, R.sub (A := kA s₀) (b := 3) (o := AH+1024*e) (l := 1024) f1⟩
   · exact ⟨_, sc, R.sub (A := kA s₀) (b := 3) (o := AH+1024*(e+1)) (l := 1024) f2⟩
   · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _),
-      by rw [hk.sp]; exact below_sub (sp := s₀.sp) (a := 32) (b := 128) (by decide) (by decide)⟩
+      by rw [hk.sp]; exact below_sub (sp := s₀.sp) (a := 48) (b := 128) (by decide) (by decide)⟩
   · exact ⟨_, sc, by rw [stR_scratch]; exact R.sub fS⟩
   · exact ⟨_, List.mem_append_right _ (by rw [hk.sp]; exact List.mem_singleton_self _), fun _ h => h⟩
 
@@ -1399,6 +1399,6 @@ theorem last_step {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {r h : 
       · exact ⟨⟨kA s₀ 3, kL P 3⟩, by simp, R.sub (A := kA s₀) (b := 3) (o := SS) (l := 2048) (by kl)⟩
       · exact ⟨⟨kA s₀ 3, kL P 3⟩, by simp, R.sub (A := kA s₀) (b := 3) (o := AH+1024*(P.k*P.k-1)) (l := 1024)
           (matrixEntry_fit hw he)⟩
-      · exact ⟨below s₀.sp 48, by simp, stk_sub s₀⟩)
+      · exact ⟨below s₀.sp 64, by simp, stk_sub s₀⟩)
 
 end VG.Proof.MlKem.AArch64.KeyGen

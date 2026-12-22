@@ -41,7 +41,7 @@ def verifyHashP384 : Prog AArch64.isa :=
   Frame.AArch64.framed (Frame.AArch64.recordCalls 1 verifyHashP384.body)
 
 /-- `verifyHashP384` as Go's: with a frame of Go's in the functions it calls that call others. -/
-def verifyHashP384.go : Prog isa := Frame.AArch64.recordCalls 1 verifyHashP384.body (go := true)
+def verifyHashP384.go : Prog isa := Frame.AArch64.recordCalls 1 verifyHashP384.body (fr := .go)
 
 end Fn
 

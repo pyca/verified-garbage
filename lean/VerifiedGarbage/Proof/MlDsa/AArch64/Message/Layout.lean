@@ -20,7 +20,7 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Permute
 # ML-DSA on AArch64, `sign_message` and `verify_message_cached`: where everything is
 
 Untrusted: everything here is checked by Lean. The function's buffers, the
-48 bytes of stack below the stack pointer on entry (`STK`, which the calls'
+64 bytes of stack below the stack pointer on entry (`STK`, which the calls'
 frames use), and the 1 KiB `X` of `scratch` after the working space of the
 function on `μ` (`Lay`): the Keccak state, the sponge functions' working
 space and `μ` in its first 904 bytes (`W`), then the saved registers and
@@ -67,8 +67,8 @@ namespace Lay
 
 variable (L : Lay)
 
-/-- The 48 bytes of stack the calls' frames use. -/
-abbrev STK : Region := below L.SP 48
+/-- The 64 bytes of stack the calls' frames use. -/
+abbrev STK : Region := below L.SP 64
 /-- The 1 KiB. -/
 abbrev X : Addr := L.scr + BitVec.ofNat 64 L.E
 abbrev XS : Region := ⟨L.X, 1024⟩
@@ -90,7 +90,7 @@ structure Ok : Prop where
   ctxLt : L.ctxLen.toNat < 256
   hE : L.E + 1024 < 2 ^ 31
   hKey : 128 ≤ L.keyLen ∧ L.keyLen < 2 ^ 16
-  nSP : 48 ≤ L.SP.toNat
+  nSP : 64 ≤ L.SP.toNat
   nX : L.X.toNat + 1024 ≤ 2 ^ 64
   inX : ∃ R ∈ L.wr, Within L.XS R
   inKey : L.KEY ∈ L.rd

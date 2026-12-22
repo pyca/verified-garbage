@@ -24,7 +24,7 @@ specification. The PRF outputs stay in their buffers (`PrfBufs`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR)
@@ -37,7 +37,7 @@ open VG.Spec.Sha3 (stateAt bytesAt)
 open VG.Spec.MlKem
 open VG.Proof.MlKem
 
-def beginPCode (sha3 : Bool) (L : KemLay) (sd bt sb ss a b N₀ m oa ob : Nat) (w16 : Bool := false) : Prog isa :=
+def beginPCode (sha3 : Impl.Sha3.AArch64.PairKernel) (L : KemLay) (sd bt sb ss a b N₀ m oa ob : Nat) (w16 : Bool := false) : Prog isa :=
   .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k)
     (.seq (.seq (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 0)
       (.seq (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 1) (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 2)))
@@ -68,7 +68,7 @@ theorem Context.frameP {s t : State} {p a b c st sp B₀ : Addr} (h : Context p 
     Context p a b c t := by
   refine ⟨by simpa only [hw] using h.scratch, by simpa only [hw] using h.outA,
     by simpa only [hw] using h.outB, h.farA, h.farB, h.apart, ?_, by simpa only [hr, hw] using h.readable,
-    h.tableScratch, h.tableA, h.tableB, by rw [hs]; exact h.sp32, by rw [hs]; exact h.stkP,
+    h.tableScratch, h.tableA, h.tableB, by rw [hs]; exact h.sp48, by rw [hs]; exact h.stkP,
     by rw [hs]; exact h.stkA, by rw [hs]; exact h.stkB, by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hh
@@ -111,8 +111,8 @@ theorem beginP_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
           by rw [ku.get .x27 (by decide)]; exact h.outRight, by rw [sy]; exact h.symbol, fun i hi => buA.byte hi,
           fun i hi => buB.byte hi⟩ pu svu) fun t ht' => ?_
       obtain fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := by rw [← ku.sp]; exact ht'.frame
-      have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
-        below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+      have kk : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) :=
+        below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide)
       refine ⟨(ku.trans ht'.keep).mono (by simp [beginRegs3]),
         ((fu.mono (by simp [startWritesP, startWrites, pairWritesP, pairWrites3, stepWrites])).trans
           (fut.mono (fun r hr => List.mem_append_left _ (List.mem_append_left _ hr)))),ht'.saved,ht'.progress,ht'.flag,?_⟩
@@ -155,8 +155,8 @@ theorem pairPCode_ok {w16 : Bool} (L : KemLay) (sd bt : Nat) {s : State}
   refine WP.mono (finish_ok (sha3 := sha3) (initial := initial) hk (Frame.refl _ _) hu.saved hu.progress
     (by rw [sy]; exact h.symbol) hu.flag (hu.keep.get .x24) h24) fun t ht => ?_
   have fut : Frame (stepWrites p outA outB s.sp) u.mem t.mem := ht.frame
-  have kk : Region.Sub ⟨s.sp - 32, 32⟩ (frame s.sp) :=
-    below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide)
+  have kk : Region.Sub ⟨s.sp - 48, 48⟩ (frame s.sp) :=
+    below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide)
   refine ⟨⟨ht.keep.gpr, ht.keep.rd, ht.keep.wr, ht.keep.sp, ht.keep.vcs⟩,
     hu.frame.trans (fut.mono fun r hr => List.mem_append_left _ (List.mem_append_left _ hr)), ht.left,
     ht.reducedLeft, ht.right, ht.reducedRight, ht.status, ?_⟩

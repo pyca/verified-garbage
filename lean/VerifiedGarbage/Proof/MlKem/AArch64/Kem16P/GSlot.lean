@@ -429,7 +429,7 @@ theorem gBlock_lay {s : State} {p a b st K : Addr} {A B : Spec.Sha3.State}
 /-- **The main squeeze computing `G(m ‖ H(ek))` in the second state**, `m` at
 `MB` and `H(ek)` the first 32 bytes of the third state: its halves to the key
 at `K` and to `RB`. -/
-theorem stepG_ok {sha3 : Bool} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.State}
+theorem stepG_ok {sha3 : Impl.Sha3.AArch64.PairKernel} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.State}
     (h19 : s.gpr .x19 = p) (h20 : s.gpr .x20 = a) (h21 : s.gpr .x21 = b) (h28 : s.gpr .x27 = st)
     (h26 : s.gpr .x26 = K) (hb : p + BitVec.ofNat 64 904 = b) (pair : PairAt s.mem p A B) (hl : GLay p a b st K s) :
     WP isa (Impl.MlKem.AArch64.Kem16P.stepG sha3) s fun t =>
@@ -451,8 +451,8 @@ theorem stepG_ok {sha3 : Bool} {s : State} {p a b st K : Addr} {A B : Spec.Sha3.
     (fun i hi => by rw [ku.rd, ku.wr]; exact hl.hin i hi)
     (fun i hi => by rw [ku.wr]; exact hl.hwa i hi) (fun i hi => by rw [ku.wr]; exact hl.hwb i hi)
     hl.dAB hl.dPA hl.dPB hl.dPC hl.dCA hl.dCB (by rw [ku.wr]; exact cPC) (by rw [ku.sp]; omega_using [hl.sp])
-    (by rw [ku.sp]; exact (hl.fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
-    (by rw [ku.sp]; exact (hl.fC.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm))
+    (by rw [ku.sp]; exact (hl.fP.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm)
+    (by rw [ku.sp]; exact (hl.fC.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm))
     fun v ⟨kv, pv, av, bv, fv, v20, v21⟩ => ?_)
   rw [ku.sp] at fv
   have kuv := ku.trans kv

@@ -313,7 +313,7 @@ end
 /-! # Initialize and parse the first three paired matrix blocks -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3 (iterF)
@@ -488,7 +488,7 @@ theorem parse_ok {w16 : Bool} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB
   exact ⟨(kv.trans kt).mono (by decide),
     hs.trans slot,fpBig.trans (by rw [← vsp]; exact ht.frame),ht.saved,ht.progress,ht.flag⟩
 
-def beginCode (sha3 : Bool) (sb ss a b k oa ob : Nat) (w16 : Bool := false) : Prog isa :=
+def beginCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a b k oa ob : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k))
   (.seq (Impl.MlKem.AArch64.Paired.squeeze sha3)
    (Paired.rejectBoth oa ob w16))
@@ -512,7 +512,7 @@ theorem begin_ok {w16 : Bool} {s : State} {p seed outA outB table : Addr} {sb ss
     (ctx : Context p outA outB table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
     WP isa (beginCode sha3 sb ss a b k oa ob w16) s
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s) := by
-  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := b) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp32 ctx.stkP)
+  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := b) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp48 ctx.stkP)
     (R := fun u => WP isa (Paired.rejectBoth oa ob w16) u
       (BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s))
     fun u ⟨ku,fu,svu,u19,_,pu,buA,buB⟩ sy => WP.mono (parse_ok hoa hob

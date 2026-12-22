@@ -53,10 +53,9 @@ def glue : List (Reg × Arg) → List Instr
   | [] => []
   | (d, a) :: as => a.instrs d ++ glue as
 
-/-- The moves of the arguments, then a call, by the address at `sp + off` if `via`. -/
-def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg)) (via : Bool := false) (off : Nat := 0) :
-    Prog isa :=
-  .seq (.block (glue as)) (Impl.Sha3.AArch64.callAs via off name c)
+/-- The moves of the arguments, then a call. -/
+def callAt (name : String) (c : Prog isa) (as : List (Reg × Arg)) : Prog isa :=
+  .seq (.block (glue as)) (.call name c)
 
 /-- The byte `v` to `p` (`p.2 < 4096`), through `x9`. -/
 def setB (p : Ptr) (v : Nat) : List Instr := [.movz .x .x9 (BitVec.ofNat 16 v) 0, .strb .x9 p.1 p.2]

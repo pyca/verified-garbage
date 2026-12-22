@@ -55,14 +55,14 @@ structure Ctx (p : Params) (σ t : State) : Prop where
   hdr : bytesAt t.mem (at' (σ.gpr .x7) Layout.oHdr) 2 = [0, BitVec.ofNat 8 (σ.gpr .x4).toNat]
   keys : ∀ c < 4, bytesAt t.mem (at' (σ.gpr .x7) (Layout.oKeys + 32 * c)) p.n =
     bytesAt σ.mem (σ.gpr .x0 + BitVec.ofNat 64 (p.n * c)) p.n
-  frame : Frame [SCR σ, SIG p σ, below σ.sp 48] σ.mem t.mem
+  frame : Frame [SCR σ, SIG p σ, below σ.sp 64] σ.mem t.mem
 
 /-- A region the body may write without breaking `Ctx`. -/
 def Free (p : Params) (σ : State) (r : Region) : Prop :=
-  (Region.Sub r (SCR σ) ∧ r.Disjoint (PROT σ)) ∨ Region.Sub r (SIG p σ) ∨ Region.Sub r (below σ.sp 48)
+  (Region.Sub r (SCR σ) ∧ r.Disjoint (PROT σ)) ∨ Region.Sub r (SIG p σ) ∨ Region.Sub r (below σ.sp 64)
 
 theorem frame_free {p : Params} {σ : State} {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
-    (h : ∀ r ∈ rs, Free p σ r) : Frame [SCR σ, SIG p σ, below σ.sp 48] m m' :=
+    (h : ∀ r ∈ rs, Free p σ r) : Frame [SCR σ, SIG p σ, below σ.sp 64] m m' :=
   hf.sub fun r hr => by
     rcases h r hr with ⟨h1, -⟩ | h1 | h1
     · exact ⟨_, List.mem_cons_self .., h1⟩

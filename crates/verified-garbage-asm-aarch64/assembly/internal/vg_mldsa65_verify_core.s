@@ -5,13 +5,11 @@
 // gives.
 
 vg_mldsa65_verify_core:
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x30, [sp, #0]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x4, x0, #0
 	movz x5, #0, lsl #0
 	bl {vg_mldsa65_verify_with_cache}
-	ldr x30, [sp, #0]
-	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

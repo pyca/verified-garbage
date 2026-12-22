@@ -37,7 +37,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- `signContract`'s precondition, a fact at a time. -/
 structure SG (p : Params) (s : State) : Prop where
-  sp : 48 ≤ s.sp.toNat
+  sp : 64 ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .x0, p.skLen⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, (s.gpr .x4).toNat⟩,
     ⟨s.gpr .x5, p.n⟩]
   wr : s.wr = [⟨s.gpr .x6, p.sigLen⟩, ⟨s.gpr .x7, scratchLen⟩]
@@ -50,12 +50,12 @@ structure SG (p : Params) (s : State) : Prop where
   rnd_sig : Region.Disjoint ⟨s.gpr .x5, p.n⟩ ⟨s.gpr .x6, p.sigLen⟩
   rnd_scr : Region.Disjoint ⟨s.gpr .x5, p.n⟩ ⟨s.gpr .x7, scratchLen⟩
   sig_scr : Region.Disjoint ⟨s.gpr .x6, p.sigLen⟩ ⟨s.gpr .x7, scratchLen⟩
-  stk_sk : (below s.sp 48).Disjoint ⟨s.gpr .x0, p.skLen⟩
-  stk_msg : (below s.sp 48).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
-  stk_ctx : (below s.sp 48).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
-  stk_rnd : (below s.sp 48).Disjoint ⟨s.gpr .x5, p.n⟩
-  stk_sig : (below s.sp 48).Disjoint ⟨s.gpr .x6, p.sigLen⟩
-  stk_scr : (below s.sp 48).Disjoint ⟨s.gpr .x7, scratchLen⟩
+  stk_sk : (below s.sp 64).Disjoint ⟨s.gpr .x0, p.skLen⟩
+  stk_msg : (below s.sp 64).Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩
+  stk_ctx : (below s.sp 64).Disjoint ⟨s.gpr .x3, (s.gpr .x4).toNat⟩
+  stk_rnd : (below s.sp 64).Disjoint ⟨s.gpr .x5, p.n⟩
+  stk_sig : (below s.sp 64).Disjoint ⟨s.gpr .x6, p.sigLen⟩
+  stk_scr : (below s.sp 64).Disjoint ⟨s.gpr .x7, scratchLen⟩
   f_sk : (s.gpr .x0).toNat + p.skLen ≤ 2 ^ 64
   f_msg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64
   f_ctx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64

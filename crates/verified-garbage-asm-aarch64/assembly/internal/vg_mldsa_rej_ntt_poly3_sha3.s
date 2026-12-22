@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa_rej_ntt_poly3_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x2, #7968]
 	str x20, [x2, #7976]
 	str x21, [x2, #7984]
@@ -448,5 +450,6 @@ vg_mldsa_rej_ntt_poly3_sha3:
 	ldr x26, [x19, #8024]
 	ldr x27, [x19, #8032]
 	ldr x19, [x19, #7968]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

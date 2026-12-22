@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem1024_enc_rest_9:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x30, [x27, #30440]
 	str x24, [x27, #30448]
 	str x19, [x27, #30456]
@@ -488,5 +490,6 @@ vg_mlkem1024_enc_rest_9:
 	ldr x30, [x27, #30440]
 	ldr x24, [x27, #30448]
 	ldr x19, [x27, #30456]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

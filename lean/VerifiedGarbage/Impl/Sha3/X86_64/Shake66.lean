@@ -26,7 +26,7 @@ namespace VG.Impl.Sha3.X86_64.Shake66
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (vb rcTable permute4)
-open VG.Impl.Sha3.X86_64.Shake34 (nS sOff args zero)
+open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff args zero)
 
 /-- The padded seed `k` to its state, which is zero: lanes 0 to 7, then lane
 8, of the seed's last two bytes and SHAKE's suffix, and lane 16, of the
@@ -45,8 +45,7 @@ def absorb (w : Bool) : List Instr :=
 /-- The first 136 bytes of each state to the block of its output at `r8`
 (that of state `k` at `r8 + 680 k`). -/
 def extract (w : Bool) : List Instr :=
-  (List.range (nS w)).flatMap fun k => (List.range 17).flatMap fun i =>
-    [.mov .rax (.mem (at_ .rdi (sOff k i))), .store (at_ .r8 (680 * k + 8 * i)) .rax]
+  (List.range (nG w)).flatMap fun g => X4.unzip4 .rdi .r8 (800 * g) (2720 * g) 680 4
 
 /-- Permute the states, and write a block of each output. -/
 def block (w : Bool) (fast : Bool := false) : Prog isa :=

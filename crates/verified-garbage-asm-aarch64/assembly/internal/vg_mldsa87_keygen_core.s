@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa87_keygen_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	ldr x9, [x0, #0]
 	str x9, [x3, #904]
 	ldr x9, [x0, #8]
@@ -48,7 +50,7 @@ vg_mldsa87_keygen_core:
 	add x5, x26, #200
 	add x3, x26, #904
 	movz x4, #32, lsl #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
@@ -56,14 +58,14 @@ vg_mldsa87_keygen_core:
 	add x5, x26, #200
 	add x3, x26, #896
 	movz x4, #2, lsl #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
 	movz x1, #136, lsl #0
 	add x4, x26, #200
 	movz x3, #31, lsl #0
-	ldr x16, [sp, #24]
+	ldr x16, [sp, #40]
 	blr x16
 	movz x2, #0, lsl #0
 	add x0, x26, #0
@@ -71,7 +73,7 @@ vg_mldsa87_keygen_core:
 	add x5, x26, #200
 	add x3, x26, #1024
 	movz x4, #128, lsl #0
-	ldr x16, [sp, #32]
+	ldr x16, [sp, #48]
 	blr x16
 	ldr x9, [x26, #1024]
 	str x9, [x26, #1152]
@@ -137,7 +139,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 20f
@@ -157,7 +159,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 21f
@@ -177,7 +179,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 22f
@@ -197,7 +199,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 23f
@@ -217,7 +219,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 24f
@@ -237,7 +239,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 25f
@@ -257,7 +259,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 26f
@@ -277,7 +279,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 27f
@@ -297,7 +299,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 28f
@@ -317,7 +319,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 29f
@@ -337,7 +339,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 210f
@@ -357,7 +359,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 211f
@@ -377,7 +379,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 212f
@@ -397,7 +399,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 213f
@@ -417,7 +419,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 214f
@@ -437,7 +439,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 215f
@@ -457,7 +459,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 216f
@@ -477,7 +479,7 @@ vg_mldsa87_keygen_core:
 	movz w2, #12288, lsl #0
 	movk w2, #1, lsl #16
 	add x2, x26, x2
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 217f
@@ -494,7 +496,7 @@ vg_mldsa87_keygen_core:
 	movz x1, #59392, lsl #0
 	add x1, x26, x1
 	add x2, x26, #2048
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #56]
 	blr x16
 	and w24, w24, w0
 	movz x1, #59392, lsl #0
@@ -509,7 +511,7 @@ vg_mldsa87_keygen_core:
 	movz x1, #60416, lsl #0
 	add x1, x26, x1
 	add x2, x26, #2048
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #56]
 	blr x16
 	and w24, w24, w0
 	movz x1, #60416, lsl #0
@@ -633,7 +635,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #2, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -654,7 +656,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #4, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -683,7 +685,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #2, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -704,7 +706,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #4, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -733,7 +735,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #2, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -755,7 +757,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #4, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -785,7 +787,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #2, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -807,7 +809,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #4, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -837,7 +839,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #2, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -859,7 +861,7 @@ vg_mldsa87_keygen_core:
 	add x2, x26, x2
 	add x3, x26, #2736
 	movz x4, #4, lsl #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	movz w0, #12288, lsl #0
 	movk w0, #1, lsl #16
@@ -1090,14 +1092,14 @@ vg_mldsa87_keygen_core:
 	add x5, x26, #200
 	add x3, x25, #0
 	movz x4, #2592, lsl #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #32]
 	blr x16
 	add x2, x0, #0
 	add x0, x26, #0
 	movz x1, #136, lsl #0
 	add x4, x26, #200
 	movz x3, #31, lsl #0
-	ldr x16, [sp, #24]
+	ldr x16, [sp, #40]
 	blr x16
 	movz x2, #0, lsl #0
 	add x0, x26, #0
@@ -1105,7 +1107,7 @@ vg_mldsa87_keygen_core:
 	add x5, x26, #200
 	add x3, x27, #64
 	movz x4, #64, lsl #0
-	ldr x16, [sp, #32]
+	ldr x16, [sp, #48]
 	blr x16
 	add x0, x24, #0
 	ldr x30, [x26, #872]
@@ -1113,5 +1115,6 @@ vg_mldsa87_keygen_core:
 	ldr x25, [x26, #848]
 	ldr x27, [x26, #864]
 	ldr x26, [x26, #856]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Same
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Inst
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Lit
@@ -167,10 +168,6 @@ theorem kernelVia (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ par
   have h := signViaFn v Q hp n
   ⟨h.ok, h.ct, h.sp, h.depth, by decide⟩
 
-theorem kabs_spSafe : Impl.Sha3.X86_64.Stream.absorb.all (fun i => !isa.writesSp i) = true := by lit_decide
-theorem kpad_spSafe : Impl.Sha3.X86_64.Stream.pad.all (fun i => !isa.writesSp i) = true := by lit_decide
-theorem ksqz_spSafe : Impl.Sha3.X86_64.Stream.squeeze.all (fun i => !isa.writesSp i) = true := by lit_decide
-
 theorem arg_wsp (d : Reg) (hd : d ∈ argRegs6) (a : Arg) : (a.mov d).all (fun i => !isa.writesSp i) = true := by
   simp only [argRegs6, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> cases a <;> rfl
@@ -182,12 +179,12 @@ theorem setArgs_wsp (as : List Arg) : (setArgs as).all (fun i => !isa.writesSp i
   obtain ⟨⟨d, a⟩, hm, hi⟩ := hi
   exact List.all_eq_true.mp (arg_wsp d (List.of_mem_zip hm).1 a) i hi
 
-theorem signMessage_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
-    (flag : Nat) : (Impl.MlDsa.X86_64.Message.signMessage n c p flag).all (fun i => !isa.writesSp i) = true := by
+theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
+    (flag : Nat) : (Impl.MlDsa.X86_64.Message.signMessage S n c p flag).all (fun i => !isa.writesSp i) = true := by
   generalize hq : (fun i => !isa.writesSp i) = q at hc ⊢
-  have ha : Impl.Sha3.X86_64.Stream.absorb.all q = true := hq ▸ kabs_spSafe
-  have hp' : Impl.Sha3.X86_64.Stream.pad.all q = true := hq ▸ kpad_spSafe
-  have hs : Impl.Sha3.X86_64.Stream.squeeze.all q = true := hq ▸ ksqz_spSafe
+  have ha : S.absorb.all q = true := hq ▸ hK.spSafe.1
+  have hp' : S.pad.all q = true := hq ▸ hK.spSafe.2.1
+  have hs : S.squeeze.all q = true := hq ▸ hK.spSafe.2.2
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,

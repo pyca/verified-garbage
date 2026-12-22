@@ -19,7 +19,7 @@ permutation reads its own). Each may change the parts of `scratch` that its
 changes list, and its output buffer, and keeps the rest, `Env` with it, as
 it was. Their calls (`bl`) store nothing on the stack, and each keeps its
 return address in its frame in `scratch` (`Layout.oFrame`), but the two-way
-permutation that `thash4` calls may use the 32 bytes below the stack pointer
+permutation that `thash4` calls may use the 48 bytes below the stack pointer
 (`t4Stack`), which every function may then change.
 
 What a function keeps across its calls is outside their changes: its saved

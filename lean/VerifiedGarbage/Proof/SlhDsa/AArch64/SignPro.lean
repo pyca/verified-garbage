@@ -138,15 +138,15 @@ theorem pro_ok {p : Params} (hz : Sz p) {σ s : State} (hK : SG p σ) (h4 : (σ.
     · exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega)⟩
     · exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega) (by omega)⟩
   have hsc' : ∀ {o l : Nat}, o + l ≤ scratchLen → ∀ r ∈ [(⟨S + BitVec.ofNat 64 o, l⟩ : Region)],
-      ∃ r' ∈ [SCR σ, SIG p σ, below σ.sp 48], Region.Sub r r' := fun {o l} h r hr => by
+      ∃ r' ∈ [SCR σ, SIG p σ, below σ.sp 64], Region.Sub r r' := fun {o l} h r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_self .., by show Region.Sub _ ⟨σ.gpr .x7, scratchLen⟩; rw [hS]; exact hsub h⟩
-  have hall : Frame [SCR σ, SIG p σ, below σ.sp 48] σ.mem t.mem := by
-    have h1 : Frame [SCR σ, SIG p σ, below σ.sp 48] s.mem s₁.mem :=
+  have hall : Frame [SCR σ, SIG p σ, below σ.sp 64] σ.mem t.mem := by
+    have h1 : Frame [SCR σ, SIG p σ, below σ.sp 64] s.mem s₁.mem :=
       f₁.sub (hsc' (by simp only [topSaved, List.length]; omega))
-    have h2 : Frame [SCR σ, SIG p σ, below σ.sp 48] s₁.mem s₁₁.mem := by
+    have h2 : Frame [SCR σ, SIG p σ, below σ.sp 64] s₁.mem s₁₁.mem := by
       rw [← hm₉]; exact F₁₁.sub (hsc' (by omega))
-    have h3 : Frame [SCR σ, SIG p σ, below σ.sp 48] s₁₁.mem t.mem := ht.frame.sub (hsc' (by omega))
+    have h3 : Frame [SCR σ, SIG p σ, below σ.sp 64] s₁₁.mem t.mem := ht.frame.sub (hsc' (by omega))
     rw [← hs.mem]; exact h1.trans (h2.trans h3)
   refine ⟨⟨by rw [ht.keep.rd, k₁₁.rd, hs.rd], by rw [ht.keep.wr, k₁₁.wr, hs.wr], by rw [ht.keep.sp, k₁₁.sp, hs.sp],
     by rw [ht.keep.get .x19, m₁₁.gpr, m₁₀.gpr, h19, hS], fun r hr => ?_, fun r hr => ?_, fun i hi => ?_, ?_,

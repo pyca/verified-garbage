@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128s_sign_entry() {
     core::arch::naked_asm!(
-        r".inst 0xd10043ff,0xf94003ff,0xf90003fe
+        r".inst 0xa9bf7bfd,0x910003fd
 bl {vg_slhdsa_shake_128s_sign_body}
-.inst 0xf94003fe,0x910043ff,0xd65f03c0
+.inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_shake_128s_sign_body = sym crate::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_body::vg_slhdsa_shake_128s_sign_body,
     )

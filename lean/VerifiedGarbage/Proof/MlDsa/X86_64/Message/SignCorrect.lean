@@ -2,7 +2,7 @@ module
 
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
-import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Offset
@@ -221,10 +221,10 @@ private theorem bytes_lost {F : Region} {m m' : Mem} (f : Frame [F] m m') {p : A
   simp only [bytesAt]
   exact List.map_congr_left fun i hi => lost_byte f hd (List.mem_range.mp hi)
 
-theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c)
+theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {prep : Bool} {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c)
     (hp : p ∈ params) {s : State} (h : SPre p prep s) :
-    WP isa (signMessage n c p (flagOf prep)) s fun s' => abiPreserved s s' ∧ SPost p s s' := by
-  have hK := keyLen_ge hp prep
+    WP isa (signMessage S n c p (flagOf prep)) s fun s' => abiPreserved s s' ∧ SPost p s s' := by
+  have hkl := keyLen_ge hp prep
   unfold signMessage top
   refine WP.seq (WP.mono (cmp_ok s) fun s1 ⟨hg1, hm1, hrd1, hwr1, hx1, hc1⟩ => ?_)
   by_cases h8 : (s.gpr .r8).toNat < 256
@@ -241,8 +241,8 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
       (signRegs_vals hg2 h10 h11 hax) (hg2 _ (by decide)))
       fun t ⟨hc, htw, htsp⟩ => ?_)
     have wtr : Within ⟨(slay p prep s).key + BitVec.ofNat 64 64, 64⟩ (slay p prep s).KEY :=
-      within_off _ (show 64 + 64 ≤ keyLen p prep by omega_using [hK])
-    refine WP.seq (WP.mono (muHash_ok hL rfl hc (tr := .slotOff fKey 64) (by decide)
+      within_off _ (show 64 + 64 ≤ keyLen p prep by omega_using [hkl])
+    refine WP.seq (WP.mono (muHash_ok hK hL rfl hc (tr := .slotOff fKey 64) (by decide)
       (fun t' hc' => by rw [hc'.slotOff, fKey, hc'.pKey]) ⟨_, List.mem_append_left _ hL.inKey, wtr⟩
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)))
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)))
@@ -285,8 +285,8 @@ theorem signMessage_wp {p : Params} {prep : Bool} {N : List String} {n : String}
       rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]
       simp only [signInternal, messageRep, skTr]
       have ek : bytesAt t₁.mem (s.gpr .rdi) p.skLen = bytesAt s.mem (s.gpr .rdi) p.skLen := by
-        rw [hc₁.bytesAt_eq (p := s.gpr .rdi) (n := p.skLen) (hL.xKey.sub_right (Region.sub_prefix hK.2.2))
-          (hL.kKey.sub_right (Region.sub_prefix hK.2.2)) (by have := h.nSk; omega_using [hK]), hm₀]
+        rw [hc₁.bytesAt_eq (p := s.gpr .rdi) (n := p.skLen) (hL.xKey.sub_right (Region.sub_prefix hkl.2.2))
+          (hL.kKey.sub_right (Region.sub_prefix hkl.2.2)) (by have := h.nSk; omega_using [hkl]), hm₀]
       have er : bytesAt t₁.mem (s.gpr .r9) 32 = bytesAt s.mem (s.gpr .r9) 32 := by
         rw [hc₁.bytesAt_eq (p := s.gpr .r9) (n := 32) (h.rndScr.symm.sub_left (slay_X p prep s).sub) h.kRnd (by decide), hm₀]
       have etr : bytesAt t.mem ((slay p prep s).key + BitVec.ofNat 64 64) 64 =

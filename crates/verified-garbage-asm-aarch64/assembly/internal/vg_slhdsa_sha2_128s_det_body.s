@@ -5,11 +5,12 @@
 // gives.
 
 vg_slhdsa_sha2_128s_det_body:
-	str x30, [sp, #-16]!
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x7, x6, #0
 	add x6, x5, #0
 	add x5, x0, #32
 	bl {vg_slhdsa_sha2_128s_sign_body}
-	ldr x30, [sp], #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

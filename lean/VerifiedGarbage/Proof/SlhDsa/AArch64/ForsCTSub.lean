@@ -88,11 +88,11 @@ abbrev RC (S : Addr) (U2 : Nat) (sp : BitVec 64) (w : State) : Prop :=
 
 theorem sbc_call {t4name ln : String} {t4 : Prog isa}
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA U2 V4 idx : Nat} {pk a16 : List Byte} {sp : BitVec 64} {u v : State}
     (hu : HPre p S SG AU L dA U2 V4 idx pk a16 sp u) (hv : SBC p S AU pk a16 u v) :
     WP isa (.call ln (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4)) v (RC S U2 sp) :=
-  Proof.Sha3.AArch64.callVD hL.1 hv.pre hv.c₁ hv.c₂ (D := 32) (by omega) (by decide) (fun s' _ h₂ h₃ _ h₅ _ _ =>
+  Proof.Sha3.AArch64.callVD hL.1 hv.pre hv.c₁ hv.c₂ (D := 48) (by omega) (by decide) (fun s' _ h₂ h₃ _ h₅ _ _ =>
     ⟨by rw [h₅ .x19 (by decide) (by decide), hv.sb.keep.gpr .x19 (by decide), hu.x19],
       by rw [h₅ .x25 (by decide) (by decide), hv.sb.keep.gpr .x25 (by decide), hu.x25],
       by rw [h₃, hv.sb.keep.sp, hu.sp], by rw [h₂, hv.sb.keep.wr]; exact hu.scr⟩)
@@ -100,7 +100,7 @@ theorem sbc_call {t4name ln : String} {t4 : Prog isa}
 /-- The heights of a subtree, in two runs of the same subtree. -/
 theorem subH_ct (hz : Sz p) (hA : As p) {t4name ln : String} {t4 : Prog isa}
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA U2 V4 idx₁ idx₂ : Nat} {pk₁ a₁ pk₂ a₂ : List Byte} {sp : BitVec 64} :
     RelCT isa (fun a b => HPre p S SG AU L dA U2 V4 idx₁ pk₁ a₁ sp a ∧ HPre p S SG AU L dA U2 V4 idx₂ pk₂ a₂ sp b)
       (Impl.SlhDsa.AArch64.Fors.subtreeHeights ⟨p.n, p.len⟩ p.a t4name ln t4) fun _ _ => True := by
@@ -130,7 +130,7 @@ theorem subH_ct (hz : Sz p) (hA : As p) {t4name ln : String} {t4 : Prog isa}
 /-- The heights of a subtree keep the stack pointer. -/
 theorem subH_sp (hz : Sz p) (hA : As p) {t4name ln : String} {t4 : Prog isa}
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name t4).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA U2 V4 idx : Nat} {pk a16 : List Byte} {sp : BitVec 64} {u : State}
     (hu : HPre p S SG AU L dA U2 V4 idx pk a16 sp u) :
     WP isa (Impl.SlhDsa.AArch64.Fors.subtreeHeights ⟨p.n, p.len⟩ p.a t4name ln t4) u fun w => w.sp = sp := by
@@ -211,7 +211,7 @@ theorem RelCT.pointwise {P Q : State → State → Prop} {c : Prog isa}
 /-- A subtree, in two runs of the same subtree of the same tree. -/
 theorem sub_ct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA U2 V4 idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {sp : BitVec 64} :
     RelCT isa (fun a b => SPre p S SG AU L dA U2 V4 idx₁ pk₁ a₁ sk₁ sp a ∧
         SPre p S SG AU L dA U2 V4 idx₂ pk₂ a₂ sk₂ sp b)

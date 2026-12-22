@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.ResidentMask
+public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.X3Call
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
 
@@ -23,6 +24,7 @@ permutation's working space (at 600) and the caller's registers (at 736).
 namespace VG.Impl.MlDsa.AArch64.Optimized.MaskThree
 open VG VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov)
+open VG.Impl.Sha3.AArch64 (link)
 
 def saved : List Reg := [.x19,.x20,.x21,.x22,.x23]
 
@@ -60,7 +62,7 @@ def serialize : List Instr :=
   squeezePair ++ copyThird ++
   ([.addImm .x .x21 .x21 136, .addImm .x .x22 .x22 136, .subImm .x .x23 .x23 1] : List Instr)
 
-def step (sha3 : Bool) : Prog isa :=
+def step (sha3 : Sha3.AArch64.PairKernel) : Prog isa :=
   .seq (.block absorbThird) (.seq (Impl.Sha3.AArch64.Hybrid.X3.call sha3 .x19 400 600) (.block serialize))
 
 def epi : List Instr :=
@@ -69,7 +71,10 @@ def epi : List Instr :=
 /-- The function's name. -/
 def name (sha3 : Bool) : String := if sha3 then "vg_mldsa_mask3_sha3" else "vg_mldsa_mask3"
 
-def code (sha3 : Bool) : Prog isa := .seq (.block start) (.seq (.loop (step sha3) (.nonzero .x .x23)) (.block epi))
+/-- The function's code, but for its frame record. -/
+def main (sha3 : Sha3.AArch64.PairKernel) : Prog isa := .seq (.block start) (.seq (.loop (step sha3) (.nonzero .x .x23)) (.block epi))
+
+def code (sha3 : Bool) (fr : Impl.Frame.AArch64.Frames) : Prog isa := link fr (main (.of sha3 fr))
 
 /-! ## The message of the third state, from a seed -/
 

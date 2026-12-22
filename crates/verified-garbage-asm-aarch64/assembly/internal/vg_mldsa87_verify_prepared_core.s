@@ -5,13 +5,11 @@
 // gives.
 
 vg_mldsa87_verify_prepared_core:
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x30, [sp, #0]
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	add x4, x0, #2592
 	movz x5, #8192, lsl #0
 	bl {vg_mldsa87_verify_with_cache}
-	ldr x30, [sp, #0]
-	add sp, sp, #16
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

@@ -34,6 +34,9 @@ open VG.Impl.Sha3.X86_64.X4 (vb rcTable permute4)
 /-- The number of seeds. -/
 def nS (w : Bool) : Nat := bif w then 8 else 4
 
+/-- The number of groups of four seeds. -/
+def nG (w : Bool) : Nat := bif w then 2 else 1
+
 /-- The offset of lane `i` of state `k` in `scratch`. -/
 def sOff (k i : Nat) : Nat := 800 * (k / 4) + 32 * i + 8 * (k % 4)
 
@@ -64,8 +67,7 @@ def absorb (w : Bool) : List Instr :=
 /-- The first 168 bytes of each state to the block of its output at `r8`
 (that of state `k` at `r8 + 840 k`). -/
 def extract (w : Bool) : List Instr :=
-  (List.range (nS w)).flatMap fun k => (List.range 21).flatMap fun i =>
-    [.mov .rax (.mem (at_ .rdi (sOff k i))), .store (at_ .r8 (840 * k + 8 * i)) .rax]
+  (List.range (nG w)).flatMap fun g => X4.unzip4 .rdi .r8 (800 * g) (3360 * g) 840 5
 
 /-- Permute the states, and write a block of each output. -/
 def block (w : Bool) : Prog isa :=

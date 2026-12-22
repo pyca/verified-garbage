@@ -173,7 +173,7 @@ theorem bytesAt_add'' (m : Mem) (a : Addr) (x y : Nat) :
 /-- One layer. -/
 theorem layer_ok {p : Params} (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     {σ t : State} (hK : SG p σ) {pre M₀ : List Byte} {T₀ I₀ j : Nat} (hT : T₀ < 2 ^ 64) (hI : I₀ < 2 ^ p.hp)
     (hj : j < p.d) (hL : LI p σ pre M₀ T₀ I₀ j t) :
     WP isa (Impl.SlhDsa.AArch64.Shake.layerBody p f) t fun w =>
@@ -272,7 +272,7 @@ theorem sub_ne_zero {a b : Nat} (ha : a < b) (hb : b < 2 ^ 64) : BitVec.ofNat 64
 /-- The layers. -/
 theorem loop_ok {p : Params} (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hd1 : 1 ≤ p.d)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3) (hd1 : 1 ≤ p.d)
     {σ t : State} (hK : SG p σ) {pre M₀ : List Byte} {T₀ I₀ : Nat} (hT : T₀ < 2 ^ 64) (hI : I₀ < 2 ^ p.hp)
     (hL : LI p σ pre M₀ T₀ I₀ 0 t) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Shake.layerBody p f) (.nonzero .x .x9)) t (LI p σ pre M₀ T₀ I₀ p.d) := by

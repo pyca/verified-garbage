@@ -165,7 +165,7 @@ theorem bytesAt_chunk {m m' : Mem} {a b : Addr} {X i l : Nat} (h : bytesAt m a X
 /-- `topHeights` for `s < a`: `levels` over the subtree roots. -/
 theorem top_lt {name ln : String} {t4 : Prog isa}
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name t4) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name t4).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name t4).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte}
     {t₀ t : State} (C : SC p S SG AU L dA tt idx t₀) (h23 : t₀.gpr .x23 = BitVec.ofNat 64 tt)
     (htk : (tt + 1) * p.n ≤ 1120) (hc : s p.a < p.a)
@@ -207,7 +207,7 @@ theorem top_lt {name ln : String} {t4 : Prog isa}
     (by rw [hI.sp]; exact C.sp_le) (by rw [hI.sp]; exact C.stk) (by rw [hI.sp]; exact C.stkG)) fun v hc => ?_))
   have hv := hc.tb
   have hvsp : v.sp = t₀.sp := hv.keep.sp.trans hI.sp
-  refine Proof.Sha3.AArch64.callVD hL.1 hc.pre hc.c₁ hc.c₂ (D := 32) (by omega) (by decide)
+  refine Proof.Sha3.AArch64.callVD hL.1 hc.pre hc.c₁ hc.c₂ (D := 48) (by omega) (by decide)
     (fun s' h₁ h₂ h₃ _ h₅ h₇ hpost => ?_)
   have h2h : (BitVec.ofNat 64 (2 ^ (p.a - s p.a))).toNat = 2 ^ (p.a - s p.a) := by rw [BitVec.toNat_ofNat]; omega
   have hx24 : t.gpr .x24 = AU := by rw [g _ (by decide) (by decide) (by decide) (by decide), C.x24]
@@ -351,7 +351,7 @@ theorem top_lt {name ln : String} {t4 : Prog isa}
 /-- `topHeights`, from the end of the subtrees' loop. -/
 theorem top_ok {name ln : String} {t4 : Prog isa}
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name t4) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name t4).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ name t4).aarch64Depth ≤ 3)
     {S SG AU : Addr} {L dA tt idx : Nat} {pk a16 sk : List Byte}
     {t₀ t : State} (C : SC p S SG AU L dA tt idx t₀) (h23 : t₀.gpr .x23 = BitVec.ofNat 64 tt)
     (htk : (tt + 1) * p.n ≤ 1120)

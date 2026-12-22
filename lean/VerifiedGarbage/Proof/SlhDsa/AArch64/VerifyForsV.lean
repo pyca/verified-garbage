@@ -142,8 +142,8 @@ theorem forsPk_ct (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.family
 
 /-! ## Frames, depth, and the cleanup's side conditions -/
 
-theorem forsPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 2) :
-    (Impl.SlhDsa.AArch64.Verify.forsPk p f).aarch64Depth ≤ 2 := by
+theorem forsPk_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (h : f.t4.aarch64Depth ≤ 3) :
+    (Impl.SlhDsa.AArch64.Verify.forsPk p f).aarch64Depth ≤ 3 := by
   simp only [Impl.SlhDsa.AArch64.Verify.forsPk, Impl.SlhDsa.AArch64.Verify.forsGroup,
     Impl.SlhDsa.AArch64.Verify.forsLeaves, Impl.SlhDsa.AArch64.Verify.forsUp,
     Impl.SlhDsa.AArch64.Verify.forsUpLane, Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall,
@@ -190,7 +190,7 @@ theorem forsPkSat_pre (hz : Sz p) (hp : X86_64.ForsCT.P6 p) : (forsPkContract p)
   have eG : pSig.toNat = 0x200000 := rfl
   refine ⟨⟨rfl, rfl, by show pS.toNat + scratchLen ≤ 2 ^ 64; rw [eS]; decide,
     by show pS.toNat + 0 ≤ 2 ^ 64; rw [eS]; decide, fun x h _ => by simp [Region.Contains] at h,
-    fun r hr => ?_, fun r hr => ?_, by show 32 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
+    fun r hr => ?_, fun r hr => ?_, by show 48 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
     fun x _ h => by simp [Region.Contains] at h, fun r hr => ?_⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hn32 pS⟩, by show (0 : BitVec 64).toNat < 2 ^ 32; decide⟩
   · simp only [List.mem_singleton] at hr; subst hr
@@ -199,15 +199,15 @@ theorem forsPkSat_pre (hz : Sz p) (hp : X86_64.ForsCT.P6 p) : (forsPkContract p)
     exact (Offset.disjoint_of_le (r₁ := ⟨pS, scratchLen⟩) (r₂ := ⟨pSig, p.forsSigLen⟩)
       (by show pS.toNat + scratchLen ≤ pSig.toNat; rw [eS, eG]; decide)
       (by show pSig.toNat + p.forsSigLen ≤ 2 ^ 64; rw [eG]; omega)).symm
-  · have e : (below (forsPkSat p).sp t4Stack).base.toNat = 0x400000 - 32 := by
-      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 32).toNat = _; decide
+  · have e : (below (forsPkSat p).sp t4Stack).base.toNat = 0x400000 - 48 := by
+      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 48).toNat = _; decide
     exact (Offset.disjoint_of_le (r₁ := ⟨pS, scratchLen⟩) (by show pS.toNat + 65536 ≤ _; rw [eS, e]; decide)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm
   · simp only [List.mem_singleton] at hr; subst hr
-    have e : (below (forsPkSat p).sp t4Stack).base.toNat = 0x400000 - 32 := by
-      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 32).toNat = _; decide
+    have e : (below (forsPkSat p).sp t4Stack).base.toNat = 0x400000 - 48 := by
+      show ((0x400000 : BitVec 64) - BitVec.ofNat 64 48).toNat = _; decide
     exact (Offset.disjoint_of_le (r₁ := ⟨pSig, p.forsSigLen⟩) (by show pSig.toNat + p.forsSigLen ≤ _; rw [eG, e]; omega)
-      (by show _ + 32 ≤ _; rw [e]; decide)).symm
+      (by show _ + 48 ≤ _; rw [e]; decide)).symm
 
 /-! ## `Verified`, and calls of `forsPk` -/
 
@@ -229,7 +229,7 @@ theorem forsPkcall_ok (hz : Sz p) (hp : X86_64.ForsCT.P6 p) (T : Thash4Impl p.fa
       (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
       (forsPkContract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
     WP isa (.call fn (Impl.SlhDsa.AArch64.Verify.forsPk p f)) s Q :=
-  Proof.Sha3.AArch64.callVD (forsPk_correct hz hp T ht) hpre hc hw (D := 32)
+  Proof.Sha3.AArch64.callVD (forsPk_correct hz hp T ht) hpre hc hw (D := 48)
     (Nat.mul_le_mul_left 16 (forsPk_depth p f (by rw [ht]; exact T.depth))) (by decide) hQ
 
 end VG.Proof.SlhDsa.AArch64.ForsPk

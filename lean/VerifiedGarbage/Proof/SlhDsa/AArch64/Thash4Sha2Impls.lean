@@ -107,6 +107,7 @@ def sha2_16 : Thash4Impl .sha2 16 where
       exact ⟨t, s', he, h1, h2⟩, ct_sha2, ⟨_, sat_pre⟩⟩
   side := by lit_decide
   depth := by lit_decide
+  plain := by lit_decide
   t1 := Impl.SlhDsa.AArch64.Sha2Pair.narrow (Impl.SlhDsa.AArch64.Thash4Sha2.thash1 "vg_sha256_compress_sha2" Impl.Sha256.AArch64.Sha2.compress)
   t1_eq h := nomatch h
   pair_verified := ⟨fun _ hs => by
@@ -117,6 +118,7 @@ def sha2_16 : Thash4Impl .sha2 16 where
       exact ⟨t, s', he, h1, h2.1⟩, ct_sha2_1, ⟨_, sat_pre⟩⟩
   t1_side := by lit_decide
   t1_depth := by lit_decide
+  t1_plain := by lit_decide
 
 /-- SHA2's `thash4` over the compression function in general registers. -/
 def scalar16 : Thash4Impl .sha2 16 where
@@ -129,6 +131,7 @@ def scalar16 : Thash4Impl .sha2 16 where
       exact ⟨t, s', he, h1, h2⟩, ct_scalar, ⟨_, sat_pre⟩⟩
   side := by lit_decide
   depth := by lit_decide
+  plain := by lit_decide
   t1 := Impl.SlhDsa.AArch64.Thash4Sha2.narrow "vg_sha256_compress" Impl.Sha256.AArch64.compress
   t1_eq h := nomatch h
   pair_verified := ⟨fun _ hs => by
@@ -139,5 +142,6 @@ def scalar16 : Thash4Impl .sha2 16 where
       exact ⟨t, s', he, h1, h2.1⟩, ct_scalar1, ⟨_, sat_pre⟩⟩
   t1_side := by lit_decide
   t1_depth := by lit_decide
+  t1_plain := by lit_decide
 
 end VG.Proof.SlhDsa.AArch64.Thash4Sha2

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix_body_x2_sha3() {
     core::arch::naked_asm!(
-        r".inst 0xd10083ff,0xf94003ff,0xf9000bfe,0x4e083d10,0xf9000ff0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe,0x4e083d10,0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_f1600}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600}")),
         r".inst 0x4e081e08",
@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_matrix_body_x2_sha3() {
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_f1600_x3_sha3}")),
         r".inst 0xf90007f0
 bl {vg_mlkem768_decaps_matrix_core}
-.inst 0xf9400ff0,0x4e081e08,0xf9400bfe,0x910083ff,0xd65f03c0
+.inst 0xf9400ff0,0x4e081e08,0xf9400bfe,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_mlkem768_decaps_matrix_core = sym crate::mlkem768::vg_mlkem768_decaps_matrix_core::vg_mlkem768_decaps_matrix_core,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,

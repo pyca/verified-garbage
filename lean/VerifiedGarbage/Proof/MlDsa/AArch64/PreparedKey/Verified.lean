@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.FrameTiming
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Lay
 import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.AArch64.Framed
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.AArch64.Depth
@@ -103,7 +104,7 @@ def prepSat (bytes count : Nat) : State where
   wr := [⟨0x10000, bytes + 1024 * count⟩, ⟨0x100000, 1024⟩]
 
 theorem public_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (preparePublicKeyContract p AArch64.abi 80).pre s := by
+    ∃ s, (preparePublicKeyContract p AArch64.abi 96).pre s := by
   rcases hp with rfl | rfl | rfl
   · refine ⟨prepSat mlDsa44.pkLen mlDsa44.k, ?_⟩
     sig_sat_check [preparePublicKeyContract, preparePublicKeySig, AArch64.abi, VG.AArch64.argRegs]
@@ -113,7 +114,7 @@ theorem public_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa8
     sig_sat_check [preparePublicKeyContract, preparePublicKeySig, AArch64.abi, VG.AArch64.argRegs]
 
 theorem secret_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (prepareSecretKeyContract p AArch64.abi 80).pre s := by
+    ∃ s, (prepareSecretKeyContract p AArch64.abi 96).pre s := by
   rcases hp with rfl | rfl | rfl
   · refine ⟨prepSat mlDsa44.skLen (mlDsa44.ℓ + 2 * mlDsa44.k), ?_⟩
     sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, AArch64.abi, VG.AArch64.argRegs]
@@ -124,10 +125,12 @@ theorem secret_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa8
 
 theorem preparePublic_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified AArch64.target (preparePublic p) (preparePublicKeyContract p AArch64.abi 80) :=
-  ⟨public_correct hp, public_ct hp, public_sat hp⟩
+  ⟨public_correct hp, public_ct hp,
+    FrameAbi.abi.stackMono (Nat.le_of_ble_eq_true rfl) (by decide) (public_sat hp)⟩
 
 theorem prepareSecret_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified AArch64.target (prepareSecret p) (prepareSecretKeyContract p AArch64.abi 80) :=
-  ⟨secret_correct hp, secret_ct hp, secret_sat hp⟩
+  ⟨secret_correct hp, secret_ct hp,
+    FrameAbi.abi.stackMono (Nat.le_of_ble_eq_true rfl) (by decide) (secret_sat hp)⟩
 
 end VG.Proof.MlDsa.AArch64.PreparedKey

@@ -38,14 +38,18 @@ def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
 
 /-- `x5` is the optional cache pointer; `x6` is its public slice length.
 The original ABI's `x21` and `x22` are saved outside the existing workspace. -/
-def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+def withCacheMain (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.StackScratch.AArch64.saving .x21
     (Impl.StackScratch.AArch64.saving .x22
       (.seq (.block [.addImm .x .x21 .x5 0, .addImm .x .x22 .x6 0])
         (core c P p)))
 
-def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  Impl.StackScratch.AArch64.saving .x30
+/-- `withCacheMain`, with its frame record. -/
+def withCache (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
+  Impl.Sha3.AArch64.link c.frames (withCacheMain c P p)
+
+def entry (fr : Impl.Frame.AArch64.Frames) (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
+  Impl.Sha3.AArch64.Stream.linkFrame fr
     (.seq (.block (if prepared then
       lea .x5 .x0 p.skLen ++ movV .x6 (1024 * (p.ℓ + 2 * p.k))
       else [.addImm .x .x5 .x0 0] ++ movV .x6 0)) (.call name code))

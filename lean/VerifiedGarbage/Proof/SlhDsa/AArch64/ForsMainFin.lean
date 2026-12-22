@@ -428,7 +428,7 @@ theorem fin_ok (hA : As p) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : Str
 the calling convention kept. -/
 theorem fors_wp (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2)
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3)
     {σ : State} (hpre : (forsContract p).pre σ) :
     WP isa (Impl.SlhDsa.AArch64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k t4name ln T.code) σ fun s' =>
       abiPreserved σ s' ∧ (forsContract p).post σ s' := by
@@ -443,7 +443,7 @@ theorem fors_wp (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln
 /-- The first part of `Verified`. -/
 theorem fors_correct (hz : Sz p) (hA : As p) (T : Thash4Impl p.family p.n) (t4name ln : String)
     (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 2) :
+    (hLd : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3) :
     ∀ s, (forsContract p).pre s → ∃ t s',
       Exec isa (Impl.SlhDsa.AArch64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k t4name ln T.code) s t s' ∧
         abiPreserved s s' ∧ (forsContract p).post s s' :=

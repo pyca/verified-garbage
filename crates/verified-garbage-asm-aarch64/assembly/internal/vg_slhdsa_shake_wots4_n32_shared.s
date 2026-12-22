@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_wots4_n32_shared:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #1024]
 	str x20, [x0, #1032]
 	str x21, [x0, #1040]
@@ -107,7 +109,7 @@ vg_slhdsa_shake_wots4_n32_shared:
 	movz x2, #96, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #64]
 	blr x16
 	movz w9, #0, lsl #16
 	str w9, [x19, #3184]
@@ -190,7 +192,7 @@ vg_slhdsa_shake_wots4_n32_shared:
 	movz x2, #96, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #64]
 	blr x16
 	add x22, x22, #1
 	sub x9, x22, #15
@@ -280,7 +282,7 @@ vg_slhdsa_shake_wots4_n32_shared:
 	movz x2, #2208, lsl #0
 	add x3, x0, #64
 	add x4, x19, #0
-	ldr x16, [sp, #16]
+	ldr x16, [sp, #64]
 	blr x16
 	add x10, x20, #0
 	lsl x10, x10, #5
@@ -308,5 +310,6 @@ vg_slhdsa_shake_wots4_n32_shared:
 	ldr x24, [x19, #1064]
 	ldr x30, [x19, #1072]
 	ldr x19, [x19, #1024]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

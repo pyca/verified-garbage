@@ -27,6 +27,7 @@ namespace VG.Impl.MlDsa.AArch64.Sample
 
 open VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov)
+open VG.Impl.Sha3.AArch64 (link)
 
 /-- The bytes of the group at `x2`: the first 8 in `x6`, the 9th in `x7`,
 the 10th in `x11` (`c = 20`). -/
@@ -61,7 +62,10 @@ def expandMaskTailWith (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
     (.seq (.seq (.block [.lsr .x .x9 .x27 18]) (.ite (.zero .x .x9) (emLoop 18) (emLoop 20)))
       (.block epi))
 
-def expandMaskWith (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
+/-- The function's code, but for its frame record. -/
+def expandMaskMain (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
   .seq (.block (pro .x3 .x2 (.addImm .w .x27 .x1 0) (.movz .x .x4 66 0))) (expandMaskTailWith c)
+
+def expandMaskWith (c : Impl.Sha3.AArch64.Callee) : Prog isa := link c.frames (expandMaskMain c)
 
 end VG.Impl.MlDsa.AArch64.Sample

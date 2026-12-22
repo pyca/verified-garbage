@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem_jprf2:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x0, #1800]
 	str x20, [x0, #1808]
 	str x21, [x0, #1816]
@@ -119,7 +121,7 @@ vg_mlkem_jprf2:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #40]
 	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
@@ -189,5 +191,6 @@ vg_mlkem_jprf2:
 	ldr x21, [x19, #1816]
 	ldr x20, [x19, #1808]
 	ldr x19, [x19, #1800]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

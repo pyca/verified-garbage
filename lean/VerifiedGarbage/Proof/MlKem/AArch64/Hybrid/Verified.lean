@@ -320,7 +320,7 @@ theorem symSums (v : Proof.Sha3.AArch64.Permutation) :
   VectorSymbols.allOk_of_vector restSymbols v.callerSums
 
 theorem kgA768_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (FixedHashCallers.kgAUsing (fixedHash v.callee) lay768).aarch64Depth≤3 := by
+    (FixedHashCallers.kgAUsing (fixedHash v.callee) lay768).aarch64Depth≤4 := by
   rw [show FixedHashCallers.kgAUsing (fixedHash v.callee) lay768 =
     Code.fillHoles v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) lay768) by kernel_rfl]
   have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) lay768)
@@ -328,7 +328,7 @@ theorem kgA768_depth (v : Proof.Sha3.AArch64.Permutation) :
   have := v.depth
   omega
 theorem kgA1024_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (FixedHashCallers.kgAUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth≤3 := by
+    (FixedHashCallers.kgAUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth≤4 := by
   rw [show FixedHashCallers.kgAUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 =
     Code.fillHoles v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024) by kernel_rfl]
   have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (FixedHashCallers.kgAUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024)

@@ -62,14 +62,14 @@ then the pairs computing the other PRF outputs.
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Paired (LastInput seedBytes fullWrites exec_post seq_parts
   fullSampleCode_relCT restore_ct reject_relCT ct_eraseOff_eq SingleContext)
 
 /-- The singleton's start: `G`, four PRF outputs and the rejection's constants. -/
-def gPrep (sha3 : Bool) (sb ss a k tp N₀ : Nat) : Prog isa :=
+def gPrep (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k tp N₀ : Nat) : Prog isa :=
   .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k))
     (.seq (Impl.MlKem.AArch64.Kem16P.stepG sha3)
       (.seq (.seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x27 (Impl.MlKem.AArch64.Kem16P.bufOff tp (N₀ + 2))))
@@ -123,16 +123,16 @@ theorem stepG_relCT {σ₁ σ₂ : State} {p a b st K : Addr} {A₁ B₁ A₂ B�
       (fun i hi => by rw [ku₁.wr]; exact hl₁.hwa i hi) (fun i hi => by rw [ku₁.wr]; exact hl₁.hwb i hi)
       hl₁.dAB hl₁.dPA hl₁.dPB hl₁.dPC hl₁.dCA hl₁.dCB (by rw [ku₁.wr]; exact Hybrid.covers_mono hl₁.cov (by simp))
       (by rw [ku₁.sp]; omega_using [hl₁.sp])
-      (by rw [ku₁.sp]; exact (hl₁.fP.sub_left (below_sub (sp := σ₁.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
-      (by rw [ku₁.sp]; exact (hl₁.fC.sub_left (below_sub (sp := σ₁.sp) (a := 32) (b := 128) (by decide) (by decide))).symm))
+      (by rw [ku₁.sp]; exact (hl₁.fP.sub_left (below_sub (sp := σ₁.sp) (a := 48) (b := 128) (by decide) (by decide))).symm)
+      (by rw [ku₁.sp]; exact (hl₁.fC.sub_left (below_sub (sp := σ₁.sp) (a := 48) (b := 128) (by decide) (by decide))).symm))
     (Paired.plainStep_ok (sha3 := sha3) (by rw [ku₂.get .x19 (by decide), h19₂])
       (by rw [ku₂.get .x20 (by decide), h20₂]) (by rw [ku₂.get .x21 (by decide), h21₂]) pu₂
       (fun i hi => by rw [ku₂.rd, ku₂.wr]; exact hl₂.hin i hi)
       (fun i hi => by rw [ku₂.wr]; exact hl₂.hwa i hi) (fun i hi => by rw [ku₂.wr]; exact hl₂.hwb i hi)
       hl₂.dAB hl₂.dPA hl₂.dPB hl₂.dPC hl₂.dCA hl₂.dCB (by rw [ku₂.wr]; exact Hybrid.covers_mono hl₂.cov (by simp))
       (by rw [ku₂.sp]; omega_using [hl₂.sp])
-      (by rw [ku₂.sp]; exact (hl₂.fP.sub_left (below_sub (sp := σ₂.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
-      (by rw [ku₂.sp]; exact (hl₂.fC.sub_left (below_sub (sp := σ₂.sp) (a := 32) (b := 128) (by decide) (by decide))).symm))
+      (by rw [ku₂.sp]; exact (hl₂.fP.sub_left (below_sub (sp := σ₂.sp) (a := 48) (b := 128) (by decide) (by decide))).symm)
+      (by rw [ku₂.sp]; exact (hl₂.fC.sub_left (below_sub (sp := σ₂.sp) (a := 48) (b := 128) (by decide) (by decide))).symm))
     fun v₁ v₂ ⟨kv₁, _⟩ ⟨kv₂, _⟩ => ?_
   have k₁ := ku₁.trans kv₁
   have k₂ := ku₂.trans kv₂
@@ -213,7 +213,7 @@ theorem gInv0 (L : Impl.MlKem.AArch64.KemLay) {v w : State} {p st B₀ : Addr} {
     rw [mw]; exact av
 
 /-- The pointer to the PRF buffers and the two squeezes after `G`. -/
-abbrev gX (sha3 : Bool) (tp N₀ : Nat) : Prog isa :=
+abbrev gX (sha3 : Impl.Sha3.AArch64.PairKernel) (tp N₀ : Nat) : Prog isa :=
   .seq (.block (Impl.MlKem.AArch64.ptrTo .x21 .x27 (Impl.MlKem.AArch64.Kem16P.bufOff tp (N₀ + 2))))
     (.seq (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB tp N₀ (N₀ + 2))
       (Impl.MlKem.AArch64.Kem16P.stepBX sha3 Impl.MlKem.AArch64.KEM.RB tp (N₀ + 1) (N₀ + 3)))
@@ -364,7 +364,7 @@ theorem gPrep_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State} {p see
   obtain ctxu : SingleContext p out table u :=
     ⟨by rw [hu.keep.wr]; exact ctx.scratch, by rw [hu.keep.wr]; exact ctx.output, ctx.apart,
       ctx.artifact.frame hu.frame g.tW, by rw [hu.keep.rd, hu.keep.wr]; exact ctx.readable,
-      ctx.tableScratch, ctx.tableOut, by rw [hu.keep.sp]; exact ctx.sp32, by rw [hu.keep.sp]; exact ctx.stkP,
+      ctx.tableScratch, ctx.tableOut, by rw [hu.keep.sp]; exact ctx.sp48, by rw [hu.keep.sp]; exact ctx.stkP,
       by rw [hu.keep.sp]; exact ctx.stkO, by rw [hu.keep.sp]; exact ctx.stkT⟩
   obtain seedEq : seedBytes u.mem seed a L.k = seedBytes s.mem seed a L.k := by
     unfold seedBytes; rw [bytesAt_frame hu.frame g.sW (by decide)]

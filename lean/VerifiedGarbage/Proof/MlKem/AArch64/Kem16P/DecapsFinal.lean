@@ -87,7 +87,7 @@ namespace VG.Proof.MlKem.AArch64.FixedHash
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Proof.MlKem.AArch64.Optimized
 
 theorem deStart768_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (FixedHashDecaps.deStartUsing (fixedHash v.callee) lay768).aarch64Depth≤3 := by
+    (FixedHashDecaps.deStartUsing (fixedHash v.callee) lay768).aarch64Depth≤4 := by
   rw [show FixedHashDecaps.deStartUsing (fixedHash v.callee) lay768 =
     Code.fillHoles v.callee.name v.callee.code (FixedHashDecaps.deStartUsing (fixedHash hole) lay768) by kernel_rfl]
   have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (FixedHashDecaps.deStartUsing (fixedHash hole) lay768)
@@ -95,7 +95,7 @@ theorem deStart768_depth (v : Proof.Sha3.AArch64.Permutation) :
   have := v.depth
   omega
 theorem deStart1024_depth (v : Proof.Sha3.AArch64.Permutation) :
-    (FixedHashDecaps.deStartUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth≤3 := by
+    (FixedHashDecaps.deStartUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024).aarch64Depth≤4 := by
   rw [show FixedHashDecaps.deStartUsing (fixedHash v.callee) Impl.MlKem1024.AArch64.lay1024 =
     Code.fillHoles v.callee.name v.callee.code (FixedHashDecaps.deStartUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024) by kernel_rfl]
   have := Code.aarch64Depth_fillHoles_le v.callee.name v.callee.code (FixedHashDecaps.deStartUsing (fixedHash hole) Impl.MlKem1024.AArch64.lay1024)
@@ -338,7 +338,7 @@ the comparison and the selection (`fused_c_P_ok`). -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -448,7 +448,7 @@ theorem fused_c_P_ok' {nm : String} (valid : PrfValidW P (deL P) prf nm)
     (ht : Dot.GammaArtifact sB.mem (sB.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨sB.syms "VG_MLKEM_GAMMA",512⟩] (sB.rd++sB.wr))
     (hq : ∀ q ∈ sB.wr, (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below sB.sp 48))
+    (hst : (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below sB.sp 64))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P (deL P) s₀ sB.mem sB.mem N)
     (h8d : Proof.Sha3.AArch64.D8 nm sB) :
     WP isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P n .x25 (384 * P.k) .x27 (CB P) Ma) sB fun s₁ =>
@@ -512,7 +512,7 @@ theorem fused_c_P_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
     (ht : Dot.GammaArtifact sB.mem (sB.syms "VG_MLKEM_GAMMA"))
     (hcT : Covers [⟨sB.syms "VG_MLKEM_GAMMA",512⟩] (sB.rd++sB.wr))
     (hq : ∀ q ∈ sB.wr, (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint q)
-    (hst : (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below sB.sp 48))
+    (hst : (⟨sB.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint (below sB.sp 64))
     (hprf : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P (deL P) s₀ sB.mem sB.mem N)
     (h8d : Proof.Sha3.AArch64.D8 nm sB) :
     WP isa (Impl.MlKem.AArch64.Kem16P.deRestP prf P n Ma) sB (DoneW P s₀ M sB.mem (sB.gpr .x24)) :=
@@ -578,7 +578,7 @@ theorem using_correctDP' (hash : FixedHash.HashFn) {nm : String} (valid : PrfVal
     (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
       Impl.MlKem.AArch64.Kem16P.placed P
         (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
       (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8) (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P) s₀ fun a =>
@@ -619,7 +619,7 @@ theorem using_correctDP (hash : FixedHash.HashFn) {nm : String} (valid : PrfVali
     (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
       Impl.MlKem.AArch64.Kem16P.placed P
         (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
       (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8) (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (Impl.MlKem.AArch64.Kem16P.decaps sha3 hash prf P) s₀ fun t =>
@@ -645,7 +645,7 @@ their pointers are public. -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KEM VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -664,7 +664,7 @@ theorem prefixJP (hash : FixedHash.HashFn) {nm : String}
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
     {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Tables s₀) (ts : TStk s₀)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
@@ -692,7 +692,7 @@ theorem prefixJPT (hash : FixedHash.HashFn) {nm : String}
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
     {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Tables s₀) (ts : TStk s₀)
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
@@ -837,7 +837,7 @@ theorem decapsP_ct (hash : FixedHash.HashFn) (prf : Nat → Nat → Prog isa) (h
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
     (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (hsrc : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P)) (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
-    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 3)
+    (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (habs : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Kem16.jSrc P).len → ∃ h,
       (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Kem16.jSrc P).r, .x27])
         (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (Impl.MlKem.AArch64.Kem16.jSrc P) blk)) h).isSome = true)
@@ -928,7 +928,7 @@ decided on each, and their contract (`Kem16/DecapsFinal.lean`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.MlKem.AArch64.Kem
@@ -999,12 +999,14 @@ theorem matrixPJ768_depth :
   cases sha3
   · decide +kernel
   · decide +kernel
+  · decide +kernel
 
 theorem matrixPJ1024_depth :
     (Impl.MlKem.AArch64.Kem16P.matrixP sha3 Impl.MlKem1024.AArch64.lay1024
       (Impl.MlKem.AArch64.Kem16.jSrc Impl.MlKem1024.AArch64.lay1024)
       (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8 := by
   cases sha3
+  · decide +kernel
   · decide +kernel
   · decide +kernel
 

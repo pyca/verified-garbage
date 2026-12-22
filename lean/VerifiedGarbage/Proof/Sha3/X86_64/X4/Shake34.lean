@@ -41,7 +41,7 @@ open VG.Proof.Sha3.Seed34 (A0 byteOf_A0 xofByte_A0)
 open VG.Spec.Sha3 (bytesAt RC keccakF)
 open VG.Proof.Sha3 (iterF iterF_succ byteOf byteOf_eq getElem!_eq)
 open VG.Proof.Sha3.X86_64 (ea_at wp_mov wp_movm wp_movi64 wp_store wp_nil wp_addi wp_subi wp_mov32i)
-open VG.Proof.Sha3.X86_64.X4 (q4 la Lanes4 Pre4 permute4_ok wp_vmovq wp_vbcast wp_vst wp_vxor readW_write256 q4_ymm lane_ext)
+open VG.Proof.Sha3.X86_64.X4 (q4 la Lanes4 Pre4 permute4_ok wp_vmovq wp_vbcast wp_vst wp_vxor readW_write256 q4_ymm lane_ext UnzPre unzipR unzip4_ok)
 open VG.Proof.MlKem.X86_64.S4 (sx_ofNat wb_in wb_out)
 
 /-- `shake34 w(seeds = rdi, out = rsi, scratch = rdx)`. -/
@@ -404,53 +404,61 @@ theorem perm_ok (hp : (shK w).pre σ) {m : Nat} {D : Nat → Nat → Prop} {s : 
       rw [← la_hi (by omega_using [hk])]
       exact hl' i hi j (by omega_using [hk])
 
-/-- The bytes written with the blocks before `n`, and of block `n` those of the states before `K` and the lanes before `I` of state `K`. -/
-def OD (n K I k p : Nat) : Prop := p < 168 * n ∨ p < 168 * n + 168 ∧ (k < K ∨ k = K ∧ p < 168 * n + 8 * I)
+/-- The bytes written with the blocks before `n`, and of block `n` those of the states of the groups before `G`. -/
+def OD (n G k p : Nat) : Prop := p < 168 * n ∨ p < 168 * n + 168 ∧ k < 4 * G
 
-theorem ext_step (hp : (shK w).pre σ) {c : BitVec 64} {n K I : Nat} (hn : n < 5) (hK : K < nS w) (hI : I < 21) {s : State}
-    (h : SQ w σ (n + 1) (OD n K I) s) (h8 : s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s.gpr .r10 = c) :
-    WP isa (.block [.mov .rax (.mem (at_ .rdi (sOff K I))), .store (at_ .r8 (840 * K + 8 * I)) .rax]) s fun s' =>
-      SQ w σ (n + 1) (OD n K (I + 1)) s' ∧ s'.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s'.gpr .r10 = c := by
+theorem nS_nG (w : Bool) : nS w = 4 * nG w := by cases w <;> rfl
+
+theorem ext_step (hp : (shK w).pre σ) {c : BitVec 64} {n G : Nat} (hn : n < 5) (hG : G < nG w) {s : State}
+    (h : SQ w σ (n + 1) (OD n G) s) (h8 : s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s.gpr .r10 = c) :
+    WP isa (.block (Impl.Sha3.X86_64.X4.unzip4 .rdi .r8 (800 * G) (3360 * G) 840 5)) s fun s' =>
+      SQ w σ (n + 1) (OD n (G + 1)) s' ∧ s'.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s'.gpr .r10 = c := by
   have hw := h.e.keep.2.2
   have h8' := nS_le w
-  have ho : sOff K I + 8 ≤ 1600 := by unfold sOff; omega_using [hK, hI, h8']
-  have hd : 840 * K + (168 * n + 8 * I) + 8 ≤ 840 * nS w := by omega_using [hK, hI, hn]
-  refine wp_movm (a := at' σ (sOff K I)) (by rw [ea_at, h.e.rdi]) (in_scr' hp hw (by omega_using [ho])) fun s₁ u₁ =>
-    wp_store (a := oB σ K (168 * n + 8 * I))
-      (by rw [ea_at, u₁.other _ (by decide), h8.1, Offset.add_add, show 168 * n + (840 * K + 8 * I) = 840 * K + (168 * n + 8 * I) by omega_using []])
-      ⟨outR σ w, by rw [u₁.wr, hw, hp.2.1]; simp, Offset.contains_base _ hd (by omega_using [hd, h8'])⟩
-      fun s₂ g₂ m₂ r₂ w₂ => wp_nil ?_
-  have hm : s₂.mem = s.mem.writeW (oB σ K (168 * n + 8 * I)) (iterF (n + 1) (A0 (B σ K)))[I]! := by
-    rw [m₂, u₁.mem, u₁.gpr, h.lanes K hK I (by omega_using [hI])]
-  have hf : Frame [⟨oB σ K (168 * n + 8 * I), 8⟩] s.mem s₂.mem := by
-    rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  have hk : Keep [.rax] s s₂ := ⟨fun r hr => by rw [g₂, u₁.other r (by simpa using hr)], r₂.trans u₁.rd, w₂.trans u₁.wr⟩
-  have hs : ∀ {a}, a + 8 ≤ 2368 → s₂.mem.readW (at' σ a) 64 = s.mem.readW (at' σ a) 64 := fun h =>
-    hf.readW (Region.contains_self _ _) (by simpa using (out_scr hp hd h).symm) (by decide)
-  refine ⟨⟨h.e.step hk (by decide) (by decide) (by decide) (by decide) hf (by simpa using .inl (Offset.sub_base _ hd)),
+  have hS := nS_nG w
+  have hR : ∀ r ∈ unzipR (σ.gpr .rsi) (3360 * G + 168 * n) 840 (4 * 5 + 1), ∃ k < 4, r = ⟨σ.gpr .rsi + BitVec.ofNat 64 (3360 * G + 168 * n + 840 * k), 168⟩ :=
+    fun r hr => by
+      simp only [unzipR, List.mem_map, List.mem_range] at hr
+      obtain ⟨k, hk, rfl⟩ := hr
+      exact ⟨k, hk, rfl⟩
+  have pre : UnzPre s (σ.gpr .rdx) (σ.gpr .rsi) (800 * G) (3360 * G + 168 * n) 840 (4 * 5 + 1) fun k i => (iterF (n + 1) (A0 (B σ (4 * G + k))))[i]! := by
+    refine ⟨fun i hi k hk => ?_, fun i hi => in_scr' hp hw (by omega_using [hi, hG, hS, h8']), fun k hk a m hm => ?_, fun r hr => ?_,
+      by decide, by omega_using [hn, hG, hS, h8'], by omega_using [hG, hS, h8']⟩
+    · rw [show 800 * G + (32 * i + 8 * k) = sOff (4 * G + k) i by unfold sOff; omega_using [hk]]
+      exact h.lanes _ (by omega_using [hk, hG, hS]) i (by omega_using [hi])
+    · exact ⟨outR σ w, by rw [hw, hp.2.1]; simp, Offset.contains_base _ (by omega_using [hm, hk, hn, hG, hS]) (by omega_using [hm, hk, hn, hG, hS, h8'])⟩
+    · obtain ⟨k, hk, rfl⟩ := hR r hr
+      exact (out_scr hp (by omega_using [hk, hn, hG, hS]) (by omega_using [hG, hS, h8'])).symm
+  refine WP.mono (unzip4_ok pre (by decide) (by decide) (fun x => by rw [h.e.rdi]) fun x => by
+    rw [h8.1, Offset.add_add, show 168 * n + (3360 * G + x) = 3360 * G + 168 * n + x by omega_using []]) fun s' u => ?_
+  have hk : Keep [.rax] s s' := ⟨fun r hr => u.gpr r (by simpa using hr), u.rd, u.wr⟩
+  have hs : ∀ {a}, a + 8 ≤ 2368 → s'.mem.readW (at' σ a) 64 = s.mem.readW (at' σ a) 64 := fun ha =>
+    u.fr.readW (Region.contains_self _ _) (fun r hr => by
+      obtain ⟨k, hk, rfl⟩ := hR r hr
+      exact (out_scr hp (by omega_using [hk, hn, hG, hS]) ha).symm) (by decide)
+  refine ⟨⟨h.e.step hk (by decide) (by decide) (by decide) (by decide) u.fr (fun r hr => by
+      obtain ⟨k, hk, rfl⟩ := hR r hr
+      exact .inl (Offset.sub_base _ (by omega_using [hk, hn, hG, hS]))),
     fun r hr k hk => by rw [hs (by omega_using [hr, hk])]; exact h.rc r hr k hk,
     fun k hk i hi => by rw [hs (by unfold sOff; omega_using [hk, hi, h8'])]; exact h.lanes k hk i hi, fun k hk p hp' hc => ?_⟩,
     by rw [hk.gpr (by decide), h8.1], by rw [hk.gpr (by decide), h8.2]⟩
-  rw [hm]
-  by_cases e : k = K ∧ 168 * n + 8 * I ≤ p ∧ p < 168 * n + 8 * I + 8
-  · obtain ⟨rfl, h₁, h₂⟩ := e
-    obtain ⟨j, rfl⟩ : ∃ j, p = 168 * n + (8 * I + j) := ⟨p - 168 * n - 8 * I, by omega_using [h₁]⟩
-    rw [wb_in _ _ _ (by omega_using []) (by omega_using [h₂]) (by decide),
-      show 8 * (840 * k + (168 * n + (8 * I + j)) - (840 * k + (168 * n + 8 * I))) = 8 * j by omega_using [],
-      xofByte_A0 (B_length k) (by omega_using [hI, h₂]), byteOf_eq _ (by omega_using [hI]) (by omega_using [h₂]), getElem!_eq _ (by omega_using [hI])]
-  · rw [wb_out _ _ _ (by omega_using [e, hp', hn, hI]) (by omega_using [hp', hk, h8']) (by omega_using [hd, h8'])]
+  by_cases e : (4 * G ≤ k ∧ k < 4 * G + 4) ∧ 168 * n ≤ p ∧ p < 168 * n + 168
+  · obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := e
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h₁
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le h₃
+    rw [oB, show 840 * (4 * G + j) + (168 * n + q) = 3360 * G + 168 * n + (840 * j + q) by omega_using [],
+      u.byte (by omega_using [h₂]) (by omega_using [h₄]) trivial, xofByte_A0 (B_length _) (by omega_using [h₄])]
+    rfl
+  · rw [oB, u.old (by decide) (by omega_using [hn, hG, hS, h8']) (by omega_using [hk, hp', h8']) fun j hj => by omega_using [e, hj, hp', hn]]
     exact h.out k hk p hp' (by unfold OD at hc ⊢; omega_using [hc, e])
 
 theorem ext_ok (hp : (shK w).pre σ) {c : BitVec 64} {n : Nat} (hn : n < 5) {s : State}
     (h : SQ w σ (n + 1) (fun _ p => p < 168 * n) s) (h8 : s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s.gpr .r10 = c) :
     WP isa (.block (extract w)) s fun s' =>
-      SQ w σ (n + 1) (fun _ p => p < 168 * (n + 1)) s' ∧ s'.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s'.gpr .r10 = c := by
-  refine WP.mono (wp_range_flatMap (M := isa) (fun K s => SQ w σ (n + 1) (OD n K 0) s ∧ s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s.gpr .r10 = c)
-    (fun K s hK h => ?_) (nS w) (Nat.le_refl _) s ⟨h.mono fun _ _ _ _ h => by unfold OD at h; omega_using [h], h8⟩) fun _ h =>
-      ⟨h.1.mono fun _ hk _ _ h => by unfold OD; omega_using [h, hk], h.2⟩
-  exact WP.mono (wp_range_flatMap (M := isa) (fun I s => SQ w σ (n + 1) (OD n K I) s ∧ s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s.gpr .r10 = c)
-    (fun I s hI h => ext_step hp hn hK hI h.1 h.2) 21 (Nat.le_refl _) s h) fun _ h =>
-      ⟨h.1.mono fun _ _ _ _ h => by unfold OD at h ⊢; omega_using [h], h.2⟩
+      SQ w σ (n + 1) (fun _ p => p < 168 * (n + 1)) s' ∧ s'.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s'.gpr .r10 = c :=
+  WP.mono (wp_range_flatMap (M := isa) (fun G s => SQ w σ (n + 1) (OD n G) s ∧ s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n) ∧ s.gpr .r10 = c)
+    (fun _ _ hG h => ext_step hp hn hG h.1 h.2) (nG w) (Nat.le_refl _) s ⟨h.mono fun _ _ _ _ h => by unfold OD at h; omega_using [h], h8⟩) fun _ h =>
+      ⟨h.1.mono fun _ hk _ _ h => by unfold OD; rw [nS_nG] at hk; omega_using [h, hk], h.2⟩
 
 theorem block_ok (hp : (shK w).pre σ) {n : Nat} (hn : n < 5) {s : State}
     (h : SQ w σ n (fun _ p => p < 168 * n) s) (h8 : s.gpr .r8 = σ.gpr .rsi + BitVec.ofNat 64 (168 * n)) :

@@ -37,12 +37,11 @@ namespace VG.Proof.MlDsa.X86_64.Message
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
-open VG.Proof.MlKem.X86_64 (Keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_pre squeeze_pre absorb_nosp
-  pad_nosp squeeze_nosp absorb_depth pad_depth squeeze_depth)
+open VG.Proof.MlKem.X86_64 (Keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_pre squeeze_pre)
 open VG.Spec.MlDsa (Params)
 
 section
-variable {p : Params} {I : Lay → Mem → Mem → Prop}
+variable {S : Sponge} {p : Params} {I : Lay → Mem → Mem → Prop}
 
 /-- The 1 KiB of the external functions is where the code of `p` puts it. -/
 abbrev EOk (p : Params) (L : Lay) : Prop := oE p = L.E
@@ -88,7 +87,7 @@ theorem kabsArgs {L : Lay} (hL : L.Ok) (hE : EOk p L) {g mx m₀} {t t1 : State}
 
 /-- Two runs of a call of `vg_keccak_absorb` whose arguments are the same
 functions of the layout in both. -/
-theorem kabs_tr_of {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {src len pos : Arg}
+theorem kabs_tr_of (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {src len pos : Arg}
     (hok : (absArgs p src len pos).all Arg.ok = true) (dp : Lay → Addr) (n q : Lay → Nat)
     (hv : ∀ (L : Lay) g mx m (t : State), L.Ok → Ctx L g mx m t → Φ L m t →
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
@@ -96,15 +95,14 @@ theorem kabs_tr_of {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L 
       q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨dp L, n L⟩) :
-    RelCT isa (Two I Φ) (kabs p src len pos) fun _ _ => True := by
+    RelCT isa (Two I Φ) (kabs S p src len pos) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
       Moved (absArgs p src len pos) t t1 → AbsorbArgs t1 L.ST (dp L) L.KS 136 (q L) (n L) :=
     fun L g mx m₀ t t1 hL hc hφ hm => by
       obtain ⟨h1, h2, h3⟩ := hv L g mx m₀ t hL hc hφ
       obtain ⟨s1, s2, _, s4, s5, s6⟩ := hs L m₀ t hL hφ
       exact kabsArgs hL (hΦ L m₀ t hφ) hc hm h1 h2 h3 s1 s2 s4 s5 s6
-  refine call_tr hok Proof.Sha3.X86_64.Stream.Absorb.absorb_correct
-    Proof.Sha3.X86_64.Stream.Absorb.absorb_ct (fun L => [⟨dp L, n L⟩]) (fun L => [⟨L.ST, 200⟩, ⟨L.KS, 640⟩])
+  refine call_tr hok hK.absorb.ok hK.absorb.ct (fun L => [⟨dp L, n L⟩]) (fun L => [⟨L.ST, 200⟩, ⟨L.KS, 640⟩])
     (fun L g mx m₀ t t1 hL hc hφ hm => absorb_pre (args L g mx m₀ t t1 hL hc hφ hm))
     (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL _ c₁ c₂ φ₁ φ₂ f₁ f₂ _ _ => ?_) fun L _ _ m₀ t hL _ hφ => ?_
   · have x := args L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁
@@ -123,21 +121,21 @@ theorem kabs_tr_of {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L 
       rcases hr with rfl | rfl
       exacts [⟨R, hR, w_st.trans hX⟩, ⟨R, hR, w_ks.trans hX⟩]
 
-theorem kabs_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {src len pos : Arg}
+theorem kabs_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {src len pos : Arg}
     (hok : (absArgs p src len pos).all Arg.ok = true) (dp : Lay → Addr) (n q : Lay → Nat)
     (hv : ∀ (L : Lay) g mx m (t : State), L.Ok → Ctx L g mx m t → Φ L m t →
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨dp L, n L⟩) :
-    RelCT isa (Two I Φ) (kabs p src len pos) fun _ _ => True :=
-  kabs_tr_of hΦ hok dp n q hv fun L _ _ hL _ => hs L hL
+    RelCT isa (Two I Φ) (kabs S p src len pos) fun _ _ => True :=
+  kabs_tr_of hK hΦ hok dp n q hv fun L _ _ hL _ => hs L hL
 
-theorem kpad_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {pos : Arg}
+theorem kpad_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {pos : Arg}
     (hok : (padArgs p pos).all Arg.ok = true) (q : Lay → Nat)
     (hv : ∀ (L : Lay) g mx m (t : State), L.Ok → Ctx L g mx m t → Φ L m t → pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136) :
-    RelCT isa (Two I Φ) (kpad p pos) fun _ _ => True := by
+    RelCT isa (Two I Φ) (kpad S p pos) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
       Moved (padArgs p pos) t t1 → PadArgs t1 L.ST L.KS 136 (q L) :=
     fun L g mx m₀ t t1 hL hc hφ hm => by
@@ -148,7 +146,7 @@ theorem kpad_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t
       rw [hc.aKs p (hΦ L m₀ t hφ)] at e5
       rw [hv L g mx m₀ t hL hc hφ] at e3
       exact ⟨e1, e2, e3, e5, by decide, hs L hL, st_ks, k16 hc1 (k_st hL), k16 hc1 (k_ks hL)⟩
-  refine call_tr hok Proof.Sha3.X86_64.Stream.Pad.pad_correct Proof.Sha3.X86_64.Stream.Pad.pad_ct
+  refine call_tr hok hK.pad.ok hK.pad.ct
     (fun _ => []) (fun L => [⟨L.ST, 200⟩, ⟨L.KS, 640⟩])
     (fun L g mx m₀ t t1 hL hc hφ hm => pad_pre (args L g mx m₀ t t1 hL hc hφ hm))
     (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL _ c₁ c₂ φ₁ φ₂ f₁ f₂ _ _ => ?_) fun L _ _ m₀ t hL _ hφ => ?_
@@ -165,9 +163,9 @@ theorem kpad_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t
     rcases hr with rfl | rfl
     exacts [⟨R, hR, w_st.trans hX⟩, ⟨R, hR, w_ks.trans hX⟩]
 
-theorem ksqz_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L)
+theorem ksqz_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L)
     (hok : (sqzArgs p).all Arg.ok = true) :
-    RelCT isa (Two I Φ) (ksqz p) fun _ _ => True := by
+    RelCT isa (Two I Φ) (ksqz S p) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
       Moved (sqzArgs p) t t1 → SqueezeArgs t1 L.ST L.MU L.KS 136 0 64 :=
     fun L g mx m₀ t t1 hL hc hφ hm => by
@@ -179,8 +177,7 @@ theorem ksqz_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t
       rw [hc.aMu p (hΦ L m₀ t hφ)] at e4
       exact ⟨e1, e2, e3, e4, e5, e6, by decide, by decide, by decide, st_mu, st_ks, mu_ks, k16 hc1 (k_st hL),
         k16 hc1 (k_mu hL), k16 hc1 (k_ks hL)⟩
-  refine call_tr hok Proof.Sha3.X86_64.Stream.Squeeze.squeeze_correct
-    Proof.Sha3.X86_64.Stream.Squeeze.squeeze_ct (fun _ => []) (fun L => [⟨L.ST, 200⟩, ⟨L.MU, 64⟩, ⟨L.KS, 640⟩])
+  refine call_tr hok hK.squeeze.ok hK.squeeze.ct (fun _ => []) (fun L => [⟨L.ST, 200⟩, ⟨L.MU, 64⟩, ⟨L.KS, 640⟩])
     (fun L g mx m₀ t t1 hL hc hφ hm => squeeze_pre (args L g mx m₀ t t1 hL hc hφ hm))
     (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL _ c₁ c₂ φ₁ φ₂ f₁ f₂ _ _ => ?_) fun L _ _ m₀ t hL _ hφ => ?_
   · have x := args L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁
@@ -241,71 +238,71 @@ abbrev qMsg (L : Lay) : Nat := (qCtx L + L.len.toNat) % 136
 
 /-- `muHash`, with `tr` where a property `G` of the layout, which the runs
 keep, says it is. -/
-theorem muHash_tr_of (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop} {G : Lay → Prop}
+theorem muHash_tr_of (hK : SpOk S) (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop} {G : Lay → Prop}
     (hΦ : ∀ L m t, Φ L m t → EOk p L ∧ G L) {tr : Arg} (hok : tr.ok = true) (trp : Lay → Addr)
     (htr : ∀ (L : Lay) g mx m (t : State), Ctx L g mx m t → EOk p L → tr.val t = trp L)
     (hs : ∀ L : Lay, L.Ok → G L → (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨trp L, 64⟩ R) ∧
       Region.Disjoint ⟨trp L, 64⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨trp L, 64⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨trp L, 64⟩) :
-    RelCT isa (Two I Φ) (muHash p tr) fun _ _ => True := by
+    RelCT isa (Two I Φ) (muHash S p tr) fun _ _ => True := by
   -- The relation keeps only `EOk` and the position in `rax`.
   let Ψ : (Lay → Nat) → Lay → Mem → State → Prop := fun q L _ t => EOk p L ∧ (t.gpr .rax).toNat = q L
   have z := two_wp (I := I) (Ψ := fun L _ _ => EOk p L ∧ G L) (zeroSt_tr fun L m t h => (hΦ L m t h).1)
     fun L g mx m₀ t hL hc hφ => WP.mono (zeroSt_ok hL (hΦ L m₀ t hφ).1 hc) fun t' ⟨hc', _⟩ =>
       ⟨hc', hΦ L m₀ t hφ⟩
   have a1 := two_wp (I := I) (Ψ := Ψ fun _ => 64)
-    (kabs_tr_of (Φ := fun L _ _ => EOk p L ∧ G L) (fun _ _ _ h => h.1) (absOk' hE hok rfl rfl) trp (fun _ => 64)
+    (kabs_tr_of hK (Φ := fun L _ _ => EOk p L ∧ G L) (fun _ _ _ h => h.1) (absOk' hE hok rfl rfl) trp (fun _ => 64)
       (fun _ => 0) (fun L g mx m t _ hc hφ => ⟨htr L g mx m t hc hφ.1, rfl, rfl⟩)
       fun L _ _ hL hG => ⟨by decide, by decide, (hs L hL hG.2).1, (hs L hL hG.2).2.1, (hs L hL hG.2).2.2.1,
         (hs L hL hG.2).2.2.2⟩)
     fun L g mx m₀ t hL hc hφ => by
       obtain ⟨a, b, c, d⟩ := hs L hL hφ.2
-      exact WP.mono (kabs_ok hL hφ.1 hc (src := tr) (len := .imm 64) (pos := .imm 0) (n := 64) (q := 0)
+      exact WP.mono (kabs_ok hK hL hφ.1 hc (src := tr) (len := .imm 64) (pos := .imm 0) (n := 64) (q := 0)
         (absOk' hE hok rfl rfl) (htr L g mx m₀ t hc hφ.1) rfl rfl (by decide)
         (by decide) a b c d) fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hφ.1, hx⟩
   have a2 := two_wp (I := I) (Φ := Ψ fun _ => 64) (Ψ := Ψ fun _ => 66)
-    (kabs_tr (src := .sp) (len := .imm 2) (pos := .imm 64) (fun _ _ _ h => h.1) (absOk' hE rfl rfl rfl) (fun L => L.SP) (fun _ => 2) (fun _ => 64)
+    (kabs_tr hK (src := .sp) (len := .imm 2) (pos := .imm 64) (fun _ _ _ h => h.1) (absOk' hE rfl rfl rfl) (fun L => L.SP) (fun _ => 2) (fun _ => 64)
       (fun L g mx m t _ hc _ => ⟨hc.rsp, rfl, rfl⟩) fun L hL => hdrSide hL)
     fun L g mx m₀ t hL hc hφ => by
       obtain ⟨a, b, c, d, e, f⟩ := hdrSide hL
-      exact WP.mono (kabs_ok hL hφ.1 hc (src := .sp) (len := .imm 2) (pos := .imm 64) (n := 2) (q := 64)
+      exact WP.mono (kabs_ok hK hL hφ.1 hc (src := .sp) (len := .imm 2) (pos := .imm 64) (n := 2) (q := 64)
         (absOk' hE rfl rfl rfl) hc.rsp rfl rfl a b c d e f)
         fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hφ.1, hx⟩
   have a3 := two_wp (I := I) (Φ := Ψ fun _ => 66) (Ψ := Ψ qCtx)
-    (kabs_tr (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (fun _ _ _ h => h.1)
+    (kabs_tr hK (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (fun _ _ _ h => h.1)
       (absOk' hE (by decide) (by decide) (by decide)) (fun L => L.ctx)
       (fun L => L.ctxLen.toNat) (fun _ => 66)
       (fun L g mx m t _ hc _ => ⟨by rw [hc.slot, fCtx, hc.pCtx], by rw [hc.slot, fCtxLen, hc.pCtxLen,
         ofNat_toNat_self], rfl⟩) fun L hL => ctxSide hL)
     fun L g mx m₀ t hL hc hφ => by
       obtain ⟨a, b, c, d, e, f⟩ := ctxSide hL
-      exact WP.mono (kabs_ok hL hφ.1 hc (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (q := 66)
+      exact WP.mono (kabs_ok hK hL hφ.1 hc (src := .slot fCtx) (len := .slot fCtxLen) (pos := .imm 66) (q := 66)
         (absOk' hE (by decide) (by decide) (by decide))
         (by rw [hc.slot, fCtx, hc.pCtx]) (by rw [hc.slot, fCtxLen, hc.pCtxLen, ofNat_toNat_self]) rfl a b c d e f)
         fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hφ.1, hx⟩
   have a4 := two_wp (I := I) (Φ := Ψ qCtx) (Ψ := Ψ qMsg)
-    (kabs_tr (src := .slot fMsg) (len := .slot fLen) (pos := .ret) (fun _ _ _ h => h.1)
+    (kabs_tr hK (src := .slot fMsg) (len := .slot fLen) (pos := .ret) (fun _ _ _ h => h.1)
       (absOk' hE (by decide) (by decide) rfl) (fun L => L.msg)
       (fun L => L.len.toNat) qCtx
       (fun L g mx m t _ hc hφ => ⟨by rw [hc.slot, fMsg, hc.pMsg], by rw [hc.slot, fLen, hc.pLen,
         ofNat_toNat_self], ofNat_toNat_eq hφ.2⟩) fun L hL => msgSide hL (Nat.mod_lt _ (by decide)))
     fun L g mx m₀ t hL hc hφ => by
       obtain ⟨a, b, c, d, e, f⟩ := msgSide hL (Nat.mod_lt (66 + L.ctxLen.toNat) (by decide : 136 > 0))
-      exact WP.mono (kabs_ok hL hφ.1 hc (src := .slot fMsg) (len := .slot fLen) (pos := .ret)
+      exact WP.mono (kabs_ok hK hL hφ.1 hc (src := .slot fMsg) (len := .slot fLen) (pos := .ret)
         (absOk' hE (by decide) (by decide) rfl)
         (by rw [hc.slot, fMsg, hc.pMsg]) (by rw [hc.slot, fLen, hc.pLen, ofNat_toNat_self])
         (ofNat_toNat_eq hφ.2) a b c d e f)
         fun t' ⟨hc', _, _, hx⟩ => ⟨hc', hφ.1, hx⟩
-  have pd := kpad_tr (I := I) (Φ := Ψ qMsg) (fun _ _ _ h => h.1) (pos := .ret) (by
+  have pd := kpad_tr hK (I := I) (Φ := Ψ qMsg) (fun _ _ _ h => h.1) (pos := .ret) (by
       simp only [padArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, List.all_cons,
         List.all_nil, Arg.ok, fScr, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq, true_and]
       omega_arith) qMsg (fun L g mx m t _ _ hφ => ofNat_toNat_eq hφ.2) fun L _ => Nat.mod_lt _ (by decide)
   have pd' := two_wp (I := I) (Φ := Ψ qMsg) (Ψ := fun L _ _ => EOk p L) pd
-    fun L g mx m₀ t hL hc hφ => WP.mono (kpad_ok hL hφ.1 hc (pos := .ret) (by
+    fun L g mx m₀ t hL hc hφ => WP.mono (kpad_ok hK hL hφ.1 hc (pos := .ret) (by
       simp only [padArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, List.all_cons,
         List.all_nil, Arg.ok, fScr, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq, true_and]
       omega_arith) (ofNat_toNat_eq hφ.2) (Nat.mod_lt _ (by decide))) fun t' ⟨hc', _⟩ => ⟨hc', hφ.1⟩
-  have sq := ksqz_tr (I := I) (Φ := fun L _ _ => EOk p L) (fun _ _ _ h => h) (by
+  have sq := ksqz_tr hK (I := I) (Φ := fun L _ _ => EOk p L) (fun _ _ _ h => h) (by
     simp only [sqzArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aMu,
       Impl.MlDsa.X86_64.Message.aKs, List.all_cons, List.all_nil, Arg.ok, fScr, Bool.and_true,
       Bool.and_eq_true, decide_eq_true_eq]
@@ -313,14 +310,14 @@ theorem muHash_tr_of (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State →
   exact RelCT.seq (RelCT.mono z (fun a b h => h) fun _ _ h => h)
     (a1.seq (a2.seq (a3.seq (a4.seq (pd'.seq sq)))))
 
-theorem muHash_tr (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop}
+theorem muHash_tr (hK : SpOk S) (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop}
     (hΦ : ∀ L m t, Φ L m t → EOk p L) {tr : Arg} (hok : tr.ok = true) (trp : Lay → Addr)
     (htr : ∀ (L : Lay) g mx m (t : State), Ctx L g mx m t → EOk p L → tr.val t = trp L)
     (hs : ∀ L : Lay, L.Ok → (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨trp L, 64⟩ R) ∧
       Region.Disjoint ⟨trp L, 64⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨trp L, 64⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨trp L, 64⟩) :
-    RelCT isa (Two I Φ) (muHash p tr) fun _ _ => True :=
-  muHash_tr_of hE (G := fun _ => True) (fun L m t h => ⟨hΦ L m t h, trivial⟩) hok trp htr fun L hL _ => hs L hL
+    RelCT isa (Two I Φ) (muHash S p tr) fun _ _ => True :=
+  muHash_tr_of hK hE (G := fun _ => True) (fun L m t h => ⟨hΦ L m t h, trivial⟩) hok trp htr fun L hL _ => hs L hL
 
 end
 
@@ -352,7 +349,7 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
 section
-variable {p : Params} {prep : Bool}
+variable {S : Sponge} {p : Params} {prep : Bool}
 
 /-- What the contract says two runs agree on, beyond the pointers and lengths. -/
 def signI (p : Params) (L : Lay) (m₁ m₂ : Mem) : Prop :=
@@ -515,11 +512,11 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p prep s₁) (h₂ : SPre p pre
   simp only [slay, h.rsp, h.rdi, h.rsi, h.rdx, h.rcx, h.r8, h.r9, h.a0, h.a1, e1, e2]
 
 /-- The body of the frame. -/
-theorem signBody_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
+theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p) fun L m t => SOk p prep L m ∧ SyOk N L t)
-      (.seq (muHash p (.slotOff fKey 64)) (callA n c (signArgs p prep))) fun _ _ => True := by
+      (.seq (muHash S p (.slotOff fKey 64)) (callA n c (signArgs p prep))) fun _ _ => True := by
   have hE := oE_lt hp
-  have mh := muHash_tr (I := signI p) (Φ := fun L m t => SOk p prep L m ∧ SyOk N L t) hE
+  have mh := muHash_tr hK (I := signI p) (Φ := fun L m t => SOk p prep L m ∧ SyOk N L t) hE
     (fun _ _ _ h => (h.1.facts hp).e)
     (tr := .slotOff fKey 64) (by decide) (fun L => L.key + BitVec.ofNat 64 64)
     (fun L g mx m t hc _ => by rw [hc.slotOff, fKey, hc.pKey])
@@ -535,7 +532,7 @@ theorem signBody_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
     fun L g mx m₀ t hL hc hφ => by
       have := hL.hKey
       have w : Within ⟨L.key + BitVec.ofNat 64 64, 64⟩ L.KEY := within_off _ (by omega_using [this])
-      refine WP.mono_syms (muHash_ok hL (hφ.1.facts hp).e hc (tr := .slotOff fKey 64) (by decide)
+      refine WP.mono_syms (muHash_ok hK hL (hφ.1.facts hp).e hc (tr := .slotOff fKey 64) (by decide)
         (fun t' hc' => by rw [hc'.slotOff, fKey, hc'.pKey]) ⟨_, List.mem_append_left _ hL.inKey, w⟩
         ((hL.xKey.symm.sub_left w.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)))
         ((hL.xKey.symm.sub_left w.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)))
@@ -563,9 +560,9 @@ abbrev AMov (x x2 : State) : Prop :=
 theorem spOnly_nomem {i : Instr} (h : ∀ s, isa.addrs i s = []) (hc : Taint.clobbers i .rsp = false) : SpOnly i :=
   ⟨fun s₁ s₂ _ => by rw [h, h], hc⟩
 
-theorem signMessage_ct {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
+theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     ConstantTime isa (SPre p prep) (fun s₁ s₂ => SPub p s₁ s₂ ∧ ∀ f ∈ N, s₁.syms f = s₂.syms f)
-      (signMessage n c p (flagOf prep)) := by
+      (signMessage S n c p (flagOf prep)) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   have e0 : (fun s₁ s₂ => SPre p prep s₁ ∧ SPre p prep s₂ ∧ (SPub p s₁ s₂ ∧ ∀ f ∈ N, s₁.syms f = s₂.syms f)) =
       Ghost (SP2 p prep N) (fun x a => a = x) := by
@@ -635,7 +632,7 @@ theorem signMessage_ct {N : List String} {n : String} {c : Prog isa} (hS : SignF
         exact ⟨en hxy.1 fa, en hxy.2.1 fb⟩
     refine RelCT.seq (RelCT.mono hdr (fun a b ⟨s₁, s₂, ⟨x, y, hxy, f₁, f₂⟩, e₁, e₂⟩ =>
       ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩) fun a b ⟨x, y, hxy, ⟨h8x, ca, sa⟩, ⟨h8y, cb, sb⟩⟩ => ?_)
-      (signBody_tr hS hp)
+      (signBody_tr hK hS hp)
     have hx := hxy.1
     have hy := hxy.2.1
     have hpub := hxy.2.2.1

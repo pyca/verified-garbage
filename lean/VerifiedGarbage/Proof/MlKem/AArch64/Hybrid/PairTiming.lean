@@ -41,7 +41,7 @@ parse (`Paired.initial_relCT`) and the rest (`Paired.finish_relCT`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Hybrid
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Hybrid.X3 (stR)
@@ -51,7 +51,7 @@ open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_taint)
 open VG.Spec.Sha3 (stateAt bytesAt)
 open VG.Proof.Sha3 (iterF)
 
-def prepareMCode (sha3 : Bool) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m : Nat) : Prog isa :=
+def prepareMCode (sha3 : Impl.Sha3.AArch64.PairKernel) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m : Nat) : Prog isa :=
   .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k) (Impl.MlKem.AArch64.Hybrid.squeezeM sha3 S j m)
 
 structure Prepared3 (A B : Spec.Sha3.State) (oa ob : Nat) (p outA outB table : Addr) (s t : State) : Prop where

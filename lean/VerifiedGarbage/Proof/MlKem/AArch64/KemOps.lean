@@ -62,7 +62,7 @@ theorem e28 {s₀ s : State} (hk : KB P L s₀ s) (o : Nat) :
 
 /-- What `(prfCbdWith keccak.callee)` writes. -/
 abbrev pcW (L : Layout) (s₀ : State) (off : Nat) : List Region :=
-  [R (kA s₀) L.sc ST 200, R (kA s₀) L.sc WK 640, below s₀.sp 48, R (kA s₀) L.sc (RB + 32) 1,
+  [R (kA s₀) L.sc ST 200, R (kA s₀) L.sc WK 640, below s₀.sp 64, R (kA s₀) L.sc (RB + 32) 1,
     R (kA s₀) L.sc PB 128, R (kA s₀) L.sc off 1024]
 
 /-- `f ← f + g` or `f ← f - g`, for polynomials in `scratch`. -/

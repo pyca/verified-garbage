@@ -43,9 +43,7 @@ open VG.Impl.Sha3.X86_64.X4 (rcTable)
 def start : Prog isa := .block (pro ++ rcTable .rbx (oRc / 32) ++ absorb4 ++ epi)
 
 /-- The first 168 bytes of each of the four states at `p`, to `d + 504 k` for state `k`. -/
-def ext (p d : Reg) : List Instr :=
-  (List.range 4).flatMap fun k => (List.range 21).flatMap fun i =>
-    [.mov .rax (.mem (at_ p (32 * i + 8 * k))), .store (at_ d (504 * k + 8 * i)) .rax]
+def ext (p d : Reg) : List Instr := Impl.Sha3.X86_64.X4.unzip4 p d 0 0 504 5
 
 /-- Permute the eight states of `rdi` and `rsi`, and squeeze a block of each to `r8` and `r9`. -/
 def step8 : Prog isa :=

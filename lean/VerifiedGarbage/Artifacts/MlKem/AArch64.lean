@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.Impl.Frame.AArch64.Frames
 public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Contract1024
@@ -23,11 +24,11 @@ open VG.Proof.MlKem.AArch64.FixedHash.Inst (parts)
 (`FixedHash.Inst.variants`): paired sampling and fused arithmetic, calling
 the two- and three-state functions of `x2` and the single-state permutation
 of `v`. -/
-public def artifacts : List (Artifact AArch64.target) :=
+public def artifactsFor (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
   [Spec.MlKem.checkEkApi.artifact AArch64.target {
     code := Impl.MlKem.AArch64.Fn.checkEk
     verified := Proof.MlKem.AArch64.Residue.checkEk_scrubbed }] ++
-  (VG.Proof.MlKem.AArch64.FixedHash.Inst.variants.flatMap fun (x2, v) => [
+  ((VG.Proof.MlKem.AArch64.FixedHash.Inst.variantsFor frames).flatMap fun (x2, v) => [
     Spec.MlKem.encapsApi.artifact AArch64.target {
       suffix := qualifiedName "" (parts x2 v)
       vendor := v.vendor
@@ -79,6 +80,11 @@ public def artifacts : List (Artifact AArch64.target) :=
   [Spec.MlKem1024.checkEkApi.artifact AArch64.target {
     code := Impl.MlKem.AArch64.Fn.checkEk1024
     verified := Proof.MlKem.AArch64.Residue.checkEk1024_scrubbed }]
+
+spec_apis artifactsFor
+
+/-- The functions in Rust's frames. -/
+public def artifacts : List (Artifact AArch64.target) := artifactsFor .rust
 
 spec_apis artifacts
 

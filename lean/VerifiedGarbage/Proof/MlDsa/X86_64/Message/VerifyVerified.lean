@@ -110,7 +110,7 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
       fun t ⟨hc, htw, htsp⟩ => ?_)
     have F : VFacts p prep (vlay p prep s) := VOk.facts ⟨s, h, h8, rfl, rfl⟩
     obtain ⟨hin, dS, dK, kD⟩ := trFacts hL F
-    refine WP.seq (WP.mono (muHash_ok hL rfl hc (tr := .slot fRnd) (by decide)
+    refine WP.seq (WP.mono (muHash_ok spOk_scalar hL rfl hc (tr := .slot fRnd) (by decide)
       (fun t' hc' => by rw [hc'.slot, fRnd, hc'.pRnd]) hin dS dK kD)
       fun t₂ ⟨hc₂, _, hμ⟩ => ?_)
     refine WP.mono (verifyCall_ok hV hp hL F hc₂ (by rw [hm2]; exact h.prepK)) fun s' ⟨hrd', hwr', hsp', hcs', hx', hf', hq⟩ => ?_
@@ -336,16 +336,16 @@ theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p prep s₁) (h₂ : VPre p pre
 /-- The body of the frame. -/
 theorem verifyBody_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
     RelCT isa (Two (verifyI p) fun L m _ => VOk p prep L m)
-      (.seq (muHash p (.slot fRnd)) (callA n c (verifyArgs p prep))) fun _ _ => True := by
+      (.seq (muHash .scalar p (.slot fRnd)) (callA n c (verifyArgs p prep))) fun _ _ => True := by
   have hE := oE_lt hp
-  have mh := muHash_tr_of (I := verifyI p) (Φ := fun L m _ => VOk p prep L m) (G := VFacts p prep) hE
+  have mh := muHash_tr_of spOk_scalar (I := verifyI p) (Φ := fun L m _ => VOk p prep L m) (G := VFacts p prep) hE
     (fun _ _ _ h => ⟨h.facts.e, h.facts⟩) (tr := .slot fRnd) (by decide) (fun L => L.rnd)
     (fun L g mx m t hc _ => by rw [hc.slot, fRnd, hc.pRnd]) fun L hL F => trFacts hL F
   have mh' := two_wp (I := verifyI p) (Φ := fun L m _ => VOk p prep L m)
     (Ψ := fun L m t => VOk p prep L m ∧ VMuOk p L m t) mh fun L g mx m₀ t hL hc hφ => by
       have F := hφ.facts
       obtain ⟨hin, dS, dK, kD⟩ := trFacts hL F
-      refine WP.mono (muHash_ok hL F.e hc (tr := .slot fRnd) (by decide)
+      refine WP.mono (muHash_ok spOk_scalar hL F.e hc (tr := .slot fRnd) (by decide)
         (fun t' hc' => by rw [hc'.slot, fRnd, hc'.pRnd]) hin dS dK kD) fun t' ⟨hc', _, hμ⟩ => ⟨hc', hφ, ?_⟩
       unfold VMuOk
       rw [hμ, hc.bytesAt_eq F.xTr F.kTr (by decide), hφ.tr, pkTr]

@@ -54,7 +54,7 @@ without them (`Code.eraseOff`).
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR)
@@ -189,7 +189,7 @@ As `Hybrid.pairMCode_relCT`, with the main squeezes of `Kem16P.stepP`
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR)
@@ -250,7 +250,7 @@ theorem squeezeP_relCT (sd bt : Nat) {s₁ s₂ : State} {p st R B₀ : Addr}
     (pstep_ok (sha3 := sha3) sd bt (k := 1) (by decide) hN hbo hl₂ e28₂ hR hsd' hB ht₂) fun u₁ u₂ hu₁ hu₂ => ?_
   exact pstep_relCT (sha3 := sha3) sd bt (k := 2) (by decide) hN h4 hl₁ hl₂ e28₁ e28₂ sp hR hsd' hu₁ hu₂
 
-def prepareP (sha3 : Bool) (L : KemLay) (sd bt sb ss a b N₀ m : Nat) : Prog isa :=
+def prepareP (sha3 : Impl.Sha3.AArch64.PairKernel) (L : KemLay) (sd bt sb ss a b N₀ m : Nat) : Prog isa :=
   .seq (Impl.MlKem.AArch64.Paired.initCall sb ss a b L.k)
     (.seq (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 0)
       (.seq (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 1) (Impl.MlKem.AArch64.Kem16P.stepP sha3 sd bt N₀ m 2)))

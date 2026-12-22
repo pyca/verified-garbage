@@ -918,8 +918,8 @@ def TransformTable (s : State) (symbol : String) (n : Nat) (W : List (BitVec 64)
 structure TransformTables (s : State) : Prop where
  forward : TransformTable s Forward.name Ntt16.fwdBytes Forward.words
  inverse : TransformTable s Inverse.name Ntt16.invBytes Inverse.words
- forwardStack : (Ntt16.fwdRegion s).Disjoint (below s.sp 48)
- inverseStack : (Ntt16.invRegion s).Disjoint (below s.sp 48)
+ forwardStack : (Ntt16.fwdRegion s).Disjoint (below s.sp 64)
+ inverseStack : (Ntt16.invRegion s).Disjoint (below s.sp 64)
 
 theorem TransformTable.apart {s : State} {symbol : String} {n : Nat} {W : List (BitVec 64)}
  (h : TransformTable s symbol n W) {r : Region} (hc : Covers [r] s.wr) :

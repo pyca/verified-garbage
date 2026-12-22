@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.CallLay
 
 /-!
 # ML-KEM on x86-64: `vg_mlkem_sample_ntt4_avx2`, more squeezes
@@ -28,7 +29,7 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64 VG.Impl.MlKem.X86_64.Sample4
 open VG.Spec.Sha3 (keccakF RC)
 open VG.Proof.Sha3 (byteOf iterF iterF_succ iterF_keccakF)
 open VG.Proof.MlKem (xofByte)
-open VG.Proof.Sha3.X86_64.X4 (la Lanes4 byte_of_lanes4 permute4_ok)
+open VG.Proof.Sha3.X86_64.X4 (la Lanes4 permute4_ok UnzPre unzipR unzip4_ok)
 
 /-- After `n` squeezes, `t` blocks after the absorption. -/
 structure SqTW (w16 : Bool) (σ : State) (t n : Nat) (s : State) : Prop where
@@ -86,79 +87,75 @@ theorem permT_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {t n : Nat} (hn :
           (e := 800) (k := 800) (by simp only [oBuf]; omega_arith) (by simp only [oBuf]; omega_arith) (by omega_arith)⟩) hf hk (by omega_arith), hm]
     exact h.buf k hk p hp'
 
-/-- During the copy of block `n`: the first `I` lanes of state `K` copied,
-and all of the states before it. -/
-structure EXTW (w16 : Bool) (σ : State) (m₀ : Mem) (t n K I : Nat) (s : State) : Prop where
-  env : EnvW w16 σ s
-  r14 : s.gpr .r14 = 1
-  rc : ∀ r < 24, ∀ k < 4, s.mem.readW (la (scr σ) (50 + r) k) 64 = RC r
-  lanes : Lanes4 s.mem (scr σ) (fun k => iterF (t + n + 1) (A0 (B σ k)))
-  buf : ∀ k < 4, ∀ p < 504, (p < 168 * n ∨ (168 * n ≤ p ∧ p < 168 * n + 168 ∧ (k < K ∨ (k = K ∧ p < 168 * n + 8 * I)))) →
-    s.mem (at' σ (oBuf + 504 * k + p)) = xofByte (B σ k) (168 * t + p)
-  fr : Frame [lowR σ] m₀ s.mem
-  rbp : s.gpr .rbp = at' σ (oBuf + 168 * n)
+/-! ## A block copied out -/
 
-/-- `EXTW` with 32-bit coefficients. -/
-abbrev EXT := EXTW false
+/-- Block `n` of the output of the four states `S` at `P` copied to the buffers after them. -/
+structure XI (s₀ : State) (P : Addr) (S : Nat → Spec.Sha3.State) (n : Nat) (s : State) : Prop where
+  keep : Keep [.rax] s₀ s
+  fr : Frame [⟨P + BitVec.ofNat 64 oBuf, 2016⟩] s₀.mem s.mem
+  out : ∀ k < 4, ∀ q < 504, s.mem (P + BitVec.ofNat 64 (oBuf + 504 * k + q)) =
+    if 168 * n ≤ q ∧ q < 168 * n + 168 then byteOf (S k) (q - 168 * n) else s₀.mem (P + BitVec.ofNat 64 (oBuf + 504 * k + q))
 
-open VG.Proof.Sha3.X86_64 (wp_movm wp_store wp_nil) in
-theorem extT_step {σ : State} (hp : PreW w16 σ) {m₀ : Mem} {t n K I : Nat} (hn : n < 3) (hK : K < 4) (hI : I < 21)
-    {s : State} (h : EXTW w16 σ m₀ t n K I s) :
-    WP isa (.block [.mov .rax (.mem (at_ .rbx (32 * I + 8 * K))),
-      .store (at_ .rbp (504 * K + 8 * I)) .rax]) s (EXTW w16 σ m₀ t n K (I + 1)) := by
-  refine wp_movm (a := at' σ (32 * I + 8 * K)) (by rw [ea_at, h.env.rbx])
-    (in_scr' hp h.env.rd h.env.wr (by omega_arith)) fun s₁ u₁ => wp_store (a := at' σ (oBuf + 504 * K + 168 * n + 8 * I))
-      (by rw [ea_at, u₁.other _ (by decide), h.rbp, at', at', Offset.add_add,
-        show oBuf + 168 * n + (504 * K + 8 * I) = oBuf + 504 * K + 168 * n + 8 * I by omega_arith])
-      (by rw [u₁.wr]; exact in_scr hp h.env.wr (by simp only [oBuf]; omega_arith))
-      fun s₂ g₂ m₂ r₂ w₂ => wp_nil ?_
-  have hm : s₂.mem = s.mem.writeW (at' σ (oBuf + 504 * K + 168 * n + 8 * I)) (s.mem.readW (at' σ (32 * I + 8 * K)) 64) := by
-    rw [m₂, u₁.mem, u₁.gpr]
-  have hsub : Region.Sub ⟨at' σ (oBuf + 504 * K + 168 * n + 8 * I), 8⟩ (lowR σ) :=
-    Offset.sub_base _ (by simp only [oBuf, oSave]; omega_arith)
-  have hf : Frame [⟨at' σ (oBuf + 504 * K + 168 * n + 8 * I), 8⟩] s.mem s₂.mem := by
-    rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  refine ⟨EnvW.low h.env (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hsub) hf
-      (r₂.trans u₁.rd) (w₂.trans u₁.wr)
-      fun r hr => by
-        rw [g₂, u₁.other r (by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)],
-    by rw [g₂, u₁.other _ (by decide), h.r14], fun r hr k hk => ?_, fun i hi k hk => ?_, fun k hk p hp' hc => ?_,
-    h.fr.trans (hf.sub fun r hr => ⟨lowR σ, List.mem_singleton_self _, by
-      simp only [List.mem_singleton] at hr; subst hr; exact hsub⟩), by rw [g₂, u₁.other _ (by decide), h.rbp]⟩
-  · have e := readW_writeW_off s.mem (scr σ) (s.mem.readW (at' σ (32 * I + 8 * K)) 64) (d := 32 * (50 + r) + 8 * k)
-      (e := oBuf + 504 * K + 168 * n + 8 * I) (n := 8) (by omega_arith) (by simp only [oBuf]; omega_arith)
-      (by simp only [oBuf]; omega_arith)
-    rw [hm]; exact e.trans (h.rc r hr k hk)
-  · have e := readW_writeW_off s.mem (scr σ) (s.mem.readW (at' σ (32 * I + 8 * K)) 64) (d := 32 * i + 8 * k)
-      (e := oBuf + 504 * K + 168 * n + 8 * I) (n := 8) (by omega_arith) (by simp only [oBuf]; omega_arith)
-      (by simp only [oBuf]; omega_arith)
-    rw [hm]; exact e.trans (h.lanes i hi k hk)
-  · rw [hm]
-    by_cases hw : k = K ∧ 168 * n + 8 * I ≤ p ∧ p < 168 * n + 8 * I + 8
-    · obtain ⟨rfl, h₁, h₂⟩ := hw
-      rw [wb_in _ _ _ (by omega_arith) (by simp only [oBuf]; omega_arith) (by decide),
-        show 8 * (oBuf + 504 * k + p - (oBuf + 504 * k + 168 * n + 8 * I)) = 8 * (p - 168 * n - 8 * I) by omega_arith,
-        byte_readW _ _ (by omega_arith), at', Offset.add_add,
-        show 32 * I + 8 * k + (p - 168 * n - 8 * I) = 32 * ((8 * I + (p - 168 * n - 8 * I)) / 8) + 8 * k +
-          (8 * I + (p - 168 * n - 8 * I)) % 8 by omega_arith,
-        byte_of_lanes4 h.lanes hk (by omega_arith), show t + n + 1 = (t + n) + 1 from rfl,
-        ← xofByte_A0 (B_length σ k) (by omega_arith),
-        show 168 * (t + n) + (8 * I + (p - 168 * n - 8 * I)) = 168 * t + p by omega_arith]
-    · rw [wb_out _ _ _ (by simp only [oBuf]; omega_arith) (by simp only [oBuf]; omega_arith) (by simp only [oBuf]; omega_arith)]
-      exact h.buf k hk p hp' (by omega_arith)
+section
+variable {s₀ : State} {P : Addr} {S : Nat → Spec.Sha3.State} {n : Nat}
 
-/-- Block `n` of each state's output. -/
-theorem extractT_ok {σ : State} (hp : PreW w16 σ) {m₀ : Mem} {t n : Nat} (hn : n < 3) {s : State}
-    (h : EXTW w16 σ m₀ t n 0 0 s) :
-    WP isa (.block extract) s fun s' => SqTW w16 σ t (n + 1) s' ∧ Frame [lowR σ] m₀ s'.mem := by
-  rw [extract_eq]
-  refine WP.mono (wp_range_flatMap (M := isa) (fun K s => EXTW w16 σ m₀ t n K 0 s) (fun K s hK h => ?_) 4 (Nat.le_refl _)
-    s h) fun s' h' => ⟨⟨h'.env, h'.r14, h'.rc, h'.lanes, fun k hk p hp' => h'.buf k hk p (by omega_arith) (by omega_arith)⟩, h'.fr⟩
-  refine WP.mono (wp_range_flatMap (M := isa) (fun I s => EXTW w16 σ m₀ t n K I s) (fun I s hI h => extT_step hp hn hK hI h)
-    21 (Nat.le_refl _) s h) fun s' h' =>
-      ⟨h'.env, h'.r14, h'.rc, h'.lanes, fun k hk p hp' hc => h'.buf k hk p hp' (by omega_arith), h'.fr, h'.rbp⟩
+theorem ext_ok {p d : Reg} (hpa : p ≠ .rax) (hda : d ≠ .rax) (hp : s₀.gpr p = P)
+    (hd : s₀.gpr d = P + BitVec.ofNat 64 (oBuf + 168 * n)) (hw : InRegions s₀.wr P 4384) (hl : Lanes4 s₀.mem P S)
+    (hn : n < 3) : WP isa (.block (Impl.Sha3.X86_64.X4.unzip4 p d 0 0 504 5)) s₀ (XI s₀ P S n) := by
+  have pre : UnzPre s₀ P P 0 (oBuf + 168 * n) 504 (4 * 5 + 1) fun k i => (S k)[i]! := by
+    refine ⟨fun i hi k hk => ?_, fun i hi => ?_, fun k hk a m h => ?_, fun r hr => ?_, by decide, by simp only [oBuf]; omega_arith, by decide⟩
+    · rw [Nat.zero_add]
+      exact hl i (by omega_arith) k hk
+    · obtain ⟨R, hR, c⟩ := hw
+      exact ⟨R, List.mem_append_right _ hR, VG.CallLay.contains_trans c (by omega_arith) (by omega_arith)⟩
+    · exact VG.CallLay.inRegions_sub hw (by simp only [oBuf]; omega_arith) (by omega_arith)
+    · simp only [unzipR, List.mem_map, List.mem_range] at hr
+      obtain ⟨k, hk, rfl⟩ := hr
+      exact Offset.disjoint P (.inl (by simp only [oBuf]; omega_arith)) (by decide) (by simp only [oBuf]; omega_arith)
+  refine WP.mono (unzip4_ok pre hpa hda (fun x => by rw [hp]) fun x => by rw [hd, Offset.add_add, Nat.zero_add]) fun s u =>
+    ⟨⟨fun r hr => u.gpr r (by simpa using hr), u.rd, u.wr⟩, u.fr.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩, fun k hk q hq => ?_⟩
+  · simp only [unzipR, List.mem_map, List.mem_range] at hr
+    obtain ⟨k, hk, rfl⟩ := hr
+    exact Offset.sub P (by omega_arith) (by omega_arith)
+  · by_cases e : 168 * n ≤ q ∧ q < 168 * n + 168
+    · rw [ite_eq_left e, show oBuf + 504 * k + q = oBuf + 168 * n + (504 * k + (q - 168 * n)) by omega_arith,
+        u.byte hk (by omega_arith) trivial]
+      rfl
+    · rw [ite_eq_right e]
+      exact u.old (by decide) (by simp only [oBuf]; omega_arith) (by simp only [oBuf]; omega_arith) fun j hj => by omega_arith
+
+/-- A quadword before the buffers. -/
+theorem XI.low {s : State} (x : XI s₀ P S n s) {a : Nat} (ha : a + 8 ≤ oBuf) :
+    s.mem.readW (P + BitVec.ofNat 64 a) 64 = s₀.mem.readW (P + BitVec.ofNat 64 a) 64 :=
+  x.fr.readW (Region.contains_self _ _) (by
+    simpa using Offset.disjoint P (d := a) (n := 8) (e := oBuf) (k := 2016) (.inl ha) (by simp only [oBuf] at ha; omega_arith)
+      (by simp only [oBuf]; omega_arith)) (by decide)
+
+/-- The outputs of a seed `X`, with the block `n` of those after `t`. -/
+theorem XI.xof {s : State} (x : XI s₀ P S n s) {X : List Byte} (hX : X.length = 34) {t k : Nat} (hk : k < 4) (hn : n < 3)
+    (hS : S k = iterF (t + n + 1) (A0 X)) (old : ∀ q < 168 * n, s₀.mem (P + BitVec.ofNat 64 (oBuf + 504 * k + q)) = xofByte X (168 * t + q))
+    {q : Nat} (hq : q < 168 * (n + 1)) : s.mem (P + BitVec.ofNat 64 (oBuf + 504 * k + q)) = xofByte X (168 * t + q) := by
+  rw [x.out k hk q (by omega_arith)]
+  by_cases e : 168 * n ≤ q
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le e
+    rw [ite_eq_left ⟨e, by omega_arith⟩, Nat.add_sub_cancel_left, hS, show 168 * t + (168 * n + j) = 168 * (t + n) + j by omega_arith,
+      xofByte_A0 hX (by omega_arith)]
+  · rw [ite_eq_right (by omega_arith)]
+    exact old q (by omega_arith)
+
+theorem XI.env {σ s : State} (x : XI s₀ (scr σ) S n s) (h : EnvW w16 σ s₀) : EnvW w16 σ s :=
+  EnvW.low h (by simpa using Offset.sub_base _ (by decide)) x.fr x.keep.2.1 x.keep.2.2 fun r hr => x.keep.gpr (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
+
+theorem XI.lowR {σ s : State} (x : XI s₀ (scr σ) S n s) : Frame [lowR σ] s₀.mem s.mem :=
+  x.fr.sub fun r hr => ⟨S4.lowR σ, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact Offset.sub_base _ (by decide)⟩
+
+theorem inScr {σ s : State} (hp : PreW w16 σ) (hw : s.wr = σ.wr) : InRegions s.wr (scr σ) 4384 := by
+  rw [hw, hp.wr]
+  exact ⟨scrR σ, by simp, by simp [Region.Contains]⟩
+
+end
 
 /-- `squeeze`, to block `n`: after `n + 1` squeezes, with `rbp` and `r10`
 kept; it writes only below the saved registers. -/
@@ -168,9 +165,11 @@ theorem sqT_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {t n : Nat} (hn : n
       s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 := by
   unfold squeeze
   exact permT_ok (fast := fast) hp hn h fun s' ⟨he, h14, hrc, hl, hb, hf, h₁, h₂⟩ =>
-    WP.mono (WP.keep [.rax] (extractT_ok hp hn ⟨he, h14, hrc, hl, fun k hk p _ hc => hb k hk p (by omega_arith), hf,
-      by rw [h₁, hbp]⟩) (by decide)) fun s'' ⟨h', k⟩ =>
-        ⟨h', by rw [k.gpr (by decide), h₁], by rw [k.gpr (by decide), h₂]⟩
+    WP.mono (ext_ok (by decide) (by decide) he.rbx (by rw [h₁, hbp]) (inScr hp he.wr) hl hn) fun s'' x =>
+      ⟨⟨⟨x.env he, by rw [x.keep.gpr (by decide), h14], fun r hr k hk => (x.low (by simp only [oBuf]; omega_arith)).trans (hrc r hr k hk),
+        fun i hi k hk => (x.low (by simp only [oBuf]; omega_arith)).trans (hl i hi k hk),
+        fun k hk p hp' => x.xof (B_length σ k) hk hn rfl (hb k hk) hp'⟩, hf.trans x.lowR⟩,
+        by rw [x.keep.gpr (by decide), h₁], by rw [x.keep.gpr (by decide), h₂]⟩
 
 /-- `SqT` does not depend on `rbp`, `r10` or the flags. -/
 theorem SqTW.frame {σ : State} {t n : Nat} {s s' : State} (h : SqTW w16 σ t n s) (hm : s'.mem = s.mem)

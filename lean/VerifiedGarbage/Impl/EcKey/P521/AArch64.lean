@@ -78,7 +78,7 @@ def decompressP521 : Prog AArch64.isa :=
 /-- `publicKeyP521` as Go's: in a frame of Go's, with one too in the functions it calls that call
 others. -/
 def publicKeyP521.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP521.body (go := true) (j := 1))
+  VG.Impl.Frame.AArch64.goFramed (VG.Impl.Frame.AArch64.recordCalls 1 publicKeyP521.body (fr := .go) (j := 1))
 
 end Fn
 

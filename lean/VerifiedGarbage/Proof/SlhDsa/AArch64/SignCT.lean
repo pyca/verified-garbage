@@ -124,7 +124,7 @@ structure LC (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
 
 theorem layer_ct {p : Params} (hS : Set7 p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
     {pre₁ M₁ pre₂ M₂ : List Byte} {T₁ I₁ T₂ I₂ j : Nat} (hI₁ : I₁ < 2 ^ p.hp) (hI₂ : I₂ < 2 ^ p.hp)
     (hj : j < p.d) :
@@ -170,7 +170,7 @@ theorem layer_ct {p : Params} (hS : Set7 p) (hP : LP p) {f : Impl.SlhDsa.AArch64
 
 theorem loop_ct {p : Params} (hS : Set7 p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hd1 : 1 ≤ p.d)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3) (hd1 : 1 ≤ p.d)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
     {pre₁ M₁ pre₂ M₂ : List Byte} {T₁ I₁ T₂ I₂ : Nat} (hT₁ : T₁ < 2 ^ 64) (hT₂ : T₂ < 2 ^ 64)
     (hI₁ : I₁ < 2 ^ p.hp) (hI₂ : I₂ < 2 ^ p.hp) :
@@ -203,9 +203,9 @@ hashes' own two runs. -/
 theorem bodyWith_ct {p : Params} (hS : Set7 p) (hp : VPar p) (hP : LP p)
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3)
     (hprep : TreeBase.PrepOk p f.prep) (hpct : TreeBase.PrepCT f.prep)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
     (h4₁ : (σ₁.gpr .x4).toNat < 256) (h4₂ : (σ₂.gpr .x4).toNat < 256) {hR hD : Prog isa}
@@ -281,9 +281,9 @@ theorem body_ct {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTo
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (hpr : f.prep = .block [])
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3)
     {σ₁ σ₂ : State} (hK₁ : SG p σ₁) (hK₂ : SG p σ₂) (hE : PubE σ₁ σ₂)
     (h4₁ : (σ₁.gpr .x4).toNat < 256) (h4₂ : (σ₂.gpr .x4).toNat < 256) :
     RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) (Impl.SlhDsa.AArch64.Shake.signBody p f)
@@ -363,7 +363,7 @@ def sgSat (p : Params) : State where
   wr := [⟨0x100000, p.sigLen⟩, ⟨0x100000000, scratchWords * 8⟩]
 
 theorem sg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) :
-    (sgK p).Implies (Spec.SlhDsa.signContract p AArch64.abi 48) := by
+    (sgK p).Implies (Spec.SlhDsa.signContract p AArch64.abi 64) := by
   have hn := hz.n32
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨sgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, AArch64.abi, VG.AArch64.argRegs] at h
@@ -397,7 +397,7 @@ theorem signWith_verified {p : Params} (hP : LP p) (hsl : p.sigLen < 2 ^ 31) {b 
     (hbody : ∀ σ s, SG p σ → (σ.gpr .x4).toNat < 256 → Only [.x9] σ s → WP isa b s (BodyPost p σ))
     (hb : ∀ σ₁ σ₂, SG p σ₁ → SG p σ₂ → PubE σ₁ σ₂ → (σ₁.gpr .x4).toNat < 256 → (σ₂.gpr .x4).toNat < 256 →
       RelCT isa (fun a b => Only [.x9] σ₁ a ∧ Only [.x9] σ₂ b) b fun _ _ => True) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.signWith b) (Spec.SlhDsa.signContract p AArch64.abi 48) :=
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.signWith b) (Spec.SlhDsa.signContract p AArch64.abi 64) :=
   Verified.of_correct (fun _ h => by
       obtain ⟨t, s', e, hq⟩ := signWith_wp hbody h
       exact ⟨t, s', e, hq.1, hq.2⟩)
@@ -410,10 +410,10 @@ theorem sign_verified {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.Ve
     {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (hpr : f.prep = .block [])
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.sign p f) (Spec.SlhDsa.signContract p AArch64.abi 48) :=
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.sign p f) (Spec.SlhDsa.signContract p AArch64.abi 64) :=
   signWith_verified hP hp.sigLt (fun _ _ hK h4 hs => body_ok hp hP v hv hpr hx hxn hf hfn hK h4 hs)
     fun _ _ hK₁ hK₂ hE h4₁ h4₂ => body_ct hS hp hP v hv hpr hx hxn hf hfn hK₁ hK₂ hE h4₁ h4₂
 

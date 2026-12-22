@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Sha3.AArch64.Callee
 public import VerifiedGarbage.Impl.StackScratch.AArch64
+public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-!
 # The SHA-3 sponge: AArch64 implementation
@@ -33,7 +34,7 @@ with the first 512 bytes of `scratch` as its scratch space. It uses only
 variables there (`x19` = `state`, `x20` = `scratch`), and save their
 caller's values of those registers in `scratch[512..560)`. Our return
 address (`x30`), which each call replaces, is saved in a stack frame around
-the whole function.
+the whole function (`linkFrame`), its frame record.
 
 The model has no register-offset addressing, so byte `pos` of the state is
 addressed as `[x10]` with `x10 = state + pos` computed just before the
@@ -68,6 +69,13 @@ def permuteAtWith (c : Callee) : Prog isa :=
 position in the block, `x23` = `data` or `out`, `x24` = bytes of it left. -/
 def setup : List Instr :=
   save .x5 ++ [mov .x19 .x0, mov .x20 .x5, mov .x21 .x1, mov .x22 .x2, mov .x23 .x3, mov .x24 .x4]
+
+/-- `c`, in a frame of 16 bytes that saves the link register: the function's
+frame record (`Frame.AArch64.framed`), or, in Go's functions, the link register
+alone. -/
+def linkFrame (fr : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa := match fr with
+  | .rust => Impl.Frame.AArch64.framed c
+  | .go => Impl.StackScratch.AArch64.saving .x30 c
 
 /-! ## `absorb` -/
 
@@ -116,7 +124,7 @@ def absorbMainWith (c : Callee) : Prog isa :=
 
 /-- `absorb`, including its single link-register frame. -/
 def absorbWith (c : Callee) : Prog isa :=
-  Impl.StackScratch.AArch64.saving .x30 (absorbMainWith c)
+  linkFrame c.frames (absorbMainWith c)
 
 /-! ## `pad` -/
 
@@ -127,7 +135,7 @@ def padMainWith (c : Callee) : Prog isa :=
       .movz .x .x11 0x80 0, .logic .eor .x .x10 .x10 .x11, .strb .x10 .x9 0, mov .x1 .x4])
     (.call c.name c.code)
 
-def padWith (c : Callee) : Prog isa := Impl.StackScratch.AArch64.saving .x30 (padMainWith c)
+def padWith (c : Callee) : Prog isa := linkFrame c.frames (padMainWith c)
 
 /-! ## `squeeze` -/
 
@@ -152,6 +160,6 @@ def squeezeMainWith (c : Callee) : Prog isa :=
   (.seq (.ite (.zero .x .x24) (.block []) (.loop (squeezeBodyWith c) (.nonzero .x .x24)))
     (.block (mov .x0 .x22 :: restore)))
 
-def squeezeWith (c : Callee) : Prog isa := Impl.StackScratch.AArch64.saving .x30 (squeezeMainWith c)
+def squeezeWith (c : Callee) : Prog isa := linkFrame c.frames (squeezeMainWith c)
 
 end VG.Impl.Sha3.AArch64.Stream

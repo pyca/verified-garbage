@@ -248,7 +248,7 @@ theorem Iv_lt {p : Params} (hp : VPar p) (σ : State) : Iv p σ < 2 ^ p.hp := by
 /-- The call of FORS. -/
 theorem fors_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3)
     {σ u : State} (hK : SG p σ) (hu : FPre p σ u) :
     WP isa (.call f.forsName (Impl.SlhDsa.AArch64.Shake.forsCode p f)) u (FP p σ) := by
   have hz := hP.sz
@@ -298,9 +298,9 @@ theorem init_wp {p : Params} (hP : LP p) {σ t : State} (hK : SG p σ) (ht : FP 
 `xmssTree` verified against their contracts. -/
 theorem bodyWith_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3)
     (hprep : TreeBase.PrepOk p f.prep)
     {σ s : State} (hK : SG p σ) (h4 : (σ.gpr .x4).toNat < 256) (hs : Only [.x9] σ s) {hR hD : Prog isa}
     (hRok : ∀ t, Ctx p σ t → HRegs σ t →
@@ -326,9 +326,9 @@ theorem bodyWith_ok {p : Params} (hp : VPar p) (hP : LP p) {f : Impl.SlhDsa.AArc
 theorem body_ok {p : Params} (hp : VParS p) (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (v : Proof.Sha3.AArch64.Permutation) (hv : f.keccak = v.callee) (hpr : f.prep = .block [])
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     (hf : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.forsCode p f) (forsContract p))
-    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 2)
+    (hfn : (Impl.SlhDsa.AArch64.Shake.forsCode p f).aarch64Depth ≤ 3)
     {σ s : State} (hK : SG p σ) (h4 : (σ.gpr .x4).toNat < 256) (hs : Only [.x9] σ s) :
     WP isa (Impl.SlhDsa.AArch64.Shake.signBody p f) s (BodyPost p σ) :=
   bodyWith_ok hp.toVPar hP hx hxn hf hfn (by rw [hpr]; exact TreeBase.prepOk_shake hp.shake) hK h4 hs

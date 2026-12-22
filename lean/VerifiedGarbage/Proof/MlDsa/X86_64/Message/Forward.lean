@@ -2,6 +2,7 @@ module
 
 -- separate module: the call of the shared message signing by the hedged functions, which both `SignScrub` and `DetScrub` build on
 
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 public import VerifiedGarbage.Spec.MlDsa.PreparedKey
@@ -43,14 +44,14 @@ theorem signMessage_sat304 {p : Params} (hp : p ∈ params) :
   · sig_implies_sat [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range,
       List.range.loop] [signSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using signSat mlDsa87
 
-/-- `sign_message` as a call of the shared code `signMessage n c p 0`, named `d`. -/
-theorem signMessageFwd_verifiedF {p : Params} {d n x : String} {xs : List String} {c : Prog isa}
+/-- `sign_message` as a call of the shared code `signMessage S n c p 0`, named `d`. -/
+theorem signMessageFwd_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {d n x : String} {xs : List String} {c : Prog isa}
     (hS : SignFn p (x :: xs) c) (hp : p ∈ params)
-    (hsp : (signMessage n c p 0).all (fun i => !isa.writesSp i) = true)
-    (hd : (signMessage n c p 0).x86_64Depth ≤ 272) :
-    Verified X86_64.target (Impl.ForwardCall.X86_64.forward 24 2 d (signMessage n c p 0))
+    (hsp : (signMessage S n c p 0).all (fun i => !isa.writesSp i) = true)
+    (hd : (signMessage S n c p 0).x86_64Depth ≤ 272) :
+    Verified X86_64.target (Impl.ForwardCall.X86_64.forward 24 2 d (signMessage S n c p 0))
       (signMessageContract p (X86_64.abi.withFns (x :: xs)) 304) := by
-  refine Verified.forwardFns (stack := 272) (bytes := 24) (signMessage_verifiedF hS hp)
+  refine Verified.forwardFns (stack := 272) (bytes := 24) (signMessage_verifiedF hK hS hp)
     (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) ⟨Nat.le_of_ble_eq_true rfl, by decide, by decide⟩
     (by decide) hsp hd ?_ ?_ ?_ (signMessage_sat304 hp) ?_
   · intro vs m₁ m₂ hl _ _ _
@@ -78,19 +79,19 @@ theorem signMessageFwd_verifiedF {p : Params} {d n x : String} {xs : List String
       exact leak_local p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (len_le ml) hb.2.1)
         (bytesAt_of (len_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
 
-/-- `sign_message_prepared` as a call of the shared code `signMessage n c p 1`,
+/-- `sign_message_prepared` as a call of the shared code `signMessage S n c p 1`,
 named `d`. -/
-theorem signMessagePreparedFwd_verifiedF {p : Params} {d n x : String} {xs : List String} {c : Prog isa}
+theorem signMessagePreparedFwd_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {d n x : String} {xs : List String} {c : Prog isa}
     (hS : SignFn p (x :: xs) c) (hp : p ∈ params)
     (hsat8 : ∃ s, (preparedSignMessageContract p X86_64.abi 272).pre s)
     (hsat : ∃ s, (preparedSignMessageContract p X86_64.abi 304).pre s)
-    (hsp : (signMessage n c p 1).all (fun i => !isa.writesSp i) = true)
-    (hd : (signMessage n c p 1).x86_64Depth ≤ 272) :
-    Verified X86_64.target (Impl.ForwardCall.X86_64.forward 24 2 d (signMessage n c p 1))
+    (hsp : (signMessage S n c p 1).all (fun i => !isa.writesSp i) = true)
+    (hd : (signMessage S n c p 1).x86_64Depth ≤ 272) :
+    Verified X86_64.target (Impl.ForwardCall.X86_64.forward 24 2 d (signMessage S n c p 1))
       (preparedSignMessageContract p (X86_64.abi.withFns (x :: xs)) 304) := by
   have hl : p.skLen ≤ preparedSecretKeyBytes p := by
     simp only [preparedSecretKeyBytes]; omega_using []
-  refine Verified.forwardFns (stack := 272) (bytes := 24) (signMessagePrepared_verifiedF hS hp hsat8)
+  refine Verified.forwardFns (stack := 272) (bytes := 24) (signMessagePrepared_verifiedF hK hS hp hsat8)
     (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) ⟨Nat.le_of_ble_eq_true rfl, by decide, by decide⟩
     (by decide) hsp hd ?_ ?_ ?_ hsat ?_
   · intro vs m₁ m₂ hl' hb _ h

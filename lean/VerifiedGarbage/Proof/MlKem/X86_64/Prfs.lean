@@ -18,6 +18,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlKem.X86_64.Lay
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Sha3.Arith
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Loop
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Squeeze
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -884,16 +885,16 @@ theorem prf1Chk_spec {bs wbs : List (Reg × Nat)} {out : Ptr} (h : prf1Chk bs wb
   obtain ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ := h
   exact ⟨h0, h1, h2, h3⟩
 
-theorem prf1_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hN : N < 256)
+theorem prf1_ok (P : Proof.Sha3.X86_64.Permutation) {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hN : N < 256)
     {out : Ptr} (hc : prf1Chk (rbs ++ wbs) wbs out = true) :
-    WP isa (prf1 N out) s fun s' => PPost s s' (prf1W out) ∧
+    WP isa (prf1 N out P.callee) s fun s' => PPost s s' (prf1W out) ∧
       bytesAt s'.mem (pa s out) 128 = prf 2 (bytesAt s.mem (pa s sigP) 32) (BitVec.ofNat 8 N) := by
   obtain ⟨_, hNB, hh, hk⟩ := prf1Chk_spec hc
   have hocs : out.1 ∈ calleeSaved := (hashChk_spec hh).2.2.2.2.2
   unfold prf1
   refine WP.seq (WP.mono (setB_okL L (by decide) hN hNB) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   have L₁ := L.post hP₁.b hcs
-  refine WP.mono (hash_ok hcs hh (by decide) L₁) fun s₂ ⟨hP₂, ho₂⟩ =>
+  refine WP.mono (hashWith_ok P hcs hh (by decide) L₁) fun s₂ ⟨hP₂, ho₂⟩ =>
     ⟨PPost.app hP₁ hP₂ (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro w (rfl | rfl | rfl) <;>
       first | decide | exact hocs), ?_⟩
   have e1 : pa s₁ (sc oNB) = pa s (sc oNB) := hP₁.pa rbx_cs
@@ -909,30 +910,29 @@ theorem setNB_taint (N : Nat) :
   · kernel_rfl
   · kernel_rfl
 
-theorem prf1_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hN : N < 256) {out : Ptr}
-    (hc : prf1Chk (rbs ++ wbs) wbs out = true) : RelCT isa (LRel rbs wbs) (prf1 N out) (LRel rbs wbs) := by
+theorem prf1_tr (P : Proof.Sha3.X86_64.Permutation) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hN : N < 256) {out : Ptr}
+    (hc : prf1Chk (rbs ++ wbs) wbs out = true) : RelCT isa (LRel rbs wbs) (prf1 N out P.callee) (LRel rbs wbs) := by
   obtain ⟨hin, hNB, hh, _⟩ := prf1Chk_spec hc
   unfold prf1
   exact RelCT.seq (LRel.step hcs (taintRel [.rbx] (fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact h.eq hin) (setNB_taint N))
     fun x Lx => WP.mono (setB_okL Lx (by decide) hN hNB) fun _ h => ⟨_, h.1⟩)
-    (LRel.step hcs (hash_tr hcs hh (by decide)) fun x Lx => WP.mono (hash_ok hcs hh (by decide) Lx) fun _ h => ⟨_, h.1⟩)
+    (LRel.step hcs (hashWith_tr P hcs hh (by decide)) fun x Lx => WP.mono (hashWith_ok P hcs hh (by decide) Lx) fun _ h => ⟨_, h.1⟩)
 
-theorem prf1_ctl (N : Nat) (out : Ptr) : ctlOk (prf1 N out) = true := by
-  unfold prf1 setB
-  rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h]
-  · kernel_rfl
-  · kernel_rfl
+/-- The permutations of the outputs computed one at a time. -/
+abbrev PrfK (c : Impl.Sha3.X86_64.Stream.Callee) : Prop := c = .scalar ∨ c = prfCallee
 
-theorem prf1_sp (N : Nat) (out : Ptr) : (prf1 N out).all (fun i => !isa.writesSp i) = true := by
+theorem prf1_ctl {c : Impl.Sha3.X86_64.Stream.Callee} (hK : PrfK c) (N : Nat) (out : Ptr) : ctlOk (prf1 N out c) = true := by
   unfold prf1 setB
-  rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h]
-  · kernel_rfl
-  · kernel_rfl
+  rcases hK with rfl | rfl <;> rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h] <;> kernel_rfl
+
+theorem prf1_sp {c : Impl.Sha3.X86_64.Stream.Callee} (hK : PrfK c) (N : Nat) (out : Ptr) : (prf1 N out c).all (fun i => !isa.writesSp i) = true := by
+  unfold prf1 setB
+  rcases hK with rfl | rfl <;> rcases loadImm_cases .rax (BitVec.ofNat 32 N) with h | ⟨_, h⟩ <;> rw [h] <;> kernel_rfl
 
 /-- Its calls use 16 bytes of stack. -/
-theorem prf1_xd (N : Nat) (out : Ptr) : (prf1 N out).x86_64Depth ≤ 16 :=
-  Nat.le_of_ble_eq_true (by kernel_rfl)
+theorem prf1_xd {c : Impl.Sha3.X86_64.Stream.Callee} (hK : PrfK c) (N : Nat) (out : Ptr) : (prf1 N out c).x86_64Depth ≤ 16 := by
+  rcases hK with rfl | rfl <;> exact Nat.le_of_ble_eq_true (by kernel_rfl)
 
 /-! ## Several outputs -/
 
@@ -985,17 +985,17 @@ structure ScInv (s : State) (N₀ n o wl k : Nat) (s' : State) : Prop where
     prf 2 (bytesAt s.mem (pa s sigP) 32) (BitVec.ofNat 8 (N₀ + j))
 
 /-- The first `r` of `n` outputs, one at a time. -/
-theorem prfsScalar_lead {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ r n o wl : Nat}
+theorem prfsScalar_lead (P : Proof.Sha3.X86_64.Permutation) {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ r n o wl : Nat}
     (hN : N₀ + r ≤ 256) (hr : r ≤ n)
     (hs : ∀ i < r, prf1Chk (rbs ++ wbs) wbs (sc (o + 128 * i)) = true ∧
       keepB (rbs ++ wbs) (prf1W (sc (o + 128 * i))) sigP 32 = true ∧
       ∀ j < i, keepB (rbs ++ wbs) (prf1W (sc (o + 128 * i))) (sc (o + 128 * j)) 128 = true) :
-    WP isa (prfsScalar N₀ r o wl) s (ScInv s N₀ n o wl r) := by
-  have h := seqR_ok (f := fun i => prf1 (N₀ + i) (sc (o + 128 * i))) (I := ScInv s N₀ n o wl) r 0
+    WP isa (prfsScalar N₀ r o wl P.callee) s (ScInv s N₀ n o wl r) := by
+  have h := seqR_ok (f := fun i => prf1 (N₀ + i) (sc (o + 128 * i)) P.callee) (I := ScInv s N₀ n o wl) r 0
     (fun k _ hk s₁ h₁ => by
       obtain ⟨c1, cs, cj⟩ := hs k (by omega_arith)
       have L₁ := L.post h₁.post.b hcs
-      refine WP.mono (prf1_ok L₁ hcs (by omega_arith) c1) fun s₂ ⟨hP, hb⟩ => ?_
+      refine WP.mono (prf1_ok P L₁ hcs (by omega_arith) c1) fun s₂ ⟨hP, hb⟩ => ?_
       have e₁ : ∀ x, pa s₁ (sc x) = pa s (sc x) := fun x => h₁.post.pa rbx_cs
       refine ⟨PPost.trans h₁.post (hP.weaken fun w hw => ?_) (fun w hw => by
           simp only [prfsW, List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -1016,19 +1016,19 @@ theorem prfsScalar_lead {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ 
 theorem prfsScalar_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat}
     (hN : N₀ + n + 8 ≤ 256) (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
     WP isa (prfsScalar N₀ n o wl) s (PrfsPost s N₀ n o wl) :=
-  WP.mono (prfsScalar_lead L hcs (by omega_arith) (Nat.le_refl n) (prfsChk_spec hc).1) fun _ h' => ⟨h'.post, h'.outs⟩
+  WP.mono (prfsScalar_lead .scalar L hcs (by omega_arith) (Nat.le_refl n) (prfsChk_spec hc).1) fun _ h' => ⟨h'.post, h'.outs⟩
 
-theorem prfsScalar_trL (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ r o wl : Nat} (hN : N₀ + r ≤ 256)
+theorem prfsScalar_trL (P : Proof.Sha3.X86_64.Permutation) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ r o wl : Nat} (hN : N₀ + r ≤ 256)
     (hs : ∀ i < r, prf1Chk (rbs ++ wbs) wbs (sc (o + 128 * i)) = true) :
-    RelCT isa (LRel rbs wbs) (prfsScalar N₀ r o wl) (LRel rbs wbs) := by
-  have := seqR_tr (f := fun i => prf1 (N₀ + i) (sc (o + 128 * i))) (R := fun _ => LRel rbs wbs) r 0 fun k _ hk =>
-    prf1_tr hcs (by omega_arith) (hs k (by omega_arith))
+    RelCT isa (LRel rbs wbs) (prfsScalar N₀ r o wl P.callee) (LRel rbs wbs) := by
+  have := seqR_tr (f := fun i => prf1 (N₀ + i) (sc (o + 128 * i)) P.callee) (R := fun _ => LRel rbs wbs) r 0 fun k _ hk =>
+    prf1_tr P hcs (by omega_arith) (hs k (by omega_arith))
   exact this
 
 theorem prfsScalar_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : Nat} (hN : N₀ + n + 8 ≤ 256)
     (hc : prfsChk (rbs ++ wbs) wbs n o wl = true) :
     RelCT isa (LRel rbs wbs) (prfsScalar N₀ n o wl) fun _ _ => True :=
-  RelCT.mono (prfsScalar_trL hcs (by omega_arith) fun i hi => ((prfsChk_spec hc).1 i hi).1) (fun _ _ h => h)
+  RelCT.mono (prfsScalar_trL .scalar hcs (by omega_arith) fun i hi => ((prfsChk_spec hc).1 i hi).1) (fun _ _ h => h)
     fun _ _ _ => trivial
 
 theorem ctlOk_seqR {f : Nat → Prog isa} (h : ∀ k, ctlOk (f k) = true) : ∀ n a, ctlOk (seqR f a n) = true
@@ -1049,14 +1049,17 @@ theorem xd_seqR {f : Nat → Prog isa} {k : Nat} (h : ∀ i, (f i).x86_64Depth �
   | 0, _ => Nat.zero_le _
   | n + 1, a => xd_seq (h a) (xd_seqR h n (a + 1))
 
-theorem prfsScalar_ctl (N₀ n o wl : Nat) : ctlOk (prfsScalar N₀ n o wl) = true :=
-  ctlOk_seqR (fun _ => prf1_ctl _ _) n 0
+theorem prfsScalar_ctl {c : Impl.Sha3.X86_64.Stream.Callee} (hK : PrfK c) (N₀ n o wl : Nat) :
+    ctlOk (prfsScalar N₀ n o wl c) = true :=
+  ctlOk_seqR (fun _ => prf1_ctl hK _ _) n 0
 
-theorem prfsScalar_sp (N₀ n o wl : Nat) : (prfsScalar N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
-  all_seqR (fun _ => prf1_sp _ _) n 0
+theorem prfsScalar_sp {c : Impl.Sha3.X86_64.Stream.Callee} (hK : PrfK c) (N₀ n o wl : Nat) :
+    (prfsScalar N₀ n o wl c).all (fun i => !isa.writesSp i) = true :=
+  all_seqR (fun _ => prf1_sp hK _ _) n 0
 
-theorem prfsScalar_xd (N₀ n o wl : Nat) : (prfsScalar N₀ n o wl).x86_64Depth ≤ 16 :=
-  xd_seqR (fun _ => prf1_xd _ _) n 0
+theorem prfsScalar_xd {c : Impl.Sha3.X86_64.Stream.Callee} (hK : PrfK c) (N₀ n o wl : Nat) :
+    (prfsScalar N₀ n o wl c).x86_64Depth ≤ 16 :=
+  xd_seqR (fun _ => prf1_xd hK _ _) n 0
 
 /-! ## Four at a time -/
 
@@ -1356,7 +1359,7 @@ theorem prfsAvx2_ok {fast : Bool} {s : State} (L : Lay rbs wbs s) (hcs : ∀ b �
   have hr := prfsLead_le n
   unfold prfsAvx2
   generalize prfsLead n = r at hr ⊢
-  refine WP.seq (WP.mono (prfsScalar_lead L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (prfsScalar_lead .scalar L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
   have e₁ : s₁.gpr .rbx = s.gpr .rbx := h₁.post.cs .rbx (by decide)
   have hsub : Region.Sub (Prf4.oR (s.gpr .rbx) (o + 128 * r) (n - r)) (Prf4.oR (s.gpr .rbx) o n) :=
     Offset.sub _ (by omega_arith) (by omega_arith)
@@ -1399,17 +1402,17 @@ theorem prfsAvx2_tr {fast : Bool} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N
   have hr := prfsLead_le n
   unfold prfsAvx2
   generalize prfsLead n = r at hr ⊢
-  exact RelCT.seq (prfsScalar_trL hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
+  exact RelCT.seq (prfsScalar_trL .scalar hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
     (RelCT.mono (Prf4.prfsX4_rtr _ _ _) (fun _ _ h => h.eq (rdOk_in hsg)) fun _ _ _ => trivial)
 
 theorem prfsAvx2_ctl {fast : Bool} (N₀ n o wl : Nat) : ctlOk (prfsAvx2 (fast := fast) N₀ n o wl) = true :=
-  ctlOk_seq (prfsScalar_ctl _ _ _ _) (Prf4.prfsX4_ctl _ _ _)
+  ctlOk_seq (prfsScalar_ctl (.inl rfl) _ _ _ _) (Prf4.prfsX4_ctl _ _ _)
 
 theorem prfsAvx2_sp {fast : Bool} (N₀ n o wl : Nat) : (prfsAvx2 (fast := fast) N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
-  all_seq (prfsScalar_sp _ _ _ _) (Prf4.prfsX4_sp _ _ _)
+  all_seq (prfsScalar_sp (.inl rfl) _ _ _ _) (Prf4.prfsX4_sp _ _ _)
 
 theorem prfsAvx2_xd {fast : Bool} (N₀ n o wl : Nat) : (prfsAvx2 (fast := fast) N₀ n o wl).x86_64Depth ≤ 16 :=
-  xd_seq (prfsScalar_xd _ _ _ _) (by rw [Prf4.prfsX4_xd]; decide)
+  xd_seq (prfsScalar_xd (.inl rfl) _ _ _ _) (by rw [Prf4.prfsX4_xd]; decide)
 
 /-! ## Four at a time, in a function of their own (`prfsAvx2C`) -/
 
@@ -1469,7 +1472,7 @@ theorem prfsAvx2C_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs
   have hr := prfsLead_le n
   unfold prfsAvx2C
   generalize prfsLead n = r at hr ⊢
-  refine WP.seq (WP.mono (prfsScalar_lead L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (prfsScalar_lead .scalar L hcs (by omega_arith) hr fun i hi => hs i (by omega_arith)) fun s₁ h₁ => ?_)
   have e₁ : s₁.gpr .rbx = s.gpr .rbx := h₁.post.cs .rbx (by decide)
   have hsub : Region.Sub (Prf4.oR (s.gpr .rbx) (o + 128 * r) (n - r)) (Prf4.oR (s.gpr .rbx) o n) :=
     Offset.sub _ (by omega_arith) (by omega_arith)
@@ -1518,18 +1521,18 @@ theorem prfsAvx2C_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N₀ n o wl : 
   have hr := prfsLead_le n
   unfold prfsAvx2C
   generalize prfsLead n = r at hr ⊢
-  exact RelCT.seq (prfsScalar_trL hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
+  exact RelCT.seq (prfsScalar_trL .scalar hcs (by omega_arith) fun i hi => (hs i (by omega_arith)).1)
     (RelCT.callBody (RelCT.mono (Prf4.prfsX4_rtr _ _ _) (fun _ _ h => h) fun _ _ _ => trivial)
       (fun x y h => by rw [State.callEntry_gpr x (by decide), State.callEntry_gpr y (by decide)]; exact h.eq (rdOk_in hsg))
       fun _ _ h => h.2.2.2)
 
 theorem prfsAvx2C_ctl (N₀ n o wl : Nat) : ctlOk (prfsAvx2C N₀ n o wl) = true :=
-  ctlOk_seq (prfsScalar_ctl _ _ _ _) (ctlOk_call (Prf4.prfsX4_ctl _ _ _))
+  ctlOk_seq (prfsScalar_ctl (.inl rfl) _ _ _ _) (ctlOk_call (Prf4.prfsX4_ctl _ _ _))
 
 theorem prfsAvx2C_sp (N₀ n o wl : Nat) : (prfsAvx2C N₀ n o wl).all (fun i => !isa.writesSp i) = true :=
-  all_seq (prfsScalar_sp _ _ _ _) (all_call (Prf4.prfsX4_sp _ _ _))
+  all_seq (prfsScalar_sp (.inl rfl) _ _ _ _) (all_call (Prf4.prfsX4_sp _ _ _))
 
 theorem prfsAvx2C_xd (N₀ n o wl : Nat) : (prfsAvx2C N₀ n o wl).x86_64Depth ≤ 16 :=
-  xd_seq (prfsScalar_xd _ _ _ _) (by simp only [Code.x86_64Depth, Prf4.prfsX4_xd]; decide)
+  xd_seq (prfsScalar_xd (.inl rfl) _ _ _ _) (by simp only [Code.x86_64Depth, Prf4.prfsX4_xd]; decide)
 
 end VG.Proof.MlKem.X86_64

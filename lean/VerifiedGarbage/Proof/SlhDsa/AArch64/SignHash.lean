@@ -36,7 +36,7 @@ abbrev Dv (p : Params) (σ : State) : List Byte :=
 /-- What lies apart from `scratch`, `sig` and the stack keeps its bytes. -/
 theorem Ctx.bytes_out {p : Params} {σ t : State} (hc : Ctx p σ t) {a : Addr} {l : Nat} (hl : l ≤ 2 ^ 64)
     (h1 : Region.Disjoint ⟨a, l⟩ (SCR σ)) (h2 : Region.Disjoint ⟨a, l⟩ (SIG p σ))
-    (h3 : Region.Disjoint ⟨a, l⟩ (below σ.sp 48)) : bytesAt t.mem a l = bytesAt σ.mem a l :=
+    (h3 : Region.Disjoint ⟨a, l⟩ (below σ.sp 64)) : bytesAt t.mem a l = bytesAt σ.mem a l :=
   bytesAt_frame hc.frame (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> with_reducible assumption) hl
@@ -44,7 +44,7 @@ theorem Ctx.bytes_out {p : Params} {σ t : State} (hc : Ctx p σ t) {a : Addr} {
 section
 variable {p : Params} {σ t : State}
 
-theorem stk_eq (hc : Ctx p σ t) : MlKem.AArch64.stk t = below σ.sp 48 := by
+theorem stk_eq (hc : Ctx p σ t) : MlKem.AArch64.stk t = below σ.sp 64 := by
   simp only [MlKem.AArch64.stk, hc.sp]; rfl
 
 theorem stream_sub (σ : State) {o l : Nat} (_h₁ : Layout.oStream ≤ o) (h₂ : o + l ≤ Layout.oStream + 840) :
@@ -81,7 +81,7 @@ theorem pieceIn_scr (hK : SG p σ) (hc : Ctx p σ t) {o l : Nat} (h : o + l ≤ 
 
 /-- A piece apart from `scratch` and the stack, in the regions of `σ`. -/
 theorem pieceIn_out (hc : Ctx p σ t) {a : Addr} {l : Nat} (hd : Region.Disjoint ⟨a, l⟩ (SCR σ))
-    (hs : (below σ.sp 48).Disjoint ⟨a, l⟩) (hin : ⟨a, l⟩ ∈ σ.rd ++ σ.wr) :
+    (hs : (below σ.sp 64).Disjoint ⟨a, l⟩) (hin : ⟨a, l⟩ ∈ σ.rd ++ σ.wr) :
     PieceIn t (σ.gpr .x7) a l :=
   ⟨hd.sub_right (stream_sub σ (Nat.le_refl _) (by omega)), hd.sub_right (stream_sub σ (by omega) (by omega)),
     by rw [stk_eq hc]; exact hs, by rw [hc.rd, hc.wr]; exact Covers.one ⟨_, hin, Region.contains_self _ _⟩⟩

@@ -23,7 +23,7 @@ section
 /-! # Serialize one lane of the paired permutation for the singleton fallback -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
@@ -76,12 +76,12 @@ end
 /-! # One singleton fallback permutation and serialization -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 
 def singleRegs : List Reg := X2.volatile++[.x20,.x22]
-def singleBody (sha3 : Bool) : Prog isa := .seq (Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 1536)
+def singleBody (sha3 : Impl.Sha3.AArch64.PairKernel) : Prog isa := .seq (Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 1536)
  (.block (singleWords ++ [.addImm .x .x20 .x20 168,.subImm .x .x22 .x22 1]))
 
 theorem singleStep_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
@@ -91,12 +91,12 @@ theorem singleStep_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
     (hd : (pairR p).Disjoint (rateR21 a))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
-    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (singleBody sha3) s fun t =>
       Keep singleRegs s t ∧ PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B) ∧
       Rate21 t.mem a (Spec.Sha3.keccakF A) ∧
-      Frame [pairR p,rateR21 a,X2.callR (p+1536),⟨s.sp - 32, 32⟩] s.mem t.mem ∧
+      Frame [pairR p,rateR21 a,X2.callR (p+1536),⟨s.sp - 48, 48⟩] s.mem t.mem ∧
       t.gpr .x20=a+168 ∧ t.gpr .x22=s.gpr .x22-1 := by
   refine WP.seq (WP.mono (X2.callAny_ok sha3 (by decide) (by decide) (by decide) (by decide)
     (by decide) hp (by rw [hp]; rfl) hpw hsp hpk hck pair hcov) fun u ⟨ku,vu,fu,pu⟩ => ?_)

@@ -104,8 +104,8 @@ def vector : Prog isa :=
 
 open VG.Impl.Sha3.AArch64.Scalar (save restore load store callCore)
 
-/-- One state after another: `v29` and `v31` hold `states` and `state`. -/
-def scalar : Prog isa :=
+/-- One state after another, but for the frame record: `v29` and `v31` hold `states` and `state`. -/
+def scalarMain : Prog isa :=
   .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v31 .x1),
     .umov .x .x16 .v29 0] ++ load .x16 16 0))
   (.seq callCore
@@ -115,8 +115,16 @@ def scalar : Prog isa :=
     load .x16 8 0))
   (.seq callCore (.block (([.umov .x .x16 .v31 0] : List Instr) ++ store .x16 8 0 ++ restore)))))))
 
-def code (sha3 : Bool) : Prog isa := if sha3 then vector else scalar
+/-- One state after another. -/
+def scalar (fr : Impl.Frame.AArch64.Frames := .rust) : Prog isa := link fr scalarMain
 
-def name (sha3 : Bool) : String := if sha3 then "vg_keccak_f1600_x3_sha3" else "vg_keccak_f1600_x3"
+def code (sha3 : PairKernel) : Prog isa := match sha3 with
+  | .general => scalar
+  | .simd => vector
+  | .generalGo => scalar .go
+
+def name (sha3 : PairKernel) : String := match sha3 with
+  | .simd => "vg_keccak_f1600_x3_sha3"
+  | _ => "vg_keccak_f1600_x3"
 
 end VG.Impl.Sha3.AArch64.Hybrid.X3

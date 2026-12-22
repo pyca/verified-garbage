@@ -107,30 +107,32 @@ theorem jArgs1024_taint : ∀ b < nJ Impl.MlKem1024.AArch64.lay1024,
   · exact ⟨_, by taint_decide⟩
   · exact ⟨_, by taint_decide⟩
 
-theorem jPrfs768_depth {sha3 : Bool} :
+theorem jPrfs768_depth {sha3 : Impl.Sha3.AArch64.PairKernel} :
     (Impl.MlKem.AArch64.seqs ((List.range (nJ lay768)).map
         (Impl.MlKem.AArch64.Kem16P.jPrf sha3 lay768))).aarch64Depth ≤ 8 := by
   cases sha3
   · decide +kernel
   · decide +kernel
+  · decide +kernel
 
-theorem jPrfs1024_depth {sha3 : Bool} :
+theorem jPrfs1024_depth {sha3 : Impl.Sha3.AArch64.PairKernel} :
     (Impl.MlKem.AArch64.seqs ((List.range (nJ Impl.MlKem1024.AArch64.lay1024)).map
         (Impl.MlKem.AArch64.Kem16P.jPrf sha3 Impl.MlKem1024.AArch64.lay1024))).aarch64Depth ≤ 8 := by
   cases sha3
   · decide +kernel
   · decide +kernel
+  · decide +kernel
 
 theorem jTopFrom768_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee lay768 (nJ lay768)).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
+  Code.aarch64Depth_le_of_fillHoles_le (d := 5) (n := v.callee.name)
     (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole lay768 (nJ lay768))
     (by kernel_rfl) v.depth (by decide +kernel)
 
 theorem jTopFrom1024_depth (v : Proof.Sha3.AArch64.Permutation) :
     (Impl.MlKem.AArch64.Kem16P.jTopFrom v.callee Impl.MlKem1024.AArch64.lay1024
       (nJ Impl.MlKem1024.AArch64.lay1024)).aarch64Depth ≤ 8 :=
-  Code.aarch64Depth_le_of_fillHoles_le (d := 6) (n := v.callee.name)
+  Code.aarch64Depth_le_of_fillHoles_le (d := 5) (n := v.callee.name)
     (e := Impl.MlKem.AArch64.Kem16P.jTopFrom hole Impl.MlKem1024.AArch64.lay1024 (nJ Impl.MlKem1024.AArch64.lay1024))
     (by kernel_rfl) v.depth (by decide +kernel)
 
@@ -261,7 +263,7 @@ end
 /-! ## An instance's two branches -/
 
 section
-variable {sha3 : Bool} {P : KemLay}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel} {P : KemLay}
 open VG.Proof.MlKem.AArch64.Kem
 open VG.Proof.MlKem.AArch64.Decaps (deL)
 open VG.Proof.MlKem.AArch64.Hybrid (decapsAArch64S entryContractS preSD entryS_tables entryS_symbols TStk)
@@ -269,7 +271,7 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- What `decapsM` needs of a parameter set `P`, over the permutation `v`:
 the facts its proofs take of `P`, and the checks of its code. -/
-structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay) : Prop where
+structure MatInst (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay) : Prop where
   wf : P.Wf
   hG : FixedHash.HashCorrect (fixedHash v.callee) v.callee.name .x27 Impl.MlKem.AArch64.KEM.ST
     Impl.MlKem.AArch64.KEM.WK 72 6 [⟨.x27,Impl.MlKem.AArch64.KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩]
@@ -283,7 +285,7 @@ structure MatInst (sha3 : Bool) (v : Proof.Sha3.AArch64.Permutation) (P : KemLay
     (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
   hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
     Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
-  depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 3
+  depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing (fixedHash v.callee) P).aarch64Depth ≤ 4
   depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
     (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8
   habs : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Kem16.jSrc P).len → ∃ h,
@@ -347,7 +349,7 @@ theorem readyM (I : MatInst sha3 v P) {Q : List Byte → List Byte → Prop} {s 
   have ss := preSD hN.1
   have ts := entryS_tables hN
   have hp0 : Pre P (deL P) (narrowD P s) := kem_unstrip (Decaps.pre_of I.wf ss.1)
-  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp48, hp0.slots, hp0.scw,
+  exact ⟨⟨fun b hb => List.mem_cons_of_mem _ (hp0.rd b hb), hp0.wr, hp0.args, hp0.sp64, hp0.slots, hp0.scw,
     hp0.scl, hp0.wf⟩, ⟨ss.2.sp, ss.2.args⟩, tables_cons ts.1 _, Hybrid.TStk.of ts.2 rfl rfl, d⟩
 
 /-- `Â` after the key, which the body may read and never writes. -/
@@ -371,7 +373,7 @@ open VG.Proof.MlKem.AArch64.Hybrid (srcOkJ768 hashOkJ768 srcOkJ1024 hashOkJ1024 
   startJ1024_taint startJ1024_icalls habsJ768 habsJ1024)
 open VG.Proof.MlKem.AArch64.FixedHash (deG768_correct deG1024_correct)
 
-theorem matInst768 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) : MatInst sha3 v lay768 :=
+theorem matInst768 {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) : MatInst sha3 v lay768 :=
   ⟨VG.Proof.MlKem.AArch64.KeyGen.wf768, deG768_correct v, srcOkJ768, hashOkJ768, by decide, Noise.room768,
     VG.Proof.MlKem.AArch64.Encaps.calls768, by decide, by decide, deStart768_depth v,
     matrixPJ768_depth (sha3 := sha3), habsJ768, deRestP768_icalls v.callee,
@@ -380,7 +382,7 @@ theorem matInst768 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) : MatInst 
     startJ768_icalls v.callee, startJ768_taint v.callee (symSums v), restM768_icalls v.callee,
     restM768_taint v.callee (symSums v), deSel768_taint⟩
 
-theorem matInst1024 {sha3 : Bool} (v : Proof.Sha3.AArch64.Permutation) :
+theorem matInst1024 {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) :
     MatInst sha3 v Impl.MlKem1024.AArch64.lay1024 :=
   ⟨VG.Proof.MlKem1024.AArch64.KeyGen.wf1024, deG1024_correct v, srcOkJ1024, hashOkJ1024, by decide,
     Noise.room1024, VG.Proof.MlKem1024.AArch64.Encaps.calls1024, by decide, by decide, deStart1024_depth v,
@@ -466,7 +468,7 @@ end
 /-! ## The body -/
 
 section
-variable {sha3 : Bool} {P : KemLay} {v : Proof.Sha3.AArch64.Permutation}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel} {P : KemLay} {v : Proof.Sha3.AArch64.Permutation}
 open VG.Proof.MlKem.AArch64.Kem
 open VG.Proof.MlKem.AArch64.Decaps (deL rhoD)
 open VG.Proof.MlKem.AArch64.Hybrid (entryContractS entryS_symbols TStk)
@@ -817,7 +819,7 @@ end
 /-! ## ML-KEM-768's body -/
 
 section
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.Hybrid (entryContractS)
 open VG.Spec.Sha3 (bytesAt)
 
@@ -890,7 +892,7 @@ end
 /-! ## ML-KEM-1024's body -/
 
 section
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG.Proof.MlKem.AArch64.Hybrid (entryContractS)
 open VG.Spec.Sha3 (bytesAt)
 

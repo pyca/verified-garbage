@@ -44,7 +44,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 open VG.Impl.MlKem.AArch64
 
@@ -149,13 +149,13 @@ section
 /-! # Five complete SHAKE128 blocks in the singleton fallback -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3 (iterF iterF_succ)
 
 def fullR (a : Addr) : Region := ⟨a,840⟩
-def singleWrites (p a sp : Addr) : List Region := [pairR p,fullR a,X2.callR (p+1536),⟨sp - 32, 32⟩]
+def singleWrites (p a sp : Addr) : List Region := [pairR p,fullR a,X2.callR (p+1536),⟨sp - 48, 48⟩]
 structure SingleInv (initial : State) (p a : Addr) (A B : Spec.Sha3.State) (k : Nat) (s : State) : Prop where
   keep : Keep singleRegs initial s
   pair : PairAt s.mem p (iterF k A) (iterF k B)
@@ -177,8 +177,8 @@ theorem single_ok {s : State} {p a : Addr} {A B : Spec.Sha3.State}
     (hwa : (X2.callR (p+1536)).Disjoint (fullR a))
     (hpw : (pairR p).Disjoint (X2.callR (p+1536)))
     (hcov : Covers [pairR p,X2.callR (p+1536)] s.wr)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 32, 32⟩)
-    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 32, 32⟩) (hak : (fullR a).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (pairR p).Disjoint ⟨s.sp - 48, 48⟩)
+    (hck : (X2.callR (p+1536)).Disjoint ⟨s.sp - 48, 48⟩) (hak : (fullR a).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (.loop (singleBody sha3) (.nonzero .x .x22)) s (SingleInv s p a A B 5) := by
   apply count_loop (by decide : 0<5) (SingleInv s p a A B)
   · intro k hk t h
@@ -236,7 +236,7 @@ section
 /-! # Constants and complete-stream rejection entry for the singleton fallback -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 
 def fullPrep (out : Nat) : List Instr := Rej8.rejConsts ++
@@ -314,7 +314,7 @@ section
 /-! # Singleton fallback through all five SHAKE128 blocks -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3 (iterF)
@@ -328,10 +328,10 @@ theorem fullStart_ok {s initial : State} {p seed : Addr} {sb ss a k : Nat}
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr) (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (sv : Noise.Saved p initial s.mem)
-    (hsp : 32 ≤ s.sp.toNat) (hk : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hk : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (.seq (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k))
       (.loop (singleBody sha3) (.nonzero .x .x22))) s fun t =>
-      Keep fullStartRegs s t ∧ Frame [⟨p,2048⟩, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ Noise.Saved p initial t.mem ∧ Flags p s t.mem ∧
+      Keep fullStartRegs s t ∧ Frame [⟨p,2048⟩, ⟨s.sp - 48, 48⟩] s.mem t.mem ∧ Noise.Saved p initial t.mem ∧ Flags p s t.mem ∧
       t.gpr .x19=p ∧ t.gpr .x22=0 ∧
       PairAt t.mem p (iterF 5 (seedState s.mem seed a k)) (iterF 5 (seedState s.mem seed a k)) ∧
       Blocks t.mem (p+400) 5 (seedState s.mem seed a k) := by
@@ -400,11 +400,11 @@ end
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.MlKem VG.Spec.MlKem
 
-def fullSampleCode (sha3 : Bool) (sb ss off a k : Nat) (w16 : Bool := false) : Prog isa :=
+def fullSampleCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss off a k : Nat) (w16 : Bool := false) : Prog isa :=
   .seq (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k))
     (.seq (.loop (singleBody sha3) (.nonzero .x .x22)) (.seq (.block (fullPrep off)) (fullFinish w16)))
 
@@ -418,7 +418,7 @@ theorem fullSample_eq (L : KemLay) (kg : Bool) (a : Nat) (w16 : Bool) :
 def fullRegs : List Reg := fullStartRegs++prepRegs++fullFinishRegs
 
 /-- What a singleton sample writes, with the stack pointer at `sp`: the permutation's frame too. -/
-def fullWrites (p out sp : Addr) : List Region := [⟨p,2048⟩,polyRegion out,⟨sp - 32, 32⟩]
+def fullWrites (p out sp : Addr) : List Region := [⟨p,2048⟩,polyRegion out,⟨sp - 48, 48⟩]
 
 structure FullPostW (w16 : Bool) (B : Nat → Byte) (p out : Addr) (initial s u : State) : Prop where
   keep : Keep fullRegs s u
@@ -445,8 +445,8 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
     (tr : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr))
     (ts : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨p,2048⟩)
     (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩)
-    (hsp : 32 ≤ s.sp.toNat) (hpk : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩)
-    (tk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hpk : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩)
+    (tk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (fullSampleCode sha3 sb ss off a k w16) s
       (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s) := by
   have combined := WP.mono_syms (fullStart_ok (sha3 := sha3) (a := a) (k := k) hss hsb h8 hp hbase hseed hin hc hsep sv hsp hpk)
@@ -498,7 +498,7 @@ end
 /-! # The initial three-block singleton sample -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem
 
 structure SingleContext (p out table : Addr) (s : State) : Prop where
@@ -510,22 +510,22 @@ structure SingleContext (p out table : Addr) (s : State) : Prop where
  tableScratch : (Region.mk table 4096).Disjoint ⟨p,2048⟩
  tableOut : (Region.mk table 4096).Disjoint (polyRegion out)
  /-- The permutation's frame, below the stack pointer, apart from the rest. -/
- sp32 : 32 ≤ s.sp.toNat
- stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩
- stkO : (polyRegion out).Disjoint ⟨s.sp - 32, 32⟩
- stkT : (Region.mk table 4096).Disjoint ⟨s.sp - 32, 32⟩
+ sp48 : 48 ≤ s.sp.toNat
+ stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩
+ stkO : (polyRegion out).Disjoint ⟨s.sp - 48, 48⟩
+ stkT : (Region.mk table 4096).Disjoint ⟨s.sp - 48, 48⟩
 
 theorem SingleContext.frame {s t : State} {p out table : Addr} (h : SingleContext p out table s)
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hs : t.sp=s.sp) (hf : Frame (fullWrites p out s.sp) s.mem t.mem) :
     SingleContext p out table t := by
   refine ⟨by rw [hw]; exact h.scratch,by rw [hw]; exact h.output,h.apart,?_,
-    by rw [hr,hw]; exact h.readable,h.tableScratch,h.tableOut,by rw [hs]; exact h.sp32,
+    by rw [hr,hw]; exact h.readable,h.tableScratch,h.tableOut,by rw [hs]; exact h.sp48,
     by rw [hs]; exact h.stkP,by rw [hs]; exact h.stkO,by rw [hs]; exact h.stkT⟩
   exact h.artifact.frame hf (by
     intro r hr; simp only [fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl | rfl; exact h.tableScratch; exact h.tableOut; exact h.stkT)
 
-def lastStartCode (sha3 : Bool) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
+def lastStartCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k))
   (.seq (Impl.MlKem.AArch64.Paired.squeeze sha3)
    (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts) (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)))
@@ -552,7 +552,7 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
     WP isa (lastStartCode sha3 sb ss a k off w16) s
       (LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s) := by
-  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := a) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp32 ctx.stkP)
+  have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := a) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp48 ctx.stkP)
     (R := fun u => WP isa (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts)
       (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)) u
       (LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s))

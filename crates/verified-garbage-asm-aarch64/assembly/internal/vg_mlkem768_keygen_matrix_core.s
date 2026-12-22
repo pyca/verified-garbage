@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem768_keygen_matrix_core:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x24, [x3, #19488]
 	str x25, [x3, #19496]
 	str x26, [x3, #19504]
@@ -118,7 +120,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -138,7 +140,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -158,7 +160,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -213,7 +215,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -233,7 +235,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -253,7 +255,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -672,7 +674,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -686,7 +688,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -696,7 +698,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -948,7 +950,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -962,7 +964,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -976,7 +978,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x27, #0
-	ldr x16, [sp, #8]
+	ldr x16, [sp, #24]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1067,7 +1069,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	ldr x30, [x19, #1664]
 	str x30, [x19, #1664]
@@ -1330,7 +1332,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x1, x1, #768
 	str x30, [x1, #128]
 	add x0, x19, #0
-	ldr x16, [sp, #0]
+	ldr x16, [sp, #16]
 	blr x16
 	ldr x30, [x19, #1664]
 	ldr x6, [x19, #0]
@@ -2215,5 +2217,6 @@ vg_mlkem768_keygen_matrix_core:
 	ldr x25, [x27, #19496]
 	ldr x26, [x27, #19504]
 	ldr x27, [x27, #19512]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

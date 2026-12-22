@@ -23,7 +23,7 @@ theorem constants_regions (s : State) : constRegs constants s =
  simp only [constRegs,Abi.constRegions,constants,List.map_cons,List.map_nil,
   Rej8.tableWords_length,Ntt16.Readonly.gamma_length,Ntt16.inv_length,Ntt16.fwd_length]
 
-theorem tables_of_consts {s : State} (h : ConstsOk constants 48 s) : Tables s := by
+theorem tables_of_consts {s : State} (h : ConstsOk constants 64 s) : Tables s := by
  have read : ∀r∈constRegs constants s,Covers [r] (s.rd++s.wr) := by
   intro r hr
   apply Covers.of_mem
@@ -33,7 +33,7 @@ theorem tables_of_consts {s : State} (h : ConstsOk constants 48 s) : Tables s :=
   rw [←h.1] at hr
   exact List.mem_of_mem_drop hr
  have apart : ∀r∈constRegs constants s,∀q∈s.wr,r.Disjoint q := fun r hr=> (h.2.2.1 r hr).2.1
- have stack : ∀r∈constRegs constants s,r.Disjoint (below s.sp 48) := by
+ have stack : ∀r∈constRegs constants s,r.Disjoint (below s.sp 64) := by
   intro r hr
   exact (h.2.2.1 r hr).2.2 _ (by simp [abi,stackBelow])
  have sh : (⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩:Region)∈constRegs constants s := by rw [constants_regions]; simp

@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_sha2_128s_keygen_body:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
 	str x19, [x3, #1536]
 	str x20, [x3, #1544]
 	str x21, [x3, #1552]
@@ -110,7 +112,7 @@ vg_slhdsa_sha2_128s_keygen_body:
 	add x1, x19, #640
 	movz x2, #1, lsl #0
 	add x3, x19, #768
-	ldr x16, [sp, #24]
+	ldr x16, [sp, #40]
 	blr x16
 	ldr x0, [x19, #3104]
 	ldr x1, [x19, #3112]
@@ -138,5 +140,6 @@ vg_slhdsa_sha2_128s_keygen_body:
 	ldr x25, [x19, #1584]
 	ldr x30, [x19, #1592]
 	ldr x19, [x19, #1536]
+	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

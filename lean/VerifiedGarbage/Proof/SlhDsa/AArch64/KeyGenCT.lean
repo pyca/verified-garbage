@@ -115,19 +115,19 @@ structure After (σ : State) (S : Addr) (w : State) : Prop where
 
 theorem call_after {p : Params} (hz : Sz p) (hh : Hps p.hp) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3)
     {σ : State} {S X : Addr} (hK : KG p σ) (hS : σ.gpr .x3 = S) {u : State} (hu : KPro p σ S X u)
     (htab : (famOf p).Tab (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) u.mem S) :
     WP isa (.call f.xmssName (Impl.SlhDsa.AArch64.Shake.xmssCode p f)) u (After σ S) := by
   obtain ⟨hpre, hc, hw⟩ := call_pre hz hh hK hS hu htab
-  exact Proof.Sha3.AArch64.callVD hx.1 hpre hc hw (D := 32) (by omega) (by decide) (fun s' _ _ hsp _ hpres _ _ =>
+  exact Proof.Sha3.AArch64.callVD hx.1 hpre hc hw (D := 48) (by omega) (by decide) (fun s' _ _ hsp _ hpres _ _ =>
     ⟨by rw [hpres _ (by decide) (by decide), hu.x19], by rw [hpres _ (by decide) (by decide), hu.x20],
       by rw [hpres _ (by decide) (by decide), hu.x21], by rw [hsp, hu.sp]⟩)
 
 /-- `keyGen` is constant time: its timing depends only on the pointers. -/
 theorem keyGen_ct {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hprep : TreeBase.PrepOk p f.prep)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3) (hprep : TreeBase.PrepOk p f.prep)
     (hpct : TreeBase.PrepCT f.prep) :
     ConstantTime isa (kgK p).pre (kgK p).pub (Impl.SlhDsa.AArch64.Shake.keyGen p f) := by
   have hz := hp.sz
@@ -191,7 +191,7 @@ def kgSat (p : Params) : State where
   wr := [⟨0x2000, p.skLen⟩, ⟨0x3000, p.pkLen⟩, ⟨0x10000, scratchWords * 8⟩]
 
 theorem kg_implies {p : Params} (hz : Sz p) :
-    (kgK p).Implies (Spec.SlhDsa.keyGenContract p AArch64.abi 32) := by
+    (kgK p).Implies (Spec.SlhDsa.keyGenContract p AArch64.abi 48) := by
   have hn := hz.n32
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨kgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.keyGenContract, Spec.SlhDsa.keyGenSig, AArch64.abi, VG.AArch64.argRegs] at h
@@ -223,9 +223,9 @@ theorem kg_implies {p : Params} (hz : Sz p) :
 constant time. -/
 theorem keyGen_verified {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
     (hx : Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 2) (hprep : TreeBase.PrepOk p f.prep)
+    (hxn : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3) (hprep : TreeBase.PrepOk p f.prep)
     (hpct : TreeBase.PrepCT f.prep) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.keyGen p f) (Spec.SlhDsa.keyGenContract p AArch64.abi 32) :=
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.keyGen p f) (Spec.SlhDsa.keyGenContract p AArch64.abi 48) :=
   Verified.of_correct (fun _ h => keyGen_wp hp.sz hp.hps hp.d hx hxn hprep h) (keyGen_ct hp hx hxn hprep hpct)
     (kg_implies hp.sz)
 

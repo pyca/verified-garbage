@@ -1725,9 +1725,4 @@ theorem buf_frame {σ : State} {m m' : Mem} {rs : List Region}
   have := hf.bytes (R := ⟨at' σ oBuf, 2016⟩) hd (by simp only; omega_arith) (i := 504 * k + p) (by simp only; omega_arith)
   simpa only [at', Offset.add_add, Nat.add_assoc] using this
 
-/-! ## Copying the output -/
-
-theorem extract_eq : extract = (List.range 4).flatMap fun K => (List.range 21).flatMap fun I =>
-    [.mov .rax (.mem (at_ .rbx (32 * I + 8 * K))), .store (at_ .rbp (504 * K + 8 * I)) .rax] := rfl
-
 end VG.Proof.MlKem.X86_64.S4

@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Framework.Block
 /-! # Saved-register initialization and the first three matrix blocks -/
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Paired
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 open VG.Proof.Sha3.AArch64.Neon
 open VG.Proof.Sha3 (iterF)
@@ -127,9 +127,9 @@ theorem start_ok {s : State} {p seed : Addr} {sb ss a b k : Nat}
     (hin : ∀j<4, InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hc : Covers [⟨p,2048⟩] s.wr)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (hsp : 32 ≤ s.sp.toNat) (hk : (Region.mk p 2048).Disjoint ⟨s.sp - 32, 32⟩) :
+    (hsp : 48 ≤ s.sp.toNat) (hk : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (.seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a b k)) (Impl.MlKem.AArch64.Paired.squeeze sha3)) s fun t =>
-      Keep startRegs s t ∧ Frame [⟨p,2048⟩, ⟨s.sp - 32, 32⟩] s.mem t.mem ∧ Noise.Saved p s t.mem ∧
+      Keep startRegs s t ∧ Frame [⟨p,2048⟩, ⟨s.sp - 48, 48⟩] s.mem t.mem ∧ Noise.Saved p s t.mem ∧
       t.gpr .x19=p ∧ t.gpr .x22=0 ∧
       PairAt t.mem p (iterF 3 (seedState s.mem seed a k)) (iterF 3 (seedState s.mem seed b k)) ∧
       Blocks t.mem (p+400) 3 (seedState s.mem seed a k) ∧

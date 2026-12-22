@@ -8,8 +8,8 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.OptimizedRow
 namespace VG.Impl.MlDsa.AArch64.KeyGen.Optimized
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.Call
 
-def restWith (c : Impl.Sha3.AArch64.Callee) (p : Spec.MlDsa.Params) (via : Bool := false) : Prog isa :=
+def restWith (c : Impl.Sha3.AArch64.Callee) (p : Spec.MlDsa.Params) : Prog isa :=
   .seq (.block copies) (.seq (seqR (nttSecret p) 0 p.ℓ)
-    (.seq (seqR (row p) 0 p.k) (trHashWith c p via)))
+    (.seq (seqR (row p) 0 p.k) (trHashWith c p)))
 
 end VG.Impl.MlDsa.AArch64.KeyGen.Optimized

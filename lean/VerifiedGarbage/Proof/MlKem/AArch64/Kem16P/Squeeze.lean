@@ -265,7 +265,7 @@ takes to `PRF₂`'s output). -/
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR outAddr)
@@ -456,7 +456,7 @@ first `m` main squeezes compute `PRF₂(r, N₀ + k)` in the third state
 @[expose] public section
 
 namespace VG.Proof.MlKem.AArch64.Kem16P
-variable {sha3 : Bool}
+variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Sha3.AArch64.Neon (PairAt pairR wordAddr outAddr)
@@ -625,8 +625,8 @@ theorem plainP_ok {s : State} {p st R B₀ : Addr} {A B : Spec.Sha3.State} {k : 
   have sl := hl.slotLay hk
   refine WP.mono (Paired.plainStep_ok (sha3 := sha3) h19 h20 h21 pair sl.hin sl.hwa sl.hwb sl.dAB sl.dPA sl.dPB sl.dPC
     sl.dCA sl.dCB (Hybrid.covers_mono sl.cov (by simp)) (by omega_using [sl.sp])
-    (sl.fP.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm
-    (sl.fC.sub_left (below_sub (sp := s.sp) (a := 32) (b := 128) (by decide) (by decide))).symm)
+    (sl.fP.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm
+    (sl.fC.sub_left (below_sub (sp := s.sp) (a := 48) (b := 128) (by decide) (by decide))).symm)
     fun t ⟨kt, pt, at', bt, ft, t20, t21⟩ => ?_
   exact ⟨kt.mono (by simp [stepRegs, Hybrid.clobbered, Paired.blockRegs, VG.Proof.Sha3.AArch64.Neon.X2.volatile]),
     ft.sub (fun r hr => by

@@ -178,68 +178,72 @@ theorem Exec.near {X : Addr → Prop} {c : Prog isa} {s s' : State} {t : List Le
     obtain ⟨m', e, a⟩ := ih (Bool.and_eq_true_iff.mp ht).2 hA hm
     exact ⟨m', .icallNext ((icall_withMem _ _ m).trans hi) hn e, a⟩
 
+theorem Frames.isRust_eq_true {fr : Frames} : fr.isRust = true ↔ fr = .rust := by cases fr <;> decide
+
+theorem Frames.isRust_eq_false {fr : Frames} : fr.isRust = false ↔ fr = .go := by cases fr <;> decide
+
 /-- How far below the caller's stack pointer the frame record of `framedAs` is. -/
-def recOff : Bool → Nat
-  | false => 16
-  | true => 24
+def recOff : Frames → Nat
+  | .rust => 16
+  | .go => 24
 
 /-- How many unknowns the pops of `framedAs` use. -/
-def recShift : Bool → Nat
-  | false => 4
-  | true => 6
+def recShift : Frames → Nat
+  | .rust => 4
+  | .go => 6
 
 /-- `inner`, for `framedAs`: the frame pointer is at the record. -/
-def innerAs (go : Bool) (s : State) : State :=
+def innerAs (fr : Frames) (s : State) : State :=
   { s with sp := s.sp - BitVec.ofNat 64 16
-           gpr := fun r => if r = .x29 then s.sp - BitVec.ofNat 64 (recOff go) else s.gpr r }
+           gpr := fun r => if r = .x29 then s.sp - BitVec.ofNat 64 (recOff fr) else s.gpr r }
 
 /-- The bytes of the record of `framedAs`. -/
-abbrev recordAs (go : Bool) (s : State) : Region := ⟨s.sp - BitVec.ofNat 64 (recOff go), 16⟩
+abbrev recordAs (fr : Frames) (s : State) : Region := ⟨s.sp - BitVec.ofNat 64 (recOff fr), 16⟩
 
 /-- The memory of `s` with the record of `framedAs`. -/
-def withRecordAs (go : Bool) (s : State) : Mem :=
-  (s.mem.write (s.sp - BitVec.ofNat 64 (recOff go)) 8 (s.gpr .x29)).write (s.sp - BitVec.ofNat 64 (recOff go) + 8) 8 (s.gpr .x30)
+def withRecordAs (fr : Frames) (s : State) : Mem :=
+  (s.mem.write (s.sp - BitVec.ofNat 64 (recOff fr)) 8 (s.gpr .x29)).write (s.sp - BitVec.ofNat 64 (recOff fr) + 8) 8 (s.gpr .x30)
 
 /-- `framedEnd`, for `framedAs`. -/
-def framedEndAs (go : Bool) (s u : State) (m : Mem) : State :=
+def framedEndAs (fr : Frames) (s u : State) (m : Mem) : State :=
   { u with
     gpr := fun r => if r = .x30 then s.gpr .x30 else if r = .x29 then s.gpr .x29 else u.gpr r
     sp := s.sp, rd := s.rd, wr := s.wr, mem := m
-    unknowns := fun n => u.unknowns (n + recShift go) }
+    unknowns := fun n => u.unknowns (n + recShift fr) }
 
 /-- The addresses the pushes of `framedAs` access, from the stack pointer `p`. -/
-def openLeak (go : Bool) (p : BitVec 64) : List Leak := match go with
-  | false => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 + 8)]
-  | true => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 - 8)]
+def openLeak (fr : Frames) (p : BitVec 64) : List Leak := match fr with
+  | .rust => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 + 8)]
+  | .go => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 - 8)]
 
 /-- And those its pops do. -/
-def closeLeak (go : Bool) (p : BitVec 64) : List Leak := match go with
-  | false => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 + 8)]
-  | true => [.addr (p - BitVec.ofNat 64 16 - 8), .addr (p - BitVec.ofNat 64 16)]
+def closeLeak (fr : Frames) (p : BitVec 64) : List Leak := match fr with
+  | .rust => [.addr (p - BitVec.ofNat 64 16), .addr (p - BitVec.ofNat 64 16 + 8)]
+  | .go => [.addr (p - BitVec.ofNat 64 16 - 8), .addr (p - BitVec.ofNat 64 16)]
 
-theorem withRecordAs_off (go : Bool) (s : State) (x : Addr) (hx : ¬ (recordAs go s).Contains x 1) :
-    withRecordAs go s x = s.mem x := by
+theorem withRecordAs_off (fr : Frames) (s : State) (x : Addr) (hx : ¬ (recordAs fr s).Contains x 1) :
+    withRecordAs fr s x = s.mem x := by
   simp only [withRecordAs, Mem.write]
   simp only [Region.Contains] at hx
   rw [ite_eq_right (by bv_omega), ite_eq_right (by bv_omega)]
 
 /-- `framed_run` for a frame of Go's around code whose frames are Go's. -/
 theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c = true) (hsp : 32 ≤ s.sp.toNat)
-    (hd : ∀ r ∈ s.rd ++ s.wr, (recordAs true s).Disjoint r) (he : Exec isa c (innerAs true s) t u) :
-    ∃ m, Exec isa (goFramed c) s (openLeak true s.sp ++ t ++ closeLeak true s.sp) (framedEndAs true s u m) ∧
-      ∀ x, m x = if (recordAs true s).Contains x 1 then
-        lose (withRecordAs true s) (s.sp - BitVec.ofNat 64 24) 16 u.unknowns x else u.mem x := by
+    (hd : ∀ r ∈ s.rd ++ s.wr, (recordAs .go s).Disjoint r) (he : Exec isa c (innerAs .go s) t u) :
+    ∃ m, Exec isa (goFramed c) s (openLeak .go s.sp ++ t ++ closeLeak .go s.sp) (framedEndAs .go s u m) ∧
+      ∀ x, m x = if (recordAs .go s).Contains x 1 then
+        lose (withRecordAs .go s) (s.sp - BitVec.ofNat 64 24) 16 u.unknowns x else u.mem x := by
   have hlt := s.sp.isLt
-  have hA : Near (fun x => (recordAs true s).Contains x 1) (innerAs true s) := ⟨fun r hr x hx hX => hd r hr x hX hx, fun x hx => by
+  have hA : Near (fun x => (recordAs .go s).Contains x 1) (innerAs .go s) := ⟨fun r hr x hx hX => hd r hr x hX hx, fun x hx => by
     change (s.sp - BitVec.ofNat 64 16).toNat ≤ x.toNat + 8
     simp only [Region.Contains, recOff] at hx
     bv_omega⟩
-  obtain ⟨m, e, a, k⟩ := Exec.near he ht hA (m := withRecordAs true s) fun x hx => (withRecordAs_off true s x hx).symm
+  obtain ⟨m, e, a, k⟩ := Exec.near he ht hA (m := withRecordAs .go s) fun x hx => (withRecordAs_off .go s x hx).symm
   obtain ⟨hr, hw, hs⟩ := Exec.rdwr he
   have hs' : u.sp = s.sp - BitVec.ofNat 64 16 := hs
   have h8 : s.sp - BitVec.ofNat 64 16 - 8 = s.sp - BitVec.ofNat 64 24 := by bv_omega
   have h8' : s.sp - BitVec.ofNat 64 24 + 8 = s.sp - BitVec.ofNat 64 16 := by bv_omega
-  have hrec : withRecordAs true s = (s.mem.write (s.sp - BitVec.ofNat 64 24) 8 (s.gpr .x29)).write
+  have hrec : withRecordAs .go s = (s.mem.write (s.sp - BitVec.ofNat 64 24) 8 (s.gpr .x29)).write
       (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30) := by rw [← h8']; rfl
   have hread₁ : m.read (s.sp - BitVec.ofNat 64 24) 8 = s.gpr .x29 := by
     refine Mem.read_eq_of_bytes fun i hi => ?_
@@ -263,7 +267,7 @@ theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c 
       sp := s.sp - BitVec.ofNat 64 16, mem := s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30), wr := n₁ :: s.wr } := by
     rw [hn₁]; exact ite_eq_left ⟨by decide, by decide, by decide, by omega_using [hsp]⟩
   have hsw : (s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30)).write (s.sp - BitVec.ofNat 64 24) 8 (s.gpr .x29) =
-      withRecordAs true s := by
+      withRecordAs .go s := by
     funext x
     rw [hrec]; simp only [Mem.write]
     by_cases h₁ : (x - (s.sp - BitVec.ofNat 64 24)).toNat < 8
@@ -272,12 +276,12 @@ theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c 
     · simp only [h₁, ite_false]
   have hpush₂ : isa.push .sturFp { s with
       sp := s.sp - BitVec.ofNat 64 16, mem := s.mem.write (s.sp - BitVec.ofNat 64 16) 8 (s.gpr .x30), wr := n₁ :: s.wr } =
-      some { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs true s, wr := n₂ :: n₁ :: s.wr } := by
+      some { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs .go s, wr := n₂ :: n₁ :: s.wr } := by
     rw [hn₂, ← hsw, ← h8]
     exact ite_eq_left (by show 8 ≤ (s.sp - BitVec.ofNat 64 16).toNat; bv_omega)
   have hblk : Exec isa (.block [.subSp .x29 8])
-      { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs true s, wr := n₂ :: n₁ :: s.wr } []
-      (((innerAs true s).withMem (withRecordAs true s)).withRegions s.rd (n₂ :: n₁ :: s.wr)) :=
+      { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs .go s, wr := n₂ :: n₁ :: s.wr } []
+      (((innerAs .go s).withMem (withRecordAs .go s)).withRegions s.rd (n₂ :: n₁ :: s.wr)) :=
     .block (by
       simp only [execBlock, isa, reduceExec, show (8 : Nat) < 4096 by decide, ite_true, Option.map_some,
         addrs, List.map_nil, List.append_nil, State.write, BitVec.setWidth_eq]
@@ -286,7 +290,7 @@ theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c 
   have hwid := Exec.widen e (rd := s.rd) (wr := n₂ :: n₁ :: s.wr)
     (Covers.append (Covers.refl _) (Covers.of_mem fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr)))
     (Covers.of_mem fun r hr => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))
-  have hpop₂ : isa.pop .ldurFp { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs true s, wr := n₂ :: n₁ :: s.wr }
+  have hpop₂ : isa.pop .ldurFp { s with sp := s.sp - BitVec.ofNat 64 16, mem := withRecordAs .go s, wr := n₂ :: n₁ :: s.wr }
       ((u.withMem m).withRegions s.rd (n₂ :: n₁ :: s.wr)) = some { u with
         gpr := fun r => if r = .x29 then s.gpr .x29 else u.gpr r
         mem := lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns
@@ -299,7 +303,7 @@ theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c 
         gpr := fun r => if r = .x29 then s.gpr .x29 else u.gpr r
         mem := lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns
         unknowns := fun n => u.unknowns (n + 2), rd := s.rd, wr := n₁ :: s.wr } =
-      some (framedEndAs true s u (lose (lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns) (s.sp - BitVec.ofNat 64 16) 8
+      some (framedEndAs .go s u (lose (lose m (s.sp - BitVec.ofNat 64 24) 8 u.unknowns) (s.sp - BitVec.ofNat 64 16) 8
         fun n => u.unknowns (n + 2))) := by
     refine (ite_eq_left ⟨by decide, by decide, by decide, hs', rfl, by rw [hn₁]; rfl⟩).trans ?_
     simp only [hs', hread₃, State.write, BitVec.setWidth_eq, List.tail_cons, framedEndAs, recShift, BitVec.sub_add_cancel,
@@ -311,7 +315,7 @@ theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c 
     simp only [isa, addrs, List.map_cons, List.map_nil, hs', List.nil_append, State.withRegions, State.withMem] at hex
     simp only [openLeak, closeLeak]
     simpa only [goFramed, List.append_assoc, List.cons_append, List.nil_append] using hex
-  · by_cases hx : (recordAs true s).Contains x 1
+  · by_cases hx : (recordAs .go s).Contains x 1
     · have hx' : (x - (s.sp - BitVec.ofNat 64 24)).toNat < 16 := hx
       rw [ite_eq_left hx]
       by_cases h₁ : (x - (s.sp - BitVec.ofNat 64 24)).toNat < 8
@@ -331,15 +335,15 @@ theorem goFramed_run {c : Prog isa} {s u : State} {t : List Leak} (ht : tight c 
       exact (a x hx).symm
 
 /-- `framed_run` for either frame. -/
-theorem framedAs_run {go : Bool} {c : Prog isa} {s u : State} {t : List Leak} (ht : go = true → tight c = true)
-    (hsp : 32 ≤ s.sp.toNat ∨ (go = false ∧ 16 ≤ s.sp.toNat))
-    (hd : ∀ r ∈ s.rd ++ s.wr, (recordAs go s).Disjoint r) (he : Exec isa c (innerAs go s) t u) :
-    ∃ m, Exec isa (framedAs go c) s (openLeak go s.sp ++ t ++ closeLeak go s.sp) (framedEndAs go s u m) ∧
-      ∀ x, m x = if (recordAs go s).Contains x 1 then
-        lose (withRecordAs go s) (s.sp - BitVec.ofNat 64 (recOff go)) 16 u.unknowns x else u.mem x := by
-  cases go with
-  | true => exact goFramed_run (ht rfl) (hsp.resolve_right (by simp only [reduceCtorEq, false_and, not_false_eq_true])) hd he
-  | false =>
+theorem framedAs_run {fr : Frames} {c : Prog isa} {s u : State} {t : List Leak} (ht : fr = .go → tight c = true)
+    (hsp : 32 ≤ s.sp.toNat ∨ (fr = .rust ∧ 16 ≤ s.sp.toNat))
+    (hd : ∀ r ∈ s.rd ++ s.wr, (recordAs fr s).Disjoint r) (he : Exec isa c (innerAs fr s) t u) :
+    ∃ m, Exec isa (framedAs fr c) s (openLeak fr s.sp ++ t ++ closeLeak fr s.sp) (framedEndAs fr s u m) ∧
+      ∀ x, m x = if (recordAs fr s).Contains x 1 then
+        lose (withRecordAs fr s) (s.sp - BitVec.ofNat 64 (recOff fr)) 16 u.unknowns x else u.mem x := by
+  cases fr with
+  | go => exact goFramed_run (ht rfl) (hsp.resolve_right (by simp only [reduceCtorEq, false_and, not_false_eq_true])) hd he
+  | rust =>
     obtain ⟨m, e, h⟩ := framed_run (by rcases hsp with h | ⟨-, h⟩ <;> omega_using [h]) hd he
     have hs' : u.sp = s.sp - BitVec.ofNat 64 16 := (Exec.rdwr he).2.2
     refine ⟨m, ?_, h⟩
