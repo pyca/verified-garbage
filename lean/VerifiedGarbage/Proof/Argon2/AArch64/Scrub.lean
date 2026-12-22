@@ -16,7 +16,7 @@ The postcondition of `vg_argon2` reads the memory on return only within
 `out` (`Scrub.ScrubAllOk`, as x86-64's `Proof/Argon2/X86_64/DeriveScrub.lean`
 proves it): each implementation, generic over the BLAKE2b implementation it
 calls, returns with every register it may leave secret cleared and its whole
-stack zeroed (`Scrub.verifiedScrubbedAllC`).
+stack zeroed (`Scrub.verifiedScrubbedAll`).
 -/
 
 @[expose] public section
@@ -87,7 +87,7 @@ theorem derive_local : LocalContract abi Spec.Argon2.deriveSig fun n => Spec.Arg
 theorem derive_scrubbed.body (v : Proof.Argon2.AArch64.HPrime.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Argon2.AArch64.Derive.Fn.derive.body v.hash v.suffix)
       (Spec.Argon2.deriveContract AArch64.abi 496) 0 :=
-  verifiedScrubbedAllC (api := Spec.Argon2.deriveApi)
+  verifiedScrubbedAll (api := Spec.Argon2.deriveApi)
     { suffix := v.suffix
       code := Impl.Frame.AArch64.framedArgs 10 (Impl.Argon2.AArch64.Derive.code ("vg_argon2_hprime" ++ v.suffix) v.hash)
       verified := Verified.framedArgsL (ts := []) (stack := 400) derive_local (Proof.Argon2.AArch64.Derive.verified v _) rfl
@@ -98,6 +98,6 @@ theorem derive_scrubbed (v : Proof.Argon2.AArch64.HPrime.Backend) :
     VerifiedScrubbed AArch64.target (Impl.Argon2.AArch64.Derive.Fn.derive v.hash v.suffix)
       (Spec.Argon2.deriveContract AArch64.abi (496 + 16 * 2)) 0 :=
   recorded (d := 2) .abi derive_local (derive_scrubbed.body v)
-    (recordable_scrubAllC (derive_side v) (fun h => absurd h (by decide))) Proof.Argon2.AArch64.Derive.contract_sat
+    (recordable_scrubAll (derive_side v) (fun h => absurd h (by decide))) Proof.Argon2.AArch64.Derive.contract_sat
 
 end VG.Proof.Argon2.AArch64.Scrub

@@ -55,7 +55,7 @@ def precompute : Prog isa :=
 
 /-- `vg_ffdh_generate_key_search_cached`'s code, cleanup included, without frame records. -/
 def cachedKeySearch.body : Prog isa :=
-  scrubOfC 64 32 (Cached.Search.code
+  scrubOf 64 32 (Cached.Search.code
     (.call "vg_ffdh_generate_key_cached" (Cached.Generate.code Impl.Bignum.AArch64.MulFixedCall.mm)))
 
 /-- `vg_ffdh_generate_key_search_cached`, calling
@@ -112,7 +112,7 @@ def parameterCandidate (suffix : String) (mm rmm : Nat → Nat → Nat → Prog 
 
 /-- `vg_ffdh_generate_parameters`'s code, cleanup included, without frame records. -/
 def parameterSearch.body (suffix : String) (mm rmm : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  scrubOfC 32 32 (Generation.Search.code
+  scrubOf 32 32 (Generation.Search.code
     (.call ("vg_ffdh_parameter_candidate_sieved" ++ suffix) (parameterCandidate suffix mm rmm)))
 
 /-- `vg_ffdh_generate_parameters`'s search, calling

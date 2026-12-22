@@ -254,7 +254,7 @@ bl {vg_clear_regs}
         vg_p384_joint_add = sym super::ecdsa_p384::vg_p384_joint_add::vg_p384_joint_add,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,
     )
 }
@@ -388,7 +388,7 @@ cbnz x10, 213b
 .inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p384_sign_k = sym super::ecdsa_p384::vg_ecdsa_p384_sign_k::vg_ecdsa_p384_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

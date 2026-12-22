@@ -41,7 +41,7 @@ end VG.Impl.MlDsa.AArch64.PkTr
 /-! ## The function, as emitted
 
 `vg_mldsa*_pk_tr` is its code above, then its cleanup
-(`Impl.Scrub.AArch64.scrubAllC`): the registers it writes that the calling
+(`Impl.Scrub.AArch64.scrubAll`): the registers it writes that the calling
 convention does not preserve are cleared and the stack it uses
 are zeroed, so that it returns without secret residue. The registers are
 those its own instructions write, stated here, and those the permutation it
@@ -60,7 +60,7 @@ def pkTrOwn : Impl.Scrub.AArch64.Clear :=
 
 /-- `vg_mldsa*_pk_tr` for the parameter set `p`, with the permutation `c`, or with Go's frames (`.go`). -/
 def pkTr (c : Impl.Sha3.AArch64.Callee) (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
-  | .rust => Impl.Scrub.AArch64.scrubAllC 80 0 (pkTrOwn.union c.clear) (Impl.Frame.AArch64.framed (PkTr.pkTrWith c p))
+  | .rust => Impl.Scrub.AArch64.scrubAll 80 0 (pkTrOwn.union c.clear) (Impl.Frame.AArch64.framed (PkTr.pkTrWith c p))
   | .go => Impl.Frame.AArch64.goEntry 0 (pkTrOwn.union c.clear) (PkTr.pkTrWith c p)
 
 end VG.Impl.MlDsa.AArch64.Fn

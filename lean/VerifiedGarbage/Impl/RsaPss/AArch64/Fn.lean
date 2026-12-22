@@ -16,7 +16,7 @@ its cleanup: the registers the code may write cleared, and its stack zeroed
 namespace VG.Impl.RsaPss.AArch64.Fn
 
 open VG VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubOfC)
+open VG.Impl.Scrub.AArch64 (scrubOf scrubOfC)
 open VG.Impl.Rsa.AArch64.PrivChecked (Crt)
 open VG.Impl.Pbkdf2.Md.AArch64 (Hash)
 
@@ -52,7 +52,7 @@ def signCP (hs : List Hash) (c : Crt) : Prog isa :=
 without the frame records of the functions it calls. The cleanup, which calls
 nothing, follows the frame, whose copies of the arguments it zeroes. -/
 def verifyC.body (hs : List Hash) (pubName : String) (pub : Prog isa) : Prog isa :=
-  scrubOfC 1072 32 (Impl.Frame.AArch64.framedArgs 8
+  scrubOf 1072 32 (Impl.Frame.AArch64.framedArgs 8
     (AArch64.verifyC (mdFns hs) (Impl.RsaOaep.AArch64.Fn.fnsOf hs) pubName pub))
 
 /-- `vg_rsa_pss_verify_precomputed`, calling the public-key operation `pub`:

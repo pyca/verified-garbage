@@ -99,8 +99,8 @@ theorem front_scrubbed (h : Proof.Sha256.AArch64.Compress) (c : Proof.Rsa.AArch6
   have hdd : 16 * (decCode h c).aarch64Depth ≤ 3488 := by
     rw [front_depth] at hd; omega_arith
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 3776)
-  exact recorded (d := 4) .abi (Proof.RsaPkcs1Enc.decryptPrecomputed_local _) (verifiedScrubbedOfC (W := 3776) (front_verified (dec_verified h c) hdd satF) (frontOk _) (by decide)
+  exact recorded (d := 4) .abi (Proof.RsaPkcs1Enc.decryptPrecomputed_local _) (verifiedScrubbedOf (W := 3776) (front_verified (dec_verified h c) hdd satF) (frontOk _) (by decide)
     hd hs (.inr (.inl rfl)))
-    (recordable_scrubOfC hd hs) (Dec.decP_sat (3536 + 64) (by decide))
+    (recordable_scrubOf hd hs) (Dec.decP_sat (3536 + 64) (by decide))
 
 end VG.Proof.RsaPkcs1Enc.AArch64.Front

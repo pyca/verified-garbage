@@ -82,7 +82,7 @@ bl {vg_clear_regs}
         vg_brainpoolp320r1_mul = sym super::ecdh_brainpoolp320r1::vg_brainpoolp320r1_mul::vg_brainpoolp320r1_mul,
         vg_inv5 = sym super::ec_brainpoolp320r1::vg_inv5::vg_inv5,
         vg_brainpoolp320r1_prod = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_prod::vg_brainpoolp320r1_prod,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

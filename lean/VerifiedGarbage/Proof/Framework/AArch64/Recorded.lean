@@ -3283,7 +3283,12 @@ theorem recordable_scrubOfLC {c : Prog isa} (hW : 4080 < W ∧ W < 8176 ∧ W % 
   recordable_of (depth_scrubAllLC hW hd) (recAll_scrubAllLC hW.1 (recAll_of_sideAll hs))
     (tablesCall_of_noIcall (noIcall_scrubAllLC (noIcall_of_sideAll hs)))
 
-/-- `recordable_scrubOfC` for code that calls through the tables `ts`. -/
+/-- `recordable_scrubOf` for code that calls through the tables `ts`. -/
+theorem recordable_scrubOfT {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : recAll (fun i => !i.writesDit) c = true)
+    (ht : tablesCall c ts = true) : recordable W (scrubAll W rb (Clear.of c) c) ts = true :=
+  recordable_of (depth_scrubAll hd) (recAll_scrubAll (Clear.of_wf _) hn) (tablesCall_scrubAll ht)
+
+/-- `recordable_scrubOfT`, the registers cleared by a call. -/
 theorem recordable_scrubOfTC {c : Prog isa} (hd : 16 * c.aarch64Depth ≤ W) (hn : recAll (fun i => !i.writesDit) c = true)
     (ht : tablesCall c ts = true) : recordable W (scrubAllC W rb cl c) ts = true :=
   recordable_of (depth_scrubAllC hd) (recAll_scrubAllC hn) (tablesCall_scrubAllC ht)

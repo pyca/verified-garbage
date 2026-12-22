@@ -44,7 +44,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x911083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -89,7 +89,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_open_core_ctr32_sm4::vg_sm4_gcm_open_core_ctr32_sm4,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
     )
 }
@@ -133,7 +133,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -178,7 +178,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -222,7 +222,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -266,7 +266,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -355,7 +355,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x911083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -400,7 +400,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9110c3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core_ctr32_sm4 = sym super::sm4_gcm::vg_sm4_gcm_open_core_ctr32_sm4::vg_sm4_gcm_open_core_ctr32_sm4,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
     )
 }
@@ -444,7 +444,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -489,7 +489,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -533,7 +533,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -577,7 +577,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x911043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32_sm4 = sym super::sm4::vg_sm4_ctr32_sm4::vg_sm4_ctr32_sm4,
     )
@@ -625,7 +625,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x913fc3ff,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -671,7 +671,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x913fc3ff,0x9100c3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core = sym super::sm4_gcm::vg_sm4_gcm_open_core::vg_sm4_gcm_open_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
     )
 }
@@ -716,7 +716,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -762,7 +762,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -807,7 +807,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -852,7 +852,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_aes = sym super::aes_gcm_siv::vg_ghash_aes::vg_ghash_aes,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -934,7 +934,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x913fc3ff,0x910083ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_seal_core = sym super::sm4_gcm::vg_sm4_gcm_seal_core::vg_sm4_gcm_seal_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -976,7 +976,7 @@ cbnz x10, 20b
 .inst 0x3d80013f,0x3d80053f,0x913fc3ff,0x9100c3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_open_core = sym super::sm4_gcm::vg_sm4_gcm_open_core::vg_sm4_gcm_open_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
     )
 }
@@ -1017,7 +1017,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_encrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_encrypt_core::vg_sm4_gcm_stream_encrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1059,7 +1059,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_decrypt_core = sym super::sm4_gcm::vg_sm4_gcm_stream_decrypt_core::vg_sm4_gcm_stream_decrypt_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1100,7 +1100,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_finish_core = sym super::sm4_gcm::vg_sm4_gcm_stream_finish_core::vg_sm4_gcm_stream_finish_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )
@@ -1141,7 +1141,7 @@ cbnz x10, 20b
 .inst 0x913fc3ff,0x910043ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sm4_gcm_stream_verify_core = sym super::sm4_gcm::vg_sm4_gcm_stream_verify_core::vg_sm4_gcm_stream_verify_core,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         vg_ghash_neon = sym super::aes_gcm_siv::vg_ghash_neon::vg_ghash_neon,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
     )

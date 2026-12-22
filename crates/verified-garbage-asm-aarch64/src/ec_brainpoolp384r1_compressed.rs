@@ -47,7 +47,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_check_point = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_check_point::vg_brainpoolp384r1_check_point,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -346,7 +346,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_sqr_mul_mod_p = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_sqr_mul_mod_p::vg_brainpoolp384r1_sqr_mul_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

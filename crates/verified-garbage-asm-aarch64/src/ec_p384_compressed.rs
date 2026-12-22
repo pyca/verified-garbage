@@ -79,7 +79,7 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -293,7 +293,7 @@ bl {vg_clear_regs}
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_sqr_mod_p = sym super::ec_p384_compressed::vg_p384_sqr_mod_p::vg_p384_sqr_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

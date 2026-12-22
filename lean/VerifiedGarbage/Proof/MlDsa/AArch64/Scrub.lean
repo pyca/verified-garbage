@@ -255,7 +255,7 @@ open VG.Impl.Frame.AArch64 (Frames)
 
 open VG.AArch64 VG.AArch64.Scrub VG.Spec.MlDsa
 open VG.Impl.Frame.AArch64 (framed framedData goable goBody goEntry goOk dataOf)
-open VG.Impl.Scrub.AArch64 (scrubAllC scrubTail clearCode Clear)
+open VG.Impl.Scrub.AArch64 (scrubAll scrubTail clearCode Clear)
 
 private theorem inames_of_side {c : Prog isa} {W : Nat} {cl : Clear} (hW : 0 < W) (hs : scrubSide c W 0 cl [] = true) :
     ∀ m ∈ inames c, False := fun m hm => by
@@ -267,7 +267,7 @@ private theorem leafR {sig : Sig} {K : Nat → Contract isa} {n W : Nat} {c : Pr
     (hl : LocalContract abi sig K) (hk : (sig.words abi.ptrBits).length ≤ 8) (hv : Verified target c (K n))
     (hok : ∀ W N, 0 < W → W ≤ N → ScrubAllOk (K N) W 0) (hW : n + 16 = W)
     (hs : scrubSide (framed c) W 0 cl [] = true) (hsat : ∃ s, (K W).pre s) :
-    VerifiedScrubbed target (scrubAllC W 0 cl (framed c)) (K W) 0 := by
+    VerifiedScrubbed target (scrubAll W 0 cl (framed c)) (K W) 0 := by
   subst hW
   obtain ⟨hwf, hkp, hdit, hrb⟩ := keeps_of_side hs
   have h0 : 0 < n + 16 := Nat.add_pos_right n (by decide)
@@ -276,9 +276,9 @@ private theorem leafR {sig : Sig} {K : Nat → Contract isa} {n W : Nat} {c : Pr
     exact ⟨h0, hs.1.1.1.1.1.1.1, hs.1.1.1.1.1.1.2⟩
   have h := VG.Verified.framedL .abi hl hv hk hsat
   have hok' := hok (n + 16) (n + 16) h0 (Nat.le_refl _)
-  exact ⟨Verified.scrubAllCOfV h hok' hs,
-    noResidue_scrubAllC hwf hkp h hW hok'.room (depth_of_side hs) hdit (fun _ _ _ m hm => (inames_of_side h0 hs m hm).elim) hrb,
-    (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllC hdit hok'.room (depth_of_side hs)⟩
+  exact ⟨Verified.scrubAllOfV h hok' hs,
+    noResidue_scrubAll hwf hkp h hW hok'.room (depth_of_side hs) hdit (fun _ _ _ m hm => (inames_of_side h0 hs m hm).elim) hrb,
+    (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit hok'.room (depth_of_side hs)⟩
 
 /-- `leafR`, with Go's frames. -/
 private theorem leafG {sig : Sig} {K : Nat → Contract isa} {n M : Nat} {c : Prog isa} {cl : Clear}
@@ -694,14 +694,14 @@ private theorem CodeOk.callee {S : List String} {d W : Nat} {c : Prog isa} (h : 
     CodeOk S (if fr = .go then d + (if data then 2 else 1) else W / 16) (Impl.MlDsa.AArch64.Fn.callee fr W c data) := by
   cases fr
   · have h' := h.framed
-    refine ⟨recAll_scrubAllC h'.noDit, ?_, fun m hm => h.names m (inames_scrubAllC (cl := Clear.all) (c := Impl.Frame.AArch64.framed c) (W := W) (rb := 32) ▸ hm),
+    refine ⟨recAll_scrubAll clearAll_wf h'.noDit, ?_, fun m hm => h.names m (inames_scrubAll (cl := Clear.all) (c := Impl.Frame.AArch64.framed c) (W := W) (rb := 32) ▸ hm),
       (Nat.le_div_iff_mul_le (by decide)).mpr (by
-        have := depth_scrubAllC (cl := Clear.all) (rb := 32) (c := Impl.Frame.AArch64.framed c) (W := W)
+        have := depth_scrubAll (cl := Clear.all) (rb := 32) (c := Impl.Frame.AArch64.framed c) (W := W)
           (Nat.le_trans (Nat.mul_le_mul_left 16 h'.depth) (hd rfl))
         exact Nat.mul_comm .. ▸ this)⟩
     have ht : Proof.Sha3.AArch64.Code.okI (scrubTail W) = true := by unfold scrubTail; split <;> rfl
-    show Proof.Sha3.AArch64.Code.okI (scrubAllC W 32 Clear.all (Impl.Frame.AArch64.framed c)) = true
-    rw [scrubAllC_eq hW]
+    show Proof.Sha3.AArch64.Code.okI (scrubAll W 32 Clear.all (Impl.Frame.AArch64.framed c)) = true
+    rw [scrubAll_eq hW]
     simp only [Impl.Scrub.AArch64.withRet, Proof.Sha3.AArch64.Code.okI, okI_clearCode, h'.okI, ht, Bool.and_self]
   · refine CodeOk.framedIf (d := d) ⟨?_, ?_, fun m hm => h.names m (by rwa [inames_goBody] at hm), ?_⟩ data
     · have hl : recAll (fun i => !i.writesDit) (clearCode false Clear.all) = true :=
@@ -718,9 +718,9 @@ private theorem callee_nd {W : Nat} {c : Prog isa} (h : c.all (fun i => !i.touch
     (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) (hT : (scrubTail W).all (fun i => !i.touchesDit) = true) :
     (Impl.MlDsa.AArch64.Fn.callee fr W c data).all (fun i => !i.touchesDit) = true := by
   cases fr
-  · show (scrubAllC W 32 Clear.all (framed c)).all (fun i => !i.touchesDit) = true
-    rw [scrubAllC_eq hW]
-    show ((((framed c).all (fun i => !i.touchesDit) && (clearCode true Clear.all).all (fun i => !i.touchesDit)) &&
+  · show (scrubAll W 32 Clear.all (framed c)).all (fun i => !i.touchesDit) = true
+    rw [scrubAll_eq hW]
+    show ((((framed c).all (fun i => !i.touchesDit) && (clearCode false Clear.all).all (fun i => !i.touchesDit)) &&
       (Impl.Scrub.AArch64.retFix 32).all (fun i => !i.touchesDit)) && (scrubTail W).all (fun i => !i.touchesDit)) = true
     rw [Proof.Sha3.AArch64.noDit_framed, h, noDit_clearCode, hT]
     rfl
@@ -794,11 +794,11 @@ private theorem emittedV (fr : Frames) (h : KOk A S K) {n W R M d : Nat} {c : Pr
     have hv' := h.framed hv hs
     have hok := h.scrub (n + 16) W hW.1 hWR
     have hdc := Nat.le_trans (Nat.mul_le_mul_left 16 h'.depth) (hd rfl)
-    exact ⟨Verified.scrubAllC clearAll_wf hv' hW (by decide) hok,
-      noResidue_scrubAllC clearAll_wf (clearAll_keeps _) hv' hW hok.room hdc h'.noDit
+    exact ⟨Verified.scrubAll clearAll_wf hv' hW (by decide) hok,
+      noResidue_scrubAll clearAll_wf (clearAll_keeps _) hv' hW hok.room hdc h'.noDit
         (fun s₁ s₂ hp m hm => h.pubSyms hp m (h'.names m hm)) (by decide),
       (fun ty _ h => by cases ty <;> cases h),
-      fpSafe_scrubAllC h'.noDit hok.room hdc⟩
+      fpSafe_scrubAll clearAll_wf h'.noDit hok.room hdc⟩
   · simp only [↓reduceIte] at hs ⊢
     obtain ⟨sig, hl, hk⟩ := h.loc
     obtain ⟨h0, hdn⟩ := hdn rfl

@@ -159,9 +159,9 @@ theorem decryptP_scrubbed (c : Proof.Rsa.AArch64.CrtImpl) :
   have hv := decP_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 3536)
-  exact recordedT (d := 4) .abi (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (verifiedScrubbedOfTC (W := 3536) hv (decryptOk _ _) (by decide)
+  exact recordedT (d := 4) .abi (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (verifiedScrubbedOfT (W := 3536) hv (decryptOk _ _) (by decide)
     hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
-    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; decP_sat hw variants_ok.2.1)
+    (recordable_scrubOfT hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; decP_sat hw variants_ok.2.1)
 
 /-- `vg_rsa_oaep_encrypt_precomputed` as emitted, cleanup included. -/
 theorem encrypt_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
@@ -176,8 +176,8 @@ theorem encrypt_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
   have hv := enc_ok variants variants_ok c
   rw [fnsOf_hashes] at hv
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 304)
-  exact recordedT (d := 2) .abi (Proof.RsaOaep.encryptMdTables_local _) (verifiedScrubbedOfTC (W := 304) hv (encryptOk _ _) (by decide)
+  exact recordedT (d := 2) .abi (Proof.RsaOaep.encryptMdTables_local _) (verifiedScrubbedOfT (W := 304) hv (encryptOk _ _) (by decide)
     hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
-    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; enc_sat hw variants_ok.2.1)
+    (recordable_scrubOfT hd hdit ht) (by kernel_rfl) (let ⟨_, hw⟩ := variants_ok.mem; enc_sat hw variants_ok.2.1)
 
 end VG.Proof.RsaOaep.AArch64.Scrub

@@ -181,8 +181,8 @@ theorem verifyC_scrubbed (c : Proof.Rsa.AArch64.PublicImpl) :
     (RecAbi.abi.stackMonoT (Nat.le_of_ble_eq_true rfl) (Proof.RsaPss.AArch64.verify_sat variants_ok))
   rw [fnsOf_hashes, mdFns_hashes] at hv
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 1072)
-  exact recordedT (d := 2) .abi (Proof.RsaPss.verifyPrecomputedMdTable_local _) (verifiedScrubbedOfTC (W := 1072) hv (verifyOk _ _ _) (by decide)
+  exact recordedT (d := 2) .abi (Proof.RsaPss.verifyPrecomputedMdTable_local _) (verifiedScrubbedOfT (W := 1072) hv (verifyOk _ _ _) (by decide)
     hd hdit (fun _ _ h => contract_pub h) ht (.inr (.inl rfl)))
-    (recordable_scrubOfTC hd hdit ht) (by kernel_rfl) (Proof.RsaPss.AArch64.verify_sat variants_ok)
+    (recordable_scrubOfT hd hdit ht) (by kernel_rfl) (Proof.RsaPss.AArch64.verify_sat variants_ok)
 
 end VG.Proof.RsaPss.AArch64.Scrub

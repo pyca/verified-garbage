@@ -60,7 +60,7 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -186,7 +186,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_sqr_mul_mod_p = sym super::ec_secp256k1_compressed::vg_secp256k1_sqr_mul_mod_p::vg_secp256k1_sqr_mul_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

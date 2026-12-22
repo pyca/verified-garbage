@@ -44,7 +44,7 @@ cbnz x10, 22b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -98,6 +98,6 @@ cbnz x10, 25b
 .inst 0x3d80013f,0x3d80053f,0x3d80093f,0x9116c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_seed_serial_crypt = sym super::seed::vg_seed_serial_crypt::vg_seed_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }

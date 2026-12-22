@@ -211,7 +211,7 @@ cbnz x10, 28b
 .p2align 6",
         vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -277,7 +277,7 @@ cbnz x10, 28b
 .p2align 6",
         vg_camellia_prepare_keys = sym super::camellia::vg_camellia_prepare_keys::vg_camellia_prepare_keys,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -312,3 +312,7 @@ pub(crate) mod vg_camellia_prepare_keys;
 #[rustfmt::skip]
 #[path = "internal/vg_camellia_to_bs.rs"]
 pub(crate) mod vg_camellia_to_bs;
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_regs.rs"]
+pub(crate) mod vg_clear_regs;

@@ -54,10 +54,10 @@ theorem encryptRandom_asked (v : Proof.Rsa.AArch64.PublicImpl) :
     (by kernel_rfl) v.side (Nat.le_of_eq v.depth) (by kernel_rfl) (Nat.le_refl _) (by kernel_rfl)
     (Nat.le_of_ble_eq_true (by kernel_rfl))
   replace hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (by decide : 16 * _ ≤ 2208)
-  exact recorded (d := 2) .abi (Proof.RsaPkcs1Enc.encryptRandomAsked_local _) (verifiedScrubbedOfC (W := 2208) (Rnd.code_verified (pdOf v) Enc.Pc.sat Rnd.sat)
+  exact recorded (d := 2) .abi (Proof.RsaPkcs1Enc.encryptRandomAsked_local _) (verifiedScrubbedOf (W := 2208) (Rnd.code_verified (pdOf v) Enc.Pc.sat Rnd.sat)
     (Proof.Rsa.AArch64.Scrub.pkcs1EncryptRandomOk _) (by decide)
     hd hs (.inr (.inl rfl)))
-    (recordable_scrubOfC hd hs) Rnd.sat48
+    (recordable_scrubOf hd hs) Rnd.sat48
 
 theorem encryptRandom_scrubbed (v : Proof.Rsa.AArch64.PublicImpl) :
     VerifiedScrubbed target

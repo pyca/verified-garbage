@@ -102,11 +102,11 @@ end VG.Impl.RsaPkcs1Enc.AArch64.Front
 namespace VG.Impl.RsaPkcs1Enc.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubOfC)
+open VG.Impl.Scrub.AArch64 (scrubOf)
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed`'s code, cleanup included, without frame records. -/
 def decryptPrecomputed.body (name : String) (callee : Prog isa) : Prog isa :=
-  scrubOfC 3776 32 (Front.code name callee)
+  scrubOf 3776 32 (Front.code name callee)
 
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted,
 calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then

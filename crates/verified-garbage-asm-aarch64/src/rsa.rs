@@ -100,7 +100,7 @@ bl {vg_clear_regs}
         vg_mont_r2_norm = sym super::ffdh::vg_mont_r2_norm::vg_mont_r2_norm,
         vg_mont_r2_start = sym super::dsa::vg_mont_r2_start::vg_mont_r2_start,
         vg_rsa_square_4_4 = sym super::rsa::vg_rsa_square_4_4::vg_rsa_square_4_4,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -811,7 +811,7 @@ bl {vg_clear_regs}
         vg_rsa_inverse_batches = sym super::rsa::vg_rsa_inverse_batches::vg_rsa_inverse_batches,
         vg_rsa_crt_divmod = sym super::rsa::vg_rsa_crt_divmod::vg_rsa_crt_divmod,
         vg_rsa_crt_wdiv = sym super::rsa::vg_rsa_crt_wdiv::vg_rsa_crt_wdiv,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -2119,7 +2119,7 @@ bl {vg_clear_regs}
         vg_rsa_divide_top = sym super::rsa::vg_rsa_divide_top::vg_rsa_divide_top,
         vg_rsa_sqrt_correct = sym super::rsa::vg_rsa_sqrt_correct::vg_rsa_sqrt_correct,
         vg_rsa_store_be = sym super::rsa::vg_rsa_store_be::vg_rsa_store_be,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -2693,7 +2693,7 @@ bl {vg_clear_regs}
         vg_rsa_check_mul_e = sym super::rsa::vg_rsa_check_mul_e::vg_rsa_check_mul_e,
         vg_rsa_check_wdiv = sym super::rsa::vg_rsa_check_wdiv::vg_rsa_check_wdiv,
         vg_rsa_check_dx = sym super::rsa::vg_rsa_check_dx::vg_rsa_check_dx,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

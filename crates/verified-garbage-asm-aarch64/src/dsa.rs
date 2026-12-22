@@ -178,7 +178,7 @@ cbnz x10, 228b
 .inst 0x910403ff,0x9100c3ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -324,7 +324,7 @@ bl {vg_clear_regs}
         vg_dsa_reduce = sym super::dsa::vg_dsa_reduce::vg_dsa_reduce,
         vg_dsa_range_mask = sym super::dsa::vg_dsa_range_mask::vg_dsa_range_mask,
         vg_dsa_shared_power = sym super::dsa::vg_dsa_shared_power::vg_dsa_shared_power,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -474,7 +474,7 @@ bl {vg_clear_regs}
         vg_dsa_finish = sym super::dsa::vg_dsa_finish::vg_dsa_finish,
         vg_dsa_reduce = sym super::dsa::vg_dsa_reduce::vg_dsa_reduce,
         vg_dsa_public_power = sym super::dsa::vg_dsa_public_power::vg_dsa_public_power,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -883,7 +883,7 @@ bl {vg_clear_regs}
         vg_rsa_mul_6_6_5 = sym super::rsa::vg_rsa_mul_6_6_5::vg_rsa_mul_6_6_5,
         vg_rsa_square_6_6 = sym super::rsa::vg_rsa_square_6_6::vg_rsa_square_6_6,
         vg_rsa_mul_6_6_7 = sym super::rsa::vg_rsa_mul_6_6_7::vg_rsa_mul_6_6_7,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -1010,7 +1010,7 @@ cbnz x10, 224b
 .p2align 6",
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym super::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -1159,7 +1159,7 @@ bl {vg_clear_regs}
         vg_dsa_finish = sym super::dsa::vg_dsa_finish::vg_dsa_finish,
         vg_dsa_range_mask_one = sym super::dsa::vg_dsa_range_mask_one::vg_dsa_range_mask_one,
         vg_dsa_reduce = sym super::dsa::vg_dsa_reduce::vg_dsa_reduce,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

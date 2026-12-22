@@ -62,7 +62,7 @@ end VG.Impl.MlDsa.AArch64.PreparedKey
 /-! ## The functions, as emitted
 
 `vg_mldsa*_prepare_public_key` and `vg_mldsa*_prepare_secret_key` are their
-code above, then their cleanup (`Impl.Scrub.AArch64.scrubAllC`): the
+code above, then their cleanup (`Impl.Scrub.AArch64.scrubAll`): the
 registers they write that the calling convention does not preserve are
 cleared and the stack they use is zeroed, so that they return
 without secret residue. -/
@@ -84,12 +84,12 @@ def prepareSecretClear : Impl.Scrub.AArch64.Clear :=
 
 /-- `vg_mldsa*_prepare_public_key` for the parameter set `p` (with Go's frames for `.go`). -/
 def preparePublic (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
-  | .rust => Impl.Scrub.AArch64.scrubAllC 96 0 preparePublicClear (Impl.Frame.AArch64.framed (PreparedKey.preparePublic p))
+  | .rust => Impl.Scrub.AArch64.scrubAll 96 0 preparePublicClear (Impl.Frame.AArch64.framed (PreparedKey.preparePublic p))
   | .go => Impl.Frame.AArch64.goEntry 0 preparePublicClear (PreparedKey.preparePublic p)
 
 /-- `vg_mldsa*_prepare_secret_key` for the parameter set `p` (with Go's frames for `.go`). -/
 def prepareSecret (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
-  | .rust => Impl.Scrub.AArch64.scrubAllC 96 0 prepareSecretClear (Impl.Frame.AArch64.framed (PreparedKey.prepareSecret p))
+  | .rust => Impl.Scrub.AArch64.scrubAll 96 0 prepareSecretClear (Impl.Frame.AArch64.framed (PreparedKey.prepareSecret p))
   | .go => Impl.Frame.AArch64.goEntry 0 prepareSecretClear (PreparedKey.prepareSecret p)
 
 end VG.Impl.MlDsa.AArch64.Fn

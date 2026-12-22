@@ -59,7 +59,7 @@ bl {vg_clear_regs}
 .inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p192_check_point = sym super::ec_p192_compressed::vg_p192_check_point::vg_p192_check_point,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -175,7 +175,7 @@ bl {vg_clear_regs}
 .p2align 6",
         vg_p192_setup = sym super::ec_p192::vg_p192_setup::vg_p192_setup,
         vg_p192_sqr_mul_mod_p = sym super::ec_p192_compressed::vg_p192_sqr_mul_mod_p::vg_p192_sqr_mul_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

@@ -77,7 +77,7 @@ bl {vg_clear_regs}
         vg_p521_comb = sym super::ec_p521::vg_p521_comb::vg_p521_comb,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

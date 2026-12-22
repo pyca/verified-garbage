@@ -72,7 +72,7 @@ cbnz x10, 24b
 .p2align 6",
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -141,7 +141,7 @@ cbnz x10, 25b
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -227,6 +227,6 @@ cbnz x10, 29b
 .p2align 6",
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }

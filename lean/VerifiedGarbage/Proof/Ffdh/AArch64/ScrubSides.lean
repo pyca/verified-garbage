@@ -70,7 +70,7 @@ theorem precompute_scrubbed :
 /-- `vg_ffdh_generate_key_search_cached`, without frame records. -/
 theorem cachedKeySearch_scrubbed.body :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch.body (Spec.Ffdh.cachedKeySearchContract abi 64) 32 :=
-  verifiedScrubbedOfC (W := 64) Proof.Ffdh.AArch64.Cached.cachedSearch_verified (cachedKeySearchOk _)
+  verifiedScrubbedOf (W := 64) Proof.Ffdh.AArch64.Cached.cachedSearch_verified (cachedKeySearchOk _)
     (by decide) (by lit_decide) (by lit_decide) (.inr (.inl rfl))
 
 /-- `vg_ffdh_generate_key_search_cached`. -/
@@ -78,7 +78,7 @@ theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.AArch64.Fn.cachedKeySearch
       (Spec.Ffdh.cachedKeySearchContract abi (64 + 16 * 2)) 32 :=
   recorded (d := 2) .abi (Proof.Ffdh.cachedKeySearch_local _) cachedKeySearch_scrubbed.body
-    (recordable_scrubOfC (by lit_decide) (by lit_decide))
+    (recordable_scrubOf (by lit_decide) (by lit_decide))
     (Proof.Ffdh.AArch64.Cached.SearchProof.key_sat (.inr rfl))
 
 /-- `vg_ffdh_check_public`, without frame records. -/
@@ -236,8 +236,8 @@ theorem parameterSearch_asked (v : RoundImpl) :
     (by rfl) (Nat.le_refl _) search_side_closed (Nat.le_of_ble_eq_true (by kernel_rfl))
   have hd := Nat.le_trans (Nat.mul_le_mul_left 16 hd) (show 16 * 2 ≤ 32 by decide)
   exact recorded (d := 4) (stack := 32) .abi (Proof.Ffdh.sievedParameterSearchAsked_local _)
-    (verifiedScrubbedOfC (W := 32) (search_verified v) (Scrub.sievedParameterSearchOk _) (by decide) hd hs (.inr (.inl rfl)))
-    (recordable_scrubOfC hd hs)
+    (verifiedScrubbedOf (W := 32) (search_verified v) (Scrub.sievedParameterSearchOk _) (by decide) hd hs (.inr (.inl rfl)))
+    (recordable_scrubOf hd hs)
     (sat_argsOf (m := fun a => if a = 0xA0000000008 ∨ a = 0xA0000000010 then 0x40 else if a = 0xA0000000012 then 0x20 else 0)
       [0, 64, 0, 512, 2, 0, 0, 0, 1056] (by decide) (by decide) (by decide +kernel) (by and_intros <;> decide +kernel))
 

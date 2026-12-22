@@ -720,7 +720,7 @@ bl {vg_clear_regs}
         vg_p521_verify_slow = sym super::ecdsa_p521::vg_p521_verify_slow::vg_p521_verify_slow,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_prod_mod_p = sym super::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         VG_P521_GTAB = sym super::consts::VG_P521_GTAB,
     )
 }
@@ -879,7 +879,7 @@ cbnz x10, 214b
 .inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p521_sign_k = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k::vg_ecdsa_p521_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

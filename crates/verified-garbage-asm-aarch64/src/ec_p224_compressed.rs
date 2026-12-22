@@ -242,7 +242,7 @@ bl {vg_clear_regs}
         vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
         vg_p224_sqr_mul_mod_p = sym super::ec_p224_compressed::vg_p224_sqr_mul_mod_p::vg_p224_sqr_mul_mod_p,
         vg_p224_mul4_mod_p = sym super::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

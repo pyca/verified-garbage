@@ -58,7 +58,7 @@ def code (name : String) (hash : HPrime.Hash) : Prog isa := frame (body name has
 
 namespace Fn
 
-open VG.Impl.Scrub.AArch64 (Clear scrubAllC)
+open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 
 /-- The registers `vg_argon2_derive`'s own instructions write. -/
 def deriveOwn : Clear :=
@@ -67,14 +67,14 @@ def deriveOwn : Clear :=
 
 /-- `vg_argon2_derive` over the hash functions `hash`, whose H′ is the
 internal function `vg_argon2_hprime` with the suffix `sfx`: `code` in its
-frame, then its cleanup (`Impl.Scrub.AArch64.scrubAllC`), which clears the
+frame, then its cleanup (`Impl.Scrub.AArch64.scrubAll`), which clears the
 registers its own instructions and the hash functions write that the calling
 convention does not preserve, and zeroes its 496 bytes of stack (400 of
 `code`, and 96 for the frame record and the copies of the arguments), so that
 it returns without secret residue. Without the frame records of the functions
 it calls. -/
 def derive.body (hash : HPrime.Hash) (sfx : String) : Prog isa :=
-  scrubAllC 496 0 (deriveOwn.union hash.clear)
+  scrubAll 496 0 (deriveOwn.union hash.clear)
     (Impl.Frame.AArch64.framedArgs 10 (code ("vg_argon2_hprime" ++ sfx) hash))
 
 /-- `vg_argon2_derive`. -/

@@ -27,7 +27,7 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 
 Key generation, signing and verification of ML-DSA with the parameters `p`,
 over the Keccak-f[1600] implementation `c` they call: each is its code, then
-its cleanup (`scrubAllC`), which clears every register the calling convention
+its cleanup (`scrubAll`), which clears every register the calling convention
 does not preserve (`Clear.all`) and zeroes its stack, so that it returns
 without secret residue; Go's functions (`.go`) have Go's frames (`goEntry`) instead. `module` is the name of the parameter set's module
 (`mldsa44`), which names the functions; `prepared` is whether the key is a
@@ -43,7 +43,7 @@ emitted, cleanup included.
 namespace VG.Impl.MlDsa.AArch64.Fn
 
 open VG.AArch64
-open VG.Impl.Scrub.AArch64 (scrubAllC Clear)
+open VG.Impl.Scrub.AArch64 (scrubAll Clear)
 open VG.Spec.MlDsa (Params)
 open VG.Impl.Sha3.AArch64 (entryS viaSAt)
 open VG.Impl.Frame.AArch64 (framed goEntry goBody)
@@ -67,7 +67,7 @@ def signPrims (c : Impl.Sha3.AArch64.Callee) : Impl.MlDsa.AArch64.Sign.Prims whe
 /-- `c`, which uses `W` bytes of stack with its frame record, as emitted: with the record and its cleanup,
 or, with Go's frames, as Go's functions. -/
 def emitted (frames : Impl.Frame.AArch64.Frames) (W : Nat) (c : Prog isa) : Prog isa := match frames with
-  | .rust => scrubAllC W 32 Clear.all (framed c)
+  | .rust => scrubAll W 32 Clear.all (framed c)
   | .go => goEntry 32 Clear.all c
 
 /-- `emitted` in the code of a function that calls it, before that is given Go's frames (`goEntry`): with

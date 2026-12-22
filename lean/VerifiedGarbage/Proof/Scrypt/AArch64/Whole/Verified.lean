@@ -1982,9 +1982,9 @@ theorem scrypt_scrubbed :
     VerifiedScrubbed AArch64.target (Impl.Scrypt.AArch64.Fn.scrypt c.name c.suffix c.code)
       (Spec.Scrypt.scryptContract AArch64.abi (96 + 16 * 2)) 0 :=
   recorded (d := 2) .abi (Proof.Scrypt.scrypt_local _)
-    (Scrub.verifiedScrubbedOfC (scrypt_verified c) (Proof.Scrypt.AArch64.Scrub.scryptOk 96) (by decide)
+    (Scrub.verifiedScrubbedOf (scrypt_verified c) (Proof.Scrypt.AArch64.Scrub.scryptOk 96) (by decide)
       (scrypt_fdepth c) (scrypt_noDit c) (Or.inl rfl))
-    (recordable_scrubOfC (scrypt_fdepth c) (scrypt_noDit c))
+    (recordable_scrubOf (scrypt_fdepth c) (scrypt_noDit c))
     (sat_argsOf (m := fun _ => 0) [0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 17, 0, 32] (by decide) (by decide)
       (by decide +kernel) (by and_intros <;> decide +kernel))
 

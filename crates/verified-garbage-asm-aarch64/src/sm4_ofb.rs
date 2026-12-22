@@ -83,7 +83,7 @@ cbnz x10, 22b
 .p2align 6",
         vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
         vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -185,6 +185,6 @@ cbnz x10, 25b
 .p2align 6",
         vg_sm4_serial_prepare = sym super::sm4::vg_sm4_serial_prepare::vg_sm4_serial_prepare,
         vg_sm4_serial_crypt = sym super::sm4::vg_sm4_serial_crypt::vg_sm4_serial_crypt,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }

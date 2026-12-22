@@ -75,7 +75,7 @@ bl {vg_clear_regs}
         vg_brainpoolp384r1_comb = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_comb::vg_brainpoolp384r1_comb,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_brainpoolp384r1_prod = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_prod::vg_brainpoolp384r1_prod,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 

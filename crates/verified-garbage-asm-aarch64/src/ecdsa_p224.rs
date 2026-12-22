@@ -161,7 +161,7 @@ bl {vg_clear_regs}
         vg_p224_window = sym super::ecdh_p224::vg_p224_window::vg_p224_window,
         vg_p224_proj_add = sym super::ecdh_p224::vg_p224_proj_add::vg_p224_proj_add,
         vg_p224_mul4_mod_p = sym super::ec_p224::vg_p224_mul4_mod_p::vg_p224_mul4_mod_p,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
@@ -289,7 +289,7 @@ cbnz x10, 213b
 .inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p224_sign_k = sym super::ecdsa_p224::vg_ecdsa_p224_sign_k::vg_ecdsa_p224_sign_k,
-        vg_clear_regs = sym super::argon2::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
