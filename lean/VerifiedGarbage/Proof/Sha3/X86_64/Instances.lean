@@ -466,11 +466,11 @@ theorem finPad_ok {rate n : Nat} (hr : rate < 2 ^ 32) {s : State}
     WP isa (.block (finPadArgs rate)) s fun t =>
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr ∧
       t.mem = (s.mem.writeW (s.gpr .rcx + BitVec.ofNat 64 640) (s.gpr .r12)).writeW
-        (s.gpr .rcx + BitVec.ofNat 64 648) (s.gpr .rbp) ∧
-      t.gpr .rdi = s.gpr .rdi ∧ t.gpr .r12 = s.gpr .rcx ∧ t.gpr .rbp = s.gpr .rdx ∧
+        (s.gpr .rcx + BitVec.ofNat 64 648) (s.gpr .r13) ∧
+      t.gpr .rdi = s.gpr .rdi ∧ t.gpr .r12 = s.gpr .rcx ∧ t.gpr .r13 = s.gpr .rdx ∧
       t.gpr .rdx = s.gpr .rsi ∧ t.gpr .rsi = BitVec.ofNat 64 rate ∧ t.gpr .rcx = 0x06 ∧
       t.gpr .r8 = s.gpr .rcx ∧
-      ∀ r, r ≠ .r12 → r ≠ .rbp → r ≠ .rdx → r ≠ .rsi → r ≠ .rcx → r ≠ .r8 → t.gpr r = s.gpr r := by
+      ∀ r, r ≠ .r12 → r ≠ .r13 → r ≠ .rdx → r ≠ .rsi → r ≠ .rcx → r ≠ .r8 → t.gpr r = s.gpr r := by
   apply WP.of_runBlock
   obtain h1 := in_scr (d := 640) (by omega_using []) hw
   obtain h2 := in_scr (d := 648) (by omega_using []) hw
@@ -687,7 +687,7 @@ theorem finSqzCall (P : Permutation) {st op sc B : Addr} {len rate : Nat} (hL : 
 theorem finSqz_ok {rate len : Nat} (hr : rate < 2 ^ 32) (hl : len < 2 ^ 32) (s : State) :
     WP isa (.block (finSqzArgs rate len)) s fun t =>
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr ∧ t.mem = s.mem ∧
-      t.gpr .rsi = BitVec.ofNat 64 rate ∧ t.gpr .rdx = 0 ∧ t.gpr .rcx = s.gpr .rbp ∧
+      t.gpr .rsi = BitVec.ofNat 64 rate ∧ t.gpr .rdx = 0 ∧ t.gpr .rcx = s.gpr .r13 ∧
       t.gpr .r8 = BitVec.ofNat 64 len ∧ t.gpr .r9 = s.gpr .r12 ∧
       ∀ r, r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → r ≠ .r9 → t.gpr r = s.gpr r := by
   apply WP.of_runBlock
@@ -706,9 +706,9 @@ theorem finRestore_ok {sc : Addr} {s : State} (hbx : s.gpr .r12 = sc)
     (h2 : InRegions (s.rd ++ s.wr) (sc + BitVec.ofNat 64 648) 8) :
     WP isa (.block finRestore) s fun t =>
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.mxcsr = s.mxcsr ∧ t.mem = s.mem ∧
-      t.gpr .rbp = s.mem.readW (sc + BitVec.ofNat 64 648) 64 ∧
+      t.gpr .r13 = s.mem.readW (sc + BitVec.ofNat 64 648) 64 ∧
       t.gpr .r12 = s.mem.readW (sc + BitVec.ofNat 64 640) 64 ∧
-      ∀ r, r ≠ .rbp → r ≠ .r12 → t.gpr r = s.gpr r := by
+      ∀ r, r ≠ .r13 → r ≠ .r12 → t.gpr r = s.gpr r := by
   apply WP.of_runBlock
   simp only [finRestore, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64,
     ea_at, hbx, h1, h2, ite_true, Option.map_some, RegUpd.gpr_setReg, RegUpd.mem_setReg,
@@ -728,13 +728,13 @@ open VG.Impl.Sha3.X86_64 (at_)
 
 theorem copyWord_step (s : State) (d : Nat)
     (hi : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 d) 8)
-    (ho : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 d) 8) :
-    WP isa (.block [.mov .rax (.mem (at_ .rdi d)), .store (at_ .rbp d) .rax]) s fun t =>
+    (ho : InRegions s.wr (s.gpr .r13 + BitVec.ofNat 64 d) 8) :
+    WP isa (.block [.mov .rax (.mem (at_ .rdi d)), .store (at_ .r13 d) .rax]) s fun t =>
       t.rd = s.rd ∧ t.wr = s.wr ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧
-      t.mem = s.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 d)
+      t.mem = s.mem.writeW (s.gpr .r13 + BitVec.ofNat 64 d)
         (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 d) 64) := by
   refine wp_movm (by simp [State.ea, at_, BitVec.ofInt_natCast]) hi fun t ht => ?_
-  refine wp_store (a := s.gpr .rbp + BitVec.ofNat 64 d) (by simp [State.ea, at_, BitVec.ofInt_natCast, ht.other .rbp (by decide)])
+  refine wp_store (a := s.gpr .r13 + BitVec.ofNat 64 d) (by simp [State.ea, at_, BitVec.ofInt_natCast, ht.other .r13 (by decide)])
     (by rw [ht.wr]; exact ho) fun u hg hm hr hw => wp_nil ?_
   exact ⟨hr.trans ht.rd, hw.trans ht.wr, fun r h => by rw [hg, ht.other r h],
     by rw [hm, ht.gpr, ht.mem]⟩
@@ -756,15 +756,15 @@ structure CopyState (s : State) (dst : Addr) (n : Nat) (t : State) : Prop where
 theorem copyWords_ok (s : State) (n : Nat)
     (hn : 8 * n ≤ 200)
     (hi : Covers [⟨s.gpr .rdi, 200⟩] (s.rd ++ s.wr))
-    (ho : Covers [⟨s.gpr .rbp, 8 * n⟩] s.wr)
-    (hd : (⟨s.gpr .rdi, 200⟩ : Region).Disjoint ⟨s.gpr .rbp, 8 * n⟩) :
-    WP isa (.block (finCopyWords n)) s (CopyState s (s.gpr .rbp) (8 * n)) := by
+    (ho : Covers [⟨s.gpr .r13, 8 * n⟩] s.wr)
+    (hd : (⟨s.gpr .rdi, 200⟩ : Region).Disjoint ⟨s.gpr .r13, 8 * n⟩) :
+    WP isa (.block (finCopyWords n)) s (CopyState s (s.gpr .r13) (8 * n)) := by
   induction n with
   | zero => exact WP.block_nil ⟨rfl, rfl, fun _ _ => rfl, Frame.refl _ _, fun j hj => by omega_using [hj]⟩
   | succ n ih =>
-    have hs : Region.Sub ⟨s.gpr .rbp, 8 * n⟩ ⟨s.gpr .rbp, 8 * (n + 1)⟩ := Region.sub_prefix (by omega_using [])
+    have hs : Region.Sub ⟨s.gpr .r13, 8 * n⟩ ⟨s.gpr .r13, 8 * (n + 1)⟩ := Region.sub_prefix (by omega_using [])
     rw [finCopyWords, WP.block_append_iff]
-    have hoc : Covers [⟨s.gpr .rbp, 8 * n⟩] s.wr := by
+    have hoc : Covers [⟨s.gpr .r13, 8 * n⟩] s.wr := by
       intro a k h
       apply ho a k
       obtain ⟨r, hr, h⟩ := h
@@ -776,7 +776,7 @@ theorem copyWords_ok (s : State) (n : Nat)
     have hin : InRegions (t.rd ++ t.wr) (t.gpr .rdi + BitVec.ofNat 64 (8 * n)) 8 := by
       rw [ht.rd, ht.wr, ht.regs _ (by decide)]
       exact hi _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn])⟩
-    have hout : InRegions t.wr (t.gpr .rbp + BitVec.ofNat 64 (8 * n)) 8 := by
+    have hout : InRegions t.wr (t.gpr .r13 + BitVec.ofNat 64 (8 * n)) 8 := by
       rw [ht.wr, ht.regs _ (by decide)]
       exact ho _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using []) (by omega_using [hn])⟩
     refine WP.mono (copyWord_step t (8 * n) hin hout) fun u ⟨ur, uw, ug, um⟩ => ?_
@@ -785,33 +785,33 @@ theorem copyWords_ok (s : State) (n : Nat)
       ht.frame.readW (r := ⟨s.gpr .rdi, 200⟩)
         (Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn]))
         (by simpa using hd.sub_right hs) (by decide)
-    rw [ht.regs .rdi (by decide), ht.regs .rbp (by decide), hread] at um
+    rw [ht.regs .rdi (by decide), ht.regs .r13 (by decide), hread] at um
     refine ⟨ur.trans ht.rd, uw.trans ht.wr, fun r h => (ug r h).trans (ht.regs r h), ?_, fun j hj => ?_⟩
     · rw [um]
-      have hf : Frame [⟨s.gpr .rbp, 8 * (n + 1)⟩] s.mem t.mem := ht.frame.sub fun r hr => by
+      have hf : Frame [⟨s.gpr .r13, 8 * (n + 1)⟩] s.mem t.mem := ht.frame.sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_singleton_self _, hs⟩
       exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using []) (by omega_using [hn]))
     · rw [um]
       by_cases h : j < 8 * n
-      · have hf : Frame [⟨s.gpr .rbp + BitVec.ofNat 64 (8 * n), 8⟩] t.mem (t.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 (8 * n)) (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * n)) 64)) :=
+      · have hf : Frame [⟨s.gpr .r13 + BitVec.ofNat 64 (8 * n), 8⟩] t.mem (t.mem.writeW (s.gpr .r13 + BitVec.ofNat 64 (8 * n)) (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * n)) 64)) :=
           (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-        have hsep : (⟨s.gpr .rbp, 8 * n⟩ : Region).Disjoint
-            ⟨s.gpr .rbp + BitVec.ofNat 64 (8 * n), 8⟩ :=
-          (Offset.disjoint_base (s.gpr .rbp) (by omega_using []) (by omega_using [hn])).symm
-        rw [hf.bytes (R := ⟨s.gpr .rbp, 8 * n⟩) (by simpa using hsep) (by change 8 * n ≤ 2 ^ 64; omega_using [hn]) h]
+        have hsep : (⟨s.gpr .r13, 8 * n⟩ : Region).Disjoint
+            ⟨s.gpr .r13 + BitVec.ofNat 64 (8 * n), 8⟩ :=
+          (Offset.disjoint_base (s.gpr .r13) (by omega_using []) (by omega_using [hn])).symm
+        rw [hf.bytes (R := ⟨s.gpr .r13, 8 * n⟩) (by simpa using hsep) (by change 8 * n ≤ 2 ^ 64; omega_using [hn]) h]
         exact ht.out j h
       · have hj' : j - 8 * n < 8 := by omega_using [hj, h]
         have he : 8 * n + (j - 8 * n) = j := by omega_using [h]
-        simpa only [he] using copiedWord_byte s.mem t.mem (s.gpr .rdi) (s.gpr .rbp) (d := 8 * n) hj'
+        simpa only [he] using copiedWord_byte s.mem t.mem (s.gpr .rdi) (s.gpr .r13) (d := 8 * n) hj'
 
 
 theorem copyTail_step (s : State) (d : Nat)
     (hi : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 d) 4)
-    (ho : InRegions s.wr (s.gpr .rbp + BitVec.ofNat 64 d) 4) :
-    WP isa (.block [.mov32 .rax (.mem (at_ .rdi d)), .store32 (at_ .rbp d) .rax]) s fun t =>
+    (ho : InRegions s.wr (s.gpr .r13 + BitVec.ofNat 64 d) 4) :
+    WP isa (.block [.mov32 .rax (.mem (at_ .rdi d)), .store32 (at_ .r13 d) .rax]) s fun t =>
       t.rd = s.rd ∧ t.wr = s.wr ∧ (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧
-      t.mem = s.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 d)
+      t.mem = s.mem.writeW (s.gpr .r13 + BitVec.ofNat 64 d)
         (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 d) 32) := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, State.load32,
@@ -832,18 +832,18 @@ theorem copiedTail_byte (m m' : Mem) (src dst : Addr) {d j : Nat} (hj : j < 4) :
   rw [BitVec.ofNat_add, ← BitVec.add_assoc, hw, Mem.readW, BitVec.setWidth_eq,
     Mem.extractLsb'_read m _ (n := 4) hj, BitVec.add_assoc, ← BitVec.ofNat_add]
 
-theorem copyTail_ok (s t : State) (n : Nat) (ht : CopyState s (s.gpr .rbp) (8 * n) t)
+theorem copyTail_ok (s t : State) (n : Nat) (ht : CopyState s (s.gpr .r13) (8 * n) t)
     (hn : 8 * n + 4 ≤ 200)
     (hi : Covers [⟨s.gpr .rdi, 200⟩] (s.rd ++ s.wr))
-    (ho : Covers [⟨s.gpr .rbp, 8 * n + 4⟩] s.wr)
-    (hd : (⟨s.gpr .rdi, 200⟩ : Region).Disjoint ⟨s.gpr .rbp, 8 * n + 4⟩) :
-    WP isa (.block [.mov32 .rax (.mem (at_ .rdi (8 * n))), .store32 (at_ .rbp (8 * n)) .rax])
-      t (CopyState s (s.gpr .rbp) (8 * n + 4)) := by
-  have hs : Region.Sub ⟨s.gpr .rbp, 8 * n⟩ ⟨s.gpr .rbp, 8 * n + 4⟩ := Region.sub_prefix (by omega_using [])
+    (ho : Covers [⟨s.gpr .r13, 8 * n + 4⟩] s.wr)
+    (hd : (⟨s.gpr .rdi, 200⟩ : Region).Disjoint ⟨s.gpr .r13, 8 * n + 4⟩) :
+    WP isa (.block [.mov32 .rax (.mem (at_ .rdi (8 * n))), .store32 (at_ .r13 (8 * n)) .rax])
+      t (CopyState s (s.gpr .r13) (8 * n + 4)) := by
+  have hs : Region.Sub ⟨s.gpr .r13, 8 * n⟩ ⟨s.gpr .r13, 8 * n + 4⟩ := Region.sub_prefix (by omega_using [])
   have hin : InRegions (t.rd ++ t.wr) (t.gpr .rdi + BitVec.ofNat 64 (8 * n)) 4 := by
     rw [ht.rd, ht.wr, ht.regs _ (by decide)]
     exact hi _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn])⟩
-  have hout : InRegions t.wr (t.gpr .rbp + BitVec.ofNat 64 (8 * n)) 4 := by
+  have hout : InRegions t.wr (t.gpr .r13 + BitVec.ofNat 64 (8 * n)) 4 := by
     rw [ht.wr, ht.regs _ (by decide)]
     exact ho _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using []) (by omega_using [hn])⟩
   refine WP.mono (copyTail_step t (8 * n) hin hout) fun u ⟨ur, uw, ug, um⟩ => ?_
@@ -852,27 +852,27 @@ theorem copyTail_ok (s t : State) (n : Nat) (ht : CopyState s (s.gpr .rbp) (8 * 
     ht.frame.readW (r := ⟨s.gpr .rdi, 200⟩)
       (Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn]))
       (by simpa using hd.sub_right hs) (by decide)
-  rw [ht.regs .rdi (by decide), ht.regs .rbp (by decide), hread] at um
+  rw [ht.regs .rdi (by decide), ht.regs .r13 (by decide), hread] at um
   refine ⟨ur.trans ht.rd, uw.trans ht.wr, fun r h => (ug r h).trans (ht.regs r h), ?_, fun j hj => ?_⟩
   · rw [um]
-    have hf : Frame [⟨s.gpr .rbp, 8 * n + 4⟩] s.mem t.mem := ht.frame.sub fun r hr => by
+    have hf : Frame [⟨s.gpr .r13, 8 * n + 4⟩] s.mem t.mem := ht.frame.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, hs⟩
     exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using []) (by omega_using [hn]))
   · rw [um]
     by_cases h : j < 8 * n
-    · have hf : Frame [⟨s.gpr .rbp + BitVec.ofNat 64 (8 * n), 4⟩] t.mem
-          (t.mem.writeW (s.gpr .rbp + BitVec.ofNat 64 (8 * n)) (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * n)) 32)) :=
+    · have hf : Frame [⟨s.gpr .r13 + BitVec.ofNat 64 (8 * n), 4⟩] t.mem
+          (t.mem.writeW (s.gpr .r13 + BitVec.ofNat 64 (8 * n)) (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (8 * n)) 32)) :=
         (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-      have hsep : (⟨s.gpr .rbp, 8 * n⟩ : Region).Disjoint
-          ⟨s.gpr .rbp + BitVec.ofNat 64 (8 * n), 4⟩ :=
-        (Offset.disjoint_base (s.gpr .rbp) (by omega_using []) (by omega_using [hn])).symm
-      rw [hf.bytes (R := ⟨s.gpr .rbp, 8 * n⟩) (by simpa using hsep)
+      have hsep : (⟨s.gpr .r13, 8 * n⟩ : Region).Disjoint
+          ⟨s.gpr .r13 + BitVec.ofNat 64 (8 * n), 4⟩ :=
+        (Offset.disjoint_base (s.gpr .r13) (by omega_using []) (by omega_using [hn])).symm
+      rw [hf.bytes (R := ⟨s.gpr .r13, 8 * n⟩) (by simpa using hsep)
         (by change 8 * n ≤ 2 ^ 64; omega_using [hn]) h]
       exact ht.out j h
     · have hj' : j - 8 * n < 4 := by omega_using [hj, h]
       have he : 8 * n + (j - 8 * n) = j := by omega_using [h]
-      simpa only [he] using copiedTail_byte s.mem t.mem (s.gpr .rdi) (s.gpr .rbp) (d := 8 * n) hj'
+      simpa only [he] using copiedTail_byte s.mem t.mem (s.gpr .rdi) (s.gpr .r13) (d := 8 * n) hj'
 
 
 theorem coversPrefix {p : Addr} {a b : Nat} {rs : List Region} (h : a ≤ b)
@@ -885,9 +885,9 @@ theorem coversPrefix {p : Addr} {a b : Nat} {rs : List Region} (h : a ≤ b)
 theorem finCopy_ok (s : State) (len : Nat) (hl : len ≤ 200)
     (hm : len % 8 = 0 ∨ len % 8 = 4)
     (hi : Covers [⟨s.gpr .rdi, 200⟩] (s.rd ++ s.wr))
-    (ho : Covers [⟨s.gpr .rbp, len⟩] s.wr)
-    (hd : (⟨s.gpr .rdi, 200⟩ : Region).Disjoint ⟨s.gpr .rbp, len⟩) :
-    WP isa (.block (finCopy len)) s (CopyState s (s.gpr .rbp) len) := by
+    (ho : Covers [⟨s.gpr .r13, len⟩] s.wr)
+    (hd : (⟨s.gpr .rdi, 200⟩ : Region).Disjoint ⟨s.gpr .r13, len⟩) :
+    WP isa (.block (finCopy len)) s (CopyState s (s.gpr .r13) len) := by
   have hdiv := Nat.div_add_mod len 8
   have hle : 8 * (len / 8) ≤ len := by omega_using [hdiv]
   have hw := copyWords_ok s (len / 8) (by omega_using [hl, hle]) hi
@@ -904,8 +904,8 @@ theorem finCopy_ok (s : State) (len : Nat) (hl : len ≤ 200)
       (by simpa only [he] using ho) (by simpa only [he] using hd)
 
 theorem copied_squeeze {s t : State} {len rate : Nat}
-    (hc : CopyState s (s.gpr .rbp) len t) (hr : 0 < rate) (hr' : rate ≤ 200) (hl : len ≤ rate) :
-    bytesAt t.mem (s.gpr .rbp) len = Spec.Sha3.squeezeFrom rate (stateAt s.mem (s.gpr .rdi)) 0 len := by
+    (hc : CopyState s (s.gpr .r13) len t) (hr : 0 < rate) (hr' : rate ≤ 200) (hl : len ≤ rate) :
+    bytesAt t.mem (s.gpr .r13) len = Spec.Sha3.squeezeFrom rate (stateAt s.mem (s.gpr .rdi)) 0 len := by
   apply List.ext_getElem
   · simp only [bytesAt, List.length_map, List.length_range, Proof.Sha3.length_squeezeFrom hr hr']
   · intro i h1 h2
@@ -920,7 +920,7 @@ theorem finCopyCall {st op sc B : Addr} {len rate : Nat}
     (hL : Lay st op sc B len) (hr : rate ∈ Spec.Sha3.rates) (hl : len ≤ rate)
     (hm : len % 8 = 0 ∨ len % 8 = 4) {s : State}
     (hwr : s.wr = [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 656⟩])
-    (hdi : s.gpr .rdi = st) (hbp : s.gpr .rbp = op) :
+    (hdi : s.gpr .rdi = st) (h13 : s.gpr .r13 = op) :
     WP isa (.block (finCopy len)) s fun w =>
       w.rd = s.rd ∧ w.wr = s.wr ∧ (∀ r ∈ calleeSaved, w.gpr r = s.gpr r) ∧
       Frame [⟨st, 200⟩, ⟨op, len⟩, ⟨sc, 640⟩, ⟨B, 16⟩] s.mem w.mem ∧
@@ -928,15 +928,15 @@ theorem finCopyCall {st op sc B : Addr} {len rate : Nat}
   have hr' : 0 < rate ∧ rate ≤ 200 := by simp only [Spec.Sha3.rates, List.mem_cons, List.not_mem_nil, or_false] at hr; omega_using [hr]
   refine WP.mono (finCopy_ok s len (by omega_using [hl, hr']) hm
     (by rw [hdi]; exact Covers.of_mem (by rw [hwr]; simp))
-    (by rw [hbp]; exact Covers.of_mem (by rw [hwr]; simp))
-    (by rw [hdi, hbp]; exact hL.st_op)) fun w hw => ?_
+    (by rw [h13]; exact Covers.of_mem (by rw [hwr]; simp))
+    (by rw [hdi, h13]; exact hL.st_op)) fun w hw => ?_
   refine ⟨hw.rd, hw.wr, fun r hr => hw.regs r ?_, ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  · rw [hbp] at hw
+  · rw [h13] at hw
     exact hw.frame.mono (by simp)
   · have hc := copied_squeeze hw hr'.1 hr'.2 hl
-    rwa [hbp, hdi] at hc
+    rwa [h13, hdi] at hc
 
 /-- `finBody` meets `finX86_64`, and keeps the callee-saved registers and the
 return address. -/
@@ -964,16 +964,16 @@ theorem finBody_correct (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSpong
     · exact (hL.op_sc.symm).sub_left hsub
     · exact Offset.disjoint_base _ (by omega_using [h1]) (by omega_using [h2])
     · exact (hL.stk_sc.symm).sub_left hsub
-  refine WP.seq (WP.mono (finPad_ok hr' p2) fun t ⟨trd, twr, tmx, tmem, tdi, t12, tbp, tdx, tsi, tcx,
+  refine WP.seq (WP.mono (finPad_ok hr' p2) fun t ⟨trd, twr, tmx, tmem, tdi, t12, t13, tdx, tsi, tcx,
     t8, toth⟩ => ?_)
   obtain tsp : t.gpr .rsp = B + BitVec.ofNat 64 16 := by rw [toth _ (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide), hsp]
   refine WP.seq (WP.mono (finPadCall P hL hr (by rw [twr, p2]) tdi tsi (by rw [tdx]; exact p12) tcx t8 tsp)
     fun u ⟨urd, uwr, ucs, udi, uf, upad⟩ => ?_)
   obtain u12 : u.gpr .r12 = s.gpr .rcx := by rw [ucs .r12 (by decide), t12]
-  obtain ubp : u.gpr .rbp = s.gpr .rdx := by rw [ucs .rbp (by decide), tbp]
+  obtain u13 : u.gpr .r13 = s.gpr .rdx := by rw [ucs .r13 (by decide), t13]
   obtain usp : u.gpr .rsp = B + BitVec.ofNat 64 16 := by rw [ucs .rsp (by decide), tsp]
-  refine WP.seq (WP.mono (finCopyCall hL hr hlen hmod (by rw [uwr, twr, p2]) udi ubp)
+  refine WP.seq (WP.mono (finCopyCall hL hr hlen hmod (by rw [uwr, twr, p2]) udi u13)
     fun w ⟨wrd, wwr, wcs, wf, wout⟩ => ?_)
   obtain w12 : w.gpr .r12 = s.gpr .rcx := by
     rw [wcs .r12 (by decide), u12]
@@ -999,10 +999,10 @@ theorem finBody_correct (P : Permutation) {H : Spec.Sha3.HashFn} (hH : hashSpong
   obtain t640 : t.mem.readW (s.gpr .rcx + BitVec.ofNat 64 640) 64 = s.gpr .r12 := by
     rw [tmem, Mem.readW_writeW_sep (Offset.sep _ (d := 640) (n := 8) (e := 648) (k := 8)
       (by omega_using []) (by omega_using []) (by omega_using [])) (by decide), Mem.readW_writeW_self64]
-  obtain t648 : t.mem.readW (s.gpr .rcx + BitVec.ofNat 64 648) 64 = s.gpr .rbp := by
+  obtain t648 : t.mem.readW (s.gpr .rcx + BitVec.ofNat 64 648) 64 = s.gpr .r13 := by
     rw [tmem, Mem.readW_writeW_self64]
   refine ⟨⟨fun r hr => ?_, ?_⟩, fun msg hm hpos => ?_⟩
-  · by_cases h1 : r = .rbp
+  · by_cases h1 : r = .r13
     · subst h1; rw [xbp, slot 648 (by omega_using []) (by omega_using []), t648]
     by_cases h2 : r = .r12
     · subst h2; rw [x12, slot 640 (by omega_using []) (by omega_using []), t640]
@@ -1066,11 +1066,11 @@ theorem lay_of_pre {H : Spec.Sha3.HashFn} {s : State} (hp : (finX86_64 H).pre s)
 def G1 (rate : Nat) (σ t : State) : Prop :=
   t.rd = σ.rd ∧ t.wr = σ.wr ∧ t.gpr .rdi = σ.gpr .rdi ∧ t.gpr .rsi = BitVec.ofNat 64 rate ∧
     t.gpr .rdx = σ.gpr .rsi ∧ t.gpr .rcx = 0x06 ∧ t.gpr .r8 = σ.gpr .rcx ∧ t.gpr .r12 = σ.gpr .rcx ∧
-    t.gpr .rbp = σ.gpr .rdx ∧ t.gpr .rsp = σ.gpr .rsp
+    t.gpr .r13 = σ.gpr .rdx ∧ t.gpr .rsp = σ.gpr .rsp
 
 def G2 (σ u : State) : Prop :=
   u.rd = σ.rd ∧ u.wr = σ.wr ∧ u.gpr .rdi = σ.gpr .rdi ∧ u.gpr .r12 = σ.gpr .rcx ∧
-    u.gpr .rbp = σ.gpr .rdx ∧ u.gpr .rsp = σ.gpr .rsp
+    u.gpr .r13 = σ.gpr .rdx ∧ u.gpr .rsp = σ.gpr .rsp
 
 def G3 (rate len : Nat) (σ v : State) : Prop :=
   v.rd = σ.rd ∧ v.wr = σ.wr ∧ v.gpr .rdi = σ.gpr .rdi ∧ v.gpr .rsi = BitVec.ofNat 64 rate ∧
@@ -1090,14 +1090,14 @@ theorem g2_ok (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) {
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
   refine WP.mono (finPadCall P hL hr (by rw [h2, hp.2.1]) h3 h4 (by rw [h5]; exact hp.2.2.2.2.2.2.2.2.2.2.2)
     h6 h7 (by rw [h10, ← hsp])) fun u ⟨u1, u2, u3, u4, _, _⟩ => ⟨by rw [u1, h1], by rw [u2, h2], u4,
-      by rw [u3 .r12 (by decide), h8], by rw [u3 .rbp (by decide), h9], by rw [u3 .rsp (by decide), h10]⟩
+      by rw [u3 .r12 (by decide), h8], by rw [u3 .r13 (by decide), h9], by rw [u3 .rsp (by decide), h10]⟩
 
 /-- `finBody`'s constant time, from the taint analysis of its three blocks
 (which the instances decide) and the constant time of the calls. -/
 theorem finBody_ct (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rates) (hl : H.len < 2 ^ 32)
     {h₁ h₂ : VG.Taint.Hint X86_64.Taint.T}
     (hb₁ : (X86_64.taint.check (finTaint H.len) (.block (finPadArgs H.rate)) h₁).isSome = true)
-    (hb₂ : (X86_64.taint.check (X86_64.Taint.ofRegs [.rdi, .rbp, .r12])
+    (hb₂ : (X86_64.taint.check (X86_64.Taint.ofRegs [.rdi, .r13, .r12])
       (.seq (.block (finCopy H.len)) (.block finRestore)) h₂).isSome = true) :
     ConstantTime isa (finX86_64 H).pre (finX86_64 H).pub (finBody P.callee H.rate H.len) := by
   obtain hr' : H.rate < 2 ^ 32 := by simp [rates] at hr; omega_using [hr]
@@ -1130,7 +1130,7 @@ theorem finBody_ct (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rat
         gpr_ce _ _ _ (by decide : Reg.r8 ≠ .rsp), State.withRegions_gpr, State.callEntry_rsp]
       exact ⟨by rw [a3, b3, q1], by rw [a4, b4], by rw [a5, b5, q2], by rw [a7, b7, q4],
         by rw [a10, b10, q5]⟩
-    exact RelCT.taint (A := X86_64.taint) (X86_64.Taint.ofRegs [.rdi, .rbp, .r12])
+    exact RelCT.taint (A := X86_64.taint) (X86_64.Taint.ofRegs [.rdi, .r13, .r12])
       (fun a b ⟨_, ha, hb⟩ => X86_64.Taint.agree_ofRegs fun r h => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at h
         rcases h with rfl | rfl | rfl
