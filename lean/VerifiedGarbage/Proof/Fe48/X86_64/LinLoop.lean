@@ -529,4 +529,269 @@ theorem hd_sum {m : Nat} [NeZero m] {al : Nat} {s₀ s : State} {pin : Nat → N
     rw [sumL_congr fun j hj => (hv j (List.mem_range.1 hj)).1, sumL_evS, evSF_ofI]
     exact evSF_congr fun t ht => (hin t ht).val
 
+/-! ## A sum's call, in a program of slots -/
+
+/-- A call of a sum: the input slots, the output slot, the register the pass stores, each lane's terms, a pass's code,
+and bounds of the inputs. -/
+structure SumC where
+  ins : List Nat
+  out : Nat
+  r : Nat
+  spec : List (List LTm)
+  is : List Instr
+  ub : List Nat
+
+/-- The pointers to the inputs. -/
+def sumPs : List Reg := [.rsi, .rdx, .rcx]
+
+def SumC.pi (c : SumC) : List Reg := sumPs.take c.ins.length
+
+def SumC.pts (al pS : Nat) (c : SumC) : List (Reg × Nat) :=
+  (c.pi ++ [Reg.r8]).zip ((c.ins ++ [c.out]).map fun a => poff al (pS + 8 * a))
+
+def SumC.code (al pS : Nat) (c : SumC) : Prog isa :=
+  .seq (.block (ptrs (c.pts al pS))) (.seq (.block [.mov32 .rax (.imm (BitVec.ofNat 32 8))]) (loopCode c.pi .r8 c.r c.is))
+
+/-- The parameters of a pass: the program's constants, and a limb through each pointer. -/
+def iterPar (P : Par) (pi : List Reg) : Par := ⟨P.cb, P.cst, fun b => if b ∈ pi then 32 else 0, 0, [], P.al⟩
+
+/-- The checks of a sum's call. -/
+structure SumOk (P : Par) (S : Nat) (U : List (Option (List Nat))) (c : SumC) : Prop where
+  chk : iterChk (iterPar P c.pi) c.pi c.r c.spec c.is = some ()
+  len : c.ins.length ≤ 3
+  ins : ∀ a ∈ c.ins, a < S
+  out : c.out < U.length
+  bnd : ∀ i < c.ins.length, SlotLe U (c.ins.getD i 0) (List.replicate 4 (c.ub.getD i 0))
+  sb : ∀ k < 4, evSB (fun i => c.ub.getD i 0) (c.spec.getD k []) * un 8 < 2 ^ 63
+
+def SumC.slots (U : List (Option (List Nat))) (c : SumC) : List (Option (List Nat)) :=
+  U.set c.out (some ((List.range 4).map fun k => evSB (fun i => c.ub.getD i 0) (c.spec.getD k [])))
+
+def SumC.vals {m : Nat} [NeZero m] (x : Nat → Nat → Fin m) (c : SumC) : Nat → Nat → Fin m :=
+  fun q k => if q = c.out then evSF (fun i jj => x (c.ins.getD i 0) jj) (c.spec.getD k []) else x q k
+
+/-- The context after code that kept the pointers of the window and the constants, the regions, and the constants. -/
+theorem ctx_of_cst {P : Par} {s t : State} (hlim : ∀ b, P.lim b = 0) (hc : Ctx P s) (hrdi : t.gpr .rdi = s.gpr .rdi)
+    (hcb : t.gpr P.cb = s.gpr P.cb) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr)
+    (hm : ∀ i < P.cst.length, t.mem.readW (s.gpr P.cb + BitVec.ofNat 64 (8 * i)) 64 = s.mem.readW (s.gpr P.cb + BitVec.ofNat 64 (8 * i)) 64)
+    : Ctx P t where
+  win d hd := by rw [hwr, hrdi]; exact hc.win d hd
+  small := hc.small
+  rd b d _ _ h := absurd h (by rw [hlim]; omega)
+  sep b d _ _ h := absurd h (by rw [hlim]; omega)
+  crd d hd := by rw [hrd, hwr, hcb]; exact hc.crd d hd
+  csep d hd z hz := by rw [hcb, hrdi]; exact hc.csep d hd z hz
+  cst i hi := by rw [hcb, hm i hi]; exact hc.cst i hi
+  cb := hc.cb
+
+theorem sumPs_take (n : Nat) (hn : n ≤ 3) : ((sumPs.take n) ++ [Reg.r8]).Nodup ∧ Reg.rdi ∉ (sumPs.take n) ++ [Reg.r8] ∧
+    Reg.rax ∉ sumPs.take n ∧ Reg.r8 ∉ sumPs.take n ∧ (sumPs.take n).length = n ∧ ∀ r ∈ sumPs.take n, r ∈ sumPs := by
+  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3) with rfl | rfl | rfl | rfl <;> decide
+
+theorem zip_key {α β : Type} : ∀ {ks : List α} {vs : List β}, ks.Nodup →
+    ∀ e ∈ ks.zip vs, ∀ e' ∈ ks.zip vs, e'.1 = e.1 → e' = e
+  | [], _, _, e, he, _, _, _ => by simp at he
+  | _ :: _, [], _, e, he, _, _, _ => by simp at he
+  | k :: ks, v :: vs, hn, e, he, e', he', h => by
+    rw [List.zip_cons_cons] at he he'
+    have hk := (List.nodup_cons.1 hn).1
+    rcases List.mem_cons.1 he with rfl | he <;> rcases List.mem_cons.1 he' with rfl | he'
+    · rfl
+    · have := (List.of_mem_zip he').1; simp only at h; rw [h] at this; exact absurd this hk
+    · have := (List.of_mem_zip he).1; simp only at h; rw [← h] at this; exact absurd this hk
+    · exact zip_key (List.nodup_cons.1 hn).2 e he e' he' h
+
+theorem getD_mem_zip {α β : Type} {ks : List α} {vs : List β} {i : Nat} (hk : i < ks.length) (hv : i < vs.length)
+    (dk : α) (dv : β) : (ks.getD i dk, vs.getD i dv) ∈ ks.zip vs := by
+  have hz : i < (ks.zip vs).length := by rw [List.length_zip]; omega
+  have := List.getElem_mem hz
+  rw [List.getElem_zip] at this
+  rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some,
+    List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hv, Option.getD_some]
+
+theorem getD_map_lt {α β : Type} (f : α → β) {l : List α} {i : Nat} (hi : i < l.length) (d : α) (d' : β) :
+    (l.map f).getD i d' = f (l.getD i d) := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hi, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem hi]; rfl
+
+/-- A slot's limbs, apart from the range a sum stored, are what they were. -/
+theorem pl_unch {al : Nat} {s t : State} {oo p : Nat} (hp : 32 ≤ p) (hg : t.gpr .rdi = s.gpr .rdi)
+    (hu : VG.Proof.Weierstrass.Unch (s.gpr .rdi) [(oo, 256)] s.mem t.mem)
+    (hd : al + 32 * (p - 32) + 32 ≤ oo ∨ oo + 256 ≤ al + 32 * (p - 32)) (hw : al + 32 * (p - 32) + 32 < 2 ^ 62)
+    {k : Nat} (hk : k < 4) : pl al t p k = pl al s p k := by
+  rw [pl_slotA al t hp, pl_slotA al s hp, hg]
+  congr 1
+  refine Mem.readW_congr fun j hj => hu _ fun w hw => ?_
+  rw [List.mem_singleton.1 hw]
+  simp only [VG.Proof.Mont.ofs]
+  rw [addr_add, Mem.sub_ofNat_toNat _ (by omega)]
+  omega
+
+/-- The constants, after code that stored only a sum's range apart from them. -/
+theorem cst_unch {P : Par} {s : State} (hc : Ctx P s) {oo : Nat} (hoo : oo + 256 < 2 ^ 62)
+    (hcs : ∀ i < P.cst.length, Mem.Sep (s.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (s.gpr .rdi + BitVec.ofNat 64 oo) (32 * 8))
+    {m : Mem} (hu : VG.Proof.Weierstrass.Unch (s.gpr .rdi) [(oo, 256)] s.mem m) :
+    ∀ i < P.cst.length, m.readW (s.gpr P.cb + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 (P.cst.getD i 0) := by
+  intro i hi
+  rw [← hc.cst i hi]
+  refine Mem.readW_congr fun j hj => hu _ fun w hw => ?_
+  rw [List.mem_singleton.1 hw]
+  have hs := hcs i hi (s.gpr P.cb + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 j)
+    (by rw [Mem.sub_ofNat_toNat _ (by omega)]; omega)
+  rw [VG.Offset.lt_iff _ _ (by omega)] at hs
+  simp only [VG.Proof.Mont.ofs]
+  omega
+
+theorem sumCall_ok {m : Nat} [NeZero m] {P : Par} {pS S : Nat} {zs : List (Nat × Nat)} (hS : SlotsOk P 8 pS S zs)
+    (hlim : ∀ b, P.lim b = 0) {cl : List Reg} (hcl : ∀ r ∈ [Reg.rsi, .rdx, .rcx, .r8, .rax], r ∈ cl)
+    (hrdi : Reg.rdi ∉ cl) (hcb : P.cb ∉ cl) {s₀ : State}
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + 8 * o))) (32 * 8))
+    {c : SumC} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {t : State} (hc : SumOk P S U c) (hU : U.length ≤ S)
+    (h : PInv P 8 pS cl s₀ t U x) :
+    WP isa (c.code P.al pS) t fun t' => PInv P 8 pS cl s₀ t' (c.slots U) (c.vals x) := by
+  obtain ⟨hnd, hrdi', hax, hr8, hl, hsub⟩ := sumPs_take c.ins.length hc.len
+  have hout : c.out < S := by have := hc.out; omega
+  have hsm := hS.small; have hp := hS.p
+  have hpo : ∀ e ∈ c.pts P.al pS, e.1 ≠ .rdi ∧ e.2 < 2 ^ 31 := by
+    intro e he
+    obtain ⟨h1, h2⟩ := List.of_mem_zip he
+    obtain ⟨a, ha, he2⟩ := List.mem_map.1 h2
+    refine ⟨fun h => hrdi' (h ▸ h1), ?_⟩
+    rw [← he2]
+    have haS : a < S := by
+      rcases List.mem_append.1 ha with ha | ha
+      · exact hc.ins a ha
+      · rw [List.mem_singleton.1 ha]; exact hout
+    unfold poff; omega
+  have hcl' : ∀ r ∈ c.pi, r ∈ cl := fun r hr => by
+    have := hsub r hr; simp only [sumPs, List.mem_cons, List.not_mem_nil, or_false] at this
+    rcases this with rfl | rfl | rfl <;> exact hcl _ (by simp)
+  have r8cl : Reg.r8 ∈ cl := hcl _ (by simp)
+  have raxcl : Reg.rax ∈ cl := hcl _ (by simp)
+  refine WP.seq (WP.mono (ptrs_ok _ hpo) fun t1 h1 => ?_)
+  obtain ⟨W, hW⟩ : ∃ W, W = t.gpr .rdi := ⟨_, rfl⟩
+  obtain ⟨oo, hoo⟩ : ∃ oo, oo = poff P.al (pS + 8 * c.out) := ⟨_, rfl⟩
+  obtain ⟨ois, hois⟩ : ∃ ois, ois = c.ins.map fun a => poff P.al (pS + 8 * a) := ⟨_, rfl⟩
+  have hpts : c.pts P.al pS = (c.pi ++ [Reg.r8]).zip (ois ++ [oo]) := by
+    unfold SumC.pts; rw [List.map_append, hois, hoo]; rfl
+  have hlen : (c.pi ++ [Reg.r8]).length = (ois ++ [oo]).length := by
+    simp only [List.length_append, List.length_singleton, hois, List.length_map, SumC.pi, hl]
+  have hpil : c.pi.length = c.ins.length := hl
+  have hoisl : ois.length = c.ins.length := by rw [hois, List.length_map]
+  have hoisg : ∀ i < c.ins.length, ois.getD i 0 = poff P.al (pS + 8 * c.ins.getD i 0) := fun i hi => by
+    rw [hois, getD_map_lt _ hi 0]
+  -- the state after the pointers and the count
+  refine WP.seq (WP.block_cons_iff.2 ⟨t1.setReg32 .rax (BitVec.ofNat 32 8), rfl, WP.block_nil ?_⟩)
+  have g2 : ∀ r, r ≠ .rax → (t1.setReg32 .rax (BitVec.ofNat 32 8)).gpr r = t1.gpr r := fun r hr => RegUpd.gpr_setReg_of_ne _ (s := t1) hr
+  have m2 : (t1.setReg32 .rax (BitVec.ofNat 32 8)).mem = t.mem := h1.mem
+  have rd2 : (t1.setReg32 .rax (BitVec.ofNat 32 8)).rd = t.rd := h1.rd
+  have wr2 : (t1.setReg32 .rax (BitVec.ofNat 32 8)).wr = t.wr := h1.wr
+  have hz : c.pts P.al pS = c.pi.zip ois ++ [(Reg.r8, oo)] := by
+    rw [hpts, List.zip_append (by rw [hpil, hoisl])]; rfl
+  have hkey : ∀ e ∈ c.pts P.al pS, ∀ e' ∈ c.pts P.al pS, e'.1 = e.1 → e' = e := by
+    rw [hpts]; exact zip_key hnd
+  have gP : ∀ i < c.ins.length, (t1.setReg32 .rax (BitVec.ofNat 32 8)).gpr (c.pi.getD i .rsi) = W + BitVec.ofNat 64 (ois.getD i 0) := by
+    intro i hi
+    have hm : (c.pi.getD i .rsi, ois.getD i 0) ∈ c.pts P.al pS := by
+      rw [hz]; exact List.mem_append_left _ (getD_mem_zip (by omega) (by omega) _ _)
+    have hne : c.pi.getD i .rsi ≠ .rax := fun e => hax (by
+      rw [← e, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]; exact List.getElem_mem _)
+    rw [g2 _ hne, h1.set _ hm (hkey _ hm), hW]
+  have gO : (t1.setReg32 .rax (BitVec.ofNat 32 8)).gpr .r8 = W + BitVec.ofNat 64 oo := by
+    have hm : (Reg.r8, oo) ∈ c.pts P.al pS := by rw [hz]; exact List.mem_append_right _ (List.mem_singleton_self _)
+    rw [g2 _ (by decide), h1.set _ hm (hkey _ hm), hW]
+  have gK : ∀ r, r ∉ c.pi → r ≠ .r8 → r ≠ .rax → (t1.setReg32 .rax (BitVec.ofNat 32 8)).gpr r = t.gpr r := by
+    intro r hp h8 ha
+    rw [g2 _ ha]
+    refine h1.other r fun e he => ?_
+    rw [hz] at he
+    rcases List.mem_append.1 he with he | he
+    · exact fun e1 => hp (e1 ▸ (List.of_mem_zip he).1)
+    · rw [List.mem_singleton.1 he]; exact Ne.symm h8
+  have hctx := h.ctx
+  have hcbS : P.cb ∉ c.pi := fun e => hcb (hcl' _ e)
+  have hcb8 : P.cb ≠ .r8 := fun e => hcb (e ▸ r8cl)
+  have hcbA : P.cb ≠ .rax := fun e => hcb (e ▸ raxcl)
+  have grdi : t.gpr .rdi = s₀.gpr .rdi := h.gpr _ hrdi
+  have gcb : t.gpr P.cb = s₀.gpr P.cb := h.gpr _ hcb
+  have hofs : ∀ a < S, poff P.al (pS + 8 * a) + 256 ≤ P.win ∧ poff P.al (pS + 8 * a) + 256 < 2 ^ 20 := fun a ha => by
+    have := hS.ofs ha; unfold poff at this ⊢; omega
+  have hoisS : ∀ i < c.ins.length, c.ins.getD i 0 < S := fun i hi => hc.ins _ (by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem _)
+  have hL : LoopOk (iterPar P c.pi) (t1.setReg32 .rax (BitVec.ofNat 32 8)) c.pi .r8 c.r W ois oo c.spec c.is := by
+    refine ⟨hc.chk, rfl, rfl, fun b hb => ?_, hctx.cb, ⟨hcbS, hcb8, hcbA⟩, (List.nodup_append.1 hnd).1, ⟨hr8, by decide⟩, hax,
+      fun d hd => ?_, fun mm hm i hi => ?_, fun i hi j hj => ?_, fun j hj => ?_, ?_, fun i hi => ?_, fun i hi => ?_⟩
+    · simp only [iterPar] at hb ⊢; split at hb <;> simp_all
+    · simp only [iterPar] at hd ⊢; rw [rd2, wr2, gK _ hcbS hcb8 hcbA]; exact hctx.crd d hd
+    · simp only [iterPar] at hi ⊢; rw [gK _ hcbS hcb8 hcbA]
+      refine cst_unch hctx (oo := oo) (by have := hofs _ hout; omega) (fun i hi => ?_) (m2 ▸ hW ▸ hm) i hi
+      rw [gcb, grdi, hoo]; exact hcs _ hout i hi
+    · rw [hpil] at hi
+      obtain ⟨g, hg, h'⟩ := hctx.win (ois.getD i 0 + 32 * j) (by rw [hoisg i hi]; have := hofs _ (hoisS i hi); omega)
+      exact ⟨g, List.mem_append_right _ (by rw [wr2]; exact hg), by rw [hW]; exact h'⟩
+    · obtain ⟨g, hg, h'⟩ := hctx.win (oo + 32 * j) (by rw [hoo]; have := hofs _ hout; omega)
+      exact ⟨g, by rw [wr2]; exact hg, by rw [hW]; exact h'⟩
+    · rw [hoo]; have := hofs _ hout; omega
+    · rw [hpil] at hi; rw [hoisg i hi]; have := hofs _ (hoisS i hi); omega
+    · rw [hpil] at hi; rw [hoisg i hi, hoo]
+      have := hoisS i hi
+      rcases Nat.lt_trichotomy (c.ins.getD i 0) c.out with e | e | e
+      · right; left; unfold poff; omega
+      · left; rw [e]
+      · right; right; unfold poff; omega
+  have hI : LI (t1.setReg32 .rax (BitVec.ofNat 32 8)) c.pi .r8 W ois oo c.spec 0 (t1.setReg32 .rax (BitVec.ofNat 32 8)) :=
+    ⟨fun i hi => by rw [Nat.mul_zero, Nat.add_zero]; exact gP i (hpil ▸ hi), by rw [Nat.mul_zero, Nat.add_zero]; exact gO,
+      by simp only [State.setReg32]; rw [RegUpd.gpr_setReg_self]; decide, fun h => absurd h (Nat.lt_irrefl 0), fun _ _ _ _ => rfl, rfl, rfl, fun _ _ => rfl,
+      fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  refine WP.mono (loop_ok hL hI) fun t' hI' => ?_
+  have hrdiS : Reg.rdi ∉ c.pi := fun e => hrdi' (List.mem_append_left _ e)
+  have gK' : ∀ r, r ∉ c.pi → r ≠ .r8 → r ≠ .rax → t'.gpr r = t.gpr r := fun r a b d =>
+    (hI'.oth r a b d).trans (gK r a b d)
+  have grdi' : t'.gpr .rdi = W := by rw [gK' _ hrdiS (by decide) (by decide), hW]
+  have hun : VG.Proof.Weierstrass.Unch (t.gpr .rdi) [(oo, 256)] t.mem t'.mem := by
+    have := hI'.unch; rw [m2, hW] at this; exact this
+  have hctx' : Ctx P t' := ctx_of_cst hlim hctx (by rw [grdi', hW]) (gK' _ hcbS hcb8 hcbA) (hI'.rd.trans rd2)
+    (hI'.wr.trans wr2) (fun i hi => (cst_unch hctx (oo := oo) (by have := hofs _ hout; omega)
+      (fun i hi => by rw [gcb, grdi, hoo]; exact hcs _ hout i hi) hun i hi).trans (hctx.cst i hi).symm)
+  refine ⟨hctx', fun r hr => ?_, hI'.rd.trans (rd2.trans h.rd), hI'.wr.trans (wr2.trans h.wr), ⟨fun i us hi k hk => ?_⟩⟩
+  · exact (gK' r (fun e => hr (hcl' _ e)) (fun e => hr (e ▸ r8cl)) (fun e => hr (e ▸ raxcl))).trans (h.gpr r hr)
+  have hlanes := (iterChk_lanes hc.chk).2
+  unfold SumC.slots at hi
+  rw [List.getElem?_set] at hi
+  unfold SumC.vals
+  by_cases e : c.out = i
+  · subst e
+    rw [ite_eq_left rfl, ite_eq_left hc.out] at hi
+    cases hi
+    rw [ite_eq_left rfl]
+    have hu : ((List.range 4).map fun k => evSB (fun i => c.ub.getD i 0) (c.spec.getD k [])).getD k 0 =
+        evSB (fun i => c.ub.getD i 0) (c.spec.getD k []) := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk]; rfl
+    rw [hu]
+    refine hd_sum (s₀ := t) (pin := fun i => pS + 8 * c.ins.getD i 0) (U := fun i => c.ub.getD i 0)
+      (y := fun i jj => x (c.ins.getD i 0) jj) (by omega) (fun tm htm => ?_) (fun j hj => ?_) (hc.sb k hk)
+    · obtain ⟨hj4, hil⟩ := hlanes k tm htm
+      rw [hpil] at hil
+      obtain ⟨ua, hua, hle⟩ := (hc.bnd tm.i hil).ex
+      refine Hd.mono ?_ (h.sl.hd _ ua hua tm.j hj4)
+      have := hle tm.j hj4
+      rwa [List.getD_eq_getElem?_getD (l := List.replicate _ _), List.getElem?_replicate, ite_eq_left hj4, Option.getD_some] at this
+    · have ho := hI'.out j hj k hk
+      rw [m2] at ho
+      rw [grdi', show P.al + 32 * (pS + 8 * c.out + j - 32) + 8 * k = oo + 32 * j + 8 * k by rw [hoo]; unfold poff; omega]
+      refine (evS_congr fun tm htm => ?_) ▸ ho
+      obtain ⟨-, hil⟩ := hlanes k tm htm
+      rw [hpil] at hil
+      rw [pl_slotA _ _ (by omega), hoisg _ hil, ← hW]
+      unfold poff; congr 4; omega
+  · rw [ite_eq_right e] at hi
+    rw [ite_eq_right (Ne.symm e)]
+    have hil : i < S := by have := (List.getElem?_eq_some_iff.1 hi).1; omega
+    refine Hd.congr (a := ⟨pS + 8 * i, k, us.getD k 0⟩) (a' := ⟨pS + 8 * i, k, us.getD k 0⟩) rfl (fun j hj => ?_)
+      (h.sl.hd i us hi k hk)
+    refine pl_unch (p := pS + 8 * i + j) (by omega) (by rw [grdi', hW]) hun ?_ (by have := hofs _ hil; unfold poff at this; omega) hk
+    rw [hoo]; unfold poff
+    rcases Nat.lt_or_gt_of_ne e with e | e <;> [right; left] <;> omega
+
 end VG.Proof.Fe48.X86_64
