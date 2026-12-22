@@ -1389,6 +1389,161 @@ theorem level_scl (hC : Law C) (xa ma xb mb : Nat → Nat → Fe C) (B : Nat →
     · grind
     · grind
 
+
+/-- The abscissa of an affine point. -/
+def afx : Point C → Fe C
+  | .affine a _ => a
+  | .infinity => 0
+
+/-- The ordinate of an affine point. -/
+def afy : Point C → Fe C
+  | .affine _ b => b
+  | .infinity => 0
+
+theorem scl_affine {x n F : Fe C} {P : Point C} (h : Scl C x n F P) :
+    P = .affine (afx P) (afy P) ∧ x = afx P * (F * F) ∧ n = 2 * afy P * (F * F * F) := by
+  obtain ⟨-, a, b, rfl, hx, hn⟩ := h
+  exact ⟨rfl, hx, hn⟩
+
+theorem two_ne (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {x : Fe C} (hx : x ≠ 0) : x + x ≠ 0 := by
+  rw [show x + x = 2 * x by grind]; exact hC.mul_ne_zero h2 hx
+
+theorem scl_sub_ne (hC : Law C) {x1 n1 x2 n2 F : Fe C} {P1 P2 : Point C} (h1 : Scl C x1 n1 F P1)
+    (h2 : Scl C x2 n2 F P2) (hd : afx P1 ≠ afx P2) : x2 - x1 ≠ 0 := by
+  rw [(scl_affine h1).2.1, (scl_affine h2).2.1]
+  intro e
+  have : (afx P2 - afx P1) * (F * F) = 0 := by grind
+  rcases Classical.em (afx P2 - afx P1 = 0) with h | h
+  · exact hd (eq_of_sub_eq_zero' h).symm
+  · exact hC.mul_ne_zero h (hC.mul_ne_zero h1.1 h1.1) this
+
+/-- A level above the leaves, from its pairs as points at the scale `F`. -/
+theorem level_pts (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (xa ma xb mb : Nat → Nat → Fe C) (B : Nat → Fe C) (n k : Nat)
+    (F : Fe C) (Pa Pb : Nat → Point C) (hn : 0 < n) (hB : B k ≠ 0)
+    (ha : ∀ j < n, Scl C (xa j k) (ma j k) F (Pa j)) (hb : ∀ j < n, Scl C (xb j k) (mb j k) F (Pb j))
+    (hd : ∀ j < n, afx (Pa j) ≠ afx (Pb j)) :
+    levelQ xa xb B n k ≠ 0 ∧ ∀ j < n,
+      Scl C (levelOut xa ma xb mb B n false j k).1 (levelOut xa ma xb mb B n false j k).2
+        ((levelQ xa xb B n k + levelQ xa xb B n k) * F) (negPt (Spec.Weierstrass.add (Pa j) (Pb j))) := by
+  have h := level_scl hC xa ma xb mb B n false k F 2 (fun j => afx (Pa j)) (fun j => afy (Pa j))
+    (fun j => afx (Pb j)) (fun j => afy (Pb j)) h2 hB (ha 0 hn).1 rfl hd
+    (fun j hj => (scl_affine (ha j hj)).2.1) (fun j hj => (scl_affine (ha j hj)).2.2)
+    (fun j hj => (scl_affine (hb j hj)).2.1) (fun j hj => (scl_affine (hb j hj)).2.2)
+  refine ⟨h.1, fun j hj => ?_⟩
+  have h' := h.2 j hj
+  simp only [Bool.false_eq_true, ↓reduceIte] at h'
+  rwa [← (scl_affine (ha j hj)).1, ← (scl_affine (hb j hj)).1] at h'
+
+/-- The level of the leaves, affine points. -/
+theorem level_leaves (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (xa ma xb mb : Nat → Nat → Fe C) (B : Nat → Fe C)
+    (n k : Nat) (Pa Pb : Nat → Point C) (hB : B k ≠ 0)
+    (ha : ∀ j < n, Pa j = .affine (xa j k) (ma j k)) (hb : ∀ j < n, Pb j = .affine (xb j k) (mb j k))
+    (hd : ∀ j < n, xa j k ≠ xb j k) :
+    levelQ xa xb B n k ≠ 0 ∧ ∀ j < n,
+      Scl C (levelOut xa ma xb mb B n true j k).1 (levelOut xa ma xb mb B n true j k).2
+        (levelQ xa xb B n k) (negPt (Spec.Weierstrass.add (Pa j) (Pb j))) := by
+  have h := level_scl hC xa ma xb mb B n true k 1 1 (fun j => xa j k) (fun j => ma j k)
+    (fun j => xb j k) (fun j => mb j k) h2 hB hC.one_ne_zero ⟨rfl, rfl⟩ hd
+    (fun j _ => by grind) (fun j _ => by grind) (fun j _ => by grind) (fun j _ => by grind)
+  refine ⟨h.1, fun j hj => ?_⟩
+  have h' := h.2 j hj
+  simp only [↓reduceIte, Fin.mul_one] at h'
+  rwa [← ha j hj, ← hb j hj] at h'
+
+/-- `alone`'s chord as a sum of points at the scale `F`. -/
+theorem alone_pts (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {xa ma xb mb L F : Fe C} {Pa Pb : Point C} (hL : L ≠ 0)
+    (ha : Scl C xa ma F Pa) (hb : Scl C xb mb F Pb) (hd : afx Pa ≠ afx Pb) :
+    (xb - xa) * L ≠ 0 ∧
+      Scl C (chordF xa ma xb mb L (((xb - xa) * L + (xb - xa) * L) * ((xb - xa) * L + (xb - xa) * L))
+          (((xb - xa) * L + (xb - xa) * L) * ((xb - xa) * L + (xb - xa) * L) * ((xb - xa) * L))).1
+        (chordF xa ma xb mb L (((xb - xa) * L + (xb - xa) * L) * ((xb - xa) * L + (xb - xa) * L))
+          (((xb - xa) * L + (xb - xa) * L) * ((xb - xa) * L + (xb - xa) * L) * ((xb - xa) * L))).2
+        (((xb - xa) * L + (xb - xa) * L) * F) (negPt (Spec.Weierstrass.add Pa Pb)) := by
+  obtain ⟨ea, hxa, hma⟩ := scl_affine ha
+  obtain ⟨eb, hxb, hmb⟩ := scl_affine hb
+  have hF := ha.1
+  have hD : xb - xa = (afx Pb - afx Pa) * (F * F) := by rw [hxa, hxb]; grind
+  have hQ : (xb - xa) * L ≠ 0 := by
+    rw [hD]
+    exact hC.mul_ne_zero (hC.mul_ne_zero (fun e => hd (eq_of_sub_eq_zero' e).symm) (hC.mul_ne_zero hF hF)) hL
+  refine ⟨hQ, ?_⟩
+  rw [ea, eb]
+  generalize hQv : (xb - xa) * L = Q at hQ
+  rw [hD] at hQv
+  rw [hxa, hma, hxb, hmb]
+  refine chordF_scl (μ := 2) hC hd ?_ ?_ ?_ ?_
+  · rw [show Q + Q = 2 * Q by grind]; exact hC.mul_ne_zero (hC.mul_ne_zero h2 hQ) hF
+  · grind
+  · grind
+  · rw [← hQv]; grind
+
+
+namespace CVP
+variable (E₀ : Nat → Nat → Fe C) (k : Nat)
+
+/-- Leaf `i` of lane `k`. -/
+def T (i : Nat) : Point C := .affine (E₀ (2 * i) k) (E₀ (2 * i + 1) k)
+def S1 (j : Nat) : Point C := negPt (Spec.Weierstrass.add (T E₀ k (8 + 2 * j + 0)) (T E₀ k (8 + 2 * j + 1)))
+def S2 (j : Nat) : Point C := negPt (Spec.Weierstrass.add (S1 E₀ k (2 * j + 0)) (S1 E₀ k (2 * j + 1)))
+def R1 (j : Nat) : Point C := negPt (Spec.Weierstrass.add (T E₀ k (0 + 2 * j + 0)) (T E₀ k (0 + 2 * j + 1)))
+def A : Point C := negPt (Spec.Weierstrass.add (S2 E₀ k 0) (S2 E₀ k 1))
+def UV (j : Nat) : Point C := negPt (Spec.Weierstrass.add (R1 E₀ k (2 * j + 0)) (R1 E₀ k (2 * j + 1)))
+def LL (j : Nat) : Point C := negPt (Spec.Weierstrass.add (A E₀ k) (UV E₀ k j))
+def Bp : Point C := negPt (Spec.Weierstrass.add (LL E₀ k 0) (LL E₀ k 1))
+
+/-- The scale of `LL` in lane `k`. -/
+def GLL : Fe C := (CV.h E₀ k + CV.h E₀ k) * ((CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k)
+
+end CVP
+
+/-- A lane's tree, but its last chord: the two points `LL` at the scale `GLL`, unless two points of a chord have
+the same abscissa. -/
+theorem lane_tree (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (E₀ : Nat → Nat → Fe C) (k : Nat)
+    (c1 : ∀ j < 4, CV.lx E₀ 8 0 j k ≠ CV.lx E₀ 8 1 j k)
+    (c2 : ∀ j < 2, afx (CVP.S1 E₀ k (2 * j + 0)) ≠ afx (CVP.S1 E₀ k (2 * j + 1)))
+    (c3 : ∀ j < 4, CV.lx E₀ 0 0 j k ≠ CV.lx E₀ 0 1 j k)
+    (c4 : afx (CVP.S2 E₀ k 0) ≠ afx (CVP.S2 E₀ k 1))
+    (c5 : ∀ j < 2, afx (CVP.R1 E₀ k (2 * j + 0)) ≠ afx (CVP.R1 E₀ k (2 * j + 1)))
+    (c6 : ∀ j < 2, afx (CVP.A E₀ k) ≠ afx (CVP.UV E₀ k j)) :
+    CVP.GLL E₀ k ≠ 0 ∧ ∀ j < 2, Scl C (CV.LL E₀ j k).1 (CV.LL E₀ j k).2 (CVP.GLL E₀ k) (CVP.LL E₀ k j) := by
+  have hone : ((fun _ => 1) : Nat → Fe C) k ≠ 0 := hC.one_ne_zero
+  -- row 1, first level
+  obtain ⟨hf1, hL1⟩ := level_leaves hC h2 (CV.lx E₀ 8 0) (CV.ln E₀ 8 0) (CV.lx E₀ 8 1) (CV.ln E₀ 8 1) (fun _ => 1) 4 k
+    (fun j => CVP.T E₀ k (8 + 2 * j + 0)) (fun j => CVP.T E₀ k (8 + 2 * j + 1)) hone (fun _ _ => rfl)
+    (fun _ _ => rfl) c1
+  -- row 1, second level
+  obtain ⟨hg1, hL2⟩ := level_pts hC h2 (ox (CV.L1 E₀) 0) (on (CV.L1 E₀) 0) (ox (CV.L1 E₀) 1) (on (CV.L1 E₀) 1)
+    (fun _ => 1) 2 k (CV.f1 E₀ k) (fun j => CVP.S1 E₀ k (2 * j + 0)) (fun j => CVP.S1 E₀ k (2 * j + 1)) (by decide) hone
+    (fun j hj => hL1 (2 * j + 0) (by omega)) (fun j hj => hL1 (2 * j + 1) (by omega)) c2
+  -- row 0, first level
+  obtain ⟨hf0, hL0⟩ := level_leaves hC h2 (CV.lx E₀ 0 0) (CV.ln E₀ 0 0) (CV.lx E₀ 0 1) (CV.ln E₀ 0 1) (fun _ => 1) 4 k
+    (fun j => CVP.T E₀ k (0 + 2 * j + 0)) (fun j => CVP.T E₀ k (0 + 2 * j + 1)) hone (fun _ _ => rfl)
+    (fun _ _ => rfl) c3
+  -- A
+  have hD0 : ∀ j < 2, (CV.L0 E₀ (2 * j + 1) k).1 - (CV.L0 E₀ (2 * j + 0) k).1 ≠ 0 := fun j hj =>
+    scl_sub_ne hC (hL0 (2 * j + 0) (by omega)) (hL0 (2 * j + 1) (by omega)) (c5 j hj)
+  have hlA : CV.lA E₀ k ≠ 0 := hC.mul_ne_zero hf0 (hC.mul_ne_zero (hD0 0 (by decide)) (hD0 1 (by decide)))
+  have hA : Scl C (CV.A E₀ k).1 (CV.A E₀ k).2
+      ((CV.QA E₀ k + CV.QA E₀ k) * ((CV.g1 E₀ k + CV.g1 E₀ k) * CV.f1 E₀ k)) (CVP.A E₀ k) :=
+    (alone_pts hC h2 hlA (hL2 0 (by decide)) (hL2 1 (by decide)) c4).2
+  -- U and V
+  have hby0 : CV.by0 E₀ k ≠ 0 := hC.mul_ne_zero (scl_sub_ne hC (hL2 0 (by decide)) (hL2 1 (by decide)) c4)
+    (hC.mul_ne_zero hf1 (two_ne hC h2 hg1))
+  obtain ⟨hg0, hUV⟩ := level_pts hC h2 (ox (CV.L0 E₀) 0) (on (CV.L0 E₀) 0) (ox (CV.L0 E₀) 1) (on (CV.L0 E₀) 1)
+    (CV.by0 E₀) 2 k (CV.f0 E₀ k) (fun j => CVP.R1 E₀ k (2 * j + 0)) (fun j => CVP.R1 E₀ k (2 * j + 1)) (by decide) hby0
+    (fun j hj => hL0 (2 * j + 0) (by omega)) (fun j hj => hL0 (2 * j + 1) (by omega)) c5
+  -- A at the scale of U and V
+  have hAs : (CV.QA E₀ k + CV.QA E₀ k) * ((CV.g1 E₀ k + CV.g1 E₀ k) * CV.f1 E₀ k) =
+      (CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k := by
+    simp only [CV.QA, CV.lA, CV.g0, CV.by0, levelQ, rp, ox, Nat.mul_zero, Nat.zero_add, Nat.mul_one]
+    grind
+  rw [hAs] at hA
+  obtain ⟨hh, hLL⟩ := level_pts hC h2 (fun _ k => (CV.A E₀ k).1) (fun _ k => (CV.A E₀ k).2)
+    (fun j k => (CV.UV E₀ j k).1) (fun j k => (CV.UV E₀ j k).2) (fun _ => 1) 2 k
+    ((CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k) (fun _ => CVP.A E₀ k) (fun j => CVP.UV E₀ k j) (by decide) hone
+    (fun _ _ => hA) (fun j hj => hUV j hj) c6
+  exact ⟨hC.mul_ne_zero (two_ne hC h2 hh) (hC.mul_ne_zero (two_ne hC h2 hg0) hf0), fun j hj => hLL j hj⟩
+
 end Points
 
 end VG.Proof.Fe48.X86_64.P384Tree
