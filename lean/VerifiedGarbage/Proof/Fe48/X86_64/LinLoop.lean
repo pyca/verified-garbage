@@ -835,6 +835,33 @@ def POk (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) : List (Option (List Nat
   | _, [] => True
   | U, c :: l => c.ok P yb S zs U ∧ POk P yb S zs (c.slots U) l
 
+noncomputable instance RS.Ok.dec (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (KR : List Ent) (r : RS) :
+    Decidable (r.Ok P n yb zs KR) := by
+  cases r <;> dsimp only [RS.Ok] <;> infer_instance
+
+noncomputable instance RoutOk.dec (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) :
+    ∀ (KR : List Ent) (l : List RS), Decidable (RoutOk P n yb zs KR l)
+  | _, [] => isTrue trivial
+  | KR, r :: l => by unfold RoutOk; haveI := RoutOk.dec P n yb zs (r.ents KR) l; infer_instance
+
+instance RS.CallOk.dec (S : Nat) (as : List Nat) (U : List (Option (List Nat))) (r : RS) :
+    Decidable (r.CallOk S as U) := by
+  cases r <;> dsimp only [RS.CallOk] <;> infer_instance
+
+instance CallOk.dec (S : Nat) (as : List Nat) :
+    ∀ (KR : List Ent) (U : List (Option (List Nat))) (l : List RS), Decidable (CallOk S as KR U l)
+  | _, _, [] => isTrue trivial
+  | KR, U, r :: l => by unfold CallOk; haveI := CallOk.dec S as (r.ents KR) (r.slots as KR U) l; infer_instance
+
+noncomputable instance PStep.ok.dec (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) (U : List (Option (List Nat))) (c : PStep) :
+    Decidable (c.ok P yb S zs U) := by
+  cases c <;> dsimp only [PStep.ok] <;> infer_instance
+
+noncomputable instance POk.dec (P : Par) (yb S : Nat) (zs : List (Nat × Nat)) :
+    ∀ (U : List (Option (List Nat))) (l : List PStep), Decidable (POk P yb S zs U l)
+  | _, [] => isTrue trivial
+  | U, c :: l => by unfold POk; haveI := POk.dec P yb S zs (c.slots U) l; infer_instance
+
 /-- The registers a program writes: the pointers, the sums' output pointer and their count. -/
 def pClob : List Reg := [.rsi, .rdx, .rcx, .r8, .rax]
 
