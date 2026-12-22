@@ -471,340 +471,160 @@ vg_shake128_34x8_avx512:
 	vextracti64x4 YMMWORD PTR [rsi+704], zmm30, 1
 	vextracti64x4 YMMWORD PTR [rsi+736], zmm8, 1
 	vextracti64x4 YMMWORD PTR [rsi+768], zmm9, 1
-	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [r8], rax
-	mov rax, QWORD PTR [rdi+32]
-	mov QWORD PTR [r8+8], rax
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [r8+16], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [r8+24], rax
-	mov rax, QWORD PTR [rdi+128]
-	mov QWORD PTR [r8+32], rax
-	mov rax, QWORD PTR [rdi+160]
-	mov QWORD PTR [r8+40], rax
-	mov rax, QWORD PTR [rdi+192]
-	mov QWORD PTR [r8+48], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov QWORD PTR [r8+56], rax
-	mov rax, QWORD PTR [rdi+256]
-	mov QWORD PTR [r8+64], rax
-	mov rax, QWORD PTR [rdi+288]
-	mov QWORD PTR [r8+72], rax
-	mov rax, QWORD PTR [rdi+320]
-	mov QWORD PTR [r8+80], rax
-	mov rax, QWORD PTR [rdi+352]
-	mov QWORD PTR [r8+88], rax
-	mov rax, QWORD PTR [rdi+384]
-	mov QWORD PTR [r8+96], rax
-	mov rax, QWORD PTR [rdi+416]
-	mov QWORD PTR [r8+104], rax
-	mov rax, QWORD PTR [rdi+448]
-	mov QWORD PTR [r8+112], rax
-	mov rax, QWORD PTR [rdi+480]
-	mov QWORD PTR [r8+120], rax
-	mov rax, QWORD PTR [rdi+512]
-	mov QWORD PTR [r8+128], rax
-	mov rax, QWORD PTR [rdi+544]
-	mov QWORD PTR [r8+136], rax
-	mov rax, QWORD PTR [rdi+576]
-	mov QWORD PTR [r8+144], rax
-	mov rax, QWORD PTR [rdi+608]
-	mov QWORD PTR [r8+152], rax
+	vmovdqu ymm0, YMMWORD PTR [rdi]
+	vmovdqu ymm1, YMMWORD PTR [rdi+64]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+32]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+32]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+96]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+96]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8], ymm4
+	vmovdqu YMMWORD PTR [r8+1680], ymm2
+	vmovdqu YMMWORD PTR [r8+840], ymm3
+	vmovdqu YMMWORD PTR [r8+2520], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+128]
+	vmovdqu ymm1, YMMWORD PTR [rdi+192]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+160]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+160]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+224]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+224]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+32], ymm4
+	vmovdqu YMMWORD PTR [r8+1712], ymm2
+	vmovdqu YMMWORD PTR [r8+872], ymm3
+	vmovdqu YMMWORD PTR [r8+2552], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+256]
+	vmovdqu ymm1, YMMWORD PTR [rdi+320]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+288]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+288]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+352]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+352]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+64], ymm4
+	vmovdqu YMMWORD PTR [r8+1744], ymm2
+	vmovdqu YMMWORD PTR [r8+904], ymm3
+	vmovdqu YMMWORD PTR [r8+2584], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+384]
+	vmovdqu ymm1, YMMWORD PTR [rdi+448]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+416]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+416]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+480]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+480]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+96], ymm4
+	vmovdqu YMMWORD PTR [r8+1776], ymm2
+	vmovdqu YMMWORD PTR [r8+936], ymm3
+	vmovdqu YMMWORD PTR [r8+2616], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+512]
+	vmovdqu ymm1, YMMWORD PTR [rdi+576]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+544]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+544]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+608]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+608]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+128], ymm4
+	vmovdqu YMMWORD PTR [r8+1808], ymm2
+	vmovdqu YMMWORD PTR [r8+968], ymm3
+	vmovdqu YMMWORD PTR [r8+2648], ymm0
 	mov rax, QWORD PTR [rdi+640]
 	mov QWORD PTR [r8+160], rax
-	mov rax, QWORD PTR [rdi+8]
-	mov QWORD PTR [r8+840], rax
-	mov rax, QWORD PTR [rdi+40]
-	mov QWORD PTR [r8+848], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [r8+856], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [r8+864], rax
-	mov rax, QWORD PTR [rdi+136]
-	mov QWORD PTR [r8+872], rax
-	mov rax, QWORD PTR [rdi+168]
-	mov QWORD PTR [r8+880], rax
-	mov rax, QWORD PTR [rdi+200]
-	mov QWORD PTR [r8+888], rax
-	mov rax, QWORD PTR [rdi+232]
-	mov QWORD PTR [r8+896], rax
-	mov rax, QWORD PTR [rdi+264]
-	mov QWORD PTR [r8+904], rax
-	mov rax, QWORD PTR [rdi+296]
-	mov QWORD PTR [r8+912], rax
-	mov rax, QWORD PTR [rdi+328]
-	mov QWORD PTR [r8+920], rax
-	mov rax, QWORD PTR [rdi+360]
-	mov QWORD PTR [r8+928], rax
-	mov rax, QWORD PTR [rdi+392]
-	mov QWORD PTR [r8+936], rax
-	mov rax, QWORD PTR [rdi+424]
-	mov QWORD PTR [r8+944], rax
-	mov rax, QWORD PTR [rdi+456]
-	mov QWORD PTR [r8+952], rax
-	mov rax, QWORD PTR [rdi+488]
-	mov QWORD PTR [r8+960], rax
-	mov rax, QWORD PTR [rdi+520]
-	mov QWORD PTR [r8+968], rax
-	mov rax, QWORD PTR [rdi+552]
-	mov QWORD PTR [r8+976], rax
-	mov rax, QWORD PTR [rdi+584]
-	mov QWORD PTR [r8+984], rax
-	mov rax, QWORD PTR [rdi+616]
-	mov QWORD PTR [r8+992], rax
 	mov rax, QWORD PTR [rdi+648]
 	mov QWORD PTR [r8+1000], rax
-	mov rax, QWORD PTR [rdi+16]
-	mov QWORD PTR [r8+1680], rax
-	mov rax, QWORD PTR [rdi+48]
-	mov QWORD PTR [r8+1688], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [r8+1696], rax
-	mov rax, QWORD PTR [rdi+112]
-	mov QWORD PTR [r8+1704], rax
-	mov rax, QWORD PTR [rdi+144]
-	mov QWORD PTR [r8+1712], rax
-	mov rax, QWORD PTR [rdi+176]
-	mov QWORD PTR [r8+1720], rax
-	mov rax, QWORD PTR [rdi+208]
-	mov QWORD PTR [r8+1728], rax
-	mov rax, QWORD PTR [rdi+240]
-	mov QWORD PTR [r8+1736], rax
-	mov rax, QWORD PTR [rdi+272]
-	mov QWORD PTR [r8+1744], rax
-	mov rax, QWORD PTR [rdi+304]
-	mov QWORD PTR [r8+1752], rax
-	mov rax, QWORD PTR [rdi+336]
-	mov QWORD PTR [r8+1760], rax
-	mov rax, QWORD PTR [rdi+368]
-	mov QWORD PTR [r8+1768], rax
-	mov rax, QWORD PTR [rdi+400]
-	mov QWORD PTR [r8+1776], rax
-	mov rax, QWORD PTR [rdi+432]
-	mov QWORD PTR [r8+1784], rax
-	mov rax, QWORD PTR [rdi+464]
-	mov QWORD PTR [r8+1792], rax
-	mov rax, QWORD PTR [rdi+496]
-	mov QWORD PTR [r8+1800], rax
-	mov rax, QWORD PTR [rdi+528]
-	mov QWORD PTR [r8+1808], rax
-	mov rax, QWORD PTR [rdi+560]
-	mov QWORD PTR [r8+1816], rax
-	mov rax, QWORD PTR [rdi+592]
-	mov QWORD PTR [r8+1824], rax
-	mov rax, QWORD PTR [rdi+624]
-	mov QWORD PTR [r8+1832], rax
 	mov rax, QWORD PTR [rdi+656]
 	mov QWORD PTR [r8+1840], rax
-	mov rax, QWORD PTR [rdi+24]
-	mov QWORD PTR [r8+2520], rax
-	mov rax, QWORD PTR [rdi+56]
-	mov QWORD PTR [r8+2528], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [r8+2536], rax
-	mov rax, QWORD PTR [rdi+120]
-	mov QWORD PTR [r8+2544], rax
-	mov rax, QWORD PTR [rdi+152]
-	mov QWORD PTR [r8+2552], rax
-	mov rax, QWORD PTR [rdi+184]
-	mov QWORD PTR [r8+2560], rax
-	mov rax, QWORD PTR [rdi+216]
-	mov QWORD PTR [r8+2568], rax
-	mov rax, QWORD PTR [rdi+248]
-	mov QWORD PTR [r8+2576], rax
-	mov rax, QWORD PTR [rdi+280]
-	mov QWORD PTR [r8+2584], rax
-	mov rax, QWORD PTR [rdi+312]
-	mov QWORD PTR [r8+2592], rax
-	mov rax, QWORD PTR [rdi+344]
-	mov QWORD PTR [r8+2600], rax
-	mov rax, QWORD PTR [rdi+376]
-	mov QWORD PTR [r8+2608], rax
-	mov rax, QWORD PTR [rdi+408]
-	mov QWORD PTR [r8+2616], rax
-	mov rax, QWORD PTR [rdi+440]
-	mov QWORD PTR [r8+2624], rax
-	mov rax, QWORD PTR [rdi+472]
-	mov QWORD PTR [r8+2632], rax
-	mov rax, QWORD PTR [rdi+504]
-	mov QWORD PTR [r8+2640], rax
-	mov rax, QWORD PTR [rdi+536]
-	mov QWORD PTR [r8+2648], rax
-	mov rax, QWORD PTR [rdi+568]
-	mov QWORD PTR [r8+2656], rax
-	mov rax, QWORD PTR [rdi+600]
-	mov QWORD PTR [r8+2664], rax
-	mov rax, QWORD PTR [rdi+632]
-	mov QWORD PTR [r8+2672], rax
 	mov rax, QWORD PTR [rdi+664]
 	mov QWORD PTR [r8+2680], rax
-	mov rax, QWORD PTR [rdi+800]
-	mov QWORD PTR [r8+3360], rax
-	mov rax, QWORD PTR [rdi+832]
-	mov QWORD PTR [r8+3368], rax
-	mov rax, QWORD PTR [rdi+864]
-	mov QWORD PTR [r8+3376], rax
-	mov rax, QWORD PTR [rdi+896]
-	mov QWORD PTR [r8+3384], rax
-	mov rax, QWORD PTR [rdi+928]
-	mov QWORD PTR [r8+3392], rax
-	mov rax, QWORD PTR [rdi+960]
-	mov QWORD PTR [r8+3400], rax
-	mov rax, QWORD PTR [rdi+992]
-	mov QWORD PTR [r8+3408], rax
-	mov rax, QWORD PTR [rdi+1024]
-	mov QWORD PTR [r8+3416], rax
-	mov rax, QWORD PTR [rdi+1056]
-	mov QWORD PTR [r8+3424], rax
-	mov rax, QWORD PTR [rdi+1088]
-	mov QWORD PTR [r8+3432], rax
-	mov rax, QWORD PTR [rdi+1120]
-	mov QWORD PTR [r8+3440], rax
-	mov rax, QWORD PTR [rdi+1152]
-	mov QWORD PTR [r8+3448], rax
-	mov rax, QWORD PTR [rdi+1184]
-	mov QWORD PTR [r8+3456], rax
-	mov rax, QWORD PTR [rdi+1216]
-	mov QWORD PTR [r8+3464], rax
-	mov rax, QWORD PTR [rdi+1248]
-	mov QWORD PTR [r8+3472], rax
-	mov rax, QWORD PTR [rdi+1280]
-	mov QWORD PTR [r8+3480], rax
-	mov rax, QWORD PTR [rdi+1312]
-	mov QWORD PTR [r8+3488], rax
-	mov rax, QWORD PTR [rdi+1344]
-	mov QWORD PTR [r8+3496], rax
-	mov rax, QWORD PTR [rdi+1376]
-	mov QWORD PTR [r8+3504], rax
-	mov rax, QWORD PTR [rdi+1408]
-	mov QWORD PTR [r8+3512], rax
+	vmovdqu ymm0, YMMWORD PTR [rdi+800]
+	vmovdqu ymm1, YMMWORD PTR [rdi+864]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+832]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+832]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+896]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+896]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+3360], ymm4
+	vmovdqu YMMWORD PTR [r8+5040], ymm2
+	vmovdqu YMMWORD PTR [r8+4200], ymm3
+	vmovdqu YMMWORD PTR [r8+5880], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+928]
+	vmovdqu ymm1, YMMWORD PTR [rdi+992]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+960]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+960]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+1024]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+1024]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+3392], ymm4
+	vmovdqu YMMWORD PTR [r8+5072], ymm2
+	vmovdqu YMMWORD PTR [r8+4232], ymm3
+	vmovdqu YMMWORD PTR [r8+5912], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+1056]
+	vmovdqu ymm1, YMMWORD PTR [rdi+1120]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+1088]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+1088]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+1152]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+1152]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+3424], ymm4
+	vmovdqu YMMWORD PTR [r8+5104], ymm2
+	vmovdqu YMMWORD PTR [r8+4264], ymm3
+	vmovdqu YMMWORD PTR [r8+5944], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+1184]
+	vmovdqu ymm1, YMMWORD PTR [rdi+1248]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+1216]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+1216]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+1280]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+1280]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+3456], ymm4
+	vmovdqu YMMWORD PTR [r8+5136], ymm2
+	vmovdqu YMMWORD PTR [r8+4296], ymm3
+	vmovdqu YMMWORD PTR [r8+5976], ymm0
+	vmovdqu ymm0, YMMWORD PTR [rdi+1312]
+	vmovdqu ymm1, YMMWORD PTR [rdi+1376]
+	vpunpcklqdq ymm2, ymm0, YMMWORD PTR [rdi+1344]
+	vpunpckhqdq ymm0, ymm0, YMMWORD PTR [rdi+1344]
+	vpunpcklqdq ymm3, ymm1, YMMWORD PTR [rdi+1408]
+	vpunpckhqdq ymm1, ymm1, YMMWORD PTR [rdi+1408]
+	vperm2i128 ymm4, ymm2, ymm3, 32
+	vperm2i128 ymm2, ymm2, ymm3, 49
+	vperm2i128 ymm3, ymm0, ymm1, 32
+	vperm2i128 ymm0, ymm0, ymm1, 49
+	vmovdqu YMMWORD PTR [r8+3488], ymm4
+	vmovdqu YMMWORD PTR [r8+5168], ymm2
+	vmovdqu YMMWORD PTR [r8+4328], ymm3
+	vmovdqu YMMWORD PTR [r8+6008], ymm0
 	mov rax, QWORD PTR [rdi+1440]
 	mov QWORD PTR [r8+3520], rax
-	mov rax, QWORD PTR [rdi+808]
-	mov QWORD PTR [r8+4200], rax
-	mov rax, QWORD PTR [rdi+840]
-	mov QWORD PTR [r8+4208], rax
-	mov rax, QWORD PTR [rdi+872]
-	mov QWORD PTR [r8+4216], rax
-	mov rax, QWORD PTR [rdi+904]
-	mov QWORD PTR [r8+4224], rax
-	mov rax, QWORD PTR [rdi+936]
-	mov QWORD PTR [r8+4232], rax
-	mov rax, QWORD PTR [rdi+968]
-	mov QWORD PTR [r8+4240], rax
-	mov rax, QWORD PTR [rdi+1000]
-	mov QWORD PTR [r8+4248], rax
-	mov rax, QWORD PTR [rdi+1032]
-	mov QWORD PTR [r8+4256], rax
-	mov rax, QWORD PTR [rdi+1064]
-	mov QWORD PTR [r8+4264], rax
-	mov rax, QWORD PTR [rdi+1096]
-	mov QWORD PTR [r8+4272], rax
-	mov rax, QWORD PTR [rdi+1128]
-	mov QWORD PTR [r8+4280], rax
-	mov rax, QWORD PTR [rdi+1160]
-	mov QWORD PTR [r8+4288], rax
-	mov rax, QWORD PTR [rdi+1192]
-	mov QWORD PTR [r8+4296], rax
-	mov rax, QWORD PTR [rdi+1224]
-	mov QWORD PTR [r8+4304], rax
-	mov rax, QWORD PTR [rdi+1256]
-	mov QWORD PTR [r8+4312], rax
-	mov rax, QWORD PTR [rdi+1288]
-	mov QWORD PTR [r8+4320], rax
-	mov rax, QWORD PTR [rdi+1320]
-	mov QWORD PTR [r8+4328], rax
-	mov rax, QWORD PTR [rdi+1352]
-	mov QWORD PTR [r8+4336], rax
-	mov rax, QWORD PTR [rdi+1384]
-	mov QWORD PTR [r8+4344], rax
-	mov rax, QWORD PTR [rdi+1416]
-	mov QWORD PTR [r8+4352], rax
 	mov rax, QWORD PTR [rdi+1448]
 	mov QWORD PTR [r8+4360], rax
-	mov rax, QWORD PTR [rdi+816]
-	mov QWORD PTR [r8+5040], rax
-	mov rax, QWORD PTR [rdi+848]
-	mov QWORD PTR [r8+5048], rax
-	mov rax, QWORD PTR [rdi+880]
-	mov QWORD PTR [r8+5056], rax
-	mov rax, QWORD PTR [rdi+912]
-	mov QWORD PTR [r8+5064], rax
-	mov rax, QWORD PTR [rdi+944]
-	mov QWORD PTR [r8+5072], rax
-	mov rax, QWORD PTR [rdi+976]
-	mov QWORD PTR [r8+5080], rax
-	mov rax, QWORD PTR [rdi+1008]
-	mov QWORD PTR [r8+5088], rax
-	mov rax, QWORD PTR [rdi+1040]
-	mov QWORD PTR [r8+5096], rax
-	mov rax, QWORD PTR [rdi+1072]
-	mov QWORD PTR [r8+5104], rax
-	mov rax, QWORD PTR [rdi+1104]
-	mov QWORD PTR [r8+5112], rax
-	mov rax, QWORD PTR [rdi+1136]
-	mov QWORD PTR [r8+5120], rax
-	mov rax, QWORD PTR [rdi+1168]
-	mov QWORD PTR [r8+5128], rax
-	mov rax, QWORD PTR [rdi+1200]
-	mov QWORD PTR [r8+5136], rax
-	mov rax, QWORD PTR [rdi+1232]
-	mov QWORD PTR [r8+5144], rax
-	mov rax, QWORD PTR [rdi+1264]
-	mov QWORD PTR [r8+5152], rax
-	mov rax, QWORD PTR [rdi+1296]
-	mov QWORD PTR [r8+5160], rax
-	mov rax, QWORD PTR [rdi+1328]
-	mov QWORD PTR [r8+5168], rax
-	mov rax, QWORD PTR [rdi+1360]
-	mov QWORD PTR [r8+5176], rax
-	mov rax, QWORD PTR [rdi+1392]
-	mov QWORD PTR [r8+5184], rax
-	mov rax, QWORD PTR [rdi+1424]
-	mov QWORD PTR [r8+5192], rax
 	mov rax, QWORD PTR [rdi+1456]
 	mov QWORD PTR [r8+5200], rax
-	mov rax, QWORD PTR [rdi+824]
-	mov QWORD PTR [r8+5880], rax
-	mov rax, QWORD PTR [rdi+856]
-	mov QWORD PTR [r8+5888], rax
-	mov rax, QWORD PTR [rdi+888]
-	mov QWORD PTR [r8+5896], rax
-	mov rax, QWORD PTR [rdi+920]
-	mov QWORD PTR [r8+5904], rax
-	mov rax, QWORD PTR [rdi+952]
-	mov QWORD PTR [r8+5912], rax
-	mov rax, QWORD PTR [rdi+984]
-	mov QWORD PTR [r8+5920], rax
-	mov rax, QWORD PTR [rdi+1016]
-	mov QWORD PTR [r8+5928], rax
-	mov rax, QWORD PTR [rdi+1048]
-	mov QWORD PTR [r8+5936], rax
-	mov rax, QWORD PTR [rdi+1080]
-	mov QWORD PTR [r8+5944], rax
-	mov rax, QWORD PTR [rdi+1112]
-	mov QWORD PTR [r8+5952], rax
-	mov rax, QWORD PTR [rdi+1144]
-	mov QWORD PTR [r8+5960], rax
-	mov rax, QWORD PTR [rdi+1176]
-	mov QWORD PTR [r8+5968], rax
-	mov rax, QWORD PTR [rdi+1208]
-	mov QWORD PTR [r8+5976], rax
-	mov rax, QWORD PTR [rdi+1240]
-	mov QWORD PTR [r8+5984], rax
-	mov rax, QWORD PTR [rdi+1272]
-	mov QWORD PTR [r8+5992], rax
-	mov rax, QWORD PTR [rdi+1304]
-	mov QWORD PTR [r8+6000], rax
-	mov rax, QWORD PTR [rdi+1336]
-	mov QWORD PTR [r8+6008], rax
-	mov rax, QWORD PTR [rdi+1368]
-	mov QWORD PTR [r8+6016], rax
-	mov rax, QWORD PTR [rdi+1400]
-	mov QWORD PTR [r8+6024], rax
-	mov rax, QWORD PTR [rdi+1432]
-	mov QWORD PTR [r8+6032], rax
 	mov rax, QWORD PTR [rdi+1464]
 	mov QWORD PTR [r8+6040], rax
 	add r8, 168

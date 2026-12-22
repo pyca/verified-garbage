@@ -139,9 +139,7 @@ def permArgs : List Instr :=
 
 /-- The first 168 bytes of each state to the block of its output at `rbp`
 (that of state `k` at `rbp + 504 k`). -/
-def extract : List Instr :=
-  (List.range 4).flatMap fun k => (List.range 21).flatMap fun i =>
-    [.mov .rax (.mem (at_ .rbx (32 * i + 8 * k))), .store (at_ .rbp (504 * k + 8 * i)) .rax]
+def extract : List Instr := Impl.Sha3.X86_64.X4.unzip4 .rbx .rbp 0 0 504 5
 
 /-- `n` iterations of `body` (`n > 0`), with `rbp` from `rbx + start`,
 advanced by `step` after each, and `r10` counting them down. -/

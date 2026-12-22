@@ -516,19 +516,6 @@ end
 section
 variable {w16 : Bool}
 
-/-- `squeeze`, keeping `r9` too. -/
-theorem sqYg_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {Y : Spec.Sha3.State} {t n : Nat} (hn : n < 3) {s : State}
-    (h : SqY w16 σ Y t n s) (hbp : s.gpr .rbp = at' σ (oBuf + 168 * n)) :
-    WP isa (squeeze fast) s fun s' => (SqY w16 σ (keccakF Y) t (n + 1) s' ∧ Frame [lowR σ] s.mem s'.mem) ∧
-      s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r10 = s.gpr .r10 ∧ s'.gpr .r8 = s.gpr .r8 ∧ s'.gpr .r9 = s.gpr .r9 := by
-  unfold squeeze
-  exact permY_ok (fast := fast) hp hn h fun s' ⟨he, h14, hrc, hl, hb, hf, h₁, h₂, hg⟩ =>
-    WP.mono (WP.keep [.rax] (extractY_ok hp hn ⟨he, h14, hrc, hl, fun k hk p _ hc => hb k hk p (by omega_arith), hf,
-      by rw [h₁, hbp]⟩) (by decide)) fun s'' ⟨h', k⟩ =>
-        ⟨h', by rw [k.gpr (by decide), h₁], by rw [k.gpr (by decide), h₂],
-          by rw [k.gpr (by decide), hg _ (by decide) (by decide) (by decide) (by decide) (by decide)],
-          by rw [k.gpr (by decide), hg _ (by decide) (by decide) (by decide) (by decide) (by decide)]⟩
-
 /-- `σ` at entry. -/
 abbrev sigB (σ : State) : List Byte := bytesAt σ.mem (at' σ oPS) 32
 
@@ -574,7 +561,7 @@ theorem squeeze1_ok {fast : Bool} {σ : State} (hp : PreW w16 σ) {i : Nat} (hi 
     WP isa (.seq (.block pl) (.seq (squeeze fast) (.block pext))) t fun t' => SqO w16 σ P i t t' ∧
       t'.gpr .rbp = t.gpr .rbp ∧ t'.gpr .r10 = t.gpr .r10 := by
   refine WP.seq (WP.mono hl fun t₁ ⟨q₁, f₁, rd₁, wr₁, g₁⟩ => ?_)
-  refine WP.seq (WP.mono (sqYg_ok (fast := fast) hp (by omega_arith) q₁ (by rw [g₁ _ (by decide), hbp])) fun t₂ ⟨⟨q₂, f₂⟩, bp₂, r10₂, r8₂, r9₂⟩ => ?_)
+  refine WP.seq (WP.mono (sqY_ok (fast := fast) hp (by omega_arith) q₁ (by rw [g₁ _ (by decide), hbp])) fun t₂ ⟨⟨q₂, f₂⟩, bp₂, r10₂, r8₂, r9₂⟩ => ?_)
   refine WP.mono (pext_ok hp q₂ (by omega_arith) (o := oPO + 128 * i) (by simp only [oPO]; omega_arith) (by simp only [oPO]; omega_arith)
     (by simp only [oPO, oSave]; omega_arith) (by rw [r8₂, g₁ _ (by decide), h8])) fun t₃ ⟨q₃, f₃, b₃, r8₃, r9₃, _, _, g₃⟩ => ?_
   have m1 : lowR σ ∈ [lowR σ, ⟨poA σ i, 128⟩] := List.mem_cons_self ..
