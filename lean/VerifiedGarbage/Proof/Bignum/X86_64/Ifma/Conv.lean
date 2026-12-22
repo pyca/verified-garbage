@@ -126,12 +126,12 @@ theorem l52_ok {s : State} {A C : Addr} {j : Nat} (hA : s.gpr .rsi = A) (hC : s.
   · have hsc : (1 ≤ 52 * j % 64 ∧ 52 * j % 64 ≤ 63) = True := eq_true ⟨by omega_arith, by omega_arith⟩
     by_cases hC2 : 12 < 52 * j % 64 ∧ 52 * j / 64 + 1 < l.W
     · have r1 := hrd _ hC2.2
-      have hmc : (1 ≤ 64 - (64 - 52 * j % 64) ∧ 64 - (64 - 52 * j % 64) ≤ 63) = True :=
+      have hmc : (1 ≤ 64 - 52 * j % 64 ∧ 64 - 52 * j % 64 ≤ 63) = True :=
         eq_true ⟨by omega_arith, by omega_arith⟩
       simp only [l52, hz, h0, ite_false, hC2, and_self, ite_true, shl, List.cons_append, List.nil_append]
       xrun [eaG', hA, hC, h12, r0, r1, hwr, hsc, hmc]
       refine ⟨congrArg (Mem.writeW _ _) ?_, rfl⟩
-      rw [shl_eq' _ (by omega_arith) (by omega_arith), and_mask', or_shr_shl _ _ (by omega_arith) (by omega_arith), limbN_two hC2.1 hC2.2]
+      rw [and_mask', or_shr_shl _ _ (by omega_arith) (by omega_arith), limbN_two hC2.1 hC2.2]
     · simp only [l52, hz, h0, ite_false, hC2, List.append_nil, List.cons_append, List.nil_append]
       xrun [eaG', hA, hC, h12, r0, hwr, hsc]
       refine ⟨congrArg (Mem.writeW _ _) ?_, rfl⟩
@@ -208,11 +208,10 @@ theorem orj_ok {s : State} {C : Addr} {lo j : Nat} (h1 : 52 * j < lo + 64) (h2 :
     · simp only [he, Nat.le_refl, ite_true, List.cons_append, List.nil_append]
       xrun [eaG', hC, hrd]
       rfl
-    · have hmc : (1 ≤ 64 - (52 * j - lo) ∧ 64 - (52 * j - lo) ≤ 63) = True := eq_true ⟨by omega_arith, by omega_arith⟩
+    · have hmc : (1 ≤ 52 * j - lo ∧ 52 * j - lo ≤ 63) = True := eq_true ⟨by omega_arith, by omega_arith⟩
       simp only [hlo, he, ite_true, ite_false, shl, List.cons_append, List.nil_append]
       xrun [eaG', hC, hrd, hmc]
-      refine ⟨?_, rfl⟩
-      rw [shl_eq' _ (by omega_arith) (by omega_arith)]
+      rfl
   · have hsc : (1 ≤ lo - 52 * j ∧ lo - 52 * j ≤ 63) = True := eq_true ⟨by omega_arith, by omega_arith⟩
     simp only [hlo, ite_false, List.cons_append, List.nil_append]
     xrun [eaG', hC, hrd, hsc]

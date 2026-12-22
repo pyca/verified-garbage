@@ -546,10 +546,8 @@ def ammP (o a b : Nat) (ac : Prog isa := ammCore l) : Prog isa := .seq (.block (
 
 /-! ## Moving numbers between the layouts -/
 
-/-- `r` shifted left by `t` (`0 < t < 64`), through `rbp`: rotated, its low
-`t` bits cleared. -/
-def shl (r : Reg) (t : Nat) : List Instr :=
-  [.shift .ror r (64 - t), .movImm64 .rbp (BitVec.ofNat 64 (2 ^ 64 - 2 ^ t)), .alu .and r (.reg .rbp)]
+/-- `r` shifted left by `t` (`0 < t < 64`). -/
+def shl (r : Reg) (t : Nat) : List Instr := [.shift .shl r t]
 
 /-- The `W` words at `rsi` into the limbs at `r11` (`r12` holds `2⁵² - 1`). -/
 def to52 : List Instr :=
