@@ -66,7 +66,7 @@ theorem roundPrefix_congr {a b : DesSchedule} {da db : Direction}
     ∀ n ≤ 16, roundPrefix a da n v = roundPrefix b db n v := by
   intro n hn
   induction n with
-  | zero => rfl
+  | zero => simp only [roundPrefix, List.range_zero, List.foldl_nil]
   | succ n ih =>
     rw [roundPrefix_succ, roundPrefix_succ, ih (by omega_using [hn]), h n (by omega_using [hn])]
 

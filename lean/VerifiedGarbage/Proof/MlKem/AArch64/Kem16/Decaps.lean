@@ -365,7 +365,7 @@ theorem start_using_ok (hash : FixedHash.HashFn) {n : String}
     (hd : Proof.Sha3.AArch64.D8 n s₀) :
     WP isa (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P) s₀ (AfterA P s₀) := by
   have hw := hp.wf
-  refine WP.seq (WP.mono_syms (prologue_ok hp) fun s₁ h₁ hs => ?_)
+  refine WP.seq (WP.mono_syms (prologue_ok (L := deL P) hp) fun s₁ h₁ hs => ?_)
   obtain gt : Dot.GammaArtifact s₁.mem (s₁.syms "VG_MLKEM_GAMMA") := by
     rw [hs]
     rcases h₁.mem with hm | hf

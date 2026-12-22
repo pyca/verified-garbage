@@ -309,9 +309,12 @@ theorem csub_keeps (M : Mod) {a b o : Nat} :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
   have hc : ∀ i ∈ csub M (low 6) (top 6), Taint.clobbers i .rsi = false ∧ Taint.clobbers i .rbx = false ∧
       Taint.clobbers i .r15 = false := by
-    unfold csub
-    cases M.sparse <;> simp [low, acc, top, csubS, csubM, chain, stores, selects, p384Mask, p384Add,
-      Taint.clobbers, Taint.dstOf]
+    have h : (csub M (low 6) (top 6)).all (fun i => !Taint.clobbers i .rsi && !Taint.clobbers i .rbx &&
+        !Taint.clobbers i .r15) = true := by
+      unfold csub
+      cases M.sparse <;> rfl
+    intro i hi
+    simpa only [Bool.and_eq_true, Bool.not_eq_true', and_assoc] using List.all_eq_true.mp h i hi
   rcases List.mem_append.mp hi with hi | hi
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl <;> rcases hp with rfl | rfl | rfl <;> rfl

@@ -4,6 +4,9 @@ public import VerifiedGarbage.Proof.SlhDsa.AArch64.VerifyTopBody
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.VerifyTopCTMain
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AArch64.SideFill
@@ -94,7 +97,8 @@ theorem vstub_ok {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : Str
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) = true ∧
       Nat.ble (Code.aarch64Depth2 2 2 (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
         (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx))) 3 = true := by
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> exact ⟨by kernel_rfl, by kernel_rfl⟩
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;>
+    exact ⟨by rw_lit; kernel_rfl, by rw_lit; kernel_rfl⟩
 
 theorem verify_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (fnsOf p T set) (vfnsOf T set)) = true ∧

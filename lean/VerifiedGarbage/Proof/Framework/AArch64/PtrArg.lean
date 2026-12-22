@@ -888,7 +888,8 @@ theorem outside_narrowP (hA : ArgsOk sig) (hk : 8 ≤ (sig.words abi.ptrBits).le
   · rw [v₁, v₂, hvv]
   · have hn' := notIn_ptrRegions hx'
     have hcp : ¬ (⟨s₁.sp - BitVec.ofNat 64 bytes, 8 * (nStack sig + 1)⟩ : Region).Contains x 1 :=
-      hn' _ (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
+      hn' (⟨s₁.sp - BitVec.ofNat 64 bytes, 8 * (nStack sig + 1)⟩, false)
+        (List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
     rw [fr₁ x (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hcp),
       fr₂ x (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [← hsp]; exact hcp)]
     by_cases hout : ∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1

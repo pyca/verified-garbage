@@ -504,6 +504,6 @@ theorem fors_sdepth (L : Layout) (a k : Nat) (t4name t1name ln : String) (t4 t1 
   simp only [Fors.forsSign, Fors.treeBody, Fors.subtreeBody, Fors.leafBody, Fors.subtreeHeights, Fors.topHeights,
     Fors.pkFors, Fors.indices, thashCall, sdepth, Levels.levels_sdepth, Fors.copyLoopW, Fors.treeStart, zeroBytesL,
     Fors.caps]
-  split <;> simp only [sdepth, Levels.levels_sdepth] <;> omega
+  split <;> simp only [sdepth, Levels.levels_sdepth, Nat.zero_max, Nat.max_zero, Nat.max_self]
 
 end VG.Proof.SlhDsa.RISCV64.ForsSign

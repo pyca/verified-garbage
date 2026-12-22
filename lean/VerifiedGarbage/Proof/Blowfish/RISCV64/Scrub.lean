@@ -926,7 +926,7 @@ theorem expandKey_wp {s : State} (h : KeyPre s) :
       rw [a1, ak.2.1]
       exact ⟨_, List.mem_append_left _ h.trd, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩)
     (fun i hi => by rw [ak.2.2, a0]; exact W _ _ (by omega_using [hi]) (by omega_using []))
-    (by rw [a0, a1]; exact sep_of_disjoint fT)) fun t₁ ⟨cp, F₁, k₁⟩ => ?_
+    (by rw [a0, a1]; exact (sep_of_disjoint fT :))) fun t₁ ⟨cp, F₁, k₁⟩ => ?_
   rw [a0, am] at F₁
   obtain hT : ∀ o < 4168, t₁.mem (frameBase s + BitVec.ofNat 64 o) = Impl.Blowfish.initByte o :=
     fun o ho => by rw [← a0, cp o ho, a1, am]; exact table_byte h.held ho

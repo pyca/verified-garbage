@@ -236,6 +236,155 @@ theorem stepB_sound {L : List String} {τ τ' : FT × VB} {i : Instr} {s₁ s₂
         exact this.sub (by unfold vbLoad; split <;> (try split) <;> (try split) <;> simp only [ubAdd, hl]) (fun _ h => h)
     · exact ⟨hB, hsy, vbOk_nil _ _, vbOk_nil _ _⟩
 
+/-! ### The step the kernel evaluates
+
+`stepB` gives terms still to be evaluated (`vbLoad …`, `vbAfter …`), so the kernel never met the same taint
+twice, and it matches on the instruction up to five times. `stepBK` is the same function with one match, its
+cases closed (`memFnK`), and with a taint that is evaluated and whose bounds are the terms they were where the
+instruction does not change them: see "An analysis the kernel finds again" in the `proof-performance` skill. -/
+
+/-- What an instruction does to the slots' bounds. -/
+inductive MemDo where
+  | keep
+  | load (d : Reg) (m : MemOp)
+  | store (m : MemOp) (r : Reg)
+  | write (m : MemOp) (w : Nat)
+  | lose
+
+def memFn (i : Instr) : MemDo :=
+  match i with
+  | .mov d (.mem m) => .load d m
+  | .store m r => .store m r
+  | .kStore .. | .kStore8 .. => .lose
+  | i => match storeW i with
+    | some (m, w) => .write m w
+    | none => .keep
+
+/-- `memFn`, with its cases closed (`inline_match%`). -/
+def memFnK : Instr → MemDo := inline_match% memFn storeW
+
+/-- `k n`, with `n` evaluated to a numeral (`RegSet.force`). -/
+def forceNat {α : Type} (n : Nat) (k : Nat → α) : α := Nat.casesOn (motive := fun _ => α) (Nat.succ n) (k n) k
+
+/-- `k vb`, with `vb` evaluated. -/
+def forceVB {α : Type} : VB → (VB → α) → α
+  | [], k => k []
+  | (i, d, B) :: l, k => forceNat i fun i => forceNat d fun d => forceNat B fun B => forceVB l fun l => k ((i, d, B) :: l)
+
+theorem forceVB_eq {α : Type} (vb : VB) (k : VB → α) : forceVB vb k = k vb := by
+  induction vb generalizing k with
+  | nil => rfl
+  | cons e l ih => exact ih _
+
+/-- `vbKill`, giving `vb` itself where the store reaches none of its slots. -/
+def vbKillK (vb : VB) (ri lo hi : Nat) : VB :=
+  bif vb.all fun e => e.1 != ri || e.2.1 + 8 ≤ lo || hi ≤ e.2.1 then vb else vbKill vb ri lo hi
+
+theorem vbKillK_eq (vb : VB) (ri lo hi : Nat) : vbKillK vb ri lo hi = vbKill vb ri lo hi := by
+  unfold vbKillK
+  cases h : vb.all fun e => e.1 != ri || e.2.1 + 8 ≤ lo || hi ≤ e.2.1
+  · rfl
+  · exact (List.filter_eq_self.2 (List.all_eq_true.1 h)).symm
+
+/-- The bounds after a store of `w` bytes at `m`. -/
+def vbWrite (τ : FT) (vb : VB) (m : MemOp) (w : Nat) : VB :=
+  match storeRange τ m w with | some (ri, lo, hi) => vbKillK vb ri lo hi | none => []
+
+/-- The bounds after a store of the register `r` at `m`. -/
+def vbStore (τ : FT) (vb : VB) (m : MemOp) (r : Reg) : VB :=
+  match addrOf τ.t m, ubOf τ.ub r with
+  | some (ri, d), some B => if d + 8 ≤ τ.t.lens.getD ri 0 then (ri, d, B) :: vbKillK vb ri d (d + 8) else []
+  | _, _ => vbWrite τ vb m 8
+
+/-- `k (ubAdd τ d B)`, evaluated. -/
+def ubAddK {α : Type} (τ : FT) (d : Reg) (B : Nat) (k : FT → α) : α :=
+  match τ with
+  | ⟨ok, t, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ =>
+    forceList (ub.filter (·.1 != d)) fun ub =>
+      k ⟨ok, t, nfr, depth, room, sec, ras, (d, B) :: ub, fl, mb, fw, an, sa, sp, pb⟩
+
+/-- `stepB`, for the kernel (`stepBK_eq`). -/
+def stepBK (L : List String) (τ : FT × VB) (i : Instr) : Option (FT × VB) :=
+  match τ with
+  | (t, vb) =>
+    match stepF t (i.symMov L) with
+    | none => none
+    | some t' =>
+      bif t.ok && t'.ok && t'.t.lens == t.t.lens then
+        match memFnK i with
+        | .keep => some (t', vb)
+        | .load d m =>
+          match addrOf t.t m with
+          | some (ri, o) =>
+            match vb.find? (fun e => e.1 == ri && e.2.1 == o) with
+            | some e => ubAddK t' d e.2.2 fun t' => some (t', vb)
+            | none => some (t', vb)
+          | none => some (t', vb)
+        | .store m r => forceVB (vbStore t vb m r) fun vb => some (t', vb)
+        | .write m w => forceVB (vbWrite t vb m w) fun vb => some (t', vb)
+        | .lose => some (t', [])
+      else some (t', [])
+
+theorem ubAddK_eq {α : Type} (τ : FT) (d : Reg) (B : Nat) (k : FT → α) : ubAddK τ d B k = k (ubAdd τ d B) := by
+  obtain ⟨ok, t, nfr, depth, room, sec, ras, ub, fl, mb, fw, an, sa, sp, pb⟩ := τ
+  unfold ubAddK ubAdd forceList
+  dsimp only
+  cases ub.filter (·.1 != d) <;> rfl
+
+theorem memFnK_eq (i : Instr) : memFnK i = memFn i := by
+  cases i <;> first | rfl | (rename_i a; cases a <;> rfl) | (rename_i a _; cases a <;> rfl) | (rename_i a _ _; cases a <;> rfl)
+
+theorem vbWrite_eq (τ : FT) (vb : VB) (m : MemOp) (w : Nat) : vbWrite τ vb m w =
+    match storeRange τ m w with | some (ri, lo, hi) => vbKill vb ri lo hi | none => [] := by
+  unfold vbWrite; simp only [vbKillK_eq]
+
+/-- What `vbAfter` and `vbLoad` do, by `memFn`. -/
+theorem stepB_mem (τ τ' : FT) (vb : VB) (i : Instr) : (vbLoad τ vb i τ', vbAfter τ vb i) =
+    match memFn i with
+    | .keep => (τ', vb)
+    | .load d m =>
+      match addrOf τ.t m with
+      | some (ri, o) =>
+        match vb.find? (fun e => e.1 == ri && e.2.1 == o) with
+        | some e => (ubAdd τ' d e.2.2, vb)
+        | none => (τ', vb)
+      | none => (τ', vb)
+    | .store m r => (τ', vbStore τ vb m r)
+    | .write m w => (τ', vbWrite τ vb m w)
+    | .lose => (τ', []) := by
+  cases i with
+  | mov d src =>
+    cases src with
+    | mem m =>
+      show (vbLoad τ vb (.mov d (.mem m)) τ', vb) = _
+      dsimp only [vbLoad, memFn]
+      cases addrOf τ.t m with
+      | none => rfl
+      | some p =>
+        dsimp only
+        cases vb.find? (fun e => e.1 == p.1 && e.2.1 == p.2) <;> rfl
+    | _ => rfl
+  | store m r => simp only [memFn, vbLoad, vbAfter, vbStore, vbWrite_eq, vbKillK_eq]
+  | vmovdquStore l m x => cases l <;> first | rfl | exact congrArg (Prod.mk τ') (vbWrite_eq τ vb m _).symm
+  | _ => first | rfl | exact congrArg (Prod.mk τ') (vbWrite_eq τ vb _ _).symm
+
+theorem stepBK_eq : stepBK = stepB := by
+  funext L ⟨t, vb⟩ i
+  unfold stepBK stepB
+  dsimp only
+  cases stepF t (i.symMov L) with
+  | none => rfl
+  | some t' =>
+    simp only [Option.map_some, stepB_mem, memFnK_eq, forceVB_eq, ubAddK_eq]
+    cases h : t.ok && t'.ok && t'.t.lens == t.t.lens
+    · simp only [Bool.cond_false, Bool.false_eq_true, ↓reduceIte]
+    · simp only [Bool.cond_true, ↓reduceIte]
+      cases memFn i <;> try rfl
+      dsimp only
+      split
+      · split <;> rfl
+      · rfl
+
 /-- The call: `rtaint`'s, the bounds kept (the return address is outside the writable regions). -/
 def callB (τ : FT × VB) : Option (FT × VB) := (callF τ.1).map (·, τ.2)
 
@@ -303,8 +452,8 @@ open RTaint in
 def rbound (L : List String) : VG.Taint isa where
   T := FT × VB
   Agree := AgreeB L
-  step := stepB L
-  step_sound := stepB_sound
+  step := stepBK L
+  step_sound ha hs := stepB_sound ha (stepBK_eq ▸ hs)
   condPub τ c := rtaint.condPub τ.1 c
   cond_sound h hc := rtaint.cond_sound h.1 hc
   meet τ σ := (rtaint.meet τ.1 σ.1,

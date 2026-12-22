@@ -1302,13 +1302,33 @@ theorem rangeBody_ok {s : State} {base : Addr} {size len n : Nat} {modulus : Fie
       exact (K₃.trans (Outs.arith_out (Outs.of_slot (i := 10) O₄ (by decide) n48) _ _)).trans (Outs.out Ot)
 
 
+/-! What the pieces of the bodies write, each proven once, for any operands. -/
+
+private theorem writesOnly_seq {rs : List Reg} {a b : Prog isa} (ha : writesOnly rs a = true)
+    (hb : writesOnly rs b = true) : writesOnly rs (.seq a b) = true := by
+  rw [writesOnly, instrs, List.all_append, Bool.and_eq_true]
+  exact ⟨ha, hb⟩
+
+private theorem load_writes (n len out : Nat) (p : Pointer) :
+    writesOnly notLr (Core.load n len out p) = true := by
+  cases p <;>
+  simp [writesOnly, instrs, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
+    apply_ite instrs, ptr, ptrLoop, bump, dsts, dstOf, -List.all_eq_true] <;> split <;> simp
+
+private theorem equal_writes (k a b : Nat) : writesOnly notLr (equal k a b) = true := by
+  simp [writesOnly, instrs, equal, lessThan, ptr, ptrLoop, bump, borrowDigit, allOnes, mask16, half, dsts,
+    dstOf, -List.all_eq_true]
+
+private theorem accumulate_writes : writesOnly notLr (.block Validate.accumulate) = true := by
+  simp [writesOnly, instrs, Validate.accumulate, andFlag, dsts, dstOf, -List.all_eq_true]
+
 theorem rangeBody_writes (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) :
     writesOnly notLr (Validate.rangeBody len modulus input aboveOne) = true := by
-  cases input <;> cases aboveOne <;>
-  simp [writesOnly, instrs, Validate.rangeBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
-    apply_ite instrs, ptr, ptrLoop, bump, checkRange, lessThan, nonzero, borrowDigit, andFlag, Validate.lowerTwo,
+  refine writesOnly_seq (load_writes _ _ _ _) (writesOnly_seq (load_writes _ _ _ _) ?_)
+  cases aboveOne <;>
+  simp [writesOnly, instrs, ptr, ptrLoop, bump, checkRange, lessThan, nonzero, borrowDigit, andFlag, Validate.lowerTwo,
     lessThanConstant, Dynamic.setConst, Dynamic.zeros, movImm, allOnes, Validate.accumulate, mask16, half, dsts,
-    dstOf, List.all_flatMap, -List.all_eq_true] <;> split <;> simp [List.all_flatMap, -List.all_eq_true] <;> simp <;>
+    dstOf, List.all_flatMap, -List.all_eq_true] <;> simp <;>
     intro _ _ _ _ h <;> rcases h with rfl | rfl | rfl <;> simp
 
 theorem rangeBody_noCalls (len : Nat) (modulus : Field) (input : Pointer) (aboveOne : Bool) :
@@ -1448,10 +1468,9 @@ theorem minusBody_ok {s : State} {base : Addr} {size len n m amount output : Nat
 
 theorem zeroBody_writes (len : Nat) (input : Pointer) (want : Bool) :
     writesOnly notLr (Validate.zeroBody len input want) = true := by
-  cases input <;> cases want <;>
-  simp [writesOnly, instrs, Validate.zeroBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
-    apply_ite instrs, ptr, ptrLoop, bump, checkZero, nonzero, andFlag, allOnes, dsts, dstOf,
-    -List.all_eq_true] <;> split <;> simp
+  refine writesOnly_seq (load_writes _ _ _ _) ?_
+  cases want <;>
+  simp [writesOnly, instrs, ptr, ptrLoop, bump, checkZero, nonzero, andFlag, allOnes, dsts, dstOf, -List.all_eq_true]
 
 theorem zeroBody_noCalls (len : Nat) (input : Pointer) (want : Bool) :
     (Validate.zeroBody len input want).noCalls = true := by
@@ -1470,11 +1489,9 @@ theorem zero_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
 
 theorem isOneBody_writes (len : Nat) (input : Pointer) :
     writesOnly notLr (Validate.isOneBody len input) = true := by
-  cases input <;>
-  simp [writesOnly, instrs, Validate.isOneBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
-    apply_ite instrs, ptr, ptrLoop, bump, equal, lessThan, borrowDigit, Dynamic.setConst, Dynamic.zeros, movImm,
-    allOnes, Validate.accumulate, andFlag, mask16, half, dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;>
-    split <;> simp [List.all_flatMap, -List.all_eq_true] <;> simp <;>
+  refine writesOnly_seq (load_writes _ _ _ _) (writesOnly_seq ?_ (writesOnly_seq (equal_writes _ _ _) accumulate_writes))
+  simp [writesOnly, instrs, ptr, ptrLoop, bump, Dynamic.setConst, Dynamic.zeros, movImm, dsts, dstOf,
+    List.all_flatMap, -List.all_eq_true] <;> simp <;>
     intro _ _ _ _ h <;> rcases h with rfl | rfl | rfl <;> simp
 
 theorem isOneBody_noCalls (len : Nat) (input : Pointer) : (Validate.isOneBody len input).noCalls = true := by
@@ -1491,10 +1508,8 @@ theorem isOne_ok {s : State} {base : Addr} {size len n : Nat} {input : Pointer}
 
 theorem equalValuesBody_writes (len : Nat) (a b : Pointer) :
     writesOnly notLr (Validate.equalValuesBody len a b) = true := by
-  cases a <;> cases b <;>
-  simp [writesOnly, instrs, Validate.equalValuesBody, Core.load, Core.pointer, loadComponent, zeroPad, zeroPadLoop,
-    apply_ite instrs, ptr, ptrLoop, bump, equal, lessThan, borrowDigit, allOnes, Validate.accumulate, andFlag,
-    mask16, half, dsts, dstOf, -List.all_eq_true] <;> split <;> simp
+  exact writesOnly_seq (load_writes _ _ _ _) (writesOnly_seq (load_writes _ _ _ _)
+    (writesOnly_seq (equal_writes _ _ _) accumulate_writes))
 
 theorem equalValuesBody_noCalls (len : Nat) (a b : Pointer) : (Validate.equalValuesBody len a b).noCalls = true := by
   simp [Code.noCalls, Validate.equalValuesBody, Core.load, loadComponent, zeroPad, zeroPadLoop,

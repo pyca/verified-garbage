@@ -73,7 +73,7 @@ theorem ctr32_wp_x86 {s₀ : State} (hp : (fbX86 ctr32Post).pre s₀) :
     (seqPre_inline (seqPre_of .encrypt rfl hp)) (by exact keyArgs_of .encrypt hp))
     fun _ ⟨h1, h2, h3⟩ => by
       simp only [Proof.Modes.X86.blocks0, Proof.Modes.X86.iv0, Proof.Modes.X86.Dp, Proof.Modes.X86.P,
-        Proof.Modes.X86.N] at h2 h3
+        Proof.Modes.X86.N, coreSpecInline, Proof.Sm4.X86.AesNiWide.dirCipher] at h2 h3
       refine ⟨h1, ?_, h3⟩
       rw [Proof.Modes.gcmBlocks_eq, Proof.Modes.gcmBlocks_eq]
       exact h2

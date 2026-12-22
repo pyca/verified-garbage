@@ -37,8 +37,9 @@ open VG VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64 VG.Proof.Bignum.X86_64
 abbrev arith := Variants.MillerRabin.X86_64.Adx.variant
 abbrev ifma := Variants.FfdhExp.X86_64.ifma
 
--- The unrolled exponentiation, which the codes below contain: evaluated once.
-materialize_code expX := Impl.Ffdh.X86_64.IfmaShared.expCall arith.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl
+-- The unrolled exponentiation, whose call the codes below contain, evaluated once: the body, since the literals
+-- of the codes refer to that of what they call.
+materialize_code expX := Impl.Bignum.X86_64.seqs (Impl.Ffdh.X86_64.Ifma.codeC arith.mm Impl.Ffdh.X86_64.Domain.sX Impl.Ffdh.X86_64.Domain.sXl)
 materialize_code exchangeL := Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm
 materialize_code privateL := Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm
 materialize_code deriveL := Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm
@@ -174,7 +175,10 @@ theorem public_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.publicCod
 theorem domain_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm)
     (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) := by
   have hv := VettedValidation.verified arith ifma
-  refine Verified.recutContract (d := 2) (by lit_decide) (by lit_decide) (by kernel_rfl) (by decide) hv
+  have hc : (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm).InlineOkN 2 = true := by lit_decide
+  have he : (Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm).inlineAll =
+      (VettedValidation.emittedCode arith ifma).inlineAll := by kernel_rfl
+  refine Verified.recutContract (d := 2) (by lit_decide) hc he (by decide) hv
     ⟨fun _ h => Sig.pre_consts_mono (sig := Spec.Ffdh.checkDomainSig) (n := 8) (n' := 16)
       (post := fun _ _ _ _ _ _ _ _ => True) (by decide) (by decide)
       (by decide) (by decide) h, fun _ _ _ h => h,

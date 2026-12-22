@@ -933,13 +933,16 @@ def keyFor (up : Bool) (K : Schedule) : Schedule := if up then K else partRev 9 
 theorem getD_eq_get (K : Schedule) {i : Nat} (h : i < 1042) : K.getD i 0 = K[i] := by
   simp [Vector.getD, Array.getD, h]
 
+/-- For any `K`: of `partRev n K`, the kernel would build the 1042 entries to see how many there are. -/
+theorem getD_of_not_lt (K : Schedule) {i : Nat} (h : ¬ i < 1042) : K.getD i 0 = 0 := by
+  simp [Vector.getD, Array.getD, h]
+
 theorem getD_partRev_of_ge (n : Nat) (K : Schedule) {i : Nat} (hi : 18 ≤ i) :
     (partRev n K).getD i 0 = K.getD i 0 := by
   by_cases h : i < 1042
   · rw [partRev, getD_ofFn _ h, ite_eq_right (fun hc => absurd hc.1 (show ¬ i < 18 by omega_using [hi])),
-      getD_eq_get _ h]
-    rfl
-  · simp [Vector.getD, Array.getD, h]
+      getD_eq_get _ h, Fin.getElem_fin]
+  · rw [getD_of_not_lt _ h, getD_of_not_lt _ h]
 
 theorem pEntry_partRev (K : Schedule) {i : Nat} (hi : i < 18) : pEntry (partRev 9 K) i = pEntry K (17 - i) := by
   rw [pEntry, partRev, getD_ofFn _ (by omega_using [hi]), ite_eq_left ⟨hi, by omega_using [hi]⟩, pEntry]

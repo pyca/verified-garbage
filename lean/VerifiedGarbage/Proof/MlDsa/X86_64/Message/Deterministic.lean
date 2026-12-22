@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
+import VerifiedGarbage.Proof.Framework.WithFns
 
 /-!
 # ML-DSA on x86-64, deterministic message signing: the call of the hedged code
@@ -787,9 +788,9 @@ theorem verified {x : String} {xs : List String} {name : String} {body : Prog is
       (fwdFinal 24 s s₃).mem = lose s₃.mem (s.gpr .rsp - BitVec.ofNat 64 24) 24 s₃.unknowns ∧
       (fwdFinal 24 s s₃).gpr .rax = s₃.gpr .rax := by
     intro s hs
-    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrowD_pre (post8 := post8) (leak8 := some leak8) hpre hs)
+    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (Abi.pre_withFns (narrowD_pre (post8 := post8) (leak8 := some leak8) hpre hs))
     obtain ⟨hex, ha', hm', hr⟩ := wrap_run hsafe hd hst hs he ha
-    exact ⟨t, s₃, he, hq, hex, ha', hm', hr⟩
+    exact ⟨t, s₃, he, Abi.post_of_withFns hq, hex, ha', hm', hr⟩
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · replace hs : (detC k L W pre post (stack + 32) (some leak7)).pre s := hs
     obtain ⟨t, s₃, -, hq, hex, ha, hmem, hrax⟩ := hrun s hs

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Impl.ForwardCall.X86_64
 public import VerifiedGarbage.TCB.Registration
+import VerifiedGarbage.Proof.Framework.WithFns
 import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.Offset
@@ -741,9 +742,9 @@ theorem Verified.forwardFns {name x : String} {xs : List String} {body : Prog is
       Frame [⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩] s₃.mem (fwdFinal bytes s s₃).mem ∧
       (fwdFinal bytes s s₃).gpr .rax = s₃.gpr .rax := by
     intro s hs
-    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrowF_pre hk hm hb0 hb1 hpre hs)
+    obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (Abi.pre_withFns (narrowF_pre hk hm hb0 hb1 hpre hs))
     obtain ⟨hex, ha', hm', hr⟩ := forward_run hk hm hb hst hsafe hd hs he ha
-    exact ⟨t, s₃, he, hq, hex, ha', by rw [hm']; exact lose_frame _ _ _ _, hr⟩
+    exact ⟨t, s₃, he, Abi.post_of_withFns hq, hex, ha', by rw [hm']; exact lose_frame _ _ _ _, hr⟩
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
   · replace hs : (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s := hs
     obtain ⟨t, s₃, -, hq, hex, ha, hmem, hrax⟩ := hrun s hs

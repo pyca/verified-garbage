@@ -75,7 +75,7 @@ theorem startH_ok {s₀ : State} (hp : Pre P (enL P) s₀) :
   unfold Impl.MlKem.AArch64.Hybrid.startH
   rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   -- the prologue and `m`
-  refine WP.mono (prologue_ok hp) fun s₁ h₁ => ?_
+  refine WP.mono (prologue_ok (L := enL P) hp) fun s₁ h₁ => ?_
   refine WP.mono (KeyGen.copy_ok (S := kA s₀ 1) (D := kA s₀ 4) (so := 0) (dO := MB) (by decide) (by decide)
     (by decide) (by decide) (hp.args.rdisj (by enk) (by enk) (by enk) (hp.fs (by lom)) (by enk)
       (by decide)) (by rw [h₁.keep.get .x1 (by decide)]; rfl) h₁.kb.x27

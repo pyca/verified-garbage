@@ -289,7 +289,7 @@ theorem group_data (d : Dir) {K : Spec.Camellia.Subkeys} {m₀ m m₃ m₄ m₇ 
         exact congrArg (fun x => B + BitVec.ofNat 64 x) (by omega_arith),
       ← bytesAt_getD m₄ (slotA B tailSlot + BitVec.ofNat 64 (4 * 4 * (t / 16))) hu, cr₄ _ hb, dirCipher_bytes, block_getD]
     simp only [outB]
-    congr 2
+    refine congrArg (fun b => (blockFn K (specDir d) b).getD (t % 16) 0) ?_
     apply Vector.ext; intro u hu'
     simp only [Spec.Camellia.blockAt, Vector.getElem_ofFn]
     rw [VG.Offset.add_add, cp₃ _ (by omega_arith), VG.Offset.add_add,

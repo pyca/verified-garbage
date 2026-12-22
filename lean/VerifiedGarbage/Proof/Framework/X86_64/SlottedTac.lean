@@ -51,9 +51,10 @@ partial def go (g : MVarId) : MetaM Unit := g.withContext do
   let ty ← instantiateMVars (← g.getType)
   let (``Slotted, #[slots, off, c, c']) := ty.getAppFnArgs
     | throwError "slotted: not a Slotted goal:{indentExpr ty}"
-  let close (e : Expr) : MetaM Unit := do
-    unless ← isDefEq (← inferType e) ty do throwError "slotted: no match for{indentExpr ty}"
-    g.assign e
+  -- The type of `e` is the goal's but for codes reduced to their heads: the
+  -- kernel checks that, once; unified here, codes would be unfolded again at
+  -- every node above them.
+  let close (e : Expr) : MetaM Unit := g.assign e
   if c == c' then
     close (← mkAppOptM ``Slotted.refl #[slots, off, c])
     return

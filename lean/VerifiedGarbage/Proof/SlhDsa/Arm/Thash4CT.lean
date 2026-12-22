@@ -324,16 +324,23 @@ theorem agree₀ {F : Thash4Fam} {n : Nat} {s₁ s₂ : State} (h₁ : Thash4Pre
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
   · rw [h₁.wr, h₂.wr, p0, p1, p4]
 
-/-- The check of `thash4 n` with the summary, from `τ₀`. -/
-abbrev Checks (n : Nat) : Prop :=
-  (taint.checkR (sums n) τ₀ (Impl.SlhDsa.Arm.Thash4.thash4 n)
-      (Taint.hintROf taint (stubs n) 256 τ₀ (thash4' n))).isSome = true ∧
-    Taint.fillR (sums n) (Impl.SlhDsa.Arm.Thash4.thash4 n) (Taint.hintROf taint (stubs n) 256 τ₀ (thash4' n)) =
-      Impl.SlhDsa.Arm.Thash4.thash4 n
+open Lean Meta Elab Term in
+/-- The hint of `thash4' n`, evaluated to a literal here: the kernel only checks with it. -/
+local elab "thash4_hint% " n:num : term => do
+  let t ← elabTermEnsuringType (← `(Taint.hintROf taint (stubs $n) 256 τ₀ (thash4' $n))) none
+  let inst ← synthInstance (mkApp (mkConst ``ToExpr [0]) (mkConst ``T))
+  let e := mkApp3 (mkConst ``Taint.RHint.toExprNS) (mkConst ``T) inst (← instantiateMVars t)
+  unsafe VG.Lit.evalOnce Expr (mkConst ``Expr) e
 
-theorem checks16 : Checks 16 := ⟨by lit_decide, by kernel_rfl⟩
-theorem checks24 : Checks 24 := ⟨by lit_decide, by kernel_rfl⟩
-theorem checks32 : Checks 32 := ⟨by lit_decide, by kernel_rfl⟩
+/-- The check of `thash4 n` with the summary, from `τ₀`, for some hint: a literal
+(`thash4_hint%`), or the kernel would compute it, in each conjunct. -/
+abbrev Checks (n : Nat) : Prop :=
+  ∃ h, (taint.checkR (sums n) τ₀ (Impl.SlhDsa.Arm.Thash4.thash4 n) h).isSome = true ∧
+    Taint.fillR (sums n) (Impl.SlhDsa.Arm.Thash4.thash4 n) h = Impl.SlhDsa.Arm.Thash4.thash4 n
+
+theorem checks16 : Checks 16 := ⟨thash4_hint% 16, by lit_decide, by kernel_rfl⟩
+theorem checks24 : Checks 24 := ⟨thash4_hint% 24, by lit_decide, by kernel_rfl⟩
+theorem checks32 : Checks 32 := ⟨thash4_hint% 32, by lit_decide, by kernel_rfl⟩
 
 /-- `thash4` for outputs of `n` bytes is constant time: only the pointers,
 `stride`, `len` and `count` affect its timing. -/
@@ -341,6 +348,7 @@ theorem ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
     ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub
       (Impl.SlhDsa.Arm.Thash4.thash4 n) := by
   have hc : Checks n := by rcases hn with rfl | rfl | rfl; exacts [checks16, checks24, checks32]
+  obtain ⟨h, hc⟩ := hc
   exact RelCT.constantTime (RelCT.taintR (A := taint) (sums_ok hn) τ₀ (fun _ _ h => agree₀ h.1 h.2.1 h.2.2) hc.2 hc.1)
 
 end VG.Proof.SlhDsa.Arm.Thash4
