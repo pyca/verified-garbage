@@ -612,4 +612,117 @@ theorem RInv.st (hS : SlotsOk P n pS S zs) {U : List (Option (List Nat))} (hU : 
 
 end
 
+/-! ## Routines -/
+
+/-- A step of a routine: load argument `i` into the registers from `b` (with the bounds `us`); run blocks and keep
+the elements `K'`; store the four elements from `j` on, at place `b`, to argument `i`. -/
+inductive RS where
+  | ld (i b : Nat) (us : List Nat)
+  | run (l : List Blk) (K' : List Ent)
+  | st (i j b : Nat)
+
+def RS.code (ps : List Reg) (n : Nat) (sq ml : List Instr) : RS → Prog isa
+  | .ld i b _ => .block (ldV (ps.getD i .rsi) b n)
+  | .run l _ => seqC sq ml l
+  | .st i _ b => .block (stV (ps.getD i .rsi) b n)
+
+def rsCode (ps : List Reg) (n : Nat) (sq ml : List Instr) : List RS → Prog isa
+  | [] => .block []
+  | [r] => r.code ps n sq ml
+  | r :: l => .seq (r.code ps n sq ml) (rsCode ps n sq ml l)
+
+/-- The elements in the registers after a step. -/
+def RS.ents (KR : List Ent) : RS → List Ent
+  | .ld _ b us => KR ++ entV b us
+  | .run _ K' => K'
+  | .st .. => KR
+
+/-- The checks of a step that do not depend on where it is called. -/
+def RS.Ok (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) (KR : List Ent) : RS → Prop
+  | .ld _ b _ => b + n ≤ 32 ∧ ∀ e ∈ KR, e.b + n ≤ b ∨ b + n ≤ e.b
+  | .run l K' => Run P n yb zs KR l K' ∧ ∀ e ∈ K', e.b + n ≤ 32
+  | .st _ j b => b + n ≤ 32 ∧ j + 4 ≤ KR.length ∧ ∀ k < 4, (KR.getD (j + k) .zero).b = b ∧ (KR.getD (j + k) .zero).k = k
+
+def RoutOk (P : Par) (n yb : Nat) (zs : List (Nat × Nat)) : List Ent → List RS → Prop
+  | _, [] => True
+  | KR, r :: l => r.Ok P n yb zs KR ∧ RoutOk P n yb zs (r.ents KR) l
+
+/-- The bounds of the slots after a step called with the arguments `as`. -/
+def RS.slots (as : List Nat) (KR : List Ent) (U : List (Option (List Nat))) : RS → List (Option (List Nat))
+  | .st i j _ => U.set (as.getD i 0) (some ((List.range 4).map fun k => (KR.getD (j + k) .zero).u))
+  | _ => U
+
+/-- The checks of a step where it is called with the arguments `as` and the slots' bounds `U`. -/
+def RS.CallOk (S : Nat) (as : List Nat) (U : List (Option (List Nat))) : RS → Prop
+  | .ld i _ us => i < as.length ∧ as.getD i 0 < S ∧ ∃ ua, U[as.getD i 0]? = some (some ua) ∧ ∀ k < 4, ua.getD k 0 ≤ us.getD k 0
+  | .run .. => True
+  | .st i .. => i < as.length ∧ as.getD i 0 < U.length
+
+def CallOk (S : Nat) (as : List Nat) : List Ent → List (Option (List Nat)) → List RS → Prop
+  | _, _, [] => True
+  | KR, U, r :: l => r.CallOk S as U ∧ CallOk S as (r.ents KR) (r.slots as KR U) l
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- The values: of the slots and of the registers' elements, after a step. -/
+def RS.vals (as : List Nat) (KR : List Ent) (x : Nat → Nat → Fin m) (xr : Nat → Fin m) : RS → (Nat → Nat → Fin m) × (Nat → Fin m)
+  | .ld i _ _ => (x, fun q => if q < KR.length then xr q else x (as.getD i 0) (q - KR.length))
+  | .run l _ => (x, seqX xr l)
+  | .st i j _ => (fun q k => if q = as.getD i 0 then xr (j + k) else x q k, xr)
+
+def rsVals (as : List Nat) : List Ent → (Nat → Nat → Fin m) → (Nat → Fin m) → List RS → (Nat → Nat → Fin m)
+  | _, x, _, [] => x
+  | KR, x, xr, r :: l => rsVals as (r.ents KR) (r.vals as KR x xr).1 (r.vals as KR x xr).2 l
+
+def rsSlots (as : List Nat) : List Ent → List (Option (List Nat)) → List RS → List (Option (List Nat))
+  | _, U, [] => U
+  | KR, U, r :: l => rsSlots as (r.ents KR) (r.slots as KR U) l
+
+end
+
+section
+variable {P : Par} {m n : Nat} [NeZero m] {zs : List (Nat × Nat)} {pS S yb : Nat} {sq ml : List Instr}
+
+theorem RS.step_ok (hP : Prods P m n yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P n pS S zs)
+    {ps : List Reg} {as : List Nat} {s₀ : State}
+    (hps : ∀ i < as.length, s₀.gpr (ps.getD i .rsi) = s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * as.getD i 0)))
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) (32 * n))
+    (r : RS) {KR : List Ent} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {xr : Nat → Fin m} {t : State}
+    (hr : r.Ok P n yb zs KR) (hc : r.CallOk S as U) (hU : U.length ≤ S) (h : RInv P n pS s₀ t U x KR xr) :
+    WP isa (r.code ps n sq ml) t fun t' => RInv P n pS s₀ t' (r.slots as KR U) (r.vals as KR x xr).1 (r.ents KR) (r.vals as KR x xr).2 :=
+  match r, hr, hc with
+  | .ld i b us, ⟨hb, hd⟩, ⟨hi, haS, ua, ha, hle⟩ => RInv.ld hS h ha hle haS hb hd (hps i hi)
+  | .run l K', ⟨hrun, hreg⟩, _ => RInv.run hP hal hz hS hU h hrun hreg
+  | .st i j b, ⟨hb, hjl, hj⟩, ⟨hi, ho⟩ => by
+    have hol : as.getD i 0 < S := by omega
+    refine WP.mono (RInv.st hS hU h (us := (List.range 4).map fun k => (KR.getD (j + k) .zero).u) (j := j) (b := b) (fun k hk => ?_) hjl hb ho (hps i hi) (hcs _ hol)) fun t' h' => h'
+    obtain ⟨e1, e2⟩ := hj k hk
+    have e3 : ((List.range 4).map fun k => (KR.getD (j + k) .zero).u).getD k 0 = (KR.getD (j + k) .zero).u := by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+    rw [e3]
+    generalize KR.getD (j + k) .zero = e at e1 e2
+    cases e; cases e1; cases e2; rfl
+
+theorem RS.slots_len (as : List Nat) (KR : List Ent) (U : List (Option (List Nat))) : ∀ r : RS, (r.slots as KR U).length = U.length
+  | .ld .. => rfl
+  | .run .. => rfl
+  | .st .. => List.length_set
+
+/-- What a routine does. -/
+theorem rs_ok (hP : Prods P m n yb zs sq ml) (hal : P.al < 32) (hz : P.zs = zs) (hS : SlotsOk P n pS S zs)
+    {ps : List Reg} {as : List Nat} {s₀ : State}
+    (hps : ∀ i < as.length, s₀.gpr (ps.getD i .rsi) = s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * as.getD i 0)))
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (s₀.gpr .rdi + BitVec.ofNat 64 (poff P.al (pS + n * o))) (32 * n)) :
+    ∀ (l : List RS) {KR : List Ent} {U : List (Option (List Nat))} {x : Nat → Nat → Fin m} {xr : Nat → Fin m} {t : State},
+    RoutOk P n yb zs KR l → CallOk S as KR U l → U.length ≤ S → RInv P n pS s₀ t U x KR xr →
+    WP isa (rsCode ps n sq ml l) t fun t' => ∃ KR' xr', RInv P n pS s₀ t' (rsSlots as KR U l) (rsVals as KR x xr l) KR' xr'
+  | [], _, _, _, _, _, _, _, _, h => WP.block_nil ⟨_, _, h⟩
+  | [r], _, _, _, _, _, ⟨hr, _⟩, ⟨hc, _⟩, hU, h => WP.mono (RS.step_ok hP hal hz hS hps hcs r hr hc hU h) fun _ h' => ⟨_, _, h'⟩
+  | r :: r' :: l, _, _, _, _, _, ⟨hr, hl⟩, ⟨hc, hcl⟩, hU, h =>
+    WP.seq (WP.mono (RS.step_ok hP hal hz hS hps hcs r hr hc hU h) fun _ h' =>
+      rs_ok hP hal hz hS hps hcs (r' :: l) hl hcl (by rw [RS.slots_len]; exact hU) h')
+
+end
+
 end VG.Proof.Fe48.X86_64
