@@ -33,6 +33,7 @@ inductive VE where
   | var (v : Nat)
   | perm (e : VE) (i0 i1 i2 i3 : Nat)
   | sel (a b : VE) (m : Nat)
+  | zero
   deriving Repr, Inhabited
 
 /-- A statement: a linear combination, a product, or a square, into the variable `dst`. -/
@@ -40,6 +41,8 @@ inductive St where
   | lin (dst : Nat) (ts : List (VE × Int))
   | mul (dst : Nat) (a b : VE)
   | sqr (dst : Nat) (a : VE)
+  /-- Lane `k` of `dst` is the sum of `c` times lane `j` of `v`, over the triples `(v, j, c)` of the `k`-th list. -/
+  | lanes (dst : Nat) (ls : List (List (Nat × Nat × Int)))
   deriving Repr, Inhabited
 
 /-- A term of a linear combination of elements (`Tm`): element `i`, `c` times, subtracted if `s`. -/
@@ -76,27 +79,30 @@ structure GBlk where
   deriving Inhabited
 
 /-- Lane `k` of `e`: a variable and its lane. -/
-def VE.lane : VE → Nat → Nat × Nat
-  | .var v, k => (v, k)
+def VE.lane : VE → Nat → Option (Nat × Nat)
+  | .var v, k => some (v, k)
   | .perm e i0 i1 i2 i3, k => e.lane ([i0, i1, i2, i3].getD k 0)
   | .sel a b m, k => if m.testBit k then b.lane k else a.lane k
+  | .zero, _ => none
 
 /-- The variables of `e`. -/
 def VE.vars : VE → List Nat
   | .var v => [v]
   | .perm e .. => e.vars
   | .sel a b _ => a.vars ++ b.vars
+  | .zero => []
 
 def St.dst : St → Nat
-  | .lin d _ | .mul d .. | .sqr d _ => d
+  | .lin d _ | .mul d .. | .sqr d _ | .lanes d _ => d
 
 def St.uses : St → List Nat
   | .lin _ ts => ts.flatMap fun t => t.1.vars
   | .mul _ a b => a.vars ++ b.vars
   | .sqr _ a => a.vars
+  | .lanes _ ls => ls.flatMap fun l => l.map (·.1)
 
 def St.isProd : St → Bool
-  | .lin .. => false
+  | .lin .. | .lanes .. => false
   | _ => true
 
 /-- An element: a variable's lane, in a place. -/
@@ -213,6 +219,10 @@ def evalVE (g : Geo) (al i : Nat) (cache : List (Nat × Nat)) (loc : Nat → Opt
       rel mr
     if ownb then rel rb
     return (ta, true)
+  | .zero => do
+    let t ← tmp
+    emit (pxr t)
+    return (t, true)
 
 /-- `c` times the register `r` added to `acc`, or subtracted for `neg`, or into `acc` if it is empty. -/
 def addScaled (acc : Option Nat) (r : Nat) (own : Bool) (c : Nat) (neg : Bool) : CM Nat := do
@@ -265,14 +275,59 @@ def evalLin (g : Geo) (al i : Nat) (cache : List (Nat × Nat)) (loc : Nat → Op
 /-- The pending linear combinations of a block. -/
 structure Pend where
   v : Nat
-  ts : List (VE × Int)
+  /-- Each lane's terms: a variable, its lane, and a coefficient. -/
+  pl : List (List (Nat × Nat × Int))
   deriving Inhabited
+
+/-- Terms with like terms collected, in the order they first appear. -/
+def collect (ts : List (Nat × Nat × Int)) : List (Nat × Nat × Int) :=
+  let ks := ts.foldl (fun acc (v, j, _) => if acc.contains (v, j) then acc else acc ++ [(v, j)]) []
+  (ks.map fun (v, j) => (v, j, (ts.filter fun t => t.1 == v && t.2.1 == j).foldl (fun a t => a + t.2.2) 0)).filter
+    (·.2.2 != 0)
+
+/-- The lanes of a vector combination. -/
+def perLane (ts : List (VE × Int)) : List (List (Nat × Nat × Int)) :=
+  [0, 1, 2, 3].map fun k => collect (ts.filterMap fun (e, c) => (e.lane k).map fun (v, j) => (v, j, c))
+
+/-- Terms with the pending combinations substituted. -/
+def subst (pend : List Pend) (ts : List (Nat × Nat × Int)) : List (Nat × Nat × Int) :=
+  collect (ts.flatMap fun (v, j, c) => match pend.find? (·.v == v) with
+    | some p => (p.pl.getD j []).map fun (v', j', c') => (v', j', c * c')
+    | none => [(v, j, c)])
+
+/-- The mask of a set of lanes. -/
+def maskOf (S : List Nat) : Nat := S.foldl (fun m k => m ||| (1 <<< k)) 0
+
+/-- One vector with each lane's pick (variable and lane), or zero where there is none. -/
+def pickVE (picks : List (Option (Nat × Nat))) : VE := Id.run do
+  let vs := picks.foldl (fun acc p => match p with
+    | some (v, _) => if acc.contains v then acc else acc ++ [v]
+    | none => acc) []
+  let full := picks.all (·.isSome)
+  let mut acc : Option VE := if full then none else some .zero
+  for v in vs do
+    let S := (List.range 4).filter fun k => match picks.getD k none with | some (v', _) => v' == v | none => false
+    let lane (k : Nat) : Nat := match picks.getD k none with | some (v', j) => if v' == v then j else k | none => k
+    let e : VE := .perm (.var v) (lane 0) (lane 1) (lane 2) (lane 3)
+    acc := some (match acc with | none => e | some a => .sel a e (maskOf S))
+  return acc.getD .zero
+
+/-- Each lane's terms as vectors and coefficients: a layer for each coefficient, as many as a lane needs. -/
+def layers (pl : List (List (Nat × Nat × Int))) : List (VE × Int) := Id.run do
+  let cs := pl.foldl (fun acc l => l.foldl (fun acc t => if acc.contains t.2.2 then acc else acc ++ [t.2.2]) acc) []
+  let mut out : List (VE × Int) := []
+  for c in cs do
+    let mut rest := pl.map fun l => l.filter (·.2.2 == c)
+    for _ in List.range (rest.foldl (fun m l => max m l.length) 0) do
+      let picks := rest.map fun l => l.head?.map fun (v, j, _) => (v, j)
+      out := out ++ [(pickVE picks, c)]
+      rest := rest.map (·.drop 1)
+  return out
 
 /-- A variable's lane `k`, as a term of the elements `K` (for a vector in `K`) or as its node's terms (pending). -/
 def termsOf (K : List Elt) (pend : List Pend) (v k : Nat) : Except String (List OTm) :=
   match pend.find? (·.v == v) with
-  | some p => p.ts.foldlM (init := []) fun acc (e, c) =>
-      let (v', k') := e.lane k
+  | some p => (p.pl.getD k []).foldlM (init := []) fun acc (v', k', c) =>
       match eltIdx K v' k' with
       | some j => .ok (acc ++ [⟨j, c.natAbs, c < 0⟩])
       | none => .error s!"term {v'}.{k'} of {v} is not an element"
@@ -296,28 +351,23 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
   -- new nodes of the pending combinations
   for p in pend do
     if (getA s.vn p.v).size = 4 then throw s!"variable {p.v} computed twice"
-    match p.ts with
-    | [(ve, 1)] =>
-      -- a copy: its lanes' nodes
-      let mut ns : Array Nat := #[]
-      for k in [0, 1, 2, 3] do
-        let (v', k') := ve.lane k
+    let mut ns : Array Nat := #[]
+    for k in [0, 1, 2, 3] do
+      match p.pl.getD k [] with
+      | [(v', k', 1)] =>
+        -- a copy: the node of the lane
         let nv ← nodesOf v'
         ns := ns.push (getA nv k')
-      modify fun s => { s with vn := setA s.vn p.v ns }
-    | ts =>
-      let mut ns : Array Nat := #[]
-      for k in [0, 1, 2, 3] do
+      | ts =>
         let mut l : List OTm := []
-        for (ve, c) in ts do
-          let (v', k') := ve.lane k
+        for (v', k', c) in ts do
           if pend.any (·.v == v') then throw s!"{p.v} uses {v'} of its own block"
           let nv ← nodesOf v'
           l := l ++ [⟨getA nv k', c.natAbs, c < 0⟩]
         let s ← get
         ns := ns.push s.nodes.size
         set { s with nodes := s.nodes.push (.lin l) }
-      modify fun s => { s with vn := setA s.vn p.v ns }
+    modify fun s => { s with vn := setA s.vn p.v ns }
   let s ← get
   -- what is live after statement `e`
   let live : List Nat := ((List.range s.vn.size).filter fun v =>
@@ -339,7 +389,7 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
   -- the elements after the block
   let factor (e : VE) (b : Nat) : Except String (List (OOut × Nat)) :=
     [0, 1, 2, 3].mapM fun k => do
-      let (v, k') := e.lane k
+      let (v, k') ← match e.lane k with | some x => pure x | none => throw "a factor with a zero lane"
       let l ← termsOf K pend v k'
       let nv := getA s.vn v
       pure (⟨b, k, l⟩, getA nv k')
@@ -359,7 +409,7 @@ def linBlock (g : Geo) (al : Nat) (lu : Array Nat) (e : Nat) (pend : List Pend) 
       (b.map (·.vars.contains p.v)).getD false
     let mut cache : List (Nat × Nat) := []
     for p in need do
-      let (r, cs') ← liftM ((evalLin g al i cache loc p.ts).run cs)
+      let (r, cs') ← liftM ((evalLin g al i cache loc (layers p.pl)).run cs)
       cs := cs'; cache := cache ++ [(p.v, r)]
     -- stores
     for v in stores do
@@ -432,7 +482,8 @@ def gen (g : Geo) (al : Nat) (inputs : List (Nat × Nat)) (body : List St) (outs
     let mut pend : List Pend := []
     for (st, e) in body.zipIdx do
       match st with
-      | .lin d ts => pend := pend ++ [⟨d, ts⟩]
+      | .lin d ts => pend := pend ++ [⟨d, (perLane ts).map (subst pend)⟩]
+      | .lanes d ls => pend := pend ++ [⟨d, ls.map (subst pend)⟩]
       | .mul d a b =>
         linBlock g al lu e pend (some a) (some b) []
         pend := []
