@@ -1323,6 +1323,72 @@ theorem quadV_last (X N z e x n c cube : Fin m) :
   simp only [quadV, ↓reduceIte, Bool.false_eq_true, Prod.mk.injEq]
   exact ⟨trivial, trivial, key _ _, trivial⟩
 
+
+/-! ## The levels as sums of points -/
+
+theorem rp_split (D : Nat → Nat → Fin m) (k : Nat) : ∀ (a b c : Nat), rp D a (b + c) k = rp D a b k * rp D (a + b) c k
+  | a, 0, c => by simp only [Nat.zero_add, rp, Nat.add_zero]; grind
+  | a, b + 1, c => by
+    rw [show b + 1 + c = (b + c) + 1 by omega, rp, rp_split D k (a + 1) b c, rp,
+      show a + 1 + b = a + (b + 1) by omega]; grind
+
+theorem rp_mul_D (D : Nat → Nat → Fin m) (k : Nat) {j n : Nat} (hj : j < n) :
+    rp D 0 j k * rp D (j + 1) (n - 1 - j) k * D j k = rp D 0 n k := by
+  rw [show n = j + (1 + (n - 1 - j)) by omega, rp_split D k 0 j, Nat.zero_add, rp_split D k j 1, rp, rp,
+    show n - 1 - j = (j + (1 + (n - 1 - j))) - 1 - j by omega, show j + 1 = j + 1 + 0 by rfl]
+  grind
+
 end
+
+section Points
+open Spec.Weierstrass VG.Proof.Weierstrass
+variable {C : Curve}
+
+theorem rp_ne (hC : Law C) (D : Nat → Nat → Fe C) (k : Nat) :
+    ∀ (a c : Nat), (∀ j, a ≤ j → j < a + c → D j k ≠ 0) → rp D a c k ≠ 0
+  | _, 0, _ => hC.one_ne_zero
+  | a, c + 1, h => hC.mul_ne_zero (h a (Nat.le_refl _) (by omega))
+      (rp_ne hC D k (a + 1) c fun j h1 h2 => h j (by omega) (by omega))
+
+/-- A level as sums of points: pair `j` holds the affine points `(ax j, ay j)` and `(bx j, by' j)` of distinct
+abscissas at the scale `F`, whose ordinates are scaled by `μ` (`1` and `F = 1` for the leaves, else `2`); its
+results are minus their sums at the scale `cq F`, `cq` the level's factor `Q` for the leaves, else `2 Q`. -/
+theorem level_scl (hC : Law C) (xa ma xb mb : Nat → Nat → Fe C) (B : Nat → Fe C) (n : Nat) (leaves : Bool)
+    (k : Nat) (F μ : Fe C) (ax ay bx by' : Nat → Fe C) (h2 : (2 : Fe C) ≠ 0) (hB : B k ≠ 0) (hF : F ≠ 0)
+    (hμ : if leaves then μ = 1 ∧ F = 1 else μ = 2) (hd : ∀ j < n, ax j ≠ bx j)
+    (hxa : ∀ j < n, xa j k = ax j * (F * F)) (hma : ∀ j < n, ma j k = μ * ay j * (F * F * F))
+    (hxb : ∀ j < n, xb j k = bx j * (F * F)) (hmb : ∀ j < n, mb j k = μ * by' j * (F * F * F)) :
+    levelQ xa xb B n k ≠ 0 ∧ ∀ j < n,
+      Scl C (levelOut xa ma xb mb B n leaves j k).1 (levelOut xa ma xb mb B n leaves j k).2
+        ((if leaves then levelQ xa xb B n k else levelQ xa xb B n k + levelQ xa xb B n k) * F)
+        (negPt (Spec.Weierstrass.add (.affine (ax j) (ay j)) (.affine (bx j) (by' j)))) := by
+  have hD : ∀ j < n, xb j k - xa j k = (bx j - ax j) * (F * F) := fun j hj => by rw [hxa j hj, hxb j hj]; grind
+  have hQ : levelQ xa xb B n k ≠ 0 := by
+    refine hC.mul_ne_zero hB (rp_ne hC _ k 0 n fun j _ hj => ?_)
+    rw [hD j (by omega)]
+    exact hC.mul_ne_zero (fun e => hd j (by omega) (eq_of_sub_eq_zero' e).symm) (hC.mul_ne_zero hF hF)
+  refine ⟨hQ, fun j hj => ?_⟩
+  have hl := rp_mul_D (fun j k => xb j k - xa j k) k hj
+  simp only [levelOut, levelQ] at hQ ⊢
+  rw [hxa j hj, hma j hj, hxb j hj, hmb j hj]
+  generalize rp (fun j k => xb j k - xa j k) 0 j k = r0 at hl
+  generalize rp (fun j k => xb j k - xa j k) (j + 1) (n - 1 - j) k = r1 at hl
+  generalize rp (fun j k => xb j k - xa j k) 0 n k = Q at hl hQ
+  rw [hD j hj] at hl
+  cases leaves with
+  | true =>
+    obtain ⟨rfl, rfl⟩ := hμ
+    simp only [↓reduceIte] at hQ ⊢
+    refine chordF_scl hC (hd j hj) ?_ ?_ ?_ ?_ <;> grind
+  | false =>
+    subst hμ
+    simp only [Bool.false_eq_true, ↓reduceIte] at hQ ⊢
+    refine chordF_scl hC (hd j hj) ?_ ?_ ?_ ?_
+    · rw [show B k * Q + B k * Q = 2 * (B k * Q) by grind]; exact hC.mul_ne_zero (hC.mul_ne_zero h2 hQ) hF
+    · grind
+    · grind
+    · grind
+
+end Points
 
 end VG.Proof.Fe48.X86_64.P384Tree
