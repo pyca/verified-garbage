@@ -13,6 +13,8 @@ pub const USES: &[&str] = &["mlkem768", "mlkem_common", "mlkem", "sha3"];
     all(target_arch = "powerpc64", target_endian = "little")
 ))]
 pub fn bench(c: &mut Criterion) {
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    crate::fastpq_groups::mlkem768(c);
     crate::mlkem::mlkem_bench!(
         c,
         verified_garbage::mlkem768,

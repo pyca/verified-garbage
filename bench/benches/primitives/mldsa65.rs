@@ -62,6 +62,8 @@ const PASS: usize = 16;
     all(target_arch = "powerpc64", target_endian = "little")
 ))]
 pub fn bench(c: &mut Criterion) {
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    crate::fastpq_groups::mldsa65(c);
     use std::hint::black_box;
 
     use aws_lc_rs::signature::{

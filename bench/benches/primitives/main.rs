@@ -10,6 +10,10 @@
 //! runs them (and does nothing on architectures the algorithm doesn't
 //! support yet), so that adding one adds a file.
 
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#[path = "../../fastpq/groups/fastpq_groups.rs"]
+mod fastpq_groups;
+
 use std::hint::black_box;
 
 use criterion::measurement::WallTime;

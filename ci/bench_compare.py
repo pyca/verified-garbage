@@ -165,7 +165,7 @@ from bench_arches import NAMES, QUOTED, bench_catalog
 # `<primitive>/<library>/<bytes>`, see bench/benches/primitives/main.rs).
 VG = "verified-garbage"
 # The libraries benchmarked for reference, with their names in the report.
-REFERENCES = {"openssl": "OpenSSL", "aws-lc-rs": "aws-lc-rs"}
+REFERENCES = {"openssl": "OpenSSL", "aws-lc-rs": "aws-lc-rs", "fastpq": "fastpq"}
 
 
 # Every build shares one target directory, so the dependencies (criterion,
