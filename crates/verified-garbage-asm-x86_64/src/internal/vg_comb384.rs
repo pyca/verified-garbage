@@ -3,12 +3,18 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_comb384() {
     core::arch::naked_asm!(
-        r#"vmovdqu64 zmm29, ZMMWORD PTR [rip+97f+0]
-vmovdqu64 ZMMWORD PTR [rdi+8192], zmm29
-vmovdqu64 zmm29, ZMMWORD PTR [rip+97f+64]
-vmovdqu64 ZMMWORD PTR [rdi+8256], zmm29
-vmovdqu64 zmm29, ZMMWORD PTR [rip+97f+128]
-vmovdqu64 ZMMWORD PTR [rdi+8384], zmm29
+        r#"vmovdqu64 ymm29, YMMWORD PTR [rip+97f+0]
+vmovdqu64 YMMWORD PTR [rdi+8192], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rip+97f+32]
+vmovdqu64 YMMWORD PTR [rdi+8224], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rip+97f+64]
+vmovdqu64 YMMWORD PTR [rdi+8256], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rip+97f+96]
+vmovdqu64 YMMWORD PTR [rdi+8288], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rip+97f+128]
+vmovdqu64 YMMWORD PTR [rdi+8384], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rip+97f+160]
+vmovdqu64 YMMWORD PTR [rdi+8416], ymm29
 mov r8, QWORD PTR [rdi+1552]
 mov r9, QWORD PTR [rdi+1560]
 mov r11, QWORD PTR [rdi+1568]
@@ -295,29 +301,37 @@ and r9d, 1
 shl r9d, 4
 or edx, r9d
 sub rax, 1
-vpbroadcastq zmm0, rdx
-vpbroadcastq zmm9, rax
-vpxorq zmm1, zmm1, zmm1
+vpbroadcastq ymm0, rdx
+vpbroadcastq ymm9, rax
+vpxorq ymm1, ymm1, ymm1
 mov eax, 1
-vpbroadcastq zmm2, rax
+vpbroadcastq ymm2, rax
 lea r9, [rdi+9216]
 mov r11d, 16
 70:
-vpcmpeqq k1, zmm0, zmm1
-vmovdqu64 zmm4{{k1}}, ZMMWORD PTR [r9+0]
-vmovdqu64 zmm6{{k1}}, ZMMWORD PTR [r9+64]
-vpaddq zmm1, zmm1, zmm2
-vpcmpeqq k1, zmm0, zmm1
-vmovdqu64 zmm4{{k1}}, ZMMWORD PTR [r9+128]
-vmovdqu64 zmm6{{k1}}, ZMMWORD PTR [r9+192]
-vpaddq zmm1, zmm1, zmm2
+vpcmpeqq k1, ymm0, ymm1
+vmovdqu64 ymm4{{k1}}, YMMWORD PTR [r9+0]
+vmovdqu64 ymm5{{k1}}, YMMWORD PTR [r9+32]
+vmovdqu64 ymm6{{k1}}, YMMWORD PTR [r9+64]
+vmovdqu64 ymm7{{k1}}, YMMWORD PTR [r9+96]
+vpaddq ymm1, ymm1, ymm2
+vpcmpeqq k1, ymm0, ymm1
+vmovdqu64 ymm4{{k1}}, YMMWORD PTR [r9+128]
+vmovdqu64 ymm5{{k1}}, YMMWORD PTR [r9+160]
+vmovdqu64 ymm6{{k1}}, YMMWORD PTR [r9+192]
+vmovdqu64 ymm7{{k1}}, YMMWORD PTR [r9+224]
+vpaddq ymm1, ymm1, ymm2
 add r9, 256
 sub r11d, 1
 jne 70b
-vpxorq zmm6, zmm6, zmm9
-vpsubq zmm6, zmm6, zmm9
-vmovdqu64 ZMMWORD PTR [rdi+8576], zmm4
-vmovdqu64 ZMMWORD PTR [rdi+8640], zmm6
+vpxorq ymm6, ymm6, ymm9
+vpsubq ymm6, ymm6, ymm9
+vpxorq ymm7, ymm7, ymm9
+vpsubq ymm7, ymm7, ymm9
+vmovdqu64 YMMWORD PTR [rdi+8576], ymm4
+vmovdqu64 YMMWORD PTR [rdi+8608], ymm5
+vmovdqu64 YMMWORD PTR [rdi+8640], ymm6
+vmovdqu64 YMMWORD PTR [rdi+8672], ymm7
 ret
 69:
 mov ecx, 63
@@ -1117,10 +1131,7 @@ call 84f
 call 84f
 call 84f
 call 84f
-vmovdqu64 zmm20, ZMMWORD PTR [rdi+13312+256]
-vmovdqu64 zmm21, ZMMWORD PTR [rdi+13312+320]
-vmovdqu64 zmm22, ZMMWORD PTR [rdi+13312+384]
-vmovdqu64 zmm23, ZMMWORD PTR [rdi+13312+448]
+lea rcx, [rdi+13312+256]
 call 85f
 vmovdqa64 ymm8, ymm0
 vmovdqa64 ymm9, ymm1
@@ -1131,10 +1142,7 @@ vmovdqa64 ymm13, ymm5
 vmovdqa64 ymm14, ymm6
 vmovdqa64 ymm15, ymm7
 82:
-vmovdqu64 zmm20, ZMMWORD PTR [rdi+13312]
-vmovdqu64 zmm21, ZMMWORD PTR [rdi+13312+64]
-vmovdqu64 zmm22, ZMMWORD PTR [rdi+13312+128]
-vmovdqu64 zmm23, ZMMWORD PTR [rdi+13312+192]
+lea rcx, [rdi+13312]
 call 85f
 test r11b, 8
 jz 72f
@@ -1171,45 +1179,49 @@ jmp 86f
 76:
 call 54b
 86:
-vinserti64x4 zmm24, zmm0, ymm4, 1
-vinserti64x4 zmm25, zmm1, ymm5, 1
-vinserti64x4 zmm26, zmm2, ymm6, 1
-vinserti64x4 zmm27, zmm3, ymm7, 1
-vpunpcklqdq zmm28, zmm24, zmm25
-vpunpckhqdq zmm29, zmm24, zmm25
-vpunpcklqdq zmm30, zmm26, zmm27
-vpunpckhqdq zmm31, zmm26, zmm27
-vmovdqu64 zmm20, ZMMWORD PTR [rip+99f]
-vpermi2q zmm20, zmm28, zmm30
-vmovdqu64 zmm22, ZMMWORD PTR [rip+99f+64]
-vpermi2q zmm22, zmm28, zmm30
-vmovdqu64 zmm21, ZMMWORD PTR [rip+99f]
-vpermi2q zmm21, zmm29, zmm31
-vmovdqu64 zmm23, ZMMWORD PTR [rip+99f+64]
-vpermi2q zmm23, zmm29, zmm31
+vpunpcklqdq ymm28, ymm0, ymm1
+vpunpckhqdq ymm29, ymm0, ymm1
+vpunpcklqdq ymm30, ymm2, ymm3
+vpunpckhqdq ymm31, ymm2, ymm3
+vshufi64x2 ymm20, ymm28, ymm30, 0
+vshufi64x2 ymm21, ymm29, ymm31, 0
+vshufi64x2 ymm22, ymm28, ymm30, 3
+vshufi64x2 ymm23, ymm29, ymm31, 3
+vpunpcklqdq ymm28, ymm4, ymm5
+vpunpckhqdq ymm29, ymm4, ymm5
+vpunpcklqdq ymm30, ymm6, ymm7
+vpunpckhqdq ymm31, ymm6, ymm7
+vshufi64x2 ymm24, ymm28, ymm30, 0
+vshufi64x2 ymm25, ymm29, ymm31, 0
+vshufi64x2 ymm26, ymm28, ymm30, 3
+vshufi64x2 ymm27, ymm29, ymm31, 3
 movzx eax, BYTE PTR [r8+1]
 cmp eax, 255
 je 77f
 shl eax, 6
-vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm20
+vmovdqu64 YMMWORD PTR [rdi+rax+8192], ymm20
+vmovdqu64 YMMWORD PTR [rdi+rax+8224], ymm24
 77:
 movzx eax, BYTE PTR [r8+2]
 cmp eax, 255
 je 78f
 shl eax, 6
-vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm21
+vmovdqu64 YMMWORD PTR [rdi+rax+8192], ymm21
+vmovdqu64 YMMWORD PTR [rdi+rax+8224], ymm25
 78:
 movzx eax, BYTE PTR [r8+3]
 cmp eax, 255
 je 79f
 shl eax, 6
-vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm22
+vmovdqu64 YMMWORD PTR [rdi+rax+8192], ymm22
+vmovdqu64 YMMWORD PTR [rdi+rax+8224], ymm26
 79:
 movzx eax, BYTE PTR [r8+4]
 cmp eax, 255
 je 80f
 shl eax, 6
-vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm23
+vmovdqu64 YMMWORD PTR [rdi+rax+8192], ymm23
+vmovdqu64 YMMWORD PTR [rdi+rax+8224], ymm27
 80:
 jmp 98b
 83:
@@ -1266,10 +1278,7 @@ call 84f
 call 84f
 call 84f
 call 84f
-vmovdqu64 zmm20, ZMMWORD PTR [rdi+13312]
-vmovdqu64 zmm21, ZMMWORD PTR [rdi+13312+64]
-vmovdqu64 zmm22, ZMMWORD PTR [rdi+13312+128]
-vmovdqu64 zmm23, ZMMWORD PTR [rdi+13312+192]
+lea rcx, [rdi+13312]
 call 85f
 movzx eax, WORD PTR [r8+1]
 vmovdqu64 YMMWORD PTR [rdi+rax+0], ymm0
@@ -1284,7 +1293,8 @@ jmp 98b
 89:
 ret
 84:
-vpxorq zmm16, zmm16, zmm16
+vpxorq ymm16, ymm16, ymm16
+vpxorq ymm17, ymm17, ymm17
 72:
 movzx eax, WORD PTR [rsi]
 add rsi, 2
@@ -1292,50 +1302,64 @@ mov edx, eax
 and edx, -64
 test al, 32
 jnz 75f
-vmovdqu64 zmm17, ZMMWORD PTR [rdi+rdx]
+vmovdqu64 ymm18, YMMWORD PTR [rdi+rdx]
+vmovdqu64 ymm19, YMMWORD PTR [rdi+rdx+32]
 test al, 7
 jz 73f
 mov edx, eax
 and edx, 7
-vmovq xmm18, rdx
-vpsllq zmm17, zmm17, xmm18
+vmovq xmm20, rdx
+vpsllq ymm18, ymm18, xmm20
+vpsllq ymm19, ymm19, xmm20
 73:
 test al, 8
 jnz 76f
-vpaddq zmm16, zmm16, zmm17
+vpaddq ymm16, ymm16, ymm18
+vpaddq ymm17, ymm17, ymm19
 test al, 16
 jz 72b
 jmp 77f
 76:
-vpsubq zmm16, zmm16, zmm17
+vpsubq ymm16, ymm16, ymm18
+vpsubq ymm17, ymm17, ymm19
 test al, 16
 jz 72b
 jmp 77f
 75:
-vpaddq zmm16, zmm16, ZMMWORD PTR [r9+rdx]
+vpaddq ymm16, ymm16, YMMWORD PTR [r9+rdx]
+vpaddq ymm17, ymm17, YMMWORD PTR [r9+rdx+32]
 test al, 16
 jz 72b
 77:
-vmovdqu64 ZMMWORD PTR [rcx], zmm16
+vmovdqu64 YMMWORD PTR [rcx], ymm16
+vmovdqu64 YMMWORD PTR [rcx+32], ymm17
 add rcx, 64
 ret
 85:
-vpunpcklqdq zmm24, zmm20, zmm21
-vpunpckhqdq zmm25, zmm20, zmm21
-vpunpcklqdq zmm26, zmm22, zmm23
-vpunpckhqdq zmm27, zmm22, zmm23
-vmovdqu64 zmm0, ZMMWORD PTR [rip+99f]
-vpermi2q zmm0, zmm24, zmm26
-vmovdqu64 zmm2, ZMMWORD PTR [rip+99f+64]
-vpermi2q zmm2, zmm24, zmm26
-vmovdqu64 zmm1, ZMMWORD PTR [rip+99f]
-vpermi2q zmm1, zmm25, zmm27
-vmovdqu64 zmm3, ZMMWORD PTR [rip+99f+64]
-vpermi2q zmm3, zmm25, zmm27
-vextracti64x4 ymm4, zmm0, 1
-vextracti64x4 ymm5, zmm1, 1
-vextracti64x4 ymm6, zmm2, 1
-vextracti64x4 ymm7, zmm3, 1
+vmovdqu64 ymm20, YMMWORD PTR [rcx+0]
+vmovdqu64 ymm24, YMMWORD PTR [rcx+32]
+vmovdqu64 ymm21, YMMWORD PTR [rcx+64]
+vmovdqu64 ymm25, YMMWORD PTR [rcx+96]
+vmovdqu64 ymm22, YMMWORD PTR [rcx+128]
+vmovdqu64 ymm26, YMMWORD PTR [rcx+160]
+vmovdqu64 ymm23, YMMWORD PTR [rcx+192]
+vmovdqu64 ymm27, YMMWORD PTR [rcx+224]
+vpunpcklqdq ymm28, ymm20, ymm21
+vpunpckhqdq ymm29, ymm20, ymm21
+vpunpcklqdq ymm30, ymm22, ymm23
+vpunpckhqdq ymm31, ymm22, ymm23
+vshufi64x2 ymm0, ymm28, ymm30, 0
+vshufi64x2 ymm1, ymm29, ymm31, 0
+vshufi64x2 ymm2, ymm28, ymm30, 3
+vshufi64x2 ymm3, ymm29, ymm31, 3
+vpunpcklqdq ymm28, ymm24, ymm25
+vpunpckhqdq ymm29, ymm24, ymm25
+vpunpcklqdq ymm30, ymm26, ymm27
+vpunpckhqdq ymm31, ymm26, ymm27
+vshufi64x2 ymm4, ymm28, ymm30, 0
+vshufi64x2 ymm5, ymm29, ymm31, 0
+vshufi64x2 ymm6, ymm28, ymm30, 3
+vshufi64x2 ymm7, ymm29, ymm31, 3
 ret
 .p2align 6
 99:
