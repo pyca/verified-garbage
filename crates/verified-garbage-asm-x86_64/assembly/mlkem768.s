@@ -58,9 +58,9 @@ vg_mlkem768_check_ek:
 
 vg_mlkem768_check_ek_avx2:
 	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm8, YMMWORD PTR [rax+1184]
+	vmovdqu ymm8, YMMWORD PTR [rax]
 	lea rax, {VG_MLKEM_YCONSTS}
-	vmovdqu ymm12, YMMWORD PTR [rax+1216]
+	vmovdqu ymm12, YMMWORD PTR [rax+32]
 	movabs rax, 17179869184
 	vmovq xmm9, rax
 	vpbroadcastq ymm9, xmm9
@@ -692,7 +692,7 @@ vg_mlkem768_encaps_avx2:
 	call {vg_mlkem768_encaps_body_avx2}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 21504
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16
@@ -788,7 +788,7 @@ vg_mlkem768_decaps_matrix_avx2:
 	call {vg_mlkem768_decaps_matrix_body_avx2}
 	mov QWORD PTR [rsp], rax
 	mov rdi, QWORD PTR [rsp+8]
-	mov esi, 32768
+	mov esi, 21504
 	call {vg_zeroize_avx_core}
 	mov rax, QWORD PTR [rsp]
 	add rsp, 16

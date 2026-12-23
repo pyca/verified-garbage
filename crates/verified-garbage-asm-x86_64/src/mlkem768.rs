@@ -43,9 +43,9 @@ pub const VG_MLKEM768_CHECK_EK_AVX2_FEATURES: verified_garbage_cpu::Features = v
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_check_ek_avx2(ek: *const [u8; 1184]) -> u32 {
     core::arch::naked_asm!(
         r#"lea rax, [rip + {VG_MLKEM_YCONSTS}]
-.base64 "xX5vgKAEAAA="
+.base64 "xX5vAA=="
 lea rax, [rip + {VG_MLKEM_YCONSTS}]
-.base64 "xX5voMAEAABIuAAAAAAEAAAAxGH5bsjEQn1Zybj/DwAAxGH5btDEQn1Y0rgBDQAAxGH5btjEQn1Y27j/////xOH5btDE4n1Y0rlgAAAA"
+.base64 "xX5vYCBIuAAAAAAEAAAAxGH5bsjEQn1Zybj/DwAAxGH5btDEQn1Y0rgBDQAAxGH5btjEQn1Y27j/////xOH5btDE4n1Y0rlgAAAA"
 20:
 .base64 "xOJ9WgfEwn0AwMTCfUXBxa3bwMTBffrDxe3b0EiDxwxIg+kB"
 jne 20b
@@ -406,7 +406,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_avx2(ek: *const [u8; 118
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABMiUQkCA=="
 call {vg_mlkem768_encaps_body_avx2}
-.base64 "SIkEJEiLfCQIvgCAAAA="
+.base64 "SIkEJEiLfCQIvgBUAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -475,7 +475,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_avx2(dk: *const [
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem768_decaps_matrix_body_avx2}
-.base64 "SIkEJEiLfCQIvgCAAAA="
+.base64 "SIkEJEiLfCQIvgBUAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
