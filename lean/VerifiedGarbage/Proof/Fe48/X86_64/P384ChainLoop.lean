@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainLoop
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainRun
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384GroupRun
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
+import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+import VerifiedGarbage.Proof.Framework.CallLay
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain, run
@@ -203,5 +205,86 @@ theorem winL_step {l : Nat} (hl : l < 3) (I : WinIn pp) (G : Nat → Nat → Fin
   refine WP.seq (WP.mono (cp_wp hl (ctxG hc) hH) fun s ⟨v, _, H⟩ => ?_)
   have k := CK.of_vs subAG v
   exact WP.mono (win_step _ G (ctxA hc k) (H.congr (cpX_kRv I G hl))) fun t ⟨k', H'⟩ => ⟨k.trans k', H'⟩
+
+/-! ## A group's masks, copied -/
+
+open VG.Impl.Rsa.X86_64.CrtIfma (at_) in
+theorem ea_at (s : State) (d : Nat) : s.ea (at_ .rdi d) = s.gpr .rdi + BitVec.ofNat 64 d := by
+  simp only [State.ea, at_, BitVec.ofInt_natCast]
+
+/-- A word of the working space, writable. -/
+theorem winRW {s : State} (hc : Ctx parA s) {d : Nat} (hd : d + 8 ≤ 8192) :
+    InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 d) 8 := by
+  obtain ⟨r, hr, hcn⟩ := VG.CallLay.inRegions_sub (off := d - min d 8160) (l := 8)
+    (hc.win (min d 8160) (show min d 8160 + 32 ≤ 8192 by omega)) (by omega) (by decide)
+  refine ⟨r, hr, ?_⟩
+  rwa [BitVec.add_assoc, ← BitVec.ofNat_add, show min d 8160 + (d - min d 8160) = d by omega] at hcn
+
+theorem sub_offA (x B : BitVec 64) {c : Nat} (hc : c < 2 ^ 64) :
+    (x - (B + BitVec.ofNat 64 c)).toNat = ((x - B).toNat + (2 ^ 64 - c)) % 2 ^ 64 := by
+  rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hc]
+  have := x.isLt; have := B.isLt
+  omega
+
+open VG.Impl.Rsa.X86_64.CrtIfma (at_) in
+/-- A word moved. -/
+theorem mv_ok {s : State} (hc : Ctx parA s) {a d : Nat} (ha : a + 8 ≤ 8192) (hd : d + 8 ≤ 8192) :
+    WP isa (.block [.mov .rax (.mem (at_ .rdi a)), .store (at_ .rdi d) .rax]) s fun t =>
+      t.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 d) (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 a) 64) ∧
+        VG.Proof.MlKem.X86_64.Keep [.rax] s t := by
+  have hR : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 a) 8 := by
+    obtain ⟨r, hr, h⟩ := winRW hc ha; exact ⟨r, List.mem_append_right _ hr, h⟩
+  have hW := winRW hc hd
+  exact VG.Proof.MlKem.X86_64.WP.keep [.rax] (show WP isa _ s (fun t => t.mem = _) by xrun [ea_at, hR, hW]) rfl
+
+/-- The first `n` parts' masks. -/
+def masksN (v n : Nat) : List Instr :=
+  (List.range n).flatMap fun j =>
+    [.mov .rax (.mem (Impl.Rsa.X86_64.CrtIfma.at_ .rdi (DM + 32 * v + 8 * j))),
+     .store (Impl.Rsa.X86_64.CrtIfma.at_ .rdi (P384Group.MKF + 8 * j)) .rax]
+
+/-- What the copy of the first `n` parts' masks leaves. -/
+def MInv (v n : Nat) (s t : State) : Prop :=
+  VG.Proof.MlKem.X86_64.Keep [.rax] s t ∧ Unch (s.gpr .rdi) [(3296, 8 * n)] s.mem t.mem ∧
+    ∀ j < n, ∀ k < 8, t.mem (s.gpr .rdi + BitVec.ofNat 64 (3296 + 8 * j + k)) =
+      s.mem (s.gpr .rdi + BitVec.ofNat 64 (DM + 32 * v + 8 * j + k))
+
+theorem masksN_ok {v : Nat} (hv : v < 6) {s : State} (hc : Ctx parA s) :
+    ∀ n ≤ 4, WP isa (.block (masksN v n)) s (MInv v n s)
+  | 0, _ => WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, hn => by
+    have ih := masksN_ok hv hc n (by omega)
+    simp only [masksN] at ih ⊢
+    rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
+    refine WP.mono ih fun t ⟨tk, tu, tb⟩ => ?_
+    have hct : Ctx parA t := ctxA hc (CK.of_unch (zs := [(3296, 8 * n)]) (by
+      intro w hw; simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; subst hw
+      exact ⟨(1664, 1664), by decide, by simp only; omega⟩) (fun r hr => tk.1 r (by simpa using hr)) tk.2.1 tk.2.2 tu)
+    have hd : t.gpr .rdi = s.gpr .rdi := tk.1 _ (by decide)
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    refine WP.mono (mv_ok hct (by simp only [DM]; omega) (by simp only [P384Group.MKF]; omega)) fun u ⟨um, uk⟩ => ?_
+    rw [hd] at um
+    simp only [P384Group.MKF, DM] at um
+    refine ⟨tk.trans uk |>.mono (by decide), fun x hx => ?_, fun j hj k hk => ?_⟩
+    · have hx := hx _ (List.mem_singleton_self _)
+      simp only [VG.Proof.Mont.ofs] at hx
+      rw [um, Mem.writeW, Mem.write_apply (by
+        rw [sub_offA _ _ (by omega)]; have := (x - s.gpr .rdi).isLt; omega)]
+      exact tu x fun w hw => by
+        simp only [List.mem_singleton] at hw; subst hw; simp only [VG.Proof.Mont.ofs]; omega
+    · rw [um, VG.Proof.Fe48.X86_64.P384Sel.wbyte _ _ _ (by omega) (by omega)]
+      by_cases e : j < n
+      · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega))]
+        exact tb j e k hk
+      · obtain rfl : j = n := by omega
+        rw [ite_eq_left_of_eq_true _ _ (eq_true (by omega)), show 3296 + 8 * j + k - (3296 + 8 * j) = k by omega]
+        have e : (t.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (1408 + 32 * v + 8 * j)) 64).extractLsb' (8 * k) 8 =
+            t.mem (s.gpr .rdi + BitVec.ofNat 64 (1408 + 32 * v + 8 * j) + BitVec.ofNat 64 k) :=
+          Mem.extractLsb'_read (n := 8) _ _ hk
+        rw [e, VG.Proof.Fe48.X86_64.P384Sel.adr1]
+        exact tu _ fun w hw => by
+          simp only [List.mem_singleton] at hw; subst hw
+          simp only [VG.Proof.Mont.ofs, Mem.sub_ofNat_toNat _ (show 1408 + 32 * v + 8 * j + k < 2 ^ 64 by omega)]
+          omega
 
 end VG.Proof.Fe48.X86_64.P384ChainLoop
