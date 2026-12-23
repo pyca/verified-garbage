@@ -16,7 +16,7 @@ is emitted once for each implementation (e.g. `vg_cmac_aes_update` calls
 
 The scratch buffer (2176 bytes): `[0, 2048)` is the working space of
 `vg_aes_ctr32`, `[2048, 2064)` the counter block, and `[2064, 2112)` our
-caller's callee-saved registers. `vg_aes_ctr32` is given its working space
+caller's callee-saved registers (`update` keeps the rounds there in place of `rbp`, which it does not use). `vg_aes_ctr32` is given its working space
 `c.scrOff` bytes into the buffer (`ctrCall`): the bitsliced implementation,
 which uses 1480 bytes, is given `scratch + 512`, so that the first 512 bytes
 of the buffer are never touched, and a caller of that implementation alone
@@ -27,9 +27,10 @@ need not set them aside.
   big-endian 128-bit integer in `rax:rdx`, shifted left by one bit, and
   XORed with `0x87` masked by the bit shifted out. `rbx` holds `subkeys`
   and `rbp` the scratch buffer across the call.
-* `update` keeps its arguments in `rbx` (schedule), `rbp` (rounds), `r12`
-  (state), `r13` (data), `r14` (blocks left) and `r15` (scratch) across the
-  calls; each block, the counter block is `C ⊕ Mᵢ` and the state, zeroed,
+* `update` keeps its arguments in `rbx` (schedule), `r12` (state), `r13`
+  (data), `r14` (blocks left) and `r15` (scratch) across the calls, and the
+  rounds in the scratch buffer, from which it loads them for each call;
+  each block, the counter block is `C ⊕ Mᵢ` and the state, zeroed,
   receives `CIPH_K(C ⊕ Mᵢ)`.
 * `finalize` forms `Mₙ` in the counter block: `Mₙ* ⊕ K1` for a complete
   block, else `Mₙ*` copied a byte at a time onto zeros, `0x80` after it, and
@@ -95,28 +96,35 @@ def subkeys (c : Ctr32) : Prog isa :=
 
 /-! ## `vg_cmac_aes_update` -/
 
-def saved : List (Reg × Nat) :=
-  [(.rbx, 2064), (.rbp, 2072), (.r12, 2080), (.r13, 2088), (.r14, 2096), (.r15, 2104)]
+/-- The callee-saved registers `update` uses (all but `rbp`), and their slots. -/
+def kept : List (Reg × Nat) := [(.rbx, 2064), (.r12, 2080), (.r13, 2088), (.r14, 2096), (.r15, 2104)]
+
+/-- The rounds' slot. -/
+def roundsOff : Nat := 2072
+
+/-- What the prologue stores: the registers, and the rounds in `rbp`'s place. -/
+def saved : List (Reg × Nat) := (.rsi, roundsOff) :: kept
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .r9 d) r
 
 /-- Restores the registers, with `r15` (restored last) the scratch buffer. -/
-def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))
+def restore : List Instr := kept.map fun (r, d) => .mov r (.mem (at_ .r15 d))
 
 /-- The arguments to their registers; ZF is set if there are no blocks. -/
 def setup : List Instr :=
-  [.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rcx),
+  [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rcx),
    .mov .r14 (.reg .r8), .mov .r15 (.reg .r9), .alu .test .r14 (.reg .r14)]
 
-/-- The counter block `C ⊕ Mᵢ` (the state at `r12`, the block at `r13`), and
-the state zeroed. -/
+/-- The rounds to `rsi`, the counter block `C ⊕ Mᵢ` (the state at `r12`, the
+block at `r13`), and the state zeroed. -/
 def chainIn : List Instr :=
-  [.mov .rax (.mem (at_ .r12 0)), .alu .xor .rax (.mem (at_ .r13 0)), .store (at_ .r15 cOff) .rax,
+  [.mov .rsi (.mem (at_ .r15 roundsOff)),
+   .mov .rax (.mem (at_ .r12 0)), .alu .xor .rax (.mem (at_ .r13 0)), .store (at_ .r15 cOff) .rax,
    .mov .rax (.mem (at_ .r12 8)), .alu .xor .rax (.mem (at_ .r13 8)), .store (at_ .r15 (cOff + 8)) .rax,
    .alu32 .xor .rax (.reg .rax), .store (at_ .r12 0) .rax, .store (at_ .r12 8) .rax]
 
 /-- The arguments of `vg_aes_ctr32` for the block. -/
-def updArgs : List Instr := [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp)] ++ ctrArgs .r15 .r12
+def updArgs : List Instr := .mov .rdi (.reg .rbx) :: ctrArgs .r15 .r12
 
 /-- On to the next block (ZF is set when none are left). -/
 def advance : List Instr := [.alu .add .r13 (.imm 16), .alu .sub .r14 (.imm 1)]

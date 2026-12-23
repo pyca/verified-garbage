@@ -518,17 +518,22 @@ def KInv (s₀ : State) (k : Nat) (s : State) : Prop :=
 theorem keys_sub (s₀ : State) : Region.Sub ⟨kb s₀ + BitVec.ofNat 64 144, 1232⟩ (kx s₀) :=
   Sse.sub_scratch _ (by decide)
 
+theorem kx_slots {s₀ : State} : (⟨S s₀ + BitVec.ofNat 64 2048, 128⟩ : Region).Disjoint (kx s₀) :=
+  (Offset.disjoint _ (by decide) (by decide) (by decide)).symm
+
 theorem kx_counter (s₀ : State) : Region.Disjoint (kx s₀) ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩ := by
   rw [show kx s₀ = ⟨S s₀ + BitVec.ofNat 64 512, 1480⟩ from rfl]
   exact Offset.disjoint _ (by decide) (by decide) (by decide)
 
-theorem keysArgs_ok (s : State) :
-    ∃ s', runBlock isa keysArgs s = some s' ∧ s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧
+theorem keysArgs_ok (s : State) (rr : InRegions (s.rd ++ s.wr) (s.gpr .r15 + BitVec.ofNat 64 2072) 8) :
+    ∃ s', runBlock isa keysArgs s = some s' ∧ s'.gpr .rdi = s.gpr .rbx ∧
+      s'.gpr .rsi = s.mem.readW (s.gpr .r15 + BitVec.ofNat 64 2072) 64 ∧
       s'.gpr .r9 = s.gpr .r15 + BitVec.ofNat 64 512 ∧
       (∀ r, r ≠ .rdi → r ≠ .rsi → r ≠ .r9 → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  refine ⟨_, by simp only [keysArgs, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc,
-    Option.bind_some, Option.map_some]; rfl, ?_⟩
+  refine ⟨_, by simp only [reduceCtorEq, ↓reduceIte, keysArgs, roundsOff, Impl.CmacAes.X86_64.at_, runBlock_cons,
+    runStep_some, runBlock_nil, exec, execAlu, readSrc, State.load64, State.ea, offset_nat, RegUpd.gpr_setReg, RegUpd.rd_setReg,
+    RegUpd.wr_setReg, rr, Option.bind_some, Option.map_some]; rfl, ?_⟩
   simp only [State.setReg, arithFlags, State.setFlags]
   refine ⟨by simp, by simp, ?_, fun r h1 h2 h3 => by simp [h1, h2, h3], trivial, trivial, trivial⟩
   simp [show BitVec.signExtend 64 (BitVec.ofNat 32 512) = BitVec.ofNat 64 512 by decide]
@@ -554,7 +559,7 @@ theorem body_okK {k : Nat} (hk : k < N s₀) {s : State} (h : KInv s₀ k s) :
   have h16k : 16 * k + 16 ≤ 16 * N s₀ := by omega_using [hk]
   have hdw := hp.data_wrap
   have hX := UPre.kSub hZ
-  refine WP.seq (WP.mono (bodyA_wp hp hk h) fun s₁ ⟨pre, cs₁, mem₁, rd₁, wr₁⟩ => ?_)
+  refine WP.seq (WP.mono (bodyA_wp hp kx_slots hk h) fun s₁ ⟨pre, cs₁, mem₁, rd₁, wr₁⟩ => ?_)
   have rsp₁ : s₁.gpr .rsp = s₀.gpr .rsp := by rw [cs₁ .rsp (by simp [calleeSaved]), h.rsp]
   have z := UPre.kScr hp hZ rsp₁ (by rw [wr₁, h.wr])
   have hS : CallPreS s₁ (W s₀) (S s₀ + BitVec.ofNat 64 2048) (St s₀) (kb s₀) (R s₀) :=
@@ -656,15 +661,16 @@ structure KA (s₀ s : State) : Prop where
   rsi : s.gpr .rsi = BitVec.ofNat 64 (R s₀)
   r9 : s.gpr .r9 = kb s₀
 
-omit hp hZ in
+omit hZ in
 theorem keysArgs_wp {s : State} (h : LInv s₀ (kx s₀) 0 s) : WP isa (.block keysArgs) s (KA s₀) := by
-  obtain ⟨s₁, run₁, rdi₁, rsi₁, r9₁, o₁, m₁, rd₁, wr₁⟩ := keysArgs_ok s
+  obtain ⟨s₁, run₁, rdi₁, rsi₁, r9₁, o₁, m₁, rd₁, wr₁⟩ := keysArgs_ok s (by
+    rw [h.rd, h.wr, hp.rd, hp.wr, h.r15]; exact in_rw (r := Z) (by simp) (hp.cIn (by decide) (by decide)))
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   have g (r : Reg) (hr : r ∈ calleeSaved) : s₁.gpr r = s.gpr r :=
     o₁ r (by rintro rfl; simp [calleeSaved] at hr) (by rintro rfl; simp [calleeSaved] at hr)
       (by rintro rfl; simp [calleeSaved] at hr)
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [rd₁, h.rd], by rw [wr₁, h.wr], by rw [m₁]; exact h.frame,
-    by rw [m₁]; exact h.state⟩, by rw [rdi₁, h.rbx], by rw [rsi₁, h.rbp, rsi_ofNat], by rw [r9₁, h.r15]⟩
+    by rw [m₁]; exact h.state⟩, by rw [rdi₁, h.rbx], by rw [rsi₁, h.r15, slot_read hp kx_slots h.frame (by decide) (by decide), rounds_saved, rsi_ofNat], by rw [r9₁, h.r15]⟩
   · rw [g .rbx (by simp [calleeSaved]), h.rbx]
   · rw [g .rbp (by simp [calleeSaved]), h.rbp]
   · rw [g .r12 (by simp [calleeSaved]), h.r12]
@@ -736,7 +742,7 @@ theorem keysOnly_wp {s₁ : State} (h : KA s₀ s₁) :
 /-- The keys, bitsliced once before the loop. -/
 theorem keysCall_wp {s : State} (h : LInv s₀ (kx s₀) 0 s) :
     WP isa (.seq (.block keysArgs) (.call "vg_aes_ctr32_keys" keys)) s (KInv s₀ 0) :=
-  WP.seq (WP.mono (keysArgs_wp h) fun _ h₁ => keysOnly_wp hp hZ h₁)
+  WP.seq (WP.mono (keysArgs_wp hp h) fun _ h₁ => keysOnly_wp hp hZ h₁)
 
 theorem mid_wpK {s₁ : State} (h : LInv s₀ (kx s₀) 0 s₁) (hz : s₁.zf = some (decide (N s₀ = 0))) :
     WP isa (.ite .e (.block [])
@@ -756,7 +762,7 @@ theorem updateK_wpG :
     WP isa updateK s₀ fun s' => gprPreserved s₀ s' ∧ updateX86_64.post s₀ s' :=
   WP.seq (WP.mono (prologue_wp hp) fun _ ⟨h₁, z₁⟩ =>
     WP.seq (WP.mono (mid_wpK hp hZ h₁ z₁) fun _ h₂ =>
-      epilogue_wp hp (UPre.kSub hZ) (Offset.disjoint _ (by decide) (by decide) (by decide)).symm h₂))
+      epilogue_wp hp (UPre.kSub hZ) kx_slots h₂))
 
 end
 
@@ -778,7 +784,7 @@ theorem bodyMidK_wp {k : Nat} (hk : k < N s₀) {s : State} (h : KInv s₀ k s) 
     WP isa (.block (chainIn ++ updArgs)) s (MK s₀ k) := by
   obtain ⟨h, kk⟩ := h
   have hX := UPre.kSub hZ
-  refine WP.mono (bodyA_wp hp hk h) fun s₁ hb => ⟨⟨hb.pre, by rw [hb.saved .r13 (by simp [calleeSaved]), h.r13],
+  refine WP.mono (bodyA_wp hp kx_slots hk h) fun s₁ hb => ⟨⟨hb.pre, by rw [hb.saved .r13 (by simp [calleeSaved]), h.r13],
       by rw [hb.saved .r14 (by simp [calleeSaved]), h.r14], by rw [hb.saved .rsp (by simp [calleeSaved]), h.rsp],
       by rw [hb.wr, h.wr]⟩, ?_⟩
   have cZ : Region.Sub ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩ Z := hp.cSub (by decide) (by decide)
@@ -810,7 +816,7 @@ variable {s₀' : State} {Z' : Region} (hp' : UPre s₀' Z') (hZ' : Z'.Contains 
 include hp hZ hp' hZ' hq in
 theorem body_ctK (k : Nat) :
     RelCT isa (fun s₁ s₂ => k < N s₀ ∧ KInv s₀ k s₁ ∧ KInv s₀' k s₂) (body ctrK) fun _ _ => True := by
-  obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block (chainIn ++ updArgs)) h).isSome = true := ⟨_, by taint_decide⟩
   obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r13, .r14]) (.block advance) h).isSome = true :=
     ⟨_, by taint_decide⟩
@@ -884,11 +890,11 @@ theorem keysCall_rel :
     RelCT isa (fun s₁ s₂ => LInv s₀ (kx s₀) 0 s₁ ∧ LInv s₀' (kx s₀') 0 s₂)
       (.seq (.block keysArgs) (.call "vg_aes_ctr32_keys" keys))
       fun s₁ s₂ => KInv s₀ 0 s₁ ∧ KInv s₀' 0 s₂ := by
-  obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block keysArgs) h).isSome = true := ⟨_, by taint_decide⟩
   have a := (RelCT.taint (A := taint) (P := fun s₁ s₂ => LInv s₀ (kx s₀) 0 s₁ ∧ LInv s₀' (kx s₀') 0 s₂) _
     (fun _ _ h => Taint.agree_ofRegs (LInv.agree hq h.1 h.2)) hA).wp
-    (F₁ := KA s₀) (F₂ := KA s₀') fun _ _ h => ⟨keysArgs_wp h.1, keysArgs_wp h.2⟩
+    (F₁ := KA s₀) (F₂ := KA s₀') fun _ _ h => ⟨keysArgs_wp hp h.1, keysArgs_wp hp' h.2⟩
   have c := (RelCT.callEx (n := "vg_aes_ctr32_keys") keys_correct keys_ct
     (P := fun s₁ s₂ => KA s₀ s₁ ∧ KA s₀' s₂) fun s₁ s₂ h =>
       ⟨_, _, _, _, KA.pre hp hZ h.1, KA.pre hp' hZ' h.2, by

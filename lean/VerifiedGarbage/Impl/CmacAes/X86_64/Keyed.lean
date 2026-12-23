@@ -87,7 +87,7 @@ def ctrK : Ctr32 := { name := "vg_aes_ctr32_keyed", code := ctr32K, scrOff := 51
 /-- The arguments of `keys`: the key schedule and the rounds (ours) and the
 working space 512 bytes into the scratch buffer (`r15`). -/
 def keysArgs : List Instr :=
-  [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .r9 (.reg .r15),
+  [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .r9 (.reg .r15),
    .alu .add .r9 (.imm (BitVec.ofNat 32 512))]
 
 /-- `vg_cmac_aes_update` over the bitsliced AES: the round keys bitsliced

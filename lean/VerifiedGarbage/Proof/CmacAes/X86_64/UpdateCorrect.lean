@@ -905,12 +905,12 @@ theorem saved_bound : ∀ p ∈ saved, 2064 ≤ p.2 ∧ p.2 + 8 ≤ 2112 := by d
 theorem prologue_ok (s : State)
     (hw : ∀ d, 2064 ≤ d → d + 8 ≤ 2112 → InRegions s.wr (s.gpr .r9 + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa (save ++ setup) s = some s' ∧
-      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rsi ∧ s'.gpr .r12 = s.gpr .rdx ∧
+      s'.gpr .rbx = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rbp ∧ s'.gpr .r12 = s.gpr .rdx ∧
       s'.gpr .r13 = s.gpr .rcx ∧ s'.gpr .r14 = s.gpr .r8 ∧ s'.gpr .r15 = s.gpr .r9 ∧
       s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .r8 == 0) ∧
       s'.mem = savedMem s ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
-    simp only [save, setup, saved, List.map, List.cons_append, List.nil_append, runBlock_cons,
+    simp only [save, setup, saved, kept, roundsOff, List.map, List.cons_append, List.nil_append, runBlock_cons,
       runStep_some, runBlock_nil, at_, exec, readSrc, State.store64, State.ea, offset_nat,
       hw 2064 (by decide) (by decide), hw 2072 (by decide) (by decide), hw 2080 (by decide) (by decide),
       hw 2088 (by decide) (by decide), hw 2096 (by decide) (by decide), hw 2104 (by decide) (by decide),
@@ -939,21 +939,22 @@ theorem chainIn_ok (s : State) {C P Q : Addr} (hc : s.gpr .r15 + BitVec.ofNat 64
     (rp : InRegions (s.rd ++ s.wr) P 8) (rp8 : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 8) 8)
     (rq : InRegions (s.rd ++ s.wr) Q 8) (rq8 : InRegions (s.rd ++ s.wr) (Q + BitVec.ofNat 64 8) 8)
     (wc : InRegions s.wr C 8) (wc8 : InRegions s.wr (C + BitVec.ofNat 64 8) 8)
-    (wp : InRegions s.wr P 8) (wp8 : InRegions s.wr (P + BitVec.ofNat 64 8) 8) :
+    (wp : InRegions s.wr P 8) (wp8 : InRegions s.wr (P + BitVec.ofNat 64 8) 8)
+    (rr : InRegions (s.rd ++ s.wr) (s.gpr .r15 + BitVec.ofNat 64 2072) 8) :
     ∃ s', runBlock isa (chainIn ++ updArgs) s = some s' ∧
-      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.gpr .rbp ∧ s'.gpr .rdx = C ∧ s'.gpr .rcx = P ∧
+      s'.gpr .rdi = s.gpr .rbx ∧ s'.gpr .rsi = s.mem.readW (s.gpr .r15 + BitVec.ofNat 64 2072) 64 ∧ s'.gpr .rdx = C ∧ s'.gpr .rcx = P ∧
       s'.gpr .r8 = 1 ∧ s'.gpr .r9 = s.gpr .r15 ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       s'.mem = chainMem s.mem C P Q ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hc' : s.gpr .r15 + BitVec.ofNat 64 2056 = C + BitVec.ofNat 64 8 := by
     rw [← hc, BitVec.add_assoc]; rfl
   refine ⟨_, by
-    simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, Nat.reducePow, BitVec.reduceSignExtend, chainIn, updArgs, ctrArgs, cOff, List.cons_append,
+    simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, Nat.reducePow, BitVec.reduceSignExtend, chainIn, updArgs, ctrArgs, cOff, roundsOff, List.cons_append,
       List.nil_append, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, readSrc32,
       State.load64, State.store64, State.ea, offset_nat, execAlu, execAlu32_xor_self, Option.bind_some, Option.map_some,
       gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
       wr_arithFlags, State.setReg32, hc, hc', hp, hq, BitVec.add_zero,
-      rp, rp8, rq, rq8, wc, wc8, wp, wp8]
+      rp, rp8, rq, rq8, wc, wc8, wp, wp8, rr]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, rfl⟩
   · simp [gpr_setReg]
@@ -1098,7 +1099,7 @@ theorem sub_of_contains {Z : Region} {p : Addr} {n : Nat} (h : Z.Contains p n) :
 buffer the calls of `vg_aes_ctr32` may write. -/
 structure LInv (s₀ : State) (X : Region) (k : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = W s₀
-  rbp : s.gpr .rbp = s₀.gpr .rsi
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = St s₀
   r13 : s.gpr .r13 = Dp s₀ + BitVec.ofNat 64 (16 * k)
   r14 : s.gpr .r14 = BitVec.ofNat 64 (N s₀ - k)
@@ -1215,6 +1216,31 @@ theorem UPre.big_of {X : Region} (hX : Region.Sub X Z) {m : Mem}
 
 end
 
+theorem slots_disj {s₀ : State} {Z X : Region} (hp : UPre s₀ Z)
+    (hX : (⟨S s₀ + BitVec.ofNat 64 2048, 128⟩ : Region).Disjoint X) :
+    ∀ r ∈ [stR s₀, ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩, X, stkR s₀],
+      (⟨S s₀ + BitVec.ofNat 64 2064, 48⟩ : Region).Disjoint r := by
+  have sl : Region.Sub ⟨S s₀ + BitVec.ofNat 64 2064, 48⟩ Z := hp.cSub (by decide) (by decide)
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact hp.st_scr.symm.sub_left sl
+  · exact Offset.disjoint _ (by decide) (by decide) (by decide)
+  · exact hX.sub_left (Offset.sub _ (by decide) (by decide))
+  · exact hp.stk_scr.symm.sub_left sl
+
+theorem slot_read {s₀ : State} {Z X : Region} (hp : UPre s₀ Z)
+    (hX : (⟨S s₀ + BitVec.ofNat 64 2048, 128⟩ : Region).Disjoint X) {m : Mem}
+    (hf : Frame [stR s₀, ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩, X, stkR s₀] (savedMem s₀) m) {d : Nat}
+    (h₁ : 2064 ≤ d) (h₂ : d + 8 ≤ 2112) :
+    m.readW (S s₀ + BitVec.ofNat 64 d) 64 = (savedMem s₀).readW (S s₀ + BitVec.ofNat 64 d) 64 :=
+  hf.readW (r := ⟨S s₀ + BitVec.ofNat 64 2064, 48⟩) (slot_contains _ h₁ h₂) (slots_disj hp hX) (by decide)
+
+/-- The rounds, in `rbp`'s slot. -/
+theorem rounds_saved (s₀ : State) :
+    (savedMem s₀).readW (S s₀ + BitVec.ofNat 64 2072) 64 = s₀.gpr .rsi :=
+  Spill.saveMem_saved _ _ _ saved (by decide) (.rsi, 2072) (by simp [saved, roundsOff])
+
 /-! ## One block -/
 
 /-- What the code before the call leaves. -/
@@ -1225,7 +1251,8 @@ structure BodyA (s₀ : State) (k : Nat) (s s₁ : State) : Prop where
   rd : s₁.rd = s.rd
   wr : s₁.wr = s.wr
 
-theorem bodyA_wp {s₀ : State} {Z X : Region} (hp : UPre s₀ Z) {k : Nat} (hk : k < N s₀) {s : State}
+theorem bodyA_wp {s₀ : State} {Z X : Region} (hp : UPre s₀ Z)
+    (hXd : (⟨S s₀ + BitVec.ofNat 64 2048, 128⟩ : Region).Disjoint X) {k : Nat} (hk : k < N s₀) {s : State}
     (h : LInv s₀ X k s) : WP isa (.block (chainIn ++ updArgs)) s (BodyA s₀ k s) := by
   have hRegs : s.rd ++ s.wr = [schR s₀, dataR s₀, stR s₀, Z] := by rw [h.rd, h.wr, hp.rd, hp.wr]; rfl
   have hW : s.wr = [stR s₀, Z] := by rw [h.wr, hp.wr]
@@ -1248,13 +1275,14 @@ theorem bodyA_wp {s₀ : State} {Z X : Region} (hp : UPre s₀ Z) {k : Nat} (hk 
       (by rw [hRegs]; exact in_rw (by simp) cQ0) (by rw [hRegs]; exact in_rw (by simp) cQ8)
       (by rw [hW]; exact in_rw (by simp) cC0) (by rw [hW]; exact in_rw (by simp) cC8)
       (by rw [hW]; exact in_rw (by simp) cSt0) (by rw [hW]; exact in_rw (by simp) cSt8)
+      (by rw [hRegs, h.r15]; exact in_rw (r := Z) (by simp) (hp.cIn (by decide) (by decide)))
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   have rsp₁ : s₁.gpr .rsp = s₀.gpr .rsp := by rw [cs₁ .rsp (by simp [calleeSaved]), h.rsp]
   have hR : 16 * (R s₀ + 1) ≤ 240 := by rcases hp.rounds with h | h | h <;> omega_using [h]
   have cZ : Region.Sub ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩ Z := hp.cSub (by decide) (by decide)
   have pre : CallPreF s₁ (W s₀) (S s₀ + BitVec.ofNat 64 2048) (St s₀) (S s₀) (R s₀) :=
     { rdi := by rw [rdi₁, h.rbx]
-      rsi := by rw [rsi₁, h.rbp, rsi_ofNat]
+      rsi := by rw [rsi₁, h.r15, slot_read hp hXd h.frame (by decide) (by decide), rounds_saved, rsi_ofNat]
       rdx := rdx₁
       rcx := rcx₁
       r8 := r8₁
@@ -1287,7 +1315,7 @@ theorem body_ok {c : Impl.Aes.X86_64.Ctr32} {Z X : Addr → Region} (T : AesCall
       LInv s₀ (X (S s₀)) (k + 1) s' ∧ s'.zf = some (decide (N s₀ - (k + 1) = 0)) := by
   have h16k : 16 * k + 16 ≤ 16 * N s₀ := by omega_using [hk]
   have hdw := hp.data_wrap
-  refine WP.seq (WP.mono (bodyA_wp hp hk h) fun s₁ ⟨pre, cs₁, mem₁, rd₁, wr₁⟩ => ?_)
+  refine WP.seq (WP.mono (bodyA_wp hp (T.disj _) hk h) fun s₁ ⟨pre, cs₁, mem₁, rd₁, wr₁⟩ => ?_)
   have rsp₁ : s₁.gpr .rsp = s₀.gpr .rsp := by rw [cs₁ .rsp (by simp [calleeSaved]), h.rsp]
   refine WP.seq (WP.mono (T.ok pre (hp.scrPre rsp₁ (by rw [wr₁, h.wr]))) fun s₂ h₂ => ?_)
   obtain ⟨s₃, run₃, r13₃, r14₃, zf₃, keep₃, mem₃, rd₃, wr₃⟩ := advance_ok s₂
@@ -1409,26 +1437,6 @@ theorem readW_writeW_other (m : Mem) (b : Addr) {d e : Nat} (v : BitVec 64) (h :
 theorem r8_ofNat (s₀ : State) : s₀.gpr .r8 = BitVec.ofNat 64 (N s₀) := by
   apply BitVec.eq_of_toNat_eq; simp [N]
 
-theorem slots_disj {s₀ : State} {Z X : Region} (hp : UPre s₀ Z)
-    (hX : (⟨S s₀ + BitVec.ofNat 64 2048, 128⟩ : Region).Disjoint X) :
-    ∀ r ∈ [stR s₀, ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩, X, stkR s₀],
-      (⟨S s₀ + BitVec.ofNat 64 2064, 48⟩ : Region).Disjoint r := by
-  have sl : Region.Sub ⟨S s₀ + BitVec.ofNat 64 2064, 48⟩ Z := hp.cSub (by decide) (by decide)
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  · exact hp.st_scr.symm.sub_left sl
-  · exact Offset.disjoint _ (by decide) (by decide) (by decide)
-  · exact hX.sub_left (Offset.sub _ (by decide) (by decide))
-  · exact hp.stk_scr.symm.sub_left sl
-
-theorem slot_read {s₀ : State} {Z X : Region} (hp : UPre s₀ Z)
-    (hX : (⟨S s₀ + BitVec.ofNat 64 2048, 128⟩ : Region).Disjoint X) {m : Mem}
-    (hf : Frame [stR s₀, ⟨S s₀ + BitVec.ofNat 64 2048, 16⟩, X, stkR s₀] (savedMem s₀) m) {d : Nat}
-    (h₁ : 2064 ≤ d) (h₂ : d + 8 ≤ 2112) :
-    m.readW (S s₀ + BitVec.ofNat 64 d) 64 = (savedMem s₀).readW (S s₀ + BitVec.ofNat 64 d) 64 :=
-  hf.readW (r := ⟨S s₀ + BitVec.ofNat 64 2064, 48⟩) (slot_contains _ h₁ h₂) (slots_disj hp hX) (by decide)
-
 theorem prologue_wp {s₀ : State} {Z X : Region} (hp : UPre s₀ Z) :
     WP isa (.block (save ++ setup)) s₀ fun s₁ => LInv s₀ X 0 s₁ ∧ s₁.zf = some (decide (N s₀ = 0)) := by
   have hN := (s₀.gpr .r8).isLt
@@ -1464,15 +1472,21 @@ theorem epilogue_wp {s₀ : State} {Z X : Region} (hp : UPre s₀ Z) (hX : Regio
     (h₂ : LInv s₀ X (N s₀) s₂) :
     WP isa (.block restore) s₂ fun s' => gprPreserved s₀ s' ∧ updateX86_64.post s₀ s' := by
   have rdwr : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [h₂.rd, h₂.wr]
-  have hsv : Spill.Saved s₂.mem (s₂.gpr .r15) s₀.gpr saved := fun p hp' => by
-    have := saved_bound p hp'
+  have hsv : Spill.Saved s₂.mem (s₂.gpr .r15) s₀.gpr kept := fun p hp' => by
+    have := saved_bound p (List.mem_cons_of_mem _ hp')
     rw [h₂.r15, slot_read hp hXd h₂.frame this.1 this.2]
-    exact Spill.saveMem_saved _ _ _ _ (by decide) p hp'
-  refine WP.mono (Spill.restore_ok .r15 saved s₀.gpr s₂ (by decide) (fun p hp' => ?_) hsv)
-    fun s₃ ⟨g₁, g₂, mem₃, _⟩ => ⟨⟨Spill.calleeSaved_ok g₁ g₂ (by decide) h₂.rsp, ?_⟩, ?_⟩
-  · have := saved_bound p hp'
+    exact Spill.saveMem_saved _ _ _ _ (by decide) p (List.mem_cons_of_mem _ hp')
+  refine WP.mono (Spill.restore_ok .r15 kept s₀.gpr s₂ (by decide) (fun p hp' => ?_) hsv)
+    fun s₃ ⟨g₁, g₂, mem₃, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
+  · have := saved_bound p (List.mem_cons_of_mem _ hp')
     rw [rdwr, hp.rd, hp.wr, h₂.r15]
     exact in_rw (r := Z) (by simp) (hp.cIn (by omega_using [this]) this.2)
+  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact g₁ _ (by decide)
+    · rw [g₂ _ (by decide), h₂.rbp]
+    · rw [g₂ _ (by decide), h₂.rsp]
+    all_goals exact g₁ _ (by decide)
   · rw [mem₃]
     refine (hp.big_of hX h₂.frame).readW (r := ⟨s₀.gpr .rsp, 8⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)
