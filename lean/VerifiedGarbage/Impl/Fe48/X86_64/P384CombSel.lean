@@ -126,16 +126,38 @@ def column (l : Nat) : List Instr :=
 def colHalf (h l : Nat) : List Instr :=
   colBody l ++ [if h = 0 then .evStore (at_ .rcx (32 * (l % 8))) (vreg 0) else .e5ExtractStore (at_ .rcx (32 * (l % 8))) (vreg 0) 1]
 
-/-- Input `v` of the comb step (leaf `i = v / 2`'s `x`, or its `y` for odd `v`: table `i % 8`, leaf half `i / 8`)
-selected into slot `s` (place `pS + 8 s`), with the tables at `r9` and the scalar's buffer at `r11`. -/
-def selItem (al pS v s : Nat) : List Instr :=
-  let i := v / 2; let c := i % 8
+/-- The pointers of input `v` of the comb step (leaf `i = v / 2`, table `c = i % 8`) selected into slot `s` (place
+`pS + 8 s`): the constants (`r8`) after the tables at `r9`, table `c` (`rdx`), its six bytes of the scalar's buffer at
+`r11` (`rbx`), and the slot (`rcx`). -/
+def selPtrs (al pS v s : Nat) : List Instr :=
+  let c := v / 2 % 8
   [.mov .r8 (.reg .r9), .alu .add .r8 (.imm (BitVec.ofNat 32 tablesSize)),
     .mov .rdx (.reg .r9), .alu .add .rdx (.imm (BitVec.ofNat 32 (4096 * c))),
     .mov .rbx (.reg .r11), .alu .add .rbx (.imm (BitVec.ofNat 32 (6 * c))),
-    .mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 (poff al (pS + 8 * s))))] ++ digits ++
-  (if v % 2 = 0 then [] else (List.range 8).map (fun j => .e5Load (vreg (18 + j)) (at_ .r8 (TWOP j)))) ++
-  (List.range 8).flatMap (fun j => colHalf (i / 8) (8 * (v % 2) + j))
+    .mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 (poff al (pS + 8 * s))))]
+
+/-- The selection of coordinate `a` (`x`, or `y` for `a = 1`) of a leaf in half `h` of the quadwords, from the
+pointers `selPtrs` sets. -/
+def selBody (a h : Nat) : List Instr :=
+  digits ++ (if a = 0 then [] else (List.range 8).map (fun j => .e5Load (vreg (18 + j)) (at_ .r8 (TWOP j)))) ++
+    (List.range 8).flatMap (fun j => colHalf h (8 * a + j))
+
+/-- Input `v` of the comb step (leaf `i = v / 2`'s `x`, or its `y` for odd `v`: table `i % 8`, leaf half `i / 8`)
+selected into slot `s` (place `pS + 8 s`), with the tables at `r9` and the scalar's buffer at `r11`. -/
+def selItem (al pS v s : Nat) : List Instr :=
+  selPtrs al pS v s ++ selBody (v % 2) (v / 2 / 8)
+
+/-- The name of the function of `selBody a h`. -/
+def selName : Nat → Nat → String
+  | 0, 0 => "vg_p384_sel_x0_ifma"
+  | 0, _ => "vg_p384_sel_x1_ifma"
+  | _, 0 => "vg_p384_sel_y0_ifma"
+  | _, _ => "vg_p384_sel_y1_ifma"
+
+/-- Input `v`'s selection as a program: its pointers, then `body` of its coordinate and half (`selBody`'s code, or a
+call of its function). -/
+def selProg (body : Nat → Nat → Prog isa) (al pS v s : Nat) : Prog isa :=
+  .seq (.block (selPtrs al pS v s)) (body (v % 2) (v / 2 / 8))
 
 /-- One pass: a table's digits, its 16 columns, and the pointers advanced. -/
 def pass : List Instr :=

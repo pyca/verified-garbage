@@ -72,11 +72,15 @@ def toR (M : Mod) : Prog isa :=
 a function of its own. -/
 def pair8 : Prog isa := .call "vg_p384_pair8_ifma" (.block (SlotProg.pairBody (car2Z ++ mulZ)))
 
+/-- The selection of coordinate `a` of a leaf in half `h` of the quadwords (`CombSel.selBody`), as a function of its
+own. -/
+def sel8 (a h : Nat) : Prog isa := .call (CombSel.selName a h) (.block (CombSel.selBody a h))
+
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. Nothing
 before `toR` writes `rsi`, where the caller keeps `out` (`Fe48.X86_64.vzOut`). -/
 def comb (M : Mod) : Prog isa :=
   .seq (.block init) <|
-  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 pair8 P384Tree.slotItems.1) <|
+  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 pair8 sel8 P384Tree.slotItems.1) <|
   .seq (.block fin) (toR M)
 
 end VG.Impl.Fe48.X86_64.P384.Comb8

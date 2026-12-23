@@ -205,6 +205,22 @@ pub(crate) mod vg_p384_mul_tiles_avx2;
 pub(crate) mod vg_p384_pair8_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_sel_x0_ifma.rs"]
+pub(crate) mod vg_p384_sel_x0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sel_x1_ifma.rs"]
+pub(crate) mod vg_p384_sel_x1_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sel_y0_ifma.rs"]
+pub(crate) mod vg_p384_sel_y0_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sel_y1_ifma.rs"]
+pub(crate) mod vg_p384_sel_y1_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
 pub(crate) mod vg_p384_setup;
 

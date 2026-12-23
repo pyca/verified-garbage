@@ -1234,7 +1234,7 @@ theorem item_ok {s : State} {al pS p v sl c h a : Nat} {D S0 T K B : Addr} {o : 
   have hc8 : c < 8 := by omega
   have hh2 : h < 2 := by omega
   have ha2 : a < 2 := by omega
-  unfold selItem
+  unfold selItem selPtrs selBody
   simp only [hc, hh, ha]
   simp only [List.cons_append, List.append_assoc]
   refine mov_ok hE fun t1 g1 m1 rd1 wr1 r1 => ?_

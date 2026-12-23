@@ -379,7 +379,7 @@ theorem fin8_ok {u : State} {X : Nat → Nat → Fin p} {US : List (Option (List
 /-! ## The items as the comb calls them -/
 
 theorem item_inline (c : P384Tree.Item) :
-    (c.codeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb8.pair8).inline = c.code 0 32 (carI ++ sqrI) (car2I ++ mulI)
+    (c.codeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb8.pair8 P384.Comb8.sel8).inline = c.code 0 32 (carI ++ sqrI) (car2I ++ mulI)
       (car2Z ++ mulZ) := by
   cases c with
   | sel => rfl
@@ -387,7 +387,7 @@ theorem item_inline (c : P384Tree.Item) :
   | two => rfl
 
 theorem itemsP_inline : ∀ l : List P384Tree.Item,
-    (P384Tree.itemsCodeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb8.pair8 l).inline =
+    (P384Tree.itemsCodeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb8.pair8 P384.Comb8.sel8 l).inline =
       P384Tree.itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) l
   | [] => rfl
   | [c] => item_inline c
@@ -510,7 +510,7 @@ theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
   have e0 : (comb M).inline = Code.seq (.block init)
       (Code.seq (P384Tree.itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) P384Tree.slotItems.1)
       (Code.seq (.block fin) (VG.Impl.Fe48.X86_64.P384.Comb8.toR M).inline)) := by
-    show Code.seq _ (Code.seq (P384Tree.itemsCodeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb8.pair8
+    show Code.seq _ (Code.seq (P384Tree.itemsCodeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb8.pair8 P384.Comb8.sel8
       P384Tree.slotItems.1).inline _) = _
     rw [itemsP_inline]; rfl
   rw [e0]
