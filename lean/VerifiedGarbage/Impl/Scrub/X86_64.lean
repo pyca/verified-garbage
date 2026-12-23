@@ -250,7 +250,7 @@ def writesVec : Instr → Bool
   | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst .. | .vpbroadcastdZ .. | .vmovshdupLoad .. | .zbcstd .. | .vpmadd52Load ..
   | .eop _ | .evLoad .. | .evMadd52Load .. | .kLoad .. | .kLoad8 ..
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. | .vpcompressw ..
-  | .vpblendmq .. | .kBroadcastLoad .. => true
+  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. => true
   | _ => false
 
 /-- `r11`, if the wipe stores it. -/

@@ -95,9 +95,12 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
       exact ⟨rfl, rfl, rfl, rfl⟩
-  | kBroadcastLoad d k _ =>
+  | kBroadcastLoad d k _ | kAddSubBcst _ d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
       obtain ⟨_, _, rfl⟩ := h <;> cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | kAddSub _ d k _ _ =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
+      exact ⟨rfl, rfl, rfl, rfl⟩
   | mulx hi lo src =>
     simp only [reduceExec, execMulx] at h; split at h
     · cases h

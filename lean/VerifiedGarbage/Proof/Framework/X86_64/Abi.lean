@@ -79,6 +79,11 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | kBroadcastLoad d k =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
       obtain ⟨_, _, rfl⟩ := h <;> cases d <;> rfl
+  | kAddSub _ d k =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;> rfl
+  | kAddSubBcst _ d k =>
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
+      obtain ⟨_, _, rfl⟩ := h <;> cases d <;> rfl
   | zop op => simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.ZOp.exec_eq op s]
   | eop op => simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.EOp.exec_eq op s]
   | e5op op => simp only [reduceExec, Option.some.injEq] at h; subst h; rw [Taint.E5Op.exec_eq op s]
