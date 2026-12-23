@@ -314,7 +314,7 @@ structure Base (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (s : State) 
   rsp : s.gpr .rsp = σ.gpr .rsp
   rbx : s.gpr .rbx = S
   r12 : s.gpr .r12 = BitVec.ofNat 64 kp
-  r14 : s.gpr .r14 = BitVec.ofNat 64 idx
+  idx : s.mem.readW (at' S (Layout.oVar 0 0)) 64 = BitVec.ofNat 64 idx
   r15 : s.gpr .r15 = sig
   saved : ∀ i < 6, s.mem.readW (at' S (Layout.oSave 0 i)) 64 = σ.gpr (savedRegs.getD i .rbx)
   frame : Frame (wch p S sig kp (σ.gpr .rsp) stk) σ.mem s.mem
@@ -455,18 +455,21 @@ theorem Sz.n16 (h : Sz p) : 16 ≤ p.n := by rcases h.nv with e | e | e <;> rw [
 theorem Sz.n32 (h : Sz p) : p.n ≤ 32 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
 theorem Sz.n8 (h : Sz p) : p.n % 8 = 0 := by rcases h.nv with e | e | e <;> rw [e] <;> decide
 
+/-- `idx`'s slot, the seventh word of frame 0. -/
+theorem oVar00 : Layout.oVar 0 0 = Layout.oSave 0 6 := rfl
+
 theorem Base.step {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' : State} (hb : Base hE t)
-    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r14, .r15] → t'.gpr r = t.gpr r)
+    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r)
     {R : Region} (hR : R ∈ wch p S sig kp (σ.gpr .rsp) stk) {r : Region} (hr : Region.Sub r R)
-    (hf : Frame [r] t.mem t'.mem) (hsv : ∀ i < 6, t'.mem.readW (at' S (Layout.oSave 0 i)) 64 =
+    (hf : Frame [r] t.mem t'.mem) (hsv : ∀ i < 7, t'.mem.readW (at' S (Layout.oSave 0 i)) 64 =
       t.mem.readW (at' S (Layout.oSave 0 i)) 64) : Base hE t' :=
   ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbx],
-    by rw [hg _ (by simp), hb.r12], by rw [hg _ (by simp), hb.r14], by rw [hg _ (by simp), hb.r15],
-    fun i hi => by rw [hsv i hi, hb.saved i hi], frame_ext hb.frame hR hr hf⟩
+    by rw [hg _ (by simp), hb.r12], by rw [oVar00, hsv 6 (by decide), ← oVar00, hb.idx], by rw [hg _ (by simp), hb.r15],
+    fun i hi => by rw [hsv i (by omega_using [hi]), hb.saved i hi], frame_ext hb.frame hR hr hf⟩
 
-/-- A write of 4 bytes in a lane tail keeps the saved registers. -/
+/-- A write of 4 bytes in a lane tail keeps the saved registers and `idx`. -/
 theorem saved_keep {m m' : Mem} {S : Addr} {a : Nat} (hf : Frame [⟨at' S a, 4⟩] m m') (ha : 3296 ≤ a) (ha' : a + 4 ≤ 65536)
-    (i : Nat) (hi : i < 6) : m'.readW (at' S (Layout.oSave 0 i)) 64 = m.readW (at' S (Layout.oSave 0 i)) 64 :=
+    (i : Nat) (hi : i < 7) : m'.readW (at' S (Layout.oSave 0 i)) 64 = m.readW (at' S (Layout.oSave 0 i)) 64 :=
   hf.readW (r := ⟨at' S (Layout.oSave 0 i), 8⟩) (by simp [Region.Contains])
     (by intro r hr; simp only [List.mem_singleton] at hr; subst hr
         exact Entry.dscr (Or.inl (by rw [oSave_eq]; omega_using [hi, ha])) (by rw [oSave_eq]; omega_using [hi]) ha')
@@ -479,14 +482,14 @@ theorem frame_cat {rs rs' : List Region} {m₁ m₂ m₃ : Mem} (h₁ : Frame rs
 /-- `Base` through a change of registers only. -/
 theorem Base.regs {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' : State} (hb : Base hE t)
     (hm : t'.mem = t.mem) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
-    (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r14, .r15] → t'.gpr r = t.gpr r) : Base hE t' :=
+    (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r) : Base hE t' :=
   ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbx],
-    by rw [hg _ (by simp), hb.r12], by rw [hg _ (by simp), hb.r14], by rw [hg _ (by simp), hb.r15],
+    by rw [hg _ (by simp), hb.r12], by rw [hm]; exact hb.idx, by rw [hg _ (by simp), hb.r15],
     fun i hi => by rw [hm, hb.saved i hi], by rw [hm]; exact hb.frame⟩
 
-theorem base_regs_ne {r : Reg} (h : r ∈ [Reg.rsp, .rbx, .r12, .r14, .r15]) : r ≠ .rax := by
+theorem base_regs_ne {r : Reg} (h : r ∈ [Reg.rsp, .rbx, .r12, .r15]) : r ≠ .rax := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl | rfl <;> decide
 
 /-- A 4-byte range of a lane tail of `A` or `B` is in `wch`. -/
 def InTail (p : Params) (a : Nat) : Prop :=
@@ -675,18 +678,30 @@ theorem setup_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   rw [Wots.pro, List.append_assoc]
   refine WP.block_append (WP.mono (saves_ok hE) fun t ht => ?_)
   simp only [List.cons_append, List.nil_append]
-  refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => ?_
+  refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => ?_
+  have hbx₃ : t₃.gpr .rbx = S := by
+    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, ht.gpr, hE.rdi]
+  refine wp_store (a := at' S (Layout.oVar 0 0)) (by rw [Wots.idxOp, ea_at, hbx₃])
+    (hE.inScr (by rw [u₃.wr, u₂.wr, u₁.wr, ht.wr]) (by decide)) fun t₄ u₄ => ?_
+  have hm₄ : t₄.mem = t.mem.writeW (at' S (Layout.oVar 0 0)) (σ.gpr .rdx) := by
+    rw [u₄.mem, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr, u₃.mem, u₂.mem, u₁.mem]
+  have f₄ : Frame [⟨at' S Layout.oVars, 128⟩] σ.mem t₄.mem := by
+    rw [hm₄]
+    refine ht.frame.writeW (List.mem_singleton_self _) _ ?_
+    show (⟨S + BitVec.ofNat 64 2400, 128⟩ : Region).Contains (S + BitVec.ofNat 64 (2400 + 48)) 8
+    rw [← ofNat_add']
+    exact Offset.contains_base _ (by decide) (by decide)
   have hb : Base hE t₄ := by
     refine ⟨by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd, ht.rd], by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, ht.wr],
-      by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr],
-      by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, ht.gpr, hE.rdi],
-      by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), ht.gpr, hE.rsi],
-      by rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr, hE.rdx],
-      by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr, hE.rcx],
-      fun i hi => by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem, ht.saved i hi], ?_⟩
-    rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-    exact ht.frame.mono fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact oVars_mem S sig kp _ stk
+      by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr],
+      by rw [u₄.gpr, hbx₃],
+      by rw [u₄.gpr, u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), ht.gpr, hE.rsi],
+      by rw [hm₄, Mem.readW_writeW_self64, hE.rdx],
+      by rw [u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ht.gpr, hE.rcx],
+      fun i hi => ?_, f₄.mono fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact oVars_mem S sig kp _ stk⟩
+    rw [hm₄, Mem.readW_writeW_sep (Offset.sep S (by rw [oSave_eq, show Layout.oVar 0 0 = 2448 from rfl]; omega_using [hi])
+        (by rw [oSave_eq]; omega_using [hi]) (by decide)) (by decide), ht.saved i hi]
   rw [Wots.setup]
   have hn := hz.n32
   have hsub : ∀ {a l : Nat}, a + l ≤ Layout.oSigTmp → Region.Sub ⟨at' S a, l⟩ ⟨S, Layout.oSigTmp⟩ :=
@@ -694,8 +709,7 @@ theorem setup_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   refine WP.block_append (WP.mono (wp_range_flatMap 4 (P := fun j t => (Base hE t ∧ ∀ k' < j, LaneSet p t.mem S kp k') ∧
       Frame [⟨S, Layout.oSigTmp⟩] σ.mem t.mem)
     ⟨⟨hb, fun _ h => absurd h (by omega_using [])⟩, by
-      rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-      exact ht.frame.sub fun r hr => by
+      exact f₄.sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, List.mem_singleton_self _, hsub (by rw [oVars_eq, oSigTmp_eq]; decide)⟩⟩
     fun j hj t ht => WP.mono (setupLane_ok hE hz hj ht.1.1 ht.1.2) fun t' h => ⟨h.1, ht.2.trans (h.2.sub fun r hr => by
@@ -705,7 +719,7 @@ theorem setup_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
       rcases ha with rfl | rfl | rfl | rfl | rfl <;> simp only [laneA_eq, laneB_eq, oSigTmp_eq] <;>
         omega_using [hj, hn])⟩) fun t ht => ?_)
   refine wp_mov32i fun t' u => WP.block_nil ⟨ht.1.1.regs u.mem u.rd u.wr (fun g hg => u.other g (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hg; rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide)),
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hg; rcases hg with rfl | rfl | rfl | rfl <;> decide)),
     by rw [u.gpr]; rfl, by rw [u.mem]; exact ht.1.2, by rw [u.mem]; exact ht.2⟩
 
 /-! ## What `wotsLeaves4` never changes -/
@@ -773,18 +787,18 @@ theorem Base.digit {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} (hz : Sz
 
 /-- `Base` through a change of memory in ranges of `wch` away from frame 0. -/
 theorem Base.ofFrame {hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed} {t t' : State} (hb : Base hE t)
-    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r14, .r15] → t'.gpr r = t.gpr r)
+    (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hg : ∀ r, r ∈ [Reg.rsp, .rbx, .r12, .r15] → t'.gpr r = t.gpr r)
     {rs : List Region} (hf : Frame rs t.mem t'.mem) (hs : ∀ r ∈ rs, ∃ R ∈ wch p S sig kp (σ.gpr .rsp) stk, Region.Sub r R)
-    (hsv : ∀ r ∈ rs, Region.Disjoint ⟨at' S 2400, 48⟩ r) : Base hE t' :=
+    (hsv : ∀ r ∈ rs, Region.Disjoint ⟨at' S 2400, 56⟩ r) : Base hE t' :=
+  have hk : ∀ i < 7, t'.mem.readW (at' S (Layout.oSave 0 i)) 64 = t.mem.readW (at' S (Layout.oSave 0 i)) 64 :=
+    fun i hi => hf.readW (r := ⟨at' S (Layout.oSave 0 i), 8⟩) (by simp [Region.Contains])
+      (fun r hr => (hsv r hr).sub_left (by
+        rw [oSave_eq]
+        show Region.Sub ⟨S + BitVec.ofNat 64 (2400 + 8 * i), 8⟩ ⟨S + BitVec.ofNat 64 2400, 56⟩
+        rw [← ofNat_add']; exact Offset.sub_base _ (by omega_using [hi]))) (by decide)
   ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hg _ (by simp), hb.rsp], by rw [hg _ (by simp), hb.rbx],
-    by rw [hg _ (by simp), hb.r12], by rw [hg _ (by simp), hb.r14], by rw [hg _ (by simp), hb.r15],
-    fun i hi => by
-      rw [hf.readW (r := ⟨at' S (Layout.oSave 0 i), 8⟩) (by simp [Region.Contains])
-        (fun r hr => (hsv r hr).sub_left (by
-          rw [oSave_eq]
-          show Region.Sub ⟨S + BitVec.ofNat 64 (2400 + 8 * i), 8⟩ ⟨S + BitVec.ofNat 64 2400, 48⟩
-          rw [← ofNat_add']; exact Offset.sub_base _ (by omega_using [hi]))) (by decide), hb.saved i hi],
-    hb.frame.trans (hf.sub hs)⟩
+    by rw [hg _ (by simp), hb.r12], by rw [oVar00, hk 6 (by decide), ← oVar00, hb.idx], by rw [hg _ (by simp), hb.r15],
+    fun i hi => by rw [hk i (by omega_using [hi]), hb.saved i hi], hb.frame.trans (hf.sub hs)⟩
 
 /-- The lanes of `A` or of `B`. -/
 def Lanes (o st : Nat) : Prop := (o = 3296 ∧ st = 128) ∨ (o = 3808 ∧ st = 2208)
@@ -806,7 +820,7 @@ theorem Lanes.out_sub {o st : Nat} (h : Lanes o st) (hz : Sz p) {j : Nat} (hj : 
 theorem t4Changes_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {o st stk' : Nat}
     (hl : Lanes o st) (hs : stk = 8 + stk') :
     ∀ r ∈ wotsT4Changes p.n S o st (σ.gpr .rsp) stk', (∃ R ∈ wch p S sig kp (σ.gpr .rsp) stk, Region.Sub r R) ∧
-      Region.Disjoint ⟨at' S 2400, 48⟩ r := by
+      Region.Disjoint ⟨at' S 2400, 56⟩ r := by
   have hn := hz.n32
   intro r hr
   simp only [wotsT4Changes, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -816,7 +830,7 @@ theorem t4Changes_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : 
   · exact ⟨⟨_, by simp [wch], fun _ h => h⟩, Offset.disjoint_base S (by decide) (by decide)⟩
   · exact ⟨⟨_, by simp [wch], fun _ h => h⟩, Entry.dscr (by decide) (by decide) (by decide)⟩
   · subst hs
-    exact ⟨⟨below (σ.gpr .rsp) (8 + stk'), by simp [wch], fun _ h => h⟩, (hE.dstk (a := 2400) (m := 48) (by decide)).symm⟩
+    exact ⟨⟨below (σ.gpr .rsp) (8 + stk'), by simp [wch], fun _ h => h⟩, (hE.dstk (a := 2400) (m := 56) (by decide)).symm⟩
 
 theorem zext_ofNat {x : Nat} (hx : x < 2 ^ 32) : (BitVec.ofNat 32 x).setWidth 64 = BitVec.ofNat 64 x := by
   apply BitVec.eq_of_toNat_eq
@@ -827,10 +841,10 @@ theorem wp_mx {is : List Instr} (h : is.all (fun i => !loadsMxcsr i) = true) {s 
     (hw : WP isa (.block is) s fun t => t.mxcsr = s.mxcsr → Q t) : WP isa (.block is) s Q :=
   WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using h) hw fun _ h₁ h₂ => h₁ h₂
 
-theorem regs8 {g : Reg} (h : g ∈ [Reg.rsp, .rbx, .r12, .r14, .r15]) :
+theorem regs8 {g : Reg} (h : g ∈ [Reg.rsp, .rbx, .r12, .r15]) :
     g ≠ .rdi ∧ g ≠ .rsi ∧ g ≠ .rdx ∧ g ≠ .rcx ∧ g ≠ .r8 := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl | rfl <;> decide
 
 /-- What the arguments of a call of `thash4` on the lanes at `o` leave, from `t`. -/
 structure ArgsPost (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (t u : State) (o st len : Nat) : Prop where
@@ -1000,7 +1014,7 @@ theorem la_sub {S : Addr} {k o l : Nat} (h₁ : 16 ≤ o) (h₂ : o + l ≤ p.n 
     rw [ofNat_add', show Layout.laneA k + p.n + 16 + (o - 16) = Layout.laneA k + p.n + o by omega_using [h₁]]
   rw [e]; exact Offset.sub_base _ (by omega_using [h₁, h₂])
 
-theorem laneR_save (hz : Sz p) {k : Nat} (hk : k < 4) (S : Addr) : Region.Disjoint ⟨at' S 2400, 48⟩ (laneR p S k) := by
+theorem laneR_save (hz : Sz p) {k : Nat} (hk : k < 4) (S : Addr) : Region.Disjoint ⟨at' S 2400, 56⟩ (laneR p S k) := by
   have hn := hz.n32
   exact Entry.dscr (Or.inl (by rw [laneA_eq]; omega_using [])) (by decide) (by rw [laneA_eq]; omega_using [hk, hn])
 
@@ -1134,6 +1148,15 @@ theorem ofNat_eq_iff {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : BitVec.of
 theorem toNat_lt_of {a : Nat} (h : a < 2 ^ 32) : (BitVec.ofNat 64 a).toNat < 2 ^ 32 := by
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h])]; exact h
 
+/-- `xor d, [m]`, a load of eight bytes the regions allow. -/
+theorem wp_xorm {s : State} {is : List Instr} {Q : State → Prop} {d : Reg} {m : MemOp} {a : Addr}
+    (ha : s.ea m = a) (hin : InRegions (s.rd ++ s.wr) a 8)
+    (k : ∀ s', Upd s s' d (s.gpr d ^^^ s.mem.readW a 64) → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .xor d (.mem m) :: is)) s Q := by
+  refine WP.cons (s' := (arithFlags s (s.gpr d ^^^ s.mem.readW a 64) false false).setReg d
+    (s.gpr d ^^^ s.mem.readW a 64)) ?_ (k _ (Upd.flags _ _ _ _ _ _))
+  simp [exec, execAlu, readSrc, State.load64, ha, hin]
+
 /-- The masked copy of lane `k`'s value into chain `i` of the signature (at `rsi`). -/
 theorem capLane_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {k i j : Nat} {D : BitVec 64}
     (hk : k < 4) (hi : i < p.len) (hj : j < 2 ^ 32) (hD : D.toNat < 2 ^ 32) {t : State} (hb : Base hE t)
@@ -1148,7 +1171,10 @@ theorem capLane_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
   have hlen : i * p.n + p.n ≤ p.len * p.n := by
     have := Nat.mul_le_mul_right p.n (show i + 1 ≤ p.len by omega_using [hi]); rwa [Nat.add_mul, Nat.one_mul] at this
   simp only [Wots.captureLane, List.cons_append, List.nil_append]
-  refine wp_mov fun t₁ u₁ => wp_addi fun t₂ u₂ => wp_xor fun t₃ u₃ => wp_or fun t₄ u₄ => wp_subi fun t₅ u₅ =>
+  refine wp_mov fun t₁ u₁ => wp_addi fun t₂ u₂ => wp_xorm (a := at' S (Layout.oVar 0 0))
+    (by rw [Wots.idxOp, ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hb.rbx])
+    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact hE.inScr' hb.rd hb.wr (by decide)) fun t₃ u₃ =>
+    wp_or fun t₄ u₄ => wp_subi fun t₅ u₅ =>
     wp_shr (by decide) (by decide) fun t₆ u₆ => wp_mov32i fun t₇ u₇ => wp_sub fun t₈ u₈ => ?_
   have hg : ∀ g, g ≠ .rax → g ≠ .rdi → t₈.gpr g = t.gpr g := fun g h₁ h₂ => by
     rw [u₈.other _ h₂, u₇.other _ h₂, u₆.other _ h₁, u₅.other _ h₁, u₄.other _ h₁, u₃.other _ h₁, u₂.other _ h₁,
@@ -1164,7 +1190,7 @@ theorem capLane_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
     have a2 : t₂.gpr .rax = BitVec.ofNat 64 (kp + k) := by
       rw [u₂.gpr, u₁.gpr, hb.r12, sext_ofNat (by omega_using [hk]), ← BitVec.ofNat_add]
     have a3 : t₃.gpr .rax = BitVec.ofNat 64 (kp + k) ^^^ BitVec.ofNat 64 idx := by
-      rw [u₃.gpr, a2, u₂.other _ (by decide), u₁.other _ (by decide), hb.r14]
+      rw [u₃.gpr, a2, u₂.mem, u₁.mem, hb.idx]
     have a4 : t₄.gpr .rax = (BitVec.ofNat 64 (kp + k) ^^^ BitVec.ofNat 64 idx) ||| (BitVec.ofNat 64 j ^^^ D) := by
       rw [u₄.gpr, a3, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hdx]
     have a6 : t₆.gpr .rax = ((((BitVec.ofNat 64 (kp + k) ^^^ BitVec.ofNat 64 idx) |||
@@ -1209,7 +1235,7 @@ theorem capLane_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
         rcases hg' with rfl | rfl | rfl | rfl | rfl <;> decide)])
       c.frame hsub (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact (hE.dsig (o := i * p.n) (l := p.n) (a := 2400) (m := 48) (by omega_using [hlen])
+        exact (hE.dsig (o := i * p.n) (l := p.n) (a := 2400) (m := 56) (by omega_using [hlen])
           (by rw [oSigTmp_eq]; decide)).symm),
     fun g h₁ h₂ h₃ => by rw [c.gpr g h₁ h₂, hg g h₁ h₃], ?_, by rw [← hm₈]; exact c.frame⟩
   have hsrc : at' S (Layout.laneA k + p.n + 32) = S + BitVec.ofNat 64 (Layout.laneA k + (L p).msgOff) := by
@@ -1236,7 +1262,7 @@ theorem ea_digit (s : State) {i : Nat} (hb : s.gpr .rbx = S) (hi : s.gpr .r13 = 
 lane `k`'s value if `kp + k = idx` and `j` is digit `i`. -/
 theorem capture_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {i j : Nat} (hi : i < p.len)
     (hj : j < 16) {t : State} (hb : Base hE t) (hr13 : t.gpr .r13 = BitVec.ofNat 64 i)
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 j) (hl : ∀ k < 4, la p t.mem S k 32 p.n = cv p skSeed pkSeed a16 kp k i j) :
+    (hbp : t.gpr .r14 = BitVec.ofNat 64 j) (hl : ∀ k < 4, la p t.mem S k 32 p.n = cv p skSeed pkSeed a16 kp k i j) :
     WP isa (.block (Wots.capture (L p))) t (fun t' => Base hE t' ∧
       (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → t'.gpr g = t.gpr g) ∧
       sigC p t'.mem sig i = (if InR kp idx ∧ j = digitAt σ.mem S i then
@@ -1520,7 +1546,7 @@ structure StepInv (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (m₀ : M
   base : Base hE t
   mx : t.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10
   r13 : t.gpr .r13 = BitVec.ofNat 64 i
-  rbp : t.gpr .rbp = BitVec.ofNat 64 j
+  rj : t.gpr .r14 = BitVec.ofNat 64 j
   lanes : ∀ k < 4, ∃ h, LaneA p t.mem S k WOTS_HASH (kp + k) i h (cv p skSeed pkSeed a16 kp k i j)
   fr : Frame (AZ p S sig (σ.gpr .rsp) stk i) m₀ t.mem
   sigc : sigC p t.mem sig i = if InR kp idx ∧ digitAt σ.mem S i < j then
@@ -1664,7 +1690,7 @@ theorem stepPre_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
     simp only [Wots.capture, Wots.hashAdrs, List.all_append, nm_mulN, nm_flatMap 4 (nm_captureLane _),
       nm_flatMap 4 fun k => nm_setFieldR _ _ _]
     rfl) ?_
-  refine WP.block_append (WP.mono (capture_ok hE hz hi (by omega_using [hj]) h.base h.r13 h.rbp fun k hk => by
+  refine WP.block_append (WP.mono (capture_ok hE hz hi (by omega_using [hj]) h.base h.r13 h.rj fun k hk => by
       obtain ⟨_, l⟩ := h.lanes k hk; exact l.msg) fun t₁ ⟨hb₁, hg₁, hs₁, hf₁⟩ => ?_)
   have hl₁ : ∀ k < 4, ∃ h', LaneA p t₁.mem S k WOTS_HASH (kp + k) i h' (cv p skSeed pkSeed a16 kp k i j) := by
     intro k hk
@@ -1679,9 +1705,9 @@ theorem stepPre_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
     exact ⟨h', by rw [e 16 4 (by decide) (by omega_using [hn])]; exact l.f16,
       by rw [e 20 4 (by decide) (by omega_using [hn])]; exact l.f20, by rw [e 24 4 (by decide) (by omega_using [hn])]; exact l.f24,
       by rw [e 28 4 (by decide) (by omega_using [hn])]; exact l.f28, by rw [e 32 p.n (by decide) (by omega_using [])]; exact l.msg⟩
-  have hbp₁ : t₁.gpr .rbp = BitVec.ofNat 64 j := by rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rbp]
-  have hj32 : (t₁.gpr .rbp).toNat < 2 ^ 32 := by rw [hbp₁]; exact toNat_lt_of (by omega_using [hj])
-  have hjv : (t₁.gpr .rbp).toNat = j := by rw [hbp₁, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj])]
+  have hbp₁ : t₁.gpr .r14 = BitVec.ofNat 64 j := by rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rj]
+  have hj32 : (t₁.gpr .r14).toNat < 2 ^ 32 := by rw [hbp₁]; exact toNat_lt_of (by omega_using [hj])
+  have hjv : (t₁.gpr .r14).toNat = j := by rw [hbp₁, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj])]
   simp only [Wots.hashAdrs]
   refine WP.mono (wp_range_flatMap 4 (P := fun j' u => Base hE u ∧ (∀ g, g ≠ .rax → u.gpr g = t₁.gpr g) ∧
       (∀ k < 4, (k < j' → LaneA p u.mem S k WOTS_HASH (kp + k) i j (cv p skSeed pkSeed a16 kp k i j)) ∧
@@ -1690,7 +1716,7 @@ theorem stepPre_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz
     ⟨hb₁, fun _ _ => rfl, fun k hk => ⟨fun h' => absurd h' (by omega_using []), fun _ => hl₁ k hk⟩, Frame.refl _ _⟩
     fun j' hj' u hu => ?_) fun t₂ ht₂ hmx₂ => ⟨t₁, ⟨hb₁, hg₁, hs₁, hf₁⟩, ht₂, hmx₂⟩
   · simp only [Layout.adrsOff]
-    rw [← List.append_nil (setFieldR .rbx (Layout.laneA j' + p.n + 28) .rbp)]
+    rw [← List.append_nil (setFieldR .rbx (Layout.laneA j' + p.n + 28) .r14)]
     refine setFieldR_base hE hu.1 (tailA_of hz hj' (by decide) (by decide)) (by rw [hu.2.1 _ (by decide)]; exact hj32)
       fun u' b' g' y' f' => ?_
     rw [hu.2.1 _ (by decide), hjv] at y'
@@ -1717,7 +1743,7 @@ theorem step_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p)
   have hlR : ∀ {k : Nat}, k < 4 → laneR p S k ∈ (List.range 4).map (laneR p S) := fun hk =>
     List.mem_map.mpr ⟨_, List.mem_range.mpr hk, rfl⟩
   refine WP.seq (WP.mono (stepPre_ok hE hz hi hj h) fun t₂ ⟨t₁, ⟨hb₁, hg₁, hs₁, hf₁⟩, ht₂, hmx₂⟩ => ?_)
-  have hbp₁ : t₁.gpr .rbp = BitVec.ofNat 64 j := by rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rbp]
+  have hbp₁ : t₁.gpr .r14 = BitVec.ofNat 64 j := by rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), h.rj]
   obtain ⟨hb₂, hg₂, hl₂, hf₂⟩ := ht₂
   refine WP.seq (tcall_ok hE hz T name hs (o := 3296) (st := 128) (len := 2 * p.n + 32) (Or.inl ⟨rfl, rfl⟩)
     hz.fam.lenF (by omega_using []) (by have := hz.n8; omega_using [this]) (by omega_using [hn]) hb₂
@@ -1734,7 +1760,7 @@ theorem step_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p)
     exact e
   refine wp_mx rfl ?_
   refine wp_addi fun t₄ u₄ => wp_cmpi fun t₅ g₅ m₅ rd₅ wr₅ _ zf₅ => WP.block_nil fun hmx₅ => ?_
-  have hbp₄ : t₄.gpr .rbp = BitVec.ofNat 64 (j + 1) := by
+  have hbp₄ : t₄.gpr .r14 = BitVec.ofNat 64 (j + 1) := by
     rw [u₄.gpr, hg₃ _ (by simp [calleeSaved]), hg₂ _ (by decide), hbp₁,
       show BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 from by decide, ← BitVec.ofNat_add]
   have hm₅ : t₅.mem = t₃.mem := by rw [m₅, u₄.mem]
@@ -1820,7 +1846,7 @@ theorem bR_wch (hz : Sz p) {k i : Nat} (hk : k < 4) (hi : i < p.len) (S sig : Ad
   rwa [show Layout.laneB k + (p.n + 32 + i * p.n) = Layout.laneB k + p.n + 32 + i * p.n by omega_using []] at e
 
 theorem bR_save (hz : Sz p) {k i : Nat} (hk : k < 4) (hi : i < p.len) (S : Addr) :
-    Region.Disjoint ⟨at' S 2400, 48⟩ (bR p S k i) := by
+    Region.Disjoint ⟨at' S 2400, 56⟩ (bR p S k i) := by
   have hn := hz.n32
   have hf := bm_fit hz hk hi
   rw [laneB_eq, strideB_eq] at hf
@@ -2030,7 +2056,7 @@ theorem chainBody_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : 
   refine WP.seq (WP.mono (steps_ok hE hz T name hs hi ht) fun u hu => ?_)
   refine wp_mx nm_final ?_
   rw [List.append_assoc]
-  refine WP.block_append (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.r13 hu.rbp fun k hk => by
+  refine WP.block_append (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.r13 hu.rj fun k hk => by
       obtain ⟨_, l⟩ := hu.lanes k hk; exact l.msg) fun u₁ ⟨hb₁, hg₁, hs₁, hf₁⟩ => ?_)
   have hr₁ : u₁.gpr .r13 = BitVec.ofNat 64 i := by
     rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), hu.r13]

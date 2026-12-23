@@ -127,7 +127,7 @@ theorem ct_leaf (hr : ∀ x y, P x y → ∀ r ∈ baseR, x.gpr r = y.gpr r) :
 end
 
 theorem ct_step2 {P : State → State → Prop} :
-    RelCT isa P (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 15)]) fun _ _ => True :=
+    RelCT isa P (.block [.alu .add .r14 (.imm 1), .alu .cmp .r14 (.imm 15)]) fun _ _ => True :=
   taintR [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by taint_decide)
 
 theorem ct_restore {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ baseR, x.gpr r = y.gpr r) :

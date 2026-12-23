@@ -13,8 +13,8 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rdi+2440], r15
 	mov rbx, rdi
 	mov r12, rsi
-	mov r14, rdx
 	mov r15, rcx
+	mov QWORD PTR [rbx+2448], rdx
 	mov r10, r12
 	add r10, 0
 	mov eax, r10d
@@ -149,17 +149,17 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov DWORD PTR [rbx+3600], eax
 	mov eax, 0
 	mov DWORD PTR [rbx+3728], eax
-	mov ebp, 0
+	mov r14d, 0
 21:
 	movzx ecx, BYTE PTR [rbx+r13*1+30368]
-	mov rdx, rbp
+	mov rdx, r14
 	xor rdx, rcx
 	mov rsi, r13
 	shl rsi, 5
 	add rsi, r15
 	mov rax, r12
 	add rax, 0
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -191,7 +191,7 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rsi+24], rax
 	mov rax, r12
 	add rax, 1
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -223,7 +223,7 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rsi+24], rax
 	mov rax, r12
 	add rax, 2
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -255,7 +255,7 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rsi+24], rax
 	mov rax, r12
 	add rax, 3
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -285,16 +285,16 @@ vg_slhdsa_shake_wots4_n32_s136:
 	and rcx, rdi
 	xor rax, rcx
 	mov QWORD PTR [rsi+24], rax
-	mov eax, ebp
+	mov eax, r14d
 	bswap eax
 	mov DWORD PTR [rbx+3356], eax
-	mov eax, ebp
+	mov eax, r14d
 	bswap eax
 	mov DWORD PTR [rbx+3484], eax
-	mov eax, ebp
+	mov eax, r14d
 	bswap eax
 	mov DWORD PTR [rbx+3612], eax
-	mov eax, ebp
+	mov eax, r14d
 	bswap eax
 	mov DWORD PTR [rbx+3740], eax
 	mov rdi, rbx
@@ -305,18 +305,18 @@ vg_slhdsa_shake_wots4_n32_s136:
 	add rcx, 64
 	mov r8, rbx
 	call QWORD PTR [rsp+136]
-	add rbp, 1
-	cmp rbp, 15
+	add r14, 1
+	cmp r14, 15
 	jne 21b
 	movzx ecx, BYTE PTR [rbx+r13*1+30368]
-	mov rdx, rbp
+	mov rdx, r14
 	xor rdx, rcx
 	mov rsi, r13
 	shl rsi, 5
 	add rsi, r15
 	mov rax, r12
 	add rax, 0
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -348,7 +348,7 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rsi+24], rax
 	mov rax, r12
 	add rax, 1
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -380,7 +380,7 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rsi+24], rax
 	mov rax, r12
 	add rax, 2
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
@@ -412,7 +412,7 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov QWORD PTR [rsi+24], rax
 	mov rax, r12
 	add rax, 3
-	xor rax, r14
+	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
 	shr rax, 63
