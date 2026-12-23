@@ -180,7 +180,7 @@ theorem lanes_four {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : A
 `rsi = S + no + 2jn`, before the four lanes. -/
 theorem lanes_setup {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no z j : Nat} {V6 : BitVec 64}
     {t : State} {Q : State → Prop} (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no)
-    (h14 : t.gpr .r14 = BitVec.ofNat 64 z) (hbp : t.gpr .rbp = BitVec.ofNat 64 j) (hz : z < 14)
+    (h14 : t.gpr .r14 = BitVec.ofNat 64 z) (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (hz : z < 14)
     (h6 : t.mem.readW (at' S (Layout.oVar 4 6)) 64 = V6) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
     (k : ∀ s, s.mem = t.mem → s.rd = t.rd → s.wr = t.wr →
       (∀ g, g ≠ .rcx → g ≠ .rsi → g ≠ .r9 → g ≠ .r10 → s.gpr g = t.gpr g) →
@@ -191,7 +191,7 @@ theorem lanes_setup {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : 
     WP isa (.block (levelLanes ⟨p.n, p.len⟩)) t Q := by
   have e : levelLanes ⟨p.n, p.len⟩ =
       [.mov .r10 (.reg .r14), .alu .add .r10 (.imm 1), .mov .r9 (.mem (var 6)), .mov .rcx (.reg .r10),
-        .shiftCl .shr .r9, .alu .add .r9 (.reg .rbp), .mov .rsi (.reg .rbp)] ++
+        .shiftCl .shr .r9, .alu .add .r9 (.reg .r13), .mov .rsi (.reg .r13)] ++
       (Impl.SlhDsa.X86_64.Wots.mulN p.n .rsi .rcx ++
         (.alu .add .rsi (.reg .rsi) :: .alu .add .rsi (.reg .r12) ::
           (nodeLane ⟨p.n, p.len⟩ 0 ++ (nodeLane ⟨p.n, p.len⟩ 1 ++ (nodeLane ⟨p.n, p.len⟩ 2 ++ nodeLane ⟨p.n, p.len⟩ 3))))) := by
@@ -239,11 +239,11 @@ theorem lanes_setup {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : 
     (by rw [u₁₀.rd, u₉.rd, r₈, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
     (by rw [u₁₀.wr, u₉.wr, w₈, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) hgo h10 h9 hsi
 
-/-- `levelLanes` from the group's `j` (`rbp`), at height `z` (`r14`), with the
+/-- `levelLanes` from the group's `j` (`r13`), at height `z` (`r14`), with the
 nodes at `S + no` (`r12`) and the parameters `V6`, `V7`, `V8` in frame 4. -/
 theorem lanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no z j : Nat} {V6 V7 V8 : BitVec 64}
     {t : State} (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h14 : t.gpr .r14 = BitVec.ofNat 64 z)
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 j) (hz : z < 14) (hj : j < 2 ^ 14) (hno : 3808 ≤ no)
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (hz : z < 14) (hj : j < 2 ^ 14) (hno : 3808 ≤ no)
     (hno' : no + 2 * j * p.n + 8 * p.n ≤ 2 ^ 16)
     (h6 : t.mem.readW (at' S (Layout.oVar 4 6)) 64 = V6) (h7 : t.mem.readW (at' S (Layout.oVar 4 7)) 64 = V7)
     (h8 : t.mem.readW (at' S (Layout.oVar 4 8)) 64 = V8) (hV6 : V6.toNat < 2 ^ 32)
@@ -274,10 +274,10 @@ theorem frame_byte {S : Addr} {o l q : Nat} {m m' : Mem} (hf : Frame [⟨at' S o
   simpa using e
 
 /-- What `levelOut` does: the four outputs copied to the nodes `j` to `j + 3`
-at `S + no`, `rbp` advanced by 4 and compared with the count `P` (`r15`). -/
+at `S + no`, `r13` advanced by 4 and compared with the count `P` (`r15`). -/
 structure OutPost (n : Nat) (S : Addr) (s s' : State) (no j P : Nat) : Prop where
-  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rbp → s'.gpr g = s.gpr g
-  bp : s'.gpr .rbp = BitVec.ofNat 64 (j + 4)
+  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r13 → s'.gpr g = s.gpr g
+  bp : s'.gpr .r13 = BitVec.ofNat 64 (j + 4)
   cf : s'.cf = some (decide (j + 4 < P))
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -285,7 +285,7 @@ structure OutPost (n : Nat) (S : Addr) (s s' : State) (no j P : Nat) : Prop wher
   frame : Frame [⟨at' S (no + j * n), 4 * n⟩] s.mem s'.mem
 
 theorem out_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no j P : Nat} {t : State}
-    (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (hbp : t.gpr .rbp = BitVec.ofNat 64 j)
+    (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (hbp : t.gpr .r13 = BitVec.ofNat 64 j)
     (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hj : j < 2 ^ 16) (hP : P < 2 ^ 64) (hno : 3808 ≤ no)
     (hno' : no + (j + 4) * p.n ≤ 2 ^ 16) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) :
     WP isa (.block (levelOut ⟨p.n, p.len⟩)) t fun t' => OutPost p.n S t t' no j P := by
@@ -333,7 +333,7 @@ theorem out_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr}
   refine wp_addi fun s₈ u₈ => wp_cmpr fun s₉ g₉ m₉ r₉ w₉ _ cf₉ => WP.block_nil ?_
   have g₇' : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → s₇.gpr g = t.gpr g := fun g h1 h2 h3 => by
     rw [g₇ _ h1, g₆ _ h1, g₅ _ h1, g₄ _ h1, g₃ _ h2 h3]
-  have hbp₈ : s₈.gpr .rbp = BitVec.ofNat 64 (j + 4) := by
+  have hbp₈ : s₈.gpr .r13 = BitVec.ofNat 64 (j + 4) := by
     rw [u₈.gpr, g₇' _ (by decide) (by decide) (by decide), hbp, BitVec.ofNat_add]; rfl
   have hm₉ : s₉.mem = s₇.mem := by rw [m₉, u₈.mem]
   -- the bytes each copy wrote

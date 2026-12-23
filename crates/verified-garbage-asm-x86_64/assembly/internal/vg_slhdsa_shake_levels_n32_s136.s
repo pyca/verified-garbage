@@ -15,7 +15,7 @@ vg_slhdsa_shake_levels_n32_s136:
 	mov r12, rsi
 	mov r15, rdx
 	mov r14, rcx
-	mov r13, r8
+	mov QWORD PTR [rbx+2968], r8
 	mov QWORD PTR [rbx+2960], r9
 20:
 	mov rcx, r14
@@ -23,49 +23,50 @@ vg_slhdsa_shake_levels_n32_s136:
 	shr rax, cl
 	xor rax, 1
 	mov QWORD PTR [rbx+2984], rax
-	mov ebp, 0
+	mov r8, QWORD PTR [rbx+2968]
+	mov r13d, 0
 21:
 	mov rax, QWORD PTR [rbx+3000]
 	mov rcx, r14
 	shr rax, cl
-	add rax, rbp
+	add rax, r13
 	xor rax, QWORD PTR [rbx+2984]
 	sub rax, 1
 	shr rax, 63
 	mov edi, 0
 	sub rdi, rax
-	mov rdx, rbp
+	mov rdx, r13
 	shl rdx, 5
 	add rdx, r12
 	mov rax, QWORD PTR [rdx]
 	and rax, rdi
-	xor rax, QWORD PTR [r13]
-	mov QWORD PTR [r13], rax
+	xor rax, QWORD PTR [r8]
+	mov QWORD PTR [r8], rax
 	mov rax, QWORD PTR [rdx+8]
 	and rax, rdi
-	xor rax, QWORD PTR [r13+8]
-	mov QWORD PTR [r13+8], rax
+	xor rax, QWORD PTR [r8+8]
+	mov QWORD PTR [r8+8], rax
 	mov rax, QWORD PTR [rdx+16]
 	and rax, rdi
-	xor rax, QWORD PTR [r13+16]
-	mov QWORD PTR [r13+16], rax
+	xor rax, QWORD PTR [r8+16]
+	mov QWORD PTR [r8+16], rax
 	mov rax, QWORD PTR [rdx+24]
 	and rax, rdi
-	xor rax, QWORD PTR [r13+24]
-	mov QWORD PTR [r13+24], rax
-	add rbp, 1
-	cmp rbp, r15
+	xor rax, QWORD PTR [r8+24]
+	mov QWORD PTR [r8+24], rax
+	add r13, 1
+	cmp r13, r15
 	jne 21b
 	shr r15, 1
-	mov ebp, 0
+	mov r13d, 0
 22:
 	mov r10, r14
 	add r10, 1
 	mov r9, QWORD PTR [rbx+3008]
 	mov rcx, r10
 	shr r9, cl
-	add r9, rbp
-	mov rsi, rbp
+	add r9, r13
+	mov rsi, r13
 	shl rsi, 5
 	add rsi, rsi
 	add rsi, r12
@@ -205,7 +206,7 @@ vg_slhdsa_shake_levels_n32_s136:
 	add rcx, 64
 	mov r8, rbx
 	call QWORD PTR [rsp+136]
-	mov rdx, rbp
+	mov rdx, r13
 	shl rdx, 5
 	add rdx, r12
 	mov rax, QWORD PTR [rbx+3360]
@@ -240,10 +241,12 @@ vg_slhdsa_shake_levels_n32_s136:
 	mov QWORD PTR [rdx+112], rax
 	mov rax, QWORD PTR [rbx+3768]
 	mov QWORD PTR [rdx+120], rax
-	add rbp, 4
-	cmp rbp, r15
+	add r13, 4
+	cmp r13, r15
 	jb 22b
-	add r13, 32
+	mov rax, QWORD PTR [rbx+2968]
+	add rax, 32
+	mov QWORD PTR [rbx+2968], rax
 	add r14, 1
 	cmp r15, 1
 	jne 20b

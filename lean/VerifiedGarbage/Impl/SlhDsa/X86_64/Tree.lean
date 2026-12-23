@@ -36,9 +36,10 @@ nodes and the node's index, is kept in callee-saved registers, which
 computing lanes past the height's nodes, which nothing reads (the caller
 leaves room for 8 nodes past them).
 
-Registers: `rbx` = `scratch`, `r12` = `nodes`, `r13` = the path's node,
-`r14` = the height `z`, `r15` = the number of nodes at height `z`, `rbp` =
-the node or group; variables of frame 4: 0 `idx`, 3 the sibling.
+Registers: `rbx` = `scratch`, `r12` = `nodes`, `r14` = the height `z`,
+`r15` = the number of nodes at height `z`, `r13` = the node or group, and
+during the scan `r8` = the path's node; variables of frame 4: 0 `idx`, 1 the
+path's node, 3 the sibling.
 -/
 
 @[expose] public section
@@ -57,25 +58,25 @@ open VG.Impl.SlhDsa.X86_64.Wots (mulN)
 
 def pro : List Instr :=
   saveRegs 4 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r15 (.reg .rdx), .mov .r14 (.reg .rcx),
-    .mov .r13 (.reg .r8), .store (var 0) .r9]
+    .store (var 1) .r8, .store (var 0) .r9]
 
-/-- The sibling `⌊idx / 2^z⌋ ⊕ 1`, and the scan from node 0. -/
+/-- The sibling `⌊idx / 2^z⌋ ⊕ 1`, the path's node, and the scan from node 0. -/
 def scanInit : List Instr :=
   [.mov .rcx (.reg .r14), .mov .rax (.mem (var 0)), .shiftCl .shr .rax, .alu .xor .rax (.imm 1), .store (var 3) .rax,
-    .mov32 .rbp (.imm 0)]
+    .mov .r8 (.mem (var 1)), .mov32 .r13 (.imm 0)]
 
-/-- Node `i` (`rbp`) XORed into the authentication path's node under the
+/-- Node `i` (`r13`) XORed into the authentication path's node under the
 mask of `⌊capBase / 2^z⌋ + i = sibling`; then `i + 1`, setting ZF after the
 last. -/
 def scanBody : List Instr :=
-  [.mov .rax (.mem (var 5)), .mov .rcx (.reg .r14), .shiftCl .shr .rax, .alu .add .rax (.reg .rbp),
+  [.mov .rax (.mem (var 5)), .mov .rcx (.reg .r14), .shiftCl .shr .rax, .alu .add .rax (.reg .r13),
     .alu .xor .rax (.mem (var 3)), .alu .sub .rax (.imm 1), .shift .shr .rax 63, .mov32 .rdi (.imm 0),
-    .alu .sub .rdi (.reg .rax), .mov .rdx (.reg .rbp)] ++
+    .alu .sub .rdi (.reg .rax), .mov .rdx (.reg .r13)] ++
   mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .r12)] ++
   (List.range (L.n / 8)).flatMap (fun w =>
-    [.mov .rax (.mem (at_ .rdx (8 * w))), .alu .and .rax (.reg .rdi), .alu .xor .rax (.mem (at_ .r13 (8 * w))),
-      .store (at_ .r13 (8 * w)) .rax]) ++
-  [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.reg .r15)]
+    [.mov .rax (.mem (at_ .rdx (8 * w))), .alu .and .rax (.reg .rdi), .alu .xor .rax (.mem (at_ .r8 (8 * w))),
+      .store (at_ .r8 (8 * w)) .rax]) ++
+  [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r15)]
 
 /-- Lane `k`'s address for node `j + k` of height `z + 1` (`r10` = `z + 1`,
 `r9` = `⌊adrsBase / 2^(z+1)⌋ + j`), and its message, nodes `2(j + k)` and
@@ -88,30 +89,31 @@ def nodeLane (k : Nat) : List Instr :=
     setFieldR .rbx (Layout.laneA k + L.adrsOff + 28) .r11 ++
     copyWords .rbx (Layout.laneA k + L.msgOff) .rsi (2 * L.n * k) (2 * L.n / 8)
 
-/-- The lanes of nodes `j` to `j + 3` (`j` in `rbp`) of height `z + 1`. -/
+/-- The lanes of nodes `j` to `j + 3` (`j` in `r13`) of height `z + 1`. -/
 def levelLanes : List Instr :=
   [.mov .r10 (.reg .r14), .alu .add .r10 (.imm 1), .mov .r9 (.mem (var 6)), .mov .rcx (.reg .r10),
-    .shiftCl .shr .r9, .alu .add .r9 (.reg .rbp), .mov .rsi (.reg .rbp)] ++ mulN L.n .rsi .rcx ++
+    .shiftCl .shr .r9, .alu .add .r9 (.reg .r13), .mov .rsi (.reg .r13)] ++ mulN L.n .rsi .rcx ++
     [.alu .add .rsi (.reg .rsi), .alu .add .rsi (.reg .r12)] ++ (List.range 4).flatMap (nodeLane L)
 
 /-- The outputs of the four `H`s to nodes `j` to `j + 3`; then `j + 4`,
 setting CF while it is below the height's number of nodes. -/
 def levelOut : List Instr :=
-  [.mov .rdx (.reg .rbp)] ++ mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .r12)] ++
+  [.mov .rdx (.reg .r13)] ++ mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .r12)] ++
     (List.range 4).flatMap (fun k => copyWords .rdx (L.n * k) .rbx (Layout.laneA k + L.msgOff) (L.n / 8)) ++
-    [.alu .add .rbp (.imm 4), .alu .cmp .rbp (.reg .r15)]
+    [.alu .add .r13 (.imm 4), .alu .cmp .r13 (.reg .r15)]
 
 /-- Nodes `j` to `j + 3` of height `z + 1`: the lanes, four `H`s, the outputs. -/
 def levelBody : Prog isa :=
   .seq (.block (levelLanes L)) (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (3 * L.n + 32)) (.block (levelOut L)))
 
 /-- After the scan: the number of nodes halved, and the level from node 0. -/
-def halve : List Instr := [.shift .shr .r15 1, .mov32 .rbp (.imm 0)]
+def halve : List Instr := [.shift .shr .r15 1, .mov32 .r13 (.imm 0)]
 
 /-- After the level: the next node of the path and `z + 1`; ZF set once a
 single node is left. -/
 def nextHeight : List Instr :=
-  [.alu .add .r13 (.imm (BitVec.ofNat 32 L.n)), .alu .add .r14 (.imm 1), .alu .cmp .r15 (.imm 1)]
+  [.mov .rax (.mem (var 1)), .alu .add .rax (.imm (BitVec.ofNat 32 L.n)), .store (var 1) .rax,
+    .alu .add .r14 (.imm 1), .alu .cmp .r15 (.imm 1)]
 
 /-- Height `z`: the scan, then the nodes of height `z + 1`. -/
 def heightBody : Prog isa :=
