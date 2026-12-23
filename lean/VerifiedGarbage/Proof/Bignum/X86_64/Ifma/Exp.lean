@@ -245,7 +245,7 @@ theorem expLoopFrom_ok (hl : AmmOk l) {st : List Instr} {i₀ : Nat} {s : State}
     (hc : ConvPre l s B M k x Q) (gf : ∀ p < l.nl, Good l s.mem B M l.oFin p)
     (hi₀ : i₀ ≤ l.ND) (hz : ∀ p < l.nl, e p / l.T ^ (l.ND - i₀) = 0)
     (hd : ∀ p < l.nl, ∀ i < l.ND, dig l s.mem B p i = digit l (e p) i)
-    (hst : ∀ t : State, t.gpr .rbx = B → t.gpr .rbp = s.gpr .rbp → t.rd = s.rd → t.wr = s.wr →
+    (hst : ∀ t : State, t.gpr .rbx = B → t.gpr .r14 = s.gpr .r14 → t.rd = s.rd → t.wr = s.wr →
       Out2 l B l.oY (l.oTab + l.T * l.NB - l.oY) s.mem t.mem →
       WP isa (.block st) t fun u => u.mem = t.mem ∧ u.rd = t.rd ∧ u.wr = t.wr ∧ u.mxcsr = t.mxcsr ∧
         u.gpr .r13 = BitVec.ofNat 64 i₀ ∧ ∀ r, r ≠ .r13 → u.gpr r = t.gpr r) :

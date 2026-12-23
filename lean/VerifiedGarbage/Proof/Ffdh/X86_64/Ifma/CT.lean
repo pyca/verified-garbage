@@ -68,9 +68,9 @@ open VG.Proof.Bignum.X86_64.AmmSym (limbN limbN_lt pow2_le cop2 writeW32_outside
 
 variable {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay}
 
-/-- The first digit, from `rbp`. -/
-theorem start_ok {t : State} {i₀ : Nat} (hv : t.gpr .rbp = BitVec.ofNat 64 i₀) :
-    WP isa (.block [.mov .r13 (.reg .rbp)]) t fun u => u.mem = t.mem ∧ u.rd = t.rd ∧ u.wr = t.wr ∧
+/-- The first digit, from `r14`. -/
+theorem start_ok {t : State} {i₀ : Nat} (hv : t.gpr .r14 = BitVec.ofNat 64 i₀) :
+    WP isa (.block [.mov .r13 (.reg .r14)]) t fun u => u.mem = t.mem ∧ u.rd = t.rd ∧ u.wr = t.wr ∧
       u.mxcsr = t.mxcsr ∧ u.gpr .r13 = BitVec.ofNat 64 i₀ ∧ ∀ r, r ≠ .r13 → u.gpr r = t.gpr r := by
   refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.r13] (Q := fun u =>
     u.gpr .r13 = BitVec.ofNat 64 i₀ ∧ u.mem = t.mem ∧ u.mxcsr = t.mxcsr) (by
@@ -92,7 +92,7 @@ theorem vec_ok (hl : AmmOk l) (hz0 : l.z = false) {s : State} {F : Addr} {M K1 X
     (vx : Q → ∀ p < l.nl, Xc p % M p = x p * R % M p)
     (vy : Q → ∀ p < l.nl, Y p % M p = R % M p)
     (vk : Q → ∀ p < l.nl, K1 p % M p = 2 ^ l.dbls * R % M p)
-    (hi₀ : i₀ ≤ l.ND) (hst : s.gpr .rbp = BitVec.ofNat 64 i₀)
+    (hi₀ : i₀ ≤ l.ND) (hst : s.gpr .r14 = BitVec.ofNat 64 i₀)
     (hz : ∀ p < l.nl, e p / l.T ^ (l.ND - i₀) = 0)
     (hd : ∀ p < l.nl, ∀ i < l.ND, dig l s.mem F p i = digit l (e p) i) :
     WP isa (Impl.Ffdh.X86_64.Ifma.vec l) s fun s' =>
@@ -130,7 +130,7 @@ theorem vec_ok (hl : AmmOk l) (hz0 : l.z = false) {s : State} {F : Addr} {M K1 X
   have gy := fun p hp => (good_of hl (hY p hp) (by have := hYlt p hp; omega_arith) (hMlt p hp)).good (ge p)
   have gk := fun p hp => (good_of hl (hK p hp) (by have := hKlt p hp; omega_arith) (hMlt p hp)).good (ge p)
   have gf := fun p hp => (good_of hl (hF p hp) (hFlt p hp) (hMlt p hp)).good (ge p)
-  refine WP.seq (WP.mono (expLoopFrom_ok hl (st := [.mov .r13 (.reg .rbp)]) (x := x) (e := e) (Q := Q)
+  refine WP.seq (WP.mono (expLoopFrom_ok hl (st := [.mov .r13 (.reg .r14)]) (x := x) (e := e) (Q := Q)
     ⟨hB, VG.Proof.Bignum.X86_64.AmmSym.Scr.mono hs (by omega_using [hSt]), ⟨ar, fun h => absurd h (by rw [hz0]; decide)⟩,
       fun p hp => cop2 (hModd p hp) _, gx, gy, gk,
       fun q p hp => by
@@ -599,8 +599,8 @@ theorem expW_chain (hl : PubOk l) {s : State} {B : Addr} {Z o w : Nat} {minv : B
   obtain sS := AmmSym.se_ofNat (show oSt l < 2 ^ 31 by omega_using [hSt, hD31])
   dsimp only [C2, VPreF, vP]
   refine ⟨⟨vPre_of hs₂ sub₂.rdi ia₂ (by omega_using [hT, hS8]), st₂, by omega_using [hA, hv, hSt, hSv, hT]⟩,
-    WP.seq (WP.mono (WP.keep [.rbx, .rbp] (Q := fun u =>
-    u.gpr .rbx = off B (o + oArea l) ∧ u.gpr .rbp = BitVec.ofNat 64 (2 * (l.P - eb.length)) ∧ u.mem = s₂.mem ∧
+    WP.seq (WP.mono (WP.keep [.rbx, .r14] (Q := fun u =>
+    u.gpr .rbx = off B (o + oArea l) ∧ u.gpr .r14 = BitVec.ofNat 64 (2 * (l.P - eb.length)) ∧ u.mem = s₂.mem ∧
       u.mxcsr = s₂.mxcsr) (by
       unfold Impl.Ffdh.X86_64.Ifma.bases
       xrun [State.ea, hdr, at_, eaG', BitVec.ofInt_natCast, sub₂.rdi, hdrOff, hld₂, ia₂, hldS]
@@ -953,8 +953,8 @@ structure LT (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) : Prop where
   fa : TOk [.rdi] (.block (fitsA l))
   fc : TOk [] (.block (fitsC l))
   tb : TOk [.rdi, .rax] (.block (tailB l))
-  vec : TOk [.rbx, .rbp] (Impl.Ffdh.X86_64.Ifma.vec l)
-  bb : TOk [.rbx] (.block [.mov .rbp (.mem (at_ .rbx (oSt l)))])
+  vec : TOk [.rbx, .r14] (Impl.Ffdh.X86_64.Ifma.vec l)
+  bb : TOk [.rbx] (.block [.mov .r14 (.mem (at_ .rbx (oSt l)))])
   r0 : TOk [.rdi] (.block (resLd l 0))
   mid : TOk [.rdi, .r11, .r8] (.block (resMid l))
 
@@ -1070,8 +1070,8 @@ theorem basesA_ok {p : BPub} {s : State} (h : VPreF l p s) :
 
 /-- `bases`' second load: the first digit. -/
 theorem basesB_ok (hl : PubOk l) {p : BPub} {t : State} (h : BA l p t) :
-    WP isa (.block [.mov .rbp (.mem (at_ .rbx (oSt l)))]) t fun u =>
-      u.gpr .rbx = off p.x.B (p.x.o + oArea l) ∧ u.gpr .rbp = BitVec.ofNat 64 (2 * (l.P - p.len)) := by
+    WP isa (.block [.mov .r14 (.mem (at_ .rbx (oSt l)))]) t fun u =>
+      u.gpr .rbx = off p.x.B (p.x.o + oArea l) ∧ u.gpr .r14 = BitVec.ofNat 64 (2 * (l.P - p.len)) := by
   obtain ⟨s, hv, bx, me, rd, wr⟩ := h
   dsimp only [VPreF, VPre, vP] at hv
   obtain ⟨⟨hs, -, -, -⟩, hst, hZ⟩ := hv
@@ -1083,30 +1083,30 @@ theorem basesB_ok (hl : PubOk l) {p : BPub} {t : State} (h : BA l p t) :
   have hld : InRegions (t.rd ++ t.wr) (off p.x.B (p.x.o + oArea l) + BitVec.ofNat 64 (oSt l)) 8 := by
     rw [eS, rd, wr]; exact hs.ld hZ
   have sS := AmmSym.se_ofNat (show oSt l < 2 ^ 31 by omega_using [hSt, hD])
-  exact WP.mono (WP.keep [.rbp] (Q := fun u => u.gpr .rbp = BitVec.ofNat 64 (2 * (l.P - p.len))) (by
+  exact WP.mono (WP.keep [.r14] (Q := fun u => u.gpr .r14 = BitVec.ofNat 64 (2 * (l.P - p.len))) (by
     xrun [State.ea, at_, eaG', BitVec.ofInt_natCast, bx, hld]
     rw [eS, me, show s.mem.readW (off p.x.B (p.x.o + oArea l + oSt l)) 64 =
       word s.mem p.x.B (p.x.o + oArea l + oSt l) from rfl, hst]) rfl)
     fun u ⟨bp, k⟩ => ⟨by rw [k.gpr (by decide)]; exact bx, bp⟩
 
 /-- The bases, then the vector code: constant time, the first digit public. -/
-theorem vecF_ct (hl : PubOk l) (hT : TOk [.rbx, .rbp] (Impl.Ffdh.X86_64.Ifma.vec l))
-    (hB : TOk [.rbx] (.block [.mov .rbp (.mem (at_ .rbx (oSt l)))])) :
+theorem vecF_ct (hl : PubOk l) (hT : TOk [.rbx, .r14] (Impl.Ffdh.X86_64.Ifma.vec l))
+    (hB : TOk [.rbx] (.block [.mov .r14 (.mem (at_ .rbx (oSt l)))])) :
     RelCT isa (Two (VPreF l)) (seqs [.block (Impl.Ffdh.X86_64.Ifma.bases l), Impl.Ffdh.X86_64.Ifma.vec l])
       fun _ _ => True := by
   obtain ⟨_, hT⟩ := hT
   obtain ⟨_, hB⟩ := hB
   have hsplit : Impl.Ffdh.X86_64.Ifma.bases l =
-      [.mov .rbx (.mem (hdr sIfma))] ++ [.mov .rbp (.mem (at_ .rbx (oSt l)))] := rfl
+      [.mov .rbx (.mem (hdr sIfma))] ++ [.mov .r14 (.mem (at_ .rbx (oSt l)))] := rfl
   have hb : RelCT isa (Two (VPreF l)) (.block (Impl.Ffdh.X86_64.Ifma.bases l)) (Two fun (p : BPub) t =>
-      t.gpr .rbx = off p.x.B (p.x.o + oArea l) ∧ t.gpr .rbp = BitVec.ofNat 64 (2 * (l.P - p.len))) := by
+      t.gpr .rbx = off p.x.B (p.x.o + oArea l) ∧ t.gpr .r14 = BitVec.ofNat 64 (2 * (l.P - p.len))) := by
     rw [hsplit]
     exact RelCT.block_append (RelCT.seq (two_piece (Ψ := BA l) [.rdi]
       (pins_eqs (fun p _ => off p.x.B p.x.o) fun p s h r hr => by rw [List.mem_singleton.mp hr]; exact h.1.2.1)
       (by taint_decide) fun _ _ h => basesA_ok h) (two_piece [.rbx]
         (pins_eqs (fun p _ => off p.x.B (p.x.o + oArea l)) fun p t h r hr => by
           rw [List.mem_singleton.mp hr]; exact h.choose_spec.2.1) hB fun _ _ h => basesB_ok hl h))
-  exact RelCT.seq hb (two_taint [.rbx, .rbp] (pins_eqs (fun p r => if r = .rbx then off p.x.B (p.x.o + oArea l)
+  exact RelCT.seq hb (two_taint [.rbx, .r14] (pins_eqs (fun p r => if r = .rbx then off p.x.B (p.x.o + oArea l)
     else BitVec.ofNat 64 (2 * (l.P - p.len))) fun p t h r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
