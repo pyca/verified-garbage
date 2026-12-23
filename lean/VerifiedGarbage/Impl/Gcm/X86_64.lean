@@ -50,7 +50,7 @@ def mask (r : Nat) : BitVec 64 :=
 /-- The classes of the word being multiplied. -/
 def cls (i : Nat) : Reg :=
   match i with
-  | 0 => .rcx | 1 => .rbx | 2 => .rbp | 3 => .r12 | _ => .r13
+  | 0 => .rcx | 1 => .rbx | 2 => .rsi | 3 => .r12 | _ => .r13
 
 def xorR (d r : Reg) : Instr := .alu .xor d (.reg r)
 
@@ -61,7 +61,9 @@ def yS : Nat := 27
 def lS : Nat := 15
 def hS : Nat := 17
 
-def saved : List (Reg × Nat) := [(.rbx, 19), (.rbp, 20), (.r12, 21), (.r13, 22), (.r14, 23), (.r15, 24)]
+/-- The callee-saved registers the code writes, and `y` (`rsi`, which a class
+of the products needs), which `restore` loads back for the epilogue. -/
+def saved : List (Reg × Nat) := [(.rbx, 19), (.rsi, 20), (.r12, 21), (.r13, 22), (.r14, 23), (.r15, 24)]
 
 def save : List Instr := saved.map fun p => .store (slot p.2) p.1
 def restore : List Instr := saved.map fun p => .mov p.1 (.mem (slot p.2))

@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.X86_64.Taint
+public import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
@@ -266,13 +266,13 @@ theorem part_ok (t i j : Nat) (hk : 5 * t + j < 32) (hi : i < 5) (a : A) :
 
 theorem cls0 : cls 0 = .rcx := rfl
 theorem cls1 : cls 1 = .rbx := rfl
-theorem cls2 : cls 2 = .rbp := rfl
+theorem cls2 : cls 2 = .rsi := rfl
 theorem cls3 : cls 3 = .r12 := rfl
 theorem cls4 : cls 4 = .r13 := rfl
 
 theorem split_ok (k : Nat) (hk : k < 32) (a : A) :
     WA (split k) a fun a' => (∀ i < 5, a'.g (cls i) = a.m k &&& m5 i) ∧
-      Keeps [.rcx, .rbx, .rbp, .r12, .r13] a a' ∧ a'.m = a.m := by
+      Keeps [.rcx, .rbx, .rsi, .r12, .r13] a a' ∧ a'.m = a.m := by
   simp only [WA, split, split1, cls0, cls1, cls2, cls3, cls4, List.range, List.range.loop, List.flatMap_cons, List.flatMap_nil, List.cons_append,
     List.nil_append, evalA, stepA, srcA, slotOf_slot hk, Option.map_some, Option.bind_some, A.g_set,
     A.m_set, reduceCtorEq, ite_false, ite_true, Option.some.injEq, exists_eq_left']
@@ -323,7 +323,7 @@ theorem classSum_ok (t r : Nat) (ht : t < 3) (w kw : BitVec 64) {a : A}
 theorem mul_ok (k t : Nat) (hk : k < 32) (ht : t < 3) (kw : BitVec 64) {a : A}
     (hK : ∀ j < 5, a.m (5 * t + j) = kw &&& m5 j) :
     WA (mul k t) a fun a' => a'.g .r14 ++ a'.g .r11 = VectorCrypto.polyMul (a.m k) kw ∧
-      Keeps [.rax, .rdx, .r9, .r10, .r11, .r14, .rcx, .rbx, .rbp, .r12, .r13] a a' ∧ a'.m = a.m := by
+      Keeps [.rax, .rdx, .r9, .r10, .r11, .r14, .rcx, .rbx, .rsi, .r12, .r13] a a' ∧ a'.m = a.m := by
   have hcls : ∀ i < 5, cls i ∉ [Reg.rax, .rdx, .r9, .r10, .r11, .r14] := by decide
   rw [mul, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
   refine WA.append ((split_ok k hk a).mono fun a₀ ⟨c₀, k₀, m₀⟩ => ?_)
@@ -587,7 +587,7 @@ structure InvA (s₀ : State) (i : Nat) (a : A) : Prop where
   y : a.m y1S ++ a.m y0S = ghashFrom (H₀ s₀) (Y₀ s₀) (blocksAt s₀.mem (dp s₀) i)
   r15 : a.g .r15 = blkAddr s₀ i
   rdi : a.g .rdi = BitVec.ofNat 64 (nb s₀ - i)
-  rsi : a.g .rsi = yp s₀
+  rbp : a.g .rbp = s₀.gpr .rbp
   rsp : a.g .rsp = s₀.gpr .rsp
 
 def Inv (s₀ : State) (i : Nat) (s : State) : Prop := i ≤ nb s₀ ∧ ∃ a, Rel s₀ s a ∧ InvA s₀ i a
@@ -622,7 +622,7 @@ theorem core_ok {s₀ : State} {a : A} (hK : ∀ t < 3, ∀ j < 5, a.m (5 * t + 
       a'.m y1S ++ a'.m y0S = Spec.Gcm.mul ((bswap64 (a.g .r9) ^^^ a.m y1S) ++ (bswap64 (a.g .r10) ^^^ a.m y0S))
         (h1 s₀ ++ h0 s₀) ∧
       (∀ k < 25, k ≠ 15 → k ≠ 16 → k ≠ 17 → k ≠ 18 → a'.m k = a.m k) ∧
-      Keeps [.rax, .rdx, .r9, .r10, .r11, .r14, .rcx, .rbx, .rbp, .r12, .r13] a a' := by
+      Keeps [.rax, .rdx, .r9, .r10, .r11, .r14, .rcx, .rbx, .rsi, .r12, .r13] a a' := by
   have hkk : ∀ {t j : Nat}, t < 3 → j < 5 → 5 * t + j < 15 := by omega
   rw [core, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
   refine WA.append ((addX_ok a).mono fun a₁ ⟨x1, x0, xs, m₁, g₁⟩ => ?_)
@@ -715,8 +715,8 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
       show a.g .r15 + 16 = _
       rw [ha.r15]
       exact Offset.add_add_eq (b := 16) _ (by omega)
-    · show a₂.g .rsi = _
-      rw [hg _ (by decide)]; exact ha.rsi
+    · show a₂.g .rbp = _
+      rw [hg _ (by decide)]; exact ha.rbp
     · show a₂.g .rsp = _
       rw [hg _ (by decide)]; exact ha.rsp
   · rw [hz, hrdi, beq_ofNat_zero (by omega)]
@@ -813,7 +813,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
       rw [hg₅ _ (by decide)]
       simp only [A.g_set, reduceCtorEq, ite_false, ite_true, hg₁, blkAddr, Nat.mul_zero, BitVec.add_zero]
     · rw [hdi, Nat.sub_zero, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-    · rw [hg₇ _ (by decide)]; exact gr .rsi (by decide)
+    · rw [hg₇ _ (by decide)]; exact gr .rbp (by decide)
     · rw [hg₇ _ (by decide)]; exact gr .rsp (by decide)
   · show some (s₇.gpr .rdi &&& s₇.gpr .rdi == 0) = _
     have hb := beq_ofNat_zero (k := nb s₀) (s₀.gpr .rcx).isLt
@@ -823,7 +823,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
 theorem restore_ok (a : A) :
     WA (([.mov .r9 (.mem (slot y1S)), .mov .r10 (.mem (slot y0S)), .bswap .r9, .bswap .r10] : List Instr) ++ restore) a
       fun a' => a'.g .r9 = bswap64 (a.m y1S) ∧ a'.g .r10 = bswap64 (a.m y0S) ∧ (∀ q ∈ saved, a'.g q.1 = a.m q.2) ∧
-        Keeps [.r9, .r10, .rbx, .rbp, .r12, .r13, .r14, .r15] a a' ∧ a'.m = a.m := by
+        Keeps [.r9, .r10, .rbx, .rsi, .r12, .r13, .r14, .r15] a a' ∧ a'.m = a.m := by
   simp (config := {decide := true}) only [WA, restore, saved, y1S, y0S, List.map_cons, List.map_nil, List.cons_append,
     List.nil_append, evalA, stepA, srcA, slotOf_slot, Option.map_some, Option.bind_some, A.g_set, A.m_set, ite_false,
     ite_true, Option.some.injEq, exists_eq_left', List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
@@ -837,7 +837,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (n
   obtain ⟨-, a, r, ha⟩ := hI
   rw [epilogue, WP.block_append_iff]
   refine WP.mono (WA.sound hp r (restore_ok a)) fun s₁ ⟨a₁, r₁, e9, e10, hs, hg, hm⟩ => ?_
-  have hsi : s₁.gpr .rsi = yp s₀ := by rw [r₁.g, hg _ (by decide), ha.rsi]
+  have hsi : s₁.gpr .rsi = yp s₀ := by rw [r₁.g, hs (.rsi, 20) (by decide), ha.sav (.rsi, 20) (by decide)]
   have hin : ∀ o ≤ 8, InRegions s₁.wr (yp s₀ + BitVec.ofNat 64 o) 8 := fun o ho =>
     ⟨yR s₀, by rw [r₁.wr, hp.wr]; exact List.mem_cons_self .., Offset.contains_base _ (by omega) (by omega)⟩
   have hst : ∀ (s : State) (o : Nat) (q : Reg), o ≤ 8 → s.gpr = s₁.gpr → s.wr = s₁.wr →
@@ -854,7 +854,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (n
     have hsv : ∀ q ∈ saved, a₁.g q.1 = s₀.gpr q.1 := fun q hq => (hs q hq).trans (ha.sav q hq)
     rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     all_goals first
-      | exact hsv (.rbx, 19) (by decide) | exact hsv (.rbp, 20) (by decide) | exact hsv (.r12, 21) (by decide)
+      | exact hsv (.rbx, 19) (by decide) | exact (hg _ (by decide)).trans ha.rbp | exact hsv (.r12, 21) (by decide)
       | exact hsv (.r13, 22) (by decide) | exact hsv (.r14, 23) (by decide) | exact hsv (.r15, 24) (by decide)
       | exact (hg _ (by decide)).trans ha.rsp
   · have hd : ∀ o ≤ 8, Mem.Sep (s₀.gpr .rsp) 8 (yp s₀ + BitVec.ofNat 64 o) 8 := fun o ho =>
@@ -893,12 +893,31 @@ theorem ghash_correct (s : State) (hs : ghashX86_64.pre s) :
   obtain ⟨t, s', he, h⟩ := correct (pre_of s hs)
   exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he h.1, h.2⟩
 
-theorem ghash_ct : ConstantTime isa ghashX86_64.pre ghashX86_64.pub Impl.Gcm.X86_64.ghash := by
-  refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8]) ?_
-    (by taint_decide)
-  intro s₁ s₂ _ _ ⟨h1, h2, h3, h4, h5⟩
-  refine Taint.agree_ofRegs fun r hr => ?_
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
+/-- The arguments are public, and `rsi` and `r8` point at `y` and the scratch
+buffer, which holds `y`'s pointer (slot 20) until the epilogue loads it back. -/
+def τGhash : X86_64.Taint.T :=
+  { regs := .ofList [.rdi, .rsi, .rdx, .rcx, .r8], flags := false, lens := [16, 256],
+    bases := [(.rsi, 0, 0), (.r8, 1, 0)] }
+
+theorem ghash_agree {s₁ s₂ : State} (h₁ : ghashX86_64.pre s₁) (h₂ : ghashX86_64.pre s₂)
+    (hpub : ghashX86_64.pub s₁ s₂) : X86_64.Taint.Agree τGhash s₁ s₂ := by
+  obtain ⟨p1, p2, p3, p4, p5⟩ := hpub
+  have wf : ∀ s, ghashX86_64.pre s → X86_64.Taint.Wf τGhash s := by
+    intro s hs
+    obtain ⟨-, hw, -, -, -, d, -⟩ := hs
+    refine ⟨fun _ => ⟨by simp [hw, τGhash], by simp [hw, d], by simp [hw]⟩, fun p hp => ?_⟩
+    simp only [τGhash, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> simp [X86_64.Taint.region, hw]
+  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, wf _ h₁, wf _ h₂, ?_, ?_, X86_64.Taint.noLo,
+    X86_64.Taint.noXr, X86_64.Taint.noKr⟩
+  · simp only [τGhash, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    exacts [p1, p2, p3, p4, p5]
+  · rw [h₁.2.1, h₂.2.1, p2, p5]
+  · intro sl h; simp [τGhash] at h
+  · intro sl h; simp [τGhash] at h
+
+theorem ghash_ct : ConstantTime isa ghashX86_64.pre ghashX86_64.pub Impl.Gcm.X86_64.ghash :=
+  VG.Taint.constantTime (A := taint) τGhash (fun _ _ h₁ h₂ hp => ghash_agree h₁ h₂ hp) (by taint_decide)
 
 end VG.Proof.Gcm.X86_64
