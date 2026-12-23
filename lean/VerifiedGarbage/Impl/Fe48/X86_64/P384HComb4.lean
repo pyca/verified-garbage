@@ -28,7 +28,8 @@ The slots of the accumulators' elements are from `W4` (`SE`, `SA`, `SB`, `ST`
 as in `Pts.lean`, then `SN`); the bits of `B` at
 `TB4`; the two entries selected at `EN4` and `EN24`, and their signs at `SG4`;
 `K`'s rows at `r10 + KR` (`P384Mul8n.lean`); and the element one at `ONE`.
-The pass is in `rbp`, which no step writes.
+The pass is in the opmask register `k7`, which nothing else writes: a
+check of it moves it to `rax` (`passRd`), which every step writes anyway.
 -/
 
 @[expose] public section
@@ -205,12 +206,12 @@ def kRowsNum : Nat := krows.foldr (fun w a => w + 2 ^ 64 * a) 0
 
 /-- `B`, the bits of `B` at `TB2` and those of `⌊B / 4⌋` and `⌊B / 8⌋` at
 `TB4` (rounds 2 and 3, the first pass's), and the constants: `ρ⁻¹`, `K`'s
-rows, the signs and the element one; the pass in `rbp`. -/
+rows, the signs and the element one; the pass in `k7`. -/
 def init4 : Prog isa :=
   .seq (.block (WinCfg.addConst 6 P384.Comb.KS P384.Comb.KD P384.HComb.c0)) <| .seq (bits P384.Comb.KD TB2 56) <|
   .block (retab 2 ++ setConst 8 RI4 (limbWords P384.rInv) ++ setConst 30 P384.Comb.KC P384.knum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P384.Comb.KC))] : List Instr) ++ setConst 12 (P384.Comb.KC + KR) kRowsNum ++
-    setConst 8 SG4 0 ++ setConst 8 ONE 1 ++ ([.alu32 .xor .rbx (.reg .rbx), .alu32 .xor .rbp (.reg .rbp)] : List Instr))
+    setConst 8 SG4 0 ++ setConst 8 ONE 1 ++ ([.alu32 .xor .rbx (.reg .rbx), .kxorw .k7 .k7 .k7] : List Instr))
 
 /-- The first points (digits 0 and 16) to slot `ST`, the next (1 and 17) to
 `SE`, and the accumulators from them: `(1, 1, y, x)` of the first and `R`
@@ -229,16 +230,22 @@ def pre1 : Prog isa :=
 the sum (`hsum4`), and one doubling, of which the sum takes the second's. -/
 def pre2 : List Instr := part2 8 P384.SLOTS W4 ++ [.mov32 .rcx (.imm 1)]
 
+/-- The pass, from `k7`, compared with `n`. -/
+def passRd (n : Nat) : List Instr := [.kmovwR .rax .k7, .alu .cmp .rax (.imm (BitVec.ofNat 32 n))]
+
+/-- The next pass, to `k7`, and whether it is the second. -/
+def passInc : List Instr := [.kmovwR .rax .k7, .alu .add .rax (.imm 1), .kmovwK .k7 .rax, .alu .cmp .rax (.imm 1)]
+
 /-- The doublings, and after the first pass `R` and `P` of its first points. -/
 def tail : Prog isa :=
-  .seq dblLoop <| .seq (.block [.alu .cmp .rbp (.imm 1)]) (.ite .ne (.block []) (.seq mid prep))
+  .seq dblLoop <| .seq (.block (passRd 1)) (.ite .ne (.block []) (.seq mid prep))
 
 /-- The two passes: the accumulators quadrupled after the first, and the
 second doubled after the second. -/
 def passes : Prog isa :=
   .loop (.seq (.loop step4 .ne) <|
-    .seq (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 1)]) <|
-    .seq (.seq (.ite .ne (.block pre2) pre1) tail) (.block [.alu .cmp .rbp (.imm 2)])) .ne
+    .seq (.block passInc) <|
+    .seq (.seq (.ite .ne (.block pre2) pre1) tail) (.block (passRd 2))) .ne
 
 /-! ## The sum
 

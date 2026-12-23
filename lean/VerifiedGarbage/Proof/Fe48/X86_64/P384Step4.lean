@@ -17,6 +17,10 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Bits
 import VerifiedGarbage.Proof.Mont.WordsCanonical
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ResidueKeep
+import VerifiedGarbage.Proof.Fe48.X86_64.P384HComb4Lit
+public import VerifiedGarbage.Impl.Scrub.X86_64
 
 -- separate module: the steps, the set-up and the passes, which no change to the composition or the points' arithmetic (P384Comb4) should rebuild
 /-!
@@ -1119,11 +1123,18 @@ theorem rbx0_ok (s : State) : WP isa (.block [.mov32 .rbx (.imm 0)]) s fun t => 
 /-- What the phase between the passes writes. -/
 def quadW : List (Nat × Nat) := [(2240, 768), (3008, 120), (3136, 120), (3696, 64), (3776, 192), (4096, 3072)]
 
-theorem cmpRbp_ok (s : State) {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) (hb : s.gpr .rbp = BitVec.ofNat 64 i) :
-    WP isa (.block [.alu .cmp .rbp (.imm (BitVec.ofNat 32 N))]) s fun t => (t.zf = some (decide (i = N)) ∧ t.mem = s.mem ∧ t.gpr .rbp = s.gpr .rbp) ∧ KeepRegs [.rbp] s t := by
+private theorem setFlags_kreg4 (s : State) (a b c d : Option Bool) : (s.setFlags a b c d).kreg = s.kreg := rfl
+private theorem setReg_kreg4 (s : State) (r : Reg) (v : BitVec 64) : (s.setReg r v).kreg = s.kreg := rfl
+private theorem setK_kreg4 (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).kreg k = v := by simp only [State.setK, ↓reduceIte]
+private theorem setK_gpr4 (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).gpr = s.gpr := rfl
+private theorem setK_mem4 (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).mem = s.mem := rfl
+private theorem setK_zf4 (s : State) (k : KReg) (v : BitVec 64) : (s.setK k v).zf = s.zf := rfl
+
+theorem cmpRaxK_ok (s : State) {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) (hb : s.gpr .rax = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .cmp .rax (.imm (BitVec.ofNat 32 N))]) s fun t => (t.zf = some (decide (i = N)) ∧ t.mem = s.mem ∧ t.kreg = s.kreg) ∧ KeepRegs [.rax] s t := by
   have e := se_imm hN
   refine wpk _ ?_ rfl
-  xrun [hb, e]
+  xrun [hb, e, setFlags_kreg4]
   by_cases h : i = N
   · subst h; rw [BitVec.sub_self, decide_eq_true rfl]; rfl
   · rw [decide_eq_false h, beq_eq_false_iff_ne]
@@ -1132,6 +1143,80 @@ theorem cmpRbp_ok (s : State) {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) (h
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat] at this
     rw [show (0 : BitVec 64).toNat = 0 from rfl, Nat.mod_eq_of_lt (show N < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega)] at this
     omega
+
+/-- The pass, from `k7` to `rax`. -/
+theorem kmovR_ok (s : State) {i : Nat} (hi : i < 2 ^ 16) (hb : s.kreg .k7 = BitVec.ofNat 64 i) :
+    WP isa (.block [.kmovwR .rax .k7]) s fun t => (t.gpr .rax = BitVec.ofNat 64 i ∧ t.mem = s.mem ∧ t.kreg = s.kreg) ∧ KeepRegs [.rax] s t := by
+  have e : (((BitVec.ofNat 64 i).setWidth 16).setWidth 32).setWidth 64 = BitVec.ofNat 64 i := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega
+  refine wpk _ ?_ rfl
+  xrun [hb, e, setReg_kreg4]
+
+/-- The pass, from `rax` to `k7`. -/
+theorem kmovK_ok (s : State) {i : Nat} (hi : i < 2 ^ 16) (hb : s.gpr .rax = BitVec.ofNat 64 i) :
+    WP isa (.block [.kmovwK .k7 .rax]) s fun t => (t.kreg .k7 = BitVec.ofNat 64 i ∧ t.mem = s.mem ∧ t.zf = s.zf) ∧ KeepRegs [] s t := by
+  have e : kmovw (BitVec.ofNat 64 i) = BitVec.ofNat 64 i := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [kmovw, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+    omega
+  refine wpk _ ?_ rfl
+  xrun [hb, e, setK_kreg4, setK_gpr4, setK_mem4, setK_zf4]
+
+/-- A check of the pass. -/
+theorem passRd_ok (s : State) {i N : Nat} (hi : i < 2 ^ 16) (hN : N < 2 ^ 31) (hb : s.kreg .k7 = BitVec.ofNat 64 i) :
+    WP isa (.block (passRd N)) s fun t => (t.zf = some (decide (i = N)) ∧ t.mem = s.mem ∧ t.kreg = s.kreg) ∧ KeepRegs [.rax] s t := by
+  rw [show passRd N = [.kmovwR .rax .k7] ++ [.alu .cmp .rax (.imm (BitVec.ofNat 32 N))] from rfl, WP.block_append_iff]
+  refine WP.mono (kmovR_ok s hi hb) fun b ⟨⟨b0, bm, bk⟩, kb⟩ => ?_
+  refine WP.mono (cmpRaxK_ok b (i := i) (N := N) (by omega) hN b0) fun t ⟨⟨tz, tm, tk⟩, kt⟩ => ?_
+  exact ⟨⟨tz, tm.trans bm, tk.trans bk⟩, kb.trans kt⟩
+
+private theorem kmovw0 : kmovw 0 = 0 := rfl
+
+private theorem testBit_lor7 (a b j : Nat) : (Nat.lor a b).testBit j = (a.testBit j || b.testBit j) := Nat.testBit_or a b j
+
+/-- Code none of whose instructions writes `k7` keeps it. -/
+theorem WP.keepK7 {c : Prog isa} (hc : (VG.Impl.Scrub.X86_64.kMask c).testBit 7 = false) {s : State} {Q : State → Prop}
+    (h : WP isa c s fun t => t.kreg .k7 = s.kreg .k7 → Q t) : WP isa c s Q := by
+  obtain ⟨t, s', e, q⟩ := h
+  refine ⟨t, s', e, q (VG.X86_64.Residue.Exec.kregKeepQ (q := .k7) (fun i hi => ?_) e)⟩
+  rw [VG.X86_64.Residue.testBit_kMask, List.any_eq_false] at hc
+  have h' : (VG.Impl.Scrub.X86_64.kWrites i).testBit 7 = false := by simpa using hc i hi
+  exact h'
+
+theorem kMask_inline (c : Prog isa) : VG.Impl.Scrub.X86_64.kMask c.inline = VG.Impl.Scrub.X86_64.kMask c := by
+  induction c with
+  | block _ => rfl
+  | seq a b iha ihb => simp only [Code.inline, VG.Impl.Scrub.X86_64.kMask, iha, ihb]
+  | ite _ t e iht ihe => simp only [Code.inline, VG.Impl.Scrub.X86_64.kMask, iht, ihe]
+  | loop b _ ih => simp only [Code.inline, VG.Impl.Scrub.X86_64.kMask, ih]
+  | call _ b _ => rfl
+  | frame i b j ih => simp only [Code.inline, VG.Impl.Scrub.X86_64.kMask, ih]
+  | icall _ _ _ _ _ _ => rfl
+
+/-! Which pieces of the comb write `k7`: none, but the passes' count. -/
+
+theorem step4_k7 : (VG.Impl.Scrub.X86_64.kMask step4.inline).testBit 7 = false := by rw [kMask_inline]; lit_decide
+private theorem kMask_loop7 (b : Prog isa) (c : Cond) : VG.Impl.Scrub.X86_64.kMask (Code.loop b c : Prog isa) = VG.Impl.Scrub.X86_64.kMask b := rfl
+theorem step4L_k7 : (VG.Impl.Scrub.X86_64.kMask (Code.loop step4.inline .ne : Prog isa)).testBit 7 = false := by
+  rw [kMask_loop7]; exact step4_k7
+theorem pre1_k7 : (VG.Impl.Scrub.X86_64.kMask pre1.inline).testBit 7 = false := by rw [kMask_inline]; lit_decide
+theorem tail_k7 : (VG.Impl.Scrub.X86_64.kMask tail.inline).testBit 7 = false := by rw [kMask_inline]; lit_decide
+theorem set4_k7 : (VG.Impl.Scrub.X86_64.kMask set4.inline).testBit 7 = false := by rw [kMask_inline]; lit_decide
+theorem pre2_k7 : (VG.Impl.Scrub.X86_64.kMask (.block pre2 : Prog isa)).testBit 7 = false := by lit_decide
+
+theorem dblLoop_k7 : (VG.Impl.Scrub.X86_64.kMask dblLoop.inline).testBit 7 = false := by
+  have h := tail_k7
+  rw [kMask_inline] at h ⊢
+  simp only [tail, VG.Impl.Scrub.X86_64.kMask, testBit_lor7, Bool.or_eq_false_iff] at h
+  exact h.1
+
+theorem mid_k7 : (VG.Impl.Scrub.X86_64.kMask mid.inline).testBit 7 = false := by
+  have h := tail_k7
+  rw [kMask_inline] at h ⊢
+  simp only [tail, VG.Impl.Scrub.X86_64.kMask, testBit_lor7, Bool.or_eq_false_iff] at h
+  exact h.2.2.2.1
 
 theorem mov3_ok (s : State) : WP isa (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .mov32 .rcx (.imm 2)]) s fun t =>
     (t.gpr .r15 = s.gpr .r13 ∧ t.gpr .r14 = s.gpr .r12 ∧ t.gpr .rcx = BitVec.ofNat 64 2 ∧ t.mem = s.mem) ∧ KeepRegs [.r15, .r14, .rcx] s t := by
@@ -1207,7 +1292,7 @@ theorem dblLoop1_ok {c : State} (Rc : Rd4 base c) (Mc : Wide.Mks geo4 base (fun 
   exact H1
 
 theorem quad1_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B base s.mem) (hz : Wide.Mks geo4 base (fun _ => false) s.mem)
-    (hp : s.gpr .rbp = BitVec.ofNat 64 1)
+    (hp : s.kreg .k7 = BitVec.ofNat 64 1)
     {A : Nat → OddComb.J3 p} {e n : Nat → Fin p × Fin p} (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (A h) (e h) (n h))) :
     WP isa (.seq pre1.inline tail.inline) s fun t => SInv base T (XB B 0) t ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ KeepRegs stepR s t ∧ Unch base quadW s.mem t.mem ∧
       t.syms = s.syms ∧ Wide.Mks geo4 base (fun _ => false) t.mem ∧
@@ -1216,10 +1301,12 @@ theorem quad1_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B bas
   have nw := hs.nowrap
   have e0 : (Code.seq pre1.inline tail.inline : Prog isa) = .seq (.seq (.block (retab 0 ++
       ([.mov32 .rbx (.imm 0)] : List Instr))) (.seq (selPair SE 16).inline (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .mov32 .rcx (.imm 2)])))
-      (.seq (.loop (.seq dblBody.inline (.block [.alu .sub .rcx (.imm 1)])) .ne) (.seq (.block [.alu .cmp .rbp (.imm 1)])
+      (.seq (.loop (.seq dblBody.inline (.block [.alu .sub .rcx (.imm 1)])) .ne) (.seq (.block (passRd 1))
         (.ite .ne (.block []) (.seq mid.inline prep.inline)))) := rfl
+  have hA : (VG.Impl.Scrub.X86_64.kMask (Code.seq (.block (retab 0 ++ ([.mov32 .rbx (.imm 0)] : List Instr)))
+      (.seq (selPair SE 16).inline (.block [.mov .r15 (.reg .r13), .mov .r14 (.reg .r12), .mov32 .rcx (.imm 2)])) : Prog isa)).testBit 7 = false := pre1_k7
   rw [e0]
-  refine WP.seq ?_
+  refine WP.seq (WP.keepK7 hA ?_)
   -- the bits of rounds 0 and 1
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -1238,6 +1325,7 @@ theorem quad1_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B bas
     (kw_mask Ra) (kw_masks Ra) g0a) fun b ⟨kb, bb, Ub, sb, b13, b12, bsg, Hb⟩ sb' => ?_)
   have Rb : Rd4 base b := Ra.next kb (by decide) Ub (by decide)
   refine WP.mono_syms (mov3_ok b) fun c ⟨⟨c15, c14, cc, cm⟩, kc⟩ sc => ?_
+  intro ck7
   have Rc : Rd4 base c := Rb.next kc (by decide) (W := []) (by rw [cm]; exact Unch.refl _ _ _) (by simp)
   have Usb : Unch base ((2240, 768) :: pW SE) s.mem b.mem := Uaa.trans Ub
   have Usc : Unch base ((2240, 768) :: pW SE) s.mem c.mem := by rw [cm]; exact Usb
@@ -1270,14 +1358,12 @@ theorem quad1_ok {X B : Nat} {s : State} (I : SInv base T X s) (h2 : Bits2 B bas
     · exact HE 0 (by decide)
     · exact HE 1 (by decide)
   -- the doublings
-  refine WP.seq (WP.mono_syms (dblLoop_ok Rc Mc cc Hq) fun d0 ⟨kd0, Ucd0, sd0, Hd0⟩ _ => ?_)
-  have dp : d0.gpr .rbp = BitVec.ofNat 64 1 := by rw [kd0.gpr _ (by decide), kc.gpr _ (by decide), kb.gpr _ (by decide), kaa.gpr _ (by decide)]; exact hp
-  refine WP.seq (WP.mono_syms (cmpRbp_ok d0 (i := 1) (N := 1) (by omega) (by decide) dp) fun d ⟨⟨dz, dm, dpp⟩, kd1⟩ sd1 => ?_)
+  refine WP.seq (WP.keepK7 dblLoop_k7 (WP.mono_syms (dblLoop_ok Rc Mc cc Hq) fun d0 ⟨kd0, Ucd0, sd0, Hd0⟩ _ => ?_))
+  intro dk7
+  have dp : d0.kreg .k7 = BitVec.ofNat 64 1 := by rw [dk7, ck7]; exact hp
+  refine WP.seq (WP.mono_syms (passRd_ok d0 (i := 1) (N := 1) (by decide) (by decide) dp) fun d ⟨⟨dz, dm, _⟩, kd1⟩ sd1 => ?_)
   refine WP.ite false (by show d.zf.map (!·) = _; rw [dz]; rfl) (fun h => absurd h (by decide)) fun _ => ?_
-  have kd : KeepRegs [.rcx] c d := ⟨fun r hr => by
-      by_cases er : r = .rbp
-      · subst er; rw [dpp]; exact kd0.gpr _ hr
-      · rw [kd1.gpr r (by simp [er])]; exact kd0.gpr r hr, by rw [kd1.rd, kd0.rd], by rw [kd1.wr, kd0.wr]⟩
+  have kd : KeepRegs [.rax, .rcx] c d := (kd0.mono (by decide)).trans (kd1.mono (by decide))
   have Ucd : Unch base [(4096, 3072)] c.mem d.mem := by rw [dm]; exact Ucd0
   have sd : d.syms = c.syms := by rw [sd1, sd0]
   have Hd : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h d) dK0 (dv (A h).dbl.dbl (tent s.mem T (XB B 0) (16 * h)).1 (tent s.mem T (XB B 0) (16 * h)).2) := fun h hh =>
@@ -1435,27 +1521,29 @@ theorem cmpRax_ok (s : State) {i N : Nat} (hi : i < 2 ^ 31) (hN : N < 2 ^ 31) (h
     rw [show (0 : BitVec 64).toNat = 0 from rfl, Nat.mod_eq_of_lt (show N < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega)] at this
     omega
 
-theorem addRbp_ok (s : State) {i c : Nat} (hc : c < 2 ^ 31) (hb : s.gpr .rbp = BitVec.ofNat 64 i) :
-    WP isa (.block [.alu .add .rbp (.imm (BitVec.ofNat 32 c))]) s fun t => (t.gpr .rbp = BitVec.ofNat 64 (i + c) ∧ t.mem = s.mem) ∧ KeepRegs [.rbp] s t := by
+theorem addRaxK_ok (s : State) {i c : Nat} (hc : c < 2 ^ 31) (hb : s.gpr .rax = BitVec.ofNat 64 i) :
+    WP isa (.block [.alu .add .rax (.imm (BitVec.ofNat 32 c))]) s fun t => (t.gpr .rax = BitVec.ofNat 64 (i + c) ∧ t.mem = s.mem ∧ t.kreg = s.kreg) ∧ KeepRegs [.rax] s t := by
   have e := se_imm hc
   refine wpk _ ?_ rfl
-  xrun [hb, e]
+  xrun [hb, e, setReg_kreg4, setFlags_kreg4]
   rw [BitVec.ofNat_add]
 
 /-- One more pass. -/
-theorem passInc_ok (s : State) {c : Nat} (hc : c < 2) (hp : s.gpr .rbp = BitVec.ofNat 64 c) :
-    WP isa (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 1)]) s fun t =>
-      (t.gpr .rbp = BitVec.ofNat 64 (c + 1) ∧ t.zf = some (decide (c + 1 = 1)) ∧ t.mem = s.mem) ∧ KeepRegs [.rbp] s t := by
-  rw [show ([.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 1)] : List Instr) =
-    [.alu .add .rbp (.imm (BitVec.ofNat 32 1))] ++ [.alu .cmp .rbp (.imm (BitVec.ofNat 32 1))] from rfl, WP.block_append_iff]
-  refine WP.mono (addRbp_ok s (i := c) (c := 1) (by decide) hp) fun b ⟨⟨b0, bm⟩, kb⟩ => ?_
-  refine WP.mono (cmpRbp_ok b (i := c + 1) (N := 1) (by omega) (by decide) b0) fun t ⟨⟨tz, tm, tp⟩, kt⟩ => ?_
-  exact ⟨⟨by rw [tp]; exact b0, tz, tm.trans bm⟩, kb.trans kt⟩
+theorem passInc_ok (s : State) {c : Nat} (hc : c < 2) (hp : s.kreg .k7 = BitVec.ofNat 64 c) :
+    WP isa (.block passInc) s fun t =>
+      (t.kreg .k7 = BitVec.ofNat 64 (c + 1) ∧ t.zf = some (decide (c + 1 = 1)) ∧ t.mem = s.mem) ∧ KeepRegs [.rax] s t := by
+  rw [show passInc = [.kmovwR .rax .k7] ++ [.alu .add .rax (.imm (BitVec.ofNat 32 1))] ++ [.kmovwK .k7 .rax] ++
+    [.alu .cmp .rax (.imm (BitVec.ofNat 32 1))] from rfl, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (kmovR_ok s (i := c) (by omega) hp) fun a ⟨⟨a0, am, _⟩, ka⟩ => ?_
+  refine WP.mono (addRaxK_ok a (i := c) (c := 1) (by decide) a0) fun b ⟨⟨b0, bm, _⟩, kb⟩ => ?_
+  refine WP.mono (kmovK_ok b (i := c + 1) (by omega) b0) fun d ⟨⟨dk, dm, _⟩, kd⟩ => ?_
+  refine WP.mono (cmpRaxK_ok d (i := c + 1) (N := 1) (by omega) (by decide) (by rw [kd.gpr _ (by decide)]; exact b0)) fun t ⟨⟨tz, tm, tk⟩, kt⟩ => ?_
+  exact ⟨⟨by rw [tk]; exact dk, tz, ((tm.trans dm).trans bm).trans am⟩, ((ka.trans kb).trans (kd.mono (by decide))).trans kt⟩
 
 /-- Whether that was the last. -/
-theorem passChk_ok (s : State) {c : Nat} (hc : c < 3) (hp : s.gpr .rbp = BitVec.ofNat 64 c) :
-    WP isa (.block [.alu .cmp .rbp (.imm 2)]) s fun t => (t.zf = some (decide (c = 2)) ∧ t.mem = s.mem ∧ t.gpr .rbp = s.gpr .rbp) ∧ KeepRegs [.rbp] s t :=
-  cmpRbp_ok s (i := c) (N := 2) (by omega) (by decide) hp
+theorem passChk_ok (s : State) {c : Nat} (hc : c < 3) (hp : s.kreg .k7 = BitVec.ofNat 64 c) :
+    WP isa (.block (passRd 2)) s fun t => (t.zf = some (decide (c = 2)) ∧ t.mem = s.mem ∧ t.kreg = s.kreg) ∧ KeepRegs [.rax] s t :=
+  passRd_ok s (i := c) (N := 2) (by omega) (by decide) hp
 
 end
 
@@ -1479,7 +1567,7 @@ def st2 (m : Mem) (T : Addr) (B h : Nat) (st : OddComb.J3 p × (Fin p × Fin p) 
 
 /-- What the second pass starts from. -/
 def Q2 (s : State) (B : Nat) (st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)) (t : State) : Prop :=
-  SInv base T (XB B 0) t ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.gpr .rbp = BitVec.ofNat 64 1 ∧ KeepRegs (.rbp :: stepR) s t ∧ Unch base passW s.mem t.mem ∧
+  SInv base T (XB B 0) t ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.kreg .k7 = BitVec.ofNat 64 1 ∧ KeepRegs stepR s t ∧ Unch base passW s.mem t.mem ∧
     t.syms = s.syms ∧ ∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) mK0 (vals (st2 s.mem T B h (st h)).1 (st2 s.mem T B h (st h)).2.1 (st2 s.mem T B h (st h)).2.2)
 
 end
@@ -1491,19 +1579,23 @@ open VG.Proof.Fe48.X86_64.P384.Quad (mK0)
 /-- A pass's body. -/
 def passBody : Prog isa :=
   .seq (.loop step4.inline .ne) <|
-    .seq (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 1)]) <|
-    .seq (.seq (.ite .ne (.block pre2) pre1.inline) tail.inline) (.block [.alu .cmp .rbp (.imm 2)])
+    .seq (.block passInc) <|
+    .seq (.seq (.ite .ne (.block pre2) pre1.inline) tail.inline) (.block (passRd 2))
 
 theorem passes_eq : passes.inline = .loop passBody .ne := rfl
 
 theorem pass1_ok {B : Nat} {s : State} (I : SInv base T (XB B 2) s) (h2 : Bits2 B base s.mem) (hb : s.gpr .rbx = BitVec.ofNat 64 1)
-    (hp : s.gpr .rbp = BitVec.ofNat 64 0) {st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)}
+    (hp : s.kreg .k7 = BitVec.ofNat 64 0) {st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)}
     (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (st h).1 (st h).2.1 (st h).2.2)) :
     WP isa passBody s fun t => isa.eval .ne t = some true ∧ Q2 (base := base) (T := T) s B st t := by
+  have hPT : (VG.Impl.Scrub.X86_64.kMask (Code.seq pre1.inline tail.inline : Prog isa)).testBit 7 = false := by
+    simp only [VG.Impl.Scrub.X86_64.kMask, testBit_lor7]
+    rw [Bool.or_eq_false_iff]; exact ⟨pre1_k7, tail_k7⟩
   have hs := I.rd.scr
   have nw := hs.nowrap
-  refine WP.seq (WP.mono_syms (loop4_ok I (i₀ := 1) (by decide) hb hH) fun a ⟨Ia, ab, ka, Ua, sa, Ma, Ha⟩ sa' => ?_)
-  refine WP.seq (WP.mono_syms (passInc_ok a (c := 0) (by decide) (by rw [ka.gpr _ (by decide)]; exact hp)) fun b ⟨⟨bp, bz, bm⟩, kb⟩ sb => ?_)
+  refine WP.seq (WP.keepK7 step4L_k7 (WP.mono_syms (loop4_ok I (i₀ := 1) (by decide) hb hH) fun a ⟨Ia, ab, ka, Ua, sa, Ma, Ha⟩ sa' => ?_))
+  intro ak7
+  refine WP.seq (WP.mono_syms (passInc_ok a (c := 0) (by decide) (by rw [ak7]; exact hp)) fun b ⟨⟨bp, bz, bm⟩, kb⟩ sb => ?_)
   have Ub : Unch base [(7936, 8)] a.mem b.mem := by rw [bm]; exact Unch.refl _ _ _
   have Rb : Rd4 base b := Ia.rd.next kb (by decide) Ub (by decide)
   have Uab : Unch base (stepW ++ [(7936, 8)]) s.mem b.mem := Ua.trans Ub
@@ -1523,8 +1615,9 @@ theorem pass1_ok {B : Nat} {s : State} (I : SInv base T (XB B 2) s) (h2 : Bits2 
     holdsu_views (Ia.rd.scr.rdi) (Rb.scr.rdi) Ub (by decide) (by decide) hh (Ha h hh)
   -- the quadrupling
   refine WP.seq (WP.seq (WP.ite false (by show b.zf.map (!·) = _; rw [bz]; rfl) (fun h => absurd h (by decide)) fun _ =>
-    WP.seq_iff.1 (WP.mono_syms (quad1_ok Ib h2b Mb bp Hb) fun c ⟨Ic, cb, kc, Uc, sc, _, Hc⟩ sc' => ?_)))
-  have cp : c.gpr .rbp = BitVec.ofNat 64 1 := by rw [kc.gpr _ (by decide)]; exact bp
+    WP.seq_iff.1 (WP.keepK7 hPT (WP.mono_syms (quad1_ok Ib h2b Mb bp Hb) fun c ⟨Ic, cb, kc, Uc, sc, _, Hc⟩ sc' => ?_))))
+  intro ck7
+  have cp : c.kreg .k7 = BitVec.ofNat 64 1 := by rw [ck7]; exact bp
   refine WP.mono_syms (passChk_ok c (c := 1) (by decide) cp) fun t ⟨⟨tz, tm, tp⟩, kt⟩ st' => ?_
   have Ust : Unch base passW s.mem t.mem := by rw [tm]; exact (Uab.trans Uc).cover (by decide)
   refine ⟨by show t.zf.map (!·) = _; rw [tz]; rfl, ⟨Ic.rd.next kt (by decide) (W := []) (by rw [tm]; exact Unch.refl _ _ _) (by simp), Ic.tab.next kt st', by rw [tm]; exact Ic.bits,
@@ -1551,7 +1644,7 @@ def fin (m : Mem) (T : Addr) (B h : Nat) (st : OddComb.J3 p × (Fin p × Fin p) 
 /-- What the passes leave: the accumulators doubled, and the first in slot
 `SA` from `SLOTS`, for the sum. -/
 def PF (s : State) (B : Nat) (st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)) (t : State) : Prop :=
-  Rd4 base t ∧ KeepRegs (.rbp :: stepR) s t ∧ Unch base passW s.mem t.mem ∧ t.syms = s.syms ∧
+  Rd4 base t ∧ KeepRegs stepR s t ∧ Unch base passW s.mem t.mem ∧ t.syms = s.syms ∧
     (∀ h < 2, Holdsu U8 0 8 (view geo4 base h t) dK0s (dv4 (fin s.mem T B h (st h)).1.dbl)) ∧
     ∀ i < 4, Hd 0 8 t ((Wide.uK 8 102).getD i .zero) (Wide.uX 1 (fin s.mem T B 0 (st 0)).1 (fin s.mem T B 1 (st 1)).1 i)
 
@@ -1560,8 +1653,9 @@ theorem pass2_ok {B : Nat} {s v : State} {st : Nat → OddComb.J3 p × (Fin p ×
   obtain ⟨Iv, vb, vp, kv, Uv, sv', Hv⟩ := Q
   have hs := Iv.rd.scr
   have nw := hs.nowrap
-  refine WP.seq (WP.mono_syms (loop4_ok Iv (i₀ := 0) (by decide) vb Hv) fun a ⟨Ia, ab, ka, Ua, sa, Ma, Ha⟩ sa' => ?_)
-  refine WP.seq (WP.mono_syms (passInc_ok a (c := 1) (by decide) (by rw [ka.gpr _ (by decide)]; exact vp)) fun b ⟨⟨bp, bz, bm⟩, kb⟩ sb => ?_)
+  refine WP.seq (WP.keepK7 step4L_k7 (WP.mono_syms (loop4_ok Iv (i₀ := 0) (by decide) vb Hv) fun a ⟨Ia, ab, ka, Ua, sa, Ma, Ha⟩ sa' => ?_))
+  intro ak7
+  refine WP.seq (WP.mono_syms (passInc_ok a (c := 1) (by decide) (by rw [ak7]; exact vp)) fun b ⟨⟨bp, bz, bm⟩, kb⟩ sb => ?_)
   have Uab : Unch base [(7936, 8)] a.mem b.mem := by rw [bm]; exact Unch.refl _ _ _
   have Rb : Rd4 base b := Ia.rd.next kb (by decide) Uab (by decide)
   have Mb : Wide.Mks geo4 base (fun _ => false) b.mem := Mks.next (Ma (by decide)) Uab (by decide)
@@ -1570,7 +1664,7 @@ theorem pass2_ok {B : Nat} {s v : State} {st : Nat → OddComb.J3 p × (Fin p ×
       have H := holdsu_views (Ia.rd.scr.rdi) (Rb.scr.rdi) Uab (by decide) (by decide) hh (Ha h hh)
       rw [iter_mem (fun j => tent_unch hT Uv (by decide) j) h] at H
       exact H
-  refine WP.seq (WP.seq (WP.ite true (by show b.zf.map (!·) = _; rw [bz]; rfl) (fun _ => ?_) fun h => absurd h (by decide)))
+  refine WP.seq (WP.seq (WP.ite true (by show b.zf.map (!·) = _; rw [bz]; rfl) (fun _ => WP.keepK7 pre2_k7 ?_) fun h => absurd h (by decide)))
   -- the first accumulator into its slot, for the sum
   have rb : Wide.Rd par0 Sum4.geoS base b := ⟨⟨Rb.scr, Rb.r10⟩, fun i hi => Rb.k i hi⟩
   have hH : ∀ h < 2, Holds 0 8 (view Sum4.geoS base h b) (Sum4.K4 8 102) (cX 1 (fin s.mem T B h (st h)).1 0 0 0 0) := fun h hh i hi => by
@@ -1581,6 +1675,7 @@ theorem pass2_ok {B : Nat} {s v : State} {st : Nat → OddComb.J3 p × (Fin p ×
   rw [show pre2 = part2 8 Sum4.geoS.n Sum4.geoS.w ++ [.mov32 .rcx (.imm 1)] from rfl, WP.block_append_iff]
   refine WP.mono_syms (Sum4.part4_ok Sum4.wokS Sum4.sokS (by decide) rb hH) fun c ⟨⟨kc, Uc⟩, Hc⟩ sc => ?_
   refine WP.mono_syms (movRcx1_ok c) fun c' ⟨⟨c1, cm⟩, kc'⟩ sc' => ?_
+  intro ck7
   have Ubc : Unch base [(2240, 1056)] b.mem c'.mem := by rw [cm]; exact Uc
   have kbc : KeepRegs [.rcx] b c' := (kc.mono (by decide)).trans kc'
   have Rc : Rd4 base c' := Rb.next kbc (by decide) Ubc (by decide)
@@ -1590,17 +1685,18 @@ theorem pass2_ok {B : Nat} {s v : State} {st : Nat → OddComb.J3 p × (Fin p ×
     have hi : i < 4 := hi
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> rfl
   -- the doubling, once
-  refine WP.seq (WP.mono_syms (dblLoop1_ok Rc Mc c1 Hs) fun d ⟨kd, Ud, sd, Hd⟩ _ => ?_)
-  have dp : d.gpr .rbp = BitVec.ofNat 64 2 := by rw [kd.gpr _ (by decide), kbc.gpr _ (by decide)]; exact bp
-  refine WP.seq (WP.mono_syms (cmpRbp_ok d (i := 2) (N := 1) (by omega) (by decide) dp) fun e ⟨⟨ez, em, ep⟩, ke⟩ se => ?_)
+  refine WP.seq (WP.keepK7 dblLoop_k7 (WP.mono_syms (dblLoop1_ok Rc Mc c1 Hs) fun d ⟨kd, Ud, sd, Hd⟩ _ => ?_))
+  intro dk7
+  have dp : d.kreg .k7 = BitVec.ofNat 64 2 := by rw [dk7, ck7]; exact bp
+  refine WP.seq (WP.mono_syms (passRd_ok d (i := 2) (N := 1) (by decide) (by decide) dp) fun e ⟨⟨ez, em, ep⟩, ke⟩ se => ?_)
   refine WP.ite true (by show e.zf.map (!·) = _; rw [ez]; rfl) (fun _ => WP.block_nil ?_) fun h => absurd h (by decide)
   refine WP.mono_syms (passChk_ok e (c := 2) (by decide) (by rw [ep]; exact dp)) fun t ⟨⟨tz, tm, _⟩, kt⟩ st' => ?_
-  have kdt : KeepRegs [.rbp] d t := ke.trans kt
-  have kst : KeepRegs (.rbp :: stepR) s t := (((kv.trans (ka.mono (by decide))).trans (kb.mono (by decide))).trans
+  have kdt : KeepRegs [.rax] d t := ke.trans kt
+  have kst : KeepRegs stepR s t := (((kv.trans (ka.mono (by decide))).trans (kb.mono (by decide))).trans
     ((kbc.mono (by decide)).trans (kd.mono (by decide)))).trans (kdt.mono (by decide))
   have Uct : Unch base [(4096, 3072)] c'.mem t.mem := by rw [tm, em]; exact Ud
   have trdi : t.gpr .rdi = base := by rw [kdt.gpr _ (by decide), kd.gpr _ (by decide)]; exact Rc.scr.rdi
-  refine ⟨by show t.zf.map (!·) = _; rw [tz]; rfl, Rc.next ((kd.mono (by decide)).trans (kdt.mono (by decide)) : KeepRegs [.rbp, .rcx] c' t) (by decide) Uct (by decide),
+  refine ⟨by show t.zf.map (!·) = _; rw [tz]; rfl, Rc.next ((kd.mono (by decide)).trans (kdt.mono (by decide)) : KeepRegs [.rax, .rcx] c' t) (by decide) Uct (by decide),
     kst, ((((Uv.trans Ua).trans Uab).trans Ubc).trans Uct).cover (by decide), by rw [st', se, sd, sc', sc, sb, sa', sv'], fun h hh => ?_, fun i hi => ?_⟩
   · exact holdsu_keep (s := view geo4 base h d) (t := view geo4 base h t) (show d.gpr .rdi = base by rw [kd.gpr _ (by decide)]; exact Rc.scr.rdi) trdi (W := [])
       (by show Unch base [] (nmem geo4 base h d.mem) (nmem geo4 base h t.mem); rw [tm, em]; exact Unch.refl _ _ _) (lo := 160) (hi := 200) (by simp) (by decide)
@@ -1611,7 +1707,7 @@ theorem pass2_ok {B : Nat} {s v : State} {st : Nat → OddComb.J3 p × (Fin p ×
       exact hd_unch crdi trdi Uct' (by decide) (fun w hw j hj => by simp only [List.mem_singleton] at hw; subst hw; simp [Wide.uK]; omega) (Hc _ (by decide))
 
 theorem passes_ok {B : Nat} {s : State} (I : SInv base T (XB B 2) s) (h2 : Bits2 B base s.mem) (hb : s.gpr .rbx = BitVec.ofNat 64 1)
-    (hp : s.gpr .rbp = BitVec.ofNat 64 0) {st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)}
+    (hp : s.kreg .k7 = BitVec.ofNat 64 0) {st : Nat → OddComb.J3 p × (Fin p × Fin p) × (Fin p × Fin p)}
     (hH : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h s) mK0 (vals (st h).1 (st h).2.1 (st h).2.2)) :
     WP isa passes.inline s (PF (base := base) (T := T) s B st) := by
   rw [passes_eq]
@@ -1644,10 +1740,10 @@ theorem ptr4_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .
   have i1 : (BitVec.ofNat 32 P384.Comb.KC).signExtend 64 = BitVec.ofNat 64 3296 := by decide
   xrun [i1]
 
-theorem xorRbx_ok (s : State) : WP isa (.block [.alu32 .xor .rbx (.reg .rbx), .alu32 .xor .rbp (.reg .rbp)]) s fun t =>
-    (t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.gpr .rbp = BitVec.ofNat 64 0 ∧ t.mem = s.mem) ∧ KeepRegs [.rbx, .rbp] s t := by
+theorem xorRbx_ok (s : State) : WP isa (.block [.alu32 .xor .rbx (.reg .rbx), .kxorw .k7 .k7 .k7]) s fun t =>
+    (t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.kreg .k7 = BitVec.ofNat 64 0 ∧ t.mem = s.mem) ∧ KeepRegs [.rbx] s t := by
   refine wpk _ ?_ rfl
-  xrun []
+  xrun [setK_kreg4, setK_gpr4, setK_mem4, BitVec.xor_self, kmovw0]
 
 /-- Words from a number. -/
 theorem words_of {m : Mem} {o n x : Nat} (h : wordsVal m base o n = x) {i : Nat} (hi : i < n) :
@@ -1661,8 +1757,8 @@ def initW : List (Nat × Nat) := [(2240, 768), (3296, 240), (3600, 96), (3696, 6
 theorem init4_ok {s : State} (hs : Scr s base 8192) :
     WP isa init4 s fun t => Rd4 base t ∧ Bits4 (XB (wordsVal s.mem base 1552 6 + P384.HComb.c0) 2) base t.mem ∧
       Bits2 (wordsVal s.mem base 1552 6 + P384.HComb.c0) base t.mem ∧ (∀ k < 8, t.mem.readW (base + BitVec.ofNat 64 (SG4 + 8 * k)) 64 = 0) ∧
-      t.gpr .rbp = BitVec.ofNat 64 0 ∧ Wide.RhoM 8 8112 oneL base t.mem ∧ Wide.RhoM 8 7680 P384.Comb.riL base t.mem ∧
-      t.gpr .rbx = BitVec.ofNat 64 0 ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx, .rbp] s t ∧ Unch base initW s.mem t.mem := by
+      t.kreg .k7 = BitVec.ofNat 64 0 ∧ Wide.RhoM 8 8112 oneL base t.mem ∧ Wide.RhoM 8 7680 P384.Comb.riL base t.mem ∧
+      t.gpr .rbx = BitVec.ofNat 64 0 ∧ KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx] s t ∧ Unch base initW s.mem t.mem := by
   have hn := hs.nowrap
   unfold init4
   refine WP.seq (WP.mono (addConst_ok hs (n := 6) (src := 1552) (dst := 3968) (c := P384.HComb.c0) (by decide) (by decide) (by decide) (Or.inl (by decide))
@@ -1699,7 +1795,7 @@ theorem init4_ok {s : State} (hs : Scr s base 8192) :
   have Uet : Unch base [(3600, 96), (7936, 8), (3696, 64), (8112, 64)] e.mem t.mem := by rw [← fm]; exact Og.unch.trans Ugt
   have Uct : Unch base [(7680, 64), (3296, 240), (3600, 96), (7936, 8), (3696, 64), (8112, 64)] c.mem t.mem := (Od.unch.trans Oe.unch).trans Uet
   have Ubt : Unch base ((2240, 768) :: [(7680, 64), (3296, 240), (3600, 96), (7936, 8), (3696, 64), (8112, 64)]) b.mem t.mem := Uc.trans Uct
-  have K : KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx, .rbp] s t :=
+  have K : KeepRegs [.rax, .rcx, .rdx, .r8, .r10, .rbx] s t :=
     ((((ka.mono (by decide)).trans (kb.mono (by decide))).trans ((kc.mono (by decide)).trans (kd.mono (by decide)))).trans
       (((ke.mono (by decide)).trans (kf.mono (by decide))).trans (kg.mono (by decide)))).trans
       (((kg2.mono (by decide)).trans (kg3.mono (by decide))).trans (kt.mono (by decide)))

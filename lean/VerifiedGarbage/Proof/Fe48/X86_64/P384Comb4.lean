@@ -87,7 +87,7 @@ theorem rhoM_next {d : Nat} {L : Nat → Nat} {m m' : Mem} (h : Wide.RhoM 8 d L 
 
 /-- What the comb leaves before `toR`. -/
 def SumPost (base T : Addr) (s t : State) : Prop :=
-  P384.Comb.CR base t ∧ KeepRegs (.rbp :: .r10 :: stepR) s t ∧ Unch base combW s.mem t.mem ∧ t.syms = s.syms ∧
+  P384.Comb.CR base t ∧ KeepRegs (.r10 :: stepR) s t ∧ Unch base combW s.mem t.mem ∧ t.syms = s.syms ∧
     Holds 0 8 t one4 (sXk P384.Comb.rho ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl))
 
 theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : Prog isa} {Q : State → Prop} (hc : ∀ t, SumPost base T s t → WP isa c t Q) :
@@ -95,9 +95,11 @@ theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : 
   have nw := hs.nowrap
   refine WP.seq (WP.mono_syms (init4_ok hs) fun a ⟨Ra, Ba, B2a, sga, pa, onea, ria, ab, ka, Ua⟩ sa => ?_)
   have Ta : HTab4 base T a := hT.next ka sa
-  refine WP.seq (WP.mono_syms (set4_ok Ra Ta Ba sga onea ab) fun b ⟨Ib, bb, kb, Ub, sb, oneb, Hb⟩ sb' => ?_)
-  refine WP.seq (WP.mono_syms (mid_ok (X := XB (Bk s.mem base) 2) (T := T) Ib.rd.scr Ib.rd.r10 Ib.tab Ib.bits (j := 1) (by decide) bb (kw_mask Ib.rd) (kw_masks Ib.rd) Ib.sg0)
-    fun c ⟨kc, cb, Uc, _, c13, c12, csg, Hc⟩ sc' => ?_)
+  refine WP.seq (WP.keepK7 set4_k7 (WP.mono_syms (set4_ok Ra Ta Ba sga onea ab) fun b ⟨Ib, bb, kb, Ub, sb, oneb, Hb⟩ sb' => ?_))
+  intro bk7
+  refine WP.seq (WP.keepK7 mid_k7 (WP.mono_syms (mid_ok (X := XB (Bk s.mem base) 2) (T := T) Ib.rd.scr Ib.rd.r10 Ib.tab Ib.bits (j := 1) (by decide) bb (kw_mask Ib.rd) (kw_masks Ib.rd) Ib.sg0)
+    fun c ⟨kc, cb, Uc, _, c13, c12, csg, Hc⟩ sc' => ?_))
+  intro ck7
   have Ic : SInv base T (XB (Bk s.mem base) 2) c :=
     ⟨Ib.rd.next kc (by decide) Uc (by decide), Ib.tab.next kc sc', Ib.bits.next Uc (by decide),
       fun k hk h1 h5 => by rw [csg k hk, ite_eq_right h1, ite_eq_right h5],
@@ -106,7 +108,7 @@ theorem comb4_sum {s : State} (hs : Scr s base 8192) (hT : HTab4 base T s) {c : 
   have Usc : Unch base (initW ++ setW ++ midW) s.mem c.mem := Usb.trans Uc
   have Uac : Unch base (setW ++ midW) a.mem c.mem := Ub.trans Uc
   have B2c : Bits2 (Bk s.mem base) base c.mem := bits2_next B2a Uac (by decide)
-  have pc : c.gpr .rbp = BitVec.ofNat 64 0 := by rw [kc.gpr _ (by decide), kb.gpr _ (by decide)]; exact pa
+  have pc : c.kreg .k7 = BitVec.ofNat 64 0 := by rw [ck7, bk7]; exact pa
   have Hc' : ∀ h < 2, Holdsu U8 0 8 (view geo4 base h c) mK0 (vals (st0 s.mem T (XB (Bk s.mem base) 2) h).1 (st0 s.mem T (XB (Bk s.mem base) 2) h).2.1
       (st0 s.mem T (XB (Bk s.mem base) 2) h).2.2) := fun h hh => by
     have Uc' : Unch base ((6144, 512) :: [(3008, 120), (3136, 120), (3776, 192), (3696, 64)]) b.mem c.mem :=
@@ -175,7 +177,7 @@ theorem out_sXk (hC : Law Cv) {A : J3 p} {Q : Spec.Weierstrass.Point Cv} (hJ : I
 
 /-- The comb, as code: its output represents what the sum of the accumulators does. -/
 theorem comb4_out {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab4 base T s) :
-    WP isa (comb4 M).inline s fun t => KeepRegs (.rbp :: powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+    WP isa (comb4 M).inline s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       (Law Cv → ∀ Q : Spec.Weierstrass.Point Cv,
         InvJ Cv ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).X ((accF s.mem T (Bk s.mem base) 0).add (accF s.mem T (Bk s.mem base) 1).dbl).Y
@@ -368,7 +370,7 @@ theorem sum4_ok (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve C
 theorem comb4_ok {M : Impl.Mont.Mod} (h : P384.Comb.MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hT : HTab4 base T s)
     (hent : TabRep s.mem T P) (hC : Law Cv) (ha : AM3 Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
     (h2 : Spec.Weierstrass.add P P = Spec.Weierstrass.G Cv) (hn : Spec.Weierstrass.mul Cv.n P = .infinity) {k : Nat} (hk : wordsVal s.mem base 1552 6 = k) :
-    WP isa (comb4 M).inline s fun t => KeepRegs (.rbp :: powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+    WP isa (comb4 M).inline s fun t => KeepRegs (powClob 6) s t ∧ Unch base fW4 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       (0 < k → k < Cv.n → k ≠ VG.Proof.P384.hk64 → k ≠ Cv.n - VG.Proof.P384.hk64 →
         Rep Cv (P384.Comb.tm base t.mem 736) (P384.Comb.tm base t.mem 784) (P384.Comb.tm base t.mem 832) (Spec.Weierstrass.mul k (Spec.Weierstrass.G Cv))) := by
