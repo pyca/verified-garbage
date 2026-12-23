@@ -32,29 +32,22 @@ theorem parP_sub : SubZ parP.zs zN := by decide
 
 theorem prodsP : ProdsS parP Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parP_sub
 
-/-- The bias in lanes 0 and 2 of its slot, zeros in lanes 1 and 3. -/
-def bK : List EntS := [⟨pB, 0, 8, -7⟩, ⟨pB, 1, 0, 0⟩, ⟨pB, 2, 8, -7⟩, ⟨pB, 3, 0, 0⟩]
+/-- The bias in all four lanes of its slot. -/
+def bK : List EntS := (List.range 4).map fun k => ⟨pB, k, 8, -7⟩
 
 /-- The point `[s, η, t, H]` in `ymm0`–`ymm7`, and the bias. -/
 def ptK : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩] ++ bK
 
-/-- `ident b i` keeps element `i`'s four lanes at place `b`. -/
-def keep4 (b i : Nat) : List Out := (List.range 4).map fun k => ⟨b, k, [⟨i + k, 1, false⟩]⟩
+/-- A block's outputs (`Lanes.OutV`), each lane's terms over the elements of whole input vectors, four a vector. -/
+def toOuts (os : List VG.Impl.Fe48.X86_64.Lanes.OutV) : List Out :=
+  os.flatMap fun o => (List.range 4).map fun k => ⟨o.b, k, (o.ls.getD k []).map fun t => ⟨4 * t.v + t.k, t.c, t.neg⟩⟩
 
-/-- `lin1`: `[e + B, s, w + B, t]` and `[e + B, e + B, w + B, t]`, the point's copy, the bias. -/
-def out1 : List Out :=
-  let e : List Tm := [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]
-  let w : List Tm := [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]
-  let s : List Tm := [⟨0, 1, false⟩, ⟨5, 1, false⟩]
-  let t : List Tm := [⟨2, 1, false⟩, ⟨7, 1, false⟩]
-  [⟨0, 0, e⟩, ⟨0, 1, s⟩, ⟨0, 2, w⟩, ⟨0, 3, t⟩, ⟨8, 0, e⟩, ⟨8, 1, e⟩, ⟨8, 2, w⟩, ⟨8, 3, t⟩] ++ keep4 pS 0 ++ keep4 pB 4
+/-- `toOuts` of the doubling's two linear blocks. -/
+def out1 : List Out := [⟨0, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩]⟩, ⟨40, 0, [⟨0, 1, false⟩]⟩, ⟨40, 1, [⟨1, 1, false⟩]⟩, ⟨40, 2, [⟨2, 1, false⟩]⟩, ⟨40, 3, [⟨3, 1, false⟩]⟩, ⟨32, 0, [⟨4, 1, false⟩]⟩, ⟨32, 1, [⟨5, 1, false⟩]⟩, ⟨32, 2, [⟨6, 1, false⟩]⟩, ⟨32, 3, [⟨7, 1, false⟩]⟩]
+def out2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 3, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨11, 1, false⟩]⟩, ⟨32, 0, [⟨8, 1, false⟩]⟩, ⟨32, 1, [⟨9, 1, false⟩]⟩, ⟨32, 2, [⟨10, 1, false⟩]⟩, ⟨32, 3, [⟨11, 1, false⟩]⟩]
 
-/-- `lin2`, from `[e², G, u, t²]`, the point's copy and the bias: `[e², η, F + B, t²]` and `[G, F + B, F + B, F + B]`, the
-bias. -/
-def out2 : List Out :=
-  let f : List Tm := [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨8, 1, false⟩]
-  [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, f⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩,
-    ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, f⟩, ⟨8, 2, f⟩, ⟨8, 3, f⟩] ++ keep4 pB 8
+theorem out1_eq : toOuts (outs1 pS pB) = out1 := rfl
+theorem out2_eq : toOuts (outs2 pB) = out2 := rfl
 
 def dblB : List Blk := [.lin out1 (lin1 pS pB), .mul, .lin out2 (lin2 pS pB), .mul]
 
@@ -88,9 +81,9 @@ theorem dblX {m : Nat} [NeZero m] (S : PS m) : ∀ i < 8, seqX (psV S) dblB i = 
   intro i hi
   obtain ⟨s, eta, t, H⟩ := S
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals simp only [dblB, seqX, Blk.val, outX, out1, out2, keep4, List.range, List.range.loop, List.map, List.cons_append, List.nil_append,
+  all_goals simp only [dblB, seqX, Blk.val, outX, out1, out2,
       evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, PS.dbl, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
-      Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul, pB, pS]
+      Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
 
 end VG.Proof.Fe48.X86_64.P384Plane
