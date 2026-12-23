@@ -145,13 +145,13 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 211:
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
@@ -406,13 +406,13 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 229:
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
@@ -612,13 +612,13 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 246:
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
@@ -877,13 +877,13 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 264:
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
@@ -997,13 +997,13 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 274:
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12
@@ -1272,13 +1272,13 @@ vg_dsa_sign_prevalidated_shared:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 294:
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
 	cmp r14, r12

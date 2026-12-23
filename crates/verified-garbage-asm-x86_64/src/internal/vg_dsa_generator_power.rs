@@ -37,9 +37,9 @@ call {vg_rsa_mont_mul}
 jne 27b
 jmp 23f
 22:
-.base64 "SItfYEyLV0BMi2cwTItHWDHtRTH2"
+.base64 "SItfYEyLV0BMi2cwTItHWEUx/0Ux9g=="
 28:
-.base64 "McBIAe1LGwTySBntSokE80mDxgFNOeY="
+.base64 "McBNAf9LGwTyTRn/SokE80mDxgFNOeY="
 jne 28b
 call {vg_bignum_recip}
 .base64 "SItPMEjB6QI="

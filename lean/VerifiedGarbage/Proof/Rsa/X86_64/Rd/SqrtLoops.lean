@@ -30,21 +30,21 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Bignu
 
 /-! ## `R - q̂ D` in place -/
 
-/-- `mov rdx, [rbx + 8 r14]; add rbp, rbp; sbb rdx, rax; sbb rbp, rbp;
+/-- `mov rdx, [rbx + 8 r14]; add r15, r15; sbb rdx, rax; sbb r15, r15;
 mov [rbx + 8 r14], rdx`: `v + rax + c = x[i] + 2^64 c'` stored in place. -/
 theorem sbbIn_ok (s : State) {aX : Addr} {c : Bool}
     (eX : s.gpr .rbx + s.gpr .r14 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aX)
-    (hX : InRegions s.wr aX 8) (hXr : InRegions (s.rd ++ s.wr) aX 8) (hbp : s.gpr .rbp = mask c) :
-    WP isa (.block [.mov .rdx (.mem (ix .rbx .r14)), cfFromRbp, .alu .sbb .rdx (.reg .rax), cfToRbp,
+    (hX : InRegions s.wr aX 8) (hXr : InRegions (s.rd ++ s.wr) aX 8) (hbp : s.gpr .r15 = mask c) :
+    WP isa (.block [.mov .rdx (.mem (ix .rbx .r14)), cfFrom .r15, .alu .sbb .rdx (.reg .rax), cfTo .r15,
         .store (ix .rbx .r14) .rdx]) s fun t =>
-      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aX v ∧ t.gpr .rbp = mask c' ∧
+      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aX v ∧ t.gpr .r15 = mask c' ∧
         v.toNat + (s.gpr .rax).toNat + c.toNat = (s.mem.readW aX 64).toNat + 2 ^ 64 * c'.toNat ∧
-      Keep [.rdx, .rbp] s t := by
-  refine WP.mono (WP.keep [.rdx, .rbp] (Q := fun t =>
-      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aX v ∧ t.gpr .rbp = mask c' ∧
+      Keep [.rdx, .r15] s t := by
+  refine WP.mono (WP.keep [.rdx, .r15] (Q := fun t =>
+      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aX v ∧ t.gpr .r15 = mask c' ∧
         v.toNat + (s.gpr .rax).toNat + c.toNat = (s.mem.readW aX 64).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t ⟨h, k⟩ => let ⟨v, c', h1, h2, h3⟩ := h; ⟨v, c', h1, h2, h3, k⟩
-  unfold cfFromRbp cfToRbp
+  unfold cfFrom cfTo
   xrun [State.ea, ix, eX, hX, hXr, hbp, cf_mask]
   exact ⟨_, _, rfl, rfl, sbb_toNat _ _ _⟩
 
@@ -52,10 +52,10 @@ theorem sbbIn_ok (s : State) {aX : Addr} {c : Bool}
 `T_j`, the carry `r9` and the borrow `b`, `T_j + q D_j = R_j + 2^(64 j) (r9 + b)`. -/
 structure MsIInv (s₀ : State) (B : Addr) (Z e eD q : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rbp, .r9, .r14] s₀ t
+  keep : Keep [.rax, .rdx, .r15, .r9, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B e (8 * j) s₀.mem t.mem
-  val : ∃ b : Bool, t.gpr .rbp = mask b ∧
+  val : ∃ b : Bool, t.gpr .r15 = mask b ∧
     wv t.mem B e j + q * wv s₀.mem B eD j = wv s₀.mem B e j + 2 ^ (64 * j) * ((t.gpr .r9).toNat + b.toNat)
 
 theorem msIStep_ok {s₀ : State} {B : Addr} {Z w e eD : Nat}
@@ -72,14 +72,14 @@ theorem msIStep_ok {s₀ : State} {B : Addr} {Z w e eD : Nat}
   obtain tcx : t.gpr .rcx = s₀.gpr .rcx := hI.keep.gpr (by decide)
   obtain ⟨b, hbp, hval⟩ := hI.val
   rw [show msBody = [.mov .rax (.mem (ix .r10 .r14)), .mul .rcx, .alu .add .rax (.reg .r9),
-      .alu .adc .rdx (.imm 0), .mov .r9 (.reg .rdx)] ++ [.mov .rdx (.mem (ix .rbx .r14)), cfFromRbp,
-      .alu .sbb .rdx (.reg .rax), cfToRbp, .store (ix .rbx .r14) .rdx] from rfl, List.append_assoc,
+      .alu .adc .rdx (.imm 0), .mov .r9 (.reg .rdx)] ++ [.mov .rdx (.mem (ix .rbx .r14)), cfFrom .r15,
+      .alu .sbb .rdx (.reg .rax), cfTo .r15, .store (ix .rbx .r14) .rdx] from rfl, List.append_assoc,
     WP.block_append_iff]
   refine WP.mono (mulc_ok t (addr0 t10 hI.r14) (hI.scr.ld (by omega_arith))) fun t₁ ⟨hv₁, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
   obtain t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
   obtain t₁bx : t₁.gpr .rbx = off B e := (k₁.gpr (by decide)).trans tbx
-  obtain t₁bp : t₁.gpr .rbp = mask b := (k₁.gpr (by decide)).trans hbp
+  obtain t₁bp : t₁.gpr .r15 = mask b := (k₁.gpr (by decide)).trans hbp
   obtain hs₁ := hI.scr.congr k₁.2.2
   refine WP.mono (sbbIn_ok t₁ (addr0 t₁bx t₁14) (hs₁.st (by omega_arith)) (hs₁.ld (by omega_arith)) t₁bp)
     fun t₂ ⟨v, b', hm₂, hbp₂, hv₂, k₂⟩ => ?_
@@ -111,11 +111,11 @@ theorem msIStep_ok {s₀ : State} {B : Addr} {Z w e eD : Nat}
 `r9 = 0` and no borrow on entry: `T + q D = R + 2^(64 N) k`. -/
 theorem msub_ok {s : State} {B : Addr} {Z N e eD : Nat} (hs : Scr s B Z)
     (hbx : s.gpr .rbx = off B e) (h10 : s.gpr .r10 = off B eD) (h12 : s.gpr .r12 = BitVec.ofNat 64 N)
-    (h9 : s.gpr .r9 = 0) (hbp : s.gpr .rbp = mask false) (hN : 1 ≤ N) (hN' : N < 2 ^ 31)
+    (h9 : s.gpr .r9 = 0) (hbp : s.gpr .r15 = mask false) (hN : 1 ≤ N) (hN' : N < 2 ^ 31)
     (hX : e + 8 * N ≤ Z) (hM : eD + 8 * N ≤ Z) (sM : e + 8 * N ≤ eD ∨ eD + 8 * N ≤ e) :
     WP isa (wordLoop 0 msBody) s fun t => ∃ k,
       wv t.mem B e N + (s.gpr .rcx).toNat * wv s.mem B eD N = wv s.mem B e N + 2 ^ (64 * N) * k ∧
-      Outside B e (8 * N) s.mem t.mem ∧ Keep [.rax, .rdx, .rbp, .r9, .r14] s t := by
+      Outside B e (8 * N) s.mem t.mem ∧ Keep [.rax, .rdx, .r15, .r9, .r14] s t := by
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t →
       MsIInv s B Z e eD (s.gpr .rcx).toNat 0 t := fun t h14 hm k =>
     ⟨hs.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,

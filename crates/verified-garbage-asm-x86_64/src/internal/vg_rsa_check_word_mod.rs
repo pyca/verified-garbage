@@ -24,7 +24,7 @@ call {vg_rsa_zero_3}
 call {vg_rsa_copy_words}
 call {vg_rsa_recip_setup}
 call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
+.base64 "TItnMEyLj+AAAABNictNAdtNAdtNAdtNAdtJAftJgcMAAQAATIngSdHsTCngSIPAAUmJQxA="
 call {vg_rsa_divide_words}
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKSQH6SYHCAAEAAEUx/w=="
 call {vg_rsa_xor_words}
@@ -42,7 +42,7 @@ call {vg_rsa_zero_3}
 call {vg_rsa_copy_words}
 call {vg_rsa_recip_setup}
 call {vg_rsa_recip}
-.base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAAuAIAAABJ0exIiUUQ"
+.base64 "TItnMEyLj+AAAABNictNAdtNAdtNAdtNAdtJAftJgcMAAQAAuAIAAABJ0exJiUMQ"
 call {vg_rsa_divide_words}
 .base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHKSQH6SYHCAAEAAEUx/w=="
 call {vg_rsa_xor_words}

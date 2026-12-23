@@ -23,16 +23,16 @@ namespace VG.Proof.Bignum.X86_64.R2w
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.R2Words
 open VG.Proof.MlKem.X86_64 VG.Proof.Bignum.WordStep
 
-/-- `mov rax, [r8 + 8 r12]; add rax, rax; sbb r11, r11; mov ebp, 0`: the mask
+/-- `mov rax, [r8 + 8 r12]; add rax, rax; sbb r11, r11; mov r15d, 0`: the mask
 of the top bit of `t`'s word `w` into `r11`. -/
 theorem addHead_ok (s : State) {aT : Addr}
     (eT : s.gpr .r8 + s.gpr .r12 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aT)
     (hT : InRegions (s.rd ++ s.wr) aT 8) :
     WP isa (.block addHead) s fun t =>
-      t.gpr .r11 = mask (decide (2 ^ 63 ≤ (s.mem.readW aT 64).toNat)) ∧ t.gpr .rbp = mask false ∧
-      t.mem = s.mem ∧ Keep [.rax, .r11, .rbp] s t := by
-  refine WP.mono (WP.keep [.rax, .r11, .rbp] (Q := fun t =>
-      t.gpr .r11 = mask (decide (2 ^ 63 ≤ (s.mem.readW aT 64).toNat)) ∧ t.gpr .rbp = mask false ∧
+      t.gpr .r11 = mask (decide (2 ^ 63 ≤ (s.mem.readW aT 64).toNat)) ∧ t.gpr .r15 = mask false ∧
+      t.mem = s.mem ∧ Keep [.rax, .r11, .r15] s t := by
+  refine WP.mono (WP.keep [.rax, .r11, .r15] (Q := fun t =>
+      t.gpr .r11 = mask (decide (2 ^ 63 ≤ (s.mem.readW aT 64).toNat)) ∧ t.gpr .r15 = mask false ∧
       t.mem = s.mem) ?_ rfl) fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
   unfold addHead
   xrun [State.ea, ix, eT, hT]
@@ -41,39 +41,39 @@ theorem addHead_ok (s : State) {aT : Addr}
   congr 2
   exact congrArg _ (decide_eq_decide.mpr (by omega_arith))
 
-/-- `mov rax, [r10 + 8 r14]; and rax, r11; add rbp, rbp; adc rax, [r8 + 8 r14];
-sbb rbp, rbp; mov [r8 + 8 r14], rax`: `v + 2^64 c' = (mᵢ & mask) + tᵢ + c`. -/
+/-- `mov rax, [r10 + 8 r14]; and rax, r11; add r15, r15; adc rax, [r8 + 8 r14];
+sbb r15, r15; mov [r8 + 8 r14], rax`: `v + 2^64 c' = (mᵢ & mask) + tᵢ + c`. -/
 theorem addSt_ok (s : State) {aM aT : Addr} {c n : Bool}
     (eM : s.gpr .r10 + s.gpr .r14 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aM)
     (eT : s.gpr .r8 + s.gpr .r14 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aT)
     (hM : InRegions (s.rd ++ s.wr) aM 8) (hTr : InRegions (s.rd ++ s.wr) aT 8) (hT : InRegions s.wr aT 8)
-    (hbp : s.gpr .rbp = mask c) (h11 : s.gpr .r11 = mask n) :
+    (hbp : s.gpr .r15 = mask c) (h11 : s.gpr .r11 = mask n) :
     WP isa (.block addBody) s fun t =>
-      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .rbp = mask c' ∧
+      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .r15 = mask c' ∧
         v.toNat + 2 ^ 64 * c'.toNat = (if n then (s.mem.readW aM 64).toNat else 0) + (s.mem.readW aT 64).toNat +
           c.toNat ∧
-      Keep [.rax, .rbp] s t := by
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t =>
-      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .rbp = mask c' ∧
+      Keep [.rax, .r15] s t := by
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t =>
+      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .r15 = mask c' ∧
         v.toNat + 2 ^ 64 * c'.toNat = (if n then (s.mem.readW aM 64).toNat else 0) + (s.mem.readW aT 64).toNat +
           c.toNat) ?_ rfl) fun t ⟨h, k⟩ => let ⟨v, c', h1, h2, h3⟩ := h; ⟨v, c', h1, h2, h3, k⟩
-  unfold addBody cfFromRbp cfToRbp
+  unfold addBody cfFrom cfTo
   xrun [State.ea, ix, eM, eT, hM, hTr, hT, hbp, h11, cf_mask]
   refine ⟨_, _, rfl, rfl, ?_⟩
   rw [adc_toNat, and_mask_toNat]
 
-/-- `mov rax, [r8 + 8 r12]; add rbp, rbp; adc rax, 0; mov [r8 + 8 r12], rax`. -/
+/-- `mov rax, [r8 + 8 r12]; add r15, r15; adc rax, 0; mov [r8 + 8 r12], rax`. -/
 theorem addTop_ok (s : State) {aT : Addr} {c : Bool}
     (eT : s.gpr .r8 + s.gpr .r12 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aT)
-    (hTr : InRegions (s.rd ++ s.wr) aT 8) (hT : InRegions s.wr aT 8) (hbp : s.gpr .rbp = mask c) :
+    (hTr : InRegions (s.rd ++ s.wr) aT 8) (hT : InRegions s.wr aT 8) (hbp : s.gpr .r15 = mask c) :
     WP isa (.block addTop) s fun t =>
       ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aT v ∧
-        v.toNat + 2 ^ 64 * c'.toNat = (s.mem.readW aT 64).toNat + c.toNat ∧ Keep [.rax, .rbp] s t := by
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t =>
+        v.toNat + 2 ^ 64 * c'.toNat = (s.mem.readW aT 64).toNat + c.toNat ∧ Keep [.rax, .r15] s t := by
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t =>
       ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aT v ∧
         v.toNat + 2 ^ 64 * c'.toNat = (s.mem.readW aT 64).toNat + c.toNat) ?_ rfl)
     fun t ⟨h, k⟩ => let ⟨v, c', h1, h2⟩ := h; ⟨v, c', h1, h2, k⟩
-  unfold addTop cfFromRbp
+  unfold addTop cfFrom
   xrun [State.ea, ix, eT, hTr, hT, hbp, cf_mask, sx0]
   have := adc_toNat (s.mem.readW aT 64) 0 c
   rw [show (0 : BitVec 64).toNat = 0 from rfl, Nat.add_zero] at this
@@ -83,10 +83,10 @@ theorem addTop_ok (s : State) {aT : Addr} {c : Bool}
 `n`: `T'_j + 2^(64 j) c = T_j + n M_j`. -/
 structure AbInv (s₀ : State) (B : Addr) (Z em et : Nat) (n : Bool) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r15, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B et (8 * j) s₀.mem t.mem
-  val : ∃ c : Bool, t.gpr .rbp = mask c ∧
+  val : ∃ c : Bool, t.gpr .r15 = mask c ∧
     wv t.mem B et j + 2 ^ (64 * j) * c.toNat = wv s₀.mem B et j + if n then wv s₀.mem B em j else 0
 
 theorem abStep_ok {s₀ : State} {B : Addr} {Z w em et : Nat} {n : Bool}
@@ -133,7 +133,7 @@ theorem addBack_ok' {s : State} {B : Addr} {Z w em et : Nat} (hs : Scr s B Z)
     WP isa addBack s fun t => ∃ c : Bool,
       wv t.mem B et (w + 1) + 2 ^ (64 * (w + 1)) * c.toNat = wv s.mem B et (w + 1) +
         (if 2 ^ 63 ≤ (word s.mem B (et + 8 * w)).toNat then wv s.mem B em w else 0) ∧
-      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .r11, .rbp, .r14] s t ∧
+      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .r11, .r15, .r14] s t ∧
       t.gpr .r11 = mask (decide (2 ^ 63 ≤ (word s.mem B (et + 8 * w)).toNat)) := by
   have hn := hs.nowrap
   unfold addBack
@@ -180,7 +180,7 @@ theorem addBack_ok {s : State} {B : Addr} {Z w em et : Nat} (hs : Scr s B Z)
     WP isa addBack s fun t => ∃ c : Bool,
       wv t.mem B et (w + 1) + 2 ^ (64 * (w + 1)) * c.toNat = wv s.mem B et (w + 1) +
         (if 2 ^ 63 ≤ (word s.mem B (et + 8 * w)).toNat then wv s.mem B em w else 0) ∧
-      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .r11, .rbp, .r14] s t :=
+      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .r11, .r15, .r14] s t :=
   WP.mono (addBack_ok' hs h10 h8 h12 hw hw' hM hT sM) fun _ ⟨c, h1, h2, h3, _⟩ => ⟨c, h1, h2, h3⟩
 
 end VG.Proof.Bignum.X86_64.R2w

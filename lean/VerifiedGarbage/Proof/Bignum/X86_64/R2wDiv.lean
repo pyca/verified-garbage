@@ -276,16 +276,16 @@ theorem addrm16 {b i p : Addr} {e j : Nat} (hb : b = off p e) (hi : i = BitVec.o
   subst hb hi
   rw [ofNat_mul8, off, BitVec.add_assoc, BitVec.add_assoc, h8, ← BitVec.ofNat_add]
 
-/-- `mov r9, rsi; sub r9, rdx; cmp r9, 1; sbb r9, r9; mov r11, r9; xor r11, -1;
-and rdx, r11`: `r9` the mask of `u₂ = d`, and then `rdx` zero, for `u₂ ≤ d`. -/
+/-- `mov r9, rsi; sub r9, rdx; cmp r9, 1; sbb r9, r9; mov r13, r9; xor r13, -1;
+and rdx, r13`: `r9` the mask of `u₂ = d`, and then `rdx` zero, for `u₂ ≤ d`. -/
 theorem eqMask_ok {t : State} {u d : Nat} (hdx : t.gpr .rdx = BitVec.ofNat 64 u)
     (hsi : t.gpr .rsi = BitVec.ofNat 64 d) (hu : u ≤ d) (hd : d < 2 ^ 64) :
     WP isa (.block [.mov .r9 (.reg .rsi), .alu .sub .r9 (.reg .rdx), .alu .cmp .r9 (.imm 1),
-        .alu .sbb .r9 (.reg .r9), .mov .r11 (.reg .r9), .alu .xor .r11 (.imm (-1)), .alu .and .rdx (.reg .r11)])
+        .alu .sbb .r9 (.reg .r9), .mov .r13 (.reg .r9), .alu .xor .r13 (.imm (-1)), .alu .and .rdx (.reg .r13)])
       t fun t' =>
       t'.gpr .r9 = mask (decide (u = d)) ∧ t'.gpr .rdx = BitVec.ofNat 64 (if u = d then 0 else u) ∧
-      t'.mem = t.mem ∧ Keep [.r9, .r11, .rdx] t t' := by
-  refine WP.mono (WP.keep [.r9, .r11, .rdx] (Q := fun t' =>
+      t'.mem = t.mem ∧ Keep [.r9, .r13, .rdx] t t' := by
+  refine WP.mono (WP.keep [.r9, .r13, .rdx] (Q := fun t' =>
       t'.gpr .r9 = mask (decide (u = d)) ∧ t'.gpr .rdx = BitVec.ofNat 64 (if u = d then 0 else u) ∧
       t'.mem = t.mem) ?_ rfl)
     fun t' ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
@@ -322,13 +322,13 @@ theorem divLoads_ok {t : State} {B : Addr} {Z w ex em : Nat} (hs : Scr t B Z)
 
 /-! ## Division by the reciprocal -/
 
-/-- `mov r14, rax; mov r13, rdx; mov rax, [rbp]; mul r13; add rax, r14;
-adc rdx, r13`: `(rdx, rax) = v u + (u, a)`, for `v` at `rbp`. -/
+/-- `mov r14, rax; mov r13, rdx; mov rax, [r11]; mul r13; add rax, r14;
+adc rdx, r13`: `(rdx, rax) = v u + (u, a)`, for `v` at `r11`. -/
 theorem mgMul_ok {t : State} {u a vv : Nat} {pv : Addr} (hdx : t.gpr .rdx = BitVec.ofNat 64 u)
-    (hax : t.gpr .rax = BitVec.ofNat 64 a) (hbp : t.gpr .rbp = pv) (hld : InRegions (t.rd ++ t.wr) pv 8)
+    (hax : t.gpr .rax = BitVec.ofNat 64 a) (hbp : t.gpr .r11 = pv) (hld : InRegions (t.rd ++ t.wr) pv 8)
     (hv : (t.mem.readW pv 64).toNat = vv) (hu : u < 2 ^ 64) (ha : a < 2 ^ 64)
     (hP : vv * u + a + 2 ^ 64 * u < 2 ^ 128) :
-    WP isa (.block [.mov .r14 (.reg .rax), .mov .r13 (.reg .rdx), .mov .rax (.mem (at0 .rbp)), .mul .r13,
+    WP isa (.block [.mov .r14 (.reg .rax), .mov .r13 (.reg .rdx), .mov .rax (.mem (at0 .r11)), .mul .r13,
         .alu .add .rax (.reg .r14), .alu .adc .rdx (.reg .r13)]) t fun t' =>
       (t'.gpr .rax).toNat + 2 ^ 64 * (t'.gpr .rdx).toNat = vv * u + a + 2 ^ 64 * u ∧
       t'.gpr .r14 = BitVec.ofNat 64 a ∧ t'.mem = t.mem ∧ Keep [.r14, .r13, .rax, .rdx] t t' := by
@@ -426,9 +426,9 @@ theorem mgFix2_ok {t : State} {Q r d : Nat} (h14 : t.gpr .r14 = BitVec.ofNat 64 
     omega_using []
 
 /-- `⌊(u₂ 2^64 + u₁) / d⌋` into `rcx`, for `u₂ < d` in `rdx`, `u₁` in `rax`,
-`d ≥ 2^63` in `rsi` and `v = ⌊(2^128 - 1) / d⌋ - 2^64` at `rbp`. -/
+`d ≥ 2^63` in `rsi` and `v = ⌊(2^128 - 1) / d⌋ - 2^64` at `r11`. -/
 theorem quotMG_ok {t : State} {u a d : Nat} {pv : Addr} (hdx : t.gpr .rdx = BitVec.ofNat 64 u)
-    (hax : t.gpr .rax = BitVec.ofNat 64 a) (hsi : t.gpr .rsi = BitVec.ofNat 64 d) (hbp : t.gpr .rbp = pv)
+    (hax : t.gpr .rax = BitVec.ofNat 64 a) (hsi : t.gpr .rsi = BitVec.ofNat 64 d) (hbp : t.gpr .r11 = pv)
     (hld : InRegions (t.rd ++ t.wr) pv 8) (hv : (t.mem.readW pv 64).toNat = (2 ^ 128 - 1) / d - 2 ^ 64)
     (hd : 2 ^ 63 ≤ d) (hd' : d < 2 ^ 64) (hu : u < d) (ha : a < 2 ^ 64) :
     WP isa (.block quotMG) t fun t' => t'.gpr .rcx = BitVec.ofNat 64 ((u * 2 ^ 64 + a) / d) ∧
@@ -446,7 +446,7 @@ theorem quotMG_ok {t : State} {u a d : Nat} {pv : Addr} (hdx : t.gpr .rdx = BitV
   have hPe : (V - 2 ^ 64) * u + a + 2 ^ 64 * u = V * u + a := by
     rw [Nat.sub_mul]; have := Nat.mul_le_mul_right u hVB; omega_using [this]
   have hPB : V * u + a < 2 ^ 128 := by rw [Nat.mul_comm d V] at hVd'; omega_using [ha, hVd, hVB, hVu]
-  rw [show quotMG = [.mov .r14 (.reg .rax), .mov .r13 (.reg .rdx), .mov .rax (.mem (at0 .rbp)), .mul .r13,
+  rw [show quotMG = [.mov .r14 (.reg .rax), .mov .r13 (.reg .rdx), .mov .rax (.mem (at0 .r11)), .mul .r13,
       .alu .add .rax (.reg .r14), .alu .adc .rdx (.reg .r13)] ++ ([.mov .rcx (.reg .rdx), .alu .add .rcx (.imm 1),
       .mov .r13 (.reg .rax), .mov .rax (.reg .rcx), .mul .rsi, .alu .sub .r14 (.reg .rax)] ++
       ([.alu .cmp .r13 (.reg .r14), .alu .sbb .r15 (.reg .r15), .alu .add .rcx (.reg .r15),
@@ -480,26 +480,26 @@ theorem quotMG_ok {t : State} {u a d : Nat} {pv : Addr} (hdx : t.gpr .rdx = BitV
 
 /-- The estimate of the quotient of `x 2^64` by `m`:
 `q̂ = min(⌊(u₂ 2^64 + u₁) / d⌋, 2^64 - 1)` into `rcx`, for `x` at `rbx` and `m`
-at `r10` of `w` words, `u₂ ≤ d`, `d ≥ 2^63`, and `v` at `rbp`. -/
+at `r10` of `w` words, `u₂ ≤ d`, `d ≥ 2^63`, and `v` at `r11`. -/
 theorem quot_ok {t : State} {B : Addr} {Z w ex em ev : Nat} (hs : Scr t B Z)
     (hbx : t.gpr .rbx = off B ex) (h10 : t.gpr .r10 = off B em) (h12 : t.gpr .r12 = BitVec.ofNat 64 w)
-    (hbp : t.gpr .rbp = off B ev) (hw : 2 ≤ w) (hX : ex + 8 * w ≤ Z) (hM : em + 8 * w ≤ Z) (hE : ev + 8 ≤ Z)
+    (hbp : t.gpr .r11 = off B ev) (hw : 2 ≤ w) (hX : ex + 8 * w ≤ Z) (hM : em + 8 * w ≤ Z) (hE : ev + 8 ≤ Z)
     (hu : (word t.mem B (ex + 8 * (w - 1))).toNat ≤ (word t.mem B (em + 8 * (w - 1))).toNat)
     (hd : 2 ^ 63 ≤ (word t.mem B (em + 8 * (w - 1))).toNat)
     (hv : (word t.mem B ev).toNat = (2 ^ 128 - 1) / (word t.mem B (em + 8 * (w - 1))).toNat - 2 ^ 64) :
     WP isa (.block quot) t fun t' =>
       t'.gpr .rcx = BitVec.ofNat 64 (min (((word t.mem B (ex + 8 * (w - 1))).toNat * 2 ^ 64 +
         (word t.mem B (ex + 8 * (w - 2))).toNat) / (word t.mem B (em + 8 * (w - 1))).toNat) (2 ^ 64 - 1)) ∧
-      t'.mem = t.mem ∧ Keep [.rsi, .rdx, .rax, .r9, .r11, .r14, .r15, .rcx, .r13] t t' := by
+      t'.mem = t.mem ∧ Keep [.rsi, .rdx, .rax, .r9, .r14, .r15, .rcx, .r13] t t' := by
   have ofNat_toNat : ∀ x : BitVec 64, BitVec.ofNat 64 x.toNat = x := fun x => by
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   rw [show quot = [.mov .rsi (.mem (ix .r10 .r12 (-8))), .mov .rdx (.mem (ix .rbx .r12 (-8))),
       .mov .rax (.mem (ix .rbx .r12 (-16)))] ++ ([.mov .r9 (.reg .rsi), .alu .sub .r9 (.reg .rdx),
-      .alu .cmp .r9 (.imm 1), .alu .sbb .r9 (.reg .r9), .mov .r11 (.reg .r9), .alu .xor .r11 (.imm (-1)),
-      .alu .and .rdx (.reg .r11)] ++ (quotMG ++ ([.alu .or .rcx (.reg .r9)] : List Instr))) from rfl]
+      .alu .cmp .r9 (.imm 1), .alu .sbb .r9 (.reg .r9), .mov .r13 (.reg .r9), .alu .xor .r13 (.imm (-1)),
+      .alu .and .rdx (.reg .r13)] ++ (quotMG ++ ([.alu .or .rcx (.reg .r9)] : List Instr))) from rfl]
   rw [WP.block_append_iff]
   refine WP.mono (divLoads_ok hs hbx h10 h12 hw hX hM) fun t₁ ⟨h1si, h1dx, h1ax, hm₁, k₁⟩ => ?_
-  have h1bp : t₁.gpr .rbp = off B ev := (k₁.gpr (by decide)).trans hbp
+  have h1bp : t₁.gpr .r11 = off B ev := (k₁.gpr (by decide)).trans hbp
   have hs₁ := hs.congr k₁.2.2
   have hld := hs₁.ld hE
   generalize word t.mem B (em + 8 * (w - 1)) = D at *
@@ -510,7 +510,7 @@ theorem quot_ok {t : State} {B : Addr} {Z w ex em ev : Nat} (hs : Scr t B Z)
     (by rw [h1si, ofNat_toNat]) hu D.isLt) fun t₂ ⟨h29, h2dx, hm₂, k₂⟩ => ?_
   have h2ax : t₂.gpr .rax = BitVec.ofNat 64 U1.toNat := by rw [k₂.gpr (by decide), h1ax, ofNat_toNat]
   have h2si : t₂.gpr .rsi = BitVec.ofNat 64 D.toNat := by rw [k₂.gpr (by decide), h1si, ofNat_toNat]
-  have h2bp : t₂.gpr .rbp = off B ev := (k₂.gpr (by decide)).trans h1bp
+  have h2bp : t₂.gpr .r11 = off B ev := (k₂.gpr (by decide)).trans h1bp
   have hs₂ := hs₁.congr k₂.2.2
   rw [WP.block_append_iff]
   have a1 := hs₂.ld hE

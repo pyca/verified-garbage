@@ -32,18 +32,18 @@ vg_rsa_word_divide:
 	call {vg_rsa_recip}
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	mov rbp, r9
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rdi
-	add rbp, 256
+	mov r11, r9
+	add r11, r11
+	add r11, r11
+	add r11, r11
+	add r11, r11
+	add r11, rdi
+	add r11, 256
 	mov rax, r12
 	shr r12, 1
 	sub rax, r12
 	add rax, 1
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r11+16], rax
 	call {vg_rsa_divide_words}
 	ret
 	.p2align 6

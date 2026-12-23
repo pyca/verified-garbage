@@ -42,9 +42,9 @@ call {vg_bignum_doubles_r2}
 jne 29b
 jmp 25f
 24:
-.base64 "SItfYEyLV0BMi2cwTItHWDHtRTH2"
+.base64 "SItfYEyLV0BMi2cwTItHWEUx/0Ux9g=="
 210:
-.base64 "McBIAe1LGwTySBntSokE80mDxgFNOeY="
+.base64 "McBNAf9LGwTyTRn/SokE80mDxgFNOeY="
 jne 210b
 call {vg_bignum_recip}
 .base64 "SItPMEjB6QI="
@@ -133,9 +133,9 @@ call {vg_bignum_doubles_r2}
 jne 229b
 jmp 225f
 224:
-.base64 "SItfYEyLV0BMi2cwTItHWDHtRTH2"
+.base64 "SItfYEyLV0BMi2cwTItHWEUx/0Ux9g=="
 230:
-.base64 "McBIAe1LGwTySBntSokE80mDxgFNOeY="
+.base64 "McBNAf9LGwTyTRn/SokE80mDxgFNOeY="
 jne 230b
 call {vg_bignum_recip}
 .base64 "SItPMEjB6QI="
@@ -211,9 +211,9 @@ call {vg_bignum_doubles_r2}
 jne 248b
 jmp 244f
 243:
-.base64 "SItfYEyLV0BMi2cwTItHWDHtRTH2"
+.base64 "SItfYEyLV0BMi2cwTItHWEUx/0Ux9g=="
 249:
-.base64 "McBIAe1LGwTySBntSokE80mDxgFNOeY="
+.base64 "McBNAf9LGwTyTRn/SokE80mDxgFNOeY="
 jne 249b
 call {vg_bignum_recip}
 .base64 "SItPMEjB6QI="

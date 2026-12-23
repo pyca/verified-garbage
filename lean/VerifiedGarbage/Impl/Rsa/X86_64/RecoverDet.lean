@@ -352,11 +352,11 @@ def qSeed (e : Nat) : Prog isa :=
 
 /-- The window's and the dividend's bases, and the count `j + 1 = sCt`: public. -/
 def qLoad : List Instr :=
-  ws ++ base qV .rbp ++ base qA .r11 ++ ([.mov .rcx (.mem (hdr sCt))] : List Instr)
+  ws ++ base qV .r11 ++ base qA .rsi ++ ([.mov .rcx (.mem (hdr sCt))] : List Instr)
 
 /-- The digit `[qA][j]` into the window; the step's other registers. -/
 def qDigit : List Instr :=
-  ([.alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .r11 .rcx)), .store { base := .rbp, disp := 8 } .rdx] : List Instr) ++
+  ([.alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .rsi .rcx)), .store { base := .r11, disp := 8 } .rdx] : List Instr) ++
   base qR .rbx ++ base qD .r10 ++ base qT .r8 ++ hOf
 
 /-- `rax := j + 1 = sCt` and the quotient's base: public. -/
@@ -526,19 +526,19 @@ def estX : List Instr :=
   ws ++ base sqU .rsi ++ base sqS .r11 ++ winPtrs ++
   half .rbx .rsi (-4) 0 ++ half .rbx .rsi (-3) 1 ++ half .rbx .rsi (-2) 2 ++
   half .r10 .r11 (-4) 1 ++ half .r10 .r11 (-3) 2 ++
-  ([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov .rbp (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
+  ([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
   R2Words.quot ++ R2Words.refine3 ++ ([.store (hdr sU) .rcx] : List Instr)
 
-/-- Word `i` of `[rbx] - rcx [r10]`, the product's carry in `r9` and the borrow in `rbp`. -/
+/-- Word `i` of `[rbx] - rcx [r10]`, the product's carry in `r9` and the borrow in `r15`. -/
 def msBody : List Instr :=
   [.mov .rax (.mem (ix .r10 .r14)), .mul .rcx, .alu .add .rax (.reg .r9), .alu .adc .rdx (.imm 0),
-    .mov .r9 (.reg .rdx), .mov .rdx (.mem (ix .rbx .r14)), cfFromRbp, .alu .sbb .rdx (.reg .rax), cfToRbp,
+    .mov .r9 (.reg .rdx), .mov .rdx (.mem (ix .rbx .r14)), cfFrom .r15, .alu .sbb .rdx (.reg .rax), cfTo .r15,
     .store (ix .rbx .r14) .rdx]
 
 /-- `D`'s word `m := q̂`; `T := R - q̂ D` over the window. -/
 def mulSubX : Prog isa :=
   .seq (.block (winPtrs ++ ([.mov .rcx (.mem (hdr sU)), .store (at0 .r10) .rcx, .alu32 .xor .r9 (.reg .r9),
-    .alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 msBody)
+    .alu32 .xor .r15 (.reg .r15)] : List Instr))) (wordLoop 0 msBody)
 
 /-- `D`'s low two words `(y₁, q̂)` to `E = (y₁, 0) + 2 q̂ - 1` modulo `2^128`, so that
 `D` is `E = 2 s β + 2 q̂ - 1`, a correction's addend. -/

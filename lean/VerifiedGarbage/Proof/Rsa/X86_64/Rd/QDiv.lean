@@ -61,13 +61,13 @@ theorem qLoad_ok {s : State} {B : Addr} {Z W c : Nat} (h : Ws s B Z W)
     (hc : word s.mem B (8 * sCt) = BitVec.ofNat 64 c) :
     WP isa (.block qLoad) s fun t =>
       t.gpr .rdi = B ∧ t.gpr .r12 = BitVec.ofNat 64 W ∧ t.gpr .r9 = BitVec.ofNat 64 (8 * (W + 2)) ∧
-      t.gpr .rbp = off B (slot W qV) ∧ t.gpr .r11 = off B (slot W qA) ∧ t.gpr .rcx = BitVec.ofNat 64 c ∧
-      t.mem = s.mem ∧ Keep [.r12, .r9, .rbp, .r11, .rcx] s t := by
-  rw [show qLoad = ws ++ ((base qV .rbp ++ base qA .r11) ++ [.mov .rcx (.mem (hdr sCt))]) by
+      t.gpr .r11 = off B (slot W qV) ∧ t.gpr .rsi = off B (slot W qA) ∧ t.gpr .rcx = BitVec.ofNat 64 c ∧
+      t.mem = s.mem ∧ Keep [.r12, .r9, .r11, .rsi, .rcx] s t := by
+  rw [show qLoad = ws ++ ((base qV .r11 ++ base qA .rsi) ++ [.mov .rcx (.mem (hdr sCt))]) by
     simp only [qLoad, List.append_assoc], WP.block_append_iff]
   refine WP.mono h.ws_ok fun t₁ ⟨h12, h9, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (base2_ok qV qA (r₁ := .rbp) (r₂ := .r11) (by decide) (by decide) (by decide)
+  refine WP.mono (base2_ok qV qA (r₁ := .r11) (r₂ := .rsi) (by decide) (by decide) (by decide)
     ((k₁.gpr (by decide)).trans h.rdi) h9 (by decide)) fun t₂ ⟨hbp, h11, hm₂, k₂⟩ => ?_
   obtain hs := h.scr.congr (k₁.trans k₂).2.2
   have h256 := h.h256
@@ -84,17 +84,17 @@ theorem ofInt8 : BitVec.ofInt 64 8 = BitVec.ofNat 64 8 := rfl
 /-- `qDigit`: the digit `[qA][c - 1]` into the window's word 1; the step's bases and `h`. -/
 theorem qDigit_ok {s : State} {B : Addr} {Z W c : Nat} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = B) (h9 : s.gpr .r9 = BitVec.ofNat 64 (8 * (W + 2))) (h12 : s.gpr .r12 = BitVec.ofNat 64 W)
-    (hbp : s.gpr .rbp = off B (slot W qV)) (h11 : s.gpr .r11 = off B (slot W qA))
+    (hbp : s.gpr .r11 = off B (slot W qV)) (h11 : s.gpr .rsi = off B (slot W qA))
     (hcx : s.gpr .rcx = BitVec.ofNat 64 c) (hc : 1 ≤ c) (hc' : c < 2 ^ 32)
     (hW : 4 ≤ W) (hW' : W < 2 ^ 32) (hAz : slot W qA + 8 * c ≤ Z) (hVz : slot W qV + 16 ≤ Z) :
     WP isa (.block qDigit) s fun t =>
       t.gpr .rbx = off B (slot W qR) ∧ t.gpr .r10 = off B (slot W qD) ∧ t.gpr .r8 = off B (slot W qT) ∧
-      t.gpr .rbp = off B (slot W qV) ∧ t.gpr .r12 = BitVec.ofNat 64 (W / 2 - 2) ∧
+      t.gpr .r11 = off B (slot W qV) ∧ t.gpr .r12 = BitVec.ofNat 64 (W / 2 - 2) ∧
       t.mem = s.mem.writeW (off B (slot W qV + 8)) (word s.mem B (slot W qA + 8 * (c - 1))) ∧
       Keep [.rcx, .rdx, .rbx, .r10, .r8, .r12] s t := by
   have hn := hs.nowrap
-  rw [show qDigit = [.alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .r11 .rcx)),
-      .store { base := .rbp, disp := 8 } .rdx] ++ ((base qR .rbx ++ (base qD .r10 ++ base qT .r8)) ++ hOf) by
+  rw [show qDigit = [.alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .rsi .rcx)),
+      .store { base := .r11, disp := 8 } .rdx] ++ ((base qR .rbx ++ (base qD .r10 ++ base qT .r8)) ++ hOf) by
     simp only [qDigit, List.append_assoc], WP.block_append_iff]
   refine WP.mono (WP.keep [.rcx, .rdx] (Q := fun t =>
     t.mem = s.mem.writeW (off B (slot W qV + 8)) (word s.mem B (slot W qA + 8 * (c - 1)))) (by

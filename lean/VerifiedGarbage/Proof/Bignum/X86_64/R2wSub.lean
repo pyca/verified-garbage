@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Bignum.WordStep
 # `R² mod m` by word steps on x86-64: `x 2^64 - q̂ m`
 
 `mulSub` computes `t = x 2^64 - q̂ m` over `w + 1` words, modulo
-`2^(64 (w + 1))`, with the products' carry in `r9` and the borrow in `rbp`
+`2^(64 (w + 1))`, with the products' carry in `r9` and the borrow in `r15`
 (`mulSub_ok`): `t + q̂ m = x 2^64 + 2^(64 (w + 1)) b` for the borrow `b`.
 -/
 
@@ -47,23 +47,23 @@ theorem mulc_ok (s : State) {aS : Addr}
   rw [e1, Nat.mul_comm (s.gpr .rcx).toNat]
   omega_arith
 
-/-- `mov rdx, [rbx + 8 r14 - 8]; add rbp, rbp; sbb rdx, rax; sbb rbp, rbp;
+/-- `mov rdx, [rbx + 8 r14 - 8]; add r15, r15; sbb rdx, rax; sbb r15, r15;
 mov [r8 + 8 r14], rdx`: `v + rax + c = x[i - 1] + 2^64 c'` stored, for the
-borrow `c` in `rbp`, and the next borrow `c'` into `rbp`. -/
+borrow `c` in `r15`, and the next borrow `c'` into `r15`. -/
 theorem sbbSt_ok (s : State) {aX aD : Addr} {c : Bool}
     (eX : s.gpr .rbx + s.gpr .r14 * BitVec.ofNat 64 8 + BitVec.ofInt 64 (-8) = aX)
     (eD : s.gpr .r8 + s.gpr .r14 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aD)
-    (hX : InRegions (s.rd ++ s.wr) aX 8) (hD : InRegions s.wr aD 8) (hbp : s.gpr .rbp = mask c) :
-    WP isa (.block [.mov .rdx (.mem (ix .rbx .r14 (-8))), cfFromRbp, .alu .sbb .rdx (.reg .rax), cfToRbp,
+    (hX : InRegions (s.rd ++ s.wr) aX 8) (hD : InRegions s.wr aD 8) (hbp : s.gpr .r15 = mask c) :
+    WP isa (.block [.mov .rdx (.mem (ix .rbx .r14 (-8))), cfFrom .r15, .alu .sbb .rdx (.reg .rax), cfTo .r15,
         .store (ix .r8 .r14) .rdx]) s fun t =>
-      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .rbp = mask c' ∧
+      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .r15 = mask c' ∧
         v.toNat + (s.gpr .rax).toNat + c.toNat = (s.mem.readW aX 64).toNat + 2 ^ 64 * c'.toNat ∧
-      Keep [.rdx, .rbp] s t := by
-  refine WP.mono (WP.keep [.rdx, .rbp] (Q := fun t =>
-      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .rbp = mask c' ∧
+      Keep [.rdx, .r15] s t := by
+  refine WP.mono (WP.keep [.rdx, .r15] (Q := fun t =>
+      ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .r15 = mask c' ∧
         v.toNat + (s.gpr .rax).toNat + c.toNat = (s.mem.readW aX 64).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t ⟨h, k⟩ => let ⟨v, c', h1, h2, h3⟩ := h; ⟨v, c', h1, h2, h3, k⟩
-  unfold cfFromRbp cfToRbp
+  unfold cfFrom cfTo
   xrun [State.ea, ix, eX, eD, hX, hD, hbp, cf_mask]
   exact ⟨_, _, rfl, rfl, sbb_toNat _ _ _⟩
 
@@ -72,10 +72,10 @@ words `T_j` of `t`, the carry `r9` and the borrow `b`:
 `T_j + q̂ M_j = X_(j-1) 2^64 + 2^(64 j) (r9 + b)`. -/
 structure MsInv (s₀ : State) (B : Addr) (Z ex em et q : Nat) (j : Nat) (t : State) (digit : Nat := 0) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rbp, .r9, .r14] s₀ t
+  keep : Keep [.rax, .rdx, .r15, .r9, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B et (8 * j) s₀.mem t.mem
-  val : ∃ b : Bool, t.gpr .rbp = mask b ∧
+  val : ∃ b : Bool, t.gpr .r15 = mask b ∧
     wv t.mem B et j + q * wv s₀.mem B em j = wv s₀.mem B ex (j - 1) * 2 ^ 64 + digit + 2 ^ (64 * j) * ((t.gpr .r9).toNat + b.toNat)
 
 theorem msStep_ok {s₀ : State} {B : Addr} {Z w ex em et digit : Nat}
@@ -94,15 +94,15 @@ theorem msStep_ok {s₀ : State} {B : Addr} {Z w ex em et digit : Nat}
   have tcx : t.gpr .rcx = s₀.gpr .rcx := hI.keep.gpr (by decide)
   obtain ⟨b, hbp, hval⟩ := hI.val
   rw [show subBody = [.mov .rax (.mem (ix .r10 .r14)), .mul .rcx, .alu .add .rax (.reg .r9),
-      .alu .adc .rdx (.imm 0), .mov .r9 (.reg .rdx)] ++ [.mov .rdx (.mem (ix .rbx .r14 (-8))), cfFromRbp,
-      .alu .sbb .rdx (.reg .rax), cfToRbp, .store (ix .r8 .r14) .rdx] from rfl, List.append_assoc,
+      .alu .adc .rdx (.imm 0), .mov .r9 (.reg .rdx)] ++ [.mov .rdx (.mem (ix .rbx .r14 (-8))), cfFrom .r15,
+      .alu .sbb .rdx (.reg .rax), cfTo .r15, .store (ix .r8 .r14) .rdx] from rfl, List.append_assoc,
     WP.block_append_iff]
   refine WP.mono (mulc_ok t (addr0 t10 hI.r14) (hI.scr.ld (by omega_arith))) fun t₁ ⟨hv₁, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
   have t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
   have t₁bx : t₁.gpr .rbx = off B ex := (k₁.gpr (by decide)).trans tbx
   have t₁8 : t₁.gpr .r8 = off B et := (k₁.gpr (by decide)).trans t8
-  have t₁bp : t₁.gpr .rbp = mask b := (k₁.gpr (by decide)).trans hbp
+  have t₁bp : t₁.gpr .r15 = mask b := (k₁.gpr (by decide)).trans hbp
   have hs₁ := hI.scr.congr k₁.2.2
   refine WP.mono (sbbSt_ok t₁ (addrm8 t₁bx t₁14 hj1) (addr0 t₁8 t₁14) (hs₁.ld (by omega_arith)) (hs₁.st (by omega_arith))
     t₁bp) fun t₂ ⟨v, b', hm₂, hbp₂, hv₂, k₂⟩ => ?_
@@ -134,20 +134,20 @@ theorem msStep_ok {s₀ : State} {B : Addr} {Z w ex em et digit : Nat}
     rw [e2]
     grind
 
-/-- Word 0: `0 - lo(q̂ m₀)` stored, its borrow into `rbp` and `hi(q̂ m₀)` into
+/-- Word 0: `0 - lo(q̂ m₀)` stored, its borrow into `r15` and `hi(q̂ m₀)` into
 `r9`. -/
 theorem subHead_ok (s : State) {aM aD : Addr}
     (eM : s.gpr .r10 + BitVec.ofInt 64 0 = aM) (eD : s.gpr .r8 + BitVec.ofInt 64 0 = aD)
     (hMr : InRegions (s.rd ++ s.wr) aM 8) (hD : InRegions s.wr aD 8) :
     WP isa (.block subHead) s fun t =>
-      ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .rbp = mask b ∧
+      ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .r15 = mask b ∧
         v.toNat + (s.gpr .rcx).toNat * (s.mem.readW aM 64).toNat = 2 ^ 64 * ((t.gpr .r9).toNat + b.toNat) ∧
-      Keep [.rax, .rdx, .rbp, .r9] s t := by
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp, .r9] (Q := fun t =>
-      ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .rbp = mask b ∧
+      Keep [.rax, .rdx, .r15, .r9] s t := by
+  refine WP.mono (WP.keep [.rax, .rdx, .r15, .r9] (Q := fun t =>
+      ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aD v ∧ t.gpr .r15 = mask b ∧
         v.toNat + (s.gpr .rcx).toNat * (s.mem.readW aM 64).toNat = 2 ^ 64 * ((t.gpr .r9).toNat + b.toNat)) ?_ rfl)
     fun t ⟨h, k⟩ => let ⟨v, b, h1, h2, h3⟩ := h; ⟨v, b, h1, h2, h3, k⟩
-  unfold subHead cfToRbp
+  unfold subHead cfTo
   xrun [State.ea, at0, eM, eD, hMr, hD]
   refine ⟨_, _, rfl, rfl, ?_⟩
   have hm := mul_toNat (s.mem.readW aM 64) (s.gpr .rcx)
@@ -162,16 +162,16 @@ theorem subHead_ok (s : State) {aM aD : Addr}
 theorem subTop_ok (s : State) {aX aD : Addr} {c : Bool}
     (eX : s.gpr .rbx + s.gpr .r12 * BitVec.ofNat 64 8 + BitVec.ofInt 64 (-8) = aX)
     (eD : s.gpr .r8 + s.gpr .r12 * BitVec.ofNat 64 8 + BitVec.ofInt 64 0 = aD)
-    (hX : InRegions (s.rd ++ s.wr) aX 8) (hD : InRegions s.wr aD 8) (hbp : s.gpr .rbp = mask c) :
+    (hX : InRegions (s.rd ++ s.wr) aX 8) (hD : InRegions s.wr aD 8) (hbp : s.gpr .r15 = mask c) :
     WP isa (.block subTop) s fun t =>
       ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aD v ∧
         v.toNat + (s.gpr .r9).toNat + c.toNat = (s.mem.readW aX 64).toNat + 2 ^ 64 * c'.toNat ∧
-      Keep [.rdx, .rbp] s t := by
-  refine WP.mono (WP.keep [.rdx, .rbp] (Q := fun t =>
+      Keep [.rdx, .r15] s t := by
+  refine WP.mono (WP.keep [.rdx, .r15] (Q := fun t =>
       ∃ (v : BitVec 64) (c' : Bool), t.mem = s.mem.writeW aD v ∧
         v.toNat + (s.gpr .r9).toNat + c.toNat = (s.mem.readW aX 64).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t ⟨h, k⟩ => let ⟨v, c', h1, h2⟩ := h; ⟨v, c', h1, h2, k⟩
-  unfold subTop cfFromRbp
+  unfold subTop cfFrom
   xrun [State.ea, ix, eX, eD, hX, hD, hbp, cf_mask]
   exact ⟨_, _, rfl, sbb_toNat _ _ _⟩
 
@@ -185,7 +185,7 @@ theorem mulSub_ok {s : State} {B : Addr} {Z w ex em et : Nat} (hs : Scr s B Z)
     WP isa mulSub s fun t => ∃ b : Bool,
       wv t.mem B et (w + 1) + (s.gpr .rcx).toNat * wv s.mem B em w =
         wv s.mem B ex w * 2 ^ 64 + 2 ^ (64 * (w + 1)) * b.toNat ∧
-      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .rdx, .rbp, .r9, .r14] s t := by
+      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .rdx, .r15, .r9, .r14] s t := by
   have hn := hs.nowrap
   unfold mulSub
   refine WP.seq (WP.mono (subHead_ok s (by rw [h10]; simp [off]) (by rw [h8]; simp [off])

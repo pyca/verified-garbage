@@ -304,10 +304,10 @@ theorem steps_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr
 /-- After `j` words of `x := 0 - m` from `s₀`: `X_j + M_j = 2^(64 j) b`. -/
 structure NegInv (s₀ : State) (B : Addr) (Z ex em : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r15, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B ex (8 * j) s₀.mem t.mem
-  val : ∃ b : Bool, t.gpr .rbp = mask b ∧ wv t.mem B ex j + wv s₀.mem B em j = 2 ^ (64 * j) * b.toNat
+  val : ∃ b : Bool, t.gpr .r15 = mask b ∧ wv t.mem B ex j + wv s₀.mem B em j = 2 ^ (64 * j) * b.toNat
 
 theorem negStep_ok {s₀ : State} {B : Addr} {Z w ex em : Nat}
     (hbx : s₀.gpr .rbx = off B ex) (h10 : s₀.gpr .r10 = off B em) (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w)
@@ -323,11 +323,11 @@ theorem negStep_ok {s₀ : State} {B : Addr} {Z w ex em : Nat}
   obtain hld : InRegions (t.rd ++ t.wr) (off B (em + 8 * j)) 8 := hI.scr.ld (by omega_using [hM, hj])
   obtain hst : InRegions t.wr (off B (ex + 8 * j)) 8 := hI.scr.st (by omega_using [hX, hj])
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ => ∃ (v : BitVec 64) (b' : Bool),
-      t₁.mem = t.mem.writeW (off B (ex + 8 * j)) v ∧ t₁.gpr .rbp = mask b' ∧
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t₁ => ∃ (v : BitVec 64) (b' : Bool),
+      t₁.mem = t.mem.writeW (off B (ex + 8 * j)) v ∧ t₁.gpr .r15 = mask b' ∧
       v.toNat + (t.mem.readW (off B (em + 8 * j)) 64).toNat + b.toNat = 2 ^ 64 * b'.toNat) ?_ rfl)
     fun t₁ ⟨⟨v, b', hm₁, hbp₁, hv₁⟩, k₁⟩ => ?_
-  · unfold negBody cfFromRbp cfToRbp
+  · unfold negBody cfFrom cfTo
     xrun [State.ea, ix, addr0 tbx hI.r14, addr0 t10 hI.r14, hld, hst, hbp, cf_mask]
     have := sbb_toNat (BitVec.setWidth 64 (0 : BitVec 32)) (t.mem.readW (off B (em + 8 * j)) 64) b
     rw [show (BitVec.setWidth 64 (0 : BitVec 32)).toNat = 0 from rfl, Nat.zero_add] at this
@@ -354,11 +354,11 @@ theorem negStep_ok {s₀ : State} {B : Addr} {Z w ex em : Nat}
 for `0 < m < R`. -/
 theorem neg_ok {s : State} {B : Addr} {Z w ex em : Nat} (hs : Scr s B Z)
     (hbx : s.gpr .rbx = off B ex) (h10 : s.gpr .r10 = off B em) (h12 : s.gpr .r12 = BitVec.ofNat 64 w)
-    (hbp : s.gpr .rbp = mask false) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hX : ex + 8 * w ≤ Z)
+    (hbp : s.gpr .r15 = mask false) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hX : ex + 8 * w ≤ Z)
     (hM : em + 8 * w ≤ Z) (sM : ex + 8 * w ≤ em ∨ em + 8 * w ≤ ex) (hM0 : 0 < wv s.mem B em w) :
     WP isa (wordLoop 0 negBody) s fun t =>
       wv t.mem B ex w = 2 ^ (64 * w) - wv s.mem B em w ∧ Outside B ex (8 * w) s.mem t.mem ∧
-      Keep [.rax, .rbp, .r14] s t := by
+      Keep [.rax, .r15, .r14] s t := by
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t →
       NegInv s B Z ex em 0 t := fun t h14 hm k =>
     ⟨hs.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
@@ -385,7 +385,7 @@ theorem sub_mul_mod {R N k : Nat} (h : N ≤ R) : (R - N) * k % N = R * k % N :=
 
 theorem fast_eq (mul : Nat → Nat → Nat → Prog isa) : fast mul = .seq (.block [.mov .rbx (.mem (hdr (sArr aR2))),
       .mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aTmp))),
-      .alu32 .xor .rbp (.reg .rbp)])
+      .alu32 .xor .r15 (.reg .r15)])
     (.seq (wordLoop 0 negBody) (.seq recip (.seq (.block [.mov .rcx (.mem (hdr sW)), .shift .shr .rcx 2])
       (.seq steps (R2Squares.run mul 1))))) := rfl
 
@@ -425,9 +425,9 @@ theorem fast_ok (M : Mont) {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
       rw [Nat.mul_mod, show 2 ^ 63 % 2 = 0 by decide, Nat.mul_zero, Nat.zero_mod]
     omega_using [hodd, e, hp, hle]
   rw [fast_eq M.mm]
-  refine WP.seq (WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .rbp] (Q := fun t =>
+  refine WP.seq (WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .r15] (Q := fun t =>
       t.gpr .rbx = off B (slot w aR2) ∧ t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem) (by
+      t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .r15 = mask false ∧ t.mem = s.mem) (by
     xrun [State.ea, hdr, hg.rdi, hdrOff, hl (sArr aR2) (by decide), hl (sArr aN) (by decide), hl sW (by decide),
       hl (sArr aTmp) (by decide), hg.hdr.harr aR2 (by decide), hg.hdr.harr aN (by decide), hg.hdr.hw,
       hg.hdr.harr aTmp (by decide)]) rfl)

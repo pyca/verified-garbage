@@ -118,9 +118,9 @@ call {vg_bignum_doubles_r2}
 jne 232b
 jmp 228f
 227:
-.base64 "SItfYEyLV0BMi2cwTItHWDHtRTH2"
+.base64 "SItfYEyLV0BMi2cwTItHWEUx/0Ux9g=="
 233:
-.base64 "McBIAe1LGwTySBntSokE80mDxgFNOeY="
+.base64 "McBNAf9LGwTyTRn/SokE80mDxgFNOeY="
 jne 233b
 call {vg_bignum_recip}
 .base64 "SItPMEjB6QI="

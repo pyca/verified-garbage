@@ -11,7 +11,7 @@ vg_bignum_r2_steps:
 	mov r10, QWORD PTR [rdi+64]
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
-	mov rbp, QWORD PTR [rdi+88]
+	mov r11, QWORD PTR [rdi+88]
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, QWORD PTR [rbx+r12*8-8]
 	mov rax, QWORD PTR [rbx+r12*8-16]
@@ -19,12 +19,12 @@ vg_bignum_r2_steps:
 	sub r9, rdx
 	cmp r9, 1
 	sbb r9, r9
-	mov r11, r9
-	xor r11, -1
-	and rdx, r11
+	mov r13, r9
+	xor r13, -1
+	and rdx, r13
 	mov r14, rax
 	mov r13, rdx
-	mov rax, QWORD PTR [rbp]
+	mov rax, QWORD PTR [r11]
 	mul r13
 	add rax, r14
 	adc rdx, r13
@@ -47,10 +47,10 @@ vg_bignum_r2_steps:
 	mov rax, QWORD PTR [r10+r12*8-16]
 	mul rcx
 	mov r9, rax
-	mov r11, rdx
+	mov rsi, rdx
 	mov rax, QWORD PTR [r10+r12*8-8]
 	mul rcx
-	add rax, r11
+	add rax, rsi
 	adc rdx, 0
 	mov r13, QWORD PTR [rbx+r12*8-24]
 	sub r13, r9
@@ -58,25 +58,25 @@ vg_bignum_r2_steps:
 	sbb r14, rax
 	mov r15, QWORD PTR [rbx+r12*8-8]
 	sbb r15, rdx
-	mov r11, r15
-	add r11, r11
-	sbb r11, r11
-	add rcx, r11
+	mov rsi, r15
+	add rsi, rsi
+	sbb rsi, rsi
+	add rcx, rsi
 	mov rax, QWORD PTR [r10+r12*8-16]
-	and rax, r11
+	and rax, rsi
 	mov rdx, QWORD PTR [r10+r12*8-8]
-	and rdx, r11
+	and rdx, rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
-	mov r11, r15
-	add r11, r11
-	sbb r11, r11
-	add rcx, r11
+	mov rsi, r15
+	add rsi, rsi
+	sbb rsi, rsi
+	add rcx, rsi
 	mov rax, QWORD PTR [r10+r12*8-16]
-	and rax, r11
+	and rax, rsi
 	mov rdx, QWORD PTR [r10+r12*8-8]
-	and rdx, r11
+	and rdx, rsi
 	add r13, rax
 	adc r14, rdx
 	adc r15, 0
@@ -86,7 +86,7 @@ vg_bignum_r2_steps:
 	xor edx, edx
 	sub rdx, rax
 	mov QWORD PTR [r8], rdx
-	sbb rbp, rbp
+	sbb r15, r15
 	mov r14d, 1
 21:
 	mov rax, QWORD PTR [r10+r14*8]
@@ -95,34 +95,34 @@ vg_bignum_r2_steps:
 	adc rdx, 0
 	mov r9, rdx
 	mov rdx, QWORD PTR [rbx+r14*8-8]
-	add rbp, rbp
+	add r15, r15
 	sbb rdx, rax
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [r8+r14*8], rdx
 	add r14, 1
 	cmp r14, r12
 	jne 21b
 	mov rdx, QWORD PTR [rbx+r12*8-8]
-	add rbp, rbp
+	add r15, r15
 	sbb rdx, r9
 	mov QWORD PTR [r8+r12*8], rdx
 	mov rax, QWORD PTR [r8+r12*8]
 	add rax, rax
 	sbb r11, r11
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 22:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r11
-	add rbp, rbp
+	add r15, r15
 	adc rax, QWORD PTR [r8+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1
 	cmp r14, r12
 	jne 22b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
+	add r15, r15
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	mov rsi, r8

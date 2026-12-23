@@ -243,8 +243,8 @@ def qLoadVal (a : RpP × Nat) : Reg → BitVec 64
   | .rdi => a.1.B
   | .r12 => BitVec.ofNat 64 (wW a.1.k)
   | .r9 => BitVec.ofNat 64 (8 * (wW a.1.k + 2))
-  | .rbp => off a.1.B (slot (wW a.1.k) qV)
-  | .r11 => off a.1.B (slot (wW a.1.k) qA)
+  | .r11 => off a.1.B (slot (wW a.1.k) qV)
+  | .rsi => off a.1.B (slot (wW a.1.k) qA)
   | .rcx => BitVec.ofNat 64 a.2
   | _ => 0
 
@@ -254,15 +254,15 @@ def qStepVal (a : RpP × Nat) : Reg → BitVec 64
   | .rbx => off a.1.B (slot (wW a.1.k) qR)
   | .r10 => off a.1.B (slot (wW a.1.k) qD)
   | .r8 => off a.1.B (slot (wW a.1.k) qT)
-  | .rbp => off a.1.B (slot (wW a.1.k) qV)
+  | .r11 => off a.1.B (slot (wW a.1.k) qV)
   | .r12 => BitVec.ofNat 64 (wk a.1.k)
   | _ => 0
 
 /-- After `qLoad` and `qDigit`, from `s`. -/
 def Q1 (e : Nat) (a : RpP × Nat) (t : State) : Prop :=
-  ∃ s, QB e a s ∧ (∀ r ∈ [.rdi, .rbx, .r10, .r8, .rbp, .r12], t.gpr r = qStepVal a r) ∧
+  ∃ s, QB e a s ∧ (∀ r ∈ [.rdi, .rbx, .r10, .r8, .r11, .r12], t.gpr r = qStepVal a r) ∧
     t.mem = s.mem.writeW (off a.1.B (slot (wW a.1.k) qV + 8)) (word s.mem a.1.B (slot (wW a.1.k) qA + 8 * (a.2 - 1))) ∧
-    Keep [.r12, .r9, .rbp, .r11, .rcx, .rdx, .rbx, .r10, .r8] s t
+    Keep [.r12, .r9, .r11, .rsi, .rcx, .rdx, .rbx, .r10, .r8] s t
 
 /-- After the step. -/
 def Q2 (e : Nat) (a : RpP × Nat) (t : State) : Prop :=
@@ -312,7 +312,7 @@ theorem qStepW_ok {e : Nat} {a : RpP × Nat} {t : State} (h1 : Q1 e a t) :
   obtain hbx₂ := hr .rbx (by simp)
   obtain h10₂ := hr .r10 (by simp)
   obtain h8₂ := hr .r8 (by simp)
-  obtain hbp₂ := hr .rbp (by simp)
+  obtain hbp₂ := hr .r11 (by simp)
   obtain h12₂ := hr .r12 (by simp)
   simp only [qStepVal] at hbx₂ h10₂ h8₂ hbp₂ h12₂
   clear hr
@@ -370,7 +370,7 @@ theorem qStepW_ok {e : Nat} {a : RpP × Nat} {t : State} (h1 : Q1 e a t) :
 theorem qBody_ct (e : Nat) : RelCT isa (Two (QB e)) qBody fun _ _ => True := by
   change RelCT isa _ (.seq (.block (qLoad ++ qDigit)) (.seq Impl.Rsa.X86_64.WordReduce.step
     (.block (qPos ++ qTail)))) _
-  refine RelCT.seq (RelCT.block_append (pin_ct (Ψ := Q1 e) [.rdi] [.rdi, .r12, .r9, .rbp, .r11, .rcx] qLoadVal
+  refine RelCT.seq (RelCT.block_append (pin_ct (Ψ := Q1 e) [.rdi] [.rdi, .r12, .r9, .r11, .rsi, .rcx] qLoadVal
     (pins_list (fun a => qLoadVal a) fun a s h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact h.ws.rdi)
     (by taint_decide) (fun a s h => WP.mono (qLoad_ok h.ws h.cnt) fun t ⟨hdi, h12, h9, hbp, h11, hcx, _⟩ r hr => by
@@ -383,7 +383,7 @@ theorem qBody_ct (e : Nat) : RelCT isa (Two (QB e)) qBody fun _ _ => True := by
       · exact h11
       · exact hcx)
     (by taint_decide) fun a s h => qLoadDigit_ok h)) (RelCT.seq (two_post (Ψ := Q2 e)
-      (two_taint [.rdi, .rbx, .r10, .r8, .rbp, .r12] (pins_list qStepVal fun a s h => h.choose_spec.2.1)
+      (two_taint [.rdi, .rbx, .r10, .r8, .r11, .r12] (pins_list qStepVal fun a s h => h.choose_spec.2.1)
         (by taint_decide)) fun a s h => qStepW_ok h) ?_)
   refine RelCT.mono (RelCT.block_append (pin_ct (Ψ := fun _ _ => True) [.rdi] [.rdi, .rbx, .rax] qPosVal
     (pins_list (fun a => qPosVal a) fun a s h r hr => by
@@ -1004,7 +1004,7 @@ theorem SM.lay {a : RpP × Nat} {s : State} (h : SM a s) :
 
 theorem mulSubX_ct : RelCT isa (Two SM) mulSubX (Two SM) := by
   have e : mulSubX = .seq (.block (winPtrs ++ ([.mov .rcx (.mem (hdr sU)), .store (at0 .r10) .rcx, .alu32 .xor .r9 (.reg .r9),
-      .alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 msBody) := rfl
+      .alu32 .xor .r15 (.reg .r15)] : List Instr))) (wordLoop 0 msBody) := rfl
   rw [e]
   refine RelCT.block_seq (win_ct (by taint_decide) fun a s h => WP.block_seq_iff.mp ?_)
   rw [← e]
@@ -1109,7 +1109,7 @@ theorem estX_ct : RelCT isa (Two SE) (.block estX) (Two SM) := by
   obtain e : estX = (ws ++ base sqU .rsi ++ base sqS .r11 ++ winPtrs) ++
       (half .rbx .rsi (-4) 0 ++ half .rbx .rsi (-3) 1 ++ half .rbx .rsi (-2) 2 ++ half .r10 .r11 (-4) 1 ++
       half .r10 .r11 (-3) 2 ++
-      ([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov .rbp (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
+      ([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
       R2Words.quot ++ R2Words.refine3 ++ ([.store (hdr sU) .rcx] : List Instr)) := by
     simp only [estX, List.append_assoc]
   rw [e]

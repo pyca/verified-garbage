@@ -54,8 +54,8 @@ def loadVal (p : Pub) : Reg → BitVec 64
   | .rdi => p.B
   | .r12 => BitVec.ofNat 64 p.W
   | .r9 => BitVec.ofNat 64 (8 * (p.W + 2))
-  | .rbp => off p.B (slot p.W aV)
-  | .r11 => off p.B (slot p.W aD)
+  | .r11 => off p.B (slot p.W aV)
+  | .rsi => off p.B (slot p.W aD)
   | .rcx => BitVec.ofNat 64 p.j
   | _ => 0
 
@@ -68,8 +68,8 @@ theorem core_ct : RelCT isa (Two fun (p : Pub) s => 0 < p.j ∧ Ready p s)
       0 < p.j ∧ p.j ≤ p.W ∧ word s.mem p.B (slot p.W aV + 16) = BitVec.ofNat 64 p.j)
   · unfold stepSetup
     apply RelCT.block_seq
-    refine RelCT.seq (R := Two fun (p : Pub) s => ∀ r ∈ [.rdi, .r12, .r9, .rbp, .r11, .rcx],
-      s.gpr r = loadVal p r) ?_ (two_taint [.rdi, .r12, .r9, .rbp, .r11, .rcx]
+    refine RelCT.seq (R := Two fun (p : Pub) s => ∀ r ∈ [.rdi, .r12, .r9, .r11, .rsi, .rcx],
+      s.gpr r = loadVal p r) ?_ (two_taint [.rdi, .r12, .r9, .r11, .rsi, .rcx]
         (fun _ _ _ h₁ h₂ r hr => (h₁ r hr).trans (h₂ r hr).symm) (by taint_decide))
     unfold stepLoad
     refine ws_block_ct Pub.B Pub.Z Pub.W (fun _ _ h => h.2.ws) (by taint_decide) ?_
@@ -162,7 +162,7 @@ structure SeedCkW (st : List Instr) : Prop where
     [.alu .sub .r12 (.imm 1)]))
     VG.Impl.Rsa.X86_64.copyWords) hc).isSome = true
   count : ∃ hc, (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
-    (.block (VG.Impl.Rsa.X86_64.Keys.base aV .rbp ++ st ++ [.store (wm 16) .rax])) hc).isSome = true
+    (.block (VG.Impl.Rsa.X86_64.Keys.base aV .r11 ++ st ++ [.store (wm 16) .rax])) hc).isSome = true
 
 /-- `SeedCkW` for `start top`. -/
 abbrev SeedCk (top : Option Nat) : Prop := SeedCkW (start top)
@@ -290,7 +290,7 @@ theorem codeWith_ct {st : List Instr} (ck : SeedCkW st) (J : Nat → Nat)
     · rw [h₁.1.2.2.1, h₂.1.2.2.1]
     · rw [h₁.1.2.2.2, h₂.1.2.2.2]
   refine RelCT.seq (R := Two fun (p : Pub) s => Ready ⟨p.B, p.Z, p.W, J p.W⟩ s) ?_ ?_
-  · have e : countSetupWith st = VG.Impl.Rsa.X86_64.Keys.ws ++ (VG.Impl.Rsa.X86_64.Keys.base aV .rbp ++ st ++
+  · have e : countSetupWith st = VG.Impl.Rsa.X86_64.Keys.ws ++ (VG.Impl.Rsa.X86_64.Keys.base aV .r11 ++ st ++
         [.store (wm 16) .rax]) := by
       simp only [countSetupWith, List.append_assoc]
     rw [e]

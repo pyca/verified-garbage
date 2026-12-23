@@ -132,9 +132,9 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum.WordStep
 def StepB (L : Lay) (t : State) : Prop :=
   GoodL L t ∧ t.gpr .rbx = off L.B (slot L.w aR2) ∧ t.gpr .r10 = off L.B (slot L.w aN) ∧
     t.gpr .r8 = off L.B (slot L.w aAcc) ∧ t.gpr .r12 = BitVec.ofNat 64 L.w ∧
-    t.gpr .rbp = off L.B (slot L.w aTmp)
+    t.gpr .r11 = off L.B (slot L.w aTmp)
 
-theorem pins_stepB : Pins StepB [.rbx, .r10, .r8, .r12, .rbp] := by
+theorem pins_stepB : Pins StepB [.rbx, .r10, .r8, .r12, .r11] := by
   intro L s₁ s₂ h₁ h₂ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -209,7 +209,7 @@ def FPre (p : R2Pub) (s : State) : Prop := R2Pre p s ∧ 2 ^ 63 ≤ p.top ∧ p.
 
 /-- After `fast`'s loads. -/
 def F1 (p : R2Pub) (s : State) : Prop :=
-  FPre p s ∧ s.gpr .rbx = off p.L.B (slot p.L.w aR2) ∧ s.gpr .rbp = mask false ∧
+  FPre p s ∧ s.gpr .rbx = off p.L.B (slot p.L.w aR2) ∧ s.gpr .r15 = mask false ∧
     s.gpr .r8 = off p.L.B (slot p.L.w aTmp)
 
 /-- What `fast` keeps from `R - m` on. -/
@@ -257,9 +257,9 @@ theorem fast_ct (M : Mont) : RelCT isa (Two FPre) (fast M.mm) fun _ _ => True :=
     have hg := h.1.1
     obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off p.L.B (8 * i)) 8 := fun i hi =>
       hg.1.scr.ld (by have := hdr_lt_slot p.L.w 8 hi; have := hg.2; omega_arith)
-    refine WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .rbp] (Q := fun t =>
+    refine WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .r15] (Q := fun t =>
         t.gpr .rbx = off p.L.B (slot p.L.w aR2) ∧ t.gpr .r10 = off p.L.B (slot p.L.w aN) ∧
-        t.gpr .r12 = BitVec.ofNat 64 p.L.w ∧ t.gpr .r8 = off p.L.B (slot p.L.w aTmp) ∧ t.gpr .rbp = mask false ∧
+        t.gpr .r12 = BitVec.ofNat 64 p.L.w ∧ t.gpr .r8 = off p.L.B (slot p.L.w aTmp) ∧ t.gpr .r15 = mask false ∧
         t.mem = s.mem) (by
       xrun [State.ea, hdr, hg.1.rdi, hdrOff, hl (sArr aR2) (by decide), hl (sArr aN) (by decide), hl sW (by decide),
         hl (sArr aTmp) (by decide), hg.1.hdr.harr aR2 (by decide), hg.1.hdr.harr aN (by decide), hg.1.hdr.hw,

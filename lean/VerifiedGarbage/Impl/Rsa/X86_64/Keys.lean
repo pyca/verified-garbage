@@ -657,7 +657,7 @@ def aT : Nat := 8
 def aM : Nat := 9
 def aV : Nat := 16
 
-def wm (d : Nat) : MemOp := { base := .rbp, disp := d }
+def wm (d : Nat) : MemOp := { base := .r11, disp := d }
 
 /-- Invalid factors still enter a normalized, fixed-width computation. -/
 def normalize : List Instr :=
@@ -696,22 +696,22 @@ def seedWith (st : List Instr) (sh : String → Prog isa → Prog isa := fun _ c
 def seed (top : Option Nat) : Prog isa := seedWith (start top)
 
 def countSetupWith (st : List Instr) : List Instr :=
-  ws ++ base aV .rbp ++ st ++ [.store (wm 16) .rax]
+  ws ++ base aV .r11 ++ st ++ [.store (wm 16) .rax]
 
 def countSetup (top : Option Nat := none) : List Instr := countSetupWith (start top)
 
 def stepLoad : List Instr :=
-  ws ++ base aV .rbp ++ base aD .r11 ++ [.mov .rcx (.mem (wm 16))]
+  ws ++ base aV .r11 ++ base aD .rsi ++ [.mov .rcx (.mem (wm 16))]
 
 def stepDigit : List Instr :=
-  ([.alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .r11 .rcx)),
+  ([.alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .rsi .rcx)),
     .store (wm 8) .rdx] : List Instr) ++
   base aR .rbx ++ base aM .r10 ++ base aT .r8 ++ [.shift .shr .r12 1]
 
 def stepSetup : List Instr := stepLoad ++ stepDigit
 
 def next : List Instr :=
-  ws ++ base aV .rbp ++ [.mov .rax (.mem (wm 16)), .alu .sub .rax (.imm 1), .store (wm 16) .rax]
+  ws ++ base aV .r11 ++ [.mov .rax (.mem (wm 16)), .alu .sub .rax (.imm 1), .store (wm 16) .rax]
 
 def body : Prog isa := seqs [.block stepSetup, WordReduce.step, .block next]
 

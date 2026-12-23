@@ -88,8 +88,8 @@ theorem quot3_ok {t : State} {B : Addr} {Z w ex em : Nat} (hs : Scr t B Z)
             (word t.mem B (em + 8 * (w - 2))).toNat) =
         (word t.mem B (ex + 8 * (w - 1))).toNat * 2 ^ 128 + (word t.mem B (ex + 8 * (w - 2))).toNat * 2 ^ 64 +
           (word t.mem B (ex + 8 * (w - 3))).toNat + 2 ^ 192 * b) ∧
-      t'.mem = t.mem ∧ Keep [.rax, .rdx, .r9, .r11, .r13, .r14, .r15] t t' := by
-  refine WP.mono (WP.keep [.rax, .rdx, .r9, .r11, .r13, .r14, .r15] (Q := fun t' =>
+      t'.mem = t.mem ∧ Keep [.rax, .rdx, .r9, .rsi, .r13, .r14, .r15] t t' := by
+  refine WP.mono (WP.keep [.rax, .rdx, .r9, .rsi, .r13, .r14, .r15] (Q := fun t' =>
       (∃ b < 2, (t'.gpr .r15).toNat * 2 ^ 128 + (t'.gpr .r14).toNat * 2 ^ 64 + (t'.gpr .r13).toNat +
           (t.gpr .rcx).toNat * ((word t.mem B (em + 8 * (w - 1))).toNat * 2 ^ 64 +
             (word t.mem B (em + 8 * (w - 2))).toNat) =
@@ -150,8 +150,8 @@ theorem fix3_ok {t : State} {B : Addr} {Z w em : Nat} (hs : Scr t B Z)
       (∀ n, (t.gpr .rcx).toNat = n + (if 2 ^ 192 / 2 ≤ rem3 t then 1 else 0) → (t'.gpr .rcx).toNat = n) ∧
       (∃ c < 2, rem3 t' + 2 ^ 192 * c = rem3 t + if 2 ^ 192 / 2 ≤ rem3 t then
         (word t.mem B (em + 8 * (w - 1))).toNat * 2 ^ 64 + (word t.mem B (em + 8 * (w - 2))).toNat else 0) ∧
-      t'.mem = t.mem ∧ Keep [.rax, .rcx, .rdx, .r11, .r13, .r14, .r15] t t' := by
-  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .r11, .r13, .r14, .r15] (Q := fun t' =>
+      t'.mem = t.mem ∧ Keep [.rax, .rcx, .rdx, .rsi, .r13, .r14, .r15] t t' := by
+  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .rsi, .r13, .r14, .r15] (Q := fun t' =>
       (∀ n, (t.gpr .rcx).toNat = n + (if 2 ^ 192 / 2 ≤ rem3 t then 1 else 0) → (t'.gpr .rcx).toNat = n) ∧
       (∃ c < 2, rem3 t' + 2 ^ 192 * c = rem3 t + if 2 ^ 192 / 2 ≤ rem3 t then
         (word t.mem B (em + 8 * (w - 1))).toNat * 2 ^ 64 + (word t.mem B (em + 8 * (w - 2))).toNat else 0) ∧
@@ -208,7 +208,7 @@ theorem refine3_ok {t : State} {B : Addr} {Z w ex em U D : Nat} (hs : Scr t B Z)
     (hD0 : 0 < D) (hUD : U < (2 ^ 64 + 1) * D)
     (hge : min (U / D) (2 ^ 64 - 1) ≤ (t.gpr .rcx).toNat) (hle : (t.gpr .rcx).toNat ≤ min (U / D) (2 ^ 64 - 1) + 2) :
     WP isa (.block refine3) t fun t' => (t'.gpr .rcx).toNat = min (U / D) (2 ^ 64 - 1) ∧ t'.mem = t.mem ∧
-      Keep [.rax, .rcx, .rdx, .r9, .r11, .r13, .r14, .r15] t t' := by
+      Keep [.rax, .rcx, .rdx, .r9, .rsi, .r13, .r14, .r15] t t' := by
   unfold refine3
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (quot3_ok hs hbx h10 h12 hw hX hM) fun t₁ ⟨⟨b, hb, h1⟩, hm₁, k₁⟩ => ?_
@@ -291,13 +291,13 @@ theorem stepBases_ok {L : Lay} {t : State} (hg : GoodL L t) :
     WP isa (.block R2Words.bases) t fun t' =>
       t'.gpr .rbx = off L.B (slot L.w aR2) ∧ t'.gpr .r10 = off L.B (slot L.w aN) ∧
       t'.gpr .r8 = off L.B (slot L.w aAcc) ∧ t'.gpr .r12 = BitVec.ofNat 64 L.w ∧
-      t'.gpr .rbp = off L.B (slot L.w aTmp) ∧ t'.mem = t.mem ∧ Keep [.rbx, .r10, .r8, .r12, .rbp] t t' := by
+      t'.gpr .r11 = off L.B (slot L.w aTmp) ∧ t'.mem = t.mem ∧ Keep [.rbx, .r10, .r8, .r12, .r11] t t' := by
   obtain hl : ∀ i < 32, InRegions (t.rd ++ t.wr) (off L.B (8 * i)) 8 := fun i hi =>
     hg.1.scr.ld (by have := hdr_lt_slot L.w 8 hi; have := hg.2; omega_arith)
-  refine WP.mono (WP.keep [.rbx, .r10, .r8, .r12, .rbp] (Q := fun t' =>
+  refine WP.mono (WP.keep [.rbx, .r10, .r8, .r12, .r11] (Q := fun t' =>
       t'.gpr .rbx = off L.B (slot L.w aR2) ∧ t'.gpr .r10 = off L.B (slot L.w aN) ∧
       t'.gpr .r8 = off L.B (slot L.w aAcc) ∧ t'.gpr .r12 = BitVec.ofNat 64 L.w ∧
-      t'.gpr .rbp = off L.B (slot L.w aTmp) ∧ t'.mem = t.mem) ?_ rfl)
+      t'.gpr .r11 = off L.B (slot L.w aTmp) ∧ t'.mem = t.mem) ?_ rfl)
     fun t' ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2, k⟩
   unfold R2Words.bases
   xrun [State.ea, hdr, hg.1.rdi, hdrOff, hl (sArr aR2) (by decide), hl (sArr aN) (by decide),
