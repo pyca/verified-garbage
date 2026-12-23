@@ -267,7 +267,7 @@ variable (K : Kem16)
 
 /-- What encapsulation with 16-bit polynomials needs of the layout, evaluated for each parameter set. -/
 structure Ec16Wf : Prop extends EcWfB K.L where
-  enc : Enc16.EncChks K (ecB K.L) (ecW K.L) (eckChk K.L) (.r14, 0)
+  enc : Enc16.EncChks8 K (ecB K.L) (ecW K.L) (eckChk K.L) (.r14, 0)
   tl : Enc16.tailChk K (ecB K.L) (ecW K.L) (eckChk K.L) (.r14, 0) (.r13, 0) = true
   o₁T : keepB (ecB K.L) [((.r12, 0), 32)] (.r13, 0) K.L.ctLen = true
 

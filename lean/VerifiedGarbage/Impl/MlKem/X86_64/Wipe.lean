@@ -14,8 +14,9 @@ Each function of ML-KEM-768 and ML-KEM-1024 taking `scratch` calls its code
 implementation of `vg_mlkem_sample_ntt4` it calls), then the zeroize function
 `zname`, whose code is `zcode`, on the bytes of `scratch` that code may write
 (`callWipe`): all of it, but with 16-bit polynomials, with which ML-KEM-1024's
-writes only its first 37376 bytes, and ML-KEM-768's encapsulation
-with the K-PKE functions of AVX-512 its first 21504.
+writes only its first 37376 bytes (decapsulation, with the K-PKE functions of
+AVX-512, 26240), and ML-KEM-768's encapsulation hashing the
+key and decapsulation with the K-PKE functions of AVX-512 their first 21504.
 -/
 
 @[expose] public section
@@ -24,16 +25,27 @@ namespace VG.Impl.MlKem.X86_64
 
 open VG.X86_64 VG.Impl.CallWipe.X86_64 VG.Impl.MlKem1024.X86_64
 
+/-- The bytes of ML-KEM-1024's `scratch` that decapsulation with 16-bit
+polynomials writes with the K-PKE functions `M`. -/
+def scrDec1024 : KMul → Nat
+  | .avx2 => 37376
+  | .avx512 => 26240
+
 /-- The bytes of ML-KEM-1024's `scratch` that key generation and
 encapsulation with `H(ek)` given write with the implementation `c`. -/
 def wiped1024 (c : Callee4) : Nat := if c.s16.isSome then 37376 else 49152
 
 /-- The bytes of ML-KEM-1024's `scratch` that encapsulation hashing the key
-and decapsulation write with the implementation `c`. -/
+writes with the implementation `c`. -/
 def wipedEnc1024 (c : Callee4) : Nat := if c.s16.isSome && c.batchH16.isSome then 37376 else 49152
 
+/-- The bytes of ML-KEM-1024's `scratch` that decapsulation writes with the
+implementation `c`: with the K-PKE functions of AVX-512, fewer. -/
+def wipedDec1024 (c : Callee4) : Nat :=
+  if c.s16.isSome && c.batchH16.isSome then scrDec1024 c.mul else 49152
+
 /-- The bytes of ML-KEM-768's `scratch` that encapsulation hashing the key
-writes with the implementation `c`. -/
+and decapsulation write with the implementation `c`. -/
 def wipedEnc768 (c : Callee4) : Nat :=
   if c.s16.isSome && c.batchH16.isSome && decide (c.mul = .avx512) then 21504 else 32768
 
@@ -51,11 +63,11 @@ def encapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
 
 /-- `vg_mlkem768_decaps`. -/
 def decapsW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx 32768 ("vg_mlkem768_decaps_body" ++ sfx) (decaps c) zname zcode
+  callWipe .rcx (wipedEnc768 c) ("vg_mlkem768_decaps_body" ++ sfx) (decaps c) zname zcode
 
 /-- `vg_mlkem768_decaps_matrix`. -/
 def decapsMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx 32768 (matrixName 3 "decaps" c.s16.isSome ++ sfx) (decapsM c) zname zcode
+  callWipe .rcx (wipedEnc768 c) (matrixName 3 "decaps" c.s16.isSome ++ sfx) (decapsM c) zname zcode
 
 /-- `vg_mlkem768_keygen_matrix`. -/
 def keyGenMW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
@@ -75,7 +87,7 @@ def encaps1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa
 
 /-- `vg_mlkem1024_decaps`. -/
 def decaps1024W (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx (wipedEnc1024 c) ("vg_mlkem1024_decaps_body" ++ sfx) (decaps1024 c) zname zcode
+  callWipe .rcx (wipedDec1024 c) ("vg_mlkem1024_decaps_body" ++ sfx) (decaps1024 c) zname zcode
 
 /-- `vg_mlkem1024_keygen_matrix`. -/
 def keyGen1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
@@ -83,6 +95,6 @@ def keyGen1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog is
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
 def decaps1024MW (c : Callee4) (sfx zname : String) (zcode : Prog isa) : Prog isa :=
-  callWipe .rcx (wipedEnc1024 c) (matrixName 4 "decaps" c.s16.isSome ++ sfx) (decaps1024M c) zname zcode
+  callWipe .rcx (wipedDec1024 c) (matrixName 4 "decaps" c.s16.isSome ++ sfx) (decaps1024M c) zname zcode
 
 end VG.Impl.MlKem.X86_64

@@ -333,7 +333,6 @@ structure EncChks (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool
   mat : matChk K.L bs wbs chk E = true
   q : ∀ q < K.L.k * K.L.k / 4, quadEChk K bs wbs chk E (4 * q) = true
   s : ∀ e < K.L.k * K.L.k, 4 * (K.L.k * K.L.k / 4) ≤ e → sampEChk K bs wbs chk E e = true
-  o : K.L.k = 4 → ∀ q < 2, octEChk K bs wbs chk E (8 * q) = true
   inK : inKeep K.L bs chk E [] = true
   aK : ∀ e < K.L.k * K.L.k, keepB bs [] (aP K e) 512 = true
   sbK : keepB bs [] (sc oSB) 32 = true
@@ -346,8 +345,14 @@ structure EncChks (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool
   yP : ∀ N < 2 * K.L.k + 1, ∀ N' < 2 * K.L.k + 1, keepB bs [(rP K N, 512)] (prfO K N') 128 = true
   yR : ∀ N < 2 * K.L.k + 1, ∀ N' < N, keepB bs [(rP K N, 512)] (rP K N') 512 = true
 
+variable (K) in
+/-- `EncChks`, and the checks of sampling `Â` eight entries at a time. -/
+structure EncChks8 (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E : Ptr) : Prop
+    extends EncChks K bs wbs chk E where
+  o : K.L.k = 4 → ∀ q < 2, octEChk K bs wbs chk E (8 * q) = true
+
 theorem mat_ok {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4)
-    (hc : EncChks K (rbs ++ wbs) wbs C.chk E) {ek m r : List Byte} {s : State} (h : EIn K.L C E ek m r s)
+    (hc : EncChks8 K (rbs ++ wbs) wbs C.chk E) {ek m r : List Byte} {s : State} (h : EIn K.L C E ek m r s)
     (h15 : s.gpr .r15 = 1) : WP isa (encMat K s8 (n, c) E cm) s (EB16 K C E ek m r (K.L.k * K.L.k)) := by
   have hc₁ := hc.mat
   simp only [matChk, Bool.and_eq_true, decide_eq_true_eq] at hc₁
@@ -484,14 +489,14 @@ theorem rest_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs wb
 
 theorem encrypt_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)
-    (hc : EncChks K (rbs ++ wbs) wbs C.chk E) (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true)
+    (hc : EncChks8 K (rbs ++ wbs) wbs C.chk E) (ht : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true)
     {ek m r : List Byte} {s : State} (h : EIn K.L C E ek m r s) (h15 : s.gpr .r15 = 1) :
     WP isa (Top16.encrypt K v.callee (n, c) E Cp) s (EOut16 K C Cp ek m r) := by
   unfold Top16.encrypt
   refine WP.seq (WP.mono (mat_ok v.callee.s8 (v.s16 n c hs) hk hc h h15) fun s₁ h₁ => ?_)
   refine ifOk_ok (fun s₂ hP hne => ?_) fun s₂ hP he => ?_
-  · exact rest_ok v hK hE hCp hk hc ht (ER0.start (h₁.flag hP hc) (KeyGen.r15_ne h₁.m.r15 hne))
-  · have h₂ := h₁.flag hP hc
+  · exact rest_ok v hK hE hCp hk hc.toEncChks ht (ER0.start (h₁.flag hP hc.toEncChks) (KeyGen.r15_ne h₁.m.r15 hne))
+  · have h₂ := h₁.flag hP hc.toEncChks
     exact ⟨h₂.i.out, h₂.m.r15, fun ho => absurd ho (KeyGen.r15_eq h₁.m.r15 he)⟩
 
 /-! ## Constant time, for a given `ρ` -/
@@ -544,7 +549,7 @@ theorem octE_tr {cm : Bool} (hk : K.L.k = 4) {C : Ctx rbs wbs} {E : Ptr} {ρ : L
       ⟨⟨_, hx'.1⟩, ek, m, r, eρ, hx'.2⟩
 
 theorem mat_tr {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c) {C : Ctx rbs wbs} {E : Ptr} (hk : K.L.k ≤ 4)
-    (hc : EncChks K (rbs ++ wbs) wbs C.chk E)
+    (hc : EncChks8 K (rbs ++ wbs) wbs C.chk E)
     (hij : ∀ e < K.L.k * K.L.k, (taint.check (X86_64.Taint.ofRegs [.rbx])
       (.block (setB (sc (oSB + 32)) (e % K.L.k) ++ setB (sc (oSB + 33)) (e / K.L.k))) (.block [])).isSome = true)
     {h : VG.Taint.Hint X86_64.Taint.T}
@@ -643,7 +648,7 @@ theorem rest_trA (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {C : Ctx rbs w
 
 theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String} {c : Prog isa} (hs : v.callee.s16 = some (n, c))
     {C : Ctx rbs wbs} {E Cp : Ptr} (hE : NA E) (hCp : Cp.1 ∈ calleeSaved) (hk : K.L.k ≤ 4)
-    (hc : EncChks K (rbs ++ wbs) wbs C.chk E) (htl : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true)
+    (hc : EncChks8 K (rbs ++ wbs) wbs C.chk E) (htl : tailChk K (rbs ++ wbs) wbs C.chk E Cp = true)
     (hij : ∀ e < K.L.k * K.L.k, (taint.check (X86_64.Taint.ofRegs [.rbx])
       (.block (setB (sc (oSB + 32)) (e % K.L.k) ++ setB (sc (oSB + 33)) (e / K.L.k))) (.block [])).isSome = true)
     {h : VG.Taint.Hint X86_64.Taint.T}
@@ -654,17 +659,17 @@ theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String}
   unfold Top16.encrypt
   refine RelCT.seq (mat_tr v.callee.s8 (v.s16 n c hs) hk hc hij ht) (ifOk_tr
     (fun x y ⟨_, ⟨_, _, _, e₁, h₁⟩, ⟨_, _, _, e₂, h₂⟩⟩ => by rw [h₁.m.r15, h₂.m.r15, e₁, e₂])
-    (RelCT.mono (rest_tr v hK hE hCp hk hc htl) ?_ fun _ _ h => h) ?_)
+    (RelCT.mono (rest_tr v hK hE hCp hk hc.toEncChks htl) ?_ fun _ _ h => h) ?_)
   · rintro x y ⟨x₀, y₀, ⟨hl, ⟨ek₁, m₁, r₁, e₁, h₁⟩, ⟨ek₂, m₂, r₂, e₂, h₂⟩⟩, hx, hy, hne⟩
     have o₁ := KeyGen.r15_ne h₁.m.r15 hne
     have o₂ : allOk K.L.k (rhoE K.L ek₂) (K.L.k * K.L.k) := by rw [e₂, ← e₁]; exact o₁
-    exact ⟨hl.post C.bs hx.b hy.b, ⟨ek₁, m₁, r₁, e₁, ER0.start (h₁.flag hx hc) o₁⟩,
-      ⟨ek₂, m₂, r₂, e₂, ER0.start (h₂.flag hy hc) o₂⟩⟩
+    exact ⟨hl.post C.bs hx.b hy.b, ⟨ek₁, m₁, r₁, e₁, ER0.start (h₁.flag hx hc.toEncChks) o₁⟩,
+      ⟨ek₂, m₂, r₂, e₂, ER0.start (h₂.flag hy hc.toEncChks) o₂⟩⟩
   · rintro x y ⟨x₀, y₀, ⟨hl, ⟨ek₁, m₁, r₁, e₁, h₁⟩, ⟨ek₂, m₂, r₂, e₂, h₂⟩⟩, hx, hy, he⟩
     have o₁ := KeyGen.r15_eq h₁.m.r15 he
     have o₂ : ¬ allOk K.L.k (rhoE K.L ek₂) (K.L.k * K.L.k) := by rw [e₂, ← e₁]; exact o₁
-    have k₁ := h₁.flag hx hc
-    have k₂ := h₂.flag hy hc
+    have k₁ := h₁.flag hx hc.toEncChks
+    have k₂ := h₂.flag hy hc.toEncChks
     exact ⟨hl.post C.bs hx.b hy.b, ⟨ek₁, m₁, r₁, e₁, k₁.i.out, k₁.m.r15, fun h => absurd h o₁⟩,
       ⟨ek₂, m₂, r₂, e₂, k₂.i.out, k₂.m.r15, fun h => absurd h o₂⟩⟩
 

@@ -137,7 +137,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_vbmi2(dk: *const
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_decaps_matrix_body_vbmi2}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvoBmAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -280,7 +280,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_decaps_matrix_avx512(dk: *cons
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_decaps_matrix_body_avx512}
-.base64 "SIkEJEiLfCQIvgCSAAA="
+.base64 "SIkEJEiLfCQIvoBmAAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -867,10 +867,6 @@ pub(crate) mod vg_mlkem16_prf4_0_8_25088_528_avx2;
 pub(crate) mod vg_mlkem16_prf4_1_8_25216_528_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem16_prf_j_avx512.rs"]
-pub(crate) mod vg_mlkem16_prf_j_avx512;
-
-#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample8_fin3_avx512.rs"]
 pub(crate) mod vg_mlkem16_sample8_fin3_avx512;
 
@@ -925,6 +921,14 @@ pub(crate) mod vg_mlkem16_sample_hash_vbmi2;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_ntt4_avx2.rs"]
 pub(crate) mod vg_mlkem16_sample_ntt4_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_ntt4_avx512.rs"]
+pub(crate) mod vg_mlkem16_sample_ntt4_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_ntt4_vbmi2.rs"]
+pub(crate) mod vg_mlkem16_sample_ntt4_vbmi2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_tail_avx2.rs"]

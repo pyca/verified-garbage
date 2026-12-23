@@ -214,6 +214,33 @@ theorem dm768 : DcMat.DmWf kem768m := by kem_wf kemWf768m
 
 theorem ln768 : Lanes.LnWf kem768m := by kem_wf
 
+/-- `kem768m` with the K-PKE functions' working space that those with AVX-512 need. -/
+abbrev kem768mz : Kem16 := { kem768m with L := kem768m.L.withZl 9216 }
+
+theorem kpke768mz : KpkeOk kem768mz.L .avx512 :=
+  ⟨(KpkeOk.k768z (z := 9216) (by decide)).kg, (KpkeOk.k768z (z := 9216) (by decide)).enc,
+    (KpkeOk.k768z (z := 9216) (by decide)).dec⟩
+
+theorem kemWf768mz : KemWf (narrowL kem768mz.L 21504) := by kem_wf
+
+/-- With AVX-512, the code reading `Â` writes the first 21504 bytes of `scratch`. -/
+theorem dm768z : DcMat.DmWf (narrowK kem768mz 21504) := by kem_wf kemWf768mz
+
+theorem ln768z : Lanes.LnWf (narrowK kem768mz 21504) := by kem_wf
+
+theorem kemDecapsMat_ctl768 (v : Sample4Impl) : ctlOk (kemDecapsMatSel kem768w v.callee) = true := by
+  unfold kemDecapsMatSel; split <;> s4_ctl v <;> first | exact kpke768.dec.ctl | exact kpke768.enc.ctl
+
+/-- With AVX-512, the code reading `Â`, against the contract of the first
+21504 bytes of `scratch`. -/
+theorem kemDecapsMat_narrow768 (v : Sample4Impl) (hM : v.callee.mul = .avx512)
+    (hsat : ∃ s, (decapsKM kem768m.L).pre s) :
+    Verified target (kemDecapsMatSel kem768w v.callee) (decapsKM (narrowL kem768m.L 21504)) :=
+  have hK : KpkeOk (narrowK kem768mz 21504).L v.callee.mul := hM ▸ kpke768mz.narrow 21504
+  Verified.of_correct (kemDecapsMatSel_correct (K := narrowK kem768mz 21504) v hK dm768z ln768z (kemDecapsMat_ctl768 v))
+    (kemDecapsMatSel_ct (K := narrowK kem768mz 21504) v hK dm768z ln768z)
+    (.refl (hsat.elim fun _ hs => ⟨_, decapsKM_pre (by decide) hs⟩))
+
 /-- The body's contract, with `P` of `ρ` and the bytes after the key. -/
 abbrev bodyK (P : List Byte → List Byte → Prop) : Contract isa :=
   Scrubbed.decapsMatrixBodyContract X86_64.abi 32 P
@@ -344,6 +371,32 @@ theorem kemDecapsMat_narrow1024 (v : Sample4Impl) (hsat : ∃ s, (decapsKM kem10
       (kemDecapsMat_ctl1024 v))
     (kemDecapsMatSel_ct (K := narrowK kem1024m scr16) v (kpke1024m.narrow scr16) dm1024 ln1024)
     (.refl (hsat.elim fun _ hs => ⟨_, decapsKM_pre (by decide) hs⟩))
+
+/-- `kem1024m` with the K-PKE functions' working space that those with AVX-512 need. -/
+abbrev kem1024mz : Kem16 := { kem1024m with L := kem1024m.L.withZl 9216 }
+
+theorem kpke1024mz : KpkeOk kem1024mz.L .avx512 :=
+  ⟨(Proof.MlKem1024.X86_64.KpkeOk.k1024z (z := 9216) (by decide)).kg,
+    (Proof.MlKem1024.X86_64.KpkeOk.k1024z (z := 9216) (by decide)).enc,
+    (Proof.MlKem1024.X86_64.KpkeOk.k1024z (z := 9216) (by decide)).dec⟩
+
+theorem kemWf1024mz : KemWf (narrowL kem1024mz.L 26240) := by kem_wf
+
+/-- With AVX-512, the code reading `Â` writes the first 26240 bytes of `scratch`. -/
+theorem dm1024z : DcMat.DmWf (narrowK kem1024mz 26240) := by kem_wf kemWf1024mz
+
+theorem ln1024z : Lanes.LnWf (narrowK kem1024mz 26240) := by kem_wf
+
+/-- `kemDecapsMat_narrow1024`, with the bytes that the K-PKE functions of `v` need. -/
+theorem kemDecapsMat_narrowDec1024 (v : Sample4Impl) (hsat : ∃ s, (decapsKM kem1024m.L).pre s) :
+    Verified target (kemDecapsMatSel kem1024w v.callee) (decapsKM (narrowL kem1024m.L (scrDec1024 v.callee.mul))) :=
+  match hM : v.callee.mul with
+  | .avx2 => kemDecapsMat_narrow1024 v hsat
+  | .avx512 =>
+    have hK : KpkeOk (narrowK kem1024mz 26240).L v.callee.mul := hM ▸ kpke1024mz.narrow 26240
+    Verified.of_correct (kemDecapsMatSel_correct (K := narrowK kem1024mz 26240) v hK dm1024z ln1024z (kemDecapsMat_ctl1024 v))
+      (kemDecapsMatSel_ct (K := narrowK kem1024mz 26240) v hK dm1024z ln1024z)
+      (.refl (hsat.elim fun _ hs => ⟨_, decapsKM_pre (by decide) hs⟩))
 
 /-- The body's contract, with `P` of `ρ` and the bytes after the key. -/
 abbrev bodyK1024 (P : List Byte → List Byte → Prop) : Contract isa :=

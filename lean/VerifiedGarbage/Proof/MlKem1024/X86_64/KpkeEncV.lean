@@ -893,6 +893,11 @@ open VG.Proof.MlKem
 
 theorem keWf1024 : KpkeEnc.KeWf kem1024 := ⟨.inr rfl, by decide, by decide, by decide⟩
 
+/-- With AVX-512, whatever the size of the working space. -/
+theorem kpkeEnc1024z_ct (z : Nat) :
+    ConstantTime isa (kpkeEncK (kem1024.withZl z)).pre (kpkeEncK (kem1024.withZl z)).pub (KMul.avx512.enc kem1024) :=
+  VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree (kem1024.withZl z)) (by taint_decide)
+
 theorem kpkeEnc1024_ct (M : KMul) :
     ConstantTime isa (kpkeEncK kem1024).pre (kpkeEncK kem1024).pub (M.enc kem1024) := by
   cases M with
@@ -908,7 +913,7 @@ theorem kpkeEnc1024_ct (M : KMul) :
         (fun _ _ h => h) fun s₁ s₂ ⟨_, σ₁, σ₂, ⟨_, _, hp⟩, e₁, e₂⟩ => kpkeEnc_mid hp e₁ e₂
     · exact RelCT.mono (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
         (fun x y h => X86_64.Taint.agree_ofRegs h) [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial
-  | avx512 => exact VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree kem1024) (by taint_decide)
+  | avx512 => exact kpkeEnc1024z_ct 20480
 
 /-- The compressions of `vg_mlkem1024_kpke_encrypt`: `cm11` and `cm5`. -/
 theorem encCE1024 : KpkeEnc.EncCE kem1024 [11] [5] :=
@@ -920,14 +925,18 @@ theorem encCE1024 : KpkeEnc.EncCE kem1024 [11] [5] :=
 
 theorem kpkeEnc1024_ctl : ctlOk (kpkeEnc kem1024 .avx2 encryptMul16Y) = true ∧ ctlOk (KMul.avx512.enc kem1024) = true := by lit_decide
 
+/-- With AVX-512, whatever the size of the working space, if it is long enough. -/
+theorem kpkeEnc1024z_correct {z : Nat} (hz : 9216 ≤ z) (s : State) (hs : (kpkeEncK (kem1024.withZl z)).pre s) :
+    ∃ t s', Exec isa (KMul.avx512.enc kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK (kem1024.withZl z)).post s s' := by
+  obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inr ⟨rfl, rfl, rfl⟩, hz⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc1024_ctl.2 he hg, hq⟩
+
 theorem kpkeEnc1024_correct (M : KMul) (s : State) (hs : (kpkeEncK kem1024).pre s) :
     ∃ t s', Exec isa (M.enc kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK kem1024).post s s' := by
   cases M with
   | avx2 =>
     exact KpkeEnc.kpkeEnc_correct PrimsOk.avx2 encCE1024 keWf1024 (kpkeMul_correct (.inr rfl)) (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide) (by lit_decide) (by lit_decide) kpkeEnc1024_ctl.1 s hs
-  | avx512 =>
-    obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc1024_ctl.2 he hg, hq⟩
+  | avx512 => exact kpkeEnc1024z_correct (z := 20480) (by decide) s hs
 
 end VG.Proof.MlKem1024.X86_64

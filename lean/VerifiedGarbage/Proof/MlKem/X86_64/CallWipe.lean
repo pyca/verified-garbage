@@ -31,8 +31,8 @@ section
 
 An implementation with 16-bit polynomials (`Callee4.s16`, and for
 encapsulation hashing the key and decapsulation `Callee4.batchH16` too) writes only the first
-`scr16` bytes of `scratch` (`Artifact.written`), whose callers wipe only
-those; the baseline writes all of it.
+`scr16` bytes of `scratch`, decapsulation with the K-PKE functions of AVX-512 only 26240
+(`Artifact.written`), whose callers wipe only those; the baseline writes all of it.
 -/
 
 @[expose] public section
@@ -47,10 +47,33 @@ implementation `v` write of `scratch`. -/
 def written (v : Sample4Impl) : List (String × Nat) :=
   if v.callee.s16.isSome then [("scratch", scr16)] else []
 
-/-- What encapsulation hashing the key and decapsulation (hashing `z ‖ c`)
-with the implementation `v` write of `scratch`. -/
+/-- What encapsulation hashing the key with the implementation `v` writes of
+`scratch`. -/
 def writtenEnc (v : Sample4Impl) : List (String × Nat) :=
   if v.callee.s16.isSome && v.callee.batchH16.isSome then [("scratch", scr16)] else []
+
+/-- What decapsulation (hashing `z ‖ c`) with the implementation `v` writes
+of `scratch`. -/
+def writtenDec (v : Sample4Impl) : List (String × Nat) :=
+  if v.callee.s16.isSome && v.callee.batchH16.isSome then [("scratch", scrDec1024 v.callee.mul)] else []
+
+/-- ML-KEM-1024's layout with the K-PKE functions' working space that those
+with AVX-512 need. -/
+abbrev kem1024z : Kem16 := { kem1024w with L := kem1024w.L.withZl 9216 }
+
+theorem kpke1024z : KpkeOk kem1024z.L .avx512 := KpkeOk.k1024z (by decide)
+
+theorem kemWf1024z : KemWf (narrowL kem1024z.L 26240) := by kem_wf
+theorem dc16Wf1024z : Decaps16.Dc16Wf (narrowK kem1024z 26240) := by kem_wf kemWf1024z
+theorem djFWf1024z : DjF16.DjFWf (narrowK kem1024z 26240) := by kem_wf dc16Wf1024z
+theorem djHWf1024z : DjF16.DjHWf (narrowK kem1024z 26240) := by kem_wf djFWf1024z
+
+theorem djtWf1024z : DjF16.DjTWf (narrowK kem1024z 26240) where
+  rbpIn := djtWf1024.rbpIn
+  zT := djtWf1024.zT
+  jT := djtWf1024.jT
+  kT := djtWf1024.kT
+  ij := djtWf1024.ij
 
 theorem keyGen1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
     (hs : (Proof.MlKem.Scrubbed.keyGen1024BodyContract X86_64.abi 32).pre s) (he : Exec isa (keyGen1024 v.callee) s t s') :
@@ -104,8 +127,8 @@ theorem encaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
 
 theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
     (hs : (Proof.MlKem.Scrubbed.decaps1024BodyContract X86_64.abi 32).pre s) (he : Exec isa (decaps1024 v.callee) s t s') :
-    Sig.writtenWithin (X86_64.abi.withConsts []) Proof.MlKem1024.decapsSig (writtenEnc v) s s' := by
-  unfold writtenEnc
+    Sig.writtenWithin (X86_64.abi.withConsts []) Proof.MlKem1024.decapsSig (writtenDec v) s s' := by
+  unfold writtenDec
   match hm : v.callee.s16, hb : v.callee.batchH16 with
   | none, _ => simp [Sig.writtenWithin]
   | some _, none => simp [Sig.writtenWithin]
@@ -115,10 +138,20 @@ theorem decaps1024_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : S
     simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem1024.decapsSig, Sig.words,
       Param.words, ArgWord.bits, Sig.arrays]
     intro i h1 h2
-    exact decapsSel_keep (K := kem1024w) (n := scr16) (by decide) v kpke1024 djHWf1024 djtWf1024 d8Ok1024 hm hb
-      (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
-      (xdLe_spec (decapsJ_of (P := fun c => xdLe 32 c = true) (by ek16_xd v b b hB hB kpke1024) (by ek16_xd v c b hS hB kpke1024))) (decapsImp1024.pre s hs) he h1
-      (by simp only [Elem.size] at h2; exact h2)
+    match hM : v.callee.mul with
+    | .avx2 =>
+      rw [hM] at h1
+      exact decapsSel_keep (K := kem1024w) (n := scr16) (by decide) v kpke1024 djHWf1024 djtWf1024 hm hb
+        (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
+        (xdLe_spec (by ek16_xd v c b hS hB kpke1024)) (decapsImp1024.pre s hs) he h1
+        (by simp only [Elem.size] at h2; exact h2)
+    | .avx512 =>
+      rw [hM] at h1
+      have hK : KpkeOk kem1024z.L v.callee.mul := hM ▸ kpke1024z
+      exact decapsSel_keep (K := kem1024z) (n := 26240) (by decide) v hK djHWf1024z djtWf1024z hm hb
+        (decaps16_1024_ctl v m hS hB) (SpSafe.of_all (decaps16_1024_sp v m hS hB))
+        (xdLe_spec (by ek16_xd v c b hS hB hK)) (decapsImp1024.pre s hs) he h1
+        (by simp only [Elem.size] at h2; exact h2)
 
 end VG.Proof.MlKem1024.X86_64
 
@@ -288,7 +321,7 @@ theorem encaps1024_xd (v : Sample4Impl) : (encaps1024 v.callee).x86_64Depth ≤ 
 
 theorem decaps1024_xd (v : Sample4Impl) : (decaps1024 v.callee).x86_64Depth ≤ 32 :=
   xdLe_spec (decapsSel_of (P := fun c => xdLe 32 c = true) v
-    (fun b B => by ek16_xd v b b B B MlKem1024.X86_64.kpke1024) (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
+    (fun _ c b S B => by ek16_xd v c b S B MlKem1024.X86_64.kpke1024) (by s4_xd v))
 
 /-! ## What the contracts read of the memory -/
 
@@ -585,11 +618,19 @@ theorem wipedTail6 (w len : Nat) (P : Post6) : ∀ vs m m' x, vs.length = 6 →
 
 theorem wiped1024_le (c : Callee4) : wiped1024 c ≤ 49152 := by unfold wiped1024; split <;> decide
 
+theorem scrDec1024_le (M : KMul) : scrDec1024 M ≤ 49152 := by cases M <;> decide
+
+theorem wipedDec1024_le (c : Callee4) : wipedDec1024 c ≤ 49152 := by
+  unfold wipedDec1024; split
+  · exact scrDec1024_le _
+  · decide
+
 theorem wipedEnc1024_le (c : Callee4) : wipedEnc1024 c ≤ 49152 := by unfold wipedEnc1024; split <;> decide
 
 /-! ### ML-KEM-768 with the K-PKE functions of AVX-512: what it writes of `scratch` -/
 
-/-- The bytes of `scratch` that ML-KEM-768's encapsulation writes with the K-PKE functions of AVX-512. -/
+/-- The bytes of `scratch` that ML-KEM-768's encapsulation and decapsulation
+write with the K-PKE functions of AVX-512. -/
 abbrev scr768 : Nat := 21504
 
 /-- ML-KEM-768's layout with the K-PKE functions' working space that those
@@ -611,7 +652,19 @@ theorem ekt16Wf768z : EkF16.EkT16Wf (narrowK kem768z scr768) where
   hcT := ekt16Wf768.hcT
   ij := ekt16Wf768.ij
 
-/-- What encapsulation with the implementation `v` writes of `scratch`. -/
+theorem dc16Wf768z : Decaps16.Dc16Wf (narrowK kem768z scr768) := by kem_wf kemWf768z
+theorem djFWf768z : DjF16.DjFWf (narrowK kem768z scr768) := by kem_wf dc16Wf768z
+theorem djHWf768z : DjF16.DjHWf (narrowK kem768z scr768) := by kem_wf djFWf768z
+
+theorem djtWf768z : DjF16.DjTWf (narrowK kem768z scr768) where
+  rbpIn := djtWf768.rbpIn
+  zT := djtWf768.zT
+  jT := djtWf768.jT
+  kT := djtWf768.kT
+  ij := djtWf768.ij
+
+/-- What encapsulation hashing the key and decapsulation with the
+implementation `v` write of `scratch`. -/
 def writtenEnc768 (v : Sample4Impl) : List (String × Nat) :=
   if v.callee.s16.isSome && v.callee.batchH16.isSome && decide (v.callee.mul = .avx512) then [("scratch", scr768)] else []
 
@@ -637,6 +690,26 @@ theorem encaps_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State
         (by ek16_sp v c b hS hB hK)))
       (xdLe_spec (encapsE_of (P := fun c => xdLe 32 c = true) (fun h => absurd h (by decide))
         (by ek16_xd v c b hS hB hK))) (encapsImp768.pre s hs) he h1
+      (by simp only [Elem.size] at h2; exact h2)
+
+theorem decaps_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : State)
+    (hs : (Scrubbed.decapsBodyContract X86_64.abi 32).pre s) (he : Exec isa (decaps v.callee) s t s') :
+    Sig.writtenWithin (X86_64.abi.withConsts []) Proof.MlKem.decapsSig (writtenEnc768 v) s s' := by
+  unfold writtenEnc768
+  match hm : v.callee.s16, hb : v.callee.batchH16, hM : v.callee.mul with
+  | none, _, _ => simp [Sig.writtenWithin]
+  | some _, none, _ => simp [Sig.writtenWithin]
+  | some _, some _, .avx2 => simp [Sig.writtenWithin]
+  | some (m, c), some b, .avx512 =>
+    have hS := v.s16 m c hm
+    have hB := v.batchH16 b hb
+    have hK : KpkeOk kem768z.L v.callee.mul := hM ▸ kpke768z
+    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Proof.MlKem.decapsSig, Sig.words,
+      Param.words, ArgWord.bits, Sig.arrays]
+    intro i h1 h2
+    exact decapsSel_keep (K := kem768z) (n := scr768) (by decide) v hK djHWf768z djtWf768z hm hb
+      (by ek16_ctl v c b hS hB hK) (SpSafe.of_all (by ek16_sp v c b hS hB hK))
+      (xdLe_spec (by ek16_xd v c b hS hB hK)) (decapsImp768.pre s hs) he h1
       (by simp only [Elem.size] at h2; exact h2)
 
 theorem wipedEnc768_le (c : Callee4) : wipedEnc768 c ≤ 32768 := by unfold wipedEnc768; split <;> decide
@@ -698,7 +771,7 @@ theorem encaps1024_tail (v : Sample4Impl) :
 
 theorem decaps1024_tail (v : Sample4Impl) :
     Verified X86_64.target (decaps1024 v.callee) (Proof.MlKem1024.decapsSig.contract abi
-      (post := tail4 (wipedEnc1024 v.callee) 49152 (Scrubbed.decaps1024Post abi.ptrBits)) (writeArgs := true)
+      (post := tail4 (wipedDec1024 v.callee) 49152 (Scrubbed.decaps1024Post abi.ptrBits)) (writeArgs := true)
       (stack := 32) (leak := some fun dk _ct _key _scratch m =>
         Spec.MlKem.leakRho (Spec.MlKem.dkRho Spec.MlKem.mlKem1024 (Spec.Sha3.bytesAt m dk 3168)))) :=
   Verified.tail_of_written (Proof.MlKem1024.X86_64.decaps1024_verified v) (by decide)
@@ -706,7 +779,7 @@ theorem decaps1024_tail (v : Sample4Impl) :
     (tail4_of _ (fun _ _ _ _ => by simp [Proof.MlKem1024.decapsSig, Sig.arrays, Elem.size])
       (by
         by_cases hc : (v.callee.s16.isSome && v.callee.batchH16.isSome) = true <;>
-          simp only [wipedEnc1024, Proof.MlKem1024.X86_64.writtenEnc, hc, ite_true, ite_false,
+          simp only [wipedDec1024, Proof.MlKem1024.X86_64.writtenDec, hc, ite_true, ite_false,
             List.mem_singleton, List.not_mem_nil, or_true, or_false, Bool.false_eq_true]))
 
 /-! ## The functions -/
@@ -968,9 +1041,9 @@ theorem encaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
 
 /-- `vg_mlkem1024_decaps`. -/
 theorem decaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.ZeroizeImpl) :
-    Verified X86_64.target (decaps1024W v.callee v.suffix z.name z.code) (Scrubbed.decaps1024Contract X86_64.abi 56 (wipedEnc1024 v.callee)) :=
+    Verified X86_64.target (decaps1024W v.callee v.suffix z.name z.code) (Scrubbed.decaps1024Contract X86_64.abi 56 (wipedDec1024 v.callee)) :=
   Verified.callWipeTail' (ps₁ := Proof.MlKem1024.decapsSig.params.dropLast) (ps₂ := []) (i := 3) (decaps1024_tail v) z.verified
-    (by decide) (by decide) rfl rfl (by unfold wipedEnc1024; split <;> decide) (by unfold wipedEnc1024; split <;> decide) (by decide) (decaps1024_spSafe v) (decaps1024_xd v)
+    (by decide) (by decide) rfl rfl (wipedDec1024_le _) (Nat.lt_of_le_of_lt (wipedDec1024_le _) (by decide)) (by decide) (decaps1024_spSafe v) (decaps1024_xd v)
     z.spSafe z.noMx (by rw [z.xd]) (by decide)
     (by
       intro vs m₁ m₂ _ _ h
@@ -987,7 +1060,7 @@ theorem decaps1024W_scrubbed (v : Sample4Impl) (z : Proof.Zeroize.X86_64.Zeroize
         rw [← bytesAt_agree0 hb.1 (by decide) (n := 3168) (by decide),
           ← bytesAt_agree0 hb.2.1 (by decide) (n := 1568) (by decide)]
         exact h))
-    (tail4_out _ (fun _ _ _ _ => by simp [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (wipedEnc1024_le _) (by decide)
+    (tail4_out _ (fun _ _ _ _ => by simp [Proof.MlKem1024.decapsSig, Sig.bufs_array, Sig.bufs_nil, Elem.size]) (wipedDec1024_le _) (by decide)
       (by
         intro vs m m₁ m₂ x hlen hpw hb h
         obtain ⟨a, b, c, d, rfl⟩ := vs4 hlen
