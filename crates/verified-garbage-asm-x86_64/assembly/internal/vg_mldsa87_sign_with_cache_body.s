@@ -1691,7 +1691,8 @@ vg_mldsa87_sign_with_cache_body:
 	add rcx, 5120
 	mov r8, rbx
 	add r8, 3072
-	call {vg_mldsa_sample_in_ball}
+	mov r11, QWORD PTR [rsp+152]
+	call r11
 	test eax, eax
 	jne 260f
 	mov r15d, 0

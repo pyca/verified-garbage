@@ -455,7 +455,7 @@ def prims : Prims where
   mul := Impl.MlDsa.X86_64.Arith.mul
   add := Impl.MlDsa.X86_64.Arith.add
   sub := Impl.MlDsa.X86_64.Arith.sub
-  ball := Impl.MlDsa.X86_64.Sample.sampleInBall
+  ball := Impl.MlDsa.X86_64.Sample.sampleInBall .scalar
   highPack := Impl.MlDsa.X86_64.Round.W1.highPack false
   lowBits := Impl.MlDsa.X86_64.Round.lowBits
   normLt := Impl.MlDsa.X86_64.Round.normLt
@@ -470,8 +470,8 @@ def prims : Prims where
   windows := Impl.MlDsa.X86_64.Arith.Small.windows
   smallTable := Impl.MlDsa.X86_64.Arith.Small.smallTable
 
-/-- The primitives, with the polynomial arithmetic of `B` and the sponge
-functions over the permutation `K`, called by their addresses if `vs`
+/-- The primitives, with the polynomial arithmetic of `B`, and the sponge
+functions and `SampleInBall` over the permutation `K`, called by their addresses if `vs`
 (`Prims.viaSlots`). -/
 def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     (K : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prims :=
@@ -481,6 +481,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     pad := Impl.Sha3.X86_64.Stream.padWith K
     squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
     ksfx := K.suffix
+    ball := Impl.MlDsa.X86_64.Sample.sampleInBall K
     ntt := B.ntt
     invNtt := B.invNtt
     mul := B.mul
@@ -508,7 +509,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
 /-- The primitives with every function of the polynomial arithmetic and every
 sponge function empty, called by their addresses if `vs`. -/
 def primsE (vs : Bool := false) : Prims :=
-  { primsWith .empty vs with absorb := .block [], pad := .block [], squeeze := .block [] }
+  { primsWith .empty vs with absorb := .block [], pad := .block [], squeeze := .block [], ball := .block [] }
 
 theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
   rw [Code.allInstrs_eq] at h
@@ -534,11 +535,11 @@ theorem sb_pub (s₁ s₂ : State) (h : (sampleInBallContract X86_64.abi 16).pub
   obtain ⟨_, hb, _, _, hdx, _, _⟩ := h
   exact ⟨by rw [tauOf, tauOf, hdx], VG.Proof.MlDsa.Sign.leakBytes_inj hb⟩
 
-theorem sb_ret {s s' : State} {tr : List Leak} (h : (sampleInBallContract X86_64.abi 16).pre s)
-    (e : Exec isa Impl.MlDsa.X86_64.Sample.sampleInBall s tr s') :
+theorem sb_ret (Q : Proof.Sha3.X86_64.Permutation) {s s' : State} {tr : List Leak} (h : (sampleInBallContract X86_64.abi 16).pre s)
+    (e : Exec isa (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee) s tr s') :
     (s'.gpr .rax).setWidth 32 =
       if (ballFold (tauOf s) (H (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) 272)).2 = 256 then 1 else 0 := by
-  obtain ⟨_, _, e', _, hq⟩ := sampleInBall_correct s (sb_pre s h)
+  obtain ⟨_, _, e', _, hq⟩ := sampleInBall_correct Q s (sb_pre s h)
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact hq.1
 
@@ -562,8 +563,10 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
   mul := calleeOf v.ok.mul
   add := calleeOf v.ok.add
   sub := calleeOf v.ok.sub
-  ball := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.ball) (by decide +kernel)
-    ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified, h.1, h.2, by decide +kernel⟩ : Callee _ signStack prims.ball)
+  ball := ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q, Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q,
+    Proof.MlDsa.X86_64.Sample.sampleInBall_noTouch Q, by
+      show 8 * ((Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee).depth + 1) ≤ signStack
+      rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide⟩
   highPack := calleeOf v.ok.highPack
   lowBits := calleeOf v.ok.lowBits
   normLt := calleeOf v.ok.normLt
@@ -597,10 +600,10 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     rw [v.ok.rej8.ret _ _ _ h e] at h1
     exact Proof.MlDsa.X86_64.Rej8.rej8Res_max h1 hk (by decide)
   ballRet := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-    ⟨Proof.MlDsa.X86_64.Sample.sampleInBall_verified.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
-      show _ = _ by rw [sb_ret h₁ e₁, sb_ret h₂ e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩)
+    ⟨(Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
+      show _ = _ by rw [sb_ret Q h₁ e₁, sb_ret Q h₂ e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩)
   ballMax := fun s t s' h e h1 => by
-    rw [sb_ret h e] at h1
+    rw [sb_ret Q h e] at h1
     by_cases hf : (VG.Proof.MlDsa.Sample.ballFold (VG.Proof.MlDsa.X86_64.Sample.tauOf s)
       (H (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) 272)).2 = 256
     · rw [sampleInBall_mono (show 272 ≤ maxBounds.ball by decide) (VG.Proof.MlDsa.Sample.sampleInBall_some _ (by decide) hf)]; rfl

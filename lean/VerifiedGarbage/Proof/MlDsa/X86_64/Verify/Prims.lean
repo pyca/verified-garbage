@@ -241,7 +241,7 @@ def prims : Prims where
   dot6 := Arith.dotSse2 6
   dot8 := Arith.dotSse2 8
   sub := Arith.sub
-  ball := Sample.sampleInBall
+  ball := Sample.sampleInBall .scalar
   useHintPack := Round.W1.useHintPack false
   bitUnpack := Pack.bitUnpack
   unpackT1 := Pack.unpackT1
@@ -249,8 +249,8 @@ def prims : Prims where
   normLt := Round.normLt
   rej8 := Sample.Rej8.rej8 none
 
-/-- The primitives, with the polynomial arithmetic of `B` and the sponge's
-functions over the Keccak-f[1600] permutation `K`. -/
+/-- The primitives, with the polynomial arithmetic of `B`, and the sponge's
+functions and `SampleInBall` over the Keccak-f[1600] permutation `K`. -/
 def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar) : Prims :=
   { prims with
     ntt := B.ntt
@@ -271,7 +271,8 @@ def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar
     absorb := Impl.Sha3.X86_64.Stream.absorbWith K
     pad := Impl.Sha3.X86_64.Stream.padWith K
     squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
-    ksfx := K.suffix }
+    ksfx := K.suffix
+    ball := Sample.sampleInBall K }
 
 /-- A function of the polynomial arithmetic satisfies what the proofs of verification need of it. -/
 theorem calleeOf {sig : Sig} {pre : Curry (sig.words X86_64.abi.ptrBits) (Mem → Prop)}
@@ -292,10 +293,10 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
     exact calleeOf h
   dot c hc := calleeOf (v.ok.dotV c hc)
   sub := calleeOf v.ok.sub
-  ball := (CalleeOk.of_verified Proof.MlDsa.X86_64.Sample.sampleInBall_verified (by decide)
-    (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide)
-    (Code.all_of_spTest (by lit_decide)) :
-    CalleeOk prims.ball _)
+  ball := CalleeOk.of_verified (Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q) (by decide)
+    ⟨Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q, Proof.MlDsa.X86_64.Sample.sampleInBall_noTouch Q⟩
+    (by show (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee).depth ≤ _; rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide)
+    (Proof.MlDsa.X86_64.Sample.sampleInBall_ctl Q) (Code.all_of_allInstrs (Proof.MlDsa.X86_64.Sample.sampleInBall_spSafe Q))
   useHintPack := calleeOf v.ok.useHintPack
   bitUnpack := calleeOf v.ok.bitUnpack
   unpackT1 := calleeOf v.ok.unpackT1

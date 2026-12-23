@@ -70,9 +70,7 @@ jmp 216f
 call {vg_mldsa_mask}
 216:
 24:
-.base64 "TInvSIPHAL4gAAAAuicAAABIidlIgcEAYAAASYnYSYHAABAAAA=="
-call {vg_mldsa_sample_in_ball}
-.base64 "QSHHSInfSIHHAGAAALlAAAAA"
+.base64 "TInvSIPHAL4gAAAAuicAAABIidlIgcEAYAAASYnYSYHAABAAAEyLnCTIAAAAQf/TQSHHSInfSIHHAGAAALlAAAAA"
 call {vg_mldsa_mask}
 .base64 "SInfSIHHAEQAAEiJ3kiBxgAQAABMi1wkaEH/00iJ30iBxwBIAABIid5IgcYAEAAATItcJGhB/9NIid9IgccATAAASIneSIHGABAAAEyLXCRoQf/TSInfSIHHAFAAAEiJ3kiBxgAQAABMi1wkaEH/00iJ30iBxwBgAABIid5IgcYAEAAATItcJGhB/9O4AAAAAEiJ30iBxwBAAAC5QAAAAA=="
 call {vg_mldsa_mask}
@@ -115,6 +113,5 @@ jne 225b
 .p2align 6"#,
         vg_mldsa_hint_bit_unpack = sym crate::mldsa44::vg_mldsa_hint_bit_unpack::vg_mldsa_hint_bit_unpack,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
-        vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
     )
 }

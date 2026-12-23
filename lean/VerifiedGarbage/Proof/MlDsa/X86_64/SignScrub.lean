@@ -113,7 +113,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List
       [B.ntt, B.invNtt, (primsWith B true K).dot ℓ, B.mul, B.add, B.sub, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.makeHint, B.addWin, B.bitUnpack, B.bitPack,
-        absorbWith K, padWith K, squeezeWith K])
+        absorbWith K, padWith K, squeezeWith K, Impl.MlDsa.X86_64.Sample.sampleInBall K])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
 def sigmaV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) (f : String) : Option (String × Prog isa) :=
@@ -152,19 +152,21 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
       split
       exacts [v.sides.expandMask8, v.sides.expandMask4]
   obtain ⟨ka, kp, ks⟩ := keccak_sides V
+  have kb := FnScrub.ball_side V
   have hl : v.level.level ≤ (vlevel v V).level := level_join_left _ _
   have hr : V.callee.vec.level ≤ (vlevel v V).level := level_join_right _ _
-  simp only [tableV, Impl.MlDsa.X86_64.Sign.slotNames, List.zip_cons_cons, List.zip_nil_right, List.map_cons,
-    List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  all_goals refine ⟨by simp [Impl.MlDsa.X86_64.Sign.slotNames], ?_⟩
+  obtain ⟨⟨_, _⟩, hm, rfl⟩ := List.mem_map.mp hm
+  obtain ⟨hg, hd⟩ := List.of_mem_zip (List.of_mem_zip hm).2
+  refine ⟨hg, ?_⟩
+  clear hm hg h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
     | exact calleeSide_mono hr (Nat.le_refl _) (by with_reducible assumption)
     | exact calleeSide_mono hl (Nat.le_refl _) (by with_reducible assumption)
     | (refine calleeSide_mono hl (Nat.le_refl _) ?_
-       rcases hℓ with rfl | rfl | rfl <;> simpa [Impl.MlDsa.X86_64.Sign.Prims.dot, primsWith])
+       rcases hℓ with rfl | rfl | rfl
+       exacts [v.sides.dot4, v.sides.dot5, v.sides.dot7])
 
 /-- What the cleanup needs of the body over `v` and `V`, from what it needs of its
 code over the stub. -/

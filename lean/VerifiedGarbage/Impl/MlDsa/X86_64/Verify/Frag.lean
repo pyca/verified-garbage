@@ -192,9 +192,9 @@ def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_su
 def rej8At (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [(.rdi, .ptr (sc oSB8)), (.rsi, .ptr a), (.rdx, .ptr w)] (cl 6)
 
-def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) : Prog isa :=
-  callAt "vg_mldsa_sample_in_ball" P.ball
-    [(.rdi, .ptr ct), (.rsi, .imm len), (.rdx, .imm tau), (.rcx, .ptr c), (.r8, .ptr (sc oSS))]
+def ballAt (ct : Ptr) (len tau : Nat) (c : Ptr) (cl : Caller := direct) : Prog isa :=
+  callAt ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball
+    [(.rdi, .ptr ct), (.rsi, .imm len), (.rdx, .imm tau), (.rcx, .ptr c), (.r8, .ptr (sc oSS))] (cl 12)
 
 /-- `UseHint` of `h` and `r`, packed to the `len` bytes at `out`. -/
 def useHintPackAt (h r : Ptr) (g2 : Nat) (out : Ptr) (len : Nat) (cl : Caller := direct) : Prog isa :=

@@ -144,7 +144,7 @@ theorem continue_ct : RelCT isa (RR fun σ => Ready σ pos) rnContinue (fun _ _ 
     (fun σ s hp h => continue_args_ok hp h.lat) ?_)
     (RelCT.seq (RelCT.mono (RejNtt.loop_ct 76) ?_ (fun _ _ h => h)) ?_)
   · refine RelCT.seq (RelCT.mono (SpongeStream.count_ct hok hpub (rate := 168) (done := 780) (pos := pos)) ?_ (fun _ _ h => h))
-      (RelCT.seq (SpongeStream.more_ct hok hpub (rate := 168) (offset := 1620) (len := 228) (done := 780) (pos := pos)
+      (RelCT.seq (SpongeStream.more_ct hok hpub .scalar (rate := 168) (offset := 1620) (len := 228) (done := 780) (pos := pos)
         (.inr rfl) (by decide) (fun _ _ => rfl) (by decide) (by taint_decide))
         (taintSp hpub (J := fun P σ s => Env P σ s) (fun _ _ h => h) [] nil_regs (by taint_decide)))
     intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩

@@ -93,7 +93,7 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (noSpB_of (v.ok.dot 7 (.inr (.inr rfl))).nosp) (noSpB_of v.ok.addWin.nosp)
       (noSpB_of v.ok.bitPack.nosp) (noSpB_of v.ok.bitUnpack.nosp) (noSpB_of v.ok.expandMask8.nosp)
       (noSpB_of (Proof.MlKem.X86_64.absorbWith_nosp Q)) (noSpB_of (Proof.Sha3.X86_64.Instances.pad_nosp Q))
-      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) p fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (sign0_noSp h3)),
+      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q)) p fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (sign0_noSp h3)),
     of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.ntt.depth) (dep2 v.ok.invNtt.depth)
       (dep2 v.ok.mul.depth) (dep2 v.ok.add.depth) (dep2 v.ok.sub.depth)
       (dep v.ok.rej8.depth) (dep v.ok.expandMask4.depth) (dep2 v.ok.highPack.depth) (dep2 v.ok.lowBits.depth)
@@ -102,7 +102,8 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (dep2 v.ok.bitPack.depth) (dep2 v.ok.bitUnpack.depth) (dep v.ok.expandMask8.depth)
       (decide_eq_true (by rw [Proof.MlKem.X86_64.absorbWith_depth Q]; decide))
       (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.pad_depth Q]; decide))
-      (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth Q]; decide)) p fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth)
+      (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth Q]; decide))
+      (decide_eq_true (by rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide)) p fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth)
       (sign0_depth h3))⟩
 
 /-! ## `vg_mldsa*_sign` of a variant, calling one body shared by every variant -/
@@ -144,7 +145,7 @@ theorem signViaFn (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ par
     rw [← hdot.2]; rfl
   obtain ⟨nosp, depth⟩ := sign_noSp_depth v Q hp
   have hns : viaNames v Q p ≠ [] := List.cons_ne_nil _ _
-  have hlen : (viaNames v Q p).length = 18 := rfl
+  have hlen : (viaNames v Q p).length = 19 := rfl
   have hB : Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) < 4096 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   have hv := fun σ h => sign_correct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot

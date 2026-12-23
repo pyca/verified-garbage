@@ -266,9 +266,7 @@ jmp 259f
 258:
 .base64 "SIuDgAMAAEiDwAdIiYMABAAASInfSIHHwAMAAEiJ3kiBxsAHAABIidpIgcIA3AEASInZSIPBAEmJ2EmBwEDxAQBMi1wkQEH/00iJ30iDxwC+iAAAADHSSInZSIHBaAoAAEG4mAEAAEmJ2UmBwcgAAABMi5wkgAAAAEH/00iJ30iDxwC+iAAAADHSuR8AAABJidhJgcDIAAAATIucJIgAAABB/9NIid9Ig8cAvogAAAAx0kiJ2UiBwRAEAABBuEAAAABJidlJgcHIAAAATIucJJAAAABB/9M="
 259:
-.base64 "SInfSIHHEAQAAL5AAAAAujwAAABIidlIgcEAFAAASYnYSYHAAAwAAA=="
-call {vg_mldsa_sample_in_ball}
-.base64 "hcA="
+.base64 "SInfSIHHEAQAAL5AAAAAujwAAABIidlIgcEAFAAASYnYSYHAAAwAAEyLnCSYAAAAQf/ThcA="
 jne 260f
 .base64 "Qb8AAAAAuAEAAABIiYN4AwAA"
 jmp 261f
@@ -414,7 +412,6 @@ call {vg_mldsa_hint_bit_pack}
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLq1ADAABIi5tIAwAAww=="
 .p2align 6"#,
         vg_mldsa_small_table2 = sym crate::mldsa44::vg_mldsa_small_table2::vg_mldsa_small_table2,
-        vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_windows = sym crate::mldsa44::vg_mldsa_windows::vg_mldsa_windows,
         vg_mldsa_hint_bit_pack = sym crate::mldsa44::vg_mldsa_hint_bit_pack::vg_mldsa_hint_bit_pack,
     )

@@ -1410,6 +1410,7 @@ def Permutation.scalar : Permutation where
   depth := permute_depth
   noStack := by decide +kernel
   noMx := by decide +kernel
+  noTouch := by decide +kernel
   spSafe := Code.all_of_spTest (by decide +kernel)
   keepsRdi := by decide +kernel
   blocksOk := blocksOk_of permute_correct permute_nosp permute_depth
@@ -1417,6 +1418,7 @@ def Permutation.scalar : Permutation where
   blocksDepth := permute_depth
   blocksNoStack := by decide +kernel
   blocksNoMx := by decide +kernel
+  blocksNoTouch := by decide +kernel
   blocksSpSafe := Code.all_of_spTest (by decide +kernel)
   absorbCt := Stream.Absorb.absorb_ct
   padCt := Stream.Pad.pad_ct

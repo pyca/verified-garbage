@@ -140,7 +140,7 @@ theorem verifyPrimsOk {P : Impl.MlDsa.X86_64.Verify.Prims} (h : PrimsOk P) : Pri
     · exact calleeOk (Insens.sig abiInsens) (h.dot 6 (.inr (.inl rfl)))
     · exact calleeOk (Insens.sig abiInsens) (h.dot 8 (.inr (.inr rfl)))
   sub := calleeOk (Insens.sig abiInsens) h.sub
-  ball := h.ball
+  ball := calleeOk (Insens.sig abiInsens) h.ball
   useHintPack := calleeOk (Insens.sig abiInsens) h.useHintPack
   bitUnpack := calleeOk (Insens.sig abiInsens) h.bitUnpack
   unpackT1 := calleeOk (Insens.sig abiInsens) h.unpackT1

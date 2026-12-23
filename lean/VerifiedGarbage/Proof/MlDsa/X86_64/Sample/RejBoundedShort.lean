@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 public import VerifiedGarbage.Proof.MlDsa.Sample.RejBounded
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBounded
@@ -171,9 +172,9 @@ theorem count_ok {s : State} (h : LE σ pos 272 272 s) (hl : (Ac σ 272).length 
       (disj_scr (P := spOf σ pos) (a := 1384) (n := 544) (b := 2016) (m := 8) (by decide) (by decide))) (by omega_using [hl])
 
 theorem more_ok {s : State} (h : Cn σ pos 272 s) (hs : SpongeStream.Stream 136 272 (spOf σ pos) σ pos s) :
-    WP isa (squeezeMore 136 1112 272) s (Cn σ pos 544) := by
+    WP isa (squeezeMore .scalar 136 1112 272) s (Cn σ pos 544) := by
   have hp' := spOk (pos := pos) hp
-  refine WP.mono (SpongeStream.more_ok hp' (rate := 136) (offset := 1112) (len := 272)
+  refine WP.mono (SpongeStream.more_ok hp' .scalar (rate := 136) (offset := 1112) (len := 272)
     (.inl rfl) (by decide) rfl (by decide) h.env hs) fun s2 ⟨he2, hout2, hf2⟩ => ⟨he2, ?_, ?_, ?_, h.len⟩
   all_goals
     change Frame [⟨(spOf σ pos).scr, 200⟩, ⟨(spOf σ pos).at' 1112, 272⟩,

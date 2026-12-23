@@ -317,9 +317,9 @@ theorem repr_nil {mem : Mem} {p : Addr} {rate : Nat} (h : stateAt mem p = Spec.S
   show stateAt mem p = Proof.Sha3.Rep rate []
   rw [Proof.Sha3.rep_nil, h]
 
-theorem call1_ok {rate : Nat} {s : State} (h : J1 rate P σ s) :
-    WP isa (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb) s (J2 rate P σ) := by
-  refine absorb_call h.args (covA hp h.env).1 (covA hp h.env).2 fun s' hrd hwr hcs hf hr hax =>
+theorem call1_ok (Q : Proof.Sha3.X86_64.Permutation) {rate : Nat} {s : State} (h : J1 rate P σ s) :
+    WP isa (Impl.Sha3.X86_64.Stream.absorbCall Q.callee) s (J2 rate P σ) := by
+  refine absorbWith_call Q h.args (covA hp h.env).1 (covA hp h.env).2 fun s' hrd hwr hcs hf hr hax =>
     ⟨Env.call hp h.env subA hrd hwr hcs hf, ?_, ?_⟩
   · have := hr [] (repr_nil h.zero) rfl
     rwa [List.nil_append, sd_frame hp h.env] at this
@@ -358,10 +358,10 @@ theorem covP {s : State} (he : Env P σ s) :
   ⟨fun a n h => (covA hp he).1 a n (by simp only [List.nil_append] at h; exact
     ⟨_, List.mem_append_right _ h.choose_spec.1, h.choose_spec.2⟩), (covA hp he).2⟩
 
-theorem call2_ok {rate : Nat} {s : State} (h : J3 rate P σ s) :
-    WP isa (.call "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad) s (J4 rate P σ) := by
+theorem call2_ok (Q : Proof.Sha3.X86_64.Permutation) {rate : Nat} {s : State} (h : J3 rate P σ s) :
+    WP isa (Impl.Sha3.X86_64.Stream.padCall Q.callee) s (J4 rate P σ) := by
   obtain ⟨he, hrep, hargs, hcx⟩ := h
-  refine pad_call hargs (covP hp he).1 (covP hp he).2 fun s' hrd hwr hcs hf hst =>
+  refine padWith_call Q hargs (covP hp he).1 (covP hp he).2 fun s' hrd hwr hcs hf hst =>
     ⟨Env.call hp he subA hrd hwr hcs hf, ?_⟩
   rw [hst (P.msg σ) hrep (by rw [MlKem.bytesAt_length]), hcx]
 
@@ -417,15 +417,15 @@ theorem call3_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2024) {s : State} (h
   rw [ho', h.st]
 
 /-- The state that has absorbed the message, from `J0`. -/
-theorem absorbed_ok {rate : BitVec 32} (hr : spRate rate) {s : State} (h : J0 P σ s) :
-    WP isa (absorbed rate) s (J4 rate.toNat P σ) :=
-  WP.seq (WP.mono (blk1_ok hp hr h) fun _ h1 => WP.seq (WP.mono (call1_ok hp h1) fun _ h2 =>
-    WP.seq (WP.mono (blk2_ok hp hr h2) fun _ h3 => call2_ok hp h3)))
+theorem absorbed_ok (Q : Proof.Sha3.X86_64.Permutation) {rate : BitVec 32} (hr : spRate rate) {s : State} (h : J0 P σ s) :
+    WP isa (absorbed Q.callee rate) s (J4 rate.toNat P σ) :=
+  WP.seq (WP.mono (blk1_ok hp hr h) fun _ h1 => WP.seq (WP.mono (call1_ok hp Q h1) fun _ h2 =>
+    WP.seq (WP.mono (blk2_ok hp hr h2) fun _ h3 => call2_ok hp Q h3)))
 
 /-- The sponge, from `J0`. -/
 theorem sponge_ok {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024) {s : State}
     (h : J0 P σ s) : WP isa (sponge rate outlen) s (J6 rate.toNat outlen.toNat P σ) :=
-  WP.seq (WP.mono (absorbed_ok hp hr h) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 => call3_ok hp ho h5))
+  WP.seq (WP.mono (absorbed_ok hp .scalar hr h) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 => call3_ok hp ho h5))
 
 end
 
@@ -530,15 +530,15 @@ variable {Pre : State → Prop} {Pub : State → State → Prop} {f : State → 
 include hok hpub
 
 /-- `absorbed`, whose runs need not agree in `r12`. -/
-theorem absorbed_ct {rate : BitVec 32} (hr : spRate rate) {h1 h2 : VG.Taint.Hint X86_64.Taint.T}
+theorem absorbed_ct (Q : Proof.Sha3.X86_64.Permutation) {rate : BitVec 32} (hr : spRate rate) {h1 h2 : VG.Taint.Hint X86_64.Taint.T}
     (c1 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp]) (.block (zeroSt ++ absArgs rate)) h1).isSome
       = true)
     (c2 : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .rsp, .rax]) (.block (padArgs rate)) h2).isSome = true) :
-    RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (absorbed rate) (Rel2 Pre Pub fun σ => J4 rate.toNat (f σ) σ) := by
+    RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (absorbed Q.callee rate) (Rel2 Pre Pub fun σ => J4 rate.toNat (f σ) σ) := by
   refine RelCT.seq (relSp hok (J' := J1 rate.toNat) (fun P σ s hp h => blk1_ok hp hr h)
     (taint_core hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c1))) ?_
-  refine RelCT.seq (relSp hok (J' := J2 rate.toNat) (fun P σ s hp h => call1_ok hp h)
-    (RelCT.callEx Proof.Sha3.X86_64.Stream.Absorb.absorb_correct Proof.Sha3.X86_64.Stream.Absorb.absorb_ct
+  refine RelCT.seq (relSp hok (J' := J2 rate.toNat) (fun P σ s hp h => call1_ok hp Q h)
+    (RelCT.callEx (SpongeFn.absorbWith Q).ok (SpongeFn.absorbWith Q).ct
       fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)) ?_
   · have hq := hpub σ₁ σ₂ p₁ p₂ hq'
     have o₁ := hok σ₁ p₁
@@ -555,8 +555,8 @@ theorem absorbed_ct {rate : BitVec 32} (hr : spRate rate) {h1 h2 : VG.Taint.Hint
     (taint_core hpub (fun _ _ h => h.env) [.rax] (fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, i₁, i₂⟩ r hr' => by
       simp only [List.mem_singleton] at hr'; subst hr'
       rw [i₁.rax, i₂.rax, (hpub σ₁ σ₂ p₁ p₂ hq).len]) (by simpa using c2))) ?_
-  refine relSp hok (J' := J4 rate.toNat) (fun P σ s hp h => call2_ok hp h)
-    (RelCT.callEx Proof.Sha3.X86_64.Stream.Pad.pad_correct Proof.Sha3.X86_64.Stream.Pad.pad_ct
+  refine relSp hok (J' := J4 rate.toNat) (fun P σ s hp h => call2_ok hp Q h)
+    (RelCT.callEx (SpongeFn.padWith Q).ok (SpongeFn.padWith Q).ct
       fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)
   · have hq := hpub σ₁ σ₂ p₁ p₂ hq'
     have o₁ := hok σ₁ p₁
@@ -593,7 +593,7 @@ theorem sponge_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outle
       = true) :
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
       (Rel2 Pre Pub fun σ => J6 rate.toNat outlen.toNat (f σ) σ) := by
-  refine RelCT.seq (SpongeStream.absorbed_ct hok (fun σ₁ σ₂ p₁ p₂ hq => (hpub σ₁ σ₂ p₁ p₂ hq).core) hr c1 c2) ?_
+  refine RelCT.seq (SpongeStream.absorbed_ct hok (fun σ₁ σ₂ p₁ p₂ hq => (hpub σ₁ σ₂ p₁ p₂ hq).core) .scalar hr c1 c2) ?_
   refine RelCT.seq (relSp hok (J' := J5 rate.toNat outlen.toNat) (fun P σ s hp h => blk3_ok hp hr ho h)
     (taintSp hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c3))) ?_
   refine relSp hok (fun P σ s hp h => call3_ok hp ho h)

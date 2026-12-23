@@ -60,16 +60,17 @@ def sqzArgs (rate outlen : BitVec 32) : List Instr :=
     .alu .add .rcx (.imm 840), .mov32 .r8 (.imm outlen), .mov .r9 (.reg .rbx), .alu .add .r9 (.imm 200)]
 
 /-- The state at `rbx` that has absorbed the message at `rcx`, of `r8` bytes,
-and its padding: its first `rate` bytes are the first of the output. -/
-def absorbed (rate : BitVec 32) : Prog isa :=
+and its padding: its first `rate` bytes are the first of the output. The
+sponge's functions are those over the permutation `K`. -/
+def absorbed (K : Impl.Sha3.X86_64.Stream.Callee) (rate : BitVec 32) : Prog isa :=
   .seq (.block (zeroSt ++ absArgs rate))
-    (.seq (.call "vg_keccak_absorb_scratch" Impl.Sha3.X86_64.Stream.absorb)
-      (.seq (.block (padArgs rate)) (.call "vg_keccak_pad_scratch" Impl.Sha3.X86_64.Stream.pad)))
+    (.seq (Impl.Sha3.X86_64.Stream.absorbCall K)
+      (.seq (.block (padArgs rate)) (Impl.Sha3.X86_64.Stream.padCall K)))
 
 /-- `outlen` bytes of SHAKE with the rate `rate` of the message at `rcx`, of
 `r8` bytes, to `rbx + 840`. -/
 def sponge (rate outlen : BitVec 32) : Prog isa :=
-  .seq (absorbed rate) (.seq (.block (sqzArgs rate outlen))
+  .seq (absorbed .scalar rate) (.seq (.block (sqzArgs rate outlen))
     (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze))
 
 /-- Retain the squeeze position in the sampler parameter register. -/
@@ -86,9 +87,8 @@ def moreArgs (rate offset outlen : BitVec 32) : List Instr :=
     .mov .rcx (.reg .rbx), .alu .add .rcx (.imm offset), .mov32 .r8 (.imm outlen),
     .mov .r9 (.reg .rbx), .alu .add .r9 (.imm 200)]
 
-def squeezeMore (rate offset outlen : BitVec 32) : Prog isa :=
-  .seq (.block (moreArgs rate offset outlen))
-    (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze)
+def squeezeMore (K : Impl.Sha3.X86_64.Stream.Callee) (rate offset outlen : BitVec 32) : Prog isa :=
+  .seq (.block (moreArgs rate offset outlen)) (Impl.Sha3.X86_64.Stream.squeezeCall K)
 
 /-- Save the accepted coefficient count across a squeeze. -/
 def saveCount : List Instr := [.store (at_ .rbx 2016) .rdi]

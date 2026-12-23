@@ -55,7 +55,7 @@ def rnShortPro : List Instr :=
 
 /-- Append only the remaining bytes and resume at the previous coefficient count. -/
 def rnContinueArgs : Prog isa :=
-  .seq (.block saveCount) (.seq (squeezeMore 168 1620 228)
+  .seq (.block saveCount) (.seq (squeezeMore .scalar 168 1620 228)
     (.block (resumeArgs 1620 76 ++ [.mov32 .r12 (.imm 0)])))
 
 def rnContinue : Prog isa :=

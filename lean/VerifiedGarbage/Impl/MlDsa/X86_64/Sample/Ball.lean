@@ -66,12 +66,13 @@ def bSave : List Instr := [.store (at_ .rbx 2016) .rdi, .store (at_ .rbx 2008) .
 def bRestore : List Instr := [.mov .rdi (.mem (at_ .rbx 2016)), .mov .r9 (.mem (at_ .rbx 2008))]
 
 /-- 136 more bytes of the output, and the loop over them. -/
-def bMore : Prog isa :=
-  .seq (.block bSave) (.seq (squeezeMore 136 976 136) (.seq (.block (bRestore ++ bArgs 976 136)) bLoop))
+def bMore (K : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  .seq (.block bSave) (.seq (squeezeMore K 136 976 136) (.seq (.block (bRestore ++ bArgs 976 136)) bLoop))
 
-def sampleInBall : Prog isa :=
+/-- `vg_mldsa_sample_in_ball`, hashing with the permutation `K`. -/
+def sampleInBall (K : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   .seq (.block (pro .r8 .rcx (.reg .rdx) (.reg .rsi)))
-    (.seq (absorbed 136) (.seq bZero (.seq (.block (bSetup ++ bArgs 8 128)) (.seq bLoop
-      (.seq (.block [.alu .cmp .rdi (.imm 256)]) (.seq (.ite .b bMore (.block [])) (.block (retJ ++ epi))))))))
+    (.seq (absorbed K 136) (.seq bZero (.seq (.block (bSetup ++ bArgs 8 128)) (.seq bLoop
+      (.seq (.block [.alu .cmp .rdi (.imm 256)]) (.seq (.ite .b (bMore K) (.block [])) (.block (retJ ++ epi))))))))
 
 end VG.Impl.MlDsa.X86_64.Sample

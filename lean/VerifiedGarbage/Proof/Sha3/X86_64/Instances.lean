@@ -541,6 +541,15 @@ theorem sponge_noMx (P : Permutation) :
     Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) P.noMx (by decide +kernel),
     Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _) P.noMx (by decide +kernel)⟩
 
+/-- Nor do they store it. -/
+theorem sponge_noTouch (P : Permutation) :
+    (Impl.Sha3.X86_64.Stream.absorbWith P.callee).allInstrs (fun i => !touchesMxcsr i) = true ∧
+      (Impl.Sha3.X86_64.Stream.padWith P.callee).allInstrs (fun i => !touchesMxcsr i) = true ∧
+      (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).allInstrs (fun i => !touchesMxcsr i) = true :=
+  ⟨Code.allInstrs_of_fillDeep (Stream.Absorb.absorb_fill _) P.blocksNoTouch (by decide +kernel),
+    Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) P.noTouch (by decide +kernel),
+    Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _) P.noTouch (by decide +kernel)⟩
+
 /-- The sponge functions over `P` never write `rsp`. -/
 theorem sponge_spSafe (P : Permutation) :
     (Impl.Sha3.X86_64.Stream.absorbWith P.callee).all (fun i => !isa.writesSp i) = true ∧

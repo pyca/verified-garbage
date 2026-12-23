@@ -302,7 +302,8 @@ vg_mldsa44_verify_with_cache_shared:
 	add rcx, 24576
 	mov r8, rbx
 	add r8, 4096
-	call {vg_mldsa_sample_in_ball}
+	mov r11, QWORD PTR [rsp+200]
+	call r11
 	and r15d, eax
 	mov rdi, rbx
 	add rdi, 24576

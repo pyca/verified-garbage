@@ -124,7 +124,7 @@ def rbArgs (off : Nat) : List Instr :=
 
 /-- Squeeze 272 more bytes of the same stream, and continue the list. -/
 def rbMore (η : Nat) : Prog isa :=
-  .seq (.block saveCount) (.seq (squeezeMore 136 1112 272)
+  .seq (.block saveCount) (.seq (squeezeMore .scalar 136 1112 272)
     (.seq (.block (rbArgs 1112 ++ ([.mov .rdi (.mem (at_ .rbx 2016))] : List Instr))) (rbLoop η 1)))
 
 /-- `xmm0 ← xmm0 - s` in the words that are more than `g`. -/

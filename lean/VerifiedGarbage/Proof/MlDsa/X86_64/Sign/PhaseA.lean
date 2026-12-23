@@ -645,7 +645,7 @@ theorem ballCall_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL 
   have hD : 8 ≤ D := by have := hP.ball.hS; omega_arith
   have hl : len < 2 ^ 32 ∧ tau < 2 ^ 32 := by
     simp only [ballParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hp; omega_arith
-  refine WP.mono (callP_ok (hv_with hP.ball.ver.1 hP.ballMax) hP.ball.nosp hP.ball.depth L.dsm (ballArgs_ok hp b1 o1)
+  refine WP.mono (callV_ok (hv_with hP.ball.ver.1 hP.ballMax) hP.ball.nosp hP.ball.depth L.dsm (ballArgs_ok hp b1 o1) L hP.sl.ball
     (fun s1 hA hm k => ballPre hP.ball.hS (At.of L hm k) hp hc hA)
     (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, hg₂, hq, hx⟩ => ⟨hpost, hcs, ?_⟩
@@ -667,7 +667,8 @@ theorem ballCall_tr {P : Prims} (hP : PrimsOk P D SL) {len tau : Nat} {c : Ptr} 
   have hD : 8 ≤ D := by have := hP.ball.hS; omega_arith
   have hl : len < 2 ^ 32 ∧ tau < 2 ^ 32 := by
     simp only [ballParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hp; omega_arith
-  refine callPRet_tr hP.ball.okMx (RetPub.mxFree hP.ballRet hP.ball.mx fun _ _ h => h) (ballArgs_ok hp b1 o1)
+  refine callVRet_tr hP.ball.okMx (RetPub.mxFree hP.ballRet hP.ball.mx fun _ _ h => h) (ballArgs_ok hp b1 o1)
+    (fun _ _ h => h.1) hP.sl.ball
     fun x y x1 y1 ⟨R, hb⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, ballPre hP.ball.hS (At.of R.lx hmx kx) hp hc hAx, ballPre hP.ball.hS (At.of R.ly hmy ky) hp hc hAy,
         ?_,

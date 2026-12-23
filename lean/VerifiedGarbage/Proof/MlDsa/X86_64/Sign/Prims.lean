@@ -99,6 +99,9 @@ theorem SlotsOk.pad : P.viaSlots = true → SL[16]? = some ("vg_keccak_pad_scrat
 theorem SlotsOk.squeeze : P.viaSlots = true → SL[17]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx) :=
   fun hv => (h 17 (by decide) (by decide) hv).trans rfl
 
+theorem SlotsOk.ball : P.viaSlots = true → SL[18]? = some ("vg_mldsa_sample_in_ball" ++ P.ksfx) :=
+  fun hv => (h 18 (by decide) (by decide) hv).trans rfl
+
 end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, and that of slot 7 its sampler of

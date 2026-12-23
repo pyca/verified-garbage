@@ -109,7 +109,7 @@ def matrix (cl : Caller := direct) : Prog isa :=
 /-- `Â`, unless the key has it (the flag is set), and `c`. -/
 def samples (cl : Caller := direct) : Prog isa :=
   .seq (.seq (.block testFlag) (.ite .ne (.block []) (matrix P p cl)))
-    (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC)
+    (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC cl) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s] - ĉ NTT(t₁[r] · 2ᵈ)` to `W`. -/
 def dot (r : Nat) (cl : Caller := direct) : Prog isa :=
@@ -156,7 +156,8 @@ def slotNames : List String :=
     dotName (p.ℓ + 1) ++ P.nsfx,
     "vg_mldsa_sub" ++ P.asfx, "vg_mldsa_use_hint_pack" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, "vg_mldsa_bit_unpack" ++ P.asfx, "vg_mldsa_unpack_t1" ++ P.asfx,
-    "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx]
+    "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx, "vg_keccak_squeeze_scratch" ++ P.ksfx,
+    "vg_mldsa_sample_in_ball" ++ P.ksfx]
 
 /-- Calls through slots `d` bytes above `rsp`: each loads its slot into `r11`
 and calls that, which Go's `-spectre=ret` can make a retpoline (a call
@@ -190,7 +191,8 @@ def Prims.lea (P : Prims) : Prims :=
     unpackT1 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_unpack_t1" ++ P.asfx) P.unpackT1
     absorb := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_absorb_scratch" ++ P.ksfx) P.absorb
     pad := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
-    squeeze := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze }
+    squeeze := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze
+    ball := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball }
 
 /-- An entry of the verification function `c` on `μ`, named `n`: `r8` is the
 flag of the key at `rdi`, then a call of `c` with the arguments as they are. -/

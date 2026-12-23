@@ -47,7 +47,9 @@ lea rax, [rip + {vg_keccak_absorb_scratch}]
 lea rax, [rip + {vg_keccak_pad_scratch}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_keccak_squeeze_scratch}]
-.base64 "SImEJIgAAABBugAAAAA="
+.base64 "SImEJIgAAAA="
+lea rax, [rip + {vg_mldsa_sample_in_ball}]
+.base64 "SImEJJAAAABBugAAAAA="
 call {vg_mldsa87_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,
@@ -70,5 +72,6 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
     )
 }

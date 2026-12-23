@@ -122,20 +122,31 @@ theorem keccak_sides (V : Variant) :
     calleeSide_of_fill (by fill_calls) (sse_le _) pad_stub,
     calleeSide_of_fill (by fill_calls) (sse_le _) squeeze_stub⟩
 
+theorem ball_stub : stubCallee (Impl.MlDsa.X86_64.Sample.sampleInBall hole) VecLevel.sse.level (fun _ => 0) 24 = true := by
+  lit_decide
+
+/-- The same of `vg_mldsa_sample_in_ball` over it. -/
+theorem ball_side (V : Variant) :
+    calleeSide (Impl.MlDsa.X86_64.Sample.sampleInBall V.callee) V.callee.vec.level 24 = true := by
+  have := V.side
+  have := V.blocksSide
+  exact calleeSide_of_fill (by fill_calls) (sse_le _) ball_stub
+
 /-- The level of the verification over `v` and `V`'s permutation. -/
 abbrev vlevel (v : ArithImpl) (V : Variant) : VecLevel := v.level.join V.callee.vec
 
 /-- The verification's primitives with the backend `stub` and the sponge's
 functions empty. -/
 def vstub : Impl.MlDsa.X86_64.Verify.Prims :=
-  { Proof.MlDsa.X86_64.Verify.primsWith stub with absorb := .block [], pad := .block [], squeeze := .block [] }
+  { Proof.MlDsa.X86_64.Verify.primsWith stub with absorb := .block [], pad := .block [], squeeze := .block [], ball := .block [] }
 
-/-- `table B` with the sponge's functions over `K`. -/
+/-- `table B` with the sponge's functions and `SampleInBall` over `K`. -/
 def tableK (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) : List (String × String × Prog isa) :=
   table B ++ [
     ("vg_keccak_absorb_scratch", "vg_keccak_absorb_scratch" ++ K.suffix, absorbWith K),
     ("vg_keccak_pad_scratch", "vg_keccak_pad_scratch" ++ K.suffix, padWith K),
-    ("vg_keccak_squeeze_scratch", "vg_keccak_squeeze_scratch" ++ K.suffix, squeezeWith K)]
+    ("vg_keccak_squeeze_scratch", "vg_keccak_squeeze_scratch" ++ K.suffix, squeezeWith K),
+    ("vg_mldsa_sample_in_ball", "vg_mldsa_sample_in_ball" ++ K.suffix, Impl.MlDsa.X86_64.Sample.sampleInBall K)]
 
 def sigmaK (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (f : String) : Option (String × Prog isa) :=
   (tableK B K).lookup f
@@ -148,9 +159,10 @@ theorem sigmaK_side (v : ArithImpl) (V : Variant) :
   rcases hm with hm | hm
   · exact calleeSide_mono (level_join_left _ _) (Nat.le_refl _) (table_side v f g d hm)
   · obtain ⟨ha, hp, hs⟩ := keccak_sides V
+    have hb := ball_side V
     simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-    rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      exact calleeSide_call (calleeSide_mono (level_join_right _ _) (Nat.le_refl _) (by assumption)) _
+    rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      exact calleeSide_call (calleeSide_mono (level_join_right _ _) (Nat.le_refl _) (by with_reducible assumption)) _
 
 open VG.Impl.ForwardCall.X86_64 (leaCall) in
 /-- What the cleanup needs of a call of `leaCall g d` is what it needs of one of `d`. -/

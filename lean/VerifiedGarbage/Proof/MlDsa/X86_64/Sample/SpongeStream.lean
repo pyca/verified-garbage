@@ -101,7 +101,7 @@ theorem call_ok {rate outlen : Nat} (ho : 840 + outlen ≤ 2024) {s : State} (h 
 
 theorem sponge_ok {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen.toNat ≤ 2024) {s : State}
     (h : J0 P σ s) : WP isa (sponge rate outlen) s (Output rate.toNat outlen.toNat P σ) :=
-  WP.seq (WP.mono (absorbed_ok hp hr h) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 => call_ok hp ho h5))
+  WP.seq (WP.mono (absorbed_ok hp .scalar hr h) fun _ h4 => WP.seq (WP.mono (blk3_ok hp hr ho h4) fun _ h5 => call_ok hp ho h5))
 
 /-- A store in the bookkeeping area preserves the sampler environment. -/
 theorem store_env {s s' : State} (he : Env P σ s) {k : Nat} (hk : k + 8 ≤ 2024) {v : BitVec 64}
@@ -201,9 +201,9 @@ theorem cov_more {done len : Nat} (ho : 840 + done + len ≤ 2008) {s : State} (
       exacts [⟨0, (add_ofNat_zero _).symm, by simp⟩,
         ⟨840 + done, rfl, by simp; omega_arith⟩, ⟨200, rfl, by simp⟩]
 
-theorem more_call_ok {rate done len : Nat} {pos : BitVec 64}
+theorem more_call_ok (Q : Proof.Sha3.X86_64.Permutation) {rate done len : Nat} {pos : BitVec 64}
     (ho : 840 + done + len ≤ 2008) {s : State} (h : More rate done len P σ pos s) :
-    WP isa (.call "vg_keccak_squeeze_scratch" Impl.Sha3.X86_64.Stream.squeeze) s fun s' =>
+    WP isa (Impl.Sha3.X86_64.Stream.squeezeCall Q.callee) s fun s' =>
       Env P σ s' ∧ bytesAt s'.mem (P.at' (840 + done)) len =
         squeezeFrom rate (padded rate Spec.Sha3.shakeSuffix (P.msg σ)) done len ∧
       Frame [⟨P.scr, 200⟩, ⟨P.at' (840 + done), len⟩, ⟨P.at' 200, 640⟩, below (σ.gpr .rsp) 16] s.mem s'.mem := by
@@ -213,21 +213,21 @@ theorem more_call_ok {rate done len : Nat} {pos : BitVec 64}
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     exacts [Region.sub_prefix (by decide), Offset.sub_base _ (by omega_arith), Offset.sub_base _ (by decide)]
-  refine squeeze_call h.args hc.1 hc.2 fun s' rd wr cs hf hout =>
+  refine squeezeWith_call Q h.args hc.1 hc.2 fun s' rd wr cs hf hout =>
     ⟨Env.call hp h.env hsub rd wr cs hf, ?_, by rw [← h.env.rsp]; exact hf⟩
   rw [hout, h.stream.next]
 
 
-theorem more_ok {rate offset len : BitVec 32} {done : Nat} {pos : BitVec 64}
+theorem more_ok (Q : Proof.Sha3.X86_64.Permutation) {rate offset len : BitVec 32} {done : Nat} {pos : BitVec 64}
     (hr : spRate rate) (ho : 840 + done + len.toNat ≤ 2008) (hprm : P.prm = pos)
     (hx : BitVec.signExtend 64 offset = BitVec.ofNat 64 (840 + done))
     {s : State} (he : Env P σ s) (hs : Stream rate.toNat done P σ pos s) :
-    WP isa (squeezeMore rate offset len) s fun s' =>
+    WP isa (squeezeMore Q.callee rate offset len) s fun s' =>
       Env P σ s' ∧ bytesAt s'.mem (P.at' (840 + done)) len.toNat =
         squeezeFrom rate.toNat (padded rate.toNat Spec.Sha3.shakeSuffix (P.msg σ)) done len.toNat ∧
       Frame [⟨P.scr, 200⟩, ⟨P.at' (840 + done), len.toNat⟩, ⟨P.at' 200, 640⟩, below (σ.gpr .rsp) 16] s.mem s'.mem := by
   refine WP.seq (WP.mono (more_args_ok hp hr ho hprm hx he hs) fun _ ⟨h, hm⟩ => ?_)
-  exact WP.mono (more_call_ok hp ho h) fun _ ⟨he, ho, hf⟩ => ⟨he, ho, by rw [hm] at hf; exact hf⟩
+  exact WP.mono (more_call_ok hp Q ho h) fun _ ⟨he, ho, hf⟩ => ⟨he, ho, by rw [hm] at hf; exact hf⟩
 
 theorem more_word_apart {done len k : Nat} (ho : 840 + done + len ≤ 2008)
     (hk : 2008 ≤ k) (hk' : k + 8 ≤ 2024) :

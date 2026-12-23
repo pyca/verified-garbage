@@ -62,6 +62,7 @@ def permutation : Permutation where
   depth := Zmm.permute_depth
   noStack := by lit_decide
   noMx := by lit_decide
+  noTouch := by lit_decide
   spSafe := Code.all_of_spTest (by lit_decide)
   keepsRdi := by lit_decide
   blocksOk := Zmm.absorbBlocks_ok
@@ -69,6 +70,7 @@ def permutation : Permutation where
   blocksDepth := Zmm.absorbBlocks_depth
   blocksNoStack := by lit_decide
   blocksNoMx := by lit_decide
+  blocksNoTouch := by lit_decide
   blocksSpSafe := Code.all_of_spTest (by lit_decide)
   absorbCt := absorb_ct
   padCt := pad_ct

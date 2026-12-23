@@ -250,7 +250,7 @@ theorem cont_ct {t : Nat} : RelCT isa (RR η fun σ s => LE σ pos 272 t s ∧ (
   · intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
     exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.2.1.env, h₁.2.1.stream rfl⟩, ⟨h₂.2.1.env, h₂.2.1.stream rfl⟩⟩
   refine RelCT.seq (relI (I' := fun σ s => Cn σ pos 544 s) (fun σ s hp _ h => more_ok hp h.1 h.2)
-    (RelCT.mono (SpongeStream.more_ct hok hpub (rate := 136) (offset := 1112) (len := 272) (done := 272) (pos := pos)
+    (RelCT.mono (SpongeStream.more_ct hok hpub .scalar (rate := 136) (offset := 1112) (len := 272) (done := 272) (pos := pos)
       (.inl rfl) (by decide) (fun _ _ => rfl) (by decide) (by taint_decide)) ?_ fun _ _ _ => trivial)) ?_
   · intro x y ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
     exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.2.1.env, h₁.2.2⟩, ⟨h₂.2.1.env, h₂.2.2⟩⟩

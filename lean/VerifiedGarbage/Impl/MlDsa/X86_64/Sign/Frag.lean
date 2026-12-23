@@ -301,7 +301,7 @@ def mask8At (ℓ gamma1 : Nat) (a w : Ptr) : Prog isa :=
 
 /-- `SampleInBall` of the `len` bytes at `CT` to `c`. -/
 def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
-  callP "vg_mldsa_sample_in_ball" P.ball [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)]
+  callV P.viaSlots 18 ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)]
 
 /-- `HighBits` of `r`, packed to the `len` bytes at `out`. -/
 def highPackAt (r : Ptr) (gamma2 : Nat) (out : Ptr) (len : Nat) : Prog isa :=
@@ -380,7 +380,7 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.asfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
-    "vg_keccak_squeeze_scratch" ++ P.ksfx]
+    "vg_keccak_squeeze_scratch" ++ P.ksfx, "vg_mldsa_sample_in_ball" ++ P.ksfx]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/

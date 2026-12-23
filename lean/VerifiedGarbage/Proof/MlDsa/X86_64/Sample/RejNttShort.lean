@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejNtt
 public import VerifiedGarbage.Proof.MlDsa.Sample.RejNtt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNtt
@@ -218,7 +219,7 @@ theorem continue_args_ok {s : State} (h : LAt σ pos 260 s) :
     exact h.out
   have stored1 := stored_frame hf1 (by simpa using (a_scr' hp' (a := 2016) (n := 8) (by decide)))
     h.stored (Lt_length_le (σ := σ) 260)
-  refine WP.seq (WP.mono (SpongeStream.more_ok hp' (rate := 168) (offset := 1620) (len := 228)
+  refine WP.seq (WP.mono (SpongeStream.more_ok hp' .scalar (rate := 168) (offset := 1620) (len := 228)
     (.inr rfl) (by decide) rfl (by decide) he1 hs1) fun s2 ⟨he2, hout2, hf2⟩ => ?_)
   change bytesAt s2.mem ((spOf σ pos).at' 1620) 228 = Spec.Sha3.squeezeFrom 168
     (padded 168 Spec.Sha3.shakeSuffix (B σ)) 780 228 at hout2

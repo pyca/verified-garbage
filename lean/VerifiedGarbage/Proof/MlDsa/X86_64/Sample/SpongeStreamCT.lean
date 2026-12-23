@@ -78,7 +78,7 @@ theorem state_ct {rate outlen : BitVec 32} (hr : spRate rate) (ho : 840 + outlen
     RelCT isa (Rel2 Pre Pub fun σ => J0 (f σ) σ) (sponge rate outlen)
       (fun x y => x.gpr .rax = y.gpr .rax ∧
         Rel2 Pre Pub (fun σ => Output rate.toNat outlen.toNat (f σ) σ) x y) := by
-  refine RelCT.seq (absorbed_ct hok hpub hr c1 c2) ?_
+  refine RelCT.seq (absorbed_ct hok hpub .scalar hr c1 c2) ?_
   refine RelCT.seq (relSp hok (J' := J5 rate.toNat outlen.toNat) (fun P σ s hp h => blk3_ok hp hr ho h)
     (taint_core hpub (fun _ _ h => h.env) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by simpa using c3))) ?_
   have ha : ∀ s₁ s₂, (Rel2 Pre Pub fun σ => J5 rate.toNat outlen.toNat (f σ) σ) s₁ s₂ →
@@ -150,7 +150,7 @@ theorem count_ct {rate done : Nat} {pos : BitVec 64} :
     (taintSp hpub (J := fun _ σ s => Env (f σ) σ s ∧ Stream rate done (f σ) σ pos s)
       (fun _ _ h => h.1) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (by taint_decide))
 
-theorem more_ct {rate offset len : BitVec 32} {done : Nat} {pos : BitVec 64}
+theorem more_ct (Q : Proof.Sha3.X86_64.Permutation) {rate offset len : BitVec 32} {done : Nat} {pos : BitVec 64}
     (hr : spRate rate) (ho : 840 + done + len.toNat ≤ 2008)
     (hprm : ∀ σ, Pre σ → (f σ).prm = pos)
     (hx : BitVec.signExtend 64 offset = BitVec.ofNat 64 (840 + done))
@@ -158,13 +158,13 @@ theorem more_ct {rate offset len : BitVec 32} {done : Nat} {pos : BitVec 64}
     (hcheck : (taint.check (X86_64.Taint.ofRegs [.rbx, .r15, .r12, .rsp])
       (.block (moreArgs rate offset len)) hc).isSome = true) :
     RelCT isa (Rel2 Pre Pub fun σ s => Env (f σ) σ s ∧ Stream rate.toNat done (f σ) σ pos s)
-      (squeezeMore rate offset len) (Rel2 Pre Pub fun σ s => Env (f σ) σ s) := by
+      (squeezeMore Q.callee rate offset len) (Rel2 Pre Pub fun σ s => Env (f σ) σ s) := by
   refine RelCT.seq (relInv (I' := fun σ => More rate.toNat done len.toNat (f σ) σ pos)
     (fun σ s hp h => WP.mono (more_args_ok (hok σ hp) hr ho (hprm σ hp) hx h.1 h.2) fun _ h' => h'.1)
     (taintSp hpub (J := fun _ σ s => Env (f σ) σ s ∧ Stream rate.toNat done (f σ) σ pos s)
       (fun _ _ h => h.1) [] (fun _ _ _ _ h => absurd h List.not_mem_nil) hcheck)) ?_
-  refine relInv (fun σ s hp h => WP.mono (more_call_ok (hok σ hp) ho h) fun _ h' => h'.1)
-    (RelCT.callEx Proof.Sha3.X86_64.Stream.Squeeze.squeeze_correct Proof.Sha3.X86_64.Stream.Squeeze.squeeze_ct
+  refine relInv (fun σ s hp h => WP.mono (more_call_ok (hok σ hp) Q ho h) fun _ h' => h'.1)
+    (RelCT.callEx (SpongeFn.squeezeWith Q).ok (SpongeFn.squeezeWith Q).ct
       fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq', h₁, h₂⟩ => ?_)
   have hq := hpub σ₁ σ₂ p₁ p₂ hq'
   refine ⟨_, _, _, _, squeeze_pre h₁.args, squeeze_pre h₂.args, ?_,

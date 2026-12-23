@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Sha3.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.Spill
+public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 import VerifiedGarbage.Proof.Framework.Range
 public import VerifiedGarbage.Spec.Sha3.Contract
 public import VerifiedGarbage.Proof.Sha3.Stream
@@ -748,6 +749,8 @@ structure Permutation where
   /-- It uses no stack (no frames, no calls). -/
   noStack : callee.code.x86_64Depth = 0
   noMx : callee.code.allInstrs (fun i => !loadsMxcsr i) = true
+  /-- It does not store MXCSR either. -/
+  noTouch : callee.code.allInstrs (fun i => !touchesMxcsr i) = true
   spSafe : callee.code.all (fun i => !isa.writesSp i) = true
   /-- It never writes `rdi`, which its callers keep `state` in. -/
   keepsRdi : callee.code.allInstrs (fun i => !Taint.clobbers i .rdi) = true
@@ -756,6 +759,7 @@ structure Permutation where
   blocksDepth : callee.blocksCode.depth = 0
   blocksNoStack : callee.blocksCode.x86_64Depth = 0
   blocksNoMx : callee.blocksCode.allInstrs (fun i => !loadsMxcsr i) = true
+  blocksNoTouch : callee.blocksCode.allInstrs (fun i => !touchesMxcsr i) = true
   blocksSpSafe : callee.blocksCode.all (fun i => !isa.writesSp i) = true
   absorbCt : ConstantTime isa Proof.Sha3.absorbX86_64.pre Proof.Sha3.absorbX86_64.pub
     (Impl.Sha3.X86_64.Stream.absorbWith callee)
