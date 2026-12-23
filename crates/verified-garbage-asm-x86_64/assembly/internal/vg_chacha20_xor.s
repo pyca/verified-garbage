@@ -6,11 +6,10 @@
 
 vg_chacha20_xor:
 	mov QWORD PTR [rcx+256], rbx
-	mov QWORD PTR [rcx+264], rbp
 	mov QWORD PTR [rcx+272], r12
 	mov QWORD PTR [rcx+280], r13
 	mov rbx, rdi
-	mov rbp, rsi
+	movq xmm0, rsi
 	mov r12, rdx
 	mov r13, r8
 	mov rsi, rcx
@@ -19,6 +18,7 @@ vg_chacha20_xor:
 21:
 	mov rdi, rbx
 	call {vg_chacha20_block}
+	movq r9, xmm0
 	mov rdx, r12
 	cmp r12, 64
 	jb 22f
@@ -29,7 +29,7 @@ vg_chacha20_xor:
 	shr rax, 3
 	je 23f
 24:
-	mov r8, QWORD PTR [rbp+rcx*1]
+	mov r8, QWORD PTR [r9+rcx*1]
 	xor r8, QWORD PTR [rsi+rcx*1]
 	mov QWORD PTR [r13+rcx*1], r8
 	add rcx, 8
@@ -39,7 +39,7 @@ vg_chacha20_xor:
 	cmp rcx, rdx
 	je 25f
 26:
-	movzx eax, BYTE PTR [rbp+rcx*1]
+	movzx eax, BYTE PTR [r9+rcx*1]
 	movzx r8d, BYTE PTR [rsi+rcx*1]
 	xor rax, r8
 	mov BYTE PTR [r13+rcx*1], al
@@ -50,13 +50,13 @@ vg_chacha20_xor:
 	mov eax, DWORD PTR [rbx+48]
 	add eax, 1
 	mov DWORD PTR [rbx+48], eax
-	add rbp, rdx
+	add r9, rdx
+	movq xmm0, r9
 	add r13, rdx
 	sub r12, rdx
 	jne 21b
 20:
 	mov rbx, QWORD PTR [rsi+256]
-	mov rbp, QWORD PTR [rsi+264]
 	mov r12, QWORD PTR [rsi+272]
 	mov r13, QWORD PTR [rsi+280]
 	ret

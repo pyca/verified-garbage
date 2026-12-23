@@ -36,6 +36,10 @@ theorem exec_zvec {i : Instr} (hi : scalarI i = true) {s t : State} (h : exec i 
        split at h
        · split at h <;> (cases h; exact ⟨rfl, rfl, rfl⟩)
        · cases h)
+    | (unfold execShift32 at h
+       split at h
+       · split at h <;> (cases h; exact ⟨rfl, rfl, rfl⟩)
+       · cases h)
 
 theorem execBlock_zvec : ∀ {is : List Instr}, is.all scalarI = true → ∀ {s s' : State} {t : List Leak},
     execBlock isa is s = some (s', t) → s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi ∧ s'.zmmHi = s.zmmHi
@@ -147,6 +151,10 @@ theorem exec_hvec {i : Instr} (hi : scalarI i = true) {s t : State} (h : exec i 
        obtain ⟨b, -, h⟩ := h
        split at h <;> (try simp only [Option.map_eq_some_iff] at h) <;> obtain ⟨v, -, rfl⟩ := h <;> rfl)
     | (unfold execShift at h
+       split at h
+       · split at h <;> (cases h; rfl)
+       · cases h)
+    | (unfold execShift32 at h
        split at h
        · split at h <;> (cases h; rfl)
        · cases h)

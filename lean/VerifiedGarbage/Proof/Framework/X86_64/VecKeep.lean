@@ -82,6 +82,10 @@ theorem exec_vec {i : Instr} (hi : scalarI i = true) {s t : State} (h : exec i s
        split at h
        · split at h <;> (cases h; exact ⟨rfl, rfl⟩)
        · cases h)
+    | (unfold execShift32 at h
+       split at h
+       · split at h <;> (cases h; exact ⟨rfl, rfl⟩)
+       · cases h)
 
 theorem execBlock_vec : ∀ {is : List Instr}, is.all scalarI = true → ∀ {s s' : State} {t : List Leak},
     execBlock isa is s = some (s', t) → s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi
