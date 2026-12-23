@@ -462,13 +462,13 @@ the callee-saved registers it uses saved in `scratch`, the key expanded into
 the key context (with the working space at `scratch + scrO`), then a zero
 block at byte 240 enciphered in place, for `L_*`. -/
 def init : Prog isa :=
-  .seq (.block ([st .rcx 0 .rbx, st .rcx 8 .rbp, st .rcx 16 .r12, mvr .rbx .rdx, mvr .rbp .rsi,
-      .shift .shr .rbp 2, addi .rbp 6, mvr .r12 .rcx, addi .rcx scrO]))
+  .seq (.block ([st .rcx 0 .rbx, st .rcx 8 .r13, st .rcx 16 .r12, mvr .rbx .rdx, mvr .r13 .rsi,
+      .shift .shr .r13 2, addi .r13 6, mvr .r12 .rcx, addi .rcx scrO]))
     (.seq (.call c.key.name c.key.code)
       (.seq (.block [.alu .xor .rax (.reg .rax), st .rbx 240 .rax, st .rbx 248 .rax,
-          mvr .rdi .rbx, mvr .rsi .rbp, mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1),
+          mvr .rdi .rbx, mvr .rsi .r13, mvr .rdx .rbx, addi .rdx 240, .mov .rcx (.imm 1),
           mvr .r8 .r12, addi .r8 scrO])
         (.seq (.call c.enc.name c.enc.code)
-          (.block [ld .rbx .r12 0, ld .rbp .r12 8, ld .r12 .r12 16]))))
+          (.block [ld .rbx .r12 0, ld .r13 .r12 8, ld .r12 .r12 16]))))
 
 end VG.Impl.AesOcb.X86_64

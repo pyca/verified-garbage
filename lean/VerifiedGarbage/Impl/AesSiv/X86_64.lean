@@ -158,24 +158,24 @@ def zero16 (b : Reg) (d : Nat) : List Instr :=
 /-! ## `vg_aes_siv_init` -/
 
 def initSaved : List (Reg × Nat) :=
-  [(.rbx, saveOff), (.rbp, saveOff + 8), (.r12, saveOff + 16), (.r13, saveOff + 24),
+  [(.rbx, saveOff), (.r15, saveOff + 8), (.r12, saveOff + 16), (.r13, saveOff + 24),
    (.r14, saveOff + 32)]
 
 /-- `initSaved` with `r13`, the base, last. -/
 def initRestored : List (Reg × Nat) :=
-  [(.rbx, saveOff), (.rbp, saveOff + 8), (.r12, saveOff + 16), (.r14, saveOff + 32),
+  [(.rbx, saveOff), (.r15, saveOff + 8), (.r12, saveOff + 16), (.r14, saveOff + 32),
    (.r13, saveOff + 24)]
 
 /-- Saves the registers and keeps the key in `rbx`, the half length
-(`key_len / 2`) in `rbp`, the context in `r12`, the working space in `r13`
+(`key_len / 2`) in `r15`, the context in `r12`, the working space in `r13`
 and the rounds (`key_len / 8 + 6`) in `r14`; then the arguments of
 `vg_aes_expand_key_scratch(key = rdi, key_len = rsi, schedule = rdx, scratch = rcx)`
 for `K1`. -/
 def initPre : List Instr :=
   saveCode .rcx initSaved ++
-  ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .shift .shr .rbp 1, .mov .r12 (.reg .rdx),
+  ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .rsi), .shift .shr .r15 1, .mov .r12 (.reg .rdx),
    .mov .r13 (.reg .rcx), .mov .r14 (.reg .rsi), .shift .shr .r14 3, .alu .add .r14 (imm 6),
-   .mov .rsi (.reg .rbp), .alu .add .rcx (imm csOff)] : List Instr)
+   .mov .rsi (.reg .r15), .alu .add .rcx (imm csOff)] : List Instr)
 
 /-- The arguments of `vg_cmac_aes_subkeys(schedule = rdi, rounds = rsi, subkeys = rdx, scratch = rcx)`,
 its scratch buffer at `x` (sign-extended) from the working space. -/
@@ -188,7 +188,7 @@ def initMid₁ : List Instr := initMid₁At (BitVec.ofNat 32 csOff)
 
 /-- The arguments of `vg_aes_expand_key_scratch` for `K2`. -/
 def initMid₂ : List Instr :=
-  [.mov .rdi (.reg .rbx), .alu .add .rdi (.reg .rbp), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r12),
+  [.mov .rdi (.reg .rbx), .alu .add .rdi (.reg .r15), .mov .rsi (.reg .r15), .mov .rdx (.reg .r12),
    .alu .add .rdx (imm 272), .mov .rcx (.reg .r13), .alu .add .rcx (imm csOff)]
 
 /-- The registers restored, with `r13` (restored last) the working space. -/
