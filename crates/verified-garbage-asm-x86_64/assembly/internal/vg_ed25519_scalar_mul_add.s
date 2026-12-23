@@ -176,14 +176,14 @@ vg_ed25519_scalar_mul_add:
 20:
 	sub rbx, 8
 	mov rax, QWORD PTR [rsi+rbx*1]
-	mov rbp, r10
-	shr rbp, 60
+	mov r15, r10
+	shr r15, 60
 	mov rcx, r11
 	add rcx, rcx
 	add rcx, rcx
 	add rcx, rcx
 	add rcx, rcx
-	or rbp, rcx
+	or r15, rcx
 	mov r12, r11
 	shr r12, 60
 	movabs rcx, 1152921504606846975
@@ -192,12 +192,12 @@ vg_ed25519_scalar_mul_add:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	mov rax, rbp
+	mov rax, r15
 	movabs rcx, 6346243789798364141
 	mul rcx
 	mov r13, rax
 	mov r14, rdx
-	mov rax, rbp
+	mov rax, r15
 	movabs rcx, 1503914060200516822
 	mul rcx
 	add r14, rax
@@ -217,12 +217,12 @@ vg_ed25519_scalar_mul_add:
 	sbb rcx, r14
 	mov edx, 0
 	sbb rdx, r15
-	movabs rbp, 1152921504606846976
-	sbb rbp, 0
+	movabs r13, 1152921504606846976
+	sbb r13, 0
 	add r8, rax
 	adc r9, rcx
 	adc r10, rdx
-	adc r11, rbp
+	adc r11, r13
 	mov r12, r8
 	mov r13, r9
 	mov r14, r10

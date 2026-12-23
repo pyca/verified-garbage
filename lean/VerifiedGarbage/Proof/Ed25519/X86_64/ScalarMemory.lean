@@ -78,11 +78,11 @@ theorem sixteen (x : BitVec 64) :
 
 theorem foldPrep_ok (s : State) :
     WP isa (.block foldPrep) s fun t =>
-      (t.gpr .rbp).toNat = (s.gpr .r10).toNat / 2 ^ 60 + 16 * ((s.gpr .r11).toNat % 2 ^ 60) ∧
+      (t.gpr .r15).toNat = (s.gpr .r10).toNat / 2 ^ 60 + 16 * ((s.gpr .r11).toNat % 2 ^ 60) ∧
       (t.gpr .r12).toNat = (s.gpr .r11).toNat / 2 ^ 60 ∧
       t.gpr .r8 = s.gpr .rax ∧ t.gpr .r9 = s.gpr .r8 ∧ t.gpr .r10 = s.gpr .r9 ∧
       (t.gpr .r11).toNat = (s.gpr .r10).toNat % 2 ^ 60 ∧
-      Keeps [.rbp, .rcx, .r8, .r9, .r10, .r11, .r12] s t := by
+      Keeps [.r15, .rcx, .r8, .r9, .r10, .r11, .r12] s t := by
   apply WP.of_runBlock
   simp only [foldPrep, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execShift,
     execAlu, RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags,
@@ -101,30 +101,30 @@ theorem foldPrep_ok (s : State) :
 theorem foldMul_ok (s : State) :
     WP isa (.block foldMul) s fun t =>
       (t.gpr .r13).toNat + 2 ^ 64 * (t.gpr .r14).toNat + 2 ^ 128 * (t.gpr .r15).toNat =
-        (s.gpr .rbp).toNat * cL ∧ Keeps [.rax, .rcx, .rdx, .r13, .r14, .r15] s t := by
+        (s.gpr .r15).toNat * cL ∧ Keeps [.rax, .rcx, .rdx, .r13, .r14, .r15] s t := by
   apply WP.of_runBlock
   simp only [foldMul, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execMul, execAlu,
     RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags,
     RegUpd.cf_setReg, ite_true, ite_false, reduceCtorEq, Option.map_some,
     Option.bind_some, Option.some.injEq, exists_eq_left', se0]
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · have m1 := mulx_arith (s.gpr .rbp) orderLo
-    have m2 := mulx_arith (s.gpr .rbp) orderHi
-    have hc : (s.gpr .rbp).toNat * cL =
-        (s.gpr .rbp).toNat * orderLo.toNat + 2 ^ 64 * ((s.gpr .rbp).toNat * orderHi.toNat) := by
+  · have m1 := mulx_arith (s.gpr .r15) orderLo
+    have m2 := mulx_arith (s.gpr .r15) orderHi
+    have hc : (s.gpr .r15).toNat * cL =
+        (s.gpr .r15).toNat * orderLo.toNat + 2 ^ 64 * ((s.gpr .r15).toNat * orderHi.toNat) := by
       rw [← c_limbs, Nat.mul_add, Nat.mul_left_comm]
-    have hb : (s.gpr .rbp).toNat * orderHi.toNat < 2 ^ 64 * 2 ^ 61 :=
-      Nat.mul_lt_mul'' (s.gpr .rbp).isLt (by decide : orderHi.toNat < 2 ^ 61)
-    have hz : (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderHi.toNat / 2 ^ 64)).toNat < 2 ^ 61 := by
+    have hb : (s.gpr .r15).toNat * orderHi.toNat < 2 ^ 64 * 2 ^ 61 :=
+      Nat.mul_lt_mul'' (s.gpr .r15).isLt (by decide : orderHi.toNat < 2 ^ 61)
+    have hz : (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderHi.toNat / 2 ^ 64)).toNat < 2 ^ 61 := by
       rw [BitVec.toNat_ofNat]; omega_arith
-    have ac := add_carry (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderLo.toNat / 2 ^ 64))
-      (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderHi.toNat))
-    have az := adc_carry (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderHi.toNat / 2 ^ 64)) 0
-      (decide (2 ^ 64 ≤ (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderLo.toNat / 2 ^ 64)).toNat +
-        (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderHi.toNat)).toNat))
+    have ac := add_carry (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderLo.toNat / 2 ^ 64))
+      (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderHi.toNat))
+    have az := adc_carry (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderHi.toNat / 2 ^ 64)) 0
+      (decide (2 ^ 64 ≤ (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderLo.toNat / 2 ^ 64)).toNat +
+        (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderHi.toNat)).toNat))
     rw [hc]
-    generalize (decide (2 ^ 64 ≤ (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderLo.toNat / 2 ^ 64)).toNat +
-        (BitVec.ofNat 64 ((s.gpr .rbp).toNat * orderHi.toNat)).toNat)) = cy at ac az ⊢
+    generalize (decide (2 ^ 64 ≤ (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderLo.toNat / 2 ^ 64)).toNat +
+        (BitVec.ofNat 64 ((s.gpr .r15).toNat * orderHi.toNat)).toNat)) = cy at ac az ⊢
     have hcy := Bool.toNat_le cy
     rw [show (0 : BitVec 64).toNat = 0 from rfl] at az
     rw [decide_eq_false (by omega_arith), Bool.toNat_false] at az
@@ -187,9 +187,9 @@ theorem eq_sub_of_chain {u T c : Nat} (hu : u < 2 ^ 256) (hT : T < L)
 theorem foldSub_ok (s : State)
     (ht : (s.gpr .r13).toNat + 2 ^ 64 * (s.gpr .r14).toNat + 2 ^ 128 * (s.gpr .r15).toNat < L) :
     WP isa (.block foldSub) s fun t =>
-      val4 (t.gpr .rax) (t.gpr .rcx) (t.gpr .rdx) (t.gpr .rbp) =
+      val4 (t.gpr .rax) (t.gpr .rcx) (t.gpr .rdx) (t.gpr .r13) =
         L - ((s.gpr .r13).toNat + 2 ^ 64 * (s.gpr .r14).toNat + 2 ^ 128 * (s.gpr .r15).toNat) ∧
-      Keeps [.rax, .rcx, .rdx, .rbp] s t := by
+      Keeps [.rax, .rcx, .rdx, .r13] s t := by
   apply WP.of_runBlock
   simp only [foldSub, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, execAlu,
     State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg,
@@ -217,9 +217,9 @@ theorem eq_of_chain {u x c : Nat} (hx : x < 2 ^ 256) (e : u + 2 ^ 256 * c = x) :
     omega_arith
 
 theorem foldAdd_ok (s : State)
-    (hs : scalarValue s + val4 (s.gpr .rax) (s.gpr .rcx) (s.gpr .rdx) (s.gpr .rbp) < 2 ^ 256) :
+    (hs : scalarValue s + val4 (s.gpr .rax) (s.gpr .rcx) (s.gpr .rdx) (s.gpr .r13) < 2 ^ 256) :
     WP isa (.block foldAdd) s fun t =>
-      scalarValue t = scalarValue s + val4 (s.gpr .rax) (s.gpr .rcx) (s.gpr .rdx) (s.gpr .rbp) ∧
+      scalarValue t = scalarValue s + val4 (s.gpr .rax) (s.gpr .rcx) (s.gpr .rdx) (s.gpr .r13) ∧
       Keeps [.r8, .r9, .r10, .r11] s t := by
   apply WP.of_runBlock
   simp only [foldAdd, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
@@ -228,7 +228,7 @@ theorem foldAdd_ok (s : State)
     exists_eq_left']
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · have e := chain_add (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .rax) (s.gpr .rcx)
-      (s.gpr .rdx) (s.gpr .rbp)
+      (s.gpr .rdx) (s.gpr .r13)
     simp only at e
     simp only [scalarValue, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
     exact eq_of_chain hs e
@@ -236,7 +236,7 @@ theorem foldAdd_ok (s : State)
     simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
 
 /-- The registers `wordFold` changes. -/
-def foldClob : List Reg := [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def foldClob : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 theorem wordFold_ok (s : State) (hr : scalarValue s < L) :
     WP isa (.block wordFold) s fun t => scalarValue t < 2 * L ∧
@@ -266,8 +266,8 @@ theorem wordFold_ok (s : State) (hr : scalarValue s < L) :
   have b12 : (b.gpr .r12).toNat ≤ 1 := by
     rw [kb.1 _ (by decide), a12]; omega_arith
   have b15 : (b.gpr .r15).toNat < 2 ^ 62 := by
-    have : (a.gpr .rbp).toNat * cL < 2 ^ 64 * cL :=
-      Nat.mul_lt_mul_of_pos_right (a.gpr .rbp).isLt (by decide)
+    have : (a.gpr .r15).toNat * cL < 2 ^ 64 * cL :=
+      Nat.mul_lt_mul_of_pos_right (a.gpr .r15).isLt (by decide)
     simp only [cL] at this bt; omega_arith
   rw [WP.block_append_iff]
   refine WP.mono (foldMask_ok b b12 b15) fun c ⟨c13, ct, kc⟩ => ?_
