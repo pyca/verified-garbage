@@ -738,7 +738,7 @@ theorem pa_add (s : State) (r : Reg) (a b : Nat) : pa s (r, a) + BitVec.ofNat 64
   VG.Proof.MlKem.X86_64.off_add _ _ _
 
 theorem sk_slice {p : Params} {D : Nat} {σ s : State} (h : St p D SL σ s) {o len : Nat} (hk : o + len ≤ p.skLen) :
-    bytesAt s.mem (pa s (.rbp, o)) len = ((skOf p σ).drop o).take len := by
+    bytesAt s.mem (pa s (.r13, o)) len = ((skOf p σ).drop o).take len := by
   rw [← h.sk, VG.Proof.MlKem.bytesAt_slice _ _ hk, pa_add, Nat.zero_add]
 
 /-- What decoding a polynomial of `len` bytes at `src` to slot `j` needs of the layout. -/
@@ -768,13 +768,13 @@ def tbChk (p : Params) (a b : Nat) (src : Ptr) (j : Nat) : Bool :=
 
 /-- What `decode` needs of the layout. -/
 def dChk (p : Params) : Bool :=
-  (List.range p.ℓ).all (fun r => tbChk p r 0 (.rbp, skS1 p r) (s1Base p + r) &&
+  (List.range p.ℓ).all (fun r => tbChk p r 0 (.r13, skS1 p r) (s1Base p + r) &&
       decide (skS1 p r + sLen p ≤ p.skLen)) &&
-    (List.range p.k).all (fun i => tbChk p p.ℓ i (.rbp, skS2 p i) (s2Base p + i) &&
+    (List.range p.k).all (fun i => tbChk p p.ℓ i (.r13, skS2 p i) (s2Base p + i) &&
       decide (skS2 p i + sLen p ≤ p.skLen)) &&
-    (List.range p.k).all (fun i => decChk p p.ℓ p.k i (.rbp, skT0 p i) 416 (t0Base p + i) &&
+    (List.range p.k).all (fun i => decChk p p.ℓ p.k i (.r13, skT0 p i) 416 (t0Base p + i) &&
       decide (skT0 p i + 416 ≤ p.skLen)) &&
-    shakeChk (sgB p) (sgW p) [((.rbp, 32), 32), ((.r13, 0), 32), ((.r12, 0), 64)] (sc oMS) 64 &&
+    shakeChk (sgB p) (sgW p) [((.r13, 32), 32), (sc oRND, 32), ((.r12, 0), 64)] (sc oMS) 64 &&
     idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] p.ℓ p.k p.k && inB (sgB p) (sc oMS) 64 &&
     decide (p.η = 2 ∨ p.η = 4) && decide (64 ≤ p.skLen)
 
@@ -787,10 +787,10 @@ structure IK (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop whe
   rpp : bytesAt s.mem (pa s (sc oMS)) 64 = rppOf p σ
 
 theorem dChk_spec {p : Params} (hc : dChk p = true) :
-    (∀ r < p.ℓ, tbChk p r 0 (.rbp, skS1 p r) (s1Base p + r) = true ∧ skS1 p r + sLen p ≤ p.skLen) ∧
-    (∀ i < p.k, tbChk p p.ℓ i (.rbp, skS2 p i) (s2Base p + i) = true ∧ skS2 p i + sLen p ≤ p.skLen) ∧
-    (∀ i < p.k, decChk p p.ℓ p.k i (.rbp, skT0 p i) 416 (t0Base p + i) = true ∧ skT0 p i + 416 ≤ p.skLen) ∧
-    shakeChk (sgB p) (sgW p) [((.rbp, 32), 32), ((.r13, 0), 32), ((.r12, 0), 64)] (sc oMS) 64 = true ∧
+    (∀ r < p.ℓ, tbChk p r 0 (.r13, skS1 p r) (s1Base p + r) = true ∧ skS1 p r + sLen p ≤ p.skLen) ∧
+    (∀ i < p.k, tbChk p p.ℓ i (.r13, skS2 p i) (s2Base p + i) = true ∧ skS2 p i + sLen p ≤ p.skLen) ∧
+    (∀ i < p.k, decChk p p.ℓ p.k i (.r13, skT0 p i) 416 (t0Base p + i) = true ∧ skT0 p i + 416 ≤ p.skLen) ∧
+    shakeChk (sgB p) (sgW p) [((.r13, 32), 32), (sc oRND, 32), ((.r12, 0), 64)] (sc oMS) 64 = true ∧
     idChk p [(sc 0, 200), (sc 200, 640), (sc oMS, 64)] p.ℓ p.k p.k = true ∧ inB (sgB p) (sc oMS) 64 = true ∧
     (p.η = 2 ∨ p.η = 4) ∧ 64 ≤ p.skLen := by
   simp only [dChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
@@ -850,8 +850,8 @@ end
 
 /-! ## The rows of a matrix key -/
 
-/-- The buffers read, with the whole matrix key at `rbp`. -/
-abbrev sgRP (p : Params) : List (Reg × Nat) := [(.rbp, matrixSecretKeyBytes p), (.r12, 64), (.r13, 32)]
+/-- The buffers read, with the whole matrix key at `r13`. -/
+abbrev sgRP (p : Params) : List (Reg × Nat) := [(.r13, matrixSecretKeyBytes p), (.r12, 64)]
 
 /-- What copying `t̂₀` from the key's rows needs of the layout. -/
 def pkChk (p : Params) : Bool :=
@@ -903,7 +903,7 @@ theorem copyPolys_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D S
   have L' : Lay D SL (sgRP p) (sgW p) s :=
     sgLayL hpre (Nat.le_of_eq hL.symm) hD ⟨hsz.2.1, hsz.1, hsz.2.2⟩ h.top h.lay.slots
   rw [hL] at d1 d2 k1 n1
-  have e2 : s.gpr .rbp = σ.gpr .rdi := h.top.regs (.rbp, .rdi) (by decide)
+  have e2 : s.gpr .r13 = σ.gpr .rdi := h.top.regs (.r13, .rdi) (by decide)
   refine WP.mono (copy_okB L' hcp) fun s' ⟨hP, hcs, hb⟩ => ⟨hP, hcs, fun j hj f hpoly => ?_⟩
   -- The polynomial in the key, unchanged since entry.
   have hle : matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + (i + j)) + 1024 ≤ matrixSecretKeyBytes p :=
@@ -1048,16 +1048,15 @@ theorem RR.lrel {I E : State → State → Prop} (hI : ∀ σ s, I σ s → St p
   obtain ⟨⟨σ₁, σ₂, _, _, hpub, i₁, i₂⟩, _⟩ := h
   have S₁ := hI _ _ i₁
   have S₂ := hI _ _ i₂
-  obtain ⟨h1, h2, h3, h4, h5, h6, _⟩ := hpub.1
+  obtain ⟨h1, h2, -, h4, h5, h6, _⟩ := hpub.1
   refine ⟨S₁.lay, S₂.lay, fun b hb => ?_, by rw [S₁.top.rsp, S₂.top.rsp, h6],
     fun n hn => by rw [S₁.syms, S₂.syms]; exact hpub.2 n hn⟩
   have r₁ := S₁.top.regs
   have r₂ := S₂.top.regs
   simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl | rfl
-  · rw [r₁ (.rbp, .rdi) (by decide), r₂ (.rbp, .rdi) (by decide), h1]
+  rcases hb with rfl | rfl | rfl | rfl
+  · rw [r₁ (.r13, .rdi) (by decide), r₂ (.r13, .rdi) (by decide), h1]
   · rw [r₁ (.r12, .rsi) (by decide), r₂ (.r12, .rsi) (by decide), h2]
-  · rw [r₁ (.r13, .rdx) (by decide), r₂ (.r13, .rdx) (by decide), h3]
   · rw [r₁ (.rbx, .r8) (by decide), r₂ (.rbx, .r8) (by decide), h5]
   · rw [r₁ (.r14, .rcx) (by decide), r₂ (.r14, .rcx) (by decide), h4]
 
@@ -1098,16 +1097,15 @@ variable {p : Params} {D : Nat} {SL : List String}
 
 theorem lrel_of {σ₁ σ₂ x y : State} (hpub : (signKS p D SL).pub σ₁ σ₂) (S₁ : St p D SL σ₁ x) (S₂ : St p D SL σ₂ y) :
     LRel D SL (sgR p) (sgW p) x y := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, _⟩ := hpub.1
+  obtain ⟨h1, h2, -, h4, h5, h6, _⟩ := hpub.1
   refine ⟨S₁.lay, S₂.lay, fun b hb => ?_, by rw [S₁.top.rsp, S₂.top.rsp, h6],
     fun n hn => by rw [S₁.syms, S₂.syms]; exact hpub.2 n hn⟩
   have r₁ := S₁.top.regs
   have r₂ := S₂.top.regs
   simp only [sgR, sgW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl | rfl
-  · rw [r₁ (.rbp, .rdi) (by decide), r₂ (.rbp, .rdi) (by decide), h1]
+  rcases hb with rfl | rfl | rfl | rfl
+  · rw [r₁ (.r13, .rdi) (by decide), r₂ (.r13, .rdi) (by decide), h1]
   · rw [r₁ (.r12, .rsi) (by decide), r₂ (.r12, .rsi) (by decide), h2]
-  · rw [r₁ (.r13, .rdx) (by decide), r₂ (.r13, .rdx) (by decide), h3]
   · rw [r₁ (.rbx, .r8) (by decide), r₂ (.rbx, .r8) (by decide), h5]
   · rw [r₁ (.r14, .rcx) (by decide), r₂ (.r14, .rcx) (by decide), h4]
 
@@ -1251,7 +1249,7 @@ theorem t0s_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : dC
       obtain ⟨-, -, -, h0, hn, hd, hs, hsr⟩ := copyChk_spec (hcp i hi').1
       exact liftR (fun σ s hpre h => WP.mono (copyT0_ok hpre h.2 hP.hD' hk hi' h.1) fun _ h' => ⟨h', h.2⟩)
         (RelCT.mono (copy_tr h0 hn hd hs hsr (P := fun x y => LRel D SL (sgR p) (sgW p) x y) fun x y h =>
-            ⟨h.regs (.rbx, scrLen p) (by simp [sgR, sgW]), h.regs (.rbp, p.skLen) (by simp [sgR, sgW])⟩)
+            ⟨h.regs (.rbx, scrLen p) (by simp [sgR, sgW]), h.regs (.r13, p.skLen) (by simp [sgR, sgW])⟩)
           (fun x y h => h.lrel fun _ _ h => h.1.im.st) fun _ _ _ => trivial)
     · have hb' : x.zf.map (!·) = some true := hb
       rw [z₁] at hb'

@@ -1021,32 +1021,77 @@ theorem entry_bytes {σ s : State} {r : Reg} {len : Nat} {R : Region} (hf : Fram
   rw [pa, hb, VG.Proof.MlKem.X86_64.add_ofNat_zero]
   exact VG.Proof.MlKem.bytesAt_frame hf (fun R' hR => by rw [List.mem_singleton] at hR; subst hR; exact hd) hl
 
+theorem entry_slots {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (ht : Top σ s)
+    (hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem) (hsy : s.syms = σ.syms) :
+    ∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i]) := by
+  have hwr := hpre.1.2.1
+  intro i hi
+  have hl := hpre.2.2.2.1 i hi
+  simp only [State.load64, ht.rsp, ht.rd, ht.wr, hsy] at hl ⊢
+  split at hl
+  · rename_i hin
+    simp only [hin, ↓reduceIte]
+    rw [hf.readW (r := ⟨σ.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i), 8⟩) (Region.contains_self _ _) (fun r hr => ?_)
+      (by decide)]
+    · exact hl
+    rw [List.mem_singleton] at hr; subst hr
+    exact (hpre.2.1 _ (by rw [hwr]; simp)).sub_left (slot_sub hi)
+  · cases hl
+
+/-- What copying `rnd` to `RND` needs of the layout. -/
+def rcChk (p : Params) : Bool :=
+  topChk (sgB p) [(sc oRND, 32)] && inB (sgW p) (sc oRND) 32 && decide (oRND + 32 ≤ scrLen p)
+
+theorem rcChk_ok {p : Params} (h : Ok3 p) : rcChk p = true := by
+  rcases h with rfl | rfl | rfl <;> decide +kernel
+
+/-- `rnd` to `RND`, right after the prologue. -/
+theorem rndCopy_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
+    (hpre : (signKS p D SL).pre σ) (ht : Top σ s) (hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem)
+    (hdx : s.gpr .rdx = σ.gpr .rdx) (hsy : s.syms = σ.syms) :
+    WP isa rndCopy s fun s' => Top σ s' ∧ Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s'.mem ∧
+      s'.syms = σ.syms ∧ bytesAt s'.mem (pa s' (sc oRND)) 32 = rndOf σ ∧ s'.gpr .r15 = s.gpr .r15 := by
+  have hc := fChk_ok h3
+  simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  have hsz := hc.2
+  have hr := rcChk_ok h3
+  simp only [rcChk, Bool.and_eq_true, decide_eq_true_eq] at hr
+  obtain ⟨⟨tc, w⟩, hl⟩ := hr
+  have hpre' := hpre
+  obtain ⟨hrd, hwr, -, -, -, -, -, d6, -, -, -, -, -, -, -, -, -, -, -, -, -, n3, -, n5, -, -⟩ := hpre'.1
+  have L := sgLay hpre hP.hD' hsz ht (entry_slots hpre ht hf hsy)
+  have e1 : s.gpr .rbx = σ.gpr .r8 := ht.regs (.rbx, .r8) (by decide)
+  have esrc : pa s (.rdx, 0) = σ.gpr .rdx := by rw [pa, hdx, VG.Proof.MlKem.X86_64.add_ofNat_zero]
+  have hsub : Region.Sub ⟨pa s (sc oRND), 32⟩ ⟨σ.gpr .r8, scrLen p⟩ := by
+    rw [show pa s (sc oRND) = σ.gpr .r8 + BitVec.ofNat 64 oRND by rw [pa, e1]]
+    exact sub_offset' hl (by omega_using [hsz])
+  have iR : InRegions (s.rd ++ s.wr) (pa s (.rdx, 0)) 32 :=
+    ⟨⟨σ.gpr .rdx, 32⟩, by rw [ht.rd, hrd]; simp, by rw [esrc]; exact Region.contains_self _ _⟩
+  have dj : Region.Disjoint ⟨pa s (.rdx, 0), 32⟩ ⟨pa s (sc oRND), 32⟩ := by
+    rw [esrc]; exact d6.sub_right hsub
+  refine WP.mono_syms (copy_ok (sc oRND) (.rdx, 0) 32 ⟨by decide, by decide⟩ (by decide) (by decide) (by decide)
+    (by decide) s iR (L.iW w) dj) fun s' ⟨hb, hf', k⟩ hy => ?_
+  obtain ⟨hP', hcs⟩ := postB_of_keep (D := D) k (by decide) hf' hy (L.cW w)
+  replace hP' : PPostB D s s' [(sc oRND, 32)] := hP'
+  refine ⟨ht.step L hP' tc, hf.trans (Frame.sub hf' fun r hr => ?_), hy.trans hsy, ?_, hcs _ (by decide)⟩
+  · rw [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, hsub⟩
+  · rw [hP'.pa (show Reg.rbx ∈ bases by decide), hb]
+    exact entry_bytes hf d6 (by omega_using []) hdx
+
 theorem entry_st {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : Ok3 p) {σ s : State}
     (hpre : (signKS p D SL).pre σ) (ht : Top σ s) (hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem)
-    (hsy : s.syms = σ.syms) : St p D SL σ s := by
+    (hsy : s.syms = σ.syms) (hrnd : bytesAt s.mem (pa s (sc oRND)) 32 = rndOf σ) : St p D SL σ s := by
   have hc := fChk_ok h3
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   have hsz := hc.2
   have hpre' := hpre
   obtain ⟨_, hwr, d1, d2, d3, d4, d5, d6, d7, _, _, _, _, _, _, _, _, _, _, n1, n2, n3, n4, n5, _⟩ := hpre'.1
   have hsk := skLen_le_skL p σ
-  have hsl : ∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i]) := by
-    intro i hi
-    have hl := hpre.2.2.2.1 i hi
-    simp only [State.load64, ht.rsp, ht.rd, ht.wr, hsy] at hl ⊢
-    split at hl
-    · rename_i hin
-      simp only [hin, ↓reduceIte]
-      rw [hf.readW (r := ⟨σ.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i), 8⟩) (Region.contains_self _ _) (fun r hr => ?_)
-        (by decide)]
-      · exact hl
-      rw [List.mem_singleton] at hr; subst hr
-      exact (hpre.2.1 _ (by rw [hwr]; simp)).sub_left (slot_sub hi)
-    · cases hl
-  exact ⟨ht, sgLay hpre hP.hD' hsz ht hsl,
-    entry_bytes hf (d2.sub_left (Region.sub_prefix hsk)) (by omega_using [hsz]) (ht.regs (.rbp, .rdi) (by decide)),
+  exact ⟨ht, sgLay hpre hP.hD' hsz ht (entry_slots hpre ht hf hsy),
+    entry_bytes hf (d2.sub_left (Region.sub_prefix hsk)) (by omega_using [hsz]) (ht.regs (.r13, .rdi) (by decide)),
     entry_bytes hf d4 (by omega_using []) (ht.regs (.r12, .rsi) (by decide)),
-    entry_bytes hf d6 (by omega_using []) (ht.regs (.r13, .rdx) (by decide)),
+    hrnd,
     Frame.sub hf fun r hr => by
       rw [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_append_left _ (by rw [hwr]; simp), fun _ h => h⟩, hsy⟩
@@ -1064,9 +1109,10 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
   have main : WP isa (Impl.MlDsa.X86_64.Sign.sign P p) σ fun s₅ => gprPreserved σ s₅ ∧
       ∃ s₄, FS p D SL σ s₄ ∧ (s₅.gpr .rax).setWidth 32 = (s₄.gpr .r15).setWidth 32 ∧ s₅.mem = s₄.mem := by
     unfold Impl.MlDsa.X86_64.Sign.sign
-    refine WP.seq (WP.mono_syms (pro_ok hpre hsz.1) fun s₁ ⟨h₁, _, hf₁, h15⟩ hy₁ => ?_)
-    have S1 := entry_st hP h3 hpre h₁ hf₁ hy₁
-    refine WP.seq (WP.mono (matrix_ok hP ha (mxChk_ok h3) (pkChk_ok h3) hpre S1 h15) fun s₂ h₂ => ?_)
+    refine WP.seq (WP.mono_syms (pro_ok hpre hsz.1) fun s₁ ⟨h₁, _, hf₁, h15, hdx⟩ hy₁ => ?_)
+    refine WP.seq (WP.mono (rndCopy_ok hP h3 hpre h₁ hf₁ hdx hy₁) fun s₁' ⟨h₁', hf₁', hy₁', hr₁, e15⟩ => ?_)
+    have S1 := entry_st hP h3 hpre h₁' hf₁' hy₁' hr₁
+    refine WP.seq (WP.mono (matrix_ok hP ha (mxChk_ok h3) (pkChk_ok h3) hpre S1 (e15.trans h15)) fun s₂ h₂ => ?_)
     refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D SL σ) from ?_) fun s₄ h₄ => ?_)
     · unfold ifOk
       refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_

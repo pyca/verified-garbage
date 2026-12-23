@@ -76,17 +76,17 @@ def Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 structure St (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop where
   top : Top σ s
   lay : Lay D SL (sgR p) (sgW p) s
-  sk : bytesAt s.mem (pa s (.rbp, 0)) p.skLen = skOf p σ
+  sk : bytesAt s.mem (pa s (.r13, 0)) p.skLen = skOf p σ
   mu : bytesAt s.mem (pa s (.r12, 0)) 64 = muOf σ
-  rnd : bytesAt s.mem (pa s (.r13, 0)) 32 = rndOf σ
+  rnd : bytesAt s.mem (pa s (sc oRND)) 32 = rndOf σ
   /-- Memory changed only where the function may write: its writable buffers and its stack. -/
   fr : Frame (σ.wr ++ [below (σ.gpr .rsp) D]) σ.mem s.mem
   syms : s.syms = σ.syms
 
 /-- A piece that writes `ws` keeps `St`. -/
 def stChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  topChk (sgB p) ws && keepB (sgB p) ws (.rbp, 0) p.skLen && keepB (sgB p) ws (.r12, 0) 64 &&
-    keepB (sgB p) ws (.r13, 0) 32 && ws.all (fun w => inB (sgW p) w.1 w.2)
+  topChk (sgB p) ws && keepB (sgB p) ws (.r13, 0) p.skLen && keepB (sgB p) ws (.r12, 0) 64 &&
+    keepB (sgB p) ws (sc oRND) 32 && ws.all (fun w => inB (sgW p) w.1 w.2)
 
 theorem sub_of_contains {r : Region} {a : Addr} {n : Nat} (h : r.Contains a n) (hn : n < 2 ^ 64) :
     Region.Sub ⟨a, n⟩ r := fun x hx => by

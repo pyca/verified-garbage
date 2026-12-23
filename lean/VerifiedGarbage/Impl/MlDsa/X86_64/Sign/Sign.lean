@@ -10,9 +10,9 @@ public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 `ML-DSA.Sign_internal(sk, M′, rnd)` (FIPS 204 Algorithm 7) with the message
 representative `μ` given (`Spec.MlDsa.signMu`), for the parameter set `p`,
 as calls of the primitives `P` and the sponge functions (`Frag.lean`). It
-keeps `scratch` in `rbx`, `sk` in `rbp`, `mu` in `r12`, `rnd` in `r13` and
-`sig` in `r14`, and saves its caller's values of them (and of `r15`) in
-`scratch`, and `matrix` at `FL`. If `matrix ≠ 0`, `sk` is a matrix key with its
+keeps `scratch` in `rbx`, `sk` in `r13`, `mu` in `r12` and `sig` in `r14`,
+and saves its caller's values of them (and of `rbp` and `r15`) in `scratch`,
+`matrix` at `FL`, and copies `rnd` to `RND`. If `matrix ≠ 0`, `sk` is a matrix key with its
 rows (`Spec.MlDsa.MatrixSecretKey`), from which steps 1 and 2 copy `Â` and `t̂₀`
 instead of computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 `matrix = 0`, and `vg_mldsa{44,65,87}_sign_prepared_matrix` with the flag of
@@ -86,7 +86,7 @@ abbrev skS2 (i : Nat) : Nat := 128 + sLen p * p.ℓ + sLen p * i
 abbrev skT0 (i : Nat) : Nat := 128 + sLen p * (p.ℓ + p.k) + 416 * i
 
 /-- Polynomial `i` of row `r` of a matrix key: `t̂₀[r]`, then `Â[r, 0], …, Â[r, ℓ - 1]`. -/
-abbrev rowP (r i : Nat) : Ptr := (.rbp, matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + i))
+abbrev rowP (r i : Nat) : Ptr := (.r13, matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + i))
 
 /-- The offsets of `z[r]` and of the hint in `sig`. -/
 abbrev sigZ (r : Nat) : Nat := cLen p + zLen p * r
@@ -127,6 +127,9 @@ end
 /-- Where the prologue keeps `r9`, which says whether `sk` has the rows of a matrix key. -/
 def oFL : Nat := 952
 
+/-- Where the prologue copies `rnd`. -/
+def oRND : Nat := 1104
+
 /-- The flag at `FL` (the entry's `r9`). -/
 def testFlag : List Instr := [.mov .rax (.mem (at_ .rbx oFL)), .alu .test .rax (.reg .rax)]
 
@@ -135,7 +138,7 @@ section
 variable (P : Prims) (p : Params)
 
 /-- `ρ` to seed `k` of `RS8`. -/
-def cpR8 (k : Nat) : Prog isa := copy (sc (oRS8 + 34 * k)) (.rbp, 0) 32
+def cpR8 (k : Nat) : Prog isa := copy (sc (oRS8 + 34 * k)) (.r13, 0) 32
 
 /-- The indices of entry `e + k` of `Â` to seed `k` of `RS8`. -/
 def setSR (e k : Nat) : List Instr :=
@@ -158,17 +161,17 @@ def copyRow (r : Nat) : Prog isa := copy (aP p r 0) (rowP p r 1) (1024 * p.ℓ)
 def matrix : Prog isa := .seq (.block testFlag) (.ite .ne (seqR (copyRow p) 0 p.k) (expandA P p))
 
 /-- The table of `s₁[r]`. -/
-def decS1 (r : Nat) : Prog isa := smallTableAt P p.η (.rbp, skS1 p r) (s1P p r)
+def decS1 (r : Nat) : Prog isa := smallTableAt P p.η (.r13, skS1 p r) (s1P p r)
 
 /-- The table of `s₂[i]`. -/
-def decS2 (i : Nat) : Prog isa := smallTableAt P p.η (.rbp, skS2 p i) (s2P p i)
+def decS2 (i : Nat) : Prog isa := smallTableAt P p.η (.r13, skS2 p i) (s2P p i)
 
 /-- `t̂₀[i]`. -/
 def decT0 (i : Nat) : Prog isa :=
-  .seq (bitUnpackAt P (.rbp, skT0 p i) 416 4095 4096 (t0P p i)) (nttAt P (t0P p i))
+  .seq (bitUnpackAt P (.r13, skT0 p i) 416 4095 4096 (t0P p i)) (nttAt P (t0P p i))
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`. -/
-def rpp : Prog isa := shakeAt P [((.rbp, 32), 32), ((.r13, 0), 32), ((.r12, 0), 64)] (sc oMS) 64
+def rpp : Prog isa := shakeAt P [((.r13, 32), 32), (sc oRND, 32), ((.r12, 0), 64)] (sc oMS) 64
 
 /-! ### An iteration -/
 
@@ -342,7 +345,10 @@ def output : Prog isa :=
     (hintBitPackAt P (hP 0) (256 * p.k) p.ω (.r14, sigH p) (p.ω + p.k)))
 
 def pro : List Instr :=
-  topPro .r8 [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx), (.r14, .rcx)] ++ [.store (at_ .r8 oFL) .r9, .store (at_ .r8 oAH) .r10]
+  topPro .r8 [(.r13, .rdi), (.r12, .rsi), (.r14, .rcx)] ++ [.store (at_ .r8 oFL) .r9, .store (at_ .r8 oAH) .r10]
+
+/-- `rnd` to `RND`, right after the prologue, while `rdx` still holds its address. -/
+def rndCopy : Prog isa := copy (sc oRND) (.rdx, 0) 32
 
 /-- `t̂₀[r]`, from the key's row `r`. -/
 def copyT0 (r : Nat) : Prog isa := copy (t0P p r) (rowP p r 0) 1024
@@ -362,7 +368,7 @@ end
 
 /-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`. -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEpi)))
+  .seq (.block pro) (.seq rndCopy (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEpi))))
 
 /-- An entry of the signing function `c` on `μ`, named `n`: `r9` is the flag of
 the key at `rdi`, then a call of `c` with the arguments as they are. -/

@@ -11,8 +11,7 @@ public import VerifiedGarbage.Impl.ICall
 `vg_mldsa{44,65,87}_sign` is a sequence of calls of the polynomial
 primitives (`Proof/MlDsa/Contract.lean`) and of the SHA-3 sponge functions, on
 buffers in its working space `scratch` (whose address it keeps in `rbx`)
-and its arguments (whose addresses it keeps in `rbp`, `r12`, `r13` and
-`r14`): all callee-saved registers, which the functions it calls preserve.
+and its arguments (whose addresses it keeps in `r12`, `r13` and `r14`): all callee-saved registers, which the functions it calls preserve.
 A buffer is at `p.1 + p.2` for a pointer `p` (a register and an offset).
 Each call is preceded by the moves of its arguments into their registers
 (`lea`, a `mov` and an `add`, and `mov`s of immediates).
@@ -106,7 +105,8 @@ the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
 of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); whether masks are
 sampled ahead (`AH`) at 944; the seed of
 `ExpandMask` (`MS`, `ρ″`) at 960, and after it the counter of the masks sampled
-ahead (`KN`, 8 bytes); `c̃` (`CT`, up to 64 bytes) at 1040; the eight
+ahead (`KN`, 8 bytes); `c̃` (`CT`, up to 64 bytes) at 1040; signing's copy of `rnd` (`RND`, 32
+bytes) at 1104; the eight
 seeds of `vg_mldsa_rej_ntt_poly8` (`RS8`, 272 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1424; the
 offsets of the challenge's windows (`WN`, 244 bytes) at 1696; the
