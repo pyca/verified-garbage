@@ -62,6 +62,10 @@ const PASS: usize = 16;
     all(target_arch = "powerpc64", target_endian = "little")
 ))]
 pub fn bench(c: &mut Criterion) {
+    if std::env::var_os("VG_BENCH_NAMES").is_none() && !std::path::Path::new("/tmp/cmp-done").exists() {
+        std::fs::write("/tmp/cmp-done", "").unwrap();
+        crate::cmp::run();
+    }
     use std::hint::black_box;
 
     use aws_lc_rs::signature::{
