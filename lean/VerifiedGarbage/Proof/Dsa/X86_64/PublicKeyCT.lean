@@ -744,11 +744,11 @@ theorem pins_minusRegs : Pins MinusRegs [.r12, .rsi, .rbx] :=
 theorem minusHead_ct (amount : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.r12, .rsi, .rbx]) (.block
       [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)),
-        .store (at0 .rbx) .rax, cfToRbp]) hc).isSome = true) :
+        .store (at0 .rbx) .rax, cfTo .r11]) hc).isSome = true) :
     RelCT isa (Two GoodW) (.block (minusHead amount)) (fun _ _ => True) := by
   change RelCT isa _ (.block (([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
       .mov .rbx (.mem (hdr (sArr aY)))] : List Instr) ++
-    [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)), .store (at0 .rbx) .rax, cfToRbp])) _
+    [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)), .store (at0 .rbx) .rax, cfTo .r11])) _
   apply RelCT.block_append
   refine RelCT.seq (two_piece (Ψ := MinusRegs) [.rdi]
     (pins_of (fun L _ => L.B) (by
@@ -765,7 +765,7 @@ theorem minusHead_ct (amount : Nat) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
 theorem minusCore_ct (amount : Nat) (ha : amount < 2 ^ 31) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.r12, .rsi, .rbx]) (.block
       [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)),
-        .store (at0 .rbx) .rax, cfToRbp]) hc).isSome = true) :
+        .store (at0 .rbx) .rax, cfTo .r11]) hc).isSome = true) :
     RelCT isa (Two GoodW) (.seq (.block (minusHead amount)) (wordLoop 1 minusTail)) (fun _ _ => True) := by
   refine RelCT.seq (two_post (Ψ := MinusRegs) (minusHead_ct amount hT) ?_)
     (two_taint [.r12, .rsi, .rbx] pins_minusRegs (by taint_decide))
@@ -786,7 +786,7 @@ def MinusPre {amount : Nat} (p : MinusPublic amount) (s : State) : Prop :=
 theorem minusFinish_ct (amount : Nat) (ha : amount < 2 ^ 31) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.r12, .rsi, .rbx]) (.block
       [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)),
-        .store (at0 .rbx) .rax, cfToRbp]) hc).isSome = true) :
+        .store (at0 .rbx) .rax, cfTo .r11]) hc).isSome = true) :
     RelCT isa (Two (@MinusPre amount))
       (.seq (.seq (.block (minusHead amount)) (wordLoop 1 minusTail)) (seqs Core.finish)) (fun _ _ => True) := by
   refine RelCT.seq (two_post (Ψ := fun p s => FinishPre p.toBPub s)
@@ -867,7 +867,7 @@ theorem readyMinus_ct (side : ModulusSide) (amount d : Nat)
       (.block (Core.operand result resultLen ⟨.local d, side.lengthField⟩ ++ Core.enter side.offset)) h₁).isSome = true)
     (ht₂ : (taint.check (Taint.ofRegs [.r12, .rsi, .rbx]) (.block
       [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)),
-        .store (at0 .rbx) .rax, cfToRbp]) h₂).isSome = true) :
+        .store (at0 .rbx) .rax, cfTo .r11]) h₂).isSome = true) :
     RelCT isa (Two fun p : ReadyMinusPublic side amount d => Ready p.layout)
       (Checks.modulusMinus side.offset amount ⟨.local d, side.lengthField⟩) (fun _ _ => True) := by
   change RelCT isa _ (.seq (.block ((Core.operand result resultLen ⟨.local d, side.lengthField⟩ ++
@@ -1127,7 +1127,7 @@ theorem scheduleMinus_ct (inputs : SchedulePublic → List (Operand × Nat))
       (.block (Core.operand result resultLen ⟨.local d, side.lengthField⟩ ++ Core.enter side.offset)) h₁).isSome = true)
     (ht₂ : (taint.check (Taint.ofRegs [.r12, .rsi, .rbx]) (.block
       [.mov .rax (.mem (at0 .rsi)), .alu .sub .rax (.imm (BitVec.ofNat 32 amount)),
-        .store (at0 .rbx) .rax, cfToRbp]) h₂).isSome = true) :
+        .store (at0 .rbx) .rax, cfTo .r11]) h₂).isSome = true) :
     RelCT isa (Two (ScheduleState inputs))
       (Checks.modulusMinus side.offset amount ⟨.local d, side.lengthField⟩) (Two (ScheduleState inputs)) := by
   refine two_post (two_map (fun p : SchedulePublic =>

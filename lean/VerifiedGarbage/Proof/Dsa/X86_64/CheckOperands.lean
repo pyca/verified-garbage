@@ -237,28 +237,28 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 abbrev minusHead (amount : Nat) : List Instr :=
   [.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
     .mov .rbx (.mem (hdr (sArr aY))), .mov .rax (.mem (at0 .rsi)),
-    .alu .sub .rax (.imm (BitVec.ofNat 32 amount)), .store (at0 .rbx) .rax, cfToRbp]
+    .alu .sub .rax (.imm (BitVec.ofNat 32 amount)), .store (at0 .rbx) .rax, cfTo .r11]
 
 theorem minusHead_ok {s : State} {B : Addr} {Z w amount : Nat} {minv : BitVec 64}
     (hg : Good s B Z w minv) (hZ : slot w 8 ≤ Z) (ha : amount < 2 ^ 31) :
     WP isa (.block (minusHead amount)) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w aN) ∧
       t.gpr .rbx = off B (slot w aY) ∧ Outside B (slot w aY) 8 s.mem t.mem ∧
-      (∃ c : Bool, t.gpr .rbp = mask c ∧
+      (∃ c : Bool, t.gpr .r11 = mask c ∧
         wv t.mem B (slot w aY) 1 + amount = wv s.mem B (slot w aN) 1 + 2 ^ 64 * c.toNat) ∧
-      Keep [.r12, .rsi, .rbx, .rax, .rbp] s t := by
+      Keep [.r12, .rsi, .rbx, .rax, .r11] s t := by
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (Nat.le_trans (hdr_lt_slot w 8 hi) hZ)
   have hn := Nat.le_trans (slot_le (w := w) (show aN < 8 by decide)) hZ
   have hy := Nat.le_trans (slot_le (w := w) (show aY < 8 by decide)) hZ
   have hbound := hg.scr.nowrap
-  refine WP.mono (WP.keep [.r12, .rsi, .rbx, .rax, .rbp] (Q := fun t =>
+  refine WP.mono (WP.keep [.r12, .rsi, .rbx, .rax, .r11] (Q := fun t =>
     t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w aN) ∧
-    t.gpr .rbx = off B (slot w aY) ∧ ∃ c : Bool, t.gpr .rbp = mask c ∧
+    t.gpr .rbx = off B (slot w aY) ∧ ∃ c : Bool, t.gpr .r11 = mask c ∧
     ∃ r : BitVec 64, t.mem = s.mem.writeW (off B (slot w aY)) r ∧
       r.toNat + amount = (word s.mem B (slot w aN)).toNat + 2 ^ 64 * c.toNat) ?_ rfl)
     fun t ⟨⟨ht12, htsi, htbx, c, htc, r, htm, hval⟩, hk⟩ => ?_
-  · unfold minusHead cfToRbp
+  · unfold minusHead cfTo
     xrun [State.ea, hdr, at0, hg.rdi, hdrOff, hl sW (by decide), hl (sArr aN) (by decide),
       hl (sArr aY) (by decide), hg.hdr.hw, hg.hdr.harr aN (by decide), hg.hdr.harr aY (by decide),
       hg.scr.ld (show slot w aN + 8 ≤ Z by omega_using [hn]), hg.scr.st (show slot w aY + 8 ≤ Z by omega_using [hy]),
@@ -295,10 +295,10 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 /-- After `j` words of `modulusMinus`'s loop: `Y_j + amount = N_j + 2^(64 j) c`. -/
 structure MinusInv (s₀ : State) (B : Addr) (Z eN eY amount : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r11, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B eY (8 * j) s₀.mem t.mem
-  val : ∃ c : Bool, t.gpr .rbp = mask c ∧
+  val : ∃ c : Bool, t.gpr .r11 = mask c ∧
     wv t.mem B eY j + amount = wv s₀.mem B eN j + 2 ^ (64 * j) * c.toNat
 
 theorem minusStep_ok {s₀ : State} {B : Addr} {Z w eN eY amount : Nat}
@@ -306,8 +306,8 @@ theorem minusStep_ok {s₀ : State} {B : Addr} {Z w eN eY amount : Nat}
     (hw : w < 2 ^ 32) (hY : eY + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z)
     (hsep : eY + 8 * w ≤ eN ∨ eN + 8 * w ≤ eY) {j : Nat} (hj : j < w) {t : State}
     (hI : MinusInv s₀ B Z eN eY amount j t) :
-    WP isa (.block (([cfFromRbp, .mov .rax (.mem (ix .rsi .r14)), .alu .sbb .rax (.imm 0),
-        .store (ix .rbx .r14) .rax, cfToRbp] : List Instr) ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
+    WP isa (.block (([cfFrom .r11, .mov .rax (.mem (ix .rsi .r14)), .alu .sbb .rax (.imm 0),
+        .store (ix .rbx .r14) .rax, cfTo .r11] : List Instr) ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
       fun t' => t'.zf = some (decide (j + 1 = w)) ∧ MinusInv s₀ B Z eN eY amount (j + 1) t' := by
   have hn := hI.scr.nowrap
   have tbx : t.gpr .rbx = off B eY := (hI.keep.gpr (by decide)).trans hbx
@@ -315,11 +315,11 @@ theorem minusStep_ok {s₀ : State} {B : Addr} {Z w eN eY amount : Nat}
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   obtain ⟨c, hbp, hval⟩ := hI.val
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ =>
-      ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eY + 8 * j)) r ∧
+  refine WP.mono (WP.keep [.rax, .r11] (Q := fun t₁ =>
+      ∃ c' : Bool, t₁.gpr .r11 = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eY + 8 * j)) r ∧
         r.toNat + c.toNat = (word t.mem B (eN + 8 * j)).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t₁ ⟨⟨c', h₁, r, hm, hr⟩, k₁⟩ => ?_
-  · unfold cfFromRbp cfToRbp
+  · unfold cfFrom cfTo
     xrun [State.ea, ix, addr0 tbx hI.r14, addr0 tsi hI.r14, hbp, cf_mask, sx0,
       hI.scr.ld (show eN + 8 * j + 8 ≤ Z by omega_arith), hI.scr.st (show eY + 8 * j + 8 ≤ Z by omega_arith)]
     refine ⟨_, rfl, _, rfl, ?_⟩
@@ -359,8 +359,8 @@ namespace VG.Proof.Dsa.X86_64
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 
-abbrev minusTail : List Instr := [cfFromRbp, .mov .rax (.mem (ix .rsi .r14)), .alu .sbb .rax (.imm 0),
-  .store (ix .rbx .r14) .rax, cfToRbp]
+abbrev minusTail : List Instr := [cfFrom .r11, .mov .rax (.mem (ix .rsi .r14)), .alu .sbb .rax (.imm 0),
+  .store (ix .rbx .r14) .rax, cfTo .r11]
 
 /-- Copy the modulus minus a small constant into the ordinary result array.
 The input modulus is preserved, including its leading-zero padding. -/

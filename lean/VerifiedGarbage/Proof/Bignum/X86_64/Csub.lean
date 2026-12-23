@@ -123,65 +123,6 @@ theorem subMod_ok {s : State} {B : Addr} {Z w eA eN eT : Nat} (hs : Scr s B Z)
   · rw [hm', ← hm₁]; exact hI.out
 
 
-/-! ## The same with the carry in `rbp`
-
-For the callers whose code still keeps the borrow in `rbp` (RSA key
-generation's word loops), until they move to another register. -/
-
-
-/-- After `j` words of `subMod`'s loop from `s₀`: `D_j + m_j = T_j + 2^(64 j) c`
-for the low `j` words `D_j` of the difference, `m_j` of `m`, `T_j` of `T`,
-and the borrow `c` (as `mask c` in `rbp`). -/
-structure SubInvBp (s₀ : State) (B : Addr) (Z eA eN eT : Nat) (j : Nat) (t : State) : Prop where
-  scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
-  r14 : t.gpr .r14 = BitVec.ofNat 64 j
-  out : Outside B eT (8 * j) s₀.mem t.mem
-  val : ∃ c : Bool, t.gpr .rbp = mask c ∧
-    wv t.mem B eT j + wv s₀.mem B eN j = wv s₀.mem B eA j + 2 ^ (64 * j) * c.toNat
-
-theorem subStepBp_ok {s₀ : State} {B : Addr} {Z w eA eN eT : Nat}
-    (h8 : s₀.gpr .r8 = off B eA) (h10 : s₀.gpr .r10 = off B eN) (hsi : s₀.gpr .rsi = off B eT)
-    (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w) (hw : w < 2 ^ 32) (hA : eA + 8 * w ≤ Z)
-    (hN : eN + 8 * w ≤ Z) (hT : eT + 8 * w ≤ Z)
-    (sA : eT + 8 * w ≤ eA ∨ eA + 8 * w ≤ eT) (sN : eT + 8 * w ≤ eN ∨ eN + 8 * w ≤ eT)
-    {j : Nat} (hj : j < w) {t : State} (hI : SubInvBp s₀ B Z eA eN eT j t) :
-    WP isa (.block ([cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-        .store (ix .rsi .r14) .rax, cfToRbp] ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
-      fun t' => t'.zf = some (decide (j + 1 = w)) ∧ SubInvBp s₀ B Z eA eN eT (j + 1) t' := by
-  have hn := hI.scr.nowrap
-  have t8 : t.gpr .r8 = off B eA := (hI.keep.gpr (by decide)).trans h8
-  have t10 : t.gpr .r10 = off B eN := (hI.keep.gpr (by decide)).trans h10
-  have tsi : t.gpr .rsi = off B eT := (hI.keep.gpr (by decide)).trans hsi
-  have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
-  obtain ⟨c, hbp, hval⟩ := hI.val
-  rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ =>
-      ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eT + 8 * j)) r ∧
-        r.toNat + (word t.mem B (eN + 8 * j)).toNat + c.toNat =
-          (word t.mem B (eA + 8 * j)).toNat + 2 ^ 64 * c'.toNat) ?_ rfl) fun t₁ ⟨⟨c', h₁, r, hm, hr⟩, k₁⟩ => ?_
-  · unfold cfFromRbp cfToRbp
-    xrun [State.ea, ix, addr0 t8 hI.r14, addr0 t10 hI.r14, addr0 tsi hI.r14, hbp, cf_mask,
-      hI.scr.ld (show eA + 8 * j + 8 ≤ Z by omega_arith), hI.scr.ld (show eN + 8 * j + 8 ≤ Z by omega_arith),
-      hI.scr.st (show eT + 8 * j + 8 ≤ Z by omega_arith)]
-    exact ⟨_, rfl, _, rfl, sbb_toNat _ _ _⟩
-  have t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
-  have t₁12 : t₁.gpr .r12 = BitVec.ofNat 64 w := (k₁.gpr (by decide)).trans t12
-  refine WP.mono (count_ok t₁ t₁14 t₁12 (by omega_arith) (by omega_arith)) fun t' ⟨hz, h14, hm', k'⟩ => ⟨hz, ?_⟩
-  have hx : word t.mem B (eA + 8 * j) = word s₀.mem B (eA + 8 * j) := hI.out.word (by omega_arith) (by omega_arith)
-  have hy : word t.mem B (eN + 8 * j) = word s₀.mem B (eN + 8 * j) := hI.out.word (by omega_arith) (by omega_arith)
-  rw [hx, hy] at hr
-  refine ⟨hI.scr.congr (k'.2.2.trans k₁.2.2), ((hI.keep.trans k₁).trans k').mono (by decide), h14, ?_,
-    ⟨c', (k'.gpr (by decide)).trans h₁, ?_⟩⟩
-  · rw [hm', hm]
-    intro x hx'
-    rw [writeW_outside t.mem B r (by omega_arith) x (by omega_arith)]
-    exact hI.out x (by omega_arith)
-  · rw [hm', hm, wv_writeW_top _ _ _ _ _ (by omega_arith)]
-    simp only [wv]
-    rw [pow64_succ]
-    grind
-
 /-! ## The selection -/
 
 structure SelInv (s₀ : State) (B : Addr) (Z eA eT eo : Nat) (lt : Bool) (j : Nat) (t : State) : Prop where

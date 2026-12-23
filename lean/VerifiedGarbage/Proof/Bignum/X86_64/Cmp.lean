@@ -84,43 +84,42 @@ theorem cmpLoop_ok {s : State} {B : Addr} {Z w eX eN : Nat} (hs : Scr s B Z)
   obtain ⟨c, d, hc, hd, hval⟩ := hI.val
   exact ⟨by rw [hc, lt_of_borrow hd hval], hI.mem, hI.keep⟩
 
-/-! ## The same with the borrow in `rbp`
+/-! ## The same with the borrow in `r11`
 
-For the callers whose code still keeps it in `rbp`, until they move to
-another register. -/
+For the callers that keep `r15` for something else (DSA's range mask). -/
 
 /-- The comparison loop's body. -/
-abbrev cmpBodyBp : List Instr :=
-  [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]
+abbrev cmpBodyR11 : List Instr :=
+  [cfFrom .r11, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r11]
 
 /-- After `j` words from `s₀`: the low `j` words `X_j` and `m_j` and the
 borrow `c` of `X_j - m_j`. -/
-structure CmpInvBp (s₀ : State) (B : Addr) (Z eX eN : Nat) (j : Nat) (t : State) : Prop where
+structure CmpInvR11 (s₀ : State) (B : Addr) (Z eX eN : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r11, .r14] s₀ t
   mem : t.mem = s₀.mem
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
-  val : ∃ (c : Bool) (d : Nat), t.gpr .rbp = mask c ∧ d < 2 ^ (64 * j) ∧
+  val : ∃ (c : Bool) (d : Nat), t.gpr .r11 = mask c ∧ d < 2 ^ (64 * j) ∧
     d + wv s₀.mem B eN j = wv s₀.mem B eX j + 2 ^ (64 * j) * c.toNat
 
-theorem cmpStepBp_ok {s₀ : State} {B : Addr} {Z w eX eN : Nat}
+theorem cmpStepR11_ok {s₀ : State} {B : Addr} {Z w eX eN : Nat}
     (hbx : s₀.gpr .rbx = off B eX) (h10 : s₀.gpr .r10 = off B eN)
     (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w) (hw : w < 2 ^ 32) (hX : eX + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z)
-    {j : Nat} (hj : j < w) {t : State} (hI : CmpInvBp s₀ B Z eX eN j t) :
-    WP isa (.block (cmpBodyBp ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
-      fun t' => t'.zf = some (decide (j + 1 = w)) ∧ CmpInvBp s₀ B Z eX eN (j + 1) t' := by
+    {j : Nat} (hj : j < w) {t : State} (hI : CmpInvR11 s₀ B Z eX eN j t) :
+    WP isa (.block (cmpBodyR11 ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
+      fun t' => t'.zf = some (decide (j + 1 = w)) ∧ CmpInvR11 s₀ B Z eX eN (j + 1) t' := by
   have hn := hI.scr.nowrap
   have tbx : t.gpr .rbx = off B eX := (hI.keep.gpr (by decide)).trans hbx
   have t10 : t.gpr .r10 = off B eN := (hI.keep.gpr (by decide)).trans h10
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   obtain ⟨c, d, hbp, hd, hval⟩ := hI.val
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ => t₁.mem = t.mem ∧
-      ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64,
+  refine WP.mono (WP.keep [.rax, .r11] (Q := fun t₁ => t₁.mem = t.mem ∧
+      ∃ c' : Bool, t₁.gpr .r11 = mask c' ∧ ∃ r : BitVec 64,
         r.toNat + (word t.mem B (eN + 8 * j)).toNat + c.toNat =
           (word t.mem B (eX + 8 * j)).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t₁ ⟨⟨hm, c', h₁, r, hr⟩, k₁⟩ => ?_
-  · unfold cmpBodyBp cfFromRbp cfToRbp
+  · unfold cmpBodyR11 cfFrom cfTo
     xrun [State.ea, ix, addr0 tbx hI.r14, addr0 t10 hI.r14, hbp, cf_mask,
       hI.scr.ld (show eX + 8 * j + 8 ≤ Z by omega_using [hX, hj]), hI.scr.ld (show eN + 8 * j + 8 ≤ Z by omega_using [hN, hj])]
     exact ⟨_, rfl, _, sbb_toNat _ _ _⟩
@@ -136,21 +135,21 @@ theorem cmpStepBp_ok {s₀ : State} {B : Addr} {Z w eX eN : Nat}
     rw [pow64_succ]
     grind
 
-/-- `rbp := 0`, then the loop: `rbp` the mask of `X < m` for the `w`-word
+/-- `rbp := 0`, then the loop: `r11` the mask of `X < m` for the `w`-word
 numbers at `rbx` and `r10`. -/
-theorem cmpLoopBp_ok {s : State} {B : Addr} {Z w eX eN : Nat} (hs : Scr s B Z)
+theorem cmpLoopR11_ok {s : State} {B : Addr} {Z w eX eN : Nat} (hs : Scr s B Z)
     (hbx : s.gpr .rbx = off B eX) (h10 : s.gpr .r10 = off B eN)
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hbp : s.gpr .rbp = mask false) (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hbp : s.gpr .r11 = mask false) (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
     (hX : eX + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z) :
-    WP isa (wordLoop 0 cmpBodyBp) s fun t =>
-      t.gpr .rbp = mask (decide (wv s.mem B eX w < wv s.mem B eN w)) ∧ t.mem = s.mem ∧
-      Keep [.rax, .rbp, .r14] s t := by
+    WP isa (wordLoop 0 cmpBodyR11) s fun t =>
+      t.gpr .r11 = mask (decide (wv s.mem B eX w < wv s.mem B eN w)) ∧ t.mem = s.mem ∧
+      Keep [.rax, .r11, .r14] s t := by
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t →
-      CmpInvBp s B Z eX eN 0 t := fun t h14 hm k =>
+      CmpInvR11 s B Z eX eN 0 t := fun t h14 hm k =>
     ⟨hs.congr k.2.2, k.mono (by decide), hm, h14,
       ⟨false, 0, (k.gpr (by decide)).trans hbp, Nat.one_pos, rfl⟩⟩
-  refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (CmpInvBp s B Z eX eN) h0
-    (fun j _ hj t hI => cmpStepBp_ok hbx h10 h12 (by omega_using [hw']) hX hN hj hI)) fun t hI => ?_
+  refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (CmpInvR11 s B Z eX eN) h0
+    (fun j _ hj t hI => cmpStepR11_ok hbx h10 h12 (by omega_using [hw']) hX hN hj hI)) fun t hI => ?_
   obtain ⟨c, d, hc, hd, hval⟩ := hI.val
   exact ⟨by rw [hc, lt_of_borrow hd hval], hI.mem, hI.keep⟩
 

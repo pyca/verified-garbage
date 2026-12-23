@@ -68,14 +68,14 @@ vg_dsa_check_parameters_shared:
 	mov rax, QWORD PTR [rsi]
 	sub rax, 1
 	mov QWORD PTR [rbx], rax
-	sbb rbp, rbp
+	sbb r11, r11
 	mov r14d, 1
 22:
-	add rbp, rbp
+	add r11, r11
 	mov rax, QWORD PTR [rsi+r14*8]
 	sbb rax, 0
 	mov QWORD PTR [rbx+r14*8], rax
-	sbb rbp, rbp
+	sbb r11, r11
 	add r14, 1
 	cmp r14, r12
 	jne 22b
@@ -310,14 +310,14 @@ vg_dsa_check_parameters_shared:
 	mov rax, QWORD PTR [rsi]
 	sub rax, 2
 	mov QWORD PTR [rbx], rax
-	sbb rbp, rbp
+	sbb r11, r11
 	mov r14d, 1
 221:
-	add rbp, rbp
+	add r11, r11
 	mov rax, QWORD PTR [rsi+r14*8]
 	sbb rax, 0
 	mov QWORD PTR [rbx+r14*8], rax
-	sbb rbp, rbp
+	sbb r11, r11
 	add r14, 1
 	cmp r14, r12
 	jne 221b
