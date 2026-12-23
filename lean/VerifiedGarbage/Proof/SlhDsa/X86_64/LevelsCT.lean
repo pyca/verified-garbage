@@ -33,6 +33,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.X86_64 (Layout savedRegs saveRegs restoreRegs thashArgs)
 open VG.Impl.SlhDsa.X86_64.Tree
+open VG.Proof.Sha3.X86_64 (ea_at wp_mov wp_movm wp_xori)
 
 /-- Code the taint analysis proves constant time from the registers `rs`. -/
 theorem taintR {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
@@ -47,21 +48,21 @@ section
 variable {P : State → State → Prop} {n len : Nat} (hn : Ns n)
 include hn
 
-theorem ct_scan (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15, .rsp], x.gpr r = y.gpr r) :
-    RelCT isa P (.seq (.block scanInit) (.loop (.block (scanBody ⟨n, len⟩)) .ne)) fun _ _ => True := by
+theorem ct_loop (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r8, .r12, .r13, .r14, .r15, .rsp], x.gpr r = y.gpr r) :
+    RelCT isa P (.loop (.block (scanBody ⟨n, len⟩)) .ne) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl
-  · exact taintR _ hr (c := .seq (.block scanInit) (.loop (.block (scanBody ⟨16, 0⟩)) .ne)) (by taint_decide)
-  · exact taintR _ hr (c := .seq (.block scanInit) (.loop (.block (scanBody ⟨24, 0⟩)) .ne)) (by taint_decide)
-  · exact taintR _ hr (c := .seq (.block scanInit) (.loop (.block (scanBody ⟨32, 0⟩)) .ne)) (by taint_decide)
+  · exact taintR _ hr (c := .loop (.block (scanBody ⟨16, 0⟩)) .ne) (by taint_decide)
+  · exact taintR _ hr (c := .loop (.block (scanBody ⟨24, 0⟩)) .ne) (by taint_decide)
+  · exact taintR _ hr (c := .loop (.block (scanBody ⟨32, 0⟩)) .ne) (by taint_decide)
 
-theorem ct_lanes (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r14, .rbp], x.gpr r = y.gpr r) :
+theorem ct_lanes (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r14, .r13], x.gpr r = y.gpr r) :
     RelCT isa P (.block (levelLanes ⟨n, len⟩)) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl
   · exact taintR _ hr (c := .block (levelLanes ⟨16, 0⟩)) (by taint_decide)
   · exact taintR _ hr (c := .block (levelLanes ⟨24, 0⟩)) (by taint_decide)
   · exact taintR _ hr (c := .block (levelLanes ⟨32, 0⟩)) (by taint_decide)
 
-theorem ct_out (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .rbp, .r15], x.gpr r = y.gpr r) :
+theorem ct_out (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r13, .r15], x.gpr r = y.gpr r) :
     RelCT isa P (.block (levelOut ⟨n, len⟩)) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl
   · exact taintR _ hr (c := .block (levelOut ⟨16, 0⟩)) (by taint_decide)
@@ -75,7 +76,7 @@ theorem ct_args (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r)
   · exact taintR _ hr (c := .block (thashArgs ⟨24, 0⟩ Layout.oA Layout.strideA (3 * 24 + 32))) (by taint_decide)
   · exact taintR _ hr (c := .block (thashArgs ⟨32, 0⟩ Layout.oA Layout.strideA (3 * 32 + 32))) (by taint_decide)
 
-theorem ct_next (hr : ∀ x y, P x y → ∀ r ∈ [Reg.r13, .r14, .r15], x.gpr r = y.gpr r) :
+theorem ct_next (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r14, .r15], x.gpr r = y.gpr r) :
     RelCT isa P (.block (nextHeight ⟨n, len⟩)) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl
   · exact taintR _ hr (c := .block (nextHeight ⟨16, 0⟩)) (by taint_decide)
@@ -83,6 +84,11 @@ theorem ct_next (hr : ∀ x y, P x y → ∀ r ∈ [Reg.r13, .r14, .r15], x.gpr 
   · exact taintR _ hr (c := .block (nextHeight ⟨32, 0⟩)) (by taint_decide)
 
 end
+
+theorem ct_init {P : State → State → Prop}
+    (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], x.gpr r = y.gpr r) :
+    RelCT isa P (.block scanInit) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
 
 theorem ct_halve {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ [Reg.r15], x.gpr r = y.gpr r) :
     RelCT isa P (.block halve) fun _ _ => True :=
@@ -193,7 +199,7 @@ structure GPre (p : Params) (S : Addr) (stack no z j P : Nat) (sp : Addr) (t : S
   bx : t.gpr .rbx = S
   r12 : t.gpr .r12 = at' S no
   r14 : t.gpr .r14 = BitVec.ofNat 64 z
-  bp : t.gpr .rbp = BitVec.ofNat 64 j
+  bp : t.gpr .r13 = BitVec.ofNat 64 j
   r15 : t.gpr .r15 = BitVec.ofNat 64 P
   rsp : t.gpr .rsp = sp
   z_lt : z < 14
@@ -209,7 +215,7 @@ structure GPre (p : Params) (S : Addr) (stack no z j P : Nat) (sp : Addr) (t : S
 
 /-- The registers a group keeps that address memory. -/
 abbrev RVo (S : Addr) (no j P : Nat) (u : State) : Prop :=
-  u.gpr .rbx = S ∧ u.gpr .r12 = at' S no ∧ u.gpr .rbp = BitVec.ofNat 64 j ∧ u.gpr .r15 = BitVec.ofNat 64 P
+  u.gpr .rbx = S ∧ u.gpr .r12 = at' S no ∧ u.gpr .r13 = BitVec.ofNat 64 j ∧ u.gpr .r15 = BitVec.ofNat 64 P
 
 theorem lanes_t4 (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no z j P : Nat} {sp : Addr} {t : State}
     (g : GPre p S stack no z j P sp t) :
@@ -219,7 +225,7 @@ theorem lanes_t4 (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
   obtain ⟨pkSeed, a16, hE, -⟩ := g.env
   refine WP.mono (lanes_ok hn g.bx g.r12 g.r14 g.bp g.z_lt g.j_lt (by have := g.no_lo; omega) g.no_hi rfl rfl rfl
     g.v6 g.wr) fun u l => ?_
-  have hk : ∀ r : Reg, r ∈ [Reg.rbx, .r12, .rbp, .r15, .rsp] → u.gpr r = t.gpr r := fun r hr => by
+  have hk : ∀ r : Reg, r ∈ [Reg.rbx, .r12, .r13, .r15, .rsp] → u.gpr r = t.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact l.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -268,30 +274,30 @@ theorem group_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
 /-! ## The level loop -/
 
 /-- The level loop's invariant in one run, `m` groups' nodes before the end. -/
-def LI (p : Params) (S : Addr) (stack no z P : Nat) (sp A13 : Addr) (m : Nat) (s : State) : Prop :=
-  ∃ i, m = P - 4 * i ∧ 4 * i < P ∧ GPre p S stack no z (4 * i) P sp s ∧ s.gpr .r13 = A13
+def LI (p : Params) (S : Addr) (stack no z P : Nat) (sp : Addr) (m : Nat) (s : State) : Prop :=
+  ∃ i, m = P - 4 * i ∧ 4 * i < P ∧ GPre p S stack no z (4 * i) P sp s
 
 /-- What the level loop keeps. -/
-abbrev LQ (z P : Nat) (sp A13 : Addr) (s : State) : Prop :=
-  s.gpr .r13 = A13 ∧ s.gpr .r14 = BitVec.ofNat 64 z ∧ s.gpr .r15 = BitVec.ofNat 64 P ∧ s.gpr .rsp = sp
+abbrev LQ (S : Addr) (z P : Nat) (sp : Addr) (s : State) : Prop :=
+  s.gpr .rbx = S ∧ s.gpr .r14 = BitVec.ofNat 64 z ∧ s.gpr .r15 = BitVec.ofNat 64 P ∧ s.gpr .rsp = sp
 
 theorem level_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
     (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
-    {S : Addr} {no z P : Nat} {sp A13 : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
-    ∀ m s, LI p S stack no z P sp A13 m s → WP isa (levelBody ⟨p.n, p.len⟩ name T.code) s fun s' =>
-      isa.eval .b s' = some (decide (P - m + 4 < P)) ∧ (decide (P - m + 4 < P) = false → LQ z P sp A13 s') ∧
-      (decide (P - m + 4 < P) = true → m - 4 < m ∧ LI p S stack no z P sp A13 (m - 4) s') := by
+    {S : Addr} {no z P : Nat} {sp : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
+    ∀ m s, LI p S stack no z P sp m s → WP isa (levelBody ⟨p.n, p.len⟩ name T.code) s fun s' =>
+      isa.eval .b s' = some (decide (P - m + 4 < P)) ∧ (decide (P - m + 4 < P) = false → LQ S z P sp s') ∧
+      (decide (P - m + 4 < P) = true → m - 4 < m ∧ LI p S stack no z P sp (m - 4) s') := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hv : ∀ i, Layout.oVar 4 i = 2960 + 8 * i := fun _ => rfl
-  intro m s ⟨i, hm, hi, g, h13⟩
+  intro m s ⟨i, hm, hi, g⟩
   obtain ⟨pk, a, hE, ha⟩ := g.env
   subst hm
   refine WP.mono (group_ok T name hn hf hst hs63 g.bx g.r12 g.r14 g.bp g.r15 g.z_lt g.j_lt g.P_lt g.no_lo g.no_hi
     rfl rfl rfl g.v6 g.wr g.fit (by rw [g.rsp]; exact g.stk) hE ha) fun s' gp => ?_
   have e : P - (P - 4 * i) + 4 = 4 * i + 4 := by omega
   rw [e]
-  have hk : ∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15, .rsp], s'.gpr r = s.gpr r := gp.keep
-  refine ⟨by show s'.cf = _; rw [gp.cf], fun _ => ⟨by rw [hk _ (by simp), h13], by rw [hk _ (by simp), g.r14],
+  have hk : ∀ r ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], s'.gpr r = s.gpr r := gp.keep
+  refine ⟨by show s'.cf = _; rw [gp.cf], fun _ => ⟨by rw [hk _ (by simp), g.bx], by rw [hk _ (by simp), g.r14],
     by rw [hk _ (by simp), g.r15], by rw [hk _ (by simp), g.rsp]⟩, fun hc => ?_⟩
   have hc' : 4 * i + 4 < P := of_decide_eq_true hc
   have hfr := gp.frame
@@ -301,18 +307,18 @@ theorem level_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   refine ⟨by omega, i + 1, by omega, by omega, ⟨by rw [hk _ (by simp), g.bx], by rw [hk _ (by simp), g.r12],
     by rw [hk _ (by simp), g.r14], by rw [gp.bp]; congr 1, by rw [hk _ (by simp), g.r15],
     by rw [hk _ (by simp), g.rsp], g.z_lt, by omega, g.P_lt, g.no_lo, by grind, ?_, by rw [gp.wr]; exact g.wr, g.fit,
-    g.stk, pk, a, gp.env, ha⟩, by rw [hk _ (by simp), h13]⟩
+    g.stk, pk, a, gp.env, ha⟩⟩
   rw [keep_low hn32 hfr (by have := g.no_lo; omega) (by grind) g.stk (by rw [hv]; omega) (by rw [hv]; omega)]
   exact g.v6
 
 theorem level_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
     (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
-    {S : Addr} {no z P : Nat} {sp A13 : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
-    RelCT isa (fun a b => LI p S stack no z P sp A13 P a ∧ LI p S stack no z P sp A13 P b)
-      (.loop (levelBody ⟨p.n, p.len⟩ name T.code) .b) fun a b => LQ z P sp A13 a ∧ LQ z P sp A13 b := by
+    {S : Addr} {no z P : Nat} {sp : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
+    RelCT isa (fun a b => LI p S stack no z P sp P a ∧ LI p S stack no z P sp P b)
+      (.loop (levelBody ⟨p.n, p.len⟩ name T.code) .b) fun a b => LQ S z P sp a ∧ LQ S z P sp b := by
   refine relLoop (fun m => decide (P - m + 4 < P)) (fun m => m - 4) (fun m => group_ct (j := P - m) T name hn hf.lenH hst hs63
-    (fun a ⟨i, hm, hi, g, _⟩ => by rw [show P - m = 4 * i by omega]; exact g)
-    (fun b ⟨i, hm, hi, g, _⟩ => by rw [show P - m = 4 * i by omega]; exact g))
+    (fun a ⟨i, hm, hi, g⟩ => by rw [show P - m = 4 * i by omega]; exact g)
+    (fun b ⟨i, hm, hi, g⟩ => by rw [show P - m = 4 * i by omega]; exact g))
     (level_step T name hn hf hst hs63 hP hcap) (level_step T name hn hf hst hs63 hP hcap) P
 
 
@@ -322,7 +328,7 @@ theorem level_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
 structure HPre (p : Params) (S : Addr) (stack no z P : Nat) (sp AP : Addr) (t : State) : Prop where
   bx : t.gpr .rbx = S
   r12 : t.gpr .r12 = at' S no
-  r13 : t.gpr .r13 = AP
+  v1 : t.mem.readW (at' S (Layout.oVar 4 1)) 64 = AP
   r14 : t.gpr .r14 = BitVec.ofNat 64 z
   r15 : t.gpr .r15 = BitVec.ofNat 64 (2 * P)
   rsp : t.gpr .rsp = sp
@@ -359,7 +365,7 @@ theorem relAssoc {P Q : State → State → Prop} {a b c : Prog isa} (h : RelCT 
 
 /-- After the scan, from a height's start `t`. -/
 def Mid (p : Params) (S : Addr) (stack no z P : Nat) (sp AP : Addr) (u : State) : Prop :=
-  ∃ t, HPre p S stack no z P sp AP t ∧ (∀ g ∈ [Reg.rbx, .r12, .r13, .r14, .r15, .rsp], u.gpr g = t.gpr g) ∧
+  ∃ t, HPre p S stack no z P sp AP t ∧ (∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], u.gpr g = t.gpr g) ∧
     u.wr = t.wr ∧ (∃ pkSeed a16, Env p u.mem S pkSeed a16 ∧ a16.length = 16) ∧
     u.mem.readW (at' S (Layout.oVar 4 6)) 64 = t.mem.readW (at' S (Layout.oVar 4 6)) 64
 
@@ -378,11 +384,12 @@ theorem scan_mid (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
     rcases hr with rfl | rfl
     · exact (disj_low g.ad h₁).symm
     · exact disj_scr S h₂ (by omega) (by rw [hv]; omega)
-  refine scan_ok hn g.bx g.r12 g.r13 g.r14 g.r15 (by have := g.z_lt; omega) (by have := g.P_pos; omega)
+  refine scan_ok hn g.bx g.r12 g.v1 g.r14 g.r15 (by have := g.z_lt; omega) (by have := g.P_pos; omega)
     (by have := g.P_le; omega) g.wr (by have := g.no_lo; omega) (by have := g.cap; omega) rfl rfl g.v0 g.v5 g.au g.ad
     fun u g₁ _ wr₁ _ f₁ => ⟨t, g, fun r hr => ?_, wr₁, ⟨pk, a, ?_, ha⟩, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;>
+      exact g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   · have hb : ∀ o l, o + l ≤ 10480 → 3296 ≤ o → bytesAt u.mem (at' S o) l = bytesAt t.mem (at' S o) l :=
       fun o l h₁ h₂ => bytesAt_congr fun i hi =>
         f₁.bytes (R := ⟨at' S o, l⟩) (hd3 o l (by omega) (.inr (by rw [hv]; omega))) (show l ≤ 2 ^ 64 by omega) hi
@@ -400,44 +407,97 @@ theorem scan_mid (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
 
 theorem halve_li (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no z P : Nat} {sp AP : Addr} {u : State}
     (hm : Mid p S stack no z P sp AP u) :
-    WP isa (.block halve) u (LI p S stack no z P sp AP P) := by
+    WP isa (.block halve) u (LI p S stack no z P sp P) := by
   obtain ⟨t, g, hk, hwr, ⟨pk, a, hE, ha⟩, h6⟩ := hm
   have hPn : (2 * P + 8) * p.n ≤ Layout.oSigTmp := by have := g.cap; omega
   have eT : Layout.oSigTmp = 31648 := rfl
-  refine wp_shr (d := .r15) (by decide) (by decide) fun u₁ v₁ => Proof.Sha3.X86_64.wp_mov32i (d := .rbp)
+  refine wp_shr (d := .r15) (by decide) (by decide) fun u₁ v₁ => Proof.Sha3.X86_64.wp_mov32i (d := .r13)
     fun u₂ v₂ => WP.block_nil ⟨0, by omega, by have := g.P_pos; omega, ⟨?_, ?_, ?_, by rw [v₂.gpr]; rfl, ?_, ?_, g.z_lt,
       by decide, by have := g.P_le; omega, g.no_lo, by have := g.cap; omega, ?_, by rw [v₂.wr, v₁.wr, hwr]; exact g.wr,
-      g.fit, g.stk, pk, a, by rw [v₂.mem, v₁.mem]; exact hE, ha⟩, ?_⟩
+      g.fit, g.stk, pk, a, by rw [v₂.mem, v₁.mem]; exact hE, ha⟩⟩
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.bx]
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.r12]
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.r14]
   · rw [v₂.other _ (by decide), v₁.gpr, hk _ (by simp), g.r15, shr_one P (by have := g.P_le; omega)]
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.rsp]
   · rw [v₂.mem, v₁.mem, h6]; exact g.v6
-  · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.r13]
+
+/-- `scanInit`, in one run: the path's node in `r8`, the counter `r13` zero. -/
+theorem init_ok {S AP : Addr} {t : State} (hbx : t.gpr .rbx = S)
+    (h1 : t.mem.readW (at' S (Layout.oVar 4 1)) 64 = AP) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) :
+    WP isa (.block scanInit) t fun u => u.gpr .r8 = AP ∧ u.gpr .r13 = BitVec.ofNat 64 0 ∧
+      ∀ g ∈ [Reg.rbx, .r12, .r14, .r15, .rsp], u.gpr g = t.gpr g := by
+  have v0 : Layout.oVar 4 0 = 2960 := rfl
+  have v1 : Layout.oVar 4 1 = 2968 := rfl
+  have v3 : Layout.oVar 4 3 = 2984 := rfl
+  simp only [scanInit, var]
+  refine wp_mov fun s₁ u₁ => wp_movm (by rw [ea_at, u₁.other _ (by decide), hbx])
+    (by rw [u₁.rd, u₁.wr, v0]; exact in_scr' hw (by omega)) fun s₂ u₂ => wp_shrcl fun s₃ u₃ =>
+    wp_xori fun s₄ u₄ => Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 4 3))
+      (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
+      (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, v3]; exact in_scr hw (by omega))
+      fun s₅ g₅ m₅ r₅ w₅ => wp_movm (by rw [ea_at, g₅, u₄.other _ (by decide), u₃.other _ (by decide),
+        u₂.other _ (by decide), u₁.other _ (by decide), hbx])
+        (by rw [r₅, w₅, u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr, v1]; exact in_scr' hw (by omega))
+        fun s₅' u₅' => Proof.Sha3.X86_64.wp_mov32i fun s₆ u₆ => WP.block_nil ⟨?_, by rw [u₆.gpr]; rfl, fun g hg => ?_⟩
+  · rw [u₆.other _ (by decide), u₅'.gpr, m₅, u₄.mem, u₃.mem, u₂.mem, u₁.mem, ← h1]
+    refine ((Frame.refl [⟨at' S (Layout.oVar 4 3), 8⟩] t.mem).writeW (List.mem_singleton_self _) _
+      (Region.contains_self _ _)).readW (r := ⟨at' S (Layout.oVar 4 1), 8⟩) (Region.contains_self _ _)
+      (fun r hr => ?_) (by decide)
+    simp only [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint S (by rw [v1, v3]; omega) (by rw [v1]; omega) (by rw [v3]; omega)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl <;>
+      rw [u₆.other _ (by decide), u₅'.other _ (by decide), g₅, u₄.other _ (by decide), u₃.other _ (by decide),
+        u₂.other _ (by decide), u₁.other _ (by decide)]
+
+/-- The scan, for two runs from the same height. -/
+theorem scan_ct (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no z P : Nat} {sp AP : Addr}
+    {A₁ A₂ : State → Prop} (h₁ : ∀ a, A₁ a → HPre p S stack no z P sp AP a)
+    (h₂ : ∀ b, A₂ b → HPre p S stack no z P sp AP b) :
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (.seq (.block scanInit) (.loop (.block (scanBody ⟨p.n, p.len⟩)) .ne))
+      fun _ _ => True := by
+  let B : State → Prop := fun u => u.gpr .r8 = AP ∧ u.gpr .r13 = BitVec.ofNat 64 0 ∧ u.gpr .rbx = S ∧
+    u.gpr .r12 = at' S no ∧ u.gpr .r14 = BitVec.ofNat 64 z ∧ u.gpr .r15 = BitVec.ofNat 64 (2 * P) ∧ u.gpr .rsp = sp
+  have hB : ∀ t, HPre p S stack no z P sp AP t → WP isa (.block scanInit) t B := fun t g =>
+    WP.mono (init_ok g.bx g.v1 g.wr) fun u ⟨e8, e13, ek⟩ =>
+      ⟨e8, e13, by rw [ek _ (by simp), g.bx], by rw [ek _ (by simp), g.r12], by rw [ek _ (by simp), g.r14],
+        by rw [ek _ (by simp), g.r15], by rw [ek _ (by simp), g.rsp]⟩
+  refine relSeq (B₁ := B) (B₂ := B) (ct_init fun a b ⟨ha, hb⟩ r hr => ?_) (fun a h => hB a (h₁ a h))
+    (fun b h => hB b (h₂ b h)) (ct_loop hn fun a b ⟨⟨a1, a2, a3, a4, a5, a6, a7⟩, ⟨b1, b2, b3, b4, b5, b6, b7⟩⟩ r hr => ?_)
+  · have g₁ := h₁ a ha
+    have g₂ := h₂ b hb
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · rw [g₁.bx, g₂.bx]
+    · rw [g₁.r12, g₂.r12]
+    · rw [g₁.r14, g₂.r14]
+    · rw [g₁.r15, g₂.r15]
+    · rw [g₁.rsp, g₂.rsp]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [a3, b3]
+    · rw [a1, b1]
+    · rw [a4, b4]
+    · rw [a2, b2]
+    · rw [a5, b5]
+    · rw [a6, b6]
+    · rw [a7, b7]
 
 theorem height_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
     (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z P : Nat} {sp AP : Addr} (hP : P ≤ 2 ^ 13) (hcap : no + (2 * P + 8) * p.n ≤ 2 ^ 16) :
     RelCT isa (fun a b => HPre p S stack no z P sp AP a ∧ HPre p S stack no z P sp AP b)
       (heightBody ⟨p.n, p.len⟩ name T.code) fun _ _ => True := by
-  have hlv : ∀ u, LI p S stack no z P sp AP P u →
-      WP isa (.loop (levelBody ⟨p.n, p.len⟩ name T.code) .b) u (LQ z P sp AP) := fun u h =>
+  have hlv : ∀ u, LI p S stack no z P sp P u →
+      WP isa (.loop (levelBody ⟨p.n, p.len⟩ name T.code) .b) u (LQ S z P sp) := fun u h =>
     wpLoop _ _ (level_step T name hn hf hst hs63 hP hcap) P h
   unfold heightBody
-  refine relAssoc (relSeq (ct_scan hn fun a b ⟨g₁, g₂⟩ r hr => ?_) (fun a h => scan_mid hn h)
+  refine relAssoc (relSeq (scan_ct hn (fun _ h => h) fun _ h => h) (fun a h => scan_mid hn h)
     (fun b h => scan_mid hn h) (relSeq (ct_halve fun a b ⟨⟨t₁, g₁, k₁, _⟩, ⟨t₂, g₂, k₂, _⟩⟩ r hr => ?_)
       (fun a h => halve_li hn h) (fun b h => halve_li hn h)
       (relSeq (RelCT.mono (level_ct T name hn hf hst hs63 hP hcap) (fun _ _ h => h) fun _ _ _ => trivial) hlv hlv
         (ct_next hn fun a b ⟨⟨a1, a2, a3, _⟩, ⟨b1, b2, b3, _⟩⟩ r hr => ?_))))
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [g₁.bx, g₂.bx]
-    · rw [g₁.r12, g₂.r12]
-    · rw [g₁.r13, g₂.r13]
-    · rw [g₁.r14, g₂.r14]
-    · rw [g₁.r15, g₂.r15]
-    · rw [g₁.rsp, g₂.rsp]
   · simp only [List.mem_singleton] at hr; subst hr
     rw [k₁ _ (by simp), k₂ _ (by simp), g₁.r15, g₂.r15]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -472,7 +532,7 @@ theorem heights_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 1
   obtain ⟨k, hk⟩ : ∃ k, h - r - 1 = k := ⟨_, rfl⟩
   rw [hk] at g
   refine WP.mono (height_ok T name hn hf hst hs63 (L := (List.range (2 * 2 ^ k)).map fun i =>
-      bytesAt s.mem (at' S (no + i * p.n)) p.n) g.bx g.r12 g.r13 g.r14 g.r15 g.z_lt g.P_pos g.P_le g.no_lo g.cap
+      bytesAt s.mem (at' S (no + i * p.n)) p.n) g.bx g.r12 g.v1 g.r14 g.r15 g.z_lt g.P_pos g.P_le g.no_lo g.cap
     rfl rfl rfl rfl rfl g.v0 g.v5 g.v6 g.wr g.fit (by rw [g.rsp]; exact g.stk) hE ha g.au g.ad
     (by rw [g.rsp]; exact g.as) (by simp) (fun i hi => by simp [List.getD_eq_getElem?_getD, hi])) fun s' hp => ?_
   have hk1 : (2 ^ k = 1) ↔ h - r = 1 := by
@@ -487,10 +547,11 @@ theorem heights_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 1
     have hr1 : (r + 1) * p.n + p.n ≤ h * p.n := by
       have := Nat.mul_le_mul_right p.n (show r + 1 + 1 ≤ h by omega); rwa [Nat.succ_mul] at this
     have hsub : Region.Sub ⟨AU + BitVec.ofNat 64 ((r + 1) * p.n), p.n⟩ ⟨AU, h * p.n⟩ := Offset.sub_base AU hr1
-    have hvr : ∀ i, i ≠ 3 → i < 42 → s'.mem.readW (at' S (Layout.oVar 4 i)) 64 = s.mem.readW (at' S (Layout.oVar 4 i)) 64 :=
-      fun i h₁ h₂ => hp.vars _ (by rw [hv]; omega) (by rw [hv]; omega) (by rw [hv, hv]; omega)
+    have hvr : ∀ i, (i = 0 ∨ 4 ≤ i) → i < 42 →
+        s'.mem.readW (at' S (Layout.oVar 4 i)) 64 = s.mem.readW (at' S (Layout.oVar 4 i)) 64 :=
+      fun i h₁ h₂ => hp.vars _ (by rw [hv]; omega) (by rw [hv]; omega) (by simp only [hv]; omega)
     refine ⟨by omega, r + 1, by omega, by omega, ⟨by rw [hp.keep _ (by simp), g.bx], by rw [hp.keep _ (by simp), g.r12],
-      by rw [hp.r13, add_add, Nat.add_mul, Nat.one_mul], by rw [hp.r14, Nat.add_assoc],
+      by rw [hp.v1, add_add, Nat.add_mul, Nat.one_mul], by rw [hp.r14, Nat.add_assoc],
       by rw [hp.r15, show h - (r + 1) - 1 = k' by omega, Nat.pow_succ, Nat.mul_comm], by rw [hp.keep _ (by simp), g.rsp],
       by omega, Nat.one_le_two_pow, Nat.pow_le_pow_right (by decide) (by omega), g.no_lo,
       by rw [show h - (r + 1) - 1 = k' by omega]; omega, by rw [hvr 0 (by decide) (by decide)]; exact g.v0,
@@ -551,13 +612,13 @@ theorem pro_hi {stack : Nat} {s : State} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 3
   have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr := by rw [hR.wr_eq]; simp [scratchLen]
   have hwA : (⟨s.gpr .r8, h * p.n⟩ : Region) ∈ s.wr := by rw [hR.wr_eq]; simp
   have ha : a₀.length = 16 := by rw [← hE₀.adrsA 0 (by decide)]; simp [bytesAt]
-  have hlow : ∀ o l, o + l ≤ 2912 ∨ 2968 ≤ o → o + l ≤ 2 ^ 16 →
-      Region.Disjoint ⟨at' S o, l⟩ ⟨at' S (Layout.oSave 4 0), 56⟩ := fun o l h₁ h₂ =>
+  have hlow : ∀ o l, o + l ≤ 2912 ∨ 2976 ≤ o → o + l ≤ 2 ^ 16 →
+      Region.Disjoint ⟨at' S o, l⟩ ⟨at' S (Layout.oSave 4 0), 64⟩ := fun o l h₁ h₂ =>
     disj_scr S (by rw [oSave4]; omega) h₂ (by rw [oSave4]; omega)
   refine WP.mono (pro_ok (by rw [hSdef]; exact hwS)) fun t₀ hp => ?_
-  have hpf : Frame [⟨at' S (Layout.oSave 4 0), 56⟩] s.mem t₀.mem := by have := hp.frame; rwa [hSdef] at this
+  have hpf : Frame [⟨at' S (Layout.oSave 4 0), 64⟩] s.mem t₀.mem := by have := hp.frame; rwa [hSdef] at this
   have hpv0 : t₀.mem.readW (at' S (Layout.oVar 4 0)) 64 = s.gpr .r9 := by have := hp.v0; rwa [hSdef] at this
-  have hkeep₀ : ∀ o, (o + 8 ≤ 2912 ∨ 2968 ≤ o) → o + 8 ≤ 2 ^ 16 →
+  have hkeep₀ : ∀ o, (o + 8 ≤ 2912 ∨ 2976 ≤ o) → o + 8 ≤ 2 ^ 16 →
       t₀.mem.readW (at' S o) 64 = s.mem.readW (at' S o) 64 := fun o h₁ h₂ =>
     hpf.readW (r := ⟨at' S o, 8⟩) (Region.contains_self _ _)
       (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hlow o 8 h₁ h₂) (by decide)
@@ -581,7 +642,7 @@ theorem pro_hi {stack : Nat} {s : State} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 3
   have hAd : Region.Disjoint ⟨s.gpr .r8, h * p.n⟩ ⟨S, Layout.oSigTmp⟩ := hR.out_scr
   have hsub : Region.Sub ⟨s.gpr .r8 + BitVec.ofNat 64 (0 * p.n), p.n⟩ ⟨s.gpr .r8, h * p.n⟩ :=
     Offset.sub_base _ (by have := Nat.mul_le_mul_right p.n hh1; omega)
-  refine ⟨0, by omega, by omega, ⟨by rw [hp.bx, hSdef], by rw [hp.r12, hno], by rw [hp.r13]; simp,
+  refine ⟨0, by omega, by omega, ⟨by rw [hp.bx, hSdef], by rw [hp.r12, hno], by have := hp.v1; rw [hSdef] at this; rw [this]; simp,
     by rw [hp.r14]; simp, by rw [hp.r15, hpow, ← hcnt, ofNat_toNat64], hp.sp, by omega, Nat.one_le_two_pow, hP13,
     by rcases hno' with rfl | rfl <;> decide, by rw [hpow]; exact hcap, by rw [hpv0]; exact h9,
     by rw [hkeep₀ _ (.inr (by rw [hv]; omega)) (by rw [hv]; omega)]; exact hv5,

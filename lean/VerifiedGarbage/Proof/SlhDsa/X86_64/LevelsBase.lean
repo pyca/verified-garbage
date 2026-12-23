@@ -312,17 +312,17 @@ theorem mulN_ok {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) {r tmp : Reg} (hrt
     rw [u₁.gpr, BitVec.shiftLeft_eq_mul_twoPow]; rfl
 
 /-- The masked XOR of `W` words (`scanBody`'s last part): the `8W` bytes at
-`au` (`r13`) XORed with those at `nd` (`rdx`) if the mask in `rdi` is all
+`au` (`r8`) XORed with those at `nd` (`rdx`) if the mask in `rdi` is all
 ones (`c`), and kept if it is zero. -/
 theorem xorWords_ok {c : Prop} [Decidable c] {nd au : Addr} :
-    ∀ (W : Nat) (s : State), s.gpr .rdx = nd → s.gpr .r13 = au →
+    ∀ (W : Nat) (s : State), s.gpr .rdx = nd → s.gpr .r8 = au →
       s.gpr .rdi = (if c then BitVec.allOnes 64 else 0) →
       (∀ w < W, InRegions (s.rd ++ s.wr) (nd + BitVec.ofNat 64 (8 * w)) 8) →
       (∀ w < W, InRegions s.wr (au + BitVec.ofNat 64 (8 * w)) 8) →
       Region.Disjoint ⟨nd, 8 * W⟩ ⟨au, 8 * W⟩ → 8 * W ≤ 2 ^ 64 →
       WP isa (.block ((List.range W).flatMap fun w =>
           [.mov .rax (.mem (Impl.Sha3.X86_64.at_ .rdx (8 * w))), .alu .and .rax (.reg .rdi),
-            .alu .xor .rax (.mem (Impl.Sha3.X86_64.at_ .r13 (8 * w))), .store (Impl.Sha3.X86_64.at_ .r13 (8 * w)) .rax]))
+            .alu .xor .rax (.mem (Impl.Sha3.X86_64.at_ .r8 (8 * w))), .store (Impl.Sha3.X86_64.at_ .r8 (8 * w)) .rax]))
         s (fun s' => (∀ g, g ≠ .rax → s'.gpr g = s.gpr g) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
           (∀ j < 8 * W, s'.mem (au + BitVec.ofNat 64 j) =
             (if c then s.mem (nd + BitVec.ofNat 64 j) else 0) ^^^ s.mem (au + BitVec.ofNat 64 j)) ∧

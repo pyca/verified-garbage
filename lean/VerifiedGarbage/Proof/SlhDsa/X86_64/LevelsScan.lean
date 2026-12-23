@@ -45,13 +45,13 @@ theorem scan_key {V5 V3 : BitVec 64} {z i : Nat} (hV5 : V5.toNat < 2 ^ 32) (hV3 
     exact ⟨fun h => by rw [h], fun h => BitVec.eq_of_toNat_eq h⟩
 
 /-- One pass of the scan, from node `i` of `c` at `ND` (`r12`), the path's
-node at `AP` (`r13`), the height `z` in `r14`, the sibling `V3` in variable
+node at `AP` (`r8`), the height `z` in `r14`, the sibling `V3` in variable
 3 and `capBase` `V5` in variable 5. -/
 theorem scanBody_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S ND AP : Addr} {z i c : Nat}
     {V3 V5 : BitVec 64} {t : State}
-    (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = ND) (h13 : t.gpr .r13 = AP)
+    (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = ND) (h13 : t.gpr .r8 = AP)
     (h14 : t.gpr .r14 = BitVec.ofNat 64 z) (h15 : t.gpr .r15 = BitVec.ofNat 64 c)
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 i) (hz : z < 64) (hic : i < c) (hc : c < 2 ^ 32)
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 i) (hz : z < 64) (hic : i < c) (hc : c < 2 ^ 32)
     (h3 : t.mem.readW (at' S (Layout.oVar 4 3)) 64 = V3) (h5 : t.mem.readW (at' S (Layout.oVar 4 5)) 64 = V5)
     (hV3 : V3.toNat < 2 ^ 33) (hV5 : V5.toNat < 2 ^ 32)
     (hv3 : InRegions (t.rd ++ t.wr) (at' S (Layout.oVar 4 3)) 8)
@@ -60,8 +60,8 @@ theorem scanBody_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S ND
     (hau : ∀ w < p.n / 8, InRegions t.wr (AP + BitVec.ofNat 64 (8 * w)) 8)
     (hdis : Region.Disjoint ⟨ND + BitVec.ofNat 64 (i * p.n), p.n⟩ ⟨AP, p.n⟩) :
     WP isa (.block (scanBody ⟨p.n, p.len⟩)) t fun t' =>
-      (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .rbp → t'.gpr g = t.gpr g) ∧
-      t'.gpr .rbp = BitVec.ofNat 64 (i + 1) ∧ isa.eval .ne t' = some (!decide (i + 1 = c)) ∧
+      (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .r13 → t'.gpr g = t.gpr g) ∧
+      t'.gpr .r13 = BitVec.ofNat 64 (i + 1) ∧ isa.eval .ne t' = some (!decide (i + 1 = c)) ∧
       t'.rd = t.rd ∧ t'.wr = t.wr ∧
       (∀ j < p.n, t'.mem (AP + BitVec.ofNat 64 j) =
         (if V5.toNat / 2 ^ z + i = V3.toNat then t.mem (ND + BitVec.ofNat 64 (i * p.n) + BitVec.ofNat 64 j) else 0) ^^^
@@ -95,8 +95,8 @@ theorem scanBody_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S ND
       u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide), h12, BitVec.add_comm, ← BitVec.ofNat_mul_ofNat]
   have hkey' : s₄.gpr .rax = V5 >>> z + BitVec.ofNat 64 i := by
-    rw [u₄.gpr, u₃.gpr, u₃.other .rbp (by decide), u₂.other .rax (by decide), u₂.other .rbp (by decide), u₂.gpr,
-      u₁.gpr, u₁.other .r14 (by decide), u₁.other .rbp (by decide), h5, h14, hbp, BitVec.toNat_ofNat,
+    rw [u₄.gpr, u₃.gpr, u₃.other .r13 (by decide), u₂.other .rax (by decide), u₂.other .r13 (by decide), u₂.gpr,
+      u₁.gpr, u₁.other .r14 (by decide), u₁.other .r13 (by decide), h5, h14, hbp, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega_using [hz]), Nat.mod_eq_of_lt (by omega_using [hz])]
   have hmask : s₁₂.gpr .rdi = if V5.toNat / 2 ^ z + i = V3.toNat then BitVec.allOnes 64 else 0 := by
     rw [u₁₂.other _ (by decide), o₁₁ _ (by decide) (by decide), u₁₀.other _ (by decide), u₉.gpr, u₈.gpr,
@@ -111,20 +111,20 @@ theorem scanBody_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S ND
   rw [← hwr] at hau
   rw [List.nil_append]
   refine WP.block_append (WP.mono (xorWords_ok (c := V5.toNat / 2 ^ z + i = V3.toNat) (au := AP) (p.n / 8) s₁₂ hrdx
-      (by rw [hkeep .r13 (by decide) (by decide) (by decide) (by decide), h13]) hmask hnd' hau
+      (by rw [hkeep .r8 (by decide) (by decide) (by decide) (by decide), h13]) hmask hnd' hau
       (by rw [e8]; exact hdis) (by omega_using [hn])) fun s₁₃ ⟨g₁₃, r₁₃, w₁₃, c₁₃, f₁₃⟩ => ?_)
   refine wp_addi fun s₁₄ u₁₄ => wp_cmpr fun s₁₅ g₁₅ m₁₅ r₁₅ w₁₅ z₁₅ _ => WP.block_nil ?_
-  have hbp₁₅ : s₁₅.gpr .rbp = BitVec.ofNat 64 (i + 1) := by
+  have h13₁₅ : s₁₅.gpr .r13 = BitVec.ofNat 64 (i + 1) := by
     rw [g₁₅, u₁₄.gpr, g₁₃ _ (by decide), hkeep _ (by decide) (by decide) (by decide) (by decide), hbp,
       show BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 by decide, BitVec.ofNat_add_ofNat]
   have h15' : s₁₅.gpr .r15 = BitVec.ofNat 64 c := by
     rw [g₁₅, u₁₄.other _ (by decide), g₁₃ _ (by decide), hkeep _ (by decide) (by decide) (by decide) (by decide), h15]
-  refine ⟨fun g h1 h2 h3 h4 h5 => ?_, hbp₁₅, ?_, by rw [r₁₅, u₁₄.rd, r₁₃, hrd], by rw [w₁₅, u₁₄.wr, w₁₃, hwr],
+  refine ⟨fun g h1 h2 h3 h4 h5 => ?_, h13₁₅, ?_, by rw [r₁₅, u₁₄.rd, r₁₃, hrd], by rw [w₁₅, u₁₄.wr, w₁₃, hwr],
     fun j hj => ?_, ?_⟩
   · rw [g₁₅, u₁₄.other _ h5, g₁₃ _ h1, hkeep _ h1 h2 h3 h4]
   · simp only [eval, z₁₅, Option.map_some]
-    rw [g₁₅] at hbp₁₅ h15'
-    rw [hbp₁₅, h15']
+    rw [g₁₅] at h13₁₅ h15'
+    rw [h13₁₅, h15']
     congr 1
     by_cases he : i + 1 = c
     · subst he; simp
@@ -169,12 +169,12 @@ theorem oVar4 (i : Nat) : Layout.oVar 4 i = 2960 + 8 * i := by
 
 /-- The scan of a height (`scanInit`, then the loop of `scanBody`): the `c`
 nodes at `nodes = S + no` (`r12`) of height `z` (`r14`), the path's node at
-`AP` (`r13`), `idx` in variable 0 and `capBase` in variable 5. Byte `j` of
+`AP` (variable 1), `idx` in variable 0 and `capBase` in variable 5. Byte `j` of
 the path's node is XORed with byte `j` of the node whose index in its tree,
 `⌊capBase / 2^z⌋ + i`, is the sibling `⌊idx / 2^z⌋ ⊕ 1`, if one is. -/
 theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : Addr} {no z c : Nat}
     {V0 V5 : BitVec 64} {t : State} {Q : State → Prop}
-    (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h13 : t.gpr .r13 = AP)
+    (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h1 : t.mem.readW (at' S (Layout.oVar 4 1)) 64 = AP)
     (h14 : t.gpr .r14 = BitVec.ofNat 64 z) (h15 : t.gpr .r15 = BitVec.ofNat 64 c)
     (hz : z < 64) (hc0 : 1 ≤ c) (hc : c < 2 ^ 32)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hno : 3808 ≤ no) (hnoc' : no + c * p.n ≤ Layout.oSigTmp)
@@ -182,7 +182,7 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
     (hV0 : V0.toNat < 2 ^ 32) (hV5 : V5.toNat < 2 ^ 32)
     (hau : ∀ w < p.n / 8, InRegions t.wr (AP + BitVec.ofNat 64 (8 * w)) 8)
     (hAd : Region.Disjoint ⟨AP, p.n⟩ ⟨S, Layout.oSigTmp⟩)
-    (k : ∀ t', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .rbp → t'.gpr g = t.gpr g) →
+    (k : ∀ t', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .r13 → g ≠ .r8 → t'.gpr g = t.gpr g) →
       t'.rd = t.rd → t'.wr = t.wr →
       (∀ j < p.n, t'.mem (AP + BitVec.ofNat 64 j) =
         acc t.mem S no p.n (V5.toNat / 2 ^ z) (V0.toNat / 2 ^ z ^^^ 1) c j ^^^ t.mem (AP + BitVec.ofNat 64 j)) →
@@ -193,6 +193,7 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
   have eT : Layout.oSigTmp = 31648 := rfl
   have hnoc : no + c * p.n ≤ 2 ^ 16 := by omega_using [hnoc', eT]
   have v0 := oVar4 0
+  have v1 := oVar4 1
   have v3 := oVar4 3
   have v5 := oVar4 5
   simp only [Nat.mul_zero, Nat.add_zero] at v0
@@ -202,7 +203,10 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
     wp_xori fun s₄ u₄ => Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 4 3))
       (by rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbx])
       (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, v3]; exact in_scr hw (by omega_using []))
-      fun s₅ g₅ m₅ r₅ w₅ => wp_mov32i fun s₆ u₆ => WP.block_nil ?_)
+      fun s₅ g₅ m₅ r₅ w₅ => wp_movm (by rw [ea_at, g₅, u₄.other _ (by decide), u₃.other _ (by decide),
+        u₂.other _ (by decide), u₁.other _ (by decide), hbx])
+        (by rw [r₅, w₅, u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr, v1]; exact in_scr' hw (by omega_using []))
+        fun s₅' u₅' => wp_mov32i fun s₆ u₆ => WP.block_nil ?_)
   -- the sibling
   have hV3 : (V0 >>> z ^^^ 1).toNat = V0.toNat / 2 ^ z ^^^ 1 := by
     rw [BitVec.toNat_xor, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
@@ -212,8 +216,8 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
     exact Nat.xor_lt_two_pow (by omega_using [this, hV0]) (by decide)
   -- the loop's invariant: `i` passes done
   let Inv : Nat → State → Prop := fun m s => ∃ i, m = c - i ∧ i < c ∧
-    (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .rbp → s.gpr g = t.gpr g) ∧
-    s.gpr .rbp = BitVec.ofNat 64 i ∧ s.rd = t.rd ∧ s.wr = t.wr ∧
+    (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .r13 → g ≠ .r8 → s.gpr g = t.gpr g) ∧
+    s.gpr .r13 = BitVec.ofNat 64 i ∧ s.gpr .r8 = AP ∧ s.rd = t.rd ∧ s.wr = t.wr ∧
     s.mem.readW (at' S (Layout.oVar 4 3)) 64 = V0 >>> z ^^^ 1 ∧
     (∀ j < p.n, s.mem (AP + BitVec.ofNat 64 j) =
       acc t.mem S no p.n (V5.toNat / 2 ^ z) (V0.toNat / 2 ^ z ^^^ 1) i j ^^^ t.mem (AP + BitVec.ofNat 64 j)) ∧
@@ -233,22 +237,28 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
     exact (hAd.sub_right (Offset.sub_base S (by omega_using [this, hnoc']))).symm
   -- the state after `scanInit`
   have hm₆ : s₆.mem = t.mem.writeW (at' S (Layout.oVar 4 3)) (V0 >>> z ^^^ 1) := by
-    rw [u₆.mem, m₅, u₄.gpr, u₃.gpr, u₂.gpr, u₂.other _ (by decide), u₁.gpr, u₄.mem, u₃.mem, u₂.mem, u₁.mem, h0, h14,
+    rw [u₆.mem, u₅'.mem, m₅, u₄.gpr, u₃.gpr, u₂.gpr, u₂.other _ (by decide), u₁.gpr, u₄.mem, u₃.mem, u₂.mem, u₁.mem, h0, h14,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hz]), Nat.mod_eq_of_lt (by omega_using [hz]),
       show BitVec.signExtend 64 (1 : BitVec 32) = 1 by decide]
   have f₆ : Frame [⟨at' S (Layout.oVar 4 3), 8⟩] t.mem s₆.mem := by
     rw [hm₆]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  refine WP.loop (M := isa) Inv (fun m s hI => ?_) c s₆ ⟨0, by omega_using [], hc0, fun g h1 h2 h3 h4 h5 => ?_, ?_,
-    by rw [u₆.rd, r₅, u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u₆.wr, w₅, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
+  refine WP.loop (M := isa) Inv (fun m s hI => ?_) c s₆ ⟨0, by omega_using [], hc0, fun g h1 h2 h3 h4 h5 h6 => ?_, ?_,
+    ?_, by rw [u₆.rd, u₅'.rd, r₅, u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u₆.wr, u₅'.wr, w₅, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
     by rw [hm₆, Mem.readW_writeW_self64], fun j hj => ?_, f₆.mono fun r hr => by simp at hr; simp [hr]⟩
   rotate_left
-  · rw [u₆.other _ h5, g₅, u₄.other _ h1, u₃.other _ h1, u₂.other _ h1, u₁.other _ h2]
+  · rw [u₆.other _ h5, u₅'.other _ h6, g₅, u₄.other _ h1, u₃.other _ h1, u₂.other _ h1, u₁.other _ h2]
   · rw [u₆.gpr]; decide
+  · rw [u₆.other _ (by decide), u₅'.gpr, m₅, u₄.mem, u₃.mem, u₂.mem, u₁.mem, ← h1]
+    refine ((Frame.refl [⟨at' S (Layout.oVar 4 3), 8⟩] t.mem).writeW (List.mem_singleton_self _) _
+      (Region.contains_self _ _)).readW (r := ⟨at' S (Layout.oVar 4 1), 8⟩) (Region.contains_self _ _)
+      (fun r hr => ?_) (by decide)
+    simp only [List.mem_singleton] at hr; subst hr
+    exact Offset.disjoint S (by rw [v1, v3]; omega_using []) (by rw [v1]; omega_using []) (by rw [v3]; omega_using [])
   · rw [acc_zero, f₆.bytes (R := ⟨AP, p.n⟩) (fun r hr => by simp at hr; subst hr; exact hd3A.symm)
       (by show p.n ≤ 2 ^ 64; omega_using [hn32]) hj]
     simp
   -- one pass
-  obtain ⟨i, rfl, hic, hg, hbp, hrd, hwr, h3, hacc, hf⟩ := hI
+  obtain ⟨i, rfl, hic, hg, hbp, h8, hrd, hwr, h3, hacc, hf⟩ := hI
   have hin : i * p.n + p.n ≤ c * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hic
   have hnode : ∀ j < p.n, s.mem (at' S (no + i * p.n) + BitVec.ofNat 64 j) = t.mem (at' S (no + i * p.n) + BitVec.ofNat 64 j) :=
     fun j hj => hf.bytes (R := ⟨at' S (no + i * p.n), p.n⟩) (fun r hr => by
@@ -263,14 +273,14 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
     rcases hr with rfl | rfl
     · exact hd5A
     · exact hd53
-  have hgs : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .rbp → s.gpr g = t.gpr g := hg
+  have hgs : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .r13 → g ≠ .r8 → s.gpr g = t.gpr g := hg
   refine WP.mono (scanBody_ok (p := p) hn (S := S) (ND := at' S no) (AP := AP) (z := z) (i := i) (c := c)
     (V3 := V0 >>> z ^^^ 1) (V5 := V5)
-    (by rw [hgs .rbx (by decide) (by decide) (by decide) (by decide) (by decide), hbx])
-    (by rw [hgs .r12 (by decide) (by decide) (by decide) (by decide) (by decide), h12])
-    (by rw [hgs .r13 (by decide) (by decide) (by decide) (by decide) (by decide), h13])
-    (by rw [hgs .r14 (by decide) (by decide) (by decide) (by decide) (by decide), h14])
-    (by rw [hgs .r15 (by decide) (by decide) (by decide) (by decide) (by decide), h15])
+    (by rw [hgs .rbx (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hbx])
+    (by rw [hgs .r12 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h12])
+    h8
+    (by rw [hgs .r14 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h14])
+    (by rw [hgs .r15 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h15])
     hbp hz hic hc h3 h5s hV3lt hV5
     (by rw [hrd, hwr, v3]; exact in_scr' hw (by omega_using []))
     (by rw [hrd, hwr, v5]; exact in_scr' hw (by omega_using []))
@@ -284,13 +294,13 @@ theorem scan_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S AP : A
     rw [by' j hj, hacc j hj, add_add S no (i * p.n), hnode j hj, hV3, ← BitVec.xor_assoc, add_add, ← acc_succ]
   have hf' : Frame [⟨AP, p.n⟩, ⟨at' S (Layout.oVar 4 3), 8⟩] t.mem s'.mem :=
     hf.trans (f'.mono fun r hr => by simp at hr; simp [hr])
-  have hg' : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .rbp → s'.gpr g = t.gpr g :=
-    fun g h1 h2 h3 h4 h5 => by rw [g' g h1 h2 h3 h4 h5, hgs g h1 h2 h3 h4 h5]
+  have hg' : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdi → g ≠ .rdx → g ≠ .r13 → g ≠ .r8 → s'.gpr g = t.gpr g :=
+    fun g h1 h2 h3 h4 h5 h6 => by rw [g' g h1 h2 h3 h4 h5, hgs g h1 h2 h3 h4 h5 h6]
   by_cases he : i + 1 = c
   · refine .inl ⟨by rw [ev']; simp [he], k s' hg' (by rw [rd', hrd]) (by rw [wr', hwr]) ?_ hf'⟩
     rw [← he]; exact hI'
   · refine .inr ⟨by rw [ev']; simp [he], c - (i + 1), by omega_using [hic, he], i + 1, rfl, by omega_using [hic, he], hg',
-      bp', by rw [rd', hrd], by rw [wr', hwr], ?_, hI', hf'⟩
+      bp', by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide), h8], by rw [rd', hrd], by rw [wr', hwr], ?_, hI', hf'⟩
     rw [← h3]
     refine f'.readW (r := ⟨at' S (Layout.oVar 4 3), 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_singleton] at hr; subst hr; exact hd3A
