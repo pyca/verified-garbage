@@ -3,2503 +3,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_comb384() {
     core::arch::naked_asm!(
-        r#"movabs rax, 0
-mov QWORD PTR [rdi+78848], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+78856], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78864], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78872], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78880], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+78888], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78896], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78904], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78912], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+78920], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78928], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78936], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78944], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+78952], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78960], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78968], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78976], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+78984], rax
-movabs rax, 0
-mov QWORD PTR [rdi+78992], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79000], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79008], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79016], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79024], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79032], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79040], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79056], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79072], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79088], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79096], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+79104], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+79112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79120], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79128], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79136], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79144], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79152], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79160], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+79168], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+79176], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79184], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79192], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79200], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79208], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79216], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79224], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79232], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79240], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79248], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79256], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79264], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79272], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79280], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79288], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79296], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79304], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79312], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79320], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79328], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+79336], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79344], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79352], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+79360], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+79368], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+79376], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+79384], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79392], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79400], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79408], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79416], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+79424], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+79432], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+79440], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+79448], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79456], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79464], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79472], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79480], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79488], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79496], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79504], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79512], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79520], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79528], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79536], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79544], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79552], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79560], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79568], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79576], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79584], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79592], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79600], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+79608], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79616], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79624], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+79632], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+79640], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79648], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79656], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79664], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79672], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79680], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79688], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+79696], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+79704], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79712], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79720], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79728], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79736], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79744], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79752], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79760], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79768], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79776], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79784], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79792], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79800], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79808], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79816], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79824], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79832], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79840], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79848], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79856], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79864], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79872], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79880], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+79888], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79896], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79904], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79912], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79920], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79928], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79936], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79944], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+79952], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79960], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79968], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79976], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+79984], rax
-movabs rax, 0
-mov QWORD PTR [rdi+79992], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80000], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80008], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80016], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80024], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80032], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80040], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80056], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80072], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80088], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80096], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80104], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80120], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80128], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80136], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80144], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80152], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80160], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80168], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80176], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80184], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80192], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80200], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80208], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80216], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80224], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80232], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80240], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80248], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80256], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80264], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80272], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80280], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80288], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80296], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80304], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80312], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80320], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80328], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80336], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80344], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80352], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80360], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80368], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80376], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80384], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80392], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80400], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+80408], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80416], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80424], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80432], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+80440], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80448], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80456], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80464], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+80472], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80480], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80488], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80496], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+80504], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80512], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80520], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80528], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+80536], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80544], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80552], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80560], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+80568], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80576], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80584], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80592], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+80600], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80608], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80616], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80624], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+80632], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80640], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80648], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80656], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+80664], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80672], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80680], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80688], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80696], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80704], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80712], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80720], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+80728], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80736], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80744], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80752], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80760], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80768], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80776], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80784], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80792], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80800], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80808], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80816], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80824], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80832], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80840], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80848], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80856], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80864], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80872], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80880], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+80888], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80896], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+80904], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80912], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80920], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80928], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+80936], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80944], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80952], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80960], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+80968], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80976], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80984], rax
-movabs rax, 0
-mov QWORD PTR [rdi+80992], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+81000], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81008], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81016], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81024], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+81032], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81040], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81056], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+81064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81072], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81088], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+81096], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81104], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81120], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+81128], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81136], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81144], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81152], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+81160], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81168], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81176], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81184], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81192], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81200], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81208], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81216], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+81224], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81232], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81240], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81248], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81256], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81264], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81272], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81280], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81288], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81296], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81304], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81312], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81320], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81328], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81336], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81344], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81352], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81360], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81368], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81376], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81384], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81392], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81400], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81408], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81416], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+81424], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81432], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81440], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81448], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81456], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81464], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81472], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81480], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+81488], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81496], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81504], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81512], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81520], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81528], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81536], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81544], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81552], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81560], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81568], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81576], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81584], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81592], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81600], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81608], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81616], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81624], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81632], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81640], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81648], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81656], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+81664], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81672], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+81680], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+81688], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81696], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81704], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81712], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81720], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+81728], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81736], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+81744], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+81752], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81760], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81768], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81776], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81784], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81792], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81800], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81808], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81816], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81824], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81832], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81840], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81848], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81856], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81864], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81872], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81880], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81888], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81896], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81904], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81912], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+81920], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+81928], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81936], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81944], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+81952], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+81960], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81968], rax
-movabs rax, 0
-mov QWORD PTR [rdi+81976], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+81984], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+81992], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82000], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82008], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82016], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82024], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82032], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82040], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82048], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82056], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82072], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82080], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82088], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82096], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82104], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82112], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82120], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82128], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82136], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82144], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82152], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82160], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82168], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82176], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82184], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82192], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82200], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82208], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82216], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82224], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82232], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+82240], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+82248], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82256], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82264], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82272], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82280], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82288], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82296], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82304], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82312], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82320], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82328], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82336], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82344], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82352], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82360], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82368], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82376], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82384], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82392], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82400], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82408], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82416], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82424], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82432], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82440], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82448], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82456], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82464], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82472], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82480], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82488], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+82496], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+82504], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82512], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+82520], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82528], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82536], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82544], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82552], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82560], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82568], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82576], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82584], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82592], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82600], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82608], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82616], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82624], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82632], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82640], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82648], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82656], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82664], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82672], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82680], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82688], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+82696], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82704], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+82712], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82720], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82728], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82736], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82744], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82752], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+82760], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+82768], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+82776], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82784], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82792], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82800], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82808], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82816], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82824], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82832], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82840], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82848], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82856], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82864], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82872], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82880], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82888], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82896], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82904], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82912], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82920], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82928], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+82936], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+82944], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82952], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82960], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82968], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+82976], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82984], rax
-movabs rax, 0
-mov QWORD PTR [rdi+82992], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83000], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+83008], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83016], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83024], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83032], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83040], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83056], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83064], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83072], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83088], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83096], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83104], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83120], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83128], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83136], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83144], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83152], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83160], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83168], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83176], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83184], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83192], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83200], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+83208], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+83216], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+83224], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83232], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83240], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83248], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+83256], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83264], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+83272], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+83280], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+83288], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83296], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83304], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83312], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83320], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83328], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83336], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83344], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83352], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83360], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83368], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83376], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83384], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83392], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83400], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83408], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83416], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83424], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83432], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83440], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83448], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+83456], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+83464], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83472], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83480], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83488], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+83496], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83504], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83512], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+83520], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+83528], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83536], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83544], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83552], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83560], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83568], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83576], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83584], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83592], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83600], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83608], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83616], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83624], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83632], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83640], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83648], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83656], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83664], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83672], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+83680], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+83688], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83696], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83704], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83712], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83720], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83728], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+83736], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83744], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83752], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83760], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+83768], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83776], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83784], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83792], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+83800], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83808], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83816], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83824], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+83832], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83840], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83848], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83856], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+83864], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83872], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83880], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83888], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+83896], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83904], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83912], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83920], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+83928], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83936], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83944], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83952], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+83960], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+83968], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83976], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+83984], rax
-movabs rax, 0
-mov QWORD PTR [rdi+83992], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84000], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84008], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84016], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84024], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84032], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84040], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84056], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84072], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84088], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84096], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84104], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84120], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84128], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84136], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84144], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84152], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84160], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84168], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84176], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84184], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84192], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84200], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84208], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84216], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84224], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84232], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84240], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84248], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84256], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84264], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84272], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84280], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84288], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84296], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84304], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84312], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84320], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84328], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84336], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84344], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84352], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84360], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84368], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84376], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84384], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84392], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84400], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84408], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84416], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84424], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84432], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84440], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84448], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84456], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84464], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84472], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84480], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84488], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84496], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+84504], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84512], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84520], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84528], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+84536], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84544], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84552], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84560], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+84568], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84576], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84584], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84592], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+84600], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84608], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84616], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84624], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+84632], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84640], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84648], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84656], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+84664], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84672], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84680], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84688], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+84696], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84704], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84712], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84720], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+84728], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84736], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84744], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84752], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84760], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84768], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84776], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84784], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84792], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84800], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+84808], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84816], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84824], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84832], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84840], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84848], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84856], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84864], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84872], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84880], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84888], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84896], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84904], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84912], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84920], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84928], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84936], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84944], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84952], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84960], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+84968], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84976], rax
-movabs rax, 0
-mov QWORD PTR [rdi+84984], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+84992], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+85000], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85008], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+85016], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85024], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85032], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85040], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85048], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85056], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85072], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85080], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85088], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85096], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85104], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85112], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85120], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85128], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85136], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85144], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85152], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85160], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85168], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85176], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85184], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85192], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85200], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85208], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85216], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85224], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85232], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85240], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+85248], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85256], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85264], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85272], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85280], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85288], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85296], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85304], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85312], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85320], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85328], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85336], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85344], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85352], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85360], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85368], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85376], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85384], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85392], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85400], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85408], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85416], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85424], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85432], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85440], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85448], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85456], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85464], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85472], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85480], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85488], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85496], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85504], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+85512], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+85520], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+85528], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85536], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85544], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85552], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85560], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85568], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+85576], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+85584], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85592], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85600], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85608], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85616], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85624], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85632], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85640], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85648], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85656], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85664], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85672], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85680], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85688], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85696], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85704], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85712], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85720], rax
-movabs rax, 0
-mov QWORD PTR [rdi+85728], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85736], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85744], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85752], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+85760], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+85768], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+85776], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+85784], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85792], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85800], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85808], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85816], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+85824], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85832], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+85840], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+85848], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85856], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85864], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85872], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85880], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85888], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85896], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85904], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85912], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85920], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85928], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85936], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85944], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85952], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85960], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85968], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+85976], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+85984], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+85992], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86000], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86008], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+86016], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+86024], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+86032], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+86040], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86048], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86056], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86064], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86072], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+86080], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+86088], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+86096], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+86104], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86112], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86120], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86128], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86136], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86144], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86152], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86160], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86168], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86176], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86184], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86192], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86200], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86208], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86216], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86224], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86232], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86240], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86248], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86256], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86264], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+86272], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+86280], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+86288], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+86296], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86304], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86312], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+86320], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86328], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+86336], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+86344], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+86352], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+86360], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86368], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86376], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86384], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86392], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86400], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86408], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86416], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86424], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86432], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86440], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86448], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86456], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86464], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86472], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86480], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86488], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+86496], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86504], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86512], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86520], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+86528], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+86536], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+86544], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+86552], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+86560], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86568], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86576], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86584], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+86592], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+86600], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+86608], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+86616], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86624], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86632], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86640], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86648], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86656], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86664], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86672], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86680], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86688], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86696], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86704], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86712], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86720], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86728], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86736], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86744], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86752], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86760], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86768], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86776], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+86784], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+86792], rax
-movabs rax, 1970359196712952
-mov QWORD PTR [rdi+86800], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+86808], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86816], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86824], rax
-movabs rax, 2251799813685241
-mov QWORD PTR [rdi+86832], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86840], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+86848], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+86856], rax
-movabs rax, 2251765453946864
-mov QWORD PTR [rdi+86864], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+86872], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86880], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86888], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86896], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86904], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86912], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86920], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86928], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86936], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86944], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86952], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86960], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86968], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+86976], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+86984], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+86992], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87000], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87008], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87016], rax
-movabs rax, 2251799813685240
-mov QWORD PTR [rdi+87024], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87032], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+87040], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+87048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87056], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87064], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87072], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87088], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87096], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+87104], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+87112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87120], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87128], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87136], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87144], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87152], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87160], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87168], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87176], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87184], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87192], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87200], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87208], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87216], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87224], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87232], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87240], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87248], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87256], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87264], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87272], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87280], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87288], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+87296], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87304], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+87312], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+87320], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87328], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87336], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87344], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87352], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+87360], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87368], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+87376], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+87384], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87392], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87400], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87408], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87416], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87424], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87432], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87440], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87448], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87456], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87464], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87472], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87480], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87488], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87496], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87504], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87512], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87520], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87528], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87536], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87544], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+87552], rax
-movabs rax, 1125917086711804
-mov QWORD PTR [rdi+87560], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+87568], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+87576], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87584], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87592], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87600], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87608], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+87616], rax
-movabs rax, 1125882726973432
-mov QWORD PTR [rdi+87624], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+87632], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+87640], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87648], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87656], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87664], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87672], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87680], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87688], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87696], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87704], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87712], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87720], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87728], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87736], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87744], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87752], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87760], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87768], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87776], rax
-movabs rax, 1125899906842620
-mov QWORD PTR [rdi+87784], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87792], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+87800], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+87808], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+87816], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+87824], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87832], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87840], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87848], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87856], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87864], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+87872], rax
-movabs rax, 1970299067170804
-mov QWORD PTR [rdi+87880], rax
-movabs rax, 1970299067170804
-mov QWORD PTR [rdi+87888], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87896], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87904], rax
-movabs rax, 1688849860263929
-mov QWORD PTR [rdi+87912], rax
-movabs rax, 1688849860263929
-mov QWORD PTR [rdi+87920], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87928], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87936], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87944], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87952], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87960], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87968], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87976], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+87984], rax
-movabs rax, 0
-mov QWORD PTR [rdi+87992], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88000], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88008], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88016], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88024], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88032], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88040], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88048], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88056], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+88064], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88072], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+88080], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88088], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88096], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88104], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88112], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88120], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+88128], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88136], rax
-movabs rax, 1688824090460148
-mov QWORD PTR [rdi+88144], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88152], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88160], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88168], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88176], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88184], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88192], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88200], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88208], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88216], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88224], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88232], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88240], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88248], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88256], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88264], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88272], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88280], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88288], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88296], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88304], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88312], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88320], rax
-movabs rax, 1407396358389755
-mov QWORD PTR [rdi+88328], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88336], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88344], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88352], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88360], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88368], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88376], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88384], rax
-movabs rax, 1407353408716790
-mov QWORD PTR [rdi+88392], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88400], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88408], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88416], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88424], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88432], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88440], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88448], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88456], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88464], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88472], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88480], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88488], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88496], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88504], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88512], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88520], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88528], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88536], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88544], rax
-movabs rax, 1407374883553275
-mov QWORD PTR [rdi+88552], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88560], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88568], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88576], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88584], rax
-movabs rax, 1688875630067706
-mov QWORD PTR [rdi+88592], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88600], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88608], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88616], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88624], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88632], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88640], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88648], rax
-movabs rax, 1970299067170804
-mov QWORD PTR [rdi+88656], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88664], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88672], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88680], rax
-movabs rax, 1688849860263929
-mov QWORD PTR [rdi+88688], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88696], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88704], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88712], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88720], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88728], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88736], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88744], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88752], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88760], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88768], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88776], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88784], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88792], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88800], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88808], rax
-movabs rax, 1688849860263930
-mov QWORD PTR [rdi+88816], rax
-movabs rax, 0
-mov QWORD PTR [rdi+88824], rax
-movabs rax, 1
+        r#"movabs rax, 1
 mov QWORD PTR [rdi+8192], rax
 xor eax, eax
 mov QWORD PTR [rdi+8200], rax
@@ -2643,56 +147,56 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+78848]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+0]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+13600], 228
 vmovdqa64 ymm31, ymm1
 vpsllq ymm31, ymm31, 1
 vpaddq ymm1, ymm1, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13600], 196
 vpaddq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+78880]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+32]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+13632], 228
 vmovdqa64 ymm31, ymm2
 vpsllq ymm31, ymm31, 1
 vpaddq ymm2, ymm2, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13632], 196
 vpaddq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+78912]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+64]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+13664], 228
 vmovdqa64 ymm31, ymm3
 vpsllq ymm31, ymm31, 1
 vpaddq ymm3, ymm3, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13664], 196
 vpaddq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+78944]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+96]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+13696], 228
 vmovdqa64 ymm31, ymm4
 vpsllq ymm31, ymm31, 1
 vpaddq ymm4, ymm4, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13696], 196
 vpaddq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+78976]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+128]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+13728], 228
 vmovdqa64 ymm31, ymm5
 vpsllq ymm31, ymm31, 1
 vpaddq ymm5, ymm5, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13728], 196
 vpaddq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+79008]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+160]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+13760], 228
 vmovdqa64 ymm31, ymm6
 vpsllq ymm31, ymm31, 1
 vpaddq ymm6, ymm6, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13760], 196
 vpaddq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+79040]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+192]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+13792], 228
 vmovdqa64 ymm31, ymm7
 vpsllq ymm31, ymm31, 1
 vpaddq ymm7, ymm7, ymm31
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13792], 196
 vpaddq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+79072]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+224]
 mov eax, 9
 kmovw k4, eax
 vpermq ymm8{{k4}}{{z}}, YMMWORD PTR [rdi+2240], 228
@@ -2708,7 +212,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+78848]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+0]
 vpermq ymm9{{k4}}{{z}}, YMMWORD PTR [rdi+2272], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13600], 228
 vmovdqa64 ymm31, ymm30
@@ -2717,7 +221,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13600], 196
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+78880]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+32]
 vpermq ymm10{{k4}}{{z}}, YMMWORD PTR [rdi+2304], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13632], 228
 vmovdqa64 ymm31, ymm30
@@ -2726,7 +230,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13632], 196
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+78912]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+64]
 vpermq ymm11{{k4}}{{z}}, YMMWORD PTR [rdi+2336], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13664], 228
 vmovdqa64 ymm31, ymm30
@@ -2735,7 +239,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13664], 196
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+78944]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+96]
 vpermq ymm12{{k4}}{{z}}, YMMWORD PTR [rdi+2368], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13696], 228
 vmovdqa64 ymm31, ymm30
@@ -2744,7 +248,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13696], 196
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+78976]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+128]
 vpermq ymm13{{k4}}{{z}}, YMMWORD PTR [rdi+2400], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13728], 228
 vmovdqa64 ymm31, ymm30
@@ -2753,7 +257,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13728], 196
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+79008]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+160]
 vpermq ymm14{{k4}}{{z}}, YMMWORD PTR [rdi+2432], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13760], 228
 vmovdqa64 ymm31, ymm30
@@ -2762,7 +266,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13760], 196
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+79040]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+192]
 vpermq ymm15{{k4}}{{z}}, YMMWORD PTR [rdi+2464], 228
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+13792], 228
 vmovdqa64 ymm31, ymm30
@@ -2771,7 +275,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13792], 196
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+79072]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+224]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+13824], ymm0
 vmovdqu64 YMMWORD PTR [rdi+13856], ymm1
@@ -2798,7 +302,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+79104]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+256]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+13856], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13600], 228
 vmovdqa64 ymm31, ymm30
@@ -2807,7 +311,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13856], 229
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+79136]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+288]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+13888], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13632], 228
 vmovdqa64 ymm31, ymm30
@@ -2816,7 +320,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13888], 229
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+79168]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+320]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+13920], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13664], 228
 vmovdqa64 ymm31, ymm30
@@ -2825,7 +329,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13920], 229
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+79200]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+352]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+13952], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13696], 228
 vmovdqa64 ymm31, ymm30
@@ -2834,7 +338,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13952], 229
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+79232]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+384]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+13984], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13728], 228
 vmovdqa64 ymm31, ymm30
@@ -2843,7 +347,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13984], 229
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+79264]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+416]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+14016], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13760], 228
 vmovdqa64 ymm31, ymm30
@@ -2852,7 +356,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+14016], 229
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+79296]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+448]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+14048], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13792], 228
 vmovdqa64 ymm31, ymm30
@@ -2861,7 +365,7 @@ vpaddq ymm30, ymm30, ymm31
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+14048], 229
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+79328]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+480]
 vpermq ymm8, ymm0, 224
 vpermq ymm9, ymm1, 224
 vpermq ymm10, ymm2, 224
@@ -3007,56 +511,56 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13824], 228
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+13824], 169
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+79360]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+512]
 vpermq ymm9{{k5}}{{z}}, YMMWORD PTR [rdi+14112], 84
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13856], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+13856], 169
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+79392]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+544]
 vpermq ymm10{{k5}}{{z}}, YMMWORD PTR [rdi+14144], 84
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13888], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+13888], 169
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+79424]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+576]
 vpermq ymm11{{k5}}{{z}}, YMMWORD PTR [rdi+14176], 84
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13920], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+13920], 169
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+79456]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+608]
 vpermq ymm12{{k5}}{{z}}, YMMWORD PTR [rdi+14208], 84
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13952], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+13952], 169
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+79488]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+640]
 vpermq ymm13{{k5}}{{z}}, YMMWORD PTR [rdi+14240], 84
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13984], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+13984], 169
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+79520]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+672]
 vpermq ymm14{{k5}}{{z}}, YMMWORD PTR [rdi+14272], 84
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+14016], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+14016], 169
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+79552]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+704]
 vpermq ymm15{{k5}}{{z}}, YMMWORD PTR [rdi+14304], 84
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+14048], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+14048], 169
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+79584]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+736]
 call 53f
 vmovdqu64 YMMWORD PTR [rdi+14336], ymm0
 vmovdqu64 YMMWORD PTR [rdi+14368], ymm1
@@ -3231,49 +735,49 @@ mov eax, 8
 kmovw k2, eax
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13312], 164
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+79616]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+768]
 vpermq ymm1, YMMWORD PTR [rdi+13344], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13344], 4
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13344], 164
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+79648]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+800]
 vpermq ymm2, YMMWORD PTR [rdi+13376], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13376], 4
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13376], 164
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+79680]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+832]
 vpermq ymm3, YMMWORD PTR [rdi+13408], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13408], 4
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13408], 164
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+79712]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+864]
 vpermq ymm4, YMMWORD PTR [rdi+13440], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13440], 4
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13440], 164
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+79744]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+896]
 vpermq ymm5, YMMWORD PTR [rdi+13472], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13472], 4
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13472], 164
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+79776]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+928]
 vpermq ymm6, YMMWORD PTR [rdi+13504], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13504], 4
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13504], 164
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+79808]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+960]
 vpermq ymm7, YMMWORD PTR [rdi+13536], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13536], 4
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13536], 164
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+79840]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+992]
 vpermq ymm8, ymm0, 231
 vpermq ymm9, ymm1, 231
 vpermq ymm10, ymm2, 231
@@ -3302,83 +806,83 @@ mov eax, 4
 kmovw k3, eax
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16384], 228
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+79872]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+1024]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+16416], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13344], 228
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16416], 228
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+79904]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+1056]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+16448], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13376], 228
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16448], 228
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+79936]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+1088]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+16480], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13408], 228
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16480], 228
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+79968]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+1120]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+16512], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13440], 228
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16512], 228
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+80000]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+1152]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+16544], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13472], 228
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16544], 228
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+80032]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+1184]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+16576], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13504], 228
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16576], 228
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+80064]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+1216]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+16608], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13536], 228
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16608], 228
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+80096]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+1248]
 vpermq ymm8, YMMWORD PTR [rdi+16384], 0
 mov eax, 14
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16384], 168
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+80128]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+1280]
 vpermq ymm9, YMMWORD PTR [rdi+16416], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16416], 168
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+80160]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+1312]
 vpermq ymm10, YMMWORD PTR [rdi+16448], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16448], 168
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+80192]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+1344]
 vpermq ymm11, YMMWORD PTR [rdi+16480], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16480], 168
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+80224]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+1376]
 vpermq ymm12, YMMWORD PTR [rdi+16512], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16512], 168
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+80256]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+1408]
 vpermq ymm13, YMMWORD PTR [rdi+16544], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16544], 168
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+80288]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+1440]
 vpermq ymm14, YMMWORD PTR [rdi+16576], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16576], 168
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+80320]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+1472]
 vpermq ymm15, YMMWORD PTR [rdi+16608], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16608], 168
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+80352]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+1504]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+13312], ymm0
 vmovdqu64 YMMWORD PTR [rdi+13344], ymm1
@@ -7806,7 +5310,7 @@ mov eax, 8
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22528], 100
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+80384]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+1536]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+22560], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22048], 244
 vpaddq ymm1, ymm1, ymm30
@@ -7816,7 +5320,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22304], 212
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22560], 100
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+80416]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+1568]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+22592], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22080], 244
 vpaddq ymm2, ymm2, ymm30
@@ -7826,7 +5330,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22336], 212
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22592], 100
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+80448]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+1600]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+22624], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22112], 244
 vpaddq ymm3, ymm3, ymm30
@@ -7836,7 +5340,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22368], 212
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22624], 100
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+80480]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+1632]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+22656], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22144], 244
 vpaddq ymm4, ymm4, ymm30
@@ -7846,7 +5350,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22400], 212
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22656], 100
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+80512]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+1664]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+22688], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22176], 244
 vpaddq ymm5, ymm5, ymm30
@@ -7856,7 +5360,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22432], 212
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22688], 100
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+80544]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+1696]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+22720], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22208], 244
 vpaddq ymm6, ymm6, ymm30
@@ -7866,7 +5370,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22464], 212
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22720], 100
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+80576]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+1728]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+22752], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22240], 244
 vpaddq ymm7, ymm7, ymm30
@@ -7876,7 +5380,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22496], 212
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22752], 100
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+80608]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+1760]
 vpermq ymm8{{k3}}{{z}}, YMMWORD PTR [rdi+22272], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22528], 228
 vpaddq ymm8, ymm8, ymm30
@@ -7884,7 +5388,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22016], 170
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22528], 196
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+80640]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+1792]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+22304], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22560], 228
 vpaddq ymm9, ymm9, ymm30
@@ -7892,7 +5396,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22048], 170
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22560], 196
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+80672]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+1824]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+22336], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22592], 228
 vpaddq ymm10, ymm10, ymm30
@@ -7900,7 +5404,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22080], 170
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22592], 196
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+80704]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+1856]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+22368], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22624], 228
 vpaddq ymm11, ymm11, ymm30
@@ -7908,7 +5412,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22112], 170
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22624], 196
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+80736]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+1888]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+22400], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22656], 228
 vpaddq ymm12, ymm12, ymm30
@@ -7916,7 +5420,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22144], 170
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22656], 196
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+80768]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+1920]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+22432], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22688], 228
 vpaddq ymm13, ymm13, ymm30
@@ -7924,7 +5428,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22176], 170
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22688], 196
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+80800]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+1952]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+22464], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22720], 228
 vpaddq ymm14, ymm14, ymm30
@@ -7932,7 +5436,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22208], 170
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22720], 196
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+80832]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+1984]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+22496], 32
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22752], 228
 vpaddq ymm15, ymm15, ymm30
@@ -7940,7 +5444,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22240], 170
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+22752], 196
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+80864]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+2016]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+23040], ymm0
 vmovdqu64 YMMWORD PTR [rdi+23072], ymm1
@@ -7964,7 +5468,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22272], 228
 vpsubq ymm0, ymm0, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22016], 236
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+80896]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+2048]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+23072], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23072], 228
 vpsllq ymm30, ymm30, 1
@@ -7973,7 +5477,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22304], 228
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22048], 236
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+80928]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+2080]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+23104], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23104], 228
 vpsllq ymm30, ymm30, 1
@@ -7982,7 +5486,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22336], 228
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22080], 236
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+80960]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+2112]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+23136], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23136], 228
 vpsllq ymm30, ymm30, 1
@@ -7991,7 +5495,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22368], 228
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22112], 236
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+80992]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+2144]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+23168], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23168], 228
 vpsllq ymm30, ymm30, 1
@@ -8000,7 +5504,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22400], 228
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22144], 236
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+81024]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+2176]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+23200], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23200], 228
 vpsllq ymm30, ymm30, 1
@@ -8009,7 +5513,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22432], 228
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22176], 236
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+81056]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+2208]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+23232], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23232], 228
 vpsllq ymm30, ymm30, 1
@@ -8018,7 +5522,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22464], 228
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22208], 236
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+81088]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+2240]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+23264], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23264], 228
 vpsllq ymm30, ymm30, 1
@@ -8027,7 +5531,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22496], 228
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22240], 236
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+81120]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+2272]
 vpermq ymm8{{k1}}{{z}}, YMMWORD PTR [rdi+23040], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23040], 228
 vpsllq ymm30, ymm30, 1
@@ -8036,7 +5540,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22528], 232
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22528], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+81152]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+2304]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+23072], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23072], 228
 vpsllq ymm30, ymm30, 1
@@ -8045,7 +5549,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22560], 232
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22560], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+81184]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+2336]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+23104], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23104], 228
 vpsllq ymm30, ymm30, 1
@@ -8054,7 +5558,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22592], 232
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22592], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+81216]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+2368]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+23136], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23136], 228
 vpsllq ymm30, ymm30, 1
@@ -8063,7 +5567,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22624], 232
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22624], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+81248]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+2400]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+23168], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23168], 228
 vpsllq ymm30, ymm30, 1
@@ -8072,7 +5576,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22656], 232
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22656], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+81280]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+2432]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+23200], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23200], 228
 vpsllq ymm30, ymm30, 1
@@ -8081,7 +5585,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22688], 232
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22688], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+81312]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+2464]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+23232], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23232], 228
 vpsllq ymm30, ymm30, 1
@@ -8090,7 +5594,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22720], 232
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22720], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+81344]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+2496]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+23264], 148
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23264], 228
 vpsllq ymm30, ymm30, 1
@@ -8099,7 +5603,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22752], 232
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22752], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+81376]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+2528]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+23296], ymm0
 vmovdqu64 YMMWORD PTR [rdi+23328], ymm1
@@ -8290,7 +5794,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+81408]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+2560]
 vpermq ymm9{{k4}}{{z}}, YMMWORD PTR [rdi+23328], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23072], 224
 vpsllq ymm30, ymm30, 1
@@ -8307,7 +5811,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+81440]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+2592]
 vpermq ymm10{{k4}}{{z}}, YMMWORD PTR [rdi+23360], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23104], 224
 vpsllq ymm30, ymm30, 1
@@ -8324,7 +5828,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+81472]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+2624]
 vpermq ymm11{{k4}}{{z}}, YMMWORD PTR [rdi+23392], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23136], 224
 vpsllq ymm30, ymm30, 1
@@ -8341,7 +5845,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+81504]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+2656]
 vpermq ymm12{{k4}}{{z}}, YMMWORD PTR [rdi+23424], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23168], 224
 vpsllq ymm30, ymm30, 1
@@ -8358,7 +5862,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+81536]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+2688]
 vpermq ymm13{{k4}}{{z}}, YMMWORD PTR [rdi+23456], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23200], 224
 vpsllq ymm30, ymm30, 1
@@ -8375,7 +5879,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+81568]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+2720]
 vpermq ymm14{{k4}}{{z}}, YMMWORD PTR [rdi+23488], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23232], 224
 vpsllq ymm30, ymm30, 1
@@ -8392,7 +5896,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+81600]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+2752]
 vpermq ymm15{{k4}}{{z}}, YMMWORD PTR [rdi+23520], 229
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+23264], 224
 vpsllq ymm30, ymm30, 1
@@ -8409,7 +5913,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+81632]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+2784]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+23808], ymm0
 vmovdqu64 YMMWORD PTR [rdi+23840], ymm1
@@ -8473,7 +5977,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22528], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+81664]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+2816]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+23328], 231
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22304], 228
@@ -8492,7 +5996,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22560], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+81696]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+2848]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+23360], 231
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22336], 228
@@ -8511,7 +6015,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22592], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+81728]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+2880]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+23392], 231
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22368], 228
@@ -8530,7 +6034,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22624], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+81760]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+2912]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+23424], 231
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22400], 228
@@ -8549,7 +6053,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22656], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+81792]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+2944]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+23456], 231
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22432], 228
@@ -8568,7 +6072,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22688], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+81824]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+2976]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+23488], 231
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22464], 228
@@ -8587,7 +6091,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22720], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+81856]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+3008]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+23520], 231
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+22496], 228
@@ -8606,7 +6110,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+22752], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+81888]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+3040]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+24064], ymm0
 vmovdqu64 YMMWORD PTR [rdi+24096], ymm1
@@ -8681,7 +6185,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22272], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+81920]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+3072]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+23840], 228
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22048], 236
@@ -8697,7 +6201,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22304], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+81952]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+3104]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+23872], 228
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22080], 236
@@ -8713,7 +6217,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22336], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+81984]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+3136]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+23904], 228
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22112], 236
@@ -8729,7 +6233,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22368], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+82016]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+3168]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+23936], 228
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22144], 236
@@ -8745,7 +6249,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22400], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+82048]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+3200]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+23968], 228
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22176], 236
@@ -8761,7 +6265,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22432], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+82080]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+3232]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+24000], 228
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22208], 236
@@ -8777,7 +6281,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22464], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+82112]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+3264]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+24032], 228
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22240], 236
@@ -8793,7 +6297,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+22496], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+82144]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+3296]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+24320], ymm0
 vmovdqu64 YMMWORD PTR [rdi+24352], ymm1
@@ -9226,97 +6730,97 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25344], 232
 vpaddq ymm0, ymm0, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25856], 232
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+82176]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+3328]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+25120], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25376], 232
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25888], 232
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+82208]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+3360]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+25152], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25408], 232
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25920], 232
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+82240]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+3392]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+25184], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25440], 232
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25952], 232
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+82272]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+3424]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+25216], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25472], 232
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25984], 232
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+82304]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+3456]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+25248], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25504], 232
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+26016], 232
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+82336]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+3488]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+25280], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25536], 232
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+26048], 232
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+82368]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+3520]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+25312], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25568], 232
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+26080], 232
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+82400]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+3552]
 vpermq ymm8{{k1}}{{z}}, YMMWORD PTR [rdi+25344], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25088], 232
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25856], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+82176]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+3328]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+25376], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25120], 232
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25888], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+82208]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+3360]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+25408], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25152], 232
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25920], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+82240]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+3392]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+25440], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25184], 232
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25952], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+82272]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+3424]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+25472], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25216], 232
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+25984], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+82304]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+3456]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+25504], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25248], 232
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+26016], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+82336]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+3488]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+25536], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25280], 232
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+26048], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+82368]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+3520]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+25568], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25312], 232
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30, YMMWORD PTR [rdi+26080], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+82400]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+3552]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+26112], ymm0
 vmovdqu64 YMMWORD PTR [rdi+26144], ymm1
@@ -9335,49 +6839,49 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25088], 196
 vpaddq ymm0, ymm0, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25856], 196
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+79872]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+1024]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+26144], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25120], 196
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 196
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+79904]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+1056]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+26176], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25152], 196
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 196
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+79936]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+1088]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+26208], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25184], 196
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 196
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+79968]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+1120]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+26240], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25216], 196
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 196
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+80000]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+1152]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+26272], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25248], 196
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 196
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+80032]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+1184]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+26304], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25280], 196
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 196
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+80064]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+1216]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+26336], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25312], 196
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 196
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+80096]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+1248]
 mov eax, 10
 kmovw k3, eax
 vpermq ymm8{{k3}}{{z}}, YMMWORD PTR [rdi+25344], 160
@@ -9389,7 +6893,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26112], 212
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+25856], 162
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+82432]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+3584]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+25376], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25120], 230
 vpaddq ymm9, ymm9, ymm30
@@ -9397,7 +6901,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26144], 212
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+25888], 162
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+82464]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+3616]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+25408], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25152], 230
 vpaddq ymm10, ymm10, ymm30
@@ -9405,7 +6909,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26176], 212
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+25920], 162
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+82496]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+3648]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+25440], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25184], 230
 vpaddq ymm11, ymm11, ymm30
@@ -9413,7 +6917,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26208], 212
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+25952], 162
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+82528]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+3680]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+25472], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25216], 230
 vpaddq ymm12, ymm12, ymm30
@@ -9421,7 +6925,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26240], 212
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+25984], 162
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+82560]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+3712]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+25504], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25248], 230
 vpaddq ymm13, ymm13, ymm30
@@ -9429,7 +6933,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26272], 212
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26016], 162
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+82592]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+3744]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+25536], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25280], 230
 vpaddq ymm14, ymm14, ymm30
@@ -9437,7 +6941,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26304], 212
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26048], 162
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+82624]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+3776]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+25568], 160
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25312], 230
 vpaddq ymm15, ymm15, ymm30
@@ -9445,7 +6949,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26336], 212
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26080], 162
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+82656]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+3808]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+26368], ymm0
 vmovdqu64 YMMWORD PTR [rdi+26400], ymm1
@@ -9470,7 +6974,7 @@ mov eax, 4
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25344], 212
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+82688]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+3840]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+25888], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26400], 228
 vpaddq ymm1, ymm1, ymm30
@@ -9478,7 +6982,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25120], 228
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25376], 212
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+82720]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+3872]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+25920], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26432], 228
 vpaddq ymm2, ymm2, ymm30
@@ -9486,7 +6990,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25152], 228
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25408], 212
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+82752]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+3904]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+25952], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26464], 228
 vpaddq ymm3, ymm3, ymm30
@@ -9494,7 +6998,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25184], 228
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25440], 212
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+82784]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+3936]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+25984], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26496], 228
 vpaddq ymm4, ymm4, ymm30
@@ -9502,7 +7006,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25216], 228
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25472], 212
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+82816]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+3968]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+26016], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26528], 228
 vpaddq ymm5, ymm5, ymm30
@@ -9510,7 +7014,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25248], 228
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25504], 212
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+82848]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+4000]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+26048], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26560], 228
 vpaddq ymm6, ymm6, ymm30
@@ -9518,7 +7022,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25280], 228
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25536], 212
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+82880]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+4032]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+26080], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26592], 228
 vpaddq ymm7, ymm7, ymm30
@@ -9526,55 +7030,55 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25312], 228
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25568], 212
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+82912]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+4064]
 vpermq ymm8{{k1}}{{z}}, YMMWORD PTR [rdi+26368], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25344], 230
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25856], 230
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+82944]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+4096]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+26400], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25376], 230
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 230
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+82976]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+4128]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+26432], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25408], 230
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 230
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+83008]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+4160]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+26464], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25440], 230
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 230
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+83040]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+4192]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+26496], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25472], 230
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 230
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+83072]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+4224]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+26528], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25504], 230
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 230
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+83104]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+4256]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+26560], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25536], 230
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 230
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+83136]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+4288]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+26592], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25568], 230
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 230
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+83168]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+4320]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+26624], ymm0
 vmovdqu64 YMMWORD PTR [rdi+26656], ymm1
@@ -9604,7 +7108,7 @@ mov eax, 4
 kmovw k5, eax
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25088], 212
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+83200]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+4352]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+26656], 228
 vpsllq ymm1, ymm1, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 236
@@ -9615,7 +7119,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25888], 84
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25120], 212
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+83232]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+4384]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+26688], 228
 vpsllq ymm2, ymm2, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 236
@@ -9626,7 +7130,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25920], 84
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25152], 212
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+83264]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+4416]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+26720], 228
 vpsllq ymm3, ymm3, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 236
@@ -9637,7 +7141,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25952], 84
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25184], 212
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+83296]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+4448]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+26752], 228
 vpsllq ymm4, ymm4, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 236
@@ -9648,7 +7152,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25984], 84
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25216], 212
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+83328]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+4480]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+26784], 228
 vpsllq ymm5, ymm5, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 236
@@ -9659,7 +7163,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+26016], 84
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25248], 212
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+83360]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+4512]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+26816], 228
 vpsllq ymm6, ymm6, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 236
@@ -9670,7 +7174,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+26048], 84
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25280], 212
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+83392]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+4544]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+26848], 228
 vpsllq ymm7, ymm7, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 236
@@ -9681,7 +7185,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+26080], 84
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25312], 212
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+83424]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+4576]
 mov eax, 14
 kmovw k6, eax
 vpermq ymm8{{k6}}{{z}}, YMMWORD PTR [rdi+26368], 144
@@ -9744,7 +7248,7 @@ mov eax, 2
 kmovw k5, eax
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25344], 236
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+83456]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+4608]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+26656], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26912], 36
 vpaddq ymm1, ymm1, ymm30
@@ -9754,7 +7258,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25120], 231
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25376], 236
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+83488]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+4640]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+26688], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26944], 36
 vpaddq ymm2, ymm2, ymm30
@@ -9764,7 +7268,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25152], 231
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25408], 236
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+83520]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+4672]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+26720], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26976], 36
 vpaddq ymm3, ymm3, ymm30
@@ -9774,7 +7278,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25184], 231
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25440], 236
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+83552]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+4704]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+26752], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27008], 36
 vpaddq ymm4, ymm4, ymm30
@@ -9784,7 +7288,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25216], 231
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25472], 236
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+83584]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+4736]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+26784], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27040], 36
 vpaddq ymm5, ymm5, ymm30
@@ -9794,7 +7298,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25248], 231
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25504], 236
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+83616]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+4768]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+26816], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27072], 36
 vpaddq ymm6, ymm6, ymm30
@@ -9804,7 +7308,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25280], 231
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25536], 236
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+83648]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+4800]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+26848], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27104], 36
 vpaddq ymm7, ymm7, ymm30
@@ -9814,7 +7318,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25312], 231
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+25568], 236
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+83680]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+4832]
 vpermq ymm8{{k3}}{{z}}, YMMWORD PTR [rdi+26368], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26624], 212
 vpaddq ymm8, ymm8, ymm30
@@ -9822,7 +7326,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25088], 36
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25856], 36
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83712]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+4864]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+26400], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26656], 212
 vpaddq ymm9, ymm9, ymm30
@@ -9830,7 +7334,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25120], 36
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 36
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+83744]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+4896]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+26432], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26688], 212
 vpaddq ymm10, ymm10, ymm30
@@ -9838,7 +7342,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25152], 36
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 36
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+83776]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+4928]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+26464], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26720], 212
 vpaddq ymm11, ymm11, ymm30
@@ -9846,7 +7350,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25184], 36
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 36
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+83808]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+4960]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+26496], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26752], 212
 vpaddq ymm12, ymm12, ymm30
@@ -9854,7 +7358,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25216], 36
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 36
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+83840]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+4992]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+26528], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26784], 212
 vpaddq ymm13, ymm13, ymm30
@@ -9862,7 +7366,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25248], 36
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 36
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+83872]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5024]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+26560], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26816], 212
 vpaddq ymm14, ymm14, ymm30
@@ -9870,7 +7374,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25280], 36
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 36
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+83904]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5056]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+26592], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+26848], 212
 vpaddq ymm15, ymm15, ymm30
@@ -9878,7 +7382,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25312], 36
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 36
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+83936]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5088]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+27136], ymm0
 vmovdqu64 YMMWORD PTR [rdi+27168], ymm1
@@ -9925,49 +7429,49 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25344], 196
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25856], 196
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+81408]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+2560]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+26656], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25376], 196
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25888], 196
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+81440]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+2592]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+26688], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25408], 196
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25920], 196
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+81472]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+2624]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+26720], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25440], 196
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25952], 196
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+81504]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+2656]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+26752], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25472], 196
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25984], 196
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+81536]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+2688]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+26784], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25504], 196
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+26016], 196
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+81568]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+2720]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+26816], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25536], 196
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+26048], 196
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+81600]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+2752]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+26848], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25568], 196
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+26080], 196
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+81632]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+2784]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+27392], ymm0
 vmovdqu64 YMMWORD PTR [rdi+27424], ymm1
@@ -10000,7 +7504,7 @@ mov eax, 4
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25344], 228
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+25888], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26912], 164
 vpaddq ymm9, ymm9, ymm30
@@ -10008,7 +7512,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25120], 230
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25376], 228
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+25920], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26944], 164
 vpaddq ymm10, ymm10, ymm30
@@ -10016,7 +7520,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25152], 230
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25408], 228
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+25952], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26976], 164
 vpaddq ymm11, ymm11, ymm30
@@ -10024,7 +7528,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25184], 230
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25440], 228
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+25984], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27008], 164
 vpaddq ymm12, ymm12, ymm30
@@ -10032,7 +7536,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25216], 230
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25472], 228
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+26016], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27040], 164
 vpaddq ymm13, ymm13, ymm30
@@ -10040,7 +7544,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25248], 230
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25504], 228
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+26048], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27072], 164
 vpaddq ymm14, ymm14, ymm30
@@ -10048,7 +7552,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25280], 230
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25536], 228
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+26080], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27104], 164
 vpaddq ymm15, ymm15, ymm30
@@ -10056,7 +7560,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25312], 230
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25568], 228
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+27648], ymm0
 vmovdqu64 YMMWORD PTR [rdi+27680], ymm1
@@ -10212,7 +7716,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84224]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5376]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27168], 230
 vpsllq ymm30, ymm30, 1
@@ -10234,7 +7738,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84256]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5408]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27200], 230
 vpsllq ymm30, ymm30, 1
@@ -10256,7 +7760,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84288]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5440]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27232], 230
 vpsllq ymm30, ymm30, 1
@@ -10278,7 +7782,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84320]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5472]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27264], 230
 vpsllq ymm30, ymm30, 1
@@ -10300,7 +7804,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84352]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5504]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27296], 230
 vpsllq ymm30, ymm30, 1
@@ -10322,7 +7826,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84384]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5536]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27328], 230
 vpsllq ymm30, ymm30, 1
@@ -10344,7 +7848,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84416]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5568]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27360], 230
 vpsllq ymm30, ymm30, 1
@@ -10366,7 +7870,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84448]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5600]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+28160], ymm0
 vmovdqu64 YMMWORD PTR [rdi+28192], ymm1
@@ -10444,7 +7948,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84224]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5376]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+25888], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27424], 231
 vpsllq ymm30, ymm30, 1
@@ -10461,7 +7965,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84256]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5408]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+25920], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27456], 231
 vpsllq ymm30, ymm30, 1
@@ -10478,7 +7982,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84288]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5440]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+25952], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27488], 231
 vpsllq ymm30, ymm30, 1
@@ -10495,7 +7999,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84320]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5472]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+25984], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27520], 231
 vpsllq ymm30, ymm30, 1
@@ -10512,7 +8016,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84352]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5504]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+26016], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27552], 231
 vpsllq ymm30, ymm30, 1
@@ -10529,7 +8033,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84384]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5536]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+26048], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27584], 231
 vpsllq ymm30, ymm30, 1
@@ -10546,7 +8050,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84416]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5568]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+26080], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+27616], 231
 vpsllq ymm30, ymm30, 1
@@ -10563,7 +8067,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84448]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5600]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+28416], ymm0
 vmovdqu64 YMMWORD PTR [rdi+28448], ymm1
@@ -10630,7 +8134,7 @@ mov eax, 8
 kmovw k6, eax
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25344], 100
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84480]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5632]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27680], 231
 vpsllq ymm30, ymm30, 1
@@ -10652,7 +8156,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25376], 100
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84512]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5664]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27712], 231
 vpsllq ymm30, ymm30, 1
@@ -10674,7 +8178,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25408], 100
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84544]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5696]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27744], 231
 vpsllq ymm30, ymm30, 1
@@ -10696,7 +8200,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25440], 100
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84576]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5728]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27776], 231
 vpsllq ymm30, ymm30, 1
@@ -10718,7 +8222,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25472], 100
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84608]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5760]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27808], 231
 vpsllq ymm30, ymm30, 1
@@ -10740,7 +8244,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25504], 100
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84640]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5792]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27840], 231
 vpsllq ymm30, ymm30, 1
@@ -10762,7 +8266,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25536], 100
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84672]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5824]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+27872], 231
 vpsllq ymm30, ymm30, 1
@@ -10784,7 +8288,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+25568], 100
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84704]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5856]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+28672], ymm0
 vmovdqu64 YMMWORD PTR [rdi+28704], ymm1
@@ -10839,7 +8343,7 @@ mov eax, 8
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25344], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84480]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5632]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+27936], 229
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25888], 236
@@ -10853,7 +8357,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25120], 236
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25376], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84512]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5664]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+27968], 229
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25920], 236
@@ -10867,7 +8371,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25152], 236
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25408], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84544]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5696]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+28000], 229
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25952], 236
@@ -10881,7 +8385,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25184], 236
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25440], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84576]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5728]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+28032], 229
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+25984], 236
@@ -10895,7 +8399,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25216], 236
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25472], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84608]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5760]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+28064], 229
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26016], 236
@@ -10909,7 +8413,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25248], 236
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25504], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84640]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5792]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+28096], 229
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26048], 236
@@ -10923,7 +8427,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25280], 236
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25536], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84672]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5824]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+28128], 229
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+26080], 236
@@ -10937,7 +8441,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+25312], 236
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+25568], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84704]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5856]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+28928], ymm0
 vmovdqu64 YMMWORD PTR [rdi+28960], ymm1
@@ -11363,7 +8867,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30208], 230
 vpsubq ymm0, ymm0, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29696], 224
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+84736]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+5888]
 vpermq ymm1{{k5}}{{z}}, YMMWORD PTR [rdi+29984], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29472], 224
 vpaddq ymm1, ymm1, ymm30
@@ -11371,7 +8875,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29728], 224
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+84768]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+5920]
 vpermq ymm2{{k5}}{{z}}, YMMWORD PTR [rdi+30016], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29504], 224
 vpaddq ymm2, ymm2, ymm30
@@ -11379,7 +8883,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29760], 224
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+84800]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+5952]
 vpermq ymm3{{k5}}{{z}}, YMMWORD PTR [rdi+30048], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29536], 224
 vpaddq ymm3, ymm3, ymm30
@@ -11387,7 +8891,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29792], 224
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+84832]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+5984]
 vpermq ymm4{{k5}}{{z}}, YMMWORD PTR [rdi+30080], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29568], 224
 vpaddq ymm4, ymm4, ymm30
@@ -11395,7 +8899,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29824], 224
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+84864]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+6016]
 vpermq ymm5{{k5}}{{z}}, YMMWORD PTR [rdi+30112], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29600], 224
 vpaddq ymm5, ymm5, ymm30
@@ -11403,7 +8907,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29856], 224
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+84896]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+6048]
 vpermq ymm6{{k5}}{{z}}, YMMWORD PTR [rdi+30144], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29632], 224
 vpaddq ymm6, ymm6, ymm30
@@ -11411,7 +8915,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29888], 224
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+84928]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+6080]
 vpermq ymm7{{k5}}{{z}}, YMMWORD PTR [rdi+30176], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29664], 224
 vpaddq ymm7, ymm7, ymm30
@@ -11419,7 +8923,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29920], 224
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+84960]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+6112]
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+29952], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29440], 224
 vpaddq ymm8, ymm8, ymm30
@@ -11427,7 +8931,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29696], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30208], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k5}}{{z}}, YMMWORD PTR [rdi+29984], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29472], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11435,7 +8939,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29728], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30240], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k5}}{{z}}, YMMWORD PTR [rdi+30016], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29504], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11443,7 +8947,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29760], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30272], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k5}}{{z}}, YMMWORD PTR [rdi+30048], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29536], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11451,7 +8955,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29792], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30304], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k5}}{{z}}, YMMWORD PTR [rdi+30080], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29568], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11459,7 +8963,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29824], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30336], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k5}}{{z}}, YMMWORD PTR [rdi+30112], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29600], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11467,7 +8971,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29856], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30368], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k5}}{{z}}, YMMWORD PTR [rdi+30144], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29632], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11475,7 +8979,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29888], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30400], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k5}}{{z}}, YMMWORD PTR [rdi+30176], 230
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29664], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11483,7 +8987,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29920], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30432], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+30720], ymm0
 vmovdqu64 YMMWORD PTR [rdi+30752], ymm1
@@ -11512,7 +9016,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30208], 228
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29696], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11520,7 +9024,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11528,7 +9032,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11536,7 +9040,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11544,7 +9048,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11552,7 +9056,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11560,7 +9064,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11568,7 +9072,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+30976], ymm0
 vmovdqu64 YMMWORD PTR [rdi+31008], ymm1
@@ -11597,7 +9101,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30208], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11605,7 +9109,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30240], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11613,7 +9117,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30272], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11621,7 +9125,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30304], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11629,7 +9133,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30336], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11637,7 +9141,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30368], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11645,7 +9149,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30400], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11653,7 +9157,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30432], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+31232], ymm0
 vmovdqu64 YMMWORD PTR [rdi+31264], ymm1
@@ -11682,7 +9186,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30208], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29696], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11690,7 +9194,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11698,7 +9202,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11706,7 +9210,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11714,7 +9218,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11722,7 +9226,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11730,7 +9234,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11738,7 +9242,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+31488], ymm0
 vmovdqu64 YMMWORD PTR [rdi+31520], ymm1
@@ -11767,7 +9271,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29696], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30208], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11775,7 +9279,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29728], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30240], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11783,7 +9287,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29760], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30272], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11791,7 +9295,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29792], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30304], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11799,7 +9303,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29824], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30336], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11807,7 +9311,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29856], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30368], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11815,7 +9319,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29888], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30400], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11823,7 +9327,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29920], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30432], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+31744], ymm0
 vmovdqu64 YMMWORD PTR [rdi+31776], ymm1
@@ -11852,7 +9356,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30208], 228
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29696], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11860,7 +9364,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11868,7 +9372,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11876,7 +9380,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11884,7 +9388,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11892,7 +9396,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11900,7 +9404,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11908,7 +9412,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+32000], ymm0
 vmovdqu64 YMMWORD PTR [rdi+32032], ymm1
@@ -11937,7 +9441,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30208], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 224
 vpaddq ymm9, ymm9, ymm30
@@ -11945,7 +9449,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30240], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 224
 vpaddq ymm10, ymm10, ymm30
@@ -11953,7 +9457,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30272], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 224
 vpaddq ymm11, ymm11, ymm30
@@ -11961,7 +9465,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30304], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 224
 vpaddq ymm12, ymm12, ymm30
@@ -11969,7 +9473,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30336], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 224
 vpaddq ymm13, ymm13, ymm30
@@ -11977,7 +9481,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30368], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 224
 vpaddq ymm14, ymm14, ymm30
@@ -11985,7 +9489,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30400], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 224
 vpaddq ymm15, ymm15, ymm30
@@ -11993,7 +9497,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30432], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+32256], ymm0
 vmovdqu64 YMMWORD PTR [rdi+32288], ymm1
@@ -12048,7 +9552,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30208], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29984], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12060,7 +9564,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+30016], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12072,7 +9576,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+30048], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12084,7 +9588,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+30080], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12096,7 +9600,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+30112], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12108,7 +9612,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+30144], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12120,7 +9624,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+30176], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12132,7 +9636,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+32512], ymm0
 vmovdqu64 YMMWORD PTR [rdi+32544], ymm1
@@ -12187,7 +9691,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29696], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30208], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29984], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12199,7 +9703,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+30016], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12211,7 +9715,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+30048], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12223,7 +9727,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+30080], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12235,7 +9739,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+30112], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12247,7 +9751,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+30144], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12259,7 +9763,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+30176], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12271,7 +9775,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+32768], ymm0
 vmovdqu64 YMMWORD PTR [rdi+32800], ymm1
@@ -12326,7 +9830,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30208], 228
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29984], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12338,7 +9842,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+30016], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12350,7 +9854,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+30048], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12362,7 +9866,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+30080], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12374,7 +9878,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+30112], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12386,7 +9890,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+30144], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12398,7 +9902,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+30176], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12410,7 +9914,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+33024], ymm0
 vmovdqu64 YMMWORD PTR [rdi+33056], ymm1
@@ -12465,7 +9969,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30208], 232
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29984], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12477,7 +9981,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 232
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+30016], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12489,7 +9993,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 232
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+30048], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12501,7 +10005,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 232
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+30080], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12513,7 +10017,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 232
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+30112], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12525,7 +10029,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 232
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+30144], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12537,7 +10041,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 232
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+30176], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12549,7 +10053,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 232
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+33280], ymm0
 vmovdqu64 YMMWORD PTR [rdi+33312], ymm1
@@ -12604,7 +10108,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30208], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29472], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12616,7 +10120,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+29504], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12628,7 +10132,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+29536], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12640,7 +10144,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+29568], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12652,7 +10156,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+29600], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12664,7 +10168,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+29632], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12676,7 +10180,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+29664], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12688,7 +10192,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+33536], ymm0
 vmovdqu64 YMMWORD PTR [rdi+33568], ymm1
@@ -12743,7 +10247,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29696], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30208], 224
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84736]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5888]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29472], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12755,7 +10259,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 224
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84768]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5920]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+29504], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12767,7 +10271,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 224
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84800]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5952]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+29536], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12779,7 +10283,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 224
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84832]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5984]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+29568], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12791,7 +10295,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 224
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84864]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6016]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+29600], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12803,7 +10307,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 224
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84896]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6048]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+29632], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12815,7 +10319,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 224
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84928]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6080]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+29664], 228
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12827,7 +10331,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 224
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84960]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6112]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+33792], ymm0
 vmovdqu64 YMMWORD PTR [rdi+33824], ymm1
@@ -12846,49 +10350,49 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29952], 228
 vpaddq ymm0, ymm0, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30208], 228
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+81408]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+2560]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+33824], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 228
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+81440]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+2592]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+33856], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 228
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+81472]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+2624]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+33888], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 228
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+81504]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+2656]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+33920], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 228
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+81536]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+2688]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+33952], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 228
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+81568]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+2720]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+33984], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 228
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+81600]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+2752]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+34016], 36
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 228
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+81632]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+2784]
 mov eax, 9
 kmovw k3, eax
 vpermq ymm8{{k3}}{{z}}, YMMWORD PTR [rdi+29440], 36
@@ -12906,7 +10410,7 @@ mov eax, 1
 kmovw k6, eax
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30208], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84992]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+6144]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29472], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 232
 vpaddq ymm9, ymm9, ymm30
@@ -12916,7 +10420,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29728], 40
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+85024]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+6176]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+29504], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 232
 vpaddq ymm10, ymm10, ymm30
@@ -12926,7 +10430,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29760], 40
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+85056]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+6208]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+29536], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 232
 vpaddq ymm11, ymm11, ymm30
@@ -12936,7 +10440,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29792], 40
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+85088]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+6240]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+29568], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 232
 vpaddq ymm12, ymm12, ymm30
@@ -12946,7 +10450,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29824], 40
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+85120]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6272]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+29600], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 232
 vpaddq ymm13, ymm13, ymm30
@@ -12956,7 +10460,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29856], 40
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+85152]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6304]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+29632], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 232
 vpaddq ymm14, ymm14, ymm30
@@ -12966,7 +10470,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29888], 40
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+85184]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6336]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+29664], 36
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 232
 vpaddq ymm15, ymm15, ymm30
@@ -12976,7 +10480,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29920], 40
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+85216]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6368]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+34048], ymm0
 vmovdqu64 YMMWORD PTR [rdi+34080], ymm1
@@ -13001,7 +10505,7 @@ mov eax, 14
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29952], 252
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+82688]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+3840]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34080], 228
 vpaddq ymm1, ymm1, ymm30
@@ -13009,7 +10513,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 244
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 252
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+82720]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+3872]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34112], 228
 vpaddq ymm2, ymm2, ymm30
@@ -13017,7 +10521,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 244
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 252
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+82752]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+3904]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34144], 228
 vpaddq ymm3, ymm3, ymm30
@@ -13025,7 +10529,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 244
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 252
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+82784]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+3936]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34176], 228
 vpaddq ymm4, ymm4, ymm30
@@ -13033,7 +10537,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 244
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 252
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+82816]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+3968]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34208], 228
 vpaddq ymm5, ymm5, ymm30
@@ -13041,7 +10545,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 244
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 252
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+82848]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+4000]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34240], 228
 vpaddq ymm6, ymm6, ymm30
@@ -13049,7 +10553,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 244
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 252
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+82880]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+4032]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 108
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34272], 228
 vpaddq ymm7, ymm7, ymm30
@@ -13057,7 +10561,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 244
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 252
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+82912]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+4064]
 mov eax, 6
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+34048], 228
@@ -13069,7 +10573,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33792], 164
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+85248]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+6400]
 vpermq ymm9{{k5}}{{z}}, YMMWORD PTR [rdi+34080], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 228
 vpaddq ymm9, ymm9, ymm30
@@ -13077,7 +10581,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33824], 164
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+85280]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+6432]
 vpermq ymm10{{k5}}{{z}}, YMMWORD PTR [rdi+34112], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 228
 vpaddq ymm10, ymm10, ymm30
@@ -13085,7 +10589,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33856], 164
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+85312]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+6464]
 vpermq ymm11{{k5}}{{z}}, YMMWORD PTR [rdi+34144], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 228
 vpaddq ymm11, ymm11, ymm30
@@ -13093,7 +10597,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33888], 164
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+85344]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+6496]
 vpermq ymm12{{k5}}{{z}}, YMMWORD PTR [rdi+34176], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 228
 vpaddq ymm12, ymm12, ymm30
@@ -13101,7 +10605,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33920], 164
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+85376]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+6528]
 vpermq ymm13{{k5}}{{z}}, YMMWORD PTR [rdi+34208], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 228
 vpaddq ymm13, ymm13, ymm30
@@ -13109,7 +10613,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33952], 164
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+85408]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+6560]
 vpermq ymm14{{k5}}{{z}}, YMMWORD PTR [rdi+34240], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 228
 vpaddq ymm14, ymm14, ymm30
@@ -13117,7 +10621,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+33984], 164
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+85440]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+6592]
 vpermq ymm15{{k5}}{{z}}, YMMWORD PTR [rdi+34272], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 228
 vpaddq ymm15, ymm15, ymm30
@@ -13125,7 +10629,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+34016], 164
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+85472]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+6624]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+34304], ymm0
 vmovdqu64 YMMWORD PTR [rdi+34336], ymm1
@@ -13155,7 +10659,7 @@ mov eax, 2
 kmovw k5, eax
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29952], 236
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+85504]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+6656]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34336], 228
 vpsllq ymm30, ymm30, 1
@@ -13166,7 +10670,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 244
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29984], 236
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+85536]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+6688]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34368], 228
 vpsllq ymm30, ymm30, 1
@@ -13177,7 +10681,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 244
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30016], 236
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+85568]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+6720]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34400], 228
 vpsllq ymm30, ymm30, 1
@@ -13188,7 +10692,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 244
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30048], 236
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+85600]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+6752]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34432], 228
 vpsllq ymm30, ymm30, 1
@@ -13199,7 +10703,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 244
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30080], 236
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+85632]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+6784]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34464], 228
 vpsllq ymm30, ymm30, 1
@@ -13210,7 +10714,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 244
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30112], 236
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+85664]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+6816]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34496], 228
 vpsllq ymm30, ymm30, 1
@@ -13221,7 +10725,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 244
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30144], 236
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+85696]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+6848]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34528], 228
 vpsllq ymm30, ymm30, 1
@@ -13232,7 +10736,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 244
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30176], 236
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+85728]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+6880]
 vpermq ymm8{{k2}}{{z}}, YMMWORD PTR [rdi+34304], 228
 vpsllq ymm8, ymm8, 1
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+33536], 232
@@ -13323,7 +10827,7 @@ mov eax, 12
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29952], 84
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+85760]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+6912]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm1, ymm1, ymm30
@@ -13331,7 +10835,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29472], 239
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 84
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+85792]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+6944]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm2, ymm2, ymm30
@@ -13339,7 +10843,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29504], 239
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 84
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+85824]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+6976]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm3, ymm3, ymm30
@@ -13347,7 +10851,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29536], 239
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 84
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+85856]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+7008]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm4, ymm4, ymm30
@@ -13355,7 +10859,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29568], 239
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 84
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+85888]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+7040]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm5, ymm5, ymm30
@@ -13363,7 +10867,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29600], 239
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 84
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+85920]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+7072]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm6, ymm6, ymm30
@@ -13371,7 +10875,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29632], 239
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 84
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+85952]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+7104]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm7, ymm7, ymm30
@@ -13379,7 +10883,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29664], 239
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 84
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+85984]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+7136]
 mov eax, 9
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+32768], 230
@@ -13432,7 +10936,7 @@ mov eax, 12
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29440], 84
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+86016]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+7168]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm1, ymm1, ymm30
@@ -13440,7 +10944,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29984], 229
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 84
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+86048]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+7200]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm2, ymm2, ymm30
@@ -13448,7 +10952,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30016], 229
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 84
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+86080]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+7232]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm3, ymm3, ymm30
@@ -13456,7 +10960,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30048], 229
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 84
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+86112]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+7264]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm4, ymm4, ymm30
@@ -13464,7 +10968,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30080], 229
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 84
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+86144]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+7296]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm5, ymm5, ymm30
@@ -13472,7 +10976,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30112], 229
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 84
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+86176]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+7328]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm6, ymm6, ymm30
@@ -13480,7 +10984,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30144], 229
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 84
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+86208]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+7360]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 245
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm7, ymm7, ymm30
@@ -13488,7 +10992,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30176], 229
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 84
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+86240]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+7392]
 mov eax, 1
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+33024], 231
@@ -13591,7 +11095,7 @@ mov eax, 8
 kmovw k6, eax
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+86272]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+7424]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+30240], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm1, ymm1, ymm30
@@ -13603,7 +11107,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30240], 244
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+86304]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+7456]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+30272], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm2, ymm2, ymm30
@@ -13615,7 +11119,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30272], 244
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+86336]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+7488]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+30304], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm3, ymm3, ymm30
@@ -13627,7 +11131,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30304], 244
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+86368]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+7520]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+30336], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm4, ymm4, ymm30
@@ -13639,7 +11143,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30336], 244
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+86400]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+7552]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+30368], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm5, ymm5, ymm30
@@ -13651,7 +11155,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30368], 244
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+86432]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+7584]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+30400], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm6, ymm6, ymm30
@@ -13663,7 +11167,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30400], 244
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+86464]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+7616]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+30432], 229
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm7, ymm7, ymm30
@@ -13675,7 +11179,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+30432], 244
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+86496]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+7648]
 vpermq ymm8, YMMWORD PTR [rdi+34048], 147
 vpermq ymm9, YMMWORD PTR [rdi+34080], 147
 vpermq ymm10, YMMWORD PTR [rdi+34112], 147
@@ -13710,7 +11214,7 @@ mov eax, 12
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29440], 244
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+86528]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+7680]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 239
 vpxorq ymm1, ymm1, ymm1
 vpsubq ymm1, ymm1, ymm30
@@ -13720,7 +11224,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 244
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+86560]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+7712]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 239
 vpxorq ymm2, ymm2, ymm2
 vpsubq ymm2, ymm2, ymm30
@@ -13730,7 +11234,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 244
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+86592]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+7744]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 239
 vpxorq ymm3, ymm3, ymm3
 vpsubq ymm3, ymm3, ymm30
@@ -13740,7 +11244,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 244
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+86624]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+7776]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 239
 vpxorq ymm4, ymm4, ymm4
 vpsubq ymm4, ymm4, ymm30
@@ -13750,7 +11254,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 244
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+86656]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+7808]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 239
 vpxorq ymm5, ymm5, ymm5
 vpsubq ymm5, ymm5, ymm30
@@ -13760,7 +11264,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 244
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+86688]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+7840]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 239
 vpxorq ymm6, ymm6, ymm6
 vpsubq ymm6, ymm6, ymm30
@@ -13770,7 +11274,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 244
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+86720]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+7872]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 239
 vpxorq ymm7, ymm7, ymm7
 vpsubq ymm7, ymm7, ymm30
@@ -13780,7 +11284,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 244
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+86752]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+7904]
 mov eax, 1
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+33792], 230
@@ -13877,7 +11381,7 @@ mov eax, 12
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29952], 84
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+86784]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+7936]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 239
 vpxorq ymm1, ymm1, ymm1
 vpsubq ymm1, ymm1, ymm30
@@ -13887,7 +11391,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 84
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+86816]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+7968]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 239
 vpxorq ymm2, ymm2, ymm2
 vpsubq ymm2, ymm2, ymm30
@@ -13897,7 +11401,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 84
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+86848]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+8000]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 239
 vpxorq ymm3, ymm3, ymm3
 vpsubq ymm3, ymm3, ymm30
@@ -13907,7 +11411,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 84
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+86880]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+8032]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 239
 vpxorq ymm4, ymm4, ymm4
 vpsubq ymm4, ymm4, ymm30
@@ -13917,7 +11421,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 84
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+86912]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+8064]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 239
 vpxorq ymm5, ymm5, ymm5
 vpsubq ymm5, ymm5, ymm30
@@ -13927,7 +11431,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 84
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+86944]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+8096]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 239
 vpxorq ymm6, ymm6, ymm6
 vpsubq ymm6, ymm6, ymm30
@@ -13937,7 +11441,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 84
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+86976]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+8128]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 239
 vpxorq ymm7, ymm7, ymm7
 vpsubq ymm7, ymm7, ymm30
@@ -13947,7 +11451,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 84
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+87008]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+8160]
 mov eax, 9
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+32768], 230
@@ -14002,7 +11506,7 @@ mov eax, 12
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29440], 84
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+86528]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+7680]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 229
 vpxorq ymm1, ymm1, ymm1
 vpsubq ymm1, ymm1, ymm30
@@ -14012,7 +11516,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29472], 84
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+86560]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+7712]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 229
 vpxorq ymm2, ymm2, ymm2
 vpsubq ymm2, ymm2, ymm30
@@ -14022,7 +11526,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29504], 84
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+86592]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+7744]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 229
 vpxorq ymm3, ymm3, ymm3
 vpsubq ymm3, ymm3, ymm30
@@ -14032,7 +11536,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29536], 84
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+86624]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+7776]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 229
 vpxorq ymm4, ymm4, ymm4
 vpsubq ymm4, ymm4, ymm30
@@ -14042,7 +11546,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29568], 84
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+86656]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+7808]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 229
 vpxorq ymm5, ymm5, ymm5
 vpsubq ymm5, ymm5, ymm30
@@ -14052,7 +11556,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29600], 84
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+86688]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+7840]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 229
 vpxorq ymm6, ymm6, ymm6
 vpsubq ymm6, ymm6, ymm30
@@ -14062,7 +11566,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29632], 84
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+86720]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+7872]
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 229
 vpxorq ymm7, ymm7, ymm7
 vpsubq ymm7, ymm7, ymm30
@@ -14072,7 +11576,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29664], 84
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+86752]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+7904]
 mov eax, 1
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+33024], 231
@@ -14171,7 +11675,7 @@ mov eax, 2
 kmovw k5, eax
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+87040]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+8192]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+34336], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34592], 36
 vpaddq ymm1, ymm1, ymm30
@@ -14181,7 +11685,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 229
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+87072]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+8224]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+34368], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34624], 36
 vpaddq ymm2, ymm2, ymm30
@@ -14191,7 +11695,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 229
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+87104]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+8256]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+34400], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34656], 36
 vpaddq ymm3, ymm3, ymm30
@@ -14201,7 +11705,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 229
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+87136]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+8288]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+34432], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34688], 36
 vpaddq ymm4, ymm4, ymm30
@@ -14211,7 +11715,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 229
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+87168]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+8320]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+34464], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34720], 36
 vpaddq ymm5, ymm5, ymm30
@@ -14221,7 +11725,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 229
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+87200]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+8352]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+34496], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34752], 36
 vpaddq ymm6, ymm6, ymm30
@@ -14231,7 +11735,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 229
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+87232]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+8384]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+34528], 212
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34784], 36
 vpaddq ymm7, ymm7, ymm30
@@ -14241,7 +11745,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 229
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+87264]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+8416]
 vpermq ymm8{{k3}}{{z}}, YMMWORD PTR [rdi+34048], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34304], 212
 vpaddq ymm8, ymm8, ymm30
@@ -14249,7 +11753,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29952], 164
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30208], 164
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83712]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+4864]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+34080], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34336], 212
 vpaddq ymm9, ymm9, ymm30
@@ -14257,7 +11761,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 164
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30240], 164
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+83744]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+4896]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+34112], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34368], 212
 vpaddq ymm10, ymm10, ymm30
@@ -14265,7 +11769,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 164
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30272], 164
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+83776]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+4928]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+34144], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34400], 212
 vpaddq ymm11, ymm11, ymm30
@@ -14273,7 +11777,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 164
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30304], 164
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+83808]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+4960]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+34176], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34432], 212
 vpaddq ymm12, ymm12, ymm30
@@ -14281,7 +11785,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 164
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30336], 164
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+83840]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+4992]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+34208], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34464], 212
 vpaddq ymm13, ymm13, ymm30
@@ -14289,7 +11793,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 164
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30368], 164
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+83872]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5024]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+34240], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34496], 212
 vpaddq ymm14, ymm14, ymm30
@@ -14297,7 +11801,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 164
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30400], 164
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+83904]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5056]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+34272], 227
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+34528], 212
 vpaddq ymm15, ymm15, ymm30
@@ -14305,7 +11809,7 @@ vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 164
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30432], 164
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+83936]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5088]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+36352], ymm0
 vmovdqu64 YMMWORD PTR [rdi+36384], ymm1
@@ -14352,49 +11856,49 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29952], 228
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+81408]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+2560]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+34336], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29984], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+81440]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+2592]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+34368], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30016], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+81472]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+2624]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+34400], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30048], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+81504]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+2656]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+34432], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30080], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+81536]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+2688]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+34464], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30112], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+81568]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+2720]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+34496], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30144], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+81600]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+2752]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+34528], 232
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30176], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+81632]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+2784]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+36608], ymm0
 vmovdqu64 YMMWORD PTR [rdi+36640], ymm1
@@ -14427,7 +11931,7 @@ mov eax, 4
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 196
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34592], 164
 vpaddq ymm9, ymm9, ymm30
@@ -14435,7 +11939,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 196
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34624], 164
 vpaddq ymm10, ymm10, ymm30
@@ -14443,7 +11947,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 196
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34656], 164
 vpaddq ymm11, ymm11, ymm30
@@ -14451,7 +11955,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 196
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34688], 164
 vpaddq ymm12, ymm12, ymm30
@@ -14459,7 +11963,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 196
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34720], 164
 vpaddq ymm13, ymm13, ymm30
@@ -14467,7 +11971,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 196
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34752], 164
 vpaddq ymm14, ymm14, ymm30
@@ -14475,7 +11979,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 196
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34784], 164
 vpaddq ymm15, ymm15, ymm30
@@ -14483,7 +11987,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 196
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+36864], ymm0
 vmovdqu64 YMMWORD PTR [rdi+36896], ymm1
@@ -14538,7 +12042,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34816], 36
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+29472], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpaddq ymm9, ymm9, ymm30
@@ -14548,7 +12052,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34848], 36
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+29504], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpaddq ymm10, ymm10, ymm30
@@ -14558,7 +12062,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34880], 36
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+29536], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpaddq ymm11, ymm11, ymm30
@@ -14568,7 +12072,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34912], 36
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+29568], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpaddq ymm12, ymm12, ymm30
@@ -14578,7 +12082,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34944], 36
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+29600], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpaddq ymm13, ymm13, ymm30
@@ -14588,7 +12092,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34976], 36
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+29632], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpaddq ymm14, ymm14, ymm30
@@ -14598,7 +12102,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35008], 36
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+29664], 230
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpaddq ymm15, ymm15, ymm30
@@ -14608,7 +12112,7 @@ vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35040], 36
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+37120], ymm0
 vmovdqu64 YMMWORD PTR [rdi+37152], ymm1
@@ -14657,7 +12161,7 @@ mov eax, 4
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 196
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34848], 164
 vpaddq ymm9, ymm9, ymm30
@@ -14665,7 +12169,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 196
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34880], 164
 vpaddq ymm10, ymm10, ymm30
@@ -14673,7 +12177,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 196
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34912], 164
 vpaddq ymm11, ymm11, ymm30
@@ -14681,7 +12185,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 196
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34944], 164
 vpaddq ymm12, ymm12, ymm30
@@ -14689,7 +12193,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 196
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+34976], 164
 vpaddq ymm13, ymm13, ymm30
@@ -14697,7 +12201,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 196
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35008], 164
 vpaddq ymm14, ymm14, ymm30
@@ -14705,7 +12209,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 196
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 230
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35040], 164
 vpaddq ymm15, ymm15, ymm30
@@ -14713,7 +12217,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 196
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+37376], ymm0
 vmovdqu64 YMMWORD PTR [rdi+37408], ymm1
@@ -14782,7 +12286,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35072], 36
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpaddq ymm9, ymm9, ymm30
@@ -14792,7 +12296,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35104], 36
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpaddq ymm10, ymm10, ymm30
@@ -14802,7 +12306,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35136], 36
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpaddq ymm11, ymm11, ymm30
@@ -14812,7 +12316,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35168], 36
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpaddq ymm12, ymm12, ymm30
@@ -14822,7 +12326,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35200], 36
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpaddq ymm13, ymm13, ymm30
@@ -14832,7 +12336,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35232], 36
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpaddq ymm14, ymm14, ymm30
@@ -14842,7 +12346,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35264], 36
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpaddq ymm15, ymm15, ymm30
@@ -14852,7 +12356,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35296], 36
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+37632], ymm0
 vmovdqu64 YMMWORD PTR [rdi+37664], ymm1
@@ -14901,7 +12405,7 @@ mov eax, 4
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 196
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35104], 164
 vpaddq ymm9, ymm9, ymm30
@@ -14909,7 +12413,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 196
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35136], 164
 vpaddq ymm10, ymm10, ymm30
@@ -14917,7 +12421,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 196
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35168], 164
 vpaddq ymm11, ymm11, ymm30
@@ -14925,7 +12429,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 196
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35200], 164
 vpaddq ymm12, ymm12, ymm30
@@ -14933,7 +12437,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 196
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35232], 164
 vpaddq ymm13, ymm13, ymm30
@@ -14941,7 +12445,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 196
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35264], 164
 vpaddq ymm14, ymm14, ymm30
@@ -14949,7 +12453,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 196
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35296], 164
 vpaddq ymm15, ymm15, ymm30
@@ -14957,7 +12461,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 196
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+37888], ymm0
 vmovdqu64 YMMWORD PTR [rdi+37920], ymm1
@@ -15026,7 +12530,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29696], 228
 vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35328], 36
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 230
 vpaddq ymm9, ymm9, ymm30
@@ -15036,7 +12540,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29728], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35360], 36
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 230
 vpaddq ymm10, ymm10, ymm30
@@ -15046,7 +12550,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29760], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35392], 36
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 230
 vpaddq ymm11, ymm11, ymm30
@@ -15056,7 +12560,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29792], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35424], 36
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 230
 vpaddq ymm12, ymm12, ymm30
@@ -15066,7 +12570,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29824], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35456], 36
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 230
 vpaddq ymm13, ymm13, ymm30
@@ -15076,7 +12580,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29856], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35488], 36
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 230
 vpaddq ymm14, ymm14, ymm30
@@ -15086,7 +12590,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29888], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35520], 36
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 196
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 230
 vpaddq ymm15, ymm15, ymm30
@@ -15096,7 +12600,7 @@ vpermq ymm30{{k5}}{{z}}, YMMWORD PTR [rdi+29920], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+35552], 36
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+38144], ymm0
 vmovdqu64 YMMWORD PTR [rdi+38176], ymm1
@@ -15145,7 +12649,7 @@ mov eax, 4
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29696], 196
 vpaddq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29472], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35360], 164
 vpaddq ymm9, ymm9, ymm30
@@ -15153,7 +12657,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29728], 196
 vpaddq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+29504], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35392], 164
 vpaddq ymm10, ymm10, ymm30
@@ -15161,7 +12665,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29760], 196
 vpaddq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+29536], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35424], 164
 vpaddq ymm11, ymm11, ymm30
@@ -15169,7 +12673,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29792], 196
 vpaddq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+29568], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35456], 164
 vpaddq ymm12, ymm12, ymm30
@@ -15177,7 +12681,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29824], 196
 vpaddq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+29600], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35488], 164
 vpaddq ymm13, ymm13, ymm30
@@ -15185,7 +12689,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29856], 196
 vpaddq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+29632], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35520], 164
 vpaddq ymm14, ymm14, ymm30
@@ -15193,7 +12697,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29888], 196
 vpaddq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+29664], 196
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+35552], 164
 vpaddq ymm15, ymm15, ymm30
@@ -15201,7 +12705,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+29920], 196
 vpaddq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+38400], ymm0
 vmovdqu64 YMMWORD PTR [rdi+38432], ymm1
@@ -15506,7 +13010,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87296]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8448]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36384], 230
 vpsllq ymm30, ymm30, 1
@@ -15528,7 +13032,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87328]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8480]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36416], 230
 vpsllq ymm30, ymm30, 1
@@ -15550,7 +13054,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87360]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8512]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36448], 230
 vpsllq ymm30, ymm30, 1
@@ -15572,7 +13076,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87392]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8544]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36480], 230
 vpsllq ymm30, ymm30, 1
@@ -15594,7 +13098,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87424]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8576]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36512], 230
 vpsllq ymm30, ymm30, 1
@@ -15616,7 +13120,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87456]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8608]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36544], 230
 vpsllq ymm30, ymm30, 1
@@ -15638,7 +13142,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87488]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8640]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36576], 230
 vpsllq ymm30, ymm30, 1
@@ -15660,7 +13164,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87520]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8672]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+39680], ymm0
 vmovdqu64 YMMWORD PTR [rdi+39712], ymm1
@@ -15738,7 +13242,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87296]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8448]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+29984], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36640], 231
 vpsllq ymm30, ymm30, 1
@@ -15755,7 +13259,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87328]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8480]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+30016], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36672], 231
 vpsllq ymm30, ymm30, 1
@@ -15772,7 +13276,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87360]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8512]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+30048], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36704], 231
 vpsllq ymm30, ymm30, 1
@@ -15789,7 +13293,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87392]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8544]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+30080], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36736], 231
 vpsllq ymm30, ymm30, 1
@@ -15806,7 +13310,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87424]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8576]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+30112], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36768], 231
 vpsllq ymm30, ymm30, 1
@@ -15823,7 +13327,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87456]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8608]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+30144], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36800], 231
 vpsllq ymm30, ymm30, 1
@@ -15840,7 +13344,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87488]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8640]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+30176], 236
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+36832], 231
 vpsllq ymm30, ymm30, 1
@@ -15857,7 +13361,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87520]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8672]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+39936], ymm0
 vmovdqu64 YMMWORD PTR [rdi+39968], ymm1
@@ -15919,7 +13423,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36896], 231
 vpsllq ymm30, ymm30, 1
@@ -15936,7 +13440,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36928], 231
 vpsllq ymm30, ymm30, 1
@@ -15953,7 +13457,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36960], 231
 vpsllq ymm30, ymm30, 1
@@ -15970,7 +13474,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+36992], 231
 vpsllq ymm30, ymm30, 1
@@ -15987,7 +13491,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37024], 231
 vpsllq ymm30, ymm30, 1
@@ -16004,7 +13508,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37056], 231
 vpsllq ymm30, ymm30, 1
@@ -16021,7 +13525,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37088], 231
 vpsllq ymm30, ymm30, 1
@@ -16038,7 +13542,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+40192], ymm0
 vmovdqu64 YMMWORD PTR [rdi+40224], ymm1
@@ -16100,7 +13604,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37152], 231
 vpsllq ymm30, ymm30, 1
@@ -16117,7 +13621,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37184], 231
 vpsllq ymm30, ymm30, 1
@@ -16134,7 +13638,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37216], 231
 vpsllq ymm30, ymm30, 1
@@ -16151,7 +13655,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37248], 231
 vpsllq ymm30, ymm30, 1
@@ -16168,7 +13672,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37280], 231
 vpsllq ymm30, ymm30, 1
@@ -16185,7 +13689,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37312], 231
 vpsllq ymm30, ymm30, 1
@@ -16202,7 +13706,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 236
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37344], 231
 vpsllq ymm30, ymm30, 1
@@ -16219,7 +13723,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+40448], ymm0
 vmovdqu64 YMMWORD PTR [rdi+40480], ymm1
@@ -16281,7 +13785,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87296]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8448]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37408], 231
 vpsllq ymm30, ymm30, 1
@@ -16298,7 +13802,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87328]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8480]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37440], 231
 vpsllq ymm30, ymm30, 1
@@ -16315,7 +13819,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87360]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8512]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37472], 231
 vpsllq ymm30, ymm30, 1
@@ -16332,7 +13836,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87392]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8544]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37504], 231
 vpsllq ymm30, ymm30, 1
@@ -16349,7 +13853,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87424]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8576]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37536], 231
 vpsllq ymm30, ymm30, 1
@@ -16366,7 +13870,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87456]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8608]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37568], 231
 vpsllq ymm30, ymm30, 1
@@ -16383,7 +13887,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87488]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8640]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37600], 231
 vpsllq ymm30, ymm30, 1
@@ -16400,7 +13904,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87520]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8672]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+40704], ymm0
 vmovdqu64 YMMWORD PTR [rdi+40736], ymm1
@@ -16462,7 +13966,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87296]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8448]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37664], 231
 vpsllq ymm30, ymm30, 1
@@ -16479,7 +13983,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87328]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8480]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37696], 231
 vpsllq ymm30, ymm30, 1
@@ -16496,7 +14000,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87360]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8512]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37728], 231
 vpsllq ymm30, ymm30, 1
@@ -16513,7 +14017,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87392]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8544]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37760], 231
 vpsllq ymm30, ymm30, 1
@@ -16530,7 +14034,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87424]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8576]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37792], 231
 vpsllq ymm30, ymm30, 1
@@ -16547,7 +14051,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87456]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8608]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37824], 231
 vpsllq ymm30, ymm30, 1
@@ -16564,7 +14068,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87488]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8640]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37856], 231
 vpsllq ymm30, ymm30, 1
@@ -16581,7 +14085,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87520]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8672]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+40960], ymm0
 vmovdqu64 YMMWORD PTR [rdi+40992], ymm1
@@ -16643,7 +14147,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37920], 231
 vpsllq ymm30, ymm30, 1
@@ -16660,7 +14164,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37952], 231
 vpsllq ymm30, ymm30, 1
@@ -16677,7 +14181,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+37984], 231
 vpsllq ymm30, ymm30, 1
@@ -16694,7 +14198,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38016], 231
 vpsllq ymm30, ymm30, 1
@@ -16711,7 +14215,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38048], 231
 vpsllq ymm30, ymm30, 1
@@ -16728,7 +14232,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38080], 231
 vpsllq ymm30, ymm30, 1
@@ -16745,7 +14249,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38112], 231
 vpsllq ymm30, ymm30, 1
@@ -16762,7 +14266,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+41216], ymm0
 vmovdqu64 YMMWORD PTR [rdi+41248], ymm1
@@ -16824,7 +14328,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38176], 231
 vpsllq ymm30, ymm30, 1
@@ -16841,7 +14345,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38208], 231
 vpsllq ymm30, ymm30, 1
@@ -16858,7 +14362,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38240], 231
 vpsllq ymm30, ymm30, 1
@@ -16875,7 +14379,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38272], 231
 vpsllq ymm30, ymm30, 1
@@ -16892,7 +14396,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38304], 231
 vpsllq ymm30, ymm30, 1
@@ -16909,7 +14413,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38336], 231
 vpsllq ymm30, ymm30, 1
@@ -16926,7 +14430,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 100
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+38368], 231
 vpsllq ymm30, ymm30, 1
@@ -16943,7 +14447,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+41472], ymm0
 vmovdqu64 YMMWORD PTR [rdi+41504], ymm1
@@ -17010,7 +14514,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84480]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5632]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+38432], 231
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 236
@@ -17032,7 +14536,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84512]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5664]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+38464], 231
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 236
@@ -17054,7 +14558,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84544]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5696]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+38496], 231
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 236
@@ -17076,7 +14580,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84576]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5728]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+38528], 231
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 236
@@ -17098,7 +14602,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84608]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5760]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+38560], 231
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 236
@@ -17120,7 +14624,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84640]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5792]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+38592], 231
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 236
@@ -17142,7 +14646,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84672]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5824]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+38624], 231
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 236
@@ -17164,7 +14668,7 @@ vmovdqa64 ymm31, ymm30
 vpsllq ymm31, ymm31, 1
 vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84704]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5856]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+41728], ymm0
 vmovdqu64 YMMWORD PTR [rdi+41760], ymm1
@@ -17219,7 +14723,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29952], 236
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84480]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5632]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+38688], 229
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
@@ -17233,7 +14737,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 236
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84512]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5664]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+38720], 229
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
@@ -17247,7 +14751,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 236
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84544]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5696]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+38752], 229
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
@@ -17261,7 +14765,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 236
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84576]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5728]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+38784], 229
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
@@ -17275,7 +14779,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 236
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84608]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5760]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+38816], 229
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
@@ -17289,7 +14793,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 236
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84640]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5792]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+38848], 229
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
@@ -17303,7 +14807,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 236
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84672]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5824]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+38880], 229
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
@@ -17317,7 +14821,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 236
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84704]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5856]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+41984], ymm0
 vmovdqu64 YMMWORD PTR [rdi+42016], ymm1
@@ -17379,7 +14883,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29440], 236
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+38688], 231
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 236
@@ -17396,7 +14900,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 236
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+38720], 231
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 236
@@ -17413,7 +14917,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 236
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+38752], 231
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 236
@@ -17430,7 +14934,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 236
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+38784], 231
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 236
@@ -17447,7 +14951,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 236
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+38816], 231
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 236
@@ -17464,7 +14968,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 236
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+38848], 231
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 236
@@ -17481,7 +14985,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 236
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+38880], 231
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 236
@@ -17498,7 +15002,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 236
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+42240], ymm0
 vmovdqu64 YMMWORD PTR [rdi+42272], ymm1
@@ -17553,7 +15057,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29440], 236
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+38944], 229
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
@@ -17567,7 +15071,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 236
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+38976], 229
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
@@ -17581,7 +15085,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 236
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+39008], 229
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
@@ -17595,7 +15099,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 236
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+39040], 229
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
@@ -17609,7 +15113,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 236
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+39072], 229
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
@@ -17623,7 +15127,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 236
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+39104], 229
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
@@ -17637,7 +15141,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 236
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+39136], 229
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
@@ -17651,7 +15155,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 236
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+42496], ymm0
 vmovdqu64 YMMWORD PTR [rdi+42528], ymm1
@@ -17713,7 +15217,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29952], 100
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84480]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5632]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+38944], 231
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 236
@@ -17730,7 +15234,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 100
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84512]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5664]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+38976], 231
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 236
@@ -17747,7 +15251,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 100
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84544]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5696]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+39008], 231
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 236
@@ -17764,7 +15268,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 100
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84576]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5728]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+39040], 231
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 236
@@ -17781,7 +15285,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 100
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84608]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5760]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+39072], 231
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 236
@@ -17798,7 +15302,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 100
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84640]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5792]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+39104], 231
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 236
@@ -17815,7 +15319,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 100
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84672]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5824]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+39136], 231
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 236
@@ -17832,7 +15336,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 100
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84704]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5856]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+42752], ymm0
 vmovdqu64 YMMWORD PTR [rdi+42784], ymm1
@@ -17887,7 +15391,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29952], 100
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+84480]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5632]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+39200], 229
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
@@ -17901,7 +15405,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29984], 100
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84512]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5664]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+39232], 229
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
@@ -17915,7 +15419,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30016], 100
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84544]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5696]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+39264], 229
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
@@ -17929,7 +15433,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30048], 100
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84576]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5728]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+39296], 229
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
@@ -17943,7 +15447,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30080], 100
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84608]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5760]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+39328], 229
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
@@ -17957,7 +15461,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30112], 100
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84640]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5792]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+39360], 229
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
@@ -17971,7 +15475,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30144], 100
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84672]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5824]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+39392], 229
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
@@ -17985,7 +15489,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+30176], 100
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84704]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5856]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+43008], ymm0
 vmovdqu64 YMMWORD PTR [rdi+43040], ymm1
@@ -18047,7 +15551,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29440], 100
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k3}}{{z}}, YMMWORD PTR [rdi+39200], 231
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30240], 236
@@ -18064,7 +15568,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 100
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k3}}{{z}}, YMMWORD PTR [rdi+39232], 231
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30272], 236
@@ -18081,7 +15585,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 100
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k3}}{{z}}, YMMWORD PTR [rdi+39264], 231
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30304], 236
@@ -18098,7 +15602,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 100
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k3}}{{z}}, YMMWORD PTR [rdi+39296], 231
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30336], 236
@@ -18115,7 +15619,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 100
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k3}}{{z}}, YMMWORD PTR [rdi+39328], 231
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30368], 236
@@ -18132,7 +15636,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 100
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k3}}{{z}}, YMMWORD PTR [rdi+39360], 231
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30400], 236
@@ -18149,7 +15653,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 100
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k3}}{{z}}, YMMWORD PTR [rdi+39392], 231
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+30432], 236
@@ -18166,7 +15670,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 100
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+43264], ymm0
 vmovdqu64 YMMWORD PTR [rdi+43296], ymm1
@@ -18221,7 +15725,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29440], 100
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+87552]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+8704]
 vpermq ymm9{{k1}}{{z}}, YMMWORD PTR [rdi+39456], 229
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30240], 228
@@ -18235,7 +15739,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29472], 100
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+87584]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+8736]
 vpermq ymm10{{k1}}{{z}}, YMMWORD PTR [rdi+39488], 229
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30272], 228
@@ -18249,7 +15753,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29504], 100
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+87616]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+8768]
 vpermq ymm11{{k1}}{{z}}, YMMWORD PTR [rdi+39520], 229
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30304], 228
@@ -18263,7 +15767,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29536], 100
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+87648]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+8800]
 vpermq ymm12{{k1}}{{z}}, YMMWORD PTR [rdi+39552], 229
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30336], 228
@@ -18277,7 +15781,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29568], 100
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+87680]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+8832]
 vpermq ymm13{{k1}}{{z}}, YMMWORD PTR [rdi+39584], 229
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30368], 228
@@ -18291,7 +15795,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29600], 100
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+87712]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+8864]
 vpermq ymm14{{k1}}{{z}}, YMMWORD PTR [rdi+39616], 229
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30400], 228
@@ -18305,7 +15809,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29632], 100
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+87744]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+8896]
 vpermq ymm15{{k1}}{{z}}, YMMWORD PTR [rdi+39648], 229
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+30432], 228
@@ -18319,7 +15823,7 @@ vpaddq ymm30, ymm30, ymm31
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+29664], 100
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+87776]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+8928]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+43520], ymm0
 vmovdqu64 YMMWORD PTR [rdi+43552], ymm1
@@ -21213,7 +18717,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49664], 230
 vpsubq ymm0, ymm0, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49408], 228
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+87808]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+8960]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+49696], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8520]
 vpaddq ymm1, ymm1, ymm30
@@ -21223,7 +18727,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49696], 230
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49440], 228
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+87840]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+8992]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+49728], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8528]
 vpaddq ymm2, ymm2, ymm30
@@ -21233,7 +18737,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49728], 230
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49472], 228
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+87872]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+9024]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+49760], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8536]
 vpaddq ymm3, ymm3, ymm30
@@ -21243,7 +18747,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49760], 230
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49504], 228
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+87904]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+9056]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+49792], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8544]
 vpaddq ymm4, ymm4, ymm30
@@ -21253,7 +18757,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49792], 230
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49536], 228
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+87936]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+9088]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+49824], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8552]
 vpaddq ymm5, ymm5, ymm30
@@ -21263,7 +18767,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49824], 230
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49568], 228
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+87968]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+9120]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+49856], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8560]
 vpaddq ymm6, ymm6, ymm30
@@ -21273,7 +18777,7 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49856], 230
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49600], 228
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+88000]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+9152]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+49888], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+8568]
 vpaddq ymm7, ymm7, ymm30
@@ -21283,55 +18787,55 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49888], 230
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49632], 228
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+88032]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+9184]
 vpermq ymm8, YMMWORD PTR [rdi+49664], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49664], 230
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49408], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+82944]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+4096]
 vpermq ymm9, YMMWORD PTR [rdi+49696], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49696], 230
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49440], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+82976]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+4128]
 vpermq ymm10, YMMWORD PTR [rdi+49728], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49728], 230
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49472], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+83008]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+4160]
 vpermq ymm11, YMMWORD PTR [rdi+49760], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49760], 230
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49504], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+83040]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+4192]
 vpermq ymm12, YMMWORD PTR [rdi+49792], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49792], 230
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49536], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+83072]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+4224]
 vpermq ymm13, YMMWORD PTR [rdi+49824], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49824], 230
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49568], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+83104]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+4256]
 vpermq ymm14, YMMWORD PTR [rdi+49856], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49856], 230
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49600], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+83136]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+4288]
 vpermq ymm15, YMMWORD PTR [rdi+49888], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49888], 230
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49632], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+83168]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+4320]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+48640], ymm0
 vmovdqu64 YMMWORD PTR [rdi+48672], ymm1
@@ -21359,7 +18863,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49664], 228
 vpsubq ymm0, ymm0, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49408], 196
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+88064]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+9216]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+48672], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48672], 230
 vpaddq ymm1, ymm1, ymm30
@@ -21372,7 +18876,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49696], 228
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49440], 196
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+88096]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+9248]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+48704], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48704], 230
 vpaddq ymm2, ymm2, ymm30
@@ -21385,7 +18889,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49728], 228
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49472], 196
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+88128]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+9280]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+48736], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48736], 230
 vpaddq ymm3, ymm3, ymm30
@@ -21398,7 +18902,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49760], 228
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49504], 196
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+88160]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+9312]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+48768], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48768], 230
 vpaddq ymm4, ymm4, ymm30
@@ -21411,7 +18915,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49792], 228
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49536], 196
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+88192]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+9344]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+48800], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48800], 230
 vpaddq ymm5, ymm5, ymm30
@@ -21424,7 +18928,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49824], 228
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49568], 196
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+88224]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+9376]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+48832], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48832], 230
 vpaddq ymm6, ymm6, ymm30
@@ -21437,7 +18941,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49856], 228
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49600], 196
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+88256]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+9408]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+48864], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48864], 230
 vpaddq ymm7, ymm7, ymm30
@@ -21450,7 +18954,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49888], 228
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49632], 196
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+88288]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+9440]
 mov eax, 14
 kmovw k4, eax
 vpermq ymm8{{k4}}{{z}}, YMMWORD PTR [rdi+49664], 200
@@ -21471,7 +18975,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm8, ymm8, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48640], 228
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+83968]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+5120]
 vpermq ymm9{{k4}}{{z}}, YMMWORD PTR [rdi+49696], 200
 vpsllq ymm9, ymm9, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48672], 229
@@ -21488,7 +18992,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm9, ymm9, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48672], 228
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+84000]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+5152]
 vpermq ymm10{{k4}}{{z}}, YMMWORD PTR [rdi+49728], 200
 vpsllq ymm10, ymm10, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48704], 229
@@ -21505,7 +19009,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm10, ymm10, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48704], 228
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+84032]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+5184]
 vpermq ymm11{{k4}}{{z}}, YMMWORD PTR [rdi+49760], 200
 vpsllq ymm11, ymm11, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48736], 229
@@ -21522,7 +19026,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm11, ymm11, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48736], 228
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+84064]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+5216]
 vpermq ymm12{{k4}}{{z}}, YMMWORD PTR [rdi+49792], 200
 vpsllq ymm12, ymm12, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48768], 229
@@ -21539,7 +19043,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm12, ymm12, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48768], 228
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+84096]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+5248]
 vpermq ymm13{{k4}}{{z}}, YMMWORD PTR [rdi+49824], 200
 vpsllq ymm13, ymm13, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48800], 229
@@ -21556,7 +19060,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm13, ymm13, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48800], 228
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+84128]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+5280]
 vpermq ymm14{{k4}}{{z}}, YMMWORD PTR [rdi+49856], 200
 vpsllq ymm14, ymm14, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48832], 229
@@ -21573,7 +19077,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm14, ymm14, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48832], 228
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+84160]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+5312]
 vpermq ymm15{{k4}}{{z}}, YMMWORD PTR [rdi+49888], 200
 vpsllq ymm15, ymm15, 1
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48864], 229
@@ -21590,7 +19094,7 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm15, ymm15, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48864], 228
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+84192]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+5344]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+48896], ymm0
 vmovdqu64 YMMWORD PTR [rdi+48928], ymm1
@@ -21620,7 +19124,7 @@ vpsubq ymm0, ymm0, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48896], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+81920]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+3072]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+48672], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48672], 230
 vpaddq ymm1, ymm1, ymm30
@@ -21635,7 +19139,7 @@ vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48928], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+81952]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+3104]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+48704], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48704], 230
 vpaddq ymm2, ymm2, ymm30
@@ -21650,7 +19154,7 @@ vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48960], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+81984]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+3136]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+48736], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48736], 230
 vpaddq ymm3, ymm3, ymm30
@@ -21665,7 +19169,7 @@ vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48992], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+82016]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+3168]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+48768], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48768], 230
 vpaddq ymm4, ymm4, ymm30
@@ -21680,7 +19184,7 @@ vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49024], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+82048]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+3200]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+48800], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48800], 230
 vpaddq ymm5, ymm5, ymm30
@@ -21695,7 +19199,7 @@ vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49056], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+82080]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+3232]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+48832], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48832], 230
 vpaddq ymm6, ymm6, ymm30
@@ -21710,7 +19214,7 @@ vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49088], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+82112]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+3264]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+48864], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+48864], 230
 vpaddq ymm7, ymm7, ymm30
@@ -21725,7 +19229,7 @@ vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49120], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+82144]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+3296]
 mov eax, 11
 kmovw k4, eax
 vpermq ymm8{{k4}}{{z}}, YMMWORD PTR [rdi+48896], 224
@@ -21734,56 +19238,56 @@ vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+48896], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+82176]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+3328]
 vpermq ymm9{{k4}}{{z}}, YMMWORD PTR [rdi+48928], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48672], 196
 vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+48928], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+82208]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+3360]
 vpermq ymm10{{k4}}{{z}}, YMMWORD PTR [rdi+48960], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48704], 196
 vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+48960], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+82240]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+3392]
 vpermq ymm11{{k4}}{{z}}, YMMWORD PTR [rdi+48992], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48736], 196
 vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+48992], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+82272]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+3424]
 vpermq ymm12{{k4}}{{z}}, YMMWORD PTR [rdi+49024], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48768], 196
 vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49024], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+82304]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+3456]
 vpermq ymm13{{k4}}{{z}}, YMMWORD PTR [rdi+49056], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48800], 196
 vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49056], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+82336]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+3488]
 vpermq ymm14{{k4}}{{z}}, YMMWORD PTR [rdi+49088], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48832], 196
 vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49088], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+82368]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+3520]
 vpermq ymm15{{k4}}{{z}}, YMMWORD PTR [rdi+49120], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48864], 196
 vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49120], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+82400]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+3552]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+49152], ymm0
 vmovdqu64 YMMWORD PTR [rdi+49184], ymm1
@@ -21812,7 +19316,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49408], 228
 vpaddq ymm0, ymm0, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48640], 232
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+88320]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+9472]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+48928], 230
 vpsllq ymm1, ymm1, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49696], 224
@@ -21824,7 +19328,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49440], 228
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48672], 232
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+88352]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+9504]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+48960], 230
 vpsllq ymm2, ymm2, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49728], 224
@@ -21836,7 +19340,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49472], 228
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48704], 232
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+88384]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+9536]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+48992], 230
 vpsllq ymm3, ymm3, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49760], 224
@@ -21848,7 +19352,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49504], 228
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48736], 232
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+88416]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+9568]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+49024], 230
 vpsllq ymm4, ymm4, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49792], 224
@@ -21860,7 +19364,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49536], 228
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48768], 232
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+88448]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+9600]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+49056], 230
 vpsllq ymm5, ymm5, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49824], 224
@@ -21872,7 +19376,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49568], 228
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48800], 232
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+88480]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+9632]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+49088], 230
 vpsllq ymm6, ymm6, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49856], 224
@@ -21884,7 +19388,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49600], 228
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48832], 232
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+88512]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+9664]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+49120], 230
 vpsllq ymm7, ymm7, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49888], 224
@@ -21896,7 +19400,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+49632], 228
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+48864], 232
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+88544]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+9696]
 mov eax, 11
 kmovw k5, eax
 vpermq ymm8{{k5}}{{z}}, YMMWORD PTR [rdi+49152], 96
@@ -21910,7 +19414,7 @@ vpaddq ymm8, ymm8, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48896], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rdi+79872]
+vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+1024]
 vpermq ymm9{{k5}}{{z}}, YMMWORD PTR [rdi+49184], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49184], 230
 vpaddq ymm9, ymm9, ymm30
@@ -21922,7 +19426,7 @@ vpaddq ymm9, ymm9, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48928], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rdi+79904]
+vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+1056]
 vpermq ymm10{{k5}}{{z}}, YMMWORD PTR [rdi+49216], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49216], 230
 vpaddq ymm10, ymm10, ymm30
@@ -21934,7 +19438,7 @@ vpaddq ymm10, ymm10, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48960], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rdi+79936]
+vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+1088]
 vpermq ymm11{{k5}}{{z}}, YMMWORD PTR [rdi+49248], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49248], 230
 vpaddq ymm11, ymm11, ymm30
@@ -21946,7 +19450,7 @@ vpaddq ymm11, ymm11, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+48992], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rdi+79968]
+vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+1120]
 vpermq ymm12{{k5}}{{z}}, YMMWORD PTR [rdi+49280], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49280], 230
 vpaddq ymm12, ymm12, ymm30
@@ -21958,7 +19462,7 @@ vpaddq ymm12, ymm12, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49024], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rdi+80000]
+vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+1152]
 vpermq ymm13{{k5}}{{z}}, YMMWORD PTR [rdi+49312], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49312], 230
 vpaddq ymm13, ymm13, ymm30
@@ -21970,7 +19474,7 @@ vpaddq ymm13, ymm13, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49056], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rdi+80032]
+vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+1184]
 vpermq ymm14{{k5}}{{z}}, YMMWORD PTR [rdi+49344], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49344], 230
 vpaddq ymm14, ymm14, ymm30
@@ -21982,7 +19486,7 @@ vpaddq ymm14, ymm14, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49088], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rdi+80064]
+vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+1216]
 vpermq ymm15{{k5}}{{z}}, YMMWORD PTR [rdi+49376], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49376], 230
 vpaddq ymm15, ymm15, ymm30
@@ -21994,7 +19498,7 @@ vpaddq ymm15, ymm15, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+49120], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rdi+80096]
+vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+1248]
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+49408], ymm0
 vmovdqu64 YMMWORD PTR [rdi+49440], ymm1
@@ -22168,49 +19672,49 @@ mov eax, 12
 kmovw k3, eax
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8704]
 vpaddq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+88576]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+9728]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+49440], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49696], 228
 vpaddq ymm1, ymm1, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8712]
 vpaddq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+88608]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+9760]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+49472], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49728], 228
 vpaddq ymm2, ymm2, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8720]
 vpaddq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+88640]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+9792]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+49504], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49760], 228
 vpaddq ymm3, ymm3, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8728]
 vpaddq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+88672]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+9824]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+49536], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49792], 228
 vpaddq ymm4, ymm4, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8736]
 vpaddq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+88704]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+9856]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+49568], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49824], 228
 vpaddq ymm5, ymm5, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8744]
 vpaddq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+88736]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+9888]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+49600], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49856], 228
 vpaddq ymm6, ymm6, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8752]
 vpaddq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+88768]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+9920]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+49632], 231
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49888], 228
 vpaddq ymm7, ymm7, ymm30
 vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8760]
 vpaddq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+88800]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+9952]
 mov eax, 11
 kmovw k4, eax
 vpermq ymm8{{k4}}{{z}}, YMMWORD PTR [rdi+48128], 238
@@ -22258,7 +19762,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm0, ymm0, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49920], 232
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rdi+88320]
+vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+9472]
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+49696], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49440], 228
 vpaddq ymm1, ymm1, ymm30
@@ -22267,7 +19771,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49952], 232
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rdi+88352]
+vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+9504]
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+49728], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49472], 228
 vpaddq ymm2, ymm2, ymm30
@@ -22276,7 +19780,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+49984], 232
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rdi+88384]
+vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+9536]
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+49760], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49504], 228
 vpaddq ymm3, ymm3, ymm30
@@ -22285,7 +19789,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+50016], 232
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rdi+88416]
+vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+9568]
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+49792], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49536], 228
 vpaddq ymm4, ymm4, ymm30
@@ -22294,7 +19798,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+50048], 232
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rdi+88448]
+vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+9600]
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+49824], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49568], 228
 vpaddq ymm5, ymm5, ymm30
@@ -22303,7 +19807,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+50080], 232
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rdi+88480]
+vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+9632]
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+49856], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49600], 228
 vpaddq ymm6, ymm6, ymm30
@@ -22312,7 +19816,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+50112], 232
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rdi+88512]
+vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+9664]
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+49888], 230
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+49632], 228
 vpaddq ymm7, ymm7, ymm30
@@ -22321,7 +19825,7 @@ vpsllq ymm30, ymm30, 1
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+50144], 232
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rdi+88544]
+vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+9696]
 vmovdqu64 ymm8, YMMWORD PTR [rdi+49920]
 vmovdqu64 ymm9, YMMWORD PTR [rdi+49952]
 vmovdqu64 ymm10, YMMWORD PTR [rdi+49984]
@@ -23137,6 +20641,320 @@ vpaddq ymm4, ymm20, ymm28
 vpaddq ymm5, ymm19, ymm27
 vpaddq ymm6, ymm18, ymm26
 vpaddq ymm7, ymm21, ymm25
-ret"#,
+ret
+.p2align 5
+96:
+.quad 0, 1125917086711804, 0, 0
+.quad 0, 1125899906842620, 0, 0
+.quad 0, 1125882726973432, 0, 0
+.quad 0, 1125899906842620, 0, 0
+.quad 0, 1125899906842620, 0, 0
+.quad 0, 1125899906842620, 0, 0
+.quad 0, 1125899906842620, 0, 0
+.quad 0, 1125899906842620, 0, 0
+.quad 1688875630067706, 1125917086711804, 0, 0
+.quad 1688849860263930, 1125899906842620, 0, 0
+.quad 1688824090460148, 1125882726973432, 0, 0
+.quad 1688849860263930, 1125899906842620, 0, 0
+.quad 1688849860263930, 1125899906842620, 0, 0
+.quad 1688849860263930, 1125899906842620, 0, 0
+.quad 1688849860263930, 1125899906842620, 0, 0
+.quad 1688849860263930, 1125899906842620, 0, 0
+.quad 1688875630067706, 1407396358389755, 1407396358389755, 1407396358389755
+.quad 1688849860263930, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 1688824090460148, 1407353408716790, 1407353408716790, 1407353408716790
+.quad 1688849860263930, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 1688849860263930, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 1688849860263930, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 1688849860263930, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 1688849860263930, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 0, 0, 1688875630067706, 1688875630067706
+.quad 0, 0, 1688849860263930, 1688849860263930
+.quad 0, 0, 1688824090460148, 1688824090460148
+.quad 0, 0, 1688849860263930, 1688849860263930
+.quad 0, 0, 1688849860263930, 1688849860263930
+.quad 0, 0, 1688849860263930, 1688849860263930
+.quad 0, 0, 1688849860263930, 1688849860263930
+.quad 0, 0, 1688849860263930, 1688849860263930
+.quad 0, 0, 1688875630067706, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688824090460148, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 1688875630067706, 1688875630067706, 1688875630067706
+.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 0, 1688824090460148, 1688824090460148, 1688824090460148
+.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1688875630067706, 1688875630067706, 1688875630067706, 1970359196712952
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 2251799813685241
+.quad 1688824090460148, 1688824090460148, 1688824090460148, 2251765453946864
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 1688875630067706, 1688875630067706, 1688875630067706, 1688875630067706
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1688824090460148, 1688824090460148, 1688824090460148, 1688824090460148
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 0, 1970359196712952, 0, 0
+.quad 0, 2251799813685241, 0, 0
+.quad 0, 2251765453946864, 0, 0
+.quad 0, 2251799813685240, 0, 0
+.quad 0, 2251799813685240, 0, 0
+.quad 0, 2251799813685240, 0, 0
+.quad 0, 2251799813685240, 0, 0
+.quad 0, 2251799813685240, 0, 0
+.quad 0, 1688875630067706, 0, 0
+.quad 0, 1688849860263930, 0, 0
+.quad 0, 1688824090460148, 0, 0
+.quad 0, 1688849860263930, 0, 0
+.quad 0, 1688849860263930, 0, 0
+.quad 0, 1688849860263930, 0, 0
+.quad 0, 1688849860263930, 0, 0
+.quad 0, 1688849860263930, 0, 0
+.quad 0, 0, 1407396358389755, 0
+.quad 0, 0, 1407374883553275, 0
+.quad 0, 0, 1407353408716790, 0
+.quad 0, 0, 1407374883553275, 0
+.quad 0, 0, 1407374883553275, 0
+.quad 0, 0, 1407374883553275, 0
+.quad 0, 0, 1407374883553275, 0
+.quad 0, 0, 1407374883553275, 0
+.quad 1407396358389755, 0, 1407396358389755, 1688875630067706
+.quad 1407374883553275, 0, 1407374883553275, 1688849860263930
+.quad 1407353408716790, 0, 1407353408716790, 1688824090460148
+.quad 1407374883553275, 0, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 0, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 0, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 0, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 0, 1407374883553275, 1688849860263930
+.quad 1407396358389755, 1688875630067706, 0, 0
+.quad 1407374883553275, 1688849860263930, 0, 0
+.quad 1407353408716790, 1688824090460148, 0, 0
+.quad 1407374883553275, 1688849860263930, 0, 0
+.quad 1407374883553275, 1688849860263930, 0, 0
+.quad 1407374883553275, 1688849860263930, 0, 0
+.quad 1407374883553275, 1688849860263930, 0, 0
+.quad 1407374883553275, 1688849860263930, 0, 0
+.quad 1688875630067706, 1688875630067706, 0, 0
+.quad 1688849860263930, 1688849860263930, 0, 0
+.quad 1688824090460148, 1688824090460148, 0, 0
+.quad 1688849860263930, 1688849860263930, 0, 0
+.quad 1688849860263930, 1688849860263930, 0, 0
+.quad 1688849860263930, 1688849860263930, 0, 0
+.quad 1688849860263930, 1688849860263930, 0, 0
+.quad 1688849860263930, 1688849860263930, 0, 0
+.quad 1688875630067706, 1688875630067706, 0, 1688875630067706
+.quad 1688849860263930, 1688849860263930, 0, 1688849860263930
+.quad 1688824090460148, 1688824090460148, 0, 1688824090460148
+.quad 1688849860263930, 1688849860263930, 0, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 0, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 0, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 0, 1688849860263930
+.quad 1688849860263930, 1688849860263930, 0, 1688849860263930
+.quad 0, 1407396358389755, 1688875630067706, 1407396358389755
+.quad 0, 1407374883553275, 1688849860263930, 1407374883553275
+.quad 0, 1407353408716790, 1688824090460148, 1407353408716790
+.quad 0, 1407374883553275, 1688849860263930, 1407374883553275
+.quad 0, 1407374883553275, 1688849860263930, 1407374883553275
+.quad 0, 1407374883553275, 1688849860263930, 1407374883553275
+.quad 0, 1407374883553275, 1688849860263930, 1407374883553275
+.quad 0, 1407374883553275, 1688849860263930, 1407374883553275
+.quad 1688875630067706, 0, 0, 0
+.quad 1688849860263930, 0, 0, 0
+.quad 1688824090460148, 0, 0, 0
+.quad 1688849860263930, 0, 0, 0
+.quad 1688849860263930, 0, 0, 0
+.quad 1688849860263930, 0, 0, 0
+.quad 1688849860263930, 0, 0, 0
+.quad 1688849860263930, 0, 0, 0
+.quad 0, 1688875630067706, 1688875630067706, 1970359196712952
+.quad 0, 1688849860263930, 1688849860263930, 2251799813685241
+.quad 0, 1688824090460148, 1688824090460148, 2251765453946864
+.quad 0, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 0, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 0, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 0, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 0, 1688849860263930, 1688849860263930, 2251799813685240
+.quad 1688875630067706, 1970359196712952, 0, 0
+.quad 1688849860263930, 2251799813685241, 0, 0
+.quad 1688824090460148, 2251765453946864, 0, 0
+.quad 1688849860263930, 2251799813685240, 0, 0
+.quad 1688849860263930, 2251799813685240, 0, 0
+.quad 1688849860263930, 2251799813685240, 0, 0
+.quad 1688849860263930, 2251799813685240, 0, 0
+.quad 1688849860263930, 2251799813685240, 0, 0
+.quad 0, 0, 0, 1407396358389755
+.quad 0, 0, 0, 1407374883553275
+.quad 0, 0, 0, 1407353408716790
+.quad 0, 0, 0, 1407374883553275
+.quad 0, 0, 0, 1407374883553275
+.quad 0, 0, 0, 1407374883553275
+.quad 0, 0, 0, 1407374883553275
+.quad 0, 0, 0, 1407374883553275
+.quad 1407396358389755, 0, 1407396358389755, 0
+.quad 1407374883553275, 0, 1407374883553275, 0
+.quad 1407353408716790, 0, 1407353408716790, 0
+.quad 1407374883553275, 0, 1407374883553275, 0
+.quad 1407374883553275, 0, 1407374883553275, 0
+.quad 1407374883553275, 0, 1407374883553275, 0
+.quad 1407374883553275, 0, 1407374883553275, 0
+.quad 1407374883553275, 0, 1407374883553275, 0
+.quad 1407396358389755, 1407396358389755, 1407396358389755, 0
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 0
+.quad 1407353408716790, 1407353408716790, 1407353408716790, 0
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 0
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 0
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 0
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 0
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 0
+.quad 1407396358389755, 1407396358389755, 1407396358389755, 1688875630067706
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407353408716790, 1407353408716790, 1407353408716790, 1688824090460148
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407374883553275, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407396358389755, 1407396358389755, 0, 0
+.quad 1407374883553275, 1407374883553275, 0, 0
+.quad 1407353408716790, 1407353408716790, 0, 0
+.quad 1407374883553275, 1407374883553275, 0, 0
+.quad 1407374883553275, 1407374883553275, 0, 0
+.quad 1407374883553275, 1407374883553275, 0, 0
+.quad 1407374883553275, 1407374883553275, 0, 0
+.quad 1407374883553275, 1407374883553275, 0, 0
+.quad 1407396358389755, 1407396358389755, 0, 1407396358389755
+.quad 1407374883553275, 1407374883553275, 0, 1407374883553275
+.quad 1407353408716790, 1407353408716790, 0, 1407353408716790
+.quad 1407374883553275, 1407374883553275, 0, 1407374883553275
+.quad 1407374883553275, 1407374883553275, 0, 1407374883553275
+.quad 1407374883553275, 1407374883553275, 0, 1407374883553275
+.quad 1407374883553275, 1407374883553275, 0, 1407374883553275
+.quad 1407374883553275, 1407374883553275, 0, 1407374883553275
+.quad 1407396358389755, 0, 0, 0
+.quad 1407374883553275, 0, 0, 0
+.quad 1407353408716790, 0, 0, 0
+.quad 1407374883553275, 0, 0, 0
+.quad 1407374883553275, 0, 0, 0
+.quad 1407374883553275, 0, 0, 0
+.quad 1407374883553275, 0, 0, 0
+.quad 1407374883553275, 0, 0, 0
+.quad 0, 1688875630067706, 1125917086711804, 1407396358389755
+.quad 0, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 0, 1688824090460148, 1125882726973432, 1407353408716790
+.quad 0, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 0, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 0, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 0, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 0, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1125917086711804, 1407396358389755, 1407396358389755, 1688875630067706
+.quad 1125899906842620, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1125882726973432, 1407353408716790, 1407353408716790, 1688824090460148
+.quad 1125899906842620, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 1407374883553275, 1688849860263930
+.quad 1407396358389755, 1688875630067706, 1125917086711804, 1407396358389755
+.quad 1407374883553275, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1407353408716790, 1688824090460148, 1125882726973432, 1407353408716790
+.quad 1407374883553275, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1407374883553275, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1407374883553275, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1407374883553275, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1407374883553275, 1688849860263930, 1125899906842620, 1407374883553275
+.quad 1125917086711804, 1407396358389755, 1970359196712952, 1688875630067706
+.quad 1125899906842620, 1407374883553275, 2251799813685241, 1688849860263930
+.quad 1125882726973432, 1407353408716790, 2251765453946864, 1688824090460148
+.quad 1125899906842620, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1125899906842620, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1970359196712952, 1688875630067706, 1688875630067706, 1407396358389755
+.quad 2251799813685241, 1688849860263930, 1688849860263930, 1407374883553275
+.quad 2251765453946864, 1688824090460148, 1688824090460148, 1407353408716790
+.quad 2251799813685240, 1688849860263930, 1688849860263930, 1407374883553275
+.quad 2251799813685240, 1688849860263930, 1688849860263930, 1407374883553275
+.quad 2251799813685240, 1688849860263930, 1688849860263930, 1407374883553275
+.quad 2251799813685240, 1688849860263930, 1688849860263930, 1407374883553275
+.quad 2251799813685240, 1688849860263930, 1688849860263930, 1407374883553275
+.quad 1688875630067706, 1407396358389755, 1970359196712952, 1688875630067706
+.quad 1688849860263930, 1407374883553275, 2251799813685241, 1688849860263930
+.quad 1688824090460148, 1407353408716790, 2251765453946864, 1688824090460148
+.quad 1688849860263930, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1688849860263930, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1688849860263930, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1688849860263930, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1688849860263930, 1407374883553275, 2251799813685240, 1688849860263930
+.quad 1688875630067706, 1407396358389755, 0, 0
+.quad 1688849860263930, 1407374883553275, 0, 0
+.quad 1688824090460148, 1407353408716790, 0, 0
+.quad 1688849860263930, 1407374883553275, 0, 0
+.quad 1688849860263930, 1407374883553275, 0, 0
+.quad 1688849860263930, 1407374883553275, 0, 0
+.quad 1688849860263930, 1407374883553275, 0, 0
+.quad 1688849860263930, 1407374883553275, 0, 0
+.quad 1407396358389755, 0, 1407396358389755, 1125917086711804
+.quad 1407374883553275, 0, 1407374883553275, 1125899906842620
+.quad 1407353408716790, 0, 1407353408716790, 1125882726973432
+.quad 1407374883553275, 0, 1407374883553275, 1125899906842620
+.quad 1407374883553275, 0, 1407374883553275, 1125899906842620
+.quad 1407374883553275, 0, 1407374883553275, 1125899906842620
+.quad 1407374883553275, 0, 1407374883553275, 1125899906842620
+.quad 1407374883553275, 0, 1407374883553275, 1125899906842620
+.quad 1407396358389755, 1125917086711804, 1407396358389755, 1407396358389755
+.quad 1407374883553275, 1125899906842620, 1407374883553275, 1407374883553275
+.quad 1407353408716790, 1125882726973432, 1407353408716790, 1407353408716790
+.quad 1407374883553275, 1125899906842620, 1407374883553275, 1407374883553275
+.quad 1407374883553275, 1125899906842620, 1407374883553275, 1407374883553275
+.quad 1407374883553275, 1125899906842620, 1407374883553275, 1407374883553275
+.quad 1407374883553275, 1125899906842620, 1407374883553275, 1407374883553275
+.quad 1407374883553275, 1125899906842620, 1407374883553275, 1407374883553275
+.quad 1688875630067706, 1688875630067706, 1688875630067706, 0
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
+.quad 1688824090460148, 1970299067170804, 1970299067170804, 0
+.quad 1688849860263930, 1688849860263929, 1688849860263929, 0
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
+.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
+.quad 1407396358389755, 0, 1688875630067706, 0
+.quad 1407374883553275, 0, 1688849860263930, 0
+.quad 1407353408716790, 0, 1688824090460148, 0
+.quad 1407374883553275, 0, 1688849860263930, 0
+.quad 1407374883553275, 0, 1688849860263930, 0
+.quad 1407374883553275, 0, 1688849860263930, 0
+.quad 1407374883553275, 0, 1688849860263930, 0
+.quad 1407374883553275, 0, 1688849860263930, 0
+.quad 0, 1407396358389755, 0, 0
+.quad 0, 1407374883553275, 0, 0
+.quad 0, 1407353408716790, 0, 0
+.quad 0, 1407374883553275, 0, 0
+.quad 0, 1407374883553275, 0, 0
+.quad 0, 1407374883553275, 0, 0
+.quad 0, 1407374883553275, 0, 0
+.quad 0, 1407374883553275, 0, 0
+.quad 0, 0, 1688875630067706, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1970299067170804, 0
+.quad 0, 0, 1688849860263929, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0
+.quad 0, 0, 1688849860263930, 0"#,
     )
 }

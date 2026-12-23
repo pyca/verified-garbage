@@ -18,7 +18,7 @@ use crate::zeroize::zeroize;
 impl Exchange for P384 {
     fn exchange(dit: crate::dit::Dit<'_>, d: &[u8; 48], peer: &[u8; 97]) -> Option<[u8; 48]> {
         let mut out = [0; 48];
-        let mut scratch = CacheAligned([0u64; 12288]);
+        let mut scratch = CacheAligned([0u64; 6400]);
         // SAFETY: `out` is valid for reads and writes of 48 bytes, `d` for
         // reads of 48, `peer` for reads of 97 and `scratch` for reads and
         // writes of 8192; `out` and `scratch` are distinct objects from each
