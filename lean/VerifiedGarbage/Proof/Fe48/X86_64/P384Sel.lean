@@ -565,8 +565,8 @@ theorem wbOff {wb v j l k : Nat} (hv : v < 6) (hj : j < 4) (hl : l < 4) (hk : k 
 theorem digParts_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} (hv : v < 6) (hwb : wb + 385 < 2 ^ 62)
     (hmk : mk + 192 < 2 ^ 62) (hsep : wb + 385 ≤ mk ∨ mk + 192 ≤ wb) : ∀ n ≤ 4, ∀ s : State,
     s.gpr .rdi = B0 → s.gpr .rbx = BitVec.ofNat 64 (16 * v) → s.gpr .r10 = 1 →
-    (∀ t < 385, InRegions (s.rd ++ s.wr) (B0 + BitVec.ofNat 64 (wb + t)) 1) →
-    (∀ t < 385, s.mem (B0 + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0) →
+    (∀ t < 385, 1 ≤ t → InRegions (s.rd ++ s.wr) (B0 + BitVec.ofNat 64 (wb + t)) 1) →
+    (∀ t < 385, 1 ≤ t → s.mem (B0 + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0) →
     (∀ j < 4, InRegions s.wr (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8) →
     WP isa (.block ((List.range n).flatMap fun j => digPart wb mk j)) s fun t =>
       VG.Proof.MlKem.X86_64.Keep [.rax, .rcx, .rdx, .r8, .r9, .r11] s t ∧
@@ -584,9 +584,9 @@ theorem digParts_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} (hv : v < 6) 
         B0 + BitVec.ofNat 64 (wb + (1 + 96 * n + 16 * v + 4 * l + k)) := fun l hl k hk => by
       rw [k1, k2, hd, hx, adr1, (wbOff hv (by omega) hl hk).1]
     refine WP.mono (digPart_ok (s := t) (wb := wb) (mk := mk) (j := n) (B := Bg b v n)
-      (fun l hl k hk => by rw [ad l hl k hk, tk.2.1, tk.2.2]; exact hR _ (wbOff (wb := wb) hv (by omega) hl hk).2)
+      (fun l hl k hk => by rw [ad l hl k hk, tk.2.1, tk.2.2]; exact hR _ (wbOff (wb := wb) hv (by omega) hl hk).2 (by omega))
       (fun l hl k hk => by
-        rw [ad l hl k hk, tu _ (by omega) (by omega), hM _ (wbOff (wb := wb) hv (by omega) hl hk).2]; rfl)
+        rw [ad l hl k hk, tu _ (by omega) (by omega), hM _ (wbOff (wb := wb) hv (by omega) hl hk).2 (by omega)]; rfl)
       (by rw [k3, h10])
       (by rw [k1, k2, hd, hx, adr2, tk.2.2]; exact hW n (by omega))) fun u ⟨um, uk⟩ => ?_
     rw [k1, k2, hd, hx, adr2] at um
@@ -615,8 +615,8 @@ theorem zf96 : ∀ v < 6, BitVec.ofNat 64 (16 * v) + 16 = BitVec.ofNat 64 (16 * 
 /-- One group: its masks, then `rbx` to the next and `zf` for the last. -/
 theorem digBody_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} {s₀ s : State} (hv : v < 6) (hwb : wb + 385 < 2 ^ 62)
     (hmk : mk + 192 < 2 ^ 62) (hsep : wb + 385 ≤ mk ∨ mk + 192 ≤ wb)
-    (hR : ∀ t < 385, InRegions (s₀.rd ++ s₀.wr) (B0 + BitVec.ofNat 64 (wb + t)) 1)
-    (hM : ∀ t < 385, s₀.mem (B0 + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0)
+    (hR : ∀ t < 385, 1 ≤ t → InRegions (s₀.rd ++ s₀.wr) (B0 + BitVec.ofNat 64 (wb + t)) 1)
+    (hM : ∀ t < 385, 1 ≤ t → s₀.mem (B0 + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0)
     (hW : ∀ v < 6, ∀ j < 4, InRegions s₀.wr (B0 + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8)
     (h : DInv wb mk b B0 s₀ s v) :
     WP isa (.block (digBody wb mk)) s fun t => DInv wb mk b B0 s₀ t (v + 1) ∧ t.zf = some (decide (v + 1 = 6)) := by
@@ -624,8 +624,8 @@ theorem digBody_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} {s₀ s : Stat
   rw [WP.block_append_iff]
   have rd := h.keep.2.1; have wr := h.keep.2.2
   refine WP.mono (digParts_ok (b := b) hv hwb hmk hsep 4 (Nat.le_refl _) s h.rdi h.rbx h.r10
-    (fun t ht => by rw [rd, wr]; exact hR t ht)
-    (fun t ht => by rw [h.unch _ (by omega) (by omega)]; exact hM t ht)
+    (fun t ht h1 => by rw [rd, wr]; exact hR t ht h1)
+    (fun t ht h1 => by rw [h.unch _ (by omega) (by omega)]; exact hM t ht h1)
     (fun j hj => by rw [wr]; exact hW v hv j hj)) fun t ⟨tk, tu, tw⟩ => ?_
   have k1 := tk.1 .rdi (by decide); have k2 := tk.1 .rbx (by decide); have k3 := tk.1 .r10 (by decide)
   have z := zf96 v hv
@@ -648,8 +648,8 @@ theorem digBody_ok {wb mk v : Nat} {b : Nat → Bool} {B0 : Addr} {s₀ s : Stat
 /-- Every group's masks: the word of part `j` in group `v` at `mk + 32 v + 8 j` is `mw b v j`. -/
 theorem digits_ok {wb mk : Nat} {b : Nat → Bool} {s₀ : State} (hwb : wb + 385 < 2 ^ 62)
     (hmk : mk + 192 < 2 ^ 62) (hsep : wb + 385 ≤ mk ∨ mk + 192 ≤ wb)
-    (hR : ∀ t < 385, InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi + BitVec.ofNat 64 (wb + t)) 1)
-    (hM : ∀ t < 385, s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0)
+    (hR : ∀ t < 385, 1 ≤ t → InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi + BitVec.ofNat 64 (wb + t)) 1)
+    (hM : ∀ t < 385, 1 ≤ t → s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (wb + t)) = if b t then 1 else 0)
     (hW : ∀ v < 6, ∀ j < 4, InRegions s₀.wr (s₀.gpr .rdi + BitVec.ofNat 64 (32 * v + (mk + 8 * j))) 8) :
     WP isa (digits wb mk) s₀ fun s => DInv wb mk b (s₀.gpr .rdi) s₀ s 6 := by
   unfold digits
