@@ -82,9 +82,10 @@ private theorem entries_ok {pick : Nat → List Instr} {value : Mem → Addr →
 /-- The selected coordinate is stored once; the digit and all other slots survive. -/
 theorem scanCoord_ok {pick : Nat → List Instr} {value : Mem → Addr → Nat → Spec.X448.Fe}
     (hp : PickOk pick value) {s : State} {base : Addr} (hs : Scr s base)
-    (i : Index) {n d : Nat} (hn : n ≤ 17) (hd : d < n) (hr : s.gpr .r15 = BitVec.ofNat 64 d) :
+    (i : Index) {n d : Nat} (hn : n ≤ 17) (hd : d < n) (hr : s.gpr .r15 = BitVec.ofNat 64 d)
+    (C : List Reg := clob) (hC : ∀ r ∈ ScanRegs, r ∈ C := by decide) :
     WP isa (.block (scanCoord n pick (slot i.val))) s fun u =>
-      Keep base s u ∧ u.gpr .r15 = s.gpr .r15 ∧
+      Keep base s u C ∧ u.gpr .r15 = s.gpr .r15 ∧
       E u.mem base = Fun.update (E s.mem base) i (value s.mem base d) := by
   rw [scanCoord, WP.block_append_iff]
   refine WP.mono (entries_ok hp (List.range n) (fun j hj => Nat.lt_of_lt_of_le (List.mem_range.mp hj) hn) hs
@@ -95,7 +96,7 @@ theorem scanCoord_ok {pick : Nat → List Instr} {value : Mem → Addr → Nat �
   refine ⟨⟨?_, ru.trans kv.2.2.1, wu.trans kv.2.2.2, ?_⟩,
     (gu _).trans (kv.1 _ (by decide)), ?_⟩
   · intro r hr
-    exact (gu r).trans (kv.1 r (fun h => hr ((show ∀ r ∈ ScanRegs, r ∈ clob from by decide) r h)))
+    exact (gu r).trans (kv.1 r (fun h => hr (hC r h)))
   · rw [kv.2.1] at ou
     exact ou.mono (slot_ge i) (by have := slot_lt i; simp only [Impl.X448.X86_64.ACC] at this; omega_using [this])
   · rw [eu, ev, picked_eq, ite_eq_left (List.mem_range.mpr hd), kv.2.1]

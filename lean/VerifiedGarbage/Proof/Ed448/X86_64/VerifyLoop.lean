@@ -80,9 +80,9 @@ open VG.Proof.X448.X86_64 (Scr Index Env E Keep FieldOk off contains_sc mask csw
   copyOut_ok E_outside)
 open VG.Impl.X448.X86_64 (BITS slot cswap copyOut W)
 
-theorem ea_bitsAt {s : State} {base : Addr} (hr : s.gpr .rdi = base) {t : Nat}
-    (hb : s.gpr .rbx = BitVec.ofNat 64 t) (o : Nat) :
-    s.ea { base := .rdi, index := some .rbx, disp := (o : Int) } = off base (o + t) := by
+theorem ea_bitsAt {s : State} {base : Addr} (hr : s.gpr .rdi = base) {t : Nat} {x : Reg}
+    (hb : s.gpr x = BitVec.ofNat 64 t) (o : Nat) :
+    s.ea { base := .rdi, index := some x, disp := (o : Int) } = off base (o + t) := by
   simp only [State.ea, hr, hb, off, BitVec.ofInt_natCast]
   rw [BitVec.mul_one, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm t o]
 
@@ -93,10 +93,10 @@ theorem pt_congr {e e' : Env} {a b c : Index} (ha : e' a = e a) (hb : e' b = e b
 variable {fld : Impl.X448.X86_64.Field} (hf : FieldOk fld)
 
 /-- Slot `j` copied into slot `i`. -/
-theorem copySlot_ok {s : State} {base : Addr} (hs : Scr s base) (i j : Index) :
+theorem copySlot_ok {s : State} {base : Addr} (hs : Scr s base) (i j : Index) (C : List Reg := clob)
+    (hW : ∀ x ∈ W, x ∈ C := by decide) :
     WP isa (.block (copyOut (slot i.val) (slot j.val))) s fun t =>
-      Keep base s t ∧ E t.mem base = Fun.update (E s.mem base) i (E s.mem base j) := by
-  have hW : ∀ x ∈ W, x ∈ clob := by decide
+      Keep base s t C ∧ E t.mem base = Fun.update (E s.mem base) i (E s.mem base j) := by
   have hi := Proof.X448.X86_64.slot_lt i
   have hj := Proof.X448.X86_64.slot_lt j
   have gi := Proof.X448.X86_64.slot_ge i

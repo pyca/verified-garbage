@@ -32,8 +32,8 @@ theorem Digits.keep {base : Addr} {o k : Nat} {s u : State} (h : Digits base o k
 
 structure Inv (base : Addr) (S K : Nat) (A : Spec.Ed448.Point) (s₀ : State) (n : Nat) (s : State) : Prop where
   scr : Scr s base
-  rbx : s.gpr .rbx = BitVec.ofNat 64 n
-  gpr : ∀ r, r ∉ .rbx :: clob → s.gpr r = s₀.gpr r
+  rsi : s.gpr .rsi = BitVec.ofNat 64 n
+  gpr : ∀ r, r ∉ .rsi :: clob → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   mem : Outside base 64 1584 s₀.mem s.mem
@@ -44,19 +44,19 @@ structure Inv (base : Addr) (S K : Nat) (A : Spec.Ed448.Point) (s₀ : State) (n
   rep : ∀ a, Rep A a → Rep (pt (E s.mem base) 0 1 2)
     ((residual S n : Int) • baseAff + (residual K n : Int) • a)
 
-theorem dec1_ok (s : State) {n : Nat} (hr : s.gpr .rbx = BitVec.ofNat 64 (n + 1)) :
-    WP isa (.block [.alu .sub .rbx (.imm 1)]) s fun u =>
-      u.gpr .rbx = BitVec.ofNat 64 n ∧ Keeps [.rbx] s u := by
-  have he : s.gpr .rbx - (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 n := by
+theorem dec1_ok (s : State) {n : Nat} (hr : s.gpr .rsi = BitVec.ofNat 64 (n + 1)) :
+    WP isa (.block [.alu .sub .rsi (.imm 1)]) s fun u =>
+      u.gpr .rsi = BitVec.ofNat 64 n ∧ Keeps [.rsi] s u := by
+  have he : s.gpr .rsi - (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 n := by
     rw [hr, show (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 from rfl,
       BitVec.ofNat_add, BitVec.add_sub_cancel]
   xrun [he]
   refine ⟨he, fun r h => ?_, rfl, rfl, rfl⟩
-  have hn : r ≠ .rbx := by simpa only [List.mem_cons, List.not_mem_nil, or_false] using h
+  have hn : r ≠ .rsi := by simpa only [List.mem_cons, List.not_mem_nil, or_false] using h
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, hn, ite_false]
 
-theorem testCounter_ok (s : State) (n : Nat) (hn : n < 461) (hb : s.gpr .rbx = BitVec.ofNat 64 n) :
-    WP isa (.block ([.alu .test .rbx (.reg .rbx)] : List Instr)) s fun t =>
+theorem testCounter_ok (s : State) (n : Nat) (hn : n < 461) (hb : s.gpr .rsi = BitVec.ofNat 64 n) :
+    WP isa (.block ([.alu .test .rsi (.reg .rsi)] : List Instr)) s fun t =>
       t.zf = some (decide (n = 0)) ∧ (∀ r, t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
         t.wr = s.wr := by
   have e : (BitVec.ofNat 64 n &&& BitVec.ofNat 64 n == 0) = decide (n = 0) := by
@@ -73,9 +73,9 @@ theorem pointStep_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.
     {base : Addr} {S K n : Nat} {A : Spec.Ed448.Point} {s₀ s : State}
     (h : Inv base S K A s₀ (n + 1) s) (hn : n < 461) :
     WP isa (step F P) s fun u => Inv base S K A s₀ n u ∧ u.zf = some (decide (n = 0)) := by
-  refine WP.seq (WP.mono (dec1_ok s h.rbx) fun a ⟨ar, ak⟩ => ?_)
+  refine WP.seq (WP.mono (dec1_ok s h.rsi) fun a ⟨ar, ak⟩ => ?_)
   have sa : Scr a base := h.scr.of_keeps ak (by decide)
-  refine WP.seq (WP.mono (hP.dbl sa) fun b ⟨kb, eb⟩ => ?_)
+  refine WP.seq (WP.mono (hP.dblC sa) fun b ⟨kb, eb⟩ => ?_)
   have bp : pt (E b.mem base) 0 1 2 = double (pt (E s.mem base) 0 1 2) := by
     rw [eb, doubleOps_eval, ak.2.1]
   have bd : E b.mem base 11 = Spec.Ed448.d := by
@@ -101,7 +101,7 @@ theorem pointStep_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.
     kau.wr.trans (ak.2.2.2.trans h.wr), ?_, ?_, ?_, ?_, ?_, ?_⟩, zu⟩
   · intro r hr
     have hrc : r ∉ clob := fun hh => hr (List.mem_cons_of_mem _ hh)
-    have hrb : r ∉ [Reg.rbx] := fun hh => hr (List.mem_cons.mpr (Or.inl (List.mem_singleton.mp hh)))
+    have hrb : r ∉ [Reg.rsi] := fun hh => hr (List.mem_cons.mpr (Or.inl (List.mem_singleton.mp hh)))
     exact ((kau.gpr r hrc).trans (ak.1 r hrb)).trans (h.gpr r hr)
   · have hm := kau.mem; rw [ak.2.1] at hm; exact h.mem.trans hm
   · apply Digits.keep (o := SDIG) _ (by decide) (by decide) kau

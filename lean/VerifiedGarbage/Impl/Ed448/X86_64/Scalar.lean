@@ -74,18 +74,18 @@ def storeK : List Instr := loadK ++ stores KC W
 /-- From the remainder `r = (r₀, …, r₆)` in `r8–r14` and the next word `w`
 in `rax`: `h = r₅ >> 62 + 4 r₆` into `rcx` (`r₆ < 2^62`, so rotating it
 right by 62 shifts it left by 2), and `l = (w, r₀, …, r₄, r₅ mod 2^62)`
-into `r8–r14`; `rbp = 0`. -/
+into `r8–r14`; `r15 = 0`. -/
 def foldPrep : List Instr :=
-  [.mov .rcx (.reg .r13), .shift .shr .rcx 62, .mov .rbp (.reg .r14), .shift .ror .rbp 62,
-    .alu .add .rcx (.reg .rbp), .movImm64 .rbp 0x3fffffffffffffff, .alu .and .r13 (.reg .rbp),
+  [.mov .rcx (.reg .r13), .shift .shr .rcx 62, .mov .r15 (.reg .r14), .shift .ror .r15 62,
+    .alu .add .rcx (.reg .r15), .movImm64 .r15 0x3fffffffffffffff, .alu .and .r13 (.reg .r15),
     .mov .r14 (.reg .r13), .mov .r13 (.reg .r12), .mov .r12 (.reg .r11), .mov .r11 (.reg .r10),
-    .mov .r10 (.reg .r9), .mov .r9 (.reg .r8), .mov .r8 (.reg .rax), .alu32 .xor .rbp (.reg .rbp)]
+    .mov .r10 (.reg .r9), .mov .r9 (.reg .r8), .mov .r8 (.reg .rax), .alu32 .xor .r15 (.reg .r15)]
 
 /-- `l + h c`: multiply-accumulate steps of `rcx = h` by the words of `c`
-into `r8–r11`, and their carry `rbp` added to `r12–r14`. -/
+into `r8–r11`, and their carry `r15` added to `r12–r14`. -/
 def foldMul : List Instr :=
-  mulSteps [.r8, .r9, .r10, .r11] (cWords.map (.movImm64 .rax ·)) ++
-    chain .add .adc [.r12, .r13, .r14] [.reg .rbp, .imm 0, .imm 0]
+  mulSteps .r15 [.r8, .r9, .r10, .r11] (cWords.map (.movImm64 .rax ·)) ++
+    chain .add .adc [.r12, .r13, .r14] [.reg .r15, .imm 0, .imm 0]
 
 /-- `2^64 r + w`, reduced below `2L`. -/
 def wordFold : List Instr := foldPrep ++ foldMul

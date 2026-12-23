@@ -59,7 +59,7 @@ private theorem magnitude_calc : ∀ (i : Nat), i < 31 →
       BitVec.ofNat 64 ((i : Int) - 15).natAbs := by decide +kernel
 
 theorem getDigit_ok {s : State} {base : Addr} (hs : Scr s base) {o t : Nat} {d : Int}
-    (ho : o + t + 1 ≤ 8192) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rbx = BitVec.ofNat 64 t)
+    (ho : o + t + 1 ≤ 8192) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rsi = BitVec.ofNat 64 t)
     (hm : s.mem (off base (o + t)) = CodeByte d) :
     WP isa (.block (getDigit o)) s fun u =>
       u.gpr .r15 = DigitWord d ∧ u.zf = some (decide (d = 0)) ∧ Keeps [.r15] s u := by
@@ -117,7 +117,7 @@ open VG.Proof.X448.X86_64
 open VG.Impl.X448.X86_64 (W slot loads stores)
 
 private theorem signFlag_ok {s : State} {base : Addr} (hs : Scr s base) {o t : Nat} {d : Int}
-    (ho : o + t + 1 ≤ 8192) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rbx = BitVec.ofNat 64 t)
+    (ho : o + t + 1 ≤ 8192) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rsi = BitVec.ofNat 64 t)
     (hm : s.mem (off base (o + t)) = CodeByte d) :
     WP isa (.block (signFlag o)) s fun u =>
       u.zf = some (decide (d < 0)) ∧ Keeps [.rax] s u := by
@@ -137,7 +137,7 @@ private theorem signFlag_ok {s : State} {base : Addr} (hs : Scr s base) {o t : N
 /-- The sign bit selects X or -X; all coordinates except the temporary and X survive. -/
 theorem negateSelected_ok {s : State} {base : Addr} (hs : Scr s base) {o t : Nat} {d : Int}
     (ho : 2048 ≤ o) (hb : o + t + 1 ≤ 8192) (hd : -15 ≤ d ∧ d ≤ 15)
-    (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (o + t)) = CodeByte d) :
+    (hr : s.gpr .rsi = BitVec.ofNat 64 t) (hm : s.mem (off base (o + t)) = CodeByte d) :
     WP isa (negateSelected o) s fun u => Keep base s u ∧
       E u.mem base 8 = (if d < 0 then -(E s.mem base 8) else E s.mem base 8) ∧
       ∀ j : Index, j ≠ 3 → j ≠ 8 → E u.mem base j = E s.mem base j := by
@@ -226,7 +226,7 @@ theorem acceptParts_eq : blockParts Window.acceptParts = .block Window.accept :=
   simp only [blockParts, flatParts, Window.acceptParts, Part.flat, List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
 theorem selectBase_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} {d : Int}
-    (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rbx = BitVec.ofNat 64 t)
+    (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rsi = BitVec.ofNat 64 t)
     (hm : s.mem (off base (SDIG + t)) = CodeByte d) (hdigit : s.gpr .r15 = DigitWord d) :
     WP isa selectBase s fun u => Keep base s u ∧
       (E u.mem base 8, E u.mem base 9) = baseEntry d ∧ SelKeeps (E s.mem base) (E u.mem base) := by
@@ -250,7 +250,7 @@ theorem selectBase_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} {d :
     rw [fu j h3 h8, fb j h3 h4 h8 h9, ka.2.1]
 
 theorem selectKey_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} {d : Int}
-    (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rbx = BitVec.ofNat 64 t)
+    (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15) (hr : s.gpr .rsi = BitVec.ofNat 64 t)
     (hm : s.mem (off base (KDIG + t)) = CodeByte d) (hdigit : s.gpr .r15 = DigitWord d) :
     WP isa selectKey s fun u => Keep base s u ∧
       pt (E u.mem base) 8 9 10 = Proof.Ed448.SignedWindow.signedPoint (decide (d < 0))
@@ -297,7 +297,7 @@ open VG.Proof.Ed448.X86_64.Window (accept_ok tablePoint add_ok addEnv_d addEnv_e
 
 private theorem baseBody_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} {base : Addr}
     (hs : Scr s base) {t : Nat} {d : Int} (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15)
-    (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (SDIG + t)) = CodeByte d)
+    (hr : s.gpr .rsi = BitVec.ofNat 64 t) (hm : s.mem (off base (SDIG + t)) = CodeByte d)
     (hi : s.gpr .r15 = DigitWord d) (hc : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (.seq selectBase (.seq P.add (blockParts Window.acceptParts))) s fun u => Keep base s u ∧
       E u.mem base 11 = Spec.Ed448.d ∧ pt (E u.mem base) 0 1 2 =
@@ -308,7 +308,7 @@ private theorem baseBody_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : Stat
     pt_congr (fa 0 (by decide) (by decide) (by decide) (by decide))
       (fa 1 (by decide) (by decide) (by decide) (by decide))
       (fa 2 (by decide) (by decide) (by decide) (by decide))
-  refine WP.seq (WP.mono (hP.add (ka.scr hs) ac) fun b ⟨kb, eb⟩ => ?_)
+  refine WP.seq (WP.mono (hP.addC (ka.scr hs) ac) fun b ⟨kb, eb⟩ => ?_)
   rw [acceptParts_eq]
   refine WP.mono (accept_ok (kb.scr (ka.scr hs))) fun u ⟨ku, pu, fu⟩ => ?_
   refine ⟨(ka.trans kb).trans ku, ?_, ?_⟩
@@ -322,7 +322,7 @@ private theorem baseBody_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : Stat
 private theorem keyBody_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F)
     {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} {base : Addr}
     (hs : Scr s base) {t : Nat} {d : Int} (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15)
-    (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (KDIG + t)) = CodeByte d)
+    (hr : s.gpr .rsi = BitVec.ofNat 64 t) (hm : s.mem (off base (KDIG + t)) = CodeByte d)
     (hi : s.gpr .r15 = DigitWord d) (hc : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (.seq selectKey (.seq (Window.add F P) (blockParts Window.acceptParts))) s fun u => Keep base s u ∧
       E u.mem base 11 = Spec.Ed448.d ∧ pt (E u.mem base) 0 1 2 =
@@ -347,7 +347,7 @@ def maybeAdd (d : Int) (p q : Spec.Ed448.Point) : Spec.Ed448.Point :=
 
 theorem addBase_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} {base : Addr}
     (hs : Scr s base) {t : Nat} {d : Int} (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15)
-    (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (SDIG + t)) = CodeByte d)
+    (hr : s.gpr .rsi = BitVec.ofNat 64 t) (hm : s.mem (off base (SDIG + t)) = CodeByte d)
     (hc : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (addBase P) s fun u => Keep base s u ∧ E u.mem base 11 = Spec.Ed448.d ∧
       pt (E u.mem base) 0 1 2 = maybeAdd d (pt (E s.mem base) 0 1 2) (Proof.X448.basePt (baseEntry d)) := by
@@ -367,7 +367,7 @@ theorem addBase_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} {base 
 theorem addKey_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F)
     {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} {base : Addr}
     (hs : Scr s base) {t : Nat} {d : Int} (ht : t < 461) (hd : -15 ≤ d ∧ d ≤ 15)
-    (hr : s.gpr .rbx = BitVec.ofNat 64 t) (hm : s.mem (off base (KDIG + t)) = CodeByte d)
+    (hr : s.gpr .rsi = BitVec.ofNat 64 t) (hm : s.mem (off base (KDIG + t)) = CodeByte d)
     (hc : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (addKey F P) s fun u => Keep base s u ∧ E u.mem base 11 = Spec.Ed448.d ∧
       pt (E u.mem base) 0 1 2 = maybeAdd d (pt (E s.mem base) 0 1 2)

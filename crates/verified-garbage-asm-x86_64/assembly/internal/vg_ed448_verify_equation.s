@@ -6,7 +6,6 @@
 
 vg_ed448_verify_equation:
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
 	mov QWORD PTR [rcx+16], r12
 	mov QWORD PTR [rcx+24], r13
 	mov QWORD PTR [rcx+32], r14
@@ -1567,11 +1566,11 @@ vg_ed448_verify_equation:
 	mov QWORD PTR [rdi+224], r12
 	mov QWORD PTR [rdi+232], r13
 	mov QWORD PTR [rdi+240], r14
-	mov ebx, 461
+	mov esi, 461
 25:
-	sub rbx, 1
+	sub rsi, 1
 	call {vg_ed448_r64_point_double}
-	movzx r15d, BYTE PTR [rdi+rbx*1+3072]
+	movzx r15d, BYTE PTR [rdi+rsi*1+3072]
 	test r15, r15
 	jne 26f
 	jmp 27f
@@ -1645,7 +1644,7 @@ vg_ed448_verify_equation:
 	mov r12, QWORD PTR [rdi+608]
 	mov r13, QWORD PTR [rdi+616]
 	mov r14, QWORD PTR [rdi+624]
-	movzx eax, BYTE PTR [rdi+rbx*1+3072]
+	movzx eax, BYTE PTR [rdi+rsi*1+3072]
 	and rax, 128
 	cmp rax, 128
 	cmove r8, QWORD PTR [rdi+256]
@@ -1665,7 +1664,7 @@ vg_ed448_verify_equation:
 	call {vg_ed448_r64_point_add_affine}
 	call {vg_ed448_r64_point_accept}
 27:
-	movzx r15d, BYTE PTR [rdi+rbx*1+3536]
+	movzx r15d, BYTE PTR [rdi+rsi*1+3536]
 	test r15, r15
 	jne 28f
 	jmp 29f
@@ -1784,7 +1783,7 @@ vg_ed448_verify_equation:
 	mov r12, QWORD PTR [rdi+608]
 	mov r13, QWORD PTR [rdi+616]
 	mov r14, QWORD PTR [rdi+624]
-	movzx eax, BYTE PTR [rdi+rbx*1+3536]
+	movzx eax, BYTE PTR [rdi+rsi*1+3536]
 	and rax, 128
 	cmp rax, 128
 	cmove r8, QWORD PTR [rdi+256]
@@ -1820,12 +1819,12 @@ vg_ed448_verify_equation:
 	call {vg_ed448_r64_point_add_affine}
 	call {vg_ed448_r64_point_accept}
 29:
-	test rbx, rbx
+	test rsi, rsi
 	jne 25b
-	mov ebx, 2
+	mov esi, 2
 210:
 	call {vg_ed448_r64_point_double}
-	sub rbx, 1
+	sub rsi, 1
 	jne 210b
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
@@ -1911,10 +1910,10 @@ vg_ed448_verify_equation:
 	mov QWORD PTR [rdi+224], r12
 	mov QWORD PTR [rdi+232], r13
 	mov QWORD PTR [rdi+240], r14
-	mov ebx, 2
+	mov esi, 2
 211:
 	call {vg_ed448_r64_point_double}
-	sub rbx, 1
+	sub rsi, 1
 	jne 211b
 	movq xmm6, rbx
 	movq xmm7, rsi
@@ -2234,7 +2233,6 @@ vg_ed448_verify_equation:
 	adc rdx, 0
 	mov rax, rdx
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

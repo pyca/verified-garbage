@@ -610,15 +610,15 @@ variable {P : Point64.Ops} (hP : Point64.PointOk P)
 include hP in
 /-- The point in slots 0–2 doubled twice; slots 3–11 kept. -/
 theorem vdouble_ok {s : State} {base : Addr} (hs : Scr s base) :
-    WP isa (vdouble P) s fun t => (∀ r, r ∉ .rbx :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧
+    WP isa (vdouble P) s fun t => (∀ r, r ∉ .rsi :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧
       t.wr = s.wr ∧ Outside base 64 1584 s.mem t.mem ∧
       pt (E t.mem base) 0 1 2 = Proof.Ed448.double (Proof.Ed448.double (pt (E s.mem base) 0 1 2)) ∧
       ∀ i : Index, 3 ≤ i.val ∧ i.val < 12 → E t.mem base i = E s.mem base i := by
   unfold vdouble
-  refine WP.seq (WP.mono (show WP isa (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 2))]) s _ from
-    Proof.X448.X86_64.setRbx_ok s 2 (by decide)) fun s₁ ⟨e₁, g₁, m₁, r₁, w₁⟩ => ?_)
-  refine WP.loop (M := isa) (fun m (t : State) => 1 ≤ m ∧ m ≤ 2 ∧ t.gpr .rbx = BitVec.ofNat 64 m ∧
-      (∀ r, r ∉ .rbx :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+  refine WP.seq (WP.mono (show WP isa (.block [.mov32 .rsi (.imm (BitVec.ofNat 32 2))]) s _ from
+    Proof.X448.X86_64.setRbx_ok s 2 (by decide) .rsi) fun s₁ ⟨e₁, g₁, m₁, r₁, w₁⟩ => ?_)
+  refine WP.loop (M := isa) (fun m (t : State) => 1 ≤ m ∧ m ≤ 2 ∧ t.gpr .rsi = BitVec.ofNat 64 m ∧
+      (∀ r, r ∉ .rsi :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Outside base 64 1584 s.mem t.mem ∧
       pt (E t.mem base) 0 1 2 = (if m = 2 then id else Proof.Ed448.double) (pt (E s.mem base) 0 1 2) ∧
       ∀ i : Index, 3 ≤ i.val ∧ i.val < 12 → E t.mem base i = E s.mem base i)
@@ -627,10 +627,10 @@ theorem vdouble_ok {s : State} {base : Addr} (hs : Scr s base) :
   intro m t ⟨h1, h2, et, gt, rt, wt, ot, qt, kt⟩
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_arith⟩
   obtain ht : Scr t base := ⟨(gt _ (by decide)).trans hs.rdi, wt ▸ hs.wr, hs.nowrap⟩
-  refine WP.seq (WP.mono (hP.dbl ht) fun v ⟨kv, ev⟩ => ?_)
+  refine WP.seq (WP.mono (hP.dblC ht) fun v ⟨kv, ev⟩ => ?_)
   refine WP.mono (Proof.X448.X86_64.decRbx_ok (k := k) (by omega_arith) (by rw [kv.gpr _ (by decide), et]))
     fun u ⟨eu, gu, mu, ru, wu, zu⟩ => ?_
-  obtain gu' : ∀ r, r ∉ .rbx :: clob → u.gpr r = s.gpr r := fun r hr => by
+  obtain gu' : ∀ r, r ∉ .rsi :: clob → u.gpr r = s.gpr r := fun r hr => by
     rw [gu r (fun h => hr (by simp [h])), kv.gpr r (fun h => hr (List.mem_cons_of_mem _ h)), gt r hr]
   obtain ou' : Outside base 64 1584 s.mem u.mem := fun x hx => by
     rw [mu, kv.mem x hx, ot x hx]
@@ -719,7 +719,7 @@ theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitV
         (Proof.Ed448.double (Proof.Ed448.double (pt (E s.mem base) 0 1 2)))
         (Proof.Ed448.double (Proof.Ed448.double ⟨F s.mem base RX, F s.mem base RY, 1⟩)) = true then 1 else 0) ∧
       (∀ rd ∈ Impl.X448.X86_64.saved, t.gpr rd.1 = g rd.1) ∧
-      (∀ r, r ∉ .rbx :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      (∀ r, r ∉ .rsi :: clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       Outside2 base 64 1584 BAD 80 s.mem t.mem := by
   rw [vfinish_eq]
   refine WP.seq (WP.mono (vdouble_ok hP hs) fun sa ⟨ga, rda, wra, oa, qa, _⟩ => ?_)
@@ -728,7 +728,7 @@ theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitV
   obtain hsb := kb.scr hsa
   refine WP.seq (WP.mono (vdouble_ok hP hsb) fun sd ⟨gd', rdd', wrd', od', pd', kd'⟩ => ?_)
   obtain hsd : Scr sd base := ⟨(gd' _ (by decide)).trans hsb.rdi, wrd' ▸ hsb.wr, hsb.nowrap⟩
-  obtain gd : ∀ r, r ∉ .rbx :: clob → sd.gpr r = s.gpr r := fun r hr => by
+  obtain gd : ∀ r, r ∉ .rsi :: clob → sd.gpr r = s.gpr r := fun r hr => by
     rw [gd' r hr, kb.gpr r (fun h => hr (List.mem_cons_of_mem _ h)), ga r hr]
   obtain rdd : sd.rd = s.rd := by rw [rdd', kb.rd, rda]
   obtain wrd : sd.wr = s.wr := by rw [wrd', kb.wr, wra]
@@ -802,7 +802,7 @@ theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitV
     obtain s1' : ∀ x ∈ Reg.rax :: Reg.rdx :: Reg.r15 :: W, x ∈ clob := by decide
     rw [gt r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      refine ⟨fun h => hr (h ▸ List.mem_cons_self), fun h => hr' (h ▸ by decide), fun h => hr' (h ▸ by decide),
+      refine ⟨fun h => hr' (h ▸ by decide), fun h => hr' (h ▸ by decide),
         fun h => hr' (h ▸ by decide), fun h => hr' (h ▸ by decide), fun h => hr' (h ▸ by decide)⟩),
       g5 r (fun h => hr' (h ▸ by decide)) (fun h => hr' (h ▸ by decide)), k4.gpr r (fun h => hr' (s1' r h)),
       k3.gpr r hr', k2.gpr r (fun h => hr' (s1' r h)), k1.gpr r hr', gd r hr]
@@ -1212,7 +1212,8 @@ theorem verifyEquation_correct (hR : RecoverOk) (_hE : VerifyEqOk) {rt : Prog is
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rt (.rbx, 0) (by decide)
-    · exact rt (.rbp, 8) (by decide)
+    · rw [gt _ (by decide), g6 _ (by decide), g4' _ (by decide),
+        g4 _ (by decide), g3 _ (by decide), g2 _ (by decide), g1 _ (by decide)]
     · rw [gt _ (by decide), g6 _ (by decide), g4' _ (by decide),
         g4 _ (by decide), g3 _ (by decide), g2 _ (by decide), g1 _ (by decide)]
     · exact rt (.r12, 16) (by decide)

@@ -488,7 +488,7 @@ vg_x448_ladder_adx:
 	mov QWORD PTR [rdi+296], r13
 	mov QWORD PTR [rdi+304], r14
 	mov ecx, 39081
-	xor ebp, ebp
+	xor ebx, ebx
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -498,54 +498,54 @@ vg_x448_ladder_adx:
 	xor r14d, r14d
 	mov rax, QWORD PTR [rdi+768]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rbx, rdx
 	mov rax, QWORD PTR [rdi+776]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rbx, rdx
 	mov rax, QWORD PTR [rdi+784]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rbx, rdx
 	mov rax, QWORD PTR [rdi+792]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rbx, rdx
 	mov rax, QWORD PTR [rdi+800]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r12, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rbx, rdx
 	mov rax, QWORD PTR [rdi+808]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r13, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov rbx, rdx
 	mov rax, QWORD PTR [rdi+816]
 	mul rcx
-	add rax, rbp
+	add rax, rbx
 	adc rdx, 0
 	add r14, rax
 	adc rdx, 0
-	mov rbp, rdx
-	mov r15, rbp
+	mov rbx, rdx
+	mov r15, rbx
 	mov rax, r15
 	ror rax, 32
 	add r8, r15

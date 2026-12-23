@@ -305,7 +305,7 @@ theorem rot_arith (lo0 lo1 lo2 lo3 lo4 lo5 lo6 hi0 hi1 hi2 hi3 hi4 hi5 hi6 : Nat
   grind
 
 /-- The registers the field arithmetic uses. -/
-def clob : List Reg := [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def clob : List Reg := [.rax, .rcx, .rdx, .rbx, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 theorem rvW_split (s : State) :
     rv s W = rv s [.r8, .r9, .r10] + 2 ^ 192 * rv s [.r11, .r12, .r13, .r14] := by
@@ -597,7 +597,7 @@ theorem mv_add (m : Mem) (base : Addr) :
     grind
 
 theorem zeroAcc_ok (s : State) :
-    WP isa (.block zeroAcc) s fun s' => rv s' (acc 0) = 0 ∧ Keeps [.r15, .rcx, .rbp] s s' := by
+    WP isa (.block zeroAcc) s fun s' => rv s' (acc 0) = 0 ∧ Keeps [.r15, .rcx, .rbx] s s' := by
   apply WP.of_runBlock
   simp only [zeroAcc, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32,
     execAlu32, State.setReg32, Option.bind_some, BitVec.xor_self, Option.some.injEq, exists_eq_left']
@@ -643,8 +643,8 @@ theorem val7_congr {f g : Nat → Nat} (h : ∀ i < 7, f i = g i) : val7 f = val
     h 4 (by decide), h 5 (by decide), h 6 (by decide)]
 
 theorem colX_clob : ∀ r ∈ colX, r ∈ clob := by decide
-theorem acc_clob : ∀ r ∈ [Reg.r15, .rcx, .rbp], r ∈ clob := by decide
-theorem w_acc : ∀ j < 7, w j ∉ [Reg.r15, .rcx, .rbp] := by decide
+theorem acc_clob : ∀ r ∈ [Reg.r15, .rcx, .rbx], r ∈ clob := by decide
+theorem w_acc : ∀ j < 7, w j ∉ [Reg.r15, .rcx, .rbx] := by decide
 theorem W_clob : ∀ r ∈ W, r ∈ clob := by decide
 
 /-- The end of `mul` and `sqr`: the columns, then the reduction, with the
@@ -865,9 +865,9 @@ theorem sub_ok {s : State} {base : Addr} (hs : Scr s base) {o a b : Nat} (ho : S
   rw [e7, key, Nat.add_mul_mod_self_left]
 
 theorem init_ok (s : State) (k : BitVec 32) :
-    WP isa (.block (([.mov32 .rcx (.imm k), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++
+    WP isa (.block (([.mov32 .rcx (.imm k), .alu32 .xor .rbx (.reg .rbx)] : List Instr) ++
       W.map fun r => .alu32 .xor r (.reg r))) s fun s' =>
-      rv s' W = 0 ∧ s'.gpr .rbp = 0 ∧ s'.gpr .rcx = k.setWidth 64 ∧ Keeps (.rcx :: .rbp :: W) s s' := by
+      rv s' W = 0 ∧ s'.gpr .rbx = 0 ∧ s'.gpr .rcx = k.setWidth 64 ∧ Keeps (.rcx :: .rbx :: W) s s' := by
   apply WP.of_runBlock
   simp only [W, List.map_cons, List.map_nil, List.cons_append, List.nil_append, runBlock_cons,
     runStep_some, runBlock_nil, exec, execAlu32, readSrc32, Option.map_some, Option.bind_some, State.setReg32,
@@ -901,7 +901,7 @@ theorem mulSmall_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (ho 
   have hs1 := hs.of_keeps k1 (by decide)
   rw [WP.block_append_iff, show (List.range 7).map (fun i => Instr.mov .rax (.mem (sc (a + 8 * i)))) =
     [a, a + 8, a + 16, a + 24, a + 32, a + 40, a + 48].map fun d => .mov .rax (.mem (sc d)) from rfl]
-  refine WP.mono (mulSteps_ok [.rax, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s1 W _
+  refine WP.mono (mulSteps_ok .rbx [.rax, .rdx, .rbx, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s1 W _
     _ s1 (Keeps.refl _ _) (by decide) (by decide) (by decide) rfl
     (ldStable_scs hs1 (by decide) _ (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega_arith)))
     fun s2 ⟨e2, k2⟩ => ?_
@@ -910,8 +910,8 @@ theorem mulSmall_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (ho 
   rw [hk', toNat_zero64] at e2
   rw [WP.block_append_iff]
   have hs2 := hs1.of_keeps k2 (by decide)
-  refine WP.mono (show WP isa (.block [.mov .r15 (.reg .rbp)]) s2 fun s' =>
-      s'.gpr .r15 = s2.gpr .rbp ∧ Keeps [.r15] s2 s' by
+  refine WP.mono (show WP isa (.block [.mov .r15 (.reg .rbx)]) s2 fun s' =>
+      s'.gpr .r15 = s2.gpr .rbx ∧ Keeps [.r15] s2 s' by
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some,
       RegUpd.gpr_setReg_self, Option.some.injEq, exists_eq_left']
@@ -919,11 +919,11 @@ theorem mulSmall_ok {s : State} {base : Addr} (hs : Scr s base) {o a : Nat} (ho 
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rw [RegUpd.gpr_setReg_of_ne _ _ hr]) fun s3 ⟨e3, k3⟩ => ?_
   have hlt := fe_lt s.mem base a
-  have hb : (s2.gpr .rbp).toNat < 2 ^ 16 := by
+  have hb : (s2.gpr .rbx).toNat < 2 ^ 16 := by
     have h2 := Nat.mul_lt_mul'' hk hlt
     generalize k.toNat * fe s.mem base a = X at e2 h2
     generalize (2 : Nat) ^ 448 = Q at e2 h2
-    have h1 : Q * (s2.gpr .rbp).toNat ≤ X := by omega_arith
+    have h1 : Q * (s2.gpr .rbx).toNat ≤ X := by omega_arith
     exact Nat.lt_of_mul_lt_mul_left (Nat.lt_of_le_of_lt h1 (Nat.mul_comm (2 ^ 16) Q ▸ h2))
   rw [WP.block_append_iff]
   refine WP.mono (fold2_ok s3 (by rw [e3]; omega_arith)) fun s4 ⟨e4, k4⟩ => ?_

@@ -302,6 +302,7 @@ theorem step_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n :
     by_cases h2 : r = .rsi
     · subst h2; rw [i4, x3, x7]
     rw [k4.1 r (by simp [h1, h2]), K0.gpr r (by simp [wclob, hr, h1, h2]), g2]
+  have Kb : s4.gpr .rbx = s1.gpr .rbx := by rw [b4, x3, x6]
   have e2 : E s4.mem base = stepEnv (decide ((ladderAfter k u (n + 1)).swap ^^^ bit k n = 1)) (E s1.mem base) := by
     rw [k4.2.1, e3, mem2]
   have hs2 := K.scr hs1
@@ -330,7 +331,7 @@ theorem step_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n :
       exact ⟨hb, fun h => hr (h ▸ by decide), fun h => hr (h ▸ by decide),
         fun h => hr (h ▸ by decide)⟩
     rw [RegUpd.gpr_arithFlags, K.gpr r hr, g1 r h', hi.gpr r hr hb]
-  · rw [RegUpd.gpr_arithFlags, K.gpr _ (by decide), b1]
+  · rw [RegUpd.gpr_arithFlags, Kb, b1]
   · rw [RegUpd.rd_arithFlags, K.rd, rd1, hi.rd]
   · rw [RegUpd.wr_arithFlags, K.wr, wr1, hi.wr]
   · rw [RegUpd.mem_arithFlags]
@@ -340,7 +341,7 @@ theorem step_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n :
       mem1, ladderAfter_step k u hn]
     simp only [X86_64.word, Mem.readW_writeW_self64]
     rfl
-  · rw [RegUpd.zf_arithFlags, K.gpr .rbx (by decide), b1, zf]
+  · rw [RegUpd.zf_arithFlags, Kb, b1, zf]
 
 include hf hv in
 /-- The ladder's loop, from the counter `n ≥ 1` down to 0. -/

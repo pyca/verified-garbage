@@ -225,7 +225,7 @@ theorem finish_ok {s : State} {base q : Addr} (hs : Scr s base) (hq : word s.mem
     {g : Reg → BitVec 64} (hsv : Saved base g s.mem) (hlt : rem s < L) :
     WP isa (.block finish) s fun t =>
       bytesAt t.mem q 57 = Spec.Ed448.encodeLE 57 (rem s) ∧ (∀ rd ∈ saved, t.gpr rd.1 = g rd.1) ∧
-      (∀ r, r ∉ [Reg.rax, .rcx, .rbx, .rbp, .r12, .r13, .r14, .r15] → t.gpr r = s.gpr r) ∧
+      (∀ r, r ∉ [Reg.rax, .rcx, .rbx, .r12, .r13, .r14, .r15] → t.gpr r = s.gpr r) ∧
       Frame [⟨q, 57⟩] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   rw [finish_eq, WP.block_append_iff]
   refine WP.mono (loadOut_ok hs) fun a ⟨ra, ka⟩ => ?_
@@ -253,8 +253,8 @@ theorem finish_ok {s : State} {base q : Addr} (hs : Scr s base) (hq : word s.mem
   refine ⟨?_, rt, fun r hr => ?_, by rw [mt]; exact fc, by rw [rdt, rdc, rdb, ka.2.2.1], by rw [wrt, wrc, wrb, ka.2.2.2]⟩
   swap
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [gt r (by simp [hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1,
-      hr.2.2.2.2.2.2.2]), gc r hr.2.1, gb, ka.1 r (by simp [hr.1])]
+    rw [gt r (by simp [hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2]),
+      gc r hr.2.1, gb, ka.1 r (by simp [hr.1])]
   rw [mt, bytesAt_57, mc, encodeLE_eq, leBytes_57 hlt]
   refine congr (congrArg HAppend.hAppend ?_) ?_
   · have e : bytesAt (b.mem.writeW (q + BitVec.ofNat 64 56) (0 : Byte)) q 56 = bytesAt b.mem q 56 := by

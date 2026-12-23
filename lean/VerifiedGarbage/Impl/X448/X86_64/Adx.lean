@@ -23,6 +23,9 @@ CF.
   words doubled (through CF) and the squares `a_i²` added (through OF), two
   words a step, and `reduce`.
 
+Each row's last carry is added from a zero word, the product's top word (`h 13`), which
+is zero until the rows are done, so that the code needs no register beyond the window's,
+`rax`, `rcx` and `rdx`, and those that point at the operands when they are called.
 The rest, including `mulSmall`, is `vg_x448`'s.
 -/
 
@@ -32,8 +35,11 @@ namespace VG.Impl.X448.X86_64
 
 open VG.X86_64
 
-/-- `xor ebp, ebp`: `rbp = 0`, CF and OF clear. -/
-def clear : Instr := .alu32 .xor .rbp (.reg .rbp)
+/-- `xor eax, eax`: CF and OF clear. -/
+def clear : Instr := .alu32 .xor .rax (.reg .rax)
+
+/-- The zero word the rows add their last carry from: the product's top word, `h 13`. -/
+def zero : Src := .mem (sc (h 13))
 
 /-- `mulx rcx, rax, src`, `adox x, rax`, `adcx y, rcx`: `rdx · src` added at
 `x` and `y` (the next word), the low half through OF and the high half
@@ -53,19 +59,20 @@ def win (i k : Nat) : Reg := [Reg.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].g
 /-- The lowest `n` words of row `i`'s window. -/
 def wins (i n : Nat) : List Reg := (List.range n).map (win i)
 
-/-- Row `i` of `[a] · [b]`, for `rbp = 0`: `win i 0..7 = win i 0..6 + b_i · a`
+/-- Row `i` of `[a] · [b]`, for `zero = 0`: `win i 0..7 = win i 0..6 + b_i · a`
 (the top word cleared first, and CF and OF with it, the last carry through OF
 added to it), then `win i 0` (word
 `i` of the product) stored. -/
 def rowX (a b i : Nat) : List Instr :=
   [.mov .rdx (.mem (sc (b + 8 * i))), .alu32 .xor (win i 7) (.reg (win i 7))] ++
     madds (wins i 8) ((List.range 7).map fun j => .mem (sc (a + 8 * j))) ++
-    [.adox (win i 7) (.reg .rbp), .store (sc (h i)) (win i 0)]
+    [.adox (win i 7) zero, .store (sc (h i)) (win i 0)]
 
-/-- `[o] = [a] · [b]`: the window and `rbp` cleared, seven rows, the high half stored,
+/-- `[o] = [a] · [b]`: the window and `zero` cleared, seven rows, the high half stored,
 and `reduce`. -/
 def mulX (o a b : Nat) : List Instr :=
-  ((wins 0 7 ++ [Reg.rbp]).map fun r => .alu32 .xor r (.reg r)) ++ (List.range 7).flatMap (rowX a b) ++
+  ((wins 0 7).map fun r => .alu32 .xor r (.reg r)) ++ [.store (sc (h 13)) (win 0 0)] ++
+    (List.range 7).flatMap (rowX a b) ++
     stores (h 7) (wins 7 7) ++ reduce o
 
 /-- Row `i` of the cross products of `[a]²`: the words `2i + 1, …, i + 7`
@@ -75,7 +82,7 @@ def sqRow (a i : Nat) : List Instr :=
   [.mov .rdx (.mem (sc (a + 8 * i))), .alu32 .xor (win (2 * i + 1) (6 - i)) (.reg (win (2 * i + 1) (6 - i)))] ++
     madds (wins (2 * i + 1) (7 - i))
       ((List.range (6 - i)).map fun j => .mem (sc (a + 8 * (i + 1) + 8 * j))) ++
-    [.adox (win (2 * i + 1) (6 - i)) (.reg .rbp), .store (sc (h (2 * i + 1))) (win (2 * i + 1) 0),
+    [.adox (win (2 * i + 1) (6 - i)) zero, .store (sc (h (2 * i + 1))) (win (2 * i + 1) 0),
       .store (sc (h (2 * i + 2))) (win (2 * i + 1) 1)]
 
 /-- Words `2i` and `2i + 1` of `[a]²`: those of the cross products doubled
@@ -86,10 +93,10 @@ def dblRow (a i : Nat) : List Instr :=
     .mov .r9 (.mem (sc (h (2 * i + 1)))), .adcx .r9 (.reg .r9), .adox .r9 (.reg .rcx),
     .store (sc (h (2 * i))) .r8, .store (sc (h (2 * i + 1))) .r9]
 
-/-- `[o] = [a]²`: the window, `rbp` and the cross products' words 0 and 13 cleared,
+/-- `[o] = [a]²`: the window and the cross products' words 0 and 13 (`zero`) cleared,
 six rows of cross products, the doubling and the squares, and `reduce`. -/
 def sqrX (o a : Nat) : List Instr :=
-  ((wins 1 6 ++ [Reg.rbp]).map fun r => .alu32 .xor r (.reg r)) ++
+  ((wins 1 6).map fun r => .alu32 .xor r (.reg r)) ++
     [.store (sc (h 0)) (win 1 0), .store (sc (h 13)) (win 1 0)] ++
     (List.range 6).flatMap (sqRow a) ++ [clear] ++ (List.range 7).flatMap (dblRow a) ++ reduce o
 

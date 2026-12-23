@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.X448.X86_64.Env
 public import VerifiedGarbage.Proof.X448.Invert
+public import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Mem
@@ -12,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 
 The powers (`SqnMul.lean`) write only the temporaries `T0`–`T7` (slots 14–21),
 the product's words and the bytes between (`[960, 1648)`) and, in their runs of
-squarings, the counter `rbx` (`WKeep`). Here are their multiplications and runs
+squarings, `rbx`, which the squarings write, and the counter in `xmm6` (`WKeep`). Here are their multiplications and runs
 of squarings (`mulI_ok`, `sqLoop_ok`).
 -/
 
@@ -63,32 +64,33 @@ theorem islot_out {base : Addr} {o : Index} (ho : ISlot o) {m m' : Mem}
     (h : Outside2 base (slot o.val) 56 ACC 112 m m') : Outside2 base 960 512 ACC 112 m m' :=
   fun p hp hq => h p (by have := o.isLt; simp only [slot] at ho ⊢; omega) hq
 
+/-- The squarings of the powers keep `xmm6`, which counts them. -/
+def SqrKeepsX (fld : Field) : Prop := keepsXCode .xmm6 (.block (fld.sqr T7 T7)) = true
+
 variable {fld : Field} (hf : FieldOk fld)
 
 include hf in
-/-- A multiplication into a slot of the inversion's, which also keeps `rbx`. -/
+/-- A multiplication into a slot of the inversion's. -/
 theorem mulI_ok {s : State} {base : Addr} (hs : Scr s base) (o a b : Index) (ho : ISlot o) :
     WP isa (.block (fld.mul (slot o.val) (slot a.val) (slot b.val))) s fun s' =>
-      IKeep base s s' ∧ s'.gpr .rbx = s.gpr .rbx ∧ E s'.mem base = opMul o a b (E s.mem base) :=
+      IKeep base s s' ∧ E s'.mem base = opMul o a b (E s.mem base) :=
   WP.mono (hf.mul hs (slot_lt o) (slot_lt a) (slot_lt b)) fun _ ⟨h, e⟩ =>
-    ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, islot_out ho h.mem⟩,
-      h.gpr _ (by decide), by rw [E_update h.mem, e]; rfl⟩
+    ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, islot_out ho h.mem⟩, by rw [E_update h.mem, e]; rfl⟩
 
 include hf in
-/-- A square into a slot of the inversion's, which also keeps `rbx`. -/
+/-- A square into a slot of the inversion's. -/
 theorem sqrI_ok {s : State} {base : Addr} (hs : Scr s base) (o a : Index) (ho : ISlot o) :
     WP isa (.block (fld.sqr (slot o.val) (slot a.val))) s fun s' =>
-      IKeep base s s' ∧ s'.gpr .rbx = s.gpr .rbx ∧ E s'.mem base = opMul o a a (E s.mem base) :=
+      IKeep base s s' ∧ E s'.mem base = opMul o a a (E s.mem base) :=
   WP.mono (hf.sqr hs (slot_lt o) (slot_lt a)) fun _ ⟨h, e⟩ =>
-    ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, islot_out ho h.mem⟩,
-      h.gpr _ (by decide), by rw [E_update h.mem, e]; rfl⟩
+    ⟨⟨fun r hr _ => h.gpr r hr, h.rd, h.wr, islot_out ho h.mem⟩, by rw [E_update h.mem, e]; rfl⟩
 
 /-! ## Runs of squarings -/
 
-/-- `rbx = k`. -/
-theorem setRbx_ok (s : State) (k : Nat) (hk : k < 2 ^ 32) :
-    WP isa (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 k))]) s fun s' =>
-      s'.gpr .rbx = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .rbx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+/-- `x = k` (`rbx` unless given). -/
+theorem setRbx_ok (s : State) (k : Nat) (hk : k < 2 ^ 32) (x : Reg := .rbx) :
+    WP isa (.block [.mov32 x (.imm (BitVec.ofNat 32 k))]) s fun s' =>
+      s'.gpr x = BitVec.ofNat 64 k ∧ (∀ r, r ≠ x → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
         s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
@@ -98,13 +100,13 @@ theorem setRbx_ok (s : State) (k : Nat) (hk : k < 2 ^ 32) :
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   rw [Nat.mod_eq_of_lt hk, Nat.mod_eq_of_lt (by omega_using [hk])]
 
-/-- `rbx -= 1`, from `rbx = k + 1`: the flag `ZF` says whether `k = 0`. -/
-theorem decRbx_ok {s : State} {k : Nat} (hk : k < 2 ^ 32)
-    (hb : s.gpr .rbx = BitVec.ofNat 64 (k + 1)) :
-    WP isa (.block [.alu .sub .rbx (.imm 1)]) s fun s' =>
-      s'.gpr .rbx = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .rbx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+/-- `x -= 1`, from `x = k + 1`: the flag `ZF` says whether `k = 0`. -/
+theorem decRbx_ok {s : State} {k : Nat} (hk : k < 2 ^ 32) {x : Reg}
+    (hb : s.gpr x = BitVec.ofNat 64 (k + 1)) :
+    WP isa (.block [.alu .sub x (.imm 1)]) s fun s' =>
+      s'.gpr x = BitVec.ofNat 64 k ∧ (∀ r, r ≠ x → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
         s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.zf = some (decide (k = 0)) := by
-  have hb' : s.gpr .rbx - (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 k := by
+  have hb' : s.gpr x - (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 k := by
     have e1 : (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 := by decide
     rw [hb, e1, BitVec.ofNat_add, BitVec.add_sub_cancel]
   have zf : (BitVec.ofNat 64 k == 0) = decide (k = 0) := by
@@ -124,6 +126,24 @@ theorem decRbx_ok {s : State} {k : Nat} (hk : k < 2 ^ 32)
   exact ⟨trivial, fun r hr => by simp only [RegUpd.gpr_setReg, hr, ite_false,
     RegUpd.gpr_arithFlags], trivial, trivial, trivial, trivial⟩
 
+/-- The counter in `xmm6`, from `k + 1` to `k` (`decCount`): the flag `ZF` says whether `k = 0`. -/
+theorem decCount_ok {s : State} {k : Nat} (hk : k < 2 ^ 32)
+    (hb : (s.xmm .xmm6).extractLsb' 0 64 = BitVec.ofNat 64 (k + 1)) :
+    WP isa (.block decCount) s fun s' =>
+      (s'.xmm .xmm6).extractLsb' 0 64 = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .rbx → s'.gpr r = s.gpr r) ∧
+        s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.zf = some (decide (k = 0)) := by
+  rw [decCount, WP.block_cons_iff]
+  refine ⟨s.setReg .rbx ((s.xmm .xmm6).extractLsb' 0 64), rfl, ?_⟩
+  have hb₁ : (s.setReg .rbx ((s.xmm .xmm6).extractLsb' 0 64)).gpr .rbx = BitVec.ofNat 64 (k + 1) := by
+    rw [RegUpd.gpr_setReg_self, hb]
+  have h := decRbx_ok hk hb₁
+  rw [← List.singleton_append, WP.block_append_iff]
+  refine WP.mono h fun t ⟨tb, tg, tm, trd, twr, tz⟩ => ?_
+  refine WP.of_runBlock ⟨t.setXmm .xmm6 ((0 : BitVec 64) ++ t.gpr .rbx), rfl, ?_, fun r hr => ?_,
+    tm, trd, twr, tz⟩
+  · rw [RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right, tb]
+  · rw [RegUpd.gpr_setXmm, tg r hr, RegUpd.gpr_setReg_of_ne _ _ hr]
+
 theorem opMul_update (o : Index) (e : Env) (v : Spec.X448.Fe) :
     opMul o o o (Fun.update e o v) = Fun.update e o (v * v) := by
   simp only [opMul, Fun.update_self, Fun.update_idem]
@@ -132,21 +152,22 @@ include hf in
 /-- The loop of squarings, with the counter `rbx = m` and slot `o` squared
 `n - m` times since `s₀`. -/
 theorem sqLoop_ok {s₀ : State} {base : Addr} (hs₀ : Scr s₀ base) (o : Index) (ho : ISlot o)
+    (hx : keepsXCode .xmm6 (.block (fld.sqr (slot o.val) (slot o.val))) = true)
     (x : Spec.X448.Fe) (n : Nat) (hn : n < 2 ^ 32) :
-    ∀ m s, 1 ≤ m → m ≤ n → IKeep base s₀ s → s.gpr .rbx = BitVec.ofNat 64 m →
+    ∀ m s, 1 ≤ m → m ≤ n → IKeep base s₀ s → (s.xmm .xmm6).extractLsb' 0 64 = BitVec.ofNat 64 m →
       E s.mem base = Fun.update (E s₀.mem base) o (sqn x (n - m)) →
-      WP isa (.loop (.block (fld.sqr (slot o.val) (slot o.val) ++
-          ([.alu .sub .rbx (.imm 1)] : List Instr))) .ne) s fun s' =>
+      WP isa (.loop (.block (fld.sqr (slot o.val) (slot o.val) ++ decCount)) .ne) s fun s' =>
         IKeep base s₀ s' ∧ E s'.mem base = Fun.update (E s₀.mem base) o (sqn x n) := by
   intro m s h1 h2 hk hb he
   refine WP.loop (M := isa) (Inv := fun m (s : State) => 1 ≤ m ∧ m ≤ n ∧ IKeep base s₀ s ∧
-    s.gpr .rbx = BitVec.ofNat 64 m ∧
+    (s.xmm .xmm6).extractLsb' 0 64 = BitVec.ofNat 64 m ∧
     E s.mem base = Fun.update (E s₀.mem base) o (sqn x (n - m))) ?_ m s ⟨h1, h2, hk, hb, he⟩
   intro m s ⟨h1, h2, hk, hb, he⟩
   obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega_using [h1]⟩
   rw [WP.block_append_iff]
-  refine WP.mono (sqrI_ok hf (hk.scr hs₀) o o ho) fun s1 ⟨k1, b1, e1⟩ => ?_
-  refine WP.mono (decRbx_ok (by omega_using [hn, h2]) (b1.trans hb)) fun s2 ⟨b2, g2, m2, rd2, wr2, z2⟩ => ?_
+  refine WP.mono (WP.xKeep hx (sqrI_ok hf (hk.scr hs₀) o o ho)) fun s1 ⟨⟨k1, e1⟩, b1⟩ => ?_
+  refine WP.mono (decCount_ok (k := m) (by omega_using [hn, h2]) (by rw [b1]; exact hb))
+    fun s2 ⟨b2, g2, m2, rd2, wr2, z2⟩ => ?_
   have k2 : IKeep base s₀ s2 := hk.trans (k1.trans ⟨fun r _ hr => g2 r hr, rd2, wr2,
     by rw [m2]; exact Outside2.refl _ _ _ _ _ _⟩)
   have e2 : E s2.mem base = Fun.update (E s₀.mem base) o (sqn x (n - m)) := by

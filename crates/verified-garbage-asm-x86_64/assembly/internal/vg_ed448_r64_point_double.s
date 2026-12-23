@@ -5,7 +5,6 @@
 // gives.
 
 vg_ed448_r64_point_double:
-	movq xmm0, rbp
 	movq xmm1, r12
 	movq xmm2, r13
 	movq xmm3, r14
@@ -348,7 +347,6 @@ vg_ed448_r64_point_double:
 	mov QWORD PTR [rdi+240], r14
 	movq rbx, xmm6
 	movq rsi, xmm7
-	movq rbp, xmm0
 	movq r12, xmm1
 	movq r13, xmm2
 	movq r14, xmm3

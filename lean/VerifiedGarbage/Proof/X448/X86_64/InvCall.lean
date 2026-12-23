@@ -29,10 +29,10 @@ theorem powEnv_inv (e : Env) : powEnv 2 (invChain 2) e 21 = VG.Proof.X448.invert
     stepsEnv, opStep, Fun.update_apply]
   rfl
 
-theorem invertCall_post {fld : Field} (hf : FieldOk fld) (name : String) {keep : List Nat}
+theorem invertCall_post {fld : Field} (hf : FieldOk fld) (hx : SqrKeepsX fld) (name : String) {keep : List Nat}
     (hk : ∀ d ∈ keep, d + 8 ≤ 832 ∨ (1648 ≤ d ∧ d + 8 ≤ 8192)) {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (invertCall fld name keep).inline s (InvPost base s) :=
-  WP.mono (powCall_ok hf name 2 (invChain 2) (invChain_stepOk 2) keep
+  WP.mono (powCall_ok hf hx name 2 (invChain 2) (invChain_stepOk 2) keep
     (fun d hd => by rcases hk d hd with h | h <;> omega) hs) fun _ ⟨k, e⟩ =>
     ⟨k.gpr, k.rd, k.wr, k.mem.mono (by decide) (by decide), by rw [e, powEnv_inv]⟩
 

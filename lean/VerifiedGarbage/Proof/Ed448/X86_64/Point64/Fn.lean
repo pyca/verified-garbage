@@ -21,7 +21,7 @@ public import VerifiedGarbage.TCB.Artifact
 Untrusted: everything here is checked by Lean. A function running the field
 program `ops` (`fn ops`) changes the slots as `evalOps ops` (`fieldCode_ok`)
 and nothing else but the registers `clob` (`fnWith_ok`): `saves` changes only
-`xmm0`–`xmm4` (`saves_ok`), and `restores` only registers of `clob`
+`xmm1`–`xmm4` (`saves_ok`), and `restores` only registers of `clob`
 (`restores_ok`). Its bytes change only in the slots its operations write and
 in the product's words (`fieldCode_frame`). The doubling's
 values are RFC 8032's (`doubleOps_eval`), the affine addition's `addOps`'s
@@ -41,6 +41,11 @@ private theorem setXmm_gpr (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r
 private theorem setXmm_mem (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).mem = s.mem := rfl
 private theorem setXmm_rd (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).rd = s.rd := rfl
 private theorem setXmm_wr (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).wr = s.wr := rfl
+
+/-- The registers the point functions may change: `clob` but `rbx`, which they keep in `xmm6`. -/
+def pclob : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+
+theorem pclob_sub : pclob ⊆ clob := fun r h => (show ∀ r ∈ pclob, r ∈ clob by decide) r h
 
 /-- The registers the functions restore. -/
 abbrev keptRegs : List Reg := kept.map Prod.fst
@@ -62,8 +67,7 @@ theorem restores_ok (s : State) :
   simp only [keptRegs, kept, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
     not_or] at hr
   simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2]
+    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2]
 
 /-! ## The bytes a field program writes -/
 
@@ -126,7 +130,7 @@ theorem fieldCode_frame (ops : List FOp) (hv : ∀ op ∈ ops, fopValid op) {s :
 theorem fn_ok {l : List Instr} (hx : scalCode (.block l) = true) {s : State} {base : Addr} (hs : Scr s base)
     {Q : Mem → Prop} (h : ∀ {u : State}, Scr u base → u.mem = s.mem → WP isa (.block l) u fun t =>
       Keep base u t wclob ∧ Q t.mem) :
-    WP isa (.block (saves ++ keepIn ++ l ++ keepOut ++ restores)) s fun t => Keep base s t ∧ Q t.mem := by
+    WP isa (.block (saves ++ keepIn ++ l ++ keepOut ++ restores)) s fun t => Keep base s t pclob ∧ Q t.mem := by
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (saves_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_
@@ -141,15 +145,15 @@ theorem fn_ok {l : List Instr} (hx : scalCode (.block l) = true) {s : State} {ba
   refine ⟨⟨fun r hr => ?_, by rw [rd₅, k₄.2.2.1, k₃.rd, rd₂, rd₁], by rw [wr₅, k₄.2.2.2, k₃.wr, wr₂, wr₁], ?_⟩,
     by rw [m₅, k₄.2.1]; exact q₃⟩
   · have hk : r ∉ keptRegs := fun h => hr (by
-      revert h; simp only [keptRegs, kept, clob, List.map_cons, List.map_nil, List.mem_cons,
+      revert h; simp only [keptRegs, kept, pclob, List.map_cons, List.map_nil, List.mem_cons,
         List.not_mem_nil, or_false]
-      rintro (rfl | rfl | rfl | rfl | rfl) <;> simp)
+      rintro (rfl | rfl | rfl | rfl) <;> simp)
     rw [g₅ r hk]
     by_cases h1 : r = .rbx
     · subst h1; rw [b₄, x₃, x6, g₁]
     by_cases h2 : r = .rsi
     · subst h2; rw [i₄, x₃, x7, g₁]
-    rw [k₄.1 r (by simp [h1, h2]), k₃.gpr r (by simp [wclob, hr, h1, h2]), g₂, g₁]
+    rw [k₄.1 r (by simp [h1, h2]), k₃.gpr r (by simp_all [wclob, clob, pclob]), g₂, g₁]
   · intro x hx
     rw [m₅, k₄.2.1, k₃.mem x hx, m₂, m₁]
 
@@ -168,7 +172,7 @@ theorem fnWith_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F wclob) (ops : Lis
     (hv : ∀ op ∈ ops, fopValid op) (hx : scalCode (.block (fieldCode F ops)) = true) {s : State} {base : Addr}
     (hs : Scr s base) :
     WP isa (fnWith F ops) s fun t =>
-      Keep base s t ∧ E t.mem base = evalOps ops (E s.mem base) ∧
+      Keep base s t pclob ∧ E t.mem base = evalOps ops (E s.mem base) ∧
         ∀ x, (∀ op ∈ ops, OutOf base x op) → (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) →
           t.mem x = s.mem x :=
   fn_ok (Q := fun m => E m base = evalOps ops (E s.mem base) ∧ ∀ x, (∀ op ∈ ops, OutOf base x op) →
@@ -204,13 +208,24 @@ open VG VG.X86_64 VG.Impl.Ed448 VG.Impl.Ed448.X86_64 VG.Impl.Ed448.X86_64.Point6
 open VG.Proof.X448.X86_64 (Scr E Keep)
 
 /-- What the callers need of their point operations: each changes the slots as its field
-program does, and nothing else but the registers `clob` and the memory in `[64, 1648)`.
+program does, and nothing else but the registers `pclob` (so `rbx` is kept) and the memory in `[64, 1648)`.
 The addition requires slot 11 to hold `d`, as its public contract already does. -/
 structure PointOk (P : Ops) : Prop where
   dbl : ∀ {s : State} {base : Addr}, Scr s base →
-    WP isa P.dbl s fun t => Keep base s t ∧ E t.mem base = evalOps doubleOps (E s.mem base)
+    WP isa P.dbl s fun t => Keep base s t pclob ∧ E t.mem base = evalOps doubleOps (E s.mem base)
   add : ∀ {s : State} {base : Addr}, Scr s base → E s.mem base 11 = Spec.Ed448.d →
-    WP isa P.add s fun t => Keep base s t ∧ E t.mem base = evalOps addAffineOps (E s.mem base)
+    WP isa P.add s fun t => Keep base s t pclob ∧ E t.mem base = evalOps addAffineOps (E s.mem base)
+
+variable {P : Ops}
+
+theorem PointOk.dblC (hP : PointOk P) {s : State} {base : Addr} (hs : Scr s base) :
+    WP isa P.dbl s fun t => Keep base s t ∧ E t.mem base = evalOps doubleOps (E s.mem base) :=
+  WP.mono (hP.dbl hs) fun _ ⟨k, e⟩ => ⟨k.mono pclob_sub, e⟩
+
+theorem PointOk.addC (hP : PointOk P) {s : State} {base : Addr} (hs : Scr s base)
+    (hd : E s.mem base 11 = Spec.Ed448.d) :
+    WP isa P.add s fun t => Keep base s t ∧ E t.mem base = evalOps addAffineOps (E s.mem base) :=
+  WP.mono (hP.add hs hd) fun _ ⟨k, e⟩ => ⟨k.mono pclob_sub, e⟩
 
 end VG.Proof.Ed448.X86_64.Point64
 

@@ -109,8 +109,9 @@ theorem Bits.keep {base : Addr} {k : Nat} {s u : State} (h : Bits base k s) (f :
   rw [f.mem _ hout]
   exact h t ht
 
-private theorem keep_of {base : Addr} {s u : State} (k : Keeps [Reg.rdx, .r15] s u) : Keep base s u :=
-  ⟨fun r hr => k.1 r (fun h => hr ((show ∀ r ∈ [Reg.rdx, .r15], r ∈ clob from by decide) r h)),
+private theorem keep_of {base : Addr} {s u : State} (k : Keeps [Reg.rdx, .r15] s u) :
+    Keep base s u Point64.pclob :=
+  ⟨fun r hr => k.1 r (fun h => hr ((show ∀ r ∈ [Reg.rdx, .r15], r ∈ Point64.pclob from by decide) r h)),
     k.2.2.1, k.2.2.2, by rw [k.2.1]; exact Outside.refl _ _ _ _⟩
 
 theorem digit_bits_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat}
@@ -152,7 +153,7 @@ def SelKeeps (e e' : Env) : Prop :=
 /-- The selected affine point, while preserving the accumulator and curve constant. -/
 theorem select_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat}
     (ht : t < 114) (hb : s.gpr .rbx = BitVec.ofNat 64 t) (bs : Bits base k s) :
-    WP isa (.block combSelect) s fun u => Keep base s u ∧
+    WP isa (.block combSelect) s fun u => Keep base s u Point64.pclob ∧
       (E u.mem base 8, E u.mem base 9) = Impl.Ed448.Comb.entry (Proof.Ed448.Comb.digit k t) ∧
       SelKeeps (E s.mem base) (E u.mem base) := by
   have hd := Proof.Ed448.Comb.digit_lt k t
@@ -160,8 +161,8 @@ theorem select_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat}
   refine WP.mono (digit_bits_ok hs ht hb bs) fun v ⟨rv, kv⟩ => ?_
   have hv := keep_of (base := base) kv
   rw [WP.block_append_iff]
-  refine WP.mono (Window.scanCoord_ok (pick 0) (hv.scr hs) 8 (by decide) hd rv) fun a ⟨ka, da, ea⟩ => ?_
-  refine WP.mono (Window.scanCoord_ok (pick 1) (ka.scr (hv.scr hs)) 9 (by decide) hd (da.trans rv))
+  refine WP.mono (Window.scanCoord_ok (pick 0) (hv.scr hs) 8 (by decide) hd rv Point64.pclob) fun a ⟨ka, da, ea⟩ => ?_
+  refine WP.mono (Window.scanCoord_ok (pick 1) (ka.scr (hv.scr hs)) 9 (by decide) hd (da.trans rv) Point64.pclob)
     fun u ⟨ku, _, eu⟩ => ?_
   refine ⟨(hv.trans ka).trans ku, ?_, ?_⟩
   · rw [eu, ea]; rfl
@@ -189,15 +190,15 @@ open VG.Proof.Ed448.Comb (accScalar digit)
 /-- Move the sum into the accumulator, preserving the curve constant and testing the counter. -/
 theorem accept_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat}
     (ht : t < 114) (hb : s.gpr .rbx = BitVec.ofNat 64 t) :
-    WP isa (.block combAccept) s fun u => Keep base s u ∧
+    WP isa (.block combAccept) s fun u => Keep base s u Point64.pclob ∧
       pt (E u.mem base) 0 1 2 = pt (E s.mem base) 3 4 5 ∧
       E u.mem base 11 = E s.mem base 11 ∧ u.zf = some (decide (t = 0)) := by
   rw [combAccept, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (copySlot_ok hs 0 3) fun s1 ⟨k1, e1⟩ => ?_
+  refine WP.mono (copySlot_ok hs 0 3 Point64.pclob) fun s1 ⟨k1, e1⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (copySlot_ok (k1.scr hs) 1 4) fun s2 ⟨k2, e2⟩ => ?_
+  refine WP.mono (copySlot_ok (k1.scr hs) 1 4 Point64.pclob) fun s2 ⟨k2, e2⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (copySlot_ok (k2.scr (k1.scr hs)) 2 5) fun s3 ⟨k3, e3⟩ => ?_
+  refine WP.mono (copySlot_ok (k2.scr (k1.scr hs)) 2 5 Point64.pclob) fun s3 ⟨k3, e3⟩ => ?_
   refine WP.mono (testRbx_ok s3 t (by omega_using [ht])
     (by rw [k3.gpr _ (by decide), k2.gpr _ (by decide), k1.gpr _ (by decide), hb]))
     fun u ⟨zu, gu, mu, ru, wu⟩ => ?_
@@ -232,7 +233,7 @@ theorem step_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat} (ht : t 
   refine WP.seq (WP.mono (dec_ok s hb) fun s1 ⟨b1, g1, m1, rd1, wr1⟩ => ?_)
   obtain hs1 : Scr s1 base := ⟨(g1 _ (by decide)).trans hs.rdi, wr1 ▸ hs.wr, hs.nowrap⟩
   refine WP.seq (WP.mono (hP.dbl hs1) fun s2 ⟨k2, e2⟩ => ?_)
-  obtain bs2 : Bits base k s2 := (show Bits base k s1 from by intro i hi; rw [m1]; exact bs i hi).keep k2
+  obtain bs2 : Bits base k s2 := (show Bits base k s1 from by intro i hi; rw [m1]; exact bs i hi).keep (k2.mono Point64.pclob_sub)
   obtain b2 : s2.gpr .rbx = BitVec.ofNat 64 t := by rw [k2.gpr _ (by decide), b1]
   refine WP.seq (WP.mono (select_ok (k2.scr hs1) ht b2 bs2) fun s3 ⟨k3, q3, f3⟩ => ?_)
   obtain d3 : E s3.mem base 11 = Spec.Ed448.d := by
@@ -250,7 +251,7 @@ theorem step_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat} (ht : t 
   refine ⟨(ku.gpr _ (by decide)).trans b4, zu, fun r hr => ?_, ku1.rd.trans rd1,
     ku1.wr.trans wr1, ?_, ?_, ?_⟩
   · simp only [List.mem_cons, not_or] at hr
-    exact (ku1.gpr r hr.2).trans (g1 r hr.1)
+    exact (ku1.gpr r fun h => hr.2 (Point64.pclob_sub h)).trans (g1 r hr.1)
   · rw [← m1]; exact ku1.mem
   · rw [du, e4, Point64.addAffineOps_keep _ _ (Or.inr (Or.inl (by decide))), d3]
   · rw [pu, e4, Point64.addAffineOps_eval, d3, addWith_d, p3]
@@ -494,7 +495,8 @@ theorem scalarBase_correct_of (_hL : BaseLadderOk) {inv : Prog isa}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rt (.rbx, 0) (by decide)
-    · exact rt (.rbp, 8) (by decide)
+    · rw [gt _ (by decide), g₇ _ (by decide) (by decide), g₆, I₆.gpr _ (by decide), g₅ _ (by decide),
+        g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), g₁]
     · rw [gt _ (by decide), g₇ _ (by decide) (by decide), g₆, I₆.gpr _ (by decide), g₅ _ (by decide),
         g₄ _ (by decide), g₃ _ (by decide), g₂ _ (by decide), g₁]
     · exact rt (.r12, 16) (by decide)
@@ -529,7 +531,7 @@ theorem scalarBaseFlat_correct (v : Impl.Ed448.X86_64.FieldVariant)
     WP isa (scalarBaseWith v.mulField v.bodies (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline) s
       fun t => gprPreserved s t ∧ scalarBaseLocal.post s t :=
   scalarBase_correct_of (FieldVariant.mulField_ok v) (FieldVariant.bodies_ok v) hL
-    (fun hs => Proof.X448.X86_64.invertCall_post (FieldVariant.field_ok v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
+    (fun hs => Proof.X448.X86_64.invertCall_post (FieldVariant.field_ok v) (FieldVariant.field_keepsX v) v.powName (keep := [OUT]) (by simp [OUT]) hs) hp
 
 theorem scalarBaseFor_correct_inline (v : Impl.Ed448.X86_64.FieldVariant)
     (hL : BaseLadderOk) {s : State} (hp : scalarBaseLocal.pre s) :

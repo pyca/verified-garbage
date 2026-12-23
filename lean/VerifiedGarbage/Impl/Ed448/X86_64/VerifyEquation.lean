@@ -217,9 +217,9 @@ def vR : List Instr :=
   copyOut (slot 3) (slot 0) ++ (copyOut (slot 4) (slot 1) ++ (copyOut (slot 5) (slot 2) ++
     (copyOut (slot 0) RX ++ (copyOut (slot 1) RY ++ constSlot 2 1))))
 
-/-- The point in slots 0–2 doubled twice: a loop of two iterations, counted by `rbx`. -/
+/-- The point in slots 0–2 doubled twice: a loop of two iterations, counted by `rsi`. -/
 def vdouble (P : Point64.Ops) : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 2)]) (.loop (.seq P.dbl (.block [.alu .sub .rbx (.imm 1)])) .ne)
+  .seq (.block [.mov32 .rsi (.imm 2)]) (.loop (.seq P.dbl (.block [.alu .sub .rsi (.imm 1)])) .ne)
 
 /-- `[4]Q` and `[4]R` compared (`BAD |= 0` exactly when they are the same
 point), the result `eax = (BAD == 0)`, and the callee-saved registers

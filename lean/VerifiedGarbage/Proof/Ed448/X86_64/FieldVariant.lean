@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.X448.X86_64.Inv
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Sqr
 import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
 import VerifiedGarbage.Proof.Ed448.X86_64.Point64.AddSmall
@@ -14,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Impl.Ed448.X86_64.FieldVariant
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Point64.Fn
 meta import VerifiedGarbage.Proof.Framework.X86_64.Abi
+meta import VerifiedGarbage.Proof.X448.X86_64.Inv
 meta import VerifiedGarbage.Proof.X448.X86_64.Adx.Sqr
 meta import VerifiedGarbage.Proof.X448.X86_64.Adx.Lit
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Point64.AddSmall
@@ -63,6 +65,11 @@ theorem field_ok (v : Impl.Ed448.X86_64.FieldVariant) : Proof.X448.X86_64.FieldO
   cases v
   · exact Proof.X448.X86_64.baseline_ok
   · exact Proof.X448.X86_64.adx_ok
+
+theorem field_keepsX (v : Impl.Ed448.X86_64.FieldVariant) : Proof.X448.X86_64.SqrKeepsX v.field := by
+  cases v
+  · unfold Proof.X448.X86_64.SqrKeepsX; lit_decide
+  · unfold Proof.X448.X86_64.SqrKeepsX; lit_decide
 
 theorem callField_ok (v : Impl.Ed448.X86_64.FieldVariant) :
     Proof.X448.X86_64.FieldOk v.callField Proof.X448.X86_64.wclob := by

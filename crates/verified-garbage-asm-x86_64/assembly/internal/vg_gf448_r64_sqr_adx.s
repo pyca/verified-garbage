@@ -11,7 +11,6 @@ vg_gf448_r64_sqr_adx:
 	xor r12d, r12d
 	xor r13d, r13d
 	xor r14d, r14d
-	xor ebp, ebp
 	mov QWORD PTR [rdi+1536], r9
 	mov QWORD PTR [rdi+1640], r9
 	mov rdx, QWORD PTR [rsi]
@@ -34,7 +33,7 @@ vg_gf448_r64_sqr_adx:
 	mulx rcx, rax, QWORD PTR [rsi+48]
 	adox r14, rax
 	adcx r15, rcx
-	adox r15, rbp
+	adox r15, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1544], r9
 	mov QWORD PTR [rdi+1552], r10
 	mov rdx, QWORD PTR [rsi+8]
@@ -54,7 +53,7 @@ vg_gf448_r64_sqr_adx:
 	mulx rcx, rax, QWORD PTR [rsi+48]
 	adox r15, rax
 	adcx r8, rcx
-	adox r8, rbp
+	adox r8, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1560], r11
 	mov QWORD PTR [rdi+1568], r12
 	mov rdx, QWORD PTR [rsi+16]
@@ -71,7 +70,7 @@ vg_gf448_r64_sqr_adx:
 	mulx rcx, rax, QWORD PTR [rsi+48]
 	adox r8, rax
 	adcx r9, rcx
-	adox r9, rbp
+	adox r9, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1576], r13
 	mov QWORD PTR [rdi+1584], r14
 	mov rdx, QWORD PTR [rsi+24]
@@ -85,7 +84,7 @@ vg_gf448_r64_sqr_adx:
 	mulx rcx, rax, QWORD PTR [rsi+48]
 	adox r9, rax
 	adcx r10, rcx
-	adox r10, rbp
+	adox r10, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1592], r15
 	mov QWORD PTR [rdi+1600], r8
 	mov rdx, QWORD PTR [rsi+32]
@@ -96,7 +95,7 @@ vg_gf448_r64_sqr_adx:
 	mulx rcx, rax, QWORD PTR [rsi+48]
 	adox r10, rax
 	adcx r11, rcx
-	adox r11, rbp
+	adox r11, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1608], r9
 	mov QWORD PTR [rdi+1616], r10
 	mov rdx, QWORD PTR [rsi+40]
@@ -104,10 +103,10 @@ vg_gf448_r64_sqr_adx:
 	mulx rcx, rax, QWORD PTR [rsi+48]
 	adox r11, rax
 	adcx r12, rcx
-	adox r12, rbp
+	adox r12, QWORD PTR [rdi+1640]
 	mov QWORD PTR [rdi+1624], r11
 	mov QWORD PTR [rdi+1632], r12
-	xor ebp, ebp
+	xor eax, eax
 	mov rdx, QWORD PTR [rsi]
 	mulx rcx, rax, rdx
 	mov r8, QWORD PTR [rdi+1536]

@@ -180,7 +180,7 @@ theorem encode_ok {s : State} {base q : Addr} (hs : Scr s base) (hq : word s.mem
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_setWidth, rsi7, r4, BitVec.toNat_ofNat, ← rv_mod2, x3]
     rw [mt, bytesAt_57, m8, bytes56_write, byte56_write, b7, y5, sb]
-  · have s1 : ∀ x ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15],
+  · have s1 : ∀ x ∈ [Reg.rbx, .r12, .r13, .r14, .r15],
         x ∈ Reg.rbx :: Reg.rsi :: Proof.X448.X86_64.clob := by decide
     have s3 : ∀ x ∈ Reg.rax :: Reg.r15 :: W, x ∈ Reg.rbx :: Reg.rsi :: Proof.X448.X86_64.clob := by
       decide

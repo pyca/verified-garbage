@@ -37,7 +37,7 @@ private theorem build_ok {P : Point64.Ops} (hP : Point64.PointOk P) {s : State} 
   | succ n ih =>
     rw [build, blockParts, show flatParts (acceptParts ++ storeParts (n + 1)) = accept ++ store (n + 1) from rfl]
     refine WP.seq (WP.mono (ih (by omega_using [hn])) fun s1 ⟨k1, d1, a1, p1, t1⟩ => ?_)
-    refine WP.seq (WP.mono (hP.add (k1.scr hs) d1) fun s2 ⟨k2, e2⟩ => ?_)
+    refine WP.seq (WP.mono (hP.addC (k1.scr hs) d1) fun s2 ⟨k2, e2⟩ => ?_)
     rw [WP.block_append_iff]
     refine WP.mono (accept_ok (k2.scr (k1.scr hs))) fun s3 ⟨k3, p3, f3⟩ => ?_
     refine WP.mono (store_ok (k3.scr (k2.scr (k1.scr hs))) (n + 1) hn) fun u ⟨ku, ou, eu, pu⟩ => ?_

@@ -53,12 +53,15 @@ def satState : State where
   rd := [⟨0x2000, 56⟩, ⟨0x3000, 56⟩]
   wr := [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩]
 
+theorem baseline_keepsX : SqrKeepsX Impl.X448.X86_64.baseline := by
+  unfold SqrKeepsX; lit_decide
+
 theorem x448_inlineOk : Impl.X448.X86_64.x448.InlineOkN 2 = true := by lit_decide
 
 theorem x448_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
     ∃ t s', Exec isa (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448X86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correct_flat baseline_ok baselineCall_ok baselineCall_scal
+  obtain ⟨t, s', he, h⟩ := correct_flat baseline_ok baseline_keepsX baselineCall_ok baselineCall_scal
     (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (Pre.of s hs)
   have he' := x448With_same baselineParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448.inlineAll)
@@ -130,7 +133,7 @@ theorem x448Base_inlineOk : Impl.X448.X86_64.x448Base.InlineOkN 2 = true := by l
 theorem x448Base_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
     ∃ t s', Exec isa (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448BaseX86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correctBase_flat baseline_ok baselineCall_ok baselineCall_scal
+  obtain ⟨t, s', he, h⟩ := correctBase_flat baseline_ok baseline_keepsX baselineCall_ok baselineCall_scal
     (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (BasePre.of s hs)
   have he' := x448BaseWith_same baselineParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Base.inlineAll)

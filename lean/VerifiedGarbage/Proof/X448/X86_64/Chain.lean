@@ -517,16 +517,16 @@ theorem ldStable_sc {X : List Reg} {s : State} {base : Addr} (hs : Scr s base) (
   have ht : Scr t base := ⟨(hg _ hX).trans hs.rdi, hwr ▸ hs.wr, hs.nowrap⟩
   simp only [reduceExec, readSrc_sc ht hd, hm, Option.map_some]
 
-/-- Multiply-accumulate steps along `ts`: `ts + 2^(64n) rbp = ts + rbp + rcx · vs`. -/
-theorem mulSteps_ok (X : List Reg) (s₀ : State) :
+/-- Multiply-accumulate steps along `ts`: `ts + 2^(64n) c = ts + c + rcx · vs`. -/
+theorem mulSteps_ok (c : Reg) (X : List Reg) (s₀ : State) :
     ∀ (ts : List Reg) (lds : List Instr) (vs : List (BitVec 64)) (s : State),
-      Keeps X s₀ s → (∀ r ∈ .rax :: .rdx :: .rbp :: ts, r ∈ X) → .rcx ∉ X →
-      (.rax :: .rdx :: .rbp :: .rcx :: ts).Nodup → ts.length = lds.length →
+      Keeps X s₀ s → (∀ r ∈ .rax :: .rdx :: c :: ts, r ∈ X) → .rcx ∉ X →
+      (.rax :: .rdx :: c :: .rcx :: ts).Nodup → ts.length = lds.length →
       List.Forall₂ (LdStable X s₀) lds vs →
-      WP isa (.block (mulSteps ts lds)) s fun s' =>
-        rv s' ts + 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat =
-          rv s ts + (s.gpr .rbp).toNat + (s.gpr .rcx).toNat * wv vs ∧
-        Keeps (.rax :: .rdx :: .rbp :: ts) s s'
+      WP isa (.block (mulSteps c ts lds)) s fun s' =>
+        rv s' ts + 2 ^ (64 * ts.length) * (s'.gpr c).toNat =
+          rv s ts + (s.gpr c).toNat + (s.gpr .rcx).toNat * wv vs ∧
+        Keeps (.rax :: .rdx :: c :: ts) s s'
   | [], lds, _, s, _, _, _, _, hl, hf => by
     cases lds with
     | nil => cases hf; exact WP.block_nil ⟨by simp [rv, wv], Keeps.refl _ _⟩
@@ -538,23 +538,26 @@ theorem mulSteps_ok (X : List Reg) (s₀ : State) :
     rename_i v vs
     have hat : t ≠ .rax := fun e => by subst e; simp at hnd
     have hdt : t ≠ .rdx := fun e => by subst e; simp at hnd
-    have hbt : t ≠ .rbp := fun e => by subst e; simp at hnd
+    have hbt : t ≠ c := fun e => by subst e; simp at hnd
     have hct : t ≠ .rcx := fun e => by subst e; simp at hnd
     have htt : t ∉ ts := fun e => by simp [e] at hnd
     rw [mulSteps, WP.block_append_iff]
     have hld := hv s hk.1 hk.2.1 hk.2.2.1 hk.2.2.2
-    refine WP.mono (mulStep_ok s hld hat hdt (by decide) (by decide)
+    have hca : c ≠ .rax := fun e => by subst e; simp at hnd
+    have hcd : c ≠ .rdx := fun e => by subst e; simp at hnd
+    have hcc : c ≠ .rcx := fun e => by subst e; simp at hnd
+    refine WP.mono (mulStep_ok s hld hat hdt hca hcd
       (by decide) hbt) fun s1 ⟨e1, k1⟩ => ?_
-    have hXs : ∀ r ∈ [t, .rbp, .rax, .rdx], r ∈ X := by
+    have hXs : ∀ r ∈ [t, c, .rax, .rdx], r ∈ X := by
       intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> exact hX _ (by simp)
     have hk1 : Keeps X s₀ s1 := hk.trans (k1.mono hXs)
-    refine WP.mono (mulSteps_ok X s₀ ts lds vs s1 hk1
+    refine WP.mono (mulSteps_ok c X s₀ ts lds vs s1 hk1
       (fun r hr => hX r (by simp only [List.mem_cons] at hr ⊢; grind)) hcX
       (by simp only [List.nodup_cons, List.mem_cons, not_or] at hnd ⊢; grind) (by simpa using hl) hf)
       fun s' ⟨e', k'⟩ => ⟨?_, ?_⟩
-    · have c1 : s1.gpr .rcx = s.gpr .rcx := k1.1 _ (by simp [Ne.symm hct])
+    · have c1 : s1.gpr .rcx = s.gpr .rcx := k1.1 _ (by simp [Ne.symm hct, Ne.symm hcc])
       have g1 : s'.gpr t = s1.gpr t := k'.1 _ (by simp [hat, hdt, hbt, htt])
       have r1 : rv s1 ts = rv s ts := k1.rv_eq fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
@@ -562,7 +565,7 @@ theorem mulSteps_ok (X : List Reg) (s₀ : State) :
           simp at hnd <;> simp_all
       rw [c1, r1] at e'
       rw [rv, rv, g1, List.length_cons, pow64_succ, wv, Nat.mul_assoc]
-      generalize 2 ^ (64 * ts.length) * (s'.gpr .rbp).toNat = Y at e' ⊢
+      generalize 2 ^ (64 * ts.length) * (s'.gpr c).toNat = Y at e' ⊢
       rw [Nat.mul_add, Nat.mul_left_comm]
       generalize (s.gpr .rcx).toNat * wv vs = Z at e' ⊢
       omega_arith
