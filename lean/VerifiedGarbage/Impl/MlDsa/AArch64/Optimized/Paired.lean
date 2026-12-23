@@ -79,8 +79,8 @@ def constants : List Instr :=
  .vop (.sub .s4 .v12 .v13 .v11),.vop (.movi0 .v14)] : List Instr)
 def reduce : List Instr := [.vop (.add .s4 .v25 .v24 .v8),
  .vop (.shift .sshr .s4 .v25 .v25 23),.vop (.mls .v24 .v25 .v31)]
-def norm : List Instr := [.vop (.add .s4 .v25 .v24 .v9),.vop (.umin .v25 .v25 .v10),
- .vop (.cmeq .s4 .v25 .v25 .v10),.vop (.logic .orr .v30 .v30 .v25)]
+def norm : List Instr := [.vop (.add .s4 .v25 .v24 .v9),.vop (.cmp .hs .s4 .v25 .v25 .v10),
+ .vop (.logic .orr .v30 .v30 .v25)]
 def check (p j : Nat) : List Instr :=
  let d := vr (8*p+j)
  let off := 1024*p+128*j

@@ -39,17 +39,13 @@ vg_mldsa_sum_windows:
 	sub x7, x7, #1
 	cbnz x7, 22b
 	add v16.8h, v16.8h, v0.8h
-	ushr v0.8h, v0.8h, #8
-	add v20.8h, v20.8h, v0.8h
+	usra v20.8h, v0.8h, #8
 	add v17.8h, v17.8h, v1.8h
-	ushr v1.8h, v1.8h, #8
-	add v21.8h, v21.8h, v1.8h
+	usra v21.8h, v1.8h, #8
 	add v18.8h, v18.8h, v2.8h
-	ushr v2.8h, v2.8h, #8
-	add v22.8h, v22.8h, v2.8h
+	usra v22.8h, v2.8h, #8
 	add v19.8h, v19.8h, v3.8h
-	ushr v3.8h, v3.8h, #8
-	add v23.8h, v23.8h, v3.8h
+	usra v23.8h, v3.8h, #8
 	cbnz x8, 21b
 	shl v0.8h, v20.8h, #8
 	sub v0.8h, v16.8h, v0.8h

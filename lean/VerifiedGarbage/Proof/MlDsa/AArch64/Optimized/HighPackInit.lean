@@ -63,45 +63,26 @@ theorem SetupKeep.trans {rs qs : List VReg} {s t u : State}
   rw [List.mem_append,not_or] at hr
   exact (k.vec r hr.2).trans (h.vec r hr.1)
 
-/-- All decomposition constants are initialized with the exact measured code. -/
+/-- The constants of the decomposition. -/
 theorem constants_ok (s : State) (g : Nat) :
     WP isa (.block (constants g)) s fun t =>
-      SetupKeep [.v16,.v17,.v18,.v19,.v20,.v21,.v22,.v23] s t ∧
-      t.v .v16=repeatedWord (8380417) ∧
-      t.v .v17=repeatedWord (127) ∧
+      SetupKeep [.v18,.v19,.v20,.v21] s t ∧
       t.v .v18=repeatedWord (VG.Impl.MlDsa.AArch64.Round.dMul g) ∧
       t.v .v19=repeatedWord (2^(VG.Impl.MlDsa.AArch64.Round.dShift g-1)) ∧
       t.v .v20=repeatedWord (VG.Impl.MlDsa.AArch64.Round.dMod g) ∧
-      t.v .v21=repeatedWord (2*g) ∧
-      t.v .v22=repeatedWord (1) ∧
-      t.v .v23=0 := by
+      t.v .v21=repeatedWord (2*g) := by
   unfold constants
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (vc_ok s .v16 _) fun a0 h0 => ?_
+  refine WP.mono (vc_ok s .v18 _) fun a h0 => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (vc_ok a0 .v17 _) fun a1 h1 => ?_
+  refine WP.mono (vc_ok a .v19 _) fun b h1 => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (vc_ok a1 .v18 _) fun a2 h2 => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (vc_ok a2 .v19 _) fun a3 h3 => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (vc_ok a3 .v20 _) fun a4 h4 => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (vc_ok a4 .v21 _) fun a5 h5 => ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (vc_ok a5 .v22 _) fun a6 h6 => ?_
-  refine wp_vop (d := .v23) rfl fun t ht => WP.block_nil_iff.mpr ?_
-  have hk : SetupKeep [.v23] a6 t :=
-    ⟨fun r _ => congrFun ht.gpr r,fun r hr => ht.other r (by simpa using hr),
-      ht.mem,ht.rd,ht.wr,ht.sp⟩
-  refine ⟨(((((((SetupKeep.ofConst h0.1).trans (SetupKeep.ofConst h1.1)).trans (SetupKeep.ofConst h2.1)).trans (SetupKeep.ofConst h3.1)).trans (SetupKeep.ofConst h4.1)).trans (SetupKeep.ofConst h5.1)).trans (SetupKeep.ofConst h6.1)).trans hk,?_,?_,?_,?_,?_,?_,?_,ht.v⟩
-  · rw [ht.other .v16 (by decide), h6.1.vec .v16 (by decide), h5.1.vec .v16 (by decide), h4.1.vec .v16 (by decide), h3.1.vec .v16 (by decide), h2.1.vec .v16 (by decide), h1.1.vec .v16 (by decide), h0.2]
-  · rw [ht.other .v17 (by decide), h6.1.vec .v17 (by decide), h5.1.vec .v17 (by decide), h4.1.vec .v17 (by decide), h3.1.vec .v17 (by decide), h2.1.vec .v17 (by decide), h1.2]
-  · rw [ht.other .v18 (by decide), h6.1.vec .v18 (by decide), h5.1.vec .v18 (by decide), h4.1.vec .v18 (by decide), h3.1.vec .v18 (by decide), h2.2]
-  · rw [ht.other .v19 (by decide), h6.1.vec .v19 (by decide), h5.1.vec .v19 (by decide), h4.1.vec .v19 (by decide), h3.2]
-  · rw [ht.other .v20 (by decide), h6.1.vec .v20 (by decide), h5.1.vec .v20 (by decide), h4.2]
-  · rw [ht.other .v21 (by decide), h6.1.vec .v21 (by decide), h5.2]
-  · rw [ht.other .v22 (by decide), h6.2]
+  refine WP.mono (vc_ok b .v20 _) fun c h2 => WP.mono (vc_ok c .v21 _) fun t h3 => ?_
+  refine ⟨((SetupKeep.ofConst h0.1).trans (SetupKeep.ofConst h1.1)).trans (SetupKeep.ofConst h2.1) |>.trans
+    (SetupKeep.ofConst h3.1),?_,?_,?_,h3.2⟩
+  · rw [h3.1.vec .v18 (by decide),h2.1.vec .v18 (by decide),h1.1.vec .v18 (by decide),h0.2]
+  · rw [h3.1.vec .v19 (by decide),h2.1.vec .v19 (by decide),h1.2]
+  · rw [h3.1.vec .v20 (by decide),h2.2]
 
 end VG.Proof.MlDsa.AArch64.Optimized.HighPack

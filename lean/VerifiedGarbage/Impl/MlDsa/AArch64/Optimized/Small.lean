@@ -59,7 +59,7 @@ def win : List Instr :=
 
 /-- The halfwords of `rA k` added to the sums `k`. -/
 def flush (k : Nat) : List Instr :=
-  [addH (rT k) (rA k), .vop (.shift .ushr .h8 (rA k) (rA k) 8), addH (rO k) (rA k)]
+  [addH (rT k) (rA k), .vop (.shift .usra .h8 (rO k) (rA k) 8)]
 
 /-- `x7 = min x4 x8` windows next, of the `x8` left. -/
 def count : List Instr :=

@@ -28,8 +28,7 @@ vg_mldsa_signed_add_norm:
 	mls v0.4s, v6.4s, v16.4s
 	str q0, [x0, #0]
 	add v2.4s, v0.4s, v27.4s
-	umin v2.4s, v2.4s, v24.4s
-	cmeq v2.4s, v2.4s, v24.4s
+	cmhs v2.4s, v2.4s, v24.4s
 	orr v31.16b, v31.16b, v2.16b
 	ldr q0, [x0, #16]
 	ldr q1, [x1, #16]
@@ -39,8 +38,7 @@ vg_mldsa_signed_add_norm:
 	mls v0.4s, v6.4s, v16.4s
 	str q0, [x0, #16]
 	add v2.4s, v0.4s, v27.4s
-	umin v2.4s, v2.4s, v24.4s
-	cmeq v2.4s, v2.4s, v24.4s
+	cmhs v2.4s, v2.4s, v24.4s
 	orr v31.16b, v31.16b, v2.16b
 	ldr q0, [x0, #32]
 	ldr q1, [x1, #32]
@@ -50,8 +48,7 @@ vg_mldsa_signed_add_norm:
 	mls v0.4s, v6.4s, v16.4s
 	str q0, [x0, #32]
 	add v2.4s, v0.4s, v27.4s
-	umin v2.4s, v2.4s, v24.4s
-	cmeq v2.4s, v2.4s, v24.4s
+	cmhs v2.4s, v2.4s, v24.4s
 	orr v31.16b, v31.16b, v2.16b
 	ldr q0, [x0, #48]
 	ldr q1, [x1, #48]
@@ -61,8 +58,7 @@ vg_mldsa_signed_add_norm:
 	mls v0.4s, v6.4s, v16.4s
 	str q0, [x0, #48]
 	add v2.4s, v0.4s, v27.4s
-	umin v2.4s, v2.4s, v24.4s
-	cmeq v2.4s, v2.4s, v24.4s
+	cmhs v2.4s, v2.4s, v24.4s
 	orr v31.16b, v31.16b, v2.16b
 	add x0, x0, #64
 	add x1, x1, #64

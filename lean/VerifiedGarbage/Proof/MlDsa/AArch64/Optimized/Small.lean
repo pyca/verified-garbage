@@ -174,22 +174,21 @@ theorem flush_one {k : Nat} (hk : k < 4) {X A : Nat → Nat} {c0 : Nat} {s : Sta
     (hX : ∀ i < 256, X i ≤ 4096) (hb : Ba A c0 k s) (hw : Wo X c0 k s) :
     WP isa (.block (flush k)) s fun s' => Wo (fun i => X i + A i) c0 k s' ∧ VChg [rT k, rA k, rO k] s s' := by
   have hne : ∀ k < 4, rT k ≠ rA k ∧ rT k ≠ rO k ∧ rA k ≠ rT k ∧ rO k ≠ rT k ∧ rO k ≠ rA k ∧ rA k ≠ rO k := by decide
-  obtain ⟨n1, n2, n3, n4, n5, n6⟩ := hne k hk
-  refine wp_vop rfl fun s1 h1 => wp_vop rfl fun s2 h2 => wp_vop rfl fun s3 h3 => WP.block_nil ⟨fun w hw' => ?_, ?_⟩
+  obtain ⟨_, n2, n3, n4, _, _⟩ := hne k hk
+  refine wp_vop rfl fun s1 h1 => wp_vop rfl fun s2 h2 => WP.block_nil ⟨fun w hw' => ?_, ?_⟩
   · have i0 : c0 + (16 * k + 2 * w) < 256 := by omega_using [hk, hw', hc0]
     have i1 : c0 + (16 * k + 2 * w + 1) < 256 := by omega_using [hk, hw', hc0]
     have eb := hb w hw'
     obtain ⟨et, eo⟩ := hw w hw'
     have a0 := hA _ i0; have a1 := hA _ i1; have x0 := hX _ i0; have x1 := hX _ i1
-    rw [h3.get _ n2, h2.get _ n1, h1.v, h3.v, vhalf_add _ _ hw', vhalf_add _ _ hw', h2.get _ n5, h2.v, vhalf_map2 _ _ _ hw', h1.get _ n4, h1.get _ n3,
-      BitVec.toNat_add, BitVec.toNat_add, eb, et, eo]
+    rw [h2.get _ n2, h1.v, h2.v, vhalf_add _ _ hw', vhalf_map2 _ _ _ hw', h1.get _ n4, h1.get _ n3, BitVec.toNat_add, eb, et]
     refine ⟨by dsimp only; omega_using [a0, a1], ?_⟩
-    show (_ + (vhalf (s.v (rA k)) w >>> 8).toNat) % _ = _
-    rw [BitVec.toNat_ushiftRight, eb, Nat.shiftRight_eq_div_pow]
+    show (vhalf (s.v (rO k)) w + vhalf (s.v (rA k)) w >>> 8).toNat = _
+    rw [BitVec.toNat_add, BitVec.toNat_ushiftRight, eo, eb, Nat.shiftRight_eq_div_pow]
     dsimp only
     omega_using [a0, a1, x1]
-  · refine ((h1.chg.trans h2.chg).trans h3.chg).mono fun r hr => ?_
-    simpa using hr
+  · refine (h1.chg.trans h2.chg).mono fun r hr => ?_
+    rcases List.mem_append.mp hr with hr | hr <;> rw [List.mem_singleton.mp hr] <;> simp
 
 theorem fls_ne (k : Nat) (hk : k < 4) (j : Nat) (hj : j < k) : (rT k ∉ [rT j, rA j, rO j] ∧ rA k ∉ [rT j, rA j, rO j] ∧ rO k ∉ [rT j, rA j, rO j]) ∧
     rT j ∉ [rT k, rA k, rO k] ∧ rO j ∉ [rT k, rA k, rO k] := by

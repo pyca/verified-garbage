@@ -698,8 +698,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #0]
 	ldr q26, [x16, #0]
@@ -720,8 +719,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #128]
 	ldr q26, [x16, #128]
@@ -742,8 +740,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #256]
 	ldr q26, [x16, #256]
@@ -764,8 +761,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #384]
 	ldr q26, [x16, #384]
@@ -786,8 +782,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #512]
 	ldr q26, [x16, #512]
@@ -808,8 +803,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #640]
 	ldr q26, [x16, #640]
@@ -830,8 +824,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #768]
 	ldr q26, [x16, #768]
@@ -852,8 +845,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #896]
 	ldr q26, [x16, #896]
@@ -874,8 +866,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1024]
 	ldr q26, [x16, #1024]
@@ -896,8 +887,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1152]
 	ldr q26, [x16, #1152]
@@ -918,8 +908,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1280]
 	ldr q26, [x16, #1280]
@@ -940,8 +929,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1408]
 	ldr q26, [x16, #1408]
@@ -962,8 +950,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1536]
 	ldr q26, [x16, #1536]
@@ -984,8 +971,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1664]
 	ldr q26, [x16, #1664]
@@ -1006,8 +992,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1792]
 	ldr q26, [x16, #1792]
@@ -1028,8 +1013,7 @@ vg_mldsa_fused_pair_h:
 	sshr v25.4s, v25.4s, #23
 	mls v24.4s, v25.4s, v31.4s
 	add v25.4s, v24.4s, v9.4s
-	umin v25.4s, v25.4s, v10.4s
-	cmeq v25.4s, v25.4s, v10.4s
+	cmhs v25.4s, v25.4s, v10.4s
 	orr v30.16b, v30.16b, v25.16b
 	ldr q27, [x15, #1920]
 	ldr q26, [x16, #1920]

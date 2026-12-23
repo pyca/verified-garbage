@@ -9,9 +9,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 /-!
 # ML-DSA on AArch64: the two values of `γ₂`
 
-`γ₂` is one of its two values (`IsG`, `isG_of_mem`, `mem_of_isG`), for which
-the code's modulus `dMod` is that of `Proof/MlDsa/Round/Decompose.lean`
-(`dMod_eq`, `hbM_pos`).
+`γ₂` is one of its two values (`IsG`, `isG_of_mem`, `mem_of_isG`).
 -/
 
 @[expose] public section
@@ -32,9 +30,5 @@ theorem isG_of_mem {g : Nat} (h : g ∈ gamma2s) : IsG g := by
 
 theorem mem_of_isG {g : Nat} (h : IsG g) : g ∈ gamma2s := by
   rcases h with rfl | rfl <;> decide
-
-theorem dMod_eq {g : Nat} (h : IsG g) : dMod g = hbM g := by rcases h with rfl | rfl <;> rfl
-
-theorem hbM_pos {g : Nat} (h : IsG g) : 0 < hbM g := by rcases h with rfl | rfl <;> decide
 
 end VG.Proof.MlDsa.AArch64.Round
