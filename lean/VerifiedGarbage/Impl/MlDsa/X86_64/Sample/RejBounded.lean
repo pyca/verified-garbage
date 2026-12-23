@@ -25,7 +25,8 @@ them in two steps, neither of which branches on a half-byte:
    accepted half-bytes of each 4 together with `vpshufb`, as ML-KEM's sampler
    does its coefficients (at most 271 half-bytes).
 2. `rbExpand` makes the first 256 half-bytes `b` coefficients, eight at a time:
-   `η - (b mod 5)` or `η - b`, modulo `q`, to the 256 doublewords at `a`.
+   `η - (b mod 5)` or `η - b`, modulo `q`, to the 256 doublewords at `a`. With
+   AVX2, `rbExpandY` makes them sixteen at a time.
 
 If the 272 bytes have fewer than 256 half-bytes to accept, `rbMore` squeezes
 272 more of the same stream, to 544 (4 blocks; the least bound of FIPS 204
@@ -84,10 +85,15 @@ def rbStepEnd (u : Nat) : List Instr := .alu .add .rsi (.imm (BitVec.ofNat 32 u)
 def rbLoop (η u : Nat) : Prog isa := .loop (.seq (rbBytes η u 0) (.block (rbStepEnd u))) .ne
 
 /-- The constants of `rbCandY`, four quadwords each: the `vpshufb` mask that puts
-byte `4 l + i` in words `2i` and `2i + 1` of lane `l`, then 15 and 9 in every word. -/
+byte `4 l + i` in words `2i` and `2i + 1` of lane `l`, then 15 and 9 in every word;
+and those of `rbExpandY`: 2, 4, the low half of `q` and its high half in every word, and
+in each lane the `vpshufb` table of `b mod 5`. -/
 def rbTblY : List (BitVec 64) :=
   [0x8001800180008000, 0x8003800380028002, 0x8005800580048004, 0x8007800780068006] ++
-    List.replicate 4 0x000F000F000F000F ++ List.replicate 4 0x0009000900090009
+    List.replicate 4 0x000F000F000F000F ++ List.replicate 4 0x0009000900090009 ++
+    List.replicate 4 0x0002000200020002 ++ List.replicate 4 0x0004000400040004 ++
+    List.replicate 4 0xE001E001E001E001 ++ List.replicate 4 0x007F007F007F007F ++
+    [0x0201000403020100, 0x0004030201000403, 0x0201000403020100, 0x0004030201000403]
 
 def rbTblName : String := "VG_MLDSA_BOUNDED_TBL"
 
@@ -159,6 +165,40 @@ def rbExpand (η : Nat) : Prog isa :=
       .mov32 .rcx (.imm 32)] : List Instr)))
     (.loop (.block (rbExpandBody η)) .ne)
 
+/-- The row of `rbTblY` that has `η`. -/
+def rbEtaRow : Nat → Nat
+  | 2 => 96
+  | _ => 128
+
+/-- The constants of `rbExpandBodyY`. -/
+def rbExpandConstsY (η : Nat) : List Instr :=
+  [.leaSym .r11 rbTblName, .vmovdquTbl .xmm4 (at_ .r11 (rbEtaRow η)) rbTblName rbTblY,
+    .vmovdquTbl .xmm5 (at_ .r11 160) rbTblName rbTblY, .vmovdquTbl .xmm6 (at_ .r11 192) rbTblName rbTblY,
+    .vmovdquTbl .xmm7 (at_ .r11 224) rbTblName rbTblY]
+
+/-- `ymm0 ← ymm0 mod 5` for `η = 2`. -/
+def rbModY : Nat → List Instr
+  | 2 => [vb .vpshufb .xmm0 .xmm7 .xmm0]
+  | _ => []
+
+/-- `η - ymm0` modulo `q`: the doublewords of the low halves of the lanes in `ymm1`, of the high ones in `ymm0`. -/
+def rbEtaY : List Instr :=
+  [vb .vpsubw .xmm0 .xmm4 .xmm0, .vop (.vshift .psraw .l256 .xmm2 .xmm0 15), vb .vpand .xmm1 .xmm2 .xmm5,
+    vb .vpaddw .xmm0 .xmm0 .xmm1, vb .vpand .xmm2 .xmm2 .xmm6, vb .vpunpcklwd .xmm1 .xmm0 .xmm2,
+    vb .vpunpckhwd .xmm0 .xmm0 .xmm2]
+
+/-- Sixteen half-bytes at `rsi` to coefficients at `rdx`. -/
+def rbExpandBodyY (η : Nat) : List Instr :=
+  ([.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vop (.vpermq .xmm0 .xmm0 0xD8)] : List Instr) ++ rbModY η ++ rbEtaY ++
+    ([.vmovdquStore .l256 (at_ .rdx 0) .xmm1, .vmovdquStore .l256 (at_ .rdx 32) .xmm0, .alu .add .rsi (.imm 32),
+      .alu .add .rdx (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr)
+
+/-- `rbExpand` with AVX2. -/
+def rbExpandY (η : Nat) : Prog isa :=
+  .seq (.block (rbExpandConstsY η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)),
+      .mov .rdx (.reg .r15), .mov32 .rcx (.imm 16)] : List Instr)))
+    (.seq (.loop (.block (rbExpandBodyY η)) .ne) (.block [.vop .vzeroupper]))
+
 /-- Save the ordinary sampler layout. -/
 def rbShortPro : List Instr :=
   [.alu32 .cmp .r8 (.imm 0), .store (at_ .rcx 2024) .rbx, .store (at_ .rcx 2032) .r15, .store (at_ .rcx 2040) .r12,
@@ -167,19 +207,19 @@ def rbShortPro : List Instr :=
 /-- The first 272 bytes of output, unless they are there. -/
 def rbStream : Prog isa := .ite .e (spongeStream 136 272) (.block [.mov32 .r12 (.imm 136)])
 
-/-- The sampler for `η`, with the first loop `first`. -/
-def rbShort (first : Prog isa) (η : Nat) : Prog isa :=
+/-- The sampler for `η`, with the first loop `first` and the last, which makes the coefficients, `last`. -/
+def rbShort (first last : Prog isa) (η : Nat) : Prog isa :=
   .seq (.block rbShortPro) (.seq rbStream
     (.seq (.block (rbArgs 840 ++ ([.alu32 .xor .rdi (.reg .rdi)] : List Instr))) (.seq first
       (.seq (.block [.alu .cmp .rdi (.imm 256)]) (.seq (.ite .b (rbMore η) (.block []))
-        (.seq (rbExpand η) (.block (retJ ++ epi))))))))
+        (.seq last (.block (retJ ++ epi))))))))
 
-/-- The sampler with the first loop `first η`. -/
-def rejBoundedWith (first : Nat → Prog isa) : Prog isa :=
-  .seq (.block [.alu32 .cmp .rsi (.imm 2)]) (.ite .e (rbShort (first 2) 2) (rbShort (first 4) 4))
+/-- The sampler with the first loop `first η` and the last `last η`. -/
+def rejBoundedWith (first last : Nat → Prog isa) : Prog isa :=
+  .seq (.block [.alu32 .cmp .rsi (.imm 2)]) (.ite .e (rbShort (first 2) (last 2) 2) (rbShort (first 4) (last 4) 4))
 
-def rejBoundedShort : Prog isa := rejBoundedWith fun η => rbLoop η 4
+def rejBoundedShort : Prog isa := rejBoundedWith (fun η => rbLoop η 4) rbExpand
 
-def rejBoundedAvx2 : Prog isa := rejBoundedWith rbLoopY
+def rejBoundedAvx2 : Prog isa := rejBoundedWith rbLoopY rbExpandY
 
 end VG.Impl.MlDsa.X86_64.Sample

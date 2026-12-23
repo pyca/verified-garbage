@@ -260,14 +260,19 @@ theorem cont_ct {t : Nat} : RelCT isa (RR η fun σ s => LE σ pos 272 t s ∧ (
   intro x y ⟨t', σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩
   exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.1, _, done p₁ h₁.2 (Nat.le_refl _) (.inl rfl)⟩, ⟨h₂.1, _, done p₂ h₂.2 (Nat.le_refl _) (.inl rfl)⟩⟩
 
-/-- From the list on. -/
-theorem end_ct : RelCT isa (RR η fun σ s => ∃ A, Dn σ pos A s) (.seq (rbExpand η) (.block (retJ ++ epi))) (fun _ _ => True) := by
-  have hc : ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ []))
-      (.seq (rbExpand η) (.block (retJ ++ epi))) h).isSome = true := by
-    rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
+omit hη in
+/-- From the list on, if the taint analysis proves that it leaks nothing. -/
+theorem end_ct {last : Prog isa} (hc : ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq last (.block (retJ ++ epi))) h).isSome = true) :
+    RelCT isa (RR η fun σ s => ∃ A, Dn σ pos A s) (.seq last (.block (retJ ++ epi))) (fun _ _ => True) := by
   obtain ⟨_, hc⟩ := hc
   exact taintSp (f := fun σ => spOf σ pos) (fun _ _ _ _ hq => spPub hq) (J := fun _ σ s => etaOf σ = η ∧ ∃ A, Dn σ pos A s)
     (fun _ _ ⟨_, _, h⟩ => h.env) [] nil_regs hc
+
+/-- The baseline last loop. -/
+theorem last_tr : ∃ h : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ []))
+      (.seq (rbExpand η) (.block (retJ ++ epi))) h).isSome = true := by
+  rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 omit hη in
 /-- Two runs squeeze the output, or both have it. -/
@@ -289,9 +294,11 @@ theorem src_ct : RelCT isa (Rel2 (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pu
     exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁, h0⟩, ⟨h₂, by rw [← hq.2.2.2.2.2.2]; exact h0⟩⟩
 
 /-- The body for a fixed public parameter. -/
-theorem short_ct {first : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0) first
-      fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) :
-    ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (rbShort first η) := by
+theorem short_ct {first last : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0) first
+      fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y)
+    (hl : ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq last (.block (retJ ++ epi))) h).isSome = true) :
+    ConstantTime isa (fun σ => rbK.pre σ ∧ etaOf σ = η) rbK.pub (rbShort first last η) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := P0)
     (fun σ s hp h => by subst h; exact pro_ok hp.1)
     (taintRel [.rdi, .rdx, .rcx, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
@@ -311,7 +318,7 @@ theorem short_ct {first : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS
   intro t
   refine RelCT.seq (relI (I' := fun σ s => LE σ pos 272 t s ∧ s.cf = some (decide ((Ac σ t).length < 256)))
     (fun σ s _ _ h => cmp_ok h) (taintRel [] nil_regs (by taint_decide)))
-    (RelCT.seq (RelCT.ite (fun x y ⟨σ₁, σ₂, p₁, _, hq, h₁, h₂⟩ => ?_) ?_ ?_) (end_ct (pos := pos) hη))
+    (RelCT.seq (RelCT.ite (fun x y ⟨σ₁, σ₂, p₁, _, hq, h₁, h₂⟩ => ?_) ?_ ?_) (end_ct (pos := pos) (η := η) hl))
   · show x.cf = y.cf
     rw [h₁.2.2, h₂.2.2, pub_len hq p₁ (Nat.le_trans h₁.2.1.le (by decide))]
   · refine RelCT.mono (cont_ct hη (t := t)) ?_ (fun _ _ h => h)
@@ -332,11 +339,13 @@ theorem short_ct {first : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS
       (.inr (by rw [← pub_len hq p₁ (Nat.le_trans h₁.2.1.le (by decide))]; exact hl))⟩⟩
 
 /-- A relational wrapper for the two fixed-parameter bodies. -/
-theorem short_rel {first : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0) first
-      fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) : RelCT isa (fun x y => rbK.pre x ∧ rbK.pre y ∧ rbK.pub x y ∧
-    etaOf x = η ∧ etaOf y = η) (rbShort first η) (fun _ _ => True) := by
+theorem short_rel {first last : Prog isa} (hf : ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0) first
+      fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y)
+    (hl : ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq last (.block (retJ ++ epi))) h).isSome = true) : RelCT isa (fun x y => rbK.pre x ∧ rbK.pre y ∧ rbK.pub x y ∧
+    etaOf x = η ∧ etaOf y = η) (rbShort first last η) (fun _ _ => True) := by
   intro x y t₁ t₂ x' y' ⟨p₁, p₂, hq, e₁, e₂⟩ h₁ h₂
-  exact ⟨short_ct hη hf x y t₁ t₂ x' y' ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hq h₁ h₂, trivial⟩
+  exact ⟨short_ct hη hf hl x y t₁ t₂ x' y' ⟨p₁, e₁⟩ ⟨p₂, e₂⟩ hq h₁ h₂, trivial⟩
 
 end
 
@@ -353,15 +362,17 @@ theorem entry_pub {σ₁ σ₂ x y : State} (hq : rbK.pub σ₁ σ₂)
   exact hq.2.2.2.2.2.1
 
 /-- Both branches use only the sampler's existing public input and leak. -/
-theorem ct {first : Nat → Prog isa} (hf : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
-      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) :
-    ConstantTime isa rbK.pre rbK.pub (rejBoundedWith first) := by
+theorem ct {first last : Nat → Prog isa} (hf : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
+      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y)
+    (hl : ∀ η, η = 2 ∨ η = 4 → ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq (last η) (.block (retJ ++ epi))) h).isSome = true) :
+    ConstantTime isa rbK.pre rbK.pub (rejBoundedWith first last) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => Entry σ s ∧ s.zf = some ((σ.gpr .rsi).setWidth 32 - 2 == 0))
     (fun σ s hp h => by subst h; exact entry_cmp_ok hp)
     (taintRel [] nil_regs (by taint_decide))) (RelCT.ite
       (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => by
         show x.zf = y.zf; rw [h₁.2, h₂.2, hq.2.1]) ?_ ?_))
-  · refine RelCT.mono (short_rel (.inl rfl) (hf 2 (.inl rfl))) ?_ (fun _ _ h => h)
+  · refine RelCT.mono (short_rel (.inl rfl) (hf 2 (.inl rfl)) (hl 2 (.inl rfl))) ?_ (fun _ _ h => h)
     intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
     have he : etaOf σ₁ = 2 := by
       rcases eta p₁ with h2 | h4
@@ -374,7 +385,7 @@ theorem ct {first : Nat → Prog isa} (hf : ∀ η, η = 2 ∨ η = 4 → ∀ po
     exact ⟨h₁.1.pre, h₂.1.pre, entry_pub hq h₁.1 h₂.1,
       (congrArg BitVec.toNat h₁.1.eta).trans he,
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
-  · refine RelCT.mono (short_rel (.inr rfl) (hf 4 (.inr rfl))) ?_ (fun _ _ h => h)
+  · refine RelCT.mono (short_rel (.inr rfl) (hf 4 (.inr rfl)) (hl 4 (.inr rfl))) ?_ (fun _ _ h => h)
     intro x y ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩
     have he : etaOf σ₁ = 4 := by
       rcases eta p₁ with h2 | h4
@@ -388,13 +399,16 @@ theorem ct {first : Nat → Prog isa} (hf : ∀ η, η = 2 ∨ η = 4 → ∀ po
       (congrArg BitVec.toNat h₁.1.eta).trans he,
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
 
-theorem verifiedWith {first : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ → LS σ pos 272 8 0 s →
+theorem verifiedWith {first last : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ → LS σ pos 272 8 0 s →
       WP isa (first (etaOf σ)) s fun s' => ∃ t, LE σ pos 272 t s')
-    (hx : (rejBoundedWith first).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hd : ∀ σ pos A s, rbK.pre σ → Dn σ pos A s → WP isa (last (etaOf σ)) s (Sx σ pos A))
+    (hx : (rejBoundedWith first last).allInstrs (fun i => !loadsMxcsr i) = true)
     (hct : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
-      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y) :
-    Verified X86_64.target (rejBoundedWith first) (Sample.rejBoundedContract X86_64.abi 16) :=
-  Verified.of_correct (correct hf hx) (ct hct)
+      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y)
+    (hl : ∀ η, η = 2 ∨ η = 4 → ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq (last η) (.block (retJ ++ epi))) h).isSome = true) :
+    Verified X86_64.target (rejBoundedWith first last) (Sample.rejBoundedContract X86_64.abi 16) :=
+  Verified.of_correct (correct hf hd hx) (ct hct hl)
     { pre := by sig_implies_pre [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi,
         X86_64.argRegs]
       post := by
@@ -430,7 +444,8 @@ theorem verifiedWith {first : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ �
 
 theorem verified :
     Verified X86_64.target Impl.MlDsa.X86_64.Sample.rejBoundedShort (Sample.rejBoundedContract X86_64.abi 16) :=
-  verifiedWith (fun _ _ _ hp h => first_ok hp h) mx_short fun _ hη pos => first_ct hη pos
+  verifiedWith (fun _ _ _ hp h => first_ok hp h) (fun _ _ _ _ hp h => expand_ok hp h) mx_short (fun _ hη pos => first_ct hη pos)
+    fun _ hη => last_tr hη
 
 end RejBoundedShort
 end VG.Proof.MlDsa.X86_64.Sample

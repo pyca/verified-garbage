@@ -148,38 +148,32 @@ vg_mldsa_rej_bounded_poly_avx2:
 	and rax, rcx
 	jne 27b
 26:
-	mov eax, 262148
-	movq xmm4, rax
-	pshufd xmm4, xmm4, 0
-	mov eax, -536748031
-	movq xmm5, rax
-	pshufd xmm5, xmm5, 0
-	mov eax, 8323199
-	movq xmm6, rax
-	pshufd xmm6, xmm6, 0
+	lea r11, {VG_MLDSA_BOUNDED_TBL}
+	vmovdqu ymm4, YMMWORD PTR [r11+128]
+	vmovdqu ymm5, YMMWORD PTR [r11+160]
+	vmovdqu ymm6, YMMWORD PTR [r11+192]
+	vmovdqu ymm7, YMMWORD PTR [r11+224]
 	mov rsi, rbx
 	add rsi, 1384
 	mov rdx, r15
-	mov ecx, 32
+	mov ecx, 16
 28:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqa xmm1, xmm4
-	psubw xmm1, xmm0
-	movdqa xmm2, xmm1
-	psraw xmm2, 15
-	movdqa xmm3, xmm2
-	pand xmm3, xmm5
-	paddw xmm1, xmm3
-	pand xmm2, xmm6
-	movdqa xmm0, xmm1
-	punpcklwd xmm0, xmm2
-	punpckhwd xmm1, xmm2
-	movdqu XMMWORD PTR [rdx], xmm0
-	movdqu XMMWORD PTR [rdx+16], xmm1
-	add rsi, 16
-	add rdx, 32
+	vmovdqu ymm0, YMMWORD PTR [rsi]
+	vpermq ymm0, ymm0, 216
+	vpsubw ymm0, ymm4, ymm0
+	vpsraw ymm2, ymm0, 15
+	vpand ymm1, ymm2, ymm5
+	vpaddw ymm0, ymm0, ymm1
+	vpand ymm2, ymm2, ymm6
+	vpunpcklwd ymm1, ymm0, ymm2
+	vpunpckhwd ymm0, ymm0, ymm2
+	vmovdqu YMMWORD PTR [rdx], ymm1
+	vmovdqu YMMWORD PTR [rdx+32], ymm0
+	add rsi, 32
+	add rdx, 64
 	sub rcx, 1
 	jne 28b
+	vzeroupper
 	mov rax, rdi
 	shr rax, 8
 	mov r15, QWORD PTR [rbx+2032]
@@ -328,58 +322,33 @@ vg_mldsa_rej_bounded_poly_avx2:
 	and rax, rcx
 	jne 214b
 213:
-	mov eax, 131074
-	movq xmm4, rax
-	pshufd xmm4, xmm4, 0
-	mov eax, -536748031
-	movq xmm5, rax
-	pshufd xmm5, xmm5, 0
-	mov eax, 8323199
-	movq xmm6, rax
-	pshufd xmm6, xmm6, 0
-	mov eax, 589833
-	movq xmm7, rax
-	pshufd xmm7, xmm7, 0
-	mov eax, 655370
-	movq xmm8, rax
-	pshufd xmm8, xmm8, 0
-	mov eax, 262148
-	movq xmm9, rax
-	pshufd xmm9, xmm9, 0
-	mov eax, 327685
-	movq xmm10, rax
-	pshufd xmm10, xmm10, 0
+	lea r11, {VG_MLDSA_BOUNDED_TBL}
+	vmovdqu ymm4, YMMWORD PTR [r11+96]
+	vmovdqu ymm5, YMMWORD PTR [r11+160]
+	vmovdqu ymm6, YMMWORD PTR [r11+192]
+	vmovdqu ymm7, YMMWORD PTR [r11+224]
 	mov rsi, rbx
 	add rsi, 1384
 	mov rdx, r15
-	mov ecx, 32
+	mov ecx, 16
 215:
-	movdqu xmm0, XMMWORD PTR [rsi]
-	movdqa xmm1, xmm0
-	pcmpgtw xmm1, xmm7
-	pand xmm1, xmm8
-	psubw xmm0, xmm1
-	movdqa xmm1, xmm0
-	pcmpgtw xmm1, xmm9
-	pand xmm1, xmm10
-	psubw xmm0, xmm1
-	movdqa xmm1, xmm4
-	psubw xmm1, xmm0
-	movdqa xmm2, xmm1
-	psraw xmm2, 15
-	movdqa xmm3, xmm2
-	pand xmm3, xmm5
-	paddw xmm1, xmm3
-	pand xmm2, xmm6
-	movdqa xmm0, xmm1
-	punpcklwd xmm0, xmm2
-	punpckhwd xmm1, xmm2
-	movdqu XMMWORD PTR [rdx], xmm0
-	movdqu XMMWORD PTR [rdx+16], xmm1
-	add rsi, 16
-	add rdx, 32
+	vmovdqu ymm0, YMMWORD PTR [rsi]
+	vpermq ymm0, ymm0, 216
+	vpshufb ymm0, ymm7, ymm0
+	vpsubw ymm0, ymm4, ymm0
+	vpsraw ymm2, ymm0, 15
+	vpand ymm1, ymm2, ymm5
+	vpaddw ymm0, ymm0, ymm1
+	vpand ymm2, ymm2, ymm6
+	vpunpcklwd ymm1, ymm0, ymm2
+	vpunpckhwd ymm0, ymm0, ymm2
+	vmovdqu YMMWORD PTR [rdx], ymm1
+	vmovdqu YMMWORD PTR [rdx+32], ymm0
+	add rsi, 32
+	add rdx, 64
 	sub rcx, 1
 	jne 215b
+	vzeroupper
 	mov rax, rdi
 	shr rax, 8
 	mov r15, QWORD PTR [rbx+2032]
