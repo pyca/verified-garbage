@@ -26,7 +26,7 @@ open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N
 
 /-- The parts of the working space the doubling writes: the point's copy and the products' slot. -/
-def zP : List (Nat × Nat) := [(256, 256), (3264, 32)]
+def zP : List (Nat × Nat) := [(896, 256), (1664, 256), (3264, 32)]
 
 def parP : Par := { parC with zs := zP }
 
@@ -41,8 +41,8 @@ def bK : List EntS := (List.range 4).map fun k => ⟨pB, k, 8, -7⟩
 def ptK : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩] ++ bK
 
 /-- The doubling's two linear blocks. -/
-def out1 : List Out := [⟨0, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨40, 0, [⟨0, 1, false⟩]⟩, ⟨40, 1, [⟨1, 1, false⟩]⟩, ⟨40, 2, [⟨2, 1, false⟩]⟩, ⟨40, 3, [⟨3, 1, false⟩]⟩, ⟨32, 0, [⟨4, 1, false⟩]⟩, ⟨32, 1, [⟨5, 1, false⟩]⟩, ⟨32, 2, [⟨6, 1, false⟩]⟩, ⟨32, 3, [⟨7, 1, false⟩]⟩]
-def out2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 3, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨11, 1, false⟩]⟩, ⟨32, 0, [⟨8, 1, false⟩]⟩, ⟨32, 1, [⟨9, 1, false⟩]⟩, ⟨32, 2, [⟨10, 1, false⟩]⟩, ⟨32, 3, [⟨11, 1, false⟩]⟩]
+def out1 : List Out := [⟨0, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨60, 0, [⟨0, 1, false⟩]⟩, ⟨60, 1, [⟨1, 1, false⟩]⟩, ⟨60, 2, [⟨2, 1, false⟩]⟩, ⟨60, 3, [⟨3, 1, false⟩]⟩, ⟨52, 0, [⟨4, 1, false⟩]⟩, ⟨52, 1, [⟨5, 1, false⟩]⟩, ⟨52, 2, [⟨6, 1, false⟩]⟩, ⟨52, 3, [⟨7, 1, false⟩]⟩]
+def out2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 3, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨11, 1, false⟩]⟩, ⟨52, 0, [⟨8, 1, false⟩]⟩, ⟨52, 1, [⟨9, 1, false⟩]⟩, ⟨52, 2, [⟨10, 1, false⟩]⟩, ⟨52, 3, [⟨11, 1, false⟩]⟩]
 
 def dblB : List Blk := [.lin out1 (lin1 pS pB), .mul, .lin out2 (lin2 pS pB), .mul]
 
@@ -80,6 +80,57 @@ theorem dblX {m : Nat} [NeZero m] (S : PS m) : ∀ i < 8, seqX (psV S) dblB i = 
       evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, PS.dbl, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
       Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
   all_goals grind -lia
+
+/-! ## Entry into the plane -/
+
+/-- The entry's inputs: `x R`, `y R`, `R⁻¹` and 1 in the lanes of the slot at `pC`, and the bias. -/
+def entK : List EntS := [⟨pC, 0, 1, 0⟩, ⟨pC, 1, 1, 0⟩, ⟨pC, 2, 1, 0⟩, ⟨pC, 3, 1, 0⟩] ++ bK
+
+/-- The entry's linear blocks. -/
+def eo0 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, []⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨2, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩]⟩, ⟨8, 2, []⟩, ⟨8, 3, []⟩, ⟨68, 0, [⟨0, 1, false⟩]⟩, ⟨68, 1, [⟨1, 1, false⟩]⟩, ⟨68, 2, [⟨2, 1, false⟩]⟩, ⟨68, 3, [⟨3, 1, false⟩]⟩, ⟨52, 0, [⟨4, 1, false⟩]⟩, ⟨52, 1, [⟨5, 1, false⟩]⟩, ⟨52, 2, [⟨6, 1, false⟩]⟩, ⟨52, 3, [⟨7, 1, false⟩]⟩]
+
+def eo1 : List Out := [⟨0, 0, [⟨1, 2, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨7, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨0, 2, []⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨1, 2, false⟩]⟩, ⟨8, 1, [⟨0, 3, false⟩, ⟨7, 3, false⟩]⟩, ⟨8, 2, []⟩, ⟨8, 3, []⟩, ⟨84, 0, [⟨0, 1, false⟩]⟩, ⟨84, 1, [⟨1, 1, false⟩]⟩, ⟨52, 0, [⟨8, 1, false⟩]⟩, ⟨52, 1, [⟨9, 1, false⟩]⟩, ⟨52, 2, [⟨10, 1, false⟩]⟩, ⟨52, 3, [⟨11, 1, false⟩]⟩]
+
+def eo2 : List Out := [⟨0, 0, [⟨4, 3, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨0, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩]⟩, ⟨8, 3, []⟩, ⟨84, 1, [⟨5, 1, false⟩]⟩, ⟨84, 2, [⟨1, 1, false⟩]⟩, ⟨52, 0, [⟨6, 1, false⟩]⟩, ⟨52, 1, [⟨7, 1, false⟩]⟩, ⟨52, 2, [⟨8, 1, false⟩]⟩, ⟨52, 3, [⟨9, 1, false⟩]⟩]
+
+def eo3 : List Out := [⟨0, 0, [⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨0, 2, []⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 1, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨7, 1, false⟩]⟩, ⟨8, 2, []⟩, ⟨8, 3, []⟩, ⟨84, 0, [⟨0, 1, false⟩, ⟨1, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨84, 1, [⟨4, 1, false⟩]⟩, ⟨84, 3, [⟨2, 1, false⟩]⟩, ⟨52, 0, [⟨6, 1, false⟩]⟩, ⟨52, 1, [⟨7, 1, false⟩]⟩, ⟨52, 2, [⟨8, 1, false⟩]⟩, ⟨52, 3, [⟨9, 1, false⟩]⟩]
+
+def eo4 : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨5, 2, false⟩]⟩, ⟨0, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨0, 3, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 0, [⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨8, 1, false⟩]⟩, ⟨8, 2, [⟨0, 2, false⟩, ⟨6, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩]⟩, ⟨52, 0, [⟨7, 1, false⟩]⟩, ⟨52, 1, [⟨8, 1, false⟩]⟩, ⟨52, 2, [⟨9, 1, false⟩]⟩, ⟨52, 3, [⟨10, 1, false⟩]⟩]
+
+def entB : List Blk := [.lin eo0 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn0 entOut0), .mul, .lin eo1 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn1 entOut1), .mul,
+  .lin eo2 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn2 entOut2), .mul, .lin eo3 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn3 entOut3), .mul,
+  .lin eo4 (VG.Impl.Fe48.X86_64.Lanes.genLin mb entIn4 entOut4), .mul]
+
+theorem ent_run : RunS parP 8 8 7 14 0 16 zN entK entB ptK := by decide +kernel
+
+/-- The entry's values: crypto-notes' tangent coordinates, with `H = N q² = 2 m N - N²`. -/
+def entPS {m : Nat} [NeZero m] (x y : Fin m) : PS m :=
+  let q := (Fin.ofNat m 2 * y) * (Fin.ofNat m 2 * y)
+  let M := (x - 1) * (Fin.ofNat m 3 * x + Fin.ofNat m 3)
+  let D := Fin.ofNat m 3 * x * q - M * M
+  let mm := M * D
+  let N := Fin.ofNat m 2 * mm - q * q
+  ⟨D * D * D, Fin.ofNat m 2 * y * N, N * N, N * (q * q)⟩
+
+/-- The inputs' values. -/
+def entV {m : Nat} [NeZero m] (X Y Ri : Fin m) (i : Nat) : Fin m :=
+  match i with
+  | 0 => X
+  | 1 => Y
+  | 2 => Ri
+  | 3 => 1
+  | _ => 0
+
+theorem entX {m : Nat} [NeZero m] (X Y Ri : Fin m) : ∀ i < 8, seqX (entV X Y Ri) entB i = psV (entPS (X * Ri) (Y * Ri)) i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals simp only [entB, seqX, Blk.val, outX, eo0, eo1, eo2, eo3, eo4,
+      evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, entPS, entV, Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false,
+      Nat.reduceSub, Nat.reduceAdd, fin1, Fin.zero_add, Fin.one_mul]
+  all_goals grind -lia
+
+/-- The entry's code is the blocks'. -/
+theorem entCode_eq : entCode.inlineAll = seqC sqrNI mulNI entB := rfl
 
 /-! ## The loop of doublings -/
 

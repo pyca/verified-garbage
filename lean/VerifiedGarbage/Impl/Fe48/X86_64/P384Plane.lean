@@ -76,9 +76,12 @@ def lin2Limb (pS pB j : Nat) : List Instr :=
 
 def lin2 (pS pB : Nat) : List Instr := ldMasks ++ (List.range 8).flatMap (lin2Limb pS pB)
 
-/-- Where the doubling keeps the bias and the point's copy (places, from 32 on: `slotOff`). -/
-def pB : Nat := 32
-def pS : Nat := 40
+/-- Where the bias, the point's copy, the entry's constants and its temporaries are (places, from 32 on: `slotOff`):
+the working space's bytes 640, 896, 1152 and 1664. -/
+def pB : Nat := 52
+def pS : Nat := 60
+def pC : Nat := 68
+def pT : Nat := 84
 
 /-- `mulNI` as a call. -/
 def mulP : Prog isa := .call "vg_p384_mulni_ifma" (.block mulNI)
@@ -93,5 +96,52 @@ def dblP : Prog isa := .call "vg_p384_plane_dbl_ifma" dblCode
 def dblLoop (n : Nat) : Prog isa :=
   .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
     (.loop (.seq dblP (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)
+
+/-! ## Entry into the plane
+
+From `x R` and `y R` (lanes 0 and 1 of the slot at `pC`, with `R⁻¹` and 1 in lanes 2 and 3), five rounds of
+products give the point's state: `x`, `y`; `q = (2y)²`, `M = (x - 1)(3x + 3)`; `3xq`, `M²`, `q²`; with
+`D = 3xq - M²`, `m = M D`, `D²`; with `N = 2m - q²`, `[D³, 2yN, N², N q²]`.
+-/
+
+/-- Block 0: inputs at places [68, 52]. -/
+def entIn0 : List Nat := [68, 52]
+def entOut0 : List Lanes.OutV := [⟨0, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
+  ⟨8, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [], []]⟩,
+  ⟨68, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩]]⟩,
+  ⟨52, [[⟨1, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩]
+
+/-- Block 1: inputs at places [0, 68, 52]. -/
+def entIn1 : List Nat := [0, 68, 52]
+def entOut1 : List Lanes.OutV := [⟨0, [[⟨0, 1, 2, false⟩], [⟨0, 0, 1, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
+  ⟨8, [[⟨0, 1, 2, false⟩], [⟨0, 0, 3, false⟩, ⟨1, 3, 3, false⟩], [], []]⟩,
+  ⟨84, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
+  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
+
+/-- Block 2: inputs at places [0, 84, 52]. -/
+def entIn2 : List Nat := [0, 84, 52]
+def entOut2 : List Lanes.OutV := [⟨0, [[⟨1, 0, 3, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], []]⟩,
+  ⟨8, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], []]⟩,
+  ⟨84, [[], [⟨1, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩,
+  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
+
+/-- Block 3: inputs at places [0, 84, 52]. -/
+def entIn3 : List Nat := [0, 84, 52]
+def entOut3 : List Lanes.OutV := [⟨0, [[⟨1, 2, 1, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
+  ⟨8, [[⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 1, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 1, 1, false⟩], [], []]⟩,
+  ⟨84, [[⟨0, 0, 1, false⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [], [⟨0, 2, 1, false⟩]]⟩,
+  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
+
+/-- Block 4: inputs at places [0, 84, 52]. -/
+def entIn4 : List Nat := [0, 84, 52]
+def entOut4 : List Lanes.OutV := [⟨0, [[⟨0, 1, 1, false⟩], [⟨1, 1, 2, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 2, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 3, 1, false⟩]]⟩,
+  ⟨8, [[⟨1, 0, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 1, 1, false⟩], [⟨0, 0, 2, false⟩, ⟨1, 3, 1, true⟩, ⟨2, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩,
+  ⟨52, [[⟨2, 0, 1, false⟩], [⟨2, 1, 1, false⟩], [⟨2, 2, 1, false⟩], [⟨2, 3, 1, false⟩]]⟩]
+
+/-- The entry's code. -/
+def entCode : Prog isa :=
+  .seq (.block (Lanes.genLin mb entIn0 entOut0)) <| .seq mulP <| .seq (.block (Lanes.genLin mb entIn1 entOut1)) <| .seq mulP <|
+  .seq (.block (Lanes.genLin mb entIn2 entOut2)) <| .seq mulP <| .seq (.block (Lanes.genLin mb entIn3 entOut3)) <| .seq mulP <|
+  .seq (.block (Lanes.genLin mb entIn4 entOut4)) mulP
 
 end VG.Impl.Fe48.X86_64.P384Plane
