@@ -57,7 +57,7 @@ def stV (r : Reg) (b n : Nat) : List Instr := (List.range n).map fun j => .evSto
 
 /-- `r := rdi + o` for each `(r, o)`. -/
 def ptrs (l : List (Reg × Nat)) : List Instr :=
-  l.flatMap fun e => [.mov e.1 (.reg .rdi), .alu .add e.1 (.imm (BitVec.ofNat 32 e.2))]
+  l.map fun e => .lea e.1 { base := .rdi, disp := (e.2 : Int) }
 
 /-- Each register `r += 32`. -/
 def incs (l : List Reg) : List Instr := l.map fun r => .alu .add r (.imm (BitVec.ofNat 32 32))

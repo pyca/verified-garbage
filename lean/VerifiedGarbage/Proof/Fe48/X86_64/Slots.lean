@@ -690,7 +690,7 @@ end
 
 /-- `r := rdi + o` for each `(r, o)`. -/
 def ptrs (l : List (Reg × Nat)) : List Instr :=
-  l.flatMap fun e => [.mov e.1 (.reg .rdi), .alu .add e.1 (.imm (BitVec.ofNat 32 e.2))]
+  l.map fun e => .lea e.1 { base := .rdi, disp := (e.2 : Int) }
 
 /-- What setting pointers leaves: the registers set, and the rest of the state but the flags. -/
 structure PtrInv (s : State) (l : List (Reg × Nat)) (t : State) : Prop where
@@ -705,28 +705,18 @@ theorem ptrs_ok {s : State} : ∀ (l : List (Reg × Nat)), (∀ e ∈ l, e.1 ≠
     WP isa (.block (ptrs l)) s (PtrInv s l)
   | [], _ => WP.block_nil ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl, fun _ he => absurd he List.not_mem_nil⟩
   | (r, o) :: l, hl => by
-    obtain ⟨hr, ho⟩ := hl (r, o) List.mem_cons_self
-    let s1 := s.setReg r (s.gpr .rdi)
-    let s2 := (arithFlags s1 (s1.gpr r + (BitVec.ofNat 32 o).signExtend 64) (2 ^ 64 ≤ (s1.gpr r).toNat + ((BitVec.ofNat 32 o).signExtend 64).toNat)
-      (addOverflow (s1.gpr r) ((BitVec.ofNat 32 o).signExtend 64) (s1.gpr r + (BitVec.ofNat 32 o).signExtend 64))).setReg r
-      (s1.gpr r + (BitVec.ofNat 32 o).signExtend 64)
-    have e2 : (BitVec.ofNat 32 o).signExtend 64 = BitVec.ofNat 64 o := by
-      have hm : (BitVec.ofNat 32 o).msb = false := by
-        rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; simp; omega
-      rw [BitVec.signExtend_eq_setWidth_of_msb_false hm]
-      apply BitVec.eq_of_toNat_eq
-      simp [Nat.mod_eq_of_lt (show o < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show o < 2 ^ 64 by omega)]
+    obtain ⟨hr, -⟩ := hl (r, o) List.mem_cons_self
+    let s2 := s.setReg r (s.ea { base := .rdi, disp := (o : Int) })
+    have e2 : s.ea { base := .rdi, disp := (o : Int) } = s.gpr .rdi + BitVec.ofNat 64 o := by
+      simp only [State.ea, BitVec.ofInt_natCast]
     unfold ptrs
-    rw [List.flatMap_cons, WP.block_append_iff]
-    refine WP.block_cons_iff.2 ⟨s1, rfl, WP.block_cons_iff.2 ⟨s2, rfl, WP.block_nil ?_⟩⟩
+    rw [List.map_cons]
+    refine WP.block_cons_iff.2 ⟨s2, rfl, ?_⟩
     refine WP.mono (ptrs_ok (s := s2) l fun e he => hl e (List.mem_cons_of_mem _ he)) fun t ht => ?_
     obtain ⟨hm, hrd, hwr, hvy, hot, hset⟩ := ht
     have g2 : ∀ x, s2.gpr x = if x = r then s.gpr .rdi + BitVec.ofNat 64 o else s.gpr x := by
       intro x
-      simp only [s2, s1, RegUpd.gpr_setReg, e2]
-      by_cases hx : x = r
-      · simp [hx]
-      · simp only [hx, ite_false]; exact RegUpd.gpr_setReg_of_ne _ _ hx
+      simp only [s2, RegUpd.gpr_setReg, e2]
     have grdi : s2.gpr .rdi = s.gpr .rdi := by rw [g2, ite_eq_right (Ne.symm hr)]
     refine ⟨hm, hrd, hwr, hvy, fun x hx => ?_, fun e he hu => ?_⟩
     · rw [hot x fun e he => hx e (List.mem_cons_of_mem _ he), g2, ite_eq_right (Ne.symm (hx _ List.mem_cons_self))]

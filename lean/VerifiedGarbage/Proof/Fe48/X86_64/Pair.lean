@@ -383,8 +383,8 @@ theorem ptrs_vz {s : State} : ∀ (l : List (Reg × Nat)), WP isa (.block (ptrs 
   | [] => WP.block_nil fun _ _ => rfl
   | (r, o) :: l => by
     unfold ptrs
-    rw [List.flatMap_cons, WP.block_append_iff]
-    refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ?_⟩⟩
+    rw [List.map_cons]
+    refine WP.block_cons_iff.2 ⟨_, rfl, ?_⟩
     refine WP.mono (ptrs_vz l) fun t ht q i => ?_
     rw [ht]; cases q <;> rfl
 
