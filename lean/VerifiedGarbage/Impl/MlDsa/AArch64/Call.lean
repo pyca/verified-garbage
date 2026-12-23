@@ -1,5 +1,5 @@
 module
-public import VerifiedGarbage.Impl.MlKem.AArch64.Compress
+public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 public import VerifiedGarbage.Impl.Tbl.AArch64
 public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 

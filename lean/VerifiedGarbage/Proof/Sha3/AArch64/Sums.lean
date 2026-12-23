@@ -3,21 +3,14 @@ module
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 meta import VerifiedGarbage.Impl.MlKem.AArch64.Decaps
-meta import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.TCB.AArch64.Target
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 meta import VerifiedGarbage.TCB.AArch64.Target
-public import VerifiedGarbage.Impl.MlKem.AArch64.Encode
-meta import VerifiedGarbage.Impl.MlKem.AArch64.Encode
-public import VerifiedGarbage.Impl.MlKem.AArch64.Ntt16
-meta import VerifiedGarbage.Impl.MlKem.AArch64.Ntt16
-public import VerifiedGarbage.Impl.MlKem.AArch64.Kem
-public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
-meta import VerifiedGarbage.Impl.MlKem.AArch64.Kem
-meta import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
+public import VerifiedGarbage.Impl.MlKem.AArch64.VecCodec
+meta import VerifiedGarbage.Impl.MlKem.AArch64.VecCodec
 public import VerifiedGarbage.Impl.MlKem.AArch64.Decaps
 
 /-!
@@ -44,28 +37,52 @@ def callee : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, 
 
 /-! ## ML-KEM's functions -/
 
-taint_summary add : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
-  (.call "vg_mlkem_add" Impl.MlKem.AArch64.add)
+taint_summary addCompress4 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2])
+  (.call "vg_mlkem_add_compress4" (Impl.MlKem.AArch64.VecCodec.addCompress 4).code)
   keeping (VectorTaint.ofRegs callee)
 
-taint_summary sub : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
-  (.call "vg_mlkem_sub" Impl.MlKem.AArch64.sub)
+taint_summary addCompress5 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2])
+  (.call "vg_mlkem_add_compress5" (Impl.MlKem.AArch64.VecCodec.addCompress 5).code)
   keeping (VectorTaint.ofRegs callee)
 
-taint_summary ce : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x2, .x3])
-  (.call "vg_mlkem_compress_encode" Impl.MlKem.AArch64.compressEncode)
+taint_summary addCompress10 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2])
+  (.call "vg_mlkem_add_compress10" (Impl.MlKem.AArch64.VecCodec.addCompress 10).code)
   keeping (VectorTaint.ofRegs callee)
 
-taint_summary dd : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x3])
-  (.call "vg_mlkem_decode_decompress" Impl.MlKem.AArch64.decodeDecompress)
+taint_summary addCompress11 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2])
+  (.call "vg_mlkem_add_compress11" (Impl.MlKem.AArch64.VecCodec.addCompress 11).code)
   keeping (VectorTaint.ofRegs callee)
 
-taint_summary ce1024 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x2, .x3])
-  (.call "vg_mlkem1024_compress_encode" Impl.MlKem1024.AArch64.compressEncode)
+taint_summary subCompress1 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x2])
+  (.call "vg_mlkem_sub_compress1" Impl.MlKem.AArch64.VecCodec.subCompress1.code)
   keeping (VectorTaint.ofRegs callee)
 
-taint_summary dd1024 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1, .x3])
-  (.call "vg_mlkem1024_decode_decompress" Impl.MlKem1024.AArch64.decodeDecompress)
+taint_summary decompress1 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_decompress1" (Impl.MlKem.AArch64.VecCodec.decompress 1).code)
+  keeping (VectorTaint.ofRegs callee)
+
+taint_summary decompress4 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_decompress4" (Impl.MlKem.AArch64.VecCodec.decompress 4).code)
+  keeping (VectorTaint.ofRegs callee)
+
+taint_summary decompress5 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_decompress5" (Impl.MlKem.AArch64.VecCodec.decompress 5).code)
+  keeping (VectorTaint.ofRegs callee)
+
+taint_summary decompress10 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_decompress10" (Impl.MlKem.AArch64.VecCodec.decompress 10).code)
+  keeping (VectorTaint.ofRegs callee)
+
+taint_summary decompress11 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_decompress11" (Impl.MlKem.AArch64.VecCodec.decompress 11).code)
+  keeping (VectorTaint.ofRegs callee)
+
+taint_summary decode12 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_decode12" Impl.MlKem.AArch64.VecCodec.decode12.code)
+  keeping (VectorTaint.ofRegs callee)
+
+taint_summary encode12 : VectorTaint.taint (VectorTaint.ofRegs [.x0, .x1])
+  (.call "vg_mlkem_encode12" Impl.MlKem.AArch64.VecCodec.encode12.code)
   keeping (VectorTaint.ofRegs callee)
 
 end VG.Proof.Sha3.AArch64.MlKemSums
@@ -89,7 +106,8 @@ meta def spongeSumNames : List String :=
 
 /-- The ML-KEM functions' summaries (`MlKemSums`). -/
 meta def mlkemSumNames : List String :=
-  ["add", "sub", "ce", "dd", "ce1024", "dd1024"].map ("VG.Proof.Sha3.AArch64.MlKemSums." ++ ·)
+  ["addCompress4", "addCompress5", "addCompress10", "addCompress11", "subCompress1", "decompress1",
+    "decompress4", "decompress5", "decompress10", "decompress11", "decode12", "encode12"].map ("VG.Proof.Sha3.AArch64.MlKemSums." ++ ·)
 
 /-- The commands of `sponge_taint_summaries ns callee`, with the summaries of
 the permutation and of `pad` and `squeeze` those of `base`, if given (for a

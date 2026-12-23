@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.MlKem.Bits
+public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Proof.MlKem.Scrubbed
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Verified
@@ -133,7 +135,7 @@ def RowTaint (P : KemLay) (i : Nat) : Prop :=
   (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
     (Kem16.kgRowFront P i) h).isSome = true) ∧
   ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
-    (.seq (.block (ptrTo .x0 .x27 (TP P) ++ ptrTo .x1 .x1 (384 * P.k + 384 * i))) Codec12W.encW) h).isSome = true
+    (.seq (.block (ptrTo .x0 .x27 (TP P) ++ ptrTo .x1 .x1 (384 * P.k + 384 * i))) (.call "vg_mlkem_encode12" Impl.MlKem.AArch64.VecCodec.encode12.code)) h).isSome = true
 
 /-- Both runs after `n` entries, `r` rows and `h` blocks, with the same symbols. -/
 def KR (P : KemLay) (σ τ : State) (n r h : Nat) (s u : State) : Prop :=
@@ -457,7 +459,7 @@ def PreTaint (sha3 : Impl.Sha3.AArch64.PairKernel) (P : KemLay) : Prop :=
   (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
     (seqs (kgNoise sha3 P)) h).isSome = true) ∧
   (∀ j < P.k, ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
-    (.seq (.block (ptrTo .x0 .x27 (sOff P j) ++ ptrTo .x1 .x1 (384 * j))) Codec12W.encW) h).isSome = true) ∧
+    (.seq (.block (ptrTo .x0 .x27 (sOff P j) ++ ptrTo .x1 .x1 (384 * j))) (.call "vg_mlkem_encode12" Impl.MlKem.AArch64.VecCodec.encode12.code)) h).isSome = true) ∧
   ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
     (.block (zeroState .x27 ST)) h).isSome = true
 

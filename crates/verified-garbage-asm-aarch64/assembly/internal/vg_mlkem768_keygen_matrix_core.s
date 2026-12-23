@@ -339,101 +339,17 @@ vg_mlkem768_keygen_matrix_core:
 	movz x0, #13344, lsl #0
 	add x0, x27, x0
 	add x1, x1, #0
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-24:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 24b
+	bl {vg_mlkem_encode12}
 	ldr x1, [x27, #19528]
 	movz x0, #14368, lsl #0
 	add x0, x27, x0
 	add x1, x1, #384
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-25:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 25b
+	bl {vg_mlkem_encode12}
 	ldr x1, [x27, #19528]
 	movz x0, #15392, lsl #0
 	add x0, x27, x0
 	add x1, x1, #768
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-26:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 26b
+	bl {vg_mlkem_encode12}
 	add x0, x27, #0
 	movz x9, #0, lsl #0
 	stp x9, x9, [x0, #0]
@@ -460,7 +376,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, {VG_MLKEM_GAMMA}
 	movz x11, #16, lsl #0
 	movz x12, #0, lsl #0
-27:
+24:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
@@ -567,7 +483,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, #32
 	add x12, x12, #32
 	sub x11, x11, #1
-	cbnz x11, 27b
+	cbnz x11, 24b
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	movz x1, #29696, lsl #0
@@ -575,7 +491,7 @@ vg_mlkem768_keygen_matrix_core:
 	movz x9, #3329, lsl #0
 	dup v16.8h, w9
 	movz x11, #32, lsl #0
-28:
+25:
 	ldr q0, [x0, #0]
 	ldr q1, [x1, #0]
 	add v2.8h, v0.8h, v1.8h
@@ -586,72 +502,16 @@ vg_mlkem768_keygen_matrix_core:
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x11, x11, #1
-	cbnz x11, 28b
+	cbnz x11, 25b
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	add x1, x26, #0
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-29:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 29b
+	bl {vg_mlkem_encode12}
 	ldr x1, [x27, #19528]
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	add x1, x1, #1152
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-210:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 210b
+	bl {vg_mlkem_encode12}
 	add x2, x27, #1056
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
@@ -714,11 +574,11 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_reject_both_w16}
 	ldr x30, [x19, #1664]
-	cbz x6, 211f
-	b 212f
-211:
+	cbz x6, 26f
+	b 27f
+26:
 	bl {vg_mlkem_extra_pair_w16}
-212:
+27:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -736,7 +596,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, {VG_MLKEM_GAMMA}
 	movz x11, #16, lsl #0
 	movz x12, #0, lsl #0
-213:
+28:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
@@ -843,7 +703,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, #32
 	add x12, x12, #32
 	sub x11, x11, #1
-	cbnz x11, 213b
+	cbnz x11, 28b
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	movz x1, #30720, lsl #0
@@ -851,7 +711,7 @@ vg_mlkem768_keygen_matrix_core:
 	movz x9, #3329, lsl #0
 	dup v16.8h, w9
 	movz x11, #32, lsl #0
-214:
+29:
 	ldr q0, [x0, #0]
 	ldr q1, [x1, #0]
 	add v2.8h, v0.8h, v1.8h
@@ -862,72 +722,16 @@ vg_mlkem768_keygen_matrix_core:
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x11, x11, #1
-	cbnz x11, 214b
+	cbnz x11, 29b
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	add x1, x26, #384
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-215:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 215b
+	bl {vg_mlkem_encode12}
 	ldr x1, [x27, #19528]
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	add x1, x1, #1536
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-216:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 216b
+	bl {vg_mlkem_encode12}
 	add x2, x27, #1056
 	str x19, [x2, #1800]
 	str x20, [x2, #1808]
@@ -994,11 +798,11 @@ vg_mlkem768_keygen_matrix_core:
 	str x30, [x19, #1664]
 	bl {vg_mlkem_reject_both_w16}
 	ldr x30, [x19, #1664]
-	cbz x6, 217f
-	b 218f
-217:
+	cbz x6, 210f
+	b 211f
+210:
 	bl {vg_mlkem_extra_pair_w16}
-218:
+211:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -1064,7 +868,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x20, x19, #400
 	add x21, x19, #904
 	movz x22, #3, lsl #0
-219:
+212:
 	add x1, x19, #768
 	add x1, x1, #768
 	str x30, [x1, #128]
@@ -1076,7 +880,7 @@ vg_mlkem768_keygen_matrix_core:
 	bl {vg_mlkem_squeeze_pair}
 	ldr x30, [x19, #1664]
 	sub x22, x22, #1
-	cbnz x22, 219b
+	cbnz x22, 212b
 	movz x9, #256, lsl #0
 	movk x9, #513, lsl #16
 	movk x9, #1027, lsl #32
@@ -1117,10 +921,10 @@ vg_mlkem768_keygen_matrix_core:
 	movz x5, #168, lsl #0
 	movz x9, #3329, lsl #0
 	movz x10, #15, lsl #0
-220:
+213:
 	sub x6, x4, #8
 	lsr x6, x6, #63
-	cbz x6, 221f
+	cbz x6, 214f
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1132,22 +936,22 @@ vg_mlkem768_keygen_matrix_core:
 	lsr x12, x7, #4
 	lsl x13, x8, #4
 	add x12, x12, x13
-	cbz x4, 223f
+	cbz x4, 216f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-	cbz x4, 224f
+	cbz x4, 217f
 	sub x13, x12, x9
 	lsr x14, x13, #63
 	str w12, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-224:
-223:
+217:
+216:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1159,22 +963,22 @@ vg_mlkem768_keygen_matrix_core:
 	lsr x12, x7, #4
 	lsl x13, x8, #4
 	add x12, x12, x13
-	cbz x4, 225f
+	cbz x4, 218f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-	cbz x4, 226f
+	cbz x4, 219f
 	sub x13, x12, x9
 	lsr x14, x13, #63
 	str w12, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-226:
-225:
+219:
+218:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1186,56 +990,56 @@ vg_mlkem768_keygen_matrix_core:
 	lsr x12, x7, #4
 	lsl x13, x8, #4
 	add x12, x12, x13
-	cbz x4, 227f
+	cbz x4, 220f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-	cbz x4, 228f
+	cbz x4, 221f
 	sub x13, x12, x9
 	lsr x14, x13, #63
 	str w12, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-228:
-227:
-	ldrb w6, [x2, #0]
-	ldrb w7, [x2, #1]
-	ldrb w8, [x2, #2]
-	add x2, x2, #3
-	sub x5, x5, #1
-	and x11, x7, x10
-	lsl x11, x11, #8
-	add x11, x11, x6
-	lsr x12, x7, #4
-	lsl x13, x8, #4
-	add x12, x12, x13
-	cbz x4, 229f
-	sub x13, x11, x9
-	lsr x14, x13, #63
-	str w11, [x3, #0]
-	lsl x15, x14, #1
-	add x3, x3, x15
-	sub x4, x4, x14
-	cbz x4, 230f
-	sub x13, x12, x9
-	lsr x14, x13, #63
-	str w12, [x3, #0]
-	lsl x15, x14, #1
-	add x3, x3, x15
-	sub x4, x4, x14
-230:
-229:
-	cbz x4, 231f
-	b 232f
-231:
-	movz x5, #0, lsl #0
-232:
-	b 222f
 221:
+220:
+	ldrb w6, [x2, #0]
+	ldrb w7, [x2, #1]
+	ldrb w8, [x2, #2]
+	add x2, x2, #3
+	sub x5, x5, #1
+	and x11, x7, x10
+	lsl x11, x11, #8
+	add x11, x11, x6
+	lsr x12, x7, #4
+	lsl x13, x8, #4
+	add x12, x12, x13
+	cbz x4, 222f
+	sub x13, x11, x9
+	lsr x14, x13, #63
+	str w11, [x3, #0]
+	lsl x15, x14, #1
+	add x3, x3, x15
+	sub x4, x4, x14
+	cbz x4, 223f
+	sub x13, x12, x9
+	lsr x14, x13, #63
+	str w12, [x3, #0]
+	lsl x15, x14, #1
+	add x3, x3, x15
+	sub x4, x4, x14
+223:
+222:
+	cbz x4, 224f
+	b 225f
+224:
+	movz x5, #0, lsl #0
+225:
+	b 215f
+214:
 	ldr q0, [x2, #0]
 	tbl v0.16b, {v0.16b}, v16.16b
 	ushr v1.8h, v0.8h, #4
@@ -1259,18 +1063,18 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, x6
 	add x2, x2, #12
 	sub x5, x5, #4
-222:
-	cbnz x5, 220b
-	cbz x4, 233f
+215:
+	cbnz x5, 213b
+	cbz x4, 226f
 	movz x13, #0, lsl #0
 	str w13, [x3, #0]
-233:
+226:
 	sub x0, x4, #1
 	lsr x0, x0, #63
 	add x22, x0, #0
-	cbz x22, 234f
-	b 235f
-234:
+	cbz x22, 227f
+	b 228f
+227:
 	str x22, [x19, #1848]
 	str x23, [x19, #1856]
 	add x2, x27, #1056
@@ -1327,7 +1131,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x21, x19, #904
 	movz x22, #3, lsl #0
 	movz x22, #5, lsl #0
-236:
+229:
 	add x1, x19, #768
 	add x1, x1, #768
 	str x30, [x1, #128]
@@ -1379,7 +1183,7 @@ vg_mlkem768_keygen_matrix_core:
 	str x6, [x20, #160]
 	add x20, x20, #168
 	sub x22, x22, #1
-	cbnz x22, 236b
+	cbnz x22, 229b
 	movz x9, #256, lsl #0
 	movk x9, #513, lsl #16
 	movk x9, #1027, lsl #32
@@ -1422,10 +1226,10 @@ vg_mlkem768_keygen_matrix_core:
 	movz x5, #280, lsl #0
 	movz x9, #3329, lsl #0
 	movz x10, #15, lsl #0
-237:
+230:
 	sub x6, x4, #8
 	lsr x6, x6, #63
-	cbz x6, 238f
+	cbz x6, 231f
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1437,22 +1241,22 @@ vg_mlkem768_keygen_matrix_core:
 	lsr x12, x7, #4
 	lsl x13, x8, #4
 	add x12, x12, x13
-	cbz x4, 240f
+	cbz x4, 233f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-	cbz x4, 241f
+	cbz x4, 234f
 	sub x13, x12, x9
 	lsr x14, x13, #63
 	str w12, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-241:
-240:
+234:
+233:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1464,22 +1268,22 @@ vg_mlkem768_keygen_matrix_core:
 	lsr x12, x7, #4
 	lsl x13, x8, #4
 	add x12, x12, x13
-	cbz x4, 242f
+	cbz x4, 235f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-	cbz x4, 243f
+	cbz x4, 236f
 	sub x13, x12, x9
 	lsr x14, x13, #63
 	str w12, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-243:
-242:
+236:
+235:
 	ldrb w6, [x2, #0]
 	ldrb w7, [x2, #1]
 	ldrb w8, [x2, #2]
@@ -1491,56 +1295,56 @@ vg_mlkem768_keygen_matrix_core:
 	lsr x12, x7, #4
 	lsl x13, x8, #4
 	add x12, x12, x13
-	cbz x4, 244f
+	cbz x4, 237f
 	sub x13, x11, x9
 	lsr x14, x13, #63
 	str w11, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-	cbz x4, 245f
+	cbz x4, 238f
 	sub x13, x12, x9
 	lsr x14, x13, #63
 	str w12, [x3, #0]
 	lsl x15, x14, #1
 	add x3, x3, x15
 	sub x4, x4, x14
-245:
-244:
-	ldrb w6, [x2, #0]
-	ldrb w7, [x2, #1]
-	ldrb w8, [x2, #2]
-	add x2, x2, #3
-	sub x5, x5, #1
-	and x11, x7, x10
-	lsl x11, x11, #8
-	add x11, x11, x6
-	lsr x12, x7, #4
-	lsl x13, x8, #4
-	add x12, x12, x13
-	cbz x4, 246f
-	sub x13, x11, x9
-	lsr x14, x13, #63
-	str w11, [x3, #0]
-	lsl x15, x14, #1
-	add x3, x3, x15
-	sub x4, x4, x14
-	cbz x4, 247f
-	sub x13, x12, x9
-	lsr x14, x13, #63
-	str w12, [x3, #0]
-	lsl x15, x14, #1
-	add x3, x3, x15
-	sub x4, x4, x14
-247:
-246:
-	cbz x4, 248f
-	b 249f
-248:
-	movz x5, #0, lsl #0
-249:
-	b 239f
 238:
+237:
+	ldrb w6, [x2, #0]
+	ldrb w7, [x2, #1]
+	ldrb w8, [x2, #2]
+	add x2, x2, #3
+	sub x5, x5, #1
+	and x11, x7, x10
+	lsl x11, x11, #8
+	add x11, x11, x6
+	lsr x12, x7, #4
+	lsl x13, x8, #4
+	add x12, x12, x13
+	cbz x4, 239f
+	sub x13, x11, x9
+	lsr x14, x13, #63
+	str w11, [x3, #0]
+	lsl x15, x14, #1
+	add x3, x3, x15
+	sub x4, x4, x14
+	cbz x4, 240f
+	sub x13, x12, x9
+	lsr x14, x13, #63
+	str w12, [x3, #0]
+	lsl x15, x14, #1
+	add x3, x3, x15
+	sub x4, x4, x14
+240:
+239:
+	cbz x4, 241f
+	b 242f
+241:
+	movz x5, #0, lsl #0
+242:
+	b 232f
+231:
 	ldr q0, [x2, #0]
 	tbl v0.16b, {v0.16b}, v16.16b
 	ushr v1.8h, v0.8h, #4
@@ -1564,26 +1368,26 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, x6
 	add x2, x2, #12
 	sub x5, x5, #4
-239:
-	cbnz x5, 237b
-	cbz x4, 250f
+232:
+	cbnz x5, 230b
+	cbz x4, 243f
 	movz x13, #0, lsl #0
 	str w13, [x3, #0]
-250:
+243:
 	sub x0, x4, #1
 	lsr x0, x0, #63
 	and x24, x24, x0
-	cbz x4, 251f
-252:
+	cbz x4, 244f
+245:
 	movz x13, #0, lsl #0
 	str w13, [x3, #0]
 	add x3, x3, #2
 	sub x4, x4, #1
-	cbnz x4, 252b
-251:
+	cbnz x4, 245b
+244:
 	ldr x22, [x19, #1848]
 	ldr x23, [x19, #1856]
-235:
+228:
 	ldr x30, [x19, #1840]
 	ldr x23, [x19, #1832]
 	ldr x22, [x19, #1824]
@@ -1601,7 +1405,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, {VG_MLKEM_GAMMA}
 	movz x11, #16, lsl #0
 	movz x12, #0, lsl #0
-253:
+246:
 	movi v21.2d, #0
 	movi v22.2d, #0
 	movi v23.2d, #0
@@ -1708,7 +1512,7 @@ vg_mlkem768_keygen_matrix_core:
 	add x3, x3, #32
 	add x12, x12, #32
 	sub x11, x11, #1
-	cbnz x11, 253b
+	cbnz x11, 246b
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	movz x1, #31744, lsl #0
@@ -1716,7 +1520,7 @@ vg_mlkem768_keygen_matrix_core:
 	movz x9, #3329, lsl #0
 	dup v16.8h, w9
 	movz x11, #32, lsl #0
-254:
+247:
 	ldr q0, [x0, #0]
 	ldr q1, [x1, #0]
 	add v2.8h, v0.8h, v1.8h
@@ -1727,72 +1531,16 @@ vg_mlkem768_keygen_matrix_core:
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x11, x11, #1
-	cbnz x11, 254b
+	cbnz x11, 247b
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	add x1, x26, #768
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-255:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 255b
+	bl {vg_mlkem_encode12}
 	ldr x1, [x27, #19528]
 	movz x0, #17440, lsl #0
 	add x0, x27, x0
 	add x1, x1, #1920
-	movz x9, #256, lsl #0
-	movk x9, #1026, lsl #16
-	movk x9, #1541, lsl #32
-	movk x9, #2312, lsl #48
-	dup v16.2d, x9
-	movz x9, #3082, lsl #0
-	movk x9, #3597, lsl #16
-	movk x9, #65535, lsl #32
-	movk x9, #65535, lsl #48
-	mov v16.d[1], x9
-	movi v17.2d, #0
-	movz x11, #32, lsl #0
-256:
-	ldr q4, [x0, #0]
-	zip1 v0.8h, v4.8h, v17.8h
-	zip2 v1.8h, v4.8h, v17.8h
-	uzp1 v2.4s, v0.4s, v1.4s
-	uzp2 v3.4s, v0.4s, v1.4s
-	shl v3.4s, v3.4s, #12
-	orr v2.16b, v2.16b, v3.16b
-	tbl v0.16b, {v2.16b}, v16.16b
-	umov x9, v0.d[0]
-	umov x10, v0.d[1]
-	str x9, [x1, #0]
-	str w10, [x1, #8]
-	add x0, x0, #16
-	add x1, x1, #12
-	sub x11, x11, #1
-	cbnz x11, 256b
+	bl {vg_mlkem_encode12}
 	ldr x10, [x27, #19528]
 	ldr x9, [x27, #840]
 	str x9, [x26, #1152]
@@ -2104,113 +1852,113 @@ vg_mlkem768_keygen_matrix_core:
 	ldr x9, [x25, #56]
 	str x9, [x10, #2392]
 	ldr x3, [x27, #19528]
-	cbz x24, 257f
+	cbz x24, 248f
 	add x0, x3, #2400
 	movz x1, #4128, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-258:
+249:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 258b
+	cbnz x2, 249b
 	add x0, x3, #2912
 	movz x1, #5152, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-259:
+250:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 259b
+	cbnz x2, 250b
 	add x0, x3, #3424
 	movz x1, #6176, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-260:
+251:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 260b
+	cbnz x2, 251b
 	add x0, x3, #3936
 	movz x1, #7200, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-261:
+252:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 261b
+	cbnz x2, 252b
 	movz x0, #4448, lsl #0
 	add x0, x3, x0
 	movz x1, #8224, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-262:
+253:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 262b
+	cbnz x2, 253b
 	movz x0, #4960, lsl #0
 	add x0, x3, x0
 	movz x1, #9248, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-263:
+254:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 263b
+	cbnz x2, 254b
 	movz x0, #5472, lsl #0
 	add x0, x3, x0
 	movz x1, #10272, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-264:
+255:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 264b
+	cbnz x2, 255b
 	movz x0, #5984, lsl #0
 	add x0, x3, x0
 	movz x1, #11296, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-265:
+256:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 265b
+	cbnz x2, 256b
 	movz x0, #6496, lsl #0
 	add x0, x3, x0
 	movz x1, #12320, lsl #0
 	add x1, x27, x1
 	movz x2, #32, lsl #0
-266:
+257:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
 	add x0, x0, #16
 	add x1, x1, #16
 	sub x2, x2, #1
-	cbnz x2, 266b
+	cbnz x2, 257b
 	str x24, [x3, #7008]
-257:
+248:
 	add x0, x24, #0
 	ldr x30, [x27, #19520]
 	ldr x24, [x27, #19488]

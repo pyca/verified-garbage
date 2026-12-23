@@ -1,0 +1,46 @@
+// The functions of `src/internal/vg_mlkem_encode12.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_mlkem_encode12:
+	movz x9, #256, lsl #0
+	movk x9, #1026, lsl #16
+	movk x9, #1541, lsl #32
+	movk x9, #2312, lsl #48
+	dup v20.2d, x9
+	movz x9, #3082, lsl #0
+	movk x9, #3597, lsl #16
+	movk x9, #4368, lsl #32
+	movk x9, #5138, lsl #48
+	mov v20.d[1], x9
+	movz x9, #3082, lsl #0
+	movk x9, #3597, lsl #16
+	movk x9, #4368, lsl #32
+	movk x9, #5138, lsl #48
+	dup v21.2d, x9
+	movz x9, #5653, lsl #0
+	movk x9, #6424, lsl #16
+	movk x9, #7194, lsl #32
+	movk x9, #7709, lsl #48
+	mov v21.d[1], x9
+	movz x11, #16, lsl #0
+20:
+	ldr q0, [x0, #0]
+	ldr q1, [x0, #16]
+	ushr v4.4s, v0.4s, #16
+	ushr v5.4s, v1.4s, #16
+	sli v0.4s, v4.4s, #12
+	sli v1.4s, v5.4s, #12
+	tbl v4.16b, {v0.16b, v1.16b}, v20.16b
+	tbl v5.16b, {v0.16b, v1.16b}, v21.16b
+	str q4, [x1, #0]
+	add x9, x1, #8
+	str q5, [x9, #0]
+	add x0, x0, #32
+	add x1, x1, #24
+	sub x11, x11, #1
+	cbnz x11, 20b
+	ret
+	.p2align 6

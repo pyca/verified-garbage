@@ -1,6 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.MlKem.AArch64.PrimCall
+public import VerifiedGarbage.Proof.MlKem.AArch64.Cbd16.Base
+public import VerifiedGarbage.Proof.MlKem.AArch64.Common
+public import VerifiedGarbage.Proof.MlKem.AArch64.NttCommon
+public import VerifiedGarbage.Proof.MlKem.AArch64.Sample
+public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
+public import VerifiedGarbage.Proof.MlKem.Arith
+public import VerifiedGarbage.Spec.MlKem
 public import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem
 public import Lean.Meta.Tactic.Delta

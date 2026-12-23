@@ -8,8 +8,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Ntt
 
 `vg_mlkem768_*` and `vg_mlkem1024_*` are the same code for different
 parameters (`KemLay`): `k`, the widths `d_u` and `d_v` of the ciphertext,
-the size of `scratch`, and the functions that compress and encode, and
-decode and decompress, at those widths. The buffers in `scratch`
+and the size of `scratch`. The buffers in `scratch`
 (`KG`, `KEM`) follow from `k` and the ciphertext's length, and the code
 unrolls its loops over `k` with `seqs`.
 -/
@@ -36,16 +35,6 @@ structure KemLay where
   dv : Nat
   /-- The size of `scratch`, in bytes. -/
   scl : Nat
-  /-- The function compressing and encoding at the widths `du` and `dv`. -/
-  ceName : String
-  ce : Prog isa
-  /-- The function decoding and decompressing at the widths `du` and `dv`. -/
-  ddName : String
-  dd : Prog isa
-
-/-- `f ← f + g`, for polynomials at offsets of `scratch`. -/
-def addAt (f g : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x27 f ++ ptrTo .x1 .x27 g)) (.call "vg_mlkem_add" add)
 
 namespace KemLay
 
@@ -66,9 +55,5 @@ def lay768 : KemLay where
   du := 10
   dv := 4
   scl := 32768
-  ceName := "vg_mlkem_compress_encode"
-  ce := compressEncode
-  ddName := "vg_mlkem_decode_decompress"
-  dd := decodeDecompress
 
 end VG.Impl.MlKem.AArch64

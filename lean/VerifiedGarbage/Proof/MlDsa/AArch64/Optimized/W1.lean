@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
 public import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Trace
 public import VerifiedGarbage.Proof.MlDsa.Round.Decompose
 public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
-import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Ce10
 import VerifiedGarbage.Proof.MlKem.AArch64.Codec16.Lanes
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem
 import VerifiedGarbage.Proof.Framework.Offset
@@ -47,6 +46,17 @@ open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.Optimized.W1
 open VG.Proof.MlDsa.Round VG.Proof.MlDsa.AArch64.Round
 open VG.Proof.MlKem.AArch64.Ntt16 (sqr)
+
+/-- TBL of two registers, from `n`, at the indices `idx`. -/
+theorem vbyte_tbl2 {s : State} {n m d : VReg} {i : Nat} (hi : i < 16) {k : Nat} (hk : (vbyte (s.v m) i).toNat = k)
+    (hk' : k < 32) :
+    vbyte (ofVBytes fun i => if (vbyte (s.v m) i).toNat < 16 * 2 then tableByte s.v n (vbyte (s.v m) i).toNat
+      else if false then vbyte (s.v d) i else 0) i =
+      if k < 16 then vbyte (s.v n) k else vbyte (s.v n.succ) (k - 16) := by
+  rw [vbyte_ofVBytes _ hi, hk, ite_eq_left hk', tableByte]
+  by_cases h : k < 16
+  · rw [ite_eq_left h, Nat.div_eq_of_lt h, Nat.mod_eq_of_lt h]; rfl
+  · rw [ite_eq_right h, show k / 16 = 1 by omega_using [hk', h], show k % 16 = k - 16 by omega_using [hk', h]]; rfl
 
 private theorem narrowByte (b : BitVec 8) : (b.setWidth 128).setWidth 8 = b := by
   rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
@@ -187,8 +197,8 @@ theorem mid_tbl {s : State} {n m d : VReg} (hm : ∀ i < 16, (vbyte (s.v m) i).t
       else if false then vbyte (s.v d) i else 0) e =
       (if e < 4 then vword (s.v n) e else vword (s.v n.succ) (e - 4)).extractLsb' 8 16 := by
   rw [VG.Proof.MlKem.AArch64.Cbd16.half_bytes]
-  rw [VG.Proof.MlKem.AArch64.CodecV.vbyte_tbl2 (by omega_using [he]) (hm (2 * e + 1) (by omega_using [he])) (by omega_using [he]),
-    VG.Proof.MlKem.AArch64.CodecV.vbyte_tbl2 (by omega_using [he]) (hm (2 * e) (by omega_using [he])) (by omega_using [he])]
+  rw [vbyte_tbl2 (by omega_using [he]) (hm (2 * e + 1) (by omega_using [he])) (by omega_using [he]),
+    vbyte_tbl2 (by omega_using [he]) (hm (2 * e) (by omega_using [he])) (by omega_using [he])]
   have k (w : BitVec 32) : w.extractLsb' 16 8 ++ w.extractLsb' 8 8 = w.extractLsb' 8 16 := by
     apply BitVec.eq_of_getLsbD_eq; intro b hb
     simp only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and]
@@ -589,7 +599,7 @@ theorem put_ok {g : Nat} (hg : IsG g) {s : State} (hc : C g s) {Y : Nat → Nat}
     have B0 (i : Nat) (hi : i < 16) : vbyte (s2.v .v0) i = BitVec.ofNat 8 (outByte 95232 Y i) := by
       have k := by4 (i / 3) (i % 3) (by omega_using [hi]) (by omega_using [])
       rw [show 3 * (i / 3) + i % 3 = i by omega_using []] at k
-      rw [u2.get .v0, u1.v, VG.Proof.MlKem.AArch64.CodecV.vbyte_tbl2 hi (hc.low rfl i hi) (by omega_using [hi]), ← k]
+      rw [u2.get .v0, u1.v, vbyte_tbl2 hi (hc.low rfl i hi) (by omega_using [hi]), ← k]
       rfl
     have B1 (i : Nat) (hi : i < 8) : vbyte (s2.v .v1) i = BitVec.ofNat 8 (outByte 95232 Y (16 + i)) := by
       have k := by4 (4 + (i + 4) / 3) ((i + 4) % 3) (by omega_using [hi]) (by omega_using [])

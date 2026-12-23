@@ -989,7 +989,7 @@ variable {P : KemLay} {prf : Nat → Nat → Prog isa}
 theorem prefixM_ok (hash : FixedHash.HashFn) (v : Proof.Sha3.AArch64.Permutation)
     (hG : FixedHash.HashCorrect hash v.callee.name .x27 KEM.ST KEM.WK 72 6
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
-    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Optimized.Tables s₀)
     (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (h8d : Proof.Sha3.AArch64.D8 v.callee.name s₀) :
@@ -1045,7 +1045,7 @@ theorem decapsMatRest_ok (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.A
     {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
     (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
-    (hr : Noise.Room P) (hc : Calls P)
+    (hr : Noise.Room P) (hc : Widths P)
     (ht : TailPre P s₀) {a : Nat → Nat → Poly}
     (ha : ∀ e < P.k * P.k, PolyIsW 16 s₀.mem (tE P s₀ e) (a (e / P.k) (e % P.k)))
     (hk1 : 1 ≤ P.k * P.k)

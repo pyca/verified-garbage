@@ -26,7 +26,6 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.CmacTripleDes.AArch64.Block
 import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Halves
-import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Dword
 
 /-!
 # ML-DSA on AArch64: rounding and packing a row of key generation, verified

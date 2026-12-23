@@ -2,7 +2,6 @@ module
 
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Framework.Mem
-public import VerifiedGarbage.Impl.MlKem.AArch64.Compress
 public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.TCB.AArch64.Target

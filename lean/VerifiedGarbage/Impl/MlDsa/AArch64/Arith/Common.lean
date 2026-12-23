@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Impl.MlKem.AArch64.Compress
 public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 
 /-!

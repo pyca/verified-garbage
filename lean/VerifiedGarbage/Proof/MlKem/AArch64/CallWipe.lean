@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TransformTables
+import VerifiedGarbage.Proof.MlKem.Bits
 public import VerifiedGarbage.Impl.MlKem.AArch64.Wipe
 public import VerifiedGarbage.Impl.MlKem.AArch64.Fn
 public import VerifiedGarbage.Proof.Framework.AArch64.CallWipeConsts
@@ -27,7 +28,6 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.MatrixG
 import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.MatrixGTiming
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Prf
-import VerifiedGarbage.Proof.MlKem.AArch64.PrimCall
 import VerifiedGarbage.Proof.Framework.AArch64.DepthFill
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Zeroize.AArch64Wide
@@ -244,7 +244,7 @@ theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValid
     (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6 [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩]
       [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩]) {s₀ : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Hybrid.ekSrc P))
-    (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P)) (hr : Noise.Room P) (hc : Calls P) (tables : Tables s₀)
+    (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P)) (hr : Noise.Room P) (hc : Widths P) (tables : Tables s₀)
     (ts : TStk s₀)
     (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P)))
@@ -307,7 +307,7 @@ theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValid
 theorem using_correctG {nm : String} (valid : PrfValidW P (enL P) prf nm)
     {s₀ : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Hybrid.ekSrc P))
-    (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P)) (hr : Noise.Room P) (hc : Calls P) (tables : Tables s₀)
+    (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P)) (hr : Noise.Room P) (hc : Widths P) (tables : Tables s₀)
     (ts : TStk s₀)
     (hodd : P.k * P.k % 2 = 1)
     (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placedG P
@@ -792,7 +792,7 @@ theorem encapsP768_correct (v : Proof.Sha3.AArch64.Permutation) :
   have ts := entryS_tables h
   exact using_correctP (sha3 := sha3) (fixedHash v.callee) (prfW_valid v) (enG768_correct v)
     (kem_unstrip (Encaps.pre_of VG.Proof.MlKem.AArch64.KeyGen.wf768 ss.1)) ⟨ss.2.sp, ss.2.args⟩ srcOk768
-    hashOk768 Noise.room768 VG.Proof.MlKem.AArch64.Encaps.calls768 ts.1 ts.2 (by decide) (by decide)
+    hashOk768 Noise.room768 VG.Proof.MlKem.AArch64.Encaps.widths768 ts.1 ts.2 (by decide) (by decide)
     (matrixP768_depth (sha3 := sha3) v) d
 
 theorem encapsP768_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target
@@ -855,7 +855,7 @@ theorem encapsG768_correct (v : Proof.Sha3.AArch64.Permutation) :
   have ts := entryS_tables h
   exact using_correctG (sha3 := sha3) (prfW_valid v)
     (kem_unstrip (Encaps.pre_of VG.Proof.MlKem.AArch64.KeyGen.wf768 ss.1)) ⟨ss.2.sp, ss.2.args⟩ srcOk768
-    hashOk768 Noise.room768 VG.Proof.MlKem.AArch64.Encaps.calls768 ts.1 ts.2 (by decide) (by decide)
+    hashOk768 Noise.room768 VG.Proof.MlKem.AArch64.Encaps.widths768 ts.1 ts.2 (by decide) (by decide)
     (matrixG768_depth (sha3 := sha3)) d
 
 theorem encapsG768_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target
@@ -890,7 +890,7 @@ theorem encapsP1024_correct (v : Proof.Sha3.AArch64.Permutation) :
   have ts := entryS_tables h
   exact using_correctP (sha3 := sha3) (fixedHash v.callee) (prfW_valid v) (enG1024_correct v)
     (kem_unstrip (Encaps.pre_of VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 ss.1)) ⟨ss.2.sp, ss.2.args⟩ srcOk1024
-    hashOk1024 Noise.room1024 VG.Proof.MlKem1024.AArch64.Encaps.calls1024 ts.1 ts.2 (by decide) (by decide)
+    hashOk1024 Noise.room1024 VG.Proof.MlKem1024.AArch64.Encaps.widths1024 ts.1 ts.2 (by decide) (by decide)
     (matrixP1024_depth (sha3 := sha3) v) d
 
 theorem encapsP1024_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AArch64.target

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.DecapsMat
 public import VerifiedGarbage.Spec.MlKem.Matrix
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
@@ -278,7 +279,7 @@ structure MatInst (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.
   hashOk : Hybrid.HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)
   h8 : 8 * (P.ctLen / 8) = P.ctLen
   room : Noise.Room P
-  calls : Calls P
+  calls : Widths P
   hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
     (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))
   hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
@@ -373,7 +374,7 @@ open VG.Proof.MlKem.AArch64.FixedHash (deG768_correct deG1024_correct)
 
 theorem matInst768 {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) : MatInst sha3 v lay768 :=
   ⟨VG.Proof.MlKem.AArch64.KeyGen.wf768, deG768_correct v, srcOkJ768, hashOkJ768, by decide, Noise.room768,
-    VG.Proof.MlKem.AArch64.Encaps.calls768, by decide, by decide, deStart768_depth v,
+    VG.Proof.MlKem.AArch64.Encaps.widths768, by decide, by decide, deStart768_depth v,
     matrixPJ768_depth (sha3 := sha3), habsJ768, deRestP768_icalls v.callee,
     deRestP768_taint v.callee (symSums v), by decide, by decide, by decide, by decide,
     by decide, by decide, jPrfs768_depth (sha3 := sha3), jTopFrom768_depth v, jArgs768_taint,
@@ -383,7 +384,7 @@ theorem matInst768 {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64
 theorem matInst1024 {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permutation) :
     MatInst sha3 v Impl.MlKem1024.AArch64.lay1024 :=
   ⟨VG.Proof.MlKem1024.AArch64.KeyGen.wf1024, deG1024_correct v, srcOkJ1024, hashOkJ1024, by decide,
-    Noise.room1024, VG.Proof.MlKem1024.AArch64.Encaps.calls1024, by decide, by decide, deStart1024_depth v,
+    Noise.room1024, VG.Proof.MlKem1024.AArch64.Encaps.widths1024, by decide, by decide, deStart1024_depth v,
     matrixPJ1024_depth (sha3 := sha3), habsJ1024, deRestP1024_icalls v.callee,
     deRestP1024_taint v.callee (symSums v), by decide, by decide, by decide, by decide,
     by decide, by decide, jPrfs1024_depth (sha3 := sha3), jTopFrom1024_depth v, jArgs1024_taint,

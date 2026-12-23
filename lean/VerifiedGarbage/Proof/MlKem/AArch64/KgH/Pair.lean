@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.MlKem.AArch64.VecCodec.Codecs
 public import VerifiedGarbage.Proof.MlKem.AArch64.KgA
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Matrix
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
@@ -18,8 +19,6 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.Ops16
 import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.KeyGenPrefix
 import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.Tables
 import VerifiedGarbage.Proof.Framework.WriteBytes
-import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Dd10Step
-import VerifiedGarbage.Proof.MlKem.AArch64.CodecV.Blocks
 import VerifiedGarbage.Proof.MlKem.AArch64.NttVec
 import VerifiedGarbage.Proof.MlKem.Encode
 import VerifiedGarbage.Proof.Rc4.AArch64.Vec
@@ -602,15 +601,16 @@ theorem enc12W_okK {s₀ : State} (hp : Pre P s₀) {off b o : Nat} (ho : PolyOf
     rw [e₂, h₁.get (breg b) (by simpa using hx0), hk.breg hb4 (by omega_using [hb])]
   have cr := cov_r hp kb₂ (b := 3) (by decide) fo3
   have cw := cov_w hp kb₂ ⟨by omega_using [hb], hb4⟩ fo
-  refine WP.mono (Codec12W.encW_ok (P := F) x0 x1 ⟨by rw [m₂]; exact hr, fun j hj => ?_, fun j n hj => ?_, ?_⟩)
-    fun s₃ ⟨k₃,f₃,b₃⟩ => ?_
-  · exact cr _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
-  · exact cw _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
-  · exact (hp.args.rdisj (b₁ := 3) (o₁ := off) (l₁ := 1024) (by decide) hb4 fo3 fo (by omega_using [hb])).sub_left
+  refine WP.mono (VecCodec.encode12_call (P := F) (by rw [x0, m₂]; exact hr) ⟨fun j n hj => ?_, fun j n hj => ?_, ?_⟩)
+    fun s₃ ⟨k₃,b₃⟩ => ?_
+  · rw [x0]; exact cr _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
+  · rw [x1]; exact cw _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
+  · rw [x0, x1]; exact (hp.args.rdisj (b₁ := 3) (o₁ := off) (l₁ := 1024) (by decide) hb4 fo3 fo (by omega_using [hb])).sub_left
       (half_sub _)
-  refine ⟨kb₂.frame k₃ f₃ (by decide) fun r hr => by
+  rw [x1] at k₃ b₃
+  refine ⟨kb₂.call k₃ fun r hr => by
       rw [List.mem_singleton.mp hr]; exact kb_disj hp hb4 fo (.inl (by omega_using [hb])) (by omega_using [hb]),
-    by rw [← m₂]; exact f₃, b₃, by rw [k₃.get .x24 (by decide), h₂.get .x24, h₁.get .x24]⟩
+    by rw [← m₂]; exact k₃.frame, b₃, by rw [k₃.cs _ (by decide) (by decide), h₂.get .x24, h₁.get .x24]⟩
 
 /-- `enc12W_okK` into `dk`, whose pointer is kept in `scratch` (`DK`). -/
 theorem enc12WArg_okK {s₀ : State} (hp : Pre P s₀) {off o : Nat} (ho : PolyOff P off) (ho4 : o < 4096)
@@ -632,15 +632,16 @@ theorem enc12WArg_okK {s₀ : State} (hp : Pre P s₀) {off o : Nat} (ho : PolyO
   have x1 : s₂.gpr .x1 = kA s₀ 2 + BitVec.ofNat 64 o := by rw [e₂, h₁.get .x1, e₀]
   have cr := cov_r hp kb₂ (b := 3) (by decide) fo3
   have cw := cov_w hp kb₂ ⟨by decide, by decide⟩ fo
-  refine WP.mono (Codec12W.encW_ok (P := F) x0 x1 ⟨by rw [m₂]; exact hr, fun j hj => ?_, fun j n hj => ?_, ?_⟩)
-    fun s₃ ⟨k₃,f₃,b₃⟩ => ?_
-  · exact cr _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
-  · exact cw _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
-  · exact (hp.args.rdisj (b₁ := 3) (o₁ := off) (l₁ := 1024) (by decide) (by decide) fo3 fo (.inl (by decide))).sub_left
+  refine WP.mono (VecCodec.encode12_call (P := F) (by rw [x0, m₂]; exact hr) ⟨fun j n hj => ?_, fun j n hj => ?_, ?_⟩)
+    fun s₃ ⟨k₃,b₃⟩ => ?_
+  · rw [x0]; exact cr _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
+  · rw [x1]; exact cw _ _ (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hj]) (by decide)))
+  · rw [x0, x1]; exact (hp.args.rdisj (b₁ := 3) (o₁ := off) (l₁ := 1024) (by decide) (by decide) fo3 fo (.inl (by decide))).sub_left
       (half_sub _)
-  refine ⟨kb₂.frame k₃ f₃ (by decide) fun r hr => by
+  rw [x1] at k₃ b₃
+  refine ⟨kb₂.call k₃ fun r hr => by
       rw [List.mem_singleton.mp hr]; exact kb_disj hp (by decide) fo (.inl (by decide)) (by decide),
-    by rw [← m₂]; exact f₃, b₃, by rw [k₃.get .x24 (by decide), h₂.get .x24, h₁.get .x24, o₀.get .x24 (by decide)]⟩
+    by rw [← m₂]; exact k₃.frame, b₃, by rw [k₃.cs _ (by decide) (by decide), h₂.get .x24, h₁.get .x24, o₀.get .x24 (by decide)]⟩
 
 end VG.Proof.MlKem.AArch64.KeyGen
 

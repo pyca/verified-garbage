@@ -1,6 +1,5 @@
 module
 
-import VerifiedGarbage.Proof.MlKem.AArch64.PrimCall
 public import VerifiedGarbage.Impl.MlKem.AArch64.NoiseWith
 public import VerifiedGarbage.Proof.MlKem.AArch64.KeccakCall
 public import VerifiedGarbage.Proof.MlKem.Mem16
@@ -17,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Impl.MlKem.AArch64.Cbd16
 import VerifiedGarbage.Proof.Blowfish.AArch64.Lanes
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
+import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 public import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
@@ -31,6 +31,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Impl.MlKem.AArch64.Cbd16
 meta import VerifiedGarbage.Proof.Blowfish.AArch64.Lanes
 meta import VerifiedGarbage.Proof.Framework.AArch64.Simd
+meta import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 meta import VerifiedGarbage.Proof.Framework.Semantics
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -57,19 +58,17 @@ open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Proof.Rc4.AArch64
 open VG.Impl.MlKem.AArch64.Cbd16 (prepare)
 
-theorem prepare_ok (s : State)
-    (h18 : s.v .v18 = broadcast 0x55) (h19 : s.v .v19 = broadcast 0x33)
-    (h20 : s.v .v20 = broadcast 0x22) (h21 : s.v .v21 = broadcast 15) :
+theorem prepare_ok (s : State) (h21 : s.v .v21 = broadcast 15) :
     WP isa (.block prepare) s fun t =>
-      t.v .v2 = diffBytes (s.v .v0) &&& broadcast 15 ∧
-      t.v .v3 = shiftBytes 4 (diffBytes (s.v .v0)) ∧
+      t.v .v2 = s.v .v0 &&& broadcast 15 ∧
+      t.v .v3 = shiftBytes 4 (s.v .v0) ∧
       t.mem = s.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
-      (∀ r, r ≠ .v0 → r ≠ .v1 → r ≠ .v2 → r ≠ .v3 → t.v r = s.v r) := by
+      (∀ r, r ≠ .v2 → r ≠ .v3 → t.v r = s.v r) := by
   unfold prepare
-  rrun [h18,h19,h20,h21,VShiftOp.eval,shiftBytes,diffBytes,sumBytes,RegUpd.sp_setV]
-  refine ⟨by rfl, by rfl, ?_⟩
-  intro r h0 h1 h2 h3
-  simp only [h0,h1,h2,h3,ite_false]
+  rrun [h21,VShiftOp.eval,shiftBytes,RegUpd.sp_setV]
+  refine ⟨by rfl, ?_⟩
+  intro r h2 h3
+  simp only [h2,h3,ite_false]
 
 end VG.Proof.MlKem.AArch64.Cbd16
 
@@ -94,7 +93,7 @@ open VG VG.AArch64 VG.Proof.MlKem VG.Proof.MlKem.AArch64 VG.Spec.MlKem
 
 theorem G_nibble (s : State) {i : Nat} (hi : i < 256) :
     (Cbd2.G s i).toNat =
-      ((nibble (BitVec.ofNat 8 (Cbd2.byte s (i/2))) (i%2 != 0)).toNat + 3327)%3329 := by
+      centre (nibble (BitVec.ofNat 8 (Cbd2.byte s (i/2))) (i%2 != 0)).toNat := by
   have hv := (Cbd2.B s).getD (i/2) 0 |>.isLt
   have hn := (nibble_values (Cbd2.byte s (i/2)) hv (i%2 != 0)).2
   rw [hn, Cbd2.G, samplePolyCBD2_val _ (show i < n from hi)]
@@ -120,7 +119,7 @@ section
 /-!
 # `vg_mlkem16_cbd2` on AArch64: sixteen coefficients from their nibbles
 
-`grp16`: the nibbles `f ≤ 4` of sixteen coefficients, in the bytes of `v4`,
+`grp16`: the nibbles `f < 16` of sixteen coefficients, in the bytes of `v4`,
 are looked up in the tables of the low and high bytes of `(f - 2) mod q`
 (`loV`, `hiV`), and the two bytes of each coefficient interleaved.
 -/
@@ -132,29 +131,31 @@ namespace VG.Proof.MlKem.AArch64.Cbd16W
 open VG VG.AArch64 VG.Proof.MlKem.AArch64
 open VG.Impl.MlKem.AArch64.Cbd16 (grp16)
 
-/-- The low bytes of `(f - 2) mod q` at byte `f ≤ 4` of each doubleword. -/
-def loV : BitVec 128 := ofVDwords 0x00000002010000FF 0x00000002010000FF
+/-- The low bytes of the coefficients of the half-bytes `f`, at byte `f`. -/
+def loV : BitVec 128 := ofVDwords 0x0100000002010100 0x000000FF01000000
 /-- Their high bytes. -/
-def hiV : BitVec 128 := ofVDwords 0x0D0C 0x0D0C
+def hiV : BitVec 128 := ofVDwords 0x0000000D00000000 0x000D0D0C0000000D
 
-theorem tables_val : ∀ f < 5,
-    (vbyte loV f).toNat = (f + 3327) % 3329 % 256 ∧ (vbyte hiV f).toNat = (f + 3327) % 3329 / 256 := by
+theorem centre_lt (f : Nat) : Cbd16.centre f < 3329 := Nat.mod_lt _ (by decide)
+
+theorem tables_val : ∀ f < 16,
+    (vbyte loV f).toNat = Cbd16.centre f % 256 ∧ (vbyte hiV f).toNat = Cbd16.centre f / 256 := by
   decide
 
-/-- The bytes of a table lookup of indices `F e ≤ 4`. -/
+/-- The bytes of a table lookup of indices `F e < 16`. -/
 theorem vbyte_tbl {T x : BitVec 128} {F : Nat → Nat} (hx : ∀ e < 16, (vbyte x e).toNat = F e)
-    (hf : ∀ e < 16, F e ≤ 4) {e : Nat} (he : e < 16) :
+    (hf : ∀ e < 16, F e < 16) {e : Nat} (he : e < 16) :
     vbyte (ofVBytes fun i => if (vbyte x i).toNat < 16 then vbyte T (vbyte x i).toNat else 0) e =
       vbyte T (F e) := by
   rw [vbyte_ofVBytes _ he, hx e he, ite_eq_left (by have := hf e he; omega_using [this])]
 
 /-- The interleaved bytes of the coefficient of nibble `F (b / 2)`. -/
-theorem vbyte_zip_tbl {lo hi : BitVec 128} {F : Nat → Nat} (hf : ∀ e < 16, F e ≤ 4)
+theorem vbyte_zip_tbl {lo hi : BitVec 128} {F : Nat → Nat} (hf : ∀ e < 16, F e < 16)
     (hl : ∀ e < 16, vbyte lo e = vbyte loV (F e)) (hh : ∀ e < 16, vbyte hi e = vbyte hiV (F e))
     {b : Nat} (hb : b < 16) :
-    (vbyte (VPermOp.eval .zip1 .b16 lo hi) b).toNat = (F (b / 2) + 3327) % 3329 / 256 ^ (b % 2) % 256 ∧
+    (vbyte (VPermOp.eval .zip1 .b16 lo hi) b).toNat = Cbd16.centre (F (b / 2)) / 256 ^ (b % 2) % 256 ∧
       (vbyte (VPermOp.eval .zip2 .b16 lo hi) b).toNat =
-        (F (8 + b / 2) + 3327) % 3329 / 256 ^ (b % 2) % 256 := by
+        Cbd16.centre (F (8 + b / 2)) / 256 ^ (b % 2) % 256 := by
   rw [VG.Proof.Blowfish.AArch64.vbyte_zip1 _ _ hb, VG.Proof.Blowfish.AArch64.vbyte_zip2 _ _ hb]
   have t1 := tables_val (F (b / 2)) (by have := hf (b / 2) (by omega_using [hb]); omega_using [this])
   have t2 := tables_val (F (8 + b / 2)) (by have := hf (8 + b / 2) (by omega_using [hb]); omega_using [this])
@@ -164,8 +165,8 @@ theorem vbyte_zip_tbl {lo hi : BitVec 128} {F : Nat → Nat} (hf : ∀ e < 16, F
     exact ⟨rfl, rfl⟩
   · rw [ite_eq_right (by omega_using [h]), ite_eq_right (by omega_using [h]), hh _ (by omega_using [hb]), hh _ (by omega_using [hb]), t1.2,
       t2.2, h, Nat.pow_one]
-    have e : ∀ f, (f + 3327) % 3329 / 256 % 256 = (f + 3327) % 3329 / 256 := fun f =>
-      Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by have := Nat.mod_lt (f + 3327) (show 3329 > 0 by decide); omega_using []))
+    have e : ∀ f, Cbd16.centre f / 256 % 256 = Cbd16.centre f / 256 := fun f =>
+      Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by have := centre_lt f; omega_using [this]))
     rw [e, e]
     exact ⟨rfl, rfl⟩
 
@@ -177,12 +178,12 @@ theorem grp16_ok {s : State} {off : Nat} {a : Addr} {F : Nat → Nat}
     (ha : s.gpr .x1 + BitVec.ofNat 64 off = a) (hin : InRegions s.wr a 16)
     (hin' : InRegions s.wr (a + BitVec.ofNat 64 16) 16)
     (hlo : s.v .v16 = loV) (hhi : s.v .v17 = hiV)
-    (hx : ∀ e < 16, (vbyte (s.v .v4) e).toNat = F e) (hf : ∀ e < 16, F e ≤ 4)
+    (hx : ∀ e < 16, (vbyte (s.v .v4) e).toNat = F e) (hf : ∀ e < 16, F e < 16)
     (k : ∀ t (x y : BitVec 128), t.gpr = s.gpr → t.rd = s.rd → t.wr = s.wr → t.sp = s.sp →
       (∀ r, r ≠ .v5 → r ≠ .v6 → r ≠ .v7 → t.v r = s.v r) →
       t.mem = (s.mem.write a 16 x).write (a + BitVec.ofNat 64 16) 16 y →
-      (∀ b < 16, (vbyte x b).toNat = (F (b / 2) + 3327) % 3329 / 256 ^ (b % 2) % 256) →
-      (∀ b < 16, (vbyte y b).toNat = (F (8 + b / 2) + 3327) % 3329 / 256 ^ (b % 2) % 256) →
+      (∀ b < 16, (vbyte x b).toNat = Cbd16.centre (F (b / 2)) / 256 ^ (b % 2) % 256) →
+      (∀ b < 16, (vbyte y b).toNat = Cbd16.centre (F (8 + b / 2)) / 256 ^ (b % 2) % 256) →
       WP isa (.block rest) t Q) :
     WP isa (.block (grp16 off ++ rest)) s Q := by
   unfold grp16
@@ -271,13 +272,13 @@ theorem Pre.byte_eq {s₀ : State} (hp : Pre s₀) {m : Mem} (hf : Frame [fR s�
   show _ = ((bytesAt s₀.mem (Cbd2.bP s₀) 128).getD j 0).toNat
   rw [bytesAt_getD _ _ hj]
 
-theorem nib_le (s₀ : State) (k i : Nat) : nib s₀ k i ≤ 4 :=
+theorem nib_le (s₀ : State) (k i : Nat) : nib s₀ k i < 16 :=
   (nibble_values _ (byte_lt _) _).1
 
 /-- The bytes of the output, from the nibbles. -/
 theorem L_nib (s₀ : State) {k i b : Nat} (hk : k < 8) (hi : i < 32) (hb : b < 2) :
-    (L s₀ (64 * k + 2 * i + b)).toNat = (nib s₀ k i + 3327) % 3329 / 256 ^ b % 256 := by
-  have hc : coef s₀ (32 * k + i) = (nib s₀ k i + 3327) % 3329 := by
+    (L s₀ (64 * k + 2 * i + b)).toNat = Cbd16.centre (nib s₀ k i) / 256 ^ b % 256 := by
+  have hc : coef s₀ (32 * k + i) = Cbd16.centre (nib s₀ k i) := by
     have h := G_nibble s₀ (i := 32 * k + i) (by omega_using [hk, hi])
     rw [Cbd2.G, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_trans (Fin.isLt _) (by decide)),
       show (32 * k + i) / 2 = 16 * k + i / 2 by omega_using [], show (32 * k + i) % 2 = i % 2 by omega_using []] at h
@@ -289,9 +290,6 @@ theorem L_nib (s₀ : State) {k i b : Nat} (hk : k < 8) (hi : i < 32) (hb : b < 
 structure Consts (s : State) : Prop where
   lo : s.v .v16 = loV
   hi : s.v .v17 = hiV
-  c18 : s.v .v18 = broadcast 0x55
-  c19 : s.v .v19 = broadcast 0x33
-  c20 : s.v .v20 = broadcast 0x22
   c21 : s.v .v21 = broadcast 15
 
 theorem Consts.of {s t : State} (h : Consts s) (hv : ∀ r, r ≠ .v0 → r ≠ .v1 → r ≠ .v2 → r ≠ .v3 →
@@ -300,12 +298,6 @@ theorem Consts.of {s t : State} (h : Consts s) (hv : ∀ r, r ≠ .v0 → r ≠ 
       (by decide)]; exact h.lo,
    by rw [hv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)]; exact h.hi,
-   by rw [hv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact h.c18,
-   by rw [hv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact h.c19,
-   by rw [hv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide)]; exact h.c20,
    by rw [hv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)]; exact h.c21⟩
 
@@ -406,16 +398,12 @@ theorem step {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < 8)
   · rw [h.rd, h.wr, hp.rd, hp.wr, h.x0]
     exact in_rd (in_regions (List.mem_singleton_self _) (contains_off (by omega_using [hk]) (by decide)))
   rw [WP.block_append_iff]
-  refine WP.mono (prepare_ok s1
-    (by rw [h1.get .v18]; exact h.consts.c18)
-    (by rw [h1.get .v19]; exact h.consts.c19)
-    (by rw [h1.get .v20]; exact h.consts.c20)
-    (by rw [h1.get .v21]; exact h.consts.c21)) ?_
+  refine WP.mono (prepare_ok s1 (by rw [h1.get .v21]; exact h.consts.c21)) ?_
   intro s2 ⟨v2, v3, m2, g2, rd2, wr2, sp2, hv2⟩
   have mem2 : s2.mem = s.mem := m2.trans h1.mem
   have gpr2 : s2.gpr = s.gpr := g2.trans h1.gpr
-  have cs2 : Consts s2 := h.consts.of fun r r0 r1 r2 r3 _ _ _ _ => by
-    rw [hv2 r r0 r1 r2 r3, h1.get r r0]
+  have cs2 : Consts s2 := h.consts.of fun r r0 _ r2 r3 _ _ _ _ => by
+    rw [hv2 r r2 r3, h1.get r r0]
   have nl : ∀ e < 16,
       (vbyte (VPermOp.eval .zip1 .b16 (s2.v .v2) (s2.v .v3)) e).toNat = nib s₀ k (16 * 0 + e) ∧
       (vbyte (VPermOp.eval .zip2 .b16 (s2.v .v2) (s2.v .v3)) e).toNat = nib s₀ k (16 * 1 + e) := by
@@ -463,12 +451,11 @@ theorem step {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < 8)
   · rw [kept.mem, show 64 * (k + 1) = 64 * k + 32 * 1 + 32 by omega_using []]; exact o4
   · rw [kept.mem]; exact f4
 
-theorem init (s : State) : WP isa (.block (tables ++ constant .v18 .b16 0x55 ++
-    constant .v19 .b16 0x33 ++ constant .v20 .b16 0x22 ++ constant .v21 .b16 15 ++
+theorem init (s : State) : WP isa (.block (tables ++ constant .v21 .b16 15 ++
     ([.movz .x .x10 8 0] : List Instr))) s (Inv s 0) := by
   unfold tables constant
-  rrun [List.append_assoc, List.cons_append, List.nil_append, RegUpd.sp_write, RegUpd.sp_setV]
-  refine ⟨rfl, rfl, rfl, ?_, ?_, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_, ?_⟩
+  rrun [List.append_assoc, List.cons_append, List.nil_append, RegUpd.sp_write, RegUpd.sp_setV, setLane_pair_hi]
+  refine ⟨rfl, rfl, rfl, ?_, ?_, rfl, ⟨rfl, rfl, rfl⟩, ?_, ?_⟩
   · change s.gpr .x0 = Cbd2.bP s + BitVec.ofNat 64 (16 * 0)
     simp [Cbd2.bP]
   · change s.gpr .x1 = Cbd2.fP s + BitVec.ofNat 64 (64 * 0)
@@ -536,8 +523,8 @@ theorem cbd16_call {s : State} {b f : Addr} (h0 : s.gpr .x0 = b) (h1 : s.gpr .x1
     (hw : Covers [⟨f, 512⟩] s.wr) {Q : State → Prop}
     (hQ : ∀ s', Kept [⟨f, 512⟩] s s' → PolyIsW 16 s'.mem f (samplePolyCBD 2 (bytesAt s.mem b 128)) → Q s') :
     WP isa (.call "vg_mlkem16_cbd2" Cbd16.code16) s Q := by
-  have c0 : s.callEntry.gpr .x0 = b := (entry s).trans h0
-  have c1 : s.callEntry.gpr .x1 = f := (entry s).trans h1
+  have c0 : s.callEntry.gpr .x0 = b := (State.callEntry_gpr s (by decide)).trans h0
+  have c1 : s.callEntry.gpr .x1 = f := (State.callEntry_gpr s (by decide)).trans h1
   refine WP.callV (k := cbd2_16AArch64) Cbd16W.correct (rd := [⟨b, 128⟩]) (wr := [⟨f, 512⟩]) ?_ hc hw ?_
   · simp only [cbd2_16AArch64, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr, c0, c1]
     exact ⟨trivial, trivial, hd⟩

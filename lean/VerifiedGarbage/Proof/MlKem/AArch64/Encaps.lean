@@ -153,9 +153,7 @@ theorem key_far {s₀ : State} (hp : Pre P (enL P) s₀) {r : Region}
 
 /-! ## ML-KEM-768 -/
 
-theorem calls768 : Calls lay768 :=
-  ⟨fun h0 h1 h2 h3 hd => compressEncode_call h0 h1 h2 h3 (by rcases hd with rfl | rfl <;> decide),
-    fun h0 h1 h2 h3 hd => decodeDecompress_call h0 h1 h2 h3 (by rcases hd with rfl | rfl <;> decide)⟩
+theorem widths768 : Widths lay768 := ⟨.inl rfl, .inl rfl⟩
 
 /-- A state satisfying the precondition. -/
 def sat : State where

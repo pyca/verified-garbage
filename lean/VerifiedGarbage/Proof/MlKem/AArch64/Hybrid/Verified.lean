@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Impl.MlKem.AArch64.Hybrid
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintEraseOff
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole
@@ -11,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlKem.AArch64.KemCommon
 import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 import VerifiedGarbage.TCB.Axioms
+meta import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 meta import VerifiedGarbage.Impl.MlKem.AArch64.Hybrid
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintEraseOff
 meta import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole

@@ -75,11 +75,24 @@ abbrev squeezeCall (c : Impl.Sha3.AArch64.Callee) : Prog isa :=
 
 /-- ML-KEM's functions' summaries (`MlKemSums`), the same for every backend. -/
 abbrev mlkem : List (Taint.Summary isa VectorTaint.taint.T) :=
-  [Taint.sumOf MlKemSums.add, Taint.sumOf MlKemSums.sub, Taint.sumOf MlKemSums.ce,
-    Taint.sumOf MlKemSums.dd, Taint.sumOf MlKemSums.ce1024, Taint.sumOf MlKemSums.dd1024]
+  [Taint.sumOf MlKemSums.addCompress4,
+    Taint.sumOf MlKemSums.addCompress5,
+    Taint.sumOf MlKemSums.addCompress10,
+    Taint.sumOf MlKemSums.addCompress11,
+    Taint.sumOf MlKemSums.subCompress1,
+    Taint.sumOf MlKemSums.decompress1,
+    Taint.sumOf MlKemSums.decompress4,
+    Taint.sumOf MlKemSums.decompress5,
+    Taint.sumOf MlKemSums.decompress10,
+    Taint.sumOf MlKemSums.decompress11,
+    Taint.sumOf MlKemSums.decode12,
+    Taint.sumOf MlKemSums.encode12]
 
 theorem mlkem_ok : Taint.AllOk VectorTaint.taint mlkem :=
-  ⟨MlKemSums.add, MlKemSums.sub, MlKemSums.ce, MlKemSums.dd, MlKemSums.ce1024, MlKemSums.dd1024,
+  ⟨MlKemSums.addCompress4, MlKemSums.addCompress5, MlKemSums.addCompress10,
+    MlKemSums.addCompress11, MlKemSums.subCompress1, MlKemSums.decompress1,
+    MlKemSums.decompress4, MlKemSums.decompress5, MlKemSums.decompress10,
+    MlKemSums.decompress11, MlKemSums.decode12, MlKemSums.encode12,
     trivial⟩
 
 /-- The summaries of the sponge's callers' checks, for the backend `c`, in

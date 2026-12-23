@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.PrfUsing
 public import VerifiedGarbage.Impl.MlKem.AArch64.FixedHash
 import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.ShapesCorrect

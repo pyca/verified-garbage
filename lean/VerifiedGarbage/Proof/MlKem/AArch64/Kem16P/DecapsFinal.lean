@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.MlKem.Bits
+public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem16P
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Prf
@@ -438,7 +440,7 @@ theorem tailJP_ok {s₀ u : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL
 /-- After the matrix: the re-encryption of `Kem16P.deRestP` from the first `n`
 PRF outputs in their buffers (`encrypt_restP`), the comparison and the selection. -/
 theorem fused_c_P_ok' {nm : String} (valid : PrfValidW P (deL P) prf nm)
-    {s₀ : State} (hp : Pre P (deL P) s₀) (hr : Noise.Room P) (hc : Calls P) {sB : State} {n : Nat}
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hr : Noise.Room P) (hc : Widths P) {sB : State} {n : Nat}
     (hn : 2 * P.k ≤ n) {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.MatAt}
     (hb : MatBase P (deL P) (atX19 s₀ (kA s₀ ((deL P).slot 0) + BitVec.ofNat 64 (384 * P.k))) M Ma)
     (htr : Optimized.TransformTables sB)
@@ -502,7 +504,7 @@ theorem fused_c_P_ok' {nm : String} (valid : PrfValidW P (deL P) prf nm)
 /-- After the matrix: the re-encryption of `Kem16P.deRestP` from the first `n`
 PRF outputs in their buffers (`encrypt_restP`), the comparison and the selection. -/
 theorem fused_c_P_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
-    {s₀ : State} (hp : Pre P (deL P) s₀) (hr : Noise.Room P) (hc : Calls P) {sB : State} {n : Nat}
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hr : Noise.Room P) (hc : Widths P) {sB : State} {n : Nat}
     (hn : 2 * P.k ≤ n) {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.MatAt}
     (hb : MatBase P (deL P) (atX19 s₀ (kA s₀ ((deL P).slot 0) + BitVec.ofNat 64 (384 * P.k))) M Ma)
     (htr : Optimized.TransformTables sB)
@@ -525,7 +527,7 @@ theorem decapsRestP_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
     {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
     (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
-    (hr : Noise.Room P) (hc : Calls P)
+    (hr : Noise.Room P) (hc : Widths P)
     (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
     (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
@@ -572,7 +574,7 @@ theorem using_correctDP' (hash : FixedHash.HashFn) {nm : String} (valid : PrfVal
     {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
     (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
-    (hr : Noise.Room P) (hc : Calls P) (tables : Optimized.Tables s₀) (ts : TStk s₀)
+    (hr : Noise.Room P) (hc : Widths P) (tables : Optimized.Tables s₀) (ts : TStk s₀)
     (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
     (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
@@ -613,7 +615,7 @@ theorem using_correctDP (hash : FixedHash.HashFn) {nm : String} (valid : PrfVali
     {s₀ : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL P) s₀)
     (hs : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P))
     (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
-    (hr : Noise.Room P) (hc : Calls P) (tables : Optimized.Tables s₀) (ts : TStk s₀)
+    (hr : Noise.Room P) (hc : Widths P) (tables : Optimized.Tables s₀) (ts : TStk s₀)
     (hpl : 2 * P.k ≤ Impl.MlKem.AArch64.Kem16P.placed P
       (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
     (hfin : finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)) =
@@ -662,7 +664,7 @@ variable {P : KemLay}
 theorem prefixJP (hash : FixedHash.HashFn) {nm : String}
     (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
-    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Tables s₀) (ts : TStk s₀)
     (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
@@ -690,7 +692,7 @@ theorem prefixJP (hash : FixedHash.HashFn) {nm : String}
 theorem prefixJPT (hash : FixedHash.HashFn) {nm : String}
     (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
-    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
+    {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (tables : Tables s₀) (ts : TStk s₀)
     (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
@@ -728,7 +730,7 @@ theorem jPost_of {s₀ sJ : State} (hp : Pre P (deL P) s₀) (hJ : Hybrid.AfterJ
 /-- The rest of `decaps` after `z ‖ c`'s copy is constant time: from the states
 `prefixJPT` leaves of two entries that agree on what is public. -/
 theorem decapsRestP_ct (prf : Nat → Nat → Prog isa) {nm : String}
-    (hc : Calls P) (hsrc : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P)) (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
+    (hc : Widths P) (hsrc : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P)) (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
     (habs : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Kem16.jSrc P).len → ∃ h,
       (taint.check (Taint.ofRegs [(Impl.MlKem.AArch64.Kem16.jSrc P).r, .x27])
         (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock (Impl.MlKem.AArch64.Kem16.jSrc P) blk)) h).isSome = true)
@@ -835,7 +837,7 @@ theorem decapsRestP_ct (prf : Nat → Nat → Prog isa) {nm : String}
 theorem decapsP_ct (hash : FixedHash.HashFn) (prf : Nat → Nat → Prog isa) (hw : P.Wf) {nm : String}
     (hG : FixedHash.HashCorrect hash nm .x27 KEM.ST KEM.WK 72 6
       [⟨.x27,KEM.MB,32⟩,⟨.x25,768*P.k+32,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
-    (hc : Calls P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
+    (hc : Widths P) (h8 : 8 * (P.ctLen / 8) = P.ctLen)
     (hsrc : SrcOk (Impl.MlKem.AArch64.Kem16.jSrc P)) (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P))
     (depthA : (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P).aarch64Depth ≤ 4)
     (habs : ∀ blk, 136 * blk < (Impl.MlKem.AArch64.Kem16.jSrc P).len → ∃ h,
@@ -1015,7 +1017,7 @@ theorem decapsP768_ct (v : Proof.Sha3.AArch64.Permutation) :
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S lay768))).pub
       (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (prfW v.callee) lay768) :=
   decapsP_ct (sha3 := sha3) (fixedHash v.callee) (prfW v.callee) VG.Proof.MlKem.AArch64.KeyGen.wf768 (deG768_correct v)
-    VG.Proof.MlKem.AArch64.Encaps.calls768 (by decide) srcOkJ768 hashOkJ768 (deStart768_depth v) habsJ768
+    VG.Proof.MlKem.AArch64.Encaps.widths768 (by decide) srcOkJ768 hashOkJ768 (deStart768_depth v) habsJ768
     (startJ768_icalls v.callee) (deRestP768_icalls v.callee)
     (startJ768_taint v.callee (symSums v)) tailJ_taint (deRestP768_taint v.callee (symSums v)) deSel768_taint
     (prfW_valid v) Noise.room768 (by decide) (by decide) (matrixPJ768_depth (sha3 := sha3))
@@ -1028,7 +1030,7 @@ theorem decapsP1024_ct (v : Proof.Sha3.AArch64.Permutation) :
       (Proof.Sha3.AArch64.Contract.d8 v.callee.name (entryContractS (decapsAArch64S Impl.MlKem1024.AArch64.lay1024))).pub
       (Impl.MlKem.AArch64.Kem16P.decaps sha3 (fixedHash v.callee) (prfW v.callee) Impl.MlKem1024.AArch64.lay1024) :=
   decapsP_ct (sha3 := sha3) (fixedHash v.callee) (prfW v.callee) VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 (deG1024_correct v)
-    VG.Proof.MlKem1024.AArch64.Encaps.calls1024 (by decide) srcOkJ1024 hashOkJ1024 (deStart1024_depth v) habsJ1024
+    VG.Proof.MlKem1024.AArch64.Encaps.widths1024 (by decide) srcOkJ1024 hashOkJ1024 (deStart1024_depth v) habsJ1024
     (startJ1024_icalls v.callee) (deRestP1024_icalls v.callee)
     (startJ1024_taint v.callee (symSums v)) tailJ_taint (deRestP1024_taint v.callee (symSums v)) deSel1024_taint
     (prfW_valid v) Noise.room1024 (by decide) (by decide) (matrixPJ1024_depth (sha3 := sha3))
@@ -1044,7 +1046,7 @@ theorem decapsP1024_verified (v : Proof.Sha3.AArch64.Permutation) : Verified AAr
     have ts := entryS_tables h
     exact using_correctDP (sha3 := sha3) (fixedHash v.callee) (prfW_valid v) (deG1024_correct v)
       (kem_unstrip (Decaps.pre_of VG.Proof.MlKem1024.AArch64.KeyGen.wf1024 ss.1)) ⟨ss.2.sp, ss.2.args⟩
-      srcOkJ1024 hashOkJ1024 (by decide) Noise.room1024 VG.Proof.MlKem1024.AArch64.Encaps.calls1024 ts.1 ts.2
+      srcOkJ1024 hashOkJ1024 (by decide) Noise.room1024 VG.Proof.MlKem1024.AArch64.Encaps.widths1024 ts.1 ts.2
       (by decide) (by decide) (deStart1024_depth v) (matrixPJ1024_depth (sha3 := sha3)) d
   · exact ⟨fun _ h => ⟨decapsH1024_entry h.1, h.2⟩, fun _ _ h hp => decapsH1024_post h.1 hp,
       fun _ _ hs ht hp => ⟨decapsH1024_pub hs.1 ht.1 hp.1, hp.2⟩,

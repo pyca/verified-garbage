@@ -260,8 +260,8 @@ def vRestP (L : KemLay) (ek : Reg) (eo : Nat) (m : Reg) (mo : Nat) (ct : Reg) (c
   seqs (((List.range L.k).map fun j => dec12WAt ek (eo + 384 * j) (aOff L 0 j)) ++
     [DotW.rowDot .x27 .x27 .x27 (TP L) (aOff L 0 0) (yOff L 0) L.k 1024 1024
       ((List.range L.k).map fun j => (aOff L 0 j, yOff L j)),
-    nttInvAtWithW (TP L) NS, addWAt (TP L) (EP L), widenAt (TP L) (PP L),
-    ddAt m mo 1 (EP L), addAt (PP L) (EP L), L.ceLAt (PP L) L.dv ct (co + 32 * L.du * L.k)])
+    nttInvAtWithW (TP L) NS, addWAt (TP L) (EP L), ddWAt m mo 1 (EP L),
+    addCeAt (TP L) (EP L) L.dv ct (co + 32 * L.du * L.k)])
 
 /-- The noise, `u` and `v`, the first `n` PRF outputs in their buffers (and `e₂` at `EP` if it
 is not one of them), `ek` at `x19`, the ciphertext at `x24` and `Â` at `M`. -/

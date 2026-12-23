@@ -20,7 +20,7 @@ public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.Proof.Variants.MdHash.AArch64
 public import VerifiedGarbage.Proof.Dsa.AArch64.Generation.QBuild
-import VerifiedGarbage.Impl.MlKem.AArch64.Compress
+import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 import VerifiedGarbage.Proof.Dsa.AArch64.Generation.RefillCT
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Inline

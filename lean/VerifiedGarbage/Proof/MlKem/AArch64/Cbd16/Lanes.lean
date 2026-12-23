@@ -14,7 +14,6 @@ section
 
 /-! # CBD2 byte arithmetic
 
-The SIMD byte operations preserve both four-bit differences independently.
 The finite lemma checks every possible input byte with Lean's kernel.
 -/
 
@@ -23,15 +22,16 @@ The finite lemma checks every possible input byte with Lean's kernel.
 namespace VG.Proof.MlKem.AArch64.Cbd16
 open VG VG.Spec.MlKem
 
-def sums (b : BitVec 8) : BitVec 8 := (b &&& 0x55#8) + ((b >>> 1) &&& 0x55#8)
-def differences (b : BitVec 8) : BitVec 8 :=
-  ((sums b &&& 0x33#8) + 0x22#8) - ((sums b >>> 2) &&& 0x33#8)
+/-- The low or the high half-byte of `b`. -/
 def nibble (b : BitVec 8) (high : Bool) : BitVec 8 :=
-  if high then differences b >>> 4 else differences b &&& 0x0f#8
+  if high then b >>> 4 else b &&& 0x0f#8
+
+/-- The coefficient of the half-byte `f`. -/
+def centre (f : Nat) : Nat := (cbdX f + 3329 - cbdY f) % 3329
 
 theorem nibble_values : ∀ v < 256, ∀ h : Bool,
-    (nibble (BitVec.ofNat 8 v) h).toNat ≤ 4 ∧
-    ((nibble (BitVec.ofNat 8 v) h).toNat + 3327) % 3329 =
+    (nibble (BitVec.ofNat 8 v) h).toNat < 16 ∧
+    centre (nibble (BitVec.ofNat 8 v) h).toNat =
       (cbdX (v / if h then 16 else 1) + 3329 - cbdY (v / if h then 16 else 1)) % 3329 := by
   decide +kernel
 
@@ -54,28 +54,14 @@ def broadcast (b : BitVec 8) : BitVec 128 := ofVBytes fun _ => b
 def shiftBytes (n : Nat) (x : BitVec 128) : BitVec 128 :=
   VArr.b16.map2 (fun _ _ y => y >>> n) 0 x
 
-def sumBytes (x : BitVec 128) : BitVec 128 :=
-  VArr.b16.map2 (fun _ a b => a+b) (x &&& broadcast 0x55) (shiftBytes 1 x &&& broadcast 0x55)
-
-def diffBytes (x : BitVec 128) : BitVec 128 :=
-  VArr.b16.map2 (fun _ a b => a-b)
-    (VArr.b16.map2 (fun _ a b => a+b) (sumBytes x &&& broadcast 0x33) (broadcast 0x22))
-    (shiftBytes 2 (sumBytes x) &&& broadcast 0x33)
-
-theorem byte_differences (x : BitVec 128) {i : Nat} (hi : i < 16) :
-    vbyte (diffBytes x) i = differences (vbyte x i) := by
-  simp only [diffBytes, sumBytes, shiftBytes, vbyte_map2 _ _ _ hi, vbyte_and,
-    broadcast, vbyte_ofVBytes _ hi, differences, sums]
-  rfl
-
 theorem byte_low (x : BitVec 128) {i : Nat} (hi : i < 16) :
-    vbyte (diffBytes x &&& broadcast 15) i = nibble (vbyte x i) false := by
-  rw [vbyte_and, byte_differences x hi, broadcast, vbyte_ofVBytes _ hi]
+    vbyte (x &&& broadcast 15) i = nibble (vbyte x i) false := by
+  rw [vbyte_and, broadcast, vbyte_ofVBytes _ hi]
   rfl
 
 theorem byte_high (x : BitVec 128) {i : Nat} (hi : i < 16) :
-    vbyte (shiftBytes 4 (diffBytes x)) i = nibble (vbyte x i) true := by
-  rw [shiftBytes, vbyte_map2 _ _ _ hi, byte_differences x hi]
+    vbyte (shiftBytes 4 x) i = nibble (vbyte x i) true := by
+  rw [shiftBytes, vbyte_map2 _ _ _ hi]
   rfl
 
 theorem half_bytes (x : BitVec 128) (k : Nat) :
@@ -103,10 +89,10 @@ theorem half_zip_zero (x : BitVec 128) {k : Nat} (hk : k < 8) :
 
 /-- Interleaving the low and high nibbles preserves their coefficient order. -/
 theorem byte_zip_nibbles (x : BitVec 128) {k : Nat} (hk : k < 16) :
-    vbyte (VPermOp.eval .zip1 .b16 (diffBytes x &&& broadcast 15)
-      (shiftBytes 4 (diffBytes x))) k = nibble (vbyte x (k/2)) (k%2 != 0) ∧
-    vbyte (VPermOp.eval .zip2 .b16 (diffBytes x &&& broadcast 15)
-      (shiftBytes 4 (diffBytes x))) k = nibble (vbyte x (8+k/2)) (k%2 != 0) := by
+    vbyte (VPermOp.eval .zip1 .b16 (x &&& broadcast 15)
+      (shiftBytes 4 x)) k = nibble (vbyte x (k/2)) (k%2 != 0) ∧
+    vbyte (VPermOp.eval .zip2 .b16 (x &&& broadcast 15)
+      (shiftBytes 4 x)) k = nibble (vbyte x (8+k/2)) (k%2 != 0) := by
   rw [VG.Proof.Blowfish.AArch64.vbyte_zip1 _ _ hk,
     VG.Proof.Blowfish.AArch64.vbyte_zip2 _ _ hk]
   by_cases h : k%2 = 0

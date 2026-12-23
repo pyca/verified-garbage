@@ -80,30 +80,6 @@ def kemOwn : List Reg := [.x24, .x30, .x25, .x26, .x27]
 
 /-! ## Building blocks -/
 
-/-- `f ← f - g`. -/
-def subAt (f g : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x27 f ++ ptrTo .x1 .x27 g)) (.call "vg_mlkem_sub" sub)
-
-/-- `ByteEncode_d(Compress_d(f))` of the polynomial at `off` into `b + o`, by
-the function `name` (`code`). -/
-def ceWith (name : String) (code : Prog isa) (off d : Nat) (b : Reg) (o : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 .x27 off ++ (.movz .x .x1 (BitVec.ofNat 16 d) 0 :: ptrTo .x2 b o) ++
-      ([.movz .x .x3 (BitVec.ofNat 16 (32 * d)) 0] : List Instr)))
-    (.call name code)
-
-/-- `Decompress_d(ByteDecode_d(b + o))` into the polynomial at `off`, by the
-function `name` (`code`). -/
-def ddWith (name : String) (code : Prog isa) (b : Reg) (o d off : Nat) : Prog isa :=
-  .seq (.block (ptrTo .x0 b o ++ ([.movz .x .x1 (BitVec.ofNat 16 (32 * d)) 0,
-      .movz .x .x2 (BitVec.ofNat 16 d) 0] : List Instr) ++ ptrTo .x3 .x27 off))
-    (.call name code)
-
-/-- `ByteEncode_d(Compress_d(f))`, for the widths of ML-KEM-768 (here `d = 1`). -/
-abbrev ceAt := ceWith "vg_mlkem_compress_encode" compressEncode
-
-/-- `Decompress_d(ByteDecode_d(b + o))`, for the widths of ML-KEM-768 (here `d = 1`). -/
-abbrev ddAt := ddWith "vg_mlkem_decode_decompress" decodeDecompress
-
 /-- `vg_mlkem<n>_encaps_h(ek = x0, h = x1, m = x2, key = x3, ct = x4, scratch = x5)`'s arguments moved to
 `encaps`'s (`m`, `key`, `ct` and `scratch` in `x1`–`x4`), `h` unused: `encaps_h` is `encaps` after these
 moves. -/
@@ -122,12 +98,6 @@ def kemPrologue (sc : Nat) (slots : List Nat) : List Instr :=
 /-- The result (`x24`) in `x0`, and our caller's registers back (`x27` last). -/
 def kemEpilogue : List Instr :=
   mov .x0 .x24 :: (List.range 5).map fun k => .ldr .x (kemOwn.getD k .x0) .x27 (SV L + 8 * k)
-
-/-- `ByteEncode_d(Compress_d(f))` at the widths `d_u` and `d_v`. -/
-abbrev ceLAt := ceWith L.ceName L.ce
-
-/-- `Decompress_d(ByteDecode_d(b + o))` at the widths `d_u` and `d_v`. -/
-abbrev ddLAt := ddWith L.ddName L.dd
 
 end KemLay
 

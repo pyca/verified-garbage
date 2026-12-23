@@ -16,11 +16,10 @@ The paired whole-KEM functions, with the hashing of `FixedHashCallers` and
 the noise and the products stored with 16-bit coefficients, in the first half of each 1024-byte slot of `scratch`:
 the sampler and the CBD write halfwords (`w16`), the transforms are
 `Ntt16.Readonly.nttAtWithW` and `nttInvAtWithW`, the dot products `DotW.rowDot`
-and the sums `AddSubW.addW`, and keys are encoded and decoded by
-`Codec12W`. Compression still reads 32-bit coefficients: each row of `u` and
-`v` is widened (`Widen16.widen`) into `PP` first, and `v` adds the decoded
-message there with `vg_mlkem_add`. Decapsulation's decryption (`Optimized.decryptM`) is
-16-bit too.
+and the sums `AddSubW.addW`. Keys and ciphertexts are encoded and decoded by the
+functions of `VecCodec`, which read and write halfwords: a row of `u` is
+compressed with `e₁[i]` added on the way (`addCeAt`), as `v` is with `e₂` and
+the message. Decapsulation's decryption (`Optimized.decryptM`) is 16-bit too.
 The pieces of key generation (`Kem16P.keyGen`): each row of `t̂` (`kgRow`)
 as soon as the matrix has sampled it, the pairs absorbing `ek` into the third
 state of the matrix's `vg_keccak_f1600_x3` calls as the rows encode it
@@ -62,12 +61,11 @@ def MatAt.tag : MatAt → String
   | .scratch => ""
   | .key => "_dk"
 
-/-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, widened, compressed and encoded, `Â` read from `M`. -/
+/-- Row `i` of `u`: `NTT⁻¹(Σⱼ Âⱼᵢ ∘ ŷⱼ) + e₁[i]`, compressed and encoded, `Â` read from `M`. -/
 def uRow (L : KemLay) (M : MatAt) (ct : Reg) (co i : Nat) : Prog isa :=
   seqs [DotW.rowDot .x27 M.base .x27 (TP L) (M.off L 0 i) (yOff L 0) L.k (M.stride L) 1024
       ((List.range L.k).map fun j => (M.off L j i, yOff L j)),
-    nttInvAtWithW (TP L) NS, addWAt (TP L) (noiseOff L i), widenAt (TP L) (PP L),
-    L.ceLAt (PP L) L.du ct (co + 32 * L.du * i)]
+    nttInvAtWithW (TP L) NS, addCeAt (TP L) (noiseOff L i) L.du ct (co + 32 * L.du * i)]
 
 /-- Copy the `n` words at `sb + so` to `db + do`. -/
 def copyN (n : Nat) (sb : Reg) (so : Nat) (db : Reg) (dO : Nat) : List Instr :=

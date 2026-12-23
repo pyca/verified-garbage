@@ -273,7 +273,7 @@ open VG.Spec.Sha3 (bytesAt)
 variable {P : KemLay} {L : Layout} {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.MatAt}
 
 theorem v_tailE {s₀ s : State} (hp : Pre P L s₀)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {mE mB : Mem} {v : BitVec 64} {rv mv : List Byte} {T : Nat → Poly}
     (B : EncPtr L s₀ kE eo kC co v)
     (e₀ : VInvW P L s₀ M kC co mE mB v rv mv P.k P.k s)
@@ -281,8 +281,7 @@ theorem v_tailE {s₀ s : State} (hp : Pre P L s₀)
     (t₀ : PolyIsW 16 s.mem (sA L s₀ (TP P)) (KPke.dotK T (encY rv) P.k))
     (e2 : PolyIsW 16 s.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k))) :
     WPs [Ntt16.Readonly.nttInvAtWithW (TP P) NS,Kem16.addWAt (TP P) (EP P),
-      Kem16.widenAt (TP P) (PP P),ddAt .x27 MB 1 (EP P),addAt (PP P) (EP P),
-      P.ceLAt (PP P) P.dv .x24 (0+32*P.du*P.k)] s
+      Kem16.ddWAt .x27 MB 1 (EP P),Kem16.addCeAt (TP P) (EP P) P.dv .x24 (0+32*P.du*P.k)] s
       (fun t => VInvW P L s₀ M kC co mE mB v rv mv P.k P.k t ∧
         bytesAt t.mem (kA s₀ (L.slot kC)+BitVec.ofNat 64 (co+32*P.du*P.k)) (32*P.dv)=
           compressEncode P.dv (vPoly P T rv mv)) := by
@@ -303,36 +302,29 @@ theorem v_tailE {s₀ s : State} (hp : Pre P L s₀)
     fun s₃ ⟨kb₃, f₃, t₃, x₃⟩ => ?_)
   obtain e₃ := e₂.frame_far hp kb₃ x₃ f₃ (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
   rw [t₂.2, p₂.2] at t₃
-  refine WPs.cons (WP.mono (widenW_ok hp (po_TP hw) (po_PP hw) (.inl (by lom)) e₃.kb t₃)
-    fun s₄ ⟨kb₄, f₄, t₄, x₄⟩ => ?_)
-  obtain e₄ := e₃.frame_far hp kb₄ x₄ f₄ (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
-  refine WPs.cons (WP.mono (dd_ok hp (k := 3) (o := MB) (d := 1) (off := EP P) (by decide) (by decide)
-    (hp.fs (by lom)) (by decide) (po_EP hw) (.inr (.inl (by lom))) e₄.kb)
-    fun s₅ ⟨kb₅, f₅, p₅, x₅⟩ => ?_)
-  obtain e₅ := e₄.frame_far hp kb₅ x₅ f₅ (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
-  obtain t₅ := polyIs_frame f₅ (fun r hr => by
-    rw [List.mem_singleton.mp hr]; exact papart hp (po_PP hw) (po_EP hw) (by lom)) t₄
-  have hm : bytesAt s₄.mem (kA s₀ (L.slot 3) + BitVec.ofNat 64 MB) (32 * 1) = mv := e₄.m
+  refine WPs.cons (WP.mono (decOut_at hp (VecCodec.decompress_call (d := 1) (.inl rfl)) (k := 3) (o := MB)
+    (off := EP P) (by decide) (hp.fs (by lom)) (po_EP hw) (.inr (.inl (by lom))) e₃.kb (r := .x27) (c := MB)
+    (by decide) (by decide) (e28 e₃.kb MB)) fun s₅ ⟨kb₅, f₅, p₅, x₅⟩ => ?_)
+  obtain e₅ := e₃.frame_far hp kb₅ x₅ f₅ (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
+  obtain t₅ : PolyIsW 16 s₅.mem _ _ := polyIsW_frame_poly (w16 := true) f₅ (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact papart hp (po_TP hw) (po_EP hw) (by lom)) t₃
+  have hm : bytesAt s₃.mem (kA s₀ (L.slot 3) + BitVec.ofNat 64 MB) (32 * 1) = mv := e₃.m
   rw [hm] at p₅
-  refine WPs.cons (WP.mono (add_ok hp (po_PP hw) (po_EP hw) (.inr (by lom)) e₅.kb t₅.1 p₅.1)
-    fun s₆ ⟨kb₆, f₆, t₆, x₆⟩ => ?_)
-  obtain e₆ := e₅.frame_far hp kb₆ x₆ f₆ (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
-  rw [t₅.2, p₅.2] at t₆
   have fC := A.fC
   obtain hmk := Nat.mul_assoc 32 P.du P.k
-  refine WPs.single (WP.mono (ceL_at hp hc (off := PP P) (d := P.dv) (k := kC) (o := co + 32 * P.du * P.k)
-    (po_PP hw) (.inr rfl) A.hkC A.wC (by lom) (by
+  refine WPs.single (WP.mono (encOut_at hp (VecCodec.addCompress_call (hc.dv.elim .inl (.inr ∘ .inl))) (k := kC)
+    (o := co + 32 * P.du * P.k) (po_TP hw) (by lom) A.hkC A.wC (by lom) (by
       rcases A.sC with hC | hC
       · exact .inl hC
-      · exact .inr ⟨by subst hC; lom, .inr (by subst hC; lom)⟩)
-    e₆.kb t₆.1 (by decide) (by have := hp.args.len _ (hp.lt A.hkC); lom)
-    (by rw [e₆.x24, B.x24, ptr_add, Nat.zero_add])) fun s₇ ⟨kb₇, f₇, b₇, x₇⟩ => ?_)
-  refine ⟨e₆.frame_far hp kb₇ x₇ f₇ fun r hr => by
+      · exact .inr ⟨by subst hC; lom, .inr (by subst hC; lom), .inr (by subst hC; lom)⟩)
+    e₅.kb t₅ p₅ (by decide) (by have := hp.args.len _ (hp.lt A.hkC); lom)
+    (by rw [e₅.x24, B.x24, ptr_add, Nat.zero_add])) fun s₇ ⟨kb₇, f₇, b₇, x₇⟩ => ?_)
+  refine ⟨e₅.frame_far hp kb₇ x₇ f₇ fun r hr => by
     rw [List.mem_singleton.mp hr]; exact far_ct hp A (Nat.le_refl _) (by lom), ?_⟩
-  rw [b₇, t₆.2]
+  rw [b₇]
 
 theorem v_restE {s₀ s : State} (hp : Pre P L s₀)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {mE mB : Mem} {v : BitVec 64} {rv mv : List Byte} {T : Nat → Poly}
     (B : EncPtr L s₀ kE eo kC co v)
     (hT : ∀j<P.k, decode12 (bytesAt s₀.mem (kA s₀ (L.slot kE)+BitVec.ofNat 64 (eo+384*j)) 384)=T j)
@@ -404,7 +396,7 @@ open VG.Spec.MlKem
 open VG.Impl.MlKem.AArch64.Noise (noiseOff)
 variable {P : KemLay} {L : Layout} {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.MatAt}
 
-theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (hc : Calls P)
+theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (hc : Widths P)
     {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {mE mB : Mem} {v : BitVec 64} {rv mv : List Byte} {i : Nat}
     (B : EncPtr L s₀ kE eo kC co v) (hi : i<P.k)
@@ -447,40 +439,29 @@ theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h
     rcases mem2' hh with rfl | rfl
     · exact papart hp (po_EP hw) (po_TP hw) (by lom)
     · exact sdisj hp (po_EP hw).le (by lom) (by lom)) q₁
-  refine WP.seq (WP.mono (addW_read_ok hp (po_TP hw) (Noise.noise_fits hr hi)
-    (.inl (by lom)) e₂.kb t₂.1 p₂.1) fun s₃ ⟨kb₃,f₃,t₃,x₃⟩ => ?_)
-  obtain e₃ := e₂.frame hp kb₃ x₃ f₃ (far_one hp A (Nat.le_refl _) hn (by lom) (by lom))
-  rw [t₂.2,p₂.2] at t₃
-  obtain q₃ : PolyIsW 16 s₃.mem _ _ := polyIsW_frame_poly (w16 := true) f₃ (fun r hh => by
-    rw [List.mem_singleton.mp hh]; exact papart hp (po_EP hw) (po_TP hw) (by lom)) q₂
-  refine WP.seq (WP.mono (widenW_ok hp (po_TP hw) (po_PP hw) (.inl (by lom)) e₃.kb t₃)
-    fun s₄ ⟨kb₄,f₄,t₄,x₄⟩ => ?_)
-  obtain e₄ := e₃.frame hp kb₄ x₄ f₄ (far_one hp A (Nat.le_refl _) hn (by lom) (by lom))
-  obtain q₄ : PolyIsW 16 s₄.mem _ _ := polyIsW_frame_poly (w16 := true) f₄ (fun r hh => by
-    rw [List.mem_singleton.mp hh]; exact papart hp (po_EP hw) (po_PP hw) (by lom)) q₃
   have fC := A.fC
   obtain hu := du_le hi
-  refine WP.mono (ceL_at hp hc (off := PP P) (d := P.du) (k := kC) (o := co+32*P.du*i)
-    (po_PP hw) (.inl rfl) A.hkC A.wC (by lom) (by
+  refine WP.mono (encOut_at hp (VecCodec.addCompress_call (hc.du.elim (.inr ∘ .inr ∘ .inl) (.inr ∘ .inr ∘ .inr)))
+    (k := kC) (o := co+32*P.du*i) (po_TP hw) (Noise.noise_fits hr hi) A.hkC A.wC (by lom) (by
       rcases A.sC with hC | hC
       · exact .inl hC
-      · exact .inr ⟨by subst hC; lom,.inr (by subst hC; lom)⟩)
-    e₄.kb t₄.1 (by decide) (by have := hp.args.len _ (hp.lt A.hkC); lom)
-    (by rw [e₄.x24, B.x24, ptr_add, Nat.zero_add])) fun s₅ ⟨kb₅,f₅,b₅,x₅⟩ => ?_
-  obtain e₅ := e₄.frame hp kb₅ x₅ f₅ fun r hh => by
+      · exact .inr ⟨by subst hC; lom,.inr (by subst hC; lom),.inl (by subst hC; lom)⟩)
+    e₂.kb t₂ p₂ (by decide) (by have := hp.args.len _ (hp.lt A.hkC); lom)
+    (by rw [e₂.x24, B.x24, ptr_add, Nat.zero_add])) fun s₅ ⟨kb₅,f₅,b₅,x₅⟩ => ?_
+  obtain e₅ := e₂.frame hp kb₅ x₅ f₅ fun r hh => by
     rw [List.mem_singleton.mp hh]; exact far_ct hp A (Nat.le_refl _) (by lom)
   obtain q₅ : PolyIsW 16 s₅.mem _ _ := polyIsW_frame_poly (w16 := true) f₅ (fun r hh => by
     rw [List.mem_singleton.mp hh]
     refine hp.args.rdisj hp.scb (hp.lt A.hkC) (hp.fs (po_EP hw).le) (by lom) (.inr (.inr A.wC)) ?_
     rcases A.sC with hC | hC
     · exact .inl (Ne.symm hC)
-    · subst hC; exact .inr (.inl (by lom))) q₄
+    · subst hC; exact .inr (.inl (by lom))) q₂
   refine ⟨⟨e₅.kb,e₅.x24,e₅.r,e₅.m,e₅.ok,e₅.a,e₅.y,fun j hj => ?_,e₅.fr⟩, q₅⟩
   rcases (by omega_using [hj] : j<i ∨ j=i) with hj | rfl
   · exact e₅.u j hj
-  · rw [b₅,t₄.2]; rfl
+  · rw [b₅]; rfl
 
-theorem u_rowsE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (hc : Calls P)
+theorem u_rowsE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (hc : Widths P)
     {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {mB : Mem} {v : BitVec 64} {rv mv : List Byte}
     (B : EncPtr L s₀ kE eo kC co v) (hb : MatBase P L s₀ M Ma)
@@ -539,7 +520,7 @@ variable {prf : Nat→Nat→Prog isa}
 
 /-- The rows of `u` and `v`, `e₂` at `EP`. -/
 theorem after_noiseP {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {mB : Mem} {v : BitVec 64} {rv mv : List Byte} {T : Nat → Poly}
     (B : EncPtr L s₀ kE eo kC co v) (hb : MatBase P L s₀ M Ma)
     (hT : ∀j<P.k, decode12 (bytesAt s₀.mem (kA s₀ (L.slot kE)+BitVec.ofNat 64 (eo+384*j)) 384)=T j)
@@ -575,7 +556,7 @@ theorem noiseW_cov {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h :
 
 /-- **The noise, `u` and `v`**, the first `n ≥ 2k` PRF outputs in their buffers. -/
 theorem encrypt_restP {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {n : Nat} (hn : 2 * P.k ≤ n)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {n : Nat} (hn : 2 * P.k ≤ n)
     {mE mB : Mem} {v : BitVec 64} {rv mv : List Byte} {T : Nat → Poly}
     (B : EncPtr L s₀ kE eo kC co v) (hb : MatBase P L s₀ M Ma)
     (hT : ∀j<P.k, decode12 (bytesAt s₀.mem (kA s₀ (L.slot kE)+BitVec.ofNat 64 (eo+384*j)) 384)=T j)
@@ -865,7 +846,7 @@ structure RestPost (P : KemLay) (L : Layout) (s₀ : State) (M : MatLoc) (kC co 
 /-- **The shared noise, `u` and `v`** (`encrypt_restP`), after `pre` sets `x0` and `x1` from
 `s₁`, a state that differs from `s` at most in registers `pre` writes too. -/
 theorem encrypt_rest_sharedWith {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {n : Nat} (hn : 2 * P.k ≤ n)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) {n : Nat} (hn : 2 * P.k ≤ n)
     (hb : MatBase P L (atX19 s₀ (kA s₀ (L.slot kE) + BitVec.ofNat 64 eo)) M Ma)
     {mB : Mem} {rv mv : List Byte} {T : Nat → Poly}
     (hT : ∀j<P.k, decode12 (bytesAt s₀.mem (kA s₀ (L.slot kE)+BitVec.ofNat 64 (eo+384*j)) 384)=T j)
@@ -971,7 +952,7 @@ theorem encrypt_rest_sharedWith {s₀ s : State} (hp : Pre P L s₀) (hr : Noise
 
 /-- **The shared noise, `u` and `v`** (`encrypt_restP`). -/
 theorem encrypt_rest_shared {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) (hE2 : kE ≠ 2) (hC2 : kC ≠ 2) {n : Nat} (hn : 2 * P.k ≤ n)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) (hE2 : kE ≠ 2) (hC2 : kC ≠ 2) {n : Nat} (hn : 2 * P.k ≤ n)
     (hb : MatBase P L (atX19 s₀ (kA s₀ (L.slot kE) + BitVec.ofNat 64 eo)) M Ma)
     {mB : Mem} {rv mv : List Byte} {T : Nat → Poly}
     (hT : ∀j<P.k, decode12 (bytesAt s₀.mem (kA s₀ (L.slot kE)+BitVec.ofNat 64 (eo+384*j)) 384)=T j)
@@ -998,7 +979,7 @@ theorem encrypt_rest_shared {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Roo
 
 /-- `encrypt_rest_shared`, the ciphertext's pointer (argument `2`) loaded from `scratch` (`A2`). -/
 theorem encrypt_rest_sharedLd {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo : Nat} (A : EncArgs P L kE eo 2 0) (hE2 : kE ≠ 2) {n : Nat} (hn : 2 * P.k ≤ n)
+    (hc : Widths P) {kE eo : Nat} (A : EncArgs P L kE eo 2 0) (hE2 : kE ≠ 2) {n : Nat} (hn : 2 * P.k ≤ n)
     (hb : MatBase P L (atX19 s₀ (kA s₀ (L.slot kE) + BitVec.ofNat 64 eo)) M Ma)
     {mB : Mem} {rv mv : List Byte} {T : Nat → Poly}
     (hT : ∀j<P.k, decode12 (bytesAt s₀.mem (kA s₀ (L.slot kE)+BitVec.ofNat 64 (eo+384*j)) 384)=T j)
@@ -1027,7 +1008,7 @@ theorem encrypt_rest_sharedLd {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.R
 
 /-- `encrypt_rest_shared` or `encrypt_rest_sharedLd`. -/
 theorem encrypt_rest_sharedAny {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) (hE2 : kE ≠ 2)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) (hE2 : kE ≠ 2)
     {ct : Reg} {co' : Nat} {ctLd : Bool}
     (hct : (ctLd = false ∧ ct = slotReg kC ∧ co' = co ∧ kC ≠ 2) ∨ (ctLd = true ∧ ct = .x27 ∧ co' = A2 P ∧ kC = 2 ∧ co = 0)) {n : Nat} (hn : 2 * P.k ≤ n)
     (hb : MatBase P L (atX19 s₀ (kA s₀ (L.slot kE) + BitVec.ofNat 64 eo)) M Ma)
@@ -1052,7 +1033,7 @@ theorem encrypt_rest_sharedAny {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.
 /-- **The encryption after the matrix**: `e₂` if it is not one of the first `n` PRF outputs, and the
 shared noise, `u` and `v`. -/
 theorem encrypt_rest_call {nm : String} (valid : PrfValidW P L prf nm) {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
-    (hc : Calls P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) (hE2 : kE ≠ 2)
+    (hc : Widths P) {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co) (hE2 : kE ≠ 2)
     {ct : Reg} {co' : Nat} {ctLd : Bool}
     (hct : (ctLd = false ∧ ct = slotReg kC ∧ co' = co ∧ kC ≠ 2) ∨ (ctLd = true ∧ ct = .x27 ∧ co' = A2 P ∧ kC = 2 ∧ co = 0))
     {n : Nat} (hn : 2 * P.k ≤ n)

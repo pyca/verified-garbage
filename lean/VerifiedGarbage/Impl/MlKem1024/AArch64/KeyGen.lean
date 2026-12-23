@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.AArch64.KeyGen
-public import VerifiedGarbage.Impl.MlKem1024.AArch64.Compress
 
 /-!
 # ML-KEM-1024 on AArch64: `vg_mlkem1024_keygen`
@@ -23,9 +22,5 @@ def lay1024 : Impl.MlKem.AArch64.KemLay where
   du := 11
   dv := 5
   scl := 49152
-  ceName := "vg_mlkem1024_compress_encode"
-  ce := compressEncode
-  ddName := "vg_mlkem1024_decode_decompress"
-  dd := decodeDecompress
 
 end VG.Impl.MlKem1024.AArch64

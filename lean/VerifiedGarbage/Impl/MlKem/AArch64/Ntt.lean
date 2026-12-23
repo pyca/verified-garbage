@@ -1,20 +1,13 @@
 module
 
-public import VerifiedGarbage.Impl.MlKem.AArch64.Compress
+public import VerifiedGarbage.Impl.MlKem.AArch64.Basic
 
 /-!
-# ML-KEM on AArch64: `add` and `sub`, and the tables of `ζ` and `γ`
-
-`add` and `sub` compute on four coefficients at a time, in the 32-bit lanes
-of vectors (see "Vectors"), as do the products of `DotW.lean`, which load
-their constants with `vconsts`; the NTT and its inverse, on eight in 16-bit
-lanes, are in `Ntt16.lean`.
+# ML-KEM on AArch64: the tables of `ζ` and `γ`, and constants in vectors
 
 * `zetaTable`, `gammaTable`: `ζ^BitRev7(k)` and the `γᵢ` of `MultiplyNTTs`.
-* `add(f = x0, g = x1)`, `sub(f = x0, g = x1)`: `f[i] ← (f[i] ± g[i]) mod q`,
-  four coefficients at a time.
-
-Every address and branch depends only on the pointers.
+* `vconsts`, `vcsub`: the constants and the reduction of the products of
+  `DotW.lean`. The NTT and its inverse are in `Ntt16.lean`.
 -/
 
 @[expose] public section
@@ -49,7 +42,7 @@ def gammaTable : List Nat := [
 
 /-! ## Vectors
 
-`add`, `sub` and the products of `DotW.lean` compute on four coefficients at a
+The products of `DotW.lean` compute on four coefficients at a
 time, in the 32-bit lanes of AdvSIMD registers, with `q` in the lanes of `v16` and
 `M = ⌊2³¹ / q⌋ = 645083` in those of `v17`. A product `x < 2³¹` of two
 coefficients is reduced with `sqdmulh` by `M`, which gives
@@ -63,33 +56,5 @@ def vconsts : List Instr :=
 
 /-- `d ← d mod q` for lanes less than `2q`, with a temporary `t`. -/
 def vcsub (d t : VReg) : List Instr := [.vop (.sub .s4 t d .v16), .vop (.umin d d t)]
-
-/-! ## `add` and `sub` -/
-
-/-- `v2 ← (v0 + v1) mod q`: `min(a + b, a + b - q)`. -/
-def vaddOp : List Instr := .vop (.add .s4 .v2 .v0 .v1) :: vcsub .v2 .v3
-
-/-- `v2 ← (v0 - v1) mod q`: `min(a - b, a - b + q)`, as `a - b` wraps around
-when `a < b`. -/
-def vsubOp : List Instr :=
-  [.vop (.sub .s4 .v2 .v0 .v1), .vop (.add .s4 .v3 .v2 .v16), .vop (.umin .v2 .v2 .v3)]
-
-/-- Four coefficients: `v0 = f[4k..]`, `v1 = g[4k..]`, `op`, `f[4k..] ← v2`,
-and on to the next four. -/
-def vmapBody (op : List Instr) : List Instr :=
-  [.ldrq .v0 .x0 0, .ldrq .v1 .x1 0] ++ op ++
-    [.strq .v2 .x0 0, .addImm .x .x0 .x0 16, .addImm .x .x1 .x1 16, .subImm .x .x10 .x10 1]
-
-/-- `op` on the 256 coefficients, four at a time, with `q` in the lanes of
-`v16`. -/
-def vmapLoop (op : List Instr) : Prog isa :=
-  .seq (.block [.movz .x .x9 3329 0, .vop (.dup .s4 .v16 .x9), .movz .x .x10 64 0])
-    (.loop (.block (vmapBody op)) (.nonzero .x .x10))
-
-/-- `add(f = x0, g = x1)`: `f[i] ← (f[i] + g[i]) mod q`. -/
-def add : Prog isa := vmapLoop vaddOp
-
-/-- `sub(f = x0, g = x1)`: `f[i] ← (f[i] - g[i]) mod q`. -/
-def sub : Prog isa := vmapLoop vsubOp
 
 end VG.Impl.MlKem.AArch64
