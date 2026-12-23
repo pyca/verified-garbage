@@ -28,10 +28,10 @@ function but those two words and the table's functions.
   a whole block of key, so its hash value, at most 64 bytes, is all of it
   that matters; `update` with `T(i - 1)` (the `r15` bytes at `T` in the
   frame: none for the first block, `D` after), then with `info`, then with
-  the counter `i` (a byte, kept in `r14`); `finalize` with the outer state
+  the counter `i` (a byte, kept in the frame); `finalize` with the outer state
   at `key + 192`, which writes `T(i)` to the frame; and its first
   `min(D, rem)` bytes, `rem` the bytes of `out` still to write (in `r12`),
-  copied to `out` (in `rbp`) a byte at a time. `key` is only read.
+  copied to `out` (in `r14`) a byte at a time. `key` is only read.
 
 Each runs in a frame (`subRsp`) holding our caller's registers it uses, at
 its start, and the working space of the functions it calls (`8 W` bytes for
@@ -145,14 +145,14 @@ is at most 1872 bytes. -/
 def eFr : Nat := eWork + 1872
 
 /-- `expand`'s prologue: our caller's registers saved; `info` and its length
-in the frame; `key` in `rbx`, `out` in `rbp`, the bytes of `out` left in
-`r12`, the table in `r13`, the counter `i = 1` in `r14` and the length of
-`T(i - 1)` (none yet) in `r15`. -/
+in the frame; `key` in `rbx`, `out` in `r14`, the bytes of `out` left in
+`r12`, the table in `r13`, the counter `i = 1` in its byte of the frame and
+the length of `T(i - 1)` (none yet) in `r15`. -/
 def expandPro : List Instr :=
   [.store (sp 0) .rbx, .store (sp 8) .rbp, .store (sp 16) .r12, .store (sp 24) .r13, .store (sp 32) .r14,
     .store (sp 40) .r15, .store (sp eInfo) .rsi, .store (sp eInfoLen) .rdx, .mov .rbx (.reg .rdi),
-    .mov .rbp (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.reg .r9), .mov32 .r14 (.imm 1),
-    .alu32 .xor .r15 (.reg .r15), .alu .test .r12 (.reg .r12)]
+    .mov .r14 (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.reg .r9), .mov32 .rax (.imm 1),
+    .store8 (sp eC) .rax, .alu32 .xor .r15 (.reg .r15), .alu .test .r12 (.reg .r12)]
 
 /-- The inner state's first 64 bytes at `key` to the working state, a word at
 a time through `rax`. -/
@@ -170,10 +170,10 @@ def updI : List Instr :=
   fr .rdi eW ++ [ldB .r13 .rsi, .alu .add .rsi (.reg .r15), .mov .rdx (.mem (sp eInfo)),
     .mov .rcx (.mem (sp eInfoLen))] ++ fr .r8 eWork
 
-/-- The counter's byte stored; `update`'s arguments for it: the working
-state, which holds `B + r15 + info_len` bytes, and the byte. -/
+/-- `update`'s arguments for the counter's byte: the working state, which
+holds `B + r15 + info_len` bytes, and the byte. -/
 def updC : List Instr :=
-  [.store8 (sp eC) .r14] ++ fr .rdi eW ++
+  fr .rdi eW ++
     [ldB .r13 .rsi, .alu .add .rsi (.reg .r15), .alu .add .rsi (.mem (sp eInfoLen))] ++ fr .rdx eC ++
     [.mov32 .rcx (.imm 1)] ++ fr .r8 eWork
 
@@ -193,14 +193,14 @@ def outLen : Prog isa :=
 /-- `rax` bytes of `T(i)` to `out`, a byte at a time (`r8` counting). -/
 def outCopy : Prog isa :=
   .seq (.block [.alu32 .xor .r8 (.reg .r8)])
-    (byteLoop [.movzx8 .rdx (ix .rsp .r8 eT), .store8 (ix .rbp .r8) .rdx] (.reg .rax))
+    (byteLoop [.movzx8 .rdx (ix .rsp .r8 eT), .store8 (ix .r14 .r8) .rdx] (.reg .rax))
 
 /-- After the copy: `out` past the bytes written, `rem` less them, `T(i)`'s
 `D` bytes the next block's `T(i - 1)`, the next counter; whether bytes of
 `out` are left. -/
 def nextBlock : List Instr :=
-  [.alu .add .rbp (.reg .rax), .alu .sub .r12 (.reg .rax), ldD .r13 .r15, .alu .add .r14 (.imm 1),
-    .alu .test .r12 (.reg .r12)]
+  [.alu .add .r14 (.reg .rax), .alu .sub .r12 (.reg .rax), ldD .r13 .r15, .movzx8 .rcx (sp eC),
+    .alu .add .rcx (.imm 1), .store8 (sp eC) .rcx, .alu .test .r12 (.reg .r12)]
 
 /-- One block `T(i)`, whose table's functions may be `f`'s. -/
 def block (f : Fns) : Prog isa :=
