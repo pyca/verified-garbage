@@ -287,4 +287,133 @@ theorem masksN_ok {v : Nat} (hv : v < 6) {s : State} (hc : Ctx parA s) :
           simp only [VG.Proof.Mont.ofs, Mem.sub_ofNat_toNat _ (show 1408 + 32 * v + 8 * j + k < 2 ^ 64 by omega)]
           omega
 
+/-! ## A group, between windows -/
+
+open VG.Proof.Fe48.X86_64.P384Group (GrpIn GSel gK0 gS0 gKe8 gSe8 gEnv gVal grp_ok)
+open VG.Proof.Fe48.X86_64.P384Sel (MaskOk)
+
+/-- What the choices of group `v` take, from the digits' masks at `DM`. -/
+structure GSel0 (I : GrpIn pp) (s₀ : State) (v : Nat) (F : Nat → Nat → Nat) : Prop where
+  mask : ∀ j < 4, MaskOk s₀ (DM + 32 * v + 8 * j) (F j)
+  lt : ∀ j < 4, ∀ l < 4, F j l < 8
+  sx : ∀ j < 4, ∀ l < 4, I.sx j l = I.tx (F j l) j
+  sy : ∀ j < 4, ∀ l < 4, I.sy j l = if (s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (DM + 32 * v + 8 * j + 7))).getLsbD l then
+    I.ty (F j l) j else -I.ty (F j l) j
+
+theorem GSel0.gsel {I : GrpIn pp} {s₀ s : State} {v : Nat} {F : Nat → Nat → Nat} (G : GSel0 I s₀ v F)
+    (h : MInv v 4 s₀ s) : GSel I s F := by
+  have hd : s.gpr .rdi = s₀.gpr .rdi := h.1.1 _ (by decide)
+  refine ⟨fun j hj i hi hi' l hl => ?_, G.lt, G.sx, fun j hj l hl => ?_⟩
+  · rw [hd, show P384Group.MKF + 8 * j + i - 1 = 3296 + 8 * j + (i - 1) by simp only [P384Group.MKF]; omega,
+      h.2.2 j hj _ (by omega), show DM + 32 * v + 8 * j + (i - 1) = DM + 32 * v + 8 * j + i - 1 by omega]
+    exact G.mask j hj i hi hi' l hl
+  · rw [G.sy j hj l hl, hd, show P384Group.MKF + 8 * j + 7 = 3296 + 8 * j + 7 by rfl, h.2.2 j hj 7 (by decide)]
+
+/-- The group's inputs past the bias and the scale: the bias `B1`, then the tables. -/
+def kSt : List EntS := (gK0.drop 4).take 4 ++ gK0.drop 9
+
+def stV {m : Nat} [NeZero m] (I : GrpIn m) (i : Nat) : Fin m := if i < 4 then 0 else gVal I ((i + 8) / 4) (i % 4)
+
+theorem gS0_eq : ∀ i < 73, gS0.getD i [] = [⟨if i ≤ 8 then i else i + 3, 1, false⟩] := by decide +kernel
+
+theorem gK0_b : ∀ i < 4, gK0.getD i .zero = kR.getD (11 + i) .zero := by decide +kernel
+theorem gK0_u : gK0.getD 8 .zero = kR.getD 7 .zero := by decide +kernel
+theorem gK0_s1 : ∀ i < 4, gK0.getD (4 + i) .zero = kSt.getD i .zero := by decide +kernel
+theorem gK0_s2 : ∀ i < 64, gK0.getD (9 + i) .zero = kSt.getD (4 + i) .zero := by decide +kernel
+theorem gK0_len : gK0.length = 73 := by decide +kernel
+theorem kSt_len : kSt.length = 68 := by decide +kernel
+theorem kSt_slot : ∀ a ∈ kSt, Slot 0 8 zA a.ent := by decide +kernel
+
+theorem getD_mem' {K : List EntS} {i : Nat} (hi : i < K.length) : K.getD i .zero ∈ K := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi
+
+/-- The group's inputs, from the chain's elements and the tables. -/
+theorem gIn_holds {I : WinIn pp} {G : Nat → Nat → Fin pp} {IG : GrpIn pp} {s : State} (hu : I.U0 = IG.u 0)
+    (hH : HoldsS U 0 8 s kR (kRv I G)) (hS : HoldsS U 0 8 s kSt (stV IG)) :
+    HoldsS U 0 8 s gK0 fun i => evF (gEnv IG) (gS0.getD i []) := by
+  intro i hi
+  rw [gK0_len] at hi
+  dsimp only
+  rw [gS0_eq i hi]
+  simp only [evF, Bool.cond_false, VG.Proof.Fe48.X86_64.fin1, Fin.one_mul, Fin.zero_add, gEnv]
+  rcases (by omega : i < 4 ∨ (4 ≤ i ∧ i < 8) ∨ i = 8 ∨ 9 ≤ i) with h | h | rfl | h
+  · rw [gK0_b i h]
+    have := hH (11 + i) (show 11 + i < 24 by omega)
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact this
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 4 + j := ⟨i - 4, by omega⟩
+    rw [gK0_s1 j (by omega)]
+    have := hS j (by rw [kSt_len]; omega)
+    simp only [stV, show j < 4 by omega, ↓reduceIte] at this
+    rw [show (if 4 + j ≤ 8 then 4 + j else 4 + j + 3) / 4 = 1 by split <;> omega]
+    exact this
+  · rw [gK0_u]
+    have := hH 7 (by decide)
+    simp only [kRv, show (7 : Nat) < 15 by decide, ↓reduceIte, wv, hu] at this
+    exact this
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 9 + j := ⟨i - 9, by omega⟩
+    rw [gK0_s2 j (by omega)]
+    have := hS (4 + j) (by rw [kSt_len]; omega)
+    simp only [stV, show ¬ 4 + j < 4 by omega, ↓reduceIte] at this
+    rw [show (if 9 + j ≤ 8 then 9 + j else 9 + j + 3) = 4 + j + 8 by split <;> omega,
+      show (4 + j + 8) % 4 = (4 + j) % 4 by omega]
+    exact this
+
+/-- The group's results, `x`, `n`, `z` of column `l`. -/
+def grpG {m : Nat} [NeZero m] (I : GrpIn m) (k l : Nat) : Fin m := evF (gEnv I) (gSe8.getD (73 + 4 * k + l) [])
+
+/-- Where an element between windows is among the group's results. -/
+def gIx (i : Nat) : Nat := if i < 15 then 73 + 4 * (i - 4) + 3 else 73 + 4 * ((i - 15) / 3) + (i - 15) % 3
+
+theorem kR_grp : ∀ i < 24, (i = 4 ∨ i = 5 ∨ i = 6 ∨ 15 ≤ i) → kR.getD i .zero = gKe8.getD (gIx i) .zero ∧
+    gIx i < gKe8.length := by decide +kernel
+
+theorem kR_keepG : ∀ i < 24, ¬ (i = 4 ∨ i = 5 ∨ i = 6 ∨ 15 ≤ i) →
+    Slot 0 8 P384Group.zG (kR.getD i .zero).ent := by decide +kernel
+
+theorem kR_slotM : ∀ a ∈ kR, Slot 0 8 [(3296, 32)] a.ent := by decide +kernel
+theorem kSt_slotM : ∀ a ∈ kSt, Slot 0 8 [(3296, 32)] a.ent := by decide +kernel
+
+theorem subAM : SubZ zA [(3296, 32)] := by decide
+
+theorem masks_eq (v : Nat) : masks v = masksN v 4 := rfl
+
+theorem ck_minv {v : Nat} {s t : State} (h : MInv v 4 s t) : CK s t :=
+  CK.of_unch subAM (fun r hr => h.1.1 r (by simpa using hr)) h.1.2.1 h.1.2.2 h.2.1
+
+/-- A group, between windows: its masks, its sums; the column in lane 3 is the window's next. -/
+theorem grp_step {v : Nat} (hv : v < 6) (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F : Nat → Nat → Nat}
+    {s₀ : State} (hc : Ctx parA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
+    (hu : I.U0 = IG.u 0) (hG : GSel0 IG s₀ v F) :
+    WP isa (grpRun v).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (withCol I (grpG IG) 3) (grpG IG)) := by
+  show WP isa (.seq (.block (masks v)) P384Group.grpCode.inlineAll) s₀ _
+  rw [masks_eq]
+  refine WP.seq (WP.mono (masksN_ok hv hc 4 (Nat.le_refl _)) fun s₁ h₁ => ?_)
+  have k₁ := ck_minv h₁
+  have hd₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr _ (by decide)
+  have hH₁ : HoldsS U 0 8 s₁ kR (kRv I G) := fun i hi => hdS_unch hd₁ h₁.2.1 (kR_slotM _ (getD_mem' hi)) (hH i hi)
+  have hS₁ : HoldsS U 0 8 s₁ kSt (stV IG) := fun i hi => hdS_unch hd₁ h₁.2.1 (kSt_slotM _ (getD_mem' hi)) (hS i hi)
+  refine WP.mono (grp_ok IG (hG.gsel h₁) (ctxG (ctxA hc k₁)) (gIn_holds hu hH₁ hS₁)) fun s₂ ⟨g, _, H⟩ => ?_
+  have k₂ : CK s₁ s₂ := CK.of_unch subAG g.gpr g.rd g.wr g.mem
+  refine ⟨k₁.trans k₂, fun i hi => ?_⟩
+  have hi' : i < 24 := hi
+  by_cases e : i = 4 ∨ i = 5 ∨ i = 6 ∨ 15 ≤ i
+  · obtain ⟨he, hl⟩ := kR_grp i hi' e
+    rw [he]
+    have := H (gIx i) hl
+    rcases e with rfl | rfl | rfl | e
+    · exact this
+    · exact this
+    · exact this
+    · have e' : ¬ i < 15 := by omega
+      simp only [gIx, e', ↓reduceIte] at this
+      simp only [kRv, gIx, e', ↓reduceIte, grpG]
+      exact this
+  · have := hdS_unch (g.gpr _ (by decide)) g.mem (kR_keepG i hi' e) (hH₁ i hi)
+    have ev : kRv (withCol I (grpG IG) 3) (grpG IG) i = kRv I G i := by
+      have h15 : i < 15 := by omega
+      simp only [kRv, h15, ↓reduceIte]
+      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨
+        i = 14) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rw [ev]; exact this
+
 end VG.Proof.Fe48.X86_64.P384ChainLoop
