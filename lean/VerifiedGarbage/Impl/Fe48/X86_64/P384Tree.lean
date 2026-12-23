@@ -367,54 +367,121 @@ def slotProg : List Step × Nat × Nat :=
   | .ok g => (g.steps.reverse, g.ns, ((g.find prog.2).map (·.1)).getD 0)
   | .error _ => ([], 0, 0)
 
-/-- A step of the comb step's program: a leaf's coordinate (input `v`) selected from the tables into slot `s`, or a
-step of slots. -/
+/-- A step of the comb step's program: a leaf's coordinate (input `v`) selected from the tables into slot `s`, a
+step of slots, or two products at once. -/
 inductive Item where
   | sel (v s : Nat)
   | step (st : Step)
+  | two (x y : Step)
   deriving Inhabited
+
+/-! ### Pairs of products
+
+The products of the comb step take most of its time, and two at once, one in each half of the `zmm` registers, take
+about as long as one. So the statements run in an order of their own, each product held back until another is ready to
+run with it: earliest first, units of a statement or of two independent products. -/
+
+def CSt.isProd : CSt → Bool
+  | .mul .. | .sqr .. => true
+  | .lanes .. => false
+
+/-- A statement whose variables are all inputs or in the mask `done`. -/
+def CSt.ready (done : Nat) (st : CSt) : Bool := st.uses.all fun v => decide (v < 32) || Nat.testBit done v
+
+/-- The first statement that `f` accepts, and the others. -/
+def pick (f : CSt → Bool) : List CSt → Option (CSt × List CSt)
+  | [] => none
+  | x :: l => if f x then some (x, l) else (pick f l).map fun r => (r.1, x :: r.2)
+
+/-- The units of the statements `rem` (earliest first), with fuel, the variables run so far in `done`, and a product
+waiting for another in `pend`; the units so far latest first in `acc`. -/
+def units : Nat → Nat → Option CSt → List CSt → List (List CSt) → List (List CSt)
+  | 0, _, _, _, acc => acc.reverse
+  | f + 1, done, pend, rem, acc =>
+    match pick (CSt.ready done) rem with
+    | some (st, rem') =>
+      if st.isProd then
+        match pend with
+        | none => units f done (some st) rem' acc
+        | some p => units f (done ||| 1 <<< p.d ||| 1 <<< st.d) none rem' ([p, st] :: acc)
+      else units f (done ||| 1 <<< st.d) pend rem' ([st] :: acc)
+    | none =>
+      match pend with
+      | some p => units f (done ||| 1 <<< p.d) none rem ([p] :: acc)
+      | none => acc.reverse
+
+/-- The comb step's units, and its statements in the order they run (earliest first). -/
+def combUnits : List (List CSt) := units (2 * prog.1.length + 2) 0 none prog.1.reverse []
+def order : List CSt := combUnits.flatten
 
 /-- The generator's state, with the items, latest first. -/
 structure GI where
   g : G := {}
   items : List Item := []
 
-/-- The items of the statements, each input selected into a slot just before its first reader. -/
-def genItems : GI → List (CSt × List Nat) → Except String GI
-  | gi, [] => .ok gi
-  | gi, (st, d) :: l => do
-    let need := st.uses.filter fun v => v < 32 && (gi.g.find v).isNone
-    let gi := need.foldl (fun gi v => let (g, s) := gi.g.alloc v [1, 1, 1, 1]; ⟨g, .sel v s :: gi.items⟩) gi
+/-- The inputs a statement reads selected into slots, if they are not in one. -/
+def GI.need (gi : GI) (st : CSt) : GI :=
+  (st.uses.filter fun v => v < 32 && (gi.g.find v).isNone).foldl
+    (fun gi v => let (g, s) := gi.g.alloc v [1, 1, 1, 1]; ⟨g, .sel v s :: gi.items⟩) gi
+
+/-- A product's step, into slot `o`. -/
+def prodStep (g : G) (st : CSt) (o : Nat) : Except String Step :=
+  match st with
+  | .mul _ a b => do
+    if (g.bnd a).any (· > prodB) || (g.bnd b).any (· > prodB) then throw s!"product into {st.d}: factors too large"
+    return .mul (← g.slot a) (← g.slot b) o
+  | .sqr _ a => do
+    if (g.bnd a).any (· > prodB) then throw s!"square into {st.d}: factor too large"
+    return .sqr (← g.slot a) o
+  | .lanes .. => throw "not a product"
+
+/-- The items of the units, each input selected into a slot just before its first reader; with the variables each
+statement reads last. -/
+def genItems : GI → List (List CSt) → List (List Nat) → Except String GI
+  | gi, [], _ => .ok gi
+  | gi, [st] :: l, d :: ds => do
+    let gi := gi.need st
     let g' ← genStep gi.g st d
-    genItems ⟨g', (g'.steps.take 1).map .step ++ gi.items⟩ l
+    genItems ⟨g', (g'.steps.take 1).map .step ++ gi.items⟩ l ds
+  | gi, [p, q] :: l, d :: d' :: ds => do
+    let gi := (gi.need p).need q
+    let (g, o) := ((d ++ d').foldl G.kill gi.g).alloc p.d [1, 1, 1, 1]
+    let (g, o') := g.alloc q.d [1, 1, 1, 1]
+    let x ← prodStep gi.g p o
+    let y ← prodStep gi.g q o'
+    genItems ⟨g, .two x y :: gi.items⟩ l ds
+  | _, _, _ => .error "bad units"
 
 /-- The comb step's program of items, the inputs selected as needed: its items, its number of slots, and the slot of
 its result. -/
 def slotItems : List Item × Nat × Nat :=
-  match genItems {} (prog.1.reverse.zip (deaths (1 <<< prog.2) prog.1).reverse) with
+  match genItems {} combUnits (deaths (1 <<< prog.2) order.reverse).reverse with
   | .ok gi => (gi.items.reverse, gi.g.ns, ((gi.g.find prog.2).map (·.1)).getD 0)
   | .error _ => ([], 0, 0)
 
-/-- An item's code: the selection's (`CombSel.selItem`), or the step's. -/
-def Item.code (al pS : Nat) (sq ml : List Instr) : Item → Prog isa
+/-- An item's code: the selection's (`CombSel.selItem`), the step's, or the pair's, with the code `mz` of a product in
+each half of the `zmm` registers. -/
+def Item.code (al pS : Nat) (sq ml mz : List Instr) : Item → Prog isa
   | .sel v s => .block (P384.CombSel.selItem al pS v s)
   | .step st => st.code al pS sq ml
+  | .two x y => pairCode al pS (.block mz) x y
 
-def itemsCode (al pS : Nat) (sq ml : List Instr) : List Item → Prog isa
+def itemsCode (al pS : Nat) (sq ml mz : List Instr) : List Item → Prog isa
   | [] => .block []
-  | [c] => c.code al pS sq ml
-  | c :: l => .seq (c.code al pS sq ml) (itemsCode al pS sq ml l)
+  | [c] => c.code al pS sq ml mz
+  | c :: l => .seq (c.code al pS sq ml mz) (itemsCode al pS sq ml mz l)
 
 /-- `Item.code`, with the squares and the products as programs. -/
-def Item.codeP (al pS : Nat) (sqP mlP : Prog isa) : Item → Prog isa
+def Item.codeP (al pS : Nat) (sqP mlP mzP : Prog isa) : Item → Prog isa
   | .sel v s => .block (P384.CombSel.selItem al pS v s)
   | .step st => st.codeP al pS sqP mlP
+  | .two x y => pairCode al pS mzP x y
 
 /-- `itemsCode`, with the squares and the products as programs. -/
-def itemsCodeP (al pS : Nat) (sqP mlP : Prog isa) : List Item → Prog isa
+def itemsCodeP (al pS : Nat) (sqP mlP mzP : Prog isa) : List Item → Prog isa
   | [] => .block []
-  | [c] => c.codeP al pS sqP mlP
-  | c :: l => .seq (c.codeP al pS sqP mlP) (itemsCodeP al pS sqP mlP l)
+  | [c] => c.codeP al pS sqP mlP mzP
+  | c :: l => .seq (c.codeP al pS sqP mlP mzP) (itemsCodeP al pS sqP mlP mzP l)
 
 end Slots
 

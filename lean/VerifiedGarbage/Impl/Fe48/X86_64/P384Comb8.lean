@@ -71,7 +71,7 @@ def toR (M : Mod) : Prog isa :=
 /-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. -/
 def comb (M : Mod) : Prog isa :=
   .seq (.block init) <|
-  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 P384Tree.slotItems.1) <|
+  .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 Comb.mul8 P384Tree.slotItems.1) <|
   .seq (.block fin) (toR M)
 
 end VG.Impl.Fe48.X86_64.P384.Comb8

@@ -101,6 +101,32 @@ def Step.codeP (al pS : Nat) (sqP mlP : Prog isa) : Step → Prog isa
     .seq (.block (ptrs (sumPs.zip ([a, o].map fun a => poff al (pS + 8 * a)))))
       (.seq (.block (ldV .rsi 0 8)) (.seq sqP (.block (stV .rdx 0 8))))
 
+/-- `n` limbs loaded through `r` into the high halves of the `zmm` registers from `b` on. -/
+def insV (r : Reg) (b n : Nat) : List Instr :=
+  (List.range n).map fun j => .e5InsertLoad (vreg (b + j)) (vreg (b + j)) (at_ r (32 * j)) 1
+
+/-- `n` limbs stored through `r` from the high halves of the `zmm` registers from `b` on. -/
+def extV (r : Reg) (b n : Nat) : List Instr := (List.range n).map fun j => .e5ExtractStore (at_ r (32 * j)) (vreg (b + j)) 1
+
+/-- A product's factors and result (a square's factor twice). -/
+def Step.ops : Step → Nat × Nat × Nat
+  | .mul a b o => (a, b, o)
+  | .sqr a o => (a, a, o)
+  | .sum c => (0, 0, c.out)
+
+/-- Two products at once, one in each half of the `zmm` registers, with the code `mz` of a product in each half: the
+factors loaded (the first product's, of slots `a` and `b`, into the low halves, the second's, of `a'` and `b'`, into the
+high ones), then the products, then the results stored to `o` and `o'`. -/
+def pairC (al pS : Nat) (mz : Prog isa) (a b o a' b' o' : Nat) : Prog isa :=
+  .seq (.block (ptrs ([Reg.rsi, .rdx, .rcx, .r8].zip ([a, b, a', b'].map fun a => poff al (pS + 8 * a))) ++
+      ldV .rsi 0 8 ++ ldV .rdx 8 8 ++ insV .rcx 0 8 ++ insV .r8 8 8))
+    (.seq mz (.block (ptrs ([Reg.rsi, .rdx].zip ([o, o'].map fun a => poff al (pS + 8 * a))) ++ extV .rdx 0 8 ++
+      stV .rsi 0 8)))
+
+/-- `pairC` of two steps, each a product or a square. -/
+def pairCode (al pS : Nat) (mz : Prog isa) (x y : Step) : Prog isa :=
+  pairC al pS mz x.ops.1 x.ops.2.1 x.ops.2.2 y.ops.1 y.ops.2.1 y.ops.2.2
+
 def progCode (al pS : Nat) (sq ml : List Instr) : List Step → Prog isa
   | [] => .block []
   | [c] => c.code al pS sq ml
