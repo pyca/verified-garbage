@@ -19,9 +19,8 @@ form for `R_X`), the vector code from the exponent's first digit, and
 `CrtIfma.result`. Otherwise `Crt.expLoop`.
 
 The area is the room after the workspace's arrays, which `Crt.expLoop` takes
-for its table. Intel's MXCSR prologue and epilogue (see "MCDT" in
-`TCB/X86_64/Isa.lean`) keep the caller's MXCSR in `r14`, which the vector
-code does not write, so that every run restores it.
+for its table. The function's dispatcher runs `vg_mcdt_enter` first (see
+"MCDT" in `TCB/X86_64/Isa.lean`), so the vector code sets no MXCSR.
 -/
 
 @[expose] public section
@@ -49,15 +48,15 @@ leaves MXCSR `0x1FBF` for the whole call, as MCDT asks of its multiplies
 (see "MCDT" in `TCB/X86_64/Isa.lean`). -/
 def withVzu (c : Prog isa) : Prog isa := .seq c (.block [.vop .vzeroupper])
 
-/-- The vector code: `CrtIfma.expLoop` for one lane, from the digit in `rbp`
+/-- The vector code: `CrtIfma.expLoop` for one lane, from the digit in `r14`
 (which it does not write, so that the loop's count is a register's). -/
-def vec : Prog isa := withVzu (seqs (expLoop l [.mov .r13 (.reg .rbp)]))
+def vec : Prog isa := withVzu (seqs (expLoop l [.mov .r13 (.reg .r14)]))
 
 /-- `vec`, with calls of the layout's multiplication (`PubIfma.ammCall`). -/
-def vecC : Prog isa := withVzu (seqs (expLoop l [.mov .r13 (.reg .rbp)] (PubIfma.ammCall l)))
+def vecC : Prog isa := withVzu (seqs (expLoop l [.mov .r13 (.reg .r14)] (PubIfma.ammCall l)))
 
-/-- The area's base into `rbx`, the first digit into `rbp`. -/
-def bases : List Instr := [.mov .rbx (.mem (hdr sIfma)), .mov .rbp (.mem (at_ .rbx (oSt l)))]
+/-- The area's base into `rbx`, the first digit into `r14`. -/
+def bases : List Instr := [.mov .rbx (.mem (hdr sIfma)), .mov .r14 (.mem (at_ .rbx (oSt l)))]
 
 /-- The area's base into `sIfma`, the first digit with a bit of the
 exponent, `2 (P - len)`, at `oSt`, and `sCtr` at `oSv`. -/

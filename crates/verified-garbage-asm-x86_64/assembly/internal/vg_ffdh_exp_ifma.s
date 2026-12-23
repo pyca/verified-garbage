@@ -374,7 +374,7 @@ vg_ffdh_exp_ifma:
 	sub rcx, 1
 	jne 227b
 	mov rbx, QWORD PTR [rdi+232]
-	mov rbp, QWORD PTR [rbx+14664]
+	mov r14, QWORD PTR [rbx+14664]
 	mov r13d, 2592
 228:
 	cmp r13, 3872
@@ -484,7 +484,7 @@ vg_ffdh_exp_ifma:
 	add r13, 640
 	cmp r13, 12832
 	jne 228b
-	mov r13, rbp
+	mov r13, r14
 233:
 	cmp r13, 1024
 	je 234f
@@ -888,7 +888,7 @@ vg_ffdh_exp_ifma:
 	sub rcx, 1
 	jne 256b
 	mov rbx, QWORD PTR [rdi+232]
-	mov rbp, QWORD PTR [rbx+11016]
+	mov r14, QWORD PTR [rbx+11016]
 	mov r13d, 1952
 257:
 	cmp r13, 2912
@@ -978,7 +978,7 @@ vg_ffdh_exp_ifma:
 	add r13, 480
 	cmp r13, 9632
 	jne 257b
-	mov r13, rbp
+	mov r13, r14
 262:
 	cmp r13, 768
 	je 263f
@@ -1336,7 +1336,7 @@ vg_ffdh_exp_ifma:
 	sub rcx, 1
 	jne 285b
 	mov rbx, QWORD PTR [rdi+232]
-	mov rbp, QWORD PTR [rbx+7368]
+	mov r14, QWORD PTR [rbx+7368]
 	mov r13d, 1312
 286:
 	cmp r13, 1952
@@ -1406,7 +1406,7 @@ vg_ffdh_exp_ifma:
 	add r13, 320
 	cmp r13, 6432
 	jne 286b
-	mov r13, rbp
+	mov r13, r14
 291:
 	cmp r13, 512
 	je 292f
