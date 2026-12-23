@@ -89,12 +89,13 @@ theorem count_val (x : Nat) {a : Nat} (ha : a ≤ 14) (hx : x < 2 ^ 63) :
   rw [h7, BitVec.ofNat_add_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   omega
 
-/-- `[rbp + rdx + j]`, with `rbp` the digest and `rdx` a byte offset in it. -/
-theorem ea_mdByte (w : State) {S : Addr} {o : Nat} (hbp : w.gpr .rbp = at' S Layout.oDigest)
+/-- `[rbx + rdx + oDigest + j]`, with `rbx` the scratch buffer and `rdx` a byte offset in the digest. -/
+theorem ea_mdByte (w : State) {S : Addr} {o : Nat} (hbx : w.gpr .rbx = S)
     (hdx : w.gpr .rdx = BitVec.ofNat 64 o) (j : Nat) :
     w.ea (mdByte j) = at' S (Layout.oDigest + o + j) := by
-  simp only [State.ea, mdByte, hbp, hdx, BitVec.mul_one, Proof.Sha3.X86_64.ofInt_natCast]
-  rw [Levels.add_add, Levels.add_add, Nat.add_assoc]
+  simp only [State.ea, mdByte, hbx, hdx, BitVec.mul_one, Proof.Sha3.X86_64.ofInt_natCast]
+  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  congr 2; omega
 
 /-- `[rbx + 8 r8 + oFidx]`, index `t`. -/
 theorem ea_fidxR8 (w : State) {S : Addr} {t : Nat} (hbx : w.gpr .rbx = S) (h8 : w.gpr .r8 = BitVec.ofNat 64 t) :
@@ -107,7 +108,7 @@ theorem ea_fidxR8 (w : State) {S : Addr} {t : Nat} (hbx : w.gpr .rbx = S) (h8 : 
 `(t + 1)·a` (`rsi`), with ZF set if `t + 1 = k`. -/
 theorem index_ok {S : Addr} {a k t : Nat} {v : State} (ha : a ≤ 14) (hk : k < 2 ^ 31)
     (ht : t * a / 8 + 3 ≤ 64) (htk : t < 40)
-    (hbx : v.gpr .rbx = S) (hbp : v.gpr .rbp = at' S Layout.oDigest) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ v.wr)
+    (hbx : v.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ v.wr)
     (h8 : v.gpr .r8 = BitVec.ofNat 64 t) (hsi : v.gpr .rsi = BitVec.ofNat 64 (t * a)) :
     WP isa (.block (index a k)) v fun v' =>
       (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r8 → v'.gpr g = v.gpr g) ∧
@@ -129,18 +130,18 @@ theorem index_ok {S : Addr} {a k t : Nat} {v : State} (ha : a ≤ 14) (hk : k < 
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
     rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  have bp₂ : v₂.gpr .rbp = at' S Layout.oDigest := by rw [e₂.other _ (by decide), e₁.other _ (by decide), hbp]
+  have bp₂ : v₂.gpr .rbx = S := by rw [e₂.other _ (by decide), e₁.other _ (by decide), hbx]
   -- the three bytes
   refine wp_movzx8 (ea_mdByte v₂ bp₂ hdx 0) (hin v₂ (by rw [e₂.rd, e₁.rd]) (by rw [e₂.wr, e₁.wr]) 0 (by decide))
     fun v₃ e₃ => Levels.wp_shl (by decide) (by decide) fun v₄ e₄ => ?_
   have dx₄ : v₄.gpr .rdx = BitVec.ofNat 64 (t * a / 8) := by rw [e₄.other _ (by decide), e₃.other _ (by decide), hdx]
-  have bp₄ : v₄.gpr .rbp = at' S Layout.oDigest := by rw [e₄.other _ (by decide), e₃.other _ (by decide), bp₂]
+  have bp₄ : v₄.gpr .rbx = S := by rw [e₄.other _ (by decide), e₃.other _ (by decide), bp₂]
   refine wp_movzx8 (ea_mdByte v₄ bp₄ dx₄ 1)
     (hin v₄ (by rw [e₄.rd, e₃.rd, e₂.rd, e₁.rd]) (by rw [e₄.wr, e₃.wr, e₂.wr, e₁.wr]) 1 (by decide))
     fun v₅ e₅ => Levels.wp_shl (by decide) (by decide) fun v₆ e₆ => wp_orR fun v₇ e₇ => ?_
   have dx₇ : v₇.gpr .rdx = BitVec.ofNat 64 (t * a / 8) := by
     rw [e₇.other _ (by decide), e₆.other _ (by decide), e₅.other _ (by decide), dx₄]
-  have bp₇ : v₇.gpr .rbp = at' S Layout.oDigest := by
+  have bp₇ : v₇.gpr .rbx = S := by
     rw [e₇.other _ (by decide), e₆.other _ (by decide), e₅.other _ (by decide), bp₄]
   refine wp_movzx8 (ea_mdByte v₇ bp₇ dx₇ 2)
     (hin v₇ (by rw [e₇.rd, e₆.rd, e₅.rd, e₄.rd, e₃.rd, e₂.rd, e₁.rd])
@@ -227,7 +228,7 @@ theorem keep_below {S : Addr} {t : Nat} (ht : t ≤ 40) {m m' : Mem} (hf : Frame
 /-- The loop and the block after it: the `k` indices, then tree 0 with its
 signature at `sig` (`r14`). -/
 theorem indices_ok {S : Addr} {a k : Nat} {u : State} (ha : a ≤ 14) (hk1 : 1 ≤ k) (hk : k ≤ 35)
-    (hka : (k - 1) * a < 8 * 62) (hbx : u.gpr .rbx = S) (hbp : u.gpr .rbp = at' S Layout.oDigest)
+    (hka : (k - 1) * a < 8 * 62) (hbx : u.gpr .rbx = S)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u.wr) :
     WP isa (indices a k) u fun u' =>
       (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r8 → u'.gpr g = u.gpr g) ∧ u'.rd = u.rd ∧
@@ -263,8 +264,7 @@ theorem indices_ok {S : Addr} {a k : Nat} {u : State} (ha : a ≤ 14) (hk1 : 1 �
   · have htk : k - m < k := by omega
     have hta : (k - m) * a ≤ (k - 1) * a := Nat.mul_le_mul_right _ (by omega)
     refine WP.mono (index_ok (S := S) (t := k - m) ha (by omega) (by omega) (by omega)
-      (by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx])
-      (by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), hbp]) (by rw [w]; exact hw) h8 hsi)
+      (by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx]) (by rw [w]; exact hw) h8 hsi)
       fun v' ⟨g', h8', hsi', r', w', m', z'⟩ => ?_
     have hix : ixv v.mem S a (k - m) = ixv u.mem S a (k - m) := by
       simp only [ixv]

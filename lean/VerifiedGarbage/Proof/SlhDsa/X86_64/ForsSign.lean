@@ -281,13 +281,12 @@ theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : A
   have hL := sigLen_eq p
   refine WP.seq (WP.mono (pro_ok (by rw [hS]; exact hwS)) fun t P => ?_)
   have hbx : t.gpr .rbx = S := P.bx.trans hS
-  have hbp : t.gpr .rbp = at' S Layout.oDigest := by rw [P.bp, hS]
   have F₀ : Frame [⟨at' S (Layout.oSave 2 0), 48⟩] σ.mem t.mem := by rw [← hS]; exact P.frame
   have kd : ∀ q, q < 2 ^ 16 → 2704 ≤ q → t.mem (at' S q) = σ.mem (at' S q) := fun q hq h => keepS F₀ fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact dS S (.inr (by omega_using [eS, h])) (by omega_using [hq]) (by omega_using [eS])
   refine WP.mono (indices_ok (S := S) ha14 hk1 hk35
-    (by have := Nat.mul_le_mul_right p.a (Nat.sub_le p.k 1); omega_using [hka, this]) hbx hbp (by rw [P.wr]; exact hwS))
+    (by have := Nat.mul_le_mul_right p.a (Nat.sub_le p.k 1); omega_using [hka, this]) hbx (by rw [P.wr]; exact hwS))
     fun u ⟨g, r, w, mx, fi, v0, v4, v1, f⟩ => ?_
   have hixv : ∀ i < p.k, ixv t.mem S p.a i = ixv σ.mem S p.a i := fun i hi => by
     have : i * p.a ≤ 315 := by have := Nat.mul_le_mul_right p.a (Nat.le_of_lt hi); omega_using [this, hka]
