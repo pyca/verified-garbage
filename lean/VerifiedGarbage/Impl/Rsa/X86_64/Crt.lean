@@ -374,11 +374,12 @@ def gatherRegs : List Instr :=
     .mov .r13 (.reg .r12), .alu .add .r13 (.imm 1), .shift .shr .r13 1, .alu .add .r13 (.reg .r13),
     .mov .rbx (.mem (hdr (sArr aT)))]
 
-/-- The pass's eight entries, from `rcx`, in `rcx`, `rdx`, `rsi`, `rbp`, `r8`,
-`r9`, `r10` and `rax`, and `r14 = 0`. -/
+/-- The pass's eight entries, from `rcx`, in `rcx`, `rdx`, `rsi`, `r15`, `r8`,
+`r9`, `r10` and `rax`, and `r14 = 0`: `r15`'s `8 p` is not needed once the
+masks are made (`gatherEnd` reads `sJ`). -/
 def gatherBases : List Instr :=
   [.mov .rdx (.reg .rcx), .alu .add .rdx (.reg .r11), .mov .rsi (.reg .rdx), .alu .add .rsi (.reg .r11),
-    .mov .rbp (.reg .rsi), .alu .add .rbp (.reg .r11), .mov .r8 (.reg .rbp), .alu .add .r8 (.reg .r11),
+    .mov .r15 (.reg .rsi), .alu .add .r15 (.reg .r11), .mov .r8 (.reg .r15), .alu .add .r8 (.reg .r11),
     .mov .r9 (.reg .r8), .alu .add .r9 (.reg .r11), .mov .r10 (.reg .r9), .alu .add .r10 (.reg .r11),
     .mov .rax (.reg .r10), .alu .add .rax (.reg .r11), .alu32 .xor .r14 (.reg .r14)]
 
@@ -396,7 +397,7 @@ def gatherStore : List Instr :=
 
 /-- `sEnt` past the pass's entries, `sJ := 8 (p + 1)`, `ZF` after the second. -/
 def gatherEnd : List Instr :=
-  [.alu .add .rax (.reg .r11), .store (hdr sEnt) .rax, .mov .rax (.reg .r15), .alu .add .rax (.imm 8),
+  [.alu .add .rax (.reg .r11), .store (hdr sEnt) .rax, .mov .rax (.mem (hdr sJ)), .alu .add .rax (.imm 8),
     .store (hdr sJ) .rax, .alu .cmp .rax (.imm 16)]
 
 /-- A pass's registers, masks and bases. -/
@@ -412,7 +413,7 @@ def gatherHead : List (Prog isa) :=
 /-- A pair of words of `[aT]`: `([aT] & xmm7) | OR_j ([b_j] & xmm(8+j))`. -/
 def gatherBody : List (Prog isa) :=
   [.block gatherFirst, .block (gatherOr .rdx .xmm9), .block (gatherOr .rsi .xmm10),
-    .block (gatherOr .rbp .xmm11), .block (gatherOr .r8 .xmm12), .block (gatherOr .r9 .xmm13),
+    .block (gatherOr .r15 .xmm11), .block (gatherOr .r8 .xmm12), .block (gatherOr .r9 .xmm13),
     .block (gatherOr .r10 .xmm14), .block (gatherOr .rax .xmm15), .block (gatherOr .rbx .xmm7),
     .block gatherStore]
 
@@ -473,13 +474,13 @@ def gatherOrV (L : VLen) (b : Reg) (x : XReg) : List Instr :=
 `([aT] & ymm7) | OR_j ([b_j] & ymm(8+j))`; `r14 += n`. -/
 def gatherBodyV (L : VLen) (n : Nat) : List Instr :=
   [.vbinLoad .vpand L .xmm0 .xmm8 (ix .rcx .r14)] ++
-  gatherOrV L .rdx .xmm9 ++ gatherOrV L .rsi .xmm10 ++ gatherOrV L .rbp .xmm11 ++ gatherOrV L .r8 .xmm12 ++
+  gatherOrV L .rdx .xmm9 ++ gatherOrV L .rsi .xmm10 ++ gatherOrV L .r15 .xmm11 ++ gatherOrV L .r8 .xmm12 ++
   gatherOrV L .r9 .xmm13 ++ gatherOrV L .r10 .xmm14 ++ gatherOrV L .rax .xmm15 ++ gatherOrV L .rbx .xmm7 ++
   ([.vmovdquStore L (ix .rbx .r14) .xmm0, .alu .add .r14 (.imm (BitVec.ofNat 32 n))] : List Instr)
 
 /-- `sEnt` past the pass's entries, `sJ := 8 (p + 1)`, `ZF` after the fourth. -/
 def gatherEndV : List Instr :=
-  [.alu .add .rax (.reg .r11), .store (hdr sEnt) .rax, .mov .rax (.reg .r15), .alu .add .rax (.imm 8),
+  [.alu .add .rax (.reg .r11), .store (hdr sEnt) .rax, .mov .rax (.mem (hdr sJ)), .alu .add .rax (.imm 8),
     .store (hdr sJ) .rax, .alu .cmp .rax (.imm 32)]
 
 /-- Pass `p` of the selection with AVX2: the words of `[aT]` four at a time

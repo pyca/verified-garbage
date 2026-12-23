@@ -1286,9 +1286,9 @@ vg_rsa_private_crt_precomputed_adx:
 	add rdx, r11
 	mov rsi, rdx
 	add rsi, r11
-	mov rbp, rsi
-	add rbp, r11
-	mov r8, rbp
+	mov r15, rsi
+	add r15, r11
+	mov r8, r15
 	add r8, r11
 	mov r9, r8
 	add r9, r11
@@ -1307,7 +1307,7 @@ vg_rsa_private_crt_precomputed_adx:
 	vpor ymm0, ymm0, ymm1
 	vpand ymm1, ymm10, YMMWORD PTR [rsi+r14*8]
 	vpor ymm0, ymm0, ymm1
-	vpand ymm1, ymm11, YMMWORD PTR [rbp+r14*8]
+	vpand ymm1, ymm11, YMMWORD PTR [r15+r14*8]
 	vpor ymm0, ymm0, ymm1
 	vpand ymm1, ymm12, YMMWORD PTR [r8+r14*8]
 	vpor ymm0, ymm0, ymm1
@@ -1333,7 +1333,7 @@ vg_rsa_private_crt_precomputed_adx:
 	vpor xmm0, xmm0, xmm1
 	vpand xmm1, xmm10, XMMWORD PTR [rsi+r14*8]
 	vpor xmm0, xmm0, xmm1
-	vpand xmm1, xmm11, XMMWORD PTR [rbp+r14*8]
+	vpand xmm1, xmm11, XMMWORD PTR [r15+r14*8]
 	vpor xmm0, xmm0, xmm1
 	vpand xmm1, xmm12, XMMWORD PTR [r8+r14*8]
 	vpor xmm0, xmm0, xmm1
@@ -1350,7 +1350,7 @@ vg_rsa_private_crt_precomputed_adx:
 284:
 	add rax, r11
 	mov QWORD PTR [rdi+208], rax
-	mov rax, r15
+	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
 	cmp rax, 32
@@ -2100,9 +2100,9 @@ vg_rsa_private_crt_precomputed_adx:
 	add rdx, r11
 	mov rsi, rdx
 	add rsi, r11
-	mov rbp, rsi
-	add rbp, r11
-	mov r8, rbp
+	mov r15, rsi
+	add r15, r11
+	mov r8, r15
 	add r8, r11
 	mov r9, r8
 	add r9, r11
@@ -2121,7 +2121,7 @@ vg_rsa_private_crt_precomputed_adx:
 	vpor ymm0, ymm0, ymm1
 	vpand ymm1, ymm10, YMMWORD PTR [rsi+r14*8]
 	vpor ymm0, ymm0, ymm1
-	vpand ymm1, ymm11, YMMWORD PTR [rbp+r14*8]
+	vpand ymm1, ymm11, YMMWORD PTR [r15+r14*8]
 	vpor ymm0, ymm0, ymm1
 	vpand ymm1, ymm12, YMMWORD PTR [r8+r14*8]
 	vpor ymm0, ymm0, ymm1
@@ -2147,7 +2147,7 @@ vg_rsa_private_crt_precomputed_adx:
 	vpor xmm0, xmm0, xmm1
 	vpand xmm1, xmm10, XMMWORD PTR [rsi+r14*8]
 	vpor xmm0, xmm0, xmm1
-	vpand xmm1, xmm11, XMMWORD PTR [rbp+r14*8]
+	vpand xmm1, xmm11, XMMWORD PTR [r15+r14*8]
 	vpor xmm0, xmm0, xmm1
 	vpand xmm1, xmm12, XMMWORD PTR [r8+r14*8]
 	vpor xmm0, xmm0, xmm1
@@ -2164,7 +2164,7 @@ vg_rsa_private_crt_precomputed_adx:
 2139:
 	add rax, r11
 	mov QWORD PTR [rdi+208], rax
-	mov rax, r15
+	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
 	cmp rax, 32

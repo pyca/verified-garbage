@@ -66,9 +66,9 @@ def GathPassI (p : XPub) (j : Nat) (s : State) : Prop :=
 def GathB (q : XPub × Nat) (s : State) : Prop :=
   ∃ v, GRegs (off q.1.B q.1.o) q.1.wx q.2 v s ∧ Scr s (off q.1.B q.1.o) (slot q.1.wx 8 + tabBytes q.1.wx) ∧
     s.gpr .r14 = BitVec.ofNat 64 (2 * 0) ∧ s.gpr .r11 = BitVec.ofNat 64 (8 * (q.1.wx + 2)) ∧
-    s.gpr .r15 = BitVec.ofNat 64 (8 * q.2) ∧ s.gpr .rdi = off q.1.B q.1.o ∧ 2 ≤ q.1.wx ∧ q.1.wx < 2 ^ 30 ∧ q.2 < 2
+    s.gpr .rdi = off q.1.B q.1.o ∧ 2 ≤ q.1.wx ∧ q.1.wx < 2 ^ 30 ∧ q.2 < 2
 
-theorem pins_GathB : Pins GathB [.rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .rax, .rbx, .r13, .r14] := by
+theorem pins_GathB : Pins GathB [.rcx, .rdx, .rsi, .r15, .r8, .r9, .r10, .rax, .rbx, .r13, .r14] := by
   intro q s₁ s₂ ⟨_, g₁, _, a₁, _⟩ ⟨_, g₂, _, a₂, _⟩ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -87,16 +87,15 @@ theorem pins_GathB : Pins GathB [.rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .rax, .
 /-- After the pairs of pass `q.2`: what its end reads. -/
 def GathE (q : XPub × Nat) (s : State) : Prop :=
   s.gpr .rdi = off q.1.B q.1.o ∧ s.gpr .rax = off (off q.1.B q.1.o) (slot q.1.wx (8 + 8 * q.2 + 7)) ∧
-    s.gpr .r11 = BitVec.ofNat 64 (8 * (q.1.wx + 2)) ∧ s.gpr .r15 = BitVec.ofNat 64 (8 * q.2)
+    s.gpr .r11 = BitVec.ofNat 64 (8 * (q.1.wx + 2))
 
-theorem pins_GathE : Pins GathE [.rdi, .rax, .r11, .r15] := by
-  intro q s₁ s₂ ⟨a₁, b₁, c₁, d₁⟩ ⟨a₂, b₂, c₂, d₂⟩ r hr
+theorem pins_GathE : Pins GathE [.rdi, .rax, .r11] := by
+  intro q s₁ s₂ ⟨a₁, b₁, c₁⟩ ⟨a₂, b₂, c₂⟩ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · rw [a₁, a₂]
   · rw [b₁, b₂]
   · rw [c₁, c₂]
-  · rw [d₁, d₂]
 
 /-- A pass of the selection leaks the same in runs with the same workspace,
 whatever the window: its addresses come from the header and the pass. -/
@@ -108,14 +107,14 @@ theorem passBody_ct : RelCT isa (Two fun (q : XPub × Nat) s => q.2 < 2 ∧ Gath
   refine RelCT.seq (two_piece (Ψ := GathB) [.rdi] (pins_rdi (fun q => off q.1.B q.1.o)
     fun _ _ ⟨_, _, _, _, _, _, hI, _⟩ => hI.ctx.good.rdi) (by taint_decide)
     fun q s ⟨hp, t₀, minv, X, Xc, v, hI, hw, hw', hv⟩ =>
-      WP.mono (gathHead_ok hI.ctx hw' hv hp hI.nib hI.idx hI.ent) fun t ⟨hG, h14, h11, h15, _, k⟩ =>
-        ⟨v, hG, hI.ctx.scrT.congr k.2.2, h14, h11, h15, (k.gpr (by decide)).trans hI.ctx.good.rdi, hw, hw', hp⟩) ?_
+      WP.mono (gathHead_ok hI.ctx hw' hv hp hI.nib hI.idx hI.ent) fun t ⟨hG, h14, h11, _, k⟩ =>
+        ⟨v, hG, hI.ctx.scrT.congr k.2.2, h14, h11, (k.gpr (by decide)).trans hI.ctx.good.rdi, hw, hw', hp⟩) ?_
   -- The pairs.
   refine RelCT.seq (two_post (Ψ := GathE) (two_taint _ pins_GathB (by taint_decide))
-    fun q s ⟨v, hG, hs, h14, h11, h15, hdi, hw, hw', hp⟩ =>
+    fun q s ⟨v, hG, hs, h14, h11, hdi, hw, hw', hp⟩ =>
       WP.mono (gLoop_ok hs hG hp h14 (by omega_arith) hw') fun t hL =>
         ⟨by rw [hL.gpr _ (by decide)]; exact hdi, by rw [hL.gpr _ (by decide)]; exact hG.base 7 (by decide),
-          by rw [hL.gpr _ (by decide)]; exact h11, by rw [hL.gpr _ (by decide)]; exact h15⟩) ?_
+          by rw [hL.gpr _ (by decide)]; exact h11⟩) ?_
   -- The next pass.
   exact two_taint _ pins_GathE (by taint_decide)
 
