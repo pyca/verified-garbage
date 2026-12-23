@@ -48,7 +48,7 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
     (hW : s.mem.readW (SP + BitVec.ofNat 64 24) 64 = W)
     (hdi : s.gpr .rdi = K) (hsi : s.gpr .rsi = BitVec.ofNat 64 R) (hdx : s.gpr .rdx = N)
     (hcx : s.gpr .rcx = A) (hr8 : s.gpr .r8 = BitVec.ofNat 64 al) (hr9 : s.gpr .r9 = D) :
-    ∃ s₁, runBlock isa entry s = some s₁ ∧ Env K W SP s₁ ∧ Slots W R N A D al n s₁.mem ∧
+    ∃ s₁, runBlock isa entry s = some s₁ ∧ Env K W SP s₁ ∧ s₁.gpr .r13 = K ∧ Slots W R N A D al n s₁.mem ∧
       Saved s₁.mem W s.gpr ∧ Frame [entryR W] s.mem s₁.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
   have a₈ := in_off (d := 0) (n := 8) hargs (by decide) (by decide)
   have a₂₄ := in_off (d := 16) (n := 8) hargs (by decide) (by decide)
@@ -70,11 +70,11 @@ theorem entry_ok {K W SP : Addr} {s : State} (P : Perm K W s) {R : Nat} {N A D :
   have cE : ∀ d, 144 ≤ d → d + 8 ≤ 248 → (entryR W).Contains (W + BitVec.ofNat 64 d) (64 / 8) :=
     fun d h₁ h₂ => Offset.contains W h₁ (by omega_using [h₂]) (by decide)
   refine ⟨_, by srun [entry, save, saved, List.map_cons, List.map_nil, hW, hsp, hn, a₈, a₂₄, w₁, w₂, w₃, w₄,
-      w₅, w₆, w₇, w₈, w₉, w₁₀, w₁₁, w₁₂], ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hdi]
+      w₅, w₆, w₇, w₈, w₉, w₁₀, w₁₁, w₁₂], ⟨?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
   · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hsp]
   · exact P.of_eq rfl rfl
+  · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, hdi]
   iterate 6
     · simp (disch := decide) only [mem_setReg, readW_writeW_off, Mem.readW_writeW_self64, gpr_setReg,
         ite_true, ite_false, reduceCtorEq, hsi, hdx, hcx, hr8, hr9, hn]

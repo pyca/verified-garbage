@@ -57,7 +57,7 @@ theorem cryptS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   obtain E₁ : Env K W SP t₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
   obtain f₁ : Frame [⟨W + BitVec.ofNat 64 96, 16⟩] t.mem t₁.mem := by rw [hm₁]; exact Proof.Cmac.frame_store2 _ _ _
   obtain F₁ : Frame (cryR W SP D n) t.mem t₁.mem := f₁.sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -74,7 +74,7 @@ theorem cryptS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   refine WP.seq (WP.of_runBlock ⟨t₃, run₃, ?_⟩)
   obtain E₃ : Env K W SP t₃ := E₁.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₃ _ (by decide) (by decide)) hrd₃ hwr₃
+    rcases hr with rfl | rfl <;> exact hg₃ _ (by decide) (by decide)) hrd₃ hwr₃
   obtain rd₃ : t₃.rd = t.rd := by rw [hrd₃, hrd₁]
   obtain wr₃ : t₃.wr = t.wr := by rw [hwr₃, hwr₁]
   obtain hp₃ : Stitch.SPre t₃ := spre_of L hR E₃ (hD.of_eq rd₃ wr₃) (by rw [wr₃]; exact hDw) h256 rdi₃ rsi₃ rdx₃ rcx₃
@@ -135,7 +135,7 @@ theorem cryptS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
     exact h
   obtain E₄ : Env K W SP t₄ := E₃.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact Cp.gpr _ (by decide) (by decide) (by decide) (by decide)) Cp.rd Cp.wr
+    rcases hr with rfl | rfl <;> exact Cp.gpr _ (by decide) (by decide) (by decide) (by decide)) Cp.rd Cp.wr
   obtain S₄ := S.of_frame F₄ (slots_cryR L hD)
   obtain rd₄ : t₄.rd = t.rd := by rw [Cp.rd, rd₃]
   obtain wr₄ : t₄.wr = t.wr := by rw [Cp.wr, wr₃]
@@ -144,7 +144,7 @@ theorem cryptS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   refine WP.seq (WP.of_runBlock ⟨t₅, run₅, ?_⟩)
   obtain E₅ : Env K W SP t₅ := E₄.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide)) hrd₅ hwr₅
+    rcases hr with rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide)) hrd₅ hwr₅
   obtain rd₅ : t₅.rd = t.rd := by rw [hrd₅, rd₄]
   obtain wr₅ : t₅.wr = t.wr := by rw [hwr₅, wr₄]
   obtain F₅ : Frame (cryR W SP D n) t.mem t₅.mem := by rw [hm₅]; exact F₄
@@ -228,8 +228,8 @@ theorem hashS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk 
   have sA := S.aad
   have sL := S.alen
   obtain ⟨t₁, run₁, h12₁, hbp₁, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ t₁ : State, runBlock isa
-      [.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] t = some t₁ ∧
-      t₁.gpr .r12 = A ∧ t₁.gpr .rbp = BitVec.ofNat 64 al ∧ (∀ r, r ≠ .r12 → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧
+      [.mov .r12 (.mem (at_ .r15 aadO)), .mov .r13 (.mem (at_ .r15 alenO))] t = some t₁ ∧
+      t₁.gpr .r12 = A ∧ t₁.gpr .r13 = BitVec.ofNat 64 al ∧ (∀ r, r ≠ .r12 → r ≠ .r13 → t₁.gpr r = t.gpr r) ∧
       t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
     refine ⟨_, by srun [h15, rA, rL], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq, sA]
@@ -239,7 +239,7 @@ theorem hashS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk 
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   obtain E₁ : Env K W SP t₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
   -- The additional data.
   refine WP.seq (WP.mono (absorb_ok v wide L E₁ (hA.of_eq hrd₁ hwr₁) h12₁ hbp₁) fun t₂ P₂ => ?_)
   obtain P₂' := P₂.of_eq hm₁ hrd₁ hwr₁
@@ -254,7 +254,7 @@ theorem hashS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk 
   obtain wr₃ : t₃.wr = t.wr := by rw [hwr₃, P₂'.wr]
   obtain E₃ : Env K W SP t₃ := P₂'.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₃ _ (by decide)) hrd₃ hwr₃
+    rcases hr with rfl | rfl <;> exact hg₃ _ (by decide)) hrd₃ hwr₃
   obtain hp₃ : Stitch.HPre t₃ := hpre_of L E₃ (hD.of_eq rd₃ wr₃) (by rw [wr₃]; exact hDw) h256 rcx₃ r8₃ r11₃ rdx₃ r9₃
   obtain hnb : Stitch.nb t₃ = 16 * (n / 256) := by
     show (t₃.gpr .r9).toNat = _; rw [r9₃, toNat_ofNat_of_lt (by omega_arith)]
@@ -262,7 +262,7 @@ theorem hashS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk 
   obtain Ph : AbsPost K W SP (Spec.GcmSiv.elems (bytesAt t.mem D (16 * (16 * (n / 256))))) t₂ t₄ := by
     refine ⟨E₃.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> exact Hp.gpr _ (by decide) (by decide) (by decide)) Hp.rd Hp.wr,
+      rcases hr with rfl | rfl <;> exact Hp.gpr _ (by decide) (by decide) (by decide)) Hp.rd Hp.wr,
       by rw [Hp.rd, hrd₃], by rw [Hp.wr, hwr₃], ?_, ?_⟩
     · have h := Hp.frame
       simp only [Stitch.yR, Stitch.pR, Stitch.yp, Stitch.pp, rcx₃, r11₃, hm₃] at h
@@ -289,7 +289,7 @@ theorem hashS_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk 
   refine WP.seq (WP.of_runBlock ⟨t₅, run₅, ?_⟩)
   obtain E₅ : Env K W SP t₅ := P₄.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide)) hrd₅ hwr₅
+    rcases hr with rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide)) hrd₅ hwr₅
   obtain rd₅ : t₅.rd = t.rd := by rw [hrd₅, P₄.rd]
   obtain wr₅ : t₅.wr = t.wr := by rw [hwr₅, P₄.wr]
   refine WP.seq (WP.mono (absorb_ok v wide L E₅ ((hD.slice (a := 256 * (n / 256)) (k := n % 256) (by omega_arith)).of_eq
@@ -339,7 +339,7 @@ theorem sealS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
         (bytesAt s.mem D n) (bytesAt s.mem A al) = (bytesAt s'.mem D n, bytesAt s'.mem T 16) := by
   have L := Ar.lay
   obtain hRb : 16 * (R + 1) ≤ 240 := by rcases Ar.rounds with h | h <;> subst h <;> decide
-  obtain ⟨s₁, run₁, E₁, S₁, sv₁, f₁, rd₁, wr₁⟩ := entry_ok Ar.perm hsp Ar.args hn hW hdi hsi hdx hcx hr8 hr9
+  obtain ⟨s₁, run₁, E₁, k₁, S₁, sv₁, f₁, rd₁, wr₁⟩ := entry_ok Ar.perm hsp Ar.args hn hW hdi hsi hdx hcx hr8 hr9
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain hent : ∀ {P : Addr} {len : Nat}, Buf K W SP s P len → bytesAt s₁.mem P len = bytesAt s.mem P len :=
     fun hP => Proof.AesGcm.X86_64.bytesAt_frame f₁ (fun r hr => by
@@ -352,7 +352,7 @@ theorem sealS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   obtain bA₁ := Ar.aad.of_eq rd₁ wr₁
   obtain bD₁ := Ar.data.of_eq rd₁ wr₁
   -- The keys but the expansion.
-  refine WP.seq (WP.mono (keysS_ok eb L Ar.rounds E₁ S₁ bN₁ Ar.data.w) fun s₂ Ky => ?_)
+  refine WP.seq (WP.mono (keysS_ok eb L Ar.rounds E₁ k₁ S₁ bN₁ Ar.data.w) fun s₂ Ky => ?_)
   obtain fK : Frame (mutW W SP) s₁.mem s₂.mem := Ky.frame.sub (keyR_mutW W SP)
   obtain S₂ := slots_mut L Ar.data.w (fK.sub (mutW_mut W SP D n)) S₁
   -- POLYVAL and the tag input, with the loop from 256 bytes of data on.
@@ -360,7 +360,7 @@ theorem sealS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   refine WP.seq (WP.of_runBlock ⟨s₂', run₂', ?_⟩)
   obtain E₂' : Env K W SP s₂' := Ky.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₂' _ (by decide)) hrd₂' hwr₂'
+    rcases hr with rfl | rfl <;> exact hg₂' _ (by decide)) hrd₂' hwr₂'
   obtain S₂' : Slots W R N A D al n s₂'.mem := hm₂' ▸ S₂
   obtain hpo : WP isa (.ite .b (polyval v.callees wide) (Impl.AesGcmSiv.X86_64Stitch.hashS lp v.callees wide)) s₂'
       (PolyPost K W SP N A D al n s₂) := by
@@ -397,7 +397,7 @@ theorem sealS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   refine WP.seq (WP.of_runBlock ⟨s₄', run₄', ?_⟩)
   obtain E₄' : Env K W SP s₄' := Tg.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₄' _ (by decide)) hrd₄' hwr₄'
+    rcases hr with rfl | rfl <;> exact hg₄' _ (by decide)) hrd₄' hwr₄'
   obtain hcr : WP isa (.ite .b (crypt v.callees ⟨eb.enc.name, eb.enc.code⟩ wide)
       (Impl.AesGcmSiv.X86_64Stitch.cryptS lp v.callees ⟨eb.enc.name, eb.enc.code⟩ wide)) s₄'
       (CryptPost K W SP R D n s₄) := by

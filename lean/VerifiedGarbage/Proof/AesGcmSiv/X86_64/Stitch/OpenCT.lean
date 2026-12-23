@@ -75,7 +75,7 @@ and the counter block. -/
 theorem cryptRest_bufs (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {R : Nat}
     (hR : R = 10 ∨ R = 14) {N A D : Addr} {al n : Nat} {t : State} (h : Bufs K W SP R N A D al n t) {j₀ : Nat}
     (hj₀ : 16 * j₀ ≤ n) (h12 : t.gpr .r12 = D + BitVec.ofNat 64 (16 * j₀))
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 (n - 16 * j₀)) :
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 (n - 16 * j₀)) :
     WP isa (Impl.AesGcmSiv.X86_64Stitch.cryptRest v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) t
       (Bufs K W SP R N A D al n) :=
   WP.mono (cryptRest_ok v eb wide L hR h.one.env h.one.sl h.data h.dw
@@ -116,7 +116,7 @@ theorem dec_bufs {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk 
     exact h
   refine hB.frame (hB.one.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact Dp.gpr _ (by decide) (by decide) (by decide) (by decide)) Dp.rd Dp.wr)
+    rcases hr with rfl | rfl <;> exact Dp.gpr _ (by decide) (by decide) (by decide) (by decide)) Dp.rd Dp.wr)
     Fd (fun q hq => ?_) Dp.rd Dp.wr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl
@@ -130,12 +130,12 @@ theorem sHead_wp {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {al n
     (h : Bufs K W SP R N A D al n t) :
     WP isa (.block [.mov .rax (.mem (at_ .r15 tagO)), .store (at_ .r15 cmO) .rax, .mov .rax (.mem (at_ .r15 (tagO + 8))),
         .movImm64 .rcx 0x8000000000000000, .alu .or .rax (.reg .rcx), .store (at_ .r15 (cmO + 8)) .rax,
-        .mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))]) t fun t₁ =>
+        .mov .r12 (.mem (at_ .r15 aadO)), .mov .r13 (.mem (at_ .r15 alenO))]) t fun t₁ =>
       AbsIn K W SP R N A D al n A al t₁ ∧ Bufs K W SP R N A D al n t₁ := by
   obtain ⟨t₁, run₁, hm₁, h12₁, hbp₁, hg₁, hrd₁, hwr₁⟩ := sHead_ok h.one.env h.one.sl
   have E₁ : Env K W SP t₁ := h.one.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
   have B₁ : Bufs K W SP R N A D al n t₁ := h.frame E₁ (by rw [hm₁]; exact Proof.Cmac.frame_store2 _ _ _)
     (fun q hq => by
       simp only [List.mem_singleton] at hq; subst hq; exact L.w_w (.inr (by decide)) (by decide) (by decide))
@@ -145,7 +145,7 @@ theorem sHead_wp {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {al n
 theorem sHead_check : ∃ hc, (taint.check (sivT [])
     (.block [.mov .rax (.mem (at_ .r15 tagO)), .store (at_ .r15 cmO) .rax, .mov .rax (.mem (at_ .r15 (tagO + 8))),
         .movImm64 .rcx 0x8000000000000000, .alu .or .rax (.reg .rcx), .store (at_ .r15 (cmO + 8)) .rax,
-        .mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))]) hc).isSome = true :=
+        .mov .r12 (.mem (at_ .r15 aadO)), .mov .r13 (.mem (at_ .r15 alenO))]) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem sArgs_wp {K W SP : Addr} {R : Nat} {N A D : Addr} {al n : Nat} {t : State}
@@ -155,7 +155,7 @@ theorem sArgs_wp {K W SP : Addr} {R : Nat} {N A D : Addr} {al n : Nat} {t : Stat
     sArgs_ok h.one.env h.one.sl h.data.lt
   have E₁ : Env K W SP t₁ := h.one.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
   exact WP.of_runBlock ⟨t₁, run₁, h.frame E₁ (by rw [hm₁]; exact Frame.refl [] _) (by simp) hrd₁ hwr₁,
     ⟨rdi₁, rsi₁, rdx₁, rcx₁, r8₁, r11₁, r12₁, r9₁⟩⟩
 
@@ -164,11 +164,11 @@ theorem sArgs_check : ∃ hc, (taint.check (sivT []) (.block sArgs) hc).isSome =
 theorem rest_wp {K W SP : Addr} {R : Nat} {N A D : Addr} {al n : Nat} {t : State}
     (h : Bufs K W SP R N A D al n t) :
     WP isa (.block Impl.AesGcmSiv.X86_64Stitch.rest) t fun t₁ => Bufs K W SP R N A D al n t₁ ∧
-      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 256) := by
+      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .r13 = BitVec.ofNat 64 (n % 256) := by
   obtain ⟨t₁, run₁, hm₁, h12₁, hbp₁, hg₁, hrd₁, hwr₁⟩ := rest_ok h.one.env h.one.sl h.data.lt
   have E₁ : Env K W SP t₁ := h.one.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide)) hrd₁ hwr₁
   exact WP.of_runBlock ⟨t₁, run₁, h.frame E₁ (by rw [hm₁]; exact Frame.refl [] _) (by simp) hrd₁ hwr₁,
     h12₁, hbp₁⟩
 
@@ -208,17 +208,17 @@ structure RestIn (K W SP : Addr) (R : Nat) (N A D : Addr) (al n j₀ : Nat) (t :
   one : One K W SP R N A D al n t
   buf : Buf K W SP t D n
   r12 : t.gpr .r12 = D + BitVec.ofNat 64 (16 * j₀)
-  rbp : t.gpr .rbp = BitVec.ofNat 64 (n - 16 * j₀)
+  r13 : t.gpr .r13 = BitVec.ofNat 64 (n - 16 * j₀)
 
 theorem split_cinv {K W SP : Addr} {R : Nat} {N A D : Addr} {al n j₀ : Nat} (hj₀ : 16 * j₀ ≤ n) {t : State}
     (I : RestIn K W SP R N A D al n j₀ t) :
-    WP isa (.block [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)]) t
+    WP isa (.block [.mov .rbx (.reg .r13), .shift .shr .rbx 4, .alu .and .r13 (imm 15), .alu .test .rbx (.reg .rbx)]) t
       fun t₁ => CInv K W SP R N A D al n (n / 16) j₀ t₁ ∧ t₁.zf = some (decide ((n - 16 * j₀) / 16 = 0)) := by
   have hn := I.buf.lt
-  obtain ⟨t₁, run₁, hbx₁, hbp₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ := split16_ok (m := n - 16 * j₀) (by omega_using [hn]) I.rbp
+  obtain ⟨t₁, run₁, hbx₁, hbp₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ := split16_ok (m := n - 16 * j₀) (by omega_using [hn]) I.r13
   refine WP.of_runBlock ⟨t₁, run₁, ⟨⟨I.one.env.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁, by rw [hm₁]; exact I.one.sl,
+      rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁, by rw [hm₁]; exact I.one.sl,
     hwr₁.trans I.one.wr⟩, I.buf.of_eq hrd₁ hwr₁, by rw [hg₁ _ (by decide) (by decide), I.r12],
     by rw [hbx₁]; congr 1; omega_using [], by rw [hbp₁]; congr 1; omega_using [hj₀]⟩, hzf₁⟩
 
@@ -229,11 +229,11 @@ theorem cryptRest_rel (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) {K W SP : Ad
     (hP : ∀ t₁ t₂, P t₁ t₂ → RestIn K W SP R N A D al n j₀ t₁ ∧ RestIn K W SP R N A D al n j₀ t₂) :
     RelCT isa P (Impl.AesGcmSiv.X86_64Stitch.cryptRest v.callees ⟨eb.enc.name, eb.enc.code⟩ wide)
       fun _ _ => True := by
-  have r₁ := (rel_taintC [.r12, .rbp] hDW hn (fun t₁ t₂ h => ⟨(hP _ _ h).1.one, (hP _ _ h).2.one, fun r hr => by
+  have r₁ := (rel_taintC [.r12, .r13] hDW hn (fun t₁ t₂ h => ⟨(hP _ _ h).1.one, (hP _ _ h).2.one, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [(hP _ _ h).1.r12, (hP _ _ h).2.r12]
-      · rw [(hP _ _ h).1.rbp, (hP _ _ h).2.rbp]⟩) absHead_check).wp
+      · rw [(hP _ _ h).1.r13, (hP _ _ h).2.r13]⟩) absHead_check).wp
     (F₁ := fun (t₁ : State) => CInv K W SP R N A D al n (n / 16) j₀ t₁ ∧
       t₁.zf = some (decide ((n - 16 * j₀) / 16 = 0)))
     (F₂ := fun (t₁ : State) => CInv K W SP R N A D al n (n / 16) j₀ t₁ ∧
@@ -258,7 +258,7 @@ theorem cryptRest_rel (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) {K W SP : Ad
         simp [h0] at this
       · exact (blksFrom_rel eb wide L hR hDW hn (b := n / 16) (by omega_using []) (by omega_using [h0])).mono
           (fun t₁ t₂ h => ⟨h.1.2.1.1, h.1.2.2.1⟩) fun _ _ h => h
-  have r₃ := (rel_taintC [.r12, .rbx, .rbp] (P := fun t₁ t₂ => CInv K W SP R N A D al n (n / 16) (n / 16) t₁ ∧
+  have r₃ := (rel_taintC [.r12, .rbx, .r13] (P := fun t₁ t₂ => CInv K W SP R N A D al n (n / 16) (n / 16) t₁ ∧
       CInv K W SP R N A D al n (n / 16) (n / 16) t₂) hDW hn (fun t₁ t₂ h => h.1.agree h.2) test_check).wp
     (F₁ := fun (t : State) => CInv K W SP R N A D al n (n / 16) (n / 16) t ∧ t.zf = some (decide (n % 16 = 0)))
     (F₂ := fun (t : State) => CInv K W SP R N A D al n (n / 16) (n / 16) t ∧ t.zf = some (decide (n % 16 = 0)))
@@ -324,26 +324,26 @@ theorem stitched_rel {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loop
   have r₅ := (rel_taintC [] (P := fun t₁ t₂ => True ∧ Bufs K W SP R N A D al n t₁ ∧ Bufs K W SP R N A D al n t₂)
     hDW hn (fun t₁ t₂ h => ⟨h.2.1.one, h.2.2.one, fun _ h => nomatch h⟩) rest_check).wp
     (F₁ := fun (t : State) => Bufs K W SP R N A D al n t ∧
-      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .rbp = BitVec.ofNat 64 (n % 256))
+      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .r13 = BitVec.ofNat 64 (n % 256))
     (F₂ := fun (t : State) => Bufs K W SP R N A D al n t ∧
-      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .rbp = BitVec.ofNat 64 (n % 256))
+      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .r13 = BitVec.ofNat 64 (n % 256))
     fun t₁ t₂ h => ⟨rest_wp h.2.1, rest_wp h.2.2⟩
   have restIn : ∀ {t : State}, (Bufs K W SP R N A D al n t ∧
-      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .rbp = BitVec.ofNat 64 (n % 256)) →
+      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .r13 = BitVec.ofNat 64 (n % 256)) →
       RestIn K W SP R N A D al n (16 * (n / 256)) t := fun h =>
     ⟨h.1.one, h.1.data, by rw [h.2.1, show 256 * (n / 256) = 16 * (16 * (n / 256)) by omega_using []],
       by rw [h.2.2, show n % 256 = n - 16 * (16 * (n / 256)) by omega_using []]⟩
   have r₆ := (cryptRest_rel v eb wide L hR hDW hn (j₀ := 16 * (n / 256)) (by omega_using []) (P := fun t₁ t₂ => True ∧
       (Bufs K W SP R N A D al n t₁ ∧ t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧
-        t₁.gpr .rbp = BitVec.ofNat 64 (n % 256)) ∧
+        t₁.gpr .r13 = BitVec.ofNat 64 (n % 256)) ∧
       (Bufs K W SP R N A D al n t₂ ∧ t₂.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧
-        t₂.gpr .rbp = BitVec.ofNat 64 (n % 256)))
+        t₂.gpr .r13 = BitVec.ofNat 64 (n % 256)))
     fun t₁ t₂ h => ⟨restIn h.2.1, restIn h.2.2⟩).wp
     (F₁ := Bufs K W SP R N A D al n) (F₂ := Bufs K W SP R N A D al n)
-    fun t₁ t₂ h => ⟨cryptRest_bufs v eb wide L hR h.2.1.1 (by omega_using []) (restIn h.2.1).r12 (restIn h.2.1).rbp,
-      cryptRest_bufs v eb wide L hR h.2.2.1 (by omega_using []) (restIn h.2.2).r12 (restIn h.2.2).rbp⟩
+    fun t₁ t₂ h => ⟨cryptRest_bufs v eb wide L hR h.2.1.1 (by omega_using []) (restIn h.2.1).r12 (restIn h.2.1).r13,
+      cryptRest_bufs v eb wide L hR h.2.2.1 (by omega_using []) (restIn h.2.2).r12 (restIn h.2.2).r13⟩
   have absIn : ∀ {t : State}, (Bufs K W SP R N A D al n t ∧
-      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .rbp = BitVec.ofNat 64 (n % 256)) →
+      t.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t.gpr .r13 = BitVec.ofNat 64 (n % 256)) →
       AbsIn K W SP R N A D al n (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256) t ∧
         Bufs K W SP R N A D al n t := fun h =>
     ⟨⟨h.1.one, h.1.data.slice (by omega_using []), h.2.1, h.2.2⟩, h.1⟩
@@ -384,7 +384,7 @@ theorem lenCmp_stk {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : 
   obtain ⟨t₁, run₁, hcf₁, hg₁, hm₁, hrd₁, hwr₁⟩ := lenCmp_ok h.1.bufs.one.env h.1.bufs.one.sl h.1.bufs.data.lt
   refine WP.of_runBlock ⟨t₁, run₁, ⟨h.1.frame (h.1.bufs.one.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide)) hrd₁ hwr₁) (by rw [hm₁]; exact Frame.refl [] _)
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide)) hrd₁ hwr₁) (by rw [hm₁]; exact Frame.refl [] _)
     (by simp) (by rw [hm₁]; exact Frame.refl _ _) hrd₁ hwr₁, by rw [hm₁]; exact h.2.1, by rw [hm₁]; exact h.2.2⟩,
     hcf₁⟩
 
@@ -408,7 +408,7 @@ theorem openSBody_rel {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loo
     {al n : Nat} (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) (hn : n ≤ 2 ^ 64) (hal : al < 2 ^ 64) (hn' : n < 2 ^ 64)
     {P : State → State → Prop}
     (hND : (⟨N, 12⟩ : Region).Disjoint ⟨D, n⟩) (hAD : (⟨A, al⟩ : Region).Disjoint ⟨D, n⟩)
-    (hP : ∀ t₁ t₂, P t₁ t₂ → St K W SP R N A D al n T t₁ ∧ St K W SP R N A D al n T t₂) :
+    (hP : ∀ t₁ t₂, P t₁ t₂ → StR K W SP R N A D al n T t₁ ∧ StR K W SP R N A D al n T t₂) :
     RelCT isa P (.seq (.block recv) (.seq (keys v.callees ⟨eb.enc.name, eb.enc.code⟩)
       (.seq (.block [.mov .rax (.mem (Impl.AesGcm.X86_64.at_ .r15 lenO)), .alu .cmp .rax (imm 256)])
       (.seq (.ite .b (.seq (crypt v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) (polyval v.callees wide))
@@ -417,11 +417,11 @@ theorem openSBody_rel {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loo
         (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))))))))
       fun _ _ => True := by
   have r₀ := (rel_loadT (l := recv.tail) (fun t₁ t₂ h =>
-      ⟨(hP _ _ h).1.tagIn rfl rfl (Covers.refl _), (hP _ _ h).2.tagIn rfl rfl (Covers.refl _)⟩) recv_check).wp
-    (F₁ := St K W SP R N A D al n T) (F₂ := St K W SP R N A D al n T)
+      ⟨(hP _ _ h).1.1.tagIn rfl rfl (Covers.refl _), (hP _ _ h).2.1.tagIn rfl rfl (Covers.refl _)⟩) recv_check).wp
+    (F₁ := StR K W SP R N A D al n T) (F₂ := StR K W SP R N A D al n T)
     fun t₁ t₂ h => ⟨by rw [← recv_split]; exact recv_st L (hP _ _ h).1, by rw [← recv_split]; exact recv_st L (hP _ _ h).2⟩
-  have r₁ := (keys_rel v eb L hR hDW hn (P := fun t₁ t₂ => True ∧ St K W SP R N A D al n T t₁ ∧
-      St K W SP R N A D al n T t₂) fun t₁ t₂ h => ⟨⟨h.2.1.bufs.one, h.2.1.nonce⟩, ⟨h.2.2.bufs.one, h.2.2.nonce⟩⟩).wp
+  have r₁ := (keys_rel v eb L hR hDW hn (P := fun t₁ t₂ => True ∧ StR K W SP R N A D al n T t₁ ∧
+      StR K W SP R N A D al n T t₂) fun t₁ t₂ h => ⟨⟨h.2.1.1.bufs.one, h.2.1.1.nonce, h.2.1.2⟩, ⟨h.2.2.1.bufs.one, h.2.2.1.nonce, h.2.2.2⟩⟩).wp
     (F₁ := StK K W SP R N A D al n T) (F₂ := StK K W SP R N A D al n T)
     fun t₁ t₂ h => ⟨keys_st v eb L hR h.2.1, keys_st v eb L hR h.2.2⟩
   have r₂ := (rel_taintC [] (P := fun t₁ t₂ => True ∧ StK K W SP R N A D al n T t₁ ∧

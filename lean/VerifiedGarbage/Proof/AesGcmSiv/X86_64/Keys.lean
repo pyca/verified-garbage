@@ -132,7 +132,7 @@ theorem hkey_ok {K W SP : Addr} {t : State} (E : Env K W SP t) :
         mulXG (Spec.GcmSiv.ofBytes (bytesAt t.mem (W + BitVec.ofNat 64 16) 16)) ∧
       Spec.Gcm.blockAt t'.mem (W + BitVec.ofNat 64 80) = 0 ∧
       Frame [⟨W + BitVec.ofNat 64 64, 32⟩] t.mem t'.mem ∧
-      (∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+      (∀ r ∈ [Reg.rbx, .r12, .r13, .r14, .r15, .rsp], t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   have h15 := E.r15
   have r₁ := E.perm.wR (show 16 + 8 ≤ 3816 by decide)
   have r₂ := E.perm.wR (show 24 + 8 ≤ 3816 by decide)

@@ -317,7 +317,7 @@ structure ChunkPost (K W SP : Addr) (Q : Addr) (b k : Nat) (t t' : State) : Prop
   env : Env K W SP t'
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
-  rbp : t'.gpr .rbp = t.gpr .rbp
+  r13 : t'.gpr .r13 = t.gpr .r13
   r12 : t'.gpr .r12 = Q + BitVec.ofNat 64 (16 * k)
   rbx : t'.gpr .rbx = BitVec.ofNat 64 (b - k)
   zf : t'.zf = some (decide (b - k = 0))
@@ -341,7 +341,7 @@ structure ChunkPre (K W SP : Addr) (Q : Addr) (k : Nat) (t t₅ : State) : Prop 
   call : GhCall t₅ (W + BitVec.ofNat 64 64) (W + BitVec.ofNat 64 80) (W + BitVec.ofNat 64 488)
     (W + BitVec.ofNat 64 1512) k
   env : Env K W SP t₅
-  regs : ∀ r ∈ [Reg.rbx, .rbp, .r12, .r13, .r15, .rsp], t₅.gpr r = t.gpr r
+  regs : ∀ r ∈ [Reg.rbx, .r13, .r12, .r13, .r15, .rsp], t₅.gpr r = t.gpr r
   r14 : t₅.gpr .r14 = BitVec.ofNat 64 k
   rd : t₅.rd = t.rd
   wr : t₅.wr = t.wr
@@ -400,7 +400,7 @@ theorem chunkPre_ok (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {t : State} (
   obtain kE₃ : ∀ r ∈ [Reg.r13, .r15, .rsp], t₃.gpr r = t.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> rw [hg₃ _ (by decide) (by decide), hg₂ _ (by decide)]
-  obtain E₃ : Env K W SP t₃ := E.keep kE₃ (by rw [hrd₃, hrd₂]) (by rw [hwr₃, hwr₂])
+  obtain E₃ : Env K W SP t₃ := E.keepL kE₃ (by rw [hrd₃, hrd₂]) (by rw [hwr₃, hwr₂])
   obtain hQ₃ : Buf K W SP t₃ Q (16 * min b 64) :=
     (hQ.take (by omega_arith)).of_eq (by rw [hrd₃, hrd₂]) (by rw [hwr₃, hwr₂])
   obtain h14₃ : t₃.gpr .r14 = BitVec.ofNat 64 (min b 64) := by rw [hg₃ _ (by decide) (by decide), h14₂]
@@ -539,11 +539,11 @@ theorem chunks_ok (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {
     {Q : Addr} {b : Nat} (hb : 1 ≤ b) (hQ : Buf K W SP t Q (16 * b))
     (h12 : t.gpr .r12 = Q) (hbx : t.gpr .rbx = BitVec.ofNat 64 b) :
     WP isa (.loop (absorbChunk v.callees wide) .ne) t fun t' => AbsPost K W SP (elemsAt t.mem Q b) t t' ∧
-      t'.gpr .r12 = Q + BitVec.ofNat 64 (16 * b) ∧ t'.gpr .rbp = t.gpr .rbp := by
+      t'.gpr .r12 = Q + BitVec.ofNat 64 (16 * b) ∧ t'.gpr .r13 = t.gpr .r13 := by
   refine WP.loop (M := isa) (body := absorbChunk v.callees wide) (c := .ne)
     (fun (m : Nat) (t' : State) => ∃ d, m = b - d ∧ d < b ∧ AbsPost K W SP (elemsAt t.mem Q d) t t' ∧
       t'.gpr .r12 = Q + BitVec.ofNat 64 (16 * d) ∧ t'.gpr .rbx = BitVec.ofNat 64 (b - d) ∧
-      t'.gpr .rbp = t.gpr .rbp) ?_ (b - 0) t
+      t'.gpr .r13 = t.gpr .r13) ?_ (b - 0) t
     ⟨0, rfl, hb, ⟨E, rfl, rfl, Frame.refl _ _, by simp [elemsAt, Proof.Gcm.ghashFrom_nil]⟩,
       by rw [h12, Nat.mul_zero, BitVec.add_zero], by rw [hbx, Nat.sub_zero], rfl⟩
   rintro m t' ⟨d, rfl, hd, P, h12', hbx', hbp'⟩
@@ -558,14 +558,14 @@ theorem chunks_ok (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {
       Proof.Gcm.ghashFrom_append]
   obtain r12'' : t''.gpr .r12 = Q + BitVec.ofNat 64 (16 * (d + min (b - d) 64)) := by
     rw [C.r12, add_ofNat_assoc, Nat.mul_add]
-  obtain rbp'' : t''.gpr .rbp = t.gpr .rbp := C.rbp.trans hbp'
+  obtain r13'' : t''.gpr .r13 = t.gpr .r13 := C.r13.trans hbp'
   by_cases he : b - d - min (b - d) 64 = 0
   · left
     obtain hdb : d + min (b - d) 64 = b := by omega_arith
-    refine ⟨(eval_ne C.zf).trans (by simp [he]), hdb ▸ P', hdb ▸ r12'', rbp''⟩
+    refine ⟨(eval_ne C.zf).trans (by simp [he]), hdb ▸ P', hdb ▸ r12'', r13''⟩
   · right
     refine ⟨(eval_ne C.zf).trans (by simp [he]), b - (d + min (b - d) 64), by omega_arith, d + min (b - d) 64, rfl,
-      by omega_arith, P', r12'', by rw [C.rbx]; congr 1; omega_arith, rbp''⟩
+      by omega_arith, P', r12'', by rw [C.rbx]; congr 1; omega_arith, r13''⟩
 
 /-- The last bytes copied over a zeroed block. -/
 theorem pad_bytes (m : Mem) (c : Addr) (xs : List Byte) (hx : xs.length < 16) :
@@ -589,7 +589,7 @@ structure TailPre (K W SP : Addr) (P : Addr) (r : Nat) (t t₃ : State) : Prop w
   call : GhCall t₃ (W + BitVec.ofNat 64 64) (W + BitVec.ofNat 64 80) (W + BitVec.ofNat 64 488)
     (W + BitVec.ofNat 64 1512) 1
   env : Env K W SP t₃
-  regs : ∀ q ∈ [Reg.rbx, .rbp, .r12, .r13, .r15, .rsp], t₃.gpr q = t.gpr q
+  regs : ∀ q ∈ [Reg.rbx, .r13, .r12, .r13, .r15, .rsp], t₃.gpr q = t.gpr q
   rd : t₃.rd = t.rd
   wr : t₃.wr = t.wr
   frame : Frame [⟨W + BitVec.ofNat 64 128, 16⟩, ⟨W + BitVec.ofNat 64 488, 1024⟩] t.mem t₃.mem
@@ -598,8 +598,8 @@ structure TailPre (K W SP : Addr) (P : Addr) (r : Nat) (t t₃ : State) : Prop w
 
 theorem tailPre_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP t)
     {P : Addr} {r : Nat} (hr1 : 1 ≤ r) (hr : r < 16) (hP : Buf K W SP t P r)
-    (h12 : t.gpr .r12 = P) (hbp : t.gpr .rbp = BitVec.ofNat 64 r) :
-    WP isa (.seq (.block (zero16 bO ++ ptr .rdi .r15 bO ++ ([.mov .rsi (.reg .r12), .mov .rcx (.reg .rbp)] : List Instr)))
+    (h12 : t.gpr .r12 = P) (hbp : t.gpr .r13 = BitVec.ofNat 64 r) :
+    WP isa (.seq (.block (zero16 bO ++ ptr .rdi .r15 bO ++ ([.mov .rsi (.reg .r12), .mov .rcx (.reg .r13)] : List Instr)))
       (.seq Impl.AesGcm.X86_64.copyLoop (.block (([.mov .rax (.mem (at_ .r15 bO)), .mov .rdx (.mem (at_ .r15 (bO + 8))), .bswap .rax,
         .bswap .rdx] : List Instr) ++ store2 (at_ .r15 revO) .rdx .rax ++ ghArgs ++
         ptr .rdx .r15 revO ++ ([.mov32 .rcx (imm 1)] : List Instr))))) t (TailPre K W SP P r t) := by
@@ -608,7 +608,7 @@ theorem tailPre_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP 
   obtain w₀ := E.perm.wW (show 128 + 16 ≤ 3816 by decide)
   -- The block zeroed, and the copy's arguments.
   obtain ⟨t₁, run₁, hm₁, hdi₁, hsi₁, hcx₁, hg₁, hrd₁, hwr₁⟩ : ∃ t₁ : State,
-      runBlock isa (zero16 bO ++ ptr .rdi .r15 bO ++ [.mov .rsi (.reg .r12), .mov .rcx (.reg .rbp)]) t = some t₁ ∧
+      runBlock isa (zero16 bO ++ ptr .rdi .r15 bO ++ [.mov .rsi (.reg .r12), .mov .rcx (.reg .r13)]) t = some t₁ ∧
       t₁.mem = Proof.Cmac.zero2 t.mem (W + BitVec.ofNat 64 128) ∧ t₁.gpr .rdi = W + BitVec.ofNat 64 128 ∧
       t₁.gpr .rsi = P ∧ t₁.gpr .rcx = BitVec.ofNat 64 r ∧
       (∀ r, r ≠ .rax → r ≠ .rdi → r ≠ .rsi → r ≠ .rcx → t₁.gpr r = t.gpr r) ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
@@ -669,7 +669,7 @@ theorem tailPre_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP 
     all_goals rfl
   obtain E₃ : Env K W SP t₃ := E.keep (fun q hq => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl <;>
+      rcases hq with rfl | rfl <;>
         rw [hg₃ _ (by decide), hg₂ _ (by decide) (by decide), hg₁ _ (by decide) (by decide) (by decide) (by decide)])
     (by rw [hrd₃, hrd₂, hrd₁]) (by rw [hwr₃, hwr₂, hwr₁])
   -- What the pieces wrote so far.
@@ -706,7 +706,7 @@ theorem tailPre_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP 
 
 theorem tail_ok (v : GcmImpl) {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP t)
     {P : Addr} {r : Nat} (hr1 : 1 ≤ r) (hr : r < 16) (hP : Buf K W SP t P r)
-    (h12 : t.gpr .r12 = P) (hbp : t.gpr .rbp = BitVec.ofNat 64 r) :
+    (h12 : t.gpr .r12 = P) (hbp : t.gpr .r13 = BitVec.ofNat 64 r) :
     WP isa (absorbTail v.callees) t
       (AbsPost K W SP [Spec.GcmSiv.ofBytes (bytesAt t.mem P r ++ Spec.GcmSiv.zeros (16 - r))] t) := by
   refine seq_assoc3 (WP.seq (WP.mono (tailPre_ok L E hr1 hr hP h12 hbp) fun t₃ Tp => ?_))
@@ -750,17 +750,17 @@ theorem AbsPost.of_eq {K W SP : Addr} {xs : List Spec.GcmSiv.Elem} {t t₁ t₂ 
   ⟨h.env, h.rd.trans hrd, h.wr.trans hwr, hm ▸ h.frame, by rw [h.out, hm]⟩
 
 theorem absorb_ok (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP t)
-    {Q : Addr} {n : Nat} (hQ : Buf K W SP t Q n) (h12 : t.gpr .r12 = Q) (hbp : t.gpr .rbp = BitVec.ofNat 64 n) :
+    {Q : Addr} {n : Nat} (hQ : Buf K W SP t Q n) (h12 : t.gpr .r12 = Q) (hbp : t.gpr .r13 = BitVec.ofNat 64 n) :
     WP isa (absorb v.callees wide) t
       (AbsPost K W SP (Spec.GcmSiv.elems (Spec.GcmSiv.pad16 (bytesAt t.mem Q n))) t) := by
   have hn := hQ.lt
   obtain hand := Proof.AesGcm.X86_64.and15 (BitVec.ofNat 64 n)
   rw [toNat_ofNat_of_lt hn, Proof.AesGcm.X86_64.imm_eq (by decide)] at hand
   obtain ⟨t₁, run₁, hbx₁, hbp₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ t₁ : State,
-      runBlock isa [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)] t =
+      runBlock isa [.mov .rbx (.reg .r13), .shift .shr .rbx 4, .alu .and .r13 (imm 15), .alu .test .rbx (.reg .rbx)] t =
         some t₁ ∧
-      t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧
-      t₁.zf = some (decide (n / 16 = 0)) ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧
+      t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧ t₁.gpr .r13 = BitVec.ofNat 64 (n % 16) ∧
+      t₁.zf = some (decide (n / 16 = 0)) ∧ (∀ r, r ≠ .rbx → r ≠ .r13 → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧
       t₁.rd = t.rd ∧ t₁.wr = t.wr := by
     refine ⟨_, by srun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, ite_false, reduceCtorEq, hbp,
@@ -774,24 +774,24 @@ theorem absorb_ok (v : GcmImpl) (wide : Bool) {K W SP : Addr} (L : Lay K W SP) {
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   obtain E₁ : Env K W SP t₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
   obtain hQ₁ := hQ.of_eq hrd₁ hwr₁
   obtain h12₁ : t₁.gpr .r12 = Q := by rw [hg₁ _ (by decide) (by decide), h12]
   -- The whole blocks.
   obtain hmid : WP isa (.ite .e (.block []) (.loop (absorbChunk v.callees wide) .ne)) t₁ fun t₂ =>
       AbsPost K W SP (elemsAt t.mem Q (n / 16)) t₁ t₂ ∧ t₂.gpr .r12 = Q + BitVec.ofNat 64 (16 * (n / 16)) ∧
-      t₂.gpr .rbp = BitVec.ofNat 64 (n % 16) := by
+      t₂.gpr .r13 = BitVec.ofNat 64 (n % 16) := by
     refine WP.ite (decide (n / 16 = 0)) (eval_e hzf₁) (fun ht => ?_) (fun hf => ?_)
     · have h0 : n / 16 = 0 := by simpa using ht
       refine WP.block_nil ⟨⟨E₁, rfl, rfl, Frame.refl _ _, by simp [h0, elemsAt, Proof.Gcm.ghashFrom_nil]⟩,
         by rw [h12₁, h0, Nat.mul_zero, BitVec.add_zero], hbp₁⟩
     · have h0 : n / 16 ≠ 0 := by simpa using hf
-      refine WP.mono (chunks_ok v wide L E₁ (by omega_arith) (hQ₁.take (by omega_arith)) h12₁ hbx₁) fun t₂ ⟨P, r12, rbp⟩ => ?_
+      refine WP.mono (chunks_ok v wide L E₁ (by omega_arith) (hQ₁.take (by omega_arith)) h12₁ hbx₁) fun t₂ ⟨P, r12, r13⟩ => ?_
       rw [hm₁] at P
-      exact ⟨P, r12, rbp.trans hbp₁⟩
+      exact ⟨P, r12, r13.trans hbp₁⟩
   refine WP.seq (WP.mono hmid fun t₂ ⟨P₂, r12₂, rbp₂⟩ => ?_)
   obtain P₂' := P₂.of_eq hm₁ hrd₁ hwr₁
-  obtain ⟨t₃, run₃, hzf₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa [.alu .test .rbp (.reg .rbp)] t₂ = some t₃ ∧
+  obtain ⟨t₃, run₃, hzf₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa [.alu .test .r13 (.reg .r13)] t₂ = some t₃ ∧
       t₃.zf = some (decide (n % 16 = 0)) ∧ (∀ r, t₃.gpr r = t₂.gpr r) ∧ t₃.mem = t₂.mem ∧ t₃.rd = t₂.rd ∧
       t₃.wr = t₂.wr := by
     refine ⟨_, by srun [], ?_, ?_, ?_, ?_, ?_⟩

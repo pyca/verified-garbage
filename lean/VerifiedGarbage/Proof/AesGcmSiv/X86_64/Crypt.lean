@@ -88,7 +88,7 @@ structure ChunkOut (K W SP : Addr) (D : Addr) (n : Nat) (ciph : Spec.GcmSiv.Ciph
   env : Env K W SP t'
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
-  rbp : t'.gpr .rbp = t.gpr .rbp
+  r13 : t'.gpr .r13 = t.gpr .r13
   r12 : t'.gpr .r12 = D + BitVec.ofNat 64 (16 * j)
   rbx : t'.gpr .rbx = BitVec.ofNat 64 (b - j)
   zf : t'.zf = some (decide (b - j = 0))
@@ -128,14 +128,14 @@ theorem cryptChunk_ok (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K
   obtain ⟨r14₂, g₂, m₂, rd₂, wr₂⟩ := H
   rw [hcd] at r14₂
   obtain E₂ : Env K W SP t₂ := E.keep (fun r hr => g₂ r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)) rd₂ wr₂
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)) rd₂ wr₂
   refine WP.seq (WP.mono (ctrGen_ok L E₂ hc1 hc64 r14₂ (by rw [m₂]; exact C)) fun t₃ G => ?_)
   obtain E₃ : Env K W SP t₃ := E₂.keep (fun r hr => G.gpr r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide))
     G.rd G.wr
   obtain dG : ∀ {Q : Addr} {k : Nat}, (⟨Q, k⟩ : Region).Disjoint ⟨W, 3816⟩ →
       ∀ r ∈ [(⟨W + BitVec.ofNat 64 96, 4⟩ : Region), ⟨W + BitVec.ofNat 64 488, 1024⟩], (⟨Q, k⟩ : Region).Disjoint r :=
@@ -179,8 +179,8 @@ theorem cryptChunk_ok (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K
     · intro r h₁ h₂; simp only [gpr_arithFlags, gpr_setReg, h₁, h₂, ite_false]
     all_goals rfl
   obtain E₆ : Env K W SP t₆ := E₅.keep (fun r hr => g₆ r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)) rd₆ wr₆
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)) rd₆ wr₆
   obtain rd₀₆ : t₆.rd = t.rd := by rw [rd₆, B.rd, rd₄, G.rd, rd₂]
   obtain wr₀₆ : t₆.wr = t.wr := by rw [wr₆, B.wr, wr₄, G.wr, wr₂]
   obtain h12₆ : t₆.gpr .r12 = D + BitVec.ofNat 64 (16 * j) := by
@@ -226,11 +226,11 @@ theorem cryptChunk_ok (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K
       B.saved _ (by decide), sv₄ _ (by decide), r14₃]
   refine WP.of_runBlock ⟨_, by srun [rbx₇, r14₇], ?_⟩
   obtain E₇ : Env K W SP t₇ := E₆.keep (fun r hr => X.gpr r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)
-    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)
+    (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide))
     X.rd X.wr
   obtain dC : ∀ r ∈ [(⟨D + BitVec.ofNat 64 (16 * j), 16 * c⟩ : Region)],
       (⟨W + BitVec.ofNat 64 96, 16⟩ : Region).Disjoint r := fun r hr => by
@@ -238,7 +238,7 @@ theorem cryptChunk_ok (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K
     exact ((hD.w.sub_left (Offset.sub_base D (by omega_arith))).sub_right (Lay.wSub (by decide))).symm
   refine ⟨E₇.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp only [gpr_setReg, gpr_arithFlags, ite_false, reduceCtorEq]) rfl rfl,
+      rcases hr with rfl | rfl <;> simp only [gpr_setReg, gpr_arithFlags, ite_false, reduceCtorEq]) rfl rfl,
     by simp only [rd_setReg, rd_arithFlags]; rw [X.rd, rd₀₆],
     by simp only [wr_setReg, wr_arithFlags]; rw [X.wr, wr₀₆], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setReg, gpr_arithFlags, ite_false, reduceCtorEq]
@@ -272,7 +272,7 @@ structure BlocksPost (K W SP : Addr) (D : Addr) (n : Nat) (ciph : Spec.GcmSiv.Ci
   env : Env K W SP t'
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
-  rbp : t'.gpr .rbp = t.gpr .rbp
+  r13 : t'.gpr .r13 = t.gpr .r13
   r12 : t'.gpr .r12 = D + BitVec.ofNat 64 (16 * b)
   ctr : CtrSt W icb b t'.mem
   data : bytesAt t'.mem D n = GcmSiv.ctrPart ciph icb x (16 * b)
@@ -297,7 +297,7 @@ theorem blocksFrom_ok (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (L : Lay K
   refine WP.mono (cryptChunk_ok eb wide L hR P.env (S.of_frame P.frame (slots_cryR L hD)) (hD.of_eq P.rd P.wr)
     (by rw [P.wr]; exact hDw) hxl hb hj P.r12 hbx' P.ctr P.data hc') fun t'' Q => ?_
   obtain P' : BlocksPost K W SP D n ciph icb x (j + min 64 (b - j)) t t'' :=
-    ⟨Q.env, Q.rd.trans P.rd, Q.wr.trans P.wr, Q.rbp.trans P.rbp, Q.r12, Q.ctr, Q.data, P.frame.trans Q.frame⟩
+    ⟨Q.env, Q.rd.trans P.rd, Q.wr.trans P.wr, Q.r13.trans P.r13, Q.r12, Q.ctr, Q.data, P.frame.trans Q.frame⟩
   by_cases he : b - (j + min 64 (b - j)) = 0
   · left
     obtain hjb : j + min 64 (b - j) = b := by omega_arith
@@ -329,7 +329,7 @@ theorem cryptTail_ok (v : GcmImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (h
     (E : Env K W SP t) {N A D : Addr} {al n : Nat} (S : Slots W R N A D al n t.mem) (hD : Buf K W SP t D n)
     (hDw : Covers [⟨D, n⟩] t.wr) {ciph : Spec.GcmSiv.Cipher} {icb x : List Byte} (hxl : x.length = n) {b r : Nat}
     (hn : n = 16 * b + r) (hr1 : 1 ≤ r) (hr : r < 16) (h12 : t.gpr .r12 = D + BitVec.ofNat 64 (16 * b))
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 r) (C : CtrSt W icb b t.mem)
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 r) (C : CtrSt W icb b t.mem)
     (hx : bytesAt t.mem D n = GcmSiv.ctrPart ciph icb x (16 * b))
     (hc : Spec.GcmSiv.ctxCiph t.mem (W + BitVec.ofNat 64 248) R = ciph) :
     WP isa (cryptTail v.callees) t (TailPost K W SP D n ciph icb x t) := by
@@ -351,9 +351,9 @@ theorem cryptTail_ok (v : GcmImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (h
     rw [T.out, hc, C.block]
   have h15₂ := T.env.r15
   obtain h12₂ : t₂.gpr .r12 = D + BitVec.ofNat 64 (16 * b) := by rw [T.saved _ (by decide), h12]
-  obtain hbp₂ : t₂.gpr .rbp = BitVec.ofNat 64 r := by rw [T.saved _ (by decide), hbp]
+  obtain hbp₂ : t₂.gpr .r13 = BitVec.ofNat 64 r := by rw [T.saved _ (by decide), hbp]
   obtain ⟨t₃, run₃, rdi₃, rsi₃, rcx₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa
-      (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 bO ++ ([.mov .rcx (.reg .rbp)] : List Instr)) t₂ =
+      (([.mov .rdi (.reg .r12)] : List Instr) ++ ptr .rsi .r15 bO ++ ([.mov .rcx (.reg .r13)] : List Instr)) t₂ =
         some t₃ ∧
       t₃.gpr .rdi = D + BitVec.ofNat 64 (16 * b) ∧ t₃.gpr .rsi = W + BitVec.ofNat 64 128 ∧
       t₃.gpr .rcx = BitVec.ofNat 64 r ∧ (∀ q, q ≠ .rdi → q ≠ .rsi → q ≠ .rcx → t₃.gpr q = t₂.gpr q) ∧
@@ -418,13 +418,13 @@ theorem cryptHead_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} {t : State} (E :
     ∃ t₁ : State, runBlock isa
       (([.mov .rax (.mem (at_ .r15 tagO)), .mov .rdx (.mem (at_ .r15 (tagO + 8))),
         .movImm64 .rcx 0x8000000000000000, .alu .or .rdx (.reg .rcx)] : List Instr) ++ store2 (at_ .r15 cmO) .rax .rdx ++
-        ([.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov .rbx (.reg .rbp),
-        .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)] : List Instr)) t = some t₁ ∧
+        ([.mov .r12 (.mem (at_ .r15 dataO)), .mov .r13 (.mem (at_ .r15 lenO)), .mov .rbx (.reg .r13),
+        .shift .shr .rbx 4, .alu .and .r13 (imm 15), .alu .test .rbx (.reg .rbx)] : List Instr)) t = some t₁ ∧
       t₁.mem = (t.mem.writeW (W + BitVec.ofNat 64 96) (t.mem.readW W 64)).writeW
         (W + BitVec.ofNat 64 96 + BitVec.ofNat 64 8)
         (t.mem.readW (W + BitVec.ofNat 64 8) 64 ||| 0x8000000000000000#64) ∧
-      t₁.gpr .r12 = D ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧ t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧
-      t₁.zf = some (decide (n / 16 = 0)) ∧ (∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → t₁.gpr r = t.gpr r) ∧
+      t₁.gpr .r12 = D ∧ t₁.gpr .r13 = BitVec.ofNat 64 (n % 16) ∧ t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧
+      t₁.zf = some (decide (n / 16 = 0)) ∧ (∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .r13 → r ≠ .r12 → t₁.gpr r = t.gpr r) ∧
       t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   have h15 := E.r15
   have hw := L.ww
@@ -498,7 +498,7 @@ theorem crypt_ok (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (
     · rw [h4, List.drop_left' (Proof.Cmac.bytesAt_length _ _ _)]
   obtain E₁ : Env K W SP t₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
   obtain S₁ := S.of_frame f₁ (fun q hq => by
     simp only [List.mem_singleton] at hq; subst hq; exact L.w_w (.inr (by decide)) (by decide) (by decide))
   obtain fC : ∀ q ∈ [(⟨W + BitVec.ofNat 64 96, 16⟩ : Region)], ∃ q' ∈ cryR W SP D n, Region.Sub q q' := fun q hq => by
@@ -519,8 +519,8 @@ theorem crypt_ok (v : GcmImpl) (eb : BlocksImpl) (wide : Bool) {K W SP : Addr} (
       exact blocks_ok eb wide L hR E₁ S₁ (hD.of_eq hrd₁ hwr₁) (by rw [hwr₁]; exact hDw) hxl (by omega_arith) (by omega_arith) h12₁
         hbx₁ C₀ hx₁ hc₁
   refine WP.seq (WP.mono hmid fun t₂ B => ?_)
-  obtain hbp₂ : t₂.gpr .rbp = BitVec.ofNat 64 (n % 16) := B.rbp.trans hbp₁
-  obtain ⟨t₃, run₃, hzf₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa [.alu .test .rbp (.reg .rbp)] t₂ = some t₃ ∧
+  obtain hbp₂ : t₂.gpr .r13 = BitVec.ofNat 64 (n % 16) := B.r13.trans hbp₁
+  obtain ⟨t₃, run₃, hzf₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa [.alu .test .r13 (.reg .r13)] t₂ = some t₃ ∧
       t₃.zf = some (decide (n % 16 = 0)) ∧ (∀ r, t₃.gpr r = t₂.gpr r) ∧ t₃.mem = t₂.mem ∧ t₃.rd = t₂.rd ∧
       t₃.wr = t₂.wr := by
     refine ⟨_, by srun [], ?_, ?_, ?_, ?_, ?_⟩

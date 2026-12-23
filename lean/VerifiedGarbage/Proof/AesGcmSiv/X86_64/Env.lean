@@ -183,7 +183,6 @@ structure Perm (K W : Addr) (s : State) : Prop where
 /-- The registers holding the key schedule, `W` and the stack pointer, and
 what the state may access. -/
 structure Env (K W SP : Addr) (s : State) : Prop where
-  r13 : s.gpr .r13 = K
   r15 : s.gpr .r15 = W
   rsp : s.gpr .rsp = SP
   perm : Perm K W s
@@ -191,18 +190,25 @@ structure Env (K W SP : Addr) (s : State) : Prop where
 theorem Perm.of_eq {K W : Addr} {s s' : State} (h : Perm K W s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     Perm K W s' := ⟨by rw [hrd, hwr]; exact h.k, by rw [hwr]; exact h.w⟩
 
-/-- An environment, after code that keeps `r13`, `r15`, `rsp` and the permissions. -/
-theorem Env.keep {K W SP : Addr} {s s' : State} (h : Env K W SP s)
-    (hg : ∀ r ∈ [Reg.r13, .r15, .rsp], s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
+/-- An environment, after code that keeps `r15`, `rsp` and the permissions. -/
+theorem Env.keepL {K W SP : Addr} {s s' : State} (h : Env K W SP s) {l : List Reg}
+    (hg : ∀ r ∈ l, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hl : Reg.r15 ∈ l ∧ Reg.rsp ∈ l := by decide) :
     Env K W SP s' :=
-  ⟨by rw [hg _ (by simp), h.r13], by rw [hg _ (by simp), h.r15], by rw [hg _ (by simp), h.rsp],
+  ⟨by rw [hg _ hl.1, h.r15], by rw [hg _ hl.2, h.rsp],
     h.perm.of_eq hrd hwr⟩
+
+/-- An environment, after code that keeps `r15`, `rsp` and the permissions. -/
+theorem Env.keep {K W SP : Addr} {s s' : State} (h : Env K W SP s)
+    (hg : ∀ r ∈ [Reg.r15, .rsp], s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
+    Env K W SP s' :=
+  h.keepL hg hrd hwr
 
 theorem Env.of_saved {K W SP : Addr} {s s' : State} (h : Env K W SP s)
     (hg : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env K W SP s' :=
   h.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg _ (by decide)) hrd hwr
+    rcases hr with rfl | rfl <;> exact hg _ (by decide)) hrd hwr
 
 namespace Lay
 

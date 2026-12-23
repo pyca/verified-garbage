@@ -79,11 +79,12 @@ structure BInv (K W SP : Addr) (σ : State) (N : Addr) (cnt i : Nat) (t : State)
   rd : t.rd = σ.rd
   wr : t.wr = σ.wr
   rbx : t.gpr .rbx = BitVec.ofNat 64 i
-  rbp : t.gpr .rbp = BitVec.ofNat 64 cnt
+  r14 : t.gpr .r14 = BitVec.ofNat 64 cnt
   rdi : t.gpr .rdi = W + BitVec.ofNat 64 (488 + 16 * i)
   le : i ≤ cnt
   frame : Frame (derR W SP) σ.mem t.mem
   blk : ∀ k < i, bytesAt t.mem (W + BitVec.ofNat 64 (488 + 16 * k)) 16 = Spec.GcmSiv.le32 k ++ bytesAt σ.mem N 12
+  key : t.gpr .r13 = K
 
 theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNat 64 (n / 2) := by
   apply BitVec.eq_of_toNat_eq
@@ -92,17 +93,17 @@ theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNa
 
 /-- The start of `derive`: no block yet, and the number of blocks,
 `rounds / 2 − 1`. -/
-theorem derInit_ok {K W SP : Addr} {σ : State} (E : Env K W SP σ) {R : Nat} (hR : R = 10 ∨ R = 14)
+theorem derInit_ok {K W SP : Addr} {σ : State} (E : Env K W SP σ) (hK : σ.gpr .r13 = K) {R : Nat} (hR : R = 10 ∨ R = 14)
     {N A D : Addr} {al n : Nat} (S : Slots W R N A D al n σ.mem) :
     WP isa (.block (([.alu32 .xor .rbx (.reg .rbx)] : List Instr) ++ ptr .rdi .r15 revO ++
-      ([.mov .rbp (.mem (at_ .r15 roundsO)), .shift .shr .rbp 1, .alu .sub .rbp (imm 1)] : List Instr))) σ
+      ([.mov .r14 (.mem (at_ .r15 roundsO)), .shift .shr .r14 1, .alu .sub .r14 (imm 1)] : List Instr))) σ
       (BInv K W SP σ N (R / 2 - 1) 0) := by
   have h15 := E.r15
   have rR := S.rounds
   have rr := E.perm.wR (show 200 + 8 ≤ 3816 by decide)
   obtain ⟨t, run, hm, bx, bp, hdi, hg, hrd, hwr⟩ : ∃ t : State, runBlock isa ([.alu32 .xor .rbx (.reg .rbx)] ++ ptr .rdi .r15 revO ++
-      [.mov .rbp (.mem (at_ .r15 roundsO)), .shift .shr .rbp 1, .alu .sub .rbp (imm 1)]) σ = some t ∧
-      t.mem = σ.mem ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.gpr .rbp = BitVec.ofNat 64 (R / 2 - 1) ∧
+      [.mov .r14 (.mem (at_ .r15 roundsO)), .shift .shr .r14 1, .alu .sub .r14 (imm 1)]) σ = some t ∧
+      t.mem = σ.mem ∧ t.gpr .rbx = BitVec.ofNat 64 0 ∧ t.gpr .r14 = BitVec.ofNat 64 (R / 2 - 1) ∧
       t.gpr .rdi = W + BitVec.ofNat 64 488 ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], t.gpr r = σ.gpr r) ∧
       t.rd = σ.rd ∧ t.wr = σ.wr := by
     refine ⟨_, by srun [h15, rR, rr], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -114,12 +115,12 @@ theorem derInit_ok {K W SP : Addr} {σ : State} (E : Env K W SP σ) {R : Nat} (h
     · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, ite_false, reduceCtorEq]
     all_goals rfl
-  exact WP.of_runBlock ⟨t, run, E.keep hg hrd hwr, hrd, hwr, bx, bp, by rw [hdi], Nat.zero_le _,
-    by rw [hm]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  exact WP.of_runBlock ⟨t, run, E.keepL hg hrd hwr, hrd, hwr, bx, bp, by rw [hdi], Nat.zero_le _,
+    by rw [hm]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _), by rw [hg _ (by simp), hK]⟩
 
 /-- The body of the loop of `deriveBlocks`. -/
 abbrev blkBody : List Instr :=
-  deriveBlock ++ ([.alu .add .rdi (imm 16), .alu .add .rbx (imm 1), .alu .cmp .rbx (.reg .rbp)] : List Instr)
+  deriveBlock ++ ([.alu .add .rdi (imm 16), .alu .add .rbx (imm 1), .alu .cmp .rbx (.reg .r14)] : List Instr)
 
 /-- The bytes of a 64-bit word made of two 32-bit ones. -/
 theorem le8_join (x y : BitVec 32) :
@@ -160,7 +161,7 @@ theorem blkStep_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {al
       t'.mem = (t.mem.writeW (t.gpr .rdi) ((t.mem.readW N 32).setWidth 64 <<< 32 |||
           ((BitVec.ofNat 64 i).setWidth 32).setWidth 64)).writeW
         (t.gpr .rdi + BitVec.ofNat 64 8) (t.mem.readW (N + BitVec.ofNat 64 4) 64) ∧
-      t'.gpr .rbx = BitVec.ofNat 64 (i + 1) ∧ t'.gpr .rbp = BitVec.ofNat 64 cnt ∧
+      t'.gpr .rbx = BitVec.ofNat 64 (i + 1) ∧ t'.gpr .r14 = BitVec.ofNat 64 cnt ∧
       t'.gpr .rdi = W + BitVec.ofNat 64 (488 + 16 * (i + 1)) ∧ t'.zf = some (decide (i + 1 = cnt)) ∧
       (∀ r ∈ [Reg.r13, .r15, .rsp], t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
     refine ⟨_, by xrun [blkBody, deriveBlock, store2, h15, rN, rS, n₀, n₄, w₀, I.rbx], ?_, ?_, ?_, ?_, ?_, ?_,
@@ -168,18 +169,18 @@ theorem blkStep_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {al
     · simp only [mem_setReg, mem_setFlags, mem_arithFlags, mem_setXmm, gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false,
         reduceCtorEq, I.rbx, xmm_setXmm_self, xmm_setXmm_of_ne, punpck_movq, writeW128_app, hi32]
     · simp only [gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, I.rbx, ofNat_add_ofNat]
-    · simp only [gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, I.rbp]
+    · simp only [gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, I.r14]
     · simp only [gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, I.rdi, add_ofNat_assoc]
       rw [show 488 + 16 * i + 16 = 488 + 16 * (i + 1) by omega_arith]
-    · simp only [zf_arithFlags, zf_setXmm, zf_setReg, gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, I.rbx, I.rbp,
+    · simp only [zf_arithFlags, zf_setXmm, zf_setReg, gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, I.rbx, I.r14,
         ofNat_add_ofNat, Proof.AesGcm.X86_64.sub_beq (show i + 1 < 2 ^ 64 by omega_arith) (show cnt < 2 ^ 64 by omega_arith)]
     · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp only [gpr_setXmm, gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
     all_goals rfl
   have fr := Proof.Cmac.frame_store2 (m := t.mem) (t.gpr .rdi) ((t.mem.readW N 32).setWidth 64 <<< 32 |||
     ((BitVec.ofNat 64 i).setWidth 32).setWidth 64) (t.mem.readW (N + BitVec.ofNat 64 4) 64)
-  refine WP.of_runBlock ⟨t', run', ⟨E.keep hg' hrd' hwr', by rw [hrd', I.rd], by rw [hwr', I.wr], bx', bp', di',
-    by omega_arith, ?_, fun k hk => ?_⟩, zf'⟩
+  refine WP.of_runBlock ⟨t', run', ⟨E.keepL hg' hrd' hwr', by rw [hrd', I.rd], by rw [hwr', I.wr], bx', bp', di',
+    by omega_arith, ?_, fun k hk => ?_, by rw [hg' _ (by simp), I.key]⟩, zf'⟩
   · rw [hm']
     rw [I.rdi] at fr ⊢
     exact I.frame.trans (fr.sub fun r hr => ⟨_, List.mem_cons_of_mem _ List.mem_cons_self,
@@ -198,11 +199,11 @@ theorem blkStep_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {al
 
 /-- The blocks of `derive`. -/
 theorem deriveBlocks_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14)
-    {N A D : Addr} {al n : Nat} {σ : State} (E : Env K W SP σ) (S : Slots W R N A D al n σ.mem)
+    {N A D : Addr} {al n : Nat} {σ : State} (E : Env K W SP σ) (hK : σ.gpr .r13 = K) (S : Slots W R N A D al n σ.mem)
     (hN : Buf K W SP σ N 12) (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) :
     WP isa deriveBlocks σ (BInv K W SP σ N (R / 2 - 1) (R / 2 - 1)) := by
   have hc : R / 2 - 1 ≤ 6 := by omega_arith
-  refine WP.seq (WP.mono (derInit_ok E hR S) fun t I₀ => ?_)
+  refine WP.seq (WP.mono (derInit_ok E hK hR S) fun t I₀ => ?_)
   refine WP.loop (M := isa) (fun m t => ∃ i, m = (R / 2 - 1) - i ∧ i < R / 2 - 1 ∧
     BInv K W SP σ N (R / 2 - 1) i t) ?_ ((R / 2 - 1) - 0) t ⟨0, rfl, by omega_arith, I₀⟩
   rintro m t ⟨i, rfl, hi, I⟩
@@ -251,8 +252,8 @@ theorem bargsK {K W SP : Addr} {s : State} (L : Lay K W SP) (E : Env K W SP s) {
   writes := Proof.AesGcm.X86_64.covers_cons (E.perm.wC (by omega_arith))
     (Proof.AesGcm.X86_64.covers_cons (E.perm.wC (by decide)) Proof.AesGcm.X86_64.covers_nil)
 
-theorem deriveArgs_ok {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {N A D : Addr}
-    {al n : Nat} (S : Slots W R N A D al n t.mem) {c : Nat} (hbp : t.gpr .rbp = BitVec.ofNat 64 c) :
+theorem deriveArgs_ok {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) (hK : t.gpr .r13 = K) {N A D : Addr}
+    {al n : Nat} (S : Slots W R N A D al n t.mem) {c : Nat} (hbp : t.gpr .r14 = BitVec.ofNat 64 c) :
     ∃ t₁ : State, runBlock isa deriveArgs t = some t₁ ∧
       t₁.gpr .rdi = K ∧ t₁.gpr .rsi = BitVec.ofNat 64 R ∧
       t₁.gpr .rdx = W + BitVec.ofNat 64 488 ∧ t₁.gpr .rcx = BitVec.ofNat 64 c ∧
@@ -263,7 +264,7 @@ theorem deriveArgs_ok {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {
   have rR' := E.perm.wR (show 200 + 8 ≤ 3816 by decide)
   refine ⟨_, by srun [deriveArgs, h15, rR, rR', hbp], ?_, ?_, ?_, ?_, ?_, ?_, by simp only [mem_setReg, mem_arithFlags],
     by simp only [rd_setReg, rd_arithFlags], by simp only [wr_setReg, wr_arithFlags]⟩
-  iterate 5 simp only [gpr_arithFlags, gpr_setReg, ite_true, ite_false, reduceCtorEq, h15, rR, hbp, E.r13]
+  iterate 5 simp only [gpr_arithFlags, gpr_setReg, ite_true, ite_false, reduceCtorEq, h15, rR, hbp, hK]
   · intro r hr; obtain ⟨n₁, n₂, n₃, n₄, n₅, n₆, n₇, n₈, n₉⟩ := ne_of_calleeSaved hr
     simp only [gpr_arithFlags, gpr_setReg, n₁, n₂, n₃, n₄, n₅, n₆, n₇, n₈, n₉, ite_false]
 
@@ -331,7 +332,7 @@ theorem keepStep_ok {K W SP : Addr} (L : Lay K W SP) {σ : State} {ciph : Spec.G
   obtain ⟨t', run', hm', si', di', cx', zf', hg', hrd', hwr'⟩ := keepStep_run L hc hj E I.rsi I.rdi I.rcx
   have fr : Frame [⟨W + BitVec.ofNat 64 (16 + 8 * j), 16⟩] t.mem t'.mem := by
     rw [hm', I.rdi]; exact Proof.Cmac.frame_store2 _ _ _
-  refine WP.of_runBlock ⟨t', run', ⟨E.keep hg' hrd' hwr', by rw [hrd', I.rd], by rw [hwr', I.wr], si', di', cx',
+  refine WP.of_runBlock ⟨t', run', ⟨E.keepL hg' hrd' hwr', by rw [hrd', I.rd], by rw [hwr', I.wr], si', di', cx',
     by omega_arith, ?_, fun k hk => ?_, ?_⟩, zf'⟩
   · exact I.frame.trans (fr.sub fun r hr => ⟨_, List.mem_cons_self, by
       simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub W (by omega_arith) (by omega_arith)⟩)
@@ -355,9 +356,9 @@ theorem keepStep_ok {K W SP : Addr} (L : Lay K W SP) {σ : State} {ciph : Spec.G
 
 /-- The start of `deriveKeep`. -/
 theorem keepInit_run {K W SP : Addr} {t : State} (E : Env K W SP t) {cnt : Nat}
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 cnt) :
+    (hbp : t.gpr .r14 = BitVec.ofNat 64 cnt) :
     ∃ t₄ : State, runBlock isa
-      (ptr .rsi .r15 revO ++ ptr .rdi .r15 akO ++ ([.mov .rcx (.reg .rbp)] : List Instr)) t = some t₄ ∧
+      (ptr .rsi .r15 revO ++ ptr .rdi .r15 akO ++ ([.mov .rcx (.reg .r14)] : List Instr)) t = some t₄ ∧
       t₄.gpr .rsi = W + BitVec.ofNat 64 488 ∧ t₄.gpr .rdi = W + BitVec.ofNat 64 16 ∧
       t₄.gpr .rcx = BitVec.ofNat 64 cnt ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], t₄.gpr r = t.gpr r) ∧
       t₄.mem = t.mem ∧ t₄.rd = t.rd ∧ t₄.wr = t.wr := by
@@ -380,16 +381,16 @@ structure DInv (K W SP : Addr) (σ : State) (R : Nat) (N : Addr) (cnt : Nat) (t 
 
 /-- `derive`: the halves of `derive_keys` at `W + 16`. -/
 theorem derive_ok (eb : BlocksImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14)
-    {N A D : Addr} {al n : Nat} {σ : State} (E : Env K W SP σ) (S : Slots W R N A D al n σ.mem)
+    {N A D : Addr} {al n : Nat} {σ : State} (E : Env K W SP σ) (hK : σ.gpr .r13 = K) (S : Slots W R N A D al n σ.mem)
     (hN : Buf K W SP σ N 12) (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3816⟩) :
     WP isa (derive ⟨eb.enc.name, eb.enc.code⟩) σ (DInv K W SP σ R N (R / 2 - 1)) := by
   have hc : R / 2 - 1 ≤ 6 := by omega_arith
   have hc1 : 1 ≤ R / 2 - 1 := by omega_arith
   have hw := L.ww
   have hRb : 16 * (R + 1) ≤ 240 := by rcases hR with h | h <;> subst h <;> decide
-  refine WP.seq (WP.mono (deriveBlocks_ok L hR E S hN hDW) fun t₁ B => ?_)
+  refine WP.seq (WP.mono (deriveBlocks_ok L hR E hK S hN hDW) fun t₁ B => ?_)
   have St := slots_mut L hDW (B.frame.sub (derR_mut W SP D n)) S
-  obtain ⟨t₂, run₂, rdi, rsi, rdx, rcx, r8, sv₂, m₂, rd₂, wr₂⟩ := deriveArgs_ok B.env St B.rbp
+  obtain ⟨t₂, run₂, rdi, rsi, rdx, rcx, r8, sv₂, m₂, rd₂, wr₂⟩ := deriveArgs_ok B.env B.key St B.r14
   have E₂ : Env K W SP t₂ := B.env.of_saved sv₂ rd₂ wr₂
   refine WP.seq (WP.of_runBlock ⟨t₂, run₂, WP.seq ?_⟩)
   refine WP.mono (Proof.AesOcb.X86_64.blk_call eb.encOk eb.encNosp eb.encDepth
@@ -414,10 +415,10 @@ theorem derive_ok (eb : BlocksImpl) {K W SP : Addr} (L : Lay K W SP) {R : Nat} (
     rw [this, m₂, B.blk k hk, ← eK, m₂]
     rfl
   -- The halves.
-  have rbp₃ : t₃.gpr .rbp = BitVec.ofNat 64 (R / 2 - 1) := by rw [P.saved _ (by decide), sv₂ _ (by decide), B.rbp]
+  have rbp₃ : t₃.gpr .r14 = BitVec.ofNat 64 (R / 2 - 1) := by rw [P.saved _ (by decide), sv₂ _ (by decide), B.r14]
   obtain ⟨t₄, run₄, si₄, di₄, cx₄, g₄, m₄, rd₄, wr₄⟩ := keepInit_run E₃ rbp₃
   have K₀ : KInv K W SP σ (Spec.GcmSiv.ctxCiph σ.mem K R) N (R / 2 - 1) 0 t₄ :=
-    ⟨E₃.keep g₄ rd₄ wr₄, by rw [rd₄, P.rd, rd₂, B.rd], by rw [wr₄, P.wr, wr₂, B.wr], by rw [si₄], by rw [di₄],
+    ⟨E₃.keepL g₄ rd₄ wr₄, by rw [rd₄, P.rd, rd₂, B.rd], by rw [wr₄, P.wr, wr₂, B.wr], by rw [si₄], by rw [di₄],
       by rw [cx₄, Nat.sub_zero], Nat.zero_le _, by rw [m₄]; exact f₃, fun k hk => by rw [m₄]; exact enc k hk,
       by simp [GcmSiv.halves, bytesAt]⟩
   refine WP.seq (WP.of_runBlock ⟨t₄, run₄, ?_⟩)

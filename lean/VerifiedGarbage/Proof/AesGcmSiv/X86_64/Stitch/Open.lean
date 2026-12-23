@@ -155,12 +155,12 @@ theorem sHead_ok {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {N A D
     ∃ t₁ : State, runBlock isa
       [.mov .rax (.mem (at_ .r15 tagO)), .store (at_ .r15 cmO) .rax, .mov .rax (.mem (at_ .r15 (tagO + 8))),
         .movImm64 .rcx 0x8000000000000000, .alu .or .rax (.reg .rcx), .store (at_ .r15 (cmO + 8)) .rax,
-        .mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] t = some t₁ ∧
+        .mov .r12 (.mem (at_ .r15 aadO)), .mov .r13 (.mem (at_ .r15 alenO))] t = some t₁ ∧
       t₁.mem = (t.mem.writeW (W + BitVec.ofNat 64 96) (t.mem.readW W 64)).writeW
         (W + BitVec.ofNat 64 96 + BitVec.ofNat 64 8)
         (t.mem.readW (W + BitVec.ofNat 64 8) 64 ||| 0x8000000000000000#64) ∧
-      t₁.gpr .r12 = A ∧ t₁.gpr .rbp = BitVec.ofNat 64 al ∧
-      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r12 → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧
+      t₁.gpr .r12 = A ∧ t₁.gpr .r13 = BitVec.ofNat 64 al ∧
+      (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r12 → r ≠ .r13 → t₁.gpr r = t.gpr r) ∧
       t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   have h15 := E.r15
   obtain rT₀ : InRegions (t.rd ++ t.wr) W 8 := by simpa using E.perm.wR (show 0 + 8 ≤ 3816 by decide)
@@ -222,8 +222,8 @@ theorem sArgs_ok {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {N A D
 theorem rest_ok {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {N A D : Addr}
     {al n : Nat} (S : Slots W R N A D al n t.mem) (hn : n < 2 ^ 64) :
     ∃ t₁ : State, runBlock isa Impl.AesGcmSiv.X86_64Stitch.rest t = some t₁ ∧ t₁.mem = t.mem ∧
-      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 256) ∧
-      (∀ r, r ≠ .rax → r ≠ .r12 → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
+      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .r13 = BitVec.ofNat 64 (n % 256) ∧
+      (∀ r, r ≠ .rax → r ≠ .r12 → r ≠ .r13 → t₁.gpr r = t.gpr r) ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   have h15 := E.r15
   obtain rD := E.perm.wR (show 232 + 8 ≤ 3816 by decide)
   obtain rL := E.perm.wR (show 240 + 8 ≤ 3816 by decide)
@@ -358,13 +358,13 @@ theorem spre_of {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 
 
 /-! ## The data after the groups -/
 
-/-- `mov rbx, rbp; shr rbx, 4; and rbp, 15; test rbx, rbx`. -/
-theorem split16_ok {t : State} {m : Nat} (hm : m < 2 ^ 64) (hbp : t.gpr .rbp = BitVec.ofNat 64 m) :
+/-- `mov rbx, r13; shr rbx, 4; and r13, 15; test rbx, rbx`. -/
+theorem split16_ok {t : State} {m : Nat} (hm : m < 2 ^ 64) (hbp : t.gpr .r13 = BitVec.ofNat 64 m) :
     ∃ t₁ : State,
-      runBlock isa [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)] t =
+      runBlock isa [.mov .rbx (.reg .r13), .shift .shr .rbx 4, .alu .and .r13 (imm 15), .alu .test .rbx (.reg .rbx)] t =
         some t₁ ∧
-      t₁.gpr .rbx = BitVec.ofNat 64 (m / 16) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (m % 16) ∧
-      t₁.zf = some (decide (m / 16 = 0)) ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧
+      t₁.gpr .rbx = BitVec.ofNat 64 (m / 16) ∧ t₁.gpr .r13 = BitVec.ofNat 64 (m % 16) ∧
+      t₁.zf = some (decide (m / 16 = 0)) ∧ (∀ r, r ≠ .rbx → r ≠ .r13 → t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧
       t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   obtain hand := Proof.AesGcm.X86_64.and15 (BitVec.ofNat 64 m)
   rw [toNat_ofNat_of_lt hm, Proof.AesGcm.X86_64.imm_eq (by decide)] at hand
@@ -392,7 +392,7 @@ theorem cryptRest_ok (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bo
     (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 14) {t : State} (E : Env K W SP t) {N A D : Addr} {al n : Nat}
     (S : Slots W R N A D al n t.mem) (hD : Buf K W SP t D n) (hDw : Covers [⟨D, n⟩] t.wr)
     {ciph : Spec.GcmSiv.Cipher} {icb x : List Byte} (hxl : x.length = n) {j₀ : Nat} (hj₀ : 16 * j₀ ≤ n)
-    (h12 : t.gpr .r12 = D + BitVec.ofNat 64 (16 * j₀)) (hbp : t.gpr .rbp = BitVec.ofNat 64 (n - 16 * j₀))
+    (h12 : t.gpr .r12 = D + BitVec.ofNat 64 (16 * j₀)) (hbp : t.gpr .r13 = BitVec.ofNat 64 (n - 16 * j₀))
     (C : CtrSt W icb j₀ t.mem) (hx : bytesAt t.mem D n = GcmSiv.ctrPart ciph icb x (16 * j₀))
     (hc : Spec.GcmSiv.ctxCiph t.mem (W + BitVec.ofNat 64 248) R = ciph) :
     WP isa (Impl.AesGcmSiv.X86_64Stitch.cryptRest v.callees ⟨eb.enc.name, eb.enc.code⟩ wide) t
@@ -404,7 +404,7 @@ theorem cryptRest_ok (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bo
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   obtain E₁ : Env K W SP t₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hrd₁ hwr₁
   obtain h12₁ : t₁.gpr .r12 = D + BitVec.ofNat 64 (16 * j₀) := by rw [hg₁ _ (by decide) (by decide), h12]
   -- The whole blocks.
   obtain hmid : WP isa (.ite .e (.block []) (.loop (cryptChunk ⟨eb.enc.name, eb.enc.code⟩ wide) .ne)) t₁
@@ -419,8 +419,8 @@ theorem cryptRest_ok (v : GcmImpl) (eb : Proof.Aes.X86_64.BlocksImpl) (wide : Bo
         (by omega_arith) (by omega_arith) h12₁ (by rw [hbx₁]; congr 1; omega_arith) (by rw [hm₁]; exact C) (by rw [hm₁]; exact hx)
         (by rw [hm₁]; exact hc)
   refine WP.seq (WP.mono hmid fun t₂ B => ?_)
-  obtain hbp₂ : t₂.gpr .rbp = BitVec.ofNat 64 (n % 16) := by rw [B.rbp, hbp₁]; congr 1; omega_arith
-  obtain ⟨t₃, run₃, hzf₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa [.alu .test .rbp (.reg .rbp)] t₂ = some t₃ ∧
+  obtain hbp₂ : t₂.gpr .r13 = BitVec.ofNat 64 (n % 16) := by rw [B.r13, hbp₁]; congr 1; omega_arith
+  obtain ⟨t₃, run₃, hzf₃, hg₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa [.alu .test .r13 (.reg .r13)] t₂ = some t₃ ∧
       t₃.zf = some (decide (n % 16 = 0)) ∧ (∀ r, t₃.gpr r = t₂.gpr r) ∧ t₃.mem = t₂.mem ∧ t₃.rd = t₂.rd ∧
       t₃.wr = t₂.wr := by
     refine ⟨_, by srun [], ?_, ?_, ?_, ?_, ?_⟩
@@ -482,7 +482,7 @@ theorem stitched_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loops
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   obtain E₁ : Env K W SP t₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
+    rcases hr with rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide)) hrd₁ hwr₁
   obtain f₁ : Frame [⟨W + BitVec.ofNat 64 96, 16⟩] t.mem t₁.mem := by rw [hm₁]; exact Proof.Cmac.frame_store2 _ _ _
   obtain F₁ : Frame (cryR W SP D n ++ polyR W SP) t.mem t₁.mem := frame_mid f₁ fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -507,7 +507,7 @@ theorem stitched_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loops
   refine WP.seq (WP.of_runBlock ⟨t₃, run₃, ?_⟩)
   obtain E₃ : Env K W SP t₃ := P₂.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₃ _ (by decide) (by decide)) hrd₃ hwr₃
+    rcases hr with rfl | rfl <;> exact hg₃ _ (by decide) (by decide)) hrd₃ hwr₃
   obtain rd₃ : t₃.rd = t.rd := by rw [hrd₃, P₂.rd, hrd₁]
   obtain wr₃ : t₃.wr = t.wr := by rw [hwr₃, P₂.wr, hwr₁]
   obtain hp₃ : Stitch.SPre t₃ := spre_of L hR E₃ (hD.of_eq rd₃ wr₃) (by rw [wr₃]; exact hDw) h256 rdi₃ rsi₃ rdx₃ rcx₃
@@ -590,7 +590,7 @@ theorem stitched_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loops
     rw [← Dp.data k (by rw [hnb]; simpa using hk), hbA]
   obtain E₄ : Env K W SP t₄ := E₃.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact Dp.gpr _ (by decide) (by decide) (by decide) (by decide)) Dp.rd Dp.wr
+    rcases hr with rfl | rfl <;> exact Dp.gpr _ (by decide) (by decide) (by decide) (by decide)) Dp.rd Dp.wr
   obtain S₄ := S.of_frame F₄ (dW (.inr ⟨by decide, by decide⟩))
   obtain rd₄ : t₄.rd = t.rd := by rw [Dp.rd, rd₃]
   obtain wr₄ : t₄.wr = t.wr := by rw [Dp.wr, wr₃]
@@ -599,7 +599,7 @@ theorem stitched_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loops
   refine WP.seq (WP.of_runBlock ⟨t₅, run₅, ?_⟩)
   obtain E₅ : Env K W SP t₅ := E₄.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide)) hrd₅ hwr₅
+    rcases hr with rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide)) hrd₅ hwr₅
   obtain rd₅ : t₅.rd = t.rd := by rw [hrd₅, rd₄]
   obtain wr₅ : t₅.wr = t.wr := by rw [hwr₅, wr₄]
   obtain F₅ : Frame (cryR W SP D n ++ polyR W SP) t.mem t₅.mem := by rw [hm₅]; exact F₄
@@ -623,7 +623,7 @@ theorem stitched_ok {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.Loops
   refine WP.seq (WP.of_runBlock ⟨t₇, run₇, ?_⟩)
   obtain E₇ : Env K W SP t₇ := Rp.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₇ _ (by decide) (by decide) (by decide)) hrd₇ hwr₇
+    rcases hr with rfl | rfl <;> exact hg₇ _ (by decide) (by decide) (by decide)) hrd₇ hwr₇
   obtain rd₇ : t₇.rd = t.rd := by rw [hrd₇, rd₆]
   obtain wr₇ : t₇.wr = t.wr := by rw [hwr₇, wr₆]
   refine WP.seq (WP.mono (absorb_ok v wide L E₇ ((hD.slice (a := 256 * (n / 256)) (k := n % 256) (by omega_arith)).of_eq
@@ -719,7 +719,7 @@ theorem openS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
         (bytesAt s.mem D n) (bytesAt s.mem A al) (bytesAt s.mem T 16)) s' D n := by
   have L := Ar.lay
   obtain hRb : 16 * (R + 1) ≤ 240 := by rcases Ar.rounds with h | h <;> subst h <;> decide
-  obtain ⟨s₀, run₀, E₀, S₀, sv₀, f₀, rd₀, wr₀⟩ := entry_ok Ar.perm hsp Ar.args hn hW hdi hsi hdx hcx hr8 hr9
+  obtain ⟨s₀, run₀, E₀, k₀, S₀, sv₀, f₀, rd₀, wr₀⟩ := entry_ok Ar.perm hsp Ar.args hn hW hdi hsi hdx hcx hr8 hr9
   refine WP.seq (WP.of_runBlock ⟨s₀, run₀, ?_⟩)
   obtain f₀' : Frame (entryR W :: mutR W SP D n) s.mem s₀.mem :=
     f₀.sub fun r hr => by
@@ -733,6 +733,7 @@ theorem openS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
     ((Tb.buf (s := s) hTr).of_eq rd₀ wr₀)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain E₁ : Env K W SP s₁ := E₀.of_saved hgR rdR wrR
+  obtain k₁ : s₁.gpr .r13 = K := by rw [hgR _ (by decide), k₀]
   obtain fR' : Frame (mutR W SP D n) s₀.mem s₁.mem := fR.sub fun q hq => by
     simp only [List.mem_singleton] at hq; subst hq; exact ⟨wA W, .head _, Region.sub_prefix (by decide)⟩
   obtain S₁ := slots_mut L Ar.data.w fR' S₀
@@ -764,7 +765,7 @@ theorem openS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   obtain bA₁ := Ar.aad.of_eq rd₁ wr₁
   obtain bD₁ := Ar.data.of_eq rd₁ wr₁
   -- The keys.
-  refine WP.seq (WP.mono (keys_ok v eb L Ar.rounds E₁ S₁ bN₁ Ar.data.w) fun s₂ Ky => ?_)
+  refine WP.seq (WP.mono (keys_ok v eb L Ar.rounds E₁ k₁ S₁ bN₁ Ar.data.w) fun s₂ Ky => ?_)
   obtain fK : Frame (mutW W SP) s₁.mem s₂.mem := Ky.frame.sub (keyR_mutW W SP)
   obtain S₂ := slots_mut L Ar.data.w (fK.sub (mutW_mut W SP D n)) S₁
   -- Counter mode and POLYVAL, interleaved from 256 bytes of data on.
@@ -772,7 +773,7 @@ theorem openS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
   obtain E₃ : Env K W SP s₃ := Ky.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg₃ _ (by decide)) hrd₃ hwr₃
+    rcases hr with rfl | rfl <;> exact hg₃ _ (by decide)) hrd₃ hwr₃
   have r₂ : s₂.rd = s₁.rd := Ky.rd
   have w₂ : s₂.wr = s₁.wr := Ky.wr
   have hG₂ : Spec.Gcm.blockAt s₂.mem (W + BitVec.ofNat 64 64) =
@@ -828,7 +829,7 @@ theorem openS_wp' {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : Stitch.LoopsOk
     · intro r h; simp only [gpr_setReg, h, ite_false]
     all_goals rfl
   obtain E₈ : Env K W SP s₈ := Mk.env.keep (fun r hr => hg₈ r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide)) hrd₈ hwr₈
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide)) hrd₈ hwr₈
   obtain fall : Frame (mutR W SP D n) s₁.mem s₇.mem :=
     ((((fK.sub (mutW_mut W SP D n)).trans (by rw [← hm₃]; exact Frame.refl _ _)).trans
       (Md.frame.sub (mid_mut W SP D n))).trans

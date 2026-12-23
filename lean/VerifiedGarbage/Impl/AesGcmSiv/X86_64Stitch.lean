@@ -144,19 +144,19 @@ structure Loops where
 
 variable (L : Loops) (c : Callees) (e : Fn) (wide : Bool)
 
-/-- The data from the 256-byte groups on (`r12`, its length `rbp`): its whole
+/-- The data from the 256-byte groups on (`r12`, its length `r13`): its whole
 blocks and its last bytes deciphered from the counter block at `W + cmO`. -/
 def cryptRest : Prog isa :=
-  .seq (.block [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)])
+  .seq (.block [.mov .rbx (.reg .r13), .shift .shr .rbx 4, .alu .and .r13 (imm 15), .alu .test .rbx (.reg .rbx)])
   (.seq (.ite .e (.block []) (.loop (cryptChunk e wide) .ne))
-  (.seq (.block [.alu .test .rbp (.reg .rbp)])
+  (.seq (.block [.alu .test .r13 (.reg .r13)])
     (.ite .e (.block []) (cryptTail c))))
 
 /-- The data after its 256-byte groups: its address (`r12`) and length
-(`rbp`). -/
+(`r13`). -/
 def rest : List Instr :=
   [.mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 dataO)), .mov .rax (.mem (Impl.AesGcm.X86_64.at_ .r15 lenO)), .shift .shr .rax 8,
-    .shift .shl .rax 8, .alu .add .r12 (.reg .rax), .mov .rbp (.mem (Impl.AesGcm.X86_64.at_ .r15 lenO)), .alu .and .rbp (imm 255)]
+    .shift .shl .rax 8, .alu .add .r12 (.reg .rax), .mov .r13 (.mem (Impl.AesGcm.X86_64.at_ .r15 lenO)), .alu .and .r13 (imm 255)]
 
 /-- With 256 bytes of data or more: POLYVAL of the additional data, then its
 groups of sixteen blocks deciphered and absorbed by the interleaved loop, the
@@ -164,7 +164,7 @@ rest deciphered and absorbed as `open` does, the lengths and the tag input. -/
 def stitched : Prog isa :=
   .seq (.block [.mov .rax (.mem (Impl.AesGcm.X86_64.at_ .r15 tagO)), .store (Impl.AesGcm.X86_64.at_ .r15 cmO) .rax, .mov .rax (.mem (Impl.AesGcm.X86_64.at_ .r15 (tagO + 8))),
       .movImm64 .rcx 0x8000000000000000, .alu .or .rax (.reg .rcx), .store (Impl.AesGcm.X86_64.at_ .r15 (cmO + 8)) .rax,
-      .mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 aadO)), .mov .rbp (.mem (Impl.AesGcm.X86_64.at_ .r15 alenO))])
+      .mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 aadO)), .mov .r13 (.mem (Impl.AesGcm.X86_64.at_ .r15 alenO))])
   (.seq (absorb c wide)
   (.seq (.block (ptr .rdi .r15 skO ++ ([.mov .rsi (.mem (Impl.AesGcm.X86_64.at_ .r15 roundsO))] : List Instr) ++ ptr .rdx .r15 cmO ++
       ptr .rcx .r15 yO ++ ptr .r8 .r15 hO ++ ptr .r11 .r15 scrO ++
@@ -242,7 +242,7 @@ data's groups (`hash`, its powers in `vg_ghash`'s working space, which
 absorbing writes anyway), the rest of the data, the lengths and the tag
 input. -/
 def hashS : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 aadO)), .mov .rbp (.mem (Impl.AesGcm.X86_64.at_ .r15 alenO))])
+  .seq (.block [.mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 aadO)), .mov .r13 (.mem (Impl.AesGcm.X86_64.at_ .r15 alenO))])
   (.seq (absorb c wide)
   (.seq (.block (ptr .rcx .r15 yO ++ ptr .r8 .r15 hO ++ ptr .r11 .r15 ghO ++ groups .rdx))
   (.seq L.hash
@@ -257,7 +257,7 @@ def cryptS : Prog isa :=
   .seq (.block [.mov .rax (.mem (Impl.AesGcm.X86_64.at_ .r15 tagO)), .store (Impl.AesGcm.X86_64.at_ .r15 cmO) .rax,
       .mov .rax (.mem (Impl.AesGcm.X86_64.at_ .r15 (tagO + 8))), .movImm64 .rcx 0x8000000000000000,
       .alu .or .rax (.reg .rcx), .store (Impl.AesGcm.X86_64.at_ .r15 (cmO + 8)) .rax,
-      .mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 aadO)), .mov .rbp (.mem (Impl.AesGcm.X86_64.at_ .r15 alenO))])
+      .mov .r12 (.mem (Impl.AesGcm.X86_64.at_ .r15 aadO)), .mov .r13 (.mem (Impl.AesGcm.X86_64.at_ .r15 alenO))])
   (.seq (.block (ptr .rdi .r15 skO ++ ([.mov .rsi (.mem (Impl.AesGcm.X86_64.at_ .r15 roundsO))] : List Instr) ++
       ptr .rdx .r15 cmO ++ ptr .rcx .r15 yO ++ ptr .r8 .r15 hO ++ ptr .r11 .r15 scrO ++ groups .r12))
   (.seq L.ctr
