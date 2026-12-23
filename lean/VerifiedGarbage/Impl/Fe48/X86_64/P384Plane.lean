@@ -76,4 +76,22 @@ def lin2Limb (pS pB j : Nat) : List Instr :=
 
 def lin2 (pS pB : Nat) : List Instr := ldMasks ++ (List.range 8).flatMap (lin2Limb pS pB)
 
+/-- Where the doubling keeps the bias and the point's copy (places, from 32 on: `slotOff`). -/
+def pB : Nat := 32
+def pS : Nat := 40
+
+/-- `mulNI` as a call. -/
+def mulP : Prog isa := .call "vg_p384_mulni_ifma" (.block mulNI)
+
+/-- A doubling in the slope plane, of the point in `ymm0`–`ymm7`. -/
+def dblCode : Prog isa := .seq (.block (lin1 pS pB)) (.seq mulP (.seq (.block (lin2 pS pB)) mulP))
+
+/-- The doubling as a call. -/
+def dblP : Prog isa := .call "vg_p384_plane_dbl_ifma" dblCode
+
+/-- `n` doublings, counted down in `rbx`. -/
+def dblLoop (n : Nat) : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
+    (.loop (.seq dblP (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)
+
 end VG.Impl.Fe48.X86_64.P384Plane
