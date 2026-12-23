@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombSel
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Digits
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384TreeCode
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombItems
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the comb step from the scalar and the tables
@@ -226,6 +227,120 @@ theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl
     have := hP.w (v / 2 % 8) hc (8 * (v % 2) + j) (by omega) (4 * (v / 16) + k) hq
     exact congrArg BitVec.toInt this
   exact hd_of_pl hT hlt hpl
+
+/-! ## One input selected between the steps -/
+
+theorem se_small {c : Nat} (hc : c < 2 ^ 31) : (BitVec.ofNat 32 c).signExtend 64 = BitVec.ofNat 64 c := by
+  obtain hm : (BitVec.ofNat 32 c).msb = false := by
+    rw [BitVec.msb_eq_decide]; simp only [BitVec.toNat_ofNat, decide_eq_false_iff_not]; omega
+  rw [BitVec.signExtend_eq_setWidth_of_msb_false hm]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
+
+/-- A selection item between the steps: slot `sl` holds input `v` after it, and the other slots what they held. -/
+theorem sel_item_ok {P : Par} {pS S : Nat} {zs : List (Nat × Nat)} (hS : SlotsOk P 8 pS S zs) (hlim : ∀ b, P.lim b = 0)
+    (hcb : P.cb ∉ pClob) {s₀ : State} {A T : Addr} {tbl : List (List (Nat × Nat))}
+    (hW : s₀.wr = [⟨s₀.gpr .rdi, P.win⟩]) (h11 : s₀.gpr .r11 = A) (h9 : s₀.gpr .r9 = T)
+    (hA : InRegions (s₀.rd ++ s₀.wr) A 50) (hKr : InRegions (s₀.rd ++ s₀.wr) (T + BitVec.ofNat 64 tablesSize) 896)
+    (hC : ∀ i < 112, s₀.mem.readW (T + BitVec.ofNat 64 tablesSize + BitVec.ofNat 64 (8 * i)) 64 =
+      BitVec.ofNat 64 ((consts pp).getD i 0))
+    (hT : InRegions (s₀.rd ++ s₀.wr) T 32768)
+    (hTF : ∀ i < 32768 + 896, P.win ≤ Mont.ofs (s₀.gpr .rdi) (T + BitVec.ofNat 64 i))
+    (hAF : ∀ i < 50, P.win ≤ Mont.ofs (s₀.gpr .rdi) (A + BitVec.ofNat 64 i))
+    (hTab : TabOk s₀.mem T tbl) (hlt : ∀ c < 8, ∀ e < 32, (combAt tbl c e).1 < pp ∧ (combAt tbl c e).2 < pp)
+    (hcs : ∀ o < S, ∀ i < P.cst.length, Mem.Sep (s₀.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s₀.gpr .rdi + BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.poff P.al (pS + 8 * o))) (32 * 8))
+    {v sl : Nat} (hv : v < 32) (hsl : sl < S) {U : List (Option (List Nat))} (hU : U.length ≤ S) {x : Nat → Nat → Fin pp}
+    {t : State} (h : IInv P pS s₀ t U x) :
+    WP isa (.block (selItem P.al pS v sl)) t fun t' =>
+      IInv P pS s₀ t' (U.set sl (some [1, 1, 1, 1])) fun q k => if q = sl then xS s₀.mem A tbl v k else x q k := by
+  have gdi : t.gpr .rdi = s₀.gpr .rdi := h.1.gpr _ (by decide)
+  have g9 : t.gpr .r9 = T := (h.1.gpr _ (by decide)).trans h9
+  have g11 : t.gpr .r11 = A := (h.1.gpr _ (by decide)).trans h11
+  have hc := h.1.ctx
+  have hsm := hc.small
+  obtain ⟨hof, hof2⟩ := hS.ofs hsl
+  have hpS := hS.p
+  generalize hD : s₀.gpr .rdi = D at hW hTF hAF hcs gdi
+  generalize ho : VG.Proof.Fe48.X86_64.poff P.al (pS + 8 * sl) = o at hof hcs
+  have ho' : VG.Impl.Fe48.X86_64.SlotProg.poff P.al (pS + 8 * sl) = o := by rw [← ho]; rfl
+  have hoe : o = P.al + 32 * (pS + 8 * sl - 32) := by rw [← ho]; rfl
+  have hout : ∀ a : Addr, (∀ i < 8, P.win ≤ Mont.ofs D (a + BitVec.ofNat 64 i)) → t.mem.readW a 64 = s₀.mem.readW a 64 :=
+    fun a ha => Mem.readW_congr fun i hi => h.2 _ fun w hw => by
+      rw [List.mem_singleton] at hw; subst hw; rw [hD]; exact Or.inr (by have := ha i hi; dsimp only; omega)
+  have hc8 : v / 2 % 8 < 8 := Nat.mod_lt _ (by decide)
+  refine WP.mono (item_ok (s := t) (al := P.al) (pS := pS) (p := pp) (v := v) (sl := sl) (c := v / 2 % 8) (h := v / 2 / 8)
+    (a := v % 2) (D := D) (S0 := A) (T := T) (K := T + BitVec.ofNat 64 tablesSize) (B := D) (o := o) (by omega) rfl rfl rfl hv
+    (se_small (by rw [ho', hoe]; have := hS.small; omega)) gdi g11 g9 rfl (by rw [ho'])
+    (by rw [h.1.rd, h.1.wr]; exact sub_in hA (by omega)) (by rw [h.1.rd, h.1.wr]; exact hKr)
+    (fun i hi => by
+      rw [hout _ fun j hj => by rw [ofNat_add_ofNat, ofNat_add_ofNat]; exact hTF _ (by unfold tablesSize; omega)]
+      exact hC i hi)
+    (by rw [h.1.rd, h.1.wr]; exact sub_in hT (by omega))
+    (by
+      rw [h.1.wr, hW]
+      refine ⟨_, List.mem_singleton_self _, ?_⟩
+      unfold Region.Contains; dsimp only
+      rw [VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
+    (fun i hi => Or.inr (by rw [ofNat_add_ofNat]; have := hTF (4096 * (v / 2 % 8) + i) (by omega); omega))) fun t' hp => ?_
+  have gdi' : t'.gpr .rdi = D := (hp.gpr _ (by decide) (by decide) (by decide) (by decide)).trans gdi
+  have gcb : t'.gpr P.cb = t.gpr P.cb := hp.gpr _ (fun e => hcb (by rw [e]; decide)) (fun e => hcb (by rw [e]; decide))
+    (fun e => hcb (by rw [e]; decide)) (fun e => hcb (by rw [e]; decide))
+  have hu : Unch (t.gpr .rdi) [(o, 256)] t.mem t'.mem := by rw [gdi]; exact hp.unch
+  have hcs' : ∀ i < P.cst.length, Mem.Sep (t.gpr P.cb + BitVec.ofNat 64 (8 * i)) 8 (t.gpr .rdi + BitVec.ofNat 64 o) (32 * 8) :=
+    fun i hi => by rw [h.1.gpr _ hcb, gdi, ← hD, ← ho]; rw [← hD] at hcs; exact hcs sl hsl i hi
+  have hctx : Ctx P t' := ctx_of_cst hlim hc (gdi'.trans gdi.symm) gcb (hp.rd) (hp.wr) fun i hi => by
+    rw [cst_unch hc (by omega) hcs' hu i hi, hc.cst i hi]
+  refine ⟨⟨hctx, fun r hr => ?_, hp.rd.trans h.1.rd, hp.wr.trans h.1.wr, ⟨fun i us hi k hk => ?_⟩⟩, ?_⟩
+  · simp only [pClob, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h1, h2, h3, h4, h5⟩ := hr
+    exact (hp.gpr r h1 h2 h3 h4).trans (h.1.gpr r (by simp [pClob, h1, h2, h3, h4, h5]))
+  · rw [List.getElem?_set] at hi
+    by_cases e : sl = i
+    · subst e
+      have hlen : sl < U.length := by
+        rcases Nat.lt_or_ge sl U.length with h' | h'
+        · exact h'
+        · rw [ite_eq_left rfl, ite_eq_right (by omega)] at hi; cases hi
+      rw [ite_eq_left rfl, ite_eq_left hlen] at hi
+      cases hi
+      rw [ite_eq_left rfl]
+      have h1 : [1, 1, 1, 1].getD k 0 = 1 := by
+        rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+      rw [h1]
+      refine hd_of_pl (s := s₀) hTab hlt fun j hj => ?_
+      rw [pl_slotA _ _ (by omega), gdi',
+        show P.al + 32 * (pS + 8 * sl + j - 32) + 8 * k = o + 32 * j + 8 * k by rw [← ho]; unfold VG.Proof.Fe48.X86_64.poff; omega]
+      have hw := hp.w j hj k hk
+      simp only [Mont.word, Mont.off] at hw
+      rw [hw]
+      have hX : t.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64 = s₀.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64 :=
+        hout _ fun i hi => by rw [ofNat_add_ofNat]; exact hAF _ (by omega)
+      rw [hX, show v / 2 / 8 = v / 16 by omega]
+      refine congrArg BitVec.toInt ?_
+      rw [colV_congr (m := s₀.mem) (m' := t.mem) (fun e he => hout _ fun i hi => by
+          rw [ofNat_add_ofNat, ofNat_add_ofNat]; exact hTF _ (by omega)) (colEnt_lt _ _) _ _]
+      rcases (by omega : v % 2 = 0 ∨ v % 2 = 1) with e2 | e2
+      · rw [e2]; exact colV_lo (by omega) _ _ _
+      · rw [e2, show 8 * 1 + j - 8 = j by omega]
+    · rw [ite_eq_right e] at hi
+      rw [ite_eq_right (Ne.symm e)]
+      have hil : i < S := by have := (List.getElem?_eq_some_iff.1 hi).1; omega
+      have hof3 := (hS.ofs hil).2
+      refine Hd.congr (a := ⟨pS + 8 * i, k, us.getD k 0⟩) (a' := ⟨pS + 8 * i, k, us.getD k 0⟩) rfl (fun j hj => ?_)
+        (h.1.sl.hd i us hi k hk)
+      refine pl_unch (p := pS + 8 * i + j) (by omega) (gdi'.trans gdi.symm) hu ?_ (by omega) hk
+      rw [← ho]; unfold VG.Proof.Fe48.X86_64.poff
+      rcases Nat.lt_or_gt_of_ne e with e | e <;> [right; left] <;> omega
+  · have h2 := h.2
+    rw [hD] at h2 ⊢
+    rw [gdi] at hu
+    exact (h2.trans hu).cover fun w hw => ⟨(0, P.win), List.mem_singleton_self _, by
+      simp only [List.mem_append, List.mem_singleton] at hw
+      rcases hw with rfl | rfl
+      · exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+      · dsimp only; omega⟩
 
 /-! ## The comb step after the selection -/
 
