@@ -1220,7 +1220,7 @@ theorem tail_okP {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Pe
   obtain hH : bytesAt s₆.mem (pa s₃ (.r13, 384 * K.L.k + K.L.ekLen)) 32 = H (ekK K.L σ) := by
     rw [← hP₄.pa hocs, ← hP₅.pa hocs, ho₆, e5, hS, sha3Suffix6, H_eq]
   -- `z`
-  refine WP.mono (copy_okL L₆ (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.rbp, 32)) (n := 32) (by decide)
+  refine WP.mono (copy_okL L₆ (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (by decide)
     W.f₄) fun s₇ ⟨hP₇, hb₇⟩ => ?_
   obtain k₇ := k₆.step W hp hP₇.b W.f₄K
   rw [k₆.z] at hb₇
@@ -1623,19 +1623,19 @@ variable (K : Kem16)
 /-- The taint checks of the pieces that leak only the pointers: the
 sponge's state zeroed, and copied to the sponge functions' state. -/
 structure KgHT : Prop where
-  zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) (.block (Encaps16.hzero K)) h).isSome = true
-  sT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13])
+  zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (.block (Encaps16.hzero K)) h).isSome = true
+  sT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
     (copy (sc 0) (sc (Encaps16.oHS K)) 200) h).isSome = true
 
 /-- The taint check of the copy of the blocks of `ek` that a fragment absorbs. -/
-def FragT (f : HFrag) : Prop := ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13])
+def FragT (f : HFrag) : Prop := ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
   (copy (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m)) h).isSome = true
 
 /-- ML-KEM-768's: the fragments' copies, and that of `σ`. -/
 structure KgH16T : Prop extends KgHT K where
   c1 : FragT K ⟨3, 2, 0⟩
   c2 : FragT K ⟨6, 3, 2⟩
-  pT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13])
+  pT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
     (copy (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32) h).isSome = true
 
 /-- ML-KEM-1024's: the fragments' copies. -/
@@ -1652,10 +1652,10 @@ include W
 
 /-- A piece whose taint check from the pointers passes. -/
 theorem trK {c : Prog isa} {h : VG.Taint.Hint X86_64.Taint.T}
-    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) c h).isSome = true) :
+    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) c h).isSome = true) :
     RelCT isa (LRel kgR (kgW K.L)) c fun _ _ => True :=
-  taintRel [.rbx, .rbp, .r12, .r13] (fun _ _ h =>
-    fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.rbp, 0)) (l := 1) rfl)
+  taintRel [.rbx, .r14, .r12, .r13] (fun _ _ h =>
+    fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.r14, 0)) (l := 1) rfl)
       (h.eq (p := (.r12, 0)) (l := 1) W.inBs.2.1) (h.eq (p := (.r13, 0)) (l := 1) W.inBs.2.2)) ht
 
 /-! ## Before the rows -/
@@ -1847,7 +1847,7 @@ theorem tail_trLR {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.P
       ⟨KSqzH.of h.1 hsq hrate, KSqzH.of h.2.1 hsq hrate, h.eq (kChk_in hk), h.eq hin, h.2.2.2⟩) fun _ _ _ => trivial)
     fun x Lx => WP.mono (ksqzWith_ok P hna (KSqzH.of Lx hsq hrate)) fun _ h => ⟨_, h.1⟩) ?_
   exact LRel.step (kgB_bases K.L) (trK W t₄) fun x Lx =>
-    WP.mono (copy_okL Lx (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.rbp, 32)) (n := 32) (by decide) W.f₄)
+    WP.mono (copy_okL Lx (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (by decide) W.f₄)
       fun _ h => ⟨_, h.1⟩
 
 theorem tail_trL {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) :

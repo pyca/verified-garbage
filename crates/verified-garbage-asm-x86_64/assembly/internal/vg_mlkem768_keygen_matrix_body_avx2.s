@@ -12,7 +12,7 @@ vg_mlkem768_keygen_matrix_body_avx2:
 	mov QWORD PTR [rcx+872], r14
 	mov QWORD PTR [rcx+880], r15
 	mov rbx, rcx
-	mov rbp, rdi
+	mov r14, rdi
 	mov r12, rsi
 	mov r13, rdx
 	mov r15d, 1
@@ -48,7 +48,7 @@ vg_mlkem768_keygen_matrix_body_avx2:
 	add rdi, 0
 	mov esi, 72
 	xor edx, edx
-	mov rcx, rbp
+	mov rcx, r14
 	add rcx, 0
 	mov r8d, 32
 	mov r9, rbx
@@ -528,7 +528,7 @@ vg_mlkem768_keygen_matrix_body_avx2:
 	call {vg_keccak_squeeze_scratch}
 	mov rdi, r13
 	add rdi, 2368
-	mov rsi, rbp
+	mov rsi, r14
 	add rsi, 32
 	mov ecx, 4
 225:

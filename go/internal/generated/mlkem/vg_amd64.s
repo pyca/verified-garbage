@@ -11034,7 +11034,7 @@ TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -11070,7 +11070,7 @@ TEXT vg_mlkem768_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -11550,7 +11550,7 @@ L224:
 	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ R13, DI
 	ADDQ $2368, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L225:
@@ -19025,7 +19025,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -19061,7 +19061,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_vbmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -19737,7 +19737,7 @@ L234:
 	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ R13, DI
 	ADDQ $3136, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L235:
@@ -25650,7 +25650,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -25686,7 +25686,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -26166,7 +26166,7 @@ L224:
 	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ R13, DI
 	ADDQ $2368, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L225:
@@ -30473,7 +30473,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -30509,7 +30509,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -31185,7 +31185,7 @@ L234:
 	CALL vg_keccak_squeeze_scratch_avx512<>(SB)
 	MOVQ R13, DI
 	ADDQ $3136, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L235:
@@ -36937,7 +36937,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -36973,7 +36973,7 @@ TEXT vg_mlkem768_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -37453,7 +37453,7 @@ L224:
 	CALL vg_keccak_squeeze_scratch<>(SB)
 	MOVQ R13, DI
 	ADDQ $2368, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L225:
@@ -43893,7 +43893,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -43929,7 +43929,7 @@ TEXT vg_mlkem1024_keygen_matrix_body_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -44578,7 +44578,7 @@ L234:
 	CALL vg_keccak_squeeze_scratch<>(SB)
 	MOVQ R13, DI
 	ADDQ $3136, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L235:
@@ -51469,7 +51469,7 @@ TEXT vg_mlkem768_keygen_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -51505,7 +51505,7 @@ TEXT vg_mlkem768_keygen_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -52259,7 +52259,7 @@ L212:
 	CALL vg_keccak_squeeze_scratch<>(SB)
 	MOVQ R13, DI
 	ADDQ $2368, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L213:
@@ -58309,7 +58309,7 @@ TEXT vg_mlkem1024_keygen_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ R14, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -58345,7 +58345,7 @@ TEXT vg_mlkem1024_keygen_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADDQ $0, DI
 	MOVL $72, SI
 	XORL DX, DX
-	MOVQ BP, CX
+	MOVQ R14, CX
 	ADDQ $0, CX
 	MOVL $32, R8
 	MOVQ BX, R9
@@ -59383,7 +59383,7 @@ L220:
 	CALL vg_keccak_squeeze_scratch<>(SB)
 	MOVQ R13, DI
 	ADDQ $3136, DI
-	MOVQ BP, SI
+	MOVQ R14, SI
 	ADDQ $32, SI
 	MOVL $4, CX
 L221:

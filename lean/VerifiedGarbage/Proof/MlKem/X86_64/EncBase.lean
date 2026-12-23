@@ -747,9 +747,9 @@ open VG.Impl.MlKem.X86_64.KeyGen
 variable (L : Kem)
 
 /-- The pointers the function keeps. -/
-abbrev kgM : List (Reg × Reg) := [(.rbx, .rcx), (.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
+abbrev kgM : List (Reg × Reg) := [(.rbx, .rcx), (.r14, .rdi), (.r12, .rsi), (.r13, .rdx)]
 /-- `seed`. -/
-abbrev kgR : List (Reg × Nat) := [(.rbp, 64)]
+abbrev kgR : List (Reg × Nat) := [(.r14, 64)]
 /-- `scratch`, `ek` and `dk`. -/
 abbrev kgW : List (Reg × Nat) := [(.rbx, L.scr), (.r12, L.ekLen), (.r13, L.dkLen + L.dkX)]
 abbrev kgB : List (Reg × Nat) := kgR ++ kgW L
@@ -762,7 +762,7 @@ theorem kgM_bases : ∀ p ∈ kgM, p.1 ∈ bases := by decide
 
 /-- A piece that writes `ws` keeps `KC`. -/
 def kcChk (ws : List (Ptr × Nat)) : Bool :=
-  topChk (kgB L) ws && keepB (kgB L) ws (.rbp, 0) 32 && keepB (kgB L) ws (.rbp, 32) 32 &&
+  topChk (kgB L) ws && keepB (kgB L) ws (.r14, 0) 32 && keepB (kgB L) ws (.r14, 32) 32 &&
     keepB (kgB L) ws (.r13, L.dkLen) L.dkX
 
 /-! ## The checks of the pieces -/
@@ -861,7 +861,7 @@ structure KgWfB : Prop extends KemWf L where
   -- `G(d ‖ k)`
   nb : inB (kgW L) (sc oNB) 1 = true
   nbK : kcChk L [(sc oNB, 1)] = true
-  gH : hashChk (kgB L) (kgW L) [((.rbp, 0), 32), (sc oNB, 1)] 72 (sc oG) 64 = true
+  gH : hashChk (kgB L) (kgW L) [((.r14, 0), 32), (sc oNB, 1)] 72 (sc oG) 64 = true
   gK : kcChk L [(sc 0, 200), (sc 200, 640), (sc oG, 64)] = true
   gC : copyChk (kgB L) (kgW L) (sc oSB) (sc oG) 32 = true
   gCK : kcChk L [(sc oSB, 32)] = true
@@ -880,7 +880,7 @@ structure KgWfB : Prop extends KemWf L where
   f₃ : hashChk (kgB L) (kgW L) [((.r12, 0), L.ekLen)] 136 (.r13, 384 * L.k + L.ekLen) 32 = true
   f₃K : kcChk L (finW₃ L) = true
   f₃E : keepB (kgB L) (finW₃ L) (.r12, 0) L.ekLen = true
-  f₄ : copyChk (kgB L) (kgW L) (.r13, 384 * L.k + L.ekLen + 32) (.rbp, 32) 32 = true
+  f₄ : copyChk (kgB L) (kgW L) (.r13, 384 * L.k + L.ekLen + 32) (.r14, 32) 32 = true
   f₄K : kcChk L (finW₄ L) = true
   f₄E : keepB (kgB L) (finW₄ L) (.r12, 0) L.ekLen = true
   dkS : keepB (kgB L) (finW₁ L ++ finW₂ L ++ finW₃ L ++ finW₄ L) (.r13, 0) (384 * L.k) = true
@@ -891,12 +891,12 @@ structure KgWfB : Prop extends KemWf L where
   -- constant time
   inBs : inB (kgB L) (sc 0) 1 = true ∧ inB (kgB L) (.r12, 0) 1 = true ∧ inB (kgB L) (.r13, 0) 1 = true
   nbT : (taint.check (X86_64.Taint.ofRegs [.rbx]) (.block (setB (sc oNB) L.k)) (.block [])).isSome = true
-  finT₁ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) (copy (.r12, 384 * L.k) (sc oG) 32)
+  finT₁ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (copy (.r12, 384 * L.k) (sc oG) 32)
     h).isSome = true
-  finT₂ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) (copy (.r13, 384 * L.k) (.r12, 0) L.ekLen)
+  finT₂ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (copy (.r13, 384 * L.k) (.r12, 0) L.ekLen)
     h).isSome = true
-  finT₄ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13])
-    (copy (.r13, 384 * L.k + L.ekLen + 32) (.rbp, 32) 32) h).isSome = true
+  finT₄ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
+    (copy (.r13, 384 * L.k + L.ekLen + 32) (.r14, 32) 32) h).isSome = true
 
 /-- What every piece of key generation with polynomials of `u32`s needs of
 the layout, evaluated for each parameter set. -/
@@ -923,7 +923,7 @@ include W hp
 theorem kgLay {s : State} (h : Top kgM σ s) : Lay kgR (kgW L) s := by
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, r1, r2, r3, r4, k1, k2, k3, k4, n1, n2, n3, n4⟩ := hp
   have e1 : s.gpr .rbx = σ.gpr .rcx := h.regs (.rbx, .rcx) (by decide)
-  have e2 : s.gpr .rbp = σ.gpr .rdi := h.regs (.rbp, .rdi) (by decide)
+  have e2 : s.gpr .r14 = σ.gpr .rdi := h.regs (.r14, .rdi) (by decide)
   have e3 : s.gpr .r12 = σ.gpr .rsi := h.regs (.r12, .rsi) (by decide)
   have e4 : s.gpr .r13 = σ.gpr .rdx := h.regs (.r13, .rdx) (by decide)
   have mem : ∀ r ∈ σ.rd ++ σ.wr, InRegions (s.rd ++ s.wr) r.base r.len := fun r hr =>
@@ -955,8 +955,8 @@ abbrev kgDkX (L : Kem) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdx +
 function keeping the matrix there writes, at the end. -/
 structure KC (L : Kem) (σ s : State) : Prop where
   top : Top kgM σ s
-  d : bytesAt s.mem (pa s (.rbp, 0)) 32 = kgD σ
-  z : bytesAt s.mem (pa s (.rbp, 32)) 32 = kgZ σ
+  d : bytesAt s.mem (pa s (.r14, 0)) 32 = kgD σ
+  z : bytesAt s.mem (pa s (.r14, 32)) 32 = kgZ σ
   tl : bytesAt s.mem (pa s (.r13, L.dkLen)) L.dkX = kgDkX L σ
 
 section
@@ -976,7 +976,7 @@ end
 
 theorem pro_eq : pro = [.store (at_ .rcx 840) .rbx, .store (at_ .rcx 848) .rbp, .store (at_ .rcx 856) .r12,
     .store (at_ .rcx 864) .r13, .store (at_ .rcx 872) .r14, .store (at_ .rcx 880) .r15, .mov .rbx (.reg .rcx),
-    .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov32 .r15 (.imm 1)] := rfl
+    .mov .r14 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov32 .r15 (.imm 1)] := rfl
 
 theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
     WP isa (.block pro) σ fun s => KC L σ s ∧ s.gpr .r15 = 1 := by
@@ -990,12 +990,12 @@ theorem pro_ok {L : Kem} (W : KgWfB L) {σ : State} (hp : (keyGenK L).pre σ) :
   have w0 := w 840 (by omega_using [hsc]); have w1 := w 848 (by omega_using [hsc]); have w2 := w 856 (by omega_using [hsc])
   have w3 := w 864 (by omega_using [hsc]); have w4 := w 872 (by omega_using [hsc]); have w5 := w 880 (by omega_using [hsc])
   rw [pro_eq]
-  refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r15] (Q := fun s =>
+  refine WP.mono (WP.keep [.rbx, .r14, .r12, .r13, .r15] (Q := fun s =>
     s.mem = (((((σ.mem.writeW (σ.gpr .rcx + BitVec.ofNat 64 840) (σ.gpr .rbx)).writeW
       (σ.gpr .rcx + BitVec.ofNat 64 848) (σ.gpr .rbp)).writeW (σ.gpr .rcx + BitVec.ofNat 64 856) (σ.gpr .r12)).writeW
       (σ.gpr .rcx + BitVec.ofNat 64 864) (σ.gpr .r13)).writeW (σ.gpr .rcx + BitVec.ofNat 64 872) (σ.gpr .r14)).writeW
       (σ.gpr .rcx + BitVec.ofNat 64 880) (σ.gpr .r15) ∧
-    s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .rbp = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
+    s.gpr .rbx = σ.gpr .rcx ∧ s.gpr .r14 = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
     s.gpr .r15 = 1)
     (by xrun [w0, w1, w2, w3, w4, w5]) (by decide)) fun s ⟨⟨hm, hbx, hbp, h12, h13, h15⟩, k⟩ => ⟨?_, h15⟩
   have hf : Frame [⟨σ.gpr .rcx, L.scr⟩] σ.mem s.mem := by
@@ -1283,7 +1283,7 @@ theorem gRho_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Perm
     fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   have h₁ := h.step W hp hP₁.b W.nbK
   have L₁ := h₁.lay W hp
-  refine WP.seq (WP.mono (hashWith_ok P (kgB_bases L) (ps := [((.rbp, 0), 32), (sc oNB, 1)]) (rate := 72) (out := sc oG)
+  refine WP.seq (WP.mono (hashWith_ok P (kgB_bases L) (ps := [((.r14, 0), 32), (sc oNB, 1)]) (rate := 72) (out := sc oG)
     (len := 64) W.gH (show 6 < 256 by decide) L₁) fun s₂ ⟨hP₂, ho₂⟩ => ?_)
   have h₂ := h₁.step W hp hP₂.b W.gK
   have L₂ := h₂.lay W hp
@@ -1291,7 +1291,7 @@ theorem gRho_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Perm
     fun s₃ ⟨hP₃, hb₃⟩ => ?_
   have h₃ := h₂.step W hp hP₃.b W.gCK
   -- The output of `G`.
-  have hpc : pieces s₁ [((.rbp, 0), 32), (sc oNB, 1)] = kgD σ ++ [BitVec.ofNat 8 L.k] := by
+  have hpc : pieces s₁ [((.r14, 0), 32), (sc oNB, 1)] = kgD σ ++ [BitVec.ofNat 8 L.k] := by
     simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, h₁.d]
     rw [show pa s₁ (sc oNB) = pa s (sc oNB) from hP₁.pa rbx_cs, hb₁]
   rw [hpc, sha3Suffix6, ← sha3_512_eq] at ho₂

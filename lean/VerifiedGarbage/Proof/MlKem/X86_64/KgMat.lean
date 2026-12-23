@@ -192,7 +192,7 @@ structure KgMWf (ws : List (Ptr × Nat)) : Prop where
   flE : keepB (kgB K.L) [((.r13, K.flagAt), 8)] (.r12, 0) K.L.ekLen = true
   flD : keepB (kgB K.L) [((.r13, K.flagAt), 8)] (.r13, 0) K.L.dkLen = true
   flM : keepB (kgB K.L) [((.r13, K.flagAt), 8)] (.r13, K.L.dkLen) (512 * K.L.k * K.L.k) = true
-  mT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) (keepMat K) h).isSome = true
+  mT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (keepMat K) h).isSome = true
 
 variable {K}
 
@@ -268,10 +268,10 @@ theorem KEndM.hin {L : Kem} (W : KgWfB L) {σ s : State} (hp : (keyGenK L).pre �
 
 /-- A piece whose taint check from the pointers passes. -/
 theorem trKB {L : Kem} (W : KgWfB L) {c : Prog isa} {h : VG.Taint.Hint X86_64.Taint.T}
-    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) c h).isSome = true) :
+    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) c h).isSome = true) :
     RelCT isa (LRel kgR (kgW L)) c fun _ _ => True :=
-  taintRel [.rbx, .rbp, .r12, .r13] (fun _ _ h =>
-    fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.rbp, 0)) (l := 1) rfl)
+  taintRel [.rbx, .r14, .r12, .r13] (fun _ _ h =>
+    fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.r14, 0)) (l := 1) rfl)
       (h.eq (p := (.r12, 0)) (l := 1) W.inBs.2.1) (h.eq (p := (.r13, 0)) (l := 1) W.inBs.2.2)) ht
 
 /-- `keepMat` leaks only the pointers. -/

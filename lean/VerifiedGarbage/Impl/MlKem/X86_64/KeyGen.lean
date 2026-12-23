@@ -38,11 +38,11 @@ namespace KeyGen
 
 variable (L : Kem)
 
-def pro : List Instr := topPro .rcx [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx)]
+def pro : List Instr := topPro .rcx [(.r14, .rdi), (.r12, .rsi), (.r13, .rdx)]
 
 /-- `G(d ‖ k)`, with the permutation `K`, and `ρ` to `SB`. -/
 def gRho (K : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  .seq (.block (setB (sc oNB) L.k)) (.seq (hashAtWith K [((.rbp, 0), 32), (sc oNB, 1)] 72 6 (sc oG) 64)
+  .seq (.block (setB (sc oNB) L.k)) (.seq (hashAtWith K [((.r14, 0), 32), (sc oNB, 1)] 72 6 (sc oG) 64)
     (copy (sc oSB) (sc oG) 32))
 
 /-- `s[N]` or `e[N - k]`, from `PRF₂(σ, N)`. -/
@@ -58,7 +58,7 @@ def encS (A : Arith) (j : Nat) : Prog isa := enc12At A (pS j) (.r13, 384 * j)
 def fin (K : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   .seq (copy (.r12, 384 * L.k) (sc oG) 32) (.seq (copy (.r13, 384 * L.k) (.r12, 0) L.ekLen)
     (.seq (hashAtWith K [((.r12, 0), L.ekLen)] 136 6 (.r13, 384 * L.k + L.ekLen) 32)
-      (copy (.r13, 384 * L.k + L.ekLen + 32) (.rbp, 32) 32)))
+      (copy (.r13, 384 * L.k + L.ekLen + 32) (.r14, 32) 32)))
 
 def rest (c : Callee4) : Prog isa :=
   .seq (c.prfs 0 (2 * L.k) L.oPR L.lPW) (.seq (seqR (se L c.arith) 0 (2 * L.k))

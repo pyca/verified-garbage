@@ -99,7 +99,7 @@ def tail (kc : VG.Impl.Sha3.X86_64.Stream.Callee) (hd : Nat) : Prog isa :=
   .seq (copy (.r12, 384 * K.L.k) (sc oG) 32) (.seq (copy (.r13, 384 * K.L.k) (.r12, 0) K.L.ekLen)
     (.seq (copy (sc 0) (sc (Encaps16.oHS K)) 200) (.seq (absAllWith kc 136 [((.r12, 136 * hd), K.L.ekLen - 136 * hd)] 0)
       (.seq (kpadWith kc 136 ((K.L.ekLen - 136 * hd) % 136) 6) (.seq (ksqzWith kc 136 (.r13, 384 * K.L.k + K.L.ekLen) 32)
-        (copy (.r13, 384 * K.L.k + K.L.ekLen + 32) (.rbp, 32) 32))))))
+        (copy (.r13, 384 * K.L.k + K.L.ekLen + 32) (.r14, 32) 32))))))
 
 /-- ML-KEM-768's row 0, with `PRF₂(σ, 0)` and `PRF₂(σ, 1)` (`frag0`), the sponge's
 state zeroed, the noise they give, `nttAt`, and the rows after, with the

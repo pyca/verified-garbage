@@ -301,7 +301,7 @@ theorem fin_okP {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Perm
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, hek₂, sha3Suffix6] at hb₃
   rw [← H_eq] at hb₃
   -- `z`.
-  refine WP.mono (copy_okL L₃ (dst := (.r13, 384 * L.k + L.ekLen + 32)) (src := (.rbp, 32)) (n := 32) (by decide) W.f₄)
+  refine WP.mono (copy_okL L₃ (dst := (.r13, 384 * L.k + L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (by decide) W.f₄)
     fun s₄ ⟨hP₄, hb₄⟩ => ?_
   have k₄ := k₃.step W hp hP₄.b W.f₄K
   rw [k₃.z] at hb₄
@@ -369,7 +369,7 @@ theorem kc_lrel {σ₁ σ₂ x y : State} (p₁ : (keyGenK L).pre σ₁) (p₂ :
     (h₁ : KC L σ₁ x) (h₂ : KC L σ₂ y) : LRel kgR (kgW L) x y := by
   obtain ⟨e1, e2, e3, e4, e5, _⟩ := pub
   refine ⟨h₁.lay W p₁, h₂.lay W p₂, fa4 ?_ ?_ ?_ ?_, by rw [h₁.top.rsp, h₂.top.rsp, e5]⟩
-  · rw [h₁.top.regs (.rbp, .rdi) (by decide), h₂.top.regs (.rbp, .rdi) (by decide), e1]
+  · rw [h₁.top.regs (.r14, .rdi) (by decide), h₂.top.regs (.r14, .rdi) (by decide), e1]
   · rw [h₁.top.regs (.rbx, .rcx) (by decide), h₂.top.regs (.rbx, .rcx) (by decide), e4]
   · rw [h₁.top.regs (.r12, .rsi) (by decide), h₂.top.regs (.r12, .rsi) (by decide), e2]
   · rw [h₁.top.regs (.r13, .rdx) (by decide), h₂.top.regs (.r13, .rdx) (by decide), e3]
@@ -386,8 +386,8 @@ theorem gRho_trL {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Per
       simp only [List.mem_singleton] at hr; subst hr; exact h.eq (p := sc 0) (l := 1) W.inBs.1) W.nbT)
     fun x Lx => WP.mono (setB_okL Lx (by decide) (by have := W.k; omega_using [this]) (p := sc oNB) (v := L.k) W.nb)
       fun _ h => ⟨_, h.1⟩) (RelCT.seq (LRel.step (kgB_bases L) (hashWith_tr P (kgB_bases L)
-        (ps := [((.rbp, 0), 32), (sc oNB, 1)]) (rate := 72) (out := sc oG) (len := 64) W.gH (show 6 < 256 by decide))
-    fun x Lx => WP.mono (hashWith_ok P (kgB_bases L) (ps := [((.rbp, 0), 32), (sc oNB, 1)]) (rate := 72) (out := sc oG)
+        (ps := [((.r14, 0), 32), (sc oNB, 1)]) (rate := 72) (out := sc oG) (len := 64) W.gH (show 6 < 256 by decide))
+    fun x Lx => WP.mono (hashWith_ok P (kgB_bases L) (ps := [((.r14, 0), 32), (sc oNB, 1)]) (rate := 72) (out := sc oG)
       (len := 64) W.gH (show 6 < 256 by decide) Lx) fun _ h => ⟨_, h.1⟩)
     (taintRel [.rbx] (fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact h.eq (p := sc 0) (l := 1) W.inBs.1) (by taint_decide)))
@@ -402,9 +402,9 @@ theorem fin_trL {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Perm
   subst hP
   unfold fin
   have tr : ∀ {c : Prog isa} {h : VG.Taint.Hint X86_64.Taint.T},
-      (taint.check (X86_64.Taint.ofRegs [.rbx, .rbp, .r12, .r13]) c h).isSome = true →
-      RelCT isa (LRel kgR (kgW L)) c fun _ _ => True := fun ht => taintRel [.rbx, .rbp, .r12, .r13] (fun x y h =>
-    fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.rbp, 0)) (l := 1) rfl)
+      (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) c h).isSome = true →
+      RelCT isa (LRel kgR (kgW L)) c fun _ _ => True := fun ht => taintRel [.rbx, .r14, .r12, .r13] (fun x y h =>
+    fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.r14, 0)) (l := 1) rfl)
       (h.eq (p := (.r12, 0)) (l := 1) W.inBs.2.1) (h.eq (p := (.r13, 0)) (l := 1) W.inBs.2.2)) ht
   obtain ⟨_, t₁⟩ := W.finT₁
   obtain ⟨_, t₂⟩ := W.finT₂
