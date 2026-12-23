@@ -419,7 +419,7 @@ theorem optimizedZ_rooted_ok {p : Params} {S : Nat} {σ s : State} {t r : Nat}
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hyr,hcr⟩,hyw⟩,hsep⟩,hb⟩,zp⟩,yp⟩,zz⟩,yz⟩,ze⟩,ye⟩,hwp⟩,hcs⟩ := hc
   obtain ⟨h,hflag⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.zR
-  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s1 r hr)) fun a ⟨hpa,h24a,hprod,_⟩ hsa => ?_)
   have ra := roots.step_layout h.b.l.st.lay hpa hsa hwp (mem_fixed (by simp))
   have ha := h.step hpa hsa zp yp hwp
   have hy : PolyIs a.mem (pa a (yP p r)) (Yv p σ (p.ℓ*t) r) := by
@@ -550,7 +550,7 @@ theorem optimizedR0_rooted_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hwr,hcr⟩,hlr⟩,hww⟩,hwl⟩,hwc⟩,hwo⟩,hco⟩,_⟩ := cl
   obtain ⟨h,hflag⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R
-  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s2 i hi)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s2 i hi)) fun a ⟨hpa,h24a,hprod,hsmall⟩ hsa => ?_)
   have ra := roots.step_layout h.b.l.st.lay hpa hsa hwp (mem_fixed (by simp))
   have ha := h.step hpa hsa rp wp hwp
   have hw : PolyIs a.mem (pa a (wP p i)) (Wv p σ (p.ℓ*t) i) := by
@@ -559,8 +559,9 @@ theorem optimizedR0_rooted_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
   have hraw : RawPolyIs a.mem (pa a t1P) (nttInv (multiplyNTT
       (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t))) (S2v p σ i))) := by
     rw [hpa.pa (by decide)]; exact hprod
+  have hsmall' : ChallengeProduct a.mem (pa a t1P) := by rw [hpa.pa (by decide)]; exact hsmall
   have ready := subLowNormReady_layout ha.b.l.st.lay hwr hcr hlr hww hwl hwc hwo hco
-    hw.1 hraw.1 hgb.1 hgb.2.1 hgb.2.2
+    hw.1 hsmall' hgb.1 hgb.2.1 hgb.2.2
   refine WP.seq (WP.mono_syms (subLowNormAt_field_layout ha.b.l.st.lay hwr hcr hlr ready hw hraw)
     fun b ⟨hpb,h24b,hhigh,hlow,hret⟩ hsb => ?_)
   have rb := ra.step_layout ha.b.l.st.lay hpb hsb

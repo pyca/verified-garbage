@@ -383,7 +383,7 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg wp_vop vword_mapWords3)
-open VG.Proof.MlDsa.AArch64.Optimized.Response (reduceWord normMask minMask)
+open VG.Proof.MlDsa.AArch64.Optimized.Response (reduceWord normMask)
 
 theorem reduce_ok {s : State} {rest : List Instr} {Q : State → Prop}
     (hq : ∀e<4,vword (s.v .v31) e=8380417#32)
@@ -409,18 +409,18 @@ theorem norm_ok {s : State} {rest : List Instr} {Q : State → Prop}
         (vword (s.v .v9) e) (vword (s.v .v10) e)) → WP isa (.block rest) t Q) :
     WP isa (.block (VG.Impl.MlDsa.AArch64.Optimized.Paired.norm++rest)) s Q := by
   refine wp_vop (d := .v25) rfl fun a ha => wp_vop (d := .v25) rfl fun b hb =>
-    wp_vop (d := .v25) rfl fun c hc => wp_vop (d := .v30) rfl fun t ht => ?_
-  refine k t (((ha.chg.trans hb.chg).trans hc.chg).trans ht.chg |>.mono ?_) ?_
+    wp_vop (d := .v30) rfl fun t ht => ?_
+  refine k t ((ha.chg.trans hb.chg).trans ht.chg |>.mono ?_) ?_
   · intro r hr
     simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
     grind only
   · intro e he
     rw [ht.v]
     simp only [vword,BitVec.extractLsb'_or]
-    change vword (c.v .v30) e ||| vword (c.v .v25) e=_
-    rw [hc.get .v30 (by decide),hb.get .v30 (by decide),ha.get .v30 (by decide),
-      hc.v,VG.AArch64.vword_map2 _ _ _ he,hb.v,VG.AArch64.vword_map2 _ _ _ he,
-      hb.get .v10 (by decide),ha.get .v10 (by decide),ha.v,VG.AArch64.vword_map2 _ _ _ he,minMask]
+    change vword (b.v .v30) e ||| vword (b.v .v25) e=_
+    rw [hb.get .v30 (by decide),ha.get .v30 (by decide),hb.v,VG.AArch64.vword_map2 _ _ _ he,
+      ha.get .v10 (by decide),ha.v,VG.AArch64.vword_map2 _ _ _ he]
+    simp only [VCmpOp.test,decide_eq_true_eq]
     rfl
 
 end VG.Proof.MlDsa.AArch64.Optimized.Paired

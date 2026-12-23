@@ -96,36 +96,24 @@ theorem normMask_value {x : BitVec 32} {B : Nat} (hB : 1≤B) (hB' : B≤524288)
   · rw [ite_eq_left h,ite_eq_right (by have := hn.mpr h; omega_using [hn, h])]
   · rw [ite_eq_right h,ite_eq_left (by have := mt hn.mp h; omega_using [hn, h])]
 
-theorem minMask (a b : BitVec 32) :
-    (if (if a.toNat≤b.toNat then a else b)=b then BitVec.allOnes 32 else 0)=
-      (if b.toNat≤a.toNat then -1 else 0) := by
-  by_cases h : a.toNat≤b.toNat
-  · rw [ite_eq_left h]
-    by_cases he : a=b
-    · subst b; simp only [ite_true,Nat.le_refl]; rfl
-    · rw [ite_eq_right he,ite_eq_right (by intro hh; exact he (BitVec.eq_of_toNat_eq (by omega_using [h, hh])))]
-  · rw [ite_eq_right h]
-    rw [ite_eq_left (show b=b from rfl),ite_eq_left (show b.toNat≤a.toNat by omega_using [h])]
-    rfl
-
 theorem norm_ok {s : State} {rest : List Instr} {Q : State → Prop}
     (k : ∀t,VChg [.v2,.v31] s t → (∀e<4,vword (t.v .v31) e=
       vword (s.v .v31) e ||| normMask (vword (s.v .v0) e)
         (vword (s.v .v27) e) (vword (s.v .v24) e)) → WP isa (.block rest) t Q) :
     WP isa (.block (VG.Impl.MlDsa.AArch64.Optimized.Response.testNorm++rest)) s Q := by
   refine wp_vop (d := .v2) rfl fun a ha => wp_vop (d := .v2) rfl fun b hb =>
-    wp_vop (d := .v2) rfl fun c hc => wp_vop (d := .v31) rfl fun t ht => ?_
-  refine k t (((ha.chg.trans hb.chg).trans hc.chg).trans ht.chg |>.mono ?_) ?_
+    wp_vop (d := .v31) rfl fun t ht => ?_
+  refine k t ((ha.chg.trans hb.chg).trans ht.chg |>.mono ?_) ?_
   · intro r hr
     simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
     grind only
   · intro e he
     rw [ht.v]
     simp only [vword,BitVec.extractLsb'_or]
-    change vword (c.v .v31) e ||| vword (c.v .v2) e=_
-    rw [hc.get .v31 (by decide),hb.get .v31 (by decide),ha.get .v31 (by decide),
-      hc.v,VG.AArch64.vword_map2 _ _ _ he,hb.v,VG.AArch64.vword_map2 _ _ _ he,
-      hb.get .v24 (by decide),ha.get .v24 (by decide),ha.v,VG.AArch64.vword_map2 _ _ _ he,minMask]
+    change vword (b.v .v31) e ||| vword (b.v .v2) e=_
+    rw [hb.get .v31 (by decide),ha.get .v31 (by decide),hb.v,VG.AArch64.vword_map2 _ _ _ he,
+      ha.get .v24 (by decide),ha.v,VG.AArch64.vword_map2 _ _ _ he]
+    simp only [VCmpOp.test,decide_eq_true_eq]
     rfl
 
 end VG.Proof.MlDsa.AArch64.Optimized.Response

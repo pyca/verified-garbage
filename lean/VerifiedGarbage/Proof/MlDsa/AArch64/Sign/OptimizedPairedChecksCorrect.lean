@@ -222,7 +222,7 @@ theorem subLowNormReady_layout {S : Nat} {rbs wbs : List (Reg × Nat)} {s : Stat
     (hwc : sepB rbs wbs w 1024 cs 1024=true)
     (hwo : sepB rbs wbs w 1024 low 1024=true)
     (hco : sepB rbs wbs cs 1024 low 1024=true)
-    (hcan : Reduced s.mem (pa s w)) (hraw : RawReduced s.mem (pa s cs))
+    (hcan : Reduced s.mem (pa s w)) (hraw : ChallengeProduct s.mem (pa s cs))
     (hg : g∈gamma2s) (hB : 1≤B) (hB' : B≤524288) :
     Response.SubLowNormReady w cs low g B s := by
   refine ⟨L.nwp hw,L.nwp hc,L.nwp hl,L.disj hwc,L.disj hwo,L.disj hco,hcan,hraw,hg,hB,hB',?_,?_⟩
@@ -301,7 +301,7 @@ theorem optimizedR0_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hwr,hcr⟩,hlr⟩,hww⟩,hwl⟩,hwc⟩,hwo⟩,hco⟩,_⟩ := cl
   obtain ⟨h,hflag⟩ := h
   unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R
-  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s2 i hi)) fun a ⟨hpa,h24a,hprod⟩ hsa => ?_)
+  refine WP.seq (WP.mono_syms (challengeProduct_ok h.b hcs (h.b.l.k.d.s2 i hi)) fun a ⟨hpa,h24a,hprod,hsmall⟩ hsa => ?_)
   have ha := h.step hpa hsa rp wp hwp
   have hw : PolyIs a.mem (pa a (wP p i)) (Wv p σ (p.ℓ*t) i) := by
     have hv := ha.w 0 (by omega_using [hi])
@@ -309,8 +309,9 @@ theorem optimizedR0_ok {p : Params} {S : Nat} {σ s : State} {t i : Nat}
   have hraw : RawPolyIs a.mem (pa a t1P) (nttInv (multiplyNTT
       (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t))) (S2v p σ i))) := by
     rw [hpa.pa (by decide)]; exact hprod
+  have hsmall' : ChallengeProduct a.mem (pa a t1P) := by rw [hpa.pa (by decide)]; exact hsmall
   have ready := subLowNormReady_layout ha.b.l.st.lay hwr hcr hlr hww hwl hwc hwo hco
-    hw.1 hraw.1 hgb.1 hgb.2.1 hgb.2.2
+    hw.1 hsmall' hgb.1 hgb.2.1 hgb.2.2
   refine WP.seq (WP.mono_syms (subLowNormAt_field_layout ha.b.l.st.lay hwr hcr hlr ready hw hraw)
     fun b ⟨hpb,h24b,hhigh,hlow,hret⟩ hsb => ?_)
   have high' : NatPl b (wBase p+i) (WHighv p σ (p.ℓ*t) i) := by
@@ -368,7 +369,7 @@ theorem optimizedR0_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : 
   simp only [subLowNormChk,Bool.and_eq_true] at cl
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨hwr,hcr⟩,hlr⟩,hww⟩,hwl⟩,hwc⟩,hwo⟩,hco⟩,_⟩ := cl
   let I := fun c s => ∃σ,PositiveIR p S σ t r s ∧ cV p σ (p.ℓ*t)=c
-  let J := fun s => (∃σ,PositiveIRb p S σ t r s) ∧ RawReduced s.mem (pa s t1P)
+  let J := fun s => (∃σ,PositiveIRb p S σ t r s) ∧ ChallengeProduct s.mem (pa s t1P)
   have ht (c : IPoly) : RelCT isa (fun x y=>LRel S (sgR p) (sgW p) x y ∧ I c x ∧ I c y)
       (Impl.MlDsa.AArch64.Sign.Optimized.r0R p r) fun _ _=>True := by
     unfold Impl.MlDsa.AArch64.Sign.Optimized.r0R
@@ -377,10 +378,10 @@ theorem optimizedR0_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : 
       intro x y ⟨L,⟨σ,hx,ex⟩,⟨τ,hy,ey⟩⟩
       exact ⟨L,σ,τ,hx.1.b,hy.1.b,ex.trans ey.symm,⟨_,hx.1.b.l.k.d.s2 r hr⟩,_,hy.1.b.l.k.d.s2 r hr⟩
     · rintro x L ⟨σ,hx,_⟩
-      refine WP.mono_syms (challengeProduct_ok hx.1.b hcs (hx.1.b.l.k.d.s2 r hr)) fun a ⟨hpa,_,hprod⟩ hsa => ?_
+      refine WP.mono_syms (challengeProduct_ok hx.1.b hcs (hx.1.b.l.k.d.s2 r hr)) fun a ⟨hpa,_,_,hsmall⟩ hsa => ?_
       refine ⟨⟨_,hpa⟩,⟨σ,hx.1.step hpa hsa rp wp hwp⟩,?_⟩
       rw [hpa.pa (by decide)]
-      exact hprod.1
+      exact hsmall
     · apply Response.subLowNormAt_tr (S := S) (inB_argOk hwr) (inB_argOk hcr) (inB_argOk hlr)
       intro x y ⟨L,⟨⟨σ,hx⟩,rx⟩,⟨⟨τ,hy⟩,ry⟩⟩
       have fx : Reduced x.mem (pa x (wP p r)) := by

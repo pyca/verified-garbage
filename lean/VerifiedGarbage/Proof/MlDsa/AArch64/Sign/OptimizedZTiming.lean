@@ -55,7 +55,7 @@ theorem optimizedZ_trace {p : Params} {S : Nat} (hp : Ok3 p) {t r : Nat} (hr : r
       intro x y ⟨L,⟨σ,hx,ex⟩,⟨τ,hy,ey⟩⟩
       exact ⟨L,σ,τ,hx.1.b,hy.1.b,ex.trans ey.symm,⟨_,hx.1.b.l.k.d.s1 r hr⟩,_,hy.1.b.l.k.d.s1 r hr⟩
     · rintro x L ⟨σ,hx,_⟩
-      refine WP.mono_syms (challengeProduct_ok hx.1.b hcs (hx.1.b.l.k.d.s1 r hr)) fun a ⟨hpa,_,hprod⟩ hsa => ?_
+      refine WP.mono_syms (challengeProduct_ok hx.1.b hcs (hx.1.b.l.k.d.s1 r hr)) fun a ⟨hpa,_,hprod,_⟩ hsa => ?_
       refine ⟨⟨_,hpa⟩,⟨σ,hx.1.step hpa hsa zp yp hwp⟩,?_⟩
       rw [hpa.pa (by decide)]
       exact hprod.1

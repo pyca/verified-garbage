@@ -1,22 +1,13 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Response
-public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseVec
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseVec
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Round.Arith
-public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
-import VerifiedGarbage.Proof.Framework.AArch64.Simd
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.GetElem
-import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Butterfly
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentUnpackWord
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResponseMath
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 
-
-/-! ## MlDsa.AArch64.Optimized.HighPackMath -/
 
 @[expose] public section
 
@@ -26,85 +17,127 @@ open VG.Impl.MlDsa.AArch64.Round
 open VG.Proof.MlDsa.Round
 open VG.Proof.MlDsa.AArch64.Round
 
-def raw (g : Nat) (a : BitVec 32) : BitVec 32 :=
-  (((a + BitVec.ofNat 32 127) >>> 7) * BitVec.ofNat 32 (hbMul g) + BitVec.ofNat 32 (hbAdd g)) >>> dShift g
+/-- The high product by `dMul g`: `sqdmulh` of a word and it. -/
+def highProduct (g : Nat) (x : BitVec 32) : BitVec 32 :=
+  BitVec.ofInt 32 ((2 * x.toInt * (BitVec.ofNat 32 (dMul g)).toInt) >>> 32)
 
-theorem raw_toNat {g : Nat} (hg : IsG g) {a : BitVec 32} (ha : a.toNat < q) :
-    (raw g a).toNat = hbF g a.toNat := by
-  have hq : q = 8380417 := rfl
-  rw [hbF_eq (mem_of_isG hg) ha]
-  have hM : hbMul g ≤ 11275 := by rcases hg with rfl | rfl <;> decide
-  have hA : hbAdd g ≤ 2 ^ 23 := by rcases hg with rfl | rfl <;> decide
-  have hS : dShift g = hbShift g := rfl
-  have e1 : ((a + BitVec.ofNat 32 127) >>> 7).toNat = (a.toNat + 127) / 128 := by
-    rw [BitVec.toNat_ushiftRight, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
-    congr 1; omega_using [ha, hq]
-  have e2 : (((a + BitVec.ofNat 32 127) >>> 7) * BitVec.ofNat 32 (hbMul g)).toNat =
-      (a.toNat + 127) / 128 * hbMul g := by
-    rw [BitVec.toNat_mul, e1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := hbMul g) (by omega_using [hM])]
-    exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.mul_le_mul (Nat.le_refl _) (hM))
-      (by omega_using [ha, hq]))
-  have e3 : (((a + BitVec.ofNat 32 127) >>> 7) * BitVec.ofNat 32 (hbMul g) + BitVec.ofNat 32 (hbAdd g)).toNat =
-      (a.toNat + 127) / 128 * hbMul g + hbAdd g := by
-    have : (a.toNat + 127) / 128 * hbMul g < 2 ^ 30 :=
-      Nat.lt_of_le_of_lt (Nat.mul_le_mul (Nat.le_refl _) (hM)) (by omega_using [ha, hq])
-    rw [BitVec.toNat_add, e2, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := hbAdd g) (by omega_using [hA])]
-    omega_using [hA, this]
-  rw [raw, BitVec.toNat_ushiftRight, e3, Nat.shiftRight_eq_div_pow, hS]
+theorem sqdmulh_dMul {g : Nat} (hg : IsG g) (x : BitVec 32) :
+    sqdmulhLane x (BitVec.ofNat 32 (dMul g)) = some (highProduct g x) := by
+  have hn : BitVec.ofNat 32 (dMul g) ≠ 0x80000000#32 := by rcases hg with rfl | rfl <;> decide
+  simp only [sqdmulhLane, hn, and_false, ite_false, highProduct]
 
-/-- Branchless wrap to zero at the upper decomposition endpoint. -/
-def highWord (g : Nat) (a : BitVec 32) : BitVec 32 :=
-  let f := raw g a
-  f &&& (f - BitVec.ofNat 32 (dMod g)).sshiftRight 31
+/-- The rounded quotient by `2γ₂`. -/
+def quot (g : Nat) (x : BitVec 32) : BitVec 32 :=
+  (highProduct g x + BitVec.ofNat 32 (2 ^ (dShift g - 1))).sshiftRight (dShift g)
 
-theorem highWord_toNat {g : Nat} (hg : IsG g) {a : BitVec 32} (ha : a.toNat < q) :
-    (highWord g a).toNat = hbF g a.toNat % hbM g := by
-  have hf := raw_toNat hg ha
-  have hle := hbF_le (mem_of_isG hg) ha
-  have hm := hbM_pos hg
-  have hm44 : hbM g ≤ 44 := by rcases hg with rfl | rfl <;> decide
-  have hmod : (BitVec.ofNat 32 (dMod g)).toNat = hbM g := by
-    rw [BitVec.toNat_ofNat, dMod_eq hg, Nat.mod_eq_of_lt (by omega_using [hm44])]
-  dsimp only [highWord]
-  rw [ResidentMask.signMask32]
-  by_cases h : hbF g a.toNat < hbM g
-  · rw [ite_eq_right (by bv_omega)]
-    have hand : raw g a &&& (-1 : BitVec 32) = raw g a := BitVec.and_allOnes
-    rw [hand, hf, Nat.mod_eq_of_lt h]
-  · rw [ite_eq_left (by bv_omega)]
-    have hand : raw g a &&& (0 : BitVec 32) = 0 := BitVec.and_zero
-    rw [hand, show hbF g a.toNat = hbM g by omega_using [hle, h], Nat.mod_self]
-    rfl
+/-- Whether the quotient is `m`, which stands for 0. -/
+def wrap (g : Nat) (x : BitVec 32) : BitVec 32 :=
+  if quot g x = BitVec.ofNat 32 (dMod g) then BitVec.allOnes 32 else 0
 
-/-- Agreement with the original specification on every canonical coefficient. -/
-theorem highWord_spec {g : Nat} (hg : IsG g) {a : BitVec 32} (ha : a.toNat < q) :
-    (highWord g a).toNat = (highBits g ⟨a.toNat, ha⟩).toNat := by
-  rw [highWord_toNat hg ha, highBits_eq (mem_of_isG hg)]
-  rfl
+def highWord (g : Nat) (x : BitVec 32) : BitVec 32 := quot g x &&& ~~~wrap g x
+
+def lowWord (g : Nat) (x : BitVec 32) : BitVec 32 :=
+  x - quot g x * BitVec.ofNat 32 (2 * g) + wrap g x
+
+/-- The quotient, with its remainder centered, a little beyond `[0, q)` too. -/
+theorem quot_spec {g : Nat} (hg : g = 261888 ∨ g = 95232) {x : BitVec 32} (hl : -4096 ≤ x.toInt) (hh : x.toInt < 8384513) :
+    ∃ k : Nat, quot g x = BitVec.ofNat 32 k ∧ k ≤ dMod g ∧
+      -(g : Int) < x.toInt - 2 * g * k ∧ x.toInt - 2 * g * k ≤ g := by
+  have hi := BitVec.toInt_sshiftRight (x := highProduct g x + BitVec.ofNat 32 (2 ^ (dShift g - 1))) (n := dShift g)
+  have hp : (highProduct g x).toInt = 2 * x.toInt * (BitVec.ofNat 32 (dMul g)).toInt / 4294967296 := by
+    unfold highProduct
+    rw [Int.shiftRight_eq_div_pow]
+    apply BitVec.toInt_ofInt_eq_self (by decide) <;>
+      rcases hg with rfl | rfl
+    · change -2147483648 ≤ 2 * x.toInt * 1074791425 / 4294967296; omega_using [hl]
+    · change -2147483648 ≤ 2 * x.toInt * 1477838209 / 4294967296; omega_using [hl]
+    · change 2 * x.toInt * 1074791425 / 4294967296 < 2147483648; omega_using [hh]
+    · change 2 * x.toInt * 1477838209 / 4294967296 < 2147483648; omega_using [hh]
+  change (quot g x).toInt = _ at hi
+  have hk {k : Int} (h0 : 0 ≤ k) (h : (quot g x).toInt = k) : quot g x = BitVec.ofNat 32 k.toNat := by
+    rw [← BitVec.ofInt_natCast, Int.toNat_of_nonneg h0, ← h, BitVec.ofInt_toInt]
+  rcases hg with rfl | rfl
+  · change (highProduct 261888 x).toInt = 2 * x.toInt * 1074791425 / 4294967296 at hp
+    have ha : (highProduct 261888 x + BitVec.ofNat 32 (2 ^ (dShift 261888 - 1))).toInt =
+        2 * x.toInt * 1074791425 / 4294967296 + 131072 := by
+      rw [← hp]
+      exact addWord_int _ _ (by change -2147483648 ≤ _ + 131072; omega_using [hp, hl])
+        (by change _ + 131072 < 2147483648; omega_using [hp, hh])
+    rw [Int.shiftRight_eq_div_pow, ha] at hi
+    change (quot 261888 x).toInt = (2 * x.toInt * 1074791425 / 4294967296 + 131072) / 262144 at hi
+    refine ⟨((2 * x.toInt * 1074791425 / 4294967296 + 131072) / 262144).toNat, hk (by omega_using [hl]) hi, ?_, ?_, ?_⟩
+    · change _ ≤ 16; omega_using [hh]
+    all_goals omega_using [hl, hh]
+  · change (highProduct 95232 x).toInt = 2 * x.toInt * 1477838209 / 4294967296 at hp
+    have ha : (highProduct 95232 x + BitVec.ofNat 32 (2 ^ (dShift 95232 - 1))).toInt =
+        2 * x.toInt * 1477838209 / 4294967296 + 65536 := by
+      rw [← hp]
+      exact addWord_int _ _ (by change -2147483648 ≤ _ + 65536; omega_using [hp, hl])
+        (by change _ + 65536 < 2147483648; omega_using [hp, hh])
+    rw [Int.shiftRight_eq_div_pow, ha] at hi
+    change (quot 95232 x).toInt = (2 * x.toInt * 1477838209 / 4294967296 + 65536) / 131072 at hi
+    refine ⟨((2 * x.toInt * 1477838209 / 4294967296 + 65536) / 131072).toNat, hk (by omega_using [hl]) hi, ?_, ?_, ?_⟩
+    · change _ ≤ 44; omega_using [hh]
+    all_goals omega_using [hl, hh]
+
+/-- Both parts are the specification's, of the residue of a word a little beyond `[0, q)` too. -/
+theorem split_spec {g : Nat} (hg : IsG g) {x : BitVec 32} (hl : -4096 ≤ x.toInt) (hh : x.toInt < 8384513) :
+    (highWord g x).toNat = (highBits g (ofInt x.toInt)).toNat ∧ (lowWord g x).toInt = lowBits g (ofInt x.toInt) := by
+  replace hg : g = 261888 ∨ g = 95232 := hg
+  obtain ⟨k, hk, hm, h1, h2⟩ := quot_spec hg hl hh
+  have hv := VG.Proof.MlDsa.KeyGen.ofInt_val x.toInt
+  rw [highBits_eq (mem_of_isG hg), lowBits_eq (mem_of_isG hg)]
+  simp only [highWord, lowWord, wrap, hk]
+  generalize (ofInt x.toInt).val = r at hv ⊢
+  replace hv : (r : Int) = x.toInt ∧ 0 ≤ x.toInt ∧ x.toInt < 8380417 ∨ (r : Int) = x.toInt + 8380417 ∧ x.toInt < 0 ∨
+      (r : Int) = x.toInt - 8380417 ∧ 8380417 ≤ x.toInt := by omega_using [hv, hl, hh]
+  replace hg : g = 261888 ∧ dMod g = 16 ∨ g = 95232 ∧ dMod g = 44 := hg.imp (fun h => ⟨h, by rw [h]; rfl⟩) fun h => ⟨h, by rw [h]; rfl⟩
+  generalize dMod g = m at hg hm ⊢
+  have hm44 : m ≤ 44 := by omega_using [hg]
+  have hg' : g ≤ 261888 := by omega_using [hg]
+  have hsub : (x - BitVec.ofNat 32 k * BitVec.ofNat 32 (2 * g)).toInt = x.toInt - 2 * g * k := by
+    have e : x - BitVec.ofNat 32 k * BitVec.ofNat 32 (2 * g) = BitVec.ofInt 32 (x.toInt - 2 * g * k) := by
+      rw [← BitVec.ofNat_mul, Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.ofInt_toInt, ← BitVec.sub_eq_add_neg,
+        show (2 * (g : Int) * k) = ((k * (2 * g) : Nat) : Int) from Int.mul_comm _ _, BitVec.ofInt_natCast]
+    rw [e]
+    apply BitVec.toInt_ofInt_eq_self (by decide)
+    · change -2147483648 ≤ _; omega_using [h1, hg']
+    · change _ < (2147483648 : Int); omega_using [h2, hg']
+  by_cases h : k = m
+  · subst h
+    simp only [ite_true]
+    refine ⟨?_, ?_⟩
+    · rw [BitVec.not_allOnes, BitVec.and_zero]
+      change 0 = _
+      rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [hbF, hbM, q_eq] <;>
+        rcases hv with hv | hv | hv <;> omega_using [hv, hl, hh, h1, h2, hm]
+    · rw [show BitVec.allOnes 32 = (-1 : BitVec 32) from rfl,
+        addWord_int _ _ (by rw [hsub]; change -2147483648 ≤ _ + -1; omega_using [h1, hg'])
+          (by rw [hsub]; change _ + -1 < (2147483648 : Int); omega_using [h2, hg']), hsub]
+      change _ + -1 = _
+      rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [hbF, hbM, q_eq] <;>
+        rcases hv with hv | hv | hv <;> omega_using [hv, hl, hh, h1, h2, hm]
+  · have hne : BitVec.ofNat 32 k ≠ BitVec.ofNat 32 m := by
+      intro e
+      have := congrArg BitVec.toNat e
+      rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hm, hm44]),
+        Nat.mod_eq_of_lt (by omega_using [hm44])] at this
+      exact h this
+    simp only [hne, ite_false]
+    refine ⟨?_, ?_⟩
+    · rw [show ~~~(0 : BitVec 32) = BitVec.allOnes 32 from rfl, BitVec.and_allOnes, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hm, hm44])]
+      rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [hbF, hbM, q_eq] <;>
+        rcases hv with hv | hv | hv <;> omega_using [hv, hl, hh, h1, h2, h, hm]
+    · rw [show ∀ y : BitVec 32, y + 0 = y from BitVec.add_zero, hsub]
+      rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp only [hbF, hbM, q_eq] <;>
+        rcases hv with hv | hv | hv <;> omega_using [hv, hl, hh, h1, h2, h, hm]
 
 end VG.Proof.MlDsa.AArch64.Optimized.HighPack
-
-end
-
-/-! ### `MlDsa.AArch64.Optimized.ResponseLowMath`, which this module and modules that import it used -/
-
-section
-
-@[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Response
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Proof.MlDsa.Round
 open VG.Proof.MlDsa.AArch64.Round
-
-/-- The wrapped high-bit case is precisely the large positive remainder. -/
-theorem lowBits_centered {g : Nat} (hg : IsG g) (r : Zq) :
-    let a : Int := (r.val:Int)-(hbF g r.val%hbM g)*(2*g)
-    lowBits g r=a-(if 4190208<a then 8380417 else 0) := by
-  rw [lowBits_eq (mem_of_isG hg)]
-  have hr := r.isLt
-  rcases hg with rfl | rfl <;>
-    simp only [hbF,hbM,q,Impl.MlDsa.AArch64.Round.g32,Impl.MlDsa.AArch64.Round.g88] at * <;> omega_using []
 
 theorem lowBits_bounds {g : Nat} (hg : IsG g) (r : Zq) :
     -(g:Int)≤lowBits g r ∧ lowBits g r≤(g:Int) := by
@@ -113,168 +146,32 @@ theorem lowBits_bounds {g : Nat} (hg : IsG g) (r : Zq) :
   rcases hg with rfl | rfl <;>
     simp only [hbF,hbM,q,Impl.MlDsa.AArch64.Round.g32,Impl.MlDsa.AArch64.Round.g88] at * <;> omega_using []
 
-/-- The first conditional addition canonicalizes a reduced signed difference. -/
-theorem reduce_signCorrected {x : BitVec 32} (hl : -2*8380417<x.toInt) (hh : x.toInt<3*8380417) :
-    (Inverse.signCorrected (reduceWord x)).toNat=(ofInt x.toInt).val := by
-  have h := reduce32_bounds hl hh
-  have hi := reduceWord_int x hl hh
-  have he := Inverse.signCorrected_int (reduceWord x) (by omega_using [h, hi]) (by omega_using [h, hi])
-  have ht := BitVec.toInt_eq_toNat_cond (Inverse.signCorrected (reduceWord x))
-  have hm := reduce32_mod x.toInt
-  have hv := VG.Proof.MlDsa.KeyGen.ofInt_val x.toInt
-  rw [hi] at he
-  split at he <;> omega
-
-end VG.Proof.MlDsa.AArch64.Optimized.Response
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Optimized.ResponseLowVec`, which this module and modules that import it used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Response
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg wp_vop vword_mapWords3)
-
-theorem cadd_ok {d : VReg} (hd : d≠.v7) {s : State} {rest : List Instr} {Q : State → Prop}
-    (hq : ∀e<4,vword (s.v .v16) e=8380417#32)
-    (k : ∀t,VChg [.v7,d] s t →
-      (∀e<4,vword (t.v d) e=Inverse.signCorrected (vword (s.v d) e)) → WP isa (.block rest) t Q) :
-    WP isa (.block (Impl.MlDsa.AArch64.Optimized.Response.cadd d++rest)) s Q := by
-  refine wp_vop (d:=.v7) rfl fun a ha => wp_vop (d:=.v7) rfl fun b hb =>
-    wp_vop (d:=d) rfl fun t ht => ?_
-  refine k t (((ha.chg.trans hb.chg).trans ht.chg).mono ?_) ?_
-  · intro r hr
-    simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
-    grind only
-  · intro e he
-    rw [ht.v,VG.AArch64.vword_map2 _ _ _ he,hb.get d hd,ha.get d hd,hb.v,Inverse.word_and,
-      ha.v,VG.AArch64.vword_map2 _ _ _ he,ha.get .v16 (by decide),hq e he]
-    rfl
-
-def lowCorrection : List Instr :=
-  [.vop (.mls .v0 .v1 .v21),.vop (.sub .s4 .v6 .v26 .v0),
-    .vop (.shift .sshr .s4 .v6 .v6 31),.vop (.logic .and .v6 .v6 .v16),
-    .vop (.sub .s4 .v0 .v0 .v6)]
-
-def lowWord (a h twoG : BitVec 32) : BitVec 32 :=
-  let l := a-h*twoG
-  l-((4190208#32-l).sshiftRight 31 &&& 8380417#32)
-
-theorem lowCorrection_ok {s : State} {rest : List Instr} {Q : State → Prop}
-    (hq : ∀e<4,vword (s.v .v16) e=8380417#32)
-    (hh : ∀e<4,vword (s.v .v26) e=4190208#32)
-    (k : ∀t,VChg [.v0,.v6] s t → (∀e<4,vword (t.v .v0) e=
-      lowWord (vword (s.v .v0) e) (vword (s.v .v1) e) (vword (s.v .v21) e)) →
-      WP isa (.block rest) t Q) : WP isa (.block (lowCorrection++rest)) s Q := by
-  refine wp_vop (d:=.v0) rfl fun a ha => wp_vop (d:=.v6) rfl fun b hb =>
-    wp_vop (d:=.v6) rfl fun c hc => wp_vop (d:=.v6) rfl fun d hd =>
-    wp_vop (d:=.v0) rfl fun t ht => ?_
-  have hk : VChg [.v0,.v6] s t :=
-    ((((ha.chg.trans hb.chg).trans hc.chg).trans hd.chg).trans ht.chg).mono (by decide)
-  refine k t hk ?_
-  intro e he
-  rw [ht.v,VG.AArch64.vword_map2 _ _ _ he,hd.get .v0 (by decide),hc.get .v0 (by decide),
-    hb.get .v0 (by decide),hd.v,Inverse.word_and,hc.v,VG.AArch64.vword_map2 _ _ _ he,
-    hb.v,VG.AArch64.vword_map2 _ _ _ he,ha.get .v26 (by decide),hh e he,
-    hc.get .v16 (by decide),hb.get .v16 (by decide),ha.get .v16 (by decide),hq e he,
-    ha.v,vword_mapWords3 _ _ _ _ he]
-  rfl
-
-end VG.Proof.MlDsa.AArch64.Optimized.Response
-
-end
-
-end
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Response
-open VG VG.AArch64 VG.Spec.MlDsa
-open VG.Proof.MlDsa.Round
-open VG.Proof.MlDsa.AArch64.Round
-
-theorem centeredCorrection_int {l : BitVec 32} (hl : -8380417<l.toInt) (hh : l.toInt<8380417) :
-    (l-((4190208#32-l).sshiftRight 31 &&& 8380417#32)).toInt=
-      l.toInt-(if 4190208<l.toInt then 8380417 else 0) := by
-  have ht := BitVec.toInt_eq_toNat_cond (4190208#32-l)
-  have hd : (4190208#32-l).toInt=4190208-l.toInt :=
-    subWord_int _ _ (by change -2147483648≤4190208-l.toInt; omega_using [hh])
-      (by change 4190208-l.toInt<2147483648; omega_using [hl])
-  rw [ResidentMask.signMask32]
-  by_cases h : 4190208<l.toInt
-  · rw [ite_eq_right (by omega),ite_eq_left h]
-    rw [show (-1:BitVec 32) &&& 8380417#32=8380417#32 by decide]
-    exact subWord_int _ _ (by change -2147483648≤l.toInt-8380417; omega_using [hl])
-      (by change l.toInt-8380417<2147483648; omega_using [hh])
-  · rw [ite_eq_left (by omega),ite_eq_right h]
-    simp
-
-theorem lowWord_spec {g : Nat} (hg : IsG g) {a : BitVec 32} (ha : a.toNat<q) :
-    (lowWord a (HighPack.highWord g a) (BitVec.ofNat 32 (2*g))).toInt=
-      lowBits g ⟨a.toNat,ha⟩ := by
-  have hhigh := HighPack.highWord_toNat hg ha
-  have hraw : (a-HighPack.highWord g a*BitVec.ofNat 32 (2*g)).toInt=
-      (a.toNat:Int)-(VG.Proof.MlDsa.Round.hbF g a.toNat%hbM g)*(2*g) := by
-    have ht := BitVec.toInt_eq_toNat_cond (a-HighPack.highWord g a*BitVec.ofNat 32 (2*g))
-    simp only [BitVec.toNat_sub,BitVec.toNat_mul,BitVec.toNat_ofNat] at ht
-    rw [hhigh] at ht
-    rcases hg with rfl | rfl <;>
-      simp only [hbM,Impl.MlDsa.AArch64.Round.g32,Impl.MlDsa.AArch64.Round.g88,q] at * <;> omega_using [ha, ht]
-  have hb : -8380417<(a-HighPack.highWord g a*BitVec.ofNat 32 (2*g)).toInt ∧
-      (a-HighPack.highWord g a*BitVec.ofNat 32 (2*g)).toInt<8380417 := by
-    rw [hraw]
-    have hr : a.toNat<8380417 := ha
-    rcases hg with rfl | rfl <;>
-      simp only [hbM,Impl.MlDsa.AArch64.Round.g32,Impl.MlDsa.AArch64.Round.g88,q] at * <;> omega_using [ha]
-  rw [lowWord,centeredCorrection_int hb.1 hb.2,hraw,lowBits_centered hg]
-
-theorem subInput_word {a b : BitVec 32} (ha : a.toNat<q)
-    (bl : -8380417<b.toInt) (bh : b.toInt<2*8380417) :
-    (Inverse.signCorrected (reduceWord (a-b))).toNat=(ofInt ((a.toNat:Int)-b.toInt)).val := by
+/-- The difference of a canonical coefficient and one of a product by the challenge. -/
+theorem sub_word {a b : BitVec 32} (ha : a.toNat<q) (bl : -4096≤b.toInt) (bh : b.toInt≤4096) :
+    (a-b).toInt=(a.toNat:Int)-b.toInt ∧ -4096≤(a-b).toInt ∧ (a-b).toInt<8384513 := by
   have hat := BitVec.toInt_eq_toNat_cond a
   have ha' : a.toNat<8380417 := ha
   have hai : a.toInt=(a.toNat:Int) := by omega_using [hat, ha']
   have hab := subWord_int a b (by rw [hai]; omega_using [bh]) (by rw [hai]; omega_using [bl, ha'])
   rw [hai] at hab
-  rw [reduce_signCorrected (by rw [hab]; omega_using [bh]) (by rw [hab]; omega_using [bl, ha']),hab]
+  exact ⟨hab,by omega_using [hab, bh],by omega_using [hab, bl, ha']⟩
 
 theorem subLow_word {g : Nat} (hg : IsG g) {a b : BitVec 32} (ha : a.toNat<q)
-    (bl : -8380417<b.toInt) (bh : b.toInt<2*8380417) :
-    let c := Inverse.signCorrected (reduceWord (a-b))
-    (lowWord c (HighPack.highWord g c) (BitVec.ofNat 32 (2*g))).toInt=
-      lowBits g (ofInt ((a.toNat:Int)-b.toInt)) := by
-  dsimp only
-  have hc := subInput_word ha bl bh
-  have cb : (Inverse.signCorrected (reduceWord (a-b))).toNat<q := by
-    rw [hc]; exact (ofInt ((a.toNat:Int)-b.toInt)).isLt
-  rw [lowWord_spec hg cb]
-  congr 1
-  exact Fin.ext hc
+    (bl : -4096≤b.toInt) (bh : b.toInt≤4096) :
+    (HighPack.lowWord g (a-b)).toInt=lowBits g (ofInt ((a.toNat:Int)-b.toInt)) := by
+  obtain ⟨h,hl,hh⟩ := sub_word ha bl bh
+  rw [(HighPack.split_spec hg hl hh).2,h]
 
 theorem subHigh_word {g : Nat} (hg : IsG g) {a b : BitVec 32} (ha : a.toNat<q)
-    (bl : -8380417<b.toInt) (bh : b.toInt<2*8380417) :
-    (HighPack.highWord g (Inverse.signCorrected (reduceWord (a-b)))).toNat=
-      (highBits g (ofInt ((a.toNat:Int)-b.toInt))).toNat := by
-  have hc := subInput_word ha bl bh
-  have cb : (Inverse.signCorrected (reduceWord (a-b))).toNat<q := by
-    rw [hc]; exact (ofInt ((a.toNat:Int)-b.toInt)).isLt
-  rw [HighPack.highWord_spec hg cb]
-  congr 2
-  exact Fin.ext hc
+    (bl : -4096≤b.toInt) (bh : b.toInt≤4096) :
+    (HighPack.highWord g (a-b)).toNat=(highBits g (ofInt ((a.toNat:Int)-b.toInt))).toNat := by
+  obtain ⟨h,hl,hh⟩ := sub_word ha bl bh
+  rw [(HighPack.split_spec hg hl hh).1,h]
 
 theorem subLow_norm {g B : Nat} (hg : IsG g) {a b : BitVec 32} (ha : a.toNat<q)
-    (bl : -8380417<b.toInt) (bh : b.toInt<2*8380417) (hB : 1≤B) (hB' : B≤524288) :
-    let c := Inverse.signCorrected (reduceWord (a-b))
-    normMask (lowWord c (HighPack.highWord g c) (BitVec.ofNat 32 (2*g)))
-      (BitVec.ofNat 32 (B-1)) (BitVec.ofNat 32 (2*B-1))=
+    (bl : -4096≤b.toInt) (bh : b.toInt≤4096) (hB : 1≤B) (hB' : B≤524288) :
+    normMask (HighPack.lowWord g (a-b)) (BitVec.ofNat 32 (B-1)) (BitVec.ofNat 32 (2*B-1))=
       if normZq (ofInt (lowBits g (ofInt ((a.toNat:Int)-b.toInt))))<B then 0 else -1 := by
-  dsimp only
   have hi := subLow_word hg ha bl bh
   have hbnd := lowBits_bounds hg (ofInt ((a.toNat:Int)-b.toInt))
   have hg' : g≤261888 := by rcases hg with rfl | rfl <;> decide

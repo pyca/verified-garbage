@@ -80,7 +80,7 @@ theorem challengeProduct_ok {p : Params} {S : Nat} {σ s : State} {t j : Nat} {l
     (h : PositiveKW p S σ t s) (hc : csChk p (sgR p) (sgW p) t1P (pS j)=true) (ht : TabAt s p.η j l) :
     WP isa (sumWindowsAt p t1P (pS j)) s fun u => PPostB S s u [(t1P,1024)] ∧ u.gpr .x24=s.gpr .x24 ∧
       RawPolyIs u.mem (pa s t1P) (nttInv (multiplyNTT (VG.Proof.MlDsa.Sign.chF (cV p σ (p.ℓ*t)))
-        (ntt (toRq (bitUnpack l p.η p.η))))) :=
+        (ntt (toRq (bitUnpack l p.η p.η))))) ∧ ChallengeProduct u.mem (pa s t1P) :=
   sumWindowsAt_ok h.l.st.lay hc h.chal.1 ⟨h.win,ht⟩
 
 /-- It leaks the challenge, which is public. -/

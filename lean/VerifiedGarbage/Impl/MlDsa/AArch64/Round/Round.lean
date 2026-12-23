@@ -11,11 +11,11 @@ coefficient `a < q` is out of bounds if `bound ≤ a ≤ q - bound`, which is
 `(a - bound) mod 2³²` over all coefficients, with four lanes in each of
 `v2`–`v5`, and compares it with `q - 2 bound` in 64 bits.
 
-`Decompose` divides by `2γ₂` with a multiplication and shifts, as the
-reference implementation does:
-`f = ⌊(⌊(a + 127)/2⁷⌋ · M + 2^(S-1)) / 2^S⌋` for `(M, S)` = `(1025, 22)` if
-`γ₂ = (q - 1)/32` and `(11275, 24)` if `γ₂ = (q - 1)/88` (`dMul`, `dShift`),
-which is `⌊(a + γ₂ - 1)/(2γ₂)⌋` for every `a < q`; then `r₁ = f mod m` for
+`Decompose` divides by `2γ₂` with a high multiplication (`sqdmulh`) and a
+rounding shift: `f = ⌊(⌊a M / 2³¹⌋ + 2^(S-1)) / 2^S⌋` for `(M, S)` =
+`(1074791425, 18)` if `γ₂ = (q - 1)/32` and `(1477838209, 17)` if
+`γ₂ = (q - 1)/88` (`dMul`, `dShift`), which is `⌊(a + γ₂ - 1)/(2γ₂)⌋` for every
+`-4096 ≤ a ≤ q + 4095`; then `r₁` is `f mod m` for
 `m = (q - 1)/(2γ₂)` (`dMod`: 16 or 44). `γ₂` is a public argument: a
 function that takes it zero-extends it (`zext`: it is a `u32`), compares it
 with `(q - 1)/32` and branches on it once (`onGamma`).
@@ -36,10 +36,10 @@ def g32 : Nat := 261888
 def g88 : Nat := 95232
 
 /-- The multiplier `M`. -/
-def dMul (g : Nat) : Nat := if g = 261888 then 1025 else 11275
+def dMul (g : Nat) : Nat := if g = 261888 then 1074791425 else 1477838209
 
 /-- The shift `S`. -/
-def dShift (g : Nat) : Nat := if g = 261888 then 22 else 24
+def dShift (g : Nat) : Nat := if g = 261888 then 18 else 17
 
 /-- `m = (q - 1)/(2γ₂)`. -/
 def dMod (g : Nat) : Nat := if g = 261888 then 16 else 44

@@ -20,6 +20,10 @@ open VG.Spec VG.Spec.MlDsa
 def RawReduced (m : Mem) (p : Addr) : Prop :=
   ∀i<n,-(q:Int)<(coeffAt m p i).toInt ∧ (coeffAt m p i).toInt<2*(q:Int)
 
+/-- The range of the products by a challenge: signed, and at most 4096 in size. -/
+def ChallengeProduct (m : Mem) (p : Addr) : Prop :=
+  ∀i<n,-4096≤(coeffAt m p i).toInt ∧ (coeffAt m p i).toInt≤4096
+
 def addNormSig : Sig where
   params := [("y",.array true .u32 256),("cs",.array false .u32 256),("bound",.int .u32 true)]
   ret := some .u32

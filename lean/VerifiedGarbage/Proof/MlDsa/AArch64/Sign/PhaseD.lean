@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Base
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PhaseA
 public import VerifiedGarbage.Proof.MlDsa.RawInverseContract
 public import VerifiedGarbage.Proof.MlDsa.Sparse
+public import VerifiedGarbage.Proof.MlDsa.ResponseZContract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
@@ -29,6 +30,14 @@ namespace VG.Proof.MlDsa
 
 open VG VG.Spec VG.Spec.MlDsa
 open VG.Proof.MlDsa.Arith
+
+/-- The sum of the windows, less the bias, is small. -/
+theorem sum_small {m m' : Mem} {f w e : Addr} {τ b : Nat} (hb : b * τ ≤ 4096) (hl : ∀ j < 256, winSum m w e τ j ≤ 4096)
+    (hp : ∀ j < 256, (coeffAt m' f j).toInt = (winSum m w e τ j : Int) - (b * τ : Nat)) : ChallengeProduct m' f := by
+  intro j hj
+  have h1 := hl j hj
+  rw [hp j hj]
+  omega_using [h1, hb]
 
 /-- The sum of the windows of the table of `v`, less the bias, is `c · v`. -/
 theorem sum_windows {m m' : Mem} {f w e : Addr} {τ b : Nat} {c v : IPoly} (hc : Chal τ c) (hw : WinAt m w c)
@@ -117,7 +126,7 @@ theorem sumWindowsArgs_ok {p : Params} {f t : Ptr} (hf : f.1 ∈ keptRegs) (ht :
 theorem sumWindowsAt_ok {p : Params} {s : State} (L : Lay S rbs wbs s) {f t : Ptr} {c : IPoly} {l : List Byte}
     (hc : csChk p rbs wbs f t = true) (hC : Chal p.τ c) (h : CsIn p c t l s) :
     WP isa (sumWindowsAt p f t) s fun u => PPostB S s u [(f, 1024)] ∧ u.gpr .x24 = s.gpr .x24 ∧
-      RawPolyIs u.mem (pa s f) (nttInv (multiplyNTT (ntt (toRq c)) (ntt (toRq (bitUnpack l p.η p.η))))) := by
+      RawPolyIs u.mem (pa s f) (nttInv (multiplyNTT (ntt (toRq c)) (ntt (toRq (bitUnpack l p.η p.η))))) ∧ ChallengeProduct u.mem (pa s f) := by
   have hc' := hc
   simp only [csChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨⟨⟨w1, i1⟩, i2⟩, i3⟩, _⟩, _⟩, hp⟩ := hc'
@@ -134,7 +143,7 @@ theorem sumWindowsAt_ok {p : Params} {s : State} (L : Lay S rbs wbs s) {f t : Pt
   rw [e, toNat64 (by omega_using [hp]), toNat64 (by omega_using [hp])] at hq
   have hl := hW.sum_le (Nat.le_refl _)
   rw [toNat64 (by omega_using [hp])] at hl
-  exact sum_windows hC h.win h.tab hp.2.2.2.2.1 hl hq
+  exact ⟨sum_windows hC h.win h.tab hp.2.2.2.2.1 hl hq, sum_small hp.2.2.2.2.1 hl hq⟩
 
 /-- It leaks the offsets of the windows, which the challenge gives. -/
 theorem sumWindowsAt_tr {p : Params} {f t : Ptr} (hc : csChk p rbs wbs f t = true) {Q : State → State → Prop}
