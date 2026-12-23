@@ -152,7 +152,45 @@ macro_rules! dsa {
         });
     }};
 }
+#[cfg(target_arch = "x86_64")]
+std::arch::global_asm!(include_str!("kk.s"));
+#[cfg(target_arch = "x86_64")]
+unsafe extern "C" {
+    fn vgk_o4(a: *mut u8, b: *mut u8, r: *const u8, e: *const u8);
+    fn vgk_o8(a: *mut u8, b: *mut u8, r: *const u8, e: *const u8);
+    fn vgk_z4(a: *mut u8, b: *mut u8, r: *const u8, e: *const u8);
+    fn vgk_z8(a: *mut u8, b: *mut u8, r: *const u8, e: *const u8);
+    fn fastpq_keccak_run8_zen(s: *mut u8, o: *mut u8, a: *const u8, b: *const u8, n: usize, step: usize);
+    fn fastpq_keccak_run4_zen(s: *mut u8, o: *mut u8, a: *const u8, b: *const u8, n: usize, step: usize);
+}
+#[repr(align(64))]
+struct K([u8; 16384]);
+#[cfg(target_arch = "x86_64")]
+fn keccaks() {
+    if !std::arch::is_x86_feature_detected!("avx512vl") {
+        return;
+    }
+    let (mut s, mut o, r) = (Box::new(K([1; 16384])), Box::new(K([0; 16384])), Box::new(K([3; 16384])));
+    let (s, o, r) = (s.0.as_mut_ptr(), o.0.as_mut_ptr(), r.0.as_ptr());
+    for _ in 0..2 {
+        for (n, f) in [("ours4", vgk_o4 as unsafe extern "C" fn(_, _, _, _)), ("ours8", vgk_o8), ("zenorder4", vgk_z4), ("zenorder8", vgk_z8)] {
+            let t = time(|| unsafe {
+                for _ in 0..5 {
+                    f(s, s.add(800), r, r.add(768));
+                }
+            });
+            eprintln!("CMP perm {n} {:.1} ns", t * 200.0);
+        }
+        let t = time(|| unsafe { fastpq_keccak_run8_zen(s, o, r, r, 768 + 5, 168) });
+        eprintln!("CMP perm theirs8 {:.1} ns", t * 200.0);
+        let t = time(|| unsafe { fastpq_keccak_run4_zen(s, o, r, r, 768 + 5, 168) });
+        eprintln!("CMP perm theirs4 {:.1} ns", t * 200.0);
+    }
+}
+#[cfg(not(target_arch = "x86_64"))]
+fn keccaks() {}
 pub fn run() {
+    keccaks();
     let act = Act { f: tick as *const () as usize, mask: [0; 16], flags: 4 | 0x1000_0000, restorer: 0 };
     unsafe { sigaction(27, &act, std::ptr::null_mut()) };
     for l in std::fs::read_to_string("/proc/cpuinfo").unwrap().lines().filter(|l| l.starts_with("model name") || l.starts_with("CPU part")).take(1) {
