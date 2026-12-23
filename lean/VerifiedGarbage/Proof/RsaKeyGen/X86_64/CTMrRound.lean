@@ -123,7 +123,7 @@ theorem winW_mm (M : Mont) {q : WPub} {s : State} (h : WinW q s) {b : Nat} (hb :
 
 /-- The comparison and the flag after a squaring keep `WinW`. -/
 theorem winW_sqTail {q : WPub} {s : State} (h : WinW q s) :
-    WP isa (seqs (eqMask aRm1 ++ ([.block [.mov .rax (.mem (hdr kFlag)), .alu .or .rax (.reg .rbp),
+    WP isa (seqs (eqMask aRm1 ++ ([.block [.mov .rax (.mem (hdr kFlag)), .alu .or .rax (.reg .r11),
       .store (hdr kFlag) .rax]] : List (Prog isa)))) s fun t => WinW q t := by
   obtain ⟨hk, hp, hd, mi, c, b, bm, hc, hT, hodd, hc1, hy⟩ := h
   have hg := hc.good
@@ -230,11 +230,11 @@ def winDigit : List (Prog isa) := [.block [.mov .rax (.mem (hdr kV)), .shift .sh
 
 /-- The end of a window: the comparisons, the flag, `kV` and `kBits`. -/
 def winTail : List (Prog isa) :=
-  eqMask aRm1 ++ [.block [.store (hdr kG) .rbp]] ++ eqMask aR1 ++
+  eqMask aRm1 ++ [.block [.store (hdr kG) .r11]] ++ eqMask aR1 ++
   [.block [.mov .rax (.mem (hdr kV)), .shift .shr .rax 60, .alu .cmp .rax (.imm 1),
-    .alu .sbb .r15 (.reg .r15), .mov .rdx (.mem (hdr kG)), .alu .or .rbp (.reg .rdx),
+    .alu .sbb .r15 (.reg .r15), .mov .rdx (.mem (hdr kG)), .alu .or .r11 (.reg .rdx),
     .mov .rax (.mem (hdr kFlag)), .alu .and .rax (.reg .r15), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))),
-    .alu .and .rbp (.reg .r15), .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax,
+    .alu .and .r11 (.reg .r15), .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax,
     .mov .rax (.mem (hdr kV)), .shift .shl .rax 4, .store (hdr kV) .rax,
     .mov .rax (.mem (hdr kBits)), .alu .sub .rax (.imm 1), .store (hdr kBits) .rax]]
 
@@ -457,16 +457,16 @@ theorem lastW_mm (M : Mont) {q : EPub} {s : State} (h : LastW q s) : WP isa (M.m
 theorem mrLast_eq' (mul : Nat → Nat → Nat → Prog isa) (j : Nat) : mrLast mul j = ([mul aY aY aY] : List (Prog isa)) ++ (eqMask aRm1 ++
     ([.block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .movImm64 .rdx (sigK j),
     .alu .and .rdx (.mem (ix .rbx .r12)), .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx),
-    .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rbp (.reg .rdx), .mov .rax (.mem (hdr kFlag)),
-    .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax] : List Instr))] : List (Prog isa))) := by
+    .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .r11 (.reg .rdx), .mov .rax (.mem (hdr kFlag)),
+    .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax] : List Instr))] : List (Prog isa))) := by
   simp only [mrLast, List.append_assoc]
 
 /-- The comparison and the flag after a squaring keep `LastW`. -/
 theorem lastW_tail {q : EPub} {s : State} (h : LastW q s) (j : Nat) :
     WP isa (seqs (eqMask aRm1 ++ ([.block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .movImm64 .rdx (sigK j),
       .alu .and .rdx (.mem (ix .rbx .r12)), .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx),
-      .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rbp (.reg .rdx), .mov .rax (.mem (hdr kFlag)),
-      .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax] : List Instr))] : List (Prog isa)))) s fun t => LastW q t := by
+      .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .r11 (.reg .rdx), .mov .rax (.mem (hdr kFlag)),
+      .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax] : List Instr))] : List (Prog isa)))) s fun t => LastW q t := by
   obtain ⟨hk, hp, hd, mi, c, bm, hc, hE, hodd, hc1, hy⟩ := h
   have hg := hc.good
   have hn := hg.scr.nowrap
@@ -485,7 +485,7 @@ theorem lastW_tail {q : EPub} {s : State} (h : LastW q s) (j : Nat) :
     hs₂.ld (by have := hdr_lt_slot q.p.w 8 hi; have := hd.z; omega_arith)
   have hst : InRegions s₂.wr (off q.p.B (8 * kFlag)) 8 :=
     hs₂.st (by have := hdr_lt_slot q.p.w 8 (show kFlag < 32 by decide); have := hd.z; omega_arith)
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp, .r12] (Q := fun t => ∃ v : BitVec 64,
+  refine WP.mono (WP.keep [.rax, .rdx, .r11, .r12] (Q := fun t => ∃ v : BitVec 64,
       t.mem = s₂.mem.writeW (off q.p.B (8 * kFlag)) v) (by
     xrun [State.ea, hdr, ix, hdi₂, hdrOff, hl kFlag (by decide), hl sW (by decide), hst, hm₂, hg₁.hdr.hw, hbx,
       addr0 rfl rfl, hs₂.ld (d := slot q.p.w aE + 8 * q.p.w) (by omega_arith)]

@@ -28,13 +28,13 @@ theorem sel_word (a b : BitVec 64) (c : Bool) : ((a ^^^ b) &&& mask c) ^^^ b = i
   · simp [mask_false]
   · rw [mask_true, BitVec.and_allOnes, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]; rfl
 
-/-- `eqMask j`: the mask of `[aY] = [j]` into `rbp`, for an extra array `j`. -/
+/-- `eqMask j`: the mask of `[aY] = [j]` into `r11`, for an extra array `j`. -/
 theorem eqMask_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good s B Z w mi)
     (hZ : slot w 8 ≤ Z) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) {j : Nat} (hj : 7 < j)
     (hjZ : slot w j + 8 * (w + 2) ≤ Z) :
     WP isa (seqs (eqMask j)) s fun t =>
-      t.gpr .rbp = mask (decide (wv s.mem B (slot w aY) w = wv s.mem B (slot w j) w)) ∧ t.mem = s.mem ∧
-      Keep [.rax, .rbx, .rbp, .r10, .r12, .r14] s t := by
+      t.gpr .r11 = mask (decide (wv s.mem B (slot w aY) w = wv s.mem B (slot w j) w)) ∧ t.mem = s.mem ∧
+      Keep [.rax, .rbx, .r11, .r10, .r12, .r14] s t := by
   have hn := hg.scr.nowrap
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (by have := hdr_lt_slot w 8 hi; omega_using [hZ, this])
@@ -50,21 +50,21 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good
   have hg₁ : Good s₁ B Z w mi := ⟨hg.scr.congr k₁.2.2, (k₁.gpr (by decide)).trans hg.rdi, by rw [hm₁]; exact hg.hdr⟩
   refine WP.mono (extBase_ok hg₁ hZ hw' (j := j) (by omega_using [hj]) (r := .r10) (by decide) rfl rfl)
     fun s₂ ⟨h10, hm₂, k₂⟩ => ?_
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = 0 ∧ t.mem = s₂.mem) (by xrun) rfl)
+  refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = 0 ∧ t.mem = s₂.mem) (by xrun) rfl)
     fun s₃ ⟨⟨hbp, hm₃⟩, k₃⟩ => ?_
   have k13 := (k₁.trans k₂).trans k₃
   have hs₃ := (hg₁.scr.congr k₂.2.2).congr k₃.2.2
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₃.mem → Keep [.r14] s₃ t →
-      OrInvBp s₃ B Z (fun j' => ∀ i < j', word s₃.mem B (slot w aY + 8 * i) = word s₃.mem B (slot w j + 8 * i))
+      OrInvR11 s₃ B Z (fun j' => ∀ i < j', word s₃.mem B (slot w aY + 8 * i) = word s₃.mem B (slot w j + 8 * i))
         0 t := fun t h14 hm k =>
     ⟨hs₃.congr k.2.2, k.mono (by decide), hm, h14, by
-      rw [(k.gpr (by decide) : t.gpr .rbp = s₃.gpr .rbp), hbp]
+      rw [(k.gpr (by decide) : t.gpr .r11 = s₃.gpr .r11), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' _ h0
-    (fun i _ hi t hI => xorStepBp_ok ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans hbx))
+    (fun i _ hi t hI => xorStepR11_ok ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans hbx))
       ((k₃.gpr (by decide)).trans h10) ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans h12)) (by omega_using [hw'])
       (by omega_using [sY]) (by omega_using [hjZ]) hi hI)) fun s₄ hI => ?_)
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask (decide (s₄.gpr .rbp = 0)) ∧ t.mem = s₄.mem) (by
+  refine WP.mono (WP.keep [.r11] (Q := fun t => t.gpr .r11 = mask (decide (s₄.gpr .r11 = 0)) ∧ t.mem = s₄.mem) (by
     xrun
     rw [decide_lt_one]; rfl) rfl) fun t ⟨⟨hbp', hm⟩, k⟩ => ⟨?_, by rw [hm, hI.mem, hm₃, hm₂, hm₁],
       ((k13.trans hI.keep).trans k).mono (by decide)⟩

@@ -262,19 +262,19 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 218:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 218b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov edx, 6
 	mov ecx, 6
@@ -307,19 +307,19 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 219:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 219b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov edx, 6
 	mov ecx, 6
@@ -352,19 +352,19 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 220:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 220b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov edx, 6
 	mov ecx, 6
@@ -397,19 +397,19 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 221:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 221b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov rax, QWORD PTR [rdi+208]
 	shr rax, 60
@@ -688,18 +688,18 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 224:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 224b
-	cmp rbp, 1
-	sbb rbp, rbp
-	mov QWORD PTR [rdi+248], rbp
+	cmp r11, 1
+	sbb r11, r11
+	mov QWORD PTR [rdi+248], r11
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+112]
 	mov rax, QWORD PTR [rdi+48]
@@ -726,28 +726,28 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 225:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 225b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+208]
 	shr rax, 60
 	cmp rax, 1
 	sbb r15, r15
 	mov rdx, QWORD PTR [rdi+248]
-	or rbp, rdx
+	or r11, rdx
 	mov rax, QWORD PTR [rdi+176]
 	and rax, r15
 	xor r15, -1
-	and rbp, r15
-	or rax, rbp
+	and r11, r15
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov rax, QWORD PTR [rdi+208]
 	shl rax, 4
@@ -790,17 +790,17 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 226:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 226b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax
@@ -830,9 +830,9 @@ vg_miller_rabin_round_ifma:
 	cmp rdx, 1
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
+	and r11, rdx
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov edx, 6
 	mov ecx, 6
@@ -865,17 +865,17 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 227:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 227b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax
@@ -905,9 +905,9 @@ vg_miller_rabin_round_ifma:
 	cmp rdx, 1
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
+	and r11, rdx
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov edx, 6
 	mov ecx, 6
@@ -940,17 +940,17 @@ vg_miller_rabin_round_ifma:
 	add r10, rax
 	add r10, rax
 	add r10, rax
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 228:
 	mov rax, QWORD PTR [rbx+r14*8]
 	xor rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 228b
-	cmp rbp, 1
-	sbb rbp, rbp
+	cmp r11, 1
+	sbb r11, r11
 	mov rax, QWORD PTR [rdi+48]
 	add rax, 2
 	add rax, rax
@@ -980,9 +980,9 @@ vg_miller_rabin_round_ifma:
 	cmp rdx, 1
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
+	and r11, rdx
 	mov rax, QWORD PTR [rdi+176]
-	or rax, rbp
+	or rax, r11
 	mov QWORD PTR [rdi+176], rax
 	mov r11, QWORD PTR [rsp+64]
 	mov QWORD PTR [rdi+128], r11

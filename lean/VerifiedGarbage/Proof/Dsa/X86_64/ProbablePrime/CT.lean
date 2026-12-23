@@ -1247,22 +1247,22 @@ theorem exponentArgs_state {p : PrimeParams} {s : State} (h : PrimeGood p s) :
 theorem exponentTail_ct : RelCT isa (Two PrimeGood)
     (seqs (([.block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)),
       .mov .rsi (.mem (hdr (sArr aN))), .mov .r15 (.imm (BitVec.ofInt 32 (-1))),
-      .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp), .alu .and .rax (.reg .rbp),
+      .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .r11), .alu .and .rax (.reg .r11),
       .store (ix .rbx .r12) .rax] : List Instr))] : List (Prog isa)) ++
       (halfPass ++ (halfCond 1 ++ (halfCond 2 ++ halfCond 3))))) (fun _ _ => True) := by
   simp only [halfPass, halfCond, List.cons_append, List.nil_append, seqs]
   rw [show extBase aE .rbx ++
       ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
         .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax),
-        .alu .sub .rax (.reg .rbp), .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax] : List Instr) =
+        .alu .sub .rax (.reg .r11), .alu .and .rax (.reg .r11), .store (ix .rbx .r12) .rax] : List Instr) =
       (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN)))] : List Instr)) ++
-        ([.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp),
-          .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax] : List Instr) by
+        ([.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .r11),
+          .alu .and .rax (.reg .r11), .store (ix .rbx .r12) .rax] : List Instr) by
       simp only [List.append_assoc, List.cons_append, List.nil_append]]
   apply VG.Proof.Rsa.X86_64.RelCT.block_seq
     (l₁ := extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN)))] : List Instr))
-    (l₂ := [.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp),
-      .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax])
+    (l₂ := [.mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .r11),
+      .alu .and .rax (.reg .r11), .store (ix .rbx .r12) .rax])
   refine RelCT.seq (two_post (two_taint [.rdi] ?_ (by taint_decide))
     (fun _ _ h => exponentArgs_state h)) ?_
   · intro p s t hs ht r hr

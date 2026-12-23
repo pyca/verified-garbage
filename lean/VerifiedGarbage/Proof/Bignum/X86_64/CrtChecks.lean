@@ -245,36 +245,36 @@ theorem orStep_ok {s₀ : State} {B : Addr} {Z w e : Nat} {A : Prop}
   · rintro ⟨hA, h⟩
     exact ⟨⟨hA, fun i hi => h i (by omega_arith)⟩, h j (by omega_arith)⟩
 
-/-! ### The same with the OR in `rbp`
+/-! ### The same with the OR in `r11`
 
-For the callers whose code still keeps it in `rbp`, until they move to
-another register. -/
+For the callers that keep `r15` for something else (Miller–Rabin's
+`eqMask`). -/
 
-/-- After `j` words of a loop that ORs words into `rbp`, memory unchanged:
-`rbp = 0` iff `P j`. -/
-structure OrInvBp (s₀ : State) (B : Addr) (Z : Nat) (P : Nat → Prop) (j : Nat) (t : State) : Prop where
+/-- After `j` words of a loop that ORs words into `r11`, memory unchanged:
+`r11 = 0` iff `P j`. -/
+structure OrInvR11 (s₀ : State) (B : Addr) (Z : Nat) (P : Nat → Prop) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r11, .r14] s₀ t
   mem : t.mem = s₀.mem
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
-  val : t.gpr .rbp = 0 ↔ P j
+  val : t.gpr .r11 = 0 ↔ P j
 
-theorem xorStepBp_ok {s₀ : State} {B : Addr} {Z w eA eN : Nat}
+theorem xorStepR11_ok {s₀ : State} {B : Addr} {Z w eA eN : Nat}
     (hbx : s₀.gpr .rbx = off B eA) (h10 : s₀.gpr .r10 = off B eN) (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w)
     (hw : w < 2 ^ 32) (hA : eA + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z) {j : Nat} (hj : j < w) {t : State}
-    (hI : OrInvBp s₀ B Z (fun j => ∀ i < j, word s₀.mem B (eA + 8 * i) = word s₀.mem B (eN + 8 * i)) j t) :
+    (hI : OrInvR11 s₀ B Z (fun j => ∀ i < j, word s₀.mem B (eA + 8 * i) = word s₀.mem B (eN + 8 * i)) j t) :
     WP isa (.block (([.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)),
-        .alu .or .rbp (.reg .rax)] : List Instr) ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] :
+        .alu .or .r11 (.reg .rax)] : List Instr) ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] :
         List Instr))) t
       fun t' => t'.zf = some (decide (j + 1 = w)) ∧
-        OrInvBp s₀ B Z (fun j => ∀ i < j, word s₀.mem B (eA + 8 * i) = word s₀.mem B (eN + 8 * i)) (j + 1) t' := by
+        OrInvR11 s₀ B Z (fun j => ∀ i < j, word s₀.mem B (eA + 8 * i) = word s₀.mem B (eN + 8 * i)) (j + 1) t' := by
   have hn := hI.scr.nowrap
   have tbx : t.gpr .rbx = off B eA := (hI.keep.gpr (by decide)).trans hbx
   have t10 : t.gpr .r10 = off B eN := (hI.keep.gpr (by decide)).trans h10
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ => t₁.mem = t.mem ∧
-      t₁.gpr .rbp = t.gpr .rbp ||| (word t.mem B (eA + 8 * j) ^^^ word t.mem B (eN + 8 * j))) ?_ rfl)
+  refine WP.mono (WP.keep [.rax, .r11] (Q := fun t₁ => t₁.mem = t.mem ∧
+      t₁.gpr .r11 = t.gpr .r11 ||| (word t.mem B (eA + 8 * j) ^^^ word t.mem B (eN + 8 * j))) ?_ rfl)
     fun t₁ ⟨⟨hm, hbp⟩, k₁⟩ => ?_
   · xrun [State.ea, ix, addr0 tbx hI.r14, addr0 t10 hI.r14, hI.scr.ld (show eA + 8 * j + 8 ≤ Z by omega_arith),
       hI.scr.ld (show eN + 8 * j + 8 ≤ Z by omega_arith)]
@@ -283,7 +283,7 @@ theorem xorStepBp_ok {s₀ : State} {B : Addr} {Z w eA eN : Nat}
   refine WP.mono (count_ok t₁ t₁14 t₁12 (by omega_arith) (by omega_arith)) fun t' ⟨hz, h14, hm', k'⟩ => ⟨hz, ?_⟩
   refine ⟨hI.scr.congr (k'.2.2.trans k₁.2.2), ((hI.keep.trans k₁).trans k').mono (by decide),
     by rw [hm', hm, hI.mem], h14, ?_⟩
-  rw [(k'.gpr (by decide) : t'.gpr .rbp = t₁.gpr .rbp), hbp, or_eq_zero, xor_eq_zero,
+  rw [(k'.gpr (by decide) : t'.gpr .r11 = t₁.gpr .r11), hbp, or_eq_zero, xor_eq_zero,
     hI.val, hI.mem]
   constructor
   · rintro ⟨h1, h2⟩ i hi
@@ -292,20 +292,20 @@ theorem xorStepBp_ok {s₀ : State} {B : Addr} {Z w eA eN : Nat}
   · intro h
     exact ⟨fun i hi => h i (by omega_arith), h j (by omega_arith)⟩
 
-theorem orStepBp_ok {s₀ : State} {B : Addr} {Z w e : Nat} {A : Prop}
+theorem orStepR11_ok {s₀ : State} {B : Addr} {Z w e : Nat} {A : Prop}
     (hbx : s₀.gpr .rbx = off B e) (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w)
     (hw : w < 2 ^ 32) (he : e + 8 * w ≤ Z) {j : Nat} (hj : j < w) {t : State}
-    (hI : OrInvBp s₀ B Z (fun j => A ∧ ∀ i < j, word s₀.mem B (e + 8 * i) = 0) j t) :
-    WP isa (.block (([.mov .rax (.mem (ix .rbx .r14)), .alu .or .rbp (.reg .rax)] : List Instr) ++
+    (hI : OrInvR11 s₀ B Z (fun j => A ∧ ∀ i < j, word s₀.mem B (e + 8 * i) = 0) j t) :
+    WP isa (.block (([.mov .rax (.mem (ix .rbx .r14)), .alu .or .r11 (.reg .rax)] : List Instr) ++
         ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
       fun t' => t'.zf = some (decide (j + 1 = w)) ∧
-        OrInvBp s₀ B Z (fun j => A ∧ ∀ i < j, word s₀.mem B (e + 8 * i) = 0) (j + 1) t' := by
+        OrInvR11 s₀ B Z (fun j => A ∧ ∀ i < j, word s₀.mem B (e + 8 * i) = 0) (j + 1) t' := by
   have hn := hI.scr.nowrap
   have tbx : t.gpr .rbx = off B e := (hI.keep.gpr (by decide)).trans hbx
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ => t₁.mem = t.mem ∧
-      t₁.gpr .rbp = t.gpr .rbp ||| word t.mem B (e + 8 * j)) ?_ rfl)
+  refine WP.mono (WP.keep [.rax, .r11] (Q := fun t₁ => t₁.mem = t.mem ∧
+      t₁.gpr .r11 = t.gpr .r11 ||| word t.mem B (e + 8 * j)) ?_ rfl)
     fun t₁ ⟨⟨hm, hbp⟩, k₁⟩ => ?_
   · xrun [State.ea, ix, addr0 tbx hI.r14, hI.scr.ld (show e + 8 * j + 8 ≤ Z by omega_arith)]
   have t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
@@ -313,7 +313,7 @@ theorem orStepBp_ok {s₀ : State} {B : Addr} {Z w e : Nat} {A : Prop}
   refine WP.mono (count_ok t₁ t₁14 t₁12 (by omega_arith) (by omega_arith)) fun t' ⟨hz, h14, hm', k'⟩ => ⟨hz, ?_⟩
   refine ⟨hI.scr.congr (k'.2.2.trans k₁.2.2), ((hI.keep.trans k₁).trans k').mono (by decide),
     by rw [hm', hm, hI.mem], h14, ?_⟩
-  rw [(k'.gpr (by decide) : t'.gpr .rbp = t₁.gpr .rbp), hbp, or_eq_zero, hI.val, hI.mem]
+  rw [(k'.gpr (by decide) : t'.gpr .r11 = t₁.gpr .r11), hbp, or_eq_zero, hI.val, hI.mem]
   constructor
   · rintro ⟨⟨hA, h1⟩, h2⟩
     refine ⟨hA, fun i hi => ?_⟩

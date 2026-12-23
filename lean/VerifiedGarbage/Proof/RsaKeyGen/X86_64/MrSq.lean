@@ -71,17 +71,17 @@ theorem sqRanges_shape (w : Nat) : VG.Proof.RsaKeyGen.RangeShape w [(176, 8)]
 
 theorem mrSq_eq (mul : Nat → Nat → Nat → Prog isa) : mrSq mul =
     [mul aY aY aY] ++ (eqMask aRm1 ++
-      ([.block [.mov .rax (.mem (hdr kFlag)), .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax]] :
+      ([.block [.mov .rax (.mem (hdr kFlag)), .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax]] :
         List (Prog isa))) := rfl
 
 /-- `y := y²`, as `y R mod c` in `aY`: the multiplication, then the mask of
-`y = c − 1` into `rbp`. -/
+`y = c − 1` into `r11`. -/
 theorem sqHead_ok (M : Mont) {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} {c bm y : Nat}
     (hd : MrDims B Z w) (hc : MrCtx s B Z w mi c bm) (hodd : c % 2 = 1) (hc1 : 1 < c)
     (hY : wv s.mem B (slot w aY) w = y * 2 ^ (64 * w) % c) :
     WP isa (seqs ([M.mm aY aY aY] ++ eqMask aRm1)) s fun t =>
       MrCtx t B Z w mi c bm ∧ wv t.mem B (slot w aY) w = (y * y % c) * 2 ^ (64 * w) % c ∧
-      t.gpr .rbp = mask (decide (y * y % c = c - 1)) ∧
+      t.gpr .r11 = mask (decide (y * y % c = c - 1)) ∧
       Frm B [(slot w aAcc, 8 * (w + 2)), (slot w aTmp, 8 * (w + 2)), (slot w aY, 8 * (w + 2))] s.mem t.mem ∧
       Keep mmRegs s t := by
   have hg := hc.good
@@ -191,12 +191,12 @@ theorem mrLast_ok (M : Mont) {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   have hs : InRegions s₂.wr (off B (8 * kFlag)) 8 :=
     hg₂.scr.st (by have := hdr_lt_slot w 8 (show kFlag < 32 by decide); omega_arith)
   have hL : word s₂.mem B (slot w aE + 8 * w) = BitVec.twoPow 64 (mrA c % 64) := by rw [hm₂]; exact hE₁.l
-  have hbp₂ : s₂.gpr .rbp = mask (decide (y * y % c = c - 1)) := (k₂.gpr (by decide)).trans hbp
+  have hbp₂ : s₂.gpr .r11 = mask (decide (y * y % c = c - 1)) := (k₂.gpr (by decide)).trans hbp
   have hσ : (!decide (sigK j &&& BitVec.twoPow 64 (mrA c % 64) = 0)) = decide (j < mrSig c) := by
     have h := sigK_and j hj (k := mrA c % 64) (Nat.mod_lt _ (by decide))
     rw [sigOf_mod] at h
     unfold mrSig; simp only [h, decide_not, Bool.not_not]
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp, .r12] (Q := fun t => t.mem = s₂.mem.writeW (off B (8 * kFlag))
+  refine WP.mono (WP.keep [.rax, .rdx, .r11, .r12] (Q := fun t => t.mem = s₂.mem.writeW (off B (8 * kFlag))
       (mask (P || (decide (y * y % c = c - 1) && decide (j < mrSig c))))) (by
     xrun [State.ea, hdr, ix, hg₂.rdi, hdrOff, hl kFlag (by decide), hl sW (by decide), hs, hg₂.hdr.hw, hbx,
       addr0 rfl rfl, hg₂.scr.ld (d := slot w aE + 8 * w) (by unfold slot aE aRm1 at *; omega_arith), hL,
