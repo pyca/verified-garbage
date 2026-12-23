@@ -18,61 +18,68 @@ pub(crate) unsafe extern "C" fn vg_mlkem_reject_both_w16() {
         concat!("adrp x16, ", vg_sym_page!("{VG_MLKEM_REJ_SHUFFLE}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{VG_MLKEM_REJ_SHUFFLE}")),
         r"20:
-.inst 0x91000282,0x910002a3,0xd2802004,0xd2801505,0xd281a029,0xd28001ea
+mov x2, x20
+mov x3, x21
+mov x5, #168
+mov x0, #0
+add x15, x21, #512
+.p2align 4
 21:
-.inst 0xd1002086,0xd37ffcc6
-cbz x6, 22f
-.inst 0x39400046,0x39400447,0x39400848,0x91000c42,0xd10004a5,0x8a0a00eb,0xd378dd6b,0x8b06016b
-.inst 0xd344fcec,0xd37ced0d,0x8b0d018c
-cbz x4, 24f
-.inst 0xcb09016d,0xd37ffdae,0xb900006b,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-cbz x4, 25f
-.inst 0xcb09018d,0xd37ffdae,0xb900006c,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-25:
-24:
-.inst 0x39400046,0x39400447,0x39400848,0x91000c42,0xd10004a5,0x8a0a00eb,0xd378dd6b,0x8b06016b
-.inst 0xd344fcec,0xd37ced0d,0x8b0d018c
-cbz x4, 26f
-.inst 0xcb09016d,0xd37ffdae,0xb900006b,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-cbz x4, 27f
-.inst 0xcb09018d,0xd37ffdae,0xb900006c,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-27:
-26:
-.inst 0x39400046,0x39400447,0x39400848,0x91000c42,0xd10004a5,0x8a0a00eb,0xd378dd6b,0x8b06016b
-.inst 0xd344fcec,0xd37ced0d,0x8b0d018c
-cbz x4, 28f
-.inst 0xcb09016d,0xd37ffdae,0xb900006b,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-cbz x4, 29f
-.inst 0xcb09018d,0xd37ffdae,0xb900006c,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-29:
-28:
-.inst 0x39400046,0x39400447,0x39400848,0x91000c42,0xd10004a5,0x8a0a00eb,0xd378dd6b,0x8b06016b
-.inst 0xd344fcec,0xd37ced0d,0x8b0d018c
-cbz x4, 210f
-.inst 0xcb09016d,0xd37ffdae,0xb900006b,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-cbz x4, 211f
-.inst 0xcb09018d,0xd37ffdae,0xb900006c,0xd37ff9cf,0x8b0f0063,0xcb0e0084
-211:
-210:
-cbz x4, 212f
-b 213f
-212:
-.inst 0xd2800005
-213:
-b 23f
-22:
-.inst 0x3dc00040,0x4e100000,0x6f1c0401,0x6ef11c20,0x6e603661,0x4e341c21,0x4e71b821,0x0e043c26
-.inst 0xd2801fe7,0x8a0700c7,0xd37cece7,0x8b070207,0x3dc000e2,0x4e020000,0x3d800060,0xd348fcc6
-.inst 0xd28001e7,0x8a0700c6,0xcb060084,0xd37ff8c6,0x8b060063,0x91003042,0xd10010a5
-23:
+ldr q0, [x2]
+ldur q3, [x2, #12]
+tbl v0.16b, {{v0.16b}}, v16.16b
+tbl v3.16b, {{v3.16b}}, v16.16b
+ushr v1.8h, v0.8h, #4
+ushr v4.8h, v3.8h, #4
+bif v0.16b, v1.16b, v17.16b
+bif v3.16b, v4.16b, v17.16b
+cmhi v1.8h, v19.8h, v0.8h
+cmhi v4.8h, v19.8h, v3.8h
+and v1.16b, v1.16b, v20.16b
+and v4.16b, v4.16b, v20.16b
+addv h1, v1.8h
+addv h4, v4.8h
+umov w6, v1.s[0]
+umov w8, v4.s[0]
+ubfx x7, x6, #0, #8
+ubfx x9, x8, #0, #8
+add x7, x16, x7, lsl #4
+add x9, x16, x9, lsl #4
+ldr q2, [x7]
+ldr q5, [x9]
+lsr x6, x6, #8
+lsr x8, x8, #8
+tbl v0.16b, {{v0.16b}}, v2.16b
+tbl v3.16b, {{v3.16b}}, v5.16b
+str q0, [x3]
+add x3, x3, x6, lsl #1
+str q3, [x3]
+add x3, x3, x8, lsl #1
+add x2, x2, #24
+sub x5, x5, #8
+cmp x3, x15
+csel x5, x0, x5, hs
 cbnz x5, 21b
+sub x4, x15, x3
+cmp x3, x15
+csel x4, x0, x4, hs
+lsr x4, x4, #1
 cbz x4, 214f
-.inst 0xd280000d,0xb900006d
+str wzr, [x3]
 214:
-.inst 0xd1000480,0xd37ffc00,0xf9000023,0xf9000424,0x8a0002d6,0x9107e294,0x910002f5,0x91004021
-.inst 0xcb130026,0xd11ac0c6
+sub x0, x4, #1
+lsr x0, x0, #63
+str x3, [x1]
+str x4, [x1, #8]
+and x22, x22, x0
+add x20, x20, #504
+mov x21, x23
+add x1, x1, #16
+sub x6, x1, x19
+sub x6, x6, #1712
 cbnz x6, 20b
-.inst 0x910002c6,0xd65f03c0
+mov x6, x22
+ret
 .p2align 6",
         VG_MLKEM_REJ_SHUFFLE = sym crate::consts::VG_MLKEM_REJ_SHUFFLE,
     )
