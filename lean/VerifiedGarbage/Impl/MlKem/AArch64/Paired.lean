@@ -113,7 +113,7 @@ def fullSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (kg : Bool) (a : Na
  .loop (.seq (VG.Impl.Sha3.AArch64.Neon.X2.call (via := via) sha3 .x19 .x19 1536)
   (.block ((List.range 21).flatMap (fun i => [.ldr .x .x6 .x19 (16*i),.str .x .x6 .x20 (8*i)]) ++
    [.addImm .x .x20 .x20 168,.subImm .x .x22 .x22 1]))) (.nonzero .x .x22),
- .block (rejConsts ++ [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ ptrTo .x3 .x27 (off+1024*a) ++
+ .block (rejConsts ++ [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ ptrTo .x3 .x27 (off+544*a) ++
  [.addImm .x .x2 .x19 400,.movz .x .x4 256 0,.movz .x .x5 280 0]),
  rejLoop,
  .block [.logic .and .x .x24 .x24 .x0],
@@ -163,7 +163,7 @@ def pair (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (a : Nat)
  let ss := if keygen then KG.SS else KEM.SS
  let off := if keygen then KG.AH else KEM.AH
  seqs [.block (init sb ss a (a+1) L.k), squeeze (via := via) sha3,
-  rejectBoth (off+1024*a) (off+1024*(a+1)),
+  rejectBoth (off+544*a) (off+544*(a+1)),
   .ite (.zero .x .x6) (extraPairCall (via := via) sha3) (.block []),
   .block ((saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 def lastSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (via : Bool := false) : Prog isa :=
@@ -172,7 +172,7 @@ def lastSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (vi
  let off := if keygen then KG.AH else KEM.AH
  let a := L.k*L.k-1
  seqs [.block (init sb ss a a L.k),squeeze (via := via) sha3,.block rejConsts,
-  reject 400 (off+1024*a) .x22,
+  reject 400 (off+544*a) .x22,
   .ite (.zero .x .x22) (fullSample (via := via) sha3 L keygen (L.k*L.k-1)) (.block []),
   .block (saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]
 end VG.Impl.MlKem.AArch64.Paired

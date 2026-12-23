@@ -169,14 +169,14 @@ structure DInvW (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
 
 theorem DInvW.frame {s₀ : State} {n : Nat} {s s' : State} (h : DInvW P s₀ n s) (hk : KB P (deL P) s₀ s')
     (hx : s'.gpr .x24 = s.gpr .x24) {W : List Region} (hf : Frame W s.mem s'.mem)
-    (hW : ∀ r ∈ W, (R (kA s₀) (deL P).sc (YH P) (1024 * n)).Disjoint r) : DInvW P s₀ n s' :=
-  ⟨hk, by rw [hx, h.x24], fun i hi => polyIsW_frame_poly (w16 := true) hf (fun r hr => (hW r hr).sub_left
+    (hW : ∀ r ∈ W, (R (kA s₀) (deL P).sc (YH P) (544 * n)).Disjoint r) : DInvW P s₀ n s' :=
+  ⟨hk, by rw [hx, h.x24], fun i hi => polyIsW_frame_poly hf (fun r hr => (hW r hr).sub_left
     (R.sub2 (by simp only [yOff]; omega_using []) (by simp only [yOff]; omega_using [hi]))) (h.u i hi)⟩
 
 theorem uW_step {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) {i : Nat} (hi : i < P.k) {s : State}
     (ht : Optimized.TransformTables s) (h : DInvW P s₀ i s) :
     WP isa (Impl.MlKem.AArch64.Optimized.deU P i) s fun t => DInvW P s₀ (i + 1) t ∧
-      Frame [R (kA s₀) (deL P).sc (yOff P i) 1024,R (kA s₀) (deL P).sc NS 1024] s.mem t.mem ∧ Optimized.TransformTables t := by
+      Frame [R (kA s₀) (deL P).sc (yOff P i) 544,R (kA s₀) (deL P).sc NS 544] s.mem t.mem ∧ Optimized.TransformTables t := by
   have hw := hp.wf
   obtain hpo := po_y hw hi
   obtain hu := du_le hi
@@ -190,14 +190,14 @@ theorem uW_step {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) {i : Na
   obtain e₂ := h.frame kb₂ x₂ f₂ fun r hr => by
     rw [List.mem_singleton.mp hr]; exact dfar hp (by omega_using [hi]) hpo.le (.inr (by simp only [yOff]; omega_using []))
   obtain ht₂ := ht.frame sy₂ (kb₂.rd.trans h.kb.rd.symm) (kb₂.wr.trans h.kb.wr.symm) (kb₂.sp.trans h.kb.sp.symm)
-    f₂ (cov_w hp h.kb ⟨hp.scw,hp.scb⟩ (o:=yOff P i) (l:=1024) (hp.fs hpo.le))
+    f₂ (cov_w hp h.kb ⟨hp.scw,hp.scb⟩ (o:=yOff P i) (l:=544) (hp.fs hpo.le))
   refine WPs.single (WP.mono_syms (nttW_ok hp hpo kb₂ p₂ ht₂) fun s₃ ⟨kb₃, f₃, p₃, x₃⟩ sy₃ => ?_)
   obtain e₃ := e₂.frame kb₃ x₃ f₃ fun r hr => by
     rcases mem2' hr with rfl | rfl
     · exact dfar hp (by omega_using [hi]) hpo.le (.inr (by simp only [yOff]; omega_using []))
     · exact dfar hp (by omega_using [hi]) (by kom) (.inl (by kom))
   obtain ht₃ := ht₂.frame sy₃ (kb₃.rd.trans kb₂.rd.symm) (kb₃.wr.trans kb₂.wr.symm) (kb₃.sp.trans kb₂.sp.symm)
-    f₃ (covers_cons (cov_s hp kb₂ hpo.le) (cov_s hp kb₂ (o:=NS) (l:=1024) (by kom)))
+    f₃ (covers_cons (cov_s hp kb₂ hpo.le) (cov_s hp kb₂ (o:=NS) (l:=544) (by kom)))
   refine ⟨⟨e₃.kb,e₃.x24,fun i' hi' => ?_⟩,
     (f₂.mono (by simp)).trans (f₃.mono (by simp)),ht₃⟩
   rcases (by omega_using [hi'] : i' < i ∨ i' = i) with hi' | rfl
@@ -207,7 +207,7 @@ theorem uW_step {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) {i : Na
 
 /-- What decoding `û'` writes. -/
 def uWritesW (P : KemLay) (s₀ : State) : List Region :=
-  [R (kA s₀) (deL P).sc (YH P) (1024*P.k),R (kA s₀) (deL P).sc NS 1024]
+  [R (kA s₀) (deL P).sc (YH P) (544*P.k),R (kA s₀) (deL P).sc NS 544]
 
 theorem uW_all {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P)
     (ht : Optimized.TransformTables s) (h : DInvW P s₀ 0 s) :
@@ -219,7 +219,7 @@ theorem uW_all {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P)
     refine WP.mono (uW_step hp hc hi ti di) fun u ⟨du,fu,tu⟩ => ⟨du,fi.trans (fu.sub (fun r hh => ?_)),tu⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hh
     rcases hh with rfl | rfl
-    · exact ⟨R (kA s₀) (deL P).sc (YH P) (1024*P.k),by simp [uWritesW],
+    · exact ⟨R (kA s₀) (deL P).sc (YH P) (544*P.k),by simp [uWritesW],
         R.sub2 (by simp [yOff]) (by simp only [yOff]; omega_using [hi])⟩
     · exact ⟨_,by simp [uWritesW],fun _ hh => hh⟩
   · exact ⟨h,Frame.refl _ _,ht⟩
@@ -243,7 +243,7 @@ theorem m_tailW {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P)
     (k := 1) (o := 32 * P.du * P.k) (by decide) fv (po_EP hw) (.inl (by dek)) kb₅ (r := .x26) (c := 32 * P.du * P.k)
     (by decide) (slot_off hp (k := 1) (by decide) fv) (congrArg (· + _) (kb₅.ptr 1 (by decide) (by decide)))) fun s₇ ⟨kb₇, f₇, p₇, x₇⟩ => ?_)
   rw [slice_eq kb₅ (b := 1) (by decide) fv] at p₇
-  obtain t₇ : PolyIsW 16 s₇.mem _ _ := polyIsW_frame_poly (w16 := true) f₇ (fun r hr => by
+  obtain t₇ : PolyIsW 16 s₇.mem _ _ := polyIsW_frame_poly f₇ (fun r hr => by
     rw [List.mem_singleton.mp hr]; exact papart hp (po_TP hw) (po_EP hw) (by lom)) t₅
   refine WPs.single (WP.mono (encOut_at hp VecCodec.subCompress1_call (k := 3) (o := MB) (po_EP hw) (by lom)
     (by decide) (by dek) (by dek) (.inr ⟨by kom, .inl (by kom), .inl (by kom)⟩) kb₇ p₇ t₇ (r := .x27) (c := MB)
@@ -317,7 +317,7 @@ theorem fused_m_ok {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P) (h
     exact far _ _ (by lom)
   obtain cu : Covers [⟨u.syms "VG_MLKEM_GAMMA",512⟩] (u.rd++u.wr) := by
     simpa only [hsu,hs,du.kb.rd,du.kb.wr,←h.kb.rd,←h.kb.wr] using hcT
-  obtain au : (polyRegion (sA (deL P) s₀ (TP P))).Disjoint ⟨u.syms "VG_MLKEM_GAMMA",512⟩ := by
+  obtain au : (slotRegion (sA (deL P) s₀ (TP P))).Disjoint ⟨u.syms "VG_MLKEM_GAMMA",512⟩ := by
     rw [hsu,hs]; exact (far _ _ (by lom)).symm
   obtain tru := trt.frame hsu (du.kb.rd.trans dt.kb.rd.symm) (du.kb.wr.trans dt.kb.wr.symm)
     (du.kb.sp.trans dt.kb.sp.symm) du.frame (cov_w hp dt.kb ⟨hp.scw,hp.scb⟩ (hp.fs (by lom)))
@@ -672,7 +672,7 @@ theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW P (deL P) s₀ mA (
 theorem binv_move {L : Layout} {s₀ s t : State} {mA : Mem} {ρ : List Byte} {n : Nat}
     (h : BInvW P L s₀ mA ρ n s) (hk : KB P L s₀ t) (h24 : t.gpr .x24 = s.gpr .x24) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hρ : ∀ r ∈ rs, (R (kA s₀) L.sc SB 32).Disjoint r)
-    (hA : ∀ e < n, ∀ r ∈ rs, (polyRegion (aP L s₀ e)).Disjoint r) : BInvW P L s₀ t.mem ρ n t := by
+    (hA : ∀ e < n, ∀ r ∈ rs, (slotRegion (aP L s₀ e)).Disjoint r) : BInvW P L s₀ t.mem ρ n t := by
   refine ⟨hk, Frame.refl _ _, ?_, by rw [h24]; exact h.acc, fun e he => reducedW_frame hf (hA e he) (h.red e he),
     fun e he => ?_⟩
   · rw [bytesAt_frame hf hρ (by decide)]; exact h.rho
@@ -703,7 +703,7 @@ theorem tailJ_ok {s₀ sB : State} (hp : Pre P (deL P) s₀) {ρ : List Byte} {n
       rw [List.mem_singleton.mp hr]; exact sdisj hp (by lom) (by lom) (by lom))
     (fun e he r hr => by
       rw [List.mem_singleton.mp hr]
-      exact sdisj hp (o₁ := AH + 1024 * e) (l₁ := 1024) (by lom) (by lom) (.inr (by lom))),
+      exact sdisj hp (o₁ := AH + 544 * e) (l₁ := 544) (by lom) (by lom) (.inr (by lom))),
     k.get .x24, ?_, far, f⟩
   rw [show sA (deL P) s₀ JB = kA s₀ 3 + BitVec.ofNat 64 JB from rfl, b,
     show KEM.ST = 0 from rfl, ptr_zero]

@@ -35,7 +35,7 @@ theorem store_ok (s : State) {r : Reg} {slot : Nat} (ho : slot+8<32768) (ha : sl
     (h3 : s.gpr .x3=cAddr true aP L.length) (h4 : (s.gpr .x4).toNat=256-L.length)
     (h0 : InRegions s.wr (s.gpr r+BitVec.ofNat 64 slot) 8)
     (h1 : InRegions s.wr (s.gpr r+BitVec.ofNat 64 (slot+8)) 8)
-    (hd : (polyRegion aP).Disjoint ⟨s.gpr r+BitVec.ofNat 64 slot,16⟩) :
+    (hd : (slotRegion aP).Disjoint ⟨s.gpr r+BitVec.ofNat 64 slot,16⟩) :
     WP isa (.block [.str .x .x3 r slot,.str .x .x4 r (slot+8)]) s
       (SavedPostW L aP (s.gpr r+BitVec.ofNat 64 slot) s) := by
   refine WP.mono (store_checkpoint s ho ha h0 h1) fun u ⟨hu,_,fr,p3,p4⟩ => ?_

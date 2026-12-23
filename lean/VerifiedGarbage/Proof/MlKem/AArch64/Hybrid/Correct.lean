@@ -145,10 +145,10 @@ theorem tailHN_ok (hash : FixedHash.HashFn) {nm : String}
       [Region.mk (kA s₀ (enL P).sc + BitVec.ofNat 64 KEM.ST) 200,
         ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 WK, 640⟩, below s₀.sp 64,
         ⟨kA s₀ ((enL P).slot 1) + BitVec.ofNat 64 0, 32⟩, ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 RB, 32⟩],
-      (polyRegion (aP (enL P) s₀ e)).Disjoint r := fun e he r hr => by
+      (slotRegion (aP (enL P) s₀ e)).Disjoint r := fun e he r hr => by
     rcases List.mem_append.mp hr with hr | hr
-    · exact far₁ (o := AH + 1024 * e) (l := 1024) (by lom) (.inr (by lom)) r hr
-    · exact far₄ (o := AH + 1024 * e) (l := 1024) (by lom) (by lom) (.inr (by lom)) r hr
+    · exact far₁ (o := AH + 544 * e) (l := 544) (by lom) (.inr (by lom)) r hr
+    · exact far₄ (o := AH + 544 * e) (l := 544) (by lom) (by lom) (.inr (by lom)) r hr
   obtain f14 := (f₁.mono (fun r hr => List.mem_append_left _ hr)).trans
     (k₄'.frame.mono (fun r hr => List.mem_append_right [Region.mk (kA s₀ 4 + BitVec.ofNat 64 HB) 32] hr))
   refine ⟨⟨⟨kb₄, Frame.refl _ _, ?_, ?_, ?_, ?_⟩, key₄, r₄, ?_⟩, f14⟩

@@ -39,7 +39,7 @@ open VG.Proof.MlKem
 theorem pairM_iff (sb ss off : Nat) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (a j m : Nat)
     (s : State) (Q : State → Prop) :
     WP isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m) s Q ↔
-    WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1))) (finishCode sha3)) s Q := by
+    WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+544*a) (off+544*(a+1))) (finishCode sha3)) s Q := by
   simp only [Impl.MlKem.AArch64.Hybrid.pairM, beginMCode, finishCode, seqs]
   simp only [WP.seq_iff (M := isa)]
 
@@ -189,7 +189,7 @@ structure MsgOk (P : KemLay) (L : Layout) (M : Msg) (s₀ : State) : Prop where
   dST : (R (kA s₀) L.sc 0 200).Disjoint (M.reg s₀)
   dW : ∀ r ∈ bW P L s₀, (M.reg s₀).Disjoint r
   dSS : (M.reg s₀).Disjoint (R (kA s₀) L.sc SS 2048)
-  dA : ∀ e < P.k * P.k, (M.reg s₀).Disjoint (R (kA s₀) L.sc (AH + 1024 * e) 1024)
+  dA : ∀ e < P.k * P.k, (M.reg s₀).Disjoint (R (kA s₀) L.sc (AH + 544 * e) 544)
   frm : (frame s₀.sp).Disjoint (M.reg s₀)
 
 /-- What the hashing matrix writes. -/
@@ -218,7 +218,7 @@ theorem binv_rebase {s₀ s : State} {mA : Mem} {ρ : List Byte} {n : Nat} (h : 
 
 theorem far3 {s₀ : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {e : Nat} (he : e+1<P.k*P.k)
     {o l : Nat} (hf : o+l≤SV P+48)
-    (hs : (o+l≤SS ∨ SS+2048≤o) ∧ (o+l≤AH+1024*e ∨ AH+1024*(e+2)≤o)) (h200 : 200 ≤ o) :
+    (hs : (o+l≤SS ∨ SS+2048≤o) ∧ (o+l≤AH+544*e ∨ AH+544*(e+2)≤o)) (h200 : 200 ≤ o) :
     ∀r∈pairWrites3 (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1)) (kA s₀ L.sc) s₀.sp,
       (R (kA s₀) L.sc o l).Disjoint r := by
   intro r hr
@@ -245,7 +245,7 @@ theorem BInvW.paired3 {s₀ s t : State} (hp : Pre P L s₀) (hk : Stk128 P L s�
   have fr : Frame (pairWrites3 (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1))
       (kA s₀ L.sc) s₀.sp) s.mem t.mem := by
     have f := ht.frame; rw [h.kb.sp] at f; exact f
-  have old {j : Nat} (hj : j<e) := far3 hp hk he (o:=AH+1024*j) (l:=1024)
+  have old {j : Nat} (hj : j<e) := far3 hp hk he (o:=AH+544*j) (l:=544)
     (by lom) (by constructor <;> lom) (by lom)
   refine ⟨h.kb.frame ht.keep fr (by decide) ?_, Frame.refl _ _, ?_, ?_, ?_, ?_⟩
   · intro r hr
@@ -334,8 +334,8 @@ theorem paired_step3 {M : Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128
   rw [Impl.MlKem.AArch64.Hybrid.pair3, pairM_iff]
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  have hoa : AH+1024*(2*i)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
-  have hob : AH+1024*(2*i+1)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hoa : AH+544*(2*i)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hob : AH+544*(2*i+1)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
   have hk1 : 0 < P.k := hf.1
   have hk2 : P.k ≤ 256 := by omega_using [hf.2.1]
   have pin := pair_input (L := L) hp he h.b.kb tb.t

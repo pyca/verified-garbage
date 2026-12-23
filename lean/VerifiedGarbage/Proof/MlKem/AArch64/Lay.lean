@@ -48,9 +48,9 @@ bits, and room for the buffers of `KG` and `KEM` in `scratch` and below 32 KiB, 
 `scratch` below 64 KiB. -/
 structure Wf (P : KemLay) : Prop where
   facts : 1 ≤ P.k ∧ P.k ≤ 4 ∧ P.k * P.k ≤ 16 ∧ 1 ≤ P.du ∧ P.du ≤ 11 ∧ 1 ≤ P.dv ∧ P.dv ≤ 11 ∧
-    P.du * P.k ≤ 44 ∧ 4128 + 1024 * (P.k * P.k) + 1024 * P.k + 3072 + 48 ≤ P.scl ∧
-    4248 + 1024 * (P.k * P.k) + 1024 * P.k + 5120 + 32 * (P.du * P.k + P.dv) + 48 ≤ P.scl ∧
-    4248 + 1024 * (P.k * P.k) + 1024 * P.k + 5120 + 32 * (P.du * P.k + P.dv) + 48 ≤ 32768 ∧
+    P.du * P.k ≤ 44 ∧ 3648 + 544 * (P.k * P.k) + 544 * P.k + 1632 + 48 ≤ P.scl ∧
+    3768 + 544 * (P.k * P.k) + 544 * P.k + 2256 + 32 * (P.du * P.k + P.dv) + 48 ≤ P.scl ∧
+    3768 + 544 * (P.k * P.k) + 544 * P.k + 2256 + 32 * (P.du * P.k + P.dv) + 48 ≤ 32768 ∧
     P.scl < 65536
 
 end VG.Impl.MlKem.AArch64.KemLay
@@ -62,9 +62,9 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64
 /-- The offsets of `KG` and `KEM` and the lengths of a `KemLay`. -/
 meta def offsetNames : Array Lean.Name :=
   #[``KG.ST, ``KG.WK, ``KG.SB, ``KG.SG, ``KG.BK, ``KG.PB, ``KG.SS, ``KG.NS, ``KG.AH, ``KG.SH,
-    ``KG.EP, ``KG.TP, ``KG.PP, ``KG.SV, ``KG.aOff, ``KG.sOff, ``KEM.ST, ``KEM.WK, ``KEM.SB,
+    ``KG.EP, ``KG.TP, ``KG.SV, ``KG.aOff, ``KG.sOff, ``KEM.ST, ``KEM.WK, ``KEM.SB,
     ``KEM.HB, ``KEM.MB, ``KEM.RB, ``KEM.KP, ``KEM.JB, ``KEM.PB, ``KEM.SS, ``KEM.NS, ``KEM.AH,
-    ``KEM.YH, ``KEM.EP, ``KEM.TP, ``KEM.PP, ``KEM.TH, ``KEM.CB, ``KEM.SV, ``KEM.aOff,
+    ``KEM.YH, ``KEM.EP, ``KEM.TP, ``KEM.CB, ``KEM.SV, ``KEM.aOff,
     ``KEM.yOff, ``KemLay.ctLen, ``KemLay.ekLen, ``KemLay.dkLen]
 
 open Lean Meta Elab Tactic in

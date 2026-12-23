@@ -375,7 +375,7 @@ theorem pairPCode_relCT (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed
 
 theorem pairP_exec {sb ss off sd bt : Nat} {L : KemLay} {a N₀ m : Nat} {s t : State} {tr : List Leak}
     (h : Exec isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 sb ss off sd bt L a N₀ m) s tr t) :
-    Exec isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m (off+1024*a) (off+1024*(a+1)))
+    Exec isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m (off+544*a) (off+544*(a+1)))
       (finishCode sha3)) s tr t := by
   simp only [Impl.MlKem.AArch64.Kem16P.pairP, seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h

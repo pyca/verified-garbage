@@ -198,7 +198,7 @@ open VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 
 def pairWrites (p f g w sp : Addr) : List Region :=
- [savedR p,pairR p,rateR (p+400),rateR (p+528),X2.callR (p+1536),⟨f,1024⟩,⟨g,1024⟩,⟨w,1024⟩,⟨sp - 48, 48⟩]
+ [savedR p,pairR p,rateR (p+400),rateR (p+528),X2.callR (p+1536),⟨f,544⟩,⟨g,544⟩,⟨w,544⟩,⟨sp - 48, 48⟩]
 def sampled (m : Mem) (a : Addr) (n : Nat) (tr : Bool) : Poly :=
  let f := samplePolyCBD 2 (prf 2 (bytesAt m a 32) (BitVec.ofNat 8 n))
  if tr then ntt f else f
@@ -209,17 +209,17 @@ structure TailSetup (s : State) (p f g w : Addr) : Prop where
   rateB : ∀i<16, InRegions s.wr (outAddr (p+528) i) 8
   call : Covers [pairR p,X2.callR (p+1536)] s.wr
   saved : ∀i<6, InRegions (s.rd++s.wr) (p+BitVec.ofNat 64 (1800+8*i)) 8
-  cbdA : Covers [⟨p+400,128⟩,⟨f,1024⟩] (s.rd++s.wr)
-  cbdB : Covers [⟨p+528,128⟩,⟨g,1024⟩] (s.rd++s.wr)
-  nttA : Covers [⟨f,1024⟩,⟨w,1024⟩] s.wr
-  nttB : Covers [⟨g,1024⟩,⟨w,1024⟩] s.wr
-  bufA : (Region.mk (p+400) 128).Disjoint ⟨f,1024⟩
-  bufB : (Region.mk (p+528) 128).Disjoint ⟨g,1024⟩
-  next : ∀ r ∈ [Region.mk f 1024,⟨w,1024⟩], (Region.mk (p+528) 128).Disjoint r
-  fg : (Region.mk f 1024).Disjoint ⟨g,1024⟩
-  fw : (Region.mk f 1024).Disjoint ⟨w,1024⟩
-  gw : (Region.mk g 1024).Disjoint ⟨w,1024⟩
-  savedFar : ∀r∈[Region.mk f 1024,⟨g,1024⟩,⟨w,1024⟩], (savedR p).Disjoint r
+  cbdA : Covers [⟨p+400,128⟩,⟨f,544⟩] (s.rd++s.wr)
+  cbdB : Covers [⟨p+528,128⟩,⟨g,544⟩] (s.rd++s.wr)
+  nttA : Covers [⟨f,544⟩,⟨w,544⟩] s.wr
+  nttB : Covers [⟨g,544⟩,⟨w,544⟩] s.wr
+  bufA : (Region.mk (p+400) 128).Disjoint ⟨f,544⟩
+  bufB : (Region.mk (p+528) 128).Disjoint ⟨g,544⟩
+  next : ∀ r ∈ [Region.mk f 544,⟨w,544⟩], (Region.mk (p+528) 128).Disjoint r
+  fg : (Region.mk f 544).Disjoint ⟨g,544⟩
+  fw : (Region.mk f 544).Disjoint ⟨w,544⟩
+  gw : (Region.mk g 544).Disjoint ⟨w,544⟩
+  savedFar : ∀r∈[Region.mk f 544,⟨g,544⟩,⟨w,544⟩], (savedR p).Disjoint r
   /-- The permutation's frame, below the stack pointer, apart from the pair's buffers. -/
   sp48 : 48 ≤ s.sp.toNat
   stkP : (pairR p).Disjoint ⟨s.sp - 48, 48⟩
@@ -265,20 +265,20 @@ open VG VG.Impl.MlKem.AArch64
 variable {L : KemLay}
 
 theorem outOff_fits (wf : L.Wf) (room : Room L) (kg : Bool) {j : Nat} (hj : j<2*L.k) :
-    outOff L kg j+1024≤L.scl := by
+    outOff L kg j+544≤L.scl := by
   unfold outOff
   split
   · cases kg <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;> lom
   · apply noise_fits room; omega_using [hj]
 
 theorem outOff_low (wf : L.Wf) (room : Room L) (kg : Bool) (j : Nat) :
-    (if kg then KG.NS else KEM.NS)+1024≤outOff L kg j := by
+    (if kg then KG.NS else KEM.NS)+544≤outOff L kg j := by
   have hkg := noise_past_kg room (j-L.k)
   have hkem := noise_past_kem room (j-L.k)
   cases kg <;> simp only [outOff,Bool.false_eq_true,ite_false,ite_true] <;> split <;> lom
 
 theorem outOff_order (wf : L.Wf) (room : Room L) (kg : Bool) {i j : Nat}
-    (hi : i<j) : outOff L kg i+1024≤outOff L kg j := by
+    (hi : i<j) : outOff L kg i+544≤outOff L kg j := by
   have hkg := noise_past_kg room (j-L.k)
   have hkem := noise_past_kem room (j-L.k)
   cases kg <;> simp only [outOff,Bool.false_eq_true,ite_false,ite_true] <;> split <;> split
@@ -311,7 +311,7 @@ def rowTerms (P : KemLay) (i : Nat) : List (Nat × Nat) :=
  (List.range P.k).map fun j => (aOff P i j,sOff P j)
 
 def rowWrites (P : KemLay) (s₀ : State) (i : Nat) : List Region :=
- [R (kA s₀) 3 (TP P) 1024,R (kA s₀) 1 (384*i) 384,R (kA s₀) 2 (384*P.k+384*i) 384]
+ [R (kA s₀) 3 (TP P) 544,R (kA s₀) 1 (384*i) 384,R (kA s₀) 2 (384*P.k+384*i) 384]
 
 end VG.Proof.MlKem.AArch64.KeyGen
 
@@ -364,7 +364,7 @@ theorem readonly_rows {s₀ s : State} (hp : Pre P s₀) (h : KB P s₀ s)
   intro i hi r hr
   simp only [rowWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl
-  · exact Optimized.apart_of_covers td (cov_w hp h (b:=3) (o:=TP P) (l:=1024) (by decide) (by kl))
+  · exact Optimized.apart_of_covers td (cov_w hp h (b:=3) (o:=TP P) (l:=544) (by decide) (by kl))
   · exact Optimized.apart_of_covers td (cov_w hp h (b:=1) (o:=384*i) (l:=384) (by decide) (by kl))
   · exact Optimized.apart_of_covers td (cov_w hp h (b:=2) (o:=384*P.k+384*i) (l:=384) (by decide) (by kl))
 

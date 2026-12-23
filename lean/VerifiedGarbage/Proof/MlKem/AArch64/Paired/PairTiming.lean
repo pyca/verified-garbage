@@ -126,7 +126,7 @@ open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 theorem ZeroReadyW.frame {s u : State} {L : List Zq} {p : Addr} {slot : Nat} {rs : List Region}
     (h : ZeroReadyW L slot p s) (hr : u.rd=s.rd) (hw : u.wr=s.wr) (hx : u.gpr .x19=s.gpr .x19)
-    (hf : Frame rs s.mem u.mem) (hd : ∀r∈rs,(polyRegion p).Disjoint r)
+    (hf : Frame rs s.mem u.mem) (hd : ∀r∈rs,(slotRegion p).Disjoint r)
     (hc : ∀r∈rs,(Region.mk (s.gpr .x19+BitVec.ofNat 64 slot) 16).Disjoint r) : ZeroReadyW L slot p u := by
   refine ⟨h.len,coeffs_frame h.coeffs h.len hf hd,?_,?_,?_,?_⟩
   · rw [hx]; exact checkpoint_frame h.saved hf hc
@@ -137,8 +137,8 @@ theorem ZeroReadyW.frame {s u : State} {L : List Zq} {p : Addr} {slot : Nat} {rs
 theorem zeroBoth_relCT {s u : State} {a b : Addr} {L M : List Zq}
     (sa : ZeroReadyW L 1680 a s) (sb : ZeroReadyW M 1696 b s)
     (ua : ZeroReadyW L 1680 a u) (ub : ZeroReadyW M 1696 b u)
-    (hab : (polyRegion a).Disjoint (polyRegion b))
-    (hcp : (Region.mk (s.gpr .x19+1696) 16).Disjoint (polyRegion a))
+    (hab : (slotRegion a).Disjoint (slotRegion b))
+    (hcp : (Region.mk (s.gpr .x19+1696) 16).Disjoint (slotRegion a))
     (hsp : s.sp=u.sp) (hx : s.gpr .x19=u.gpr .x19) :
     RelCT isa (fun t v=>t=s ∧ v=u)
       (.seq (Impl.MlKem.AArch64.Paired.zeroExtra 1680) (Impl.MlKem.AArch64.Paired.zeroExtra 1696))
@@ -235,7 +235,7 @@ theorem CleanupW.zeroLeft {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
   · rw [h.pointer]; exact h.saveLeft
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
-  · intro i hi; exact Noise.inScratch h.context.outA (cs_store_le true hi) (by decide)
+  · intro i hi; exact Noise.inScratch h.context.outA (cs_store_le hi) (by decide)
 
 theorem CleanupW.zeroRight {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
     (h : CleanupW A B p a b c s) : ZeroReadyW (accepted B 5) 1696 b s := by
@@ -243,7 +243,7 @@ theorem CleanupW.zeroRight {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
   · rw [h.pointer]; exact h.saveRight
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
-  · intro i hi; exact Noise.inScratch h.context.outB (cs_store_le true hi) (by decide)
+  · intro i hi; exact Noise.inScratch h.context.outB (cs_store_le hi) (by decide)
 
 theorem mask_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Taint.ofRegs []))
     (.block [.logic .and .x .x24 .x24 .x6]) :=
@@ -717,8 +717,8 @@ theorem seq_parts {a b : Prog isa} {s t : State} {tr : List Leak}
 theorem pair_exec {L : KemLay} {kg : Bool} {a : Nat} {s t : State} {tr : List Leak}
     (h : Exec isa (Impl.MlKem.AArch64.Paired.pair sha3 L kg a) s tr t) :
     Exec isa (.seq (beginCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-      a (a+1) L.k ((if kg then KG.AH else KEM.AH)+1024*a)
-      ((if kg then KG.AH else KEM.AH)+1024*(a+1))) (finishCode sha3)) s tr t := by
+      a (a+1) L.k ((if kg then KG.AH else KEM.AH)+544*a)
+      ((if kg then KG.AH else KEM.AH)+544*(a+1))) (finishCode sha3)) s tr t := by
   simp only [Impl.MlKem.AArch64.Paired.pair,seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h
   obtain ⟨_,_,_,rfl,es,h⟩ := seq_parts h
@@ -732,12 +732,12 @@ theorem pair_relCT {s u : State} {L : KemLay} {kg : Bool} {a : Nat}
     (hss : (if kg then KG.SS else KEM.SS)<65536)
     (hsb : (if kg then KG.SB else KEM.SB)+32≤32768)
     (h8 : (if kg then KG.SB else KEM.SB)%8=0)
-    (hoa : (if kg then KG.AH else KEM.AH)+1024*a<65536)
-    (hob : (if kg then KG.AH else KEM.AH)+1024*(a+1)<65536)
+    (hoa : (if kg then KG.AH else KEM.AH)+544*a<65536)
+    (hob : (if kg then KG.AH else KEM.AH)+544*(a+1)<65536)
     (ps : BeginInput (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-      ((if kg then KG.AH else KEM.AH)+1024*a) ((if kg then KG.AH else KEM.AH)+1024*(a+1)) p seed outA outB table s)
+      ((if kg then KG.AH else KEM.AH)+544*a) ((if kg then KG.AH else KEM.AH)+544*(a+1)) p seed outA outB table s)
     (pu : BeginInput (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-      ((if kg then KG.AH else KEM.AH)+1024*a) ((if kg then KG.AH else KEM.AH)+1024*(a+1)) p seed outA outB table u)
+      ((if kg then KG.AH else KEM.AH)+544*a) ((if kg then KG.AH else KEM.AH)+544*(a+1)) p seed outA outB table u)
     (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a L.k=seedState u.mem seed a L.k)
     (seedB : seedState s.mem seed (a+1) L.k=seedState u.mem seed (a+1) L.k) :

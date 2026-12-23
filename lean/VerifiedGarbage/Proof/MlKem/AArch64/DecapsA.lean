@@ -118,8 +118,8 @@ structure DInv (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
 
 /-- A buffer of `scratch` past `û'`. -/
 theorem dfar {s₀ : State} (hp : Pre P (deL P) s₀) {n o l : Nat} (hn : n ≤ P.k) (f : o + l ≤ SV P + 48)
-    (h : o + l ≤ YH P ∨ YH P + 1024 * n ≤ o) :
-    (R (kA s₀) (deL P).sc (YH P) (1024 * n)).Disjoint (R (kA s₀) (deL P).sc o l) :=
+    (h : o + l ≤ YH P ∨ YH P + 544 * n ≤ o) :
+    (R (kA s₀) (deL P).sc (YH P) (544 * n)).Disjoint (R (kA s₀) (deL P).sc o l) :=
   sdisj hp (by kom) f (by omega_using [h])
 
 /-- `ŝ[j] = ByteDecode₁₂(dk[384j : 384j + 384])`. -/

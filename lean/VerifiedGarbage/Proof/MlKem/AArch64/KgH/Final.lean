@@ -186,8 +186,8 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
   have hw := hp.wf
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  have hoa : AH+1024*(2*p)<65536 := by simp only [KG.AH]; omega_arith
-  have hob : AH+1024*(2*p+1)<65536 := by simp only [KG.AH]; omega_arith
+  have hoa : AH+544*(2*p)<65536 := by simp only [KG.AH]; omega_arith
+  have hob : AH+544*(2*p+1)<65536 := by simp only [KG.AH]; omega_arith
   have ks := H.1.b.kb
   have ku := H.2.1.b.kb
   have ms := matrixTable_of hp ks H.1.tables
@@ -224,7 +224,7 @@ theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.
     unfold Paired.seedBytes
     rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
   have ct := Paired.lastCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
-    ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+1024*(P.k*P.k-1)) (l₂:=1024)
+    ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+544*(P.k*P.k-1)) (l₂:=544)
       (by decide) (by decide) (by kl) (matrixEntry_fit hw he) (by lom))
     (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x27, ku.x27, sm.ptr 3]) seed
   have ht := Paired.exec_post (last_step (sha3 := sha3) hp hr hodd H.1) et
@@ -352,13 +352,13 @@ theorem firstK_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk12
   have he : 2 * p + 1 < P.k * P.k := by
     have := Nat.mul_le_mul hk3 hk3; omega_arith
   have hN : 3 * p + 3 ≤ 6 := by omega_arith
-  have hoa : AH + 1024 * (2 * p) < 65536 := by simp only [KG.AH]; omega_arith
-  have hob : AH + 1024 * (2 * p + 1) < 65536 := by simp only [KG.AH]; omega_arith
+  have hoa : AH + 544 * (2 * p) < 65536 := by simp only [KG.AH]; omega_arith
+  have hob : AH + 544 * (2 * p + 1) < 65536 := by simp only [KG.AH]; omega_arith
   have h3 := kL_le hw 3
   have hsv := hp.sv
-  have sv : SV P = TP P + 2048 := rfl
-  have tp : TP P = AH + 1024 * (P.k * P.k) + 1024 * P.k + 1024 := rfl
-  have cA : 4096 ≤ AH := by decide
+  have sv : SV P = TP P + 1088 := rfl
+  have tp : TP P = AH + 544 * (P.k * P.k) + 544 * P.k + 544 := rfl
+  have cA : 3648 ≤ AH := by decide
   have hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (3 * p + 2) < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; omega_using [h3, hsv, sv, hp2]
   have h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (3 * p) := by

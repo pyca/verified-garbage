@@ -43,7 +43,7 @@ theorem continue_ok (s : State)
     (h3 : s.gpr .x3=cAddr true aP L.length) (h4 : (s.gpr .x4).toNat=256-L.length) :
     WP isa (.seq (.block continueEntry) Impl.MlKem.AArch64.Rej8.rejLoop) s fun u =>
       Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x15] s u ∧
-      Frame [polyRegion aP] s.mem u.mem ∧
+      Frame [slotRegion aP] s.mem u.mem ∧
       Rej8.CoeffsW u.mem aP (sampleAfter L B 56) ∧
       u.gpr .x3=cAddr true aP (sampleAfter L B 56).length ∧
       (u.gpr .x4).toNat=256-(sampleAfter L B 56).length ∧

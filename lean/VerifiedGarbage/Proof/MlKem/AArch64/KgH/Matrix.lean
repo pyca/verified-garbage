@@ -154,7 +154,7 @@ theorem wp_narrowSp {c : Prog isa} {s : State} {r w : List Region} {Q₀ Q : Sta
 /-- What `keepMat` needs of the layout: `Â` within `scratch`, at least one
 entry, and the flag's offset fits a store. -/
 structure MatFit (P : KemLay) : Prop where
-  ah : AH + 1024 * (P.k * P.k) ≤ P.scl
+  ah : AH + 544 * (P.k * P.k) ≤ P.scl
   k1 : 1 ≤ P.k * P.k
   fl : (P.dkLen + 512 * P.k * P.k) % 8 = 0 ∧ P.dkLen + 512 * P.k * P.k < 4096 * 8
 
@@ -182,27 +182,27 @@ include hF hA hx27 hx28 hdk hsc
 def Copies (P : KemLay) (s₀ u : State) (i : Nat) (v : State) : Prop :=
   Keep [.x0, .x1, .x2] u v ∧ Frame [tailR P s₀] u.mem v.mem ∧
     ∀ e < i, bytesAt v.mem (kA s₀ 2 + BitVec.ofNat 64 (P.dkLen + 512 * e)) 512 =
-      bytesAt u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e)) 512
+      bytesAt u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e)) 512
 
 /-- Entry `i` of `Â`, from `scratch` to after the key. -/
 theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ u i v) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (.x3, P.dkLen + 512 * i) (.x27, AH + 1024 * i) 512) v
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (.x3, P.dkLen + 512 * i) (.x27, AH + 544 * i) 512) v
       (Copies P s₀ u (i + 1)) := by
   obtain ⟨hk, hf, hb⟩ := hv
   have e27 : v.gpr .x3 = kA s₀ 2 := by rw [hk.get .x3, hx27]
   have e28 : v.gpr .x27 = kA s₀ 3 := by rw [hk.get .x27, hx28]
   have hah := hF.ah
-  obtain hi' : 1024 * i + 1024 ≤ 1024 * (P.k * P.k) := by omega_using [hi]
+  obtain hi' : 544 * i + 544 ≤ 544 * (P.k * P.k) := by omega_using [hi]
   have ld : P.dkLen + 512 * i + 512 ≤ kLM P 2 := by
     simp only [kLM, mLen]
     have := Nat.mul_le_mul_left 512 hi
     rw [← Nat.mul_assoc] at this
     omega_using [this]
-  have ls : AH + 1024 * i + 512 ≤ kLM P 3 := by simp only [kLM]; omega_using [hi', hah]
+  have ls : AH + 544 * i + 512 ≤ kLM P 3 := by simp only [kLM]; omega_using [hi', hah]
   have h := VG.Proof.MlDsa.AArch64.PreparedKey.copy_core' (dst := (.x3, P.dkLen + 512 * i))
-    (src := (.x27, AH + 1024 * i)) (n := 32) (by decide) (by decide) (by simp) (by simp) (by simp) v
+    (src := (.x27, AH + 544 * i)) (n := 32) (by decide) (by decide) (by simp) (by simp) (by simp) v
     (by
-      show InRegions _ (v.gpr .x27 + BitVec.ofNat 64 (AH + 1024 * i)) _
+      show InRegions _ (v.gpr .x27 + BitVec.ofNat 64 (AH + 544 * i)) _
       rw [e28, hk.wr]
       exact ⟨_, List.mem_append_right _ hsc, contains_off ls (len_lt hA (by decide))⟩)
     (by
@@ -210,7 +210,7 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
       rw [e27, hk.wr]
       exact ⟨_, hdk, contains_off ld (len_lt hA (by decide))⟩)
     (by
-      show Region.Disjoint ⟨v.gpr .x27 + BitVec.ofNat 64 (AH + 1024 * i), _⟩
+      show Region.Disjoint ⟨v.gpr .x27 + BitVec.ofNat 64 (AH + 544 * i), _⟩
         ⟨v.gpr .x3 + BitVec.ofNat 64 (P.dkLen + 512 * i), _⟩
       rw [e27, e28]
       exact hA.rdisj (b₁ := 3) (b₂ := 2) (by decide) (by decide) ls ld (.inl (by decide)))
@@ -225,7 +225,7 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
   refine ⟨(hk.trans hk').mono, hf.trans (hf'.sub fun r hr => ⟨_, List.mem_singleton_self _, by
     rw [List.mem_singleton.mp hr]; exact hsub⟩), fun e he => ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.mp he with he | rfl
-  · obtain he' : 1024 * e + 1024 ≤ 1024 * (P.k * P.k) := by omega_using [he, hi]
+  · obtain he' : 544 * e + 544 ≤ 544 * (P.k * P.k) := by omega_using [he, hi]
     rw [bytesAt_frame hf' (fun r hr => by
       rw [List.mem_singleton.mp hr]
       exact hA.rdisj (b₁ := 2) (b₂ := 2) (by decide) (by decide)
@@ -239,7 +239,7 @@ theorem copyE_ok {i : Nat} (hi : i < P.k * P.k) (v : State) (hv : Copies P s₀ 
 `Â` from `scratch` to after the key, and the flag after them. -/
 theorem keepMat_ok
     (hx24 : u.gpr .x24 = if matOk P.k ρ then 1 else 0)
-    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
       ((sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k))).getD zero)) :
     WP isa (Kem16P.keepMatAt P) u (KM P s₀ ρ u) := by
   unfold Kem16P.keepMatAt
@@ -287,7 +287,7 @@ theorem keepMatL_ok {s₀ u : State} {ρ : List Byte} (hF : MatFit P) (hA : Args
     (hal : DK P % 8 = 0 ∧ DK P < 4096 * 8) (hdl : DK P + 8 ≤ kLM P 3)
     (hdk : (⟨kA s₀ 2, kLM P 2⟩ : Region) ∈ u.wr) (hsc : (⟨kA s₀ 3, kLM P 3⟩ : Region) ∈ u.wr)
     (hx24 : u.gpr .x24 = if matOk P.k ρ then 1 else 0)
-    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+    (hent : matOk P.k ρ → ∀ e < P.k * P.k, PolyIsW 16 u.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
       ((sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k))).getD zero)) :
     WP isa (Kem16P.keepMat P) u (KM P s₀ ρ u) := by
   unfold Kem16P.keepMat
@@ -372,7 +372,7 @@ theorem keyGenM_correct {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AA
     · rw [ite_eq_left (show allOk P (narrowK P s) (P.k * P.k) from ho), ite_eq_left ho]
     · rw [ite_eq_right (show ¬ allOk P (narrowK P s) (P.k * P.k) from ho), ite_eq_right ho]
   have hent : matOk P.k (rhoK P (narrowK P s)) → ∀ e < P.k * P.k,
-      PolyIsW 16 s'.mem (kA s 3 + BitVec.ofNat 64 (AH + 1024 * e))
+      PolyIsW 16 s'.mem (kA s 3 + BitVec.ofNat 64 (AH + 544 * e))
         ((sampleNTT 280 (matSeed (rhoK P (narrowK P s)) (e / P.k) (e % P.k))).getD zero) := fun ho e he => by
     obtain ⟨hred, hpa⟩ := hC.tl.c.ahat e he
     refine ⟨hred, ?_⟩

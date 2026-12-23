@@ -18,7 +18,7 @@ in permutations of their own after it:
 
 `r` must be known before these pairs: encapsulation computes `G(m ‖ H(ek))`
 right after the pairs hashing `ek` (`gAt`), decapsulation before the matrix
-as before. The buffers (`bufOff`), 168 bytes apart, are in `TP` and `PP`,
+as before. The buffers (`bufOff`), 168 bytes apart, are from `TP` on,
 which nothing uses until the rows of `u`. After the matrix, `noiseP` samples
 `SamplePolyCBD₂` of each buffer into its polynomial (and transforms `ŷ`), and
 `PRF₂` with its own permutation computes the outputs no lane took; `v` takes
@@ -109,7 +109,7 @@ entries at `off`) whose first `m` main squeezes compute `PRF₂(r, N₀)`, …. 
 def pairP (sha3 : Sha3.AArch64.PairKernel) (sb ss off sd bt : Nat) (L : KemLay) (a N₀ m : Nat) (via : Bool := false) : Prog isa :=
   seqs [Paired.initCall sb ss a (a+1) L.k,
     .seq (stepP (via := via) sha3 sd bt N₀ m 0) (.seq (stepP (via := via) sha3 sd bt N₀ m 1) (stepP (via := via) sha3 sd bt N₀ m 2)),
-    Paired.rejectBoth (off+1024*a) (off+1024*(a+1)),
+    Paired.rejectBoth (off+544*a) (off+544*(a+1)),
     .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 
@@ -137,7 +137,7 @@ def lastP (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (N₀ : Nat) (via : Bool
   seqs [.block (Paired.init SB SS a a L.k ++ ptrTo .x21 .x27 (bufOff (TP L) N₀)),
     .seq (stepB (via := via) sha3 RB N₀) (.seq (stepB (via := via) sha3 RB (N₀ + 1)) (stepB (via := via) sha3 RB (N₀ + 2))),
     .block Rej8.rejConsts,
-    Paired.reject 400 (AH+1024*a) .x22,
+    Paired.reject 400 (AH+544*a) .x22,
     .ite (.zero .x .x22) (Paired.fullSample (via := via) sha3 L false (L.k*L.k-1)) (.block []),
     .block (Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]
 
@@ -213,7 +213,7 @@ def lastG (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (a N₀ : Nat) (via : Bo
     .seq (.block (ptrTo .x21 .x27 (bufOff (TP L) (N₀ + 2))))
       (.seq (stepBX (via := via) sha3 RB (TP L) N₀ (N₀ + 2)) (stepBX (via := via) sha3 RB (TP L) (N₀ + 1) (N₀ + 3))),
     .block Rej8.rejConsts,
-    Paired.reject 400 (AH+1024*a) .x22,
+    Paired.reject 400 (AH+544*a) .x22,
     .ite (.zero .x .x22) (Paired.fullSample (via := via) sha3 L false a) (.block []),
     .block (Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]
 
@@ -258,7 +258,7 @@ def e2P (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) : Prog isa :=
 from the key into the first row of the matrix and `e₂` at `EP`. -/
 def vRestP (L : KemLay) (ek : Reg) (eo : Nat) (m : Reg) (mo : Nat) (ct : Reg) (co : Nat) : Prog isa :=
   seqs (((List.range L.k).map fun j => dec12WAt ek (eo + 384 * j) (aOff L 0 j)) ++
-    [DotW.rowDot .x27 .x27 .x27 (TP L) (aOff L 0 0) (yOff L 0) L.k 1024 1024
+    [DotW.rowDot .x27 .x27 .x27 (TP L) (aOff L 0 0) (yOff L 0) L.k 544 544
       ((List.range L.k).map fun j => (aOff L 0 j, yOff L j)),
     nttInvAtWithW (TP L) NS, addWAt (TP L) (EP L), ddWAt m mo 1 (EP L),
     addCeAt (TP L) (EP L) L.dv ct (co + 32 * L.du * L.k)])

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlKem.CoeffW
 public import VerifiedGarbage.Proof.MlKem.AArch64.Dot.Table
 public import VerifiedGarbage.Proof.MlKem.KPke
 import VerifiedGarbage.Proof.MlKem.Arith
@@ -1108,11 +1109,11 @@ end
 
 end
 
-/-! # The fused dot product of 16-bit polynomials in 1024-byte buffers
+/-! # The fused dot product of 16-bit polynomials in 544-byte buffers
 
 `ReadyW`: what the fused dot product needs of polynomials stored with 16 bits
 in the first half of
-buffers of 1024 bytes, from which `ReadyW.data` gives `dotW`'s `LoopDataW`. -/
+buffers of 544 bytes, from which `ReadyW.data` gives `dotW`'s `LoopDataW`. -/
 
 @[expose] public section
 
@@ -1128,16 +1129,16 @@ structure ReadyW (s : State) (p t : Addr) (terms : List (Nat × Nat))
   offG : ∀ fg ∈ terms, fg.2 < 65536
   inputF : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x27+BitVec.ofNat 64 fg.1) (F fg)
   inputG : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x27+BitVec.ofNat 64 fg.2) (G fg)
-  apartF : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.1))
-  apartG : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2))
-  readF : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.1)] (s.rd++s.wr)
-  readG : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
-  write : Covers [polyRegion p] s.wr
-  tableApart : (polyRegion p).Disjoint ⟨t,512⟩
+  apartF : ∀ fg ∈ terms, (slotRegion p).Disjoint (slotRegion (s.gpr .x27+BitVec.ofNat 64 fg.1))
+  apartG : ∀ fg ∈ terms, (slotRegion p).Disjoint (slotRegion (s.gpr .x27+BitVec.ofNat 64 fg.2))
+  readF : ∀ fg ∈ terms, Covers [slotRegion (s.gpr .x27+BitVec.ofNat 64 fg.1)] (s.rd++s.wr)
+  readG : ∀ fg ∈ terms, Covers [slotRegion (s.gpr .x27+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
+  write : Covers [slotRegion p] s.wr
+  tableApart : (slotRegion p).Disjoint ⟨t,512⟩
   tableRead : Covers [⟨t,512⟩] (s.rd++s.wr)
   table : GammaArtifact s.mem t
 
-theorem half_sub (p : Addr) : Region.Sub ⟨p, 512⟩ (polyRegion p) := Region.sub_prefix (by decide)
+theorem half_sub (p : Addr) : Region.Sub ⟨p, 512⟩ (slotRegion p) := Region.sub_prefix (by decide)
 
 theorem ReadyW.data {s : State} {p t : Addr} {terms : List (Nat × Nat)}
     {F G : (Nat × Nat) → Poly} (h : ReadyW s p t terms F G) :
@@ -1172,12 +1173,12 @@ structure ReadyWB (s : State) (bf : Reg) (p t : Addr) (terms : List (Nat × Nat)
   offG : ∀ fg ∈ terms, fg.2 < 65536
   inputF : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr bf+BitVec.ofNat 64 fg.1) (F fg)
   inputG : ∀ fg ∈ terms, PolyIsW 16 s.mem (s.gpr .x27+BitVec.ofNat 64 fg.2) (G fg)
-  apartF : ∀ fg ∈ terms, (polyRegion p).Disjoint ⟨s.gpr bf+BitVec.ofNat 64 fg.1, 512⟩
-  apartG : ∀ fg ∈ terms, (polyRegion p).Disjoint (polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2))
+  apartF : ∀ fg ∈ terms, (slotRegion p).Disjoint ⟨s.gpr bf+BitVec.ofNat 64 fg.1, 512⟩
+  apartG : ∀ fg ∈ terms, (slotRegion p).Disjoint (slotRegion (s.gpr .x27+BitVec.ofNat 64 fg.2))
   readF : ∀ fg ∈ terms, Covers [⟨s.gpr bf+BitVec.ofNat 64 fg.1, 512⟩] (s.rd++s.wr)
-  readG : ∀ fg ∈ terms, Covers [polyRegion (s.gpr .x27+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
-  write : Covers [polyRegion p] s.wr
-  tableApart : (polyRegion p).Disjoint ⟨t,512⟩
+  readG : ∀ fg ∈ terms, Covers [slotRegion (s.gpr .x27+BitVec.ofNat 64 fg.2)] (s.rd++s.wr)
+  write : Covers [slotRegion p] s.wr
+  tableApart : (slotRegion p).Disjoint ⟨t,512⟩
   tableRead : Covers [⟨t,512⟩] (s.rd++s.wr)
   table : GammaArtifact s.mem t
 

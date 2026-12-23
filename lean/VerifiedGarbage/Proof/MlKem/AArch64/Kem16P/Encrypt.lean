@@ -40,10 +40,10 @@ variable {P : KemLay} {L : Layout} {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.M
 
 /-- Where the polynomial of PRF output `N ≤ 2k` goes. -/
 theorem target_ok (hw : P.Wf) (hr : Noise.Room P) {N : Nat} (hN : N ≤ 2 * P.k) :
-    NS + 1024 ≤ Impl.MlKem.AArch64.Kem16P.target P N ∧
-    Impl.MlKem.AArch64.Kem16P.target P N + 1024 ≤ P.scl ∧
+    NS + 544 ≤ Impl.MlKem.AArch64.Kem16P.target P N ∧
+    Impl.MlKem.AArch64.Kem16P.target P N + 544 ≤ P.scl ∧
     Impl.MlKem.AArch64.Kem16P.target P N < 65536 ∧
-    (Impl.MlKem.AArch64.Kem16P.target P N + 1024 ≤ TP P ∨ SV P + 48 ≤ Impl.MlKem.AArch64.Kem16P.target P N) ∧
+    (Impl.MlKem.AArch64.Kem16P.target P N + 544 ≤ TP P ∨ SV P + 48 ≤ Impl.MlKem.AArch64.Kem16P.target P N) ∧
     YH P ≤ Impl.MlKem.AArch64.Kem16P.target P N := by
   have := hw.facts
   unfold Impl.MlKem.AArch64.Kem16P.target
@@ -59,8 +59,8 @@ theorem target_ok (hw : P.Wf) (hr : Noise.Room P) {N : Nat} (hN : N ≤ 2 * P.k)
 /-- Two PRF outputs' polynomials are apart. -/
 theorem target_apart (hw : P.Wf) (hr : Noise.Room P) {N N' : Nat} (hN : N ≤ 2 * P.k) (hN' : N' ≤ 2 * P.k)
     (hne : N ≠ N') :
-    Impl.MlKem.AArch64.Kem16P.target P N + 1024 ≤ Impl.MlKem.AArch64.Kem16P.target P N' ∨
-    Impl.MlKem.AArch64.Kem16P.target P N' + 1024 ≤ Impl.MlKem.AArch64.Kem16P.target P N := by
+    Impl.MlKem.AArch64.Kem16P.target P N + 544 ≤ Impl.MlKem.AArch64.Kem16P.target P N' ∨
+    Impl.MlKem.AArch64.Kem16P.target P N' + 544 ≤ Impl.MlKem.AArch64.Kem16P.target P N := by
   have := hw.facts
   have hs := hr.kem
   have hz := hr.size
@@ -71,7 +71,7 @@ theorem target_apart (hw : P.Wf) (hr : Noise.Room P) {N N' : Nat} (hN : N ≤ 2 
 theorem outBuf_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h : KB P L s₀ s)
     (htr : Optimized.TransformTables s) {N : Nat} (hN : N ≤ 2 * P.k) :
     WP isa (Impl.MlKem.AArch64.Kem16P.outBuf P N) s fun t => KB P L s₀ t ∧
-      Frame [R (kA s₀) L.sc (Impl.MlKem.AArch64.Kem16P.target P N) 1024, R (kA s₀) L.sc NS 1024]
+      Frame [R (kA s₀) L.sc (Impl.MlKem.AArch64.Kem16P.target P N) 544, R (kA s₀) L.sc NS 544]
         s.mem t.mem ∧ t.gpr .x24 = s.gpr .x24 ∧ t.syms = s.syms ∧
       PolyIsW 16 t.mem (sA L s₀ (Impl.MlKem.AArch64.Kem16P.target P N))
         (if N < P.k then ntt (samplePolyCBD 2 (bytesAt s.mem (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N)) 128))
@@ -82,39 +82,39 @@ theorem outBuf_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h : 
   have hN9 : N ≤ 8 := by have := hw.facts; omega_arith
   have hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; lom
-  have hfs : T + 1024 ≤ L.len L.sc := by rw [hp.scl]; exact tS
+  have hfs : T + 544 ≤ L.len L.sc := by rw [hp.scl]; exact tS
   -- The buffer, its polynomial and the working space.
   have bR : ∀ {l : Nat}, l ≤ 504 → Region.mk (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N)) l =
       R (kA s₀) L.sc (TP P + 168 * N) l := fun _ => rfl
   have dBT : (Region.mk (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N)) 128).Disjoint
-      (Region.mk (sA L s₀ T) 1024) := by
+      (Region.mk (sA L s₀ T) 544) := by
     rw [bR (by decide)]
     exact hp.args.rdisj hp.scb hp.scb (hp.fs (by lom)) hfs (.inl rfl) (.inr (by
       rcases tB with h | h
       · exact .inr (by omega_arith)
       · exact .inl (by lom)))
-  have dTN : (polyRegion (sA L s₀ T)).Disjoint (polyRegion (sA L s₀ NS)) :=
+  have dTN : (slotRegion (sA L s₀ T)).Disjoint (slotRegion (sA L s₀ NS)) :=
     hp.args.rdisj hp.scb hp.scb hfs (hp.fs (by lom)) (.inl rfl) (.inr (.inr tN))
-  have cT : Covers [R (kA s₀) L.sc T 1024] s.wr := cov_w hp h ⟨hp.scw, hp.scb⟩ hfs
-  have cN : Covers [R (kA s₀) L.sc NS 1024] s.wr := cov_s hp h (by lom)
+  have cT : Covers [R (kA s₀) L.sc T 544] s.wr := cov_w hp h ⟨hp.scw, hp.scb⟩ hfs
+  have cN : Covers [R (kA s₀) L.sc NS 544] s.wr := cov_s hp h (by lom)
   have cB : Covers [R (kA s₀) L.sc (TP P + 168 * N) 128] (s.rd ++ s.wr) := cov_sr hp h (by lom)
-  have sT : Safe P L s₀ (R (kA s₀) L.sc T 1024) := safe_R hp ⟨hp.scw, hp.scb⟩ hfs (.inr (by
+  have sT : Safe P L s₀ (R (kA s₀) L.sc T 544) := safe_R hp ⟨hp.scw, hp.scb⟩ hfs (.inr (by
     rcases tB with h | h
     · exact .inr (by lom)
     · exact .inl h))
-  have sN : Safe P L s₀ (R (kA s₀) L.sc NS 1024) := safe_scr hp (by lom)
+  have sN : Safe P L s₀ (R (kA s₀) L.sc NS 544) := safe_scr hp (by lom)
   unfold Impl.MlKem.AArch64.Kem16P.outBuf
   rw [ht]
   simp only [seqs]
   -- The pointers and `SamplePolyCBD₂`.
   have sample : WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 .x27 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N) ++
       Impl.MlKem.AArch64.ptrTo .x1 .x27 T)) Impl.MlKem.AArch64.Noise.cbdCall) s fun v =>
-      Kept [R (kA s₀) L.sc T 1024] s v ∧
+      Kept [R (kA s₀) L.sc T 544] s v ∧
       PolyIsW (cw true) v.mem (sA L s₀ T)
         (samplePolyCBD 2 (bytesAt s.mem (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N)) 128)) := by
     refine WP.seq (wp_ptrTo (by decide) hbo fun a ha ea => wp_ptrTo' (by decide) t64 fun u hu eu => ?_)
     have ou : Only [.x0, .x1] s u := (ha.trans hu).mono (by simp)
-    have ku : Kept [R (kA s₀) L.sc T 1024] s u := Kept.of_keep ou.keep ou.mem (by decide)
+    have ku : Kept [R (kA s₀) L.sc T 544] s u := Kept.of_keep ou.keep ou.mem (by decide)
     exact cbdW_call (by rw [hu.get .x0 (by decide), ea, e28 h])
       (by rw [eu, ha.get .x27 (by decide), e28 h]) dBT
       (by rw [ou.rd, ou.wr, bR (by decide)]; exact Covers.cons (Covers.head cB) (Covers.right cT))
@@ -126,13 +126,13 @@ theorem outBuf_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h : 
   by_cases hk : N < P.k
   · rw [ite_eq_left hk, ite_eq_left hk]
     have tv := htr.frame sv kv.rd kv.wr kv.sp kv.frame cT
-    have cv : Covers [polyRegion (sA L s₀ T), polyRegion (sA L s₀ NS)] v.wr := by
+    have cv : Covers [slotRegion (sA L s₀ T), slotRegion (sA L s₀ NS)] v.wr := by
       rw [kv.wr]; exact Covers.cons (Covers.head cT) (Covers.cons (Covers.head cN) Covers.nil)
-    refine WP.mono_syms (Ntt16.nttAtWithW_ok t64 (e28 kbv T) pv (covers_prefix (by decide : 512 ≤ 1024) (Covers.head cv))
+    refine WP.mono_syms (Ntt16.nttAtWithW_ok t64 (e28 kbv T) pv (covers_prefix (by decide : 512 ≤ 544) (Covers.head cv))
       (tv.forward.ready cv)) fun t ⟨kt, pt⟩ st => ?_
-    have kt' : Kept [R (kA s₀) L.sc T 1024, R (kA s₀) L.sc NS 1024] v t := kt.sub fun x hx => by
+    have kt' : Kept [R (kA s₀) L.sc T 544, R (kA s₀) L.sc NS 544] v t := kt.sub fun x hx => by
       rw [List.mem_singleton.1 hx]
-      exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 1024)⟩
+      exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 544)⟩
     refine ⟨kbv.call kt' fun r hr => ?_, (kv.frame.mono (by simp)).trans kt'.frame,
       (kt'.cs .x24 (by decide) (by decide)).trans (kv.cs .x24 (by decide) (by decide)), st.trans sv, pt⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -146,8 +146,8 @@ theorem outBuf_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h : 
 
 /-- What the noise writes: `ŷ` and `e₂`, the NTT's working space, and `e₁`. -/
 abbrev noiseW (P : KemLay) (L : Layout) (s₀ : State) : List Region :=
-  [R (kA s₀) L.sc (YH P) (1024 * P.k + 1024), R (kA s₀) L.sc NS 1024,
-    R (kA s₀) L.sc (Impl.MlKem.AArch64.Noise.noiseOff P 0) (1024 * P.k)]
+  [R (kA s₀) L.sc (YH P) (544 * P.k + 544), R (kA s₀) L.sc NS 544,
+    R (kA s₀) L.sc (Impl.MlKem.AArch64.Noise.noiseOff P 0) (544 * P.k)]
 
 /-- The polynomial of PRF output `N`: `ŷ[N]`, `e₁[N - k]` or `e₂`. -/
 def tPoly (P : KemLay) (rv : List Byte) (N : Nat) : Poly := if N < P.k then encY rv N else cbd rv N
@@ -162,7 +162,7 @@ structure NInv (P : KemLay) (L : Layout) (s₀ s : State) (rv : List Byte) (j : 
   ep : ∀ f, j ≤ 2 * P.k → PolyIsW 16 s.mem (sA L s₀ (EP P)) f → PolyIsW 16 t.mem (sA L s₀ (EP P)) f
 
 theorem target_sub (hw : P.Wf) (hr : Noise.Room P) {s₀ : State} {N : Nat} (hN : N ≤ 2 * P.k) :
-    ∃ r' ∈ noiseW P L s₀, Region.Sub (R (kA s₀) L.sc (Impl.MlKem.AArch64.Kem16P.target P N) 1024) r' := by
+    ∃ r' ∈ noiseW P L s₀, Region.Sub (R (kA s₀) L.sc (Impl.MlKem.AArch64.Kem16P.target P N) 544) r' := by
   have := hw.facts
   unfold Impl.MlKem.AArch64.Kem16P.target
   split
@@ -170,13 +170,13 @@ theorem target_sub (hw : P.Wf) (hr : Noise.Room P) {s₀ : State} {N : Nat} (hN 
   · split
     · rename_i h h'
       have := hr.size
-      refine ⟨R (kA s₀) L.sc (Impl.MlKem.AArch64.Noise.noiseOff P 0) (1024 * P.k), by simp, R.sub2 ?_ ?_⟩ <;>
+      refine ⟨R (kA s₀) L.sc (Impl.MlKem.AArch64.Noise.noiseOff P 0) (544 * P.k), by simp, R.sub2 ?_ ?_⟩ <;>
         simp only [Impl.MlKem.AArch64.Noise.noiseOff] <;> omega_arith
     · exact ⟨_, List.mem_cons_self .., R.sub2 (by lom) (by lom)⟩
 
 /-- What the noise writes misses a region below `YH` or between `TP` and `SV`. -/
 theorem noiseW_far {s₀ : State} (hp : Pre P L s₀) (hr : Noise.Room P) {o l : Nat} (hf : o + l ≤ SV P + 48)
-    (ho : o + l ≤ NS ∨ (NS + 1024 ≤ o ∧ o + l ≤ YH P) ∨ TP P ≤ o) :
+    (ho : o + l ≤ NS ∨ (NS + 544 ≤ o ∧ o + l ≤ YH P) ∨ TP P ≤ o) :
     ∀ r ∈ noiseW P L s₀, (R (kA s₀) L.sc o l).Disjoint r := by
   have hw := hp.wf
   intro r hr'
@@ -214,7 +214,7 @@ theorem noiseP_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
     ht.fr cW
   refine WP.mono (outBuf_ok hp hr ht.kb tt hjk) fun u ⟨ku, fu, xu, su, pu⟩ => ?_
   obtain ⟨tN, tS, t64, tB, tY⟩ := target_ok hw hr hjk
-  have dS : ∀ r ∈ [R (kA s₀) L.sc (Impl.MlKem.AArch64.Kem16P.target P j) 1024, R (kA s₀) L.sc NS 1024],
+  have dS : ∀ r ∈ [R (kA s₀) L.sc (Impl.MlKem.AArch64.Kem16P.target P j) 544, R (kA s₀) L.sc NS 544],
       ∃ r' ∈ noiseW P L s₀, Region.Sub r r' := by
     intro r hr'
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
@@ -228,11 +228,11 @@ theorem noiseP_ok {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
         (by decide), ← hrv]
     exact Noise.output_prf (by have := hw.facts; omega_arith) (hprf j hj)
   have hfs : ∀ {M : Nat}, M ≤ 2 * P.k →
-      Impl.MlKem.AArch64.Kem16P.target P M + 1024 ≤ L.len L.sc := fun hM => by
+      Impl.MlKem.AArch64.Kem16P.target P M + 544 ≤ L.len L.sc := fun hM => by
     rw [hp.scl]; exact (target_ok hw hr hM).2.1
   have keep : ∀ {N : Nat}, N ≤ 2 * P.k → N ≠ j → ∀ {f}, PolyIsW 16 t.mem (sA L s₀ (Impl.MlKem.AArch64.Kem16P.target P N)) f →
       PolyIsW 16 u.mem (sA L s₀ (Impl.MlKem.AArch64.Kem16P.target P N)) f := fun {N} hN hne {f} hf => by
-    refine polyIsW_frame_poly (w16 := true) fu (fun r hr' => ?_) hf
+    refine polyIsW_frame_poly fu (fun r hr' => ?_) hf
     obtain ⟨tN', tS', t64', tB', tY'⟩ := target_ok hw hr hN
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl
@@ -290,7 +290,7 @@ theorem v_tailE {s₀ s : State} (hp : Pre P L s₀)
   obtain e₁ := e₀.frame_far hp kb₁ x₁ f₁ (far_mul hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
   rw [t₀.2] at t₁
   obtain p₂ : PolyIsW 16 s₁.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k)) :=
-    polyIsW_frame_poly (w16 := true) f₁ (fun r hr => by
+    polyIsW_frame_poly f₁ (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact papart hp (po_EP hw) (po_TP hw) (by lom)
@@ -306,7 +306,7 @@ theorem v_tailE {s₀ s : State} (hp : Pre P L s₀)
     (off := EP P) (by decide) (hp.fs (by lom)) (po_EP hw) (.inr (.inl (by lom))) e₃.kb (r := .x27) (c := MB)
     (by decide) (by decide) (e28 e₃.kb MB)) fun s₅ ⟨kb₅, f₅, p₅, x₅⟩ => ?_)
   obtain e₅ := e₃.frame_far hp kb₅ x₅ f₅ (far_one hp A (Nat.le_refl _) (Nat.le_refl _) (by lom) (by lom))
-  obtain t₅ : PolyIsW 16 s₅.mem _ _ := polyIsW_frame_poly (w16 := true) f₅ (fun r hr => by
+  obtain t₅ : PolyIsW 16 s₅.mem _ _ := polyIsW_frame_poly f₅ (fun r hr => by
     rw [List.mem_singleton.mp hr]; exact papart hp (po_TP hw) (po_EP hw) (by lom)) t₃
   have hm : bytesAt s₃.mem (kA s₀ (L.slot 3) + BitVec.ofNat 64 MB) (32 * 1) = mv := e₃.m
   rw [hm] at p₅
@@ -342,7 +342,7 @@ theorem v_restE {s₀ s : State} (hp : Pre P L s₀)
   apply WPs.seqs (by simp)
   apply WPs.append
   refine WPs.mono_syms (v_decodeW hp A B hT h) fun t ⟨vt,dt⟩ hs => ?_
-  obtain ga : ∀r∈[R (kA s₀) L.sc AH (1024*P.k)],
+  obtain ga : ∀r∈[R (kA s₀) L.sc AH (544*P.k)],
       (⟨s.syms "VG_MLKEM_GAMMA",512⟩ : Region).Disjoint r := by
     intro r hh
     rw [List.mem_singleton.mp hh]
@@ -352,7 +352,7 @@ theorem v_restE {s₀ s : State} (hp : Pre P L s₀)
     rw [hs]; exact gamma_frame ht dt.frame ga
   obtain ct : Covers [⟨t.syms "VG_MLKEM_GAMMA",512⟩] (t.rd++t.wr) := by
     simpa only [hs,dt.kb.rd,dt.kb.wr,←h.kb.rd,←h.kb.wr] using hcT
-  obtain da : (polyRegion (sA L s₀ (TP P))).Disjoint ⟨t.syms "VG_MLKEM_GAMMA",512⟩ := by
+  obtain da : (slotRegion (sA L s₀ (TP P))).Disjoint ⟨t.syms "VG_MLKEM_GAMMA",512⟩ := by
     rw [hs]
     exact ((ha (R (kA s₀) L.sc PB (SV P-PB)) (by simp [encW])).sub_right
       (R.sub2 (by lom) (by lom))).symm
@@ -366,10 +366,10 @@ theorem v_restE {s₀ s : State} (hp : Pre P L s₀)
   obtain tru := trt.frame hsu (ku.rd.trans dt.kb.rd.symm) (ku.wr.trans dt.kb.wr.symm)
     (ku.sp.trans dt.kb.sp.symm) fu (cov_w hp dt.kb ⟨hp.scw,hp.scb⟩ (hp.fs (by lom)))
   obtain e2t : PolyIsW 16 t.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k)) :=
-    polyIsW_frame_poly (w16 := true) dt.frame (fun r hr => by
+    polyIsW_frame_poly dt.frame (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact sdisj hp (po_EP hw).le (by lom) (by lom)) e2
   obtain e2u : PolyIsW 16 u.mem (sA L s₀ (EP P)) (cbd rv (2 * P.k)) :=
-    polyIsW_frame_poly (w16 := true) fu (fun r hr => by
+    polyIsW_frame_poly fu (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact papart hp (po_EP hw) (po_TP hw) (by lom)) e2t
   exact v_tailE hp hc A B vu tru pu e2u
 
@@ -412,10 +412,10 @@ theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h
       (fun t => EInvW P L s₀ M kC co mE mB v rv mv P.k (i+1) t ∧ PolyIsW 16 t.mem (sA L s₀ (EP P)) E) := by
   have hw := hp.wf
   obtain hn : i≤P.k := Nat.le_of_lt hi
-  obtain ef : noiseOff P i+1024≤L.len L.sc := by rw [hp.scl]; exact Noise.noise_fits hr hi
+  obtain ef : noiseOff P i+544≤L.len L.sc := by rw [hp.scl]; exact Noise.noise_fits hr hi
   obtain ep := Noise.noise_past_kem hr i
-  obtain far : ∀r∈[R (kA s₀) L.sc (TP P) 1024,R (kA s₀) L.sc NS 1024],
-      (polyRegion (sA L s₀ (noiseOff P i))).Disjoint r := by
+  obtain far : ∀r∈[R (kA s₀) L.sc (TP P) 544,R (kA s₀) L.sc NS 544],
+      (slotRegion (sA L s₀ (noiseOff P i))).Disjoint r := by
     intro r hh
     rcases mem2' hh with rfl | rfl <;>
       exact hp.args.rdisj hp.scb hp.scb ef (hp.fs (by lom)) (.inl rfl) (.inr (.inr (by lom)))
@@ -424,18 +424,18 @@ theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h
     (by cases Ma <;> simp only [Kem16.MatAt.off, aOff] <;> kom) (by simp only [yOff, YH]; kom) (uTerms_eq P Ma i) hd)
     fun t ⟨kt,ft,pt,xt⟩ => (⟨h.frame hp kt xt ft (far_one hp A (Nat.le_refl _) hn (by lom) (by lom)),ft,pt⟩ :
       EInvW P L s₀ M kC co mE mB v rv mv P.k i t ∧ _ ∧ _)) fun s₁ ⟨e₁,f₁,t₁⟩ sy₁ => ?_)
-  obtain p₁ : PolyIsW 16 s₁.mem _ _ := polyIsW_frame_poly (w16 := true) f₁
+  obtain p₁ : PolyIsW 16 s₁.mem _ _ := polyIsW_frame_poly f₁
     (fun r hh => far r (by rw [List.mem_singleton.mp hh]; exact List.mem_cons_self ..)) he
   rw [hsum] at t₁
-  obtain q₁ : PolyIsW 16 s₁.mem _ _ := polyIsW_frame_poly (w16 := true) f₁ (fun r hh => by
+  obtain q₁ : PolyIsW 16 s₁.mem _ _ := polyIsW_frame_poly f₁ (fun r hh => by
     rw [List.mem_singleton.mp hh]; exact papart hp (po_EP hw) (po_TP hw) (by lom)) hE
   obtain ht₁ := ht.frame sy₁ (e₁.kb.rd.trans h.kb.rd.symm) (e₁.kb.wr.trans h.kb.wr.symm) (e₁.kb.sp.trans h.kb.sp.symm)
-    f₁ (cov_w hp h.kb ⟨hp.scw,hp.scb⟩ (o:=TP P) (l:=1024) (hp.fs (by lom)))
+    f₁ (cov_w hp h.kb ⟨hp.scw,hp.scb⟩ (o:=TP P) (l:=544) (hp.fs (by lom)))
   refine WP.seq (WP.mono (invW_ok hp (po_TP hw) e₁.kb t₁.1 ht₁) fun s₂ ⟨kb₂,f₂,t₂,x₂⟩ => ?_)
   obtain e₂ := e₁.frame hp kb₂ x₂ f₂ (far_mul hp A (Nat.le_refl _) hn (by lom) (by lom))
-  obtain p₂ : PolyIsW 16 s₂.mem _ _ := polyIsW_frame_poly (w16 := true) f₂ far p₁
+  obtain p₂ : PolyIsW 16 s₂.mem _ _ := polyIsW_frame_poly f₂ far p₁
   rw [t₁.2] at t₂
-  obtain q₂ : PolyIsW 16 s₂.mem _ _ := polyIsW_frame_poly (w16 := true) f₂ (fun r hh => by
+  obtain q₂ : PolyIsW 16 s₂.mem _ _ := polyIsW_frame_poly f₂ (fun r hh => by
     rcases mem2' hh with rfl | rfl
     · exact papart hp (po_EP hw) (po_TP hw) (by lom)
     · exact sdisj hp (po_EP hw).le (by lom) (by lom)) q₁
@@ -450,7 +450,7 @@ theorem fused_u_rowE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (h
     (by rw [e₂.x24, B.x24, ptr_add, Nat.zero_add])) fun s₅ ⟨kb₅,f₅,b₅,x₅⟩ => ?_
   obtain e₅ := e₂.frame hp kb₅ x₅ f₅ fun r hh => by
     rw [List.mem_singleton.mp hh]; exact far_ct hp A (Nat.le_refl _) (by lom)
-  obtain q₅ : PolyIsW 16 s₅.mem _ _ := polyIsW_frame_poly (w16 := true) f₅ (fun r hh => by
+  obtain q₅ : PolyIsW 16 s₅.mem _ _ := polyIsW_frame_poly f₅ (fun r hh => by
     rw [List.mem_singleton.mp hh]
     refine hp.args.rdisj hp.scb (hp.lt A.hkC) (hp.fs (po_EP hw).le) (by lom) (.inr (.inr A.wC)) ?_
     rcases A.sC with hC | hC
@@ -482,10 +482,10 @@ theorem u_rowsE {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P) (hc : W
       rw [hs]; exact gamma_frame ht ei.fr ha
     obtain ct : Covers [⟨t.syms "VG_MLKEM_GAMMA",512⟩] (t.rd++t.wr) := by
       simpa only [hs,ei.kb.rd,ei.kb.wr,←h.kb.rd,←h.kb.wr] using hcT
-    obtain da : (polyRegion (sA L s₀ (TP P))).Disjoint ⟨t.syms "VG_MLKEM_GAMMA",512⟩ := by
+    obtain da : (slotRegion (sA L s₀ (TP P))).Disjoint ⟨t.syms "VG_MLKEM_GAMMA",512⟩ := by
       rw [hs]
       have hw := hp.wf
-      obtain hsub : Region.Sub (R (kA s₀) L.sc (TP P) 1024) (R (kA s₀) L.sc PB (SV P-PB)) :=
+      obtain hsub : Region.Sub (R (kA s₀) L.sc (TP P) 544) (R (kA s₀) L.sc PB (SV P-PB)) :=
         R.sub2 (by lom) (by lom)
       exact ((ha _ (by simp [encW])).sub_right hsub).symm
     exact WP.mono_syms (fused_u_rowE hp hr hc A B hi ei (u_readyW hp hb A hi ei gt ct da).data
@@ -579,14 +579,14 @@ theorem encrypt_restP {s₀ s : State} (hp : Pre P L s₀) (hr : Noise.Room P)
   obtain hcnt : 2 * P.k ≤ min n (Impl.MlKem.AArch64.Kem16P.prfs P) := by
     simp only [Impl.MlKem.AArch64.Kem16P.prfs]; omega_using [hn]
   obtain far : ∀ {o l : Nat}, o + l ≤ SV P + 48 →
-      (o + l ≤ NS ∨ (NS + 1024 ≤ o ∧ o + l ≤ YH P) ∨ TP P ≤ o) →
+      (o + l ≤ NS ∨ (NS + 544 ≤ o ∧ o + l ≤ YH P) ∨ TP P ≤ o) →
       ∀ r ∈ noiseW P L s₀, (R (kA s₀) L.sc o l).Disjoint r := fun hf ho => noiseW_far hp hr hf ho
   obtain e0 : EInvW P L s₀ M kC co t.mem mB v rv mv P.k 0 t := by
     refine ⟨nt.kb, nt.x24.trans h.x24, ?_, ?_, h.ok, fun i hi j hj => ?_, fun j hj => ?_,
       fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩
     · rw [bytesAt_frame nt.fr (far (o := RB) (l := 32) (by lom) (.inl (by lom))) (by decide)]; exact h.r
     · rw [bytesAt_frame nt.fr (far (o := MB) (l := 32) (by lom) (.inl (by lom))) (by decide)]; exact h.m
-    · obtain fa := far (o := AH) (l := 1024 * (P.k * P.k)) (by lom) (.inr (.inl ⟨by lom, by lom⟩))
+    · obtain fa := far (o := AH) (l := 544 * (P.k * P.k)) (by lom) (.inr (.inl ⟨by lom, by lom⟩))
       have hd : ∀ r ∈ noiseW P L s₀, (coeffRegion true (M.pos i j)).Disjoint r := fun r hr' =>
         h.ok.wr (fun x n ⟨q, hq, hc⟩ => by
           rw [← h.kb.wr]
@@ -917,7 +917,7 @@ theorem encrypt_rest_sharedWith {s₀ s : State} (hp : Pre P L s₀) (hr : Noise
       rwa [← hsy] at this
     have prfA : ∀ N < min n (Impl.MlKem.AArch64.Kem16P.prfs P), PrfAt P L (atX19 s₀ v) a.mem a.mem N := by
       intro N hN
-      have hN9 : N < 12 := by
+      have hN9 : N < 10 := by
         simp only [Impl.MlKem.AArch64.Kem16P.prfs] at hN; have := hw.facts; omega_arith
       have p := (hprf N hN).frame fs fun r hh => far (o := TP P + 168 * N) (l := 128) (by lom) r hh
       show Noise.Rate128 _ (sA L (atX19 s₀ v) _) _
@@ -929,7 +929,7 @@ theorem encrypt_rest_sharedWith {s₀ s : State} (hp : Pre P L s₀) (hr : Noise
       (by rw [hsy, hrd, hwr]; exact hcT)
       (readonly_enc hp' kb A hq' (by rw [hsy, hsp]; exact hst)) hnW prfA (fun he => by
         rw [sA']
-        exact polyIsW_frame_poly (w16 := true) fs (far (o := EP P) (l := 1024) (by lom)) (hE he)))
+        exact polyIsW_frame_poly fs (far (o := EP P) (l := 544) (by lom)) (hE he)))
       fun u ⟨mN, fN, eu, vu⟩ => ?_)
     rw [nW] at fN
     have fu := eu.fr

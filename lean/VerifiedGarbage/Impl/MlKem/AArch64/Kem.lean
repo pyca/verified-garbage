@@ -43,24 +43,23 @@ def JB : Nat := 1016
 def PB : Nat := 1048
 def SS : Nat := 1176
 def NS : Nat := 3224
-def AH : Nat := 4248
+def AH : Nat := 3768
 
 variable (L : KemLay)
 
-def YH : Nat := AH + 1024 * (L.k * L.k)
-def EP : Nat := YH L + 1024 * L.k
-def TP : Nat := EP L + 1024
-def PP : Nat := TP L + 1024
-def TH : Nat := PP L + 1024
-def CB : Nat := TH L + 1024
+def YH : Nat := AH + 544 * (L.k * L.k)
+def EP : Nat := YH L + 544 * L.k
+def TP : Nat := EP L + 544
+/-- After ten 168-byte buffers from `TP` (`Kem16P.bufOff`), and `z`, which decapsulation keeps before `c'`. -/
+def CB : Nat := TP L + 1712
 def SV : Nat := CB L + L.ctLen
 /-- Where pointer 2 is kept, after our caller's registers. -/
 def A2 : Nat := SV L + 40
 
 /-- `Â[i, j]`. -/
-def aOff (i j : Nat) : Nat := AH + 1024 * (L.k * i + j)
+def aOff (i j : Nat) : Nat := AH + 544 * (L.k * i + j)
 /-- `ŷ[j]`. -/
-def yOff (j : Nat) : Nat := YH L + 1024 * j
+def yOff (j : Nat) : Nat := YH L + 544 * j
 
 end KEM
 

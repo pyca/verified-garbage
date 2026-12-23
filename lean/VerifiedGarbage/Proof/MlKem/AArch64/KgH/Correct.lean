@@ -85,23 +85,23 @@ theorem sdisjK {s₀ : State} (hp : Pre P s₀) {o₁ l₁ o₂ l₂ : Nat} (f�
 /-- What a pair of key generation computing PRF outputs needs beyond `Paired.BeginInput`. -/
 theorem prf_inputK {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e N₀ : Nat}
     (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 6) (h : KB P s₀ s) (tk : TStk s) (mt : MatrixTable P s₀ s) :
-    PrfInput (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
-      (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * (e + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA s₀ 3)
+    PrfInput (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
+      (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * (e + 1))) (s.syms "VG_MLKEM_REJ_SHUFFLE") (kA s₀ 3)
       (kA s₀ 3 + BitVec.ofNat 64 SG) (kA s₀ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) s := by
   have hw := hp.wf
-  have tp : TP P = AH + 1024 * (P.k * P.k) + 1024 * P.k + 1024 := rfl
-  have sv : SV P = TP P + 2048 := rfl
+  have tp : TP P = AH + 544 * (P.k * P.k) + 544 * P.k + 544 := rfl
+  have sv : SV P = TP P + 1088 := rfl
   have hsv := hp.sv
   have cst : 200 ≤ SG ∧ SG + 32 ≤ SS ∧ SS + 2048 ≤ AH := by decide
   have fS : 0 + 200 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst]
   have fP : SS + 2048 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst]
   have fR : SG + 32 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst]
   have fB : TP P + 168 * N₀ + 504 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst, hN]
-  have f1 : AH + 1024 * e + 1024 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst, he]
-  have f2 : AH + 1024 * (e + 1) + 1024 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst, he]
+  have f1 : AH + 544 * e + 544 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst, he]
+  have f2 : AH + 544 * (e + 1) + 544 ≤ kL P 3 := by omega_using [hsv, sv, tp, cst, he]
   have x0 : SS + 2048 ≤ TP P + 168 * N₀ := by omega_using [tp, cst]
   have x1 : SG + 32 ≤ TP P + 168 * N₀ := by omega_using [tp, cst]
-  have x2 : AH + 1024 * (e + 1) + 1024 ≤ TP P + 168 * N₀ := by omega_using [tp, cst, he]
+  have x2 : AH + 544 * (e + 1) + 544 ≤ TP P + 168 * N₀ := by omega_using [tp, cst, he]
   simp only [Impl.MlKem.AArch64.Kem16P.bufOff]
   refine ⟨⟨cov_w hp h (b := 3) (by decide) fP, by rw [stR_scratch]; exact cov_w hp h (b := 3) (by decide) fS,
     by rw [h.sp]; exact hk.sp, by rw [stR_scratch]; exact sdisjK hp fS fP (.inl (by omega_using [cst])),
@@ -119,13 +119,13 @@ theorem prf_inputK {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e N
 
 /-- What a pair of key generation computing PRF outputs from `N₀` writes. -/
 abbrev pairWritesK (P : KemLay) (s₀ : State) (e N₀ : Nat) : List Region :=
-  pairWritesP (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
-    (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * (e + 1))) (kA s₀ 3) s₀.sp
+  pairWritesP (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
+    (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * (e + 1))) (kA s₀ 3) s₀.sp
     (kA s₀ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀))
 
 theorem pairK_far {s₀ : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e N₀ : Nat} (he : e + 1 < P.k * P.k)
     (hN : N₀ + 3 ≤ 6) {b o l : Nat} (hb : b < 4) (hf : o + l ≤ kL P b)
-    (hs : b ≠ 3 ∨ ((o + l ≤ SS ∨ SS + 2048 ≤ o) ∧ (o + l ≤ AH + 1024 * e ∨ AH + 1024 * (e + 2) ≤ o) ∧ 200 ≤ o ∧
+    (hs : b ≠ 3 ∨ ((o + l ≤ SS ∨ SS + 2048 ≤ o) ∧ (o + l ≤ AH + 544 * e ∨ AH + 544 * (e + 2) ≤ o) ∧ 200 ≤ o ∧
       (o + l ≤ TP P + 168 * N₀ ∨ TP P + 168 * N₀ + 504 ≤ o))) :
     ∀ r ∈ pairWritesK P s₀ e N₀, (R (kA s₀) b o l).Disjoint r := by
   have hw := hp.wf
@@ -152,15 +152,15 @@ theorem BInvW.pairedK {s₀ s t : State} (hp : Pre P s₀) (hk : Stk128K P s₀)
     (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 6) (h : BInvW P s₀ e s) {Rr : Addr}
     (ht : PairPOutcomeW (matSeed (rhoK P s₀) (e / P.k) (e % P.k))
       (matSeed (rhoK P s₀) ((e + 1) / P.k) ((e + 1) % P.k))
-      (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
-      (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * (e + 1))) (kA s₀ 3) Rr
+      (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * e))
+      (kA s₀ 3 + BitVec.ofNat 64 (AH + 544 * (e + 1))) (kA s₀ 3) Rr
       (kA s₀ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) N₀ m s t) :
     BInvW P s₀ (e + 2) t := by
   have hw := hp.wf
   have fr : Frame (pairWritesK P s₀ e N₀) s.mem t.mem := by
     have f := ht.frame; rw [h.kb.sp] at f; exact f
   have far {b o l : Nat} (hb : b < 4) (hf : o + l ≤ kL P b) hs := pairK_far hp hk he hN hb hf hs
-  have old {i : Nat} (hi : i < e) := far (b := 3) (o := AH + 1024 * i) (l := 1024)
+  have old {i : Nat} (hi : i < e) := far (b := 3) (o := AH + 544 * i) (l := 544)
     (by decide) (by simp only [kL]; lom) (.inr ⟨.inr (by lom), .inl (by lom), by lom, .inl (by lom)⟩)
   have kbt : KB P s₀ t := h.kb.frame ht.keep fr (by decide) fun r hr =>
     ⟨far (b := 3) (o := SV P) (l := 48) (by decide) hp.sv
@@ -204,12 +204,12 @@ theorem first_step {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {p :
   have he : 2 * p + 1 < P.k * P.k := by
     have := Nat.mul_le_mul hk3 hk3; omega_arith
   have hN : 3 * p + 3 ≤ 6 := by omega_arith
-  have hoa : AH + 1024 * (2 * p) < 65536 := by simp only [KG.AH]; omega_arith
-  have hob : AH + 1024 * (2 * p + 1) < 65536 := by simp only [KG.AH]; omega_arith
+  have hoa : AH + 544 * (2 * p) < 65536 := by simp only [KG.AH]; omega_arith
+  have hob : AH + 544 * (2 * p + 1) < 65536 := by simp only [KG.AH]; omega_arith
   have hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) (3 * p + 2) < 65536 := by
     have h3 := kL_le hw 3
     have hsv := hp.sv
-    have sv : SV P = TP P + 2048 := rfl
+    have sv : SV P = TP P + 1088 := rfl
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; omega_using [h3, hsv, sv, hp2]
   have hk1 : 0 < P.k := by omega_arith
   have hk2 : P.k ≤ 256 := by omega_arith
@@ -274,9 +274,9 @@ def writes (L : KemLay) (kg : Bool) (B : Addr) (n : Nat) (sp : Addr) : List Regi
 theorem writes_apart {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : Addr)
     {n off len : Nat} (hn : n+1<2*L.k) (hfit : off+len≤L.scl)
     (hss : off+len≤scratchOff kg ∨ scratchOff kg+2048≤off)
-    (hns : off+len≤nttOff kg ∨ nttOff kg+1024≤off)
-    (hf : off+len≤outOff L kg n ∨ outOff L kg n+1024≤off)
-    (hg : off+len≤outOff L kg (n+1) ∨ outOff L kg (n+1)+1024≤off) {sp : Addr}
+    (hns : off+len≤nttOff kg ∨ nttOff kg+544≤off)
+    (hf : off+len≤outOff L kg n ∨ outOff L kg n+544≤off)
+    (hg : off+len≤outOff L kg (n+1) ∨ outOff L kg (n+1)+544≤off) {sp : Addr}
     (hk : (Region.mk (B+BitVec.ofNat 64 off) len).Disjoint ⟨sp - 48, 48⟩) :
     ∀r∈writes L kg B n sp, (Region.mk (B+BitVec.ofNat 64 off) len).Disjoint r := by
   obtain lim := layout_limits wf kg
@@ -311,11 +311,11 @@ theorem writes_apart {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : A
 
 theorem writes_old_far {L : KemLay} (wf : L.Wf) (room : Room L) (kg : Bool) (B : Addr)
     {n j : Nat} (hn : n+1<2*L.k) (hj : j<n) {sp : Addr}
-    (hk : (polyRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint ⟨sp - 48, 48⟩) :
-    ∀r∈writes L kg B n sp, (polyRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint r := by
+    (hk : (slotRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint ⟨sp - 48, 48⟩) :
+    ∀r∈writes L kg B n sp, (slotRegion (B+BitVec.ofNat 64 (outOff L kg j))).Disjoint r := by
   obtain lim := layout_limits wf kg
   obtain lo := outOff_low wf room kg j
-  change nttOff kg+1024≤_ at lo
+  change nttOff kg+544≤_ at lo
   obtain f := outOff_fits wf room kg (by omega_using [hn, hj] : j<2*L.k)
   exact writes_apart wf room kg B hn f (Or.inr (by omega_using [lim, lo])) (Or.inr lo)
     (Or.inl (outOff_order wf room kg hj)) (Or.inl (outOff_order wf room kg (by omega_using [hj]))) hk
@@ -352,23 +352,23 @@ def outCodeWith (nttAt : Nat→Nat→Prog isa) (off ns buf : Nat) (tr : Bool) :
 theorem out_okWith {s : State} {off ns buf : Nat} {b f w : Addr} (transform : Bool)
  (nttAt : Nat→Nat→Prog isa) (hoff : off<65536) (hbuf : buf<4096)
  (hb : s.gpr .x19+BitVec.ofNat 64 buf=b) (hf : s.gpr .x27+BitVec.ofNat 64 off=f)
- (hbf : (Region.mk b 128).Disjoint ⟨f,1024⟩)
- (hc : Covers [⟨b,128⟩,⟨f,1024⟩] (s.rd++s.wr))
- (hcw : Covers [⟨f,1024⟩,⟨w,1024⟩] s.wr)
- (hn : ∀v, Kept [⟨f,1024⟩,⟨w,1024⟩] s v → v.syms=s.syms →
+ (hbf : (Region.mk b 128).Disjoint ⟨f,544⟩)
+ (hc : Covers [⟨b,128⟩,⟨f,544⟩] (s.rd++s.wr))
+ (hcw : Covers [⟨f,544⟩,⟨w,544⟩] s.wr)
+ (hn : ∀v, Kept [⟨f,544⟩,⟨w,544⟩] s v → v.syms=s.syms →
    PolyIsW (cw true) v.mem f (samplePolyCBD 2 (bytesAt s.mem b 128)) →
-   WP isa (nttAt off ns) v fun t=> Kept [⟨f,1024⟩,⟨w,1024⟩] v t ∧
+   WP isa (nttAt off ns) v fun t=> Kept [⟨f,544⟩,⟨w,544⟩] v t ∧
      PolyIsW (cw true) t.mem f (ntt (samplePolyCBD 2 (bytesAt s.mem b 128)))) :
  WP isa (outCodeWith nttAt off ns buf transform) s fun t=>
-   Kept [⟨f,1024⟩,⟨w,1024⟩] s t ∧
+   Kept [⟨f,544⟩,⟨w,544⟩] s t ∧
    PolyIsW (cw true) t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
      else samplePolyCBD 2 (bytesAt s.mem b 128)) := by
  obtain sample : WP isa (.seq (.block (([.addImm .x .x0 .x19 buf] : List Instr)++ptrTo .x1 .x27 off))
-     (Impl.MlKem.AArch64.Noise.cbdCall)) s fun v=>Kept [⟨f,1024⟩,⟨w,1024⟩] s v ∧
+     (Impl.MlKem.AArch64.Noise.cbdCall)) s fun v=>Kept [⟨f,544⟩,⟨w,544⟩] s v ∧
        PolyIsW (cw true) v.mem f (samplePolyCBD 2 (bytesAt s.mem b 128)) := by
   refine WP.seq (wp_addImm hbuf fun a ha ea=>wp_ptrTo' (by decide) hoff fun u hu eu=>?_)
   obtain ou : Only [.x0,.x1] s u := (ha.trans hu).mono (by simp)
-  obtain ku : Kept [⟨f,1024⟩,⟨w,1024⟩] s u := Kept.of_keep ou.keep ou.mem (by decide)
+  obtain ku : Kept [⟨f,544⟩,⟨w,544⟩] s u := Kept.of_keep ou.keep ou.mem (by decide)
   exact cbdW_call (by rw [hu.get .x0 (by decide),ea]; exact hb)
     (by rw [eu,ha.get .x27 (by decide)]; exact hf) hbf
     (by rw [ou.rd,ou.wr]; exact hc)
@@ -400,12 +400,12 @@ open VG.Spec.Sha3 (bytesAt)
 theorem readonly_out_okW {s : State} {off ns buf : Nat} {b f w : Addr} (transform : Bool)
  (hoff : off<65536) (hbuf : buf<4096)
  (hb : s.gpr .x19+BitVec.ofNat 64 buf=b) (hf : s.gpr .x27+BitVec.ofNat 64 off=f)
- (hbf : (Region.mk b 128).Disjoint ⟨f,1024⟩)
- (hc : Covers [⟨b,128⟩,⟨f,1024⟩] (s.rd++s.wr))
- (hcw : Covers [⟨f,1024⟩,⟨w,1024⟩] s.wr)
+ (hbf : (Region.mk b 128).Disjoint ⟨f,544⟩)
+ (hc : Covers [⟨b,128⟩,⟨f,544⟩] (s.rd++s.wr))
+ (hcw : Covers [⟨f,544⟩,⟨w,544⟩] s.wr)
  (ht : Ntt16.FwdReady s f w) :
  WP isa (outCodeWith Ntt16.Readonly.nttAtWithW off ns buf transform) s fun t=>
-   Kept [⟨f,1024⟩,⟨w,1024⟩] s t ∧
+   Kept [⟨f,544⟩,⟨w,544⟩] s t ∧
    PolyIsW (cw true) t.mem f (if transform then ntt (samplePolyCBD 2 (bytesAt s.mem b 128))
      else samplePolyCBD 2 (bytesAt s.mem b 128)) := by
  refine out_okWith transform _ hoff hbuf hb hf hbf hc hcw fun v kv sv pv=>?_
@@ -415,15 +415,15 @@ theorem readonly_out_okW {s : State} {off ns buf : Nat} {b f w : Addr} (transfor
    rcases hr with rfl|rfl
    · exact ht.output
    · exact ht.scratch)
- obtain sub : ∀ x ∈ [Region.mk f 512], ∃ r ∈ [Region.mk f 1024, ⟨w,1024⟩], Region.Sub x r := by
+ obtain sub : ∀ x ∈ [Region.mk f 512], ∃ r ∈ [Region.mk f 544, ⟨w,544⟩], Region.Sub x r := by
    intro x hx
    rw [List.mem_singleton.1 hx]
-   exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 1024)⟩
+   exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 544)⟩
  refine WP.mono (Ntt16.nttAtWithW_ok hoff
    (by rw [kv.cs .x27 (by decide) (by decide)]; exact hf)
    pv (by
      rw [kv.wr]
-     exact covers_prefix (by decide : 512 ≤ 1024) (Covers.head hcw))
+     exact covers_prefix (by decide : 512 ≤ 544) (Covers.head hcw))
    table) fun t ⟨kt,pt⟩ => ⟨Kept.sub kt sub, pt⟩
 end VG.Proof.MlKem.AArch64.Noise
 end
@@ -506,7 +506,7 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (by rw [kv.wr,ku.wr]; exact hs.nttB) tab1v) fun z ⟨kz,pz⟩ => ?_)
   obtain pzz : PolyIsW (cw true) z.mem g (sampled initial.mem a (n+1) tr1) := by simpa only [r1v,sampled] using pz
   obtain pfz : PolyIsW (cw true) z.mem f (sampled initial.mem a n tr0) :=
-    Proof.MlKem.polyIsW_frame_poly (w16 := true) kz.frame (by simpa using And.intro hs.fg hs.fw) pvv
+    Proof.MlKem.polyIsW_frame_poly kz.frame (by simpa using And.intro hs.fg hs.fw) pvv
   obtain pkeepz := pkeep.trans ((Partial.of_kept kz).mono (by simp [pairWrites]))
   obtain svz : Saved p initial z.mem := svv.frame kz.frame (by
     intro r hr; apply hs.savedFar r; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; exact Or.inr hr)
@@ -616,8 +616,8 @@ theorem readonly_noisePair_layout {s : State} {L : KemLay} (wf : L.Wf) (room : R
   obtain fit1 := outOff_fits wf room kg hn
   obtain low0 := outOff_low wf room kg n
   obtain low1 := outOff_low wf room kg (n+1)
-  change nttOff kg+1024≤outOff L kg n at low0
-  change nttOff kg+1024≤outOff L kg (n+1) at low1
+  change nttOff kg+544≤outOff L kg n at low0
+  change nttOff kg+544≤outOff L kg (n+1) at low1
   obtain order := outOff_order wf room kg (Nat.lt_succ_self n)
   obtain size : L.scl<2^64 := by omega_using [lim]
   have iw {o l : Nat} (h : o+l≤L.scl) := inScratch hc h size
@@ -655,10 +655,10 @@ theorem readonly_noisePair_layout {s : State} {L : KemLay} (wf : L.Wf) (room : R
       rw [snorm]; exact coversTwo (cw (by omega_using [lim])) (cw (by omega_using [lim]))
     · intro i hi; rw [snorm]; exact ir (by omega_using [lim, hi])
     · change Covers [⟨B+BitVec.ofNat 64 (scratchOff kg)+BitVec.ofNat 64 400,128⟩,
-        ⟨B+BitVec.ofNat 64 (outOff L kg n),1024⟩] (s.rd++s.wr)
+        ⟨B+BitVec.ofNat 64 (outOff L kg n),544⟩] (s.rd++s.wr)
       rw [snorm]; exact covers_rw' (coversTwo (cw (by omega_using [lim])) (cw fit0))
     · change Covers [⟨B+BitVec.ofNat 64 (scratchOff kg)+BitVec.ofNat 64 528,128⟩,
-        ⟨B+BitVec.ofNat 64 (outOff L kg (n+1)),1024⟩] (s.rd++s.wr)
+        ⟨B+BitVec.ofNat 64 (outOff L kg (n+1)),544⟩] (s.rd++s.wr)
       rw [snorm]; exact covers_rw' (coversTwo (cw (by omega_using [lim])) (cw fit1))
     · exact coversTwo (cw fit0) (cw lim.2.2.1)
     · exact coversTwo (cw fit1) (cw lim.2.2.1)
@@ -732,24 +732,24 @@ theorem kgPoly_eq (s₀ : State) (N : Nat) :
     simp only [KPke.kgE, VG.Proof.MlKem.cbd, KemLay.params]
     rw [Nat.add_sub_cancel' (by omega_arith)]
 
-/-- The polynomials of the noise lie between `NS + 1024` and the end of `scratch`, apart from
+/-- The polynomials of the noise lie between `NS + 544` and the end of `scratch`, apart from
 `TP`'s buffers. -/
 theorem out_far (hw : P.Wf) (hr : Noise.Room P) {N : Nat} (hN : N < 2 * P.k) :
-    NS + 1024 ≤ Noise.outOff P true N ∧ Noise.outOff P true N + 1024 ≤ P.scl ∧
-      (Noise.outOff P true N + 1024 ≤ TP P ∨ SV P + 48 ≤ Noise.outOff P true N) ∧
+    NS + 544 ≤ Noise.outOff P true N ∧ Noise.outOff P true N + 544 ≤ P.scl ∧
+      (Noise.outOff P true N + 544 ≤ TP P ∨ SV P + 48 ≤ Noise.outOff P true N) ∧
       SH P ≤ Noise.outOff P true N := by
   obtain lo := Noise.outOff_low hw hr true N
-  change KG.NS + 1024 ≤ _ at lo
+  change KG.NS + 544 ≤ _ at lo
   refine ⟨lo, Noise.outOff_fits hw hr true hN, ?_⟩
-  have tp : TP P = SH P + 1024 * P.k + 1024 := rfl
-  have sv : SV P = TP P + 2048 := rfl
+  have tp : TP P = SH P + 544 * P.k + 544 := rfl
+  have sv : SV P = TP P + 1088 := rfl
   unfold Noise.outOff
   split
   · rename_i h
     simp only [ite_true]
-    have so : KG.sOff P N = SH P + 1024 * N := rfl
+    have so : KG.sOff P N = SH P + 544 * N := rfl
     rw [so]
-    have := Nat.mul_le_mul_left 1024 (show N + 1 ≤ P.k by omega_arith)
+    have := Nat.mul_le_mul_left 544 (show N + 1 ≤ P.k by omega_arith)
     omega_arith
   · have := Noise.noise_past_kg hr (N - P.k)
     omega_arith
@@ -758,7 +758,7 @@ theorem out_far (hw : P.Wf) (hr : Noise.Room P) {N : Nat} (hN : N < 2 * P.k) :
 theorem kgOut_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h : KB P s₀ s)
     (htr : Optimized.TransformTables s) {N : Nat} (hN6 : N < 6) (hN : N < 2 * P.k) :
     WP isa (Impl.MlKem.AArch64.Kem16P.kgOut P N) s fun t => KB P s₀ t ∧
-      Frame [R (kA s₀) 3 (Noise.outOff P true N) 1024, R (kA s₀) 3 NS 1024] s.mem t.mem ∧
+      Frame [R (kA s₀) 3 (Noise.outOff P true N) 544, R (kA s₀) 3 NS 544] s.mem t.mem ∧
       t.gpr .x24 = s.gpr .x24 ∧ t.syms = s.syms ∧
       PolyIsW 16 t.mem (kA s₀ 3 + BitVec.ofNat 64 (Noise.outOff P true N))
         (ntt (samplePolyCBD 2 (bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P + 168 * N)) 128))) := by
@@ -767,34 +767,34 @@ theorem kgOut_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h : KB 
   generalize ht : Noise.outOff P true N = T at tN tS tB
   obtain h3 := kL_le hw 3
   have hsv := hp.sv
-  have sv : SV P = TP P + 2048 := rfl
+  have sv : SV P = TP P + 1088 := rfl
   have kl3 : kL P 3 = P.scl := rfl
-  obtain cst : SV P + 48 ≤ P.scl ∧ KG.NS + 1024 ≤ TP P := ⟨by omega_using [hsv, kl3], by lom⟩
+  obtain cst : SV P + 48 ≤ P.scl ∧ KG.NS + 544 ≤ TP P := ⟨by omega_using [hsv, kl3], by lom⟩
   obtain t64 : T < 65536 := by omega_using [tS, h3, kl3]
   obtain hbo : TP P + 168 * N < 65536 := by omega_using [hsv, sv, h3, hN6]
-  obtain fT : T + 1024 ≤ kL P 3 := by omega_using [tS, kl3]
-  obtain fN : KG.NS + 1024 ≤ kL P 3 := by omega_using [cst, hsv, sv]
+  obtain fT : T + 544 ≤ kL P 3 := by omega_using [tS, kl3]
+  obtain fN : KG.NS + 544 ≤ kL P 3 := by omega_using [cst, hsv, sv]
   obtain fB : TP P + 168 * N + 128 ≤ kL P 3 := by omega_using [hsv, sv, hN6]
-  obtain dBT : (R (kA s₀) 3 (TP P + 168 * N) 128).Disjoint (R (kA s₀) 3 T 1024) :=
+  obtain dBT : (R (kA s₀) 3 (TP P + 168 * N) 128).Disjoint (R (kA s₀) 3 T 544) :=
     sdisjK hp fB fT (by rcases tB with h | h <;> omega_arith)
-  obtain dTN : (R (kA s₀) 3 T 1024).Disjoint (R (kA s₀) 3 KG.NS 1024) := sdisjK hp fT fN (.inr tN)
-  obtain cT : Covers [R (kA s₀) 3 T 1024] s.wr := cov_w hp h (b := 3) (by decide) fT
-  obtain cN : Covers [R (kA s₀) 3 KG.NS 1024] s.wr := cov_w hp h (b := 3) (by decide) fN
+  obtain dTN : (R (kA s₀) 3 T 544).Disjoint (R (kA s₀) 3 KG.NS 544) := sdisjK hp fT fN (.inr tN)
+  obtain cT : Covers [R (kA s₀) 3 T 544] s.wr := cov_w hp h (b := 3) (by decide) fT
+  obtain cN : Covers [R (kA s₀) 3 KG.NS 544] s.wr := cov_w hp h (b := 3) (by decide) fN
   obtain cB : Covers [R (kA s₀) 3 (TP P + 168 * N) 128] (s.rd ++ s.wr) := cov_r hp h (b := 3) (by decide) fB
-  obtain sT := kb_disj hp (b := 3) (o := T) (l := 1024) (by decide) fT
+  obtain sT := kb_disj hp (b := 3) (o := T) (l := 544) (by decide) fT
     (.inr (by rcases tB with h | h <;> omega_arith)) (by decide)
-  obtain sN := kb_disj hp (b := 3) (o := KG.NS) (l := 1024) (by decide) fN (.inr (.inr (by omega_arith))) (by decide)
+  obtain sN := kb_disj hp (b := 3) (o := KG.NS) (l := 544) (by decide) fN (.inr (.inr (by omega_arith))) (by decide)
   unfold Impl.MlKem.AArch64.Kem16P.kgOut
   rw [kgTarget_eq, ht]
   simp only [seqs, Impl.MlKem.AArch64.Kem16P.bufOff]
   obtain sample : WP isa (.seq (.block (Impl.MlKem.AArch64.ptrTo .x0 .x27 (TP P + 168 * N) ++
       Impl.MlKem.AArch64.ptrTo .x1 .x27 T)) Impl.MlKem.AArch64.Noise.cbdCall) s fun v =>
-      Kept [R (kA s₀) 3 T 1024] s v ∧
+      Kept [R (kA s₀) 3 T 544] s v ∧
       PolyIsW (cw true) v.mem (kA s₀ 3 + BitVec.ofNat 64 T)
         (samplePolyCBD 2 (bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 (TP P + 168 * N)) 128)) := by
     refine WP.seq (wp_ptrTo (by decide) hbo fun a ha ea => wp_ptrTo' (by decide) t64 fun u hu eu => ?_)
     obtain ou : Only [.x0, .x1] s u := (ha.trans hu).mono (by simp)
-    obtain ku : Kept [R (kA s₀) 3 T 1024] s u := Kept.of_keep ou.keep ou.mem (by decide)
+    obtain ku : Kept [R (kA s₀) 3 T 544] s u := Kept.of_keep ou.keep ou.mem (by decide)
     exact cbdW_call (by rw [hu.get .x0 (by decide), ea, h.x27])
       (by rw [eu, ha.get .x27 (by decide), h.x27]) dBT
       (by rw [ou.rd, ou.wr]; exact Covers.cons (Covers.head cB) (Covers.right cT))
@@ -804,13 +804,13 @@ theorem kgOut_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) (h : KB 
   refine WP.seq (WP.mono_syms sample fun v ⟨kv, pv⟩ sv' => ?_)
   obtain kbv := h.call kv (fun r hr => by rw [List.mem_singleton.mp hr]; exact sT)
   obtain tv := htr.frame sv' kv.rd kv.wr kv.sp kv.frame cT
-  obtain cv : Covers [polyRegion (kA s₀ 3 + BitVec.ofNat 64 T), polyRegion (kA s₀ 3 + BitVec.ofNat 64 KG.NS)] v.wr := by
+  obtain cv : Covers [slotRegion (kA s₀ 3 + BitVec.ofNat 64 T), slotRegion (kA s₀ 3 + BitVec.ofNat 64 KG.NS)] v.wr := by
     rw [kv.wr]; exact Covers.cons (Covers.head cT) (Covers.cons (Covers.head cN) Covers.nil)
-  refine WP.mono_syms (Ntt16.nttAtWithW_ok t64 (by rw [kbv.x27]) pv (covers_prefix (by decide : 512 ≤ 1024) (Covers.head cv))
+  refine WP.mono_syms (Ntt16.nttAtWithW_ok t64 (by rw [kbv.x27]) pv (covers_prefix (by decide : 512 ≤ 544) (Covers.head cv))
     (tv.forward.ready cv)) fun t ⟨kt, pt⟩ st => ?_
-  obtain kt' : Kept [R (kA s₀) 3 T 1024, R (kA s₀) 3 KG.NS 1024] v t := kt.sub fun x hx => by
+  obtain kt' : Kept [R (kA s₀) 3 T 544, R (kA s₀) 3 KG.NS 544] v t := kt.sub fun x hx => by
     rw [List.mem_singleton.1 hx]
-    exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 1024)⟩
+    exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide : 512 ≤ 544)⟩
   refine ⟨kbv.call kt' fun r hr => ?_, (kv.frame.mono (by simp)).trans kt'.frame,
     (kt'.cs .x24 (by decide) (by decide)).trans (kv.cs .x24 (by decide) (by decide)), st.trans sv', pt⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -832,14 +832,14 @@ saved registers, the seed and the buffers. -/
 theorem noise_regionK {s₀ : State} (hp : Pre P s₀) {o l : Nat} (hf : o + l ≤ kL P 3) (hNS : KG.NS ≤ o)
     (hm : o + l ≤ AH ∨ SH P ≤ o) (hb : o + l ≤ TP P ∨ SV P + 48 ≤ o) :
     ((R (kA s₀) 3 SB 32).Disjoint (R (kA s₀) 3 o l) ∧ (R (kA s₀) 3 SG 32).Disjoint (R (kA s₀) 3 o l) ∧
-      (R (kA s₀) 3 AH (1024 * (P.k * P.k))).Disjoint (R (kA s₀) 3 o l)) ∧
+      (R (kA s₀) 3 AH (544 * (P.k * P.k))).Disjoint (R (kA s₀) 3 o l)) ∧
     ((svR P s₀).Disjoint (R (kA s₀) 3 o l) ∧ (R (kA s₀) 0 0 64).Disjoint (R (kA s₀) 3 o l)) ∧
     ∀ N < 6, (R (kA s₀) 3 (TP P + 168 * N) 128).Disjoint (R (kA s₀) 3 o l) := by
   have hw := hp.wf
   have hsv := hp.sv
-  have sv : SV P = TP P + 2048 := rfl
-  have sh : SH P = AH + 1024 * (P.k * P.k) := rfl
-  have tp : TP P = SH P + 1024 * P.k + 1024 := rfl
+  have sv : SV P = TP P + 1088 := rfl
+  have sh : SH P = AH + 544 * (P.k * P.k) := rfl
+  have tp : TP P = SH P + 544 * P.k + 544 := rfl
   obtain cst : SB + 32 ≤ SG ∧ SG + 32 ≤ KG.NS := by decide
   refine ⟨⟨sdisjK hp (by kl) hf (.inl (by omega_using [cst, hNS])),
     sdisjK hp (by kl) hf (.inl (by omega_using [cst, hNS])), sdisjK hp (by kl) hf (by omega_using [hm, sh])⟩,
@@ -859,16 +859,16 @@ theorem kgOut_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {j :
   refine WP.mono (kgOut_ok hp hr H.c.kb H.tt hj6 hj) fun u ⟨ku, fu, xu, su, pu⟩ => ?_
   obtain ⟨tN, tS, tB, tH⟩ := out_far hw hr hj
   have kl3 : kL P 3 = P.scl := rfl
-  have sh : SH P = AH + 1024 * (P.k * P.k) := rfl
-  have tp : TP P = SH P + 1024 * P.k + 1024 := rfl
-  obtain fT : Noise.outOff P true j + 1024 ≤ kL P 3 := by omega_using [tS, kl3]
-  obtain fN : KG.NS + 1024 ≤ kL P 3 := by kl
+  have sh : SH P = AH + 544 * (P.k * P.k) := rfl
+  have tp : TP P = SH P + 544 * P.k + 544 := rfl
+  obtain fT : Noise.outOff P true j + 544 ≤ kL P 3 := by omega_using [tS, kl3]
+  obtain fN : KG.NS + 544 ≤ kL P 3 := by kl
   obtain rT := noise_regionK hp fT (by omega_using [tN]) (.inr tH) tB
-  obtain c0 : KG.NS + 1024 ≤ AH := by decide
+  obtain c0 : KG.NS + 544 ≤ AH := by decide
   obtain rN := noise_regionK hp fN (Nat.le_refl _) (.inl (by decide)) (.inl (by omega_using [tp, sh, c0]))
-  obtain far : ∀ r ∈ [R (kA s₀) 3 (Noise.outOff P true j) 1024, R (kA s₀) 3 KG.NS 1024],
+  obtain far : ∀ r ∈ [R (kA s₀) 3 (Noise.outOff P true j) 544, R (kA s₀) 3 KG.NS 544],
       (((R (kA s₀) 3 SB 32).Disjoint r ∧ (R (kA s₀) 3 SG 32).Disjoint r ∧
-        (R (kA s₀) 3 AH (1024 * (P.k * P.k))).Disjoint r) ∧
+        (R (kA s₀) 3 AH (544 * (P.k * P.k))).Disjoint r) ∧
       ((svR P s₀).Disjoint r ∧ (R (kA s₀) 0 0 64).Disjoint r) ∧
       ∀ N < 6, (R (kA s₀) 3 (TP P + 168 * N) 128).Disjoint r) := by
     intro r hr'
@@ -887,9 +887,9 @@ theorem kgOut_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {j :
     exact H.buf N hN
   · rcases (by omega_arith : N < j ∨ N = j) with hN | rfl
     · obtain ⟨tN', tS', -, -⟩ := out_far hw hr (N := N) (by omega_arith)
-      obtain fT' : Noise.outOff P true N + 1024 ≤ kL P 3 := by omega_using [tS', kl3]
+      obtain fT' : Noise.outOff P true N + 544 ≤ kL P 3 := by omega_using [tS', kl3]
       obtain ord := Noise.outOff_order hw hr true hN
-      refine polyIsW_frame_poly (w16 := true) fu (fun r hr' => ?_) (H.done N hN)
+      refine polyIsW_frame_poly fu (fun r hr' => ?_) (H.done N hN)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl
       · exact sdisjK hp fT' fT (.inl ord)
@@ -900,9 +900,9 @@ theorem kgOut_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {j :
 /-- The writes of a noise pair miss a region apart from its working space and outputs. -/
 theorem writes_apartK {B : Addr} {n : Nat} {r : Region}
     (hs : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.scratchOff true), 2048⟩)
-    (hn : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.nttOff true), 1024⟩)
-    (ho : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true n), 1024⟩)
-    (ho' : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true (n + 1)), 1024⟩) {sp : Addr}
+    (hn : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.nttOff true), 544⟩)
+    (ho : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true n), 544⟩)
+    (ho' : r.Disjoint ⟨B + BitVec.ofNat 64 (Noise.outOff P true (n + 1)), 544⟩) {sp : Addr}
     (hk : r.Disjoint ⟨sp - 48, 48⟩) :
     ∀ q ∈ Noise.writes P true B n sp, r.Disjoint q := by
   intro q hq
@@ -931,17 +931,17 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
   simp only [Noise.scratchOff, Noise.nttOff, Noise.seedOff, ite_true] at lim
   obtain ⟨oN, oS, oB, oH⟩ := out_far hw hr (N := n) (by omega_arith)
   obtain ⟨oN', oS', oB', oH'⟩ := out_far hw hr (N := n + 1) hn
-  obtain fO : Noise.outOff P true n + 1024 ≤ kL P 3 := by omega_using [oS, kl3]
-  obtain fO' : Noise.outOff P true (n + 1) + 1024 ≤ kL P 3 := by omega_using [oS', kl3]
+  obtain fO : Noise.outOff P true n + 544 ≤ kL P 3 := by omega_using [oS, kl3]
+  obtain fO' : Noise.outOff P true (n + 1) + 544 ≤ kL P 3 := by omega_using [oS', kl3]
   obtain fS : KG.SS + 2048 ≤ kL P 3 := by kl
-  obtain fN : KG.NS + 1024 ≤ kL P 3 := by kl
+  obtain fN : KG.NS + 544 ≤ kL P 3 := by kl
   have cvs {o l : Nat} (h : o + l ≤ P.scl) := Noise.coversScratch hc h
   have rdy (m : Nat) (hm : m < 2 * P.k) :=
-    H.tt.forward.ready (Noise.coversTwo (cvs (Noise.outOff_fits hw hr true hm)) (cvs (o := KG.NS) (l := 1024) (by omega_using [fN, kl3])))
+    H.tt.forward.ready (Noise.coversTwo (cvs (Noise.outOff_fits hw hr true hm)) (cvs (o := KG.NS) (l := 544) (by omega_using [fN, kl3])))
   -- Every region apart from the pair's working space, `NS` and both outputs misses its writes.
-  have away {r : Region} (h1 : r.Disjoint (R (kA s₀) 3 KG.SS 2048)) (h2 : r.Disjoint (R (kA s₀) 3 KG.NS 1024))
-      (h3 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true n) 1024))
-      (h4 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true (n + 1)) 1024)) (h5 : r.Disjoint ⟨t.sp - 48, 48⟩) :
+  have away {r : Region} (h1 : r.Disjoint (R (kA s₀) 3 KG.SS 2048)) (h2 : r.Disjoint (R (kA s₀) 3 KG.NS 544))
+      (h3 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true n) 544))
+      (h4 : r.Disjoint (R (kA s₀) 3 (Noise.outOff P true (n + 1)) 544)) (h5 : r.Disjoint ⟨t.sp - 48, 48⟩) :
       ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, r.Disjoint q :=
     writes_apartK (P := P) h1 h2 h3 h4 h5
   have stk {b o l : Nat} (hb : b < 4) (f : o + l ≤ kL P b) : (R (kA s₀) b o l).Disjoint ⟨t.sp - 48, 48⟩ := by
@@ -960,20 +960,20 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
     away (sdisjK hp hf fS (.inl hs)) (sdisjK hp hf fN (.inl (by omega_using [hs, lim])))
       (sdisjK hp hf fO (.inl (by omega_using [hs, lim, oN]))) (sdisjK hp hf fO' (.inl (by omega_using [hs, lim, oN'])))
       (stk (by decide) hf)
-  have hi (o l : Nat) (hf : o + l ≤ kL P 3) (h1 : KG.NS + 1024 ≤ o)
-      (h2 : o + l ≤ Noise.outOff P true n ∨ Noise.outOff P true n + 1024 ≤ o)
-      (h3 : o + l ≤ Noise.outOff P true (n + 1) ∨ Noise.outOff P true (n + 1) + 1024 ≤ o) :
+  have hi (o l : Nat) (hf : o + l ≤ kL P 3) (h1 : KG.NS + 544 ≤ o)
+      (h2 : o + l ≤ Noise.outOff P true n ∨ Noise.outOff P true n + 544 ≤ o)
+      (h3 : o + l ≤ Noise.outOff P true (n + 1) ∨ Noise.outOff P true (n + 1) + 544 ≤ o) :
       ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (R (kA s₀) 3 o l).Disjoint q :=
     away (sdisjK hp hf fS (.inr (by omega_using [h1, lim]))) (sdisjK hp hf fN (.inr h1))
       (sdisjK hp hf fO h2) (sdisjK hp hf fO' h3) (stk (by decide) hf)
   refine WP.mono_syms (Noise.readonly_noisePair_layout (sha3 := sha3) (B := kA s₀ 3) hw hr true hn kb.x27 hc
     (rdy n (by omega_arith)) (rdy (n + 1) hn) (by rw [kb.sp]; exact Nat.le_trans (by decide) hp.sp64)
     (stk (b := 3) (o := KG.SS) (l := 2048) (by decide) fS) ffar) fun u ⟨ku, pu, qu⟩ sy => ?_
-  have sv : SV P = TP P + 2048 := rfl
-  have tp : TP P = SH P + 1024 * P.k + 1024 := rfl
-  have sh : SH P = AH + 1024 * (P.k * P.k) := rfl
+  have sv : SV P = TP P + 1088 := rfl
+  have tp : TP P = SH P + 544 * P.k + 544 := rfl
+  have sh : SH P = AH + 544 * (P.k * P.k) := rfl
   have hsv := hp.sv
-  obtain cst : KG.SB + 32 ≤ KG.SG ∧ KG.SG + 32 ≤ KG.SS ∧ KG.NS + 1024 ≤ AH := by decide
+  obtain cst : KG.SB + 32 ≤ KG.SG ∧ KG.SG + 32 ≤ KG.SS ∧ KG.NS + 544 ≤ AH := by decide
   obtain seed0 : ∀ q ∈ Noise.writes P true (kA s₀ 3) n t.sp, (R (kA s₀) 0 0 64).Disjoint q :=
     away (seed_disj hp (b := 3) (by decide) fS (by decide)) (seed_disj hp (b := 3) (by decide) fN (by decide))
       (seed_disj hp (b := 3) (by decide) fO (by decide)) (seed_disj hp (b := 3) (by decide) fO' (by decide))
@@ -989,7 +989,7 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
     simpa only [Noise.sampled, Noise.seedOff, Noise.transformed, Bool.true_or, ite_true, hsig, cw] using h'
   refine ⟨H.c.frame kbu (ku.cs .x24 (by decide) (by decide)) ku.frame fun r hr' =>
       ⟨sc KG.SB 32 (by kl) (by omega_using [cst]) r hr', sc KG.SG 32 (by kl) (by omega_using [cst]) r hr',
-        hi AH (1024 * (P.k * P.k)) (by kl) (by omega_using [cst]) (by omega_using [oH, sh]) (by omega_using [oH', sh]) r hr'⟩,
+        hi AH (544 * (P.k * P.k)) (by kl) (by omega_using [cst]) (by omega_using [oH, sh]) (by omega_using [oH', sh]) r hr'⟩,
     ?_, ?_, fun N hN => ?_, fun N hN => ?_⟩
   · rw [sy]; exact H.syms
   · exact H.tt.frameFar sy ku.rd ku.wr ku.sp ku.frame fun r hr' =>
@@ -999,8 +999,8 @@ theorem pairK_step {s₀ s t : State} (hp : Pre P s₀) (hr : Noise.Room P) {n :
     exact H.buf N hN
   · rcases (by omega_arith : N < n ∨ N = n ∨ N = n + 1) with hN' | rfl | rfl
     · obtain ⟨-, tS', -, -⟩ := out_far hw hr (N := N) (by omega_arith)
-      exact polyIsW_frame_poly (w16 := true) ku.frame (Noise.writes_old_far hw hr true (kA s₀ 3) hn hN'
-        (stk (b := 3) (o := Noise.outOff P true N) (l := 1024) (by decide) (by omega_using [tS', kl3]))) (H.done N hN')
+      exact polyIsW_frame_poly ku.frame (Noise.writes_old_far hw hr true (kA s₀ 3) hn hN'
+        (stk (b := 3) (o := Noise.outOff P true N) (l := 544) (by decide) (by omega_using [tS', kl3]))) (H.done N hN')
     · exact samp (by omega_arith) pu
     · exact samp hn qu
 
@@ -1082,9 +1082,9 @@ theorem zero_ok {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {mB mN : 
     rw [List.mem_singleton.mp hr]; exact st_far hp hb f hs
   refine ⟨⟨h.c.frame kbt (kt.cs .x24 (by decide) (by decide)) kt.frame fun r hr => ⟨far (by decide) (by kl) (.inr (by decide)) r hr,
       far (by decide) (by kl) (.inr (by decide)) r hr, far (by decide) (by kl) (.inr (by lom)) r hr⟩,
-    fun j hj => polyIsW_frame_poly (w16 := true) kt.frame (far (by decide) (by kl) (.inr (by lom))) (h.sp j hj),
+    fun j hj => polyIsW_frame_poly kt.frame (far (by decide) (by kl) (.inr (by lom))) (h.sp j hj),
     fun j hj => ?_, fun j hj => ?_, Frame.refl _ _⟩, zt⟩
-  · exact polyIsW_frame_poly (w16 := true) kt.frame (far (by decide) (Noise.noise_fits hr hj)
+  · exact polyIsW_frame_poly kt.frame (far (by decide) (Noise.noise_fits hr hj)
       (.inr (by have := Noise.noise_past_kg hr j; lom))) (h.errors j hj)
   · rw [bytesAt_frame kt.frame (far (by decide) (by kl) (.inl (by decide))) (by decide)]
     exact h.dk j hj

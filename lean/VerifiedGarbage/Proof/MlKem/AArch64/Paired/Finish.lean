@@ -48,7 +48,7 @@ open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 structure ExtraPostW (L : List Zq) (B : Nat → Byte) (aP p : Addr) (s u : State) : Prop where
   keep : Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15] s u
-  frame : Frame [polyRegion aP,⟨p,16⟩] s.mem u.mem
+  frame : Frame [slotRegion aP,⟨p,16⟩] s.mem u.mem
   coeffs : Rej8.CoeffsW u.mem aP (sampleAfter L B 56)
   checkpoint : checkpointW p aP (sampleAfter L B 56) u.mem
   x3 : u.gpr .x3=cAddr true aP (sampleAfter L B 56).length
@@ -63,7 +63,7 @@ theorem extra_ok (s : State)
     (hcp : checkpointW (s.gpr .x1) aP L s.mem)
     (h0 : InRegions s.wr (s.gpr .x1) 8)
     (h1 : InRegions s.wr (s.gpr .x1+8) 8)
-    (hd : (polyRegion aP).Disjoint ⟨s.gpr .x1,16⟩) :
+    (hd : (slotRegion aP).Disjoint ⟨s.gpr .x1,16⟩) :
     WP isa Impl.MlKem.AArch64.Paired.extraReject s
       (ExtraPostW L B aP (s.gpr .x1) s) := by
   have z0 : ∀ x : Addr, x+BitVec.ofNat 64 0=x := ptr_zero
@@ -103,7 +103,7 @@ theorem extra_ok (s : State)
       (by rw [b1,z0]; exact hd)) fun u hu => ?_
     rw [b1,z0] at hu
     refine ⟨((ha.keep.trans kb).trans hu.keep).mono (by simp),?_,hu.coeffs,hu.checkpoint,hu.x3,hu.x4,?_⟩
-    · have fb' : Frame [polyRegion aP,⟨s.gpr .x1,16⟩] s.mem b.mem := by
+    · have fb' : Frame [slotRegion aP,⟨s.gpr .x1,16⟩] s.mem b.mem := by
         rw [←ha.mem]
         exact fb.mono (by intro r hr; simp only [List.mem_singleton] at hr; subst r; simp)
       exact fb'.trans (hu.frame.mono (by intro r hr; simp only [List.mem_singleton] at hr; subst r; simp))
@@ -125,7 +125,7 @@ namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 def bothWrites (p a b : Addr) : List Region :=
-  [polyRegion a,polyRegion b,⟨p+1680,16⟩,⟨p+1696,16⟩]
+  [slotRegion a,slotRegion b,⟨p+1680,16⟩,⟨p+1696,16⟩]
 def bothRegs : List Reg :=
   [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x20,.x22,.x23]
 
@@ -141,7 +141,7 @@ structure ReadyW (L : List Zq) (B : Nat→Byte) (buf cur aP : Addr) (s : State) 
   saved : checkpointW cur aP L s.mem
   out0 : InRegions s.wr cur 8
   out1 : InRegions s.wr (cur+8) 8
-  apart : (polyRegion aP).Disjoint ⟨cur,16⟩
+  apart : (slotRegion aP).Disjoint ⟨cur,16⟩
 
 /-- An iteration of `extraBoth`. -/
 def bothBody : Prog isa :=
@@ -151,7 +151,7 @@ def bothBody : Prog isa :=
 
 structure BodyPostW (L : List Zq) (B : Nat→Byte) (cur aP : Addr) (t u : State) : Prop where
   keep : Keep bothRegs t u
-  frame : Frame [polyRegion aP,⟨cur,16⟩] t.mem u.mem
+  frame : Frame [slotRegion aP,⟨cur,16⟩] t.mem u.mem
   coeffs : Rej8.CoeffsW u.mem aP (sampleAfter L B 56)
   checkpoint : checkpointW cur aP (sampleAfter L B 56) u.mem
   flag : u.gpr .x22=t.gpr .x22 &&& fullFlag (sampleAfter L B 56)
@@ -208,9 +208,9 @@ structure BothPostW (L M : List Zq) (p a b : Addr) (s u : State) : Prop where
 structure BothReadyW (L M : List Zq) (A B : Nat→Byte) (p a b : Addr) (s : State) : Prop where
   pointer : s.gpr .x19=p
   scratch : Covers [⟨p,2048⟩] s.wr
-  farA : (Region.mk p 2048).Disjoint (polyRegion a)
-  farB : (Region.mk p 2048).Disjoint (polyRegion b)
-  apart : (polyRegion a).Disjoint (polyRegion b)
+  farA : (Region.mk p 2048).Disjoint (slotRegion a)
+  farB : (Region.mk p 2048).Disjoint (slotRegion b)
+  apart : (slotRegion a).Disjoint (slotRegion b)
   left : ReadyW L A (p+400) (p+1680) a s
   right : ReadyW M B (p+904) (p+1696) b s
   table : ∀mask<256,(Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint ⟨p,2048⟩
@@ -228,7 +228,7 @@ theorem ReadyW.only {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {s u : St
 theorem ReadyW.frame {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {t u : State}
     {rs : List Reg} {ws : List Region} (h : ReadyW L B buf cur aP t) (k : Keep rs t u)
     (hf : Frame ws t.mem u.mem) (h16 : .x16 ∉ rs := by decide)
-    (db : ∀r∈ws,(Region.mk buf (3*56+4)).Disjoint r) (dp : ∀r∈ws,(polyRegion aP).Disjoint r)
+    (db : ∀r∈ws,(Region.mk buf (3*56+4)).Disjoint r) (dp : ∀r∈ws,(slotRegion aP).Disjoint r)
     (dc : ∀r∈ws,(Region.mk cur 16).Disjoint r)
     (dt : ∀mask<256,∀r∈ws,(Region.mk (t.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint r) :
     ReadyW L B buf cur aP u := by
@@ -418,8 +418,8 @@ theorem extraStep_ok {s : State} {p a b c : Addr} {A B : Spec.Sha3.State} {L M :
    intro r hr
    simp only [bothWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
    rcases hr with rfl|rfl|rfl|rfl
-   · exact ⟨polyRegion a,by simp [stepWrites],fun _ h=>h⟩
-   · exact ⟨polyRegion b,by simp [stepWrites],fun _ h=>h⟩
+   · exact ⟨slotRegion a,by simp [stepWrites],fun _ h=>h⟩
+   · exact ⟨slotRegion b,by simp [stepWrites],fun _ h=>h⟩
    · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩
    · exact ⟨⟨p,2048⟩,by simp [stepWrites],Offset.sub_base p (by decide)⟩)
   have fine : Frame (resumeWrites p a b s.sp) s.mem t.mem := by
@@ -436,8 +436,8 @@ theorem extraStep_ok {s : State} {p a b c : Addr} {A B : Spec.Sha3.State} {L M :
    · intro r hr
      simp only [bothWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
      rcases hr with rfl|rfl|rfl|rfl
-     · exact ⟨polyRegion a,by simp [resumeWrites],fun _ h=>h⟩
-     · exact ⟨polyRegion b,by simp [resumeWrites],fun _ h=>h⟩
+     · exact ⟨slotRegion a,by simp [resumeWrites],fun _ h=>h⟩
+     · exact ⟨slotRegion b,by simp [resumeWrites],fun _ h=>h⟩
      all_goals exact ⟨⟨p,1712⟩,by simp [resumeWrites],Offset.sub_base p (by decide)⟩
   refine ⟨(ku.trans ht.keep).mono (by decide),(fu'.trans (by rw [← ku.sp]; exact ft)),fine,cu.frame ht.keep.rd ht.keep.wr ht.keep.sp ft,
     (ht.keep.get .x19).trans up,?_,ht.left,ht.right,ht.saveLeft,ht.saveRight,
@@ -524,8 +524,8 @@ theorem finish_ok {A B : Spec.Sha3.State} {p a b c : Addr} {initial s : State}
     simp only [resumeWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl|rfl|rfl
     · exact ⟨⟨p,2048⟩,by simp [stepWrites],Region.sub_prefix (by decide : 1712≤2048)⟩
-    · exact ⟨polyRegion a,by simp [stepWrites],fun _ h=>h⟩
-    · exact ⟨polyRegion b,by simp [stepWrites],fun _ h=>h⟩
+    · exact ⟨slotRegion a,by simp [stepWrites],fun _ h=>h⟩
+    · exact ⟨slotRegion b,by simp [stepWrites],fun _ h=>h⟩
     · exact ⟨_,by simp [stepWrites],fun _ h=>h⟩)
   have ft := hm.trans (by rw [← hk.sp]; exact fine)
   refine WP.mono (restore_ok kt (by rw [ht.keep.get .x19]; exact h.ptr)

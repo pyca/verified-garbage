@@ -192,7 +192,7 @@ theorem pairMCode_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : 
 theorem pairM_exec {sb ss off : Nat} {L : KemLay} {S : Impl.MlKem.AArch64.Hybrid.HSrc} {a j m : Nat}
     {s t : State} {tr : List Leak}
     (h : Exec isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m) s tr t) :
-    Exec isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1))) (finishCode sha3))
+    Exec isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+544*a) (off+544*(a+1))) (finishCode sha3))
       s tr t := by
   simp only [Impl.MlKem.AArch64.Hybrid.pairM, seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h

@@ -45,7 +45,7 @@ def beginPCode (sha3 : Impl.Sha3.AArch64.PairKernel) (L : KemLay) (sd bt sb ss a
 
 theorem pairP_iff (sb ss off sd bt : Nat) (L : KemLay) (a N₀ m : Nat) (s : State) (Q : State → Prop) :
     WP isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 sb ss off sd bt L a N₀ m) s Q ↔
-    WP isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m (off+1024*a) (off+1024*(a+1))) (finishCode sha3)) s Q := by
+    WP isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m (off+544*a) (off+544*(a+1))) (finishCode sha3)) s Q := by
   simp only [Impl.MlKem.AArch64.Kem16P.pairP, beginPCode, finishCode, seqs]
   simp only [WP.seq_iff (M := isa)]
 
@@ -55,10 +55,10 @@ structure PrfInput (p outA outB table st R B₀ : Addr) (s : State) : Prop where
   h28 : s.gpr .x27 = st
   tS : (Region.mk table 4096).Disjoint (stR st)
   tF : (Region.mk table 4096).Disjoint (frame s.sp)
-  aS : (polyRegion outA).Disjoint (stR st)
-  bS : (polyRegion outB).Disjoint (stR st)
-  aF : (polyRegion outA).Disjoint (bufR B₀)
-  bF : (polyRegion outB).Disjoint (bufR B₀)
+  aS : (slotRegion outA).Disjoint (stR st)
+  bS : (slotRegion outB).Disjoint (stR st)
+  aF : (slotRegion outA).Disjoint (bufR B₀)
+  bF : (slotRegion outB).Disjoint (bufR B₀)
   tB : (Region.mk table 4096).Disjoint (bufR B₀)
 
 theorem Context.frameP {s t : State} {p a b c st sp B₀ : Addr} (h : Context p a b c s)

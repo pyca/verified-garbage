@@ -15,7 +15,7 @@ polynomials; encryption transforms only the ephemeral secret.
 namespace VG.Impl.MlKem.AArch64.Noise
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 
-def noiseOff (L : KemLay) (n : Nat) : Nat := L.scl - 1024*L.k + 1024*n
+def noiseOff (L : KemLay) (n : Nat) : Nat := L.scl - 544*L.k + 544*n
 def initCore (sb n : Nat) : List Instr :=
  [.vop (.movi0 .v0)] ++
  ((List.range 25).map fun i => .strq .v0 .x19 (16*i)) ++

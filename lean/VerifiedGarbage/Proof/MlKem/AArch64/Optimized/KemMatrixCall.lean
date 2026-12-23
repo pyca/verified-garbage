@@ -39,7 +39,7 @@ def lastCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off : Nat) : Prog 
 theorem lastSample_eq (L : KemLay) (kg : Bool) :
     Impl.MlKem.AArch64.Paired.lastSample sha3 L kg =
       lastCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-        (L.k*L.k-1) L.k ((if kg then KG.AH else KEM.AH)+1024*(L.k*L.k-1)) := by
+        (L.k*L.k-1) L.k ((if kg then KG.AH else KEM.AH)+544*(L.k*L.k-1)) := by
   simp only [Impl.MlKem.AArch64.Paired.lastSample,fullSample_eq,lastCode,seqs]
 
 structure LastPostW (B : List Byte) (p out : Addr) (s t : State) : Prop where
@@ -67,7 +67,7 @@ theorem lastCode_ok {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
     (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
+    (hseedOut : (Region.mk seed 32).Disjoint (slotRegion out))
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table)
     (hstatus : s.gpr .x24=0 ∨ s.gpr .x24=1)
     (hseedK : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
@@ -135,8 +135,8 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64
 theorem pair_iff (L : KemLay) (kg : Bool) (a : Nat) (s : State) (Q : State→Prop) :
     WP isa (Impl.MlKem.AArch64.Paired.pair sha3 L kg a) s Q ↔
     WP isa (.seq (beginCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-      a (a+1) L.k ((if kg then KG.AH else KEM.AH)+1024*a)
-      ((if kg then KG.AH else KEM.AH)+1024*(a+1))) (finishCode sha3)) s Q := by
+      a (a+1) L.k ((if kg then KG.AH else KEM.AH)+544*a)
+      ((if kg then KG.AH else KEM.AH)+544*(a+1))) (finishCode sha3)) s Q := by
   simp only [Impl.MlKem.AArch64.Paired.pair,beginCode,finishCode,seqs]
   simp only [WP.seq_iff (M := isa)]
 
@@ -257,7 +257,7 @@ theorem safe_stk {s₀ : State} (hp : Pre P L s₀) : Safe P L s₀ ⟨s₀.sp -
 
 theorem pair_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
     {o l : Nat} (hf : o+l≤SV P+48)
-    (hs : (o+l≤SS ∨ SS+2048≤o) ∧ (o+l≤AH+1024*e ∨ AH+1024*(e+2)≤o)) :
+    (hs : (o+l≤SS ∨ SS+2048≤o) ∧ (o+l≤AH+544*e ∨ AH+544*(e+2)≤o)) :
     ∀r∈pairWrites L s₀ e,(R (kA s₀) L.sc o l).Disjoint r := by
   have hw := hp.wf
   intro r hr
@@ -287,13 +287,13 @@ theorem pair_sub {s₀ : State} {e : Nat} (he : e+1<P.k*P.k) :
   simp only [pairWrites,Paired.stepWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl|rfl
   · exact ⟨_,by simp,fun _ h => h⟩
-  · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
-  · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
+  · exact ⟨R (kA s₀) L.sc AH (544*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
+  · exact ⟨R (kA s₀) L.sc AH (544*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
   · exact ⟨below s₀.sp 64,by simp,stk_sub s₀⟩
 
 theorem last_far {s₀ : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
     {o l : Nat} (hf : o+l≤SV P+48)
-    (hs : (o+l≤SS ∨ SS+2048≤o) ∧ (o+l≤AH+1024*e ∨ AH+1024*(e+1)≤o)) :
+    (hs : (o+l≤SS ∨ SS+2048≤o) ∧ (o+l≤AH+544*e ∨ AH+544*(e+1)≤o)) :
     ∀r∈lastWrites L s₀ e,(R (kA s₀) L.sc o l).Disjoint r := by
   have hw := hp.wf
   intro r hr
@@ -321,7 +321,7 @@ theorem last_sub {s₀ : State} {e : Nat} (he : e<P.k*P.k) :
   simp only [lastWrites,Paired.fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl
   · exact ⟨_,by simp,fun _ h => h⟩
-  · exact ⟨R (kA s₀) L.sc AH (1024*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
+  · exact ⟨R (kA s₀) L.sc AH (544*(P.k*P.k)),by simp,R.sub2 (by omega_using []) (by omega_using [he])⟩
   · exact ⟨below s₀.sp 64,by simp,stk_sub s₀⟩
 
 end VG.Proof.MlKem.AArch64.Kem
@@ -350,7 +350,7 @@ theorem BInvW.paired {s₀ s t : State} (hp : Pre P L s₀) {mA : Mem} {ρ : Lis
   have hw := hp.wf
   have fr : Frame (pairWrites L s₀ e) s.mem t.mem := by
     have := ht.frame; rw [h.kb.sp] at this; exact this
-  have old {i : Nat} (hi : i<e) := pair_far hp he (o:=AH+1024*i) (l:=1024)
+  have old {i : Nat} (hi : i<e) := pair_far hp he (o:=AH+544*i) (l:=544)
     (by lom) (by constructor <;> lom)
   refine ⟨pair_kb hp he h.kb ht.keep fr,h.fr.trans (fr.sub (pair_sub he)),?_,?_,?_,?_⟩
   · rw [bytesAt_frame fr (pair_far hp he (o := SB) (l := 32) (by lom) (by constructor <;> lom)) (by decide)]
@@ -381,7 +381,7 @@ theorem BInvW.singleton {s₀ s t : State} (hp : Pre P L s₀) {mA : Mem} {ρ : 
   have hw := hp.wf
   have fr : Frame (lastWrites L s₀ e) s.mem t.mem := by
     have := ht.frame; rw [h.kb.sp] at this; exact this
-  have old {i : Nat} (hi : i<e) := last_far hp he (o:=AH+1024*i) (l:=1024)
+  have old {i : Nat} (hi : i<e) := last_far hp he (o:=AH+544*i) (l:=544)
     (by lom) (by constructor <;> lom)
   refine ⟨last_kb hp he h.kb ht.keep fr,h.fr.trans (fr.sub (last_sub he)),?_,?_,?_,?_⟩
   · rw [bytesAt_frame fr (last_far hp he (o := SB) (l := 32) (by lom) (by constructor <;> lom)) (by decide)]
@@ -484,7 +484,7 @@ theorem paired_step {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : List B
   have hw := hp.wf
   rw [Paired.pair_iff]
   refine WP.mono_syms (Paired.pairCode_ok (sha3 := sha3) (by decide) (by decide) (by decide)
-    (by change AH+1024*e<65536; lom) (by change AH+1024*(e+1)<65536; lom) (e28 h.kb SS) (e28 h.kb SB) (e28 h.kb (AH+1024*e)) (e28 h.kb (AH+1024*(e+1)))
+    (by change AH+544*e<65536; lom) (by change AH+544*(e+1)<65536; lom) (e28 h.kb SS) (e28 h.kb SB) (e28 h.kb (AH+544*e)) (e28 h.kb (AH+544*(e+1)))
     (fun j hj => ?_) (sdisj hp (by lom) (by lom) (by decide)) (pair_context hp he h.kb tb) rfl
     (by
       rw [h.acc]
@@ -503,11 +503,11 @@ theorem paired_step {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : List B
 
 theorem singleton_step {s₀ s : State} (hp : Pre P L s₀) {mA : Mem} {ρ : List Byte} {e : Nat}
     (he : e<P.k*P.k) (h : BInvW P L s₀ mA ρ e s) (tb : MatrixTable P L s₀ s) :
-    WP isa (Paired.lastCode sha3 SB SS e P.k (AH+1024*e)) s fun t =>
+    WP isa (Paired.lastCode sha3 SB SS e P.k (AH+544*e)) s fun t =>
       BInvW P L s₀ mA ρ (e+1) t ∧ MatrixTable P L s₀ t := by
   have hw := hp.wf
   refine WP.mono_syms (Paired.lastCode_ok (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
-    (e28 h.kb SS) (e28 h.kb SB) (e28 h.kb (AH+1024*e)) (fun j hj => ?_)
+    (e28 h.kb SS) (e28 h.kb SB) (e28 h.kb (AH+544*e)) (fun j hj => ?_)
     (sdisj hp (by lom) (by lom) (by decide)) (sdisj hp (by lom) (by lom) (by lom))
     (singleton_context hp he h.kb tb) rfl (by
       rw [h.acc]

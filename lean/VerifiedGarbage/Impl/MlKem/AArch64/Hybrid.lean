@@ -102,7 +102,7 @@ def squeezeM (sha3 : Sha3.AArch64.PairKernel) (S : HSrc) (j m : Nat) (via : Bool
 its working space at `ss` and its entries at `off`. -/
 def pairM (sha3 : Sha3.AArch64.PairKernel) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (via : Bool := false) : Prog isa :=
   seqs [Paired.initCall sb ss a (a+1) L.k, squeezeM (via := via) sha3 S j m,
-    Paired.rejectBoth (off+1024*a) (off+1024*(a+1)),
+    Paired.rejectBoth (off+544*a) (off+544*(a+1)),
     .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 

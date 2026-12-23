@@ -302,7 +302,7 @@ theorem initialMid_of {s u : State} {A B : Spec.Sha3.State} {p oA oB table : Add
     InitialMid (shakeStream B) p oB s u := by
   obtain ⟨kt,_,ct,t20,t21,t23,t1,_,ea,eb⟩ := h.inv
   have sA : Region.Sub ⟨p+BitVec.ofNat 64 1680,16⟩ ⟨p,2048⟩ := Offset.sub_base _ (by decide)
-  have hf : Frame [polyRegion oA,⟨p+BitVec.ofNat 64 1680,16⟩] s.mem u.mem := by
+  have hf : Frame [slotRegion oA,⟨p+BitVec.ofNat 64 1680,16⟩] s.mem u.mem := by
     have := hu.frame; rw [t1,t21] at this; exact this
   refine ⟨hu.keep.mono,hu.constants,by rw [hu.x20,t20,ptr_add],by rw [hu.x21,t23],
     by rw [hu.x1,t1,ptr_add],?_⟩

@@ -36,7 +36,7 @@ theorem coversTwo {xs : List Region} {a b : Region} (ha : Covers [a] xs) (hb : C
 
 theorem layout_limits {L : KemLay} (wf : L.Wf) (kg : Bool) :
     scratchOff kg+2048=nttOff kg ∧ seedOff kg+32≤scratchOff kg ∧
-    nttOff kg+1024≤L.scl ∧ L.scl<65536 := by
+    nttOff kg+544≤L.scl ∧ L.scl<65536 := by
   cases kg <;> unfold scratchOff seedOff nttOff <;> simp only [Bool.false_eq_true,ite_false,ite_true]
   all_goals constructor
   all_goals first | rfl | (constructor <;> first | decide | lom)

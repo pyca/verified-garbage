@@ -42,7 +42,7 @@ open VG.Impl.MlKem.AArch64
 def initialCode : Prog isa := Paired.rejectLoop
 
 def initialRegions (p a b : Addr) : List Region :=
- [polyRegion a,polyRegion b,⟨p+BitVec.ofNat 64 1680,16⟩,⟨p+BitVec.ofNat 64 1696,16⟩]
+ [slotRegion a,slotRegion b,⟨p+BitVec.ofNat 64 1680,16⟩,⟨p+BitVec.ofNat 64 1696,16⟩]
 
 /-- The registers `initialCode` changes. -/
 def initialRegs : List Reg :=
@@ -83,7 +83,7 @@ structure OneReadyR (B : Nat→Byte) (s : State) : Prop where
   constants : Rej8.Constants s
   out0 : InRegions s.wr (s.gpr .x1) 8
   out1 : InRegions s.wr (s.gpr .x1+8) 8
-  apart : (polyRegion (s.gpr .x21)).Disjoint ⟨s.gpr .x1,16⟩
+  apart : (slotRegion (s.gpr .x21)).Disjoint ⟨s.gpr .x1,16⟩
 
 def oneRegs : List Reg :=
  [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x20,.x21,.x22]
@@ -93,7 +93,7 @@ def doneFlag (L : List Zq) : BitVec 64 := if L.length=256 then 1 else 0
 
 structure OnePostW (B : Nat→Byte) (t u : State) : Prop where
   keep : Keep oneRegs t u
-  frame : Frame [polyRegion (t.gpr .x21),⟨t.gpr .x1,16⟩] t.mem u.mem
+  frame : Frame [slotRegion (t.gpr .x21),⟨t.gpr .x1,16⟩] t.mem u.mem
   coeffs : Rej8.CoeffsW u.mem (t.gpr .x21) (sampleAfter [] B 168)
   saved : checkpointW (t.gpr .x1) (t.gpr .x21) (sampleAfter [] B 168) u.mem
   flag : u.gpr .x22=t.gpr .x22 &&& doneFlag (sampleAfter [] B 168)
@@ -134,7 +134,7 @@ theorem oneBody_ok {t : State} {B : Nat→Byte} (h : OneReadyR B t) :
   have bw : b.wr=t.wr := hb.acc.wr.trans (ha.wr)
   have h0 : InRegions b.wr (b.gpr .x1+BitVec.ofNat 64 0) 8 := by rw [z0,b1,bw]; exact h.out0
   have h1 : InRegions b.wr (b.gpr .x1+BitVec.ofNat 64 (0+8)) 8 := by rw [b1,bw]; exact h.out1
-  have hd : (polyRegion (t.gpr .x21)).Disjoint ⟨b.gpr .x1+BitVec.ofNat 64 0,16⟩ := by rw [z0,b1]; exact h.apart
+  have hd : (slotRegion (t.gpr .x21)).Disjoint ⟨b.gpr .x1+BitVec.ofNat 64 0,16⟩ := by rw [z0,b1]; exact h.apart
   refine WP.block_append (WP.mono (Rej8.WP.constants (store_ok b (r:=.x1) (slot:=0) (by decide) (by decide)
     hb.acc.len hb.acc.coeffs hb.acc.x3 hb.acc.x4 h0 h1 hd) cb (by rfl)) fun c ⟨hc,cc⟩ => ?_)
   rw [z0,b1] at hc
@@ -159,7 +159,7 @@ theorem oneBody_ok {t : State} {B : Nat→Byte} (h : OneReadyR B t) :
     split <;> rfl
   have ct : ∀ r, r ∉ [.x2,.x3,.x4,.x5]++(.x0::Rej8.lRegs)++[] → c.gpr r=t.gpr r :=
     fun r hr => kc.gpr r hr
-  have fb : Frame [polyRegion (t.gpr .x21)] t.mem b.mem := by rw [←ha.mem]; exact hb.acc.frame
+  have fb : Frame [slotRegion (t.gpr .x21)] t.mem b.mem := by rw [←ha.mem]; exact hb.acc.frame
   refine ⟨(kc.trans ku.keep).mono,?_,?_,?_,?_,?_,?_,?_,?_,cu⟩
   · rw [ku.mem]
     exact (fb.mono (by simp)).trans (hc.frame.mono (by simp))
@@ -203,9 +203,9 @@ def InitialInv (A B : Nat→Byte) (p oA oB : Addr) (s : State) : Nat → State �
 structure InitialPre (p oA oB : Addr) (s : State) : Prop where
   ptr : s.gpr .x19=p
   scratch : Covers [⟨p,2048⟩] s.wr
-  da : (polyRegion oA).Disjoint ⟨p,2048⟩
-  db : (polyRegion oB).Disjoint ⟨p,2048⟩
-  dab : (polyRegion oA).Disjoint (polyRegion oB)
+  da : (slotRegion oA).Disjoint ⟨p,2048⟩
+  db : (slotRegion oB).Disjoint ⟨p,2048⟩
+  dab : (slotRegion oA).Disjoint (slotRegion oB)
   dt : ∀mask<256,(Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint ⟨p,2048⟩
 
 theorem initialStep0_ok {s t : State} {p oA oB : Addr} {A B : Nat→Byte}
@@ -221,7 +221,7 @@ theorem initialStep0_ok {s t : State} {p oA oB : Addr} {A B : Nat→Byte}
       by rw [t1,tw,BitVec.add_assoc]; exact Noise.inScratch (off:=1688) h.scratch (by decide) (by decide),
       by rw [t1,t21]; exact h.da.sub_right sA⟩
   refine WP.mono (oneBody_ok ready) fun u hu => ?_
-  have hf : Frame [polyRegion oA,⟨p+BitVec.ofNat 64 1680,16⟩] t.mem u.mem := by
+  have hf : Frame [slotRegion oA,⟨p+BitVec.ofNat 64 1680,16⟩] t.mem u.mem := by
     have := hu.frame; rw [t1,t21] at this; exact this
   have fu : Frame (initialRegions p oA oB) s.mem u.mem := ft.trans (hf.mono (by simp [initialRegions]))
   have eb' : Rej8.EnvW 168 B (p+BitVec.ofNat 64 904) oB u := by
@@ -251,7 +251,7 @@ theorem initialStep1_ok {s t : State} {p oA oB : Addr} {A B : Nat→Byte}
       by rw [t1,tw,BitVec.add_assoc]; exact Noise.inScratch (off:=1704) h.scratch (by decide) (by decide),
       by rw [t1,t21]; exact h.db.sub_right sB⟩
   refine WP.mono (oneBody_ok ready) fun u hu => ?_
-  have hf : Frame [polyRegion oB,⟨p+BitVec.ofNat 64 1696,16⟩] t.mem u.mem := by
+  have hf : Frame [slotRegion oB,⟨p+BitVec.ofNat 64 1696,16⟩] t.mem u.mem := by
     have := hu.frame; rw [t1,t21] at this; exact this
   have u6 : u.gpr .x6=BitVec.ofNat 64 (1696+16)-BitVec.ofNat 64 1712 := by
     rw [hu.x6,t1,t19,x6_after]

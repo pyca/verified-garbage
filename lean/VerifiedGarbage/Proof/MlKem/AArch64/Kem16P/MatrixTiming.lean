@@ -211,7 +211,7 @@ theorem afterStartP {s t : State} {p seed out table R B₀ : Addr}
 theorem LastStartPostP.seed {s t : State} {p seed out table R B₀ : Addr} {a k N₀ : Nat}
     {B : Nat → Byte} (h : LastStartPostP B p out table R B₀ N₀ s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hb : (Region.mk seed 32).Disjoint (bufR B₀))
+    (ho : (Region.mk seed 32).Disjoint (slotRegion out)) (hb : (Region.mk seed 32).Disjoint (bufR B₀))
     (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
     seedBytes t.mem seed a k = seedBytes s.mem seed a k := by
   unfold seedBytes
@@ -243,7 +243,7 @@ theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {s u : State}
     (hss : ss < 4096) (hsb : sb + 32 ≤ 32768) (h8 : sb % 8 = 0) (hoff : off < 65536)
     (hk : 0 < L.k) (hk256 : L.k ≤ 256)
     (ps : LastInput sb ss off p seed out table s) (pu : LastInput sb ss off p seed out table u)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out))
+    (ho : (Region.mk seed 32).Disjoint (slotRegion out))
     (hls : LayB p R B₀ s) (hlu : LayB p R B₀ u) (ap : BufApart p seed out table R B₀)
     (hR : s.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
     (hB : s.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
@@ -329,7 +329,7 @@ def PRel (P : KemLay) (L : Layout) (σ τ : State) (ρ : List Byte) (e c : Nat) 
   MT3 P L σ s ∧ MT3 P L τ u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE"
 
 /-- The singleton's memory. -/
-theorem layB_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3 ≤ 12) (h : KB P L s₀ s) :
+theorem layB_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3 ≤ 10) (h : KB P L s₀ s) :
     LayB (sA L s₀ SS) (sA L s₀ RB) (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) s := by
   have hw := hp.wf
   have bR := bufR_eq (L := L) (P := P) s₀ N₀
@@ -341,7 +341,7 @@ theorem layB_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3
     scr_stk hp h (by lom), scr_stk hp h (by lom), by rw [bR]; exact scr_stk hp h (by lom)⟩
 
 /-- The singleton's buffers, apart from the rest of its memory. -/
-theorem apart_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3 ≤ 12) (tb : MT3 P L s₀ s) :
+theorem apart_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 3 ≤ 10) (tb : MT3 P L s₀ s) :
     BufApart (sA L s₀ SS) (sA L s₀ SB) (aP L s₀ (P.k * P.k - 1)) (s.syms "VG_MLKEM_REJ_SHUFFLE")
       (sA L s₀ RB) (sA L s₀ (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) := by
   have hw := hp.wf
@@ -351,13 +351,13 @@ theorem apart_of {s₀ s : State} (hp : Pre P L s₀) {N₀ : Nat} (hN : N₀ + 
   have hn : 0 < P.k * P.k := Nat.mul_pos hk1 hk1
   have bR := bufR_eq (L := L) (P := P) s₀ N₀
   exact ⟨by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom), by rw [bR]; exact sdisj hp (by lom) (by lom) (by lom),
-    by rw [bR]; exact sdisj hp (o₂ := AH + 1024 * (P.k * P.k - 1)) (l₂ := 1024) (by lom) (by lom) (by lom),
+    by rw [bR]; exact sdisj hp (o₂ := AH + 544 * (P.k * P.k - 1)) (l₂ := 544) (by lom) (by lom) (by lom),
     by rw [bR]; exact tb.t.apart.sub_right (scratch_sub hp (by lom))⟩
 
 /-- A pair computing PRF outputs `N₀`, …, `N₀ + m - 1`. -/
 theorem prfPair_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {e N₀ m : Nat}
-    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3) :
+    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 10) (hm : m ≤ 3) :
     RelCT isa (PRel P L σ τ ρ e N₀) (Impl.MlKem.AArch64.Kem16P.pairP sha3 SB SS AH RB (TP P) P e N₀ m)
       (PRel P L σ τ ρ (e + 2) (N₀ + m)) := by
   intro s u tr ur t v h et eu
@@ -369,8 +369,8 @@ theorem prfPair_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) 
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; lom
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  have hoa : AH + 1024 * e < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
-  have hob : AH + 1024 * (e + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hoa : AH + 544 * e < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hob : AH + 544 * (e + 1) < 65536 := by simp only [KEM.AH]; omega_using [he, hkk]
   have ps := pair_input hp he h₁.b.kb t₁.t
   have hs := prf_input hp hk he hN h₁.b.kb t₁
   have pu := pair_input hq he h₂.b.kb t₂.t
@@ -404,7 +404,7 @@ theorem call_exec {name : String} {body : Prog isa} {s t : State} {tr : List Lea
 /-- A pair computing PRF outputs `N₀`, …, `N₀ + m - 1`. -/
 theorem prfPair_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {e N₀ m : Nat}
-    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 12) (hm : m ≤ 3) :
+    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 10) (hm : m ≤ 3) :
     RelCT isa (PRel P L σ τ ρ e N₀) (Impl.MlKem.AArch64.Kem16P.pairPCall sha3 SB SS AH RB (TP P) P e N₀ m)
       (PRel P L σ τ ρ (e + 2) (N₀ + m)) := by
   intro s u tr ur t v h et eu
@@ -415,7 +415,7 @@ theorem prfPair_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : P
 
 /-- A pair computing no PRF output after `G`. -/
 theorem plainPairP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
-    (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e + 1 < P.k * P.k) (hc : c ≤ 12) :
+    (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e + 1 < P.k * P.k) (hc : c ≤ 10) :
     RelCT isa (PRel P L σ τ ρ e c) (Impl.MlKem.AArch64.Paired.pair sha3 P false e) (PRel P L σ τ ρ (e + 2) c) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, h₁⟩, ⟨mτ, h₂⟩, t₁, t₂, sh⟩ := h
@@ -431,7 +431,7 @@ theorem plainPairP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L �
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
   have ct := Paired.pair_relCT (sha3 := sha3) (L := P) (kg := false) (a := e) (by decide) (by decide) (by decide)
-    (by change AH + 1024 * e < 65536; lom) (by change AH + 1024 * (e + 1) < 65536; lom) ps pu
+    (by change AH + 544 * e < 65536; lom) (by change AH + 544 * (e + 1) < 65536; lom) ps pu
     (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) (seeds e) (seeds (e + 1))
   have ht := exec_post (paired_stepQ (sha3 := sha3) hp he hc h₁ t₁) et
   have hv := exec_post (paired_stepQ (sha3 := sha3) hq he hc h₂ t₂) eu
@@ -440,7 +440,7 @@ theorem plainPairP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L �
 
 /-- The same, called. -/
 theorem plainPairP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
-    (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e + 1 < P.k * P.k) (hc : c ≤ 12) :
+    (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e + 1 < P.k * P.k) (hc : c ≤ 10) :
     RelCT isa (PRel P L σ τ ρ e c) (Impl.MlKem.AArch64.Kem16P.plainPairCall sha3 P e) (PRel P L σ τ ρ (e + 2) c) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, hs⟩, ⟨mτ, hu⟩, ts, tu, sym⟩ := h
@@ -450,8 +450,8 @@ theorem plainPairP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq 
 
 /-- The singleton computing no PRF output after `G`. -/
 theorem lastQ_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
-    (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e < P.k * P.k) (hc : c ≤ 12) :
-    RelCT isa (PRel P L σ τ ρ e c) (Paired.lastCode sha3 SB SS e P.k (AH + 1024 * e))
+    (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e < P.k * P.k) (hc : c ≤ 10) :
+    RelCT isa (PRel P L σ τ ρ e c) (Paired.lastCode sha3 SB SS e P.k (AH + 544 * e))
       (PRel P L σ τ ρ (e + 1) c) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, h₁⟩, ⟨mτ, h₂⟩, t₁, t₂, sh⟩ := h
@@ -475,7 +475,7 @@ theorem lastQ_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre
 /-- The singleton computing PRF outputs `N₀`, `N₀ + 1`, `N₀ + 2` after `G`. -/
 theorem lastPP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {N₀ : Nat}
-    (hN : N₀ + 3 ≤ 12) :
+    (hN : N₀ + 3 ≤ 10) :
     RelCT isa (PRel P L σ τ ρ (P.k * P.k - 1) N₀) (Impl.MlKem.AArch64.Kem16P.lastP sha3 P N₀)
       (PRel P L σ τ ρ (P.k * P.k - 1 + 1) (N₀ + 3)) := by
   intro s u tr ur t v h et eu
@@ -488,7 +488,7 @@ theorem lastPP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (
   have hk1 : 0 < P.k := hf.1
   have hn : 0 < P.k * P.k := Nat.mul_pos hk1 hk1
   have he : P.k * P.k - 1 < P.k * P.k := by omega_arith
-  have hoff : AH + 1024 * (P.k * P.k - 1) < 65536 := by simp only [KEM.AH]; omega_using [hkk]
+  have hoff : AH + 544 * (P.k * P.k - 1) < 65536 := by simp only [KEM.AH]; omega_using [hkk]
   have hbo : Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀ < 65536 := by
     simp only [Impl.MlKem.AArch64.Kem16P.bufOff]; lom
   have h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀ := by
@@ -506,7 +506,7 @@ theorem lastPP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
   have ct := lastCodeP_relCT (sha3 := sha3) P (a := P.k * P.k - 1) (by omega_arith) hbo h4 (by decide) (by decide)
-    (by decide) hoff hk1 (by omega_arith) ps pu (sdisj hp (o₂ := AH + 1024 * (P.k * P.k - 1)) (l₂ := 1024)
+    (by decide) hoff hk1 (by omega_arith) ps pu (sdisj hp (o₂ := AH + 544 * (P.k * P.k - 1)) (l₂ := 544)
       (by lom) (by lom) (by lom))
     ls lu (apart_of hp hN t₁) (e28 h₁.b.kb RB) (e28 h₁.b.kb _)
     (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) seed
@@ -517,7 +517,7 @@ theorem lastPP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (
 /-- The same, called. -/
 theorem lastPP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {N₀ : Nat}
-    (hN : N₀ + 3 ≤ 12) :
+    (hN : N₀ + 3 ≤ 10) :
     RelCT isa (PRel P L σ τ ρ (P.k * P.k - 1) N₀) (Impl.MlKem.AArch64.Kem16P.lastPCall sha3 P N₀)
       (PRel P L σ τ ρ (P.k * P.k - 1 + 1) (N₀ + 3)) := by
   intro s u tr ur t v h et eu

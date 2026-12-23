@@ -55,22 +55,22 @@ def BK : Nat := 920
 def PB : Nat := 928
 def SS : Nat := 1056
 def NS : Nat := 3104
-def AH : Nat := 4128
+def AH : Nat := 3648
 
 variable (L : KemLay)
 
-def SH : Nat := AH + 1024 * (L.k * L.k)
-def EP : Nat := SH L + 1024 * L.k
-def TP : Nat := EP L + 1024
-def PP : Nat := TP L + 1024
-def SV : Nat := PP L + 1024
+def SH : Nat := AH + 544 * (L.k * L.k)
+def EP : Nat := SH L + 544 * L.k
+def TP : Nat := EP L + 544
+/-- After six 168-byte buffers from `TP` (`Kem16P.bufOff`). -/
+def SV : Nat := TP L + 1088
 /-- Where `dk` is kept, after our caller's registers. -/
 def DK : Nat := SV L + 40
 
 /-- `Â[i, j]`. -/
-def aOff (i j : Nat) : Nat := AH + 1024 * (L.k * i + j)
+def aOff (i j : Nat) : Nat := AH + 544 * (L.k * i + j)
 /-- `ŝ[j]`. -/
-def sOff (j : Nat) : Nat := SH L + 1024 * j
+def sOff (j : Nat) : Nat := SH L + 544 * j
 
 end KG
 

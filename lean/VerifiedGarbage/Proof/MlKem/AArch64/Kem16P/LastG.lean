@@ -61,7 +61,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {s u : State}
     (hout : s.gpr .x27 + BitVec.ofNat 64 off = out)
     (hin : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
-    (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
+    (hseedOut : (Region.mk seed 32).Disjoint (slotRegion out))
     (hstatus : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1)
     (ku : Keep startBRegs s u) (svu : Noise.Saved p s u.mem) (u19 : u.gpr .x19 = p)
     (ctx : SingleContext p out table u) (ht : u.syms "VG_MLKEM_REJ_SHUFFLE" = table)
@@ -102,7 +102,7 @@ theorem lastTail_ok (L : Impl.MlKem.AArch64.KemLay) {s u : State}
     exact Offset.disjoint p (by decide) (by decide) (by decide))
   refine WP.seq (WP.mono_syms (Paired.reject_ok v (by decide) hoff (by decide)
     (by rw [v19, v28, hout]; exact env) cv) fun w h syw => ?_)
-  obtain fw : Frame [polyRegion out] v.mem w.mem := by rw [v28, hout] at h; exact h.frame
+  obtain fw : Frame [slotRegion out] v.mem w.mem := by rw [v28, hout] at h; exact h.frame
   obtain fwBig := fw.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
   obtain svw := svv.frame fw (by
     simp only [List.mem_singleton, forall_eq]
@@ -616,12 +616,12 @@ theorem lastGStart_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed st K B
 outputs from the memory `mG` right after `G`. -/
 structure GPost (B : List Byte) (p out st K B₀ : Addr) (N₀ : Nat) (s t : State) : Prop where
   keep : Keep Paired.pairRegs s t
-  frame : Frame (gStartW p st K B₀ s.sp ++ [polyRegion out]) s.mem t.mem
+  frame : Frame (gStartW p st K B₀ s.sp ++ [slotRegion out]) s.mem t.mem
   reduced : ReducedW (cw true) t.mem out
   result : sampleNTT 280 B = none ∨ sampleNTT 280 B = some (polyAtW (cw true) t.mem out)
   status : t.gpr .x24 = s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleNTT 280 B).isSome then 1 else 0)
   g : ∃ mG : Mem, Frame (gStartW p st K B₀ s.sp) s.mem mG ∧
-    Frame (gAfterW p st B₀ s.sp ++ [polyRegion out]) mG t.mem ∧
+    Frame (gAfterW p st B₀ s.sp ++ [slotRegion out]) mG t.mem ∧
     bytesAt mG K 32 = (Spec.MlKem.G (bytesAt s.mem (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.MB) 32 ++
       bytesAt s.mem st 32)).1 ∧
     bytesAt mG (st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB) 32 =
@@ -633,22 +633,22 @@ structure GPost (B : List Byte) (p out st K B₀ : Addr) (N₀ : Nat) (s t : Sta
 /-- **The singleton computing `G` and four PRF outputs.** -/
 theorem lastG_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed out table st K B₀ : Addr} {a N₀ : Nat}
     (hN : N₀ + 3 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) (N₀ + 2) < 65536)
-    (hoff : Impl.MlKem.AArch64.KEM.AH + 1024 * a < 65536) (hk : 0 < L.k) (hk256 : L.k ≤ 256)
+    (hoff : Impl.MlKem.AArch64.KEM.AH + 544 * a < 65536) (hk : 0 < L.k) (hk256 : L.k ≤ 256)
     (h28 : s.gpr .x27 = st) (h26 : s.gpr .x26 = K)
     (hp : st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.SS = p)
     (hseed : st + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.SB = seed)
-    (hout : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 1024 * a) = out)
+    (hout : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.KEM.AH + 544 * a) = out)
     (hin : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
-    (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
+    (hseedOut : (Region.mk seed 32).Disjoint (slotRegion out))
     (hstatus : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1)
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE" = table)
     (hl : LayG p st K B₀ s)
     (tW : ∀ r ∈ gStartW p st K B₀ s.sp, (Region.mk table 4096).Disjoint r)
     (sW : ∀ r ∈ gStartW p st K B₀ s.sp, (Region.mk seed 32).Disjoint r)
-    (hBO : (Region.mk B₀ 672).Disjoint (polyRegion out))
+    (hBO : (Region.mk B₀ 672).Disjoint (slotRegion out))
     (hB : st + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀)
-    (hOF : (polyRegion out).Disjoint (frame s.sp)) :
+    (hOF : (slotRegion out).Disjoint (frame s.sp)) :
     WP isa (Impl.MlKem.AArch64.Kem16P.lastG sha3 L a N₀) s
       (GPost (seedBytes s.mem seed a L.k) p out st K B₀ N₀ s) := by
   simp only [Impl.MlKem.AArch64.Kem16P.lastG, Impl.MlKem.AArch64.seqs, Paired.fullSample_eq,
@@ -674,7 +674,7 @@ theorem lastG_ok (L : Impl.MlKem.AArch64.KemLay) {s : State} {p seed out table s
   have hf := h.frame
   rw [hu.keep.sp] at hf
   obtain ⟨mG, f1, f2, key, r, prf⟩ := hu.g
-  obtain fW : ∀ r ∈ fullWrites p out s.sp, ∃ r' ∈ gAfterW p st B₀ s.sp ++ [polyRegion out], Region.Sub r r' := by
+  obtain fW : ∀ r ∈ fullWrites p out s.sp, ∃ r' ∈ gAfterW p st B₀ s.sp ++ [slotRegion out], Region.Sub r r' := by
     intro r hr
     simp only [fullWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl

@@ -172,14 +172,14 @@ theorem acceptedValues_eq (s : State) {B : Nat → Byte} {p : Nat}
 
 structure EnvW (N : Nat) (B : Nat → Byte) (bP aP : Addr) (s : State) : Prop where
   buf : ∀ p < 3 * N, s.mem (bP + BitVec.ofNat 64 p) = B p
-  disj : (⟨bP, 3 * N⟩ : Region).Disjoint (polyRegion aP)
+  disj : (⟨bP, 3 * N⟩ : Region).Disjoint (slotRegion aP)
   bound : N ≤ 280
   input16 : ∀t,t+4≤N → InRegions (s.rd++s.wr) (bP+BitVec.ofNat 64 (3*t)) 16
   /-- The second of two steps from 255 coefficients stores at most at 263. -/
   output16 : ∀i≤264, InRegions s.wr (cAddr true aP i) 16
   tableRead : ∀mask<256,InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16
   tableData : ∀mask<256,s.mem.read (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16=tableVec mask
-  tableDisj : ∀mask<256,(⟨s.gpr .x16+BitVec.ofNat 64 (16*mask),16⟩ : Region).Disjoint (polyRegion aP)
+  tableDisj : ∀mask<256,(⟨s.gpr .x16+BitVec.ofNat 64 (16*mask),16⟩ : Region).Disjoint (slotRegion aP)
 
 /-- Room for the words that clear a coefficient. -/
 theorem EnvW.ina {N : Nat} {B : Nat → Byte} {bP aP : Addr} {s : State} (h : EnvW N B bP aP s) :
@@ -201,7 +201,7 @@ structure RunW (initial : List Zq) (B : Nat → Byte) (bP aP : Addr) (s₀ : Sta
   x5 : (u.gpr .x5).toNat=r
   x15 : u.gpr .x15=cAddr true aP 256
   coeffs : ∀ i<(RL initial B t).length,i<256 → coeffAtW (cw true) u.mem aP i=cvW (RL initial B t) i
-  frame : Frame [polyRegion aP] s₀.mem u.mem
+  frame : Frame [slotRegion aP] s₀.mem u.mem
 
 theorem Constants.of_v {s u : State} (h : Constants s)
     (hv : ∀ r∈[VReg.v16,.v17,.v19,.v20],u.v r=s.v r) : Constants u :=
@@ -267,7 +267,7 @@ theorem step_ok {initial : List Zq} {N t r : Nat} {B : Nat → Byte} {bP aP : Ad
       rw [cvW,e,he,val_ofNat,Nat.mod_eq_of_lt hv]
       exact (BitVec.setWidth_eq _).symm.trans (BitVec.ofNat_toNat 16 _).symm
   · rw [hu.mem,h.x3]
-    exact h.frame.trans (Frame.write (r := polyRegion aP) (Frame.refl _ _) (by simp) _
+    exact h.frame.trans (Frame.write (r := slotRegion aP) (Frame.refl _ _) (by simp) _
       (contains_off (by simp only [cs_eq, ite_true]; omega_using [hl]) (by decide)))
 
 end VG.Proof.MlKem.AArch64.Rej8

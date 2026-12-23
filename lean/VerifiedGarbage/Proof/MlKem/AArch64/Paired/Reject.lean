@@ -46,7 +46,7 @@ theorem rejectEntry_ok (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<655
 
 structure RejectPostW (B : Nat → Byte) (aP : Addr) (flag : Reg) (s u : State) : Prop where
   keep : Keep (flag::[.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x15]) s u
-  frame : Frame [polyRegion aP] s.mem u.mem
+  frame : Frame [slotRegion aP] s.mem u.mem
   coeffs : Rej8.CoeffsW u.mem aP (sampleAfter [] B 168)
   x3 : u.gpr .x3=cAddr true aP (sampleAfter [] B 168).length
   x4 : (u.gpr .x4).toNat=256-(sampleAfter [] B 168).length

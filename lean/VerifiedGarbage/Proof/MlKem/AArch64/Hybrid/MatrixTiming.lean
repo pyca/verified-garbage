@@ -51,8 +51,8 @@ theorem hashPair_relCT {M : Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L
   have hw := hp.wf
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
-  have hoa : AH+1024*(2*i)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
-  have hob : AH+1024*(2*i+1)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hoa : AH+544*(2*i)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
+  have hob : AH+544*(2*i+1)<65536 := by simp only [KEM.AH]; omega_using [he, hkk]
   have ps := pair_input hp he h.1.b.kb h.2.2.1.t
   have pu := pair_input hq he h.2.1.b.kb h.2.2.2.1.t
   have hs := hash_input hp hk hM he h.1.b.kb h.2.2.1

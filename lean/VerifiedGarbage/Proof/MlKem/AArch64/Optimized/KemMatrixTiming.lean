@@ -351,7 +351,7 @@ theorem LastInput.afterStart {s t : State} {p seed out table : Addr} {sb ss off 
 theorem LastStartPostW.seed {s t : State} {p seed out table : Addr} {a k : Nat}
     (h : LastStartPostW (xofByte (seedBytes s.mem seed a k)) p out table s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
+    (ho : (Region.mk seed 32).Disjoint (slotRegion out)) (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
     seedBytes t.mem seed a k=seedBytes s.mem seed a k := by
   unfold seedBytes
   rw [bytesAt_frame h.frame (by
@@ -372,7 +372,7 @@ theorem lastCode_relCT {s u : State} {p seed out table : Addr} {sb ss off a k : 
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
     (ps : LastInput sb ss off p seed out table s) (pu : LastInput sb ss off p seed out table u)
-    (ho : (Region.mk seed 32).Disjoint (polyRegion out))
+    (ho : (Region.mk seed 32).Disjoint (slotRegion out))
     (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedEq : seedBytes s.mem seed a k=seedBytes u.mem seed a k) :
     RelCT isa (fun t v=>t=s ∧ v=u) (lastCode sha3 sb ss a k off) (fun _ _=>True) := by
@@ -431,7 +431,7 @@ variable {P : KemLay} {L : Layout}
 
 theorem pair_input {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*P.k)
     (h : KB P L s₀ s) (tb : MatrixTable P L s₀ s) :
-    Paired.BeginInput SB SS (AH+1024*e) (AH+1024*(e+1))
+    Paired.BeginInput SB SS (AH+544*e) (AH+544*(e+1))
       (sA L s₀ SS) (sA L s₀ SB) (aP L s₀ e) (aP L s₀ (e+1))
       (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
   have hw := hp.wf
@@ -443,7 +443,7 @@ theorem pair_input {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e+1<P.k*
 
 theorem last_input {s₀ s : State} (hp : Pre P L s₀) {e : Nat} (he : e<P.k*P.k)
     (h : KB P L s₀ s) (tb : MatrixTable P L s₀ s) :
-    Paired.LastInput SB SS (AH+1024*e) (sA L s₀ SS) (sA L s₀ SB) (aP L s₀ e)
+    Paired.LastInput SB SS (AH+544*e) (sA L s₀ SS) (sA L s₀ SB) (aP L s₀ e)
       (s.syms "VG_MLKEM_REJ_SHUFFLE") s := by
   have hw := hp.wf
   refine ⟨e28 h SS,e28 h SB,e28 h _,?_,

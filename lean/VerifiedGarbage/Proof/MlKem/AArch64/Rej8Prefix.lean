@@ -30,7 +30,7 @@ structure AccW (aP : Addr) (s₀ : State) (L : List Zq) (u : State) : Prop where
   x3 : u.gpr .x3 = cAddr true aP L.length
   x4 : (u.gpr .x4).toNat = 256 - L.length
   coeffs : CoeffsW u.mem aP L
-  frame : Frame [polyRegion aP] s₀.mem u.mem
+  frame : Frame [slotRegion aP] s₀.mem u.mem
 
 /-- The registers the loop changes. -/
 abbrev lRegs : List Reg := [.x2, .x3, .x4, .x5, .x6, .x7, .x15]

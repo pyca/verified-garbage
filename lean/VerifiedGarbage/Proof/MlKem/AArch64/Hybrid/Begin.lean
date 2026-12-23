@@ -30,7 +30,7 @@ open VG.Proof.MlKem.AArch64.Paired (Context stepWrites ProgressW accepted seedSt
   pair_frame)
 open VG.Proof.Sha3 (iterF)
 open VG.Spec.Sha3 (stateAt bytesAt)
-open VG.Proof.MlKem (polyRegion)
+open VG.Proof.MlKem (slotRegion)
 
 def beginMCode (sha3 : Impl.Sha3.AArch64.PairKernel) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (sb ss a b j m oa ob : Nat)
     : Prog isa :=
@@ -47,10 +47,10 @@ structure HashInput (S : Impl.MlKem.AArch64.Hybrid.HSrc) (p outA outB table e st
   h28 : s.gpr .x27 = st
   tS : (Region.mk table 4096).Disjoint (stR st)
   tF : (Region.mk table 4096).Disjoint (frame s.sp)
-  aS : (polyRegion outA).Disjoint (stR st)
-  bS : (polyRegion outB).Disjoint (stR st)
-  aE : (polyRegion outA).Disjoint ⟨e, S.len⟩
-  bE : (polyRegion outB).Disjoint ⟨e, S.len⟩
+  aS : (slotRegion outA).Disjoint (stR st)
+  bS : (slotRegion outB).Disjoint (stR st)
+  aE : (slotRegion outA).Disjoint ⟨e, S.len⟩
+  bE : (slotRegion outB).Disjoint ⟨e, S.len⟩
 
 /-- The writes of a hashing pair. -/
 def pairWrites3 (p a b st sp : Addr) : List Region := stepWrites p a b sp ++ [stR st, frame sp]

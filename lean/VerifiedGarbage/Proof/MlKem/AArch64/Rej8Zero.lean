@@ -20,7 +20,7 @@ def PrefixZero (m : Mem) (aP : Addr) (L : List Zq) (j : Nat) : Prop :=
 
 structure ZInv (aP : Addr) (L : List Zq) (s : State) (j : Nat) (u : State) : Prop where
   keep : Keep [.x3,.x4,.x13] s u
-  frame : Frame [polyRegion aP] s.mem u.mem
+  frame : Frame [slotRegion aP] s.mem u.mem
   x3 : u.gpr .x3=cAddr true aP j
   x4 : (u.gpr .x4).toNat=256-j
   coeffs : PrefixZero u.mem aP L j
@@ -38,7 +38,7 @@ theorem zeroBody_ok {aP : Addr} {L : List Zq} {s u : State} {j : Nat}
     rw [hv.mem,hc.mem,hb.mem,ea,ha.mem]
     rfl
   refine ⟨(h.keep.trans hk).mono (by decide),?_,?_,?_,?_⟩
-  · rw [hm]; exact h.frame.writeW (List.mem_singleton_self _) _ (cAddr_contains4 true _ hj)
+  · rw [hm]; exact h.frame.writeW (List.mem_singleton_self _) _ (cAddr_contains4 _ hj)
   · rw [hv.gpr .x3 (by decide),ec,hb.gpr,ha.gpr .x3 (by decide),h.x3,← cAddr_add true aP j 1]
     rfl
   · rw [ev,toNat_sub_n (by rw [hc.gpr .x4 (by decide),hb.gpr,ha.gpr .x4 (by decide),h.x4]; change 1≤256-j; omega_using [hj]),
@@ -56,7 +56,7 @@ theorem zeroSuffix_prefix {aP : Addr} {L : List Zq} {s : State}
     (hl : L.length≤256) (hc : CoeffsW s.mem aP L)
     (h3 : s.gpr .x3=cAddr true aP L.length) (h4 : (s.gpr .x4).toNat=256-L.length) :
     WP isa zeroSuffix s fun u => Keep [.x3,.x4,.x13] s u ∧
-      Frame [polyRegion aP] s.mem u.mem ∧
+      Frame [slotRegion aP] s.mem u.mem ∧
         CoeffsUpToW true u.mem aP L.length (cvW L) (fun _ => 0) := by
   have zi : ZInv aP L s L.length s :=
     ⟨Keep.refl _ _,Frame.refl _ _,h3,h4,fun i hi => by rw [ite_eq_left hi]; exact hc i hi⟩

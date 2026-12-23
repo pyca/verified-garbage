@@ -713,8 +713,8 @@ at `w`. -/
 structure Ready (name : String) (n : Nat) (W : List (BitVec 64)) (s : State) (f w : Addr) : Prop where
   held : Holds s.mem (s.syms name) n W
   read : Covers [⟨s.syms name, n⟩] (s.rd ++ s.wr)
-  output : (Region.mk (s.syms name) n).Disjoint ⟨f, 1024⟩
-  scratch : (Region.mk (s.syms name) n).Disjoint ⟨w, 1024⟩
+  output : (Region.mk (s.syms name) n).Disjoint ⟨f, 544⟩
+  scratch : (Region.mk (s.syms name) n).Disjoint ⟨w, 544⟩
 
 /-- The sizes of the tables. -/
 abbrev fwdBytes : Nat := 1152
@@ -872,7 +872,7 @@ theorem call_ok {op : Poly → Poly} {fn name : String} {n : Nat} {W : List (Bit
   refine WP.seq (WP.mono_syms (wp_ptrTo' (by decide) ho fun s₁ h₁ e₁ => And.intro h₁ e₁) fun s₁ ⟨h₁, e₁⟩ hy => ?_)
   have c0 : s₁.callEntry.gpr .x0 = f := (State.callEntry_gpr s₁ (by decide)).trans (e₁.trans hf)
   have cy : s₁.callEntry.syms = s.syms := hy
-  have hsub : Region.Sub ⟨f, 512⟩ ⟨f, 1024⟩ := Region.sub_prefix (by decide)
+  have hsub : Region.Sub ⟨f, 512⟩ ⟨f, 544⟩ := Region.sub_prefix (by decide)
   refine WP.callV (k := contract op name n W) hv (rd := [⟨s.syms name, n⟩]) (wr := [⟨f, 512⟩]) ?_ ?_ ?_ ?_ hn
   · simp only [contract, State.withRegions_gpr, State.withRegions_rd, State.withRegions_wr,
       State.withRegions_mem, State.callEntry_mem, c0]
@@ -945,7 +945,7 @@ theorem TransformTable.frame {s t : State} {symbol : String} {n : Nat} {W : List
 
 /-- The table is ready for a transform of the polynomial at `f`. -/
 theorem TransformTable.ready {s : State} {symbol : String} {n : Nat} {W : List (BitVec 64)}
- (h : TransformTable s symbol n W) {f w : Addr} (hc : Covers [⟨f,1024⟩,⟨w,1024⟩] s.wr) : Ntt16.Ready symbol n W s f w :=
+ (h : TransformTable s symbol n W) {f w : Addr} (hc : Covers [⟨f,544⟩,⟨w,544⟩] s.wr) : Ntt16.Ready symbol n W s f w :=
  ⟨h.1,h.2.1,h.apart (Covers.head hc),h.apart (Covers.head (Covers.tail hc))⟩
 
 theorem TransformTables.frame {s t : State} {rs : List Region} (h : TransformTables s)

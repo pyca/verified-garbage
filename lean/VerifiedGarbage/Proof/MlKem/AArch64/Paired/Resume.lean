@@ -38,7 +38,7 @@ theorem checkpoint_frame {m m' : Mem} {p a : Addr} {L : List Zq} {rs : List Regi
 
 theorem coeffs_frame {m m' : Mem} {p : Addr} {L : List Zq} {rs : List Region}
     (h : Rej8.CoeffsW m p L) (hl : L.length≤256) (hf : Frame rs m m')
-    (hd : ∀r∈rs,(polyRegion p).Disjoint r) : Rej8.CoeffsW m' p L := by
+    (hd : ∀r∈rs,(slotRegion p).Disjoint r) : Rej8.CoeffsW m' p L := by
   intro i hi
   rw [coeffAtW_frame hf hd (by omega_using [hl, hi])]
   exact h i hi
@@ -79,25 +79,25 @@ namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
 /-- What a step writes, with the stack pointer at `sp`: the permutation's frame too. -/
-def stepWrites (p a b sp : Addr) : List Region := [⟨p,2048⟩,polyRegion a,polyRegion b,⟨sp - 48, 48⟩]
+def stepWrites (p a b sp : Addr) : List Region := [⟨p,2048⟩,slotRegion a,slotRegion b,⟨sp - 48, 48⟩]
 
 structure Context (p a b c : Addr) (s : State) : Prop where
   scratch : Covers [⟨p,2048⟩] s.wr
-  outA : Covers [polyRegion a] s.wr
-  outB : Covers [polyRegion b] s.wr
-  farA : (Region.mk p 2048).Disjoint (polyRegion a)
-  farB : (Region.mk p 2048).Disjoint (polyRegion b)
-  apart : (polyRegion a).Disjoint (polyRegion b)
+  outA : Covers [slotRegion a] s.wr
+  outB : Covers [slotRegion b] s.wr
+  farA : (Region.mk p 2048).Disjoint (slotRegion a)
+  farB : (Region.mk p 2048).Disjoint (slotRegion b)
+  apart : (slotRegion a).Disjoint (slotRegion b)
   artifact : Rej8.TableArtifact s.mem c
   readable : Covers [⟨c,4096⟩] (s.rd++s.wr)
   tableScratch : (Region.mk c 4096).Disjoint ⟨p,2048⟩
-  tableA : (Region.mk c 4096).Disjoint (polyRegion a)
-  tableB : (Region.mk c 4096).Disjoint (polyRegion b)
+  tableA : (Region.mk c 4096).Disjoint (slotRegion a)
+  tableB : (Region.mk c 4096).Disjoint (slotRegion b)
   /-- The permutation's frame, below the stack pointer, apart from the rest. -/
   sp48 : 48 ≤ s.sp.toNat
   stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩
-  stkA : (polyRegion a).Disjoint ⟨s.sp - 48, 48⟩
-  stkB : (polyRegion b).Disjoint ⟨s.sp - 48, 48⟩
+  stkA : (slotRegion a).Disjoint ⟨s.sp - 48, 48⟩
+  stkB : (slotRegion b).Disjoint ⟨s.sp - 48, 48⟩
   stkT : (Region.mk c 4096).Disjoint ⟨s.sp - 48, 48⟩
 
 theorem Context.frame {s t : State} {p a b c : Addr} (h : Context p a b c s)
@@ -121,8 +121,8 @@ theorem Context.envW {s : State} {p a b c out : Addr} {N off : Nat} {B : Nat→B
     (hout : out=a ∨ out=b)
     (bytes : ∀i<3*N,s.mem ((p+BitVec.ofNat 64 off)+BitVec.ofNat 64 i)=B i) :
     Rej8.EnvW N B (p+BitVec.ofNat 64 off) out s := by
-  have hc : Covers [polyRegion out] s.wr := by rcases hout with rfl|rfl; exact h.outA; exact h.outB
-  have hd : (Region.mk p 2048).Disjoint (polyRegion out) := by rcases hout with rfl|rfl; exact h.farA; exact h.farB
+  have hc : Covers [slotRegion out] s.wr := by rcases hout with rfl|rfl; exact h.outA; exact h.outB
+  have hd : (Region.mk p 2048).Disjoint (slotRegion out) := by rcases hout with rfl|rfl; exact h.farA; exact h.farB
   have ht : Rej8.TableReady s out := by
     refine ⟨by rw [hx]; exact h.artifact,by rw [hx]; exact h.readable,?_⟩
     rw [hx]
@@ -157,7 +157,7 @@ theorem zeroExtra_ok (s : State) {slot : Nat} (ho : slot+8<32768) (ha : slot%8=0
     (h1 : InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 (slot+8)) 8)
     (hw : ∀i<256,InRegions s.wr (cAddr true aP i) 4) :
     WP isa (Impl.MlKem.AArch64.Paired.zeroExtra slot) s fun u =>
-      Keep [.x3,.x4,.x13] s u ∧ Frame [polyRegion aP] s.mem u.mem ∧
+      Keep [.x3,.x4,.x13] s u ∧ Frame [slotRegion aP] s.mem u.mem ∧
       CoeffsUpToW true u.mem aP L.length (Sample.cvW L) (fun _ => 0) ∧ ReducedW (cw true) u.mem aP := by
   refine WP.seq (WP.mono (load_checkpoint s ho ha h0 h1) fun a ⟨ha,_,a3,a4⟩ => ?_)
   refine WP.mono (Rej8.zeroSuffix_prefix (by rw [ha.wr]; exact hw) hl
@@ -191,13 +191,13 @@ theorem zeroBoth_ok {s : State} {p a b c : Addr} {L M : List Zq}
     (sa : checkpointW (p+1680) a L s.mem) (sb : checkpointW (p+1696) b M s.mem) :
     WP isa (.seq (Impl.MlKem.AArch64.Paired.zeroExtra 1680)
       (Impl.MlKem.AArch64.Paired.zeroExtra 1696)) s fun u =>
-      Keep [.x3,.x4,.x13] s u ∧ Frame [polyRegion a,polyRegion b] s.mem u.mem ∧
+      Keep [.x3,.x4,.x13] s u ∧ Frame [slotRegion a,slotRegion b] s.mem u.mem ∧
       CoeffsUpToW true u.mem a L.length (Sample.cvW L) (fun _=>0) ∧ ReducedW (cw true) u.mem a ∧
       CoeffsUpToW true u.mem b M.length (Sample.cvW M) (fun _=>0) ∧ ReducedW (cw true) u.mem b := by
   have iw {o l : Nat} (h : o+l≤2048) := in_rd_wr (rd := s.rd) (Noise.inScratch hctx.scratch h (by decide))
   refine WP.seq (WP.mono (zeroExtra_ok s (slot:=1680) (by decide) (by decide) hl ca
     (by rw [hp]; exact sa) (by rw [hp]; exact iw (by decide)) (by rw [hp]; exact iw (by decide))
-    (fun i hi=>Noise.inScratch hctx.outA (cs_store_le true hi) (by decide))) fun t ⟨kt,ft,ct,rt⟩ => ?_)
+    (fun i hi=>Noise.inScratch hctx.outA (cs_store_le hi) (by decide))) fun t ⟨kt,ft,ct,rt⟩ => ?_)
   have t19 : t.gpr .x19=p := (kt.get .x19).trans hp
   have cb' : Rej8.CoeffsW t.mem b M := coeffs_frame cb hm ft (by
     intro r hr; rw [List.mem_singleton.mp hr]; exact hctx.apart.symm)
@@ -209,7 +209,7 @@ theorem zeroBoth_ok {s : State} {p a b c : Addr} {L M : List Zq}
   refine WP.mono (zeroExtra_ok t (slot:=1696) (by decide) (by decide) hm cb' sb'
     (by rw [kt.rd,kt.wr,t19]; exact iw (by decide))
     (by rw [kt.rd,kt.wr,t19]; exact iw (by decide))
-    (fun i hi=>by rw [kt.wr]; exact Noise.inScratch hctx.outB (cs_store_le true hi) (by decide))) fun u ⟨ku,fu,cu,ru⟩ => ?_
+    (fun i hi=>by rw [kt.wr]; exact Noise.inScratch hctx.outB (cs_store_le hi) (by decide))) fun u ⟨ku,fu,cu,ru⟩ => ?_
   have ca' : CoeffsUpToW true u.mem a L.length (Sample.cvW L) (fun _=>0) := by
     intro i hi
     rw [coeffAtW_frame fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact hctx.apart) hi]
@@ -230,7 +230,7 @@ variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem VG.Proof.Sha3
 open VG.Proof.Sha3.AArch64.Neon
 
-def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,polyRegion a,polyRegion b,⟨sp - 48, 48⟩]
+def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,slotRegion a,slotRegion b,⟨sp - 48, 48⟩]
 
 def resumeRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x29,.x20,.x21,.x22,.x23]
 

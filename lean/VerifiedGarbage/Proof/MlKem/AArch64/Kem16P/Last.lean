@@ -275,7 +275,7 @@ def fullWritesP (p out B₀ sp : Addr) : List Region := fullWrites p out sp ++ [
 structure BufApart (p seed out table R B₀ : Addr) : Prop where
   lay : (Region.mk p 2048).Disjoint (bufR B₀)
   seed : (Region.mk seed 32).Disjoint (bufR B₀)
-  out : (bufR B₀).Disjoint (polyRegion out)
+  out : (bufR B₀).Disjoint (slotRegion out)
   table : (Region.mk table 4096).Disjoint (bufR B₀)
 
 theorem ctx_frameP {s t : State} {p out table B₀ : Addr} (h : SingleContext p out table s)
@@ -369,7 +369,7 @@ theorem lastStartP_ok (L : Impl.MlKem.AArch64.KemLay) {s : State}
         exact (ap.lay.sub_left (Offset.sub_base p (by decide))).symm)
       refine WP.mono (Paired.reject_ok v (by decide) hoff (by decide)
         (by rw [v19, v28, hout]; exact env) cv) fun t h => ?_
-      obtain ft : Frame [polyRegion out] v.mem t.mem := by rw [v28, hout] at h; exact h.frame
+      obtain ft : Frame [slotRegion out] v.mem t.mem := by rw [v28, hout] at h; exact h.frame
       obtain ftBig := ft.mono (rs' := fullWritesP p out B₀ v.sp) (by simp [fullWritesP, fullWrites])
       have us : u.sp = s.sp := ku.sp
       have vs : v.sp = s.sp := kv.sp.trans ku.sp
@@ -399,7 +399,7 @@ def lastCodeP (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off bo N₀ : Nat
 theorem lastP_eq (L : Impl.MlKem.AArch64.KemLay) (N₀ : Nat) :
     Impl.MlKem.AArch64.Kem16P.lastP sha3 L N₀ =
       lastCodeP sha3 Impl.MlKem.AArch64.KEM.SB Impl.MlKem.AArch64.KEM.SS (L.k * L.k - 1) L.k
-        (Impl.MlKem.AArch64.KEM.AH + 1024 * (L.k * L.k - 1)) (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀)
+        (Impl.MlKem.AArch64.KEM.AH + 544 * (L.k * L.k - 1)) (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀)
         N₀ := by
   simp only [Impl.MlKem.AArch64.Kem16P.lastP, Paired.fullSample_eq,
     lastCodeP, Impl.MlKem.AArch64.seqs, Bool.false_eq_true, ↓reduceIte]
@@ -436,7 +436,7 @@ theorem lastCodeP_ok (L : Impl.MlKem.AArch64.KemLay) {s : State}
     (hout : s.gpr .x27 + BitVec.ofNat 64 off = out)
     (hin : ∀ j < 4, InRegions (s.rd ++ s.wr) (seed + BitVec.ofNat 64 (8 * j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
-    (hseedOut : (Region.mk seed 32).Disjoint (polyRegion out))
+    (hseedOut : (Region.mk seed 32).Disjoint (slotRegion out))
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE" = table)
     (hstatus : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1)
     (hl : LayB p R B₀ s) (ap : BufApart p seed out table R B₀)

@@ -85,7 +85,7 @@ def fullFinishRegs : List Reg := [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,
 
 structure FullFinishPostW (B : Nat → Byte) (out : Addr) (flags s u : State) : Prop where
   keep : Keep fullFinishRegs s u
-  frame : Frame [polyRegion out] s.mem u.mem
+  frame : Frame [slotRegion out] s.mem u.mem
   coeffs : CoeffsUpToW true u.mem out (sampleAfter [] B 280).length (Sample.cvW (sampleAfter [] B 280))
     (fun _ => 0)
   reduced : ReducedW (cw true) u.mem out
@@ -96,7 +96,7 @@ structure FullFinishPostW (B : Nat → Byte) (out : Addr) (flags s u : State) : 
 theorem fullFinish_ok {s flags : State} {p out : Addr} {B : Nat → Byte}
     (he : Rej8.EntryW [] 280 B (p+400) out s)
     (hp : s.gpr .x19=p) (hf : Flags p flags s.mem)
-    (hd : (flagR p).Disjoint (polyRegion out))
+    (hd : (flagR p).Disjoint (slotRegion out))
     (hr0 : InRegions (s.rd++s.wr) (p+1848) 8)
     (hr1 : InRegions (s.rd++s.wr) (p+1856) 8) :
     WP isa fullFinish s (FullFinishPostW B out flags s) := by
@@ -107,7 +107,7 @@ theorem fullFinish_ok {s flags : State} {p out : Addr} {B : Nat → Byte}
     ha.acc.len (by rw [hb.mem]; exact ha.acc.coeffs)
     (by rw [hb.get .x3]; exact ha.acc.x3)
     (by rw [hb.get .x4]; exact ha.acc.x4)) fun c ⟨kc,fc,cc⟩ => ?_)
-  have frame : Frame [polyRegion out] s.mem c.mem := by
+  have frame : Frame [slotRegion out] s.mem c.mem := by
     exact ha.acc.frame.trans (by rw [←hb.mem]; exact fc)
   have flagsC := hf.frame frame (by simpa using hd)
   have h19 : c.gpr .x19=p := by rw [kc.get .x19,hb.get .x19,ha.keep.get .x19,hp]
@@ -239,13 +239,13 @@ def prepRegs : List Reg := [.x2,.x3,.x4,.x5,.x9,.x16]
 
 theorem fullPrep_ok {s : State} {p out : Addr} {off : Nat} {B : Nat → Byte}
     (hoff : off<65536) (hp : s.gpr .x19=p) (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
-    (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,1024⟩] s.wr)
-    (hd : (Region.mk p 2048).Disjoint ⟨out,1024⟩)
+    (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,544⟩] s.wr)
+    (hd : (Region.mk p 2048).Disjoint ⟨out,544⟩)
     (bytes : ∀i<840,s.mem ((p+400)+BitVec.ofNat 64 i)=B i)
     (tab : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE"))
     (tr : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr))
     (ts : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨p,2048⟩)
-    (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩) :
+    (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,544⟩) :
     WP isa (.block (fullPrep off)) s fun u =>
       Keep prepRegs s u ∧ Frame (prepWrites p) s.mem u.mem ∧ Rej8.EntryW [] 280 B (p+400) out u ∧ u.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE" := by
   have iw {o l : Nat} (h : o+l≤2048) := Noise.inScratch hc h (by decide)
@@ -403,14 +403,14 @@ def fullSampleCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss off a k : Nat) :
 theorem fullSample_eq (L : KemLay) (kg : Bool) (a : Nat) :
     Impl.MlKem.AArch64.Paired.fullSample sha3 L kg a =
       fullSampleCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-        ((if kg then KG.AH else KEM.AH)+1024*a) a L.k := by
+        ((if kg then KG.AH else KEM.AH)+544*a) a L.k := by
   simp only [Impl.MlKem.AArch64.Paired.fullSample,fullSampleCode,fullPrep,fullEntry,
     fullFinish,singleBody,singleWords,Rej8.zeroSuffix,Rej8.zeroBody,seqs,List.append_assoc]
 
 def fullRegs : List Reg := fullStartRegs++prepRegs++fullFinishRegs
 
 /-- What a singleton sample writes, with the stack pointer at `sp`: the permutation's frame too. -/
-def fullWrites (p out sp : Addr) : List Region := [⟨p,2048⟩,polyRegion out,⟨sp - 48, 48⟩]
+def fullWrites (p out sp : Addr) : List Region := [⟨p,2048⟩,slotRegion out,⟨sp - 48, 48⟩]
 
 structure FullPostW (B : Nat → Byte) (p out : Addr) (initial s u : State) : Prop where
   keep : Keep fullRegs s u
@@ -429,14 +429,14 @@ theorem fullSampleCode_ok {s initial : State} {p seed out : Addr} {sb ss off a k
     (hp : s.gpr .x19=p) (hbase : s.gpr .x27+BitVec.ofNat 64 ss=p)
     (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed) (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
-    (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,1024⟩] s.wr)
+    (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,544⟩] s.wr)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
-    (hd : (Region.mk p 2048).Disjoint ⟨out,1024⟩)
+    (hd : (Region.mk p 2048).Disjoint ⟨out,544⟩)
     (sv : Noise.Saved p initial s.mem)
     (tab : Rej8.TableArtifact s.mem (s.syms "VG_MLKEM_REJ_SHUFFLE"))
     (tr : Covers [⟨s.syms "VG_MLKEM_REJ_SHUFFLE",4096⟩] (s.rd++s.wr))
     (ts : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨p,2048⟩)
-    (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩)
+    (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,544⟩)
     (hsp : 48 ≤ s.sp.toNat) (hpk : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩)
     (tk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s.sp - 48, 48⟩) :
     WP isa (fullSampleCode sha3 sb ss off a k) s
@@ -461,9 +461,9 @@ theorem fullSampleCode_ok {s initial : State} {p seed out : Addr} {sb ss off a k
         rcases hr with rfl | rfl <;> exact Offset.disjoint p (by decide) (by decide) (by decide)
       have cf := flagsb.frame fc prepFlag
       have cs := svb.frame fc prepSaved
-      have flagOut : (flagR p).Disjoint (polyRegion out) :=
+      have flagOut : (flagR p).Disjoint (slotRegion out) :=
         hd.sub_left (Offset.sub_base p (by decide))
-      have savedOut : (Noise.savedR p).Disjoint (polyRegion out) :=
+      have savedOut : (Noise.savedR p).Disjoint (slotRegion out) :=
         hd.sub_left (Offset.sub_base p (by decide))
       have read {off : Nat} (fit : off+8≤2048) : InRegions (c.rd++c.wr) (p+BitVec.ofNat 64 off) 8 := by
         rw [kc.rd,kc.wr,kb.rd,kb.wr]
@@ -495,16 +495,16 @@ open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem
 
 structure SingleContext (p out table : Addr) (s : State) : Prop where
  scratch : Covers [⟨p,2048⟩] s.wr
- output : Covers [polyRegion out] s.wr
- apart : (Region.mk p 2048).Disjoint (polyRegion out)
+ output : Covers [slotRegion out] s.wr
+ apart : (Region.mk p 2048).Disjoint (slotRegion out)
  artifact : Rej8.TableArtifact s.mem table
  readable : Covers [⟨table,4096⟩] (s.rd++s.wr)
  tableScratch : (Region.mk table 4096).Disjoint ⟨p,2048⟩
- tableOut : (Region.mk table 4096).Disjoint (polyRegion out)
+ tableOut : (Region.mk table 4096).Disjoint (slotRegion out)
  /-- The permutation's frame, below the stack pointer, apart from the rest. -/
  sp48 : 48 ≤ s.sp.toNat
  stkP : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩
- stkO : (polyRegion out).Disjoint ⟨s.sp - 48, 48⟩
+ stkO : (slotRegion out).Disjoint ⟨s.sp - 48, 48⟩
  stkT : (Region.mk table 4096).Disjoint ⟨s.sp - 48, 48⟩
 
 theorem SingleContext.frame {s t : State} {p out table : Addr} (h : SingleContext p out table s)
@@ -579,7 +579,7 @@ theorem lastStart_ok {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
         exact Offset.disjoint p (by decide) (by decide) (by decide))
       refine WP.mono (reject_ok v (by decide) hoff (by decide)
         (by rw [v19,v28,hout]; exact env) cv) fun t h => ?_
-      have ft : Frame [polyRegion out] v.mem t.mem := by rw [v28,hout] at h; exact h.frame
+      have ft : Frame [slotRegion out] v.mem t.mem := by rw [v28,hout] at h; exact h.frame
       have ftBig := ft.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
       have svt := svv.frame ft (by simp only [List.mem_singleton,forall_eq]; exact ctx.apart.sub_left (Offset.sub_base p (by decide)))
       have us : u.sp = s.sp := ku.sp

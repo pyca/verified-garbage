@@ -542,15 +542,15 @@ theorem covers_prefix {b : Addr} {l l' : Nat} {X : List Region} (hl : l ≤ l') 
 /-- `cbdCall`: `SamplePolyCBD₂` of the 128 bytes at `b` into the polynomial at `f`, with
 16-bit coefficients. -/
 theorem cbdW_call {s : State} {b f : Addr} (h0 : s.gpr .x0 = b) (h1 : s.gpr .x1 = f)
-    (hd : Region.Disjoint ⟨b, 128⟩ ⟨f, 1024⟩) (hc : Covers [⟨b, 128⟩, ⟨f, 1024⟩] (s.rd ++ s.wr))
-    (hw : Covers [⟨f, 1024⟩] s.wr) {Q : State → Prop}
-    (hQ : ∀ s', Kept [⟨f, 1024⟩] s s' →
+    (hd : Region.Disjoint ⟨b, 128⟩ ⟨f, 544⟩) (hc : Covers [⟨b, 128⟩, ⟨f, 544⟩] (s.rd ++ s.wr))
+    (hw : Covers [⟨f, 544⟩] s.wr) {Q : State → Prop}
+    (hQ : ∀ s', Kept [⟨f, 544⟩] s s' →
       PolyIsW (cw true) s'.mem f (samplePolyCBD 2 (bytesAt s.mem b 128)) → Q s') :
     WP isa Noise.cbdCall s Q := by
-  refine cbd16_call h0 h1 (hd.sub_right (Region.sub_prefix (by decide : 512 ≤ 1024)))
-      (Covers.cons (Covers.head hc) (covers_prefix (by decide : 512 ≤ 1024) (Covers.tail hc)))
-      (covers_prefix (by decide : 512 ≤ 1024) hw)
+  refine cbd16_call h0 h1 (hd.sub_right (Region.sub_prefix (by decide : 512 ≤ 544)))
+      (Covers.cons (Covers.head hc) (covers_prefix (by decide : 512 ≤ 544) (Covers.tail hc)))
+      (covers_prefix (by decide : 512 ≤ 544) hw)
       fun s' k p => hQ s' (Kept.sub k fun r hr => ⟨_, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide : 512 ≤ 1024)⟩) p
+        rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide : 512 ≤ 544)⟩) p
 
 end VG.Proof.MlKem.AArch64

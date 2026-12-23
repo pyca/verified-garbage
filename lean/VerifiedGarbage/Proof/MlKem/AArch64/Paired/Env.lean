@@ -19,12 +19,12 @@ open VG VG.AArch64
 and singleton rejection segments. -/
 theorem rejection_envW {s : State} {p out : Addr} {off N : Nat} {B : Nat → Byte}
     (hn : N≤280) (hf : off+3*N+4≤2048)
-    (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,1024⟩] s.wr)
-    (hd : (Region.mk p 2048).Disjoint ⟨out,1024⟩)
+    (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,544⟩] s.wr)
+    (hd : (Region.mk p 2048).Disjoint ⟨out,544⟩)
     (bytes : ∀i<3*N,s.mem ((p+BitVec.ofNat 64 off)+BitVec.ofNat 64 i)=B i)
     (tr : ∀mask<256,InRegions (s.rd++s.wr) (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16)
     (tv : ∀mask<256,s.mem.read (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16=Rej8.tableVec mask)
-    (td : ∀mask<256,(Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint (polyRegion out)) :
+    (td : ∀mask<256,(Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint (slotRegion out)) :
     Rej8.EnvW N B (p+BitVec.ofNat 64 off) out s := by
   have iw {o l : Nat} (h : o+l≤2048) := Noise.inScratch hc h (by decide)
   have ir {o l : Nat} (h : o+l≤2048) : InRegions (s.rd++s.wr) (p+BitVec.ofNat 64 o) l := by
@@ -34,6 +34,6 @@ theorem rejection_envW {s : State} {p out : Addr} {off N : Nat} {B : Nat → Byt
   · intro t ht; rw [BitVec.add_assoc,← BitVec.ofNat_add]; exact ir (by omega_using [hf, ht])
   · intro i hi
     exact Noise.inScratch ho (by simp only [VG.Proof.MlKem.cs_eq,ite_true]; omega_using [hi] :
-      VG.Proof.MlKem.cs true*i+16≤1024) (by decide)
+      VG.Proof.MlKem.cs true*i+16≤544) (by decide)
 
 end VG.Proof.MlKem.AArch64.Paired
