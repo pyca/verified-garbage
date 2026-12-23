@@ -794,6 +794,10 @@ def files (all : List Artifacts) : Except String (List (String × String)) := do
   let archs := all.map (·.arch.goarch)
   if let some a := archs.find? fun a => (archs.filter (· == a)).length > 1 then
     throw s!"two Go targets are of the architecture {a}"
+  -- The same artifacts, with equal parts the same value in memory, as `Rust.files` makes
+  -- them, and for its reason: `Rust.badCall` then prints the code of a function called
+  -- many times once, not at every call.
+  let all := ShareCommon.shareCommon' all
   let perArch ← all.mapM fun g =>
     match packageArts (g.arts.flatMap (·.2)) with
     | .error e => .error e
