@@ -598,7 +598,12 @@ def SlotLe (U : List (Option (List Nat))) (a : Nat) (us : List Nat) : Prop :=
   | _ => False
 
 instance (U : List (Option (List Nat))) (a : Nat) (us : List Nat) : Decidable (SlotLe U a us) := by
-  unfold SlotLe; split <;> infer_instance
+  unfold SlotLe
+  cases U[a]? with
+  | none => exact isFalse id
+  | some o => cases o with
+    | none => exact isFalse id
+    | some ua => exact inferInstanceAs (Decidable (∀ k < 4, _))
 
 theorem SlotLe.ex {U : List (Option (List Nat))} {a : Nat} {us : List Nat} (h : SlotLe U a us) :
     ∃ ua, U[a]? = some (some ua) ∧ ∀ k < 4, ua.getD k 0 ≤ us.getD k 0 := by

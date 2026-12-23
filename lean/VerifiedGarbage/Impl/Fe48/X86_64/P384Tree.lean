@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.Lanes
+public import VerifiedGarbage.Impl.Fe48.X86_64.SlotProg
 
 /-!
 # The P-384 comb's step as a program of vectors
@@ -248,6 +249,123 @@ def comb : B Nat := do
 
 
 /-- The comb's statements, latest first, and the variable of its result. -/
-def prog : List CSt × Nat := let (r, s) := comb.run {}; (s.body, r)
+def prog : List CSt × Nat := ((comb.run {}).2.body, (comb.run {}).1)
+
+/-! ## The program of slots -/
+
+section Slots
+open VG VG.X86_64 VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.Lanes VG.Impl.Fe48.X86_64.SlotProg
+open VG.Impl.Rsa.X86_64.CrtIfma (at_)
+
+/-- The bound of a product's factors' limbs. -/
+def prodB : Nat := 41
+
+/-- A combination's variables renamed to their index among `vs`. -/
+def canon (vs : List Nat) (ls : List Sc) : List Sc :=
+  (List.range 4).map fun k => (ls.getD k []).map fun (v, j, c) => (vs.idxOf v, j, c)
+
+/-- Each lane's terms. -/
+def specOf (ls : List Sc) : List (List Tm) := ls.map fun l => l.map fun (t, j, c) => ⟨t, j, c.natAbs, decide (c < 0)⟩
+
+/-- The bound of a lane's combination, from the inputs' bounds `U`. -/
+def sbound (U : Nat → Nat) : List Tm → Nat
+  | [] => 0
+  | t :: l => sbound U l + t.c * U t.i
+
+/-- A limb's combination of `k` inputs loaded through `rsi`, `rdx`, `rcx` into registers 16 on: its code and the
+register of the result. -/
+def iterCode (ls : List Sc) (k : Nat) : Except String (List Instr × Nat) := do
+  let g : Geo := { n := 8, p0 := 32, ns := 0, tmps := (List.range (16 - k)).map (16 + k + ·) }
+  let loc (v : Nat) : Option Nat := if v < k then some (16 + v) else none
+  let cs : CS := { free := g.tmps }
+  let (r, cs) ← (evalLin g 0 0 [] loc (layers ls)).run cs
+  return ((List.range k).map (fun t => Instr.evLoad (v (16 + t)) (at_ (sumPs.getD t .rsi) 0)) ++ cs.code.toList, r)
+
+/-- The generator's state: the live variables with their slots and bounds, the free slots, the number of slots, and
+the steps, latest first. Lists and plain recursion, so that the kernel evaluates it quickly. -/
+structure G where
+  live : List (Nat × Nat × List Nat) := []
+  free : List Nat := []
+  ns : Nat := 0
+  steps : List Step := []
+
+/-- A live variable's slot and bounds. -/
+def G.find (g : G) (v : Nat) : Option (Nat × List Nat) := (g.live.find? (·.1 == v)).map (·.2)
+
+def G.slot (g : G) (v : Nat) : Except String Nat :=
+  match g.find v with
+  | some (f, _) => .ok f
+  | none => .error s!"variable {v} has no slot"
+
+def G.bnd (g : G) (v : Nat) : List Nat := ((g.find v).map (·.2)).getD [1, 1, 1, 1]
+
+/-- Variable `v`'s slot freed. -/
+def G.kill (g : G) (v : Nat) : G :=
+  match g.find v with
+  | some (f, _) => { g with live := g.live.filter (·.1 != v), free := f :: g.free }
+  | none => g
+
+/-- A slot for variable `v`, of bounds `b`. -/
+def G.alloc (g : G) (v : Nat) (b : List Nat) : G × Nat :=
+  match g.free with
+  | f :: fs => ({ g with free := fs, live := (v, f, b) :: g.live }, f)
+  | [] => ({ g with ns := g.ns + 1, live := (v, g.ns, b) :: g.live }, g.ns)
+
+/-- The variables a statement reads. -/
+def CSt.uses : CSt → List Nat
+  | .lanes _ ls => varsOf ls
+  | .mul _ a b => [a, b].eraseDups
+  | .sqr _ a => [a]
+
+/-- For statements latest first, the variables each reads last, latest first: those not in the mask `seen` of
+variables read later. -/
+def deaths (seen : Nat) : List CSt → List (List Nat)
+  | [] => []
+  | st :: l => st.uses.filter (fun v => !Nat.testBit seen v) :: deaths (st.uses.foldl (fun m v => m ||| 1 <<< v) seen) l
+
+/-- A statement's step, after which the variables `dead` are no longer read. -/
+def genStep (g : G) (st : CSt) (dead : List Nat) : Except String G :=
+  match st with
+  | .lanes d ls => do
+    let vs := varsOf ls
+    let c := canon vs ls
+    let ub := vs.map fun v => (g.bnd v).foldl max 0
+    let (is, r) ← iterCode c vs.length
+    let sl ← vs.mapM g.slot
+    let sp := specOf c
+    let ob := (List.range 4).map fun k => sbound (fun t => ub.getD t 0) (sp.getD k [])
+    let (g, o) := (dead.foldl G.kill g).alloc d ob
+    return { g with steps := .sum ⟨sl, o, r, sp, is, ub⟩ :: g.steps }
+  | .mul d a b => do
+    let sa ← g.slot a
+    let sb ← g.slot b
+    if (g.bnd a).any (· > prodB) || (g.bnd b).any (· > prodB) then throw s!"product into {d}: factors too large"
+    let (g, o) := (dead.foldl G.kill g).alloc d [1, 1, 1, 1]
+    return { g with steps := .mul sa sb o :: g.steps }
+  | .sqr d a => do
+    let sa ← g.slot a
+    if (g.bnd a).any (· > prodB) then throw s!"square into {d}: factor too large"
+    let (g, o) := (dead.foldl G.kill g).alloc d [1, 1, 1, 1]
+    return { g with steps := .sqr sa o :: g.steps }
+
+def genAll : G → List (CSt × List Nat) → Except String G
+  | g, [] => .ok g
+  | g, (st, d) :: l => match genStep g st d with
+    | .ok g' => genAll g' l
+    | .error e => .error e
+
+/-- The steps of the statements `body` (latest first), from `nin` inputs in the slots `0` to `nin - 1`, each of bounds
+one, with the result `fin`. -/
+def genSlots (nin : Nat) (body : List CSt) (fin : Nat) : Except String G :=
+  genAll { live := (List.range nin).map fun v => (v, v, [1, 1, 1, 1]), ns := nin }
+    (body.reverse.zip (deaths (1 <<< fin) body).reverse)
+
+/-- The comb step's program of slots, from its 32 inputs: its steps, its number of slots, and the slot of its result. -/
+def slotProg : List Step × Nat × Nat :=
+  match genSlots 32 prog.1 prog.2 with
+  | .ok g => (g.steps.reverse, g.ns, ((g.find prog.2).map (·.1)).getD 0)
+  | .error _ => ([], 0, 0)
+
+end Slots
 
 end VG.Impl.Fe48.X86_64.P384Tree
