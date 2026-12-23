@@ -1429,24 +1429,16 @@ theorem kgRows768 {M : KMul} : KgRowsOk Z.kgRep kem768w.L M where
 
 theorem kgH16Wf768 : KeyGenH.KgH16Wf kem768w :=
   { kgWf768.toKgWfB with
-    k3 := by decide, ek := by decide, pr := by decide +kernel, se := by decide +kernel, nt := by decide +kernel,
-    hz := by decide +kernel, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
-    cP := by decide +kernel, cp := by decide +kernel, sd := by decide +kernel, sm := by decide +kernel,
-    rw := by decide +kernel, flg := by decide +kernel, tS := by decide +kernel, tC := by decide +kernel,
-    tH := by decide +kernel }
+    k3 := by decide, ns := by kgh_wf, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
+    hz := by decide +kernel, cP := by decide +kernel, nt := by kgh_wf, r0 := by kgh_wf, f1 := by kgh_wf,
+    r1 := by kgh_wf, f2 := by kgh_wf, r2 := by kgh_wf, tl := by kgh_wf }
 
 /-- The taint checks of the pieces of key generation hashing `ek` in the rows. -/
 theorem kgH16T768 : KeyGenH.KgH16T kem768w where
   zT := ⟨_, by taint_decide⟩
-  cT := by
-    intro i hi h0
-    have : i = 1 ∨ i = 2 := by
-      rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl
-      · exact absurd rfl h0
-      · exact .inl rfl
-      · exact .inr rfl
-    rcases this with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   sT := ⟨_, by taint_decide⟩
+  c1 := ⟨_, by taint_decide⟩
+  c2 := ⟨_, by taint_decide⟩
   pT := ⟨_, by taint_decide⟩
 
 theorem keyGen_verified (v : Sample4Impl) :

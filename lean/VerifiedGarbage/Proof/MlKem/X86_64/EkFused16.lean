@@ -694,9 +694,9 @@ theorem hblk16_ok (F : HbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : Sta
     rw [sp, ← ek, bytesAt_drop _ _ (by omega_using [hi, hl]), pa, pa, off_add, Nat.zero_add]
 
 
-/-- The step of three entries. -/
-theorem MatB16.three {ρ : List Byte} {e : Nat} {rbs wbs : List (Reg × Nat)} {s s' : State}
-    (h : MatB16 K.L.k K.oA ρ e s) (Lx : Lay rbs wbs s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
+/-- The step of three entries, from entry `e`, of which those before `e₁` were there. -/
+theorem MatB16.three_from {ρ : List Byte} {e e₁ : Nat} (hl : e ≤ e₁) (hu : e₁ ≤ e + 3) {rbs wbs : List (Reg × Nat)} {s s' : State}
+    (h : MatB16 K.L.k K.oA ρ e₁ s) (Lx : Lay rbs wbs s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
     (kA : ∀ e' < e, keepB (rbs ++ wbs) ws (aP K e') 512 = true)
     (h15 : s'.gpr .r15 = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&&
         (if (List.range 3).all (fun t => (sampleNTT minIterations
@@ -705,12 +705,24 @@ theorem MatB16.three {ρ : List Byte} {e : Nat} {rbs wbs : List (Reg × Nat)} {s
         PolyIsW 16 s'.mem (pa s (sc (K.oA + 512 * e + 512 * t))) f) : MatB16 K.L.k K.oA ρ (e + 3) s' := by
   refine ⟨?_, fun e' he' f hf => ?_⟩
   · rw [h15, and_acc h.r15]
-    exact ite_congr (propext allOk_add3.symm) (fun _ => rfl) (fun _ => rfl)
+    refine ite_congr (propext ⟨fun ⟨a, b⟩ => allOk_add3.2 ⟨fun e' he' => a e' (by omega_using [hl, he']), b⟩,
+      fun a => ⟨fun e' he' => a e' (by omega_using [hu, he']), (allOk_add3.1 a).2⟩⟩) (fun _ => rfl) (fun _ => rfl)
   · rcases (by omega_using [] : e' < e ∨ e ≤ e') with he'' | he''
-    · exact Lx.keepPoly16 hP (kA e' he'') (h.mat e' he'' f hf)
+    · exact Lx.keepPoly16 hP (kA e' he'') (h.mat e' (by omega_using [hl, he'']) f hf)
     · have := hres (e' - e) (by omega_using [he']) f (by rw [Nat.add_sub_cancel' he'']; exact hf)
       rw [hP.pa rbx_bases]
       rwa [show K.oA + 512 * e + 512 * (e' - e) = K.oA + 512 * e' by omega_using [he'']] at this
+
+/-- The step of three entries. -/
+theorem MatB16.three {ρ : List Byte} {e : Nat} {rbs wbs : List (Reg × Nat)} {s s' : State}
+    (h : MatB16 K.L.k K.oA ρ e s) (Lx : Lay rbs wbs s) {ws : List (Ptr × Nat)} (hP : PPostB s s' ws)
+    (kA : ∀ e' < e, keepB (rbs ++ wbs) ws (aP K e') 512 = true)
+    (h15 : s'.gpr .r15 = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&&
+        (if (List.range 3).all (fun t => (sampleNTT minIterations
+          (matSeed ρ ((e + t) / K.L.k) ((e + t) % K.L.k))).isSome) then 1 else 0)))
+    (hres : ∀ t < 3, ∀ f, sampleNTT minIterations (matSeed ρ ((e + t) / K.L.k) ((e + t) % K.L.k)) = some f →
+        PolyIsW 16 s'.mem (pa s (sc (K.oA + 512 * e + 512 * t))) f) : MatB16 K.L.k K.oA ρ (e + 3) s' :=
+  MatB16.three_from (Nat.le_refl _) (Nat.le_add_right _ _) h Lx hP kA h15 hres
 
 
 /-- While the seeds of fragment `i` are written. -/

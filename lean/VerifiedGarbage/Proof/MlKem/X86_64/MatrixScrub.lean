@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.MlKem.Scrubbed
 import VerifiedGarbage.Proof.MlKem.X86_64.DjSel16
+import VerifiedGarbage.Proof.MlKem.X86_64.KgAvx2
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.MlKem.X86_64.Top768
 meta import VerifiedGarbage.Impl.MlKem.X86_64.Matrix
@@ -40,10 +41,12 @@ meta import VerifiedGarbage.Proof.MlKem1024.X86_64.Top
 /-!
 # ML-KEM on x86-64: key generation hashing `ek` in the rows, keeping `Â` after the key
 
-`kemKeyGenH16M` (`Impl/MlKem/X86_64/Matrix.lean`) is `kemKeyGenH16` with
-`keepMat` (`KgMat.lean`) after the tail, where every `SampleNTT` succeeded:
-the rows leave `Â` in `scratch` as 16-bit polynomials (`MatB16`), which the
-tail does not write (`tail_okP`, its writes `tailWs`).
+`kemKeyGenH16M` and ML-KEM-1024's `kemKeyGenH1024M`
+(`Impl/MlKem/X86_64/Matrix.lean`) are `kemKeyGenH16With` and
+`kemKeyGenH1024With` with `keepMat` (`KgMat.lean`) after the tail, where
+every `SampleNTT` succeeded: the rows leave `Â` in `scratch` as 16-bit
+polynomials (`MatB16`), which the tail does not write (`tail_okP`, its
+writes `tailWs`).
 -/
 
 @[expose] public section
@@ -62,39 +65,43 @@ open KeyGen KeyGenM KeyGenH16
 variable {K : Kem16}
 
 section
-variable {V : KgRep} {M : KMul} (W : KgH16Wf K) (WM : KgMWf K (tailWs K.L)) {σ : State} (hp : (keyGenK K.L).pre σ)
-include W WM hp
+variable {V : KgRep} {M : KMul} (W : KgWfB K.L) (WM : KgMWf K (tailWs K.L)) {i e hd : Nat} (F : RowWf K i e)
+  (hi : i + 1 = K.L.k) (he : e = K.L.k * K.L.k) (T : TailWf K hd)
+include W WM F hi he T
 
 /-- The last row, the tail and `keepMat`, if every `SampleNTT` succeeded. -/
-theorem lastM_ok (hK : KgRowsOk V K.L M) {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation)
-    (hKc : P.callee = kc) {s : State} (h₅ : KH K V σ 2 9 s) :
-    WP isa (ifOk (.seq (rowAt K M 2) (.seq (tail K kc) (keepMat K)))) s (KEndM K.L σ) := by
-  have k3 := W.k3
-  obtain hf := W.flg 2 (by decide)
+theorem lastM_ok {σ : State} (hp : (keyGenK K.L).pre σ) (hK : KgRowsOk V K.L M)
+    {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation)
+    (hKc : P.callee = kc) {s : State} (h₅ : KH K V σ i e hd s) :
+    WP isa (ifOk (.seq (rowAt K M i) (.seq (tail K kc hd) (keepMat K)))) s (KEndM K.L σ) := by
+  obtain hf := F.flg
   simp only [Bool.and_eq_true] at hf
   obtain ⟨hkc, hr⟩ := keepAll_spec hf.1
-  obtain e9 : K.L.k * K.L.k = 9 := by rw [k3]
-  refine ifOk_ok (fun s₆ hP hne => ?_) fun s₆ hP he => ?_
+  refine ifOk_ok (fun s₆ hP hne => ?_) fun s₆ hP h0 => ?_
   · have ho := r15_ok h₅.mat.r15 hne
-    obtain h₆ := h₅.keep W hp hP.b (hP.cs .r15 (by decide)) hkc hr fun _ => hf.2
-    refine WP.seq (WP.mono (row_ok W hp hK (i := 2) (by decide) h₆ ho) fun s₇ h₇ => ?_)
-    refine WP.seq (WP.mono (tail_okP W hp P hKc h₇ ho) fun s₈ ⟨hf₈, hP₈⟩ => ?_)
-    obtain L₇ := h₇.kc.lay W.toKgWfB hp
-    obtain ho' : allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k) := by rw [e9]; exact ho
-    exact keepMat_ok W.toKgWfB WM hp hf₈ ho' fun e he =>
-      L₇.keepPoly16 hP₈.b (WM.tm e he)
-        (h₇.mat.mat e (by rw [e9] at he; exact he) _ (aHat_eq ho' (div_lt_k he) (mod_lt_k he)))
-  · have h₆ := h₅.keep W hp hP.b (hP.cs .r15 (by decide)) hkc hr fun _ => hf.2
-    obtain ho := r15_no h₅.mat.r15 he
-    obtain ho' : ¬ allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k) := by rw [e9]; exact ho
-    exact KEndM.of_fail h₆.kc (by rw [e9]; exact h₆.mat.r15) ho'
+    obtain h₆ := h₅.keep W hp hP.b (hP.cs .r15 (by decide)) hkc hr hf.2
+    refine WP.seq (WP.mono (row_ok W hp F hK h₆ ho) fun s₇ h₇ => ?_)
+    rw [hi] at h₇
+    refine WP.seq (WP.mono (tail_okP W hp T P hKc h₇ ho) fun s₈ ⟨hf₈, hP₈⟩ => ?_)
+    obtain L₇ := h₇.kc.lay W hp
+    obtain ho' : allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k) := by rw [← he]; exact ho
+    exact keepMat_ok W WM hp hf₈ ho' fun e' he' =>
+      L₇.keepPoly16 hP₈.b (WM.tm e' he')
+        (h₇.mat.mat e' (by rw [he]; exact he') _ (aHat_eq ho' (div_lt_k he') (mod_lt_k he')))
+  · have h₆ := h₅.keep W hp hP.b (hP.cs .r15 (by decide)) hkc hr hf.2
+    obtain ho := r15_no h₅.mat.r15 h0
+    obtain ho' : ¬ allOk K.L.k (rhoK K.L σ) (K.L.k * K.L.k) := by rw [← he]; exact ho
+    exact KEndM.of_fail h₆.kc (by rw [← he]; exact h₆.mat.r15) ho'
 
-/-- The rows, and the tail and `keepMat` if every `SampleNTT` succeeded. -/
-theorem rowsM_ok (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa}
-    (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p) {s : State}
-    (h : KN K 6 σ s) :
-    WP isa (rowsThen K v.callee b p (.seq (tail K v.callee.keccak) (keepMat K))) s (KEndM K.L σ) :=
-  rowsThen_ok W hp v hK hb hpb (fun _ h₉ => lastM_ok W WM hp hK v.keccak v.hkeccak h₉) h
+omit hi he in
+theorem lastIfM_tr (hK : KgRowsOk V K.L M) (Tt : KgHT K) {kc : Impl.Sha3.X86_64.Stream.Callee}
+    (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) :
+    RelCT isa (R K.L (KH K V · i e hd)) (ifOk (.seq (rowAt K M i) (.seq (tail K kc hd) (keepMat K))))
+      fun _ _ => True := by
+  obtain ⟨_, tM⟩ := WM.mT
+  exact ifOk_tr (fun _ _ h => r15_eq h)
+    (RelCT.seq (rowL_tr W F hK) (RelCT.seq (tail_trLR W T Tt P hP) (trK W tM)))
+    fun _ _ _ => trivial
 
 end
 
@@ -106,45 +113,17 @@ theorem kemKeyGenH16M_correct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : Kg
     (hpb : v.callee.batchP16 = some p) (hctl : ctlOk (kemKeyGenH16M K v.callee b p) = true) (σ : State)
     (hp : (keyGenKM K.L).pre σ) :
     ∃ t s', Exec isa (kemKeyGenH16M K v.callee b p) σ t s' ∧ abiPreserved σ s' ∧ (keyGenKM K.L).post σ s' := by
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok W.toKgWfB hp) fun s₁ ⟨h₁, h15⟩ =>
-    WP.seq (WP.mono (gRho_ok v.keccak v.hkeccak W.toKgWfB hp h₁ h15) fun s₂ ⟨h₂, h15'⟩ =>
-      WP.seq (WP.mono (prfs_ok W hp v h₂ h15') fun s₃ h₃ =>
-        WP.seq (WP.mono (seqR_ok (I := fun k => KN K k σ) 4 2 (fun k hk hk' s hs => se_ok W hp v.arith (by omega_using [hk']) hk hs)
-            s₃ h₃) fun s₄ h₄ =>
-          WP.seq (WP.mono (rowsM_ok W WM hp v hK hb hpb h₄) fun s₆ h₆ =>
-            WP.mono (topEpi_ok h₆.top (h₆.hin W.toKgWfB hp)) fun s₇ ⟨hr, hg, hm⟩ =>
-              (⟨hg, post_ofM W.toKgWfB h₆ hr hm⟩ : gprPreserved σ s₇ ∧ (keyGenKM K.L).post σ s₇))))))
+  have Wb := W.toKgWfB
+  have k3 := W.k3
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok Wb hp) fun s₁ ⟨h₁, h15⟩ =>
+    WP.seq (WP.mono (gRho_ok v.keccak v.hkeccak Wb hp h₁ h15) fun s₂ ⟨h₂, h15'⟩ =>
+      WP.seq (WP.mono (prfs_ok Wb hp v W.ns h₂ (MatB16.zero _ _ _ h15')) fun s₃ h₃ =>
+        WP.seq (WP.mono (ses_ok Wb hp v.arith W.ns h₃) fun s₄ h₄ =>
+          WP.seq (WP.mono (rowsThen_ok W hp v hK hb hpb (fun _ h₉ =>
+              lastM_ok Wb WM W.r2 (by rw [k3]) (by rw [k3]) W.tl hp hK v.keccak v.hkeccak h₉) h₄) fun s₆ h₆ =>
+            WP.mono (topEpi_ok h₆.top (h₆.hin Wb hp)) fun s₇ ⟨hr, hg, hm⟩ =>
+              (⟨hg, post_ofM Wb h₆ hr hm⟩ : gprPreserved σ s₇ ∧ (keyGenKM K.L).post σ s₇))))))
   exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
-
-/-! ## Constant time -/
-
-namespace KeyGenH
-
-open KeyGen KeyGenM KeyGenH16
-
-section
-variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH16Wf K) (WM : KgMWf K (tailWs K.L))
-include W WM
-
-theorem lastIfM_tr (hK : KgRowsOk V K.L M) (T : KgH16T K) {kc : Impl.Sha3.X86_64.Stream.Callee}
-    (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) :
-    RelCT isa (R K.L fun σ s => KH K V σ 2 9 s) (ifOk (.seq (rowAt K M 2) (.seq (tail K kc) (keepMat K))))
-      fun _ _ => True := by
-  obtain ⟨_, tM⟩ := WM.mT
-  exact ifOk_tr (fun _ _ h => r15_eq (i := 2) h)
-    (RelCT.seq (rowL_tr W hK (i := 2) (by decide)) (RelCT.seq (tail_trLR W T P hP) (trK W tM)))
-    fun _ _ _ => trivial
-
-theorem rowsM_tr (T : KgH16T K) (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) {b : Nat → Prog isa}
-    (hb : v.callee.batchHM16 = some b) {p : Prog isa} (hpb : v.callee.batchP16 = some p) :
-    RelCT isa (R K.L (KN K 6)) (rowsThen K v.callee b p (.seq (tail K v.callee.keccak) (keepMat K)))
-      (R K.L (KEndM K.L)) :=
-  rowsThen_tr W T v hK hb hpb (fun _ _ hp hs => lastM_ok W WM hp hK v.keccak v.hkeccak hs)
-    (lastIfM_tr W WM hK T v.keccak v.hkeccak)
-
-end
-
-end KeyGenH
 
 open KeyGen KeyGenM KeyGenH KeyGenH16 in
 theorem kemKeyGenH16M_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul) (W : KgH16Wf K)
@@ -152,15 +131,61 @@ theorem kemKeyGenH16M_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsO
     (hpb : v.callee.batchP16 = some p) :
     ConstantTime isa (keyGenKM K.L).pre (keyGenKM K.L).pub (kemKeyGenH16M K v.callee b p) := by
   have Wb := W.toKgWfB
+  have k3 := W.k3
   refine relStart (Q := fun _ _ => True) ?_
   unfold kemKeyGenH16M kemKeyGenH16With
   refine RelCT.seq (relInv (I' := fun σ s => KC K.L σ s ∧ s.gpr .r15 = 1)
     (fun σ s hp hs => by subst hs; exact pro_ok Wb hp) pro_tr) ?_
-  refine RelCT.seq (relInv (I' := fun σ s => KA K.L σ s ∧ s.gpr .r15 = 1)
-    (fun σ s hp hs => gRho_ok v.keccak v.hkeccak Wb hp hs.1 hs.2) (gRho_tr Wb v.keccak v.hkeccak)) ?_
-  refine RelCT.seq (prfs_tr W v) ?_
-  refine RelCT.seq (se_tr W v) ?_
-  refine RelCT.seq (rowsM_tr W WM T v hK hb hpb) ?_
+  refine RelCT.seq (relInv (I' := fun σ s => KA K.L σ s ∧ MatB16 K.L.k K.oA (rhoK K.L σ) 0 s)
+    (fun σ s hp hs => WP.mono (gRho_ok v.keccak v.hkeccak Wb hp hs.1 hs.2) fun _ h => ⟨h.1, MatB16.zero _ _ _ h.2⟩)
+    (gRho_tr Wb v.keccak v.hkeccak)) ?_
+  refine RelCT.seq (prfs_tr Wb v W.ns) ?_
+  refine RelCT.seq (ses_tr Wb v W.ns) ?_
+  refine RelCT.seq (rowsThen_tr W T v hK hb hpb (Q := KEndM K.L)
+    (fun _ _ hp hs => lastM_ok Wb WM W.r2 (by rw [k3]) (by rw [k3]) W.tl hp hK v.keccak v.hkeccak hs)
+    (lastIfM_tr Wb WM W.r2 W.tl hK T.toKgHT v.keccak v.hkeccak)) ?_
+  exact RelCT.mono epi_trM (fun _ _ h => h) fun _ _ _ => trivial
+
+open KeyGen KeyGenM KeyGenH KeyGenH16 KeyGen16 in
+theorem kemKeyGenH1024M_correct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul)
+    (W : KgH1024Wf K) (WK : Kg16Wf K) (WM : KgMWf K (tailWs K.L)) {m : String} {c : Prog isa} (S : S16Ok c)
+    {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) (hctl : ctlOk (kemKeyGenH1024M K v.callee (m, c) b) = true)
+    (σ : State) (hp : (keyGenKM K.L).pre σ) :
+    ∃ t s', Exec isa (kemKeyGenH1024M K v.callee (m, c) b) σ t s' ∧ abiPreserved σ s' ∧ (keyGenKM K.L).post σ s' := by
+  have Wb := W.toKgWfB
+  have k4 := W.k4
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok Wb hp) fun s₁ ⟨h₁, h15⟩ =>
+    WP.seq (WP.mono (gRho_ok v.keccak v.hkeccak Wb hp h₁ h15) fun s₂ ⟨h₂, h15'⟩ =>
+      WP.seq (WP.mono (first8_ok W WK hp v.callee.s8 S ⟨h₂, MatB16.zero _ _ _ h15'⟩) fun s₃ h₃ =>
+        WP.seq (WP.mono (prfs_ok Wb hp v W.ns h₃.1 h₃.2) fun s₄ h₄ =>
+          WP.seq (WP.mono (ses_ok Wb hp v.arith W.ns h₄) fun s₅ h₅ =>
+            WP.seq (WP.mono (rows4Then_ok W hp v hK hb (fun _ h₉ =>
+                lastM_ok Wb WM W.r3 (by rw [k4]) (by rw [k4]) W.tl hp hK v.keccak v.hkeccak h₉) h₅) fun s₆ h₆ =>
+              WP.mono (topEpi_ok h₆.top (h₆.hin Wb hp)) fun s₇ ⟨hr, hg, hm⟩ =>
+                (⟨hg, post_ofM Wb h₆ hr hm⟩ : gprPreserved σ s₇ ∧ (keyGenKM K.L).post σ s₇)))))))
+  exact ⟨t, s', he, abiPreserved_of_ctl hctl he hF.1, hF.2⟩
+
+open KeyGen KeyGenM KeyGenH KeyGenH16 KeyGen16 in
+theorem kemKeyGenH1024M_ct {K : Kem16} {V : KgRep} (v : Sample4Impl) (hK : KgRowsOk V K.L v.callee.mul)
+    (W : KgH1024Wf K) (WK : Kg16Wf K) (WM : KgMWf K (tailWs K.L)) (T : KgH1024T K) {m : String} {c : Prog isa}
+    (S : S16Ok c) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b) :
+    ConstantTime isa (keyGenKM K.L).pre (keyGenKM K.L).pub (kemKeyGenH1024M K v.callee (m, c) b) := by
+  have Wb := W.toKgWfB
+  have k4 := W.k4
+  refine relStart (Q := fun _ _ => True) ?_
+  unfold kemKeyGenH1024M kemKeyGenH1024With
+  refine RelCT.seq (relInv (I' := fun σ s => KC K.L σ s ∧ s.gpr .r15 = 1)
+    (fun σ s hp hs => by subst hs; exact pro_ok Wb hp) pro_tr) ?_
+  refine RelCT.seq (relInv (I' := KB16 K 0)
+    (fun σ s hp hs => WP.mono (gRho_ok v.keccak v.hkeccak Wb hp hs.1 hs.2) fun _ h => ⟨h.1, MatB16.zero _ _ _ h.2⟩)
+    (gRho_tr Wb v.keccak v.hkeccak)) ?_
+  refine RelCT.seq (first8_tr W WK v.callee.s8 S) ?_
+  refine RelCT.seq (RelCT.mono (prfs_tr Wb v W.ns)
+    (fun _ _ ⟨p₁, p₂, h₁, h₂, h, k₁, k₂⟩ => ⟨p₁, p₂, h₁, h₂, h, ⟨k₁.a, k₁.m⟩, k₂.a, k₂.m⟩) fun _ _ h => h) ?_
+  refine RelCT.seq (ses_tr Wb v W.ns) ?_
+  refine RelCT.seq (rows4Then_tr W T v hK hb (Q := KEndM K.L)
+    (fun _ _ hp hs => lastM_ok Wb WM W.r3 (by rw [k4]) (by rw [k4]) W.tl hp hK v.keccak v.hkeccak hs)
+    (lastIfM_tr Wb WM W.r3 W.tl hK T.toKgHT v.keccak v.hkeccak)) ?_
   exact RelCT.mono epi_trM (fun _ _ h => h) fun _ _ _ => trivial
 
 end VG.Proof.MlKem.X86_64
@@ -270,6 +295,38 @@ theorem keyGenH16M_keep {K : Kem16} {V : KgRep} {n : Nat} (hn : n ≤ K.L.scr) (
   · exact .inr d6
   · exact .inl rfl
 
+/-- ML-KEM-1024's key generation hashing the key in the matrix's fragments,
+keeping `Â`, against the contract of `K` with the first `n` bytes of `scratch`. -/
+theorem keyGenH1024M_narrow {K : Kem16} {V : KgRep} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl)
+    (hK : KgRowsOk V (narrowL K.L n) v.callee.mul) (W : KeyGenH.KgH1024Wf (narrowK K n))
+    (WK : KeyGen16.Kg16Wf (narrowK K n))
+    (WM : KeyGenM.KgMWf (narrowK K n) (KeyGenH.tailWs (narrowL K.L n))) (T : KeyGenH.KgH1024T (narrowK K n))
+    {m : String} {c : Prog isa} (S : S16Ok c) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    (hctl : ctlOk (kemKeyGenH1024M K v.callee (m, c) b) = true) (hsat : ∃ s, (keyGenKM K.L).pre s) :
+    Verified target (kemKeyGenH1024M K v.callee (m, c) b) (keyGenKM (narrowL K.L n)) :=
+  Verified.of_correct (kemKeyGenH1024M_correct (K := narrowK K n) v hK W WK WM S hb hctl)
+    (kemKeyGenH1024M_ct (K := narrowK K n) v hK W WK WM T S hb)
+    (.refl (hsat.elim fun _ hs => ⟨_, keyGenKM_pre hn hs⟩))
+
+/-- `keyGen16M_keep`, for ML-KEM-1024's key generation hashing the key in the matrix's fragments. -/
+theorem keyGenH1024M_keep {K : Kem16} {V : KgRep} {n : Nat} (hn : n ≤ K.L.scr) (v : Sample4Impl)
+    (hK : KgRowsOk V (narrowL K.L n) v.callee.mul) (W : KeyGenH.KgH1024Wf (narrowK K n))
+    (WK : KeyGen16.Kg16Wf (narrowK K n))
+    (WM : KeyGenM.KgMWf (narrowK K n) (KeyGenH.tailWs (narrowL K.L n))) (T : KeyGenH.KgH1024T (narrowK K n))
+    {m : String} {c : Prog isa} (S : S16Ok c) {b : Nat → Prog isa} (hb : v.callee.batchHM16 = some b)
+    (hctl : ctlOk (kemKeyGenH1024M K v.callee (m, c) b) = true) (hsp : SpSafe (kemKeyGenH1024M K v.callee (m, c) b))
+    (hd : (kemKeyGenH1024M K v.callee (m, c) b).x86_64Depth ≤ 32) {s : State} (hp : (keyGenKM K.L).pre s)
+    {t : List Leak} {s' : State} (he : Exec isa (kemKeyGenH1024M K v.callee (m, c) b) s t s') {i : Nat} (hi : n ≤ i)
+    (hil : i < K.L.scr) : s'.mem (s.gpr .rcx + BitVec.ofNat 64 i) = s.mem (s.gpr .rcx + BitVec.ofNat 64 i) := by
+  obtain ⟨-, hwr, -, -, -, -, d5, d6, -, -, -, -, -, -, -, b4, -, -, -, o4⟩ := id hp
+  refine verified_keepTail (keyGenH1024M_narrow hn v hK W WK WM T S hb hctl ⟨s, hp⟩)
+    hsp hd (keyGenKM_pre hn hp) (by rw [hwr]; exact prefix3 hn) he o4 (fun r hr => ?_) b4 hi hil
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact .inr d5
+  · exact .inr d6
+  · exact .inl rfl
+
 /-! ## ML-KEM-768 -/
 
 /-- The body's contract, with the bytes after the key `F` of `ρ` and those
@@ -293,11 +350,9 @@ theorem kg16Wf768m : KeyGen16.Kg16Wf kem768m := by kem_wf kemWf768m
 
 theorem kgH16Wf768m : KeyGenH.KgH16Wf kem768m :=
   { kgWf768m.toKgWfB with
-    k3 := by decide, ek := by decide, pr := by decide +kernel, se := by decide +kernel, nt := by decide +kernel,
-    hz := by decide +kernel, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
-    cP := by decide +kernel, cp := by decide +kernel, sd := by decide +kernel, sm := by decide +kernel,
-    rw := by decide +kernel, flg := by decide +kernel, tS := by decide +kernel, tC := by decide +kernel,
-    tH := by decide +kernel }
+    k3 := by decide, ns := by kgh_wf, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
+    hz := by decide +kernel, cP := by decide +kernel, nt := by kgh_wf, r0 := by kgh_wf, f1 := by kgh_wf,
+    r1 := by kgh_wf, f2 := by kgh_wf, r2 := by kgh_wf, tl := by kgh_wf }
 
 theorem kgMWf768m : KeyGenM.KgMWf kem768m (KeyGenH.tailWs kem768m.L) := by kem_wf
 
@@ -306,8 +361,9 @@ theorem kgMWf768s : KeyGenM.KgMWf kem768m (KeyGen16.restWs kem768m) := by kem_wf
 /-- The taint checks of the pieces, which do not depend on the bytes after the key. -/
 theorem kgH16T768m : KeyGenH.KgH16T kem768m where
   zT := kgH16T768.zT
-  cT := kgH16T768.cT
   sT := kgH16T768.sT
+  c1 := kgH16T768.c1
+  c2 := kgH16T768.c2
   pT := kgH16T768.pT
 
 private theorem kgRows768m {M : KMul} : KgRowsOk Z.kgRep kem768m.L M := ⟨kgRows768.ntt, kgRows768.row⟩
@@ -323,11 +379,9 @@ theorem kg16Wf768mn : KeyGen16.Kg16Wf (narrowK kem768m scrKg768) := by kem_wf ke
 
 theorem kgH16Wf768mn : KeyGenH.KgH16Wf (narrowK kem768m scrKg768) :=
   { kgWf768mn with
-    k3 := by decide, ek := by decide, pr := by decide +kernel, se := by decide +kernel, nt := by decide +kernel,
-    hz := by decide +kernel, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
-    cP := by decide +kernel, cp := by decide +kernel, sd := by decide +kernel, sm := by decide +kernel,
-    rw := by decide +kernel, flg := by decide +kernel, tS := by decide +kernel, tC := by decide +kernel,
-    tH := by decide +kernel }
+    k3 := by decide, ns := by kgh_wf, c0 := by decide +kernel, sd0 := by decide +kernel, sm0 := by decide +kernel,
+    hz := by decide +kernel, cP := by decide +kernel, nt := by kgh_wf, r0 := by kgh_wf, f1 := by kgh_wf,
+    r1 := by kgh_wf, f2 := by kgh_wf, r2 := by kgh_wf, tl := by kgh_wf }
 
 theorem kgMWf768mn : KeyGenM.KgMWf (narrowK kem768m scrKg768) (KeyGenH.tailWs (narrowL kem768m.L scrKg768)) := by kem_wf
 
@@ -335,8 +389,9 @@ theorem kgMWf768sn : KeyGenM.KgMWf (narrowK kem768m scrKg768) (KeyGen16.restWs (
 
 theorem kgH16T768mn : KeyGenH.KgH16T (narrowK kem768m scrKg768) where
   zT := kgH16T768.zT
-  cT := kgH16T768.cT
   sT := kgH16T768.sT
+  c1 := kgH16T768.c1
+  c2 := kgH16T768.c2
   pT := kgH16T768.pT
 
 private theorem kgRows768mn {M : KMul} : KgRowsOk Z.kgRep (narrowL kem768m.L scrKg768) M := ⟨kgRows768.ntt, kgRows768.row⟩
@@ -478,6 +533,98 @@ theorem kg16Wf1024m : KeyGen16.Kg16Wf (narrowK kem1024m scr16) := by kem_wf kemW
 
 theorem kgMWf1024m : KeyGenM.KgMWf (narrowK kem1024m scr16) (KeyGen16.restWs (narrowK kem1024m scr16)) := by kem_wf
 
+theorem kemKeyGenH1024M_m (c : Callee4) (p : String × Prog isa) (b : Nat → Prog isa) :
+    kemKeyGenH1024M kem1024m c p b = kemKeyGenH1024M kem1024w c p b := rfl
+
+theorem kgNtt1024_ct (M : KMul) :
+    ConstantTime isa (kgNttK Z.kgRep 4).pre (kgNttK Z.kgRep 4).pub (M.kgNtt kem1024w.L) := by
+  cases M
+  all_goals exact RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono
+    (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp])
+      (fun x y h => X86_64.Taint.agree_ofRegs fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+        exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
+      [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
+
+theorem kgNtt1024_correct (M : KMul) (s : State) (hp : (kgNttK Z.kgRep 4).pre s) :
+    ∃ t s', Exec isa (M.kgNtt kem1024w.L) s t s' ∧ abiPreserved s s' ∧ (kgNttK Z.kgRep 4).post s s' := by
+  have h : WP isa (M.kgNtt kem1024w.L) s fun s' => gprPreserved s s' ∧ (kgNttK Z.kgRep 4).post s s' := by
+    cases M with
+    | avx2 => exact Y.wp_kgNtt (by decide) (by decide) hp
+    | avx512 => exact Z.wp_kgNtt (by decide) (by decide) hp
+  obtain ⟨t, s', he, hg, hq⟩ := h
+  exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
+
+theorem kgRow1024_ct (M : KMul) :
+    ConstantTime isa (kgRowK Z.kgRep 4).pre (kgRowK Z.kgRep 4).pub (M.kgRow kem1024w.L) := by
+  cases M
+  all_goals exact RelCT.constantTime (Q := fun _ _ => True) (RelCT.mono
+    (RelCT.taintRegs (τ := X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp])
+      (fun x y h => X86_64.Taint.agree_ofRegs fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+        exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
+      [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
+
+theorem kgRow1024_correct (M : KMul) (s : State) (hp : (kgRowK Z.kgRep 4).pre s) :
+    ∃ t s', Exec isa (M.kgRow kem1024w.L) s t s' ∧ abiPreserved s s' ∧ (kgRowK Z.kgRep 4).post s s' := by
+  have h : WP isa (M.kgRow kem1024w.L) s fun s' => gprPreserved s s' ∧ (kgRowK Z.kgRep 4).post s s' := by
+    cases M with
+    | avx2 => exact Y.wp_kgRow (by decide) (by decide) hp
+    | avx512 => exact Z.wp_kgRow (by decide) (by decide) hp
+  obtain ⟨t, s', he, hg, hq⟩ := h
+  exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
+
+/-- The halves of K-PKE key generation of ML-KEM-1024, safe to call. -/
+theorem kgRows1024 {M : KMul} : KgRowsOk Z.kgRep kem1024w.L M where
+  ntt := calleeOk_of (kgNtt1024_correct M) (kgNtt1024_ct M) (by cases M <;> lit_decide)
+  row := calleeOk_of (kgRow1024_correct M) (kgRow1024_ct M) (by cases M <;> lit_decide)
+
+theorem kgRows1024mn {M : KMul} : KgRowsOk Z.kgRep (narrowL kem1024m.L scr16) M := ⟨kgRows1024.ntt, kgRows1024.row⟩
+
+theorem kgH1024Wf1024m : KeyGenH.KgH1024Wf (narrowK kem1024m scr16) :=
+  { kg16Wf1024m.toKgWfB with
+    k4 := by decide, ns := by kgh_wf, hz := by decide +kernel, nt := by kgh_wf, r0 := by kgh_wf, r1 := by kgh_wf,
+    f2 := by kgh_wf, f3 := by kgh_wf, r2 := by kgh_wf, f4 := by kgh_wf, r3 := by kgh_wf, tl := by kgh_wf }
+
+theorem kgMWf1024h : KeyGenM.KgMWf (narrowK kem1024m scr16) (KeyGenH.tailWs (narrowL kem1024m.L scr16)) := by kem_wf
+
+/-- The taint checks of the pieces of key generation hashing `ek` in the matrix's fragments. -/
+theorem kgH1024T1024m : KeyGenH.KgH1024T (narrowK kem1024m scr16) where
+  zT := ⟨_, by taint_decide⟩
+  sT := ⟨_, by taint_decide⟩
+  c2 := ⟨_, by taint_decide⟩
+  c3 := ⟨_, by taint_decide⟩
+  c4 := ⟨_, by taint_decide⟩
+
+theorem first8_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
+    ctlOk (KeyGenH16.first8 kem1024w v.callee.s8 (m, c) v.callee.cmp) = true := by
+  generalize v.callee.s8 = s8
+  cases s8
+  · s16_ctl v c S kpke1024
+  · exact (by decide +kernel : ∀ cm, ctlOk (oct16 4 0 kem1024w.oA kem1024w.oW cm) = true) _
+
+theorem first8_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
+    (KeyGenH16.first8 kem1024w v.callee.s8 (m, c) v.callee.cmp).all (fun i => !isa.writesSp i) = true := by
+  generalize v.callee.s8 = s8
+  cases s8
+  · s16_sp v c S kpke1024
+  · generalize v.callee.cmp = cm
+    exact (Code.all_of_spTest (by cases cm <;> decide +kernel) :
+      (oct16 4 0 kem1024w.oA kem1024w.oW cm).all (fun i => !isa.writesSp i) = true)
+
+theorem keyGenH1024M_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) {b : Nat → Prog isa}
+    (B : ∀ m ≤ 3, BatchHMOk16 m (b m)) : ctlOk (kemKeyGenH1024M kem1024w v.callee (m, c) b) = true := by
+  kgh_ctl v b c B S kgRows1024
+  all_goals exact first8_ctl v m S
+
+theorem keyGenH1024M_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) {b : Nat → Prog isa}
+    (B : ∀ m ≤ 3, BatchHMOk16 m (b m)) :
+    (kemKeyGenH1024M kem1024w v.callee (m, c) b).all (fun i => !isa.writesSp i) = true := by
+  kgh_sp v b c B S kgRows1024
+  all_goals exact first8_sp v m S
+
 theorem keyGen16M_1024_ctl (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
     ctlOk (kemKeyGen16M kem1024w v.callee (m, c)) = true := by
   s16_ctl v c S kpke1024
@@ -518,9 +665,10 @@ theorem keyGenImpM1024 (hsat : ∃ s, (bodyKG1024 (kgF 4)).pre s) :
 theorem keyGen1024M_spSafe (v : Sample4Impl) :
     (Impl.MlKem.X86_64.keyGen1024M v.callee).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.MlKem.X86_64.keyGen1024M kemKeyGenSelM
-  match hs : v.callee.s16 with
-  | some (m, c) => exact keyGen16M_1024_sp v m (v.s16 m c hs)
-  | none => s4_sp v
+  match hs : v.callee.s16, hb : v.callee.batchHM16 with
+  | some (m, c), some b => exact keyGenH1024M_sp v m (v.s16 m c hs) (v.batchHM16 b hb)
+  | some (m, c), none => exact keyGen16M_1024_sp v m (v.s16 m c hs)
+  | none, _ => s4_sp v
 
 /-- The body's calls and frames use at most 32 bytes of stack. -/
 theorem keyGen1024M_xd (v : Sample4Impl) : (Impl.MlKem.X86_64.keyGen1024M v.callee).x86_64Depth ≤ 32 := by
@@ -536,8 +684,18 @@ theorem keyGen1024M_verified (v : Sample4Impl) (hsat : ∃ s, (bodyKG1024 fun _ 
   have hxd := keyGen1024M_xd v
   unfold Impl.MlKem.X86_64.keyGen1024M kemKeyGenSelM at hsp hxd ⊢
   revert hsp hxd
-  match hs : v.callee.s16 with
-  | some (m, c) =>
+  match hs : v.callee.s16, hb : v.callee.batchHM16 with
+  | some (m, c), some b =>
+    intro _ _
+    dsimp only
+    rw [Option.isSome_some, kgFsel_true, ← kemKeyGenH1024M_m]
+    have S := v.s16 m c hs
+    have hk := keyGenImpM1024 hsat
+    exact Verified.of_implies (keyGenKM_widen (n := scr16) (by decide)
+      (keyGenH1024M_narrow (by decide) v kgRows1024mn kgH1024Wf1024m kg16Wf1024m kgMWf1024h kgH1024T1024m S hb
+        (by rw [kemKeyGenH1024M_m]; exact keyGenH1024M_ctl v m S (v.batchHM16 b hb)) hk.sat_left)
+      hk.sat_left) hk
+  | some (m, c), none =>
     intro _ _
     dsimp only
     rw [Option.isSome_some, kgFsel_true, ← kemKeyGen16M_m1024]
@@ -547,7 +705,7 @@ theorem keyGen1024M_verified (v : Sample4Impl) (hsat : ∃ s, (bodyKG1024 fun _ 
       (keyGen16M_narrow (by decide) v kpke1024m kg16Wf1024m kgMWf1024m hs
         (by rw [kemKeyGen16M_m1024]; exact keyGen16M_1024_ctl v m S) hk.sat_left)
       hk.sat_left) hk
-  | none =>
+  | none, _ =>
     intro hsp hxd
     dsimp only at hsp hxd ⊢
     rw [Option.isSome_none, kgFsel_false]
@@ -1065,9 +1223,26 @@ theorem keyGen1024M_written (v : Sample4Impl) (s : State) (t : List Leak) (s' : 
   unfold Impl.MlKem.X86_64.keyGen1024M at he hxd
   rw [← kemKeyGenSelM_m1024] at he
   unfold written
-  match hm : v.callee.s16 with
-  | none => simp [Sig.writtenWithin]
-  | some (m, c) =>
+  revert he hxd
+  match hm : v.callee.s16, hb : v.callee.batchHM16 with
+  | none, _ => intro _ _; simp [Sig.writtenWithin]
+  | some (m, c), some b =>
+    intro he hxd
+    dsimp only at he hxd
+    rw [← KeyGenMat.kemKeyGenH1024M_m] at he hxd
+    have S := v.s16 m c hm
+    have B := v.batchHM16 b hb
+    simp [Sig.writtenWithin, X86_64.abi, VG.X86_64.argRegs, Abi.withConsts, Spec.MlKem1024.keyGenMatrixSig,
+      Spec.MlKem.keyGenMatrixSigOf, Sig.words, Param.words, ArgWord.bits, Sig.arrays]
+    intro i h1 h2
+    exact KeyGenMat.keyGenH1024M_keep (K := DecapsMat.kem1024m) (n := scr16) (by decide) v KeyGenMat.kgRows1024mn
+      KeyGenMat.kgH1024Wf1024m KeyGenMat.kg16Wf1024m KeyGenMat.kgMWf1024h KeyGenMat.kgH1024T1024m S hb
+      (by rw [KeyGenMat.kemKeyGenH1024M_m]; exact KeyGenMat.keyGenH1024M_ctl v m S B)
+      (SpSafe.of_all (by rw [KeyGenMat.kemKeyGenH1024M_m]; exact KeyGenMat.keyGenH1024M_sp v m S B))
+      hxd hk he h1 (by simp only [Elem.size] at h2; exact h2)
+  | some (m, c), none =>
+    intro he hxd
+    dsimp only at he hxd
     have S := v.s16 m c hm
     unfold Impl.MlKem.X86_64.kemKeyGenSelM at hxd
     rw [hm] at hxd

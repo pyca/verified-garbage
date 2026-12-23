@@ -328,7 +328,7 @@ theorem copyT {k : Nat} (hk : k < 8) : (taint.check (X86_64.Taint.ofRegs [.rbx])
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   exacts [copyT0, copyT1, copyT2, copyT3, copyT4, copyT5, copyT6, copyT7]
 
-theorem setT : ∀ k < 8, ∀ i < 4, ∀ j < 4, (taint.check (X86_64.Taint.ofRegs [.rbx])
+theorem setT : ∀ k < 8, ∀ i < 5, ∀ j < 4, (taint.check (X86_64.Taint.ofRegs [.rbx])
     (.block (setB (sc (34 * k + 32)) j ++ setB (sc (34 * k + 33)) i)) (.block [])).isSome = true := by
   decide +kernel
 
@@ -341,8 +341,9 @@ theorem copyChk_dst {bs wbs : List (Reg × Nat)} {dst src : Ptr} {n : Nat} (hc :
   simp only [copyChk, wrOk, rdOk, Bool.and_eq_true] at hc
   exact hc.1.1.1.1.1.1.2
 
-theorem seed_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
-    (hK : K < 8) (hi : (e₀ + K) / n < 4) (hj : (e₀ + K) % n < 4) (hc : seedsChk (rbs ++ wbs) wbs K = true) :
+/-- Seed `K` of entry `e₀ + K`, which may be the one after the last (row 4 of a matrix of 4). -/
+theorem seed_tr_le (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
+    (hK : K < 8) (hi : (e₀ + K) / n < 5) (hj : (e₀ + K) % n < 4) (hc : seedsChk (rbs ++ wbs) wbs K = true) :
     RelCT isa (RQ rbs wbs ρ n e₀ K) (seedAt K ((e₀ + K) / n) ((e₀ + K) % n)) (RQ rbs wbs ρ n e₀ (K + 1)) := by
   have hs : seedChk (rbs ++ wbs) wbs K = true := by
     simp only [seedsChk, Bool.and_eq_true] at hc; exact hc.1.1
@@ -360,6 +361,11 @@ theorem seed_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n 
     (RelCT.mono htr (fun _ _ h => h.1) fun _ _ h => h)
     (fun x y h => ⟨seed_step h.1.1 hcs he hc h.2.1, seed_step h.1.2.1 hcs he hc h.2.2⟩)
     fun x y x' y' h hx hy => ⟨h.1.post hcs hx.1.b hy.1.b, hx.2, hy.2⟩
+
+theorem seed_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
+    (hK : K < 8) (hi : (e₀ + K) / n < 4) (hj : (e₀ + K) % n < 4) (hc : seedsChk (rbs ++ wbs) wbs K = true) :
+    RelCT isa (RQ rbs wbs ρ n e₀ K) (seedAt K ((e₀ + K) / n) ((e₀ + K) % n)) (RQ rbs wbs ρ n e₀ (K + 1)) :=
+  seed_tr_le hcs he hK (Nat.lt_succ_of_lt hi) hj hc
 
 theorem bytesAt136 (m : Mem) (p : Addr) :
     bytesAt m p 136 = seed4 m p 0 ++ (seed4 m p 1 ++ (seed4 m p 2 ++ seed4 m p 3)) := by

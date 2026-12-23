@@ -843,12 +843,20 @@ pub(crate) mod vg_mlkem1024_kpke_encrypt;
 pub(crate) mod vg_mlkem1024_kpke_encrypt_avx512;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_kpke_keygen.rs"]
-pub(crate) mod vg_mlkem1024_kpke_keygen;
+#[path = "internal/vg_mlkem1024_kpke_keygen_ntt.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_ntt;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_kpke_keygen_avx512.rs"]
-pub(crate) mod vg_mlkem1024_kpke_keygen_avx512;
+#[path = "internal/vg_mlkem1024_kpke_keygen_ntt_avx512.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_ntt_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_kpke_keygen_row.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_row;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_kpke_keygen_row_avx512.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_row_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_cbd2_avx2.rs"]
@@ -905,6 +913,18 @@ pub(crate) mod vg_mlkem16_sample_fin_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_fin_vbmi2.rs"]
 pub(crate) mod vg_mlkem16_sample_fin_vbmi2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_hash2_avx2.rs"]
+pub(crate) mod vg_mlkem16_sample_hash2_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_hash2_avx512.rs"]
+pub(crate) mod vg_mlkem16_sample_hash2_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem16_sample_hash2_vbmi2.rs"]
+pub(crate) mod vg_mlkem16_sample_hash2_vbmi2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_sample_hash_avx2.rs"]

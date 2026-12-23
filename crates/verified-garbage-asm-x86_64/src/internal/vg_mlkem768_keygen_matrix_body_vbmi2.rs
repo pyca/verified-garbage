@@ -168,7 +168,7 @@ jne 228b
         vg_mlkem16_sample_prf_vbmi2 = sym crate::mlkem768::vg_mlkem16_sample_prf_vbmi2::vg_mlkem16_sample_prf_vbmi2,
         vg_mlkem768_kpke_keygen_ntt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_keygen_ntt_avx512::vg_mlkem768_kpke_keygen_ntt_avx512,
         vg_mlkem768_kpke_keygen_row_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_keygen_row_avx512::vg_mlkem768_kpke_keygen_row_avx512,
-        vg_mlkem16_sample_hash2_vbmi2 = sym crate::mlkem768::vg_mlkem16_sample_hash2_vbmi2::vg_mlkem16_sample_hash2_vbmi2,
+        vg_mlkem16_sample_hash2_vbmi2 = sym crate::mlkem1024::vg_mlkem16_sample_hash2_vbmi2::vg_mlkem16_sample_hash2_vbmi2,
         vg_mlkem16_sample_hash_vbmi2 = sym crate::mlkem1024::vg_mlkem16_sample_hash_vbmi2::vg_mlkem16_sample_hash_vbmi2,
     )
 }

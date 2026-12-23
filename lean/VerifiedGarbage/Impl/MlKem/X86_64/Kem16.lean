@@ -38,6 +38,10 @@ structure Kem16 where
   /-- `c'` of decapsulation's re-encryption: after the K-PKE functions'
   working space. -/
   oCT16 : Nat
+  /-- `ŝ` and `ê` of key generation a row at a time (`KeyGenH16.lean`), 1024
+  bytes for each polynomial. -/
+  oSH : Nat
+  oEH : Nat
 
 namespace Top16
 
@@ -137,7 +141,7 @@ def kemEncapsHSel (K : Kem16) (c : Callee4) : Prog isa :=
 
 /-- ML-KEM-768's layout: `Â` 4608 bytes from 2048, the others (at most
 3584 bytes) from 6656, the K-PKE functions' working space (9216 bytes) from
-10240, and `c'` from 19456. -/
+10240, `c'` from 19456, and `ŝ` and `ê` from 18432. -/
 def kem768w : Kem16 where
   L := kem768
   oA := 2048
@@ -146,5 +150,7 @@ def kem768w : Kem16 where
   oW := 10240
   oPR := 18432
   oCT16 := 19456
+  oSH := 18432
+  oEH := 21504
 
 end VG.Impl.MlKem.X86_64

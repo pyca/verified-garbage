@@ -45,7 +45,8 @@ def kem1024 : Kem where
 
 /-- ML-KEM-1024's layout with 16-bit polynomials: `Â` 8192 bytes from 2048,
 the others (at most 4608 bytes) from 10240, the K-PKE functions' working
-space (9216 bytes) from 14848, and `c'` from 24064. -/
+space (9216 bytes) from 14848, `c'` from 24064, and `ŝ` and `ê`
+(4096 bytes each) from 23040. -/
 def kem1024w : Kem16 where
   L := kem1024
   oA := 2048
@@ -54,6 +55,8 @@ def kem1024w : Kem16 where
   oW := 14848
   oPR := 23040
   oCT16 := 24064
+  oSH := 23040
+  oEH := 27136
 
 abbrev keyGen1024 (c : Callee4) : Prog isa := kemKeyGenSel kem1024w c
 abbrev encapsH1024 (c : Callee4) : Prog isa := kemEncapsHSel kem1024w c
