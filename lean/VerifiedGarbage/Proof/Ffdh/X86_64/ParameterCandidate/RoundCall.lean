@@ -411,7 +411,7 @@ theorem drawFinish_ok {s : State} {B O : Addr} {Z : Nat}
   rfl
 
 theorem drawLoad_ok {s : State} {B O op : Addr} {Z len : Nat}
-    (hs : Scr s B Z) (hz : 136 ≤ Z) (ho : Scr s O 256) (hbp : s.gpr .rbp = B)
+    (hs : Scr s B Z) (hz : 136 ≤ Z) (ho : Scr s O 256) (hbp : s.gpr .rbx = B)
     (hl : word s.mem B (8 * sLink) = O)
     (hop : word s.mem O (8 * oOut) = op)
     (hlen : word s.mem O (8 * oWitnessLen) = BitVec.ofNat 64 len) :
@@ -440,9 +440,9 @@ theorem drawSetup_ok {s : State} {B O op rp : Addr} {Z len bits left used : Nat}
       t.mem = ((s.mem.writeW (off O (8 * oRandPtr)) (off rp len)).writeW
         (off O (8 * oRandLeft)) (BitVec.ofNat 64 (left - len))).writeW
         (off O (8 * oUsed)) (BitVec.ofNat 64 (used + len)) ∧
-      t.gpr .rsi = rp ∧ t.gpr .rdi = op ∧ t.gpr .rbp = B ∧
+      t.gpr .rsi = rp ∧ t.gpr .rdi = op ∧ t.gpr .rbx = B ∧
       t.gpr .rcx = BitVec.ofNat 64 len ∧ t.gpr .rdx = BitVec.ofNat 64 bits ∧
-      Keep [.rax, .rsi, .rcx, .rdx, .r8, .rbp, .rdi] s t := by
+      Keep [.rax, .rsi, .rcx, .rdx, .r8, .rbx, .rdi] s t := by
   have hrd : ∀ j < 32, InRegions (s.rd ++ s.wr) (off O (8 * j)) 8 :=
     fun j hj => ho.ld (by omega_using [hj])
   have hwr : ∀ j < 32, InRegions s.wr (off O (8 * j)) 8 := fun j hj => ho.st (by omega_using [hj])
@@ -451,11 +451,11 @@ theorem drawSetup_ok {s : State} {B O op rp : Addr} {Z len bits left used : Nat}
     hdrStore_hdr m O v hi hj hne
   have hsub : BitVec.ofNat 64 left - BitVec.ofNat 64 len = BitVec.ofNat 64 (left - len) :=
     BitVec.ofNat_sub_ofNat_of_le left len hln hleft
-  refine WP.mono (WP.keep [.rax, .rsi, .rcx, .rdx, .r8, .rbp, .rdi] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rsi, .rcx, .rdx, .r8, .rbx, .rdi] (Q := fun t =>
     t.mem = ((s.mem.writeW (off O (8 * oRandPtr)) (off rp len)).writeW
       (off O (8 * oRandLeft)) (BitVec.ofNat 64 (left - len))).writeW
       (off O (8 * oUsed)) (BitVec.ofNat 64 (used + len)) ∧
-    t.gpr .rsi = rp ∧ t.gpr .rdi = op ∧ t.gpr .rbp = B ∧
+    t.gpr .rsi = rp ∧ t.gpr .rdi = op ∧ t.gpr .rbx = B ∧
     t.gpr .rcx = BitVec.ofNat 64 len ∧ t.gpr .rdx = BitVec.ofNat 64 bits) ?_ rfl)
     fun t ⟨⟨hm, hp', ho', hb', hc, hd⟩, k⟩ => ⟨hm, hp', ho', hb', hc, hd, k⟩
   xrun [drawSetup, State.ea, hdr, hdi, hdrOff, ws, hl,
@@ -516,7 +516,7 @@ theorem cutRestore_ok {p : WitnessParams} {s₀ s : State} {rp : Addr} {bs : Lis
     (hs : Scr s p.O p.Z) (hl : word s.mem p.I (8 * VG.Impl.Rsa.X86_64.Crt.sLink) = p.O)
     (hop : word s.mem p.O (8 * oOut) = p.op)
     (hlen : word s.mem p.O (8 * oWitnessLen) = BitVec.ofNat 64 p.len)
-    (hdi : s.gpr .rdi = p.op) (hsi : s.gpr .rsi = rp) (hbp : s.gpr .rbp = p.I)
+    (hdi : s.gpr .rdi = p.op) (hsi : s.gpr .rsi = rp) (hbp : s.gpr .rbx = p.I)
     (hcx : s.gpr .rcx = BitVec.ofNat 64 p.len) (hdx : s.gpr .rdx = BitVec.ofNat 64 p.bits)
     (hsrc : Src s p.O p.Z rp bs) (ho : OutOk s p.O p.Z p.op p.len)
     (ha : Apart p.op p.len rp bs.length) (hbl : bs.length = p.len) (hroom : RoundRoom p rp bs s) :

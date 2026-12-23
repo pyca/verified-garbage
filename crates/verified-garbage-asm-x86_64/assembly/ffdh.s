@@ -446,16 +446,16 @@ vg_ffdh_generate_key_precompute_adx:
 284:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 284b
 	mov QWORD PTR [rdi+184], rsi
 	mov QWORD PTR [rdi+192], rcx
@@ -467,16 +467,16 @@ vg_ffdh_generate_key_precompute_adx:
 285:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 285b
 	mov QWORD PTR [rdi+184], rsi
 	mov QWORD PTR [rdi+192], rcx
@@ -1523,16 +1523,16 @@ vg_ffdh_generate_key_precompute:
 284:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 284b
 	mov QWORD PTR [rdi+184], rsi
 	mov QWORD PTR [rdi+192], rcx
@@ -1544,16 +1544,16 @@ vg_ffdh_generate_key_precompute:
 285:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 285b
 	mov QWORD PTR [rdi+184], rsi
 	mov QWORD PTR [rdi+192], rcx
@@ -2531,16 +2531,16 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 220:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 220b
 	mov QWORD PTR [rdi+160], rsi
 	mov QWORD PTR [rdi+168], rcx
@@ -5453,16 +5453,16 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 2111:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 2111b
 	mov QWORD PTR [rdi+160], rsi
 	mov QWORD PTR [rdi+168], rcx
@@ -6470,16 +6470,16 @@ vg_ffdh_check_public_mr_adx:
 220:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 220b
 	mov QWORD PTR [rdi+160], rsi
 	mov QWORD PTR [rdi+168], rcx
@@ -9848,16 +9848,16 @@ vg_ffdh_check_domain_mr_adx:
 2111:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 2111b
 	mov QWORD PTR [rdi+160], rsi
 	mov QWORD PTR [rdi+168], rcx
@@ -10979,16 +10979,16 @@ vg_ffdh_check_public:
 220:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 220b
 	mov QWORD PTR [rdi+160], rsi
 	mov QWORD PTR [rdi+168], rcx
@@ -13521,16 +13521,16 @@ vg_ffdh_check_domain:
 2111:
 	movzx eax, BYTE PTR [rsi]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	mov rdx, rcx
 	cmp rdx, 2
 	sbb rdx, rdx
 	xor rdx, -1
-	and rbp, rdx
-	and rbp, 1
-	add rsi, rbp
-	sub rcx, rbp
-	test rbp, rbp
+	and r8, rdx
+	and r8, 1
+	add rsi, r8
+	sub rcx, r8
+	test r8, r8
 	jne 2111b
 	mov QWORD PTR [rdi+160], rsi
 	mov QWORD PTR [rdi+168], rcx

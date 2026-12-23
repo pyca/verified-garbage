@@ -333,8 +333,8 @@ theorem halveOutput_ok {p : CandidateP} {used : Nat} {s : State}
   have hLen := h.base.hdr (oLen, BitVec.ofNat 64 p.k) (by simp [CandidateP.headers])
   unfold halveOutput
   simp only [seqs]
-  refine WP.seq (WP.mono (WP.keep [.rbp, .rax, .rcx, .rdi] (Q := fun u =>
-    u.gpr .rbp = p.B ∧ u.gpr .rdi = p.op ∧ u.gpr .rcx = BitVec.ofNat 64 p.k ∧ u.mem = s.mem)
+  refine WP.seq (WP.mono (WP.keep [.rbx, .rax, .rcx, .rdi] (Q := fun u =>
+    u.gpr .rbx = p.B ∧ u.gpr .rdi = p.op ∧ u.gpr .rcx = BitVec.ofNat 64 p.k ∧ u.mem = s.mem)
     (by xrun [State.ea, hdr, hdi, hdrOff, hOut, hLen, hrd oOut (by decide), hrd oLen (by decide)]) rfl)
     fun u ⟨⟨hbp, hop, hcx, hm⟩, k⟩ => ?_)
   refine WP.seq (WP.mono (halve_ok (bs := bs) (by omega_using [hlen, h.base.widths.1])
@@ -345,7 +345,7 @@ theorem halveOutput_ok {p : CandidateP} {used : Nat} {s : State}
       have hb := bytesAt_read s.mem p.op (by omega_using [hlen, hi] : i < p.k)
       simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some] using hb))
     fun v ⟨_, hv, hf, kv⟩ => ?_)
-  have hbpv : v.gpr .rbp = p.B := (kv.gpr (by decide)).trans hbp
+  have hbpv : v.gpr .rbx = p.B := (kv.gpr (by decide)).trans hbp
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = p.B ∧ t.mem = v.mem)
     (by xrun [hbpv]) rfl) fun t ⟨⟨hdt, hmt⟩, kt⟩ => ?_
   have kk : Keep (.rdi :: mmRegs) s t := ((k.trans kv).trans kt).mono (by decide)
@@ -396,8 +396,8 @@ theorem shapeOriginal_ok {p : CandidateP} {used : Nat} {s : State}
   have hprefix : p.prefix.length = p.k := by simp only [CandidateP.prefix, List.length_take, Nat.min_eq_left havail]
   unfold shapeOriginal
   simp only [seqs]
-  refine WP.seq (WP.mono (WP.keep [.rbp, .rax, .rsi, .rcx, .rdx, .rdi] (Q := fun u =>
-    u.gpr .rbp = p.B ∧ u.gpr .rdi = p.op ∧ u.gpr .rsi = p.rp ∧
+  refine WP.seq (WP.mono (WP.keep [.rbx, .rax, .rsi, .rcx, .rdx, .rdi] (Q := fun u =>
+    u.gpr .rbx = p.B ∧ u.gpr .rdi = p.op ∧ u.gpr .rsi = p.rp ∧
     u.gpr .rcx = BitVec.ofNat 64 p.k ∧ u.gpr .rdx = BitVec.ofNat 64 p.bits ∧ u.mem = s.mem)
     (by xrun [State.ea, hdr, hdi, hdrOff, hOut, hRand, hLen, hBits,
       hrd oOut (by decide), hrd oRandStart (by decide), hrd oLen (by decide), hrd oBits (by decide)]) rfl)
@@ -413,7 +413,7 @@ theorem shapeOriginal_ok {p : CandidateP} {used : Nat} {s : State}
     (fun i hi j hj he => h.base.outRand j (by omega_using [hprefix, hj]) i
       (by omega_using [hprefix, havail, hi]) he.symm))
     fun v ⟨_, hv, hf, kv⟩ => ?_)
-  have hbpv : v.gpr .rbp = p.B := (kv.gpr (by decide)).trans hbp
+  have hbpv : v.gpr .rbx = p.B := (kv.gpr (by decide)).trans hbp
   refine WP.mono (WP.keep [.rdi] (Q := fun t => t.gpr .rdi = p.B ∧ t.mem = v.mem)
     (by xrun [hbpv]) rfl) fun t ⟨⟨hdt, hmt⟩, kt⟩ => ?_
   have kk : Keep (.rdi :: mmRegs) s t := ((k.trans kv).trans kt).mono (by decide)

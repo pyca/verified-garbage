@@ -34,7 +34,7 @@ theorem bound_ok {s : State} {B dp : Addr} {Z k dl : Nat} {dom : List Byte}
       word t.mem B (8 * sEl) = BitVec.ofNat 64 (k - lead (KeyScalar.bnd k dom)) ∧
       t.gpr .rax = ((KeyScalar.bnd k dom)[lead (KeyScalar.bnd k dom)]'(lead_lt hne)).setWidth 64 ∧
       Frm B [(8 * sEp, 8), (8 * sEl, 8)] s.mem t.mem ∧
-      Keep [.rsi, .rcx, .rax, .rbp, .rdx] s t := by
+      Keep [.rsi, .rcx, .rax, .r8, .rdx] s t := by
   have hlen := KeyScalar.bnd_length (k := k) (dom := dom) (by rw [hl]; exact hd)
   have hne : KeyScalar.bnd k dom ≠ [] := by intro he; rw [he] at hlen; simp at hlen; omega_using [hk1, hlen]
   have h2 : 2 * k ≤ dl := by rcases hd with h | h <;> omega_using [h]
@@ -51,7 +51,7 @@ theorem bound_ok {s : State} {B dp : Addr} {Z k dl : Nat} {dom : List Byte}
         word t.mem B (8 * sEl) = BitVec.ofNat 64 (k - lead (KeyScalar.bnd k dom)) ∧
         t.gpr .rax = ((KeyScalar.bnd k dom)[lead (KeyScalar.bnd k dom)]'(lead_lt hne)).setWidth 64 ∧
         Frm B [(8 * sEp, 8), (8 * sEl, 8)] s.mem t.mem ∧
-        Keep [.rsi, .rcx, .rax, .rbp, .rdx] s t := by
+        Keep [.rsi, .rcx, .rax, .r8, .rdx] s t := by
     have hp : word u.mem B (8 * sp) = boundPtr dp k dom := by
       rw [hm]
       unfold boundPtr
