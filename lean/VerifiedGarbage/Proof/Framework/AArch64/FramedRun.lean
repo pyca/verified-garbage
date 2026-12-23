@@ -427,24 +427,27 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
   have hh : ∀ c : CondCode, c.holds (s.withRegions rd wr) = c.holds s := fun c => by cases c <;> rfl
   have hl := fun sz => load_same h (hsz sz)
   have hl₁ := load_same h (n := 1) (by decide)
+  have hl₂ := load_same h (n := 2) (by decide)
   have hl₈ := load_same h (n := 8) (by decide)
   have hl₁₆ := load_same h (n := 16) (by decide)
   have hs := fun sz => store_same (rd := rd) hw (hsz sz)
   have hs₁ := store_same (rd := rd) hw (n := 1) (by decide)
+  have hs₂ := store_same (rd := rd) hw (n := 2) (by decide)
   have hs₈ := store_same (rd := rd) hw (n := 8) (by decide)
   have hs₁₆ := store_same (rd := rd) hw (n := 16) (by decide)
   cases i
   case vop op =>
     have : op.eval (s.withRegions rd wr) = op.eval s := by cases op <;> rfl
     simp only [exec, this, Option.map_map]; rfl
-  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₈, hl₁₆, hs, hs₁, hs₈, hs₁₆, hsp, hh,
+  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₂, hl₈, hl₁₆, hs, hs₁, hs₂, hs₈, hs₁₆, hsp, hh,
     Option.map_some, Option.map_none, Option.map_bind]
   all_goals try rfl
   case ccmp c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrq =>
+  case ldr | ldrb | ldrh | ldrq =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
   case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>

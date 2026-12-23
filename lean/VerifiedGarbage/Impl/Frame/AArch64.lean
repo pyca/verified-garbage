@@ -54,11 +54,13 @@ def plainI : Instr → Bool
   | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .umull d n m | .ldp d n m _
   | .stp d n m _ => !(d.isFp || n.isFp || m.isFp)
   | .madd _ d n m a | .umaddl d n m a => !(d.isFp || n.isFp || m.isFp || a.isFp)
-  | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .clz _ d n
+  | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .subsImm d n _ | .cmp d n | .mov d n | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .clz _ d n
   | .rbit _ d n | .rev32 d n | .rev d n | .ldr _ d n _ | .str _ d n _ | .ldrb d n _ | .strb d n _ | .tst _ d n
+  | .ldrh d n _ | .strh d n _ | .ldurh d n _
   | .ldrTbl _ d n _ _ _ => !(d.isFp || n.isFp)
   | .adrSym d _ | .movz _ d _ _ | .movn _ d _ _ | .movk _ d _ _ | .umov _ d _ _ | .ldrq _ d _ | .strq _ d _
   | .ldpq _ _ d _ | .stpq _ _ d _ | .strz d _ | .stpz d _ | .ldrqTbl _ d _ _ _ | .mrsDit d | .ccmp _ d _ _ _ | .vop (.dup _ _ d)
+  | .tstImm d _ _ _ | .cmpImm d _ | .movBitmask d _ _ _ | .movZr d | .ldurq _ d _
   | .vop (.ins _ _ _ d) => !d.isFp
   | .vop _ | .msrDitImm _ | .barrier _ | .align _ => true
   | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
@@ -84,7 +86,7 @@ def plainT : Instr → Bool
 frame pointer, and does not read or write memory, but for tables of constants. -/
 def regI : Instr → Bool
   | .ldr .. | .str .. | .ldrb .. | .strb .. | .ldp .. | .stp .. | .ldrq .. | .strq .. | .ldpq .. | .stpq ..
-  | .ldrqTbl .. | .strz .. | .stpz .. => false
+  | .ldrqTbl .. | .strz .. | .stpz .. | .ldrh .. | .strh .. | .ldurh .. | .ldurq .. => false
   | i => plainI i
 
 /-- Whether a block's only memory is `n` bytes at the stack pointer, of which it

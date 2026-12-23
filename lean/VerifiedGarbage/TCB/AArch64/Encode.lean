@@ -19,12 +19,13 @@ section C6.2 ("Alphabetical list of A64 base instructions") for the general
 purpose ones and C7.2 ("Alphabetical list of A64 Advanced SIMD and
 floating-point instructions") for the vector ones, by the name in each
 definition's docs, with the SVE2 `XAR` of the SVE chapter (C8.2). Where an
-alias is printed (`mov`, `tst`, `ror`, `lsl`, `lsr`, `mul`, `umull`, `not`)
+alias is printed (`mov`, `cmp`, `tst`, `ror`, `lsl`, `lsr`, `mul`, `umull`, `not`)
 the encoding is the instruction it stands for, as its section says ("This
 instruction is an alias of …"). Every encoding is the one the assembler
-gives the printed text: `ldr`, `str`, `ldrb`, `strb` with an offset are the
-unsigned-offset forms (`LDR (immediate)`, … "Unsigned offset"), which the
-model's semantics require, never `LDUR`; an `add`/`sub` immediate below
+gives the printed text: `ldr`, `str`, `ldrb`, `strb`, `ldrh`, `strh` with an offset are
+the unsigned-offset forms (`LDR (immediate)`, … "Unsigned offset"), which the
+model's semantics require, never `LDUR`, whose forms are printed as `ldur` and
+`ldurh`; an `add`/`sub` immediate below
 4096 is unshifted.
 
 `encode` is `none` for an instruction whose operand does not fit its field,
@@ -317,6 +318,14 @@ def Instr.encode : Instr → Option (List Nat)
   | .csneg sz d n m c => some [0x5A800400 ||| sf sz ||| cond c * 2 ^ 12 ||| rdnm d.index n.index m.index]
   -- "TST (shifted register)": alias of ANDS (shifted register) with `Rd = 31`.
   | .tst sz n m => some [0x6A000000 ||| sf sz ||| rdnm r31 n.index m.index]
+  -- "TST (immediate)", 64-bit: ANDS (immediate), `1 11 100100 N immr imms Rn
+  -- Rd`, with `Rd = 31`.
+  | .tstImm n bitN immr imms => bitmask 0xF2000000 r31 n.index bitN immr imms
+  -- "CMP (shifted register)", 64-bit: SUBS (shifted register) with `Rd = 31`.
+  | .cmp n m => some [0x6B000000 ||| sf .x ||| rdnm r31 n.index m.index]
+  -- "SUBS (immediate)", 64-bit; "CMP (immediate)" is it with `Rd = 31`.
+  | .cmpImm n imm => (addSubImm 0x71000000 .x r31 n.index imm).map ([·])
+  | .subsImm d n imm => (addSubImm 0x71000000 .x d.index n.index imm).map ([·])
   -- "CCMP (immediate)": `sf 1 1 11010010 imm5 cond 1 0 Rn 0 nzcv`.
   | .ccmp sz n imm nzcv c =>
     if imm < 32 ∧ nzcv < 16 then
@@ -371,10 +380,13 @@ def Instr.encode : Instr → Option (List Nat)
       some [0x0A200000 ||| sf sz ||| 3 * 2 ^ 22 ||| sh * 2 ^ 10 ||| rdnm d.index n.index m.index]
     else none
   -- "AND (immediate)", 64-bit: `1 00 100100 N immr imms Rn Rd`.
-  | .andImm d n bitN immr imms =>
-    if decodeBitMaskValid bitN immr imms then
-      some [0x92000000 ||| bitN * 2 ^ 22 ||| immr * 2 ^ 16 ||| imms * 2 ^ 10 ||| n.index * 2 ^ 5 ||| d.index]
-    else none
+  | .andImm d n bitN immr imms => bitmask 0x92000000 d.index n.index bitN immr imms
+  -- "MOV (register)", 64-bit: ORR (shifted register), no shift, `Rn = 31`.
+  | .mov d n => some [0x2A000000 ||| sf .x ||| rdnm d.index r31 n.index]
+  | .movZr d => some [0x2A000000 ||| sf .x ||| rdnm d.index r31 r31]
+  -- "MOV (bitmask immediate)", 64-bit: ORR (immediate), `1 01 100100 N immr
+  -- imms Rn Rd`, with `Rn = 31`.
+  | .movBitmask d bitN immr imms => bitmask 0xB2000000 d.index r31 bitN immr imms
   -- "EXTR": `sf 00 100111 N 0 Rm imms Rn Rd`; "ROR (immediate)" is EXTR with
   -- `Rm = Rn`.
   | .extr sz d n m lsb =>
@@ -433,6 +445,13 @@ def Instr.encode : Instr → Option (List Nat)
   -- "LDRB (immediate)", "STRB (immediate)", unsigned offset.
   | .ldrb t n off => ldst 0x39400000 1 t.index n.index off
   | .strb t n off => ldst 0x39000000 1 t.index n.index off
+  -- "LDRH (immediate)", "STRH (immediate)", unsigned offset.
+  | .ldrh t n off => ldst 0x79400000 2 t.index n.index off
+  | .strh t n off => ldst 0x79000000 2 t.index n.index off
+  -- "LDURH": `01 111 0 00 01 0 imm9 00 Rn Rt`; "LDUR (SIMD&FP)", 128-bit: `00
+  -- 111 1 00 11 0 imm9 00 Rn Rt`.
+  | .ldurh t n imm9 => some [0x78400000 ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
+  | .ldurq t n imm9 => some [0x3CC00000 ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
   -- "LDP", "STP", 64-bit, signed offset: `10 101 0 010 L imm7 Rt2 Rn Rt`,
   -- `imm7 = off / 8`, `off` a multiple of 8 at most 504.
   | .ldp t1 t2 n off =>
@@ -519,6 +538,12 @@ def Instr.encode : Instr → Option (List Nat)
 where
   /-- The fields `o0 op1 CRn CRm op2` (19–5) of the system register DIT. -/
   sysDit : Nat := 1 * 2 ^ 19 ||| 3 * 2 ^ 16 ||| 4 * 2 ^ 12 ||| 2 * 2 ^ 8 ||| 5 * 2 ^ 5
+  /-- A 64-bit logical instruction with a bitmask immediate: `base ||| N << 22
+  ||| immr << 16 ||| imms << 10 ||| Rn << 5 ||| Rd`. -/
+  bitmask (base d n bitN immr imms : Nat) : Option (List Nat) :=
+    if decodeBitMaskValid bitN immr imms then
+      some [base ||| bitN * 2 ^ 22 ||| immr * 2 ^ 16 ||| imms * 2 ^ 10 ||| n * 2 ^ 5 ||| d]
+    else none
   /-- A load or store, unsigned offset, of `bytes` bytes: `base ||| imm12 <<
   10 ||| Rn ||| Rt`. -/
   ldst (base bytes t n off : Nat) : Option (List Nat) :=

@@ -57,6 +57,7 @@ def stepFn : Instr → List String → Step
   | .umov sz d n k => fun _ => LaneTaint.umovFn d n k sz
   | .ldrqTbl t n off name ws => fun _ => LaneTaint.stepFn (.ldrqTbl t n off name ws)
   | .ldrq t n off => fun _ => wr (Taint.stepFn (.ldrq t n off)) t
+  | .ldurq t n imm9 => fun _ => wr (Taint.stepFn (.ldurq t n imm9)) t
   | .ldpq t u n off => fun _ => wr2 (Taint.stepFn (.ldpq t u n off)) t u
   | i => fun _ => ordinary (Taint.stepFn i) true
 
@@ -128,7 +129,7 @@ theorem step_sound' {L : List String} {τ τ' : T} {i : Instr} {s₁ s₂ s₁' 
         | exact wr_sound (fun _ => rfl) o h.1 hs e₁ e₂
         | exact lane_sound (LaneTaint.vopFnK_eq (.ins .d2 d k n)).symm h.1 hs e₁ e₂
     | _ => exact wr_sound (fun _ => rfl) o h.1 hs e₁ e₂
-  | ldrq t n off =>
+  | ldrq t n off | ldurq t n imm9 =>
     exact wr_sound (fun _ => rfl) (fun v hv => by
       simp only [vclobbers, vdstOf, beq_eq_false_iff_ne, ne_eq, Option.some.injEq]; exact fun e => hv e.symm) h.1 hs e₁ e₂
   | ldpq t u n off =>

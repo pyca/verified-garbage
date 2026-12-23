@@ -66,6 +66,7 @@ PSTATE.DIT and the vector registers, never memory or `syms`. -/
 def regOnly : Instr → Bool
   | .add .. | .sub .. | .adds .. | .adcs .. | .subs .. | .sbcs .. | .adc .. | .sbc ..
   | .csel .. | .tst .. | .cselc .. | .csneg .. | .addImm .. | .subImm .. | .andImm ..
+  | .tstImm .. | .cmp .. | .cmpImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
   | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .align ..
@@ -74,7 +75,7 @@ def regOnly : Instr → Bool
 
 /-- The stores, which write memory from registers. -/
 def isStore : Instr → Bool
-  | .str .. | .strb .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. => true
+  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. => true
   | _ => false
 
 /-- The instructions that read no memory and no `syms`. -/
@@ -168,6 +169,13 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
     case strb t n off =>
       simp only [reduceExec, addr_withMS] at h₁ h₂
       cases ha : addr s₁ 1 n off with
+      | none => rw [ha] at h₁; cases h₁
+      | some ad =>
+        rw [ha] at h₁ h₂
+        exact (off_store hm h₁ h₂).1
+    case strh t n off =>
+      simp only [reduceExec, addr_withMS] at h₁ h₂
+      cases ha : addr s₁ 2 n off with
       | none => rw [ha] at h₁; cases h₁
       | some ad =>
         rw [ha] at h₁ h₂

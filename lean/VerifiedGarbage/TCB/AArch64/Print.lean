@@ -123,8 +123,8 @@ operands of the same instruction. -/
 inductive Opnd where
   /-- A general-purpose register, `w<n>` or `x<n>`. -/
   | gpr (r : Reg) (sz : Size)
-  /-- `xzr`, the zero register, as the target of a load or the data of a
-  store. -/
+  /-- `xzr`, the zero register, as the target of a load, the data of a store or
+  the source of an `orr` or a `mov`. -/
   | xzr
   /-- `sp`, the stack pointer. -/
   | sp
@@ -148,7 +148,7 @@ inductive Opnd where
   /-- `{v<n>.16b, …}`: the `len` registers from `r`. -/
   | list (r : VReg) (len : Nat)
   /-- `[<base>, #off]`, `[<base>]` if `off` is `none`; `sp` if `base` is `none`. -/
-  | mem (base : Option Reg) (off : Option Nat)
+  | mem (base : Option Reg) (off : Option Int)
   /-- Text only Arm's syntax has (a label, a symbol, an SVE register). -/
   | raw (t : String)
 
@@ -314,6 +314,10 @@ def Instr.ins : Instr → List Ins
   | .sbc sz d n m => [.op "sbc" [.gpr d sz, .gpr n sz, .gpr m sz]]
   | .csel sz d n m => [.op "csel" [.gpr d sz, .gpr n sz, .gpr m sz, .cond .hs]]
   | .tst sz n m => [.op "tst" [.gpr n sz, .gpr m sz]]
+  | .tstImm n bitN immr imms => [.op "tst" [n.ox, .hex (decodeBitMask bitN immr imms).toNat]]
+  | .cmp n m => [.op "cmp" [n.ox, m.ox]]
+  | .cmpImm n imm => [.op "cmp" [n.ox, .imm imm]]
+  | .subsImm d n imm => [.op "subs" [d.ox, n.ox, .imm imm]]
   | .ccmp sz n imm nzcv cond => [.op "ccmp" [.gpr n sz, .imm imm, .imm nzcv, .cond cond]]
   | .cselc sz d n m cond => [.op "csel" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .csneg sz d n m cond => [.op "csneg" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
@@ -324,6 +328,9 @@ def Instr.ins : Instr → List Ins
   | .logicRor op sz d n m sh => [.op op.name [.gpr d sz, .gpr n sz, .ror m sz sh]]
   | .bicRor sz d n m sh => [.op "bic" [.gpr d sz, .gpr n sz, .ror m sz sh]]
   | .andImm d n bitN immr imms => [.op "and" [d.ox, n.ox, .hex (decodeBitMask bitN immr imms).toNat]]
+  | .mov d n => [.op "mov" [d.ox, n.ox]]
+  | .movZr d => [.op "mov" [d.ox, .xzr]]
+  | .movBitmask d bitN immr imms => [.op "orr" [d.ox, .xzr, .hex (decodeBitMask bitN immr imms).toNat]]
   | .ror sz d n sh => [.op "ror" [.gpr d sz, .gpr n sz, .imm sh]]
   | .extr sz d n m lsb => [.op "extr" [.gpr d sz, .gpr n sz, .gpr m sz, .imm lsb]]
   | .lsr sz d n sh => [.op "lsr" [.gpr d sz, .gpr n sz, .imm sh]]
@@ -344,6 +351,9 @@ def Instr.ins : Instr → List Ins
   | .str sz t n off => [.op "str" [.gpr t sz, .at n off]]
   | .ldrb t n off => [.op "ldrb" [t.ow, .at n off]]
   | .strb t n off => [.op "strb" [t.ow, .at n off]]
+  | .ldrh t n off => [.op "ldrh" [t.ow, .at n off]]
+  | .strh t n off => [.op "strh" [t.ow, .at n off]]
+  | .ldurh t n imm9 => [.op "ldurh" [t.ow, .mem (some n) (some imm9.toInt)]]
   | .ldp t1 t2 n off => [.op "ldp" [t1.ox, t2.ox, .at n off]]
   | .stp t1 t2 n off => [.op "stp" [t1.ox, t2.ox, .at n off]]
   | .strz n off => [.op "str" [.xzr, .at n off]]
@@ -372,6 +382,7 @@ def Instr.ins : Instr → List Ins
   | .strSp t off => [.op "str" [t.ox, .mem none (some off)]]
   | .vop op => [op.insn]
   | .ldrq t n off => [.op "ldr" [.q t, .at n off]]
+  | .ldurq t n imm9 => [.op "ldur" [.q t, .mem (some n) (some imm9.toInt)]]
   | .ldrqTbl t n off .. => [.op "ldr" [.q t, .at n off]]
   | .ldrTbl sz t n off .. => [.op "ldr" [.gpr t sz, .at n off]]
   | .strq t n off => [.op "str" [.q t, .at n off]]

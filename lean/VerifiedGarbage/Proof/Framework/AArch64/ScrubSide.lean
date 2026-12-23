@@ -102,7 +102,7 @@ def sideFn : Instr → RegSet Reg → RegSet VReg → Bool
   | .popPair t1 t2 _ => fun g _ => !(t1.isFp || t2.isFp) && (!g.mem t1 && !g.mem t2)
   | .pushPair t1 t2 _ => fun _ _ => !(t1.isFp || t2.isFp)
   | .vop op => fun _ v => !v.mem (vopDstK op)
-  | .ldrq d .. | .ldrqTbl d .. => fun _ v => !v.mem d
+  | .ldrq d .. | .ldurq d .. | .ldrqTbl d .. => fun _ v => !v.mem d
   | .ldpq t1 t2 _ _ => fun _ v => !v.mem t1 && !v.mem t2
   | i => match dstOf i with
     | some d => fun g _ => !d.isFp && !g.mem d

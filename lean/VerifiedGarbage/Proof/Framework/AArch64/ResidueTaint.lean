@@ -71,18 +71,21 @@ def vopStep (τ : VectorTaint.T) : VOp → Option VectorTaint.T
 def vstep (τ : VectorTaint.T) : Instr → Option VectorTaint.T
   | .vop op => vopStep τ op
   | .ldrq t n off => (Taint.step τ.1 (.ldrq t n off)).map fun g => (g, τ.2.erase t)
+  | .ldurq t n imm9 => (Taint.step τ.1 (.ldurq t n imm9)).map fun g => (g, τ.2.erase t)
   | .ldpq t1 t2 n off => (Taint.step τ.1 (.ldpq t1 t2 n off)).map fun g => (g, (τ.2.erase t1).erase t2)
   | i => VectorTaint.step τ i
 
 /-- The instructions that write the flags. -/
 def setsFlags : Instr → Bool
-  | .adds .. | .adcs .. | .subs .. | .sbcs .. | .tst .. | .ccmp .. => true
+  | .adds .. | .adcs .. | .subs .. | .sbcs .. | .tst .. | .ccmp ..
+  | .tstImm .. | .cmp .. | .cmpImm .. | .subsImm .. => true
   | _ => false
 
 /-- Whether the flags are public after `i`, from the public registers `g`
 before it and whether the flags were. -/
 def fstep (g : Taint.T) (f : Bool) : Instr → Bool
-  | .adds _ _ n m | .subs _ _ n m | .tst _ n m => Taint.pub g n && Taint.pub g m
+  | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m => Taint.pub g n && Taint.pub g m
+  | .tstImm n _ _ _ | .cmpImm n _ | .subsImm _ n _ => Taint.pub g n
   | i => !setsFlags i && f
 
 /-- How many low bits of `x0` may be secret after `i`, from the public
@@ -194,11 +197,17 @@ theorem flags_step {τ : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha : Ag
     subst e₁ e₂
     simp only [State.read, hg.reg hf.1, hg.reg hf.2]
     exact ⟨rfl, rfl, rfl, rfl⟩
-  case tst sz n m =>
+  case tst _ n m | cmp n m =>
     simp only [fstep, Bool.and_eq_true] at hf
     simp only [reduceExec, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     simp only [State.read, hg.reg hf.1, hg.reg hf.2]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  case tstImm n _ _ _ | cmpImm n _ | subsImm _ n _ =>
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    simp only [State.read, hg.reg hf]
     exact ⟨rfl, rfl, rfl, rfl⟩
   all_goals
     simp only [fstep, setsFlags, Bool.not_true, Bool.false_and, Bool.not_false, Bool.true_and,
@@ -323,6 +332,16 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
       obtain ⟨_, -, _, -, rfl⟩ := e₁
       obtain ⟨_, -, _, -, rfl⟩ := e₂
+      rw [RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
+      exact ha.1.2 w hw.2
+    case ldurq t n imm9 =>
+      simp only [vstep] at hv
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hv
+      have ht := Taint.step_sound ha.1.1 hg e₁ e₂
+      refine ⟨ht.1, ht.2, fun w hw => ?_⟩
+      rw [RegSet.mem_erase] at hw
+      obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁
+      obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
       rw [RegUpd.v_setV_of_ne _ _ hw.1, RegUpd.v_setV_of_ne _ _ hw.1]
       exact ha.1.2 w hw.2
     case ldpq t1 t2 n off =>

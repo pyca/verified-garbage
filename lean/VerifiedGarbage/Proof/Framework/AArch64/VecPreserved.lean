@@ -54,7 +54,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
   have hcl := hi
   replace hi := vdstOf_ne_of_vclobbers hi
   cases i with
-  | str sz t n off | strb t n off | strq t n off | strz n off =>
+  | str sz t n off | strb t n off | strh t n off | strq t n off | strz n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
@@ -63,7 +63,12 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     split at h <;> [skip; cases h]
     simp only [State.store] at h
     split at h <;> cases h; rfl
-  | ldr sz t n off | ldrb t n off =>
+  | ldurh t n imm9 => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ldurq t n imm9 =>
+    obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
+    have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
+    simp only [State.setV, ht, ite_false]
+  | ldr sz t n off | ldrb t n off | ldrh t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
@@ -102,7 +107,8 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl
     simp only [State.setV, hcl.1, hcl.2, ite_false]
   | stpq t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpq_eq h; rfl
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
+  | movBitmask _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl

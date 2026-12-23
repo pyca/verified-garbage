@@ -32,7 +32,7 @@ def setV (τ : RegSet VReg) (v : VReg) (p : Bool) : RegSet VReg :=
 
 /-- Instructions that leave every vector register unchanged. -/
 def scalar : Instr → Bool
-  | .vop _ | .ldrq .. | .ldrqTbl .. | .ldpq .. | .umov .. => false
+  | .vop _ | .ldrq .. | .ldurq .. | .ldrqTbl .. | .ldpq .. | .umov .. => false
   | _ => true
 
 def afterV (τ : RegSet VReg) (i : Instr) : RegSet VReg :=

@@ -42,6 +42,22 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.vop (.bcax .v0 .v1 .v2 .v3)) = ["VBCAX V3.B16, V2.B16, V1.B16, V0.B16"]
 #guard go (.vop (.sha256h .v0 .v1 .v2)) = ["SHA256H V2.S4, V1, V0"]
 #guard go (.barrier .dsbSy) = ["DSB $15"]
+-- `cmp` and `tst` have their operands in the opposite order too, and a `mov`
+-- and a halfword or unscaled load are `MOV`s.
+#guard go (.cmp .x0 .x3) = ["CMP R3, R0"]
+#guard go (.cmpImm .x2 32) = ["CMP $32, R2"]
+#guard go (.subsImm .x9 .x8 1) = ["SUBS $1, R8, R9"]
+#guard go (.tstImm .x9 1 61 0) = ["TST $8, R9"]
+#guard go (.mov .x0 .x1) = ["MOVD R1, R0"]
+#guard go (.movZr .x3) = ["MOVD ZR, R3"]
+#guard go (.movBitmask .x16 1 59 0) = ["ORR $32, ZR, R16"]
+#guard go (.ldrh .x12 .x11 16) = ["MOVHU 16(R11), R12"]
+#guard go (.strh .x12 .x0 16) = ["MOVH R12, 16(R0)"]
+#guard go (.ldurh .x10 .x15 1) = ["MOVHU 1(R15), R10"]
+#guard go (.ldurq .v0 .x5 (-16)) = ["FMOVQ -16(R5), F0"]
+-- Where the scaled load has the offset too, Go's assembler would take it.
+#guard go (.ldurh .x10 .x15 2) = ["WORD $0x784021ea\t// ldurh w10, [x15, #2]"]
+#guard go (.ldurq .v0 .x5 16) = ["WORD $0x3cc100a0\t// ldur q0, [x5, #16]"]
 -- Go 1.27's vector forms of `umlal`, `mul`, `mls` and `cmhs` are Go's.
 #guard go (.vop (.umlal true .v19 .v16 .v17)) = ["VUMLAL2 V17.S4, V16.S4, V19.D2"]
 #guard go (.vop (.mulH .mls .v5 .v4 .v0)) = ["VMLS V0.H8, V4.H8, V5.H8"]

@@ -81,9 +81,10 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
   all_goals try rfl
   case ccmp c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrq =>
+  case ldr | ldrb | ldrh | ldrq =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
@@ -135,9 +136,10 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
   all_goals try rfl
   case ccmp c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrq =>
+  case ldr | ldrb | ldrh | ldrq =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
   case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>

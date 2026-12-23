@@ -31,8 +31,9 @@ def dstOf : Instr → Option Reg
   | .ldrTbl _ d .. => some d
   | .ldrLrPost _ => some .x30
   | .ldurFp => some .x29
-  | .cselc _ d .. | .csneg _ d .. => some d
+  | .cselc _ d .. | .csneg _ d .. | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldurh d .. => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
+  | .tstImm .. | .cmp .. | .cmpImm .. | .strh .. | .ldurq ..
   | .ldp .. | .stp .. | .strz .. | .stpz .. | .pushPair .. | .popPair .. | .strLrPre _ | .sturFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
@@ -90,7 +91,7 @@ def VOp.dst : VOp → VReg
 `ldpq` writes (`vclobbers`). -/
 def vdstOf : Instr → Option VReg
   | .vop op => some op.dst
-  | .ldrq d .. | .ldrqTbl d .. | .ldpq d .. => some d
+  | .ldrq d .. | .ldurq d .. | .ldrqTbl d .. | .ldpq d .. => some d
   | _ => none
 
 /-- Whether instruction `i` writes the vector register `r`. The lemmas about

@@ -46,14 +46,15 @@ Modelling choices:
   Each operand is a 32-bit (`w`) or a 64-bit (`x`) register; a 32-bit
   result is zero-extended into the 64-bit register (DDI 0487, the pseudocode
   accessor `X[n, width] = value` sets `_R[n] = ZeroExtend(value, 64)`).
-* The condition flags PSTATE.N, Z, C and V: ADDS/ADCS/SUBS/SBCS, TST and
+* The condition flags PSTATE.N, Z, C and V: ADDS/ADCS/SUBS/SBCS, CMP, TST and
   CCMP write them; ADCS/SBCS/ADC/SBC and CSEL with the condition HS read C,
   and CCMP, CSEL and CSNEG with a condition code (`CondCode`) read all four.
   Control flow uses `cbz`/`cbnz`, never the flags. A call makes NZCV
   unknown, since it is undefined at a public interface (AAPCS64 §6.1.1).
 * Immediates that the instruction cannot encode make the instruction fault,
   so verified code only ever contains encodable instructions.
-* Memory accesses (32-bit, 64-bit, and single bytes via `ldrb`/`strb`) must
+* Memory accesses (32-bit, 64-bit, single bytes via `ldrb`/`strb`, and
+  halfwords via `ldrh`/`strh`/`ldurh`) must
   lie within the state's permitted regions: loads within `rd ++ wr`, stores
   within `wr`; otherwise the instruction faults. Memory is little-endian.
 * Instructions whose timing depends on their operands (e.g. `udiv`) must never
@@ -67,7 +68,11 @@ Modelling choices:
   RBIT; the
   description of UMADDL, of which UMULL is an alias, says "This instruction is a
   data-independent-time instruction as described in About PSTATE.DIT": DDI
-  0602, A64 ISA XML 2025-12, `umaddl.xml`). Arm guarantees their timing only
+  0602, A64 ISA XML 2025-12, `umaddl.xml`). The A64 ISA XML 2026-09 says the same
+  of SUBS (immediate) and SUBS (shifted register) (`subsImm`, `cmp`, `cmpImm`),
+  ANDS (immediate) (`tstImm`), ORR (shifted register) and ORR (immediate)
+  (`mov`, `movZr`, `movBitmask`), LDRH (immediate), STRH (immediate), LDURH and LDUR
+  (SIMD&FP) (`ldurq`). Arm guarantees their timing only
   while PSTATE.DIT is 1, which verified code does not ensure itself (see
   PSTATE.DIT below), for these as for the others.
 * PSTATE.DIT, `State.dit`: `mrsDit` (`mrs xt, DIT`) reads it and `msrDitImm`
@@ -164,7 +169,8 @@ Modelling choices:
   saturating instruction, SQDMULH, faults in the model where it would
   saturate (and set FPSR.QC), so verified code never saturates: no modelled
   instruction reads FPCR or writes FPSR, and neither is modelled. The loads and
-  stores of a vector register (`LDR`/`STR (immediate, SIMD&FP)`) need no
+  stores of a vector register (`LDR`/`STR (immediate, SIMD&FP)`, `LDUR
+  (SIMD&FP)`) and of a halfword (`LDRH`, `STRH`, `LDURH`) need no
   alignment: they access Normal memory, and alignment is checked only if
   `SCTLR_ELx.A` is 1 (DDI 0487 B2.5.2, "Alignment of data accesses"), which
   Linux, macOS and Windows leave 0 for user code.
@@ -520,6 +526,19 @@ inductive Instr
   /-- `tst n, m` (TST (shifted register), no shift: ANDS with the zero
   register as destination): N and Z of `n AND m`, C and V cleared. -/
   | tst (sz : Size) (n m : Reg)
+  /-- `tst xn, #imm` (TST (immediate), 64-bit: ANDS (immediate) with the zero
+  register as destination): N and Z of `n` AND the bitmask immediate that the
+  fields encode (as for `andImm`), C and V cleared. -/
+  | tstImm (n : Reg) (bitN immr imms : Nat)
+  /-- `cmp xn, xm` (CMP (shifted register), 64-bit, no shift: SUBS with the
+  zero register as destination): the flags of `n - m`. -/
+  | cmp (n m : Reg)
+  /-- `cmp xn, #imm` (CMP (immediate), 64-bit, `imm < 4096`, no shift: SUBS
+  (immediate) with the zero register as destination): the flags of `n - imm`. -/
+  | cmpImm (n : Reg) (imm : Nat)
+  /-- `subs xd, xn, #imm` (SUBS (immediate), 64-bit, `imm < 4096`, no shift);
+  C is the no-borrow flag. -/
+  | subsImm (d n : Reg) (imm : Nat)
   /-- `ccmp n, #imm, #nzcv, cond` (CCMP (immediate), `imm < 32`, `nzcv < 16`):
   the flags of `n - imm` if `cond` holds, else `nzcv`. -/
   | ccmp (sz : Size) (n : Reg) (imm nzcv : Nat) (cond : CondCode)
@@ -546,6 +565,17 @@ inductive Instr
   immediate that the fields `N`, `immr`, `imms` encode (`decodeBitMask`), which
   must be a valid one (`decodeBitMaskValid`) -/
   | andImm (d n : Reg) (bitN immr imms : Nat)
+  /-- `mov xd, xn` (MOV (register), 64-bit, the alias of ORR (shifted
+  register) with the zero register as the first source and no shift) -/
+  | mov (d n : Reg)
+  /-- `mov xd, xzr` (MOV (register), 64-bit, as for `mov`, with `Rm = 31`, the
+  zero register): `d` is zeroed -/
+  | movZr (d : Reg)
+  /-- `mov xd, #imm` (MOV (bitmask immediate), 64-bit, the alias of ORR
+  (immediate) with the zero register as the source): the bitmask immediate
+  that the fields encode (as for `andImm`). Printed as the `orr` it is:
+  assemblers encode `mov xd, #imm` as MOVZ or MOVN when they can. -/
+  | movBitmask (d : Reg) (bitN immr imms : Nat)
   /-- `ror d, n, #sh` (alias of EXTR d, n, n, #sh), `sh < size` -/
   | ror (sz : Size) (d n : Reg) (sh : Nat)
   /-- `extr d, n, m, #lsb` (EXTR), `lsb < size`: bits `lsb + size - 1 : lsb`
@@ -598,6 +628,16 @@ inductive Instr
   /-- `strb wt, [n, #off]` (STRB (immediate), unsigned offset, `off < 4096`):
   the low byte of `t` -/
   | strb (t n : Reg) (off : Nat)
+  /-- `ldrh wt, [n, #off]` (LDRH (immediate), unsigned offset: a multiple of 2,
+  less than 8192): the halfword, zero-extended into the 64-bit register -/
+  | ldrh (t n : Reg) (off : Nat)
+  /-- `strh wt, [n, #off]` (STRH (immediate), unsigned offset, as for `ldrh`):
+  the low halfword of `t` -/
+  | strh (t n : Reg) (off : Nat)
+  /-- `ldurh wt, [n, #off]` (LDURH, unscaled offset: the signed 9-bit field
+  `imm9`, from -256 to 255): the halfword, zero-extended into the 64-bit
+  register -/
+  | ldurh (t n : Reg) (imm9 : BitVec 9)
   /-- `ldp xt1, xt2, [n, #off]` (LDP, 64-bit, signed offset, with a
   non-negative offset: a multiple of 8, at most 504): the 64-bit words at
   `n + off` and `n + off + 8` into `t1` and `t2`, which must differ -/
@@ -671,6 +711,9 @@ inductive Instr
   /-- `str qt, [n, #off]` (STR (immediate, SIMD&FP), 128-bit, unsigned offset,
   as for `ldrq`) -/
   | strq (t : VReg) (n : Reg) (off : Nat)
+  /-- `ldur qt, [n, #off]` (LDUR (SIMD&FP), 128-bit, unscaled offset, as for
+  `ldurh`) -/
+  | ldurq (t : VReg) (n : Reg) (imm9 : BitVec 9)
   /-- `ldp qt1, qt2, [n, #off]` (LDP (SIMD&FP), 128-bit, signed offset, with
   a non-negative offset: a multiple of 16, at most 1008): the 16 bytes at
   `n + off` and at `n + off + 16` into `t1` and `t2`, which must differ -/
@@ -767,8 +810,9 @@ abbrev Size.bytes : Size → Nat
 
 /-- The address of `[n, #off]` for an access of `bytes` bytes, if `off` is
 encodable (DDI 0487 C6.2, "LDR (immediate)"/"STR (immediate)" and "LDRB
-(immediate)"/"STRB (immediate)", unsigned offset: `offset = LSL(imm12,
-scale)`, where `bytes = 2 ^ scale`, and `scale = 0` for the byte forms). -/
+(immediate)"/"STRB (immediate)", "LDRH (immediate)"/"STRH (immediate)", unsigned
+offset: `offset = LSL(imm12, scale)`, where `bytes = 2 ^ scale`, `scale = 0` for the
+byte forms and 1 for the halfword ones). -/
 def addr (s : State) (bytes : Nat) (n : Reg) (off : Nat) : Option Addr :=
   if off % bytes = 0 ∧ off < 4096 * bytes then some (s.gpr n + BitVec.ofNat 64 off)
   else none
@@ -1276,6 +1320,21 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   `Rd = '11111'` (the result is not written), no shift: `result = operand1
   AND operand2; PSTATE.<N,Z,C,V> = result<datasize-1>:IsZeroBit(result):'00'`. See
   https://developer.arm.com/documentation/ddi0596/2020-12/Base-Instructions/TST--shifted-register---Test--shifted-register---an-alias-of-ANDS--shifted-register--;
+* "TST (immediate)", 64-bit, the alias of "ANDS (immediate)" (`sf = 1`, `opc =
+  '11'`) with `Rd = '11111'` (the result is not written: `X[31]` is the zero
+  register): `(imm, -) = DecodeBitMasks(N, imms, immr, TRUE)`; `result =
+  operand1 AND operand2` with `operand1 = X(n)` and `operand2 = imm`;
+  `PSTATE.[N,Z,C,V] = result[datasize-1]::IsZeroBit(result)::'00'` (DDI 0602,
+  A64 ISA XML 2026-09); fields for which `DecodeBitMasks` is UNDEFINED fault,
+  as for `andImm`;
+* "SUBS (immediate)", 64-bit, `sh = 0`: `imm = Zeros(12)::imm12`; `operand1 =
+  X(n)`; `operand2 = NOT ZeroExtend(imm)`; `(result, nzcv) =
+  AddWithCarry(operand1, operand2, '1')`; `X(d) = result`; `PSTATE.[N,Z,C,V] =
+  nzcv` (`n == 31` would be SP, which the model has no register for);
+  "CMP (immediate)" is its alias and "CMP (shifted register)" that of "SUBS
+  (shifted register)" (no shift: `operand2 = NOT X(m)`), each with `Rd =
+  '11111'`: the result is not written, and the flags are `flagsAdd`'s (DDI
+  0602, A64 ISA XML 2026-09). All are baseline A64 instructions;
 * "CCMP (immediate)": `if ConditionHolds(cond) then operand2 = NOT(imm5);
   (-, flags) = AddWithCarry(operand1, operand2, '1')` (the flags of
   `operand1 - imm5`), `else flags = nzcv`; `PSTATE.<N,Z,C,V> = flags`, with
@@ -1308,6 +1367,16 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   instruction. See Arm DDI 0487 C6.2 and
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/AND--immediate---Bitwise-AND--immediate--
   https://developer.arm.com/documentation/ddi0602/2025-09/Shared-Pseudocode/aarch64-functions-bitmasks?lang=en#impl-aarch64.DecodeBitMasks.5;
+* "MOV (register)", 64-bit, the alias of "ORR (shifted register)" with `Rn =
+  '11111'`, `shift = '00'`, `imm6 = '000000'`: `result = operand1 OR operand2`
+  with `operand1 = X(31)`, zero, and `operand2 = X(m)`, so `X(d) = X(m)`, and
+  zero for `m == 31` (`movZr`), the zero register; and
+  "MOV (bitmask immediate)", 64-bit, the alias of "ORR (immediate)" with `Rn =
+  '11111'`: `(imm, -) = DecodeBitMasks(N, imms, immr, TRUE)`, `result =
+  operand1 OR operand2` with `operand1 = X(31)`, zero, and `operand2 = imm`,
+  and `if d == 31 then SP() = result else X(d) = result`, where `d` is never SP
+  here (the model has no register 31). Fields that are not an encoding fault,
+  as for `andImm`. Neither sets the flags (DDI 0602, A64 ISA XML 2026-09);
 * "ROR (immediate)" = "EXTR" with both sources `n`: `(n:n)<sh+size-1:sh>`,
   a rotation right by `sh`;
 * "EXTR": `result = concat<lsb+datasize-1:lsb>` for `concat = X[n]:X[m]`,
@@ -1335,6 +1404,13 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
 * "LDRB (immediate)": `data = Mem[address, 1]; X[t, 32] = ZeroExtend(data,
   32)` (hence zero-extended to 64 bits); "STRB (immediate)": `data = X[t,
   8]; Mem[address, 1] = data`, the low byte of `t`;
+* "LDRH (immediate)" and "STRH (immediate)", unsigned offset (`wback = FALSE`,
+  `postindex = FALSE`): `offset = LSL(ZeroExtend(imm12), 1)`; `address = X(n) +
+  offset`; LDRH: `data = Mem{16}(address)`, `X{32}(t) = ZeroExtend{32}(data)`
+  (hence zero-extended to 64 bits); STRH: `data = X{16}(t)`,
+  `Mem{16}(address) = data`, the low halfword of `t`; "LDURH": as LDRH, but
+  `offset = SignExtend(imm9)`, any byte offset from -256 to 255 (DDI 0602, A64
+  ISA XML 2026-09). All are baseline A64 instructions;
 * "LDP" and "STP", 64-bit (`opc = '10'`, `scale = 3`), signed offset
   (`wback = FALSE`, `postindex = FALSE`): `offset = LSL(SignExtend(imm7,
   64), scale)`, only the non-negative ones (`imm7 < 64`, so `off = 8 *
@@ -1359,7 +1435,9 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
 * an AdvSIMD or cryptographic instruction: `VOp.eval`;
 * "LDR (immediate, SIMD&FP)", "STR (immediate, SIMD&FP)" (128-bit, unsigned
   offset: `offset = LSL(imm12, 4)`): `V[t] = Mem[address, 16]` and
-  `Mem[address, 16] = V[t]`;
+  `Mem[address, 16] = V[t]`; "LDUR (SIMD&FP)", 128-bit (`size = '00'`, `opc =
+  '11'`): the same load, with `offset = SignExtend(imm9)` (DDI 0602, A64 ISA
+  XML 2026-09);
 * "UMOV": `X[d, datasize] = ZeroExtend(Elem[V[n], index, esize], datasize)`,
   with `esize = datasize` (32 or 64). -/
 def exec : Instr → State → Option State
@@ -1380,6 +1458,20 @@ def exec : Instr → State → Option State
       zf := decide ((s.read sz n &&& s.read sz m) = 0)
       c := false
       vf := false }
+  | .tstImm n bitN immr imms, s =>
+    if decodeBitMaskValid bitN immr imms then
+      some { s with
+        nf := (s.read .x n &&& decodeBitMask bitN immr imms).msb
+        zf := decide ((s.read .x n &&& decodeBitMask bitN immr imms) = 0)
+        c := false
+        vf := false }
+    else none
+  | .cmp n m, s => some (s.flagsAdd (s.read .x n) (~~~s.read .x m) true)
+  | .cmpImm n imm, s =>
+    if imm < 4096 then some (s.flagsAdd (s.read .x n) (~~~(BitVec.ofNat 64 imm)) true) else none
+  | .subsImm d n imm, s =>
+    if imm < 4096 then some (s.addWithCarry .x d (s.read .x n) (~~~(BitVec.ofNat 64 imm)) true)
+    else none
   | .ccmp sz n imm nzcv cond, s =>
     if imm < 32 ∧ nzcv < 16 then
       some (if cond.holds s then s.flagsAdd (s.read sz n) (~~~(BitVec.ofNat sz.bits imm)) true
@@ -1413,6 +1505,11 @@ def exec : Instr → State → Option State
   | .andImm d n bitN immr imms, s =>
     if decodeBitMaskValid bitN immr imms then
       some (s.write .x d (s.read .x n &&& decodeBitMask bitN immr imms))
+    else none
+  | .mov d n, s => some (s.write .x d (s.read .x n))
+  | .movZr d, s => some (s.write .x d 0)
+  | .movBitmask d bitN immr imms, s =>
+    if decodeBitMaskValid bitN immr imms then some (s.write .x d (decodeBitMask bitN immr imms))
     else none
   | .ror sz d n sh, s =>
     if sh < sz.bits then some (s.write sz d ((s.read sz n).rotateRight sh)) else none
@@ -1467,6 +1564,12 @@ def exec : Instr → State → Option State
     (addr s 1 n off).bind fun a => (s.load a 1).map fun v => s.write .w t (v.setWidth 32)
   | .strb t n off, s =>
     (addr s 1 n off).bind fun a => s.store a 1 ((s.read .w t).setWidth 8)
+  | .ldrh t n off, s =>
+    (addr s 2 n off).bind fun a => (s.load a 2).map fun v => s.write .w t (v.setWidth 32)
+  | .strh t n off, s =>
+    (addr s 2 n off).bind fun a => s.store a 2 ((s.read .w t).setWidth 16)
+  | .ldurh t n imm9, s =>
+    (s.load (s.gpr n + imm9.signExtend 64) 2).map fun v => s.write .w t (v.setWidth 32)
   | .ldp t1 t2 n off, s =>
     if t1 ≠ t2 ∧ off % 8 = 0 ∧ off ≤ 504 then
       let a := s.gpr n + BitVec.ofNat 64 off
@@ -1498,6 +1601,7 @@ def exec : Instr → State → Option State
     if imm < 4096 then some (s.write .x d (s.sp - BitVec.ofNat 64 imm)) else none
   | .vop op, s => (op.eval s).map fun (d, x) => s.setV d x
   | .ldrq t n off, s => (addr s 16 n off).bind fun a => (s.load a 16).map fun x => s.setV t x
+  | .ldurq t n imm9, s => (s.load (s.gpr n + imm9.signExtend 64) 16).map fun x => s.setV t x
   | .strq t n off, s => (addr s 16 n off).bind fun a => s.store a 16 (s.v t)
   -- DDI 0487 C7.2, "LDP (SIMD&FP)", signed offset, `opc = '10'` (scale 4,
   -- datasize 128): `address = X[n] + SignExtend(imm7) << 4`, then
@@ -1578,6 +1682,8 @@ def addrs : Instr → State → List Addr
   | .strz n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldrb _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .strb _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
+  | .ldrh _ n off, s | .strh _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
+  | .ldurh _ n imm9, s | .ldurq _ n imm9, s => [s.gpr n + imm9.signExtend 64]
   | .ldp _ _ n off, s | .stp _ _ n off, s | .stpz n off, s =>
     [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 8]
   | .ldrq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]

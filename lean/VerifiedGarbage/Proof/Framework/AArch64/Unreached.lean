@@ -106,7 +106,10 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
-  | ldrb t n off =>
+  | ldurh t n imm9 | ldurq t n imm9 =>
+    obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact ⟨m, Option.map_eq_some_iff.mpr ⟨v, load_unreached hA hm hv, rfl⟩, hm⟩
+  | ldrb t n off | ldrh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
@@ -119,7 +122,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     obtain ⟨a, ha, hs⟩ := h
     obtain ⟨e, h'⟩ := store_unreached hm hs
     exact ⟨_, ⟨a, ha, e⟩, h'⟩
-  | strb t n off =>
+  | strb t n off | strh t n off =>
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     obtain ⟨e, h'⟩ := store_unreached hm hs
@@ -172,7 +175,8 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     exact ⟨m, by simp only [State.withMem_gpr, e₂, ite_eq_left hk]; rfl, hm⟩
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | allocDyn _ _ _ | freeDyn _
   | blr _ => simp only [exec, reduceCtorEq] at h
-  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _
+  | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
+  | movBitmask _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h

@@ -45,6 +45,7 @@ def Src.val (src : Src) (n : Nat) (s : State) : BitVec (8 * n) :=
 def stores : Instr → List (Base × Nat × Nat × Src)
   | .str sz t n off => [(.reg n, off, sz.bytes, .gpr t)]
   | .strb t n off => [(.reg n, off, 1, .gpr t)]
+  | .strh t n off => [(.reg n, off, 2, .gpr t)]
   | .stp t1 t2 n off => [(.reg n, off, 8, .gpr t1), (.reg n, off + 8, 8, .gpr t2)]
   | .strz n off => [(.reg n, off, 8, .zero)]
   | .stpz n off => [(.reg n, off, 8, .zero), (.reg n, off + 8, 8, .zero)]
@@ -78,6 +79,15 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       congr 1
       cases sz <;> first | rfl | simp | (rw [BitVec.setWidth_setWidth_of_le _ (by decide)])
     case strb t n off =>
+      simp only [reduceExec, Option.bind_eq_some_iff, State.store, addr] at h
+      obtain ⟨a, ha, h⟩ := h
+      split at ha <;> [skip; cases ha]
+      obtain rfl := Option.some.inj ha
+      split at h <;> [skip; cases h]
+      obtain rfl := Option.some.inj h
+      simp only [stores, writeAll, Base.val, Src.val, State.read]
+      rw [BitVec.setWidth_setWidth_of_le _ (by decide)]
+    case strh t n off =>
       simp only [reduceExec, Option.bind_eq_some_iff, State.store, addr] at h
       obtain ⟨a, ha, h⟩ := h
       split at ha <;> [skip; cases ha]
@@ -153,9 +163,21 @@ theorem exec_mem {i : Instr} {s s' : State} (h : exec i s = some s') :
       simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨a, -, v, -, rfl⟩ := h
       simp [stores, writeAll, State.write]
+    case ldrh t n off =>
+      simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, -, v, -, rfl⟩ := h
+      simp [stores, writeAll, State.write]
+    case ldurh t n imm9 =>
+      simp only [reduceExec] at h
+      obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
+      simp [stores, writeAll, State.write]
     case ldrq t n off =>
       simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨a, -, v, -, rfl⟩ := h
+      simp [stores, writeAll, State.setV]
+    case ldurq t n imm9 =>
+      simp only [reduceExec] at h
+      obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
       simp [stores, writeAll, State.setV]
     case ldrSp t off =>
       simp only [reduceExec] at h

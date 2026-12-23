@@ -24,7 +24,8 @@ one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
   store, whose address is last as in Arm's;
 * a 32-bit instruction has the suffix `W` (`ADDW`), a register one name
   (`R0` is `x0` and `w0`); a load or store is a `MOV` of its size
-  (`MOVD`, `MOVWU`, `MOVBU`, `FMOVQ` for `q<n>`, `F<n>`), a pair `LDP`,
+  (`MOVD`, `MOVWU`, `MOVHU`, `MOVBU`, `FMOVQ` for `q<n>`, `F<n>`), as is `mov` of a
+  register (`MOVD`), a pair `LDP`,
   `STP`, `FLDPQ` and `FSTPQ` of `(Rt1, Rt2)`, its address `off(Rn)`, `RSP`
   the stack pointer, `ZR` the zero register;
 * a shifted register is `Rm@>sh` (rotated right), a wide immediate
@@ -43,7 +44,9 @@ assembler records `alloc`'s frames, below), does not have (`goMissing`:
 `sqdmulh`, `sqrdmulh`, `movi`, …; and an instruction by element but `dup` and
 `mov`, `mul v5.8h, v24.8h, v0.h[2]`, whose vector form Go has), or whose
 operands it refuses (a `movz`, `movn` or `movk` of 0, an `ldp` of one
-register twice),
+register twice) or encodes as another instruction (an `ldur` or `ldurh` whose
+offset `ldr` or `ldrh` has too: one `MOV` names both, and Go's assembler takes
+the scaled form),
 is its machine code, `WORD $<word>`, which the assembler only copies,
 followed by a comment with the instruction's text (`Instr.asm`). Among Go's
 instructions is what the assembler and linker must see:
@@ -211,6 +214,16 @@ def Ins.go (i : Ins) : Option String := do
     | "str", _, [t, a] => return line "MOVD" [t, a]
     | "ldrb", _, [t, a] => return line "MOVBU" [a, t]
     | "strb", _, [t, a] => return line "MOVB" [t, a]
+    | "ldrh", _, [t, a] => return line "MOVHU" [a, t]
+    | "strh", _, [t, a] => return line "MOVH" [t, a]
+    -- Go's `MOVHU` and `FMOVQ` are the unscaled `ldurh` and `ldur` only at an
+    -- offset `ldrh` and `ldr` do not have.
+    | "ldurh", [_, .mem _ (some o)], [t, a] =>
+      if 0 ≤ o ∧ o % 2 = 0 then none else return line "MOVHU" [a, t]
+    | "ldur", [.q _, .mem _ (some o)], [t, a] =>
+      if 0 ≤ o ∧ o % 16 = 0 then none else return line "FMOVQ" [a, t]
+    -- `mov` of a general-purpose register; of a vector's, `VMOV`, below.
+    | "mov", [.gpr _ .x, .gpr _ .x], [d, n] | "mov", [.gpr _ .x, .xzr], [d, n] => return line "MOVD" [n, d]
     -- Go's assembler refuses a pair whose two registers are one ("constrained
     -- unpredictable behavior").
     | "ldp", t :: _, [t1, t2, a] =>

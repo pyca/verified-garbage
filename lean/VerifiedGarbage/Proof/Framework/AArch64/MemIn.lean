@@ -161,6 +161,34 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
         | some v =>
           rw [hl] at h; obtain rfl := Option.some.inj h
           exact runIn_same hm rfl rfl rfl rfl
+    case ldrh d n off =>
+      simp only [reduceExec, addr_withMS] at h ⊢
+      cases ha : addr s 2 n off with
+      | none => rw [ha] at h; cases h
+      | some a =>
+        rw [ha] at h; simp only [Option.bind_some] at h ⊢
+        rw [load_in hm]
+        cases hl : s.load a 2 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h; obtain rfl := Option.some.inj h
+          exact runIn_same hm rfl rfl rfl rfl
+    case ldurh d n imm9 =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm]
+      cases hl : s.load (s.gpr n + imm9.signExtend 64) 2 with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
+    case ldurq d n imm9 =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm]
+      cases hl : s.load (s.gpr n + imm9.signExtend 64) 16 with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
     case ldrq d n off =>
       simp only [reduceExec, addr_withMS] at h ⊢
       cases ha : addr s 16 n off with
@@ -226,6 +254,13 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
     case strb d n off =>
       simp only [reduceExec, addr_withMS] at h ⊢
       cases ha : addr s 1 n off with
+      | none => rw [ha] at h; cases h
+      | some a =>
+        rw [ha] at h; simp only [Option.bind_some] at h ⊢
+        exact runIn_store hm h
+    case strh d n off =>
+      simp only [reduceExec, addr_withMS] at h ⊢
+      cases ha : addr s 2 n off with
       | none => rw [ha] at h; cases h
       | some a =>
         rw [ha] at h; simp only [Option.bind_some] at h ⊢
