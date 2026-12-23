@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384ChainLoop
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainRun
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384GroupRun
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainMath
 import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.CallLay
@@ -668,5 +669,81 @@ theorem chain_run (IG : Nat → GrpIn pp) {F : Nat → Nat → Nat → Nat} {s�
   exact WP.mono (last_step _ _ (IG 0) (ctxA hc k₅') H₅ (kSt_ck k₅' (hS 0 (by decide)))
     (by rw [run4_u, run4_u, run4_u, run4_u, run3_u, hu 0 (by decide)]; rfl) ((hG 0 (by decide)).ck (by decide) k₅'))
     fun s ⟨k, H⟩ => ⟨k₅'.trans k, H⟩
+
+/-! ## The chain's points -/
+
+section
+open VG.Proof.Weierstrass Spec.Weierstrass
+variable {C : Curve}
+
+/-- A window on column `23 - t`, `1 ≤ t ≤ 22`: from `acc t` times `P` to `acc (t + 1)` times `P`. -/
+theorem wstep (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) {t : Nat} (h1 : 1 ≤ t) (ht : t ≤ 22) {I : WinIn C.p}
+    (hI : TInv C I.X I.N (I.H * I.C) I.L (zmul (acc d t) P)) (hS : Scl C I.xc I.nc I.zc (zmul (colv d (23 - t)) P)) :
+    TInv C (winNext I).X (winNext I).N ((winNext I).H * (winNext I).C) (winNext I).L (zmul (acc d (t + 1)) P) := by
+  obtain ⟨e1, e2⟩ := win_exc hC hO hP hP0 hn hno hd h1 ht
+  have w := win_math hC ha h2 I (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _) hI hS e1 e2
+  rw [dneg4_zmul hC hP, hC.add_zmul hP] at w
+  simp only [acc]
+  exact w
+
+/-- Three windows on group `v`'s lanes 2, 1 and 0. -/
+theorem run3_math (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) {v t : Nat} (hv : 1 ≤ v) (h1 : 1 ≤ t) (hvt : t + 4 * v = 21) {I : WinIn C.p}
+    {G : Nat → Nat → Fe C} (hI : TInv C I.X I.N (I.H * I.C) I.L (zmul (acc d t) P))
+    (hG : ∀ l < 4, Scl C (G 0 l) (G 1 l) (G 2 l) (zmul (colv d (4 * v + l)) P)) :
+    TInv C (run3 I G).X (run3 I G).N ((run3 I G).H * (run3 I G).C) (run3 I G).L (zmul (acc d (t + 3)) P) := by
+  have a := wstep hC hO ha h2 hP hP0 hn hno hd h1 (by omega) (I := withCol I G 2) hI
+    (by rw [show 23 - t = 4 * v + 2 by omega]; exact hG 2 (by decide))
+  have b := wstep hC hO ha h2 hP hP0 hn hno hd (t := t + 1) (by omega) (by omega) (I := withCol (winNext (withCol I G 2)) G 1) a
+    (by rw [show 23 - (t + 1) = 4 * v + 1 by omega]; exact hG 1 (by decide))
+  exact wstep hC hO ha h2 hP hP0 hn hno hd (t := t + 2) (show 1 ≤ t + 2 by omega) (show t + 2 ≤ 22 by omega) b
+    (by rw [show 23 - (t + 2) = 4 * v + 0 by omega]; exact hG 0 (by decide))
+
+/-- A group's four windows. -/
+theorem run4_math (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) {v t : Nat} (hv : 1 ≤ v) (h1 : 1 ≤ t) (hvt : t + 4 * v = 20) {I : WinIn C.p}
+    {G : Nat → Nat → Fe C} (hI : TInv C I.X I.N (I.H * I.C) I.L (zmul (acc d t) P))
+    (hG : ∀ l < 4, Scl C (G 0 l) (G 1 l) (G 2 l) (zmul (colv d (4 * v + l)) P)) :
+    TInv C (run4 I G).X (run4 I G).N ((run4 I G).H * (run4 I G).C) (run4 I G).L (zmul (acc d (t + 4)) P) := by
+  have a := wstep hC hO ha h2 hP hP0 hn hno hd h1 (by omega) (I := withCol I G 3) hI
+    (by rw [show 23 - t = 4 * v + 3 by omega]; exact hG 3 (by decide))
+  exact run3_math hC hO ha h2 hP hP0 hn hno hd (t := t + 1) hv (by omega) (by omega) a hG
+
+/-- The last group's windows, and its lane 0 for the last addition. -/
+theorem runL_math (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) {I : WinIn C.p} {G : Nat → Nat → Fe C}
+    (hI : TInv C I.X I.N (I.H * I.C) I.L (zmul (acc d 20) P))
+    (hG : ∀ l < 4, Scl C (G 0 l) (G 1 l) (G 2 l) (zmul (colv d l) P)) :
+    TInv C (runL I G).X (runL I G).N ((runL I G).H * (runL I G).C) (runL I G).L (zmul (acc d 23) P) ∧
+      Scl C (runL I G).xc (runL I G).nc (runL I G).zc (zmul (colv d 0) P) := by
+  have a := wstep hC hO ha h2 hP hP0 hn hno hd (t := 20) (by decide) (by decide) (I := withCol I G 3) hI (hG 3 (by decide))
+  have b := wstep hC hO ha h2 hP hP0 hn hno hd (t := 21) (by decide) (by decide) (I := withCol (winNext (withCol I G 3)) G 2) a
+    (hG 2 (by decide))
+  exact ⟨wstep hC hO ha h2 hP hP0 hn hno hd (t := 22) (by decide) (by decide) b (hG 1 (by decide)), hG 0 (by decide)⟩
+
+/-- The chain's math: with each group's columns the multiples `colv`, it leaves `acc 23` times `P` and the last
+column. -/
+theorem chain_math (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) (IG : Nat → GrpIn C.p) (u2 u3 : Fe C)
+    (hG : ∀ v < 6, ∀ l < 4, Scl C (grpG (IG v) 0 l) (grpG (IG v) 1 l) (grpG (IG v) 2 l) (zmul (colv d (4 * v + l)) P)) :
+    TInv C (chainW IG u2 u3).X (chainW IG u2 u3).N ((chainW IG u2 u3).H * (chainW IG u2 u3).C) (chainW IG u2 u3).L
+      (zmul (acc d 23) P) ∧
+      Scl C (chainW IG u2 u3).xc (chainW IG u2 u3).nc (chainW IG u2 u3).zc (zmul (colv d 0) P) := by
+  have i0 := ini_math hC (iniOf (IG 5) u2 u3) (hG 5 (by decide) 3 (by decide))
+  rw [show colv d (4 * 5 + 3) = acc d 1 by simp [acc]] at i0
+  have a5 := run3_math hC hO ha h2 hP hP0 hn hno hd (v := 5) (t := 1) (by decide) (by decide) (by decide) i0 (hG 5 (by decide))
+  have a4 := run4_math hC hO ha h2 hP hP0 hn hno hd (v := 4) (t := 4) (by decide) (by decide) (by decide) a5 (hG 4 (by decide))
+  have a3 := run4_math hC hO ha h2 hP hP0 hn hno hd (v := 3) (t := 8) (by decide) (by decide) (by decide) a4 (hG 3 (by decide))
+  have a2 := run4_math hC hO ha h2 hP hP0 hn hno hd (v := 2) (t := 12) (by decide) (by decide) (by decide) a3 (hG 2 (by decide))
+  have a1 := run4_math hC hO ha h2 hP hP0 hn hno hd (v := 1) (t := 16) (by decide) (by decide) (by decide) a2 (hG 1 (by decide))
+  exact runL_math hC hO ha h2 hP hP0 hn hno hd a1 fun l hl => by simpa using hG 0 (by decide) l hl
+
+end
 
 end VG.Proof.Fe48.X86_64.P384ChainLoop
