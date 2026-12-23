@@ -104,14 +104,15 @@ def fill : Prog isa :=
       (.block [.mov .rdx (.reg .rbx), .alu .add .rdx (.imm 408), .alu .add .rdx (.reg .rax)]))
 
 /-- The data advanced past the `f` bytes copied; one block to chain (`rcx`)
-if data is left, else none; and the other arguments of
-`update(schedule = rdi, state = rsi, data = rdx, n = rcx, scratch = r8)`
-for the block held back. -/
+if data is left, else none; the other arguments of
+`update(schedule = rdi, data = rdx, n = rcx, scratch = r8)` for the block
+held back; and the chaining value copied to slot 14, where `update` keeps
+it. -/
 def chain1 : Prog isa :=
   .seq (.block [.alu .add .r13 (.reg .rcx), .alu .sub .r14 (.reg .rcx), .mov32 .rcx (.imm 0)])
     (.seq (.ite .e (.block []) (.block [.mov32 .rcx (.imm 1)]))
-      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm 400),
-        .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 408), .mov .r8 (.reg .r15)]))
+      (.block [.mov .rdi (.reg .rbx), .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 408), .mov .r8 (.reg .r15),
+        .mov .rax (.mem (at_ .rbx 400)), .store (at_ .r15 112) .rax]))
 
 /-- `8 nb` in `r12` for the `nb` whole blocks of the data left but its last
 1 to 8 bytes (none if no data is left), and the arguments of `update` for
@@ -121,14 +122,15 @@ def chain2 : Prog isa :=
     (.seq (.ite .e (.block [])
         (.block [.mov .r12 (.reg .r14), .alu .sub .r12 (.imm 1), .mov .rax (.reg .r12),
           .alu .and .rax (.imm 7), .alu .sub .r12 (.reg .rax)]))
-      (.block [.mov .rcx (.reg .r12), .shift .shr .rcx 3, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx),
-        .alu .add .rsi (.imm 400), .mov .rdx (.reg .r13), .mov .r8 (.reg .r15)]))
+      (.block [.mov .rcx (.reg .r12), .shift .shr .rcx 3, .mov .rdi (.reg .rbx), .mov .rdx (.reg .r13),
+        .mov .r8 (.reg .r15)]))
 
-/-- The data advanced past the blocks chained, and the arguments of the
-copy of the rest to the start of the bytes held back. -/
+/-- The data advanced past the blocks chained, the chaining value copied
+back from slot 14 to the state, and the arguments of the copy of the rest to
+the start of the bytes held back. -/
 def rest : List Instr :=
-  [.alu .add .r13 (.reg .r12), .alu .sub .r14 (.reg .r12), .mov .rdx (.reg .rbx),
-   .alu .add .rdx (.imm 408), .mov .rcx (.reg .r14)]
+  [.alu .add .r13 (.reg .r12), .alu .sub .r14 (.reg .r12), .mov .rax (.mem (at_ .r15 112)),
+   .store (at_ .rbx 400) .rax, .mov .rdx (.reg .rbx), .alu .add .rdx (.imm 408), .mov .rcx (.reg .r14)]
 
 /-- Restores the registers, with `r15` (restored last) the scratch buffer. -/
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))

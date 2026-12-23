@@ -870,25 +870,26 @@ def initX86_64 : Contract isa where
     s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
       s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
-/-- `vg_cmac_triple_des_update(schedule = rdi, state = rsi, data = rdx, n = rcx, scratch = r8)`. -/
+/-- `vg_cmac_triple_des_update(schedule = rdi, data = rdx, n = rcx, scratch = r8)`, with the
+chaining value in slot 14 of the scratch buffer (`r8 + 112`), the state. -/
 def updateX86_64 : Contract isa where
   pre s :=
     let sched : Region := ⟨s.gpr .rdi, 384⟩
-    let state : Region := ⟨s.gpr .rsi, 8⟩
+    let state : Region := ⟨s.gpr .r8 + BitVec.ofNat 64 112, 8⟩
     let data : Region := ⟨s.gpr .rdx, 8 * (s.gpr .rcx).toNat⟩
-    let scr : Region := ⟨s.gpr .r8, 120⟩
+    let scr : Region := ⟨s.gpr .r8, 112⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [sched, data] ∧ s.wr = [state, scr] ∧
       sched.Disjoint state ∧ sched.Disjoint scr ∧ data.Disjoint state ∧ data.Disjoint scr ∧
       state.Disjoint scr ∧ ret.Disjoint state ∧ ret.Disjoint scr ∧
-      (s.gpr .rsi).toNat + 8 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8 * (s.gpr .rcx).toNat ≤ 2 ^ 64 ∧
-      (s.gpr .r8).toNat + 120 ≤ 2 ^ 64
+      (s.gpr .r8 + BitVec.ofNat 64 112).toNat + 8 ≤ 2 ^ 64 ∧
+      (s.gpr .rdx).toNat + 8 * (s.gpr .rcx).toNat ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 120 ≤ 2 ^ 64
   post s s' :=
-    Spec.Aes.bytesAt s'.mem (s.gpr .rsi) 8 =
-      Spec.Cmac.chain (ciphAt s.mem (s.gpr .rdi)) (Spec.Aes.bytesAt s.mem (s.gpr .rsi) 8)
+    Spec.Aes.bytesAt s'.mem (s.gpr .r8 + BitVec.ofNat 64 112) 8 =
+      Spec.Cmac.chain (ciphAt s.mem (s.gpr .rdi)) (Spec.Aes.bytesAt s.mem (s.gpr .r8 + BitVec.ofNat 64 112) 8)
         (Spec.Cmac.blocksAt s.mem (s.gpr .rdx) 8 (s.gpr .rcx).toNat)
   pub s₁ s₂ :=
-    s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
+    s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
       s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp
 
 /-- `vg_cmac_triple_des_finalize(key = rdi, state = rsi, last = rdx, last_len = rcx, scratch = r8)`. -/

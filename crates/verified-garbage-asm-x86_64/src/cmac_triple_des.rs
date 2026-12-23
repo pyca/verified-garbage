@@ -76,27 +76,27 @@ jne 25b
 je 26f
 .base64 "uQEAAAA="
 26:
-.base64 "SInfSIneSIHGkAEAAEiJ2kiBwpgBAABNifhJiVgwSYloOE2JYEBNiWhITYlwUE2JeFhNicdJif5IifVJiVdgSYlPaEiFyQ=="
+.base64 "SInfSInaSIHCmAEAAE2J+EiLg5ABAABJiUdwSYlYMEmJaDhNiWBATYloSE2JcFBNiXhYTYnHSYn+SYlXYEmJT2hIhck="
 je 27f
 28:
-.base64 "SYtPYEiLRQBIMwFID8g="
+.base64 "SYtPYEmLR3BIMwFID8g="
 call {vg_cmac_triple_des_block}
-.base64 "SA/ISIlFAEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
+.base64 "SA/ISYlHcEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
 jne 28b
 27:
 .base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YRTHkTYX2"
 je 29f
 .base64 "TYn0SYPsAUyJ4EiD4AdJKcQ="
 29:
-.base64 "TInhSMHpA0iJ30iJ3kiBxpABAABMiepNifhJiVgwSYloOE2JYEBNiWhITYlwUE2JeFhNicdJif5IifVJiVdgSYlPaEiFyQ=="
+.base64 "TInhSMHpA0iJ30yJ6k2J+EmJWDBJiWg4TYlgQE2JaEhNiXBQTYl4WE2Jx0mJ/kmJV2BJiU9oSIXJ"
 je 210f
 211:
-.base64 "SYtPYEiLRQBIMwFID8g="
+.base64 "SYtPYEmLR3BIMwFID8g="
 call {vg_cmac_triple_des_block}
-.base64 "SA/ISIlFAEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
+.base64 "SA/ISYlHcEmLT2BIg8EISYlPYEmLR2hIg+gBSYlHaA=="
 jne 211b
 210:
-.base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YTQHlTSnmSInaSIHCmAEAAEyJ8UUx0kiFyQ=="
+.base64 "SYtfMEmLbzhNi2dATYtvSE2Ld1BNi39YTQHlTSnmSYtHcEiJg5ABAABIidpIgcKYAQAATInxRTHSSIXJ"
 je 212f
 213:
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
@@ -128,7 +128,7 @@ pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_finish(state: *mut [u64;
 je 20f
 .base64 "SIPpAUiD4QdIg8EB"
 20:
-.base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYTYnHSYn+SIn1SIP5CA=="
+.base64 "SYlYMEmJaDhNiWBATYloSE2JcFBNiXhYTYnHSYn+SIP5CA=="
 je 21f
 .base64 "McBJiUdgSIXJ"
 je 23f
@@ -142,9 +142,9 @@ jmp 22f
 21:
 .base64 "SIsCSDOHgAEAAA=="
 22:
-.base64 "SDNFAEgPyA=="
+.base64 "SDMGSA/ISYl3cA=="
 call {vg_cmac_triple_des_block}
-.base64 "SA/ISIlFAEmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8SA9gQkAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPsgEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYtPcEgPyEiJAUmLXzBJi284TYtnQE2Lb0hNi3dQTYt/WEiD7IBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8SA9gQkAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIPsgEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )

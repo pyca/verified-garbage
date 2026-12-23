@@ -23,11 +23,14 @@ left, `finalize`'s last block `Mₙ`.
   then encrypts the zero block with them (`L`) and doubles it twice, as a
   64-bit integer: shifted left by one bit, and XORed with `0x1b` masked by
   the bit shifted out.
-* `update` keeps the state pointer in `rbp`, and the data pointer and the
-  blocks left in slots 12 and 13; each block, `rax` is `C ⊕ Mᵢ`.
+* `update` keeps the chaining value in slot 14, and the data pointer and the
+  blocks left in slots 12 and 13; each block, `rax` is `C ⊕ Mᵢ`. Nothing it
+  needs after a block is in a register the block writes, but for `r14` and
+  `r15`.
 * `finalize` forms `Mₙ` in slot 12, as AES-CMAC's does (`Impl/CmacAes`):
   `Mₙ* ⊕ K1` for a complete block, else `Mₙ*` copied a byte at a time onto
-  zeros, `0x80` after it, and XORed with `K2`.
+  zeros, `0x80` after it, and XORed with `K2`; it keeps `state` in slot 14
+  across the block.
 
 Only the pointers, `key_len`, `n` and `last_len` can affect timing: the
 branches are on them and on counters, and the doubling is masked.
@@ -84,18 +87,18 @@ def init : Prog isa :=
 
 /-- Saves the registers and the arguments; ZF is set if there are no blocks. -/
 def updPre : List Instr :=
-  save .r8 ++ [.mov .r15 (.reg .r8), .mov .r14 (.reg .rdi), .mov .rbp (.reg .rsi),
+  save .r8 ++ [.mov .r15 (.reg .r8), .mov .r14 (.reg .rdi),
     .store (at_ .r15 96) .rdx, .store (at_ .r15 104) .rcx, .alu .test .rcx (.reg .rcx)]
 
 /-- `C ⊕ Mᵢ`, as a big-endian integer, into `rax`. -/
 def chainIn : List Instr :=
-  [.mov .rcx (.mem (at_ .r15 96)), .mov .rax (.mem (at_ .rbp 0)), .alu .xor .rax (.mem (at_ .rcx 0)),
+  [.mov .rcx (.mem (at_ .r15 96)), .mov .rax (.mem (at_ .r15 112)), .alu .xor .rax (.mem (at_ .rcx 0)),
    .bswap .rax]
 
-/-- `rax` stored to the state, and on to the next block (ZF is set when none
+/-- `rax` stored to slot 14, and on to the next block (ZF is set when none
 are left). -/
 def chainOut : List Instr :=
-  [.bswap .rax, .store (at_ .rbp 0) .rax, .mov .rcx (.mem (at_ .r15 96)), .alu .add .rcx (.imm 8),
+  [.bswap .rax, .store (at_ .r15 112) .rax, .mov .rcx (.mem (at_ .r15 96)), .alu .add .rcx (.imm 8),
    .store (at_ .r15 96) .rcx, .mov .rax (.mem (at_ .r15 104)), .alu .sub .rax (.imm 1),
    .store (at_ .r15 104) .rax]
 
@@ -134,13 +137,19 @@ def partialBlock : Prog isa :=
 
 /-- Saves the registers and sets them up; `Mₙ` into `rax`. -/
 def finPre : Prog isa :=
-  .seq (.block (save .r8 ++ [.mov .r15 (.reg .r8), .mov .r14 (.reg .rdi), .mov .rbp (.reg .rsi),
-      .alu .cmp .rcx (.imm 8)]))
+  .seq (.block (save .r8 ++ [.mov .r15 (.reg .r8), .mov .r14 (.reg .rdi), .alu .cmp .rcx (.imm 8)]))
     (.ite .e (.block full) partialBlock)
 
+/-- The chaining value (at `state`) XORed into `Mₙ`, as the block function
+takes it, and `state` kept in slot 14 across the block function, which writes
+`rsi`. -/
+def finXor : List Instr := [.alu .xor .rax (.mem (at_ .rsi 0)), .bswap .rax, .store (at_ .r15 112) .rsi]
+
+/-- The tag stored at `state`, reloaded from slot 14, and the registers restored. -/
+def finStore : List Instr := [.mov .rcx (.mem (at_ .r15 112)), .bswap .rax, .store (at_ .rcx 0) .rax] ++ restore
+
 def finalize : Prog isa :=
-  .seq finPre (.seq (.block [.alu .xor .rax (.mem (at_ .rbp 0)), .bswap .rax])
-    (.seq block (.block ([.bswap .rax, .store (at_ .rbp 0) .rax] ++ restore))))
+  .seq finPre (.seq (.block finXor) (.seq block (.block finStore)))
 
 /-! ## Calling the block function -/
 
@@ -160,7 +169,6 @@ def updateCall : Prog isa :=
 
 /-- `finalize`, calling the block function. -/
 def finalizeCall : Prog isa :=
-  .seq finPre (.seq (.block [.alu .xor .rax (.mem (at_ .rbp 0)), .bswap .rax])
-    (.seq blockCall (.block ([.bswap .rax, .store (at_ .rbp 0) .rax] ++ restore))))
+  .seq finPre (.seq (.block finXor) (.seq blockCall (.block finStore)))
 
 end VG.Impl.CmacTripleDes.X86_64

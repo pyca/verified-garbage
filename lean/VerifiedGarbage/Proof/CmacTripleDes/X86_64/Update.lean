@@ -44,15 +44,16 @@ section
 variable (s₀ : State)
 
 abbrev W : Addr := s₀.gpr .rdi
-abbrev St : Addr := s₀.gpr .rsi
 abbrev Dp : Addr := s₀.gpr .rdx
 abbrev N : Nat := (s₀.gpr .rcx).toNat
 abbrev S : Addr := s₀.gpr .r8
+/-- The chaining value, in slot 14. -/
+abbrev St : Addr := S s₀ + BitVec.ofNat 64 112
 
 abbrev schR : Region := ⟨W s₀, 384⟩
 abbrev stR : Region := ⟨St s₀, 8⟩
 abbrev dataR : Region := ⟨Dp s₀, 8 * N s₀⟩
-abbrev scrR : Region := ⟨S s₀, 120⟩
+abbrev scrR : Region := ⟨S s₀, 112⟩
 
 /-- The cipher. -/
 abbrev ciph : Spec.Cmac.Cipher := ciphAt s₀.mem (W s₀)
@@ -88,7 +89,6 @@ theorem UPre.of {s₀ : State} (h : updateX86_64.pre s₀) : UPre s₀ :=
 structure LInv (s₀ : State) (k : Nat) (s : State) : Prop where
   r14 : s.gpr .r14 = W s₀
   r15 : s.gpr .r15 = S s₀
-  rbp : s.gpr .rbp = St s₀
   rsp : s.gpr .rsp = s₀.gpr .rsp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -106,7 +106,7 @@ theorem in_rw {rs : List Region} {r : Region} (hr : r ∈ rs) {a : Addr} {n : Na
 theorem prologue_ok (s : State)
     (hw : ∀ d, 48 ≤ d → d + 8 ≤ 112 → InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 d) 8) :
     ∃ s', runBlock isa updPre s = some s' ∧
-      s'.gpr .r15 = s.gpr .r8 ∧ s'.gpr .r14 = s.gpr .rdi ∧ s'.gpr .rbp = s.gpr .rsi ∧
+      s'.gpr .r15 = s.gpr .r8 ∧ s'.gpr .r14 = s.gpr .rdi ∧
       s'.gpr .rsp = s.gpr .rsp ∧ s'.zf = some (s.gpr .rcx == 0) ∧
       s'.mem = ((savedMem s (s.gpr .r8)).writeW (s.gpr .r8 + BitVec.ofNat 64 96) (s.gpr .rdx)).writeW
         (s.gpr .r8 + BitVec.ofNat 64 104) (s.gpr .rcx) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -124,7 +124,7 @@ theorem prologue_ok (s : State)
     mem_arithFlags, rd_arithFlags, wr_arithFlags, 
     BitVec.and_self, g₁, m₁, rd₁, wr₁]
 
-theorem chainIn_ok (s : State) {P Q : Addr} (hp : s.gpr .rbp = P)
+theorem chainIn_ok (s : State) {P Q : Addr} (hp : s.gpr .r15 + BitVec.ofNat 64 112 = P)
     (hq : s.mem.readW (s.gpr .r15 + BitVec.ofNat 64 96) 64 = Q)
     (r96 : InRegions (s.rd ++ s.wr) (s.gpr .r15 + BitVec.ofNat 64 96) 8)
     (rp : InRegions (s.rd ++ s.wr) P 8) (rq : InRegions (s.rd ++ s.wr) Q 8) :
@@ -142,7 +142,7 @@ theorem chainIn_ok (s : State) {P Q : Addr} (hp : s.gpr .rbp = P)
   · simp [gpr_setReg, bswap64_eq]
   · simp [gpr_setReg, h₁, h₂]
 
-theorem chainOut_ok (s : State) {P : Addr} (hp : s.gpr .rbp = P)
+theorem chainOut_ok (s : State) {P : Addr} (hp : s.gpr .r15 + BitVec.ofNat 64 112 = P)
     (wp : InRegions s.wr P 8) (w96 : InRegions s.wr (s.gpr .r15 + BitVec.ofNat 64 96) 8)
     (w104 : InRegions s.wr (s.gpr .r15 + BitVec.ofNat 64 104) 8)
     (sep96 : Mem.Sep (s.gpr .r15 + BitVec.ofNat 64 96) 8 P 8)
@@ -169,7 +169,7 @@ theorem chainOut_ok (s : State) {P : Addr} (hp : s.gpr .rbp = P)
     simp (config := {decide := true}) only [chainOut, runBlock_cons, runStep_some, runBlock_nil, at_, exec,
       readSrc, State.load64, State.store64, State.ea, offset_nat, execAlu, Option.bind_some, Option.map_some,
       gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg,
-      wr_arithFlags, ite_true, ite_false, hp, BitVec.add_zero, r96, r104, wp, w96, w104, h96, h104, bswap64_eq,
+      wr_arithFlags, ite_true, ite_false, hp, r96, r104, wp, w96, w104, h96, h104, bswap64_eq,
       show BitVec.signExtend 64 (8 : BitVec 32) = BitVec.ofNat 64 8 from rfl]
     rfl, ?_⟩
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
@@ -182,7 +182,7 @@ theorem chainOut_ok (s : State) {P : Addr} (hp : s.gpr .rbp = P)
 section
 variable {s₀ : State}
 
-theorem UPre.scr_sub {d n : Nat} (h : d + n ≤ 120) : Region.Sub ⟨S s₀ + BitVec.ofNat 64 d, n⟩ (scrR s₀) :=
+theorem UPre.scr_sub {d n : Nat} (h : d + n ≤ 112) : Region.Sub ⟨S s₀ + BitVec.ofNat 64 d, n⟩ (scrR s₀) :=
   Offset.sub_base _ h
 
 theorem UPre.data_sub {k : Nat} (hk : k < N s₀) :
@@ -224,7 +224,7 @@ theorem UPre.data {hp : UPre s₀} {m : Mem} (hf : Frame (chg s₀) (savedMem s�
 theorem UPre.block {hp : UPre s₀} {s : State} (h14 : s.gpr .r14 = W s₀) (h15 : s.gpr .r15 = S s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) : BlockPre s where
   sched := ⟨schR s₀, by rw [hrd, hp.rd]; simp, by rw [h14], Nat.le_refl _, by show 384 < 2 ^ 64; decide⟩
-  scr := ⟨scrR s₀, by rw [hwr, hp.wr]; simp, by rw [h15], by show 48 ≤ 120; decide, by show 120 < 2 ^ 64; decide⟩
+  scr := ⟨scrR s₀, by rw [hwr, hp.wr]; simp, by rw [h15], by show 48 ≤ 112; decide, by show 112 < 2 ^ 64; decide⟩
   disj := by
     rw [h14, h15]
     exact hp.sch_scr.symm.sub_left (Region.sub_prefix (by decide))
@@ -252,7 +252,7 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
   obtain r96 : InRegions (s.rd ++ s.wr) (s.gpr .r15 + BitVec.ofNat 64 96) 8 := by
     rw [rdwr, h.r15]; exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith))
   obtain ⟨s₁, h₁, ax₁, k₁, m₁, rd₁, wr₁⟩ := chainIn_ok s (P := St s₀)
-    (Q := Dp s₀ + BitVec.ofNat 64 (8 * k)) h.rbp (by rw [h.r15, h.dp]) r96
+    (Q := Dp s₀ + BitVec.ofNat 64 (8 * k)) (by rw [h.r15]) (by rw [h.r15, h.dp]) r96
     (by rw [rdwr]; exact in_rw (r := stR s₀) (by simp) (Region.contains_self _ _))
     (by rw [rdwr]; exact in_rw (r := dataR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith)))
   refine WP.seq (WP.of_runBlock ⟨s₁, h₁, ?_⟩)
@@ -278,7 +278,7 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
   obtain sep96 : Mem.Sep (S s₀ + BitVec.ofNat 64 96) 8 (St s₀) 8 :=
     (hp.st_scr.symm.sub_left (UPre.scr_sub (d := 96) (n := 8) (by decide))).sep (Region.contains_self _ _)
       (Region.contains_self _ _)
-  obtain rbp₂ : s₂.gpr .rbp = St s₀ := by rw [same₂.rbp, k₁ _ (by decide) (by decide), h.rbp]
+  obtain rbp₂ : s₂.gpr .r15 + BitVec.ofNat 64 112 = St s₀ := by rw [r15₂]
   obtain ⟨s₃, h₃, zf₃, k₃, m₃, rd₃, wr₃⟩ := chainOut_ok s₂ (P := St s₀) rbp₂
     (by rw [wr₂]; exact in_rw (r := stR s₀) (by simp) (Region.contains_self _ _))
     (by rw [wr₂, r15₂]; exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith)))
@@ -295,10 +295,9 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
   obtain hS : sch s₁ = Spec.TripleDes.scheduleAt s₀.mem (W s₀) := by
     rw [sch, r14₁, m₁]; exact UPre.sched (hp := hp) h.frame
   obtain hD := UPre.data (hp := hp) h.frame hk
-  refine WP.of_runBlock ⟨s₃, h₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₃, h₃, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [k₃ _ (by decide), r14₂, r14₁]
   · rw [k₃ _ (by decide), r15₂]
-  · rw [k₃ _ (by decide), rbp₂]
   · rw [k₃ _ (by decide), same₂.rsp, k₁ _ (by decide) (by decide), h.rsp]
   · rw [rd₃, same₂.rd, rd₁, h.rd]
   · rw [wr₃, same₂.wr, wr₁, h.wr]
@@ -354,7 +353,7 @@ theorem prologue_wp {s₀ : State} (hp : UPre s₀) :
     WP isa (.block updPre) s₀ fun s₁ => LInv s₀ 0 s₁ ∧ s₁.zf = some (decide (N s₀ = 0)) := by
   obtain hN : N s₀ < 2 ^ 64 := (s₀.gpr .rcx).isLt
   have hsw := hp.scr_wrap
-  obtain ⟨s₁, run₁, r15₁, r14₁, rbp₁, rsp₁, zf₁, mem₁, rd₁, wr₁⟩ :=
+  obtain ⟨s₁, run₁, r15₁, r14₁, rsp₁, zf₁, mem₁, rd₁, wr₁⟩ :=
     prologue_ok s₀ fun d _ h₂ => by
       rw [hp.wr]; exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith))
   obtain f96 : Frame [⟨S s₀ + BitVec.ofNat 64 96, 16⟩] (savedMem s₀ (S s₀)) s₁.mem := by
@@ -366,7 +365,7 @@ theorem prologue_wp {s₀ : State} (hp : UPre s₀) :
     rw [show S s₀ + BitVec.ofNat 64 104 = S s₀ + BitVec.ofNat 64 96 + BitVec.ofNat 64 8 from
       (Offset.add_add_eq _ (by omega_arith)).symm]
     exact Offset.contains_base (S s₀ + BitVec.ofNat 64 96) (d := 8) (n := 8) (k := 16) (by decide) (by decide)
-  refine WP.of_runBlock ⟨s₁, run₁, ⟨r14₁, r15₁, rbp₁, rsp₁, rd₁, wr₁, ?_, ?_,
+  refine WP.of_runBlock ⟨s₁, run₁, ⟨r14₁, r15₁, rsp₁, rd₁, wr₁, ?_, ?_,
     f96.mono fun r hr => by simp at hr; simp [hr], ?_⟩, ?_⟩
   · rw [mem₁, readW_writeW_other _ _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self64]; simp
   · rw [mem₁, Mem.readW_writeW_self64, rcx_ofNat]; rfl
