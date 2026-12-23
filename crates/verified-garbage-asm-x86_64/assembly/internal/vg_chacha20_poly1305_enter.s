@@ -46,7 +46,7 @@ vg_chacha20_poly1305_enter:
 	add r10, r9
 	mov r11, QWORD PTR [rdi]
 	mov rbx, QWORD PTR [rdi+8]
-	mov rbp, QWORD PTR [rdi+16]
+	mov r12, QWORD PTR [rdi+16]
 	mov rdi, rcx
 	sub rdi, 64
 	ret

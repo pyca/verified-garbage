@@ -77,10 +77,10 @@ theorem agree₀ {s₁ s₂ : State} (h₁ : Proof.Poly1305.updateX86_64.pre s�
 
 /-- What the code before the call leaves public: the arguments of the call,
 what is kept across it, and the flags. -/
-abbrev preRegs : List Reg := [.rdi, .rsi, .rdx, .rbx, .rbp, .r12, .r15, .rsp]
+abbrev preRegs : List Reg := [.rdi, .rsi, .rdx, .rbx, .r14, .r12, .r15, .rsp]
 
 /-- What the code after the call needs public: what the call keeps. -/
-abbrev postRegs : List Reg := [.rbx, .rbp, .r12, .r15, .rsp]
+abbrev postRegs : List Reg := [.rbx, .r14, .r12, .r15, .rsp]
 
 theorem updatePre_taint : ∃ h, ((taint.check τ₀ updatePre h).map fun τ' =>
     (RegSet.ofList preRegs).subset τ'.regs && τ'.flags) = some true :=

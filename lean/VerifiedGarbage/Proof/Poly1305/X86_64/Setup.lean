@@ -107,18 +107,18 @@ set_option simprocs false in
 /-- `h2 s1`, which fits one word, added to `r14, r15`. -/
 theorem imulAdd_ok (s : State) :
     WP isa (.block (imulAdd .r14 .r15 .r10)) s fun s' =>
-      ((s.gpr .rbp).toNat * (s.gpr .r10).toNat < 2 ^ 64 →
-        (s.gpr .r14).toNat + 2 ^ 64 * (s.gpr .r15).toNat + (s.gpr .rbp).toNat * (s.gpr .r10).toNat <
+      ((s.gpr .r12).toNat * (s.gpr .r10).toNat < 2 ^ 64 →
+        (s.gpr .r14).toNat + 2 ^ 64 * (s.gpr .r15).toNat + (s.gpr .r12).toNat * (s.gpr .r10).toNat <
           2 ^ 128 →
         (s'.gpr .r14).toNat + 2 ^ 64 * (s'.gpr .r15).toNat =
-          (s.gpr .r14).toNat + 2 ^ 64 * (s.gpr .r15).toNat + (s.gpr .rbp).toNat * (s.gpr .r10).toNat) ∧
+          (s.gpr .r14).toNat + 2 ^ 64 * (s.gpr .r15).toNat + (s.gpr .r12).toNat * (s.gpr .r10).toNat) ∧
       Keeps [.rbx, .r14, .r15] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [imulAdd, runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execImul, execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some,
     Option.bind_some, Option.some.injEq, exists_eq_left', ite_true, ite_false, se0]
   refine ⟨fun hm hlt => ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · have e := imul_toNat (s.gpr .rbp) (s.gpr .r10)
+  · have e := imul_toNat (s.gpr .r12) (s.gpr .r10)
     rw [Nat.mod_eq_of_lt hm] at e
     have hz : (0 : BitVec 64).toNat = 0 := rfl
     rw [add_adc_toNat _ _ _ _ (by rw [e, hz]; omega_using [hlt]), e, hz]
@@ -129,21 +129,21 @@ theorem imulAdd_ok (s : State) :
 /-- `h2 r0`, which fits one word, added to the top word `r15`, and `x1 + y0`
 (`r13 + r14`) with its carry into it, the sum in `rbx`. -/
 theorem fold_ok (s : State) :
-    WP isa (.block [.mov .rbx (.reg .r13), .imul .rbp .r8, .alu .add .rbx (.reg .r14),
-      .alu .adc .r15 (.reg .rbp)]) s fun s' =>
-      ((s.gpr .rbp).toNat * (s.gpr .r8).toNat < 2 ^ 64 →
+    WP isa (.block [.mov .rbx (.reg .r13), .imul .r12 .r8, .alu .add .rbx (.reg .r14),
+      .alu .adc .r15 (.reg .r12)]) s fun s' =>
+      ((s.gpr .r12).toNat * (s.gpr .r8).toNat < 2 ^ 64 →
         (s.gpr .r13).toNat + (s.gpr .r14).toNat +
-            2 ^ 64 * ((s.gpr .r15).toNat + (s.gpr .rbp).toNat * (s.gpr .r8).toNat) < 2 ^ 128 →
+            2 ^ 64 * ((s.gpr .r15).toNat + (s.gpr .r12).toNat * (s.gpr .r8).toNat) < 2 ^ 128 →
         (s'.gpr .rbx).toNat + 2 ^ 64 * (s'.gpr .r15).toNat =
           (s.gpr .r13).toNat + (s.gpr .r14).toNat +
-            2 ^ 64 * ((s.gpr .r15).toNat + (s.gpr .rbp).toNat * (s.gpr .r8).toNat)) ∧
-      Keeps [.rbx, .rbp, .r15] s s' := by
+            2 ^ 64 * ((s.gpr .r15).toNat + (s.gpr .r12).toNat * (s.gpr .r8).toNat)) ∧
+      Keeps [.rbx, .r12, .r15] s s' := by
   apply WP.of_runBlock
   simp only [reduceCtorEq, eq_self, ↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execImul, execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some,
     Option.bind_some, Option.some.injEq, exists_eq_left']
   refine ⟨fun hm hlt => ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-  · have e := imul_toNat (s.gpr .rbp) (s.gpr .r8)
+  · have e := imul_toNat (s.gpr .r12) (s.gpr .r8)
     rw [Nat.mod_eq_of_lt hm] at e
     rw [add_adc_toNat _ _ _ _ (by rw [e]; omega_using [hlt]), e]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -151,9 +151,9 @@ theorem fold_ok (s : State) :
 
 /-- `h2 * r0`, which fits one word. -/
 theorem mulSmall_ok (s : State) :
-    WP isa (.block [.mov .rax (.reg .rbp), .mul .r8]) s fun s' =>
-      ((s.gpr .rbp).toNat * (s.gpr .r8).toNat < 2 ^ 64 →
-        (s'.gpr .rax).toNat = (s.gpr .rbp).toNat * (s.gpr .r8).toNat) ∧ Keeps [.rax, .rdx] s s' := by
+    WP isa (.block [.mov .rax (.reg .r12), .mul .r8]) s fun s' =>
+      ((s.gpr .r12).toNat * (s.gpr .r8).toNat < 2 ^ 64 →
+        (s'.gpr .rax).toNat = (s.gpr .r12).toNat * (s.gpr .r8).toNat) ∧ Keeps [.rax, .rdx] s s' := by
   apply WP.of_runBlock
   simp only [reduceCtorEq, eq_self, ↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execMul, State.setReg, State.setFlags, Option.map_some, Option.some.injEq,
@@ -206,15 +206,15 @@ theorem andNeg4_toNat (x : BitVec 64) :
   omega_using []
 
 set_option simprocs false in
-/-- Splitting the top word `t` (in `r15`) into `t mod 4` (in `rbp`) and
+/-- Splitting the top word `t` (in `r15`) into `t mod 4` (in `r12`) and
 `5 ⌊t / 4⌋ = (t - t mod 4) + ⌊t / 4⌋` (in `rax`). -/
 theorem split_ok (s : State) :
     WP isa (.block [.mov .rax (.reg .r15), .alu .and .rax (.imm (-4)),
-      .mov .rbp (.reg .r15), .alu .and .rbp (.imm 3), .shift .shr .r15 2,
+      .mov .r12 (.reg .r15), .alu .and .r12 (.imm 3), .shift .shr .r15 2,
       .alu .add .rax (.reg .r15)]) s fun s' =>
-      (s'.gpr .rbp).toNat = (s.gpr .r15).toNat % 4 ∧
+      (s'.gpr .r12).toNat = (s.gpr .r15).toNat % 4 ∧
       ((s.gpr .r15).toNat < 2 ^ 63 → (s'.gpr .rax).toNat = 5 * ((s.gpr .r15).toNat / 4)) ∧
-      Keeps [.rbp, .rax, .r15] s s' := by
+      Keeps [.r12, .rax, .r15] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, execShift, arithFlags, State.setReg, State.setFlags, Option.map_some,
@@ -227,16 +227,16 @@ theorem split_ok (s : State) :
     simp only [hr.2.2, hr.2.1, hr.1, ite_false]
 
 set_option simprocs false in
-/-- For `carryS`: splitting the top word `t` (in `r15`) into `t mod 4` (in `rbp`) and `5 ⌊t / 4⌋`
-(in `rax`), and moving the low words into `r11, rbx`. -/
+/-- For `carryS`: splitting the top word `t` (in `r15`) into `t mod 4` (in `r12`) and `5 ⌊t / 4⌋`
+(in `rax`), and moving `r14` into `rbx`. -/
 theorem splitS_ok (s : State) :
-    WP isa (.block [.mov .r11 (.reg .r12), .mov .rbx (.reg .r14), .mov .rbp (.reg .r15),
-      .alu .and .rbp (.imm 3), .mov .rax (.reg .r15), .alu .sub .rax (.reg .rbp),
+    WP isa (.block [.mov .rbx (.reg .r14), .mov .r12 (.reg .r15),
+      .alu .and .r12 (.imm 3), .mov .rax (.reg .r15), .alu .sub .rax (.reg .r12),
       .shift .shr .r15 2, .alu .add .rax (.reg .r15)]) s fun s' =>
-      s'.gpr .r11 = s.gpr .r12 ∧ s'.gpr .rbx = s.gpr .r14 ∧
-      (s'.gpr .rbp).toNat = (s.gpr .r15).toNat % 4 ∧
+      s'.gpr .r11 = s.gpr .r11 ∧ s'.gpr .rbx = s.gpr .r14 ∧
+      (s'.gpr .r12).toNat = (s.gpr .r15).toNat % 4 ∧
       ((s.gpr .r15).toNat < 2 ^ 63 → (s'.gpr .rax).toNat = 5 * ((s.gpr .r15).toNat / 4)) ∧
-      Keeps [.r11, .rbx, .rbp, .rax, .r15] s s' := by
+      Keeps [.r11, .rbx, .r12, .rax, .r15] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, execShift, arithFlags, State.setReg, State.setFlags, Option.map_some,
@@ -249,19 +249,19 @@ theorem splitS_ok (s : State) :
       Nat.shiftRight_eq_div_pow]
     omega_using [ht, h3]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [hr.2.2.2.1, BitVec.ofNat_eq_ofNat, hr.2.2.2.2, hr.2.2.1, hr.2.1, hr.1, ite_false]
+    simp only [hr.2.2.2.1, BitVec.ofNat_eq_ofNat, hr.2.2.2.2, hr.2.2.1, hr.2.1, ite_false]
 
 set_option simprocs false in
-/-- Adding `rax` into `r11, rbx, rbp`, with carries. -/
+/-- Adding `rax` into `r11, rbx, r12`, with carries. -/
 theorem addLow_ok (s : State) :
-    WP isa (.block [.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .rbp (.imm 0)]) s
+    WP isa (.block [.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .r12 (.imm 0)]) s
       fun s' =>
       ((s.gpr .r11).toNat + (s.gpr .rax).toNat + 2 ^ 64 * (s.gpr .rbx).toNat +
-          2 ^ 128 * (s.gpr .rbp).toNat < 2 ^ 192 →
-        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .rbp).toNat =
+          2 ^ 128 * (s.gpr .r12).toNat < 2 ^ 192 →
+        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .r12).toNat =
           (s.gpr .r11).toNat + (s.gpr .rax).toNat + 2 ^ 64 * (s.gpr .rbx).toNat +
-            2 ^ 128 * (s.gpr .rbp).toNat) ∧
-      Keeps [.r11, .rbx, .rbp] s s' := by
+            2 ^ 128 * (s.gpr .r12).toNat) ∧
+      Keeps [.r11, .rbx, .r12] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some,
@@ -286,13 +286,13 @@ theorem addBlockAt_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : B
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 (d : Int)) 8)
     (h8 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 ((d + 8 : Nat) : Int)) 8) :
     WP isa (.block (addBlockAt b d pad)) s fun s' =>
-      ((s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .rbp).toNat +
+      ((s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .r12).toNat +
           (word s.mem (s.gpr b) d + 2 ^ 64 * word s.mem (s.gpr b) (d + 8) + 2 ^ 128 * pad.toNat) <
           2 ^ 192 →
-        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .rbp).toNat =
-          (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .rbp).toNat +
+        (s'.gpr .r11).toNat + 2 ^ 64 * (s'.gpr .rbx).toNat + 2 ^ 128 * (s'.gpr .r12).toNat =
+          (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .r12).toNat +
             (word s.mem (s.gpr b) d + 2 ^ 64 * word s.mem (s.gpr b) (d + 8) + 2 ^ 128 * pad.toNat)) ∧
-      Keeps [.r11, .rbx, .rbp] s s' := by
+      Keeps [.r11, .rbx, .r12] s s' := by
   obtain hp : (pad.signExtend 64).toNat = pad.toNat := by rcases hpad with rfl | rfl <;> rfl
   apply WP.of_runBlock
   simp (config := {decide := true}) only [addBlockAt, runBlock_cons, runStep_some, runBlock_nil, exec,
@@ -337,24 +337,25 @@ theorem Keeps.mono {rs rs' : List Reg} {s s' : State} (h : Keeps rs s s')
   ⟨fun r hr => h.1 r fun h' => hr (hs r h'), h.2⟩
 
 /-- The registers `absorb` writes. -/
-abbrev absorbRegs : List Reg := [.r11, .rbx, .rbp, .rax, .rdx, .r12, .r13, .r14, .r15]
+abbrev absorbRegs : List Reg := [.r11, .rbx, .r12, .rax, .rdx, .r13, .r14, .r15]
+
 
 theorem carry_eq : carry =
     ([.mov .rax (.reg .r15), .alu .and .rax (.imm (-4)),
-      .mov .rbp (.reg .r15), .alu .and .rbp (.imm 3), .shift .shr .r15 2,
+      .mov .r12 (.reg .r15), .alu .and .r12 (.imm 3), .shift .shr .r15 2,
       .alu .add .rax (.reg .r15)] : List Instr) ++
-    ([.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .rbp (.imm 0)] : List Instr) := rfl
+    ([.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .r12 (.imm 0)] : List Instr) := rfl
 
 theorem carryS_eq : carryS =
     ([.alu .add .r14 (.reg .r13), .alu .adc .r15 (.reg .rax)] : List Instr) ++
-    (([.mov .r11 (.reg .r12), .mov .rbx (.reg .r14), .mov .rbp (.reg .r15),
-      .alu .and .rbp (.imm 3), .mov .rax (.reg .r15), .alu .sub .rax (.reg .rbp),
+    (([.mov .rbx (.reg .r14), .mov .r12 (.reg .r15),
+      .alu .and .r12 (.imm 3), .mov .rax (.reg .r15), .alu .sub .rax (.reg .r12),
       .shift .shr .r15 2, .alu .add .rax (.reg .r15)] : List Instr) ++
-    ([.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .rbp (.imm 0)] : List Instr)) := rfl
+    ([.alu .add .r11 (.reg .rax), .alu .adc .rbx (.imm 0), .alu .adc .r12 (.imm 0)] : List Instr)) := rfl
 
-/-- The accumulator in `r11, rbx, rbp`. -/
+/-- The accumulator in `r11, rbx, r12`. -/
 abbrev hval (s : State) : Nat :=
-  (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .rbp).toNat
+  (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .r12).toNat
 
 /-- `absorbAt` in the two pieces the stitched seal runs apart: the block added
 and its products, then their carry. -/
@@ -364,8 +365,8 @@ theorem absorbAt_split (b : Reg) (d : Nat) (pad : BitVec 32) :
 theorem products_eq : products =
     mulTo .r14 .r15 .r11 .r9 ++ (mulTo .r11 .r13 .r11 .r8 ++ (mulAdd .r14 .r15 .rbx .r8 ++
     (mulAdd .r11 .r13 .rbx .r10 ++ (imulAdd .r14 .r15 .r10 ++
-    ([.mov .rbx (.reg .r13), .imul .rbp .r8, .alu .add .rbx (.reg .r14),
-      .alu .adc .r15 (.reg .rbp)] : List Instr))))) := by
+    ([.mov .rbx (.reg .r13), .imul .r12 .r8, .alu .add .rbx (.reg .r14),
+      .alu .adc .r15 (.reg .r12)] : List Instr))))) := by
   simp only [products, List.append_assoc]
 
 /-- After `addBlockAt` and `products`: the sum `a0 + 2⁶⁴ a1 + 2¹²⁸ a2` of the
@@ -392,7 +393,7 @@ theorem prods_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVec
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 (d : Int)) 8)
     (h8 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 ((d + 8 : Nat) : Int)) 8) :
     WP isa (.block (addBlockAt b d pad ++ products)) s fun s' =>
-      ((s.gpr .rbp).toNat ≤ 4 → ∃ a0 a1 a2, a0 + 2 ^ 64 * a1 + 2 ^ 128 * a2 =
+      ((s.gpr .r12).toNat ≤ 4 → ∃ a0 a1 a2, a0 + 2 ^ 64 * a1 + 2 ^ 128 * a2 =
           hval s + (word s.mem (s.gpr b) d + 2 ^ 64 * word s.mem (s.gpr b) (d + 8) +
             2 ^ 128 * pad.toNat) ∧
         Prods a0 a1 a2 (s.gpr .r8).toNat q s') ∧ Keeps absorbRegs s s' := by
@@ -417,7 +418,7 @@ theorem prods_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVec
   -- h += m
   obtain e₁ := e₁ (by simp only [word]; omega_using [hh2, hp1, hw0, hw8, g0, g1])
   obtain a0 := (s₁.gpr .r11).isLt; have a1 := (s₁.gpr .rbx).isLt
-  obtain a2 : (s₁.gpr .rbp).toNat ≤ 6 := add_arith g0 g1 hh2 hw0 hw8 hp1 e₁ a0 a1
+  obtain a2 : (s₁.gpr .r12).toNat ≤ 6 := add_arith g0 g1 hh2 hw0 hw8 hp1 e₁ a0 a1
   have r8₁ : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr'
   have r9₁ : s₁.gpr .r9 = s.gpr .r9 := k₁.gpr'
   have r10₁ : s₁.gpr .r10 = s.gpr .r10 := k₁.gpr'
@@ -447,20 +448,20 @@ theorem prods_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVec
   obtain e₅ := e₅ (by omega_using [e₃, b1, b2])
   rw [e₃] at e₅
   obtain k₅' := k₄'.trans k₅
-  have rbp₅ : s₅.gpr .rbp = s₁.gpr .rbp := k₅'.gpr'
+  have r12₅ : s₅.gpr .r12 = s₁.gpr .r12 := k₅'.gpr'
   obtain r10₅ : s₅.gpr .r10 = s.gpr .r10 := k₅'.gpr'.trans r10₁
   have r14₅ : s₅.gpr .r14 = s₄.gpr .r14 := k₅.gpr'
   have r15₅ : s₅.gpr .r15 = s₄.gpr .r15 := k₅.gpr'
   -- y += h2 s1
-  rw [rbp₅, r10₅, hs1, r14₅, r15₅] at e₆
+  rw [r12₅, r10₅, hs1, r14₅, r15₅] at e₆
   obtain e₆ := e₆ (by omega_using [b5]) (by omega_using [e₄, b3, b4, b5])
   rw [e₄] at e₆
   obtain k₆' := k₅'.trans k₆
-  have rbp₆ : s₆.gpr .rbp = s₁.gpr .rbp := k₆'.gpr'
+  have r12₆ : s₆.gpr .r12 = s₁.gpr .r12 := k₆'.gpr'
   obtain r8₆ : s₆.gpr .r8 = s.gpr .r8 := k₆'.gpr'.trans r8₁
   have r13₆ : s₆.gpr .r13 = s₅.gpr .r13 := k₆.gpr'
   -- the top word
-  rw [rbp₆, r8₆, r13₆] at e₇
+  rw [r12₆, r8₆, r13₆] at e₇
   obtain y0 := (s₆.gpr .r14).isLt
   obtain x1 := (s₅.gpr .r13).isLt
   obtain e₇ := e₇ (by omega_using [hr0, b6]) (by omega_using [hr0, b3, b4, b5, b6, e₆, y0, x1])
@@ -474,7 +475,7 @@ theorem prods_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVec
 theorem carryP_ok (s : State) (a0 a1 a2 r0 q : Nat) :
     WP isa (.block carry) s fun s' =>
       (Prods a0 a1 a2 r0 q s → hval s' % P = ((a0 + 2 ^ 64 * a1 + 2 ^ 128 * a2) *
-          (r0 + 2 ^ 64 * (4 * q))) % P ∧ (s'.gpr .rbp).toNat ≤ 4) ∧
+          (r0 + 2 ^ 64 * (4 * q))) % P ∧ (s'.gpr .r12).toNat ≤ 4) ∧
       Keeps absorbRegs s s' := by
   rw [carry_eq]
   refine WP.block_append (WP.mono (split_ok s) fun s₁ ⟨f₁, f₂, k₁⟩ => ?_)
@@ -499,14 +500,14 @@ theorem carryP_ok (s : State) (a0 a1 a2 r0 q : Nat) :
     h.ha0 h.ha1 h.ha2 hr0 h.hq hx x0 hy hu u0 (by omega_using [e₂]) w0 w1
 
 theorem productsS_eq : productsS =
-    mulTo .r12 .r13 .r11 .r8 ++ (mulAdd .r12 .r13 .rbx .r10 ++ (mulTo .r14 .r15 .r11 .r9 ++
-    (mulAdd .r14 .r15 .rbx .r8 ++ (mulAdd .r14 .r15 .rbp .r10 ++
-    ([.mov .rax (.reg .rbp), .mul .r8] : List Instr))))) := by
+    mulTo .r14 .r15 .r11 .r9 ++ (mulTo .r11 .r13 .r11 .r8 ++ (mulAdd .r11 .r13 .rbx .r10 ++
+    (mulAdd .r14 .r15 .rbx .r8 ++ (mulAdd .r14 .r15 .r12 .r10 ++
+    ([.mov .rax (.reg .r12), .mul .r8] : List Instr))))) := by
   simp only [productsS, List.append_assoc]
 
 /-- As `Prods`, for `productsS` (ChaCha20-Poly1305's stitched pieces): after `addBlockAt` and `productsS`: the sum `a0 + 2⁶⁴ a1 + 2¹²⁸ a2` of the
 accumulator and the block, and its products with the clamped `r0` and
-`r1 = 4 q` (and `s1 = 5 q`) in `r12, r13` (`x`), `r14, r15` (`y`) and `rax`,
+`r1 = 4 q` (and `s1 = 5 q`) in `r11, r13` (`x`), `r14, r15` (`y`) and `rax`,
 as `carry` takes them. -/
 structure ProdsS (a0 a1 a2 r0 q : Nat) (s : State) : Prop where
   ha0 : a0 < 2 ^ 64
@@ -514,7 +515,7 @@ structure ProdsS (a0 a1 a2 r0 q : Nat) (s : State) : Prop where
   ha2 : a2 ≤ 6
   hr0 : r0 < 2 ^ 60
   hq : q < 2 ^ 58
-  x : (s.gpr .r12).toNat + 2 ^ 64 * (s.gpr .r13).toNat = a0 * r0 + a1 * (5 * q)
+  x : (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .r13).toNat = a0 * r0 + a1 * (5 * q)
   y : (s.gpr .r14).toNat + 2 ^ 64 * (s.gpr .r15).toNat = a0 * (4 * q) + a1 * r0 + a2 * (5 * q)
   z : (s.gpr .rax).toNat = a2 * r0
 
@@ -527,7 +528,7 @@ theorem prodsS_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVe
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 (d : Int)) 8)
     (h8 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 ((d + 8 : Nat) : Int)) 8) :
     WP isa (.block (addBlockAt b d pad ++ productsS)) s fun s' =>
-      ((s.gpr .rbp).toNat ≤ 4 → ∃ a0 a1 a2, a0 + 2 ^ 64 * a1 + 2 ^ 128 * a2 =
+      ((s.gpr .r12).toNat ≤ 4 → ∃ a0 a1 a2, a0 + 2 ^ 64 * a1 + 2 ^ 128 * a2 =
           hval s + (word s.mem (s.gpr b) d + 2 ^ 64 * word s.mem (s.gpr b) (d + 8) +
             2 ^ 128 * pad.toNat) ∧
         ProdsS a0 a1 a2 (s.gpr .r8).toNat q s') ∧ Keeps absorbRegs s s' := by
@@ -535,10 +536,10 @@ theorem prodsS_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVe
   refine WP.block_append (WP.mono (addBlockAt_ok s hb hpad h0 h8) fun s₁ ⟨e₁, k₁⟩ => ?_)
   refine WP.block_append (WP.mono (mulTo_ok s₁ (by decide) (by decide) (by decide))
     fun s₂ ⟨e₂, k₂⟩ => ?_)
-  refine WP.block_append (WP.mono (mulAdd_ok s₂ (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide)) fun s₃ ⟨e₃, k₃⟩ => ?_)
-  refine WP.block_append (WP.mono (mulTo_ok s₃ (by decide) (by decide) (by decide))
-    fun s₄ ⟨e₄, k₄⟩ => ?_)
+  refine WP.block_append (WP.mono (mulTo_ok s₂ (by decide) (by decide) (by decide))
+    fun s₃ ⟨e₃, k₃⟩ => ?_)
+  refine WP.block_append (WP.mono (mulAdd_ok s₃ (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide)) fun s₄ ⟨e₄, k₄⟩ => ?_)
   refine WP.block_append (WP.mono (mulAdd_ok s₄ (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide)) fun s₅ ⟨e₅, k₅⟩ => ?_)
   refine WP.block_append (WP.mono (mulAdd_ok s₅ (by decide) (by decide) (by decide) (by decide)
@@ -553,56 +554,58 @@ theorem prodsS_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : BitVe
   -- h += m
   obtain e₁ := e₁ (by simp only [word]; omega_using [hh2, hp1, hw0, hw8, g0, g1])
   obtain a0 := (s₁.gpr .r11).isLt; have a1 := (s₁.gpr .rbx).isLt
-  obtain a2 : (s₁.gpr .rbp).toNat ≤ 6 := add_arith g0 g1 hh2 hw0 hw8 hp1 e₁ a0 a1
+  obtain a2 : (s₁.gpr .r12).toNat ≤ 6 := add_arith g0 g1 hh2 hw0 hw8 hp1 e₁ a0 a1
   have r8₁ : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr'
   have r9₁ : s₁.gpr .r9 = s.gpr .r9 := k₁.gpr'
   have r10₁ : s₁.gpr .r10 = s.gpr .r10 := k₁.gpr'
   obtain ⟨b1, b2, b3, b4, b5, b6⟩ := absorb_bounds a0 a1 a2 hr0 hq
-  -- x = h0 r0
-  rw [r8₁] at e₂
-  have rbx₂ : s₂.gpr .rbx = s₁.gpr .rbx := k₂.gpr'
-  obtain r10₂ : s₂.gpr .r10 = s.gpr .r10 := k₂.gpr'.trans r10₁
-  -- x += h1 s1
-  rw [rbx₂, r10₂, hs1] at e₃
-  obtain e₃ := e₃ (by omega_using [e₂, b1, b2])
-  rw [e₂] at e₃
-  obtain k₃' := k₂.trans k₃
-  have r11₃ : s₃.gpr .r11 = s₁.gpr .r11 := k₃'.gpr'
-  obtain r9₃ : s₃.gpr .r9 = s.gpr .r9 := k₃'.gpr'.trans r9₁
   -- y = h0 r1
-  rw [r11₃, r9₃, hr1] at e₄
+  rw [r9₁, hr1] at e₂
+  have r11₂ : s₂.gpr .r11 = s₁.gpr .r11 := k₂.gpr'
+  obtain r8₂ : s₂.gpr .r8 = s.gpr .r8 := k₂.gpr'.trans r8₁
+  -- x = h0 r0
+  rw [r11₂, r8₂] at e₃
+  obtain k₃' := k₂.trans k₃
+  have rbx₃ : s₃.gpr .rbx = s₁.gpr .rbx := k₃'.gpr'
+  obtain r10₃ : s₃.gpr .r10 = s.gpr .r10 := k₃'.gpr'.trans r10₁
+  -- x += h1 s1
+  rw [rbx₃, r10₃, hs1] at e₄
+  obtain e₄ := e₄ (by omega_using [e₃, b1, b2])
+  rw [e₃] at e₄
   obtain k₄' := k₃'.trans k₄
   have rbx₄ : s₄.gpr .rbx = s₁.gpr .rbx := k₄'.gpr'
   obtain r8₄ : s₄.gpr .r8 = s.gpr .r8 := k₄'.gpr'.trans r8₁
+  have r14₄ : s₄.gpr .r14 = s₂.gpr .r14 := (k₃.trans k₄).gpr'
+  have r15₄ : s₄.gpr .r15 = s₂.gpr .r15 := (k₃.trans k₄).gpr'
   -- y += h1 r0
-  rw [rbx₄, r8₄] at e₅
-  obtain e₅ := e₅ (by omega_using [e₄, b3, b4])
-  rw [e₄] at e₅
+  rw [rbx₄, r8₄, r14₄, r15₄] at e₅
+  obtain e₅ := e₅ (by omega_using [e₂, b3, b4])
+  rw [e₂] at e₅
   obtain k₅' := k₄'.trans k₅
-  have rbp₅ : s₅.gpr .rbp = s₁.gpr .rbp := k₅'.gpr'
+  have r12₅ : s₅.gpr .r12 = s₁.gpr .r12 := k₅'.gpr'
   obtain r10₅ : s₅.gpr .r10 = s.gpr .r10 := k₅'.gpr'.trans r10₁
   -- y += h2 s1
-  rw [rbp₅, r10₅, hs1] at e₆
-  obtain e₆ := e₆ (by omega_using [e₄, b3, b4, b5, e₅])
+  rw [r12₅, r10₅, hs1] at e₆
+  obtain e₆ := e₆ (by omega_using [e₂, b3, b4, b5, e₅])
   rw [e₅] at e₆
   obtain k₆' := k₅'.trans k₆
-  have rbp₆ : s₆.gpr .rbp = s₁.gpr .rbp := k₆'.gpr'
+  have r12₆ : s₆.gpr .r12 = s₁.gpr .r12 := k₆'.gpr'
   obtain r8₆ : s₆.gpr .r8 = s.gpr .r8 := k₆'.gpr'.trans r8₁
   -- h2 r0
-  rw [rbp₆, r8₆] at e₇
+  rw [r12₆, r8₆] at e₇
   obtain e₇ := e₇ (by omega_using [hr0, b6])
   have r14₇ : s₇.gpr .r14 = s₆.gpr .r14 := k₇.gpr'
   have r15₇ : s₇.gpr .r15 = s₆.gpr .r15 := k₇.gpr'
-  obtain r13₇ : s₇.gpr .r13 = s₃.gpr .r13 := ((k₄.trans k₅).trans (k₆.trans k₇)).gpr'
-  obtain r12₇ : s₇.gpr .r12 = s₃.gpr .r12 := ((k₄.trans k₅).trans (k₆.trans k₇)).gpr'
-  exact ⟨_, _, _, e₁, ⟨a0, a1, a2, hr0, hq, by rw [r12₇, r13₇]; exact e₃,
+  obtain r13₇ : s₇.gpr .r13 = s₄.gpr .r13 := ((k₅.trans k₆).trans k₇).gpr'
+  obtain r11₇ : s₇.gpr .r11 = s₄.gpr .r11 := ((k₅.trans k₆).trans k₇).gpr'
+  exact ⟨_, _, _, e₁, ⟨a0, a1, a2, hr0, hq, by rw [r11₇, r13₇]; exact e₄,
     by rw [r14₇, r15₇]; exact e₆, e₇⟩⟩
 
 /-- The carry of the products, `h` congruent to their sum's product with `r`. -/
 theorem carrySP_ok (s : State) (a0 a1 a2 r0 q : Nat) :
     WP isa (.block carryS) s fun s' =>
       (ProdsS a0 a1 a2 r0 q s → hval s' % P = ((a0 + 2 ^ 64 * a1 + 2 ^ 128 * a2) *
-          (r0 + 2 ^ 64 * (4 * q))) % P ∧ (s'.gpr .rbp).toNat ≤ 4) ∧
+          (r0 + 2 ^ 64 * (4 * q))) % P ∧ (s'.gpr .r12).toNat ≤ 4) ∧
       Keeps absorbRegs s s' := by
   rw [carryS_eq]
   refine WP.block_append (WP.mono (addPair_ok s) fun s₈ ⟨e₈, k₈⟩ => ?_)
@@ -611,7 +614,7 @@ theorem carrySP_ok (s : State) (a0 a1 a2 r0 q : Nat) :
   refine ⟨fun h => ?_, ((k₈.trans k₉).trans k₁₀).mono (by decide)⟩
   obtain ⟨b1, b2, b3, b4, b5, b6⟩ := absorb_bounds h.ha0 h.ha1 h.ha2 h.hr0 h.hq
   obtain hx := h.x; have hy := h.y; have hr0 := h.hr0
-  obtain x0 := (s.gpr .r12).isLt; have x1 := (s.gpr .r13).isLt
+  obtain x0 := (s.gpr .r11).isLt; have x1 := (s.gpr .r13).isLt
   obtain y0 := (s.gpr .r14).isLt; have y1 := (s.gpr .r15).isLt
   -- the top word
   rw [h.z] at e₈
@@ -620,8 +623,8 @@ theorem carrySP_ok (s : State) (a0 a1 a2 r0 q : Nat) :
   obtain ht : (s₈.gpr .r15).toNat < 2 ^ 63 := by
     omega_using [hr0, hx, hy, b1, b2, b3, b4, b5, b6, e₈, x1, y0, u0]
   obtain f₄ := f₄ ht
-  have r12₈ : s₈.gpr .r12 = s.gpr .r12 := k₈.gpr'
-  rw [r12₈] at f₁
+  have r11₈ : s₈.gpr .r11 = s.gpr .r11 := k₈.gpr'
+  rw [r11₈] at f₁
   rw [f₁, f₂, f₃, f₄] at e₁₀
   obtain e₁₀ := e₁₀ (by omega_using [hr0, hx, hy, b1, b2, b3, b4, b5, b6, e₈, x0, x1, y0, u0])
   obtain w0 := (s₁₀.gpr .r11).isLt; have w1 := (s₁₀.gpr .rbx).isLt
@@ -634,7 +637,7 @@ theorem carrySP_ok (s : State) (a0 a1 a2 r0 q : Nat) :
     clear e₁₀ f₁ f₂ f₃ f₄
     omega_using [e₈, hu]
   rw [ht'] at e₁₀
-  exact absorb_arith (q := q) (x0 := (s.gpr .r12).toNat) (x1 := (s.gpr .r13).toNat)
+  exact absorb_arith (q := q) (x0 := (s.gpr .r11).toNat) (x1 := (s.gpr .r13).toNat)
     (y0 := (s.gpr .r14).toNat) (y1 := (s.gpr .r15).toNat) (u0 := (s₈.gpr .r14).toNat)
     (c1 := ((s.gpr .r14).toNat + (s.gpr .r13).toNat) / 2 ^ 64)
     h.ha0 h.ha1 h.ha2 hr0 h.hq hx x0 hy hu u0 e₁₀ w0 w1
@@ -649,13 +652,13 @@ theorem absorbAt_ok (s : State) {b : Reg} (hb : b ≠ .r11) {d : Nat} {pad : Bit
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 (d : Int)) 8)
     (h8 : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofInt 64 ((d + 8 : Nat) : Int)) 8) :
     WP isa (.block (absorbAt b d pad)) s fun s' =>
-      ((s.gpr .rbp).toNat ≤ 4 →
+      ((s.gpr .r12).toNat ≤ 4 →
         hval s' % P = ((hval s + (word s.mem (s.gpr b) d + 2 ^ 64 * word s.mem (s.gpr b) (d + 8) +
           2 ^ 128 * pad.toNat)) * ((s.gpr .r8).toNat + 2 ^ 64 * (s.gpr .r9).toNat)) % P ∧
-        (s'.gpr .rbp).toNat ≤ 4) ∧ Keeps absorbRegs s s' := by
+        (s'.gpr .r12).toNat ≤ 4) ∧ Keeps absorbRegs s s' := by
   rw [absorbAt_split]
   refine WP.block_append (WP.mono (prods_ok s hb hpad hr0 hr1 hq hs1 h0 h8) fun s₁ ⟨hp, k₁⟩ => ?_)
-  by_cases hh2 : (s.gpr .rbp).toNat ≤ 4
+  by_cases hh2 : (s.gpr .r12).toNat ≤ 4
   · obtain ⟨a0, a1, a2, ea, hP⟩ := hp hh2
     refine WP.mono (carryP_ok s₁ a0 a1 a2 (s.gpr .r8).toNat q) fun s₂ ⟨hc, k₂⟩ =>
       ⟨fun _ => ?_, (k₁.trans k₂).mono (by decide)⟩
@@ -672,10 +675,10 @@ theorem absorb_ok (s : State) {pad : BitVec 32} (hpad : pad = 0 ∨ pad = 1) {q 
     (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofInt 64 ((0 : Nat) : Int)) 8)
     (h8 : InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofInt 64 ((8 : Nat) : Int)) 8) :
     WP isa (.block (absorb pad)) s fun s' =>
-      ((s.gpr .rbp).toNat ≤ 4 →
+      ((s.gpr .r12).toNat ≤ 4 →
         hval s' % P = ((hval s + (word s.mem (s.gpr .rsi) 0 + 2 ^ 64 * word s.mem (s.gpr .rsi) 8 +
           2 ^ 128 * pad.toNat)) * ((s.gpr .r8).toNat + 2 ^ 64 * (s.gpr .r9).toNat)) % P ∧
-        (s'.gpr .rbp).toNat ≤ 4) ∧ Keeps absorbRegs s s' :=
+        (s'.gpr .r12).toNat ≤ 4) ∧ Keeps absorbRegs s s' :=
   absorbAt_ok s (b := .rsi) (d := 0) (by decide) hpad hr0 hr1 hq hs1 h0 h8
 
 end VG.Proof.Poly1305.X86_64
@@ -704,21 +707,21 @@ theorem select_one (x y : BitVec 64) : x ^^^ ((y ^^^ x) &&& ((0 : BitVec 64) - 1
 
 theorem reduce_eq : reduce =
     ([.mov .rax (.reg .r11), .alu .add .rax (.imm 5), .mov .rdx (.reg .rbx), .alu .adc .rdx (.imm 0),
-      .mov .r12 (.reg .rbp), .alu .adc .r12 (.imm 0)] : List Instr) ++
-    (([.mov .r13 (.reg .r12), .shift .shr .r13 2, .mov32 .r14 (.imm 0), .alu .sub .r14 (.reg .r13),
-      .alu .and .r12 (.imm 3)] : List Instr) ++
+      .mov .r15 (.reg .r12), .alu .adc .r15 (.imm 0)] : List Instr) ++
+    (([.mov .r13 (.reg .r15), .shift .shr .r13 2, .mov32 .r14 (.imm 0), .alu .sub .r14 (.reg .r13),
+      .alu .and .r15 (.imm 3)] : List Instr) ++
     ([.alu .xor .rax (.reg .r11), .alu .and .rax (.reg .r14), .alu .xor .r11 (.reg .rax),
       .alu .xor .rdx (.reg .rbx), .alu .and .rdx (.reg .r14), .alu .xor .rbx (.reg .rdx),
-      .alu .xor .r12 (.reg .rbp), .alu .and .r12 (.reg .r14), .alu .xor .rbp (.reg .r12)] : List Instr)) := rfl
+      .alu .xor .r15 (.reg .r12), .alu .and .r15 (.reg .r14), .alu .xor .r12 (.reg .r15)] : List Instr)) := rfl
 
 set_option simprocs false in
-/-- `g = h + 5` into `rax, rdx, r12`. -/
+/-- `g = h + 5` into `rax, rdx, r15`. -/
 theorem plus5_ok (s : State) :
     WP isa (.block [.mov .rax (.reg .r11), .alu .add .rax (.imm 5), .mov .rdx (.reg .rbx),
-      .alu .adc .rdx (.imm 0), .mov .r12 (.reg .rbp), .alu .adc .r12 (.imm 0)]) s fun s' =>
+      .alu .adc .rdx (.imm 0), .mov .r15 (.reg .r12), .alu .adc .r15 (.imm 0)]) s fun s' =>
       (hval s + 5 < 2 ^ 192 →
-        (s'.gpr .rax).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat + 2 ^ 128 * (s'.gpr .r12).toNat =
-          hval s + 5) ∧ Keeps [.rax, .rdx, .r12] s s' := by
+        (s'.gpr .rax).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat + 2 ^ 128 * (s'.gpr .r15).toNat =
+          hval s + 5) ∧ Keeps [.rax, .rdx, .r15] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some,
@@ -732,12 +735,12 @@ theorem plus5_ok (s : State) :
     simp only [hr.2.2, BitVec.ofNat_eq_ofNat, BitVec.add_zero, BitVec.toNat_ofNat, Nat.zero_mod, Nat.add_zero, hr.2.1, hr.1, ite_false]
 
 set_option simprocs false in
-/-- The mask `-(g2 / 4)` into `r14`, and `g2 mod 4` into `r12`. -/
+/-- The mask `-(g2 / 4)` into `r14`, and `g2 mod 4` into `r15`. -/
 theorem mask_ok (s : State) :
-    WP isa (.block [.mov .r13 (.reg .r12), .shift .shr .r13 2, .mov32 .r14 (.imm 0),
-      .alu .sub .r14 (.reg .r13), .alu .and .r12 (.imm 3)]) s fun s' =>
-      s'.gpr .r14 = (0 : BitVec 64) - (s.gpr .r12 >>> 2) ∧ s'.gpr .r12 = s.gpr .r12 &&& 3 ∧
-      Keeps [.r12, .r13, .r14] s s' := by
+    WP isa (.block [.mov .r13 (.reg .r15), .shift .shr .r13 2, .mov32 .r14 (.imm 0),
+      .alu .sub .r14 (.reg .r13), .alu .and .r15 (.imm 3)]) s fun s' =>
+      s'.gpr .r14 = (0 : BitVec 64) - (s.gpr .r15 >>> 2) ∧ s'.gpr .r15 = s.gpr .r15 &&& 3 ∧
+      Keeps [.r15, .r13, .r14] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, readSrc32, execAlu, execShift, arithFlags, State.setReg, State.setReg32, State.setFlags,
@@ -747,15 +750,15 @@ theorem mask_ok (s : State) :
   simp only [hr.1, BitVec.ofNat_eq_ofNat, hr.2.2, BitVec.setWidth_zero, BitVec.zero_sub, hr.2.1, ite_false]
 
 set_option simprocs false in
-/-- Selecting `rax, rdx, r12` over `r11, rbx, rbp` where the mask `r14` is set. -/
+/-- Selecting `rax, rdx, r15` over `r11, rbx, r12` where the mask `r14` is set. -/
 theorem select_ok (s : State) :
     WP isa (.block [.alu .xor .rax (.reg .r11), .alu .and .rax (.reg .r14), .alu .xor .r11 (.reg .rax),
       .alu .xor .rdx (.reg .rbx), .alu .and .rdx (.reg .r14), .alu .xor .rbx (.reg .rdx),
-      .alu .xor .r12 (.reg .rbp), .alu .and .r12 (.reg .r14), .alu .xor .rbp (.reg .r12)]) s fun s' =>
+      .alu .xor .r15 (.reg .r12), .alu .and .r15 (.reg .r14), .alu .xor .r12 (.reg .r15)]) s fun s' =>
       s'.gpr .r11 = s.gpr .r11 ^^^ ((s.gpr .rax ^^^ s.gpr .r11) &&& s.gpr .r14) ∧
       s'.gpr .rbx = s.gpr .rbx ^^^ ((s.gpr .rdx ^^^ s.gpr .rbx) &&& s.gpr .r14) ∧
-      s'.gpr .rbp = s.gpr .rbp ^^^ ((s.gpr .r12 ^^^ s.gpr .rbp) &&& s.gpr .r14) ∧
-      Keeps [.rax, .rdx, .r12, .r11, .rbx, .rbp] s s' := by
+      s'.gpr .r12 = s.gpr .r12 ^^^ ((s.gpr .r15 ^^^ s.gpr .r12) &&& s.gpr .r14) ∧
+      Keeps [.rax, .rdx, .r15, .r11, .rbx, .r12] s s' := by
   apply WP.of_runBlock
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     readSrc, execAlu, arithFlags, State.setReg, State.setFlags,
@@ -766,8 +769,8 @@ theorem select_ok (s : State) :
 
 theorem reduce_ok (s : State) :
     WP isa (.block reduce) s fun s' =>
-      ((s.gpr .rbp).toNat ≤ 4 → hval s' = hval s % P) ∧
-      Keeps [.rax, .rdx, .r11, .rbx, .rbp, .r12, .r13, .r14] s s' := by
+      ((s.gpr .r12).toNat ≤ 4 → hval s' = hval s % P) ∧
+      Keeps [.rax, .rdx, .r11, .rbx, .r12, .r15, .r13, .r14] s s' := by
   obtain g0 := (s.gpr .r11).isLt; have g1 := (s.gpr .rbx).isLt
   rw [reduce_eq]
   refine WP.block_append (WP.mono (plus5_ok s) fun s₁ ⟨e₁, k₁⟩ => ?_)
@@ -776,29 +779,29 @@ theorem reduce_ok (s : State) :
   refine ⟨fun hh2 => ?_, ((k₁.trans k₂).trans k₃).mono (by decide)⟩
   obtain e₁ := e₁ (by simp only [hval]; omega_using [g0, g1, hh2])
   obtain ga := (s₁.gpr .rax).isLt; have gd := (s₁.gpr .rdx).isLt
-  obtain hg2 : (s₁.gpr .r12).toNat ≤ 5 := by simp only [hval] at e₁; omega_using [g0, g1, hh2, e₁]
+  obtain hg2 : (s₁.gpr .r15).toNat ≤ 5 := by simp only [hval] at e₁; omega_using [g0, g1, hh2, e₁]
   obtain r11₂ : s₂.gpr .r11 = s.gpr .r11 := (k₁.trans k₂).gpr'
   obtain rbx₂ : s₂.gpr .rbx = s.gpr .rbx := (k₁.trans k₂).gpr'
-  obtain rbp₂ : s₂.gpr .rbp = s.gpr .rbp := (k₁.trans k₂).gpr'
+  obtain r12₂ : s₂.gpr .r12 = s.gpr .r12 := (k₁.trans k₂).gpr'
   have rax₂ : s₂.gpr .rax = s₁.gpr .rax := k₂.gpr'
   have rdx₂ : s₂.gpr .rdx = s₁.gpr .rdx := k₂.gpr'
-  rw [r11₂, rax₂, m₁] at c₁; rw [rbx₂, rdx₂, m₁] at c₂; rw [rbp₂, m₂, m₁] at c₃
-  obtain ht : (s₁.gpr .r12 >>> 2).toNat = (s₁.gpr .r12).toNat / 4 := by
+  rw [r11₂, rax₂, m₁] at c₁; rw [rbx₂, rdx₂, m₁] at c₂; rw [r12₂, m₂, m₁] at c₃
+  obtain ht : (s₁.gpr .r15 >>> 2).toNat = (s₁.gpr .r15).toNat / 4 := by
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
   simp only [hval, c₁, c₂, c₃]
   unfold hval at e₁
   have hP : P = 2 ^ 130 - 5 := rfl
-  by_cases hge : 4 ≤ (s₁.gpr .r12).toNat
-  · have h1 : s₁.gpr .r12 >>> 2 = 1 := BitVec.eq_of_toNat_eq (by rw [ht]; simp only [BitVec.ofNat_eq_ofNat, BitVec.toNat_ofNat, Nat.reducePow, Nat.one_mod]; omega_using [hg2, ht, hge])
+  by_cases hge : 4 ≤ (s₁.gpr .r15).toNat
+  · have h1 : s₁.gpr .r15 >>> 2 = 1 := BitVec.eq_of_toNat_eq (by rw [ht]; simp only [BitVec.ofNat_eq_ofNat, BitVec.toNat_ofNat, Nat.reducePow, Nat.one_mod]; omega_using [hg2, ht, hge])
     rw [h1, select_one, select_one, select_one, and3_toNat]
-    obtain ge : P ≤ (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .rbp).toNat := by
+    obtain ge : P ≤ (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .r12).toNat := by
       omega_using [e₁, hg2, hP, hge]
-    obtain lt : (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .rbp).toNat - P <
+    obtain lt : (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .r12).toNat - P <
         P := by omega_using [g0, g1, hh2, e₁, hP, ge]
     rw [Nat.mod_eq_sub_mod ge, Nat.mod_eq_of_lt lt]
     omega_using [g0, g1, hh2, e₁, hP, ge, lt]
-  · have h0 : s₁.gpr .r12 >>> 2 = 0 := BitVec.eq_of_toNat_eq (by rw [ht]; simp only [BitVec.ofNat_eq_ofNat, BitVec.toNat_ofNat, Nat.reducePow, Nat.zero_mod, Nat.div_eq_zero_iff, reduceCtorEq, false_or]; omega_using [hg2, hge])
-    obtain lt : (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .rbp).toNat <
+  · have h0 : s₁.gpr .r15 >>> 2 = 0 := BitVec.eq_of_toNat_eq (by rw [ht]; simp only [BitVec.ofNat_eq_ofNat, BitVec.toNat_ofNat, Nat.reducePow, Nat.zero_mod, Nat.div_eq_zero_iff, reduceCtorEq, false_or]; omega_using [hg2, hge])
+    obtain lt : (s.gpr .r11).toNat + 2 ^ 64 * (s.gpr .rbx).toNat + 2 ^ 128 * (s.gpr .r12).toNat <
         P := by omega_using [e₁, hg2, hP, hge]
     rw [h0, select_zero, select_zero, select_zero, Nat.mod_eq_of_lt lt]
 
@@ -1016,12 +1019,12 @@ end
 
 /-- The callee-saved registers of `s` are saved in the state at `st`. -/
 def Saved (st : Addr) (s : State) (m : Mem) : Prop :=
-  m.readW (off st 72) 64 = s.gpr .rbx ∧ m.readW (off st 80) 64 = s.gpr .rbp ∧
+  m.readW (off st 72) 64 = s.gpr .rbx ∧
   m.readW (off st 88) 64 = s.gpr .r12 ∧ m.readW (off st 96) 64 = s.gpr .r13 ∧
   m.readW (off st 104) 64 = s.gpr .r14 ∧ m.readW (off st 112) 64 = s.gpr .r15
 
 theorem save_eq : save = [
-    .store (at_ .rdi 72) .rbx, .store (at_ .rdi 80) .rbp, .store (at_ .rdi 88) .r12,
+    .store (at_ .rdi 72) .rbx, .store (at_ .rdi 88) .r12,
     .store (at_ .rdi 96) .r13, .store (at_ .rdi 104) .r14, .store (at_ .rdi 112) .r15] := rfl
 
 set_option simprocs false in
@@ -1031,28 +1034,28 @@ theorem save_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
       Frame [svR (s.gpr .rdi)] s.mem s'.mem ∧ Saved (s.gpr .rdi) s s'.mem := by
   obtain o : ∀ d, d + 8 ≤ 128 → InRegions s.wr (off (s.gpr .rdi) d) 8 :=
     fun d hd => ⟨_, hw, contains_off hd (by omega_using [hd])⟩
-  obtain o0 := o 72 (by decide); have o1 := o 80 (by decide); have o2 := o 88 (by decide)
+  obtain o0 := o 72 (by decide); have o2 := o 88 (by decide)
   obtain o3 := o 96 (by decide); have o4 := o 104 (by decide); have o5 := o 112 (by decide)
   apply WP.of_runBlock
   rw [save_eq]
-  simp only [off] at o0 o1 o2 o3 o4 o5
+  simp only [off] at o0 o2 o3 o4 o5
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_at,
-    State.store64, o0, o1, o2, o3, o4, o5, ite_true, Option.some.injEq, exists_eq_left']
+    State.store64, o0, o2, o3, o4, o5, ite_true, Option.some.injEq, exists_eq_left']
   refine ⟨trivial, trivial, trivial, trivial, trivial, ?_, ?_⟩
   · have c : ∀ d, 72 ≤ d → d + 8 ≤ 120 → (svR (s.gpr .rdi)).Contains (off (s.gpr .rdi) d) (64 / 8) :=
       fun d h₁ h₂ => svR_contains _ h₁ h₂
-    refine (((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 72 ?_ ?_)).writeW
-      (List.mem_singleton_self _) _ (c 80 ?_ ?_)).writeW (List.mem_singleton_self _) _ (c 88 ?_ ?_)).writeW
+    refine ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 72 ?_ ?_)).writeW
+      (List.mem_singleton_self _) _ (c 88 ?_ ?_)).writeW
       (List.mem_singleton_self _) _ (c 96 ?_ ?_)).writeW (List.mem_singleton_self _) _ (c 104 ?_ ?_)
       |>.writeW (List.mem_singleton_self _) _ (c 112 ?_ ?_) <;> omega_using []
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp (config := {decide := true}) only [off, Mem.readW_writeW_self64, readW_writeW_off]
 
 theorem setup_eq : setup = [
     .movImm64 .rax M0, .mov .r8 (.mem (at_ .rdi 24)), .alu .and .r8 (.reg .rax),
     .movImm64 .rax M1, .mov .r9 (.mem (at_ .rdi 32)), .alu .and .r9 (.reg .rax),
     .mov .r10 (.reg .r9), .shift .shr .r10 2, .alu .add .r10 (.reg .r9),
-    .mov .r11 (.mem (at_ .rdi 0)), .mov .rbx (.mem (at_ .rdi 8)), .mov .rbp (.mem (at_ .rdi 16))] := rfl
+    .mov .r11 (.mem (at_ .rdi 0)), .mov .rbx (.mem (at_ .rdi 8)), .mov .r12 (.mem (at_ .rdi 16))] := rfl
 
 /-- `s1 = r1 + r1 / 4` is `5 q` for `r1 = 4 q`. -/
 theorem s1_toNat (k : BitVec 64) :
@@ -1069,8 +1072,8 @@ theorem setup_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.rd ++ s.wr) :
       (s'.gpr .r10).toNat = 5 * ((s'.gpr .r9).toNat / 4) ∧
       s'.gpr .r11 = s.mem.readW (off (s.gpr .rdi) 0) 64 ∧
       s'.gpr .rbx = s.mem.readW (off (s.gpr .rdi) 8) 64 ∧
-      s'.gpr .rbp = s.mem.readW (off (s.gpr .rdi) 16) 64 ∧
-      Keeps [.rax, .r8, .r9, .r10, .r11, .rbx, .rbp] s s' := by
+      s'.gpr .r12 = s.mem.readW (off (s.gpr .rdi) 16) 64 ∧
+      Keeps [.rax, .r8, .r9, .r10, .r11, .rbx, .r12] s s' := by
   obtain i : ∀ d, d + 8 ≤ 128 → InRegions (s.rd ++ s.wr) (off (s.gpr .rdi) d) 8 :=
     fun d hd => ⟨_, hw, contains_off hd (by omega_using [hd])⟩
   obtain i0 := i 0 (by decide); have i8 := i 8 (by decide); have i16 := i 16 (by decide)

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Poly1305.X86_64.Variant
 import VerifiedGarbage.Proof.Poly1305.Stream
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Poly1305.X86_64.Lit
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
@@ -32,7 +33,7 @@ open VG.Spec.Poly1305 (P clamp leNum bytesAt accumulate Repr Buffered)
 the data absorbed. -/
 structure After (s₀ : State) (c : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = st s₀
-  rbp : s.gpr .rbp = dp s₀ + BitVec.ofNat 64 c
+  r14 : s.gpr .r14 = dp s₀ + BitVec.ofNat 64 c
   r12 : s.gpr .r12 = BitVec.ofNat 64 (dl s₀ - c)
   r15 : s.gpr .r15 = scr s₀
   rsp : s.gpr .rsp = s₀.gpr .rsp
@@ -47,7 +48,7 @@ structure After (s₀ : State) (c : Nat) (s : State) : Prop where
 theorem Ready.after {s₀ : State} {c : Nat} {s : State} (h : Ready s₀ c s) (hlt : dl s₀ - c < 16) :
     After s₀ c s where
   rbx := h.rbx
-  rbp := h.rbp
+  r14 := h.r14
   r12 := h.r12
   r15 := h.r15
   rsp := h.rsp
@@ -170,7 +171,7 @@ theorem call_ok (hge : 16 ≤ dl s₀ - c) :
   have hY0 : Y = [] := hYd.resolve_right (by omega_using [hge])
   subst hY0
   refine ⟨{ rbx := by rw [cs _ (by simp [calleeSaved]), h.rbx]
-            rbp := by rw [cs _ (by simp [calleeSaved]), h.rbp]
+            r14 := by rw [cs _ (by simp [calleeSaved]), h.r14]
             r12 := by rw [cs _ (by simp [calleeSaved]), h.r12]
             r15 := by rw [cs _ (by simp [calleeSaved]), h.r15]
             rsp := by rw [cs _ (by simp [calleeSaved]), hsp]
@@ -247,10 +248,10 @@ theorem resume_ok {s₀ : State} {c : Nat} {s : State} (h : After s₀ c s) :
       have rcx₄ : s₄.gpr .rcx = BitVec.ofNat 64 ((dl s₀ - c) % 16) := by
         rw [u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₁.other _ (by decide), h.r12, and15,
           toNat_ofNat_lt (by omega_using [hdl])]
-      have rbp₅ : s₅.gpr .rbp = dp s₀ + BitVec.ofNat 64 c := by
+      have r14₅ : s₅.gpr .r14 = dp s₀ + BitVec.ofNat 64 c := by
         rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-          u₁.other _ (by decide), h.rbp]
-      rw [u₆.gpr, u₅.gpr, u₄.gpr, r12₃, rcx₄, rbp₅, sub_ofNat hm, e, BitVec.add_comm, BitVec.add_assoc,
+          u₁.other _ (by decide), h.r14]
+      rw [u₆.gpr, u₅.gpr, u₄.gpr, r12₃, rcx₄, r14₅, sub_ofNat hm, e, BitVec.add_comm, BitVec.add_assoc,
         ← BitVec.ofNat_add]
     rcx := by
       rw [rcx₆]; congr 1
@@ -377,13 +378,19 @@ theorem ret_stkR (s₀ : State) : (retR s₀).Disjoint (stkR s₀) := by
   rwa [BitVec.sub_add_cancel] at this
 
 theorem fin_ok {s₀ : State} (hp : UPre s₀) {s : State} (h : Fin s₀ s) :
-    WP isa (.block restoreS) s fun s' => gprPreserved s₀ s' ∧ Proof.Poly1305.updateX86_64.post s₀ s' := by
+    WP isa (.block restoreS) s fun s' => gprPreservedButFp s₀ s' ∧ Proof.Poly1305.updateX86_64.post s₀ s' := by
   refine WP.mono (Spill.restore_ok .r15 savedS s₀.gpr s (by decide) (fun q hq => ⟨scR s₀,
     by rw [h.rd, h.wr, hp.wr]; simp, by
       rw [h.r15]; exact Offset.contains_base _ (by have := savedS_bound q hq; omega_using [this])
         (by have := savedS_bound q hq; omega_using [this])⟩)
     (by rw [h.r15]; exact h.saved)) fun s' ⟨g₁, g₂, m', _⟩ => ?_
-  refine ⟨⟨Spill.calleeSaved_ok g₁ g₂ (by decide) h.rsp, ?_⟩, fun key msg hbuf hcnt => ?_⟩
+  refine ⟨⟨fun r hr hfp => ?_, ?_⟩, fun key msg hbuf hcnt => ?_⟩
+  · by_cases hm : r ∈ savedS.map Prod.fst
+    · exact g₁ r hm
+    · by_cases hsp : r = .rsp
+      · subst hsp; rw [g₂ _ hm, h.rsp]
+      · exact absurd ((by decide : ∀ q ∈ calleeSaved, q ≠ .rsp → q ≠ .rbp → q ∈ savedS.map Prod.fst)
+          r hr hsp hfp) hm
   · rw [m']
     refine h.frame.readW (Region.contains_self _ _) ?_ (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -401,7 +408,7 @@ theorem fin_ok {s₀ : State} (hp : UPre s₀) {s : State} (h : Fin s₀ s) :
     exact Buffered.of hr hY (by rw [← off_56]; exact hbufY)
 
 theorem updatePost_ok {s₀ : State} (hp : UPre s₀) {c : Nat} {s : State} (h : After s₀ c s) :
-    WP isa updatePost s fun s' => gprPreserved s₀ s' ∧ Proof.Poly1305.updateX86_64.post s₀ s' :=
+    WP isa updatePost s fun s' => gprPreservedButFp s₀ s' ∧ Proof.Poly1305.updateX86_64.post s₀ s' :=
   WP.seq (WP.mono (resume_ok h) fun _ h₁ => WP.seq (WP.mono (rest_ok hp h₁) fun _ h₂ => fin_ok hp h₂))
 
 /-! ## The whole function -/
@@ -409,16 +416,22 @@ theorem updatePost_ok {s₀ : State} (hp : UPre s₀) {c : Nat} {s : State} (h :
 theorem update_correct (v : BlocksImpl) {s₀ : State} (hp : UPre s₀) :
     WP isa (update v.name v.code) s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Poly1305.updateX86_64.post s₀ s' := by
-  refine WP.seq (WP.mono_mx (by lit_decide) (updatePre_ok hp) fun s₁ ⟨c, h₁⟩ mx₁ => ?_)
-  refine WP.seq (WP.mono (Q := fun s : State => After s₀ c s ∧ s.mxcsr.extractLsb' 6 10 = s₀.mxcsr.extractLsb' 6 10)
-    ?_ fun s₂ ⟨h₂, mx₂⟩ => ?_)
+  refine WP.seq (WP.of_fp (by lit_decide)
+    (WP.mono_mx (by lit_decide) (updatePre_ok hp) fun s₁ ⟨c, h₁⟩ mx₁ bp₁ => ?_))
+  refine WP.seq (WP.mono (Q := fun s : State => After s₀ c s ∧
+    s.mxcsr.extractLsb' 6 10 = s₀.mxcsr.extractLsb' 6 10 ∧ s.gpr .rbp = s₀.gpr .rbp)
+    ?_ fun s₂ ⟨h₂, mx₂, bp₂⟩ => ?_)
   · refine WP.ite (decide (dl s₀ - c < 16)) (by simp only [eval, h₁.cf]) (fun hb => ?_) (fun hb => ?_)
     · simp only [decide_eq_true_eq] at hb
-      exact WP.block_nil ⟨h₁.after hb, by rw [mx₁]⟩
+      exact WP.block_nil ⟨h₁.after hb, by rw [mx₁], bp₁⟩
     · simp only [decide_eq_false_iff_not, Nat.not_lt] at hb
-      exact WP.mono (call_ok v hp h₁ hb) fun s' ⟨ha, _, mx'⟩ => ⟨ha, by rw [mx', mx₁]⟩
-  · exact WP.mono_mx (by lit_decide) (updatePost_ok hp h₂) fun s₃ ⟨hg, hpost⟩ mx₃ =>
-      ⟨⟨hg.1, hg.2, by rw [mx₃]; exact mx₂⟩, hpost⟩
+      exact WP.mono (call_ok v hp h₁ hb) fun s' ⟨ha, cs, mx'⟩ =>
+        ⟨ha, by rw [mx', mx₁], by rw [cs _ (by simp [calleeSaved]), bp₁]⟩
+  · refine WP.of_fp (by lit_decide) (WP.mono_mx (by lit_decide) (updatePost_ok hp h₂)
+      fun s₃ ⟨hg, hpost⟩ mx₃ bp₃ => ⟨⟨fun r hr => ?_, hg.2, by rw [mx₃]; exact mx₂⟩, hpost⟩)
+    by_cases hr' : r = .rbp
+    · rw [hr', bp₃, bp₂]
+    · exact hg.1 r hr hr'
 
 theorem update_ok (v : BlocksImpl) (s : State) (hs : Proof.Poly1305.updateX86_64.pre s) :
     ∃ t s', Exec isa (update v.name v.code) s t s' ∧ abiPreserved s s' ∧

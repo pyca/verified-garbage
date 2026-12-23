@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_blocks() {
     core::arch::naked_asm!(
-        r#".base64 "SIlfSEiJb1BMiWdYTIlvYEyJd2hMiX9wSInRSLj///8P/P//D0yLRxhJIcBIuPz//w/8//8PTItPIEkhwU2JyknB6gJNAcpMix9Ii18ISItvEEiFyQ=="
+        r#".base64 "SIlfSEyJZ1hMiW9gTIl3aEyJf3BIidFIuP///w/8//8PTItHGEkhwEi4/P//D/z//w9Mi08gSSHBTYnKScHqAk0BykyLH0iLXwhMi2cQSIXJ"
 je 20f
 21:
-.base64 "TAMeSBNeCEiD1QFMidhJ9+FJicZJiddMidhJ9+BJicNJidVIidhJ9+BJAcZJEddIidhJ9+JJAcNJEdVIietJD6/aSQHeSYPXAEyJ60kPr+hMAfNJEe9MifhIg+D8TIn9SIPlA0nB7wJMAfhJAcNIg9MASIPVAEiDxhBIg+kB"
+.base64 "TAMeSBNeCEmD1AFMidhJ9+FJicZJiddMidhJ9+BJicNJidVIidhJ9+BJAcZJEddIidhJ9+JJAcNJEdVMieNJD6/aSQHeSYPXAEyJ600Pr+BMAfNNEedMifhIg+D8TYn8SYPkA0nB7wJMAfhJAcNIg9MASYPUAEiDxhBIg+kB"
 jne 21b
 20:
-.base64 "TInYSIPABUiJ2kiD0gBJiexJg9QATYnlScHtAkG+AAAAAE0p7kmD5ANMMdhMIfBJMcNIMdpMIfJIMdNJMexNIfRMMeVMiR9IiV8ISIlvEEiLX0hIi29QTItnWEyLb2BMi3doTIt/cMM="
+.base64 "TInYSIPABUiJ2kiD0gBNiedJg9cATYn9ScHtAkG+AAAAAE0p7kmD5wNMMdhMIfBJMcNIMdpMIfJIMdNNMedNIfdNMfxMiR9IiV8ITIlnEEiLX0hMi2dYTItvYEyLd2hMi39www=="
 .p2align 6"#,
     )
 }

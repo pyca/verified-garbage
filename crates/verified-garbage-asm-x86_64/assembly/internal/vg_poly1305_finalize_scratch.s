@@ -9,7 +9,6 @@ vg_poly1305_finalize_scratch:
 	mov rdx, rsi
 	and rdx, 15
 	mov QWORD PTR [rdi+72], rbx
-	mov QWORD PTR [rdi+80], rbp
 	mov QWORD PTR [rdi+88], r12
 	mov QWORD PTR [rdi+96], r13
 	mov QWORD PTR [rdi+104], r14
@@ -25,21 +24,21 @@ vg_poly1305_finalize_scratch:
 	add r10, r9
 	mov r11, QWORD PTR [rdi]
 	mov rbx, QWORD PTR [rdi+8]
-	mov rbp, QWORD PTR [rdi+16]
+	mov r12, QWORD PTR [rdi+16]
 	test rdx, rdx
 	je 20f
 	mov eax, 0
-	mov r12, rdx
+	mov rsi, rdx
 21:
-	mov BYTE PTR [rdi+r12*1+56], al
-	add r12, 1
-	cmp r12, 16
+	mov BYTE PTR [rdi+rsi*1+56], al
+	add rsi, 1
+	cmp rsi, 16
 	jne 21b
 	mov eax, 1
 	mov BYTE PTR [rdi+rdx*1+56], al
 	add r11, QWORD PTR [rdi+56]
 	adc rbx, QWORD PTR [rdi+64]
-	adc rbp, 0
+	adc r12, 0
 	mov rax, r11
 	mul r9
 	mov r14, rax
@@ -56,50 +55,49 @@ vg_poly1305_finalize_scratch:
 	mul r10
 	add r11, rax
 	adc r13, rdx
-	mov rbx, rbp
+	mov rbx, r12
 	imul rbx, r10
 	add r14, rbx
 	adc r15, 0
 	mov rbx, r13
-	imul rbp, r8
+	imul r12, r8
 	add rbx, r14
-	adc r15, rbp
+	adc r15, r12
 	mov rax, r15
 	and rax, -4
-	mov rbp, r15
-	and rbp, 3
+	mov r12, r15
+	and r12, 3
 	shr r15, 2
 	add rax, r15
 	add r11, rax
 	adc rbx, 0
-	adc rbp, 0
+	adc r12, 0
 20:
 	mov rax, r11
 	add rax, 5
 	mov rdx, rbx
 	adc rdx, 0
-	mov r12, rbp
-	adc r12, 0
-	mov r13, r12
+	mov r15, r12
+	adc r15, 0
+	mov r13, r15
 	shr r13, 2
 	mov r14d, 0
 	sub r14, r13
-	and r12, 3
+	and r15, 3
 	xor rax, r11
 	and rax, r14
 	xor r11, rax
 	xor rdx, rbx
 	and rdx, r14
 	xor rbx, rdx
-	xor r12, rbp
-	and r12, r14
-	xor rbp, r12
+	xor r15, r12
+	and r15, r14
+	xor r12, r15
 	add r11, QWORD PTR [rdi+40]
 	adc rbx, QWORD PTR [rdi+48]
 	mov QWORD PTR [rcx], r11
 	mov QWORD PTR [rcx+8], rbx
 	mov rbx, QWORD PTR [rdi+72]
-	mov rbp, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+88]
 	mov r13, QWORD PTR [rdi+96]
 	mov r14, QWORD PTR [rdi+104]

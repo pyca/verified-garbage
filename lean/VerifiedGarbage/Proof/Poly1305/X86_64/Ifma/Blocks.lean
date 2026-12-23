@@ -1942,51 +1942,51 @@ theorem saveX_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
       Frame [Proof.Poly1305.X86_64.svR (s.gpr .rdi)] s.mem s'.mem ∧ Saved (s.gpr .rdi) s s'.mem := by
   obtain o : ∀ d, d + 8 ≤ 128 → InRegions s.wr (off (s.gpr .rdi) d) 8 :=
     fun d hd => ⟨_, hw, Proof.Poly1305.X86_64.contains_off hd (by omega_arith)⟩
-  obtain o0 := o 72 (by decide); have o1 := o 80 (by decide); have o2 := o 88 (by decide)
+  obtain o0 := o 72 (by decide); have o2 := o 88 (by decide)
   obtain o3 := o 96 (by decide); have o4 := o 104 (by decide); have o5 := o 112 (by decide)
   apply WP.of_runBlock
   rw [Proof.Poly1305.X86_64.save_eq]
-  simp only [off] at o0 o1 o2 o3 o4 o5
+  simp only [off] at o0 o2 o3 o4 o5
   simp only [↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec,
-    Proof.Poly1305.X86_64.ea_at, State.store64, o0, o1, o2, o3, o4, o5, Option.some.injEq,
+    Proof.Poly1305.X86_64.ea_at, State.store64, o0, o2, o3, o4, o5, Option.some.injEq,
     exists_eq_left']
   refine ⟨trivial, trivial, trivial, trivial, trivial, ?_, ?_⟩
   · have c : ∀ d, 72 ≤ d → d + 8 ≤ 120 →
         (Proof.Poly1305.X86_64.svR (s.gpr .rdi)).Contains (off (s.gpr .rdi) d) (64 / 8) :=
       fun d h₁ h₂ => Proof.Poly1305.X86_64.svR_contains _ h₁ h₂
-    refine (((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 72 ?_ ?_)).writeW
-      (List.mem_singleton_self _) _ (c 80 ?_ ?_)).writeW (List.mem_singleton_self _) _ (c 88 ?_ ?_)).writeW
+    refine ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 72 ?_ ?_)).writeW
+      (List.mem_singleton_self _) _ (c 88 ?_ ?_)).writeW
       (List.mem_singleton_self _) _ (c 96 ?_ ?_)).writeW (List.mem_singleton_self _) _ (c 104 ?_ ?_)
       |>.writeW (List.mem_singleton_self _) _ (c 112 ?_ ?_) <;> omega_arith
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
     simp (disch := decide) only [off, Mem.readW_writeW_self64, Proof.Poly1305.X86_64.readW_writeW_off]
 
 /-- Storing `h` and restoring the callee-saved registers, keeping the rest. -/
 theorem storeRestoreX_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
     WP isa (.block (([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx,
-      .store (at_ .rdi 16) .rbp] : List Instr) ++ restore)) s fun s' =>
-      let m := Proof.Poly1305.X86_64.storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp)
+      .store (at_ .rdi 16) .r12] : List Instr) ++ restore)) s fun s' =>
+      let m := Proof.Poly1305.X86_64.storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12)
       s'.mem = m ∧ s'.gpr .rbx = m.readW (off (s.gpr .rdi) 72) 64 ∧
-      s'.gpr .rbp = m.readW (off (s.gpr .rdi) 80) 64 ∧ s'.gpr .r12 = m.readW (off (s.gpr .rdi) 88) 64 ∧
+      s'.gpr .r12 = m.readW (off (s.gpr .rdi) 88) 64 ∧
       s'.gpr .r13 = m.readW (off (s.gpr .rdi) 96) 64 ∧ s'.gpr .r14 = m.readW (off (s.gpr .rdi) 104) 64 ∧
       s'.gpr .r15 = m.readW (off (s.gpr .rdi) 112) 64 ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mxcsr = s.mxcsr := by
   obtain o : ∀ d, d + 8 ≤ 128 → InRegions s.wr (off (s.gpr .rdi) d) 8 :=
     fun d hd => ⟨_, hw, Proof.Poly1305.X86_64.contains_off hd (by omega_arith)⟩
   obtain i : ∀ d, d + 8 ≤ 128 → InRegions (s.rd ++ s.wr) (off (s.gpr .rdi) d) 8 :=
     fun d hd => ⟨_, List.mem_append_right _ hw, Proof.Poly1305.X86_64.contains_off hd (by omega_arith)⟩
   obtain o0 := o 0 (by decide); have o8 := o 8 (by decide); have o16 := o 16 (by decide)
-  obtain i0 := i 72 (by decide); have i1 := i 80 (by decide); have i2 := i 88 (by decide)
+  obtain i0 := i 72 (by decide); have i2 := i 88 (by decide)
   obtain i3 := i 96 (by decide); have i4 := i 104 (by decide); have i5 := i 112 (by decide)
-  simp only [off] at o0 o8 o16 i0 i1 i2 i3 i4 i5
+  simp only [off] at o0 o8 o16 i0 i2 i3 i4 i5
   apply WP.of_runBlock
   rw [Proof.Poly1305.X86_64.storeRestore_eq]
   simp only [reduceCtorEq, ↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec,
-    Proof.Poly1305.X86_64.ea_at, readSrc, State.store64, State.load64, State.setReg, o0, o8, o16, i0, i1, i2,
+    Proof.Poly1305.X86_64.ea_at, readSrc, State.store64, State.load64, State.setReg, o0, o8, o16, i0, i2,
     i3, i4, i5, Option.map_some, Option.some.injEq, exists_eq_left']
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, fun r a b c d e f => ?_, trivial, trivial, trivial⟩
-  simp only [a, b, c, d, e, f, ite_false]
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun r a b c d e => ?_, trivial, trivial, trivial⟩
+  simp only [a, b, c, d, e, ite_false]
 
 /-! ## The epilogue -/
 
@@ -1994,11 +1994,11 @@ theorem reduce_mx : ∀ i ∈ instrs (.block reduce : Prog isa), loadsMxcsr i = 
 
 theorem epi_eq : addGroup ++ step1 ++ step2 ++ step3 ++
     ([.vop .vzeroupper] : List Instr) ++ save ++ toWords ++ ([.mov .r9 (.reg .rdx)] : List Instr) ++ reduce ++
-    ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .rbp] : List Instr) ++
+    ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .r12] : List Instr) ++
     restore ++ ([.mov .rdx (.reg .r9), .alu .add .rsi (.imm 128), .alu .and .rdx (.imm 7)] : List Instr) =
     (addGroup ++ step1 ++ step2 ++ step3) ++
       (([.vop .vzeroupper] : List Instr) ++ (save ++ (toWords ++ (([.mov .r9 (.reg .rdx)] : List Instr) ++
-      (reduce ++ ((([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .rbp] :
+      (reduce ++ ((([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .r12] :
         List Instr) ++ restore) ++
       ([.mov .rdx (.reg .r9), .alu .add .rsi (.imm 128), .alu .and .rdx (.imm 7)] : List Instr))))))) := by
   simp only [List.append_assoc]
@@ -2007,7 +2007,7 @@ theorem epi_ok {s₀ : State} (hp : APre s₀) {m₁ : Mem} (hm : IMem s₀ m₁
     (h : LInv s₀ m₁ (nb s₀ / 8 - 1) s) :
     WP isa (.block (addGroup ++ step1 ++ step2 ++ step3 ++
       ([.vop .vzeroupper] : List Instr) ++ save ++ toWords ++ ([.mov .r9 (.reg .rdx)] : List Instr) ++ reduce ++
-      ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .rbp] : List Instr) ++
+      ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx, .store (at_ .rdi 16) .r12] : List Instr) ++
       restore ++ ([.mov .rdx (.reg .r9), .alu .add .rsi (.imm 128), .alu .and .rdx (.imm 7)] : List Instr)))
       s (TailPre s₀ (8 * (nb s₀ / 8))) := by
   have hp2 := hp.avx2
@@ -2038,19 +2038,19 @@ theorem epi_ok {s₀ : State} (hp : APre s₀) {m₁ : Mem} (hm : IMem s₀ m₁
     rw [K₇.1 _ (by decide), g₆ _ (by decide), K₅.gpr _ (by decide), g₄, rdi₃]
   obtain wr₇ : s₇.wr = s₀.wr := by rw [K₇.2.2.2, wr₆, K₅.wr, wr₄, wr₃]
   refine WP.block_append (WP.mono (storeRestoreX_ok s₇ (by rw [wr₇, hp.wr, rdi₇]; exact List.mem_singleton_self _))
-    fun s₈ ⟨m₈, b₈, p₈, r12₈, r13₈, r14₈, r15₈, g₈, rd₈, wr₈, mx₈⟩ => ?_)
+    fun s₈ ⟨m₈, b₈, r12₈, r13₈, r14₈, r15₈, g₈, rd₈, wr₈, mx₈⟩ => ?_)
   refine WP.mono (fin3_ok s₈) fun s₉ ⟨si₉, dx₉, g₉, m₉, mx₉, rd₉, wr₉⟩ => ?_
   -- The registers the integer code leaves as they were.
-  obtain k₇ : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .r11 → r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 →
+  obtain k₇ : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .r11 → r ≠ .rbx → r ≠ .r12 → r ≠ .r15 → r ≠ .r13 → r ≠ .r14 →
       s₇.gpr r = s₆.gpr r := fun r a b c d e f g i => K₇.1 r (by simp [a, b, c, d, e, f, g, i])
   obtain gs : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r9 → s₃.gpr r = s.gpr r := fun r a c n => by
     rw [g₃, G₁.gpr r a c n]
   obtain rsi₈ : s₈.gpr .rsi = s.gpr .rsi := by
-    rw [g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+    rw [g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide),
       k₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
       g₆ _ (by decide), K₅.gpr _ (by decide), g₄, gs _ (by decide) (by decide) (by decide)]
   obtain r9₈ : s₈.gpr .r9 = s₀.gpr .rdx := by
-    rw [g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+    rw [g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide),
       k₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
       r9₆, K₅.gpr _ (by decide), g₄, gs _ (by decide) (by decide) (by decide), h.rdx]
   obtain mm₇ : s₇.mem = s₄.mem := by rw [K₇.2.1, m₆, K₅.mem]
@@ -2068,8 +2068,7 @@ theorem epi_ok {s₀ : State} (hp : APre s₀) {m₁ : Mem} (hm : IMem s₀ m₁
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rw [hr, rdi₃]; exact Proof.Poly1305.X86_64.svR_sub_wR _⟩
   refine ⟨by omega_arith, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_, hframe, by rw [mmx], fun key msg hr => ?_⟩
-  · rw [g₉ _ (by decide) (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide), rdi₇]
+  · rw [g₉ _ (by decide) (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide), rdi₇]
   · rw [si₉, rsi₈, h.rsi, add128, Nat.sub_add_cancel h1]
   · rw [dx₉, r9₈]
     apply BitVec.eq_of_toNat_eq
@@ -2078,18 +2077,19 @@ theorem epi_ok {s₀ : State} (hp : APre s₀) {m₁ : Mem} (hm : IMem s₀ m₁
     omega_arith
   · -- The callee-saved registers, restored from the state.
     obtain sv : ∀ d, 24 ≤ d → d < 2 ^ 32 →
-        (Proof.Poly1305.X86_64.storeH s₇.mem (s₇.gpr .rdi) (s₇.gpr .r11) (s₇.gpr .rbx) (s₇.gpr .rbp)).readW
+        (Proof.Poly1305.X86_64.storeH s₇.mem (s₇.gpr .rdi) (s₇.gpr .r11) (s₇.gpr .rbx) (s₇.gpr .r12)).readW
           (off (s₇.gpr .rdi) d) 64 = s₄.mem.readW (off (s₃.gpr .rdi) d) 64 := fun d h₁ h₂ => by
       rw [storeH_saved _ _ _ _ _ h₁ h₂, mm₇, rdi₇']
-    obtain ⟨sv1, sv2, sv3, sv4, sv5, sv6⟩ := S₄
+    obtain ⟨sv1, sv3, sv4, sv5, sv6⟩ := S₄
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [g₉ _ (by decide) (by decide), b₈, sv _ (by decide) (by decide), sv1,
         gs _ (by decide) (by decide) (by decide), h.keep _ (by decide)]
-    · rw [g₉ _ (by decide) (by decide), p₈, sv _ (by decide) (by decide), sv2,
-        gs _ (by decide) (by decide) (by decide), h.keep _ (by decide)]
-    · rw [g₉ _ (by decide) (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-        (by decide), k₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    · rw [g₉ _ (by decide) (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide),
+        k₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by decide), g₆ _ (by decide), K₅.gpr _ (by decide), g₄, gs _ (by decide) (by decide) (by decide),
+        h.keep _ (by decide)]
+    · rw [g₉ _ (by decide) (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide), k₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
         (by decide), g₆ _ (by decide), K₅.gpr _ (by decide), g₄, gs _ (by decide) (by decide) (by decide),
         h.keep _ (by decide)]
     · rw [g₉ _ (by decide) (by decide), r12₈, sv _ (by decide) (by decide), sv3,
@@ -2114,8 +2114,8 @@ theorem epi_ok {s₀ : State} (hp : APre s₀) {m₁ : Mem} (hm : IMem s₀ m₁
       simp only [h0w, x₄, x₃]; rfl
     obtain ⟨T, T4⟩ := T₅ fun i hi => by rw [ex i hi]; exact Nat.le_trans (Lb i hi) (by decide)
     obtain e₆ : Proof.Poly1305.X86_64.hval s₆ = Proof.Poly1305.X86_64.hval s₅ := by
-      simp only [Proof.Poly1305.X86_64.hval, g₆ .r11 (by decide), g₆ .rbx (by decide), g₆ .rbp (by decide)]
-    obtain R := R₇ (by rw [g₆ .rbp (by decide)]; exact T4)
+      simp only [Proof.Poly1305.X86_64.hval, g₆ .r11 (by decide), g₆ .rbx (by decide), g₆ .r12 (by decide)]
+    obtain R := R₇ (by rw [g₆ .r12 (by decide)]; exact T4)
     obtain e₄ : h0val s₄ = hval s₁ 0 := by
       simp only [h0val, hval, Limbs44.val, ex 0 (by decide), ex 1 (by decide), ex 2 (by decide)]
     refine ⟨?_, ?_, ?_⟩

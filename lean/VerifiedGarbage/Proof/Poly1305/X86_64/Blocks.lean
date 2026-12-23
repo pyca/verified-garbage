@@ -8,6 +8,7 @@ meta import VerifiedGarbage.Proof.Poly1305.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Poly1305.Spec
 import VerifiedGarbage.Proof.Poly1305.X86_64.Lit
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -19,6 +20,7 @@ meta import VerifiedGarbage.Spec.Poly1305.Contract
 meta import VerifiedGarbage.Proof.Framework.X86_64.Abi
 meta import VerifiedGarbage.Proof.Poly1305.Spec
 meta import VerifiedGarbage.Proof.Poly1305.X86_64.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -81,7 +83,7 @@ structure Common (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop where
   wr : s.wr = s₀.wr
   mem : s.mem = m₁
   acc : H2 s₀ ≤ 4 →
-    hval s % P = Poly1305.absorbAll (Rn s₀) (A0 s₀) (blks s₀ i) % P ∧ (s.gpr .rbp).toNat ≤ 4
+    hval s % P = Poly1305.absorbAll (Rn s₀) (A0 s₀) (blks s₀ i) % P ∧ (s.gpr .r12).toNat ≤ 4
 
 /-- The loop invariant, at the start of block `i`. -/
 structure LInv (s₀ : State) (m₁ : Mem) (i : Nat) (s : State) : Prop extends Common s₀ m₁ i s where
@@ -200,9 +202,9 @@ theorem body_ok {s₀ : State} (hp : BPre s₀) {m₁ : Mem} (hm : Mem₁ s₀ m
     · obtain ⟨hv, hb⟩ := hL.acc hH2
       obtain ⟨hv', hb'⟩ := ha hb
       have hval₂ : hval s₂ = hval s₁ := by
-        simp only [hval, k₂.gpr' (r := .r11), k₂.gpr' (r := .rbx), k₂.gpr' (r := .rbp)]
-      have hrbp₂ : s₂.gpr .rbp = s₁.gpr .rbp := k₂.gpr'
-      refine ⟨?_, by rw [hrbp₂]; exact hb'⟩
+        simp only [hval, k₂.gpr' (r := .r11), k₂.gpr' (r := .rbx), k₂.gpr' (r := .r12)]
+      have hr12h₂ : s₂.gpr .r12 = s₁.gpr .r12 := k₂.gpr'
+      refine ⟨?_, by rw [hr12h₂]; exact hb'⟩
       have h16 : (blks s₀ i).length % 16 = 0 := by simp only [blks, Poly1305.length_bytesAt]; omega_using []
       have hb1 : 0 < (bytesAt s₀.mem (blkAddr s₀ i) 16).length := by rw [Poly1305.length_bytesAt]; omega_using []
       have hb2 : (bytesAt s₀.mem (blkAddr s₀ i) 16).length ≤ 16 := by rw [Poly1305.length_bytesAt]
@@ -272,7 +274,7 @@ theorem prologue_ok {s₀ : State} (hp : BPre s₀) :
   refine WP.mono (test_ok s₃ .rcx) fun s₄ ⟨z₄, k₄⟩ => ?_
   have k := (k₂.trans k₃).trans k₄
   rw [k₂.2.1, rdi₂, hm.readW_low (by decide)] at e8 e9 e11 e12 e13
-  have g : ∀ r, r ∉ [Reg.rcx, .rax, .r8, .r9, .r10, .r11, .rbx, .rbp] → s₄.gpr r = s₀.gpr r :=
+  have g : ∀ r, r ∉ [Reg.rcx, .rax, .r8, .r9, .r10, .r11, .rbx, .r12] → s₄.gpr r = s₀.gpr r :=
     fun r hr => by rw [k.1 r (by simpa using hr), g₁]
   refine ⟨s₁.mem, hm, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun hH2 => ?_⟩, ?_, ?_, ?_⟩
   · exact g .rdi (by decide)
@@ -284,7 +286,7 @@ theorem prologue_ok {s₀ : State} (hp : BPre s₀) :
   · rw [k.2.2.2, wr₁]
   · rw [k.2.1]
   · rw [blks_zero, Poly1305.absorbAll_nil]
-    simp only [hval, k₄.gpr' (r := .r11), k₄.gpr' (r := .rbx), k₄.gpr' (r := .rbp), e11, e12, e13]
+    simp only [hval, k₄.gpr' (r := .r11), k₄.gpr' (r := .rbx), k₄.gpr' (r := .r12), e11, e12, e13]
     refine ⟨?_, hH2⟩
     rw [A0, leNum_acc]
   · exact g .rsi (by decide)
@@ -296,8 +298,8 @@ def storeH (m : Mem) (st : Addr) (h0 h1 h2 : BitVec 64) : Mem :=
   ((m.writeW (off st 0) h0).writeW (off st 8) h1).writeW (off st 16) h2
 
 theorem storeRestore_eq : [Instr.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx,
-    .store (at_ .rdi 16) .rbp] ++ restore = [.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx,
-    .store (at_ .rdi 16) .rbp, .mov .rbx (.mem (at_ .rdi 72)), .mov .rbp (.mem (at_ .rdi 80)),
+    .store (at_ .rdi 16) .r12] ++ restore = [.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx,
+    .store (at_ .rdi 16) .r12, .mov .rbx (.mem (at_ .rdi 72)),
     .mov .r12 (.mem (at_ .rdi 88)), .mov .r13 (.mem (at_ .rdi 96)), .mov .r14 (.mem (at_ .rdi 104)),
     .mov .r15 (.mem (at_ .rdi 112))] := rfl
 
@@ -305,10 +307,10 @@ set_option simprocs false in
 /-- Storing `h` and restoring the callee-saved registers. -/
 theorem storeRestore_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
     WP isa (.block (([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx,
-      .store (at_ .rdi 16) .rbp] : List Instr) ++ restore)) s fun s' =>
-      let m := storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp)
+      .store (at_ .rdi 16) .r12] : List Instr) ++ restore)) s fun s' =>
+      let m := storeH s.mem (s.gpr .rdi) (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12)
       s'.mem = m ∧ s'.gpr .rbx = m.readW (off (s.gpr .rdi) 72) 64 ∧
-      s'.gpr .rbp = m.readW (off (s.gpr .rdi) 80) 64 ∧ s'.gpr .r12 = m.readW (off (s.gpr .rdi) 88) 64 ∧
+      s'.gpr .r12 = m.readW (off (s.gpr .rdi) 88) 64 ∧
       s'.gpr .r13 = m.readW (off (s.gpr .rdi) 96) 64 ∧ s'.gpr .r14 = m.readW (off (s.gpr .rdi) 104) 64 ∧
       s'.gpr .r15 = m.readW (off (s.gpr .rdi) 112) 64 ∧ s'.gpr .rsp = s.gpr .rsp := by
   have o : ∀ d, d + 8 ≤ 128 → InRegions s.wr (off (s.gpr .rdi) d) 8 :=
@@ -316,15 +318,15 @@ theorem storeRestore_ok (s : State) (hw : sR (s.gpr .rdi) ∈ s.wr) :
   have i : ∀ d, d + 8 ≤ 128 → InRegions (s.rd ++ s.wr) (off (s.gpr .rdi) d) 8 :=
     fun d hd => ⟨_, List.mem_append_right _ hw, contains_off hd (by omega_using [hd])⟩
   have o0 := o 0 (by decide); have o8 := o 8 (by decide); have o16 := o 16 (by decide)
-  have i0 := i 72 (by decide); have i1 := i 80 (by decide); have i2 := i 88 (by decide)
+  have i0 := i 72 (by decide); have i2 := i 88 (by decide)
   have i3 := i 96 (by decide); have i4 := i 104 (by decide); have i5 := i 112 (by decide)
-  simp only [off] at o0 o8 o16 i0 i1 i2 i3 i4 i5
+  simp only [off] at o0 o8 o16 i0 i2 i3 i4 i5
   apply WP.of_runBlock
   rw [storeRestore_eq]
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_at,
-    readSrc, State.store64, State.load64, State.setReg, o0, o8, o16, i0, i1, i2, i3, i4, i5,
+    readSrc, State.store64, State.load64, State.setReg, o0, o8, o16, i0, i2, i3, i4, i5,
     ite_true, ite_false, Option.map_some, Option.some.injEq, exists_eq_left']
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, trivial⟩
 
 theorem storeH_frame {st : Addr} {m m' : Mem} (hf : Frame [hR st, wR st] m m') (h0 h1 h2 : BitVec 64) :
     Frame [hR st, wR st] m (storeH m' st h0 h1 h2) := by
@@ -358,23 +360,23 @@ theorem H2_le {s₀ : State} {key msg : List Byte} (h : Repr s₀.mem (st s₀) 
 theorem epilogue_ok {s₀ : State} (hp : BPre s₀) {m₁ : Mem} (hm : Mem₁ s₀ m₁) {s : State}
     (hc : Common s₀ m₁ (nb s₀) s) :
     WP isa (.block (reduce ++ ([.store (at_ .rdi 0) .r11, .store (at_ .rdi 8) .rbx,
-      .store (at_ .rdi 16) .rbp] : List Instr) ++ restore)) s fun s' =>
-      gprPreserved s₀ s' ∧ Proof.Poly1305.blocksX86_64.post s₀ s' := by
+      .store (at_ .rdi 16) .r12] : List Instr) ++ restore)) s fun s' =>
+      gprPreservedButFp s₀ s' ∧ Proof.Poly1305.blocksX86_64.post s₀ s' := by
   rw [List.append_assoc]
   refine WP.block_append (WP.mono (reduce_ok s) fun s₁ ⟨hr, k₁⟩ => ?_)
   have rdi₁ : s₁.gpr .rdi = st s₀ := by rw [k₁.gpr' (r := .rdi), hc.rdi]
   have hw : sR (s₁.gpr .rdi) ∈ s₁.wr := by
     rw [k₁.2.2.2, hc.wr, hp.wr, rdi₁]; exact List.mem_singleton_self _
-  refine WP.mono (storeRestore_ok s₁ hw) fun s₂ ⟨m₂, g1, g2, g3, g4, g5, g6, g7⟩ => ?_
-  rw [rdi₁, k₁.2.1, hc.mem] at m₂ g1 g2 g3 g4 g5 g6
-  obtain ⟨sv1, sv2, sv3, sv4, sv5, sv6⟩ := hm.saved
+  refine WP.mono (storeRestore_ok s₁ hw) fun s₂ ⟨m₂, g1, g3, g4, g5, g6, g7⟩ => ?_
+  rw [rdi₁, k₁.2.1, hc.mem] at m₂ g1 g3 g4 g5 g6
+  obtain ⟨sv1, sv3, sv4, sv5, sv6⟩ := hm.saved
   have hf : Frame [hR (st s₀), wR (st s₀)] s₀.mem s₂.mem := by
     rw [m₂]; exact storeH_frame (hm.frame_wR.mono (by simp)) _ _ _
-  refine ⟨⟨fun r hr => ?_, ?_⟩, fun key msg hrep => ?_⟩
+  refine ⟨⟨fun r hr hfp => ?_, ?_⟩, fun key msg hrep => ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · rw [g1, storeH_saved _ _ _ _ _ (by decide) (by decide), sv1]
-    · rw [g2, storeH_saved _ _ _ _ _ (by decide) (by decide), sv2]
+    · exact absurd rfl hfp
     · rw [g7, k₁.gpr' (r := .rsp), hc.rsp]
     · rw [g3, storeH_saved _ _ _ _ _ (by decide) (by decide), sv3]
     · rw [g4, storeH_saved _ _ _ _ _ (by decide) (by decide), sv4]
@@ -406,6 +408,7 @@ theorem epilogue_ok {s₀ : State} (hp : BPre s₀) {m₁ : Mem} (hm : Mem₁ s�
 
 theorem blocks_correct {s₀ : State} (hp : BPre s₀) :
     WP isa blocks s₀ fun s' => gprPreserved s₀ s' ∧ Proof.Poly1305.blocksX86_64.post s₀ s' := by
+  refine WP.gprPreserved_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨m₁, hm, hc, hrsi, hrcx, hzf⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ m₁ (nb s₀)) ?_ fun s₂ hc₂ => epilogue_ok hp hm hc₂)
   refine WP.ite (s₀.gpr .rdx &&& s₀.gpr .rdx == 0) (by simp [eval, hzf]) (fun h => ?_) (fun h => ?_)

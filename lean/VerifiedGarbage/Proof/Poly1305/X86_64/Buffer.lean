@@ -181,10 +181,10 @@ theorem absorbBuf_ok (s : State) {pad : BitVec 32} (hpad : pad = 0 ∨ pad = 1)
     (hw : sR (s.gpr .rdi) ∈ s.wr) {q : Nat} (hr0 : (s.gpr .r8).toNat < 2 ^ 60)
     (hr1 : (s.gpr .r9).toNat = 4 * q) (hq : q < 2 ^ 58) (hs1 : (s.gpr .r10).toNat = 5 * q) :
     WP isa (.block (absorbAt .rdi 56 pad)) s fun s' =>
-      ((s.gpr .rbp).toNat ≤ 4 →
+      ((s.gpr .r12).toNat ≤ 4 →
         hval s' % P = ((hval s + (leNum (bytesAt s.mem (off (s.gpr .rdi) 56) 16) + 2 ^ 128 * pad.toNat)) *
           ((s.gpr .r8).toNat + 2 ^ 64 * (s.gpr .r9).toNat)) % P ∧
-        (s'.gpr .rbp).toNat ≤ 4) ∧ Keeps absorbRegs s s' := by
+        (s'.gpr .r12).toNat ≤ 4) ∧ Keeps absorbRegs s s' := by
   have hin : ∀ d : Nat, d + 8 ≤ 128 → InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofInt 64 (d : Int)) 8 :=
     fun d hd => ⟨_, List.mem_append_right _ hw, contains_off hd (by omega_using [hd])⟩
   refine WP.mono (absorbAt_ok s (b := .rdi) (d := 56) (by decide) hpad hr0 hr1 hq hs1 (hin 56 (by decide))

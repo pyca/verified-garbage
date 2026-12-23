@@ -30,7 +30,7 @@ section
 
 A chunk's double rounds absorb the blocks at `rsi + 16 j` with the scalar
 Poly1305, as `vg_poly1305_blocks` does, into the accumulator in `r11`,
-`rbx`, `rbp`, under the clamped key in `r8`–`r10` (`Acc`), each in two
+`rbx`, `r12`, under the clamped key in `r8`–`r10` (`Acc`), each in two
 pieces: `Stitch.addProd j` (`addProd_ok`, from `prodsS_ok`), which leaves the
 products of the sum (`Half`), and the carry (`carry1_ok`, from `carrySP_ok`).
 The pieces read memory and write only Poly1305's registers (`absorbRegs`),
@@ -67,7 +67,7 @@ structure Acc (R0 R1 : BitVec 64) (X : Nat) (s : State) : Prop where
   r8 : s.gpr .r8 = R0
   r9 : s.gpr .r9 = R1
   r10 : (s.gpr .r10).toNat = 5 * (R1.toNat / 4)
-  h2 : (s.gpr .rbp).toNat ≤ 4
+  h2 : (s.gpr .r12).toNat ≤ 4
   val : hval s % P = X % P
 
 theorem scal_addProd (j : Nat) : scalCode (.block (addProd j)) = true := by
@@ -762,7 +762,7 @@ theorem acc_keep {R0 R1 : BitVec 64} {X : Nat} {s s' : State} (h : Acc R0 R1 X s
   ⟨by rw [g _ (by decide) (by decide)]; exact h.r8, by rw [g _ (by decide) (by decide)]; exact h.r9,
     by rw [g _ (by decide) (by decide)]; exact h.r10, by rw [g _ (by decide) (by decide)]; exact h.h2,
     by simp only [hval, g Reg.r11 (by decide) (by decide), g Reg.rbx (by decide) (by decide),
-      g Reg.rbp (by decide) (by decide)]; exact h.val⟩
+      g Reg.r12 (by decide) (by decide)]; exact h.val⟩
 
 /-- The blocks after `j` absorbed from a state `s`, whose memory has the
 bytes of `s₁` there. -/
@@ -1125,7 +1125,7 @@ theorem chunkMain_ok (vl pre : Bool) {R0 R1 : BitVec 64} (hk : Key R0 R1) {X : N
   exact ⟨by rw [g₄, g₃ _ (by decide)]; exact a₂.r8, by rw [g₄, g₃ _ (by decide)]; exact a₂.r9,
     by rw [g₄, g₃ _ (by decide)]; exact a₂.r10, by rw [g₄, g₃ _ (by decide)]; exact a₂.h2,
     by simp only [hval, g₄, g₃ _ (show Reg.r11 ≠ .rsi by decide), g₃ _ (show Reg.rbx ≠ .rsi by decide),
-      g₃ _ (show Reg.rbp ≠ .rsi by decide)]; exact a₂.val⟩
+      g₃ _ (show Reg.r12 ≠ .rsi by decide)]; exact a₂.val⟩
 
 end VG.Proof.ChaCha20Poly1305.X86_64.Stitch
 
@@ -1639,7 +1639,7 @@ theorem chunk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : 
     exact ⟨by rw [g₂ _ (by decide) (by decide)]; exact a₁.r8, by rw [g₂ _ (by decide) (by decide)]; exact a₁.r9,
       by rw [g₂ _ (by decide) (by decide)]; exact a₁.r10, by rw [g₂ _ (by decide) (by decide)]; exact a₁.h2,
       by simp only [hval, g₂ _ (show Reg.r11 ≠ .rax by decide) (by decide),
-        g₂ _ (show Reg.rbx ≠ .rax by decide) (by decide), g₂ _ (show Reg.rbp ≠ .rax by decide) (by decide)]
+        g₂ _ (show Reg.rbx ≠ .rax by decide) (by decide), g₂ _ (show Reg.r12 ≠ .rax by decide) (by decide)]
          exact a₁.val⟩
   · refine h.fr.trans (FA.sub fun r hr => ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1758,7 +1758,7 @@ theorem firstChunk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 
     exact ⟨by rw [gk _ (by decide) (by decide)]; exact hacc.r8, by rw [gk _ (by decide) (by decide)]; exact hacc.r9,
       by rw [gk _ (by decide) (by decide)]; exact hacc.r10, by rw [gk _ (by decide) (by decide)]; exact hacc.h2,
       by simp only [hval, gk _ (show Reg.r11 ≠ .rax by decide) (by decide),
-        gk _ (show Reg.rbx ≠ .rax by decide) (by decide), gk _ (show Reg.rbp ≠ .rax by decide) (by decide)]
+        gk _ (show Reg.rbx ≠ .rax by decide) (by decide), gk _ (show Reg.r12 ≠ .rax by decide) (by decide)]
          exact hacc.val⟩
   · rw [← hm]
     obtain FA : Frame [slotsR (bfA c), dR5 dp, stR (stA c), ⟨slot (bfA c), 8⟩] s.mem s₄.mem :=
@@ -1895,7 +1895,7 @@ theorem enter_ok {c dp : Addr} {L : Nat} {s : State} (hwr : s.wr = bulkWr c dp L
     (hrcx : s.gpr .rcx = bfA c) :
     WP isa (.block enter) s fun s' =>
       s'.gpr .rdi = stA c ∧ (∀ r, r ≠ .rdi → r ≠ .rax → r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → r ≠ .r11 →
-        r ≠ .rbx → r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        r ≠ .rbx → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [bufR (bfA c), stashR c] s.mem s'.mem ∧ Consts s'.mem (bfA c) ∧
       s'.mem.readW (slot (bfA c)) 64 = s.gpr .rdx ∧
       s'.mem.readW (c + BitVec.ofNat 64 520) 64 = s.gpr .r12 ∧
@@ -1906,7 +1906,7 @@ theorem enter_ok {c dp : Addr} {L : Nat} {s : State} (hwr : s.wr = bulkWr c dp L
       (s'.gpr .r10).toNat = 5 * ((s'.gpr .r9).toNat / 4) ∧
       s'.gpr .r11 = s.mem.readW (Proof.Poly1305.X86_64.off (psA c) 0) 64 ∧
       s'.gpr .rbx = s.mem.readW (Proof.Poly1305.X86_64.off (psA c) 8) 64 ∧
-      s'.gpr .rbp = s.mem.readW (Proof.Poly1305.X86_64.off (psA c) 16) 64 := by
+      s'.gpr .r12 = s.mem.readW (Proof.Poly1305.X86_64.off (psA c) 16) 64 := by
   rw [enter_eq]
   refine WP.block_append (WP.mono (stash_ok hrcx (by rw [hwr]; simp))
     fun s₁ ⟨g₁, rd₁, wr₁, f₁, v12, v13, v14, vl⟩ => ?_)
@@ -1917,7 +1917,7 @@ theorem enter_ok {c dp : Addr} {L : Nat} {s : State} (hwr : s.wr = bulkWr c dp L
   refine WP.block_append (WP.mono (rdiAdd_ok (c := c) (by rw [g₂ _ (by decide), g₁, hrcx]))
     fun s₃ ⟨rdi₃, g₃, m₃, rd₃, wr₃, _, _⟩ => ?_)
   refine WP.block_append (WP.mono (Proof.Poly1305.X86_64.setup_ok s₃ (by rw [rdi₃, wr₃, wr₂, wr₁, hwr, rd₃, rd₂, rd₁]; simp))
-    fun s₄ ⟨r8, r9, r10, r11, rbx, rbp, k₄⟩ => ?_)
+    fun s₄ ⟨r8, r9, r10, r11, rbx, r12, k₄⟩ => ?_)
   refine WP.mono (rdiSub_ok (c := c) (by rw [k₄.gpr' (r := .rcx), g₃ _ (by decide), g₂ _ (by decide), g₁, hrcx]))
     fun s₅ ⟨rdi₅, g₅, m₅, rd₅, wr₅, _, _⟩ => ?_
   obtain F₂ : Frame [bufR (bfA c), stashR c] s.mem s₂.mem := by
@@ -1932,7 +1932,7 @@ theorem enter_ok {c dp : Addr} {L : Nat} {s : State} (hwr : s.wr = bulkWr c dp L
       Proof.ChaCha20.X86_64.Avx2.constPairs_le _).readW (r := ⟨c + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) ?_ (by decide)
     intro r hr; simp only [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint c (Or.inr (by omega_arith)) (by omega_arith) (by decide)
-  have g4 : ∀ r, r ∉ [Reg.rax, .r8, .r9, .r10, .r11, .rbx, .rbp] → s₄.gpr r = s₃.gpr r := k₄.1
+  have g4 : ∀ r, r ∉ [Reg.rax, .r8, .r9, .r10, .r11, .rbx, .r12] → s₄.gpr r = s₃.gpr r := k₄.1
   refine ⟨rdi₅, fun r h1 h2 h3 h4 h5 h6 h7 h8 => ?_, by rw [rd₅, k₄.2.2.1, rd₃, rd₂, rd₁],
     by rw [wr₅, k₄.2.2.2, wr₃, wr₂, wr₁], by rw [mm]; exact F₂,
     by rw [mm, m₂]; exact Proof.ChaCha20.X86_64.Avx2.consts_mem _ _,
@@ -1945,10 +1945,10 @@ theorem enter_ok {c dp : Addr} {L : Nat} {s : State} (hwr : s.wr = bulkWr c dp L
   · rw [g₅ _ (by decide), g₅ _ (by decide)]; exact r10
   · rw [g₅ _ (by decide), r11, rdi₃, m₃, ps_word F₂ (by decide)]
   · rw [g₅ _ (by decide), rbx, rdi₃, m₃, ps_word F₂ (by decide)]
-  · rw [g₅ _ (by decide), rbp, rdi₃, m₃, ps_word F₂ (by decide)]
+  · rw [g₅ _ (by decide), r12, rdi₃, m₃, ps_word F₂ (by decide)]
 
 theorem leave_eq : leave = Impl.Poly1305.X86_64.reduce ++ ([.store (at_ .rcx accOff) .r11,
-    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .rbp,
+    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
     .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .alu .add .rbp (.imm 512),
     .mov .rdx (.mem (at_ .rcx lenOff)), .alu .add .rsi (.imm 512),
     .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
@@ -1961,12 +1961,12 @@ abbrev accMem (m : Mem) (c : Addr) (h0 h1 h2 : BitVec 64) : Mem :=
 
 theorem store_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block [.store (at_ .rcx accOff) .r11,
-    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .rbp,
+    .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
     .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .alu .add .rbp (.imm 512),
     .mov .rdx (.mem (at_ .rcx lenOff)), .alu .add .rsi (.imm 512),
     .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)]) s fun s' =>
-      s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .rbp) ∧
+      s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
       s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 + 512 ∧
       s'.gpr .rdx = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧ s'.gpr .rsi = s.gpr .rsi + 512 ∧
       s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧

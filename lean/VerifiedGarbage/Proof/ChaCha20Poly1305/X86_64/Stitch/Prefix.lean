@@ -163,7 +163,7 @@ theorem chunkP_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
       by rw [State.withRegions_gpr, g₂ _ (by decide) (by decide)]; exact a₁.r10,
       by rw [State.withRegions_gpr, g₂ _ (by decide) (by decide)]; exact a₁.h2,
       by simp only [hval, State.withRegions_gpr, g₂ _ (show Reg.r11 ≠ .rax by decide) (by decide),
-        g₂ _ (show Reg.rbx ≠ .rax by decide) (by decide), g₂ _ (show Reg.rbp ≠ .rax by decide) (by decide)]
+        g₂ _ (show Reg.rbx ≠ .rax by decide) (by decide), g₂ _ (show Reg.r12 ≠ .rax by decide) (by decide)]
          exact a₁.val⟩
   · rw [State.withRegions_mem, ← hm]
     refine FA.sub fun r hr => ?_
@@ -181,7 +181,7 @@ theorem enter_acc {c : Addr} {s s₁ : State} {key msg : List Byte} (hrep : Repr
     (r9₁ : s₁.gpr .r9 = s.mem.readW (off (psA c) 32) 64 &&& Proof.Poly1305.X86_64.M1)
     (r10₁ : (s₁.gpr .r10).toNat = 5 * ((s₁.gpr .r9).toNat / 4))
     (r11₁ : s₁.gpr .r11 = s.mem.readW (off (psA c) 0) 64) (rbx₁ : s₁.gpr .rbx = s.mem.readW (off (psA c) 8) 64)
-    (rbp₁ : s₁.gpr .rbp = s.mem.readW (off (psA c) 16) 64) :
+    (rbp₁ : s₁.gpr .r12 = s.mem.readW (off (psA c) 16) 64) :
     ∃ R0 R1 A, Key R0 R1 ∧ clamp (leNum (key.take 16)) = rN R0 R1 ∧ A = accumulate (rN R0 R1) msg ∧
       Acc R0 R1 A s₁ := by
   obtain ⟨R0, hR0⟩ : ∃ R0, s.mem.readW (off (psA c) 24) 64 &&& Proof.Poly1305.X86_64.M0 = R0 := ⟨_, rfl⟩
@@ -347,7 +347,7 @@ theorem TP.of_rdx {c dp : Addr} {L o N n : Nat} {R0 R1 : BitVec 64} {X : Nat} {s
     by rw [hg _ (by decide)]; exact h.rsi, by rw [hg _ (by decide)]; exact h.rsp, by rw [hm]; exact h.left,
     ⟨by rw [hg _ (by decide)]; exact h.acc.r8, by rw [hg _ (by decide)]; exact h.acc.r9,
       by rw [hg _ (by decide)]; exact h.acc.r10, by rw [hg _ (by decide)]; exact h.acc.h2,
-      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.rbp (by decide)]
+      by simp only [hval, hg Reg.r11 (by decide), hg Reg.rbx (by decide), hg Reg.r12 (by decide)]
          exact h.acc.val⟩⟩
 
 /-- The bytes left read from the slot, less one, compared with 256. -/

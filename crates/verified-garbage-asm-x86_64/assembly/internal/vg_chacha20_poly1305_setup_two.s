@@ -45,7 +45,7 @@ vg_chacha20_poly1305_setup_two:
 	mov QWORD PTR [rcx+208], rax
 	movabs rax, 30064771078
 	mov QWORD PTR [rcx+216], rax
-	mov r12, r9
+	mov r13, r9
 	mov r9, rcx
 	vmovdqu ymm8, YMMWORD PTR [r9+128]
 	vmovdqu ymm9, YMMWORD PTR [r9+160]
@@ -60,6 +60,6 @@ vg_chacha20_poly1305_setup_two:
 	vpor ymm6, ymm2, ymm2
 	vpaddd ymm7, ymm3, ymm13
 	vpaddd ymm3, ymm3, ymm12
-	mov r9, r12
+	mov r9, r13
 	ret
 	.p2align 6
