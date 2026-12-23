@@ -56,9 +56,13 @@ theorem shortB1_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D 
       State.ea, State.setReg32, offset_nat, Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags,
       rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, ite_true, ite_false, hr.r15, w₀, w₁]
     rfl, ?_⟩
-  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, ?_, ?_, ?_⟩
+  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl ?_, ?_, ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
+  · have := rnd_zero2 h s.mem (d := 32) (by decide) (by decide)
+    simp only [zero2, Offset.add_add] at this
+    simp only [mem_arithFlags, mem_setReg]
+    exact this
   · simp (config := {decide := true}) only [gpr_setReg, gpr_arithFlags, ite_true, ite_false,
       sx_ofNat (show 32 < 2 ^ 31 by decide)]
   · simp (config := {decide := true}) only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, hr.r14]
@@ -189,8 +193,15 @@ theorem shortTail_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C 
   refine WP.seq (WP.mono (copy_ok s₁ (by omega_arith) hr₁.r13 rdx₁ rcx₁
     (fun i hi => h.inRP hr₁.rd hr₁.wr (by omega_arith))
     (fun i hi => by rw [hr₁.wr, Offset.add_add]; exact h.inW rfl (by omega_arith)) dPT) fun s₂ h₂ => ?_)
-  have hr₂ : Regs s₀ C D P W R L s₂ := hr₁.keep (fun r hr' => h₂.other r (by rintro rfl; simp [calleeSaved] at hr')
-    (by rintro rfl; simp [calleeSaved] at hr')) h₂.rd h₂.wr
+  have hr₂ : Regs s₀ C D P W R L s₂ := hr₁.keepF (fun r hr' => h₂.other r (by rintro rfl; simp [calleeSaved] at hr')
+    (by rintro rfl; simp [calleeSaved] at hr')) h₂.rd h₂.wr (rs := [⟨W + BitVec.ofNat 64 32, 16⟩])
+    (by
+      rw [h₂.mem]
+      exact writeBytes_frame _ _ _ (by
+        rw [Proof.Cmac.bytesAt_length]
+        simpa using Offset.contains_base (W + BitVec.ofNat 64 32) (d := 0) (n := L) (k := 16) (by omega_arith)
+          (by omega_arith)))
+    (fun r hr' => by simp only [List.mem_singleton] at hr'; subst hr'; exact h.rndW (by decide) (by decide))
   obtain ⟨s₃, run₃, m₃, rbx₃, g₃, rd₃, wr₃⟩ := shortB3a_ok h hr₂ hL
   obtain ⟨s₄, run₄, m₄, g₄, rd₄, wr₄⟩ := dbl_ok s₃ rbx₃ (src := dbOff) (dst := dbOff)
     (by rw [rd₃, wr₃]; exact h.inRW hr₂.rd hr₂.wr (by decide))
@@ -254,7 +265,12 @@ theorem shortTail_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C 
       by rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide), hr₂.r14],
       by rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide), hr₂.r15],
       by rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide), hr₂.rsp],
-      by rw [rd₅, rd₄'], by rw [wr₅, wr₄']⟩
+      by rw [rd₅, rd₄'], by rw [wr₅, wr₄'],
+      by
+        rw [frame.readW (Region.contains_self _ _) (fun r hr' => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+          rcases hr' with rfl | rfl | rfl <;> exact h.rndW (by decide) (by decide)) (by decide)]
+        exact hr.rnd⟩
   refine ⟨hr₅, frame, ?_⟩
   -- The tail: `pad(P)` XOR `dbl(D)`.
   have e8 (d : Nat) : W + BitVec.ofNat 64 d + BitVec.ofNat 64 8 = W + BitVec.ofNat 64 (d + 8) := Offset.add_add _ _ _
@@ -311,36 +327,41 @@ structure FinPost (g : Lay) (s₀ : State) (C D P W : Addr) (R L out : Nat) (s s
 
 theorem macPre_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R L s) {out : Nat}
     (hout : out = 0 ∨ out = 112) :
-    ∃ s', runBlock isa (zero16 .r15 out ++
-        ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
+    ∃ s', runBlock isa (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 out ++
+        ([.mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
          .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .mov32 .r8 (imm 16), .mov .r9 (.reg .r15),
          .alu .add .r9 (.imm g.x)] : List Instr)) s = some s' ∧ Regs s₀ C D P W R L s' ∧
       FA g s' C (W + BitVec.ofNat 64 out) (W + BitVec.ofNat 64 32) W 16 R ∧
       s'.mem = zero2 s.mem (W + BitVec.ofNat 64 out) := by
-  have w₀ := h.inW hr.wr (d := out) (n := 8) (by omega_arith)
-  have w₁ := h.inW hr.wr (d := out + 8) (n := 8) (by omega_arith)
+  obtain ⟨t, run₀, rsi₀, -, m₀, -, -, -, -, hrt⟩ := h.rsi_ok hr
+  have w₀ := h.inW hrt.wr (d := out) (n := 8) (by omega_arith)
+  have w₁ := h.inW hrt.wr (d := out + 8) (n := 8) (by omega_arith)
   obtain ⟨s', run, hr', rdi, rsi, rdx, rcx, r8, r9, m⟩ : ∃ s', runBlock isa (zero16 .r15 out ++
-        ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
+        ([.mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
          .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .mov32 .r8 (imm 16), .mov .r9 (.reg .r15),
-         .alu .add .r9 (.imm g.x)] : List Instr)) s = some s' ∧ Regs s₀ C D P W R L s' ∧ s'.gpr .rdi = C ∧
+         .alu .add .r9 (.imm g.x)] : List Instr)) t = some s' ∧ Regs s₀ C D P W R L s' ∧ s'.gpr .rdi = C ∧
       s'.gpr .rsi = BitVec.ofNat 64 R ∧ s'.gpr .rdx = W + BitVec.ofNat 64 out ∧
       s'.gpr .rcx = W + BitVec.ofNat 64 32 ∧ s'.gpr .r8 = BitVec.ofNat 64 16 ∧
-      s'.gpr .r9 = W + BitVec.signExtend 64 g.x ∧ s'.mem = zero2 s.mem (W + BitVec.ofNat 64 out) := by
+      s'.gpr .r9 = W + BitVec.signExtend 64 g.x ∧ s'.mem = zero2 t.mem (W + BitVec.ofNat 64 out) := by
     refine ⟨_, by
       simp (config := {decide := true}) only [zero16, tailOff, imm, List.cons_append, List.nil_append,
         runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, execAlu32_xor_self, readSrc32, execAlu, State.store64,
         State.ea, State.setReg32, offset_nat, Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags,
-        rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, ite_true, ite_false, hr.r15, w₀, w₁]
+        rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, ite_true, ite_false, hrt.r15, w₀, w₁]
       rfl, ?_⟩
-    refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hrt.keep (fun r hr' => ?_) rfl rfl ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
+    · have := rnd_zero2 h t.mem (d := out) (by omega_arith) (by unfold roundsOff saveOff; omega_arith)
+      simp only [zero2, Offset.add_add] at this
+      simp only [mem_arithFlags, mem_setReg]
+      exact this
     all_goals simp (config := {decide := true}) only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags,
-      ite_true, ite_false, hr.rbx, hr.rbp, sx_ofNat (show out < 2 ^ 31 by omega_arith),
+      ite_true, ite_false, hrt.rbx, rsi₀, sx_ofNat (show out < 2 ^ 31 by omega_arith),
       sx_ofNat (show 32 < 2 ^ 31 by decide), zero2, Offset.add_add]
     rfl
-  exact ⟨s', run, hr', h.fargs hr'.rd hr'.wr hr'.rsp (by omega_arith) (h.srcWork (by omega_arith) (by decide) (by omega_arith))
-    (by decide) rdi rsi rdx rcx r8 r9, m⟩
+  refine ⟨s', by rw [List.cons_append, Env.runBlock_cons_split, run₀, Option.bind_some, run], hr', h.fargs hr'.rd hr'.wr hr'.rsp (by omega_arith) (h.srcWork (by omega_arith) (by decide) (by omega_arith))
+    (by decide) rdi rsi rdx rcx r8 r9, by rw [m, m₀]⟩
 
 theorem finishShort_wp (v : Ctr32Impl) (K : CCalls v g) (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R L s)
     (hL : L < 16) {out : Nat} (hout : out = 0 ∨ out = 112) :
@@ -366,7 +387,8 @@ theorem finishShort_wp (v : Ctr32Impl) (K : CCalls v g) (h : Env g s₀ C D P W 
     (f₂.sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩).trans (f₃.sub fun r hr => ⟨r, by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp,
       fun _ h => h⟩)
-  refine ⟨hr₂.keep h₃.saved h₃.rd h₃.wr, f₁'.trans f₂₃, ?_⟩
+  refine ⟨hr₂.keep h₃.saved h₃.rd h₃.wr (rnd_call h hr₂.rsp (o := out) (by rcases hout with rfl | rfl <;> decide) rfl
+    h₃.frame), f₁'.trans f₂₃, ?_⟩
   -- What the call reads, from the start.
   have fs : Frame (finRegions g W out (s₀.gpr .rsp)) s.mem s₂.mem :=
     f₁'.trans (f₂.sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩)

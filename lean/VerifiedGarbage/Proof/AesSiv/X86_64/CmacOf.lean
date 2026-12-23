@@ -96,9 +96,13 @@ theorem cmacA_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P 
       State.ea, State.setReg32, offset_nat, Option.bind_some, gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags,
       rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, ite_true, ite_false, hr.r15, w₀, w₁]
     rfl, ?_⟩
-  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, rfl, ?_, ?_⟩
+  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl ?_, rfl, ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
+  · have := rnd_zero2 h s.mem (d := 128) (by decide) (by decide)
+    simp only [zero2, Offset.add_add] at this
+    simp only [mem_arithFlags, mem_setReg]
+    exact this
   · simp only [zf_arithFlags, hr.r14, BitVec.and_self, beq_zero_iff, toNat_ofNat h.lt]
   · simp only [mem_arithFlags, mem_setReg, zero2, Offset.add_add]; rfl
 
@@ -123,9 +127,9 @@ theorem shr4 {c : Nat} (hc : c < 2 ^ 64) : BitVec.ofNat 64 c >>> 4 = BitVec.ofNa
     Nat.mod_eq_of_lt (by omega_arith), Nat.shiftRight_eq_div_pow]
 
 theorem cmacC_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R L s) {c : Nat}
-    (hc : c < 2 ^ 64) (hrcx : s.gpr .rcx = BitVec.ofNat 64 c) :
+    (hc : c < 2 ^ 64) (hrcx : s.gpr .rcx = BitVec.ofNat 64 c) (hsi : s.gpr .rsi = BitVec.ofNat 64 R) :
     ∃ s', runBlock isa [.mov .r8 (.reg .rcx), .shift .shr .r8 4, .store (at_ .r15 dbOff) .rcx,
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm stOff),
+        .mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm stOff),
         .mov .rcx (.reg .r13), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x)] s = some s' ∧
       Regs s₀ C D P W R L s' ∧ s'.gpr .rdi = C ∧ s'.gpr .rsi = BitVec.ofNat 64 R ∧
       s'.gpr .rdx = W + BitVec.ofNat 64 128 ∧ s'.gpr .rcx = P ∧ s'.gpr .r8 = BitVec.ofNat 64 (c / 16) ∧
@@ -138,11 +142,12 @@ theorem cmacC_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P 
       mem_setFlags, rd_setReg, rd_setFlags, wr_setReg, wr_setFlags, ite_true, ite_false, hr.r15, w]
     rfl, ?_⟩
   simp (config := {decide := true}) only [gpr_setReg, gpr_arithFlags, gpr_setFlags, mem_setReg,
-    mem_arithFlags, ite_true, ite_false, hr.rbx, hr.rbp, hr.r13, hrcx, shr4 hc,
+    mem_arithFlags, ite_true, ite_false, hr.rbx, hsi, hr.r13, hrcx, shr4 hc,
     sx_ofNat (show 128 < 2 ^ 31 by decide)]
-  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, trivial⟩
-  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
-  rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_setFlags]
+  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl ?_, trivial⟩
+  · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_setFlags]
+  · exact Mem.readW_writeW_sep (Offset.sep W (by decide) (by decide) (by decide)) (by decide)
 
 /-- What `cmacPre` leaves: the arguments of `vg_cmac_aes_update` for the
 whole blocks before the last bytes, the zero state, and their length at
@@ -157,17 +162,20 @@ theorem cmacPre_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D 
   have hlt := h.lt
   have last (s₂ : State) (hr₂ : Regs s₀ C D P W R L s₂) (rcx₂ : s₂.gpr .rcx =
       BitVec.ofNat 64 (Spec.Cmac.chainedLen 16 L)) (m₂ : s₂.mem = s₁.mem) :
-      WP isa (.block [.mov .r8 (.reg .rcx), .shift .shr .r8 4, .store (at_ .r15 dbOff) .rcx,
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm stOff),
+      WP isa (.block [.mov .rsi (.mem (at_ .r15 roundsOff)), .mov .r8 (.reg .rcx), .shift .shr .r8 4,
+        .store (at_ .r15 dbOff) .rcx, .mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm stOff),
         .mov .rcx (.reg .r13), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x)]) s₂ fun s' =>
         Regs s₀ C D P W R L s' ∧
         UA g s' C (W + BitVec.ofNat 64 128) P W R (Spec.Cmac.chainedLen 16 L / 16) ∧
         s'.mem = (zero2 s.mem (W + BitVec.ofNat 64 128)).writeW (W + BitVec.ofNat 64 144)
           (BitVec.ofNat 64 (Spec.Cmac.chainedLen 16 L)) := by
-    obtain ⟨s', run, hr', rdi, rsi, rdx, rcx, r8, r9, m'⟩ := cmacC_ok h hr₂ (by omega_arith) rcx₂
-    refine WP.of_runBlock ⟨s', run, hr', h.uargs hr'.rd hr'.wr hr'.rsp (by decide)
+    obtain ⟨t, run₀, rsi₀, g₀, m₀, -, -, -, -, hrt⟩ := h.rsi_ok hr₂
+    obtain ⟨s', run, hr', rdi, rsi, rdx, rcx, r8, r9, m'⟩ := cmacC_ok h hrt (c := Spec.Cmac.chainedLen 16 L) (by omega_arith)
+      (by rw [g₀ _ (by decide), rcx₂]) rsi₀
+    refine WP.of_runBlock ⟨s', by rw [Env.runBlock_cons_split, run₀, Option.bind_some, run], hr',
+      h.uargs hr'.rd hr'.wr hr'.rsp (by decide)
       (by rw [chainedLen_div]; exact h.srcData₀ (by decide) hcl) (by rw [chainedLen_div]; omega_arith)
-      rdi rsi rdx rcx r8 r9, by rw [m', m₂, m₁]⟩
+      rdi rsi rdx rcx r8 r9, by rw [m', m₀, m₂, m₁]⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.seq (WP.ite (decide (L = 0)) zf₁ (fun hz => ?_) (fun hz => ?_))
   · have hL0 : L = 0 := of_decide_eq_true hz
@@ -176,7 +184,7 @@ theorem cmacPre_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D 
     rw [rcx₁, hL0]; rfl
   · have hL0 : 0 < L := Nat.pos_of_ne_zero (of_decide_eq_false hz)
     obtain ⟨s₂, run₂, rcx₂, g₂, m₂, rd₂, wr₂⟩ := cmacB_ok hr₁.r14 hL0 hlt
-    exact WP.of_runBlock ⟨s₂, run₂, last s₂ (hr₁.keep g₂ rd₂ wr₂) rcx₂ (by rw [m₂])⟩
+    exact WP.of_runBlock ⟨s₂, run₂, last s₂ (hr₁.keepM g₂ rd₂ wr₂ m₂) rcx₂ (by rw [m₂])⟩
 
 /-! ## Between the calls -/
 
@@ -187,17 +195,18 @@ theorem cmacMid_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D 
       s'.gpr .rcx = P + BitVec.ofNat 64 c ∧ s'.gpr .r8 = BitVec.ofNat 64 (L - c) ∧
       s'.gpr .r9 = W + BitVec.signExtend 64 g.x ∧ s'.mem = s.mem := by
   have r := h.inRW hr.rd hr.wr (d := 144) (n := 8) (by decide)
+  have rR := h.inRW hr.rd hr.wr (d := roundsOff) (n := 8) (by decide)
   have hlt := h.lt
   refine ⟨_, by
     simp (config := {decide := true}) only [cmacMid, imm, dbOff, stOff, runBlock_cons, runStep_some,
       runBlock_nil, at_, exec, readSrc, execAlu, State.load64, State.ea, offset_nat, Option.bind_some,
-      Option.map_some, gpr_setReg, gpr_arithFlags,
-      ite_true, ite_false, hr.r15, r]
+      Option.map_some, gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags,
+      wr_setReg, wr_arithFlags, ite_true, ite_false, hr.r15, r, rR]
     rfl, ?_⟩
   simp (config := {decide := true}) only [gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags,
-    ite_true, ite_false, hr.rbx, hr.rbp, hr.r13, hr.r14, hm,
+    ite_true, ite_false, hr.rbx, hr.rnd, hr.r13, hr.r14, hm,
     sx_ofNat (show 128 < 2 ^ 31 by decide)]
-  refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, trivial, trivial, trivial, trivial, ?_, trivial⟩
+  refine ⟨hr.keepM (fun r hr' => ?_) rfl rfl rfl, trivial, trivial, trivial, trivial, ?_, trivial⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
   · apply BitVec.eq_of_toNat_eq
@@ -223,7 +232,7 @@ theorem cmacOf_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L) 
   have hRb : 16 * (R + 1) ≤ 240 := by rcases h.rounds with h | h | h <;> omega_arith
   refine WP.seq (WP.mono (cmacPre_wp h hr) fun s₁ ⟨hr₁, hu₁, m₁⟩ => ?_)
   refine WP.seq (WP.mono (K.upd hu₁) fun s₂ h₂ => ?_)
-  have hr₂ := hr₁.keep h₂.saved h₂.rd h₂.wr
+  have hr₂ := hr₁.keep h₂.saved h₂.rd h₂.wr (rnd_call h hr₁.rsp (by decide) rfl h₂.frame)
   have f₂ : Frame [⟨W + BitVec.ofNat 64 128, 16⟩, ⟨W + BitVec.ofNat 64 256, g.xn⟩, below (s₀.gpr .rsp) 16]
       s₁.mem s₂.mem := by rw [← hr₁.rsp]; exact h₂.frame
   have hm₂ : s₂.mem.readW (W + BitVec.ofNat 64 144) 64 = BitVec.ofNat 64 (Spec.Cmac.chainedLen 16 L) := by
@@ -263,7 +272,7 @@ theorem cmacOf_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L) 
       s.mem s₄.mem :=
     ((f₁.sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩).trans (f₂.sub sub3)).trans
       (by rw [← m₃]; exact f₄.sub sub3)
-  refine ⟨hr₃.keep h₄.saved h₄.rd h₄.wr, frame, ?_⟩
+  refine ⟨hr₃.keep h₄.saved h₄.rd h₄.wr (rnd_call h hr₃.rsp (by decide) rfl h₄.frame), frame, ?_⟩
   -- The bytes the calls read are those at the start.
   have dRead {Q : Addr} {n : Nat} (hd : ∀ r ∈ [(⟨W + BitVec.ofNat 64 128, 32⟩ : Region), ⟨W + BitVec.ofNat 64 256, g.xn⟩,
       below (s₀.gpr .rsp) 16], (⟨Q, n⟩ : Region).Disjoint r) (hn : n ≤ 2 ^ 64) :
@@ -322,7 +331,7 @@ theorem upd_after (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L) 
     WP isa (.call v.callee.name v.callee.code) s fun s' =>
       Regs s₀ C D P W R L s' ∧
       s'.mem.readW (W + BitVec.ofNat 64 144) 64 = BitVec.ofNat 64 (Spec.Cmac.chainedLen 16 L) := by
-  refine WP.mono (K.upd hu) fun s' h' => ⟨hr.keep h'.saved h'.rd h'.wr, ?_⟩
+  refine WP.mono (K.upd hu) fun s' h' => ⟨hr.keep h'.saved h'.rd h'.wr (rnd_call h hr.rsp (by decide) rfl h'.frame), ?_⟩
   rw [h'.frame.readW (Region.contains_self _ _) (fun r hr' => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl
@@ -344,9 +353,9 @@ theorem cmacOf_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s
     (hq : s₀.gpr .rsp = s₀'.gpr .rsp) :
     RelCT isa (fun a b => Regs s₀ C D P W R L a ∧ Regs s₀' C D P W R L b) (cmacOf g.x v.callee v.ctr.callee v.ctr.suffix stOff)
       fun a b => Regs s₀ C D P W R L a ∧ Regs s₀' C D P W R L b := by
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (cmacPre g.x stOff)
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (cmacPre g.x stOff)
       hc).isSome = true := by rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block (cmacMid g.x stOff)) hc).isSome = true := by rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
   have pre_wp {σ s : State} (hσ : Env g σ C D P W R L) (hr : Regs σ C D P W R L s) :
       WP isa (cmacPre g.x stOff) s fun s' => Regs σ C D P W R L s' ∧
@@ -396,8 +405,10 @@ theorem cmacOf_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s
         W (L - Spec.Cmac.chainedLen 16 L) R)
     fun a b hab => ⟨_, _, _, _, _, _, hab.1.2, hab.2.2, by rw [hab.1.1.rsp, hab.2.1.rsp, hq]⟩).wp
     (F₁ := Regs s₀ C D P W R L) (F₂ := Regs s₀' C D P W R L)
-    fun a b hab => ⟨WP.mono (K.fin _ hab.1.2) fun _ h₂ => hab.1.1.keep h₂.saved h₂.rd h₂.wr,
-      WP.mono (K.fin _ hab.2.2) fun _ h₂ => hab.2.1.keep h₂.saved h₂.rd h₂.wr⟩
+    fun a b hab => ⟨WP.mono (K.fin _ hab.1.2) fun _ h₂ => hab.1.1.keep h₂.saved h₂.rd h₂.wr
+      (rnd_call h hab.1.1.rsp (by decide) rfl h₂.frame),
+      WP.mono (K.fin _ hab.2.2) fun _ h₂ => hab.2.1.keep h₂.saved h₂.rd h₂.wr
+      (rnd_call h' hab.2.1.rsp (by decide) rfl h₂.frame)⟩
   exact (a.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((u.mono (fun _ _ h => h) fun _ _ h => h.2).seq
     ((m.mono (fun _ _ h => h) fun _ _ h => h.2).seq (f.mono (fun _ _ h => h) fun _ _ h => h.2)))
 

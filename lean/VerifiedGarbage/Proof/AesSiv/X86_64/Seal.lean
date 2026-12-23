@@ -237,7 +237,7 @@ theorem longTail_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D
   refine WP.seq (WP.mono (kBranch_wp (by rw [g₁, hr.r14]) hL16 hlt cf₁) fun s₂ ⟨rax₂, g₂, m₂, rd₂, wr₂⟩ => ?_)
   have hr₂ : Regs s₀ C D P W R L s₂ := hr.keep (fun r hr' => by
     rw [g₂ r (by rintro rfl; simp [calleeSaved] at hr') (by rintro rfl; simp [calleeSaved] at hr'), g₁])
-    (by rw [rd₂, rd₁]) (by rw [wr₂, wr₁])
+    (by rw [rd₂, rd₁]) (by rw [wr₂, wr₁]) (by rw [m₂, m₁])
   obtain ⟨s₃, run₃, r13₃, rcx₃, rdx₃, r11₃, g₃, m₃, rd₃, wr₃⟩ := t1_ok h hr₂ rax₂ (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
   have rd₃' : s₃.rd = s₀.rd := by rw [rd₃, hr₂.rd]
@@ -297,7 +297,9 @@ theorem longTail_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D
       by rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hr₂.r14],
       by rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hr₂.r15],
       by rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hr₂.rsp],
-      by rw [rd₆, rd₅, h₄.rd, rd₃'], by rw [wr₆, wr₅, h₄.wr, wr₃']⟩, ?_, ?_, ?_⟩
+      by rw [rd₆, rd₅, h₄.rd, rd₃'], by rw [wr₆, wr₅, h₄.wr, wr₃'],
+      by rw [rnd_frame1 h (by decide) (by decide) f₆, m₅, rnd_frame1 h (by decide) (by decide) f₄,
+        rnd_frame1 h (by decide) (by decide) f₃]; exact hr₂.rnd⟩, ?_, ?_, ?_⟩
   · have e₂ : s₂.mem = s.mem := by rw [m₂, m₁]
     rw [← e₂]
     exact ((f₃.sub fun r hr => ⟨r, by rw [List.mem_singleton.mp hr]; simp, fun _ h => h⟩).trans
@@ -327,18 +329,21 @@ theorem longTail_wp (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D
 theorem m1_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R L s) {out : Nat}
     (hout : out = 0 ∨ out = 112) (hL16 : 16 ≤ L)
     (ha : s.mem.readW (W + BitVec.ofNat 64 dbOff) 64 = BitVec.ofNat 64 (16 * kOf L)) :
-    ∃ s', runBlock isa (zero16 .r15 out ++
-        ([.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
+    ∃ s', runBlock isa (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 out ++
+        ([.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx),
          .mov .rdx (.reg .r15), .alu .add .rdx (imm out), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
          .alu .add .r9 (.imm g.x)] : List Instr)) s = some s' ∧ Regs s₀ C D P W R L s' ∧
       UA g s' C (W + BitVec.ofNat 64 out) P W R (kOf L) ∧
       s'.mem = zero2 s.mem (W + BitVec.ofNat 64 out) := by
   have hT := kOf_tail hL16
   have hlt := h.lt
-  obtain ⟨s₁, run₁, m₁, g₁, rd₁, wr₁⟩ := h.zero16_ok hr.r15 hr.wr (d := out) (by omega_arith)
-  have hr₁ := hr.keep (fun r hr' => g₁ r (by rintro rfl; simp [calleeSaved] at hr')) rd₁ wr₁
+  obtain ⟨t, run₀, rsi₀, -, m₀, -, -, -, -, hrt⟩ := h.rsi_ok hr
+  obtain ⟨s₁, run₁, m₁, g₁, rd₁, wr₁⟩ := h.zero16_ok hrt.r15 hrt.wr (d := out) (by omega_arith)
+  have hr₁ := hrt.keep (fun r hr' => g₁ r (by rintro rfl; simp [calleeSaved] at hr')) rd₁ wr₁
+    (by rw [m₁]; exact rnd_zero2 h t.mem (by omega_arith) (by unfold roundsOff saveOff; omega_arith))
+  have rsi₁ : s₁.gpr .rsi = BitVec.ofNat 64 R := by rw [g₁ _ (by decide), rsi₀]
   have ha₁ : s₁.mem.readW (W + BitVec.ofNat 64 dbOff) 64 = BitVec.ofNat 64 (16 * kOf L) := by
-    rw [m₁, zero2, (frame_store2 _ _ _).readW (w := 64) (Region.contains_self _ _) (fun r hr => by
+    rw [m₁, m₀, zero2, (frame_store2 _ _ _).readW (w := 64) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint W (d := dbOff) (n := 8) (e := out) (k := 16) (by simp only [dbOff]; omega_arith)
         (by simp only [dbOff]; omega_arith) (by omega_arith)) (by decide), ha]
@@ -346,7 +351,7 @@ theorem m1_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
   have e₂ := sx_ofNat (show out < 2 ^ 31 by omega_arith)
   have e₅ := shr4 (show 16 * kOf L < 2 ^ 64 by omega_arith)
   obtain ⟨s₂, run₂, hr₂, rdi, rsi, rdx, rcx, r8, r9, m₂⟩ : ∃ s₂, runBlock isa
-      [.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
+      [.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx),
        .mov .rdx (.reg .r15), .alu .add .rdx (imm out), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
        .alu .add .r9 (.imm g.x)] s₁ = some s₂ ∧ Regs s₀ C D P W R L s₂ ∧ s₂.gpr .rdi = C ∧
       s₂.gpr .rsi = BitVec.ofNat 64 R ∧ s₂.gpr .rdx = W + BitVec.ofNat 64 out ∧ s₂.gpr .rcx = P ∧
@@ -356,15 +361,16 @@ theorem m1_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
         readSrc, execAlu, execShift, State.load64, State.ea, offset_nat, Option.bind_some, Option.map_some,
         gpr_setReg, gpr_arithFlags, gpr_setFlags, hr₁.r15, r]
       rfl, ?_⟩
-    refine ⟨hr₁.keep (fun r hr' => ?_) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hr₁.keep (fun r hr' => ?_) rfl rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_setFlags]
     all_goals simp only [reduceCtorEq, ↓reduceIte, gpr_setReg, gpr_arithFlags, mem_setReg,
-      mem_arithFlags, mem_setFlags, hr₁.rbx, hr₁.rbp, hr₁.r13, ha₁,
+      mem_arithFlags, mem_setFlags, gpr_setFlags, hr₁.rbx, rsi₁, hr₁.r13, ha₁,
       e₂, e₅, Nat.mul_div_cancel_left _ (show 0 < 16 by decide)]
-  refine ⟨s₂, by rw [runBlock_append, run₁, Option.bind_some, run₂], hr₂,
+  refine ⟨s₂, by rw [runBlock_append, Env.runBlock_cons_split, run₀, Option.bind_some,
+      run₁, Option.bind_some, run₂], hr₂,
     h.uargs hr₂.rd hr₂.wr hr₂.rsp (by omega_arith) (h.srcData₀ (by omega_arith) (by omega_arith)) (by omega_arith) rdi rsi rdx rcx r8 r9,
-    by rw [m₂, m₁]⟩
+    by rw [m₂, m₁, m₀]⟩
 
 theorem jOf_le (L : Nat) : jOf L ≤ 1 := by unfold jOf; split <;> omega_arith
 
@@ -402,7 +408,7 @@ theorem jIte_wp {s : State} (h8 : s.gpr .r8 = 0) (hcf : s.cf = some (decide (L <
 /-- The arguments of the update over the first `j` blocks of the tail. -/
 theorem m3_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R L s) {out : Nat}
     (hout : out = 0 ∨ out = 112) (h8 : s.gpr .r8 = BitVec.ofNat 64 (jOf L)) :
-    ∃ s', runBlock isa [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+    ∃ s', runBlock isa [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm out), .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff),
         .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x), .store (at_ .r15 (dbOff + 8)) .r8] s = some s' ∧
       Regs s₀ C D P W R L s' ∧
@@ -410,9 +416,10 @@ theorem m3_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
       s'.mem = s.mem.writeW (W + BitVec.ofNat 64 (dbOff + 8)) (BitVec.ofNat 64 (jOf L)) := by
   have hj := jOf_le L
   have w := h.inW hr.wr (d := dbOff + 8) (n := 8) (by decide)
+  have rR := h.inRW hr.rd hr.wr (d := roundsOff) (n := 8) (by decide)
   have e₂ := sx_ofNat (show out < 2 ^ 31 by omega_arith)
   obtain ⟨s', run, hr', rdi, rsi, rdx, rcx, r8, r9, m⟩ : ∃ s', runBlock isa [.mov .rdi (.reg .rbx),
-      .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm out), .mov .rcx (.reg .r15),
+      .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15), .alu .add .rdx (imm out), .mov .rcx (.reg .r15),
       .alu .add .rcx (imm tailOff), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x),
       .store (at_ .r15 (dbOff + 8)) .r8] s = some s' ∧ Regs s₀ C D P W R L s' ∧ s'.gpr .rdi = C ∧
       s'.gpr .rsi = BitVec.ofNat 64 R ∧ s'.gpr .rdx = W + BitVec.ofNat 64 out ∧
@@ -421,14 +428,16 @@ theorem m3_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
       s'.mem = s.mem.writeW (W + BitVec.ofNat 64 (dbOff + 8)) (BitVec.ofNat 64 (jOf L)) := by
     refine ⟨_, by
       simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, imm, tailOff, runBlock_cons, runStep_some, runBlock_nil, at_,
-        exec, readSrc, execAlu, State.store64, State.ea, offset_nat, Option.bind_some, Option.map_some, gpr_setReg,
-        gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, hr.r15, w]
+        exec, readSrc, execAlu, State.load64, State.store64, State.ea, offset_nat, Option.bind_some, Option.map_some,
+        gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags,
+        hr.r15, w, rR]
       rfl, ?_⟩
-    refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hr.keep (fun r hr' => ?_) rfl rfl ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ↓reduceIte]
+    · exact Mem.readW_writeW_sep (Offset.sep W (by decide) (by decide) (by decide)) (by decide)
     all_goals simp only [reduceCtorEq, ↓reduceIte, gpr_setReg, gpr_arithFlags,
-      hr.rbx, hr.rbp, h8, e₂,
+      hr.rbx, hr.rnd, h8, e₂,
       sx_ofNat (show 32 < 2 ^ 31 by decide)]
   exact ⟨s', run, hr', h.uargs hr'.rd hr'.wr hr'.rsp (by omega_arith)
     (h.srcWork (o := out) (t := 32) (n := 16 * jOf L) (by omega_arith) (by omega_arith) (by omega_arith)) (by omega_arith)
@@ -443,7 +452,7 @@ theorem m4_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
         .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
         .mov .r8 (.reg .r14), .alu .sub .r8 (.mem (at_ .r15 dbOff)), .alu .sub .r8 (.reg .rax),
         .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .alu .add .rcx (.reg .rax),
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+        .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm out), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x)] s = some s' ∧
       Regs s₀ C D P W R L s' ∧
       FA g s' C (W + BitVec.ofNat 64 out) (W + BitVec.ofNat 64 (32 + 16 * jOf L)) W
@@ -454,6 +463,7 @@ theorem m4_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
   have hlt := h.lt
   have r₁ := h.inRW hr.rd hr.wr (d := dbOff + 8) (n := 8) (by decide)
   have r₂ := h.inRW hr.rd hr.wr (d := dbOff) (n := 8) (by decide)
+  have rR := h.inRW hr.rd hr.wr (d := roundsOff) (n := 8) (by decide)
   have e₁ := dbl4 (jOf L) (by omega_arith)
   have e₂ := sx_ofNat (show out < 2 ^ 31 by omega_arith)
   have e₃ := Offset.ofNat_sub_ofNat (w := 64) (show 16 * kOf L ≤ L by omega_arith)
@@ -463,7 +473,7 @@ theorem m4_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
         .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
         .mov .r8 (.reg .r14), .alu .sub .r8 (.mem (at_ .r15 dbOff)), .alu .sub .r8 (.reg .rax),
         .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .alu .add .rcx (.reg .rax),
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+        .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm out), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x)] s = some s' ∧
       Regs s₀ C D P W R L s' ∧ s'.gpr .rdi = C ∧ s'.gpr .rsi = BitVec.ofNat 64 R ∧
       s'.gpr .rdx = W + BitVec.ofNat 64 out ∧ s'.gpr .rcx = W + BitVec.ofNat 64 (32 + 16 * jOf L) ∧
@@ -472,13 +482,14 @@ theorem m4_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R
     refine ⟨_, by
       simp only [reduceCtorEq, ↓reduceIte, Nat.reducePow, imm, tailOff, runBlock_cons, runStep_some, runBlock_nil, at_,
         exec, readSrc, execAlu, State.load64, State.ea, offset_nat, Option.bind_some, Option.map_some, gpr_setReg,
-        gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, hr.r15, r₁, r₂]
+        gpr_arithFlags, mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags, wr_setReg, wr_arithFlags, hr.r15, r₁, r₂,
+        rR]
       rfl, ?_⟩
-    refine ⟨hr.keep (fun r hr' => ?_) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hr.keep (fun r hr' => ?_) rfl rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ↓reduceIte]
     all_goals simp only [reduceCtorEq, ↓reduceIte, gpr_setReg, gpr_arithFlags, mem_setReg, mem_arithFlags,
-      hr.rbx, hr.rbp, hr.r14, ha, hj, e₁, e₂, sx_ofNat (show 32 < 2 ^ 31 by decide), Offset.add_add, e₃, e₄]
+      hr.rbx, hr.rnd, hr.r14, ha, hj, e₁, e₂, sx_ofNat (show 32 < 2 ^ 31 by decide), Offset.add_add, e₃, e₄]
   exact ⟨s', run, hr', h.fargs hr'.rd hr'.wr hr'.rsp (by omega_arith)
     (h.srcWork (o := out) (t := 32 + 16 * jOf L) (n := L - 16 * kOf L - 16 * jOf L) (by omega_arith) (by omega_arith)
       (by omega_arith)) (by omega_arith) rdi rsi rdx rcx r8 r9, m⟩
@@ -518,7 +529,8 @@ theorem longMac_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L)
   obtain ⟨s₂, run₂, hr₂, u₂, m₂⟩ := m1_ok h hr₁ hout hL16 ha
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
   refine WP.seq (WP.mono (K.upd u₂) fun s₃ h₃ => ?_)
-  have hr₃ := hr₂.keep h₃.saved h₃.rd h₃.wr
+  have hro : out + 16 ≤ roundsOff := by rcases hout with rfl | rfl <;> decide
+  have hr₃ := hr₂.keep h₃.saved h₃.rd h₃.wr (rnd_call h hr₂.rsp hro rfl h₃.frame)
   obtain ⟨s₄', run₄', r8₄', cf₄', g₄', m₄', rd₄', wr₄'⟩ := m2_ok hr₃.r14 hlt
   refine WP.seq (WP.of_runBlock ⟨s₄', run₄', ?_⟩)
   refine WP.seq (WP.mono (jIte_wp r8₄' cf₄') fun s₄ ⟨r8₄, g₄'', m₄'', rd₄'', wr₄''⟩ => ?_)
@@ -526,11 +538,11 @@ theorem longMac_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L)
   have m₄ : s₄.mem = s₃.mem := by rw [m₄'', m₄']
   have rd₄ : s₄.rd = s₃.rd := by rw [rd₄'', rd₄']
   have wr₄ : s₄.wr = s₃.wr := by rw [wr₄'', wr₄']
-  have hr₄ := hr₃.keep (fun r hr' => g₄ r (by rintro rfl; simp [calleeSaved] at hr')) rd₄ wr₄
+  have hr₄ := hr₃.keepM (fun r hr' => g₄ r (by rintro rfl; simp [calleeSaved] at hr')) rd₄ wr₄ m₄
   obtain ⟨s₅, run₅, hr₅, u₅, m₅⟩ := m3_ok h hr₄ hout r8₄
   refine WP.seq (WP.of_runBlock ⟨s₅, run₅, ?_⟩)
   refine WP.seq (WP.mono (K.upd u₅) fun s₆ h₆ => ?_)
-  have hr₆ := hr₅.keep h₆.saved h₆.rd h₆.wr
+  have hr₆ := hr₅.keep h₆.saved h₆.rd h₆.wr (rnd_call h hr₅.rsp hro rfl h₆.frame)
   -- The frames of the calls.
   have dO (d n : Nat) (hd : d + n ≤ 256) (hs : d + n ≤ out ∨ out + 16 ≤ d) (r : Region)
       (hr' : r ∈ [(⟨W + BitVec.ofNat 64 out, 16⟩ : Region), ⟨W + BitVec.ofNat 64 256, g.xn⟩, below (s₀.gpr .rsp) 16]) :
@@ -581,7 +593,7 @@ theorem longMac_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L)
       (f₅.sub (sub _ (by simp [rs])))
   have g₂₇ : Frame rs s₁.mem s₇.mem := (g₂₅.trans (f₆.sub (sub _ (by simp [rs])))).trans f₇
   have g₂₈ : Frame rs s₁.mem s₈.mem := g₂₇.trans (f₈.sub (sub _ (by simp [rs])))
-  refine ⟨hr₇.keep h₈.saved h₈.rd h₈.wr, g₂₈, ?_⟩
+  refine ⟨hr₇.keep h₈.saved h₈.rd h₈.wr (rnd_call h hr₇.rsp hro rfl h₈.frame), g₂₈, ?_⟩
   have dC {m : Mem} (hm : Frame rs s₁.mem m) {d n : Nat} (hd : d + n ≤ 512) :
       Spec.Aes.bytesAt m (C + BitVec.ofNat 64 d) n = Spec.Aes.bytesAt s₁.mem (C + BitVec.ofNat 64 d) n :=
     bytesAt_frame hm (fun r hr => by
@@ -752,7 +764,7 @@ theorem finish_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L) 
     {out : Nat} (hout : out = 0 ∨ out = 112) :
     WP isa (finish g.x v.callee v.ctr.callee v.ctr.suffix out) s (FinPost g s₀ C D P W R L out s) := by
   obtain ⟨s₁, run₁, cf₁, g₁, m₁, rd₁, wr₁⟩ := cmp16_ok hr.r14 h.lt
-  have hr₁ : Regs s₀ C D P W R L s₁ := hr.keep (fun r _ => by rw [g₁]) rd₁ wr₁
+  have hr₁ : Regs s₀ C D P W R L s₁ := hr.keepM (fun r _ => by rw [g₁]) rd₁ wr₁ m₁
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   refine WP.ite (decide (L < 16)) cf₁ (fun hb => ?_) (fun hb => ?_)
   · exact WP.mono (finishShort_wp v.ctr K.toCCalls h hr₁ (of_decide_eq_true hb) hout) fun _ p => p.of_mem m₁
@@ -768,7 +780,8 @@ theorem upd_keep (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L) {
     (S : Nat → Prop) (hS : ∀ d, S d → 144 ≤ d ∧ d + 8 ≤ 160) :
     WP isa (.call v.callee.name v.callee.code) s fun s' => Regs s₀ C D P W R L s' ∧
       ∀ d, S d → s'.mem.readW (W + BitVec.ofNat 64 d) 64 = s.mem.readW (W + BitVec.ofNat 64 d) 64 := by
-  refine WP.mono (K.upd hu) fun s' h' => ⟨hr.keep h'.saved h'.rd h'.wr, fun d hd => ?_⟩
+  refine WP.mono (K.upd hu) fun s' h' => ⟨hr.keep h'.saved h'.rd h'.wr
+    (rnd_call h hr.rsp (o := out) (by rcases hout with rfl | rfl <;> decide) rfl h'.frame), fun d hd => ?_⟩
   have := hS d hd
   have hwW := h.wW
   refine h'.frame.readW (Region.contains_self _ 8) (fun r hr' => ?_) (by decide)
@@ -785,11 +798,11 @@ abbrev RR (s₀ s₀' : State) (C D P W : Addr) (R L : Nat) (a b : State) : Prop
 theorem short_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s₀ C D P W R L) (h' : Env g s₀' C D P W R L)
     (hq : s₀.gpr .rsp = s₀'.gpr .rsp) (hL : L < 16) {out : Nat} (hout : out = 0 ∨ out = 112) :
     RelCT isa (RR s₀ s₀' C D P W R L) (.seq shortTail (shortMac g.x v.callee v.suffix out)) (RR s₀ s₀' C D P W R L) := by
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) shortTail
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) shortTail
       hc).isSome = true := ⟨_, by taint_decide⟩
-  have hB' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15,
-      .rsp]) (.block (zero16 .r15 o ++
-        [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm o),
+  have hB' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15,
+      .rsp]) (.block (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 o ++
+        [.mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm o),
          .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .mov32 .r8 (imm 16), .mov .r9 (.reg .r15),
          .alu .add .r9 (.imm g.x)])) hc).isSome = true := by
     rintro o (rfl | rfl) <;> rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
@@ -798,8 +811,8 @@ theorem short_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
     hA).wp (F₁ := Regs s₀ C D P W R L) (F₂ := Regs s₀' C D P W R L)
     fun a b hab => ⟨WP.mono (shortTail_wp h hab.1 hL) fun _ p => p.1, WP.mono (shortTail_wp h' hab.2 hL) fun _ p => p.1⟩
   have mpre {σ x : State} (hσ : Env g σ C D P W R L) (hx : Regs σ C D P W R L x) :
-      WP isa (.block (zero16 .r15 out ++
-        [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
+      WP isa (.block (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 out ++
+        [.mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
          .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .mov32 .r8 (imm 16), .mov .r9 (.reg .r15),
          .alu .add .r9 (.imm g.x)])) x fun y => Regs σ C D P W R L y ∧
         FA g y C (W + BitVec.ofNat 64 out) (W + BitVec.ofNat 64 32) W 16 R := by
@@ -819,8 +832,10 @@ theorem short_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
       FA g b C (W + BitVec.ofNat 64 out) (W + BitVec.ofNat 64 32) W 16 R)
     fun a b hab => ⟨_, _, _, _, _, _, hab.1.2, hab.2.2, by rw [hab.1.1.rsp, hab.2.1.rsp, hq]⟩).wp
     (F₁ := Regs s₀ C D P W R L) (F₂ := Regs s₀' C D P W R L)
-    fun a b hab => ⟨WP.mono (K.fin _ hab.1.2) fun _ p => hab.1.1.keep p.saved p.rd p.wr,
-      WP.mono (K.fin _ hab.2.2) fun _ p => hab.2.1.keep p.saved p.rd p.wr⟩
+    fun a b hab => ⟨WP.mono (K.fin _ hab.1.2) fun _ p => hab.1.1.keep p.saved p.rd p.wr
+      (rnd_call h hab.1.1.rsp (o := out) (by rcases hout with rfl | rfl <;> decide) rfl p.frame),
+      WP.mono (K.fin _ hab.2.2) fun _ p => hab.2.1.keep p.saved p.rd p.wr
+      (rnd_call h' hab.2.1.rsp (o := out) (by rcases hout with rfl | rfl <;> decide) rfl p.frame)⟩
   exact (t₁.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((t₂.mono (fun _ _ h => h) fun _ _ h => h.2).seq
     (t₃.mono (fun _ _ h => h) fun _ _ h => h.2))
 
@@ -830,31 +845,31 @@ theorem long_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s�
   have hlt := h.lt
   have hj1 := jOf_le L
   have hwW := h.wW
-  obtain ⟨_, hT⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) longTail
+  obtain ⟨_, hT⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) longTail
       hc).isSome = true := ⟨_, by taint_decide⟩
-  have hM1' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14,
-      .r15, .rsp]) (.block (zero16 .r15 o ++
-        [.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
+  have hM1' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14,
+      .r15, .rsp]) (.block (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 o ++
+        [.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), 
          .mov .rdx (.reg .r15), .alu .add .rdx (imm o), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
          .alu .add .r9 (.imm g.x)])) hc).isSome = true := by
     rintro o (rfl | rfl) <;> rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
   obtain ⟨_, hM1⟩ := hM1' out hout
-  have hM3' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14,
-      .r15, .rsp]) (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+  have hM3' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14,
+      .r15, .rsp]) (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm o), .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff),
         .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x), .store (at_ .r15 (dbOff + 8)) .r8]) hc).isSome = true := by
     rintro o (rfl | rfl) <;> rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
   obtain ⟨_, hM3⟩ := hM3' out hout
-  have hM4' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14,
+  have hM4' : ∀ o : Nat, o = 0 ∨ o = 112 → ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14,
       .r15, .rsp]) (.block [.mov .rax (.mem (at_ .r15 (dbOff + 8))), .alu .add .rax (.reg .rax),
         .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
         .mov .r8 (.reg .r14), .alu .sub .r8 (.mem (at_ .r15 dbOff)), .alu .sub .r8 (.reg .rax),
         .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .alu .add .rcx (.reg .rax),
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+        .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm o), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x)]) hc).isSome = true := by
     rintro o (rfl | rfl) <;> rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
   obtain ⟨_, hM4⟩ := hM4' out hout
-  obtain ⟨_, hM2⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hM2⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block [.alu32 .xor .r8 (.reg .r8), .alu .cmp .r14 (imm 17)]) hc).isSome = true := ⟨_, by taint_decide⟩
   obtain ⟨_, hI0⟩ : ∃ hc, (taint.check (Taint.ofRegs []) (.block []) hc).isSome = true := ⟨_, by taint_decide⟩
   obtain ⟨_, hI1⟩ : ∃ hc, (taint.check (Taint.ofRegs []) (.block [.mov32 .r8 (imm 1)]) hc).isSome = true :=
@@ -866,8 +881,8 @@ theorem long_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s�
       WP isa longTail x fun y => Regs σ C D P W R L y ∧ A y :=
     WP.mono (longTail_wp hσ hx hL16) fun _ p => ⟨p.regs, p.a⟩
   have wM1 {σ x : State} (hσ : Env g σ C D P W R L) (hx : Regs σ C D P W R L x) (ha : A x) :
-      WP isa (.block (zero16 .r15 out ++
-        [.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
+      WP isa (.block (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 out ++
+        [.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), 
          .mov .rdx (.reg .r15), .alu .add .rdx (imm out), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
          .alu .add .r9 (.imm g.x)])) x fun y => Regs σ C D P W R L y ∧
         UA g y C (W + BitVec.ofNat 64 out) P W R (kOf L) ∧ A y := by
@@ -888,18 +903,18 @@ theorem long_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s�
       WP isa (.block [.alu32 .xor .r8 (.reg .r8), .alu .cmp .r14 (imm 17)]) x fun y => Regs σ C D P W R L y ∧
         y.gpr .r8 = 0 ∧ y.cf = some (decide (L < 17)) ∧ A y := by
     obtain ⟨y, run, r8, cf, g, m, rd, wr⟩ := m2_ok hx.r14 hlt
-    exact WP.of_runBlock ⟨y, run, hx.keep (fun r hr => g r (by rintro rfl; simp [calleeSaved] at hr)) rd wr, r8, cf,
+    exact WP.of_runBlock ⟨y, run, hx.keepM (fun r hr => g r (by rintro rfl; simp [calleeSaved] at hr)) rd wr m, r8, cf,
       by show y.mem.readW _ 64 = _; rw [m]; exact ha⟩
   have wI {σ x : State} (hx : Regs σ C D P W R L x) (h8 : x.gpr .r8 = 0)
       (hcf : x.cf = some (decide (L < 17))) (ha : A x) :
       WP isa (.ite .b (.block []) (.block [.mov32 .r8 (imm 1)])) x fun y => Regs σ C D P W R L y ∧
         y.gpr .r8 = BitVec.ofNat 64 (jOf L) ∧ A y :=
     WP.mono (jIte_wp h8 hcf) fun y ⟨r8, g, m, rd, wr⟩ =>
-      ⟨hx.keep (fun r hr => g r (by rintro rfl; simp [calleeSaved] at hr)) rd wr, r8,
+      ⟨hx.keepM (fun r hr => g r (by rintro rfl; simp [calleeSaved] at hr)) rd wr m, r8,
         by show y.mem.readW _ 64 = _; rw [m]; exact ha⟩
   have wM3 {σ x : State} (hσ : Env g σ C D P W R L) (hx : Regs σ C D P W R L x)
       (h8 : x.gpr .r8 = BitVec.ofNat 64 (jOf L)) (ha : A x) :
-      WP isa (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+      WP isa (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm out), .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff),
         .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x), .store (at_ .r15 (dbOff + 8)) .r8]) x fun y => Regs σ C D P W R L y ∧
         UA g y C (W + BitVec.ofNat 64 out) (W + BitVec.ofNat 64 32) W R (jOf L) ∧
@@ -924,7 +939,7 @@ theorem long_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s�
         .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
         .mov .r8 (.reg .r14), .alu .sub .r8 (.mem (at_ .r15 dbOff)), .alu .sub .r8 (.reg .rax),
         .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .alu .add .rcx (.reg .rax),
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+        .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
         .alu .add .rdx (imm out), .mov .r9 (.reg .r15), .alu .add .r9 (.imm g.x)]) x fun y => Regs σ C D P W R L y ∧
         FA g y C (W + BitVec.ofNat 64 out) (W + BitVec.ofNat 64 (32 + 16 * jOf L)) W
           (L - 16 * kOf L - 16 * jOf L) R := by
@@ -999,8 +1014,10 @@ theorem long_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s�
         (L - 16 * kOf L - 16 * jOf L) R)
     fun a b hab => ⟨_, _, _, _, _, _, hab.1.2, hab.2.2, by rw [hab.1.1.rsp, hab.2.1.rsp, hq]⟩).wp
     (F₁ := Regs s₀ C D P W R L) (F₂ := Regs s₀' C D P W R L)
-    fun a b hab => ⟨WP.mono (K.fin _ hab.1.2) fun _ p => hab.1.1.keep p.saved p.rd p.wr,
-      WP.mono (K.fin _ hab.2.2) fun _ p => hab.2.1.keep p.saved p.rd p.wr⟩
+    fun a b hab => ⟨WP.mono (K.fin _ hab.1.2) fun _ p => hab.1.1.keep p.saved p.rd p.wr
+      (rnd_call h hab.1.1.rsp (o := out) (by rcases hout with rfl | rfl <;> decide) rfl p.frame),
+      WP.mono (K.fin _ hab.2.2) fun _ p => hab.2.1.keep p.saved p.rd p.wr
+      (rnd_call h' hab.2.1.rsp (o := out) (by rcases hout with rfl | rfl <;> decide) rfl p.frame)⟩
   exact (rT.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((rM1.mono (fun _ _ h => h) fun _ _ h => h.2).seq
     ((rU1.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((rM2.mono (fun _ _ h => h) fun _ _ h => h.2).seq
     ((rI.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((rM3.mono (fun _ _ h => h) fun _ _ h => h.2).seq
@@ -1010,12 +1027,12 @@ theorem long_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s�
 theorem finish_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g s₀ C D P W R L) (h' : Env g s₀' C D P W R L)
     (hq : s₀.gpr .rsp = s₀'.gpr .rsp) {out : Nat} (hout : out = 0 ∨ out = 112) :
     RelCT isa (RR s₀ s₀' C D P W R L) (finish g.x v.callee v.ctr.callee v.ctr.suffix out) (RR s₀ s₀' C D P W R L) := by
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block [.alu .cmp .r14 (imm 16)]) hc).isSome = true := ⟨_, by taint_decide⟩
   have w {σ x : State} (hx : Regs σ C D P W R L x) :
       WP isa (.block [.alu .cmp .r14 (imm 16)]) x fun y => Regs σ C D P W R L y ∧ y.cf = some (decide (L < 16)) := by
-    obtain ⟨y, run, cf, g, _, rd, wr⟩ := cmp16_ok hx.r14 h.lt
-    exact WP.of_runBlock ⟨y, run, hx.keep (fun r _ => by rw [g]) rd wr, cf⟩
+    obtain ⟨y, run, cf, g, m, rd, wr⟩ := cmp16_ok hx.r14 h.lt
+    exact WP.of_runBlock ⟨y, run, hx.keepM (fun r _ => by rw [g]) rd wr m, cf⟩
   have a := (RelCT.taint (A := taint) (P := RR s₀ s₀' C D P W R L) _ (fun a b hab => regs_agree hq hab.1 hab.2)
     hA).wp (F₁ := fun (y : State) => Regs s₀ C D P W R L y ∧ y.cf = some (decide (L < 16)))
     (F₂ := fun (y : State) => Regs s₀' C D P W R L y ∧ y.cf = some (decide (L < 16)))
@@ -1066,7 +1083,7 @@ theorem saved_ge : ∀ p ∈ saved, 160 ≤ p.2 := by decide
 
 theorem saved_slots : Spill.Slots saved := by decide
 
-theorem saved_all : ∀ r ∈ calleeSaved, r ≠ .rsp → r ∈ saved.map Prod.fst := by decide
+theorem saved_all : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbp → r ∈ saved.map Prod.fst := by decide
 
 variable {D W : Addr}
 
@@ -1427,6 +1444,7 @@ theorem sealTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
     (hsv : Spill.Saved s.mem W gs saved) :
     WP isa (.seq (finish g.x v.callee v.ctr.callee v.ctr.suffix 0) (.seq (.block (counter 0)) (.seq (ctr g.x v.ctr.callee) (.block restore)))) s
       fun s' => (∀ r ∈ saved.map Prod.fst, s'.gpr r = gs r) ∧ s'.gpr .rsp = s₀.gpr .rsp ∧
+        s'.gpr .rbp = s₀.gpr .rbp ∧
         Frame (endRegions g W P L (s₀.gpr .rsp)) s.mem s'.mem ∧
         Spec.Siv.sealWith (Spec.Siv.ctxMac s.mem C R) (Spec.Siv.ctxCiph s.mem C R) (Spec.Aes.bytesAt s.mem D 16)
           (Spec.Aes.bytesAt s.mem P L) = (Spec.Aes.bytesAt s'.mem W 16, Spec.Aes.bytesAt s'.mem P L) := by
@@ -1436,8 +1454,8 @@ theorem sealTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
   have f₂ := h₂.frame
   obtain ⟨s₃, run₃, m₃, g₃, rd₃, wr₃⟩ := counter_ok h h₂.regs.r15 h₂.regs.rd h₂.regs.wr
   have f₃ : Frame (cntRegions W) s₂.mem s₃.mem := m₃ ▸ counter_frame _ _ _ _
-  have hr₃ : Regs s₀ C D P W R L s₃ := h₂.regs.keep (fun r hr => g₃ r (by rintro rfl; revert hr; decide)
-    (by rintro rfl; revert hr; decide)) rd₃ wr₃
+  have hr₃ : Regs s₀ C D P W R L s₃ := h₂.regs.keepF (fun r hr => g₃ r (by rintro rfl; revert hr; decide)
+    (by rintro rfl; revert hr; decide)) rd₃ wr₃ f₃ (cnt_dis (d := roundsOff) (n := 8) (by decide) (by decide))
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
   -- The data pointer and its length, kept in their slots.
   have hslot {d : Nat} (hd : 208 ≤ d) (hd' : d + 8 ≤ 224) :
@@ -1483,7 +1501,8 @@ theorem sealTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
     rw [m₅, h₄.data, bytesAt_frame f₄ c₀ (by decide), bytesAt_frame f₃ d₀ (by decide),
       ctxCiph_frame f₃ (cnt_out h h.c_w) hRb, ctxCiph_frame f₂ (fin_out h (by decide) h.c_w h.stk_c) hRb,
       bytesAt_frame f₃ (cnt_out h h.p_w) hL, bytesAt_frame f₂ (fin_out h (by decide) h.p_w h.stk_p) hL]
-  refine ⟨h₅a, by rw [h₅b _ (by decide), h₄.regs.rsp], ?_, by rw [hc, hv]; rfl⟩
+  refine ⟨h₅a, by rw [h₅b _ (by decide), h₄.regs.rsp], by rw [h₅b _ (by decide), h₄.regs.rbp], ?_,
+    by rw [hc, hv]; rfl⟩
   rw [m₅]
   exact ((f₂.sub (fin_sub h (by decide))).trans (f₃.sub (cnt_sub h))).trans (f₄.sub (ctr_sub h))
 

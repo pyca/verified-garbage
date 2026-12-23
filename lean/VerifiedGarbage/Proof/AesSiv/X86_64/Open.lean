@@ -285,6 +285,7 @@ theorem openTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
         (.seq (.block Impl.AesSiv.X86_64.compare)
           (.seq maskData (.block (([.mov .rax (.mem (at_ .r15 dbOff))] : List Instr) ++ restore))))))) s
       fun s' => (∀ r ∈ saved.map Prod.fst, s'.gpr r = gs r) ∧ s'.gpr .rsp = s₀.gpr .rsp ∧
+        s'.gpr .rbp = s₀.gpr .rbp ∧
         Frame (endRegions g W P L (s₀.gpr .rsp)) s.mem s'.mem ∧
         match Spec.Siv.openWith (Spec.Siv.ctxMac s.mem C R) (Spec.Siv.ctxCiph s.mem C R)
             (Spec.Aes.bytesAt s.mem D 16) (Spec.Aes.bytesAt s.mem W 16) (Spec.Aes.bytesAt s.mem P L) with
@@ -294,9 +295,9 @@ theorem openTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
   have hL : L ≤ 2 ^ 64 := by have := h.lt; omega_arith
   -- The counter.
   obtain ⟨s₁, run₁, m₁, g₁, rd₁, wr₁⟩ := counter_ok h hs.regs.r15 hs.regs.rd hs.regs.wr
-  have hr₁ : Regs s₀ C D P W R L s₁ := hs.regs.keep (fun r hr => g₁ r (by rintro rfl; revert hr; decide)
-    (by rintro rfl; revert hr; decide)) rd₁ wr₁
   have fc : Frame (cntRegions W) s.mem s₁.mem := m₁ ▸ counter_frame _ _ _ _
+  have hr₁ : Regs s₀ C D P W R L s₁ := hs.regs.keepF (fun r hr => g₁ r (by rintro rfl; revert hr; decide)
+    (by rintro rfl; revert hr; decide)) rd₁ wr₁ fc (cnt_dis (d := roundsOff) (n := 8) (by decide) (by decide))
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   have hslot {d : Nat} (hd : 208 ≤ d) (hd' : d + 8 ≤ 224) :
       s₁.mem.readW (W + BitVec.ofNat 64 d) 64 = s.mem.readW (W + BitVec.ofNat 64 d) 64 :=
@@ -320,7 +321,7 @@ theorem openTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
   obtain ⟨s₄, run₄, rax₄, r11₄, m₄, g₄, rd₄, wr₄⟩ := compare_ok h h₃.regs.r15 h₃.regs.rd h₃.regs.wr
   have hr₄ : Regs s₀ C D P W R L s₄ := h₃.regs.keep (fun r hr => g₄ r (by rintro rfl; revert hr; decide)
     (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide))
-    rd₄ wr₄
+    rd₄ wr₄ (by rw [m₄]; exact Mem.readW_writeW_sep (Offset.sep W (by decide) (by decide) (by decide)) (by decide))
   have f₄ : Frame [⟨W + BitVec.ofNat 64 dbOff, 8⟩] s₃.mem s₄.mem := by
     rw [m₄]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
   refine WP.seq (WP.of_runBlock ⟨s₄, run₄, ?_⟩)
@@ -337,6 +338,7 @@ theorem openTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
     rw [f₅.readW (Region.contains_self _ _) (one_out dP144.symm) (by decide), m₄, Mem.readW_writeW_self64]
   have hr₅ : Regs s₀ C D P W R L s₅ := hr₄.keep (fun r hr => h₅.other r (by rintro rfl; revert hr; decide)
     (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)) h₅.rd h₅.wr
+    (f₅.readW (Region.contains_self _ _) (one_out (h.p_w.sub_right (h.sW (by decide))).symm) (by decide))
   have run₆ : runBlock isa [.mov .rax (.mem (at_ .r15 dbOff))] s₅ =
       some (s₅.setReg .rax (s₄.gpr .rax)) := by
     have r := h.inRW hr₅.rd hr₅.wr (d := dbOff) (n := 8) (by decide)
@@ -400,7 +402,8 @@ theorem openTail_wp (v : UpdateImpl) (K : Calls v g) (h : Env g s₀ C D P W R L
     f₅.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self, fun _ h => h⟩
-  refine ⟨h₇a, by rw [h₇b _ (by decide), gpr_setReg_of_ne _ _ (by decide), hr₅.rsp], ?_, ?_⟩
+  refine ⟨h₇a, by rw [h₇b _ (by decide), gpr_setReg_of_ne _ _ (by decide), hr₅.rsp],
+    by rw [h₇b _ (by decide), gpr_setReg_of_ne _ _ (by decide), hr₅.rbp], ?_, ?_⟩
   · rw [mem₇]
     exact ((((fc.sub (cnt_sub h)).trans (f₂.sub (ctr_sub h))).trans (f₃.sub (fin_sub h (by decide)))).trans
       f₄').trans f₅'

@@ -141,8 +141,13 @@ def saveCode (b : Reg) (l : List (Reg × Nat)) : List Instr :=
 def restoreCode (b : Reg) (l : List (Reg × Nat)) : List Instr :=
   l.map fun p => .mov p.1 (.mem { base := b, disp := p.2 })
 
+/-- The rounds' slot: `encrypt` and `decrypt` keep the rounds (`rsi`) where
+the registers are saved, in place of `rbp`, which they do not use. -/
+def roundsOff : Nat := saveOff + 8
+
+/-- The callee-saved registers but `rbp`, and the rounds (`rsi`) in its slot. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, saveOff), (.rbp, saveOff + 8), (.r12, saveOff + 16), (.r13, saveOff + 24),
+  [(.rbx, saveOff), (.rsi, roundsOff), (.r12, saveOff + 16), (.r13, saveOff + 24),
    (.r14, saveOff + 32), (.r15, saveOff + 40)]
 
 /-- Saves the registers in the working space at `w`. -/
@@ -235,7 +240,7 @@ def startPre (x : BitVec 32) : List Instr :=
 
 /-! ## The CMAC of a string -/
 
-/-- With the key context in `rbx`, the rounds in `rbp`, the string at `r13`
+/-- With the key context in `rbx`, the rounds at `r15 + roundsOff`, the string at `r13`
 (`r14` bytes) and the working space in `r15`: the CMAC state at
 `r15 + st` zeroed, `16 nb` in `rcx` for the `nb` whole blocks before the
 last 1 to 16 bytes (none for the empty string), and the arguments of
@@ -245,15 +250,15 @@ def cmacPre (x : BitVec 32) (st : Nat) : Prog isa :=
     (.seq (.ite .e (.block [])
         (.block [.mov .rcx (.reg .r14), .alu .sub .rcx (imm 1), .mov .rax (.reg .rcx),
           .alu .and .rax (imm 15), .alu .sub .rcx (.reg .rax)]))
-      (.block [.mov .r8 (.reg .rcx), .shift .shr .r8 4, .store (at_ .r15 dbOff) .rcx,
-        .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm st),
+      (.block [.mov .rsi (.mem (at_ .r15 roundsOff)), .mov .r8 (.reg .rcx), .shift .shr .r8 4,
+        .store (at_ .r15 dbOff) .rcx, .mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm st),
         .mov .rcx (.reg .r13), .mov .r9 (.reg .r15), .alu .add .r9 (.imm x)]))
 
 /-- The arguments of `vg_cmac_aes_finalize` for the last bytes: `16 nb` back
 from `r15 + 144`, where `cmacPre` stored it. -/
 def cmacMid (x : BitVec 32) (st : Nat) : List Instr :=
   [.mov .rax (.mem (at_ .r15 dbOff)), .mov .rcx (.reg .r13), .alu .add .rcx (.reg .rax),
-   .mov .r8 (.reg .r14), .alu .sub .r8 (.reg .rax), .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
+   .mov .r8 (.reg .r14), .alu .sub .r8 (.reg .rax), .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)),
    .mov .rdx (.reg .r15), .alu .add .rdx (imm st), .mov .r9 (.reg .r15), .alu .add .r9 (.imm x)]
 
 /-- `AES-CMAC(K1, S)` into the 16 bytes at `r15 + st`. -/
@@ -304,14 +309,14 @@ def longTail : Prog isa :=
 then over the first `j` blocks of the tail (`j` is 1 if `L > 16`, else 0),
 then `vg_cmac_aes_finalize` of the rest of the tail, into `r15 + out`. -/
 def longMac (x : BitVec 32) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) (out : Nat) : Prog isa :=
-  .seq (.block (zero16 .r15 out ++
-      ([.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp),
+  .seq (.block (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 out ++
+      ([.mov .r8 (.mem (at_ .r15 dbOff)), .shift .shr .r8 4, .mov .rdi (.reg .rbx),
        .mov .rdx (.reg .r15), .alu .add .rdx (imm out), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
        .alu .add .r9 (.imm x)] : List Instr)))
     (.seq (callUpdate u)
       (.seq (.block [.alu32 .xor .r8 (.reg .r8), .alu .cmp .r14 (imm 17)])
         (.seq (.ite .b (.block []) (.block [.mov32 .r8 (imm 1)]))
-          (.seq (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+          (.seq (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
               .alu .add .rdx (imm out), .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff),
               .mov .r9 (.reg .r15), .alu .add .r9 (.imm x), .store (at_ .r15 (dbOff + 8)) .r8])
             (.seq (callUpdate u)
@@ -319,15 +324,15 @@ def longMac (x : BitVec 32) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : 
                   .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
                   .mov .r8 (.reg .r14), .alu .sub .r8 (.mem (at_ .r15 dbOff)), .alu .sub .r8 (.reg .rax),
                   .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .alu .add .rcx (.reg .rax),
-                  .mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+                  .mov .rdi (.reg .rbx), .mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rdx (.reg .r15),
                   .alu .add .rdx (imm out), .mov .r9 (.reg .r15), .alu .add .r9 (.imm x)])
                 (callFinalize c sfx)))))))
 
 /-- The short case's call: `vg_cmac_aes_finalize` of the tail, one complete
 block, from a zero state at `r15 + out`. -/
 def shortMac (x : BitVec 32) (c : Ctr32) (sfx : String) (out : Nat) : Prog isa :=
-  .seq (.block (zero16 .r15 out ++
-      ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
+  .seq (.block (.mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 out ++
+      ([.mov .rdi (.reg .rbx), .mov .rdx (.reg .r15), .alu .add .rdx (imm out),
        .mov .rcx (.reg .r15), .alu .add .rcx (imm tailOff), .mov32 .r8 (imm 16), .mov .r9 (.reg .r15),
        .alu .add .r9 (.imm x)] : List Instr)))
     (callFinalize c sfx)
@@ -361,10 +366,10 @@ def xorBytes : Prog isa :=
 `vg_aes_ctr32`, and its arguments: `K2`'s schedule, the rounds, the counter
 block, the keystream block, one block and the working space. -/
 def ctrPre (x : BitVec 32) : List Instr :=
-  zero16 .r15 ksOff ++
+  .mov .rsi (.mem (at_ .r15 roundsOff)) :: zero16 .r15 ksOff ++
   ([.mov .rax (.mem (at_ .r15 cntOff)), .store (at_ .r15 cbOff) .rax,
    .mov .rax (.mem (at_ .r15 (cntOff + 8))), .store (at_ .r15 (cbOff + 8)) .rax,
-   .mov .rdi (.reg .rbx), .alu .add .rdi (imm 272), .mov .rsi (.reg .rbp), .mov .rdx (.reg .r15),
+   .mov .rdi (.reg .rbx), .alu .add .rdi (imm 272), .mov .rdx (.reg .r15),
    .alu .add .rdx (imm cbOff), .mov .rcx (.reg .r15), .alu .add .rcx (imm ksOff), .mov32 .r8 (imm 1),
    .mov .r9 (.reg .r15), .alu .add .r9 (.imm x)] : List Instr)
 
@@ -393,9 +398,9 @@ def wholeCount : List Instr :=
 `K2`'s schedule, the rounds, the counter block, the data, `k` blocks and
 the working space. -/
 def wholePre (x : BitVec 32) : List Instr :=
-  ([.mov .rax (.mem (at_ .r15 cntOff)), .store (at_ .r15 cbOff) .rax,
+  ([.mov .rsi (.mem (at_ .r15 roundsOff)), .mov .rax (.mem (at_ .r15 cntOff)), .store (at_ .r15 cbOff) .rax,
    .mov .rax (.mem (at_ .r15 (cntOff + 8))), .store (at_ .r15 (cbOff + 8)) .rax] : List Instr) ++ wholeCount ++
-  ([.mov .r8 (.reg .rcx), .mov .rdi (.reg .rbx), .alu .add .rdi (imm 272), .mov .rsi (.reg .rbp),
+  ([.mov .r8 (.reg .rcx), .mov .rdi (.reg .rbx), .alu .add .rdi (imm 272),
    .mov .rdx (.reg .r15), .alu .add .rdx (imm cbOff), .mov .rcx (.reg .r13), .mov .r9 (.reg .r15),
    .alu .add .r9 (.imm x)] : List Instr)
 
@@ -474,7 +479,7 @@ def dOffS : Nat := 1920
 
 /-- Saves the registers in the working space (whose address, the eighth
 argument, is on the stack above the return address and `siv`) and keeps the
-arguments in them: the context in `rbx`, the rounds in `rbp`, `D` in `r12`,
+arguments in them: the context in `rbx`, the rounds at `r15 + roundsOff`, `D` in `r12`,
 the data in `r13` (`r14` bytes) and the working space in `r15`; the data and
 its length also at `r15 + 208` and `r15 + 216`, and the descriptors of the
 components and their number at `r15 + 112` and `r15 + 120`. Then the
@@ -482,7 +487,7 @@ arguments of `startPre`: the context, the rounds, `D` and the working
 space. -/
 def encPre (dO : Nat) : List Instr :=
   ([.mov .rax (.mem (at_ .rsp 16))] : List Instr) ++ save .rax ++
-  ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r15 (.reg .rax), .mov .r12 (.reg .rax),
+  ([.mov .rbx (.reg .rdi), .mov .r15 (.reg .rax), .mov .r12 (.reg .rax),
    .alu .add .r12 (imm dO), .mov .r13 (.reg .r8), .mov .r14 (.reg .r9),
    .store (at_ .r15 dataOff) .r13, .store (at_ .r15 lenOff) .r14,
    .store (at_ .r15 adsOff) .rdx, .store (at_ .r15 leftOff) .rcx,
