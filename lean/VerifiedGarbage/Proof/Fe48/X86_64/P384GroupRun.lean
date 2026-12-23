@@ -526,14 +526,14 @@ end
 
 theorem ofn1G {m : Nat} [NeZero m] : Fin.ofNat m 1 = 1 := rfl
 
-theorem gSe8_out : ∀ l < 4, gSe8.getD (80 + l) [] = [⟨4 * 48 + l, 1, false⟩, ⟨4 * 47 + l, 1, true⟩, ⟨4 * 1 + l, 1, false⟩] ∧
-    gSe8.getD (84 + l) [] = [⟨4 * 49 + l, 1, false⟩, ⟨4 * 50 + l, 1, false⟩] ∧
-    gSe8.getD (88 + l) [] = [⟨4 * 52 + l, 1, false⟩] := by decide +kernel
+theorem gSe8_out : ∀ l < 4, gSe8.getD (73 + l) [] = [⟨4 * 48 + l, 1, false⟩, ⟨4 * 47 + l, 1, true⟩, ⟨4 * 1 + l, 1, false⟩] ∧
+    gSe8.getD (77 + l) [] = [⟨4 * 49 + l, 1, false⟩, ⟨4 * 50 + l, 1, false⟩] ∧
+    gSe8.getD (81 + l) [] = [⟨4 * 52 + l, 1, false⟩] := by decide +kernel
 
 /-- What the group leaves past its inputs: `X`, `N` and the scale of each column. -/
 theorem grp_out {m : Nat} [NeZero m] (I : GrpIn m) {l : Nat} (hl : l < 4) :
-    evF (gEnv I) (gSe8.getD (80 + l) []) = gL_Xc I l ∧ evF (gEnv I) (gSe8.getD (84 + l) []) = gL_Nc I l ∧
-      evF (gEnv I) (gSe8.getD (88 + l) []) = gP_Z I l := by
+    evF (gEnv I) (gSe8.getD (73 + l) []) = gL_Xc I l ∧ evF (gEnv I) (gSe8.getD (77 + l) []) = gL_Nc I l ∧
+      evF (gEnv I) (gSe8.getD (81 + l) []) = gP_Z I l := by
   obtain ⟨e1, e2, e3⟩ := gSe8_out l hl
   have v47 : gVal I 47 l = gP_w2 I l := rfl
   have v48 : gVal I 48 l = gP_X2p I l := rfl
@@ -555,12 +555,12 @@ theorem ofn4G {m : Nat} [NeZero m] : Fin.ofNat m 4 = 4 := rfl
 /-- Column `l`: its four chosen entries are the points `(x j, y j)` at the scale `u`; what the group leaves is their
 sum at the scale it leaves, where the pairs and the pairs' sums have distinct abscissas. -/
 theorem grp_col (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (I : GrpIn C.p) {l : Nat} (hl : l < 4) {x y : Nat → Fe C}
-    (hX : ∀ j < 4, I.sx j l = x j * (I.u l * I.u l)) (hY : ∀ j < 4, I.sy j l = y j * (I.u l * I.u l * I.u l))
-    (hu : I.u l ≠ 0) (h01 : x 0 ≠ x 1) (h23 : x 2 ≠ x 3)
+    (hX : ∀ j < 4, I.sx j l = x j * (I.u 0 * I.u 0)) (hY : ∀ j < 4, I.sy j l = y j * (I.u 0 * I.u 0 * I.u 0))
+    (hu : I.u 0 ≠ 0) (h01 : x 0 ≠ x 1) (h23 : x 2 ≠ x 3)
     (hS : afx (Spec.Weierstrass.add (.affine (x 0) (y 0)) (.affine (x 1) (y 1))) ≠
       afx (Spec.Weierstrass.add (.affine (x 2) (y 2)) (.affine (x 3) (y 3)))) :
-    Scl C (evF (gEnv I) (gSe8.getD (80 + l) [])) (evF (gEnv I) (gSe8.getD (84 + l) []))
-      (evF (gEnv I) (gSe8.getD (88 + l) []))
+    Scl C (evF (gEnv I) (gSe8.getD (73 + l) [])) (evF (gEnv I) (gSe8.getD (77 + l) []))
+      (evF (gEnv I) (gSe8.getD (81 + l) []))
       (Spec.Weierstrass.add (Spec.Weierstrass.add (.affine (x 0) (y 0)) (.affine (x 1) (y 1)))
         (Spec.Weierstrass.add (.affine (x 2) (y 2)) (.affine (x 3) (y 3)))) := by
   obtain ⟨o1, o2, o3⟩ := grp_out I hl
