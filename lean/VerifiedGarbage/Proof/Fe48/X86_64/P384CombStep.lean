@@ -21,6 +21,8 @@ open VG.Impl.Fe48.X86_64.P384.CombSel
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64.P384Digits VG.Proof.Fe48.X86_64.P384Tree VG.Spec.Weierstrass
 open VG.Proof.Mont (word off)
+open VG.Impl.Fe48.X86_64.P384 (carI sqrI car2I mulI)
+open VG.Impl.Fe48.X86_64.P384Tree (slotProg)
 
 local notation "pp" => VG.Spec.P384.p
 
@@ -213,5 +215,82 @@ theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl
         rw [e, ofI_sub, ofI_add_mul, show (0 : Int) = ((0 : Nat) : Int) from rfl, ofI_natCast, ofI_natCast]
         apply Fin.ext; simp only [Fin.sub_def, Fin.neg_def, Fin.val_ofNat, Nat.zero_mod, Nat.add_zero]
 
+
+/-! ## The comb step after the selection -/
+
+open VG.Impl.Fe48.X86_64.SlotProg (progCode) in
+/-- The bytes of the constants are apart from the 32 input slots, which the selection writes. -/
+theorem slots_apart {D a : Addr}
+    (hcs : ∀ o < 32, Mem.Sep a 8 (D + BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.poff 0 (135 + 8 * o))) (32 * 8)) :
+    ∀ j < 8, Mont.ofs D (a + BitVec.ofNat 64 j) < VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 ∨
+      VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 + 8192 ≤ Mont.ofs D (a + BitVec.ofNat 64 j) := by
+  intro j hj
+  simp only [VG.Impl.Fe48.X86_64.SlotProg.poff, Mont.ofs]
+  by_contra hn
+  have hd : 3296 ≤ (a + BitVec.ofNat 64 j - D).toNat ∧ (a + BitVec.ofNat 64 j - D).toNat < 3296 + 8192 := by omega
+  refine hcs ((((a + BitVec.ofNat 64 j - D).toNat) - 3296) / 256) (by omega) (a + BitVec.ofNat 64 j) ?_ ?_
+  · rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hj
+  · rw [Offset.lt_iff _ _ (by unfold VG.Proof.Fe48.X86_64.poff; omega)]
+    unfold VG.Proof.Fe48.X86_64.poff; omega
+
+theorem parC_cb : parC.cb = .r10 := rfl
+
+theorem ctx_sel {s t : State} {A D T : Addr} (hP : SelPost s A D T (VG.Impl.Fe48.X86_64.SlotProg.poff 0 135) pp t)
+    (hdi : s.gpr .rdi = D) (hc : Ctx parC s)
+    (hcs : ∀ o < 39, ∀ i < parC.cst.length, Mem.Sep (s.gpr parC.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s.gpr .rdi + BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.poff parC.al (135 + 8 * o))) (32 * 8)) :
+    Ctx parC t := by
+  have gdi : t.gpr .rdi = s.gpr .rdi := hP.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
+  have gcb : t.gpr parC.cb = s.gpr parC.cb := hP.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
+  refine ⟨fun d hd => by rw [gdi, hP.wr]; exact hc.win d hd, hc.small, fun _ d _ _ h => absurd h (by
+      show ¬ d + 32 ≤ 0; omega), fun _ d _ _ h => absurd h (by show ¬ d + 32 ≤ 0; omega),
+    fun d hd => by rw [gcb, hP.rd, hP.wr]; exact hc.crd d hd, fun d hd => by rw [gcb, gdi]; exact hc.csep d hd,
+    fun i hi => ?_, hc.cb⟩
+  rw [gcb, readW_unch hP.unch (slots_apart (fun o ho => by rw [← hdi]; exact hcs o (by omega) i hi))]
+  exact hc.cst i hi
+
+theorem U0_get {i : Nat} {us : List Nat} (h : U0[i]? = some (some us)) : i < 32 ∧ us = [1, 1, 1, 1] := by
+  by_cases hi : i < 32
+  · rw [U0, List.getElem?_append_left (by simpa using hi), List.getElem?_replicate, ite_eq_left hi] at h
+    cases h; exact ⟨hi, rfl⟩
+  · rw [U0, List.getElem?_append_right (by simpa using Nat.le_of_not_lt hi), List.getElem?_replicate] at h
+    simp only [List.length_replicate] at h
+    split at h <;> cases h
+
+/-- The selection, then the comb step's code: its slots hold what the comb step's program gives from the leaves'
+points `xS`. -/
+theorem step_ok {s : State} {bOff : Nat} {T K A : Addr} {tbl : List (List (Nat × Nat))}
+    (hbo : (BitVec.ofNat 32 bOff).signExtend 64 = BitVec.ofNat 64 bOff)
+    (hA0 : s.gpr .rdi + BitVec.ofNat 64 bOff = A) (hdx : s.gpr .rdx = T)
+    (hK0 : T + BitVec.ofNat 64 tablesSize = K)
+    (hA : InRegions (s.rd ++ s.wr) A 50) (hKr : InRegions (s.rd ++ s.wr) K 896)
+    (hC : ∀ i < 112, s.mem.readW (K + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 ((consts pp).getD i 0))
+    (hT : InRegions (s.rd ++ s.wr) T 32768)
+    (hW : InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 (VG.Impl.Fe48.X86_64.SlotProg.poff 0 135)) 8192)
+    (hTF : ∀ i < 32768, Mont.ofs (s.gpr .rdi) (T + BitVec.ofNat 64 i) < VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 ∨
+      VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 + 8192 ≤ Mont.ofs (s.gpr .rdi) (T + BitVec.ofNat 64 i))
+    (hKF : ∀ i < 896, Mont.ofs (s.gpr .rdi) (K + BitVec.ofNat 64 i) < VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 ∨
+      VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 + 8192 ≤ Mont.ofs (s.gpr .rdi) (K + BitVec.ofNat 64 i))
+    (hAF : ∀ i < 50, Mont.ofs (s.gpr .rdi) (A + BitVec.ofNat 64 i) < VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 ∨
+      VG.Impl.Fe48.X86_64.SlotProg.poff 0 135 + 8192 ≤ Mont.ofs (s.gpr .rdi) (A + BitVec.ofNat 64 i))
+    (hTab : TabOk s.mem T tbl) (hlt : ∀ c < 8, ∀ e < 32, (combAt tbl c e).1 < pp ∧ (combAt tbl c e).2 < pp)
+    (hc : Ctx parC s)
+    (hcs : ∀ o < 39, ∀ i < parC.cst.length, Mem.Sep (s.gpr parC.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s.gpr .rdi + BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.poff parC.al (135 + 8 * o))) (32 * 8)) :
+    WP isa (.seq (selCode 0 135 bOff)
+      (VG.Impl.Fe48.X86_64.SlotProg.progCode 0 135 (carI ++ sqrI) (car2I ++ mulI) slotProg.1)) s
+      fun t => PInv parC 8 135 pClob s t (pSlots U0 stepsC) (pVals (xS s.mem A tbl) stepsC) := by
+  subst hA0
+  refine WP.seq (WP.mono (sel_ok (p := pp) (B := s.gpr .rdi) (o := VG.Impl.Fe48.X86_64.SlotProg.poff 0 135) (by decide)
+    hbo (by decide) rfl hdx hK0 rfl hA hKr hC hT hW hTF hKF hAF) fun t hP => ?_)
+  refine comb_code hcs _ ⟨ctx_sel hP rfl hc hcs, fun r hr => ?_, hP.rd, hP.wr, ⟨fun i us hi k hk => ?_⟩⟩
+  · simp only [pClob, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h1, h2, h3, h4, h5⟩ := hr
+    exact hP.gpr r h1 h2 h3 h5 h4
+  · obtain ⟨hi', rfl⟩ := U0_get hi
+    have : [1, 1, 1, 1].getD k 0 = 1 := by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> rfl
+    rw [this]
+    exact sel_hd (by decide) hP rfl hTab hlt hi' hk
 
 end VG.Proof.Fe48.X86_64.P384.CombStep
