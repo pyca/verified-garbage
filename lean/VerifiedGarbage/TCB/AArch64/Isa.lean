@@ -50,7 +50,7 @@ Modelling choices:
   CCMP write them; ADCS/SBCS/ADC/SBC and CSEL with the condition HS read C,
   and CCMP, CSEL and CSNEG with a condition code (`CondCode`) read all four.
   Control flow uses `cbz`/`cbnz`, and `b.cond` with the conditions of `Cond`,
-  which read Z and C. A call makes NZCV
+  which read all four. A call makes NZCV
   unknown, since it is undefined at a public interface (AAPCS64 §6.1.1).
 * Immediates that the instruction cannot encode make the instruction fault,
   so verified code only ever contains encodable instructions.
@@ -768,6 +768,14 @@ inductive Cond
   | hi
   /-- `b.ls`: C = 0 or Z = 1 (unsigned lower or same) -/
   | ls
+  /-- `b.ge`: N = V (signed greater or equal) -/
+  | ge
+  /-- `b.lt`: N ≠ V (signed less) -/
+  | lt
+  /-- `b.gt`: Z = 0 and N = V (signed greater) -/
+  | gt
+  /-- `b.le`: Z = 1 or N ≠ V (signed less or equal) -/
+  | le
   deriving DecidableEq, Repr
 
 namespace State
@@ -1735,6 +1743,10 @@ def eval : Cond → State → Option Bool
   | .lo, s => some (CondCode.holds s .lo)
   | .hi, s => some (CondCode.holds s .hi)
   | .ls, s => some (CondCode.holds s .ls)
+  | .ge, s => some (CondCode.holds s .ge)
+  | .lt, s => some (CondCode.holds s .lt)
+  | .gt, s => some (CondCode.holds s .gt)
+  | .le, s => some (CondCode.holds s .le)
 
 /-- DDI 0487, C6.2 "BL": `X[30, 64] = PC64 + 4` (the address of the next
 instruction), then the branch, possibly through a linker veneer, which may

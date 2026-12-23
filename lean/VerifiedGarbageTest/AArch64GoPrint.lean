@@ -42,8 +42,9 @@ def go (i : Instr) : List String := (i.goCode).map AArch64Go.arch.goLine
 #guard go (.vop (.bcax .v0 .v1 .v2 .v3)) = ["VBCAX V3.B16, V2.B16, V1.B16, V0.B16"]
 #guard go (.vop (.sha256h .v0 .v1 .v2)) = ["SHA256H V2.S4, V1, V0"]
 #guard go (.barrier .dsbSy) = ["DSB $15"]
-#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
-  [["BEQ L2"], ["BNE L2"], ["BHS L2"], ["BLO L2"], ["BHI L2"], ["BLS L2"]]
+#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].map (fun c => (AArch64Go.printer.branch c "2b").map AArch64Go.arch.goLine) =
+  [["BEQ L2"], ["BNE L2"], ["BHS L2"], ["BLO L2"], ["BHI L2"], ["BLS L2"],
+    ["BGE L2"], ["BLT L2"], ["BGT L2"], ["BLE L2"]]
 -- `cmp` and `tst` have their operands in the opposite order too, and a `mov`
 -- and a halfword or unscaled load are `MOV`s.
 #guard go (.cmp .x0 .x3) = ["CMP R3, R0"]

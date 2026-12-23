@@ -163,7 +163,7 @@ def link : List Instr → Option (Bool × Lane)
 /-- The register a branch reads, or the flags. -/
 def creg : Cond → Nat
   | .zero _ r | .nonzero _ r => gb r
-  | .eq | .ne | .hs | .lo | .hi | .ls => FL
+  | .eq | .ne | .hs | .lo | .hi | .ls | .ge | .lt | .gt | .le => FL
 
 /-- Every bit of `a` is one of `b`. -/
 def sub (a b : Nat) : Bool := Nat.beq (Nat.land a b) a
@@ -1068,9 +1068,9 @@ theorem eval_sim {D : Nat} {r s : State} (h : Sim D r s) {c : Cond} (hc : Nat.be
   cases c with
   | zero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits == 0)) (h.g hc)
   | nonzero sz q => exact congrArg (fun x : BitVec 64 => some (x.setWidth sz.bits != 0)) (h.g hc)
-  | eq | ne | hs | lo | hi | ls =>
-    obtain ⟨c, -, z, -⟩ := h.f hc
-    simp only [eval, CondCode.holds, c, z]
+  | eq | ne | hs | lo | hi | ls | ge | lt | gt | le =>
+    obtain ⟨c, n, z, v⟩ := h.f hc
+    simp only [eval, CondCode.holds, c, n, z, v]
 
 theorem sub_bit {a b : Nat} (h : sub a b = true) {k : Nat} (hk : a.testBit k = true) : b.testBit k = true := by
   have e : a &&& b = a := Nat.eq_of_beq_eq_true h

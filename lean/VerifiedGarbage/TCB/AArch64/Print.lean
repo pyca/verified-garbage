@@ -437,6 +437,10 @@ def printer : Printer isa where
     | .lo => [.text s!"b.lo {l}"]
     | .hi => [.text s!"b.hi {l}"]
     | .ls => [.text s!"b.ls {l}"]
+    | .ge => [.text s!"b.ge {l}"]
+    | .lt => [.text s!"b.lt {l}"]
+    | .gt => [.text s!"b.gt {l}"]
+    | .le => [.text s!"b.le {l}"]
   jump l := s!"b {l}"
   ret := [.text "// ret", .text (instLine retWord)]
   call := "bl"

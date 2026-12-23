@@ -295,6 +295,10 @@ def printer : Printer isa where
     | .lo => [.text s!"BLO {goLabel l}"]
     | .hi => [.text s!"BHI {goLabel l}"]
     | .ls => [.text s!"BLS {goLabel l}"]
+    | .ge => [.text s!"BGE {goLabel l}"]
+    | .lt => [.text s!"BLT {goLabel l}"]
+    | .gt => [.text s!"BGT {goLabel l}"]
+    | .le => [.text s!"BLE {goLabel l}"]
   jump l := s!"JMP {goLabel l}"
   ret := [.code "RET" (wordBytes retWord)]
   call := "BL"

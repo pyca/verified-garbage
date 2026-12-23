@@ -230,12 +230,17 @@ def taken (c : Cond) : String :=
 #guard taken .lo == "1100110011001100"
 #guard taken .hi == "0011000000110000"
 #guard taken .ls == "1100111111001111"
+#guard taken .ge == "1010101001010101"
+#guard taken .lt == "0101010110101010"
+#guard taken .gt == "1010000001010000"
+#guard taken .le == "0101111110101111"
 
 -- They print as the condition's name.
-#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls].map (printer.branch · "2b") ==
-  ["b.eq 2b", "b.ne 2b", "b.hs 2b", "b.lo 2b", "b.hi 2b", "b.ls 2b"].map ([.text ·])
+#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].map (printer.branch · "2b") ==
+  ["b.eq 2b", "b.ne 2b", "b.hs 2b", "b.lo 2b", "b.hi 2b", "b.ls 2b", "b.ge 2b", "b.lt 2b", "b.gt 2b",
+    "b.le 2b"].map ([.text ·])
 
 -- The flags are not tracked, so no branch on them is public.
-#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls].all fun c => !AArch64.Taint.condPub (AArch64.Taint.ofRegs [.x0, .x1]) c
+#guard [Cond.eq, .ne, .hs, .lo, .hi, .ls, .ge, .lt, .gt, .le].all fun c => !AArch64.Taint.condPub (AArch64.Taint.ofRegs [.x0, .x1]) c
 
 end VG.Test.AArch64Flags

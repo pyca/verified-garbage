@@ -144,7 +144,7 @@ theorem stepK_eq : stepK = step := by
 /-- The flags are not tracked, so a branch on them is on a secret. -/
 def condPub (τ : T) : Cond → Bool
   | .zero _ r | .nonzero _ r => pub τ r
-  | .eq | .ne | .hs | .lo | .hi | .ls => false
+  | .eq | .ne | .hs | .lo | .hi | .ls | .ge | .lt | .gt | .le => false
 
 theorem pub_iff {τ : T} {r : Reg} : pub τ r = true ↔ r ∈ τ := Iff.rfl
 
