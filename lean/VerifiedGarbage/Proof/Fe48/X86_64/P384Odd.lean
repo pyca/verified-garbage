@@ -535,6 +535,1113 @@ def oVal (I : Nat → OddIn m) (a p : Nat) : Fin m :=
   | 79 => oP_Yp7 I p
   | _ => 0
 
+/-- The values of the atoms, by number: atom `4a + p` is `a`'s in lane `p`. -/
+def oEnv (I : Nat → OddIn m) (a : Nat) : Fin m := oVal I (a / 4) (a % 4)
+
+def oO0 : List (Nat × List Tm × List Tm) := [(64, [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨8, 1, true⟩, ⟨36, 1, false⟩], [⟨16, 1, false⟩]), (65, [⟨13, 1, false⟩, ⟨1, 1, true⟩, ⟨9, 1, true⟩, ⟨37, 1, false⟩], [⟨17, 1, false⟩]), (66, [⟨14, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, true⟩, ⟨38, 1, false⟩], [⟨18, 1, false⟩]), (67, [⟨15, 1, false⟩, ⟨3, 1, true⟩, ⟨11, 1, true⟩, ⟨39, 1, false⟩], [⟨19, 1, false⟩]), (68, [⟨64, 1, false⟩], [⟨24, 1, false⟩]), (69, [⟨65, 1, false⟩], [⟨25, 1, false⟩]), (70, [⟨66, 1, false⟩], [⟨26, 1, false⟩]), (71, [⟨67, 1, false⟩], [⟨27, 1, false⟩]), (72, [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨36, 1, false⟩], [⟨68, 1, false⟩]), (73, [⟨13, 1, false⟩, ⟨1, 1, true⟩, ⟨37, 1, false⟩], [⟨69, 1, false⟩]), (74, [⟨14, 1, false⟩, ⟨2, 1, true⟩, ⟨38, 1, false⟩], [⟨70, 1, false⟩]), (75, [⟨15, 1, false⟩, ⟨3, 1, true⟩, ⟨39, 1, false⟩], [⟨71, 1, false⟩]), (76, [⟨8, 1, false⟩], [⟨68, 1, false⟩]), (77, [⟨9, 1, false⟩], [⟨69, 1, false⟩]), (78, [⟨10, 1, false⟩], [⟨70, 1, false⟩]), (79, [⟨11, 1, false⟩], [⟨71, 1, false⟩]), (80, [⟨0, 1, false⟩], [⟨68, 1, false⟩]), (81, [⟨1, 1, false⟩], [⟨69, 1, false⟩]), (82, [⟨2, 1, false⟩], [⟨70, 1, false⟩]), (83, [⟨3, 1, false⟩], [⟨71, 1, false⟩]), (84, [⟨76, 4, false⟩], [⟨72, 1, false⟩, ⟨80, 1, false⟩]), (85, [⟨77, 4, false⟩], [⟨73, 1, false⟩, ⟨81, 1, false⟩]), (86, [⟨78, 4, false⟩], [⟨74, 1, false⟩, ⟨82, 1, false⟩]), (87, [⟨79, 4, false⟩], [⟨75, 1, false⟩, ⟨83, 1, false⟩]), (88, [⟨76, 4, false⟩], [⟨72, 1, false⟩]), (89, [⟨77, 4, false⟩], [⟨73, 1, false⟩]), (90, [⟨78, 4, false⟩], [⟨74, 1, false⟩]), (91, [⟨79, 4, false⟩], [⟨75, 1, false⟩]), (92, [⟨72, 1, false⟩, ⟨80, 1, false⟩, ⟨76, 1, false⟩], [⟨72, 1, false⟩, ⟨80, 1, false⟩, ⟨76, 1, false⟩]), (93, [⟨73, 1, false⟩, ⟨81, 1, false⟩, ⟨77, 1, false⟩], [⟨73, 1, false⟩, ⟨81, 1, false⟩, ⟨77, 1, false⟩]), (94, [⟨74, 1, false⟩, ⟨82, 1, false⟩, ⟨78, 1, false⟩], [⟨74, 1, false⟩, ⟨82, 1, false⟩, ⟨78, 1, false⟩]), (95, [⟨75, 1, false⟩, ⟨83, 1, false⟩, ⟨79, 1, false⟩], [⟨75, 1, false⟩, ⟨83, 1, false⟩, ⟨79, 1, false⟩])]
+
+theorem odd_obl0 : oblig oS0 oB0 oIds0 = oO0 := by decide +kernel
+
+def oO1 : List (Nat × List Tm × List Tm) := [(96, [⟨84, 3, false⟩], [⟨80, 1, false⟩]), (97, [⟨85, 3, false⟩], [⟨81, 1, false⟩]), (98, [⟨86, 3, false⟩], [⟨82, 1, false⟩]), (99, [⟨87, 3, false⟩], [⟨83, 1, false⟩]), (100, [⟨84, 3, false⟩], [⟨72, 1, false⟩, ⟨76, 1, true⟩, ⟨36, 1, false⟩]), (101, [⟨85, 3, false⟩], [⟨73, 1, false⟩, ⟨77, 1, true⟩, ⟨37, 1, false⟩]), (102, [⟨86, 3, false⟩], [⟨74, 1, false⟩, ⟨78, 1, true⟩, ⟨38, 1, false⟩]), (103, [⟨87, 3, false⟩], [⟨75, 1, false⟩, ⟨79, 1, true⟩, ⟨39, 1, false⟩]), (104, [⟨32, 1, false⟩, ⟨20, 1, true⟩, ⟨36, 1, false⟩], [⟨4, 1, false⟩]), (105, [⟨33, 1, false⟩, ⟨21, 1, true⟩, ⟨37, 1, false⟩], [⟨5, 1, false⟩]), (106, [⟨34, 1, false⟩, ⟨22, 1, true⟩, ⟨38, 1, false⟩], [⟨6, 1, false⟩]), (107, [⟨35, 1, false⟩, ⟨23, 1, true⟩, ⟨39, 1, false⟩], [⟨7, 1, false⟩]), (108, [⟨28, 1, false⟩], [⟨4, 1, false⟩]), (109, [⟨29, 1, false⟩], [⟨5, 1, false⟩]), (110, [⟨30, 1, false⟩], [⟨6, 1, false⟩]), (111, [⟨31, 1, false⟩], [⟨7, 1, false⟩]), (112, [⟨20, 1, false⟩], [⟨4, 1, false⟩]), (113, [⟨21, 1, false⟩], [⟨5, 1, false⟩]), (114, [⟨22, 1, false⟩], [⟨6, 1, false⟩]), (115, [⟨23, 1, false⟩], [⟨7, 1, false⟩]), (116, [⟨108, 4, false⟩], [⟨104, 1, false⟩, ⟨112, 1, false⟩]), (117, [⟨109, 4, false⟩], [⟨105, 1, false⟩, ⟨113, 1, false⟩]), (118, [⟨110, 4, false⟩], [⟨106, 1, false⟩, ⟨114, 1, false⟩]), (119, [⟨111, 4, false⟩], [⟨107, 1, false⟩, ⟨115, 1, false⟩]), (120, [⟨108, 4, false⟩], [⟨104, 1, false⟩]), (121, [⟨109, 4, false⟩], [⟨105, 1, false⟩]), (122, [⟨110, 4, false⟩], [⟨106, 1, false⟩]), (123, [⟨111, 4, false⟩], [⟨107, 1, false⟩]), (124, [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩], [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩]), (125, [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩], [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩]), (126, [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩], [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩]), (127, [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩], [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩])]
+
+theorem odd_obl1 : oblig oS1 oB1 oIds1 = oO1 := by decide +kernel
+
+def oO2 : List (Nat × List Tm × List Tm) := [(128, [⟨116, 3, false⟩], [⟨112, 1, false⟩]), (129, [⟨117, 3, false⟩], [⟨113, 1, false⟩]), (130, [⟨118, 3, false⟩], [⟨114, 1, false⟩]), (131, [⟨119, 3, false⟩], [⟨115, 1, false⟩]), (132, [⟨116, 3, false⟩], [⟨104, 1, false⟩, ⟨108, 1, true⟩, ⟨36, 1, false⟩]), (133, [⟨117, 3, false⟩], [⟨105, 1, false⟩, ⟨109, 1, true⟩, ⟨37, 1, false⟩]), (134, [⟨118, 3, false⟩], [⟨106, 1, false⟩, ⟨110, 1, true⟩, ⟨38, 1, false⟩]), (135, [⟨119, 3, false⟩], [⟨107, 1, false⟩, ⟨111, 1, true⟩, ⟨39, 1, false⟩]), (136, [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩], [⟨128, 1, false⟩]), (137, [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩], [⟨129, 1, false⟩]), (138, [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩], [⟨130, 1, false⟩]), (139, [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩], [⟨131, 1, false⟩]), (140, [⟨24, 1, false⟩], [⟨4, 1, false⟩]), (141, [⟨25, 1, false⟩], [⟨5, 1, false⟩]), (142, [⟨26, 1, false⟩], [⟨6, 1, false⟩]), (143, [⟨27, 1, false⟩], [⟨7, 1, false⟩]), (144, [⟨140, 1, false⟩], [⟨140, 1, false⟩]), (145, [⟨141, 1, false⟩], [⟨141, 1, false⟩]), (146, [⟨142, 1, false⟩], [⟨142, 1, false⟩]), (147, [⟨143, 1, false⟩], [⟨143, 1, false⟩]), (148, [⟨140, 6, false⟩], [⟨144, 1, false⟩]), (149, [⟨141, 6, false⟩], [⟨145, 1, false⟩]), (150, [⟨142, 6, false⟩], [⟨146, 1, false⟩]), (151, [⟨143, 6, false⟩], [⟨147, 1, false⟩]), (152, [⟨20, 4, false⟩], [⟨148, 1, false⟩]), (153, [⟨21, 4, false⟩], [⟨149, 1, false⟩]), (154, [⟨22, 4, false⟩], [⟨150, 1, false⟩]), (155, [⟨23, 4, false⟩], [⟨151, 1, false⟩]), (156, [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩], [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩]), (157, [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩], [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩]), (158, [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩], [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩]), (159, [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩], [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩])]
+
+theorem odd_obl2 : oblig oS2 oB2 oIds2 = oO2 := by decide +kernel
+
+def oO3 : List (Nat × List Tm × List Tm) := [(160, [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 1, true⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩], [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩, ⟨92, 1, true⟩, ⟨84, 2, false⟩, ⟨88, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (161, [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 1, true⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩], [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩, ⟨93, 1, true⟩, ⟨85, 2, false⟩, ⟨89, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (162, [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 1, true⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩], [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩, ⟨94, 1, true⟩, ⟨86, 2, false⟩, ⟨90, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (163, [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 1, true⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩], [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩, ⟨95, 1, true⟩, ⟨87, 2, false⟩, ⟨91, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (164, [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (165, [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (166, [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (167, [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (168, [⟨160, 1, false⟩], [⟨164, 1, false⟩]), (169, [⟨161, 1, false⟩], [⟨165, 1, false⟩]), (170, [⟨162, 1, false⟩], [⟨166, 1, false⟩]), (171, [⟨163, 1, false⟩], [⟨167, 1, false⟩]), (172, [⟨168, 1, false⟩], [⟨156, 1, false⟩, ⟨136, 2, true⟩, ⟨36, 1, false⟩]), (173, [⟨169, 1, false⟩], [⟨157, 1, false⟩, ⟨137, 2, true⟩, ⟨37, 1, false⟩]), (174, [⟨170, 1, false⟩], [⟨158, 1, false⟩, ⟨138, 2, true⟩, ⟨38, 1, false⟩]), (175, [⟨171, 1, false⟩], [⟨159, 1, false⟩, ⟨139, 2, true⟩, ⟨39, 1, false⟩]), (176, [⟨172, 1, false⟩], [⟨173, 1, false⟩]), (177, [⟨173, 1, false⟩], [⟨172, 1, false⟩]), (178, [⟨174, 1, false⟩], [⟨175, 1, false⟩]), (179, [⟨175, 1, false⟩], [⟨174, 1, false⟩]), (180, [⟨173, 1, false⟩], [⟨178, 1, false⟩]), (181, [⟨172, 1, false⟩], [⟨179, 1, false⟩]), (182, [⟨175, 1, false⟩], [⟨176, 1, false⟩]), (183, [⟨174, 1, false⟩], [⟨177, 1, false⟩]), (184, [⟨152, 1, false⟩], [⟨180, 1, false⟩]), (185, [⟨153, 1, false⟩], [⟨181, 1, false⟩]), (186, [⟨154, 1, false⟩], [⟨182, 1, false⟩]), (187, [⟨155, 1, false⟩], [⟨183, 1, false⟩]), (188, [⟨184, 1, false⟩], [⟨168, 1, false⟩]), (189, [⟨185, 1, false⟩], [⟨169, 1, false⟩]), (190, [⟨186, 1, false⟩], [⟨170, 1, false⟩]), (191, [⟨187, 1, false⟩], [⟨171, 1, false⟩])]
+
+theorem odd_obl3 : oblig oS3 oB3 oIds3 = oO3 := by decide +kernel
+
+def oO4 : List (Nat × List Tm × List Tm) := [(192, [⟨184, 3, false⟩], [⟨164, 1, false⟩]), (193, [⟨185, 3, false⟩], [⟨165, 1, false⟩]), (194, [⟨186, 3, false⟩], [⟨166, 1, false⟩]), (195, [⟨187, 3, false⟩], [⟨167, 1, false⟩]), (196, [⟨184, 3, false⟩], [⟨160, 1, false⟩]), (197, [⟨185, 3, false⟩], [⟨161, 1, false⟩]), (198, [⟨186, 3, false⟩], [⟨162, 1, false⟩]), (199, [⟨187, 3, false⟩], [⟨163, 1, false⟩]), (200, [⟨192, 1, false⟩], [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩, ⟨92, 1, true⟩, ⟨84, 2, false⟩, ⟨88, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (201, [⟨193, 1, false⟩], [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩, ⟨93, 1, true⟩, ⟨85, 2, false⟩, ⟨89, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (202, [⟨194, 1, false⟩], [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩, ⟨94, 1, true⟩, ⟨86, 2, false⟩, ⟨90, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (203, [⟨195, 1, false⟩], [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩, ⟨95, 1, true⟩, ⟨87, 2, false⟩, ⟨91, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (204, [⟨192, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 1, true⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (205, [⟨193, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 1, true⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (206, [⟨194, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 1, true⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (207, [⟨195, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 1, true⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (208, [⟨196, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (209, [⟨197, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (210, [⟨198, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (211, [⟨199, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (212, [⟨196, 1, false⟩], [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩]), (213, [⟨197, 1, false⟩], [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩]), (214, [⟨198, 1, false⟩], [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩]), (215, [⟨199, 1, false⟩], [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩]), (216, [⟨188, 1, false⟩], [⟨188, 1, false⟩]), (217, [⟨189, 1, false⟩], [⟨189, 1, false⟩]), (218, [⟨190, 1, false⟩], [⟨190, 1, false⟩]), (219, [⟨191, 1, false⟩], [⟨191, 1, false⟩]), (220, [⟨188, 3, false⟩], [⟨216, 3, false⟩]), (221, [⟨189, 3, false⟩], [⟨217, 3, false⟩]), (222, [⟨190, 3, false⟩], [⟨218, 3, false⟩]), (223, [⟨191, 3, false⟩], [⟨219, 3, false⟩])]
+
+theorem odd_obl4 : oblig oS4 oB4 oIds4 = oO4 := by decide +kernel
+
+def oO5 : List (Nat × List Tm × List Tm) := [(224, [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩], [⟨216, 3, false⟩]), (225, [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩], [⟨217, 3, false⟩]), (226, [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩], [⟨218, 3, false⟩]), (227, [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩], [⟨219, 3, false⟩]), (228, [⟨96, 1, false⟩], [⟨220, 1, false⟩]), (229, [⟨97, 1, false⟩], [⟨221, 1, false⟩]), (230, [⟨98, 1, false⟩], [⟨222, 1, false⟩]), (231, [⟨99, 1, false⟩], [⟨223, 1, false⟩]), (232, [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩], [⟨216, 3, false⟩]), (233, [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩], [⟨217, 3, false⟩]), (234, [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩], [⟨218, 3, false⟩]), (235, [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩], [⟨219, 3, false⟩]), (236, [⟨100, 1, false⟩], [⟨220, 1, false⟩]), (237, [⟨101, 1, false⟩], [⟨221, 1, false⟩]), (238, [⟨102, 1, false⟩], [⟨222, 1, false⟩]), (239, [⟨103, 1, false⟩], [⟨223, 1, false⟩]), (240, [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩], [⟨216, 3, false⟩]), (241, [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩], [⟨217, 3, false⟩]), (242, [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩], [⟨218, 3, false⟩]), (243, [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩], [⟨219, 3, false⟩]), (244, [⟨124, 1, false⟩, ⟨116, 2, true⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩], [⟨216, 3, false⟩]), (245, [⟨125, 1, false⟩, ⟨117, 2, true⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩], [⟨217, 3, false⟩]), (246, [⟨126, 1, false⟩, ⟨118, 2, true⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩], [⟨218, 3, false⟩]), (247, [⟨127, 1, false⟩, ⟨119, 2, true⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩], [⟨219, 3, false⟩]), (248, [⟨128, 1, false⟩, ⟨96, 1, true⟩, ⟨36, 1, false⟩], [⟨200, 1, false⟩]), (249, [⟨129, 1, false⟩, ⟨97, 1, true⟩, ⟨37, 1, false⟩], [⟨201, 1, false⟩]), (250, [⟨130, 1, false⟩, ⟨98, 1, true⟩, ⟨38, 1, false⟩], [⟨202, 1, false⟩]), (251, [⟨131, 1, false⟩, ⟨99, 1, true⟩, ⟨39, 1, false⟩], [⟨203, 1, false⟩]), (252, [⟨248, 1, false⟩], [⟨248, 1, false⟩]), (253, [⟨249, 1, false⟩], [⟨249, 1, false⟩]), (254, [⟨250, 1, false⟩], [⟨250, 1, false⟩]), (255, [⟨251, 1, false⟩], [⟨251, 1, false⟩])]
+
+theorem odd_obl5 : oblig oS5 oB5 oIds5 = oO5 := by decide +kernel
+
+def oO6 : List (Nat × List Tm × List Tm) := [(256, [⟨252, 1, false⟩, ⟨240, 1, true⟩, ⟨224, 2, true⟩, ⟨36, 1, false⟩], [⟨248, 1, false⟩]), (257, [⟨253, 1, false⟩, ⟨241, 1, true⟩, ⟨225, 2, true⟩, ⟨37, 1, false⟩], [⟨249, 1, false⟩]), (258, [⟨254, 1, false⟩, ⟨242, 1, true⟩, ⟨226, 2, true⟩, ⟨38, 1, false⟩], [⟨250, 1, false⟩]), (259, [⟨255, 1, false⟩, ⟨243, 1, true⟩, ⟨227, 2, true⟩, ⟨39, 1, false⟩], [⟨251, 1, false⟩]), (260, [⟨100, 1, false⟩, ⟨128, 1, true⟩, ⟨36, 1, false⟩], [⟨204, 1, false⟩]), (261, [⟨101, 1, false⟩, ⟨129, 1, true⟩, ⟨37, 1, false⟩], [⟨205, 1, false⟩]), (262, [⟨102, 1, false⟩, ⟨130, 1, true⟩, ⟨38, 1, false⟩], [⟨206, 1, false⟩]), (263, [⟨103, 1, false⟩, ⟨131, 1, true⟩, ⟨39, 1, false⟩], [⟨207, 1, false⟩]), (264, [⟨260, 1, false⟩], [⟨260, 1, false⟩]), (265, [⟨261, 1, false⟩], [⟨261, 1, false⟩]), (266, [⟨262, 1, false⟩], [⟨262, 1, false⟩]), (267, [⟨263, 1, false⟩], [⟨263, 1, false⟩]), (268, [⟨264, 1, false⟩, ⟨240, 1, true⟩, ⟨232, 2, true⟩, ⟨36, 1, false⟩], [⟨260, 1, false⟩]), (269, [⟨265, 1, false⟩, ⟨241, 1, true⟩, ⟨233, 2, true⟩, ⟨37, 1, false⟩], [⟨261, 1, false⟩]), (270, [⟨266, 1, false⟩, ⟨242, 1, true⟩, ⟨234, 2, true⟩, ⟨38, 1, false⟩], [⟨262, 1, false⟩]), (271, [⟨267, 1, false⟩, ⟨243, 1, true⟩, ⟨235, 2, true⟩, ⟨39, 1, false⟩], [⟨263, 1, false⟩]), (272, [⟨132, 1, false⟩, ⟨100, 1, false⟩], [⟨208, 1, false⟩]), (273, [⟨133, 1, false⟩, ⟨101, 1, false⟩], [⟨209, 1, false⟩]), (274, [⟨134, 1, false⟩, ⟨102, 1, false⟩], [⟨210, 1, false⟩]), (275, [⟨135, 1, false⟩, ⟨103, 1, false⟩], [⟨211, 1, false⟩]), (276, [⟨272, 1, false⟩], [⟨272, 1, false⟩]), (277, [⟨273, 1, false⟩], [⟨273, 1, false⟩]), (278, [⟨274, 1, false⟩], [⟨274, 1, false⟩]), (279, [⟨275, 1, false⟩], [⟨275, 1, false⟩]), (280, [⟨276, 1, false⟩, ⟨244, 1, true⟩, ⟨232, 2, true⟩, ⟨36, 1, false⟩], [⟨272, 1, false⟩]), (281, [⟨277, 1, false⟩, ⟨245, 1, true⟩, ⟨233, 2, true⟩, ⟨37, 1, false⟩], [⟨273, 1, false⟩]), (282, [⟨278, 1, false⟩, ⟨246, 1, true⟩, ⟨234, 2, true⟩, ⟨38, 1, false⟩], [⟨274, 1, false⟩]), (283, [⟨279, 1, false⟩, ⟨247, 1, true⟩, ⟨235, 2, true⟩, ⟨39, 1, false⟩], [⟨275, 1, false⟩]), (284, [⟨132, 1, false⟩, ⟨96, 1, false⟩], [⟨212, 1, false⟩]), (285, [⟨133, 1, false⟩, ⟨97, 1, false⟩], [⟨213, 1, false⟩]), (286, [⟨134, 1, false⟩, ⟨98, 1, false⟩], [⟨214, 1, false⟩]), (287, [⟨135, 1, false⟩, ⟨99, 1, false⟩], [⟨215, 1, false⟩])]
+
+theorem odd_obl6 : oblig oS6 oB6 oIds6 = oO6 := by decide +kernel
+
+def oO7 : List (Nat × List Tm × List Tm) := [(288, [⟨284, 1, false⟩], [⟨284, 1, false⟩]), (289, [⟨285, 1, false⟩], [⟨285, 1, false⟩]), (290, [⟨286, 1, false⟩], [⟨286, 1, false⟩]), (291, [⟨287, 1, false⟩], [⟨287, 1, false⟩]), (292, [⟨288, 1, false⟩, ⟨244, 1, true⟩, ⟨224, 2, true⟩, ⟨36, 1, false⟩], [⟨284, 1, false⟩]), (293, [⟨289, 1, false⟩, ⟨245, 1, true⟩, ⟨225, 2, true⟩, ⟨37, 1, false⟩], [⟨285, 1, false⟩]), (294, [⟨290, 1, false⟩, ⟨246, 1, true⟩, ⟨226, 2, true⟩, ⟨38, 1, false⟩], [⟨286, 1, false⟩]), (295, [⟨291, 1, false⟩, ⟨247, 1, true⟩, ⟨227, 2, true⟩, ⟨39, 1, false⟩], [⟨287, 1, false⟩]), (296, [⟨132, 1, false⟩, ⟨96, 1, true⟩, ⟨36, 1, false⟩], [⟨212, 1, false⟩]), (297, [⟨133, 1, false⟩, ⟨97, 1, true⟩, ⟨37, 1, false⟩], [⟨213, 1, false⟩]), (298, [⟨134, 1, false⟩, ⟨98, 1, true⟩, ⟨38, 1, false⟩], [⟨214, 1, false⟩]), (299, [⟨135, 1, false⟩, ⟨99, 1, true⟩, ⟨39, 1, false⟩], [⟨215, 1, false⟩]), (300, [⟨296, 1, false⟩], [⟨296, 1, false⟩]), (301, [⟨297, 1, false⟩], [⟨297, 1, false⟩]), (302, [⟨298, 1, false⟩], [⟨298, 1, false⟩]), (303, [⟨299, 1, false⟩], [⟨299, 1, false⟩]), (304, [⟨300, 1, false⟩, ⟨244, 1, true⟩, ⟨224, 2, true⟩, ⟨36, 1, false⟩], [⟨296, 1, false⟩]), (305, [⟨301, 1, false⟩, ⟨245, 1, true⟩, ⟨225, 2, true⟩, ⟨37, 1, false⟩], [⟨297, 1, false⟩]), (306, [⟨302, 1, false⟩, ⟨246, 1, true⟩, ⟨226, 2, true⟩, ⟨38, 1, false⟩], [⟨298, 1, false⟩]), (307, [⟨303, 1, false⟩, ⟨247, 1, true⟩, ⟨227, 2, true⟩, ⟨39, 1, false⟩], [⟨299, 1, false⟩]), (308, [⟨132, 1, false⟩, ⟨100, 1, true⟩, ⟨36, 1, false⟩], [⟨208, 1, false⟩]), (309, [⟨133, 1, false⟩, ⟨101, 1, true⟩, ⟨37, 1, false⟩], [⟨209, 1, false⟩]), (310, [⟨134, 1, false⟩, ⟨102, 1, true⟩, ⟨38, 1, false⟩], [⟨210, 1, false⟩]), (311, [⟨135, 1, false⟩, ⟨103, 1, true⟩, ⟨39, 1, false⟩], [⟨211, 1, false⟩]), (312, [⟨308, 1, false⟩], [⟨308, 1, false⟩]), (313, [⟨309, 1, false⟩], [⟨309, 1, false⟩]), (314, [⟨310, 1, false⟩], [⟨310, 1, false⟩]), (315, [⟨311, 1, false⟩], [⟨311, 1, false⟩]), (316, [⟨312, 1, false⟩, ⟨244, 1, true⟩, ⟨232, 2, true⟩, ⟨36, 1, false⟩], [⟨308, 1, false⟩]), (317, [⟨313, 1, false⟩, ⟨245, 1, true⟩, ⟨233, 2, true⟩, ⟨37, 1, false⟩], [⟨309, 1, false⟩]), (318, [⟨314, 1, false⟩, ⟨246, 1, true⟩, ⟨234, 2, true⟩, ⟨38, 1, false⟩], [⟨310, 1, false⟩]), (319, [⟨315, 1, false⟩, ⟨247, 1, true⟩, ⟨235, 2, true⟩, ⟨39, 1, false⟩], [⟨311, 1, false⟩])]
+
+theorem odd_obl7 : oblig oS7 oB7 oIds7 = oO7 := by decide +kernel
+
+theorem ob_r1_0 (I : Nat → OddIn m) : oEnv I 64 = evF (oEnv I) [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨8, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨16, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r1_1 (I : Nat → OddIn m) : oEnv I 65 = evF (oEnv I) [⟨13, 1, false⟩, ⟨1, 1, true⟩, ⟨9, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨17, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r1_2 (I : Nat → OddIn m) : oEnv I 66 = evF (oEnv I) [⟨14, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨18, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r1_3 (I : Nat → OddIn m) : oEnv I 67 = evF (oEnv I) [⟨15, 1, false⟩, ⟨3, 1, true⟩, ⟨11, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨19, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r_0 (I : Nat → OddIn m) : oEnv I 68 = evF (oEnv I) [⟨64, 1, false⟩] * evF (oEnv I) [⟨24, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r_1 (I : Nat → OddIn m) : oEnv I 69 = evF (oEnv I) [⟨65, 1, false⟩] * evF (oEnv I) [⟨25, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r_2 (I : Nat → OddIn m) : oEnv I 70 = evF (oEnv I) [⟨66, 1, false⟩] * evF (oEnv I) [⟨26, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r, Bool.cond_false, fin1]
+  grind
+
+theorem ob_r_3 (I : Nat → OddIn m) : oEnv I 71 = evF (oEnv I) [⟨67, 1, false⟩] * evF (oEnv I) [⟨27, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_r, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwA_0 (I : Nat → OddIn m) : oEnv I 72 = evF (oEnv I) [⟨12, 1, false⟩, ⟨0, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨68, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwA, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwA_1 (I : Nat → OddIn m) : oEnv I 73 = evF (oEnv I) [⟨13, 1, false⟩, ⟨1, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨69, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwA, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwA_2 (I : Nat → OddIn m) : oEnv I 74 = evF (oEnv I) [⟨14, 1, false⟩, ⟨2, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨70, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwA, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwA_3 (I : Nat → OddIn m) : oEnv I 75 = evF (oEnv I) [⟨15, 1, false⟩, ⟨3, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨71, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwA, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttA_0 (I : Nat → OddIn m) : oEnv I 76 = evF (oEnv I) [⟨8, 1, false⟩] * evF (oEnv I) [⟨68, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttA_1 (I : Nat → OddIn m) : oEnv I 77 = evF (oEnv I) [⟨9, 1, false⟩] * evF (oEnv I) [⟨69, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttA_2 (I : Nat → OddIn m) : oEnv I 78 = evF (oEnv I) [⟨10, 1, false⟩] * evF (oEnv I) [⟨70, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttA_3 (I : Nat → OddIn m) : oEnv I 79 = evF (oEnv I) [⟨11, 1, false⟩] * evF (oEnv I) [⟨71, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssA_0 (I : Nat → OddIn m) : oEnv I 80 = evF (oEnv I) [⟨0, 1, false⟩] * evF (oEnv I) [⟨68, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssA_1 (I : Nat → OddIn m) : oEnv I 81 = evF (oEnv I) [⟨1, 1, false⟩] * evF (oEnv I) [⟨69, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssA_2 (I : Nat → OddIn m) : oEnv I 82 = evF (oEnv I) [⟨2, 1, false⟩] * evF (oEnv I) [⟨70, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssA_3 (I : Nat → OddIn m) : oEnv I 83 = evF (oEnv I) [⟨3, 1, false⟩] * evF (oEnv I) [⟨71, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BA_0 (I : Nat → OddIn m) : oEnv I 84 = evF (oEnv I) [⟨76, 4, false⟩] * evF (oEnv I) [⟨72, 1, false⟩, ⟨80, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BA_1 (I : Nat → OddIn m) : oEnv I 85 = evF (oEnv I) [⟨77, 4, false⟩] * evF (oEnv I) [⟨73, 1, false⟩, ⟨81, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BA_2 (I : Nat → OddIn m) : oEnv I 86 = evF (oEnv I) [⟨78, 4, false⟩] * evF (oEnv I) [⟨74, 1, false⟩, ⟨82, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BA_3 (I : Nat → OddIn m) : oEnv I 87 = evF (oEnv I) [⟨79, 4, false⟩] * evF (oEnv I) [⟨75, 1, false⟩, ⟨83, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CA_0 (I : Nat → OddIn m) : oEnv I 88 = evF (oEnv I) [⟨76, 4, false⟩] * evF (oEnv I) [⟨72, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CA_1 (I : Nat → OddIn m) : oEnv I 89 = evF (oEnv I) [⟨77, 4, false⟩] * evF (oEnv I) [⟨73, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CA_2 (I : Nat → OddIn m) : oEnv I 90 = evF (oEnv I) [⟨78, 4, false⟩] * evF (oEnv I) [⟨74, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CA_3 (I : Nat → OddIn m) : oEnv I 91 = evF (oEnv I) [⟨79, 4, false⟩] * evF (oEnv I) [⟨75, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLA_0 (I : Nat → OddIn m) : oEnv I 92 = evF (oEnv I) [⟨72, 1, false⟩, ⟨80, 1, false⟩, ⟨76, 1, false⟩] * evF (oEnv I) [⟨72, 1, false⟩, ⟨80, 1, false⟩, ⟨76, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLA_1 (I : Nat → OddIn m) : oEnv I 93 = evF (oEnv I) [⟨73, 1, false⟩, ⟨81, 1, false⟩, ⟨77, 1, false⟩] * evF (oEnv I) [⟨73, 1, false⟩, ⟨81, 1, false⟩, ⟨77, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLA_2 (I : Nat → OddIn m) : oEnv I 94 = evF (oEnv I) [⟨74, 1, false⟩, ⟨82, 1, false⟩, ⟨78, 1, false⟩] * evF (oEnv I) [⟨74, 1, false⟩, ⟨82, 1, false⟩, ⟨78, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLA_3 (I : Nat → OddIn m) : oEnv I 95 = evF (oEnv I) [⟨75, 1, false⟩, ⟨83, 1, false⟩, ⟨79, 1, false⟩] * evF (oEnv I) [⟨75, 1, false⟩, ⟨83, 1, false⟩, ⟨79, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLA, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y1_0 (I : Nat → OddIn m) : oEnv I 96 = evF (oEnv I) [⟨84, 3, false⟩] * evF (oEnv I) [⟨80, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y1_1 (I : Nat → OddIn m) : oEnv I 97 = evF (oEnv I) [⟨85, 3, false⟩] * evF (oEnv I) [⟨81, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y1_2 (I : Nat → OddIn m) : oEnv I 98 = evF (oEnv I) [⟨86, 3, false⟩] * evF (oEnv I) [⟨82, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y1_3 (I : Nat → OddIn m) : oEnv I 99 = evF (oEnv I) [⟨87, 3, false⟩] * evF (oEnv I) [⟨83, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y3_0 (I : Nat → OddIn m) : oEnv I 100 = evF (oEnv I) [⟨84, 3, false⟩] * evF (oEnv I) [⟨72, 1, false⟩, ⟨76, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y3_1 (I : Nat → OddIn m) : oEnv I 101 = evF (oEnv I) [⟨85, 3, false⟩] * evF (oEnv I) [⟨73, 1, false⟩, ⟨77, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y3_2 (I : Nat → OddIn m) : oEnv I 102 = evF (oEnv I) [⟨86, 3, false⟩] * evF (oEnv I) [⟨74, 1, false⟩, ⟨78, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y3_3 (I : Nat → OddIn m) : oEnv I 103 = evF (oEnv I) [⟨87, 3, false⟩] * evF (oEnv I) [⟨75, 1, false⟩, ⟨79, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwB_0 (I : Nat → OddIn m) : oEnv I 104 = evF (oEnv I) [⟨32, 1, false⟩, ⟨20, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨4, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwB, oL_H2u, oL_s2u, oL_et0u, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwB_1 (I : Nat → OddIn m) : oEnv I 105 = evF (oEnv I) [⟨33, 1, false⟩, ⟨21, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨5, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwB, oL_H2u, oL_s2u, oL_et0u, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwB_2 (I : Nat → OddIn m) : oEnv I 106 = evF (oEnv I) [⟨34, 1, false⟩, ⟨22, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨6, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwB, oL_H2u, oL_s2u, oL_et0u, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_wwB_3 (I : Nat → OddIn m) : oEnv I 107 = evF (oEnv I) [⟨35, 1, false⟩, ⟨23, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨7, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_wwB, oL_H2u, oL_s2u, oL_et0u, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttB_0 (I : Nat → OddIn m) : oEnv I 108 = evF (oEnv I) [⟨28, 1, false⟩] * evF (oEnv I) [⟨4, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttB, oL_t2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttB_1 (I : Nat → OddIn m) : oEnv I 109 = evF (oEnv I) [⟨29, 1, false⟩] * evF (oEnv I) [⟨5, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttB, oL_t2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttB_2 (I : Nat → OddIn m) : oEnv I 110 = evF (oEnv I) [⟨30, 1, false⟩] * evF (oEnv I) [⟨6, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttB, oL_t2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ttB_3 (I : Nat → OddIn m) : oEnv I 111 = evF (oEnv I) [⟨31, 1, false⟩] * evF (oEnv I) [⟨7, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ttB, oL_t2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssB_0 (I : Nat → OddIn m) : oEnv I 112 = evF (oEnv I) [⟨20, 1, false⟩] * evF (oEnv I) [⟨4, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssB, oL_s2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssB_1 (I : Nat → OddIn m) : oEnv I 113 = evF (oEnv I) [⟨21, 1, false⟩] * evF (oEnv I) [⟨5, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssB, oL_s2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssB_2 (I : Nat → OddIn m) : oEnv I 114 = evF (oEnv I) [⟨22, 1, false⟩] * evF (oEnv I) [⟨6, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssB, oL_s2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ssB_3 (I : Nat → OddIn m) : oEnv I 115 = evF (oEnv I) [⟨23, 1, false⟩] * evF (oEnv I) [⟨7, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ssB, oL_s2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BB_0 (I : Nat → OddIn m) : oEnv I 116 = evF (oEnv I) [⟨108, 4, false⟩] * evF (oEnv I) [⟨104, 1, false⟩, ⟨112, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BB_1 (I : Nat → OddIn m) : oEnv I 117 = evF (oEnv I) [⟨109, 4, false⟩] * evF (oEnv I) [⟨105, 1, false⟩, ⟨113, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BB_2 (I : Nat → OddIn m) : oEnv I 118 = evF (oEnv I) [⟨110, 4, false⟩] * evF (oEnv I) [⟨106, 1, false⟩, ⟨114, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_BB_3 (I : Nat → OddIn m) : oEnv I 119 = evF (oEnv I) [⟨111, 4, false⟩] * evF (oEnv I) [⟨107, 1, false⟩, ⟨115, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_BB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CB_0 (I : Nat → OddIn m) : oEnv I 120 = evF (oEnv I) [⟨108, 4, false⟩] * evF (oEnv I) [⟨104, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CB_1 (I : Nat → OddIn m) : oEnv I 121 = evF (oEnv I) [⟨109, 4, false⟩] * evF (oEnv I) [⟨105, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CB_2 (I : Nat → OddIn m) : oEnv I 122 = evF (oEnv I) [⟨110, 4, false⟩] * evF (oEnv I) [⟨106, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_CB_3 (I : Nat → OddIn m) : oEnv I 123 = evF (oEnv I) [⟨111, 4, false⟩] * evF (oEnv I) [⟨107, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_CB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLB_0 (I : Nat → OddIn m) : oEnv I 124 = evF (oEnv I) [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩] * evF (oEnv I) [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLB_1 (I : Nat → OddIn m) : oEnv I 125 = evF (oEnv I) [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩] * evF (oEnv I) [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLB_2 (I : Nat → OddIn m) : oEnv I 126 = evF (oEnv I) [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩] * evF (oEnv I) [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_LLB_3 (I : Nat → OddIn m) : oEnv I 127 = evF (oEnv I) [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩] * evF (oEnv I) [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_LLB, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y4_0 (I : Nat → OddIn m) : oEnv I 128 = evF (oEnv I) [⟨116, 3, false⟩] * evF (oEnv I) [⟨112, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y4_1 (I : Nat → OddIn m) : oEnv I 129 = evF (oEnv I) [⟨117, 3, false⟩] * evF (oEnv I) [⟨113, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y4_2 (I : Nat → OddIn m) : oEnv I 130 = evF (oEnv I) [⟨118, 3, false⟩] * evF (oEnv I) [⟨114, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y4_3 (I : Nat → OddIn m) : oEnv I 131 = evF (oEnv I) [⟨119, 3, false⟩] * evF (oEnv I) [⟨115, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y12_0 (I : Nat → OddIn m) : oEnv I 132 = evF (oEnv I) [⟨116, 3, false⟩] * evF (oEnv I) [⟨104, 1, false⟩, ⟨108, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y12_1 (I : Nat → OddIn m) : oEnv I 133 = evF (oEnv I) [⟨117, 3, false⟩] * evF (oEnv I) [⟨105, 1, false⟩, ⟨109, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y12_2 (I : Nat → OddIn m) : oEnv I 134 = evF (oEnv I) [⟨118, 3, false⟩] * evF (oEnv I) [⟨106, 1, false⟩, ⟨110, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Y12_3 (I : Nat → OddIn m) : oEnv I 135 = evF (oEnv I) [⟨119, 3, false⟩] * evF (oEnv I) [⟨107, 1, false⟩, ⟨111, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Y12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_lY_0 (I : Nat → OddIn m) : oEnv I 136 = evF (oEnv I) [⟨104, 1, false⟩, ⟨112, 1, false⟩, ⟨108, 1, false⟩] * evF (oEnv I) [⟨128, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_lY, Bool.cond_false, fin1]
+  grind
+
+theorem ob_lY_1 (I : Nat → OddIn m) : oEnv I 137 = evF (oEnv I) [⟨105, 1, false⟩, ⟨113, 1, false⟩, ⟨109, 1, false⟩] * evF (oEnv I) [⟨129, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_lY, Bool.cond_false, fin1]
+  grind
+
+theorem ob_lY_2 (I : Nat → OddIn m) : oEnv I 138 = evF (oEnv I) [⟨106, 1, false⟩, ⟨114, 1, false⟩, ⟨110, 1, false⟩] * evF (oEnv I) [⟨130, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_lY, Bool.cond_false, fin1]
+  grind
+
+theorem ob_lY_3 (I : Nat → OddIn m) : oEnv I 139 = evF (oEnv I) [⟨107, 1, false⟩, ⟨115, 1, false⟩, ⟨111, 1, false⟩] * evF (oEnv I) [⟨131, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_lY, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee_0 (I : Nat → OddIn m) : oEnv I 140 = evF (oEnv I) [⟨24, 1, false⟩] * evF (oEnv I) [⟨4, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee, oL_et2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee_1 (I : Nat → OddIn m) : oEnv I 141 = evF (oEnv I) [⟨25, 1, false⟩] * evF (oEnv I) [⟨5, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee, oL_et2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee_2 (I : Nat → OddIn m) : oEnv I 142 = evF (oEnv I) [⟨26, 1, false⟩] * evF (oEnv I) [⟨6, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee, oL_et2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee_3 (I : Nat → OddIn m) : oEnv I 143 = evF (oEnv I) [⟨27, 1, false⟩] * evF (oEnv I) [⟨7, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee, oL_et2u, oL_et0u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee2_0 (I : Nat → OddIn m) : oEnv I 144 = evF (oEnv I) [⟨140, 1, false⟩] * evF (oEnv I) [⟨140, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee2_1 (I : Nat → OddIn m) : oEnv I 145 = evF (oEnv I) [⟨141, 1, false⟩] * evF (oEnv I) [⟨141, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee2_2 (I : Nat → OddIn m) : oEnv I 146 = evF (oEnv I) [⟨142, 1, false⟩] * evF (oEnv I) [⟨142, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_ee2_3 (I : Nat → OddIn m) : oEnv I 147 = evF (oEnv I) [⟨143, 1, false⟩] * evF (oEnv I) [⟨143, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_ee2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv1_0 (I : Nat → OddIn m) : oEnv I 148 = evF (oEnv I) [⟨140, 6, false⟩] * evF (oEnv I) [⟨144, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv1_1 (I : Nat → OddIn m) : oEnv I 149 = evF (oEnv I) [⟨141, 6, false⟩] * evF (oEnv I) [⟨145, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv1_2 (I : Nat → OddIn m) : oEnv I 150 = evF (oEnv I) [⟨142, 6, false⟩] * evF (oEnv I) [⟨146, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv1_3 (I : Nat → OddIn m) : oEnv I 151 = evF (oEnv I) [⟨143, 6, false⟩] * evF (oEnv I) [⟨147, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv_0 (I : Nat → OddIn m) : oEnv I 152 = evF (oEnv I) [⟨20, 4, false⟩] * evF (oEnv I) [⟨148, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv, oL_s2u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv_1 (I : Nat → OddIn m) : oEnv I 153 = evF (oEnv I) [⟨21, 4, false⟩] * evF (oEnv I) [⟨149, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv, oL_s2u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv_2 (I : Nat → OddIn m) : oEnv I 154 = evF (oEnv I) [⟨22, 4, false⟩] * evF (oEnv I) [⟨150, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv, oL_s2u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vv_3 (I : Nat → OddIn m) : oEnv I 155 = evF (oEnv I) [⟨23, 4, false⟩] * evF (oEnv I) [⟨151, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vv, oL_s2u, Bool.cond_false, fin1]
+  grind
+
+theorem ob_X4sq_0 (I : Nat → OddIn m) : oEnv I 156 = evF (oEnv I) [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_X4sq, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_X4sq_1 (I : Nat → OddIn m) : oEnv I 157 = evF (oEnv I) [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_X4sq, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_X4sq_2 (I : Nat → OddIn m) : oEnv I 158 = evF (oEnv I) [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_X4sq, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_X4sq_3 (I : Nat → OddIn m) : oEnv I 159 = evF (oEnv I) [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_X4sq, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p0_0 (I : Nat → OddIn m) : oEnv I 160 = evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 1, true⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩, ⟨92, 1, true⟩, ⟨84, 2, false⟩, ⟨88, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p0, oL_X1, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p0_1 (I : Nat → OddIn m) : oEnv I 161 = evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 1, true⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩, ⟨93, 1, true⟩, ⟨85, 2, false⟩, ⟨89, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p0, oL_X1, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p0_2 (I : Nat → OddIn m) : oEnv I 162 = evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 1, true⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩, ⟨94, 1, true⟩, ⟨86, 2, false⟩, ⟨90, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p0, oL_X1, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p0_3 (I : Nat → OddIn m) : oEnv I 163 = evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 1, true⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩, ⟨95, 1, true⟩, ⟨87, 2, false⟩, ⟨91, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p0, oL_X1, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p1_0 (I : Nat → OddIn m) : oEnv I 164 = evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p1, oL_X1, oL_X12, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p1_1 (I : Nat → OddIn m) : oEnv I 165 = evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p1, oL_X1, oL_X12, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p1_2 (I : Nat → OddIn m) : oEnv I 166 = evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p1, oL_X1, oL_X12, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_p1_3 (I : Nat → OddIn m) : oEnv I 167 = evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_p1, oL_X1, oL_X12, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_D_0 (I : Nat → OddIn m) : oEnv I 168 = evF (oEnv I) [⟨160, 1, false⟩] * evF (oEnv I) [⟨164, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_D, Bool.cond_false, fin1]
+  grind
+
+theorem ob_D_1 (I : Nat → OddIn m) : oEnv I 169 = evF (oEnv I) [⟨161, 1, false⟩] * evF (oEnv I) [⟨165, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_D, Bool.cond_false, fin1]
+  grind
+
+theorem ob_D_2 (I : Nat → OddIn m) : oEnv I 170 = evF (oEnv I) [⟨162, 1, false⟩] * evF (oEnv I) [⟨166, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_D, Bool.cond_false, fin1]
+  grind
+
+theorem ob_D_3 (I : Nat → OddIn m) : oEnv I 171 = evF (oEnv I) [⟨163, 1, false⟩] * evF (oEnv I) [⟨167, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_D, Bool.cond_false, fin1]
+  grind
+
+theorem ob_DK_0 (I : Nat → OddIn m) : oEnv I 172 = evF (oEnv I) [⟨168, 1, false⟩] * evF (oEnv I) [⟨156, 1, false⟩, ⟨136, 2, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_DK, oL_K4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_DK_1 (I : Nat → OddIn m) : oEnv I 173 = evF (oEnv I) [⟨169, 1, false⟩] * evF (oEnv I) [⟨157, 1, false⟩, ⟨137, 2, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_DK, oL_K4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_DK_2 (I : Nat → OddIn m) : oEnv I 174 = evF (oEnv I) [⟨170, 1, false⟩] * evF (oEnv I) [⟨158, 1, false⟩, ⟨138, 2, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_DK, oL_K4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_DK_3 (I : Nat → OddIn m) : oEnv I 175 = evF (oEnv I) [⟨171, 1, false⟩] * evF (oEnv I) [⟨159, 1, false⟩, ⟨139, 2, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_DK, oL_K4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_h_0 (I : Nat → OddIn m) : oEnv I 176 = evF (oEnv I) [⟨172, 1, false⟩] * evF (oEnv I) [⟨173, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_h, Bool.cond_false, fin1]
+  grind
+
+theorem ob_h_1 (I : Nat → OddIn m) : oEnv I 177 = evF (oEnv I) [⟨173, 1, false⟩] * evF (oEnv I) [⟨172, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_h, Bool.cond_false, fin1]
+  grind
+
+theorem ob_h_2 (I : Nat → OddIn m) : oEnv I 178 = evF (oEnv I) [⟨174, 1, false⟩] * evF (oEnv I) [⟨175, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_h, Bool.cond_false, fin1]
+  grind
+
+theorem ob_h_3 (I : Nat → OddIn m) : oEnv I 179 = evF (oEnv I) [⟨175, 1, false⟩] * evF (oEnv I) [⟨174, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_h, Bool.cond_false, fin1]
+  grind
+
+theorem ob_O_0 (I : Nat → OddIn m) : oEnv I 180 = evF (oEnv I) [⟨173, 1, false⟩] * evF (oEnv I) [⟨178, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_O, Bool.cond_false, fin1]
+  grind
+
+theorem ob_O_1 (I : Nat → OddIn m) : oEnv I 181 = evF (oEnv I) [⟨172, 1, false⟩] * evF (oEnv I) [⟨179, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_O, Bool.cond_false, fin1]
+  grind
+
+theorem ob_O_2 (I : Nat → OddIn m) : oEnv I 182 = evF (oEnv I) [⟨175, 1, false⟩] * evF (oEnv I) [⟨176, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_O, Bool.cond_false, fin1]
+  grind
+
+theorem ob_O_3 (I : Nat → OddIn m) : oEnv I 183 = evF (oEnv I) [⟨174, 1, false⟩] * evF (oEnv I) [⟨177, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_O, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vo_0 (I : Nat → OddIn m) : oEnv I 184 = evF (oEnv I) [⟨152, 1, false⟩] * evF (oEnv I) [⟨180, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vo, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vo_1 (I : Nat → OddIn m) : oEnv I 185 = evF (oEnv I) [⟨153, 1, false⟩] * evF (oEnv I) [⟨181, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vo, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vo_2 (I : Nat → OddIn m) : oEnv I 186 = evF (oEnv I) [⟨154, 1, false⟩] * evF (oEnv I) [⟨182, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vo, Bool.cond_false, fin1]
+  grind
+
+theorem ob_vo_3 (I : Nat → OddIn m) : oEnv I 187 = evF (oEnv I) [⟨155, 1, false⟩] * evF (oEnv I) [⟨183, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_vo, Bool.cond_false, fin1]
+  grind
+
+theorem ob_F_0 (I : Nat → OddIn m) : oEnv I 188 = evF (oEnv I) [⟨184, 1, false⟩] * evF (oEnv I) [⟨168, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_F, Bool.cond_false, fin1]
+  grind
+
+theorem ob_F_1 (I : Nat → OddIn m) : oEnv I 189 = evF (oEnv I) [⟨185, 1, false⟩] * evF (oEnv I) [⟨169, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_F, Bool.cond_false, fin1]
+  grind
+
+theorem ob_F_2 (I : Nat → OddIn m) : oEnv I 190 = evF (oEnv I) [⟨186, 1, false⟩] * evF (oEnv I) [⟨170, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_F, Bool.cond_false, fin1]
+  grind
+
+theorem ob_F_3 (I : Nat → OddIn m) : oEnv I 191 = evF (oEnv I) [⟨187, 1, false⟩] * evF (oEnv I) [⟨171, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_F, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q0_0 (I : Nat → OddIn m) : oEnv I 192 = evF (oEnv I) [⟨184, 3, false⟩] * evF (oEnv I) [⟨164, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q0_1 (I : Nat → OddIn m) : oEnv I 193 = evF (oEnv I) [⟨185, 3, false⟩] * evF (oEnv I) [⟨165, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q0_2 (I : Nat → OddIn m) : oEnv I 194 = evF (oEnv I) [⟨186, 3, false⟩] * evF (oEnv I) [⟨166, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q0_3 (I : Nat → OddIn m) : oEnv I 195 = evF (oEnv I) [⟨187, 3, false⟩] * evF (oEnv I) [⟨167, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q1_0 (I : Nat → OddIn m) : oEnv I 196 = evF (oEnv I) [⟨184, 3, false⟩] * evF (oEnv I) [⟨160, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q1_1 (I : Nat → OddIn m) : oEnv I 197 = evF (oEnv I) [⟨185, 3, false⟩] * evF (oEnv I) [⟨161, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q1_2 (I : Nat → OddIn m) : oEnv I 198 = evF (oEnv I) [⟨186, 3, false⟩] * evF (oEnv I) [⟨162, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_q1_3 (I : Nat → OddIn m) : oEnv I 199 = evF (oEnv I) [⟨187, 3, false⟩] * evF (oEnv I) [⟨163, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_q1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eA_0 (I : Nat → OddIn m) : oEnv I 200 = evF (oEnv I) [⟨192, 1, false⟩] * evF (oEnv I) [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩, ⟨92, 1, true⟩, ⟨84, 2, false⟩, ⟨88, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eA, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eA_1 (I : Nat → OddIn m) : oEnv I 201 = evF (oEnv I) [⟨193, 1, false⟩] * evF (oEnv I) [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩, ⟨93, 1, true⟩, ⟨85, 2, false⟩, ⟨89, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eA, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eA_2 (I : Nat → OddIn m) : oEnv I 202 = evF (oEnv I) [⟨194, 1, false⟩] * evF (oEnv I) [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩, ⟨94, 1, true⟩, ⟨86, 2, false⟩, ⟨90, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eA, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eA_3 (I : Nat → OddIn m) : oEnv I 203 = evF (oEnv I) [⟨195, 1, false⟩] * evF (oEnv I) [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩, ⟨95, 1, true⟩, ⟨87, 2, false⟩, ⟨91, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eA, oL_X4, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eB_0 (I : Nat → OddIn m) : oEnv I 204 = evF (oEnv I) [⟨192, 1, false⟩] * evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 1, true⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eB, oL_X1, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eB_1 (I : Nat → OddIn m) : oEnv I 205 = evF (oEnv I) [⟨193, 1, false⟩] * evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 1, true⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eB, oL_X1, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eB_2 (I : Nat → OddIn m) : oEnv I 206 = evF (oEnv I) [⟨194, 1, false⟩] * evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 1, true⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eB, oL_X1, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eB_3 (I : Nat → OddIn m) : oEnv I 207 = evF (oEnv I) [⟨195, 1, false⟩] * evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 1, true⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eB, oL_X1, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eC_0 (I : Nat → OddIn m) : oEnv I 208 = evF (oEnv I) [⟨196, 1, false⟩] * evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eC, oL_X1, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eC_1 (I : Nat → OddIn m) : oEnv I 209 = evF (oEnv I) [⟨197, 1, false⟩] * evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eC, oL_X1, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eC_2 (I : Nat → OddIn m) : oEnv I 210 = evF (oEnv I) [⟨198, 1, false⟩] * evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eC, oL_X1, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eC_3 (I : Nat → OddIn m) : oEnv I 211 = evF (oEnv I) [⟨199, 1, false⟩] * evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eC, oL_X1, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eD_0 (I : Nat → OddIn m) : oEnv I 212 = evF (oEnv I) [⟨196, 1, false⟩] * evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩, ⟨124, 1, true⟩, ⟨116, 2, false⟩, ⟨120, 1, false⟩, ⟨36, 1, true⟩, ⟨36, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eD, oL_X3, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eD_1 (I : Nat → OddIn m) : oEnv I 213 = evF (oEnv I) [⟨197, 1, false⟩] * evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩, ⟨125, 1, true⟩, ⟨117, 2, false⟩, ⟨121, 1, false⟩, ⟨37, 1, true⟩, ⟨37, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eD, oL_X3, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eD_2 (I : Nat → OddIn m) : oEnv I 214 = evF (oEnv I) [⟨198, 1, false⟩] * evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩, ⟨126, 1, true⟩, ⟨118, 2, false⟩, ⟨122, 1, false⟩, ⟨38, 1, true⟩, ⟨38, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eD, oL_X3, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_eD_3 (I : Nat → OddIn m) : oEnv I 215 = evF (oEnv I) [⟨199, 1, false⟩] * evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩, ⟨127, 1, true⟩, ⟨119, 2, false⟩, ⟨123, 1, false⟩, ⟨39, 1, true⟩, ⟨39, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_eD, oL_X3, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_FF_0 (I : Nat → OddIn m) : oEnv I 216 = evF (oEnv I) [⟨188, 1, false⟩] * evF (oEnv I) [⟨188, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_FF, Bool.cond_false, fin1]
+  grind
+
+theorem ob_FF_1 (I : Nat → OddIn m) : oEnv I 217 = evF (oEnv I) [⟨189, 1, false⟩] * evF (oEnv I) [⟨189, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_FF, Bool.cond_false, fin1]
+  grind
+
+theorem ob_FF_2 (I : Nat → OddIn m) : oEnv I 218 = evF (oEnv I) [⟨190, 1, false⟩] * evF (oEnv I) [⟨190, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_FF, Bool.cond_false, fin1]
+  grind
+
+theorem ob_FF_3 (I : Nat → OddIn m) : oEnv I 219 = evF (oEnv I) [⟨191, 1, false⟩] * evF (oEnv I) [⟨191, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_FF, Bool.cond_false, fin1]
+  grind
+
+theorem ob_f3_0 (I : Nat → OddIn m) : oEnv I 220 = evF (oEnv I) [⟨188, 3, false⟩] * evF (oEnv I) [⟨216, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_f3, Bool.cond_false]
+  grind
+
+theorem ob_f3_1 (I : Nat → OddIn m) : oEnv I 221 = evF (oEnv I) [⟨189, 3, false⟩] * evF (oEnv I) [⟨217, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_f3, Bool.cond_false]
+  grind
+
+theorem ob_f3_2 (I : Nat → OddIn m) : oEnv I 222 = evF (oEnv I) [⟨190, 3, false⟩] * evF (oEnv I) [⟨218, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_f3, Bool.cond_false]
+  grind
+
+theorem ob_f3_3 (I : Nat → OddIn m) : oEnv I 223 = evF (oEnv I) [⟨191, 3, false⟩] * evF (oEnv I) [⟨219, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_f3, Bool.cond_false]
+  grind
+
+theorem ob_x0_0 (I : Nat → OddIn m) : oEnv I 224 = evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 1, false⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨216, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x0, oL_X1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x0_1 (I : Nat → OddIn m) : oEnv I 225 = evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 1, false⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨217, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x0, oL_X1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x0_2 (I : Nat → OddIn m) : oEnv I 226 = evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 1, false⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨218, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x0, oL_X1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x0_3 (I : Nat → OddIn m) : oEnv I 227 = evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 1, false⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨219, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x0, oL_X1, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y0_0 (I : Nat → OddIn m) : oEnv I 228 = evF (oEnv I) [⟨96, 1, false⟩] * evF (oEnv I) [⟨220, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y0_1 (I : Nat → OddIn m) : oEnv I 229 = evF (oEnv I) [⟨97, 1, false⟩] * evF (oEnv I) [⟨221, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y0_2 (I : Nat → OddIn m) : oEnv I 230 = evF (oEnv I) [⟨98, 1, false⟩] * evF (oEnv I) [⟨222, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y0_3 (I : Nat → OddIn m) : oEnv I 231 = evF (oEnv I) [⟨99, 1, false⟩] * evF (oEnv I) [⟨223, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y0, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x1_0 (I : Nat → OddIn m) : oEnv I 232 = evF (oEnv I) [⟨92, 1, false⟩, ⟨84, 2, true⟩, ⟨88, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨216, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x1, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x1_1 (I : Nat → OddIn m) : oEnv I 233 = evF (oEnv I) [⟨93, 1, false⟩, ⟨85, 2, true⟩, ⟨89, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨217, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x1, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x1_2 (I : Nat → OddIn m) : oEnv I 234 = evF (oEnv I) [⟨94, 1, false⟩, ⟨86, 2, true⟩, ⟨90, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨218, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x1, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_x1_3 (I : Nat → OddIn m) : oEnv I 235 = evF (oEnv I) [⟨95, 1, false⟩, ⟨87, 2, true⟩, ⟨91, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨219, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_x1, oL_X3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y1_0 (I : Nat → OddIn m) : oEnv I 236 = evF (oEnv I) [⟨100, 1, false⟩] * evF (oEnv I) [⟨220, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y1_1 (I : Nat → OddIn m) : oEnv I 237 = evF (oEnv I) [⟨101, 1, false⟩] * evF (oEnv I) [⟨221, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y1_2 (I : Nat → OddIn m) : oEnv I 238 = evF (oEnv I) [⟨102, 1, false⟩] * evF (oEnv I) [⟨222, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_y1_3 (I : Nat → OddIn m) : oEnv I 239 = evF (oEnv I) [⟨103, 1, false⟩] * evF (oEnv I) [⟨223, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_y1, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf4_0 (I : Nat → OddIn m) : oEnv I 240 = evF (oEnv I) [⟨124, 1, false⟩, ⟨116, 1, false⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨216, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf4, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf4_1 (I : Nat → OddIn m) : oEnv I 241 = evF (oEnv I) [⟨125, 1, false⟩, ⟨117, 1, false⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨217, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf4, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf4_2 (I : Nat → OddIn m) : oEnv I 242 = evF (oEnv I) [⟨126, 1, false⟩, ⟨118, 1, false⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨218, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf4, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf4_3 (I : Nat → OddIn m) : oEnv I 243 = evF (oEnv I) [⟨127, 1, false⟩, ⟨119, 1, false⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨219, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf4, oL_X4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf12_0 (I : Nat → OddIn m) : oEnv I 244 = evF (oEnv I) [⟨124, 1, false⟩, ⟨116, 2, true⟩, ⟨120, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨216, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf12, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf12_1 (I : Nat → OddIn m) : oEnv I 245 = evF (oEnv I) [⟨125, 1, false⟩, ⟨117, 2, true⟩, ⟨121, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨217, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf12, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf12_2 (I : Nat → OddIn m) : oEnv I 246 = evF (oEnv I) [⟨126, 1, false⟩, ⟨118, 2, true⟩, ⟨122, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨218, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf12, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_xf12_3 (I : Nat → OddIn m) : oEnv I 247 = evF (oEnv I) [⟨127, 1, false⟩, ⟨119, 2, true⟩, ⟨123, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨219, 3, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_xf12, oL_X12, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl2_0 (I : Nat → OddIn m) : oEnv I 248 = evF (oEnv I) [⟨128, 1, false⟩, ⟨96, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨200, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl2_1 (I : Nat → OddIn m) : oEnv I 249 = evF (oEnv I) [⟨129, 1, false⟩, ⟨97, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨201, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl2_2 (I : Nat → OddIn m) : oEnv I 250 = evF (oEnv I) [⟨130, 1, false⟩, ⟨98, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨202, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl2_3 (I : Nat → OddIn m) : oEnv I 251 = evF (oEnv I) [⟨131, 1, false⟩, ⟨99, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨203, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq2_0 (I : Nat → OddIn m) : oEnv I 252 = evF (oEnv I) [⟨248, 1, false⟩] * evF (oEnv I) [⟨248, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq2_1 (I : Nat → OddIn m) : oEnv I 253 = evF (oEnv I) [⟨249, 1, false⟩] * evF (oEnv I) [⟨249, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq2_2 (I : Nat → OddIn m) : oEnv I 254 = evF (oEnv I) [⟨250, 1, false⟩] * evF (oEnv I) [⟨250, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq2_3 (I : Nat → OddIn m) : oEnv I 255 = evF (oEnv I) [⟨251, 1, false⟩] * evF (oEnv I) [⟨251, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq2, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp2_0 (I : Nat → OddIn m) : oEnv I 256 = evF (oEnv I) [⟨252, 1, false⟩, ⟨240, 1, true⟩, ⟨224, 2, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨248, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp2_1 (I : Nat → OddIn m) : oEnv I 257 = evF (oEnv I) [⟨253, 1, false⟩, ⟨241, 1, true⟩, ⟨225, 2, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨249, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp2_2 (I : Nat → OddIn m) : oEnv I 258 = evF (oEnv I) [⟨254, 1, false⟩, ⟨242, 1, true⟩, ⟨226, 2, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨250, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp2_3 (I : Nat → OddIn m) : oEnv I 259 = evF (oEnv I) [⟨255, 1, false⟩, ⟨243, 1, true⟩, ⟨227, 2, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨251, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp2, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl3_0 (I : Nat → OddIn m) : oEnv I 260 = evF (oEnv I) [⟨100, 1, false⟩, ⟨128, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨204, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl3_1 (I : Nat → OddIn m) : oEnv I 261 = evF (oEnv I) [⟨101, 1, false⟩, ⟨129, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨205, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl3_2 (I : Nat → OddIn m) : oEnv I 262 = evF (oEnv I) [⟨102, 1, false⟩, ⟨130, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨206, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl3_3 (I : Nat → OddIn m) : oEnv I 263 = evF (oEnv I) [⟨103, 1, false⟩, ⟨131, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨207, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq3_0 (I : Nat → OddIn m) : oEnv I 264 = evF (oEnv I) [⟨260, 1, false⟩] * evF (oEnv I) [⟨260, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq3, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq3_1 (I : Nat → OddIn m) : oEnv I 265 = evF (oEnv I) [⟨261, 1, false⟩] * evF (oEnv I) [⟨261, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq3, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq3_2 (I : Nat → OddIn m) : oEnv I 266 = evF (oEnv I) [⟨262, 1, false⟩] * evF (oEnv I) [⟨262, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq3, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq3_3 (I : Nat → OddIn m) : oEnv I 267 = evF (oEnv I) [⟨263, 1, false⟩] * evF (oEnv I) [⟨263, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq3, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp3_0 (I : Nat → OddIn m) : oEnv I 268 = evF (oEnv I) [⟨264, 1, false⟩, ⟨240, 1, true⟩, ⟨232, 2, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨260, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp3_1 (I : Nat → OddIn m) : oEnv I 269 = evF (oEnv I) [⟨265, 1, false⟩, ⟨241, 1, true⟩, ⟨233, 2, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨261, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp3_2 (I : Nat → OddIn m) : oEnv I 270 = evF (oEnv I) [⟨266, 1, false⟩, ⟨242, 1, true⟩, ⟨234, 2, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨262, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp3_3 (I : Nat → OddIn m) : oEnv I 271 = evF (oEnv I) [⟨267, 1, false⟩, ⟨243, 1, true⟩, ⟨235, 2, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨263, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp3, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl4_0 (I : Nat → OddIn m) : oEnv I 272 = evF (oEnv I) [⟨132, 1, false⟩, ⟨100, 1, false⟩] * evF (oEnv I) [⟨208, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl4_1 (I : Nat → OddIn m) : oEnv I 273 = evF (oEnv I) [⟨133, 1, false⟩, ⟨101, 1, false⟩] * evF (oEnv I) [⟨209, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl4_2 (I : Nat → OddIn m) : oEnv I 274 = evF (oEnv I) [⟨134, 1, false⟩, ⟨102, 1, false⟩] * evF (oEnv I) [⟨210, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl4_3 (I : Nat → OddIn m) : oEnv I 275 = evF (oEnv I) [⟨135, 1, false⟩, ⟨103, 1, false⟩] * evF (oEnv I) [⟨211, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq4_0 (I : Nat → OddIn m) : oEnv I 276 = evF (oEnv I) [⟨272, 1, false⟩] * evF (oEnv I) [⟨272, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq4_1 (I : Nat → OddIn m) : oEnv I 277 = evF (oEnv I) [⟨273, 1, false⟩] * evF (oEnv I) [⟨273, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq4_2 (I : Nat → OddIn m) : oEnv I 278 = evF (oEnv I) [⟨274, 1, false⟩] * evF (oEnv I) [⟨274, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq4_3 (I : Nat → OddIn m) : oEnv I 279 = evF (oEnv I) [⟨275, 1, false⟩] * evF (oEnv I) [⟨275, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq4, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp4_0 (I : Nat → OddIn m) : oEnv I 280 = evF (oEnv I) [⟨276, 1, false⟩, ⟨244, 1, true⟩, ⟨232, 2, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨272, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp4_1 (I : Nat → OddIn m) : oEnv I 281 = evF (oEnv I) [⟨277, 1, false⟩, ⟨245, 1, true⟩, ⟨233, 2, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨273, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp4_2 (I : Nat → OddIn m) : oEnv I 282 = evF (oEnv I) [⟨278, 1, false⟩, ⟨246, 1, true⟩, ⟨234, 2, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨274, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp4_3 (I : Nat → OddIn m) : oEnv I 283 = evF (oEnv I) [⟨279, 1, false⟩, ⟨247, 1, true⟩, ⟨235, 2, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨275, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp4, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl5_0 (I : Nat → OddIn m) : oEnv I 284 = evF (oEnv I) [⟨132, 1, false⟩, ⟨96, 1, false⟩] * evF (oEnv I) [⟨212, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl5_1 (I : Nat → OddIn m) : oEnv I 285 = evF (oEnv I) [⟨133, 1, false⟩, ⟨97, 1, false⟩] * evF (oEnv I) [⟨213, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl5_2 (I : Nat → OddIn m) : oEnv I 286 = evF (oEnv I) [⟨134, 1, false⟩, ⟨98, 1, false⟩] * evF (oEnv I) [⟨214, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl5_3 (I : Nat → OddIn m) : oEnv I 287 = evF (oEnv I) [⟨135, 1, false⟩, ⟨99, 1, false⟩] * evF (oEnv I) [⟨215, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq5_0 (I : Nat → OddIn m) : oEnv I 288 = evF (oEnv I) [⟨284, 1, false⟩] * evF (oEnv I) [⟨284, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq5_1 (I : Nat → OddIn m) : oEnv I 289 = evF (oEnv I) [⟨285, 1, false⟩] * evF (oEnv I) [⟨285, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq5_2 (I : Nat → OddIn m) : oEnv I 290 = evF (oEnv I) [⟨286, 1, false⟩] * evF (oEnv I) [⟨286, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq5_3 (I : Nat → OddIn m) : oEnv I 291 = evF (oEnv I) [⟨287, 1, false⟩] * evF (oEnv I) [⟨287, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq5, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp5_0 (I : Nat → OddIn m) : oEnv I 292 = evF (oEnv I) [⟨288, 1, false⟩, ⟨244, 1, true⟩, ⟨224, 2, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨284, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp5, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp5_1 (I : Nat → OddIn m) : oEnv I 293 = evF (oEnv I) [⟨289, 1, false⟩, ⟨245, 1, true⟩, ⟨225, 2, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨285, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp5, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp5_2 (I : Nat → OddIn m) : oEnv I 294 = evF (oEnv I) [⟨290, 1, false⟩, ⟨246, 1, true⟩, ⟨226, 2, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨286, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp5, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp5_3 (I : Nat → OddIn m) : oEnv I 295 = evF (oEnv I) [⟨291, 1, false⟩, ⟨247, 1, true⟩, ⟨227, 2, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨287, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp5, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl6_0 (I : Nat → OddIn m) : oEnv I 296 = evF (oEnv I) [⟨132, 1, false⟩, ⟨96, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨212, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl6_1 (I : Nat → OddIn m) : oEnv I 297 = evF (oEnv I) [⟨133, 1, false⟩, ⟨97, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨213, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl6_2 (I : Nat → OddIn m) : oEnv I 298 = evF (oEnv I) [⟨134, 1, false⟩, ⟨98, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨214, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl6_3 (I : Nat → OddIn m) : oEnv I 299 = evF (oEnv I) [⟨135, 1, false⟩, ⟨99, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨215, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq6_0 (I : Nat → OddIn m) : oEnv I 300 = evF (oEnv I) [⟨296, 1, false⟩] * evF (oEnv I) [⟨296, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq6, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq6_1 (I : Nat → OddIn m) : oEnv I 301 = evF (oEnv I) [⟨297, 1, false⟩] * evF (oEnv I) [⟨297, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq6, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq6_2 (I : Nat → OddIn m) : oEnv I 302 = evF (oEnv I) [⟨298, 1, false⟩] * evF (oEnv I) [⟨298, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq6, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq6_3 (I : Nat → OddIn m) : oEnv I 303 = evF (oEnv I) [⟨299, 1, false⟩] * evF (oEnv I) [⟨299, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq6, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp6_0 (I : Nat → OddIn m) : oEnv I 304 = evF (oEnv I) [⟨300, 1, false⟩, ⟨244, 1, true⟩, ⟨224, 2, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨296, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp6_1 (I : Nat → OddIn m) : oEnv I 305 = evF (oEnv I) [⟨301, 1, false⟩, ⟨245, 1, true⟩, ⟨225, 2, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨297, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp6_2 (I : Nat → OddIn m) : oEnv I 306 = evF (oEnv I) [⟨302, 1, false⟩, ⟨246, 1, true⟩, ⟨226, 2, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨298, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp6_3 (I : Nat → OddIn m) : oEnv I 307 = evF (oEnv I) [⟨303, 1, false⟩, ⟨247, 1, true⟩, ⟨227, 2, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨299, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp6, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl7_0 (I : Nat → OddIn m) : oEnv I 308 = evF (oEnv I) [⟨132, 1, false⟩, ⟨100, 1, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨208, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl7_1 (I : Nat → OddIn m) : oEnv I 309 = evF (oEnv I) [⟨133, 1, false⟩, ⟨101, 1, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨209, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl7_2 (I : Nat → OddIn m) : oEnv I 310 = evF (oEnv I) [⟨134, 1, false⟩, ⟨102, 1, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨210, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sl7_3 (I : Nat → OddIn m) : oEnv I 311 = evF (oEnv I) [⟨135, 1, false⟩, ⟨103, 1, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨211, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sl7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq7_0 (I : Nat → OddIn m) : oEnv I 312 = evF (oEnv I) [⟨308, 1, false⟩] * evF (oEnv I) [⟨308, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq7, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq7_1 (I : Nat → OddIn m) : oEnv I 313 = evF (oEnv I) [⟨309, 1, false⟩] * evF (oEnv I) [⟨309, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq7, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq7_2 (I : Nat → OddIn m) : oEnv I 314 = evF (oEnv I) [⟨310, 1, false⟩] * evF (oEnv I) [⟨310, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq7, Bool.cond_false, fin1]
+  grind
+
+theorem ob_sq7_3 (I : Nat → OddIn m) : oEnv I 315 = evF (oEnv I) [⟨311, 1, false⟩] * evF (oEnv I) [⟨311, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_sq7, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp7_0 (I : Nat → OddIn m) : oEnv I 316 = evF (oEnv I) [⟨312, 1, false⟩, ⟨244, 1, true⟩, ⟨232, 2, true⟩, ⟨36, 1, false⟩] * evF (oEnv I) [⟨308, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp7_1 (I : Nat → OddIn m) : oEnv I 317 = evF (oEnv I) [⟨313, 1, false⟩, ⟨245, 1, true⟩, ⟨233, 2, true⟩, ⟨37, 1, false⟩] * evF (oEnv I) [⟨309, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp7_2 (I : Nat → OddIn m) : oEnv I 318 = evF (oEnv I) [⟨314, 1, false⟩, ⟨246, 1, true⟩, ⟨234, 2, true⟩, ⟨38, 1, false⟩] * evF (oEnv I) [⟨310, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem ob_Yp7_3 (I : Nat → OddIn m) : oEnv I 319 = evF (oEnv I) [⟨315, 1, false⟩, ⟨247, 1, true⟩, ⟨235, 2, true⟩, ⟨39, 1, false⟩] * evF (oEnv I) [⟨311, 1, false⟩] := by
+  simp only [oEnv, oVal, evF, oP_Yp7, Bool.cond_true, Bool.cond_false, fin1]
+  grind
+
+theorem odd_ok0 (I : Nat → OddIn m) : ∀ q ∈ oO0, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO0, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_r1_0 I, ob_r1_1 I, ob_r1_2 I, ob_r1_3 I, ob_r_0 I, ob_r_1 I, ob_r_2 I, ob_r_3 I, ob_wwA_0 I, ob_wwA_1 I, ob_wwA_2 I, ob_wwA_3 I, ob_ttA_0 I, ob_ttA_1 I, ob_ttA_2 I, ob_ttA_3 I, ob_ssA_0 I, ob_ssA_1 I, ob_ssA_2 I, ob_ssA_3 I, ob_BA_0 I, ob_BA_1 I, ob_BA_2 I, ob_BA_3 I, ob_CA_0 I, ob_CA_1 I, ob_CA_2 I, ob_CA_3 I, ob_LLA_0 I, ob_LLA_1 I, ob_LLA_2 I, ob_LLA_3 I]
+
+theorem odd_ok1 (I : Nat → OddIn m) : ∀ q ∈ oO1, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO1, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_Y1_0 I, ob_Y1_1 I, ob_Y1_2 I, ob_Y1_3 I, ob_Y3_0 I, ob_Y3_1 I, ob_Y3_2 I, ob_Y3_3 I, ob_wwB_0 I, ob_wwB_1 I, ob_wwB_2 I, ob_wwB_3 I, ob_ttB_0 I, ob_ttB_1 I, ob_ttB_2 I, ob_ttB_3 I, ob_ssB_0 I, ob_ssB_1 I, ob_ssB_2 I, ob_ssB_3 I, ob_BB_0 I, ob_BB_1 I, ob_BB_2 I, ob_BB_3 I, ob_CB_0 I, ob_CB_1 I, ob_CB_2 I, ob_CB_3 I, ob_LLB_0 I, ob_LLB_1 I, ob_LLB_2 I, ob_LLB_3 I]
+
+theorem odd_ok2 (I : Nat → OddIn m) : ∀ q ∈ oO2, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO2, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_Y4_0 I, ob_Y4_1 I, ob_Y4_2 I, ob_Y4_3 I, ob_Y12_0 I, ob_Y12_1 I, ob_Y12_2 I, ob_Y12_3 I, ob_lY_0 I, ob_lY_1 I, ob_lY_2 I, ob_lY_3 I, ob_ee_0 I, ob_ee_1 I, ob_ee_2 I, ob_ee_3 I, ob_ee2_0 I, ob_ee2_1 I, ob_ee2_2 I, ob_ee2_3 I, ob_vv1_0 I, ob_vv1_1 I, ob_vv1_2 I, ob_vv1_3 I, ob_vv_0 I, ob_vv_1 I, ob_vv_2 I, ob_vv_3 I, ob_X4sq_0 I, ob_X4sq_1 I, ob_X4sq_2 I, ob_X4sq_3 I]
+
+theorem odd_ok3 (I : Nat → OddIn m) : ∀ q ∈ oO3, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO3, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_p0_0 I, ob_p0_1 I, ob_p0_2 I, ob_p0_3 I, ob_p1_0 I, ob_p1_1 I, ob_p1_2 I, ob_p1_3 I, ob_D_0 I, ob_D_1 I, ob_D_2 I, ob_D_3 I, ob_DK_0 I, ob_DK_1 I, ob_DK_2 I, ob_DK_3 I, ob_h_0 I, ob_h_1 I, ob_h_2 I, ob_h_3 I, ob_O_0 I, ob_O_1 I, ob_O_2 I, ob_O_3 I, ob_vo_0 I, ob_vo_1 I, ob_vo_2 I, ob_vo_3 I, ob_F_0 I, ob_F_1 I, ob_F_2 I, ob_F_3 I]
+
+theorem odd_ok4 (I : Nat → OddIn m) : ∀ q ∈ oO4, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO4, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_q0_0 I, ob_q0_1 I, ob_q0_2 I, ob_q0_3 I, ob_q1_0 I, ob_q1_1 I, ob_q1_2 I, ob_q1_3 I, ob_eA_0 I, ob_eA_1 I, ob_eA_2 I, ob_eA_3 I, ob_eB_0 I, ob_eB_1 I, ob_eB_2 I, ob_eB_3 I, ob_eC_0 I, ob_eC_1 I, ob_eC_2 I, ob_eC_3 I, ob_eD_0 I, ob_eD_1 I, ob_eD_2 I, ob_eD_3 I, ob_FF_0 I, ob_FF_1 I, ob_FF_2 I, ob_FF_3 I, ob_f3_0 I, ob_f3_1 I, ob_f3_2 I, ob_f3_3 I]
+
+theorem odd_ok5 (I : Nat → OddIn m) : ∀ q ∈ oO5, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO5, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_x0_0 I, ob_x0_1 I, ob_x0_2 I, ob_x0_3 I, ob_y0_0 I, ob_y0_1 I, ob_y0_2 I, ob_y0_3 I, ob_x1_0 I, ob_x1_1 I, ob_x1_2 I, ob_x1_3 I, ob_y1_0 I, ob_y1_1 I, ob_y1_2 I, ob_y1_3 I, ob_xf4_0 I, ob_xf4_1 I, ob_xf4_2 I, ob_xf4_3 I, ob_xf12_0 I, ob_xf12_1 I, ob_xf12_2 I, ob_xf12_3 I, ob_sl2_0 I, ob_sl2_1 I, ob_sl2_2 I, ob_sl2_3 I, ob_sq2_0 I, ob_sq2_1 I, ob_sq2_2 I, ob_sq2_3 I]
+
+theorem odd_ok6 (I : Nat → OddIn m) : ∀ q ∈ oO6, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO6, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_Yp2_0 I, ob_Yp2_1 I, ob_Yp2_2 I, ob_Yp2_3 I, ob_sl3_0 I, ob_sl3_1 I, ob_sl3_2 I, ob_sl3_3 I, ob_sq3_0 I, ob_sq3_1 I, ob_sq3_2 I, ob_sq3_3 I, ob_Yp3_0 I, ob_Yp3_1 I, ob_Yp3_2 I, ob_Yp3_3 I, ob_sl4_0 I, ob_sl4_1 I, ob_sl4_2 I, ob_sl4_3 I, ob_sq4_0 I, ob_sq4_1 I, ob_sq4_2 I, ob_sq4_3 I, ob_Yp4_0 I, ob_Yp4_1 I, ob_Yp4_2 I, ob_Yp4_3 I, ob_sl5_0 I, ob_sl5_1 I, ob_sl5_2 I, ob_sl5_3 I]
+
+theorem odd_ok7 (I : Nat → OddIn m) : ∀ q ∈ oO7, oEnv I q.1 = evF (oEnv I) q.2.1 * evF (oEnv I) q.2.2 := by
+  intro q hq
+  simp only [oO7, List.mem_cons, List.not_mem_nil, or_false] at hq
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  exacts [ob_sq5_0 I, ob_sq5_1 I, ob_sq5_2 I, ob_sq5_3 I, ob_Yp5_0 I, ob_Yp5_1 I, ob_Yp5_2 I, ob_Yp5_3 I, ob_sl6_0 I, ob_sl6_1 I, ob_sl6_2 I, ob_sl6_3 I, ob_sq6_0 I, ob_sq6_1 I, ob_sq6_2 I, ob_sq6_3 I, ob_Yp6_0 I, ob_Yp6_1 I, ob_Yp6_2 I, ob_Yp6_3 I, ob_sl7_0 I, ob_sl7_1 I, ob_sl7_2 I, ob_sl7_3 I, ob_sq7_0 I, ob_sq7_1 I, ob_sq7_2 I, ob_sq7_3 I, ob_Yp7_0 I, ob_Yp7_1 I, ob_Yp7_2 I, ob_Yp7_3 I]
+
 end
 
 theorem odd_run0 : RunS parO 8 8 7 14 0 16 zN oK0 oB0 oK1 := by decide +kernel
