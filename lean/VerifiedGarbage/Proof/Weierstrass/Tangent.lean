@@ -128,7 +128,7 @@ section
 variable {F : Type _} [Lean.Grind.CommRing F]
 
 /-- A doubling as the code computes it, with `N' = g (g - 6 L X) + 2 L³`. -/
-def dblA (X N L : F) : F × F × F :=
+def tanDblA (X N L : F) : F × F × F :=
   let g := N * N
   let A := L * L
   let b := g * X
@@ -136,7 +136,7 @@ def dblA (X N L : F) : F × F × F :=
   (A - 2 * b, N', (A - 3 * b) * (A - 3 * b) + L * N')
 
 /-- A doubling as the code computes it, with `L' = L g² + 3 D (A - b)`. -/
-def dblB (X N L : F) : F × F × F :=
+def tanDblB (X N L : F) : F × F × F :=
   let g := N * N
   let A := L * L
   let b := g * X
@@ -144,16 +144,16 @@ def dblB (X N L : F) : F × F × F :=
   let D := A - 3 * b
   (A - 2 * b, G + 2 * (L * D), L * G + 3 * (D * (A - b)))
 
-theorem dblA_eq (X N L : F) : dblA X N L = (L * L - 2 * (N * N * X), 2 * L * (L * L - 3 * (N * N * X)) + N * N * (N * N),
+theorem dblA_eq (X N L : F) : tanDblA X N L = (L * L - 2 * (N * N * X), 2 * L * (L * L - 3 * (N * N * X)) + N * N * (N * N),
     (L * L - 3 * (N * N * X)) * (L * L - 3 * (N * N * X)) + L * (2 * L * (L * L - 3 * (N * N * X)) + N * N * (N * N))) := by
-  simp only [dblA, Prod.mk.injEq]; refine ⟨?_, ?_, ?_⟩ <;> grind
+  simp only [tanDblA, Prod.mk.injEq]; refine ⟨?_, ?_, ?_⟩ <;> grind
 
-theorem dblB_eq (X N L : F) : dblB X N L = (L * L - 2 * (N * N * X), 2 * L * (L * L - 3 * (N * N * X)) + N * N * (N * N),
+theorem dblB_eq (X N L : F) : tanDblB X N L = (L * L - 2 * (N * N * X), 2 * L * (L * L - 3 * (N * N * X)) + N * N * (N * N),
     (L * L - 3 * (N * N * X)) * (L * L - 3 * (N * N * X)) + L * (2 * L * (L * L - 3 * (N * N * X)) + N * N * (N * N))) := by
-  simp only [dblB, Prod.mk.injEq]; refine ⟨?_, ?_, ?_⟩ <;> grind
+  simp only [tanDblB, Prod.mk.injEq]; refine ⟨?_, ?_, ?_⟩ <;> grind
 
 /-- The addition as `tadd_ok` states it: `X'`, `N'`, the two factors of `Z'` and `L'`. -/
-def addT (X N Z x y d : F) : F × F × F × F × F :=
+def tanAdd (X N Z x y d : F) : F × F × F × F × F :=
   let U := x * (Z * Z)
   let U1 := X * (d * d)
   let S := y * Z * (Z * Z)
@@ -168,12 +168,12 @@ def addT (X N Z x y d : F) : F × F × F × F × F :=
 
 /-- A window: `16 R + B` from `R` in tangent coordinates at the scale `Z` and `B = (x, y, d)`; the scale of the result
 is the product of the third and fourth values. -/
-def winT (X N Z L x y d : F) : F × F × F × F × F :=
-  let s1 := dblA X N L
-  let s2 := dblB s1.1 s1.2.1 s1.2.2
-  let s3 := dblA s2.1 s2.2.1 s2.2.2
-  let s4 := dblB s3.1 s3.2.1 s3.2.2
-  addT s4.1 s4.2.1 (Z * N * s1.2.1 * s2.2.1 * s3.2.1) x y d
+def tanWin (X N Z L x y d : F) : F × F × F × F × F :=
+  let s1 := tanDblA X N L
+  let s2 := tanDblB s1.1 s1.2.1 s1.2.2
+  let s3 := tanDblA s2.1 s2.2.1 s2.2.2
+  let s4 := tanDblB s3.1 s3.2.1 s3.2.2
+  tanAdd s4.1 s4.2.1 (Z * N * s1.2.1 * s2.2.1 * s3.2.1) x y d
 
 end
 
@@ -181,23 +181,23 @@ theorem onCurve_dneg (hC : Law C) {Q : Point C} (hQ : onCurve C Q = true) : onCu
   onCurve_negPt (hC.onCurve_add hQ hQ)
 
 theorem tdbl_okA (hC : Law C) (ha : AM3 C) {X N Z L : Fe C} {Q : Point C} (hQ : onCurve C Q = true)
-    (h : TInv C X N Z L Q) : TInv C (dblA X N L).1 (dblA X N L).2.1 (Z * N) (dblA X N L).2.2 (dneg Q) := by
+    (h : TInv C X N Z L Q) : TInv C (tanDblA X N L).1 (tanDblA X N L).2.1 (Z * N) (tanDblA X N L).2.2 (dneg Q) := by
   rw [dblA_eq]; exact tdbl_ok hC ha hQ h
 
 theorem tdbl_okB (hC : Law C) (ha : AM3 C) {X N Z L : Fe C} {Q : Point C} (hQ : onCurve C Q = true)
-    (h : TInv C X N Z L Q) : TInv C (dblB X N L).1 (dblB X N L).2.1 (Z * N) (dblB X N L).2.2 (dneg Q) := by
+    (h : TInv C X N Z L Q) : TInv C (tanDblB X N L).1 (tanDblB X N L).2.1 (Z * N) (tanDblB X N L).2.2 (dneg Q) := by
   rw [dblB_eq]; exact tdbl_ok hC ha hQ h
 
 theorem tdbl_tjB (hC : Law C) (ha : AM3 C) {X N Z L : Fe C} {Q : Point C} (hQ : onCurve C Q = true)
-    (h : TInv C X N Z L Q) : TJ C (dblB X N L).1 (dblB X N L).2.1 (Z * N) (dneg Q) := by
+    (h : TInv C X N Z L Q) : TJ C (tanDblB X N L).1 (tanDblB X N L).2.1 (Z * N) (dneg Q) := by
   rw [dblB_eq]; exact tdbl_tj hC ha hQ h
 
 /-- The window's addition, where the point is not `O` and its abscissa is not `B`'s. -/
 theorem addT_ok (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {X N Z x y d : Fe C} {P B : Point C}
     (hP : onCurve C P = true) (hB : onCurve C B = true) (h : TJ C X N Z P) (hb : InvJ C x y d B) (hd : d ≠ 0)
     (hO : P ≠ .infinity) (hx : afx P ≠ afx B) :
-    TInv C (addT X N Z x y d).1 (addT X N Z x y d).2.1 ((addT X N Z x y d).2.2.1 * (addT X N Z x y d).2.2.2.1)
-      (addT X N Z x y d).2.2.2.2 (Spec.Weierstrass.add P B) := by
+    TInv C (tanAdd X N Z x y d).1 (tanAdd X N Z x y d).2.1 ((tanAdd X N Z x y d).2.2.1 * (tanAdd X N Z x y d).2.2.2.1)
+      (tanAdd X N Z x y d).2.2.2.2 (Spec.Weierstrass.add P B) := by
   obtain ⟨Y, eN, hJ⟩ := h
   have hZ : Z ≠ 0 := fun h0 => hO ((hJ.z_zero_iff hC).1 h0)
   have hd' : B ≠ .infinity := fun h0 => hd ((hb.z_zero_iff hC).2 h0)
@@ -223,21 +223,21 @@ theorem addT_ok (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {X N Z x y d :
 theorem win_ok (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {X N Z L x y d : Fe C} {R B : Point C}
     (hR : onCurve C R = true) (hB : onCurve C B = true) (h : TInv C X N Z L R) (hb : InvJ C x y d B) (hd : d ≠ 0)
     (hP : dneg (dneg (dneg (dneg R))) ≠ .infinity) (hx : afx (dneg (dneg (dneg (dneg R)))) ≠ afx B) :
-    TInv C (winT X N Z L x y d).1 (winT X N Z L x y d).2.1 ((winT X N Z L x y d).2.2.1 * (winT X N Z L x y d).2.2.2.1)
-      (winT X N Z L x y d).2.2.2.2 (Spec.Weierstrass.add (dneg (dneg (dneg (dneg R)))) B) := by
+    TInv C (tanWin X N Z L x y d).1 (tanWin X N Z L x y d).2.1 ((tanWin X N Z L x y d).2.2.1 * (tanWin X N Z L x y d).2.2.2.1)
+      (tanWin X N Z L x y d).2.2.2.2 (Spec.Weierstrass.add (dneg (dneg (dneg (dneg R)))) B) := by
   have r1 := onCurve_dneg hC hR
   have r2 := onCurve_dneg hC r1
   have r3 := onCurve_dneg hC r2
   have r4 := onCurve_dneg hC r3
-  simp only [winT]
+  simp only [tanWin]
   have t1 := tdbl_okA hC ha hR h
-  generalize dblA X N L = s1 at t1 ⊢
+  generalize tanDblA X N L = s1 at t1 ⊢
   have t2 := tdbl_okB hC ha r1 t1
-  generalize dblB s1.1 s1.2.1 s1.2.2 = s2 at t2 ⊢
+  generalize tanDblB s1.1 s1.2.1 s1.2.2 = s2 at t2 ⊢
   have t3 := tdbl_okA hC ha r2 t2
-  generalize dblA s2.1 s2.2.1 s2.2.2 = s3 at t3 ⊢
+  generalize tanDblA s2.1 s2.2.1 s2.2.2 = s3 at t3 ⊢
   have t4 := tdbl_tjB hC ha r3 t3
-  generalize dblB s3.1 s3.2.1 s3.2.2 = s4 at t4 ⊢
+  generalize tanDblB s3.1 s3.2.1 s3.2.2 = s4 at t4 ⊢
   exact addT_ok hC ha h2 r4 hB t4 hb hd hP hx
 
 end VG.Proof.Weierstrass
