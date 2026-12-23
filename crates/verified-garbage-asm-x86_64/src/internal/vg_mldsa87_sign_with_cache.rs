@@ -47,7 +47,7 @@ lea rax, [rip + {vg_keccak_absorb_scratch}]
 lea rax, [rip + {vg_keccak_pad_scratch}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_keccak_squeeze_scratch}]
-.base64 "SImEJIgAAAA="
+.base64 "SImEJIgAAABBugAAAAA="
 call {vg_mldsa87_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,

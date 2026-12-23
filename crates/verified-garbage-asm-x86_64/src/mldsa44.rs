@@ -2948,3 +2948,11 @@ pub(crate) mod vg_shake256_66x4_avx512;
 #[rustfmt::skip]
 #[path = "internal/vg_shake256_66x4_avx512_zen5.rs"]
 pub(crate) mod vg_shake256_66x4_avx512_zen5;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_ahead_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead_avx512_zen5.rs"]
+pub(crate) mod vg_mldsa_masks_ahead_avx512_zen5;
