@@ -764,12 +764,12 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .btr d n => do return [← legacy [] true [0x0F, 0xBA] 6 (.reg (reg d)) (← ib n)]
   -- "MULX" (`VEX.LZ.F2.0F38.W1 F6 /r`, `vvvv` the low half), "ADCX" (`66
   -- REX.W 0F 38 F6 /r`), "ADOX" (`F3 REX.W 0F 38 F6 /r`), "CMOVcc" (`REX.W 0F
-  -- 42`, `43`, `44`, `45 /r`).
+  -- 42`, `43`, `44`, `45`, `46`, `47 /r`).
   | .mulx hi lo s => do return [← vex 3 2 true 0 (reg lo) 0xF6 (reg hi) (← src s)]
   | .adcx d s => do return [← legacy [0x66] true [0x0F, 0x38, 0xF6] (reg d) (← src s)]
   | .adox d s => do return [← legacy [0xF3] true [0x0F, 0x38, 0xF6] (reg d) (← src s)]
   | .cmov c d s => do
-    let cc := match c with | .b => 2 | .ae => 3 | .e => 4 | .ne => 5
+    let cc := match c with | .b => 2 | .ae => 3 | .e => 4 | .ne => 5 | .be => 6 | .a => 7
     return [← legacy [] true [0x0F, 0x40 + cc] (reg d) (← src s)]
   -- "PUSH" (`50+rd`), "POP" (`58+rd`).
   | .push rs => some (rs.map fun r => plusReg false [] 0x50 (reg r))

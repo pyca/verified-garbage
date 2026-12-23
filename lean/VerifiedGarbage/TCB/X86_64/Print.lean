@@ -374,7 +374,7 @@ def ShiftxOp.name : ShiftxOp → String
   | .shlx => "shlx" | .shrx => "shrx"
 
 def Cond.name : Cond → String
-  | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae"
+  | .e => "e" | .ne => "ne" | .b => "b" | .ae => "ae" | .a => "a" | .be => "be"
 
 /-- The probe after `sub rsp, bytes` (see "Probes" in the module docs). -/
 def probeAsm : String := "test byte ptr [rsp], 0"

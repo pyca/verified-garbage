@@ -12,8 +12,9 @@ and read by `pushfq` after it, and is compared with the model's result on
 the same inputs: `shl r64, imm8` by 1, 4, 32 and 63 and `shl r32, imm8` by
 1, 8 and 31 (into a register whose upper half is not zero), with every flag
 preset, so that each one the instruction writes is seen to change; and
-`cmovb`, `cmovae`, `cmove` and `cmovne` from a register and from memory,
-with each combination of CF and ZF (SF set and OF clear, which they keep).
+`cmovb`, `cmovae`, `cmove`, `cmovne`, `cmova` and `cmovbe` from a register and
+from memory, with each combination of CF and ZF (SF set and OF clear, which
+they keep); and `ja` and `jbe`, taken or not, with each of them too.
 OF after a shift by more than 1 is undefined in the model (`none`), and is
 not compared. This tests the transcription of the SDM's pseudocode (which
 bit is the last shifted out, how OF is computed, which flag each condition
@@ -200,6 +201,33 @@ def cmov (cc : Cond) (src : Src) (cf zf : Bool) :
 #guard cmov .e (.mem { base := .rsi }) true true == some (0xfedcba9876543210, some true, some true, some true, some false)
 #guard cmov .ne (.mem { base := .rsi }) true true == some (0x1111111111111111, some true, some true, some true, some false)
 
+#guard cmov .a (.reg .rcx) false false == some (0xfedcba9876543210, some false, some false, some true, some false)
+#guard cmov .a (.mem { base := .rsi }) false false == some (0xfedcba9876543210, some false, some false, some true, some false)
+#guard cmov .be (.reg .rcx) false false == some (0x1111111111111111, some false, some false, some true, some false)
+#guard cmov .be (.mem { base := .rsi }) false false == some (0x1111111111111111, some false, some false, some true, some false)
+#guard cmov .a (.reg .rcx) false true == some (0x1111111111111111, some false, some true, some true, some false)
+#guard cmov .a (.mem { base := .rsi }) false true == some (0x1111111111111111, some false, some true, some true, some false)
+#guard cmov .be (.reg .rcx) false true == some (0xfedcba9876543210, some false, some true, some true, some false)
+#guard cmov .be (.mem { base := .rsi }) false true == some (0xfedcba9876543210, some false, some true, some true, some false)
+#guard cmov .a (.reg .rcx) true false == some (0x1111111111111111, some true, some false, some true, some false)
+#guard cmov .a (.mem { base := .rsi }) true false == some (0x1111111111111111, some true, some false, some true, some false)
+#guard cmov .be (.reg .rcx) true false == some (0xfedcba9876543210, some true, some false, some true, some false)
+#guard cmov .be (.mem { base := .rsi }) true false == some (0xfedcba9876543210, some true, some false, some true, some false)
+#guard cmov .a (.reg .rcx) true true == some (0x1111111111111111, some true, some true, some true, some false)
+#guard cmov .a (.mem { base := .rsi }) true true == some (0x1111111111111111, some true, some true, some true, some false)
+#guard cmov .be (.reg .rcx) true true == some (0xfedcba9876543210, some true, some true, some true, some false)
+#guard cmov .be (.mem { base := .rsi }) true true == some (0xfedcba9876543210, some true, some true, some true, some false)
+
+-- Whether `ja` and `jbe` branch.
+#guard eval .a (s 0 false false true false) == some true
+#guard eval .be (s 0 false false true false) == some false
+#guard eval .a (s 0 false true true false) == some false
+#guard eval .be (s 0 false true true false) == some true
+#guard eval .a (s 0 true false true false) == some false
+#guard eval .be (s 0 true false true false) == some true
+#guard eval .a (s 0 true true true false) == some false
+#guard eval .be (s 0 true true true false) == some true
+
 -- Only the destination changes, whether or not the condition holds.
 #guard (exec (.cmov .b .r8 (.reg .rcx)) (s 5 true false false false)).map
   (fun t => (t.gpr .rcx, t.gpr .rsi, t.gpr .rax, t.mem 0x1000)) == some (5, 0x1000, 0xcccccccccccccccc, 0x10)
@@ -227,6 +255,13 @@ def cmov (cc : Cond) (src : Src) (cf zf : Bool) :
 #guard (exec (.cmov .e .r8 (.reg .rcx))
   { (s 5 false false false false) with sf := none, of := none }).isSome
 
+-- `a` and `be` read both flags, and fault if either is undefined, even where
+-- the other decides the condition.
+#guard [Cond.a, .be].all fun c => [some true, some false].all fun f =>
+  (eval c { (s 5 false false false false) with cf := none, zf := f }).isNone &&
+  (eval c { (s 5 false false false false) with cf := f, zf := none }).isNone
+#guard (exec (.cmov .be .r8 (.reg .rcx)) { (s 5 true false false false) with zf := none }).isNone
+
 /-! ## Printing -/
 
 #guard Instr.asm (.shift .shl .rcx 4) == ["shl rcx, 4"]
@@ -240,11 +275,19 @@ def cmov (cc : Cond) (src : Src) (cf zf : Bool) :
 #guard Instr.asm (.cmov .ne .rdx (.mem { base := .rdi, index := some .rcx, scale := 8 })) ==
   ["cmovne rdx, QWORD PTR [rdi+rcx*8]"]
 
+#guard Instr.asm (.cmov .a .r8 (.reg .rcx)) == ["cmova r8, rcx"]
+#guard Instr.asm (.cmov .be .rdx (.mem { base := .rsi, disp := 8 })) == ["cmovbe rdx, QWORD PTR [rsi+8]"]
+-- Their machine code, as GNU `as` and LLVM 19 give it.
+#guard Instr.encode (.cmov .a .r8 (.reg .rcx)) == some [[0x4c, 0x0f, 0x47, 0xc1]]
+#guard Instr.encode (.cmov .be .rdx (.mem { base := .rsi, disp := 8 })) == some [[0x48, 0x0f, 0x46, 0x56, 0x08]]
+#guard printer.branch .a "2f" == [.text "ja 2f"]
+#guard printer.branch .be "2b" == [.text "jbe 2b"]
+
 -- Neither needs a CPU feature beyond the baseline; each writes `rsp` if
 -- its destination is `rsp`.
 #guard isa.requires (.shift .shl .rax 1) == []
 #guard isa.requires (.shift32 .shl .rax 1) == []
-#guard [Cond.e, .ne, .b, .ae].all fun c => isa.requires (.cmov c .rax (.reg .rbx)) == []
+#guard [Cond.e, .ne, .b, .ae, .a, .be].all fun c => isa.requires (.cmov c .rax (.reg .rbx)) == []
 #guard isa.writesSp (.cmov .b .rsp (.reg .rax))
 #guard !isa.writesSp (.cmov .b .rax (.reg .rsp))
 #guard isa.writesSp (.shift .shl .rsp 3)

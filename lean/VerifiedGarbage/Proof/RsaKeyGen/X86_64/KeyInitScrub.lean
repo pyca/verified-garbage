@@ -197,7 +197,7 @@ private theorem writesOnly_pair {rs : List Reg} {i j : Instr} (hi : writesIn rs 
 /-- `cmp r, k` then `cmov cc d, q`, for `cc` below, above or equal. -/
 theorem cmp_cmov {s : State} (r : Reg) (c : BitVec 32) (cc : Cond) (d q : Reg) {x k : Nat}
     (hr : s.gpr r = BitVec.ofNat 64 x) (hx : x < 2 ^ 64) (hk : BitVec.signExtend 64 c = BitVec.ofNat 64 k)
-    (hk64 : k < 2 ^ 64) (hrd : r ≠ d) (hcc : cc ≠ .ne) :
+    (hk64 : k < 2 ^ 64) (hrd : r ≠ d) (hcc : cc = .b ∨ cc = .ae ∨ cc = .e) :
     WP isa (.block [.alu .cmp r (.imm c), .cmov cc d (.reg q)]) s fun t =>
       (t.gpr d = (if (match cc with | .b => decide (x < k) | .ae => decide (k ≤ x) | _ => decide (x = k))
           then s.gpr q else s.gpr d) ∧ t.mem = s.mem ∧ t.gpr r = s.gpr r) ∧
@@ -205,19 +205,15 @@ theorem cmp_cmov {s : State} (r : Reg) (c : BitVec 32) (cc : Cond) (d q : Reg) {
   refine WP.keep [d, r] ?_ (writesOnly_pair (List.contains_iff_mem.mpr (List.mem_cons_of_mem _ List.mem_cons_self))
     (List.contains_iff_mem.mpr List.mem_cons_self))
   have hdr : d ≠ r := Ne.symm hrd
-  cases cc with
-  | ne => exact absurd rfl hcc
-  | b =>
-    xrun [hr, hk, eval, execCmov]
+  rcases hcc with rfl | rfl | rfl
+  · xrun [hr, hk, eval, execCmov]
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hk64]
     by_cases h : x < k <;> simp [h, State.setReg, State.setFlags, hrd, hr]
-  | ae =>
-    xrun [hr, hk, eval, execCmov]
+  · xrun [hr, hk, eval, execCmov]
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hk64]
     by_cases h : k ≤ x <;> simp [h, show ¬ x < k ↔ k ≤ x from Nat.not_lt, State.setReg, State.setFlags, hrd,
       hr] <;> omega
-  | e =>
-    xrun [hr, hk, eval, execCmov, sub_beq_zero hx hk64]
+  · xrun [hr, hk, eval, execCmov, sub_beq_zero hx hk64]
     by_cases h : x = k <;> simp [h, State.setReg, State.setFlags, hrd, hr]
 
 /-- `test r, r` then `cmov.ne d, q`. -/

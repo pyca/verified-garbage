@@ -154,6 +154,8 @@ def Ins.goName (i : Ins) : String :=
   | "cmovne", _ => "CMOVQNE"
   | "cmovb", _ => "CMOVQCS"
   | "cmovae", _ => "CMOVQCC"
+  | "cmova", _ => "CMOVQHI"
+  | "cmovbe", _ => "CMOVQLS"
   | m, _ => ((goRenames.lookup m).getD m.toUpper) ++ sizeSuffix i.size
 
 /-- The instruction in Go's syntax (see the module docs), or `none` if Go's
@@ -220,7 +222,7 @@ def goLabel (ref : String) : String :=
 
 /-- Go's name of a conditional branch. -/
 def Cond.go : Cond → String
-  | .e => "JEQ" | .ne => "JNE" | .b => "JCS" | .ae => "JCC"
+  | .e => "JEQ" | .ne => "JNE" | .b => "JCS" | .ae => "JCC" | .a => "JHI" | .be => "JLS"
 
 def printer : Printer isa where
   instr := Instr.goCode

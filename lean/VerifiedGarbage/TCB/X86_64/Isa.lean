@@ -230,17 +230,24 @@ inductive Cond
   | b
   /-- `jae`: CF = 0 -/
   | ae
+  /-- `ja`: CF = 0 and ZF = 0 -/
+  | a
+  /-- `jbe`: CF = 1 or ZF = 1 -/
+  | be
   deriving DecidableEq, Repr
 
 /-- Whether a condition holds (SDM Vol. 2, "Jcc" and "CMOVcc", the
 description of each condition: E, "equal (ZF=1)"; NE, "not equal (ZF=0)";
-B, "below (CF=1)"; AE, "above or equal (CF=0)"); `none`, and so a fault, if
-the flag it reads is undefined. -/
+B, "below (CF=1)"; AE, "above or equal (CF=0)"; A, "above (CF=0 and ZF=0)"; BE,
+"below or equal (CF=1 or ZF=1)"); `none`, and so a fault, if a flag it reads
+is undefined, for A and BE even where the other flag decides it. -/
 def eval : Cond → State → Option Bool
   | .e, s => s.zf
   | .ne, s => s.zf.map (!·)
   | .b, s => s.cf
   | .ae, s => s.cf.map (!·)
+  | .a, s => s.cf.bind fun c => s.zf.map fun z => !c && !z
+  | .be, s => s.cf.bind fun c => s.zf.map fun z => c || z
 
 /-- SDM Vol. 2, "CMOVcc—Conditional Move", for 64-bit operands (`REX.W + 0F
 4x /r`, `CMOVcc r64, r/m64`): `temp := SRC; IF condition TRUE THEN DEST :=

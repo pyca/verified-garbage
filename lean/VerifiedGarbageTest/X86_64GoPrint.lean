@@ -40,6 +40,10 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.alu .test .r14 (.imm 1)) = ["TESTQ $1, R14"]
 #guard go (.mulx .rdx .rax (.mem { base := .rsi, disp := 8 })) = ["MULXQ 8(SI), AX, DX"]
 #guard go (.cmov .b .rdx (.reg .r11)) = ["CMOVQCS R11, DX"]
+#guard go (.cmov .a .r8 (.reg .rcx)) = ["CMOVQHI CX, R8"]
+#guard go (.cmov .be .rdx (.mem { base := .rsi, disp := 8 })) = ["CMOVQLS 8(SI), DX"]
+#guard (X86_64Go.printer.branch .a "2f" ++ X86_64Go.printer.branch .be "2b").map X86_64Go.arch.goLine =
+  ["JHI L2", "JLS L2"]
 #guard go (.shld .rax .rbx 3) = ["SHLQ $3, BX, AX"]
 #guard go (.imul3 .rax .rbx 19) = ["IMUL3Q $19, BX, AX"]
 #guard go (.lea .r12 { base := .rax, index := some .r14, disp := -32 }) = ["LEAQ -32(AX)(R14*1), R12"]
