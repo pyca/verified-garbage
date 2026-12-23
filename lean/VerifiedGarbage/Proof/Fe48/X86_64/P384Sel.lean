@@ -337,14 +337,15 @@ theorem toInt_subS (x y : BitVec 64) (h : (x.toInt - y.toInt).natAbs < 2 ^ 63) :
   exact Int.bmod_eq_of_le (by omega) (by omega)
 
 /-- The sign, as elements: lane `l` of place 0 is `y` where bit `l` of the mask byte is set, else `-y`, from the bias
-(limbs in `[7U, 8U]`, value 0) at place `pB`. -/
-theorem sign_hd {U : Nat} (hU : U < 2 ^ 58) {pB mk : Nat} (hpB : 32 ≤ pB) {s₀ u : State} {y : Fin m} {l : Nat} (hl : l < 4)
+(limbs in `[cU, dU]`, value 0) at place `pB`, for `y`'s limbs in `[0, aU]` with `a ≤ c` and `a ≤ d`. -/
+theorem sign_hd {U : Nat} (hU : U < 2 ^ 58) {a c d : Nat} (hac : a ≤ c) (had : a ≤ d) (hd : d ≤ 16)
+    {pB mk : Nat} (hpB : 32 ≤ pB) {s₀ u : State} {y : Fin m} {l : Nat} (hl : l < 4)
     (hu : (∀ r < 8, ∀ k < 4, qv u (v r) k =
         if (s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (mk + 7))).getLsbD k then qv s₀ (v r) k
         else s₀.mem.readW (s₀.gpr .rdi + BitVec.ofNat 64 (32 * (pB - 32) + 32 * r) + BitVec.ofNat 64 (8 * k)) 64 -
           qv s₀ (v r) k))
-    (hy : HdS U 0 8 s₀ ⟨0, l, 1, 0⟩ y) (hb : HdS U 0 8 s₀ ⟨pB, l, 8, -7⟩ (0 : Fin m)) :
-    HdS U 0 8 u ⟨0, l, 8, 0⟩
+    (hy : HdS U 0 8 s₀ ⟨0, l, a, 0⟩ y) (hb : HdS U 0 8 s₀ ⟨pB, l, d, -c⟩ (0 : Fin m)) :
+    HdS U 0 8 u ⟨0, l, d, 0⟩
       (if (s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 (mk + 7))).getLsbD l then y else -y) := by
   have yr : ∀ r < 8, pl 0 s₀ (0 + r) l = (qv s₀ (v r) l).toInt := fun r hr => by rw [Nat.zero_add, pl_regS s₀ (by omega)]
   have br : ∀ r < 8, pl 0 s₀ (pB + r) l =
@@ -353,6 +354,10 @@ theorem sign_hd {U : Nat} (hU : U < 2 ^ 58) {pB mk : Nat} (hpB : 32 ≤ pB) {s�
       rw [pl_memS s₀ (by omega), BitVec.add_assoc, ← BitVec.ofNat_add]
       congr 4; omega
   have ur : ∀ r < 8, pl 0 u (0 + r) l = (qv u (v r) l).toInt := fun r hr => by rw [Nat.zero_add, pl_regS u (by omega)]
+  have m1 : (a : Int) * U ≤ c * U := Int.mul_le_mul_of_nonneg_right (by omega) (by omega)
+  have m2 : (a : Int) * U ≤ d * U := Int.mul_le_mul_of_nonneg_right (by omega) (by omega)
+  have m3 : (d : Int) * U ≤ 16 * 2 ^ 58 := Int.mul_le_mul (by omega) (by omega) (by omega) (by omega)
+  have m0 : 0 ≤ (a : Int) * U := Int.mul_nonneg (by omega) (by omega)
   split
   · rename_i hb1
     refine ⟨fun r hr => ?_, ?_⟩
@@ -367,14 +372,14 @@ theorem sign_hd {U : Nat} (hU : U < 2 ^ 58) {pB mk : Nat} (hpB : 32 ≤ pB) {s�
     simp only [Bool.not_eq_true] at hb1
     have e : ∀ r < 8, pl 0 u (0 + r) l = pl 0 s₀ (pB + r) l - pl 0 s₀ (0 + r) l := fun r hr => by
       have h1 := hy.bd r hr; have h2 := hb.bd r hr
-      simp only at h1 h2
+      simp only [Int.neg_mul, Int.neg_neg] at h1 h2
       rw [ur r hr, hu r hr l hl]; simp only [hb1, Bool.false_eq_true, ↓reduceIte]
       rw [toInt_subS, ← br r hr, ← yr r hr]
       rw [← br r hr, ← yr r hr]; omega
     refine ⟨fun r hr => ?_, ?_⟩
     · rw [e r hr]
       have h1 := hy.bd r hr; have h2 := hb.bd r hr
-      simp only at h1 h2 ⊢
+      simp only [Int.neg_mul, Int.neg_neg] at h1 h2 ⊢
       constructor <;> omega
     · rw [numL_congrS e]
       have hs : ∀ A B : Nat → Int, numL (fun r => A r - B r) 8 = numL A 8 - numL B 8 := fun A B => by
