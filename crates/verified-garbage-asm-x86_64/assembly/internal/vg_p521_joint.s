@@ -13,8 +13,7 @@ vg_p521_joint:
 	mov r13, QWORD PTR [rdi+2552]
 	mov r14, QWORD PTR [rdi+2560]
 	mov r15, QWORD PTR [rdi+2568]
-	mov rbp, QWORD PTR [rdi+2576]
-	xor esi, esi
+	mov rsi, QWORD PTR [rdi+2576]
 	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+8192], rax
@@ -185,7 +184,6 @@ vg_p521_joint:
 	sbb r13, rdx
 	sbb r14, rdx
 	sbb r15, rdx
-	sbb rbp, rdx
 	sbb rsi, rdx
 	mov WORD PTR [rdi+rbx*2+8192], cx
 	shr r8, 9
@@ -217,13 +215,9 @@ vg_p521_joint:
 	shl rax, 55
 	or r14, rax
 	shr r15, 9
-	mov rax, rbp
-	shl rax, 55
-	or r15, rax
-	shr rbp, 9
 	mov rax, rsi
 	shl rax, 55
-	or rbp, rax
+	or r15, rax
 	shr rsi, 9
 	add rbx, 9
 	jmp 22f
@@ -257,13 +251,9 @@ vg_p521_joint:
 	shl rax, 63
 	or r14, rax
 	shr r15, 1
-	mov rax, rbp
-	shl rax, 63
-	or r15, rax
-	shr rbp, 1
 	mov rax, rsi
 	shl rax, 63
-	or rbp, rax
+	or r15, rax
 	shr rsi, 1
 	add rbx, 1
 22:
@@ -277,8 +267,7 @@ vg_p521_joint:
 	mov r13, QWORD PTR [rdi+2624]
 	mov r14, QWORD PTR [rdi+2632]
 	mov r15, QWORD PTR [rdi+2640]
-	mov rbp, QWORD PTR [rdi+2648]
-	xor esi, esi
+	mov rsi, QWORD PTR [rdi+2648]
 	xor ebx, ebx
 	xor eax, eax
 	mov QWORD PTR [rdi+5320], rax
@@ -377,7 +366,6 @@ vg_p521_joint:
 	sbb r13, rdx
 	sbb r14, rdx
 	sbb r15, rdx
-	sbb rbp, rdx
 	sbb rsi, rdx
 	mov BYTE PTR [rdi+rbx*1+5320], cl
 	shr r8, 5
@@ -409,13 +397,9 @@ vg_p521_joint:
 	shl rax, 59
 	or r14, rax
 	shr r15, 5
-	mov rax, rbp
-	shl rax, 59
-	or r15, rax
-	shr rbp, 5
 	mov rax, rsi
 	shl rax, 59
-	or rbp, rax
+	or r15, rax
 	shr rsi, 5
 	add rbx, 5
 	jmp 26f
@@ -449,13 +433,9 @@ vg_p521_joint:
 	shl rax, 63
 	or r14, rax
 	shr r15, 1
-	mov rax, rbp
-	shl rax, 63
-	or r15, rax
-	shr rbp, 1
 	mov rax, rsi
 	shl rax, 63
-	or rbp, rax
+	or r15, rax
 	shr rsi, 1
 	add rbx, 1
 26:

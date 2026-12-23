@@ -1353,7 +1353,8 @@ theorem jprep_ok (hL : JWLay J c size srcU srcV V A) (hP : JointPrepLayout c siz
   have hnw := h.field.scr.nowrap
   have hz := hL.vl.sz
   have ht := hL.jl.tbl
-  refine WP.mono (jointMulPrep_ok hP hN h.field hQp.inv hQp.one hQp.zero h.gen h.u h.v) fun t ⟨it, wt, kt, ut⟩ => ?_
+  refine WP.mono (jointMulPrep_ok hP hN h.field hQp.inv hQp.one hQp.zero h.gen h.u h.v
+    (fun h => absurd (hL.jl.n.symm.trans h) (by decide)) (fun h => absurd (hL.jl.n.symm.trans h) (by decide))) fun t ⟨it, wt, kt, ut⟩ => ?_
   have wv (d : Nat) (hd : J.tbl ≤ d) (hd' : d + 48 ≤ J.tbl + 1920) : wordsVal t.mem base d 6 = wordsVal s.mem base d 6 :=
     ut.wordsVal (fun w hw => by have := (hL.prep w hw).1; omega) (by omega)
   have cl := cst_len (A := A)
@@ -1665,7 +1666,8 @@ theorem jwindow_relCT (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN
   refine RelCT.seq (rel_stage hk.tab (d1 fun _ h => h.field.scr)
     (fun s h => WP.mono (jtab_ok hL hV hp hC hM3 hO h1 hri hri' hQ hQp hI hinv h) fun _ x => x.1.1)) ?_
   refine RelCT.seq (R := fun s t => JDg A J c base T size u v Q row E s ∧ JDg A J c base T size u v Q row E t) ?_ ?_
-  · exact (((jointMulPrep_relCT (u := u) (v := v) (row := row) (T := T) hP hN.naf.lay hQp.inv hQp.one hQp.zero hcG hcQ).mono
+  · exact (((jointMulPrep_relCT (u := u) (v := v) (row := row) (T := T) hP hN.naf.lay hQp.inv hQp.one hQp.zero hcG hcQ
+      (fun h => absurd (hL.jl.n.symm.trans h) (by decide)) (fun h => absurd (hL.jl.n.symm.trans h) (by decide))).mono
       (P' := fun s t => JTb A J c base T size srcU srcV u v Q row E s ∧ JTb A J c base T size srcU srcV u v Q row E t)
       (fun s t h => ⟨⟨h.1.field, h.2.field⟩, h.1.gen, h.2.gen, h.1.u, h.1.v, h.2.u, h.2.v⟩) (fun _ _ h => h)).wp
       (fun s t h => ⟨WP.mono (jprep_ok hL hP hN.naf.lay hQp h.1) fun _ x => x.1, WP.mono (jprep_ok hL hP hN.naf.lay hQp h.2) fun _ x => x.1⟩)).mono

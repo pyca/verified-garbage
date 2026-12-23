@@ -39,7 +39,7 @@ theorem FastPrepPair.public {n : Nat} {base : Addr} {size bits w k j : Nat} {s t
 theorem fastPrepStepOf_relCT {step : Prog isa} {n bits w : Nat} (hS : FastStepOk n bits w step)
     (hc : ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs (nafPrepPublicN n))) step)
     {base : Addr} {size k j : Nat} (hb : bits+64*n+8≤size) (hj : j<64*n+1)
-    (hv : FastNaf.residual w k j≤2^(64*n)) :
+    (hv : FastNaf.residual w k j≤2^(nafCap n)) :
     RelCT isa (FastPrepPair n base size bits w k j) step
       (fun s t =>
       FastPrepPair n base size bits w k (j+fastDelta w k j) s t ∧
@@ -54,7 +54,7 @@ theorem fastPrepStepOf_relCT {step : Prog isa} {n bits w : Nat} (hS : FastStepOk
 theorem fastPrepLoopOf_relCT {step : Prog isa} {n bits w : Nat} (hw : FastNaf.Width w)
     (hS : FastStepOk n bits w step)
     (hc : ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs (nafPrepPublicN n))) step)
-    {base : Addr} {size k : Nat} (hb : bits+64*n+8≤size) (hk : k<2^(64*n)) :
+    {base : Addr} {size k : Nat} (hb : bits+64*n+8≤size) (hk : k<2^(nafCap n)) :
     RelCT isa (FastPrepPair n base size bits w k 0) (.loop step .b) (fun _ _ => True) := by
   let I := fun m s t => 1≤m ∧ m≤64*n+1 ∧ FastPrepPair n base size bits w k (64*n+1-m) s t
   have step : ∀ m,RelCT isa (I m) step (fun s t =>
@@ -62,9 +62,7 @@ theorem fastPrepLoopOf_relCT {step : Prog isa} {n bits w : Nat} (hw : FastNaf.Wi
       (eval .b s=some true → ∃ n'<m,I n' s t)) := by
     intro m
     by_cases hm : 1≤m ∧ m≤64*n+1
-    · have hv := FastNaf.residual_boundB w (Nat.le_of_lt hk) (j:=64*n+1-m) (by omega_using [hm])
-      have hv' : FastNaf.residual w k (64*n+1-m)≤2^(64*n) := Nat.le_trans hv
-        (Nat.pow_le_pow_right (by decide) (by omega_using []))
+    · have hv' : FastNaf.residual w k (64*n+1-m)≤2^(nafCap n) := fastResidual_le hk _
       refine (fastPrepStepOf_relCT hS hc hb (j:=64*n+1-m) (by omega_using [hm]) hv').mono
         (P':=I m) (fun _ _ h => h.2.2) ?_
       intro s t ⟨hp,fs,ft⟩
@@ -89,7 +87,7 @@ theorem fastPrepOf_relCT {step : Prog isa} {n src bits w : Nat} {base : Addr} {s
       (.block (Naf.initN n src++setConst (8*n+1) bits 0)))
     (hcs : ConstantTime isa (fun _ => True) (X86_64.Taint.Agree (Taint.ofRegs (nafPrepPublicN n))) step) :
     RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧
-      wordsVal s.mem base src n=wordsVal t.mem base src n)
+      wordsVal s.mem base src n=wordsVal t.mem base src n ∧ wordsVal s.mem base src n<2^(nafCap n))
       (.seq (.block (Naf.initN n src++setConst (8*n+1) bits 0)) (.loop step .b)) (fun _ _ => True) := by
   intro s t ts tt s' t' hp es et
   have hi : RelCT isa (fun a b => Scr a base size ∧ Scr b base size ∧
@@ -109,14 +107,14 @@ theorem fastPrepOf_relCT {step : Prog isa} {n src bits w : Nat} {base : Addr} {s
       intro r hr; simp only [List.mem_singleton] at hr; subst r
       exact hab.1.rdi.trans hab.2.1.rdi.symm
     exact ⟨hci _ _ _ _ _ _ trivial trivial pub ea eb,ia,ib⟩
-  exact (RelCT.seq hi (fastPrepLoopOf_relCT hw hS hcs hb (wordsVal_lt ..))) _ _ _ _ _ _
-    ⟨hp.1,hp.2.1,rfl,hp.2.2.symm⟩ es et
+  exact (RelCT.seq hi (fastPrepLoopOf_relCT hw hS hcs hb hp.2.2.2)) _ _ _ _ _ _
+    ⟨hp.1,hp.2.1,rfl,hp.2.2.1.symm⟩ es et
 
 theorem fastPrep_relCT {n src bits w : Nat} {base : Addr} {size : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
     (hw : FastNaf.Width w) (hsrc : src+8*n≤size) (hb : bits+64*n+8≤size)
     (hc : FastPrepChecks n src bits w) :
     RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧
-      wordsVal s.mem base src n=wordsVal t.mem base src n)
+      wordsVal s.mem base src n=wordsVal t.mem base src n ∧ wordsVal s.mem base src n<2^(nafCap n))
       (Impl.Weierstrass.X86_64.FastNaf.prepN n src bits w) (fun _ _ => True) :=
   fastPrepOf_relCT hn hw (fun hI hb hj hv => fastPrepStep_ok hn hw hI hb hj hv) hsrc hb hc.init hc.step
 
@@ -130,7 +128,7 @@ structure FastPrepChecksB (n src bits : Nat) : Prop where
 theorem fastPrepB_relCT {n src bits : Nat} {base : Addr} {size : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
     (hsrc : src+8*n≤size) (hb : bits+64*n+8≤size) (hc : FastPrepChecksB n src bits) :
     RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧
-      wordsVal s.mem base src n=wordsVal t.mem base src n)
+      wordsVal s.mem base src n=wordsVal t.mem base src n ∧ wordsVal s.mem base src n<2^(nafCap n))
       (Impl.Weierstrass.X86_64.FastNaf.prepB n src bits) (fun _ _ => True) :=
   fastPrepOf_relCT hn (Or.inl rfl) (fun hI hb hj hv => fastPrepStepB_ok hn hI hb hj hv) hsrc hb
     hc.init hc.step

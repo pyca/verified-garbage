@@ -640,7 +640,7 @@ theorem ifmaPoints_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx
   rw [jointPrep_inline]
   apply WP.seq
   refine WP.mono (jointMulPrep_ok joint_adx_prep_layout joint_adx_init_layout.naf.lay field point
-    (jointMid_affine hc hK h) zero generator (sv4 U) (sv4 V)) fun a ⟨ia, pa, ka, ua⟩ => ?_
+    (jointMid_affine hc hK h) zero generator (sv4 U) (sv4 V) (fun h => absurd h (by decide)) (fun h => absurd h (by decide))) fun a ⟨ia, pa, ka, ua⟩ => ?_
   have hTa : GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size a := ⟨by rw [ka.rd, ka.wr]; exact hTs.1, hTs.2⟩
   refine WP.mono (vwindow_ok hL hO hcc.am3 joint_ifma_vlay joint_adx_add_layout joint_adx_init_layout rfl hm
     (hcc.jdbl hL) (joint_adx_doubler hcc hL) hone honeval hc.onG hQ (fun _ => ⟨hO, by decide, hcc.am3⟩)
@@ -707,7 +707,7 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
   have prep := (jointMulPrep_relCT (base := s₀.gpr .rcx) (T := s₀.syms p256GTab.tsym)
     (row := jointCombRow hc hL hG) (u := sv p256vx (s₀.gpr .rcx) s U) (v := sv p256vx (s₀.gpr .rcx) s V)
     joint_adx_prep_layout joint_adx_init_layout.naf.lay point (jointMid_affine hc hK hs) zero checks.prepG
-    checks.prepQ).mono
+    checks.prepQ (fun h => absurd h (by decide)) (fun h => absurd h (by decide))).mono
     (P' := fun (a b : State) => (FieldPair publicJointAdx.K.M (s₀.gpr .rcx) size p256vx.C.p
         (· ∈ nafSlots publicJointAdx.K) (winRo publicJointAdx.K)
         (tmv p256vx.C publicJointAdx.K.M.n (s₀.gpr .rcx) s) a b ∧
@@ -723,10 +723,10 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
     (F₂ := GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size)
     (fun a b ⟨⟨p, ga, gb, au, av, bu, bv⟩, ta, tb⟩ =>
       ⟨WP.mono (jointMulPrep_ok joint_adx_prep_layout joint_adx_init_layout.naf.lay p.1 point
-          (jointMid_affine hc hK hs) zero ga au av)
+          (jointMid_affine hc hK hs) zero ga au av (fun h => absurd h (by decide)) (fun h => absurd h (by decide)))
         (fun x ⟨_, _, kx, _⟩ => ⟨by rw [kx.rd, kx.wr]; exact ta.1, ta.2⟩),
        WP.mono (jointMulPrep_ok joint_adx_prep_layout joint_adx_init_layout.naf.lay p.2 point
-          (jointMid_affine hc hK hs) zero gb bu bv)
+          (jointMid_affine hc hK hs) zero gb bu bv (fun h => absurd h (by decide)) (fun h => absurd h (by decide)))
         (fun x ⟨_, _, kx, _⟩ => ⟨by rw [kx.rd, kx.wr]; exact tb.1, tb.2⟩)⟩)
   have win := vwindow_relCT (base := s₀.gpr .rcx) (T := s₀.syms p256GTab.tsym) (row := jointCombRow hc hL hG)
     (double := jointDouble publicJointAdx.K) (E₀ := tmv p256vx.C publicJointAdx.K.M.n (s₀.gpr .rcx) s)

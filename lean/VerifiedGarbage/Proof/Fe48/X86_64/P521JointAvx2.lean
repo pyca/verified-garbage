@@ -991,11 +991,13 @@ structure JDg (c : Joint.Cfg) (base T : Addr) (u v : Nat) {G : Point Cv} (Q : Po
   scr8 : Scr s base 8192
 
 /-- The scalars' digits. -/
-theorem jprep_ok (hL : JWLay c M) (hQp : JPt c E Q) {s : State} (h : JTb c base T u v Q row E s) :
+theorem jprep_ok (hL : JWLay c M) (hQp : JPt c E Q) (hu : u < 2 ^ 521) (hv : v < 2 ^ 521) {s : State}
+    (h : JTb c base T u v Q row E s) :
     WP isa (Joint.prep (digitsAt c) 3016 3088) s fun t => JDg c base T u v Q row E t ∧ Unch base jwW s.mem t.mem := by
   have hn := hL.n
   have d := h.st.digits
-  refine WP.mono (jointMulPrep_ok (c := digitsAt c) (row := row) (Q := Q) hL.prep hL.naf d.field hQp.inv hQp.one hQp.zero d.gen d.u d.v) fun t ⟨it, wt, kt, ut⟩ => ?_
+  refine WP.mono (jointMulPrep_ok (c := digitsAt c) (row := row) (Q := Q) hL.prep hL.naf d.field hQp.inv hQp.one hQp.zero d.gen d.u d.v
+    (fun _ => lt_nafCap9 hu) (fun _ => lt_nafCap9 hv)) fun t ⟨it, wt, kt, ut⟩ => ?_
   rw [hL.rng] at ut
   have U : Unch base jwW s.mem t.mem := ut.cover (by decide)
   exact ⟨⟨⟨⟨it, wt, by rw [kt.rd, kt.wr]; exact d.gtab.1, d.gtab.2⟩, h.tab.unch ut (by decide),
@@ -1070,7 +1072,7 @@ theorem jwI_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv
     WP isa (jwI c M inv win) s fun t => JFin c base 16384 (add (mul u G) (mul v Q)) t ∧ Unch base (jwW ++ W) s.mem t.mem := by
   refine WP.seq (WP.mono (jcopied_ok hL h) fun a ⟨ja, ua⟩ => ?_)
   refine WP.assoc (WP.seq (WP.mono (jtab_ok hL hC hM3 hO h1 h2 hQ hQp hI ja) fun b ⟨⟨jb, hT⟩, ub⟩ => ?_))
-  refine WP.seq (WP.mono (jprep_ok hL hQp jb) fun d ⟨jd, ud⟩ => ?_)
+  refine WP.seq (WP.mono (jprep_ok hL hQp hu hv jb) fun d ⟨jd, ud⟩ => ?_)
   refine WP.seq (WP.mono (jinit_ok hL.jl jd.core jd.scr8 jd.kok) fun e ⟨je, ue⟩ => ?_)
   refine WP.seq (WP.mono (jloop_ok rfl hL.jl je) fun f ⟨jf, kf⟩ => ?_)
   refine WP.assoc (WP.assoc (WP.seq (WP.mono (jout_ok hL jf) fun g ⟨⟨jg, zg⟩, ug⟩ => ?_)))
@@ -1230,7 +1232,7 @@ theorem jwI_relCT (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder
     (hQ : onCurve Cv Q = true) (hQp : JPt c E Q) (hI : InvOk M inv base) (hk : JChecks (digitsAt c) M inv)
     (hcG : JointPrepGChecks (digitsAt c) 3016) (hcQ : JointPrepQChecks (digitsAt c) 3088)
     (hw : RelCT isa (fun s t => JS c base T 2512 2584 u v row E s ∧ JS c base T 2512 2584 u v row E t) win
-      fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) :
+      fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) (hu : u < 2 ^ 521) (hv : v < 2 ^ 521) :
     RelCT isa (fun s t => JS c base T 2512 2584 u v row E s ∧ JS c base T 2512 2584 u v row E t)
       (jwI c M inv win) (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) := by
   have hn := hL.n
@@ -1241,10 +1243,11 @@ theorem jwI_relCT (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder
   apply RelCT.assoc
   refine RelCT.seq (rel_stage hk.tab (d1 fun _ h => h.field.scr) (fun s h => WP.mono (jtab_ok hL hC hM3 hO h1 h2 hQ hQp hI h) fun _ x => x.1.1)) ?_
   refine RelCT.seq (R := fun s t => JDg c base T u v Q row E s ∧ JDg c base T u v Q row E t) ?_ ?_
-  · exact (((jointMulPrep_relCT (c := digitsAt c) (base := base) (u := u) (v := v) (row := row) (T := T) hL.prep hL.naf hQp.inv hQp.one hQp.zero hcG hcQ).mono
+  · exact (((jointMulPrep_relCT (c := digitsAt c) (base := base) (u := u) (v := v) (row := row) (T := T) hL.prep hL.naf hQp.inv hQp.one hQp.zero hcG hcQ
+      (fun _ => lt_nafCap9 hu) (fun _ => lt_nafCap9 hv)).mono
       (P' := fun s t => JTb c base T u v Q row E s ∧ JTb c base T u v Q row E t)
       (fun _ _ h => have hs := h.1.st.digits; have ht := h.2.st.digits; ⟨⟨hs.field, ht.field⟩, hs.gen, ht.gen, hs.u, hs.v, ht.u, ht.v⟩) (fun _ _ h => h)).wp
-      (fun s t h => ⟨WP.mono (jprep_ok hL hQp h.1) fun _ x => x.1, WP.mono (jprep_ok hL hQp h.2) fun _ x => x.1⟩)).mono
+      (fun s t h => ⟨WP.mono (jprep_ok hL hQp hu hv h.1) fun _ x => x.1, WP.mono (jprep_ok hL hQp hu hv h.2) fun _ x => x.1⟩)).mono
       (fun _ _ h => h) (fun _ _ h => h.2)
   refine RelCT.seq (rel_stage hk.init (d1 fun _ h => h.core.field.scr) (fun s h => WP.mono (jinit_ok hL.jl h.core h.scr8 h.kok) fun _ x => x.1)) ?_
   refine RelCT.seq (jloop_relCT hk hL.jl) ?_

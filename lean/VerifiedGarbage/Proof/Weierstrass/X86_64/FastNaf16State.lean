@@ -83,7 +83,7 @@ theorem fastStore16_ok {s : State} {base : Addr} {size bits k j : Nat}
 
 theorem FastPrepState16.of_keeps {s t : State} {base : Addr} {size n bits k j : Nat}
     (h : FastPrepState16 n base size bits k j s) {rs : List Reg} (hk : Keeps rs s t)
-    (hr : ∀ r∈[Reg.rdi,.rbx,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi],r∉rs) :
+    (hr : ∀ r∈[Reg.rdi,.rbx,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi],r∉rs) :
     FastPrepState16 n base size bits k j t := by
   refine ⟨h.scr.of_keeps hk (hr _ (by simp)),?_,?_,?_⟩
   · rw [nafValN_keep hk.1 (fun r hr' => hr r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr')))]

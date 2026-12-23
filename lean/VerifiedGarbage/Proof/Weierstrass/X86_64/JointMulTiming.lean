@@ -377,8 +377,12 @@ theorem jointMulPrepOf_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size s
     (hp : InvJ C (E c.K.P.x) (E c.K.P.y) (E c.K.P.z) Q) (hp1 : E c.K.P.z=1) (hz : E c.K.zero=0)
     (hct : RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧
       wordsVal s.mem base srcU c.K.M.n=wordsVal t.mem base srcU c.K.M.n ∧
-      wordsVal s.mem base srcV c.K.M.n=wordsVal t.mem base srcV c.K.M.n) p (fun _ _ => True))
-    (hP : ∀ s : State,Scr s base size → WP isa p s (JointPrepPost c base size srcU srcV s)) :
+      wordsVal s.mem base srcV c.K.M.n=wordsVal t.mem base srcV c.K.M.n ∧
+      wordsVal s.mem base srcU c.K.M.n<2^(nafCap c.K.M.n) ∧
+      wordsVal s.mem base srcV c.K.M.n<2^(nafCap c.K.M.n)) p (fun _ _ => True))
+    (hP : ∀ s : State,Scr s base size → wordsVal s.mem base srcU c.K.M.n<2^(nafCap c.K.M.n) →
+      wordsVal s.mem base srcV c.K.M.n<2^(nafCap c.K.M.n) → WP isa p s (JointPrepPost c base size srcU srcV s))
+    (hcu : c.K.M.n=9 → u<2^(nafCap 9)) (hcv : c.K.M.n=9 → v<2^(nafCap 9)) :
     RelCT isa (fun s t => FieldPair c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E s t ∧
       JointGenerator c C base T size row s ∧ JointGenerator c C base T size row t ∧
       wordsVal s.mem base srcU c.K.M.n=u ∧ wordsVal s.mem base srcV c.K.M.n=v ∧
@@ -391,20 +395,22 @@ theorem jointMulPrepOf_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size s
       JointGenerator c C base T size row s ∧ JointGenerator c C base T size row t ∧
       wordsVal s.mem base srcU c.K.M.n=u ∧ wordsVal s.mem base srcV c.K.M.n=v ∧
       wordsVal t.mem base srcU c.K.M.n=u ∧ wordsVal t.mem base srcV c.K.M.n=v)
-    (fun _ _ ⟨p,_,_,su,sv,tu,tv⟩ => ⟨p.1.scr,p.2.scr,su.trans tu.symm,sv.trans tv.symm⟩)
+    (fun _ _ ⟨p,_,_,su,sv,tu,tv⟩ => ⟨p.1.scr,p.2.scr,su.trans tu.symm,sv.trans tv.symm,
+      nafBound (wordsVal_lt ..) (fun h => by rw [su]; exact hcu h),nafBound (wordsVal_lt ..) (fun h => by rw [sv]; exact hcv h)⟩)
     (fun _ _ h => h)
   let Post := fun (s : State) => Inv c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E s ∧
     JointWindowInput c C base T size u v Q row s
   exact (ct.wp (F₁:=Post) (F₂:=Post) (fun s t ⟨p,gs,gt,su,sv,tu,tv⟩ =>
-    ⟨WP.mono (jointMulPrepOf_ok hL hF p.1 hp hp1 hz gs su sv (hP s p.1.scr)) (fun _ h => ⟨h.1,h.2.1⟩),
-     WP.mono (jointMulPrepOf_ok hL hF p.2 hp hp1 hz gt tu tv (hP t p.2.scr)) (fun _ h => ⟨h.1,h.2.1⟩)⟩)).mono
+    ⟨WP.mono (jointMulPrepOf_ok hL hF p.1 hp hp1 hz gs su sv (hP s p.1.scr (nafBound (wordsVal_lt ..) (fun h => by rw [su]; exact hcu h)) (nafBound (wordsVal_lt ..) (fun h => by rw [sv]; exact hcv h)))) (fun _ h => ⟨h.1,h.2.1⟩),
+     WP.mono (jointMulPrepOf_ok hL hF p.2 hp hp1 hz gt tu tv (hP t p.2.scr (nafBound (wordsVal_lt ..) (fun h => by rw [tu]; exact hcu h)) (nafBound (wordsVal_lt ..) (fun h => by rw [tv]; exact hcv h)))) (fun _ h => ⟨h.1,h.2.1⟩)⟩)).mono
     (fun _ _ h => h) (fun _ _ ⟨_,ps,pt⟩ => ⟨⟨ps.1,pt.1⟩,ps.2,pt.2⟩)
 
 theorem jointMulPrep_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size srcU srcV u v : Nat}
     {G Q : Point C} {row : JointGeneratorRow c.K.M.n C G (jointGTop c)} {E : Nat → Fin C.p}
     (hL : JointPrepLayout c size srcU srcV) (hF : Lay c.K.M size (·∈nafSlots c.K))
     (hp : InvJ C (E c.K.P.x) (E c.K.P.y) (E c.K.P.z) Q) (hp1 : E c.K.P.z=1) (hz : E c.K.zero=0)
-    (hcG : JointPrepGChecks c srcU) (hcQ : JointPrepQChecks c srcV) :
+    (hcG : JointPrepGChecks c srcU) (hcQ : JointPrepQChecks c srcV)
+    (hcu : c.K.M.n=9 → u<2^(nafCap 9)) (hcv : c.K.M.n=9 → v<2^(nafCap 9)) :
     RelCT isa (fun s t => FieldPair c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E s t ∧
       JointGenerator c C base T size row s ∧ JointGenerator c C base T size row t ∧
       wordsVal s.mem base srcU c.K.M.n=u ∧ wordsVal s.mem base srcV c.K.M.n=v ∧
@@ -414,7 +420,8 @@ theorem jointMulPrep_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size src
         JointWindowInput c C base T size u v Q row s ∧ JointWindowInput c C base T size u v Q row t) :=
   jointMulPrepOf_relCT hL hF hp hp1 hz
     (jointPrep_relCT (base:=base) hL.n hL.sourceU hL.sourceV hL.generator hL.peer hL.keepV hL.recode hcG hcQ)
-    (fun _ hs => jointPrep_ok hL.n hs hL.sourceU hL.sourceV hL.generator hL.peer hL.separate hL.keepV hL.recode)
+    (fun _ hs hbu hbv => jointPrep_ok hL.n hs hL.sourceU hL.sourceV hL.generator hL.peer hL.separate hL.keepV
+      hL.recode hbu hbv) hcu hcv
 
 theorem jointMul_relCT {C : Curve} {c : Joint.Cfg} {double : Prog isa} {base T : Addr}
     {size srcU srcV u v : Nat} {G Q : Point C} {row : JointGeneratorRow c.K.M.n C G (jointGTop c)}
@@ -443,7 +450,7 @@ theorem jointMul_relCT {C : Curve} {c : Joint.Cfg} {double : Prog isa} {base T :
         (add (mul u G) (mul v Q)) 0) := by
   show RelCT isa _ (.seq (Joint.prep c srcU srcV).inline (Joint.window c double).inline) _
   rw [jointPrep_inline]
-  exact RelCT.seq (jointMulPrep_relCT hPrep hInit.naf.lay hp hp1 hz hcG hcQ)
+  exact RelCT.seq (jointMulPrep_relCT hPrep hInit.naf.lay hp hp1 hz hcG hcQ (hPrep.lt_cap9 hu) (hPrep.lt_cap9 hv))
     (jointMulWindow_relCT hL hInit hm hC hd hD hOne hOneVal hG hQ hZ hc hf ht hcache hseed hctr hu hv)
 
 end VG.Proof.Weierstrass.X86_64

@@ -8,16 +8,19 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64
 namespace VG.Impl.Weierstrass.X86_64.Naf
 open VG VG.X86_64 VG.Impl.Mont.X86_64
 
-/-- The scalar's `n` words and a top word: `r8` up, then `rbp` and `rsi` for
-nine words (free while recoding: the prologue saves `rbp`, and `rsi`'s
-argument is read by then). -/
-def sregs (n : Nat) : List Reg := [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi].take (n+1)
+/-- The scalar's `n` words and a top word: `r8` up, then `rsi` (free while
+recoding: its argument is read by then). Nine words have no top word, which
+leaves `rbp` alone: the recoded scalars then lie below `2^575`, so that the
+nine words hold every value the recoding reaches. -/
+def sregs (n : Nat) : List Reg := [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi].take (n+1)
 
 /-- The scalar's top word. -/
 def stop (n : Nat) : Reg := (sregs n).getLastD .r8
 
+/-- The scalar's words loaded, its top word (if it has one) and `rbx` zeroed. -/
 def initN (n src : Nat) : List Instr :=
-  loads ((sregs n).take n) src ++ [.alu32 .xor (stop n) (.reg (stop n)),.alu32 .xor .rbx (.reg .rbx)]
+  loads ((sregs n).take n) src ++
+    ((if n < 9 then [.alu32 .xor (stop n) (.reg (stop n))] else []) ++ [.alu32 .xor .rbx (.reg .rbx)])
 
 def init (src : Nat) : List Instr :=
   loads [.r8,.r9,.r10,.r11] src ++ [.alu32 .xor .r12 (.reg .r12),.alu32 .xor .rbx (.reg .rbx)]

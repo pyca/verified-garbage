@@ -112,13 +112,16 @@ theorem jointMulPrep_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {size srcU s
     (hi : Inv c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E s)
     (hp : InvJ C (E c.K.P.x) (E c.K.P.y) (E c.K.P.z) Q) (hp1 : E c.K.P.z=1)
     (hz : E c.K.zero=0) (he : JointGenerator c C base T size row s)
-    (hu : wordsVal s.mem base srcU c.K.M.n=u) (hv : wordsVal s.mem base srcV c.K.M.n=v) :
+    (hu : wordsVal s.mem base srcU c.K.M.n=u) (hv : wordsVal s.mem base srcV c.K.M.n=v)
+    (hcu : c.K.M.n=9 → u<2^(nafCap 9)) (hcv : c.K.M.n=9 → v<2^(nafCap 9)) :
     WP isa (Joint.prep c srcU srcV) s fun t =>
       Inv c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E t ∧
       JointWindowInput c C base T size u v Q row t ∧ KeepRegs (nafPrepClobN c.K.M.n) s t ∧
       Unch base (jointPrepRanges c) s.mem t.mem :=
   jointMulPrepOf_ok hL hF hi hp hp1 hz he hu hv
-    (jointPrep_ok hL.n hi.scr hL.sourceU hL.sourceV hL.generator hL.peer hL.separate hL.keepV hL.recode)
+    (jointPrep_ok hL.n hi.scr hL.sourceU hL.sourceV hL.generator hL.peer hL.separate hL.keepV hL.recode
+      (nafBound (wordsVal_lt ..) fun h => by rw [hu]; exact hcu h)
+      (nafBound (wordsVal_lt ..) fun h => by rw [hv]; exact hcv h))
 
 theorem jointMul_ok {C : Curve} {c : Joint.Cfg} {double : Prog isa} {base T : Addr}
     {size srcU srcV u v : Nat} {G Q : Point C} {row : JointGeneratorRow c.K.M.n C G (jointGTop c)}
@@ -141,7 +144,7 @@ theorem jointMul_ok {C : Curve} {c : Joint.Cfg} {double : Prog isa} {base T : Ad
         s.mem t.mem := by
   apply WP.seq
   rw [jointPrep_inline]
-  refine WP.mono (jointMulPrep_ok hPrep hInit.naf.lay hi hp hp1 hz he hU hV)
+  refine WP.mono (jointMulPrep_ok hPrep hInit.naf.lay hi hp hp1 hz he hU hV (hPrep.lt_cap9 hu) (hPrep.lt_cap9 hv))
     fun a ⟨ia,pa,ka,ua⟩ => ?_
   refine WP.mono (jointMulWindow_ok hL hInit hm hC hd hD hOne hOneVal hG hQ hZ hu hv
     (ia.to_tmv (C:=C)) pa) fun t ⟨kt,ct,tb⟩ => ?_

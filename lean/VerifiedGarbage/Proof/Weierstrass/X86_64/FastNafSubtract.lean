@@ -176,38 +176,39 @@ theorem fastSubtract7_ok (s : State) (w k j : Nat)
       hr.1,hr.2.1,hr.2.2.1,hr.2.2.2.1,hr.2.2.2.2.1,hr.2.2.2.2.2.1,hr.2.2.2.2.2.2.1,
       hr.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2,ite_false]
 
-theorem fastSub10_next (a b c d e f g h i l : BitVec 64) (w k j : Nat)
-    (hv : nafVal10 a b c d e f g h i l=FastNaf.residual w k j) (hb : FastNaf.residual w k j≤(2^64)^9) :
+theorem fastSub9_next (a b c d e f g h i : BitVec 64) (w k j : Nat)
+    (hv : nafVal9 a b c d e f g h i=FastNaf.residual w k j) (hb : FastNaf.residual w k j≤2^575) :
     let x := BitVec.ofInt 64 (FastNaf.digit w k j)
-    let out := nafSub10 a b c d e f g h i l x (0#64-(x>>>63))
-    nafVal10 out.1 out.2.1 out.2.2.1 out.2.2.2.1 out.2.2.2.2.1 out.2.2.2.2.2.1 out.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.2.2 =
+    let out := nafSub9 a b c d e f g h i x (0#64-(x>>>63))
+    nafVal9 out.1 out.2.1 out.2.2.1 out.2.2.2.1 out.2.2.2.2.1 out.2.2.2.2.2.1 out.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.2 =
       2*FastNaf.residual w k (j+1) := by
-  have hs := nafSub10_value a b c d e f g h i l (BitVec.ofInt 64 (FastNaf.digit w k j))
+  have hs := nafSub9_value a b c d e f g h i (BitVec.ofInt 64 (FastNaf.digit w k j))
     (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63))
   dsimp only at hs ⊢
   rw [hv] at hs
-  have he : nafVal10 (BitVec.ofInt 64 (FastNaf.digit w k j)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) =
-      if FastNaf.negative w k j then 2^256*2^256*2^128-FastNaf.magnitude w k j else FastNaf.magnitude w k j := by
-    simp only [nafVal10_unfold,fastWord_toNat,fastSign_toNat]
+  have he : nafVal9 (BitVec.ofInt 64 (FastNaf.digit w k j)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) (0#64-((BitVec.ofInt 64 (FastNaf.digit w k j))>>>63)) =
+      if FastNaf.negative w k j then 2^256*2^256*2^64-FastNaf.magnitude w k j else FastNaf.magnitude w k j := by
+    simp only [nafVal9_unfold,fastWord_toNat,fastSign_toNat]
     cases hn : FastNaf.negative w k j <;> simp only [Bool.false_eq_true,ite_false,ite_true]
     · omega_arith
     · have := fastMagnitude_bound w k j; omega_arith
   rw [he] at hs
-  exact sub_next_of hs (nafVal10_lt _ _ _ _ _ _ _ _ _ _) (fastMagnitude_bound w k j)
-    (FastNaf.negative_magnitude_pos w k j) (by omega_arith) (FastNaf.recurrence w k j)
+  obtain h575 : (2:Nat)^575+256≤2^256*2^256*2^64 := by decide
+  exact sub_next_of hs (nafVal9_lt _ _ _ _ _ _ _ _ _) (fastMagnitude_bound w k j)
+    (FastNaf.negative_magnitude_pos w k j) (by omega_using [hb, h575]) (FastNaf.recurrence w k j)
 
 theorem subtractDigitN_nine : Naf.subtractDigitN 9=
     [.mov .rax (.reg .rcx),.shift .shr .rax 63,.alu32 .xor .rdx (.reg .rdx),.alu .sub .rdx (.reg .rax),
-     .alu .sub .r8 (.reg .rcx),.alu .sbb .r9 (.reg .rdx),.alu .sbb .r10 (.reg .rdx),.alu .sbb .r11 (.reg .rdx),.alu .sbb .r12 (.reg .rdx),.alu .sbb .r13 (.reg .rdx),.alu .sbb .r14 (.reg .rdx),.alu .sbb .r15 (.reg .rdx),.alu .sbb .rbp (.reg .rdx),.alu .sbb .rsi (.reg .rdx)] := rfl
+     .alu .sub .r8 (.reg .rcx),.alu .sbb .r9 (.reg .rdx),.alu .sbb .r10 (.reg .rdx),.alu .sbb .r11 (.reg .rdx),.alu .sbb .r12 (.reg .rdx),.alu .sbb .r13 (.reg .rdx),.alu .sbb .r14 (.reg .rdx),.alu .sbb .r15 (.reg .rdx),.alu .sbb .rsi (.reg .rdx)] := rfl
 
-theorem fastSubtract10_ok (s : State) (w k j : Nat)
+theorem fastSubtract9_ok (s : State) (w k j : Nat)
     (hx : s.gpr .rcx=BitVec.ofInt 64 (FastNaf.digit w k j))
-    (hv : nafVal10 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rbp) (s.gpr .rsi)=FastNaf.residual w k j)
-    (hb : FastNaf.residual w k j≤(2^64)^9) :
+    (hv : nafVal9 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rsi)=FastNaf.residual w k j)
+    (hb : FastNaf.residual w k j≤2^575) :
     WP isa (.block (Naf.subtractDigitN 9)) s fun t =>
-      nafVal10 (t.gpr .r8) (t.gpr .r9) (t.gpr .r10) (t.gpr .r11) (t.gpr .r12) (t.gpr .r13) (t.gpr .r14) (t.gpr .r15) (t.gpr .rbp) (t.gpr .rsi)=2*FastNaf.residual w k (j+1) ∧
-      Keeps [.rax,.rdx,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi] s t := by
-  have hs := fastSub10_next (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rbp) (s.gpr .rsi) w k j hv hb
+      nafVal9 (t.gpr .r8) (t.gpr .r9) (t.gpr .r10) (t.gpr .r11) (t.gpr .r12) (t.gpr .r13) (t.gpr .r14) (t.gpr .r15) (t.gpr .rsi)=2*FastNaf.residual w k (j+1) ∧
+      Keeps [.rax,.rdx,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi] s t := by
+  have hs := fastSub9_next (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .r12) (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rsi) w k j hv hb
   apply WP.of_runBlock
   simp only [subtractDigitN_nine,runBlock_cons,runStep_some,runBlock_nil,exec,execAlu,execShift,
     readSrc,execAlu32_xor_self,Option.map_some,Option.bind_some,
@@ -219,22 +220,25 @@ theorem fastSubtract10_ok (s : State) (w k j : Nat)
   · exact hs
   · simp only [List.mem_cons,List.not_mem_nil,or_false,not_or] at hr
     simp only [RegUpd.gpr_setReg,RegUpd.gpr_setFlags,RegUpd.gpr_arithFlags,
-      hr.1,hr.2.1,hr.2.2.1,hr.2.2.2.1,hr.2.2.2.2.1,hr.2.2.2.2.2.1,hr.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.2.2.2,ite_false]
+      hr.1,hr.2.1,hr.2.2.1,hr.2.2.2.1,hr.2.2.2.2.1,hr.2.2.2.2.2.1,hr.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.2.1,hr.2.2.2.2.2.2.2.2.2.2,ite_false]
 
-/-- `r8 … = r8 … - digit` for a scalar of `n` words and its top word. -/
+/-- `r8 … = r8 … - digit` for a scalar of `n` words and its top word (none for nine). -/
 theorem fastSubtractN_ok (s : State) {n : Nat} (hn : n=4 ∨ n=6 ∨ n=9) (w k j : Nat)
     (hx : s.gpr .rcx=BitVec.ofInt 64 (FastNaf.digit w k j))
     (hv : nafValN n s=FastNaf.residual w k j)
-    (hb : FastNaf.residual w k j≤2^(64*n)) :
+    (hb : FastNaf.residual w k j≤2^(nafCap n)) :
     WP isa (.block (Naf.subtractDigitN n)) s fun t =>
       nafValN n t=2*FastNaf.residual w k (j+1) ∧ Keeps (.rax::.rdx::Naf.sregs n) s t := by
   rcases hn with rfl|rfl|rfl
   · rw [nafValN_four] at hv
+    rw [show nafCap 4=256 from rfl] at hb
     exact WP.mono (fastSubtract_ok s w k j hx hv hb) fun t ⟨vt,kt⟩ => ⟨(nafValN_four t).trans vt,kt⟩
   · rw [nafValN_six] at hv
+    rw [show nafCap 6=64*6 from rfl] at hb
     exact WP.mono (fastSubtract7_ok s w k j hx hv (Nat.le_trans hb (Nat.le_of_eq (Nat.pow_mul 2 64 6)))) fun t ⟨vt,kt⟩ => ⟨(nafValN_six t).trans vt,kt⟩
   · rw [nafValN_nine] at hv
-    exact WP.mono (fastSubtract10_ok s w k j hx hv (Nat.le_trans hb (Nat.le_of_eq (Nat.pow_mul 2 64 9))))
+    rw [show nafCap 9=575 from rfl] at hb
+    exact WP.mono (fastSubtract9_ok s w k j hx hv hb)
       fun t ⟨vt,kt⟩ => ⟨(nafValN_nine t).trans vt,kt⟩
 
 end VG.Proof.Weierstrass.X86_64

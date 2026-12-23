@@ -52,7 +52,8 @@ theorem jointPrepOf_ok {c : Joint.Cfg} {pG pQ : Prog isa} {s : State} {base : Ad
     (first : WP isa pG s fun a =>
       (∀ j<jointGLen c,a.mem (off base (c.gBits+j))=jointGByte c (wordsVal s.mem base u c.K.M.n) j) ∧
       KeepRegs (nafPrepClobN c.K.M.n) s a ∧ Outside base c.gBits (jointGSpan c) s.mem a.mem)
-    (second : ∀ a : State,Scr a base size → WP isa pQ a fun t =>
+    (second : ∀ a : State,Scr a base size →
+      wordsVal a.mem base v c.K.M.n=wordsVal s.mem base v c.K.M.n → WP isa pQ a fun t =>
       (∀ j<64*c.K.M.n+1,t.mem (off base (c.K.bits+j))=
         FastNaf.byte 5 (wordsVal a.mem base v c.K.M.n) j) ∧
       KeepRegs (nafPrepClobN c.K.M.n) a t ∧ Outside base c.K.bits (64*c.K.M.n+8) a.mem t.mem) :
@@ -63,7 +64,7 @@ theorem jointPrepOf_ok {c : Joint.Cfg} {pG pQ : Prog isa} {s : State} {base : Ad
   have sa := hs.of_keepRegs ka (notin_clobN (by decide) (by decide))
   have va : wordsVal a.mem base v c.K.M.n=wordsVal s.mem base v c.K.M.n :=
     oa.wordsVal hvs (by have := hs.nowrap; omega_using [hv, this])
-  refine WP.mono (second a sa) fun t ⟨dt,kt,ot⟩ => ?_
+  refine WP.mono (second a sa va) fun t ⟨dt,kt,ot⟩ => ?_
   refine ⟨sa.of_keepRegs kt (notin_clobN (by decide) (by decide)),?_,?_,ka.trans kt,oa.unch.trans ot.unch⟩
   · intro j hj
     rw [ot.unch.byte (by
@@ -79,23 +80,27 @@ theorem jointPrepB_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u v : Nat}
     (hs : Scr s base size) (hu : u+8*c.K.M.n≤size) (hv : v+8*c.K.M.n≤size)
     (hg : c.gBits+jointGSpan c≤size) (hq : c.K.bits+64*c.K.M.n+8≤size)
     (hsep : c.gBits+jointGSpan c≤c.K.bits ∨ c.K.bits+64*c.K.M.n+8≤c.gBits)
-    (hvs : v+8*c.K.M.n≤c.gBits ∨ c.gBits+jointGSpan c≤v) :
+    (hvs : v+8*c.K.M.n≤c.gBits ∨ c.gBits+jointGSpan c≤v)
+    (hku : wordsVal s.mem base u c.K.M.n<2^(nafCap c.K.M.n))
+    (hkv : wordsVal s.mem base v c.K.M.n<2^(nafCap c.K.M.n)) :
     WP isa (Joint.prepB c u v) s (JointPrepPost c base size u v s) := by
   have first : WP isa (FastNaf.prepB16 c.K.M.n u c.gBits) s fun a =>
       (∀ j<jointGLen c,a.mem (off base (c.gBits+j))=jointGByte c (wordsVal s.mem base u c.K.M.n) j) ∧
       KeepRegs (nafPrepClobN c.K.M.n) s a ∧ Outside base c.gBits (jointGSpan c) s.mem a.mem := by
     have hg' := hg
     simp only [jointGSpan,h9,ite_true] at hg'
-    simpa only [jointGLen,jointGSpan,jointGByte,h9,ite_true] using fastPrepDigitsB16_ok hn hs hu hg'
+    simpa only [jointGLen,jointGSpan,jointGByte,h9,ite_true] using fastPrepDigitsB16_ok hn hs hu hg' hku
   exact jointPrepOf_ok hs hv hg hq hsep hvs first
-    (fun a sa => fastPrepDigitsB_ok hn sa hv hq)
+    (fun a sa va => fastPrepDigitsB_ok hn sa hv hq (va ▸ hkv))
 
 theorem jointPrep_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u v : Nat}
     (hn : c.K.M.n=4 ∨ c.K.M.n=6 ∨ c.K.M.n=9)
     (hs : Scr s base size) (hu : u+8*c.K.M.n≤size) (hv : v+8*c.K.M.n≤size)
     (hg : c.gBits+jointGSpan c≤size) (hq : c.K.bits+64*c.K.M.n+8≤size)
     (hsep : c.gBits+jointGSpan c≤c.K.bits ∨ c.K.bits+64*c.K.M.n+8≤c.gBits)
-    (hvs : v+8*c.K.M.n≤c.gBits ∨ c.gBits+jointGSpan c≤v) (hB : c.recodeB=true → c.gw=9) :
+    (hvs : v+8*c.K.M.n≤c.gBits ∨ c.gBits+jointGSpan c≤v) (hB : c.recodeB=true → c.gw=9)
+    (hku : wordsVal s.mem base u c.K.M.n<2^(nafCap c.K.M.n))
+    (hkv : wordsVal s.mem base v c.K.M.n<2^(nafCap c.K.M.n)) :
     WP isa (Joint.prep c u v) s fun t => Scr t base size ∧
       (∀ j<jointGLen c,t.mem (off base (c.gBits+j))=
         jointGByte c (wordsVal s.mem base u c.K.M.n) j) ∧
@@ -105,7 +110,7 @@ theorem jointPrep_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u v : Nat}
   rw [Joint.prep]
   by_cases hr : c.recodeB=true
   · simp only [hr,ite_true]
-    exact jointPrepB_ok hn (hB hr) hs hu hv hg hq hsep hvs
+    exact jointPrepB_ok hn (hB hr) hs hu hv hg hq hsep hvs hku hkv
   simp only [hr,Bool.false_eq_true,ite_false]
   have first : WP isa (if c.gw=9 then FastNaf.prepN16 c.K.M.n u c.gBits else
       FastNaf.prepN c.K.M.n u c.gBits 7) s fun a =>
@@ -113,12 +118,12 @@ theorem jointPrep_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u v : Nat}
       KeepRegs (nafPrepClobN c.K.M.n) s a ∧ Outside base c.gBits (jointGSpan c) s.mem a.mem := by
     by_cases h9 : c.gw=9
     · simp only [jointGSpan,h9,ite_true] at hg
-      simpa only [jointGLen,jointGSpan,jointGByte,h9,ite_true] using fastPrepDigits16_ok hn hs hu hg
+      simpa only [jointGLen,jointGSpan,jointGByte,h9,ite_true] using fastPrepDigits16_ok hn hs hu hg hku
     · simp only [jointGSpan,h9,ite_false] at hg
       simpa only [jointGLen,jointGSpan,jointGByte,h9,ite_false] using
-        fastPrepDigits_ok hn (Or.inr rfl) hs hu hg
+        fastPrepDigits_ok hn (Or.inr rfl) hs hu hg hku
   exact jointPrepOf_ok hs hv hg hq hsep hvs first
-    (fun a sa => fastPrepDigits_ok hn (Or.inl rfl) sa hv hq)
+    (fun a sa va => fastPrepDigits_ok hn (Or.inl rfl) sa hv hq (va ▸ hkv))
 
 end VG.Proof.Weierstrass.X86_64
 
@@ -145,6 +150,26 @@ structure JointPrepLayout (c : Joint.Cfg) (size u v : Nat) : Prop where
   recode : c.recodeB=true → c.gw=9
   field : ∀ x∈winRo c.K,∀ w∈jointPrepRanges c,x+8*c.K.M.n≤w.1 ∨ w.1+w.2≤x
   modulus : ∀ w∈jointPrepRanges c,c.K.M.mo+8*c.K.M.n≤w.1 ∨ w.1+w.2≤c.K.M.mo
+  /-- The scalars, of `Joint.sbits c` bits, fit the recoders' registers. -/
+  cap : Joint.sbits c≤nafCap c.K.M.n
+
+/-- Any scalar of `n` words fits the recoders' registers, but nine words need a bound. -/
+theorem nafBound {n k : Nat} (hk : k<2^(64*n)) (h9 : n=9 → k<2^(nafCap 9)) : k<2^(nafCap n) := by
+  by_cases hn : n=9
+  · subst hn; exact h9 rfl
+  · unfold nafCap; split
+    · contradiction
+    · exact hk
+
+/-- A scalar of `Joint.sbits c` bits fits the recoders' registers. -/
+theorem JointPrepLayout.lt_cap {c : Joint.Cfg} {size u v k : Nat} (hL : JointPrepLayout c size u v)
+    (hk : k<2^(Joint.sbits c)) : k<2^(nafCap c.K.M.n) :=
+  Nat.lt_of_lt_of_le hk (Nat.pow_le_pow_right (by decide) hL.cap)
+
+/-- `lt_cap` for nine words, as `jointMulPrep_ok` takes it. -/
+theorem JointPrepLayout.lt_cap9 {c : Joint.Cfg} {size u v k : Nat} (hL : JointPrepLayout c size u v)
+    (hk : k<2^(Joint.sbits c)) : c.K.M.n=9 → k<2^(nafCap 9) := fun h => by
+  have := hL.lt_cap hk; rwa [h] at this
 
 theorem Inv.of_unch {M : Mod} {base : Addr} {size m : Nat} [NeZero m]
     {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fin m} {s t : State} {W : List (Nat×Nat)}
@@ -197,7 +222,9 @@ theorem jointPrepFields_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v
     {G : Point C} {row : JointGeneratorRow c.K.M.n C G (jointGTop c)} {E : Nat → Fe C} {s : State}
     (hL : JointPrepLayout c size u v) (hF : Lay c.K.M size (·∈nafSlots c.K))
     (hi : Inv c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E s)
-    (he : JointGenerator c C base T size row s) :
+    (he : JointGenerator c C base T size row s)
+    (hku : wordsVal s.mem base u c.K.M.n<2^(nafCap c.K.M.n))
+    (hkv : wordsVal s.mem base v c.K.M.n<2^(nafCap c.K.M.n)) :
     WP isa (Joint.prep c u v) s fun t =>
       Inv c.K.M base size C.p (·∈nafSlots c.K) (winRo c.K) E t ∧
       (∀ j<jointGLen c,t.mem (off base (c.gBits+j))=
@@ -207,6 +234,6 @@ theorem jointPrepFields_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v
       JointGenerator c C base T size row t ∧ KeepRegs (nafPrepClobN c.K.M.n) s t ∧
       Unch base (jointPrepRanges c) s.mem t.mem :=
   jointPrepFieldsOf_ok hL hF hi he
-    (jointPrep_ok hL.n hi.scr hL.sourceU hL.sourceV hL.generator hL.peer hL.separate hL.keepV hL.recode)
+    (jointPrep_ok hL.n hi.scr hL.sourceU hL.sourceV hL.generator hL.peer hL.separate hL.keepV hL.recode hku hkv)
 
 end VG.Proof.Weierstrass.X86_64

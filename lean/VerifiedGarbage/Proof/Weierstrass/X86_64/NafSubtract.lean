@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Proof.Weierstrass.MontContract
 
-/-! The five-, seven- and ten-word subtractions used by signed scalar recoding, and the value of the
+/-! The five-, seven- and nine-word subtractions used by signed scalar recoding, and the value of the
 scalar's registers (`nafValN`). -/
 
 @[expose] public section
@@ -109,30 +109,29 @@ theorem nafSub7_value (a b c d e f g x mask : BitVec 64) :
     sbb_chain h4 <| sbb_chain h5 h6) hb ?_
   cases c6 <;> decide
 
-/-- Ten words: a scalar of nine words and its top word (as `nafVal7`, in
+/-- Nine words: a scalar of nine words, with no top word (as `nafVal7`, in
 Horner form; a definition, so that `omega` takes it as one atom rather than
-ten words, which it would eliminate in exponential time). -/
-def nafVal10 (a b c d e f g h i l : BitVec 64) : Nat :=
+nine words, which it would eliminate in exponential time). -/
+def nafVal9 (a b c d e f g h i : BitVec 64) : Nat :=
   a.toNat+2^64*(b.toNat+2^64*(c.toNat+2^64*(d.toNat+2^64*(e.toNat+2^64*(f.toNat+2^64*(g.toNat+2^64*
-    (h.toNat+2^64*(i.toNat+2^64*l.toNat))))))))
+    (h.toNat+2^64*i.toNat)))))))
 
-/-- `nafVal10` unfolded. Rewrite with this, not `simp [nafVal10]`: generating
-`nafVal10`'s equation lemma takes seconds. -/
-theorem nafVal10_unfold (a b c d e f g h i l : BitVec 64) : nafVal10 a b c d e f g h i l =
+/-- `nafVal9` unfolded. Rewrite with this, not `simp [nafVal9]`: generating
+`nafVal9`'s equation lemma takes seconds. -/
+theorem nafVal9_unfold (a b c d e f g h i : BitVec 64) : nafVal9 a b c d e f g h i =
     a.toNat+2^64*(b.toNat+2^64*(c.toNat+2^64*(d.toNat+2^64*(e.toNat+2^64*(f.toNat+2^64*(g.toNat+2^64*
-      (h.toNat+2^64*(i.toNat+2^64*l.toNat)))))))) := (rfl)
+      (h.toNat+2^64*i.toNat))))))) := (rfl)
 
-/-- A word at a time (`omega` on all ten at once is exponential). -/
-theorem nafVal10_lt (a b c d e f g h i l : BitVec 64) :
-    nafVal10 a b c d e f g h i l<2^256*2^256*2^128 :=
+/-- A word at a time (`omega` on all nine at once is exponential). -/
+theorem nafVal9_lt (a b c d e f g h i : BitVec 64) :
+    nafVal9 a b c d e f g h i<2^256*2^256*2^64 :=
   Nat.lt_of_lt_of_eq (horner_lt a.isLt <| horner_lt b.isLt <| horner_lt c.isLt <| horner_lt d.isLt <|
-    horner_lt e.isLt <| horner_lt f.isLt <| horner_lt g.isLt <| horner_lt h.isLt <|
-    horner_lt i.isLt l.isLt) (by decide)
+    horner_lt e.isLt <| horner_lt f.isLt <| horner_lt g.isLt <| horner_lt h.isLt i.isLt) (by decide)
 
-/-- `nafSub5` for ten words. -/
-def nafSub10 (a b c d e f g h i l x mask : BitVec 64) :
+/-- `nafSub5` for nine words. -/
+def nafSub9 (a b c d e f g h i x mask : BitVec 64) :
     BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 × BitVec 64 ×
-      BitVec 64 × BitVec 64 × BitVec 64 :=
+      BitVec 64 × BitVec 64 :=
   let c0 := decide (a.toNat < x.toNat)
   let c1 := decide (b.toNat < mask.toNat + c0.toNat)
   let c2 := decide (c.toNat < mask.toNat + c1.toNat)
@@ -141,7 +140,6 @@ def nafSub10 (a b c d e f g h i l x mask : BitVec 64) :
   let c5 := decide (f.toNat < mask.toNat + c4.toNat)
   let c6 := decide (g.toNat < mask.toNat + c5.toNat)
   let c7 := decide (h.toNat < mask.toNat + c6.toNat)
-  let c8 := decide (i.toNat < mask.toNat + c7.toNat)
   (a-x,
    b-mask-(BitVec.ofBool c0).setWidth 64,
    c-mask-(BitVec.ofBool c1).setWidth 64,
@@ -150,16 +148,15 @@ def nafSub10 (a b c d e f g h i l x mask : BitVec 64) :
    f-mask-(BitVec.ofBool c4).setWidth 64,
    g-mask-(BitVec.ofBool c5).setWidth 64,
    h-mask-(BitVec.ofBool c6).setWidth 64,
-   i-mask-(BitVec.ofBool c7).setWidth 64,
-   l-mask-(BitVec.ofBool c8).setWidth 64)
+   i-mask-(BitVec.ofBool c7).setWidth 64)
 
-theorem nafSub10_value (a b c d e f g h i l x mask : BitVec 64) :
-    let out := nafSub10 a b c d e f g h i l x mask
-    (nafVal10 out.1 out.2.1 out.2.2.1 out.2.2.2.1 out.2.2.2.2.1 out.2.2.2.2.2.1 out.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.2.2 +
-      nafVal10 x mask mask mask mask mask mask mask mask mask)%(2^256*2^256*2^128) =
-      nafVal10 a b c d e f g h i l := by
-  have hb := nafVal10_lt a b c d e f g h i l
-  dsimp only [nafSub10,nafVal10] at hb ⊢
+theorem nafSub9_value (a b c d e f g h i x mask : BitVec 64) :
+    let out := nafSub9 a b c d e f g h i x mask
+    (nafVal9 out.1 out.2.1 out.2.2.1 out.2.2.2.1 out.2.2.2.2.1 out.2.2.2.2.2.1 out.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.1 out.2.2.2.2.2.2.2.2 +
+      nafVal9 x mask mask mask mask mask mask mask mask)%(2^256*2^256*2^64) =
+      nafVal9 a b c d e f g h i := by
+  have hb := nafVal9_lt a b c d e f g h i
+  dsimp only [nafSub9,nafVal9] at hb ⊢
   have h0 := sub_borrow a x
   generalize decide (a.toNat < x.toNat) = c0 at h0 ⊢
   have h1 := sbb_borrow b mask c0
@@ -178,14 +175,34 @@ theorem nafSub10_value (a b c d e f g h i l x mask : BitVec 64) :
   generalize decide (h.toNat < mask.toNat + c6.toNat) = c7 at h7 ⊢
   have h8 := sbb_borrow i mask c7
   generalize decide (i.toNat < mask.toNat + c7.toNat) = c8 at h8 ⊢
-  have h9 := sbb_borrow l mask c8
-  generalize decide (l.toNat < mask.toNat + c8.toNat) = c9 at h9 ⊢
   have h0' : (a-x).toNat+x.toNat+0=a.toNat+2^64*c0.toNat := by rw [Nat.add_zero]; exact h0
-  refine mod_of_chain (c:=c9.toNat) (sbb_chain h0' <| sbb_chain h1 <| sbb_chain h2 <| sbb_chain h3 <|
-    sbb_chain h4 <| sbb_chain h5 <| sbb_chain h6 <| sbb_chain h7 <| sbb_chain h8 h9) hb ?_
-  cases c9 <;> decide
+  refine mod_of_chain (c:=c8.toNat) (sbb_chain h0' <| sbb_chain h1 <| sbb_chain h2 <| sbb_chain h3 <|
+    sbb_chain h4 <| sbb_chain h5 <| sbb_chain h6 <| sbb_chain h7 h8) hb ?_
+  cases c8 <;> decide
 
-/-- The scalar's registers (`Naf.sregs n`: `n` words and a top word) as a number. -/
+/-- How many bits a scalar of `n` words may have for the recoding to stay within its registers:
+`n` words and a top word hold any scalar of `n` words, but nine words have no top word, so their
+scalars lie below `2^575`. -/
+def nafCap (n : Nat) : Nat := if n=9 then 575 else 64*n
+
+theorem nafCap_le (n : Nat) : nafCap n≤64*n := by
+  unfold nafCap; split <;> omega_arith
+
+/-- `k < 2^a` for `a ≤ b` (over variables, so that no power is evaluated). -/
+theorem lt_pow_of_le {k a b : Nat} (hk : k<2^a) (h : a≤b) : k<2^b :=
+  Nat.lt_of_lt_of_le hk (Nat.pow_le_pow_right (by decide) h)
+
+/-- A scalar of 521 bits, as P-521's, fits nine words. -/
+theorem lt_nafCap9 {k : Nat} (hk : k<2^521) : k<2^(nafCap 9) :=
+  lt_pow_of_le hk (by decide)
+
+/-- Any scalar of `n` words is in range, but for nine words. -/
+theorem nafCap_of_ne {n k : Nat} (hn : n≠9) (hk : k<2^(64*n)) : k≤2^(nafCap n) := by
+  unfold nafCap; split
+  · exact absurd ‹n=9› hn
+  · exact Nat.le_of_lt hk
+
+/-- The scalar's registers (`Naf.sregs n`: `n` words and a top word, none for nine) as a number. -/
 abbrev nafValN (n : Nat) (s : State) : Nat := VG.Proof.Mont.X86_64.regsVal s (Naf.sregs n)
 
 theorem nafValN_four (s : State) :
@@ -200,16 +217,16 @@ theorem nafValN_six (s : State) :
   omega_arith
 
 theorem nafValN_nine (s : State) :
-    nafValN 9 s=nafVal10 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .r12)
-      (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rbp) (s.gpr .rsi) := by
-  -- Not `simp [nafVal10]`: generating `nafVal10`'s equation lemma takes seconds.
+    nafValN 9 s=nafVal9 (s.gpr .r8) (s.gpr .r9) (s.gpr .r10) (s.gpr .r11) (s.gpr .r12)
+      (s.gpr .r13) (s.gpr .r14) (s.gpr .r15) (s.gpr .rsi) := by
+  -- Not `simp [nafVal9]`: generating `nafVal9`'s equation lemma takes seconds.
   simp only [nafValN,Naf.sregs,List.take,VG.Proof.Mont.X86_64.regsVal,Nat.mul_zero,Nat.add_zero]
   rfl
 
 /-- The low word of the scalar's registers. -/
 theorem nafValN_r8 (n : Nat) (s : State) :
     nafValN n s=(s.gpr .r8).toNat+2^64*VG.Proof.Mont.X86_64.regsVal s
-      ([Reg.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi].take n) := rfl
+      ([Reg.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi].take n) := rfl
 
 /-- Equal values of the scalar's registers are equal registers. -/
 theorem regsVal_inj {s t : State} : ∀ {rs : List Reg},

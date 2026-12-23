@@ -334,10 +334,12 @@ theorem points521_relCT {s₀ t₀ : State} (ps : verifyX86_64.pre s₀) (pt : v
     cases A
     · rw [points521VecI, Fe48.X86_64.P521.jwindow_inline] at es et
       exact Fe48.X86_64.P521.jwI_relCT jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel) hQ mp
-        (Ecdh.X86_64.P521.invOk hI _) jw_checks jw_prepG jw_prepQ hw _ _ _ _ _ _ ⟨js, jt⟩ es et
+        (Ecdh.X86_64.P521.invOk hI _) jw_checks jw_prepG jw_prepQ hw
+        (Nat.lt_trans hs.u_lt n_lt521) (Nat.lt_trans hs.v_lt n_lt521) _ _ _ _ _ _ ⟨js, jt⟩ es et
     · rw [points521VecI, Fe48.X86_64.P521.Avx2.jwindow_inline] at es et
       exact Fe48.X86_64.P521.Avx2.jwI_relCT jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel) hQ mp
-        (Ecdh.X86_64.P521.invOk hI _) jw_checks_avx2 jw_prepG jw_prepQ hw _ _ _ _ _ _ ⟨js, jt⟩ es et
+        (Ecdh.X86_64.P521.invOk hI _) jw_checks_avx2 jw_prepG jw_prepQ hw
+        (Nat.lt_trans hs.u_lt n_lt521) (Nat.lt_trans hs.v_lt n_lt521) _ _ _ _ _ _ ⟨js, jt⟩ es et
   obtain ⟨trace, post⟩ := key
   refine ⟨trace, Taint.agree_ofRegs fun r hr => ?_⟩
   rw [List.mem_singleton] at hr; subst hr
@@ -582,7 +584,8 @@ theorem points_relCT {s₀ t₀ : State} (ps : verifyX86_64.pre s₀) (pt : veri
   have key : ls = lt ∧ s'.gpr .rdi = s₀.gpr .rcx ∧ t'.gpr .rdi = s₀.gpr .rcx := by
     rw [pointsI, Fe48.X86_64.P521.Avx2.jwindow_inline] at es et
     exact Fe48.X86_64.P521.Avx2.jwI_relCT jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel) hQ mp
-      (invOk hI _) jw_checks jw_prepG jw_prepQ hw _ _ _ _ _ _ ⟨js, jt⟩ es et
+      (invOk hI _) jw_checks jw_prepG jw_prepQ hw
+        (Nat.lt_trans hs.u_lt n_lt521) (Nat.lt_trans hs.v_lt n_lt521) _ _ _ _ _ _ ⟨js, jt⟩ es et
   obtain ⟨trace, post⟩ := key
   refine ⟨trace, Taint.agree_ofRegs fun r hr => ?_⟩
   rw [List.mem_singleton] at hr; subst hr

@@ -55,7 +55,7 @@ theorem fastEvenStep16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn 
 
 theorem fastOddStep16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
     (hI : FastPrepState16 n base size bits k j s)
-    (hb : bits+128*n+8≤size) (hj : j<64*n+1) (hv : FastNaf.residual 9 k j≤2^(64*n))
+    (hb : bits+128*n+8≤size) (hj : j<64*n+1) (hv : FastNaf.residual 9 k j≤2^(nafCap n))
     (ho : FastNaf.residual 9 k j%2≠0) :
     WP isa (.seq (Impl.Weierstrass.X86_64.FastNaf.choose 9)
       (.block (Naf.subtractDigitN n++([.store16 (Impl.Weierstrass.X86_64.FastNaf.tbl16 bits) .rcx] : List Instr)++
@@ -145,7 +145,7 @@ def fastDelta16 (k j : Nat) : Nat := if FastNaf.residual 9 k j%2=0 then 1 else 9
 
 theorem fastPrepStep16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
     (hI : FastPrepState16 n base size bits k j s)
-    (hb : bits+128*n+8≤size) (hj : j<64*n+1) (hv : FastNaf.residual 9 k j≤2^(64*n)) :
+    (hb : bits+128*n+8≤size) (hj : j<64*n+1) (hv : FastNaf.residual 9 k j≤2^(nafCap n)) :
     WP isa (Impl.Weierstrass.X86_64.FastNaf.stepN16 n bits) s fun t =>
       FastPrepState16 n base size bits k (j+fastDelta16 k j) t ∧
       t.cf=some (decide (j+fastDelta16 k j<64*n+1)) ∧ KeepRegs (nafPrepClobN n) s t ∧
@@ -192,7 +192,7 @@ theorem fastPrepStep16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn 
 the shift one for an even residual. -/
 theorem fastPrepStepB16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
     (hI : FastPrepState16 n base size bits k j s)
-    (hb : bits+128*n+8≤size) (hj : j<64*n+1) (hv : FastNaf.residual 9 k j≤2^(64*n)) :
+    (hb : bits+128*n+8≤size) (hj : j<64*n+1) (hv : FastNaf.residual 9 k j≤2^(nafCap n)) :
     WP isa (Impl.Weierstrass.X86_64.FastNaf.stepB16 n bits) s fun t =>
       FastPrepState16 n base size bits k (j+fastDelta16 k j) t ∧
       t.cf=some (decide (j+fastDelta16 k j<64*n+1)) ∧ KeepRegs (nafPrepClobN n) s t ∧
@@ -218,7 +218,7 @@ theorem fastPrepStepB16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn
   obtain da' := da.trans (fastSel_eq (Or.inr rfl) hx)
   rw [WP.block_append_iff]
   refine WP.mono (fastSubtractN_ok a hn 9 k j da' va hv) fun b ⟨vb,kb⟩ => ?_
-  obtain nb : ∀ r,r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi] → r≠.rax → r≠.rdx →
+  obtain nb : ∀ r,r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi] → r≠.rax → r≠.rdx →
       r∉Reg.rax::Reg.rdx::Naf.sregs n := fun r h1 h2 h3 h => by
     rcases List.mem_cons.mp h with h|h
     · exact h2 h
@@ -241,7 +241,7 @@ theorem fastPrepStepB16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn
   obtain se := sc.of_keeps ke (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (fastShiftV_ok e hn hsft ex ec) fun d ⟨vd,kd⟩ => ?_
-  obtain nd : ∀ r,r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi] → r≠.rax →
+  obtain nd : ∀ r,r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi] → r≠.rax →
       r∉Reg.rax::Naf.sregs n := fun r h1 h2 h => by
     rcases List.mem_cons.mp h with h|h
     · exact h2 h
@@ -308,7 +308,7 @@ theorem fastPrepStepB16_ok {s : State} {base : Addr} {size n bits k j : Nat} (hn
 (`fastPrepStepB16_ok`). -/
 def FastStepOk16 (n bits : Nat) (step : Prog isa) : Prop :=
   ∀ {s : State} {base : Addr} {size k j : Nat},FastPrepState16 n base size bits k j s →
-    bits+128*n+8≤size → j<64*n+1 → FastNaf.residual 9 k j≤2^(64*n) →
+    bits+128*n+8≤size → j<64*n+1 → FastNaf.residual 9 k j≤2^(nafCap n) →
     WP isa step s fun t =>
       FastPrepState16 n base size bits k (j+fastDelta16 k j) t ∧
       t.cf=some (decide (j+fastDelta16 k j<64*n+1)) ∧ KeepRegs (nafPrepClobN n) s t ∧
@@ -354,21 +354,19 @@ theorem fastPrepInit16_ok {s : State} {base : Addr} {size n src bits : Nat} (hn 
 /-- The recoder's loop, of any step that does what `stepN16` does. -/
 theorem fastPrep16Of_ok {step : Prog isa} {s : State} {base : Addr} {size n src bits : Nat}
     (hn : n=4 ∨ n=6 ∨ n=9) (hS : FastStepOk16 n bits step)
-    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size) :
+    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size)
+    (hk : wordsVal s.mem base src n<2^(nafCap n)) :
     WP isa (.seq (.block (Naf.initN n src++setConst (16*n+1) bits 0)) (.loop step .b)) s fun t =>
       (∃ j,64*n+1≤j ∧ j≤64*n+9 ∧ FastPrepState16 n base size bits (wordsVal s.mem base src n) j t) ∧
       KeepRegs (nafPrepClobN n) s t ∧ Outside base bits (128*n+8) s.mem t.mem := by
   let k := wordsVal s.mem base src n
-  obtain hk : k<2^(64*n) := wordsVal_lt ..
   let I (m : Nat) (t : State) := FastPrepState16 n base size bits k (64*n+1-m) t ∧
     KeepRegs (nafPrepClobN n) s t ∧ Outside base bits (128*n+8) s.mem t.mem
   refine WP.seq (WP.mono (fastPrepInit16_ok hn hs hsrc hb) fun a ⟨ia,ka,oa⟩ => ?_)
   refine WP.loop (M:=isa) (fun m t => 1≤m ∧ m≤64*n+1 ∧ I m t) (fun m t ⟨hm,hm',hi⟩ => ?_)
     (64*n+1) a ⟨by omega_arith,by omega_arith,by simpa only [Nat.sub_self] using ia,ka,oa⟩
   obtain hj : 64*n+1-m<64*n+1 := by omega_arith
-  obtain hv : FastNaf.residual 9 k (64*n+1-m)≤2^(64*n) := by
-    obtain h := FastNaf.residual_boundB 9 (Nat.le_of_lt hk) (j:=64*n+1-m) (by omega_arith)
-    exact Nat.le_trans h (Nat.pow_le_pow_right (by decide) (by omega_arith))
+  obtain hv : FastNaf.residual 9 k (64*n+1-m)≤2^(nafCap n) := fastResidual_le hk _
   obtain hd : 1≤fastDelta16 k (64*n+1-m) ∧ fastDelta16 k (64*n+1-m)≤9 := by
     unfold fastDelta16; split <;> decide
   refine WP.mono (hS hi.1 hb hj hv) fun u ⟨iu,cf,ku,ou⟩ => ?_
@@ -389,36 +387,40 @@ theorem fastPrep16Of_ok {step : Prog isa} {s : State} {base : Addr} {size n src 
       exact iu
 
 theorem fastPrep16_ok {s : State} {base : Addr} {size n src bits : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
-    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size) :
+    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size)
+    (hk : wordsVal s.mem base src n<2^(nafCap n)) :
     WP isa (Impl.Weierstrass.X86_64.FastNaf.prepN16 n src bits) s fun t =>
       (∃ j,64*n+1≤j ∧ j≤64*n+9 ∧ FastPrepState16 n base size bits (wordsVal s.mem base src n) j t) ∧
       KeepRegs (nafPrepClobN n) s t ∧ Outside base bits (128*n+8) s.mem t.mem :=
-  fastPrep16Of_ok hn (fun hI hb hj hv => fastPrepStep16_ok hn hI hb hj hv) hs hsrc hb
+  fastPrep16Of_ok hn (fun hI hb hj hv => fastPrepStep16_ok hn hI hb hj hv) hs hsrc hb hk
 
 /-- The recoder leaves every digit's bytes. -/
 theorem fastPrepDigits16Of_ok {step : Prog isa} {s : State} {base : Addr} {size n src bits : Nat}
     (hn : n=4 ∨ n=6 ∨ n=9) (hS : FastStepOk16 n bits step)
-    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size) :
+    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size)
+    (hk : wordsVal s.mem base src n<2^(nafCap n)) :
     WP isa (.seq (.block (Naf.initN n src++setConst (16*n+1) bits 0)) (.loop step .b)) s fun t =>
       (∀ i<2*(64*n+1),t.mem (off base (bits+i))=FastNaf.wbyte (wordsVal s.mem base src n) i) ∧
       KeepRegs (nafPrepClobN n) s t ∧ Outside base bits (128*n+8) s.mem t.mem := by
-  refine WP.mono (fastPrep16Of_ok hn hS hs hsrc hb) fun t ⟨⟨j,hj,_,hi⟩,kt,ot⟩ => ⟨?_,kt,ot⟩
+  refine WP.mono (fastPrep16Of_ok hn hS hs hsrc hb hk) fun t ⟨⟨j,hj,_,hi⟩,kt,ot⟩ => ⟨?_,kt,ot⟩
   intro i hi'
   simpa only [show i/2<j from by omega_arith,ite_true] using hi.digits i hi'
 
 theorem fastPrepDigits16_ok {s : State} {base : Addr} {size n src bits : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
-    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size) :
+    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size)
+    (hk : wordsVal s.mem base src n<2^(nafCap n)) :
     WP isa (Impl.Weierstrass.X86_64.FastNaf.prepN16 n src bits) s fun t =>
       (∀ i<2*(64*n+1),t.mem (off base (bits+i))=FastNaf.wbyte (wordsVal s.mem base src n) i) ∧
       KeepRegs (nafPrepClobN n) s t ∧ Outside base bits (128*n+8) s.mem t.mem :=
-  fastPrepDigits16Of_ok hn (fun hI hb hj hv => fastPrepStep16_ok hn hI hb hj hv) hs hsrc hb
+  fastPrepDigits16Of_ok hn (fun hI hb hj hv => fastPrepStep16_ok hn hI hb hj hv) hs hsrc hb hk
 
 /-- `fastPrepDigits16_ok` for the recoder without branches on the scalar's bits. -/
 theorem fastPrepDigitsB16_ok {s : State} {base : Addr} {size n src bits : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
-    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size) :
+    (hs : Scr s base size) (hsrc : src+8*n≤size) (hb : bits+128*n+8≤size)
+    (hk : wordsVal s.mem base src n<2^(nafCap n)) :
     WP isa (Impl.Weierstrass.X86_64.FastNaf.prepB16 n src bits) s fun t =>
       (∀ i<2*(64*n+1),t.mem (off base (bits+i))=FastNaf.wbyte (wordsVal s.mem base src n) i) ∧
       KeepRegs (nafPrepClobN n) s t ∧ Outside base bits (128*n+8) s.mem t.mem :=
-  fastPrepDigits16Of_ok hn (fun hI hb hj hv => fastPrepStepB16_ok hn hI hb hj hv) hs hsrc hb
+  fastPrepDigits16Of_ok hn (fun hI hb hj hv => fastPrepStepB16_ok hn hI hb hj hv) hs hsrc hb hk
 
 end VG.Proof.Weierstrass.X86_64

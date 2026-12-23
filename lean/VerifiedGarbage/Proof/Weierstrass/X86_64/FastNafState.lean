@@ -66,17 +66,17 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.X25519.X86_64
 /-- What recoding a scalar of `n` words clobbers: the scalar's registers too. -/
 def nafPrepClobN (n : Nat) : List Reg := [.rax,.rbx,.rcx,.rdx]++Naf.sregs n
 
-theorem notin_sregs {n : Nat} {r : Reg} (h : r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi]) :
+theorem notin_sregs {n : Nat} {r : Reg} (h : r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi]) :
     r∉Naf.sregs n :=
   fun hm => h (List.mem_of_mem_take hm)
 
 /-- Clobbering registers outside the scalar's keeps its value. -/
 theorem nafValN_keep {n : Nat} {rs : List Reg} {s t : State} (hk : ∀ r,r∉rs → t.gpr r=s.gpr r)
-    (hd : ∀ r∈[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi],r∉rs) : nafValN n t=nafValN n s :=
+    (hd : ∀ r∈[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi],r∉rs) : nafValN n t=nafValN n s :=
   regsVal_congr fun r hr => hk r (hd r (List.mem_of_mem_take hr))
 
 theorem notin_clobN {n : Nat} {r : Reg} (h₁ : r∉[Reg.rax,.rbx,.rcx,.rdx])
-    (h₂ : r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp,.rsi]) : r∉nafPrepClobN n := fun h => by
+    (h₂ : r∉[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi]) : r∉nafPrepClobN n := fun h => by
   rcases List.mem_append.mp h with h|h
   · exact h₁ h
   · exact notin_sregs h₂ h
@@ -219,8 +219,8 @@ theorem initN_six (src : Nat) : Naf.initN 6 src=
       ([.alu32 .xor .r14 (.reg .r14),.alu32 .xor .rbx (.reg .rbx)] : List Instr) := rfl
 
 theorem initN_nine (src : Nat) : Naf.initN 9 src=
-    loads [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp] src++
-      ([.alu32 .xor .rsi (.reg .rsi),.alu32 .xor .rbx (.reg .rbx)] : List Instr) := rfl
+    loads [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi] src++
+      ([.alu32 .xor .rbx (.reg .rbx)] : List Instr) := rfl
 
 /-- Load a scalar of `n` words, a zero top word and a zero index. -/
 theorem nafPrepInitN_ok {s : State} {base : Addr} {size n src : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
@@ -264,7 +264,7 @@ theorem nafPrepInitN_ok {s : State} {base : Addr} {size n src : Nat} (hn : n=4 �
       exact ka.1 r (fun h => hr ((by decide : ∀ q∈[Reg.r8,.r9,.r10,.r11,.r12,.r13],
         q∈nafPrepClobN 6) r h))
   · rw [initN_nine,WP.block_append_iff]
-    refine WP.mono (loadsScalar_ok [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp] hs hsrc (by decide)
+    refine WP.mono (loadsScalar_ok [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi] hs hsrc (by decide)
       (by decide))
       fun a ⟨va,ka⟩ => ?_
     have sa := hs.of_keeps ka (by decide)
@@ -272,19 +272,16 @@ theorem nafPrepInitN_ok {s : State} {base : Addr} {size n src : Nat} (hn : n=4 �
     simp only [runBlock_cons,runStep_some,runBlock_nil,exec,execAlu32_xor_self,
       Option.some.injEq,exists_eq_left']
     refine ⟨?_,rfl,?_,ka.2.1,⟨sa.rdi,sa.wr,sa.nowrap⟩⟩
-    · -- Not through `nafVal10`: `simp` takes seconds on its nested sum.
-      have hne : ∀ r∈[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp],r≠.rbx ∧ r≠.rsi := by decide
-      rw [nafValN,show Naf.sregs 9=[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp]++[.rsi] from rfl,
-        regsVal_append,regsVal_congr (s:=a) fun r hr => by
-          simp only [RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,(hne r hr).1,(hne r hr).2,ite_false],va]
-      refine Nat.add_eq_left.mpr (Nat.mul_eq_zero.mpr (.inr ?_))
-      simp only [regsVal,RegUpd.gpr_setReg,ite_false,reduceCtorEq]
+    · -- Not through `nafVal9`: `simp` takes seconds on its nested sum.
+      have hne : ∀ r∈[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi],r≠.rbx := by decide
+      rw [nafValN,show Naf.sregs 9=[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi] from rfl,
+        regsVal_congr (s:=a) fun r hr => by
+          simp only [RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,hne r hr,ite_false],va]
       rfl
     · refine ⟨fun r hr => ?_,ka.2.2.1,ka.2.2.2⟩
-      have hsi : r≠.rsi := fun h => hr (h ▸ (by decide))
       have hbx : r≠.rbx := fun h => hr (h ▸ (by decide))
-      simp only [RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,hsi,hbx,ite_false]
-      exact ka.1 r (fun h => hr ((by decide : ∀ q∈[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rbp],
+      simp only [RegUpd.gpr_setReg,RegUpd.gpr_arithFlags,hbx,ite_false]
+      exact ka.1 r (fun h => hr ((by decide : ∀ q∈[Reg.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15,.rsi],
         q∈nafPrepClobN 9) r h))
 
 theorem fastPrepInit_ok {s : State} {base : Addr} {size n src bits w : Nat} (hn : n=4 ∨ n=6 ∨ n=9)
@@ -306,5 +303,12 @@ theorem fastPrepInit_ok {s : State} {base : Addr} {size n src bits w : Nat} (hn 
     simpa only [Nat.not_lt_zero,ite_false] using zt i (by omega_arith)
   · rw [ma] at ot
     exact ot
+
+/-- Every residual of a scalar below `2^B` is at most `2^B`. -/
+theorem fastResidual_le {w B k : Nat} (hk : k<2^B) (j : Nat) : FastNaf.residual w k j≤2^B := by
+  by_cases hj : j≤B
+  · exact Nat.le_trans (FastNaf.residual_boundB w (Nat.le_of_lt hk) hj)
+      (Nat.pow_le_pow_right (by decide) (by omega_using []))
+  · rw [FastNaf.residual_zero_geB hk (by omega_using [hj])]; exact Nat.zero_le _
 
 end VG.Proof.Weierstrass.X86_64
