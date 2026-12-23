@@ -4,81 +4,9 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ntt
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Bank
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Batch
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Vec
 
-/-! ## MlDsa.AArch64.Optimized.Indexed -/
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
-
-/-- Scheduled multiplications selected by logical bank indices. -/
-theorem indexed_multiply_ok (pairs : List (Fin 8 × VReg)) (regs : Vector VReg 8)
-    (zr br qr : VReg) (hi : (pairs.map Prod.fst).Nodup) (ht : (pairs.map Prod.snd).Nodup)
-    (hinj : Function.Injective (fun i : Fin 8 => regs[i.val]))
-    (hap : ∀ i : Fin 8, regs[i.val] ∉ pairs.map Prod.snd)
-    (hzr : ∀ i : Fin 8, regs[i.val] ≠ zr) (hqr : ∀ i : Fin 8, regs[i.val] ≠ qr)
-    (hzt : zr ∉ pairs.map Prod.snd) (hbt : br ∉ pairs.map Prod.snd) (hqt : qr ∉ pairs.map Prod.snd)
-    {s : State} {rest : List Instr} {Q : State → Prop} {values : Vector (BitVec 128) 8}
-    {z : Nat → Int} (hbank : Bank s regs values)
-    (hz : ∀ e < 4, 0 ≤ z e ∧ z e < 8380417)
-    (hzw : ∀ e < 4, vword (s.v zr) e = BitVec.ofInt 32 (z e))
-    (hbw : ∀ e < 4, vword (s.v br) e = BitVec.ofInt 32 (reciprocal (z e)))
-    (hqw : ∀ e < 4, vword (s.v qr) e = 8380417#32)
-    (k : ∀ t, VChg (pairs.map Prod.snd ++ (pairs.map Prod.fst).map (fun i => regs[i.val])) s t →
-      Bank t regs (productValues values (pairs.map Prod.fst) z) → WP isa (.block rest) t Q) :
-    let ps := pairs.map (fun p => (regs[p.1.val],p.2))
-    WP isa (.block (ps.map (fun p => Instr.vop (.sqdmulh p.2 p.1 br)) ++
-      (ps.map Prod.fst).map (fun d => Instr.vop (.mul d d zr)) ++
-      ps.map (fun p => Instr.vop (.mls p.1 p.2 qr)) ++ rest)) s Q := by
-  intro ps
-  have hd : ps.map Prod.fst = (pairs.map Prod.fst).map (fun i => regs[i.val]) := by
-    simp only [ps, List.map_map, Function.comp_def]
-  have hp : ps.map Prod.snd = pairs.map Prod.snd := by
-    simp only [ps, List.map_map, Function.comp_def]
-  have hdno : (ps.map Prod.fst).Nodup := by
-    rw [hd]
-    exact List.Pairwise.map (S := fun a b : VReg => a ≠ b) (fun i => regs[i.val]) (fun _ _ hne heq => hne (hinj heq)) hi
-  have htno : (ps.map Prod.snd).Nodup := by rw [hp]; exact ht
-  have hap' : ∀ p ∈ ps, p.1 ∉ ps.map Prod.snd := by
-    intro p h
-    rcases List.mem_map.mp (show p ∈ pairs.map (fun a => (regs[a.1.val],a.2)) from h) with ⟨a,ha,rfl⟩
-    rw [hp]
-    exact hap a.1
-  have hpa' : ∀ p ∈ ps, p.2 ∉ ps.map Prod.fst := by
-    intro p h hm
-    rcases List.mem_map.mp (show p ∈ pairs.map (fun a => (regs[a.1.val],a.2)) from h) with ⟨a,ha,rfl⟩
-    rw [hd] at hm
-    rcases List.mem_map.mp hm with ⟨i,_,he⟩
-    exact hap i (he.symm ▸ List.mem_map_of_mem ha)
-  have rootNot (r : VReg) (hr : ∀ i : Fin 8, regs[i.val] ≠ r) : r ∉ ps.map Prod.fst := by
-    rw [hd]
-    intro h
-    rcases List.mem_map.mp h with ⟨i,_,he⟩
-    exact hr i he
-  refine multiply_batch_ok ps zr br qr hdno htno hap' hpa' (rootNot zr hzr)
-    (by rw [hp]; exact hzt) (by rw [hp]; exact hbt) (rootNot qr hqr)
-    (by rw [hp]; exact hqt) hz hzw hbw hqw fun t hc hv => ?_
-  have hc' : VChg (pairs.map Prod.snd ++ (pairs.map Prod.fst).map (fun i => regs[i.val])) s t := by
-    simpa only [hd,hp] using hc
-  refine k t hc' (hbank.products hinj (pairs.map Prod.fst) (pairs.map Prod.snd) z hap hc' ?_)
-  intro i hi e he
-  rcases List.mem_map.mp hi with ⟨p,hp',rfl⟩
-  exact hv (regs[p.1.val],p.2) (List.mem_map_of_mem hp') e he
-
-end VG.Proof.MlDsa.AArch64.Optimized
-
-end
-
-/-! ### `MlDsa.AArch64.Optimized.Group`, which only this module used -/
-
-section
-
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/Rename.lean`, which only this module imported.
-section
+/-! # The forward transform's butterflies on one slice's registers -/
 
 @[expose] public section
 
@@ -87,372 +15,195 @@ open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg)
 open VG.Impl.MlDsa.AArch64.Optimized.Ntt
 
-theorem setBang_eq_set {α : Type} (v : Vector α 8) (j : Fin 8) (x : α) :
-    v.set! j.val x = v.set j.val x := by
-  apply Vector.ext
-  intro k hk
-  simp only [Vector.getElem_set!, Vector.getElem_set]
+/-- A slice's values and its free register are among `L`, distinct, and apart
+from its root and the modulus. -/
+structure Good (L : List VReg) (r : Regs) : Prop where
+  injective : Function.Injective (fun i : Fin 8 => r.data[i.val])
+  apart : ∀ i : Fin 8, r.data[i.val] ≠ r.free
+  data : ∀ i : Fin 8, r.data[i.val] ∈ L
+  free : r.free ∈ L
+  root : r.root ∉ L
+  bar : r.bar ∉ L
+  roots : r.root ≠ r.bar
+  modulus : VReg.v16 ∉ r.root :: r.bar :: L
+
+theorem Good.move {L : List VReg} {r : Regs} (h : Good L r) (j : Fin 8) : Good L (r.move j) := by
+  have hs := rename_shape r.data j r.free h.injective h.apart
+  refine ⟨hs.1,hs.2,?_,h.data j,h.root,h.bar,h.roots,h.modulus⟩
+  intro k
+  change (r.data.set j.val r.free)[k.val] ∈ L
+  rw [Vector.getElem_set]
+  split
+  · exact h.free
+  · exact h.data k
+
+theorem Good.pairs {L : List VReg} {r : Regs} (h : Good L r) (ps : List (Fin 8 × Fin 8)) :
+    Good L (afterPairs r ps) := by
+  induction ps generalizing r with
+  | nil => exact h
+  | cons p ps ih => exact ih (h.move p.2)
+
+theorem Good.steps {L : List VReg} {r : Regs} (h : Good L r) (ps : List (Nat × Nat)) :
+    Good L (afterSteps r ps) := by
+  induction ps generalizing r with
+  | nil => exact h
+  | cons p ps ih => exact ih (h.pairs _)
+
+theorem afterPairs_root (r : Regs) (ps : List (Fin 8 × Fin 8)) :
+    (afterPairs r ps).root = r.root ∧ (afterPairs r ps).bar = r.bar := by
+  induction ps generalizing r with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons p ps ih => exact ih (r.move p.2)
+
+theorem Good.ne {L : List VReg} {r : Regs} (h : Good L r) {v : VReg} (hv : v ∈ L) :
+    v ≠ r.root ∧ v ≠ r.bar ∧ v ≠ .v16 := by
+  refine ⟨fun he => h.root (he ▸ hv),fun he => h.bar (he ▸ hv),fun he => h.modulus ?_⟩
+  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (he ▸ hv))
+
+/-- The modulus is in `v16`. -/
+def Modulus (s : State) : Prop := ∀ e < 4, vword (s.v .v16) e = 8380417#32
+
+theorem Modulus.keep {vs : List VReg} {s t : State} (h : Modulus s) (hc : VChg vs s t)
+    (hq : VReg.v16 ∉ vs) : Modulus t := by
+  intro e he
+  rw [hc.get .v16 hq]
+  exact h e he
+
+/-- A slice's root registers hold `z` and its reciprocal, lane by lane. -/
+structure Rooted (s : State) (r : Regs) (z : Nat → Int) : Prop where
+  range : ∀ e < 4, 0 ≤ z e ∧ z e < 8380417
+  root : ∀ e < 4, vword (s.v r.root) e = BitVec.ofInt 32 (z e)
+  bar : ∀ e < 4, vword (s.v r.bar) e = BitVec.ofInt 32 (reciprocal (z e))
+
+theorem Rooted.keep {vs : List VReg} {s t : State} {r : Regs} {z : Nat → Int} (h : Rooted s r z)
+    (hc : VChg vs s t) (hr : r.root ∉ vs) (hb : r.bar ∉ vs) : Rooted t r z := by
+  refine ⟨h.range,?_,?_⟩
+  · intro e he
+    rw [hc.get _ hr]
+    exact h.root e he
+  · intro e he
+    rw [hc.get _ hb]
+    exact h.bar e he
+
+theorem Bank.keep {vs : List VReg} {s t : State} {regs : Vector VReg 8} {v : Vector (BitVec 128) 8}
+    (h : Bank s regs v) (hc : VChg vs s t) (hr : ∀ i : Fin 8, regs[i.val] ∉ vs) : Bank t regs v := by
+  intro i
+  rw [hc.get _ (hr i)]
+  exact h i
+
+/-- A product by the root, in place; `q` takes the quotient. -/
+theorem mul_ok {L : List VReg} {r : Regs} (hr : Good L r) {d q : VReg} (hd : d ∈ L) (hf : q ∈ L) (hdq : d ≠ q)
+    {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int}
+    (hz : Rooted s r z) (hq : Modulus s)
+    (k : ∀ t, VChg [q,d] s t → t.v d = fastVector (s.v d) z → WP isa (.block rest) t Q) :
+    WP isa (.block (r.mul d q ++ rest)) s Q := by
+  have n := hr.ne hf
+  refine fastMul_ok hdq n.1 n.2.2 (hr.ne hd).2.2 hz.range hz.root hz.bar hq fun t hc hv => k t hc ?_
+  apply VG.AArch64.vec_ext
+  intro e he
+  rw [hv e he,fastVector_word _ _ he]
 
 def pairValues (v : Vector (BitVec 128) 8) (i j : Fin 8) : Vector (BitVec 128) 8 :=
   (v.set i.val (VArr.s4.map2 (fun _ a b => a + b) v[i.val] v[j.val])).set j.val
     (VArr.s4.map2 (fun _ a b => a - b) v[i.val] v[j.val])
 
-/-- The actual emitted two-instruction renaming step preserves the logical
-bank and the free-register invariant needed by the next pair. -/
-theorem renamePair_ok (r : Ren) (i j : Fin 8)
-    {s : State} {rest : List Instr} {Q : State → Prop} {values : Vector (BitVec 128) 8}
-    (h : Bank s r.data values)
-    (hinj : Function.Injective (fun i : Fin 8 => r.data[i.val]))
-    (hf : ∀ i : Fin 8, r.data[i.val] ≠ r.free)
-    (k : ∀ t, VChg [r.free,r.data[i.val]] s t →
-      Bank t (renamePair r i.val j.val).data (pairValues values i j) →
-      Function.Injective (fun k : Fin 8 => (renamePair r i.val j.val).data[k.val]) →
-      (∀ k : Fin 8, (renamePair r i.val j.val).data[k.val] ≠ (renamePair r i.val j.val).free) →
+/-- One butterfly's values: `j` multiplied, then the sum and the difference. -/
+def butterflyValues (v : Vector (BitVec 128) 8) (z : Nat → Int) (p : Fin 8 × Fin 8) :
+    Vector (BitVec 128) 8 := pairValues (productValues v [p.2] z) p.1 p.2
+
+theorem butterfly_ok {L : List VReg} {r : Regs} (hr : Good L r) (p : Fin 8 × Fin 8)
+    {s : State} {rest : List Instr} {Q : State → Prop} {v : Vector (BitVec 128) 8} {z : Nat → Int}
+    (h : Bank s r.data v) (hz : Rooted s r z) (hq : Modulus s)
+    (k : ∀ t, VChg L s t → Bank t (r.move p.2).data (butterflyValues v z p) → WP isa (.block rest) t Q) :
+    WP isa (.block (butterfly r p ++ rest)) s Q := by
+  simp only [butterfly,List.append_assoc]
+  refine mul_ok hr (hr.data p.2) hr.free (hr.apart p.2) hz hq fun s₁ hc₁ hv₁ => ?_
+  have h₁ : Bank s₁ r.data (productValues v [p.2] z) := by
+    refine h.products hr.injective [p.2] [r.free] z
+      (fun i => by simpa only [List.mem_singleton] using hr.apart i) hc₁ ?_
+    intro i hi e he
+    have hi' := List.mem_singleton.mp hi
+    subst i
+    rw [hv₁,fastVector_word _ _ he]
+  simp only [List.cons_append,List.nil_append]
+  refine renamed_pair_ok (hr.apart p.1) (hr.apart p.2) fun s₂ hc₂ ha hb => ?_
+  refine k s₂ ((hc₁.trans hc₂).mono ?_) (h₁.pair hr.injective p.1 p.2 r.free hr.apart hc₂ ?_ ?_)
+  · intro w hw
+    simp only [List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl
+    · exact hr.free
+    · exact hr.data p.2
+    · exact hr.free
+    · exact hr.data p.1
+  · apply VG.AArch64.vec_ext
+    intro e he
+    rw [ha e he,VG.AArch64.vword_map2 _ _ _ he]
+  · apply VG.AArch64.vec_ext
+    intro e he
+    rw [hb e he,VG.AArch64.vword_map2 _ _ _ he]
+
+theorem butterflies_ok {L : List VReg} {r : Regs} (hr : Good L r) (ps : List (Fin 8 × Fin 8))
+    {s : State} {rest : List Instr} {Q : State → Prop} {v : Vector (BitVec 128) 8} {z : Nat → Int}
+    (h : Bank s r.data v) (hz : Rooted s r z) (hq : Modulus s)
+    (k : ∀ t, VChg L s t → Bank t (afterPairs r ps).data (ps.foldl (butterflyValues · z ·) v) →
       WP isa (.block rest) t Q) :
-    WP isa (.block (pairCode r i.val j.val ++ rest)) s Q := by
-  simp only [pairCode, getElem!_pos r.data i.val i.isLt, getElem!_pos r.data j.val j.isLt,
-    List.cons_append, List.nil_append]
-  refine renamed_pair_ok (hf i) (hf j) fun t hc ha hb => ?_
-  have ha' : t.v r.data[i.val] = VArr.s4.map2 (fun _ a b => a + b) (s.v r.data[i.val]) (s.v r.data[j.val]) := by
-    apply vec_ext
-    intro e he
-    rw [ha e he, VG.AArch64.vword_map2 _ _ _ he]
-  have hb' : t.v r.free = VArr.s4.map2 (fun _ a b => a - b) (s.v r.data[i.val]) (s.v r.data[j.val]) := by
-    apply vec_ext
-    intro e he
-    rw [hb e he, VG.AArch64.vword_map2 _ _ _ he]
-  have hs := rename_shape r.data j r.free hinj hf
-  apply k t hc
-  · change Bank t (r.data.set! j.val r.free) (pairValues values i j)
-    rw [setBang_eq_set]
-    exact h.pair hinj i j r.free hf hc ha' hb'
-  · change Function.Injective (fun k : Fin 8 => (r.data.set! j.val r.free)[k.val])
-    rw [setBang_eq_set]
-    exact hs.1
-  · change ∀ k : Fin 8, (r.data.set! j.val r.free)[k.val] ≠ r.data[j.val]!
-    rw [setBang_eq_set, getElem!_pos r.data j.val j.isLt]
-    exact hs.2
+    WP isa (.block (butterflies r ps ++ rest)) s Q := by
+  induction ps generalizing r s v with
+  | nil => exact k s (VChg.refl _ _) h
+  | cons p ps ih =>
+    simp only [butterflies,List.append_assoc]
+    refine butterfly_ok hr p h hz hq fun s₁ hc₁ h₁ => ?_
+    have hz₁ := hz.keep hc₁ hr.root hr.bar
+    refine ih (hr.move p.2) h₁ ⟨hz₁.range,hz₁.root,hz₁.bar⟩ (hq.keep hc₁ ?_) fun s₂ hc₂ h₂ => ?_
+    · exact fun hm => hr.modulus (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hm))
+    · exact k s₂ ((hc₁.trans hc₂).mono (by
+        intro w hw; simpa only [List.mem_append,or_self] using hw)) h₂
 
-def afterPairs (r : Ren) : List (Fin 8 × Fin 8) → Ren
-  | [] => r
-  | (i,j) :: ps => afterPairs (renamePair r i.val j.val) ps
+/-! ## A group's values, all products first -/
 
-def pairOps (r : Ren) : List (Fin 8 × Fin 8) → List Instr
-  | [] => []
-  | (i,j) :: ps => pairCode r i.val j.val ++ pairOps (renamePair r i.val j.val) ps
-
-def pairClobs (r : Ren) : List (Fin 8 × Fin 8) → List VReg
-  | [] => []
-  | (i,j) :: ps => [r.free,r.data[i.val]] ++ pairClobs (renamePair r i.val j.val) ps
+def ValidGroup (gap group : Nat) : Prop :=
+  (gap = 4 ∧ group = 0) ∨ (gap = 2 ∧ (group = 0 ∨ group = 1)) ∨ (gap = 1 ∧ group < 4)
 
 def afterValues (values : Vector (BitVec 128) 8) : List (Fin 8 × Fin 8) → Vector (BitVec 128) 8
   | [] => values
   | (i,j) :: ps => afterValues (pairValues values i j) ps
 
-theorem pairOps_same {r r' : Ren} (hd : r.data = r'.data) (hf : r.free = r'.free)
-    (ps : List (Fin 8 × Fin 8)) : pairOps r ps = pairOps r' ps := by
-  induction ps generalizing r r' with
-  | nil => rfl
-  | cons p ps ih =>
-    simp only [pairOps]
-    congr 1
-    · simp only [pairCode, hd, hf]
-    · exact ih (by simp only [renamePair, hd, hf]) (by simp only [renamePair, hd])
+def coreValues (v : Vector (BitVec 128) 8) (gap group : Nat) (z : Nat → Int) : Vector (BitVec 128) 8 :=
+  afterValues (productValues v ((groupPairs gap group).map Prod.snd) z) (groupPairs gap group)
 
-theorem afterPairs_same {r r' : Ren} (hd : r.data = r'.data) (hf : r.free = r'.free)
-    (ps : List (Fin 8 × Fin 8)) :
-    (afterPairs r ps).data = (afterPairs r' ps).data ∧
-      (afterPairs r ps).free = (afterPairs r' ps).free := by
-  induction ps generalizing r r' with
-  | nil => exact ⟨hd,hf⟩
-  | cons p ps ih =>
-    exact ih (by simp only [renamePair, hd, hf]) (by simp only [renamePair, hd])
-
-/-- Relate the compositional proof program to the generator's accumulated code. -/
-theorem afterPairs_code (r : Ren) (ps : List (Fin 8 × Fin 8)) :
-    (afterPairs r ps).code = r.code ++ pairOps r ps := by
-  induction ps generalizing r with
-  | nil => simp only [afterPairs, pairOps, List.append_nil]
-  | cons p ps ih =>
-    rw [afterPairs, ih]
-    simp only [renamePair, pairOps, List.append_assoc]
-
-theorem pairOps_ok (r : Ren) (ps : List (Fin 8 × Fin 8))
-    {s : State} {rest : List Instr} {Q : State → Prop} {values : Vector (BitVec 128) 8}
-    (h : Bank s r.data values)
-    (hinj : Function.Injective (fun i : Fin 8 => r.data[i.val]))
-    (hf : ∀ i : Fin 8, r.data[i.val] ≠ r.free)
-    (k : ∀ t, VChg (pairClobs r ps) s t →
-      Bank t (afterPairs r ps).data (afterValues values ps) →
-      Function.Injective (fun i : Fin 8 => (afterPairs r ps).data[i.val]) →
-      (∀ i : Fin 8, (afterPairs r ps).data[i.val] ≠ (afterPairs r ps).free) →
-      WP isa (.block rest) t Q) :
-    WP isa (.block (pairOps r ps ++ rest)) s Q := by
-  induction ps generalizing r s values with
-  | nil => exact k s (VChg.refl _ _) h hinj hf
-  | cons p ps ih =>
-    rw [pairOps, List.append_assoc]
-    refine renamePair_ok r p.1 p.2 h hinj hf fun s₁ hc₁ h₁ hi₁ hf₁ => ?_
-    refine ih _ h₁ hi₁ hf₁ fun s₂ hc₂ h₂ hi₂ hf₂ => ?_
-    exact k s₂ (hc₁.trans hc₂) h₂ hi₂ hf₂
-
-end VG.Proof.MlDsa.AArch64.Optimized
-end
-
-end
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized
-open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.Ntt
-
-/-- The seven butterfly groups in a fused three-layer slice. -/
-def ValidGroup (gap group : Nat) : Prop :=
-  (gap = 4 ∧ group = 0) ∨ (gap = 2 ∧ (group = 0 ∨ group = 1)) ∨ (gap = 1 ∧ group < 4)
-
-def groupSteps : Nat → Nat → List (Fin 8 × Fin 8)
-  | 4, 0 => [(0,4),(1,5),(2,6),(3,7)]
-  | 2, 0 => [(0,2),(1,3)]
-  | 2, 1 => [(4,6),(5,7)]
-  | 1, 0 => [(0,1)]
-  | 1, 1 => [(2,3)]
-  | 1, 2 => [(4,5)]
-  | 1, 3 => [(6,7)]
-  | _, _ => []
-
-def groupProducts (r : Ren) (gap group : Nat) : List (VReg × VReg) :=
-  ((List.range gap).map (fun j => r.data[2*gap*group+j+gap]!)).zipIdx.map
-    fun (b,i) => (b,prodTemps[i]!)
-
-def multiplyCode (ps : List (VReg × VReg)) : List Instr :=
-  ps.map (fun p => .vop (.sqdmulh p.2 p.1 .v19)) ++
-    (ps.map Prod.fst).map (fun d => .vop (.mul d d .v18)) ++
-    ps.map (fun p => .vop (.mls p.1 p.2 .v16))
-
-def groupStart (r : Ren) (gap group : Nat) (roots : List Instr) : Ren :=
-  {r with code := r.code ++ roots ++ multiplyCode (groupProducts r gap group)}
-
-def groupIndexedProducts (gap group : Nat) : List (Fin 8 × VReg) :=
-  ((groupSteps gap group).map Prod.snd).zipIdx.map fun (i,k) => (i,prodTemps[k]!)
-
-theorem groupProducts_indexed (r : Ren) (gap group : Nat) (hv : ValidGroup gap group) :
-    groupProducts r gap group = (groupIndexedProducts gap group).map
-      (fun p => (r.data[p.1.val],p.2)) := by
-  rcases hv with ⟨rfl,rfl⟩ | ⟨rfl,hg⟩ | ⟨rfl,hg⟩
-  · simp [groupProducts, groupIndexedProducts, groupSteps, List.range_succ, prodTemps]
-    repeat constructor
-  · rcases hg with rfl | rfl <;>
-      simp [groupProducts, groupIndexedProducts, groupSteps, List.range_succ, prodTemps] <;> (repeat constructor)
-  · have h : group = 0 ∨ group = 1 ∨ group = 2 ∨ group = 3 := by omega_using [hg]
-    rcases h with rfl | rfl | rfl | rfl <;>
-      simp [groupProducts, groupIndexedProducts, groupSteps, List.range_succ, prodTemps] <;> (repeat constructor)
-
-theorem groupIndices_shape (gap group : Nat) (hv : ValidGroup gap group) :
-    (groupIndexedProducts gap group).map Prod.fst = (groupSteps gap group).map Prod.snd ∧
-    ((groupSteps gap group).map Prod.snd).Nodup ∧
-    ((groupIndexedProducts gap group).map Prod.snd).Nodup ∧
-    ∀ p ∈ groupIndexedProducts gap group, p.2 ∈ prodTemps := by
-  rcases hv with ⟨rfl,rfl⟩ | ⟨rfl,hg⟩ | ⟨rfl,hg⟩
+/-- The butterflies of a group touch different values, so the products may as
+well all come first. -/
+theorem butterfliesValues (v : Vector (BitVec 128) 8) (z : Nat → Int) {gap g : Nat} (h : ValidGroup gap g) :
+    (groupPairs gap g).foldl (butterflyValues · z ·) v = coreValues v gap g z := by
+  have all : ∀ p ∈ [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)],
+      (groupPairs p.1 p.2).foldl (butterflyValues · z ·) v = coreValues v p.1 p.2 z := by
+    generalize hf : (fun x => fastVector x z) = f
+    have l3 : (3 : Fin 8).val = 3 := rfl
+    have l4 : (4 : Fin 8).val = 4 := rfl
+    have l5 : (5 : Fin 8).val = 5 := rfl
+    have l6 : (6 : Fin 8).val = 6 := rfl
+    have l7 : (7 : Fin 8).val = 7 := rfl
+    have hf' : ∀ x, fastVector x z = f x := fun x => congrFun hf x
+    intro p hp
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      (apply Vector.ext
+       intro i hi
+       have hi' : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 := by omega_using [hi]
+       rcases hi' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+         simp [groupPairs,butterflyValues,coreValues,afterValues,pairValues,productValues,hf',
+           Vector.getElem_set,l3,l4,l5,l6,l7])
+  refine all (gap,g) ?_
+  rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl | rfl⟩ | ⟨rfl,hg⟩
   · decide
-  · rcases hg with rfl | rfl <;> decide
-  · have h : group = 0 ∨ group = 1 ∨ group = 2 ∨ group = 3 := by omega_using [hg]
+  · decide
+  · decide
+  · have h : g = 0 ∨ g = 1 ∨ g = 2 ∨ g = 3 := by omega_using [hg]
     rcases h with rfl | rfl | rfl | rfl <;> decide
 
-/-- The generator's list indexing selects exactly the seven well-bounded
-logical schedules above. This is a kernel-checked generator identity. -/
-theorem renGroup_eq (r : Ren) (gap group : Nat) (hv : ValidGroup gap group)
-    (roots : List Instr) :
-    renGroup r gap group roots = afterPairs (groupStart r gap group roots) (groupSteps gap group) := by
-  rcases hv with ⟨rfl,rfl⟩ | ⟨rfl,hg⟩ | ⟨rfl,hg⟩
-  · rfl
-  · rcases hg with rfl | rfl <;> rfl
-  · have h : group = 0 ∨ group = 1 ∨ group = 2 ∨ group = 3 := by omega_using [hg]
-    rcases h with rfl | rfl | rfl | rfl <;> rfl
-
-theorem renGroup_code (r : Ren) (gap group : Nat) (hv : ValidGroup gap group)
-    (roots : List Instr) :
-    (renGroup r gap group roots).code =
-      (r.code ++ roots ++ multiplyCode (groupProducts r gap group)) ++
-        pairOps (groupStart r gap group roots) (groupSteps gap group) := by
-  rw [renGroup_eq r gap group hv roots, afterPairs_code]
-  rfl
-
-theorem renGroup_data (r : Ren) (gap group : Nat) (hv : ValidGroup gap group) (roots : List Instr) :
-    (renGroup r gap group roots).data = (afterPairs r (groupSteps gap group)).data := by
-  rw [renGroup_eq r gap group hv roots]
-  exact (afterPairs_same (r := groupStart r gap group roots) (r' := r) rfl rfl _).1
-
-theorem renGroup_free (r : Ren) (gap group : Nat) (hv : ValidGroup gap group) (roots : List Instr) :
-    (renGroup r gap group roots).free = (afterPairs r (groupSteps gap group)).free := by
-  rw [renGroup_eq r gap group hv roots]
-  exact (afterPairs_same (r := groupStart r gap group roots) (r' := r) rfl rfl _).2
-
-end VG.Proof.MlDsa.AArch64.Optimized
-
-end
-
-end
-
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/GroupArithmetic.lean`, which only this module imported.
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
-open VG.Impl.MlDsa.AArch64.Optimized.Ntt
-
-def coreCode (r : Ren) (gap group : Nat) : List Instr :=
-  multiplyCode (groupProducts r gap group) ++ pairOps r (groupSteps gap group)
-
-theorem renGroup_factor (r : Ren) (gap group : Nat) (hv : ValidGroup gap group)
-    (roots : List Instr) :
-    (renGroup r gap group roots).code = r.code ++ roots ++ coreCode r gap group := by
-  rw [renGroup_code r gap group hv roots,
-    pairOps_same (r := groupStart r gap group roots) (r' := r) rfl rfl]
-  simp only [coreCode, List.append_assoc]
-
-def coreClobs (r : Ren) (gap group : Nat) : List VReg :=
-  ((groupIndexedProducts gap group).map Prod.snd ++
-    ((groupIndexedProducts gap group).map Prod.fst).map (fun i => r.data[i.val])) ++
-      pairClobs r (groupSteps gap group)
-
-def coreValues (v : Vector (BitVec 128) 8) (gap group : Nat) (z : Nat → Int) :
-    Vector (BitVec 128) 8 :=
-  afterValues (productValues v ((groupIndexedProducts gap group).map Prod.fst) z)
-    (groupSteps gap group)
-
-/-- A complete selected butterfly group: scheduled products followed by
-renamed sums and differences. -/
-theorem coreCode_ok (r : Ren) (gap group : Nat) (hv : ValidGroup gap group)
-    {s : State} {rest : List Instr} {Q : State → Prop} {values : Vector (BitVec 128) 8}
-    {z : Nat → Int} (hbank : Bank s r.data values)
-    (hinj : Function.Injective (fun i : Fin 8 => r.data[i.val]))
-    (hf : ∀ i : Fin 8, r.data[i.val] ≠ r.free)
-    (hclear : ∀ i : Fin 8, r.data[i.val] ∉ prodTemps)
-    (h18 : ∀ i : Fin 8, r.data[i.val] ≠ .v18) (h16 : ∀ i : Fin 8, r.data[i.val] ≠ .v16)
-    (hz : ∀ e < 4, 0 ≤ z e ∧ z e < 8380417)
-    (hzw : ∀ e < 4, vword (s.v .v18) e = BitVec.ofInt 32 (z e))
-    (hbw : ∀ e < 4, vword (s.v .v19) e = BitVec.ofInt 32 (reciprocal (z e)))
-    (hqw : ∀ e < 4, vword (s.v .v16) e = 8380417#32)
-    (k : ∀ t, VChg (coreClobs r gap group) s t →
-      Bank t (afterPairs r (groupSteps gap group)).data (coreValues values gap group z) →
-      Function.Injective (fun i : Fin 8 => (afterPairs r (groupSteps gap group)).data[i.val]) →
-      (∀ i : Fin 8, (afterPairs r (groupSteps gap group)).data[i.val] ≠
-        (afterPairs r (groupSteps gap group)).free) → WP isa (.block rest) t Q) :
-    WP isa (.block (coreCode r gap group ++ rest)) s Q := by
-  have shape := groupIndices_shape gap group hv
-  have hnot (v : VReg) (hn : v ∉ prodTemps) :
-      v ∉ (groupIndexedProducts gap group).map Prod.snd := by
-    intro h
-    rcases List.mem_map.mp h with ⟨p,hp,he⟩
-    exact hn (he ▸ shape.2.2.2 p hp)
-  have hc : ∀ i : Fin 8, r.data[i.val] ∉ (groupIndexedProducts gap group).map Prod.snd :=
-    fun i => hnot _ (hclear i)
-  have hi : ((groupIndexedProducts gap group).map Prod.fst).Nodup := by
-    rw [shape.1]
-    exact shape.2.1
-  simp only [coreCode, List.append_assoc, multiplyCode, groupProducts_indexed r gap group hv]
-  have run := indexed_multiply_ok (groupIndexedProducts gap group) r.data .v18 .v19 .v16
-    (rest := pairOps r (groupSteps gap group) ++ rest) (Q := Q)
-    hi shape.2.2.1 hinj hc h18 h16 (hnot _ (by decide)) (hnot _ (by decide))
-    (hnot _ (by decide)) hbank hz hzw hbw hqw
-  have result := run (fun s₁ hc₁ h₁ => by
-    refine pairOps_ok r (groupSteps gap group) h₁ hinj hf fun s₂ hc₂ h₂ hi₂ hf₂ => ?_
-    exact k s₂ (hc₁.trans hc₂) h₂ hi₂ hf₂)
-  simpa only [List.append_assoc] using result
-
-end VG.Proof.MlDsa.AArch64.Optimized
-end
-
-end
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized
-open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.Ntt
-
-def liveRegs : List VReg := [.v0,.v1,.v5,.v6,.v7,.v21,.v22,.v23,.v24]
-def groupRegs : List VReg := liveRegs ++ prodTemps
-
-structure GoodRen (r : Ren) : Prop where
-  injective : Function.Injective (fun i : Fin 8 => r.data[i.val])
-  apart : ∀ i : Fin 8, r.data[i.val] ≠ r.free
-  data : ∀ i : Fin 8, r.data[i.val] ∈ liveRegs
-  free : r.free ∈ liveRegs
-
-theorem GoodRen.pair {r : Ren} (h : GoodRen r) (i j : Fin 8) :
-    GoodRen (renamePair r i.val j.val) := by
-  have hs := rename_shape r.data j r.free h.injective h.apart
-  constructor
-  · change Function.Injective (fun k : Fin 8 => (r.data.set! j.val r.free)[k.val])
-    rw [setBang_eq_set]
-    exact hs.1
-  · change ∀ k : Fin 8, (r.data.set! j.val r.free)[k.val] ≠ r.data[j.val]!
-    rw [setBang_eq_set, getElem!_pos r.data j.val j.isLt]
-    exact hs.2
-  · intro k
-    change (r.data.set! j.val r.free)[k.val] ∈ liveRegs
-    rw [Vector.getElem_set!]
-    split
-    · exact h.free
-    · exact h.data k
-  · change r.data[j.val]! ∈ liveRegs
-    rw [getElem!_pos r.data j.val j.isLt]
-    exact h.data j
-
-theorem GoodRen.afterPairs {r : Ren} (h : GoodRen r) (ps : List (Fin 8 × Fin 8)) :
-    GoodRen (afterPairs r ps) := by
-  induction ps generalizing r with
-  | nil => exact h
-  | cons p ps ih => exact ih (h.pair p.1 p.2)
-
-theorem GoodRen.pairClobs_mem {r : Ren} (h : GoodRen r) (ps : List (Fin 8 × Fin 8)) :
-    ∀ v ∈ pairClobs r ps, v ∈ liveRegs := by
-  induction ps generalizing r with
-  | nil => simp [pairClobs]
-  | cons p ps ih =>
-    intro v hv
-    simp only [pairClobs, List.mem_append, List.mem_cons] at hv
-    rcases hv with (rfl | rfl | hfalse) | ht
-    · exact h.free
-    · exact h.data p.1
-    · simp at hfalse
-    · exact ih (h.pair p.1 p.2) v ht
-
-theorem GoodRen.coreClobs_mem {r : Ren} (h : GoodRen r) (gap group : Nat) (hv : ValidGroup gap group) :
-    ∀ v ∈ coreClobs r gap group, v ∈ groupRegs := by
-  intro v hm
-  simp only [coreClobs, List.mem_append] at hm
-  rcases hm with (ht | hd) | hp
-  · rcases List.mem_map.mp ht with ⟨p,hp,rfl⟩
-    exact List.mem_append_right _ ((groupIndices_shape gap group hv).2.2.2 p hp)
-  · rcases List.mem_map.mp hd with ⟨i,_,rfl⟩
-    exact List.mem_append_left _ (h.data i)
-  · exact List.mem_append_left _ (h.pairClobs_mem _ v hp)
-
-theorem initial_good : GoodRen ({} : Ren) := by
-  constructor
-  · change ∀ i j : Fin 8, _ → i = j
-    decide
-  · decide
-  · decide
-  · decide
-
-theorem GoodRen.group {r : Ren} (h : GoodRen r) (gap group : Nat) (hv : ValidGroup gap group)
-    (roots : List Instr) : GoodRen (renGroup r gap group roots) := by
-  have h' := h.afterPairs (groupSteps gap group)
-  constructor
-  · rw [renGroup_data r gap group hv roots]
-    exact h'.injective
-  · rw [renGroup_data r gap group hv roots, renGroup_free r gap group hv roots]
-    exact h'.apart
-  · rw [renGroup_data r gap group hv roots]
-    exact h'.data
-  · rw [renGroup_free r gap group hv roots]
-    exact h'.free
+theorem steps_valid : ∀ p ∈ Impl.MlDsa.AArch64.Optimized.Ntt.steps, ValidGroup p.1 p.2 := by
+  simp only [Impl.MlDsa.AArch64.Optimized.Ntt.steps,List.mem_cons,List.not_mem_nil,or_false]
+  intro p hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [ValidGroup]
 
 end VG.Proof.MlDsa.AArch64.Optimized

@@ -206,28 +206,28 @@ theorem afterValues_eq (v : Vector (BitVec 128) 8) (ps : List (Fin 8 × Fin 8)) 
 
 /-- Entry `k` is the first of a pair of the group: its pair and which entries are products. -/
 def LeftFacts (gap g : Nat) : Prop := ∀ k : Fin 8, 2*gap*g≤k.val ∧ k.val<2*gap*g+gap →
-  pairOf (groupSteps gap g) k = some (k, ⟨(k.val+gap)%8, Nat.mod_lt _ (by decide)⟩) ∧ k.val+gap<8 ∧
-  k ∉ (groupIndexedProducts gap g).map Prod.fst ∧
-  (⟨(k.val+gap)%8, Nat.mod_lt _ (by decide)⟩ : Fin 8) ∈ (groupIndexedProducts gap g).map Prod.fst
+  pairOf (groupPairs gap g) k = some (k, ⟨(k.val+gap)%8, Nat.mod_lt _ (by decide)⟩) ∧ k.val+gap<8 ∧
+  k ∉ (groupPairs gap g).map Prod.snd ∧
+  (⟨(k.val+gap)%8, Nat.mod_lt _ (by decide)⟩ : Fin 8) ∈ (groupPairs gap g).map Prod.snd
 
 /-- Entry `k` is the second of a pair of the group. -/
 def RightFacts (gap g : Nat) : Prop := ∀ k : Fin 8, 2*gap*g+gap≤k.val ∧ k.val<2*gap*g+2*gap →
-  pairOf (groupSteps gap g) k = some (⟨(k.val-gap)%8, Nat.mod_lt _ (by decide)⟩, k) ∧ gap≤k.val ∧
+  pairOf (groupPairs gap g) k = some (⟨(k.val-gap)%8, Nat.mod_lt _ (by decide)⟩, k) ∧ gap≤k.val ∧
   (⟨(k.val-gap)%8, Nat.mod_lt _ (by decide)⟩ : Fin 8) ≠ k ∧
-  (⟨(k.val-gap)%8, Nat.mod_lt _ (by decide)⟩ : Fin 8) ∉ (groupIndexedProducts gap g).map Prod.fst ∧
-  k ∈ (groupIndexedProducts gap g).map Prod.fst
+  (⟨(k.val-gap)%8, Nat.mod_lt _ (by decide)⟩ : Fin 8) ∉ (groupPairs gap g).map Prod.snd ∧
+  k ∈ (groupPairs gap g).map Prod.snd
 
 /-- Entry `k` is in no pair of the group. -/
 def RestFacts (gap g : Nat) : Prop := ∀ k : Fin 8,
   ¬(2*gap*g≤k.val ∧ k.val<2*gap*g+gap) → ¬(2*gap*g+gap≤k.val ∧ k.val<2*gap*g+2*gap) →
-  pairOf (groupSteps gap g) k = none ∧ k ∉ (groupIndexedProducts gap g).map Prod.fst
+  pairOf (groupPairs gap g) k = none ∧ k ∉ (groupPairs gap g).map Prod.snd
 
 /-- Where each entry of a butterfly group comes from: finite facts for each valid group. -/
-theorem groupFacts {gap g : Nat} (hg : ValidGroup gap g) : (entries (groupSteps gap g)).Nodup ∧
+theorem groupFacts {gap g : Nat} (hg : ValidGroup gap g) : (entries (groupPairs gap g)).Nodup ∧
     LeftFacts gap g ∧ RightFacts gap g ∧ RestFacts gap g := by
-  have h : ∀ p ∈ [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)], (entries (groupSteps p.1 p.2)).Nodup ∧
+  have h : ∀ p ∈ [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)], (entries (groupPairs p.1 p.2)).Nodup ∧
       LeftFacts p.1 p.2 ∧ RightFacts p.1 p.2 ∧ RestFacts p.1 p.2 := by
-    have h0 : ∀ p ∈ [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)], (entries (groupSteps p.1 p.2)).Nodup := by
+    have h0 : ∀ p ∈ [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)], (entries (groupPairs p.1 p.2)).Nodup := by
       decide +kernel
     have h1 : ∀ p ∈ [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)], LeftFacts p.1 p.2 := by
       unfold LeftFacts; decide +kernel
@@ -387,16 +387,16 @@ theorem outerValues_field (v : Vector (BitVec 128) 8) (w : Poly) (ps : List (Nat
         (b+16760834)+16760834*(ps.length : Int) by omega_arith] using hh
 
 theorem outerGroupSchedule_eq (u : Nat) :
-    outerSteps.flatMap (outerGroupSchedule u)=Traversal.outerSlice u := by
-  simp [outerSteps,outerGroupSchedule,Traversal.regGroupSchedule,Traversal.outerSlice,
+    steps.flatMap (outerGroupSchedule u)=Traversal.outerSlice u := by
+  simp [steps,outerGroupSchedule,Traversal.regGroupSchedule,Traversal.outerSlice,
     Traversal.loc,List.range_succ,Nat.mul_add,Nat.add_assoc]
 
 theorem outerThree_field (v : Vector (BitVec 128) 8) (w : Poly) {u : Nat} (hu : u<8)
     (hv : BankBound v 8380417) (hf : BankField u v w) :
-    BankBound (outerValues v (fun k => (zetaNat k : Int)) outerSteps) (15*8380417) ∧
-    BankField u (outerValues v (fun k => (zetaNat k : Int)) outerSteps)
+    BankBound (outerValues v (fun k => (zetaNat k : Int)) steps) (15*8380417) ∧
+    BankField u (outerValues v (fun k => (zetaNat k : Int)) steps)
       (Traversal.run (Traversal.outerSlice u) w) := by
-  have h := outerValues_field v w outerSteps outerSteps_valid hu (by decide) (by decide) hv hf
+  have h := outerValues_field v w steps steps_valid hu (by decide) (by decide) hv hf
   rw [outerGroupSchedule_eq] at h
   exact h
 

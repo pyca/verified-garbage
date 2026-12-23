@@ -83,15 +83,15 @@ theorem outerMemStep_field {m : Mem} {p : Addr} {w : Poly} {u : Nat} (hu : u<8)
   have atCoeff (k : Nat) (hk : k<n) (hu' : k%32/4=u) :
       coeffAt (outerMemStep m (coeffAddr p (4*u)) (fun k => (zetaNat k : Int))) p k =
       vword (outerValues (readBank m (coeffAddr p (4*u)) 128)
-        (fun k => (zetaNat k : Int)) outerSteps)[k/32]! (k%4) := by
+        (fun k => (zetaNat k : Int)) steps)[k/32]! (k%4) := by
     have hi : k/32<8 := by change k<256 at hk; omega_using [hk]
     have he : k=4*u+32*(k/32)+k%4 := by omega_using [hu']
     unfold outerMemStep
     have hh := writeBank_coeff_at
-      (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) outerSteps)
+      (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) steps)
       m p (by decide : 4≤32) bound ⟨k/32,hi⟩ (e := k%4) (by omega_using [])
     rw [← he] at hh
-    simpa only [getElem!_pos (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) outerSteps) (k/32) hi] using hh
+    simpa only [getElem!_pos (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) steps) (k/32) hi] using hh
   have outside (k : Nat) (hk : k<n) (hu' : k%32/4≠u) :
       coeffAt (outerMemStep m (coeffAddr p (4*u)) (fun k => (zetaNat k : Int))) p k=coeffAt m p k := by
     unfold outerMemStep
@@ -103,14 +103,14 @@ theorem outerMemStep_field {m : Mem} {p : Addr} {w : Poly} {u : Nat} (hu : u<8)
     by_cases hu' : k%32/4=u
     · rw [atCoeff k hk hu']
       have hi : k/32<8 := by change k<256 at hk; omega_using [hk]
-      simpa only [getElem!_pos (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) outerSteps) (k/32) hi] using hc.1 ⟨k/32,hi⟩ (k%4) (by omega_using [])
+      simpa only [getElem!_pos (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) steps) (k/32) hi] using hc.1 ⟨k/32,hi⟩ (k%4) (by omega_using [])
     · rw [outside k hk hu']; exact h.bound k hk
   · intro k hk
     by_cases hu' : k%32/4=u
     · rw [atCoeff k hk hu']
       have hi : k/32<8 := by change k<256 at hk; omega_using [hk]
       have he : Traversal.loc u (k/32) (k%4)=k := by unfold Traversal.loc; omega_using [hu']
-      simpa only [getElem!_pos (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) outerSteps) (k/32) hi,he] using hc.2 ⟨k/32,hi⟩ (k%4) (by omega_using [])
+      simpa only [getElem!_pos (outerValues (readBank m (coeffAddr p (4*u)) 128) (fun k => (zetaNat k : Int)) steps) (k/32) hi,he] using hc.2 ⟨k/32,hi⟩ (k%4) (by omega_using [])
     · rw [outside k hk hu',h.value k hk,
         Traversal.run_outside _ _ _ (Traversal.outer_supported ⟨u,hu⟩) w hk hu']
 

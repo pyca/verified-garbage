@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Weave
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Vec
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Arithmetic
@@ -10,98 +11,151 @@ namespace VG.Impl.MlDsa.AArch64.Optimized.Ntt
 open VG VG.AArch64
 open VG.Impl.MlKem.AArch64 (mov)
 open VG.Impl.MlDsa.AArch64.Arith (movW)
+open VG.Impl.AArch64Weave (weave)
 open VG.Impl.MlDsa.AArch64.Arith
 
-def fastMul (d : VReg) : List Instr := Optimized.fastMul d .v4 .v18 .v19 .v16
-def canon (d : VReg) : List Instr := Optimized.positive d .v4 .v16
-def fastConsts : List Instr :=
- Neon.consts ++ movW .x9 2149582593 ++ ([.vop (.dup .s4 .v20 .x9)] : List Instr)
+def fastConsts : List Instr := movW .x9 8380417 ++ ([.vop (.dup .s4 .v16 .x9)] : List Instr)
 
 def zetaTab (m : Nat) : Nat := 1753 ^ Spec.MlDsa.bitRev8 m % 8380417
 
-def dataRegs : List VReg := [.v0,.v1,.v5,.v6,.v7,.v21,.v22,.v23]
+/-- The vector registers of one slice: its eight values, a free register, which
+also holds a product's quotient, and a root with its reciprocal. -/
+structure Regs where
+ data : Vector VReg 8
+ free : VReg
+ root : VReg
+ bar : VReg
 
-def rootRegs : List VReg := [.v25,.v26,.v27,.v28]
+/-- The loops run two slices at a time, one over each of these sets. -/
+def evenRegs : Regs := ⟨⟨#[.v0,.v1,.v2,.v3,.v4,.v5,.v6,.v7],rfl⟩,.v28,.v18,.v19⟩
+def oddRegs : Regs := ⟨⟨#[.v20,.v21,.v22,.v23,.v24,.v25,.v26,.v27],rfl⟩,.v29,.v30,.v31⟩
 
-def hoistedInit : List Instr := (List.range 4).map
- (fun i => .ldrq rootRegs[i]! .x1 (3840+16*i))
+/-- The registers once value `j` has moved to the free one. -/
+def Regs.move (r : Regs) (j : Fin 8) : Regs := {r with data := r.data.set j.val r.free, free := r.data[j.val]}
 
-def hoistedRoot (i : Nat) : List Instr :=
- [.vop (.dupE .s4 .v18 rootRegs[(i-1)/2]! (2*((i-1)%2))),
-  .vop (.dupE .s4 .v19 rootRegs[(i-1)/2]! (2*((i-1)%2)+1))]
+/-- Multiply `d` by the root; `t` takes the quotient. -/
+def Regs.mul (r : Regs) (d t : VReg) : List Instr := Optimized.fastMul d t r.root r.bar .v16
 
-def rootAt (base : Reg) (i : Nat) : List Instr :=
- [.ldrq .v18 base (32*i),.ldrq .v19 base (32*i+16)]
+/-- Values `i` and `j` become their sum and difference, `j` multiplied by the
+root first. The difference is left in the free register. -/
+def butterfly (r : Regs) (p : Fin 8 × Fin 8) : List Instr :=
+ r.mul r.data[p.2.val] r.free ++
+ [.vop (.sub .s4 r.free r.data[p.1.val] r.data[p.2.val]),
+  .vop (.add .s4 r.data[p.1.val] r.data[p.1.val] r.data[p.2.val])]
 
-def packedAt (base : Reg) (len i : Nat) : List Instr :=
- let j := if len=2 then i/2 else i/4
- [.ldrq .v18 base (32*j),.ldrq .v19 base (32*j+16)]
+def butterflies (r : Regs) : List (Fin 8 × Fin 8) → List Instr
+ | [] => []
+ | p::ps => butterfly r p ++ butterflies (r.move p.2) ps
 
-structure Ren where
- code : List Instr := []
- data : Vector VReg 8 := ⟨#[.v0,.v1,.v5,.v6,.v7,.v21,.v22,.v23], rfl⟩
- free : VReg := .v24
+def afterPairs (r : Regs) (ps : List (Fin 8 × Fin 8)) : Regs := ps.foldl (fun r p => r.move p.2) r
 
-def prodTemps : List VReg := [.v4,.v29,.v30,.v31]
+/-- The butterflies between whole registers: those of group `g` of the layer
+that pairs values `gap` apart. -/
+def groupPairs : Nat → Nat → List (Fin 8 × Fin 8)
+ | 4, 0 => [(0,4),(1,5),(2,6),(3,7)]
+ | 2, 0 => [(0,2),(1,3)]
+ | 2, 1 => [(4,6),(5,7)]
+ | 1, 0 => [(0,1)]
+ | 1, 1 => [(2,3)]
+ | 1, 2 => [(4,5)]
+ | 1, 3 => [(6,7)]
+ | _, _ => []
 
-def pairCode (r : Ren) (i j : Nat) : List Instr :=
- [.vop (.sub .s4 r.free r.data[i]! r.data[j]!),
-  .vop (.add .s4 r.data[i]! r.data[i]! r.data[j]!)]
+/-- Three layers, as `(gap, g)`. -/
+def steps : List (Nat × Nat) := [(4,0),(2,0),(2,1),(1,0),(1,1),(1,2),(1,3)]
 
-def renamePair (r : Ren) (i j : Nat) : Ren :=
- { code := r.code ++ pairCode r i j
-   data := r.data.set! j r.free
-   free := r.data[j]! }
+def afterSteps (r : Regs) (ps : List (Nat × Nat)) : Regs := ps.foldl (fun r p => afterPairs r (groupPairs p.1 p.2)) r
 
-def renGroup (r : Ren) (gap group : Nat) (roots : List Instr) : Ren :=
- let bs := (List.range gap).map fun j => r.data[2*gap*group+j+gap]!
- let ops := ((bs.zipIdx).map fun (b,i) => .vop (.sqdmulh prodTemps[i]! b .v19)) ++
-  (bs.map fun b => .vop (.mul b b .v18)) ++
-  ((bs.zipIdx).map fun (b,i) => .vop (.mls b prodTemps[i]! .v16))
- (List.range gap).foldl (fun st j => renamePair st (2*gap*group+j) (2*gap*group+j+gap))
-   {r with code := r.code ++ roots ++ ops}
+def loads (r : Regs) (base : Reg) (start stride : Nat) : List Instr :=
+ (List.finRange 8).map fun i => .ldrq r.data[i.val] base (start+stride*i.val)
+def stores (r : Regs) (base : Reg) (start stride : Nat) : List Instr :=
+ (List.finRange 8).map fun i => .strq r.data[i.val] base (start+stride*i.val)
 
-def renThree (outer : Bool)  : Ren :=
- ([4,2,1] : List Nat).foldl (fun st gap =>
-  (List.range (4/gap)).foldl (fun st g =>
-   let rs := if outer then hoistedRoot (4/gap+g)
-    else rootAt (if gap=4 then .x3 else if gap=2 then .x4 else .x5) g
-   renGroup st gap g rs) st) {}
+/-! The first three layers: slices of eight registers 128 bytes apart. Two
+slices use the same roots. -/
+
+def sharedRoot (i : Nat) : List Instr :=
+ [.ldrq .v19 .x1 (3840+16*((i-1)/2)),
+  .vop (.dupE .s4 .v18 .v19 (2*((i-1)%2))),
+  .vop (.dupE .s4 .v19 .v19 (2*((i-1)%2)+1))]
+
+def outerOdd : Regs := {oddRegs with root := .v18, bar := .v19}
+
+def outerSteps (r r' : Regs) : List (Nat × Nat) → List Instr
+ | [] => []
+ | (gap,g)::ps => sharedRoot (4/gap+g) ++
+   weave (butterflies r (groupPairs gap g)) (butterflies r' (groupPairs gap g)) ++
+   outerSteps (afterPairs r (groupPairs gap g)) (afterPairs r' (groupPairs gap g)) ps
+
+def outerPair (src : Reg) : List Instr :=
+ weave (loads evenRegs src 0 128) (loads outerOdd src 16 128) ++ outerSteps evenRegs outerOdd steps ++
+ weave (stores (afterSteps evenRegs steps) .x2 0 128) (stores (afterSteps outerOdd steps) .x2 16 128)
 
 def outerRenamed : Prog isa :=
- let r := renThree true
- .seq (.block ([mov .x2 .x0,.movz .x .x5 8 0] ++ hoistedInit)) <|
- .loop (.block (
-  (dataRegs.zipIdx.flatMap fun (v,i) => [.ldrq v .x2 (128*i)]) ++ r.code ++
-  (r.data.toList.zipIdx.flatMap fun (v,i) => [.strq v .x2 (128*i)]) ++
-  ([.addImm .x .x2 .x2 16,.subImm .x .x5 .x5 1] : List Instr))) (.nonzero .x .x5)
+ .seq (.block [mov .x2 .x0,.movz .x .x5 4 0]) <|
+ .loop (.block (outerPair .x2 ++ [.addImm .x .x2 .x2 32,.subImm .x .x5 .x5 1])) (.nonzero .x .x5)
 
-def renInnerPair (a b tmp : VReg) (len : Nat) : List Instr :=
- ([ .vop (.perm (if len=2 then .trn1 else .uzp1) (if len=2 then .d2 else .s4) .v25 a b),
-   .vop (.perm (if len=2 then .trn2 else .uzp2) (if len=2 then .d2 else .s4) .v26 a b)] : List Instr) ++ fastMul .v26 ++
- ([.vop (.sub .s4 tmp .v25 .v26),.vop (.add .s4 .v25 .v25 .v26),
-  .vop (.perm (if len=2 then .trn1 else .zip1) (if len=2 then .d2 else .s4) a .v25 tmp),
-  .vop (.perm (if len=2 then .trn2 else .zip2) (if len=2 then .d2 else .s4) b .v25 tmp)] : List Instr)
+def outerOut : Prog isa :=
+ .seq (.block [mov .x2 .x0,.movz .x .x5 4 0]) <|
+ .loop (.block (outerPair .x11 ++
+  [.addImm .x .x2 .x2 32,.addImm .x .x11 .x11 32,.subImm .x .x5 .x5 1])) (.nonzero .x .x5)
 
-def renFiveBody  : List Instr :=
- let r := renThree false
- (dataRegs.zipIdx.flatMap fun (v,i) => [.ldrq v .x2 (16*i)]) ++ r.code ++
- ((List.range 4).flatMap fun j =>
-   packedAt .x7 2 (2*j) ++
-    renInnerPair r.data[2*j]! r.data[2*j+1]! r.free 2 ++
-   packedAt .x8 1 (4*j) ++
-    renInnerPair r.data[2*j]! r.data[2*j+1]! r.free 1) ++
- (r.data.toList.flatMap fun v => canon v) ++
- (r.data.toList.zipIdx.flatMap fun (v,i) => [.strq v .x2 (16*i)]) ++ ([.addImm .x .x2 .x2 128] : List Instr)
+/-! The last five layers: slices of 128 contiguous bytes, whose roots are the
+480 bytes at offset `o` of the table at `x3`. -/
 
-def renFive  : Prog isa :=
-  .seq (.block [mov .x2 .x0,mov .x3 .x1,.addImm .x .x4 .x1 32,.addImm .x .x5 .x1 96,
-   .addImm .x .x7 .x1 224,.addImm .x .x8 .x1 352,.movz .x .x10 8 0])
-  (.loop (.block (renFiveBody ++ ([.addImm .x .x3 .x3 480,.addImm .x .x4 .x4 480,
-   .addImm .x .x5 .x5 480,.addImm .x .x7 .x7 480,.addImm .x .x8 .x8 480,.subImm .x .x10 .x10 1] : List Instr))) (.nonzero .x .x10))
+def loadRoot (r : Regs) (off : Nat) : List Instr := [.ldrq r.root .x3 off,.ldrq r.bar .x3 (off+16)]
 
-def renamedNtt  : Prog isa :=
- .seq (.block fastConsts) (.seq outerRenamed (renFive))
+def groupOffset (gap g : Nat) : Nat := (if gap=4 then 0 else if gap=2 then 32 else 96)+32*g
+
+def innerSteps (o : Nat) (r : Regs) : List (Nat × Nat) → List Instr
+ | [] => []
+ | (gap,g)::ps => loadRoot r (o+groupOffset gap g) ++ butterflies r (groupPairs gap g) ++
+   innerSteps o (afterPairs r (groupPairs gap g)) ps
+
+def laneOffset (len g : Nat) : Nat := (if len=2 then 224 else 352)+32*g
+
+/-- The butterflies between the lanes of registers `2g` and `2g+1`: `trn1` and
+`trn2` gather their operands, `len` lanes apart in the input. -/
+def lanes (o : Nat) (r : Regs) (len : Nat) (g : Fin 4) : List Instr :=
+ let a := r.data[2*g.val]
+ let b := r.data[2*g.val+1]
+ let arr : VArr := if len=2 then .d2 else .s4
+ loadRoot r (o+laneOffset len g.val) ++
+ [.vop (.perm .trn2 arr r.free a b),.vop (.perm .trn1 arr a a b)] ++ r.mul r.free b ++
+ [.vop (.sub .s4 b a r.free),.vop (.add .s4 a a r.free)]
+
+/-- Put the lanes of registers `2g` and `2g+1` back in order. -/
+def unzip (r : Regs) (g : Fin 4) : List Instr :=
+ let a := r.data[2*g.val]
+ let b := r.data[2*g.val+1]
+ [.vop (.perm .zip1 .s4 r.free a b),.vop (.perm .zip2 .s4 b a b)]
+
+def unzips (r : Regs) : List (Fin 4) → List Instr
+ | [] => []
+ | g::gs => unzip r g ++ unzips (r.move ⟨2*g.val,by omega⟩) gs
+
+def afterUnzips (r : Regs) (gs : List (Fin 4)) : Regs := gs.foldl (fun r g => r.move ⟨2*g.val,by omega⟩) r
+
+def laneSteps (o : Nat) (r : Regs) : List Instr :=
+ (List.finRange 4).flatMap (lanes o r 2) ++ (List.finRange 4).flatMap (lanes o r 1)
+
+def fiveRegs (r : Regs) : Regs := afterUnzips (afterSteps r steps) (List.finRange 4)
+
+def innerSlice (r : Regs) (start o : Nat) : List Instr :=
+ loads r .x2 start 16 ++ innerSteps o r steps ++ laneSteps o (afterSteps r steps) ++
+ unzips (afterSteps r steps) (List.finRange 4) ++
+ (fiveRegs r).data.toList.flatMap fun d => Optimized.positive d (fiveRegs r).free .v16
+
+def innerPair : List Instr :=
+ weave (innerSlice evenRegs 0 0) (innerSlice oddRegs 128 480) ++
+ (stores (fiveRegs evenRegs) .x2 0 16 ++ stores (fiveRegs oddRegs) .x2 128 16)
+
+def renFive : Prog isa :=
+ .seq (.block [mov .x2 .x0,mov .x3 .x1,.movz .x .x10 4 0]) <|
+ .loop (.block (innerPair ++
+  [.addImm .x .x2 .x2 256,.addImm .x .x3 .x3 960,.subImm .x .x10 .x10 1])) (.nonzero .x .x10)
+
+def renamedNtt : Prog isa := .seq (.block fastConsts) (.seq outerRenamed renFive)
 
 def expandedVals : List Nat :=
  let bar := fun z => z*2^31/8380417
@@ -116,16 +170,7 @@ def expandedVals : List Nat :=
  first ++ (List.range 8).flatMap (fun i => let z := zetaTab (i+1); [z,bar z])
 def staticNttWords : List (BitVec 64) := (List.range (expandedVals.length/2)).map
  (fun i => BitVec.ofNat 64 (expandedVals[2*i]!+2^32*expandedVals[2*i+1]!))
-def staticNtt : Prog isa := .seq (.block [.adrSym .x1 "VG_MLDSA_NTT_EXPANDED"])
- (renamedNtt)
-
-def outerOut : Prog isa :=
- let r := renThree true
- .seq (.block ([mov .x2 .x0,.movz .x .x5 8 0] ++ hoistedInit)) <|
- .loop (.block (
-  (dataRegs.zipIdx.flatMap fun (v,i) => [.ldrq v .x11 (128*i)]) ++ r.code ++
-  (r.data.toList.zipIdx.flatMap fun (v,i) => [.strq v .x2 (128*i)]) ++
-  ([.addImm .x .x2 .x2 16,.addImm .x .x11 .x11 16,.subImm .x .x5 .x5 1] : List Instr))) (.nonzero .x .x5)
+def staticNtt : Prog isa := .seq (.block [.adrSym .x1 "VG_MLDSA_NTT_EXPANDED"]) renamedNtt
 
 def outNtt : Prog isa :=
  .seq (.block [.addImm .x .x11 .x1 0,.adrSym .x1 "VG_MLDSA_NTT_EXPANDED"])
