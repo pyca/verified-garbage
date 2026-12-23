@@ -180,10 +180,10 @@ def block : Prog isa :=
 /-! ## The key schedule -/
 
 /-- The sixteen round keys of the DES key in `rax` (as a 64-bit integer), to
-`[rbp + 8 j]`. -/
+`[r14 + 8 j]`. -/
 def roundKeys : List Instr :=
   (List.range 16).flatMap fun j =>
     linCode .rax .rcx .rdx .r9 true (groups (fun q => if q < 48 then some (rkSrc j q) else none) 48) ++
-      [.store (at_ .rbp (8 * j)) .rcx]
+      [.store (at_ .r14 (8 * j)) .rcx]
 
 end VG.Impl.CmacTripleDes.X86_64
