@@ -137,20 +137,15 @@ def xS (m : Mem) (A : Addr) (tbl : List (List (Nat × Nat))) (v k : Nat) : Fin p
 theorem toInt_small {x : BitVec 64} (h : x.toNat < 2 ^ 62) : x.toInt = (x.toNat : Int) := by
   rw [BitVec.toInt_eq_toNat_cond]; split <;> omega
 
-theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl : List (List (Nat × Nat))}
-    (hP : SelPost s A D T (VG.Impl.Fe48.X86_64.SlotProg.poff al pS) pp t) (hdi : s.gpr .rdi = D)
+/-- A slot's limbs, from the selection's words: it holds input `v`'s value `xS`. -/
+theorem hd_of_pl {t : State} {al P : Nat} {s : State} {A T : Addr} {tbl : List (List (Nat × Nat))}
     (hT : TabOk s.mem T tbl) (hlt : ∀ c < 8, ∀ e < 32, (combAt tbl c e).1 < pp ∧ (combAt tbl c e).2 < pp)
-    {v k : Nat} (hv : v < 32) (hk : k < 4) : Hd al 8 t ⟨pS + 8 * v, k, 1⟩ (xS s.mem A tbl v k) := by
-  have hdi' : t.gpr .rdi = D := by rw [hP.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), hdi]
-  have hc : v / 2 % 8 < 8 := Nat.mod_lt _ (by decide)
-  have hq : 4 * (v / 16) + k < 8 := by omega
-  have hpl : ∀ j < 8, pl al t (pS + 8 * v + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 * (v % 2) + j)
+    {v k : Nat}
+    (hpl : ∀ j < 8, pl al t (P + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 * (v % 2) + j)
       (colEnt (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k))
-      (negB (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k)) (tpv pp (8 * (v % 2) + j - 8))).toInt :=
-      fun j hj => by
-    rw [pl_slotA al t (by omega) k, hdi', slot_off hpS hv hj hk]
-    have := hP.w (v / 2 % 8) hc (8 * (v % 2) + j) (by omega) (4 * (v / 16) + k) hq
-    exact congrArg BitVec.toInt this
+      (negB (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k)) (tpv pp (8 * (v % 2) + j - 8))).toInt) :
+    Hd al 8 t ⟨P, k, 1⟩ (xS s.mem A tbl v k) := by
+  have hc : v / 2 % 8 < 8 := Nat.mod_lt _ (by decide)
   generalize hX : s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64 = X at hpl
   have he := colEnt_lt X (4 * (v / 16) + k)
   obtain ⟨hl1, hl2⟩ := hlt _ hc _ he
@@ -170,7 +165,7 @@ theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl
   generalize combAt tbl (v / 2 % 8) (colEnt X (4 * (v / 16) + k)) = pt at hrd hl1 hl2
   rcases (by omega : v % 2 = 0 ∨ v % 2 = 1) with h2 | h2
   · -- an `x`
-    have hg : ∀ j < 8, pl al t (pS + 8 * v + j) k = (lmb pt.1 j : Int) := fun j hj => by
+    have hg : ∀ j < 8, pl al t (P + j) k = (lmb pt.1 j : Int) := fun j hj => by
       rw [hpl j hj, h2]; unfold colV
       rw [ite_eq_left (by omega), show 8 * 0 + j = j by omega]
       have := hrd j hj 0 (by decide)
@@ -186,12 +181,12 @@ theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl
       rwa [show 8 * 1 + j = 8 + j by omega, ite_eq_right (by decide)] at this
     have htp : ∀ j < 8, (tpv pp j).toNat = (twoP pp).getD j 0 := fun j hj =>
       Nat.mod_eq_of_lt (Nat.lt_trans (tp_bd j hj).2 (by decide))
-    have hcol : ∀ j < 8, pl al t (pS + 8 * v + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 + j)
+    have hcol : ∀ j < 8, pl al t (P + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 + j)
         (colEnt X (4 * (v / 16) + k)) (negB X (4 * (v / 16) + k)) (tpv pp j)).toInt := fun j hj => by
       rw [hpl j hj, h2, show 8 * 1 + j - 8 = j by omega, show 8 * 1 + j = 8 + j by omega]
     rw [ite_eq_right (by omega)]
     cases hn : negB X (4 * (v / 16) + k)
-    · have hg : ∀ j < 8, pl al t (pS + 8 * v + j) k = (lmb pt.2 j : Int) := fun j hj => by
+    · have hg : ∀ j < 8, pl al t (P + j) k = (lmb pt.2 j : Int) := fun j hj => by
         rw [hcol j hj]; unfold colV
         rw [ite_eq_right (by omega), hn, ite_eq_right (by decide), hy j hj,
           toInt_small (by rw [hsm]; exact Nat.lt_trans (lmb_lt _ _) (by decide)), hsm]
@@ -199,7 +194,7 @@ theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl
       · dsimp only; rw [hg j hj, show un 8 = 3 * 2 ^ 55 from rfl, show nn 8 = 0 from rfl]
         have := lmb_lt pt.2 j; constructor <;> omega
       · rw [ite_eq_right (by decide), numL_congr8 hg, numL_lmb hl2, ofI_natCast]
-    · have hg : ∀ j < 8, pl al t (pS + 8 * v + j) k = ((twoP pp).getD j 0 : Int) - (lmb pt.2 j : Int) := fun j hj => by
+    · have hg : ∀ j < 8, pl al t (P + j) k = ((twoP pp).getD j 0 : Int) - (lmb pt.2 j : Int) := fun j hj => by
         rw [hcol j hj]; unfold colV
         rw [ite_eq_right (by omega), hn, ite_eq_left rfl, hy j hj]
         have h1 := tp_bd j hj; have h2 := lmb_lt pt.2 j
@@ -215,6 +210,22 @@ theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl
         rw [e, ofI_sub, ofI_add_mul, show (0 : Int) = ((0 : Nat) : Int) from rfl, ofI_natCast, ofI_natCast]
         apply Fin.ext; simp only [Fin.sub_def, Fin.neg_def, Fin.val_ofNat, Nat.zero_mod, Nat.add_zero]
 
+
+theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl : List (List (Nat × Nat))}
+    (hP : SelPost s A D T (VG.Impl.Fe48.X86_64.SlotProg.poff al pS) pp t) (hdi : s.gpr .rdi = D)
+    (hT : TabOk s.mem T tbl) (hlt : ∀ c < 8, ∀ e < 32, (combAt tbl c e).1 < pp ∧ (combAt tbl c e).2 < pp)
+    {v k : Nat} (hv : v < 32) (hk : k < 4) : Hd al 8 t ⟨pS + 8 * v, k, 1⟩ (xS s.mem A tbl v k) := by
+  have hdi' : t.gpr .rdi = D := by rw [hP.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), hdi]
+  have hc : v / 2 % 8 < 8 := Nat.mod_lt _ (by decide)
+  have hq : 4 * (v / 16) + k < 8 := by omega
+  have hpl : ∀ j < 8, pl al t (pS + 8 * v + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 * (v % 2) + j)
+      (colEnt (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k))
+      (negB (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k)) (tpv pp (8 * (v % 2) + j - 8))).toInt :=
+      fun j hj => by
+    rw [pl_slotA al t (by omega) k, hdi', slot_off hpS hv hj hk]
+    have := hP.w (v / 2 % 8) hc (8 * (v % 2) + j) (by omega) (4 * (v / 16) + k) hq
+    exact congrArg BitVec.toInt this
+  exact hd_of_pl hT hlt hpl
 
 /-! ## The comb step after the selection -/
 

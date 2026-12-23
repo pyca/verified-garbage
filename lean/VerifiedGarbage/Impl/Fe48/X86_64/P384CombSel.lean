@@ -127,12 +127,12 @@ def colHalf (h l : Nat) : List Instr :=
   colBody l ++ [if h = 0 then .evStore (at_ .rcx (32 * (l % 8))) (vreg 0) else .e5ExtractStore (at_ .rcx (32 * (l % 8))) (vreg 0) 1]
 
 /-- Input `v` of the comb step (leaf `i = v / 2`'s `x`, or its `y` for odd `v`: table `i % 8`, leaf half `i / 8`)
-selected into slot `s` (place `pS + 8 s`), with the tables at `r9` and the scalar's buffer at `rdi + bOff`. -/
-def selItem (al pS bOff v s : Nat) : List Instr :=
+selected into slot `s` (place `pS + 8 s`), with the tables at `r9` and the scalar's buffer at `r11`. -/
+def selItem (al pS v s : Nat) : List Instr :=
   let i := v / 2; let c := i % 8
   [.mov .r8 (.reg .r9), .alu .add .r8 (.imm (BitVec.ofNat 32 tablesSize)),
     .mov .rdx (.reg .r9), .alu .add .rdx (.imm (BitVec.ofNat 32 (4096 * c))),
-    .mov .rsi (.reg .rdi), .alu .add .rsi (.imm (BitVec.ofNat 32 (bOff + 6 * c))),
+    .mov .rsi (.reg .r11), .alu .add .rsi (.imm (BitVec.ofNat 32 (6 * c))),
     .mov .rcx (.reg .rdi), .alu .add .rcx (.imm (BitVec.ofNat 32 (poff al (pS + 8 * s))))] ++ digits ++
   (if v % 2 = 0 then [] else (List.range 8).map (fun j => .e5Load (vreg (18 + j)) (at_ .r8 (TWOP j)))) ++
   (List.range 8).flatMap (fun j => colHalf (i / 8) (8 * (v % 2) + j))

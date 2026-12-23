@@ -1215,20 +1215,21 @@ structure ItemPost (s : State) (X : BitVec 64) (B T : Addr) (o p h a : Nat) (t :
 
 theorem imm4096 : ∀ c < 8, (BitVec.ofNat 32 (4096 * c)).signExtend 64 = BitVec.ofNat 64 (4096 * c) := by decide
 
+theorem imm6 : ∀ c < 8, (BitVec.ofNat 32 (6 * c)).signExtend 64 = BitVec.ofNat 64 (6 * c) := by decide
+
 set_option linter.unusedSimpArgs false in
-theorem item_ok {s : State} {al pS bOff p v sl c h a : Nat} {D T K B : Addr} {o : Nat} (ho : o + 256 < 2 ^ 64)
+theorem item_ok {s : State} {al pS p v sl c h a : Nat} {D S0 T K B : Addr} {o : Nat} (ho : o + 256 < 2 ^ 64)
     (hc : v / 2 % 8 = c) (hh : v / 2 / 8 = h) (ha : v % 2 = a) (hv : v < 32)
-    (hbo : (BitVec.ofNat 32 (bOff + 6 * c)).signExtend 64 = BitVec.ofNat 64 (bOff + 6 * c))
     (hpo : (BitVec.ofNat 32 (poff al (pS + 8 * sl))).signExtend 64 = BitVec.ofNat 64 (poff al (pS + 8 * sl)))
-    (hdi : s.gpr .rdi = D) (h9 : s.gpr .r9 = T) (hK0 : T + BitVec.ofNat 64 tablesSize = K)
+    (hdi : s.gpr .rdi = D) (hsb : s.gpr .r11 = S0) (h9 : s.gpr .r9 = T) (hK0 : T + BitVec.ofNat 64 tablesSize = K)
     (hcx : D + BitVec.ofNat 64 (poff al (pS + 8 * sl)) = B + BitVec.ofNat 64 o)
-    (hA : InRegions (s.rd ++ s.wr) (D + BitVec.ofNat 64 (bOff + 6 * c)) 8) (hKr : InRegions (s.rd ++ s.wr) K 896)
+    (hA : InRegions (s.rd ++ s.wr) (S0 + BitVec.ofNat 64 (6 * c)) 8) (hKr : InRegions (s.rd ++ s.wr) K 896)
     (hC : ∀ i < 112, s.mem.readW (K + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 ((consts p).getD i 0))
     (hT : InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 (4096 * c)) 4096) (hW : InRegions s.wr (B + BitVec.ofNat 64 o) 256)
     (hTF : ∀ i < 4096, ofs B (T + BitVec.ofNat 64 (4096 * c) + BitVec.ofNat 64 i) < o ∨
       o + 256 ≤ ofs B (T + BitVec.ofNat 64 (4096 * c) + BitVec.ofNat 64 i)) :
-    WP isa (.block (selItem al pS bOff v sl)) s
-      (ItemPost s (s.mem.readW (D + BitVec.ofNat 64 (bOff + 6 * c)) 64) B (T + BitVec.ofNat 64 (4096 * c)) o p h a) := by
+    WP isa (.block (selItem al pS v sl)) s
+      (ItemPost s (s.mem.readW (S0 + BitVec.ofNat 64 (6 * c)) 64) B (T + BitVec.ofNat 64 (4096 * c)) o p h a) := by
   have hE : RegsAre s (fun n q => Q s (vreg n) q) := fun _ _ _ _ => rfl
   have hc8 : c < 8 := by omega
   have hh2 : h < 2 := by omega
@@ -1241,19 +1242,19 @@ theorem item_ok {s : State} {al pS bOff p v sl c h a : Nat} {D T K B : Addr} {o 
   refine mov_ok r2 fun t3 g3 m3 rd3 wr3 r3 => ?_
   refine addi_ok (imm4096 c hc8) r3 fun t4 g4 m4 rd4 wr4 r4 => ?_
   refine mov_ok r4 fun t5 g5 m5 rd5 wr5 r5 => ?_
-  refine addi_ok hbo r5 fun t6 g6 m6 rd6 wr6 r6 => ?_
+  refine addi_ok (imm6 c hc8) r5 fun t6 g6 m6 rd6 wr6 r6 => ?_
   refine mov_ok r6 fun t7 g7 m7 rd7 wr7 r7 => ?_
   refine addi_ok hpo r7 fun t8 g8 m8 rd8 wr8 r8 => ?_
-  have gx : ∀ r, t8.gpr r = if r = .rcx then B + BitVec.ofNat 64 o else if r = .rsi then D + BitVec.ofNat 64 (bOff + 6 * c)
+  have gx : ∀ r, t8.gpr r = if r = .rcx then B + BitVec.ofNat 64 o else if r = .rsi then S0 + BitVec.ofNat 64 (6 * c)
       else if r = .rdx then T + BitVec.ofNat 64 (4096 * c) else if r = .r8 then K else s.gpr r := by
     intro r; simp only [g8, g7, g6, g5, g4, g3, g2, g1]
-    cases r <;> simp [hdi, h9, hK0, hcx]
+    cases r <;> simp [hdi, hsb, h9, hK0, hcx]
   have mt : t8.mem = s.mem := by rw [m8, m7, m6, m5, m4, m3, m2, m1]
   have rdt : t8.rd = s.rd := by rw [rd8, rd7, rd6, rd5, rd4, rd3, rd2, rd1]
   have wrt : t8.wr = s.wr := by rw [wr8, wr7, wr6, wr5, wr4, wr3, wr2, wr1]
   have hKr' : InRegions (t8.rd ++ t8.wr) K 384 := by
     have := sub_in (o := 0) (k := 384) hKr (by omega); rw [rdt, wrt]; simpa using this
-  refine digits_ok (s₀ := t8) (A := D + BitVec.ofNat 64 (bOff + 6 * c)) (K := K) (by rw [gx]; simp) (by rw [gx]; simp)
+  refine digits_ok (s₀ := t8) (A := S0 + BitVec.ofNat 64 (6 * c)) (K := K) (by rw [gx]; simp) (by rw [gx]; simp)
     (by rw [rdt, wrt]; exact hA) hKr' (fun i hi => by rw [mt, hC i (by omega), consts_lo p hi]) (Same.refl t8) r8
     fun t9 E9 s9 r9 hE9 h4 h16 h17 => ?_
   rw [mt] at h4 h16 h17
@@ -1261,7 +1262,7 @@ theorem item_ok {s : State} {al pS bOff p v sl c h a : Nat} {D T K B : Addr} {o 
   suffices H : ∀ t10 E10, Same t8 t10 → RegsAre t10 E10 → (∀ n, 4 ≤ n → n < 18 → E10 n = E9 n) →
       (a = 1 → ∀ j < 8, ∀ q < 8, E10 (18 + j) q = tpv p j) →
       WP isa (.block ((List.range 8).flatMap fun j => colHalf h (8 * a + j))) t10
-        (ItemPost s (s.mem.readW (D + BitVec.ofNat 64 (bOff + 6 * c)) 64) B (T + BitVec.ofNat 64 (4096 * c)) o p h a) by
+        (ItemPost s (s.mem.readW (S0 + BitVec.ofNat 64 (6 * c)) 64) B (T + BitVec.ofNat 64 (4096 * c)) o p h a) by
     rcases (by omega : a = 0 ∨ a = 1) with rfl | rfl
     · simp only [ite_true, List.nil_append]
       exact H t9 E9 s9 r9 (fun _ _ _ => rfl) (fun e => absurd e (by decide))
@@ -1289,7 +1290,7 @@ theorem item_ok {s : State} {al pS bOff p v sl c h a : Nat} {D T K B : Addr} {o 
         rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp (disch := decide) only [upd_eq, upd_ne]
   intro t10 E10 s10 r10 e10 h18
   refine WP.mono (halves_ok (s := t10) (B := B) (T := T + BitVec.ofNat 64 (4096 * c)) (o := o) (p := p) (X :=
-      s.mem.readW (D + BitVec.ofNat 64 (bOff + 6 * c)) 64) hh2 ha2 ho
+      s.mem.readW (S0 + BitVec.ofNat 64 (6 * c)) 64) hh2 ha2 ho
     (by rw [s10.gpr, gx]; simp) (by rw [s10.gpr, gx]; simp) (by rw [s10.rd, s10.wr, rdt, wrt]; exact hT)
     (by rw [s10.wr, wrt]; exact hW) hTF r10 (fun q hq => (congrFun (e10 4 (by decide) (by decide)) q).trans (h4 q hq))
     (fun q hq => (congrFun (e10 16 (by decide) (by decide)) q).trans (h16 q hq))

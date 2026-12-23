@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Fe48.X86_64.Lanes
 public import VerifiedGarbage.Impl.Fe48.X86_64.SlotProg
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384CombSel
 
 /-!
 # The P-384 comb's step as a program of vectors
@@ -393,6 +394,16 @@ def slotItems : List Item × Nat × Nat :=
   match genItems {} (prog.1.reverse.zip (deaths (1 <<< prog.2) prog.1).reverse) with
   | .ok gi => (gi.items.reverse, gi.g.ns, ((gi.g.find prog.2).map (·.1)).getD 0)
   | .error _ => ([], 0, 0)
+
+/-- An item's code: the selection's (`CombSel.selItem`), or the step's. -/
+def Item.code (al pS : Nat) (sq ml : List Instr) : Item → Prog isa
+  | .sel v s => .block (P384.CombSel.selItem al pS v s)
+  | .step st => st.code al pS sq ml
+
+def itemsCode (al pS : Nat) (sq ml : List Instr) : List Item → Prog isa
+  | [] => .block []
+  | [c] => c.code al pS sq ml
+  | c :: l => .seq (c.code al pS sq ml) (itemsCode al pS sq ml l)
 
 end Slots
 
