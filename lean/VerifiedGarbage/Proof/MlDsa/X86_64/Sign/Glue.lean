@@ -477,6 +477,15 @@ theorem argRegs_cs : ∀ r ∈ calleeSaved, r ∉ argRegs := by decide
 
 theorem bases_cs : ∀ r ∈ bases, r ∈ calleeSaved := by decide
 
+/-- Whether the function named `n`, that of slot 7, samples masks ahead
+(`Impl.MlDsa.X86_64.Sign.Prims.orAhead`): it is `vg_mldsa_masks_ahead` and not
+`vg_mldsa_expand_mask_poly4` or `8`. -/
+def aheadName (n : String) : Bool := n.toList.getD 9 ' ' == 'm'
+
+/-- Whether the callees `SL` sample the masks of an attempt beside the commitment
+hash of the one before it (`Impl.MlDsa.X86_64.Sign.withAhead`). -/
+def aheadSL (SL : List String) : Bool := aheadName (SL.getD 7 "")
+
 /-- Code verified against the contract `k S` for a stack of `S` bytes, with
 8 bytes to spare in `D`, which never writes `rsp` and whose calls nest
 within `D` bytes. -/

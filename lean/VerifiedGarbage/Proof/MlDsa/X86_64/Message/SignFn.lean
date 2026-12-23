@@ -62,32 +62,26 @@ theorem ok3_of {p : Params} (hp : p ∈ params) : Ok3 p := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   exact hp
 
-theorem sign0_noSp {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
-    noSpB (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p) = true := by
-  rcases h3 with rfl | rfl | rfl <;> cases vs
-  · exact (by lit_decide : noSpB Sign.sign44 = true)
+theorem sign0_noSp {p : Params} (h3 : Ok3 p) :
+    noSpB (Impl.MlDsa.X86_64.Sign.sign (primsE true) p) = true := by
+  rcases h3 with rfl | rfl | rfl
   · exact (by lit_decide : noSpB Sign.sign44V = true)
-  · exact (by lit_decide : noSpB Sign.sign65 = true)
   · exact (by lit_decide : noSpB Sign.sign65V = true)
-  · exact (by lit_decide : noSpB Sign.sign87 = true)
   · exact (by lit_decide : noSpB Sign.sign87V = true)
 
-theorem sign0_depth {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
-    decide ((Impl.MlDsa.X86_64.Sign.sign (primsE vs) p).depth ≤ 4) = true := by
-  rcases h3 with rfl | rfl | rfl <;> cases vs
-  · exact (by lit_decide : decide (Sign.sign44.depth ≤ 4) = true)
+theorem sign0_depth {p : Params} (h3 : Ok3 p) :
+    decide ((Impl.MlDsa.X86_64.Sign.sign (primsE true) p).depth ≤ 4) = true := by
+  rcases h3 with rfl | rfl | rfl
   · exact (by lit_decide : decide (Sign.sign44V.depth ≤ 4) = true)
-  · exact (by lit_decide : decide (Sign.sign65.depth ≤ 4) = true)
   · exact (by lit_decide : decide (Sign.sign65V.depth ≤ 4) = true)
-  · exact (by lit_decide : decide (Sign.sign87.depth ≤ 4) = true)
   · exact (by lit_decide : decide (Sign.sign87V.depth ≤ 4) = true)
 
 /-- `vg_mldsa*_sign`'s code, with the polynomial arithmetic of `v`, called by
-its addresses if `vs`, and the sponge functions of `Q`, never writes `rsp`
+its addresses, and the sponge functions of `Q`, never writes `rsp`
 and calls at most four deep. -/
-theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (vs : Bool) :
-    NoSp (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee) p) ∧
-      (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee) p).depth ≤ 4 := by
+theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) :
+    NoSp (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p) ∧
+      (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p).depth ≤ 4 := by
   have h3 := ok3_of hp
   have dep : ∀ {c : Prog isa}, c.depth ≤ 3 → decide (c.depth ≤ 3) = true := fun h => decide_eq_true h
   have dep2 : ∀ {c : Prog isa}, c.depth ≤ 2 → decide (c.depth ≤ 3) = true := fun h => decide_eq_true (by omega_using [h])
@@ -99,7 +93,7 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (noSpB_of (v.ok.dot 7 (.inr (.inr rfl))).nosp) (noSpB_of v.ok.addWin.nosp)
       (noSpB_of v.ok.bitPack.nosp) (noSpB_of v.ok.bitUnpack.nosp) (noSpB_of v.ok.expandMask8.nosp)
       (noSpB_of (Proof.MlKem.X86_64.absorbWith_nosp Q)) (noSpB_of (Proof.Sha3.X86_64.Instances.pad_nosp Q))
-      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) p vs) (sign0_noSp h3 vs)),
+      (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) p fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (sign0_noSp h3)),
     of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.ntt.depth) (dep2 v.ok.invNtt.depth)
       (dep2 v.ok.mul.depth) (dep2 v.ok.add.depth) (dep2 v.ok.sub.depth)
       (dep v.ok.rej8.depth) (dep v.ok.expandMask4.depth) (dep2 v.ok.highPack.depth) (dep2 v.ok.lowBits.depth)
@@ -108,8 +102,8 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (dep2 v.ok.bitPack.depth) (dep2 v.ok.bitUnpack.depth) (dep v.ok.expandMask8.depth)
       (decide_eq_true (by rw [Proof.MlKem.X86_64.absorbWith_depth Q]; decide))
       (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.pad_depth Q]; decide))
-      (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth Q]; decide)) p vs)
-      (sign0_depth h3 vs))⟩
+      (decide_eq_true (by rw [Proof.Sha3.X86_64.Instances.squeeze_depth Q]; decide)) p fun ℓ _ h => dep2 (v.ok.ahead ℓ _ h).depth)
+      (sign0_depth h3))⟩
 
 /-! ## `vg_mldsa*_sign` of a variant, calling one body shared by every variant -/
 
@@ -120,14 +114,14 @@ theorem fillSlots_spSafe : ∀ (o : Nat) (ns : List String),
     simp only [Impl.MlDsa.X86_64.Sign.fillSlots, List.all_cons, fillSlots_spSafe (o + 8) ns, Bool.and_true]
     rfl
 
-theorem signVia_spSafe {ns : List String} {n : String} {c : Prog isa}
+theorem signVia_spSafe {a : Nat} {ns : List String} {n : String} {c : Prog isa}
     (hc : c.all (fun i => !isa.writesSp i) = true) :
-    (Impl.MlDsa.X86_64.Sign.signVia ns n c).all (fun i => !isa.writesSp i) = true := by
-  simp only [Impl.MlDsa.X86_64.Sign.signVia, Code.all, hc, fillSlots_spSafe, Bool.and_true]
+    (Impl.MlDsa.X86_64.Sign.signVia a ns n c).all (fun i => !isa.writesSp i) = true := by
+  simp only [Impl.MlDsa.X86_64.Sign.signVia, Code.all, hc, List.all_append, fillSlots_spSafe, Bool.and_true, Bool.true_and]
   rfl
 
-theorem signVia_depth (ns : List String) (n : String) (c : Prog isa) :
-    (Impl.MlDsa.X86_64.Sign.signVia ns n c).x86_64Depth = c.x86_64Depth + 8 + Impl.MlDsa.X86_64.Sign.viaBytes ns := by
+theorem signVia_depth (a : Nat) (ns : List String) (n : String) (c : Prog isa) :
+    (Impl.MlDsa.X86_64.Sign.signVia a ns n c).x86_64Depth = c.x86_64Depth + 8 + Impl.MlDsa.X86_64.Sign.viaBytes ns := by
   simp only [Impl.MlDsa.X86_64.Sign.signVia, Code.x86_64Depth, X86_64.Instr.frameBytes]
   omega_using []
 
@@ -141,23 +135,27 @@ abbrev viaNames (v : ArithImpl) (Q : Permutation) (p : Params) : List String :=
 addresses the entry stores, as `sign_message` calls it. -/
 theorem signViaFn (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n : String) :
     SignFn p (viaNames v Q p)
-      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) n (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) := by
+      (Impl.MlDsa.X86_64.Sign.signVia ((primsWith v.code true Q.callee).aheadBit p.ℓ) (viaNames v Q p) n (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) := by
   have h3 := ok3_of hp
-  have hdot : Proof.MlDsa.X86_64.Sign.DotSl (primsWith v.code true Q.callee) p (viaNames v Q p) := fun _ => ⟨rfl, rfl⟩
-  obtain ⟨nosp, depth⟩ := sign_noSp_depth v Q hp true
+  have hdot : Proof.MlDsa.X86_64.Sign.DotSl (primsWith v.code true Q.callee) p (viaNames v Q p) :=
+    ⟨fun _ => ⟨rfl, rfl⟩, (Proof.MlDsa.X86_64.Sign.aheadName_orAhead _ _).symm⟩
+  have ha : (primsWith v.code true Q.callee).aheadBit p.ℓ =
+      if Proof.MlDsa.X86_64.Sign.aheadSL (viaNames v Q p) then 1 else 0 := by
+    rw [← hdot.2]; rfl
+  obtain ⟨nosp, depth⟩ := sign_noSp_depth v Q hp
   have hns : viaNames v Q p ≠ [] := List.cons_ne_nil _ _
   have hlen : (viaNames v Q p).length = 18 := rfl
   have hB : Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) < 4096 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
   have hv := fun σ h => sign_correct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot
-    (Proof.MlDsa.X86_64.Sign.sign_ctl v Q h3 true) σ h
+    (Proof.MlDsa.X86_64.Sign.sign_ctl v Q h3) σ h
   have e : 32 + Impl.MlDsa.X86_64.Sign.viaBytes (viaNames v Q p) + 8 = 192 := by
     unfold Impl.MlDsa.X86_64.Sign.viaBytes; omega_using [hlen]
-  refine ⟨fun σ h => ?_, ?_, SpSafe.of_all (signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v Q h3 true)), ?_⟩
+  refine ⟨fun σ h => ?_, ?_, SpSafe.of_all (signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v Q h3)), ?_⟩
   · rw [← e] at h
-    obtain ⟨t, s', he, ha, hq⟩ := Sign.signVia_ok (D := 32) hns hB hv nosp (by omega_using [depth]) (by decide) h
+    obtain ⟨t, s', he, ha, hq⟩ := Sign.signVia_ok (D := 32) ha hns hB hv nosp (by omega_using [depth]) (by decide) h
     exact ⟨t, s', he, ha, e ▸ hq⟩
-  · have hct := Sign.signVia_ct (n := n) hns hB hv (sign_ct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot)
+  · have hct := Sign.signVia_ct (n := n) ha hns hB hv (sign_ct (Proof.MlDsa.X86_64.Sign.prims_okWithV v Q p.ℓ) h3 hdot)
     rw [e] at hct
     exact hct
   · rw [signVia_depth, x86_64Depth_noSp nosp, ← e]
@@ -166,7 +164,7 @@ theorem signViaFn (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ par
 /-- `signViaFn`, as the entry of an encoded key calls it. -/
 theorem kernelVia (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n : String) :
     Sign.KernelFn p 192 (viaNames v Q p)
-      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) n (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) :=
+      (Impl.MlDsa.X86_64.Sign.signVia ((primsWith v.code true Q.callee).aheadBit p.ℓ) (viaNames v Q p) n (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) :=
   have h := signViaFn v Q hp n
   ⟨h.ok, h.ct, h.sp, h.depth, by decide⟩
 
@@ -207,7 +205,7 @@ theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} 
 variant, `b`. -/
 theorem signEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n b : String) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
-      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .encoded p)
+      (Impl.MlDsa.X86_64.Sign.signVia ((primsWith v.code true Q.callee).aheadBit p.ℓ) (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .encoded p)
       (signContract p (X86_64.abi.withFns (viaNames v Q p)) 200) :=
   have hK := kernelVia v Q hp b
   have I := Sign.signKE_implies (ok3_of hp)
@@ -222,7 +220,7 @@ theorem signEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params} (hp :
 variant, `b`. -/
 theorem signMatrixEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n b : String) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
-      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .matrix p)
+      (Impl.MlDsa.X86_64.Sign.signVia ((primsWith v.code true Q.callee).aheadBit p.ℓ) (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .matrix p)
       (matrixSignContract p (X86_64.abi.withFns (viaNames v Q p)) 200) :=
   have hK := kernelVia v Q hp b
   have I := Sign.matrixSignKE_implies (ok3_of hp)

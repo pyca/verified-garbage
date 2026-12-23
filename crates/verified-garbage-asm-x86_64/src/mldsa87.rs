@@ -2022,11 +2022,3 @@ pub(crate) mod vg_mldsa_expand_mask_poly8;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_expand_mask_poly8_avx2.rs"]
 pub(crate) mod vg_mldsa_expand_mask_poly8_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_expand_mask_poly8_avx512.rs"]
-pub(crate) mod vg_mldsa_expand_mask_poly8_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_shake256_66x8_avx512.rs"]
-pub(crate) mod vg_shake256_66x8_avx512;

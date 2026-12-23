@@ -336,55 +336,69 @@ theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 
     (h19 : mc B.bitUnpack = true) (h20 : mc B.expandMask8 = true) {K : Impl.Sha3.X86_64.Stream.Callee}
     (h21 : mc (Impl.Sha3.X86_64.Stream.absorbWith K) = true) (h22 : mc (Impl.Sha3.X86_64.Stream.padWith K) = true)
     (h23 : mc (Impl.Sha3.X86_64.Stream.squeezeWith K) = true) (p : Params)
-    (vs : Bool := false) :
-    Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B vs K) p) (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p) := by
-  have hd : mc ((primsWith B vs K).dot p.ℓ) = true := by
+    (h24 : ∀ ℓ c, B.ahead ℓ = some c → mc c = true) :
+    Same m (Impl.MlDsa.X86_64.Sign.sign (primsWith B true K) p) (Impl.MlDsa.X86_64.Sign.sign (primsE true) p) := by
+  have hd : mc ((primsWith B true K).dot p.ℓ) = true := by
     unfold Prims.dot; split
     · exact h13
     · split
       · exact h14
       · exact h15
-  have he : (primsE vs).dot p.ℓ = .block [] := by
+  have he : (primsE true).dot p.ℓ = .block [] := by
     unfold Prims.dot; split
     · rfl
     · split <;> rfl
+  have ho : ∀ {n : String} (c : Prog isa), mc c = true → mc ((primsWith B true K).orAhead p.ℓ n c).2 = true := fun c hc => by
+    unfold Prims.orAhead
+    split
+    · exact h24 _ _ (by assumption)
+    · exact hc
+  have hk : mc ((primsWith B true K).mask p.ℓ) = true := by
+    unfold Prims.mask; split
+    · exact h20
+    · exact h8
+  have hk' : ((primsE true).orAhead p.ℓ (maskName p.ℓ) ((primsE true).mask p.ℓ)).2 = .block [] := by
+    show (primsE true).mask p.ℓ = _
+    unfold Prims.mask; split <;> rfl
+  have hi : ∀ {n n' : String} {c c' : Prog isa}, mc c = true → c' = .block [] →
+      Same m (Code.icalls (.callr .r11) [(n, c)]) (Code.icalls (.callr .r11) [(n', c')]) :=
+    fun hc he => he ▸ Same.icall hm hc _ _ _ _
   unfold Impl.MlDsa.X86_64.Sign.sign
   same_tac hm
-  all_goals exact Same.callV' hm hd he _ _ _ _ _
+  all_goals first
+    | (refine hi ?_ rfl; assumption)
+    | exact hi hd he
+    | exact hi (ho _ h8) rfl
+    | exact hi (ho _ h20) rfl
+    | exact hi (ho _ hk) hk'
 
-theorem sign0_ctlC {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
-    ctlC (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p) = true := by
-  rcases h3 with rfl | rfl | rfl <;> cases vs
-  · exact (by lit_decide : ctlC sign44 = true)
+theorem sign0_ctlC {p : Params} (h3 : Ok3 p) :
+    ctlC (Impl.MlDsa.X86_64.Sign.sign (primsE true) p) = true := by
+  rcases h3 with rfl | rfl | rfl
   · exact (by lit_decide : ctlC sign44V = true)
-  · exact (by lit_decide : ctlC sign65 = true)
   · exact (by lit_decide : ctlC sign65V = true)
-  · exact (by lit_decide : ctlC sign87 = true)
   · exact (by lit_decide : ctlC sign87V = true)
 
-theorem sign0_sp {p : Params} (h3 : Ok3 p) (vs : Bool := false) :
-    (Impl.MlDsa.X86_64.Sign.sign (primsE vs) p).allInstrs (fun i => !isa.writesSp i) = true := by
-  rcases h3 with rfl | rfl | rfl <;> cases vs
-  · exact (by lit_decide : sign44.allInstrs (fun i => !isa.writesSp i) = true)
+theorem sign0_sp {p : Params} (h3 : Ok3 p) :
+    (Impl.MlDsa.X86_64.Sign.sign (primsE true) p).allInstrs (fun i => !isa.writesSp i) = true := by
+  rcases h3 with rfl | rfl | rfl
   · exact (by lit_decide : sign44V.allInstrs (fun i => !isa.writesSp i) = true)
-  · exact (by lit_decide : sign65.allInstrs (fun i => !isa.writesSp i) = true)
   · exact (by lit_decide : sign65V.allInstrs (fun i => !isa.writesSp i) = true)
-  · exact (by lit_decide : sign87.allInstrs (fun i => !isa.writesSp i) = true)
   · exact (by lit_decide : sign87V.allInstrs (fun i => !isa.writesSp i) = true)
 
-variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (h3 : Ok3 p) (vs : Bool := false)
+variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (h3 : Ok3 p)
 include h3
 
-theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee) p) = true :=
+theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p) = true :=
   ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.ntt.ctl v.ok.invNtt.ctl v.ok.mul.ctl
     v.ok.add.ctl v.ok.sub.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
     v.ok.normLt.ctl v.ok.makeHint.ctl (v.ok.dot 4 (.inl rfl)).ctl (v.ok.dot 5 (.inr (.inl rfl))).ctl
     (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).1)
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.1)
-    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) p vs) (sign0_ctlC h3 vs))
+    (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) p fun ℓ _ h => (v.ok.ahead ℓ _ h).ctl) (sign0_ctlC h3))
 
-theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee) p).all (fun i => !isa.writesSp i) = true :=
+theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.mul.sp)
     (Code.allInstrs_of_all v.ok.add.sp)
@@ -399,6 +413,6 @@ theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code vs Q.callee
     (Code.allInstrs_of_all v.ok.expandMask8.sp)
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).1)
     (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.1)
-    (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.2) p vs) (sign0_sp h3 vs))
+    (Code.allInstrs_of_all (Proof.Sha3.X86_64.Instances.sponge_spSafe Q).2.2) p fun ℓ _ h => Code.allInstrs_of_all (v.ok.ahead ℓ _ h).sp) (sign0_sp h3))
 
 end VG.Proof.MlDsa.X86_64.Sign

@@ -489,6 +489,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     rej8 := B.rej8
     expandMask4 := B.expandMask4
     expandMask8 := B.expandMask8
+    ahead := B.ahead
     highPack := B.highPack
     lowBits := B.lowBits
     normLt := B.normLt
@@ -583,6 +584,7 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     have := v.ok.expandMask8.depth
     show 8 * (v.code.expandMask8.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
+  ahead := fun ℓ _ h => calleeOf (v.ok.ahead ℓ _ h)
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   addWin := calleeOf v.ok.addWin
   windows := (have h := Proof.MlKem.X86_64.nospMx_of (c := prims.windows) (by decide +kernel)

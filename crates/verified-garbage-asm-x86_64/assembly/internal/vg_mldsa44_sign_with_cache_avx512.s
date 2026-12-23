@@ -43,6 +43,7 @@ vg_mldsa44_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_keccak_squeeze_scratch_avx512}
 	mov QWORD PTR [rsp+136], rax
+	mov r10d, 0
 	call {vg_mldsa44_sign_with_cache_body}
 	add rsp, 152
 	ret

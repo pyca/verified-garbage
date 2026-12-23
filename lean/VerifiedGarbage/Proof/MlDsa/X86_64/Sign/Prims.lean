@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Keccak
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -101,20 +102,52 @@ theorem SlotsOk.squeeze : P.viaSlots = true → SL[17]? = some ("vg_keccak_squee
 end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, and that of slot 7 its sampler of
-`y`. -/
-abbrev DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
-  P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) ∧ SL[7]? = some (maskName p.ℓ ++ P.sfx)
+`y`, which `aheadSL` tells apart from the others if it samples masks ahead. -/
+def DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
+  (P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) ∧
+    SL[7]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1) ∧ (P.ahead p.ℓ).isSome = aheadSL SL
 
 theorem DotSl.dot {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
-    P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) := fun hv => (h hv).1
+    P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) := fun hv => (h.1 hv).1
+
+theorem DotSl.off {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (ha : P.ahead p.ℓ = none) :
+    aheadSL SL = false := by
+  rw [← h.2, ha]; rfl
 
 theorem DotSl.mask4 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 ≠ 3) :
-    P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx) := fun hv => by
-  rw [(h hv).2, maskName, ite_eq_right hl]
+    P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1 := fun hv => by
+  rw [(h.1 hv).2, maskName, Prims.mask, ite_eq_right hl, ite_eq_right hl]
 
 theorem DotSl.mask8 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 = 3) :
-    P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx) := fun hv => by
-  rw [(h hv).2, maskName, ite_eq_left hl]
+    P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1 := fun hv => by
+  rw [(h.1 hv).2, maskName, Prims.mask, ite_eq_left hl, ite_eq_left hl]
+
+/-- A variant that samples no masks ahead calls the function it names. -/
+theorem orAhead_none {P : Prims} {ℓ : Nat} (h : P.ahead ℓ = none) (n : String) (c : Prog isa) :
+    P.orAhead ℓ n c = (n ++ P.sfx, c) := by
+  rw [Prims.orAhead, h]
+
+theorem orAhead_some {P : Prims} {ℓ : Nat} {a : Prog isa} (h : P.ahead ℓ = some a) (n : String) (c : Prog isa) :
+    P.orAhead ℓ n c = ("vg_mldsa_masks_ahead" ++ P.sfx, a) := by
+  rw [Prims.orAhead, h]
+
+theorem aheadName_append {a : String} (b : String) (ha : 9 < a.toList.length) : aheadName (a ++ b) = aheadName a := by
+  unfold aheadName
+  rw [String.toList_append, List.getD_eq_getElem?_getD, List.getElem?_append_left ha, ← List.getD_eq_getElem?_getD]
+
+/-- The name of slot 7 tells whether the variant samples masks ahead. -/
+theorem aheadName_orAhead (P : Prims) (ℓ : Nat) :
+    aheadName (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1 = (P.ahead ℓ).isSome := by
+  cases h : P.ahead ℓ with
+  | none =>
+    rw [orAhead_none h]
+    unfold maskName
+    split
+    · exact (aheadName_append _ (by decide)).trans (by decide)
+    · exact (aheadName_append _ (by decide)).trans (by decide)
+  | some a =>
+    rw [orAhead_some h, Option.isSome_some]
+    exact (aheadName_append _ (by decide)).trans (by decide)
 
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
@@ -135,6 +168,7 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   rej8 : Callee (fun S => rejNTT8Contract X86_64.abi S) D P.rej8
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
   expandMask8 : Callee (fun S => expandMask8Contract X86_64.abi S) D P.expandMask8
+  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Ahead.aheadK) D c
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
   addWin : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin
   windows : Callee (fun S => windowsContract X86_64.abi S) D P.windows

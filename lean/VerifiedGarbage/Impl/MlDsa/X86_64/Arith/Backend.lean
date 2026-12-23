@@ -79,6 +79,8 @@ structure Backend where
   nsfx : String
   /-- `vg_mldsa_expand_mask_poly8`: eight polynomials of `ExpandMask` (named with `sfx`). -/
   expandMask8 : Prog isa
+  /-- `vg_mldsa_masks_ahead`, if signing with `ℓ` polynomials of `y` calls it (named with `sfx`). -/
+  ahead : Nat → Option (Prog isa) := fun _ => none
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
@@ -86,7 +88,7 @@ def Backend.sse2 : Backend :=
     Round.lowBits, Round.normLt, Round.makeHint, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
-    Sample.rejBoundedShort, "", "", Sample.Mask8.expandMask8 none⟩
+    Sample.rejBoundedShort, "", "", Sample.Mask8.expandMask8 none, fun _ => none⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -102,6 +104,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", "", .block []⟩
+    .block [], .block [], .block [], .block [], .block [], "", "", .block [], fun _ => none⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

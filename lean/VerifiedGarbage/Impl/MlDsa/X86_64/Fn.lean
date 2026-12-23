@@ -44,7 +44,7 @@ def pkTr (c : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) : Prog isa
 (`Sign.Prims.viaSlots`): a variant's entry (`Sign.signVia`) that stores
 them and calls the body every variant shares, `b`. -/
 def signShared (b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
-  Sign.signVia (Sign.slotNames P p.ℓ) b (Sign.sign P p)
+  Sign.signVia (P.aheadBit p.ℓ) (Sign.slotNames P p.ℓ) b (Sign.sign P p)
 
 /-- `vg_mldsa*_sign` or `vg_mldsa*_sign_prepared_matrix` (by the form of the key, `key`) as
 emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -/

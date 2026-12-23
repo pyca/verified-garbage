@@ -111,7 +111,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List
   (Impl.MlDsa.X86_64.Sign.slotNames (primsE true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true K) ℓ).zip
       [B.ntt, B.invNtt, (primsWith B true K).dot ℓ, B.mul, B.add, B.sub, B.rej8,
-        if ℓ % 4 = 3 then B.expandMask8 else B.expandMask4,
+        ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.makeHint, B.addWin, B.bitUnpack, B.bitPack,
         absorbWith K, padWith K, squeezeWith K])
 
@@ -143,7 +143,14 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
   intro f g d h
   have hm := FnScrub.mem_of_lookup h
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := v.sides
-  have h25 := v.sides.expandMask8
+  have h7' : calleeSide ((primsWith v.code true V.callee).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ)
+      ((primsWith v.code true V.callee).mask ℓ)).2 v.level.level 24 = true := by
+    unfold Impl.MlDsa.X86_64.Sign.Prims.orAhead
+    split
+    · exact v.sides.ahead _ _ (by assumption)
+    · unfold Impl.MlDsa.X86_64.Sign.Prims.mask
+      split
+      exacts [v.sides.expandMask8, v.sides.expandMask4]
   obtain ⟨ka, kp, ks⟩ := keccak_sides V
   have hl : v.level.level ≤ (vlevel v V).level := level_join_left _ _
   have hr : V.callee.vec.level ≤ (vlevel v V).level := level_join_right _ _
@@ -195,22 +202,23 @@ theorem stub44_inames : (UpperLock.inames (Impl.MlDsa.X86_64.Sign.sign (primsE t
 
 /-! ## Around the body -/
 
-theorem fillSlots_ins {k : Nat} : ∀ (o : Nat) (ns : List String),
-    (Code.block (Impl.MlDsa.X86_64.Sign.fillSlots o ns) : Prog isa).allInstrs (Ins k) = true
+theorem fillSlots_ins {k a : Nat} : ∀ (o : Nat) (ns : List String),
+    (Code.block (Impl.MlDsa.X86_64.Sign.fillSlots o ns ++
+      ([.mov32 .r10 (.imm (BitVec.ofNat 32 a))] : List Instr)) : Prog isa).allInstrs (Ins k) = true
   | _, [] => rfl
   | o, _ :: ns => by
-    have ih := fillSlots_ins (k := k) (o + 8) ns
-    simp only [Impl.MlDsa.X86_64.Sign.fillSlots, Code.allInstrs] at ih ⊢
+    have ih := fillSlots_ins (k := k) (a := a) (o + 8) ns
+    simp only [Impl.MlDsa.X86_64.Sign.fillSlots, List.cons_append, Code.allInstrs] at ih ⊢
     rw [ih]; rfl
 
-theorem shared_ins {k : Nat} {ns : List String} {b : String} {c : Prog isa} (hc : c.allInstrs (Ins k) = true) :
-    (Impl.MlDsa.X86_64.Sign.signVia ns b c).allInstrs (Ins k) = true := by
-  have hf := fillSlots_ins (k := k) 0 ns
+theorem shared_ins {k a : Nat} {ns : List String} {b : String} {c : Prog isa} (hc : c.allInstrs (Ins k) = true) :
+    (Impl.MlDsa.X86_64.Sign.signVia a ns b c).allInstrs (Ins k) = true := by
+  have hf := fillSlots_ins (k := k) (a := a) 0 ns
   simp only [Impl.MlDsa.X86_64.Sign.signVia, Code.allInstrs] at hf ⊢
   rw [hf, hc]; rfl
 
-theorem shared_inames {ns : List String} {b : String} {c : Prog isa} :
-    UpperLock.inames (Impl.MlDsa.X86_64.Sign.signVia ns b c) = UpperLock.inames c := by
+theorem shared_inames {a : Nat} {ns : List String} {b : String} {c : Prog isa} :
+    UpperLock.inames (Impl.MlDsa.X86_64.Sign.signVia a ns b c) = UpperLock.inames c := by
   simp only [Impl.MlDsa.X86_64.Sign.signVia, UpperLock.inames, List.nil_append]
 
 theorem entry_ins {k : Nat} {n : String} {c : Prog isa} {key : KeyForm} {p : Spec.MlDsa.Params} (hc : c.allInstrs (Ins k) = true) :
@@ -326,7 +334,7 @@ theorem shared44 (v : ArithImpl) (V : Variant) (b : String) :
 
 theorem shared44_sp (v : ArithImpl) (V : Variant) (b : String) :
     (Impl.MlDsa.X86_64.Fn.signShared b (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44).all (fun i => !isa.writesSp i) = true :=
-  Proof.MlDsa.X86_64.Message.signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v V.toPermutation (.inl rfl) true)
+  Proof.MlDsa.X86_64.Message.signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v V.toPermutation (.inl rfl))
 
 /-- `Spec.MlDsa.sign44Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -419,7 +427,7 @@ theorem shared65 (v : ArithImpl) (V : Variant) (b : String) :
 
 theorem shared65_sp (v : ArithImpl) (V : Variant) (b : String) :
     (Impl.MlDsa.X86_64.Fn.signShared b (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65).all (fun i => !isa.writesSp i) = true :=
-  Proof.MlDsa.X86_64.Message.signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v V.toPermutation (.inr (.inl rfl)) true)
+  Proof.MlDsa.X86_64.Message.signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v V.toPermutation (.inr (.inl rfl)))
 
 /-- `Spec.MlDsa.sign65Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -512,7 +520,7 @@ theorem shared87 (v : ArithImpl) (V : Variant) (b : String) :
 
 theorem shared87_sp (v : ArithImpl) (V : Variant) (b : String) :
     (Impl.MlDsa.X86_64.Fn.signShared b (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87).all (fun i => !isa.writesSp i) = true :=
-  Proof.MlDsa.X86_64.Message.signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v V.toPermutation (.inr (.inr rfl)) true)
+  Proof.MlDsa.X86_64.Message.signVia_spSafe (Proof.MlDsa.X86_64.Sign.sign_spSafe v V.toPermutation (.inr (.inr rfl)))
 
 /-- `Spec.MlDsa.sign87Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/

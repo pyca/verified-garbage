@@ -64,6 +64,10 @@ structure Prims where
   expandMask4 : Prog isa
   /-- `vg_mldsa_expand_mask_poly8` -/
   expandMask8 : Prog isa := .block []
+  /-- `vg_mldsa_masks_ahead`, if this variant samples the masks of an attempt
+  beside the commitment hash of the one before it (`withAhead`) for `ℓ`
+  polynomials of `y`. It then calls neither of the two samplers above. -/
+  ahead : Nat → Option (Prog isa) := fun _ => none
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
@@ -99,8 +103,10 @@ structure Prims where
 The Keccak state at 0 (200 bytes) and the sponge functions' working space
 at 200 (640 bytes); the caller's callee-saved registers at 840 (48 bytes);
 the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
-of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); the seed of
-`ExpandMask` (`MS`, `ρ″`) at 960; `c̃` (`CT`, up to 64 bytes) at 1040; the eight
+of the hint (`ONES`) at 888, 896 and 904 (8 bytes each); whether masks are
+sampled ahead (`AH`) at 944; the seed of
+`ExpandMask` (`MS`, `ρ″`) at 960, and after it the counter of the masks sampled
+ahead (`KN`, 8 bytes); `c̃` (`CT`, up to 64 bytes) at 1040; the eight
 seeds of `vg_mldsa_rej_ntt_poly8` (`RS8`, 272 bytes) at 1152; the four
 seeds of `vg_mldsa_expand_mask_poly4` (`MS4`, 264 bytes) at 1424; the
 offsets of the challenge's windows (`WN`, 244 bytes) at 1696; the
@@ -118,6 +124,8 @@ def oCT : Nat := 1040
 def oRS8 : Nat := 1152
 def oMS4 : Nat := 1424
 def oWN : Nat := 1696
+def oAH : Nat := 944
+def oKN : Nat := 1024
 def oW1 : Nat := 2048
 def oPS : Nat := 3072
 def oMS8 : Nat := 3072
@@ -272,15 +280,24 @@ def rej8At (a w : Ptr) : Prog isa :=
   .seq (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
     (.block [.alu32 .and .r15 (.reg .rax)])
 
+/-- The name and the code of slot 7's callee: `vg_mldsa_masks_ahead` for a variant that has it, and
+otherwise `c`, named `n`. -/
+def Prims.orAhead (ℓ : Nat) (n : String) (c : Prog isa) : String × Prog isa :=
+  match P.ahead ℓ with
+  | some a => ("vg_mldsa_masks_ahead" ++ P.sfx, a)
+  | none => (n ++ P.sfx, c)
+
 /-- Four polynomials of `ExpandMask` from the four seeds at `MS4` to the four polynomials from `a`,
 with the working space `w`. -/
-def mask4At (gamma1 : Nat) (a w : Ptr) : Prog isa :=
-  callV P.viaSlots 7 ("vg_mldsa_expand_mask_poly4" ++ P.sfx) P.expandMask4 [.ptr (sc oMS4), .imm gamma1, .ptr a, .ptr w]
+def mask4At (ℓ gamma1 : Nat) (a w : Ptr) : Prog isa :=
+  let f := P.orAhead ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4
+  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS4), .imm gamma1, .ptr a, .ptr w]
 
 /-- `vg_mldsa_expand_mask_poly8` from the seeds at `MS8`, to the eight polynomials from `a`, with the
 working space `w`. -/
-def mask8At (gamma1 : Nat) (a w : Ptr) : Prog isa :=
-  callV P.viaSlots 7 ("vg_mldsa_expand_mask_poly8" ++ P.sfx) P.expandMask8 [.ptr (sc oMS8), .imm gamma1, .ptr a, .ptr w]
+def mask8At (ℓ gamma1 : Nat) (a w : Ptr) : Prog isa :=
+  let f := P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8
+  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS8), .imm gamma1, .ptr a, .ptr w]
 
 /-- `SampleInBall` of the `len` bytes at `CT` to `c`. -/
 def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
@@ -332,6 +349,24 @@ and otherwise four at a time. -/
 def maskName (ℓ : Nat) : String :=
   if ℓ % 4 = 3 then "vg_mldsa_expand_mask_poly8" else "vg_mldsa_expand_mask_poly4"
 
+/-- Its code. -/
+def Prims.mask (ℓ : Nat) : Prog isa := if ℓ % 4 = 3 then P.expandMask8 else P.expandMask4
+
+/-- `vg_mldsa_masks_ahead` on the message `msg`, from `ρ″` and `KN` after it: the output, then the
+working space, at `w`, and the first state to the Keccak state. -/
+def aheadAt (ℓ : Nat) (msg w : Ptr) : Prog isa :=
+  let f := P.orAhead ℓ (maskName ℓ) (P.mask ℓ)
+  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 5440)]
+
+/-- 1 if masks are sampled ahead, and otherwise 0. -/
+def Prims.aheadBit (ℓ : Nat) : Nat := if (P.ahead ℓ).isSome then 1 else 0
+
+/-- `a` if masks are sampled ahead, and otherwise `b`: by the word at `AH` if the variants share the
+code (`viaSlots`), which then has both, though a variant runs only its own. -/
+def withAhead (ℓ : Nat) (a b : Prog isa) : Prog isa :=
+  if P.viaSlots then .seq (.block [.mov .rax (.mem (at_ .rbx oAH)), .alu .test .rax (.reg .rax)]) (.ite .ne a b)
+  else if (P.ahead ℓ).isSome then a else b
+
 /-- The variant callees the body calls by their words when `viaSlots`
 (`callV`), in the order of their words, for `ℓ` the number of products of
 each dot product (`dotAt`). -/
@@ -341,7 +376,7 @@ def slotNames (ℓ : Nat) : List String :=
     dotName ℓ ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_multiply_ntt" else "vg_mldsa_multiply_ntt") ++ P.asfx,
     "vg_mldsa_add" ++ P.asfx, "vg_mldsa_sub" ++ P.asfx,
-    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, maskName ℓ ++ P.sfx,
+    "vg_mldsa_rej_ntt_poly8" ++ P.sfx, (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1,
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.asfx, "vg_mldsa_norm_lt" ++ P.asfx,
     "vg_mldsa_make_hint" ++ P.asfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.asfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,

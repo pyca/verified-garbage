@@ -123,9 +123,10 @@ def LP (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : Sta
 
 /-- What the end of an iteration needs of the layout. -/
 def lChk (p : Params) : Bool :=
-  inB (sgW p) (sc oCNT) 8 && inB (sgB p) (sc oCNT) 8 && ikChk p [(sc oCNT, 8)] && keepB (sgB p) [(sc oCNT, 8)] (sc oKAP) 8 &&
+  inB (sgW p) (sc oCNT) 8 && inB (sgB p) (sc oCNT) 8 && ikChk p [(sc oCNT, 8)] &&
+    (keepB (sgB p) [(sc oCNT, 8)] (sc oKAP) 8 && ahChk p [(sc oCNT, 8)]) &&
     keepB (sgB p) [(sc oCNT, 8)] (sc oCT) (cLen p) && famChk (sgB p) [(sc oCNT, 8)] (yBase p) p.ℓ &&
-    famChk (sgB p) [(sc oCNT, 8)] 5 p.k && icwChk p [] p.k && keepB (sgB p) [] (sc oCT) (cLen p) &&
+    famChk (sgB p) [(sc oCNT, 8)] 5 p.k && icwChk p [] p.k && (keepB (sgB p) [] (sc oCT) (cLen p) && ahChk p []) &&
     keepB (sgB p) [] cP 1024 && ikChk p [] &&
     keepB (sgB p) [(sc oKAP, 8)] (sc oCNT) 8 && inB (sgW p) (sc oKAP) 8 && ikChk p [(sc oKAP, 8)]
 
@@ -140,7 +141,7 @@ theorem dec_end {D : Nat} {p : Params} (hp : ParamsOk p) (hc : lChk p = true) {�
     WP isa (.block [.mov .rax (.mem (VG.Impl.MlKem.X86_64.at_ .rbx oCNT)), .alu .sub .rax (.imm 1),
       .store (VG.Impl.MlKem.X86_64.at_ .rbx oCNT) .rax]) s (LP p D SL σ t) := by
   simp only [lChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, r1⟩, k1⟩, k2⟩, k3⟩, f1⟩, f2⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, r1⟩, k1⟩, k2, a2⟩, k3⟩, f1⟩, f2⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hc
   have hk : IK p D SL σ s := by rcases h with h | h | h <;> exact h.k
   have L := hk.d.im.st.lay
   refine WP.mono_syms (decQ_ok (sc oCNT) (by decide) s (L.iW w1) (L.iR r1)) fun s' ⟨⟨hm, hz⟩, k⟩ hy => ?_
@@ -166,9 +167,9 @@ theorem dec_end {D : Nat} {p : Params} (hp : ParamsOk p) (hc : lChk p = true) {�
         fun h1 => absurd (h1.symm.trans (e15.trans h.r15)) (by decide), fun _ => loop_none_exh hr⟩
     · have hne : decide (814 - t - 1 = 0) = false := by have := h.t_lt; simp only [decide_eq_false_iff_not]; omega_using [ht, this]
       refine .inl ⟨by rw [hz, hne], ⟨K, by rw [L.keepW hP k2, h.kap], ?_, by have := h.t_lt; omega_using [ht, this], hr⟩,
-        fun h4 hl => ?_⟩
+        fun hn h4 hl => ?_, fun hy => (h.nx hy).step L hP a2⟩
       on_goal 2 =>
-        have := h.kp.step L hP ((Bool.and_eq_true _ _).mp k1).2 hl
+        have := (h.kp hn).step L hP ((Bool.and_eq_true _ _).mp k1).2 hl
         rwa [show t / 4 = (t + 1) / 4 by omega_using [h4]] at this
       rw [hP.pa (by decide), hm, Mem.readW_writeW_self64, h.cnt,
         ofNat64_sub_one (by have := h.t_lt; omega_using [this]) (by have := h.t_lt; omega_using []), Nat.sub_sub]
@@ -185,9 +186,10 @@ theorem testRax_ok (s : State) : WP isa (.block [.alu32 .test .rax (.reg .rax)])
 theorem IB.step0 {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : IB p D SL σ t s) (hc : lChk p = true)
     (hP : PPostB D s s' []) (hax : s'.gpr .rax = s.gpr .rax) : IB p D SL σ t s' := by
   simp only [lChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, c1⟩, c2⟩, c3⟩, -⟩, -⟩, -⟩, -⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, c1⟩, c2, a0⟩, c3⟩, -⟩, -⟩, -⟩, -⟩ := hc
   have L := h.c.l.st.lay
-  refine ⟨h.c.step hP c1, by rw [L.keepBytes hP c2, h.ct], hax ▸ h.r01, fun h1 => ?_, fun h0 => h.bad (hax ▸ h0)⟩
+  refine ⟨h.c.step hP c1, by rw [L.keepBytes hP c2, h.ct], hax ▸ h.r01, fun h1 => ?_, fun h0 => h.bad (hax ▸ h0),
+    fun hy => (h.nx hy).step L hP a0⟩
   obtain ⟨hc', hs⟩ := h.ok (hax ▸ h1)
   exact ⟨L.keepPoly hP c3 hc', hs⟩
 
@@ -204,7 +206,7 @@ theorem test_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {t : N
 
 theorem IB.ka {D : Nat} {p : Params} {σ : State} {t : Nat} {s : State} (h : IB p D SL σ t s)
     (h1 : (s.gpr .rax).setWidth 32 = 1) : KA p D SL σ t s :=
-  ⟨h.c, h.ct, (h.ok h1).1, (h.ok h1).2⟩
+  ⟨h.c, h.ct, (h.ok h1).1, (h.ok h1).2, h.nx⟩
 
 theorem else_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {t : Nat} {s : State} (h : IB p D SL σ t s)
     (h0 : (s.gpr .rax).setWidth 32 = 0) :
@@ -240,10 +242,10 @@ theorem decF {D : Nat} {p : Params} (hc : lChk p = true) {σ : State} {s : State
   exact ⟨hz, hcs _ (by decide), L.keepBytes hP k3, fun f h => HFam.keep L hP f2 h⟩
 
 theorem iter_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : ParamsOk p) (hdot : DotSl P p SL) (hc1 : cChk p = true)
-    (hc2 : bChk p = true) (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) {σ : State} {t : Nat} {s : State}
-    (h : HL p D SL σ t s) : WP isa (iter P p) s (LP p D SL σ t) := by
+    (hc2 : bChk p = true) (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) {σ : State}
+    (hpre : (signKS p D SL).pre σ) {t : Nat} {s : State} (h : HL p D SL σ t s) : WP isa (iter P p) s (LP p D SL σ t) := by
   unfold iter
-  refine WP.seq (WP.mono (commit_ok hP hdot hc1 h) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (commit_ok hP hdot hc1 hpre h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (ball_ok hP hc2 h1) fun s2 h2 => ?_)
   refine WP.seq (WP.mono (test_ok hc4 h2) fun s3 ⟨⟨I3, hz3⟩, _⟩ => ?_)
   refine WP.seq (WP.ite (!((s3.gpr .rax).setWidth 32 == 0)) (show s3.zf.map (!·) = _ by rw [hz3]; rfl)
@@ -258,27 +260,42 @@ theorem iter_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : P
 /-! ## The loop -/
 
 theorem loopInit_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {s : State} (h : IK p D SL σ s) :
-    WP isa (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) s (HL p D SL σ 0) := by
+    WP isa (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) s (IL0 p D SL σ 0) := by
   have hc4' := hc4
   simp only [lChk, Bool.and_eq_true] at hc4'
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, -⟩, k1⟩, kk'⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, wk⟩, ik⟩ := hc4'
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, -⟩, k1⟩, kk', -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, wk⟩, ik⟩ := hc4'
   rw [WP.block_append_iff]
   have L := h.d.im.st.lay
   refine WP.mono (setQ_okB L (by decide) (by decide) wk) fun s1 ⟨hP1, _, hm1⟩ => ?_
   have K1 := h.step hP1 ik
   refine WP.mono (setQ_okB K1.d.im.st.lay (by decide) (by decide) w1) fun s2 ⟨hP2, _, hm2⟩ => ?_
-  exact ⟨⟨K1.step hP2 k1, by
+  exact ⟨K1.step hP2 k1, by
       rw [K1.d.im.st.lay.keepW hP2 kk', hP1.pa (by decide), hm1, Mem.readW_writeW_self64]; rfl,
-    by rw [hP2.pa (by decide), hm2, Mem.readW_writeW_self64], by decide, fun _ h => absurd h (Nat.not_lt_zero _)⟩, fun h => absurd rfl h⟩
+    by rw [hP2.pa (by decide), hm2, Mem.readW_writeW_self64], by decide, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+
+/-- What a branch that writes nothing keeps. -/
+theorem il0Nil {p : Params} (h : hlChk p [] = true) : il0Chk p [] = true := by
+  simp only [hlChk, ilChk, Bool.and_eq_true] at h
+  exact h.1.1.1
+
+/-- The first attempt's masks, if they are sampled ahead. -/
+theorem loopHead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hdot : DotSl P p SL) (hc1 : cChk p = true)
+    (hc5 : ahiChk p = true) {σ : State} (hpre : (signKS p D SL).pre σ) {s : State} (h : IL0 p D SL σ 0 s) :
+    WP isa (withAhead P p.ℓ (aheadInit P p) (.block [])) s (HL p D SL σ 0) := by
+  have cs := cChk_spec hc1
+  refine withAhead_ok hdot cs.ah hpre h.st (fun hy ha s0 hP0 => ?_) fun ho _ s0 hP0 => ?_
+  · exact WP.mono (aheadInit_ok hP hdot ha hc5 (h.step hP0 (il0Nil cs.hl))) fun _ ⟨I, A⟩ =>
+      ⟨I, fun _ h => absurd rfl h, fun _ => A⟩
+  · exact WP.block_nil ⟨h.step hP0 (il0Nil cs.hl), fun _ h => absurd rfl h, fun hy => absurd (ho.symm.trans hy) (by decide)⟩
 
 theorem signLoop_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : ParamsOk p) (hdot : DotSl P p SL) (hc1 : cChk p = true)
-    (hc2 : bChk p = true) (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) {σ : State} {s : State}
-    (h : IK p D SL σ s) : WP isa (Impl.MlDsa.X86_64.Sign.signLoop P p) s (XS p D SL σ) := by
+    (hc2 : bChk p = true) (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) (hc5 : ahiChk p = true)
+    {σ : State} (hpre : (signKS p D SL).pre σ) {s : State} (h : IK p D SL σ s) : WP isa (Impl.MlDsa.X86_64.Sign.signLoop P p) s (XS p D SL σ) := by
   unfold Impl.MlDsa.X86_64.Sign.signLoop
-  refine WP.seq (WP.mono (loopInit_ok hc4 h) fun s2 I0 => ?_)
+  refine WP.seq (WP.mono (loopInit_ok hc4 h) fun s1 I1 => WP.seq (WP.mono (loopHead_ok hP hdot hc1 hc5 hpre I1) fun s2 I0 => ?_))
   refine WP.loop (M := isa) (fun n s => ∃ t, n = 814 - t ∧ HL p D SL σ t s) (fun n s ⟨t, hn, hs⟩ => ?_) 814 s2
     ⟨0, rfl, I0⟩
-  refine WP.mono (iter_ok hP hp hdot hc1 hc2 hc3 hc3' hc4 hs) fun s' h' => ?_
+  refine WP.mono (iter_ok hP hp hdot hc1 hc2 hc3 hc3' hc4 hpre hs) fun s' h' => ?_
   have hev : ∀ s : State, isa.eval .ne s = s.zf.map (!·) := fun _ => rfl
   rcases h' with ⟨hz, hI⟩ | ⟨hz, hX⟩
   · exact .inr ⟨by rw [hev, hz]; rfl, 814 - (t + 1), by have := hs.t_lt; omega_using [hn, this], t + 1, rfl, hI⟩
@@ -586,7 +603,7 @@ theorem iter_tr {P : Prims} (hP : PrimsOk P D SL) (hp : ParamsOk p) (hdot : DotS
     RelCT isa (RS p D SL (LeakEq p t) fun σ s => HL p D SL σ t s) (iter P p) (IX p D SL t) := by
   have hc2' := hc2
   simp only [bChk, Bool.and_eq_true, decide_eq_true_eq] at hc2'
-  obtain ⟨⟨⟨c1, -⟩, -⟩, hbp⟩ := hc2'
+  obtain ⟨⟨⟨⟨c1, -⟩, -⟩, hbp⟩, -⟩ := hc2'
   unfold iter
   refine RelCT.seq (commit_tr hP hdot hc1) ?_
   refine RelCT.seq (R := fun x y => RS p D SL (LeakEq p t) (fun σ s => IB p D SL σ t s) x y ∧
@@ -626,11 +643,18 @@ theorem iter_tr {P : Prims} (hP : PrimsOk P D SL) (hp : ParamsOk p) (hdot : DotS
 /-! ## The loop -/
 
 theorem signLoop_tr {P : Prims} (hP : PrimsOk P D SL) (hp : ParamsOk p) (hdot : DotSl P p SL) (hc1 : cChk p = true) (hc2 : bChk p = true)
-    (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) :
+    (hc3 : ksChk p = true) (hc3' : ksChk2 p = true) (hc4 : lChk p = true) (hc5 : ahiChk p = true) :
     RelCT isa (RS p D SL (LeakEq p 0) fun σ s => IK p D SL σ s) (Impl.MlDsa.X86_64.Sign.signLoop P p) (OX p D SL) := by
   unfold Impl.MlDsa.X86_64.Sign.signLoop
-  refine RelCT.seq (liftT (J := fun σ s => HL p D SL σ 0 s) (fun _ _ h => h.d.im.st) (fun _ _ _ h => loopInit_ok hc4 h)
+  have cs := cChk_spec hc1
+  refine RelCT.seq (liftT (J := fun σ s => IL0 p D SL σ 0 s) (fun _ _ h => h.d.im.st) (fun _ _ _ h => loopInit_ok hc4 h)
     (block_tr rfl fun x y h => lrel_rbx h)) ?_
+  refine RelCT.seq (withAhead_tr (J := fun σ s => HL p D SL σ 0 s) hdot cs.ah (fun _ _ h => h.st)
+    (fun _ _ _ h hP0 => h.step hP0 (il0Nil cs.hl))
+    (fun _ ha => RelCT.mono (aheadInit_tr hP hdot ha hc5) (fun _ _ h => h) fun _ _ h => h.mono (fun _ _ h => h)
+      fun _ _ ⟨I, A⟩ => ⟨I, fun _ h => absurd rfl h, fun _ => A⟩)
+    fun ho _ => RelCT.mono nil_tr (fun _ _ h => h) fun _ _ h => h.mono (fun _ _ h => h)
+      fun _ _ I => ⟨I, fun _ h => absurd rfl h, fun hy => absurd (ho.symm.trans hy) (by decide)⟩) ?_
   have hev : ∀ s : State, isa.eval .ne s = s.zf.map (!·) := fun _ => rfl
   refine RelCT.mono (RelCT.loop (M := isa)
     (fun n x y => ∃ t, n = 814 - t ∧ RS p D SL (LeakEq p t) (fun σ s => HL p D SL σ t s) x y) (fun n => ?_) 814)
@@ -974,7 +998,7 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : O
   have hA := expandA_max h.ok
   unfold rest
   refine WP.seq (WP.mono (decode_ok hP hd (pkChk_ok h3) hpre h) fun s1 h1 => ?_)
-  refine WP.seq (WP.mono (signLoop_ok hP hp hdot hc1 hb hks (ksChk2_ok h3) hl h1) fun s2 h2 => ?_)
+  refine WP.seq (WP.mono (signLoop_ok hP hp hdot hc1 hb hks (ksChk2_ok h3) hl (ahiChk_ok h3) hpre h1) fun s2 h2 => ?_)
   have L2 := h2.k.d.im.st.lay
   unfold ifOk
   refine ifOkElse_ok (D := D) (fun s3 hP3 hcs3 hm3 hne => ?_) fun s3 hP3 hcs3 hm3 he => ?_
@@ -1008,7 +1032,7 @@ theorem entry_st {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h3 : 
   have hsk := skLen_le_skL p σ
   have hsl : ∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i]) := by
     intro i hi
-    have hl := hpre.2.2.2 i hi
+    have hl := hpre.2.2.2.1 i hi
     simp only [State.load64, ht.rsp, ht.rd, ht.wr, hsy] at hl ⊢
     split at hl
     · rename_i hin
@@ -1181,7 +1205,7 @@ theorem rest_tr {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
   obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, f5⟩, -⟩, -⟩, -⟩ := hf'
   have hp := paramsOk h3
   unfold rest
-  refine RelCT.seq (decode_tr hP hd (pkChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hdot hc1 hb hks (ksChk2_ok h3) hl) ?_)
+  refine RelCT.seq (decode_tr hP hd (pkChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hdot hc1 hb hks (ksChk2_ok h3) hl (ahiChk_ok h3)) ?_)
   unfold ifOk
   refine ifOkElse_tr (D := D) (fun x y h => by rw [h.2.1]) (RelCT.mono (output_tr hP ho (E := fun _ _ => True))
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, _, s₁, s₂⟩, h15, hj⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, hne⟩ => ?_)

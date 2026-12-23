@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlKem.Mem
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.PhaseA
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
+import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
 
 /-! ### `MlDsa.X86_64.Sign.PhaseA4`, which this module and modules that import it used -/
 
@@ -453,19 +454,39 @@ structure IL0 (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (
   t_lt : t < 814
   rej : RejT p σ t
 
+/-- The output that `aheadR` reads `y[r]` from. -/
+abbrev ahP (p : Params) (r : Nat) : Ptr := (.rbx, (r8P p).2 + 680 * (r + 1))
+
 /-- The last polynomials of `y` of iteration `t` and the others `refill` samples with it. -/
 abbrev KpT (p : Params) (σ : State) (t : Nat) (s : State) : Prop :=
   p.ℓ % 4 = 1 → Fam s (kpBase p) 4 fun j => Yv p σ (p.ℓ * (4 * (t / 4) + j)) (p.ℓ - 1)
 
+/-- For a variant that samples masks ahead (`withAhead`): `μ` before `W1`, and the output of the seeds of the
+masks of iteration `t`. -/
+structure AhT (p : Params) (σ : State) (t : Nat) (s : State) : Prop where
+  mu : bytesAt s.mem (pa s hMsg) 64 = muOf σ
+  out : ∀ r < p.ℓ, bytesAt s.mem (pa s (ahP p r)) (zLen p) = H (rppOf p σ ++ integerToBytes (p.ℓ * t + r) 2) (zLen p)
+
+/-- A piece that writes `ws` keeps `AhT`. -/
+def ahChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
+  keepB (sgB p) ws hMsg 64 && (List.range p.ℓ).all fun r => keepB (sgB p) ws (ahP p r) (zLen p)
+
+theorem AhT.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : AhT p σ t s) (L : Lay D SL (sgR p) (sgW p) s)
+    {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : ahChk p ws = true) : AhT p σ t s' := by
+  simp only [ahChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
+  exact ⟨(L.keepBytes hP hc.1).trans h.mu, fun r hr => (L.keepBytes hP (hc.2 r hr)).trans (h.out r hr)⟩
+
 /-- The head of iteration `t`: every fourth one has yet to sample the last polynomials of `y`. -/
 structure HL (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop
     extends IL0 p D SL σ t s where
-  kp : t % 4 ≠ 0 → KpT p σ t s
+  kp : aheadSL SL = false → t % 4 ≠ 0 → KpT p σ t s
+  ah : aheadSL SL = true → AhT p σ t s
 
 /-- Iteration `t`, once `refill` ran. -/
 structure IL (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop
     extends IL0 p D SL σ t s where
-  kp : KpT p σ t s
+  kp : aheadSL SL = false → KpT p σ t s
+  mu : aheadSL SL = true → bytesAt s.mem (pa s hMsg) 64 = muOf σ
 
 /-- A piece that writes `ws` keeps what decoding left (but `KAP` and `CNT`). -/
 def ik0Chk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
@@ -479,7 +500,8 @@ def il0Chk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   ik0Chk p ws && keepB (sgB p) ws (sc oKAP) 8 && keepB (sgB p) ws (sc oCNT) 8
 
 /-- A piece that writes `ws` keeps `IL`. -/
-def ilChk (p : Params) (ws : List (Ptr × Nat)) : Bool := il0Chk p ws && famChk (sgB p) ws (kpBase p) 4
+def ilChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
+  il0Chk p ws && famChk (sgB p) ws (kpBase p) 4 && keepB (sgB p) ws hMsg 64
 
 theorem IK.step0 {p : Params} {D : Nat} {σ s s' : State} (h : IK p D SL σ s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : ik0Chk p ws = true) : IK p D SL σ s' := by
@@ -504,7 +526,17 @@ theorem IL0.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : IL0 p D
 theorem IL.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : IL p D SL σ t s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : ilChk p ws = true) : IL p D SL σ t s' := by
   simp only [ilChk, Bool.and_eq_true] at hc
-  exact ⟨h.toIL0.step hP hc.1, h.kp.step h.k.d.im.st.lay hP hc.2⟩
+  exact ⟨h.toIL0.step hP hc.1.1, fun hn => (h.kp hn).step h.k.d.im.st.lay hP hc.1.2,
+    fun hy => (h.k.d.im.st.lay.keepBytes hP hc.2).trans (h.mu hy)⟩
+
+/-- A piece that writes `ws` keeps `HL`. -/
+def hlChk (p : Params) (ws : List (Ptr × Nat)) : Bool := ilChk p ws && ahChk p ws
+
+theorem HL.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : HL p D SL σ t s) {ws : List (Ptr × Nat)}
+    (hP : PPostB D s s' ws) (hc : hlChk p ws = true) : HL p D SL σ t s' := by
+  simp only [hlChk, ilChk, Bool.and_eq_true] at hc
+  have L := h.k.d.im.st.lay
+  exact ⟨h.toIL0.step hP hc.1.1.1, fun hn ht => (h.kp hn ht).step L hP hc.1.1.2, fun hy => (h.ah hy).step L hP hc.2⟩
 
 theorem IL0.st {p : Params} {D : Nat} {σ s : State} {t : Nat} (h : IL0 p D SL σ t s) : St p D SL σ s := h.k.d.im.st
 
@@ -622,9 +654,11 @@ def yhChk (p : Params) (ry r : Nat) : Bool :=
   copyChk (sgB p) (sgW p) yh y 1024 && icyChk p [(yh, 1024)] ry r && ipChk (sgB p) (sgW p) yh &&
     icyChk p [(yh, 1024), (sc oPS, 1024)] ry r
 
-theorem yhR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t ry r : Nat}
+/-- `ŷ[r]`, and that only it and the working space change. -/
+theorem yhR_okF {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t ry r : Nat}
     (hc : yhChk p ry r = true) (hr : r < ry) {s : State} (h : ICy p D SL σ t ry r s) :
-    WP isa (yhR P p r) s (ICy p D SL σ t ry (r + 1)) := by
+    WP isa (yhR P p r) s fun s' =>
+      ICy p D SL σ t ry (r + 1) s' ∧ PPostB D s s' [(pS (yhBase p + r), 1024), (sc oPS, 1024)] := by
   simp only [yhChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨cc, c3⟩, ci⟩, c4⟩ := hc
   unfold yhR
@@ -636,10 +670,18 @@ theorem yhR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : St
     exact polyIs_of_bytes hb3 (h.y r hr)
   refine WP.mono (ipAt_ok (t := ntt) hP.ntt hP.sl.ntt I3.l.st.lay ci hyh3.1) fun s4 ⟨hP4, _, hq4⟩ => ?_
   have I4 := I3.step hP4 c4
-  refine ⟨I4.l, I4.y, Fam.snoc I4.yh ?_⟩
+  refine ⟨⟨I4.l, I4.y, Fam.snoc I4.yh ?_⟩, PPostB.trans hP3 hP4 (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro _ (rfl | rfl) <;> dsimp only <;> decide)
+    (fun w hw => by rw [List.mem_singleton] at hw; subst hw; exact List.mem_cons_self ..) fun w hw => hw⟩
   show PolyIs _ _ _
   rw [hP4.pa (pS_bases _), hyh3.2] at *
   exact hq4
+
+theorem yhR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t ry r : Nat}
+    (hc : yhChk p ry r = true) (hr : r < ry) {s : State} (h : ICy p D SL σ t ry r s) :
+    WP isa (yhR P p r) s (ICy p D SL σ t ry (r + 1)) :=
+  WP.mono (yhR_okF hP hc hr h) fun _ h => h.1
 
 /-- Iteration `t`, with the first `4g` polynomials of `y` and `ŷ`, and the first `k` seeds at `o`. -/
 structure SD (p : Params) (D : Nat) (SL : List String) (σ : State) (t o g k : Nat) (s : State) : Prop where
@@ -696,12 +738,12 @@ theorem m4Chk_spec {p : Params} {g : Nat} (hc : m4Chk p g = true) :
   rwa [show 4 * g + (r - 4 * g) = r by omega_using [h1]] at this
 
 /-- The call of `vg_mldsa_expand_mask_poly4`, from the four seeds of `MS4`. -/
-theorem m4call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx)) {p : Params} {σ : State} {t g : Nat}
+theorem m4call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t g : Nat}
     (hγ : p.γ₁ = 2 ^ 17 ∨ p.γ₁ = 2 ^ 19) (cm : mask4Chk (sgB p) (sgW p) (yP p (4 * g)) (r8P p) = true)
     (c2 : icmChk p [(yP p (4 * g), 4096), (r8P p, 8192)] (4 * g) = true) {s : State} (h : SD p D SL σ t oMS4 g 4 s) :
-    WP isa (mask4At P p.γ₁ (yP p (4 * g)) (r8P p)) s (ICy p D SL σ t (4 * g + 4) (4 * g)) := by
-  refine WP.mono (mask4Call_ok hP hsl h.m.l.st.lay hγ cm) fun s2 ⟨hP2, _, hq2⟩ => ?_
+    WP isa (mask4At P p.ℓ p.γ₁ (yP p (4 * g)) (r8P p)) s (ICy p D SL σ t (4 * g + 4) (4 * g)) := by
+  refine WP.mono (mask4Call_ok hP ha hsl h.m.l.st.lay hγ cm) fun s2 ⟨hP2, _, hq2⟩ => ?_
   have I2 := h.m.step hP2 c2
   refine ⟨I2.l, fun j hj => ?_, I2.yh⟩
   rcases (by omega_using [] : j < 4 * g ∨ 4 * g ≤ j) with hj' | hj'
@@ -713,8 +755,8 @@ theorem m4call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
     rw [hP2.pa (pS_bases _), ← Nat.add_assoc, ← pa_poly4]
     exact hq
 
-theorem mask4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx)) {p : Params} {σ : State} {t g : Nat}
+theorem mask4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t g : Nat}
     (hc : m4Chk p g = true) {s : State} (h : ICm p D SL σ t (4 * g) s) :
     WP isa (mask4 P p g) s (ICm p D SL σ t (4 * (g + 1))) := by
   obtain ⟨hcp, cm, c2, hyh, hγ⟩ := m4Chk_spec hc
@@ -723,7 +765,7 @@ theorem mask4_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
     (fun k _ hk s hs => ms4_ok (hcp k (by omega_using [hk])) hs) s ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun s1 hs1 => ?_)
   rw [Nat.zero_add] at hs1
-  refine WP.seq (WP.mono (m4call_ok hP hsl hγ cm c2 hs1) fun s2 hs2 => ?_)
+  refine WP.seq (WP.mono (m4call_ok hP ha hsl hγ cm c2 hs1) fun s2 hs2 => ?_)
   exact WP.mono (seqR_ok (I := fun r => ICy p D SL σ t (4 * g + 4) r) 4 (4 * g)
     (fun r h1 hr s hs => yhR_ok hP (hyh r h1 hr) (by omega_using [hr]) hs) s2 hs2)
     fun s3 hs3 => ⟨hs3.l, hs3.y, hs3.yh⟩
@@ -745,12 +787,12 @@ theorem m8Chk_spec {p : Params} (hc : m8Chk p = true) :
   exact ⟨hcp, cm, c2, hyh, hγ, hl⟩
 
 /-- The call of `vg_mldsa_expand_mask_poly8`, from the eight seeds of `MS8`. -/
-theorem m8call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx)) {p : Params} {σ : State} {t : Nat}
+theorem m8call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {σ : State} {t : Nat}
     (hγ : p.γ₁ = 2 ^ 17 ∨ p.γ₁ = 2 ^ 19) (cm : mask8Chk (sgB p) (sgW p) (yP p 0) (r8P p) = true)
     (c2 : icmChk p [(yP p 0, 8192), (r8P p, 7840)] 0 = true) (hl : p.ℓ ≤ 8) {s : State} (h : SD p D SL σ t oMS8 0 8 s) :
-    WP isa (mask8At P p.γ₁ (yP p 0) (r8P p)) s (ICy p D SL σ t p.ℓ 0) := by
-  refine WP.mono (mask8Call_ok hP hsl h.m.l.st.lay hγ cm) fun s2 ⟨hP2, _, hq2⟩ => ?_
+    WP isa (mask8At P p.ℓ p.γ₁ (yP p 0) (r8P p)) s (ICy p D SL σ t p.ℓ 0) := by
+  refine WP.mono (mask8Call_ok hP ha hsl h.m.l.st.lay hγ cm) fun s2 ⟨hP2, _, hq2⟩ => ?_
   have I2 := h.m.step hP2 c2
   refine ⟨I2.l, fun j hj => ?_, I2.yh⟩
   have hj8 : j < 8 := by omega_using [hj, hl]
@@ -760,8 +802,8 @@ theorem m8call_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
   rw [hP2.pa (pS_bases _), ← pa_poly4]
   exact hq
 
-theorem mask8_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx)) {p : Params} {σ : State} {t : Nat}
+theorem mask8_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) {σ : State} {t : Nat}
     (hc : m8Chk p = true) {s : State} (h : ICm p D SL σ t 0 s) :
     WP isa (mask8 P p) s (ICm p D SL σ t p.ℓ) := by
   obtain ⟨hcp, cm, c2, hyh, hγ, hl⟩ := m8Chk_spec hc
@@ -770,7 +812,7 @@ theorem mask8_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
     (fun k _ hk s hs => ms4_ok (hcp k (by omega_using [hk])) hs) s ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun s1 hs1 => ?_)
   rw [Nat.zero_add] at hs1
-  refine WP.seq (WP.mono (m8call_ok hP hsl hγ cm c2 hl hs1) fun s2 hs2 => ?_)
+  refine WP.seq (WP.mono (m8call_ok hP ha hsl hγ cm c2 hl hs1) fun s2 hs2 => ?_)
   exact WP.mono (seqR_ok (I := fun r => ICy p D SL σ t p.ℓ r) p.ℓ 0
     (fun r _ hr s hs => yhR_ok hP (hyh r (by omega_using [hr])) (by omega_using [hr]) hs) s2 hs2)
     fun s3 hs3 => by rw [Nat.zero_add] at hs3; exact ⟨hs3.l, hs3.y, hs3.yh⟩
@@ -847,13 +889,14 @@ theorem kapMod_ok {p : Params} {D : Nat} {σ : State} {t : Nat} (hl : p.ℓ % 4 
   rfl
 
 /-- The call of `refill`. -/
-theorem kpCall_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx)) {p : Params} {σ : State} {t : Nat}
-    (hc : rfChk p = true) (ht : t % 4 = 0) {s : State} (h : SK p D SL σ t 4 s) :
-    WP isa (mask4At P p.γ₁ (kpP p 0) (r8P p)) s (IL p D SL σ t) := by
+theorem kpCall_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {σ : State} {t : Nat}
+    (ho : aheadSL SL = false) (hc : rfChk p = true) (ht : t % 4 = 0) {s : State} (h : SK p D SL σ t 4 s) :
+    WP isa (mask4At P p.ℓ p.γ₁ (kpP p 0) (r8P p)) s (IL p D SL σ t) := by
   simp only [rfChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨_, cm⟩, c2⟩, _⟩, _⟩, hγ⟩ := hc
-  refine WP.mono (mask4Call_ok hP hsl h.l.st.lay hγ cm) fun s2 ⟨hP2, _, hq2⟩ => ⟨h.l.step hP2 c2, fun hl k hk => ?_⟩
+  refine WP.mono (mask4Call_ok hP ha hsl h.l.st.lay hγ cm) fun s2 ⟨hP2, _, hq2⟩ =>
+    ⟨h.l.step hP2 c2, fun _ hl k hk => ?_, fun hy => absurd (ho.symm.trans hy) (by decide)⟩
   have hq := hq2 k hk
   rw [seed66, pa_sc_add, h.sd k hk] at hq
   show PolyIs s2.mem (pa s2 (pS (kpBase p + k))) (toRq (yF p (rppOf p σ) (p.ℓ * (4 * (t / 4) + k)) (p.ℓ - 1)))
@@ -861,24 +904,26 @@ theorem kpCall_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
     show p.ℓ * (t + k) + (p.ℓ - 1) = p.ℓ * t + (p.ℓ - 1 + p.ℓ * k) by rw [Nat.mul_add]; omega_using [], ← pa_poly4]
   exact hq
 
-theorem refill_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) {σ : State} {t : Nat}
+theorem refill_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (ha : P.ahead p.ℓ = none) {σ : State} {t : Nat}
     (hc : rfChk p = true) (hl' : p.ℓ < 2 ^ 31) {s : State} (h : HL p D SL σ t s) : WP isa (refill P p) s (IL p D SL σ t) := by
   have hc' := hc
   simp only [rfChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc'
   obtain ⟨⟨⟨⟨⟨hk, _⟩, _⟩, c0⟩, hi⟩, _⟩ := hc'
   unfold refill
   cases e : p.ℓ % 4 == 1
-  · exact WP.block_nil ⟨h.toIL0, fun hl => absurd (beq_iff_eq.mpr hl) (by rw [e]; decide)⟩
+  · exact WP.block_nil ⟨h.toIL0, fun _ hl => absurd (beq_iff_eq.mpr hl) (by rw [e]; decide),
+      fun hy => absurd ((hd.off ha).symm.trans hy) (by decide)⟩
   · refine WP.seq (WP.mono (kapMod_ok (beq_iff_eq.mp e) hl' hi h.toIL0) fun s1 ⟨hP1, hz⟩ => ?_)
     simp only [ilChk, Bool.and_eq_true] at c0
-    have I1 := h.toIL0.step hP1 c0.1
+    have I1 := h.toIL0.step hP1 c0.1.1
     refine WP.ite (t % 4 == 0) hz (fun ht => ?_) fun ht => ?_
     · refine WP.seq (WP.mono (seqR_ok (I := fun k => SK p D SL σ t k) 4 0
         (fun k _ hk' s hs => cpK_ok (hk k (by omega_using [hk'])) hs) s1 ⟨I1, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
         fun s2 hs2 => ?_)
       rw [Nat.zero_add] at hs2
-      exact kpCall_ok hP (DotSl.mask4 hd (by have := beq_iff_eq.mp e; omega_using [this])) hc (beq_iff_eq.mp ht) hs2
-    · exact WP.block_nil ⟨I1, (h.kp (beq_eq_false_iff_ne.mp ht)).step h.st.lay hP1 c0.2⟩
+      exact kpCall_ok hP ha (DotSl.mask4 hd (by have := beq_iff_eq.mp e; omega_using [this])) (hd.off ha) hc (beq_iff_eq.mp ht) hs2
+    · exact WP.block_nil ⟨I1, fun hn => (h.kp hn (beq_eq_false_iff_ne.mp ht)).step h.st.lay hP1 c0.1.2,
+        fun hy => absurd ((hd.off ha).symm.trans hy) (by decide)⟩
 
 /-- `y`, `ŷ`, and in `rax` where the last polynomial of `y` is, but for the offset of the first of them. -/
 structure IKa (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop where
@@ -910,7 +955,7 @@ theorem kpAddr_ok {p : Params} {D : Nat} {σ : State} {t : Nat} (hl : p.ℓ % 4 
   rw [hx, h.l.kap, and_three _ hb, mod4_mul hl, k.gpr (by decide), BitVec.add_comm,
     (by decide : ∀ x < 4, BitVec.ofNat 64 x <<< 10 = BitVec.ofNat 64 (1024 * x)) _ (Nat.mod_lt t (by decide))]
 
-theorem kpCopy_ok {p : Params} {D : Nat} {σ : State} {t : Nat} (hl : p.ℓ % 4 = 1) (hc : kpChk p = true)
+theorem kpCopy_ok {p : Params} {D : Nat} {σ : State} {t : Nat} (ho : aheadSL SL = false) (hl : p.ℓ % 4 = 1) (hc : kpChk p = true)
     {s : State} (h : IKa p D SL σ t s) :
     WP isa (copy (yP p (p.ℓ - 1)) (.rax, (kpP p 0).2) 1024) s (ICy p D SL σ t p.ℓ (p.ℓ - 1)) := by
   simp only [kpChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
@@ -931,20 +976,20 @@ theorem kpCopy_ok {p : Params} {D : Nat} {σ : State} {t : Nat} (hl : p.ℓ % 4 
     show PolyIs s'.mem (pa s' (pS (yBase p + (p.ℓ - 1)))) _
     rw [hP.pa (pS_bases _)]
     rw [e] at hb
-    have : Pl s (kpBase p + t % 4) (Yv p σ (p.ℓ * (4 * (t / 4) + t % 4)) (p.ℓ - 1)) := h.m.l.kp hl _ h4
+    have : Pl s (kpBase p + t % 4) (Yv p σ (p.ℓ * (4 * (t / 4) + t % 4)) (p.ℓ - 1)) := h.m.l.kp ho hl _ h4
     rw [Nat.div_add_mod] at this
     exact polyIs_of_bytes hb this)
   rw [Nat.sub_add_cancel hl0] at hy
   exact ⟨I.l, hy, I.yh⟩
 
-theorem kept_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t : Nat} (hl : p.ℓ % 4 = 1)
-    (hl' : p.ℓ < 2 ^ 31) (hc : kpChk p = true) {s : State} (h : ICm p D SL σ t (p.ℓ - 1) s) :
+theorem kept_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t : Nat} (ho : aheadSL SL = false)
+    (hl : p.ℓ % 4 = 1) (hl' : p.ℓ < 2 ^ 31) (hc : kpChk p = true) {s : State} (h : ICm p D SL σ t (p.ℓ - 1) s) :
     WP isa (kept P p) s (ICm p D SL σ t p.ℓ) := by
   have hc' := hc
   simp only [kpChk, Bool.and_eq_true, decide_eq_true_eq] at hc'
   obtain ⟨⟨⟨_, cy⟩, _⟩, hl0⟩ := hc'
   unfold kept
-  refine WP.seq (WP.mono (kpAddr_ok hl hl' hc h) fun s1 h1 => WP.seq (WP.mono (kpCopy_ok hl hc h1) fun s2 h2 =>
+  refine WP.seq (WP.mono (kpAddr_ok hl hl' hc h) fun s1 h1 => WP.seq (WP.mono (kpCopy_ok ho hl hc h1) fun s2 h2 =>
     WP.mono (yhR_ok hP cy (by omega_using [hl0]) h2) fun s3 h3 => ?_))
   rw [Nat.sub_add_cancel hl0] at h3
   exact ⟨h3.l, h3.y, h3.yh⟩
@@ -957,7 +1002,7 @@ def restChk (p : Params) : Bool :=
 theorem restChk_lt {p : Params} (hc : restChk p = true) : p.ℓ < 2 ^ 31 :=
   of_decide_eq_true ((Bool.and_eq_true _ _).mp hc).1
 
-theorem maskRest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t : Nat}
+theorem maskRest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) (ho : aheadSL SL = false) {p : Params} {σ : State} {t : Nat}
     (hl' : p.ℓ < 2 ^ 31) (hc : (bif p.ℓ % 4 == 1 then kpChk p else p.ℓ % 4 == 0) = true) {s : State}
     (h : ICm p D SL σ t (4 * (p.ℓ / 4)) s) : WP isa (maskRest P p) s (ICm p D SL σ t p.ℓ) := by
   unfold maskRest
@@ -970,9 +1015,9 @@ theorem maskRest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ
     rw [Bool.cond_true]
     have hl := beq_iff_eq.mp e1
     rw [show 4 * (p.ℓ / 4) = p.ℓ - 1 by omega_using [hl]] at h
-    exact kept_ok hP hl hl' hc h
+    exact kept_ok hP ho hl hl' hc h
 
-theorem maskY_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) {σ : State} {t : Nat}
+theorem maskY_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (ha : P.ahead p.ℓ = none) {σ : State} {t : Nat}
     (hc : restChk p = true) {s : State} (h : ICm p D SL σ t 0 s) : WP isa (maskY P p) s (ICm p D SL σ t p.ℓ) := by
   unfold maskY
   simp only [restChk, Bool.and_eq_true, decide_eq_true_eq] at hc
@@ -984,12 +1029,152 @@ theorem maskY_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : 
     obtain ⟨hm4, hrest⟩ := hc
     have hl3 := beq_eq_false_iff_ne.mp e
     refine WP.seq (WP.mono (seqR_ok (I := fun g => ICm p D SL σ t (4 * g)) (p.ℓ / 4) 0
-      (fun g _ hg s hs => mask4_ok hP (DotSl.mask4 hd hl3) (hm4 g (by omega_using [hg])) hs) s h) fun s0 hs0 => ?_)
+      (fun g _ hg s hs => mask4_ok hP ha (DotSl.mask4 hd hl3) (hm4 g (by omega_using [hg])) hs) s h) fun s0 hs0 => ?_)
     rw [Nat.zero_add] at hs0
-    exact maskRest_ok hP hl' hrest hs0
+    exact maskRest_ok hP (hd.off ha) hl' hrest hs0
   · rw [Bool.cond_true]
     rw [e, Bool.cond_true] at hc
-    exact mask8_ok hP (DotSl.mask8 hd (beq_iff_eq.mp e)) hc h
+    exact mask8_ok hP ha (DotSl.mask8 hd (beq_iff_eq.mp e)) hc h
+
+/-! ## Masks sampled ahead -/
+
+/-- `SHAKE256` of `B` from its bytes. -/
+theorem bytesAt_H {m : Mem} {a : Addr} {B : List Byte} {n : Nat}
+    (h : ∀ q < n, m (a + BitVec.ofNat 64 q) = VG.Proof.Sha3.Seed66.sByte B q) : bytesAt m a n = H B n := by
+  have hl : (H B n).length = n := VG.Proof.Sha3.length_squeeze (by decide) (by decide) _ _
+  refine List.ext_getElem (by rw [hl, VG.Proof.MlKem.bytesAt_length]) fun i h1 h2 => ?_
+  have e := VG.Proof.MlDsa.X86_64.Mask4.H_getD B (hl ▸ h2)
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h2, Option.getD_some] at e
+  rw [e, ← h i (hl ▸ h2)]
+  simp only [bytesAt, List.getElem_map, List.getElem_range]
+
+/-- The word at `AH` says whether the variant samples masks ahead. -/
+theorem testAhead_ok {D : Nat} {σ s : State} (ht : Top σ s) (hσ : σ.gpr .r10 = if aheadSL SL then 1 else 0)
+    (hin : InRegions (s.rd ++ s.wr) (pa s (sc oAH)) 8) :
+    WP isa (.block [.mov .rax (.mem (VG.Impl.MlKem.X86_64.at_ .rbx oAH)), .alu .test .rax (.reg .rax)]) s fun s' =>
+      PPostB D s s' [] ∧ s'.zf = some (!aheadSL SL) := by
+  have e := ht.ah
+  simp only [pa] at hin e
+  refine WP.mono_syms (VG.Proof.MlKem.X86_64.WP.keep [.rax] (Q := fun s' => s'.mem = s.mem ∧
+      s'.zf = some (s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 oAH) 64 &&&
+        s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 oAH) 64 == 0)) (by xrun [hin]) (by decide))
+    fun s' ⟨⟨hm, hz⟩, k⟩ hy => ⟨(postB_of_keep (D := D) k (by decide) (W := []) (by rw [hm]; exact Frame.refl _ _) hy
+      Covers.nil).1, ?_⟩
+  rw [hz, e, BitVec.and_self, hσ]
+  cases aheadSL SL <;> rfl
+
+theorem withAhead_ok {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) (hin : inB (sgB p) (sc oAH) 8 = true)
+    {a b : Prog isa} {σ s : State} (hpre : (signKS p D SL).pre σ) (hs : St p D SL σ s) {Q : State → Prop}
+    (ha : aheadSL SL = true → (P.ahead p.ℓ).isSome = true → ∀ s', PPostB D s s' [] → WP isa a s' Q)
+    (hb : aheadSL SL = false → P.ahead p.ℓ = none → ∀ s', PPostB D s s' [] → WP isa b s' Q) :
+    WP isa (withAhead P p.ℓ a b) s Q := by
+  have h2 := hd.2
+  unfold withAhead
+  cases hv : P.viaSlots
+  · rw [ifn (by decide)]
+    cases e : aheadSL SL
+    · rw [e] at h2
+      rw [ifn (by rw [h2]; decide)]
+      exact hb e (by simpa using h2) s (PostB.refl _ _ _)
+    · rw [e] at h2
+      rw [ifp h2]
+      exact ha e h2 s (PostB.refl _ _ _)
+  · rw [ifp rfl]
+    have hne : SL ≠ [] := by
+      rintro rfl
+      exact absurd (hd.1 hv).2 (by simp)
+    refine WP.seq (WP.mono (testAhead_ok (D := D) hs.top (hpre.2.2.2.2 hne) (hs.lay.iR hin)) fun s1 ⟨hP1, hz⟩ => ?_)
+    refine WP.ite (M := isa) (aheadSL SL) (show s1.zf.map (!·) = _ by rw [hz, Option.map_some, Bool.not_not])
+      (fun e => ha e (h2.trans e) s1 hP1) fun e => hb e (by rw [e] at h2; simpa using h2) s1 hP1
+
+/-- What `y[r]` from its output needs of the layout. -/
+def aheadRChk (p : Params) (r : Nat) : Bool :=
+  rwChk (sgB p) (sgW p) (ahP p r) (zLen p) (yP p r) 1024 && icyChk p [(yP p r, 1024)] r r && yhChk p (r + 1) r &&
+    ahChk p [(yP p r, 1024)] && ahChk p [(pS (yhBase p + r), 1024), (sc oPS, 1024)] &&
+    decide ((p.γ₁ - 1, p.γ₁) ∈ bitPackParams) && decide (zLen p = 32 * bitlen (p.γ₁ - 1 + p.γ₁))
+
+theorem aheadRChk_spec {p : Params} {r : Nat} (hc : aheadRChk p r = true) :
+    rwChk (sgB p) (sgW p) (ahP p r) (zLen p) (yP p r) 1024 = true ∧ icyChk p [(yP p r, 1024)] r r = true ∧
+      yhChk p (r + 1) r = true ∧ ahChk p [(yP p r, 1024)] = true ∧
+      ahChk p [(pS (yhBase p + r), 1024), (sc oPS, 1024)] = true ∧
+      (p.γ₁ - 1, p.γ₁) ∈ bitPackParams ∧ zLen p = 32 * bitlen (p.γ₁ - 1 + p.γ₁) := by
+  simpa only [aheadRChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
+
+/-- `y` and `ŷ` before `r`, and the output for all. -/
+abbrev IAr (p : Params) (D : Nat) (SL : List String) (σ : State) (t r : Nat) (s : State) : Prop :=
+  ICy p D SL σ t r r s ∧ AhT p σ t s
+
+theorem aheadBup_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t r : Nat}
+    (hc : aheadRChk p r = true) (hr : r < p.ℓ) {s : State} (h : IAr p D SL σ t r s) :
+    WP isa (bitUnpackAt P (ahP p r) (zLen p) (p.γ₁ - 1) p.γ₁ (yP p r)) s fun s' =>
+      ICy p D SL σ t (r + 1) r s' ∧ AhT p σ t s' := by
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := aheadRChk_spec hc
+  refine WP.mono (bupAt_ok hP h.1.l.st.lay c6 c7 c1) fun s1 ⟨hP1, _, hq⟩ => ?_
+  have I := h.1.step hP1 c2
+  refine ⟨⟨I.l, Fam.snoc I.y ?_, I.yh⟩, h.2.step h.1.l.st.lay hP1 c4⟩
+  show PolyIs s1.mem (pa s1 (pS (yBase p + r))) _
+  rw [hP1.pa (pS_bases _)]
+  rw [h.2.out r hr] at hq
+  exact hq
+
+theorem aheadR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t r : Nat}
+    (hc : aheadRChk p r = true) (hr : r < p.ℓ) {s : State} (h : IAr p D SL σ t r s) :
+    WP isa (aheadR P p r) s (IAr p D SL σ t (r + 1)) := by
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := aheadRChk_spec hc
+  unfold aheadR
+  refine WP.seq (WP.mono (aheadBup_ok hP hc hr h) fun s1 h1 => ?_)
+  exact WP.mono (yhR_okF hP c3 (Nat.lt_succ_self r) h1.1) fun s2 ⟨h2, hP2⟩ => ⟨h2, h1.2.step h1.1.l.st.lay hP2 c5⟩
+
+theorem HL.ar {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : HL p D SL σ t s) (hy : aheadSL SL = true) :
+    IAr p D SL σ t 0 s :=
+  ⟨⟨⟨h.toIL0, fun hn => absurd (hn.symm.trans hy) (by decide), fun hy => (h.ah hy).mu⟩,
+    fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩, h.ah hy⟩
+
+theorem aheadY_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t : Nat}
+    (hc : ∀ r < p.ℓ, aheadRChk p r = true) {s : State} (h : IAr p D SL σ t 0 s) :
+    WP isa (seqR (aheadR P p) 0 p.ℓ) s (ICm p D SL σ t p.ℓ) :=
+  WP.mono (seqR_ok (I := fun r => IAr p D SL σ t r) p.ℓ 0
+    (fun r _ hr s hs => aheadR_ok hP (hc r (by omega_using [hr])) (by omega_using [hr]) hs) s h) fun s hs => by
+      rw [Nat.zero_add] at hs; exact ⟨hs.1.l, hs.1.y, hs.1.yh⟩
+
+/-- What the call writes. -/
+abbrev ahW (p : Params) : List (Ptr × Nat) := [(r8P p, 5440), (sc 0, 200), (((r8P p).1, (r8P p).2 + 5440), 2368)]
+
+/-- What the call needs of the layout. -/
+def ahcChk (p : Params) : Bool :=
+  aheadChk (sgB p) (sgW p) hMsg (r8P p) && keepB (sgB p) (ahW p) hMsg 64 && decide (p.ℓ ≤ 7) && decide (zLen p ≤ 680) &&
+    decide (p.ℓ * 814 + 7 ≤ 2 ^ 16)
+
+theorem ahcChk_spec {p : Params} (hc : ahcChk p = true) :
+    aheadChk (sgB p) (sgW p) hMsg (r8P p) = true ∧ keepB (sgB p) (ahW p) hMsg 64 = true ∧ p.ℓ ≤ 7 ∧ zLen p ≤ 680 ∧
+      p.ℓ * 814 + 7 ≤ 2 ^ 16 := by
+  simpa only [ahcChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
+
+theorem ahKN {p : Params} (hc : ahcChk p = true) {t : Nat} (ht : t ≤ 814) {x : BitVec 64} (h : x = BitVec.ofNat 64 (p.ℓ * t)) :
+    x.toNat = p.ℓ * t ∧ x.toNat + 7 ≤ 2 ^ 16 := by
+  have h1 := (ahcChk_spec hc).2.2.2.2
+  have h2 := Nat.mul_le_mul_left p.ℓ ht
+  have : x.toNat = p.ℓ * t := by rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h1, h2])]
+  exact ⟨this, by omega_using [this, h1, h2]⟩
+
+/-- The call: the output for the masks of attempt `t`, whose `κ` is at `KN`, and the hash of the message's
+first 680 bytes. -/
+theorem ahead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {σ s : State} {t : Nat} (ht : t ≤ 814)
+    (L : Lay D SL (sgR p) (sgW p) s) (hr : bytesAt s.mem (pa s (sc oMS)) 64 = rppOf p σ)
+    (hm : bytesAt s.mem (pa s hMsg) 64 = muOf σ) (hk : s.mem.readW (pa s (sc oKN)) 64 = BitVec.ofNat 64 (p.ℓ * t)) :
+    WP isa (aheadAt P p.ℓ hMsg (r8P p)) s fun s' => PPostB D s s' (ahW p) ∧ AhT p σ t s' ∧
+      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) 680) := by
+  obtain ⟨c1, c2, h7, hz, _⟩ := ahcChk_spec hc
+  obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
+  obtain ⟨k1, k2⟩ := ahKN hc ht hk
+  refine WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2) L c1 k2) fun s' ⟨hP1, _, ho, hS⟩ =>
+    ⟨hP1, ⟨(L.keepBytes hP1 c2).trans hm, fun r hr' => ?_⟩, hS⟩
+  rw [hP1.pa (show Reg.rbx ∈ bases by decide), ← pa_sc_add s (oP _) (680 * (r + 1))]
+  refine bytesAt_H fun q hq => ?_
+  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  refine (ho r (by omega_using [hr', h7]) q (by omega_using [hq, hz])).trans ?_
+  rw [hr, k1, Sample.Ahead.seedK, integerToBytes_two]
 
 /-! ## `w` -/
 
@@ -1093,38 +1278,193 @@ theorem w1R_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : St
 structure IC (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop where
   c : ICw p D SL σ t p.k s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t)
+  /-- The output for the masks of the next attempt. -/
+  nx : aheadSL SL = true → AhT p σ (t + 1) s
+
+/-- The rest of the message of the commitment hash, after the 680 bytes that `vg_mldsa_masks_ahead` absorbs. -/
+abbrev hRest (p : Params) : Nat := p.k * w1Len p - 616
+
+/-- What the sponge's calls after `vg_mldsa_masks_ahead` write. -/
+abbrev kW : List (Ptr × Nat) := [(sc 0, 200), (sc 200, 640)]
+abbrev kSW (p : Params) : List (Ptr × Nat) := [(sc 0, 200), (sc oCT, cLen p), (sc 200, 640)]
+
+/-- What `aheadHash` needs of the layout. -/
+def ahhChk (p : Params) : Bool :=
+  ahcChk p && inB (sgB p) (sc oKAP) 8 && inB (sgW p) (sc oKN) 8 && icwChk p [(sc oKN, 8)] p.k && icwChk p (ahW p) p.k &&
+    icwChk p kW p.k && icwChk p (kSW p) p.k && keepB (sgB p) [(sc oKN, 8)] hMsg (680 + hRest p) &&
+    keepB (sgB p) (ahW p) hMsg (680 + hRest p) && ahChk p kW && ahChk p (kSW p) && kChk (sgB p) (sgW p) &&
+    kabsChk (sgB p) (sc (oW1 + 616)) (hRest p) && ksqzChk (sgB p) (sgW p) (sc oCT) (cLen p) &&
+    decide (680 + hRest p = 64 + p.k * w1Len p) && decide (p.ℓ < 2 ^ 31)
+
+theorem ahhChk_spec {p : Params} (hc : ahhChk p = true) :
+    ahcChk p = true ∧ inB (sgB p) (sc oKAP) 8 = true ∧ inB (sgW p) (sc oKN) 8 = true ∧
+      icwChk p [(sc oKN, 8)] p.k = true ∧ icwChk p (ahW p) p.k = true ∧ icwChk p kW p.k = true ∧
+      icwChk p (kSW p) p.k = true ∧ keepB (sgB p) [(sc oKN, 8)] hMsg (680 + hRest p) = true ∧
+      keepB (sgB p) (ahW p) hMsg (680 + hRest p) = true ∧ ahChk p kW = true ∧ ahChk p (kSW p) = true ∧
+      kChk (sgB p) (sgW p) = true ∧ kabsChk (sgB p) (sc (oW1 + 616)) (hRest p) = true ∧
+      ksqzChk (sgB p) (sgW p) (sc oCT) (cLen p) = true ∧ 680 + hRest p = 64 + p.k * w1Len p ∧ p.ℓ < 2 ^ 31 := by
+  simpa only [ahhChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
+
+/-- `KN ← κ + ℓ`. -/
+theorem setKN_ok {p : Params} {D : Nat} (hl : p.ℓ < 2 ^ 31) (h1 : inB (sgB p) (sc oKAP) 8 = true)
+    (h2 : inB (sgW p) (sc oKN) 8 = true) {s : State} (L : Lay D SL (sgR p) (sgW p) s) :
+    WP isa (.block [.mov .rax (.mem (VG.Impl.MlKem.X86_64.at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)),
+      .store (VG.Impl.MlKem.X86_64.at_ .rbx oKN) .rax]) s fun s' => PPostB D s s' [(sc oKN, 8)] ∧
+        s'.mem.readW (pa s' (sc oKN)) 64 = s.mem.readW (pa s (sc oKAP)) 64 + BitVec.ofNat 64 p.ℓ := by
+  have i1 := L.iR h1
+  have i2 := L.iW h2
+  refine WP.mono_syms (WP.keep [.rax] (Q := fun s' => s'.mem = s.mem.writeW (pa s (sc oKN))
+      (s.mem.readW (pa s (sc oKAP)) 64 + BitVec.ofNat 64 p.ℓ)) (by xrun [i1, i2, sx_ofNat hl]) (by rfl))
+    fun s1 ⟨hm, k⟩ hy => ?_
+  have hf : Frame [⟨pa s (sc oKN), 8⟩] s.mem s1.mem := by
+    rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  have hP1 : PPostB D s s1 [(sc oKN, 8)] := (postB_of_keep (D := D) k (by decide) hf hy (L.cW h2)).1
+  exact ⟨hP1, by rw [hP1.pa (sc_bases _), hm]; exact Mem.readW_writeW_self64 _ _ _⟩
+
+theorem hMsg_split (s : State) (m : Mem) (n : Nat) :
+    bytesAt m (pa s hMsg) (680 + n) = bytesAt m (pa s hMsg) 680 ++ bytesAt m (pa s (sc (oW1 + 616))) n := by
+  rw [VG.Proof.MlKem.bytesAt_add, pa_sc_add]; rfl
+
+theorem aheadHash_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {σ : State} {t : Nat} {s : State}
+    (h : ICh p D SL σ t p.k s) : WP isa (aheadHash P p) s (IC p D SL σ t) := by
+  obtain ⟨ca, i1, i2, w1, w2, w3, w4, k1, k2, a3, a4, ck, cs, cq, hn, hl⟩ := ahhChk_spec hc
+  have hrate : (136 : Nat) ∈ VG.Spec.Sha3.rates := by decide
+  have L := h.c.l.st.lay
+  have hmsg : bytesAt s.mem (pa s hMsg) (680 + hRest p) = muOf σ ++ w1Enc p σ (p.ℓ * t) p.k := by
+    rw [hn, VG.Proof.MlKem.bytesAt_add, pa_sc_add, h.c.l.mu hy, Nat.mul_comm p.k]
+    exact congrArg _ h.w1
+  unfold aheadHash
+  refine WP.seq (WP.mono (setKN_ok hl i1 i2 L) fun s1 ⟨hP1, hk⟩ => ?_)
+  have I1 := h.c.step hP1 w1
+  have L1 := I1.l.st.lay
+  have m1 := (L.keepBytes hP1 k1).trans hmsg
+  rw [h.c.l.kap, ofNat64_add, ← Nat.mul_succ] at hk
+  refine WP.seq (WP.mono (ahead_ok hP hd ha ca (show t + 1 ≤ 814 from h.c.l.t_lt) L1 I1.l.k.rpp (I1.l.mu hy) hk)
+    fun s2 ⟨hP2, hA2, hS⟩ => ?_)
+  have I2 := I1.step hP2 w2
+  have L2 := I2.l.st.lay
+  have m2 := (L1.keepBytes hP2 k2).trans m1
+  have e0 : pa s2 (sc 0) = pa s1 (sc 0) := hP2.pa (by decide)
+  have hR : VG.Spec.Sha3.Repr s2.mem (pa s2 (sc 0)) 136 (bytesAt s2.mem (pa s2 hMsg) 680) := by
+    have e : bytesAt s2.mem (pa s2 hMsg) 680 = bytesAt s1.mem (pa s1 hMsg) 680 := by
+      have := m2.trans m1.symm
+      rw [VG.Proof.MlKem.bytesAt_add, VG.Proof.MlKem.bytesAt_add] at this
+      exact (List.append_inj this (by rw [VG.Proof.MlKem.bytesAt_length, VG.Proof.MlKem.bytesAt_length])).1
+    refine VG.Proof.Sha3.repr_iff.mpr ?_
+    rw [e, e0, hS, VG.Proof.Sha3.Rep, VG.Proof.MlKem.bytesAt_length,
+      List.drop_eq_nil_of_le (by rw [VG.Proof.MlKem.bytesAt_length]), VG.Proof.Sha3.xorBytes_nil]
+  refine WP.seq (WP.mono (kabs_ok hP.kok L2 hP.hD ck cs hrate (by decide)) fun s3 ⟨hP3, _, hR3⟩ => ?_)
+  have I3 := I2.step hP3 w3
+  have L3 := I3.l.st.lay
+  have hR3 := hR3 _ hR (by rw [VG.Proof.MlKem.bytesAt_length])
+  rw [← hMsg_split, m2, ← hP3.pa (show Reg.rbx ∈ bases by decide)] at hR3
+  have hlen : (muOf σ ++ w1Enc p σ (p.ℓ * t) p.k).length = 64 + p.k * w1Len p := by
+    rw [← hmsg, VG.Proof.MlKem.bytesAt_length, hn]
+  refine WP.seq (WP.mono (kpad_ok hP.kok L3 hP.hD ck hrate (pos := (64 + p.k * w1Len p) % 136) (Nat.mod_lt _ (by decide))
+    (show 0x1f < 256 by decide)) fun s4 ⟨hP4, _, hS4⟩ => ?_)
+  have I4 := I3.step hP4 w3
+  have L4 := I4.l.st.lay
+  have hS4 := hS4 _ hR3 (by rw [hlen])
+  refine WP.mono (ksqz_ok hP.kok L4 hP.hD ck cq hrate) fun s5 ⟨hP5, _, hb⟩ => ⟨I4.step hP5 w4, ?_, fun _ =>
+    ((hA2.step L2 hP3 a3).step L3 hP4 a3).step L4 hP5 a4⟩
+  rw [hP5.pa (sc_bases _), hb, hP4.pa (show Reg.rbx ∈ bases by decide), hS4]
+  refine (H_eq _ _).symm.trans ?_
+  simp only [CTv, ctF, w1Encode, List.flatMap_map]
 
 /-- What the commitment needs of the layout. -/
 def cChk (p : Params) : Bool :=
   rfChk p && restChk p && (List.range p.k).all (wChk p) && (List.range p.k).all (hChk p) &&
     shakeChk (sgB p) (sgW p) [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p) &&
-    icwChk p [(sc 0, 200), (sc 200, 640), (sc oCT, cLen p)] p.k
+    icwChk p [(sc 0, 200), (sc 200, 640), (sc oCT, cLen p)] p.k && ahhChk p && (List.range p.ℓ).all (aheadRChk p) &&
+    inB (sgB p) (sc oAH) 8 && icwChk p [] p.k && hlChk p [] &&
+    keepB (sgB p) [] (sc oW1) (w1Len p * p.k)
 
 theorem cChk_ok {p : Params} (h : Ok3 p) : cChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
 
-theorem commit_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (hc : cChk p = true) {σ : State} {t : Nat}
-    {s : State} (h : HL p D SL σ t s) : WP isa (commit P p) s (IC p D SL σ t) := by
+/-- `cChk`, taken apart. -/
+structure CChk (p : Params) : Prop where
+  rf : rfChk p = true
+  rest : restChk p = true
+  w : ∀ i < p.k, wChk p i = true
+  h : ∀ i < p.k, hChk p i = true
+  shake : shakeChk (sgB p) (sgW p) [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p) = true
+  keep : icwChk p [(sc 0, 200), (sc 200, 640), (sc oCT, cLen p)] p.k = true
+  ahh : ahhChk p = true
+  ahr : ∀ r < p.ℓ, aheadRChk p r = true
+  ah : inB (sgB p) (sc oAH) 8 = true
+  nil : icwChk p [] p.k = true
+  hl : hlChk p [] = true
+  nil' : keepB (sgB p) [] (sc oW1) (w1Len p * p.k) = true
+
+theorem cChk_spec {p : Params} (hc : cChk p = true) : CChk p := by
   simp only [cChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
-  obtain ⟨⟨⟨⟨⟨hrf, hrest⟩, hw⟩, hh⟩, hs⟩, hk⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩ := hc
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩
+
+theorem ICh.nil {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : ICh p D SL σ t p.k s) (hP : PPostB D s s' [])
+    (cs : CChk p) : ICh p D SL σ t p.k s' :=
+  ⟨h.c.step hP cs.nil, (h.c.l.st.lay.keepBytes hP cs.nil').trans h.w1⟩
+
+theorem ctShake_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ho : aheadSL SL = false) (hc : cChk p = true) {σ : State} {t : Nat}
+    {s : State} (h : ICh p D SL σ t p.k s) :
+    WP isa (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)) s (IC p D SL σ t) := by
+  have cs := cChk_spec hc
+  have hs := cs.shake
+  refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD hs h.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ => ⟨h.c.step hP4 cs.keep, ?_,
+    fun hy => absurd (ho.symm.trans hy) (by decide)⟩
+  rw [hP4.pa (by decide), hb]
+  simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+  rw [Nat.mul_comm p.k, h.w1, h.c.l.st.mu]
+  simp only [CTv, ctF, w1Encode, List.flatMap_map]
+
+/-- What `aheadInit` needs of the layout. -/
+def ahiChk (p : Params) : Bool :=
+  ahcChk p && copyChk (sgB p) (sgW p) hMsg (.r12, 0) 64 && inB (sgW p) (sc oKN) 8 && il0Chk p [(hMsg, 64)] &&
+    il0Chk p [(sc oKN, 8)] && il0Chk p (ahW p) && keepB (sgB p) [(sc oKN, 8)] hMsg 64
+
+theorem ahiChk_ok {p : Params} (h : Ok3 p) : ahiChk p = true := by
+  rcases h with rfl | rfl | rfl <;> decide +kernel
+
+theorem ahiChk_spec {p : Params} (hc : ahiChk p = true) :
+    ahcChk p = true ∧ copyChk (sgB p) (sgW p) hMsg (.r12, 0) 64 = true ∧ inB (sgW p) (sc oKN) 8 = true ∧
+      il0Chk p [(hMsg, 64)] = true ∧ il0Chk p [(sc oKN, 8)] = true ∧ il0Chk p (ahW p) = true ∧
+      keepB (sgB p) [(sc oKN, 8)] hMsg 64 = true := by
+  simpa only [ahiChk, Bool.and_eq_true, and_assoc] using hc
+
+theorem aheadInit_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hc : ahiChk p = true) {σ s : State} (h : IL0 p D SL σ 0 s) :
+    WP isa (aheadInit P p) s fun s' => IL0 p D SL σ 0 s' ∧ AhT p σ 0 s' := by
+  obtain ⟨ca, cc, i2, w1, w2, w3, k2⟩ := ahiChk_spec hc
+  unfold aheadInit
+  refine WP.seq (WP.mono (copy_okB h.st.lay cc) fun s1 ⟨hP1, _, hb⟩ => ?_)
+  have I1 := h.step hP1 w1
+  refine WP.seq (WP.mono (setQ_okB I1.st.lay (show Reg.rbx ≠ .rax by decide) (by decide) i2) fun s2 ⟨hP2, _, hm⟩ => ?_)
+  have I2 := I1.step hP2 w2
+  refine WP.mono (ahead_ok hP hd ha ca (Nat.zero_le _) I2.st.lay I2.k.rpp ?_ ?_) fun s3 ⟨hP3, hA, _⟩ => ⟨I2.step hP3 w3, hA⟩
+  · rw [I1.st.lay.keepBytes hP2 k2, hP1.pa (sc_bases _), hb]; exact h.st.mu
+  · rw [hP2.pa (sc_bases _), hm]; exact Mem.readW_writeW_self64 _ _ _
+
+theorem commit_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (hc : cChk p = true)
+    {σ : State} (hpre : (signKS p D SL).pre σ) {t : Nat} {s : State} (h : HL p D SL σ t s) :
+    WP isa (commit P p) s (IC p D SL σ t) := by
+  have cs := cChk_spec hc
   unfold commit
-  refine WP.seq (WP.mono (refill_ok hP hd hrf (restChk_lt hrest) h) fun s h => ?_)
-  refine WP.seq (WP.mono (maskY_ok hP hd hrest
-    ⟨h, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s1 hs1 => ?_)
+  refine WP.seq (WP.mono (withAhead_ok (Q := ICm p D SL σ t p.ℓ) hd cs.ah hpre h.st
+    (fun hy _ s0 hP0 => aheadY_ok hP cs.ahr ((h.step hP0 cs.hl).ar hy)) fun _ ha s0 hP0 =>
+      WP.seq (WP.mono (refill_ok hP hd ha cs.rf (restChk_lt cs.rest) (h.step hP0 cs.hl)) fun s h => maskY_ok hP hd ha cs.rest
+        ⟨h, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩)) fun s1 hs1 => ?_)
   refine WP.seq (WP.mono (seqR_ok (I := fun i => ICw p D SL σ t i) p.k 0
-    (fun i _ hi s hs => rowW_ok hP hd (hw i (by omega_using [hi])) (by omega_using [hi]) hs) s1
+    (fun i _ hi s hs => rowW_ok hP hd (cs.w i (by omega_using [hi])) (by omega_using [hi]) hs) s1
     ⟨hs1.l, hs1.y, hs1.yh, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s2 hs2 => ?_)
   rw [Nat.zero_add] at hs2
   refine WP.seq (WP.mono (seqR_ok (I := fun i => ICh p D SL σ t i) p.k 0
-    (fun i _ hi s hs => w1R_ok hP (hh i (by omega_using [hi])) (by omega_using [hi]) hs) s2
+    (fun i _ hi s hs => w1R_ok hP (cs.h i (by omega_using [hi])) (by omega_using [hi]) hs) s2
     ⟨hs2, by simp [w1Enc]; rfl⟩) fun s3 hs3 => ?_)
   rw [Nat.zero_add] at hs3
-  refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD hs hs3.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ =>
-    ⟨hs3.c.step hP4 hk, ?_⟩
-  rw [hP4.pa (by decide), hb]
-  simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-  rw [Nat.mul_comm p.k, hs3.w1, hs3.c.l.st.mu]
-  simp only [CTv, ctF, w1Encode, List.flatMap_map]
+  exact withAhead_ok hd cs.ah hpre hs3.c.l.st (fun hy ha _ hP0 => aheadHash_ok hP hd ha hy cs.ahh (hs3.nil hP0 cs))
+    fun ho _ _ hP0 => ctShake_ok hP ho hc (hs3.nil hP0 cs)
 
 end VG.Proof.MlDsa.X86_64.Sign
 
@@ -1197,8 +1537,8 @@ theorem yhR_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {
       ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases _)]; exact reduced_congr₂ (bytes_of_bytesAt hb) (I.y r hr).1⟩)
     (ipAt_tr (t := ntt) hP.ntt hP.sl.ntt ci)
 
-theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly4" ++ P.sfx)) {p : Params} {g : Nat} (hc : m4Chk p g = true)
+theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {g : Nat} (hc : m4Chk p g = true)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t (4 * g) s) (mask4 P p g)
       (RS p D SL E fun σ s => ICm p D SL σ t (4 * (g + 1)) s) := by
@@ -1210,7 +1550,7 @@ theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
       liftT (fun _ _ h => h.m.l.st) (fun _ _ _ h => ms4_ok (hcp k (by omega_using [hk])) h) (ms4_trL (hcp k (by omega_using [hk]))))
       (fun x y h => h.mono (fun _ _ h => h) fun _ _ h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
       fun x y h => by rwa [Nat.zero_add] at h
-  · exact liftT (fun _ _ h => h.m.l.st) (fun _ _ _ h => m4call_ok hP hsl hγ cm c2 h) (mask4Call_tr hP hsl hγ cm)
+  · exact liftT (fun _ _ h => h.m.l.st) (fun _ _ _ h => m4call_ok hP ha hsl hγ cm c2 h) (mask4Call_tr hP ha hsl hγ cm)
   · exact RelCT.mono (seqR_tr (R := fun r => RS p D SL E fun σ s => ICy p D SL σ t (4 * g + 4) r s) 4 (4 * g)
       fun r h1 hr => liftL (T := fun s => ∃ σ, ICy p D SL σ t (4 * g + 4) r s) (fun σ s h => ⟨h.l.st, σ, h⟩)
         (fun _ _ _ h => yhR_ok hP (hyh r h1 hr) (by omega_using [hr]) h) (yhR_trL hP (hyh r h1 hr) (by omega_using [hr])))
@@ -1218,8 +1558,8 @@ theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
 
 /-! ## `y` and `ŷ`, eight at a time -/
 
-theorem mask8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
-    (hsl : P.viaSlots = true → SL[7]? = some ("vg_mldsa_expand_mask_poly8" ++ P.sfx)) {p : Params} (hc : m8Chk p = true)
+theorem mask8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
+    (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1) (hc : m8Chk p = true)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t 0 s) (mask8 P p) (RS p D SL E fun σ s => ICm p D SL σ t p.ℓ s) := by
   obtain ⟨hcp, cm, c2, hyh, hγ, hl⟩ := m8Chk_spec hc
@@ -1230,7 +1570,7 @@ theorem mask8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL)
       liftT (fun _ _ h => h.m.l.st) (fun _ _ _ h => ms4_ok (hcp k (by omega_using [hk])) h) (ms4_trL (hcp k (by omega_using [hk]))))
       (fun x y h => h.mono (fun _ _ h => h) fun _ _ h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
       fun x y h => by rwa [Nat.zero_add] at h
-  · exact liftT (fun _ _ h => h.m.l.st) (fun _ _ _ h => m8call_ok hP hsl hγ cm c2 hl h) (mask8Call_tr hP hsl hγ cm)
+  · exact liftT (fun _ _ h => h.m.l.st) (fun _ _ _ h => m8call_ok hP ha hsl hγ cm c2 hl h) (mask8Call_tr hP ha hsl hγ cm)
   · exact RelCT.mono (seqR_tr (R := fun r => RS p D SL E fun σ s => ICy p D SL σ t p.ℓ r s) p.ℓ 0
       fun r _ hr => liftL (T := fun s => ∃ σ, ICy p D SL σ t p.ℓ r s) (fun σ s h => ⟨h.l.st, σ, h⟩)
         (fun _ _ _ h => yhR_ok hP (hyh r (by omega_using [hr])) (by omega_using [hr]) h)
@@ -1258,14 +1598,14 @@ theorem cpK_trL {D : Nat} {SL : List String} {p : Params} {k : Nat} (hc : skChk 
 theorem relOf {φ : Prop} {P Q : State → State → Prop} {c : Prog isa} (g : ∀ x y, P x y → φ)
     (h : φ → RelCT isa P c Q) : RelCT isa P c Q := fun _ _ _ _ _ _ hr => h (g _ _ hr) _ _ _ _ _ _ hr
 
-theorem refill_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (hc : rfChk p = true)
+theorem refill_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (ha : P.ahead p.ℓ = none) (hc : rfChk p = true)
     (hl' : p.ℓ < 2 ^ 31)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => HL p D SL σ t s) (refill P p) (RS p D SL E fun σ s => IL p D SL σ t s) := by
   have hc' := hc
   simp only [rfChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc'
   obtain ⟨⟨⟨⟨⟨hk, cm⟩, _⟩, c0⟩, hi⟩, hγ⟩ := hc'
-  have hrf := fun {σ s} (h : HL p D SL σ t s) => refill_ok hP hd hc hl' h
+  have hrf := fun {σ s} (h : HL p D SL σ t s) => refill_ok hP hd ha hc hl' h
   unfold refill at hrf ⊢
   cases e : p.ℓ % 4 == 1
   · rw [e, Bool.cond_false] at hrf
@@ -1274,7 +1614,8 @@ theorem refill_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
     have hsl := DotSl.mask4 hd (by have := beq_iff_eq.mp e; omega_using [this])
     refine RelCT.seq (R := RS p D SL E fun σ s => HL p D SL σ t s ∧ s.zf = some (t % 4 == 0))
       (liftT (fun _ _ h => h.st) (fun _ _ _ h => WP.mono (kapMod_ok (beq_iff_eq.mp e) hl' hi h.toIL0) fun s1 ⟨hP1, hz⟩ =>
-        ⟨⟨h.toIL0.step hP1 c0.1, fun ht => (h.kp ht).step h.st.lay hP1 c0.2⟩, hz⟩)
+        ⟨⟨h.toIL0.step hP1 c0.1.1, fun hn ht => (h.kp hn ht).step h.st.lay hP1 c0.1.2,
+          fun hy => absurd ((hd.off ha).symm.trans hy) (by decide)⟩, hz⟩)
         (block_tr rfl fun x y h => lrel_rbx h)) ?_
     have hev : ∀ s : State, isa.eval .e s = s.zf := fun _ => rfl
     refine RelCT.ite ?_ ?_ ?_
@@ -1284,7 +1625,7 @@ theorem refill_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
       · rw [hev, z₁] at hb
         exact beq_iff_eq.mp (Option.some.inj hb)
       · refine RelCT.seq (R := RS p D SL E fun σ s => SK p D SL σ t 4 s) ?_
-          (liftT (fun _ _ h => h.l.st) (fun _ _ _ h => kpCall_ok hP hsl hc ht h) (mask4Call_tr hP hsl hγ cm))
+          (liftT (fun _ _ h => h.l.st) (fun _ _ _ h => kpCall_ok hP ha hsl (hd.off ha) hc ht h) (mask4Call_tr hP ha hsl hγ cm))
         exact RelCT.mono (seqR_tr (R := fun k => RS p D SL E fun σ s => SK p D SL σ t k s) 4 0 fun k _ hk' =>
           liftT (fun _ _ h => h.l.st) (fun _ _ _ h => cpK_ok (hk k (by omega_using [hk'])) h)
             (cpK_trL (hk k (by omega_using [hk']))))
@@ -1297,10 +1638,11 @@ theorem refill_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
         obtain ⟨_, _, _, _, _, _, ⟨_, z₁⟩, _⟩ := h
         rw [hev, z₁] at hb
         exact beq_eq_false_iff_ne.mp (Option.some.inj hb)
-      exact h.mono (fun _ _ h => h) fun _ _ h => ⟨h.1.toIL0, h.1.kp ht⟩
+      exact h.mono (fun _ _ h => h) fun _ _ h => ⟨h.1.toIL0, fun hn => h.1.kp hn ht,
+        fun hy => absurd ((hd.off ha).symm.trans hy) (by decide)⟩
 
-theorem kept_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hl : p.ℓ % 4 = 1) (hl' : p.ℓ < 2 ^ 31)
-    (hc : kpChk p = true) {E : State → State → Prop} {t : Nat} :
+theorem kept_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ho : aheadSL SL = false) (hl : p.ℓ % 4 = 1)
+    (hl' : p.ℓ < 2 ^ 31) (hc : kpChk p = true) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t (p.ℓ - 1) s) (kept P p) (RS p D SL E fun σ s => ICm p D SL σ t p.ℓ s) := by
   have hc' := hc
   simp only [kpChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc'
@@ -1311,7 +1653,7 @@ theorem kept_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hl : p
     (liftT (fun _ _ h => h.l.st) (fun _ _ _ h => kpAddr_ok hl hl' hc h) (block_tr rfl fun x y h => lrel_rbx h)) ?_
   refine RelCT.seq (R := RS p D SL E fun σ s => ICy p D SL σ t p.ℓ (p.ℓ - 1) s)
     (liftL (T := fun s => s.gpr .rax = s.gpr .rbx + BitVec.ofNat 64 (1024 * (t % 4))) (fun _ _ h => ⟨h.m.l.st, h.ax⟩)
-      (fun _ _ _ h => kpCopy_ok hl hc h) (copy_tr (src := (.rax, (kpP p 0).2)) h0 hn od os (show Reg.rax ≠ Reg.rdi by decide) fun x y ⟨h, a₁, a₂⟩ =>
+      (fun _ _ _ h => kpCopy_ok ho hl hc h) (copy_tr (src := (.rax, (kpP p 0).2)) h0 hn od os (show Reg.rax ≠ Reg.rdi by decide) fun x y ⟨h, a₁, a₂⟩ =>
         have hb := lrel_rbx h _ (List.mem_singleton_self _)
         ⟨hb, by rw [a₁, a₂, hb]⟩)) ?_
   exact RelCT.mono (liftL (T := fun s => ∃ σ, ICy p D SL σ t p.ℓ (p.ℓ - 1) s) (fun σ s h => ⟨h.l.st, σ, h⟩)
@@ -1319,7 +1661,7 @@ theorem kept_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hl : p
       (fun x y h => h) fun x y h => h.mono (fun _ _ h => h) fun _ _ h => by
         rw [Nat.sub_add_cancel hl0] at h; exact ⟨h.l, h.y, h.yh⟩
 
-theorem maskRest_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hl' : p.ℓ < 2 ^ 31)
+theorem maskRest_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) (ho : aheadSL SL = false) {p : Params} (hl' : p.ℓ < 2 ^ 31)
     (hc : (bif p.ℓ % 4 == 1 then kpChk p else p.ℓ % 4 == 0) = true) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t (4 * (p.ℓ / 4)) s) (maskRest P p)
       (RS p D SL E fun σ s => ICm p D SL σ t p.ℓ s) := by
@@ -1332,9 +1674,9 @@ theorem maskRest_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hl
   · rw [e1, Bool.cond_true] at hc
     have hl := beq_iff_eq.mp e1
     rw [Bool.cond_true, show 4 * (p.ℓ / 4) = p.ℓ - 1 by omega_using [hl]]
-    exact kept_tr hP hl hl' hc
+    exact kept_tr hP ho hl hl' hc
 
-theorem maskY_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (hc : restChk p = true)
+theorem maskY_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (ha : P.ahead p.ℓ = none) (hc : restChk p = true)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICm p D SL σ t 0 s) (maskY P p) (RS p D SL E fun σ s => ICm p D SL σ t p.ℓ s) := by
   unfold maskY
@@ -1346,13 +1688,13 @@ theorem maskY_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : 
     simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
     obtain ⟨hm4, hrest⟩ := hc
     have hl3 := beq_eq_false_iff_ne.mp e
-    refine RelCT.seq (R := RS p D SL E fun σ s => ICm p D SL σ t (4 * (p.ℓ / 4)) s) ?_ (maskRest_tr hP hl' hrest)
+    refine RelCT.seq (R := RS p D SL E fun σ s => ICm p D SL σ t (4 * (p.ℓ / 4)) s) ?_ (maskRest_tr hP (hd.off ha) hl' hrest)
     exact RelCT.mono (seqR_tr (R := fun g => RS p D SL E fun σ s => ICm p D SL σ t (4 * g) s) (p.ℓ / 4) 0 fun g _ hg =>
-      mask4_tr hP (DotSl.mask4 hd hl3) (hm4 g (by omega_using [hg])))
+      mask4_tr hP ha (DotSl.mask4 hd hl3) (hm4 g (by omega_using [hg])))
       (fun x y h => h) fun x y h => by rwa [Nat.zero_add] at h
   · rw [Bool.cond_true]
     rw [e, Bool.cond_true] at hc
-    exact mask8_tr hP (DotSl.mask8 hd (beq_iff_eq.mp e)) hc
+    exact mask8_tr hP ha (DotSl.mask8 hd (beq_iff_eq.mp e)) hc
 
 /-! ## `w` -/
 
@@ -1387,41 +1729,141 @@ theorem w1R_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {
 
 /-! ## The commitment -/
 
-theorem ctShake_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : cChk p = true) {σ : State} {t : Nat}
-    {s : State} (h : ICh p D SL σ t p.k s) :
-    WP isa (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)) s (IC p D SL σ t) := by
-  simp only [cChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨_, hs⟩, hk⟩ := hc
-  refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD hs h.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ => ⟨h.c.step hP4 hk, ?_⟩
-  rw [hP4.pa (by decide), hb]
-  simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-  rw [Nat.mul_comm p.k, h.w1, h.c.l.st.mu]
-  simp only [CTv, ctF, w1Encode, List.flatMap_map]
+theorem withAhead_tr {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) (hin : inB (sgB p) (sc oAH) 8 = true)
+    {a b : Prog isa} {E I J : State → State → Prop} (hI : ∀ σ s, I σ s → St p D SL σ s)
+    (hn : ∀ σ s s', I σ s → PPostB D s s' [] → I σ s')
+    (ha : aheadSL SL = true → (P.ahead p.ℓ).isSome = true → RelCT isa (RS p D SL E I) a (RS p D SL E J))
+    (hb : aheadSL SL = false → P.ahead p.ℓ = none → RelCT isa (RS p D SL E I) b (RS p D SL E J)) :
+    RelCT isa (RS p D SL E I) (withAhead P p.ℓ a b) (RS p D SL E J) := by
+  have h2 := hd.2
+  unfold withAhead
+  cases hv : P.viaSlots
+  · rw [ifn (by decide)]
+    cases e : aheadSL SL
+    · rw [e] at h2
+      rw [ifn (by rw [h2]; decide)]
+      exact hb e (by simpa using h2)
+    · rw [e] at h2
+      rw [ifp h2]
+      exact ha e h2
+  · rw [ifp rfl]
+    have hne : SL ≠ [] := by
+      rintro rfl
+      exact absurd (hd.1 hv).2 (by simp)
+    refine RelCT.seq (R := RS p D SL E fun σ s => I σ s ∧ s.zf = some (!aheadSL SL))
+      (liftT hI (fun σ s hpre h => WP.mono (testAhead_ok (D := D) (hI _ _ h).top (hpre.2.2.2.2 hne) ((hI _ _ h).lay.iR hin))
+        fun s1 ⟨hP1, hz⟩ => ⟨hn _ _ _ h hP1, hz⟩) (block_tr rfl fun x y h => lrel_rbx h)) ?_
+    have hev : ∀ s : State, isa.eval .ne s = s.zf.map (!·) := fun _ => rfl
+    refine RelCT.ite ?_ ?_ ?_
+    · rintro x y ⟨_, _, _, _, _, _, ⟨_, z₁⟩, ⟨_, z₂⟩⟩
+      rw [hev, hev, z₁, z₂]
+    · refine relOf (φ := aheadSL SL = true) (fun x y ⟨⟨_, _, _, _, _, _, ⟨_, z₁⟩, _⟩, hb⟩ => ?_) fun e =>
+        RelCT.mono (ha e (h2.trans e)) (fun _ _ h => h.1.mono (fun _ _ h => h) fun _ _ h => h.1) fun _ _ h => h
+      rw [hev, z₁, Option.map_some, Bool.not_not] at hb
+      exact Option.some.inj hb
+    · refine relOf (φ := aheadSL SL = false) (fun x y ⟨⟨_, _, _, _, _, _, ⟨_, z₁⟩, _⟩, hb⟩ => ?_) fun e =>
+        RelCT.mono (hb e (by rw [e] at h2; simpa using h2)) (fun _ _ h => h.1.mono (fun _ _ h => h) fun _ _ h => h.1)
+          fun _ _ h => h
+      rw [hev, z₁, Option.map_some, Bool.not_not] at hb
+      exact Option.some.inj hb
+
+theorem aheadY_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : ∀ r < p.ℓ, aheadRChk p r = true)
+    {E : State → State → Prop} {t : Nat} :
+    RelCT isa (RS p D SL E fun σ s => IAr p D SL σ t 0 s) (seqR (aheadR P p) 0 p.ℓ)
+      (RS p D SL E fun σ s => ICm p D SL σ t p.ℓ s) := by
+  refine RelCT.mono (seqR_tr (R := fun r => RS p D SL E fun σ s => IAr p D SL σ t r s) p.ℓ 0 fun r _ hr => ?_)
+    (fun x y h => h) fun x y h => h.mono (fun _ _ h => h) fun _ _ h => by
+      rw [Nat.zero_add] at h; exact ⟨h.1.l, h.1.y, h.1.yh⟩
+  have hr' : r < p.ℓ := by omega_using [hr]
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := aheadRChk_spec (hc r hr')
+  refine RelCT.seq (R := RS p D SL E fun σ s => ICy p D SL σ t (r + 1) r s ∧ AhT p σ t s)
+    (liftT (fun _ _ h => h.1.l.st) (fun _ _ _ h => aheadBup_ok hP (hc r hr') hr' h) (bupAt_tr hP c6 c7 c1)) ?_
+  exact liftL (T := fun s => ∃ σ, ICy p D SL σ t (r + 1) r s) (fun σ s h => ⟨h.1.l.st, σ, h.1⟩)
+    (fun _ _ _ h => WP.mono (yhR_okF hP c3 (Nat.lt_succ_self r) h.1) fun s2 ⟨h2, hP2⟩ =>
+      ⟨h2, h.2.step h.1.l.st.lay hP2 c5⟩) (yhR_trL hP c3 (Nat.lt_succ_self r))
+
+/-- The call leaks its pointers. -/
+theorem ahead_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) :
+    RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (x.mem.readW (pa x (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16 ∧
+      (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P p.ℓ hMsg (r8P p)) fun _ _ => True := by
+  obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
+  exact aheadCall_tr hP e (fun hv => (hd.1 hv).2) (ahcChk_spec hc).1
+
+theorem ahead_okL {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {s : State} (L : Lay D SL (sgR p) (sgW p) s)
+    (hk : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
+    WP isa (aheadAt P p.ℓ hMsg (r8P p)) s fun s' => (∃ W, PostB D s s' W) ∧ True := by
+  obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
+  exact WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2) L (ahcChk_spec hc).1 hk) fun _ h => ⟨⟨_, h.1⟩, trivial⟩
+
+theorem aheadHash_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {E : State → State → Prop} {t : Nat} :
+    RelCT isa (RS p D SL E fun σ s => ICh p D SL σ t p.k s) (aheadHash P p) (RS p D SL E fun σ s => IC p D SL σ t s) := by
+  obtain ⟨ca, i1, i2, w1, w2, w3, w4, k1, k2, a3, a4, ck, cs, cq, hn, hl⟩ := ahhChk_spec hc
+  have hrate : (136 : Nat) ∈ VG.Spec.Sha3.rates := by decide
+  refine liftL (T := fun s => s.mem.readW (pa s (sc oKAP)) 64 = BitVec.ofNat 64 (p.ℓ * t) ∧ t < 814)
+    (fun σ s h => ⟨h.c.l.st, h.c.l.kap, h.c.l.t_lt⟩) (fun _ _ _ h => aheadHash_ok hP hd ha hy hc h) ?_
+  unfold aheadHash
+  refine seqL (J := fun s => (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16)
+    (block_tr rfl fun x y h => lrel_rbx h.1) (fun x L ⟨h1, h2⟩ => WP.mono (setKN_ok hl i1 i2 L) fun x' ⟨hP1, hk⟩ => ?_) ?_
+  · rw [h1, ofNat64_add, ← Nat.mul_succ] at hk
+    exact ⟨⟨_, hP1⟩, (ahKN ca (show t + 1 ≤ 814 from h2) hk).2⟩
+  refine seqL (J := fun _ => True) (ahead_tr hP hd ha ca) (fun x L h => ahead_okL hP hd ha ca L h) ?_
+  refine RelCT.mono (RelCT.seq (LRel.step (sgB_bases p) (kabs_tr hP.kok hP.hD ck cs hrate (by decide))
+      fun x Lx => WP.mono (kabs_ok hP.kok Lx hP.hD ck cs hrate (by decide)) fun _ h => ⟨_, h.1⟩)
+    (RelCT.seq (LRel.step (sgB_bases p) (kpad_tr hP.kok hP.hD ck hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
+      fun x Lx => WP.mono (kpad_ok hP.kok Lx hP.hD ck hrate (Nat.mod_lt _ (by decide)) (show 0x1f < 256 by decide))
+        fun _ h => ⟨_, h.1⟩)
+      (ksqz_tr hP.kok hP.hD ck cq hrate))) (fun _ _ h => h.1) fun _ _ h => h
+
+theorem aheadInit_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+    (ha : (P.ahead p.ℓ).isSome = true) (hc : ahiChk p = true) {E : State → State → Prop} :
+    RelCT isa (RS p D SL E fun σ s => IL0 p D SL σ 0 s) (aheadInit P p)
+      (RS p D SL E fun σ s => IL0 p D SL σ 0 s ∧ AhT p σ 0 s) := by
+  obtain ⟨ca, cc, i2, w1, w2, w3, k2⟩ := ahiChk_spec hc
+  have hcc := copyChk_spec cc
+  refine liftT (fun _ _ h => h.st) (fun _ _ _ h => aheadInit_ok hP hd ha hc h) ?_
+  unfold aheadInit
+  refine RelCT.mono (P := fun x y => LRel D SL (sgR p) (sgW p) x y ∧ True ∧ True) ?_ (fun _ _ h => ⟨h, trivial, trivial⟩)
+    fun _ _ h => h
+  refine seqL (I := fun _ => True) (J := fun _ => True)
+    (RelCT.mono (copy_tr hcc.2.2.2.1 hcc.2.2.2.2.1 hcc.2.2.2.2.2.1 hcc.2.2.2.2.2.2.1 hcc.2.2.2.2.2.2.2
+      fun x y h => ⟨lrel_rbx h.1 _ (List.mem_singleton_self _), h.1.regs (.r12, 64) (by simp [sgR, sgW])⟩)
+      (fun _ _ h => h) fun _ _ h => h)
+    (fun x L _ => WP.mono (copy_okB L cc) fun _ ⟨hP', _⟩ => ⟨⟨_, hP'⟩, trivial⟩) ?_
+  refine seqL (I := fun _ => True) (J := fun s => (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16)
+    (block_tr rfl fun x y h => lrel_rbx h.1)
+    (fun x L _ => WP.mono (setQ_okB L (show Reg.rbx ≠ .rax by decide) (by decide) i2) fun _ ⟨hP', _, hm⟩ => ⟨⟨_, hP'⟩, ?_⟩)
+    (ahead_tr hP hd ha ca)
+  rw [hP'.pa (sc_bases _), hm, Mem.readW_writeW_self64]; decide
 
 theorem commit_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (hc : cChk p = true)
     {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => HL p D SL σ t s) (commit P p) (RS p D SL E fun σ s => IC p D SL σ t s) := by
-  have hc' := hc
-  simp only [cChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc'
-  obtain ⟨⟨⟨⟨⟨hrf, hrest⟩, hw⟩, hh⟩, hs⟩, _⟩ := hc'
+  have cs := cChk_spec hc
   unfold commit
-  refine RelCT.seq (refill_tr hP hd hrf (restChk_lt hrest)) ?_
   refine RelCT.seq (R := RS p D SL E fun σ s => ICw p D SL σ t 0 s) ?_ (RelCT.seq (R := RS p D SL E fun σ s => ICh p D SL σ t 0 s)
     ?_ (RelCT.seq (R := RS p D SL E fun σ s => ICh p D SL σ t p.k s) ?_ ?_))
-  · exact RelCT.mono (maskY_tr hP hd hrest)
-      (fun x y h => h.mono (fun _ _ h => h) fun _ _ h =>
-        ⟨h, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩)
-      fun x y h => h.mono (fun _ _ h => h) fun _ _ h => ⟨h.l, h.y, h.yh, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  · refine RelCT.mono (withAhead_tr (J := fun σ s => ICm p D SL σ t p.ℓ s) hd cs.ah (fun _ _ h => h.st)
+      (fun _ _ _ h hP0 => h.step hP0 cs.hl)
+      (fun hy _ => RelCT.mono (aheadY_tr hP cs.ahr) (fun x y h => h.mono (fun _ _ h => h) fun _ _ h => h.ar hy) fun _ _ h => h)
+      fun _ ha => RelCT.seq (refill_tr hP hd ha cs.rf (restChk_lt cs.rest)) (RelCT.mono (maskY_tr hP hd ha cs.rest)
+        (fun x y h => h.mono (fun _ _ h => h) fun _ _ h =>
+          ⟨h, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun _ _ h => h))
+      (fun _ _ h => h) fun x y h => h.mono (fun _ _ h => h) fun _ _ h => ⟨h.l, h.y, h.yh, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   · refine RelCT.mono (seqR_tr (R := fun i => RS p D SL E fun σ s => ICw p D SL σ t i s) p.k 0 fun i _ hi =>
       liftL (T := fun s => ∃ σ, ICw p D SL σ t i s) (fun σ s h => ⟨h.l.st, σ, h⟩)
-        (fun _ _ _ h => rowW_ok hP hd (hw i (by omega_using [hi])) (by omega_using [hi]) h) (rowW_trL hP hd (hw i (by omega_using [hi])) (by omega_using [hi])))
+        (fun _ _ _ h => rowW_ok hP hd (cs.w i (by omega_using [hi])) (by omega_using [hi]) h) (rowW_trL hP hd (cs.w i (by omega_using [hi])) (by omega_using [hi])))
       (fun x y h => h) fun x y h => by rw [Nat.zero_add] at h; exact h.mono (fun _ _ h => h) fun _ _ h =>
         ⟨h, by simp [w1Enc]; rfl⟩
   · refine RelCT.mono (seqR_tr (R := fun i => RS p D SL E fun σ s => ICh p D SL σ t i s) p.k 0 fun i _ hi =>
       liftL (T := fun s => ∃ σ, ICh p D SL σ t i s) (fun σ s h => ⟨h.c.l.st, σ, h⟩)
-        (fun _ _ _ h => w1R_ok hP (hh i (by omega_using [hi])) (by omega_using [hi]) h) (w1R_trL hP (hh i (by omega_using [hi])) (by omega_using [hi])))
+        (fun _ _ _ h => w1R_ok hP (cs.h i (by omega_using [hi])) (by omega_using [hi]) h) (w1R_trL hP (cs.h i (by omega_using [hi])) (by omega_using [hi])))
       (fun x y h => h) fun x y h => by rwa [Nat.zero_add] at h
-  · exact liftT (fun _ _ h => h.c.l.st) (fun _ _ _ h => ctShake_ok hP hc h)
-      (RelCT.mono (shake_tr hP.kok (sgB_bases p) hP.hD hs) (fun _ _ h => h) fun _ _ _ => trivial)
+  · exact withAhead_tr hd cs.ah (fun _ _ h => h.c.l.st) (fun _ _ _ h hP0 => h.nil hP0 cs)
+      (fun hy ha => aheadHash_tr hP hd ha hy cs.ahh) fun ho _ =>
+        liftT (fun _ _ h => h.c.l.st) (fun _ _ _ h => ctShake_ok hP ho hc h)
+          (RelCT.mono (shake_tr hP.kok (sgB_bases p) hP.hD cs.shake) (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.MlDsa.X86_64.Sign

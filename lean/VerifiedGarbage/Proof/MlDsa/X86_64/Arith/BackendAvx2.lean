@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -689,7 +690,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 
 /-- The AVX2 code. -/
 theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, fun _ _ h => nomatch h⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -742,7 +743,8 @@ def ArithImpl.avx2 : ArithImpl where
       rejBounded := .of_bits Sample.RejBoundedY.verified (by lit_decide)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask8) (by lit_decide)
-        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }
+        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+      ahead := fun _ _ h => nomatch h }
   features := ["avx", "avx2"]
   level := .avx
   sides := avx2_sides
@@ -761,11 +763,17 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     dot7 := Avx512.dot 7
     dot8 := Avx512.dot 8
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
+    ahead := fun ℓ => if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead
     sfx := "_avx512"
     nsfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide,
+    fun ℓ c h => by
+      have h' : (if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead) = some c := h
+      split at h'
+      · cases h'
+      · cases h'; lit_decide⟩
 
 /-- AVX2 arithmetic with AVX-512 transforms, sums of products and sums of windows, and the AVX-512VL four-state
 permutation in the samplers: its other functions are the AVX2 code's, which it calls by their names (`asfx`,
@@ -798,7 +806,13 @@ def ArithImpl.avx512 : ArithImpl where
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     expandMask8 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true)) (by lit_decide)
-      ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }
+      ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+    ahead := fun ℓ c h => by
+      have h' : (if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead) = some c := h
+      split at h'
+      · cases h'
+      · cases h'
+        exact FnOk.of Sample.Ahead.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex
   sides := avx512_sides

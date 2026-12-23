@@ -26,6 +26,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.RowPack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.W1
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Mask8
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedShortCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttShort
@@ -1294,6 +1295,7 @@ structure BackendOk (B : Backend) : Prop where
   bitPack : FnOk (fun S => Proof.MlDsa.bitPackContract X86_64.abi S) B.bitPack
   rejBounded : BoundedOk B.rejBounded
   expandMask8 : Mask8Ok B.expandMask8
+  ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Ahead.aheadK) c
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -1325,6 +1327,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   bitPack : X86_64.Scrub.calleeSide B.bitPack k 24 = true
   rejBounded : X86_64.Scrub.calleeSide B.rejBounded k 24 = true
   expandMask8 : X86_64.Scrub.calleeSide B.expandMask8 k 24 = true
+  ahead : ∀ ℓ c, B.ahead ℓ = some c → X86_64.Scrub.calleeSide c k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -1387,7 +1390,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, fun _ _ h => nomatch h⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -1427,7 +1430,8 @@ def ArithImpl.sse2 : ArithImpl where
       rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)
-        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }
+        ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+      ahead := fun _ _ h => nomatch h }
   features := []
   level := .sse
   sides := sse2_sides

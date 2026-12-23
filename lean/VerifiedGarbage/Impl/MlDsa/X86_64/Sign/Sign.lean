@@ -186,12 +186,12 @@ def cpM4 (o g k : Nat) : Prog isa :=
 
 /-- `y[4g], …, y[4g + 3]`, four at a time, and their `ŷ`. -/
 def mask4 (g : Nat) : Prog isa :=
-  .seq (seqR (cpM4 oMS4 g) 0 4) (.seq (mask4At P p.γ₁ (yP p (4 * g)) (r8P p)) (seqR (yhR P p) (4 * g) 4))
+  .seq (seqR (cpM4 oMS4 g) 0 4) (.seq (mask4At P p.ℓ p.γ₁ (yP p (4 * g)) (r8P p)) (seqR (yhR P p) (4 * g) 4))
 
 /-- `y`, eight at a time, from `y[0]` (the eighth polynomial, of `κ + 7`, is not
 used: it lands on `ŷ[0]` when `ℓ = 7`), and its `ŷ`. -/
 def mask8 : Prog isa :=
-  .seq (seqR (cpM4 oMS8 0) 0 8) (.seq (mask8At P p.γ₁ (yP p 0) (r8P p)) (seqR (yhR P p) 0 p.ℓ))
+  .seq (seqR (cpM4 oMS8 0) 0 8) (.seq (mask8At P p.ℓ p.γ₁ (yP p 0) (r8P p)) (seqR (yhR P p) 0 p.ℓ))
 
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
 def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)) (invNttAt P (wP p i))
@@ -209,7 +209,7 @@ def cpK (k : Nat) : Prog isa :=
 and of the three after it, four at a time. -/
 def refill : Prog isa :=
   bif p.ℓ % 4 == 1 then .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .and .rax (.imm 3)])
-    (.ite .e (.seq (seqR (cpK p) 0 4) (mask4At P p.γ₁ (kpP p 0) (r8P p))) (.block []))
+    (.ite .e (.seq (seqR (cpK p) 0 4) (mask4At P p.ℓ p.γ₁ (kpP p 0) (r8P p))) (.block []))
   else .block []
 
 /-- `y[ℓ - 1]`, which `refill` sampled, and its `ŷ`. -/
@@ -226,11 +226,35 @@ def maskRest : Prog isa :=
 def maskY : Prog isa :=
   bif p.ℓ % 4 == 3 then mask8 P p else .seq (seqR (mask4 P p) 0 (p.ℓ / 4)) (maskRest P p)
 
+/-! Where a variant samples the masks of an attempt beside the commitment hash of the one before it
+(`withAhead`): `vg_mldsa_masks_ahead` absorbs the hash's first 680 bytes and writes the output of the
+seeds of the next attempt's masks to `r8P`, that of `y[r]` at byte `680 (r + 1)`. The masks of the first
+attempt come from a call before the loop, whose hash state is not used. The hash's message is `μ`, copied
+just before `W1`, and `w1Encode(w₁)`. -/
+
+/-- Where the message of the commitment hash is: `μ`, then `W1`. -/
+abbrev hMsg : Ptr := sc (oW1 - 64)
+
+/-- `y[r]`, from its output, and its `ŷ`. -/
+def aheadR (r : Nat) : Prog isa :=
+  .seq (bitUnpackAt P (.rbx, (r8P p).2 + 680 * (r + 1)) (zLen p) (p.γ₁ - 1) p.γ₁ (yP p r)) (yhR P p r)
+
+/-- `μ` to the message, and the masks of the first attempt. -/
+def aheadInit : Prog isa :=
+  .seq (copy hMsg (.r12, 0) 64) (.seq (.block (setQ (sc oKN) 0)) (aheadAt P p.ℓ hMsg (r8P p)))
+
+/-- `c̃`, and the output for the masks of the next attempt. -/
+def aheadHash : Prog isa :=
+  .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)), .store (at_ .rbx oKN) .rax])
+    (.seq (aheadAt P p.ℓ hMsg (r8P p))
+      (.seq (kabs P (sc (oW1 + 616)) (p.k * w1Len p - 616) 136 0)
+        (.seq (kpad P 136 ((64 + p.k * w1Len p) % 136) 0x1f) (ksqz P 136 (sc oCT) (cLen p)))))
+
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=
-  .seq (refill P p) (.seq (maskY P p)
+  .seq (withAhead P p.ℓ (seqR (aheadR P p) 0 p.ℓ) (.seq (refill P p) (maskY P p)))
     (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
-      (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
+      (withAhead P p.ℓ (aheadHash P p) (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
 
 /-- What `vg_mldsa_add_windows` adds to the coefficients of a table, which are then not negative
 and at most twice this. -/
@@ -288,10 +312,11 @@ def iter : Prog isa :=
     (.seq (.block [.alu32 .test .rax (.reg .rax)]) (.seq (.ite .ne (checks P p) (.block (([.mov32 .r15 (.imm 0)] : List Instr) ++ setQ (sc oCNT) 1)))
       (.block [.mov .rax (.mem (at_ .rbx oCNT)), .alu .sub .rax (.imm 1), .store (at_ .rbx oCNT) .rax]))))
 
-/-- The rejection sampling loop: `κ ← 0`, `CNT ← 814`, and iterations while
-`CNT ≠ 0`. -/
+/-- The rejection sampling loop: `κ ← 0`, `CNT ← 814`, the masks of the first
+attempt if they are sampled ahead, and iterations while `CNT ≠ 0`. -/
 def signLoop : Prog isa :=
-  .seq (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814)) (.loop (iter P p) .ne)
+  .seq (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814))
+    (.seq (withAhead P p.ℓ (aheadInit P p) (.block [])) (.loop (iter P p) .ne))
 
 /-! ### The signature -/
 
@@ -304,7 +329,7 @@ def output : Prog isa :=
     (hintBitPackAt P (hP 0) (256 * p.k) p.ω (.r14, sigH p) (p.ω + p.k)))
 
 def pro : List Instr :=
-  topPro .r8 [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx), (.r14, .rcx)] ++ [.store (at_ .r8 oFL) .r9]
+  topPro .r8 [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx), (.r14, .rcx)] ++ [.store (at_ .r8 oFL) .r9, .store (at_ .r8 oAH) .r10]
 
 /-- `t̂₀[r]`, from the key's row `r`. -/
 def copyT0 (r : Nat) : Prog isa := copy (t0P p r) (rowP p r 0) 1024
@@ -342,8 +367,9 @@ abbrev viaBytes (ns : List String) : Nat := 8 * (2 * (ns.length / 2) + 1)
 
 /-- A signing function whose callees are `ns`: their addresses in the words
 of a frame, then the call of the body `c`, named `n`, that calls them by
-those words (`Prims.viaSlots`), and that the variants share. -/
-def signVia (ns : List String) (n : String) (c : Prog isa) : Prog isa :=
-  .frame (.subRsp (viaBytes ns)) (.seq (.block (fillSlots 0 ns)) (.call n c)) (.addRsp (viaBytes ns))
+those words (`Prims.viaSlots`), and that the variants share. `a` is `Prims.aheadBit`. -/
+def signVia (a : Nat) (ns : List String) (n : String) (c : Prog isa) : Prog isa :=
+  .frame (.subRsp (viaBytes ns)) (.seq (.block (fillSlots 0 ns ++ ([.mov32 .r10 (.imm (BitVec.ofNat 32 a))] : List Instr)))
+    (.call n c)) (.addRsp (viaBytes ns))
 
 end VG.Impl.MlDsa.X86_64.Sign

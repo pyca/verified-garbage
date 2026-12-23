@@ -26,8 +26,8 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Round
 /-!
 # ML-DSA signing on x86-64: a variant's entry to the shared body
 
-`signVia ns n c` stores the addresses of the callees `ns` in the words of a
-frame (`fillSlots`), then calls the body `c` that the variants share, which
+`signVia a ns n c` stores the addresses of the callees `ns` in the words of a
+frame (`fillSlots`) and `a` in `r10`, then calls the body `c` that the variants share, which
 calls them by those words. What the stores leave (`fillSlots_ok`): the
 memory `fillMem`, in which each word holds its callee's address
 (`fillMem_read`), changed only in the words (`fillMem_frame`).
@@ -117,6 +117,20 @@ theorem fillSlots_ok : ∀ (ns : List String) (o : Nat) (s : State),
       exact hw (i + 1) (by simp only [List.length_cons]; omega_using [hi])
     · rw [hm2, hm, hsp, hy, List.map_cons, fillMem]
 
+/-- `fillSlots_ok`, and then `a` in `r10`: whether the callees sample masks ahead. -/
+theorem fillA_ok {a : Nat} {ns : List String} (ha : a = if aheadSL ns then 1 else 0) (s : State)
+    (hw : ∀ i < ns.length, InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 (0 + 8 * i)) 8) :
+    WP isa (.block (fillSlots 0 ns ++ ([.mov32 .r10 (.imm (BitVec.ofNat 32 a))] : List Instr))) s fun s' =>
+      (s'.mem = fillMem s.mem (s.gpr .rsp) 0 (ns.map s.syms) ∧ s'.mxcsr = s.mxcsr ∧
+        s'.gpr .r10 = if aheadSL ns then 1 else 0) ∧ Keep [.rax, .r10] s s' := by
+  rw [WP.block_append_iff]
+  refine WP.mono (fillSlots_ok ns 0 s hw) fun s1 ⟨⟨hm, hx⟩, k⟩ => ?_
+  refine WP.mono (WP.keep [.r10] (Q := fun s2 => s2.mem = s1.mem ∧ s2.mxcsr = s1.mxcsr ∧
+    s2.gpr .r10 = (BitVec.ofNat 32 a).setWidth 64) (by xrun; rfl) (by rfl)) fun s2 ⟨⟨hm2, hx2, h2⟩, k2⟩ =>
+      ⟨⟨hm2.trans hm, hx2.trans hx, h2.trans ?_⟩, k.trans k2⟩
+  rw [ha]
+  cases aheadSL ns <;> rfl
+
 /-- The rows of a private matrix key are in its bytes. -/
 theorem KeyRows.congr {p : Params} {s t : State} (hr : t.gpr .rdi = s.gpr .rdi)
     (hb : bytesAt t.mem (s.gpr .rdi) (matrixSecretKeyBytes p) = bytesAt s.mem (s.gpr .rdi) (matrixSecretKeyBytes p))
@@ -172,7 +186,7 @@ abbrev viaRd (p : Params) (ns : List String) (σ : State) : List Region :=
 /-- The body is entered with memory that differs from `σ`'s only below `rsp`. -/
 theorem via_frame (hB : viaBytes ns < 4096) (hsp : D + viaBytes ns + 8 ≤ (σ.gpr .rsp).toNat) {s1 : State}
     (hm1 : s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms))
-    (k1 : Keep [.rax] (allocState (viaBytes ns) σ) s1) (rd wr : List Region) :
+    (k1 : Keep [.rax, .r10] (allocState (viaBytes ns) σ) s1) (rd wr : List Region) :
     Frame [below (σ.gpr .rsp) (D + viaBytes ns + 8)] σ.mem (s1.callEntry.withRegions rd wr).mem := by
   have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   have hs1 : s1.gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns) := by rw [k1.gpr (by decide), allocState_rsp']
@@ -194,7 +208,8 @@ theorem via_frame (hB : viaBytes ns < 4096) (hsp : D + viaBytes ns + 8 ≤ (σ.g
 /-- The state after the stores is entered in the body's contract. -/
 theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + viaBytes ns + 8)).pre σ) {s1 : State}
     (hm1 : s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms))
-    (k1 : Keep [.rax] (allocState (viaBytes ns) σ) s1) (hy1 : s1.syms = σ.syms) :
+    (k1 : Keep [.rax, .r10] (allocState (viaBytes ns) σ) s1) (hy1 : s1.syms = σ.syms)
+    (h10 : s1.gpr .r10 = if aheadSL ns then 1 else 0) :
     (signKS p D ns).pre (s1.callEntry.withRegions (viaRd p ns σ) σ.wr) := by
   have hp' := hp
   obtain ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, r1, r2, r3, r4, r5, k1', k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp,
@@ -207,8 +222,8 @@ theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + 
   have hmt : t.mem = s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0) := by rw [ht]; rfl
   have hsy : t.syms = σ.syms := by rw [ht]; exact hy1
   rw [← ht]
-  have eg : ∀ r, r ≠ .rsp → r ≠ .rax → t.gpr r = σ.gpr r := fun r h1 h2 => by
-    rw [ht, State.withRegions_gpr, State.callEntry_gpr _ h1, k1.gpr (by simpa using h2), allocState_gpr' _ _ h1]
+  have eg : ∀ r, r ≠ .rsp → r ∉ ([.rax, .r10] : List Reg) → t.gpr r = σ.gpr r := fun r h1 h2 => by
+    rw [ht, State.withRegions_gpr, State.callEntry_gpr _ h1, k1.gpr h2, allocState_gpr' _ _ h1]
   have hs1 : s1.gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 B := by rw [k1.gpr (by decide), allocState_rsp']
   have esp : t.gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 (B + 8) := by
     rw [ht, State.withRegions_gpr, State.callEntry_rsp, hs1]; exact sub_sub_ofNat _ _ 8
@@ -248,7 +263,7 @@ theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + 
   have hby : ∀ {a : Addr} {l : Nat}, (below (σ.gpr .rsp) (D + B + 8)).Disjoint ⟨a, l⟩ → l ≤ 2 ^ 64 →
       bytesAt t.mem a l = bytesAt σ.mem a l := fun hd hl =>
     VG.Proof.MlKem.bytesAt_frame hfr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hd.symm) hl
-  refine ⟨?_, ?_, .inr ?_, fun i hi => ?_⟩
+  refine ⟨?_, ?_, .inr ?_, fun i hi => ?_, fun _ => ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     all_goals simp only [hrd', hwr', hL, e1, e2, e3, e4, e5, e9, hspN]
     · simp only [slotRs, hns, ↓reduceIte, hsR, viaRd, List.cons_append, List.nil_append, hB']
@@ -304,6 +319,7 @@ theorem via_pre (hns : ns ≠ []) (hB : viaBytes ns < 4096) (hp : (signK p (D + 
     rw [hmt, hs1, ha, readW_writeW_base _ _ _ (by omega_using []) (by omega_using [hi, hB, hlen]), hb, hm1,
       fillMem_read _ _ _ 0 i (by simpa using hi) (by simp only [List.length_map]; omega_using [hB, hlen]),
       hsy, List.getElem_map]
+  · rw [ht, State.withRegions_gpr, State.callEntry_gpr _ (by decide), h10]
 
 end
 
@@ -329,7 +345,7 @@ theorem fillSlots_blockOk : ∀ (o : Nat) (ns : List String), blockOk [.rsp] (fi
 
 /-- The regions of the call of the body, from the state after the stores. -/
 theorem via_covers (hB : viaBytes ns < 4096) (hrd : σ.rd = [⟨σ.gpr .rdi, skL p σ⟩, ⟨σ.gpr .rsi, 64⟩, ⟨σ.gpr .rdx, 32⟩])
-    {s1 : State} (k1 : Keep [.rax] (allocState (viaBytes ns) σ) s1) :
+    {s1 : State} (k1 : Keep [.rax, .r10] (allocState (viaBytes ns) σ) s1) :
     Covers (viaRd p ns σ ++ σ.wr) (s1.rd ++ s1.wr) ∧ Covers σ.wr s1.wr := by
   have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   have hrd1 : s1.rd = σ.rd := k1.2.1
@@ -358,27 +374,27 @@ theorem via_w0 (hB : viaBytes ns < 4096) : ∀ i < ns.length, InRegions (allocSt
 
 /-- `signVia` from a state of `signK` with room for its frame and the call:
 the body, run by the words of the frame, does what `signK` says. -/
-theorem signVia_ok (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c : Prog isa}
+theorem signVia_ok {a : Nat} (ha : a = if aheadSL ns then 1 else 0) (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c : Prog isa}
     (hv : ∀ s, (signKS p D ns).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (signKS p D ns).post s s')
     (hsp : NoSp c) (hd : 8 * c.depth ≤ D) (hD : D < 2 ^ 32)
     (hp : (signK p (D + viaBytes ns + 8)).pre σ) :
-    WP isa (signVia ns n c) σ fun s' => abiPreserved σ s' ∧ (signK p (D + viaBytes ns + 8)).post σ s' := by
+    WP isa (signVia a ns n c) σ fun s' => abiPreserved σ s' ∧ (signK p (D + viaBytes ns + 8)).post σ s' := by
   have hp' := hp
   obtain ⟨hrd, hwr, _, _, _, _, _, _, _, _, _, _, r4, r5, k1', k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp0, -⟩ := hp'
   have hlen : 8 * ns.length ≤ viaBytes ns ∧ viaBytes ns % 8 = 0 := by unfold viaBytes; omega_using []
   unfold signVia
   refine sub_frame_ok ⟨Nat.mul_pos (by decide) (Nat.succ_pos _), hB, by omega_using [hlen]⟩ (by omega_using [hsp0, hlen]) ?_
-  refine WP.seq (WP.mono_syms (fillSlots_ok ns 0 _ (via_w0 hB)) fun s1 ⟨⟨hm1, hx1⟩, k1⟩ hy1 => ?_)
+  refine WP.seq (WP.mono_syms (fillA_ok ha _ (via_w0 hB)) fun s1 ⟨⟨hm1, hx1, h10⟩, k1⟩ hy1 => ?_)
   have hm1' : s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms) := by
     rw [hm1, allocState_rsp']; rfl
   have hs1 : s1.gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns) := by rw [k1.gpr (by decide), allocState_rsp']
   obtain ⟨hc, hw⟩ := via_covers hB hrd k1
-  refine WP.call_mx hv hsp (by omega_using [hd, hD]) (via_pre hns hB hp hm1' k1 hy1) hc hw
+  refine WP.call_mx hv hsp (by omega_using [hd, hD]) (via_pre hns hB hp hm1' k1 hy1 h10) hc hw
     fun s' hrd' hwr' hcs hf _ hpost hmx => ⟨by rw [hcs .rsp (by decide), k1.gpr (by decide)], hwr'.trans k1.2.2,
       fun m u hm => ?_⟩
   have hsp' : s'.gpr .rsp = (allocState (viaBytes ns) σ).gpr .rsp := by rw [hcs .rsp (by decide), k1.gpr (by decide)]
-  have eg : ∀ r, r ≠ .rsp → r ≠ .rax → s1.gpr r = σ.gpr r := fun r h1 h2 => by
-    rw [k1.gpr (by simpa using h2), allocState_gpr' _ _ h1]
+  have eg : ∀ r, r ≠ .rsp → r ∉ ([.rax, .r10] : List Reg) → s1.gpr r = σ.gpr r := fun r h1 h2 => by
+    rw [k1.gpr h2, allocState_gpr' _ _ h1]
   have fg : ∀ r, r ≠ .rsp → (freeState (viaBytes ns) s').gpr r = s'.gpr r := fun r h => freeState_gpr h
   have fsp : (freeState (viaBytes ns) s').gpr .rsp = σ.gpr .rsp := freeState_rsp hsp'
   have hsub : 8 * (c.depth + 1) ≤ D + 8 := by omega_using [hd]
@@ -412,7 +428,9 @@ theorem signVia_ok (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
   refine ⟨⟨fun r hr => ?_, hr3.trans (hr2.trans hr1), ?_⟩, ?_⟩
   · by_cases h : r = .rsp
     · subst h; exact fsp
-    · have hax : r ≠ .rax := fun e => by subst e; exact absurd hr (by decide)
+    · have hax : r ∉ ([.rax, .r10] : List Reg) := fun e => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at e
+        rcases e with rfl | rfl <;> exact absurd hr (by decide)
       show (freeState (viaBytes ns) s').gpr r = σ.gpr r
       rw [fg r h, hcs r hr, eg r h hax]
   · show s'.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10
@@ -422,7 +440,7 @@ theorem signVia_ok (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
     have hby : ∀ {a : Addr} {l : Nat}, (below (σ.gpr .rsp) (D + viaBytes ns + 8)).Disjoint ⟨a, l⟩ → l ≤ 2 ^ 64 →
         bytesAt (s1.callEntry.withRegions (viaRd p ns σ) σ.wr).mem a l = bytesAt σ.mem a l := fun hd hl =>
       VG.Proof.MlKem.bytesAt_frame hfr (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact hd.symm) hl
-    have tg : ∀ r, r ≠ .rsp → r ≠ .rax → (s1.callEntry.withRegions (viaRd p ns σ) σ.wr).gpr r = σ.gpr r :=
+    have tg : ∀ r, r ≠ .rsp → r ∉ ([.rax, .r10] : List Reg) → (s1.callEntry.withRegions (viaRd p ns σ) σ.wr).gpr r = σ.gpr r :=
       fun r h1 h2 => by rw [State.withRegions_gpr, State.callEntry_gpr _ h1, eg r h1 h2]
     have hsk := skLen_le_skL p σ
     show Outcome _ _ _
@@ -439,12 +457,12 @@ theorem signVia_ok (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
 
 /-- The trace of `signVia` depends only on the public data and the callees'
 addresses: those of its body, from states that agree on them. -/
-theorem signVia_ct (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c : Prog isa}
+theorem signVia_ct {a : Nat} (ha : a = if aheadSL ns then 1 else 0) (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c : Prog isa}
     (hv : ∀ s, (signKS p D ns).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (signKS p D ns).post s s')
     (hct : ConstantTime isa (signKS p D ns).pre (signKS p D ns).pub c) :
     ConstantTime isa (signK p (D + viaBytes ns + 8)).pre
       (fun s₁ s₂ => (signK p (D + viaBytes ns + 8)).pub s₁ s₂ ∧ ∀ f ∈ ns, s₁.syms f = s₂.syms f)
-      (signVia ns n c) := by
+      (signVia a ns n c) := by
   refine relStart (Q := fun _ _ => True) ?_
   unfold signVia
   refine RelCT.mono (RelCT.subRsp (R := fun _ _ => True) ?_) (fun x y h => h) fun _ _ _ => trivial
@@ -455,15 +473,16 @@ theorem signVia_ct (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
     fun _ _ h => h
   refine RelCT.seq (relInv (I' := fun σ s1 =>
       s1.mem = fillMem σ.mem (σ.gpr .rsp - BitVec.ofNat 64 (viaBytes ns)) 0 (ns.map σ.syms) ∧
-        Keep [.rax] (allocState (viaBytes ns) σ) s1 ∧ s1.syms = σ.syms)
+        Keep [.rax, .r10] (allocState (viaBytes ns) σ) s1 ∧ s1.syms = σ.syms ∧
+        s1.gpr .r10 = if aheadSL ns then 1 else 0)
     (fun σ s _ hs => by
       subst hs
-      exact WP.mono_syms (fillSlots_ok ns 0 _ (via_w0 hB)) fun s1 ⟨⟨hm1, _⟩, k1⟩ hy1 =>
-        ⟨by rw [hm1, allocState_rsp']; rfl, k1, hy1⟩)
-    (block_tr (fillSlots_blockOk 0 ns) fun x y ⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩ r hr => by
+      exact WP.mono_syms (fillA_ok ha _ (via_w0 hB)) fun s1 ⟨⟨hm1, _, h10⟩, k1⟩ hy1 =>
+        ⟨by rw [hm1, allocState_rsp']; rfl, k1, hy1, h10⟩)
+    (block_tr (by rw [blockOk, List.all_append]; exact Bool.and_eq_true_iff.mpr ⟨fillSlots_blockOk 0 ns, rfl⟩) fun x y ⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr h₁ h₂
       rw [allocState_rsp', allocState_rsp', hpub.1.2.2.2.2.2.1])) ?_
-  refine RelCT.callEx hv hct fun x y ⟨σ₁, σ₂, p₁, p₂, ⟨hpub, hsy⟩, ⟨hm₁, k₁, hy₁⟩, ⟨hm₂, k₂, hy₂⟩⟩ => ?_
+  refine RelCT.callEx hv hct fun x y ⟨σ₁, σ₂, p₁, p₂, ⟨hpub, hsy⟩, ⟨hm₁, k₁, hy₁, ha₁⟩, ⟨hm₂, k₂, hy₂, ha₂⟩⟩ => ?_
   obtain ⟨c₁, w₁⟩ := via_covers hB p₁.1 k₁
   obtain ⟨c₂, w₂⟩ := via_covers hB p₂.1 k₂
   have q₁ := p₁; have q₂ := p₂
@@ -471,11 +490,11 @@ theorem signVia_ct (hns : ns ≠ []) (hB : viaBytes ns < 4096) {n : String} {c :
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, a1', a2', a3', _, _, b1', _, _, _, _, sp₂, _⟩ := q₂
   have hx1 : x.gpr .rsp = σ₁.gpr .rsp - BitVec.ofNat 64 (viaBytes ns) := by rw [k₁.gpr (by decide), allocState_rsp']
   have hy1 : y.gpr .rsp = σ₂.gpr .rsp - BitVec.ofNat 64 (viaBytes ns) := by rw [k₂.gpr (by decide), allocState_rsp']
-  refine ⟨_, _, _, _, via_pre hns hB p₁ hm₁ k₁ hy₁, via_pre hns hB p₂ hm₂ k₂ hy₂, ⟨?_, fun f hf => ?_⟩,
+  refine ⟨_, _, _, _, via_pre hns hB p₁ hm₁ k₁ hy₁ ha₁, via_pre hns hB p₂ hm₂ k₂ hy₂ ha₂, ⟨?_, fun f hf => ?_⟩,
     c₁, w₁, c₂, w₂, by rw [hx1, hy1, hpub.2.2.2.2.2.1]⟩
-  · have eg : ∀ {s s1 : State}, Keep [.rax] (allocState (viaBytes ns) s) s1 → ∀ r, r ≠ .rsp → r ≠ .rax →
+  · have eg : ∀ {s s1 : State}, Keep [.rax, .r10] (allocState (viaBytes ns) s) s1 → ∀ r, r ≠ .rsp → r ∉ ([.rax, .r10] : List Reg) →
         (s1.callEntry.withRegions (viaRd p ns s) s.wr).gpr r = s.gpr r := fun k r h1 h2 => by
-      rw [State.withRegions_gpr, State.callEntry_gpr _ h1, k.gpr (by simpa using h2), allocState_gpr' _ _ h1]
+      rw [State.withRegions_gpr, State.callEntry_gpr _ h1, k.gpr h2, allocState_gpr' _ _ h1]
     have hf₁ := via_frame (D := D) hB sp₁ hm₁ k₁ (viaRd p ns σ₁) σ₁.wr
     have hf₂ := via_frame (D := D) hB sp₂ hm₂ k₂ (viaRd p ns σ₂) σ₂.wr
     have hby : ∀ {s s1 : State}, Frame [below (s.gpr .rsp) (D + viaBytes ns + 8)] s.mem

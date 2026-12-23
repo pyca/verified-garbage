@@ -70,10 +70,12 @@ structure IB (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   ok : (s.gpr .rax).setWidth 32 = 1 → Pl s 0 (toRq (cV p σ (p.ℓ * t))) ∧
     (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
   bad : (s.gpr .rax).setWidth 32 = 0 → sampleInBall p.τ minBounds.ball (CTv p σ (p.ℓ * t)) = none
+  nx : aheadSL SL = true → AhT p σ (t + 1) s
 
 def bChk (p : Params) : Bool :=
   ballChk (sgB p) (sgW p) (cLen p) cP && icwChk p [(cP, 1024), (sc oPS, 2048)] p.k &&
-    keepB (sgB p) [(cP, 1024), (sc oPS, 2048)] (sc oCT) (cLen p) && decide ((cLen p, p.τ) ∈ ballParams)
+    keepB (sgB p) [(cP, 1024), (sc oPS, 2048)] (sc oCT) (cLen p) && decide ((cLen p, p.τ) ∈ ballParams) &&
+    ahChk p [(cP, 1024), (sc oPS, 2048)]
 
 theorem ball_val {τ : Nat} {x : List Byte} {r : BitVec 32} {out : Poly}
     (h : Outcome (fun b => (sampleInBall τ b.ball x).map toRq) r out) (h1 : r = 1)
@@ -91,10 +93,11 @@ theorem ball_val {τ : Nat} {x : List Byte} {r : BitVec 32} {out : Poly}
 theorem ball_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : bChk p = true) {σ : State} {t : Nat}
     {s : State} (h : IC p D SL σ t s) : WP isa (ballAt P (cLen p) p.τ cP) s (IB p D SL σ t) := by
   simp only [bChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨c1, c2⟩, c3⟩, hbp⟩ := hc
+  obtain ⟨⟨⟨⟨c1, c2⟩, c3⟩, hbp⟩, ca⟩ := hc
   refine WP.mono (ballCall_ok hP h.c.l.st.lay hbp c1) fun s' ⟨hP1, _, hred, hout, hmax⟩ => ?_
   rw [h.ct] at hout hmax
-  refine ⟨h.c.step hP1 c2, by rw [h.c.l.st.lay.keepBytes hP1 c3, h.ct], ?_, fun h1 => ?_, fun h0 => ?_⟩
+  refine ⟨h.c.step hP1 c2, by rw [h.c.l.st.lay.keepBytes hP1 c3, h.ct], ?_, fun h1 => ?_, fun h0 => ?_,
+    fun hy => (h.nx hy).step h.c.l.st.lay hP1 ca⟩
   · rcases hout with ⟨e, _⟩ | ⟨e, _⟩
     exacts [.inr e, .inl e]
   · refine ⟨?_, hmax h1⟩
@@ -159,6 +162,7 @@ structure KB (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   l : IL p D SL σ t s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t)
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
+  nx : aheadSL SL = true → AhT p σ (t + 1) s
 
 /-- Those of `z` and `r₀`: the challenge `c` at `ĉ`, and its windows. -/
 structure KW (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop
@@ -171,7 +175,8 @@ structure KC (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
     extends KB p D SL σ t s where
   c : Pl s 0 (chF (cV p σ (p.ℓ * t)))
 
-def kbChk (p : Params) (ws : List (Ptr × Nat)) : Bool := ilChk p ws && keepB (sgB p) ws (sc oCT) (cLen p)
+def kbChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
+  ilChk p ws && keepB (sgB p) ws (sc oCT) (cLen p) && ahChk p ws
 
 def kwChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   kbChk p ws && keepB (sgB p) ws cP 1024 && keepB (sgB p) ws (sc oWN) 244 && decide (p.τ ≤ 60)
@@ -191,7 +196,8 @@ theorem chal_of {p : Params} (hτ : p.τ ≤ 60) {σ : State} {κ : Nat}
 theorem KB.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : KB p D SL σ t s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : kbChk p ws = true) : KB p D SL σ t s' := by
   simp only [kbChk, Bool.and_eq_true] at hc
-  exact ⟨h.l.step hP hc.1, (h.l.st.lay.keepBytes hP hc.2).trans h.ct, h.some⟩
+  exact ⟨h.l.step hP hc.1.1, (h.l.st.lay.keepBytes hP hc.1.2).trans h.ct, h.some,
+    fun hy => (h.nx hy).step h.l.st.lay hP hc.2⟩
 
 theorem KW.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : KW p D SL σ t s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : kwChk p ws = true) : KW p D SL σ t s' := by
@@ -599,6 +605,7 @@ structure KA (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t)
   cc : Pl s 0 (toRq (cV p σ (p.ℓ * t)))
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
+  nx : aheadSL SL = true → AhT p σ (t + 1) s
 
 /-- Iteration `t` passed: `c̃`, `z` and `h`, and `CNT = 1`. -/
 structure EP (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s : State) : Prop where
@@ -623,10 +630,12 @@ structure EF (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   r15 : s.gpr .r15 = 0
   t_lt : t < 814
   rej : RejT p σ t
-  kp : KpT p σ t s
+  kp : aheadSL SL = false → KpT p σ t s
+  nx : aheadSL SL = true → AhT p σ (t + 1) s
 
 /-- What the challenge's windows need of the layout. -/
-def wnChk (p : Params) : Bool := winChk (sgB p) (sgW p) cP && keepB (sgB p) [(sc oWN, 244)] cP 1024
+def wnChk (p : Params) : Bool := winChk (sgB p) (sgW p) cP && keepB (sgB p) [(sc oWN, 244)] cP 1024 &&
+  ahChk p [(sc oWN, 244)] && ahChk p [(sc oKAP, 8)]
 
 /-- What the checks need of the layout. -/
 def ksChk (p : Params) : Bool :=
@@ -686,9 +695,10 @@ theorem cwin_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : k
   refine ksChk_spec hc fun c1 c2 c3 _ _ _ _ _ _ _ _ _ _ c13 _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   simp only [wnChk, Bool.and_eq_true] at c1
   have L := h.c.l.st.lay
-  refine WP.mono (winAt_ok hP.windows L c1.1 (chal_of (kwKb c13).2 h.some) (kwKb c13).2 h.cc) fun s1 ⟨hP1, _, hq1⟩ => ?_
+  refine WP.mono (winAt_ok hP.windows L c1.1.1.1 (chal_of (kwKb c13).2 h.some) (kwKb c13).2 h.cc) fun s1 ⟨hP1, _, hq1⟩ => ?_
   obtain I1 := h.c.step hP1 c2
-  exact ⟨⟨⟨I1.l, by rw [L.keepBytes hP1 c3, h.ct], h.some⟩, L.keepPoly hP1 c1.2 h.cc, by
+  exact ⟨⟨⟨I1.l, by rw [L.keepBytes hP1 c3, h.ct], h.some,
+      fun hy => (h.nx hy).step L hP1 c1.1.2⟩, L.keepPoly hP1 c1.1.1.2 h.cc, by
     rw [hP1.pa (sc_bases _)]; exact hq1⟩, I1.y, I1.w⟩
 
 /-- `r15 ← 1`, `ONES ← 0`. -/
@@ -777,7 +787,7 @@ abbrev kapAdd (p : Params) : List Instr := [.mov .rax (.mem (VG.Impl.MlKem.X86_6
 theorem kBranch_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t : Nat} {s : State}
     (h : KO p D SL σ t s) :
     WP isa (ifOkElse (.block (setQ (sc oCNT) 1)) (.block (kapAdd p))) s fun s' => EP p D SL σ t s' ∨ EF p D SL σ t s' := by
-  refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ _ c9 c10 c13 c14 c15 c16 c17 c18 c19 c20 c21 _ hl _ _ _ c23 => ?_
+  refine ksChk_spec hc fun c1 _ _ _ _ _ _ _ _ _ _ c9 c10 c13 c14 c15 c16 c17 c18 c19 c20 c21 _ hl _ _ _ c23 => ?_
   have B7 := h.b
   have L7 := B7.l.st.lay
   refine ifOkElse_ok (D := D) (fun s8 hP8 hcs8 hm8 hne => ?_) fun s8 hP8 hcs8 hm8 he => ?_
@@ -802,7 +812,8 @@ theorem kBranch_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t 
     have hP9' : PPostB D s8 s9 [(sc oKAP, 8)] := hP9
     refine .inr ⟨B8.l.k.step hP9' c19, ?_, by rw [L8.keepW hP9' c20, B8.l.cnt], B8.some, hfail,
       by rw [hcs9 _ (by decide), hcs8 _ (by decide), h.r15]; exact bit_zero.mpr hfail, B8.l.t_lt, B8.l.rej,
-      B8.l.kp.step L8 hP9' ((Bool.and_eq_true _ _).mp c19).2⟩
+      fun hn => (B8.l.kp hn).step L8 hP9' ((Bool.and_eq_true _ _).mp c19).2,
+      fun hy => (B8.nx hy).step L8 hP9' ((Bool.and_eq_true _ _).mp c1).2⟩
     rw [hP9'.pa (by decide), hm9, Mem.readW_writeW_self64, B8.l.kap, ofNat64_add, Nat.mul_succ]
 
 /-- The test of `r15` after `z[k - 1]` keeps the checks of `z`. -/
@@ -1179,7 +1190,7 @@ theorem checks_tr (hc : ksChk p = true) (hc2 : ksChk2 p = true) {E : State → S
     (liftC (T := fun c s => Chal p.τ c ∧ PolyIs s.mem (pa s cP) (toRq c))
       (fun σ₁ σ₂ _ _ he i₁ i₂ => (hE σ₁ σ₂ he i₁.some i₂.some).2.2.2)
       (fun σ s h => ⟨h.c.l.st, chal_of (kwKb c13).2 h.some, h.cc⟩) (fun _ _ _ h => cwin_ok hP hc h) fun c =>
-        RelCT.mono (winAt_tr hP.windows (kwKb c13).2 c1.1) (fun x y ⟨R, hx, hy⟩ => ⟨R, c, hx.1, hx.2, hy.2⟩) fun _ _ h => h) ?_
+        RelCT.mono (winAt_tr hP.windows (kwKb c13).2 c1.1.1.1) (fun x y ⟨R, hx, hy⟩ => ⟨R, c, hx.1, hx.2, hy.2⟩) fun _ _ h => h) ?_
   refine RelCT.seq (R := RS p D SL E fun σ s => IZ p D SL σ t 0 s)
     (liftT (fun _ _ h => h.b.l.st) (fun _ _ _ h => kInit_ok hc h) (block_tr rfl fun x y h => lrel_rbx h)) ?_
   refine RelCT.seq (seqOk_RS (I := fun r σ s => IZ p D SL σ t r s) p.ℓ 0

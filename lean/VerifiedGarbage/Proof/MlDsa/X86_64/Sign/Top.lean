@@ -314,10 +314,11 @@ def slotRs (SL : List String) (s : State) : List Region := if SL = [] then [] el
 
 /-- The words above the return address hold the addresses of the callees
 `SL` (`Impl.MlDsa.X86_64.Sign.slotM`), apart from the writable regions and
-not wrapping around. -/
+not wrapping around, and `r10` whether these sample masks ahead. -/
 def SlotsPre (SL : List String) (s : State) : Prop :=
   (∀ r ∈ s.wr, (slotR SL s).Disjoint r) ∧ (SL = [] ∨ (s.gpr .rsp).toNat + 8 + 8 * SL.length ≤ 2 ^ 64) ∧
-    ∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i])
+    (∀ i (h : i < SL.length), s.load64 (s.gpr .rsp + BitVec.ofNat 64 (8 + 8 * i)) = some (s.syms SL[i])) ∧
+    (SL ≠ [] → s.gpr .r10 = if aheadSL SL then 1 else 0)
 
 /-- `signK` of a body that calls the callees `SL` by the addresses in the
 words above its return address (`SlotsPre`), which it may read, and on
@@ -389,6 +390,8 @@ structure Top (σ s : State) : Prop where
   ret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64
   /-- The flag `r9` of entry, at `FL`. -/
   flag : s.mem.readW (pa s (sc oFL)) 64 = σ.gpr .r9
+  /-- The flag `r10` of entry, at `AH`. -/
+  ah : s.mem.readW (pa s (sc oAH)) 64 = σ.gpr .r10
 
 section
 variable {p : Params} {D : Nat} {SL : List String} {σ : State} (hp : (signKS p D SL).pre σ)
@@ -460,7 +463,7 @@ end
 /-- The saved registers and the return address are apart from the regions `ws`. -/
 def topChk (bs : List (Reg × Nat)) (ws : List (Ptr × Nat)) : Bool :=
   (List.range 6).all (fun k => keepB bs ws (sc (oSV + 8 * k)) 8) && ws.all (fun w => inB bs w.1 w.2) &&
-    keepB bs ws (sc oFL) 8
+    keepB bs ws (sc oFL) 8 && keepB bs ws (sc oAH) 8
 
 theorem Top.step {D : Nat} {SL : List String} {σ s s' : State} {rbs wbs : List (Reg × Nat)} (h : Top σ s)
     (L : Lay D SL rbs wbs s) {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws)
@@ -468,9 +471,9 @@ theorem Top.step {D : Nat} {SL : List String} {σ s s' : State} {rbs wbs : List 
   simp only [topChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   refine ⟨hP.rd.trans h.rd, hP.wr.trans h.wr, hP.rsp.trans h.rsp,
     fun m hm => (hP.bs _ (sgM_bases m hm)).trans (h.regs m hm), fun k hk => ?_, ?_,
-    by rw [L.keepW hP hc.2]; exact h.flag⟩
-  · rw [L.keepW hP (hc.1.1 k hk)]; exact h.saved k hk
-  · have := L.keepRet hP hc.1.2
+    by rw [L.keepW hP hc.1.2]; exact h.flag, by rw [L.keepW hP hc.2]; exact h.ah⟩
+  · rw [L.keepW hP (hc.1.1.1 k hk)]; exact h.saved k hk
+  · have := L.keepRet hP hc.1.1.2
     rw [h.rsp] at this
     rw [this, h.ret]
 
@@ -498,7 +501,8 @@ theorem pro_eq : pro = [.store (VG.Impl.MlKem.X86_64.at_ .r8 840) .rbx, .store (
     .store (VG.Impl.MlKem.X86_64.at_ .r8 856) .r12, .store (VG.Impl.MlKem.X86_64.at_ .r8 864) .r13,
     .store (VG.Impl.MlKem.X86_64.at_ .r8 872) .r14, .store (VG.Impl.MlKem.X86_64.at_ .r8 880) .r15, .mov .rbx (.reg .r8),
     .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx), .mov .r14 (.reg .rcx),
-    .mov32 .r15 (.imm 1), .store (VG.Impl.MlKem.X86_64.at_ .r8 952) .r9] := rfl
+    .mov32 .r15 (.imm 1), .store (VG.Impl.MlKem.X86_64.at_ .r8 952) .r9,
+    .store (VG.Impl.MlKem.X86_64.at_ .r8 944) .r10] := rfl
 
 theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signKS p D SL).pre σ) (hsz : scrLen p < 2 ^ 32) :
     WP isa (.block pro) σ fun s => Top σ s ∧ s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64 ∧
@@ -512,34 +516,40 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signKS p D SL).pre σ)
   have w : ∀ o, o + 8 ≤ 960 → InRegions σ.wr (σ.gpr .r8 + BitVec.ofNat 64 o) 8 := fun o ho => ⟨_, hS, c o ho⟩
   have w0 := w 840 (by omega_arith); have w1 := w 848 (by omega_arith); have w2 := w 856 (by omega_arith)
   have w3 := w 864 (by omega_arith); have w4 := w 872 (by omega_arith); have w5 := w 880 (by omega_arith)
-  have w6 := w 952 (by omega_arith)
+  have w6 := w 952 (by omega_arith); have w7 := w 944 (by omega_arith)
   rw [pro_eq]
   refine WP.mono (WP.keep [.rbx, .rbp, .r12, .r13, .r14, .r15] (Q := fun s =>
-    s.mem = ((((((σ.mem.writeW (σ.gpr .r8 + BitVec.ofNat 64 840) (σ.gpr .rbx)).writeW
+    s.mem = (((((((σ.mem.writeW (σ.gpr .r8 + BitVec.ofNat 64 840) (σ.gpr .rbx)).writeW
       (σ.gpr .r8 + BitVec.ofNat 64 848) (σ.gpr .rbp)).writeW (σ.gpr .r8 + BitVec.ofNat 64 856) (σ.gpr .r12)).writeW
       (σ.gpr .r8 + BitVec.ofNat 64 864) (σ.gpr .r13)).writeW (σ.gpr .r8 + BitVec.ofNat 64 872) (σ.gpr .r14)).writeW
-      (σ.gpr .r8 + BitVec.ofNat 64 880) (σ.gpr .r15)).writeW (σ.gpr .r8 + BitVec.ofNat 64 952) (σ.gpr .r9) ∧
+      (σ.gpr .r8 + BitVec.ofNat 64 880) (σ.gpr .r15)).writeW (σ.gpr .r8 + BitVec.ofNat 64 952) (σ.gpr .r9)).writeW
+      (σ.gpr .r8 + BitVec.ofNat 64 944) (σ.gpr .r10) ∧
     s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .rbp = σ.gpr .rdi ∧ s.gpr .r12 = σ.gpr .rsi ∧ s.gpr .r13 = σ.gpr .rdx ∧
     s.gpr .r14 = σ.gpr .rcx ∧ s.gpr .r15 = 1)
-    (by xrun [w0, w1, w2, w3, w4, w5, w6]) (by decide)) fun s ⟨⟨hm, hbx, hbp, h12, h13, h14, h15⟩, k⟩ => ?_
+    (by xrun [w0, w1, w2, w3, w4, w5, w6, w7]) (by decide)) fun s ⟨⟨hm, hbx, hbp, h12, h13, h14, h15⟩, k⟩ => ?_
   have hf : Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem := by
     rw [hm]
-    exact ((((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 840 (by omega_arith))).writeW
+    exact (((((((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 840 (by omega_arith))).writeW
       (List.mem_singleton_self _) _ (c 848 (by omega_arith))).writeW (List.mem_singleton_self _) _ (c 856 (by omega_arith))).writeW
       (List.mem_singleton_self _) _ (c 864 (by omega_arith))).writeW (List.mem_singleton_self _) _ (c 872 (by omega_arith))).writeW
       (List.mem_singleton_self _) _ (c 880 (by omega_arith))).writeW
-      (List.mem_singleton_self _) _ (c 952 (by omega_arith)))
+      (List.mem_singleton_self _) _ (c 952 (by omega_arith))).writeW
+      (List.mem_singleton_self _) _ (c 944 (by omega_arith)))
   have hret : s.mem.readW (σ.gpr .rsp) 64 = σ.mem.readW (σ.gpr .rsp) 64 :=
     hf.readW (Region.contains_self _ _) (by simpa using r5) (by decide)
   have hsp : s.gpr .rsp = σ.gpr .rsp := k.gpr (by decide)
-  refine ⟨⟨k.2.1, k.2.2, hsp, fun m hm => ?_, fun j hj => ?_, hret, ?_⟩, hret, hf, h15⟩
+  refine ⟨⟨k.2.1, k.2.2, hsp, fun m hm => ?_, fun j hj => ?_, hret, ?_, ?_⟩, hret, hf, h15⟩
   · simp only [sgM, List.mem_cons, List.not_mem_nil, or_false] at hm
     rcases hm with rfl | rfl | rfl | rfl | rfl
     exacts [hbx, hbp, h12, h13, h14]
   · simp only [pa, hbx, hm]
-    rw [readW_writeW_slot _ _ _ (by unfold oSV; omega_arith) (by unfold oSV; omega_arith) (by omega_arith)]
+    rw [readW_writeW_slot _ _ _ (by unfold oSV; omega_arith) (by unfold oSV; omega_arith) (by omega_arith),
+      readW_writeW_slot _ _ _ (by unfold oSV; omega_arith) (by unfold oSV; omega_arith) (by omega_arith)]
     exact stores_read σ.mem (σ.gpr .r8) (fun j => σ.gpr (savedReg j)) j hj
   · simp only [pa, hbx, hm, oFL]
+    rw [readW_writeW_slot _ _ _ (by decide) (by decide) (by decide)]
+    exact Mem.readW_writeW_self64 _ _ _
+  · simp only [pa, hbx, hm, oAH]
     exact Mem.readW_writeW_self64 _ _ _
 
 /-! ## The return -/
