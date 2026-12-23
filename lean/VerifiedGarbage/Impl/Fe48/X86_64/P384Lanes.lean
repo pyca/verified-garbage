@@ -107,6 +107,15 @@ def outCode (ms : List Nat) (src : Nat → Nat) (d : Nat) (o : OutV) : List Inst
     (if g.neg then [.eop (.bin .vpxorq (vreg d) (vreg d) (vreg d))] ++ grpCode ms src d false g else grpCode ms src d true g) ++
       rest.flatMap (grpCode ms src d false)
 
+/-- The lane of `o'` that each lane of `o` is, if `o` is `o'` permuted. -/
+def permOf (o o' : List (List LT)) : Option Nat :=
+  (List.range 4).foldl (fun acc k => acc.bind fun a =>
+    ((List.range 4).find? fun k' => o'.getD k' [] == o.getD k []).map fun k' => a + k' * 4 ^ k) (some 0)
+
+/-- Whether an output is input `v`'s lanes, unchanged. -/
+def plainOf (ins : List Nat) (o : OutV) : Option Nat :=
+  (List.range ins.length).find? fun v => (List.range 4).all fun k => o.ls.getD k [] == [⟨v, k, 1, false⟩]
+
 /-- Limb `j` of the outputs. -/
 def limbCode (ins : List Nat) (outs : List OutV) (ms : List Nat) (j : Nat) : List Instr :=
   let slotIns := (List.range ins.length).filter fun v => 32 ≤ ins.getD v 0
@@ -115,9 +124,19 @@ def limbCode (ins : List Nat) (outs : List OutV) (ms : List Nat) (j : Nat) : Lis
   let regIns := (ins.filter (· < 32))
   let todo := outs.filter fun o => !o.kept ins
   let dest (i : Nat) (o : OutV) : Nat := if o.b < 32 ∧ !regIns.contains o.b then o.b + j else 22 + i
-  let body := todo.zipIdx.flatMap fun (o, i) => outCode ms src (dest i o) o
+  -- each output: its code, and the register its value is in (none: stored straight from an input)
+  let step (acc : List Instr × List (List (List LT) × Nat)) (oi : OutV × Nat) : List Instr × List (List (List LT) × Nat) :=
+    let (o, i) := oi
+    let d := dest i o
+    match plainOf ins o, decide (o.b < 32) with
+    | some v, false => (acc.1 ++ [Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg (src v))], acc.2)
+    | _, _ =>
+      match acc.2.findSome? fun (l, r) => (permOf o.ls l).map fun imm => (r, imm) with
+      | some (r, imm) => (acc.1 ++ [.eop (.vpermq (vreg d) (vreg r) (BitVec.ofNat 8 imm))], acc.2 ++ [(o.ls, d)])
+      | none => (acc.1 ++ outCode ms src d o, acc.2 ++ [(o.ls, d)])
+  let (body, _) := todo.zipIdx.foldl step ([], [])
   let fin := todo.zipIdx.flatMap fun (o, i) =>
-    if dest i o == 22 + i then
+    if dest i o == 22 + i && !(decide (32 ≤ o.b) && (plainOf ins o).isSome) then
       (if o.b < 32 then [mov (o.b + j) (22 + i)] else [Instr.evStore (at_ .rdi (32 * (o.b - 32) + 32 * j)) (vreg (22 + i))])
     else []
   loads ++ body ++ fin

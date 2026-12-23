@@ -38,16 +38,9 @@ def bK : List EntS := (List.range 4).map fun k => ⟨pB, k, 8, -7⟩
 /-- The point `[s, η, t, H]` in `ymm0`–`ymm7`, and the bias. -/
 def ptK : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩] ++ bK
 
-/-- A block's outputs (`Lanes.OutV`), each lane's terms over the elements of whole input vectors, four a vector. -/
-def toOuts (os : List VG.Impl.Fe48.X86_64.Lanes.OutV) : List Out :=
-  os.flatMap fun o => (List.range 4).map fun k => ⟨o.b, k, (o.ls.getD k []).map fun t => ⟨4 * t.v + t.k, t.c, t.neg⟩⟩
-
-/-- `toOuts` of the doubling's two linear blocks. -/
-def out1 : List Out := [⟨0, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩]⟩, ⟨40, 0, [⟨0, 1, false⟩]⟩, ⟨40, 1, [⟨1, 1, false⟩]⟩, ⟨40, 2, [⟨2, 1, false⟩]⟩, ⟨40, 3, [⟨3, 1, false⟩]⟩, ⟨32, 0, [⟨4, 1, false⟩]⟩, ⟨32, 1, [⟨5, 1, false⟩]⟩, ⟨32, 2, [⟨6, 1, false⟩]⟩, ⟨32, 3, [⟨7, 1, false⟩]⟩]
+/-- The doubling's two linear blocks. -/
+def out1 : List Out := [⟨0, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨2, 1, true⟩, ⟨4, 1, false⟩]⟩, ⟨8, 2, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨6, 1, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩, ⟨7, 1, false⟩]⟩, ⟨40, 0, [⟨0, 1, false⟩]⟩, ⟨40, 1, [⟨1, 1, false⟩]⟩, ⟨40, 2, [⟨2, 1, false⟩]⟩, ⟨40, 3, [⟨3, 1, false⟩]⟩, ⟨32, 0, [⟨4, 1, false⟩]⟩, ⟨32, 1, [⟨5, 1, false⟩]⟩, ⟨32, 2, [⟨6, 1, false⟩]⟩, ⟨32, 3, [⟨7, 1, false⟩]⟩]
 def out2 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨5, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨9, 1, false⟩]⟩, ⟨8, 2, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨10, 1, false⟩]⟩, ⟨8, 3, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨11, 1, false⟩]⟩, ⟨32, 0, [⟨8, 1, false⟩]⟩, ⟨32, 1, [⟨9, 1, false⟩]⟩, ⟨32, 2, [⟨10, 1, false⟩]⟩, ⟨32, 3, [⟨11, 1, false⟩]⟩]
-
-theorem out1_eq : toOuts (outs1 pS pB) = out1 := rfl
-theorem out2_eq : toOuts (outs2 pB) = out2 := rfl
 
 def dblB : List Blk := [.lin out1 (lin1 pS pB), .mul, .lin out2 (lin2 pS pB), .mul]
 

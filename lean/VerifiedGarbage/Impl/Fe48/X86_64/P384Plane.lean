@@ -14,7 +14,8 @@ A point `R` is kept as four field elements `(s, η, t, H)`, one in each lane of 
 The products are `mulNI`'s, whose factors' limbs must not be negative: each difference has a bias added, an
 element `B` that is zero modulo `p` and whose limbs are each about `2^51` (`biasW`), kept in all four lanes of a
 slot of the working space. `lin1` builds the first round's factors from the point in `ymm0`–`ymm7` (and stores
-it, for `η`), `lin2` the second round's from the first round's results (`Lanes.genLin`).
+it, for `η`), `lin2` the second round's from the first round's results, both read masks of lanes from the table
+of constants (`Lanes.maskWords`).
 
 Nothing here is trusted or proved.
 -/
@@ -37,25 +38,42 @@ def kwordsP : List Nat := kwordsN ++ Lanes.maskWords
 /-- The byte offset of the masks at `r10`. -/
 def mb : Nat := 8 * kwordsN.length
 
-open Lanes in
-/-- The first round's factors, from the point `[s, η, t, H]` in `ymm0`–`ymm7` and the bias (in all lanes) at place
-`pB`: `[e + B, s, w + B, t]` into `ymm0`–`ymm7`, `[e + B, e + B, w + B, t]` into `ymm8`–`ymm15`, and the point
-copied to place `pS`. -/
-def outs1 (pS pB : Nat) : List OutV :=
-  let e : List LT := [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 1, false⟩]
-  let w : List LT := [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 2, 1, false⟩]
-  [⟨0, [e, [⟨0, 0, 1, false⟩], w, [⟨0, 2, 1, false⟩]]⟩, ⟨8, [e, e, w, [⟨0, 2, 1, false⟩]]⟩,
-    ⟨pS, (List.range 4).map fun k => [⟨0, k, 1, false⟩]⟩, ⟨pB, (List.range 4).map fun k => [⟨1, k, 1, false⟩]⟩]
+/-- The masks of lanes `m` into `ymm28`–`ymm31`: lanes 0 and 2, lane 0, lane 2, lane 1. -/
+def ldMasks : List Instr := [5, 1, 4, 2].zipIdx.map fun (m, i) => .evLoad (vreg (28 + i)) (at_ .r10 (mb + 32 * m))
 
-open Lanes in
-/-- The second round's factors, from the first round's results `[e², G, u, t²]` in `ymm0`–`ymm7`, the point's copy and
-the bias: `[e², η, F + B, t²]` and `[G, F + B, F + B, F + B]`. -/
-def outs2 (pB : Nat) : List OutV :=
-  let f (k : Nat) : List LT := [⟨0, 1, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨2, k, 1, false⟩]
-  [⟨0, [[⟨0, 0, 1, false⟩], [⟨1, 1, 1, false⟩], f 2, [⟨0, 3, 1, false⟩]]⟩, ⟨8, [[⟨0, 1, 1, false⟩], f 1, f 2, f 3]⟩,
-    ⟨pB, (List.range 4).map fun k => [⟨2, k, 1, false⟩]⟩]
+/-- The slot of a place from 32 on. -/
+def slotOff (p : Nat) : Nat := 32 * (p - 32)
 
-def lin1 (pS pB : Nat) : List Instr := Lanes.genLin mb [0, pB] (outs1 pS pB)
-def lin2 (pS pB : Nat) : List Instr := Lanes.genLin mb [0, pS, pB] (outs2 pB)
+/-- The first round's factors, limb `j`: from the point `[s, η, t, H]` in `ymm j` (stored at place `pS`) and the bias at
+place `pB`, `[e, s, w, t] + B` into `ymm j` and `[e, e, w, t] + B` into `ymm (8 + j)`. -/
+def lin1Limb (pS pB j : Nat) : List Instr :=
+  [.evStore (at_ .rdi (slotOff pS + 32 * j)) (vreg j),
+   .eop (.vpermq (vreg 16) (vreg j) 179),
+   .eop (.vpermq (vreg 17) (vreg j) 0),
+   .eop (.bin .vpandq (vreg 17) (vreg 17) (vreg 28)),
+   .eop (.bin .vpsubq (vreg 16) (vreg 16) (vreg 17)),
+   .eop (.vpermq (vreg 18) (vreg j) 2),
+   .eop (.bin .vpandq (vreg 18) (vreg 18) (vreg 29)),
+   .eop (.bin .vpsubq (vreg 16) (vreg 16) (vreg 18)),
+   .evLoad (vreg 19) (at_ .rdi (slotOff pB + 32 * j)),
+   .eop (.bin .vpaddq (vreg j) (vreg 16) (vreg 19)),
+   .eop (.vpermq (vreg (8 + j)) (vreg j) 224)]
+
+def lin1 (pS pB : Nat) : List Instr := ldMasks ++ (List.range 8).flatMap (lin1Limb pS pB)
+
+/-- The second round's factors, limb `j`: from the first round's results `[e², G, u, t²]` in `ymm j`, `η` (lane 1 at
+place `pS`) and the bias, `[e², η, F + B, t²]` into `ymm j` and `[G, F + B, F + B, F + B]` into `ymm (8 + j)`. -/
+def lin2Limb (pS pB j : Nat) : List Instr :=
+  [.eop (.vpermq (vreg 16) (vreg j) 85),
+   .eop (.vpermq (vreg 17) (vreg j) 170),
+   .eop (.bin .vpsubq (vreg 17) (vreg 16) (vreg 17)),
+   .evLoad (vreg 18) (at_ .rdi (slotOff pB + 32 * j)),
+   .eop (.bin .vpaddq (vreg (8 + j)) (vreg 17) (vreg 18)),
+   .eop (.vpternlogq (vreg j) (vreg (8 + j)) (vreg 30) 0xD8),
+   .evLoad (vreg 19) (at_ .rdi (slotOff pS + 32 * j)),
+   .eop (.vpternlogq (vreg j) (vreg 19) (vreg 31) 0xD8),
+   .eop (.vpternlogq (vreg (8 + j)) (vreg 16) (vreg 29) 0xD8)]
+
+def lin2 (pS pB : Nat) : List Instr := ldMasks ++ (List.range 8).flatMap (lin2Limb pS pB)
 
 end VG.Impl.Fe48.X86_64.P384Plane
