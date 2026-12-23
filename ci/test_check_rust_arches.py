@@ -314,7 +314,8 @@ class Workflow(unittest.TestCase):
         self.assertIn("needs: go", job("cancel-go"))
 
     def test_go_job_starts_when_its_scripts_change(self):
-        used = set(re.findall(r"ci/[A-Za-z0-9_./-]+", job("go")))
+        sde = (CI.parent / ".github/actions/sde/action.yml").read_text()
+        used = set(re.findall(r"ci/[A-Za-z0-9_./-]+", job("go") + "\n" + sde))
         self.assertEqual({p for p in used if not rust_arches.go_reaches(p)}, set())
 
     def test_provider_job_runs_when_rust_arches_says(self):

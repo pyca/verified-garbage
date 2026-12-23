@@ -1,19 +1,21 @@
 # Testing a new Intel SDE release
 
-The Go amd64 job patches its own copy of Intel SDE 10.17.0 (Linux x86-64,
-2026-12-02). The [download action](../../.github/actions/sde/action.yml)
-checks the archive. [patch.py](patch.py) checks the input and output hashes
-of `intel64/pinbin` before writing anything. Rust jobs use stock SDE.
+The [download action](../../.github/actions/sde/action.yml) checks the Intel
+SDE 10.17.0 archive (Linux x86-64, 2026-12-02). The Go amd64 job sets
+`patch-for-go` to `"true"` to patch its own copy. [patch.py](patch.py) checks
+the input and output hashes of `intel64/pinbin` before writing anything.
+Rust jobs use stock SDE.
 Both jobs pass `-p -assert_on_memory_conflict -p FIXED_ONLY` so Pin accepts
 non-fixed mmap hints that overlap its memory. Linux can map them elsewhere.
 
 Before updating SDE, test an **unmodified** new kit against an unmodified
 10.17.0 kit on the same machine. Prefer an AMD EPYC host. Both failures
 are intermittent. Repeat the tests, especially if the old kit passes too.
-If both failures are gone, remove the patch step and its entry in
-`ci/rust_arches.py` and update `ci/test_check_rust_arches.py`. If either
-remains, recheck the disassembly for that release. Changing the hashes
-alone can apply the edits to unrelated instructions.
+If both failures are gone, remove the action input, its use in the Go job,
+and the patch step. Update `ci/rust_arches.py` and `ci/test_check_rust_arches.py`
+to remove the patch script. If either failure remains, recheck the disassembly
+for that release. Changing the hashes alone can apply the edits to unrelated
+instructions.
 
 ## Slowdown during profiling
 

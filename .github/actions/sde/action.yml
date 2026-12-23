@@ -5,6 +5,12 @@ description: >
   that run tests on CPUs the runner is not (`rust-cpu-features`, `go`).
   Linux x86-64 only.
 
+inputs:
+  patch-for-go:
+    description: Apply the Go signal and exit fixes to the downloaded Pin binary
+    required: false
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -20,3 +26,7 @@ runs:
         tar -xJf "$RUNNER_TEMP/sde.tar.xz" -C "$RUNNER_TEMP/sde" --strip-components 1
         rm "$RUNNER_TEMP/sde.tar.xz"
         echo "SDE=$RUNNER_TEMP/sde/sde64" >> "$GITHUB_ENV"
+    - name: Patch Intel SDE for Go
+      if: ${{ inputs.patch-for-go == 'true' }}
+      shell: bash
+      run: python3 ci/sde/patch.py "$RUNNER_TEMP/sde/intel64/pinbin"
