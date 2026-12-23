@@ -785,6 +785,15 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .vpblendmq d k a b =>
     (evex 1 2 true 2 (vreg a) 0x64 (vreg d) (.reg (vreg b)) (aaa := kNum k)).map ([·])
   | .kBroadcastLoad d k m => (evex 1 2 true 2 0 0x59 (vreg d) (.mem m) 8 (aaa := kNum k)).map ([·])
+  -- "PADDB/PADDW/PADDD/PADDQ" (`EVEX.256.66.0F.W1 D4 /r`) and "PSUBQ"
+  -- (`EVEX.256.66.0F.W1 FB /r`), masked by `mask` (`aaa`), merging (`z =
+  -- 0`); the memory form with `EVEX.b` set, a broadcast of one quadword
+  -- (Full, with broadcast: `N = 8`).
+  | .kAddSub sub d k a b =>
+    (evex 1 1 true 1 (vreg a) (if sub then 0xFB else 0xD4) (vreg d) (.reg (vreg b)) (aaa := kNum k)).map ([·])
+  | .kAddSubBcst sub d k a m =>
+    (evex 1 1 true 1 (vreg a) (if sub then 0xFB else 0xD4) (vreg d) (.mem m) 8 (b := true)
+      (aaa := kNum k)).map ([·])
   -- "STMXCSR" (`NP 0F AE /3`), "LDMXCSR" (`NP 0F AE /2`), "LFENCE" (`NP 0F AE
   -- E8`).
   | .stmxcsr m => (legacy [] false [0x0F, 0xAE] 3 (.mem m)).map ([·])

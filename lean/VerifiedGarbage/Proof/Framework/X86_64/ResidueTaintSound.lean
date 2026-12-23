@@ -67,6 +67,12 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
   case kBroadcastLoad d k _ =>
     cases k <;> simp only [reduceExec] <;>
       first | exact Pres.none' | (apply Pres.map'; intro _; rw [Taint.setVz_eq])
+  case kAddSub _ d k _ _ =>
+    cases k <;> simp only [reduceExec] <;>
+      first | exact Pres.none' | (rw [Taint.setVy_eq]; exact Pres.some' rfl)
+  case kAddSubBcst _ d k _ _ =>
+    cases k <;> simp only [reduceExec] <;>
+      first | exact Pres.none' | (apply Pres.map'; intro _; rw [Taint.setVy_eq])
   case vmovdquLoad len _ _ | vbinLoad _ len _ _ _ => cases len <;> simp only [reduceExec] <;> uk_go
   case vmovdquStore len _ _ => cases len <;> cases h
   case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> uk_go

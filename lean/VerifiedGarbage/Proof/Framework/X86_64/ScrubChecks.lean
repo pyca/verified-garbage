@@ -76,7 +76,7 @@ def dstOf : Instr → Option Reg
   | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .lfence
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore ..
   | .e5Load .. | .e5Store .. | .e5Broadcast .. | .vpcompressw ..
-  | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad ..
+  | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst ..
   | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn
   | .callr _ | .callm _ | .storeImm8 .. | .movdqaStore .. | .cmp8 .. | .cmpMem .. | .bt32 .. => none
 
@@ -103,7 +103,7 @@ def Instr.vecLevel : Instr → Nat
   | .vmovshdupLoad .. | .vpbroadcastdZ .. | .zbcstd .. | .kLoad .. | .kLoad8 .. | .vpcompressw .. => 1
   | .vbroadcasti32x4H .. | .eop _ | .evLoad .. | .evMadd52Load .. | .ldmxcsr _
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast ..
-  | .vpblendmq .. | .kBroadcastLoad .. => 2
+  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. => 2
   | _ => 0
 
 /-- The level of the vector registers alone: `vecLevel`, but `ldmxcsr`,

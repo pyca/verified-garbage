@@ -54,8 +54,8 @@ register). The fused masked forms write `k1`: a function of a public
 general-purpose register (`kLoad`, `kStore`, `kLoad8`, `kStore8`), the
 secret comparison mask of `vpcmpltuw` (the vector registers are secret), or
 the zero of a trailing `kxorw k1, k1, k1` (`evCmpUq`, `evMaskAddQ`). The
-masked broadcast `kBroadcastLoad` observes the low byte of its mask, which
-must be public.
+masked broadcasts `kBroadcastLoad` and `kAddSubBcst` observe the low byte of
+their mask, which must be public.
 -/
 
 @[expose] public section
@@ -414,7 +414,7 @@ def step (τ : T) : Instr → Option T
   -- runs are related without it, around the instruction.
   | .vpcompressw .. => none
   -- A masked load leaks its address and the low byte of its mask.
-  | .kBroadcastLoad _ k m => if memPub τ m && kpub τ k then some (noX τ) else none
+  | .kBroadcastLoad _ k m | .kAddSubBcst _ _ k _ m => if memPub τ m && kpub τ k then some (noX τ) else none
   -- The vector registers are secret but for those `movq xmm, r64` wrote
   -- from a public register (`xregs`): what `vpmovmskb` and `vpcmpltuw` move
   -- from them into a general-purpose register is secret (and so is the mask
@@ -445,7 +445,7 @@ def step (τ : T) : Instr → Option T
     if memPub τ m then some (noX τ) else none
   | .vmovdqu32Store m _ | .e5Store m _ => storeStep τ m 64 false
   -- A masked blend observes nothing: its mask may be secret.
-  | .eop _ | .e5op _ | .vpblendmq .. => some (noX τ)
+  | .eop _ | .e5op _ | .vpblendmq .. | .kAddSub .. => some (noX τ)
   -- It ends with `kxorw k1, k1, k1`.
   | .evMaskAddQ .. => some { noX τ with kregs := τ.kregs.insert .k1 }
   | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
@@ -2445,6 +2445,22 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
       rw [setVz_eq s₁, setVz_eq s₂]
       exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
+  | kAddSub sub d k a b =>
+    simp only [reduceStep, Option.some.injEq] at hs
+    subst hs
+    cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at e₁ e₂ <;> subst e₁ e₂ <;>
+      exact ⟨rfl, ha.setVy _ _ _ _⟩
+  | kAddSubBcst sub d k a m =>
+    simp only [reduceStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    simp only [Bool.and_eq_true] at hok
+    cases k
+    · simp only [reduceExec, reduceCtorEq] at e₁
+    all_goals
+      simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
+      obtain ⟨v₁, -, rfl⟩ := e₁; obtain ⟨v₂, -, rfl⟩ := e₂
+      exact ⟨by simp only [addrs, ha.ea hok.1, ha.kr _ hok.2], ha.setVy _ _ _ _⟩
   | movqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -3023,7 +3039,7 @@ def stepK (τ : T) : Instr → Option T
   | .popcnt d r | .bitScan _ d r =>
     bif pub τ r then some { τ with regs := setK τ d true, flags := true, bases := killK τ d, lo := .empty } else none
   | .vpcompressw .. => none
-  | .kBroadcastLoad _ k m => bif memPub τ m && kpub τ k then some (noX τ) else none
+  | .kBroadcastLoad _ k m | .kAddSubBcst _ _ k _ m => bif memPub τ m && kpub τ k then some (noX τ) else none
   | .vpmovmskb _ d _ => some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty }
   | .vpcmpltuw d .. =>
     some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty, kregs := τ.kregs.erase .k1 }
@@ -3046,7 +3062,7 @@ def stepK (τ : T) : Instr → Option T
   | .vmovdqu32Load _ m | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m | .vpmadd52Load _ _ _ m =>
     bif memPub τ m then some (noX τ) else none
   | .vmovdqu32Store m _ | .e5Store m _ => storeStepK τ m 64 false
-  | .eop _ | .e5op _ | .vpblendmq .. => some (noX τ)
+  | .eop _ | .e5op _ | .vpblendmq .. | .kAddSub .. => some (noX τ)
   | .evMaskAddQ .. => some { noX τ with kregs := τ.kregs.insert .k1 }
   | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>
     bif memPub τ m then some (noX τ) else none
@@ -3351,7 +3367,8 @@ def stepKDFn : Instr → Step
   | .popcnt d r | .bitScan _ d r => ⟨fun τ => match τ with
     | ⟨_, _, l, _, sl, _, x, kr⟩ => bif pub τ r then some ⟨setK τ d true, true, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
   | .vpcompressw .. => ⟨fun _ => none⟩
-  | .kBroadcastLoad _ k m => ⟨fun τ => bif memPub τ m && kpub τ k then some (noX τ) else none⟩
+  | .kBroadcastLoad _ k m | .kAddSubBcst _ _ k _ m =>
+    ⟨fun τ => bif memPub τ m && kpub τ k then some (noX τ) else none⟩
   | .vpmovmskb _ d _ => ⟨fun τ => match τ with
     | ⟨_, f, l, _, sl, _, x, kr⟩ => some ⟨setK τ d false, f, l, killK τ d, sl, .empty, x, kr⟩⟩
   | .vpcmpltuw d .. => ⟨fun τ => match τ with
@@ -3377,7 +3394,7 @@ def stepKDFn : Instr → Step
   | .vmovdqu32Load _ m | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m | .vpmadd52Load _ _ _ m => ⟨fun τ =>
     bif memPub τ m then some (noX τ) else none⟩
   | .vmovdqu32Store m _ | .e5Store m _ => ⟨fun τ => storeStepKD τ m 64 false⟩
-  | .eop _ | .e5op _ | .vpblendmq .. => ⟨fun τ => some (noX τ)⟩
+  | .eop _ | .e5op _ | .vpblendmq .. | .kAddSub .. => ⟨fun τ => some (noX τ)⟩
   | .evMaskAddQ .. => ⟨fun τ => match τ with
     | ⟨rg, f, l, b, sl, lo, _, kr⟩ => some ⟨rg, f, l, b, sl, lo, .empty, kr.insert .k1⟩⟩
   | .evLoad _ m | .evMadd52Load _ _ _ m | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m =>

@@ -560,7 +560,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     rw [ite_t (hw.pubM hp)]
     exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
   | vpcompressw _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
-  | kBroadcastLoad _ k m =>
+  | kBroadcastLoad _ k m | kAddSubBcst _ _ k _ m =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hm; cases hs]
     cases hs
@@ -702,7 +702,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.vopT o⟩
-  | zop _ | eop _ | e5op _ | vpblendmq _ _ _ _ =>
+  | zop _ | eop _ | e5op _ | vpblendmq _ _ _ _ | kAddSub _ _ _ _ _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.clearX⟩

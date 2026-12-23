@@ -147,8 +147,9 @@ Modelling choices:
 * The opmask registers `k0`–`k7` (SDM Vol. 1, Chapter 15) are modelled,
   64 bits each (`State.kreg`). They are caller-saved (System V AMD64 psABI
   §3.2.1, Figure 3.4: `%k0`–`%k7`, "No" under "callee-saved"). `kmovwK`,
-  `kmovwR` and `kxorw` move to, from and between them, and `vpblendmq` and
-  `kBroadcastLoad` are masked by one of `k1`–`k7` (`k0` in `EVEX.aaa` means
+  `kmovwR` and `kxorw` move to, from and between them, and `vpblendmq`,
+  `kBroadcastLoad`, `kAddSub` and `kAddSubBcst` are masked by one of
+  `k1`–`k7` (`k0` in `EVEX.aaa` means
   no write mask, SDM Vol. 2 §2.7.1, and the model gives such an encoding
   no semantics). Some masked instructions are sequences that the model
   treats as one instruction, as `push` is the sequence of a frame's pushes:
@@ -189,7 +190,8 @@ Modelling choices:
   `vbinLoad` (`xmm3/m128` or `ymm3/m256`), the 256-bit second
   source of `vpmadd52Load` and `evMadd52Load` (`m256`), the masked
   moves `kLoad`, `kStore`, `kLoad8` and `kStore8` (`m512`), and the quadword
-  source of `kBroadcastLoad` (`m64`), which (like
+  source of `kBroadcastLoad` (`m64`), and the embedded-broadcast second source
+  of `kAddSubBcst` (`m64bcst`), which (like
   every VEX or EVEX memory operand but those of the aligned moves) need no alignment, and
   the aligned store `movdqaStore`, which faults unless its address is a multiple of 16.
 * MXCSR (SDM Vol. 1 §10.2.3) is modelled as a 32-bit value that only
@@ -590,6 +592,18 @@ inductive Instr
   `src` in each quadword of `dst` that `mask` enables, the others
   unchanged. `mask` is one of `k1`–`k7`, as for `vpblendmq`. -/
   | kBroadcastLoad (dst : VReg) (mask : KReg) (src : MemOp)
+  /-- `vpaddq ymm1 {k1}, ymm2, ymm3` (`EVEX.256.66.0F.W1 D4 /r`) or, when
+  `sub`, `vpsubq ymm1 {k1}, ymm2, ymm3` (`EVEX.256.66.0F.W1 FB /r`), with
+  merging-masking, of any of `ymm0`–`ymm31`: in each quadword that bits 3:0
+  of `mask` enable, the sum (difference) of those of `src1` and `src2`
+  modulo 2^64, else the quadword of `dst` (`maskArithQ`). `mask` is one of
+  `k1`–`k7`, as for `vpblendmq`. -/
+  | kAddSub (sub : Bool) (dst : VReg) (mask : KReg) (src1 src2 : VReg)
+  /-- `vpaddq ymm1 {k1}, ymm2, QWORD PTR [src2]{1to4}` (`EVEX.256.66.0F.W1 D4
+  /r`, `ymm3/m256/m64bcst` with `EVEX.b` set) or, when `sub`, `vpsubq`
+  (`EVEX.256.66.0F.W1 FB /r`): as `kAddSub`, with the quadword at `src2` in
+  each quadword of the second source. -/
+  | kAddSubBcst (sub : Bool) (dst : VReg) (mask : KReg) (src1 : VReg) (src2 : MemOp)
   /-- `stmxcsr DWORD PTR [dst]` (`NP 0F AE /3`) -/
   | stmxcsr (dst : MemOp)
   /-- `ldmxcsr DWORD PTR [src]` (`NP 0F AE /2`) -/
@@ -773,7 +787,9 @@ software must check AVX512F before any AVX-512 subset (SDM Vol. 1 §15.2,
 KMOVW r32, k1 (`VEX.L0.0F.W0 93 /r`), KXORW (`VEX.L1.0F.W0 47 /r`), the
 EVEX.512 VPBLENDMQ (`EVEX.512.66.0F38.W1 64 /r`) and the EVEX.512
 VPBROADCASTQ (`EVEX.512.66.0F38.W1 59 /r`), and so for `kmovwK`, `kmovwR`,
-`kxorw`, `vpblendmq` and `kBroadcastLoad`.
+`kxorw`, `vpblendmq` and `kBroadcastLoad`. AVX512VL and AVX512F for the
+EVEX.256 VPADDQ (`EVEX.256.66.0F.W1 D4 /r`) and VPSUBQ (`EVEX.256.66.0F.W1
+FB /r`), and so for `kAddSub` and `kAddSubBcst`.
 
 Vector AES/GCM additions: SDM Vol. 2, "AESENC", "AESENCLAST", "AESDEC",
 "AESDECLAST", "PCLMULQDQ", "PSHUFB", "PSLLDQ" and "PSRLDQ", opcode tables'
@@ -858,6 +874,7 @@ def Instr.requires : Instr → List String
   | .bitScan .tzcnt .. => ["bmi1"]
   | .evCmpUq .. | .evMaskAddQ .. => ["avx512f", "avx512vl"]
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. => ["avx512f"]
+  | .kAddSub .. | .kAddSubBcst .. => ["avx512f", "avx512vl"]
   | .vop (.vsha512rnds2 ..) | .vop (.vsha512msg1 ..) | .vop (.vsha512msg2 ..) => ["sha512"]
   | .vop (.vpmadd52luq ..) | .vop (.vpmadd52huq ..) | .vpmadd52Load .. =>
     ["avx512ifma", "avx512vl"]
@@ -897,6 +914,18 @@ def maskAddQ (mask : BitVec 64) (dst a b : BitVec 256) : BitVec 256 :=
   let lane := fun j =>
     if mask.getLsbD j then (a.extractLsb' (64 * j) 64) + (b.extractLsb' (64 * j) 64)
     else dst.extractLsb' (64 * j) 64
+  lane 3 ++ lane 2 ++ lane 1 ++ lane 0
+
+/-- SDM Vol. 2, "PADDB/PADDW/PADDD/PADDQ" (VPADDQ) and "PSUBQ" (VPSUBQ),
+EVEX.256 encoded, with
+merging-masking: each quadword `j` from 0 to 3 that bit `j` of `mask` enables
+is `a[j] + b[j]` (`a[j] - b[j]` when `sub`) modulo 2^64; the others keep
+`dst[j]`. -/
+def maskArithQ (sub : Bool) (mask : BitVec 64) (dst a b : BitVec 256) : BitVec 256 :=
+  let lane := fun j =>
+    let x := a.extractLsb' (64 * j) 64
+    let y := b.extractLsb' (64 * j) 64
+    if mask.getLsbD j then (if sub then x - y else x + y) else dst.extractLsb' (64 * j) 64
   lane 3 ++ lane 2 ++ lane 1 ++ lane 0
 
 /-- What `kmovw k1, r32` writes to `k1` from `r32`: bits 15:0, zero-extended
@@ -1279,6 +1308,22 @@ def exec : Instr → State → Option State
   | .kBroadcastLoad d k m, s => (s.load64 (s.ea m)).map fun q =>
     let f (i : Nat) := maskBlendQ (s.kreg k) (s.vz d i) (q ++ q) i
     s.setVz d (f 0) (f 1) (f 2) (f 3)
+  -- SDM Vol. 2, "PADDB/PADDW/PADDD/PADDQ", VPADDQ (EVEX encoded versions)
+  -- with `(KL, VL) = (4, 256)` and merging-masking: `FOR j := 0 TO KL-1; i
+  -- := j * 64; IF k1[j] OR *no writemask* THEN DEST[i+63:i] := SRC1[i+63:i]
+  -- + SRC2[i+63:i] ELSE IF *merging-masking* THEN *DEST[i+63:i] remains
+  -- unchanged*`, then `DEST[MAXVL-1:VL] := 0` (`setVy`); "PSUBQ", VPSUBQ
+  -- (EVEX encoded versions) likewise with `SRC1[i+63:i] - SRC2[i+63:i]`. With a memory
+  -- operand and `EVEX.b` set (`IF (EVEX.b = 1) AND (SRC2 *is memory*) THEN
+  -- DEST[i+63:i] := SRC1[i+63:i] + SRC2[63:0]`), every quadword of the second
+  -- source is the loaded quadword. The model reads it whatever the mask
+  -- (`load64`), as for `kBroadcastLoad`; no alignment is required. No flags
+  -- are affected. `k0` means no write mask, as for `vpblendmq`.
+  | .kAddSub _ _ .k0 _ _, _ => none
+  | .kAddSub sub d k a b, s => some (s.setVy d (maskArithQ sub (s.kreg k) (s.vy d) (s.vy a) (s.vy b)))
+  | .kAddSubBcst _ _ .k0 _ _, _ => none
+  | .kAddSubBcst sub d k a m, s => (s.load64 (s.ea m)).map fun q =>
+    s.setVy d (maskArithQ sub (s.kreg k) (s.vy d) (s.vy a) (q ++ q ++ q ++ q))
   -- SDM Vol. 2, "STMXCSR": `m32 := MXCSR`. "LDMXCSR": `MXCSR := m32`, with
   -- #GP(0) "for an attempt to set reserved bits in MXCSR", which are bits
   -- 31:16 (SDM Vol. 1 §10.2.3); on processors without DAZ, bit 6 is
@@ -1387,10 +1432,11 @@ def addrs : Instr → State → List Addr
   | .popcnt _ r, s | .bitScan _ _ r, s => [s.gpr r]
   | .vpcmpltuw .., _ | .evCmpUq .., _ | .evMaskAddQ .., _ => []
   -- Register-only opmask and masked instructions have data operand
-  -- independent timing (see the opmask registers above); a masked load
-  -- leaks its mask, bits 7:0 of `k1`, as `kLoad` does.
-  | .kmovwK .., _ | .kmovwR .., _ | .kxorw .., _ | .vpblendmq .., _ => []
-  | .kBroadcastLoad _ k m, s => [s.ea m, (s.kreg k).setWidth 8 |>.setWidth 64]
+  -- independent timing (see the opmask registers above); a masked
+  -- instruction with a memory operand leaks its mask, bits 7:0 of `k1`, as
+  -- `kLoad` does.
+  | .kmovwK .., _ | .kmovwR .., _ | .kxorw .., _ | .vpblendmq .., _ | .kAddSub .., _ => []
+  | .kBroadcastLoad _ k m, s | .kAddSubBcst _ _ k _ m, s => [s.ea m, (s.kreg k).setWidth 8 |>.setWidth 64]
   | .stmxcsr m, s => [s.ea m]
   | .ldmxcsr m, s => [s.ea m]
   | .lfence, _ => []
@@ -1616,7 +1662,7 @@ def Instr.dst : Instr → Option Reg
   | .vpbroadcastdZ .. | .zbcstd .. | .eop _ | .evLoad .. | .evStore .. | .evMadd52Load .. | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 ..
   | .e5op _ | .evBroadcastLoad .. | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. | .evMaskAddQ ..
   | .vpcompressw .. | .stmxcsr _ | .ldmxcsr _ | .lfence | .mul _ | .mulx .. | .push _ | .subRsp _ | .addRsp _
-  | .allocDyn .. | .freeDyn | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad ..
+  | .allocDyn .. | .freeDyn | .callr _ | .callm _ | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst ..
   | .storeImm8 .. | .movdqaStore .. | .cmp8 .. | .cmpMem .. | .bt32 .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
