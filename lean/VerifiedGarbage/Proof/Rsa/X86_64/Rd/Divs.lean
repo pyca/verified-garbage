@@ -370,24 +370,24 @@ theorem divA_ok {s : State} {B : Addr} {Z w h : Nat} (hw : Ws s B Z w) (hwh : w 
 
 /-! ## `divB`'s normalization -/
 
-/-- `testTop`'s setup: the base of the top `c` of `[j]`'s low `h` words, `rbp := 0`, `r12 := c`. -/
+/-- `testTop`'s setup: the base of the top `c` of `[j]`'s low `h` words, `r15 := 0`, `r12 := c`. -/
 theorem testTopHd_ok {s : State} {B : Addr} {Z w h : Nat} (hw : Ws s B Z w) (hwh : w = 2 * h + 4) {j c : Nat}
     (hc : c ≤ h) (hc64 : c ≤ 64) :
     WP isa (.block (ws ++ base j .rbx ++ hOf ++ ([.alu .sub .r12 (.imm (BitVec.ofNat 32 c)), .shift .shl .r12 3,
-      .alu .add .rbx (.reg .r12), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))) s
-      fun t => t.gpr .rbx = off B (slot w j + 8 * (h - c)) ∧ t.gpr .rbp = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧
-        t.mem = s.mem ∧ Keep [.r12, .r9, .rbx, .rbp] s t := by
+      .alu .add .rbx (.reg .r12), .alu32 .xor .r15 (.reg .r15), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))) s
+      fun t => t.gpr .rbx = off B (slot w j + 8 * (h - c)) ∧ t.gpr .r15 = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧
+        t.mem = s.mem ∧ Keep [.r12, .r9, .rbx, .r15] s t := by
   have hw2 := hw.w2
   rw [show ws ++ base j .rbx ++ hOf ++ ([.alu .sub .r12 (.imm (BitVec.ofNat 32 c)), .shift .shl .r12 3,
-      .alu .add .rbx (.reg .r12), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr) =
+      .alu .add .rbx (.reg .r12), .alu32 .xor .r15 (.reg .r15), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr) =
     ws ++ (base j .rbx ++ (hOf ++ ([.alu .sub .r12 (.imm (BitVec.ofNat 32 c)), .shift .shl .r12 3,
-      .alu .add .rbx (.reg .r12), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))) by
+      .alu .add .rbx (.reg .r12), .alu32 .xor .r15 (.reg .r15), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))) by
     simp only [List.append_assoc], WP.block_append_iff]
   refine WP.mono hw.ws_ok fun s₁ ⟨h12, h9, m₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (base_ok j (r := .rbx) (by decide) ((k₁.gpr (by decide)).trans hw.rdi) h9) fun s₂ ⟨hbx, m₂, k₂⟩ => ?_
-  refine WP.mono (WP.keep [.r12, .rbx, .rbp] (Q := fun t => t.gpr .rbx = off B (slot w j + 8 * (h - c)) ∧
-      t.gpr .rbp = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧ t.mem = s₂.mem) (by
+  refine WP.mono (WP.keep [.r12, .rbx, .r15] (Q := fun t => t.gpr .rbx = off B (slot w j + 8 * (h - c)) ∧
+      t.gpr .r15 = 0 ∧ t.gpr .r12 = BitVec.ofNat 64 c ∧ t.mem = s₂.mem) (by
     simp only [hOf, List.cons_append, List.nil_append]
     obtain shv : (1 ≤ 3 ∧ 3 ≤ 63) = True := eq_true ⟨by decide, by decide⟩
     xrun [(k₂.gpr (by decide) : s₂.gpr .r12 = _), h12, hOf_ofNat (W := w) (by omega_arith) (by omega_arith),
@@ -402,7 +402,7 @@ theorem testTop_ok {s : State} {B : Addr} {Z w h : Nat} (hw : Ws s B Z w) (hwh :
     (hj : j < 16) (hc1 : 1 ≤ c) (hc : c ≤ h) (hc64 : c ≤ 64) :
     WP isa (seqs (testTop j c)) s fun t =>
       t.mem = s.mem.writeW (off B (8 * sB2)) (mask (!decide (wv s.mem B (slot w j + 8 * (h - c)) c = 0))) ∧
-      Keep [.r12, .r9, .rbx, .rbp, .rax, .r14] s t := by
+      Keep [.r12, .r9, .rbx, .r15, .rax, .r14] s t := by
   have hn := hw.scr.nowrap
   obtain sj := hw.sl hj
   have hw2 := hw.w2

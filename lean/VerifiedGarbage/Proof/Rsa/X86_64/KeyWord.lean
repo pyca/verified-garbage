@@ -153,7 +153,7 @@ theorem andZeroK (h : KCtx s t B Z w minv N) :
   obtain hmz : 8 * sMask + 8 < 2 ^ 64 := by unfold sMask sFn; omega_arith
   obtain hl := h.good.scr.ld (d := 8 * sMask) (by have := hdr_lt_slot w 8 (show sMask < 32 by decide); omega_arith)
   obtain hst := h.good.scr.st (d := 8 * sMask) (by have := hdr_lt_slot w 8 (show sMask < 32 by decide); omega_arith)
-  refine WP.mono (WP.keep [.rbp] (Q := fun t' => ∃ v : BitVec 64, t'.mem = t.mem.writeW (off B (8 * sMask)) v) (by
+  refine WP.mono (WP.keep [.r15] (Q := fun t' => ∃ v : BitVec 64, t'.mem = t.mem.writeW (off B (8 * sMask)) v) (by
     unfold Impl.Rsa.X86_64.Keys.CrtValues.andZero
     xrun [State.ea, hdr, h.good.rdi, hdrOff, hl, hst]
     exact ⟨_, rfl⟩) rfl) fun t' ⟨⟨v, hm⟩, k⟩ =>

@@ -769,9 +769,9 @@ theorem topX_ct (hF : Arr F) : RelCT isa (Two (GD wW F)) (.block topX) (Two (GD 
     writeW_outside _ _ _ (d := slot (wW p.k) sqZ + 8 * (2 * wk p.k + 1)) (by omega_arith) x (by omega_arith),
     writeW_outside _ _ _ (d := slot (wW p.k) sqZ + 8 * (2 * wk p.k)) (by omega_arith) x (by omega_arith)]
 
-/-- The words of `X` or'ed into `rbp`. -/
+/-- The words of `X` or'ed into `r15`. -/
 theorem orX_ct (hF : Arr F) :
-    RelCT isa (Two (GD wW F)) (.seq (.block (ws ++ base sqZ .rbx ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))
+    RelCT isa (Two (GD wW F)) (.seq (.block (ws ++ base sqZ .rbx ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr)))
       (wordLoop 0 or1Body)) (Two (GD wW F)) := by
   rw [List.append_assoc]
   refine wsG_ct (fun _ _ h => h) (by taint_decide) fun p s h => ?_
@@ -785,8 +785,8 @@ theorem orX_ct (hF : Arr F) :
       fun t ⟨_, mt, kt⟩ => h.same (by rw [mt, mu]) (ku.trans kt) (by decide) hF)
 
 theorem zeroX_ct (hF : Stab F fun y => SqW y ∨ (232 ≤ y ∧ y < 240)) : RelCT isa (Two (GD wW F)) (.block zeroX) (Two (GD wW fun I s => F I s ∧ MZ I s)) := by
-  obtain e : zeroX = ws ++ (base sqZ .rbx ++ ([.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp), .store (hdr sZ) .rbp,
-      .mov .rax (.reg .rbp), .alu .and .rax (.imm 1), .alu .or .rax (.mem (at0 .rbx)), .store (at0 .rbx) .rax,
+  obtain e : zeroX = ws ++ (base sqZ .rbx ++ ([.alu .cmp .r15 (.imm 1), .alu .sbb .r15 (.reg .r15), .store (hdr sZ) .r15,
+      .mov .rax (.reg .r15), .alu .and .rax (.imm 1), .alu .or .rax (.mem (at0 .rbx)), .store (at0 .rbx) .rax,
       .alu32 .xor .rax (.reg .rax), .store (hdr sK2) .rax] : List Instr)) := by simp only [zeroX, List.append_assoc]
   rw [e]
   refine wsG_block_ct (fun _ _ h => h) (by taint_decide) fun p s h => ?_
@@ -796,7 +796,7 @@ theorem zeroX_ct (hF : Stab F fun y => SqW y ∨ (232 ≤ y ∧ y < 240)) : RelC
   have h256 := hw.h256
   obtain sl := slot_Z h (j := sqZ) (by decide)
   obtain s256 := slot_256 (wW p.k) sqZ
-  refine WP.mono (zeroX_ok hw (z := s.gpr .rbp = 0) Iff.rfl) fun t ⟨hm, k⟩ => ?_
+  refine WP.mono (zeroX_ok hw (z := s.gpr .r15 = 0) Iff.rfl) fun t ⟨hm, k⟩ => ?_
   obtain hP : ∀ y, (232 ≤ y ∧ y < 240 ∨ slot (wW p.k) sqZ ≤ y ∧ y < slot (wW p.k) sqZ + 8 ∨ 248 ≤ y ∧ y < 256) →
       (SqW y ∨ (232 ≤ y ∧ y < 240)) ∧ y < p.Z := fun y hy => ⟨by unfold SqW; omega_arith, by omega_arith⟩
   obtain hf : FrmP p.B (fun y => 232 ≤ y ∧ y < 240 ∨ slot (wW p.k) sqZ ≤ y ∧ y < slot (wW p.k) sqZ + 8 ∨
@@ -815,7 +815,7 @@ theorem zeroX_ct (hF : Stab F fun y => SqW y ∨ (232 ≤ y ∧ y < 240)) : RelC
   · subst e
     exact hF I s t _ hFI hf hP k.2.1 k.2.2
   · subst e
-    refine ⟨decide (s.gpr .rbp = 0), ?_⟩
+    refine ⟨decide (s.gpr .r15 = 0), ?_⟩
     have hz : 8 * sZ = 232 := rfl
     have hk : 8 * sK2 = 248 := rfl
     show word t.mem (pubD I).B (8 * sZ) = _
@@ -841,12 +841,12 @@ theorem testX_ct {c : Nat} (hc1 : 1 ≤ c) (hc128 : c ≤ 128)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base sqZ .rbx ++
       ([.mov .rax (.reg .r12), .alu .sub .rax (.imm (BitVec.ofNat 32 (c + 4))), .shift .shl .rax 3,
-        .alu .add .rbx (.reg .rax), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
+        .alu .add .rbx (.reg .rax), .alu32 .xor .r15 (.reg .r15), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
       (.seq (wordLoop 0 or1Body) (.block keepOf))) hc).isSome = true) :
     RelCT isa (Two (GD wW F)) (seqs (testX c)) (Two (GD wW fun I s => F I s ∧ MB I s)) := by
   obtain e : seqs (testX c) = .seq (.seq (.block (ws ++ (base sqZ .rbx ++
       ([.mov .rax (.reg .r12), .alu .sub .rax (.imm (BitVec.ofNat 32 (c + 4))), .shift .shl .rax 3,
-        .alu .add .rbx (.reg .rax), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))))
+        .alu .add .rbx (.reg .rax), .alu32 .xor .r15 (.reg .r15), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr))))
       (wordLoop 0 or1Body)) (.block keepOf) := by
     simp only [testX, seqs, List.append_assoc]
   rw [e]
@@ -871,7 +871,7 @@ theorem stageX_ct {c : Nat} (hc1 : 1 ≤ c) (hc128 : c ≤ 128) (hF : ArrS F) {h
       List Instr)) h₀).isSome = true)
     (t₁ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base sqZ .rbx ++
       ([.mov .rax (.reg .r12), .alu .sub .rax (.imm (BitVec.ofNat 32 (c + 4))), .shift .shl .rax 3,
-        .alu .add .rbx (.reg .rax), .alu32 .xor .rbp (.reg .rbp), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
+        .alu .add .rbx (.reg .rax), .alu32 .xor .r15 (.reg .r15), .mov32 .r12 (.imm (BitVec.ofNat 32 c))] : List Instr)))
       (.seq (wordLoop 0 or1Body) (.block keepOf))) h₁).isSome = true)
     (t₂ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block ((if false then wideR else []) ++
       (([.alu .sub .r12 (.imm (BitVec.ofNat 32 c))] : List Instr) ++ (base sqZ .rsi ++ (base sqT .rbx ++
@@ -1045,7 +1045,7 @@ theorem updX_ct : RelCT isa (Two SM) (.block updX) (Two SM) :=
 
 theorem fixX_ct : RelCT isa (Two SM) fixX (Two SM) := by
   obtain e : fixX = .seq (.seq (.block (winPtrs ++ ([.mov .rax (.mem (ix .rbx .r12 (-8))), .alu .add .rax (.reg .rax),
-      .alu .sbb .r15 (.reg .r15), .alu32 .xor .rbp (.reg .rbp)] : List Instr))) (wordLoop 0 addMBody))
+      .alu .sbb .r15 (.reg .r15), .alu32 .xor .rcx (.reg .rcx)] : List Instr))) (wordLoop 0 addMBody))
     (.block [.mov .r11 (.reg .r15), .alu .and .r11 (.imm 2), .mov .rax (.mem (at0 .r10)),
       .mov .rdx (.mem { base := .r10, disp := 8 }), .alu .sub .rax (.reg .r11), .alu .sbb .rdx (.imm 0),
       .store (at0 .r10) .rax, .store { base := .r10, disp := 8 } .rdx]) := rfl

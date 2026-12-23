@@ -156,19 +156,19 @@ theorem gInit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (hZ : slot 
       wv t.mem B (slot w aG) (w + 1) + 2 ^ (64 * (w + 1)) * c.toNat =
         (if (word s.mem B (slot w aT)).toNat % 2 = 0 then wv s.mem B (slot w aP) (w + 1) else 0) +
           wv s.mem B (slot w aT) (w + 1) ∧
-      Outside B (slot w aG) (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .rbx, .rbp, .r8, .r10, .r12, .r14, .r15] s t := by
+      Outside B (slot w aG) (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .rbx, .rcx, .r8, .r10, .r12, .r14, .r15] s t := by
   have hn := h.scr.nowrap
   obtain e20 := slot_eq w 20; have e23 := slot_eq w 23; have e25 := slot_eq w 25; have e26 := slot_eq w 26
   have hw := h.w1
   have hw' := h.w2
   simp only [gInit, seqs]
   obtain hb : WP isa (.block (wsR ++ base aT .r8 ++ ([.mov .rax (.mem (at0 .r8)), .alu .and .rax (.imm 1),
-      .alu .sub .rax (.imm 1), .mov .r15 (.reg .rax), .alu .add .r12 (.imm 1), .alu32 .xor .rbp (.reg .rbp)] : List Instr) ++
+      .alu .sub .rax (.imm 1), .mov .r15 (.reg .rax), .alu .add .r12 (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr) ++
       base aG .rbx ++ base aP .r10)) s fun t =>
       t.gpr .r8 = off B (slot w aT) ∧ t.gpr .rbx = off B (slot w aG) ∧ t.gpr .r10 = off B (slot w aP) ∧
       t.gpr .r15 = mask (decide ((word s.mem B (slot w aT)).toNat % 2 = 0)) ∧
-      t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem ∧
-      Keep [.rax, .rbx, .rbp, .r8, .r10, .r12, .r15] s t := by
+      t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ t.gpr .rcx = mask false ∧ t.mem = s.mem ∧
+      Keep [.rax, .rbx, .rcx, .r8, .r10, .r12, .r15] s t := by
     simp only [List.append_assoc]
     rw [WP.block_append_iff]
     refine WP.mono (wsR_ok h9 h.w2) fun s₁ ⟨h12, h9, m₁, k₁⟩ => ?_
@@ -177,9 +177,9 @@ theorem gInit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) (hZ : slot 
     refine WP.mono (base_ok aT (r := .r8) (by decide) di₁ h9) fun s₂ ⟨h8, m₂, k₂⟩ => ?_
     rw [WP.block_append_iff]
     obtain hs₂ := h.scr.congr (k₁.trans k₂).2.2
-    refine WP.mono (WP.keep [.rax, .r15, .r12, .rbp] (Q := fun t =>
+    refine WP.mono (WP.keep [.rax, .r15, .r12, .rcx] (Q := fun t =>
         t.gpr .r15 = mask (decide ((word s.mem B (slot w aT)).toNat % 2 = 0)) ∧
-        t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ t.gpr .rbp = mask false ∧ t.mem = s₂.mem) (by
+        t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ t.gpr .rcx = mask false ∧ t.mem = s₂.mem) (by
       xrun [State.ea, at0, h8, show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero, (k₂.gpr (by decide)).trans h12,
         hs₂.ld (d := slot w aT) (by unfold aT; omega_arith), m₂, m₁]
       exact ⟨mask_even _, by rw [show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add_ofNat]⟩) rfl)

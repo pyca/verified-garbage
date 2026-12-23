@@ -485,8 +485,8 @@ theorem Stab.sub {F : KIn → State → Prop} {cs : List Rc} {rs : List Reg} (h 
 theorem stab_r15 {cs : List Rc} {rs : List Reg} (h : .r15 ∉ rs) :
     Stab (fun _ t => ∃ c, t.gpr .r15 = mask c) cs rs := fun _ _ _ _ ⟨c, hc⟩ _ k => ⟨c, (k.gpr h).trans hc⟩
 
-theorem stab_rbp {cs : List Rc} {rs : List Reg} (h : .rbp ∉ rs) :
-    Stab (fun _ t => ∃ c, t.gpr .rbp = mask c) cs rs := fun _ _ _ _ ⟨c, hc⟩ _ k => ⟨c, (k.gpr h).trans hc⟩
+theorem stab_rbp {cs : List Rc} {rs : List Reg} (h : .r15 ∉ rs) :
+    Stab (fun _ t => ∃ c, t.gpr .r15 = mask c) cs rs := fun _ _ _ _ ⟨c, hc⟩ _ k => ⟨c, (k.gpr h).trans hc⟩
 
 /-- `KS` after a piece that changes no memory. -/
 theorem KS.same {I : KIn} {m₀ : Mem} {s t : State} (h : KS I m₀ s) (hm : t.mem = s.mem) {rs : List Reg}
@@ -576,17 +576,17 @@ theorem constA_ct {F : KIn → State → Prop} (x : BitVec 32) (hF : Stab F [.ar
       ⟨ht, hF I s _ h.hZ hf f (k.mono (by simp))⟩)
 
 theorem ltA_eq (a b : Nat) : seqs (ltA a b) = .seq (.block (ws ++ (base a .rbx ++ (base b .r10 ++
-    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))))
-    (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]) := by
+    ([.alu32 .xor .r15 (.reg .r15)] : List Instr)))))
+    (wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15]) := by
   simp only [ltA, seqs, List.append_assoc]
 
 theorem ltA_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb : b < 16)
-    (hFG : ∀ I s t, slot I.W 16 ≤ 2 ^ 64 → F I s → t.mem = s.mem → Keep [.r12, .r9, .rbx, .r10, .rbp, .rax, .r14] s t →
-      t.gpr .rbp = mask (decide (av I s.mem a < av I s.mem b)) → G I t)
+    (hFG : ∀ I s t, slot I.W 16 ≤ 2 ^ 64 → F I s → t.mem = s.mem → Keep [.r12, .r9, .rbx, .r10, .r15, .rax, .r14] s t →
+      t.gpr .r15 = mask (decide (av I s.mem a < av I s.mem b)) → G I t)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .rbx ++ (base b .r10 ++
-      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))
-      (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp]))
+      ([.alu32 .xor .r15 (.reg .r15)] : List Instr))))
+      (wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15]))
       hc).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (ltA a b)) (Two (KG G)) := by
   rw [ltA_eq]
@@ -595,15 +595,15 @@ theorem ltA_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb : b 
     exact WP.mono (ltA_k h ha hb) fun _ ⟨ht, hm, hbp, _, _, _, k⟩ => ⟨ht, hFG I s _ h.hZ hf hm k hbp⟩
 
 theorem eqMask_eq (a b : Nat) : seqs (eqMask a b) = .seq (.block (ws ++ (base a .rbx ++ (base b .r10 ++
-    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (.seq (wordLoop 0 xorBody) (.block isZero)) := by
+    ([.alu32 .xor .r15 (.reg .r15)] : List Instr))))) (.seq (wordLoop 0 xorBody) (.block isZero)) := by
   simp only [eqMask, eqA, seqs, List.append_assoc, List.cons_append, List.nil_append]
 
 theorem eqMask_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb : b < 16)
-    (hFG : ∀ I s t, slot I.W 16 ≤ 2 ^ 64 → F I s → t.mem = s.mem → Keep [.r12, .r9, .rbx, .r10, .rbp, .rax, .r14] s t →
-      t.gpr .rbp = mask (decide (av I s.mem a = av I s.mem b)) → G I t)
+    (hFG : ∀ I s t, slot I.W 16 ≤ 2 ^ 64 → F I s → t.mem = s.mem → Keep [.r12, .r9, .rbx, .r10, .r15, .rax, .r14] s t →
+      t.gpr .r15 = mask (decide (av I s.mem a = av I s.mem b)) → G I t)
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .rbx ++ (base b .r10 ++
-      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) hc).isSome = true) :
+      ([.alu32 .xor .r15 (.reg .r15)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) hc).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (eqMask a b)) (Two (KG G)) := by
   rw [eqMask_eq]
   exact kg_ws ht fun I _ s h _ hf => by
@@ -611,7 +611,7 @@ theorem eqMask_ct {F G : KIn → State → Prop} {a b : Nat} (ha : a < 16) (hb :
     exact WP.mono (eqMask_k h ha hb) fun _ ⟨ht, hm, hbp, k⟩ => ⟨ht, hFG I s _ h.hZ hf hm k hbp⟩
 
 /-- A mask in `rbp`. -/
-abbrev RbpM : KIn → State → Prop := fun _ t => ∃ c, t.gpr .rbp = mask c
+abbrev RbpM : KIn → State → Prop := fun _ t => ∃ c, t.gpr .r15 = mask c
 
 /-- A mask in `r15`. -/
 abbrev R15M : KIn → State → Prop := fun _ t => ∃ c, t.gpr .r15 = mask c
@@ -630,14 +630,14 @@ theorem selC_ct {F : KIn → State → Prop} {j : Nat} (hj : j < 16) (hjC : j �
     exact WP.mono (selC_k h hj hjC hbp) fun _ ⟨ht, f, _, _, k⟩ => ⟨ht, hF I s _ h.hZ hf f k⟩
 
 theorem subC_eq (o a : Nat) : seqs (subC o a) = .seq (.block (ws ++ (base a .r8 ++ (base aC .r10 ++ (base o .rsi ++
-    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))))) (wordLoop 0 subMBody) := by
+    ([.alu32 .xor .rcx (.reg .rcx)] : List Instr)))))) (wordLoop 0 subMBody) := by
   simp only [subC, seqs, List.append_assoc]
 
 theorem subC_ct {F : KIn → State → Prop} {o a : Nat} (ho : o < 16) (ha : a < 16) (hoC : o ≠ aC) (haC : a ≠ aC)
-    (hoa : o = a ∨ o ≠ a) (hF : Stab F [.arr o] [.r12, .r9, .r8, .r10, .rsi, .rbp, .rax, .rdx, .r14])
+    (hoa : o = a ∨ o ≠ a) (hF : Stab F [.arr o] [.r12, .r9, .r8, .r10, .rsi, .rcx, .rax, .rdx, .r14])
     {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base a .r8 ++ (base aC .r10 ++
-      (base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (wordLoop 0 subMBody)) hc).isSome = true) :
+      (base o .rsi ++ ([.alu32 .xor .rcx (.reg .rcx)] : List Instr))))) (wordLoop 0 subMBody)) hc).isSome = true) :
     RelCT isa (Two (KG fun I t => F I t ∧ R15M I t)) (seqs (subC o a)) (Two (KG F)) := by
   rw [subC_eq]
   exact kg_ws ht fun I _ s h _ ⟨hf, c, h15⟩ => by
@@ -887,9 +887,9 @@ theorem loadE_ct : RelCT isa (Two (KG NF)) (seqs (loadE ++ ([.block [.store (hdr
     exact ⟨I, m₀, rfl, rfl, ht, L, O, hw⟩
 
 theorem order_eq : seqs order = .seq (.block (ws ++ (base aPa .rbx ++ (base aQa .r10 ++
-    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))))
-    (.seq (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp])
-      (.seq (.block [.mov .r15 (.reg .rbp)]) (wordLoop 0 cswapBody))) := by
+    ([.alu32 .xor .r15 (.reg .r15)] : List Instr)))))
+    (.seq (wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15])
+      (wordLoop 0 cswapBody)) := by
   simp only [order, ltA, seqs, List.append_assoc, List.cons_append, List.nil_append]
 
 theorem order_ct : RelCT isa (Two (KG EvOK)) (seqs order) (Two (KG EvOK)) := by
@@ -899,14 +899,14 @@ theorem order_ct : RelCT isa (Two (KG EvOK)) (seqs order) (Two (KG EvOK)) := by
     exact WP.mono (order_k h) fun _ ⟨ht, f, _, _⟩ => ⟨ht, (f.word (by decide) (by decide) (by decide)).trans hf⟩
 
 /-- `rbp`'s mask, negated, into `r15`. -/
-theorem negR15_ok {s : State} {c : Bool} (h : s.gpr .rbp = mask c) :
-    WP isa (.block [.mov .r15 (.reg .rbp), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) s fun t =>
+theorem negR15_ok {s : State} {c : Bool} (h : s.gpr .r15 = mask c) :
+    WP isa (.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) s fun t =>
       t.mem = s.mem ∧ Keep [.r15] s t ∧ t.gpr .r15 = mask (!c) := by
   refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask (!c) ∧ t.mem = s.mem)
     (by xrun [h, sxM1, maskNot]) rfl) fun t ⟨⟨h15, hm⟩, k⟩ => ⟨hm, k, h15⟩
 
 theorem decTo_eq (o j : Nat) : decTo o j = [zeroA o, copyA o j] ++ (constA 0 ++ (eqMask j aC ++
-    (([.block [.mov .r15 (.reg .rbp), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ (constA 1 ++ subC o o)))) := by
+    (([.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ (constA 1 ++ subC o o)))) := by
   simp only [decTo, subC, List.append_assoc]
 
 /-- `decTo o j`, for facts that its changes keep. -/
@@ -920,13 +920,12 @@ theorem decTo_ct {F : KIn → State → Prop} {o j : Nat} (ho : o < 16) (hj : j 
     (t₄ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
       (.block (base aC .rbx ++ ([.mov32 .rax (.imm 0), .store (at0 .rbx) .rax] : List Instr))) h₄).isSome = true)
     (t₅ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base j .rbx ++ (base aC .r10 ++
-      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) h₅).isSome = true)
-    (t₆ : (taint.check (Taint.ofRegs [.rdi]) (.block [.mov .r15 (.reg .rbp),
-      .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) h₆).isSome = true)
+      ([.alu32 .xor .r15 (.reg .r15)] : List Instr)))) (.seq (wordLoop 0 xorBody) (.block isZero))) h₅).isSome = true)
+    (t₆ : (taint.check (Taint.ofRegs [.rdi]) (.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) h₆).isSome = true)
     (t₇ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9])
       (.block (base aC .rbx ++ ([.mov32 .rax (.imm 1), .store (at0 .rbx) .rax] : List Instr))) h₇).isSome = true)
     (t₈ : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base o .r8 ++ (base aC .r10 ++
-      (base o .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (wordLoop 0 subMBody)) h₈).isSome = true) :
+      (base o .rsi ++ ([.alu32 .xor .rcx (.reg .rcx)] : List Instr))))) (wordLoop 0 subMBody)) h₈).isSome = true) :
     RelCT isa (Two (KG F)) (seqs (decTo o j)) (Two (KG F)) := by
   rw [decTo_eq]
   refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [zeroA o, copyA o j]) _ from
@@ -935,8 +934,7 @@ theorem decTo_ct {F : KIn → State → Prop} {o j : Nat} (ho : o < 16) (hj : j 
   refine rs_app (by simp [eqMask, eqA]) (by simp) (eqMask_ct (G := fun I t => F I t ∧ RbpM I t) hj
     (by decide) (fun I s t hZ hf hm k hbp => ⟨hF I s t hZ hf (by rw [hm]; exact KF.refl _ _ _ |>.mono (by simp))
       (k.mono (by decide)), _, hbp⟩) t₅) ?_
-  refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [.block [.mov .r15 (.reg .rbp),
-      .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]]) _ from
+  refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [.block [.alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]]) _ from
     kg_regs (G := fun I t => F I t ∧ R15M I t) (by decide) t₆ fun I s hZ ⟨hf, c, hbp⟩ => WP.mono (negR15_ok hbp) fun t ⟨hm, k, h15⟩ =>
       ⟨hm, k, hF I s t hZ hf (by rw [hm]; exact KF.refl _ _ _ |>.mono (by simp)) (k.mono (by decide)), _, h15⟩) ?_
   refine rs_app (by simp [constA]) (by simp [subC]) (constA_ct 1
@@ -1071,7 +1069,7 @@ theorem zc_ct {F : KIn → State → Prop} {o a : Nat} (ho : o < 16) (ha : a < 1
 theorem halfIfF_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {j : Nat} (hj : j < 16) (hjT : j ≠ aT)
     {c : Bool} (hmo : word s.mem I.B (8 * sMo) = mask c) :
     WP isa (seqs (halfIf j)) s fun t => KS I m₀ t ∧ KF I.B I.W [.arr j, .arr aT] s.mem t.mem ∧
-      atop I t.mem j = atop I s.mem j ∧ Keep [.r12, .r9, .r8, .rsi, .rax, .rdx, .r14, .rbp] s t := by
+      atop I t.mem j = atop I s.mem j ∧ Keep [.r12, .r9, .r8, .rsi, .rax, .rdx, .r14, .r15] s t := by
   have hn := h.ws.scr.nowrap
   obtain sj := h.ws.sl hj
   obtain sT := h.ws.sl (j := aT) (by decide)
@@ -1094,7 +1092,7 @@ theorem halfIfF_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {j : Nat}
   obtain hmo₃ : word s₃.mem I.B (8 * sMo) = mask c := by rw [f₃.word hok (by decide) (by decide), hmo]
   obtain k13 := (k₁.trans k₂).trans k₃
   rw [List.append_assoc]
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask (!c) ∧
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask (!c) ∧
       t.mem = s₃.mem) (by
     obtain hl := h₃.ws.scr.ld (d := 8 * sMo) (by have := h.ws.h256; unfold sMo sFn; omega_arith)
     xrun [State.ea, hdr, h₃.ws.rdi, hdrOff, hl, hmo₃, sxM1, maskNot]) rfl) fun s₄ ⟨⟨hbp, m₄⟩, k₄⟩ =>
@@ -1156,16 +1154,16 @@ abbrev TwP (F : KIn → State → Prop) (n : Nat) : KIn → State → Prop := fu
   t.zf = some (decide (64 * I.W - n + 1 = 64 * I.W)) ∧ 0 < n ∧ n ≤ 64 * I.W
 
 theorem halfIf_eq (j : Nat) : seqs (halfIf j) = .seq (.block (ws ++ (base j .r8 ++ base aT .rsi)))
-    (.seq (wordLoop 0 shrBody) (.seq (.block (([.mov .rbp (.mem (hdr sMo)),
-      .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ (base j .r8 ++ base aT .rsi))) (wordLoop 0 selBody))) := by
+    (.seq (wordLoop 0 shrBody) (.seq (.block (([.mov .r15 (.mem (hdr sMo)),
+      .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ (base j .r8 ++ base aT .rsi))) (wordLoop 0 selBody))) := by
   simp only [halfIf, seqs, List.append_assoc]
 
 theorem halfIf_ct {F : KIn → State → Prop} {n j : Nat} (hj : j < 16) (hjT : j ≠ aT)
     (hF : Stab F [.arr aU, .arr aV, .arr aL, .arr aT, .hdr sMo] allR)
     (hjs : Rc.arr j ∈ [Rc.arr aU, Rc.arr aV, Rc.arr aL, Rc.arr aT, Rc.hdr sMo]) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (base j .r8 ++ base aT .rsi))
-      (.seq (wordLoop 0 shrBody) (.seq (.block (([.mov .rbp (.mem (hdr sMo)),
-      .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ (base j .r8 ++ base aT .rsi))) (wordLoop 0 selBody)))) hc).isSome =
+      (.seq (wordLoop 0 shrBody) (.seq (.block (([.mov .r15 (.mem (hdr sMo)),
+      .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))] : List Instr) ++ (base j .r8 ++ base aT .rsi))) (wordLoop 0 selBody)))) hc).isSome =
       true) :
     RelCT isa (Two (KG fun I t => TwF F n I t ∧ SmoM I t)) (seqs (halfIf j))
       (Two (KG fun I t => TwF F n I t ∧ SmoM I t)) := by
@@ -1268,13 +1266,13 @@ theorem stab_kok {cs : List Rc} (rs : List Reg) (hok : cs.all Rc.ok = true) (hn 
     Stab KokM cs rs := fun _ _ _ _ ⟨c, h⟩ f _ => ⟨c, (f.word hok (by decide) hn).trans h⟩
 
 /-- `rbp`'s mask into `kOk`, and `rbp` negated. -/
-theorem kokPut_ok {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : Bool} (hbp : s.gpr .rbp = mask c) :
-    WP isa (.block [.store (hdr kOk) .rbp, .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]) s fun t =>
+theorem kokPut_ok {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : Bool} (hbp : s.gpr .r15 = mask c) :
+    WP isa (.block [.store (hdr kOk) .r15, .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) s fun t =>
       KS I m₀ t ∧ KF I.B I.W [.hdr kOk] s.mem t.mem ∧ word t.mem I.B (8 * kOk) = mask c ∧
-      t.gpr .rbp = mask (!c) ∧ Keep [.rbp] s t := by
+      t.gpr .r15 = mask (!c) ∧ Keep [.r15] s t := by
   obtain hst := h.ws.scr.st (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_arith)
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.mem = s.mem.writeW (off I.B (8 * kOk)) (mask c) ∧
-    t.gpr .rbp = mask (!c)) (by xrun [State.ea, hdr, h.ws.rdi, hdrOff, hst, hbp, sxM1, maskNot]) rfl)
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.mem = s.mem.writeW (off I.B (8 * kOk)) (mask c) ∧
+    t.gpr .r15 = mask (!c)) (by xrun [State.ea, hdr, h.ws.rdi, hdrOff, hst, hbp, sxM1, maskNot]) rfl)
     fun t ⟨⟨hm, hbp'⟩, k⟩ => ?_
   obtain ⟨ht, f, hw⟩ := h.hdrW (i := kOk) (by unfold kOk sFn; omega_arith) hm k (by decide)
   exact ⟨ht, f, hw, hbp', k⟩
@@ -1282,10 +1280,10 @@ theorem kokPut_ok {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : Bool
 /-- `kOk`'s mask, negated, into `rbp`. -/
 theorem kokGetNot_ok {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {c : Bool}
     (hk : word s.mem I.B (8 * kOk) = mask c) :
-    WP isa (.block [.mov .rbp (.mem (hdr kOk)), .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]) s fun t =>
-      t.mem = s.mem ∧ Keep [.rbp] s t ∧ t.gpr .rbp = mask (!c) := by
+    WP isa (.block [.mov .r15 (.mem (hdr kOk)), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]) s fun t =>
+      t.mem = s.mem ∧ Keep [.r15] s t ∧ t.gpr .r15 = mask (!c) := by
   obtain hl := h.ws.scr.ld (d := 8 * kOk) (by have := h.ws.h256; unfold kOk sFn; omega_arith)
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask (!c) ∧ t.mem = s.mem)
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask (!c) ∧ t.mem = s.mem)
     (by xrun [State.ea, hdr, h.ws.rdi, hdrOff, hl, hk, sxM1, maskNot]) rfl) fun t ⟨⟨hbp, hm⟩, k⟩ => ⟨hm, k, hbp⟩
 
 /-- `gcdUV`'s first block, after `ws`. -/
@@ -1342,9 +1340,9 @@ theorem gcdSwap_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) :
     rcases hr with rfl | rfl <;> dsimp only <;> omega_arith) (by omega_arith)
 
 theorem gcdUV_eq2 : gcdUV = ([.block (ws ++ gcdBlk), wordLoop 0 cswapBody] : List (Prog isa)) ++ (constA 2 ++ (ltA aV aC ++
-    (([.block [.store (hdr kOk) .rbp, .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ (constA 3 ++ (selC aV ++
+    (([.block [.store (hdr kOk) .r15, .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++ (constA 3 ++ (selC aV ++
     ([zeroA aM, copyA aM aV, inverseK kHalf aU aV aX₂ aM] ++
-    (constA 1 ++ (([.block [.mov .rbp (.mem (hdr kOk)), .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++
+    (constA 1 ++ (([.block [.mov .r15 (.mem (hdr kOk)), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]] : List (Prog isa)) ++
       selC aV)))))))) := by
   simp only [gcdUV, gcdBlk, oddMask, List.append_assoc, List.cons_append, List.nil_append]
 
@@ -1374,8 +1372,8 @@ theorem gcdUV_ct [InvLaw] {F : KIn → State → Prop} (hF : Stab F csG allR) :
   refine rs_app (by simp [ltA]) (by simp) (ltA_ct (G := fun I t => (F I t ∧ TopZ aU I t) ∧ RbpM I t)
     (by decide) (by decide) (fun I s t hZ hf hm k hbp => ⟨sFT [] (by simp) (by decide) (by decide) I s t hZ hf
       (kf_eq hm) (k.mono (by decide)), _, hbp⟩) (by taint_decide)) ?_
-  refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [.block [.store (hdr kOk) .rbp,
-    .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]]) _ from kg_rdi
+  refine rs_app (by simp) (by simp [constA]) (show RelCT isa _ (seqs [.block [.store (hdr kOk) .r15,
+    .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]]) _ from kg_rdi
     (G := fun I t => ((F I t ∧ TopZ aU I t) ∧ KokM I t) ∧ RbpM I t) (by taint_decide)
     fun I _ s h _ ⟨hf, c, hbp⟩ => WP.mono (kokPut_ok h hbp) fun t ⟨ht, f, hk, hbp', k⟩ =>
       ⟨ht, ⟨sFT [.hdr kOk] (by simp) (by decide) (by decide) I s t h.hZ hf f (k.mono (by decide)), _, hk⟩,
@@ -1398,8 +1396,8 @@ theorem gcdUV_ct [InvLaw] {F : KIn → State → Prop} (hF : Stab F csG allR) :
       fun _ _ h => h
   refine rs_app (by simp [constA]) (by simp) (constA_ct 1 (sFK [.arr aC] (by simp) (by decide) (by decide)).sub
     (by taint_decide) (by taint_decide)) ?_
-  refine rs_app (by simp) (by simp [selC]) (show RelCT isa _ (seqs [.block [.mov .rbp (.mem (hdr kOk)),
-    .alu .xor .rbp (.imm (BitVec.ofInt 32 (-1)))]]) _ from kg_rdi (G := fun I t => F I t ∧ RbpM I t)
+  refine rs_app (by simp) (by simp [selC]) (show RelCT isa _ (seqs [.block [.mov .r15 (.mem (hdr kOk)),
+    .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1)))]]) _ from kg_rdi (G := fun I t => F I t ∧ RbpM I t)
     (by taint_decide) fun I _ s h _ ⟨hf, c, hk⟩ => WP.mono (kokGetNot_ok h hk) fun t ⟨hm, k, hbp⟩ =>
       ⟨h.same hm k (by decide), sF [] (by simp) I s t h.hZ hf (kf_eq hm) (k.mono (by decide)), _, hbp⟩) ?_
   exact selC_ct (by decide) (by decide) (sF [.arr aV] (by simp)).sub (by taint_decide)

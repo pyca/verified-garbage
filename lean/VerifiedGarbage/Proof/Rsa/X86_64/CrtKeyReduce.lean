@@ -30,7 +30,7 @@ theorem reduceLoopFrom_ok {Q : Prop} {s₀ : State} {B : Addr} {Z w eo em eA eT 
     (hR : Q → 0 < wv s₀.mem B em w →
       wv s₀.mem B eo w = wv s₀.mem B (eS + 8 * c) (cnt - c) % wv s₀.mem B em w) :
     WP isa (.loop wordStep .ne) s₀ fun t => Scr t B Z ∧
-      Keep [.rax, .rbp, .r14, .rdx, .r11, .r15, .r13] s₀ t ∧ Frm B (redRs eA eT eo w) s₀.mem t.mem ∧
+      Keep [.rax, .rcx, .r14, .rdx, .r11, .r15, .r13] s₀ t ∧ Frm B (redRs eA eT eo w) s₀.mem t.mem ∧
       (Q → 0 < wv s₀.mem B em w → wv t.mem B eo w = wv s₀.mem B eS cnt % wv s₀.mem B em w) := by
   refine wp_upto (a := cnt - c) (N := cnt) (by omega_using [hc, hcN]) (WInv Q s₀ B Z w eo em eA eT eS cnt)
     (fun i _ hi t hI => wordStep_ok hL hi hI) (fun t hI => ⟨hI.scr, hI.keep, hI.frm, fun hq hM0 => ?_⟩)

@@ -32,11 +32,11 @@ abbrev mw (m : Mem) (B : Addr) : BitVec 64 := word m B (8 * Impl.Bignum.X86_64.P
 
 theorem mask_eq_zero (b : Bool) : mask b = 0 ↔ b = false := by cases b <;> decide
 
-/-- `andZero` after a borrow `b` in `rbp`: the mask and'ed with `!b`. -/
+/-- `andZero` after a borrow `b` in `r15`: the mask and'ed with `!b`. -/
 theorem andB_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {c b : Bool} (hm : mw s.mem B = mask c)
-    (hb : s.gpr .rbp = mask b) :
+    (hb : s.gpr .r15 = mask b) :
     WP isa (.block CrtValues.andZero) s fun t =>
-      t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask)) (mask (c && !b)) ∧ Keep [.rbp] s t :=
+      t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask)) (mask (c && !b)) ∧ Keep [.r15] s t :=
   WP.mono (andZero_ok h hm (z := b = false) (by rw [hb]; exact mask_eq_zero b)) fun t ⟨mt, k⟩ =>
     ⟨by rw [mt]; cases b <;> rfl, k⟩
 
@@ -74,7 +74,7 @@ theorem deMinus_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {DE : Nat
       wv t.mem B (slot w 1) (w + 2) = 1 ∧ wv t.mem B (slot w 2) w = deX (64 * w) DE ∧
       mw t.mem B = mask (c && okDE (64 * w) DE) ∧
       FrmP B (fun y => (slot w 1 ≤ y ∧ y < slot w 4) ∨ (176 ≤ y ∧ y < 184)) s.mem t.mem ∧
-      Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .rbp, .r10, .rsi] s t := by
+      Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .r15, .r10, .rsi] s t := by
   have hn := h.scr.nowrap
   have h256 := h.h256
   have hZ := h.hZ
@@ -184,13 +184,13 @@ theorem setEl_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) :
     (by simp only [Impl.Bignum.X86_64.Public.sElen, sFn]; omega_arith), m₁, ofNat_dbl]
   rw [show 2 * (2 * w) = 4 * w by omega_arith, sub8_ofNat (by omega_arith) (by omega_arith)]
 
-/-- `andNz`: the mask in `rbp` and'ed into `sMask`. -/
+/-- `andNz`: the mask in `r15` and'ed into `sMask`. -/
 theorem andNz_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {b c : Bool} (hm : mw s.mem B = mask c)
-    (hb : s.gpr .rbp = mask b) :
+    (hb : s.gpr .r15 = mask b) :
     WP isa (.block andNz) s fun t =>
-      t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask)) (mask (c && b)) ∧ Keep [.rbp] s t := by
+      t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask)) (mask (c && b)) ∧ Keep [.r15] s t := by
   have h256 := h.h256
-  refine WP.keep [.rbp] (Q := fun t => t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask))
+  refine WP.keep [.r15] (Q := fun t => t.mem = s.mem.writeW (off B (8 * Impl.Bignum.X86_64.Public.sMask))
     (mask (c && b))) ?_ rfl
   unfold andNz
   unfold mw at hm

@@ -549,12 +549,12 @@ theorem fastK_ct : RelCT isa (Two KK) (.seq (.block Impl.Rsa.X86_64.WordDivide.n
 
 theorem eqAK_ct {a b : Nat} (ha : a < 16) (hb : b < 16) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (ht : (taint.check (Taint.ofRegs [.rdi, .r12, .r9]) (.seq (.block (Impl.Rsa.X86_64.Keys.base a .rbx ++
-      (Impl.Rsa.X86_64.Keys.base b .r10 ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))
+      (Impl.Rsa.X86_64.Keys.base b .r10 ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr))))
       (wordLoop 0 Impl.Rsa.X86_64.Keys.xorBody)) hc).isSome = true) :
     RelCT isa (Two KK) (seqs (Impl.Rsa.X86_64.Keys.eqA a b)) (Two KK) := by
   have e : seqs (Impl.Rsa.X86_64.Keys.eqA a b) = .seq (.block (Impl.Rsa.X86_64.Keys.ws ++
       (Impl.Rsa.X86_64.Keys.base a .rbx ++ (Impl.Rsa.X86_64.Keys.base b .r10 ++
-      ([.alu32 .xor .rbp (.reg .rbp)] : List Instr))))) (wordLoop 0 Impl.Rsa.X86_64.Keys.xorBody) := by
+      ([.alu32 .xor .r15 (.reg .r15)] : List Instr))))) (wordLoop 0 Impl.Rsa.X86_64.Keys.xorBody) := by
     simp only [Impl.Rsa.X86_64.Keys.eqA, seqs, List.append_assoc]
   rw [e]
   exact ws_ct KPub.B KPub.Z KPub.w (fun _ _ h => h.ws) ht fun p s h => by

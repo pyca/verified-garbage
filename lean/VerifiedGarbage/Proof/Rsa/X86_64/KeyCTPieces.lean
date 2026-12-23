@@ -263,14 +263,14 @@ theorem loadNumK_ct {j sp sl : Nat} (hj : j < 8) (hjN : j ≠ aN) (hj1 : j ≠ a
 
 theorem ltMaskK_ct {a b : Nat} (ha : a < 8) (hb : b < 8) {hc : VG.Taint.Hint VG.X86_64.Taint.T}
     (hT : (taint.check (Taint.ofRegs [.rdi]) (.block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr a))),
-      .mov .r10 (.mem (hdr (sArr b))), .alu32 .xor .rbp (.reg .rbp)]) hc).isSome = true) :
+      .mov .r10 (.mem (hdr (sArr b))), .alu32 .xor .r15 (.reg .r15)]) hc).isSome = true) :
     RelCT isa (Two KK) (seqs (ltMask a b)) (Two KK) := by
   refine kk_ct ?_ fun p s h => ?_
   · simp only [ltMask, seqs]
     refine hdr_ct pins_kk (rs := [.rdi, .r12, .rbx, .r10]) (fun p => [(.rdi, p.B), (.r12, BitVec.ofNat 64 p.w), (.rbx, kb p a), (.r10, kb p b)])
       (fun _ => rfl) hT (by taint_decide) fun p s h => ?_
     obtain ⟨hdi, hl, hw, hb'⟩ := h.lds
-    exact WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
+    exact WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
         t.gpr .rbx = kb p a ∧ t.gpr .r10 = kb p b)
       (by xrun [State.ea, hdr, hdi, hdrOff, hl sW (by decide), hl (sArr a) (by unfold sArr; omega_arith),
         hl (sArr b) (by unfold sArr; omega_arith), hw, hb' a ha, hb' b hb]) rfl)
@@ -285,7 +285,7 @@ theorem eqOneK_ct : RelCT isa (Two KK) (seqs eqOne) (Two KK) := by
     refine hdr_ct pins_kk (rs := [.rdi, .r12, .rbx, .r10]) (fun p => [(.rdi, p.B), (.r12, BitVec.ofNat 64 p.w), (.rbx, kb p aR), (.r10, kb p aOne)])
       (fun _ => rfl) (by taint_decide) (by taint_decide) fun p s h => ?_
     obtain ⟨hdi, hl, hw, hb'⟩ := h.lds
-    exact WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
+    exact WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
         t.gpr .rbx = kb p aR ∧ t.gpr .r10 = kb p aOne)
       (by xrun [State.ea, hdr, hdi, hdrOff, hl sW (by decide), hl (sArr aR) (by decide),
         hl (sArr aOne) (by decide), hw, hb' aR (by decide), hb' aOne (by decide)]) rfl)
@@ -315,7 +315,7 @@ theorem decMK_ct : RelCT isa (Two KK) (seqs decM) (Two KK) := by
     refine hdr_ct pins_kk (rs := [.r12, .rbx]) (fun p => [(.r12, BitVec.ofNat 64 p.w), (.rbx, kb p aM)])
       (fun _ => rfl) (by taint_decide) (by taint_decide) fun p s h => ?_
     obtain ⟨hdi, hl, hw, hb'⟩ := h.lds
-    exact WP.mono (WP.keep [.r12, .rbx, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
+    exact WP.mono (WP.keep [.r12, .rbx, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
         t.gpr .rbx = kb p aM)
       (by xrun [State.ea, hdr, hdi, hdrOff, hl sW (by decide), hl (sArr aM) (by decide), hw,
         hb' aM (by decide)]) rfl)

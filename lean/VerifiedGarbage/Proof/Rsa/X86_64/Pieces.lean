@@ -61,14 +61,14 @@ theorem divShift_ok {s : State} {B : Addr} {Z w : Nat} {iQ iR : Nat} (hs : Scr s
       (wv s.mem B (slot w iR) (w + 1) < 2 ^ (64 * w) →
         wv t.mem B (slot w iR) (w + 1) =
           2 * wv s.mem B (slot w iR) (w + 1) + wv s.mem B (slot w iQ) w / 2 ^ (64 * w - 1)) ∧
-      Frm B [ar w iQ, ar w iR] s.mem t.mem ∧ Keep [.rax, .rbx, .rbp, .r12, .r14] s t := by
+      Frm B [ar w iQ, ar w iR] s.mem t.mem ∧ Keep [.rax, .rbx, .r15, .r12, .r14] s t := by
   have hn := hs.nowrap
   obtain sQ := Nat.le_trans (slot_lt (w := w) hQ) hZ
   obtain sR := Nat.le_trans (slot_lt (w := w) hR) hZ
   obtain sp := slot_sep (w := w) hQR
   simp only [divShiftP, seqs]
-  -- `rbp := 0` and `rbx := Q`.
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask false ∧
+  -- `r15 := 0` and `rbx := Q`.
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask false ∧
     t.mem = s.mem) (by xrun) rfl)
     fun s₀ ⟨⟨hbp₀, m₀⟩, k₀⟩ => WP.mono (base_ok iQ (r := .rbx) (by decide) ((k₀.gpr (by decide)).trans hdi)
       ((k₀.gpr (by decide)).trans h9)) fun s₁ ⟨hbx₁, m₁, k₁⟩ => ?_))
@@ -83,14 +83,14 @@ theorem divShift_ok {s : State} {B : Addr} {Z w : Nat} {iQ iR : Nat} (hs : Scr s
   refine WP.seq (WP.block_append_iff.mpr (WP.mono (base_ok iR (r := .rbx) (by decide) ((k02.gpr (by decide)).trans hdi)
       ((k02.gpr (by decide)).trans h9)) fun s₃ ⟨hbx₃, m₃, k₃⟩ => WP.mono (WP.keep [.r12]
       (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ t.mem = s₃.mem ∧
-        t.gpr .rbp = s₃.gpr .rbp) (by
+        t.gpr .r15 = s₃.gpr .r15) (by
         xrun [(k₃.gpr (by decide) : s₃.gpr .r12 = _), (k02.gpr (by decide) : s₂.gpr .r12 = _), h12]
         exact ofNat_add_one w) rfl)
     fun s₄ ⟨⟨h12₄, m₄, hbp₄⟩, k₄⟩ => ?_))
   obtain k04 := (k02.trans k₃).trans k₄
   -- `R := 2 R + c₁`.
   refine WP.mono (shl_ok (c₀ := c₁) (hs.congr k04.2.2) ((k₄.gpr (by decide)).trans hbx₃) h12₄
-    (by rw [hbp₄, (k₃.gpr (by decide) : s₃.gpr .rbp = _)]; exact hc₁) (by omega_using []) (by omega_using [hw]) (by omega_using [sR]))
+    (by rw [hbp₄, (k₃.gpr (by decide) : s₃.gpr .r15 = _)]; exact hc₁) (by omega_using []) (by omega_using [hw]) (by omega_using [sR]))
     fun t ⟨c₂, _, hv, ho, k₅⟩ => ?_
   rw [m₄, m₃] at hv ho
   obtain hQ' : wv t.mem B (slot w iQ) w = wv s₂.mem B (slot w iQ) w :=
@@ -154,10 +154,10 @@ theorem divSub_ok {s : State} {B : Addr} {Z w : Nat} {iR iD iT : Nat} (hs : Scr 
     (dRD : iR ≠ iD) (dRT : iR ≠ iT) (dDT : iD ≠ iT) :
     WP isa (seqs (divSubP iR iD iT)) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧
-      t.gpr .rbp = mask (decide (wv s.mem B (slot w iR) (w + 1) < wv s.mem B (slot w iD) w)) ∧
+      t.gpr .r15 = mask (decide (wv s.mem B (slot w iR) (w + 1) < wv s.mem B (slot w iD) w)) ∧
       wv t.mem B (slot w iR) (w + 1) = (if wv s.mem B (slot w iR) (w + 1) < wv s.mem B (slot w iD) w then
         wv s.mem B (slot w iR) (w + 1) else wv s.mem B (slot w iR) (w + 1) - wv s.mem B (slot w iD) w) ∧
-      Frm B [ar w iR, ar w iT] s.mem t.mem ∧ Keep [.rax, .rdx, .rbp, .r8, .r10, .rsi, .r12, .r14] s t := by
+      Frm B [ar w iR, ar w iT] s.mem t.mem ∧ Keep [.rax, .rdx, .r15, .r8, .r10, .rsi, .r12, .r14] s t := by
   have hn := hs.nowrap
   have sR := Nat.le_trans (slot_lt (w := w) hR) hZ
   have sD := Nat.le_trans (slot_lt (w := w) hD) hZ
@@ -166,9 +166,9 @@ theorem divSub_ok {s : State} {B : Addr} {Z w : Nat} {iR iD iT : Nat} (hs : Scr 
   have pRT := slot_sep (w := w) dRT
   have pDT := slot_sep (w := w) dDT
   simp only [divSubP, seqs, List.append_assoc]
-  -- `r12 := w`, `rbp := 0`, the bases.
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.r12, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .rbp = mask false ∧ t.mem = s.mem) (by xrun [h12, ofNat_succ_sub_one]) rfl)
+  -- `r12 := w`, `r15 := 0`, the bases.
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (WP.keep [.r12, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
+      t.gpr .r15 = mask false ∧ t.mem = s.mem) (by xrun [h12, ofNat_succ_sub_one]) rfl)
     fun s₀ ⟨⟨h12₀, hbp₀, m₀⟩, k₀⟩ => ?_))
   refine WP.mono (base3_ok iR iD iT (r₁ := .r8) (r₂ := .r10) (r₃ := .rsi) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) ((k₀.gpr (by decide)).trans hdi) ((k₀.gpr (by decide)).trans h9)
@@ -184,12 +184,12 @@ theorem divSub_ok {s : State} {B : Addr} {Z w : Nat} {iR iD iT : Nat} (hs : Scr 
   have hs₂ := hs.congr k02.2.2
   have hR₂ : word s₂.mem B (slot w iR + 8 * w) = word s.mem B (slot w iR + 8 * w) := ho₂.word (by omega_using [pRT])
       (by omega_using [hn, sR])
-  -- The top word: `T_w := R_w - b₁`, and `rbp` its borrow.
-  refine WP.seq (WP.mono (WP.keep [.rax, .rbp, .r12] (Q := fun t =>
-      ∃ b₂ : Bool, t.gpr .rbp = mask b₂ ∧ t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ ∃ r : BitVec 64,
+  -- The top word: `T_w := R_w - b₁`, and `r15` its borrow.
+  refine WP.seq (WP.mono (WP.keep [.rax, .r15, .r12] (Q := fun t =>
+      ∃ b₂ : Bool, t.gpr .r15 = mask b₂ ∧ t.gpr .r12 = BitVec.ofNat 64 (w + 1) ∧ ∃ r : BitVec 64,
         t.mem = s₂.mem.writeW (off B (slot w iT + 8 * w)) r ∧
         r.toNat + 0 + b₁.toNat = (word s.mem B (slot w iR + 8 * w)).toNat + 2 ^ 64 * b₂.toNat) (by
-      unfold cfFromRbp cfToRbp
+      unfold cfFrom cfTo
       have e8 : s₂.gpr .r8 = off B (slot w iR) := (k₂.gpr (by decide)).trans h8
       have esi : s₂.gpr .rsi = off B (slot w iT) := (k₂.gpr (by decide)).trans hsi
       have e12 : s₂.gpr .r12 = BitVec.ofNat 64 w := (k₂.gpr (by decide)).trans ((k₁.gpr (by decide)).trans h12₀)
@@ -240,11 +240,11 @@ theorem wv_low {m : Mem} {B : Addr} {e w : Nat} (hw : 1 ≤ w) :
   rw [show w = 1 + (w - 1) by omega_using [hw], wv_add, show 1 + (w - 1) - 1 = w - 1 by omega_using []]
   simp [wv]
 
-/-- The quotient's new bit (`rbp` the mask of the borrow `b`) into word 0 of
+/-- The quotient's new bit (`r15` the mask of the borrow `b`) into word 0 of
 `[q]`, `r12 := w`, and the step counter. -/
 theorem divBit_ok {s : State} {B : Addr} {Z w k : Nat} {iQ : Nat} {b : Bool} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = B) (h12 : s.gpr .r12 = BitVec.ofNat 64 (w + 1))
-    (h9 : s.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2))) (hbp : s.gpr .rbp = mask b)
+    (h9 : s.gpr .r9 = BitVec.ofNat 64 (8 * (w + 2))) (hbp : s.gpr .r15 = mask b)
     (h13 : s.gpr .r13 = BitVec.ofNat 64 k) (h11 : s.gpr .r11 = BitVec.ofNat 64 (64 * w))
     (hw1 : 1 ≤ w) (hw : w < 2 ^ 24) (hk : k < 64 * w) (hZ : slot w 16 ≤ Z) (hQ : iQ < 16)
     (hev : (word s.mem B (slot w iQ)).toNat % 2 = 0) :
