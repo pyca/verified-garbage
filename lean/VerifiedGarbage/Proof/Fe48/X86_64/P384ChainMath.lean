@@ -230,4 +230,62 @@ theorem grp_exc (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P
 
 end
 
+/-! ## The digits of a scalar -/
+
+/-- Digit `j` of column `c` from the signs of `B`'s bits (`hEps`): `Σ_{t<4} ε_(96 j + 4 c + t) 2^t`. -/
+def digB (B c j : Nat) : Int :=
+  hEps B (96 * j + 4 * c) + 2 * hEps B (96 * j + 4 * c + 1) + 4 * hEps B (96 * j + 4 * c + 2) +
+    8 * hEps B (96 * j + 4 * c + 3)
+
+theorem hEps_cases (B p : Nat) : hEps B p = 1 ∨ hEps B p = -1 := by
+  unfold hEps; split <;> simp
+
+theorem digB_ok (B : Nat) : DigOk (digB B) := fun c _ j _ => by
+  unfold digB
+  rcases hEps_cases B (96 * j + 4 * c) with h0 | h0 <;> rcases hEps_cases B (96 * j + 4 * c + 1) with h1 | h1 <;>
+    rcases hEps_cases B (96 * j + 4 * c + 2) with h2 | h2 <;> rcases hEps_cases B (96 * j + 4 * c + 3) with h3 | h3 <;>
+    rw [h0, h1, h2, h3] <;> decide
+
+/-- The top `t` columns, as a sum. -/
+theorem acc_sum (d : Nat → Nat → Int) : ∀ t, t ≤ 24 → acc d t = isum (fun q => 16 ^ q * colv d (24 - t + q)) t
+  | 0, _ => rfl
+  | t + 1, ht => by
+    rw [acc, acc_sum d t (by omega), isum_succ', ← isum_mul_left, Int.pow_zero, Int.one_mul,
+      show 24 - (t + 1) + 0 = 23 - t by omega, Int.add_comm]
+    exact congrArg _ (isum_congr fun q _ => by
+      rw [show 24 - (t + 1) + (q + 1) = 24 - t + q by omega, Int.pow_succ, Int.mul_comm (16 ^ q) 16, Int.mul_assoc])
+
+theorem two_pow_split (j c t : Nat) : (2 : Int) ^ (j * 96 + (c * 4 + t)) = 2 ^ (96 * j) * (16 ^ c * 2 ^ t) := by
+  rw [Int.pow_add, Int.pow_add, show j * 96 = 96 * j by omega, show c * 4 = 4 * c by omega, show (2 : Int) ^ (4 * c) = 16 ^ c by rw [Int.pow_mul]; rfl]
+
+theorem pw288 : (2 : Int) ^ 288 = W3 := by rw [show 288 = 96 + 192 by rfl, Int.pow_add]; decide
+
+/-- All 24 columns: `Σ_{p<384} ε_p 2^p`. -/
+theorem acc_digB (B : Nat) : acc (digB B) 24 = isum (fun p => hEps B p * 2 ^ p) 384 := by
+  rw [acc_sum _ 24 (by decide), show (384 : Nat) = 4 * 96 from rfl, isum_block]
+  have e : ∀ q, isum (fun r => hEps B (q * 96 + r) * 2 ^ (q * 96 + r)) 96 =
+      isum (fun c => isum (fun t => hEps B (q * 96 + (c * 4 + t)) * 2 ^ (q * 96 + (c * 4 + t))) 4) 24 := fun q => by
+    rw [show (96 : Nat) = 24 * 4 from rfl, isum_block]
+  simp only [e]
+  rw [isum_swap]
+  refine isum_congr fun c _ => ?_
+  have f : ∀ q t, hEps B (q * 96 + (c * 4 + t)) * 2 ^ (q * 96 + (c * 4 + t)) =
+      16 ^ c * (2 ^ (96 * q) * (2 ^ t * hEps B (96 * q + 4 * c + t))) := fun q t => by
+    rw [two_pow_split, show q * 96 + (c * 4 + t) = 96 * q + 4 * c + t by omega, Int.mul_comm, Int.mul_assoc,
+      Int.mul_left_comm, Int.mul_assoc, Int.mul_left_comm (2 ^ t)]
+  simp only [f, isum_mul_left]
+  congr 1
+  simp only [isum, colv, digB, Nat.sub_self, Nat.zero_add, Nat.add_zero, Nat.mul_zero, Nat.mul_one, W1, W2, W3]
+  omega
+/-- The digits of `W = m + 2^384 - 1` (its bits but the lowest, `B = W / 2`): their columns add up to `m`, for an odd
+`m` with `|m| < 2^384`. -/
+theorem acc_digits {m : Int} (hm : m % 2 = 1) (hl : -(2 ^ 384) < m) (hu : m < 2 ^ 384) :
+    acc (digB ((m + 2 ^ 384 - 1).toNat / 2)) 24 = m := by
+  rw [acc_digB, isum_eps]
+  have h1 : ((m + 2 ^ 384 - 1).toNat / 2) % 2 ^ 384 = (m + 2 ^ 384 - 1).toNat / 2 :=
+    Nat.mod_eq_of_lt (by have := (Int.natCast_pow 2 384).symm; omega)
+  rw [h1]
+  have := (Int.natCast_pow 2 384).symm
+  omega
+
 end VG.Proof.Fe48.X86_64.P384Chain
