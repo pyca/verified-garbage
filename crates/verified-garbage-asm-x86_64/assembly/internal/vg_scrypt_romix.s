@@ -6,7 +6,6 @@
 
 vg_scrypt_romix:
 	mov QWORD PTR [r8+128], rbx
-	mov QWORD PTR [r8+136], rbp
 	mov QWORD PTR [r8+144], r12
 	mov QWORD PTR [r8+152], r14
 	mov QWORD PTR [r8+160], r15
@@ -33,9 +32,8 @@ vg_scrypt_romix:
 	shr rdx, 1
 	mov QWORD PTR [r13+176], rdx
 	mov r15, rdx
-	mov rbp, r12
 	mov rdi, rbx
-	mov rsi, rbp
+	mov rsi, r12
 	mov rcx, r14
 	shr rcx, 4
 21:
@@ -46,11 +44,11 @@ vg_scrypt_romix:
 	sub rcx, 1
 	jne 21b
 22:
-	mov rdi, rbp
+	mov rdi, r12
 	mov rsi, r14
 	shr rsi, 7
 	mov rcx, rsi
-	mov rdx, rbp
+	mov rdx, r12
 	add rdx, r14
 	mov r8, r13
 	cmp r15, 1
@@ -60,15 +58,18 @@ vg_scrypt_romix:
 	mov rdx, rbx
 24:
 	call {vg_scrypt_blockmix}
-	add rbp, r14
+	add r12, r14
 	sub r15, 1
 	jne 22b
 	mov r15, QWORD PTR [r13+176]
-	mov rbp, r15
-	sub rbp, 1
+	mov rax, r15
+	mul r14
+	sub r12, rax
 25:
 	mov rax, QWORD PTR [rbx+r14*1-64]
-	and rax, rbp
+	mov rcx, QWORD PTR [r13+176]
+	sub rcx, 1
+	and rax, rcx
 	mov rdx, r12
 	mov rcx, r14
 	mov rdi, rdx
@@ -102,7 +103,6 @@ vg_scrypt_romix:
 	sub r15, 1
 	jne 25b
 	mov rbx, QWORD PTR [r13+128]
-	mov rbp, QWORD PTR [r13+136]
 	mov r12, QWORD PTR [r13+144]
 	mov r14, QWORD PTR [r13+152]
 	mov r15, QWORD PTR [r13+160]

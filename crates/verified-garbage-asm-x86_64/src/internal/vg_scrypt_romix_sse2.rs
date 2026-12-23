@@ -11,27 +11,27 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_romix_sse2() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYgAAAAEmJqIgAAABNiaCQAAAATYmwmAAAAE2JuKAAAABNiaioAAAASIn7SYnUTYnFSYn2TQH2TQH2TQH2TQH2TQH2TQH2TQH2SInwugEAAABIAck="
+        r#".base64 "SYmYgAAAAE2JoJAAAABNibCYAAAATYm4oAAAAE2JqKgAAABIiftJidRNicVJifZNAfZNAfZNAfZNAfZNAfZNAfZNAfZIifC6AQAAAEgByQ=="
 20:
 .base64 "SAHASAHSSDnI"
 jne 20b
-.base64 "SNHqSYmVsAAAAEmJ10yJ5UiJ30iJ7kyJ8UjB6QQ="
+.base64 "SNHqSYmVsAAAAEmJ10iJ30yJ5kyJ8UjB6QQ="
 21:
 .base64 "8w9vB/MPfwZIg8cQSIPGEEiD6QE="
 jne 21b
 22:
-.base64 "SInvTIn2SMHuB0iJ8UiJ6kwB8k2J6EmD/wE="
+.base64 "TInnTIn2SMHuB0iJ8UyJ4kwB8k2J6EmD/wE="
 je 23f
 jmp 24f
 23:
 .base64 "SIna"
 24:
 call {vg_scrypt_blockmix_sse2}
-.base64 "TAH1SYPvAQ=="
+.base64 "TQH0SYPvAQ=="
 jne 22b
-.base64 "TYu9sAAAAEyJ/UiD7QE="
+.base64 "TYu9sAAAAEyJ+En35kkpxA=="
 25:
-.base64 "SotEM8BIIehMieJMifFIiddI9+FIifpIAcJIid9IidZNiehJgcDAAAAATInxSMHpBA=="
+.base64 "SotEM8BJi42wAAAASIPpAUghyEyJ4kyJ8UiJ10j34UiJ+kgBwkiJ30iJ1k2J6EmBwMAAAABMifFIwekE"
 26:
 .base64 "8w9vB/MPbw5mD+/B80EPfwBIg8cQSIPGEEmDwBBIg+kB"
 jne 26b
@@ -39,7 +39,7 @@ jne 26b
 call {vg_scrypt_blockmix_sse2}
 .base64 "SYPvAQ=="
 jne 25b
-.base64 "SYudgAAAAEmLrYgAAABNi6WQAAAATYu1mAAAAE2LvaAAAABNi62oAAAAww=="
+.base64 "SYudgAAAAE2LpZAAAABNi7WYAAAATYu9oAAAAE2LragAAADD"
 .p2align 6"#,
         vg_scrypt_blockmix_sse2 = sym crate::scrypt::vg_scrypt_blockmix_sse2::vg_scrypt_blockmix_sse2,
     )

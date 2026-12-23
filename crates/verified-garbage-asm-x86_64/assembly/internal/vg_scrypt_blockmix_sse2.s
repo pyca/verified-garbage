@@ -6,14 +6,12 @@
 
 vg_scrypt_blockmix_sse2:
 	mov QWORD PTR [r8+64], rbx
-	mov QWORD PTR [r8+72], rbp
 	mov QWORD PTR [r8+80], r12
 	mov QWORD PTR [r8+88], r14
 	mov QWORD PTR [r8+96], r15
 	mov QWORD PTR [r8+104], r13
 	mov r14, rsi
 	mov rbx, rdi
-	mov rbp, rdx
 	mov r13, r8
 	add rsi, rsi
 	add rsi, rsi
@@ -387,10 +385,10 @@ vg_scrypt_blockmix_sse2:
 	pshufd xmm5, xmm5, 147
 	pshufd xmm4, xmm4, 78
 	pshufd xmm7, xmm7, 57
-	movdqu XMMWORD PTR [rbp], xmm12
-	movdqu XMMWORD PTR [rbp+16], xmm5
-	movdqu XMMWORD PTR [rbp+32], xmm4
-	movdqu XMMWORD PTR [rbp+48], xmm7
+	movdqu XMMWORD PTR [rdx], xmm12
+	movdqu XMMWORD PTR [rdx+16], xmm5
+	movdqu XMMWORD PTR [rdx+32], xmm4
+	movdqu XMMWORD PTR [rdx+48], xmm7
 	movdqu xmm4, XMMWORD PTR [rbx+64]
 	movdqu xmm5, XMMWORD PTR [rbx+80]
 	movdqu xmm6, XMMWORD PTR [rbx+96]
@@ -730,12 +728,11 @@ vg_scrypt_blockmix_sse2:
 	movdqu XMMWORD PTR [r12+48], xmm7
 	mov r15, r12
 	add rbx, 128
-	add rbp, 64
+	add rdx, 64
 	add r12, 64
 	sub r14, 1
 	jne 20b
 	mov rbx, QWORD PTR [r13+64]
-	mov rbp, QWORD PTR [r13+72]
 	mov r12, QWORD PTR [r13+80]
 	mov r14, QWORD PTR [r13+88]
 	mov r15, QWORD PTR [r13+96]

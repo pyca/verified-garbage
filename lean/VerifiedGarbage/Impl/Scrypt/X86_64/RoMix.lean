@@ -10,18 +10,17 @@ public import VerifiedGarbage.Impl.Scrypt.X86_64.Packed
 replaces the `128 * r` bytes at `b` by scryptROMix (RFC 7914 §5) of them,
 with `N = vlen / r`, a power of two. `X` stays in `b`.
 
-Step 2 runs `N` times: `V[i] = X` (a copy), then `X = scryptBlockMix (V[i])`.
-Step 3 runs `N` times: `j = Integerify (X) mod N` (the low 8 bytes of
+Step 2 (`RoMixDirect.lean`) fills `V`. Step 3 runs `N` times: `j = Integerify (X) mod N` (the low 8 bytes of
 `X`'s last 64-byte block, masked with `N - 1`), then `T = X xor V[j]`, then
 `X = scryptBlockMix (T)`. The address of `V[j]` is `v + j * 128 r`, computed
 by a scalar unsigned multiply and addition.
 
 `scratch` (`128 (r + 2)` bytes) holds scryptBlockMix's working space
-(`[0, 128)`), our caller's `rbx, rbp, r12, r14, r15, r13` (`[128, 176)`),
+(`[0, 128)`), our caller's `rbx, r12, r14, r15, r13` (`[128, 176)`),
 `N` (`[176, 184)`) and `T` (`[192, 192 + 128 r)`). Across the calls, which
-preserve them, `rbx` is `b`, `r12` is `v`, `r13` is `scratch`, `r14` is
-`128 r` and `r15` counts the iterations left; `rbp` is `V[i]` in step 2 and
-`N - 1` in step 3.
+preserve them, `rbx` is `b`, `r13` is `scratch`, `r14` is `128 r` and `r15`
+counts the iterations left; `r12` is `V[i]` in step 2 and `v` in step 3.
+`rbp` is not used.
 
 Every branch and address depends only on the pointers, `r`, `N` and the
 indices `j`: the contract declares that the function leaks the `j`.
@@ -36,7 +35,7 @@ open VG.X86_64
 /-- The callee-saved registers we use, and where they are saved in `scratch`.
 `r13` is last: the epilogue reads the others through it. -/
 def rmSaved : List (Reg × Nat) :=
-  [(.rbx, 128), (.rbp, 136), (.r12, 144), (.r14, 152), (.r15, 160), (.r13, 168)]
+  [(.rbx, 128), (.r12, 144), (.r14, 152), (.r15, 160), (.r13, 168)]
 
 /-- The 16-byte chunks `[dst] ← [src]`, `rcx` of them. -/
 def copyLoop : Prog isa :=
@@ -68,30 +67,24 @@ def nLoop : Prog isa :=
   .loop (.block [.alu .add .rax (.reg .rax), .alu .add .rdx (.reg .rdx),
     .alu .cmp .rax (.reg .rcx)]) .ne
 
-/-- `N` to `scratch` and the count; `rbp = v`. -/
+/-- `N` to `scratch` and the count. -/
 def rmSetup : List Instr :=
-  [.shift .shr .rdx 1, .store (at_ .r13 176) .rdx, .mov .r15 (.reg .rdx), .mov .rbp (.reg .r12)]
+  [.shift .shr .rdx 1, .store (at_ .r13 176) .rdx, .mov .r15 (.reg .rdx)]
 
 /-- `vg_scrypt_blockmix(src, r, dst = b, r, scratch)`, the BlockMix `blockMix` emitted as `n`. -/
 def blockMixTo (n : String) (blockMix : Prog isa) (src : List Instr) : Prog isa :=
   .seq (.block (src ++ ([.mov .rsi (.reg .r14), .shift .shr .rsi 7, .mov .rcx (.reg .rsi),
     .mov .rdx (.reg .rbx), .mov .r8 (.reg .r13)] : List Instr))) (.call n blockMix)
 
-/-- Step 2, once: `V[i] = X`, `X = scryptBlockMix (V[i])`. -/
-def step2 (n : String) (blockMix : Prog isa) : Prog isa :=
-  .seq (.block [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbp), .mov .rcx (.reg .r14),
-    .shift .shr .rcx 4]) <|
-  .seq copyLoop <|
-  .seq (blockMixTo n blockMix [.mov .rdi (.reg .rbp)])
-    (.block [.alu .add .rbp (.reg .r14), .alu .sub .r15 (.imm 1)])
-
-/-- Between the steps: the count is `N` again, and `rbp = N - 1`. -/
+/-- Between the steps: the count is `N` again, and `r12 = v` again, from
+`V[N] = v + N * 128 r` (`mul` overwrites `rdx`). -/
 def rmMid : List Instr :=
-  [.mov .r15 (.mem (at_ .r13 176)), .mov .rbp (.reg .r15), .alu .sub .rbp (.imm 1)]
+  [.mov .r15 (.mem (at_ .r13 176)), .mov .rax (.reg .r15), .mul .r14, .alu .sub .r12 (.reg .rax)]
 
 /-- `rax ← j`: the low 8 bytes of `X`'s last 64-byte block, masked with `N - 1`. -/
 def jBlock : List Instr :=
-  [.mov .rax (.mem { base := .rbx, index := some .r14, disp := -64 }), .alu .and .rax (.reg .rbp)]
+  [.mov .rax (.mem { base := .rbx, index := some .r14, disp := -64 }),
+   .mov .rcx (.mem (at_ .r13 176)), .alu .sub .rcx (.imm 1), .alu .and .rax (.reg .rcx)]
 
 /-- Step 3, once: `j`; `rdx = V[j]`; `T = X xor V[j]`; `X = scryptBlockMix (T)`. -/
 def step3 (n : String) (blockMix : Prog isa) : Prog isa :=
@@ -106,16 +99,5 @@ def step3 (n : String) (blockMix : Prog isa) : Prog isa :=
 
 /-- Restoring our caller's registers. -/
 def rmEpilogue : List Instr := rmSaved.map fun (r, d) => .mov r (.mem (at_ .r13 d))
-
-def roMixWith (n : String) (blockMix : Prog isa) : Prog isa :=
-  .seq (.block rmPrologue) <|
-  .seq nLoop <|
-  .seq (.block rmSetup) <|
-  .seq (.loop (step2 n blockMix) .ne) <|
-  .seq (.block rmMid) <|
-  .seq (.loop (step3 n blockMix) .ne)
-    (.block rmEpilogue)
-
-def roMix : Prog isa := roMixWith "vg_scrypt_blockmix" Packed.blockMix
 
 end VG.Impl.Scrypt.X86_64

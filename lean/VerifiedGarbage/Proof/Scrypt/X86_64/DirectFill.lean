@@ -8,6 +8,7 @@ import Mathlib.Tactic.DefEqTransformations
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 meta import VerifiedGarbage.Proof.Scrypt.X86_64.RoMixCT
 meta import VerifiedGarbage.Impl.Scrypt.X86_64.RoMixDirect
 meta import VerifiedGarbage.Proof.Scrypt.Memory
@@ -16,6 +17,7 @@ meta import Mathlib.Tactic.DefEqTransformations
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Proof.Sha256.Stream
 
@@ -96,7 +98,7 @@ theorem loc_kept {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i ≤ NN s₀) {
   · exact keep_stk hp
 
 theorem complete {s₀ s : State} (h : Inv s₀ (NN s₀) s) : Inv2 s₀ (NN s₀) s :=
-  ⟨h.le, h.regs.rd, h.regs.wr, h.regs.rsp, h.regs.rbx, h.regs.rbp, h.regs.r12,
+  ⟨h.le, h.regs.rd, h.regs.wr, h.regs.rsp, h.regs.rbx, h.regs.r12,
     h.regs.r13, h.regs.r14, h.regs.r15, h.frame, h.kept, by simpa only [loc, ite_true] using h.x, h.done⟩
 
 theorem init_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Inv2 s₀ 0 s) :
@@ -124,7 +126,7 @@ theorem init_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Inv2 s₀ 0 s) :
   refine WP.mono (copyLoop_ok (src := bP s₀) (dst := vAt s₀ 0) (n := 8 * rr s₀) (by omega_arith)
     (by omega_arith) (by rw [ue.other _ (by decide), ud.other _ (by decide), ub.other _ (by decide),
       ua.gpr, h.rbx])
-    (by rw [ue.other _ (by decide), ud.other _ (by decide), ub.gpr, ua.other _ (by decide), h.rbp])
+    (by rw [ue.other _ (by decide), ud.other _ (by decide), ub.gpr, ua.other _ (by decide), h.r12])
     ecx (fun k hk => by rw [erd, ewr]; exact b_word hp hk)
     (fun k hk => by rw [ewr]; exact v_word hp hi hk)
     (by rw [e8]; exact (vAt_b hp hi).symm.sub_left b_sub'))
@@ -183,7 +185,7 @@ theorem args_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < NN s₀) {s :
   have mm : t.mem = s.mem := by rw [mt, ug.mem, uf.mem, ue.mem, ud.mem, uc.mem, ub.mem, ua.mem]
   have di : t.gpr .rdi = vAt s₀ i := by
     simp (disch := decide) only [gt, ug.other, uf.other, ue.other, ud.other, uc.other, ub.other,
-      ua.gpr, h.rbp]
+      ua.gpr, h.r12]
   have si : c.gpr .rsi = BitVec.ofNat 64 (rr s₀) := by
     rw [uc.gpr, ub.gpr, ua.other _ (by decide), h.r14, shr_ofNat _ (r_lt hp)]
     exact congrArg (BitVec.ofNat _) (by omega_arith)
@@ -193,7 +195,7 @@ theorem args_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < NN s₀) {s :
     simp (disch := decide) only [gt, ug.other, uf.other, ue.other, ud.gpr, si]
   have dx : t.gpr .rdx = vAt s₀ (i + 1) := by
     simp (disch := decide) only [gt, ug.other, uf.gpr, ue.gpr, ue.other, ud.other,
-      uc.other, ub.other, ua.other, h.rbp, h.r14]
+      uc.other, ub.other, ua.other, h.r12, h.r14]
     exact vAt_succ s₀ i
   have r8 : t.gpr .r8 = sc s₀ := by
     simp (disch := decide) only [gt, ug.gpr, uf.other, ue.other, ud.other, uc.other, ub.other,
@@ -253,15 +255,15 @@ theorem step_ok {n : String} {c : Prog isa} (hS : BlockMixSpec n c) {s₀ : Stat
     · exact h.done k (by omega_arith)
   have ku := a.regs.keep rd wr cs
   refine wp_add fun v uv => wp_subi fun w uw zw => WP.block_nil ?_
-  have kw : ∀ r, r ≠ .rbp → r ≠ .r15 → w.gpr r = u.gpr r := fun r hb hq => by
+  have kw : ∀ r, r ≠ .r12 → r ≠ .r15 → w.gpr r = u.gpr r := fun r hb hq => by
     rw [uw.other _ hq, uv.other _ hb]
   have e15 : v.gpr .r15 = BitVec.ofNat 64 (NN s₀ - i) := by rw [uv.other _ (by decide), ku.r15]
   refine ⟨⟨by omega_arith, ⟨by rw [uw.rd, uv.rd, ku.rd], by rw [uw.wr, uv.wr, ku.wr],
     by rw [kw _ (by decide) (by decide), ku.rsp], by rw [kw _ (by decide) (by decide), ku.rbx],
-    ?_, by rw [kw _ (by decide) (by decide), ku.r12],
+    ?_,
     by rw [kw _ (by decide) (by decide), ku.r13], by rw [kw _ (by decide) (by decide), ku.r14],
     by rw [uw.gpr, e15, dec_count hi]⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [uw.other _ (by decide), uv.gpr, ku.rbp, ku.r14, vAt_succ]
+  · rw [uw.other _ (by decide), uv.gpr, ku.r12, ku.r14, vAt_succ]
   · rw [uw.mem, uv.mem]; exact h.frame.trans (loc_frame hp (by omega_arith) f)
   · rw [uw.mem, uv.mem]; exact loc_kept hp (by omega_arith) f h.kept
   · rw [uw.mem, uv.mem]; exact xn
@@ -355,7 +357,7 @@ theorem body_rel {i : Nat} (hi : i < NN s₀) :
       (fun _ _ h => h) fun _ _ h => h.2
   have e : RelCT isa (fun s s' => KR s₀ (vAt s₀ i) (BitVec.ofNat 64 (NN s₀ - i)) s ∧
         KR s₀' (vAt s₀' i) (BitVec.ofNat 64 (NN s₀' - i)) s')
-      (.block [.alu .add .rbp (.reg .r14), .alu .sub .r15 (.imm 1)]) fun _ _ => True :=
+      (.block [.alu .add .r12 (.reg .r14), .alu .sub .r15 (.imm 1)]) fun _ _ => True :=
     RelCT.taint (A := taint) (Taint.ofRegs ([] ++ kRegs))
       (fun _ _ h => agree_K hq h.1 h.2 ev e15 (by simp)) (by taint_decide)
   have body := a.seq ((call_rel (bm := bm) hp hp' hq hi).seq e)
@@ -393,9 +395,11 @@ theorem fill_rel :
 
 end
 
-theorem correct {n : String} {c : Prog isa} (hS : BlockMixSpec n c) {s₀ : State} (hp : Pre s₀) :
+theorem correct {n : String} {c : Prog isa} (hS : BlockMixSpec n c)
+    (hfp : noFp (roMixDirectWith n c) = true) {s₀ : State} (hp : Pre s₀) :
     WP isa (roMixDirectWith n c) s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.Scrypt.roMixX86_64.post s₀ s' := by
+  refine WP.gprPreserved_fp hfp ?_
   unfold roMixDirectWith
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ h₁ => ?_)
   refine start_ok hp h₁ fun s₂ h₂ => ?_
@@ -475,13 +479,14 @@ theorem roMix_rel :
     (md.seq ((loop3_rel (bm := bm) hp hp' hq hL).seq epi)))))
 
 end
-/-- ROMix with the BlockMix `bm`, given that its code never loads MXCSR. -/
+/-- ROMix with the BlockMix `bm`, given that its code never loads MXCSR
+and, with what it calls, never writes `rbp`. -/
 theorem roMix_correct (bm : BMImpl)
     (hmx : (roMixDirectWith bm.name bm.code).allInstrs (fun i => !loadsMxcsr i) = true)
-    (s : State) (hs : Proof.Scrypt.roMixX86_64.pre s) :
+    (hfp : noFp (roMixDirectWith bm.name bm.code) = true) (s : State) (hs : Proof.Scrypt.roMixX86_64.pre s) :
     ∃ t s', Exec isa (roMixDirectWith bm.name bm.code) s t s' ∧ abiPreserved s s' ∧
       Proof.Scrypt.roMixX86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correct (blockMixSpec bm) (pre_of hs)
+  obtain ⟨t, s', he, h⟩ := correct (blockMixSpec bm) hfp (pre_of hs)
   exact ⟨t, s', he, abiPreserved_of_exec hmx he h.1, h.2⟩
 
 theorem roMix_ct (bm : BMImpl) : ConstantTime isa Proof.Scrypt.roMixX86_64.pre

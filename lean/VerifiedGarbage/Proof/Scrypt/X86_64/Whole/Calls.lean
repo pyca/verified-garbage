@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Scrypt.X86_64.RoMixCT
 public import VerifiedGarbage.Proof.Pbkdf2.Md.X86_64.Contract
 public import VerifiedGarbage.Proof.Scrypt.X86_64.Common
 import VerifiedGarbage.Proof.Scrypt.X86_64.Lit
+public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 import VerifiedGarbage.Proof.Scrypt.Whole
 import VerifiedGarbage.Proof.Scrypt.Memory
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -348,6 +349,8 @@ structure RMImpl where
   code : Prog isa
   eq : code = Impl.Scrypt.X86_64.roMixDirectWith bm.name bm.code
   mx : code.allInstrs (fun i => !loadsMxcsr i) = true
+  /-- It never writes `rbp`, nor does what it calls. -/
+  fp : noFp code = true
   sp : code.all (fun i => !isa.writesSp i) = true
   noclob : ((instrs code).all fun i => !Taint.clobbers i .rsp) = true
   depth : code.depth ≤ 3
@@ -363,7 +366,7 @@ theorem RMImpl.nosp (R : RMImpl) : NoSp R.code := by
 
 theorem RMImpl.correct (R : RMImpl) (s : State) (hs : Proof.Scrypt.roMixX86_64.pre s) :
     ∃ t s', Exec isa R.code s t s' ∧ abiPreserved s s' ∧ Proof.Scrypt.roMixX86_64.post s s' := by
-  have := RoMix.DirectFill.roMix_correct R.bm (R.eq ▸ R.mx) s hs
+  have := RoMix.DirectFill.roMix_correct R.bm (R.eq ▸ R.mx) (R.eq ▸ R.fp) s hs
   rwa [← R.eq] at this
 
 theorem RMImpl.ct (R : RMImpl) :
@@ -382,6 +385,7 @@ def RMImpl.sse2 : RMImpl where
   code := Impl.Scrypt.X86_64.roMixDirectSse2
   eq := rfl
   mx := by lit_decide
+  fp := by lit_decide
   sp := Code.all_of_spTest (by lit_decide)
   noclob := by rw [← Code.allInstrs_eq]; lit_decide
   depth := by lit_decide
@@ -396,6 +400,7 @@ def RMImpl.scalar : RMImpl where
   code := Impl.Scrypt.X86_64.roMixDirect
   eq := rfl
   mx := by lit_decide
+  fp := by lit_decide
   sp := Code.all_of_spTest (by lit_decide)
   noclob := by rw [← Code.allInstrs_eq]; lit_decide
   depth := by lit_decide

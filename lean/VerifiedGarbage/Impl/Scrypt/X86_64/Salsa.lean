@@ -3,24 +3,24 @@ module
 public import VerifiedGarbage.TCB.X86_64.Isa
 
 /-!
-# The Salsa20/8 Core: x86-64 implementation
+# The Salsa20/8 Core: x86-64 rounds
 
-`vg_salsa20_8(b = rdi, scratch = rsi)`: replaces the 64 bytes at `b` by their
-Salsa20/8 Core (RFC 7914 §3).
+Pieces of the Salsa20/8 Core (RFC 7914 §3) for the scalar BlockMix
+(`BlockMixFused.lean`), which inlines it.
 
-The input stays in `b` until the final addition. `scratch` (64 bytes) holds:
+During the rounds, words 0–11 live in fixed registers (`wreg`, word 7 in
+`rdi`), words 12–15 in their home slots at the start of `scratch` (`rsi`),
+word `k` at `4 (k - 12)`, and `eax` is the temporary of every line
+`x[i] ^= R(x[j] + x[k], n)` (a rotation left by `n` is a rotation right by
+`32 - n`). A word in a slot is read as a memory operand; a line whose
+destination is in a slot xors the slot into `eax` and stores it back. The four
+double rounds are fully unrolled.
 
-* `[0, 16)`: the home slots of words 12–15, word `k` at `4(k - 12)`;
-* `[16, 64)`: the saved `rbx, rbp, r12–r15`.
+Outside the rounds `rdi` is a pointer, so word 7 lives in a slot too, at 16
+(`slotOff`): the words in registers there are those with `inReg`.
 
-Words 0–11 live in fixed registers (`wreg`) throughout, and `eax` is the
-temporary of every line `x[i] ^= R(x[j] + x[k], n)` (a rotation left by `n`
-is a rotation right by `32 - n`). A word in a slot is read as a memory
-operand; a line whose destination is in a slot xors the slot into `eax` and
-stores it back. The four double rounds are fully unrolled.
-
-Every address is `rdi` or `rsi` plus a constant, and there are no branches,
-so only the pointers can affect timing.
+Every address is `rsi` plus a constant, and there are no branches, so only the
+pointer can affect timing.
 -/
 
 @[expose] public section
@@ -31,14 +31,18 @@ open VG.X86_64
 
 def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
 
-/-- The offset in `scratch` of the home slot of word `k` (12–15). -/
-def slotOff (k : Nat) : Nat := 4 * (k - 12)
+/-- The offset in `scratch` of the home slot of word `k`: `4 (k - 12)` for
+words 12–15, and 16 for word 7. -/
+def slotOff (k : Nat) : Nat := 4 * ((k + 4) % 16 % 7)
 
-/-- The register holding word `k` (0–11). -/
+/-- The register holding word `k` (0–11) during the rounds. -/
 def wreg : Nat → Reg
   | 0 => .rcx | 1 => .rdx | 2 => .r8 | 3 => .r9
-  | 4 => .r10 | 5 => .r11 | 6 => .rbx | 7 => .rbp
+  | 4 => .r10 | 5 => .r11 | 6 => .rbx | 7 => .rdi
   | 8 => .r12 | 9 => .r13 | 10 => .r14 | _ => .r15
+
+/-- Word `k` is in its register outside the rounds too. -/
+abbrev inReg (k : Nat) : Prop := k < 12 ∧ k ≠ 7
 
 /-- Word `k` as a source operand: its register, or its slot. -/
 def src (k : Nat) : Src := if k < 12 then .reg (wreg k) else .mem (at_ .rsi (slotOff k))
@@ -71,32 +75,21 @@ def rounds : Nat → Prog isa
   | 0 => .block []
   | n + 1 => .seq (rounds n) doubleRound
 
-/-- The callee-saved registers we use, and where in `scratch` they are saved. -/
-def saved : List (Reg × Nat) :=
-  [(.rbx, 16), (.rbp, 24), (.r12, 32), (.r13, 40), (.r14, 48), (.r15, 56)]
-
-def save : List Instr := saved.map fun (r, d) => .store (at_ .rsi d) r
-def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .rsi d))
-
-/-- Load word `k` of `b` into its register, or copy it to its slot. -/
+/-- Load word `k` of `b` (`rdi`) into its register, or copy it to its slot. -/
 def loadWord (k : Nat) : List Instr :=
-  if k < 12 then [.mov32 (wreg k) (.mem (at_ .rdi (4 * k)))]
+  if inReg k then [.mov32 (wreg k) (.mem (at_ .rdi (4 * k)))]
   else [.mov32 .rax (.mem (at_ .rdi (4 * k))), .store32 (at_ .rsi (slotOff k)) .rax]
 
 def load : List Instr := (List.range 16).flatMap loadWord
 
-/-- Add word `k` of the input (still in `b`) to word `k` of the rounds'
-result, and store the sum to `b`. -/
+/-- Add word `k` of the input (at `rdi`) to word `k` of the rounds'
+result, and store the sum there. -/
 def finishWord (k : Nat) : List Instr :=
-  if k < 12 then
+  if inReg k then
     [.alu32 .add (wreg k) (.mem (at_ .rdi (4 * k))), .store32 (at_ .rdi (4 * k)) (wreg k)]
   else
     [.mov32 .rax (.mem (at_ .rsi (slotOff k))), .alu32 .add .rax (.mem (at_ .rdi (4 * k))),
      .store32 (at_ .rdi (4 * k)) .rax]
 
-def finish : List Instr := (List.range 16).flatMap finishWord
-
-def salsa : Prog isa :=
-  .seq (.block (save ++ load)) (.seq (rounds 4) (.block (finish ++ restore)))
 
 end VG.Impl.Scrypt.X86_64

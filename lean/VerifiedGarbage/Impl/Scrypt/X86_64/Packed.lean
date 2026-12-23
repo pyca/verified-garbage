@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Impl.Scrypt.X86_64.BlockMix
 
 /-! SSE2 BlockMix. Four packed vectors retain the complete Salsa state
-between blocks. GPRs retain input/output pointers and the public loop count.
+between blocks. GPRs retain input/output pointers (`rbx = b + 128k`,
+`rdx = y + 64k`, `r12 = y + 64 (r + k)`, `r15 = X`) and the public loop count.
 No scalar/SIMD conversion or state spill occurs between Salsa invocations. -/
 
 @[expose] public section
@@ -106,10 +107,10 @@ def half (off : Nat) (dst : Reg) : Prog isa :=
  .seq (.block (absorb off)) (.seq (rounds 4) (.block (finish ++ store dst)))
 
 def tail : List Instr :=
- [.mov .r15 (.reg .r12), .alu .add .rbx (.imm 128), .alu .add .rbp (.imm 64),
+ [.mov .r15 (.reg .r12), .alu .add .rbx (.imm 128), .alu .add .rdx (.imm 64),
   .alu .add .r12 (.imm 64), .alu .sub .r14 (.imm 1)]
 
-def body : Prog isa := .seq (half 0 .rbp) (.seq (half 64 .r12) (.block tail))
+def body : Prog isa := .seq (half 0 .rdx) (.seq (half 64 .r12) (.block tail))
 
 def blockMix : Prog isa :=
  .seq (.block (bmPrologue ++ load)) (.seq (.loop body .ne) (.block bmEpilogue))

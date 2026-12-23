@@ -63,8 +63,8 @@ theorem readW_writeW_off (m : Mem) (p : Addr) {w' : Nat} (v : BitVec w') {d e : 
 
 /-- `scratch`. -/
 abbrev scR (p : Addr) : Region := ⟨p, 64⟩
-/-- The home slots of words 12–15, at the start of `scratch`. -/
-abbrev slotR (p : Addr) : Region := ⟨p, 16⟩
+/-- The home slots of words 12–15 and 7, at the start of `scratch`. -/
+abbrev slotR (p : Addr) : Region := ⟨p, 20⟩
 
 theorem in_sc {rs ws : List Region} {p : Addr} (hw : scR p ∈ ws) {d n : Nat} (h : d + n ≤ 64) :
     InRegions (rs ++ ws) (bufAt p d) n :=
@@ -76,8 +76,15 @@ theorem out_sc {ws : List Region} {p : Addr} (hw : scR p ∈ ws) {d n : Nat} (h 
 
 /-! ## Registers -/
 
-theorem wreg_ne : ∀ k < 12, wreg k ≠ .rax ∧ wreg k ≠ .rsi ∧ wreg k ≠ .rdi ∧ wreg k ≠ .rsp := by
+/-- During the rounds: `rax`, `rsi` and `rsp` hold no word. -/
+theorem wreg_ne3 : ∀ k < 12, wreg k ≠ .rax ∧ wreg k ≠ .rsi ∧ wreg k ≠ .rsp := by
   decide
+
+/-- Outside the rounds `rdi` holds no word either. -/
+theorem wreg_ne (k : Nat) (hk : inReg k) :
+    wreg k ≠ .rax ∧ wreg k ≠ .rsi ∧ wreg k ≠ .rdi ∧ wreg k ≠ .rsp := by
+  have : ∀ k < 12, k ≠ 7 → wreg k ≠ .rax ∧ wreg k ≠ .rsi ∧ wreg k ≠ .rdi ∧ wreg k ≠ .rsp := by decide
+  exact this k hk.1 hk.2
 
 theorem wreg_inj : ∀ a < 12, ∀ b < 12, wreg a = wreg b → a = b := by decide
 
@@ -140,18 +147,16 @@ structure RI (p : Addr) (v : Vector Word 16) (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   rsi : s.gpr .rsi = p
-  rdi : s.gpr .rdi = s₀.gpr .rdi
   rsp : s.gpr .rsp = s₀.gpr .rsp
 
 theorem RI.upd_rax {p : Addr} {v : Vector Word 16} {s₀ s s' : State} (h : RI p v s₀ s)
     {x : BitVec 64} (hu : Upd .rax x s s') : RI p v s₀ s' where
-  regs k hk := (hu.other _ (wreg_ne k hk).1).trans (h.regs k hk)
+  regs k hk := (hu.other _ (wreg_ne3 k hk).1).trans (h.regs k hk)
   slots k hk h12 := hu.mem ▸ h.slots k hk h12
   frame := hu.mem ▸ h.frame
   rd := hu.rd.trans h.rd
   wr := hu.wr.trans h.wr
   rsi := (hu.other _ (by decide)).trans h.rsi
-  rdi := (hu.other _ (by decide)).trans h.rdi
   rsp := (hu.other _ (by decide)).trans h.rsp
 
 theorem src_read {p : Addr} {v : Vector Word 16} {s₀ s : State} (h : RI p v s₀ s)
@@ -209,9 +214,8 @@ theorem line_ok {i j k n : Nat} (hs : LSide i j k n = true) {p : Addr} {v : Vect
   · rename_i hi12
     refine wp_cons (xor32_upd (d := wreg i) (s := s₃) (src := .reg .rax) rfl) fun s₄ u₄ => ?_
     refine WP.block_nil ⟨fun m hm => ?_, fun m hm h12 => ?_, u₄.mem ▸ h₃.frame, u₄.rd.trans h₃.rd,
-      u₄.wr.trans h₃.wr, (u₄.other _ (wreg_ne i hi12).2.1.symm).trans h₃.rsi,
-      (u₄.other _ (wreg_ne i hi12).2.2.1.symm).trans h₃.rdi,
-      (u₄.other _ (wreg_ne i hi12).2.2.2.symm).trans h₃.rsp⟩
+      u₄.wr.trans h₃.wr, (u₄.other _ (wreg_ne3 i hi12).2.1.symm).trans h₃.rsi,
+      (u₄.other _ (wreg_ne3 i hi12).2.2.symm).trans h₃.rsp⟩
     · rw [get m (by omega_arith)]
       by_cases e : i = m
       · subst e
@@ -235,7 +239,7 @@ theorem line_ok {i j k n : Nat} (hs : LSide i j k n = true) {p : Addr} {v : Vect
       rw [get i hi, ite_pos' rfl, u₄.gpr, hrax]
       simp [BitVec.xor_comm]
     rw [ea_at, h₄.rsi, hval]
-    refine ⟨fun m hm => ?_, fun m hm h12 => ?_, ?_, h₄.rd, h₄.wr, h₄.rsi, h₄.rdi, h₄.rsp⟩
+    refine ⟨fun m hm => ?_, fun m hm h12 => ?_, ?_, h₄.rd, h₄.wr, h₄.rsi, h₄.rsp⟩
     · rw [get m (by omega_arith), ite_neg' (by omega_arith)]
       exact h₄.regs m hm
     · by_cases e : i = m
@@ -402,8 +406,8 @@ theorem mem_read {s : State} {r : Reg} {d : Nat}
 /-- The load invariant after `n` words, relative to the state `s₁` after the
 prologue's stores. -/
 structure LI (s₀ s₁ : State) (n : Nat) (s : State) : Prop where
-  regs : ∀ k (hk : k < 12), k < n → s.gpr (wreg k) = ((V s₀)[k]'(by omega_arith)).setWidth 64
-  slots : ∀ k (hk : k < 16), 12 ≤ k → k < n → s.mem.readW (bufAt (sp s₀) (slotOff k)) 32 = (V s₀)[k]
+  regs : ∀ k (hk : inReg k), k < n → s.gpr (wreg k) = ((V s₀)[k]'(by omega_using [hk.1])).setWidth 64
+  slots : ∀ k (hk : k < 16), ¬ inReg k → k < n → s.mem.readW (bufAt (sp s₀) (slotOff k)) 32 = (V s₀)[k]
   frame : Frame [slotR (sp s₀)] s₁.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr

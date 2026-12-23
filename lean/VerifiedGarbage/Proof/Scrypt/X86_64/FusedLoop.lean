@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.MdStream.X86_64.Common
 public import VerifiedGarbage.Impl.Scrypt.X86_64.BlockMixFused
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 meta import VerifiedGarbage.Proof.Scrypt.X86_64.Salsa
 meta import VerifiedGarbage.Proof.Scrypt.Memory
 meta import VerifiedGarbage.Proof.MdStream.X86_64.Common
@@ -32,77 +34,124 @@ namespace VG.Proof.Scrypt.X86_64.Retained
 open VG VG.X86_64 VG.Impl.Scrypt.X86_64
 open VG.Spec.Scrypt (Word)
 
+/-- The words outside the rounds: those with `inReg` in their registers, the
+others (7 and 12–15) in their slots. -/
 structure Words (p : Addr) (v : Vector Word 16) (s : State) : Prop where
-  regs : ∀ k (hk : k < 12), s.gpr (wreg k) = (v[k]'(by omega_using [hk])).setWidth 64
-  slots : ∀ k (hk : k < 16), 12 ≤ k → s.mem.readW (bufAt p (slotOff k)) 32 = (v[k]'(by omega_using [hk]))
+  regs : ∀ k (hk : inReg k), s.gpr (wreg k) = (v[k]'(by omega_using [hk.1])).setWidth 64
+  slots : ∀ k (hk : k < 16), ¬ inReg k → s.mem.readW (bufAt p (slotOff k)) 32 = (v[k]'(by omega_using [hk]))
   rsi : s.gpr .rsi = p
 
-theorem Words.rounds {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
-    (hw : scR p ∈ s.wr) (n : Nat) :
-    WP isa (rounds n) s fun t => Words p (Nat.repeat Spec.Scrypt.doubleRound n v) t ∧
-      Frame [slotR p] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
-      t.gpr .rdi = s.gpr .rdi ∧ t.gpr .rsp = s.gpr .rsp := by
-  have hi : RI p v s s := ⟨h.regs, h.slots, Frame.refl _ _, rfl, rfl, h.rsi, rfl, rfl⟩
-  exact WP.mono (rounds_ok hi hw n) fun _ h => ⟨⟨h.regs, h.slots, h.rsi⟩, h.frame, h.rd, h.wr, h.rdi, h.rsp⟩
+/-- Word 7 to `rdi` for the rounds. -/
+theorem Words.enter {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
+    (hw : scR p ∈ s.wr) :
+    WP isa (.block [.mov32 .rdi (.mem (at_ .rsi (slotOff 7)))]) s fun t => RI p v t t ∧
+      t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr .rsp = s.gpr .rsp := by
+  have hin : InRegions (s.rd ++ s.wr) (bufAt p (slotOff 7)) 4 := in_sc hw (by decide)
+  have hr : readSrc32 s (.mem (at_ .rsi (slotOff 7))) = some (v[7]'(by decide)) := by
+    simp only [readSrc32, ea_at, h.rsi, State.load32, hin, ite_true]
+    rw [h.slots 7 (by decide) (by decide)]
+  refine wp_cons (mov32_upd (d := .rdi) hr) fun t u => WP.block_nil ?_
+  refine ⟨⟨fun k hk => ?_, fun k hk h12 => ?_, Frame.refl _ _, rfl, rfl,
+    (u.other _ (by decide)).trans h.rsi, rfl⟩, u.mem, u.rd, u.wr, u.other _ (by decide)⟩
+  · by_cases e : k = 7
+    · subst k; exact u.gpr
+    · rw [u.other _ (wreg_ne k ⟨hk, e⟩).2.2.1]; exact h.regs k ⟨hk, e⟩
+  · rw [u.mem]; exact h.slots k hk (by omega_using [h12])
+
+/-- Word 7 back to its slot after the rounds, and `rdi` back from `xmm0`. -/
+theorem Words.exit {p d : Addr} {v : Vector Word 16} {s₀ s : State} (h : RI p v s₀ s)
+    (hw : scR p ∈ s.wr) (hx : s.xmm .xmm0 = (0 : BitVec 64) ++ d) :
+    WP isa (.block [.store32 (at_ .rsi (slotOff 7)) .rdi, .movqR .rdi .xmm0]) s fun t =>
+      Words p v t ∧ t.gpr .rdi = d ∧ Frame [slotR p] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      t.gpr .rsp = s.gpr .rsp := by
+  have hout : InRegions s.wr (s.ea (at_ .rsi (slotOff 7))) 4 := by
+    rw [ea_at, h.rsi]; exact out_sc hw (by decide)
+  refine WP.block_cons_iff.mpr ⟨_, store32_exec hout, WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ?_⟩⟩
+  rw [ea_at, h.rsi]
+  have m7 : ∀ k (hk : k < 16), 12 ≤ k → (s.mem.writeW (bufAt p (slotOff 7)) ((s.gpr .rdi).setWidth 32)).readW
+      (bufAt p (slotOff k)) 32 = s.mem.readW (bufAt p (slotOff k)) 32 := fun k hk h12 =>
+    readW_writeW_off _ _ _ (by omega_using []) (by simp only [slotOff]; omega_using [hk]) (by decide)
+      (by simp only [slotOff]; omega_using [hk, h12])
+  refine ⟨⟨fun k hk => ?_, fun k hk h12 => ?_, ?_⟩, ?_, ?_, rfl, rfl, ?_⟩
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (wreg_ne k hk).2.2.1]; exact h.regs k hk.1
+  · show (s.mem.writeW _ _).readW _ _ = _
+    by_cases e : k = 7
+    · subst k
+      rw [Mem.readW_writeW_self32, show Reg.rdi = wreg 7 from rfl, h.regs 7 (by decide)]
+      simp
+    · rw [m7 k hk (by omega_using [h12, e])]; exact h.slots k hk (by omega_using [h12, e])
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide : ¬Reg.rsi = .rdi)]; exact h.rsi
+  · rw [RegUpd.gpr_setReg_self]
+    show (s.xmm .xmm0).extractLsb' 0 64 = d
+    rw [hx, BitVec.extractLsb'_append_eq_right]
+  · exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (contains_off (by decide) (by decide))
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide : ¬Reg.rsp = .rdi), h.rsp]
 
 theorem Words.reg {p : Addr} {v : Vector Word 16} {s t : State} (h : Words p v s)
-    {k : Nat} (hk : k < 12) {x : Word} (u : Upd (wreg k) (x.setWidth 64) s t) :
+    {k : Nat} (hk : inReg k) {x : Word} (u : Upd (wreg k) (x.setWidth 64) s t) :
     Words p (v.set k x) t := by
   refine ⟨fun j hj => ?_, fun j hj h12 => ?_, (u.other _ (wreg_ne k hk).2.1.symm).trans h.rsi⟩
   · simp only [Vector.getElem_set]
     by_cases e : k = j
     · subst j; simp only [ite_true, u.gpr]
-    · rw [ite_eq_right e, u.other _ (fun e' => e (wreg_inj k hk j hj e'.symm)), h.regs j hj]
+    · rw [ite_eq_right e, u.other _ (fun e' => e (wreg_inj k hk.1 j hj.1 e'.symm)), h.regs j hj]
   · rw [Vector.getElem_set, ite_eq_right (by omega_using [hk, h12]), u.mem]; exact h.slots j hj h12
+
+theorem nr {k : Nat} (h : ¬ inReg k) : k = 7 ∨ 12 ≤ k := by
+  simp only [inReg] at h; omega
+
+theorem slot_apart (j : Nat) (hj : j < 16) (k : Nat) (hk : k < 16) (h₁ : ¬ inReg j) (h₂ : ¬ inReg k)
+    (e : j ≠ k) : slotOff j + 4 ≤ slotOff k ∨ slotOff k + 4 ≤ slotOff j := by
+  simp only [slotOff]; rcases nr h₁ with rfl | h₁ <;> rcases nr h₂ with rfl | h₂ <;> omega
 
 theorem Words.store {p a : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
     {x : Word} (hd : (slotR p).Disjoint ⟨a, 4⟩) :
     Words p v {s with mem := s.mem.writeW a x} := by
   refine ⟨h.regs, fun k hk h12 => ?_, h.rsi⟩
-  rw [Mem.readW_writeW_sep (hd.sep (contains_off (by simp only [slotOff]; omega_using [hk])
-    (by simp only [slotOff]; omega_using [hk])) (Region.contains_self _ _)) (by decide)]
+  rw [Mem.readW_writeW_sep (hd.sep (contains_off (by simp only [slotOff]; omega_using [hk, nr h12])
+    (by simp only [slotOff]; omega_using [hk, nr h12])) (Region.contains_self _ _)) (by decide)]
   exact h.slots k hk h12
 
 theorem xor_reg {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
-    {k : Nat} (hk : k < 12) {x : Word}
+    {k : Nat} (hk : inReg k) {x : Word}
     (hr : readSrc32 s (.mem (at_ .rax (4 * k))) = some x)
     (hw : InRegions s.wr (s.ea (at_ .rdi (4 * k))) 4)
     (hd : (slotR p).Disjoint ⟨s.ea (at_ .rdi (4 * k)), 4⟩) :
     WP isa (.block (fusedXorWord k)) s fun t =>
-      Words p (v.set k ((v[k]'(by omega_using [hk])) ^^^ x)) t ∧
-      t.mem = s.mem.writeW (s.ea (at_ .rdi (4 * k))) ((v[k]'(by omega_using [hk])) ^^^ x) ∧
+      Words p (v.set k ((v[k]'(by omega_using [hk.1])) ^^^ x)) t ∧
+      t.mem = s.mem.writeW (s.ea (at_ .rdi (4 * k))) ((v[k]'(by omega_using [hk.1])) ^^^ x) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r, r ≠ wreg k → t.gpr r = s.gpr r) := by
   rw [fusedXorWord, ite_eq_left hk]
   refine wp_cons (xor32_upd (d := wreg k) hr) fun t u => ?_
-  have val : t.gpr (wreg k) = ((v[k]'(by omega_using [hk])) ^^^ x).setWidth 64 := by
+  have val : t.gpr (wreg k) = ((v[k]'(by omega_using [hk.1])) ^^^ x).setWidth 64 := by
     rw [u.gpr, h.regs k hk]; simp
-  have hu : Upd (wreg k) (((v[k]'(by omega_using [hk])) ^^^ x).setWidth 64) s t := {u with gpr := val}
+  have hu : Upd (wreg k) (((v[k]'(by omega_using [hk.1])) ^^^ x).setWidth 64) s t := {u with gpr := val}
   have ea : t.ea (at_ .rdi (4 * k)) = s.ea (at_ .rdi (4 * k)) := by
     rw [ea_at, ea_at, u.other _ (wreg_ne k hk).2.2.1.symm]
   refine WP.block_cons_iff.mpr ⟨_, store32_exec (by rw [ea, u.wr]; exact hw), WP.block_nil ?_⟩
-  have val32 : (t.gpr (wreg k)).setWidth 32 = (v[k]'(by omega_using [hk])) ^^^ x := by rw [val]; simp
+  have val32 : (t.gpr (wreg k)).setWidth 32 = (v[k]'(by omega_using [hk.1])) ^^^ x := by rw [val]; simp
   rw [ea, val32]
   exact ⟨(h.reg hk hu).store hd, by rw [u.mem], u.rd, u.wr, u.other⟩
 theorem finish_reg {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
-    {k : Nat} (hk : k < 12) {x : Word}
+    {k : Nat} (hk : inReg k) {x : Word}
     (hr : readSrc32 s (.mem (at_ .rdi (4 * k))) = some x)
     (hw : InRegions s.wr (s.ea (at_ .rdi (4 * k))) 4)
     (hd : (slotR p).Disjoint ⟨s.ea (at_ .rdi (4 * k)), 4⟩) :
     WP isa (.block (fusedFinishWord k)) s fun t =>
-      Words p (v.set k ((v[k]'(by omega_using [hk])) + x)) t ∧
-      t.mem = s.mem.writeW (s.ea (at_ .rdi (4 * k))) ((v[k]'(by omega_using [hk])) + x) ∧
+      Words p (v.set k ((v[k]'(by omega_using [hk.1])) + x)) t ∧
+      t.mem = s.mem.writeW (s.ea (at_ .rdi (4 * k))) ((v[k]'(by omega_using [hk.1])) + x) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r, r ≠ wreg k → t.gpr r = s.gpr r) := by
   rw [fusedFinishWord, finishWord, ite_eq_left hk, ite_eq_left hk, List.append_nil]
   refine wp_cons (add32_upd (d := wreg k) hr) fun t u => ?_
-  have val : t.gpr (wreg k) = ((v[k]'(by omega_using [hk])) + x).setWidth 64 := by
+  have val : t.gpr (wreg k) = ((v[k]'(by omega_using [hk.1])) + x).setWidth 64 := by
     rw [u.gpr, h.regs k hk]; simp
-  have hu : Upd (wreg k) (((v[k]'(by omega_using [hk])) + x).setWidth 64) s t := {u with gpr := val}
+  have hu : Upd (wreg k) (((v[k]'(by omega_using [hk.1])) + x).setWidth 64) s t := {u with gpr := val}
   have ea : t.ea (at_ .rdi (4 * k)) = s.ea (at_ .rdi (4 * k)) := by
     rw [ea_at, ea_at, u.other _ (wreg_ne k hk).2.2.1.symm]
   refine WP.block_cons_iff.mpr ⟨_, store32_exec (by rw [ea, u.wr]; exact hw), WP.block_nil ?_⟩
-  have val32 : (t.gpr (wreg k)).setWidth 32 = (v[k]'(by omega_using [hk])) + x := by rw [val]; simp
+  have val32 : (t.gpr (wreg k)).setWidth 32 = (v[k]'(by omega_using [hk.1])) + x := by rw [val]; simp
   rw [ea, val32]
   exact ⟨(h.reg hk hu).store hd, by rw [u.mem], u.rd, u.wr, u.other⟩
 
@@ -113,7 +162,7 @@ theorem Words.rax {p : Addr} {v : Vector Word 16} {s t : State} (h : Words p v s
     fun k hk h12 => u.mem ▸ h.slots k hk h12, (u.other _ (by decide)).trans h.rsi⟩
 
 theorem Words.slot {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
-    {k : Nat} (hk : k < 16) (h12 : 12 ≤ k) (x : Word) :
+    {k : Nat} (hk : k < 16) (h12 : ¬ inReg k) (x : Word) :
     Words p (v.set k x) {s with mem := s.mem.writeW (bufAt p (slotOff k)) x} := by
   refine ⟨fun j hj => ?_, fun j hj hj12 => ?_, h.rsi⟩
   · rw [Vector.getElem_set, ite_eq_right (by omega_using [h12, hj])]; exact h.regs j hj
@@ -121,11 +170,11 @@ theorem Words.slot {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
     · subst j; rw [Vector.getElem_set, ite_eq_left rfl]; exact Mem.readW_writeW_self32 _ _ _
     · rw [Vector.getElem_set, ite_eq_right e]
       rw [readW_writeW_off _ _ _ (by omega_using []) (by simp only [slotOff]; omega_using [hj])
-        (by simp only [slotOff]; omega_using [hk]) (by simp only [slotOff]; omega_using [h12, hj12, e])]
+        (by simp only [slotOff]; omega_using [hk, nr h12]) (by omega_using [slot_apart k hk j hj h12 hj12 e])]
       exact h.slots j hj hj12
 
 theorem finish_slot {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
-    {k : Nat} (hk : k < 16) (h12 : 12 ≤ k) {x : Word}
+    {k : Nat} (hk : k < 16) (h12 : ¬ inReg k) {x : Word}
     (hr : readSrc32 s (.mem (at_ .rdi (4 * k))) = some x)
     (hs : InRegions s.wr (bufAt p (slotOff k)) 4)
     (hw : InRegions s.wr (s.ea (at_ .rdi (4 * k))) 4)
@@ -136,7 +185,7 @@ theorem finish_slot {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s
         (bufAt p (slotOff k)) ((v[k]'(by omega_using [hk])) + x) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧
       (∀ r, r ≠ .rax → t.gpr r = s.gpr r) := by
-  rw [fusedFinishWord, finishWord, ite_eq_right (by omega_using [h12]), ite_eq_right (by omega_using [h12])]
+  rw [fusedFinishWord, finishWord, ite_eq_right h12, ite_eq_right h12]
   have read : readSrc32 s (.mem (at_ .rsi (slotOff k))) = some (v[k]'hk) := by
     simp only [readSrc32, ea_at, h.rsi, State.load32,
       VG.Proof.Scrypt.Memory.InRegions.right hs, ite_true, h.slots k hk h12]
@@ -166,7 +215,7 @@ theorem finish_slot {p : Addr} {v : Vector Word 16} {s : State} (h : Words p v s
 
 def finishMem (p d : Addr) (k : Nat) (x : Word) (m : Mem) : Mem :=
   let m := m.writeW (bufAt d (4 * k)) x
-  if k < 12 then m else m.writeW (bufAt p (slotOff k)) x
+  if inReg k then m else m.writeW (bufAt p (slotOff k)) x
 
 theorem finishMem_out {p d : Addr} (hd : (bR d).Disjoint (slotR p)) {k : Nat}
     (hk : k < 16) (x : Word) (m : Mem) (j : Nat) (hj : j < 16) :
@@ -182,7 +231,7 @@ theorem finishMem_out {p d : Addr} (hd : (bR d).Disjoint (slotR p)) {k : Nat}
   · exact e
   · rename_i h12
     rw [Mem.readW_writeW_sep (hd.sep (contains_off (by omega_using [hj]) (by omega_using [hj]))
-      (contains_off (by simp only [slotOff]; omega_using [hk]) (by simp only [slotOff]; omega_using [hk]))) (by decide)]
+      (contains_off (by simp only [slotOff]; omega_using [hk, nr h12]) (by simp only [slotOff]; omega_using [hk, nr h12]))) (by decide)]
     exact e
 
 theorem finishMem_frame (p d : Addr) {k : Nat} (hk : k < 16) (x : Word) (m : Mem) :
@@ -193,8 +242,8 @@ theorem finishMem_frame (p d : Addr) {k : Nat} (hk : k < 16) (x : Word) (m : Mem
   split
   · exact f
   · rename_i hn
-    exact f.writeW (r := slotR p) (by simp) _ (contains_off (by simp only [slotOff]; omega_using [hk])
-      (by simp only [slotOff]; omega_using [hk]))
+    exact f.writeW (r := slotR p) (by simp) _ (contains_off (by simp only [slotOff]; omega_using [hk, nr hn])
+      (by simp only [slotOff]; omega_using [hk, nr hn]))
 
 theorem finish_word {p d : Addr} {v : Vector Word 16} {s : State} (h : Words p v s)
     (hdi : s.gpr .rdi = d) {k : Nat} (hk : k < 16) {x : Word}
@@ -210,11 +259,11 @@ theorem finish_word {p d : Addr} {v : Vector Word 16} {s : State} (h : Words p v
   have sep : (slotR p).Disjoint ⟨s.ea (at_ .rdi (4 * k)), 4⟩ := by
     rw [ea]; exact hd.symm.sub_right (by simpa only [bufAt, ofInt_natCast] using
       (Offset.sub_base d (d := 4 * k) (n := 4) (k := 64) (by omega_using [hk])))
-  by_cases h12 : k < 12
+  by_cases h12 : inReg k
   · exact WP.mono (finish_reg h h12 hr (ea ▸ hw) sep) fun t ⟨ht, mt, rd, wr, gr⟩ =>
       ⟨ht, by rw [finishMem, ite_eq_left h12, mt, ea], rd, wr,
         (gr _ (wreg_ne k h12).2.2.1.symm).trans hdi, gr _ (wreg_ne k h12).2.2.2.symm⟩
-  · exact WP.mono (finish_slot h hk (by omega_using [h12]) hr hs (ea ▸ hw) sep) fun t ⟨ht, mt, rd, wr, gr⟩ =>
+  · exact WP.mono (finish_slot h hk h12 hr hs (ea ▸ hw) sep) fun t ⟨ht, mt, rd, wr, gr⟩ =>
       ⟨ht, by rw [finishMem, ite_eq_right h12, mt, ea], rd, wr,
         (gr _ (by decide)).trans hdi, gr _ (by decide)⟩
 
@@ -294,23 +343,32 @@ theorem finish_ok {p d : Addr} {v x : Vector Word 16} {s : State} (h : Words p v
 
 
 def xorPrefix (v x : Vector Word 16) (n : Nat) : Vector Word 16 :=
-  Vector.ofFn fun j => if j.1 < n then v[j] ^^^ x[j] else v[j]
+  Vector.ofFn fun j => if j.1 < n ∧ inReg j.1 then v[j] ^^^ x[j] else v[j]
 
-theorem xorPrefix_set (v x : Vector Word 16) {n : Nat} (hn : n < 16) :
-    (xorPrefix v x n).set n (v[n] ^^^ x[n]) = xorPrefix v x (n + 1) := by
+theorem xorPrefix_set (v x : Vector Word 16) {n : Nat} (hn : inReg n) :
+    (xorPrefix v x n).set n (v[n]'(by omega_using [hn.1]) ^^^ x[n]'(by omega_using [hn.1])) =
+      xorPrefix v x (n + 1) := by
   apply Vector.ext
   intro j hj
   simp only [xorPrefix, Vector.getElem_set, Vector.getElem_ofFn]
   by_cases e : n = j
-  · subst j; simp
+  · subst j; simp [hn]
   · rw [ite_eq_right e]
-    by_cases h : j < n
+    by_cases h : j < n ∧ inReg j
     · rw [ite_eq_left h, ite_eq_left (by omega_using [h])]
     · rw [ite_eq_right h, ite_eq_right (by omega_using [e, h])]
 
+theorem xorPrefix_seven (v x : Vector Word 16) : xorPrefix v x 7 = xorPrefix v x 8 := by
+  apply Vector.ext
+  intro j hj
+  simp only [xorPrefix, Vector.getElem_ofFn]
+  by_cases h : j < 7 ∧ inReg j
+  · rw [ite_eq_left h, ite_eq_left (by omega_using [h])]
+  · rw [ite_eq_right h, ite_eq_right (by omega_using [h])]
+
 structure XorRegsInv (p d src : Addr) (v x : Vector Word 16) (s₀ : State) (n : Nat) (s : State) : Prop where
   words : Words p (xorPrefix v x n) s
-  out : ∀ j (hj : j < 16), j < n → s.mem.readW (bufAt d (4 * j)) 32 = v[j] ^^^ x[j]
+  out : ∀ j (hj : j < 16), j < n → inReg j → s.mem.readW (bufAt d (4 * j)) 32 = v[j] ^^^ x[j]
   bound : n ≤ 16
   frame : Frame [bR d] s₀.mem s.mem
   rd : s.rd = s₀.rd
@@ -320,51 +378,58 @@ structure XorRegsInv (p d src : Addr) (v x : Vector Word 16) (s₀ : State) (n :
   rsp : s.gpr .rsp = s₀.gpr .rsp
 
 theorem xor_regs_step {p d src : Addr} {v x : Vector Word 16} {s₀ s : State} {n : Nat}
-    (hn : n < 12) (h : XorRegsInv p d src v x s₀ n s)
+    (hn12 : n < 12) (h : XorRegsInv p d src v x s₀ n s)
     (hx : ∀ j (hj : j < 16), s₀.mem.readW (bufAt src (4 * j)) 32 = x[j])
     (hi : bR src ∈ s₀.rd ++ s₀.wr) (hb : bR d ∈ s₀.wr)
     (hd : (bR d).Disjoint (slotR p)) (hsrc : (bR src).Disjoint (bR d)) :
     WP isa (.block (fusedXorWord n)) s (XorRegsInv p d src v x s₀ (n + 1)) := by
+  by_cases e7 : n = 7
+  · subst n
+    rw [fusedXorWord, ite_eq_right (by decide)]
+    refine WP.block_nil ⟨by rw [← xorPrefix_seven]; exact h.words, fun j hj hjn hr => h.out j hj
+      (by omega_using [hjn, hr]) hr, by decide, h.frame, h.rd, h.wr, h.rdi, h.rax, h.rsp⟩
+  have hn : inReg n := ⟨hn12, e7⟩
   have ea : s.ea (at_ .rdi (4 * n)) = bufAt d (4 * n) := by rw [ea_at, h.rdi]
   have hw : InRegions s.wr (s.ea (at_ .rdi (4 * n))) 4 := by
-    rw [ea, h.wr]; exact out_b hb (by omega_using [hn])
+    rw [ea, h.wr]; exact out_b hb (by omega_using [hn12])
   have hr : readSrc32 s (.mem (at_ .rax (4 * n))) = some x[n] := by
     have hin : InRegions (s.rd ++ s.wr) (bufAt src (4 * n)) 4 := by
-      rw [h.rd, h.wr]; exact ⟨_, hi, (contains_off (by omega_using [hn]) (by omega_using [hn]))⟩
-    have mem := h.frame.readW (r := bR src) (a := bufAt src (4 * n)) (w := 32) (contains_off (by omega_using [hn]) (by omega_using [hn]))
+      rw [h.rd, h.wr]; exact ⟨_, hi, (contains_off (by omega_using [hn12]) (by omega_using [hn12]))⟩
+    have mem := h.frame.readW (r := bR src) (a := bufAt src (4 * n)) (w := 32) (contains_off (by omega_using [hn12]) (by omega_using [hn12]))
       (fun R hR => by simp only [List.mem_singleton] at hR; subst R; exact hsrc) (by decide : 32 / 8 < 2 ^ 64)
     simp only [readSrc32, State.load32, ea_at, h.rax, hin, ite_true]
-    rw [mem, hx n (by omega_using [hn])]
+    rw [mem, hx n (by omega_using [hn12])]
   have sep : (slotR p).Disjoint ⟨s.ea (at_ .rdi (4 * n)), 4⟩ := by
     rw [ea]; exact hd.symm.sub_right (by simpa only [bufAt, ofInt_natCast] using
-      (Offset.sub_base d (d := 4 * n) (n := 4) (k := 64) (by omega_using [hn])))
+      (Offset.sub_base d (d := 4 * n) (n := 4) (k := 64) (by omega_using [hn12])))
   refine WP.mono (xor_reg h.words hn hr hw sep) fun t ⟨ht, mt, rd, wr, gr⟩ => ?_
   have val : (xorPrefix v x n)[n] = v[n] := by simp [xorPrefix]
   rw [val] at ht mt
-  rw [xorPrefix_set v x (by omega_using [hn])] at ht
+  rw [xorPrefix_set v x hn] at ht
   rw [ea] at mt
-  refine ⟨ht, fun j hj hjn => ?_, by omega_using [hn], ?_, rd.trans h.rd, wr.trans h.wr,
+  refine ⟨ht, fun j hj hjn hjr => ?_, by omega_using [hn12], ?_, rd.trans h.rd, wr.trans h.wr,
     (gr _ (wreg_ne n hn).2.2.1.symm).trans h.rdi,
     (gr _ (wreg_ne n hn).1.symm).trans h.rax, (gr _ (wreg_ne n hn).2.2.2.symm).trans h.rsp⟩
   · rw [mt]
     by_cases e : n = j
     · subst j; exact Mem.readW_writeW_self32 _ _ _
-    · rw [readW_writeW_off _ _ _ (by omega_using []) (by omega_using [hj]) (by omega_using [hn]) (by omega_using [e])]
-      exact h.out j hj (by omega_using [hjn, e])
-  · rw [mt]; exact h.frame.writeW (r := bR d) (by simp) _ (contains_off (by omega_using [hn]) (by omega_using [hn]))
+    · rw [readW_writeW_off _ _ _ (by omega_using []) (by omega_using [hj]) (by omega_using [hn12]) (by omega_using [e])]
+      exact h.out j hj (by omega_using [hjn, e]) hjr
+  · rw [mt]; exact h.frame.writeW (r := bR d) (by simp) _ (contains_off (by omega_using [hn12]) (by omega_using [hn12]))
 
-theorem xor_slot {p d src : Addr} {s : State} {k : Nat} (h12 : 12 ≤ k)
+theorem xor_slot {p d src : Addr} {s : State} {k : Nat} (hk : k < 16)
     (hsi : s.gpr .rsi = p) (hdi : s.gpr .rdi = d) (ha : s.gpr .rax = src)
     {v x : Word} (hv : s.mem.readW (bufAt p (slotOff k)) 32 = v)
     (hx : s.mem.readW (bufAt src (4 * k)) 32 = x)
     (hs : InRegions s.wr (bufAt p (slotOff k)) 4)
     (hi : InRegions (s.rd ++ s.wr) (bufAt src (4 * k)) 4)
     (ho : InRegions s.wr (bufAt d (4 * k)) 4) :
-    WP isa (.block (fusedXorWord k)) s fun t =>
+    WP isa (.block (fusedXorSlot k)) s fun t =>
       t.mem = (s.mem.writeW (bufAt d (4 * k)) (v ^^^ x)).writeW (bufAt p (slotOff k)) (v ^^^ x) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.gpr .rcx = (v ^^^ x).setWidth 64 ∧
       (∀ r, r ≠ .rcx → t.gpr r = s.gpr r) := by
-  rw [fusedXorWord, ite_eq_right (by omega_using [h12])]
+  have _ := hk
+  rw [fusedXorSlot]
   have read : readSrc32 s (.mem (at_ .rsi (slotOff k))) = some v := by
     simp only [readSrc32, ea_at, hsi, State.load32,
       VG.Proof.Scrypt.Memory.InRegions.right hs, ite_true, hv]
@@ -391,14 +456,25 @@ theorem xor_slot {p d src : Addr} {s : State} {k : Nat} (h12 : 12 ≤ k)
   change (b.mem.writeW _ _).writeW (b.ea (at_ .rsi (slotOff k))) _ = _
   rw [es, val32, ub.mem, ua.mem]
 
-def tempR (p : Addr) : Region := ⟨bufAt p 48, 8⟩
+def tempR (p : Addr) : Region := ⟨bufAt p 56, 8⟩
+
+/-- The index of word `k`'s slot (`slotOff k = 4 (sIdx k)`): `n` for `slotWord n`. -/
+abbrev sIdx (k : Nat) : Nat := (k + 4) % 16 % 7
+
+theorem sIdx_ne (j : Nat) (hj : j < 16) (k : Nat) (hk : k < 16) (h₁ : ¬ inReg j) (h₂ : ¬ inReg k)
+    (e : j ≠ k) : sIdx j ≠ sIdx k := by
+  simp only [sIdx]; rcases nr h₁ with rfl | h₁ <;> rcases nr h₂ with rfl | h₂ <;> omega
+
+theorem slotWord_facts : ∀ n < 5, slotWord n < 16 ∧ ¬ inReg (slotWord n) ∧ sIdx (slotWord n) = n := by
+  decide
 
 structure XorSlotsInv (p d src : Addr) (v x : Vector Word 16) (s₀ : State) (n : Nat) (s : State) : Prop where
-  regs : ∀ j (hj : j < 12), j ≠ 0 → s.gpr (wreg j) = ((v[j]'(by omega_using [hj])) ^^^ (x[j]'(by omega_using [hj]))).setWidth 64
-  slots : ∀ j (hj : j < 16), 12 ≤ j → s.mem.readW (bufAt p (slotOff j)) 32 =
-    if j < 12 + n then v[j] ^^^ x[j] else v[j]
-  out : ∀ j (hj : j < 16), j < 12 + n → s.mem.readW (bufAt d (4 * j)) 32 = v[j] ^^^ x[j]
-  zero : s.mem.readW (bufAt p 48) 64 = ((v[0]) ^^^ (x[0])).setWidth 64
+  regs : ∀ j (hj : inReg j), j ≠ 0 →
+    s.gpr (wreg j) = ((v[j]'(by omega_using [hj.1])) ^^^ (x[j]'(by omega_using [hj.1]))).setWidth 64
+  slots : ∀ j (hj : j < 16), ¬ inReg j → s.mem.readW (bufAt p (slotOff j)) 32 =
+    if sIdx j < n then v[j] ^^^ x[j] else v[j]
+  out : ∀ j (hj : j < 16), (inReg j ∨ sIdx j < n) → s.mem.readW (bufAt d (4 * j)) 32 = v[j] ^^^ x[j]
+  zero : s.mem.readW (bufAt p 56) 64 = ((v[0]) ^^^ (x[0])).setWidth 64
   frame : Frame [bR d, scR p] s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -409,47 +485,52 @@ structure XorSlotsInv (p d src : Addr) (v x : Vector Word 16) (s₀ : State) (n 
   tight : Frame [bR d, slotR p, tempR p] s₀.mem s.mem
 
 theorem xor_slots_step {p d src : Addr} {v x : Vector Word 16} {s₀ s : State} {n : Nat}
-    (hn : n < 4) (h : XorSlotsInv p d src v x s₀ n s)
+    (hn : n < 5) (h : XorSlotsInv p d src v x s₀ n s)
     (hx : ∀ j (hj : j < 16), s₀.mem.readW (bufAt src (4 * j)) 32 = x[j])
     (hi : bR src ∈ s₀.rd ++ s₀.wr) (hb : bR d ∈ s₀.wr) (hs : scR p ∈ s₀.wr)
     (hd : (bR d).Disjoint (scR p)) (hsd : (bR src).Disjoint (bR d))
     (hss : (bR src).Disjoint (scR p)) :
-    WP isa (.block (fusedXorWord (12 + n))) s (XorSlotsInv p d src v x s₀ (n + 1)) := by
-  have hk : 12 + n < 16 := by omega_using [hn]
-  have hv : s.mem.readW (bufAt p (slotOff (12 + n))) 32 = v[12 + n] := by
-    rw [h.slots _ hk (by omega_using []), ite_eq_right (by omega_using [])]
-  have xi : s.mem.readW (bufAt src (4 * (12 + n))) 32 = x[12 + n] := by
+    WP isa (.block (fusedXorSlot (slotWord n))) s (XorSlotsInv p d src v x s₀ (n + 1)) := by
+  obtain ⟨hk, hkr, hki⟩ := slotWord_facts n hn
+  generalize slotWord n = k at hk hkr hki ⊢
+  have hv : s.mem.readW (bufAt p (slotOff k)) 32 = v[k] := by
+    rw [h.slots _ hk hkr, ite_eq_right (by omega_using [hki])]
+  have xi : s.mem.readW (bufAt src (4 * k)) 32 = x[k] := by
     rw [h.frame.readW (r := bR src) (contains_off (by omega_using [hk]) (by omega_using [hk])) (fun R hR => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
       rcases hR with rfl | rfl
       · exact hsd
       · exact hss) (by decide), hx _ hk]
-  refine WP.mono (xor_slot (by omega_using []) h.rsi h.rdi h.rax hv xi
+  refine WP.mono (xor_slot hk h.rsi h.rdi h.rax hv xi
     (by rw [h.wr]; exact out_sc hs (by simp only [slotOff]; omega_using [hk]))
     (by rw [h.rd, h.wr]; exact ⟨_, hi, contains_off (by omega_using [hk]) (by omega_using [hk])⟩)
     (by rw [h.wr]; exact out_b hb (by omega_using [hk]))) fun t ⟨mt, rd, wr, _, gr⟩ => ?_
-  have mm : t.mem = finishMem p d (12 + n) (v[12 + n] ^^^ x[12 + n]) s.mem := by
-    rw [finishMem, ite_eq_right (by omega_using [])]; exact mt
+  have mm : t.mem = finishMem p d k (v[k] ^^^ x[k]) s.mem := by
+    rw [finishMem, ite_eq_right hkr]; exact mt
   have ds : (bR d).Disjoint (slotR p) := hd.sub_right (Region.sub_prefix (by decide))
   refine ⟨fun j hj hj0 => ?_, fun j hj hj12 => ?_, fun j hj hjn => ?_, ?_, ?_,
     rd.trans h.rd, wr.trans h.wr, (gr _ (by decide)).trans h.rdi,
     (gr _ (by decide)).trans h.rsi, (gr _ (by decide)).trans h.rax, (gr _ (by decide)).trans h.rsp, ?_⟩
-  · rw [gr _ (fun e => hj0 (wreg_inj j hj 0 (by decide) e)), h.regs j hj hj0]
+  · rw [gr _ (fun e => hj0 (wreg_inj j hj.1 0 (by decide) e)), h.regs j hj hj0]
   · rw [mt]
-    by_cases e : j = 12 + n
-    · subst j; rw [Mem.readW_writeW_self32, ite_eq_left (by omega_using [])]
+    by_cases e : j = k
+    · subst j; rw [Mem.readW_writeW_self32, ite_eq_left (by omega_using [hki])]
     · rw [readW_writeW_off _ _ _ (by omega_using []) (by simp only [slotOff]; omega_using [hj])
-        (by simp only [slotOff]; omega_using [hk]) (by simp only [slotOff]; omega_using [hj12, e])]
+        (by simp only [slotOff]; omega_using [hk, nr hkr]) (by omega_using [slot_apart j hj k hk hj12 hkr e])]
       rw [Mem.readW_writeW_sep (ds.symm.sep
-        (contains_off (by simp only [slotOff]; omega_using [hj]) (by simp only [slotOff]; omega_using [hj]))
+        (contains_off (by simp only [slotOff]; omega_using [hj, nr hj12]) (by simp only [slotOff]; omega_using [hj, nr hj12]))
         (contains_off (by omega_using [hk]) (by omega_using [hk]))) (by decide), h.slots j hj hj12]
-      by_cases hjn : j < 12 + n
+      by_cases hjn : sIdx j < n
       · rw [ite_eq_left hjn, ite_eq_left (by omega_using [hjn])]
-      · rw [ite_eq_right hjn, ite_eq_right (by omega_using [e, hjn])]
+      · rw [ite_eq_right hjn, ite_eq_right (by omega_using [hjn, hki, sIdx_ne j hj k hk hj12 hkr e])]
   · rw [mm, finishMem_out ds hk _ _ j hj]
-    by_cases e : 12 + n = j
+    by_cases e : k = j
     · subst j; rw [ite_eq_left rfl]
-    · rw [ite_eq_right e]; exact h.out j hj (by omega_using [hjn, e])
+    · rw [ite_eq_right e]
+      refine h.out j hj (hjn.elim Or.inl fun hl => ?_)
+      by_cases hr : inReg j
+      · exact Or.inl hr
+      · exact Or.inr (by omega_using [hl, hki, sIdx_ne j hj k hk hr hkr (Ne.symm e)])
   · rw [mt]
     rw [Mem.readW_writeW_sep (off_sep p (by decide) (by simp only [slotOff]; omega_using [hk])
       (by decide) (by decide) (by simp only [slotOff]; omega_using [hk])) (by decide)]
@@ -491,7 +572,7 @@ theorem xor_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p 
   have zero : a.gpr .rcx = (v[0] ^^^ x[0]).setWidth 64 := by
     have := aa.words.regs 0 (by decide)
     simpa [wreg, xorPrefix] using this
-  refine Proof.MdStream.X86_64.wp_store (a := bufAt p 48) (by rw [ea_at, aa.words.rsi])
+  refine Proof.MdStream.X86_64.wp_store (a := bufAt p 56) (by rw [ea_at, aa.words.rsi])
     (by rw [aa.wr]; exact out_sc hs (by decide)) fun b gb mb rb wb => WP.block_nil ?_
   rw [zero] at mb
   have ib : XorSlotsInv p d src v x s 0 b := by
@@ -499,15 +580,17 @@ theorem xor_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p 
       rb.trans aa.rd, wb.trans aa.wr, by rw [gb, aa.rdi], by rw [gb, aa.words.rsi],
       by rw [gb, aa.rax], by rw [gb, aa.rsp], ?_⟩
     · rw [gb, aa.words.regs j hj]
-      simp only [xorPrefix, Vector.getElem_ofFn, ite_eq_left hj]
+      simp only [xorPrefix, Vector.getElem_ofFn, ite_eq_left (show j < 12 ∧ inReg j from ⟨hj.1, hj⟩)]
       rfl
     · rw [mb, readW_writeW_off _ _ _ (by decide) (by simp only [slotOff]; omega_using [hj])
         (by decide) (by simp only [slotOff]; omega_using [hj]), aa.words.slots j hj hj12]
-      simp only [xorPrefix, Vector.getElem_ofFn, Nat.add_zero]
+      simp only [xorPrefix, Vector.getElem_ofFn, ite_eq_right (show ¬ (j < 12 ∧ inReg j) from fun h => hj12 h.2),
+        ite_eq_right (Nat.not_lt_zero _)]
       rfl
-    · rw [mb, Mem.readW_writeW_sep (hd.sep (contains_off (by omega_using [hjn]) (by omega_using [hjn]))
+    · have hjr : inReg j := by omega_using [hjn]
+      rw [mb, Mem.readW_writeW_sep (hd.sep (contains_off (by omega_using [hj]) (by omega_using [hj]))
         (contains_off (by decide) (by decide))) (by decide)]
-      exact aa.out j hj (by omega_using [hjn])
+      exact aa.out j hj (by omega_using [hjr]) hjr
     · rw [mb, Mem.readW_writeW_self64]
     · rw [mb]
       exact (aa.frame.sub (fun R hR => ⟨R, by simp only [List.mem_singleton] at hR; subst R; simp,
@@ -515,10 +598,10 @@ theorem xor_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p 
     · rw [mb]
       exact (aa.frame.sub (fun R hR => ⟨R, by simp only [List.mem_singleton] at hR; subst R; simp,
         fun _ h => h⟩)).writeW (r := tempR p) (by simp) _ (Region.contains_self _ _)
-  refine WP.mono (wp_range_flatMap (M := isa) (f := fun k => fusedXorWord (12 + k)) (N := 4)
+  refine WP.mono (wp_range_flatMap (M := isa) (f := fun k => fusedXorSlot (slotWord k)) (N := 5)
     (XorSlotsInv p d src v x s) (fun k t hk ht => xor_slots_step hk ht hx hi hb hs hd hsd hss)
-    4 (Nat.le_refl _) b ib) fun c cc => ?_
-  refine Proof.MdStream.X86_64.wp_movm (a := bufAt p 48) (by rw [ea_at, cc.rsi])
+    5 (Nat.le_refl _) b ib) fun c cc => ?_
+  refine Proof.MdStream.X86_64.wp_movm (a := bufAt p 56) (by rw [ea_at, cc.rsi])
     (by rw [cc.rd, cc.wr]; exact VG.Proof.Scrypt.Memory.InRegions.right (out_sc hs (by decide)))
     fun t u => WP.block_nil ?_
   refine ⟨⟨fun j hj => ?_, fun j hj hj12 => ?_, (u.other _ (by decide)).trans cc.rsi⟩,
@@ -527,10 +610,10 @@ theorem xor_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p 
   · simp only [Vector.getElem_zipWith]
     by_cases e : j = 0
     · subst j; rw [show wreg 0 = Reg.rcx from rfl, u.gpr, cc.zero]
-    · rw [u.other _ (fun e' => e (wreg_inj j hj 0 (by decide) e')), cc.regs j hj e]
-  · rw [u.mem, cc.slots j hj hj12, ite_eq_left (by omega_using [hj])]
+    · rw [u.other _ (fun e' => e (wreg_inj j hj.1 0 (by decide) e')), cc.regs j hj e]
+  · rw [u.mem, cc.slots j hj hj12, ite_eq_left (by simp only [sIdx]; omega_using [hj, nr hj12])]
     simp only [Vector.getElem_zipWith]
-  · rw [u.mem]; exact cc.out j hj (by omega_using [hj])
+  · rw [u.mem]; exact cc.out j hj (by simp only [sIdx]; omega_using [hj])
 
 theorem core_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p v s)
     (hx : ∀ j (hj : j < 16), s.mem.readW (bufAt src (4 * j)) 32 = x[j])
@@ -543,26 +626,45 @@ theorem core_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p
         (Spec.Scrypt.core (v.zipWith (· ^^^ ·) x))[j]) ∧
       Frame [bR d, slotR p, tempR p] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       t.gpr .rdi = d ∧ t.gpr .rsp = s.gpr .rsp := by
-  refine WP.seq (WP.mono (xor_ok h hx hi hb hs hd hsd hss hdi ha)
-    fun a ⟨wa, oa, fa, ra, wra, da, spa⟩ => ?_)
-  refine WP.seq (WP.mono (wa.rounds (by rw [wra]; exact hs) 4)
-    fun b ⟨wb, fb, rb, wrb, db, spb⟩ => ?_)
+  unfold fusedCore
+  refine WP.seq (WP.block_append_iff.mpr (WP.mono (xor_ok h hx hi hb hs hd hsd hss hdi ha)
+    fun a ⟨wa, oa, fa, ra, wra, da, spa⟩ => WP.block_cons_iff.mpr ⟨_, rfl, ?_⟩))
+  have wa' : Words p (v.zipWith (· ^^^ ·) x) (a.setXmm .xmm0 ((0 : BitVec 64) ++ a.gpr .rdi)) :=
+    ⟨wa.regs, wa.slots, wa.rsi⟩
+  refine WP.mono (WP.xKeep (x := .xmm0) (by decide) (wa'.enter (by exact wra ▸ hs)))
+    fun e ⟨⟨re, me, rde, wre, spe⟩, xe⟩ => ?_
+  refine WP.seq (WP.mono (WP.xKeep (x := .xmm0) (by decide) (rounds_ok re (by rw [wre]; exact wra ▸ hs) 4))
+    fun b ⟨hr, xb⟩ => ?_)
   have sep : (bR d).Disjoint (slotR p) := hd.sub_right (Region.sub_prefix (by decide))
-  have ob : ∀ j (hj : j < 16), b.mem.readW (bufAt d (4 * j)) 32 = (v.zipWith (· ^^^ ·) x)[j] := by
+  have hxe : e.xmm .xmm0 = (0 : BitVec 64) ++ d := by
+    rw [xe]
+    show (a.setXmm .xmm0 ((0 : BitVec 64) ++ a.gpr .rdi)).xmm .xmm0 = _
+    rw [RegUpd.xmm_setXmm_self, da]
+  rw [WP.block_append_iff]
+  refine WP.mono (Words.exit hr (by rw [hr.wr, wre]; exact wra ▸ hs) (xb.trans hxe))
+    fun c ⟨wc, dc, fc, rc, wrc, spc⟩ => ?_
+  have ob : ∀ j (hj : j < 16), c.mem.readW (bufAt d (4 * j)) 32 = (v.zipWith (· ^^^ ·) x)[j] := by
     intro j hj
-    rw [fb.readW (r := bR d) (contains_off (by omega_using [hj]) (by omega_using [hj])) (fun R hR => by
-      simp only [List.mem_singleton] at hR; subst R; exact sep) (by decide), oa j hj]
-    simp only [Vector.getElem_zipWith]
-  refine WP.mono (finish_ok wb ob (by rw [wrb, wra]; exact hs)
-    (by rw [wrb, wra]; exact hb) sep (db.trans da)) fun t ⟨wt, ot, ft, rt, wrt, dt, spt⟩ => ?_
-  refine ⟨wt, ?_, fa.trans ((fb.sub ?_).trans (ft.sub ?_)), rt.trans (rb.trans ra),
-    wrt.trans (wrb.trans wra), dt, spt.trans (spb.trans spa)⟩
+    have hsep : ∀ R ∈ [slotR p], (⟨bufAt d (4 * j), 4⟩ : Region).Disjoint R := fun R hR => by
+      simp only [List.mem_singleton] at hR; subst R
+      exact sep.sub_left (by simpa only [bufAt, ofInt_natCast] using
+        (Offset.sub_base d (d := 4 * j) (n := 4) (k := 64) (by omega_using [hj])))
+    rw [fc.readW (Region.contains_self _ _) hsep (by decide), hr.frame.readW (Region.contains_self _ _) hsep (by decide),
+      me]
+    exact (oa j hj).trans (by simp only [Vector.getElem_zipWith])
+  refine WP.mono (finish_ok wc ob (by rw [wrc, hr.wr, wre]; exact wra ▸ hs)
+    (by rw [wrc, hr.wr, wre]; exact wra ▸ hb) sep dc) fun t ⟨wt, ot, ft, rt, wrt, dt, spt⟩ => ?_
+  have sl : ∀ R ∈ [slotR p], ∃ R' ∈ [bR d, slotR p, tempR p], Region.Sub R R' := fun R hR => by
+    simp only [List.mem_singleton] at hR; subst R
+    exact ⟨slotR p, by simp, fun _ h => h⟩
+  have fe : Frame [bR d, slotR p, tempR p] s.mem e.mem := by rw [me]; exact fa
+  refine ⟨wt, ?_, fe.trans (((hr.frame.sub sl).trans (fc.sub sl)).trans (ft.sub ?_)),
+    rt.trans (rc.trans (hr.rd.trans (rde.trans ra))),
+    wrt.trans (wrc.trans (hr.wr.trans (wre.trans wra))), dt,
+    spt.trans (spc.trans (hr.rsp.trans (spe.trans spa)))⟩
   · intro j hj
     rw [ot j hj]
     simp only [Spec.Scrypt.core, Vector.getElem_zipWith]
-  · intro R hR
-    simp only [List.mem_singleton] at hR; subst R
-    exact ⟨slotR p, by simp, fun _ h => h⟩
   · intro R hR
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl
@@ -594,29 +696,29 @@ namespace VG.Proof.Scrypt.X86_64.Retained
 open VG VG.X86_64 VG.Impl.Scrypt.X86_64
 
 structure Meta (p b e o count : Addr) (m : Mem) : Prop where
-  input : m.readW (bufAt p 16) 64 = b
-  even : m.readW (bufAt p 24) 64 = e
-  odd : m.readW (bufAt p 32) 64 = o
-  count : m.readW (bufAt p 40) 64 = count
+  input : m.readW (bufAt p 24) 64 = b
+  even : m.readW (bufAt p 32) 64 = e
+  odd : m.readW (bufAt p 40) 64 = o
+  count : m.readW (bufAt p 48) 64 = count
 
-theorem meta_disjoint (p : Addr) {off : Nat} (h : off = 16 ∨ off = 24 ∨ off = 32 ∨ off = 40) :
+theorem meta_disjoint (p : Addr) {off : Nat} (h : off = 24 ∨ off = 32 ∨ off = 40 ∨ off = 48) :
     (⟨bufAt p off, 8⟩ : Region).Disjoint (slotR p) ∧
       (⟨bufAt p off, 8⟩ : Region).Disjoint (tempR p) := by
   have first : (⟨bufAt p off, 8⟩ : Region).Disjoint (slotR p) := by
     simpa [bufAt, ofInt_natCast, slotR] using
-      (Offset.disjoint p (d := off) (n := 8) (e := 0) (k := 16)
+      (Offset.disjoint p (d := off) (n := 8) (e := 0) (k := 20)
         (by rcases h with rfl | rfl | rfl | rfl <;> decide)
         (by rcases h with rfl | rfl | rfl | rfl <;> decide) (by decide))
   refine ⟨first, ?_⟩
   simpa only [bufAt, ofInt_natCast, tempR] using
-    (Offset.disjoint p (d := off) (n := 8) (e := 48) (k := 8)
+    (Offset.disjoint p (d := off) (n := 8) (e := 56) (k := 8)
       (by rcases h with rfl | rfl | rfl | rfl <;> decide)
       (by rcases h with rfl | rfl | rfl | rfl <;> decide) (by decide))
 
 theorem Meta.frame {p b e o count d : Addr} {m m' : Mem} (h : Meta p b e o count m)
     (hd : (bR d).Disjoint (scR p))
     (hf : Frame [bR d, slotR p, tempR p] m m') : Meta p b e o count m' := by
-  have keep : ∀ off, (off = 16 ∨ off = 24 ∨ off = 32 ∨ off = 40) →
+  have keep : ∀ off, (off = 24 ∨ off = 32 ∨ off = 40 ∨ off = 48) →
       m'.readW (bufAt p off) 64 = m.readW (bufAt p off) 64 := by
     intro off ho
     have sub : Region.Sub ⟨bufAt p off, 8⟩ (scR p) := by
@@ -628,8 +730,8 @@ theorem Meta.frame {p b e o count d : Addr} {m m' : Mem} (h : Meta p b e o count
     · exact hd.symm.sub_left sub
     · exact (meta_disjoint p ho).1
     · exact (meta_disjoint p ho).2
-  exact ⟨(keep 16 (by simp)).trans h.input, (keep 24 (by simp)).trans h.even,
-    (keep 32 (by simp)).trans h.odd, (keep 40 (by simp)).trans h.count⟩
+  exact ⟨(keep 24 (by simp)).trans h.input, (keep 32 (by simp)).trans h.even,
+    (keep 40 (by simp)).trans h.odd, (keep 48 (by simp)).trans h.count⟩
 
 open VG.Spec.Scrypt (Word bytesAt)
 open VG.Spec.Pbkdf2 (xorBytes)
