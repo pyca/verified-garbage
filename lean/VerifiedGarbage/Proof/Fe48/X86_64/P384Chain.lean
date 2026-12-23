@@ -22,7 +22,7 @@ open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384Chain VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64
 
 /-- What a window writes: its working slots, the products' spill, and the chain's slots. -/
-def zW : List (Nat × Nat) := [(2240, 1056), (3552, 512)]
+def zW : List (Nat × Nat) := [(896, 256), (2240, 1056), (3776, 256)]
 
 def parW : Par := { parC with zs := zW }
 
@@ -35,37 +35,40 @@ structure WinIn (m : Nat) where
   xc : Fin m
   nc : Fin m
   zc : Fin m
+  U0 : Fin m
   C : Fin m
+  U2 : Fin m
+  U3 : Fin m
 
 deriving instance DecidableEq for Tm
 
-def wo0 : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩]⟩, ⟨8, 3, [⟨7, 1, false⟩]⟩, ⟨143, 0, [⟨0, 1, false⟩]⟩, ⟨143, 1, [⟨1, 1, false⟩]⟩, ⟨143, 2, [⟨2, 1, false⟩]⟩, ⟨143, 3, [⟨3, 1, false⟩]⟩, ⟨151, 0, [⟨4, 1, false⟩]⟩, ⟨151, 1, [⟨5, 1, false⟩]⟩, ⟨151, 2, [⟨6, 1, false⟩]⟩, ⟨151, 3, [⟨7, 1, false⟩]⟩, ⟨52, 0, [⟨8, 1, false⟩]⟩, ⟨52, 1, [⟨9, 1, false⟩]⟩, ⟨52, 2, [⟨10, 1, false⟩]⟩, ⟨52, 3, [⟨11, 1, false⟩]⟩]
+def wo0 : List Out := [⟨0, 0, [⟨1, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨3, 1, false⟩]⟩, ⟨0, 3, [⟨2, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩]⟩, ⟨8, 3, [⟨8, 1, false⟩]⟩, ⟨150, 0, [⟨0, 1, false⟩]⟩, ⟨150, 1, [⟨1, 1, false⟩]⟩, ⟨150, 2, [⟨2, 1, false⟩]⟩, ⟨150, 3, [⟨3, 1, false⟩]⟩, ⟨68, 3, [⟨4, 1, false⟩]⟩, ⟨84, 3, [⟨5, 1, false⟩]⟩, ⟨92, 3, [⟨6, 1, false⟩]⟩, ⟨60, 0, [⟨7, 1, false⟩]⟩, ⟨60, 1, [⟨8, 1, false⟩]⟩, ⟨60, 2, [⟨9, 1, false⟩]⟩, ⟨60, 3, [⟨10, 1, false⟩]⟩, ⟨52, 0, [⟨11, 1, false⟩]⟩, ⟨52, 1, [⟨12, 1, false⟩]⟩, ⟨52, 2, [⟨13, 1, false⟩]⟩, ⟨52, 3, [⟨14, 1, false⟩]⟩]
 
-def wo1 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨10, 1, false⟩]⟩, ⟨8, 0, [⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩, ⟨2, 6, true⟩, ⟨14, 1, false⟩]⟩, ⟨8, 3, [⟨10, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨143, 0, [⟨4, 1, false⟩]⟩, ⟨143, 1, [⟨5, 1, false⟩]⟩, ⟨143, 2, [⟨6, 1, false⟩]⟩, ⟨143, 3, [⟨7, 1, false⟩]⟩, ⟨151, 0, [⟨8, 1, false⟩]⟩, ⟨151, 1, [⟨9, 1, false⟩]⟩, ⟨151, 2, [⟨10, 1, false⟩]⟩, ⟨151, 3, [⟨11, 1, false⟩]⟩, ⟨52, 0, [⟨12, 1, false⟩]⟩, ⟨52, 1, [⟨13, 1, false⟩]⟩, ⟨52, 2, [⟨14, 1, false⟩]⟩, ⟨52, 3, [⟨15, 1, false⟩]⟩]
+def wo1 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨7, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, [⟨10, 1, false⟩]⟩, ⟨8, 0, [⟨4, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩, ⟨2, 6, true⟩, ⟨17, 1, false⟩]⟩, ⟨8, 3, [⟨10, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨150, 0, [⟨4, 1, false⟩]⟩, ⟨150, 1, [⟨5, 1, false⟩]⟩, ⟨150, 2, [⟨6, 1, false⟩]⟩, ⟨150, 3, [⟨7, 1, false⟩]⟩, ⟨68, 3, [⟨8, 1, false⟩]⟩, ⟨84, 3, [⟨9, 1, false⟩]⟩, ⟨92, 3, [⟨10, 1, false⟩]⟩, ⟨60, 0, [⟨11, 1, false⟩]⟩, ⟨60, 1, [⟨12, 1, false⟩]⟩, ⟨60, 2, [⟨13, 1, false⟩]⟩, ⟨60, 3, [⟨14, 1, false⟩]⟩, ⟨52, 0, [⟨15, 1, false⟩]⟩, ⟨52, 1, [⟨16, 1, false⟩]⟩, ⟨52, 2, [⟨17, 1, false⟩]⟩, ⟨52, 3, [⟨18, 1, false⟩]⟩]
 
-def wo2 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨16, 1, false⟩]⟩, ⟨0, 1, [⟨11, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨0, 3, [⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨16, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 3, [⟨9, 1, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨102, 0, [⟨4, 1, false⟩]⟩, ⟨102, 1, [⟨5, 1, false⟩]⟩, ⟨102, 2, [⟨6, 1, false⟩]⟩, ⟨102, 3, [⟨7, 1, false⟩]⟩, ⟨151, 0, [⟨12, 1, false⟩]⟩, ⟨151, 1, [⟨13, 1, false⟩]⟩, ⟨151, 2, [⟨14, 1, false⟩]⟩, ⟨151, 3, [⟨15, 1, false⟩]⟩, ⟨52, 0, [⟨16, 1, false⟩]⟩, ⟨52, 1, [⟨17, 1, false⟩]⟩, ⟨52, 2, [⟨18, 1, false⟩]⟩, ⟨52, 3, [⟨19, 1, false⟩]⟩]
+def wo2 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨19, 1, false⟩]⟩, ⟨0, 1, [⟨11, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨0, 3, [⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨19, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 3, [⟨9, 1, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨102, 0, [⟨4, 1, false⟩]⟩, ⟨102, 1, [⟨5, 1, false⟩]⟩, ⟨102, 2, [⟨6, 1, false⟩]⟩, ⟨102, 3, [⟨7, 1, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨16, 1, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
-def wo3 : List Out := [⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨9, 1, false⟩, ⟨4, 2, true⟩, ⟨16, 1, false⟩]⟩, ⟨8, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩, ⟨5, 2, false⟩]⟩, ⟨118, 0, [⟨0, 1, false⟩]⟩, ⟨118, 1, [⟨1, 1, false⟩]⟩, ⟨118, 2, [⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨3, 1, false⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨151, 0, [⟨12, 1, false⟩]⟩, ⟨151, 1, [⟨13, 1, false⟩]⟩, ⟨151, 2, [⟨14, 1, false⟩]⟩, ⟨151, 3, [⟨15, 1, false⟩]⟩, ⟨52, 0, [⟨16, 1, false⟩]⟩, ⟨52, 1, [⟨17, 1, false⟩]⟩, ⟨52, 2, [⟨18, 1, false⟩]⟩, ⟨52, 3, [⟨19, 1, false⟩]⟩]
+def wo3 : List Out := [⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨9, 1, false⟩, ⟨4, 2, true⟩, ⟨19, 1, false⟩]⟩, ⟨8, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩, ⟨5, 2, false⟩]⟩, ⟨118, 0, [⟨0, 1, false⟩]⟩, ⟨118, 1, [⟨1, 1, false⟩]⟩, ⟨118, 2, [⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨3, 1, false⟩]⟩, ⟨110, 0, [⟨4, 1, false⟩]⟩, ⟨110, 1, [⟨5, 1, false⟩]⟩, ⟨110, 2, [⟨6, 1, false⟩]⟩, ⟨110, 3, [⟨7, 1, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨16, 1, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
-def wo4 : List Out := [⟨0, 0, [⟨4, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩, ⟨0, 3, true⟩, ⟨17, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 3, [⟨14, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨0, 3, true⟩, ⟨16, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨0, 1, true⟩, ⟨17, 1, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩]⟩, ⟨8, 3, [⟨11, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨110, 0, [⟨8, 1, false⟩]⟩, ⟨110, 1, [⟨9, 1, false⟩]⟩, ⟨110, 2, [⟨10, 1, false⟩]⟩, ⟨110, 3, [⟨11, 1, false⟩]⟩, ⟨151, 0, [⟨12, 1, false⟩]⟩, ⟨151, 1, [⟨13, 1, false⟩]⟩, ⟨151, 2, [⟨14, 1, false⟩]⟩, ⟨151, 3, [⟨15, 1, false⟩]⟩, ⟨52, 0, [⟨16, 1, false⟩]⟩, ⟨52, 1, [⟨17, 1, false⟩]⟩, ⟨52, 2, [⟨18, 1, false⟩]⟩, ⟨52, 3, [⟨19, 1, false⟩]⟩]
+def wo4 : List Out := [⟨0, 0, [⟨4, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨1, 1, false⟩, ⟨0, 3, true⟩, ⟨20, 1, false⟩]⟩, ⟨0, 2, [⟨4, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 3, [⟨14, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨0, 3, true⟩, ⟨19, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩, ⟨0, 1, true⟩, ⟨20, 1, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩]⟩, ⟨8, 3, [⟨11, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨110, 0, [⟨8, 1, false⟩]⟩, ⟨110, 1, [⟨9, 1, false⟩]⟩, ⟨110, 2, [⟨10, 1, false⟩]⟩, ⟨110, 3, [⟨11, 1, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨16, 1, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
-def wo5 : List Out := [⟨0, 0, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨0, 1, [⟨2, 1, false⟩, ⟨1, 3, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨1, 3, false⟩]⟩, ⟨0, 3, [⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩, ⟨1, 3, false⟩]⟩, ⟨8, 2, [⟨5, 1, false⟩, ⟨4, 2, true⟩, ⟨18, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨118, 0, [⟨0, 1, false⟩]⟩, ⟨118, 1, [⟨1, 1, false⟩]⟩, ⟨118, 2, [⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨3, 1, false⟩]⟩, ⟨102, 0, [⟨4, 1, false⟩]⟩, ⟨102, 1, [⟨5, 1, false⟩]⟩, ⟨102, 2, [⟨6, 1, false⟩]⟩, ⟨102, 3, [⟨7, 1, false⟩]⟩, ⟨110, 0, [⟨8, 1, false⟩]⟩, ⟨110, 1, [⟨9, 1, false⟩]⟩, ⟨110, 2, [⟨10, 1, false⟩]⟩, ⟨110, 3, [⟨11, 1, false⟩]⟩, ⟨151, 0, [⟨12, 1, false⟩]⟩, ⟨151, 1, [⟨13, 1, false⟩]⟩, ⟨151, 2, [⟨14, 1, false⟩]⟩, ⟨151, 3, [⟨15, 1, false⟩]⟩, ⟨52, 0, [⟨16, 1, false⟩]⟩, ⟨52, 1, [⟨17, 1, false⟩]⟩, ⟨52, 2, [⟨18, 1, false⟩]⟩, ⟨52, 3, [⟨19, 1, false⟩]⟩]
+def wo5 : List Out := [⟨0, 0, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨0, 1, [⟨2, 1, false⟩, ⟨1, 3, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨1, 3, false⟩]⟩, ⟨0, 3, [⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩, ⟨1, 3, false⟩]⟩, ⟨8, 2, [⟨5, 1, false⟩, ⟨4, 2, true⟩, ⟨21, 1, false⟩]⟩, ⟨8, 3, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨118, 0, [⟨0, 1, false⟩]⟩, ⟨118, 1, [⟨1, 1, false⟩]⟩, ⟨118, 2, [⟨2, 1, false⟩]⟩, ⟨118, 3, [⟨3, 1, false⟩]⟩, ⟨102, 0, [⟨4, 1, false⟩]⟩, ⟨102, 1, [⟨5, 1, false⟩]⟩, ⟨102, 2, [⟨6, 1, false⟩]⟩, ⟨102, 3, [⟨7, 1, false⟩]⟩, ⟨110, 0, [⟨8, 1, false⟩]⟩, ⟨110, 1, [⟨9, 1, false⟩]⟩, ⟨110, 2, [⟨10, 1, false⟩]⟩, ⟨110, 3, [⟨11, 1, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨16, 1, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
-def wo6 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩, ⟨5, 3, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨9, 1, false⟩, ⟨8, 2, true⟩, ⟨20, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩, ⟨2, 6, true⟩, ⟨22, 1, false⟩]⟩, ⟨8, 3, []⟩, ⟨126, 0, [⟨0, 1, false⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩]⟩, ⟨126, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩, ⟨110, 0, [⟨12, 1, false⟩]⟩, ⟨110, 1, [⟨13, 1, false⟩]⟩, ⟨110, 2, [⟨14, 1, false⟩]⟩, ⟨110, 3, [⟨15, 1, false⟩]⟩, ⟨151, 0, [⟨16, 1, false⟩]⟩, ⟨151, 1, [⟨17, 1, false⟩]⟩, ⟨151, 2, [⟨18, 1, false⟩]⟩, ⟨151, 3, [⟨19, 1, false⟩]⟩, ⟨52, 0, [⟨20, 1, false⟩]⟩, ⟨52, 1, [⟨21, 1, false⟩]⟩, ⟨52, 2, [⟨22, 1, false⟩]⟩, ⟨52, 3, [⟨23, 1, false⟩]⟩]
+def wo6 : List Out := [⟨0, 0, [⟨0, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩, ⟨5, 3, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩]⟩, ⟨0, 3, []⟩, ⟨8, 0, [⟨9, 1, false⟩, ⟨8, 2, true⟩, ⟨23, 1, false⟩]⟩, ⟨8, 1, [⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩, ⟨2, 6, true⟩, ⟨25, 1, false⟩]⟩, ⟨8, 3, []⟩, ⟨126, 0, [⟨0, 1, false⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩]⟩, ⟨126, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨4, 1, false⟩]⟩, ⟨118, 1, [⟨5, 1, false⟩]⟩, ⟨118, 2, [⟨6, 1, false⟩]⟩, ⟨118, 3, [⟨7, 1, false⟩]⟩, ⟨110, 0, [⟨12, 1, false⟩]⟩, ⟨110, 1, [⟨13, 1, false⟩]⟩, ⟨110, 2, [⟨14, 1, false⟩]⟩, ⟨110, 3, [⟨15, 1, false⟩]⟩, ⟨68, 3, [⟨16, 1, false⟩]⟩, ⟨84, 3, [⟨17, 1, false⟩]⟩, ⟨92, 3, [⟨18, 1, false⟩]⟩, ⟨60, 0, [⟨19, 1, false⟩]⟩, ⟨60, 1, [⟨20, 1, false⟩]⟩, ⟨60, 2, [⟨21, 1, false⟩]⟩, ⟨60, 3, [⟨22, 1, false⟩]⟩, ⟨52, 0, [⟨23, 1, false⟩]⟩, ⟨52, 1, [⟨24, 1, false⟩]⟩, ⟨52, 2, [⟨25, 1, false⟩]⟩, ⟨52, 3, [⟨26, 1, false⟩]⟩]
 
-def wo7 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨20, 1, false⟩]⟩, ⟨0, 1, [⟨10, 1, false⟩, ⟨9, 3, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨0, 3, [⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨20, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨126, 0, [⟨4, 1, false⟩]⟩, ⟨126, 1, [⟨5, 1, false⟩]⟩, ⟨126, 2, [⟨6, 1, false⟩]⟩, ⟨126, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨110, 0, [⟨12, 1, false⟩]⟩, ⟨110, 1, [⟨13, 1, false⟩]⟩, ⟨110, 2, [⟨14, 1, false⟩]⟩, ⟨110, 3, [⟨15, 1, false⟩]⟩, ⟨151, 0, [⟨16, 1, false⟩]⟩, ⟨151, 1, [⟨17, 1, false⟩]⟩, ⟨151, 2, [⟨18, 1, false⟩]⟩, ⟨151, 3, [⟨19, 1, false⟩]⟩, ⟨52, 0, [⟨20, 1, false⟩]⟩, ⟨52, 1, [⟨21, 1, false⟩]⟩, ⟨52, 2, [⟨22, 1, false⟩]⟩, ⟨52, 3, [⟨23, 1, false⟩]⟩]
+def wo7 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨23, 1, false⟩]⟩, ⟨0, 1, [⟨10, 1, false⟩, ⟨9, 3, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨0, 3, [⟨7, 1, false⟩]⟩, ⟨8, 0, [⟨5, 1, false⟩, ⟨0, 3, true⟩, ⟨23, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨8, 3, [⟨2, 1, false⟩, ⟨1, 2, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨126, 0, [⟨4, 1, false⟩]⟩, ⟨126, 1, [⟨5, 1, false⟩]⟩, ⟨126, 2, [⟨6, 1, false⟩]⟩, ⟨126, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨110, 0, [⟨12, 1, false⟩]⟩, ⟨110, 1, [⟨13, 1, false⟩]⟩, ⟨110, 2, [⟨14, 1, false⟩]⟩, ⟨110, 3, [⟨15, 1, false⟩]⟩, ⟨68, 3, [⟨16, 1, false⟩]⟩, ⟨84, 3, [⟨17, 1, false⟩]⟩, ⟨92, 3, [⟨18, 1, false⟩]⟩, ⟨60, 0, [⟨19, 1, false⟩]⟩, ⟨60, 1, [⟨20, 1, false⟩]⟩, ⟨60, 2, [⟨21, 1, false⟩]⟩, ⟨60, 3, [⟨22, 1, false⟩]⟩, ⟨52, 0, [⟨23, 1, false⟩]⟩, ⟨52, 1, [⟨24, 1, false⟩]⟩, ⟨52, 2, [⟨25, 1, false⟩]⟩, ⟨52, 3, [⟨26, 1, false⟩]⟩]
 
-def wo8 : List Out := [⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨9, 1, false⟩, ⟨4, 2, true⟩, ⟨24, 1, false⟩]⟩, ⟨8, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩]⟩, ⟨8, 3, [⟨3, 1, false⟩]⟩, ⟨143, 0, [⟨0, 1, false⟩]⟩, ⟨143, 1, [⟨1, 1, false⟩]⟩, ⟨143, 2, [⟨2, 1, false⟩]⟩, ⟨143, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨12, 1, false⟩]⟩, ⟨118, 1, [⟨13, 1, false⟩]⟩, ⟨118, 2, [⟨14, 1, false⟩]⟩, ⟨118, 3, [⟨15, 1, false⟩]⟩, ⟨110, 0, [⟨16, 1, false⟩]⟩, ⟨110, 1, [⟨17, 1, false⟩]⟩, ⟨110, 2, [⟨18, 1, false⟩]⟩, ⟨110, 3, [⟨19, 1, false⟩]⟩, ⟨151, 0, [⟨20, 1, false⟩]⟩, ⟨151, 1, [⟨21, 1, false⟩]⟩, ⟨151, 2, [⟨22, 1, false⟩]⟩, ⟨151, 3, [⟨23, 1, false⟩]⟩, ⟨52, 0, [⟨24, 1, false⟩]⟩, ⟨52, 1, [⟨25, 1, false⟩]⟩, ⟨52, 2, [⟨26, 1, false⟩]⟩, ⟨52, 3, [⟨27, 1, false⟩]⟩]
+def wo8 : List Out := [⟨0, 0, [⟨2, 1, false⟩]⟩, ⟨0, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨0, 2, [⟨2, 1, false⟩]⟩, ⟨0, 3, [⟨3, 1, false⟩]⟩, ⟨8, 0, [⟨9, 1, false⟩, ⟨4, 2, true⟩, ⟨27, 1, false⟩]⟩, ⟨8, 1, [⟨0, 1, false⟩, ⟨1, 1, false⟩]⟩, ⟨8, 2, [⟨2, 1, false⟩]⟩, ⟨8, 3, [⟨3, 1, false⟩]⟩, ⟨150, 0, [⟨0, 1, false⟩]⟩, ⟨150, 1, [⟨1, 1, false⟩]⟩, ⟨150, 2, [⟨2, 1, false⟩]⟩, ⟨150, 3, [⟨3, 1, false⟩]⟩, ⟨118, 0, [⟨12, 1, false⟩]⟩, ⟨118, 1, [⟨13, 1, false⟩]⟩, ⟨118, 2, [⟨14, 1, false⟩]⟩, ⟨118, 3, [⟨15, 1, false⟩]⟩, ⟨110, 0, [⟨16, 1, false⟩]⟩, ⟨110, 1, [⟨17, 1, false⟩]⟩, ⟨110, 2, [⟨18, 1, false⟩]⟩, ⟨110, 3, [⟨19, 1, false⟩]⟩, ⟨68, 3, [⟨20, 1, false⟩]⟩, ⟨84, 3, [⟨21, 1, false⟩]⟩, ⟨92, 3, [⟨22, 1, false⟩]⟩, ⟨60, 0, [⟨23, 1, false⟩]⟩, ⟨60, 1, [⟨24, 1, false⟩]⟩, ⟨60, 2, [⟨25, 1, false⟩]⟩, ⟨60, 3, [⟨26, 1, false⟩]⟩, ⟨52, 0, [⟨27, 1, false⟩]⟩, ⟨52, 1, [⟨28, 1, false⟩]⟩, ⟨52, 2, [⟨29, 1, false⟩]⟩, ⟨52, 3, [⟨30, 1, false⟩]⟩]
 
-def wo9 : List Out := [⟨0, 0, [⟨4, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨16, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨0, 2, true⟩, ⟨22, 1, false⟩]⟩, ⟨0, 3, [⟨17, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨0, 3, true⟩, ⟨20, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩]⟩, ⟨8, 2, [⟨15, 1, false⟩]⟩, ⟨8, 3, [⟨7, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨143, 0, [⟨4, 1, false⟩]⟩, ⟨143, 1, [⟨5, 1, false⟩]⟩, ⟨143, 2, [⟨6, 1, false⟩]⟩, ⟨143, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨110, 0, [⟨12, 1, false⟩]⟩, ⟨110, 1, [⟨13, 1, false⟩]⟩, ⟨110, 2, [⟨14, 1, false⟩]⟩, ⟨110, 3, [⟨15, 1, false⟩]⟩, ⟨151, 0, [⟨16, 1, false⟩]⟩, ⟨151, 1, [⟨17, 1, false⟩]⟩, ⟨151, 2, [⟨18, 1, false⟩]⟩, ⟨151, 3, [⟨19, 1, false⟩]⟩, ⟨52, 0, [⟨20, 1, false⟩]⟩, ⟨52, 1, [⟨21, 1, false⟩]⟩, ⟨52, 2, [⟨22, 1, false⟩]⟩, ⟨52, 3, [⟨23, 1, false⟩]⟩]
+def wo9 : List Out := [⟨0, 0, [⟨4, 1, false⟩, ⟨5, 1, false⟩]⟩, ⟨0, 1, [⟨16, 1, false⟩]⟩, ⟨0, 2, [⟨1, 1, false⟩, ⟨0, 2, true⟩, ⟨25, 1, false⟩]⟩, ⟨0, 3, [⟨17, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨0, 3, true⟩, ⟨23, 1, false⟩]⟩, ⟨8, 1, [⟨3, 1, false⟩]⟩, ⟨8, 2, [⟨15, 1, false⟩]⟩, ⟨8, 3, [⟨7, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨150, 0, [⟨4, 1, false⟩]⟩, ⟨150, 1, [⟨5, 1, false⟩]⟩, ⟨150, 2, [⟨6, 1, false⟩]⟩, ⟨150, 3, [⟨7, 1, false⟩]⟩, ⟨118, 0, [⟨8, 1, false⟩]⟩, ⟨118, 1, [⟨9, 1, false⟩]⟩, ⟨118, 2, [⟨10, 1, false⟩]⟩, ⟨118, 3, [⟨11, 1, false⟩]⟩, ⟨110, 0, [⟨12, 1, false⟩]⟩, ⟨110, 1, [⟨13, 1, false⟩]⟩, ⟨110, 2, [⟨14, 1, false⟩]⟩, ⟨110, 3, [⟨15, 1, false⟩]⟩, ⟨68, 3, [⟨16, 1, false⟩]⟩, ⟨84, 3, [⟨17, 1, false⟩]⟩, ⟨92, 3, [⟨18, 1, false⟩]⟩, ⟨60, 0, [⟨19, 1, false⟩]⟩, ⟨60, 1, [⟨20, 1, false⟩]⟩, ⟨60, 2, [⟨21, 1, false⟩]⟩, ⟨60, 3, [⟨22, 1, false⟩]⟩, ⟨52, 0, [⟨23, 1, false⟩]⟩, ⟨52, 1, [⟨24, 1, false⟩]⟩, ⟨52, 2, [⟨25, 1, false⟩]⟩, ⟨52, 3, [⟨26, 1, false⟩]⟩]
 
-def wo10 : List Out := [⟨0, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨24, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨0, 3, [⟨19, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨24, 1, false⟩]⟩, ⟨8, 1, [⟨7, 1, false⟩]⟩, ⟨8, 2, [⟨15, 1, false⟩]⟩, ⟨8, 3, [⟨7, 1, false⟩]⟩, ⟨126, 0, [⟨0, 1, false⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩]⟩, ⟨126, 3, [⟨3, 1, false⟩]⟩, ⟨143, 0, [⟨8, 1, false⟩]⟩, ⟨143, 1, [⟨9, 1, false⟩]⟩, ⟨143, 2, [⟨10, 1, false⟩]⟩, ⟨143, 3, [⟨11, 1, false⟩]⟩, ⟨151, 0, [⟨20, 1, false⟩]⟩, ⟨151, 1, [⟨21, 1, false⟩]⟩, ⟨151, 2, [⟨22, 1, false⟩]⟩, ⟨151, 3, [⟨23, 1, false⟩]⟩, ⟨52, 0, [⟨24, 1, false⟩]⟩, ⟨52, 1, [⟨25, 1, false⟩]⟩, ⟨52, 2, [⟨26, 1, false⟩]⟩, ⟨52, 3, [⟨27, 1, false⟩]⟩]
+def wo10 : List Out := [⟨0, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨27, 1, false⟩]⟩, ⟨0, 1, [⟨3, 1, false⟩]⟩, ⟨0, 2, [⟨6, 1, false⟩, ⟨0, 2, false⟩]⟩, ⟨0, 3, [⟨19, 1, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨27, 1, false⟩]⟩, ⟨8, 1, [⟨7, 1, false⟩]⟩, ⟨8, 2, [⟨15, 1, false⟩]⟩, ⟨8, 3, [⟨7, 1, false⟩]⟩, ⟨126, 0, [⟨0, 1, false⟩]⟩, ⟨126, 1, [⟨1, 1, false⟩]⟩, ⟨126, 2, [⟨2, 1, false⟩]⟩, ⟨126, 3, [⟨3, 1, false⟩]⟩, ⟨150, 0, [⟨8, 1, false⟩]⟩, ⟨150, 1, [⟨9, 1, false⟩]⟩, ⟨150, 2, [⟨10, 1, false⟩]⟩, ⟨150, 3, [⟨11, 1, false⟩]⟩, ⟨68, 3, [⟨20, 1, false⟩]⟩, ⟨84, 3, [⟨21, 1, false⟩]⟩, ⟨92, 3, [⟨22, 1, false⟩]⟩, ⟨60, 0, [⟨23, 1, false⟩]⟩, ⟨60, 1, [⟨24, 1, false⟩]⟩, ⟨60, 2, [⟨25, 1, false⟩]⟩, ⟨60, 3, [⟨26, 1, false⟩]⟩, ⟨52, 0, [⟨27, 1, false⟩]⟩, ⟨52, 1, [⟨28, 1, false⟩]⟩, ⟨52, 2, [⟨29, 1, false⟩]⟩, ⟨52, 3, [⟨30, 1, false⟩]⟩]
 
-def wo11 : List Out := [⟨0, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨16, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨5, 1, false⟩, ⟨6, 1, true⟩, ⟨18, 1, false⟩]⟩, ⟨0, 3, [⟨0, 4, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨16, 1, false⟩]⟩, ⟨8, 1, [⟨0, 4, false⟩]⟩, ⟨8, 2, [⟨0, 4, false⟩]⟩, ⟨8, 3, [⟨3, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨126, 0, [⟨4, 1, false⟩]⟩, ⟨126, 1, [⟨5, 1, false⟩]⟩, ⟨126, 2, [⟨6, 1, false⟩]⟩, ⟨126, 3, [⟨7, 1, false⟩]⟩, ⟨143, 0, [⟨8, 1, false⟩]⟩, ⟨143, 1, [⟨9, 1, false⟩]⟩, ⟨143, 2, [⟨10, 1, false⟩]⟩, ⟨143, 3, [⟨11, 1, false⟩]⟩, ⟨151, 0, [⟨12, 1, false⟩]⟩, ⟨151, 1, [⟨13, 1, false⟩]⟩, ⟨151, 2, [⟨14, 1, false⟩]⟩, ⟨151, 3, [⟨15, 1, false⟩]⟩, ⟨52, 0, [⟨16, 1, false⟩]⟩, ⟨52, 1, [⟨17, 1, false⟩]⟩, ⟨52, 2, [⟨18, 1, false⟩]⟩, ⟨52, 3, [⟨19, 1, false⟩]⟩]
+def wo11 : List Out := [⟨0, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨19, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨5, 1, false⟩, ⟨6, 1, true⟩, ⟨21, 1, false⟩]⟩, ⟨0, 3, [⟨0, 4, false⟩]⟩, ⟨8, 0, [⟨1, 1, false⟩, ⟨2, 1, true⟩, ⟨19, 1, false⟩]⟩, ⟨8, 1, [⟨0, 4, false⟩]⟩, ⟨8, 2, [⟨0, 4, false⟩]⟩, ⟨8, 3, [⟨3, 1, false⟩]⟩, ⟨102, 0, [⟨0, 1, false⟩]⟩, ⟨102, 1, [⟨1, 1, false⟩]⟩, ⟨102, 2, [⟨2, 1, false⟩]⟩, ⟨102, 3, [⟨3, 1, false⟩]⟩, ⟨126, 0, [⟨4, 1, false⟩]⟩, ⟨126, 1, [⟨5, 1, false⟩]⟩, ⟨126, 2, [⟨6, 1, false⟩]⟩, ⟨126, 3, [⟨7, 1, false⟩]⟩, ⟨150, 0, [⟨8, 1, false⟩]⟩, ⟨150, 1, [⟨9, 1, false⟩]⟩, ⟨150, 2, [⟨10, 1, false⟩]⟩, ⟨150, 3, [⟨11, 1, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨16, 1, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
-def wo12 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨6, 1, true⟩, ⟨20, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨1, 2, true⟩, ⟨3, 1, true⟩, ⟨22, 1, false⟩]⟩, ⟨0, 3, [⟨18, 1, false⟩]⟩, ⟨8, 0, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨1, 3, true⟩, ⟨20, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨1, 2, true⟩, ⟨3, 1, false⟩, ⟨22, 1, false⟩]⟩, ⟨8, 3, [⟨15, 1, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨126, 0, [⟨8, 1, false⟩]⟩, ⟨126, 1, [⟨9, 1, false⟩]⟩, ⟨126, 2, [⟨10, 1, false⟩]⟩, ⟨126, 3, [⟨11, 1, false⟩]⟩, ⟨52, 0, [⟨20, 1, false⟩]⟩, ⟨52, 1, [⟨21, 1, false⟩]⟩, ⟨52, 2, [⟨22, 1, false⟩]⟩, ⟨52, 3, [⟨23, 1, false⟩]⟩]
+def wo12 : List Out := [⟨0, 0, [⟨5, 1, false⟩, ⟨6, 1, true⟩, ⟨23, 1, false⟩]⟩, ⟨0, 1, [⟨6, 1, false⟩]⟩, ⟨0, 2, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨1, 2, true⟩, ⟨3, 1, true⟩, ⟨25, 1, false⟩]⟩, ⟨0, 3, [⟨18, 1, false⟩]⟩, ⟨8, 0, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨1, 3, true⟩, ⟨23, 1, false⟩]⟩, ⟨8, 1, [⟨2, 1, false⟩]⟩, ⟨8, 2, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨1, 2, true⟩, ⟨3, 1, false⟩, ⟨25, 1, false⟩]⟩, ⟨8, 3, [⟨15, 1, false⟩]⟩, ⟨110, 0, [⟨0, 1, false⟩]⟩, ⟨110, 1, [⟨1, 1, false⟩]⟩, ⟨110, 2, [⟨2, 1, false⟩]⟩, ⟨110, 3, [⟨3, 1, false⟩]⟩, ⟨126, 0, [⟨8, 1, false⟩]⟩, ⟨126, 1, [⟨9, 1, false⟩]⟩, ⟨126, 2, [⟨10, 1, false⟩]⟩, ⟨126, 3, [⟨11, 1, false⟩]⟩, ⟨68, 3, [⟨16, 1, false⟩]⟩, ⟨84, 3, [⟨17, 1, false⟩]⟩, ⟨92, 3, [⟨18, 1, false⟩]⟩, ⟨60, 0, [⟨19, 1, false⟩]⟩, ⟨60, 1, [⟨20, 1, false⟩]⟩, ⟨60, 2, [⟨21, 1, false⟩]⟩, ⟨60, 3, [⟨22, 1, false⟩]⟩, ⟨52, 0, [⟨23, 1, false⟩]⟩, ⟨52, 1, [⟨24, 1, false⟩]⟩, ⟨52, 2, [⟨25, 1, false⟩]⟩, ⟨52, 3, [⟨26, 1, false⟩]⟩]
 
-def wo13 : List Out := [⟨143, 0, [⟨4, 1, false⟩, ⟨6, 1, true⟩, ⟨5, 2, true⟩, ⟨12, 1, false⟩]⟩, ⟨143, 1, [⟨0, 2, true⟩, ⟨1, 2, true⟩, ⟨13, 1, false⟩]⟩, ⟨143, 2, [⟨9, 1, false⟩, ⟨10, 1, true⟩, ⟨14, 1, false⟩]⟩, ⟨143, 3, [⟨2, 3, false⟩]⟩, ⟨151, 0, []⟩, ⟨151, 1, []⟩, ⟨151, 2, []⟩, ⟨151, 3, [⟨3, 2, false⟩]⟩, ⟨52, 0, [⟨12, 1, false⟩]⟩, ⟨52, 1, [⟨13, 1, false⟩]⟩, ⟨52, 2, [⟨14, 1, false⟩]⟩, ⟨52, 3, [⟨15, 1, false⟩]⟩]
+def wo13 : List Out := [⟨150, 0, [⟨4, 1, false⟩, ⟨6, 1, true⟩, ⟨5, 2, true⟩, ⟨19, 1, false⟩]⟩, ⟨150, 1, [⟨0, 2, true⟩, ⟨1, 2, true⟩, ⟨20, 1, false⟩]⟩, ⟨150, 2, [⟨9, 1, false⟩, ⟨10, 1, true⟩, ⟨21, 1, false⟩]⟩, ⟨150, 3, [⟨2, 3, false⟩]⟩, ⟨68, 3, [⟨12, 1, false⟩]⟩, ⟨84, 3, [⟨13, 1, false⟩]⟩, ⟨92, 3, [⟨14, 1, false⟩]⟩, ⟨60, 0, [⟨15, 1, false⟩]⟩, ⟨60, 1, [⟨3, 2, false⟩]⟩, ⟨60, 2, [⟨17, 1, false⟩]⟩, ⟨60, 3, [⟨18, 1, false⟩]⟩, ⟨52, 0, [⟨19, 1, false⟩]⟩, ⟨52, 1, [⟨20, 1, false⟩]⟩, ⟨52, 2, [⟨21, 1, false⟩]⟩, ⟨52, 3, [⟨22, 1, false⟩]⟩]
 
 def wB0 : List Blk := [.lin wo0 (Lanes.genLin mb wIn0 wOut0),
   .mul,
@@ -82,7 +85,7 @@ def wB0 : List Blk := [.lin wo0 (Lanes.genLin mb wIn0 wOut0),
   .lin wo6 (Lanes.genLin mb wIn6 wOut6),
   .mul]
 
-def wIds0 : List Nat := [12, 13, 14, 15, 16, 17, 18]
+def wIds0 : List Nat := [15, 16, 17, 18, 19, 20, 21]
 
 def wB1 : List Blk := [.lin wo7 (Lanes.genLin mb wIn7 wOut7),
   .mul,
@@ -98,17 +101,17 @@ def wB1 : List Blk := [.lin wo7 (Lanes.genLin mb wIn7 wOut7),
   .mul,
   .lin wo13 (Lanes.genLin mb wIn13 wOut13)]
 
-def wIds1 : List Nat := [19, 20, 21, 22, 23, 24]
+def wIds1 : List Nat := [22, 23, 24, 25, 26, 27]
 
-def wK0 : List EntS := [⟨143, 0, 9, 0⟩, ⟨143, 1, 8, -3⟩, ⟨143, 2, 9, 0⟩, ⟨143, 3, 3, 0⟩, ⟨151, 0, 3, 0⟩, ⟨151, 1, 2, 0⟩, ⟨151, 2, 1, 0⟩, ⟨151, 3, 2, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
+def wK0 : List EntS := [⟨150, 0, 9, 0⟩, ⟨150, 1, 8, -3⟩, ⟨150, 2, 9, 0⟩, ⟨150, 3, 3, 0⟩, ⟨68, 3, 3, 0⟩, ⟨84, 3, 2, 0⟩, ⟨92, 3, 1, 0⟩, ⟨60, 0, 1, 0⟩, ⟨60, 1, 2, 0⟩, ⟨60, 2, 1, 0⟩, ⟨60, 3, 1, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
 
-def wK1 : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩, ⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨126, 2, 1, 0⟩, ⟨126, 3, 1, 0⟩, ⟨118, 0, 1, 0⟩, ⟨118, 1, 1, 0⟩, ⟨118, 2, 1, 0⟩, ⟨118, 3, 1, 0⟩, ⟨110, 0, 1, 0⟩, ⟨110, 1, 1, 0⟩, ⟨110, 2, 1, 0⟩, ⟨110, 3, 1, 0⟩, ⟨151, 0, 3, 0⟩, ⟨151, 1, 2, 0⟩, ⟨151, 2, 1, 0⟩, ⟨151, 3, 2, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
+def wK1 : List EntS := [⟨0, 0, 1, 0⟩, ⟨0, 1, 1, 0⟩, ⟨0, 2, 1, 0⟩, ⟨0, 3, 1, 0⟩, ⟨126, 0, 1, 0⟩, ⟨126, 1, 1, 0⟩, ⟨126, 2, 1, 0⟩, ⟨126, 3, 1, 0⟩, ⟨118, 0, 1, 0⟩, ⟨118, 1, 1, 0⟩, ⟨118, 2, 1, 0⟩, ⟨118, 3, 1, 0⟩, ⟨110, 0, 1, 0⟩, ⟨110, 1, 1, 0⟩, ⟨110, 2, 1, 0⟩, ⟨110, 3, 1, 0⟩, ⟨68, 3, 3, 0⟩, ⟨84, 3, 2, 0⟩, ⟨92, 3, 1, 0⟩, ⟨60, 0, 1, 0⟩, ⟨60, 1, 2, 0⟩, ⟨60, 2, 1, 0⟩, ⟨60, 3, 1, 0⟩, ⟨52, 0, 8, -7⟩, ⟨52, 1, 8, -7⟩, ⟨52, 2, 8, -7⟩, ⟨52, 3, 8, -7⟩]
 
-def wS0 : List (List Tm) := [[⟨0, 1, false⟩], [⟨5, 1, false⟩], [⟨10, 1, false⟩], [⟨15, 1, false⟩], [⟨16, 1, false⟩], [⟨21, 1, false⟩], [⟨26, 1, false⟩], [⟨31, 1, false⟩], [⟨32, 1, false⟩], [⟨37, 1, false⟩], [⟨42, 1, false⟩], [⟨47, 1, false⟩]]
+def wS0 : List (List Tm) := [[⟨0, 1, false⟩], [⟨5, 1, false⟩], [⟨10, 1, false⟩], [⟨15, 1, false⟩], [⟨19, 1, false⟩], [⟨23, 1, false⟩], [⟨27, 1, false⟩], [⟨28, 1, false⟩], [⟨33, 1, false⟩], [⟨38, 1, false⟩], [⟨43, 1, false⟩], [⟨44, 1, false⟩], [⟨49, 1, false⟩], [⟨54, 1, false⟩], [⟨59, 1, false⟩]]
 
-def wS1 : List (List Tm) := [[⟨72, 1, false⟩], [⟨73, 1, false⟩], [⟨74, 1, false⟩], [⟨75, 1, false⟩], [⟨68, 1, false⟩], [⟨69, 1, false⟩], [⟨70, 1, false⟩], [⟨71, 1, false⟩], [⟨64, 1, false⟩], [⟨65, 1, false⟩], [⟨66, 1, false⟩], [⟨67, 1, false⟩], [⟨52, 1, false⟩], [⟨53, 1, false⟩], [⟨54, 1, false⟩], [⟨55, 1, false⟩], [⟨16, 1, false⟩], [⟨21, 1, false⟩], [⟨26, 1, false⟩], [⟨31, 1, false⟩], [⟨32, 1, false⟩], [⟨37, 1, false⟩], [⟨42, 1, false⟩], [⟨47, 1, false⟩]]
+def wS1 : List (List Tm) := [[⟨84, 1, false⟩], [⟨85, 1, false⟩], [⟨86, 1, false⟩], [⟨87, 1, false⟩], [⟨80, 1, false⟩], [⟨81, 1, false⟩], [⟨82, 1, false⟩], [⟨83, 1, false⟩], [⟨76, 1, false⟩], [⟨77, 1, false⟩], [⟨78, 1, false⟩], [⟨79, 1, false⟩], [⟨64, 1, false⟩], [⟨65, 1, false⟩], [⟨66, 1, false⟩], [⟨67, 1, false⟩], [⟨19, 1, false⟩], [⟨23, 1, false⟩], [⟨27, 1, false⟩], [⟨28, 1, false⟩], [⟨33, 1, false⟩], [⟨38, 1, false⟩], [⟨43, 1, false⟩], [⟨44, 1, false⟩], [⟨49, 1, false⟩], [⟨54, 1, false⟩], [⟨59, 1, false⟩]]
 
-def wS2 : List (List Tm) := [[⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 2, true⟩, ⟨32, 1, false⟩], [⟨96, 2, true⟩, ⟨97, 2, true⟩, ⟨37, 1, false⟩], [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨42, 1, false⟩], [⟨98, 3, false⟩], [], [], [], [⟨99, 2, false⟩], [⟨32, 1, false⟩], [⟨37, 1, false⟩], [⟨42, 1, false⟩], [⟨47, 1, false⟩]]
+def wS2 : List (List Tm) := [[⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 2, true⟩, ⟨44, 1, false⟩], [⟨108, 2, true⟩, ⟨109, 2, true⟩, ⟨49, 1, false⟩], [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨54, 1, false⟩], [⟨110, 3, false⟩], [⟨19, 1, false⟩], [⟨23, 1, false⟩], [⟨27, 1, false⟩], [⟨28, 1, false⟩], [⟨111, 2, false⟩], [⟨38, 1, false⟩], [⟨43, 1, false⟩], [⟨44, 1, false⟩], [⟨49, 1, false⟩], [⟨54, 1, false⟩], [⟨59, 1, false⟩]]
 
 section
 variable {m : Nat} [NeZero m]
@@ -268,272 +271,275 @@ def wVal (I : WinIn m) : Nat → Nat → Fin m
   | 4, _ => I.xc
   | 5, _ => I.nc
   | 6, _ => I.zc
-  | 7, _ => I.C
-  | 12, 0 => wP_g0 I
-  | 12, 1 => wP_A0 I
-  | 12, 2 => wP_q0 I
-  | 12, 3 => wP_Z0 I
-  | 13, 0 => wP_b0 I
-  | 13, 1 => wP_LA0 I
-  | 13, 2 => wP_h0 I
-  | 13, 3 => wP_dd I
-  | 14, 0 => wP_DD0 I
-  | 14, 1 => wP_LN0 I
-  | 14, 2 => wP_g1 I
-  | 14, 3 => wP_Z1 I
-  | 15, 0 => wP_b1 I
-  | 15, 1 => wP_A1 I
-  | 15, 2 => wP_G1 I
-  | 15, 3 => wP_Z2 I
-  | 16, 0 => wP_M1 I
-  | 16, 1 => wP_Q1 I
-  | 16, 2 => wP_u1 I
-  | 16, 3 => wP_ddd I
-  | 17, 0 => wP_g2 I
-  | 17, 1 => wP_A2 I
-  | 17, 2 => wP_q2 I
-  | 17, 3 => wP_Z3 I
-  | 18, 0 => wP_b2 I
-  | 18, 1 => wP_LA2 I
-  | 18, 2 => wP_h2 I
-  | 19, 0 => wP_DD2 I
-  | 19, 1 => wP_LN2 I
-  | 19, 2 => wP_g3 I
-  | 19, 3 => wP_Z4 I
-  | 20, 0 => wP_b3 I
-  | 20, 1 => wP_A3 I
-  | 20, 2 => wP_G3 I
-  | 20, 3 => wP_ZZ I
-  | 21, 0 => wP_M3 I
-  | 21, 1 => wP_U I
-  | 21, 2 => wP_U1 I
-  | 21, 3 => wP_yz I
-  | 22, 0 => wP_I I
-  | 22, 1 => wP_S2 I
-  | 22, 2 => wP_S1 I
-  | 22, 3 => wP_ddZZ I
-  | 23, 0 => wP_RR I
-  | 23, 1 => wP_V4 I
-  | 23, 2 => wP_J I
-  | 23, 3 => wP_Zq4 I
-  | 24, 0 => wP_rE I
-  | 24, 1 => wP_SJ I
-  | 24, 2 => wP_Lf I
-  | 24, 3 => wP_Cp I
+  | 7, _ => I.U0
+  | 8, _ => I.C
+  | 9, _ => I.U2
+  | 10, _ => I.U3
+  | 15, 0 => wP_g0 I
+  | 15, 1 => wP_A0 I
+  | 15, 2 => wP_q0 I
+  | 15, 3 => wP_Z0 I
+  | 16, 0 => wP_b0 I
+  | 16, 1 => wP_LA0 I
+  | 16, 2 => wP_h0 I
+  | 16, 3 => wP_dd I
+  | 17, 0 => wP_DD0 I
+  | 17, 1 => wP_LN0 I
+  | 17, 2 => wP_g1 I
+  | 17, 3 => wP_Z1 I
+  | 18, 0 => wP_b1 I
+  | 18, 1 => wP_A1 I
+  | 18, 2 => wP_G1 I
+  | 18, 3 => wP_Z2 I
+  | 19, 0 => wP_M1 I
+  | 19, 1 => wP_Q1 I
+  | 19, 2 => wP_u1 I
+  | 19, 3 => wP_ddd I
+  | 20, 0 => wP_g2 I
+  | 20, 1 => wP_A2 I
+  | 20, 2 => wP_q2 I
+  | 20, 3 => wP_Z3 I
+  | 21, 0 => wP_b2 I
+  | 21, 1 => wP_LA2 I
+  | 21, 2 => wP_h2 I
+  | 22, 0 => wP_DD2 I
+  | 22, 1 => wP_LN2 I
+  | 22, 2 => wP_g3 I
+  | 22, 3 => wP_Z4 I
+  | 23, 0 => wP_b3 I
+  | 23, 1 => wP_A3 I
+  | 23, 2 => wP_G3 I
+  | 23, 3 => wP_ZZ I
+  | 24, 0 => wP_M3 I
+  | 24, 1 => wP_U I
+  | 24, 2 => wP_U1 I
+  | 24, 3 => wP_yz I
+  | 25, 0 => wP_I I
+  | 25, 1 => wP_S2 I
+  | 25, 2 => wP_S1 I
+  | 25, 3 => wP_ddZZ I
+  | 26, 0 => wP_RR I
+  | 26, 1 => wP_V4 I
+  | 26, 2 => wP_J I
+  | 26, 3 => wP_Zq4 I
+  | 27, 0 => wP_rE I
+  | 27, 1 => wP_SJ I
+  | 27, 2 => wP_Lf I
+  | 27, 3 => wP_Cp I
   | _, _ => 0
 
 /-- The values of the atoms, by number: atom `4a + p` is `a`\'s in lane `p`. -/
 def wEnv (I : WinIn m) (a : Nat) : Fin m := wVal I (a / 4) (a % 4)
 
-def wO0 : List (Nat × List Tm × List Tm) := [(48, [⟨5, 1, false⟩], [⟨5, 1, false⟩]), (49, [⟨15, 1, false⟩], [⟨15, 1, false⟩]), (50, [⟨15, 1, false⟩], [⟨0, 1, false⟩]), (51, [⟨10, 1, false⟩], [⟨31, 1, false⟩]), (52, [⟨48, 1, false⟩], [⟨0, 1, false⟩]), (53, [⟨15, 1, false⟩], [⟨49, 1, false⟩]), (54, [⟨48, 1, false⟩], [⟨48, 1, false⟩, ⟨50, 6, true⟩, ⟨42, 1, false⟩]), (55, [⟨26, 1, false⟩], [⟨26, 1, false⟩]), (56, [⟨49, 1, false⟩, ⟨52, 3, true⟩, ⟨32, 1, false⟩], [⟨49, 1, false⟩, ⟨52, 3, true⟩, ⟨32, 1, false⟩]), (57, [⟨15, 1, false⟩], [⟨54, 1, false⟩, ⟨53, 2, false⟩]), (58, [⟨54, 1, false⟩, ⟨53, 2, false⟩], [⟨54, 1, false⟩, ⟨53, 2, false⟩]), (59, [⟨51, 1, false⟩], [⟨5, 1, false⟩]), (60, [⟨58, 1, false⟩], [⟨49, 1, false⟩, ⟨52, 2, true⟩, ⟨32, 1, false⟩]), (61, [⟨56, 1, false⟩, ⟨57, 1, false⟩], [⟨56, 1, false⟩, ⟨57, 1, false⟩]), (62, [⟨58, 1, false⟩], [⟨58, 1, false⟩]), (63, [⟨59, 1, false⟩], [⟨54, 1, false⟩, ⟨53, 2, false⟩]), (64, [⟨56, 1, false⟩, ⟨57, 1, false⟩], [⟨61, 1, false⟩, ⟨60, 3, true⟩, ⟨32, 1, false⟩]), (65, [⟨61, 1, false⟩, ⟨60, 3, true⟩, ⟨37, 1, false⟩], [⟨61, 1, false⟩, ⟨60, 1, true⟩, ⟨37, 1, false⟩]), (66, [⟨56, 1, false⟩, ⟨57, 1, false⟩], [⟨62, 1, false⟩]), (67, [⟨26, 1, false⟩], [⟨55, 1, false⟩]), (68, [⟨62, 1, false⟩, ⟨64, 2, false⟩], [⟨62, 1, false⟩, ⟨64, 2, false⟩]), (69, [⟨66, 1, false⟩, ⟨65, 3, false⟩], [⟨66, 1, false⟩, ⟨65, 3, false⟩]), (70, [⟨66, 1, false⟩, ⟨65, 3, false⟩], [⟨61, 1, false⟩, ⟨60, 2, true⟩, ⟨42, 1, false⟩]), (71, [⟨63, 1, false⟩], [⟨62, 1, false⟩, ⟨64, 2, false⟩]), (72, [⟨68, 1, false⟩], [⟨61, 1, false⟩, ⟨60, 2, true⟩, ⟨32, 1, false⟩]), (73, [⟨66, 1, false⟩, ⟨65, 3, false⟩], [⟨69, 1, false⟩]), (74, [⟨68, 1, false⟩], [⟨68, 1, false⟩, ⟨70, 6, true⟩, ⟨42, 1, false⟩]), (75, [], [])]
+def wO0 : List (Nat × List Tm × List Tm) := [(60, [⟨5, 1, false⟩], [⟨5, 1, false⟩]), (61, [⟨15, 1, false⟩], [⟨15, 1, false⟩]), (62, [⟨15, 1, false⟩], [⟨0, 1, false⟩]), (63, [⟨10, 1, false⟩], [⟨33, 1, false⟩]), (64, [⟨60, 1, false⟩], [⟨0, 1, false⟩]), (65, [⟨15, 1, false⟩], [⟨61, 1, false⟩]), (66, [⟨60, 1, false⟩], [⟨60, 1, false⟩, ⟨62, 6, true⟩, ⟨54, 1, false⟩]), (67, [⟨27, 1, false⟩], [⟨27, 1, false⟩]), (68, [⟨61, 1, false⟩, ⟨64, 3, true⟩, ⟨44, 1, false⟩], [⟨61, 1, false⟩, ⟨64, 3, true⟩, ⟨44, 1, false⟩]), (69, [⟨15, 1, false⟩], [⟨66, 1, false⟩, ⟨65, 2, false⟩]), (70, [⟨66, 1, false⟩, ⟨65, 2, false⟩], [⟨66, 1, false⟩, ⟨65, 2, false⟩]), (71, [⟨63, 1, false⟩], [⟨5, 1, false⟩]), (72, [⟨70, 1, false⟩], [⟨61, 1, false⟩, ⟨64, 2, true⟩, ⟨44, 1, false⟩]), (73, [⟨68, 1, false⟩, ⟨69, 1, false⟩], [⟨68, 1, false⟩, ⟨69, 1, false⟩]), (74, [⟨70, 1, false⟩], [⟨70, 1, false⟩]), (75, [⟨71, 1, false⟩], [⟨66, 1, false⟩, ⟨65, 2, false⟩]), (76, [⟨68, 1, false⟩, ⟨69, 1, false⟩], [⟨73, 1, false⟩, ⟨72, 3, true⟩, ⟨44, 1, false⟩]), (77, [⟨73, 1, false⟩, ⟨72, 3, true⟩, ⟨49, 1, false⟩], [⟨73, 1, false⟩, ⟨72, 1, true⟩, ⟨49, 1, false⟩]), (78, [⟨68, 1, false⟩, ⟨69, 1, false⟩], [⟨74, 1, false⟩]), (79, [⟨27, 1, false⟩], [⟨67, 1, false⟩]), (80, [⟨74, 1, false⟩, ⟨76, 2, false⟩], [⟨74, 1, false⟩, ⟨76, 2, false⟩]), (81, [⟨78, 1, false⟩, ⟨77, 3, false⟩], [⟨78, 1, false⟩, ⟨77, 3, false⟩]), (82, [⟨78, 1, false⟩, ⟨77, 3, false⟩], [⟨73, 1, false⟩, ⟨72, 2, true⟩, ⟨54, 1, false⟩]), (83, [⟨75, 1, false⟩], [⟨74, 1, false⟩, ⟨76, 2, false⟩]), (84, [⟨80, 1, false⟩], [⟨73, 1, false⟩, ⟨72, 2, true⟩, ⟨44, 1, false⟩]), (85, [⟨78, 1, false⟩, ⟨77, 3, false⟩], [⟨81, 1, false⟩]), (86, [⟨80, 1, false⟩], [⟨80, 1, false⟩, ⟨82, 6, true⟩, ⟨54, 1, false⟩]), (87, [], [])]
 
-def wO1 : List (Nat × List Tm × List Tm) := [(76, [⟨69, 1, false⟩, ⟨72, 3, true⟩, ⟨32, 1, false⟩], [⟨69, 1, false⟩, ⟨72, 3, true⟩, ⟨32, 1, false⟩]), (77, [⟨66, 1, false⟩, ⟨65, 3, false⟩], [⟨74, 1, false⟩, ⟨73, 2, false⟩]), (78, [⟨74, 1, false⟩, ⟨73, 2, false⟩], [⟨74, 1, false⟩, ⟨73, 2, false⟩]), (79, [⟨71, 1, false⟩], [⟨74, 1, false⟩, ⟨73, 2, false⟩]), (80, [⟨78, 1, false⟩], [⟨69, 1, false⟩, ⟨72, 2, true⟩, ⟨32, 1, false⟩]), (81, [⟨76, 1, false⟩, ⟨77, 1, false⟩], [⟨76, 1, false⟩, ⟨77, 1, false⟩]), (82, [⟨78, 1, false⟩], [⟨78, 1, false⟩]), (83, [⟨79, 1, false⟩], [⟨79, 1, false⟩]), (84, [⟨76, 1, false⟩, ⟨77, 1, false⟩], [⟨81, 1, false⟩, ⟨80, 3, true⟩, ⟨32, 1, false⟩]), (85, [⟨16, 1, false⟩], [⟨83, 1, false⟩]), (86, [⟨81, 1, false⟩, ⟨80, 2, true⟩, ⟨42, 1, false⟩], [⟨55, 1, false⟩]), (87, [⟨21, 1, false⟩], [⟨79, 1, false⟩]), (88, [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨32, 1, false⟩], [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨32, 1, false⟩]), (89, [⟨87, 1, false⟩], [⟨83, 1, false⟩]), (90, [⟨82, 1, false⟩, ⟨84, 2, false⟩], [⟨67, 1, false⟩]), (91, [⟨55, 1, false⟩], [⟨83, 1, false⟩]), (92, [⟨89, 1, false⟩, ⟨90, 1, true⟩, ⟨32, 1, false⟩], [⟨89, 1, false⟩, ⟨90, 1, true⟩, ⟨32, 1, false⟩]), (93, [⟨86, 1, false⟩], [⟨88, 4, false⟩]), (94, [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨42, 1, false⟩], [⟨88, 4, false⟩]), (95, [⟨88, 4, false⟩], [⟨91, 1, false⟩]), (96, [⟨89, 1, false⟩, ⟨90, 1, true⟩, ⟨32, 1, false⟩], [⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 3, true⟩, ⟨32, 1, false⟩]), (97, [⟨90, 1, false⟩], [⟨94, 1, false⟩]), (98, [⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 2, true⟩, ⟨95, 1, true⟩, ⟨42, 1, false⟩], [⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 2, true⟩, ⟨95, 1, false⟩, ⟨42, 1, false⟩]), (99, [⟨26, 1, false⟩], [⟨79, 1, false⟩])]
+def wO1 : List (Nat × List Tm × List Tm) := [(88, [⟨81, 1, false⟩, ⟨84, 3, true⟩, ⟨44, 1, false⟩], [⟨81, 1, false⟩, ⟨84, 3, true⟩, ⟨44, 1, false⟩]), (89, [⟨78, 1, false⟩, ⟨77, 3, false⟩], [⟨86, 1, false⟩, ⟨85, 2, false⟩]), (90, [⟨86, 1, false⟩, ⟨85, 2, false⟩], [⟨86, 1, false⟩, ⟨85, 2, false⟩]), (91, [⟨83, 1, false⟩], [⟨86, 1, false⟩, ⟨85, 2, false⟩]), (92, [⟨90, 1, false⟩], [⟨81, 1, false⟩, ⟨84, 2, true⟩, ⟨44, 1, false⟩]), (93, [⟨88, 1, false⟩, ⟨89, 1, false⟩], [⟨88, 1, false⟩, ⟨89, 1, false⟩]), (94, [⟨90, 1, false⟩], [⟨90, 1, false⟩]), (95, [⟨91, 1, false⟩], [⟨91, 1, false⟩]), (96, [⟨88, 1, false⟩, ⟨89, 1, false⟩], [⟨93, 1, false⟩, ⟨92, 3, true⟩, ⟨44, 1, false⟩]), (97, [⟨19, 1, false⟩], [⟨95, 1, false⟩]), (98, [⟨93, 1, false⟩, ⟨92, 2, true⟩, ⟨54, 1, false⟩], [⟨67, 1, false⟩]), (99, [⟨23, 1, false⟩], [⟨91, 1, false⟩]), (100, [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨44, 1, false⟩], [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨44, 1, false⟩]), (101, [⟨99, 1, false⟩], [⟨95, 1, false⟩]), (102, [⟨94, 1, false⟩, ⟨96, 2, false⟩], [⟨79, 1, false⟩]), (103, [⟨67, 1, false⟩], [⟨95, 1, false⟩]), (104, [⟨101, 1, false⟩, ⟨102, 1, true⟩, ⟨44, 1, false⟩], [⟨101, 1, false⟩, ⟨102, 1, true⟩, ⟨44, 1, false⟩]), (105, [⟨98, 1, false⟩], [⟨100, 4, false⟩]), (106, [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨54, 1, false⟩], [⟨100, 4, false⟩]), (107, [⟨100, 4, false⟩], [⟨103, 1, false⟩]), (108, [⟨101, 1, false⟩, ⟨102, 1, true⟩, ⟨44, 1, false⟩], [⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 3, true⟩, ⟨44, 1, false⟩]), (109, [⟨102, 1, false⟩], [⟨106, 1, false⟩]), (110, [⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 2, true⟩, ⟨107, 1, true⟩, ⟨54, 1, false⟩], [⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 2, true⟩, ⟨107, 1, false⟩, ⟨54, 1, false⟩]), (111, [⟨27, 1, false⟩], [⟨91, 1, false⟩])]
 
-theorem wob_g0 (I : WinIn m) : wEnv I 48 = evF (wEnv I) [⟨5, 1, false⟩] * evF (wEnv I) [⟨5, 1, false⟩] := by
+theorem wob_g0 (I : WinIn m) : wEnv I 60 = evF (wEnv I) [⟨5, 1, false⟩] * evF (wEnv I) [⟨5, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_g0, Bool.cond_false, fin1]
   grind
 
-theorem wob_A0 (I : WinIn m) : wEnv I 49 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨15, 1, false⟩] := by
+theorem wob_A0 (I : WinIn m) : wEnv I 61 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨15, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_A0, Bool.cond_false, fin1]
   grind
 
-theorem wob_q0 (I : WinIn m) : wEnv I 50 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨0, 1, false⟩] := by
+theorem wob_q0 (I : WinIn m) : wEnv I 62 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨0, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_q0, Bool.cond_false, fin1]
   grind
 
-theorem wob_Z0 (I : WinIn m) : wEnv I 51 = evF (wEnv I) [⟨10, 1, false⟩] * evF (wEnv I) [⟨31, 1, false⟩] := by
+theorem wob_Z0 (I : WinIn m) : wEnv I 63 = evF (wEnv I) [⟨10, 1, false⟩] * evF (wEnv I) [⟨33, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Z0, Bool.cond_false, fin1]
   grind
 
-theorem wob_b0 (I : WinIn m) : wEnv I 52 = evF (wEnv I) [⟨48, 1, false⟩] * evF (wEnv I) [⟨0, 1, false⟩] := by
+theorem wob_b0 (I : WinIn m) : wEnv I 64 = evF (wEnv I) [⟨60, 1, false⟩] * evF (wEnv I) [⟨0, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_b0, Bool.cond_false, fin1]
   grind
 
-theorem wob_LA0 (I : WinIn m) : wEnv I 53 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨49, 1, false⟩] := by
+theorem wob_LA0 (I : WinIn m) : wEnv I 65 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨61, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_LA0, Bool.cond_false, fin1]
   grind
 
-theorem wob_h0 (I : WinIn m) : wEnv I 54 = evF (wEnv I) [⟨48, 1, false⟩] * evF (wEnv I) [⟨48, 1, false⟩, ⟨50, 6, true⟩, ⟨42, 1, false⟩] := by
+theorem wob_h0 (I : WinIn m) : wEnv I 66 = evF (wEnv I) [⟨60, 1, false⟩] * evF (wEnv I) [⟨60, 1, false⟩, ⟨62, 6, true⟩, ⟨54, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_h0, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_dd (I : WinIn m) : wEnv I 55 = evF (wEnv I) [⟨26, 1, false⟩] * evF (wEnv I) [⟨26, 1, false⟩] := by
+theorem wob_dd (I : WinIn m) : wEnv I 67 = evF (wEnv I) [⟨27, 1, false⟩] * evF (wEnv I) [⟨27, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_dd, Bool.cond_false, fin1]
   grind
 
-theorem wob_DD0 (I : WinIn m) : wEnv I 56 = evF (wEnv I) [⟨49, 1, false⟩, ⟨52, 3, true⟩, ⟨32, 1, false⟩] * evF (wEnv I) [⟨49, 1, false⟩, ⟨52, 3, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_DD0 (I : WinIn m) : wEnv I 68 = evF (wEnv I) [⟨61, 1, false⟩, ⟨64, 3, true⟩, ⟨44, 1, false⟩] * evF (wEnv I) [⟨61, 1, false⟩, ⟨64, 3, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_DD0, wL_D0, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_LN0 (I : WinIn m) : wEnv I 57 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨54, 1, false⟩, ⟨53, 2, false⟩] := by
+theorem wob_LN0 (I : WinIn m) : wEnv I 69 = evF (wEnv I) [⟨15, 1, false⟩] * evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_LN0, wL_N1, Bool.cond_false, fin1]
   grind
 
-theorem wob_g1 (I : WinIn m) : wEnv I 58 = evF (wEnv I) [⟨54, 1, false⟩, ⟨53, 2, false⟩] * evF (wEnv I) [⟨54, 1, false⟩, ⟨53, 2, false⟩] := by
+theorem wob_g1 (I : WinIn m) : wEnv I 70 = evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 2, false⟩] * evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_g1, wL_N1, Bool.cond_false, fin1]
   grind
 
-theorem wob_Z1 (I : WinIn m) : wEnv I 59 = evF (wEnv I) [⟨51, 1, false⟩] * evF (wEnv I) [⟨5, 1, false⟩] := by
+theorem wob_Z1 (I : WinIn m) : wEnv I 71 = evF (wEnv I) [⟨63, 1, false⟩] * evF (wEnv I) [⟨5, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Z1, Bool.cond_false, fin1]
   grind
 
-theorem wob_b1 (I : WinIn m) : wEnv I 60 = evF (wEnv I) [⟨58, 1, false⟩] * evF (wEnv I) [⟨49, 1, false⟩, ⟨52, 2, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_b1 (I : WinIn m) : wEnv I 72 = evF (wEnv I) [⟨70, 1, false⟩] * evF (wEnv I) [⟨61, 1, false⟩, ⟨64, 2, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_b1, wL_X1, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_A1 (I : WinIn m) : wEnv I 61 = evF (wEnv I) [⟨56, 1, false⟩, ⟨57, 1, false⟩] * evF (wEnv I) [⟨56, 1, false⟩, ⟨57, 1, false⟩] := by
+theorem wob_A1 (I : WinIn m) : wEnv I 73 = evF (wEnv I) [⟨68, 1, false⟩, ⟨69, 1, false⟩] * evF (wEnv I) [⟨68, 1, false⟩, ⟨69, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_A1, wL_L1, Bool.cond_false, fin1]
   grind
 
-theorem wob_G1 (I : WinIn m) : wEnv I 62 = evF (wEnv I) [⟨58, 1, false⟩] * evF (wEnv I) [⟨58, 1, false⟩] := by
+theorem wob_G1 (I : WinIn m) : wEnv I 74 = evF (wEnv I) [⟨70, 1, false⟩] * evF (wEnv I) [⟨70, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_G1, Bool.cond_false, fin1]
   grind
 
-theorem wob_Z2 (I : WinIn m) : wEnv I 63 = evF (wEnv I) [⟨59, 1, false⟩] * evF (wEnv I) [⟨54, 1, false⟩, ⟨53, 2, false⟩] := by
+theorem wob_Z2 (I : WinIn m) : wEnv I 75 = evF (wEnv I) [⟨71, 1, false⟩] * evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Z2, wL_N1, Bool.cond_false, fin1]
   grind
 
-theorem wob_M1 (I : WinIn m) : wEnv I 64 = evF (wEnv I) [⟨56, 1, false⟩, ⟨57, 1, false⟩] * evF (wEnv I) [⟨61, 1, false⟩, ⟨60, 3, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_M1 (I : WinIn m) : wEnv I 76 = evF (wEnv I) [⟨68, 1, false⟩, ⟨69, 1, false⟩] * evF (wEnv I) [⟨73, 1, false⟩, ⟨72, 3, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_M1, wL_D1, wL_L1, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_Q1 (I : WinIn m) : wEnv I 65 = evF (wEnv I) [⟨61, 1, false⟩, ⟨60, 3, true⟩, ⟨37, 1, false⟩] * evF (wEnv I) [⟨61, 1, false⟩, ⟨60, 1, true⟩, ⟨37, 1, false⟩] := by
+theorem wob_Q1 (I : WinIn m) : wEnv I 77 = evF (wEnv I) [⟨73, 1, false⟩, ⟨72, 3, true⟩, ⟨49, 1, false⟩] * evF (wEnv I) [⟨73, 1, false⟩, ⟨72, 1, true⟩, ⟨49, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Q1, wL_D1, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_u1 (I : WinIn m) : wEnv I 66 = evF (wEnv I) [⟨56, 1, false⟩, ⟨57, 1, false⟩] * evF (wEnv I) [⟨62, 1, false⟩] := by
+theorem wob_u1 (I : WinIn m) : wEnv I 78 = evF (wEnv I) [⟨68, 1, false⟩, ⟨69, 1, false⟩] * evF (wEnv I) [⟨74, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_u1, wL_L1, Bool.cond_false, fin1]
   grind
 
-theorem wob_ddd (I : WinIn m) : wEnv I 67 = evF (wEnv I) [⟨26, 1, false⟩] * evF (wEnv I) [⟨55, 1, false⟩] := by
+theorem wob_ddd (I : WinIn m) : wEnv I 79 = evF (wEnv I) [⟨27, 1, false⟩] * evF (wEnv I) [⟨67, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_ddd, Bool.cond_false, fin1]
   grind
 
-theorem wob_g2 (I : WinIn m) : wEnv I 68 = evF (wEnv I) [⟨62, 1, false⟩, ⟨64, 2, false⟩] * evF (wEnv I) [⟨62, 1, false⟩, ⟨64, 2, false⟩] := by
+theorem wob_g2 (I : WinIn m) : wEnv I 80 = evF (wEnv I) [⟨74, 1, false⟩, ⟨76, 2, false⟩] * evF (wEnv I) [⟨74, 1, false⟩, ⟨76, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_g2, wL_N2, Bool.cond_false, fin1]
   grind
 
-theorem wob_A2 (I : WinIn m) : wEnv I 69 = evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 3, false⟩] * evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 3, false⟩] := by
+theorem wob_A2 (I : WinIn m) : wEnv I 81 = evF (wEnv I) [⟨78, 1, false⟩, ⟨77, 3, false⟩] * evF (wEnv I) [⟨78, 1, false⟩, ⟨77, 3, false⟩] := by
   simp only [wEnv, wVal, evF, wP_A2, wL_L2, Bool.cond_false, fin1]
   grind
 
-theorem wob_q2 (I : WinIn m) : wEnv I 70 = evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 3, false⟩] * evF (wEnv I) [⟨61, 1, false⟩, ⟨60, 2, true⟩, ⟨42, 1, false⟩] := by
+theorem wob_q2 (I : WinIn m) : wEnv I 82 = evF (wEnv I) [⟨78, 1, false⟩, ⟨77, 3, false⟩] * evF (wEnv I) [⟨73, 1, false⟩, ⟨72, 2, true⟩, ⟨54, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_q2, wL_X2, wL_L2, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_Z3 (I : WinIn m) : wEnv I 71 = evF (wEnv I) [⟨63, 1, false⟩] * evF (wEnv I) [⟨62, 1, false⟩, ⟨64, 2, false⟩] := by
+theorem wob_Z3 (I : WinIn m) : wEnv I 83 = evF (wEnv I) [⟨75, 1, false⟩] * evF (wEnv I) [⟨74, 1, false⟩, ⟨76, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Z3, wL_N2, Bool.cond_false, fin1]
   grind
 
-theorem wob_b2 (I : WinIn m) : wEnv I 72 = evF (wEnv I) [⟨68, 1, false⟩] * evF (wEnv I) [⟨61, 1, false⟩, ⟨60, 2, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_b2 (I : WinIn m) : wEnv I 84 = evF (wEnv I) [⟨80, 1, false⟩] * evF (wEnv I) [⟨73, 1, false⟩, ⟨72, 2, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_b2, wL_X2, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_LA2 (I : WinIn m) : wEnv I 73 = evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 3, false⟩] * evF (wEnv I) [⟨69, 1, false⟩] := by
+theorem wob_LA2 (I : WinIn m) : wEnv I 85 = evF (wEnv I) [⟨78, 1, false⟩, ⟨77, 3, false⟩] * evF (wEnv I) [⟨81, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_LA2, wL_L2, Bool.cond_false, fin1]
   grind
 
-theorem wob_h2 (I : WinIn m) : wEnv I 74 = evF (wEnv I) [⟨68, 1, false⟩] * evF (wEnv I) [⟨68, 1, false⟩, ⟨70, 6, true⟩, ⟨42, 1, false⟩] := by
+theorem wob_h2 (I : WinIn m) : wEnv I 86 = evF (wEnv I) [⟨80, 1, false⟩] * evF (wEnv I) [⟨80, 1, false⟩, ⟨82, 6, true⟩, ⟨54, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_h2, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_dummy6 (I : WinIn m) : wEnv I 75 = evF (wEnv I) [] * evF (wEnv I) [] := by
+theorem wob_dummy6 (I : WinIn m) : wEnv I 87 = evF (wEnv I) [] * evF (wEnv I) [] := by
   simp only [wEnv, wVal, evF]
   grind
 
-theorem wob_DD2 (I : WinIn m) : wEnv I 76 = evF (wEnv I) [⟨69, 1, false⟩, ⟨72, 3, true⟩, ⟨32, 1, false⟩] * evF (wEnv I) [⟨69, 1, false⟩, ⟨72, 3, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_DD2 (I : WinIn m) : wEnv I 88 = evF (wEnv I) [⟨81, 1, false⟩, ⟨84, 3, true⟩, ⟨44, 1, false⟩] * evF (wEnv I) [⟨81, 1, false⟩, ⟨84, 3, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_DD2, wL_D2, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_LN2 (I : WinIn m) : wEnv I 77 = evF (wEnv I) [⟨66, 1, false⟩, ⟨65, 3, false⟩] * evF (wEnv I) [⟨74, 1, false⟩, ⟨73, 2, false⟩] := by
+theorem wob_LN2 (I : WinIn m) : wEnv I 89 = evF (wEnv I) [⟨78, 1, false⟩, ⟨77, 3, false⟩] * evF (wEnv I) [⟨86, 1, false⟩, ⟨85, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_LN2, wL_N3, wL_L2, Bool.cond_false, fin1]
   grind
 
-theorem wob_g3 (I : WinIn m) : wEnv I 78 = evF (wEnv I) [⟨74, 1, false⟩, ⟨73, 2, false⟩] * evF (wEnv I) [⟨74, 1, false⟩, ⟨73, 2, false⟩] := by
+theorem wob_g3 (I : WinIn m) : wEnv I 90 = evF (wEnv I) [⟨86, 1, false⟩, ⟨85, 2, false⟩] * evF (wEnv I) [⟨86, 1, false⟩, ⟨85, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_g3, wL_N3, Bool.cond_false, fin1]
   grind
 
-theorem wob_Z4 (I : WinIn m) : wEnv I 79 = evF (wEnv I) [⟨71, 1, false⟩] * evF (wEnv I) [⟨74, 1, false⟩, ⟨73, 2, false⟩] := by
+theorem wob_Z4 (I : WinIn m) : wEnv I 91 = evF (wEnv I) [⟨83, 1, false⟩] * evF (wEnv I) [⟨86, 1, false⟩, ⟨85, 2, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Z4, wL_N3, Bool.cond_false, fin1]
   grind
 
-theorem wob_b3 (I : WinIn m) : wEnv I 80 = evF (wEnv I) [⟨78, 1, false⟩] * evF (wEnv I) [⟨69, 1, false⟩, ⟨72, 2, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_b3 (I : WinIn m) : wEnv I 92 = evF (wEnv I) [⟨90, 1, false⟩] * evF (wEnv I) [⟨81, 1, false⟩, ⟨84, 2, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_b3, wL_X3, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_A3 (I : WinIn m) : wEnv I 81 = evF (wEnv I) [⟨76, 1, false⟩, ⟨77, 1, false⟩] * evF (wEnv I) [⟨76, 1, false⟩, ⟨77, 1, false⟩] := by
+theorem wob_A3 (I : WinIn m) : wEnv I 93 = evF (wEnv I) [⟨88, 1, false⟩, ⟨89, 1, false⟩] * evF (wEnv I) [⟨88, 1, false⟩, ⟨89, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_A3, wL_L3, Bool.cond_false, fin1]
   grind
 
-theorem wob_G3 (I : WinIn m) : wEnv I 82 = evF (wEnv I) [⟨78, 1, false⟩] * evF (wEnv I) [⟨78, 1, false⟩] := by
+theorem wob_G3 (I : WinIn m) : wEnv I 94 = evF (wEnv I) [⟨90, 1, false⟩] * evF (wEnv I) [⟨90, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_G3, Bool.cond_false, fin1]
   grind
 
-theorem wob_ZZ (I : WinIn m) : wEnv I 83 = evF (wEnv I) [⟨79, 1, false⟩] * evF (wEnv I) [⟨79, 1, false⟩] := by
+theorem wob_ZZ (I : WinIn m) : wEnv I 95 = evF (wEnv I) [⟨91, 1, false⟩] * evF (wEnv I) [⟨91, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_ZZ, Bool.cond_false, fin1]
   grind
 
-theorem wob_M3 (I : WinIn m) : wEnv I 84 = evF (wEnv I) [⟨76, 1, false⟩, ⟨77, 1, false⟩] * evF (wEnv I) [⟨81, 1, false⟩, ⟨80, 3, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_M3 (I : WinIn m) : wEnv I 96 = evF (wEnv I) [⟨88, 1, false⟩, ⟨89, 1, false⟩] * evF (wEnv I) [⟨93, 1, false⟩, ⟨92, 3, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_M3, wL_D3, wL_L3, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_U (I : WinIn m) : wEnv I 85 = evF (wEnv I) [⟨16, 1, false⟩] * evF (wEnv I) [⟨83, 1, false⟩] := by
+theorem wob_U (I : WinIn m) : wEnv I 97 = evF (wEnv I) [⟨19, 1, false⟩] * evF (wEnv I) [⟨95, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_U, Bool.cond_false, fin1]
   grind
 
-theorem wob_U1 (I : WinIn m) : wEnv I 86 = evF (wEnv I) [⟨81, 1, false⟩, ⟨80, 2, true⟩, ⟨42, 1, false⟩] * evF (wEnv I) [⟨55, 1, false⟩] := by
+theorem wob_U1 (I : WinIn m) : wEnv I 98 = evF (wEnv I) [⟨93, 1, false⟩, ⟨92, 2, true⟩, ⟨54, 1, false⟩] * evF (wEnv I) [⟨67, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_U1, wL_X4, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_yz (I : WinIn m) : wEnv I 87 = evF (wEnv I) [⟨21, 1, false⟩] * evF (wEnv I) [⟨79, 1, false⟩] := by
+theorem wob_yz (I : WinIn m) : wEnv I 99 = evF (wEnv I) [⟨23, 1, false⟩] * evF (wEnv I) [⟨91, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_yz, Bool.cond_false, fin1]
   grind
 
-theorem wob_I (I : WinIn m) : wEnv I 88 = evF (wEnv I) [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨32, 1, false⟩] * evF (wEnv I) [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_I (I : WinIn m) : wEnv I 100 = evF (wEnv I) [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨44, 1, false⟩] * evF (wEnv I) [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_I, wL_Hd, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_S2 (I : WinIn m) : wEnv I 89 = evF (wEnv I) [⟨87, 1, false⟩] * evF (wEnv I) [⟨83, 1, false⟩] := by
+theorem wob_S2 (I : WinIn m) : wEnv I 101 = evF (wEnv I) [⟨99, 1, false⟩] * evF (wEnv I) [⟨95, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_S2, Bool.cond_false, fin1]
   grind
 
-theorem wob_S1 (I : WinIn m) : wEnv I 90 = evF (wEnv I) [⟨82, 1, false⟩, ⟨84, 2, false⟩] * evF (wEnv I) [⟨67, 1, false⟩] := by
+theorem wob_S1 (I : WinIn m) : wEnv I 102 = evF (wEnv I) [⟨94, 1, false⟩, ⟨96, 2, false⟩] * evF (wEnv I) [⟨79, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_S1, wL_N4, Bool.cond_false, fin1]
   grind
 
-theorem wob_ddZZ (I : WinIn m) : wEnv I 91 = evF (wEnv I) [⟨55, 1, false⟩] * evF (wEnv I) [⟨83, 1, false⟩] := by
+theorem wob_ddZZ (I : WinIn m) : wEnv I 103 = evF (wEnv I) [⟨67, 1, false⟩] * evF (wEnv I) [⟨95, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_ddZZ, Bool.cond_false, fin1]
   grind
 
-theorem wob_RR (I : WinIn m) : wEnv I 92 = evF (wEnv I) [⟨89, 1, false⟩, ⟨90, 1, true⟩, ⟨32, 1, false⟩] * evF (wEnv I) [⟨89, 1, false⟩, ⟨90, 1, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_RR (I : WinIn m) : wEnv I 104 = evF (wEnv I) [⟨101, 1, false⟩, ⟨102, 1, true⟩, ⟨44, 1, false⟩] * evF (wEnv I) [⟨101, 1, false⟩, ⟨102, 1, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_RR, wL_r, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_V4 (I : WinIn m) : wEnv I 93 = evF (wEnv I) [⟨86, 1, false⟩] * evF (wEnv I) [⟨88, 4, false⟩] := by
+theorem wob_V4 (I : WinIn m) : wEnv I 105 = evF (wEnv I) [⟨98, 1, false⟩] * evF (wEnv I) [⟨100, 4, false⟩] := by
   simp only [wEnv, wVal, evF, wP_V4, Bool.cond_false, fin1]
   grind
 
-theorem wob_J (I : WinIn m) : wEnv I 94 = evF (wEnv I) [⟨85, 1, false⟩, ⟨86, 1, true⟩, ⟨42, 1, false⟩] * evF (wEnv I) [⟨88, 4, false⟩] := by
+theorem wob_J (I : WinIn m) : wEnv I 106 = evF (wEnv I) [⟨97, 1, false⟩, ⟨98, 1, true⟩, ⟨54, 1, false⟩] * evF (wEnv I) [⟨100, 4, false⟩] := by
   simp only [wEnv, wVal, evF, wP_J, wL_Hd, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_Zq4 (I : WinIn m) : wEnv I 95 = evF (wEnv I) [⟨88, 4, false⟩] * evF (wEnv I) [⟨91, 1, false⟩] := by
+theorem wob_Zq4 (I : WinIn m) : wEnv I 107 = evF (wEnv I) [⟨100, 4, false⟩] * evF (wEnv I) [⟨103, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Zq4, Bool.cond_false, fin1]
   grind
 
-theorem wob_rE (I : WinIn m) : wEnv I 96 = evF (wEnv I) [⟨89, 1, false⟩, ⟨90, 1, true⟩, ⟨32, 1, false⟩] * evF (wEnv I) [⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 3, true⟩, ⟨32, 1, false⟩] := by
+theorem wob_rE (I : WinIn m) : wEnv I 108 = evF (wEnv I) [⟨101, 1, false⟩, ⟨102, 1, true⟩, ⟨44, 1, false⟩] * evF (wEnv I) [⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 3, true⟩, ⟨44, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_rE, wL_E, wL_r, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_SJ (I : WinIn m) : wEnv I 97 = evF (wEnv I) [⟨90, 1, false⟩] * evF (wEnv I) [⟨94, 1, false⟩] := by
+theorem wob_SJ (I : WinIn m) : wEnv I 109 = evF (wEnv I) [⟨102, 1, false⟩] * evF (wEnv I) [⟨106, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_SJ, Bool.cond_false, fin1]
   grind
 
-theorem wob_Lf (I : WinIn m) : wEnv I 98 = evF (wEnv I) [⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 2, true⟩, ⟨95, 1, true⟩, ⟨42, 1, false⟩] * evF (wEnv I) [⟨92, 1, false⟩, ⟨94, 1, true⟩, ⟨93, 2, true⟩, ⟨95, 1, false⟩, ⟨42, 1, false⟩] := by
+theorem wob_Lf (I : WinIn m) : wEnv I 110 = evF (wEnv I) [⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 2, true⟩, ⟨107, 1, true⟩, ⟨54, 1, false⟩] * evF (wEnv I) [⟨104, 1, false⟩, ⟨106, 1, true⟩, ⟨105, 2, true⟩, ⟨107, 1, false⟩, ⟨54, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Lf, wL_Xo, Bool.cond_true, Bool.cond_false, fin1]
   grind
 
-theorem wob_Cp (I : WinIn m) : wEnv I 99 = evF (wEnv I) [⟨26, 1, false⟩] * evF (wEnv I) [⟨79, 1, false⟩] := by
+theorem wob_Cp (I : WinIn m) : wEnv I 111 = evF (wEnv I) [⟨27, 1, false⟩] * evF (wEnv I) [⟨91, 1, false⟩] := by
   simp only [wEnv, wVal, evF, wP_Cp, Bool.cond_false, fin1]
   grind
 
