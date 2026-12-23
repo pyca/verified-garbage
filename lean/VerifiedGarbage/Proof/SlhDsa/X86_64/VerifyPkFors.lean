@@ -166,7 +166,6 @@ structure FPro (s t : State) : Prop where
   bx : t.gpr .rbx = s.gpr .rdi
   r12 : t.gpr .r12 = s.gpr .rdx
   r14 : t.gpr .r14 = s.gpr .rsi
-  rbp : t.gpr .rbp = s.gpr .rdi + BitVec.ofNat 64 Layout.oDigest
   r15 : t.gpr .r15 = s.gpr .rdi + BitVec.ofNat 64 Layout.oMsg
   sp : t.gpr .rsp = s.gpr .rsp
   rd : t.rd = s.rd
@@ -197,24 +196,18 @@ theorem fpro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) 
     · rw [m']
       exact f.writeW (List.mem_singleton_self _) _ (by rw [oSave2]; exact hc j (by omega))
   obtain ⟨g, r, w, sv, f⟩ := ht
-  refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => wp_addi fun t₅ u₅ => ?_
-  refine wp_mov fun t₆ u₆ => wp_addi fun t₇ u₇ => WP.block_nil ?_
-  have hm₇ : t₇.mem = t.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_,
-    by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r], by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w],
-    fun i hi => by rw [hm₇]; exact sv i hi, by rw [hm₇]; exact f⟩
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, g]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr,
-      u₂.other _ (by decide), u₁.other _ (by decide), g]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.gpr, u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), g, sx_ofNat (by rw [oDigest_eq]; omega)]
-  · rw [u₇.gpr, u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), g, sx_ofNat (by rw [show Layout.oMsg = 30496 from rfl]; omega)]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g]
+  refine wp_mov fun t₁ u₁ => wp_mov fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_mov fun t₄ u₄ => wp_addi fun t₅ u₅ =>
+    WP.block_nil ?_
+  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  refine ⟨?_, ?_, ?_, ?_, ?_, by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r], by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w],
+    fun i hi => by rw [hm₅]; exact sv i hi, by rw [hm₅]; exact f⟩
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, g]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), g]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
+  · rw [u₅.gpr, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g,
+      sx_ofNat (by rw [show Layout.oMsg = 30496 from rfl]; omega)]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), g]
 
 /-! ## The indices -/
 
@@ -277,13 +270,12 @@ theorem fpre_ok {p : Params} (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14) (hk1 : 1 ≤ p.
   have eD := oDigest_eq
   refine WP.seq (WP.mono (fpro_ok (by rw [← hS]; exact hw)) fun t ht => ?_)
   have hbx0 : t.gpr .rbx = S := by rw [ht.bx, hS]
-  have hbp0 : t.gpr .rbp = S + BitVec.ofNat 64 Layout.oDigest := by rw [ht.rbp, hS]
   have hr150 : t.gpr .r15 = S + BitVec.ofNat 64 Layout.oMsg := by rw [ht.r15, hS]
   have hsv0 : ∀ i < 6, t.mem.readW (at' S (Layout.oSave 2 i)) 64 = s.gpr (savedRegs.getD i .rbx) := by
     rw [hS]; exact ht.saved
   have hfr0 : Frame [⟨at' S (Layout.oSave 2 0), 48⟩] s.mem t.mem := by rw [hS]; exact ht.frame
   have hwt : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr := by rw [ht.wr]; exact hw
-  refine WP.mono (Fors.indices_ok (S := S) ha hk1 hk hka hbx0 hbp0 hwt) fun u ⟨g, r, w, _, fi, v0, _, _, f⟩ => ?_
+  refine WP.mono (Fors.indices_ok (S := S) ha hk1 hk hka hbx0 hwt) fun u ⟨g, r, w, _, fi, v0, _, _, f⟩ => ?_
   -- the digest, which the saves leave
   have hdig : ∀ q < 64, t.mem (at' S (Layout.oDigest + q)) = s.mem (at' S (Layout.oDigest + q)) := fun q hq =>
     frame_at hfr0 fun r hr => by

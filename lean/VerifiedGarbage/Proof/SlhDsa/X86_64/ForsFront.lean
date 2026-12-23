@@ -35,7 +35,6 @@ structure ProP (s t : State) : Prop where
   bx : t.gpr .rbx = s.gpr .rdi
   r14 : t.gpr .r14 = s.gpr .rsi
   r12 : t.gpr .r12 = s.gpr .rdx
-  bp : t.gpr .rbp = at' (s.gpr .rdi) Layout.oDigest
   r15 : t.gpr .r15 = at' (s.gpr .rdi) Layout.oMsg
   sp : t.gpr .rsp = s.gpr .rsp
   rd : t.rd = s.rd
@@ -69,23 +68,17 @@ theorem pro_ok {s : State} (hw : (⟨s.gpr .rdi, 2 ^ 16⟩ : Region) ∈ s.wr) :
       exact f.writeW (List.mem_singleton_self _) _ (by rw [oSave2]; exact hc j hj)
   obtain ⟨g, r, w, sv, f⟩ := ht
   refine Proof.Sha3.X86_64.wp_mov fun t₁ u₁ => Proof.Sha3.X86_64.wp_mov fun t₂ u₂ => Proof.Sha3.X86_64.wp_mov fun t₃ u₃ =>
-    Proof.Sha3.X86_64.wp_mov fun t₄ u₄ => Proof.Sha3.X86_64.wp_addi fun t₅ u₅ => Proof.Sha3.X86_64.wp_mov fun t₆ u₆ =>
-    Proof.Sha3.X86_64.wp_addi fun t₇ u₇ => WP.block_nil fun hmx => ?_
-  have hm : t₇.mem = t.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r],
-    by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w], hmx, fun i hi => by rw [hm]; exact sv i hi, by rw [hm]; exact f⟩
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, g]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), g]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), g, Levels.sx_ofNat (by decide)]
-  · rw [u₇.gpr, u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), g, Levels.sx_ofNat (by decide)]
-  · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g]
+    Proof.Sha3.X86_64.wp_mov fun t₄ u₄ => Proof.Sha3.X86_64.wp_addi fun t₅ u₅ => WP.block_nil fun hmx => ?_
+  have hm : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  refine ⟨?_, ?_, ?_, ?_, ?_, by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, r],
+    by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, w], hmx, fun i hi => by rw [hm]; exact sv i hi, by rw [hm]; exact f⟩
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, g]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), g]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), g]
+  · rw [u₅.gpr, u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), g,
+      Levels.sx_ofNat (by decide)]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), g]
 
 /-- The epilogue: the callee-saved registers from frame 2. -/
 theorem restore_ok {σ t : State} {S : Addr} (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)

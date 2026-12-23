@@ -30,7 +30,7 @@ last tree, its address gets the type `FORS_ROOTS` and `T_k` gives the public
 key.
 
 Registers: `rbx` = `scratch`, `r12` = `kp`, `r13` = the tree's index,
-`r14` = `sig`, `r15` = the public key (`oMsg`), `rbp` = `md`; variables (frame 2): 0 the tree
+`r14` = `sig`, `r15` = the public key (`oMsg`); `md` is read at `rbx + oDigest`; variables (frame 2): 0 the tree
 `t`, 1 its signature, 2 the subtree's first leaf `u·2^s`, 3 the leaf `j` of
 the subtree, 4 `t·2^a`.
 -/
@@ -51,15 +51,15 @@ def s : Nat := min a 9
 def var (i : Nat) : MemOp := at_ .rbx (Layout.oVar 2 i)
 
 def pro : List Instr :=
-  saveRegs 2 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r14 (.reg .rsi), .mov .r12 (.reg .rdx), .mov .rbp (.reg .rdi),
-    .alu .add .rbp (.imm (BitVec.ofNat 32 Layout.oDigest)), .mov .r15 (.reg .rdi),
+  saveRegs 2 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r14 (.reg .rsi), .mov .r12 (.reg .rdx), .mov .r15 (.reg .rdi),
     .alu .add .r15 (.imm (BitVec.ofNat 32 Layout.oMsg))]
 
 /-- `[rbx + 8 r + oFidx]`: index `r`. -/
 def fidxR (r : Reg) : MemOp := { base := .rbx, index := some r, scale := 8, disp := (Layout.oFidx : Int) }
 
-/-- `[rbp + rdx + j]`: byte `j` after byte `rdx` of `md`. -/
-def mdByte (j : Nat) : MemOp := { base := .rbp, index := some .rdx, scale := 1, disp := (j : Int) }
+/-- `[rbx + rdx + oDigest + j]`: byte `j` after byte `rdx` of `md`. -/
+def mdByte (j : Nat) : MemOp :=
+  { base := .rbx, index := some .rdx, scale := 1, disp := ((Layout.oDigest + j : Nat) : Int) }
 
 /-- Index `t` (`r8`, with `t·a` in `rsi`): bits `t·a` to `t·a + a - 1` of
 `md`, the three bytes from byte `⌊t·a / 8⌋` (`rdx`) shifted right by

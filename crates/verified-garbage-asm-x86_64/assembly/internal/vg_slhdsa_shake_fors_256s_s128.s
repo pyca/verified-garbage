@@ -14,8 +14,6 @@ vg_slhdsa_shake_fors_256s_s128:
 	mov rbx, rdi
 	mov r14, rsi
 	mov r12, rdx
-	mov rbp, rdi
-	add rbp, 30304
 	mov r15, rdi
 	add r15, 30496
 	mov esi, 0
@@ -23,12 +21,12 @@ vg_slhdsa_shake_fors_256s_s128:
 20:
 	mov rdx, rsi
 	shr rdx, 3
-	movzx eax, BYTE PTR [rbp+rdx*1]
+	movzx eax, BYTE PTR [rbx+rdx*1+30304]
 	shl rax, 16
-	movzx ecx, BYTE PTR [rbp+rdx*1+1]
+	movzx ecx, BYTE PTR [rbx+rdx*1+30305]
 	shl rcx, 8
 	or rax, rcx
-	movzx ecx, BYTE PTR [rbp+rdx*1+2]
+	movzx ecx, BYTE PTR [rbx+rdx*1+30306]
 	or rax, rcx
 	mov rcx, rsi
 	and rcx, 7
