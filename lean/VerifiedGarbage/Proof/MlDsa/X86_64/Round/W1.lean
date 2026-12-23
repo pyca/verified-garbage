@@ -51,6 +51,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Round.W1
 open VG.Impl.MlDsa.X86_64.Round (g32 g88)
 open VG.Proof.MlDsa.Round (hbF hbM q_eq)
 open VG.Spec.MlDsa (q)
+open VG.Proof.MlDsa.X86_64.Pack.PackY (mulWords_small pmadd_pair)
 
 /-! ## A coefficient -/
 
@@ -119,16 +120,6 @@ theorem cW_toNat {g : Nat} (hg : g = g32 ∨ g = g88) {a : BitVec 32} (ha : a.to
   · rw [show (BitVec.toNat 32767 : Nat) = 32767 from rfl]; omega_arith
   · rename_i h
     rw [ite_eq_right (by omega_arith), BitVec.toNat_setWidth, e]; omega_arith
-
-theorem mulWords_small {x y : BitVec 16} (hx : x.toNat < 2 ^ 15) (hy : y.toNat < 2 ^ 15) :
-    (mulWordsSigned x y).toNat = x.toNat * y.toNat := by
-  obtain ex : x.msb = false := BitVec.msb_eq_false_iff_two_mul_lt.mpr (by omega_arith)
-  obtain ey : y.msb = false := BitVec.msb_eq_false_iff_two_mul_lt.mpr (by omega_arith)
-  rw [mulWordsSigned, BitVec.signExtend_eq_setWidth_of_msb_false ex, BitVec.signExtend_eq_setWidth_of_msb_false ey,
-    BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (a := x.toNat) (by omega_arith),
-    Nat.mod_eq_of_lt (a := y.toNat) (by omega_arith)]
-  have := Nat.mul_lt_mul'' hx hy
-  exact Nat.mod_eq_of_lt (by omega_arith)
 
 theorem fW_toNat {g : Nat} (hg : g = g32 ∨ g = g88) {c : BitVec 16} {a : Nat} (ha : a < q) (hc : c.toNat = cN g a) :
     (fW g c).toNat = hbF g a := by
@@ -254,22 +245,6 @@ def two8 (a b : BitVec 128) (i : Nat) : BitVec 32 := if i < 4 then dword a i els
 
 theorem word_pack (a b : BitVec 128) {i : Nat} (hi : i < 8) : word (XBinOp.eval .packssdw a b) i = satSignedWord (two8 a b i) := by
   rw [word_packssdw _ _ hi, two8]; split <;> rfl
-
-/-- A pair of fields in a doubleword. -/
-theorem pmadd_pair {x k : BitVec 128} {d i : Nat} (hd : d ≤ 13) (h0 : word k (2 * i) = 1) (h1 : word k (2 * i + 1) = BitVec.ofNat 16 (2 ^ d))
-    (hi : i < 4) (a0 : (word x (2 * i)).toNat < 2 ^ d) (a1 : (word x (2 * i + 1)).toNat < 2 ^ d) :
-    (dword (XBinOp.eval .pmaddwd x k) i).toNat = (word x (2 * i)).toNat + 2 ^ d * (word x (2 * i + 1)).toNat := by
-  have e : dword (XBinOp.eval .pmaddwd x k) i = mulWordsSigned (word x (2 * i)) (word k (2 * i)) +
-      mulWordsSigned (word x (2 * i + 1)) (word k (2 * i + 1)) := by
-    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> simp [XBinOp.eval]
-  have hp : 2 ^ d ≤ 2 ^ 13 := Nat.pow_le_pow_right (by decide) hd
-  have e2 : (BitVec.ofNat 16 (2 ^ d)).toNat = 2 ^ d := by
-    rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_arith)
-  have hm : (word x (2 * i + 1)).toNat * 2 ^ d < 2 ^ 13 * 2 ^ 13 :=
-    Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right a1 (Nat.two_pow_pos d)) (Nat.mul_le_mul hp hp)
-  rw [e, h0, h1, BitVec.toNat_add, mulWords_small (by omega_arith) (by decide), mulWords_small (by omega_arith) (by rw [e2]; omega_arith),
-    e2, show (1 : BitVec 16).toNat = 1 from rfl, Nat.mul_one, Nat.mul_comm (2 ^ d)]
-  exact Nat.mod_eq_of_lt (by omega_arith)
 
 section
 variable {u : Bool} {g : Nat} (hg : g ∈ [g32, g88]) {t : State} (hc : Lc u g t)

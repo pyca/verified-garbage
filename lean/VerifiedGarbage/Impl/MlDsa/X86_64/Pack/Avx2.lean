@@ -20,10 +20,15 @@ hold all of it, in doubleword `j`, and `vpsrlvd` and `vpand` leave the field.
 
 `vg_mldsa_bit_pack`, eight coefficients at a
 time, to `d` bytes. Shifts of each doubleword and quadword join the fields of
-each quadword (`pairs`). For at most 13 bits, the two quadwords of a lane join
+each quadword (`pairs`). For 13 bits, the two quadwords of a lane join
 in one, and the two lanes in general registers (`packJoin`). For 18 and 20,
 the two quadwords of a lane join in its low `d / 2` bytes, and two stores of 16
 bytes write the group: its first, and its last.
+
+For 3 and 4 bits (the secret vectors' coefficients), 32 coefficients at a time,
+to `4 d` bytes (`packEta`): packed to words, `vpmaddwd` joins them in pairs, and
+packed to words again, the pairs in fours; a lane then has the first four fields
+of every eight, and the other the last four.
 
 Every address and branch depends only on the pointers and the width.
 -/
@@ -143,11 +148,47 @@ def packVecY (fin : List Instr) (d : Nat) : List Instr :=
 def packVecsY (pre fin : List Instr) (d : Nat) : Prog isa :=
   .seq (.block (packCst d ++ (pre ++ ([.mov32 .rcx (.imm 32)] : List Instr)))) (.loop (.block (packVecY fin d)) .ne)
 
+/-- `b - x` modulo `q` of the eight coefficients `x` at `rdi + o`, into `r`: the smaller of
+`b - x` and `b - x + q`, unsigned. Uses `ymm1`. -/
+def etaLd (r : XReg) (o : Nat) : List Instr :=
+  [.vmovdquLoad .l256 r (at_ .rdi o), vb .vpsubd r .xmm5 r, vb .vpaddd .xmm1 r .xmm6, vb .vpminud r r .xmm1]
+
+/-- The sixteen coefficients at `rdi + o`, their fields joined in pairs, into `r`. Uses `ymm8`. -/
+def etaHalf (r : XReg) (o : Nat) : List Instr :=
+  etaLd r o ++ (etaLd .xmm8 (o + 32) ++ ([vb .vpackssdw r r .xmm8, vb .vpmaddwd r r .xmm2] : List Instr))
+
+/-- The 32 fields of `d` bits in pairs in `ymm0` and `ymm9`, joined in eights, in the doublewords of `xmm0`. -/
+def etaJoin (d : Nat) : List Instr :=
+  [vb .vpackssdw .xmm0 .xmm0 .xmm9, vb .vpmaddwd .xmm0 .xmm0 .xmm3, .vop (.vextracti128 .xmm1 .xmm0 1),
+    .vop (.vshift .pslld .l128 .xmm1 .xmm1 (BitVec.ofNat 8 (4 * d))), .vop (.vbin .vpor .l128 .xmm0 .xmm0 .xmm1)]
+
+/-- The low `d` bytes of each doubleword of `xmm0` to the `4 d` bytes at `r8`. -/
+def etaStore (d : Nat) : List Instr :=
+  if d = 4 then [.vmovdquStore .l128 (at_ .r8 0) .xmm0]
+  else [vb .vpshufb .xmm0 .xmm0 .xmm4, .movqR .rax .xmm0, .store (at_ .r8 0) .rax,
+    .vop (.vshift .psrldq .l128 .xmm0 .xmm0 8), .movqR .rax .xmm0, .store32 (at_ .r8 8) .rax]
+
+/-- 32 coefficients at `rdi`, to `4 d` bytes at `r8`. -/
+def packEta (d : Nat) : List Instr :=
+  etaHalf .xmm0 0 ++ (etaHalf .xmm9 64 ++ (etaJoin d ++ (etaStore d ++
+    ([.alu .add .rdi (.imm 128), .alu .add .r8 (.imm (BitVec.ofNat 32 (4 * d))), .alu .sub .rcx (.imm 1)] : List Instr))))
+
+/-- `1` and `2ᵈ` in the words of each doubleword of `ymm2`, `1` and `2²ᵈ` in those of `ymm3`, and in `xmm4` the
+mask of `vpshufb` that packs the low three bytes of each doubleword. -/
+def etaCst (d : Nat) : List Instr :=
+  yconst .xmm2 (BitVec.ofNat 32 (2 ^ d * 65536 + 1)) ++ (yconst .xmm3 (BitVec.ofNat 32 (2 ^ (2 * d) * 65536 + 1)) ++
+    ([.movImm64 .rax 0x0908060504020100, .vop (.vmovq .xmm4 .rax), .movImm64 .rax 0x808080800e0d0c0a,
+      .vop (.vmovq .xmm7 .rax), vb .vpunpcklqdq .xmm4 .xmm4 .xmm7] : List Instr))
+
+/-- `packEta` over the polynomial, for `b = η`. -/
+def packEtas (η d : Nat) : Prog isa :=
+  .seq (.block (etaCst d ++ (buCst η ++ ([.mov32 .rcx (.imm 8)] : List Instr)))) (.loop (.block (packEta d)) .ne)
+
 /-- `vg_mldsa_bit_pack_avx2`. -/
 def bitPackAvx2 : Prog isa :=
   .seq (.block [.mov32 .rdx (.reg .rdx), .mov .r8 (.reg .rcx)])
     (.seq (sel .rdx 131072 (packVecsY (buCst 131072) buFinY 18) (sel .rdx 524288 (packVecsY (buCst 524288) buFinY 20)
-      (sel .rdx 4096 (packVecsY (buCst 4096) buFinY 13) (sel .rdx 4 (packVecsY (buCst 4) buFinY 4) (packVecsY (buCst 2) buFinY 3)))))
+      (sel .rdx 4096 (packVecsY (buCst 4096) buFinY 13) (sel .rdx 4 (packEtas 4 4) (packEtas 2 3)))))
       (.block [.vop .vzeroupper]))
 
 end VG.Impl.MlDsa.X86_64.Pack

@@ -828,12 +828,12 @@ structure Shape (d c nb : Nat) : Prop where
   d20 : d ≤ 20
   dc : d * c = 8 * nb
   c0 : 0 < c
-  c16 : c ≤ 16
+  c32 : c ≤ 32
   cN : c * (256 / c) = 256
   bN : nb * (256 / c) = 32 * d
 
-theorem Shape.nb40 {d c nb : Nat} (h : Shape d c nb) : nb ≤ 40 := by
-  have := Nat.mul_le_mul h.d20 h.c16; have := h.dc; omega_arith
+theorem Shape.nb80 {d c nb : Nat} (h : Shape d c nb) : nb ≤ 80 := by
+  have := Nat.mul_le_mul h.d20 h.c32; have := h.dc; omega_arith
 
 theorem Shape.group {d c nb : Nat} (h : Shape d c nb) {i : Nat} (hi : i < 256 / c) :
     c * i + c ≤ 256 ∧ nb * i + nb ≤ 32 * d := by
@@ -889,7 +889,7 @@ theorem packStep {i : Nat} (hi : i < 256 / c) {s : State} (hI : PInv (f := f) (o
       PInv (f := f) (o := o) (s₀ := s₀) (sE := sE) (F := F) (I := I) (d := d) (c := c) (nb := nb) (i + 1) s' ∧
         s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
   obtain ⟨hci, hbi⟩ := hs.group hi
-  have hnb := hs.nb40
+  have hnb := hs.nb80
   have hd20 := hs.d20
   have ha : ∀ j < c, s.gpr .rdi + BitVec.ofNat 64 (4 * j) = coeffAddr f (c * i + j) := fun j _ => by
     rw [hI.rdi, off_add]; congr 2; rw [Nat.mul_add, Nat.mul_assoc]
@@ -940,7 +940,7 @@ theorem groups_ok {pre : List Instr} {s : State}
         Frame [⟨o, 32 * d⟩] s₀.mem s'.mem ∧ Keep packRegs s s' := by
   have h0 := hs.c0
   have hN : 256 / c ≤ 256 := Nat.div_le_self _ _
-  have hN0 : 0 < 256 / c := Nat.div_pos (by have := hs.c16; omega_arith) h0
+  have hN0 : 0 < 256 / c := Nat.div_pos (by have := hs.c32; omega_arith) h0
   refine WP.seq (WP.mono hpre fun s₂ ⟨⟨cx₂, m₂, i₂⟩, k₂⟩ => ?_)
   refine wp_countdown (N := 256 / c) (by omega_arith) hN0
     (PInv (f := f) (o := o) (s₀ := s₀) (sE := s) (F := F) (I := I) (d := d) (c := c) (nb := nb))
@@ -1015,7 +1015,7 @@ theorem unpackStep {i : Nat} (hi : i < 256 / c) {s : State}
       UInv (v := v) (p := p) (s₀ := s₀) (sE := sE) (W := W) (I := I) (d := d) (c := c) (nb := nb) (i + 1) s' ∧
         s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0) := by
   obtain ⟨hci, hbi⟩ := hs.group hi
-  have hnb := hs.nb40
+  have hnb := hs.nb80
   have hd20 := hs.d20
   have ha : ∀ j, s.gpr .rsi + BitVec.ofNat 64 (4 * j) = coeffAddr p (c * i + j) := fun j => by
     rw [hI.rsi, off_add]; congr 2; rw [Nat.mul_add, Nat.mul_assoc]
@@ -1074,7 +1074,7 @@ theorem ugroups_ok {pre : List Instr} {s : State}
         Frame [polyRegion p] s₀.mem s'.mem ∧ Keep unpackRegs s s' := by
   have h0 := hs.c0
   have hN : 256 / c ≤ 256 := Nat.div_le_self _ _
-  have hN0 : 0 < 256 / c := Nat.div_pos (by have := hs.c16; omega_arith) h0
+  have hN0 : 0 < 256 / c := Nat.div_pos (by have := hs.c32; omega_arith) h0
   refine WP.seq (WP.mono hpre fun s₂ ⟨⟨cx₂, m₂, i₂⟩, k₂⟩ => ?_)
   refine wp_countdown (N := 256 / c) (by omega_arith) hN0
     (UInv (v := v) (p := p) (s₀ := s₀) (sE := s) (W := W) (I := I) (d := d) (c := c) (nb := nb))

@@ -59,7 +59,8 @@ open VG.Spec.MlDsa (q)
 open VG.Impl.MlKem.X86_64 (xb xmov toY at_)
 open VG.Proof.MlKem.X86_64 (XOnly Keep)
 open VG.Proof.MlDsa.X86_64.Arith.AddWindows (sseOnly EOnly Ln em_ok EOnly.refl)
-open VG.Proof.MlDsa.X86_64.Round.W1 (dd dword_dd two8 word_pack pmadd_pair)
+open VG.Proof.MlDsa.X86_64.Round.W1 (dd dword_dd two8 word_pack)
+open VG.Proof.MlDsa.X86_64.Pack.PackY (pmadd_pair)
 open VG.Proof.MlDsa.X86_64.Arith (qV csubV caddV csubL caddL dword_caddV dword_psubd dword_qV csubL_toNat)
 
 /-! ## A coefficient -/
