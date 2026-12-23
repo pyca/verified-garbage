@@ -316,4 +316,45 @@ theorem step_val {P : Point Spec.P384.curve} (h : Half Spec.P384.curve P) (hordP
   · unfold xS
     rw [show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) / 16 = i / 8 by omega, ite_eq_right (by omega)]; rfl
 
+/-! ## The scalar's buffer from its words -/
+
+section
+open VG.Proof.Mont (wordsVal)
+
+theorem read_bit (m : Mem) : ∀ (n : Nat) (a : Addr) (i : Nat), i < 8 * n →
+    (m.read a n).getLsbD i = (m (a + BitVec.ofNat 64 (i / 8))).getLsbD (i % 8)
+  | 0, _, _, h => absurd h (by omega)
+  | n + 1, a, i, h => by
+    simp only [Mem.read]
+    rw [BitVec.getLsbD_append]
+    by_cases hi : i < 8
+    · rw [ite_eq_left hi, Nat.div_eq_of_lt hi, Nat.mod_eq_of_lt hi]; simp
+    · rw [ite_eq_right hi, read_bit m n (a + 1) (i - 8) (by omega), show (1 : Addr) = BitVec.ofNat 64 1 from rfl,
+        ofNat_add_ofNat, show 1 + (i - 8) / 8 = i / 8 by omega, show (i - 8) % 8 = i % 8 by omega]
+
+theorem readW_bit (m : Mem) (a : Addr) {b : Nat} (hb : b < 64) :
+    (m.readW a 64).getLsbD b = (m (a + BitVec.ofNat 64 (b / 8))).getLsbD (b % 8) := by
+  rw [Mem.readW, BitVec.getLsbD_setWidth, read_bit m 8 a b (by omega)]; simp [hb]
+
+theorem wordsVal_bit (m : Mem) (base : Addr) : ∀ (k d P : Nat), P < 64 * k →
+    (wordsVal m base d k).testBit P = (m (off base d + BitVec.ofNat 64 (P / 8))).getLsbD (P % 8)
+  | 0, _, _, h => absurd h (by omega)
+  | k + 1, d, P, h => by
+    simp only [wordsVal]
+    rw [Nat.add_comm, Nat.testBit_two_pow_mul_add _ (BitVec.isLt _)]
+    by_cases hP : P < 64
+    · rw [ite_eq_left hP, BitVec.testBit_toNat, Mont.word, readW_bit m _ hP]
+    · rw [ite_eq_right hP, wordsVal_bit m base k (d + 8) (P - 64) (by omega)]
+      simp only [off, ofNat_add_ofNat]
+      rw [show d + 8 + (P - 64) / 8 = d + P / 8 by omega, show (P - 64) % 8 = P % 8 by omega]
+
+/-- The recoded scalar's seven words at `d` give the selection's buffer. -/
+theorem scalarOk_of_words {m : Mem} {base : Addr} {d B : Nat} (h : wordsVal m base d 7 = B) :
+    ScalarOk m (off base d) B := by
+  intro c hc b hb
+  rw [readW_bit m _ (by omega), ← h, wordsVal_bit m base 7 d _ (by omega), ofNat_add_ofNat,
+    show 6 * c + b / 8 = (48 * c + b) / 8 by omega, show b % 8 = (48 * c + b) % 8 by omega]
+
+end
+
 end VG.Proof.Fe48.X86_64.P384.CombStep
