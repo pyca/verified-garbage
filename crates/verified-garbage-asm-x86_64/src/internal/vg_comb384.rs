@@ -3,54 +3,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_comb384() {
     core::arch::naked_asm!(
-        r#"movabs rax, 1
-mov QWORD PTR [rdi+8192], rax
-xor eax, eax
-mov QWORD PTR [rdi+8200], rax
-xor eax, eax
-mov QWORD PTR [rdi+8208], rax
-xor eax, eax
-mov QWORD PTR [rdi+8216], rax
-xor eax, eax
-mov QWORD PTR [rdi+8224], rax
-xor eax, eax
-mov QWORD PTR [rdi+8232], rax
-xor eax, eax
-mov QWORD PTR [rdi+8240], rax
-xor eax, eax
-mov QWORD PTR [rdi+8248], rax
-movabs rax, 2147483648
-mov QWORD PTR [rdi+8256], rax
-movabs rax, 140737488355328
-mov QWORD PTR [rdi+8264], rax
-movabs rax, 281472829227007
-mov QWORD PTR [rdi+8272], rax
-movabs rax, 281474976710655
-mov QWORD PTR [rdi+8280], rax
-movabs rax, 281474976710655
-mov QWORD PTR [rdi+8288], rax
-movabs rax, 281474976710655
-mov QWORD PTR [rdi+8296], rax
-movabs rax, 281474976710655
-mov QWORD PTR [rdi+8304], rax
-movabs rax, 140737488355327
-mov QWORD PTR [rdi+8312], rax
-xor eax, eax
-mov QWORD PTR [rdi+8384], rax
-xor eax, eax
-mov QWORD PTR [rdi+8392], rax
-xor eax, eax
-mov QWORD PTR [rdi+8400], rax
-xor eax, eax
-mov QWORD PTR [rdi+8408], rax
-xor eax, eax
-mov QWORD PTR [rdi+8416], rax
-xor eax, eax
-mov QWORD PTR [rdi+8424], rax
-xor eax, eax
-mov QWORD PTR [rdi+8432], rax
-xor eax, eax
-mov QWORD PTR [rdi+8440], rax
+        r#"vmovdqu64 zmm29, ZMMWORD PTR [rip+97f+0]
+vmovdqu64 ZMMWORD PTR [rdi+8192], zmm29
+vmovdqu64 zmm29, ZMMWORD PTR [rip+97f+64]
+vmovdqu64 ZMMWORD PTR [rdi+8256], zmm29
+vmovdqu64 zmm29, ZMMWORD PTR [rip+97f+128]
+vmovdqu64 ZMMWORD PTR [rdi+8384], zmm29
 mov r8, QWORD PTR [rdi+1552]
 mov r9, QWORD PTR [rdi+1560]
 mov r11, QWORD PTR [rdi+1568]
@@ -81,144 +39,46 @@ push rsi
 lea rsi, [rip+201f]
 call 98f
 pop rsi
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+14848], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+14880], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+14912], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+14944], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+14976], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+15008], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+15040], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+15072], ymm29
+lea rdx, [rdi+14848]
+call 57f
 call 61f
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+16384], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+16416], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+16448], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+16480], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+16512], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+16544], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+16576], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+16608], ymm29
+lea rdx, [rdi+16384]
+call 57f
 mov ebx, 63
 62:
 call 61f
 sub ebx, 1
 jne 62b
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+15104], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+15136], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+15168], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+15200], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+15232], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+15264], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+15296], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+15328], ymm29
+lea rdx, [rdi+15104]
+call 57f
 mov ebx, 64
 63:
 call 61f
 sub ebx, 1
 jne 63b
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+15360], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+15392], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+15424], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+15456], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+15488], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+15520], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+15552], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+15584], ymm29
+lea rdx, [rdi+15360]
+call 57f
 mov ebx, 64
 64:
 call 61f
 sub ebx, 1
 jne 64b
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+15616], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+15648], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+15680], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+15712], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+15744], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+15776], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+15808], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+15840], ymm29
+lea rdx, [rdi+15616]
+call 57f
 mov ebx, 64
 65:
 call 61f
 sub ebx, 1
 jne 65b
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+15872], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+15904], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+15936], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+15968], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+16000], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+16032], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+16064], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+16096], ymm29
+lea rdx, [rdi+15872]
+call 57f
 mov ebx, 64
 66:
 call 61f
 sub ebx, 1
 jne 66b
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
-vmovdqu64 YMMWORD PTR [rdi+16128], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
-vmovdqu64 YMMWORD PTR [rdi+16160], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
-vmovdqu64 YMMWORD PTR [rdi+16192], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
-vmovdqu64 YMMWORD PTR [rdi+16224], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
-vmovdqu64 YMMWORD PTR [rdi+16256], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
-vmovdqu64 YMMWORD PTR [rdi+16288], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
-vmovdqu64 YMMWORD PTR [rdi+16320], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
-vmovdqu64 YMMWORD PTR [rdi+16352], ymm29
+lea rdx, [rdi+16128]
+call 57f
 jmp 67f
 61:
 vpermq ymm0, YMMWORD PTR [rdi+13824], 248
@@ -230,49 +90,49 @@ mov eax, 8
 kmovw k2, eax
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13824], 164
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+0]
+vpaddq ymm0, ymm0, QWORD PTR [rip+96f+0]{{1to4}}
 vpermq ymm1, YMMWORD PTR [rdi+13856], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13856], 4
 vpsubq ymm1, ymm1, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13856], 164
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+32]
+vpaddq ymm1, ymm1, QWORD PTR [rip+96f+8]{{1to4}}
 vpermq ymm2, YMMWORD PTR [rdi+13888], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13888], 4
 vpsubq ymm2, ymm2, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13888], 164
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+64]
+vpaddq ymm2, ymm2, QWORD PTR [rip+96f+16]{{1to4}}
 vpermq ymm3, YMMWORD PTR [rdi+13920], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13920], 4
 vpsubq ymm3, ymm3, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13920], 164
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+96]
+vpaddq ymm3, ymm3, QWORD PTR [rip+96f+24]{{1to4}}
 vpermq ymm4, YMMWORD PTR [rdi+13952], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13952], 4
 vpsubq ymm4, ymm4, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13952], 164
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+128]
+vpaddq ymm4, ymm4, QWORD PTR [rip+96f+32]{{1to4}}
 vpermq ymm5, YMMWORD PTR [rdi+13984], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+13984], 4
 vpsubq ymm5, ymm5, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13984], 164
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+160]
+vpaddq ymm5, ymm5, QWORD PTR [rip+96f+40]{{1to4}}
 vpermq ymm6, YMMWORD PTR [rdi+14016], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+14016], 4
 vpsubq ymm6, ymm6, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+14016], 164
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+192]
+vpaddq ymm6, ymm6, QWORD PTR [rip+96f+48]{{1to4}}
 vpermq ymm7, YMMWORD PTR [rdi+14048], 248
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+14048], 4
 vpsubq ymm7, ymm7, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+14048], 164
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+224]
+vpaddq ymm7, ymm7, QWORD PTR [rip+96f+56]{{1to4}}
 vpermq ymm8, ymm0, 231
 vpermq ymm9, ymm1, 231
 vpermq ymm10, ymm2, 231
@@ -301,83 +161,83 @@ mov eax, 4
 kmovw k3, eax
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16640], 228
 vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+256]
+vpaddq ymm0, ymm0, QWORD PTR [rip+96f+64]{{1to4}}
 vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+16672], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13856], 228
 vpaddq ymm1, ymm1, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16672], 228
 vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+288]
+vpaddq ymm1, ymm1, QWORD PTR [rip+96f+72]{{1to4}}
 vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+16704], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13888], 228
 vpaddq ymm2, ymm2, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16704], 228
 vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+320]
+vpaddq ymm2, ymm2, QWORD PTR [rip+96f+80]{{1to4}}
 vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+16736], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13920], 228
 vpaddq ymm3, ymm3, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16736], 228
 vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+352]
+vpaddq ymm3, ymm3, QWORD PTR [rip+96f+88]{{1to4}}
 vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+16768], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13952], 228
 vpaddq ymm4, ymm4, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16768], 228
 vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+384]
+vpaddq ymm4, ymm4, QWORD PTR [rip+96f+96]{{1to4}}
 vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+16800], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+13984], 228
 vpaddq ymm5, ymm5, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16800], 228
 vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+416]
+vpaddq ymm5, ymm5, QWORD PTR [rip+96f+104]{{1to4}}
 vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+16832], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+14016], 228
 vpaddq ymm6, ymm6, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16832], 228
 vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+448]
+vpaddq ymm6, ymm6, QWORD PTR [rip+96f+112]{{1to4}}
 vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+16864], 71
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+14048], 228
 vpaddq ymm7, ymm7, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+16864], 228
 vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+480]
+vpaddq ymm7, ymm7, QWORD PTR [rip+96f+120]{{1to4}}
 vpermq ymm8, YMMWORD PTR [rdi+16640], 0
 mov eax, 14
 kmovw k4, eax
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16640], 168
 vpsubq ymm8, ymm8, ymm30
-vpaddq ymm8, ymm8, YMMWORD PTR [rip+96f+512]
+vpaddq ymm8, ymm8, QWORD PTR [rip+96f+64]{{1to4}}
 vpermq ymm9, YMMWORD PTR [rdi+16672], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16672], 168
 vpsubq ymm9, ymm9, ymm30
-vpaddq ymm9, ymm9, YMMWORD PTR [rip+96f+544]
+vpaddq ymm9, ymm9, QWORD PTR [rip+96f+72]{{1to4}}
 vpermq ymm10, YMMWORD PTR [rdi+16704], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16704], 168
 vpsubq ymm10, ymm10, ymm30
-vpaddq ymm10, ymm10, YMMWORD PTR [rip+96f+576]
+vpaddq ymm10, ymm10, QWORD PTR [rip+96f+80]{{1to4}}
 vpermq ymm11, YMMWORD PTR [rdi+16736], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16736], 168
 vpsubq ymm11, ymm11, ymm30
-vpaddq ymm11, ymm11, YMMWORD PTR [rip+96f+608]
+vpaddq ymm11, ymm11, QWORD PTR [rip+96f+88]{{1to4}}
 vpermq ymm12, YMMWORD PTR [rdi+16768], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16768], 168
 vpsubq ymm12, ymm12, ymm30
-vpaddq ymm12, ymm12, YMMWORD PTR [rip+96f+640]
+vpaddq ymm12, ymm12, QWORD PTR [rip+96f+96]{{1to4}}
 vpermq ymm13, YMMWORD PTR [rdi+16800], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16800], 168
 vpsubq ymm13, ymm13, ymm30
-vpaddq ymm13, ymm13, YMMWORD PTR [rip+96f+672]
+vpaddq ymm13, ymm13, QWORD PTR [rip+96f+104]{{1to4}}
 vpermq ymm14, YMMWORD PTR [rdi+16832], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16832], 168
 vpsubq ymm14, ymm14, ymm30
-vpaddq ymm14, ymm14, YMMWORD PTR [rip+96f+704]
+vpaddq ymm14, ymm14, QWORD PTR [rip+96f+112]{{1to4}}
 vpermq ymm15, YMMWORD PTR [rdi+16864], 0
 vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+16864], 168
 vpsubq ymm15, ymm15, ymm30
-vpaddq ymm15, ymm15, YMMWORD PTR [rip+96f+736]
+vpaddq ymm15, ymm15, QWORD PTR [rip+96f+120]{{1to4}}
 call 54f
 vmovdqu64 YMMWORD PTR [rdi+13824], ymm0
 vmovdqu64 YMMWORD PTR [rdi+13856], ymm1
@@ -393,7 +253,8 @@ push rsi
 lea rsi, [rip+202f]
 call 98f
 pop rsi
-mov ecx, 63
+jmp 69f
+68:
 mov rax, QWORD PTR [rdi+8360]
 shr rax, cl
 and eax, 1
@@ -441,7 +302,7 @@ mov eax, 1
 vpbroadcastq zmm2, rax
 lea r9, [rdi+9216]
 mov r11d, 16
-68:
+70:
 vpcmpeqq k1, zmm0, zmm1
 vmovdqu64 zmm4{{k1}}, ZMMWORD PTR [r9+0]
 vmovdqu64 zmm6{{k1}}, ZMMWORD PTR [r9+64]
@@ -452,11 +313,15 @@ vmovdqu64 zmm6{{k1}}, ZMMWORD PTR [r9+192]
 vpaddq zmm1, zmm1, zmm2
 add r9, 256
 sub r11d, 1
-jne 68b
+jne 70b
 vpxorq zmm6, zmm6, zmm9
 vpsubq zmm6, zmm6, zmm9
 vmovdqu64 ZMMWORD PTR [rdi+8576], zmm4
 vmovdqu64 ZMMWORD PTR [rdi+8640], zmm6
+ret
+69:
+mov ecx, 63
+call 68b
 vmovdqu64 ymm29, YMMWORD PTR [rdi+8576]
 vmovdqu64 YMMWORD PTR [rdi+8448], ymm29
 vmovdqu64 ymm29, YMMWORD PTR [rdi+8608]
@@ -558,72 +423,10 @@ vmovq QWORD PTR [rdi+8752], xmm29
 vpxorq ymm29, ymm29, ymm29
 vmovq QWORD PTR [rdi+8760], xmm29
 mov ebx, 63
-69:
+71:
 lea ecx, [rbx-1]
 and ecx, 63
-mov rax, QWORD PTR [rdi+8360]
-shr rax, cl
-and eax, 1
-mov r8d, eax
-xor edx, edx
-mov r9, QWORD PTR [rdi+8320]
-shr r9, cl
-xor r9d, r8d
-not r9d
-and r9d, 1
-or edx, r9d
-mov r9, QWORD PTR [rdi+8328]
-shr r9, cl
-xor r9d, r8d
-not r9d
-and r9d, 1
-shl r9d, 1
-or edx, r9d
-mov r9, QWORD PTR [rdi+8336]
-shr r9, cl
-xor r9d, r8d
-not r9d
-and r9d, 1
-shl r9d, 2
-or edx, r9d
-mov r9, QWORD PTR [rdi+8344]
-shr r9, cl
-xor r9d, r8d
-not r9d
-and r9d, 1
-shl r9d, 3
-or edx, r9d
-mov r9, QWORD PTR [rdi+8352]
-shr r9, cl
-xor r9d, r8d
-not r9d
-and r9d, 1
-shl r9d, 4
-or edx, r9d
-sub rax, 1
-vpbroadcastq zmm0, rdx
-vpbroadcastq zmm9, rax
-vpxorq zmm1, zmm1, zmm1
-mov eax, 1
-vpbroadcastq zmm2, rax
-lea r9, [rdi+9216]
-mov r11d, 16
-70:
-vpcmpeqq k1, zmm0, zmm1
-vmovdqu64 zmm4{{k1}}, ZMMWORD PTR [r9+0]
-vmovdqu64 zmm6{{k1}}, ZMMWORD PTR [r9+64]
-vpaddq zmm1, zmm1, zmm2
-vpcmpeqq k1, zmm0, zmm1
-vmovdqu64 zmm4{{k1}}, ZMMWORD PTR [r9+128]
-vmovdqu64 zmm6{{k1}}, ZMMWORD PTR [r9+192]
-vpaddq zmm1, zmm1, zmm2
-add r9, 256
-sub r11d, 1
-jne 70b
-vpxorq zmm6, zmm6, zmm9
-vpsubq zmm6, zmm6, zmm9
-vmovdqu64 ZMMWORD PTR [rdi+8576], zmm4
-vmovdqu64 ZMMWORD PTR [rdi+8640], zmm6
+call 68b
 mov eax, 9
 kmovw k1, eax
 mov eax, 10
@@ -632,7 +435,7 @@ mov eax, 12
 kmovw k3, eax
 lea r9, [rip+96f]
 xor eax, eax
-71:
+72:
 vpermq ymm29{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+23296], 231
 vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+rax+8512]
 vpaddq ymm29, ymm29, ymm30
@@ -642,43 +445,20 @@ vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+23296], 230
 vpsubq ymm29, ymm29, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+23040], 228
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+768]
+vpaddq ymm29, ymm29, QWORD PTR [r9+rax+0]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23552], ymm29
 vpermq ymm29, YMMWORD PTR [rdi+rax*4+23296], 215
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+23296], 230
 vpsubq ymm29, ymm29, ymm30
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+23040], 228
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+1024]
+vpaddq ymm29, ymm29, QWORD PTR [r9+rax+0]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23808], ymm29
 add eax, 8
 cmp eax, 64
-jne 71b
-vmovdqu64 ymm0, YMMWORD PTR [rdi+23552]
-vmovdqu64 ymm1, YMMWORD PTR [rdi+23584]
-vmovdqu64 ymm2, YMMWORD PTR [rdi+23616]
-vmovdqu64 ymm3, YMMWORD PTR [rdi+23648]
-vmovdqu64 ymm4, YMMWORD PTR [rdi+23680]
-vmovdqu64 ymm5, YMMWORD PTR [rdi+23712]
-vmovdqu64 ymm6, YMMWORD PTR [rdi+23744]
-vmovdqu64 ymm7, YMMWORD PTR [rdi+23776]
-vmovdqu64 ymm8, YMMWORD PTR [rdi+23808]
-vmovdqu64 ymm9, YMMWORD PTR [rdi+23840]
-vmovdqu64 ymm10, YMMWORD PTR [rdi+23872]
-vmovdqu64 ymm11, YMMWORD PTR [rdi+23904]
-vmovdqu64 ymm12, YMMWORD PTR [rdi+23936]
-vmovdqu64 ymm13, YMMWORD PTR [rdi+23968]
-vmovdqu64 ymm14, YMMWORD PTR [rdi+24000]
-vmovdqu64 ymm15, YMMWORD PTR [rdi+24032]
-call 54f
-vmovdqu64 YMMWORD PTR [rdi+22272], ymm0
-vmovdqu64 YMMWORD PTR [rdi+22304], ymm1
-vmovdqu64 YMMWORD PTR [rdi+22336], ymm2
-vmovdqu64 YMMWORD PTR [rdi+22368], ymm3
-vmovdqu64 YMMWORD PTR [rdi+22400], ymm4
-vmovdqu64 YMMWORD PTR [rdi+22432], ymm5
-vmovdqu64 YMMWORD PTR [rdi+22464], ymm6
-vmovdqu64 YMMWORD PTR [rdi+22496], ymm7
+jne 72b
+lea rdx, [rdi+22272]
+call 56f
 mov eax, 11
 kmovw k1, eax
 mov eax, 9
@@ -689,9 +469,11 @@ mov eax, 14
 kmovw k4, eax
 mov eax, 10
 kmovw k5, eax
+mov eax, 13
+kmovw k6, eax
 lea r9, [rip+96f]
 xor eax, eax
-72:
+73:
 vpermq ymm29{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 225
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 230
 vpaddq ymm29, ymm29, ymm30
@@ -704,7 +486,7 @@ vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+rax*4+23296], 228
 vpsubq ymm29, ymm29, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+rax*4+23040], 196
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+1280]
+vpaddq ymm29, ymm29, QWORD PTR [r9+rax+0]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23552], ymm29
 vpermq ymm29{{k4}}{{z}}, YMMWORD PTR [rdi+rax*4+23296], 200
 vpsllq ymm29, ymm29, 1
@@ -722,47 +504,28 @@ vpsllq ymm30, ymm30, 1
 vpsubq ymm29, ymm29, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 228
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+1536]
+vpaddq ymm29{{k6}}, ymm29, QWORD PTR [r9+rax+0]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23808], ymm29
 add eax, 8
 cmp eax, 64
-jne 72b
-vmovdqu64 ymm0, YMMWORD PTR [rdi+23552]
-vmovdqu64 ymm1, YMMWORD PTR [rdi+23584]
-vmovdqu64 ymm2, YMMWORD PTR [rdi+23616]
-vmovdqu64 ymm3, YMMWORD PTR [rdi+23648]
-vmovdqu64 ymm4, YMMWORD PTR [rdi+23680]
-vmovdqu64 ymm5, YMMWORD PTR [rdi+23712]
-vmovdqu64 ymm6, YMMWORD PTR [rdi+23744]
-vmovdqu64 ymm7, YMMWORD PTR [rdi+23776]
-vmovdqu64 ymm8, YMMWORD PTR [rdi+23808]
-vmovdqu64 ymm9, YMMWORD PTR [rdi+23840]
-vmovdqu64 ymm10, YMMWORD PTR [rdi+23872]
-vmovdqu64 ymm11, YMMWORD PTR [rdi+23904]
-vmovdqu64 ymm12, YMMWORD PTR [rdi+23936]
-vmovdqu64 ymm13, YMMWORD PTR [rdi+23968]
-vmovdqu64 ymm14, YMMWORD PTR [rdi+24000]
-vmovdqu64 ymm15, YMMWORD PTR [rdi+24032]
-call 54f
-vmovdqu64 YMMWORD PTR [rdi+22528], ymm0
-vmovdqu64 YMMWORD PTR [rdi+22560], ymm1
-vmovdqu64 YMMWORD PTR [rdi+22592], ymm2
-vmovdqu64 YMMWORD PTR [rdi+22624], ymm3
-vmovdqu64 YMMWORD PTR [rdi+22656], ymm4
-vmovdqu64 YMMWORD PTR [rdi+22688], ymm5
-vmovdqu64 YMMWORD PTR [rdi+22720], ymm6
-vmovdqu64 YMMWORD PTR [rdi+22752], ymm7
+jne 73b
+lea rdx, [rdi+22528]
+call 56f
 mov eax, 9
 kmovw k1, eax
 mov eax, 10
 kmovw k2, eax
 mov eax, 12
 kmovw k3, eax
-mov eax, 11
+mov eax, 1
 kmovw k4, eax
+mov eax, 2
+kmovw k5, eax
+mov eax, 11
+kmovw k6, eax
 lea r9, [rip+96f]
 xor eax, eax
-73:
+74:
 vpermq ymm29{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 229
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 230
 vpaddq ymm29, ymm29, ymm30
@@ -777,44 +540,22 @@ vpsubq ymm29, ymm29, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 228
 vpsllq ymm30, ymm30, 2
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+1792]
+vpaddq ymm29{{k4}}, ymm29, QWORD PTR [r9+rax+128]{{1to4}}
+vpaddq ymm29{{k5}}, ymm29, QWORD PTR [r9+rax+192]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23552], ymm29
-vpermq ymm29{{k4}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 224
+vpermq ymm29{{k6}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 224
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 196
 vpaddq ymm29, ymm29, ymm30
-vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 229
+vpermq ymm30{{k6}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 229
 vpsllq ymm30, ymm30, 2
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+2048]
+vpaddq ymm29, ymm29, QWORD PTR [r9+rax+256]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23808], ymm29
 add eax, 8
 cmp eax, 64
-jne 73b
-vmovdqu64 ymm0, YMMWORD PTR [rdi+23552]
-vmovdqu64 ymm1, YMMWORD PTR [rdi+23584]
-vmovdqu64 ymm2, YMMWORD PTR [rdi+23616]
-vmovdqu64 ymm3, YMMWORD PTR [rdi+23648]
-vmovdqu64 ymm4, YMMWORD PTR [rdi+23680]
-vmovdqu64 ymm5, YMMWORD PTR [rdi+23712]
-vmovdqu64 ymm6, YMMWORD PTR [rdi+23744]
-vmovdqu64 ymm7, YMMWORD PTR [rdi+23776]
-vmovdqu64 ymm8, YMMWORD PTR [rdi+23808]
-vmovdqu64 ymm9, YMMWORD PTR [rdi+23840]
-vmovdqu64 ymm10, YMMWORD PTR [rdi+23872]
-vmovdqu64 ymm11, YMMWORD PTR [rdi+23904]
-vmovdqu64 ymm12, YMMWORD PTR [rdi+23936]
-vmovdqu64 ymm13, YMMWORD PTR [rdi+23968]
-vmovdqu64 ymm14, YMMWORD PTR [rdi+24000]
-vmovdqu64 ymm15, YMMWORD PTR [rdi+24032]
-call 54f
-vmovdqu64 YMMWORD PTR [rdi+22784], ymm0
-vmovdqu64 YMMWORD PTR [rdi+22816], ymm1
-vmovdqu64 YMMWORD PTR [rdi+22848], ymm2
-vmovdqu64 YMMWORD PTR [rdi+22880], ymm3
-vmovdqu64 YMMWORD PTR [rdi+22912], ymm4
-vmovdqu64 YMMWORD PTR [rdi+22944], ymm5
-vmovdqu64 YMMWORD PTR [rdi+22976], ymm6
-vmovdqu64 YMMWORD PTR [rdi+23008], ymm7
+jne 74b
+lea rdx, [rdi+22784]
+call 56f
 mov eax, 1
 kmovw k1, eax
 mov eax, 2
@@ -825,9 +566,11 @@ mov eax, 8
 kmovw k4, eax
 mov eax, 11
 kmovw k5, eax
+mov eax, 12
+kmovw k6, eax
 lea r9, [rip+96f]
 xor eax, eax
-74:
+75:
 vpermq ymm29{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 230
 vpsllq ymm29, ymm29, 2
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+rax*4+23296], 224
@@ -839,7 +582,7 @@ vpermq ymm30{{k4}}{{z}}, YMMWORD PTR [rdi+rax*4+23040], 228
 vpaddq ymm29, ymm29, ymm30
 vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+rax*4+22272], 232
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+2304]
+vpaddq ymm29, ymm29, QWORD PTR [r9+rax+64]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23552], ymm29
 vpermq ymm29{{k5}}{{z}}, YMMWORD PTR [rdi+rax*4+22784], 96
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22784], 230
@@ -852,36 +595,13 @@ vpaddq ymm29, ymm29, ymm30
 vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+rax*4+22528], 212
 vpsllq ymm30, ymm30, 2
 vpsubq ymm29, ymm29, ymm30
-vpaddq ymm29, ymm29, YMMWORD PTR [r9+rax*4+256]
+vpaddq ymm29{{k6}}, ymm29, QWORD PTR [r9+rax+256]{{1to4}}
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23808], ymm29
 add eax, 8
 cmp eax, 64
-jne 74b
-vmovdqu64 ymm0, YMMWORD PTR [rdi+23552]
-vmovdqu64 ymm1, YMMWORD PTR [rdi+23584]
-vmovdqu64 ymm2, YMMWORD PTR [rdi+23616]
-vmovdqu64 ymm3, YMMWORD PTR [rdi+23648]
-vmovdqu64 ymm4, YMMWORD PTR [rdi+23680]
-vmovdqu64 ymm5, YMMWORD PTR [rdi+23712]
-vmovdqu64 ymm6, YMMWORD PTR [rdi+23744]
-vmovdqu64 ymm7, YMMWORD PTR [rdi+23776]
-vmovdqu64 ymm8, YMMWORD PTR [rdi+23808]
-vmovdqu64 ymm9, YMMWORD PTR [rdi+23840]
-vmovdqu64 ymm10, YMMWORD PTR [rdi+23872]
-vmovdqu64 ymm11, YMMWORD PTR [rdi+23904]
-vmovdqu64 ymm12, YMMWORD PTR [rdi+23936]
-vmovdqu64 ymm13, YMMWORD PTR [rdi+23968]
-vmovdqu64 ymm14, YMMWORD PTR [rdi+24000]
-vmovdqu64 ymm15, YMMWORD PTR [rdi+24032]
-call 54f
-vmovdqu64 YMMWORD PTR [rdi+23040], ymm0
-vmovdqu64 YMMWORD PTR [rdi+23072], ymm1
-vmovdqu64 YMMWORD PTR [rdi+23104], ymm2
-vmovdqu64 YMMWORD PTR [rdi+23136], ymm3
-vmovdqu64 YMMWORD PTR [rdi+23168], ymm4
-vmovdqu64 YMMWORD PTR [rdi+23200], ymm5
-vmovdqu64 YMMWORD PTR [rdi+23232], ymm6
-vmovdqu64 YMMWORD PTR [rdi+23264], ymm7
+jne 75b
+lea rdx, [rdi+23040]
+call 56f
 mov eax, 1
 kmovw k1, eax
 mov eax, 2
@@ -893,7 +613,7 @@ kmovw k4, eax
 mov eax, 14
 kmovw k5, eax
 xor eax, eax
-75:
+76:
 vpermq ymm29{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22784], 228
 vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+rax*4+22784], 230
 vpaddq ymm29, ymm29, ymm30
@@ -913,7 +633,47 @@ vpaddq ymm29, ymm29, ymm30
 vmovdqu64 YMMWORD PTR [rdi+rax*4+23808], ymm29
 add eax, 8
 cmp eax, 64
-jne 75b
+jne 76b
+lea rdx, [rdi+23296]
+call 56f
+vmovdqu64 ymm29, YMMWORD PTR [rdi+8512]
+vmovdqu64 YMMWORD PTR [rdi+8704], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+8544]
+vmovdqu64 YMMWORD PTR [rdi+8736], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+8576]
+vmovdqu64 YMMWORD PTR [rdi+8448], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+8608]
+vmovdqu64 YMMWORD PTR [rdi+8480], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+8640]
+vmovdqu64 YMMWORD PTR [rdi+8512], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+8672]
+vmovdqu64 YMMWORD PTR [rdi+8544], ymm29
+sub ebx, 1
+jns 71b
+push rsi
+lea rsi, [rip+203f]
+call 98f
+pop rsi
+ret
+57:
+vmovdqu64 ymm29, YMMWORD PTR [rdi+13824]
+vmovdqu64 YMMWORD PTR [rdx+0], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+13856]
+vmovdqu64 YMMWORD PTR [rdx+32], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+13888]
+vmovdqu64 YMMWORD PTR [rdx+64], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+13920]
+vmovdqu64 YMMWORD PTR [rdx+96], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+13952]
+vmovdqu64 YMMWORD PTR [rdx+128], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+13984]
+vmovdqu64 YMMWORD PTR [rdx+160], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+14016]
+vmovdqu64 YMMWORD PTR [rdx+192], ymm29
+vmovdqu64 ymm29, YMMWORD PTR [rdi+14048]
+vmovdqu64 YMMWORD PTR [rdx+224], ymm29
+ret
+56:
 vmovdqu64 ymm0, YMMWORD PTR [rdi+23552]
 vmovdqu64 ymm1, YMMWORD PTR [rdi+23584]
 vmovdqu64 ymm2, YMMWORD PTR [rdi+23616]
@@ -931,583 +691,19 @@ vmovdqu64 ymm13, YMMWORD PTR [rdi+23968]
 vmovdqu64 ymm14, YMMWORD PTR [rdi+24000]
 vmovdqu64 ymm15, YMMWORD PTR [rdi+24032]
 call 54f
-vmovdqu64 YMMWORD PTR [rdi+23296], ymm0
-vmovdqu64 YMMWORD PTR [rdi+23328], ymm1
-vmovdqu64 YMMWORD PTR [rdi+23360], ymm2
-vmovdqu64 YMMWORD PTR [rdi+23392], ymm3
-vmovdqu64 YMMWORD PTR [rdi+23424], ymm4
-vmovdqu64 YMMWORD PTR [rdi+23456], ymm5
-vmovdqu64 YMMWORD PTR [rdi+23488], ymm6
-vmovdqu64 YMMWORD PTR [rdi+23520], ymm7
-vmovdqu64 ymm29, YMMWORD PTR [rdi+8512]
-vmovdqu64 YMMWORD PTR [rdi+8704], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+8544]
-vmovdqu64 YMMWORD PTR [rdi+8736], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+8576]
-vmovdqu64 YMMWORD PTR [rdi+8448], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+8608]
-vmovdqu64 YMMWORD PTR [rdi+8480], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+8640]
-vmovdqu64 YMMWORD PTR [rdi+8512], ymm29
-vmovdqu64 ymm29, YMMWORD PTR [rdi+8672]
-vmovdqu64 YMMWORD PTR [rdi+8544], ymm29
-sub ebx, 1
-jns 69b
-mov eax, 9
-kmovw k1, eax
-vpermq ymm0{{k1}}{{z}}, YMMWORD PTR [rdi+23040], 231
-mov eax, 10
-kmovw k2, eax
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23296], 228
-vpaddq ymm0, ymm0, ymm30
-mov eax, 12
-kmovw k3, eax
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8704]
-vpaddq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+2560]
-vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+23072], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23328], 228
-vpaddq ymm1, ymm1, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8712]
-vpaddq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+2592]
-vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+23104], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23360], 228
-vpaddq ymm2, ymm2, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8720]
-vpaddq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+2624]
-vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+23136], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23392], 228
-vpaddq ymm3, ymm3, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8728]
-vpaddq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+2656]
-vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+23168], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23424], 228
-vpaddq ymm4, ymm4, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8736]
-vpaddq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+2688]
-vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+23200], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23456], 228
-vpaddq ymm5, ymm5, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8744]
-vpaddq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+2720]
-vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+23232], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23488], 228
-vpaddq ymm6, ymm6, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8752]
-vpaddq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+2752]
-vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+23264], 231
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23520], 228
-vpaddq ymm7, ymm7, ymm30
-vpbroadcastq ymm30{{k3}}{{z}}, QWORD PTR [rdi+8760]
-vpaddq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+2784]
-vpbroadcastq ymm8{{k1}}{{z}}, QWORD PTR [rdi+14976]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15040]
-vpaddq ymm8, ymm8, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23296], 212
-vpaddq ymm8, ymm8, ymm30
-vpbroadcastq ymm9{{k1}}{{z}}, QWORD PTR [rdi+14984]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15048]
-vpaddq ymm9, ymm9, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23328], 212
-vpaddq ymm9, ymm9, ymm30
-vpbroadcastq ymm10{{k1}}{{z}}, QWORD PTR [rdi+14992]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15056]
-vpaddq ymm10, ymm10, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23360], 212
-vpaddq ymm10, ymm10, ymm30
-vpbroadcastq ymm11{{k1}}{{z}}, QWORD PTR [rdi+15000]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15064]
-vpaddq ymm11, ymm11, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23392], 212
-vpaddq ymm11, ymm11, ymm30
-vpbroadcastq ymm12{{k1}}{{z}}, QWORD PTR [rdi+15008]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15072]
-vpaddq ymm12, ymm12, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23424], 212
-vpaddq ymm12, ymm12, ymm30
-vpbroadcastq ymm13{{k1}}{{z}}, QWORD PTR [rdi+15016]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15080]
-vpaddq ymm13, ymm13, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23456], 212
-vpaddq ymm13, ymm13, ymm30
-vpbroadcastq ymm14{{k1}}{{z}}, QWORD PTR [rdi+15024]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15088]
-vpaddq ymm14, ymm14, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23488], 212
-vpaddq ymm14, ymm14, ymm30
-vpbroadcastq ymm15{{k1}}{{z}}, QWORD PTR [rdi+15032]
-vpbroadcastq ymm30{{k2}}{{z}}, QWORD PTR [rdi+15096]
-vpaddq ymm15, ymm15, ymm30
-vpermq ymm30{{k3}}{{z}}, YMMWORD PTR [rdi+23520], 212
-vpaddq ymm15, ymm15, ymm30
-call 54f
-vmovdqu64 YMMWORD PTR [rdi+24064], ymm0
-vmovdqu64 YMMWORD PTR [rdi+24096], ymm1
-vmovdqu64 YMMWORD PTR [rdi+24128], ymm2
-vmovdqu64 YMMWORD PTR [rdi+24160], ymm3
-vmovdqu64 YMMWORD PTR [rdi+24192], ymm4
-vmovdqu64 YMMWORD PTR [rdi+24224], ymm5
-vmovdqu64 YMMWORD PTR [rdi+24256], ymm6
-vmovdqu64 YMMWORD PTR [rdi+24288], ymm7
-mov eax, 13
-kmovw k1, eax
-vpermq ymm0{{k1}}{{z}}, YMMWORD PTR [rdi+23296], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23040], 228
-vpaddq ymm0, ymm0, ymm30
-mov eax, 14
-kmovw k2, eax
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23296], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm0, ymm0, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24064], 232
-vpsubq ymm0, ymm0, ymm30
-vpaddq ymm0, ymm0, YMMWORD PTR [rip+96f+2304]
-vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+23328], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23072], 228
-vpaddq ymm1, ymm1, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23328], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm1, ymm1, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24096], 232
-vpsubq ymm1, ymm1, ymm30
-vpaddq ymm1, ymm1, YMMWORD PTR [rip+96f+2336]
-vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+23360], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23104], 228
-vpaddq ymm2, ymm2, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23360], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm2, ymm2, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24128], 232
-vpsubq ymm2, ymm2, ymm30
-vpaddq ymm2, ymm2, YMMWORD PTR [rip+96f+2368]
-vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+23392], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23136], 228
-vpaddq ymm3, ymm3, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23392], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm3, ymm3, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24160], 232
-vpsubq ymm3, ymm3, ymm30
-vpaddq ymm3, ymm3, YMMWORD PTR [rip+96f+2400]
-vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+23424], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23168], 228
-vpaddq ymm4, ymm4, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23424], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm4, ymm4, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24192], 232
-vpsubq ymm4, ymm4, ymm30
-vpaddq ymm4, ymm4, YMMWORD PTR [rip+96f+2432]
-vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+23456], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23200], 228
-vpaddq ymm5, ymm5, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23456], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm5, ymm5, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24224], 232
-vpsubq ymm5, ymm5, ymm30
-vpaddq ymm5, ymm5, YMMWORD PTR [rip+96f+2464]
-vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+23488], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23232], 228
-vpaddq ymm6, ymm6, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23488], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm6, ymm6, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24256], 232
-vpsubq ymm6, ymm6, ymm30
-vpaddq ymm6, ymm6, YMMWORD PTR [rip+96f+2496]
-vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+23520], 230
-vpermq ymm30{{k1}}{{z}}, YMMWORD PTR [rdi+23264], 228
-vpaddq ymm7, ymm7, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+23520], 224
-vpsllq ymm30, ymm30, 1
-vpaddq ymm7, ymm7, ymm30
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24288], 232
-vpsubq ymm7, ymm7, ymm30
-vpaddq ymm7, ymm7, YMMWORD PTR [rip+96f+2528]
-vmovdqu64 ymm8, YMMWORD PTR [rdi+24064]
-vmovdqu64 ymm9, YMMWORD PTR [rdi+24096]
-vmovdqu64 ymm10, YMMWORD PTR [rdi+24128]
-vmovdqu64 ymm11, YMMWORD PTR [rdi+24160]
-vmovdqu64 ymm12, YMMWORD PTR [rdi+24192]
-vmovdqu64 ymm13, YMMWORD PTR [rdi+24224]
-vmovdqu64 ymm14, YMMWORD PTR [rdi+24256]
-vmovdqu64 ymm15, YMMWORD PTR [rdi+24288]
-call 54f
-vmovdqu64 YMMWORD PTR [rdi+24320], ymm0
-vmovdqu64 YMMWORD PTR [rdi+24352], ymm1
-vmovdqu64 YMMWORD PTR [rdi+24384], ymm2
-vmovdqu64 YMMWORD PTR [rdi+24416], ymm3
-vmovdqu64 YMMWORD PTR [rdi+24448], ymm4
-vmovdqu64 YMMWORD PTR [rdi+24480], ymm5
-vmovdqu64 YMMWORD PTR [rdi+24512], ymm6
-vmovdqu64 YMMWORD PTR [rdi+24544], ymm7
-mov eax, 3
-kmovw k1, eax
-vpermq ymm0{{k1}}{{z}}, YMMWORD PTR [rdi+24320], 228
-vpsllq ymm0, ymm0, 1
-mov eax, 4
-kmovw k2, eax
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24064], 196
-vpaddq ymm0, ymm0, ymm30
-vpermq ymm1{{k1}}{{z}}, YMMWORD PTR [rdi+24352], 228
-vpsllq ymm1, ymm1, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24096], 196
-vpaddq ymm1, ymm1, ymm30
-vpermq ymm2{{k1}}{{z}}, YMMWORD PTR [rdi+24384], 228
-vpsllq ymm2, ymm2, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24128], 196
-vpaddq ymm2, ymm2, ymm30
-vpermq ymm3{{k1}}{{z}}, YMMWORD PTR [rdi+24416], 228
-vpsllq ymm3, ymm3, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24160], 196
-vpaddq ymm3, ymm3, ymm30
-vpermq ymm4{{k1}}{{z}}, YMMWORD PTR [rdi+24448], 228
-vpsllq ymm4, ymm4, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24192], 196
-vpaddq ymm4, ymm4, ymm30
-vpermq ymm5{{k1}}{{z}}, YMMWORD PTR [rdi+24480], 228
-vpsllq ymm5, ymm5, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24224], 196
-vpaddq ymm5, ymm5, ymm30
-vpermq ymm6{{k1}}{{z}}, YMMWORD PTR [rdi+24512], 228
-vpsllq ymm6, ymm6, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24256], 196
-vpaddq ymm6, ymm6, ymm30
-vpermq ymm7{{k1}}{{z}}, YMMWORD PTR [rdi+24544], 228
-vpsllq ymm7, ymm7, 1
-vpermq ymm30{{k2}}{{z}}, YMMWORD PTR [rdi+24288], 196
-vpaddq ymm7, ymm7, ymm30
-vmovdqu64 ymm31, YMMWORD PTR [r10]
-vpaddq ymm31, ymm0, ymm31
-vmovdqu64 ymm30, YMMWORD PTR [r10+32]
-vpaddq ymm30, ymm1, ymm30
-vmovdqu64 ymm29, YMMWORD PTR [r10+64]
-vpaddq ymm29, ymm2, ymm29
-vmovdqu64 ymm28, YMMWORD PTR [r10+32]
-vpaddq ymm28, ymm3, ymm28
-vmovdqu64 ymm27, YMMWORD PTR [r10+32]
-vpaddq ymm27, ymm4, ymm27
-vmovdqu64 ymm26, YMMWORD PTR [r10+32]
-vpaddq ymm26, ymm5, ymm26
-vmovdqu64 ymm25, YMMWORD PTR [r10+32]
-vpaddq ymm25, ymm6, ymm25
-vmovdqu64 ymm24, YMMWORD PTR [r10+32]
-vpaddq ymm24, ymm7, ymm24
-vpsrlq ymm23, ymm24, 48
-vpsllq ymm22, ymm23, 32
-vmovdqu64 ymm21, YMMWORD PTR [r10+96]
-vpandq ymm21, ymm24, ymm21
-vpsubq ymm31, ymm31, ymm22
-vpaddq ymm31, ymm31, ymm23
-vpaddq ymm29, ymm29, ymm22
-vpaddq ymm29, ymm29, ymm23
-vmovdqu64 ymm0, YMMWORD PTR [r10+96]
-vpandq ymm0, ymm31, ymm0
-vmovdqu64 ymm24, YMMWORD PTR [r10+96]
-vpandq ymm24, ymm30, ymm24
-vmovdqu64 ymm23, YMMWORD PTR [r10+96]
-vpandq ymm23, ymm29, ymm23
-vmovdqu64 ymm22, YMMWORD PTR [r10+96]
-vpandq ymm22, ymm28, ymm22
-vmovdqu64 ymm20, YMMWORD PTR [r10+96]
-vpandq ymm20, ymm27, ymm20
-vmovdqu64 ymm19, YMMWORD PTR [r10+96]
-vpandq ymm19, ymm26, ymm19
-vmovdqu64 ymm18, YMMWORD PTR [r10+96]
-vpandq ymm18, ymm25, ymm18
-vpsrlq ymm31, ymm31, 48
-vpsrlq ymm30, ymm30, 48
-vpsrlq ymm29, ymm29, 48
-vpsrlq ymm28, ymm28, 48
-vpsrlq ymm27, ymm27, 48
-vpsrlq ymm26, ymm26, 48
-vpsrlq ymm25, ymm25, 48
-vpaddq ymm1, ymm24, ymm31
-vpaddq ymm2, ymm23, ymm30
-vpaddq ymm3, ymm22, ymm29
-vpaddq ymm4, ymm20, ymm28
-vpaddq ymm5, ymm19, ymm27
-vpaddq ymm6, ymm18, ymm26
-vpaddq ymm7, ymm21, ymm25
-vmovdqu64 YMMWORD PTR [rdi+3008], ymm0
-vmovdqu64 YMMWORD PTR [rdi+3040], ymm1
-vmovdqu64 YMMWORD PTR [rdi+3072], ymm2
-vmovdqu64 YMMWORD PTR [rdi+3104], ymm3
-vmovdqu64 YMMWORD PTR [rdi+3136], ymm4
-vmovdqu64 YMMWORD PTR [rdi+3168], ymm5
-vmovdqu64 YMMWORD PTR [rdi+3200], ymm6
-vmovdqu64 YMMWORD PTR [rdi+3232], ymm7
-vzeroupper
-movq xmm10, rsi
-mov rax, QWORD PTR [rdi+3040]
-mov rcx, QWORD PTR [rdi+3104]
-mov rdx, QWORD PTR [rdi+3168]
-mov r14, QWORD PTR [rdi+3232]
-mov r8, rax
-shl r8, 48
-shr rax, 16
-mov r9, rcx
-shl r9, 16
-shr rcx, 48
-mov r10, rdx
-shl r10, 48
-or r10, rcx
-shr rdx, 16
-mov r11, r14
-shl r11, 16
-shr r14, 48
-mov QWORD PTR [rdi+736], r8
-mov QWORD PTR [rdi+744], rax
-mov QWORD PTR [rdi+752], r9
-mov QWORD PTR [rdi+760], r10
-mov QWORD PTR [rdi+768], rdx
-mov QWORD PTR [rdi+776], r11
-mov r8, QWORD PTR [rdi+3008]
-mov r9, QWORD PTR [rdi+3072]
-mov r10, r9
-shl r9, 32
-shr r10, 32
-mov r11, QWORD PTR [rdi+3136]
-mov r12, QWORD PTR [rdi+3200]
-mov r13, r12
-shl r12, 32
-shr r13, 32
-add r8, QWORD PTR [rdi+736]
-adc r9, QWORD PTR [rdi+744]
-adc r10, QWORD PTR [rdi+752]
-adc r11, QWORD PTR [rdi+760]
-adc r12, QWORD PTR [rdi+768]
-adc r13, QWORD PTR [rdi+776]
-adc r14, 0
-sub r8, QWORD PTR [rdi+64]
-sbb r9, QWORD PTR [rdi+72]
-sbb r10, QWORD PTR [rdi+80]
-sbb r11, QWORD PTR [rdi+88]
-sbb r12, QWORD PTR [rdi+96]
-sbb r13, QWORD PTR [rdi+104]
-sbb r14, 0
-sbb rax, rax
-mov ecx, eax
-mov rdx, rax
-shl rdx, 32
-mov r14, rax
-shl r14, 1
-add r8, rcx
-adc r9, rdx
-adc r10, r14
-adc r11, rax
-adc r12, rax
-adc r13, rax
-mov QWORD PTR [rdi+736], r8
-mov QWORD PTR [rdi+744], r9
-mov QWORD PTR [rdi+752], r10
-mov QWORD PTR [rdi+760], r11
-mov QWORD PTR [rdi+768], r12
-mov QWORD PTR [rdi+776], r13
-mov rax, QWORD PTR [rdi+3048]
-mov rcx, QWORD PTR [rdi+3112]
-mov rdx, QWORD PTR [rdi+3176]
-mov r14, QWORD PTR [rdi+3240]
-mov r8, rax
-shl r8, 48
-shr rax, 16
-mov r9, rcx
-shl r9, 16
-shr rcx, 48
-mov r10, rdx
-shl r10, 48
-or r10, rcx
-shr rdx, 16
-mov r11, r14
-shl r11, 16
-shr r14, 48
-mov QWORD PTR [rdi+784], r8
-mov QWORD PTR [rdi+792], rax
-mov QWORD PTR [rdi+800], r9
-mov QWORD PTR [rdi+808], r10
-mov QWORD PTR [rdi+816], rdx
-mov QWORD PTR [rdi+824], r11
-mov r8, QWORD PTR [rdi+3016]
-mov r9, QWORD PTR [rdi+3080]
-mov r10, r9
-shl r9, 32
-shr r10, 32
-mov r11, QWORD PTR [rdi+3144]
-mov r12, QWORD PTR [rdi+3208]
-mov r13, r12
-shl r12, 32
-shr r13, 32
-add r8, QWORD PTR [rdi+784]
-adc r9, QWORD PTR [rdi+792]
-adc r10, QWORD PTR [rdi+800]
-adc r11, QWORD PTR [rdi+808]
-adc r12, QWORD PTR [rdi+816]
-adc r13, QWORD PTR [rdi+824]
-adc r14, 0
-sub r8, QWORD PTR [rdi+64]
-sbb r9, QWORD PTR [rdi+72]
-sbb r10, QWORD PTR [rdi+80]
-sbb r11, QWORD PTR [rdi+88]
-sbb r12, QWORD PTR [rdi+96]
-sbb r13, QWORD PTR [rdi+104]
-sbb r14, 0
-sbb rax, rax
-mov ecx, eax
-mov rdx, rax
-shl rdx, 32
-mov r14, rax
-shl r14, 1
-add r8, rcx
-adc r9, rdx
-adc r10, r14
-adc r11, rax
-adc r12, rax
-adc r13, rax
-mov QWORD PTR [rdi+784], r8
-mov QWORD PTR [rdi+792], r9
-mov QWORD PTR [rdi+800], r10
-mov QWORD PTR [rdi+808], r11
-mov QWORD PTR [rdi+816], r12
-mov QWORD PTR [rdi+824], r13
-mov rax, QWORD PTR [rdi+3056]
-mov rcx, QWORD PTR [rdi+3120]
-mov rdx, QWORD PTR [rdi+3184]
-mov r14, QWORD PTR [rdi+3248]
-mov r8, rax
-shl r8, 48
-shr rax, 16
-mov r9, rcx
-shl r9, 16
-shr rcx, 48
-mov r10, rdx
-shl r10, 48
-or r10, rcx
-shr rdx, 16
-mov r11, r14
-shl r11, 16
-shr r14, 48
-mov QWORD PTR [rdi+832], r8
-mov QWORD PTR [rdi+840], rax
-mov QWORD PTR [rdi+848], r9
-mov QWORD PTR [rdi+856], r10
-mov QWORD PTR [rdi+864], rdx
-mov QWORD PTR [rdi+872], r11
-mov r8, QWORD PTR [rdi+3024]
-mov r9, QWORD PTR [rdi+3088]
-mov r10, r9
-shl r9, 32
-shr r10, 32
-mov r11, QWORD PTR [rdi+3152]
-mov r12, QWORD PTR [rdi+3216]
-mov r13, r12
-shl r12, 32
-shr r13, 32
-add r8, QWORD PTR [rdi+832]
-adc r9, QWORD PTR [rdi+840]
-adc r10, QWORD PTR [rdi+848]
-adc r11, QWORD PTR [rdi+856]
-adc r12, QWORD PTR [rdi+864]
-adc r13, QWORD PTR [rdi+872]
-adc r14, 0
-sub r8, QWORD PTR [rdi+64]
-sbb r9, QWORD PTR [rdi+72]
-sbb r10, QWORD PTR [rdi+80]
-sbb r11, QWORD PTR [rdi+88]
-sbb r12, QWORD PTR [rdi+96]
-sbb r13, QWORD PTR [rdi+104]
-sbb r14, 0
-sbb rax, rax
-mov ecx, eax
-mov rdx, rax
-shl rdx, 32
-mov r14, rax
-shl r14, 1
-add r8, rcx
-adc r9, rdx
-adc r10, r14
-adc r11, rax
-adc r12, rax
-adc r13, rax
-mov QWORD PTR [rdi+832], r8
-mov QWORD PTR [rdi+840], r9
-mov QWORD PTR [rdi+848], r10
-mov QWORD PTR [rdi+856], r11
-mov QWORD PTR [rdi+864], r12
-mov QWORD PTR [rdi+872], r13
-movabs rax, -17179869182
-mov QWORD PTR [rdi+928], rax
-movabs rax, 17179869185
-mov QWORD PTR [rdi+936], rax
-movabs rax, -17179869184
-mov QWORD PTR [rdi+944], rax
-movabs rax, 17179869185
-mov QWORD PTR [rdi+952], rax
-mov eax, 2
-mov QWORD PTR [rdi+960], rax
-xor eax, eax
-mov QWORD PTR [rdi+968], rax
+vmovdqu64 YMMWORD PTR [rdx+0], ymm0
+vmovdqu64 YMMWORD PTR [rdx+32], ymm1
+vmovdqu64 YMMWORD PTR [rdx+64], ymm2
+vmovdqu64 YMMWORD PTR [rdx+96], ymm3
+vmovdqu64 YMMWORD PTR [rdx+128], ymm4
+vmovdqu64 YMMWORD PTR [rdx+160], ymm5
+vmovdqu64 YMMWORD PTR [rdx+192], ymm6
+vmovdqu64 YMMWORD PTR [rdx+224], ymm7
 ret
+.globl vg_comb384_k51
+vg_comb384_k51:
 51:
-vmovdqu64 ymm31, YMMWORD PTR [r10]
-vpaddq ymm31, ymm0, ymm31
-vmovdqu64 ymm30, YMMWORD PTR [r10+32]
-vpaddq ymm30, ymm1, ymm30
-vmovdqu64 ymm29, YMMWORD PTR [r10+64]
-vpaddq ymm29, ymm2, ymm29
-vmovdqu64 ymm28, YMMWORD PTR [r10+32]
-vpaddq ymm28, ymm3, ymm28
-vmovdqu64 ymm27, YMMWORD PTR [r10+32]
-vpaddq ymm27, ymm4, ymm27
-vmovdqu64 ymm26, YMMWORD PTR [r10+32]
-vpaddq ymm26, ymm5, ymm26
-vmovdqu64 ymm25, YMMWORD PTR [r10+32]
-vpaddq ymm25, ymm6, ymm25
-vmovdqu64 ymm24, YMMWORD PTR [r10+32]
-vpaddq ymm24, ymm7, ymm24
-vpsrlq ymm23, ymm24, 48
-vpsllq ymm22, ymm23, 32
-vmovdqu64 ymm21, YMMWORD PTR [r10+96]
-vpandq ymm21, ymm24, ymm21
-vpsubq ymm31, ymm31, ymm22
-vpaddq ymm31, ymm31, ymm23
-vpaddq ymm29, ymm29, ymm22
-vpaddq ymm29, ymm29, ymm23
-vmovdqu64 ymm0, YMMWORD PTR [r10+96]
-vpandq ymm0, ymm31, ymm0
-vmovdqu64 ymm24, YMMWORD PTR [r10+96]
-vpandq ymm24, ymm30, ymm24
-vmovdqu64 ymm23, YMMWORD PTR [r10+96]
-vpandq ymm23, ymm29, ymm23
-vmovdqu64 ymm22, YMMWORD PTR [r10+96]
-vpandq ymm22, ymm28, ymm22
-vmovdqu64 ymm20, YMMWORD PTR [r10+96]
-vpandq ymm20, ymm27, ymm20
-vmovdqu64 ymm19, YMMWORD PTR [r10+96]
-vpandq ymm19, ymm26, ymm19
-vmovdqu64 ymm18, YMMWORD PTR [r10+96]
-vpandq ymm18, ymm25, ymm18
-vpsrlq ymm31, ymm31, 48
-vpsrlq ymm30, ymm30, 48
-vpsrlq ymm29, ymm29, 48
-vpsrlq ymm28, ymm28, 48
-vpsrlq ymm27, ymm27, 48
-vpsrlq ymm26, ymm26, 48
-vpsrlq ymm25, ymm25, 48
-vpaddq ymm1, ymm24, ymm31
-vpaddq ymm2, ymm23, ymm30
-vpaddq ymm3, ymm22, ymm29
-vpaddq ymm4, ymm20, ymm28
-vpaddq ymm5, ymm19, ymm27
-vpaddq ymm6, ymm18, ymm26
-vpaddq ymm7, ymm21, ymm25
+call 55f
 52:
 vmovdqu64 ymm31, YMMWORD PTR [r10]
 vpaddq ymm31, ymm8, ymm31
@@ -1563,58 +759,7 @@ vpaddq ymm14, ymm18, ymm26
 vpaddq ymm15, ymm21, ymm25
 jmp 54f
 53:
-vmovdqu64 ymm31, YMMWORD PTR [r10]
-vpaddq ymm31, ymm0, ymm31
-vmovdqu64 ymm30, YMMWORD PTR [r10+32]
-vpaddq ymm30, ymm1, ymm30
-vmovdqu64 ymm29, YMMWORD PTR [r10+64]
-vpaddq ymm29, ymm2, ymm29
-vmovdqu64 ymm28, YMMWORD PTR [r10+32]
-vpaddq ymm28, ymm3, ymm28
-vmovdqu64 ymm27, YMMWORD PTR [r10+32]
-vpaddq ymm27, ymm4, ymm27
-vmovdqu64 ymm26, YMMWORD PTR [r10+32]
-vpaddq ymm26, ymm5, ymm26
-vmovdqu64 ymm25, YMMWORD PTR [r10+32]
-vpaddq ymm25, ymm6, ymm25
-vmovdqu64 ymm24, YMMWORD PTR [r10+32]
-vpaddq ymm24, ymm7, ymm24
-vpsrlq ymm23, ymm24, 48
-vpsllq ymm22, ymm23, 32
-vmovdqu64 ymm21, YMMWORD PTR [r10+96]
-vpandq ymm21, ymm24, ymm21
-vpsubq ymm31, ymm31, ymm22
-vpaddq ymm31, ymm31, ymm23
-vpaddq ymm29, ymm29, ymm22
-vpaddq ymm29, ymm29, ymm23
-vmovdqu64 ymm0, YMMWORD PTR [r10+96]
-vpandq ymm0, ymm31, ymm0
-vmovdqu64 ymm24, YMMWORD PTR [r10+96]
-vpandq ymm24, ymm30, ymm24
-vmovdqu64 ymm23, YMMWORD PTR [r10+96]
-vpandq ymm23, ymm29, ymm23
-vmovdqu64 ymm22, YMMWORD PTR [r10+96]
-vpandq ymm22, ymm28, ymm22
-vmovdqu64 ymm20, YMMWORD PTR [r10+96]
-vpandq ymm20, ymm27, ymm20
-vmovdqu64 ymm19, YMMWORD PTR [r10+96]
-vpandq ymm19, ymm26, ymm19
-vmovdqu64 ymm18, YMMWORD PTR [r10+96]
-vpandq ymm18, ymm25, ymm18
-vpsrlq ymm31, ymm31, 48
-vpsrlq ymm30, ymm30, 48
-vpsrlq ymm29, ymm29, 48
-vpsrlq ymm28, ymm28, 48
-vpsrlq ymm27, ymm27, 48
-vpsrlq ymm26, ymm26, 48
-vpsrlq ymm25, ymm25, 48
-vpaddq ymm1, ymm24, ymm31
-vpaddq ymm2, ymm23, ymm30
-vpaddq ymm3, ymm22, ymm29
-vpaddq ymm4, ymm20, ymm28
-vpaddq ymm5, ymm19, ymm27
-vpaddq ymm6, ymm18, ymm26
-vpaddq ymm7, ymm21, ymm25
+call 55f
 54:
 .att_syntax prefix
 kmovd 8f+40(%rip), %k1
@@ -1954,7 +1099,7 @@ movzx r11d, BYTE PTR [rsi]
 test r11b, 128
 jnz 89f
 mov r8, rsi
-add rsi, 9
+add rsi, 5
 test r11b, 64
 jnz 87f
 test r11b, 16
@@ -2042,52 +1187,60 @@ vmovdqu64 zmm21, ZMMWORD PTR [rip+99f]
 vpermi2q zmm21, zmm29, zmm31
 vmovdqu64 zmm23, ZMMWORD PTR [rip+99f+64]
 vpermi2q zmm23, zmm29, zmm31
-movzx eax, WORD PTR [r8+1]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+1]
+cmp eax, 255
 je 77f
-vmovdqu64 ZMMWORD PTR [rdi+rax], zmm20
+shl eax, 6
+vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm20
 77:
-movzx eax, WORD PTR [r8+3]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+2]
+cmp eax, 255
 je 78f
-vmovdqu64 ZMMWORD PTR [rdi+rax], zmm21
+shl eax, 6
+vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm21
 78:
-movzx eax, WORD PTR [r8+5]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+3]
+cmp eax, 255
 je 79f
-vmovdqu64 ZMMWORD PTR [rdi+rax], zmm22
+shl eax, 6
+vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm22
 79:
-movzx eax, WORD PTR [r8+7]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+4]
+cmp eax, 255
 je 80f
-vmovdqu64 ZMMWORD PTR [rdi+rax], zmm23
+shl eax, 6
+vmovdqu64 ZMMWORD PTR [rdi+rax+8192], zmm23
 80:
 jmp 98b
 83:
-movzx eax, WORD PTR [r8+1]
-lea rcx, [rdi+rax]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+1]
+shl eax, 6
+lea rcx, [rdi+rax+8192]
+cmp eax, 255*64
 jne 92f
 lea rcx, [rdi+13312]
 92:
 call 84f
-movzx eax, WORD PTR [r8+3]
-lea rcx, [rdi+rax]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+2]
+shl eax, 6
+lea rcx, [rdi+rax+8192]
+cmp eax, 255*64
 jne 93f
 lea rcx, [rdi+13312]
 93:
 call 84f
-movzx eax, WORD PTR [r8+5]
-lea rcx, [rdi+rax]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+3]
+shl eax, 6
+lea rcx, [rdi+rax+8192]
+cmp eax, 255*64
 jne 94f
 lea rcx, [rdi+13312]
 94:
 call 84f
-movzx eax, WORD PTR [r8+7]
-lea rcx, [rdi+rax]
-cmp eax, 65535
+movzx eax, BYTE PTR [r8+4]
+shl eax, 6
+lea rcx, [rdi+rax+8192]
+cmp eax, 255*64
 jne 95f
 lea rcx, [rdi+13312]
 95:
@@ -2193,262 +1346,192 @@ ret
 .quad 1688875630067706, 1688849860263930, 1688824090460148, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
 .quad 1407396358389755, 1407374883553275, 1407353408716790, 1407374883553275, 1407374883553275, 1407374883553275, 1407374883553275, 1407374883553275
 .quad 1970359196712952, 2251799813685241, 2251765453946864, 2251799813685240, 2251799813685240, 2251799813685240, 2251799813685240, 2251799813685240
+.quad 1688875630067706, 1688849860263930, 1970299067170804, 1688849860263929, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
 201:
-.byte 64, 0, 55, 64, 55, 128, 55, 192, 55, 192, 8
-.byte 9, 128, 55, 192, 55, 255, 255, 255, 255, 81, 55, 16, 55, 208, 32, 208, 32
-.byte 1, 0, 56, 64, 56, 128, 56, 255, 255, 128, 55, 145, 55, 192, 55, 193, 55, 8, 32, 9, 32, 48, 0, 144, 55, 208, 32, 16, 55, 192, 55, 193, 55, 8, 32, 9, 32, 48, 0, 144, 55, 208, 32
-.byte 1, 192, 56, 128, 55, 255, 255, 255, 255, 0, 56, 72, 56, 112, 0, 192, 55, 193, 55, 8, 32, 9, 32, 48, 0, 208, 32, 208, 32, 0, 56, 72, 56, 112, 0, 0, 56, 72, 56, 112, 0, 208, 32, 208, 32
-.byte 3, 0, 55, 192, 55, 0, 57, 64, 57, 208, 56, 66, 55, 83, 55, 129, 55, 152, 56, 144, 56, 0, 56, 72, 56, 112, 0, 129, 55, 136, 56, 176, 0, 129, 55, 136, 56, 176, 0, 129, 55, 136, 56, 176, 0
-.byte 80, 0, 54, 255, 255, 255, 255, 255, 255, 16, 55, 208, 55, 16, 57, 80, 57
+.byte 64, 92, 93, 94, 95, 192, 8
+.byte 9, 94, 95, 255, 255, 81, 55, 16, 55, 208, 32, 208, 32
+.byte 1, 96, 97, 98, 255, 128, 55, 145, 55, 192, 55, 193, 55, 8, 32, 9, 32, 48, 0, 144, 55, 208, 32, 16, 55, 192, 55, 193, 55, 8, 32, 9, 32, 48, 0, 144, 55, 208, 32
+.byte 1, 99, 94, 255, 255, 0, 56, 72, 56, 112, 0, 192, 55, 193, 55, 8, 32, 9, 32, 48, 0, 208, 32, 208, 32, 0, 56, 72, 56, 112, 0, 0, 56, 72, 56, 112, 0, 208, 32, 208, 32
+.byte 3, 92, 95, 100, 101, 208, 56, 66, 55, 83, 55, 129, 55, 152, 56, 144, 56, 0, 56, 72, 56, 112, 0, 129, 55, 136, 56, 176, 0, 129, 55, 136, 56, 176, 0, 129, 55, 136, 56, 176, 0
+.byte 80, 0, 54, 0, 0, 16, 55, 208, 55, 16, 57, 80, 57
 .byte 128
 202:
-.byte 64, 128, 57, 192, 57, 192, 56, 64, 55, 0, 58
-.byte 64, 128, 55, 128, 56, 0, 56, 64, 56, 0, 59
-.byte 64, 0, 55, 192, 55, 0, 57, 64, 57, 0, 60
-.byte 64, 0, 59, 64, 59, 128, 59, 192, 59, 0, 61
-.byte 64, 0, 60, 64, 60, 128, 60, 192, 60, 0, 62
-.byte 64, 0, 61, 64, 61, 128, 61, 192, 61, 0, 63
-.byte 64, 0, 62, 64, 62, 128, 62, 192, 62, 0, 64
-.byte 1, 0, 63, 64, 63, 128, 63, 192, 63, 208, 56, 208, 57, 144, 57, 16, 56, 144, 57, 208, 57, 208, 57, 144, 55
-.byte 1, 192, 57, 128, 57, 0, 64, 64, 64, 144, 56, 144, 55, 16, 57, 208, 55, 144, 56, 144, 56, 16, 55, 208, 55
-.byte 1, 128, 64, 192, 64, 128, 56, 128, 55, 16, 55, 144, 59, 80, 59, 16, 59, 208, 55, 16, 59, 80, 59, 80, 59
-.byte 1, 0, 55, 64, 59, 0, 59, 192, 55, 144, 60, 80, 60, 16, 60, 144, 61, 16, 60, 80, 60, 80, 60, 16, 61
-.byte 1, 64, 60, 0, 60, 0, 65, 64, 65, 80, 61, 16, 61, 144, 62, 80, 62, 80, 61, 80, 61, 16, 62, 80, 62
-.byte 1, 128, 65, 192, 65, 64, 61, 0, 61, 16, 62, 64, 55, 208, 56, 80, 55, 80, 63, 80, 62, 64, 55, 208, 56, 18, 63, 144, 63
-.byte 1, 0, 62, 64, 63, 64, 62, 128, 63, 64, 56, 16, 56, 80, 56, 208, 57, 64, 57, 16, 57, 64, 56, 16, 56, 210, 63, 144, 57, 64, 57, 16, 57
-.byte 1, 192, 57, 128, 57, 0, 66, 64, 66, 80, 57, 80, 64, 192, 59, 144, 59, 208, 59, 18, 64, 144, 64, 192, 59, 144, 59, 210, 64
-.byte 1, 128, 66, 192, 66, 64, 64, 128, 64, 144, 56, 192, 60, 144, 60, 208, 60, 80, 59, 144, 55, 192, 60, 144, 60, 18, 55, 16, 59
-.byte 1, 128, 56, 64, 59, 128, 55, 0, 59, 192, 61, 144, 61, 208, 61, 80, 60, 192, 62, 144, 62, 192, 61, 144, 61, 210, 55, 16, 60, 192, 62, 144, 62
-.byte 1, 64, 60, 0, 60, 0, 67, 64, 67, 208, 62, 80, 65, 2, 63, 208, 65, 64, 55, 208, 56, 18, 65, 144, 65, 2, 63, 208, 65, 80, 61
-.byte 1, 128, 67, 192, 67, 64, 65, 64, 55, 16, 61, 194, 63, 16, 62, 64, 56, 16, 56, 80, 62, 16, 61, 194, 63, 16, 62, 80, 63, 80, 62
-.byte 1, 192, 56, 128, 65, 64, 56, 0, 56, 2, 64, 144, 63, 64, 57, 16, 57, 144, 57, 194, 64, 16, 66, 2, 64, 144, 63, 208, 57, 144, 57, 194, 64, 16, 66
-.byte 1, 64, 57, 0, 57, 0, 68, 64, 68, 192, 59, 144, 59, 144, 66, 2, 55, 208, 66, 192, 60, 144, 60, 80, 66, 144, 66, 2, 55, 208, 66, 80, 64
-.byte 1, 128, 68, 192, 68, 192, 59, 128, 59, 144, 64, 194, 55, 144, 56, 192, 61, 144, 61, 144, 55, 144, 64, 194, 55, 144, 56, 80, 59, 144, 55
-.byte 3, 192, 60, 128, 60, 192, 61, 128, 61, 2, 65, 16, 59, 192, 62, 144, 62, 16, 60, 0, 67, 73, 67, 90, 67, 2, 65, 16, 59, 80, 60, 16, 60, 2, 63, 208, 65
-.byte 3, 192, 62, 128, 62, 0, 67, 64, 67, 81, 61, 192, 67, 73, 65, 90, 65, 81, 63, 192, 56, 137, 65, 154, 65, 144, 67, 194, 63, 16, 62, 80, 55, 2, 64, 144, 63
-.byte 3, 0, 63, 192, 65, 64, 61, 192, 67, 209, 57, 0, 56, 73, 57, 90, 57, 81, 66, 0, 68, 73, 68, 90, 68, 80, 56, 194, 64, 16, 66, 16, 57, 2, 55, 208, 66
-.byte 3, 64, 65, 64, 63, 192, 56, 128, 65, 81, 64, 192, 68, 201, 59, 218, 59, 81, 59, 192, 60, 137, 60, 154, 60, 144, 68, 194, 55, 144, 56, 144, 59, 2, 65, 16, 59
-.byte 1, 128, 67, 255, 255, 255, 255, 255, 255, 81, 60, 208, 32, 208, 32, 208, 32, 208, 61, 208, 32, 208, 32, 208, 32
-.byte 1, 192, 63, 0, 62, 255, 255, 255, 255, 16, 60, 16, 61, 208, 32, 208, 32, 144, 55, 80, 62, 208, 32, 208, 32
-.byte 1, 64, 55, 0, 64, 255, 255, 255, 255, 208, 63, 16, 62, 208, 32, 208, 32, 144, 64, 144, 57, 208, 32, 208, 32
-.byte 1, 128, 63, 192, 57, 0, 56, 255, 255, 80, 55, 16, 64, 16, 64, 208, 32, 144, 66, 144, 66, 80, 55, 208, 32
-.byte 1, 64, 57, 64, 66, 0, 68, 64, 68, 144, 63, 208, 57, 16, 62, 208, 57, 144, 57, 144, 64, 144, 63, 208, 63
-.byte 1, 64, 56, 192, 64, 0, 66, 0, 57, 80, 57, 16, 61, 80, 66, 80, 66, 80, 62, 80, 57, 16, 60, 144, 55
-.byte 9, 0, 55, 192, 66, 64, 64, 192, 68, 64, 56, 81, 56, 192, 64, 209, 64, 0, 68, 17, 68, 0, 56, 17, 56
-.byte 1, 192, 59, 64, 59, 192, 60, 128, 60, 64, 68, 81, 68, 0, 66, 17, 66, 0, 57, 17, 57, 16, 57, 64, 68, 81, 68, 0, 66, 17, 66, 0, 57, 17, 57, 16, 60
-.byte 1, 128, 68, 192, 55, 128, 56, 128, 59, 16, 55, 208, 66, 80, 64, 208, 68, 64, 56, 81, 56, 192, 64, 209, 64, 0, 68, 17, 68, 0, 56, 17, 56
-.byte 1, 0, 65, 0, 59, 64, 60, 192, 61, 208, 59, 80, 59, 208, 60, 144, 60, 64, 68, 81, 68, 0, 66, 17, 66, 0, 57, 17, 57, 144, 60
-.byte 1, 64, 55, 0, 64, 128, 66, 128, 63, 128, 61, 145, 61, 208, 62, 128, 62, 145, 62, 16, 67, 16, 55, 144, 68, 208, 66, 208, 55
-.byte 1, 192, 57, 0, 62, 128, 57, 128, 64, 64, 67, 81, 67, 16, 63, 192, 65, 209, 65, 80, 61, 80, 64, 144, 56, 208, 68, 144, 59
-.byte 1, 192, 63, 64, 57, 0, 61, 64, 66, 192, 67, 209, 67, 80, 65, 64, 63, 81, 63, 208, 56, 208, 59, 16, 65, 80, 59, 16, 59
-.byte 1, 64, 62, 128, 55, 0, 60, 255, 255, 128, 65, 145, 65, 144, 67, 208, 61, 208, 32, 208, 60, 80, 60, 144, 60, 208, 32
-.byte 1, 64, 56, 192, 64, 0, 68, 0, 56, 0, 61, 200, 63, 112, 0, 64, 57, 72, 66, 112, 0, 128, 63, 8, 62, 112, 0, 72, 66, 72, 57, 240, 0, 192, 57, 136, 66, 112, 0, 192, 57, 136, 66, 112, 0, 0, 61, 200, 63, 112, 0, 192, 57, 136, 66, 112, 0
-.byte 1, 64, 68, 0, 66, 0, 57, 128, 61, 81, 56, 8, 62, 136, 63, 240, 0, 208, 64, 16, 68, 81, 56, 0, 61, 200, 63, 112, 0, 208, 64, 16, 68
-.byte 1, 192, 62, 128, 62, 0, 67, 0, 55, 80, 68, 80, 68, 80, 68, 16, 56, 0, 61, 208, 63, 80, 56, 192, 57, 144, 66, 16, 56
-.byte 1, 128, 68, 192, 66, 192, 55, 64, 67, 16, 66, 80, 68, 208, 64, 144, 62, 16, 66, 81, 56, 1, 57, 200, 62, 201, 62, 176, 0, 64, 66, 80, 57
-.byte 1, 0, 63, 192, 65, 64, 61, 64, 64, 16, 68, 144, 62, 16, 56, 144, 62, 129, 61, 8, 67, 9, 67, 176, 0, 0, 62, 144, 63, 1, 55, 200, 62, 201, 62, 176, 0, 64, 57, 72, 66, 112, 0
-.byte 1, 128, 56, 192, 68, 128, 59, 192, 67, 16, 66, 144, 62, 80, 62, 144, 55, 129, 68, 8, 67, 9, 67, 176, 0, 128, 63, 8, 62, 112, 0, 80, 68, 208, 66
-.byte 1, 64, 65, 64, 63, 192, 56, 192, 59, 208, 61, 16, 60, 144, 57, 144, 64, 80, 68, 208, 66, 80, 68, 208, 66
-.byte 1, 0, 65, 64, 59, 255, 255, 255, 255, 80, 55, 16, 64, 208, 32, 208, 32, 80, 68, 208, 66, 208, 32, 208, 32
-.byte 16, 0, 59, 128, 65, 128, 67, 192, 60, 0, 57, 216, 62, 192, 55, 88, 67, 128, 61, 24, 67, 0, 63, 216, 65
-.byte 16, 64, 60, 128, 60, 0, 61, 192, 63, 0, 55, 216, 62, 64, 61, 80, 64, 128, 68, 24, 67, 128, 56, 208, 68
-.byte 16, 192, 57, 128, 66, 192, 64, 64, 56, 144, 59, 208, 67, 80, 65, 80, 63
-.byte 16, 0, 68, 0, 56, 64, 57, 64, 66, 208, 56, 208, 59, 16, 65, 80, 59
-.byte 1, 0, 66, 128, 62, 255, 255, 255, 255, 0, 59, 8, 68, 112, 0, 0, 61, 72, 57, 112, 0, 208, 32, 208, 32, 64, 60, 8, 68, 112, 0, 128, 67, 72, 57, 112, 0, 208, 32, 208, 32
-.byte 1, 64, 62, 128, 55, 128, 63, 0, 62, 16, 66, 144, 62, 0, 59, 8, 68, 112, 0, 16, 66, 128, 67, 72, 57, 112, 0, 64, 60, 8, 68, 112, 0, 144, 62, 0, 61, 72, 57, 112, 0
-.byte 1, 192, 61, 0, 60, 128, 57, 128, 64, 80, 62, 0, 56, 136, 65, 176, 0, 0, 56, 136, 60, 112, 0, 64, 66, 200, 60, 176, 0, 0, 61, 72, 57, 112, 0, 144, 55, 144, 63, 16, 62
-.byte 1, 64, 55, 0, 64, 64, 68, 192, 66, 209, 61, 64, 66, 200, 63, 112, 0, 136, 65, 8, 56, 112, 0, 136, 60, 8, 56, 240, 0, 209, 61, 80, 62, 144, 55, 144, 63
-.byte 1, 0, 57, 192, 55, 64, 67, 128, 61, 200, 60, 72, 66, 112, 0, 200, 63, 72, 66, 240, 0, 16, 60, 80, 55, 16, 62, 80, 62, 16, 60, 0, 59, 0, 68, 176, 0
-.byte 1, 0, 63, 192, 65, 0, 55, 192, 62, 80, 55, 144, 57, 80, 55, 144, 64, 208, 61, 144, 57, 64, 60, 0, 68, 176, 0, 144, 64
-.byte 1, 64, 61, 64, 64, 128, 68, 0, 67, 80, 55, 16, 64, 80, 55, 80, 68, 128, 67, 64, 57, 176, 0, 16, 64, 0, 61, 64, 57, 176, 0, 80, 68
-.byte 1, 128, 56, 192, 68, 128, 59, 192, 67, 208, 66, 16, 57, 208, 55, 80, 55, 208, 66, 16, 57, 208, 55, 209, 61
-.byte 1, 64, 65, 64, 63, 192, 56, 192, 59, 16, 60, 16, 63, 144, 57, 16, 63, 65, 67, 136, 61, 137, 61, 176, 0, 128, 65, 0, 56, 176, 0, 193, 65, 8, 55, 9, 55, 176, 0, 128, 60, 16, 56
-.byte 1, 0, 65, 64, 59, 0, 66, 128, 62, 144, 64, 16, 63, 16, 64, 16, 63, 193, 62, 72, 61, 73, 61, 176, 0, 192, 60, 64, 66, 176, 0, 65, 64, 136, 68, 137, 68, 176, 0, 192, 63, 80, 66
-.byte 1, 128, 55, 128, 63, 0, 62, 64, 62, 80, 68, 16, 63, 208, 66, 16, 63, 1, 67, 136, 61, 137, 61, 176, 0, 0, 56, 136, 65, 176, 0, 129, 56, 8, 55, 9, 55, 176, 0, 0, 56, 136, 60, 112, 0
-.byte 1, 0, 59, 64, 60, 0, 68, 128, 67, 16, 57, 16, 63, 208, 55, 16, 63, 193, 68, 72, 61, 73, 61, 176, 0, 64, 66, 200, 60, 176, 0, 129, 59, 136, 68, 137, 68, 176, 0, 64, 66, 200, 63, 112, 0
-.byte 1, 64, 57, 0, 61, 192, 61, 0, 60, 208, 57, 144, 66, 208, 64, 80, 56, 80, 55, 208, 67, 80, 55, 208, 67
-.byte 16, 128, 57, 128, 64, 0, 64, 64, 68, 64, 67, 152, 61, 64, 65, 88, 63, 192, 65, 24, 55, 192, 56, 216, 59
-.byte 16, 192, 66, 0, 56, 128, 65, 128, 60, 192, 62, 88, 61, 0, 65, 88, 59, 64, 64, 152, 68, 0, 66, 152, 62
-.byte 16, 0, 57, 0, 63, 192, 55, 64, 66, 0, 67, 152, 61, 128, 55, 144, 63, 128, 56, 24, 55, 0, 62, 80, 62
-.byte 16, 192, 60, 192, 63, 192, 57, 128, 66, 192, 68, 88, 61, 0, 59, 80, 60, 128, 59, 152, 68, 0, 68, 144, 67
-.byte 16, 192, 64, 64, 56, 64, 55, 192, 67, 80, 57, 16, 61, 208, 61, 16, 60
-.byte 1, 64, 67, 64, 65, 255, 255, 255, 255, 192, 55, 200, 57, 176, 0, 128, 57, 200, 66, 176, 0, 208, 32, 208, 32, 192, 55, 136, 65, 176, 0, 128, 57, 200, 60, 176, 0, 208, 32, 208, 32
-.byte 1, 64, 63, 192, 65, 255, 255, 255, 255, 80, 67, 80, 65, 208, 32, 208, 32, 192, 55, 200, 60, 176, 0, 128, 57, 136, 65, 176, 0, 208, 32, 208, 32
-.byte 1, 192, 56, 192, 59, 255, 255, 255, 255, 80, 63, 208, 65, 208, 32, 208, 32, 192, 55, 200, 66, 176, 0, 128, 57, 200, 57, 176, 0, 208, 32, 208, 32
-.byte 1, 192, 62, 0, 65, 255, 255, 255, 255, 208, 56, 208, 59, 208, 32, 208, 32, 0, 64, 200, 57, 176, 0, 0, 57, 200, 66, 176, 0, 208, 32, 208, 32
-.byte 1, 64, 59, 64, 64, 255, 255, 255, 255, 208, 62, 16, 65, 208, 32, 208, 32, 0, 64, 136, 65, 176, 0, 0, 57, 200, 60, 176, 0, 208, 32, 208, 32
-.byte 1, 0, 66, 128, 62, 255, 255, 255, 255, 80, 59, 80, 64, 208, 32, 208, 32, 0, 64, 200, 60, 176, 0, 0, 57, 136, 65, 176, 0, 208, 32, 208, 32
-.byte 1, 0, 67, 128, 61, 255, 255, 255, 255, 16, 66, 144, 62, 208, 32, 208, 32, 0, 64, 200, 66, 176, 0, 0, 57, 200, 57, 176, 0, 208, 32, 208, 32
-.byte 1, 128, 55, 128, 63, 128, 56, 0, 55, 16, 67, 144, 61, 16, 66, 16, 67, 0, 57, 200, 57, 176, 0, 0, 64, 200, 66, 176, 0, 144, 61, 144, 62
-.byte 1, 0, 62, 64, 62, 192, 68, 64, 61, 144, 55, 144, 63, 80, 59, 144, 55, 0, 57, 136, 65, 176, 0, 0, 64, 200, 60, 176, 0, 144, 63, 80, 64
-.byte 1, 0, 59, 64, 60, 128, 59, 128, 68, 16, 62, 80, 62, 208, 62, 16, 62, 0, 57, 200, 60, 176, 0, 0, 64, 136, 65, 176, 0, 80, 62, 16, 65
-.byte 1, 0, 68, 128, 67, 64, 57, 0, 61, 16, 59, 80, 60, 208, 56, 16, 59, 0, 57, 200, 66, 176, 0, 0, 64, 200, 57, 176, 0, 80, 60, 208, 59
-.byte 1, 192, 61, 0, 60, 0, 67, 128, 61, 16, 68, 144, 67, 80, 63, 16, 68, 128, 57, 200, 57, 176, 0, 192, 55, 200, 66, 176, 0, 144, 67, 208, 65
-.byte 1, 0, 66, 128, 62, 128, 55, 128, 63, 208, 61, 16, 60, 80, 67, 208, 61, 128, 57, 136, 65, 176, 0, 192, 55, 200, 60, 176, 0, 16, 60, 80, 65
-.byte 1, 64, 59, 64, 64, 0, 62, 64, 62, 16, 66, 144, 62, 192, 55, 200, 57, 176, 0, 16, 66, 128, 57, 200, 60, 176, 0, 192, 55, 136, 65, 176, 0, 144, 62, 128, 57, 200, 66, 176, 0
-.byte 1, 192, 62, 0, 65, 0, 59, 64, 60, 80, 59, 128, 66, 72, 66, 176, 0, 128, 60, 72, 66, 112, 0, 192, 63, 72, 66, 176, 0, 128, 57, 200, 66, 176, 0, 80, 64, 16, 62, 144, 55
-.byte 1, 192, 56, 192, 59, 0, 68, 128, 67, 209, 62, 0, 56, 72, 66, 112, 0, 128, 66, 72, 68, 48, 0, 128, 60, 72, 68, 176, 0, 209, 62, 16, 67, 80, 57, 144, 59
-.byte 1, 64, 63, 192, 65, 192, 61, 0, 60, 192, 63, 72, 68, 48, 0, 0, 56, 72, 68, 176, 0, 128, 66, 8, 63, 176, 0, 128, 60, 8, 63, 112, 0, 208, 68, 144, 56, 16, 55, 80, 61
-.byte 1, 64, 67, 64, 65, 0, 66, 128, 62, 192, 63, 8, 63, 176, 0, 0, 56, 8, 63, 112, 0, 128, 66, 136, 64, 48, 0, 128, 60, 136, 64, 176, 0, 144, 68, 16, 61, 144, 61, 144, 63
-.byte 1, 0, 69, 64, 69, 128, 69, 192, 69, 192, 63, 136, 64, 48, 0, 0, 56, 136, 64, 176, 0, 72, 66, 136, 66, 240, 0, 72, 66, 136, 60, 112, 0, 80, 62, 80, 59, 80, 64, 16, 62
-.byte 1, 64, 64, 0, 62, 0, 70, 64, 70, 72, 66, 200, 63, 240, 0, 72, 66, 8, 56, 112, 0, 72, 68, 136, 66, 112, 0, 72, 68, 136, 60, 176, 0, 144, 55, 16, 67, 80, 57, 144, 59
-.byte 1, 128, 70, 192, 70, 128, 55, 0, 67, 72, 68, 200, 63, 112, 0, 72, 68, 8, 56, 176, 0, 8, 63, 136, 66, 240, 0, 8, 63, 136, 60, 112, 0, 208, 68, 144, 56, 16, 55, 80, 61
-.byte 1, 64, 57, 128, 59, 192, 68, 128, 56, 8, 63, 200, 63, 240, 0, 8, 63, 8, 56, 112, 0, 136, 64, 136, 66, 112, 0, 136, 64, 136, 60, 176, 0, 144, 68, 16, 61, 144, 61, 144, 63
-.byte 1, 0, 55, 64, 61, 128, 68, 0, 61, 136, 64, 200, 63, 112, 0, 136, 64, 8, 56, 176, 0, 16, 65, 208, 56, 80, 62, 80, 59, 16, 65, 192, 55, 192, 57, 176, 0
-.byte 1, 128, 61, 128, 63, 64, 62, 64, 59, 208, 56, 16, 59, 208, 56, 80, 60, 208, 62, 16, 59, 192, 55, 128, 65, 176, 0, 80, 60
-.byte 1, 0, 71, 64, 71, 128, 71, 192, 71, 208, 56, 208, 59, 208, 56, 16, 68, 192, 55, 192, 60, 176, 0, 208, 59, 192, 55, 192, 66, 176, 0, 16, 68
-.byte 1, 192, 55, 0, 72, 64, 72, 128, 72, 208, 56, 144, 67, 208, 56, 80, 63, 0, 64, 192, 57, 176, 0, 144, 67, 0, 64, 128, 65, 176, 0, 80, 63
-.byte 1, 192, 72, 0, 73, 64, 73, 128, 73, 208, 56, 208, 65, 208, 56, 208, 61, 0, 64, 192, 60, 176, 0, 208, 65, 0, 64, 192, 66, 176, 0, 208, 61
-.byte 1, 192, 73, 0, 64, 0, 74, 64, 74, 208, 56, 16, 60, 208, 56, 80, 67, 0, 57, 192, 57, 176, 0, 16, 60, 0, 57, 128, 65, 176, 0, 80, 67
-.byte 1, 128, 74, 192, 74, 0, 75, 64, 75, 208, 56, 80, 65, 208, 56, 16, 66, 0, 57, 192, 60, 176, 0, 80, 65, 0, 57, 192, 66, 176, 0, 16, 66
-.byte 1, 128, 75, 192, 75, 0, 57, 0, 76, 208, 56, 144, 62, 208, 56, 16, 69, 128, 57, 192, 57, 176, 0, 144, 62, 128, 57, 128, 65, 176, 0, 16, 69
-.byte 1, 64, 76, 128, 76, 192, 76, 192, 57, 208, 56, 80, 69, 208, 56, 144, 69, 128, 57, 192, 60, 176, 0, 80, 69, 128, 57, 192, 66, 176, 0, 144, 69
-.byte 9, 128, 65, 128, 57, 192, 60, 192, 66, 208, 69, 80, 64, 16, 62, 16, 70
-.byte 9, 0, 77, 64, 77, 128, 77, 192, 77, 80, 70, 144, 70, 208, 70, 144, 55
-.byte 9, 0, 78, 64, 78, 128, 78, 192, 78, 16, 67, 80, 57, 144, 59, 208, 68
-.byte 1, 0, 79, 64, 79, 128, 79, 192, 79, 144, 56, 16, 55, 80, 61, 208, 56, 144, 56, 16, 55, 80, 61, 209, 62
-.byte 1, 192, 62, 0, 80, 64, 80, 128, 80, 16, 65, 144, 61, 16, 59, 144, 61, 129, 68, 8, 61, 9, 61, 176, 0, 64, 66, 144, 66, 129, 63, 72, 62, 73, 62, 176, 0, 64, 66, 128, 60, 48, 0
-.byte 1, 192, 80, 0, 65, 0, 59, 0, 81, 80, 60, 144, 61, 208, 59, 144, 61, 65, 59, 8, 71, 9, 71, 176, 0, 64, 66, 208, 63, 65, 71, 136, 71, 137, 71, 176, 0, 64, 66, 0, 56, 48, 0
-.byte 1, 64, 81, 128, 81, 192, 81, 64, 60, 16, 68, 144, 61, 144, 67, 144, 61, 193, 71, 200, 55, 201, 55, 176, 0, 64, 68, 128, 66, 48, 0, 1, 72, 72, 72, 73, 72, 176, 0, 64, 68, 128, 60, 176, 0
-.byte 1, 192, 59, 0, 68, 128, 67, 0, 82, 80, 63, 144, 61, 208, 65, 144, 61, 129, 72, 200, 72, 201, 72, 176, 0, 64, 68, 192, 63, 48, 0, 1, 73, 72, 73, 73, 73, 176, 0, 64, 68, 0, 56, 176, 0
-.byte 1, 64, 82, 128, 82, 192, 82, 64, 63, 208, 61, 144, 61, 16, 60, 144, 61, 129, 73, 200, 73, 201, 73, 176, 0, 0, 63, 144, 66, 1, 64, 8, 74, 9, 74, 176, 0, 0, 63, 128, 60, 48, 0
-.byte 1, 192, 65, 192, 61, 0, 60, 0, 83, 80, 67, 144, 61, 80, 65, 144, 61, 65, 74, 136, 74, 137, 74, 176, 0, 0, 63, 208, 63, 193, 74, 8, 75, 9, 75, 176, 0, 0, 63, 0, 56, 48, 0
-.byte 1, 64, 83, 128, 83, 192, 83, 64, 67, 16, 66, 144, 61, 144, 62, 144, 61, 65, 75, 136, 75, 137, 75, 176, 0, 128, 64, 128, 66, 48, 0, 193, 75, 8, 57, 9, 57, 176, 0, 128, 64, 128, 60, 176, 0
-.byte 1, 64, 65, 0, 66, 128, 62, 0, 84, 16, 69, 144, 61, 80, 69, 144, 61, 1, 76, 72, 76, 73, 76, 176, 0, 128, 64, 192, 63, 48, 0, 129, 76, 200, 76, 201, 76, 176, 0, 128, 64, 0, 56, 176, 0
-.byte 1, 64, 84, 128, 84, 192, 84, 0, 69, 144, 69, 144, 61, 208, 69, 144, 61, 193, 57, 8, 61, 9, 61, 176, 0, 128, 66, 72, 66, 176, 0, 129, 65, 72, 62, 73, 62, 176, 0, 128, 60, 72, 66, 112, 0
-.byte 1, 64, 69, 128, 69, 192, 69, 0, 85, 80, 64, 144, 61, 16, 62, 144, 61, 129, 57, 8, 71, 9, 71, 176, 0, 192, 63, 72, 66, 176, 0, 193, 60, 136, 71, 137, 71, 176, 0, 0, 56, 72, 66, 112, 0
-.byte 1, 64, 85, 128, 85, 192, 85, 64, 64, 16, 70, 144, 61, 80, 70, 144, 61, 193, 66, 200, 55, 201, 55, 176, 0, 128, 66, 72, 68, 48, 0, 1, 77, 72, 72, 73, 72, 176, 0, 128, 60, 72, 68, 176, 0
-.byte 1, 0, 62, 64, 66, 0, 70, 64, 70, 144, 70, 144, 61, 208, 70, 144, 61, 65, 77, 200, 72, 201, 72, 176, 0, 192, 63, 72, 68, 48, 0, 129, 77, 72, 73, 73, 73, 176, 0, 0, 56, 72, 68, 176, 0
-.byte 1, 128, 70, 192, 70, 64, 68, 0, 86, 144, 55, 144, 61, 16, 67, 144, 61, 193, 77, 200, 73, 201, 73, 176, 0, 128, 66, 8, 63, 176, 0, 1, 78, 8, 74, 9, 74, 176, 0, 128, 60, 8, 63, 112, 0
-.byte 1, 64, 86, 128, 86, 192, 86, 128, 55, 80, 57, 144, 61, 144, 59, 144, 61, 65, 78, 136, 74, 137, 74, 176, 0, 192, 63, 8, 63, 176, 0, 129, 78, 8, 75, 9, 75, 176, 0, 0, 56, 8, 63, 112, 0
-.byte 1, 0, 67, 64, 57, 128, 59, 0, 63, 208, 68, 144, 61, 144, 56, 144, 61, 193, 78, 136, 75, 137, 75, 176, 0, 128, 66, 136, 64, 48, 0, 1, 79, 8, 57, 9, 57, 176, 0, 128, 60, 136, 64, 176, 0
-.byte 1, 192, 68, 128, 56, 128, 66, 128, 60, 16, 55, 144, 61, 80, 61, 144, 61, 65, 79, 72, 76, 73, 76, 176, 0, 192, 63, 136, 64, 48, 0, 129, 79, 200, 76, 201, 76, 176, 0, 0, 56, 136, 64, 176, 0
-.byte 1, 0, 55, 128, 61, 64, 61, 192, 63, 208, 64, 80, 56, 80, 55, 208, 67, 208, 56, 208, 79, 208, 56, 208, 79
-.byte 16, 128, 64, 0, 56, 192, 64, 64, 56, 128, 68, 24, 61, 192, 62, 24, 80, 128, 63, 88, 62, 64, 80, 152, 80
-.byte 16, 64, 55, 192, 67, 192, 56, 192, 79, 64, 59, 24, 71, 192, 80, 24, 65, 64, 71, 152, 71, 0, 59, 24, 81
-.byte 16, 128, 68, 192, 62, 0, 80, 128, 63, 192, 71, 216, 55, 64, 81, 152, 81, 0, 72, 88, 72, 192, 81, 88, 60
-.byte 16, 64, 80, 128, 80, 64, 59, 192, 80, 128, 72, 216, 72, 192, 59, 24, 68, 0, 73, 88, 73, 128, 67, 24, 82
-.byte 16, 0, 65, 64, 71, 0, 59, 0, 81, 128, 73, 216, 73, 64, 82, 152, 82, 0, 64, 24, 74, 192, 82, 88, 63
-.byte 16, 192, 71, 64, 81, 128, 81, 0, 72, 64, 74, 152, 74, 192, 65, 216, 61, 192, 74, 24, 75, 0, 60, 24, 83
-.byte 16, 192, 81, 64, 60, 128, 72, 192, 59, 64, 75, 152, 75, 64, 83, 152, 83, 192, 75, 24, 57, 192, 83, 88, 67
-.byte 16, 0, 68, 0, 73, 128, 67, 0, 82, 0, 76, 88, 76, 64, 65, 24, 66, 128, 76, 216, 76, 128, 62, 24, 84
-.byte 16, 128, 73, 64, 82, 128, 82, 0, 64, 192, 57, 24, 61, 64, 84, 144, 84, 128, 65, 88, 62, 192, 84, 16, 69
-.byte 16, 192, 82, 64, 63, 64, 74, 192, 65, 128, 57, 24, 71, 64, 69, 144, 69, 192, 60, 152, 71, 192, 69, 16, 85
-.byte 16, 192, 61, 192, 74, 0, 60, 0, 83, 192, 66, 216, 55, 64, 85, 144, 85, 0, 77, 88, 72, 192, 85, 80, 64
-.byte 16, 64, 75, 64, 83, 128, 83, 192, 75, 64, 77, 216, 72, 0, 62, 80, 66, 128, 77, 88, 73, 0, 70, 80, 70
-.byte 16, 192, 83, 64, 67, 0, 76, 64, 65, 192, 77, 216, 73, 128, 70, 208, 70, 0, 78, 24, 74, 64, 68, 16, 86
-.byte 16, 0, 66, 128, 76, 128, 62, 0, 84, 64, 78, 152, 74, 64, 86, 144, 86, 128, 78, 24, 75, 192, 86, 144, 55
-.byte 16, 192, 57, 0, 61, 64, 84, 128, 84, 192, 78, 152, 75, 0, 67, 80, 57, 0, 79, 24, 57, 128, 59, 16, 63
-.byte 16, 128, 65, 64, 62, 192, 84, 0, 69, 64, 79, 88, 76, 192, 68, 144, 56, 128, 79, 216, 76, 128, 66, 144, 60
-.byte 16, 128, 57, 0, 71, 64, 69, 128, 69, 16, 55, 144, 61, 80, 61, 208, 63
-.byte 32, 0, 36, 64, 36, 128, 36, 192, 36, 80, 74, 208, 65, 208, 82, 80, 63
-.byte 32, 0, 37, 64, 37, 128, 37, 192, 37, 144, 82, 16, 64, 144, 73, 80, 82
-.byte 32, 0, 38, 64, 38, 128, 38, 192, 38, 144, 64, 16, 56, 208, 64, 80, 56
-.byte 32, 0, 39, 64, 39, 128, 39, 192, 39, 80, 55, 208, 67, 208, 56, 208, 79
-.byte 32, 0, 40, 64, 40, 128, 40, 192, 40, 144, 83, 208, 75, 80, 75, 80, 83
-.byte 32, 0, 41, 64, 41, 128, 41, 192, 41, 16, 60, 16, 83, 208, 61, 208, 74
-.byte 32, 0, 42, 64, 42, 128, 42, 192, 42, 144, 68, 208, 62, 16, 80, 144, 63
-.byte 32, 0, 43, 64, 43, 128, 43, 192, 43, 80, 80, 144, 80, 80, 59, 208, 80
-.byte 32, 0, 44, 64, 44, 128, 44, 192, 44, 144, 62, 16, 84, 16, 66, 144, 76
-.byte 32, 0, 45, 64, 45, 128, 45, 192, 45, 16, 76, 80, 65, 208, 83, 80, 67
-.byte 32, 0, 46, 64, 46, 128, 46, 192, 46, 16, 65, 80, 71, 16, 59, 16, 81
-.byte 32, 0, 47, 64, 47, 128, 47, 192, 47, 208, 71, 80, 81, 144, 81, 16, 72
-.byte 32, 0, 48, 64, 48, 128, 48, 192, 48, 208, 84, 16, 69, 144, 65, 80, 62
-.byte 32, 0, 49, 64, 49, 128, 49, 192, 49, 80, 84, 144, 84, 208, 57, 16, 61
-.byte 32, 0, 50, 64, 50, 128, 50, 192, 50, 208, 81, 80, 60, 144, 72, 208, 59
-.byte 32, 0, 51, 64, 51, 128, 51, 192, 51, 16, 68, 16, 73, 144, 67, 16, 82
-.byte 1, 192, 60, 255, 255, 255, 255, 255, 255, 16, 71, 208, 32, 208, 32, 208, 32, 80, 32, 208, 32, 208, 32, 208, 32
-.byte 16, 0, 58, 64, 58, 128, 58, 192, 58, 208, 60, 144, 57, 80, 69, 144, 69
+.byte 64, 102, 103, 99, 93, 0, 58
+.byte 64, 94, 98, 96, 97, 0, 59
+.byte 64, 92, 95, 100, 101, 0, 60
+.byte 64, 108, 109, 110, 111, 0, 61
+.byte 64, 112, 113, 114, 115, 0, 62
+.byte 64, 116, 117, 118, 119, 0, 63
+.byte 64, 120, 121, 122, 123, 0, 64
+.byte 1, 124, 125, 126, 127, 208, 56, 208, 57, 144, 57, 16, 56, 144, 57, 208, 57, 208, 57, 144, 55
+.byte 1, 103, 102, 128, 129, 144, 56, 144, 55, 16, 57, 208, 55, 144, 56, 144, 56, 16, 55, 208, 55
+.byte 1, 130, 131, 98, 94, 16, 55, 144, 59, 80, 59, 16, 59, 208, 55, 16, 59, 80, 59, 80, 59
+.byte 1, 92, 109, 108, 95, 144, 60, 80, 60, 16, 60, 144, 61, 16, 60, 80, 60, 80, 60, 16, 61
+.byte 1, 113, 112, 132, 133, 80, 61, 16, 61, 144, 62, 80, 62, 80, 61, 80, 61, 16, 62, 80, 62
+.byte 1, 134, 135, 117, 116, 16, 62, 64, 55, 208, 56, 80, 55, 80, 63, 80, 62, 64, 55, 208, 56, 18, 63, 144, 63
+.byte 1, 120, 125, 121, 126, 64, 56, 16, 56, 80, 56, 208, 57, 64, 57, 16, 57, 64, 56, 16, 56, 210, 63, 144, 57, 64, 57, 16, 57
+.byte 1, 103, 102, 136, 137, 80, 57, 80, 64, 192, 59, 144, 59, 208, 59, 18, 64, 144, 64, 192, 59, 144, 59, 210, 64
+.byte 1, 138, 139, 129, 130, 144, 56, 192, 60, 144, 60, 208, 60, 80, 59, 144, 55, 192, 60, 144, 60, 18, 55, 16, 59
+.byte 1, 98, 109, 94, 108, 192, 61, 144, 61, 208, 61, 80, 60, 192, 62, 144, 62, 192, 61, 144, 61, 210, 55, 16, 60, 192, 62, 144, 62
+.byte 1, 113, 112, 140, 141, 208, 62, 80, 65, 2, 63, 208, 65, 64, 55, 208, 56, 18, 65, 144, 65, 2, 63, 208, 65, 80, 61
+.byte 1, 142, 143, 133, 93, 16, 61, 194, 63, 16, 62, 64, 56, 16, 56, 80, 62, 16, 61, 194, 63, 16, 62, 80, 63, 80, 62
+.byte 1, 99, 134, 97, 96, 2, 64, 144, 63, 64, 57, 16, 57, 144, 57, 194, 64, 16, 66, 2, 64, 144, 63, 208, 57, 144, 57, 194, 64, 16, 66
+.byte 1, 101, 100, 144, 145, 192, 59, 144, 59, 144, 66, 2, 55, 208, 66, 192, 60, 144, 60, 80, 66, 144, 66, 2, 55, 208, 66, 80, 64
+.byte 1, 146, 147, 111, 110, 144, 64, 194, 55, 144, 56, 192, 61, 144, 61, 144, 55, 144, 64, 194, 55, 144, 56, 80, 59, 144, 55
+.byte 3, 115, 114, 119, 118, 2, 65, 16, 59, 192, 62, 144, 62, 16, 60, 0, 67, 73, 67, 90, 67, 2, 65, 16, 59, 80, 60, 16, 60, 2, 63, 208, 65
+.byte 3, 123, 122, 140, 141, 81, 61, 192, 67, 73, 65, 90, 65, 81, 63, 192, 56, 137, 65, 154, 65, 144, 67, 194, 63, 16, 62, 80, 55, 2, 64, 144, 63
+.byte 3, 124, 135, 117, 143, 209, 57, 0, 56, 73, 57, 90, 57, 81, 66, 0, 68, 73, 68, 90, 68, 80, 56, 194, 64, 16, 66, 16, 57, 2, 55, 208, 66
+.byte 3, 133, 125, 99, 134, 81, 64, 192, 68, 201, 59, 218, 59, 81, 59, 192, 60, 137, 60, 154, 60, 144, 68, 194, 55, 144, 56, 144, 59, 2, 65, 16, 59
+.byte 1, 142, 255, 255, 255, 81, 60, 208, 32, 208, 32, 208, 32, 208, 61, 208, 32, 208, 32, 208, 32
+.byte 1, 127, 120, 255, 255, 16, 60, 16, 61, 208, 32, 208, 32, 144, 55, 80, 62, 208, 32, 208, 32
+.byte 1, 93, 128, 255, 255, 208, 63, 16, 62, 208, 32, 208, 32, 144, 64, 144, 57, 208, 32, 208, 32
+.byte 1, 126, 103, 96, 255, 80, 55, 16, 64, 16, 64, 208, 32, 144, 66, 144, 66, 80, 55, 208, 32
+.byte 1, 101, 137, 144, 145, 144, 63, 208, 57, 16, 62, 208, 57, 144, 57, 144, 64, 144, 63, 208, 63
+.byte 1, 97, 131, 136, 100, 80, 57, 16, 61, 80, 66, 80, 66, 80, 62, 80, 57, 16, 60, 144, 55
+.byte 9, 92, 139, 129, 147, 64, 56, 81, 56, 192, 64, 209, 64, 0, 68, 17, 68, 0, 56, 17, 56
+.byte 1, 111, 109, 115, 114, 64, 68, 81, 68, 0, 66, 17, 66, 0, 57, 17, 57, 16, 57, 64, 68, 81, 68, 0, 66, 17, 66, 0, 57, 17, 57, 16, 60
+.byte 1, 146, 95, 98, 110, 16, 55, 208, 66, 80, 64, 208, 68, 64, 56, 81, 56, 192, 64, 209, 64, 0, 68, 17, 68, 0, 56, 17, 56
+.byte 1, 132, 108, 113, 119, 208, 59, 80, 59, 208, 60, 144, 60, 64, 68, 81, 68, 0, 66, 17, 66, 0, 57, 17, 57, 144, 60
+.byte 1, 93, 128, 138, 126, 128, 61, 145, 61, 208, 62, 128, 62, 145, 62, 16, 67, 16, 55, 144, 68, 208, 66, 208, 55
+.byte 1, 103, 120, 102, 130, 64, 67, 81, 67, 16, 63, 192, 65, 209, 65, 80, 61, 80, 64, 144, 56, 208, 68, 144, 59
+.byte 1, 127, 101, 116, 137, 192, 67, 209, 67, 80, 65, 64, 63, 81, 63, 208, 56, 208, 59, 16, 65, 80, 59, 16, 59
+.byte 1, 121, 94, 112, 255, 128, 65, 145, 65, 144, 67, 208, 61, 208, 32, 208, 60, 80, 60, 144, 60, 208, 32
+.byte 1, 97, 131, 144, 96, 0, 61, 200, 63, 112, 0, 64, 57, 72, 66, 112, 0, 128, 63, 8, 62, 112, 0, 72, 66, 72, 57, 240, 0, 192, 57, 136, 66, 112, 0, 192, 57, 136, 66, 112, 0, 0, 61, 200, 63, 112, 0, 192, 57, 136, 66, 112, 0
+.byte 1, 145, 136, 100, 118, 81, 56, 8, 62, 136, 63, 240, 0, 208, 64, 16, 68, 81, 56, 0, 61, 200, 63, 112, 0, 208, 64, 16, 68
+.byte 1, 123, 122, 140, 92, 80, 68, 80, 68, 80, 68, 16, 56, 0, 61, 208, 63, 80, 56, 192, 57, 144, 66, 16, 56
+.byte 1, 146, 139, 95, 141, 16, 66, 80, 68, 208, 64, 144, 62, 16, 66, 81, 56, 1, 57, 200, 62, 201, 62, 176, 0, 64, 66, 80, 57
+.byte 1, 124, 135, 117, 129, 16, 68, 144, 62, 16, 56, 144, 62, 129, 61, 8, 67, 9, 67, 176, 0, 0, 62, 144, 63, 1, 55, 200, 62, 201, 62, 176, 0, 64, 57, 72, 66, 112, 0
+.byte 1, 98, 147, 110, 143, 16, 66, 144, 62, 80, 62, 144, 55, 129, 68, 8, 67, 9, 67, 176, 0, 128, 63, 8, 62, 112, 0, 80, 68, 208, 66
+.byte 1, 133, 125, 99, 111, 208, 61, 16, 60, 144, 57, 144, 64, 80, 68, 208, 66, 80, 68, 208, 66
+.byte 1, 132, 109, 255, 255, 80, 55, 16, 64, 208, 32, 208, 32, 80, 68, 208, 66, 208, 32, 208, 32
+.byte 16, 108, 134, 142, 115, 0, 57, 216, 62, 192, 55, 88, 67, 128, 61, 24, 67, 0, 63, 216, 65
+.byte 16, 113, 114, 116, 127, 0, 55, 216, 62, 64, 61, 80, 64, 128, 68, 24, 67, 128, 56, 208, 68
+.byte 16, 103, 138, 131, 97, 144, 59, 208, 67, 80, 65, 80, 63
+.byte 16, 144, 96, 101, 137, 208, 56, 208, 59, 16, 65, 80, 59
+.byte 1, 136, 122, 255, 255, 0, 59, 8, 68, 112, 0, 0, 61, 72, 57, 112, 0, 208, 32, 208, 32, 64, 60, 8, 68, 112, 0, 128, 67, 72, 57, 112, 0, 208, 32, 208, 32
+.byte 1, 121, 94, 126, 120, 16, 66, 144, 62, 0, 59, 8, 68, 112, 0, 16, 66, 128, 67, 72, 57, 112, 0, 64, 60, 8, 68, 112, 0, 144, 62, 0, 61, 72, 57, 112, 0
+.byte 1, 119, 112, 102, 130, 80, 62, 0, 56, 136, 65, 176, 0, 0, 56, 136, 60, 112, 0, 64, 66, 200, 60, 176, 0, 0, 61, 72, 57, 112, 0, 144, 55, 144, 63, 16, 62
+.byte 1, 93, 128, 145, 139, 209, 61, 64, 66, 200, 63, 112, 0, 136, 65, 8, 56, 112, 0, 136, 60, 8, 56, 240, 0, 209, 61, 80, 62, 144, 55, 144, 63
+.byte 1, 100, 95, 141, 118, 200, 60, 72, 66, 112, 0, 200, 63, 72, 66, 240, 0, 16, 60, 80, 55, 16, 62, 80, 62, 16, 60, 0, 59, 0, 68, 176, 0
+.byte 1, 124, 135, 92, 123, 80, 55, 144, 57, 80, 55, 144, 64, 208, 61, 144, 57, 64, 60, 0, 68, 176, 0, 144, 64
+.byte 1, 117, 129, 146, 140, 80, 55, 16, 64, 80, 55, 80, 68, 128, 67, 64, 57, 176, 0, 16, 64, 0, 61, 64, 57, 176, 0, 80, 68
+.byte 1, 98, 147, 110, 143, 208, 66, 16, 57, 208, 55, 80, 55, 208, 66, 16, 57, 208, 55, 209, 61
+.byte 1, 133, 125, 99, 111, 16, 60, 16, 63, 144, 57, 16, 63, 65, 67, 136, 61, 137, 61, 176, 0, 128, 65, 0, 56, 176, 0, 193, 65, 8, 55, 9, 55, 176, 0, 128, 60, 16, 56
+.byte 1, 132, 109, 136, 122, 144, 64, 16, 63, 16, 64, 16, 63, 193, 62, 72, 61, 73, 61, 176, 0, 192, 60, 64, 66, 176, 0, 65, 64, 136, 68, 137, 68, 176, 0, 192, 63, 80, 66
+.byte 1, 94, 126, 120, 121, 80, 68, 16, 63, 208, 66, 16, 63, 1, 67, 136, 61, 137, 61, 176, 0, 0, 56, 136, 65, 176, 0, 129, 56, 8, 55, 9, 55, 176, 0, 0, 56, 136, 60, 112, 0
+.byte 1, 108, 113, 144, 142, 16, 57, 16, 63, 208, 55, 16, 63, 193, 68, 72, 61, 73, 61, 176, 0, 64, 66, 200, 60, 176, 0, 129, 59, 136, 68, 137, 68, 176, 0, 64, 66, 200, 63, 112, 0
+.byte 1, 101, 116, 119, 112, 208, 57, 144, 66, 208, 64, 80, 56, 80, 55, 208, 67, 80, 55, 208, 67
+.byte 16, 102, 130, 128, 145, 64, 67, 152, 61, 64, 65, 88, 63, 192, 65, 24, 55, 192, 56, 216, 59
+.byte 16, 139, 96, 134, 114, 192, 62, 88, 61, 0, 65, 88, 59, 64, 64, 152, 68, 0, 66, 152, 62
+.byte 16, 100, 124, 95, 137, 0, 67, 152, 61, 128, 55, 144, 63, 128, 56, 24, 55, 0, 62, 80, 62
+.byte 16, 115, 127, 103, 138, 192, 68, 88, 61, 0, 59, 80, 60, 128, 59, 152, 68, 0, 68, 144, 67
+.byte 16, 131, 97, 93, 143, 80, 57, 16, 61, 208, 61, 16, 60
+.byte 1, 141, 133, 255, 255, 192, 55, 200, 57, 176, 0, 128, 57, 200, 66, 176, 0, 208, 32, 208, 32, 192, 55, 136, 65, 176, 0, 128, 57, 200, 60, 176, 0, 208, 32, 208, 32
+.byte 1, 125, 135, 255, 255, 80, 67, 80, 65, 208, 32, 208, 32, 192, 55, 200, 60, 176, 0, 128, 57, 136, 65, 176, 0, 208, 32, 208, 32
+.byte 1, 99, 111, 255, 255, 80, 63, 208, 65, 208, 32, 208, 32, 192, 55, 200, 66, 176, 0, 128, 57, 200, 57, 176, 0, 208, 32, 208, 32
+.byte 1, 123, 132, 255, 255, 208, 56, 208, 59, 208, 32, 208, 32, 0, 64, 200, 57, 176, 0, 0, 57, 200, 66, 176, 0, 208, 32, 208, 32
+.byte 1, 109, 129, 255, 255, 208, 62, 16, 65, 208, 32, 208, 32, 0, 64, 136, 65, 176, 0, 0, 57, 200, 60, 176, 0, 208, 32, 208, 32
+.byte 1, 136, 122, 255, 255, 80, 59, 80, 64, 208, 32, 208, 32, 0, 64, 200, 60, 176, 0, 0, 57, 136, 65, 176, 0, 208, 32, 208, 32
+.byte 1, 140, 118, 255, 255, 16, 66, 144, 62, 208, 32, 208, 32, 0, 64, 200, 66, 176, 0, 0, 57, 200, 57, 176, 0, 208, 32, 208, 32
+.byte 1, 94, 126, 98, 92, 16, 67, 144, 61, 16, 66, 16, 67, 0, 57, 200, 57, 176, 0, 0, 64, 200, 66, 176, 0, 144, 61, 144, 62
+.byte 1, 120, 121, 147, 117, 144, 55, 144, 63, 80, 59, 144, 55, 0, 57, 136, 65, 176, 0, 0, 64, 200, 60, 176, 0, 144, 63, 80, 64
+.byte 1, 108, 113, 110, 146, 16, 62, 80, 62, 208, 62, 16, 62, 0, 57, 200, 60, 176, 0, 0, 64, 136, 65, 176, 0, 80, 62, 16, 65
+.byte 1, 144, 142, 101, 116, 16, 59, 80, 60, 208, 56, 16, 59, 0, 57, 200, 66, 176, 0, 0, 64, 200, 57, 176, 0, 80, 60, 208, 59
+.byte 1, 119, 112, 140, 118, 16, 68, 144, 67, 80, 63, 16, 68, 128, 57, 200, 57, 176, 0, 192, 55, 200, 66, 176, 0, 144, 67, 208, 65
+.byte 1, 136, 122, 94, 126, 208, 61, 16, 60, 80, 67, 208, 61, 128, 57, 136, 65, 176, 0, 192, 55, 200, 60, 176, 0, 16, 60, 80, 65
+.byte 1, 109, 129, 120, 121, 16, 66, 144, 62, 192, 55, 200, 57, 176, 0, 16, 66, 128, 57, 200, 60, 176, 0, 192, 55, 136, 65, 176, 0, 144, 62, 128, 57, 200, 66, 176, 0
+.byte 1, 123, 132, 108, 113, 80, 59, 128, 66, 72, 66, 176, 0, 128, 60, 72, 66, 112, 0, 192, 63, 72, 66, 176, 0, 128, 57, 200, 66, 176, 0, 80, 64, 16, 62, 144, 55
+.byte 1, 99, 111, 144, 142, 209, 62, 0, 56, 72, 66, 112, 0, 128, 66, 72, 68, 48, 0, 128, 60, 72, 68, 176, 0, 209, 62, 16, 67, 80, 57, 144, 59
+.byte 1, 125, 135, 119, 112, 192, 63, 72, 68, 48, 0, 0, 56, 72, 68, 176, 0, 128, 66, 8, 63, 176, 0, 128, 60, 8, 63, 112, 0, 208, 68, 144, 56, 16, 55, 80, 61
+.byte 1, 141, 133, 136, 122, 192, 63, 8, 63, 176, 0, 0, 56, 8, 63, 112, 0, 128, 66, 136, 64, 48, 0, 128, 60, 136, 64, 176, 0, 144, 68, 16, 61, 144, 61, 144, 63
+.byte 1, 148, 149, 150, 151, 192, 63, 136, 64, 48, 0, 0, 56, 136, 64, 176, 0, 72, 66, 136, 66, 240, 0, 72, 66, 136, 60, 112, 0, 80, 62, 80, 59, 80, 64, 16, 62
+.byte 1, 129, 120, 152, 153, 72, 66, 200, 63, 240, 0, 72, 66, 8, 56, 112, 0, 72, 68, 136, 66, 112, 0, 72, 68, 136, 60, 176, 0, 144, 55, 16, 67, 80, 57, 144, 59
+.byte 1, 154, 155, 94, 140, 72, 68, 200, 63, 112, 0, 72, 68, 8, 56, 176, 0, 8, 63, 136, 66, 240, 0, 8, 63, 136, 60, 112, 0, 208, 68, 144, 56, 16, 55, 80, 61
+.byte 1, 101, 110, 147, 98, 8, 63, 200, 63, 240, 0, 8, 63, 8, 56, 112, 0, 136, 64, 136, 66, 112, 0, 136, 64, 136, 60, 176, 0, 144, 68, 16, 61, 144, 61, 144, 63
+.byte 1, 92, 117, 146, 116, 136, 64, 200, 63, 112, 0, 136, 64, 8, 56, 176, 0, 16, 65, 208, 56, 80, 62, 80, 59, 16, 65, 192, 55, 192, 57, 176, 0
+.byte 1, 118, 126, 121, 109, 208, 56, 16, 59, 208, 56, 80, 60, 208, 62, 16, 59, 192, 55, 128, 65, 176, 0, 80, 60
+.byte 1, 156, 157, 158, 159, 208, 56, 208, 59, 208, 56, 16, 68, 192, 55, 192, 60, 176, 0, 208, 59, 192, 55, 192, 66, 176, 0, 16, 68
+.byte 1, 95, 160, 161, 162, 208, 56, 144, 67, 208, 56, 80, 63, 0, 64, 192, 57, 176, 0, 144, 67, 0, 64, 128, 65, 176, 0, 80, 63
+.byte 1, 163, 164, 165, 166, 208, 56, 208, 65, 208, 56, 208, 61, 0, 64, 192, 60, 176, 0, 208, 65, 0, 64, 192, 66, 176, 0, 208, 61
+.byte 1, 167, 128, 168, 169, 208, 56, 16, 60, 208, 56, 80, 67, 0, 57, 192, 57, 176, 0, 16, 60, 0, 57, 128, 65, 176, 0, 80, 67
+.byte 1, 170, 171, 172, 173, 208, 56, 80, 65, 208, 56, 16, 66, 0, 57, 192, 60, 176, 0, 80, 65, 0, 57, 192, 66, 176, 0, 16, 66
+.byte 1, 174, 175, 100, 176, 208, 56, 144, 62, 208, 56, 16, 69, 128, 57, 192, 57, 176, 0, 144, 62, 128, 57, 128, 65, 176, 0, 16, 69
+.byte 1, 177, 178, 179, 103, 208, 56, 80, 69, 208, 56, 144, 69, 128, 57, 192, 60, 176, 0, 80, 69, 128, 57, 192, 66, 176, 0, 144, 69
+.byte 9, 134, 102, 115, 139, 208, 69, 80, 64, 16, 62, 16, 70
+.byte 9, 180, 181, 182, 183, 80, 70, 144, 70, 208, 70, 144, 55
+.byte 9, 184, 185, 186, 187, 16, 67, 80, 57, 144, 59, 208, 68
+.byte 1, 188, 189, 190, 191, 144, 56, 16, 55, 80, 61, 208, 56, 144, 56, 16, 55, 80, 61, 209, 62
+.byte 1, 123, 192, 193, 194, 16, 65, 144, 61, 16, 59, 144, 61, 129, 68, 8, 61, 9, 61, 176, 0, 64, 66, 144, 66, 129, 63, 72, 62, 73, 62, 176, 0, 64, 66, 128, 60, 48, 0
+.byte 1, 195, 132, 108, 196, 80, 60, 144, 61, 208, 59, 144, 61, 65, 59, 8, 71, 9, 71, 176, 0, 64, 66, 208, 63, 65, 71, 136, 71, 137, 71, 176, 0, 64, 66, 0, 56, 48, 0
+.byte 1, 197, 198, 199, 113, 16, 68, 144, 61, 144, 67, 144, 61, 193, 71, 200, 55, 201, 55, 176, 0, 64, 68, 128, 66, 48, 0, 1, 72, 72, 72, 73, 72, 176, 0, 64, 68, 128, 60, 176, 0
+.byte 1, 111, 144, 142, 200, 80, 63, 144, 61, 208, 65, 144, 61, 129, 72, 200, 72, 201, 72, 176, 0, 64, 68, 192, 63, 48, 0, 1, 73, 72, 73, 73, 73, 176, 0, 64, 68, 0, 56, 176, 0
+.byte 1, 201, 202, 203, 125, 208, 61, 144, 61, 16, 60, 144, 61, 129, 73, 200, 73, 201, 73, 176, 0, 0, 63, 144, 66, 1, 64, 8, 74, 9, 74, 176, 0, 0, 63, 128, 60, 48, 0
+.byte 1, 135, 119, 112, 204, 80, 67, 144, 61, 80, 65, 144, 61, 65, 74, 136, 74, 137, 74, 176, 0, 0, 63, 208, 63, 193, 74, 8, 75, 9, 75, 176, 0, 0, 63, 0, 56, 48, 0
+.byte 1, 205, 206, 207, 141, 16, 66, 144, 61, 144, 62, 144, 61, 65, 75, 136, 75, 137, 75, 176, 0, 128, 64, 128, 66, 48, 0, 193, 75, 8, 57, 9, 57, 176, 0, 128, 64, 128, 60, 176, 0
+.byte 1, 133, 136, 122, 208, 16, 69, 144, 61, 80, 69, 144, 61, 1, 76, 72, 76, 73, 76, 176, 0, 128, 64, 192, 63, 48, 0, 129, 76, 200, 76, 201, 76, 176, 0, 128, 64, 0, 56, 176, 0
+.byte 1, 209, 210, 211, 148, 144, 69, 144, 61, 208, 69, 144, 61, 193, 57, 8, 61, 9, 61, 176, 0, 128, 66, 72, 66, 176, 0, 129, 65, 72, 62, 73, 62, 176, 0, 128, 60, 72, 66, 112, 0
+.byte 1, 149, 150, 151, 212, 80, 64, 144, 61, 16, 62, 144, 61, 129, 57, 8, 71, 9, 71, 176, 0, 192, 63, 72, 66, 176, 0, 193, 60, 136, 71, 137, 71, 176, 0, 0, 56, 72, 66, 112, 0
+.byte 1, 213, 214, 215, 129, 16, 70, 144, 61, 80, 70, 144, 61, 193, 66, 200, 55, 201, 55, 176, 0, 128, 66, 72, 68, 48, 0, 1, 77, 72, 72, 73, 72, 176, 0, 128, 60, 72, 68, 176, 0
+.byte 1, 120, 137, 152, 153, 144, 70, 144, 61, 208, 70, 144, 61, 65, 77, 200, 72, 201, 72, 176, 0, 192, 63, 72, 68, 48, 0, 129, 77, 72, 73, 73, 73, 176, 0, 0, 56, 72, 68, 176, 0
+.byte 1, 154, 155, 145, 216, 144, 55, 144, 61, 16, 67, 144, 61, 193, 77, 200, 73, 201, 73, 176, 0, 128, 66, 8, 63, 176, 0, 1, 78, 8, 74, 9, 74, 176, 0, 128, 60, 8, 63, 112, 0
+.byte 1, 217, 218, 219, 94, 80, 57, 144, 61, 144, 59, 144, 61, 65, 78, 136, 74, 137, 74, 176, 0, 192, 63, 8, 63, 176, 0, 129, 78, 8, 75, 9, 75, 176, 0, 0, 56, 8, 63, 112, 0
+.byte 1, 140, 101, 110, 124, 208, 68, 144, 61, 144, 56, 144, 61, 193, 78, 136, 75, 137, 75, 176, 0, 128, 66, 136, 64, 48, 0, 1, 79, 8, 57, 9, 57, 176, 0, 128, 60, 136, 64, 176, 0
+.byte 1, 147, 98, 138, 114, 16, 55, 144, 61, 80, 61, 144, 61, 65, 79, 72, 76, 73, 76, 176, 0, 192, 63, 136, 64, 48, 0, 129, 79, 200, 76, 201, 76, 176, 0, 0, 56, 136, 64, 176, 0
+.byte 1, 92, 118, 117, 127, 208, 64, 80, 56, 80, 55, 208, 67, 208, 56, 208, 79, 208, 56, 208, 79
+.byte 16, 130, 96, 131, 97, 128, 68, 24, 61, 192, 62, 24, 80, 128, 63, 88, 62, 64, 80, 152, 80
+.byte 16, 93, 143, 99, 191, 64, 59, 24, 71, 192, 80, 24, 65, 64, 71, 152, 71, 0, 59, 24, 81
+.byte 16, 146, 123, 192, 126, 192, 71, 216, 55, 64, 81, 152, 81, 0, 72, 88, 72, 192, 81, 88, 60
+.byte 16, 193, 194, 109, 195, 128, 72, 216, 72, 192, 59, 24, 68, 0, 73, 88, 73, 128, 67, 24, 82
+.byte 16, 132, 157, 108, 196, 128, 73, 216, 73, 64, 82, 152, 82, 0, 64, 24, 74, 192, 82, 88, 63
+.byte 16, 159, 197, 198, 160, 64, 74, 152, 74, 192, 65, 216, 61, 192, 74, 24, 75, 0, 60, 24, 83
+.byte 16, 199, 113, 162, 111, 64, 75, 152, 75, 64, 83, 152, 83, 192, 75, 24, 57, 192, 83, 88, 67
+.byte 16, 144, 164, 142, 200, 0, 76, 88, 76, 64, 65, 24, 66, 128, 76, 216, 76, 128, 62, 24, 84
+.byte 16, 166, 201, 202, 128, 192, 57, 24, 61, 64, 84, 144, 84, 128, 65, 88, 62, 192, 84, 16, 69
+.byte 16, 203, 125, 169, 135, 128, 57, 24, 71, 64, 69, 144, 69, 192, 60, 152, 71, 192, 69, 16, 85
+.byte 16, 119, 171, 112, 204, 192, 66, 216, 55, 64, 85, 144, 85, 0, 77, 88, 72, 192, 85, 80, 64
+.byte 16, 173, 205, 206, 175, 64, 77, 216, 72, 0, 62, 80, 66, 128, 77, 88, 73, 0, 70, 80, 70
+.byte 16, 207, 141, 176, 133, 192, 77, 216, 73, 128, 70, 208, 70, 0, 78, 24, 74, 64, 68, 16, 86
+.byte 16, 136, 178, 122, 208, 64, 78, 152, 74, 64, 86, 144, 86, 128, 78, 24, 75, 192, 86, 144, 55
+.byte 16, 103, 116, 209, 210, 192, 78, 152, 75, 0, 67, 80, 57, 0, 79, 24, 57, 128, 59, 16, 63
+.byte 16, 134, 121, 211, 148, 64, 79, 88, 76, 192, 68, 144, 56, 128, 79, 216, 76, 128, 66, 144, 60
+.byte 16, 102, 156, 149, 150, 16, 55, 144, 61, 80, 61, 208, 63
+.byte 32, 16, 17, 18, 19, 80, 74, 208, 65, 208, 82, 80, 63
+.byte 32, 20, 21, 22, 23, 144, 82, 16, 64, 144, 73, 80, 82
+.byte 32, 24, 25, 26, 27, 144, 64, 16, 56, 208, 64, 80, 56
+.byte 32, 28, 29, 30, 31, 80, 55, 208, 67, 208, 56, 208, 79
+.byte 32, 32, 33, 34, 35, 144, 83, 208, 75, 80, 75, 80, 83
+.byte 32, 36, 37, 38, 39, 16, 60, 16, 83, 208, 61, 208, 74
+.byte 32, 40, 41, 42, 43, 144, 68, 208, 62, 16, 80, 144, 63
+.byte 32, 44, 45, 46, 47, 80, 80, 144, 80, 80, 59, 208, 80
+.byte 32, 48, 49, 50, 51, 144, 62, 16, 84, 16, 66, 144, 76
+.byte 32, 52, 53, 54, 55, 16, 76, 80, 65, 208, 83, 80, 67
+.byte 32, 56, 57, 58, 59, 16, 65, 80, 71, 16, 59, 16, 81
+.byte 32, 60, 61, 62, 63, 208, 71, 80, 81, 144, 81, 16, 72
+.byte 32, 64, 65, 66, 67, 208, 84, 16, 69, 144, 65, 80, 62
+.byte 32, 68, 69, 70, 71, 80, 84, 144, 84, 208, 57, 16, 61
+.byte 32, 72, 73, 74, 75, 208, 81, 80, 60, 144, 72, 208, 59
+.byte 32, 76, 77, 78, 79, 16, 68, 16, 73, 144, 67, 16, 82
+.byte 1, 115, 255, 255, 255, 16, 71, 208, 32, 208, 32, 208, 32, 80, 32, 208, 32, 208, 32, 208, 32
+.byte 16, 104, 105, 106, 107, 208, 60, 144, 57, 80, 69, 144, 69
 .byte 128
+203:
+.byte 64, 158, 151, 212, 139, 0, 90
+.byte 64, 95, 213, 214, 180, 0, 91
+.byte 1, 161, 215, 129, 255, 208, 66, 0, 34, 48, 1, 80, 85, 208, 32, 144, 58, 80, 85, 208, 58, 208, 32
+.byte 1, 181, 163, 255, 255, 128, 85, 144, 71, 193, 55, 200, 85, 176, 0, 208, 32, 208, 32, 80, 72, 80, 64, 208, 32, 208, 32
+.byte 80, 192, 9, 0, 0, 80, 72, 208, 32, 208, 32, 88, 77
+.byte 80, 192, 10, 0, 0, 208, 32, 208, 72, 208, 32, 208, 32
+.byte 128
+97:
+.quad 1, 0, 0, 0, 0, 0, 0, 0
+.quad 2147483648, 140737488355328, 281472829227007, 281474976710655, 281474976710655, 281474976710655, 281474976710655, 140737488355327
+.quad 0, 0, 0, 0, 0, 0, 0, 0
 .p2align 5
 96:
-.quad 0, 0, 1688875630067706, 1688875630067706
-.quad 0, 0, 1688849860263930, 1688849860263930
-.quad 0, 0, 1688824090460148, 1688824090460148
-.quad 0, 0, 1688849860263930, 1688849860263930
-.quad 0, 0, 1688849860263930, 1688849860263930
-.quad 0, 0, 1688849860263930, 1688849860263930
-.quad 0, 0, 1688849860263930, 1688849860263930
-.quad 0, 0, 1688849860263930, 1688849860263930
-.quad 0, 0, 1688875630067706, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688824090460148, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 1688875630067706, 1688875630067706, 1688875630067706
-.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
-.quad 0, 1688824090460148, 1688824090460148, 1688824090460148
-.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
-.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
-.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
-.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
-.quad 0, 1688849860263930, 1688849860263930, 1688849860263930
-.quad 1688875630067706, 1688875630067706, 1688875630067706, 0
-.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
-.quad 1688824090460148, 1970299067170804, 1970299067170804, 0
-.quad 1688849860263930, 1688849860263929, 1688849860263929, 0
-.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
-.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
-.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
-.quad 1688849860263930, 1688849860263930, 1688849860263930, 0
-.quad 1688875630067706, 0, 0, 0
-.quad 1688849860263930, 0, 0, 0
-.quad 1688824090460148, 0, 0, 0
-.quad 1688849860263930, 0, 0, 0
-.quad 1688849860263930, 0, 0, 0
-.quad 1688849860263930, 0, 0, 0
-.quad 1688849860263930, 0, 0, 0
-.quad 1688849860263930, 0, 0, 0
-.quad 1407396358389755, 0, 1688875630067706, 0
-.quad 1407374883553275, 0, 1688849860263930, 0
-.quad 1407353408716790, 0, 1688824090460148, 0
-.quad 1407374883553275, 0, 1688849860263930, 0
-.quad 1407374883553275, 0, 1688849860263930, 0
-.quad 1407374883553275, 0, 1688849860263930, 0
-.quad 1407374883553275, 0, 1688849860263930, 0
-.quad 1407374883553275, 0, 1688849860263930, 0
-.quad 1407396358389755, 0, 1407396358389755, 0
-.quad 1407374883553275, 0, 1407374883553275, 0
-.quad 1407353408716790, 0, 1407353408716790, 0
-.quad 1407374883553275, 0, 1407374883553275, 0
-.quad 1407374883553275, 0, 1407374883553275, 0
-.quad 1407374883553275, 0, 1407374883553275, 0
-.quad 1407374883553275, 0, 1407374883553275, 0
-.quad 1407374883553275, 0, 1407374883553275, 0
-.quad 1407396358389755, 1688875630067706, 0, 0
-.quad 1407374883553275, 1688849860263930, 0, 0
-.quad 1407353408716790, 1688824090460148, 0, 0
-.quad 1407374883553275, 1688849860263930, 0, 0
-.quad 1407374883553275, 1688849860263930, 0, 0
-.quad 1407374883553275, 1688849860263930, 0, 0
-.quad 1407374883553275, 1688849860263930, 0, 0
-.quad 1407374883553275, 1688849860263930, 0, 0
-.quad 1688875630067706, 1688875630067706, 0, 0
-.quad 1688849860263930, 1688849860263930, 0, 0
-.quad 1688824090460148, 1688824090460148, 0, 0
-.quad 1688849860263930, 1688849860263930, 0, 0
-.quad 1688849860263930, 1688849860263930, 0, 0
-.quad 1688849860263930, 1688849860263930, 0, 0
-.quad 1688849860263930, 1688849860263930, 0, 0
-.quad 1688849860263930, 1688849860263930, 0, 0
-.quad 0, 1407396358389755, 0, 0
-.quad 0, 1407374883553275, 0, 0
-.quad 0, 1407353408716790, 0, 0
-.quad 0, 1407374883553275, 0, 0
-.quad 0, 1407374883553275, 0, 0
-.quad 0, 1407374883553275, 0, 0
-.quad 0, 1407374883553275, 0, 0
-.quad 0, 1407374883553275, 0, 0
-.quad 0, 0, 1688875630067706, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1970299067170804, 0
-.quad 0, 0, 1688849860263929, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0
-.quad 0, 0, 1688849860263930, 0"#,
+.quad 844442110001148, 1125899906842621, 1125882726973432, 1125899906842620, 1125899906842620, 1125899906842620, 1125899906842620, 1125899906842620
+.quad 562962838323197, 844424930131966, 844412045230074, 844424930131965, 844424930131965, 844424930131965, 844424930131965, 844424930131965
+.quad 1407396358389755, 1407374883553275, 1407353408716790, 1407374883553275, 1407374883553275, 1407374883553275, 1407374883553275, 1407374883553275
+.quad 1688875630067706, 1688849860263930, 1688824090460148, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930
+.quad 1407400653357050, 1688849860263931, 1688824090460148, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930, 1688849860263930"#,
     )
 }

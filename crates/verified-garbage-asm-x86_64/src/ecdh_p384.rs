@@ -323,6 +323,7 @@ mov QWORD PTR [rdi+2472], rdx
 mov eax, 1
 mov QWORD PTR [rdi+2264], rax
 call {vg_comb384}
+call {vg_p384_result_ifma}
 mov r12, rsi
 mov esi, 736
 mov edx, 736
@@ -677,6 +678,7 @@ ret
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_consts_ifma = sym super::ecdh_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
+        vg_p384_result_ifma = sym super::ecdh_p384::vg_p384_result_ifma::vg_p384_result_ifma,
         vg_comb384 = sym super::ecdh_p384::vg_comb384::vg_comb384,
     )
 }

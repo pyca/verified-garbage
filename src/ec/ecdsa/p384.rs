@@ -23,7 +23,7 @@ fn verify_with(
     digest: &[u8],
     signature: &[u8; 96],
 ) -> Result<(), InvalidSignature> {
-    let mut scratch = CacheAligned([0u64; 1024]);
+    let mut scratch = CacheAligned([0u64; 3200]);
     // SAFETY: `q` is valid for reads of 97 bytes, `digest` of `digest.len()`,
     // `signature` of 96 and `scratch` for reads and writes of 8192; `scratch`
     // is a distinct object from the others, so it overlaps neither them nor the
@@ -37,7 +37,7 @@ fn verify_with(
             digest.as_ptr(),
             digest.len(),
             signature,
-            &mut scratch.0,
+            &mut *(scratch.0.as_mut_ptr() as *mut [u64; 1024]),
         )
     };
     if ok == 1 {
