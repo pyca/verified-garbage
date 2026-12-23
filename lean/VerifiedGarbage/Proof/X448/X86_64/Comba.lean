@@ -26,7 +26,7 @@ namespace VG.Proof.X448.X86_64
 open VG VG.X86_64 VG.Impl.X448.X86_64
 
 /-- The registers a product's columns change. -/
-def colX : List Reg := [.rax, .rdx, .r15, .rcx, .rbp]
+def colX : List Reg := [.rax, .rdx, .r15, .rcx, .rbx]
 
 /-- `x · y` in two words (`mul`). -/
 theorem mul_halves (a b : BitVec 64) :
@@ -152,7 +152,7 @@ theorem terms_ok (x : Nat → Src) (y : Nat → Reg) (xv : Nat → BitVec 64) {r
 /-- The accumulator of column `k`. -/
 def acc (k : Nat) : List Reg := [accR k 0, accR k 1, accR k 2]
 
-theorem accR_mod (k n : Nat) : accR k n = [Reg.r15, .rcx, .rbp].getD ((k + n) % 3) .r15 := rfl
+theorem accR_mod (k n : Nat) : accR k n = [Reg.r15, .rcx, .rbx].getD ((k + n) % 3) .r15 := rfl
 
 theorem acc_succ (k : Nat) : acc (k + 1) = [accR k 1, accR k 2, accR k 0] := by
   simp only [acc, accR_mod]
@@ -161,7 +161,7 @@ theorem acc_succ (k : Nat) : acc (k + 1) = [accR k 1, accR k 2, accR k 0] := by
   rw [show k + 1 + 2 = k + 3 by omega_arith, Nat.add_mod_right, Nat.add_zero]
 
 theorem acc_cases (k : Nat) :
-    acc k = [.r15, .rcx, .rbp] ∨ acc k = [.rcx, .rbp, .r15] ∨ acc k = [.rbp, .r15, .rcx] := by
+    acc k = [.r15, .rcx, .rbx] ∨ acc k = [.rcx, .rbx, .r15] ∨ acc k = [.rbx, .r15, .rcx] := by
   simp only [acc, accR_mod]
   have h := Nat.mod_lt k (show 0 < 3 by decide)
   rcases (by omega_arith : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2) with h | h | h <;>

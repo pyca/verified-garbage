@@ -45,13 +45,13 @@ materialize_code addBody := (Point64.addFn.inlineAll : Prog isa)
 materialize_code dblAdxBody := (Point64.doubleAdxFn.inlineAll : Prog isa)
 materialize_code addAdxBody := (Point64.addAdxFn.inlineAll : Prog isa)
 
-taint_summary dblRbxSum : taintS (Taint.ofRegs [.rdi, .rbx]) (Point64.doubleFn.inlineAll)
+taint_summary dblRsiSum : taintS (Taint.ofRegs [.rdi, .rsi]) (Point64.doubleFn.inlineAll)
 taint_summary dblSum : taintS (Taint.ofRegs [.rdi]) (Point64.doubleFn.inlineAll)
-taint_summary addRbxSum : taintS (Taint.ofRegs [.rdi, .rbx]) (Point64.addFn.inlineAll)
+taint_summary addRsiSum : taintS (Taint.ofRegs [.rdi, .rsi]) (Point64.addFn.inlineAll)
 taint_summary addSum : taintS (Taint.ofRegs [.rdi]) (Point64.addFn.inlineAll)
-taint_summary dblAdxRbxSum : taintS (Taint.ofRegs [.rdi, .rbx]) (Point64.doubleAdxFn.inlineAll)
+taint_summary dblAdxRsiSum : taintS (Taint.ofRegs [.rdi, .rsi]) (Point64.doubleAdxFn.inlineAll)
 taint_summary dblAdxSum : taintS (Taint.ofRegs [.rdi]) (Point64.doubleAdxFn.inlineAll)
-taint_summary addAdxRbxSum : taintS (Taint.ofRegs [.rdi, .rbx]) (Point64.addAdxFn.inlineAll)
+taint_summary addAdxRsiSum : taintS (Taint.ofRegs [.rdi, .rsi]) (Point64.addAdxFn.inlineAll)
 taint_summary addAdxSum : taintS (Taint.ofRegs [.rdi]) (Point64.addAdxFn.inlineAll)
 
 /-- `RelCT.taint` for `taintS`, from a check that `taint_decide_sum` proves. -/

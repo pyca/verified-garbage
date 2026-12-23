@@ -119,7 +119,7 @@ theorem islot_outside {base : Addr} {o : Index} (ho : ISlot o) {m m' : Mem}
   h.mono (by simp only [slot]; omega_using [ho]) (by have := o.isLt; simp only [slot]; omega_using [this])
 
 /-- `vg_gf448_r64_sqn_mul`. -/
-theorem sqnMulFn_ok {fld : Field} (hf : FieldOk fld) {s : State} {base : Addr} (hs : Scr s base)
+theorem sqnMulFn_ok {fld : Field} (hf : FieldOk fld) (hx : SqrKeepsX fld) {s : State} {base : Addr} (hs : Scr s base)
     {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 32) (b o : Index) (ho : ISlot o)
     (hc : s.gpr .rbx = BitVec.ofNat 64 n) (ha : s.gpr .rax = BitVec.ofNat 64 (slot b.val))
     (hd : s.gpr .rdx = BitVec.ofNat 64 (slot o.val)) :
@@ -155,6 +155,7 @@ theorem sqnMulFn_ok {fld : Field} (hf : FieldOk fld) {s : State} {base : Addr} (
     rw [E_update (o := o) (o₂.left _ _), F_mv, v₂, v₁, k₁.2.1]; rfl
   have e₄ : E s₄.mem base = Fun.update (E s₂.mem base) 20 (E s₂.mem base b) := by
     rw [E_update (o := 20) (o₄.left _ _), F_mv, v₄, v₃, k₃.2.1]; rfl
+  rw [WP.block_append_iff]
   refine WP.mono (Spill.save_ok .rdi powSaved s₄ fun p hp => ?_) fun s₅ ⟨g₅, rd₅, wr₅, m₅⟩ => ?_
   · have := powSaved_lt p hp
     rw [hs₄.rdi]; exact ⟨_, hs₄.wr, contains_sc (by omega_using [this])⟩
@@ -179,16 +180,23 @@ theorem sqnMulFn_ok {fld : Field} (hf : FieldOk fld) {s : State} {base : Addr} (
     exact E_outside o₅ i (Or.inl (by simp only [slot]; omega_using []))
   have c₅ : s₅.gpr .rbx = BitVec.ofNat 64 n := by
     rw [g₅, g₄, k₃.1 _ (by decide), g₂, k₁.1 _ (by decide), hc]
-  refine WP.seq (WP.mono (sqLoop_ok hf hs₅ 21 (by decide) (E s₅.mem base 21) n hn' n s₅ hn (Nat.le_refl _)
-    ⟨fun _ _ _ => rfl, rfl, rfl, Outside2.refl _ _ _ _ _ _⟩ c₅ ?_) fun s₆ ⟨k₆, e₆⟩ => ?_)
+  refine WP.mono (show WP isa (.block [.xop (.movq .xmm6 .rbx)]) s₅
+      (· = s₅.setXmm .xmm6 ((0 : BitVec 64) ++ s₅.gpr .rbx)) from WP.of_runBlock ⟨_, rfl, rfl⟩)
+    fun s₅' h₅' => ?_
+  subst h₅'
+  refine WP.seq (WP.mono (sqLoop_ok hf hs₅ 21 (by decide) hx (E s₅.mem base 21) n hn' n _ hn (Nat.le_refl _)
+    ⟨fun _ _ _ => rfl, rfl, rfl, Outside2.refl _ _ _ _ _ _⟩
+    (by rw [RegUpd.xmm_setXmm_self, BitVec.extractLsb'_append_eq_right, c₅]) ?_)
+    fun s₆ ⟨k₆, e₆⟩ => ?_)
   · rw [Nat.sub_self]
     funext j
     by_cases hj : j = 21
     · subst j; simp only [Fun.update_self]; rfl
-    · rw [Fun.update_of_ne hj]
+    · rw [Fun.update_of_ne hj]; rfl
+  replace k₆ : IKeep base s₅ s₆ := k₆
   have hs₆ := k₆.scr hs₅
   rw [WP.block_append_iff]
-  refine WP.mono (mulI_ok hf hs₆ 21 21 20 (by decide)) fun s₇ ⟨k₇, _, e₇⟩ => ?_
+  refine WP.mono (mulI_ok hf hs₆ 21 21 20 (by decide)) fun s₇ ⟨k₇, e₇⟩ => ?_
   have k := k₆.trans k₇
   have hs₇ := k₇.scr hs₆
   have sv₇ : Spill.Saved s₇.mem base s₄.gpr powSaved := fun p hp => by
@@ -279,7 +287,7 @@ theorem powSteps_inline (F : Field) (name : String) (p : PowStep) (ps : List Pow
       .mov32 .rax (.imm (BitVec.ofNat 32 (slot p.b))), .mov32 .rdx (.imm (BitVec.ofNat 32 (slot p.o)))])
       (sqnMulFn F)) (powSteps F name ps).inline := rfl
 
-theorem powSteps_ok {fld : Field} (hf : FieldOk fld) (name : String) {base : Addr} :
+theorem powSteps_ok {fld : Field} (hf : FieldOk fld) (hx : SqrKeepsX fld) (name : String) {base : Addr} :
     ∀ (ps : List PowStep) (s : State), Scr s base → (∀ p ∈ ps, StepOk p) →
       WP isa (powSteps fld name ps).inline s fun s' =>
         SKeep base s s' ∧ E s'.mem base = stepsEnv ps (E s.mem base)
@@ -289,14 +297,14 @@ theorem powSteps_ok {fld : Field} (hf : FieldOk fld) (name : String) {base : Add
     rw [powSteps_inline]
     refine WP.seq (WP.seq (WP.mono (powStep_set s p h2 h3 h5) fun s₁ ⟨b₁, a₁, d₁, g₁, m₁, rd₁, wr₁⟩ => ?_))
     have hs₁ : Scr s₁ base := ⟨(g₁ _ (by decide) (by decide) (by decide)).trans hs.rdi, wr₁ ▸ hs.wr, hs.nowrap⟩
-    refine WP.mono (sqnMulFn_ok hf hs₁ h1 h2 (idx p.b) (idx p.o) (by rw [ISlot, idx_val h5]; exact h4) b₁
+    refine WP.mono (sqnMulFn_ok hf hx hs₁ h1 h2 (idx p.b) (idx p.o) (by rw [ISlot, idx_val h5]; exact h4) b₁
       (by rw [idx_val h3]; exact a₁) (by rw [idx_val h5]; exact d₁)) fun s₂ ⟨k₂, e₂⟩ => ?_
     have k₁₂ : SKeep base s s₂ := ⟨⟨fun r hr hb => by
         rw [k₂.keep.gpr r hr hb, g₁ r hb (fun h => hr (h ▸ by decide)) (fun h => hr (h ▸ by decide))],
       k₂.keep.rd.trans rd₁, k₂.keep.wr.trans wr₁, m₁ ▸ k₂.keep.mem⟩,
       by rw [k₂.r12, g₁ _ (by decide) (by decide) (by decide)],
       by rw [k₂.r13, g₁ _ (by decide) (by decide) (by decide)]⟩
-    refine WP.mono (powSteps_ok hf name ps s₂ (k₁₂.keep.scr hs) fun q hq => hp q (List.mem_cons_of_mem _ hq))
+    refine WP.mono (powSteps_ok hf hx name ps s₂ (k₁₂.keep.scr hs) fun q hq => hp q (List.mem_cons_of_mem _ hq))
       fun s₃ ⟨k₃, e₃⟩ => ⟨k₁₂.trans k₃, ?_⟩
     rw [e₃, e₂, m₁]
     rfl
@@ -363,7 +371,7 @@ theorem powCall_inline (F : Field) (name : String) (z : Nat) (ps : List PowStep)
         (.seq (powSteps F name ps).inline (.block ((keepRegs.zip keep).map fun (r, d) => .store (sc d) r))) := rfl
 
 /-- A chain, keeping the words at `keep` (outside the bytes it writes). -/
-theorem powCall_ok {fld : Field} (hf : FieldOk fld) (name : String) (z : Index) (ps : List PowStep)
+theorem powCall_ok {fld : Field} (hf : FieldOk fld) (hx : SqrKeepsX fld) (name : String) (z : Index) (ps : List PowStep)
     (hps : ∀ p ∈ ps, StepOk p) (keep : List Nat) (hk : ∀ d ∈ keep, d + 8 ≤ 960 ∨ (1648 ≤ d ∧ d + 8 ≤ 8192))
     {s : State} {base : Addr} (hs : Scr s base) :
     WP isa (powCall fld name z.val ps keep).inline s fun s' =>
@@ -389,7 +397,7 @@ theorem powCall_ok {fld : Field} (hf : FieldOk fld) (name : String) (z : Index) 
     fun s₁ ⟨m₁, rd₁, wr₁, g₁, v₁⟩ => ?_
   have hs₁ : Scr s₁ base := ⟨(g₁ _ (by rcases keep with _ | ⟨d, _ | ⟨e, _⟩⟩ <;> simp [keepRegs])).trans hs₀.rdi,
     wr₁ ▸ hs₀.wr, hs₀.nowrap⟩
-  refine WP.seq (WP.mono (powSteps_ok hf name ps s₁ hs₁ hps) fun s₂ ⟨k₂, e₂⟩ => ?_)
+  refine WP.seq (WP.mono (powSteps_ok hf hx name ps s₁ hs₁ hps) fun s₂ ⟨k₂, e₂⟩ => ?_)
   have hs₂ := k₂.keep.scr hs₁
   refine WP.mono (storesAt_ok _ s₂ hs₂ fun p hp => ⟨by rcases hl p hp with h | h <;> omega_using [h], ?_⟩)
     fun s₃ e₃ => ?_

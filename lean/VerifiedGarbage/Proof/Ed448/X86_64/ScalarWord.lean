@@ -55,14 +55,14 @@ theorem and62 (x : BitVec 64) : (x &&& 0x3fffffffffffffff).toNat = x.toNat % 2 ^
   rw [BitVec.toNat_and, show (0x3fffffffffffffff : BitVec 64).toNat = 2 ^ 62 - 1 from rfl,
     Nat.and_two_pow_sub_one_eq_mod]
 
-/-- `foldPrep`: `h` into `rcx`, `l` into `r8–r14`, `rbp = 0`. -/
+/-- `foldPrep`: `h` into `rcx`, `l` into `r8–r14`, `r15 = 0`. -/
 theorem foldPrep_ok (s : State) (h6 : (s.gpr .r14).toNat < 2 ^ 62) :
     WP isa (.block foldPrep) s fun t =>
       (t.gpr .rcx).toNat = (s.gpr .r13).toNat / 2 ^ 62 + 4 * (s.gpr .r14).toNat ∧
       t.gpr .r8 = s.gpr .rax ∧ t.gpr .r9 = s.gpr .r8 ∧ t.gpr .r10 = s.gpr .r9 ∧
       t.gpr .r11 = s.gpr .r10 ∧ t.gpr .r12 = s.gpr .r11 ∧ t.gpr .r13 = s.gpr .r12 ∧
-      (t.gpr .r14).toNat = (s.gpr .r13).toNat % 2 ^ 62 ∧ t.gpr .rbp = 0 ∧
-      Keeps [.rcx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
+      (t.gpr .r14).toNat = (s.gpr .r13).toNat % 2 ^ 62 ∧ t.gpr .r15 = 0 ∧
+      Keeps [.rcx, .r15, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   apply WP.of_runBlock
   simp only [foldPrep, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.execAlu32_xor_self,
     execShift, execAlu, State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
@@ -87,18 +87,18 @@ theorem ldStable_cWords (X : List Reg) (s : State) :
   .cons (ldStable_imm _ _ _) <| .cons (ldStable_imm _ _ _) <| .cons (ldStable_imm _ _ _) <|
     .cons (ldStable_imm _ _ _) .nil
 
-/-- `foldMul`: `r8–r14 += rcx · c`, for `rbp = 0` and a sum below `2^448`. -/
-theorem foldMul_ok (s : State) (hb : s.gpr .rbp = 0)
+/-- `foldMul`: `r8–r14 += rcx · c`, for `r15 = 0` and a sum below `2^448`. -/
+theorem foldMul_ok (s : State) (hb : s.gpr .r15 = 0)
     (hlt : rem s + (s.gpr .rcx).toNat * cL < 2 ^ 64 * 2 ^ 64 * 2 ^ 64 * 2 ^ 64 * 2 ^ 64 * 2 ^ 64 * 2 ^ 64) :
     WP isa (.block foldMul) s fun t =>
       rem t = rem s + (s.gpr .rcx).toNat * cL ∧
-      Keeps [.rax, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
+      Keeps [.rax, .rdx, .r15, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t := by
   rw [foldMul, WP.block_append_iff]
-  refine WP.mono (mulSteps_ok [.rax, .rdx, .rbp, .r8, .r9, .r10, .r11] s [.r8, .r9, .r10, .r11] _
+  refine WP.mono (mulSteps_ok .r15 [.rax, .rdx, .r15, .r8, .r9, .r10, .r11] s [.r8, .r9, .r10, .r11] _
     cWords s (Keeps.refl _ _) (by decide) (by decide) (by decide) rfl (ldStable_cWords _ _))
     fun a ⟨ea, ka⟩ => ?_
-  refine WP.mono (add_chain_ok [.r12, .r13, .r14] a .r12 [.r13, .r14] (.reg .rbp) [.imm 0, .imm 0]
-    (a.gpr .rbp) [0, 0] (fun _ h => h) (by decide) rfl (stable_reg a (by decide))
+  refine WP.mono (add_chain_ok [.r12, .r13, .r14] a .r12 [.r13, .r14] (.reg .r15) [.imm 0, .imm 0]
+    (a.gpr .r15) [0, 0] (fun _ h => h) (by decide) rfl (stable_reg a (by decide))
     (.cons (stable_imm0 _ _) (.cons (stable_imm0 _ _) .nil))) fun t ⟨c, _, et, kt⟩ => ?_
   refine ⟨?_, (ka.mono (by decide)).trans (kt.mono (by decide))⟩
   have g4 : rv t [.r8, .r9, .r10, .r11] = rv a [.r8, .r9, .r10, .r11] :=
@@ -116,12 +116,12 @@ theorem foldMul_ok (s : State) (hb : s.gpr .rbp = 0)
   generalize rv t [.r12, .r13, .r14] = T3 at *
   generalize rv s [.r12, .r13, .r14] = S3 at *
   generalize (s.gpr .rcx).toNat * cL = H at *
-  generalize (a.gpr .rbp).toNat = B at *
+  generalize (a.gpr .r15).toNat = B at *
   generalize c.toNat = C at *
   omega_arith
 
 /-- The registers `wordFold` changes. -/
-def foldClob : List Reg := [.rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14]
+def foldClob : List Reg := [.rax, .rcx, .rdx, .r15, .r8, .r9, .r10, .r11, .r12, .r13, .r14]
 
 /-- `wordFold`: from the remainder `r < L` and the next word `w` in `rax`, a value
 below `2L` congruent to `2^64 r + w`. -/

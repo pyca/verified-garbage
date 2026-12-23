@@ -244,7 +244,10 @@ theorem scalarMulAdd_correct {s : State} (hp : scalarMulAddLocal.pre s) :
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact rt (.rbx, 0) (by decide)
-    · exact rt (.rbp, 8) (by decide)
+    · rw [gt _ (by decide), g₁₇ _ (by decide), k₁₆.1 _ (by decide), g₁₅ _ (by decide),
+        k₁₄.1 _ (by decide), g₁₃ _ (by decide), g₁₂, g₁₁ _ (by decide), k₁₀.1 _ (by decide), g₉,
+        g₈ _ (by decide), k₇.1 _ (by decide), g₆, g₅ _ (by decide), k₄.1 _ (by decide),
+        g₃ _ (by decide), g₂ _ (by decide), g₁]
     · rw [gt _ (by decide), g₁₇ _ (by decide), k₁₆.1 _ (by decide), g₁₅ _ (by decide),
         k₁₄.1 _ (by decide), g₁₃ _ (by decide), g₁₂, g₁₁ _ (by decide), k₁₀.1 _ (by decide), g₉,
         g₈ _ (by decide), k₇.1 _ (by decide), g₆, g₅ _ (by decide), k₄.1 _ (by decide),

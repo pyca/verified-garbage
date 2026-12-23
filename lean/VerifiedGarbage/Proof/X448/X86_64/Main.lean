@@ -248,7 +248,9 @@ theorem tail_ok {lad inv : Prog isa}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact r' (.rbx, 0) (by decide)
-    · exact r' (.rbp, 8) (by decide)
+    · rw [g' _ (by decide), g₉, k₈.1 _ (by decide), K₇.gpr _ (by decide),
+        g₆ _ (by decide) (by decide), K₅.gpr _ (by decide), L.gpr _ (by decide) (by decide),
+        k₃.1 _ (by decide), g₂ _ (by decide), g₁ _ (by decide)]
     · rw [g' _ (by decide), g₉, k₈.1 _ (by decide), K₇.gpr _ (by decide),
         g₆ _ (by decide) (by decide), K₅.gpr _ (by decide), L.gpr _ (by decide) (by decide),
         k₃.1 _ (by decide), g₂ _ (by decide), g₁ _ (by decide)]
@@ -316,22 +318,22 @@ theorem invertCall_inlineAll (name : String) : (invertCall fld name).inlineAll =
 
 include hf in
 /-- `vg_x448`, its calls inlined, with the field `Fc` in functions. -/
-theorem correct_flat {Fc : Field} (hc : FieldOk Fc wclob) (hv : FieldScal Fc) (hk : FieldOk (keepField Fc))
+theorem correct_flat (hx : SqrKeepsX fld) {Fc : Field} (hc : FieldOk Fc wclob) (hv : FieldScal Fc) (hk : FieldOk (keepField Fc))
     (suffix : String) {s₀ : State} (hp : Pre s₀) :
     WP isa (x448Flat fld Fc suffix).inlineAll s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.X448.x448X86_64.post s₀ s' := by
   change WP isa (x448Of (keepField Fc) (ladder Fc) (invertCall fld _).inlineAll) s₀ _
   exact correct_of hk (fun h => ladder_post hc hv.ops h)
-    (fun hs => by rw [invertCall_inlineAll]; exact invertCall_post hf _ (keep := []) (by simp) hs) hp
+    (fun hs => by rw [invertCall_inlineAll]; exact invertCall_post hf hx _ (keep := []) (by simp) hs) hp
 
 include hf in
 /-- `vg_x448_base`, its calls inlined, with the field `Fc` in functions. -/
-theorem correctBase_flat {Fc : Field} (hc : FieldOk Fc wclob) (hv : FieldScal Fc) (hk : FieldOk (keepField Fc))
+theorem correctBase_flat (hx : SqrKeepsX fld) {Fc : Field} (hc : FieldOk Fc wclob) (hv : FieldScal Fc) (hk : FieldOk (keepField Fc))
     (suffix : String) {s₀ : State} (hp : BasePre s₀) :
     WP isa (x448BaseFlat fld Fc suffix).inlineAll s₀ fun s' =>
       gprPreserved s₀ s' ∧ Proof.X448.x448BaseX86_64.post s₀ s' := by
   change WP isa (x448BaseOf (keepField Fc) (ladder Fc) (invertCall fld _).inlineAll) s₀ _
   exact correctBase_of hk (fun h => ladder_post hc hv.ops h)
-    (fun hs => by rw [invertCall_inlineAll]; exact invertCall_post hf _ (keep := []) (by simp) hs) hp
+    (fun hs => by rw [invertCall_inlineAll]; exact invertCall_post hf hx _ (keep := []) (by simp) hs) hp
 
 end VG.Proof.X448.X86_64

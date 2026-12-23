@@ -184,7 +184,7 @@ open VG.Proof.Ed448.X86_64.Window (seq_same JointTimingCtx)
 
 structure Ctx (base : Addr) (S K n : Nat) (s : State) : Prop where
   scr : Scr s base
-  rbx : s.gpr .rbx = BitVec.ofNat 64 n
+  rsi : s.gpr .rsi = BitVec.ofNat 64 n
   bs : Digits base SDIG S s
   bk : Digits base KDIG K s
   d : E s.mem base 11 = Spec.Ed448.d
@@ -192,31 +192,31 @@ structure Ctx (base : Addr) (S K n : Nat) (s : State) : Prop where
 theorem Ctx.keep {base : Addr} {S K n : Nat} {s u : State}
     (h : Ctx base S K n s) (hk : Keep base s u)
     (hd : E u.mem base 11 = Spec.Ed448.d) : Ctx base S K n u :=
-  ⟨hk.scr h.scr, (hk.gpr _ (by decide)).trans h.rbx,
+  ⟨hk.scr h.scr, (hk.gpr _ (by decide)).trans h.rsi,
     h.bs.keep (by decide) (by decide) hk, h.bk.keep (by decide) (by decide) hk, hd⟩
 
 private theorem ctx_agree {base : Addr} {S K n : Nat} {s u : State}
     (h : Ctx base S K n s ∧ Ctx base S K n u) :
-    X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rbx]) s u := by
+    X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rsi]) s u := by
   apply Taint.agree_ofRegs
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact h.1.scr.rdi.trans h.2.scr.rdi.symm
-  · exact h.1.rbx.trans h.2.rbx.symm
+  · exact h.1.rsi.trans h.2.rsi.symm
 
 def Picked (base : Addr) (S K n : Nat) (d : Int) (s : State) : Prop :=
   Ctx base S K n s ∧ s.gpr .r15 = DigitWord d ∧ s.zf = some (decide (d = 0))
 
 private theorem picked_agree {base : Addr} {S K n : Nat} {d : Int} {s u : State}
     (h : Picked base S K n d s ∧ Picked base S K n d u) :
-    X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rbx, .r15]) s u := by
+    X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rsi, .r15]) s u := by
   apply Taint.agree_ofRegs
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · exact h.1.1.scr.rdi.trans h.2.1.scr.rdi.symm
-  · exact h.1.1.rbx.trans h.2.1.rbx.symm
+  · exact h.1.1.rsi.trans h.2.1.rsi.symm
   · exact h.1.2.1.trans h.2.2.1.symm
 
 theorem conditional_ct (base : Addr) (S K n o : Nat) (d : Int) (p : Prog isa)
@@ -228,7 +228,7 @@ theorem conditional_ct (base : Addr) (S K n o : Nat) (d : Int) (p : Prog isa)
     RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u)
       (.seq (.block (getDigit o)) (.ite .ne p (.block []))) (fun _ _ => True) := by
   have hw (s : State) (h : Ctx base S K n s) : WP isa (.block (getDigit o)) s (Picked base S K n d) := by
-    refine WP.mono (getDigit_ok h.scr ho hd h.rbx (hm s h)) fun u ⟨ur, uz, ku⟩ => ?_
+    refine WP.mono (getDigit_ok h.scr ho hd h.rsi (hm s h)) fun u ⟨ur, uz, ku⟩ => ?_
     exact ⟨h.keep (keeps_keep (ku.mono (by decide))) (by rw [ku.2.1]; exact h.d), ur, uz⟩
   apply seq_same head hw
   apply RelCT.ite
@@ -242,38 +242,38 @@ theorem addBase_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : N
     RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) (addBase v.bodies) (fun _ _ => True) := by
   apply conditional_ct base S K n SDIG (digitAt S n) _ (by simp only [SDIG]; omega_using [hn])
     (Proof.Ed448.Wnaf.digit_bounds _) (fun _ h => h.bs n hn)
-  · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
-  cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx, .r15])
-    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+  · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rsi]) (fun _ _ h => ctx_agree h) (by taint_decide)
+  cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rsi, .r15])
+    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRsiSum, addRsiSum, dblAdxRsiSum, addAdxRsiSum, dblSum, addSum,
       dblAdxSum, addAdxSum])
 
 theorem addKey_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat) (hn : n < 461) :
     RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) (addKey v.mulField v.bodies) (fun _ _ => True) := by
   apply conditional_ct base S K n KDIG (digitAt K n) _ (by simp only [KDIG]; omega_using [hn])
     (Proof.Ed448.Wnaf.digit_bounds _) (fun _ h => h.bk n hn)
-  · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
-  cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx, .r15])
-    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+  · exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rsi]) (fun _ _ h => ctx_agree h) (by taint_decide)
+  cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rsi, .r15])
+    (fun _ _ h => picked_agree h) (by taint_decide_sum [dblRsiSum, addRsiSum, dblAdxRsiSum, addAdxRsiSum, dblSum, addSum,
       dblAdxSum, addAdxSum])
 
 theorem dbl_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
     (h : Ctx base S K n s) : WP isa v.bodies.dbl s (Ctx base S K n) := by
-  refine WP.mono ((FieldVariant.bodies_ok v).dbl h.scr) fun u ⟨ku, eu⟩ => ?_
+  refine WP.mono ((FieldVariant.bodies_ok v).dblC h.scr) fun u ⟨ku, eu⟩ => ?_
   exact h.keep ku (by rw [eu, doubleOps_keep _ _ (Or.inl ⟨by decide, by decide⟩), h.d])
 
 theorem base_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
     (h : Ctx base S K n s) (hn : n < 461) : WP isa (addBase v.bodies) s (Ctx base S K n) := by
   refine WP.mono (addBase_ok (FieldVariant.bodies_ok v) h.scr hn (Proof.Ed448.Wnaf.digit_bounds _)
-    h.rbx (h.bs n hn) h.d) fun u ⟨ku, du, _⟩ => h.keep ku du
+    h.rsi (h.bs n hn) h.d) fun u ⟨ku, du, _⟩ => h.keep ku du
 
 theorem key_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat} {s : State}
     (h : Ctx base S K n s) (hn : n < 461) : WP isa (addKey v.mulField v.bodies) s (Ctx base S K n) := by
   refine WP.mono (addKey_ok (FieldVariant.mulField_ok v) (FieldVariant.bodies_ok v) h.scr hn
-    (Proof.Ed448.Wnaf.digit_bounds _) h.rbx (h.bk n hn) h.d) fun u ⟨ku, du, _⟩ => h.keep ku du
+    (Proof.Ed448.Wnaf.digit_bounds _) h.rsi (h.bk n hn) h.d) fun u ⟨ku, du, _⟩ => h.keep ku du
 
 theorem dec_ctx {base : Addr} {S K n : Nat} {s : State} (h : Ctx base S K (n + 1) s) :
-    WP isa (.block [.alu .sub .rbx (.imm 1)]) s (Ctx base S K n) := by
-  refine WP.mono (dec1_ok s h.rbx) fun u ⟨bu, gu, mu, ru, wu⟩ => ?_
+    WP isa (.block [.alu .sub .rsi (.imm 1)]) s (Ctx base S K n) := by
+  refine WP.mono (dec1_ok s h.rsi) fun u ⟨bu, gu, mu, ru, wu⟩ => ?_
   exact ⟨⟨(gu _ (by decide)).trans h.scr.rdi, wu ▸ h.scr.wr, h.scr.nowrap⟩,
     bu, (by rw [Digits, mu]; exact h.bs), (by rw [Digits, mu]; exact h.bk), (by rw [mu]; exact h.d)⟩
 
@@ -284,25 +284,25 @@ theorem step_ctx (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K n : Nat
   refine WP.seq (WP.mono (dbl_ctx v ha) fun b hb => ?_)
   refine WP.seq (WP.mono (base_ctx v hb hn) fun c hc => ?_)
   refine WP.seq (WP.mono (key_ctx v hc hn) fun d hd => ?_)
-  refine WP.mono (testCounter_ok d n hn hd.rbx) fun u ⟨zu, gu, mu, ru, wu⟩ => ?_
-  exact ⟨⟨⟨(gu _).trans hd.scr.rdi, wu ▸ hd.scr.wr, hd.scr.nowrap⟩, (gu _).trans hd.rbx,
+  refine WP.mono (testCounter_ok d n hn hd.rsi) fun u ⟨zu, gu, mu, ru, wu⟩ => ?_
+  exact ⟨⟨⟨(gu _).trans hd.scr.rdi, wu ▸ hd.scr.wr, hd.scr.nowrap⟩, (gu _).trans hd.rsi,
     (by rw [Digits, mu]; exact hd.bs), (by rw [Digits, mu]; exact hd.bk), (by rw [mu]; exact hd.d)⟩, zu⟩
 
 theorem step_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K n : Nat) (hn : n < 461) :
     RelCT isa (fun s u => Ctx base S K (n + 1) s ∧ Ctx base S K (n + 1) u)
       (step v.mulField v.bodies) (fun _ _ => True) := by
   have dbl : RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u) v.bodies.dbl (fun _ _ => True) := by
-    cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rbx])
-      (fun _ _ h => ctx_agree h) (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+    cases v <;> exact relCT_sum (Taint.ofRegs [.rdi, .rsi])
+      (fun _ _ h => ctx_agree h) (by taint_decide_sum [dblRsiSum, addRsiSum, dblAdxRsiSum, addAdxRsiSum, dblSum, addSum,
       dblAdxSum, addAdxSum])
   have test : RelCT isa (fun s u => Ctx base S K n s ∧ Ctx base S K n u)
-      (.block [.alu .test .rbx (.reg .rbx)]) (fun _ _ => True) :=
-    RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
-  apply seq_same (p := .block [.alu .sub .rbx (.imm 1)]) _ (fun _ h => dec_ctx h)
+      (.block [.alu .test .rsi (.reg .rsi)]) (fun _ _ => True) :=
+    RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rsi]) (fun _ _ h => ctx_agree h) (by taint_decide)
+  apply seq_same (p := .block [.alu .sub .rsi (.imm 1)]) _ (fun _ h => dec_ctx h)
     (seq_same dbl (fun _ h => dbl_ctx v h)
       (seq_same (addBase_ct v base S K n hn) (fun _ h => base_ctx v h hn)
         (seq_same (addKey_ct v base S K n hn) (fun _ h => key_ctx v h hn) test)))
-  exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ h => ctx_agree h) (by taint_decide)
+  exact RelCT.taint (A := taint) (Taint.ofRegs [.rdi, .rsi]) (fun _ _ h => ctx_agree h) (by taint_decide)
 
 theorem loop_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat) :
     RelCT isa (fun s u => Ctx base S K 461 s ∧ Ctx base S K 461 u)
@@ -328,7 +328,7 @@ theorem loop_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat) :
 
 def jointHead (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa :=
   .seq (.seq (.seq (Window.table v.bodies) (recode BITS SDIG)) (recode KBITS KDIG))
-    (.block (constSlot 0 0 ++ constSlot 1 1 ++ constSlot 2 1 ++ [.mov32 .rbx (.imm 461)]))
+    (.block (constSlot 0 0 ++ constSlot 1 1 ++ constSlot 2 1 ++ [.mov32 .rsi (.imm 461)]))
 
 theorem jointHead_ok (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K : Nat} {s : State}
     (h : JointTimingCtx base S K s) (hS : S < 2 ^ 456) (hK : K < 2 ^ 456) :
@@ -353,7 +353,7 @@ theorem jointHead_ok (v : Impl.Ed448.X86_64.FieldVariant) {base : Addr} {S K : N
     exact sb i hi
   have kc : Digits base KDIG K c := hC.digits
   refine WP.mono (initPoint_ok hC.scr) fun d hD => ?_
-  refine ⟨hD.scr, hD.rbx, ?_, ?_, ?_⟩
+  refine ⟨hD.scr, hD.rsi, ?_, ?_, ?_⟩
   · intro i hi
     rw [hD.mem _ (Or.inr (by rw [ofs_off' base (by simp only [SDIG]; omega_using [hi])]; simp only [SDIG]; omega_using []))]
     exact sc i hi
@@ -368,7 +368,7 @@ theorem joint_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) (S K : Nat)
       (joint v.mulField v.bodies KBITS) (fun _ _ => True) := by
   have head : RelCT isa (fun s u => JointTimingCtx base S K s ∧ JointTimingCtx base S K u)
       (jointHead v) (fun _ _ => True) := by
-    cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+    cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRsiSum, addRsiSum, dblAdxRsiSum, addAdxRsiSum, dblSum, addSum,
       dblAdxSum, addAdxSum])
     all_goals
       intro s u h
@@ -465,7 +465,7 @@ theorem verifyPrefix_ct (v : Impl.Ed448.X86_64.FieldVariant) :
 theorem verifyFinish_ct (v : Impl.Ed448.X86_64.FieldVariant) (base : Addr) :
     RelCT isa (fun s u => s.gpr .rdi = base ∧ u.gpr .rdi = base)
       (vfinish v.mulField v.bodies) (fun _ _ => True) := by
-  cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRbxSum, addRbxSum, dblAdxRbxSum, addAdxRbxSum, dblSum, addSum,
+  cases v <;> apply relCT_sum (Taint.ofRegs [.rdi]) _ (by taint_decide_sum [dblRsiSum, addRsiSum, dblAdxRsiSum, addAdxRsiSum, dblSum, addSum,
       dblAdxSum, addAdxSum])
   all_goals
     intro s u h

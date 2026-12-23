@@ -112,7 +112,7 @@ theorem product_ok {s : State} {base : Addr} (hs : Scr s base) :
   refine ⟨e2, fun r hr => ?_, rdt.trans (k2.2.2.1.trans k1.2.2.1),
     wrt.trans (k2.2.2.2.trans k1.2.2.2), by rw [← m2]; exact ot⟩
   simp only [List.mem_append, not_or] at hr
-  have sub : ∀ x ∈ [Reg.r15, .rcx, .rbp], x ∈ colX := by decide
+  have sub : ∀ x ∈ [Reg.r15, .rcx, .rbx], x ∈ colX := by decide
   rw [gt r hr.2, k2.1 r (fun h => hr.2 (sub r h)), k1.1 r hr.1]
 
 theorem word_ww {m : Mem} {base : Addr} {d e : Nat} (v : BitVec 64) (h : e + 8 ≤ d ∨ d + 8 ≤ e)

@@ -14,14 +14,14 @@ only the result is reduced fully. Every element lives in the working space,
 at a constant offset from its base, which is in `rdi` once the arguments are
 read (`out` then in `rsi`):
 
-* `[0, 48)`: the saved `rbx, rbp, r12–r15`; `SWAP` (a word, 0 or 1);
+* `[0, 48)`: the saved `rbx, r12–r15` (`rbp`, which no code here writes, is not); `SWAP` (a word, 0 or 1);
 * 22 slots of 64 bytes from byte 64, each holding a field element in its
   first 56 bytes: `x1, x2, z2, x3, z3`, the ladder's temporaries and the
   inversion's;
 * `ACC`: the fourteen words of a product;
 * `BITS`: the bits of the clamped scalar `k` (byte `t` is bit `t` of `k`).
 
-The arithmetic uses the registers `rax, rcx, rdx, rbp, r8–r15`:
+The arithmetic uses the registers `rax, rbx, rcx, rdx, r8–r15`:
 
 * `mul`: `b` into `r8–r14`, then the product by columns (product scanning:
   column `k` adds every `a_i b_j` with `i + j = k` into a three-word
@@ -160,7 +160,7 @@ structure Term where
 
 /-- The accumulator's registers in column `k`: they rotate, the low word
 of one column becoming the high word of the next once stored. -/
-def accR (k : Nat) : Nat → Reg := fun n => [Reg.r15, .rcx, .rbp].getD ((k + n) % 3) .r15
+def accR (k : Nat) : Nat → Reg := fun n => [Reg.r15, .rcx, .rbx].getD ((k + n) % 3) .r15
 
 /-- Column `k` of a product: its terms, then its low word stored at
 `ACC + 8k` and cleared. -/
@@ -184,7 +184,7 @@ def sqrCol (k : Nat) : List Term :=
 
 /-- The accumulator's registers cleared. -/
 def zeroAcc : List Instr :=
-  [.alu32 .xor .r15 (.reg .r15), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rbp (.reg .rbp)]
+  [.alu32 .xor .r15 (.reg .r15), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .rbx (.reg .rbx)]
 
 /-- `t:c = t + c + ai · src` (a multiply-accumulate step; it never
 overflows). `mov32` loads the low half of a word. -/
@@ -193,9 +193,9 @@ def mulStep (t c ai : Reg) (ld : Instr) : List Instr :=
     .alu .add t (.reg .rax), .alu .adc .rdx (.imm 0), .mov c (.reg .rdx)]
 
 /-- Multiply-accumulate steps along the registers `ts`, by `rcx`, the carry
-in `rbp`: `ts + rbp = ts + rbp + rcx · vs`, where `lds` load the words `vs`. -/
-def mulSteps : List Reg → List Instr → List Instr
-  | t :: ts, ld :: lds => mulStep t .rbp .rcx ld ++ mulSteps ts lds
+in `c`: `ts + c = ts + c + rcx · vs`, where `lds` load the words `vs`. -/
+def mulSteps (c : Reg) : List Reg → List Instr → List Instr
+  | t :: ts, ld :: lds => mulStep t c .rcx ld ++ mulSteps c ts lds
   | _, _ => []
 
 /-- Word `i` of the product. -/
@@ -232,10 +232,10 @@ def sqr (o a : Nat) : List Instr :=
 
 /-- `[o] = k · [a]`, for a constant `k < 2³¹`. -/
 def mulSmall (o a : Nat) (k : BitVec 32) : List Instr :=
-  [.mov32 .rcx (.imm k), .alu32 .xor .rbp (.reg .rbp)] ++
+  [.mov32 .rcx (.imm k), .alu32 .xor .rbx (.reg .rbx)] ++
     (W.map fun r => .alu32 .xor r (.reg r)) ++
-    mulSteps W ((List.range 7).map fun i => .mov .rax (.mem (sc (a + 8 * i)))) ++
-    [.mov .r15 (.reg .rbp)] ++ fold2 ++ stores o W
+    mulSteps .rbx W ((List.range 7).map fun i => .mov .rax (.mem (sc (a + 8 * i)))) ++
+    [.mov .r15 (.reg .rbx)] ++ fold2 ++ stores o W
 
 /-- `[o] = [a] + [b]`. -/
 def add (o a b : Nat) : List Instr :=
@@ -262,7 +262,7 @@ def a24 : BitVec 32 := 39081
 /-- The field multiplications, as each implementation of X448 does them;
 the rest of the code is the same for all. Each reads the working space and
 writes `[o]` (which may be an operand) and the product's words `ACC`, and
-uses only the registers `rax`, `rcx`, `rdx`, `rbp` and `r8–r15`. -/
+uses only the registers `rax`, `rbx`, `rcx`, `rdx` and `r8–r15`. -/
 structure Field where
   /-- `[o] = [a] · [b]` -/
   mul : Nat → Nat → Nat → List Instr
@@ -390,12 +390,17 @@ def storesX (x : Reg) : Nat → List Reg → List Instr
   | _, [] => []
   | o, r :: rs => .store (ix x o) r :: storesX x (o + 8) rs
 
+/-- The squarings' counter, in `xmm6` (the squarings write `rbx`): one less, and back in
+`xmm6`, with the flags of the subtraction. -/
+def decCount : List Instr := [.movqR .rbx .xmm6, .alu .sub .rbx (.imm 1), .xop (.movq .xmm6 .rbx)]
+
 /-- `vg_gf448_r64_sqn_mul`: `T7` kept in the slot at `rdx`, then the slot at `rax` (which may
-be that one) into `T6`, and `T7 = T7^(2^rbx) · T6`, for `rbx ≥ 1`. -/
+be that one) into `T6`, and `T7 = T7^(2^rbx) · T6`, for `rbx ≥ 1`, counting the squarings in
+`xmm6` (`decCount`). -/
 def sqnMulFn (F : Field) : Prog isa :=
   .seq (.block (loads T7 copyRegs ++ (storesX .rdx 0 copyRegs ++ (loadsX .rax 0 copyRegs ++
-    (stores T6 copyRegs ++ powSave))))) <|
-  .seq (.loop (.block (F.sqr T7 T7 ++ ([.alu .sub .rbx (.imm 1)] : List Instr))) .ne) <|
+    (stores T6 copyRegs ++ (powSave ++ [.xop (.movq .xmm6 .rbx)])))))) <|
+  .seq (.loop (.block (F.sqr T7 T7 ++ decCount)) .ne) <|
     .block (F.mul T7 T7 T6 ++ powRestore)
 
 /-- A step of a chain: `T7 = T7^(2^n) · [slot b]`, the former `T7` kept in slot `o` (before
@@ -465,7 +470,7 @@ def freeze (a : Nat) : List Instr :=
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
+  [(.rbx, 0), (.r12, 16), (.r13, 24), (.r14, 32), (.r15, 40)]
 
 /-- Saves them (with the working space in `rcx`). -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rcx d) r

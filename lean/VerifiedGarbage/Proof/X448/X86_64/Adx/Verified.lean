@@ -48,10 +48,13 @@ namespace VG.Proof.X448.X86_64
 
 open VG VG.X86_64
 
+theorem adx_keepsX : SqrKeepsX Impl.X448.X86_64.adx := by
+  unfold SqrKeepsX; lit_decide
+
 theorem x448Adx_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
     ∃ t s', Exec isa (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448X86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correct_flat adx_ok (adxCall_ok adx_ok) adxCall_scal
+  obtain ⟨t, s', he, h⟩ := correct_flat adx_ok adx_keepsX (adxCall_ok adx_ok) adxCall_scal
     (keepField_ok (adxCall_ok adx_ok) adxCall_scal fun hs _ _ ho ha => adx_ok.a24 hs ho ha) "_adx" (Pre.of s hs)
   have he' := x448With_same adxParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Adx.inlineAll)
@@ -85,7 +88,7 @@ theorem x448Adx_verified :
 theorem x448BaseAdx_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
     ∃ t s', Exec isa (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.adx Impl.X448.X86_64.adxCall "_adx").inlineAll s t s' ∧ abiPreserved s s' ∧
       Proof.X448.x448BaseX86_64.post s s' := by
-  obtain ⟨t, s', he, h⟩ := correctBase_flat adx_ok (adxCall_ok adx_ok) adxCall_scal
+  obtain ⟨t, s', he, h⟩ := correctBase_flat adx_ok adx_keepsX (adxCall_ok adx_ok) adxCall_scal
     (keepField_ok (adxCall_ok adx_ok) adxCall_scal fun hs _ _ ho ha => adx_ok.a24 hs ho ha) "_adx" (BasePre.of s hs)
   have he' := x448BaseWith_same adxParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448BaseAdx.inlineAll)

@@ -6,7 +6,6 @@
 
 vg_ed448_scalar_reduce:
 	mov QWORD PTR [rdx], rbx
-	mov QWORD PTR [rdx+8], rbp
 	mov QWORD PTR [rdx+16], r12
 	mov QWORD PTR [rdx+24], r13
 	mov QWORD PTR [rdx+32], r14
@@ -43,11 +42,11 @@ vg_ed448_scalar_reduce:
 	mov rax, QWORD PTR [rsi+rbx*1]
 	mov rcx, r13
 	shr rcx, 62
-	mov rbp, r14
-	ror rbp, 62
-	add rcx, rbp
-	movabs rbp, 4611686018427387903
-	and r13, rbp
+	mov r15, r14
+	ror r15, 62
+	add rcx, r15
+	movabs r15, 4611686018427387903
+	and r13, r15
 	mov r14, r13
 	mov r13, r12
 	mov r12, r11
@@ -55,36 +54,36 @@ vg_ed448_scalar_reduce:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	xor ebp, ebp
+	xor r15d, r15d
 	movabs rax, -2556006723728458995
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, -2408513697996967766
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 4301259484579875183
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 2201345046
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov r15, rdx
+	add r12, r15
 	adc r13, 0
 	adc r14, 0
 	mov QWORD PTR [rdi+192], r8
@@ -143,7 +142,6 @@ vg_ed448_scalar_reduce:
 	xor ecx, ecx
 	mov BYTE PTR [rax+56], cl
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

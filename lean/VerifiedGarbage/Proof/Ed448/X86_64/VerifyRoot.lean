@@ -37,7 +37,7 @@ def RootOk (rt : Prog isa) : Prop :=
 
 /-- The power by calls of `vg_gf448_r64_sqn_mul`, inlined. -/
 theorem rootCallFor_ok (v : Impl.Ed448.X86_64.FieldVariant) : RootOk (rootCallFor v).inline := fun hs =>
-  powCall_ok (FieldVariant.field_ok v) v.powName 12 (rootChain 12) (rootChain_stepOk 12) [PPK, CNT]
+  powCall_ok (FieldVariant.field_ok v) (FieldVariant.field_keepsX v) v.powName 12 (rootChain 12) (rootChain_stepOk 12) [PPK, CNT]
     (by simp [PPK, CNT]) hs
 
 theorem rootEnv_eval (e : Env) : rootEnv e 21 = rootPow (e 12) := by

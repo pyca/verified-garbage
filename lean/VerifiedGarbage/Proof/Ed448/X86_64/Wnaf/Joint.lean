@@ -57,7 +57,7 @@ theorem joint_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.Ops}
     (hS : S < 2 ^ 456) (hK : K < 2 ^ 456) (hd : E s.mem base 11 = Spec.Ed448.d)
     (hz : E s.mem base 10 = 1) (hp : pt (E s.mem base) 0 1 2 = Spec.Ed448.identity) :
     WP isa (joint F P o) s fun u =>
-      Scr u base ∧ (∀ r, r ∉ .rbx :: clob → u.gpr r = s.gpr r) ∧
+      Scr u base ∧ (∀ r, r ∉ .rsi :: clob → u.gpr r = s.gpr r) ∧
       u.rd = s.rd ∧ u.wr = s.wr ∧ Frame base s.mem u.mem ∧
       ∀ a, Rep (pt (E s.mem base) 6 7 10) a →
         Rep (pt (E u.mem base) 0 1 2) (S • baseAff + K • a) := by
@@ -80,7 +80,7 @@ theorem joint_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.Ops}
   have kc : Digits base KDIG K c := hC.digits
   refine WP.seq (WP.mono (initPoint_ok hC.scr) fun d hD => ?_)
   have inv : Inv base S K (pt (E s.mem base) 6 7 10) d 461 d := by
-    refine ⟨hD.scr, hD.rbx, fun _ _ => rfl, rfl, rfl, Outside.refl _ _ _ _, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hD.scr, hD.rsi, fun _ _ => rfl, rfl, rfl, Outside.refl _ _ _ _, ?_, ?_, ?_, ?_, ?_⟩
     · intro i hi
       rw [hD.mem _ (Or.inr (by rw [ofs_off' base (by simp only [SDIG]; omega_using [hi])]; simp only [SDIG]; omega_using []))]
       exact sc i hi
@@ -101,8 +101,10 @@ theorem joint_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.Ops}
   refine ⟨hu.scr, ?_, hu.rd.trans (hD.rd.trans (hC.rd.trans (hB.rd.trans ka.rd))),
     hu.wr.trans (hD.wr.trans (hC.wr.trans (hB.wr.trans ka.wr))), ?_, ?_⟩
   · intro r hr
-    exact (((hu.gpr r hr).trans (hD.gpr r hr)).trans (hC.gpr r hr)).trans
-      ((hB.gpr r hr).trans (ka.gpr r (fun hh => hr (List.mem_cons_of_mem _ hh))))
+    obtain hr' : r ∉ .rbx :: clob := fun hh =>
+      hr (List.mem_cons_of_mem _ ((show ∀ x ∈ Reg.rbx :: clob, x ∈ clob by decide) r hh))
+    exact (((hu.gpr r hr).trans (hD.gpr r hr)).trans (hC.gpr r hr')).trans
+      ((hB.gpr r hr').trans (ka.gpr r (fun hh => hr (List.mem_cons_of_mem _ hh))))
   · intro p hx hy
     rw [hu.mem p hx, hD.mem p hx, hC.mem p (by rcases hy with hy | hy <;> simp only [SDIG, KDIG] at * <;> omega_using [hy]),
       hB.mem p (by rcases hy with hy | hy <;> simp only [SDIG] at * <;> omega_using [hy])]

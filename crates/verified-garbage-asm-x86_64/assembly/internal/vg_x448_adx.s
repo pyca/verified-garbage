@@ -6,7 +6,6 @@
 
 vg_x448_adx:
 	mov QWORD PTR [rcx], rbx
-	mov QWORD PTR [rcx+8], rbp
 	mov QWORD PTR [rcx+16], r12
 	mov QWORD PTR [rcx+24], r13
 	mov QWORD PTR [rcx+32], r14
@@ -375,7 +374,6 @@ vg_x448_adx:
 	mov QWORD PTR [rsi+40], r13
 	mov QWORD PTR [rsi+48], r14
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

@@ -17,7 +17,7 @@ addition of `(x : y : 1)`, `x` and `y` in slots 8 and 9, to slots 0–2, into
 slots 3–5 (`addAffineOps`): `addOps` with `A = Z₁` for `Z₁ Z₂`, one product
 fewer. The product by `d = -39081` uses X448's seven-by-one-word
 multiplier after negation, instead of a full field multiplication. Each keeps the callee-saved registers the field arithmetic writes
-(`rbp`, `r12`–`r15`) in `xmm0`–`xmm4`, and `rbx` and `rsi`, which the
+(`r12`–`r15`) in `xmm1`–`xmm4`, and `rbx` and `rsi`, which the
 multiplications write, in `xmm6` and `xmm7`, which are caller-saved, and
 restores them. It never writes `rdi`, every address is `rdi` plus a
 constant, and it has no branch: only the pointer may affect timing.
@@ -82,7 +82,7 @@ namespace Point64
 /-- The callee-saved registers the field arithmetic writes, and the `xmm` register each is
 kept in. -/
 def kept : List (Reg × XReg) :=
-  [(.rbp, .xmm0), (.r12, .xmm1), (.r13, .xmm2), (.r14, .xmm3), (.r15, .xmm4)]
+  [(.r12, .xmm1), (.r13, .xmm2), (.r14, .xmm3), (.r15, .xmm4)]
 
 def saves : List Instr := kept.map fun (r, x) => .xop (.movq x r)
 

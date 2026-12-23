@@ -84,7 +84,7 @@ theorem test_ok (s : State) (n : Nat) (hn : n < 128) (hb : s.gpr .rbx = BitVec.o
   exact ⟨trivial, fun _ => rfl, rfl, rfl, rfl⟩
 
 /-- The registers the loop changes. -/
-def bodyClob : List Reg := [.rbx, .rax, .rcx, .rdx, .rbp, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def bodyClob : List Reg := [.rbx, .rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 
 theorem scalarWord_eq : scalarWord = wordRead ++ (wordFold ++ (csub ++
     ([.alu .test .rbx (.reg .rbx)] : List Instr))) := by
@@ -115,14 +115,8 @@ theorem scalarWord_ok {s : State} {base : Addr} (hs : Scr s base)
   refine WP.mono (test_ok c (8 * k) (by omega_using [hk]) hbc) fun t ⟨tz, tg, tm, trd, twr⟩ => ?_
   refine ⟨(tg _).trans hbc, by rw [tz]; simp; omega_using [], ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   · rw [show rem t = rem c from Proof.X448.X86_64.rv_congr fun r _ => tg r, cv, bm, ax, av]
-  · simp only [bodyClob, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [tg, gc r (by simp [csubClob, hr.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1,
-      hr.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2.2.1,
-      hr.2.2.2.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2.2.2.2]),
-      kb.1 r (by simp [foldClob, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1,
-      hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2.1,
-      hr.2.2.2.2.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.2.2.2.2.1]),
-      ka.1 r (by simp [hr.1, hr.2.1])]
+  · obtain sub : ∀ {L : List Reg}, (∀ x ∈ L, x ∈ bodyClob) → r ∉ L := fun hL h => hr (hL r h)
+    rw [tg, gc r (sub (by decide)), kb.1 r (sub (by decide)), ka.1 r (sub (by decide))]
   · rw [trd, rdc, kb.2.2.1, ka.2.2.1]
   · rw [twr, wrc, kb.2.2.2, ka.2.2.2]
   · rw [tm, ← mb]; exact oc

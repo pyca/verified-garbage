@@ -6,7 +6,6 @@
 
 vg_ed448_scalar_mul_add:
 	mov QWORD PTR [r8], rbx
-	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
 	mov QWORD PTR [r8+24], r13
 	mov QWORD PTR [r8+32], r14
@@ -44,11 +43,11 @@ vg_ed448_scalar_mul_add:
 	mov rax, QWORD PTR [rsi+rbx*1]
 	mov rcx, r13
 	shr rcx, 62
-	mov rbp, r14
-	ror rbp, 62
-	add rcx, rbp
-	movabs rbp, 4611686018427387903
-	and r13, rbp
+	mov r15, r14
+	ror r15, 62
+	add rcx, r15
+	movabs r15, 4611686018427387903
+	and r13, r15
 	mov r14, r13
 	mov r13, r12
 	mov r12, r11
@@ -56,36 +55,36 @@ vg_ed448_scalar_mul_add:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	xor ebp, ebp
+	xor r15d, r15d
 	movabs rax, -2556006723728458995
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, -2408513697996967766
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 4301259484579875183
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 2201345046
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov r15, rdx
+	add r12, r15
 	adc r13, 0
 	adc r14, 0
 	mov QWORD PTR [rdi+192], r8
@@ -154,11 +153,11 @@ vg_ed448_scalar_mul_add:
 	mov rax, QWORD PTR [rsi+rbx*1]
 	mov rcx, r13
 	shr rcx, 62
-	mov rbp, r14
-	ror rbp, 62
-	add rcx, rbp
-	movabs rbp, 4611686018427387903
-	and r13, rbp
+	mov r15, r14
+	ror r15, 62
+	add rcx, r15
+	movabs r15, 4611686018427387903
+	and r13, r15
 	mov r14, r13
 	mov r13, r12
 	mov r12, r11
@@ -166,36 +165,36 @@ vg_ed448_scalar_mul_add:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	xor ebp, ebp
+	xor r15d, r15d
 	movabs rax, -2556006723728458995
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, -2408513697996967766
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 4301259484579875183
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 2201345046
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov r15, rdx
+	add r12, r15
 	adc r13, 0
 	adc r14, 0
 	mov QWORD PTR [rdi+192], r8
@@ -264,11 +263,11 @@ vg_ed448_scalar_mul_add:
 	mov rax, QWORD PTR [rsi+rbx*1]
 	mov rcx, r13
 	shr rcx, 62
-	mov rbp, r14
-	ror rbp, 62
-	add rcx, rbp
-	movabs rbp, 4611686018427387903
-	and r13, rbp
+	mov r15, r14
+	ror r15, 62
+	add rcx, r15
+	movabs r15, 4611686018427387903
+	and r13, r15
 	mov r14, r13
 	mov r13, r12
 	mov r12, r11
@@ -276,36 +275,36 @@ vg_ed448_scalar_mul_add:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	xor ebp, ebp
+	xor r15d, r15d
 	movabs rax, -2556006723728458995
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, -2408513697996967766
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 4301259484579875183
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 2201345046
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov r15, rdx
+	add r12, r15
 	adc r13, 0
 	adc r14, 0
 	mov QWORD PTR [rdi+192], r8
@@ -369,276 +368,276 @@ vg_ed448_scalar_mul_add:
 	mov r14, QWORD PTR [rdi+368]
 	xor r15d, r15d
 	xor ecx, ecx
-	xor ebp, ebp
+	xor ebx, ebx
 	mov rax, QWORD PTR [rdi+256]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov QWORD PTR [rdi+1536], r15
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+256]
 	mul r9
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+264]
 	mul r8
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1544], rcx
 	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+256]
 	mul r10
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+264]
 	mul r9
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+272]
 	mul r8
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
-	mov QWORD PTR [rdi+1552], rbp
-	xor ebp, ebp
+	mov QWORD PTR [rdi+1552], rbx
+	xor ebx, ebx
 	mov rax, QWORD PTR [rdi+256]
 	mul r11
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+264]
 	mul r10
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+272]
 	mul r9
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+280]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov QWORD PTR [rdi+1560], r15
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+256]
 	mul r12
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+264]
 	mul r11
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+272]
 	mul r10
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+280]
 	mul r9
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+288]
 	mul r8
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1568], rcx
 	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+256]
 	mul r13
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+264]
 	mul r12
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+272]
 	mul r11
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+280]
 	mul r10
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+288]
 	mul r9
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+296]
 	mul r8
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
-	mov QWORD PTR [rdi+1576], rbp
-	xor ebp, ebp
+	mov QWORD PTR [rdi+1576], rbx
+	xor ebx, ebx
 	mov rax, QWORD PTR [rdi+256]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+264]
 	mul r13
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+272]
 	mul r12
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+280]
 	mul r11
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+288]
 	mul r10
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+296]
 	mul r9
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+304]
 	mul r8
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov QWORD PTR [rdi+1584], r15
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+264]
 	mul r14
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+272]
 	mul r13
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+280]
 	mul r12
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+288]
 	mul r11
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+296]
 	mul r10
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+304]
 	mul r9
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1592], rcx
 	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+272]
 	mul r14
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+280]
 	mul r13
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+288]
 	mul r12
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+296]
 	mul r11
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+304]
 	mul r10
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
-	mov QWORD PTR [rdi+1600], rbp
-	xor ebp, ebp
+	mov QWORD PTR [rdi+1600], rbx
+	xor ebx, ebx
 	mov rax, QWORD PTR [rdi+280]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+288]
 	mul r13
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+296]
 	mul r12
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov rax, QWORD PTR [rdi+304]
 	mul r11
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov QWORD PTR [rdi+1608], r15
 	xor r15d, r15d
 	mov rax, QWORD PTR [rdi+288]
 	mul r14
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+296]
 	mul r13
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov rax, QWORD PTR [rdi+304]
 	mul r12
 	add rcx, rax
-	adc rbp, rdx
+	adc rbx, rdx
 	adc r15, 0
 	mov QWORD PTR [rdi+1616], rcx
 	xor ecx, ecx
 	mov rax, QWORD PTR [rdi+296]
 	mul r14
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
 	mov rax, QWORD PTR [rdi+304]
 	mul r13
-	add rbp, rax
+	add rbx, rax
 	adc r15, rdx
 	adc rcx, 0
-	mov QWORD PTR [rdi+1624], rbp
-	xor ebp, ebp
+	mov QWORD PTR [rdi+1624], rbx
+	xor ebx, ebx
 	mov rax, QWORD PTR [rdi+304]
 	mul r14
 	add r15, rax
 	adc rcx, rdx
-	adc rbp, 0
+	adc rbx, 0
 	mov QWORD PTR [rdi+1632], r15
 	xor r15d, r15d
 	mov QWORD PTR [rdi+1640], rcx
@@ -658,11 +657,11 @@ vg_ed448_scalar_mul_add:
 	mov rax, QWORD PTR [rsi+rbx*1]
 	mov rcx, r13
 	shr rcx, 62
-	mov rbp, r14
-	ror rbp, 62
-	add rcx, rbp
-	movabs rbp, 4611686018427387903
-	and r13, rbp
+	mov r15, r14
+	ror r15, 62
+	add rcx, r15
+	movabs r15, 4611686018427387903
+	and r13, r15
 	mov r14, r13
 	mov r13, r12
 	mov r12, r11
@@ -670,36 +669,36 @@ vg_ed448_scalar_mul_add:
 	mov r10, r9
 	mov r9, r8
 	mov r8, rax
-	xor ebp, ebp
+	xor r15d, r15d
 	movabs rax, -2556006723728458995
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r8, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, -2408513697996967766
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r9, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 4301259484579875183
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r10, rax
 	adc rdx, 0
-	mov rbp, rdx
+	mov r15, rdx
 	movabs rax, 2201345046
 	mul rcx
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	add r11, rax
 	adc rdx, 0
-	mov rbp, rdx
-	add r12, rbp
+	mov r15, rdx
+	add r12, r15
 	adc r13, 0
 	adc r14, 0
 	mov QWORD PTR [rdi+192], r8
@@ -808,7 +807,6 @@ vg_ed448_scalar_mul_add:
 	xor ecx, ecx
 	mov BYTE PTR [rax+56], cl
 	mov rbx, QWORD PTR [rdi]
-	mov rbp, QWORD PTR [rdi+8]
 	mov r12, QWORD PTR [rdi+16]
 	mov r13, QWORD PTR [rdi+24]
 	mov r14, QWORD PTR [rdi+32]

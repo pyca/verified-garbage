@@ -13,7 +13,7 @@ open VG.Impl.Ed448.X86_64
 open VG.Impl.X448.X86_64 (slot W loads stores Field)
 
 def getDigit (o : Nat) : List Instr :=
-  [.movzx8 .r15 { base := .rdi, index := some .rbx, disp := (o : Int) },
+  [.movzx8 .r15 { base := .rdi, index := some .rsi, disp := (o : Int) },
    .alu .test .r15 (.reg .r15)]
 
 def magnitude : List Instr :=
@@ -21,7 +21,7 @@ def magnitude : List Instr :=
    .cmov .ae .r15 (.reg .rax)]
 
 def signFlag (o : Nat) : List Instr :=
-  [.movzx8 .rax { base := .rdi, index := some .rbx, disp := (o : Int) },
+  [.movzx8 .rax { base := .rdi, index := some .rsi, disp := (o : Int) },
    .alu .and .rax (.imm 128), .alu .cmp .rax (.imm 128)]
 
 def negateSelected (o : Nat) : Prog isa :=
@@ -47,9 +47,9 @@ def addKey (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace
 
 def step (F : Field) (P : Point64.Ops) (em : List Item → Prog isa := inPlace F)
     (cp : List Part → Prog isa := blockParts) : Prog isa :=
-  .seq (.block [.alu .sub .rbx (.imm 1)]) <|
+  .seq (.block [.alu .sub .rsi (.imm 1)]) <|
   .seq P.dbl <| .seq (addBase P cp) <| .seq (addKey F P em cp) <|
-  .block [.alu .test .rbx (.reg .rbx)]
+  .block [.alu .test .rsi (.reg .rsi)]
 
 def joint (F : Field) (P : Point64.Ops) (o : Nat)
     (em : List Item → Prog isa := inPlace F)
@@ -57,7 +57,7 @@ def joint (F : Field) (P : Point64.Ops) (o : Nat)
   .seq (Window.table P cp) <|
   .seq (recode VG.Impl.X448.X86_64.BITS SDIG) <|
   .seq (recode o KDIG) <|
-  .seq (.block (constSlot 0 0 ++ constSlot 1 1 ++ constSlot 2 1 ++ [.mov32 .rbx (.imm 461)])) <|
+  .seq (.block (constSlot 0 0 ++ constSlot 1 1 ++ constSlot 2 1 ++ [.mov32 .rsi (.imm 461)])) <|
   .loop (step F P em cp) .ne
 
 end VG.Impl.Ed448.X86_64.Wnaf

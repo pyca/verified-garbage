@@ -93,7 +93,7 @@ theorem addFnWith_ok {F : Impl.X448.X86_64.Field} (hf : Proof.X448.X86_64.FieldO
     (hx : scalCode (.block (addCodeWith F)) = true) {s : State} {base : Addr} (hs : Scr s base)
     (hd : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (addFnWith F) s fun t =>
-      Keep base s t ∧ E t.mem base = evalOps addAffineOps (E s.mem base) ∧
+      Keep base s t Point64.pclob ∧ E t.mem base = evalOps addAffineOps (E s.mem base) ∧
       ∀ x, (∀ op ∈ addAffineOps, OutOf base x op) →
         (ofs base x < ACC ∨ ACC + 112 ≤ ofs base x) → t.mem x = s.mem x := by
   rw [addFnWith_eq]

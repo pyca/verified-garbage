@@ -57,7 +57,7 @@ theorem add_ok {F : Impl.X448.X86_64.Field} (hf : FieldOk F) {P : Point64.Ops}
   refine WP.seq (WP.mono (Point64.fop_frame hf hs (.mul 2 2 10) (by decide))
     fun v ⟨kv, ev, _⟩ => ?_)
   have dv : E v.mem base 11 = Spec.Ed448.d := by rw [ev]; exact hd
-  refine WP.mono (hP.add (kv.scr hs) dv) fun u ⟨ku, eu⟩ => ⟨kv.trans ku, ?_⟩
+  refine WP.mono (hP.addC (kv.scr hs) dv) fun u ⟨ku, eu⟩ => ⟨kv.trans ku, ?_⟩
   rw [eu, ev]
   rfl
 
