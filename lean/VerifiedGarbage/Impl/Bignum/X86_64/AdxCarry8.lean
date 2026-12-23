@@ -9,12 +9,12 @@ public import VerifiedGarbage.Impl.Bignum.X86_64.AdxRotate8
 namespace VG.Impl.Bignum.X86_64.AdxCarry8
 open VG.X86_64
 
-def close : List Instr := [.mov32 .rbp (.imm 0), .adcx .rbp (.reg .rax)]
+def close : List Instr := [.mov32 .rbx (.imm 0), .adcx .rbx (.reg .rax)]
 
-/-- `rbp` is the incoming word, `rcx` is zero, and `rbp` receives the carry. -/
+/-- `rbx` is the incoming word, `rcx` is zero, and `rbx` receives the carry. -/
 def add : Prog isa :=
   .seq (.block [.alu32 .xor .rax (.reg .rax)])
-    (.seq (.block (AdxRotate8.addChain (fun k => if k=0 then .reg .rbp else .reg .rcx)))
+    (.seq (.block (AdxRotate8.addChain (fun k => if k=0 then .reg .rbx else .reg .rcx)))
       (.block close))
 
 def block8 : Prog isa :=

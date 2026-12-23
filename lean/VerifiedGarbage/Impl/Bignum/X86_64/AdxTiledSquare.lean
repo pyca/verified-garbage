@@ -48,12 +48,8 @@ def rowsChoice (a : Nat) : Prog isa :=
     (.ite .e (.block [])
       (.seq (.block [.mov .rax (.mem (hdr sW)),.alu .cmp .rax (.imm 16)]) (.ite .e (rows1 a) (rows a))))
 
-def rawCross (a : Nat) : Prog isa := .seq (.block (Adx.setup a))
-  (.seq AdxHeader.save (.seq (.seq (AdxTri8.blocks a)
-    (rowsChoice a)) AdxHeader.restore))
-
-/-- `rawCross` for a caller that keeps the borrowed header words itself: the
-high pad is only cleared. -/
+/-- The cross products, for a caller that keeps the header words the tiles
+borrow itself: the high pad is only cleared. -/
 def rawCrossBare (a : Nat) : Prog isa := .seq (.block (Adx.setup a))
   (.seq (.seq (AdxTri8.blocks a) (rowsChoice a)) AdxHeader.clear)
 
@@ -61,10 +57,8 @@ def rawCrossBare (a : Nat) : Prog isa := .seq (.block (Adx.setup a))
 def diagonal (a : Nat) : Prog isa :=
   .seq (.block (Adx.setup a)) (.seq (.block [.mov .r10 (.reg .rbx), .alu .add .r10 (.reg .r10)]) AdxSquareGrouped.diagonal8)
 
-def rawSquare (a : Nat) : Prog isa := .seq (rawCross a) (diagonal a)
 
 def rawSquareBare (a : Nat) : Prog isa := .seq (rawCrossBare a) (diagonal a)
 
-def montSquare (o a : Nat) : Prog isa := .seq (rawSquare a) (AdxTiledProduct.redcFinish o)
 
 end VG.Impl.Bignum.X86_64.AdxTiledSquare

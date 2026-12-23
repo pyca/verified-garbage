@@ -72,6 +72,23 @@ theorem Scr.congr {s s' : State} {base : Addr} {size : Nat} (hs : Scr s base siz
     (h : s'.wr = s.wr) : Scr s' base size :=
   ⟨let ⟨B₀, o, L, hm, hb, hL, hL'⟩ := hs.wr; ⟨B₀, o, L, h ▸ hm, hb, hL, hL'⟩, hs.nowrap⟩
 
+/-! ## The tiles' multipliers -/
+
+/-- The tiles' multipliers are the header words at `e`, `e + 8`, …: so they are
+when `rdi` is the working space and `e = 8 * sFn 4`. -/
+def MulAt (s : State) (B : Addr) (e : Nat) : Prop :=
+  ∀ k, s.ea (hdr (sFn (4 + k))) = off B (e + 8 * k)
+
+theorem MulAt.of_rdi {s : State} {B : Addr} (h : s.gpr .rdi = B) : MulAt s B (8 * sFn 4) := by
+  intro k
+  simp only [State.ea, hdr, h]
+  rw [show (8 * ((sFn (4 + k) : Nat) : Int)) = ((8 * sFn 4 + 8 * k : Nat) : Int) by unfold sFn; omega]
+  simp only [off, BitVec.ofInt_natCast]
+
+theorem MulAt.congr {s t : State} {B : Addr} {e : Nat} (h : MulAt s B e) (ht : t.gpr .rdi = s.gpr .rdi) :
+    MulAt t B e := fun k => by
+  rw [← h k]; simp only [State.ea, hdr, ht]
+
 /-! ## Addresses -/
 
 /-- `[b + 8 i + d]` for `b = p + e` and `i = j`. -/

@@ -151,7 +151,7 @@ theorem rows_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr 
 /-- `setup cb`: `b`, `m`, the first window and `w` from the header, for the
 slot `sArr cb` holding the base of `b`. -/
 theorem adxSetupV_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z) (hdi : s.gpr .rdi = B)
-    (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) {cb b : Nat} (pb : OpAt s.mem B w cb b) (qb : cb < 20) :
+    (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) {cb b : Nat} (pb : OpAt s.mem B w cb b) (qb : cb < 11) :
     WP isa (.block (setup cb)) s fun t => t.gpr .r9 = off B (slot w b) ∧
       t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r8 = off B (slot w aAcc + 16) ∧ t.gpr .rbx = BitVec.ofNat 64 w ∧
       t.mem = s.mem ∧ Keep [.r9, .r10, .r8, .rbx] s t := by
@@ -178,7 +178,7 @@ theorem adxSetup_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : 
 for the slot `sArr co` holding the base of `o`. -/
 theorem finishBasesV_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
     (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv) (hZ : slot w 8 ≤ Z) {co o : Nat} (po : OpAt s.mem B w co o)
-    (qo : co < 20) :
+    (qo : co < 11) :
     WP isa (.block (finishBases co)) s fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
       t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .rsi = off B (slot w aAcc) ∧ t.gpr .rbx = off B (slot w o) ∧
       t.mem = s.mem ∧ Keep [.r12, .r8, .rsi, .rbx] s t := by

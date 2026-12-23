@@ -217,8 +217,25 @@ theorem mul_lt_mont {a b m R : Nat} (ha : a < R) (hb : b < m) : a * b < m * R :=
   rw [Nat.mul_comm R] at h
   exact h
 
+/-- Memory that changes only in the arrays `js` and the bytes `[a, a + n)`,
+as a change in those bytes and then one in the arrays. -/
+theorem arrays_split {B : Addr} {w : Nat} {js : List Nat} {a n : Nat} {m m' : Mem}
+    (h : ∀ x, (∀ j ∈ js, ofs B x < slot w j ∨ slot w j + 8 * (w + 2) ≤ ofs B x) →
+      (ofs B x < a ∨ a + n ≤ ofs B x) → m' x = m x) :
+    ∃ m₁, Outside B a n m m₁ ∧ Arrays B w js m₁ m' := by
+  refine ⟨fun x => if a ≤ ofs B x ∧ ofs B x < a + n then m' x else m x, fun x hx => ?_, fun x hx => ?_⟩
+  · simp only []
+    split
+    · rename_i hc; exact absurd hc (by omega_using [hx])
+    · rfl
+  · simp only []
+    split
+    · rfl
+    · exact h x hx (by omega_arith)
+
 /-- The reduction and the final subtraction after a raw product `X` in the
-accumulator: what the multiplication and the squaring both end with. -/
+accumulator: what the multiplication and the squaring both end with. The
+reduction also changes header words `sFn 3`–`sFn 13`. -/
 theorem redcFinish_ok {s s₁ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
     (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv)
     (hZ : slot w 8 ≤ Z) (hwN : w=8*n) (hnN : 0<n) (hw : w < 2 ^ 31)
@@ -231,12 +248,13 @@ theorem redcFinish_ok {s s₁ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 6
     WP isa (AdxTiledProduct.redcFinish co) s₁ fun t =>
       wv t.mem B (slot w o) w < wv s.mem B (slot w aN) w ∧
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w = X % wv s.mem B (slot w aN) w ∧
-      Arrays B w [aAcc, aTmp, o] s.mem t.mem ∧ Keep mmRegs s t := by
+      (∃ m, Outside B (8 * sFn 3) 104 s.mem m ∧ Arrays B w [aAcc, aTmp, o] m t.mem) ∧ Keep mmRegs s t := by
   have hn := hs.nowrap
   have hNs := slot_le (w := w) (show aN < 8 by decide)
   have hw1 : 2 ≤ w := by omega_using [hwN, hnN]
   have hg : hdrBytes ≤ slot w aAcc := by unfold slot; omega_using []
   have hsep : slot w aN + 8 * (w + 2) ≤ slot w aAcc := by unfold slot aN aAcc; omega_using []
+  have hUN : 8 * sFn 4 - 8 + 88 ≤ slot w aN := by unfold slot hdrBytes sFn; omega_using []
   have hmpos : 0 < wv s.mem B (slot w aN) w :=
     Nat.pos_of_ne_zero fun h => by rw [h, Nat.zero_mul] at hX; omega_using [hdi, hZ, hwN, hnN, hw, ho, ho1, ho2, hinv, hX, hv₁, hn, hNs, hw1, hg, hsep, h]
   have hH₁ := hH.of_outside ho₁ hg
@@ -247,11 +265,17 @@ theorem redcFinish_ok {s s₁ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 6
   obtain ⟨q,hq,heq⟩ := vred (by rw [hn₁]; exact hinv)
   have hN₁ : wv s₁.mem B (slot w aN) w = wv s.mem B (slot w aN) w := ho₁.wv (by omega_using [hsep]) (by omega_using [hZ, hn, hNs])
   rw [hv₁, hN₁] at heq
-  have ho12 := (ho₁.mono (o' := slot w aAcc) (n' := 16 * w + 32) (by omega_using []) (by omega_using [])).trans ho₂
-  have hN₂ : wv s₂.mem B (slot w aN) w = wv s.mem B (slot w aN) w := ho12.wv (by omega_using [hsep]) (by omega_using [hZ, hn, hNs])
+  have ho12 : Frm B [(slot w aAcc, 16 * w + 32), (8 * sFn 4 - 8, 88)] s.mem s₂.mem :=
+    (Frm.of_outside ho₁ (List.mem_cons_self ..)).trans ho₂
+  have hN₂ : wv s₂.mem B (slot w aN) w = wv s.mem B (slot w aN) w :=
+    AdxRotate8.frm2_wv ho12 (Or.inl (by omega_using [hsep])) (Or.inr hUN) (by omega_using [hZ, hn, hNs])
   have k12 := k₁.trans k₂
   have hs₂ := hs.congr k12.2.2
-  have hH₂ := hH.of_outside ho12 (by unfold slot; omega_using [])
+  have hH₂ := AdxRotate8.hdr_of_frm hH ho12 (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · unfold slot sFn hdrBytes; omega_using []
+    · decide)
   have hTlt : wv s₂.mem B (slot w aTmp) (w + 2) < 2 * wv s.mem B (slot w aN) w :=
     AdxSquare.redc_lt hmpos hq hX heq
   have hsrc : readSrc s₂ (.mem (hdr (sArr aN))) = some (off B (slot w aN)) := by
@@ -259,7 +283,11 @@ theorem redcFinish_ok {s s₁ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 6
       (by have := hdr_lt_slot w 8 (show sArr aN < 32 by decide); omega_using [hZ, this]), hH₂.harr aN (by decide)]
   refine WP.seq (WP.mono (movMem_ok s₂ (dst := .r10) hsrc) fun s₃ ⟨h10, _, _, k₃⟩ => ?_)
   have k123 := k12.trans k₃.keep
-  have hv₂ : Ops s₂.mem B w ps := hv.of_outside ho12 (by unfold slot sFn hdrBytes; omega_using [])
+  have hv₂ : Ops s₂.mem B w ps := hv.of_frm ho12 (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · unfold slot sFn hdrBytes; omega_using []
+    · decide)
   refine WP.mono (finish8V_ok (hs.congr k123.2.2) ((k123.gpr (by decide)).trans hdi)
     (k₃.2.1 ▸ hH₂) hZ hwN hnN hw h10 (k₃.2.1 ▸ hv₂) po ho ho1 ho2 (by rw [k₃.2.1, hN₂]; exact hTlt))
     fun t ⟨hv, hf, kt⟩ => ?_
@@ -267,7 +295,7 @@ theorem redcFinish_ok {s s₁ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 6
   refine ⟨?_, ?_, ?_, (k123.trans kt).mono (by decide)⟩
   · rw [hv]; exact Nat.mod_lt _ hmpos
   · rw [hv, Nat.mod_mul_mod, Nat.mul_comm, heq, Nat.add_mul_mod_self_right]
-  · intro x hx
+  · refine arrays_split fun x hx hR => ?_
     have h1 := hx aAcc (by simp)
     have h2 := hx aTmp (by simp)
     have h3 := hx o (by simp)
@@ -278,29 +306,11 @@ theorem redcFinish_ok {s s₁ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 6
       · exact h1
       · exact h3)
     rw [hfin, k₃.2.1]
-    exact ho12 x (by
-      have hAT : slot w aAcc + 8 * (w + 2) = slot w aTmp := by unfold slot aAcc aTmp; omega_using []
-      omega_using [h1, h2, hAT])
-
-/-- Tiled multiplication preserves the general Montgomery contract: the right
-operand is reduced; the left operand may be any word-width value. -/
-theorem montMul_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
-    (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv)
-    (hZ : slot w 8 ≤ Z) (hwN : w=8*n) (hnN : 0<n) (hw : w < 2 ^ 31)
-    {ps : List (Nat × Nat)} (hv : Ops s.mem B w ps) {co ca cb o a b : Nat} (po : (co, o) ∈ ps)
-    (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
-    (ho : o < 8) (ha : a < 8) (hb : b<8) (ho1 : o ≠ aAcc) (ho2 : o ≠ aTmp)
-    (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
-    (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
-    (hB : wv s.mem B (slot w b) w < wv s.mem B (slot w aN) w) :
-    WP isa (AdxTiledProduct.montMul co ca cb) s fun t =>
-      wv t.mem B (slot w o) w < wv s.mem B (slot w aN) w ∧
-      wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
-        wv s.mem B (slot w a) w * wv s.mem B (slot w b) w % wv s.mem B (slot w aN) w ∧
-      Arrays B w [aAcc, aTmp, o] s.mem t.mem ∧ Keep mmRegs s t := by
-  unfold AdxTiledProduct.montMul
-  refine WP.seq (WP.mono (rawProduct_ok hs hdi hH hv pa pb hZ hw hwN hnN ha hb ha1 ha2 hb1 hb2)
-    fun s₁ ⟨_, hv₁, ho₁, k₁⟩ => ?_)
-  exact redcFinish_ok hs hdi hH hZ hwN hnN hw hv po ho ho1 ho2 hinv (mul_lt_mont (wv_lt _ _ _ _) hB) hv₁ ho₁ k₁
+    have hAT : slot w aAcc + 8 * (w + 2) = slot w aTmp := by unfold slot aAcc aTmp; omega_using []
+    exact ho12 x fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · simp only []; omega_using [h1, h2, hAT]
+      · simp only []; unfold sFn at hR ⊢; omega_using [hR]
 
 end VG.Proof.Bignum.X86_64.AdxTiledProduct
