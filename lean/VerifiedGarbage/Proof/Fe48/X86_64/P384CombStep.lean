@@ -293,4 +293,27 @@ theorem step_ok {s : State} {bOff : Nat} {T K A : Addr} {tbl : List (List (Nat �
     rw [this]
     exact sel_hd (by decide) hP rfl hTab hlt hi' hk
 
+/-- The scalar's buffer: each table's 48 bits of `B` in the low 48 bits of its quadword, 6 bytes apart. -/
+def ScalarOk (m : Mem) (A : Addr) (B : Nat) : Prop :=
+  ∀ c < 8, ∀ b < 48, (m.readW (A + BitVec.ofNat 64 (6 * c)) 64).getLsbD b = B.testBit (48 * c + b)
+
+attribute [local irreducible] VG.Spec.P384.p in
+/-- The comb step's result from the selected leaves: `[k]G` in projective coordinates. -/
+theorem step_val {P : Point Spec.P384.curve} (h : Half Spec.P384.curve P) (hordP : mul Spec.P384.curve.n P = .infinity)
+    (ha : (Fin.ofNat Spec.P384.curve.p Spec.P384.curve.a : Fe Spec.P384.curve) = -3)
+    (h2 : (2 : Fe Spec.P384.curve) ≠ 0) (hN : Spec.P384.curve.n ≤ 2 ^ 384) (hchk : W.combOk Spec.P384.curve.n = true)
+    {tbl : List (List (Nat × Nat))} (hO : HambOk Spec.P384.curve P 8 6 8 tbl) {m : Mem} {A : Addr} {k : Nat}
+    (hk0 : 0 < k) (hk : k < Spec.P384.curve.n) (hS : ScalarOk m A (k + (2 ^ 384 - 1 - Spec.P384.curve.n) / 2)) :
+    (∀ j < 3, pVals (xS m A tbl) stepsC 35 j = (CV.fin (xS m A tbl)).getD j 0) ∧
+    ∃ W : Fe Spec.P384.curve, W ≠ 0 ∧ CV.fin (xS m A tbl) =
+      [afx (mul k (G Spec.P384.curve)) * W, afy (mul k (G Spec.P384.curve)) * W, W] ∧
+      mul k (G Spec.P384.curve) = .affine (afx (mul k (G Spec.P384.curve))) (afy (mul k (G Spec.P384.curve))) := by
+  refine ⟨comb_val (xS m A tbl) (xS m A tbl) fun _ _ _ _ => rfl, comb_result h hordP ha h2 hN hchk hk0 hk ?_⟩
+  intro l hl i hi
+  refine T_eq hO hi hl (hS _ (Nat.mod_lt _ (by decide))) ?_ ?_
+  · unfold xS
+    rw [show 2 * i / 2 = i by omega, show 2 * i / 16 = i / 8 by omega, ite_eq_left (by omega)]; rfl
+  · unfold xS
+    rw [show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) / 16 = i / 8 by omega, ite_eq_right (by omega)]; rfl
+
 end VG.Proof.Fe48.X86_64.P384.CombStep
