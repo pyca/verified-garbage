@@ -87,14 +87,15 @@ theorem lt4 {i : Nat} (h : i < 4) : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by om
 /-- The odd tables' code leaves part `p`'s `(2i + 1)Q` at `4 + 4i + p` (x) and `36 + 4i + p` (y), at the scale of
 `oPre`'s table with `O = oP_O`. -/
 theorem odd_vals (I : Nat → OddIn C.p) {i p : Nat} (hi : i < 8) (hp : p < 4) :
-    evF (oEnv I) (oS8.getD (4 + 4 * i + p) []) = (((oPre I p).table (oP_O I p)).getD i (0, 0)).1 ∧
-    evF (oEnv I) (oS8.getD (36 + 4 * i + p) []) = (((oPre I p).table (oP_O I p)).getD i (0, 0)).2 := by
+    evF (oEnv I) (oS10.getD (4 + 4 * i + p) []) = (((oPre I p).table (oP_O I p)).getD i (0, 0)).1 ∧
+    evF (oEnv I) (oS10.getD (36 + 4 * i + p) []) = (((oPre I p).table (oP_O I p)).getD i (0, 0)).2 := by
   rw [lane_table]
   rcases lt8 hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   rcases lt4 hp with rfl | rfl | rfl | rfl <;>
-  simp only [oS8, List.getD_cons_succ, List.getD_cons_zero, Nat.reduceAdd, Nat.reduceMul, evF, oEnv, Nat.reduceDiv,
-    Nat.reduceMod, oVal, Bool.cond_true, Bool.cond_false, oL_x2, oL_y2, oL_x3, oL_y3, oL_x4, oL_y4, oL_x5, oL_y5,
-    oL_x6, oL_y6, oL_x7, oL_y7, ofn1] <;> constructor <;> grind
+  simp only [oS10, List.getD_cons_succ, List.getD_cons_zero, Nat.reduceAdd, Nat.reduceMul, evF, oEnv, Nat.reduceDiv,
+    Nat.reduceMod, oVal, Bool.cond_false, oL_x2, oL_y2, oL_x3, oL_y3, oL_x4, oL_y4, oL_x5, oL_y5,
+    oL_x6, oL_y6, oL_x7, oL_y7, oP_nx2, oP_ny2, oP_nx3, oP_ny3, oP_nx4, oP_ny4, oP_nx5, oP_ny5, oP_nx6, oP_ny6, oP_nx7,
+    oP_ny7, ofn1] <;> constructor <;> grind
 
 /-- A plane state as the tuple `(s, η, t, H)` of `Proof/Weierstrass/PlaneOdd.lean`. -/
 def psT (S : PS C.p) : Fe C × Fe C × Fe C × Fe C := (S.s, S.eta, S.t, S.H)
@@ -127,13 +128,20 @@ theorem dk_O {m : Nat} [NeZero m] (I : Nat → OddIn m) {k : Nat} (hk : k < 4) :
   rcases lt4 hk with rfl | rfl | rfl | rfl <;> simp only [oP_O, oP_h, oZ] <;>
     simp only [Nat.reduceXor] <;> grind
 
+/-- The odd tables' code leaves the common scale `oZ` in every lane of place 60. -/
+theorem odd_u (I : Nat → OddIn C.p) {p : Nat} (hp : p < 4) : evF (oEnv I) (oS10.getD (68 + p) []) = oZ I := by
+  rw [← dk_O I hp]
+  rcases lt4 hp with rfl | rfl | rfl | rfl <;>
+  simp only [oS10, List.getD_cons_succ, List.getD_cons_zero, Nat.reduceAdd, evF, oEnv, Nat.reduceDiv, Nat.reduceMod,
+    oVal, Bool.cond_false, oP_U, ofn1] <;> grind
+
 /-- Each part's odd multiples `(2i + 1) 2^a R`, at the common scale `oZ`, from the odd tables' code. -/
 theorem odd_tables (hC : Law C) (ha : AM3 C) (h12 : (12 : Fe C) ≠ 0) {I : Nat → OddIn C.p}
     {R : Nat → Point C} {a : Nat → Nat} {S : Nat → PS C.p} {z kk : Nat → Fe C}
     (hR : ∀ p < 4, Gen (R p))
     (hS : ∀ p < 4, PlaneSt (chainAt (R p) (a p)) (S p).s (S p).eta (S p).t (S p).H (kk p))
     (hI : ∀ p < 4, I p = oddIn (S p) (z p)) {i p : Nat} (hi : i < 8) (hp : p < 4) :
-    Sc (oZ I) (evF (oEnv I) (oS8.getD (4 + 4 * i + p) [])) (evF (oEnv I) (oS8.getD (36 + 4 * i + p) []))
+    Sc (oZ I) (evF (oEnv I) (oS10.getD (4 + 4 * i + p) [])) (evF (oEnv I) (oS10.getD (36 + 4 * i + p) []))
       (mul (2 ^ a p * (2 * i + 1)) (R p)) := by
   have h1 : (1 : Fe C) ≠ 0 := fun h => h12 (by rw [show (12 : Fe C) = 12 * 1 by grind, h]; grind)
   have dk : ∀ q < 4, oP_DK I q ≠ 0 := fun q hq => by
@@ -160,19 +168,26 @@ theorem preK_length : ∀ j, (preK j).length = 9 * j
 
 theorem zo {R : Type _} [Lean.Grind.CommRing R] (x : R) : 0 + 1 * x = x := by grind
 
-theorem oK0_eq : oK0 = ptK ++ preK 4 := rfl
+/-- The odd tables' constants: 1 (place 150) and the second bias (place 142), in every lane. -/
+def cK : List EntS := [⟨150, 0, 1, 0⟩, ⟨150, 1, 1, 0⟩, ⟨150, 2, 1, 0⟩, ⟨150, 3, 1, 0⟩,
+  ⟨142, 0, 2, -1⟩, ⟨142, 1, 2, -1⟩, ⟨142, 2, 2, -1⟩, ⟨142, 3, 2, -1⟩]
+
+/-- `cK`'s values. -/
+def cV (i : Nat) : Fin Spec.P384.p := if i < 4 then 1 else 0
+
+theorem oK0_eq : oK0 = ptK ++ preK 4 ++ cK := rfl
 
 /-- The odd tables' inputs from what the plane's phase leaves: the last state `Sf` in place 0 and, for part `j`,
 the states of the entry's `96 j`-fold double `S.dbls (96 j)` and its next two doublings. -/
 theorem odd_in {S Sf : PS Spec.P384.p} {s : State} (hf : HoldsS U 0 8 s ptK (psV Sf))
-    (hp : HoldsS U 0 8 s (preK 4) (preV S 4)) :
+    (hp : HoldsS U 0 8 s (preK 4) (preV S 4)) (hc : HoldsS U 0 8 s cK cV) :
     HoldsS U 0 8 s oK0 fun i => evF (oEnv fun j => oddIn (S.dbls (96 * j)) (psV Sf j)) (oS0.getD i []) := by
   rw [oK0_eq]
-  refine (holdsS_cat hf hp).congr fun i hi => ?_
-  rw [List.length_append, ptK_length, preK_length] at hi
-  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16 ∨ i = 17 ∨ i = 18 ∨ i = 19 ∨ i = 20 ∨ i = 21 ∨ i = 22 ∨ i = 23 ∨ i = 24 ∨ i = 25 ∨ i = 26 ∨ i = 27 ∨ i = 28 ∨ i = 29 ∨ i = 30 ∨ i = 31 ∨ i = 32 ∨ i = 33 ∨ i = 34 ∨ i = 35 ∨ i = 36 ∨ i = 37 ∨ i = 38 ∨ i = 39 ∨ i = 40 ∨ i = 41 ∨ i = 42 ∨ i = 43 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-  simp only [cat, ptK_length, preK_length, preV, svV, psV, oS0, List.getD_cons_succ, List.getD_cons_zero, evF, oEnv,
-    oVal, oddIn, Nat.reduceDiv, Nat.reduceMod, Nat.reduceMul, Nat.reduceSub, Nat.reduceLT, ↓reduceIte,
+  refine (holdsS_cat (holdsS_cat hf hp) hc).congr fun i hi => ?_
+  rw [List.length_append, List.length_append, ptK_length, preK_length, show cK.length = 8 from rfl] at hi
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 ∨ i = 14 ∨ i = 15 ∨ i = 16 ∨ i = 17 ∨ i = 18 ∨ i = 19 ∨ i = 20 ∨ i = 21 ∨ i = 22 ∨ i = 23 ∨ i = 24 ∨ i = 25 ∨ i = 26 ∨ i = 27 ∨ i = 28 ∨ i = 29 ∨ i = 30 ∨ i = 31 ∨ i = 32 ∨ i = 33 ∨ i = 34 ∨ i = 35 ∨ i = 36 ∨ i = 37 ∨ i = 38 ∨ i = 39 ∨ i = 40 ∨ i = 41 ∨ i = 42 ∨ i = 43 ∨ i = 44 ∨ i = 45 ∨ i = 46 ∨ i = 47 ∨ i = 48 ∨ i = 49 ∨ i = 50 ∨ i = 51 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  simp only [cat, List.length_append, ptK_length, preK_length, preV, svV, psV, cV, oS0, List.getD_cons_succ, List.getD_cons_zero, evF, oEnv,
+    oVal, oddIn, Nat.reduceDiv, Nat.reduceMod, Nat.reduceMul, Nat.reduceSub, Nat.reduceLT, Nat.reduceAdd, ↓reduceIte,
     Bool.cond_false, ofn1, Nat.reduceEqDiff, zo]
 
 end VG.Proof.Fe48.X86_64.P384Odd
