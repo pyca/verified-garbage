@@ -2116,6 +2116,10 @@ pub(crate) mod vg_mldsa_expand_mask_poly4_avx2;
 pub(crate) mod vg_mldsa_expand_mask_poly4_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_masks_ahead4_avx512.rs"]
+pub(crate) mod vg_mldsa_masks_ahead4_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_high_pack.rs"]
 pub(crate) mod vg_mldsa_high_pack;
 

@@ -68,6 +68,7 @@ structure Prims where
   beside the commitment hash of the one before it (`withAhead`) for `ℓ`
   polynomials of `y`. It then calls neither of the two samplers above. -/
   ahead : Nat → Option (Prog isa) := fun _ => none
+  ahead4 : Nat → Option (Prog isa) := fun _ => none
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
@@ -283,7 +284,9 @@ def rej8At (a w : Ptr) : Prog isa :=
 /-- The name and the code of slot 7's callee: `vg_mldsa_masks_ahead` for a variant that has it, and
 otherwise `c`, named `n`. -/
 def Prims.orAhead (ℓ : Nat) (n : String) (c : Prog isa) : String × Prog isa :=
-  match P.ahead ℓ with
+  match P.ahead4 ℓ with
+  | some a => ("vg_mldsa_masks_ahead4" ++ P.sfx, a)
+  | none => match P.ahead ℓ with
   | some a => ("vg_mldsa_masks_ahead" ++ P.sfx, a)
   | none => (n ++ P.sfx, c)
 
@@ -359,12 +362,17 @@ def aheadAt (ℓ : Nat) (msg w : Ptr) : Prog isa :=
   callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 5440)]
 
 /-- 1 if masks are sampled ahead, and otherwise 0. -/
-def Prims.aheadBit (ℓ : Nat) : Nat := if (P.ahead ℓ).isSome then 1 else 0
+def Prims.aheadBit (ℓ : Nat) : Nat := if (P.ahead4 ℓ).isSome then 2 else if (P.ahead ℓ).isSome then 1 else 0
+
+def aheadAt4 (ℓ : Nat) (msg w : Ptr) : Prog isa :=
+  let f := P.orAhead ℓ (maskName ℓ) (P.mask ℓ)
+  callV P.viaSlots 7 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc oCT), .ptr (w.1, w.2 + 3840)]
 
 /-- `a` if masks are sampled ahead, and otherwise `b`: by the word at `AH` if the variants share the
 code (`viaSlots`), which then has both, though a variant runs only its own. -/
-def withAhead (ℓ : Nat) (a b : Prog isa) : Prog isa :=
-  if P.viaSlots then .seq (.block [.mov .rax (.mem (at_ .rbx oAH)), .alu .test .rax (.reg .rax)]) (.ite .ne a b)
+def withAhead (ℓ : Nat) (a b : Prog isa) (a4 : Prog isa) : Prog isa :=
+  if P.viaSlots then .seq (.block [.mov .rax (.mem (at_ .rbx oAH)), .alu .test .rax (.reg .rax)]) (.ite .ne
+    (if ℓ = 4 then a4 else a) b)
   else if (P.ahead ℓ).isSome then a else b
 
 /-- The variant callees the body calls by their words when `viaSlots`

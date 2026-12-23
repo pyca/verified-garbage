@@ -250,11 +250,22 @@ def aheadHash : Prog isa :=
       (.seq (kabs P (sc (oW1 + 616)) (p.k * w1Len p - 616) 136 0)
         (.seq (kpad P 136 ((64 + p.k * w1Len p) % 136) 0x1f) (ksqz P 136 (sc oCT) (cLen p)))))
 
+def off4 (r : Nat) : Nat := [272, 1224, 1904, 2856].getD r 0
+def aheadR4 (r : Nat) : Prog isa :=
+  .seq (bitUnpackAt P (.rbx, (r8P p).2 + off4 r) (zLen p) (p.γ₁ - 1) p.γ₁ (yP p r)) (yhR P p r)
+def aheadInit4 : Prog isa :=
+  .seq (copy hMsg (.r12, 0) 64) (.seq (.block ((List.range 14).flatMap (fun i => setQ (sc (oW1 + 768 + 8 * i)) 0) ++
+    setB (sc (oW1 + 768)) 0x1f ++ setQ (sc (oW1 + 880)) 0 ++ setB (sc (oW1 + 887)) 0x80 ++ setQ (sc oKN) 0)) (aheadAt4 P p.ℓ hMsg (r8P p)))
+def aheadHash4 : Prog isa :=
+  .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)), .store (at_ .rbx oKN) .rax])
+    (aheadAt4 P p.ℓ hMsg (r8P p))
+def masks4 : Prog isa := .seq (seqR (aheadR4 P p) 0 4) (.seq (refill P p) (maskRest P p))
+
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=
-  .seq (withAhead P p.ℓ (seqR (aheadR P p) 0 p.ℓ) (.seq (refill P p) (maskY P p)))
+  .seq (withAhead P p.ℓ (seqR (aheadR P p) 0 p.ℓ) (.seq (refill P p) (maskY P p)) (masks4 P p))
     (.seq (seqR (rowW P p) 0 p.k) (.seq (seqR (w1R P p) 0 p.k)
-      (withAhead P p.ℓ (aheadHash P p) (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)))))
+      (withAhead P p.ℓ (aheadHash P p) (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)) (aheadHash4 P p))))
 
 /-- What `vg_mldsa_add_windows` adds to the coefficients of a table, which are then not negative
 and at most twice this. -/
@@ -316,7 +327,7 @@ def iter : Prog isa :=
 attempt if they are sampled ahead, and iterations while `CNT ≠ 0`. -/
 def signLoop : Prog isa :=
   .seq (.block (setQ (sc oKAP) 0 ++ setQ (sc oCNT) 814))
-    (.seq (withAhead P p.ℓ (aheadInit P p) (.block [])) (.loop (iter P p) .ne))
+    (.seq (withAhead P p.ℓ (aheadInit P p) (.block []) (aheadInit4 P p)) (.loop (iter P p) .ne))
 
 /-! ### The signature -/
 
