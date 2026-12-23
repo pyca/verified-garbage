@@ -164,7 +164,7 @@ vg_aes_gcm_siv_reg_crypt:
 	jne 26b
 25:
 20:
-	test rbp, rbp
+	test r14, r14
 	je 29f
 	movdqa xmm0, xmm9
 	paddd xmm9, xmm10
@@ -208,7 +208,7 @@ vg_aes_gcm_siv_reg_crypt:
 	add rsi, 128
 	movdqu XMMWORD PTR [rsi], xmm0
 	mov rdi, r12
-	mov rcx, rbp
+	mov rcx, r14
 	xor r10d, r10d
 212:
 	movzx eax, BYTE PTR [rdi+r10*1]

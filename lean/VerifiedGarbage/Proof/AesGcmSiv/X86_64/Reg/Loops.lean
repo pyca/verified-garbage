@@ -153,8 +153,8 @@ theorem putYH_ok (F : MulFacts) {K W SP : Addr} (L : Lay K W SP) {t : State} (E 
 theorem restLoad_run {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {N A D : Addr}
     {al n : Nat} (S : Slots W R N A D al n t.mem) (hn : n < 2 ^ 64) :
     ∃ t₁ : State, runBlock isa restLoad t = some t₁ ∧ t₁.mem = t.mem ∧
-      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 256) ∧
-      (∀ r, r ≠ .rax → r ≠ .r12 → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧ t₁.xmm = t.xmm ∧
+      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .r14 = BitVec.ofNat 64 (n % 256) ∧
+      (∀ r, r ≠ .rax → r ≠ .r12 → r ≠ .r14 → t₁.gpr r = t.gpr r) ∧ t₁.xmm = t.xmm ∧
       t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   have h15 := E.r15
   obtain rD := E.perm.wR (show 232 + 8 ≤ 744 by decide)
@@ -178,7 +178,7 @@ theorem back_ok (F : MulFacts) {K W SP : Addr} {t : State} (E : Env K W SP t) {R
     {al n : Nat} (S : Slots W R N A D al n t.mem) (hn : n < 2 ^ 64) :
     WP isa (.block back) t fun t' =>
       GReg F (hOf t.mem W) t' ∧ t'.xmm .xmm2 = blockAt t.mem (W + BitVec.ofNat 64 80) ∧
-      t'.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t'.gpr .rbp = BitVec.ofNat 64 (n % 256) ∧
+      t'.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t'.gpr .r14 = BitVec.ofNat 64 (n % 256) ∧
       t'.mem = t.mem ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ ∀ r ∈ [Reg.r13, .r15, .rsp], t'.gpr r = t.gpr r := by
   simp only [back, List.append_assoc]
   rw [WP.block_append_iff]
@@ -294,7 +294,7 @@ theorem hash_ok (F : MulFacts) {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : S
     WP isa (hashFront lp) t fun t' =>
       Env K W SP t' ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ GReg F (hOf t.mem W) t' ∧
       t'.xmm .xmm2 = ghashFrom (hOf t.mem W) (t.xmm .xmm2) ((List.range (16 * (n / 256))).map (xel t.mem D)) ∧
-      t'.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t'.gpr .rbp = BitVec.ofNat 64 (n % 256) ∧
+      t'.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t'.gpr .r14 = BitVec.ofNat 64 (n % 256) ∧
       Frame (lR W) t.mem t'.mem := by
   have hn := hD.lt
   refine WP.seq ?_
@@ -368,12 +368,12 @@ theorem lenCmp_run {K W SP : Addr} {R : Nat} {t : State} (E : Env K W SP t) {N A
 
 /-! ## POLYVAL -/
 
-/-- A pointer and a length from the slots at `W + o`, into `r12` and `rbp`. -/
+/-- A pointer and a length from the slots at `W + o`, into `r12` and `r14`. -/
 theorem ld2_run {K W SP : Addr} {u : State} (Eu : Env K W SP u) {o : Nat} {P : Addr} {k : Nat} (h₁ : 200 ≤ o)
     (h₂ : o + 16 ≤ 248) (hP : u.mem.readW (W + BitVec.ofNat 64 o) 64 = P)
     (hk : u.mem.readW (W + BitVec.ofNat 64 (o + 8)) 64 = BitVec.ofNat 64 k) :
-    ∃ u' : State, runBlock isa [.mov .r12 (.mem (at_ .r15 o)), .mov .rbp (.mem (at_ .r15 (o + 8)))] u = some u' ∧
-      u'.gpr .r12 = P ∧ u'.gpr .rbp = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .r12 → r ≠ .rbp → u'.gpr r = u.gpr r) ∧
+    ∃ u' : State, runBlock isa [.mov .r12 (.mem (at_ .r15 o)), .mov .r14 (.mem (at_ .r15 (o + 8)))] u = some u' ∧
+      u'.gpr .r12 = P ∧ u'.gpr .r14 = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .r12 → r ≠ .r14 → u'.gpr r = u.gpr r) ∧
       u'.xmm = u.xmm ∧ u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr := by
   have h15 := Eu.r15
   obtain r₁ := Eu.perm.wR (show o + 8 ≤ 744 by omega_arith)
@@ -555,10 +555,10 @@ theorem polyvalL_ok (F : MulFacts) {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp
   have hw := L.ww
   have hn := hD.lt
   simp only [polyvalL]
-  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)) =
-    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .rbp (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl,
-    show ([.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))] : List Instr) =
-    [.mov .r12 (.mem (at_ .r15 232)), .mov .rbp (.mem (at_ .r15 (232 + 8)))] from rfl]
+  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)) =
+    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .r14 (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl,
+    show ([.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))] : List Instr) =
+    [.mov .r12 (.mem (at_ .r15 232)), .mov .r14 (.mem (at_ .r15 (232 + 8)))] from rfl]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (hkey_ok (F := F) E) fun t₁ ⟨g₁, y₁, m₁, rd₁, wr₁, sv₁⟩ => ?_
@@ -599,7 +599,7 @@ theorem polyvalL_ok (F : MulFacts) {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp
   have mid : WP isa (.ite .b (.block []) (hashFront lp)) t₅ fun u =>
       Env K W SP u ∧ u.rd = t.rd ∧ u.wr = t.wr ∧ GReg F (hOf t.mem W) u ∧
       u.xmm .xmm2 = ghashFrom (hOf t.mem W) (t₃.xmm .xmm2) ((List.range (16 * (n / 256))).map (xel t.mem D)) ∧
-      u.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ u.gpr .rbp = BitVec.ofNat 64 (n % 256) ∧
+      u.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ u.gpr .r14 = BitVec.ofNat 64 (n % 256) ∧
       Frame (lR W) t.mem u.mem ∧ Frame (lRn 256 W n) t.mem u.mem := by
     refine WP.ite (decide (n < 256)) (eval_b cf₅) (fun h => WP.block_nil ?_) (fun h => ?_)
     · have h' : n < 256 := by simpa using h
@@ -747,10 +747,10 @@ theorem ctrLoad_run {K W SP : Addr} {R : Nat} (hR : R = 10 ∨ R = 14) {t : Stat
       simp only [gpr_setXmm, gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, ite_false, reduceCtorEq]
 
 /-- `split16`: the whole blocks and the last bytes of `m` bytes. -/
-theorem split16_run {t : State} {m : Nat} (hm : m < 2 ^ 64) (hbp : t.gpr .rbp = BitVec.ofNat 64 m) :
+theorem split16_run {t : State} {m : Nat} (hm : m < 2 ^ 64) (hbp : t.gpr .r14 = BitVec.ofNat 64 m) :
     ∃ t₁ : State, runBlock isa split16 t = some t₁ ∧
-      t₁.gpr .rbx = BitVec.ofNat 64 (m / 16) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (m % 16) ∧
-      t₁.zf = some (decide (m / 16 = 0)) ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → t₁.gpr r = t.gpr r) ∧ t₁.xmm = t.xmm ∧
+      t₁.gpr .rbx = BitVec.ofNat 64 (m / 16) ∧ t₁.gpr .r14 = BitVec.ofNat 64 (m % 16) ∧
+      t₁.zf = some (decide (m / 16 = 0)) ∧ (∀ r, r ≠ .rbx → r ≠ .r14 → t₁.gpr r = t.gpr r) ∧ t₁.xmm = t.xmm ∧
       t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
   obtain hand := Proof.AesGcm.X86_64.and15 (BitVec.ofNat 64 m)
   rw [toNat_ofNat_of_lt hm, Proof.AesGcm.X86_64.imm_eq (by decide)] at hand
@@ -772,14 +772,14 @@ theorem ctrBack_run {K W SP : Addr} {R : Nat} (hR : R = 10 ∨ R = 14) {t : Stat
       t₁.xmm .xmm10 = (0 : BitVec 64) ++ BitVec.ofNat 64 1 ∧
       t₁.gpr .rdi = W + BitVec.ofNat 64 248 ∧ t₁.gpr .rsi = BitVec.ofNat 64 R ∧
       t₁.gpr .r10 = W + BitVec.ofNat 64 248 + BitVec.ofNat 64 (16 * R) ∧
-      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 256 % 16) ∧
+      t₁.gpr .r12 = D + BitVec.ofNat 64 (256 * (n / 256)) ∧ t₁.gpr .r14 = BitVec.ofNat 64 (n % 256 % 16) ∧
       t₁.gpr .rbx = BitVec.ofNat 64 (n % 256 / 16) ∧ t₁.zf = some (decide (n % 256 / 16 = 0)) ∧
       t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr ∧ ∀ r ∈ [Reg.r13, .r15, .rsp], t₁.gpr r = t.gpr r := by
   obtain ⟨a, runa, x9, x10, rdi, rsi, r10, ma, rda, wra, ga⟩ := ctrLoad_run hR E S
   have Ea : Env K W SP a := E.keep ga rda wra
-  obtain ⟨b, runb, mb, r12, rbp, gb, xb, rdb, wrb⟩ := restLoad_run Ea (ma ▸ S) hn
-  obtain ⟨c, runc, rbx, rbp', zf, gc, xc, mc, rdc, wrc⟩ := split16_run (m := n % 256) (by omega_arith) rbp
-  refine ⟨c, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rbp', rbx, zf, by rw [mc, mb, ma], by rw [rdc, rdb, rda],
+  obtain ⟨b, runb, mb, r12, r14, gb, xb, rdb, wrb⟩ := restLoad_run Ea (ma ▸ S) hn
+  obtain ⟨c, runc, rbx, r14', zf, gc, xc, mc, rdc, wrc⟩ := split16_run (m := n % 256) (by omega_arith) r14
+  refine ⟨c, ?_, ?_, ?_, ?_, ?_, ?_, ?_, r14', rbx, zf, by rw [mc, mb, ma], by rw [rdc, rdb, rda],
     by rw [wrc, wrb, wra], fun r hr => ?_⟩
   · rw [ctrBack, VG.Interleave.runBlock_append, runa, Option.bind_some, VG.Interleave.runBlock_append, runb,
       Option.bind_some, runc]
@@ -805,7 +805,7 @@ theorem afterLoop_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨
       Frame [⟨W + BitVec.ofNat 64 128, 16⟩, ⟨D, n⟩] s.mem t'.mem ∧
       bytesAt t'.mem D n = Spec.GcmSiv.ctr (Spec.GcmSiv.ctxCiph s.mem (W + BitVec.ofNat 64 248) R) icb x := by
   have hn := hD.lt
-  obtain ⟨t₁, run₁, x9, x10, rdi, rsi, r10, r12, rbp, rbx, zf, m₁, rd₁, wr₁, g₁⟩ := ctrBack_run hR E S hn
+  obtain ⟨t₁, run₁, x9, x10, rdi, rsi, r10, r12, r14, rbx, zf, m₁, rd₁, wr₁, g₁⟩ := ctrBack_run hR E S hn
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   have e9 : t₁.xmm .xmm9 = ctrX icb d (16 * (n / 256)) :=
     le16_inj (by rw [x9, le16_readW, hc, le16_ctrX hrest])
@@ -814,7 +814,7 @@ theorem afterLoop_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨
     ⟨E.keep g₁ rd₁ wr₁, rd₁, wr₁, rdi, rsi, r10, by rw [m₁], e9, x10,
       by rw [r12, show 256 * (n / 256) = 16 * (16 * (n / 256)) by omega_arith],
       by rw [rbx, show n % 256 / 16 = n / 16 - 16 * (n / 256) by omega_arith],
-      by rw [rbp, show n % 256 % 16 = n % 16 by omega_arith], by rw [m₁]; exact hx,
+      by rw [r14, show n % 256 % 16 = n % 16 by omega_arith], by rw [m₁]; exact hx,
       by rw [m₁]; exact Frame.refl _ _⟩
   exact cryptRest_ok L hR hxl hD hDw hrest (fun y => GcmSiv.ctxCiph_length _ _ _ _) (by omega_arith) I
     (by rw [zf, show n % 256 / 16 = n / 16 - 16 * (n / 256) by omega_arith])
@@ -1308,8 +1308,8 @@ theorem decL_ok (F : MulFacts) {lp : Impl.AesGcmSiv.X86_64Stitch.Loops} (hlp : S
   have hn := hD.lt
   obtain hRb : 16 * (R + 1) ≤ 240 := by rcases hR with h | h <;> subst h <;> decide
   simp only [decL]
-  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)) =
-    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .rbp (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl]
+  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)) =
+    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .r14 (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl]
   -- The additional data.
   refine WP.seq ?_
   rw [WP.block_append_iff]

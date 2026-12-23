@@ -232,7 +232,7 @@ end
 /-! ## What every piece keeps -/
 
 /-- Where the prologue saves our caller's registers. -/
-def savedL : List (Reg × Nat) := [(.rbx, 0), (.rbp, 8), (.r12, 16), (.r13, 24)]
+def savedL : List (Reg × Nat) := [(.rbx, 0), (.r14, 8), (.r12, 16), (.r13, 24)]
 
 theorem saved_slots : Spill.Slots savedL := by decide
 
@@ -248,10 +248,10 @@ structure XR (w : MdHash) (s₀ t : State) : Prop where
   sy : t.syms = s₀.syms
   rsp : t.gpr .rsp = s₀.gpr .rsp
   rbx : t.gpr .rbx = ikm s₀
-  rbp : t.gpr .rbp = s₀.gpr .rcx
+  r14 : t.gpr .r14 = s₀.gpr .rcx
   r12 : t.gpr .r12 = prk s₀
   r13 : t.gpr .r13 = tab s₀
-  r14 : t.gpr .r14 = s₀.gpr .r14
+  rbp : t.gpr .rbp = s₀.gpr .rbp
   r15 : t.gpr .r15 = s₀.gpr .r15
   saved : Spill.Saved t.mem (s₀.gpr .rsp) s₀.gpr savedL
   frame : Frame (wrs w s₀) s₀.mem t.mem
@@ -288,8 +288,8 @@ theorem XR.keep {t t' : State} (h : XR w s₀ t) (hrd : t'.rd = t.rd) (hwr : t'.
     (hg : ∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) {rs : List Region}
     (hf : Frame rs t.mem t'.mem) (hw : ∀ r ∈ rs, Wk w s₀ r) : XR w s₀ t' :=
   ⟨hrd.trans h.rd, hwr.trans h.wr, hsy.trans h.sy, (hg _ (by decide)).trans h.rsp, (hg _ (by decide)).trans h.rbx,
-    (hg _ (by decide)).trans h.rbp, (hg _ (by decide)).trans h.r12, (hg _ (by decide)).trans h.r13,
-    (hg _ (by decide)).trans h.r14, (hg _ (by decide)).trans h.r15,
+    (hg _ (by decide)).trans h.r14, (hg _ (by decide)).trans h.r12, (hg _ (by decide)).trans h.r13,
+    (hg _ (by decide)).trans h.rbp, (hg _ (by decide)).trans h.r15,
     h.saved.frame hf fun q hq r hr => (Wk.ok hp (hw r hr)).1 q hq,
     h.frame.trans (hf.sub fun r hr => (Wk.ok hp (hw r hr)).2)⟩
 
@@ -298,8 +298,8 @@ theorem XR.upd {t t' : State} (h : XR w s₀ t) {d : Reg} (hd : d ∉ calleeSave
     (u : Upd t t' d v) : XR w s₀ t' := by
   have g : ∀ r ∈ calleeSaved, t'.gpr r = t.gpr r := fun r hr => u.other r fun e => hd (e ▸ hr)
   exact ⟨u.rd.trans h.rd, u.wr.trans h.wr, u.syms.trans h.sy, (g _ (by decide)).trans h.rsp,
-    (g _ (by decide)).trans h.rbx, (g _ (by decide)).trans h.rbp, (g _ (by decide)).trans h.r12,
-    (g _ (by decide)).trans h.r13, (g _ (by decide)).trans h.r14, (g _ (by decide)).trans h.r15,
+    (g _ (by decide)).trans h.rbx, (g _ (by decide)).trans h.r14, (g _ (by decide)).trans h.r12,
+    (g _ (by decide)).trans h.r13, (g _ (by decide)).trans h.rbp, (g _ (by decide)).trans h.r15,
     by rw [u.mem]; exact h.saved, by rw [u.mem]; exact h.frame⟩
 
 omit hp in
@@ -374,7 +374,7 @@ theorem sx224 : (BitVec.ofNat 32 xOut).signExtend 64 = BitVec.ofNat 64 xOut := b
 theorem sx416 : (BitVec.ofNat 32 xWork).signExtend 64 = BitVec.ofNat 64 xWork := by decide
 
 theorem pro_eq : extractPro = Spill.saveCode .rsp savedL ++
-    ([.mov .rbx (.reg .rdx), .mov .rbp (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.mem (sp (xFr + 8))),
+    ([.mov .rbx (.reg .rdx), .mov .r14 (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.mem (sp (xFr + 8))),
       .mov .rdx (.reg .rdi), .mov .rcx (.reg .rsi), .mov .rdi (.reg .rsp), .alu .add .rdi (.imm (BitVec.ofNat 32 xIn)),
       .mov .rsi (.reg .rsp), .alu .add .rsi (.imm (BitVec.ofNat 32 xOut)), .mov .r8 (.reg .rsp),
       .alu .add .r8 (.imm (BitVec.ofNat 32 xWork))] : List Instr) := rfl
@@ -568,7 +568,7 @@ def XU (w : MdHash) (s₀ t : State) : Prop :=
     w.ok.SH.Repr t.mem (sA s₀ xOut) (xorPad (k0Of w s₀) opad)
 
 theorem upd_eq : extractUpd = [.mov .rdi (.reg .rsp), .alu .add .rdi (.imm (BitVec.ofNat 32 xIn)),
-    .mov .rsi (.mem (at_ .r13 40)), .mov .rdx (.reg .rbx), .mov .rcx (.reg .rbp), .mov .r8 (.reg .rsp),
+    .mov .rsi (.mem (at_ .r13 40)), .mov .rdx (.reg .rbx), .mov .rcx (.reg .r14), .mov .r8 (.reg .rsp),
     .alu .add .r8 (.imm (BitVec.ofNat 32 xWork))] := rfl
 
 section
@@ -592,7 +592,7 @@ theorem updArgs_ok {t : State} (h : XI w s₀ t) : WP isa (.block extractUpd) t 
   · upd_simp [u₇.other, u₆.other, u₅.other, u₄.other, u₃.gpr, m₂]
     rw [k.tabW hp (by decide)]; exact hp.tB
   · upd_simp [u₇.other, u₆.other, u₅.other, u₄.gpr, u₃.other, u₂.other, u₁.other, k.rbx]
-  · upd_simp [u₇.other, u₆.other, u₅.gpr, u₄.other, u₃.other, u₂.other, u₁.other, k.rbp]
+  · upd_simp [u₇.other, u₆.other, u₅.gpr, u₄.other, u₃.other, u₂.other, u₁.other, k.r14]
   · upd_simp [u₇.gpr, u₆.gpr, u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, k.rsp, sx416]
 
 /-- `update`'s arguments, after the load of its address. -/
@@ -684,7 +684,7 @@ def XF (w : MdHash) (s₀ t : State) : Prop :=
 
 theorem fin_eq : extractFin = [.mov .rdi (.reg .rsp), .alu .add .rdi (.imm (BitVec.ofNat 32 xIn)),
     .mov .rsi (.reg .rsp), .alu .add .rsi (.imm (BitVec.ofNat 32 xOut)), .mov .rdx (.mem (at_ .r13 40)),
-    .alu .add .rdx (.reg .rbp), .mov .rcx (.reg .r12), .mov .r8 (.reg .rsp),
+    .alu .add .rdx (.reg .r14), .mov .rcx (.reg .r12), .mov .r8 (.reg .rsp),
     .alu .add .r8 (.imm (BitVec.ofNat 32 xWork))] := rfl
 
 section
@@ -707,7 +707,7 @@ theorem finArgs_ok {t : State} (h : XU w s₀ t) : WP isa (.block extractFin) t 
   · upd_simp [u₉.other, u₈.other, u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, u₂.gpr, u₁.gpr, k.rsp, sx32]
   · upd_simp [u₉.other, u₈.other, u₇.other, u₆.other, u₅.other, u₄.gpr, u₃.gpr, u₂.other, u₁.other, k.rsp, sx224]
   · upd_simp [u₉.other, u₈.other, u₇.other, u₆.gpr, u₅.gpr, u₅.other, u₄.other, u₃.other, u₂.other, u₁.other,
-      k.rbp, m₄]
+      k.r14, m₄]
     rw [k.tabW hp (by decide), hp.tB]
   · upd_simp [u₉.other, u₈.other, u₇.gpr, u₆.other, u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, k.r12]
   · upd_simp [u₉.gpr, u₈.gpr, u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, k.rsp, sx416]
@@ -823,11 +823,11 @@ theorem main_ok : WP isa (extractMain f) s₀ fun u => (∀ r ∈ calleeSaved, u
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact h₁ _ (by decide)
-    · exact h₁ _ (by decide)
+    · rw [h₂ _ (by decide), k₆.rbp]
     · rw [h₂ _ (by decide), k₆.rsp]
     · exact h₁ _ (by decide)
     · exact h₁ _ (by decide)
-    · rw [h₂ _ (by decide), k₆.r14]
+    · exact h₁ _ (by decide)
     · rw [h₂ _ (by decide), k₆.r15]
   · rw [hm]
     refine k₆.frame.readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -916,7 +916,7 @@ theorem tcall_rel {Φ₁ Φ₂ : State → Prop} {j : Nat} {ts : List (String ×
       rw [v'.syms]; exact hf₂ t' h'
 
 /-- The registers `XR` fixes that hold the pointers and lengths. -/
-abbrev pubRegs : List Reg := [.rsp, .rbx, .rbp, .r12, .r13]
+abbrev pubRegs : List Reg := [.rsp, .rbx, .r14, .r12, .r13]
 
 /-- The taint checks of the pieces of `vg_hkdf_extract` between the calls. -/
 structure XChecks : Prop where
@@ -952,7 +952,7 @@ theorem ag {t t' : State} (k : XR w s₀ t) (k' : XR w s₀' t') : ∀ r ∈ pub
   rcases hr with rfl | rfl | rfl | rfl | rfl
   · rw [k.rsp, k'.rsp]; exact hq.regs .rsp (by simp)
   · rw [k.rbx, k'.rbx]; exact hq.regs .rdx (by simp)
-  · rw [k.rbp, k'.rbp]; exact hq.regs .rcx (by simp)
+  · rw [k.r14, k'.r14]; exact hq.regs .rcx (by simp)
   · rw [k.r12, k'.r12]; exact hq.regs .r8 (by simp)
   · rw [k.r13, k'.r13, hq.tab]
 

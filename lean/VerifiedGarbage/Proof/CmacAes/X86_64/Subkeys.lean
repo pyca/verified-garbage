@@ -90,7 +90,7 @@ theorem dblMem_bytes (m : Mem) (K : Addr) (src dst : Nat) :
 /-- The memory after `subkeysPre`. -/
 def preMem (s : State) : Mem :=
   (((((s.mem.writeW (s.gpr .rcx + BitVec.ofNat 64 2064) (s.gpr .rbx)).writeW
-    (s.gpr .rcx + BitVec.ofNat 64 2072) (s.gpr .rbp)).writeW
+    (s.gpr .rcx + BitVec.ofNat 64 2072) (s.gpr .r12)).writeW
     (s.gpr .rcx + BitVec.ofNat 64 2048) (BitVec.setWidth 64 (0 : BitVec 32))).writeW
     (s.gpr .rcx + BitVec.ofNat 64 2056) (BitVec.setWidth 64 (0 : BitVec 32))).writeW
     (s.gpr .rdx + BitVec.ofNat 64 0) (BitVec.setWidth 64 (0 : BitVec 32))).writeW
@@ -106,8 +106,8 @@ theorem subkeysPre_ok (s : State)
     ∃ s', runBlock isa subkeysPre s = some s' ∧
       s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .rsi = s.gpr .rsi ∧
       s'.gpr .rdx = s.gpr .rcx + BitVec.ofNat 64 2048 ∧ s'.gpr .rcx = s.gpr .rdx ∧ s'.gpr .r8 = 1 ∧
-      s'.gpr .r9 = s.gpr .rcx ∧ s'.gpr .rbx = s.gpr .rdx ∧ s'.gpr .rbp = s.gpr .rcx ∧
-      (∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .rbp → s'.gpr r = s.gpr r) ∧
+      s'.gpr .r9 = s.gpr .rcx ∧ s'.gpr .rbx = s.gpr .rdx ∧ s'.gpr .r12 = s.gpr .rcx ∧
+      (∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       s'.mem = preMem s ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, Nat.reduceAdd, Nat.reducePow, BitVec.reduceSignExtend, subkeysPre, ctrArgs, cOff, List.cons_append, List.nil_append,
@@ -264,13 +264,13 @@ theorem frame_store2' {m : Mem} (p : Addr) (w₀ w₁ : BitVec 64) :
     Frame [⟨p, 16⟩] m ((m.writeW (p + BitVec.ofNat 64 0) w₀).writeW (p + BitVec.ofNat 64 8) w₁) := by
   rw [k0]; exact frame_store2 _ _ _
 
-theorem restore2_ok (s : State) {B : Addr} (hb : s.gpr .rbp = B)
+theorem restore2_ok (s : State) {B : Addr} (hb : s.gpr .r12 = B)
     (r₁ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 2064) 8)
     (r₂ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 2072) 8) :
-    ∃ s', runBlock isa [.mov .rbx (.mem (at_ .rbp 2064)), .mov .rbp (.mem (at_ .rbp 2072))] s = some s' ∧
+    ∃ s', runBlock isa [.mov .rbx (.mem (at_ .r12 2064)), .mov .r12 (.mem (at_ .r12 2072))] s = some s' ∧
       s'.gpr .rbx = s.mem.readW (B + BitVec.ofNat 64 2064) 64 ∧
-      s'.gpr .rbp = s.mem.readW (B + BitVec.ofNat 64 2072) 64 ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem := by
+      s'.gpr .r12 = s.mem.readW (B + BitVec.ofNat 64 2072) 64 ∧
+      (∀ r, r ≠ .rbx → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem := by
   refine ⟨_, by
     simp only [reduceCtorEq, ↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc,
       State.load64, State.ea, offset_nat, gpr_setReg, mem_setReg, rd_setReg, wr_setReg, 
@@ -283,7 +283,7 @@ theorem restore2_ok (s : State) {B : Addr} (hb : s.gpr .rbp = B)
 
 theorem preMem_slot (s : State) {d : Nat} (hd : d = 2064 ∨ d = 2072)
     (hks : (⟨s.gpr .rdx, 32⟩ : Region).Disjoint ⟨s.gpr .rcx + BitVec.ofNat 64 2064, 16⟩) :
-    (preMem s).readW (s.gpr .rcx + BitVec.ofNat 64 d) 64 = if d = 2064 then s.gpr .rbx else s.gpr .rbp := by
+    (preMem s).readW (s.gpr .rcx + BitVec.ofNat 64 d) 64 = if d = 2064 then s.gpr .rbx else s.gpr .r12 := by
   have kd (e : Nat) (he : e + 8 ≤ 32) : Mem.Sep (s.gpr .rcx + BitVec.ofNat 64 d) (64 / 8)
       (s.gpr .rdx + BitVec.ofNat 64 e) (64 / 8) :=
     hks.symm.sep (Offset.contains _ (by omega_arith) (by omega_arith) (by decide))
@@ -299,9 +299,9 @@ theorem preMem_slot (s : State) {d : Nat} (hd : d = 2064 ∨ d = 2072)
 structure SMid (s₀ : State) (W K S : Addr) (R : Nat) (s : State) : Prop where
   pre : CallPreF s W (S + BitVec.ofNat 64 2048) K S R
   rbx : s.gpr .rbx = K
-  rbp : s.gpr .rbp = S
+  r12 : s.gpr .r12 = S
   rsp : s.gpr .rsp = s₀.gpr .rsp
-  saved : ∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .rbp → s.gpr r = s₀.gpr r
+  saved : ∀ r ∈ calleeSaved, r ≠ .rbx → r ≠ .r12 → s.gpr r = s₀.gpr r
   mem : s.mem = preMem s₀
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -389,7 +389,7 @@ theorem subkeys_wpG {c : Impl.Aes.X86_64.Ctr32} {Z X : Addr → Region} (T : Aes
   refine WP.seq (WP.mono (T.ok h₁.pre (hp.scrPre h₁)) fun s₂ h₂ => ?_)
   -- After the call.
   have rbx₂ : s₂.gpr .rbx = K := by rw [h₂.saved .rbx (by simp [calleeSaved]), h₁.rbx]
-  have rbp₂ : s₂.gpr .rbp = S := by rw [h₂.saved .rbp (by simp [calleeSaved]), h₁.rbp]
+  have rbp₂ : s₂.gpr .r12 = S := by rw [h₂.saved .r12 (by simp [calleeSaved]), h₁.r12]
   have rdwr₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [h₂.rd, h₂.wr, h₁.rd, h₁.wr]
   have wr₂ : s₂.wr = s₀.wr := by rw [h₂.wr, h₁.wr]
   have rIn (a : Addr) (h : InRegions s₀.wr a 8) : InRegions (s₀.rd ++ s₀.wr) a 8 := by
@@ -405,7 +405,7 @@ theorem subkeys_wpG {c : Impl.Aes.X86_64.Ctr32} {Z X : Addr → Region} (T : Aes
     (by rw [rd₃, wr₃, rdwr₂]; exact rIn _ (hp.inK (by decide)))
     (by rw [wr₃, wr₂]; exact hp.inK (by decide)) (by rw [wr₃, wr₂]; exact hp.inK (by decide))
   refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
-  have rbp₄ : s₄.gpr .rbp = S := by
+  have rbp₄ : s₄.gpr .r12 = S := by
     rw [g₄ _ (by decide) (by decide) (by decide) (by decide), g₃ _ (by decide) (by decide) (by decide) (by decide),
       rbp₂]
   obtain ⟨s₅, run₅, rbx₅, rbp₅, g₅, mem₅⟩ := restore2_ok s₄ rbp₄
@@ -443,7 +443,7 @@ theorem subkeys_wpG {c : Impl.Aes.X86_64.Ctr32} {Z X : Addr → Region} (T : Aes
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · by_cases hb : r = .rbx
     · subst hb; rw [rbx₅, slot 2064 (by decide) (by decide), mem₁, pslot 2064 (.inl rfl)]; rfl
-    by_cases hb' : r = .rbp
+    by_cases hb' : r = .r12
     · subst hb'; rw [rbp₅, slot 2072 (by decide) (by decide), mem₁, pslot 2072 (.inr rfl)]; rfl
     rw [g₅ r hb hb', g₄ r (by rintro rfl; simp [calleeSaved] at hr) (by rintro rfl; simp [calleeSaved] at hr)
       (by rintro rfl; simp [calleeSaved] at hr) (by rintro rfl; simp [calleeSaved] at hr),

@@ -72,7 +72,7 @@ structure MaskPost (K W SP : Addr) (D : Addr) (n : Nat) (c : Prop) [Decidable c]
 theorem mask_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {R : Nat} {N A D : Addr} {al n : Nat}
     (S : Slots W R N A D al n t.mem) (hD : Buf K W SP t D n) (hDw : Covers [⟨D, n⟩] t.wr) {c : Prop} [Decidable c]
     (hok : t.mem.readW (W + BitVec.ofNat 64 192) 64 = if c then 1#64 else 0#64) :
-    WP isa mask t (MaskPost K W SP D n c t) := by
+    WP isa (mask .r14) t (MaskPost K W SP D n c t) := by
   have h15 := E.r15
   have hn := hD.lt
   obtain rD := E.perm.wR (show 232 + 8 ≤ 744 by decide)
@@ -83,10 +83,10 @@ theorem mask_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {R : Nat} {N A D 
   obtain hok' : t.mem.readW (W + BitVec.ofNat 64 192) 64 = if decide c then 1 else 0 := by
     rw [hok]; by_cases hc : c <;> simp [hc]
   obtain ⟨t₁, run₁, h12₁, hbp₁, h11₁, h10₁, rcx₁, hzf₁, hg₁, hm₁, hrd₁, hwr₁⟩ : ∃ t₁ : State, runBlock isa
-      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
-        .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
+      [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+        .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .r14),
         .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)] t = some t₁ ∧
-      t₁.gpr .r12 = D ∧ t₁.gpr .rbp = BitVec.ofNat 64 n ∧
+      t₁.gpr .r12 = D ∧ t₁.gpr .r14 = BitVec.ofNat 64 n ∧
       t₁.gpr .r11 = 0 - (if decide c then 1 else 0) ∧ t₁.gpr .r10 = BitVec.ofNat 64 0 ∧
       t₁.gpr .rcx = BitVec.ofNat 64 (n / 16) ∧ t₁.zf = some (decide (n / 16 = 0)) ∧
       (∀ r ∈ [Reg.r13, .r15, .rsp], t₁.gpr r = t.gpr r) ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
@@ -840,7 +840,7 @@ theorem openL_probe (F : MulFacts) {lp : Impl.AesGcmSiv.X86_64Stitch.Loops}
     (hlp : Proof.AesGcmSiv.X86_64.Stitch.LoopsOk lp) {s : State} (h : openPre s) :
     WP isa (.seq (Impl.AesGcmSiv.X86_64Reg.openHead (.seq (.block Impl.AesGcmSiv.X86_64Reg.lenCmp) (.ite .b
         (.seq Impl.AesGcmSiv.X86_64Reg.crypt Impl.AesGcmSiv.X86_64Reg.polyval) (Impl.AesGcmSiv.X86_64Reg.decL lp))))
-      (.seq mask (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
+      (.seq (mask .r14) (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
       gprPreserved s s' ∧ openX86_64.post s s' := by
   obtain ⟨⟨Ar, Tb⟩, hTr⟩ := args_of_open h
   exact WP.mono (open_shape (open_wpG F (fun L _ hR _ E _ _ _ _ _ S hA hD hDw hAD => decMid_ok F hlp L hR E S hA hD hDw hAD)
@@ -851,7 +851,7 @@ theorem openL_probe (F : MulFacts) {lp : Impl.AesGcmSiv.X86_64Stitch.Loops}
 theorem open_probe (F : MulFacts) {s : State} (h : openPre s) :
     WP isa (.seq (Impl.AesGcmSiv.X86_64Reg.openHead
         (.seq Impl.AesGcmSiv.X86_64Reg.crypt Impl.AesGcmSiv.X86_64Reg.polyval))
-      (.seq mask (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
+      (.seq (mask .r14) (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
       gprPreserved s s' ∧ openX86_64.post s s' := by
   obtain ⟨⟨Ar, Tb⟩, hTr⟩ := args_of_open h
   exact WP.mono (open_shape (open_wpG F (θ := 2 ^ 64) (fun L _ hR _ E _ _ _ _ _ S hA hD hDw hAD => decS_ok F L hR E S hA hD hDw hAD hD.lt)

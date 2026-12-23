@@ -68,14 +68,14 @@ def ctrCall (c : Ctr32) : Prog isa :=
 
 /-! ## `vg_cmac_aes_subkeys` -/
 
-/-- Saves `rbx` and `rbp`, keeps `subkeys` in `rbx` and the scratch buffer in
-`rbp`, zeroes the counter block and the first block of `subkeys`, and sets up
+/-- Saves `rbx` and `r12`, keeps `subkeys` in `rbx` and the scratch buffer in
+`r12`, zeroes the counter block and the first block of `subkeys`, and sets up
 the arguments of `vg_aes_ctr32`. -/
 def subkeysPre : List Instr :=
-  [.store (at_ .rcx 2064) .rbx, .store (at_ .rcx 2072) .rbp, .mov .rbx (.reg .rdx),
-   .mov .rbp (.reg .rcx), .alu32 .xor .rax (.reg .rax), .store (at_ .rcx cOff) .rax,
+  [.store (at_ .rcx 2064) .rbx, .store (at_ .rcx 2072) .r12, .mov .rbx (.reg .rdx),
+   .mov .r12 (.reg .rcx), .alu32 .xor .rax (.reg .rax), .store (at_ .rcx cOff) .rax,
    .store (at_ .rcx (cOff + 8)) .rax, .store (at_ .rdx 0) .rax, .store (at_ .rdx 8) .rax] ++
-  ctrArgs .rbp .rbx
+  ctrArgs .r12 .rbx
 
 /-- The block at `rbx + src`, doubled (`VG.Spec.Cmac.dbl 16`), to `rbx + dst`. -/
 def dbl (src dst : Nat) : List Instr :=
@@ -88,7 +88,7 @@ def dbl (src dst : Nat) : List Instr :=
 
 /-- `K1` over `L`, `K2` after it, and the saved registers restored. -/
 def subkeysPost : List Instr :=
-  dbl 0 0 ++ dbl 0 16 ++ [.mov .rbx (.mem (at_ .rbp 2064)), .mov .rbp (.mem (at_ .rbp 2072))]
+  dbl 0 0 ++ dbl 0 16 ++ [.mov .rbx (.mem (at_ .r12 2064)), .mov .r12 (.mem (at_ .r12 2072))]
 
 def subkeys (c : Ctr32) : Prog isa :=
   .seq (.block subkeysPre) (.seq (ctrCall c) (.block subkeysPost))

@@ -41,7 +41,7 @@ encryption key's schedule: 744 bytes.
 `r15` holds `W` and `r13` the key-generating key's schedule throughout, as
 in `Impl/AesGcmSiv/X86_64.lean`. `rdi`, `rsi` and `r10` are the schedule,
 `rounds` and the last round key's address for `aes`; `r12` the bytes being
-absorbed or enciphered, `rbx` a count of blocks, `rbp` a length; `rax`,
+absorbed or enciphered, `rbx` a count of blocks, `r14` a length; `rax`,
 `rcx`, `rdx` and `r11` temporaries. `xmm1`–`xmm11` are GHASH's (`Pclmul`);
 counter mode uses `xmm0`–`xmm3` for the blocks, `xmm8` for the round key,
 `xmm9` for the counter block and `xmm10` for its increment.
@@ -153,11 +153,11 @@ def absorbTail : Prog isa :=
   .seq (.block (ptr .rdi .r15 bO ++ ([.xop (.bin .pxor .xmm7 .xmm7), .movdquStore (at_ .rdi 0) .xmm7] : List Instr)))
     (.seq copyLoop (.block (([.movdquLoad .xmm7 (at_ .rdi 0)] : List Instr) ++ mulY)))
 
-/-- The `rbp` bytes at `r12`, padded with zeros to whole blocks, absorbed. -/
+/-- The `r14` bytes at `r12`, padded with zeros to whole blocks, absorbed. -/
 def absorb (four : Bool) : Prog isa :=
-  .seq (.block [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .test .rbx (.reg .rbx)])
+  .seq (.block [.mov .rbx (.reg .r14), .shift .shr .rbx 4, .alu .test .rbx (.reg .rbx)])
     (.seq (absorbBlocks four)
-      (.seq (.block [.mov .rsi (.reg .r12), .mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
+      (.seq (.block [.mov .rsi (.reg .r12), .mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
         (.ite .e (.block []) absorbTail)))
 
 /-- The lengths block, `le64(8 · aad_len) ‖ le64(8 · len)`, absorbed. -/
@@ -170,9 +170,9 @@ def lens : List Instr :=
 
 /-- POLYVAL of the additional data, the data and the lengths, in `xmm2`. -/
 def polyval : Prog isa :=
-  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)))
+  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)))
     (.seq (absorb false)
-      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))])
+      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))])
         (.seq (absorb true) (.block lens))))
 
 /-! ## The tag -/
@@ -199,8 +199,8 @@ def ctrInit : List Instr :=
   ([.movdquLoad .xmm0 (at_ .r15 tagO), .movImm64 .rax 0x8000000000000000, .xop (.movq .xmm9 .rax),
     .xop (.shift .pslldq .xmm9 8), .xop (.bin .por .xmm9 .xmm0), .mov32 .rax (imm 1),
     .xop (.movq .xmm10 .rax)] : List Instr) ++ aesArgs (ptr .rdi .r15 skO) ++
-  ([.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov .rbx (.reg .rbp),
-    .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)] : List Instr)
+  ([.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO)), .mov .rbx (.reg .r14),
+    .shift .shr .rbx 4, .alu .and .r14 (imm 15), .alu .test .rbx (.reg .rbx)] : List Instr)
 
 /-- The next counter blocks into `regs`. -/
 def ctrs : List XReg → List Instr
@@ -225,23 +225,23 @@ def crypt1 : Prog isa :=
     (.seq (aes [.xmm0])
       (.block (xorData .xmm0 0 ++ ([.alu .add .r12 (imm 16), .alu .sub .rbx (imm 1)] : List Instr))))
 
-/-- The last `rbp` (1 to 15) bytes of the data, at `r12`, XORed with a
+/-- The last `r14` (1 to 15) bytes of the data, at `r12`, XORed with a
 keystream block at `W + bO`. -/
 def cryptTail : Prog isa :=
   .seq (.block (ctrs [.xmm0]))
     (.seq (aes [.xmm0])
       (.seq (.block (ptr .rsi .r15 bO ++ ([.movdquStore (at_ .rsi 0) .xmm0, .mov .rdi (.reg .r12),
-          .mov .rcx (.reg .rbp)] : List Instr)))
+          .mov .rcx (.reg .r14)] : List Instr)))
         xorLoop))
 
-/-- The `rbx` whole blocks at `r12` and the `rbp` (below 16) bytes after
+/-- The `rbx` whole blocks at `r12` and the `r14` (below 16) bytes after
 them enciphered, after `test rbx, rbx`, from the counter block in `xmm9`. -/
 def cryptRest : Prog isa :=
   .seq (.ite .e (.block [])
       (.seq (.block [.alu .cmp .rbx (imm 4)])
         (.seq (.ite .b (.block []) (.loop crypt4 .ae))
           (.seq (.block [.alu .test .rbx (.reg .rbx)]) (.ite .e (.block []) (.loop crypt1 .ne))))))
-    (.seq (.block [.alu .test .rbp (.reg .rbp)])
+    (.seq (.block [.alu .test .r14 (.reg .r14)])
       (.ite .e (.block []) cryptTail))
 
 /-- The data enciphered (or deciphered) in place, from the tag at `W`. -/
@@ -259,7 +259,7 @@ def okTest : List Instr := [.mov .rax (.mem (at_ .r15 okO)), .alu .test .rax (.r
 /-- The data zeroed (`mask`, with `ok = 0`) if the tags differ, out of the
 way of the other case, which leaves the plaintext as it is: `open` may leak
 which it is (`Spec.GcmSiv.openLeak`). -/
-def wipeBad : Prog isa := .seq (.block okTest) (Code.iteCold .e mask (.block []))
+def wipeBad : Prog isa := .seq (.block okTest) (Code.iteCold .e (mask .r14) (.block []))
 
 /-- `open` up to the comparison of the tags, with `mid` deciphering the data
 and absorbing the plaintext. -/
@@ -298,10 +298,10 @@ def putYH : List Instr :=
   ([.xop (.bin .pshufb .xmm7 .xmm0), .movdquStore (at_ .r15 hO) .xmm7] : List Instr)
 
 /-- The data after its 256-byte groups: its address (`r12`) and length
-(`rbp`). -/
+(`r14`). -/
 def restLoad : List Instr :=
-  [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .mov .rax (.reg .rbp),
-    .shift .shr .rax 8, .shift .shl .rax 8, .alu .add .r12 (.reg .rax), .alu .and .rbp (imm 255)]
+  [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO)), .mov .rax (.reg .r14),
+    .shift .shr .rax 8, .shift .shl .rax 8, .alu .add .r12 (.reg .rax), .alu .and .r14 (imm 255)]
 
 /-- POLYVAL's registers again after a loop, `Y` from where the loop left
 it, and the rest of the data. -/
@@ -328,9 +328,9 @@ def hashFront (L : Loops) : Prog isa := .seq (.block hashArgs) (.seq L.hash (.bl
 
 /-- POLYVAL, as `polyval`, the data's 256-byte groups with `L.hash`. -/
 def polyvalL (L : Loops) : Prog isa :=
-  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)))
+  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)))
     (.seq (absorb false)
-      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))])
+      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))])
         (.seq (.block lenCmp)
           (.seq (.ite .b (.block []) (hashFront L))
             (.seq (absorb true) (.block lens))))))
@@ -350,10 +350,10 @@ def ctrLoad : List Instr :=
   ([.movdquLoad .xmm9 (at_ .r15 cmO), .mov32 .rax (imm 1), .xop (.movq .xmm10 .rax)] : List Instr) ++
   aesArgs (ptr .rdi .r15 skO)
 
-/-- The whole blocks of the `rbp` bytes counted in `rbx`, the last bytes in
-`rbp`. -/
+/-- The whole blocks of the `r14` bytes counted in `rbx`, the last bytes in
+`r14`. -/
 def split16 : List Instr :=
-  [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .and .rbp (imm 15), .alu .test .rbx (.reg .rbx)]
+  [.mov .rbx (.reg .r14), .shift .shr .rbx 4, .alu .and .r14 (imm 15), .alu .test .rbx (.reg .rbx)]
 
 /-- Counter mode's registers again after a loop, the counter block from
 where the loop left it, and the rest of the data, as `ctrInit` leaves them. -/
@@ -392,7 +392,7 @@ def decFront (L : Loops) : Prog isa :=
 data deciphered and its groups absorbed (`decFront`), then the rest of the
 plaintext absorbed, and the lengths; and `zeroL`. -/
 def decL (L : Loops) : Prog isa :=
-  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)))
+  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)))
     (.seq (absorb false)
       (.seq (decFront L) (.seq (.block back) (.seq (absorb true) (.seq (.block lens) (.block zeroL))))))
 

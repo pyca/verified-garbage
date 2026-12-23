@@ -96,28 +96,28 @@ def xWork : Nat := 416
 def xFr : Nat := xWork + work
 
 /-- `extract`'s prologue: our caller's registers saved; `ikm` and its length
-in `rbx` and `rbp`, `prk` in `r12`, the table (the argument on the stack) in
+in `rbx` and `r14`, `prk` in `r12`, the table (the argument on the stack) in
 `r13`; then `init`'s arguments: the salt as the key, the states, the working
 space. -/
 def extractPro : List Instr :=
-  [.store (sp 0) .rbx, .store (sp 8) .rbp, .store (sp 16) .r12, .store (sp 24) .r13,
-    .mov .rbx (.reg .rdx), .mov .rbp (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.mem (sp (xFr + 8))),
+  [.store (sp 0) .rbx, .store (sp 8) .r14, .store (sp 16) .r12, .store (sp 24) .r13,
+    .mov .rbx (.reg .rdx), .mov .r14 (.reg .rcx), .mov .r12 (.reg .r8), .mov .r13 (.mem (sp (xFr + 8))),
     .mov .rdx (.reg .rdi), .mov .rcx (.reg .rsi)] ++ fr .rdi xIn ++ fr .rsi xOut ++ fr .r8 xWork
 
 /-- `update`'s arguments: the inner state, which holds `B` bytes, the input
 keying material, the working space. -/
 def extractUpd : List Instr :=
-  fr .rdi xIn ++ [ldB .r13 .rsi, .mov .rdx (.reg .rbx), .mov .rcx (.reg .rbp)] ++ fr .r8 xWork
+  fr .rdi xIn ++ [ldB .r13 .rsi, .mov .rdx (.reg .rbx), .mov .rcx (.reg .r14)] ++ fr .r8 xWork
 
 /-- `finalize`'s arguments: the states, the `B + ikm_len` bytes the inner one
 holds, `prk`, the working space. -/
 def extractFin : List Instr :=
-  fr .rdi xIn ++ fr .rsi xOut ++ [ldB .r13 .rdx, .alu .add .rdx (.reg .rbp), .mov .rcx (.reg .r12)] ++
+  fr .rdi xIn ++ fr .rsi xOut ++ [ldB .r13 .rdx, .alu .add .rdx (.reg .r14), .mov .rcx (.reg .r12)] ++
     fr .r8 xWork
 
 /-- Our caller's registers restored. -/
 def extractEpi : List Instr :=
-  [.mov .rbx (.mem (sp 0)), .mov .rbp (.mem (sp 8)), .mov .r12 (.mem (sp 16)), .mov .r13 (.mem (sp 24))]
+  [.mov .rbx (.mem (sp 0)), .mov .r14 (.mem (sp 8)), .mov .r12 (.mem (sp 16)), .mov .r13 (.mem (sp 24))]
 
 /-- The frame's body of `vg_hkdf_extract`, whose table's functions may be
 `f`'s. -/

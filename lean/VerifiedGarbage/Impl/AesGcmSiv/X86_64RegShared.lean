@@ -37,9 +37,9 @@ def restCall : Prog isa := .call "vg_aes_gcm_siv_reg_crypt" cryptRest
 
 /-- POLYVAL of the additional data, the data and the lengths, in `xmm2`. -/
 def polyval : Prog isa :=
-  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)))
+  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)))
     (.seq (absorbCall false)
-      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))])
+      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))])
         (.seq (absorbCall true) (.block lens))))
 
 /-- The data enciphered (or deciphered) in place, from the tag at `W`. -/
@@ -60,9 +60,9 @@ def «open» : Prog isa := .seq (openHead (.seq crypt polyval)) openTail
 
 /-- POLYVAL, the data's 256-byte groups with `L.hash`. -/
 def polyvalL (L : Loops) : Prog isa :=
-  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)))
+  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)))
     (.seq (absorbCall false)
-      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))])
+      (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))])
         (.seq (.block lenCmp)
           (.seq (.ite .b (.block []) (hashFront L))
             (.seq (absorbCall true) (.block lens))))))
@@ -90,7 +90,7 @@ def decFront (L : Loops) : Prog isa :=
 deciphered and its groups absorbed, then the rest of the plaintext absorbed,
 and the lengths; and `zeroL`. -/
 def decL (L : Loops) : Prog isa :=
-  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)))
+  .seq (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)))
     (.seq (absorbCall false)
       (.seq (decFront L) (.seq (.block back) (.seq (absorbCall true) (.seq (.block lens) (.block zeroL))))))
 

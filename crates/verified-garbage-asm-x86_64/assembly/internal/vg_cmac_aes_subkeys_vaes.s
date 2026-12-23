@@ -6,16 +6,16 @@
 
 vg_cmac_aes_subkeys_vaes:
 	mov QWORD PTR [rcx+2064], rbx
-	mov QWORD PTR [rcx+2072], rbp
+	mov QWORD PTR [rcx+2072], r12
 	mov rbx, rdx
-	mov rbp, rcx
+	mov r12, rcx
 	xor eax, eax
 	mov QWORD PTR [rcx+2048], rax
 	mov QWORD PTR [rcx+2056], rax
 	mov QWORD PTR [rdx], rax
 	mov QWORD PTR [rdx+8], rax
-	mov r9, rbp
-	mov rdx, rbp
+	mov r9, r12
+	mov rdx, r12
 	add rdx, 2048
 	mov rcx, rbx
 	mov r8d, 1
@@ -58,7 +58,7 @@ vg_cmac_aes_subkeys_vaes:
 	bswap rdx
 	mov QWORD PTR [rbx+16], rax
 	mov QWORD PTR [rbx+24], rdx
-	mov rbx, QWORD PTR [rbp+2064]
-	mov rbp, QWORD PTR [rbp+2072]
+	mov rbx, QWORD PTR [r12+2064]
+	mov r12, QWORD PTR [r12+2072]
 	ret
 	.p2align 6

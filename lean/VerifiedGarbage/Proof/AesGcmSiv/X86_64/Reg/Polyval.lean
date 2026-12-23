@@ -210,7 +210,7 @@ structure AInv (F : MulFacts) (K W SP : Addr) (H : Spec.Gcm.Block) (σ : State) 
   g : GReg F H t
   r12 : t.gpr .r12 = P + BitVec.ofNat 64 (16 * j)
   rbx : t.gpr .rbx = BitVec.ofNat 64 (nb - j)
-  rbp : t.gpr .rbp = σ.gpr .rbp
+  r14 : t.gpr .r14 = σ.gpr .r14
   y : t.xmm .xmm2 = ghashFrom H (σ.xmm .xmm2) ((List.range j).map (xel σ.mem P))
 
 /-- One block absorbed. -/
@@ -257,7 +257,7 @@ theorem body1_ok {K W SP : Addr} {H : Spec.Gcm.Block} {σ : State} {P : Addr} {n
   · rw [m₃, o₂.mem, o₁.mem, I.mem]
   · exact ⟨by rw [x₃, o₂.xmm _ (by decide), o₁.xmm _ (by decide), I.g.c],
       by rw [x₃, o₂.xmm _ (by decide), o₁.xmm _ (by decide)]; exact I.g.h⟩
-  · rw [g₃ _ (by decide) (by decide), o₂.gpr _ (by decide), o₁.gpr _ (by decide), I.rbp]
+  · rw [g₃ _ (by decide) (by decide), o₂.gpr _ (by decide), o₁.gpr _ (by decide), I.r14]
   · rw [x₃, y₂, x7, o₁.xmm _ (by decide), I.y, I.r12, Nat.mul_zero, BitVec.add_zero, I.mem, readW_xel,
       List.range_succ, List.map_append, List.map_cons, List.map_nil, ghashFrom_snoc]
 
@@ -371,7 +371,7 @@ theorem body4_ok {K W SP : Addr} {H : Spec.Gcm.Block} {σ : State} {P : Addr} {n
   · rw [wr₇, O₆.wr, I.wr]
   · rw [m₇, O₆.mem, I.mem]
   · exact ⟨by rw [x₇, O₆.xmm _ (by decide), I.g.c], by rw [x₇, O₆.xmm _ (by decide)]; exact I.g.h⟩
-  · rw [g₇ _ (by decide) (by decide), O₆.gpr _ (by decide), I.rbp]
+  · rw [g₇ _ (by decide) (by decide), O₆.gpr _ (by decide), I.r14]
   · have rd : ∀ k, t.mem.readW (P + BitVec.ofNat 64 (16 * j) + BitVec.ofNat 64 (16 * k)) 128 = xel σ.mem P (j + k) :=
       fun k => by rw [add_ofNat_assoc, ← Nat.mul_add, I.mem, readW_xel]
     rw [x₇, e₆, p₅, p₄, p₃, p₂, p₁, O₄.gpr _ (by decide), O₄.mem, O₄.xmm .xmm3 (by decide),
@@ -388,7 +388,7 @@ theorem body4_ok {K W SP : Addr} {H : Spec.Gcm.Block} {σ : State} {P : Addr} {n
 
 theorem AInv.flags {K W SP : Addr} {H : Spec.Gcm.Block} {σ : State} {P : Addr} {nb j : Nat} {t : State}
     (I : AInv F K W SP H σ P nb j t) (x : BitVec 64) (c o : Bool) : AInv F K W SP H σ P nb j (arithFlags t x c o) :=
-  ⟨I.env.keep (fun _ _ => rfl) rfl rfl, I.rd, I.wr, I.mem, ⟨I.g.c, I.g.h⟩, I.r12, I.rbx, I.rbp, I.y⟩
+  ⟨I.env.keep (fun _ _ => rfl) rfl rfl, I.rd, I.wr, I.mem, ⟨I.g.c, I.g.h⟩, I.r12, I.rbx, I.r14, I.y⟩
 
 theorem AInv.only {K W SP : Addr} {H : Spec.Gcm.Block} {σ : State} {P : Addr} {nb j : Nat} {rs : List XReg}
     {t t' : State} (I : AInv F K W SP H σ P nb j t) (o : Only rs t t') (h1 : .xmm1 ∉ rs) (h2 : .xmm2 ∉ rs)
@@ -396,7 +396,7 @@ theorem AInv.only {K W SP : Addr} {H : Spec.Gcm.Block} {σ : State} {P : Addr} {
   ⟨I.env.keep (fun r hr => o.gpr r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
       o.rd o.wr, o.rd.trans I.rd, o.wr.trans I.wr, o.mem.trans I.mem, I.g.keep o h1 h3,
-    (o.gpr _ (by decide)).trans I.r12, (o.gpr _ (by decide)).trans I.rbx, (o.gpr _ (by decide)).trans I.rbp,
+    (o.gpr _ (by decide)).trans I.r12, (o.gpr _ (by decide)).trans I.rbx, (o.gpr _ (by decide)).trans I.r14,
     (o.xmm _ h2).trans I.y⟩
 
 /-- `cmp rbx, 4` with `k` in `rbx`: CF says whether `k < 4`. -/
@@ -594,11 +594,11 @@ theorem tail_ok {K W SP : Addr} (L : Lay K W SP) {H : Spec.Gcm.Block} {t : State
 /-- The `n` bytes at `Q`, padded, absorbed. -/
 theorem absorb_ok (four : Bool) {K W SP : Addr} (L : Lay K W SP) {H : Spec.Gcm.Block} {t : State}
     (E : Env K W SP t) (g : GReg F H t) {Q : Addr} {n : Nat} (hQ : Buf K W SP t Q n) (h12 : t.gpr .r12 = Q)
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 n) :
+    (hbp : t.gpr .r14 = BitVec.ofNat 64 n) :
     WP isa (absorb four) t (APost F K W SP H (Spec.GcmSiv.elems (Spec.GcmSiv.pad16 (bytesAt t.mem Q n))) t) := by
   have hn := hQ.lt
   obtain ⟨t₁, run₁, hbx₁, hzf₁, hg₁, hx₁, hm₁, hrd₁, hwr₁⟩ : ∃ t₁ : State,
-      runBlock isa [.mov .rbx (.reg .rbp), .shift .shr .rbx 4, .alu .test .rbx (.reg .rbx)] t = some t₁ ∧
+      runBlock isa [.mov .rbx (.reg .r14), .shift .shr .rbx 4, .alu .test .rbx (.reg .rbx)] t = some t₁ ∧
       t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧ t₁.zf = some (decide (n / 16 = 0)) ∧
       (∀ r, r ≠ .rbx → t₁.gpr r = t.gpr r) ∧ t₁.xmm = t.xmm ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
     refine ⟨_, by srun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -621,9 +621,9 @@ theorem absorb_ok (four : Bool) {K W SP : Addr} (L : Lay K W SP) {H : Spec.Gcm.B
     fun t₂ I₂ => ?_)
   obtain hand := Proof.AesGcm.X86_64.and15 (BitVec.ofNat 64 n)
   rw [Proof.AesGcm.X86_64.toNat_ofNat_of_lt hn, Proof.AesGcm.X86_64.imm_eq (by decide)] at hand
-  have hbp₂ : t₂.gpr .rbp = BitVec.ofNat 64 n := I₂.rbp.trans hbp
+  have hbp₂ : t₂.gpr .r14 = BitVec.ofNat 64 n := I₂.r14.trans hbp
   obtain ⟨t₃, run₃, hsi₃, hcx₃, hzf₃, hg₃, hx₃, hm₃, hrd₃, hwr₃⟩ : ∃ t₃ : State,
-      runBlock isa [.mov .rsi (.reg .r12), .mov .rcx (.reg .rbp), .alu .and .rcx (imm 15),
+      runBlock isa [.mov .rsi (.reg .r12), .mov .rcx (.reg .r14), .alu .and .rcx (imm 15),
         .alu .test .rcx (.reg .rcx)] t₂ = some t₃ ∧
       t₃.gpr .rsi = Q + BitVec.ofNat 64 (16 * (n / 16)) ∧ t₃.gpr .rcx = BitVec.ofNat 64 (n % 16) ∧
       t₃.zf = some (decide (n % 16 = 0)) ∧ (∀ r, r ≠ .rsi → r ≠ .rcx → t₃.gpr r = t₂.gpr r) ∧
@@ -732,8 +732,8 @@ theorem polyval_ok (F : MulFacts) {K W SP : Addr} (L : Lay K W SP) {t : State} (
       exact L.w_w (.inr (by omega_arith)) (by omega_arith) (by decide)) (by decide)
   have ld : ∀ (u : State) (o : Nat) (P : Addr) (k : Nat), Env K W SP u → 200 ≤ o → o + 16 ≤ 248 →
       u.mem.readW (W + BitVec.ofNat 64 o) 64 = P → u.mem.readW (W + BitVec.ofNat 64 (o + 8)) 64 = BitVec.ofNat 64 k →
-      ∃ u' : State, runBlock isa [.mov .r12 (.mem (at_ .r15 o)), .mov .rbp (.mem (at_ .r15 (o + 8)))] u = some u' ∧
-        u'.gpr .r12 = P ∧ u'.gpr .rbp = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .r12 → r ≠ .rbp → u'.gpr r = u.gpr r) ∧
+      ∃ u' : State, runBlock isa [.mov .r12 (.mem (at_ .r15 o)), .mov .r14 (.mem (at_ .r15 (o + 8)))] u = some u' ∧
+        u'.gpr .r12 = P ∧ u'.gpr .r14 = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .r12 → r ≠ .r14 → u'.gpr r = u.gpr r) ∧
         u'.xmm = u.xmm ∧ u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr := by
     intro u o P k Eu h₁ h₂ hP hk
     have h15 := Eu.r15
@@ -745,8 +745,8 @@ theorem polyval_ok (F : MulFacts) {K W SP : Addr} (L : Lay K W SP) {t : State} (
     · intro r h₁ h₂; simp only [gpr_setReg, h₁, h₂, ite_false]
     all_goals rfl
   simp only [polyval]
-  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)) =
-    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .rbp (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl]
+  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)) =
+    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .r14 (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (hkey_ok (F := F) E) fun t₁ ⟨g₁, y₁, m₁, rd₁, wr₁, sv₁⟩ => ?_
