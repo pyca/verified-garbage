@@ -48,14 +48,14 @@ def extract (w : Bool) : List Instr :=
   (List.range (nG w)).flatMap fun g => X4.unzip4 .rdi .r8 (800 * g) (2720 * g) 680 4
 
 /-- Permute the states, and write a block of each output. -/
-def block (w : Bool) (fast : Bool := false) : Prog isa :=
+def block (w : Bool) (fast : Bool := false) (o : X4R.Order := .general) : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)])
-    (.seq (bif w then X4R.permute8R else permute4 fast)
+    (.seq (bif w then X4R.permute8R o else permute4 fast o)
       (.block (extract w ++ ([.alu .add .r8 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
 
 /-- SHAKE256 of the seeds: of four with AVX-512VL's permutation if `fast`. -/
-def shake66 (w : Bool) (fast : Bool := false) : Prog isa :=
+def shake66 (w : Bool) (fast : Bool := false) (o : X4R.Order := .general) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
-    (.seq (.loop (block w fast) .ne) (.block [.vop .vzeroupper]))
+    (.seq (.loop (block w fast o) .ne) (.block [.vop .vzeroupper]))
 
 end VG.Impl.Sha3.X86_64.Shake66

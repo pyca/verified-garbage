@@ -526,7 +526,7 @@ theorem wp_range_map {f : Nat → Instr} {N : Nat} (Inv : Nat → State → Prop
 
 /-! ## An iteration, by evaluation
 
-`rounds2 w` is evaluated once (`check`) over the ANF domain (`Bitslice.Anf`), a
+`rounds2 w o` is evaluated once (`check`) over the ANF domain (`Bitslice.Anf`), a
 value being a polynomial in the lanes of the state that one of the two rounds
 starts from. The second round's lanes are the first one's outputs: where an
 instruction gives lane `j` of those (`cuts`), its value is compared with what
@@ -559,12 +559,13 @@ def op3 (f : Poly → Poly → Poly → Option Poly) : Option Val → Option Val
 
 /-- The number of the register an instruction writes. -/
 def dst : Op → Nat
-  | .cp d _ | .xor3 d _ _ | .chi0 d _ _ | .ror d _ _ | .xorT d => d
+  | .cp d _ | .xor2 d _ _ | .xor3 d _ _ | .chi0 d _ _ | .ror d _ _ | .xorT d => d
   | .rc _ => 15
 
 /-- What an instruction writes. -/
 noncomputable def val (e : Env) : Op → Option Val
   | .cp _ a => get e a
+  | .xor2 _ a b => op3 (fun x y _ => seqP (pxor x y)) (get e a) (get e b) (get e b)
   | .xor3 d a b => op3 (fun x y z => (seqP (pxor x y)).bind fun t => seqP (pxor t z)) (get e d) (get e a) (get e b)
   | .chi0 d a b => op3 chiP (get e d) (get e a) (get e b)
   | .ror _ a n => if n < 64 then (get e a).bind fun v => (seqP (pror n v.2)).map (v.1, ·) else none
@@ -583,8 +584,16 @@ def cuts4 : List (Nat × Nat) :=
     (91, 0), (94, 13), (95, 14), (100, 17), (101, 18), (102, 19), (103, 15), (104, 16), (105, 24), (106, 20),
     (107, 21), (109, 22), (112, 23)]
 
-/-- Those of `rounds2 w`. -/
-def cuts (w : Bool) : List (Nat × Nat) := bif w then cuts8 else cuts4
+/-- Those of `roundsZen5`. -/
+def cutsZen5 : List (Nat × Nat) :=
+  [(37, 1), (52, 2), (53, 3), (55, 4), (58, 0), (67, 8), (77, 9), (78, 5), (79, 6), (80, 7), (90, 10), (91, 11),
+    (92, 12), (93, 13), (96, 17), (97, 14), (99, 18), (100, 19), (101, 15), (102, 16), (106, 24), (108, 20),
+    (109, 21), (111, 22), (116, 23)]
+
+/-- Those of `rounds2 w o`. -/
+def cuts (w : Bool) : Order → List (Nat × Nat)
+  | .general => bif w then cuts8 else cuts4
+  | .zen5 => cutsZen5
 
 /-- The value `v` of instruction `n`, renamed if it is a lane of the first round's output by `cs`. -/
 noncomputable def renamed (cs : List (Nat × Nat)) (n : Nat) (v : Val) : Option Val :=
@@ -599,12 +608,16 @@ noncomputable def run (cs : List (Nat × Nat)) : List Op → Nat → Env → Opt
 /-- The lanes of the first round's state in their registers. -/
 def env₀ : Env := (List.range 32).map fun r => ((List.range 25).find? (lnum · == r)).map fun i => (false, sA i)
 
-noncomputable def check (w : Bool) : Bool :=
-  match run (cuts w) (rounds2 w) 0 env₀ with
+noncomputable def check (w : Bool) (o : Order) : Bool :=
+  match run (cuts w o) (rounds2 w o) 0 env₀ with
   | some e => (List.range 25).all fun j => get e (lnum j) == some (true, sOut (j % 5) (j / 5))
   | none => false
 
-theorem check_ok : ∀ w, check w = true := by decide +kernel
+theorem check_ok : ∀ w o, check w o = true
+  | true, .general => by decide +kernel
+  | false, .general => by decide +kernel
+  | true, .zen5 => by decide +kernel
+  | false, .zen5 => by decide +kernel
 
 /-! ### What the evaluation says of the machine -/
 
@@ -732,6 +745,12 @@ theorem op_ok {o : Op} {e : Env} {v : Val} {s : State} (hv : val e o = some v) (
       subst hv; exact ((eval_atom _ _).trans (dite_eq_right (by decide))).symm)
   cases o with
   | cp d a => exact wp_ecopy fun s' u => k s' (u.congr fun j hj => hs a v hv j hj)
+  | xor2 d a b =>
+    obtain ⟨x, y, z, hx, hy, _, h⟩ := op3_ok hv
+    simp only [seqP_eq, Option.some.injEq] at h
+    refine wp_exor fun s' u => k s' (u.congr fun j hj => ?_)
+    rw [hs _ _ hx j hj, hs _ _ hy j hj]
+    simp only [valOf, ← h, eval_pxor]
   | xor3 d a b =>
     obtain ⟨x, y, z, hx, hy, hz, h⟩ := op3_ok hv
     simp only [seqP_eq, Option.bind_some, Option.some.injEq] at h
@@ -800,10 +819,10 @@ theorem env₀_get : ∀ i < 32, ∀ v, get env₀ i = some v → ∃ j < 25, ln
   exact ⟨j, List.mem_range.mp (List.mem_of_find?_eq_some hj), by simpa using List.find?_some hj, rfl⟩
 
 /-- Two rounds. -/
-theorem rounds2_ok (s : State) (A : Nat → KState) (rc : Bool → Lane) (hA : Regs4 w s A) (hr : Rcs rc s (s.gpr .rdx)) :
-    WP isa (.block ((rounds2 w).map (Op.instr w))) s fun s' =>
+theorem rounds2_ok (o : Order) (s : State) (A : Nat → KState) (rc : Bool → Lane) (hA : Regs4 w s A) (hr : Rcs rc s (s.gpr .rdx)) :
+    WP isa (.block ((rounds2 w o).map (Op.instr w))) s fun s' =>
       Same s s' ∧ Regs4 w s' fun k => outState (outState (A k) (rc false)) (rc true) := by
-  have hc := check_ok w
+  have hc := check_ok w o
   unfold check at hc
   split at hc
   · rename_i e he
@@ -841,18 +860,18 @@ open VG.Proof.Sha3.X86_64.X4 (KState Lane la la_eq Lanes4 Pre4 end_beq la_contai
 open VG.Proof.Sha3.X86_64 (wp_nil ea_at)
 open VG.Impl.Sha3.X86_64 (at_)
 
-variable {w : Bool}
+variable {w : Bool} {o : Order}
 
 /-! ## A round -/
 
 theorem body_ok (s : State) (A : Nat → KState) (rc : Bool → Lane) (hA : Regs4 w s A) (hr : Rcs rc s (s.gpr .rdx)) :
-    WP isa (.block (body w)) s fun s' =>
+    WP isa (.block (body w o)) s fun s' =>
       Regs4 w s' (fun k => outState (outState (A k) (rc false)) (rc true)) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ s'.gpr .rdx = s.gpr .rdx + 64 ∧ (∀ g, g ≠ .rdx → s'.gpr g = s.gpr g) ∧
       s'.zf = some (s.gpr .rdx + 64 - s.gpr .rcx == 0) := by
   unfold body
   rw [WP.block_append_iff]
-  refine WP.mono (rounds2_ok s A rc hA hr) fun s₁ ⟨k, r₁⟩ => WP.cons rfl (WP.cons rfl (wp_nil ?_))
+  refine WP.mono (rounds2_ok o s A rc hA hr) fun s₁ ⟨k, r₁⟩ => WP.cons rfl (WP.cons rfl (wp_nil ?_))
   refine ⟨r₁, k.mem, k.rd, k.wr, ?_, fun g hg => ?_, ?_⟩
   · simp [State.setReg, k.gpr]
   · simp [State.setReg, k.gpr, hg]
@@ -966,7 +985,7 @@ theorem end_beq2 (tbl : Addr) {r : Nat} (hr : r < 12) :
 theorem body_step {s₀ : State} {src oth tbl : Addr} {A : Nat → KState} (hp : Pre4 s₀ src oth tbl)
     (hcx : s₀.gpr .rcx = tbl + BitVec.ofNat 64 768) {r : Nat} (hr : r < 12) {s : State}
     (h : RInv w s₀ tbl A (2 * r) s) :
-    WP isa (.block (body w)) s fun s' => eval .ne s' = some (!decide (r + 1 = 12)) ∧
+    WP isa (.block (body w o)) s fun s' => eval .ne s' = some (!decide (r + 1 = 12)) ∧
       RInv w s₀ tbl A (2 * (r + 1)) s' := by
   have hdx : s.gpr .rdx = tbl + BitVec.ofNat 64 (64 * r) := by
     rw [h.rdx, show 32 * (2 * r) = 64 * r by omega_using []]
@@ -994,7 +1013,7 @@ theorem body_step {s₀ : State} {src oth tbl : Addr} {A : Nat → KState} (hp :
 /-- The 24 rounds, on the states in the registers: Keccak-f[1600] on each. -/
 theorem rounds_ok {s₀ : State} {src oth tbl : Addr} (hp : Pre4 s₀ src oth tbl) (hdx : s₀.gpr .rdx = tbl)
     (hcx : s₀.gpr .rcx = tbl + BitVec.ofNat 64 768) {A : Nat → KState} {s₁ : State} (k₁ : Same s₀ s₁)
-    (r₁ : Regs4 w s₁ A) : WP isa (.loop (.block (body w)) .ne) s₁ (RInv w s₀ tbl A 24) := by
+    (r₁ : Regs4 w s₁ A) : WP isa (.loop (.block (body w o)) .ne) s₁ (RInv w s₀ tbl A 24) := by
   have h₀ : RInv w s₀ tbl A 0 s₁ := ⟨by simpa using r₁, by rw [k₁.gpr, hdx]; exact (BitVec.add_zero _).symm,
     fun g _ => by rw [k₁.gpr], k₁.mem, k₁.rd, k₁.wr⟩
   let Inv : Nat → State → Prop := fun n s => ∃ r, n = 12 - r ∧ r < 12 ∧ RInv w s₀ tbl A (2 * r) s
@@ -1011,7 +1030,7 @@ end of the table and every other register as it was. -/
 theorem permute4R_ok {s₀ : State} {src oth tbl : Addr} (hp : Pre4 s₀ src oth tbl)
     (hdi : s₀.gpr .rdi = src) (hdx : s₀.gpr .rdx = tbl)
     (hcx : s₀.gpr .rcx = tbl + BitVec.ofNat 64 768) {A : Nat → KState} (hA : Lanes4 s₀.mem src A) :
-    WP isa permute4R s₀ fun s =>
+    WP isa (permute4R o) s₀ fun s =>
       Lanes4 s.mem src (fun k => keccakF (A k)) ∧ Frame [⟨src, 800⟩, ⟨oth, 800⟩] s₀.mem s.mem ∧
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.gpr .rdx = tbl + BitVec.ofNat 64 768 ∧
       ∀ g, g ≠ .rax → g ≠ .rdx → s.gpr g = s₀.gpr g := by
@@ -1032,7 +1051,7 @@ theorem permute8R_ok {s₀ : State} {src oth tbl : Addr} (hp : Pre4 s₀ src oth
     (hdi : s₀.gpr .rdi = src) (hsi : s₀.gpr .rsi = oth) (hdx : s₀.gpr .rdx = tbl)
     (hcx : s₀.gpr .rcx = tbl + BitVec.ofNat 64 768) {A : Nat → KState} (hA : Lanes4 s₀.mem src A)
     (hB : Lanes4 s₀.mem oth fun k => A (k + 4)) :
-    WP isa permute8R s₀ fun s =>
+    WP isa (permute8R o) s₀ fun s =>
       Lanes4 s.mem src (fun k => keccakF (A k)) ∧ Lanes4 s.mem oth (fun k => keccakF (A (k + 4))) ∧
       Frame [⟨src, 800⟩, ⟨oth, 800⟩] s₀.mem s.mem ∧
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.gpr .rdx = tbl + BitVec.ofNat 64 768 ∧
@@ -1071,8 +1090,8 @@ on each of the four states at `src`, with `rdi`, `rsi` and every register but
 theorem permute4_ok {s₀ : State} {src oth tbl : Addr} (hp : Pre4 s₀ src oth tbl)
     (hdi : s₀.gpr .rdi = src) (hsi : s₀.gpr .rsi = oth) (hdx : s₀.gpr .rdx = tbl)
     (hcx : s₀.gpr .rcx = tbl + BitVec.ofNat 64 768) {A : Nat → KState} (hA : Lanes4 s₀.mem src A)
-    (fast : Bool := false) :
-    WP isa (permute4 fast) s₀ fun s =>
+    (fast : Bool := false) (o : Impl.Sha3.X86_64.X4R.Order := .general) :
+    WP isa (permute4 fast o) s₀ fun s =>
       Lanes4 s.mem src (fun k => keccakF (A k)) ∧ Frame [⟨src, 800⟩, ⟨oth, 800⟩] s₀.mem s.mem ∧
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ s.gpr .rdx = tbl + BitVec.ofNat 64 768 ∧
       ∀ g, g ≠ .rax → g ≠ .rdx → s.gpr g = s₀.gpr g := by

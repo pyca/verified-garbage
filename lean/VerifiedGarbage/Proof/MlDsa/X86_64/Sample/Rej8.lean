@@ -224,9 +224,9 @@ theorem pa_nosp (z : Bool) : NoSp (parse z) := nosp_of (by cases z <;> decide +k
 omit hp in
 theorem pa_depth (z : Bool) : (parse z).depth = 0 := by cases z <;> decide +kernel
 omit hp in
-theorem sh_nosp (w : Bool) : NoSp (shake34 w) := nosp_of (by cases w <;> decide +kernel)
+theorem sh_nosp (w : Bool) (o : Impl.Sha3.X86_64.X4R.Order) : NoSp (shake34 w o) := nosp_of (by cases w <;> cases o <;> decide +kernel)
 omit hp in
-theorem sh_depth (w : Bool) : (shake34 w).depth = 0 := by cases w <;> decide +kernel
+theorem sh_depth (w : Bool) (o : Impl.Sha3.X86_64.X4R.Order) : (shake34 w o).depth = 0 := by cases w <;> cases o <;> decide +kernel
 
 theorem seed_bytes {K : Nat} (hK : K < 8) {m : Mem} (hf : Frame [aR σ, scrR σ, stkR σ] σ.mem m) :
     bytesAt m (sd σ + BitVec.ofNat 64 (34 * K)) 34 = B σ K := by
@@ -510,10 +510,10 @@ theorem f_pre {w : Bool} {g : Nat} {s : State} (h : ArgF σ g s) (hg : 4 * g + n
     (hp.sd_scr.sub_left (sub_sd (by omega_using [hg]))).sub_right (sub_scr (by decide)),
     Offset.disjoint _ (.inl (by simp only [oWork]; omega_using [hg])) (by omega_using [hg]) (by decide), ret_disj24 s kO, ret_disj24 s kW⟩
 
-theorem fcall_ok {w : Bool} {n : String} {g : Nat} (hg : 4 * g + nS w ≤ 8) {s : State} (h : ArgF σ g s) :
-    WP isa (.call n (shake34 w)) s (PC σ (4 * g + nS w) 0) := by
+theorem fcall_ok {o : Impl.Sha3.X86_64.X4R.Order} {w : Bool} {n : String} {g : Nat} (hg : 4 * g + nS w ≤ 8) {s : State} (h : ArgF σ g s) :
+    WP isa (.call n (shake34 w o)) s (PC σ (4 * g + nS w) 0) := by
   have hcv := fcov hp h.pc hg
-  refine WP.call VG.Proof.Sha3.X86_64.Shake34.correct (sh_nosp w) (by rw [sh_depth]; decide) (f_pre hp h hg) hcv.1 hcv.2
+  refine WP.call VG.Proof.Sha3.X86_64.Shake34.correct (sh_nosp w o) (by rw [sh_depth]; decide) (f_pre hp h hg) hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, hg₃, hpost⟩ => ?_
   rw [sh_depth, h.pc.rsp] at hf
   have hsub : Frame [scrR σ, stkR σ] s.mem s₃.mem := hf.sub fun r hr => by
@@ -549,11 +549,11 @@ theorem fcall_ok {w : Bool} {n : String} {g : Nat} (hg : 4 * g + nS w ≤ 8) {s 
         ce_bytesAt24 s (n := 34) (by decide) (sdk hp (by omega_using [hk, hg]) a.rsp), seed_bytes hp (by omega_using [hk, hg]) a.frame] at e
       exact e
 
-theorem fill_ok {w : Bool} {g : Nat} (hg : 4 * g + nS w ≤ 8) {s : State} (h : PC σ (4 * g) 0 s) :
-    WP isa (fill w g) s (PC σ (4 * g + nS w) 0) :=
+theorem fill_ok {o : Impl.Sha3.X86_64.X4R.Order} {w : Bool} {g : Nat} (hg : 4 * g + nS w ≤ 8) {s : State} (h : PC σ (4 * g) 0 s) :
+    WP isa (fill w g o) s (PC σ (4 * g + nS w) 0) :=
   WP.seq (WP.mono (fargs_ok (by cases w <;> simp only [nS, Bool.cond_true, Bool.cond_false] at hg <;> omega_using [hg]) h) fun _ h' => fcall_ok hp hg h')
 
-theorem fills_ok {w : Option Bool} {s : State} (h : PC σ 0 0 s) : WP isa (fills w) s (PC σ (nF w) 0) := by
+theorem fills_ok {o : Impl.Sha3.X86_64.X4R.Order} {w : Option Bool} {s : State} (h : PC σ 0 0 s) : WP isa (fills o w) s (PC σ (nF w) 0) := by
   rcases w with _ | _ | _
   · exact WP.block_nil h
   · exact WP.seq (WP.mono (fill_ok hp (w := false) (g := 0) (by decide) h) fun _ h' => fill_ok hp (w := false) (g := 1) (by decide) h')
@@ -619,12 +619,12 @@ theorem epi_ok {F : Nat} {s : State} (h : PC σ F 8 s) : WP isa (.block epi) s f
 
 end
 
-theorem correct {w : Option Bool} (σ : State) (hs : r8K.pre σ) :
-    ∃ t s', Exec isa (rej8 w) σ t s' ∧ abiPreserved σ s' ∧ r8K.post σ s' := by
+theorem correct {o : Impl.Sha3.X86_64.X4R.Order} {w : Option Bool} (σ : State) (hs : r8K.pre σ) :
+    ∃ t s', Exec isa (rej8 w o) σ t s' ∧ abiPreserved σ s' ∧ r8K.post σ s' := by
   have hp := pre_of hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h₀ => WP.seq (WP.mono (fills_ok hp (w := w) h₀) fun _ h₁ =>
     WP.seq (WP.mono (steps_ok hp (by decide) h₁) fun _ h₂ => epi_ok hp h₂)))
-  exact ⟨t, s', he, abiPreserved_of_exec (by rcases w with _ | _ | _ <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by rcases w with _ | _ | _ <;> cases o <;> decide +kernel) he hF.2, hF.1⟩
 
 /-! ## Constant time -/
 
@@ -648,8 +648,8 @@ theorem pc_regs {F K : Nat} {x y : State} (h : RR (fun σ s => PC σ F K s) x y)
 
 theorem nil_ct {P : State → State → Prop} : RelCT isa P (.block []) fun _ _ => True := taintRel [] nil_regs (by taint_decide)
 
-theorem fill_ct {w : Bool} {g : Nat} (hg : 4 * g + nS w ≤ 8) :
-    RelCT isa (RR fun σ s => PC σ (4 * g) 0 s) (fill w g) (RR fun σ s => PC σ (4 * g + nS w) 0 s) := by
+theorem fill_ct {o : Impl.Sha3.X86_64.X4R.Order} {w : Bool} {g : Nat} (hg : 4 * g + nS w ≤ 8) :
+    RelCT isa (RR fun σ s => PC σ (4 * g) 0 s) (fill w g o) (RR fun σ s => PC σ (4 * g + nS w) 0 s) := by
   refine RelCT.seq (R := RR fun σ s => ArgF σ g s) (relInv (fun σ s _ h => fargs_ok (by cases w <;> simp only [nS, Bool.cond_true, Bool.cond_false] at hg <;> omega_using [hg]) h)
     (taintRel [.r12, .r13, .rbx] (fun _ _ h => pc_regs h) (hc := .block []) (by kernel_rfl))) (relInv (fun σ s hp h => fcall_ok (pre_of hp) hg h)
       (RelCT.callEx VG.Proof.Sha3.X86_64.Shake34.correct VG.Proof.Sha3.X86_64.Shake34.ct fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_))
@@ -661,7 +661,7 @@ theorem fill_ct {w : Bool} {g : Nat} (hg : 4 * g + nS w ≤ 8) :
     ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rsi, h₂.rsi, h₁.rdx, h₂.rdx]
   simp only [hq.1, hq.2.2.1, sd, at', scr, hsp, and_self]
 
-theorem fills_ct {w : Option Bool} : RelCT isa (RR fun σ s => PC σ 0 0 s) (fills w) (RR fun σ s => PC σ (nF w) 0 s) := by
+theorem fills_ct {o : Impl.Sha3.X86_64.X4R.Order} {w : Option Bool} : RelCT isa (RR fun σ s => PC σ 0 0 s) (fills o w) (RR fun σ s => PC σ (nF w) 0 s) := by
   rcases w with _ | _ | _
   · exact relInv (fun σ s _ h => WP.block_nil h) nil_ct
   · exact RelCT.seq (fill_ct (w := false) (g := 0) (by decide)) (fill_ct (w := false) (g := 1) (by decide))
@@ -714,7 +714,7 @@ theorem steps_ct {w : Option Bool} : ∀ {n : Nat}, n ≤ 8 →
   | 0, _ => relInv (fun _ _ _ h => WP.block_nil h) nil_ct
   | n + 1, hn => RelCT.seq (steps_ct (by omega_using [hn])) (step_ct hn)
 
-theorem ct {w : Option Bool} : ConstantTime isa r8K.pre r8K.pub (rej8 w) := by
+theorem ct {o : Impl.Sha3.X86_64.X4R.Order} {w : Option Bool} : ConstantTime isa r8K.pre r8K.pub (rej8 w o) := by
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => PC σ 0 0 s) (fun σ s hp h => by rw [h]; exact pro_ok (pre_of hp))
     (taintRel [.rdi, .rsi, .rdx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => ?_) (by taint_decide)))
       (RelCT.seq fills_ct (RelCT.seq (steps_ct (by decide)) (taintRel [.r12, .r13, .rbx] (fun _ _ h => pc_regs h) (by taint_decide)))))
@@ -800,7 +800,7 @@ def r8Sat : State where
   rd := [⟨0x1000, 272⟩]
   wr := [⟨0x2000, 8192⟩, ⟨0x4000, 9216⟩]
 
-theorem rej8_verified {w : Option Bool} : Verified X86_64.target (rej8 w) (rejNTT8Contract X86_64.abi 24) :=
+theorem rej8_verified {o : Impl.Sha3.X86_64.X4R.Order} {w : Option Bool} : Verified X86_64.target (rej8 w o) (rejNTT8Contract X86_64.abi 24) :=
   Verified.of_correct correct ct
     { pre := r8_pre
       post := by
@@ -819,8 +819,8 @@ theorem rej8_verified {w : Option Bool} : Verified X86_64.target (rej8 w) (rejNT
         sig_implies_sat [rejNTT8Contract, rejNTT8Sig, r8K, X86_64.abi, X86_64.argRegs] [r8Sat] using r8Sat }
 
 /-- The result, which signing branches on. -/
-theorem rej8_ret {w : Option Bool} {s s' : State} {t : List Leak} (h : (rejNTT8Contract X86_64.abi 24).pre s)
-    (e : Exec isa (rej8 w) s t s') : (s'.gpr .rax).setWidth 32 = rej8Res s.mem (s.gpr .rdi) := by
+theorem rej8_ret {o : Impl.Sha3.X86_64.X4R.Order} {w : Option Bool} {s s' : State} {t : List Leak} (h : (rejNTT8Contract X86_64.abi 24).pre s)
+    (e : Exec isa (rej8 w o) s t s') : (s'.gpr .rax).setWidth 32 = rej8Res s.mem (s.gpr .rdi) := by
   obtain ⟨_, _, e', _, hq⟩ := correct s (r8_pre s h)
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact hq.1

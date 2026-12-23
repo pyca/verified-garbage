@@ -1053,11 +1053,11 @@ theorem unpack_ok {K : Nat} (hK : K < 4) {s : State} (h : UI σ K s) : WP isa (u
 /-! ### SHAKE256 of the seeds in `vg_mldsa_expand_mask_poly4_avx2` -/
 
 omit hp in
-theorem sh_nosp (fast : Bool) : NoSp (shake66 false fast) := nosp_of (by cases fast <;> decide +kernel)
+theorem sh_nosp (fast : Bool) (o : Impl.Sha3.X86_64.X4R.Order) : NoSp (shake66 false fast o) := nosp_of (by cases fast <;> cases o <;> decide +kernel)
 omit hp in
-theorem sh_depth (fast : Bool) : (shake66 false fast).depth = 0 := by cases fast <;> decide +kernel
+theorem sh_depth (fast : Bool) (o : Impl.Sha3.X86_64.X4R.Order) : (shake66 false fast o).depth = 0 := by cases fast <;> cases o <;> decide +kernel
 
-/-- The arguments of `shake66 false fast`. -/
+/-- The arguments of `shake66 false fast o`. -/
 structure ArgF (σ : State) (s : State) : Prop where
   pc : PC σ 0 s
   rdi : s.gpr .rdi = sd σ
@@ -1100,10 +1100,10 @@ theorem f_pre {s : State} (h : ArgF σ s) : (shK false).pre (s.callEntry.withReg
   exact ⟨trivial, trivial, hp.sd_scr.sub_right (sub_scr (by decide)), hp.sd_scr.sub_right (sub_scr (by decide)),
     Offset.disjoint _ (.inr (by simp only [oBuf]; omega_using [])) (by decide) (by decide), ret_disj24 s kO, ret_disj24 s kW⟩
 
-theorem fcall_ok {fast : Bool} {n : String} {s : State} (h : ArgF σ s) :
-    WP isa (.call n (shake66 false fast)) s (UI σ 0) := by
+theorem fcall_ok {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} {n : String} {s : State} (h : ArgF σ s) :
+    WP isa (.call n (shake66 false fast o)) s (UI σ 0) := by
   have hcv := fcov hp h.pc.env
-  refine WP.call VG.Proof.Sha3.X86_64.Shake66.correct (sh_nosp fast) (by rw [sh_depth]; decide) (f_pre hp h) hcv.1 hcv.2
+  refine WP.call VG.Proof.Sha3.X86_64.Shake66.correct (sh_nosp fast o) (by rw [sh_depth]; decide) (f_pre hp h) hcv.1 hcv.2
     fun s₃ hrd hwr hcs hf _ ⟨s₃', hm₃, hg₃, hpost⟩ => ?_
   rw [sh_depth, h.pc.env.rsp] at hf
   have hsub : Frame [scrR σ, stkR σ] s.mem s₃.mem := hf.sub fun r hr => by
@@ -1134,7 +1134,7 @@ theorem fcall_ok {fast : Bool} {n : String} {s : State} (h : ArgF σ s) :
       (by omega_using [hk]))), seed_bytes hp hk a.frame] at e
     simpa only [at', Offset.add_add, Nat.add_assoc] using e
 
-theorem fill_ok {fast : Bool} {s : State} (h : PC σ 0 s) : WP isa (fill fast) s (UI σ 0) :=
+theorem fill_ok {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} {s : State} (h : PC σ 0 s) : WP isa (fill fast o) s (UI σ 0) :=
   WP.seq (WP.mono (fargs_ok h) fun _ h' => fcall_ok hp h')
 
 /-- The postcondition, and the callee-saved registers restored. -/
@@ -1171,15 +1171,15 @@ theorem endS_ok {s : State} (h : PC σ 4 s) :
 
 end
 
-theorem correct {fast : Bool} (σ : State) (hs : em4K.pre σ) :
-    ∃ t s', Exec isa (expandMask4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
+theorem correct {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} (σ : State) (hs : em4K.pre σ) :
+    ∃ t s', Exec isa (expandMask4Avx2 fast o) σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
   have hp := pre_of hs
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h₀ => WP.seq (WP.mono (fill_ok hp (fast := fast)
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h₀ => WP.seq (WP.mono (fill_ok hp (fast := fast) (o := o)
       (⟨h₀, fun _ h' => absurd h' (by omega_using [])⟩ : PC σ 0 _)) fun _ h₅ =>
     WP.seq (WP.mono (unpack_ok hp (by decide) h₅) fun _ u₁ => WP.seq (WP.mono (unpack_ok hp (by decide) u₁) fun _ u₂ =>
       WP.seq (WP.mono (unpack_ok hp (by decide) u₂) fun _ u₃ => WP.seq (WP.mono (unpack_ok hp (by decide) u₃) fun _ u₄ =>
         endS_ok hp u₄.pc))))))
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> cases o <;> decide +kernel) he hF.2, hF.1⟩
 
 theorem correct_scalar (σ : State) (hs : em4K.pre σ) :
     ∃ t s', Exec isa expandMask4 σ t s' ∧ abiPreserved σ s' ∧ em4K.post σ s' := by
@@ -1262,8 +1262,8 @@ theorem unpack_ct {K : Nat} (hK : K < 4) {hc : VG.Taint.Hint X86_64.Taint.T}
         simp only [aP, at', scr, hq.2.1, hq.2.2.1, hq.2.2.2.1, hsp, and_self]))
 
 /-- SHAKE256 of the seeds. -/
-theorem fill_ct {fast : Bool} :
-    RelCT isa (R fun σ s => PC σ 0 s) (fill fast) (R fun σ s => UI σ 0 s) := by
+theorem fill_ct {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} :
+    RelCT isa (R fun σ s => PC σ 0 s) (fill fast o) (R fun σ s => UI σ 0 s) := by
   refine RelCT.seq (R := R fun σ s => ArgF σ s) (relInv (fun σ s _ h => fargs_ok h)
     (taintRel [.r12, .rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1280,7 +1280,7 @@ theorem fill_ct {fast : Bool} :
     ce_gpr' _ (by decide : Reg.rdx ≠ .rsp), h₁.rdi, h₂.rdi, h₁.rsi, h₂.rsi, h₁.rdx, h₂.rdx]
   simp only [hq.1, hq.2.2.2.1, sd, at', scr, hsp, and_self]
 
-theorem ct {fast : Bool} : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 fast) := by
+theorem ct {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} : ConstantTime isa em4K.pre em4K.pub (expandMask4Avx2 fast o) := by
   unfold expandMask4Avx2
   refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ s => PC σ 0 s)
     (fun σ s hp h => by subst h; exact WP.mono (pro_ok (pre_of hp)) fun _ h₀ => ⟨h₀, fun _ h' => absurd h' (by omega_using [])⟩)
@@ -1343,8 +1343,8 @@ theorem em4_verified (c : Prog isa)
       sat := by sig_implies_sat [Proof.MlDsa.expandMask4Contract, Proof.MlDsa.expandMask4Sig, em4K, X86_64.abi,
         X86_64.argRegs] [em4Sat] using em4Sat }
 
-theorem expandMask4Avx2_verified {fast : Bool} : Verified X86_64.target (expandMask4Avx2 fast)
-    (Proof.MlDsa.expandMask4Contract X86_64.abi 24) := em4_verified _ (correct (fast := fast)) ct
+theorem expandMask4Avx2_verified {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} : Verified X86_64.target (expandMask4Avx2 fast o)
+    (Proof.MlDsa.expandMask4Contract X86_64.abi 24) := em4_verified _ (correct (fast := fast) (o := o)) ct
 
 theorem expandMask4_verified : Verified X86_64.target expandMask4
     (Proof.MlDsa.expandMask4Contract X86_64.abi 24) := em4_verified _ correct_scalar ct_scalar

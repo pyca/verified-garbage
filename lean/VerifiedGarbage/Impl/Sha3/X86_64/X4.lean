@@ -119,8 +119,8 @@ def round : List Instr :=
 and its end in `rcx`. -/
 def permute4M : Prog isa := .seq (.block cols) (.loop (.block (round ++ round)) .ne)
 
-/-- `permute4M`, or with `fast` (AVX-512VL) `X4R.permute4R`. -/
-def permute4 (fast : Bool := false) : Prog isa := bif fast then X4R.permute4R else permute4M
+/-- `permute4M`, or with `fast` (AVX-512VL) `X4R.permute4R o`. -/
+def permute4 (fast : Bool := false) (o : X4R.Order := .general) : Prog isa := bif fast then X4R.permute4R o else permute4M
 
 /-- The table of the round constants from lane `i` at `b` (byte `32 i`),
 each in the four elements, through `rax` and `ymm0`. -/

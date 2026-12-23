@@ -37,12 +37,16 @@ A round:
   register it started in after two rounds;
 * ι: the round constant, loaded into `ymm15`, XORed into lane 0.
 
-`rounds2 w` is two such rounds in one list, the second beginning before the
+`rounds2 w .general` is two such rounds in one list, the second beginning before the
 first ends. The assignment of registers and the orders come from the
 crypto-notes repository's note 000003 (its rounds for Intel's cores), whose
 byte shuffles are rotations here and whose embedded broadcasts are loads;
 `rounds8` was then reordered by a search that timed each order on Sapphire
 Rapids, and so was `rounds4`.
+
+`rounds2 w .zen5` (`roundsZen5`) is the same rounds with another choice of
+instructions, the note's for AMD's cores: more of the XORs have two operands
+(`Op.xor2`, `vpxorq`). It is faster on Zen 5 and slower on Intel's cores.
 
 It writes only `rdx`, the flags and the vector registers. Every address is
 a pointer plus a constant, and the only branch is the round loop's, so only
@@ -103,6 +107,8 @@ end
 inductive Op
   /-- `d := a`. -/
   | cp (d a : Nat)
+  /-- `d := a ⊕ b`. -/
+  | xor2 (d a b : Nat)
   /-- `d := d ⊕ a ⊕ b`. -/
   | xor3 (d a b : Nat)
   /-- `d := d ⊕ (¬a ∧ b)`. -/
@@ -116,6 +122,7 @@ inductive Op
 
 def Op.instr (w : Bool) : Op → Instr
   | .cp d a => copy w (vreg d) (vreg a)
+  | .xor2 d a b => eb w .vpxorq (vreg d) (vreg a) (vreg b)
   | .xor3 d a b => tern w (vreg d) (vreg a) (vreg b) 0x96
   | .chi0 d a b => tern w (vreg d) (vreg a) (vreg b) 0xD2
   | .ror d a n => X4R.ror w (vreg d) (vreg a) n
@@ -186,12 +193,60 @@ def rounds4 : List Op :=
     .chi0 26 27 25, .ror 8 8 23, .chi0 9 28 29, .chi0 28 29 30, .chi0 27 25 6, .chi0 29 30 8, .chi0 30 8 31,
     .chi0 2 10 13, .chi0 25 6 14, .chi0 6 14 11, .chi0 8 31 12]
 
+/-- Two rounds, in the order for Zen 5. -/
+def roundsZen5 : List Op :=
+  [.xor2 12 0 19, .xor2 11 16 2, .xor2 10 18 21, .xor2 10 10 4, .xor2 11 11 23, .xor3 10 27 9, .xor2 15 1 20,
+    .ror 31 10 63, .xor2 15 15 22, .xor2 14 17 3, .xor2 13 14 24, .xor3 15 6 29, .ror 14 15 63, .xor2 14 14 10,
+    .xor2 12 12 5, .xor2 0 0 14, .xor3 11 7 30, .xor2 10 31 11, .ror 11 11 63, .xor3 12 25 28, .xor2 11 11 12,
+    .ror 12 12 63, .xor3 13 26 8, .xor2 12 12 13, .xor2 20 20 11, .ror 13 13 63, .xor2 13 13 15, .xor2 9 9 12,
+    .ror 15 20 20, .xor2 27 27 12, .xor2 31 26 10, .ror 26 9 50, .xor2 9 23 13, .cp 23 15, .ror 9 9 21,
+    .xor2 18 18 12, .ror 20 31 43, .chi0 23 9 20, .xor2 4 4 12, .xor2 12 21 12, .xor2 31 5 14, .xor2 21 30 13,
+    .ror 5 31 61, .xor2 28 28 14, .xor2 31 17 10, .ror 17 12 44, .cp 30 9, .ror 28 28 46, .xor2 12 6 11,
+    .ror 6 31 36, .xor2 31 8 10, .xor2 1 1 11, .chi0 9 20 26, .chi0 20 26 0, .ror 21 21 3, .chi0 26 0 15,
+    .chi0 0 15 30, .rc 0, .xorT 0, .ror 15 12 19, .ror 12 1 63, .xor2 2 2 13, .cp 30 15, .xor2 25 25 14,
+    .ror 25 25 23, .xor2 1 24 10, .ror 24 27 56, .chi0 30 21 6, .ror 1 1 39, .xor2 7 7 13, .ror 27 2 58,
+    .ror 8 18 37, .ror 18 7 49, .xor2 3 3 10, .cp 2 21, .xor2 22 22 11, .ror 10 22 54, .chi0 21 6 17,
+    .chi0 6 17 5, .chi0 17 5 15, .chi0 5 15 2, .cp 7 10, .xor2 19 19 14, .ror 19 19 28, .ror 22 31 8, .cp 31 27,
+    .xor2 11 29 11, .ror 29 3 9, .cp 2 12, .xor2 16 16 13, .chi0 2 27 1, .chi0 27 1 24, .chi0 1 24 28,
+    .chi0 24 28 12, .ror 3 4 25, .ror 4 16 2, .chi0 7 18 22, .chi0 28 12 31, .cp 12 18, .chi0 18 22 8,
+    .chi0 22 8 19, .chi0 8 19 10, .chi0 19 10 12, .ror 14 11 62, .cp 16 14, .xor2 11 26 21, .chi0 16 4 29,
+    .cp 10 4, .chi0 4 29 3, .chi0 29 3 25, .xor2 31 23 17, .chi0 3 25 14, .xor2 12 0 6, .xor2 15 31 27,
+    .xor3 15 19 29, .ror 13 15 63, .chi0 25 14 10, .xor2 31 11 28, .xor2 10 9 5, .xor3 31 22 16, .xor2 14 13 31,
+    .xor2 13 10 1, .xor3 13 7 3, .ror 11 13 63, .ror 10 31 63, .xor2 31 20 30, .xor2 10 10 13, .xor2 13 31 24,
+    .xor2 31 12 2, .xor3 13 18 25, .xor3 31 8 4, .ror 12 31 63, .xor2 11 11 31, .ror 31 13 63, .xor2 12 12 13,
+    .xor2 13 31 15, .xor2 15 17 11, .xor2 31 1 13, .xor2 0 0 14, .xor2 17 18 10, .xor2 18 16 12, .ror 16 31 21,
+    .ror 17 17 43, .ror 15 15 20, .cp 1 15, .chi0 1 16 17, .ror 18 18 50, .cp 31 16, .xor2 4 4 14, .xor2 2 2 14,
+    .chi0 16 17 18, .chi0 17 18 0, .chi0 18 0 15, .xor2 20 20 10, .chi0 0 15 31, .xor2 15 19 11, .ror 19 20 36,
+    .ror 31 15 19, .xor2 20 21 12, .ror 20 20 44, .rc 32, .xorT 0, .xor2 21 3 13, .ror 21 21 3, .xor2 3 23 11,
+    .ror 2 2 61, .xor2 7 7 13, .xor2 6 6 14, .xor2 23 24 10, .xor2 24 22 12, .xor2 15 5 13, .ror 22 15 58,
+    .xor2 5 25 10, .ror 23 23 39, .cp 15 21, .xor2 14 8 14, .ror 8 3 63, .xor2 27 27 11, .xor2 29 29 11, .cp 3 31,
+    .ror 24 24 56, .ror 4 4 46, .chi0 3 21 19, .chi0 21 19 20, .chi0 19 20 2, .chi0 20 2 31, .xor2 11 26 12,
+    .ror 26 7 49, .ror 25 11 37, .xor2 9 9 13, .ror 6 6 28, .ror 13 27 54, .xor2 12 28 12, .ror 28 9 2, .cp 7 13,
+    .ror 27 5 8, .chi0 2 31 15, .cp 15 26, .ror 11 29 62, .xor2 29 30 10, .ror 30 12 25, .cp 5 8, .chi0 5 22 23,
+    .cp 12 22, .chi0 22 23 24, .chi0 23 24 4, .chi0 24 4 8, .chi0 4 8 12, .cp 9 11, .ror 29 29 9, .cp 31 28,
+    .chi0 9 28 29, .chi0 7 26 27, .chi0 26 27 25, .chi0 27 25 6, .ror 8 14 23, .chi0 25 6 13, .chi0 6 13 15,
+    .chi0 28 29 30, .chi0 29 30 8, .chi0 30 8 11, .chi0 8 11 31]
+
+/-- The cores that the order of the rounds' instructions suits: most, or Zen 5,
+on which its order is faster and others slower. -/
+inductive Order where
+  | general
+  | zen5
+  deriving DecidableEq
+
+/-- What the names of functions with the order `o` end with, after their CPU features. -/
+def Order.sfx : Order → String
+  | .general => ""
+  | .zen5 => "_zen5"
+
 /-- Two rounds. -/
-def rounds2 (w : Bool) : List Op := bif w then rounds8 else rounds4
+def rounds2 (w : Bool) : Order → List Op
+  | .general => bif w then rounds8 else rounds4
+  | .zen5 => roundsZen5
 
 /-- An iteration: two rounds, and the next round constants (setting ZF after the last). -/
-def body (w : Bool) : List Instr :=
-  (rounds2 w).map (Op.instr w) ++ [.alu .add .rdx (.imm 64), .alu .cmp .rdx (.reg .rcx)]
+def body (w : Bool) (o : Order := .general) : List Instr :=
+  (rounds2 w o).map (Op.instr w) ++ [.alu .add .rdx (.imm 64), .alu .cmp .rdx (.reg .rcx)]
 
 /-- The 25 lanes of the four states at `rdi` into their registers. -/
 def load : List Instr := (List.range 25).map fun i => .evLoad (lreg i) (at_ .rdi (32 * i))
@@ -207,10 +262,11 @@ def storeH : List Instr := (List.range 25).map fun i => .e5ExtractStore (at_ .rs
 
 /-- The 24 rounds on the four states at `rdi`, with the table at `rdx` and
 its end in `rcx`. -/
-def permute4R : Prog isa := .seq (.block load) (.seq (.loop (.block (body false)) .ne) (.block store))
+def permute4R (o : Order := .general) : Prog isa :=
+  .seq (.block load) (.seq (.loop (.block (body false o)) .ne) (.block store))
 
 /-- The 24 rounds on the eight states at `rdi` and `rsi`. -/
-def permute8R : Prog isa :=
-  .seq (.block (load ++ loadH)) (.seq (.loop (.block (body true)) .ne) (.block (store ++ storeH)))
+def permute8R (o : Order := .general) : Prog isa :=
+  .seq (.block (load ++ loadH)) (.seq (.loop (.block (body true o)) .ne) (.block (store ++ storeH)))
 
 end VG.Impl.Sha3.X86_64.X4R

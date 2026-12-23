@@ -48,12 +48,29 @@ calling convention), and `ofSysV`'s proof. -/
 def _root_.VG.Artifact.toGoX86_64 (a : Artifact X86_64.target) : Artifact X86_64Go.target :=
   { a with verified := ofSysV a.verified }
 
+/-- `as` for dispatchers that choose by CPU features alone, as Go's do: an
+implementation that some microarchitectures never run (`Artifact.notWith`)
+runs on them too, and those that run there in its place, the others of the
+same function and features, are left out, so that the choice is that of every
+other CPU. -/
+def _root_.VG.Artifact.onEveryCore {T : Target} (as : List (Artifact T)) : List (Artifact T) :=
+  (as.filter fun b => !(b.notWith.isEmpty && as.any fun a =>
+    !a.notWith.isEmpty && a.api.name == b.api.name && a.features == b.features)).map
+      fun a => { a with notWith := [] }
+
+theorem _root_.VG.Artifact.onEveryCore_specApis {T : Target} {as : List (Artifact T)} {specs : List Api}
+    (h : ∀ a ∈ as, a.api ∈ specs) : ∀ a ∈ Artifact.onEveryCore as, a.api ∈ specs := by
+  intro a ha
+  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
+  exact h b (List.mem_filter.mp hb).1
+
 /-- The implementations of the functions `apis` among the x86-64 artifacts
-`as` that Go's dispatchers can choose (`Go.select`), as artifacts of the Go
-target, in their order: what a registration file of the Go target binds. -/
+`as` that Go's dispatchers can choose (`Go.select`, of `Artifact.onEveryCore`),
+as artifacts of the Go target, in their order: what a registration file of
+the Go target binds. -/
 def _root_.VG.Artifact.toGoX86_64s (apis : List Api) (as : List (Artifact X86_64.target)) :
     List (Artifact X86_64Go.target) :=
-  (Go.select apis as).map Artifact.toGoX86_64
+  (Go.select apis (Artifact.onEveryCore as)).map Artifact.toGoX86_64
 
 /-- Their `Api`s are among those of `as`: what `spec_apis` declares of a
 registration file of the Go target, from the x86-64 ones'. -/
@@ -62,6 +79,6 @@ theorem _root_.VG.Artifact.toGoX86_64s_specApis (apis : List Api)
     ∀ a ∈ Artifact.toGoX86_64s apis as, a.api ∈ specs := by
   intro a ha
   obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha
-  exact h b (List.mem_filter.mp hb).1
+  exact Artifact.onEveryCore_specApis h b (List.mem_filter.mp hb).1
 
 end VG.Proof.X86_64Go

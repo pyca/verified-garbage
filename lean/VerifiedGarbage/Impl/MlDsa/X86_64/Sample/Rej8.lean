@@ -125,16 +125,16 @@ def epi : List Instr :=
     (List.range 4).map (fun k => .mov (saved.getD k .rbx) (.mem (at_ .rdx (oSave + 8 * k))))
 
 /-- 840 bytes of output of the seeds from `4 g` on: of eight of them if `w`, and of four otherwise. -/
-def fill (w : Bool) (g : Nat) : Prog isa :=
+def fill (w : Bool) (g : Nat) (o : Impl.Sha3.X86_64.X4R.Order := .general) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .r12), .alu .add .rdi (.imm (BitVec.ofNat 32 (136 * g))), .mov .rsi (.reg .rbx),
     .alu .add .rsi (.imm (BitVec.ofNat 32 (3360 * g))), .mov .rdx (.reg .rbx), .alu .add .rdx (.imm (BitVec.ofNat 32 oWork))])
-    (.call (bif w then "vg_shake128_34x8_avx512" else "vg_shake128_34x4_avx2") (shake34 w))
+    (.call (bif w then "vg_shake128_34x8_avx512" ++ o.sfx else "vg_shake128_34x4_avx2") (shake34 w o))
 
 /-- The output of every seed, which the baseline implementation does not need. -/
-def fills : Option Bool → Prog isa
+def fills (o : Impl.Sha3.X86_64.X4R.Order := .general) : Option Bool → Prog isa
   | none => .block []
   | some false => .seq (fill false 0) (fill false 1)
-  | some true => fill true 0
+  | some true => fill true 0 o
 
 /-- `vg_mldsa_rej_ntt_poly` on seed `k`. -/
 def scalar (k : Nat) : Prog isa :=
@@ -161,7 +161,7 @@ def steps (w : Option Bool) : Nat → Prog isa
 
 /-- `vg_mldsa_rej_ntt_poly8`: the baseline implementation for `none`, with AVX2 for `some false`
 and with AVX-512 for `some true`. -/
-def rej8 (w : Option Bool) : Prog isa :=
-  .seq (.block pro) (.seq (fills w) (.seq (steps w 8) (.block epi)))
+def rej8 (w : Option Bool) (o : Impl.Sha3.X86_64.X4R.Order := .general) : Prog isa :=
+  .seq (.block pro) (.seq (fills o w) (.seq (steps w 8) (.block epi)))
 
 end VG.Impl.MlDsa.X86_64.Sample.Rej8

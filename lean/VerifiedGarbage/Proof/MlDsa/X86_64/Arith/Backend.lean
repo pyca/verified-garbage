@@ -460,8 +460,8 @@ theorem pre4 (hp : (s4K v).pre σ) {s : State} (hw : s.wr = σ.wr)
     Offset.disjoint _ (by decide) (by decide) (by decide), Offset.disjoint _ (by decide) (by decide) (by decide),
     Offset.disjoint _ (by decide) (by decide) (by decide), hrc⟩
 
-theorem iter_ok {fast : Bool} (hp : (s4K v).pre σ) {n : Nat} (hn : n < 2) {s : State} (h : SQ σ n s) :
-    WP isa (.seq (.block permArgs) (.seq (permute4 fast) (.seq (copy .r8 17)
+theorem iter_ok {o : Impl.Sha3.X86_64.X4R.Order} {fast : Bool} (hp : (s4K v).pre σ) {n : Nat} (hn : n < 2) {s : State} (h : SQ σ n s) :
+    WP isa (.seq (.block permArgs) (.seq (permute4 fast o) (.seq (copy .r8 17)
       (.block [.alu .add .r8 (.imm 136), .alu .sub .r9 (.imm 1)])))) s fun s' => SQ σ (n + 1) s' ∧ s'.gpr .r9 = s.gpr .r9 - 1 ∧
         s'.zf = some (s.gpr .r9 - 1 == 0) := by
   refine WP.seq (WP.mono (WP.keep [.rdi, .rsi, .rdx, .rcx] (Q := fun t => t.mem = s.mem ∧ t.gpr .rdi = at' σ 8192 ∧ t.gpr .rsi = at' σ 8992 ∧
@@ -469,7 +469,7 @@ theorem iter_ok {fast : Bool} (hp : (s4K v).pre σ) {n : Nat} (hn : n < 2) {s : 
       unfold permArgs
       xrun [h.e.r10]
       exact ⟨at'_add _ 800, at'_add _ 1600, at'_add _ 2368⟩) (by rfl)) fun s₁ ⟨⟨hm, hdi, hsi, hdx, hcx⟩, k₁⟩ => ?_)
-  refine WP.seq (WP.mono (permute4_ok (fast := fast) (A := fun k => iterF n (A0 (B σ k))) (pre4 hp (k₁.2.2.trans h.e.keep.2.2) (by rw [hm]; exact h.rc))
+  refine WP.seq (WP.mono (permute4_ok (fast := fast) (o := o) (A := fun k => iterF n (A0 (B σ k))) (pre4 hp (k₁.2.2.trans h.e.keep.2.2) (by rw [hm]; exact h.rc))
     hdi hsi hdx (by rw [hcx, at'_add]) (by rw [hm]; exact h.lanes)) fun s₂ ⟨hl, hf, hrd₂, hwr₂, _, hg⟩ => ?_)
   rw [hm] at hf
   have k₂ : Keep [.rax, .rcx, .rdx, .rsi, .rdi] s s₂ := ⟨fun r hr => by
@@ -503,7 +503,7 @@ theorem iter_ok {fast : Bool} (hp : (s4K v).pre σ) {n : Nat} (hn : n < 2) {s : 
       exact h.out j hj i hi k hk
     · rw [hc.done i hi k hk trivial, src, ← la_at', hl i (by omega_using [hi]) k hk, iterF_succ]
 
-theorem start_ok (hp : (s4K v).pre σ) {s : State} (h : SI σ (fun i _ => 50 ≤ i ∨ i < 25) s) {fast : Bool} : WP isa (squeeze2 fast) s (SQ σ 2) := by
+theorem start_ok (hp : (s4K v).pre σ) {s : State} (h : SI σ (fun i _ => 50 ≤ i ∨ i < 25) s) {fast : Bool} {o : Impl.Sha3.X86_64.X4R.Order} : WP isa (squeeze2 fast o) s (SQ σ 2) := by
   refine WP.seq (WP.mono (WP.keep [.r8, .r9] (Q := fun t => t.mem = s.mem ∧ t.gpr .r8 = at' σ 840 ∧ t.gpr .r9 = BitVec.ofNat 64 2)
     (by xrun [h.e.r11]; rfl) (by rfl)) fun s₁ ⟨⟨hm, h8, h9⟩, hk⟩ => ?_)
   refine wp_countdown (N := 2) (cnt := .r9) (by decide) (by decide) (SQ σ) (fun n hn t ht _ => iter_ok hp hn ht) (fun _ h => h)
@@ -550,16 +550,16 @@ theorem started {s s' : State} (h : SQ σ 2 s) (hc : CI σ s 0 25 (fun _ _ => Tr
 theorem end_ok {s : State} : WP isa (.block [.vop .vzeroupper, .mov32 .rax (.imm 1)]) s fun t => (t.mem = s.mem ∧ t.gpr .rax = 1) ∧ Keep [.rax] s t :=
   WP.keep _ (by xrun; rfl) (by rfl)
 
-theorem correct {fast : Bool} (σ : State) (hp : (s4K true).pre σ) :
-    ∃ t s', Exec isa (streams4Avx2 fast) σ t s' ∧ abiPreserved σ s' ∧ (s4K true).post σ s' := by
-  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (setup_ok hp) fun s₁ h₁ => WP.seq (WP.mono (start_ok (fast := fast) hp h₁) fun s₂ h₂ =>
+theorem correct {fast : Bool} {o : Impl.Sha3.X86_64.X4R.Order} (σ : State) (hp : (s4K true).pre σ) :
+    ∃ t s', Exec isa (streams4Avx2 fast o) σ t s' ∧ abiPreserved σ s' ∧ (s4K true).post σ s' := by
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (setup_ok hp) fun s₁ h₁ => WP.seq (WP.mono (start_ok (fast := fast) (o := o) hp h₁) fun s₂ h₂ =>
     WP.seq (WP.mono (copy_ok hp (by decide) (e := 0) (n := 25) (by decide) (by decide) (by decide) h₂.e (by rw [h₂.e.r11, at', BitVec.add_zero]))
       fun s₃ h₃ => WP.mono end_ok
         fun s₄ ⟨⟨hm, ha⟩, k₄⟩ => (⟨⟨by rw [ha]; rfl, fun _ k hk => by rw [hm]; exact started h₂ h₃ hk⟩,
           gprPreserved_of ((h₂.e.keep.trans h₃.keep).trans k₄) (by decide)
             ((h₂.e.frame.trans (h₃.frame.sub fun r hr => ⟨outR σ, List.mem_singleton_self _, cR_sub (by decide) r hr⟩)).trans
               (by rw [hm]; exact Frame.refl _ _)) (by simpa using hp.2.2.2.1)⟩ : (s4K true).post σ s₄ ∧ gprPreserved σ s₄))))
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> cases o <;> decide +kernel) he hF.2, hF.1⟩
 
 theorem correct_base (σ : State) : ∃ t s', Exec isa streams4 σ t s' ∧ abiPreserved σ s' ∧ (s4K false).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.keep [.rax] (Q := fun t => t.mem = σ.mem ∧ t.gpr .rax = 0) (show WP isa streams4 σ _ by unfold streams4; xrun) (by rfl)
@@ -573,8 +573,8 @@ theorem agree {v : Bool} (s₁ s₂ : State) (_ : (s4K v).pre s₁) (_ : (s4K v)
     rcases hr with rfl | rfl
     exacts [hq.1, hq.2.2.1]
 
-theorem ct {fast v : Bool} : ConstantTime isa (s4K v).pre (s4K v).pub (streams4Avx2 fast) := by
-  cases fast <;> exact VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide)
+theorem ct {fast v : Bool} {o : Impl.Sha3.X86_64.X4R.Order} : ConstantTime isa (s4K v).pre (s4K v).pub (streams4Avx2 fast o) := by
+  cases fast <;> cases o <;> exact VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide)
 
 theorem ct_base {v : Bool} : ConstantTime isa (s4K v).pre (s4K v).pub streams4 :=
   VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide)
@@ -611,7 +611,7 @@ theorem verified_of {v : Bool} {c : Prog isa} (hc : ∀ σ, (s4K v).pre σ → �
         exact ⟨hdi, hsi, hdx, hsp⟩
       sat := by sig_implies_sat [streams4Contract, streams4Sig, s4K, X86_64.abi, X86_64.argRegs] [sat4] using sat4 }
 
-theorem streams4Avx2_verified {fast : Bool} : Verified X86_64.target (streams4Avx2 fast) (streams4Contract true X86_64.abi) :=
+theorem streams4Avx2_verified {fast : Bool} {o : Impl.Sha3.X86_64.X4R.Order} : Verified X86_64.target (streams4Avx2 fast o) (streams4Contract true X86_64.abi) :=
   verified_of correct ct
 
 theorem streams4_verified : Verified X86_64.target streams4 (streams4Contract false X86_64.abi) :=
@@ -1336,6 +1336,9 @@ structure ArithImpl where
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of their callers needs of them, evaluated here, once. -/
   sides : ArithSides code level.level
+  /-- Microarchitectures its dispatchers never choose it on (`Artifact.notWith`):
+  those it is measured slower on than the next implementation. -/
+  notWith : List String := []
 
 /-- `FnOk` of code verified without stack, from evaluating it. -/
 theorem FnOk.of {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86_64.target c (k 0))

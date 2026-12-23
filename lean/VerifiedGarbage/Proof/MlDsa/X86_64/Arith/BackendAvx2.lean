@@ -802,5 +802,44 @@ def ArithImpl.avx512 : ArithImpl where
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex
   sides := avx512_sides
+  notWith := ["zen5"]
+
+/-- `avx512Backend`, with the order of the rounds of Keccak-f[1600] for Zen 5 in the functions that
+hash several messages at once. -/
+abbrev avx512Zen5Backend : Backend := { avx512Backend with
+    rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true) .zen5
+    expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true .zen5
+    expandMask8 := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true) .zen5
+    streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true .zen5
+    sfx := "_avx512_zen5" }
+
+theorem avx512Zen5_sides : ArithSides avx512Zen5Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
+  { avx512_sides with
+    rej8 := by lit_decide
+    expandMask4 := by lit_decide
+    expandMask8 := by lit_decide
+    streams4 := by lit_decide }
+
+/-- `ArithImpl.avx512` but for the functions that hash several messages at once, which are faster on
+Zen 5 and slower on Intel's cores: its dispatchers choose it only where `ArithImpl.avx512` is not. -/
+def ArithImpl.avx512Zen5 : ArithImpl where
+  code := avx512Zen5Backend
+  ok := { ArithImpl.avx512.ok with
+    rej8 :=
+      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true) .zen5) (by lit_decide)
+      ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
+        by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
+    expandMask4 :=
+      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true .zen5) (by lit_decide)
+      ⟨Mask4.expandMask4Avx2_verified, h.1, h.2,
+        by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+    streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
+      (by lit_decide)⟩
+    expandMask8 :=
+      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true) .zen5) (by lit_decide)
+      ⟨Mask8.expandMask8_verified, h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩ }
+  features := ArithImpl.avx512.features
+  level := .evex
+  sides := avx512Zen5_sides
 
 end VG.Proof.MlDsa.X86_64

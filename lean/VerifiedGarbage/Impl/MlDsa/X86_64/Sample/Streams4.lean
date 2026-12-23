@@ -67,14 +67,14 @@ def copy (dst : Reg) (n : Nat) : Prog isa :=
       ([.alu .add .rdi (.imm 32), .alu .add .rsi (.imm 8), .alu .sub .rcx (.imm 1)] : List Instr))) .ne)
 
 /-- The two blocks of output. -/
-def squeeze2 (fast : Bool) : Prog isa :=
+def squeeze2 (fast : Bool) (o : Impl.Sha3.X86_64.X4R.Order := .general) : Prog isa :=
   .seq (.block [.mov .r8 (.reg .r11), .alu .add .r8 (.imm 840), .mov32 .r9 (.imm 2)])
-    (.loop (.seq (.block permArgs) (.seq (permute4 fast) (.seq (copy .r8 17)
+    (.loop (.seq (.block permArgs) (.seq (permute4 fast o) (.seq (copy .r8 17)
       (.block [.alu .add .r8 (.imm 136), .alu .sub .r9 (.imm 1)])))) .ne)
 
 /-- `vg_mldsa_bounded_streams4_avx2`, and with `fast` `_avx512`. -/
-def streams4Avx2 (fast : Bool := false) : Prog isa :=
-  .seq (.block (pro ++ rcTable .r10 50 ++ setup)) (.seq (squeeze2 fast) (.seq (copy .r11 25)
+def streams4Avx2 (fast : Bool := false) (o : Impl.Sha3.X86_64.X4R.Order := .general) : Prog isa :=
+  .seq (.block (pro ++ rcTable .r10 50 ++ setup)) (.seq (squeeze2 fast o) (.seq (copy .r11 25)
     (.block [.vop .vzeroupper, .mov32 .rax (.imm 1)])))
 
 /-- `vg_mldsa_bounded_streams4`: the caller's samplers hash their seeds. -/

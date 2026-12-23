@@ -62,9 +62,9 @@ def fillArgs : List Instr :=
   [.mov .rdi (.reg .r12), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oBuf)), .mov .rdx (.reg .rbx)]
 
 /-- 680 bytes of SHAKE256 of each seed, that of seed `k` at `scratch + oBuf + 680 k`. -/
-def fill (fast : Bool := false) : Prog isa :=
+def fill (fast : Bool := false) (o : Impl.Sha3.X86_64.X4R.Order := .general) : Prog isa :=
   .seq (.block fillArgs)
-    (.call (bif fast then "vg_shake256_66x4_avx512" else "vg_shake256_66x4_avx2") (shake66 false fast))
+    (.call (bif fast then "vg_shake256_66x4_avx512" ++ o.sfx else "vg_shake256_66x4_avx2") (shake66 false fast o))
 
 /-- The arguments of `vg_mldsa_bit_unpack_avx2` for polynomial `k`: the output of seed `k`, `γ₁` and the polynomial. -/
 def unpackArgs (k : Nat) : List Instr :=
@@ -76,9 +76,9 @@ def unpack (k : Nat) : Prog isa :=
   .seq (.block (unpackArgs k)) (.call "vg_mldsa_bit_unpack_avx2" Pack.bitUnpackAvx2)
 
 /-- `vg_mldsa_expand_mask_poly4_avx2`. -/
-def expandMask4Avx2 (fast : Bool := false) : Prog isa :=
+def expandMask4Avx2 (fast : Bool := false) (o : Impl.Sha3.X86_64.X4R.Order := .general) : Prog isa :=
   .seq (.block pro)
-    (.seq (fill fast) (.seq (unpack 0) (.seq (unpack 1) (.seq (unpack 2) (.seq (unpack 3) (.block epi))))))
+    (.seq (fill fast o) (.seq (unpack 0) (.seq (unpack 1) (.seq (unpack 2) (.seq (unpack 3) (.block epi))))))
 
 /-- `vg_mldsa_expand_mask_poly` on seed `k`. -/
 def callK (k : Nat) : Prog isa :=

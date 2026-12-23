@@ -70,14 +70,14 @@ def extract (w : Bool) : List Instr :=
   (List.range (nG w)).flatMap fun g => X4.unzip4 .rdi .r8 (800 * g) (3360 * g) 840 5
 
 /-- Permute the states, and write a block of each output. -/
-def block (w : Bool) : Prog isa :=
+def block (w : Bool) (o : X4R.Order := .general) : Prog isa :=
   .seq (.block [.mov .rdx (.reg .rdi), .alu .add .rdx (.imm 1600)])
-    (.seq (bif w then X4R.permute8R else permute4)
+    (.seq (bif w then X4R.permute8R o else permute4)
       (.block (extract w ++ ([.alu .add .r8 (.imm 168), .alu .sub .r10 (.imm 1)] : List Instr))))
 
 /-- SHAKE128 of the seeds. -/
-def shake34 (w : Bool) : Prog isa :=
+def shake34 (w : Bool) (o : X4R.Order := .general) : Prog isa :=
   .seq (.block (args ++ rcTable .rdi 50 ++ absorb w ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
-    (.seq (.loop (block w) .ne) (.block [.vop .vzeroupper]))
+    (.seq (.loop (block w o) .ne) (.block [.vop .vzeroupper]))
 
 end VG.Impl.Sha3.X86_64.Shake34
