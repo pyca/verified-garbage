@@ -38,6 +38,7 @@ def viewFn : Instr → View
   | .vop (.ins .d2 d _ _) => ⟨true, [], some d, none⟩
   | .umov .x d _ _ => ⟨true, [d], none, none⟩
   | .ldpq t1 t2 _ _ => ⟨false, [], some t1, some t2⟩
+  | .ldpqPost t1 t2 n _ => ⟨false, [n], some t1, some t2⟩
   | i => ⟨false, dsts i, vdstOf i, none⟩
 
 /-- `viewFn`, with its cases closed (`inline_match%`). -/
@@ -58,7 +59,7 @@ def keepV (ds : List Reg) (vd vd2 : Option VReg) : Loc → Bool
 
 /-- The second of the vector registers `i` writes, if it writes two. -/
 def vdst2Of : Instr → Option VReg
-  | .ldpq _ t2 _ _ => some t2
+  | .ldpq _ t2 _ _ | .ldpqPost _ t2 _ _ => some t2
   | _ => none
 
 theorem keepV_eq (i : Instr) (x : Loc) : keepV (dsts i) (vdstOf i) (vdst2Of i) x = keepP i x := by
@@ -70,7 +71,7 @@ theorem keepV_eq (i : Instr) (x : Loc) : keepV (dsts i) (vdstOf i) (vdst2Of i) x
   | l v j =>
     show (vdstOf i != some v && vdst2Of i != some v) = !vclobbers i v
     cases i with
-    | ldpq t1 t2 n off =>
+    | ldpq t1 t2 n off | ldpqPost t1 t2 n off =>
       show (some t1 != some v && some t2 != some v) = !(v == t1 || v == t2)
       rw [Bool.not_or, Bool.beq_comm (a := v), Bool.beq_comm (a := v)]; rfl
     | _ => exact Bool.and_true _

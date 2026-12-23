@@ -60,7 +60,7 @@ every later cell that holds the instruction. -/
 
 /-- What `restores` and `keepsLane` ask of an instruction: whether it is
 `umov r, v.d[l]` (64 bits), `ins v.d[l], r`, and the vector registers it
-writes (two, `vd` and `vd2`, only for `ldpq`). -/
+writes (two, `vd` and `vd2`, only for `ldpq` and `ldpqPost`). -/
 structure LaneView where
   umov : Option (Reg × VReg × Nat)
   ins : Option (VReg × Nat × Reg)
@@ -71,7 +71,7 @@ structure LaneView where
 def laneViewFn : Instr → LaneView
   | .umov .x r v l => ⟨some (r, v, l), none, none, none⟩
   | .vop (.ins .d2 v l r) => ⟨none, some (v, l, r), some v, none⟩
-  | .ldpq t1 t2 _ _ => ⟨none, none, some t1, some t2⟩
+  | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => ⟨none, none, some t1, some t2⟩
   | i => ⟨none, none, vdstOf i, none⟩
 
 /-- `laneViewFn`, with its cases closed (`inline_match%`). -/

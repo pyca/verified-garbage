@@ -108,6 +108,18 @@ def VMulHOp.name : VMulHOp → String
 def VCmpOp.name : VCmpOp → String
   | .hi => "cmhi" | .hs => "cmhs"
 
+def RegShift.name : RegShift → String
+  | .lsl => "lsl" | .lsr => "lsr"
+
+/-- What follows `ldr`, `str`, `ldur` or `stur` in the mnemonic of an access of
+this size. -/
+def MemSize.suffix : MemSize → String
+  | .b => "b" | .h => "h" | .w | .x => ""
+
+/-- The size of the register in the text of an access of this size. -/
+def MemSize.reg : MemSize → Size
+  | .b | .h | .w => .w | .x => .x
+
 def Sha1Op.name : Sha1Op → String
   | .c => "sha1c" | .p => "sha1p" | .m => "sha1m"
 
@@ -132,10 +144,13 @@ inductive Opnd where
   | imm (n : Nat)
   /-- `#0x<n>`: a logical immediate, in hexadecimal. -/
   | hex (n : Nat)
-  /-- `#imm, lsl #sh`: a wide immediate of `movz`, `movn` or `movk`. -/
+  /-- `#imm, lsl #sh`: a wide immediate of `movz`, `movn` or `movk`, or a
+  shifted one of an `add`, `sub`, `subs` or `cmp`. -/
   | wide (imm sh : Nat)
   /-- `<r>, ror #sh`: a register rotated right. -/
   | ror (r : Reg) (sz : Size) (sh : Nat)
+  /-- `<r>, lsl #sh` or `<r>, lsr #sh`: a shifted register. -/
+  | shift (r : Reg) (sz : Size) (st : RegShift) (sh : Nat)
   | cond (c : CondCode)
   /-- `v<n>.<arr>`: a vector register of the arrangement `arr` (`4s`, `16b`, …). -/
   | vec (r : VReg) (arr : String)
@@ -149,6 +164,10 @@ inductive Opnd where
   | list (r : VReg) (len : Nat)
   /-- `[<base>, #off]`, `[<base>]` if `off` is `none`; `sp` if `base` is `none`. -/
   | mem (base : Option Reg) (off : Option Int)
+  /-- `[<base>, <m>]`, or `[<base>, <m>, lsl #sh]`. -/
+  | memR (base m : Reg) (sh : Option Nat)
+  /-- `[<base>], #off`: post-index. -/
+  | memPost (base : Reg) (off : Nat)
   /-- Text only Arm's syntax has (a label, a symbol, an SVE register). -/
   | raw (t : String)
 
@@ -164,6 +183,7 @@ def Opnd.text : Opnd → String
   | .hex n => s!"#0x{String.ofList (Nat.toDigits 16 n)}"
   | .wide v sh => s!"#{v}, lsl #{sh}"
   | .ror r sz sh => s!"{r.name sz}, ror #{sh}"
+  | .shift r sz st sh => s!"{r.name sz}, {st.name} #{sh}"
   | .cond c => c.name
   | .vec r a => r.arr a
   | .elem r e i => s!"v{r.index}.{e}[{i}]"
@@ -175,6 +195,11 @@ def Opnd.text : Opnd → String
     match off with
     | some o => s!"[{base}, #{o}]"
     | none => s!"[{base}]"
+  | .memR b m sh =>
+    match sh with
+    | some k => s!"[{b.name .x}, {m.name .x}, lsl #{k}]"
+    | none => s!"[{b.name .x}, {m.name .x}]"
+  | .memPost b off => s!"[{b.name .x}], #{off}"
   | .raw t => t
 
 /-- An instruction of the text: its mnemonic and its operands in Arm's
@@ -244,6 +269,7 @@ def VOp.insn : VOp → Ins
   | .rev .rev64s d n => .op "rev64" [.vec d "4s", .vec n "4s"]
   | .perm op a d n m => .op op.name [.vec d a.name, .vec n a.name, .vec m a.name]
   | .tbl d n m => .op "tbl" [d.ob, .list n 1, m.ob]
+  | .tbl8 d n m => .op "tbl" [.vec d "8b", .list n 1, .vec m "8b"]
   | .tblN x len d n m => .op (if x then "tbx" else "tbl") [d.ob, .list n len, m.ob]
   | .umull false d n m => .op "umull" [.vec d "2d", .vec n "2s", .vec m "2s"]
   | .umull true d n m => .op "umull2" [.vec d "2d", .vec n "4s", .vec m "4s"]
@@ -319,6 +345,17 @@ def Instr.ins : Instr → List Ins
   | .cmpImm n imm => [.op "cmp" [n.ox, .imm imm]]
   | .subsImm d n imm => [.op "subs" [d.ox, n.ox, .imm imm]]
   | .ccmp sz n imm nzcv cond => [.op "ccmp" [.gpr n sz, .imm imm, .imm nzcv, .cond cond]]
+  | .ccmpR sz n m nzcv cond => [.op "ccmp" [.gpr n sz, .gpr m sz, .imm nzcv, .cond cond]]
+  | .cmp32 n m => [.op "cmp" [n.ow, m.ow]]
+  | .cmpImm32 n imm => [.op "cmp" [n.ow, .imm imm]]
+  | .subsImm32 d n imm => [.op "subs" [d.ow, n.ow, .imm imm]]
+  | .cmpImm12 sz n imm => [.op "cmp" [.gpr n sz, .wide imm 12]]
+  | .subsImm12 sz d n imm => [.op "subs" [.gpr d sz, .gpr n sz, .wide imm 12]]
+  | .addImm12 sz d n imm => [.op "add" [.gpr d sz, .gpr n sz, .wide imm 12]]
+  | .subImm12 sz d n imm => [.op "sub" [.gpr d sz, .gpr n sz, .wide imm 12]]
+  | .addShift st sz d n m sh => [.op "add" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .addsShift st sz d n m sh => [.op "adds" [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .cmpShift st sz n m sh => [.op "cmp" [.gpr n sz, .shift m sz st sh]]
   | .cselc sz d n m cond => [.op "csel" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .csneg sz d n m cond => [.op "csneg" [.gpr d sz, .gpr n sz, .gpr m sz, .cond cond]]
   | .adrSym d name => [.op "adrp" [d.ox, .raw name], .op "add" [d.ox, d.ox, .raw s!":lo12:{name}"]]
@@ -327,7 +364,13 @@ def Instr.ins : Instr → List Ins
   | .logic op sz d n m => [.op op.name [.gpr d sz, .gpr n sz, .gpr m sz]]
   | .logicRor op sz d n m sh => [.op op.name [.gpr d sz, .gpr n sz, .ror m sz sh]]
   | .bicRor sz d n m sh => [.op "bic" [.gpr d sz, .gpr n sz, .ror m sz sh]]
+  | .logicShift op st sz d n m sh => [.op op.name [.gpr d sz, .gpr n sz, .shift m sz st sh]]
+  | .bic sz d n m => [.op "bic" [.gpr d sz, .gpr n sz, .gpr m sz]]
   | .andImm d n bitN immr imms => [.op "and" [d.ox, n.ox, .hex (decodeBitMask bitN immr imms).toNat]]
+  | .andImm32 d n immr imms => [.op "and" [d.ow, n.ow, .hex ((decodeBitMask 0 immr imms).setWidth 32).toNat]]
+  | .andsImm d n bitN immr imms => [.op "ands" [d.ox, n.ox, .hex (decodeBitMask bitN immr imms).toNat]]
+  | .orrImm d n bitN immr imms => [.op "orr" [d.ox, n.ox, .hex (decodeBitMask bitN immr imms).toNat]]
+  | .mov32 d n => [.op "mov" [d.ow, n.ow]]
   | .mov d n => [.op "mov" [d.ox, n.ox]]
   | .movZr d => [.op "mov" [d.ox, .xzr]]
   | .movBitmask d bitN immr imms => [.op "orr" [d.ox, .xzr, .hex (decodeBitMask bitN immr imms).toNat]]
@@ -335,6 +378,10 @@ def Instr.ins : Instr → List Ins
   | .extr sz d n m lsb => [.op "extr" [.gpr d sz, .gpr n sz, .gpr m sz, .imm lsb]]
   | .lsr sz d n sh => [.op "lsr" [.gpr d sz, .gpr n sz, .imm sh]]
   | .lsl sz d n sh => [.op "lsl" [.gpr d sz, .gpr n sz, .imm sh]]
+  | .asr sz d n sh => [.op "asr" [.gpr d sz, .gpr n sz, .imm sh]]
+  | .shiftv st sz d n m => [.op st.name [.gpr d sz, .gpr n sz, .gpr m sz]]
+  | .ubfx d n lsb width => [.op "ubfx" [d.ox, n.ox, .imm lsb, .imm width]]
+  | .bfxil d n lsb width => [.op "bfxil" [d.ox, n.ox, .imm lsb, .imm width]]
   | .madd sz d n m a => [.op "madd" [.gpr d sz, .gpr n sz, .gpr m sz, .gpr a sz]]
   | .mul sz d n m => [.op "mul" [.gpr d sz, .gpr n sz, .gpr m sz]]
   | .umulh d n m => [.op "umulh" [d.ox, n.ox, m.ox]]
@@ -354,6 +401,13 @@ def Instr.ins : Instr → List Ins
   | .ldrh t n off => [.op "ldrh" [t.ow, .at n off]]
   | .strh t n off => [.op "strh" [t.ow, .at n off]]
   | .ldurh t n imm9 => [.op "ldurh" [t.ow, .mem (some n) (some imm9.toInt)]]
+  | .ldur ms t n imm9 => [.op ("ldur" ++ ms.suffix) [.gpr t ms.reg, .mem (some n) (some imm9.toInt)]]
+  | .stur ms t n imm9 => [.op ("stur" ++ ms.suffix) [.gpr t ms.reg, .mem (some n) (some imm9.toInt)]]
+  | .ldrR ms t n m scaled =>
+    [.op ("ldr" ++ ms.suffix) [.gpr t ms.reg, .memR n m (if scaled then some ms.log else none)]]
+  | .strR ms t n m scaled =>
+    [.op ("str" ++ ms.suffix) [.gpr t ms.reg, .memR n m (if scaled then some ms.log else none)]]
+  | .ldrPost ms t n off => [.op ("ldr" ++ ms.suffix) [.gpr t ms.reg, .memPost n off]]
   | .ldp t1 t2 n off => [.op "ldp" [t1.ox, t2.ox, .at n off]]
   | .stp t1 t2 n off => [.op "stp" [t1.ox, t2.ox, .at n off]]
   | .strz n off => [.op "str" [.xzr, .at n off]]
@@ -383,11 +437,15 @@ def Instr.ins : Instr → List Ins
   | .vop op => [op.insn]
   | .ldrq t n off => [.op "ldr" [.q t, .at n off]]
   | .ldurq t n imm9 => [.op "ldur" [.q t, .mem (some n) (some imm9.toInt)]]
+  | .sturq t n imm9 => [.op "stur" [.q t, .mem (some n) (some imm9.toInt)]]
+  | .ldrd t n off => [.op "ldr" [.scalar "d" t, .at n off]]
   | .ldrqTbl t n off .. => [.op "ldr" [.q t, .at n off]]
   | .ldrTbl sz t n off .. => [.op "ldr" [.gpr t sz, .at n off]]
   | .strq t n off => [.op "str" [.q t, .at n off]]
   | .ldpq t1 t2 n off => [.op "ldp" [.q t1, .q t2, .at n off]]
   | .stpq t1 t2 n off => [.op "stp" [.q t1, .q t2, .at n off]]
+  | .ldpqPost t1 t2 n off => [.op "ldp" [.q t1, .q t2, .memPost n off]]
+  | .stpqPost t1 t2 n off => [.op "stp" [.q t1, .q t2, .memPost n off]]
   | .umov .w d n i => [.op "umov" [d.ow, .elem n "s" i]]
   | .umov .x d n i => [.op "umov" [d.ox, .elem n "d" i]]
   | .mrsDit t => [.raw s!"mrs {t.name .x}, DIT"]

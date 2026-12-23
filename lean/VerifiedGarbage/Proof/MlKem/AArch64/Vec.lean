@@ -358,7 +358,7 @@ end
 
 /-- Whether an instruction writes a vector register. -/
 def writesV : Instr → Bool
-  | .vop _ | .ldrq .. | .ldurq .. | .ldrqTbl .. | .ldpq .. => true
+  | .vop _ | .ldrq .. | .ldurq .. | .ldrd .. | .ldrqTbl .. | .ldpq .. | .ldpqPost .. => true
   | _ => false
 
 theorem exec_v {i : Instr} (hi : writesV i = false) {s s' : State} (h : exec i s = some s') :

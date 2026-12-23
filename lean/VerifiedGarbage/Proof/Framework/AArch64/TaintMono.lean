@@ -42,6 +42,10 @@ theorem step_mono {τ σ τ' : T} (i : Instr) (h : τ.subset σ = true) (hs : st
     fun hab => by
       simp only [Bool.and_eq_true] at hab ⊢; exact ⟨pub_mono h hab.1, pub_mono h hab.2⟩
   cases i <;> simp only [step, stepFn, reduceCtorEq] at hs ⊢
+  case ldrR | strR =>
+    split at hs <;> [rename_i hn; cases hs]
+    cases hs
+    exact ⟨_, by simp only [and2 hn, ↓reduceIte]; rfl, by first | exact set_mono h _ id | exact h⟩
   all_goals first
     | (cases hs; exact ⟨_, rfl, set_mono h _ and2⟩)
     | (cases hs; exact ⟨_, rfl, set_mono h _ (pub_mono h)⟩)
@@ -83,13 +87,16 @@ def gprDst : Instr → Option Reg
   | .madd _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .ror _ d .. | .lsr _ d .. | .lsl _ d ..
   | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .addSp d _ | .subSp d _ | .movz _ d .. | .movn _ d .. | .movk _ d .. | .ldr _ d .. | .ldrb d ..
   | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldurh d ..
+  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .addsShift _ _ d ..
+  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .mov32 d _ | .asr _ d ..
+  | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldpqPost _ _ d _ | .stpqPost _ _ d _
   | .ldrSp d _ | .umov _ d .. | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
   | _ => none
 
 /-- `i` writes no register of `F`. -/
 def keepsI (F : T) (i : Instr) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .popPair t1 t2 _ => !F.mem t1 && !F.mem t2
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !F.mem t1 && !F.mem t2
   | _ =>
     match gprDst i with
     | some d => !F.mem d
@@ -106,7 +113,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF 
     (hΦ : Φ.subset σ = true) (hs : step σ i = some σ') : Φ.subset σ' = true := by
   cases i <;> simp only [step, stepFn, reduceCtorEq] at hs <;>
     simp only [keepsI, gprDst, Bool.not_eq_true'] at hk
-  case ldp =>
+  case ldp | ldrPost =>
     split at hs <;> [skip; cases hs]
     cases hs
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
@@ -261,7 +268,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg
     exact le_iff.mpr ⟨Taint.set_keeps hΦF' hΦ' hg _, hΦv⟩
-  | ldrq | ldurq | ldpq => exact ordinary hs (none rfl)
+  | ldrq | ldurq | ldrd | ldpq | ldpqPost => exact ordinary hs (none rfl)
   | ldrqTbl t n off name ws =>
     simp only [step, Option.some.injEq] at hs; subst hs
     refine le_iff.mpr ⟨hΦ', ?_⟩
@@ -336,6 +343,7 @@ instance : VG.Taint.LeFrame taint where
       simp [RegSet.mem, RegSet.empty]
     simp only [keeps, Taint.keepsI]
     split
+    · rw [h, h]; rfl
     · rw [h, h]; rfl
     · rw [h, h]; rfl
     · split

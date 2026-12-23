@@ -26,10 +26,13 @@ one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
   (`R0` is `x0` and `w0`); a load or store is a `MOV` of its size
   (`MOVD`, `MOVWU`, `MOVHU`, `MOVBU`, `FMOVQ` for `q<n>`, `F<n>`), as is `mov` of a
   register (`MOVD`), a pair `LDP`,
-  `STP`, `FLDPQ` and `FSTPQ` of `(Rt1, Rt2)`, its address `off(Rn)`, `RSP`
-  the stack pointer, `ZR` the zero register;
-* a shifted register is `Rm@>sh` (rotated right), a wide immediate
-  `$(imm<<sh)`;
+  `STP`, `FLDPQ` and `FSTPQ` of `(Rt1, Rt2)`, its address `off(Rn)`, or
+  `(Rn)(Rm)` and `(Rn)(Rm<<sh)` with an offset in a register, or `off(Rn)` with
+  the suffix `.P` of a post-index one, `RSP`
+  the stack pointer, `ZR` the zero register, and `ldr d<n>` is `FMOVD` of `F<n>`;
+* a shifted register is `Rm@>sh` (rotated right), `Rm<<sh` or `Rm>>sh`, a wide
+  or shifted immediate `$(imm<<sh)`; `ubfx` and `bfxil` have the width between
+  the source and the destination (`UBFX $lsb, Rn, $width, Rd`);
 * an Advanced SIMD instruction is `V` and Arm's mnemonic (`VADD`, `umov`
   being `VMOV`), but the cryptographic ones (`AESE`, `SHA256H`), its
   register `V<n>.<arrangement>` with the arrangement written count last
@@ -45,8 +48,9 @@ assembler records `alloc`'s frames, below), does not have (`goMissing`:
 `mov`, `mul v5.8h, v24.8h, v0.h[2]`, whose vector form Go has), or whose
 operands it refuses (a `movz`, `movn` or `movk` of 0, an `ldp` of one
 register twice) or encodes as another instruction (an `ldur` or `ldurh` whose
-offset `ldr` or `ldrh` has too: one `MOV` names both, and Go's assembler takes
-the scaled form),
+offset `ldr` or `ldrh` has too, and so the other sizes and the stores: one
+`MOV` names both, and Go's assembler takes the scaled form; `#0, lsl #12`; a
+byte's `[x<n>, x<m>, lsl #0]`),
 is its machine code, `WORD $<word>`, which the assembler only copies,
 followed by a comment with the instruction's text (`Instr.asm`). Among Go's
 instructions is what the assembler and linker must see:
@@ -154,6 +158,8 @@ def Opnd.go : Opnd → Option String
   -- ("zero shifts cannot be handled correctly", `cmd/internal/obj/arm64/asm7.go`).
   | .wide v sh => if v = 0 then none else s!"$({v}<<{sh})"
   | .ror r _ sh => s!"{r.go}@>{sh}"
+  | .shift r _ .lsl sh => s!"{r.go}<<{sh}"
+  | .shift r _ .lsr sh => s!"{r.go}>>{sh}"
   | .cond c => c.name.toUpper
   | .vec r a => s!"V{r.index}.{goArr a}"
   | .elem r e i => s!"V{r.index}.{e.toUpper}[{i}]"
@@ -162,6 +168,11 @@ def Opnd.go : Opnd → Option String
   | .list r len =>
     "[" ++ ", ".intercalate ((List.range len).map fun i => s!"V{(Nat.repeat VReg.succ i r).index}.B16") ++ "]"
   | .mem b off => s!"{(off.map toString).getD ""}({(b.map Reg.go).getD "RSP"})"
+  | .memR b m none => s!"({b.go})({m.go})"
+  -- An index that is not shifted has one encoding in Go's syntax, `lsl #0`'s not it.
+  | .memR _ _ (some 0) => none
+  | .memR b m (some k) => s!"({b.go})({m.go}<<{k})"
+  | .memPost b off => s!"{off}({b.go})"
   | .raw _ => none
 
 /-- Whether an operand is an Advanced SIMD register. -/
@@ -184,6 +195,7 @@ def goCrypto (m : String) : Bool := m.startsWith "aes" || m.startsWith "sha"
 assembler does not have it or does not take its operands. -/
 def Ins.go (i : Ins) : Option String := do
   let w := match i.ops with | .gpr _ .w :: _ => "W" | _ => ""
+  let p := if i.ops.any (· matches .memPost ..) then ".P" else ""
   let line := fun (name : String) (ops : List String) =>
     if ops.isEmpty then name else name ++ " " ++ ", ".intercalate ops
   match i.mnem, i.ops with
@@ -206,31 +218,47 @@ def Ins.go (i : Ins) : Option String := do
     | "madd", _, [d, n, m', a] | "umaddl", _, [d, n, m', a] =>
       return line (m.toUpper ++ w) [m', a, n, d]
     -- `MOVWU` loads a word and zero-extends it, as `ldr w` does.
-    | "ldr", .gpr _ .w :: _, [t, a] => return line "MOVWU" [a, t]
+    | "ldr", .gpr _ .w :: _, [t, a] => return line ("MOVWU" ++ p) [a, t]
     | "ldr", .q _ :: _, [t, a] => return line "FMOVQ" [a, t]
-    | "ldr", _, [t, a] => return line "MOVD" [a, t]
+    | "ldr", .scalar "d" r :: _, [_, a] => return line "FMOVD" [a, s!"F{r.index}"]
+    | "ldr", _, [t, a] => return line ("MOVD" ++ p) [a, t]
     | "str", .gpr _ .w :: _, [t, a] => return line "MOVW" [t, a]
     | "str", .q _ :: _, [t, a] => return line "FMOVQ" [t, a]
     | "str", _, [t, a] => return line "MOVD" [t, a]
-    | "ldrb", _, [t, a] => return line "MOVBU" [a, t]
+    | "ldrb", _, [t, a] => return line ("MOVBU" ++ p) [a, t]
     | "strb", _, [t, a] => return line "MOVB" [t, a]
-    | "ldrh", _, [t, a] => return line "MOVHU" [a, t]
+    | "ldrh", _, [t, a] => return line ("MOVHU" ++ p) [a, t]
     | "strh", _, [t, a] => return line "MOVH" [t, a]
-    -- Go's `MOVHU` and `FMOVQ` are the unscaled `ldurh` and `ldur` only at an
-    -- offset `ldrh` and `ldr` do not have.
+    -- Go's `MOV`s are the unscaled `ldur` and `stur` only at an offset the
+    -- `ldr` or `str` of the size does not have.
+    | "ldurb", [_, .mem _ (some o)], [t, a] => if 0 ≤ o then none else return line "MOVBU" [a, t]
+    | "sturb", [_, .mem _ (some o)], [t, a] => if 0 ≤ o then none else return line "MOVB" [t, a]
+    | "sturh", [_, .mem _ (some o)], [t, a] =>
+      if 0 ≤ o ∧ o % 2 = 0 then none else return line "MOVH" [t, a]
+    | "ldur", [.gpr _ sz, .mem _ (some o)], [t, a] =>
+      if 0 ≤ o ∧ o % sz.bytes = 0 then none
+      else return line (if sz matches .w then "MOVWU" else "MOVD") [a, t]
+    | "stur", [.gpr _ sz, .mem _ (some o)], [t, a] =>
+      if 0 ≤ o ∧ o % sz.bytes = 0 then none
+      else return line (if sz matches .w then "MOVW" else "MOVD") [t, a]
+    | "stur", [.q _, .mem _ (some o)], [t, a] =>
+      if 0 ≤ o ∧ o % 16 = 0 then none else return line "FMOVQ" [t, a]
     | "ldurh", [_, .mem _ (some o)], [t, a] =>
       if 0 ≤ o ∧ o % 2 = 0 then none else return line "MOVHU" [a, t]
     | "ldur", [.q _, .mem _ (some o)], [t, a] =>
       if 0 ≤ o ∧ o % 16 = 0 then none else return line "FMOVQ" [a, t]
     -- `mov` of a general-purpose register; of a vector's, `VMOV`, below.
     | "mov", [.gpr _ .x, .gpr _ .x], [d, n] | "mov", [.gpr _ .x, .xzr], [d, n] => return line "MOVD" [n, d]
+    -- `MOVW` sign-extends into the 64-bit register, and `MOVWU` is `mov w`.
+    | "mov", [.gpr _ .w, .gpr _ .w], [d, n] => return line "MOVWU" [n, d]
+    | "ubfx", _, [d, n, l, k] | "bfxil", _, [d, n, l, k] => return line m.toUpper [l, n, k, d]
     -- Go's assembler refuses a pair whose two registers are one ("constrained
     -- unpredictable behavior").
     | "ldp", t :: _, [t1, t2, a] =>
       if t1 == t2 then none
-      else return s!"{if t matches .q _ then "FLDPQ" else "LDP"} {a}, ({t1}, {t2})"
+      else return s!"{if t matches .q _ then "FLDPQ" else "LDP"}{p} {a}, ({t1}, {t2})"
     | "stp", t :: _, [t1, t2, a] =>
-      return s!"{if t matches .q _ then "FSTPQ" else "STP"} ({t1}, {t2}), {a}"
+      return s!"{if t matches .q _ then "FSTPQ" else "STP"}{p} ({t1}, {t2}), {a}"
     | _, _, _ =>
       if ops.any Opnd.simd then
         -- Go's assembler has no instruction by element but `VDUP` and `VMOV`.

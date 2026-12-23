@@ -30,7 +30,7 @@ open VG.Spec.ChaCha20 (stateAt bytesAt)
 /-- The six other callee-saved vectors are never destinations. -/
 def keepsOtherV (i : Instr) : Bool :=
   match i with
-  | .ldpq t1 t2 _ _ => [VReg.v10, .v11, .v12, .v13, .v14, .v15].all fun v => v != t1 && v != t2
+  | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => [VReg.v10, .v11, .v12, .v13, .v14, .v15].all fun v => v != t1 && v != t2
   | _ =>
     match vdstOf i with
     | some .v10 | some .v11 | some .v12 | some .v13 | some .v14 | some .v15 => false
@@ -41,11 +41,13 @@ theorem keepsOtherV_ne {i : Instr} (hi : keepsOtherV i = true) {r : VReg}
   unfold keepsOtherV at hi
   unfold vclobbers
   split
-  · have h := List.all_eq_true.mp hi r (by revert hr h8 h9; cases r <;> decide)
-    simpa using h
-  rename_i hp
+  iterate 2
+    · have h := List.all_eq_true.mp hi r (by revert hr h8 h9; cases r <;> decide)
+      simpa using h
+  rename_i hp hp'
   split at hi
   · exact absurd rfl (hp _ _ _ _)
+  · exact absurd rfl (hp' _ _ _ _)
   rw [beq_eq_false_iff_ne]
   intro he
   rw [he] at hi

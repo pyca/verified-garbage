@@ -79,7 +79,7 @@ def vuses : VOp → Nat
   | .shift _ _ d n _ | .rev _ d n | .aese d n | .aesd d n | .aesmc d n | .aesimc d n | .sha1h d n | .sha1su1 d n
   | .sha256su0 d n | .sha512su0 d n | .sm4e d n | .xarS d n _ => v2 d n
   | .cmeq _ d n m | .cmp _ _ d n m | .bsel _ d n m | .logic _ d n m | .add _ d n m | .sub _ d n m | .ext d n m _
-  | .perm _ _ d n m | .tbl d n m | .umull _ d n m | .umlal _ d n m | .umullH _ d n m | .umlalH _ d n m | .mul d n m
+  | .perm _ _ d n m | .tbl d n m | .tbl8 d n m | .umull _ d n m | .umlal _ d n m | .umullH _ d n m | .umlalH _ d n m | .mul d n m
   | .mla d n m | .mls d n m | .sqdmulh d n m | .umin d n m | .mulH _ d n m | .mulHE _ d n m _ | .pmull _ d n m
   | .pmull8 _ d n m | .sha1 _ d n m | .sha1su0 d n m | .sha256h d n m | .sha256h2 d n m | .sha256su1 d n m
   | .sha512h d n m | .sha512h2 d n m | .sha512su1 d n m | .sm4ekey d n m | .sm3tt _ d n m _ | .sm3partw1 d n m
@@ -90,38 +90,52 @@ def vuses : VOp → Nat
 /-- What an instruction reads. -/
 def uses : Instr → Nat
   | .add _ _ n m | .sub _ _ n m | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m | .logic _ _ _ n m
-  | .logicRor _ _ _ n m _ | .bicRor _ _ n m _ | .extr _ _ n m _ | .mul _ _ n m | .umulh _ n m | .umull _ n m => g2 n m
+  | .logicRor _ _ _ n m _ | .bicRor _ _ n m _ | .extr _ _ n m _ | .mul _ _ n m | .umulh _ n m | .umull _ n m
+  | .cmp32 n m | .addShift _ _ _ n m _ | .addsShift _ _ _ n m _ | .cmpShift _ _ n m _ | .logicShift _ _ _ _ n m _
+  | .bic _ _ n m | .shiftv _ _ _ n m | .bfxil n m _ _ | .ldrR _ _ n m _ => g2 n m
   | .adcs _ _ n m | .sbcs _ _ n m | .adc _ _ n m | .sbc _ _ n m | .csel _ _ n m | .cselc _ _ n m _
   | .csneg _ _ n m _ => Nat.lor FL (g2 n m)
   | .ccmp _ n _ _ _ => Nat.lor FL (gb n)
+  | .ccmpR _ n m _ _ => Nat.lor FL (g2 n m)
   | .addImm _ _ n _ | .subImm _ _ n _ | .andImm _ n _ _ _ | .ror _ _ n _ | .lsr _ _ n _ | .lsl _ _ n _ | .clz _ _ n | .rbit _ _ n
   | .rev32 _ n | .rev _ n | .ldr _ _ n _ | .ldrb _ n _ | .ldp _ _ n _ | .ldrTbl _ _ n _ _ _ | .strz n _ | .stpz n _
-  | .tstImm n _ _ _ | .cmpImm n _ | .subsImm _ n _ | .mov _ n | .ldrh _ n _ | .ldurh _ n _ => g1 n
+  | .tstImm n _ _ _ | .cmpImm n _ | .subsImm _ n _ | .mov _ n | .ldrh _ n _ | .ldurh _ n _
+  | .cmpImm32 n _ | .subsImm32 _ n _ | .cmpImm12 _ n _ | .subsImm12 _ _ n _ | .addImm12 _ _ n _ | .subImm12 _ _ n _
+  | .andImm32 _ n _ _ | .andsImm _ n _ _ _ | .orrImm _ n _ _ _ | .mov32 _ n | .asr _ _ n _ | .ubfx _ n _ _
+  | .ldur _ _ n _ => g1 n
   | .madd _ _ n m a | .umaddl _ n m a => g3 n m a
   | .movk _ d _ _ => g1 d
-  | .str _ t n _ | .strb t n _ | .strh t n _ => g2 t n
+  | .str _ t n _ | .strb t n _ | .strh t n _ | .stur _ t n _ => g2 t n
+  | .strR _ t n m _ => g3 t n m
   | .stp t1 t2 n _ => g3 t1 t2 n
   | .strSp t _ => g1 t
   | .vop op => vuses op
-  | .ldrq t n _ | .strq t n _ | .ldurq t n _ | .ldrqTbl t n _ _ _ => Nat.lor (vb t) (gb n)
+  | .ldrq t n _ | .strq t n _ | .ldurq t n _ | .sturq t n _ | .ldrd t n _ | .ldrqTbl t n _ _ _ => Nat.lor (vb t) (gb n)
   | .ldpq t1 t2 n _ | .stpq t1 t2 n _ => Nat.lor (vb t1) (Nat.lor (vb t2) (gb n))
   | .umov .x _ n l => hb n l
   | .umov .w _ n _ => v1 n
   | .adrSym .. | .movz .. | .movn .. | .movBitmask .. | .movZr .. | .ldrSp .. | .addSp .. | .subSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
-  | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => BAD
+  | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
+  | .ldrPost .. | .ldpqPost .. | .stpqPost .. => BAD
 
 /-- What an instruction writes, whatever it was. -/
 def defs : Instr → Nat
-  | .adds _ d _ _ | .adcs _ d _ _ | .subs _ d _ _ | .sbcs _ d _ _ | .subsImm d _ _ => Nat.lor FL (gb d)
-  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .ccmp .. => FL
+  | .adds _ d _ _ | .adcs _ d _ _ | .subs _ d _ _ | .sbcs _ d _ _ | .subsImm d _ _
+  | .subsImm32 d _ _ | .subsImm12 _ d _ _ | .addsShift _ _ d _ _ _ | .andsImm d _ _ _ _ => Nat.lor FL (gb d)
+  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
+  | .cmpShift .. => FL
   | .add _ d _ _ | .sub _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _
   | .csneg _ d _ _ _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
   | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _
-  | .mrsDit d | .mov d _ | .movBitmask d _ _ _ | .movZr d | .ldrh d _ _ | .ldurh d _ _ => g1 d
+  | .mrsDit d | .mov d _ | .movBitmask d _ _ _ | .movZr d | .ldrh d _ _ | .ldurh d _ _
+  | .addImm12 _ d _ _ | .subImm12 _ d _ _ | .addShift _ _ d _ _ _ | .logicShift _ _ _ d _ _ _ | .bic _ d _ _
+  | .andImm32 d _ _ _ | .orrImm d _ _ _ _ | .mov32 d _ | .asr _ d _ _ | .shiftv _ _ d _ _ | .ubfx d _ _ _
+  | .bfxil d _ _ _ | .ldur _ d _ _ | .ldrR _ d _ _ _ => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
-  | .str .. | .strb .. | .strh .. | .ldurq .. | .stp .. | .strz .. | .stpz .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
+  | .str .. | .strb .. | .strh .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .ldrPost .. | .ldpqPost .. | .stpqPost ..
+  | .ldurq .. | .stp .. | .strz .. | .stpz .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
   | .barrier _ | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => 0
 
 /-- `D` without `d`. -/
@@ -620,7 +634,8 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     rw [Clean, show Nat.land D BAD = BAD &&& D from Nat.and_comm _ _, hx] at hc; cases hc
   have dl : ∀ {a b}, Nat.land m (Nat.lor a b) = 0 → Nat.land m a = 0 ∧ Nat.land m b = 0 := Clean.lor
   cases i <;> simp only [uses, defs, g1, g2, g3, v1] at hc hd ⊢
-  case blr | push | pop | pushPair | popPair | strLrPre | ldrLrPost | sturFp | ldurFp | alloc | free | allocDyn | freeDyn => exact absurd hc nope
+  case blr | push | pop | pushPair | popPair | strLrPre | ldrLrPost | sturFp | ldurFp | alloc | free | allocDyn | freeDyn
+    | ldrPost | ldpqPost | stpqPost => exact absurd hc nope
   case vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at he ⊢
     obtain ⟨⟨d, x⟩, hp, rfl⟩ := he
@@ -642,7 +657,37 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, addr, h.load, e, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he ⊢
     obtain ⟨a, ha, x, hl, rfl⟩ := he
     exact ⟨_, ⟨a, ha, x, hl, rfl⟩, h.write .., Kept.write _ _ _ hd, by simp only [addrs, e]⟩
-  case ldurh t n imm9 =>
+  case ldrR ms t n m sc =>
+    obtain ⟨hn, hm⟩ := Clean.lor hc
+    have e := h.g hn
+    have e' := h.g hm
+    simp only [reduceExec, addrR, h.load, e, e', Option.map_eq_some_iff] at he ⊢
+    obtain ⟨x, hl, rfl⟩ := he
+    exact ⟨_, ⟨x, hl, rfl⟩, h.write .., Kept.write _ _ _ hd, by simp only [addrs, addrR, e, e']⟩
+  case stur ms t n imm9 =>
+    obtain ⟨ht, hn⟩ := Clean.lor hc
+    have e := h.g hn
+    have e' := h.g ht
+    simp only [reduceExec, e, State.read, e'] at he ⊢
+    obtain ⟨r', hr, hs', g, v⟩ := h.store he
+    exact ⟨r', hr, hs'.dif0, ⟨fun _ => by rw [g], fun _ _ _ _ => by rw [half, half, v]⟩, by simp only [addrs, e]⟩
+  case strR ms t n m sc =>
+    obtain ⟨ht, hc⟩ := Clean.lor hc
+    obtain ⟨hn, hm⟩ := Clean.lor hc
+    have e := h.g hn
+    have e' := h.g ht
+    have e'' := h.g hm
+    simp only [reduceExec, addrR, e, State.read, e', e''] at he ⊢
+    obtain ⟨r', hr, hs', g, v⟩ := h.store he
+    exact ⟨r', hr, hs'.dif0, ⟨fun _ => by rw [g], fun _ _ _ _ => by rw [half, half, v]⟩, by simp only [addrs, addrR, e, e'']⟩
+  case sturq t n imm9 =>
+    obtain ⟨ht, hn⟩ := Clean.lor hc
+    have e := h.g hn
+    have e' := h.w ht
+    simp only [reduceExec, e, e'] at he ⊢
+    obtain ⟨r', hr, hs', g, v⟩ := h.store he
+    exact ⟨r', hr, hs'.dif0, ⟨fun _ => by rw [g], fun _ _ _ _ => by rw [half, half, v]⟩, by simp only [addrs, e]⟩
+  case ldurh t n imm9 | ldur ms t n imm9 =>
     have e := h.g hc
     simp only [reduceExec, h.load, e, Option.map_eq_some_iff] at he ⊢
     obtain ⟨x, hl, rfl⟩ := he
@@ -658,7 +703,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, addr, h.load, e, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he ⊢
     obtain ⟨a, ha, x, hl, rfl⟩ := he
     exact ⟨_, ⟨a, ha, x, hl, rfl⟩, h.write .., Kept.write _ _ _ hd, by simp only [addrs, e]⟩
-  case ldrq t n off =>
+  case ldrq t n off | ldrd t n off =>
     obtain ⟨hv, hn⟩ := Clean.lor hc
     have e := h.g hn
     simp only [reduceExec, addr, h.load, e, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he ⊢
@@ -813,6 +858,21 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
       · exact h.flags ..
       · exact h.flags ..
     · split <;> exact ⟨fun _ => rfl, fun _ _ _ _ => rfl⟩
+  case ccmpR sz n m nzcv cond =>
+    obtain ⟨hf, hc⟩ := Clean.lor hc
+    obtain ⟨hn, hm⟩ := Clean.lor hc
+    obtain ⟨c, n', z, v⟩ := h.f hf
+    have hh : cond.holds r = cond.holds s := by cases cond <;> simp only [CondCode.holds, c, n', z, v]
+    simp only [reduceExec, State.read, h.g hn, h.g hm, hh] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    cases he
+    refine ⟨_, rfl, ?_, ?_, by simp only [addrs]⟩
+    · split
+      · exact h.flags ..
+      · exact h.flags ..
+    · split <;> exact ⟨fun _ => rfl, fun _ _ _ _ => rfl⟩
   case cselc sz d n m cond =>
     obtain ⟨hf, hc⟩ := Clean.lor hc
     obtain ⟨hn, hm⟩ := Clean.lor hc
@@ -829,21 +889,46 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec, State.read, h.g hn, h.g hm, hh] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case tstImm n bitN immr imms | cmpImm n imm =>
+  case tstImm n bitN immr imms | cmpImm n imm | cmpImm32 n imm | cmpImm12 sz n imm =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.flags .., ⟨fun _ => rfl, fun _ _ _ _ => rfl⟩, by simp only [addrs]⟩
-  case subsImm d n imm =>
+  case andsImm d n bitN immr imms =>
+    simp only [reduceExec, State.read, h.g hc] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    cases he
+    refine ⟨_, rfl, ?_, ⟨(Kept.write (D := D) r .x _ (dl hd).2).x30, fun _ _ _ _ => rfl⟩, by simp only [addrs]⟩
+    rw [← dif_dif]
+    exact (h.write .x d _).flags _ _ _ _
+  case addsShift st sz d n m sh =>
+    obtain ⟨hn, hm⟩ := Clean.lor hc
+    simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    cases he
+    exact ⟨_, rfl, h.awc .., Kept.awc _ _ _ _ _ (dl hd).2, by simp only [addrs]⟩
+  case cmpShift st sz n m sh =>
+    obtain ⟨hn, hm⟩ := Clean.lor hc
+    simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
+    split at he <;> [skip; cases he]
+    rename_i hif
+    simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
+    cases he
+    exact ⟨_, rfl, h.flags .., ⟨fun _ => rfl, fun _ _ _ _ => rfl⟩, by simp only [addrs]⟩
+  case subsImm d n imm | subsImm32 d n imm | subsImm12 sz d n imm =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.awc .., Kept.awc _ _ _ _ _ (dl hd).2, by simp only [addrs]⟩
-  case tst sz n m | cmp n m =>
+  case tst sz n m | cmp n m | cmp32 n m =>
     obtain ⟨hn, hm⟩ := Clean.lor hc
     simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
     cases he
@@ -904,12 +989,14 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec] at he ⊢
     cases he
     exact ⟨_, rfl, h.dif0, Kept.refl _ _ _, by simp only [addrs]⟩
-  case add sz d n m | sub sz d n m | mul sz d n m | umulh d n m | umull d n m | logic op sz d n m =>
+  case add sz d n m | sub sz d n m | mul sz d n m | umulh d n m | umull d n m | logic op sz d n m
+    | bic sz d n m | shiftv st sz d n m =>
     obtain ⟨hn, hm⟩ := Clean.lor hc
     simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh =>
+  case logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh | addShift st sz d n m sh
+    | logicShift op st sz d n m sh | bfxil n m lsb width =>
     obtain ⟨hn, hm⟩ := Clean.lor hc
     simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢
     split at he <;> [skip; cases he]
@@ -917,21 +1004,22 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case addImm sz d n k | subImm sz d n k | ror sz d n k | lsr sz d n k | lsl sz d n k =>
+  case addImm sz d n k | subImm sz d n k | ror sz d n k | lsr sz d n k | lsl sz d n k
+    | addImm12 sz d n k | subImm12 sz d n k | asr sz d n k | ubfx d n lsb width =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case andImm d n bitN immr imms =>
+  case andImm d n bitN immr imms | andImm32 d n immr imms | orrImm d n bitN immr imms =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     split at he <;> [skip; cases he]
     rename_i hif
     simp only [ite_eq_left_of_eq_true _ _ (eq_true hif)]
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
-  case clz sz d n | rbit sz d n | rev32 d n | rev d n | mov d n =>
+  case clz sz d n | rbit sz d n | rev32 d n | rev d n | mov d n | mov32 d n =>
     simp only [reduceExec, State.read, h.g hc] at he ⊢
     cases he
     exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩

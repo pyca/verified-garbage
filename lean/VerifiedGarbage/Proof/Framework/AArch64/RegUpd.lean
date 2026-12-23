@@ -122,4 +122,32 @@ theorem exec_stpq_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
   split at h₂ <;> cases h₂
   exact ⟨_, rfl⟩
 
+/-- A successful `ldrPost` writes its register, then its base, which differ. -/
+theorem exec_ldrPost_eq {ms : MemSize} {t n : Reg} {off : Nat} {s s' : State}
+    (h : exec (.ldrPost ms t n off) s = some s') : t ≠ n ∧ ∃ v : BitVec 64,
+      s' = (s.write .x t v).write .x n (s.gpr n + BitVec.ofNat 64 off) := by
+  obtain ⟨h₀, h⟩ := Option.ite_none_right_eq_some.mp h
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨h₀.1, _, rfl⟩
+
+/-- A successful `ldpqPost` writes its two vector registers and its base. -/
+theorem exec_ldpqPost_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
+    (h : exec (.ldpqPost t1 t2 n off) s = some s') : ∃ x₁ x₂ : BitVec 128,
+      s' = ((s.setV t1 x₁).setV t2 x₂).write .x n (s.gpr n + BitVec.ofNat 64 off) := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨_, -, _, -, rfl⟩ := h
+  exact ⟨_, _, rfl⟩
+
+/-- A successful `stpqPost` changes memory and its base. -/
+theorem exec_stpqPost_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
+    (h : exec (.stpqPost t1 t2 n off) s = some s') : ∃ m : Mem,
+      s' = State.write { s with mem := m } .x n (s.gpr n + BitVec.ofNat 64 off) := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, State.store] at h
+  obtain ⟨_, h₁, _, h₂, rfl⟩ := h
+  split at h₁ <;> cases h₁
+  split at h₂ <;> cases h₂
+  exact ⟨_, rfl⟩
+
 end VG.AArch64

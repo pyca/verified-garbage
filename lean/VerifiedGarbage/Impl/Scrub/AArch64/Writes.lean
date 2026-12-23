@@ -32,14 +32,19 @@ def dstOf : Instr → Option Reg
   | .ldrLrPost _ => some .x30
   | .ldurFp => some .x29
   | .cselc _ d .. | .csneg _ d .. | .subsImm d .. | .mov d _ | .movBitmask d .. | .movZr d | .ldrh d .. | .ldurh d .. => some d
+  | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .addsShift _ _ d ..
+  | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .mov32 d _ | .asr _ d ..
+  | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. => some d
+  | .ldpqPost _ _ d _ | .stpqPost _ _ d _ => some d
   | .str .. | .strb .. | .strSp .. | .alloc _ | .free _ | .push _ | .vop _ | .ldrq .. | .ldrqTbl .. | .strq .. | .ldpq .. | .stpq .. | .tst .. | .ccmp ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .strh .. | .ldurq ..
+  | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 .. | .cmpShift .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .ldrPost ..
   | .ldp .. | .stp .. | .strz .. | .stpz .. | .pushPair .. | .popPair .. | .strLrPre _ | .sturFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
   match i with
-  | .ldp t1 t2 _ _ | .popPair t1 t2 _ => [t1, t2]
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => [t1, t2]
   | _ => (dstOf i).toList
 
 /-- Whether instruction `i` writes the general-purpose register `r`, one of
@@ -48,7 +53,7 @@ def dsts (i : Instr) : List Reg :=
 destination. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .popPair t1 t2 _ => r == t1 || r == t2
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => r == t1 || r == t2
   | _ => dstOf i == some r
 
 /-- Whether `r` is the frame pointer. -/
@@ -59,7 +64,7 @@ def Reg.isFp : Reg → Bool
 /-- Whether instruction `i` writes the frame pointer, or is a push of a frame
 that saves it (Go's is of two instructions, `strLrPre` and `sturFp`). -/
 def Instr.usesFp : Instr → Bool
-  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .pushPair t1 t2 _ => t1.isFp || t2.isFp
+  | .ldp t1 t2 _ _ | .popPair t1 t2 _ | .pushPair t1 t2 _ | .ldrPost _ t1 t2 _ => t1.isFp || t2.isFp
   | .sturFp | .strLrPre _ => true
   | i => match dstOf i with
     | some d => d.isFp
@@ -74,7 +79,7 @@ def VOp.dst : VOp → VReg
   | .mov d .. | .movi0 d | .dup _ d .. | .ins _ d .. | .dupS d .. => d
   | .logic _ d .. | .not d .. | .add _ d .. | .sub _ d .. | .shift _ _ d .. => d
   | .cmp _ _ d .. | .addv _ d _ | .uaddlv _ d _ => d
-  | .ext d .. | .rev _ d .. | .perm _ _ d .. | .tbl d .. => d
+  | .ext d .. | .rev _ d .. | .perm _ _ d .. | .tbl d .. | .tbl8 d .. => d
   | .dupE _ d .. | .insE _ d .. | .cmeq _ d .. | .bsel _ d .. | .tblN _ _ d .. => d
   | .umull _ d .. | .umlal _ d .. | .mul d .. | .mla d .. | .mls d .. => d
   | .umullH _ d .. | .umlalH _ d .. => d
@@ -88,18 +93,18 @@ def VOp.dst : VOp → VReg
   | .eor3 d .. | .bcax d .. | .rax1 d .. | .xar d .. | .xarS d .. => d
 
 /-- The vector register an instruction writes, if any: the first of the two
-`ldpq` writes (`vclobbers`). -/
+`ldpq` and `ldpqPost` write (`vclobbers`). -/
 def vdstOf : Instr → Option VReg
   | .vop op => some op.dst
-  | .ldrq d .. | .ldurq d .. | .ldrqTbl d .. | .ldpq d .. => some d
+  | .ldrq d .. | .ldurq d .. | .ldrd d .. | .ldrqTbl d .. | .ldpq d .. | .ldpqPost d .. => some d
   | _ => none
 
 /-- Whether instruction `i` writes the vector register `r`. The lemmas about
 the vector registers code keeps are stated with it, not with `vdstOf`, which
-names only the first of `ldpq`'s. -/
+names only the first of `ldpq`'s and `ldpqPost`'s. -/
 def vclobbers (i : Instr) (r : VReg) : Bool :=
   match i with
-  | .ldpq t1 t2 _ _ => r == t1 || r == t2
+  | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => r == t1 || r == t2
   | _ => vdstOf i == some r
 
 end VG.AArch64

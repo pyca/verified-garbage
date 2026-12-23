@@ -106,14 +106,14 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
-  | ldurh t n imm9 | ldurq t n imm9 =>
+  | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n k sc =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, Option.map_eq_some_iff.mpr ⟨v, load_unreached hA hm hv, rfl⟩, hm⟩
   | ldrb t n off | ldrh t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
-  | ldrq t n off =>
+  | ldrq t n off | ldrd t n off =>
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
@@ -132,6 +132,23 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     obtain ⟨a, ha, hs⟩ := h
     obtain ⟨e, h'⟩ := store_unreached hm hs
     exact ⟨_, ⟨a, ha, e⟩, h'⟩
+  | stur ms t n imm9 | strR ms t n k sc | sturq t n imm9 =>
+    obtain ⟨e, h'⟩ := store_unreached hm h
+    exact ⟨_, e, h'⟩
+  | ldrPost ms t n off =>
+    obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
+    obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
+    exact ⟨m, by simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withMem_gpr,
+      load_unreached hA hm hv, Option.map_some]; rfl, hm⟩
+  | stpqPost t1 t2 n off =>
+    obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨s₁, h₁, s₂, h₂, rfl⟩ := h
+    obtain ⟨e₁, a₁⟩ := store_unreached hm h₁
+    obtain ⟨e₂, a₂⟩ := store_unreached a₁ h₂
+    refine ⟨_, ?_, a₂⟩
+    simp only [exec, hh, and_self, ite_true, Option.bind_eq_some_iff, Option.map_eq_some_iff, State.withMem_gpr]
+    exact ⟨_, e₁, _, e₂, rfl⟩
   | strSp t off =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i ho; cases h]
@@ -142,7 +159,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     split at h <;> [rename_i ho; cases h]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, by simp only [ho, and_self, ite_true, State.withMem_sp, load_unreached hA hm hv, Option.map_some]; rfl, hm⟩
-  | ldp t1 t2 n off | ldpq t1 t2 n off =>
+  | ldp t1 t2 n off | ldpq t1 t2 n off | ldpqPost t1 t2 n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := h
@@ -161,7 +178,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     simp only [exec, Option.map_eq_some_iff] at h ⊢
     obtain ⟨⟨d, x⟩, he, rfl⟩ := h
     exact ⟨m, ⟨(d, x), he, rfl⟩, hm⟩
-  | ccmp sz n imm nzcv cond =>
+  | ccmp sz n imm nzcv cond | ccmpR sz n k nzcv cond =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i hh; cases h]
     simp only [hh, and_self, ite_true, Option.some.injEq, holds_withMem] at h ⊢; subst h
@@ -177,6 +194,9 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
   | blr _ => simp only [exec, reduceCtorEq] at h
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
+  | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h

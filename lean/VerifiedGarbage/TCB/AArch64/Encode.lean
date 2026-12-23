@@ -19,13 +19,13 @@ section C6.2 ("Alphabetical list of A64 base instructions") for the general
 purpose ones and C7.2 ("Alphabetical list of A64 Advanced SIMD and
 floating-point instructions") for the vector ones, by the name in each
 definition's docs, with the SVE2 `XAR` of the SVE chapter (C8.2). Where an
-alias is printed (`mov`, `cmp`, `tst`, `ror`, `lsl`, `lsr`, `mul`, `umull`, `not`)
+alias is printed (`mov`, `cmp`, `tst`, `ror`, `lsl`, `lsr`, `asr`, `ubfx`, `bfxil`, `mul`, `umull`, `not`)
 the encoding is the instruction it stands for, as its section says ("This
 instruction is an alias of …"). Every encoding is the one the assembler
 gives the printed text: `ldr`, `str`, `ldrb`, `strb`, `ldrh`, `strh` with an offset are
 the unsigned-offset forms (`LDR (immediate)`, … "Unsigned offset"), which the
-model's semantics require, never `LDUR`, whose forms are printed as `ldur` and
-`ldurh`; an `add`/`sub` immediate below
+model's semantics require, never `LDUR`, whose forms are printed as `ldur`,
+`ldurb` and `ldurh` (and `stur`, `sturb` and `sturh`); an `add`/`sub` immediate below
 4096 is unshifted.
 
 `encode` is `none` for an instruction whose operand does not fit its field,
@@ -78,6 +78,20 @@ def cond : CondCode → Nat
 imm12 Rn Rd`. -/
 def addSubImm (base : Nat) (sz : Size) (d n imm : Nat) : Option Nat :=
   if imm < 4096 then some (base ||| sf sz ||| imm * 2 ^ 10 ||| n * 2 ^ 5 ||| d) else none
+
+/-- The `shift` field (23–22) of an instruction whose second operand is
+shifted: LSL is `00` and LSR `01`. -/
+def shiftType : RegShift → Nat
+  | .lsl => 0
+  | .lsr => 1 * 2 ^ 22
+
+/-- An instruction `base` on `d`, `n` and `m` shifted by `sh` (`imm6`, bits
+15–10), `sh < size`. -/
+def shifted (base : Nat) (st : RegShift) (sz : Size) (d n m sh : Nat) : Option (List Nat) :=
+  if sh < sz.bits then some [base ||| sf sz ||| shiftType st ||| sh * 2 ^ 10 ||| rdnm d n m] else none
+
+/-- The `size` field (31–30) of a load or store of a general-purpose register. -/
+def msize (ms : MemSize) : Nat := ms.log * 2 ^ 30
 
 /-- The `size` field (23–22) of a vector instruction on the lanes of an
 arrangement. -/
@@ -202,6 +216,7 @@ def VOp.encode : VOp → Option Nat
     some (v3 (base ||| vsize a * 2 ^ 22) d n m)
   -- "TBL", "TBX": `0 Q 001110 000 Rm 0 len op 00 Rn Rd`, `1 ≤ len ≤ 4`.
   | .tbl d n m => some (v3 0x4E000000 d n m)
+  | .tbl8 d n m => some (v3 0x0E000000 d n m)
   | .tblN x len d n m =>
     if 1 ≤ len ∧ len ≤ 4 then
       some (v3 (0x4E000000 ||| (len - 1) * 2 ^ 13 ||| (if x then 1 * 2 ^ 12 else 0)) d n m)
@@ -331,6 +346,26 @@ def Instr.encode : Instr → Option (List Nat)
     if imm < 32 ∧ nzcv < 16 then
       some [0x7A400800 ||| sf sz ||| imm * 2 ^ 16 ||| cond c * 2 ^ 12 ||| n.index * 2 ^ 5 ||| nzcv]
     else none
+  -- "CCMP (register)": `sf 1 1 11010010 Rm cond 0 0 Rn 0 nzcv`.
+  | .ccmpR sz n m nzcv c =>
+    if nzcv < 16 then
+      some [0x7A400000 ||| sf sz ||| m.index * 2 ^ 16 ||| cond c * 2 ^ 12 ||| n.index * 2 ^ 5 ||| nzcv]
+    else none
+  -- The 32-bit forms of the same CMP and SUBS.
+  | .cmp32 n m => some [0x6B000000 ||| sf .w ||| rdnm r31 n.index m.index]
+  | .cmpImm32 n imm => (addSubImm 0x71000000 .w r31 n.index imm).map ([·])
+  | .subsImm32 d n imm => (addSubImm 0x71000000 .w d.index n.index imm).map ([·])
+  -- "SUBS (immediate)" (and "CMP (immediate)"), "ADD (immediate)" and "SUB
+  -- (immediate)" with `sh = 1` (bit 22).
+  | .cmpImm12 sz n imm => (addSubImm 0x71400000 sz r31 n.index imm).map ([·])
+  | .subsImm12 sz d n imm => (addSubImm 0x71400000 sz d.index n.index imm).map ([·])
+  | .addImm12 sz d n imm => (addSubImm 0x11400000 sz d.index n.index imm).map ([·])
+  | .subImm12 sz d n imm => (addSubImm 0x51400000 sz d.index n.index imm).map ([·])
+  -- "ADD", "ADDS" and "SUBS" (as "CMP") "(shifted register)": `sf op S 01011
+  -- shift 0 Rm imm6 Rn Rd`.
+  | .addShift st sz d n m sh => shifted 0x0B000000 st sz d.index n.index m.index sh
+  | .addsShift st sz d n m sh => shifted 0x2B000000 st sz d.index n.index m.index sh
+  | .cmpShift st sz n m sh => shifted 0x6B000000 st sz r31 n.index m.index sh
   -- "ADD (immediate)", "SUB (immediate)".
   | .addImm sz d n imm => (addSubImm 0x11000000 sz d.index n.index imm).map ([·])
   | .subImm sz d n imm => (addSubImm 0x51000000 sz d.index n.index imm).map ([·])
@@ -379,10 +414,21 @@ def Instr.encode : Instr → Option (List Nat)
     if sh < sz.bits then
       some [0x0A200000 ||| sf sz ||| 3 * 2 ^ 22 ||| sh * 2 ^ 10 ||| rdnm d.index n.index m.index]
     else none
+  -- The same with LSL and LSR; "BIC (shifted register)", no shift.
+  | .logicShift op st sz d n m sh =>
+    let base := match op with | .and => 0x0A000000 | .orr => 0x2A000000 | .eor => 0x4A000000
+    shifted base st sz d.index n.index m.index sh
+  | .bic sz d n m => some [0x0A200000 ||| sf sz ||| rdnm d.index n.index m.index]
   -- "AND (immediate)", 64-bit: `1 00 100100 N immr imms Rn Rd`.
   | .andImm d n bitN immr imms => bitmask 0x92000000 d.index n.index bitN immr imms
+  -- Its 32-bit form (`0 00 100100 0 immr imms Rn Rd`), "ANDS (immediate)" and
+  -- "ORR (immediate)", 64-bit (`opc = 11`, `01`).
+  | .andImm32 d n immr imms => bitmask 0x12000000 d.index n.index 0 immr imms
+  | .andsImm d n bitN immr imms => bitmask 0xF2000000 d.index n.index bitN immr imms
+  | .orrImm d n bitN immr imms => bitmask 0xB2000000 d.index n.index bitN immr imms
   -- "MOV (register)", 64-bit: ORR (shifted register), no shift, `Rn = 31`.
   | .mov d n => some [0x2A000000 ||| sf .x ||| rdnm d.index r31 n.index]
+  | .mov32 d n => some [0x2A000000 ||| sf .w ||| rdnm d.index r31 n.index]
   | .movZr d => some [0x2A000000 ||| sf .x ||| rdnm d.index r31 r31]
   -- "MOV (bitmask immediate)", 64-bit: ORR (immediate), `1 01 100100 N immr
   -- imms Rn Rd`, with `Rn = 31`.
@@ -409,6 +455,29 @@ def Instr.encode : Instr → Option (List Nat)
     if sh < sz.bits then
       some [0x53000000 ||| sf sz ||| nBit sz ||| ((sz.bits - sh) % sz.bits) * 2 ^ 16 |||
         (sz.bits - 1 - sh) * 2 ^ 10 ||| n.index * 2 ^ 5 ||| d.index]
+    else none
+  -- "ASR (immediate)": SBFM, `sf 00 100110 N immr imms Rn Rd`, with `immr =
+  -- sh`, `imms = size - 1`.
+  | .asr sz d n sh =>
+    if sh < sz.bits then
+      some [0x13000000 ||| sf sz ||| nBit sz ||| sh * 2 ^ 16 ||| (sz.bits - 1) * 2 ^ 10 |||
+        n.index * 2 ^ 5 ||| d.index]
+    else none
+  -- "LSLV", "LSRV": `sf 0 0 11010110 Rm 0010 op2 Rn Rd`, `op2` 00, 01.
+  | .shiftv st sz d n m =>
+    let base := match st with | .lsl => 0x1AC02000 | .lsr => 0x1AC02400
+    some [base ||| sf sz ||| rdnm d.index n.index m.index]
+  -- "UBFX", 64-bit: UBFM, and "BFXIL", 64-bit: BFM (`1 01 100110 1 immr imms Rn
+  -- Rd`), each with `immr = lsb`, `imms = lsb + width - 1`.
+  | .ubfx d n lsb width =>
+    if 1 ≤ width ∧ lsb + width ≤ 64 then
+      some [0x53000000 ||| sf .x ||| nBit .x ||| lsb * 2 ^ 16 ||| (lsb + width - 1) * 2 ^ 10 |||
+        n.index * 2 ^ 5 ||| d.index]
+    else none
+  | .bfxil d n lsb width =>
+    if 1 ≤ width ∧ lsb + width ≤ 64 then
+      some [0x33000000 ||| sf .x ||| nBit .x ||| lsb * 2 ^ 16 ||| (lsb + width - 1) * 2 ^ 10 |||
+        n.index * 2 ^ 5 ||| d.index]
     else none
   -- "MADD": `sf 00 11011 000 Rm 0 Ra Rn Rd`; "MUL" is MADD with `Ra = 31`.
   | .madd sz d n m a => some [0x1B000000 ||| sf sz ||| a.index * 2 ^ 10 ||| rdnm d.index n.index m.index]
@@ -452,6 +521,27 @@ def Instr.encode : Instr → Option (List Nat)
   -- 111 1 00 11 0 imm9 00 Rn Rt`.
   | .ldurh t n imm9 => some [0x78400000 ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
   | .ldurq t n imm9 => some [0x3CC00000 ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
+  -- "LDURB", "LDURH", "LDUR": `size 111 0 00 01 0 imm9 00 Rn Rt`; "STURB",
+  -- "STURH", "STUR": `opc = 00`; "STUR (SIMD&FP)", 128-bit: `00 111 1 00 10 0
+  -- imm9 00 Rn Rt`.
+  | .ldur ms t n imm9 =>
+    some [0x38400000 ||| msize ms ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
+  | .stur ms t n imm9 =>
+    some [0x38000000 ||| msize ms ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
+  | .sturq t n imm9 => some [0x3C800000 ||| imm9.toNat * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
+  -- "LDRB", "LDRH", "LDR (register)": `size 111 0 00 01 1 Rm option S 10 Rn
+  -- Rt`, `option = 011` (LSL), `S` whether the offset is shifted; "STRB",
+  -- "STRH", "STR (register)": `opc = 00`.
+  | .ldrR ms t n m scaled =>
+    some [0x38600800 ||| msize ms ||| 3 * 2 ^ 13 ||| scaled.toNat * 2 ^ 12 ||| rdnm t.index n.index m.index]
+  | .strR ms t n m scaled =>
+    some [0x38200800 ||| msize ms ||| 3 * 2 ^ 13 ||| scaled.toNat * 2 ^ 12 ||| rdnm t.index n.index m.index]
+  -- "LDRB", "LDRH", "LDR (immediate)", post-index: `size 111 0 00 01 0 imm9 01
+  -- Rn Rt`.
+  | .ldrPost ms t n off =>
+    if t ≠ n ∧ off < 256 then
+      some [0x38400400 ||| msize ms ||| off * 2 ^ 12 ||| n.index * 2 ^ 5 ||| t.index]
+    else none
   -- "LDP", "STP", 64-bit, signed offset: `10 101 0 010 L imm7 Rt2 Rn Rt`,
   -- `imm7 = off / 8`, `off` a multiple of 8 at most 504.
   | .ldp t1 t2 n off =>
@@ -506,6 +596,9 @@ def Instr.encode : Instr → Option (List Nat)
   -- As `ldr`: "LDR (immediate)", unsigned offset.
   | .ldrTbl sz t n off .. => ldst (if sz == .x then 0xF9400000 else 0xB9400000) sz.bytes t.index n.index off
   | .strq t n off => ldst 0x3D800000 16 t.index n.index off
+  -- "LDR (immediate, SIMD&FP)", 64-bit, unsigned offset: `11 111 1 01 01 imm12
+  -- Rn Rt`.
+  | .ldrd t n off => ldst 0xFD400000 8 t.index n.index off
   -- "LDP (SIMD&FP)", "STP (SIMD&FP)", 128-bit, signed offset: `10 101 1 010 L
   -- imm7 Rt2 Rn Rt`, `imm7 = off / 16`, `off` a multiple of 16 at most 1008.
   | .ldpq t1 t2 n off =>
@@ -515,6 +608,15 @@ def Instr.encode : Instr → Option (List Nat)
   | .stpq t1 t2 n off =>
     if off % 16 = 0 ∧ off ≤ 1008 then
       some [0xAD000000 ||| (off / 16) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  -- The same two, post-index: `10 101 1 001 L imm7 Rt2 Rn Rt`.
+  | .ldpqPost t1 t2 n off =>
+    if off % 16 = 0 ∧ off ≤ 1008 then
+      some [0xACC00000 ||| (off / 16) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  | .stpqPost t1 t2 n off =>
+    if off % 16 = 0 ∧ off ≤ 1008 then
+      some [0xAC800000 ||| (off / 16) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
     else none
   -- "UMOV": `0 Q 0 01110000 imm5 0 0111 1 Rn Rd`, `.s` (`Q = 0`) or `.d`
   -- (`Q = 1`).

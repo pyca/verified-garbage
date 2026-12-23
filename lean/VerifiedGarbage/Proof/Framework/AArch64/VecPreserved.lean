@@ -35,11 +35,14 @@ theorem vclobbers_of_vdstOf {i : Instr} {r : VReg} (h : vdstOf i = some r) : vcl
   split
   · simp only [vdstOf, Option.some.injEq] at h
     simp [h]
+  · simp only [vdstOf, Option.some.injEq] at h
+    simp [h]
   · simp [h]
 
 theorem vclobbers_of_none {i : Instr} (h : vdstOf i = none) (r : VReg) : vclobbers i r = false := by
   unfold vclobbers
   split
+  · cases h
   · cases h
   · rw [h]; rfl
 
@@ -58,12 +61,16 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
+  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 =>
+    simp only [reduceExec, State.store] at h
+    split at h <;> cases h; rfl
+  | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
   | strSp t off =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     simp only [State.store] at h
     split at h <;> cases h; rfl
-  | ldurh t n imm9 => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ldurh t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | ldurq t n imm9 =>
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h
     have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
@@ -72,7 +79,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
-  | ldrq t n off =>
+  | ldrq t n off | ldrd t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
@@ -93,7 +100,7 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     split at h <;> [skip; cases h]
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
     rfl
-  | ccmp sz n imm nzcv cond =>
+  | ccmp sz n imm nzcv cond | ccmpR sz n m nzcv cond =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
@@ -107,8 +114,16 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl
     simp only [State.setV, hcl.1, hcl.2, ite_false]
   | stpq t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpq_eq h; rfl
+  | ldpqPost t1 t2 n off =>
+    obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h
+    simp only [vclobbers, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcl
+    simp only [State.write, State.setV, hcl.1, hcl.2, ite_false]
+  | stpqPost t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
   | logicRor _ _ _ _ _ _ | bicRor _ _ _ _ _ | extr _ _ _ _ _ | addSp _ _ | subSp _ _ | addImm _ _ _ _ | andImm _ _ _ _ _ | tstImm _ _ _ _ | cmpImm _ _ | subsImm _ _ _
   | movBitmask _ _ _ _
+  | addImm12 _ _ _ _ | subImm12 _ _ _ _ | subsImm32 _ _ _ | subsImm12 _ _ _ _ | addShift _ _ _ _ _ _ | addsShift _ _ _ _ _ _
+  | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
+  | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
   | umov _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
@@ -173,7 +188,7 @@ def callerV : VReg → Bool
 /-- Fast syntactic check: the instruction does not write a callee-saved vector. -/
 def keepsV (i : Instr) : Bool :=
   match i with
-  | .ldpq t1 t2 _ _ => callerV t1 && callerV t2
+  | .ldpq t1 t2 _ _ | .ldpqPost t1 t2 _ _ => callerV t1 && callerV t2
   | _ =>
     match vdstOf i with
     | some .v8 | some .v9 | some .v10 | some .v11
@@ -184,6 +199,7 @@ theorem keepsV_of_none {i : Instr} (h : vdstOf i = none) : keepsV i = true := by
   unfold keepsV
   split
   · cases h
+  · cases h
   · rw [h]
 
 theorem keepsV_ne {i : Instr} (h : keepsV i = true) {r : VReg} (hr : r ∈ preservedV) :
@@ -191,13 +207,14 @@ theorem keepsV_ne {i : Instr} (h : keepsV i = true) {r : VReg} (hr : r ∈ prese
   unfold keepsV at h
   unfold vclobbers
   split at h
-  · rename_i t1 t2 _ _
+  case h_1 t1 t2 _ _ | h_2 t1 t2 _ _ =>
     simp only [Bool.and_eq_true] at h
     simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     constructor <;> rintro rfl <;> cases r <;> simp_all [preservedV, callerV]
-  · rename_i hp
+  · rename_i hp hp'
     split
     · exact absurd rfl (hp _ _ _ _)
+    · exact absurd rfl (hp' _ _ _ _)
     rw [beq_eq_false_iff_ne]
     intro e
     rw [e] at h

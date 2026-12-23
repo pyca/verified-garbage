@@ -42,15 +42,16 @@ through a general-purpose register. -/
 def base : Instr → Option (Reg × Nat)
   | .ldr _ _ n off | .str _ _ n off | .ldrb _ n off | .strb _ n off | .ldp _ _ n off
   | .stp _ _ n off | .strz n off | .stpz n off | .ldrq _ n off | .strq _ n off | .ldpq _ _ n off
-  | .stpq _ _ n off | .ldrh _ n off | .strh _ n off => some (n, off)
-  | .ldurh _ n imm9 | .ldurq _ n imm9 => some (n, (imm9.signExtend 64).toNat)
+  | .stpq _ _ n off | .ldrh _ n off | .strh _ n off | .ldrd _ n off => some (n, off)
+  | .ldrPost _ _ n _ | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => some (n, 0)
+  | .ldurh _ n imm9 | .ldurq _ n imm9 | .ldur _ _ n imm9 | .stur _ _ n imm9 | .sturq _ n imm9 => some (n, (imm9.signExtend 64).toNat)
   | _ => none
 
 theorem addrs_of_base {i : Instr} {n : Reg} {off : Nat} (h : base i = some (n, off)) (s : State) :
     (addrs i s).head? = some (s.gpr n + BitVec.ofNat 64 off) := by
   cases i <;> simp only [base, reduceCtorEq, Option.some.injEq, Prod.mk.injEq] at h <;>
     (obtain ⟨rfl, rfl⟩ := h
-     first | rfl | simp only [addrs, BitVec.ofNat_toNat, BitVec.setWidth_eq, List.head?_cons])
+     first | rfl | simp only [addrs, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_zero, List.head?_cons])
 
 /-- `τ`, with `n` public. -/
 def withPub (τ : RTaintL.T) (n : Reg) : RTaintL.T :=
@@ -110,7 +111,7 @@ instruction. -/
 /-- `clobbers i r`, as a function of the instruction last. -/
 def clobbersI (r : Reg) : Instr → Bool
   | .ldp t1 t2 _ _ => r == t1 || r == t2
-  | .popPair t1 t2 _ => r == t1 || r == t2
+  | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => r == t1 || r == t2
   | i => dstOf i == some r
 
 theorem clobbersI_eq (r : Reg) (i : Instr) : clobbersI r i = clobbers i r := by

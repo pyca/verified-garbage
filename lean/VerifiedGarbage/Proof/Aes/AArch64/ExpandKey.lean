@@ -52,7 +52,7 @@ open VG.Spec.Aes (sbox xtimes subBytes subWord rotWord rcon xorWord)
 /-- The instruction writes no vector register but `v0`–`v3`. -/
 def tabKept (i : Instr) : Bool :=
   match i with
-  | .ldpq .. => false
+  | .ldpq .. | .ldpqPost .. => false
   | _ =>
     match vdstOf i with
     | none | some .v0 | some .v1 | some .v2 | some .v3 => true
@@ -70,9 +70,11 @@ theorem _root_.VG.WP.keepsT {c : Prog isa} {s : State} {Q : State → Prop} (h :
   unfold vclobbers
   split
   · cases this
-  rename_i hp
+  · cases this
+  rename_i hp hp'
   split at this
   · exact absurd rfl (hp _ _ _ _)
+  · exact absurd rfl (hp' _ _ _ _)
   rw [beq_eq_false_iff_ne]
   intro e
   rw [e] at this

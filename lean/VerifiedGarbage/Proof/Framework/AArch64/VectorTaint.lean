@@ -32,7 +32,7 @@ def setV (τ : RegSet VReg) (v : VReg) (p : Bool) : RegSet VReg :=
 
 /-- Instructions that leave every vector register unchanged. -/
 def scalar : Instr → Bool
-  | .vop _ | .ldrq .. | .ldurq .. | .ldrqTbl .. | .ldpq .. | .umov .. => false
+  | .vop _ | .ldrq .. | .ldurq .. | .ldrd .. | .ldrqTbl .. | .ldpq .. | .ldpqPost .. | .umov .. => false
   | _ => true
 
 def afterV (τ : RegSet VReg) (i : Instr) : RegSet VReg :=
@@ -55,6 +55,8 @@ private theorem scalar_vectors {i : Instr} {s s' : State}
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; rfl
   case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; rfl
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; rfl
+  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; rfl
+  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; rfl
   all_goals
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
   all_goals

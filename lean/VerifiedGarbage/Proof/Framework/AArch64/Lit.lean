@@ -17,6 +17,8 @@ namespace VG.AArch64
 deriving instance Lean.ToExpr for VReg
 deriving instance Lean.ToExpr for Size
 deriving instance Lean.ToExpr for LogicOp
+deriving instance Lean.ToExpr for RegShift
+deriving instance Lean.ToExpr for MemSize
 deriving instance Lean.ToExpr for VArr
 deriving instance Lean.ToExpr for VLogicOp
 deriving instance Lean.ToExpr for VShiftOp

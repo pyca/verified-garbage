@@ -189,6 +189,48 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
       | some v =>
         rw [hl] at h; obtain rfl := Option.some.inj h
         exact runIn_same hm rfl rfl rfl rfl
+    case ldur ms d n imm9 =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm]
+      cases hl : s.load (s.gpr n + imm9.signExtend 64) ms.bytes with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
+    case ldrR ms d n k sc =>
+      simp only [reduceExec] at h ⊢
+      rw [load_in hm, show addrR (s.withM m) ms n k sc = addrR s ms n k sc from rfl]
+      cases hl : s.load (addrR s ms n k sc) ms.bytes with
+      | none => rw [hl] at h; cases h
+      | some v =>
+        rw [hl] at h; obtain rfl := Option.some.inj h
+        exact runIn_same hm rfl rfl rfl rfl
+    case ldrPost ms d n off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm]
+        cases hl : s.load (s.gpr n) ms.bytes with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h; obtain rfl := Option.some.inj h
+          exact runIn_same hm rfl rfl rfl rfl
+      · cases h
+    case stur | strR | sturq =>
+      simp only [reduceExec] at h ⊢
+      exact runIn_store hm h
+    case ldrd d n off =>
+      simp only [reduceExec, addr_withMS] at h ⊢
+      cases ha : addr s 8 n off with
+      | none => rw [ha] at h; cases h
+      | some a =>
+        rw [ha] at h; simp only [Option.bind_some] at h ⊢
+        rw [load_in hm]
+        cases hl : s.load a 8 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h; obtain rfl := Option.some.inj h
+          exact runIn_same hm rfl rfl rfl rfl
     case ldrq d n off =>
       simp only [reduceExec, addr_withMS] at h ⊢
       cases ha : addr s 16 n off with
@@ -243,6 +285,38 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
           | some v' =>
             rw [hl'] at h; obtain rfl := Option.some.inj h
             exact runIn_same hm rfl rfl rfl rfl
+      · cases h
+    case ldpqPost d₁ d₂ n off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc), load_in hm, load_in hm]
+        cases hl : s.load (s.gpr n) 16 with
+        | none => rw [hl] at h; cases h
+        | some v =>
+          rw [hl] at h
+          simp only [Option.bind_some] at h ⊢
+          cases hl' : s.load (s.gpr n + 16) 16 with
+          | none => rw [hl'] at h; cases h
+          | some v' =>
+            rw [hl'] at h; obtain rfl := Option.some.inj h
+            exact runIn_same hm rfl rfl rfl rfl
+      · cases h
+    case stpqPost d₁ d₂ n off =>
+      simp only [reduceExec] at h ⊢
+      split at h
+      · rename_i hc
+        rw [ite_eq_left_of_eq_true _ _ (eq_true hc)]
+        obtain ⟨u, hu, h⟩ := Option.bind_eq_some_iff.mp h
+        obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp h
+        obtain ⟨e₁, r₁, w₁, y₁, i₁, o₁⟩ := store_in hm hu
+        change RunIn s _ m (((s.withM m).store _ 16 (s.v d₁)).bind
+          fun s' => (s'.store _ 16 (s.v d₂)).map fun s'' => s''.write .x n (s.gpr n + BitVec.ofNat 64 off))
+        rw [e₁, Option.bind_some]
+        obtain ⟨e₂, r₂, w₂, y₂, i₂, o₂⟩ := store_in i₁ hw
+        rw [e₂, Option.map_some]
+        exact ⟨_, rfl, r₂.trans r₁, w₂.trans w₁, y₂.trans y₁, i₂, fun x hx =>
+          (o₁ x hx).trans (o₂ x (by rw [w₁]; exact hx))⟩
       · cases h
     case str sz d n off =>
       simp only [reduceExec, addr_withMS] at h ⊢
@@ -347,6 +421,19 @@ theorem exec_in {i : Instr} {s t : State} {m : Mem} (hm : MemIn (s.rd ++ s.wr) s
     case ccmp sz n imm nzcv cond =>
       have e : exec (.ccmp sz n imm nzcv cond) (s.withM m) =
           (exec (.ccmp sz n imm nzcv cond) s).map (·.withM m) := by
+        simp only [reduceExec, show CondCode.holds (s.withM m) cond = CondCode.holds s cond from rfl]
+        split
+        · rw [Option.map_some]; split <;> rfl
+        · rfl
+      rw [e, h, Option.map_some]
+      simp only [reduceExec] at h
+      split at h
+      · obtain rfl := Option.some.inj h
+        split <;> exact runIn_same hm rfl rfl rfl rfl
+      · cases h
+    case ccmpR sz n k nzcv cond =>
+      have e : exec (.ccmpR sz n k nzcv cond) (s.withM m) =
+          (exec (.ccmpR sz n k nzcv cond) s).map (·.withM m) := by
         simp only [reduceExec, show CondCode.holds (s.withM m) cond = CondCode.holds s cond from rfl]
         split
         · rw [Option.map_some]; split <;> rfl

@@ -67,6 +67,9 @@ def regOnly : Instr → Bool
   | .add .. | .sub .. | .adds .. | .adcs .. | .subs .. | .sbcs .. | .adc .. | .sbc ..
   | .csel .. | .tst .. | .cselc .. | .csneg .. | .addImm .. | .subImm .. | .andImm ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
+  | .cmp32 .. | .cmpImm32 .. | .subsImm32 .. | .cmpImm12 .. | .subsImm12 .. | .addImm12 .. | .subImm12 ..
+  | .addShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm ..
+  | .mov32 .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
   | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .align ..
@@ -75,7 +78,8 @@ def regOnly : Instr → Bool
 
 /-- The stores, which write memory from registers. -/
 def isStore : Instr → Bool
-  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. => true
+  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp ..
+  | .stur .. | .strR .. | .sturq .. | .stpqPost .. => true
   | _ => false
 
 /-- The instructions that read no memory and no `syms`. -/
@@ -194,6 +198,20 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
       | some ad =>
         rw [ha] at h₁ h₂
         exact (off_store hm h₁ h₂).1
+    case stur | strR | sturq => exact (off_store hm h₁ h₂).1
+    case stpqPost t1 t2 n off =>
+      simp only [reduceExec] at h₁ h₂
+      split at h₁
+      · rw [ite_eq_left_of_eq_true _ _ (eq_true (by assumption))] at h₂
+        obtain ⟨u₁, hu₁, h₁⟩ := Option.bind_eq_some_iff.mp h₁
+        obtain ⟨u₂, hu₂, h₂⟩ := Option.bind_eq_some_iff.mp h₂
+        obtain ⟨⟨hue, hum⟩, -, -⟩ := off_store hm hu₁ hu₂
+        obtain ⟨w₁, hw₁, rfl⟩ := Option.map_eq_some_iff.mp h₁
+        obtain ⟨w₂, hw₂, rfl⟩ := Option.map_eq_some_iff.mp h₂
+        rw [hue] at hw₂
+        obtain ⟨⟨hwe, hwm⟩, -, -⟩ := off_store hum hw₁ hw₂
+        exact ⟨by rw [hwe] <;> rfl, hwm⟩
+      · cases h₁
     case strSp t off =>
       simp only [reduceExec] at h₁ h₂
       split at h₁

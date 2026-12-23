@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.Proof.Framework.RegSet
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 
 /-!
 # Taint tracking for AArch64
@@ -52,33 +53,43 @@ can share this result between checks of the instruction from different taints. -
 def stepFn : Instr → Step
   | .add _ d n m | .sub _ d n m | .adds _ d n m | .subs _ d n m
   | .logic _ _ d n m | .logicRor _ _ d n m _ | .bicRor _ d n m _ | .extr _ d n m _
-  | .mul _ d n m | .umulh d n m | .umull d n m => ⟨fun τ =>
+  | .mul _ d n m | .umulh d n m | .umull d n m | .addShift _ _ d n m _ | .addsShift _ _ d n m _
+  | .logicShift _ _ _ d n m _ | .bic _ d n m | .shiftv _ _ d n m => ⟨fun τ =>
     some (set τ d (pub τ n && pub τ m))⟩
   -- This register-only domain conservatively treats the carry as secret.
   | .adcs _ d _ _ | .sbcs _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _
   | .cselc _ d _ _ _ | .csneg _ d _ _ _ => ⟨fun τ =>
     some (set τ d false)⟩
   -- Writing only the flags.
-  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .ccmp .. => ⟨fun τ => some τ⟩
+  | .tst .. | .tstImm .. | .cmp .. | .cmpImm .. | .ccmp .. | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 ..
+  | .cmpShift .. => ⟨fun τ => some τ⟩
   -- Nor does it track the addresses of statics.
   | .adrSym d _ => ⟨fun τ => some (set τ d false)⟩
   | .madd _ d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
   | .umaddl d n m a => ⟨fun τ => some (set τ d (pub τ n && pub τ m && pub τ a))⟩
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .rev32 d n
-  | .rev d n | .clz _ d n | .rbit _ d n | .subsImm d n _ | .mov d n => ⟨fun τ => some (set τ d (pub τ n))⟩
+  | .rev d n | .clz _ d n | .rbit _ d n | .subsImm d n _ | .mov d n
+  | .addImm12 _ d n _ | .subImm12 _ d n _ | .subsImm32 d n _ | .subsImm12 _ d n _ | .andImm32 d n _ _ | .andsImm d n _ _ _
+  | .orrImm d n _ _ _ | .mov32 d n | .asr _ d n _ | .ubfx d n _ _ => ⟨fun τ => some (set τ d (pub τ n))⟩
+  | .bfxil d n _ _ => ⟨fun τ => some (set τ d (pub τ d && pub τ n))⟩
   | .addSp d _ | .subSp d _ | .movz _ d _ _ | .movn _ d _ _ | .movBitmask d _ _ _ | .movZr d => ⟨fun τ => some (set τ d true)⟩
   | .movk _ d _ _ => ⟨fun τ => some (set τ d (pub τ d))⟩
-  | .ldr _ t n _ | .ldrb t n _ | .ldrh t n _ | .ldurh t n _ => ⟨fun τ => if pub τ n then some (set τ t false) else none⟩
+  | .ldr _ t n _ | .ldrb t n _ | .ldrh t n _ | .ldurh t n _ | .ldur _ t n _ => ⟨fun τ => if pub τ n then some (set τ t false) else none⟩
+  | .ldrR _ t n m _ => ⟨fun τ => if pub τ n && pub τ m then some (set τ t false) else none⟩
+  | .strR _ _ n m _ => ⟨fun τ => if pub τ n && pub τ m then some τ else none⟩
+  -- A public base stays public: a public offset is added to it.
+  | .ldrPost _ t n _ => ⟨fun τ => if pub τ n then some (set (set τ t false) n true) else none⟩
+  | .ldpqPost _ _ n _ | .stpqPost _ _ n _ => ⟨fun τ => if pub τ n then some (set τ n true) else none⟩
   -- The stack pointer is public, and memory secret.
   | .ldrSp t _ => ⟨fun τ => some (set τ t false)⟩
   | .strSp _ _ => ⟨fun τ => some τ⟩
-  | .str _ _ n _ | .strb _ n _ | .strh _ n _ | .strz n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .str _ _ n _ | .strb _ n _ | .strh _ n _ | .strz n _ | .stur _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   | .ldp t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
   | .stp _ _ n _ | .stpz n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   -- Only as the instruction of an indirect call (`Code.icall`).
   | .blr _ => ⟨fun _ => none⟩
   | .vop _ => ⟨fun τ => some τ⟩
-  | .ldrq _ n _ | .strq _ n _ | .ldurq _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .ldrq _ n _ | .strq _ n _ | .ldurq _ n _ | .sturq _ n _ | .ldrd _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   -- Words of a table of constants, into a vector register, which this
   -- domain does not track; its offset in the table, an immediate, is observed.
   | .ldrqTbl .. => ⟨fun τ => some τ⟩
@@ -205,11 +216,11 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d (p := false) (fun h => absurd h Bool.false_ne_true)⟩
-  | tst sz n m | cmp n m =>
+  | tst sz n m | cmp n m | cmp32 n m =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.1, ha.2⟩
-  | tstImm n bitN immr imms | cmpImm n imm =>
+  | tstImm n bitN immr imms | cmpImm n imm | cmpImm32 n imm | cmpImm12 sz n imm | cmpShift st sz n m sh =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -223,6 +234,14 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       · split <;> split <;> exact ha.1
       · split <;> split <;> exact ha.2 r hr
     · simp only [reduceExec, h, ↓reduceIte, reduceCtorEq] at e₁
+  | ccmpR sz n m nzcv cond =>
+    obtain rfl := Option.some.inj hs
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    refine ⟨rfl, ?_, fun r hr => ?_⟩
+    · split <;> split <;> exact ha.1
+    · split <;> split <;> exact ha.2 r hr
   | adrSym d name =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
@@ -245,13 +264,14 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨rfl, ha.write .x d fun hp => ?_⟩
     simp only [Bool.and_eq_true] at hp
     rw [ha.reg hp.2, ha.read hp.1.1, ha.read hp.1.2]
-  | logic op sz d n m =>
+  | logic op sz d n m | bic sz d n m | shiftv st sz d n m =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     refine ⟨rfl, ha.write sz d fun hp => ?_⟩
     simp only [Bool.and_eq_true] at hp
     rw [ha.read hp.1, ha.read hp.2]
-  | logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh =>
+  | logicRor op sz d n m sh | bicRor sz d n m sh | extr sz d n m sh | addShift st sz d n m sh | addsShift st sz d n m sh
+  | logicShift op st sz d n m sh =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
@@ -265,18 +285,32 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d fun _ => by rw [ha.1]⟩
-  | addImm sz d n imm =>
+  | addImm sz d n imm | addImm12 sz d n imm | subImm12 sz d n imm | subsImm12 sz d n imm | asr sz d n sh =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
-  | andImm d n bitN immr imms | subsImm d n imm =>
+  | andImm d n bitN immr imms | subsImm d n imm | andsImm d n bitN immr imms | orrImm d n bitN immr imms | ubfx d n lsb width =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
     obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d fun hp => by rw [ha.read hp]⟩
+  | andImm32 d n immr imms | subsImm32 d n imm =>
+    obtain rfl := Option.some.inj hs
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    exact ⟨rfl, ha.write .w d fun hp => by rw [ha.read hp]⟩
+  | bfxil d n lsb width =>
+    obtain rfl := Option.some.inj hs
+    obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
+    obtain ⟨-, e₂⟩ := Option.ite_none_right_eq_some.mp e₂
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    refine ⟨rfl, ha.write .x d fun hp => ?_⟩
+    simp only [Bool.and_eq_true] at hp
+    rw [ha.read hp.1, ha.read hp.2]
   | subImm sz d n imm =>
     obtain rfl := Option.some.inj hs
     obtain ⟨-, e₁⟩ := Option.ite_none_right_eq_some.mp e₁
@@ -321,7 +355,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write sz d fun hp => by rw [ha.read hp]⟩
-  | rev32 d n =>
+  | rev32 d n | mov32 d n =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .w d fun hp => by rw [ha.read hp]⟩
@@ -385,6 +419,61 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     refine ⟨by simp [addrs, ha.reg hn], ?_⟩
     obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
     exact ha.write .w t fun h => by cases h
+  | ldur ms t n imm9 =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
+    exact ha.write .x t fun h => by cases h
+  | ldrR ms t n m sc =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    simp only [Bool.and_eq_true] at hn
+    refine ⟨by simp [addrs, addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₁; obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp e₂
+    exact ha.write .x t fun h => by cases h
+  | strR ms t n m sc =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    simp only [Bool.and_eq_true] at hn
+    refine ⟨by simp [addrs, addrR, ha.reg hn.1, ha.reg hn.2], ?_⟩
+    simp only [reduceExec, State.store] at e₁ e₂
+    split at e₁ <;> [cases e₁; cases e₁]
+    split at e₂ <;> [cases e₂; cases e₂]
+    exact ha
+  | stur ms t n imm9 | sturq t n imm9 =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    simp only [reduceExec, State.store] at e₁ e₂
+    split at e₁ <;> [cases e₁; cases e₁]
+    split at e₂ <;> [cases e₂; cases e₂]
+    exact ha
+  | ldrPost ms t n off =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq e₁; obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq e₂
+    exact (ha.write .x t fun h => by cases h).write .x n fun _ => by rw [ha.reg hn]
+  | ldpqPost t1 t2 n off =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq e₁; obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq e₂
+    exact Agree.write (s₁ := (s₁.setV _ _).setV _ _) (s₂ := (s₂.setV _ _).setV _ _) ha .x n fun _ => by rw [ha.reg hn]
+  | stpqPost t1 t2 n off =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    refine ⟨by simp [addrs, ha.reg hn], ?_⟩
+    obtain ⟨_, rfl⟩ := exec_stpqPost_eq e₁; obtain ⟨_, rfl⟩ := exec_stpqPost_eq e₂
+    exact Agree.write (s₁ := { s₁ with mem := _ }) (s₂ := { s₂ with mem := _ }) ha .x n fun _ => by rw [ha.reg hn]
   | ldurq t n imm9 =>
     simp only [step, stepFn] at hs
     split at hs <;> [skip; cases hs]
@@ -455,7 +544,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨⟨_, _⟩, -, rfl⟩ := e₁; obtain ⟨⟨_, _⟩, -, rfl⟩ := e₂
     exact ⟨rfl, ha.1, ha.2⟩
-  | ldrq t n off =>
+  | ldrq t n off | ldrd t n off =>
     simp only [step, stepFn] at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs

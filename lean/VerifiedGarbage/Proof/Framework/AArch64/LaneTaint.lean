@@ -34,6 +34,8 @@ private theorem scalar_vectors {i : Instr} {s s' : State}
   case stp => obtain ⟨_, rfl⟩ := exec_stp_eq he; rfl
   case stpz => obtain ⟨_, rfl⟩ := exec_stpz_eq he; rfl
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; rfl
+  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; rfl
+  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; rfl
   all_goals
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
   all_goals
@@ -532,6 +534,7 @@ instance : LeFrame taint where
       simp [RegSet.mem, RegSet.empty]
     simp only [keeps, AArch64.Taint.keepsI]
     split
+    · rw [h, h]; rfl
     · rw [h, h]; rfl
     · rw [h, h]; rfl
     · split

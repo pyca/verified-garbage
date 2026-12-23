@@ -76,17 +76,18 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
   cases i
   case vop op => simp only [exec, vop_tw h, Option.map_map]; rfl
   all_goals simp only [plainI, Bool.not_eq_true', Bool.or_eq_false_iff, Bool.false_eq_true] at h
-  all_goals try simp only [reduceExec, h, read_tw, write_tw, gpr_tw, awc_tw, addr_tw, store_tw, load_tw, holds_tw, setV_tw,
+  all_goals try simp only [reduceExec, h, read_tw, write_tw, gpr_tw, awc_tw, addr_tw, addrR, store_tw, load_tw, holds_tw, setV_tw,
     Option.map_some, Option.map_bind]
   all_goals try rfl
-  case ccmp c => split <;> [split <;> rfl; rfl]
+  case ccmp c | ccmpR c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrh | ldrq =>
+  case ldr | ldrb | ldrh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>
+  case ldrPost => generalize s.load _ _ = o; cases o <;> rfl
+  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
   case stp t₁ t₂ n off | stpz n off =>
     generalize s.store _ _ _ = o
@@ -99,13 +100,23 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
     cases o with
     | none => rfl
     | some s₁ => exact store_tw s₁ _ _ _
+  case stpqPost t₁ t₂ n off =>
+    rw [show (s.tw a f u).v = s.v from rfl]
+    generalize s.store _ _ _ = o
+    cases o with
+    | none => rfl
+    | some s₁ =>
+      simp only [Option.map_some, Option.bind_some, store_tw, Option.map_map]
+      generalize s₁.store _ _ _ = o; cases o with
+      | none => rfl
+      | some s₂ => exact congrArg some (write_tw h _)
 
 theorem addrs_tw {i : Instr} (h : plainI i = true) (s : State) : addrs i (s.tw a f u) = addrs i s := by
   cases i <;> first
     | cases h; done
     | rfl
     | (simp only [plainI, Bool.not_eq_true', Bool.or_eq_false_iff] at h
-       simp only [addrs, h, gpr_tw])
+       simp only [addrs, addrR, h, gpr_tw])
 
 theorem eval_tw {c : Cond} (h : plainC c = true) (s : State) : eval c (s.tw a f u) = eval c s := by
   cases c with
@@ -128,23 +139,25 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
   have hg : (s.unk u).gpr = s.gpr := rfl
   have ha : ∀ b n off, addr (s.unk u) b n off = addr s b n off := fun _ _ _ => rfl
   have hl : ∀ x n, (s.unk u).load x n = s.load x n := fun _ _ => rfl
+  have hr' : ∀ ms n m sc, addrR (s.unk u) ms n m sc = addrR s ms n m sc := fun _ _ _ _ => rfl
   have hsp : (s.unk u).sp = s.sp := rfl
   cases i
   case vop op =>
     have : op.eval (s.unk u) = op.eval s := by cases op <;> rfl
     simp only [exec, this, Option.map_map]; rfl
-  all_goals try simp only [reduceExec, hr, hg, ha, hl, hsp, store_unk, holds_unk,
+  all_goals try simp only [reduceExec, hr, hg, ha, hl, hr', hsp, store_unk, holds_unk,
     Option.map_some, Option.map_none, Option.map_bind]
   all_goals try rfl
-  case ccmp c => split <;> [split <;> rfl; rfl]
+  case ccmp c | ccmpR c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrh | ldrq =>
+  case ldr | ldrb | ldrh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>
+  case ldrPost => generalize s.load _ _ = o; cases o <;> rfl
+  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
   case stp t₁ t₂ n off | stpz n off =>
     generalize s.store _ _ _ = o
@@ -157,6 +170,16 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
     cases o with
     | none => rfl
     | some s₁ => exact store_unk s₁ _ _ _
+  case stpqPost t₁ t₂ n off =>
+    rw [show (s.unk u).v = s.v from rfl]
+    generalize s.store _ _ _ = o
+    cases o with
+    | none => rfl
+    | some s₁ =>
+      simp only [Option.map_some, Option.bind_some, store_unk, Option.map_map]
+      generalize s₁.store _ _ _ = o; cases o with
+      | none => rfl
+      | some s₂ => rfl
 
 theorem argI_cases {i : Instr} (h : argI i = true) : ∃ t off, i = .ldrSp t off ∧ t.isFp = false ∧ off < 16384 := by
   cases i <;> first
@@ -770,7 +793,7 @@ theorem exec_mw {i : Instr} (h : regI i = true) (s : State) (m : Mem) (w : List 
   all_goals try (cases h; done)
   all_goals try simp only [reduceExec, hr, hc, Option.map_some]
   all_goals try rfl
-  case ccmp c => split <;> [split <;> rfl; rfl]
+  case ccmp c | ccmpR c => split <;> [split <;> rfl; rfl]
   all_goals (rw [apply_ite (Option.map _)]; rfl)
 
 theorem regI_plain {i : Instr} (h : regI i = true) : plainI i = true := by

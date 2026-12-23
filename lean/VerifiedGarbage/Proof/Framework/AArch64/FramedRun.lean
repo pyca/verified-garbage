@@ -435,22 +435,27 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
   have hs₂ := store_same (rd := rd) hw (n := 2) (by decide)
   have hs₈ := store_same (rd := rd) hw (n := 8) (by decide)
   have hs₁₆ := store_same (rd := rd) hw (n := 16) (by decide)
+  have hmz : ∀ ms : MemSize, 0 < ms.bytes := fun ms => by cases ms <;> decide
+  have hlm := fun ms => load_same h (hmz ms)
+  have hsm := fun ms => store_same (rd := rd) hw (hmz ms)
+  have hr' : ∀ ms n m sc, addrR (s.withRegions rd wr) ms n m sc = addrR s ms n m sc := fun _ _ _ _ => rfl
   cases i
   case vop op =>
     have : op.eval (s.withRegions rd wr) = op.eval s := by cases op <;> rfl
     simp only [exec, this, Option.map_map]; rfl
-  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₂, hl₈, hl₁₆, hs, hs₁, hs₂, hs₈, hs₁₆, hsp, hh,
+  all_goals try simp only [reduceExec, hr, hg, ha, hv, hl, hl₁, hl₂, hl₈, hl₁₆, hs, hs₁, hs₂, hs₈, hs₁₆, hsp, hh, hlm, hsm, hr',
     Option.map_some, Option.map_none, Option.map_bind]
   all_goals try rfl
-  case ccmp c => split <;> [split <;> rfl; rfl]
+  case ccmp c | ccmpR c => split <;> [split <;> rfl; rfl]
   all_goals try (rw [apply_ite (Option.map _)]; rfl)
-  case ldr | ldrb | ldrh | ldrq =>
+  case ldr | ldrb | ldrh | ldrq | ldrd =>
     refine congrArg _ (funext fun x => ?_)
     rw [Function.comp_apply]; generalize s.load _ _ = o; cases o <;> rfl
-  case ldurh | ldurq => generalize s.load _ _ = o; cases o <;> rfl
+  case ldurh | ldurq | ldur | ldrR => generalize s.load _ _ = o; cases o <;> rfl
   all_goals rw [apply_ite (Option.map _)]; congr 1
   case ldrSp => generalize s.load _ _ = o; cases o <;> rfl
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off =>
+  case ldrPost => generalize s.load _ _ = o; cases o <;> rfl
+  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
   case stp t₁ t₂ n off =>
     cases o : s.store _ _ _ with
@@ -460,6 +465,13 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
     cases o : s.store _ _ _ with
     | none => rfl
     | some s₁ => exact store_same (s := s₁) (by rw [store_wr o]; exact hw) (by decide) _ _
+  case stpqPost t₁ t₂ n off =>
+    cases o : s.store _ _ _ with
+    | none => rfl
+    | some s₁ =>
+      simp only [Option.map_some, Option.bind_some,
+        store_same (rd := rd) (s := s₁) (n := 16) (by rw [store_wr o]; exact hw) (by decide), Option.map_map]
+      generalize s₁.store _ _ _ = o; cases o <;> rfl
 
 theorem execBlock_same : ∀ {is : List Instr} {s s' : State} {t : List Leak}, SameBytes (s.rd ++ s.wr) (rd ++ wr) → SameBytes s.wr wr →
     execBlock isa is s = some (s', t) → execBlock isa is (s.withRegions rd wr) = some (s'.withRegions rd wr, t)

@@ -26,7 +26,7 @@ namespace VG.AArch64
 def storesAt (ok : Nat → Bool) : Instr → Bool
   | .str .x _ .x3 d => ok d
   | .strq _ .x3 d => ok d && ok (d + 8)
-  | .str .. | .strb .. | .strh .. | .strSp .. | .strq .. | .stp .. | .stpq .. | .strz .. | .stpz .. | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _
+  | .str .. | .strb .. | .strh .. | .strSp .. | .strq .. | .stp .. | .stpq .. | .strz .. | .stpz .. | .stur .. | .strR .. | .sturq .. | .stpqPost .. | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _
   | .allocDyn .. | .freeDyn _ | .blr _ => false
   | i => !clobbers i .x3
 
@@ -39,11 +39,19 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     (hq : ∀ t n off, i ≠ .strq t n off) (hp : ∀ t1 t2 n off, i ≠ .stp t1 t2 n off)
     (hpq : ∀ t1 t2 n off, i ≠ .stpq t1 t2 n off)
     (hsp : ∀ t off, i ≠ .strSp t off) (hz : ∀ n off, i ≠ .strz n off)
-    (hpz : ∀ n off, i ≠ .stpz n off) (hh : ∀ t n off, i ≠ .strh t n off) : s'.mem = s.mem := by
+    (hpz : ∀ n off, i ≠ .stpz n off) (hh : ∀ t n off, i ≠ .strh t n off)
+    (hu : ∀ ms t n off, i ≠ .stur ms t n off) (hr : ∀ ms t n m sc, i ≠ .strR ms t n m sc)
+    (huq : ∀ t n off, i ≠ .sturq t n off) (hpp : ∀ t1 t2 n off, i ≠ .stpqPost t1 t2 n off) : s'.mem = s.mem := by
   cases i with
   | strz n off => exact absurd rfl (hz n off)
   | strh t n off => exact absurd rfl (hh t n off)
-  | ldurh t n imm9 | ldurq t n imm9 => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | stur ms t n imm9 => exact absurd rfl (hu ms t n imm9)
+  | strR ms t n m sc => exact absurd rfl (hr ms t n m sc)
+  | sturq t n imm9 => exact absurd rfl (huq t n imm9)
+  | stpqPost t1 t2 n off => exact absurd rfl (hpp t1 t2 n off)
+  | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
+  | ldpqPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
+  | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | stpz n off => exact absurd rfl (hpz n off)
   | strSp t off => exact absurd rfl (hsp t off)
   | stp t1 t2 n off => exact absurd rfl (hp t1 t2 n off)
@@ -61,7 +69,7 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
-  | ldrq t n off =>
+  | ldrq t n off | ldrd t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     rfl
@@ -74,7 +82,7 @@ theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
     split at h <;> [skip; cases h]
     obtain ⟨v, -, rfl⟩ := Option.map_eq_some_iff.mp h
     rfl
-  | ccmp sz n imm nzcv cond =>
+  | ccmp sz n imm nzcv cond | ccmpR sz n m nzcv cond =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
@@ -128,7 +136,8 @@ theorem exec_storeGet {ok : Nat → Bool} {i : Instr} {s s' : State} (hi : store
       | exact absurd hi (by decide)
       | exact congrFun (exec_mem_of_noStore h (by intros; simp_all) (by intros; simp_all)
           (by intros; simp_all) (by intros; simp_all) (by intros; simp_all) (by intros; simp_all)
-          (by intros; simp_all) (by intros; simp_all) (by intros; simp_all)) a
+          (by intros; simp_all) (by intros; simp_all) (by intros; simp_all) (by intros; simp_all)
+          (by intro _ _ _ _ sc; cases sc <;> simp_all) (by intros; simp_all) (by intros; simp_all)) a
   unfold storeGet
   rw [h3]
   refine Prod.ext rfl (funext fun a => ?_)

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 
 /-!
 # AArch64: the addresses of statics never change
@@ -26,6 +27,9 @@ namespace VG.AArch64
 
 theorem exec_syms {i : Instr} {s s' : State} (h : exec i s = some s') : s'.syms = s.syms := by
   cases i
+  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
+  case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
+  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
   case ldp | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -162,6 +166,9 @@ theorem exec_dit {i : Instr} {s s' : State} (hi : i.setsDit = false) (h : exec i
     s'.dit = s.dit := by
   cases i
   case msrDitImm => cases hi
+  case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
+  case ldpqPost => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
+  case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
   case ldp | ldpq =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
