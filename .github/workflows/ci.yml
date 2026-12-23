@@ -1156,9 +1156,12 @@ jobs:
         run: cargo test --locked --features cpu-features-env --no-run
       # Set the test runner after caching: its temporary path would otherwise
       # change the cache key, which includes CARGO_* environment variables.
+      # FIXED_ONLY: by default SDE's Pin aborts a program whose mmap gives, as
+      # a mere hint, an address where Pin has memory, as glibc's malloc does
+      # for a thread's heap; Linux would map it elsewhere.
       - name: Run the tests under SDE
         if: ${{ matrix.chip != 'native' && env.TESTS == 'true' }}
-        run: echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$SDE -$CHIP --" >> "$GITHUB_ENV"
+        run: echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$SDE -p -assert_on_memory_conflict -p FIXED_ONLY -$CHIP --" >> "$GITHUB_ENV"
         env:
           CHIP: ${{ matrix.chip }}
       # Only the tests of what depends on CPU features. Sharded jobs deal

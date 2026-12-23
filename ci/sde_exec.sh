@@ -4,8 +4,8 @@
 #
 # SDE's engine, Intel Pin, sometimes deadlocks in its handling of a Go
 # process's exit_group: in about 0.3-4% of exits of any Go program, a hello
-# world included (SDE 9.58 and 10.13.1; never seen with C programs). The
-# exiting thread waits for Pin's VM lock in PokeThreadOutOfCodeCache, as it
+# world included (SDE 9.58, 10.13.1 and 10.17.0; never seen with C programs).
+# The exiting thread waits for Pin's VM lock in PokeThreadOutOfCodeCache, as it
 # stops the other threads, and they wait on the same lock or on Pin's thread
 # list; the process never ends, and `go test` kills it at its timeout and
 # reports a failure. A process that SIGKILL ends never reaches that code: a
@@ -32,7 +32,9 @@ status=$(mktemp)
 limit=${VG_SDE_TIMEOUT:-1000}
 # In the background, and waited for with its stderr discarded, so that bash
 # does not print "Killed" for the SIGKILL.
-VG_TEST_EXIT_CODE=$status "$SDE" -icx -- "$@" <&0 &
+# FIXED_ONLY: as the Rust jobs' "Run the tests under SDE" (ci.yml) says; Go's
+# heap maps memory at hints too.
+VG_TEST_EXIT_CODE=$status "$SDE" -p -assert_on_memory_conflict -p FIXED_ONLY -icx -- "$@" <&0 &
 pid=$!
 
 # A file of /proc, as root where sudo needs no password (CI): the kernel
