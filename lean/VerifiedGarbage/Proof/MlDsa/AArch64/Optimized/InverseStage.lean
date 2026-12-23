@@ -3,14 +3,12 @@ module
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Inverse
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Bank
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Batch
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
+public import VerifiedGarbage.Proof.MlDsa.Arith.Pairs
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Vec
 
-/-! ### `MlDsa.AArch64.Optimized.InversePairs`, which this module and modules that import it used -/
-
-section
+/-! ## Several additions and subtractions at once, for two polynomials' butterflies -/
 
 @[expose] public section
 
@@ -94,146 +92,160 @@ theorem pairs_ok (ps : List PairRegs) (hn : (ps.flatMap PairRegs.all).Nodup)
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Optimized.InverseSchedule`, which only this module used -/
-
-section
-
--- Formerly `VerifiedGarbage/Proof/MlDsa/AArch64/Optimized/InverseBatch.lean`, which only this module imported.
-section
-
-@[expose] public section
+/-! ## The registers of one polynomial's butterflies -/
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc times butterfly butterflies)
 open VG.Proof.MlKem.AArch64 (VChg)
 
-def multiplyCode (ps : List (VReg × VReg)) : List Instr :=
-  ps.map (fun p => .vop (.sqdmulh p.2 p.1 .v21)) ++
-  (ps.map Prod.fst).map (fun d => .vop (.mul d d .v20)) ++
-  ps.map (fun p => .vop (.mls p.1 p.2 .v31))
+/-- The registers of a transform's vectors, with the one left over. -/
+def dataRegs : List VReg := [.v0,.v1,.v2,.v3,.v4,.v5,.v6,.v7,.v16]
 
-/-- Register-disjointness certificate for an inverse arithmetic batch.
-Every reciprocal multiply consumes the difference from its own input pair. -/
-structure BatchShape (ps : List PairRegs) (ms : List (VReg × VReg)) : Prop where
-  pairs : (ps.flatMap PairRegs.all).Nodup
-  data : (ms.map Prod.fst).Nodup
-  temps : (ms.map Prod.snd).Nodup
-  dataTemps : ∀ p∈ms, p.1∉ms.map Prod.snd
-  tempsData : ∀ p∈ms, p.2∉ms.map Prod.fst
-  rootData : .v20∉ms.map Prod.fst
-  rootTemps : .v20∉ms.map Prod.snd
-  recipTemps : .v21∉ms.map Prod.snd
-  qData : .v31∉ms.map Prod.fst
-  qTemps : .v31∉ms.map Prod.snd
-  rootPairs : .v20∉pairWrites ps
-  recipPairs : .v21∉pairWrites ps
-  qPairs : .v31∉pairWrites ps
-  sums : ∀ p∈ps, p.left∉ms.map Prod.snd ++ ms.map Prod.fst
-  products : ∀ p∈ps, ∃ temp, (p.free,temp)∈ms
+/-- What the first pass writes: those, and a root with its reciprocal. -/
+def runRegs : List VReg := dataRegs++[.v20,.v21]
 
-/-- Complete scheduled inverse batch: independent add/sub pairs followed by
-high-product, low-product, and reduction phases. -/
-theorem batch_ok (ps : List PairRegs) (ms : List (VReg × VReg)) (hshape : BatchShape ps ms)
-    {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int}
-    (hz : ∀ e<4, 0≤z e ∧ z e<8380417)
-    (hzw : ∀ e<4, vword (s.v .v20) e=BitVec.ofInt 32 (z e))
-    (hbw : ∀ e<4, vword (s.v .v21) e=BitVec.ofInt 32 (reciprocal (z e)))
-    (hqw : ∀ e<4, vword (s.v .v31) e=8380417#32)
-    (k : ∀ t, VChg (pairWrites ps ++ ms.map Prod.snd ++ ms.map Prod.fst) s t →
-      (∀ p∈ps, t.v p.left=VArr.s4.map2 (fun _ a b => a+b) (s.v p.left) (s.v p.right) ∧
-        t.v p.free=fastVector (VArr.s4.map2 (fun _ a b => a-b) (s.v p.left) (s.v p.right)) z) →
+/-- The nine registers are different ones of `dataRegs`. -/
+structure AllocOk (A : Alloc) : Prop where
+  inj : Function.Injective (fun i : Fin 8 => A.regs[i.val])
+  apart : ∀ i : Fin 8, A.regs[i.val] ≠ A.free
+  mem : ∀ i : Fin 8, A.regs[i.val] ∈ dataRegs
+  free : A.free ∈ dataRegs
+
+theorem AllocOk.first : AllocOk Alloc.first where
+  inj := show ∀ a b : Fin 8, Alloc.first.regs[a.val]=Alloc.first.regs[b.val] → a=b by decide +kernel
+  apart := by decide +kernel
+  mem := by decide +kernel
+  free := by decide +kernel
+
+theorem AllocOk.next {A : Alloc} (h : AllocOk A) (j : Fin 8) : AllocOk (A.next j) where
+  inj := (rename_shape A.regs j A.free h.inj h.apart).1
+  apart := (rename_shape A.regs j A.free h.inj h.apart).2
+  mem i := by
+    change (A.regs.set j.val A.free)[i.val] ∈ dataRegs
+    rw [Vector.getElem_set]
+    split
+    · exact h.free
+    · exact h.mem i
+  free := h.mem j
+
+theorem AllocOk.after {A : Alloc} (h : AllocOk A) (ps : List (Fin 8 × Fin 8)) : AllocOk (A.after ps) := by
+  induction ps generalizing A with
+  | nil => exact h
+  | cons p ps ih => exact ih (h.next p.2)
+
+/-- A root vector and its reciprocal, in registers that no butterfly writes, and `q`. -/
+structure RootIn (s : State) (zr br : VReg) (z : Nat → Int) : Prop where
+  rootApart : zr ∉ dataRegs
+  recipApart : br ∉ dataRegs
+  range : ∀ e<4, 0≤z e ∧ z e<8380417
+  root : ∀ e<4, vword (s.v zr) e=BitVec.ofInt 32 (z e)
+  recip : ∀ e<4, vword (s.v br) e=BitVec.ofInt 32 (reciprocal (z e))
+  q : ∀ e<4, vword (s.v .v31) e=8380417#32
+
+theorem RootIn.frame {s t : State} {zr br : VReg} {z : Nat → Int} (h : RootIn s zr br z)
+    (hc : VChg dataRegs s t) : RootIn t zr br z where
+  rootApart := h.rootApart
+  recipApart := h.recipApart
+  range := h.range
+  root := by rw [hc.get zr h.rootApart]; exact h.root
+  recip := by rw [hc.get br h.recipApart]; exact h.recip
+  q := by rw [hc.get .v31 (by decide)]; exact h.q
+
+theorem times_ok {d t zr br : VReg} (hd : d ∈ dataRegs) (ht : t ∈ dataRegs) (hdt : d ≠ t)
+    {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int} (hz : RootIn s zr br z)
+    (k : ∀ s', VChg [t,d] s s' → s'.v d=fastVector (s.v d) z → WP isa (.block rest) s' Q) :
+    WP isa (.block (times d t zr br ++ rest)) s Q := by
+  have h31 {r : VReg} (hr : r ∈ dataRegs) : r ≠ .v31 := fun h => absurd (h ▸ hr) (by decide)
+  refine fastMul_ok (d := d) (tmp := t) (qr := .v31) hdt (fun h => hz.rootApart (by rw [← h]; exact ht)) (h31 ht)
+    (h31 hd) hz.range hz.root hz.recip hz.q fun s' hc hv => k s' hc ?_
+  apply vec_ext
+  intro e he
+  rw [hv e he,fastVector_word _ _ he]
+
+/-- Vectors `i` and `j` after a butterfly. -/
+def pairValues (v : Vector (BitVec 128) 8) (i j : Fin 8) (z : Nat → Int) : Vector (BitVec 128) 8 :=
+  (v.set i.val (VArr.s4.map2 (fun _ a b => a+b) v[i.val] v[j.val])).set j.val
+    (fastVector (VArr.s4.map2 (fun _ a b => a-b) v[i.val] v[j.val]) z)
+
+/-- The bank after butterflies with one root. -/
+def groupValues (v : Vector (BitVec 128) 8) (z : Nat → Int) : List (Fin 8 × Fin 8) → Vector (BitVec 128) 8
+  | [] => v
+  | (i,j)::ps => groupValues (pairValues v i j z) z ps
+
+theorem VChg.sub_data {s t : State} {rs : List VReg} (h : VChg rs s t) (hr : ∀ r∈rs, r∈dataRegs) :
+    VChg dataRegs s t := h.mono fun r hm => hr r hm
+
+theorem butterfly_ok {A : Alloc} (hA : AllocOk A) (i j : Fin 8) {zr br : VReg}
+    {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int} {v : Vector (BitVec 128) 8}
+    (hv : Bank s A.regs v) (hz : RootIn s zr br z)
+    (k : ∀ t, VChg dataRegs s t → Bank t (A.next j).regs (pairValues v i j z) → WP isa (.block rest) t Q) :
+    WP isa (.block (butterfly A (i,j) zr br ++ rest)) s Q := by
+  unfold butterfly
+  simp only [List.cons_append,List.nil_append]
+  refine renamed_pair_ok (hA.apart i) (hA.apart j) fun a ha hsum hdiff => ?_
+  have hs : a.v A.regs[i.val]=VArr.s4.map2 (fun _ x y => x+y) (s.v A.regs[i.val]) (s.v A.regs[j.val]) := by
+    apply vec_ext
+    intro e he
+    rw [hsum e he,VG.AArch64.vword_map2 _ _ _ he]
+  have hd : a.v A.free=VArr.s4.map2 (fun _ x y => x-y) (s.v A.regs[i.val]) (s.v A.regs[j.val]) := by
+    apply vec_ext
+    intro e he
+    rw [hdiff e he,VG.AArch64.vword_map2 _ _ _ he]
+  have hbank := hv.pair hA.inj i j A.free hA.apart ha hs hd
+  have ha' : VChg dataRegs s a := VChg.sub_data ha (by
+    intro r hr
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact hA.free
+    · rw [List.mem_singleton.mp hr]; exact hA.mem i)
+  refine times_ok hA.free (hA.mem j) (Ne.symm (hA.apart j)) (hz.frame ha') fun t ht hm => ?_
+  refine k t ((ha'.trans (VChg.sub_data ht (by
+    intro r hr
+    rcases List.mem_cons.mp hr with rfl | hr
+    · exact hA.mem j
+    · rw [List.mem_singleton.mp hr]; exact hA.free))).mono (by simp)) ?_
+  have hn := hA.next j
+  intro l
+  have hl := hbank l
+  change t.v (A.regs.set j.val A.free)[l.val]=(pairValues v i j z)[l.val]
+  change a.v (A.regs.set j.val A.free)[l.val]=_ at hl
+  by_cases hjl : j = l
+  · subst l
+    simp only [pairValues,Vector.getElem_set,ite_true] at hl ⊢
+    rw [hm,hl]
+  · have hjl' : j.val ≠ l.val := fun h => hjl (Fin.ext h)
+    have hr : (A.regs.set j.val A.free)[l.val] ∉ [A.regs[j.val],A.free] := by
+      simp only [Vector.getElem_set,hjl',ite_false,List.mem_cons,List.not_mem_nil,or_false,not_or]
+      exact ⟨fun h => hjl (hA.inj h).symm,hA.apart l⟩
+    rw [ht.get _ hr,hl]
+    simp only [pairValues,Vector.getElem_set,hjl',ite_false]
+
+theorem butterflies_ok (ps : List (Fin 8 × Fin 8)) {A : Alloc} (hA : AllocOk A)
+    {zr br : VReg} {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int}
+    {v : Vector (BitVec 128) 8} (hv : Bank s A.regs v) (hz : RootIn s zr br z)
+    (k : ∀ t, VChg dataRegs s t → Bank t (A.after ps).regs (groupValues v z ps) →
       WP isa (.block rest) t Q) :
-    WP isa (.block (ps.flatMap PairRegs.code ++ multiplyCode ms ++ rest)) s Q := by
-  rw [List.append_assoc]
-  refine pairs_ok ps hshape.pairs fun a ha hv => ?_
-  refine multiply_batch_ok ms .v20 .v21 .v31 hshape.data hshape.temps hshape.dataTemps
-    hshape.tempsData hshape.rootData hshape.rootTemps hshape.recipTemps hshape.qData hshape.qTemps
-    hz ?_ ?_ ?_ fun t ht hm => ?_
-  · rw [ha.get .v20 hshape.rootPairs]
-    exact hzw
-  · rw [ha.get .v21 hshape.recipPairs]
-    exact hbw
-  · rw [ha.get .v31 hshape.qPairs]
-    exact hqw
-  · refine k t (VChg.mono (ha.trans ht) ?_) ?_
-    · intro r hr
-      simpa only [List.mem_append,or_assoc] using hr
-    · intro p hp
-      constructor
-      · rw [ht.get p.left (hshape.sums p hp)]
-        exact (hv p hp).1
-      · obtain ⟨temp,hmul⟩ := hshape.products p hp
-        apply vec_ext
-        intro e he
-        rw [hm (p.free,temp) hmul e he,(hv p hp).2,fastVector_word _ _ he]
+    WP isa (.block (butterflies zr br A ps ++ rest)) s Q := by
+  induction ps generalizing A s v with
+  | nil => exact k s (VChg.refl _ _) hv
+  | cons p ps ih =>
+    obtain ⟨i,j⟩ := p
+    simp only [butterflies,List.append_assoc]
+    refine butterfly_ok hA i j hv hz fun a ha hva => ?_
+    refine ih (hA.next j) hva (hz.frame ha) fun t ht hvt => ?_
+    exact k t ((ha.trans ht).mono (by simp)) hvt
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
-end
 
-end
-
-@[expose] public section
+/-! ## Three layers over eight vectors -/
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
-open VG.Impl.MlDsa.AArch64.Optimized.Inverse (CS qt batch)
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc groups)
+open VG.Proof.MlDsa.Pairs
 
 /-- Increasing inverse-layer gaps; the same seven groups occur in each pass. -/
 def steps : List (Nat × Nat) := [(1,0),(1,1),(1,2),(1,3),(2,0),(2,1),(4,0)]
-
-def indices (gap group : Nat) : List (Nat × Nat) :=
-  (List.range gap).map fun j => (2*gap*group+j,2*gap*group+j+gap)
-
-def pairs (st : CS) (ij : List (Nat × Nat)) : List PairRegs :=
-  (List.range ij.length).map fun j => ⟨st.regs[ij[j]!.1]!,st.regs[ij[j]!.2]!,st.free[j]!⟩
-
-def products (st : CS) (ij : List (Nat × Nat)) : List (VReg × VReg) :=
-  (List.range ij.length).map fun j => (st.free[j]!,qt j)
-
-/-- Discard accumulated code when computing only the register allocation. -/
-def next (st : CS) (p : Nat × Nat) : CS :=
-  let t := batch st (indices p.1 p.2)
-  {code := [],regs := t.regs,free := t.free}
-
-def before (i : Nat) : CS := (steps.take i).foldl next {}
-
-def stagePairs (i : Nat) : List PairRegs :=
-  pairs (before i) (indices steps[i]!.1 steps[i]!.2)
-
-def stageProducts (i : Nat) : List (VReg × VReg) :=
-  products (before i) (indices steps[i]!.1 steps[i]!.2)
-
-theorem stage_products (i : Fin 7) (p : PairRegs) (hp : p∈stagePairs i.val) :
-    ∃ temp, (p.free,temp)∈stageProducts i.val := by
-  have h : ∀ i : Fin 7, ∀ p∈stagePairs i.val,
-      ([VReg.v16,.v17,.v18,.v19].any fun temp => decide ((p.free,temp)∈stageProducts i.val))=true := by
-    decide +kernel
-  obtain ⟨temp,_,ht⟩ := List.any_eq_true.mp (h i p hp)
-  exact ⟨temp,of_decide_eq_true ht⟩
-
-/-- Small kernel-checked certificates discharge the actual register allocator's
-read/write disjointness for all seven concrete arithmetic groups. -/
-theorem stage_shape (i : Fin 7) : BatchShape (stagePairs i.val) (stageProducts i.val) := by
-  constructor <;> revert i <;> first | (decide +kernel) | exact fun i p hp => stage_products i p hp
-
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
-
-end
-
-end
-
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
-
-def regs (i : Nat) : Vector VReg 8 := Vector.ofFn fun k => (before i).regs[k.val]!
 
 def leftSide (i k : Nat) : Prop :=
   2*steps[i]!.1*steps[i]!.2≤k ∧ k<2*steps[i]!.1*steps[i]!.2+steps[i]!.1
@@ -246,9 +258,6 @@ def leftSource (i : Nat) (k : Fin 8) : Fin 8 :=
   ⟨(if rightSide i k.val then k.val-steps[i]!.1 else k.val)%8,Nat.mod_lt _ (by decide)⟩
 def rightSource (i : Nat) (k : Fin 8) : Fin 8 :=
   ⟨(if leftSide i k.val then k.val+steps[i]!.1 else k.val)%8,Nat.mod_lt _ (by decide)⟩
-def stagePair (i k : Nat) : PairRegs := (stagePairs i)[k%steps[i]!.1]!
-def stageClobs (i : Nat) : List VReg :=
-  pairWrites (stagePairs i) ++ (stageProducts i).map Prod.snd ++ (stageProducts i).map Prod.fst
 
 def stageValues (i : Nat) (v : Vector (BitVec 128) 8) (z : Nat → Int) : Vector (BitVec 128) 8 :=
   Vector.ofFn fun k =>
@@ -257,47 +266,38 @@ def stageValues (i : Nat) (v : Vector (BitVec 128) 8) (z : Nat → Int) : Vector
       (VArr.s4.map2 (fun _ a b => a-b) v[(leftSource i k).val] v[(rightSource i k).val]) z
     else v[k.val]
 
-/-- Finite register-geometry certificate, independent of coefficient values. -/
-theorem stage_geometry (i : Fin 7) (k : Fin 8) :
-    if leftSide i.val k.val then
-      stagePair i.val k.val∈stagePairs i.val ∧
-      (regs (i.val+1))[k.val]=(stagePair i.val k.val).left ∧
-      (stagePair i.val k.val).left=(regs i.val)[(leftSource i.val k).val] ∧
-      (stagePair i.val k.val).right=(regs i.val)[(rightSource i.val k).val]
-    else if rightSide i.val k.val then
-      stagePair i.val k.val∈stagePairs i.val ∧
-      (regs (i.val+1))[k.val]=(stagePair i.val k.val).free ∧
-      (stagePair i.val k.val).left=(regs i.val)[(leftSource i.val k).val] ∧
-      (stagePair i.val k.val).right=(regs i.val)[(rightSource i.val k).val]
-    else (regs (i.val+1))[k.val]=(regs i.val)[k.val] ∧ (regs i.val)[k.val]∉stageClobs i.val := by
-  revert i k
+def stagePairs (i : Fin 7) : List (Fin 8 × Fin 8) := groups[i.val]'i.isLt
+
+theorem stagePairs_ne (i : Fin 7) : ∀ p∈stagePairs i, p.1≠p.2 := by
+  exact (show ∀ i : Fin 7, ∀ p∈stagePairs i, p.1≠p.2 by decide) i
+
+theorem groupValues_eq (v : Vector (BitVec 128) 8) (z : Nat → Int) (ps : List (Fin 8 × Fin 8)) :
+    groupValues v z ps = pairsApply (fun a b => (VArr.s4.map2 (fun _ a b => a+b) a b,
+      fastVector (VArr.s4.map2 (fun _ a b => a-b) a b) z)) v ps := by
+  induction ps generalizing v with
+  | nil => rfl
+  | cons p ps ih => obtain ⟨i, j⟩ := p; exact ih _
+
+/-- Which pair of stage `i` holds each entry: a finite fact. -/
+theorem stagePairs_pairOf : ∀ i : Fin 7, ∀ k : Fin 8,
+    (entries (stagePairs i)).Nodup ∧
+    pairOf (stagePairs i) k = (if leftSide i.val k.val ∨ rightSide i.val k.val then
+      some (leftSource i.val k, rightSource i.val k) else none) ∧
+    (leftSide i.val k.val → leftSource i.val k = k) ∧
+    (rightSide i.val k.val → ¬leftSide i.val k.val ∧ leftSource i.val k ≠ k) := by
   decide +kernel
 
-/-- One concrete renamed group updates the logical bank exactly, regardless
-of its initial representatives. -/
-theorem stage_ok (i : Fin 7) {v : Vector (BitVec 128) 8}
-    {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int}
-    (hbank : Bank s (regs i.val) v)
-    (hz : ∀ e<4, 0≤z e ∧ z e<8380417)
-    (hzw : ∀ e<4, vword (s.v .v20) e=BitVec.ofInt 32 (z e))
-    (hbw : ∀ e<4, vword (s.v .v21) e=BitVec.ofInt 32 (reciprocal (z e)))
-    (hqw : ∀ e<4, vword (s.v .v31) e=8380417#32)
-    (k : ∀ t, VChg (stageClobs i.val) s t →
-      Bank t (regs (i.val+1)) (stageValues i.val v z) → WP isa (.block rest) t Q) :
-    WP isa (.block ((stagePairs i.val).flatMap PairRegs.code ++ multiplyCode (stageProducts i.val) ++ rest)) s Q := by
-  refine batch_ok _ _ (stage_shape i) hz hzw hbw hqw fun t ht hv => k t ht ?_
-  intro j
-  have hg := stage_geometry i j
-  change t.v (regs (i.val+1))[j.val] = (stageValues i.val v z)[j.val]
-  simp only [stageValues,Vector.getElem_ofFn]
-  by_cases hl : leftSide i.val j.val
-  · rw [ite_eq_left hl] at hg ⊢
-    rw [hg.2.1,(hv _ hg.1).1,hg.2.2.1,hg.2.2.2,hbank (leftSource i.val j),hbank (rightSource i.val j)]
-  · rw [ite_eq_right hl] at hg ⊢
-    by_cases hr : rightSide i.val j.val
-    · rw [ite_eq_left hr] at hg ⊢
-      rw [hg.2.1,(hv _ hg.1).2,hg.2.2.1,hg.2.2.2,hbank (leftSource i.val j),hbank (rightSource i.val j)]
-    · rw [ite_eq_right hr] at hg ⊢
-      rw [hg.1,ht.get _ hg.2,hbank j]
+/-- A group's butterflies, one after another, are the layer's values at each vector. -/
+theorem groupValues_stage (i : Fin 7) (v : Vector (BitVec 128) 8) (z : Nat → Int) :
+    groupValues v z (stagePairs i)=stageValues i.val v z := by
+  refine Vector.ext fun k hk => ?_
+  obtain ⟨hd, hp, hl, hr⟩ := stagePairs_pairOf i ⟨k, hk⟩
+  rw [groupValues_eq, pairsApply_get _ _ hd ⟨k, hk⟩, hp]
+  simp only [stageValues, Vector.getElem_ofFn]
+  by_cases h1 : leftSide i.val k
+  · simp only [h1, true_or, ite_true, hl h1]
+  · by_cases h2 : rightSide i.val k
+    · simp only [h1, h2, or_true, ite_true, ite_false, (hr h2).2]
+    · simp only [h1, h2, or_self, ite_false]
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse

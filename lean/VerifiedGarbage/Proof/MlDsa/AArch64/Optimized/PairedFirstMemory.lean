@@ -295,7 +295,8 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg)
 open VG.Impl.MlDsa.AArch64.Optimized.PairedBase
-open VG.Proof.MlDsa.AArch64.Optimized.Inverse (packedSteps packedRunValues PackedRoots localOffset)
+open VG.Proof.MlDsa.AArch64.Optimized.Inverse (packedSteps packedRunValues PackedRoots)
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (localOffset)
 
 def fiveCode : List Instr := packedCode packedSteps++stageRunCode (fun i => localOffset i.val) (List.finRange 7)
 
@@ -458,7 +459,8 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg)
 open VG.Impl.MlDsa.AArch64.Optimized.PairedBase
-open VG.Proof.MlDsa.AArch64.Optimized.Inverse (PackedRoots packedSteps packedRunValues localOffset)
+open VG.Proof.MlDsa.AArch64.Optimized.Inverse (PackedRoots packedSteps packedRunValues)
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (localOffset)
 
 def productFiveCode : List Instr := (List.range 8).flatMap product++fiveCode
 
@@ -490,7 +492,8 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg VMem)
 open VG.Impl.MlDsa.AArch64.Optimized.PairedBase
-open VG.Proof.MlDsa.AArch64.Optimized.Inverse (PackedRoots packedRoot localRoot localOffset fiveValues)
+open VG.Proof.MlDsa.AArch64.Optimized.Inverse (PackedRoots packedRoot localRoot fiveValues)
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (localOffset)
 
 def firstCode : List Instr := productFiveCode++(pairStores 16).map (fun p => Instr.strq p.1 .x0 p.2)
 def firstAdvance : List Instr :=

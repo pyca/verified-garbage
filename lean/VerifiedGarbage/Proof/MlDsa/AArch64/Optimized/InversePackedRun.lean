@@ -162,9 +162,9 @@ end
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc tableRoot packed1 packed2)
 open VG.Proof.MlKem.AArch64 (VChg)
 
-def packedRegs : List VReg := [.v0,.v1,.v2,.v3,.v4,.v5,.v6,.v7,.v16,.v17,.v18,.v19,.v20,.v21]
 def packedOffset (g len : Nat) : Nat := (if len=1 then 0 else 128)+32*g
 
 structure PackedRoots (s : State) (z : Nat → Nat → Nat → Int) : Prop where
@@ -177,68 +177,17 @@ structure PackedRoots (s : State) (z : Nat → Nat → Nat → Int) : Prop where
   recip : ∀ g<4, ∀ len, len=1 ∨ len=2 → ∀ e<4,
     vword (s.mem.read (s.gpr .x1+BitVec.ofNat 64 (packedOffset g len+16)) 16) e=BitVec.ofInt 32 (reciprocal (z g len e))
 
-theorem PackedRoots.frame {s t : State} {z : Nat → Nat → Nat → Int}
-    (h : PackedRoots s z) (hc : VChg packedRegs s t) : PackedRoots t z := by
+theorem PackedRoots.frame {s t : State} {z : Nat → Nat → Nat → Int} {clob : List VReg}
+    (h : PackedRoots s z) (hc : VChg clob s t) (hq : .v31∉clob) : PackedRoots t z := by
   refine ⟨?_,h.range,?_,?_,?_⟩
   · intro e he
-    rw [hc.get .v31 (by decide)]
+    rw [hc.get .v31 hq]
     exact h.q e he
   · simpa only [hc.rd,hc.wr,hc.gpr] using h.read
   · simpa only [hc.mem,hc.gpr] using h.root
   · simpa only [hc.mem,hc.gpr] using h.recip
 
-def packedGroupCode (g : Fin 4) (len : Nat) : List Instr :=
-  [.ldrq .v20 .x1 (packedOffset g.val len),.ldrq .v21 .x1 (packedOffset g.val len+16)] ++
-    VG.Impl.MlDsa.AArch64.Optimized.Inverse.packed (regs 0)[2*g.val] (regs 0)[2*g.val+1] len
-
-theorem initial_apart : ∀ a : Fin 8, (regs 0)[a.val]∉[.v20,.v21] := by decide +kernel
-
-theorem initial_small : ∀ a : Fin 8, (regs 0)[a.val]∉[.v16,.v17,.v18,.v19] := by decide +kernel
-
-theorem initial_inj : Function.Injective (fun a : Fin 8 => (regs 0)[a.val]) := by
-  exact (show ∀ a b : Fin 8, (regs 0)[a.val]=(regs 0)[b.val] → a=b by decide +kernel)
-
-theorem initial_clobs : ∀ i j : Fin 8, packedClobs (regs 0) i j⊆packedRegs := by decide +kernel
-
-theorem packedGroup_ok (g : Fin 4) (len : Nat) (hl : len=1 ∨ len=2)
-    {s : State} {rest : List Instr} {Q : State → Prop}
-    {v : Vector (BitVec 128) 8} {z : Nat → Nat → Nat → Int}
-    (hb : Bank s (regs 0) v) (hr : PackedRoots s z)
-    (k : ∀ t, VChg packedRegs s t → PackedRoots t z →
-      Bank t (regs 0) (packedValues v ⟨2*g.val,by omega_using []⟩ ⟨2*g.val+1,by omega_using []⟩ len (z g.val len)) →
-      WP isa (.block rest) t Q) :
-    WP isa (.block (packedGroupCode g len ++ rest)) s Q := by
-  have ho : packedOffset g len%16=0 ∧ packedOffset g len+16<65536 := by
-    rcases hl with rfl | rfl <;> simp [packedOffset] <;> omega_using []
-  let i : Fin 8 := ⟨2*g.val,by omega_using []⟩
-  let j : Fin 8 := ⟨2*g.val+1,by omega_using []⟩
-  simp only [packedGroupCode,List.append_assoc]
-  refine rootLoads_ok _ ho.1 ho.2 ?_ (hr.read g.val g.isLt len hl 16 (Or.inr rfl)) fun s₁ hc₁ hz₁ hbr₁ => ?_
-  · simpa only [Nat.add_zero] using hr.read g.val g.isLt len hl 0 (Or.inl rfl)
-  · have hbank : Bank s₁ (regs 0) v := by
-      intro a
-      rw [hc₁.get _ (initial_apart a)]
-      exact hb a
-    refine packedBank_ok (regs 0) i j len (by intro h; have := congrArg Fin.val h; simp only [i,j] at this; omega_using [this])
-      initial_inj initial_small hbank (hr.range g.val g.isLt len hl) ?_ ?_ ?_
-      fun t hc₂ hbt => ?_
-    · rw [hz₁]
-      exact hr.root g.val g.isLt len hl
-    · rw [hbr₁]
-      exact hr.recip g.val g.isLt len hl
-    · intro e he
-      rw [hc₁.get .v31 (by decide)]
-      exact hr.q e he
-    · have hc : VChg packedRegs s t := VChg.mono (hc₁.trans hc₂) (by
-        intro r hh
-        rcases List.mem_append.mp hh with hh | hh
-        · exact (show [.v20,.v21]⊆packedRegs by decide) hh
-        · exact initial_clobs i j hh)
-      exact k t hc (hr.frame hc) hbt
-
 def packedSteps : List (Fin 4 × Nat) := [(0,1),(1,1),(2,1),(3,1),(0,2),(1,2),(2,2),(3,2)]
-
-def packedCode (ps : List (Fin 4 × Nat)) : List Instr := ps.flatMap fun (g,len) => packedGroupCode g len
 
 def packedRunValues (v : Vector (BitVec 128) 8) (z : Nat → Nat → Nat → Int) :
     List (Fin 4 × Nat) → Vector (BitVec 128) 8
@@ -246,26 +195,134 @@ def packedRunValues (v : Vector (BitVec 128) 8) (z : Nat → Nat → Nat → Int
   | (g,len)::ps => packedRunValues
       (packedValues v ⟨2*g.val,by omega_using []⟩ ⟨2*g.val+1,by omega_using []⟩ len (z g.val len)) z ps
 
-theorem packedRun_ok (ps : List (Fin 4 × Nat)) (hl : ∀ p∈ps, p.2=1 ∨ p.2=2)
+/-- The two vectors of a packed butterfly. -/
+def packLeft (g : Fin 4) : Fin 8 := ⟨2*g.val,by omega_using []⟩
+def packRight (g : Fin 4) : Fin 8 := ⟨2*g.val+1,by omega_using []⟩
+
+theorem pack_ne (g : Fin 4) : packLeft g≠packRight g := by
+  intro h
+  have := congrArg Fin.val h
+  simp only [packLeft,packRight] at this
+  omega_using [this]
+
+/-- A packed layer's root and reciprocal, loaded from the table. -/
+theorem packedLoad_ok (g : Fin 4) (len : Nat) (hl : len=1 ∨ len=2)
+    {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Nat → Nat → Int} {A : Alloc} (hA : AllocOk A)
+    {v : Vector (BitVec 128) 8} (hv : Bank s A.regs v) (hr : PackedRoots s z)
+    (k : ∀ t, VChg [.v20,.v21] s t → PackedRoots t z → RootIn t .v20 .v21 (z g.val len) →
+      Bank t A.regs v → WP isa (.block rest) t Q) :
+    WP isa (.block ((tableRoot (packedOffset g.val len)).load ++ rest)) s Q := by
+  have ho : packedOffset g.val len%16=0 ∧ packedOffset g.val len+16<65536 := by
+    rcases hl with rfl | rfl <;> simp [packedOffset] <;> omega_using []
+  refine rootLoads_ok _ ho.1 ho.2 ?_ (hr.read g.val g.isLt len hl 16 (Or.inr rfl)) fun t hc hz hb => ?_
+  · simpa only [Nat.add_zero] using hr.read g.val g.isLt len hl 0 (Or.inl rfl)
+  · have hr' := hr.frame hc (by decide)
+    refine k t hc hr' ⟨by decide,by decide,hr.range g.val g.isLt len hl,?_,?_,hr'.q⟩ fun a => ?_
+    · rw [hz]
+      exact hr.root g.val g.isLt len hl
+    · rw [hb]
+      exact hr.recip g.val g.isLt len hl
+    · rw [hc.get _ (fun h => (show ∀ r∈[VReg.v20,.v21], r∉dataRegs by decide) _ h (hA.mem a))]
+      exact hv a
+
+/-- The first layer on each pair of vectors, with the registers it leaves them in. -/
+def firstCode : Alloc → List (Fin 4) → List Instr
+  | _,[] => []
+  | A,g::gs => (tableRoot (packedOffset g.val 1)).load ++ packed1 A (packLeft g) (packRight g) ++
+      firstCode (A.next (packRight g)) gs
+
+def firstAlloc (A : Alloc) (gs : List (Fin 4)) : Alloc := gs.foldl (fun A g => A.next (packRight g)) A
+
+def firstRunValues (v : Vector (BitVec 128) 8) (z : Nat → Nat → Nat → Int) : List (Fin 4) → Vector (BitVec 128) 8
+  | [] => v
+  | g::gs => firstRunValues (firstValues v (packLeft g) (packRight g) (z g.val 1)) z gs
+
+theorem firstRun_ok (gs : List (Fin 4)) {A : Alloc} (hA : AllocOk A)
     {s : State} {rest : List Instr} {Q : State → Prop}
     {v : Vector (BitVec 128) 8} {z : Nat → Nat → Nat → Int}
-    (hb : Bank s (regs 0) v) (hr : PackedRoots s z)
-    (k : ∀ t, VChg packedRegs s t → PackedRoots t z →
-      Bank t (regs 0) (packedRunValues v z ps) → WP isa (.block rest) t Q) :
-    WP isa (.block (packedCode ps ++ rest)) s Q := by
-  induction ps generalizing s v with
-  | nil => exact k s (VChg.refl _ _) hr hb
-  | cons p ps ih =>
-    simp only [packedCode,List.flatMap_cons,List.append_assoc]
-    refine packedGroup_ok p.1 p.2 (hl p (by simp)) hb hr fun s₁ hc₁ hr₁ hb₁ => ?_
-    refine ih (fun p hp => hl p (List.mem_cons_of_mem _ hp)) hb₁ hr₁ fun t hc₂ hr₂ hb₂ => ?_
-    refine k t (VChg.mono (hc₁.trans hc₂) ?_) hr₂ hb₂
+    (hb : Bank s A.regs v) (hr : PackedRoots s z)
+    (k : ∀ t, VChg runRegs s t → PackedRoots t z → AllocOk (firstAlloc A gs) →
+      Bank t (firstAlloc A gs).regs (firstRunValues v z gs) → WP isa (.block rest) t Q) :
+    WP isa (.block (firstCode A gs ++ rest)) s Q := by
+  induction gs generalizing A s v with
+  | nil => exact k s (VChg.refl _ _) hr hA hb
+  | cons g gs ih =>
+    simp only [firstCode,List.append_assoc]
+    refine packedLoad_ok g 1 (Or.inl rfl) hA hb hr fun a ha hra hza hba => ?_
+    refine packed1_ok hA _ _ (pack_ne g) hba hza fun b hb' hbb => ?_
+    refine ih (hA.next _) hbb (hra.frame hb' (by decide)) fun t ht hrt hAt hbt => ?_
+    refine k t (VChg.mono ((ha.trans hb').trans ht) ?_) hrt hAt hbt
     intro r h
-    simpa only [List.mem_append,or_self] using h
+    simp only [runRegs,List.mem_append] at h ⊢
+    grind only
 
-theorem packedSteps_valid : ∀ p∈packedSteps, p.2=1 ∨ p.2=2 := by
-  simp only [packedSteps,List.mem_cons,List.not_mem_nil,or_false]
-  intro p hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+/-- The second layer on each pair of vectors. -/
+def secondCode (A : Alloc) (gs : List (Fin 4)) : List Instr :=
+  gs.flatMap fun g => (tableRoot (packedOffset g.val 2)).load ++ packed2 A (packLeft g) (packRight g)
+
+def secondRunValues (v : Vector (BitVec 128) 8) (z : Nat → Nat → Nat → Int) : List (Fin 4) → Vector (BitVec 128) 8
+  | [] => v
+  | g::gs => secondRunValues (secondValues v (packLeft g) (packRight g) (z g.val 2)) z gs
+
+theorem secondRun_ok (gs : List (Fin 4)) {A : Alloc} (hA : AllocOk A)
+    {s : State} {rest : List Instr} {Q : State → Prop}
+    {v : Vector (BitVec 128) 8} {z : Nat → Nat → Nat → Int}
+    (hb : Bank s A.regs v) (hr : PackedRoots s z)
+    (k : ∀ t, VChg runRegs s t → Bank t A.regs (secondRunValues v z gs) → WP isa (.block rest) t Q) :
+    WP isa (.block (secondCode A gs ++ rest)) s Q := by
+  induction gs generalizing s v with
+  | nil => exact k s (VChg.refl _ _) hb
+  | cons g gs ih =>
+    simp only [secondCode,List.flatMap_cons,List.append_assoc]
+    refine packedLoad_ok g 2 (Or.inr rfl) hA hb hr fun a ha hra hza hba => ?_
+    refine packed2_ok hA _ _ (pack_ne g) hba hza fun b hb' hbb => ?_
+    refine ih hbb (hra.frame hb' (by decide)) fun t ht hbt => ?_
+    refine k t (VChg.mono ((ha.trans hb').trans ht) ?_) hbt
+    intro r h
+    simp only [runRegs,List.mem_append] at h ⊢
+    grind only
+
+theorem secondHalf_first (second : Bool) (a b : BitVec 128) (z z' : Nat → Int) :
+    secondHalf second (firstHalf false a b z) (firstHalf true a b z) z'=
+      packedResult 2 second (packedResult 1 false a b z) (packedResult 1 true a b z) z' := rfl
+
+/-- Both layers over all vectors are the two layers in the coefficients' order. -/
+theorem packed_values (v : Vector (BitVec 128) 8) (z : Nat → Nat → Nat → Int) :
+    secondRunValues (firstRunValues v z (List.finRange 4)) z (List.finRange 4)=
+      packedRunValues v z packedSteps := by
+  have hf : List.finRange 4=[0,1,2,3] := by decide
+  refine Vector.ext fun k hk => ?_
+  rw [hf]
+  have h8 : k=0 ∨ k=1 ∨ k=2 ∨ k=3 ∨ k=4 ∨ k=5 ∨ k=6 ∨ k=7 := by omega_using [hk]
+  simp only [packedSteps,packedRunValues,packedValues,secondRunValues,firstRunValues,secondValues,firstValues,
+    packLeft,packRight,show (0 : Fin 4).val=0 from rfl,show (1 : Fin 4).val=1 from rfl,
+    show (2 : Fin 4).val=2 from rfl,show (3 : Fin 4).val=3 from rfl,Nat.reduceMul,Nat.reduceAdd]
+  rcases h8 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [Vector.getElem_set,↓reduceIte,Nat.reduceEqDiff,Nat.one_ne_zero,
+      reduceCtorEq,secondHalf_first]
+
+/-- Two layers on eight vectors of neighbouring coefficients. -/
+def packedCode : List Instr :=
+  firstCode .first (List.finRange 4) ++ secondCode .packed (List.finRange 4)
+
+theorem packed_alloc : firstAlloc Alloc.first (List.finRange 4)=Alloc.packed := by rfl
+
+theorem AllocOk.packed : AllocOk Alloc.packed :=
+  (((AllocOk.first.next 1).next 3).next 5).next 7
+
+theorem packedRun_ok
+    {s : State} {rest : List Instr} {Q : State → Prop}
+    {v : Vector (BitVec 128) 8} {z : Nat → Nat → Nat → Int}
+    (hb : Bank s Alloc.first.regs v) (hr : PackedRoots s z)
+    (k : ∀ t, VChg runRegs s t → Bank t Alloc.packed.regs (packedRunValues v z packedSteps) →
+      WP isa (.block rest) t Q) :
+    WP isa (.block (packedCode ++ rest)) s Q := by
+  unfold packedCode
+  rw [List.append_assoc]
+  refine firstRun_ok _ AllocOk.first hb hr fun a ha hra _ hba => ?_
+  rw [packed_alloc] at hba
+  refine secondRun_ok _ AllocOk.packed hba hra fun t ht hbt => ?_
+  rw [packed_values] at hbt
+  exact k t ((ha.trans ht).mono (by simp)) hbt
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse

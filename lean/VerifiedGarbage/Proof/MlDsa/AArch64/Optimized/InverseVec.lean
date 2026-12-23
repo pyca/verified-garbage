@@ -77,10 +77,12 @@ section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
-/-- Exact lane expression of SSHR/AND/ADD/SUB/UMIN. -/
+/-- Exact lane expression of ADD/UMIN: a negative word is a large unsigned one. -/
+def raised (x : BitVec 32) : BitVec 32 := BitVec.ofNat 32 (min x.toNat (x+8380417#32).toNat)
+
+/-- Exact lane expression of ADD/UMIN/SUB/UMIN. -/
 def canonicalWord (x : BitVec 32) : BitVec 32 :=
-  let a := x + (x.sshiftRight 31 &&& 8380417#32)
-  BitVec.ofNat 32 (min a.toNat (a-8380417#32).toNat)
+  BitVec.ofNat 32 (min (raised x).toNat (raised x-8380417#32).toNat)
 
 def signCorrected (x : BitVec 32) : BitVec 32 :=
   x + (x.sshiftRight 31 &&& 8380417#32)
@@ -105,6 +107,18 @@ theorem signCorrected_int (x : BitVec 32) (hl : -8380417<x.toInt)
     exact addWord_int _ _ (by change -2147483648≤x.toInt+8380417; omega_using [hl])
       (by change x.toInt+8380417<2147483648; omega_using [hh])
 
+theorem raised_nat (x : BitVec 32) (hl : -8380417<x.toInt) (hh : x.toInt<2*8380417) :
+    ((raised x).toNat : Int) = if x.toInt<0 then x.toInt+8380417 else x.toInt := by
+  have ht := BitVec.toInt_eq_toNat_cond x
+  have hx := x.isLt
+  have hm : (raised x).toNat=min x.toNat (x+8380417#32).toNat := by
+    unfold raised
+    rw [BitVec.toNat_ofNat]
+    exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.min_le_left _ _) hx)
+  have ha : (x+8380417#32).toNat=(x.toNat+8380417)%2^32 := by rw [BitVec.toNat_add]; rfl
+  rw [hm,ha,Nat.min_def]
+  split at ht <;> split <;> split <;> omega_arith
+
 theorem min_sub_nat (a : BitVec 32) (ha : a.toNat<2*8380417) :
     (BitVec.ofNat 32 (min a.toNat (a-8380417#32).toNat)).toNat = a.toNat%8380417 := by
   rw [Nat.min_def]
@@ -112,15 +126,9 @@ theorem min_sub_nat (a : BitVec 32) (ha : a.toNat<2*8380417) :
 
 theorem canonicalWord_nat (x : BitVec 32) (hl : -8380417<x.toInt)
     (hh : x.toInt<2*8380417) : (canonicalWord x).toNat = (canonical x.toInt).toNat := by
-  have he := signCorrected_int x hl hh
-  have ht := BitVec.toInt_eq_toNat_cond (signCorrected x)
-  have hi := (signCorrected x).isLt
-  have hb : 0≤(signCorrected x).toInt ∧ (signCorrected x).toInt<2*8380417 := by
-    rw [he]
-    split <;> omega_arith
-  have hn : ((signCorrected x).toNat : Int) = (signCorrected x).toInt := by omega_using [ht, hb]
-  have hnat : (signCorrected x).toNat<2*8380417 := by omega_using [ht, hb]
-  change (BitVec.ofNat 32 (min (signCorrected x).toNat (signCorrected x-8380417#32).toNat)).toNat = _
+  have he := raised_nat x hl hh
+  have hnat : (raised x).toNat<2*8380417 := by split at he <;> omega_arith
+  change (BitVec.ofNat 32 (min (raised x).toNat (raised x-8380417#32).toNat)).toNat = _
   rw [min_sub_nat _ hnat]
   have hc := canonical_bounds hl hh
   have hm := canonical_mod x.toInt

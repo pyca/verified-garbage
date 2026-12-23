@@ -3,7 +3,6 @@ module
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseRun
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseVec
-import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Batch
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
@@ -11,19 +10,28 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InversePackedRun
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
-/-! ### `MlDsa.AArch64.Optimized.InverseScale`, which this module and modules that import it used -/
-
-section
-
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg wp_vop)
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc groups layers finalRoot times)
+open VG.Proof.MlKem.AArch64 (VChg VMem wp_vop wp_strq)
 
-def scalePairs : List (VReg × VReg) := (List.finRange 4).map fun j => ((regs 7)[j.val],VG.Impl.MlDsa.AArch64.Optimized.Inverse.qt j.val)
-def scaleLoad : List Instr := [.vop (.dupE .s4 .v20 .v30 0),.vop (.dupE .s4 .v21 .v30 1)]
-def scaleCode : List Instr := scaleLoad ++ multiplyCode scalePairs
+/-- What a slice of the last pass writes. -/
+def finalRegs : List VReg := dataRegs++[.v27,.v28]
+
+/-! ## The scale -/
+
+/-- One lane of a vector, in every lane of another. -/
+theorem dupLane_ok (d a : VReg) (j : Nat) (hj : j<4) {s : State} {rest : List Instr} {Q : State → Prop}
+    (k : ∀ t, VChg [d] s t → (∀ e<4, vword (t.v d) e=vword (s.v a) j) → WP isa (.block rest) t Q) :
+    WP isa (.block (.vop (.dupE .s4 d a j) :: rest)) s Q := by
+  have he : (VOp.dupE .s4 d a j).eval s=some (d,
+      VArr.s4.map2 (fun w _ _ => (s.v a).extractLsb' (w*j) w) 0 0) := by
+    simp only [reduceVOpEval,VArr.esize,show 128/32=4 by decide,hj,ite_true]
+  refine wp_vop he fun t h => k t h.chg fun e he => ?_
+  rw [h.v,VG.AArch64.vword_map2 _ _ _ he]
+  rfl
 
 def scaleValues (v : Vector (BitVec 128) 8) : Vector (BitVec 128) 8 :=
   Vector.ofFn fun j => if j.val<4 then fastVector v[j.val] (fun _ => 16382) else v[j.val]
@@ -32,87 +40,70 @@ def ScaleRoots (s : State) : Prop :=
   vword (s.v .v30) 0=BitVec.ofInt 32 16382 ∧
   vword (s.v .v30) 1=BitVec.ofInt 32 (reciprocal 16382)
 
-theorem scaleLoad_ok {s : State} {rest : List Instr} {Q : State → Prop} (h : ScaleRoots s)
-    (k : ∀ t, VChg [.v20,.v21] s t →
-      (∀ e<4, vword (t.v .v20) e=BitVec.ofInt 32 16382) →
-      (∀ e<4, vword (t.v .v21) e=BitVec.ofInt 32 (reciprocal 16382)) → WP isa (.block rest) t Q) :
-    WP isa (.block (scaleLoad ++ rest)) s Q := by
-  refine wp_vop (d := .v20) rfl fun s₁ h₁ => wp_vop (d := .v21) rfl fun t h₂ => ?_
-  refine k t (h₁.chg.trans h₂.chg) ?_ ?_
-  · intro e he
-    rw [h₂.get .v20,h₁.v,VG.AArch64.vword_map2 _ _ _ he]
-    exact h.1
-  · intro e he
-    rw [h₂.v,VG.AArch64.vword_map2 _ _ _ he,h₁.get .v30]
-    exact h.2
+/-- Several vectors multiplied by one root, in turn. -/
+theorem timesRun_ok {A : Alloc} (hA : AllocOk A) {zr br : VReg} {z : Nat → Int} (js : List (Fin 8))
+    (hn : js.Nodup) {s : State} {rest : List Instr} {Q : State → Prop} (hz : RootIn s zr br z)
+    (k : ∀ t, VChg dataRegs s t →
+      (∀ j : Fin 8, t.v A.regs[j.val]=if j∈js then fastVector (s.v A.regs[j.val]) z else s.v A.regs[j.val]) →
+      WP isa (.block rest) t Q) :
+    WP isa (.block (js.flatMap (fun j => times A.regs[j.val] A.free zr br) ++ rest)) s Q := by
+  induction js generalizing s with
+  | nil => exact k s (VChg.refl _ _) (by simp)
+  | cons i js ih =>
+    simp only [List.flatMap_cons,List.append_assoc]
+    obtain ⟨hi,hn⟩ := List.nodup_cons.mp hn
+    refine times_ok (hA.mem i) hA.free (hA.apart i) hz fun a ha hv => ?_
+    have ha' : VChg dataRegs s a := VChg.sub_data ha (by
+      intro r hr
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hA.free
+      · rw [List.mem_singleton.mp hr]; exact hA.mem i)
+    refine ih hn (hz.frame ha') fun t ht hvt => k t ((ha'.trans ht).mono (by simp)) fun j => ?_
+    rw [hvt j]
+    by_cases hji : j=i
+    · subst j
+      simp only [hi,ite_false,List.mem_cons,true_or,ite_true]
+      exact hv
+    · have hr : A.regs[j.val]∉[A.free,A.regs[i.val]] := by
+        simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
+        exact ⟨hA.apart j,fun h => hji (hA.inj h)⟩
+      simp only [List.mem_cons,hji,false_or,ha.get _ hr]
 
-theorem scale_geometry :
-    (scalePairs.map Prod.fst).Nodup ∧ (scalePairs.map Prod.snd).Nodup ∧
-    (∀ p∈scalePairs, p.1∉scalePairs.map Prod.snd) ∧
-    (∀ p∈scalePairs, p.2∉scalePairs.map Prod.fst) ∧
-    .v20∉scalePairs.map Prod.fst ∧ .v20∉scalePairs.map Prod.snd ∧
-    .v21∉scalePairs.map Prod.snd ∧ .v31∉scalePairs.map Prod.fst ∧ .v31∉scalePairs.map Prod.snd := by decide +kernel
+theorem scale_flat (A : Alloc) : VG.Impl.MlDsa.AArch64.Optimized.Inverse.scale A=
+    .vop (.dupE .s4 .v27 .v30 0) :: .vop (.dupE .s4 .v28 .v30 1) ::
+      ([0,1,2,3] : List (Fin 8)).flatMap (fun j => times A.regs[j.val] A.free .v27 .v28) := by rfl
 
-theorem scale_index (j : Fin 8) :
-    (j.val<4 → ∃ tmp, ((regs 7)[j.val],tmp)∈scalePairs) ∧
-    (¬j.val<4 → (regs 7)[j.val]∉scalePairs.map Prod.snd++scalePairs.map Prod.fst) := by
-  have h : ∀ j : Fin 8,
-      (j.val<4 → ((regs 7)[j.val],VG.Impl.MlDsa.AArch64.Optimized.Inverse.qt j.val)∈scalePairs) ∧
-      (¬j.val<4 → (regs 7)[j.val]∉scalePairs.map Prod.snd++scalePairs.map Prod.fst) := by decide +kernel
-  exact ⟨fun hj => ⟨_,(h j).1 hj⟩,(h j).2⟩
-
-theorem scale_ok {s : State} {rest : List Instr} {Q : State → Prop} {v : Vector (BitVec 128) 8}
-    (hb : Bank s (regs 7) v) (hs : ScaleRoots s)
+theorem scale_ok {A : Alloc} (hA : AllocOk A)
+    {s : State} {rest : List Instr} {Q : State → Prop} {v : Vector (BitVec 128) 8}
+    (hb : Bank s A.regs v) (hs : ScaleRoots s)
     (hq : ∀ e<4, vword (s.v .v31) e=8380417#32)
-    (k : ∀ t, VChg runRegs s t → Bank t (regs 7) (scaleValues v) → WP isa (.block rest) t Q) :
-    WP isa (.block (scaleCode ++ rest)) s Q := by
-  unfold scaleCode
-  rw [List.append_assoc]
-  refine scaleLoad_ok hs fun s₁ hc₁ hz₁ hb₁ => ?_
-  obtain ⟨hd,ht,hdt,htd,hzd,hzt,hbt,hqd,hqt⟩ := scale_geometry
-  have bank₁ : Bank s₁ (regs 7) v := by
-    intro j
-    rw [hc₁.get _ ((show ∀ j : Fin 8, (regs 7)[j.val]∉[.v20,.v21] by decide +kernel) j)]
-    exact hb j
-  have hq₁ : ∀ e<4, vword (s₁.v .v31) e=8380417#32 := by
-    intro e he
-    rw [hc₁.get .v31 (by decide)]
-    exact hq e he
-  have heq : multiplyCode scalePairs=
-      scalePairs.map (fun p => Instr.vop (.sqdmulh p.2 p.1 .v21)) ++
-      (scalePairs.map Prod.fst).map (fun d => Instr.vop (.mul d d .v20)) ++
-      scalePairs.map (fun p => Instr.vop (.mls p.1 p.2 .v31)) := by
-    simp only [multiplyCode,List.map_map,Function.comp_def]
-  rw [heq]
-  refine multiply_batch_ok scalePairs .v20 .v21 .v31 hd ht hdt htd hzd hzt hbt hqd hqt
-    (z := fun _ => 16382) (by intro e he; decide) hz₁ hb₁ hq₁ fun t hc₂ hv => ?_
-  refine k t (VChg.mono (hc₁.trans hc₂) (by decide +kernel)) ?_
-  intro j
+    (k : ∀ t, VChg finalRegs s t → Bank t A.regs (scaleValues v) → WP isa (.block rest) t Q) :
+    WP isa (.block (VG.Impl.MlDsa.AArch64.Optimized.Inverse.scale A ++ rest)) s Q := by
+  rw [scale_flat,List.cons_append,List.cons_append]
+  refine dupLane_ok .v27 .v30 0 (by decide) fun a ha hz => ?_
+  refine dupLane_ok .v28 .v30 1 (by decide) fun b hb' hr => ?_
+  have hc : VChg [.v27,.v28] s b := ha.trans hb'
+  have hroot : RootIn b .v27 .v28 (fun _ => 16382) := by
+    refine ⟨by decide,by decide,fun e _ => by decide,fun e he => ?_,fun e he => ?_,fun e he => ?_⟩
+    · rw [hb'.get .v27 (by decide),hz e he]
+      exact hs.1
+    · rw [hr e he,ha.get .v30 (by decide)]
+      exact hs.2
+    · rw [hc.get .v31 (by decide)]
+      exact hq e he
+  refine timesRun_ok hA [0,1,2,3] (by decide) hroot fun t ht hv => ?_
+  refine k t ((hc.trans ht).mono (by decide)) fun j => ?_
+  have hj : A.regs[j.val]∉[VReg.v27,.v28] := fun h =>
+    (show ∀ r∈[VReg.v27,.v28], r∉dataRegs by decide) _ h (hA.mem j)
+  change t.v A.regs[j.val]=(scaleValues v)[j.val]
+  have hbj : s.v A.regs[j.val]=v[j.val] := hb j
+  rw [hv j,hc.get _ hj,hbj]
   simp only [scaleValues,Vector.getElem_ofFn]
-  by_cases hj : j.val<4
-  · rw [ite_eq_left hj]
-    obtain ⟨tmp,htmp⟩ := (scale_index j).1 hj
-    apply VG.AArch64.vec_ext
-    intro e he
-    rw [hv _ htmp e he,bank₁ j,fastVector_word _ _ he]
-  · rw [ite_eq_right hj,hc₂.get _ ((scale_index j).2 hj)]
-    exact bank₁ j
+  have hm : j∈([0,1,2,3] : List (Fin 8)) ↔ j.val<4 :=
+    (show ∀ j : Fin 8, j∈([0,1,2,3] : List (Fin 8)) ↔ j.val<4 by decide) j
+  simp only [hm]
 
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
-
-end
-
-end
-
-/-! ### `MlDsa.AArch64.Optimized.InverseFinalRoots`, which this module and modules that import it used -/
-
-section
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
+/-! ## The last pass's roots -/
 
 def finalValue (i : Nat) : Nat :=
   if i<4 then VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-i)
@@ -121,34 +112,33 @@ def finalValue (i : Nat) : Nat :=
 
 def finalZ (i : Nat) (_e : Nat) : Int := finalValue i
 
-def finalRootReg (i : Nat) : VReg := if i<4 then .v22 else if i<6 then .v23 else .v30
-def finalRecipReg (i : Nat) : VReg := if i<4 then .v28 else if i<6 then .v29 else .v30
-def finalRootLane (i : Nat) : Nat := if i<4 then i else if i<6 then i-4 else 2
-def finalRecipLane (i : Nat) : Nat := if i<4 then i else if i<6 then i-4 else 3
-
-def finalLoad (i : Nat) : List Instr :=
-  [.vop (.dupE .s4 .v20 (finalRootReg i) (finalRootLane i)),
-   .vop (.dupE .s4 .v21 (finalRecipReg i) (finalRecipLane i))]
-
+/-- The first five groups' roots fill registers; the last two are lanes. -/
 structure FinalRoots (s : State) : Prop where
-  root : ∀ i : Fin 7, vword (s.v (finalRootReg i.val)) (finalRootLane i.val)=BitVec.ofInt 32 (finalZ i.val 0)
-  recip : ∀ i : Fin 7, vword (s.v (finalRecipReg i.val)) (finalRecipLane i.val)=BitVec.ofInt 32 (reciprocal (finalZ i.val 0))
+  root : ∀ i : Fin 5, ∀ e<4, vword (s.v (finalRoot i.val).zr) e=BitVec.ofInt 32 (finalZ i.val 0)
+  recip : ∀ i : Fin 5, ∀ e<4, vword (s.v (finalRoot i.val).br) e=BitVec.ofInt 32 (reciprocal (finalZ i.val 0))
+  five : vword (s.v .v29) 0=BitVec.ofInt 32 (finalZ 5 0) ∧
+    vword (s.v .v29) 1=BitVec.ofInt 32 (reciprocal (finalZ 5 0))
+  six : vword (s.v .v30) 2=BitVec.ofInt 32 (finalZ 6 0) ∧
+    vword (s.v .v30) 3=BitVec.ofInt 32 (reciprocal (finalZ 6 0))
   q : ∀ e<4, vword (s.v .v31) e=8380417#32
 
-def finalConstants : List VReg := [.v22,.v23,.v28,.v29,.v30,.v31]
+def finalConstants : List VReg :=
+  [.v17,.v18,.v19,.v20,.v21,.v22,.v23,.v24,.v25,.v26,.v29,.v30,.v31]
+
+theorem finalRoot_regs : ∀ i : Fin 5, (finalRoot i.val).zr∈finalConstants ∧ (finalRoot i.val).br∈finalConstants ∧
+    (finalRoot i.val).zr∉dataRegs ∧ (finalRoot i.val).br∉dataRegs := by decide +kernel
+
+theorem FinalRoots.of_eq {s t : State} (h : FinalRoots s) (hv : ∀ r∈finalConstants, t.v r=s.v r) :
+    FinalRoots t where
+  root i := by rw [hv _ (finalRoot_regs i).1]; exact h.root i
+  recip i := by rw [hv _ (finalRoot_regs i).2.1]; exact h.recip i
+  five := by rw [hv .v29 (by decide)]; exact h.five
+  six := by rw [hv .v30 (by decide)]; exact h.six
+  q := by rw [hv .v31 (by decide)]; exact h.q
 
 theorem FinalRoots.frame {s t : State} {vs : List VReg} (h : FinalRoots s)
-    (hc : VChg vs s t) (hv : ∀ r∈finalConstants, r∉vs) : FinalRoots t := by
-  refine ⟨?_,?_,?_⟩
-  · intro i
-    rw [hc.get _ (hv _ ((show ∀ i : Fin 7, finalRootReg i.val∈finalConstants by decide +kernel) i))]
-    exact h.root i
-  · intro i
-    rw [hc.get _ (hv _ ((show ∀ i : Fin 7, finalRecipReg i.val∈finalConstants by decide +kernel) i))]
-    exact h.recip i
-  · intro e he
-    rw [hc.get _ (hv _ (by decide))]
-    exact h.q e he
+    (hc : VChg vs s t) (hv : ∀ r∈finalConstants, r∉vs) : FinalRoots t :=
+  h.of_eq fun r hr => hc.get r (hv r hr)
 
 theorem finalZ_range (i e : Nat) : 0≤finalZ i e ∧ finalZ i e<8380417 := by
   have hz (j : Nat) : VG.Impl.MlDsa.AArch64.Optimized.Inverse.z j<8380417 := Nat.mod_lt _ (by decide)
@@ -160,258 +150,95 @@ theorem finalZ_range (i e : Nat) : 0≤finalZ i e ∧ finalZ i e<8380417 := by
     · exact Nat.mod_lt _ (by decide)
   exact ⟨Int.natCast_nonneg _,Int.ofNat_lt.mpr hv⟩
 
-theorem finalLoad_ok (i : Fin 7) {s : State} {rest : List Instr} {Q : State → Prop}
-    (h : FinalRoots s)
-    (k : ∀ t, VChg [.v20,.v21] s t → FinalRoots t →
-      (∀ e<4, vword (t.v .v20) e=BitVec.ofInt 32 (finalZ i.val e)) →
-      (∀ e<4, vword (t.v .v21) e=BitVec.ofInt 32 (reciprocal (finalZ i.val e))) →
-      WP isa (.block rest) t Q) :
-    WP isa (.block (finalLoad i.val ++ rest)) s Q := by
-  have hi : finalRootLane i.val<4 ∧ finalRecipLane i.val<4 ∧ finalRecipReg i.val≠.v20 :=
-    (show ∀ i : Fin 7, finalRootLane i.val<4 ∧ finalRecipLane i.val<4 ∧ finalRecipReg i.val≠.v20 by decide +kernel) i
-  unfold finalLoad
-  simp only [List.cons_append,List.nil_append]
-  have he (t : State) (d a : VReg) (j : Nat) (hj : j<4) :
-      (VOp.dupE .s4 d a j).eval t=some (d,
-        VArr.s4.map2 (fun w _ _ => (t.v a).extractLsb' (w*j) w) 0 0) := by
-    simp only [reduceVOpEval,VArr.esize,show 128/32=4 by decide,hj,ite_true]
-  refine VG.Proof.MlKem.AArch64.wp_vop (he s .v20 _ _ hi.1) fun s₁ h₁ =>
-    VG.Proof.MlKem.AArch64.wp_vop (he s₁ .v21 _ _ hi.2.1) fun t h₂ => ?_
-  have hc' : VChg [.v20,.v21] s t := h₁.chg.trans h₂.chg
-  refine k t hc' (h.frame hc' (by decide)) ?_ ?_
-  · intro e he
-    rw [h₂.get .v20,h₁.v,VG.AArch64.vword_map2 _ _ _ he]
-    exact h.root i
-  · intro e he
-    rw [h₂.v,VG.AArch64.vword_map2 _ _ _ he,h₁.get _ hi.2.2]
-    exact h.recip i
+/-- A root and its reciprocal, copied from neighbouring lanes. -/
+theorem laneRoot_ok (a : VReg) (j i : Nat) (hj : j+1<4) (ha : a≠.v27)
+    {s : State} {rest : List Instr} {Q : State → Prop} (hf : FinalRoots s)
+    (hz : vword (s.v a) j=BitVec.ofInt 32 (finalZ i 0))
+    (hr : vword (s.v a) (j+1)=BitVec.ofInt 32 (reciprocal (finalZ i 0)))
+    (k : ∀ t, VChg [.v27,.v28] s t → FinalRoots t → RootIn t .v27 .v28 (finalZ i) → WP isa (.block rest) t Q) :
+    WP isa (.block (.vop (.dupE .s4 .v27 a j) :: .vop (.dupE .s4 .v28 a (j+1)) :: rest)) s Q := by
+  refine dupLane_ok .v27 a j (by omega_using [hj]) fun b hb hbz => ?_
+  refine dupLane_ok .v28 a (j+1) hj fun t ht htz => ?_
+  have hc : VChg [.v27,.v28] s t := hb.trans ht
+  have hft := hf.frame hc (by decide)
+  refine k t hc hft ⟨by decide,by decide,fun e _ => finalZ_range i e,fun e he => ?_,fun e he => ?_,hft.q⟩
+  · rw [ht.get .v27 (by decide),hbz e he]
+    exact hz
+  · rw [htz e he,hb.get a (by simpa using ha)]
+    exact hr
 
 def finalPlan : RootPlan where
-  load := finalLoad
+  root := finalRoot
+  clob := [.v27,.v28]
   value := finalZ
   invariant := FinalRoots
-  range i e _ := finalZ_range i.val e
-  stable i _ _ hc hs := hs.frame hc ((show ∀ i : Fin 7, ∀ r∈finalConstants, r∉stageClobs i.val by decide +kernel) i)
-  load_ok i _ _ _ hs k := finalLoad_ok i hs fun t hc ht hz hb => k t hc ht hz hb ht.q
+  apart := by decide
+  stable hc hs := hs.frame hc (by decide)
+  load_ok i s rest Q hs k := by
+    by_cases hi : i.val<5
+    · have hl : (finalRoot i.val).load=[] := (show ∀ i : Fin 5, (finalRoot i.val).load=[] by
+        intro i; match i with | 0 | 1 | 2 | 3 | 4 => rfl) ⟨i.val,hi⟩
+      rw [hl]
+      have hr := finalRoot_regs ⟨i.val,hi⟩
+      exact k s (VChg.refl _ _) hs ⟨hr.2.2.1,hr.2.2.2,fun e _ => finalZ_range i.val e,
+        hs.root ⟨i.val,hi⟩,hs.recip ⟨i.val,hi⟩,hs.q⟩
+    · have h2 : i=5 ∨ i=6 := by
+        have := i.isLt
+        rcases (show i.val=5 ∨ i.val=6 by omega_using [hi, this]) with h | h
+        · exact Or.inl (Fin.ext h)
+        · exact Or.inr (Fin.ext h)
+      rcases h2 with rfl | rfl
+      · exact laneRoot_ok .v29 0 5 (by decide) (by decide) hs hs.five.1 hs.five.2 k
+      · exact laneRoot_ok .v30 2 6 (by decide) (by decide) hs hs.six.1 hs.six.2 k
 
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+/-! ## Canonical representatives, and the stores -/
 
-end
+/-- The lanes' unsigned minimum. -/
+def uminVector (x y : BitVec 128) : BitVec 128 :=
+  VArr.s4.map2 (fun _ x y => if x.toNat≤y.toNat then x else y) x y
 
-end
-
-/-! ### `MlDsa.AArch64.Optimized.InverseFinalStore`, which only this module used -/
-
-section
-
-/-! ### `MlDsa.AArch64.Optimized.InverseCanonicalBank`, which only this module used -/
-
-section
-
-/-! ## From `InverseCanonicalBatch.lean` -/
-
-@[expose] public section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
-
-def signVector (v : BitVec 128) : BitVec 128 := VArr.s4.map2 (fun _ x _ => x.sshiftRight 31) v 0
-
-def correctedVector (v q : BitVec 128) : BitVec 128 := VArr.s4.map2 (fun _ x y => x+y) v (signVector v &&& q)
+def raisedVector (v q : BitVec 128) : BitVec 128 := uminVector v (VArr.s4.map2 (fun _ x y => x+y) v q)
 
 def canonicalVector (v q : BitVec 128) : BitVec 128 :=
-  let a := correctedVector v q
-  VArr.s4.map2 (fun _ x y => if x.toNat≤y.toNat then x else y) a
-    (VArr.s4.map2 (fun _ x y => x-y) a q)
+  uminVector (raisedVector v q) (VArr.s4.map2 (fun _ x y => x-y) (raisedVector v q) q)
 
-def canonicalBatchCode (ps : List (VReg × VReg)) (qr : VReg) : List Instr :=
-  (ps.map fun p => Instr.vop (.shift .sshr .s4 p.2 p.1 31)) ++
-  (ps.map fun p => Instr.vop (.logic .and p.2 p.2 qr)) ++
-  (ps.map fun p => Instr.vop (.add .s4 p.1 p.1 p.2)) ++
-  (ps.map fun p => Instr.vop (.sub .s4 p.2 p.1 qr)) ++
-  (ps.map fun p => Instr.vop (.umin p.1 p.1 p.2))
-
-/-- The selected inverse normalizes four registers phase-by-phase. Every
-cross-phase dependency and untouched source is retained explicitly. -/
-theorem canonicalBatch_ok (ps : List (VReg × VReg)) (qr : VReg)
-    (hd : (ps.map Prod.fst).Nodup) (ht : (ps.map Prod.snd).Nodup)
-    (hdt : ∀ p∈ps, p.1∉ps.map Prod.snd) (htd : ∀ p∈ps, p.2∉ps.map Prod.fst)
-    (hqd : qr∉ps.map Prod.fst) (hqt : qr∉ps.map Prod.snd)
+theorem canonical_ok {d t : VReg} (hdt : d≠t) (hd : d≠.v31) (ht : t≠.v31)
     {s : State} {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, VChg (ps.map Prod.snd++ps.map Prod.fst) s t →
-      (∀ p∈ps, t.v p.1=canonicalVector (s.v p.1) (s.v qr)) → WP isa (.block rest) t Q) :
-    WP isa (.block (canonicalBatchCode ps qr ++ rest)) s Q := by
-  simp only [canonicalBatchCode,List.append_assoc]
-  refine parallel_ok ps Prod.snd (fun p => .shift .sshr .s4 p.2 p.1 31)
-    (fun p => signVector (s.v p.1)) ht ?_ fun s₁ hc₁ hv₁ => ?_
-  · intro t hc p hp _
-    change some (p.2,signVector (t.v p.1))=_
-    rw [hc.get p.1 (hdt p hp)]
-  · refine parallel_ok ps Prod.snd (fun p => .logic .and p.2 p.2 qr)
-      (fun p => s₁.v p.2 &&& s₁.v qr) ht ?_ fun s₂ hc₂ hv₂ => ?_
-    · intro t hc p _ hself
-      change some (p.2,t.v p.2 &&& t.v qr)=_
-      rw [hself,hc.get qr hqt]
-    · refine parallel_ok ps Prod.fst (fun p => .add .s4 p.1 p.1 p.2)
-        (fun p => VArr.s4.map2 (fun _ x y => x+y) (s₂.v p.1) (s₂.v p.2)) hd ?_
-        fun s₃ hc₃ hv₃ => ?_
-      · intro t hc p hp hself
-        change some (p.1,VArr.s4.map2 (fun _ x y => x+y) (t.v p.1) (t.v p.2))=_
-        rw [hself,hc.get p.2 (htd p hp)]
-      · have hadd p (hp : p∈ps) : s₃.v p.1=correctedVector (s.v p.1) (s.v qr) := by
-          rw [hv₃ p hp,hc₂.get p.1 (hdt p hp),hc₁.get p.1 (hdt p hp),hv₂ p hp,hv₁ p hp,hc₁.get qr hqt]
-          rfl
-        refine parallel_ok ps Prod.snd (fun p => .sub .s4 p.2 p.1 qr)
-          (fun p => VArr.s4.map2 (fun _ x y => x-y) (s₃.v p.1) (s₃.v qr)) ht ?_
-          fun s₄ hc₄ hv₄ => ?_
-        · intro t hc p hp _
-          change some (p.2,VArr.s4.map2 (fun _ x y => x-y) (t.v p.1) (t.v qr))=_
-          rw [hc.get p.1 (hdt p hp),hc.get qr hqt]
-        · refine parallel_ok ps Prod.fst (fun p => .umin p.1 p.1 p.2)
-            (fun p => VArr.s4.map2 (fun _ x y => if x.toNat≤y.toNat then x else y) (s₄.v p.1) (s₄.v p.2)) hd ?_
-            fun t hc₅ hv₅ => ?_
-          · intro t hc p hp hself
-            change some (p.1,VArr.s4.map2 (fun _ x y => if x.toNat≤y.toNat then x else y) (t.v p.1) (t.v p.2))=_
-            rw [hself,hc.get p.2 (htd p hp)]
-          · refine k t (VChg.mono ((((hc₁.trans hc₂).trans hc₃).trans hc₄).trans hc₅) ?_) ?_
-            · intro r hr
-              simp only [List.mem_append] at *
-              grind only
-            · intro p hp
-              rw [hv₅ p hp,hc₄.get p.1 (hdt p hp),hv₄ p hp,hadd p hp,
-                hc₃.get qr hqd,hc₂.get qr hqt,hc₁.get qr hqt]
-              rfl
+    (k : ∀ s', VChg [t,d] s s' → s'.v d=canonicalVector (s.v d) (s.v .v31) → WP isa (.block rest) s' Q) :
+    WP isa (.block (VG.Impl.MlDsa.AArch64.Optimized.Inverse.canonical d t ++ rest)) s Q := by
+  refine wp_vop (d := t) rfl fun s₁ h₁ => wp_vop (d := d) rfl fun s₂ h₂ =>
+    wp_vop (d := t) rfl fun s₃ h₃ => wp_vop (d := d) rfl fun s₄ h₄ => ?_
+  have e₂ : s₂.v d=raisedVector (s.v d) (s.v .v31) := by
+    rw [h₂.v,h₁.v,h₁.get d hdt]
+    rfl
+  refine k s₄ (VChg.mono (((h₁.chg.trans h₂.chg).trans h₃.chg).trans h₄.chg) ?_) ?_
+  · intro r hr
+    simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
+    grind only
+  · rw [h₄.v,h₃.v,h₃.get d hdt,e₂,h₂.get .v31 (Ne.symm hd),h₁.get .v31 (Ne.symm ht)]
+    rfl
 
+theorem raisedVector_word (v q : BitVec 128) {e : Nat} (he : e<4)
+    (hq : vword q e=8380417#32) : vword (raisedVector v q) e=raised (vword v e) := by
+  rw [raisedVector,uminVector,VG.AArch64.vword_map2 _ _ _ he,umin_word,VG.AArch64.vword_map2 _ _ _ he,hq]
+  rfl
 
 theorem canonicalVector_word (v q : BitVec 128) {e : Nat} (he : e<4)
     (hq : vword q e=8380417#32) :
     vword (canonicalVector v q) e=canonicalWord (vword v e) := by
-  have ha : vword (correctedVector v q) e=
-      vword v e+((vword v e).sshiftRight 31 &&& 8380417#32) := by
-    rw [correctedVector,VG.AArch64.vword_map2 _ _ _ he,word_and,hq,
-      signVector,VG.AArch64.vword_map2 _ _ _ he]
-  rw [canonicalVector,VG.AArch64.vword_map2 _ _ _ he,umin_word,
-    VG.AArch64.vword_map2 _ _ _ he,hq,ha]
+  rw [canonicalVector,uminVector,VG.AArch64.vword_map2 _ _ _ he,umin_word,
+    VG.AArch64.vword_map2 _ _ _ he,hq,raisedVector_word _ _ he hq]
   rfl
 
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
-
-end
-
-/-! ## From `InverseCanonicalBank.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
-
-def halfPairs (half : Fin 2) : List (VReg × VReg) :=
-  (List.finRange 4).map fun j => ((regs 7)[4*half.val+j.val],VG.Impl.MlDsa.AArch64.Optimized.Inverse.qt j.val)
-
-def halfValues (half : Fin 2) (v : Vector (BitVec 128) 8) (q : BitVec 128) : Vector (BitVec 128) 8 :=
-  Vector.ofFn fun j => if 4*half.val≤j.val ∧ j.val<4*half.val+4 then canonicalVector v[j.val] q else v[j.val]
-
-theorem half_geometry (half : Fin 2) :
-    ((halfPairs half).map Prod.fst).Nodup ∧ ((halfPairs half).map Prod.snd).Nodup ∧
-    (∀ p∈halfPairs half, p.1∉(halfPairs half).map Prod.snd) ∧
-    (∀ p∈halfPairs half, p.2∉(halfPairs half).map Prod.fst) ∧
-    .v31∉(halfPairs half).map Prod.fst ∧ .v31∉(halfPairs half).map Prod.snd := by
-  revert half
-  decide +kernel
-
-theorem half_index (half : Fin 2) (j : Fin 8) :
-    ((4*half.val≤j.val ∧ j.val<4*half.val+4) →
-      ((regs 7)[j.val],VG.Impl.MlDsa.AArch64.Optimized.Inverse.qt (j.val-4*half.val))∈halfPairs half) ∧
-    (¬(4*half.val≤j.val ∧ j.val<4*half.val+4) →
-      (regs 7)[j.val]∉(halfPairs half).map Prod.snd++(halfPairs half).map Prod.fst) := by
-  revert half j
-  decide +kernel
-
-theorem canonicalBank_ok (half : Fin 2)
-    {s : State} {rest : List Instr} {Q : State → Prop} {v : Vector (BitVec 128) 8}
-    (hb : Bank s (regs 7) v)
-    (k : ∀ t, VChg runRegs s t → Bank t (regs 7) (halfValues half v (s.v .v31)) →
-      WP isa (.block rest) t Q) :
-    WP isa (.block (canonicalBatchCode (halfPairs half) .v31 ++ rest)) s Q := by
-  obtain ⟨hd,ht,hdt,htd,hqd,hqt⟩ := half_geometry half
-  refine canonicalBatch_ok (halfPairs half) .v31 hd ht hdt htd hqd hqt fun t hc hv => ?_
-  have hm : ∀ half : Fin 2, (halfPairs half).map Prod.snd++(halfPairs half).map Prod.fst⊆runRegs := by decide +kernel
-  refine k t (hc.mono (hm half)) ?_
-  intro j
-  simp only [halfValues,Vector.getElem_ofFn]
-  by_cases hj : 4*half.val≤j.val ∧ j.val<4*half.val+4
-  · rw [ite_eq_left hj,hv _ ((half_index half j).1 hj),hb j]
-  · rw [ite_eq_right hj,hc.get _ ((half_index half j).2 hj)]
-    exact hb j
-
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
-
-end
-
-end
-
-end
-
-
-/-! ## From `InverseHalfStore.lean` -/
-
-@[expose] public section
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg VMem)
-
-def halfStores (half : Fin 2) : List (VReg × Nat) :=
-  (List.finRange 4).map fun j => ((regs 7)[4*half.val+j.val],128*(4*half.val+j.val))
-
-def halfCode (half : Fin 2) : List Instr := canonicalBatchCode (halfPairs half) .v31 ++
-  (halfStores half).map (fun p => Instr.strq p.1 .x2 p.2)
-
-def halfWrite (half : Fin 2) (v : Vector (BitVec 128) 8) (base : Addr) (m : Mem) : Mem :=
-  (List.finRange 4).foldl (fun m j => m.write (base+BitVec.ofNat 64 (128*(4*half.val+j.val))) 16 v[4*half.val+j.val]) m
-
-theorem half_writeSlice {s : State} {v : Vector (BitVec 128) 8} (half : Fin 2)
-    (hb : Bank s (regs 7) v) (base : Addr) :
-    writeSlice (halfStores half) base s.v s.mem=halfWrite half v base s.mem := by
-  simp only [writeSlice,halfStores,List.foldl_map,halfWrite]
-  congr 1
-  funext m j
-  rw [hb ⟨4*half.val+j.val,by omega_using []⟩]
-
-theorem halfStore_ok (half : Fin 2) {s : State} {rest : List Instr} {Q : State → Prop}
-    {v : Vector (BitVec 128) 8} (hb : Bank s (regs 7) v)
-    (hw : ∀ i : Fin 8, InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 (128*i.val)) 16)
-    (k : ∀ t, (∃ mid, VChg runRegs s mid ∧
-        VMem mid t (halfWrite half (halfValues half v (s.v .v31)) (s.gpr .x2) s.mem)) →
-      Bank t (regs 7) (halfValues half v (s.v .v31)) → WP isa (.block rest) t Q) :
-    WP isa (.block (halfCode half ++ rest)) s Q := by
-  simp only [halfCode,List.append_assoc]
-  refine canonicalBank_ok half hb fun mid hc hb' => ?_
-  refine store_many_ok (halfStores half) .x2 ?_ ?_ fun t hm => ?_
-  · intro p hp
-    obtain ⟨j,_,rfl⟩ := List.mem_map.mp hp
-    omega_using []
-  · intro p hp
-    obtain ⟨j,_,rfl⟩ := List.mem_map.mp hp
-    simpa only [hc.wr,hc.gpr] using hw ⟨4*half.val+j.val,by omega_using []⟩
-  · rw [half_writeSlice half hb',hc.gpr,hc.mem] at hm
-    refine k t ⟨mid,hc,hm⟩ ?_
-    intro j
-    rw [hm.v]
-    exact hb' j
+def canonicalValues (v : Vector (BitVec 128) 8) (q : BitVec 128) : Vector (BitVec 128) 8 :=
+  Vector.ofFn fun j => canonicalVector v[j.val] q
 
 /-- Arithmetic and stores may be interleaved without weakening the final
 register frame: memory is restored only in the intermediate witness. -/
-theorem frame_store_trans {s a b c t : State} {m₁ m₂ : Mem}
-    (ha : VChg runRegs s a) (hb : VMem a b m₁)
-    (hc : VChg runRegs b c) (ht : VMem c t m₂) :
-    ∃ mid, VChg runRegs s mid ∧ VMem mid t m₂ := by
+theorem frame_store_trans {rs : List VReg} {s a b c t : State} {m₁ m₂ : Mem}
+    (ha : VChg rs s a) (hb : VMem a b m₁)
+    (hc : VChg rs b c) (ht : VMem c t m₂) :
+    ∃ mid, VChg rs s mid ∧ VMem mid t m₂ := by
   refine ⟨{c with mem := s.mem},?_,?_⟩
   · refine ⟨?_,hc.gpr.trans (hb.gpr.trans ha.gpr),rfl,
       hc.rd.trans (hb.rd.trans ha.rd),hc.wr.trans (hb.wr.trans ha.wr),
@@ -421,88 +248,53 @@ theorem frame_store_trans {s a b c t : State} {m₁ m₂ : Mem}
     rw [hc.get r hr,hb.v,ha.get r hr]
   · exact ⟨ht.gpr,ht.v,ht.mem,ht.rd,ht.wr,ht.sp⟩
 
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+def finalStoreCode (A : Alloc) (js : List (Fin 8)) : List Instr :=
+  js.flatMap fun j => VG.Impl.MlDsa.AArch64.Optimized.Inverse.canonical A.regs[j.val] A.free ++
+    [.strq A.regs[j.val] .x2 (128*j.val)]
 
-end
+def finalStoreMem (v : Vector (BitVec 128) 8) (q : BitVec 128) (p : Addr) (js : List (Fin 8)) (m : Mem) : Mem :=
+  js.foldl (fun m j => m.write (p+BitVec.ofNat 64 (128*j.val)) 16 (canonicalVector v[j.val] q)) m
 
-/-! ## From `InverseFinalStore.lean` -/
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg VMem)
-
-def canonicalValues (v : Vector (BitVec 128) 8) (q : BitVec 128) : Vector (BitVec 128) 8 :=
-  Vector.ofFn fun j => canonicalVector v[j.val] q
-
-def finalStoreCode : List Instr := halfCode 0 ++ halfCode 1
-
-theorem halfValues_both (v : Vector (BitVec 128) 8) (q : BitVec 128) :
-    halfValues 1 (halfValues 0 v q) q=canonicalValues v q := by
-  refine Vector.ext fun j hj => ?_
-  simp only [halfValues, canonicalValues, Vector.getElem_ofFn, Fin.isValue, Fin.val_zero, Fin.val_one,
-    Nat.mul_zero, Nat.zero_add, Nat.zero_le, true_and, Nat.mul_one]
-  by_cases h : j < 4
-  · simp only [h, ite_true, show ¬(4 ≤ j ∧ j < 8) by omega_using [h], ite_false]
-  · simp only [h, ite_false, show 4 ≤ j ∧ j < 8 by omega_using [hj, h], and_self, ite_true]
-
-/-- The two halves of a bank write the whole bank. -/
-theorem halfWrite_halves (c : Vector (BitVec 128) 8) (p : Addr) (m : Mem) :
-    halfWrite 1 c p (halfWrite 0 c p m) = writeBank c p 128 m := rfl
-
-theorem halfWrite_congr {half : Fin 2} {v w : Vector (BitVec 128) 8}
-    (h : ∀ j : Fin 4, v[4*half.val+j.val] = w[4*half.val+j.val]) (p : Addr) (m : Mem) :
-    halfWrite half v p m = halfWrite half w p m := by
-  unfold halfWrite
-  congr 1
-  funext m j
-  rw [h j]
-
-theorem halfWrite_both (v : Vector (BitVec 128) 8) (q : BitVec 128) (p : Addr) (m : Mem) :
-    halfWrite 1 (halfValues 1 (halfValues 0 v q) q) p (halfWrite 0 (halfValues 0 v q) p m)=
-      writeBank (canonicalValues v q) p 128 m := by
-  have h0 : halfWrite 0 (halfValues 0 v q) p m = halfWrite 0 (canonicalValues v q) p m :=
-    halfWrite_congr (fun j => by
-      simp only [halfValues, canonicalValues, Vector.getElem_ofFn, Fin.isValue, Fin.val_zero,
-        Nat.mul_zero, Nat.zero_add, Nat.zero_le, true_and, j.isLt, ite_true]) p m
-  rw [halfValues_both, h0, halfWrite_halves]
-
-theorem finalStore_ok {s : State} {rest : List Instr} {Q : State → Prop}
-    {v : Vector (BitVec 128) 8} (hb : Bank s (regs 7) v)
+/-- Each vector is made canonical and stored before the next. -/
+theorem finalStore_ok {A : Alloc} (hA : AllocOk A) (js : List (Fin 8)) (hn : js.Nodup)
+    {s : State} {rest : List Instr} {Q : State → Prop}
+    {v : Vector (BitVec 128) 8} (hb : ∀ j∈js, s.v A.regs[j.val]=v[j.val])
     (hw : ∀ i : Fin 8, InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 (128*i.val)) 16)
-    (k : ∀ t, (∃ mid, VChg runRegs s mid ∧
-        VMem mid t (writeBank (canonicalValues v (s.v .v31)) (s.gpr .x2) 128 s.mem)) →
-      Bank t (regs 7) (canonicalValues v (s.v .v31)) → WP isa (.block rest) t Q) :
-    WP isa (.block (finalStoreCode ++ rest)) s Q := by
-  simp only [finalStoreCode,List.append_assoc]
-  refine halfStore_ok 0 hb hw fun s₁ ⟨a,ha,hm₁⟩ hb₁ => ?_
-  have hq : s₁.v .v31=s.v .v31 := by rw [hm₁.v,ha.get .v31 (by decide)]
-  refine halfStore_ok 1 hb₁ ?_ fun t ⟨b,hb',hm₂⟩ hbt => ?_
-  · intro i
-    simpa only [hm₁.wr,hm₁.gpr,ha.wr,ha.gpr] using hw i
-  · have hm₂' : VMem b t (writeBank (canonicalValues v (s.v .v31)) (s.gpr .x2) 128 s.mem) := by
-      simpa only [hq,hm₁.gpr,ha.gpr,hm₁.mem,halfWrite_both] using hm₂
-    refine k t (frame_store_trans ha hm₁ hb' hm₂') ?_
-    simpa only [hq,halfValues_both] using hbt
+    (k : ∀ t, (∃ mid, VChg dataRegs s mid ∧
+        VMem mid t (finalStoreMem v (s.v .v31) (s.gpr .x2) js s.mem)) → WP isa (.block rest) t Q) :
+    WP isa (.block (finalStoreCode A js ++ rest)) s Q := by
+  induction js generalizing s with
+  | nil => exact k s ⟨s,VChg.refl _ _,⟨rfl,rfl,rfl,rfl,rfl,rfl⟩⟩
+  | cons i js ih =>
+    obtain ⟨hi,hn⟩ := List.nodup_cons.mp hn
+    have h31 {r : VReg} (hr : r∈dataRegs) : r≠.v31 := fun h => absurd (h ▸ hr) (by decide)
+    simp only [finalStoreCode,List.flatMap_cons,List.append_assoc,List.cons_append,List.nil_append]
+    refine canonical_ok (hA.apart i) (h31 (hA.mem i)) (h31 hA.free) fun a ha hv => ?_
+    have ha' : VChg dataRegs s a := VChg.sub_data ha (by
+      intro r hr
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact hA.free
+      · rw [List.mem_singleton.mp hr]; exact hA.mem i)
+    refine wp_strq (by omega_using []) rfl (by rw [ha.wr,ha.gpr]; exact hw i) fun b hm => ?_
+    have hbv : b.v .v31=s.v .v31 := by rw [hm.v,ha'.get .v31 (by decide)]
+    refine ih hn ?_ ?_ fun t ⟨mid,hmid,hmem⟩ => ?_
+    · intro j hj
+      have hji : j≠i := fun h => hi (h ▸ hj)
+      rw [hm.v,ha.get _ (by
+        simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
+        exact ⟨hA.apart j,fun h => hji (hA.inj h)⟩)]
+      exact hb j (List.mem_cons_of_mem _ hj)
+    · simpa only [hm.wr,hm.gpr,ha.wr,ha.gpr] using hw
+    · refine k t (frame_store_trans ha' hm hmid ?_)
+      rw [hbv,hm.gpr,hm.mem,hv,hb i (by simp),ha.gpr,ha.mem] at hmem
+      exact hmem
 
-end VG.Proof.MlDsa.AArch64.Optimized.Inverse
+/-! ## One slice of the last pass -/
 
-end
-
-end
-
-end
-
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
-open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg VMem)
-
-def finalLoads : List Instr := (bankLoads (regs 0) 128).map (fun p => Instr.ldrq p.1 .x2 p.2)
-def finalSliceCode : List Instr := finalLoads ++ runCode finalLoad 0 7 ++ scaleCode ++ finalStoreCode
+def finalLoads : List Instr := (bankLoads Alloc.first.regs 128).map (fun p => Instr.ldrq p.1 .x2 p.2)
+def finalSliceCode : List Instr := finalLoads ++ layers finalRoot 0 .first groups ++
+  VG.Impl.MlDsa.AArch64.Optimized.Inverse.scale Alloc.first.done ++
+  finalStoreCode Alloc.first.done (List.finRange 8)
 def finalAdvance : List Instr := [.addImm .x .x2 .x2 16,.subImm .x .x12 .x12 1]
 
 def finalValues (v : Vector (BitVec 128) 8) (q : BitVec 128) : Vector (BitVec 128) 8 :=
@@ -511,35 +303,44 @@ def finalValues (v : Vector (BitVec 128) 8) (q : BitVec 128) : Vector (BitVec 12
 def finalSliceMem (s : State) : Mem :=
   writeBank (finalValues (readBank s.mem (s.gpr .x2) 128) (s.v .v31)) (s.gpr .x2) 128 s.mem
 
+theorem finalStoreMem_bank (v : Vector (BitVec 128) 8) (q : BitVec 128) (p : Addr) (m : Mem) :
+    finalStoreMem v q p (List.finRange 8) m=writeBank (canonicalValues v q) p 128 m := by
+  simp only [finalStoreMem,writeBank,canonicalValues,Vector.getElem_ofFn]
+
 theorem finalBody_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalBody=
-    finalSliceCode ++ finalAdvance := by kernel_rfl
+    finalSliceCode ++ finalAdvance := by rfl
 
 theorem finalSlice_ok {s : State} {rest : List Instr} {Q : State → Prop}
     (hf : FinalRoots s) (hs : ScaleRoots s)
     (hr : ∀ i : Fin 8, InRegions (s.rd++s.wr) (s.gpr .x2+BitVec.ofNat 64 (128*i.val)) 16)
     (hw : ∀ i : Fin 8, InRegions s.wr (s.gpr .x2+BitVec.ofNat 64 (128*i.val)) 16)
-    (k : ∀ t, (∃ mid, VChg runRegs s mid ∧ VMem mid t (finalSliceMem s)) → WP isa (.block rest) t Q) :
+    (k : ∀ t, (∃ mid, VChg finalRegs s mid ∧ VMem mid t (finalSliceMem s)) → WP isa (.block rest) t Q) :
     WP isa (.block (finalSliceCode ++ rest)) s Q := by
   have ho : ∀ i : Fin 8, (128*i.val)%16=0 ∧ 128*i.val<65536 := by intro i; omega_using []
-  have hsub : ((bankLoads (regs 0) 128).map Prod.fst)⊆runRegs := by decide +kernel
-  have hconst : ∀ r∈finalConstants, r∉runRegs := by decide
+  have hsub : ((bankLoads Alloc.first.regs 128).map Prod.fst)⊆dataRegs := by decide +kernel
+  have hrun : ∀ r∈dataRegs, r∈finalRegs := fun r hr => List.mem_append_left _ hr
   simp only [finalSliceCode,finalLoads,List.append_assoc]
-  refine loadBank_ok (regs 0) 128 .x2 initial_inj ho hr fun a hload hbank => ?_
+  refine loadBank_ok Alloc.first.regs 128 .x2 AllocOk.first.inj ho hr fun a hload hbank => ?_
   have hload' := hload.mono hsub
-  have hf₁ := hf.frame hload' hconst
-  refine run_ok finalPlan 0 7 (by decide) hbank hf₁ fun b hrun hf₂ hb => ?_
-  have hsf : ScaleRoots b := by
-    simpa only [ScaleRoots,hrun.get .v30 (by decide),hload'.get .v30 (by decide)] using hs
-  refine scale_ok hb hsf hf₂.q fun c hscale hc => ?_
-  refine finalStore_ok hc ?_ fun t ⟨d,hcanon,hm⟩ _ => ?_
-  · intro i
-    simpa only [hscale.wr,hscale.gpr,hrun.wr,hrun.gpr,hload.wr,hload.gpr] using hw i
-  · have hframe : VChg runRegs s d := VChg.mono (((hload'.trans hrun).trans hscale).trans hcanon) (by
+  refine run_ok finalPlan AllocOk.first hbank (hf.frame hload' (by decide)) fun b hrunb hfb hb => ?_
+  have hfb : FinalRoots b := hfb
+  have hv30 : b.v .v30=s.v .v30 := by rw [hrunb.get .v30 (by decide),hload'.get .v30 (by decide)]
+  have hsf : ScaleRoots b := by simpa only [ScaleRoots,hv30] using hs
+  refine scale_ok AllocOk.first.done hb hsf hfb.q fun c hscale hc => ?_
+  refine finalStore_ok AllocOk.first.done (List.finRange 8) (List.nodup_finRange 8) (fun j _ => hc j) ?_
+    fun t ⟨d,hcanon,hm⟩ => ?_
+  · simpa only [hscale.wr,hscale.gpr,hrunb.wr,hrunb.gpr,hload.wr,hload.gpr] using hw
+  · have hframe : VChg finalRegs s d := VChg.mono (((hload'.trans hrunb).trans hscale).trans hcanon) (by
       intro r h
-      simpa only [List.mem_append,or_self] using h)
+      simp only [List.mem_append] at h
+      rcases h with ((h | h) | h) | h
+      · exact hrun r h
+      · exact List.mem_append.mpr h
+      · exact h
+      · exact hrun r h)
     have hm' : VMem d t (finalSliceMem s) := by
-      simpa only [show finalPlan.value=finalZ from rfl,finalSliceMem,finalValues,hscale.mem,hscale.gpr,
-        hscale.get .v31 (by decide),hrun.mem,hrun.gpr,hrun.get .v31 (by decide),
+      simpa only [finalStoreMem_bank,show finalPlan.value=finalZ from rfl,finalSliceMem,finalValues,
+        hscale.mem,hscale.gpr,hscale.get .v31 (by decide),hrunb.mem,hrunb.gpr,hrunb.get .v31 (by decide),
         hload.mem,hload.gpr,hload'.get .v31 (by decide)] using hm
     exact k t ⟨d,hframe,hm'⟩
 

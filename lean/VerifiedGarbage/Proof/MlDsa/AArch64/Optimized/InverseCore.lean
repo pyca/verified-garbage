@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFinalSlice
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.HighPackInit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InversePackedRun
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Loads
+import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Trace
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseFive
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 import VerifiedGarbage.Proof.Framework.Block
@@ -29,6 +30,7 @@ section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc localOffset)
 open VG.Proof.MlKem.AArch64 (VChg VMem)
 
 def fiveSliceCode : List Instr := firstLoads ++ fiveCode ++ firstStores
@@ -36,8 +38,8 @@ def fiveSliceCode : List Instr := firstLoads ++ fiveCode ++ firstStores
 def fiveSliceMem (u : Nat) (s : State) : Mem :=
   writeBank (fiveValues u (readBank s.mem (s.gpr .x0) 16)) (s.gpr .x0) 16 s.mem
 
-theorem firstLoads_eq : firstLoads=(bankLoads (regs 0) 16).map (fun p => Instr.ldrq p.1 .x0 p.2) := by decide +kernel
-theorem firstStores_eq : firstStores=(bankLoads (regs 7) 16).map (fun p => Instr.strq p.1 .x0 p.2) := rfl
+theorem firstLoads_eq : firstLoads=(bankLoads Alloc.first.regs 16).map (fun p => Instr.ldrq p.1 .x0 p.2) := rfl
+theorem firstStores_eq : firstStores=(bankLoads Alloc.packed.done.regs 16).map (fun p => Instr.strq p.1 .x0 p.2) := rfl
 
 theorem fiveSlice_ok (u : Nat) {s : State} {rest : List Instr} {Q : State → Prop}
     (hp : PackedRoots s (packedRoot u)) (hl : TableRoots localOffset (localRoot u) s)
@@ -46,19 +48,15 @@ theorem fiveSlice_ok (u : Nat) {s : State} {rest : List Instr} {Q : State → Pr
     (k : ∀ t, (∃ mid, VChg runRegs s mid ∧ VMem mid t (fiveSliceMem u s)) → WP isa (.block rest) t Q) :
     WP isa (.block (fiveSliceCode ++ rest)) s Q := by
   have ho : ∀ i : Fin 8, (16*i.val)%16=0 ∧ 16*i.val<65536 := by intro i; omega_using []
-  have hsub : ((bankLoads (regs 0) 16).map Prod.fst)⊆packedRegs := by decide +kernel
+  have hsub : ((bankLoads Alloc.first.regs 16).map Prod.fst)⊆runRegs := by decide +kernel
   simp only [fiveSliceCode,firstLoads_eq,firstStores_eq,List.append_assoc]
-  refine loadBank_ok (regs 0) 16 .x0 initial_inj ho hr fun s₁ hc₁ hb₁ => ?_
+  refine loadBank_ok Alloc.first.regs 16 .x0 AllocOk.first.inj ho hr fun s₁ hc₁ hb₁ => ?_
   have hc₁' := hc₁.mono hsub
-  refine five_ok u hb₁ (hp.frame hc₁') (hl.frame hc₁' (by decide)) fun s₂ hc₂ hb₂ => ?_
-  refine storeBank_ok (regs 7) 16 .x0 ho hb₂ ?_ fun t hm => ?_
+  refine five_ok u hb₁ (hp.frame hc₁' (by decide)) (hl.frame hc₁' (by decide)) fun s₂ hc₂ hb₂ => ?_
+  refine storeBank_ok Alloc.packed.done.regs 16 .x0 ho hb₂ ?_ fun t hm => ?_
   · intro i
     simpa only [hc₂.gpr,hc₂.wr,hc₁.gpr,hc₁.wr] using hw i
-  · have hc : VChg runRegs s s₂ := VChg.mono (hc₁'.trans hc₂) (by
-      intro r h
-      rcases List.mem_append.mp h with h | h
-      · exact (show packedRegs⊆runRegs by decide) h
-      · exact h)
+  · have hc : VChg runRegs s s₂ := (hc₁'.trans hc₂).mono (by simp)
     have hm' : VMem s₂ t (fiveSliceMem u s) := by
       simpa only [fiveSliceMem,hc₂.mem,hc₁.mem,hc₂.gpr,hc₁.gpr] using hm
     exact k t ⟨s₂,hc,hm'⟩
@@ -227,15 +225,7 @@ theorem finalLoop_ok {s : State} (hf : FinalRoots s) (hs : ScaleRoots s)
   apply VG.Proof.MlDsa.AArch64.Arith.wp_countdown (N := 8) (by decide) (by decide) I ?_ ?_ hc
   · intro u hu t ht _
     rcases ht with ⟨hk,hv,hp,hm⟩
-    have hft : FinalRoots t := by
-      constructor
-      · intro i
-        rw [hv _ ((show ∀ i : Fin 7, finalRootReg i.val∈finalConstants by decide +kernel) i)]
-        exact hf.root i
-      · intro i
-        rw [hv _ ((show ∀ i : Fin 7, finalRecipReg i.val∈finalConstants by decide +kernel) i)]
-        exact hf.recip i
-      · intro e he; rw [hv .v31 (by decide)]; exact hf.q e he
+    have hft : FinalRoots t := hf.of_eq hv
     have hst : ScaleRoots t := by simpa only [ScaleRoots,hv .v30 (by decide)] using hs
     refine finalSlice_ok hft hst ?_ ?_ fun t₁ ⟨v,hvc,hvm⟩ => ?_
     · intro i; simpa only [hk.rd,hk.wr,hp] using hr u hu i
@@ -244,7 +234,7 @@ theorem finalLoop_ok {s : State} (hf : FinalRoots s) (hs : ScaleRoots s)
       refine WP.mono (finalAdvance_ok t₁) fun t₂ ⟨⟨⟨hp₂,hc₂,hm₂⟩,hk₂⟩,hv₂⟩ => ?_
       refine ⟨⟨((hk.trans hk₁).trans hk₂).mono,?_,?_,?_⟩,?_⟩
       · intro r hr
-        rw [hv₂,hvm.v,hvc.get r ((show ∀ r∈finalConstants, r∉runRegs by decide) r hr)]
+        rw [hv₂,hvm.v,hvc.get r ((show ∀ r∈finalConstants, r∉finalRegs by decide) r hr)]
         exact hv r hr
       · rw [hp₂,hk₁.get .x2,hp]
         rw [show 16*(u+1)=16*u+16 by omega_using [],BitVec.ofNat_add,BitVec.add_assoc]
@@ -358,88 +348,156 @@ end VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
 end
 
-/-! ## From `InverseHoisted.lean` -/
+/-! ## The last pass's roots, in registers of their own -/
 
 section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
-open VG.Proof.MlKem.AArch64 (VChg)
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (finalRoot)
+open VG.Proof.MlKem.AArch64 (VChg wp_vop wp_ldrq)
 
-def tailRootReg (j : Nat) : VReg := if j=0 then .v22 else .v23
-def tailRecipReg (j : Nat) : VReg := if j=0 then .v28 else .v29
+/-- Lanes copied to registers, none of which is read afterwards. -/
+theorem dupRun_ok (ps : List (VReg × VReg × Nat)) (hn : (ps.map Prod.fst).Nodup)
+    (hs : ∀ p∈ps, p.2.1∉ps.map Prod.fst ∧ p.2.2<4)
+    {s : State} {rest : List Instr} {Q : State → Prop}
+    (k : ∀ t, VChg (ps.map Prod.fst) s t →
+      (∀ p∈ps, ∀ e<4, vword (t.v p.1) e=vword (s.v p.2.1) p.2.2) → WP isa (.block rest) t Q) :
+    WP isa (.block (ps.map (fun p => Instr.vop (.dupE .s4 p.1 p.2.1 p.2.2)) ++ rest)) s Q := by
+  induction ps generalizing s with
+  | nil => exact k s (VChg.refl _ _) (by simp)
+  | cons p ps ih =>
+    simp only [List.map_cons,List.nodup_cons] at hn
+    simp only [List.map_cons,List.cons_append]
+    refine dupLane_ok p.1 p.2.1 p.2.2 (hs p (by simp)).2 fun a ha hv => ?_
+    refine ih hn.2 (fun q hq => ?_) fun t ht hvt => ?_
+    · have h := hs q (List.mem_cons_of_mem _ hq)
+      simp only [List.map_cons,List.mem_cons,not_or] at h
+      exact ⟨h.1.2,h.2⟩
+    · refine k t (ha.trans ht) fun q hq e he => ?_
+      rcases List.mem_cons.mp hq with rfl | hq
+      · rw [ht.get _ hn.1]
+        exact hv e he
+      · have h := (hs q (List.mem_cons_of_mem _ hq)).1
+        simp only [List.map_cons,List.mem_cons,not_or] at h
+        rw [hvt q hq e he,ha.get _ (by simpa using h.1)]
 
-def Hoisted (s : State) : Prop := ∀ j : Fin 2, ∀ e<4,
-  vword (s.v (tailRootReg j.val)) e=BitVec.ofInt 32 (VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*j.val+e)) : Int) ∧
-  vword (s.v (tailRecipReg j.val)) e=BitVec.ofInt 32 (reciprocal (VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*j.val+e)) : Int))
+/-- The table's last row: roots `4j` to `4j + 3` and their reciprocals. -/
+def TailRow (s : State) (j : Nat) : Prop := ∀ e<4,
+  vword (s.v .v27) e=BitVec.ofInt 32 (VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*j+e)) : Int) ∧
+  vword (s.v .v28) e=BitVec.ofInt 32 (reciprocal (VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*j+e)) : Int))
 
-def tailLoads : List (VReg × Nat) := [(.v22,0),(.v23,16),(.v28,32),(.v29,48)]
-def tailLoadCode : List Instr := tailLoads.map fun p => Instr.ldrq p.1 .x1 p.2
-
-theorem tailLoads_mem (j : Fin 2) :
-    (tailRootReg j.val,16*j.val)∈tailLoads ∧ (tailRecipReg j.val,32+16*j.val)∈tailLoads := by
-  revert j
-  decide +kernel
-
-theorem tailLoad_ok {s : State} {p : Addr} {rest : List Instr} {Q : State → Prop}
+theorem tailLoad_ok (j : Fin 2) {s : State} {p : Addr} {rest : List Instr} {Q : State → Prop}
     (ht : InverseTable.Words s.mem p) (hx : s.gpr .x1=p+3840)
     (hr : ∀ off∈[0,16,32,48], InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 off) 16)
-    (k : ∀ t, VChg [.v22,.v23,.v28,.v29] s t → Hoisted t → WP isa (.block rest) t Q) :
-    WP isa (.block (tailLoadCode ++ rest)) s Q := by
-  unfold tailLoadCode
-  refine load_many_ok tailLoads .x1 (by decide) (by decide) ?_ fun t hc hv => ?_
-  · intro a ha
-    exact hr a.2 (by simpa only [tailLoads,List.map_cons,List.map_nil,Prod.snd,List.mem_cons,List.not_mem_nil,or_false] using
-      List.mem_map_of_mem (f := Prod.snd) ha)
-  · refine k t hc ?_
-    intro j e he
-    rw [hv _ (tailLoads_mem j).1,hv _ (tailLoads_mem j).2,hx]
-    have h := nat_row (n := VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*j.val+e)))
-      (ht.tail (j := j.val) (e := e) j.isLt he)
-    change vword (s.mem.read ((p+BitVec.ofNat 64 3840)+BitVec.ofNat 64 (16*j.val)) 16) e=_ ∧
-      vword (s.mem.read ((p+BitVec.ofNat 64 3840)+BitVec.ofNat 64 (32+16*j.val)) 16) e=_
-    rw [BitVec.add_assoc,← BitVec.ofNat_add,BitVec.add_assoc,← BitVec.ofNat_add]
-    rw [show 3840+(32+16*j.val)=3872+16*j.val by omega_using []]
-    exact h
+    (k : ∀ t, VChg [.v27,.v28] s t → TailRow t j.val → WP isa (.block rest) t Q) :
+    WP isa (.block (.ldrq .v27 .x1 (16*j.val) :: .ldrq .v28 .x1 (32+16*j.val) :: rest)) s Q := by
+  have hm : 16*j.val∈[0,16,32,48] ∧ 32+16*j.val∈[0,16,32,48] :=
+    (show ∀ j : Fin 2, 16*j.val∈[0,16,32,48] ∧ 32+16*j.val∈[0,16,32,48] by decide) j
+  refine wp_ldrq (by omega_using []) rfl (hr _ hm.1) fun a h₁ => ?_
+  refine wp_ldrq (by omega_using []) rfl (by rw [h₁.rd,h₁.wr,h₁.gpr]; exact hr _ hm.2) fun t h₂ => ?_
+  refine k t (h₁.chg.trans h₂.chg) fun e he => ?_
+  rw [h₂.get .v27 (by decide),h₁.v,h₂.v,h₁.mem,h₁.gpr,hx]
+  have h := nat_row (n := VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*j.val+e)))
+    (ht.tail (j := j.val) (e := e) j.isLt he)
+  change vword (s.mem.read ((p+BitVec.ofNat 64 3840)+BitVec.ofNat 64 (16*j.val)) 16) e=_ ∧
+    vword (s.mem.read ((p+BitVec.ofNat 64 3840)+BitVec.ofNat 64 (32+16*j.val)) 16) e=_
+  rw [BitVec.add_assoc,← BitVec.ofNat_add,BitVec.add_assoc,← BitVec.ofNat_add]
+  rw [show 3840+(32+16*j.val)=3872+16*j.val by omega_using []]
+  exact h
 
+/-- The first four groups' roots, and then the fifth's. -/
+def rowDups : List (VReg × VReg × Nat) := (List.finRange 4).flatMap fun i =>
+  [((finalRoot i.val).zr,.v27,i.val),((finalRoot i.val).br,.v28,i.val)]
+def fifthDups : List (VReg × VReg × Nat) := [((finalRoot 4).zr,.v27,0),((finalRoot 4).br,.v28,0)]
 
-def sourceGroup (i : Nat) : Nat := if i<4 then 0 else 1
-def sourceLane (i : Nat) : Nat := if i<4 then i else i-4
+def hoistCode : List Instr :=
+  ([.ldrq .v27 .x1 (16*0),.ldrq .v28 .x1 (32+16*0)] : List Instr) ++
+  rowDups.map (fun p => Instr.vop (.dupE .s4 p.1 p.2.1 p.2.2)) ++
+  ([.ldrq .v27 .x1 (16*1),.ldrq .v28 .x1 (32+16*1)] : List Instr) ++
+  fifthDups.map (fun p => Instr.vop (.dupE .s4 p.1 p.2.1 p.2.2)) ++
+  ([.vop (.perm .trn2 .s4 .v29 .v27 .v28)] : List Instr)
 
-theorem hoisted_source_geometry (i : Fin 7) (hi : i.val<6) :
-    sourceGroup i.val<2 ∧ sourceLane i.val<4 ∧
-    finalRootReg i.val=tailRootReg (sourceGroup i.val) ∧
-    finalRecipReg i.val=tailRecipReg (sourceGroup i.val) ∧
-    finalRootLane i.val=sourceLane i.val ∧ finalRecipLane i.val=sourceLane i.val := by
-  exact (show ∀ i : Fin 7, i.val<6 →
-    sourceGroup i.val<2 ∧ sourceLane i.val<4 ∧
-    finalRootReg i.val=tailRootReg (sourceGroup i.val) ∧
-    finalRecipReg i.val=tailRecipReg (sourceGroup i.val) ∧
-    finalRootLane i.val=sourceLane i.val ∧ finalRecipLane i.val=sourceLane i.val by decide +kernel) i hi
+theorem rowDups_mem (i : Fin 4) : ((finalRoot i.val).zr,VReg.v27,i.val)∈rowDups ∧
+    ((finalRoot i.val).br,VReg.v28,i.val)∈rowDups :=
+  (show ∀ i : Fin 4, ((finalRoot i.val).zr,VReg.v27,i.val)∈rowDups ∧
+    ((finalRoot i.val).br,VReg.v28,i.val)∈rowDups by decide +kernel) i
 
-theorem hoisted_source_value (i : Nat) (hi : i<6) :
-    finalZ i 0=(VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-(4*sourceGroup i+sourceLane i)) : Int) := by
-  unfold finalZ finalValue sourceGroup sourceLane
+theorem finalZ_tail (i : Nat) (hi : i<6) :
+    finalZ i 0=(VG.Impl.MlDsa.AArch64.Optimized.Inverse.z (7-i) : Int) := by
+  unfold finalZ finalValue
   by_cases h : i<4
   · simp only [h,ite_true]
-    rw [show 4*0+i=i by omega_using []]
   · simp only [h,hi,ite_false,ite_true]
-    rw [show 7-(4*1+(i-4))=3-(i-4) by omega_using []]
+    rw [show 3-(i-4)=7-i by omega_using [h]]
+
+/-- What `hoistCode` puts in registers: `FinalRoots` without the constants of `v30` and `v31`. -/
+structure Hoisted (s : State) : Prop where
+  root : ∀ i : Fin 5, ∀ e<4, vword (s.v (finalRoot i.val).zr) e=BitVec.ofInt 32 (finalZ i.val 0)
+  recip : ∀ i : Fin 5, ∀ e<4, vword (s.v (finalRoot i.val).br) e=BitVec.ofInt 32 (reciprocal (finalZ i.val 0))
+  five : vword (s.v .v29) 0=BitVec.ofInt 32 (finalZ 5 0) ∧
+    vword (s.v .v29) 1=BitVec.ofInt 32 (reciprocal (finalZ 5 0))
+
+def hoistRegs : List VReg :=
+  [.v17,.v18,.v19,.v20,.v21,.v22,.v23,.v24,.v25,.v26,.v27,.v28,.v29]
+
+theorem hoist_ok {s : State} {p : Addr} {rest : List Instr} {Q : State → Prop}
+    (ht : InverseTable.Words s.mem p) (hx : s.gpr .x1=p+3840)
+    (hr : ∀ off∈[0,16,32,48], InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 off) 16)
+    (k : ∀ t, VChg hoistRegs s t → Hoisted t → WP isa (.block rest) t Q) :
+    WP isa (.block (hoistCode ++ rest)) s Q := by
+  simp only [hoistCode,List.append_assoc,List.cons_append,List.nil_append]
+  refine tailLoad_ok 0 ht hx hr fun a ha h0 => ?_
+  refine dupRun_ok rowDups (by decide +kernel) (by decide +kernel) fun b hb hvb => ?_
+  have hab := ha.trans hb
+  refine tailLoad_ok 1 (by rw [hab.mem]; exact ht) (by rw [hab.gpr]; exact hx)
+    (by rw [hab.rd,hab.wr,hab.gpr]; exact hr) fun c hc h1 => ?_
+  refine dupRun_ok fifthDups (by decide +kernel) (by decide +kernel) fun d hd hvd => ?_
+  refine wp_vop (d := .v29) rfl fun t h => ?_
+  have hsub : ∀ r∈([.v27,.v28]++rowDups.map Prod.fst++[.v27,.v28]++fifthDups.map Prod.fst++[.v29] : List VReg),
+      r∈hoistRegs := by decide +kernel
+  refine k t ((((hab.trans hc).trans hd).trans h.chg).mono hsub) ?_
+  -- What the later steps leave alone.
+  have keep4 : ∀ i : Fin 4, (finalRoot i.val).zr∉([.v27,.v28]++fifthDups.map Prod.fst++[.v29] : List VReg) ∧
+      (finalRoot i.val).br∉([.v27,.v28]++fifthDups.map Prod.fst++[.v29] : List VReg) := by decide +kernel
+  have late : VChg ([.v27,.v28]++fifthDups.map Prod.fst++[.v29]) b t := (hc.trans hd).trans h.chg
+  have pair (i : Fin 5) : (∀ e<4, vword (t.v (finalRoot i.val).zr) e=BitVec.ofInt 32 (finalZ i.val 0)) ∧
+      ∀ e<4, vword (t.v (finalRoot i.val).br) e=BitVec.ofInt 32 (reciprocal (finalZ i.val 0)) := by
+    by_cases hi : i.val<4
+    · have hm := rowDups_mem ⟨i.val,hi⟩
+      have hk := keep4 ⟨i.val,hi⟩
+      have hz := h0 i.val hi
+      rw [show (0 : Fin 2).val=0 from rfl,Nat.mul_zero,Nat.zero_add] at hz
+      rw [finalZ_tail i.val (by omega_using [hi])]
+      refine ⟨fun e he => ?_,fun e he => ?_⟩
+      · rw [late.get _ hk.1,hvb _ hm.1 e he]
+        exact hz.1
+      · rw [late.get _ hk.2,hvb _ hm.2 e he]
+        exact hz.2
+    · have hi4 : i.val=4 := by omega_using [hi]
+      have hz := h1 0 (by decide)
+      rw [hi4,finalZ_tail 4 (by decide)]
+      refine ⟨fun e he => ?_,fun e he => ?_⟩
+      · rw [h.get _ (by decide),hvd ((finalRoot 4).zr,.v27,0) (by simp [fifthDups]) e he]
+        exact hz.1
+      · rw [h.get _ (by decide),hvd ((finalRoot 4).br,.v28,0) (by simp [fifthDups]) e he]
+        exact hz.2
+  refine ⟨fun i => (pair i).1,fun i => (pair i).2,?_⟩
+  have hz := h1 1 (by decide)
+  rw [h.v,finalZ_tail 5 (by decide),hd.get .v27 (by decide +kernel),hd.get .v28 (by decide +kernel),
+    VG.Proof.MlKem.AArch64.Ntt16.vword_trn2_s4 _ _ (by decide),VG.Proof.MlKem.AArch64.Ntt16.vword_trn2_s4 _ _ (by decide)]
+  exact hz
 
 theorem Hoisted.finalRoots {s : State} (h : Hoisted s)
-    (hc : s.v .v30=scaleVector) (hq : ∀ e<4, vword (s.v .v31) e=8380417#32) : FinalRoots s := by
-  have hs := scaleVector_folded hc
-  have hpair (i : Fin 7) :
-      vword (s.v (finalRootReg i.val)) (finalRootLane i.val)=BitVec.ofInt 32 (finalZ i.val 0) ∧
-      vword (s.v (finalRecipReg i.val)) (finalRecipLane i.val)=BitVec.ofInt 32 (reciprocal (finalZ i.val 0)) := by
-    by_cases hi : i.val<6
-    · obtain ⟨hj,he,hr,hb,hl,hl'⟩ := hoisted_source_geometry i hi
-      rw [hr,hb,hl,hl',hoisted_source_value i.val hi]
-      exact h ⟨sourceGroup i.val,hj⟩ (sourceLane i.val) he
-    · have he : i.val=6 := by omega_using [hi]
-      simp only [he]
-      exact hs
-  exact ⟨fun i => (hpair i).1,fun i => (hpair i).2,hq⟩
+    (hc : s.v .v30=scaleVector) (hq : ∀ e<4, vword (s.v .v31) e=8380417#32) : FinalRoots s :=
+  ⟨h.root,h.recip,h.five,scaleVector_folded hc,hq⟩
+
+theorem Hoisted.of_eq {s t : State} (h : Hoisted s) (hv : ∀ r∈hoistRegs, t.v r=s.v r) : Hoisted t := by
+  have hr : ∀ i : Fin 5, (finalRoot i.val).zr∈hoistRegs ∧ (finalRoot i.val).br∈hoistRegs := by decide +kernel
+  refine ⟨fun i => ?_,fun i => ?_,?_⟩
+  · rw [hv _ (hr i).1]; exact h.root i
+  · rw [hv _ (hr i).2]; exact h.recip i
+  · rw [hv .v29 (by decide)]; exact h.five
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
 
@@ -456,7 +514,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep)
 
-def middleCode : List Instr := finalSetup ++ tailLoadCode ++ scaleConst
+def middleCode : List Instr := finalSetup ++ hoistCode ++ scaleConst
 
 theorem middle_ok {s : State} {p : Addr}
     (ht : InverseTable.Words s.mem p) (hx : s.gpr .x1=p+3840)
@@ -469,18 +527,13 @@ theorem middle_ok {s : State} {p : Addr}
   simp only [middleCode,List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (finalSetup_ok s) fun a ⟨⟨⟨ha0,ha2,ha12,ham⟩,hak⟩,hav⟩ => ?_
-  refine tailLoad_ok (p := p) ?_ ?_ ?_ fun b hload ho => ?_
+  refine hoist_ok (p := p) ?_ ?_ ?_ fun b hload ho => ?_
   · simpa only [ham] using ht
   · rw [hak.get .x1 (by decide)]
     exact hx
   · simpa only [hak.rd,hak.wr,hak.get .x1 (by decide)] using hr
   · refine WP.mono (scaleConst_ok b) fun t hc => ?_
-    have hot : Hoisted t := by
-      intro j e he
-      have hr30 : tailRootReg j.val≠.v30 := (show ∀ j : Fin 2, tailRootReg j.val≠.v30 by decide +kernel) j
-      have hb30 : tailRecipReg j.val≠.v30 := (show ∀ j : Fin 2, tailRecipReg j.val≠.v30 by decide +kernel) j
-      rw [hc.1.vec _ hr30,hc.1.vec _ hb30]
-      exact ho j e he
+    have hot : Hoisted t := ho.of_eq fun r hr => hc.1.vec r fun h => absurd (h ▸ hr) (by decide)
     have hqt : ∀ e<4, vword (t.v .v31) e=8380417#32 := by
       intro e he
       rw [hc.1.vec .v31 (by decide),hload.get .v31 (by decide),hav]
@@ -503,7 +556,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep)
 
-def coreRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x9,.x11,.x12]
+def coreRegs : List Reg := [.x0,.x1,.x2,.x9,.x11,.x12]
 
 def inverseMem (m : Mem) (p : Addr) : Mem :=
   finalPassMem (firstPassMem m p 8) p (HighPack.repeatedWord 8380417) 8

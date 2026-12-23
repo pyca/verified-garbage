@@ -140,6 +140,7 @@ section
 namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 open VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (localOffset)
 
 theorem local_words {m : Mem} {p : Addr} (h : PairedTable.Words m p)
     {u : Nat} (hu : u<8) (i : Fin 7) {e : Nat} (he : e<4) :
@@ -784,6 +785,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Paired
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep)
 open VG.Proof.MlDsa.AArch64.Optimized.Inverse
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (localOffset)
 
 def init : List Instr :=
   VG.Impl.MlDsa.AArch64.Arith.movW .x10 4236238847 ++ [.vop (.dup .s4 .v30 .x10)] ++

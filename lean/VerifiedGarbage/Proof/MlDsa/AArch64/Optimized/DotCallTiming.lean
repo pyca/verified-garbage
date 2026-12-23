@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseStaticCore
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.Arith.Mem
@@ -72,12 +73,10 @@ open VG.Proof.MlKem.AArch64 (VChg)
 open VG.Impl.MlDsa.AArch64.Optimized
 
 def inverseProductOps : List (VReg × Nat) :=
-  (List.range 8).map fun j => (Inverse.vr j,16*j)
+  (List.finRange 8).map fun j => (Inverse.Alloc.first.regs[j.val],16*j.val)
 
-theorem inverseProduct_safe {j : Nat} (hj : j<8) :
-    Inverse.vr j∉productTemps ∧ Inverse.vr j≠.v30 ∧ Inverse.vr j≠.v31 := by
-  have h : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 ∨ j=7 := by omega_using [hj]
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+theorem inverseProduct_safe : ∀ j : Fin 8, Inverse.Alloc.first.regs[j.val]∉productTemps ∧
+    Inverse.Alloc.first.regs[j.val]≠.v30 ∧ Inverse.Alloc.first.regs[j.val]≠.v31 := by decide +kernel
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -142,73 +141,64 @@ open VG.Proof.MlDsa.Arith
 open VG.Proof.MlDsa.AArch64.Arith.Neon
 open VG.Impl.MlDsa.AArch64.Optimized
 
-def dotMont (d : VReg) : List Instr := (dotReduce d).take 5
+/-- The first pass's constants: `q`, and its inverse modulo `2^32`. -/
+structure DotConstants (s : State) : Prop where
+  qv : s.v .v31 = ofVWords (BitVec.ofNat 32 q) (BitVec.ofNat 32 q)
+    (BitVec.ofNat 32 q) (BitVec.ofNat 32 q)
+  qiv : s.v .v30 = ofVWords (BitVec.ofNat 32 qInv) (BitVec.ofNat 32 qInv)
+    (BitVec.ofNat 32 qInv) (BitVec.ofNat 32 qInv)
 
-theorem dotMont_ok {d : VReg} {s : State} {rest : List Instr} {Q : State → Prop}
+theorem DotConstants.chg {s t : State} (h : DotConstants s)
+    {rs : List VReg} (k : VChg rs s t) (h30 : VReg.v30 ∉ rs) (h31 : VReg.v31 ∉ rs) :
+    DotConstants t := ⟨by rw [k.get _ h31]; exact h.qv, by rw [k.get _ h30]; exact h.qiv⟩
+
+/-- `SQDMULH` by `q`, which cannot saturate. -/
+theorem sqdmulh_q (x : BitVec 32) :
+    sqdmulhLane x (BitVec.ofNat 32 q)=some (BitVec.ofInt 32 (x.toInt*8380417/2147483648)) := by
+  have hn : BitVec.ofNat 32 q≠0x80000000#32 := by decide
+  simp only [sqdmulhLane,hn,and_false,ite_false]
+  rw [show (BitVec.ofNat 32 q).toInt=8380417 by decide,Int.shiftRight_eq_div_pow]
+  congr 2
+  change 2*x.toInt*8380417/4294967296=_
+  omega_using []
+
+theorem dotReduce_ok {d : VReg} (h20 : d≠.v20) (h30 : d≠.v30) (h31 : d≠.v31)
+    {s : State} {rest : List Instr} {Q : State → Prop}
     (p : Nat → BitVec 64)
     (a₁ : s.v .v18=ofVDwords (p 0) (p 1)) (a₂ : s.v .v19=ofVDwords (p 2) (p 3))
-    (hq : s.v .v31=ofVWords (BitVec.ofNat 32 q) (BitVec.ofNat 32 q)
-      (BitVec.ofNat 32 q) (BitVec.ofNat 32 q))
-    (hqi : s.v .v30=ofVWords (BitVec.ofNat 32 montQInv) (BitVec.ofNat 32 montQInv)
-      (BitVec.ofNat 32 montQInv) (BitVec.ofNat 32 montQInv))
-    (k : ∀ t,VChg [.v18,.v19,.v20,d] s t →
-      t.v d=ofVWords (redc (p 0)) (redc (p 1)) (redc (p 2)) (redc (p 3)) →
-      WP isa (.block rest) t Q) : WP isa (.block (dotMont d++rest)) s Q := by
-  have eq_q : (BitVec.ofNat 32 q).setWidth 64=BitVec.ofNat 64 q := by decide
-  refine wp_vop (d := .v20) rfl fun s₃ h₃ => ?_
-  have a₃ : s₃.v .v20 = ofVWords ((p 0).extractLsb' 0 32) ((p 1).extractLsb' 0 32)
-      ((p 2).extractLsb' 0 32) ((p 3).extractLsb' 0 32) := by
-    rw [h₃.v, a₁, a₂]; exact unzip_wide false _ _ _ _
-  refine wp_vop (d := .v20) rfl fun s₄ h₄ => ?_
-  have a₄ : s₄.v .v20 = ofVWords (multiplier (p 0)) (multiplier (p 1))
-      (multiplier (p 2)) (multiplier (p 3)) := by
-    rw [h₄.v, a₃, h₃.get .v30, hqi, map2_words]
-    rfl
-  refine wp_vop (d := .v18) rfl fun s₅ h₅ => ?_
-  have a₅ : s₅.v .v18 = ofVDwords
-      (p 0 + (multiplier (p 0)).setWidth 64 * BitVec.ofNat 64 q)
-      (p 1 + (multiplier (p 1)).setWidth 64 * BitVec.ofNat 64 q) := by
-    rw [h₅.v, h₄.get .v18, h₃.get .v18, a₁, a₄,
-      h₄.get .v31, h₃.get .v31, hq]
-    simp only [ite_false, Bool.false_eq_true, Nat.zero_add, Nat.add_zero, vdword_ofVDwords_0, vdword_ofVDwords_1, vword_ofVWords_0,
-      vword_ofVWords_1, eq_q]
-  refine wp_vop (d := .v19) rfl fun s₆ h₆ => ?_
-  have a₆ : s₆.v .v19 = ofVDwords
-      (p 2 + (multiplier (p 2)).setWidth 64 * BitVec.ofNat 64 q)
-      (p 3 + (multiplier (p 3)).setWidth 64 * BitVec.ofNat 64 q) := by
-    rw [h₆.v, h₅.get .v19, h₄.get .v19, h₃.get .v19, a₂, h₅.get .v20, a₄,
-      h₅.get .v31, h₄.get .v31, h₃.get .v31, hq]
-    simp only [ite_true, Nat.add_zero, Nat.reduceAdd, vdword_ofVDwords_0, vdword_ofVDwords_1, vword_ofVWords_2,
-      vword_ofVWords_3, eq_q]
-  refine wp_vop (d := d) rfl fun s₇ h₇ => k s₇
-    (VChg.mono (rs' := [.v18,.v19,.v20,d])
-      ((((h₃.chg.trans h₄.chg).trans h₅.chg).trans h₆.chg).trans h₇.chg)
-      (by intro r hr; simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *; grind only)) ?_
-  rw [h₇.v, h₆.get .v18, a₅, a₆]
-  exact unzip_wide true _ _ _ _
-
-
-theorem dotReduce_ok {d : VReg} (hd : d≠.v31) {s : State} {rest : List Instr} {Q : State → Prop}
-    (p : Nat → BitVec 64)
-    (a₁ : s.v .v18=ofVDwords (p 0) (p 1)) (a₂ : s.v .v19=ofVDwords (p 2) (p 3))
-    (hq : s.v .v31=ofVWords (BitVec.ofNat 32 q) (BitVec.ofNat 32 q)
-      (BitVec.ofNat 32 q) (BitVec.ofNat 32 q))
-    (hqi : s.v .v30=ofVWords (BitVec.ofNat 32 montQInv) (BitVec.ofNat 32 montQInv)
-      (BitVec.ofNat 32 montQInv) (BitVec.ofNat 32 montQInv))
-    (k : ∀ t,VChg [.v18,.v19,.v20,d] s t →
-      (∀e<4,vword (t.v d) e=redc (p e)-BitVec.ofNat 32 q) →
+    (hc : DotConstants s)
+    (k : ∀ t,VChg [.v20,d] s t → (∀e<4,vword (t.v d) e=signedRedc (p e)) →
       WP isa (.block rest) t Q) : WP isa (.block (dotReduce d++rest)) s Q := by
-  change WP isa (.block (dotMont d++(.vop (.sub .s4 d d .v31)::rest))) s Q
-  refine dotMont_ok p a₁ a₂ hq hqi fun t ht hv => ?_
-  refine wp_vop (d:=d) rfl fun u hu => ?_
-  refine k u ((ht.trans hu.chg).mono ?_) ?_
+  refine wp_vop (d := .v20) rfl fun s₁ h₁ => ?_
+  have e₁ : s₁.v .v20=ofVWords ((p 0).extractLsb' 0 32) ((p 1).extractLsb' 0 32)
+      ((p 2).extractLsb' 0 32) ((p 3).extractLsb' 0 32) := by
+    rw [h₁.v,a₁,a₂]; exact unzip_wide false _ _ _ _
+  refine wp_vop (d := d) rfl fun s₂ h₂ => ?_
+  have e₂ : s₂.v d=ofVWords ((p 0).extractLsb' 32 32) ((p 1).extractLsb' 32 32)
+      ((p 2).extractLsb' 32 32) ((p 3).extractLsb' 32 32) := by
+    rw [h₂.v,h₁.get .v18 (by decide),h₁.get .v19 (by decide),a₁,a₂]; exact unzip_wide true _ _ _ _
+  have hc₂ : DotConstants s₂ := (hc.chg h₁.chg (by decide) (by decide)).chg h₂.chg
+    (by simpa using Ne.symm h30) (by simpa using Ne.symm h31)
+  refine wp_vop (d := .v20) rfl fun s₃ h₃ => ?_
+  have hc₃ := hc₂.chg h₃.chg (by decide) (by decide)
+  let m := fun e => (p e).extractLsb' 0 32*BitVec.ofNat 32 qInv
+  have e₃ : s₃.v .v20=ofVWords (m 0) (m 1) (m 2) (m 3) := by
+    rw [h₃.v,h₂.get .v20 (Ne.symm h20),e₁,hc₂.qiv,map2_words]
+  let h := fun e => BitVec.ofInt 32 ((m e).toInt*8380417/2147483648)
+  have ev : (VOp.sqdmulh .v20 .v20 .v31).eval s₃=some (.v20,ofVWords (h 0) (h 1) (h 2) (h 3)) := by
+    simp only [reduceVOpEval,e₃,hc₃.qv,VG.AArch64.vword_ofVWords _ _ _ _ (by decide : 0<4),
+      VG.AArch64.vword_ofVWords _ _ _ _ (by decide : 1<4),VG.AArch64.vword_ofVWords _ _ _ _ (by decide : 2<4),
+      VG.AArch64.vword_ofVWords _ _ _ _ (by decide : 3<4),List.getElem_cons_zero,List.getElem_cons_succ,sqdmulh_q]
+    rfl
+  refine wp_vop ev fun s₄ h₄ => wp_vop (d := .v20) rfl fun s₅ h₅ => wp_vop (d := d) rfl fun t h₆ => ?_
+  refine k t ((((((h₁.chg.trans h₂.chg).trans h₃.chg).trans h₄.chg).trans h₅.chg).trans h₆.chg).mono ?_) ?_
   · intro r hr
     simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
     grind only
   · intro e he
-    rw [hu.v,VG.AArch64.vword_map2 _ _ _ he,ht.get .v31 (by simp [Ne.symm hd]),hv,hq]
-    rcases (show e=0 ∨ e=1 ∨ e=2 ∨ e=3 by omega_using [he]) with rfl | rfl | rfl | rfl <;>
-      simp only [vword_ofVWords_0,vword_ofVWords_1,vword_ofVWords_2,vword_ofVWords_3]
+    rw [h₆.v,VG.AArch64.vword_map2 _ _ _ he,h₅.get d h20,h₄.get d h20,h₃.get d h20,e₂,h₅.v,
+      VG.AArch64.vword_map2 _ _ _ he,h₄.v,VG.AArch64.vword_ofVWords _ _ _ _ he,VG.AArch64.vword_ofVWords _ _ _ _ he]
+    rcases (show e=0 ∨ e=1 ∨ e=2 ∨ e=3 by omega_using [he]) with rfl | rfl | rfl | rfl <;> rfl
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -376,24 +366,26 @@ theorem dotTerms_ok (n : Nat) {s : State} {off : Nat}
       · simpa only [dotAccum_chg ha] using a18
       · simpa only [dotAccum_chg ha] using a19
 
-theorem dotLoad_ok {n : Nat} (hn : 0<n) {d : VReg} (h30 : d≠.v30) (h31 : d≠.v31)
-    {s : State} (hc : ProductConstants s) {off : Nat}
+theorem dotLoad_ok {n : Nat} (hn : 0<n) {d : VReg} (h20 : d≠.v20) (h30 : d≠.v30) (h31 : d≠.v31)
+    {s : State} (hc : DotConstants s) {off : Nat}
     (ho : ∀k<n,(1024*k+off)%16=0 ∧ 1024*k+off<4096*16)
     (hr : ∀k<n,InRegions (s.rd++s.wr) (s.gpr .x13+BitVec.ofNat 64 (1024*k+off)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x14+BitVec.ofNat 64 (1024*k+off)) 16)
     {rest : List Instr} {Q : State → Prop}
-    (next : ∀t,VChg [.v16,.v17,.v18,.v19,.v20,d] s t → ProductConstants t →
-      (∀e<4,vword (t.v d) e=centeredDot (fun k => dotInput s .x13 off k e)
+    (next : ∀t,VChg [.v16,.v17,.v18,.v19,.v20,d] s t → DotConstants t →
+      (∀e<4,vword (t.v d) e=signedDot (fun k => dotInput s .x13 off k e)
         (fun k => dotInput s .x14 off k e) n) → WP isa (.block rest) t Q) :
     WP isa (.block (dotLoad n d off++rest)) s Q := by
   unfold dotLoad
   rw [List.append_assoc]
   refine dotTerms_ok n ho hr fun a ha e18 e19 => ?_
   have ca := hc.chg ha (by decide) (by decide)
-  refine dotReduce_ok h31 (dotAccum s off n) (e18 (by omega_using [hn])) (e19 (by omega_using [hn])) ca.qv ca.qiv
+  refine dotReduce_ok h20 h30 h31 (dotAccum s off n) (e18 (by omega_using [hn])) (e19 (by omega_using [hn])) ca
     fun t ht ev => ?_
   have h : VChg [.v16,.v17,.v18,.v19,.v20,d] s t := (ha.trans ht).mono (by
-    simp (config := { contextual := true }) only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_assoc, true_or, or_true, implies_true, and_self, forall_eq_or_imp])
+    intro r hr
+    simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at *
+    grind only)
   exact next t h (hc.chg h (by simp [Ne.symm h30]) (by simp [Ne.symm h31])) ev
 
 end VG.Proof.MlDsa.AArch64.Optimized
@@ -411,19 +403,19 @@ open VG.Proof.MlKem.AArch64 (VChg)
 open VG.Impl.MlDsa.AArch64.Optimized
 
 def dotResult (s : State) (n off e : Nat) : BitVec 32 :=
-  centeredDot (fun k => dotInput s .x13 off k e) (fun k => dotInput s .x14 off k e) n
+  signedDot (fun k => dotInput s .x13 off k e) (fun k => dotInput s .x14 off k e) n
 
 /-- Several direct product loads retain every destination while reusing the
 same temporary registers. This is the raw inverse's resident input bank. -/
 theorem dotBatch_ok {n : Nat} (hpos : 0<n) (ops : List (VReg × Nat))
     (hn : (ops.map Prod.fst).Nodup)
     (hd : ∀ d off, (d,off)∈ops → d∉productTemps ∧ d≠.v30 ∧ d≠.v31)
-    {s : State} (hc : ProductConstants s)
+    {s : State} (hc : DotConstants s)
     (hr : ∀ d off, (d,off)∈ops → ∀j<n,(1024*j+off)%16=0 ∧ 1024*j+off<4096*16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x13+BitVec.ofNat 64 (1024*j+off)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x14+BitVec.ofNat 64 (1024*j+off)) 16)
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, VChg (productClobs ops) s t → ProductConstants t →
+    (k : ∀ t, VChg (productClobs ops) s t → DotConstants t →
       (∀ d off, (d,off)∈ops → ∀ e<4, vword (t.v d) e=dotResult s n off e) →
       WP isa (.block rest) t Q) :
     WP isa (.block (ops.flatMap (fun p => dotLoad n p.1 p.2) ++ rest)) s Q := by
@@ -435,7 +427,7 @@ theorem dotBatch_ok {n : Nat} (hpos : 0<n) (ops : List (VReg × Nat))
     have rr := hr d off (by simp)
     have nn := List.nodup_cons.mp hn
     simp only [List.flatMap_cons,List.append_assoc]
-    refine dotLoad_ok hpos hh.2.1 hh.2.2 hc
+    refine dotLoad_ok hpos (fun h => hh.1 (by simp [h,productTemps])) hh.2.1 hh.2.2 hc
       (fun j hj => ⟨(rr j hj).1,(rr j hj).2.1⟩)
       (fun j hj => (rr j hj).2.2) fun a ha ca va => ?_
     refine ih nn.2 (fun d off hm => hd d off (List.mem_cons_of_mem _ hm)) ca ?_ ?_
@@ -496,7 +488,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized
 open VG VG.AArch64
 
 def dotMemoryWord (m : Mem) (a b : Addr) (count off e : Nat) : BitVec 32 :=
-  centeredDot (fun k => vword (m.read (a+BitVec.ofNat 64 (1024*k+off)) 16) e)
+  signedDot (fun k => vword (m.read (a+BitVec.ofNat 64 (1024*k+off)) 16) e)
     (fun k => vword (m.read (b+BitVec.ofNat 64 (1024*k+off)) 16) e) count
 
 def dotMemoryBank (m : Mem) (a b : Addr) (count : Nat) : Vector (BitVec 128) 8 :=
@@ -555,12 +547,12 @@ open VG.Impl.MlDsa.AArch64.Optimized
 
 /-- All eight inputs are loaded before any inverse layer starts. Memory and
 input pointers are unchanged, and each lane is the original exact product. -/
-theorem inverseDotLoads_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) {s : State} (hc : ProductConstants s)
+theorem inverseDotLoads_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) {s : State} (hc : DotConstants s)
     (hr : ∀ j<8,∀ k<n, InRegions (s.rd++s.wr) (s.gpr .x13+BitVec.ofNat 64 (1024*k+16*j)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x14+BitVec.ofNat 64 (1024*k+16*j)) 16)
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, VChg (productClobs inverseProductOps) s t → ProductConstants t →
-      (∀ j<8, ∀ e<4, vword (t.v (Inverse.vr j)) e=dotResult s n (16*j) e) →
+    (k : ∀ t, VChg (productClobs inverseProductOps) s t → DotConstants t →
+      (∀ j : Fin 8, ∀ e<4, vword (t.v Inverse.Alloc.first.regs[j.val]) e=dotResult s n (16*j.val) e) →
       WP isa (.block rest) t Q) :
     WP isa (.block (inverseDotLoads n ++ rest)) s Q := by
   have hnDistinct : (inverseProductOps.map Prod.fst).Nodup := by decide
@@ -568,23 +560,23 @@ theorem inverseDotLoads_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) {s : State} (hc : 
       d∉productTemps ∧ d≠.v30 ∧ d≠.v31 := by
     obtain ⟨j,hj,h⟩ := List.mem_map.mp hm
     cases h
-    exact inverseProduct_safe (List.mem_range.mp hj)
+    exact inverseProduct_safe j
   have hi d off (hm : (d,off)∈inverseProductOps) : ∀ k<n,
       (1024*k+off)%16=0 ∧ 1024*k+off<4096*16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x13+BitVec.ofNat 64 (1024*k+off)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x14+BitVec.ofNat 64 (1024*k+off)) 16 := by
     obtain ⟨j,hj,h⟩ := List.mem_map.mp hm
     cases h
-    have hj' := List.mem_range.mp hj
+    have hj' := j.isLt
     intro k hk
-    refine ⟨?_,by omega_using [hn7, hj', hk],hr j hj' k hk⟩
+    refine ⟨?_,by omega_using [hn7, hj', hk],hr j.val hj' k hk⟩
     omega_using []
   have eqcode : inverseProductOps.flatMap (fun p => dotLoad n p.1 p.2)=inverseDotLoads n := by
     simp only [inverseProductOps,inverseDotLoads,List.flatMap_map]
   rw [← eqcode]
   refine dotBatch_ok hn inverseProductOps hnDistinct hd hc hi fun t ht ct vt => k t ht ct ?_
-  intro j hj e he
-  exact vt _ _ (List.mem_map.mpr ⟨j,List.mem_range.mpr hj,rfl⟩) e he
+  intro j e he
+  exact vt _ _ (List.mem_map.mpr ⟨j,List.mem_finRange j,rfl⟩) e he
 
 end VG.Proof.MlDsa.AArch64.Optimized
 
@@ -599,44 +591,40 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (VChg VMem)
 open VG.Impl.MlDsa.AArch64.Optimized (inverseDotLoads)
-
-theorem dotFirstArithmetic_eq :
-    VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstArithmetic=fiveCode++firstStores := by
-  kernel_rfl
-
-theorem dot_initial_regs (j : Fin 8) :
-    (regs 0)[j.val]=VG.Impl.MlDsa.AArch64.Optimized.Inverse.vr j.val := by
-  decide +revert +kernel
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc localOffset)
 
 /-- Raw product loads feed the inverse directly in registers. -/
 def dotFiveCode (n : Nat) : List Instr := inverseDotLoads n ++ fiveCode ++ firstStores
 
+/-- What a block of the first pass writes: the inverse's registers, and the products'. -/
+def dotRegs : List VReg := runRegs++[.v17,.v18,.v19]
+
+
 theorem dotFive_ok {n : Nat} (hn : 0<n) (hn7 : n≤8) (u : Nat) {s : State} {v : Vector (BitVec 128) 8}
     (hv : ∀ j : Fin 8, ∀ e<4, vword v[j.val] e=dotResult s n (16*j.val) e)
-    (hc : ProductConstants s)
+    (hc : DotConstants s)
     (hp : PackedRoots s (packedRoot u)) (hl : TableRoots localOffset (localRoot u) s)
     (hr : ∀ j<8,∀ k<n, InRegions (s.rd++s.wr) (s.gpr .x13+BitVec.ofNat 64 (1024*k+16*j)) 16 ∧
       InRegions (s.rd++s.wr) (s.gpr .x14+BitVec.ofNat 64 (1024*k+16*j)) 16)
     (hw : ∀ i : Fin 8, InRegions s.wr (s.gpr .x0+BitVec.ofNat 64 (16*i.val)) 16)
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, (∃ mid, VChg runRegs s mid ∧ VMem mid t
+    (k : ∀ t, (∃ mid, VChg dotRegs s mid ∧ VMem mid t
       (writeBank (fiveValues u v) (s.gpr .x0) 16 s.mem)) → WP isa (.block rest) t Q) :
     WP isa (.block (dotFiveCode n ++ rest)) s Q := by
   simp only [dotFiveCode,List.append_assoc]
   refine inverseDotLoads_ok hn hn7 hc hr fun s₁ hc₁ _ hv₁ => ?_
-  have hc₁' : VChg runRegs s s₁ := hc₁.mono (by decide)
-  have hb : Bank s₁ (regs 0) v := by
+  have hc₁' : VChg dotRegs s s₁ := hc₁.mono (by decide)
+  have hb : Bank s₁ Alloc.first.regs v := by
     intro i
     apply vec_ext
     intro e he
-    have hr := dot_initial_regs i
-    rw [hr,hv₁ i.val i.isLt e he,hv i e he]
-  refine five_ok u hb (hp.frame (hc₁.mono (by decide))) (hl.frame hc₁' (by decide)) fun s₂ hc₂ hb₂ => ?_
+    rw [hv₁ i e he,hv i e he]
+  refine five_ok u hb (hp.frame hc₁' (by decide)) (hl.frame hc₁' (by decide)) fun s₂ hc₂ hb₂ => ?_
   rw [firstStores_eq]
-  refine storeBank_ok (regs 7) 16 .x0 (by intro i; omega_using []) hb₂ ?_ fun t hm => ?_
+  refine storeBank_ok Alloc.packed.done.regs 16 .x0 (by intro i; omega_using []) hb₂ ?_ fun t hm => ?_
   · intro i
     simpa only [hc₂.wr,hc₂.gpr,hc₁.wr,hc₁.gpr] using hw i
-  · refine k t ⟨s₂,(hc₁'.trans hc₂).mono (by simp),?_⟩
+  · refine k t ⟨s₂,(hc₁'.trans hc₂).mono (by decide),?_⟩
     simpa only [hc₂.mem,hc₂.gpr,hc₁.mem,hc₁.gpr] using hm
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
@@ -673,14 +661,14 @@ theorem dotAdvance_ok (s : State) :
 theorem dotFirstBlock_eq (count : Nat) :
     VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock count=
       dotFiveCode count++VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstAdvance := by
-  simp only [VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock,dotFirstArithmetic_eq,
+  simp only [VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock,firstArithmetic_eq,
     dotFiveCode,List.append_assoc]
 
 /-- The complete first pass, retaining exact input/output cursors. -/
 theorem dotLoop_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
     (ht : InverseTable.Words s.mem (s.gpr .x1))
     (hd : (⟨s.gpr .x1,3904⟩ : Region).Disjoint ⟨s.gpr .x0,1024⟩)
-    (hc : s.gpr .x11=8) (hq : ProductConstants s)
+    (hc : s.gpr .x11=8) (hq : DotConstants s)
     (hrt : ∀off,off+16≤3904 → InRegions (s.rd++s.wr) (s.gpr .x1+BitVec.ofNat 64 off) 16)
     (hr : ∀u<8,∀j<8,∀k<count,
       InRegions (s.rd++s.wr) ((s.gpr .x13+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (1024*k+16*j)) 16 ∧
@@ -688,12 +676,12 @@ theorem dotLoop_ok {count : Nat} (hn : 0<count) (hn7 : count≤8) {s : State}
     (hw : ∀u<8,∀i : Fin 8,InRegions s.wr
       ((s.gpr .x0+BitVec.ofNat 64 (128*u))+BitVec.ofNat 64 (16*i.val)) 16) :
     WP isa (.loop (.block (VG.Impl.MlDsa.AArch64.Optimized.DotInverse.firstBlock count)) (.nonzero .x .x11)) s fun t =>
-      Keep dotLoopRegs s t ∧ ProductConstants t ∧
+      Keep dotLoopRegs s t ∧ DotConstants t ∧
       t.gpr .x0=s.gpr .x0+1024 ∧ t.gpr .x1=s.gpr .x1+3840 ∧
       t.gpr .x13=s.gpr .x13+1024 ∧ t.gpr .x14=s.gpr .x14+1024 ∧
       t.mem=dotPassMem s.mem (s.gpr .x0) (s.gpr .x13) (s.gpr .x14) count 8 := by
   rw [dotFirstBlock_eq]
-  let I := fun u t => Keep dotLoopRegs s t ∧ ProductConstants t ∧
+  let I := fun u t => Keep dotLoopRegs s t ∧ DotConstants t ∧
     t.gpr .x0=s.gpr .x0+BitVec.ofNat 64 (128*u) ∧
     t.gpr .x1=s.gpr .x1+BitVec.ofNat 64 (480*u) ∧
     t.gpr .x13=s.gpr .x13+BitVec.ofNat 64 (128*u) ∧
@@ -747,12 +735,12 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep wp_vop wp_scalar)
 
-def dotInitRegs : List Reg := [.x3,.x4,.x5,.x6,.x7,.x9,.x10,.x11]
+def dotInitRegs : List Reg := [.x9,.x10,.x11]
 
 theorem dotSetup_ok (s : State) :
     WP isa (.block VG.Impl.MlDsa.AArch64.Optimized.DotInverse.setup) s fun t =>
-      Keep dotInitRegs s t ∧ t.mem=s.mem ∧ t.gpr .x11=8 ∧ ProductConstants t := by
-  change WP isa (.block (VG.Impl.MlDsa.AArch64.Arith.movW .x10 4236238847 ++
+      Keep dotInitRegs s t ∧ t.mem=s.mem ∧ t.gpr .x11=8 ∧ DotConstants t := by
+  change WP isa (.block (VG.Impl.MlDsa.AArch64.Arith.movW .x10 58728449 ++
     Instr.vop (.dup .s4 .v30 .x10)::
       (VG.Impl.MlDsa.AArch64.Optimized.HighPack.vc .v31 8380417++firstSetup))) s _
   refine wp_scalar (by rfl) (VG.Proof.MlDsa.AArch64.Arith.movW_ok .x10 _ s)
@@ -779,7 +767,7 @@ namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
 open VG.Proof.MlKem.AArch64 (Keep)
 
-def dotCoreRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x9,.x10,.x11,.x12,.x13,.x14]
+def dotCoreRegs : List Reg := [.x0,.x1,.x2,.x9,.x10,.x11,.x12,.x13,.x14]
 
 def dotInverseMem (m : Mem) (p a b : Addr) (count : Nat) : Mem :=
   finalPassMem (dotPassMem m p a b count 8) p (HighPack.repeatedWord 8380417) 8
@@ -885,7 +873,7 @@ theorem dotMemoryBank_word (m : Mem) (a b : Addr) (count : Nat) (j : Fin 8) {e :
 
 theorem dotMemoryWord_offset (m : Mem) (a b : Addr) (count u j e : Nat) (he : e<4) :
     dotMemoryWord m (a+BitVec.ofNat 64 (128*u)) (b+BitVec.ofNat 64 (128*u)) count (16*j) e=
-      centeredDot (fun k => coeffAt m (a+BitVec.ofNat 64 (1024*k)) (32*u+4*j+e))
+      signedDot (fun k => coeffAt m (a+BitVec.ofNat 64 (1024*k)) (32*u+4*j+e))
         (fun k => coeffAt m (b+BitVec.ofNat 64 (1024*k)) (32*u+4*j+e)) count := by
   unfold dotMemoryWord
   congr 1 <;> funext k <;>
@@ -904,7 +892,7 @@ theorem dotPass_bank_original {m : Mem} {p a b : Addr} {count u : Nat} (hu : u<8
   intro e he
   rw [dotMemoryBank_word _ _ _ _ ⟨i,hi⟩ he,dotMemoryBank_word _ _ _ _ ⟨i,hi⟩ he,
     dotMemoryWord_offset _ _ _ _ _ _ _ he,dotMemoryWord_offset _ _ _ _ _ _ _ he]
-  apply centeredDot_congr
+  apply signedDot_congr
   · intro k hk
     exact coeffAt_frame (dotPass_frame (by omega_using [hu])) (by
       intro r hr; have hr' := List.mem_singleton.mp hr; subst r; exact ha k hk)
@@ -1085,7 +1073,7 @@ theorem dotMemoryBank_bound {m : Mem} {a b : Addr} {f g : Nat → Poly} {u count
   intro j e he
   rw [dotMemoryBank_word _ _ _ _ j he,dotMemoryWord_offset _ _ _ _ _ _ _ he]
   have hk : 32*u+4*j.val+e<n := by change 32*u+4*j.val+e<256; omega_arith
-  have hbnd := centeredDot_bound _ _ hc
+  have hbnd := signedDot_bound _ _ hc
     (fun k hkc => (hf k hkc).bound _ hk) (fun k hkc => (hg k hkc).bound _ hk)
   exact ⟨hbnd.1,Int.le_of_lt hbnd.2⟩
 
@@ -1098,7 +1086,7 @@ theorem dotMemoryBank_field {m : Mem} {a b : Addr} {f g : Nat → Poly} {u count
   intro j e he
   rw [dotMemoryBank_word _ _ _ _ j he,dotMemoryWord_offset _ _ _ _ _ _ _ he]
   have hk : 32*u+4*j.val+e<n := by change 32*u+4*j.val+e<256; omega_arith
-  refine centeredDot_field _ _ f g hc (fun k hkc => (hf k hkc).bound _ hk)
+  refine signedDot_field _ _ f g hc (fun k hkc => (hf k hkc).bound _ hk)
     (fun k hkc => (hg k hkc).bound _ hk) hk ?_ ?_
   · intro k hkc; rw [ofInt_nat_eq,← polyAt_get _ _ hk,(hf k hkc).value]; rfl
   · intro k hkc; rw [ofInt_nat_eq,← polyAt_get _ _ hk,(hg k hkc).value]; rfl

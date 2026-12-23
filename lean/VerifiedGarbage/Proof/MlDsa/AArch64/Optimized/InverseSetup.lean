@@ -17,16 +17,14 @@ open VG.Proof.MlKem.AArch64 (Keep VChg VMem)
 open VG.Impl.MlKem.AArch64 (mov)
 open VG.Proof.MlDsa.AArch64.Optimized.ResidentMask (ConstKeep)
 
-def firstSetup : List Instr := [mov .x3 .x1,
-  .addImm .x .x4 .x1 512,.addImm .x .x5 .x1 768,.addImm .x .x6 .x1 896,
-  .addImm .x .x7 .x1 960,.movz .x .x11 8 0]
+def firstSetup : List Instr := [.movz .x .x11 8 0]
 def firstInit : List Instr := VG.Impl.MlDsa.AArch64.Optimized.HighPack.vc .v31 8380417 ++ firstSetup
 
 theorem firstSetup_ok (s : State) : WP isa (.block firstSetup) s fun t =>
-    ((t.gpr .x11=8 ∧ t.mem=s.mem) ∧ Keep [.x3,.x4,.x5,.x6,.x7,.x11] s t) ∧ t.v=s.v := by
+    ((t.gpr .x11=8 ∧ t.mem=s.mem) ∧ Keep [.x11] s t) ∧ t.v=s.v := by
   apply VG.Proof.MlKem.AArch64.WP.keepV (by rfl)
   refine VG.Proof.MlDsa.AArch64.Arith.WP.keep _ ?_ (by rfl) (hv := rfl)
-  unfold firstSetup mov
+  unfold firstSetup
   arun
 
 theorem constKeep_keep {s t : State} {d : VReg} (h : ConstKeep d s t)
@@ -36,7 +34,7 @@ theorem constKeep_keep {s t : State} {d : VReg} (h : ConstKeep d s t)
   rw [h.vec r (fun he => hd (he ▸ hr))]
 
 theorem firstInit_ok (s : State) : WP isa (.block firstInit) s fun t =>
-    Keep [.x3,.x4,.x5,.x6,.x7,.x9,.x11] s t ∧ t.mem=s.mem ∧
+    Keep [.x9,.x11] s t ∧ t.mem=s.mem ∧
     t.gpr .x11=8 ∧ (∀ e<4, vword (t.v .v31) e=8380417#32) := by
   unfold firstInit
   rw [WP.block_append_iff]

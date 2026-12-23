@@ -18,6 +18,7 @@ section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc tableRoot groups layers localOffset)
 open VG.Proof.MlKem.AArch64 (VChg)
 
 /-- Root vectors for the seven local groups, relative to the current table
@@ -43,27 +44,28 @@ theorem TableRoots.frame {offset : Nat → Nat} {z : Nat → Nat → Int} {s t :
   · simpa only [hc.mem,hc.gpr] using h.root
   · simpa only [hc.mem,hc.gpr] using h.recip
 
-theorem stage_q (i : Fin 7) : .v31∉stageClobs i.val := by
-  exact (show ∀ i : Fin 7, .v31∉stageClobs i.val by decide +kernel) i
-
 def tablePlan (offset : Nat → Nat) (z : Nat → Nat → Int)
     (ha : ∀ i : Fin 7, offset i.val%16=0)
     (hi : ∀ i : Fin 7, offset i.val+16<65536)
     (hz : ∀ i : Fin 7, ∀ e<4, 0≤z i.val e ∧ z i.val e<8380417) : RootPlan where
-  load i := [.ldrq .v20 .x1 (offset i),.ldrq .v21 .x1 (offset i+16)]
+  root i := tableRoot (offset i)
+  clob := [.v20,.v21]
   value := z
   invariant := TableRoots offset z
-  range := hz
-  stable i _ _ hc hs := hs.frame hc (stage_q i)
+  apart := by decide
+  stable hc hs := hs.frame hc (by decide)
   load_ok i _ _ _ hs k := by
     refine rootLoads_ok (offset i.val) (ha i) (hi i) ?_ (hs.read i 16 (Or.inr rfl)) fun t ht hroot hrecip => ?_
     · simpa only [Nat.add_zero] using hs.read i 0 (Or.inl rfl)
     · have hp := hs.frame ht (by decide)
-      refine k t ht hp ?_ ?_ hp.q
+      refine k t ht hp ⟨by exact (show VReg.v20∉dataRegs by decide),by exact (show VReg.v21∉dataRegs by decide),
+        hz i,?_,?_,hp.q⟩
       · intro e he
+        change vword (t.v .v20) e=_
         rw [hroot]
         exact hs.root i e he
       · intro e he
+        change vword (t.v .v21) e=_
         rw [hrecip]
         exact hs.recip i e he
 
@@ -77,8 +79,7 @@ section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
-
-def localOffset (i : Nat) : Nat := if i<4 then 256+32*i else if i<6 then 384+32*(i-4) else 448
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc tableRoot groups layers localOffset)
 
 def localIndex (u i : Nat) : Nat := if i<4 then 63-4*u-i else if i<6 then 31-2*u-(i-4) else 15-u
 
@@ -159,6 +160,7 @@ section
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc tableRoot groups layers localOffset)
 
 def packedRoot (u g len e : Nat) : Int := VG.Impl.MlDsa.AArch64.Optimized.Inverse.z
   (if len=1 then 255-16*u-4*g-e else 127-8*u-2*g-e/2)
@@ -208,43 +210,36 @@ end
 
 namespace VG.Proof.MlDsa.AArch64.Optimized.Inverse
 open VG VG.AArch64
+open VG.Impl.MlDsa.AArch64.Optimized.Inverse (Alloc tableRoot groups layers localOffset)
 open VG.Proof.MlKem.AArch64 (VChg)
 
-def fiveCode : List Instr := packedCode packedSteps ++ runCode (localPlan 0).load 0 7
+def fiveCode : List Instr :=
+  packedCode ++ layers (fun i => tableRoot (localOffset i)) 0 .packed groups
 
 def fiveValues (u : Nat) (v : Vector (BitVec 128) 8) : Vector (BitVec 128) 8 :=
   runValues (localRoot u) 0 7 (packedRunValues v (packedRoot u) packedSteps)
 
-/-- A table plan's loads do not depend on its roots. Stated for any roots: checking
-`(localPlan u).load = (localPlan 0).load` by `rfl` first compares the roots,
-unfolding the modular arithmetic of the table for seconds before it fails. -/
-theorem tablePlan_load {offset : Nat → Nat} {z z' : Nat → Nat → Int} {ha hi hz hz'} :
-    (tablePlan offset z ha hi hz).load = (tablePlan offset z' ha hi hz').load := rfl
-
 theorem five_ok (u : Nat) {s : State} {rest : List Instr} {Q : State → Prop}
-    {v : Vector (BitVec 128) 8} (hb : Bank s (regs 0) v)
+    {v : Vector (BitVec 128) 8} (hb : Bank s Alloc.first.regs v)
     (hp : PackedRoots s (packedRoot u)) (hl : TableRoots localOffset (localRoot u) s)
-    (k : ∀ t, VChg runRegs s t → Bank t (regs 7) (fiveValues u v) → WP isa (.block rest) t Q) :
+    (k : ∀ t, VChg runRegs s t → Bank t Alloc.packed.done.regs (fiveValues u v) → WP isa (.block rest) t Q) :
     WP isa (.block (fiveCode ++ rest)) s Q := by
   unfold fiveCode
   rw [List.append_assoc]
-  refine packedRun_ok packedSteps packedSteps_valid hb hp fun s₁ hc₁ _ hb₁ => ?_
-  have hl₁ := hl.frame hc₁ (by decide)
-  have code_eq : runCode (localPlan u).load 0 7=runCode (localPlan 0).load 0 7 :=
-    congrArg (fun l => runCode l 0 7) tablePlan_load
-  rw [← code_eq]
-  refine run_ok (localPlan u) 0 7 (by decide) hb₁ hl₁ fun t hc₂ _ hb₂ => ?_
-  refine k t (VChg.mono (hc₁.trans hc₂) ?_) hb₂
-  intro r h
-  rcases List.mem_append.mp h with h | h
-  · exact (show packedRegs⊆runRegs by decide) h
-  · exact h
+  refine packedRun_ok hb hp fun s₁ hc₁ hb₁ => ?_
+  refine run_ok (localPlan u) AllocOk.packed hb₁ (hl.frame hc₁ (by decide)) fun t hc₂ _ hb₂ => ?_
+  refine k t ((hc₁.trans hc₂).mono fun r h => (List.mem_append.mp h).elim id id) hb₂
 
-def firstLoads : List Instr := (List.range 8).map fun j => Instr.ldrq (VG.Impl.MlDsa.AArch64.Optimized.Inverse.vr j) .x0 (16*j)
-def firstStores : List Instr := (List.finRange 8).map fun j => Instr.strq (regs 7)[j.val] .x0 (16*j.val)
+def firstLoads : List Instr := (List.finRange 8).map fun j => Instr.ldrq Alloc.first.regs[j.val] .x0 (16*j.val)
+def firstStores : List Instr := (List.finRange 8).map fun j => Instr.strq Alloc.packed.done.regs[j.val] .x0 (16*j.val)
 def firstAdvance : List Instr := [.addImm .x .x0 .x0 128,.addImm .x .x1 .x1 480,.subImm .x .x11 .x11 1]
 
+theorem firstArithmetic_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstArithmetic=
+    fiveCode ++ firstStores := by kernel_rfl
+
 theorem firstBlock_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstBlock=
-    firstLoads ++ fiveCode ++ firstStores ++ firstAdvance := by kernel_rfl
+    firstLoads ++ fiveCode ++ firstStores ++ firstAdvance := by
+  rw [List.append_assoc firstLoads,← firstArithmetic_eq]
+  rfl
 
 end VG.Proof.MlDsa.AArch64.Optimized.Inverse
