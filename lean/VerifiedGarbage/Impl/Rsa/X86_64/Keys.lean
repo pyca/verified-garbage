@@ -407,20 +407,20 @@ def outTop (prev : Reg) (dst : MemOp) : List Instr :=
 def next : List Instr := [.alu .add .r8 (.imm 8), .alu .cmp .r8 (.reg .r15)]
 
 /-- `(f, g) := (u f + v g, q f + r g) / 2^59` in place, a word at a time: `r10:r11` and
-`r12:r13` the sums, `rbx` and `rbp` their previous low words, `|u|` and `|v|` in `rcx`
-and `r14`. -/
+`r12:r13` the sums, `rbx` and `r14` their previous low words, `|u|` in `rcx` (`|v|` from
+its slot). -/
 def fgCol : List Instr :=
-  term2 (px 0) (.reg .rcx) oMu .r10 .r11 ++ term2 (py 0) (.reg .r14) oMv .r10 .r11 ++
+  term2 (px 0) (.reg .rcx) oMu .r10 .r11 ++ term2 (py 0) (.slot oV) oMv .r10 .r11 ++
     term2 (px 0) (.slot oQ) oMq .r12 .r13 ++ term2 (py 0) (.slot oR) oMr .r12 .r13
 
 def fgRow : List (Prog isa) := [
-  .block (rowStart 3 ++ ([.mov .rcx (.mem (wm oU)), .mov .r14 (.mem (wm oV))] : List Instr) ++
+  .block (rowStart 3 ++ ([.mov .rcx (.mem (wm oU))] : List Instr) ++
     ones oU oMu oV oMv .r10 ++ ([.alu32 .xor .r11 (.reg .r11)] : List Instr) ++
     ones oQ oMq oR oMr .r12 ++ ([.alu32 .xor .r13 (.reg .r13)] : List Instr) ++ fgCol ++
-    ([.mov .rbx (.reg .r10), .mov .r10 (.reg .r11), .alu32 .xor .r11 (.reg .r11), .mov .rbp (.reg .r12),
+    ([.mov .rbx (.reg .r10), .mov .r10 (.reg .r11), .alu32 .xor .r11 (.reg .r11), .mov .r14 (.reg .r12),
       .mov .r12 (.reg .r13), .alu32 .xor .r13 (.reg .r13), .alu .add .r8 (.imm 8)] : List Instr)),
-  .loop (.block (fgCol ++ outS .rbx .r10 .r11 (px (-8)) ++ outS .rbp .r12 .r13 (py (-8)) ++ next)) .ne,
-  .block (outTop .rbx (px (-8)) ++ outTop .rbp (py (-8)) ++ rowEnd 3)]
+  .loop (.block (fgCol ++ outS .rbx .r10 .r11 (px (-8)) ++ outS .r14 .r12 .r13 (py (-8)) ++ next)) .ne,
+  .block (outTop .rbx (px (-8)) ++ outTop .r14 (py (-8)) ++ rowEnd 3)]
 
 /-- The sign word of `x` into `rdx`. -/
 def signX (x : MemOp) : List Instr :=
@@ -438,17 +438,17 @@ def kOf (o : Nat) (lo mid top : Reg) : List Instr :=
   [.mov .rax (.reg lo), .mov .rdx (.mem (wm oMi)), .mul .rdx, .store (wm o) .rax] ++ termM (.slot o) lo mid top
 
 /-- `(a, b) := ((u a + v b + k m) / 2^64, (q a + r b + k' m) / 2^64)` in place: `r10:r11:r12`
-and `r13:r14:rbx` the sums, `|u|` and `|v|` in `rcx` and `rbp`. -/
+and `r13:r14:rbx` the sums, `|u|` in `rcx` (`|v|` from its slot). -/
 def abCol : List Instr :=
-  term3 (px 0) (.reg .rcx) oMu .r10 .r11 .r12 ++ term3 (py 0) (.reg .rbp) oMv .r10 .r11 .r12 ++
+  term3 (px 0) (.reg .rcx) oMu .r10 .r11 .r12 ++ term3 (py 0) (.slot oV) oMv .r10 .r11 .r12 ++
     termM (.slot oKd) .r10 .r11 .r12 ++
     term3 (px 0) (.slot oQ) oMq .r13 .r14 .rbx ++ term3 (py 0) (.slot oR) oMr .r13 .r14 .rbx ++
     termM (.slot oKe) .r13 .r14 .rbx
 
 def abRow : List (Prog isa) := [
-  .block (rowStart 5 ++ ([.mov .rcx (.mem (wm oU)), .mov .rbp (.mem (wm oV))] : List Instr) ++
+  .block (rowStart 5 ++ ([.mov .rcx (.mem (wm oU))] : List Instr) ++
     ones oU oMu oV oMv .r10 ++ ([.alu32 .xor .r11 (.reg .r11), .alu32 .xor .r12 (.reg .r12)] : List Instr) ++
-    term3 (px 0) (.reg .rcx) oMu .r10 .r11 .r12 ++ term3 (py 0) (.reg .rbp) oMv .r10 .r11 .r12 ++
+    term3 (px 0) (.reg .rcx) oMu .r10 .r11 .r12 ++ term3 (py 0) (.slot oV) oMv .r10 .r11 .r12 ++
     kOf oKd .r10 .r11 .r12 ++ shift3 .r10 .r11 .r12 ++
     ones oQ oMq oR oMr .r13 ++ ([.alu32 .xor .r14 (.reg .r14), .alu32 .xor .rbx (.reg .rbx)] : List Instr) ++
     term3 (px 0) (.slot oQ) oMq .r13 .r14 .rbx ++ term3 (py 0) (.slot oR) oMr .r13 .r14 .rbx ++

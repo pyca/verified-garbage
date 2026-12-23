@@ -1705,7 +1705,6 @@ vg_rsa_crt_values:
 	shl r15, 3
 	add r15, r8
 	mov rcx, QWORD PTR [rdi+32]
-	mov rbp, QWORD PTR [rdi+40]
 	mov r10, QWORD PTR [rdi+32]
 	and r10, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [rdi+40]
@@ -1721,7 +1720,8 @@ vg_rsa_crt_values:
 	adc r12, 0
 	mov rax, QWORD PTR [r8+r9*1]
 	xor rax, QWORD PTR [rdi+72]
-	mul rbp
+	mov rdx, QWORD PTR [rdi+40]
+	mul rdx
 	add r10, rax
 	adc r11, rdx
 	adc r12, 0
@@ -1782,7 +1782,8 @@ vg_rsa_crt_values:
 	adc r12, 0
 	mov rax, QWORD PTR [r8+r9*1]
 	xor rax, QWORD PTR [rdi+72]
-	mul rbp
+	mov rdx, QWORD PTR [rdi+40]
+	mul rdx
 	add r10, rax
 	adc r11, rdx
 	adc r12, 0
