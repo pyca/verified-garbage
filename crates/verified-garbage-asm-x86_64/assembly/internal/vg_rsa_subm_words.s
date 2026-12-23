@@ -10,10 +10,10 @@ vg_rsa_subm_words:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
 	mov rdx, QWORD PTR [r8+r14*8]
-	add rbp, rbp
+	add rcx, rcx
 	sbb rdx, rax
 	mov QWORD PTR [rsi+r14*8], rdx
-	sbb rbp, rbp
+	sbb rcx, rcx
 	add r14, 1
 	cmp r14, r12
 	jne 20b

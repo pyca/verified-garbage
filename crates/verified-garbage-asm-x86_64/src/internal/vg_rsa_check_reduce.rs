@@ -14,13 +14,13 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_check_reduce() {
         r#"20:
 .base64 "SYPtAU+LPOlBu0AAAAA="
 21:
-.base64 "TIn4SAHASYnHSBntMdJFMfY="
+.base64 "TIn4SAHASYnHSBnJMdJFMfY="
 22:
-.base64 "SAHtSosE80gRwEuJBPBIGe1IAdJLGwTySokE9kgZ0kmDxgFNOeY="
+.base64 "SAHJSosE80gRwEuJBPBIGclIAdJLGwTySokE9kgZ0kmDxgFNOeY="
 jne 22b
-.base64 "McBIAe1Ig9AAS4kE4EgB0kiD2ABIGe1FMfY="
+.base64 "McBIAclIg9AAS4kE4EgB0kiD2ABIGclFMfY="
 23:
-.base64 "S4sE8EiF7UoPRAT2SokE80mDxgFNOeY="
+.base64 "S4sE8EiFyUoPRAT2SokE80mDxgFNOeY="
 jne 23b
 .base64 "SYPrAQ=="
 jne 21b

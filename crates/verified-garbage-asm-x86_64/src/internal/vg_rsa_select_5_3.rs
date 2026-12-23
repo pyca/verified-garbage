@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_select_5_3() {
     core::arch::naked_asm!(
-        r#".base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchJAfhJgcAAAQAATInOSAH2TAHOSAH+SIHGAAEAAEiLr9gAAABFMfY="
+        r#".base64 "TItnMEyLj+AAAABNichNAcBNAcBNAchJAfhJgcAAAQAATInOSAH2TAHOSAH+SIHGAAEAAEyLv9gAAABFMfY="
 20:
-.base64 "S4sE8EqLFPZIMdBIIehIMdBLiQTwSYPGAU055g=="
+.base64 "S4sE8EqLFPZIMdBMIfhIMdBLiQTwSYPGAU055g=="
 jne 20b
 .base64 "ww=="
 .p2align 6"#,

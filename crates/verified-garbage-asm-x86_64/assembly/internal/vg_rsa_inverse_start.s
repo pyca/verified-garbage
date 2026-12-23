@@ -23,7 +23,7 @@ vg_rsa_inverse_start:
 	sub rax, 1
 	mov r15, rax
 	add r12, 1
-	xor ebp, ebp
+	xor ecx, ecx
 	mov rbx, r9
 	add rbx, rbx
 	add rbx, rbx

@@ -9,7 +9,7 @@ vg_rsa_or2_words:
 20:
 	mov rax, QWORD PTR [rbx+r14*8]
 	or rax, QWORD PTR [r10+r14*8]
-	or rbp, rax
+	or r15, rax
 	add r14, 1
 	cmp r14, r12
 	jne 20b

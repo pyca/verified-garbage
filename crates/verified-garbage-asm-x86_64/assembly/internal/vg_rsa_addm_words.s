@@ -9,10 +9,10 @@ vg_rsa_addm_words:
 20:
 	mov rax, QWORD PTR [r10+r14*8]
 	and rax, r15
-	add rbp, rbp
+	add rcx, rcx
 	adc rax, QWORD PTR [r8+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
-	sbb rbp, rbp
+	sbb rcx, rcx
 	add r14, 1
 	cmp r14, r12
 	jne 20b

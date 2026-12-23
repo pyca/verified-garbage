@@ -1168,17 +1168,17 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+120]
 	mov r10, QWORD PTR [rdi+104]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 253:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 253b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	mov QWORD PTR [rdi+240], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -1198,17 +1198,17 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 255:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 255b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	and rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+240], rax
@@ -1501,17 +1501,17 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+120]
 	mov r10, QWORD PTR [rdi+104]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 275:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 275b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	mov QWORD PTR [rdi+240], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -1531,17 +1531,17 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 277:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 277b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	and rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+240], rax
@@ -1815,17 +1815,17 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+120]
 	mov r10, QWORD PTR [rdi+104]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 296:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 296b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	mov QWORD PTR [rdi+240], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -1845,17 +1845,17 @@ vg_ffdh_generate_parameters_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 298:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 298b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	and rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+240], rax

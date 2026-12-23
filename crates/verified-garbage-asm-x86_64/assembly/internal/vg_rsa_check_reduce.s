@@ -13,15 +13,15 @@ vg_rsa_check_reduce:
 	mov rax, r15
 	add rax, rax
 	mov r15, rax
-	sbb rbp, rbp
+	sbb rcx, rcx
 	xor edx, edx
 	xor r14d, r14d
 22:
-	add rbp, rbp
+	add rcx, rcx
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
 	mov QWORD PTR [r8+r14*8], rax
-	sbb rbp, rbp
+	sbb rcx, rcx
 	add rdx, rdx
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
@@ -30,16 +30,16 @@ vg_rsa_check_reduce:
 	cmp r14, r12
 	jne 22b
 	xor eax, eax
-	add rbp, rbp
+	add rcx, rcx
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
 	add rdx, rdx
 	sbb rax, 0
-	sbb rbp, rbp
+	sbb rcx, rcx
 	xor r14d, r14d
 23:
 	mov rax, QWORD PTR [r8+r14*8]
-	test rbp, rbp
+	test rcx, rcx
 	cmove rax, QWORD PTR [rsi+r14*8]
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
