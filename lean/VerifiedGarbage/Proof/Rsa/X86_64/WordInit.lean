@@ -213,7 +213,7 @@ theorem countSetupWith_ok {s : State} {B : Addr} {Z W : Nat} (h : Ws s B Z W)
   rw [WP.block_append_iff]
   refine WP.mono h.ws_ok fun t₁ ⟨h12, h9, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (base_ok aV (r := .rbp) (by decide) ((k₁.gpr (by decide)).trans h.rdi) h9)
+  refine WP.mono (base_ok aV (r := .r11) (by decide) ((k₁.gpr (by decide)).trans h.rdi) h9)
     fun t₂ ⟨hbp, hm₂, k₂⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (hst.run ((k₂.gpr (by decide)).trans h12))
@@ -221,7 +221,7 @@ theorem countSetupWith_ok {s : State} {B : Addr} {Z W : Nat} (h : Ws s B Z W)
   have hs := h.scr.congr ((k₁.trans k₂).trans k₃).2.2
   refine WP.mono (WP.keep [] (Q := fun t =>
     t.mem = t₃.mem.writeW (off B (slot W aV + 16)) (BitVec.ofNat 64 (j))) (by
-      xrun [State.ea, wm, (k₃.gpr (by decide) : t₃.gpr .rbp = _), hbp, ha₃,
+      xrun [State.ea, wm, (k₃.gpr (by decide) : t₃.gpr .r11 = _), hbp, ha₃,
         BitVec.ofInt_natCast, off_add,
         hs.st (d := slot W aV + 16) (by omega_using [hv])]) rfl) fun t ⟨hm, k₄⟩ => ?_
   exact ⟨(k₄.gpr (by decide)).trans ha₃, by rw [hm, hm₃, hm₂, hm₁], (((k₁.trans k₂).trans k₃).trans k₄).mono (by decide)⟩
@@ -239,7 +239,7 @@ theorem next_ok {s : State} {B : Addr} {Z W j : Nat} (h : Ws s B Z W)
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono h.ws_ok fun t₁ ⟨_, h9, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (base_ok aV (r := .rbp) (by decide) ((k₁.gpr (by decide)).trans h.rdi) h9)
+  refine WP.mono (base_ok aV (r := .r11) (by decide) ((k₁.gpr (by decide)).trans h.rdi) h9)
     fun t₂ ⟨hbp, hm₂, k₂⟩ => ?_
   have hs := h.scr.congr (k₁.trans k₂).2.2
   refine WP.mono (WP.keep [.rax] (Q := fun t => t.gpr .rax = BitVec.ofNat 64 (j - 1) ∧
@@ -257,14 +257,14 @@ theorem stepLoad_ok {s : State} {B : Addr} {Z W j : Nat} (h : Ws s B Z W)
     WP isa (.block stepLoad) s fun t =>
       t.gpr .rdi = B ∧ t.gpr .r12 = BitVec.ofNat 64 W ∧
       t.gpr .r9 = BitVec.ofNat 64 (8 * (W + 2)) ∧
-      t.gpr .rbp = off B (slot W aV) ∧ t.gpr .r11 = off B (slot W aD) ∧
+      t.gpr .r11 = off B (slot W aV) ∧ t.gpr .rsi = off B (slot W aD) ∧
       t.gpr .rcx = BitVec.ofNat 64 j := by
   have hv := window_bound h hZ
-  rw [show stepLoad = ws ++ ((base aV .rbp ++ base aD .r11) ++ [.mov .rcx (.mem (wm 16))]) by
+  rw [show stepLoad = ws ++ ((base aV .r11 ++ base aD .rsi) ++ [.mov .rcx (.mem (wm 16))]) by
     simp only [stepLoad, List.append_assoc], WP.block_append_iff]
   refine WP.mono h.ws_ok fun t₁ ⟨h12, h9, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (base2_ok aV aD (r₁ := .rbp) (r₂ := .r11) (by decide) (by decide) (by decide)
+  refine WP.mono (base2_ok aV aD (r₁ := .r11) (r₂ := .rsi) (by decide) (by decide) (by decide)
     ((k₁.gpr (by decide)).trans h.rdi) h9 (by decide)) fun t₂ ⟨hbp, h11, hm₂, k₂⟩ => ?_
   have hs := h.scr.congr (k₁.trans k₂).2.2
   refine WP.mono (WP.keep [.rcx] (Q := fun t => t.gpr .rcx = BitVec.ofNat 64 j) (by
@@ -280,7 +280,7 @@ theorem stepSetup_ok {s : State} {B : Addr} {Z W j : Nat} (h : Ws s B Z W)
     (hc : word s.mem B (slot W aV + 16) = BitVec.ofNat 64 j) :
     WP isa (.block stepSetup) s fun t =>
       t.gpr .rbx = off B (slot W aR) ∧ t.gpr .r10 = off B (slot W aM) ∧
-      t.gpr .r8 = off B (slot W aT) ∧ t.gpr .rbp = off B (slot W aV) ∧
+      t.gpr .r8 = off B (slot W aT) ∧ t.gpr .r11 = off B (slot W aV) ∧
       t.gpr .r12 = BitVec.ofNat 64 (W / 2) ∧
       t.mem = s.mem.writeW (off B (slot W aV + 8)) (word s.mem B (slot W aD + 8 * (j - 1))) ∧
       Keep mmRegs s t := by
@@ -290,14 +290,14 @@ theorem stepSetup_ok {s : State} {B : Addr} {Z W j : Nat} (h : Ws s B Z W)
     have := h.hZ
     simp only [slot, aD] at this ⊢
     omega_using [this]
-  rw [show stepSetup = ws ++ ((base aV .rbp ++ base aD .r11) ++
-    ([.mov .rcx (.mem (wm 16)), .alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .r11 .rcx)),
+  rw [show stepSetup = ws ++ ((base aV .r11 ++ base aD .rsi) ++
+    ([.mov .rcx (.mem (wm 16)), .alu .sub .rcx (.imm 1), .mov .rdx (.mem (ix .rsi .rcx)),
       .store (wm 8) .rdx] ++ ((base aR .rbx ++ base aM .r10 ++ base aT .r8) ++ [.shift .shr .r12 1]))) by
     simp only [stepSetup, stepLoad, stepDigit, List.append_assoc, List.cons_append, List.nil_append]]
   rw [WP.block_append_iff]
   refine WP.mono h.ws_ok fun t₁ ⟨h12, h9, hm₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (base2_ok aV aD (r₁ := .rbp) (r₂ := .r11) (by decide) (by decide) (by decide)
+  refine WP.mono (base2_ok aV aD (r₁ := .r11) (r₂ := .rsi) (by decide) (by decide) (by decide)
     ((k₁.gpr (by decide)).trans h.rdi) h9 (by decide)) fun t₂ ⟨hbp, h11, hm₂, k₂⟩ => ?_
   have hs := h.scr.congr (k₁.trans k₂).2.2
   rw [WP.block_append_iff]
@@ -352,20 +352,20 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.Bignu
 
 theorem subHead_ok (s : State) {aM aT aD : Addr}
     (eM : s.gpr .r10 + BitVec.ofInt 64 0 = aM) (eT : s.gpr .r8 + BitVec.ofInt 64 0 = aT)
-    (eD : s.gpr .rbp + BitVec.ofInt 64 8 = aD)
+    (eD : s.gpr .r11 + BitVec.ofInt 64 8 = aD)
     (hMr : InRegions (s.rd ++ s.wr) aM 8) (hT : InRegions s.wr aT 8)
     (hD : InRegions (s.rd ++ s.wr) aD 8) :
     WP isa (.block Impl.Rsa.X86_64.WordReduce.subHead) s fun t =>
-      ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .rbp = mask b ∧
+      ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .r15 = mask b ∧
         v.toNat + (s.gpr .rcx).toNat * (s.mem.readW aM 64).toNat =
           (s.mem.readW aD 64).toNat + 2 ^ 64 * ((t.gpr .r9).toNat + b.toNat) ∧
-      Keep [.rax, .rdx, .rbp, .r9] s t := by
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp, .r9] (Q := fun t =>
-    ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .rbp = mask b ∧
+      Keep [.rax, .rdx, .r15, .r9] s t := by
+  refine WP.mono (WP.keep [.rax, .rdx, .r15, .r9] (Q := fun t =>
+    ∃ (v : BitVec 64) (b : Bool), t.mem = s.mem.writeW aT v ∧ t.gpr .r15 = mask b ∧
       v.toNat + (s.gpr .rcx).toNat * (s.mem.readW aM 64).toNat =
         (s.mem.readW aD 64).toNat + 2 ^ 64 * ((t.gpr .r9).toNat + b.toNat)) ?_ rfl)
     fun t ⟨h, k⟩ => let ⟨v, b, h1, h2, h3⟩ := h; ⟨v, b, h1, h2, h3, k⟩
-  unfold Impl.Rsa.X86_64.WordReduce.subHead cfToRbp
+  unfold Impl.Rsa.X86_64.WordReduce.subHead cfTo
   xrun [State.ea, at0, eM, eT, eD, hMr, hT, hD]
   refine ⟨_, _, rfl, rfl, ?_⟩
   have hm := mul_toNat (s.mem.readW aM 64) (s.gpr .rcx)
@@ -378,14 +378,14 @@ theorem subHead_ok (s : State) {aM aT aD : Addr}
 
 theorem mulSub_ok {s : State} {B : Addr} {Z w ex em et ev : Nat} (hs : Scr s B Z)
     (hbx : s.gpr .rbx = off B ex) (h10 : s.gpr .r10 = off B em) (h8 : s.gpr .r8 = off B et)
-    (hbp : s.gpr .rbp = off B ev) (hV : ev + 16 ≤ Z)
+    (hbp : s.gpr .r11 = off B ev) (hV : ev + 16 ≤ Z)
     (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hX : ex + 8 * w ≤ Z)
     (hM : em + 8 * w ≤ Z) (hT : et + 8 * (w + 1) ≤ Z)
     (sX : et + 8 * (w + 1) ≤ ex ∨ ex + 8 * w ≤ et) (sM : et + 8 * (w + 1) ≤ em ∨ em + 8 * w ≤ et) :
     WP isa Impl.Rsa.X86_64.WordReduce.mulSub s fun t => ∃ b : Bool,
       wv t.mem B et (w + 1) + (s.gpr .rcx).toNat * wv s.mem B em w =
         wv s.mem B ex w * 2 ^ 64 + (word s.mem B (ev + 8)).toNat + 2 ^ (64 * (w + 1)) * b.toNat ∧
-      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .rdx, .rbp, .r9, .r14] s t := by
+      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .rdx, .r15, .r9, .r14] s t := by
   have hn := hs.nowrap
   unfold Impl.Rsa.X86_64.WordReduce.mulSub
   refine WP.seq (WP.mono (subHead_ok s (by rw [h10]; simp [off]) (by rw [h8]; simp [off])
@@ -473,7 +473,7 @@ theorem stepQ1_val {W y M qh T1 T2 b c : Nat} (hM0 : 0 < M) (hMW : 2 * M < W / 2
 `rcx + r11`: the estimate `q̂` and the mask of its correction. -/
 theorem stepQ_ok {t : State} {B : Addr} {Z w ex em et ev : Nat} (hs : Scr t B Z)
     (hbx : t.gpr .rbx = off B ex) (h10 : t.gpr .r10 = off B em) (h8 : t.gpr .r8 = off B et)
-    (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hbp : t.gpr .rbp = off B ev)
+    (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hbp : t.gpr .r11 = off B ev)
     (hw : 3 ≤ w) (hw' : w < 2 ^ 30)
     (hXz : ex + 8 * w ≤ Z) (hMz : em + 8 * w ≤ Z) (hTz : et + 8 * (w + 1) ≤ Z) (hE : ev + 16 ≤ Z)
     (sepX : et + 8 * (w + 1) ≤ ex ∨ ex + 8 * w ≤ et)
@@ -508,7 +508,7 @@ theorem stepQ_ok {t : State} {B : Addr} {Z w ex em et ev : Nat} (hs : Scr t B Z)
   obtain t₂10 : t₂.gpr .r10 = off B em := (k₂.gpr (by decide)).trans h10
   obtain t₂8 : t₂.gpr .r8 = off B et := (k₂.gpr (by decide)).trans h8
   obtain t₂12 : t₂.gpr .r12 = BitVec.ofNat 64 w := (k₂.gpr (by decide)).trans h12
-  obtain t₂bp : t₂.gpr .rbp = off B ev := (k₂.gpr (by decide)).trans hbp
+  obtain t₂bp : t₂.gpr .r11 = off B ev := (k₂.gpr (by decide)).trans hbp
   -- The estimates.
   obtain hX' : X = (word t.mem B (ex + 8 * (w - 1))).toNat * 2 ^ (64 * (w - 1)) +
       (word t.mem B (ex + 8 * (w - 2))).toNat * 2 ^ (64 * (w - 2)) +
@@ -535,7 +535,7 @@ theorem stepQ_ok {t : State} {B : Addr} {Z w ex em et ev : Nat} (hs : Scr t B Z)
   obtain t₂'10 : t₂'.gpr .r10 = off B em := (k₂'.gpr (by decide)).trans t₂10
   obtain t₂'8 : t₂'.gpr .r8 = off B et := (k₂'.gpr (by decide)).trans t₂8
   obtain t₂'12 : t₂'.gpr .r12 = BitVec.ofNat 64 w := (k₂'.gpr (by decide)).trans t₂12
-  obtain t₂'bp : t₂'.gpr .rbp = off B ev := (k₂'.gpr (by decide)).trans t₂bp
+  obtain t₂'bp : t₂'.gpr .r11 = off B ev := (k₂'.gpr (by decide)).trans t₂bp
   obtain hms := mulSub_ok hs₂' t₂'bx t₂'10 t₂'8 t₂'bp hE t₂'12 (by omega_arith) hw31 e1 e2 eT sX sM
   refine WP.seq (WP.mono hms fun t₃ ⟨b, hv₃, ho₃, k₃⟩ => ?_)
   rw [h2'cx] at hv₃
@@ -669,7 +669,7 @@ theorem stepQ_ok {t : State} {B : Addr} {Z w ex em et ev : Nat} (hs : Scr t B Z)
 /-- A normalized remainder step: `x := (x 2^64 + digit) mod m`. -/
 theorem step_ok {t : State} {B : Addr} {Z w ex em et ev : Nat} (hs : Scr t B Z)
     (hbx : t.gpr .rbx = off B ex) (h10 : t.gpr .r10 = off B em) (h8 : t.gpr .r8 = off B et)
-    (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hbp : t.gpr .rbp = off B ev)
+    (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hbp : t.gpr .r11 = off B ev)
     (hw : 3 ≤ w) (hw' : w < 2 ^ 30)
     (hXz : ex + 8 * w ≤ Z) (hMz : em + 8 * w ≤ Z) (hTz : et + 8 * (w + 1) ≤ Z) (hE : ev + 16 ≤ Z)
     (sepX : et + 8 * (w + 1) ≤ ex ∨ ex + 8 * w ≤ et)

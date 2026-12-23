@@ -559,7 +559,7 @@ theorem steps_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr
 
 theorem fast_eq : fast = .seq (.block [.mov .rbx (.mem (hdr (sArr aR2))),
       .mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aTmp))),
-      .alu32 .xor .rbp (.reg .rbp)])
+      .alu32 .xor .r15 (.reg .r15)])
     (.seq (wordLoop 0 R2Words.negBody) (.seq (.block [.mov .r8 (.reg .rbx), .mov .rbx (.mem (hdr (sArr aAcc)))])
       (.seq R2Words.copyBack
         (.seq (.block [.mov .rbx (.mem (hdr (sArr aR2))), .mov .r8 (.mem (hdr (sArr aTmp)))])
@@ -603,9 +603,9 @@ theorem fast_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} {N : Nat}
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hs.ld (by have := hdr_lt_slot w 8 hi; omega_using [hZ, this])
   rw [fast_eq]
-  refine WP.seq (WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .rbp] (Q := fun t =>
+  refine WP.seq (WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .r15] (Q := fun t =>
       t.gpr .rbx = off B (slot w aR2) ∧ t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .rbp = mask false ∧ t.mem = s.mem) (by
+      t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .r15 = mask false ∧ t.mem = s.mem) (by
     xrun [State.ea, hdr, hg.rdi, hdrOff, hl (sArr aR2) (by decide), hl (sArr aN) (by decide), hl sW (by decide),
       hl (sArr aTmp) (by decide), hg.hdr.harr aR2 (by decide), hg.hdr.harr aN (by decide), hg.hdr.hw,
       hg.hdr.harr aTmp (by decide)]) rfl)
@@ -846,9 +846,9 @@ theorem SPre.congr {p : SPub} {s t : State} (h : SPre p s) (hm : t.mem = s.mem) 
 def SB (p : SPub) (t : State) : Prop :=
   SPre p t ∧ t.gpr .rbx = off p.L.B (slot p.L.w aR2) ∧ t.gpr .r10 = off p.L.B (slot p.L.w aN) ∧
     t.gpr .r8 = off p.L.B (slot p.L.w aAcc) ∧ t.gpr .r12 = BitVec.ofNat 64 p.L.w ∧
-    t.gpr .rbp = off p.L.B (slot p.L.w aTmp)
+    t.gpr .r11 = off p.L.B (slot p.L.w aTmp)
 
-theorem pins_SB : Pins SB [.rbx, .r10, .r8, .r12, .rbp, .rdi] := by
+theorem pins_SB : Pins SB [.rbx, .r10, .r8, .r12, .r11, .rdi] := by
   intro p s₁ s₂ h₁ h₂ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
@@ -1475,9 +1475,9 @@ theorem fast_ct : RelCT isa (Two R2w.FPre) fast fun _ _ => True := by
     have hg := h.1.1
     obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off p.L.B (8 * i)) 8 := fun i hi =>
       hg.1.scr.ld (by have := hdr_lt_slot p.L.w 8 hi; have := hg.2; omega_arith)
-    refine WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .rbp] (Q := fun t =>
+    refine WP.mono (WP.keep [.rbx, .r10, .r12, .r8, .r15] (Q := fun t =>
         t.gpr .rbx = off p.L.B (slot p.L.w aR2) ∧ t.gpr .r10 = off p.L.B (slot p.L.w aN) ∧
-        t.gpr .r12 = BitVec.ofNat 64 p.L.w ∧ t.gpr .r8 = off p.L.B (slot p.L.w aTmp) ∧ t.gpr .rbp = mask false ∧
+        t.gpr .r12 = BitVec.ofNat 64 p.L.w ∧ t.gpr .r8 = off p.L.B (slot p.L.w aTmp) ∧ t.gpr .r15 = mask false ∧
         t.mem = s.mem) (by
       xrun [State.ea, hdr, hg.1.rdi, hdrOff, hl (sArr aR2) (by decide), hl (sArr aN) (by decide), hl sW (by decide),
         hl (sArr aTmp) (by decide), hg.1.hdr.harr aR2 (by decide), hg.1.hdr.harr aN (by decide), hg.1.hdr.hw,

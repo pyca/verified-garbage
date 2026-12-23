@@ -41,10 +41,10 @@ open VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 /-! ## A step -/
 
 /-- The bases of `x` (`aR2`), `m`, the accumulator and the temporary (whose
-first word is `v`), in `rbx`, `r10`, `r8` and `rbp`, and `w` in `r12`. -/
+first word is `v`), in `rbx`, `r10`, `r8` and `r11`, and `w` in `r12`. -/
 def bases : List Instr :=
   [.mov .rbx (.mem (hdr (sArr aR2))), .mov .r10 (.mem (hdr (sArr aN))), .mov .r8 (.mem (hdr (sArr aAcc))),
-    .mov .r12 (.mem (hdr sW)), .mov .rbp (.mem (hdr (sArr aTmp)))]
+    .mov .r12 (.mem (hdr sW)), .mov .r11 (.mem (hdr (sArr aTmp)))]
 
 /-- The divisor `d = m[w - 1]` into `rsi`, the dividend's top word
 `u₂ = x[w - 1]` into `rdx` and the next `u₁ = x[w - 2]` into `rax`; `r9` all
@@ -53,14 +53,14 @@ zero. -/
 def quotHead : List Instr :=
   [.mov .rsi (.mem (ix .r10 .r12 (-8))), .mov .rdx (.mem (ix .rbx .r12 (-8))), .mov .rax (.mem (ix .rbx .r12 (-16))),
     .mov .r9 (.reg .rsi), .alu .sub .r9 (.reg .rdx), .alu .cmp .r9 (.imm 1), .alu .sbb .r9 (.reg .r9),
-    .mov .r11 (.reg .r9), .alu .xor .r11 (.imm (-1)), .alu .and .rdx (.reg .r11)]
+    .mov .r13 (.reg .r9), .alu .xor .r13 (.imm (-1)), .alu .and .rdx (.reg .r13)]
 
 /-- `⌊(u₂ 2^64 + u₁) / d⌋` into `rcx`, for `u₂ < d` in `rdx`, `u₁` in `rax`,
-`d ≥ 2^63` in `rsi` and `v` at `rbp`: `(q₁, q₀) = v u₂ + (u₂, u₁)`, the
+`d ≥ 2^63` in `rsi` and `v` at `r11`: `(q₁, q₀) = v u₂ + (u₂, u₁)`, the
 candidate `q₁ + 1` and its remainder `r = u₁ - (q₁ + 1) d mod 2^64`; one less
 and `r + d` if `r > q₀`, and one more if then `r ≥ d`. -/
 def quotMG : List Instr :=
-  [.mov .r14 (.reg .rax), .mov .r13 (.reg .rdx), .mov .rax (.mem (at0 .rbp)), .mul .r13,
+  [.mov .r14 (.reg .rax), .mov .r13 (.reg .rdx), .mov .rax (.mem (at0 .r11)), .mul .r13,
     .alu .add .rax (.reg .r14), .alu .adc .rdx (.reg .r13),
     .mov .rcx (.reg .rdx), .alu .add .rcx (.imm 1), .mov .r13 (.reg .rax), .mov .rax (.reg .rcx), .mul .rsi,
     .alu .sub .r14 (.reg .rax), .alu .cmp .r13 (.reg .r14), .alu .sbb .r15 (.reg .r15),
@@ -74,8 +74,8 @@ def quot : List Instr := quotHead ++ quotMG ++ ([.alu .or .rcx (.reg .r9)] : Lis
 `rcx`, the top three words `U = (u₂, u₁, u₀)` of `x` and the top two
 `D = (d, d₁)` of `m`: `q̂ D` into `rdx`, `rax`, `r9`, and its subtraction. -/
 def quot3 : List Instr :=
-  [.mov .rax (.mem (ix .r10 .r12 (-16))), .mul .rcx, .mov .r9 (.reg .rax), .mov .r11 (.reg .rdx),
-    .mov .rax (.mem (ix .r10 .r12 (-8))), .mul .rcx, .alu .add .rax (.reg .r11), .alu .adc .rdx (.imm 0),
+  [.mov .rax (.mem (ix .r10 .r12 (-16))), .mul .rcx, .mov .r9 (.reg .rax), .mov .rsi (.reg .rdx),
+    .mov .rax (.mem (ix .r10 .r12 (-8))), .mul .rcx, .alu .add .rax (.reg .rsi), .alu .adc .rdx (.imm 0),
     .mov .r13 (.mem (ix .rbx .r12 (-24))), .alu .sub .r13 (.reg .r9),
     .mov .r14 (.mem (ix .rbx .r12 (-16))), .alu .sbb .r14 (.reg .rax),
     .mov .r15 (.mem (ix .rbx .r12 (-8))), .alu .sbb .r15 (.reg .rdx)]
@@ -83,9 +83,9 @@ def quot3 : List Instr :=
 /-- If `t` is negative (the top bit of `r15`): `q̂ := q̂ - 1` and `t := t + D`,
 by a mask. -/
 def fix3 : List Instr :=
-  [.mov .r11 (.reg .r15), .alu .add .r11 (.reg .r11), .alu .sbb .r11 (.reg .r11), .alu .add .rcx (.reg .r11),
-    .mov .rax (.mem (ix .r10 .r12 (-16))), .alu .and .rax (.reg .r11),
-    .mov .rdx (.mem (ix .r10 .r12 (-8))), .alu .and .rdx (.reg .r11),
+  [.mov .rsi (.reg .r15), .alu .add .rsi (.reg .rsi), .alu .sbb .rsi (.reg .rsi), .alu .add .rcx (.reg .rsi),
+    .mov .rax (.mem (ix .r10 .r12 (-16))), .alu .and .rax (.reg .rsi),
+    .mov .rdx (.mem (ix .r10 .r12 (-8))), .alu .and .rdx (.reg .rsi),
     .alu .add .r13 (.reg .rax), .alu .adc .r14 (.reg .rdx), .alu .adc .r15 (.imm 0)]
 
 /-- `q̂` refined to `min(⌊U / D⌋, 2^64 - 1)` by the 3-by-2 estimate's two
@@ -113,39 +113,39 @@ def recip : Prog isa :=
       .mov .rax (.imm (-1)), .alu32 .xor .rcx (.reg .rcx), .mov32 .r13 (.imm 64)])
     (.seq (.loop (.block divBit) .ne) (.block [.store (at0 .r8) .rcx]))
 
-/-- Word 0 of `t = x 2^64 - q̂ m`: `0 - lo(q̂ m₀)`, its borrow into `rbp`
+/-- Word 0 of `t = x 2^64 - q̂ m`: `0 - lo(q̂ m₀)`, its borrow into `r15`
 (a mask) and `hi(q̂ m₀)` into `r9`. -/
 def subHead : List Instr :=
   [.mov .rax (.mem (at0 .r10)), .mul .rcx, .mov .r9 (.reg .rdx), .alu32 .xor .rdx (.reg .rdx),
-    .alu .sub .rdx (.reg .rax), .store (at0 .r8) .rdx, cfToRbp]
+    .alu .sub .rdx (.reg .rax), .store (at0 .r8) .rdx, cfTo .r15]
 
 /-- Word `i = r14` of `t`: `x[i - 1] - lo(q̂ mᵢ + r9) - borrow`, and
 `r9 := hi(q̂ mᵢ + r9)`. -/
 def subBody : List Instr :=
   [.mov .rax (.mem (ix .r10 .r14)), .mul .rcx, .alu .add .rax (.reg .r9), .alu .adc .rdx (.imm 0),
-    .mov .r9 (.reg .rdx), .mov .rdx (.mem (ix .rbx .r14 (-8))), cfFromRbp, .alu .sbb .rdx (.reg .rax), cfToRbp,
+    .mov .r9 (.reg .rdx), .mov .rdx (.mem (ix .rbx .r14 (-8))), cfFrom .r15, .alu .sbb .rdx (.reg .rax), cfTo .r15,
     .store (ix .r8 .r14) .rdx]
 
 /-- Word `w` of `t`: `x[w - 1] - r9 - borrow`. -/
 def subTop : List Instr :=
-  [.mov .rdx (.mem (ix .rbx .r12 (-8))), cfFromRbp, .alu .sbb .rdx (.reg .r9), .store (ix .r8 .r12) .rdx]
+  [.mov .rdx (.mem (ix .rbx .r12 (-8))), cfFrom .r15, .alu .sbb .rdx (.reg .r9), .store (ix .r8 .r12) .rdx]
 
 /-- `t := x 2^64 - q̂ m` over `w + 1` words, modulo `2^(64 (w + 1))`. -/
 def mulSub : Prog isa := .seq (.block subHead) (.seq (wordLoop 1 subBody) (.block subTop))
 
 /-- The mask of `t`'s sign (the top bit of its word `w`) into `r11`, and no
-carry in `rbp`. -/
+carry in `r15`. -/
 def addHead : List Instr :=
-  [.mov .rax (.mem (ix .r8 .r12)), .alu .add .rax (.reg .rax), .alu .sbb .r11 (.reg .r11), .alu32 .xor .rbp (.reg .rbp)]
+  [.mov .rax (.mem (ix .r8 .r12)), .alu .add .rax (.reg .rax), .alu .sbb .r11 (.reg .r11), .alu32 .xor .r15 (.reg .r15)]
 
 /-- Word `i = r14` of `t := t + (m & mask)`. -/
 def addBody : List Instr :=
-  [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r11), cfFromRbp, .alu .adc .rax (.mem (ix .r8 .r14)),
-    cfToRbp, .store (ix .r8 .r14) .rax]
+  [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r11), cfFrom .r15, .alu .adc .rax (.mem (ix .r8 .r14)),
+    cfTo .r15, .store (ix .r8 .r14) .rax]
 
 /-- Word `w` of `t` plus the carry. -/
 def addTop : List Instr :=
-  [.mov .rax (.mem (ix .r8 .r12)), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax]
+  [.mov .rax (.mem (ix .r8 .r12)), cfFrom .r15, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax]
 
 /-- `t := t + m` if `t` is negative, modulo `2^(64 (w + 1))`. -/
 def addBack : Prog isa := .seq (.block addHead) (.seq (wordLoop 0 addBody) (.block addTop))
@@ -165,9 +165,9 @@ def steps : Prog isa :=
 
 /-! ## `R² mod m` -/
 
-/-- Word `i = r14` of `x := 0 - m`, the borrow in `rbp`. -/
+/-- Word `i = r14` of `x := 0 - m`, the borrow in `r15`. -/
 def negBody : List Instr :=
-  [.alu32 .xor .rax (.reg .rax), cfFromRbp, .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp, .store (ix .rbx .r14) .rax]
+  [.alu32 .xor .rax (.reg .rax), cfFrom .r15, .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15, .store (ix .rbx .r14) .rax]
 
 variable (mul : Nat → Nat → Nat → Prog isa)
 
@@ -177,7 +177,7 @@ variable (mul : Nat → Nat → Nat → Prog isa)
 /-- `x := R - m`, `v`, `w / 4` steps, and two squarings. -/
 def fast (sh : String → Prog isa → Prog isa := fun _ c => c) : Prog isa := seqs [
   .block [.mov .rbx (.mem (hdr (sArr aR2))), .mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)),
-    .mov .r8 (.mem (hdr (sArr aTmp))), .alu32 .xor .rbp (.reg .rbp)],
+    .mov .r8 (.mem (hdr (sArr aTmp))), .alu32 .xor .r15 (.reg .r15)],
   wordLoop 0 negBody,
   sh "vg_bignum_recip" recip,
   .block [.mov .rcx (.mem (hdr sW)), .shift .shr .rcx 2],

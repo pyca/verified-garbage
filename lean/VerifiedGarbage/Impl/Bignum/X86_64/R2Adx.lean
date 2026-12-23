@@ -161,7 +161,7 @@ def recipN : Prog isa := seqs [.block recipGuess, .loop (.block recipDown) .ne, 
 /-- `x := R - m`, `mc := x`, `v`, and `w` steps. -/
 def fast : Prog isa := seqs [
   .block [.mov .rbx (.mem (hdr (sArr aR2))), .mov .r10 (.mem (hdr (sArr aN))), .mov .r12 (.mem (hdr sW)),
-    .mov .r8 (.mem (hdr (sArr aTmp))), .alu32 .xor .rbp (.reg .rbp)],
+    .mov .r8 (.mem (hdr (sArr aTmp))), .alu32 .xor .r15 (.reg .r15)],
   wordLoop 0 negBody,
   .block [.mov .r8 (.reg .rbx), .mov .rbx (.mem (hdr (sArr aAcc)))],
   copyBack,

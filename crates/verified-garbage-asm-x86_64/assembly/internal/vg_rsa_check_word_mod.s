@@ -59,18 +59,18 @@ vg_rsa_check_word_mod:
 	call {vg_rsa_recip}
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	mov rbp, r9
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rdi
-	add rbp, 256
+	mov r11, r9
+	add r11, r11
+	add r11, r11
+	add r11, r11
+	add r11, r11
+	add r11, rdi
+	add r11, 256
 	mov rax, r12
 	shr r12, 1
 	sub rax, r12
 	add rax, 1
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r11+16], rax
 	call {vg_rsa_divide_words}
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
@@ -148,16 +148,16 @@ vg_rsa_check_word_mod:
 	call {vg_rsa_recip}
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
-	mov rbp, r9
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rbp
-	add rbp, rdi
-	add rbp, 256
+	mov r11, r9
+	add r11, r11
+	add r11, r11
+	add r11, r11
+	add r11, r11
+	add r11, rdi
+	add r11, 256
 	mov eax, 2
 	shr r12, 1
-	mov QWORD PTR [rbp+16], rax
+	mov QWORD PTR [r11+16], rax
 	call {vg_rsa_divide_words}
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]

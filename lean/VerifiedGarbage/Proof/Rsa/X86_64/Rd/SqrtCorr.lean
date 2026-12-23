@@ -165,11 +165,11 @@ theorem estX_ok {s : State} {B : Addr} {Z W h c L eZ eD : Nat} (hw : Ws s B Z W)
   unfold estX
   rw [show ws ++ base sqU .rsi ++ base sqS .r11 ++ winPtrs ++ half .rbx .rsi (-4) 0 ++ half .rbx .rsi (-3) 1 ++
       half .rbx .rsi (-2) 2 ++ half .r10 .r11 (-4) 1 ++ half .r10 .r11 (-3) 2 ++
-      ([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov .rbp (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
+      ([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
       R2Words.quot ++ R2Words.refine3 ++ ([.store (hdr sU) .rcx] : List Instr) =
     ws ++ ((base sqU .rsi ++ base sqS .r11) ++ (winPtrs ++ (half .rbx .rsi (-4) 0 ++ (half .rbx .rsi (-3) 1 ++
       (half .rbx .rsi (-2) 2 ++ (half .r10 .r11 (-4) 1 ++ (half .r10 .r11 (-3) 2 ++
-      (([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov .rbp (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
+      (([.mov .rbx (.reg .rsi), .mov .r10 (.reg .r11), .mov32 .r12 (.imm 3)] : List Instr) ++
       (R2Words.quot ++ (R2Words.refine3 ++ ([.store (hdr sU) .rcx] : List Instr))))))))))) by
     simp only [List.append_assoc]]
   rw [WP.block_append_iff]
@@ -229,8 +229,8 @@ theorem estX_ok {s : State} {B : Addr} {Z W h c L eZ eD : Nat} (hw : Ws s B Z W)
     rw [mem8]; simp (disch := omega_arith) only [word_wW]
   -- The registers for the estimate.
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rbx, .r10, .rbp, .r12] (Q := fun t => t.gpr .rbx = off B (slot W sqU) ∧
-      t.gpr .r10 = off B (slot W sqS) ∧ t.gpr .rbp = off B (slot W sqS) ∧ t.gpr .r12 = BitVec.ofNat 64 3 ∧
+  refine WP.mono (WP.keep [.rbx, .r10, .r12] (Q := fun t => t.gpr .rbx = off B (slot W sqU) ∧
+      t.gpr .r10 = off B (slot W sqS) ∧ t.gpr .r11 = off B (slot W sqS) ∧ t.gpr .r12 = BitVec.ofNat 64 3 ∧
       t.mem = s₈.mem) (by
     xrun [(k48.gpr (by decide) : s₈.gpr .rsi = _), (k48.gpr (by decide) : s₈.gpr .r11 = _), s3si, s311]) rfl) fun s₉ ⟨⟨r9bx, r910, r9bp, r912, m₉⟩, k₉⟩ => ?_
   obtain hs₉ := hs₃.congr (k48.trans k₉).2.2
@@ -280,8 +280,8 @@ theorem mulSubX_ok {s : State} {B : Addr} {Z W h c : Nat} (hw : Ws s B Z W) (hwh
   have sD : slot W sqD = 256 + 3 * (8 * (W + 2)) := rfl
   unfold mulSubX
   refine WP.seq (WP.block_append_iff.mpr (WP.mono (winPtrs_ok hw hwh hc hc1 hch)
-    fun s₁ ⟨hbx, h8, h10, h12, h9, m₁, k₁⟩ => WP.mono (WP.keep [.rcx, .r9, .rbp] (Q := fun t =>
-      t.gpr .rcx = BitVec.ofNat 64 q ∧ t.gpr .r9 = 0 ∧ t.gpr .rbp = mask false ∧
+    fun s₁ ⟨hbx, h8, h10, h12, h9, m₁, k₁⟩ => WP.mono (WP.keep [.rcx, .r9, .r15] (Q := fun t =>
+      t.gpr .rcx = BitVec.ofNat 64 q ∧ t.gpr .r9 = 0 ∧ t.gpr .r15 = mask false ∧
       t.mem = s.mem.writeW (off B (slot W sqD + 8 * (c - 1))) (BitVec.ofNat 64 q)) (by
       xrun [State.ea, hdr, hdrOff, at0, (k₁.gpr (by decide) : s₁.gpr .rdi = _), hw.rdi, h10, m₁, hq,
         (hw.scr.congr k₁.2.2).ld (d := 8 * sU) (by simp only [sU, sFn]; omega_arith),

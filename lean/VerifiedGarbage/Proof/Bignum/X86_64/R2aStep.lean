@@ -41,7 +41,7 @@ theorem fix_ok {s : State} {B : Addr} {Z w em et : Nat} (hs : Scr s B Z)
     WP isa fix s fun t => ∃ c : Bool,
       wv t.mem B et (w + 1) + 2 ^ (64 * (w + 1)) * c.toNat = wv s.mem B et (w + 1) +
         (if 2 ^ 63 ≤ (word s.mem B (et + 8 * w)).toNat then wv s.mem B em w else 0) ∧
-      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .r8, .r11, .rbp, .r14] s t := by
+      Outside B et (8 * (w + 1)) s.mem t.mem ∧ Keep [.rax, .r8, .r11, .r15, .r14] s t := by
   have hn := hs.nowrap
   obtain hea : s.ea (ix .rbx .r12) = off B (et + 8 * w) := ea_ix0 s hbx h12
   unfold fix
@@ -138,7 +138,7 @@ theorem refine3_ok {t : State} {B : Addr} {Z w ex em U D : Nat} (hs : Scr t B Z)
     (hge : min (U / D) (2 ^ 64 - 1) ≤ (t.gpr .rcx).toNat) (hle : (t.gpr .rcx).toNat ≤ min (U / D) (2 ^ 64 - 1) + 2) :
     WP isa refine3 t fun t' =>
       (t'.gpr .rcx).toNat = min (U / D) (2 ^ 64 - 1) ∧ t'.mem = t.mem ∧
-      Keep [.rax, .rcx, .rdx, .r9, .r11, .r13, .r14, .r15] t t' := by
+      Keep [.rax, .rcx, .rdx, .rsi, .r9, .r11, .r13, .r14, .r15] t t' := by
   unfold refine3
   refine WP.seq (WP.mono (R2w.quot3_ok hs hbx h10 h12 hw hX hM) fun t₁ ⟨⟨b, hb, h1⟩, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hs.congr k₁.2.2
