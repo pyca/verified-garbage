@@ -84,6 +84,10 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     obtain ⟨a, -, v, -, rfl⟩ := h
     have ht : r ≠ t := fun e => hi (by simp [vdstOf, e])
     simp only [State.setV, ht, ite_false]
+  | fmovDX d n =>
+    obtain rfl := Option.some.inj h
+    have hd : r ≠ d := fun e => hi (by simp [vdstOf, e])
+    simp only [State.setV, hd, ite_false]
   | ldrqTbl t n off name ws =>
     simp only [reduceExec] at h
     split at h <;> [skip; cases h]

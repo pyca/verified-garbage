@@ -29,7 +29,7 @@ one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
   `STP`, `FLDPQ` and `FSTPQ` of `(Rt1, Rt2)`, its address `off(Rn)`, or
   `(Rn)(Rm)` and `(Rn)(Rm<<sh)` with an offset in a register, or `off(Rn)` with
   the suffix `.P` of a post-index one, `RSP`
-  the stack pointer, `ZR` the zero register, and `ldr d<n>` is `FMOVD` of `F<n>`;
+  the stack pointer, `ZR` the zero register, and `ldr d<n>` and `fmov` are `FMOVD` of `F<n>`;
 * a shifted register is `Rm@>sh` (rotated right), `Rm<<sh` or `Rm>>sh`, a wide
   or shifted immediate `$(imm<<sh)`; `ubfx` and `bfxil` have the width between
   the source and the destination (`UBFX $lsb, Rn, $width, Rd`);
@@ -204,6 +204,8 @@ def Ins.go (i : Ins) : Option String := do
   | "sb", [] => none
   -- `umov` is Go's `VMOV` (`cmd/internal/obj/arm64/doc.go`).
   | "umov", _ => return line "VMOV" (← i.ops.mapM Opnd.go).reverse
+  | "fmov", [.scalar _ d, n] => return line "FMOVD" [← n.go, s!"F{d.index}"]
+  | "fmov", [d, .scalar _ n] => return line "FMOVD" [s!"F{n.index}", ← d.go]
   -- A scalar `dup`, which Go's `VDUP` does not have.
   | "dup", .scalar .. :: _ => none
   | m, ops =>

@@ -78,7 +78,10 @@ Modelling choices:
   and LSRV (`shiftv`, whose time does not depend on the count either), LDRB,
   LDRH, LDR, STRB, STRH and STR (register), LDURB, LDUR, STURB, STURH and STUR,
   LDRB, LDRH and LDR (immediate), STUR, LDR, LDP and STP (SIMD&FP), and TBL.
-  FMOV (general) has no such note, so it is not modelled. Arm guarantees their timing only
+  FMOV (general) has no such note, so `fmovDX` and `fmovXD` may only take
+  public data: the model's leakage of them is their operand, not only
+  addresses (`addrs`), and code that gives them secret data is not
+  `ConstantTime`, which every function proves. Arm guarantees the others' timing only
   while PSTATE.DIT is 1, which verified code does not ensure itself (see
   PSTATE.DIT below), for these as for the others.
 * PSTATE.DIT, `State.dit`: `mrsDit` (`mrs xt, DIT`) reads it and `msrDitImm`
@@ -850,6 +853,13 @@ inductive Instr
   | ldrTbl (sz : Size) (t n : Reg) (off : Nat) (name : String) (words : List (BitVec 64))
   /-- `umov wd, vn.s[i]` / `umov xd, vn.d[i]` (UMOV) -/
   | umov (sz : Size) (d : Reg) (n : VReg) (i : Nat)
+  /-- `fmov dd, xn` (FMOV (general), 64-bit to double-precision): the low 64
+  bits of `d` become `n`, its high 64 bits zero. It leaks `n` (`addrs`), so
+  code that gives it secret data is not `ConstantTime`. -/
+  | fmovDX (d : VReg) (n : Reg)
+  /-- `fmov xd, dn` (FMOV (general), double-precision to 64-bit): `d` becomes
+  the low 64 bits of `n`, which it leaks, as `fmovDX` does its operand. -/
+  | fmovXD (d : Reg) (n : VReg)
   /-- `mrs xt, DIT` (MRS of the system register DIT): PSTATE.DIT, in bit 24
   of `t`, the other bits zero (see `exec`). -/
   | mrsDit (t : Reg)
@@ -1947,6 +1957,13 @@ def exec : Instr → State → Option State
   | .umov sz d n i, s =>
     if i * sz.bits < 128 then some (s.write sz d ((s.v n).extractLsb' (sz.bits * i) sz.bits))
     else none
+  -- DDI 0602 2026-09, "FMOV (general)" (`fmov_float_gen.xml`), for `sf = 1`,
+  -- `ftype = '01'` and `rmode = '00'`, so `intsize = fltsize = 64` and `part = 0`:
+  -- `intval = X{intsize}(n); Vpart{fltsize}(d, part) = intval[fltsize-1:0]`,
+  -- where writing part 0 zeroes the rest of the register, and
+  -- `fltval = Vpart{fltsize}(n, part); X{intsize}(d) = ZeroExtend{intsize}(fltval)`.
+  | .fmovDX d n, s => some (s.setV d ((s.gpr n).setWidth 128))
+  | .fmovXD d n, s => some (s.write .x d ((s.v n).extractLsb' 0 64))
   -- DDI 0487 C6.2, "NOP": no effect but on the PC, which the model does not
   -- have.
   | .align _, s => some s
@@ -2008,6 +2025,9 @@ def addrs : Instr → State → List Addr
   | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
   -- The back chain it loads.
   | .freeDyn _, s => [s.sp]
+  -- Their operand, not an address (see the module docs).
+  | .fmovDX _ n, s => [s.gpr n]
+  | .fmovXD _ n, s => [(s.v n).extractLsb' 0 64]
   | _, _ => []
 
 /-- DDI 0487 C6.2, "CBZ"/"CBNZ": the branch is taken iff the operand is (not) zero.

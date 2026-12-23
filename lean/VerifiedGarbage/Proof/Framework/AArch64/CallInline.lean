@@ -114,6 +114,8 @@ def uses : Instr → Nat
   | .ldpq t1 t2 n _ | .stpq t1 t2 n _ => Nat.lor (vb t1) (Nat.lor (vb t2) (gb n))
   | .umov .x _ n l => hb n l
   | .umov .w _ n _ => v1 n
+  | .fmovDX d n => Nat.lor (vb d) (gb n)
+  | .fmovXD _ n => hb n 0
   | .adrSym .. | .movz .. | .movn .. | .movBitmask .. | .movZr .. | .ldrSp .. | .addSp .. | .subSp .. | .align _ | .mrsDit _ | .msrDitImm _ | .barrier _ => 0
   | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
   | .ldrPost .. | .ldpqPost .. | .stpqPost .. => BAD
@@ -128,13 +130,13 @@ def defs : Instr → Nat
   | .csneg _ d _ _ _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
   | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
-  | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _
+  | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _ | .fmovXD d _
   | .mrsDit d | .mov d _ | .movBitmask d _ _ _ | .movZr d | .ldrh d _ _ | .ldurh d _ _
   | .addImm12 _ d _ _ | .subImm12 _ d _ _ | .addShift _ _ d _ _ _ | .logicShift _ _ _ d _ _ _ | .bic _ d _ _
   | .andImm32 d _ _ _ | .orrImm d _ _ _ _ | .mov32 d _ | .asr _ d _ _ | .shiftv _ _ d _ _ | .ubfx d _ _ _
   | .bfxil d _ _ _ | .ldur _ d _ _ | .ldrR _ d _ _ _ => g1 d
   | .ldp d1 d2 _ _ => g2 d1 d2
-  | .str .. | .strb .. | .strh .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .ldrPost .. | .ldpqPost .. | .stpqPost ..
+  | .str .. | .strb .. | .strh .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .ldrPost .. | .ldpqPost .. | .stpqPost ..
   | .ldurq .. | .stp .. | .strz .. | .stpz .. | .strSp .. | .vop _ | .ldrq .. | .strq .. | .ldpq .. | .stpq .. | .ldrqTbl .. | .align _ | .msrDitImm _
   | .barrier _ | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => 0
 
@@ -970,6 +972,19 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
       simp only [half] at e
       rw [show (r.v n).extractLsb' (Size.x.bits * k) Size.x.bits = (s.v n).extractLsb' (Size.x.bits * k) Size.x.bits from e]
       exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs]⟩
+  case fmovDX d n =>
+    obtain ⟨hv, hn⟩ := Clean.lor hc
+    have e := h.g hn
+    simp only [reduceExec, e] at he ⊢
+    cases he
+    exact ⟨_, rfl, h.setV .., Kept.setV _ _ hv, by simp only [addrs, e]⟩
+  case fmovXD d n =>
+    have e := h.hf (by decide) hc
+    simp only [half, Nat.mul_zero] at e
+    simp only [reduceExec] at he ⊢
+    cases he
+    rw [e]
+    exact ⟨_, rfl, h.write .., Kept.write _ _ _ hd, by simp only [addrs, e]⟩
   case adrSym | mrsDit | movZr =>
     simp only [reduceExec, h.syms, h.dit] at he ⊢
     cases he

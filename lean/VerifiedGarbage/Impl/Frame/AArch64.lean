@@ -65,8 +65,8 @@ def plainI : Instr → Bool
   | .adrSym d _ | .movz _ d _ _ | .movn _ d _ _ | .movk _ d _ _ | .umov _ d _ _ | .ldrq _ d _ | .strq _ d _
   | .ldpq _ _ d _ | .stpq _ _ d _ | .strz d _ | .stpz d _ | .ldrqTbl _ d _ _ _ | .mrsDit d | .ccmp _ d _ _ _ | .vop (.dup _ _ d)
   | .tstImm d _ _ _ | .cmpImm d _ | .movBitmask d _ _ _ | .movZr d | .ldurq _ d _
-  | .cmpImm32 d _ | .cmpImm12 _ d _ | .sturq _ d _ | .ldrd _ d _ | .ldpqPost _ _ d _ | .stpqPost _ _ d _
-  | .vop (.ins _ _ _ d) => !d.isFp
+  | .cmpImm32 d _ | .cmpImm12 _ d _ | .sturq _ d _ | .ldrd _ d _ | .fmovDX _ d | .fmovXD d _
+  | .ldpqPost _ _ d _ | .stpqPost _ _ d _ | .vop (.ins _ _ _ d) => !d.isFp
   | .vop _ | .msrDitImm _ | .barrier _ | .align _ => true
   | .blr _ | .push _ | .pop _ | .pushPair .. | .popPair .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _
   | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp => false
@@ -89,11 +89,13 @@ def plainT : Instr → Bool
   | _ => false
 
 /-- Whether an instruction in a block names neither the stack pointer nor the
-frame pointer, and does not read or write memory, but for tables of constants. -/
+frame pointer, does not read or write memory, but for tables of constants, and
+leaks no register. -/
 def regI : Instr → Bool
   | .ldr .. | .str .. | .ldrb .. | .strb .. | .ldp .. | .stp .. | .ldrq .. | .strq .. | .ldpq .. | .stpq ..
   | .ldrqTbl .. | .strz .. | .stpz .. | .ldrh .. | .strh .. | .ldurh .. | .ldurq ..
-  | .ldur .. | .stur .. | .ldrR .. | .strR .. | .ldrPost .. | .sturq .. | .ldrd .. | .ldpqPost .. | .stpqPost .. => false
+  | .ldur .. | .stur .. | .ldrR .. | .strR .. | .ldrPost .. | .sturq .. | .ldrd .. | .ldpqPost .. | .stpqPost ..
+  | .fmovDX .. | .fmovXD .. => false
   | i => plainI i
 
 /-- Whether a block's only memory is `n` bytes at the stack pointer, of which it

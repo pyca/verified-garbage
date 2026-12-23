@@ -15,7 +15,7 @@ every feature, not on Arm hardware. Before each instruction the program
 loaded `v0`–`v3`, `x1` and `x0` from the inputs below (the pseudorandom
 values of a fixed seed; `v3`'s bytes are below 32, so that `tbl` sees
 indices both inside and outside its table) and `0xdeadbeefdeadbeef`, and
-afterwards stored `v0` (or `x0`, for `umov`). The instructions include forms
+afterwards stored `v0` (or `x0`, for `umov` and `fmovXD`). The instructions include forms
 whose destination is also a source. This tests the transcription of the Arm
 ARM's pseudocode (which lane is which, the operand roles of the SHA
 instructions, the zeroing by a scalar write), which review of the TCB would
@@ -383,6 +383,27 @@ def xrun (k : Nat) (i : Instr) : Option (BitVec 64) := (exec i (s k)).map (·.gp
 #guard xrun 1 (.umov .x .x0 .v1 0) == some 0x9f9eb90b2c4563c4#64
 #guard xrun 1 (.umov .x .x0 .v1 1) == some 0xdb26ce183543c96b#64
 
+/-! ## FMOV between a general-purpose and a vector register -/
+
+#guard (exec (.fmovDX .v0 .x1) (s 0)).map (·.v .v0) == some 0x00000000000000009696613da12809ec#128
+#guard (exec (.fmovDX .v0 .x1) (s 1)).map (·.v .v0) == some 0x0000000000000000d55f2bbb042e967b#128
+#guard xrun 0 (.fmovXD .x0 .v1) == some 0xc9c6de1db050fcb1#64
+#guard xrun 1 (.fmovXD .x0 .v1) == some 0x9f9eb90b2c4563c4#64
+#guard Instr.asm (.fmovDX .v31 .x9) == ["fmov d31, x9"]
+#guard Instr.asm (.fmovXD .x9 .v31) == ["fmov x9, d31"]
+-- The words GNU and LLVM's assemblers give for that text.
+#guard Instr.encode (.fmovDX .v31 .x9) == some [0x9E67013F]
+#guard Instr.encode (.fmovXD .x9 .v31) == some [0x9E6603E9]
+-- They leak their operand, so neither may take secret data.
+#guard addrs (.fmovDX .v0 .x1) (s 0) == [0x9696613da12809ec]
+#guard addrs (.fmovXD .x0 .v1) (s 0) == [0xc9c6de1db050fcb1]
+
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.fmovDX .v0 .x1]) := fun h =>
+  absurd (h (s 0) (s 1) _ _ _ _ trivial trivial trivial (.block rfl) (.block rfl)) (by decide +kernel)
+
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.fmovXD .x0 .v1]) := fun h =>
+  absurd (h (s 0) (s 1) _ _ _ _ trivial trivial trivial (.block rfl) (.block rfl)) (by decide +kernel)
+
 /-! ## Only the destination changes -/
 
 /-- The registers other than `v0` and `x0` after `i` in run 0 are those before. -/
@@ -398,6 +419,8 @@ def others (i : Instr) : Bool :=
 #guard others (.vop (.umlal true .v0 .v1 .v2))
 #guard others (.vop (.umlalH true .v0 .v1 .v2))
 #guard others (.umov .x .x0 .v1 1)
+#guard others (.fmovDX .v0 .x1)
+#guard others (.fmovXD .x0 .v1)
 #guard (exec (.vop (.aese .v0 .v1)) (s 0)).map (·.gpr .x0) == some 0xdeadbeefdeadbeef
 
 /-! ## Immediates that are not encodable fault -/

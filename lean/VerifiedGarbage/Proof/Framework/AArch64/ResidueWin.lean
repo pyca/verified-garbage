@@ -773,6 +773,8 @@ def stepGFn : Instr → Fn
   | .ldrPost ms t n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldrPost ms t n off)
   | .ldpqPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldpqPost t1 t2 n off)
   | .stpqPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.stpqPost t1 t2 n off)
+  | .fmovDX d n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.fmovDX d n)
+  | .fmovXD d n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.fmovXD d n)
   | .blr _ | .push .. | .pop .. | .pushPair .. | .popPair .. | .strLrPre _ | .ldrLrPost _ | .sturFp | .ldurFp | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ =>
     fun _ _ _ _ _ _ _ _ _ => none
 
@@ -1049,7 +1051,7 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     | andImm d _ _ _ _ | mov d _ | movBitmask d _ _ _ | movZr d | addImm12 _ d _ _ | subImm12 _ d _ _
     | andImm32 d _ _ _ | orrImm d _ _ _ _ | mov32 d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case ldrR | strR | ldrPost | ldpqPost | stpqPost => rfl
+  case ldrR | strR | ldrPost | ldpqPost | stpqPost | fmovDX | fmovXD => rfl
   case logicShift _ _ _ d _ _ _ | addShift _ _ d _ _ _ | shiftv _ _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
   case logicRor _ _ d _ _ _ | ldrTbl _ d _ _ _ _ =>

@@ -622,6 +622,11 @@ def Instr.encode : Instr → Option (List Nat)
   -- (`Q = 1`).
   | .umov .w d n i => (imm5 .s4 i).map fun i => [0x0E003C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index]
   | .umov .x d n i => (imm5 .d2 i).map fun i => [0x4E003C00 ||| i * 2 ^ 16 ||| n.index * 2 ^ 5 ||| d.index]
+  -- "FMOV (general)": `sf 0 0 11110 ftype 1 rmode opcode 000000 Rn Rd`, with
+  -- `sf = 1`, `ftype = 01`, `rmode = 00` and `opcode = 111` (from a
+  -- general-purpose register) or `110` (to one).
+  | .fmovDX d n => some [0x9E670000 ||| n.index * 2 ^ 5 ||| d.index]
+  | .fmovXD d n => some [0x9E660000 ||| n.index * 2 ^ 5 ||| d.index]
   -- "MRS": `1101010100 1 1 o0 op1 CRn CRm op2 Rt`, where `op0 = 0b1:o0`,
   -- with the encoding of the system register DIT (DDI 0601 2026-03, "DIT,
   -- Data Independent Timing", "Accessing DIT"): `op0 = 0b11`, `op1 =

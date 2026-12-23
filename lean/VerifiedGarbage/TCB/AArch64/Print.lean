@@ -448,6 +448,8 @@ def Instr.ins : Instr → List Ins
   | .stpqPost t1 t2 n off => [.op "stp" [.q t1, .q t2, .memPost n off]]
   | .umov .w d n i => [.op "umov" [d.ow, .elem n "s" i]]
   | .umov .x d n i => [.op "umov" [d.ox, .elem n "d" i]]
+  | .fmovDX d n => [.op "fmov" [.scalar "d" d, n.ox]]
+  | .fmovXD d n => [.op "fmov" [d.ox, .scalar "d" n]]
   | .mrsDit t => [.raw s!"mrs {t.name .x}, DIT"]
   | .msrDitImm on => [.raw s!"msr DIT, #{on.toNat}"]
   | .barrier .dsbSy => [.op "dsb" [.raw "sy"]]

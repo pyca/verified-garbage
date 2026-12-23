@@ -90,7 +90,7 @@ def gprDst : Instr → Option Reg
   | .subsImm32 d .. | .subsImm12 _ d .. | .addImm12 _ d .. | .subImm12 _ d .. | .addShift _ _ d .. | .addsShift _ _ d ..
   | .logicShift _ _ _ d .. | .bic _ d .. | .andImm32 d .. | .andsImm d .. | .orrImm d .. | .mov32 d _ | .asr _ d ..
   | .shiftv _ _ d .. | .ubfx d .. | .bfxil d .. | .ldur _ d .. | .ldrR _ d .. | .ldpqPost _ _ d _ | .stpqPost _ _ d _
-  | .ldrSp d _ | .umov _ d .. | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
+  | .ldrSp d _ | .umov _ d .. | .fmovXD d _ | .pop d | .mrsDit d | .ldrTbl _ d .. => some d
   | _ => none
 
 /-- `i` writes no register of `F`. -/
@@ -268,7 +268,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg
     exact le_iff.mpr ⟨Taint.set_keeps hΦF' hΦ' hg _, hΦv⟩
-  | ldrq | ldurq | ldrd | ldpq | ldpqPost => exact ordinary hs (none rfl)
+  | ldrq | ldurq | ldrd | fmovDX | ldpq | ldpqPost => exact ordinary hs (none rfl)
   | ldrqTbl t n off name ws =>
     simp only [step, Option.some.injEq] at hs; subst hs
     refine le_iff.mpr ⟨hΦ', ?_⟩

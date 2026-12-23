@@ -90,6 +90,9 @@ def stepFn : Instr → Step
   | .blr _ => ⟨fun _ => none⟩
   | .vop _ => ⟨fun τ => some τ⟩
   | .ldrq _ n _ | .strq _ n _ | .ldurq _ n _ | .sturq _ n _ | .ldrd _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  -- They leak their operand: `n` must be public, and no vector register is.
+  | .fmovDX _ n => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .fmovXD .. => ⟨fun _ => none⟩
   -- Words of a table of constants, into a vector register, which this
   -- domain does not track; its offset in the table, an immediate, is observed.
   | .ldrqTbl .. => ⟨fun τ => some τ⟩
@@ -552,6 +555,13 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, -, v₁, -, rfl⟩ := e₁; obtain ⟨a₂, -, v₂, -, rfl⟩ := e₂
     exact ⟨ha.1, ha.2⟩
+  | fmovDX d n =>
+    simp only [step, stepFn] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hn; cases hs
+    obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
+    exact ⟨by simp only [addrs, ha.reg hn], ha.1, ha.2⟩
+  | fmovXD d n => cases hs
   | ldrqTbl t n off name ws =>
     obtain rfl := Option.some.inj hs
     refine ⟨rfl, ?_⟩
