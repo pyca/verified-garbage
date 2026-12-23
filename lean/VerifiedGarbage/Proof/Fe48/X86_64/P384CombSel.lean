@@ -781,4 +781,79 @@ theorem cols_ok {s : State} {B T : Addr} {o : Nat} {E : Nat → Nat → BitVec 6
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
         rcases hw with rfl | rfl <;> (dsimp only; split <;> omega)
 
+/-! ## A pass -/
+
+section
+variable {s : State} {E : Nat → Nat → BitVec 64} {is : List Instr} {P : State → Prop}
+
+theorem addi_ok {r : Reg} {c : Nat} (hc : (BitVec.ofNat 32 c).signExtend 64 = BitVec.ofNat 64 c) (h : RegsAre s E)
+    (k : ∀ t, (∀ x, t.gpr x = if x = r then s.gpr r + BitVec.ofNat 64 c else s.gpr x) → t.mem = s.mem → t.rd = s.rd →
+      t.wr = s.wr → RegsAre t E → WP isa (.block is) t P) :
+    WP isa (.block (.alu .add r (.imm (BitVec.ofNat 32 c)) :: is)) s P := by
+  refine WP.block_cons_iff.2 ⟨_, rfl, k _ (fun x => ?_) rfl rfl rfl h⟩
+  rw [RegUpd.gpr_setReg]
+  show (if x = r then s.gpr r + (BitVec.ofNat 32 c).signExtend 64 else s.gpr x) = _
+  rw [hc]
+
+theorem subi_ok {r : Reg} (h : RegsAre s E)
+    (k : ∀ t, (∀ x, t.gpr x = if x = r then s.gpr r - BitVec.ofNat 64 1 else s.gpr x) →
+      t.zf = some (s.gpr r - BitVec.ofNat 64 1 == 0#64) → t.mem = s.mem → t.rd = s.rd → t.wr = s.wr → RegsAre t E →
+      WP isa (.block is) t P) :
+    WP isa (.block (.alu .sub r (.imm (BitVec.ofNat 32 1)) :: is)) s P := by
+  refine WP.block_cons_iff.2 ⟨_, rfl, k _ (fun x => ?_) rfl rfl rfl rfl h⟩
+  rw [RegUpd.gpr_setReg]
+  rfl
+
+end
+
+/-- What a pass from `s` leaves. -/
+structure PassPost (s : State) (A B T : Addr) (o n : Nat) (E : Nat → Nat → BitVec 64) (t : State) : Prop where
+  rsi : t.gpr .rsi = A + BitVec.ofNat 64 6
+  rdx : t.gpr .rdx = T + BitVec.ofNat 64 4096
+  rcx : t.gpr .rcx = B + BitVec.ofNat 64 (o + 512)
+  rax : t.gpr .rax = BitVec.ofNat 64 n - BitVec.ofNat 64 1
+  zf : t.zf = some (BitVec.ofNat 64 n - BitVec.ofNat 64 1 == 0#64)
+  oth : ∀ r, r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .rax → t.gpr r = s.gpr r
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  regs : ∃ E', RegsAre t E' ∧ ∀ m, 18 ≤ m → E' m = E m
+  unch : Unch B [(o, 512), (o + 4096, 512)] s.mem t.mem
+  w : ∀ l < 16, ∀ q < 8, word t.mem B (o + qOff l q) =
+    colV s.mem T l (colEnt (s.mem.readW A 64) q) (negB (s.mem.readW A 64) q) (E (18 + (l - 8)) q)
+
+theorem pass_ok {s : State} {E : Nat → Nat → BitVec 64} {A K B T : Addr} {o n : Nat} (ho : o + 4608 < 2 ^ 64)
+    (hsi : s.gpr .rsi = A) (hr8 : s.gpr .r8 = K) (hdx : s.gpr .rdx = T) (hcx : s.gpr .rcx = B + BitVec.ofNat 64 o)
+    (hax : s.gpr .rax = BitVec.ofNat 64 n)
+    (hA : InRegions (s.rd ++ s.wr) A 8) (hKr : InRegions (s.rd ++ s.wr) K 384)
+    (hK : ∀ i < 48, s.mem.readW (K + BitVec.ofNat 64 (8 * i)) 64 = BitVec.ofNat 64 (constsLo.getD i 0))
+    (hT : InRegions (s.rd ++ s.wr) T 4096) (hW : InRegions s.wr (B + BitVec.ofNat 64 o) 4608)
+    (hTF : ∀ i < 4096, ofs B (T + BitVec.ofNat 64 i) < o ∨ o + 4608 ≤ ofs B (T + BitVec.ofNat 64 i))
+    (h : RegsAre s E) : WP isa (.block pass) s (PassPost s A B T o n E) := by
+  unfold pass
+  rw [List.append_assoc]
+  refine digits_ok (s₀ := s) hsi hr8 hA hKr hK (Same.refl s) h fun t1 E1 h1 r1 hE1 h4 h16 h17 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (cols_ok (s := t1) (B := B) (T := T) ho (by rw [h1.gpr]; exact hdx) (by rw [h1.gpr]; exact hcx)
+    (by rw [h1.rd, h1.wr]; exact hT) (by rw [h1.wr]; exact hW) hTF r1 h4 h16 h17 16 (Nat.le_refl _)) fun t2 ck => ?_
+  obtain ⟨E2, r2, hE2⟩ := ck.regs
+  have g2 : t2.gpr = s.gpr := ck.gpr.trans h1.gpr
+  refine addi_ok (c := 4096) (by decide) r2 fun t3 g3 m3 rd3 wr3 r3 => ?_
+  refine addi_ok (c := 6) (by decide) r3 fun t4 g4 m4 rd4 wr4 r4 => ?_
+  refine addi_ok (c := 512) (by decide) r4 fun t5 g5 m5 rd5 wr5 r5 => ?_
+  refine subi_ok r5 fun t6 g6 z6 m6 rd6 wr6 r6 => WP.block_nil ?_
+  have G : ∀ x, x ≠ .rsi → x ≠ .rdx → x ≠ .rcx → x ≠ .rax → t6.gpr x = s.gpr x := fun x a b c d => by
+    rw [g6, ite_eq_right d, g5, ite_eq_right c, g4, ite_eq_right a, g3, ite_eq_right b, g2]
+  have m : t6.mem = t2.mem := m6.trans (m5.trans (m4.trans m3))
+  refine ⟨?_, ?_, ?_, ?_, ?_, G, ?_, ?_, ⟨E2, r6, fun m hm => (hE2 m (by omega)).trans (hE1 m hm)⟩, ?_, fun l hl q hq => ?_⟩
+  · rw [g6, ite_eq_right (by decide), g5, ite_eq_right (by decide), g4, ite_eq_left rfl, g3, ite_eq_right (by decide), g2, hsi]
+  · rw [g6, ite_eq_right (by decide), g5, ite_eq_right (by decide), g4, ite_eq_right (by decide), g3, ite_eq_left rfl, g2, hdx]
+  · rw [g6, ite_eq_right (by decide), g5, ite_eq_left rfl, g4, ite_eq_right (by decide), g3, ite_eq_right (by decide), g2, hcx,
+      VG.Offset.add_add]
+  · rw [g6, ite_eq_left rfl, g5, ite_eq_right (by decide), g4, ite_eq_right (by decide), g3, ite_eq_right (by decide), g2, hax]
+  · rw [z6, g5, ite_eq_right (by decide), g4, ite_eq_right (by decide), g3, ite_eq_right (by decide), g2, hax]
+  · rw [rd6, rd5, rd4, rd3, ck.rd, h1.rd]
+  · rw [wr6, wr5, wr4, wr3, ck.wr, h1.wr]
+  · rw [m, ← h1.mem]; exact ck.unch
+  · rw [m, ck.w l hl q hq, h1.mem, hE1 _ (by omega)]
+
 end VG.Proof.Fe48.X86_64.P384.CombSel
