@@ -103,7 +103,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_vbmi2(seed: *con
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_keygen_matrix_body_vbmi2}
-.base64 "SIkEJEiLfCQIvsB/AAA="
+.base64 "SIkEJEiLfCQIvgB4AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
@@ -389,7 +389,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_keygen_matrix_avx2(seed: *cons
     core::arch::naked_asm!(
         r#".base64 "SIPsEPYEJABIiUwkCA=="
 call {vg_mlkem1024_keygen_matrix_body_avx2}
-.base64 "SIkEJEiLfCQIvsB/AAA="
+.base64 "SIkEJEiLfCQIvgB4AAA="
 call {vg_zeroize_avx_core}
 .base64 "SIsEJEiDxBDF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+ww9gQkAMX+f0QkEPMPfwQkSIPEMEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
 .p2align 6"#,
@@ -1009,3 +1009,15 @@ pub(crate) mod vg_mlkem_sample_ntt4;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_sub.rs"]
 pub(crate) mod vg_mlkem_sub;
+
+#[path = "internal/vg_mlkem1024_kpke_keygen_ntt.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_ntt;
+
+#[path = "internal/vg_mlkem1024_kpke_keygen_ntt_avx512.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_ntt_avx512;
+
+#[path = "internal/vg_mlkem1024_kpke_keygen_row.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_row;
+
+#[path = "internal/vg_mlkem1024_kpke_keygen_row_avx512.rs"]
+pub(crate) mod vg_mlkem1024_kpke_keygen_row_avx512;
