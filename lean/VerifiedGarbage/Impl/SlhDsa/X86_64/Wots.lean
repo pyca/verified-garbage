@@ -28,10 +28,10 @@ is `idx` and `j` is the digit (`capture`). The value at the end of the chain
 goes to the lane's `B` message at `i·n`; after the last chain, `T_len` of
 those (the type `WOTS_PK`) are the public keys.
 
-Registers: `rbx` = `scratch`, `r12` = `kp`, `r13` = `i`, `rbp` = `j`,
-`r14` = `idx`, `r15` = `sig`: the loop counters are in callee-saved
-registers, which `thash4` keeps, and nothing is kept in memory but the
-caller's registers.
+Registers: `rbx` = `scratch`, `r12` = `kp`, `r13` = `i`, `r14` = `j`,
+`r15` = `sig`: the loop counters are in callee-saved registers, which
+`thash4` keeps. `idx` is variable 0 of frame 0, after the caller's
+registers; `rbp` is not used.
 -/
 
 @[expose] public section
@@ -48,9 +48,12 @@ def mulN (n : Nat) (r tmp : Reg) : List Instr :=
   if n = 24 then [.mov tmp (.reg r), .shift .shl r 4, .shift .shl tmp 3, .alu .add r (.reg tmp)]
   else [.shift .shl r (if n = 16 then 4 else 5)]
 
+/-- `idx`, variable 0 of frame 0. -/
+def idxOp : MemOp := at_ .rbx (Layout.oVar 0 0)
+
 /-- Save the registers and keep the arguments. -/
 def pro : List Instr :=
-  saveRegs 0 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r14 (.reg .rdx), .mov .r15 (.reg .rcx)]
+  saveRegs 0 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r15 (.reg .rcx), .store idxOp .rdx]
 
 /-- The key pair addresses `kp + k` in lanes `A` and `B`, and lane `B`'s
 type `WOTS_PK` and zero chain and hash addresses; `i ← 0`. -/
@@ -72,14 +75,14 @@ def prfLanes : List Instr := (List.range 4).flatMap (prfLane L)
 
 /-- Each lane's address gets the type `WOTS_HASH`; `j ← 0`. -/
 def hashType : List Instr :=
-  (List.range 4).flatMap (fun k => setField .rbx (Layout.laneA k + L.adrsOff + 16) 0) ++ [.mov32 .rbp (.imm 0)]
+  (List.range 4).flatMap (fun k => setField .rbx (Layout.laneA k + L.adrsOff + 16) 0) ++ [.mov32 .r14 (.imm 0)]
 
 /-- Lane `k`'s value XORed into chain `i` of the signature (at `rsi`) under
 the mask, all ones if `kp + k = idx` and `j` is digit `i` (`rdx` holds
 `j ⊕ digits[i]`), and zero otherwise: `x = ((kp + k) ⊕ idx) ∨ rdx` is zero
 exactly then, and below `2⁶³`, so `-((x - 1) ≫ 63)` is the mask (in `rdi`). -/
 def captureLane (k : Nat) : List Instr :=
-  [.mov .rax (.reg .r12), .alu .add .rax (.imm (BitVec.ofNat 32 k)), .alu .xor .rax (.reg .r14),
+  [.mov .rax (.reg .r12), .alu .add .rax (.imm (BitVec.ofNat 32 k)), .alu .xor .rax (.mem idxOp),
     .alu .or .rax (.reg .rdx), .alu .sub .rax (.imm 1), .shift .shr .rax 63, .mov32 .rdi (.imm 0),
     .alu .sub .rdi (.reg .rax)] ++
   (List.range (L.n / 8)).flatMap fun w =>
@@ -93,18 +96,18 @@ def digitOp : MemOp := { base := .rbx, index := some .r13, scale := 1, disp := (
 /-- The capture at step `j` of chain `i`: `rdx ← j ⊕ digits[i]`,
 `rsi ← sig + i·n`, and the four lanes. -/
 def capture : List Instr :=
-  [.movzx8 .rcx digitOp, .mov .rdx (.reg .rbp), .alu .xor .rdx (.reg .rcx), .mov .rsi (.reg .r13)] ++
+  [.movzx8 .rcx digitOp, .mov .rdx (.reg .r14), .alu .xor .rdx (.reg .rcx), .mov .rsi (.reg .r13)] ++
     mulN L.n .rsi .rax ++ [.alu .add .rsi (.reg .r15)] ++ (List.range 4).flatMap (captureLane L)
 
 /-- Each lane's hash address `j`. -/
-def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .rbx (Layout.laneA k + L.adrsOff + 28) .rbp
+def hashAdrs : List Instr := (List.range 4).flatMap fun k => setFieldR .rbx (Layout.laneA k + L.adrsOff + 28) .r14
 
 /-- A step of the chains: the capture, the hash address `j`, one `F`, and
 `j + 1`, setting ZF after the 15th. -/
 def stepBody : Prog isa :=
   .seq (.block (capture L ++ hashAdrs L))
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-      (.block [.alu .add .rbp (.imm 1), .alu .cmp .rbp (.imm 15)]))
+      (.block [.alu .add .r14 (.imm 1), .alu .cmp .r14 (.imm 15)]))
 
 /-- The end of chain `i` of each lane to its `B` message at `i·n`. -/
 def toB : List Instr :=
