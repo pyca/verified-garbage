@@ -562,4 +562,73 @@ theorem PlaneSt.thirds (hC : Law C) {c : Chain C} (hc : c.Ok) {s eta t H k : Fe 
   · show _ * _ = _; rw [c4]
     exact cancel_right hC hS8 (th_Y3 ss tt ww hy hmu (th_x3 hl hX1 hmu))
 
+/-! ## The odd tables
+
+From the states of `Q` and `4Q` and `e` of `2Q`'s (crypto-notes' odd384): `Q`, `3Q`, `4Q` and `12Q` at one scale
+(`thirdsF`), then `5Q`, `7Q`, `9Q`, …, `15Q` by six chords, all at a scale `z = D K₄ O` that the caller makes common to
+four lanes by its choice of `O`.
+-/
+
+/-- `l = w + s + t` off a state, at the scale `b`. -/
+def thirdsL (s t H b : Fe C) : Fe C := (H - s) * b + s * b + t * b
+
+section Alg
+variable {F : Type _} [Lean.Grind.CommRing F]
+
+theorem lv_form {H s t k b S T E : F} (tS : t * S = k * T) (eS : (H - s - t) * S = k * E) (hs : s = k * S) :
+    ((H - s) * b + s * b + t * b) * S = k * b * (S * S + E + 2 * T) := by
+  have : ((H - s) * b + s * b + t * b) * S = b * ((H - s - t) * S + s * S + 2 * (t * S)) := by grind
+  rw [this, eS, tS, hs]; grind
+
+theorem lv_end {k b l0 S T E : F} (hl : 2 * l0 * S = S * S + E + 2 * T) :
+    k * b * (S * S + E + 2 * T) = 2 * (k * b) * l0 * S := by rw [← hl]; grind
+
+end Alg
+
+/-- `l = 2 K λ₀`, with `K = k b`. -/
+theorem PlaneSt.lval (hC : Law C) {c : Chain C} (hc : c.Ok) {s eta t H k : Fe C} (h : PlaneSt c s eta t H k)
+    (b : Fe C) : thirdsL s t H b = 2 * (k * b) * slope C c.x0 c.y0 := by
+  obtain ⟨hk, hx0, hs, ht, he, _⟩ := h
+  obtain ⟨hy0, hy1, hX1, hY1, hX2, _⟩ := hc
+  generalize hl0 : slope C c.x0 c.y0 = l0 at hX1 hY1 ⊢
+  generalize hl1 : slope C c.x1 c.y1 = l1 at hX2
+  have A0 : l0 * (2 * c.y0) = 3 * c.x0 * c.x0 + Fin.ofNat C.p C.a := hl0 ▸ slope_mul hC hy0
+  have A1 : l1 * (2 * c.y1) = 3 * c.x1 * c.x1 + Fin.ofNat C.p C.a := hl1 ▸ slope_mul hC hy1
+  have T1 := tangent_id A0 A1 hX1 hY1
+  have L1 := plane_L1 hX1 hX2
+  have hsig : c.sig = l0 + l1 := by rw [Chain.sig, hl0, hl1]
+  rw [hsig] at hs
+  have hTn : c.x0 - c.x1 ≠ 0 := sub_ne hx0
+  have hSn : l0 + l1 ≠ 0 := fun h0 => sq_ne hC hTn (by rw [← T1, h0, Lean.Grind.Semiring.zero_mul])
+  have hl := th_lam rfl L1
+  have tS : t * (l0 + l1) = k * (c.x0 - c.x1) := cancel_right hC hk (plane_cancel_form hs ht)
+  have eS : (H - s - t) * (l0 + l1) = k * (c.x1 - c.x2) := cancel_right hC hk (plane_cancel_form hs he)
+  exact cancel_right hC hSn ((lv_form tS eS hs).trans (lv_end hl))
+
+section Alg
+variable {F : Type _} [Lean.Grind.CommRing F]
+
+theorem chE_x {m z xa xb sv : F} (hsv : sv = -(z * m)) :
+    sv * sv - xb * (z * z) - xa * (z * z) = (m * m - xa - xb) * (z * z) := by subst hsv; grind
+
+theorem chE_y {m z xa ya xb sv : F} (hsv : sv = -(z * m)) :
+    ((m * m - xa - xb) * (z * z) - xa * (z * z)) * sv - ya * (z * z * z) =
+      (m * (xa - (m * m - xa - xb)) - ya) * (z * z * z) := by subst hsv; grind
+
+theorem chE_m {m z xa xb ya yb sv : F} (hm : m * (xb - xa) = yb - ya) (hs : sv * (xb - xa) = -(z * (yb - ya))) :
+    sv * (xb - xa) = -(z * m) * (xb - xa) := by rw [hs, ← hm]; grind
+
+end Alg
+
+/-- A chord at the scale `z`, from `A` at `z` and `B`'s `x` at `z`, with the slope `sv = -m z` given by
+`sv (x_B - x_A) = -z (y_B - y_A)`. -/
+theorem Sc.chordE (hC : Law C) {xa ya xb yb z sv : Fe C} (hz : z ≠ 0) (hx : xa ≠ xb)
+    (hs : sv * (xb - xa) = -(z * (yb - ya))) :
+    Sc z (sv * sv - xb * (z * z) - xa * (z * z)) ((sv * sv - xb * (z * z) - xa * (z * z) - xa * (z * z)) * sv - ya * (z * z * z))
+      (Spec.Weierstrass.add (.affine xa ya) (.affine xb yb)) := by
+  obtain ⟨m, hm, hadd⟩ := chord_affine hC (y0 := ya) (y1 := yb) hx
+  have hsv : sv = -(z * m) := cancel_right hC (sub_ne (Ne.symm hx)) (chE_m hm hs)
+  refine ⟨hz, _, _, hadd, chE_x hsv, ?_⟩
+  rw [chE_x hsv]; exact chE_y hsv
+
 end VG.Proof.Weierstrass
