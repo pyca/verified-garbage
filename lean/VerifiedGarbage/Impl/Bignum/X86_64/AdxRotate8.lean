@@ -121,10 +121,13 @@ def setupBases : List Instr :=
 def setup : List Instr := setupBases ++ ([.alu32 .xor .rax (.reg .rax), .store tileCarry .rax] : List Instr)
 
 def finishSetup : List Instr :=
-  [.mov .r8 (.reg .rcx), .mov .rbp (.mem (hdr sW)), .mov .r10 (.mem tileCarry)]
+  [.mov .r8 (.reg .rcx), .mov .r10 (.mem tileCarry)]
 
+/-- The last pending carry and a zero word above the result, as
+`AdxSquare.redcFinish` with `w` from the header. -/
 def finish : List Instr := finishSetup ++
-  ([.store (ix .r8 .rbp) .r10, .alu32 .xor .rax (.reg .rax), .store (ix .r8 .rbp 8) .rax] : List Instr)
+  ([.mov .rsi (.mem (hdr sW)), .store (ix .r8 .rsi) .r10, .alu32 .xor .rax (.reg .rax), .store (ix .r8 .rsi 8) .rax] :
+    List Instr)
 
 /-- Register-tiled Montgomery reduction for a positive multiple of eight words. -/
 def redc : Prog isa := .seq (.block setup) (.seq (.loop tile .ne) (.block finish))

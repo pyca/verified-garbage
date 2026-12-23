@@ -247,10 +247,12 @@ theorem diagonal_ok {s s₂ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
   have hv₂ : Ops s₂.mem B w ps := hv.of_outside ho₂ (by unfold slot sFn hdrBytes; omega_arith)
   refine WP.seq (WP.mono (adxSetupV_ok hs₂ ((k12.gpr (by decide)).trans hdi) hH₂ hZ (hv₂.at pa) (hv₂.lt pa))
     fun s₃ ⟨h9₃, _, h8₃, hbx₃, hm₃, k₃⟩ => ?_)
-  have mov : WP isa (.block [.mov .r10 (.reg .rbx)]) s₃ fun t =>
-      t.gpr .r10 = BitVec.ofNat 64 w ∧ t.mem = s₃.mem ∧ Keep [.r10] s₃ t := by
-    refine WP.mono (WP.keep [.r10] (Q := fun t => t.gpr .r10 = BitVec.ofNat 64 w ∧ t.mem = s₃.mem)
-      (by xrun [hbx₃]) rfl) fun t ⟨h, k⟩ => ⟨h.1, h.2, k⟩
+  have dbl : BitVec.ofNat 64 w + BitVec.ofNat 64 w = BitVec.ofNat 64 (2 * w) := by
+    rw [← BitVec.ofNat_add]; congr 1; omega_arith
+  have mov : WP isa (.block [.mov .r10 (.reg .rbx), .alu .add .r10 (.reg .r10)]) s₃ fun t =>
+      t.gpr .r10 = BitVec.ofNat 64 (2 * w) ∧ t.mem = s₃.mem ∧ Keep [.r10] s₃ t := by
+    refine WP.mono (WP.keep [.r10] (Q := fun t => t.gpr .r10 = BitVec.ofNat 64 (2 * w) ∧ t.mem = s₃.mem)
+      (by xrun [hbx₃, dbl]) rfl) fun t ⟨h, k⟩ => ⟨h.1, h.2, k⟩
   refine WP.seq (WP.mono mov fun s₄ ⟨h10₄, hm₄, k₄⟩ => ?_)
   have k14 := (k12.trans k₃).trans k₄
   refine WP.mono (AdxSquareGrouped.diagonal8_ok (hs.congr k14.2.2) ((k₄.gpr (by decide)).trans h8₃)

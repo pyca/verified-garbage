@@ -24,29 +24,31 @@ def block : List Instr := ([.alu32 .xor .rsi (.reg .rsi)] : List Instr) ++ chain
   ([.alu .add .r14 (.imm 16), .alu .cmp .r14 (.reg .rbx)] : List Instr)
 
 /-- Multiples of sixteen use the longer chain; other sizes use the
-four-word row, including its exact remainder handling. -/
-def row : Prog isa :=
-  .seq (.block [.mov .rbx (.reg .rbp), .alu .and .rbx (.imm 15), .alu .cmp .rbx (.imm 0)])
+four-word row, including its exact remainder handling. The row's length is
+`len`. -/
+def row (len : Src) : Prog isa :=
+  .seq (.block [.mov .rbx len, .alu .and .rbx (.imm 15), .alu .cmp .rbx (.imm 0)])
     (.ite .e
-      (.seq (.block [.mov .rbx (.reg .rbp), .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r14 (.reg .r14)])
-        (.loop (.block block) .ne)) AdxSquare.macRow)
+      (.seq (.block [.mov .rbx len, .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r14 (.reg .r14)])
+        (.loop (.block block) .ne)) (AdxSquare.macRow len))
 /-- Limits for the sixteen-word and four-word prefixes of a general row. -/
-def limit16 : List Instr :=
-  [.mov .rbx (.reg .rbp), .shift .shr .rbx 4,
+def limit16 (len : Src) : List Instr :=
+  [.mov .rbx len, .shift .shr .rbx 4,
     .alu .add .rbx (.reg .rbx), .alu .add .rbx (.reg .rbx),
     .alu .add .rbx (.reg .rbx), .alu .add .rbx (.reg .rbx), .alu .cmp .r14 (.reg .rbx)]
 
-def limit4 : List Instr :=
-  [.mov .rbx (.reg .rbp), .shift .shr .rbx 2,
+def limit4 (len : Src) : List Instr :=
+  [.mov .rbx len, .shift .shr .rbx 2,
     .alu .add .rbx (.reg .rbx), .alu .add .rbx (.reg .rbx), .alu .cmp .r14 (.reg .rbx)]
 
 /-- Longer carry chains for full blocks, followed by four-word blocks and
-at most three scalar words. No arithmetic is added for padding words. -/
-def generalRow : Prog isa :=
+at most three scalar words, over `len` words. No arithmetic is added for
+padding words. -/
+def generalRow (len : Src) : Prog isa :=
   .seq (.block [.alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r14 (.reg .r14)])
-    (.seq (.block limit16) (.seq (.ite .ne (.loop (.block block) .ne) (.block []))
-      (.seq (.block limit4) (.seq (.ite .ne (.loop (.block AdxSquare.mac4Store) .ne) (.block []))
-        (.seq (.block AdxSquare.rowRemainder)
+    (.seq (.block (limit16 len)) (.seq (.ite .ne (.loop (.block block) .ne) (.block []))
+      (.seq (.block (limit4 len)) (.seq (.ite .ne (.loop (.block AdxSquare.mac4Store) .ne) (.block []))
+        (.seq (.block (AdxSquare.rowRemainder len))
           (.ite .ne (.loop (.block AdxSquare.mac1Store) .ne) (.block [])))))))
 
 end VG.Impl.Bignum.X86_64.AdxSquareWide

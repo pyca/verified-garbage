@@ -31,9 +31,9 @@ theorem round16 (w : Nat) (hw : w < 2 ^ 64) :
   simp only [BitVec.toNat_add, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
   omega
 
-theorem set16_ok {s : State} {w j : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 w)
+theorem set16_ok {len : Src} {s : State} {w j : Nat} (hbp : readSrc s len = some (BitVec.ofNat 64 w))
     (h14 : s.gpr .r14 = BitVec.ofNat 64 j) (hw : w < 2 ^ 64) (hj : j < 2 ^ 64) :
-    WP isa (.block AdxSquareWide.limit16) s fun t =>
+    WP isa (.block (AdxSquareWide.limit16 len)) s fun t =>
       t.gpr .rbx = BitVec.ofNat 64 (16 * (w / 16)) ∧ t.zf = some (decide (j = 16 * (w / 16))) ∧
       t.mem = s.mem ∧ t.gpr .r14 = s.gpr .r14 ∧ Keep [.rbx, .r14] s t := by
   refine WP.mono (WP.keep [.rbx, .r14] (Q := fun t =>
@@ -41,12 +41,13 @@ theorem set16_ok {s : State} {w j : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 w)
       t.mem = s.mem ∧ t.gpr .r14 = s.gpr .r14) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, k⟩
   unfold AdxSquareWide.limit16
-  xrun [hbp, h14, round16 w hw]
+  refine AdxSquare.WP.movLen hbp ?_
+  xrun [h14, round16 w hw]
   exact ofNat_sub_beq hj (by omega_using [hw])
 
-theorem set4_ok {s : State} {w j : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 w)
+theorem set4_ok {len : Src} {s : State} {w j : Nat} (hbp : readSrc s len = some (BitVec.ofNat 64 w))
     (h14 : s.gpr .r14 = BitVec.ofNat 64 j) (hw : w < 2 ^ 64) (hj : j < 2 ^ 64) :
-    WP isa (.block AdxSquareWide.limit4) s fun t =>
+    WP isa (.block (AdxSquareWide.limit4 len)) s fun t =>
       t.gpr .rbx = BitVec.ofNat 64 (4 * (w / 4)) ∧ t.zf = some (decide (j = 4 * (w / 4))) ∧
       t.mem = s.mem ∧ t.gpr .r14 = s.gpr .r14 ∧ Keep [.rbx, .r14] s t := by
   refine WP.mono (WP.keep [.rbx, .r14] (Q := fun t =>
@@ -54,12 +55,13 @@ theorem set4_ok {s : State} {w j : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 w)
       t.mem = s.mem ∧ t.gpr .r14 = s.gpr .r14) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, k⟩
   unfold AdxSquareWide.limit4
-  xrun [hbp, h14, AdxSquare.round4 w hw]
+  refine AdxSquare.WP.movLen hbp ?_
+  xrun [h14, AdxSquare.round4 w hw]
   exact ofNat_sub_beq hj (by omega_using [hw])
 
-theorem set1_ok {s : State} {w j : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 w)
+theorem set1_ok {len : Src} {s : State} {w j : Nat} (hbp : readSrc s len = some (BitVec.ofNat 64 w))
     (h14 : s.gpr .r14 = BitVec.ofNat 64 j) (hw : w < 2 ^ 64) (hj : j < 2 ^ 64) :
-    WP isa (.block AdxSquare.rowRemainder) s fun t =>
+    WP isa (.block (AdxSquare.rowRemainder len)) s fun t =>
       t.gpr .rbx = BitVec.ofNat 64 (w) ∧ t.zf = some (decide (j = w)) ∧
       t.mem = s.mem ∧ t.gpr .r14 = s.gpr .r14 ∧ Keep [.rbx, .r14] s t := by
   refine WP.mono (WP.keep [.rbx, .r14] (Q := fun t =>
@@ -67,7 +69,8 @@ theorem set1_ok {s : State} {w j : Nat} (hbp : s.gpr .rbp = BitVec.ofNat 64 w)
       t.mem = s.mem ∧ t.gpr .r14 = s.gpr .r14) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, k⟩
   unfold AdxSquare.rowRemainder
-  xrun [hbp, h14]
+  refine AdxSquare.WP.movLen hbp ?_
+  xrun [h14]
   exact ofNat_sub_beq hj (by omega_using [hw])
 
 theorem RowInv.limit {s₀ s t : State} {B : Addr} {Z e eb j : Nat}
@@ -77,12 +80,12 @@ theorem RowInv.limit {s₀ s t : State} {B : Addr} {Z e eb j : Nat}
   ⟨hi.scr.congr hk.2.2, (hi.keep.trans hk).mono (by decide), h14.trans hi.r14,
     hm ▸ hi.out, by rw [hm, hk.gpr (by decide)]; exact hi.val⟩
 
-theorem generalRow_ok {s : State} {B : Addr} {Z e eb w : Nat} (hs : Scr s B Z)
+theorem generalRow_ok {len : Src} {s : State} {B : Addr} {Z e eb w : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B e) (h9 : s.gpr .r9 = off B eb)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 w) (hw : w < 2 ^ 60)
+    (hbp : AdxSquare.LenAt len s B e w) (hw : w < 2 ^ 60)
     (hZ : e + 8 * w ≤ Z) (hZb : eb + 8 * w ≤ Z)
     (sb : eb + 8 * w ≤ e ∨ e + 8 * w ≤ eb) :
-    WP isa AdxSquareWide.generalRow s fun t =>
+    WP isa (AdxSquareWide.generalRow len) s fun t =>
       wv t.mem B e w + 2 ^ (64 * w) * (t.gpr .rcx).toNat =
         wv s.mem B e w + (s.gpr .rdx).toNat * wv s.mem B eb w ∧
       Outside B e (8 * w) s.mem t.mem ∧ t.gpr .r14 = BitVec.ofNat 64 w ∧
@@ -98,8 +101,10 @@ theorem generalRow_ok {s : State} {B : Addr} {Z e eb w : Nat} (hs : Scr s B Z)
   have hu9 := (ku.gpr (by decide)).trans h9
   have I0 : RowInv u B Z e eb 0 u :=
     ⟨hs.congr ku.2.2, Keep.refl _ _, h14, Outside.refl _ _ _ _, by simp [wv]⟩
-  have bp1 : u.gpr .rbp = BitVec.ofNat 64 w :=
-    (I0.keep.gpr (by decide)).trans ((ku.gpr (by decide)).trans hbp)
+  have lenAt : ∀ (t : State) (j : Nat), RowInv u B Z e eb j t → j ≤ w → readSrc t len = some (BitVec.ofNat 64 w) :=
+    fun t j I hj => hbp t ((ku.trans I.keep).mono (by decide))
+      (by rw [← hm]; exact I.out.mono (Nat.le_refl _) (by omega_using [hj]))
+  have bp1 : readSrc u len = some (BitVec.ofNat 64 w) := lenAt u 0 I0 (Nat.zero_le _)
   refine WP.seq (WP.mono (set16_ok bp1 I0.r14 (by omega_using [hw]) (by omega_using []))
     fun a1 ⟨bx1, z1, m1, r1, k1⟩ => ?_)
   have J1 := RowInv.limit I0 m1 r1 k1
@@ -113,8 +118,7 @@ theorem generalRow_ok {s : State} {B : Addr} {Z e eb w : Nat} (hs : Scr s B Z)
         (by omega_using [hZ]) (by omega_using [hZb]) (by omega_using [sb])
       exact J1
   refine WP.seq (WP.mono phase1 fun u1 I1 => ?_)
-  have bp2 : u1.gpr .rbp = BitVec.ofNat 64 w :=
-    (I1.keep.gpr (by decide)).trans ((ku.gpr (by decide)).trans hbp)
+  have bp2 : readSrc u1 len = some (BitVec.ofNat 64 w) := lenAt u1 _ I1 (by omega_using [])
   refine WP.seq (WP.mono (set4_ok bp2 I1.r14 (by omega_using [hw]) (by omega_using [hw]))
     fun a2 ⟨bx2, z2, m2, r2, k2⟩ => ?_)
   have J2 := RowInv.limit I1 m2 r2 k2
@@ -128,8 +132,7 @@ theorem generalRow_ok {s : State} {B : Addr} {Z e eb w : Nat} (hs : Scr s B Z)
         (by omega_using [hZ]) (by omega_using [hZb]) (by omega_using [sb])
       simpa only [← Nat.mul_assoc, Nat.reduceMul] using J2
   refine WP.seq (WP.mono phase2 fun u2 I2 => ?_)
-  have bp3 : u2.gpr .rbp = BitVec.ofNat 64 w :=
-    (I2.keep.gpr (by decide)).trans ((ku.gpr (by decide)).trans hbp)
+  have bp3 : readSrc u2 len = some (BitVec.ofNat 64 w) := lenAt u2 _ I2 (by omega_using [])
   refine WP.seq (WP.mono (set1_ok bp3 I2.r14 (by omega_using [hw]) (by omega_using [hw]))
     fun a3 ⟨bx3, z3, m3, r3, k3⟩ => ?_)
   have J3 := RowInv.limit I2 m3 r3 k3
@@ -146,7 +149,7 @@ theorem generalRow_ok {s : State} {B : Addr} {Z e eb w : Nat} (hs : Scr s B Z)
     simpa using hv
   · have ho := hi.out; rw [hm] at ho; exact ho
 
-theorem generalRow_rowOk : AdxSquare.RowOk AdxSquareWide.generalRow :=
+theorem generalRow_rowOk (len : Src) : AdxSquare.RowOk (AdxSquareWide.generalRow len) len :=
   ⟨fun hs h8 h9 hbp _ hw hZ hZb sb => generalRow_ok hs h8 h9 hbp hw hZ hZb sb⟩
 
 end VG.Proof.Bignum.X86_64.AdxSquareWide
@@ -168,49 +171,85 @@ open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 theorem off_add8 (B : Addr) (q : Nat) : off B q + 8 = off B (q + 8) := by
   simp only [off, BitVec.add_assoc, BitVec.ofNat_add]; rfl
 
+/-- The registers that the cross products may write. -/
+def crossRegs : List Reg := [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .r14, .rbx, .r8, .r10]
+
+/-- The cross products' bound `w` at `bound`: in `s`, and in every state that
+keeps `s`'s registers but `crossRegs` and its memory but `[o, o + n)`. -/
+def BoundAt (bound : Src) (s : State) (B : Addr) (o n w : Nat) : Prop :=
+  ∀ t, Keep crossRegs s t → Outside B o n s.mem t.mem → readSrc t bound = some (BitVec.ofNat 64 w)
+
+theorem BoundAt.congr {bound : Src} {s a : State} {B : Addr} {o n w : Nat} (h : BoundAt bound s B o n w)
+    (hk : Keep crossRegs s a) (hm : Outside B o n s.mem a.mem) : BoundAt bound a B o n w :=
+  fun t kt ot => h t ((hk.trans kt).mono (by decide)) (hm.trans ot)
+
+/-- A register no cross product writes holds the bound. -/
+theorem BoundAt.reg {r : Reg} {s : State} {B : Addr} {o n w : Nat} (hr : r ∉ crossRegs)
+    (h : s.gpr r = BitVec.ofNat 64 w) : BoundAt (.reg r) s B o n w :=
+  fun t kt _ => by simp only [readSrc]; rw [kt.gpr hr, h]
+
 /-- The row carry is written above its processed words. -/
-theorem crossTail_ok {s : State} {B : Addr} {Z e i w : Nat} (hs : Scr s B Z)
+theorem crossTail_ok {bound : Src} {s : State} {B : Addr} {Z e i w : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B e) (h14 : s.gpr .r14 = BitVec.ofNat 64 i)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 i) (h10 : s.gpr .r10 = BitVec.ofNat 64 w)
+    (h10 : s.gpr .r10 = BitVec.ofNat 64 i)
+    (hb : ∀ t, Keep [.r8, .r10] s t → t.mem = s.mem.writeW (off B (e + 8 * i)) (s.gpr .rcx) →
+      readSrc t bound = some (BitVec.ofNat 64 w))
     (hZ : e + 8 * i + 8 ≤ Z) (hi : i + 1 < 2 ^ 64) (hw : w < 2 ^ 64) :
-    WP isa (.block AdxSquare.crossTail) s fun t =>
+    WP isa (.block (AdxSquare.crossTail bound)) s fun t =>
       t.mem = s.mem.writeW (off B (e + 8 * i)) (s.gpr .rcx) ∧
-      t.gpr .r8 = off B (e + 8) ∧ t.gpr .rbp = BitVec.ofNat 64 (i + 1) ∧
-      t.zf = some (decide (i + 1 = w)) ∧ Keep [.r8, .rbp] s t := by
-  refine WP.mono (WP.keep [.r8, .rbp] (Q := fun t =>
+      t.gpr .r8 = off B (e + 8) ∧ t.gpr .r10 = BitVec.ofNat 64 (i + 1) ∧
+      t.zf = some (decide (i + 1 = w)) ∧ Keep [.r8, .r10] s t := by
+  have hn := hs.nowrap
+  refine WP.mono (WP.keep [.r8, .r10] (Q := fun t =>
       t.mem = s.mem.writeW (off B (e + 8 * i)) (s.gpr .rcx) ∧
-      t.gpr .r8 = off B (e + 8) ∧ t.gpr .rbp = BitVec.ofNat 64 (i + 1) ∧
+      t.gpr .r8 = off B (e + 8) ∧ t.gpr .r10 = BitVec.ofNat 64 (i + 1) ∧
       t.zf = some (decide (i + 1 = w))) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, k⟩
   unfold AdxSquare.crossTail
-  xrun [State.ea, ix, h8, h14, hbp, h10, addrK0, Nat.mul_zero, Nat.add_zero,
-    hs.st hZ, off_add8, ofNat_add_one, ofNat_sub_beq hi hw]
+  rw [show ([.store (ix .r8 .r14) .rcx, .alu .add .r8 (.imm 8), .alu .add .r10 (.imm 1), .alu .cmp .r10 bound] :
+      List Instr) = [.store (ix .r8 .r14) .rcx, .alu .add .r8 (.imm 8), .alu .add .r10 (.imm 1)] ++
+      [.alu .cmp .r10 bound] from rfl, WP.block_append_iff]
+  refine WP.mono (WP.keep [.r8, .r10] (Q := fun t =>
+      t.mem = s.mem.writeW (off B (e + 8 * i)) (s.gpr .rcx) ∧
+      t.gpr .r8 = off B (e + 8) ∧ t.gpr .r10 = BitVec.ofNat 64 (i + 1)) ?_ rfl) fun t ⟨⟨hm, h8', h10'⟩, k⟩ => ?_
+  · xrun [State.ea, ix, h8, h14, h10, addrK0, Nat.mul_zero, Nat.add_zero, hs.st hZ, off_add8, ofNat_add_one]
+  refine WP.cmpLen (hb t k hm) ?_
+  xrun [h10']
+  exact ⟨hm, h8', ofNat_sub_beq hi hw⟩
 
 /-- One row of cross products, with its carry included in the result. -/
-theorem crossRowWith_ok {row : Prog isa} (hr : RowOk row) {s : State} {B : Addr} {Z e eb i w : Nat}
+theorem crossRowWith_ok {row : Prog isa} (hr : RowOk row (.reg .r10)) {bound : Src} {s : State} {B : Addr}
+    {Z e eb i w o n : Nat}
     (hs : Scr s B Z) (h8 : s.gpr .r8 = off B e) (h9 : s.gpr .r9 = off B eb)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 i) (h10 : s.gpr .r10 = BitVec.ofNat 64 w)
+    (hbp : s.gpr .r10 = BitVec.ofNat 64 i) (hB : BoundAt bound s B o n w) (heo : o ≤ e)
+    (hon : e + 8 * (i + 1) ≤ o + n) (hn : o + n ≤ 2 ^ 64)
     (hi0 : 0 < i) (hi : i < w) (hw : w < 2 ^ 60)
     (hZ : e + 8 * (i + 1) ≤ Z) (hZb : eb + 8 * (i + 1) ≤ Z)
     (sb : eb + 8 * (i + 1) ≤ e ∨ e + 8 * (i + 1) ≤ eb) :
-    WP isa (AdxSquare.crossRowWith row) s fun t =>
+    WP isa (AdxSquare.crossRowWith row bound) s fun t =>
       wv t.mem B e (i + 1) = wv s.mem B e i +
         (word s.mem B (eb + 8 * i)).toNat * wv s.mem B eb i ∧
       Outside B e (8 * (i + 1)) s.mem t.mem ∧
-      t.gpr .r8 = off B (e + 8) ∧ t.gpr .rbp = BitVec.ofNat 64 (i + 1) ∧
+      t.gpr .r8 = off B (e + 8) ∧ t.gpr .r10 = BitVec.ofNat 64 (i + 1) ∧
       t.zf = some (decide (i + 1 = w)) ∧
-      Keep [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .r14, .rbx, .r8, .rbp] s t := by
+      Keep [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .r14, .rbx, .r8, .r10] s t := by
   have hn := hs.nowrap
-  have rd : readSrc s (.mem (ix .r9 .rbp)) = some (word s.mem B (eb + 8 * i)) :=
+  have rd : readSrc s (.mem (ix .r9 .r10)) = some (word s.mem B (eb + 8 * i)) :=
     readSrc_word hs (by simpa using ea_ixk s h9 hbp 0) (by omega_arith)
   unfold AdxSquare.crossRowWith
   refine WP.seq (WP.mono (movMem_ok s (dst := .rdx) rd) fun s₁ ⟨hdx, _, _, k₁⟩ => ?_)
   refine WP.seq (WP.mono (hr.ok (hs.congr k₁.2.2.2) ((k₁.gpr (by decide)).trans h8)
-    ((k₁.gpr (by decide)).trans h9) ((k₁.gpr (by decide)).trans hbp) hi0 (by omega_arith)
+    ((k₁.gpr (by decide)).trans h9) (LenAt.reg (by decide) ((k₁.gpr (by decide)).trans hbp)) hi0 (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith)) fun s₂ ⟨hv, ho, h14, k₂⟩ => ?_)
   have k12 := k₁.keep.trans k₂
+  have ho' : Outside B e (8 * i) s.mem s₂.mem := by rw [← k₁.2.1]; exact ho
   refine WP.mono (crossTail_ok (hs.congr k12.2.2) ((k12.gpr (by decide)).trans h8) h14
-    ((k12.gpr (by decide)).trans hbp) ((k12.gpr (by decide)).trans h10)
+    ((k12.gpr (by decide)).trans hbp)
+    (fun t kt hm => hB t ((k12.trans kt).mono (by decide)) (by
+      rw [hm]
+      exact ((ho'.mono (Nat.le_refl _) (by omega_arith)).trans
+        ((writeW_outside s₂.mem B (s₂.gpr .rcx) (d := e + 8 * i) (by omega_arith)).mono (by omega_arith)
+          (by omega_arith))).mono heo hon))
     (by omega_arith) (by omega_arith) (by omega_arith)) fun t ⟨hm, h8', hbp', hz, kt⟩ => ?_
   rw [k₁.2.1, hdx] at hv
   rw [k₁.2.1] at ho
@@ -260,26 +299,27 @@ theorem crossValue_succ (m : Mem) (B : Addr) (eb i : Nat) :
 words. Words at and above `2 i` are still zero. -/
 structure CrossInv (s₀ : State) (B : Addr) (Z A eb w : Nat) (i : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .r14, .rbx, .r8, .rbp] s₀ t
+  keep : Keep [.rsi, .rdx, .rax, .r11, .r12, .r13, .r15, .rcx, .r14, .rbx, .r8, .r10] s₀ t
   r8 : t.gpr .r8 = off B (A + 8 * i)
-  rbp : t.gpr .rbp = BitVec.ofNat 64 i
+  r10 : t.gpr .r10 = BitVec.ofNat 64 i
   out : Outside B A (8 * (2 * w + 2)) s₀.mem t.mem
   val : wv t.mem B A (2 * w + 2) = crossValue s₀.mem B eb i
   zero : ∀ k, 2 * i ≤ k → k < 2 * w + 2 → word t.mem B (A + 8 * k) = 0
 
 /-- Each row computes new cross products without changing earlier ones. -/
-theorem crossStep_ok {row : Prog isa} (hr : RowOk row) {s₀ t : State} {B : Addr} {Z A eb w i : Nat}
-    (h9 : s₀.gpr .r9 = off B eb) (h10 : s₀.gpr .r10 = BitVec.ofNat 64 w)
+theorem crossStep_ok {row : Prog isa} (hr : RowOk row (.reg .r10)) {bound : Src} {s₀ t : State} {B : Addr}
+    {Z A eb w i : Nat}
+    (h9 : s₀.gpr .r9 = off B eb) (hB : BoundAt bound s₀ B A (8 * (2 * w + 2)) w)
     (hw : w < 2 ^ 60) (hi0 : 0 < i) (hi : i < w)
     (hA : A + 8 * (2 * w + 2) ≤ Z) (hb : eb + 8 * w ≤ Z)
     (sb : eb + 8 * w ≤ A ∨ A + 8 * (2 * w + 2) ≤ eb)
     (hI : CrossInv s₀ B Z A eb w i t) :
-    WP isa (AdxSquare.crossRowWith row) t fun t' =>
+    WP isa (AdxSquare.crossRowWith row bound) t fun t' =>
       t'.zf = some (decide (i + 1 = w)) ∧ CrossInv s₀ B Z A eb w (i + 1) t' := by
   have hn := hI.scr.nowrap
   have kp := hI.keep
   refine WP.mono (crossRowWith_ok hr hI.scr hI.r8 ((kp.gpr (by decide)).trans h9)
-    hI.rbp ((kp.gpr (by decide)).trans h10) hi0 hi hw (by omega_arith) (by omega_arith) (by omega_arith))
+    hI.r10 (hB.congr kp hI.out) (by omega_arith) (by omega_arith) (by omega_arith) hi0 hi hw (by omega_arith) (by omega_arith) (by omega_arith))
     fun t' ⟨hv, ho, h8', hbp', hz, kt⟩ => ⟨hz, ?_⟩
   have rB : wv t.mem B eb i = wv s₀.mem B eb i := hI.out.wv (by omega_arith) (by omega_arith)
   have rX : word t.mem B (eb + 8 * i) = word s₀.mem B (eb + 8 * i) := hI.out.word (by omega_arith) (by omega_arith)
@@ -310,39 +350,41 @@ theorem crossValue_congr {m m' : Mem} {B : Addr} {eb w : Nat}
       wv_congr (fun j hj => h j (by omega_arith))]
 
 /-- All off-diagonal products are accumulated once, preserving the input. -/
-theorem crossWith_ok {row : Prog isa} (hr : RowOk row) {s : State} {B : Addr} {Z A eb w : Nat}
+theorem crossWith_ok {row : Prog isa} (hr : RowOk row (.reg .r10)) {bound : Src} {s : State} {B : Addr}
+    {Z A eb w : Nat}
     (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B A) (h9 : s.gpr .r9 = off B eb)
-    (hbx : s.gpr .rbx = BitVec.ofNat 64 w) (hw1 : 2 ≤ w) (hw : w < 2 ^ 60)
+    (hbx : s.gpr .rbx = BitVec.ofNat 64 w) (hB : BoundAt bound s B A (8 * (2 * w + 2)) w) (hw1 : 2 ≤ w) (hw : w < 2 ^ 60)
     (hA : A + 8 * (2 * w + 2) ≤ Z) (hb : eb + 8 * w ≤ Z)
     (sb : eb + 8 * w ≤ A ∨ A + 8 * (2 * w + 2) ≤ eb) :
-    WP isa (AdxSquare.crossWith row) s fun t =>
+    WP isa (AdxSquare.crossWith row bound) s fun t =>
       wv t.mem B A (2 * w + 2) = crossValue s.mem B eb w ∧
       Outside B A (8 * (2 * w + 2)) s.mem t.mem ∧
       (∀ k, 2 * w ≤ k → k < 2 * w + 2 → word t.mem B (A + 8 * k) = 0) ∧
-      Keep [.rax, .rcx, .r14, .r10, .rbp, .r8, .rsi, .rdx, .r11, .r12, .r13, .r15, .rbx] s t := by
+      Keep [.rax, .rcx, .r14, .r10, .r8, .rsi, .rdx, .r11, .r12, .r13, .r15, .rbx] s t := by
   have hn := hs.nowrap
   unfold AdxSquare.crossWith
   refine WP.seq (WP.mono (zeroWin_ok hs h8 hbx hw hA) fun s₁ ⟨hz₁, ho₁, k₁⟩ => ?_)
   have h8₁ : s₁.gpr .r8 = off B A := (k₁.gpr (by decide)).trans h8
-  have hbx₁ : s₁.gpr .rbx = BitVec.ofNat 64 w := (k₁.gpr (by decide)).trans hbx
-  have init : WP isa (.block [.mov .r10 (.reg .rbx), .mov32 .rbp (.imm 1), .alu .add .r8 (.imm 8)]) s₁ fun t =>
-      t.gpr .r10 = BitVec.ofNat 64 w ∧ t.gpr .rbp = BitVec.ofNat 64 1 ∧
-      t.gpr .r8 = off B (A + 8) ∧ t.mem = s₁.mem ∧ Keep [.r10, .rbp, .r8] s₁ t := by
-    refine WP.mono (WP.keep [.r10, .rbp, .r8] (Q := fun t =>
-      t.gpr .r10 = BitVec.ofNat 64 w ∧ t.gpr .rbp = BitVec.ofNat 64 1 ∧
+  have init : WP isa (.block [.mov32 .r10 (.imm 1), .alu .add .r8 (.imm 8)]) s₁ fun t =>
+      t.gpr .r10 = BitVec.ofNat 64 1 ∧
+      t.gpr .r8 = off B (A + 8) ∧ t.mem = s₁.mem ∧ Keep [.r10, .r8] s₁ t := by
+    refine WP.mono (WP.keep [.r10, .r8] (Q := fun t =>
+      t.gpr .r10 = BitVec.ofNat 64 1 ∧
       t.gpr .r8 = off B (A + 8) ∧ t.mem = s₁.mem) ?_ rfl)
-      fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, k⟩
-    xrun [h8₁, hbx₁, off_add8]
-  refine WP.seq (WP.mono init fun s₂ ⟨h10₂, hbp₂, h8₂, hm₂, k₂⟩ => ?_)
+      fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
+    xrun [h8₁, off_add8]
+  refine WP.seq (WP.mono init fun s₂ ⟨hbp₂, h8₂, hm₂, k₂⟩ => ?_)
   have k12 := k₁.trans k₂
   have hs₂ := hs.congr k12.2.2
   have h9₂ : s₂.gpr .r9 = off B eb := (k12.gpr (by decide)).trans h9
+  have hB₂ : BoundAt bound s₂ B A (8 * (2 * w + 2)) w :=
+    hB.congr (k12.mono (by decide)) (by rw [hm₂]; exact ho₁)
   have hI : CrossInv s₂ B Z A eb w 1 s₂ :=
     ⟨hs₂, Keep.refl _ _, h8₂, hbp₂, Outside.refl _ _ _ _, by
       rw [hm₂, wv_zero hz₁]; simp [crossValue, Square.cross, Square.value], fun k _ hk => by rw [hm₂]; exact hz₁ k hk⟩
   refine WP.mono (wp_upto (a := 1) (N := w) (by omega_arith) (CrossInv s₂ B Z A eb w)
-    (fun i h1 hi t hI => crossStep_ok hr h9₂ h10₂ hw (by omega_arith) hi hA hb sb hI) (fun _ h => h) hI)
+    (fun i h1 hi t hI => crossStep_ok hr h9₂ hB₂ hw (by omega_arith) hi hA hb sb hI) (fun _ h => h) hI)
     fun t h => ⟨?_, ?_, h.zero, (k12.trans h.keep).mono (by decide)⟩
   · rw [h.val]
     apply crossValue_congr
@@ -362,7 +404,14 @@ theorem cross_ok {s : State} {B : Addr} {Z A eb w : Nat} (hs : Scr s B Z)
       wv t.mem B A (2 * w + 2) = crossValue s.mem B eb w ∧
       Outside B A (8 * (2 * w + 2)) s.mem t.mem ∧
       (∀ k, 2 * w ≤ k → k < 2 * w + 2 → word t.mem B (A + 8 * k) = 0) ∧
-      Keep [.rax, .rcx, .r14, .r10, .rbp, .r8, .rsi, .rdx, .r11, .r12, .r13, .r15, .rbx] s t :=
-  crossWith_ok AdxSquareWide.generalRow_rowOk hs h8 h9 hbx hw1 hw hA hb sb
+      Keep [.rax, .rcx, .r14, .r10, .r8, .rsi, .rdx, .r11, .r12, .r13, .r15, .rbx, .rbp] s t := by
+  unfold AdxSquare.cross
+  refine WP.seq (WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = BitVec.ofNat 64 w ∧ t.mem = s.mem)
+    (by xrun [hbx]) rfl) fun s₁ ⟨⟨hbp, hm⟩, k₁⟩ => ?_)
+  refine WP.mono (crossWith_ok (AdxSquareWide.generalRow_rowOk _) (hs.congr k₁.2.2) ((k₁.gpr (by decide)).trans h8)
+    ((k₁.gpr (by decide)).trans h9) ((k₁.gpr (by decide)).trans hbx) (BoundAt.reg (by decide) hbp)
+    hw1 hw hA hb sb) fun t ⟨hv, ho, hz, kt⟩ => ?_
+  rw [hm] at hv ho
+  exact ⟨hv, ho, hz, (k₁.trans kt).mono (by decide)⟩
 
 end VG.Proof.Bignum.X86_64.AdxSquare

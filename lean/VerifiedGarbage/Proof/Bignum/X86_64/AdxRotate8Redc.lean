@@ -864,7 +864,8 @@ theorem redc_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
   have h8₂ := hI.r8
   rw [hAT] at h8₂
   have k12 := k₁.trans hI.keep
-  refine WP.mono (redcFinish_ok hI.scr h8₂ ((hI.keep.gpr (by decide)).trans hbp) (by omega_using [hZ, hA]))
+  refine WP.mono (redcFinish_ok (w := w) hI.scr h8₂
+    (by simp only [readSrc]; rw [(hI.keep.gpr (by decide)).trans hbp]) (by omega_using [hZ, hA]))
     fun t ⟨hv, ho, kt⟩ => ?_
   obtain ⟨q, hq, heq⟩ := hI.val
   rw [hAT, show 2 * w - w = w by omega_using [], hm₁] at heq
@@ -911,25 +912,22 @@ theorem setup_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   · rw [hm]
     exact ⟨hc, word_writeW_self _ _ _ _, writeW_outside _ _ _ (by omega_using [hZ, hn, hA]), kt⟩
 
-theorem finishSetup_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
-    (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w mi)
-    (hZ : slot w 8 ≤ Z) (hc : s.gpr .rcx = off B (slot w aTmp)) :
+theorem finishSetup_ok {s : State} {B : Addr} {Z w : Nat}
+    (hs : Scr s B Z) (hZ : slot w 8 ≤ Z) (hc : s.gpr .rcx = off B (slot w aTmp)) :
     WP isa (.block AdxRotate8.finishSetup) s fun t =>
-      t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .rbp = BitVec.ofNat 64 w ∧
-      t.gpr .r10 = word s.mem B (slot w aTmp - 16) ∧ t.mem = s.mem ∧ Keep [.r8, .rbp, .r10] s t := by
+      t.gpr .r8 = off B (slot w aTmp) ∧
+      t.gpr .r10 = word s.mem B (slot w aTmp - 16) ∧ t.mem = s.mem ∧ Keep [.r8, .r10] s t := by
   have hT := slot_le (w := w) (show aTmp < 8 by decide)
   have ht16 : 16 ≤ slot w aTmp := by unfold slot hdrBytes; omega_using []
-  have hl : InRegions (s.rd ++ s.wr) (off B (8 * sW)) 8 :=
-    hs.ld (by have := hdr_lt_slot w 8 (show sW < 32 by decide); omega_using [hZ, this])
   have back : off B (slot w aTmp) + BitVec.ofInt 64 (-16) = off B (slot w aTmp - 16) := by
     rw [show BitVec.ofInt 64 (-16) = 0 - BitVec.ofNat 64 16 from rfl]
     exact Offset.add_ofNat_add_neg B ht16
-  refine WP.mono (WP.keep [.r8, .rbp, .r10] (Q := fun t =>
-    t.gpr .r8 = off B (slot w aTmp) ∧ t.gpr .rbp = BitVec.ofNat 64 w ∧
+  refine WP.mono (WP.keep [.r8, .r10] (Q := fun t =>
+    t.gpr .r8 = off B (slot w aTmp) ∧
       t.gpr .r10 = word s.mem B (slot w aTmp - 16) ∧ t.mem = s.mem) ?_ rfl)
-    fun t ⟨h, kt⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, kt⟩
+    fun t ⟨h, kt⟩ => ⟨h.1, h.2.1, h.2.2, kt⟩
   unfold AdxRotate8.finishSetup
-  xrun [State.ea, hdr, AdxRotate8.tileCarry, hdi, hdrOff, hc, back, hl, hH.hw,
+  xrun [State.ea, AdxRotate8.tileCarry, hc, back,
     hs.ld (show slot w aTmp - 16 + 8 ≤ Z by omega_using [hZ, hT])]
 
 theorem finish_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
@@ -938,12 +936,14 @@ theorem finish_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
     WP isa (.block AdxRotate8.finish) s fun t =>
       wv t.mem B (slot w aTmp) (w + 2) = wv s.mem B (slot w aTmp) w +
         2 ^ (64 * w) * (word s.mem B (slot w aTmp - 16)).toNat ∧
-      Outside B (slot w aTmp + 8 * w) 16 s.mem t.mem ∧ Keep [.r8, .rbp, .r10, .rax] s t := by
+      Outside B (slot w aTmp + 8 * w) 16 s.mem t.mem ∧ Keep [.r8, .rsi, .r10, .rax] s t := by
   have hT := slot_le (w := w) (show aTmp < 8 by decide)
-  change WP isa (.block (AdxRotate8.finishSetup ++ AdxSquare.redcFinish)) s _
+  change WP isa (.block (AdxRotate8.finishSetup ++ AdxSquare.redcFinish (.mem (hdr sW)))) s _
   rw [WP.block_append_iff]
-  refine WP.mono (finishSetup_ok hs hdi hH hZ hc) fun a ⟨h8, hp, hv, hm, ka⟩ => ?_
-  refine WP.mono (AdxSquare.redcFinish_ok (hs.congr ka.2.2) h8 hp (by omega_using [hZ, hT])) fun t ⟨vt, ot, kt⟩ => ?_
+  refine WP.mono (finishSetup_ok hs hZ hc) fun a ⟨h8, hv, hm, ka⟩ => ?_
+  refine WP.mono (AdxSquare.redcFinish_hdr_ok (w := w) (hs.congr ka.2.2) h8 ((ka.gpr (by decide)).trans hdi)
+    (by rw [hm]; exact hH.hw) (by have := hdr_lt_slot w 8 (show sW < 32 by decide); omega_using [hZ, this])
+    (by omega_using [hZ, hT])) fun t ⟨vt, ot, kt⟩ => ?_
   rw [hm, hv] at vt
   rw [hm] at ot
   exact ⟨vt, ot, (ka.trans kt).mono (by simp)⟩

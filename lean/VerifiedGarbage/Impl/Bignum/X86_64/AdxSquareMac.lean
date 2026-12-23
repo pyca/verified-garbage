@@ -38,23 +38,23 @@ def mac1 : List Instr :=
 def mac1Store : List Instr := mac1 ++
   ([.store (ix .r8 .r14) .r11, .alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .rbx)] : List Instr)
 
-/-- The rounded block limit and initial carry/counter. `rbp` is the public
+/-- The rounded block limit and initial carry/counter. `len` is the public
 row length and `rdx` the scalar. -/
-def rowStart : List Instr :=
-  [.mov .rbx (.reg .rbp), .shift .shr .rbx 2, .alu .add .rbx (.reg .rbx), .alu .add .rbx (.reg .rbx),
+def rowStart (len : Src) : List Instr :=
+  [.mov .rbx len, .shift .shr .rbx 2, .alu .add .rbx (.reg .rbx), .alu .add .rbx (.reg .rbx),
     .alu32 .xor .rcx (.reg .rcx), .alu32 .xor .r14 (.reg .r14), .alu .cmp .rbx (.imm 0)]
 
 /-- Restore the exact row length for the remaining words. -/
-def rowRemainder : List Instr :=
-  [.mov .rbx (.reg .rbp), .alu .cmp .r14 (.reg .rbx)]
+def rowRemainder (len : Src) : List Instr :=
+  [.mov .rbx len, .alu .cmp .r14 (.reg .rbx)]
 
-/-- Add `rdx` times `rbp` words at `r9` to the words at `r8`, returning the
+/-- Add `rdx` times `len` words at `r9` to the words at `r8`, returning the
 carry in `rcx`. All loop bounds are public; no header or low accumulator
 word is used as a scalar spill slot. -/
-def macRow : Prog isa :=
-  .seq (.block rowStart)
+def macRow (len : Src) : Prog isa :=
+  .seq (.block (rowStart len))
     (.seq (.ite .ne (.loop (.block mac4Store) .ne) (.block []))
-      (.seq (.block rowRemainder)
+      (.seq (.block (rowRemainder len))
         (.ite .ne (.loop (.block mac1Store) .ne) (.block []))))
 
 end VG.Impl.Bignum.X86_64.AdxSquare

@@ -1,7 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareWideRow
+public import VerifiedGarbage.Proof.Bignum.X86_64.AdxSquareWideRow
+import VerifiedGarbage.Proof.Bignum.X86_64.AdxBlock
 import VerifiedGarbage.Proof.Bignum.X86_64.AdxRow
 import VerifiedGarbage.Proof.Bignum.X86_64.Row
 public import VerifiedGarbage.Impl.Bignum.X86_64.AdxSquare
@@ -154,8 +155,9 @@ theorem redcRow_ok {s : State} {B : Addr} {Z e w n : Nat} {minv : BitVec 64}
   have hN := slot_le (w := w) (show aN < 8 by decide)
   unfold AdxSquare.redcRow
   refine WP.seq (WP.mono (redcHead_ok hs hdi hH h8 (by omega_arith) hZ) fun s₁ ⟨hdx, hm₁, k₁⟩ => ?_)
-  refine WP.seq (WP.mono (AdxSquareWide.row_ok (hs.congr k₁.2.2) ((k₁.gpr (by decide)).trans h8)
-    ((k₁.gpr (by decide)).trans h9) ((k₁.gpr (by decide)).trans hbp) (by omega_arith) (by omega_arith)
+  refine WP.seq (WP.mono (AdxSquareWide.row_ok (w := w) (hs.congr k₁.2.2) ((k₁.gpr (by decide)).trans h8)
+    ((k₁.gpr (by decide)).trans h9)
+    (LenAt.reg (by decide) ((k₁.gpr (by decide)).trans hbp)) (by omega_arith) (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith)) fun s₂ ⟨hv, ho, h14, k₂⟩ => ?_)
   rw [hm₁, hdx] at hv
   rw [hm₁] at ho
@@ -203,17 +205,19 @@ theorem digit_bound {q P u : Nat} (hq : q < P) (hu : u < 2 ^ 64) : q + P * u < P
   omega_using [hq, h]
 
 /-- The pending carry stored above the reduced words, and a zero word above it. -/
-theorem redcFinish_ok {s : State} {B : Addr} {Z e w : Nat} (hs : Scr s B Z)
-    (h8 : s.gpr .r8 = off B e) (hbp : s.gpr .rbp = BitVec.ofNat 64 w) (hZ : e + 8 * (w + 2) ≤ Z) :
-    WP isa (.block AdxSquare.redcFinish) s fun t =>
+theorem redcFinish_ok {len : Src} {s : State} {B : Addr} {Z e w : Nat} (hs : Scr s B Z)
+    (h8 : s.gpr .r8 = off B e) (hl : readSrc s len = some (BitVec.ofNat 64 w)) (hZ : e + 8 * (w + 2) ≤ Z) :
+    WP isa (.block (AdxSquare.redcFinish len)) s fun t =>
       wv t.mem B e (w + 2) = wv s.mem B e w + 2 ^ (64 * w) * (s.gpr .r10).toNat ∧
-      Outside B (e + 8 * w) 16 s.mem t.mem ∧ Keep [.rax] s t := by
+      Outside B (e + 8 * w) 16 s.mem t.mem ∧ Keep [.rax, .rsi] s t := by
   have hn := hs.nowrap
-  refine WP.mono (WP.keep [.rax] (Q := fun t =>
+  refine WP.mono (WP.keep [.rax, .rsi] (Q := fun t =>
       t.mem = (s.mem.writeW (off B (e + 8 * w)) (s.gpr .r10)).writeW (off B (e + 8 * w + 8)) (0 : BitVec 64)) ?_ rfl)
     fun t ⟨hm, kt⟩ => ?_
   · unfold AdxSquare.redcFinish
-    xrun [State.ea, ix, addr0 h8 hbp, addr8 h8 hbp,
+    refine WP.movLen hl ?_
+    xrun [State.ea, ix, h8, addr0 (p := B) (e := e) (j := w) rfl rfl,
+      addr8 (p := B) (e := e) (j := w) rfl rfl,
       hs.st (show e + 8 * w + 8 ≤ Z by omega_using [hZ]), hs.st (show e + 8 * w + 8 + 8 ≤ Z by omega_using [hZ])]
     rfl
   · obtain ⟨hv, ho⟩ := write2 s.mem B (e + 8 * w) (s.gpr .r10) 0 (by omega_using [hZ, hn])
@@ -221,5 +225,15 @@ theorem redcFinish_ok {s : State} {B : Addr} {Z e w : Nat} (hs : Scr s B Z)
     refine ⟨?_, ho, kt⟩
     rw [wv_add, hv, ho.wv (by omega_using []) (by omega_using [hZ, hn])]
     simp
+
+/-- `redcFinish` with `w` from the header. -/
+theorem redcFinish_hdr_ok {s : State} {B : Addr} {Z e w : Nat} (hs : Scr s B Z)
+    (h8 : s.gpr .r8 = off B e) (hdi : s.gpr .rdi = B) (hw : word s.mem B (8 * sW) = BitVec.ofNat 64 w)
+    (hd : 8 * sW + 8 ≤ Z) (hZ : e + 8 * (w + 2) ≤ Z) :
+    WP isa (.block (AdxSquare.redcFinish (.mem (hdr sW)))) s fun t =>
+      wv t.mem B e (w + 2) = wv s.mem B e w + 2 ^ (64 * w) * (s.gpr .r10).toNat ∧
+      Outside B (e + 8 * w) 16 s.mem t.mem ∧ Keep [.rax, .rsi] s t :=
+  redcFinish_ok hs h8 (by
+    rw [readSrc_word hs (by simp only [State.ea, hdr, hdi]; exact hdrOff B sW) hd]; exact congrArg some hw) hZ
 
 end VG.Proof.Bignum.X86_64.AdxSquare
