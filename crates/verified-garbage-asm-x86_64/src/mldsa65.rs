@@ -33,7 +33,7 @@ lea rax, [rip + {vg_mldsa_dot5_avx512}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_row_pack_avx2}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8h_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx512}]
 .base64 "SIlEJCA="
@@ -56,7 +56,7 @@ call {vg_mldsa65_keygen_shared}
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot5_avx512 = sym super::mldsa44::vg_mldsa_dot5_avx512::vg_mldsa_dot5_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
-        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_rej_ntt_poly8h_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8h_avx512::vg_mldsa_rej_ntt_poly8h_avx512,
         vg_mldsa_bounded_streams4_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx512::vg_mldsa_bounded_streams4_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
@@ -97,7 +97,7 @@ lea rax, [rip + {vg_mldsa_dot5_avx2}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_mldsa_row_pack_avx2}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx2}]
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8h_avx2}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_bounded_streams4_avx2}]
 .base64 "SIlEJCA="
@@ -120,7 +120,7 @@ call {vg_mldsa65_keygen_shared}
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_dot5_avx2 = sym super::mldsa44::vg_mldsa_dot5_avx2::vg_mldsa_dot5_avx2,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
-        vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
+        vg_mldsa_rej_ntt_poly8h_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8h_avx2::vg_mldsa_rej_ntt_poly8h_avx2,
         vg_mldsa_bounded_streams4_avx2 = sym super::mldsa44::vg_mldsa_bounded_streams4_avx2::vg_mldsa_bounded_streams4_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
