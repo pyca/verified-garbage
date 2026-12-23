@@ -235,9 +235,9 @@ vg_ffdh_pow_shared:
 	add rdx, r11
 	mov rsi, rdx
 	add rsi, r11
-	mov rbp, rsi
-	add rbp, r11
-	mov r8, rbp
+	mov r15, rsi
+	add r15, r11
+	mov r8, r15
 	add r8, r11
 	mov r9, r8
 	add r9, r11
@@ -255,7 +255,7 @@ vg_ffdh_pow_shared:
 	movdqu xmm1, XMMWORD PTR [rsi+r14*8]
 	pand xmm1, xmm10
 	por xmm0, xmm1
-	movdqu xmm1, XMMWORD PTR [rbp+r14*8]
+	movdqu xmm1, XMMWORD PTR [r15+r14*8]
 	pand xmm1, xmm11
 	por xmm0, xmm1
 	movdqu xmm1, XMMWORD PTR [r8+r14*8]
@@ -279,7 +279,7 @@ vg_ffdh_pow_shared:
 	jne 210b
 	add rax, r11
 	mov QWORD PTR [rdi+208], rax
-	mov rax, r15
+	mov rax, QWORD PTR [rdi+224]
 	add rax, 8
 	mov QWORD PTR [rdi+224], rax
 	cmp rax, 16

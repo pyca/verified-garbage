@@ -225,10 +225,10 @@ theorem gBases_ok {t : State} {P : Addr} {wx p : Nat} (hcx : t.gpr .rcx = off P 
     (h11 : t.gpr .r11 = BitVec.ofNat 64 (8 * (wx + 2))) :
     WP isa (.block Crt.gatherBases) t fun t' =>
       (∀ k < 8, t'.gpr (gReg k) = off P (slot wx (8 + 8 * p + k))) ∧ t'.gpr .r14 = BitVec.ofNat 64 (2 * 0) ∧
-      t'.mem = t.mem ∧ t'.xmm = t.xmm ∧ Keep [.rdx, .rsi, .rbp, .r8, .r9, .r10, .rax, .r14] t t' := by
-  refine WP.mono (WP.keep [.rdx, .rsi, .rbp, .r8, .r9, .r10, .rax, .r14] (Q := fun t' =>
+      t'.mem = t.mem ∧ t'.xmm = t.xmm ∧ Keep [.rdx, .rsi, .r15, .r8, .r9, .r10, .rax, .r14] t t' := by
+  refine WP.mono (WP.keep [.rdx, .rsi, .r15, .r8, .r9, .r10, .rax, .r14] (Q := fun t' =>
       t'.gpr .rcx = off P (slot wx (8 + 8 * p + 0)) ∧ t'.gpr .rdx = off P (slot wx (8 + 8 * p + 1)) ∧
-      t'.gpr .rsi = off P (slot wx (8 + 8 * p + 2)) ∧ t'.gpr .rbp = off P (slot wx (8 + 8 * p + 3)) ∧
+      t'.gpr .rsi = off P (slot wx (8 + 8 * p + 2)) ∧ t'.gpr .r15 = off P (slot wx (8 + 8 * p + 3)) ∧
       t'.gpr .r8 = off P (slot wx (8 + 8 * p + 4)) ∧ t'.gpr .r9 = off P (slot wx (8 + 8 * p + 5)) ∧
       t'.gpr .r10 = off P (slot wx (8 + 8 * p + 6)) ∧ t'.gpr .rax = off P (slot wx (8 + 8 * p + 7)) ∧
       t'.gpr .r14 = BitVec.ofNat 64 (2 * 0) ∧ t'.mem = t.mem ∧ t'.xmm = t.xmm) (by
@@ -243,7 +243,7 @@ theorem gBases_ok {t : State} {P : Addr} {wx p : Nat} (hcx : t.gpr .rcx = off P 
 /-- The pass's end: `sEnt` past its entries, `sJ := 8 (p + 1)`, `ZF` after the second. -/
 theorem gEnd_ok {t : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {X Xc p : Nat}
     (hc : CExpCtx t P wx minv X Xc) (hp : p < 2) (h7 : t.gpr .rax = off P (slot wx (8 + 8 * p + 7)))
-    (h11 : t.gpr .r11 = BitVec.ofNat 64 (8 * (wx + 2))) (h15 : t.gpr .r15 = BitVec.ofNat 64 (8 * p)) :
+    (h11 : t.gpr .r11 = BitVec.ofNat 64 (8 * (wx + 2))) (hJ : word t.mem P (8 * Crt.sJ) = BitVec.ofNat 64 (8 * p)) :
     WP isa (.block Crt.gatherEnd) t fun t' =>
       t'.mem = (t.mem.writeW (off P (8 * Crt.sEnt)) (off P (slot wx (8 + 8 * (p + 1))))).writeW (off P (8 * Crt.sJ))
         (BitVec.ofNat 64 (8 * (p + 1))) ∧ t'.zf = some (decide (p + 1 = 2)) ∧ Keep [.rax] t t' := by
@@ -251,12 +251,19 @@ theorem gEnd_ok {t : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {X Xc p : N
     rw [← slot_succ, show 8 + 8 * p + 7 + 1 = 8 + 8 * (p + 1) by omega_arith]
   obtain h8 : BitVec.ofNat 64 (8 * p) + 8 = BitVec.ofNat 64 (8 * (p + 1)) := by
     rw [show (8 : BitVec 64) = BitVec.ofNat 64 8 from rfl, BitVec.ofNat_add_ofNat]; congr 1
+  obtain hJ' : (t.mem.writeW (off P (8 * Crt.sEnt)) (off P (slot wx (8 + 8 * (p + 1))))).readW
+      (off P (8 * Crt.sJ)) 64 = BitVec.ofNat 64 (8 * p) := by
+    rw [← hJ]
+    have o := (writeW_outside t.mem P (d := 8 * Crt.sEnt) (off P (slot wx (8 + 8 * (p + 1)))) (by decide)).word
+      (d := 8 * Crt.sJ) (Or.inr (by decide)) (by decide)
+    first | exact o | exact o.symm
   refine WP.mono (WP.keep [.rax] (Q := fun t' => t'.mem = (t.mem.writeW (off P (8 * Crt.sEnt))
       (off P (slot wx (8 + 8 * (p + 1))))).writeW (off P (8 * Crt.sJ)) (BitVec.ofNat 64 (8 * (p + 1))) ∧
       t'.zf = some (decide (p + 1 = 2))) (by
     unfold Crt.gatherEnd
     xrun [State.ea, hdr, hc.good.rdi, hdrOff, hc.st (i := Crt.sEnt) (by decide), hc.st (i := Crt.sJ) (by decide),
-      h7, h11, h15, off_add_eq, hs, sx_ofNat (show 8 < 2 ^ 31 by omega_arith), h8]
+      hc.ld (i := Crt.sJ) (by decide), h7, h11, off_add_eq, hs, sx_ofNat (show 8 < 2 ^ 31 by omega_arith), h8,
+hJ']
     rw [show (16 : BitVec 64) = BitVec.ofNat 64 16 from rfl,
       ofNat_sub_beq (show 8 * (p + 1) < 2 ^ 64 by omega_arith) (show 16 < 2 ^ 64 by decide)]
     exact decide_eq_decide.mpr (by omega_arith)) rfl) fun t' ⟨h, k⟩ => ⟨h.1, h.2, k⟩
@@ -283,7 +290,7 @@ theorem gathHead_ok {t : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {X Xc v
     (hN : word t.mem P (8 * Crt.sNib) = BitVec.ofNat 64 v) (hJ : word t.mem P (8 * Crt.sJ) = BitVec.ofNat 64 (8 * p))
     (hE : word t.mem P (8 * Crt.sEnt) = off P (slot wx (8 + 8 * p))) :
     WP isa (seqs Crt.gatherHead) t fun s => GRegs P wx p v s ∧ s.gpr .r14 = BitVec.ofNat 64 (2 * 0) ∧
-      s.gpr .r11 = BitVec.ofNat 64 (8 * (wx + 2)) ∧ s.gpr .r15 = BitVec.ofNat 64 (8 * p) ∧ s.mem = t.mem ∧
+      s.gpr .r11 = BitVec.ofNat 64 (8 * (wx + 2)) ∧ s.mem = t.mem ∧
       Keep mmRegs t s := by
   simp only [Crt.gatherHead, seqs]
   refine WP.seq (WP.mono (gRegs_ok hc hw' hJ hE) fun t₁ ⟨h15, hcx, h11, h13, hbx, hm₁, hx₁, k₁⟩ => ?_)
@@ -343,7 +350,7 @@ theorem gathHead_ok {t : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {X Xc v
     · rw [show gX 5 = .xmm13 from rfl, x₉, y₈ _ (by decide), y₇ _ (by decide), y₆ _ (by decide)]; exact q₅ q hq
     · rw [show gX 6 = .xmm14 from rfl, x₉, y₈ _ (by decide), y₇ _ (by decide)]; exact q₆ q hq
     · rw [show gX 7 = .xmm15 from rfl, x₉, y₈ _ (by decide)]; exact q₇ q hq
-  exact ⟨hG, h14, by rw [kA.gpr (by decide)]; exact h11, by rw [kA.gpr (by decide)]; exact h15,
+  exact ⟨hG, h14, by rw [kA.gpr (by decide)]; exact h11,
     by rw [m₉, m₈, m₇], (k₁.trans kA).mono (by decide)⟩
 
 /-- Pass `p` of the selection. -/
@@ -358,7 +365,7 @@ theorem gPass_ok {t₀ t : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {X Xc
   obtain hT8 := slot_mono wx (show Crt.aT + 1 ≤ 8 by decide)
   rw [show seqs Crt.gatherPass = .seq (seqs Crt.gatherHead) (.seq (.loop (seqs Crt.gatherBody) .ne)
     (.block Crt.gatherEnd)) from rfl]
-  refine WP.seq (WP.mono (gathHead_ok hc hw' hv hp hI.nib hI.idx hI.ent) fun s₉ ⟨hG, h14, h11, h15, hm₉, kA⟩ => ?_)
+  refine WP.seq (WP.mono (gathHead_ok hc hw' hv hp hI.nib hI.idx hI.ent) fun s₉ ⟨hG, h14, h11, hm₉, kA⟩ => ?_)
   obtain hs₉ : Scr s₉ P (slot wx 8 + tabBytes wx) := hc.scrT.congr kA.2.2
   -- The pairs.
   refine WP.seq (WP.mono (gLoop_ok hs₉ hG hp h14 (by omega_arith) hw') fun s₁₀ hL => ?_)
@@ -368,7 +375,9 @@ theorem gPass_ok {t₀ t : State} {P : Addr} {wx : Nat} {minv : BitVec 64} {X Xc
       (by rw [hL.wr, kA.2.2]) ((kA.trans kL).gpr (by decide))
     rw [← hm₉]; exact hL.out.mono (Nat.le_refl _) (by omega_arith)
   refine WP.mono (gEnd_ok hc₁₀ hp (by rw [hL.gpr _ (by decide)]; exact hG.base 7 (by decide))
-    (by rw [hL.gpr _ (by decide)]; exact h11) (by rw [hL.gpr _ (by decide)]; exact h15)) fun t' ⟨hm', hz, k'⟩ => ⟨hz, ?_⟩
+    (by rw [hL.gpr _ (by decide)]; exact h11) (by
+      rw [hL.out.word (d := 8 * Crt.sJ) (Or.inl (by have := hdr_lt_slot wx Crt.aT (show Crt.sJ < 32 by decide); omega_arith))
+        (by have : Crt.sJ < 32 := (by decide); omega_arith), hm₉]; exact hI.idx)) fun t' ⟨hm', hz, k'⟩ => ⟨hz, ?_⟩
   -- What changed.
   obtain o₁ := writeW_outside s₁₀.mem P (d := 8 * Crt.sEnt) (off P (slot wx (8 + 8 * (p + 1)))) (by decide)
   obtain o₂ := writeW_outside (s₁₀.mem.writeW (off P (8 * Crt.sEnt)) (off P (slot wx (8 + 8 * (p + 1))))) P

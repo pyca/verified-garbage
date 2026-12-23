@@ -42,14 +42,14 @@ def GathPassIV (p : XPub) (j : Nat) (s : State) : Prop :=
 workspace, whatever the window. -/
 def GathBV (q : XPub × Nat) (s : State) : Prop :=
   ∃ v, GRegsV (off q.1.B q.1.o) q.1.wx q.2 v s ∧ s.gpr .r14 = BitVec.ofNat 64 0 ∧
-    s.gpr .r11 = BitVec.ofNat 64 (8 * (q.1.wx + 2)) ∧ s.gpr .r15 = BitVec.ofNat 64 (8 * q.2) ∧
+    s.gpr .r11 = BitVec.ofNat 64 (8 * (q.1.wx + 2)) ∧
     s.gpr .rdi = off q.1.B q.1.o
 
 theorem pins_GathBV :
-    Pins GathBV [.rcx, .rdx, .rsi, .rbp, .r8, .r9, .r10, .rax, .rbx, .r12, .r13, .r14, .r11, .r15, .rdi] := by
-  intro q s₁ s₂ ⟨_, g₁, a₁, b₁, c₁, d₁⟩ ⟨_, g₂, a₂, b₂, c₂, d₂⟩ r hr
+    Pins GathBV [.rcx, .rdx, .rsi, .r15, .r8, .r9, .r10, .rax, .rbx, .r12, .r13, .r14, .r11, .rdi] := by
+  intro q s₁ s₂ ⟨_, g₁, a₁, b₁, d₁⟩ ⟨_, g₂, a₂, b₂, d₂⟩ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact (g₁.base 0 (by decide)).trans (g₂.base 0 (by decide)).symm
   · exact (g₁.base 1 (by decide)).trans (g₂.base 1 (by decide)).symm
   · exact (g₁.base 2 (by decide)).trans (g₂.base 2 (by decide)).symm
@@ -63,7 +63,6 @@ theorem pins_GathBV :
   · exact g₁.r13.trans g₂.r13.symm
   · exact a₁.trans a₂.symm
   · exact b₁.trans b₂.symm
-  · exact c₁.trans c₂.symm
   · exact d₁.trans d₂.symm
 
 /-- A pass of the selection with AVX2 leaks the same in runs with the same
@@ -79,8 +78,8 @@ theorem passBodyV_ct :
   refine RelCT.seq (two_piece (Ψ := GathBV) [.rdi] (pins_rdi (fun q => off q.1.B q.1.o)
     fun _ _ ⟨_, _, _, _, _, _, hI, _⟩ => hI.ctx.good.rdi) (by taint_decide)
     fun q s ⟨hp, t₀, minv, X, Xc, v, hI, hw, hw', hv⟩ =>
-      WP.mono (gathHeadV_ok hI.ctx hw' hv hp hI.nib hI.idx hI.ent) fun t ⟨hG, h14, h11, h15, _, k⟩ =>
-        ⟨v, hG, h14, h11, h15, (k.gpr (by decide)).trans hI.ctx.good.rdi⟩) ?_
+      WP.mono (gathHeadV_ok hI.ctx hw' hv hp hI.nib hI.idx hI.ent) fun t ⟨hG, h14, h11, _, k⟩ =>
+        ⟨v, hG, h14, h11, (k.gpr (by decide)).trans hI.ctx.good.rdi⟩) ?_
   exact two_taint _ pins_GathBV (by taint_decide)
 
 theorem pins_nil {α : Type} (Φ : α → State → Prop) : Pins Φ [] :=

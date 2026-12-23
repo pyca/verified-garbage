@@ -216,7 +216,7 @@ theorem gStore_ok {s : State} {B : Addr} {Z e i n : Nat} (hs : Scr s B Z) (hb : 
 
 /-- The bases of a pass's eight entries. -/
 def gReg : Nat → Reg
-  | 0 => .rcx | 1 => .rdx | 2 => .rsi | 3 => .rbp | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .rax
+  | 0 => .rcx | 1 => .rdx | 2 => .rsi | 3 => .r15 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .rax
 
 /-- Their masks. -/
 def gX : Nat → XReg
