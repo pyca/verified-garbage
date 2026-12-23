@@ -183,15 +183,16 @@ theorem slot_val (t : Nat) (ht : t < 64) :
 
 /-- `lAddr`: `rcx ← W + 16 · slot(ntz(i))`. -/
 theorem lAddr_ok {W : Addr} {s : State} (h15 : s.gpr .r15 = W) {i : Nat} (hi : 0 < i) (hi' : i < 2 ^ 64)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 i) :
-    ∃ s', runBlock isa lAddr s = some s' ∧ s'.gpr .rcx = W + BitVec.ofNat 64 (16 * slot (ntz i)) ∧
+    {R : Reg} (hbp : s.gpr R = BitVec.ofNat 64 i) (hR : R ≠ .rax ∧ R ≠ .rcx ∧ R ≠ .rdx := by decide) :
+    ∃ s', runBlock isa (lAddr R) s = some s' ∧ s'.gpr .rcx = W + BitVec.ofNat 64 (16 * slot (ntz i)) ∧
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.xmm = s.xmm ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ht : ntz i < 64 := by
     have := Proof.Ocb.two_pow_ntz_le hi
     exact (Nat.pow_lt_pow_iff_right (by decide)).mp (Nat.lt_of_le_of_lt this hi')
-  refine ⟨_, by orun [lAddr, slotOf, execMul, h15, hbp], ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, h15, hbp,
+  obtain ⟨ha, hc, hd⟩ := hR
+  refine ⟨_, by orun [lAddr, slotOf, execMul, h15, hbp, ha, hc, hd], ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, h15, hbp, ha, hc, hd,
       sext0, Proof.Ocb.lowbit hi hi', slot_val _ ht]
   · simp only [gpr_setReg, gpr_setFlags, gpr_arithFlags, h1, h2, h3, ite_false]
   all_goals rfl

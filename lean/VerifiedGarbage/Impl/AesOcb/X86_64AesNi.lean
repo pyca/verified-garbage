@@ -258,12 +258,13 @@ def rest (enc : Bool) : Prog isa :=
     (if enc then .seq (padTo t2O) (.seq (.block addPad) xorPad)
     else .seq xorPad (.seq (padTo t2O) (.block addPad)))
 
-/-- The data: whole blocks, then the rest (its length kept in `rbp` across
-the pass, as for `keysR`). -/
+/-- The data: whole blocks, then the rest (its length kept in `r14` across
+the pass, which needs neither; `r14` then holds the key context again, which
+is in `rdi`). -/
 def body (enc : Bool) : Prog isa :=
-  .seq (.block [ld .r11 .r15 dataO, ld .r12 .r15 lenO, mvr .rbp .r12, .shift .shr .r12 4])
+  .seq (.block [ld .r11 .r15 dataO, ld .r12 .r15 lenO, mvr .r14 .r12, .shift .shr .r12 4])
     (.seq (pass (if enc then .seal else .open))
-      (.seq (.block [mvr .rbx .r11, mvr .r12 .rbp, .alu .and .r12 (.imm 15)])
+      (.seq (.block [mvr .rbx .r11, mvr .r12 .r14, mvr .r14 .rdi, .alu .and .r12 (.imm 15)])
         (.ite .e (.block []) (rest enc))))
 
 /-- The tag, `ENCIPHER(K, Checksum ⊕ Offset ⊕ L_$) ⊕ HASH(K, A)`, to `W + d`. -/

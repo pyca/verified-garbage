@@ -108,7 +108,7 @@ theorem ofsX_ok {l : Block} {i : Nat} {t : State} (x : XReg)
 
 /-- `L_{ntz(i+1)}` from the table. -/
 theorem nextOffset_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {l : Block} {M i : Nat}
-    (T : Tbl W l M t.mem) (hi : i + 1 ≤ M) (hbp : t.gpr .rbp = BitVec.ofNat 64 (i + 1)) :
+    (T : Tbl W l M t.mem) (hi : i + 1 ≤ M) (hbp : t.gpr .rsi = BitVec.ofNat 64 (i + 1)) :
     OfsOk nextOffset l i t := by
   have hM := T.lt
   obtain ⟨u, run, h1, g, m, x, rd, wr⟩ := lAddr_ok E.r15 (i := i + 1) (by omega_arith) (by omega_arith) hbp
@@ -137,12 +137,12 @@ structure XInv (K W SP D : Addr) (m : Nat) (O0 l : Block) (X : Nat → Block) (f
   rd : t.rd = t₀.rd
   wr : t.wr = t₀.wr
   rbx : t.gpr .rbx = D + BitVec.ofNat 64 (16 * i)
-  rbp : t.gpr .rbp = BitVec.ofNat 64 (i + 1)
+  rsi : t.gpr .rsi = BitVec.ofNat 64 (i + 1)
   ofs : rv (t.xmm .xmm0) = offAt O0 l i
   ck : rv (t.xmm .xmm1) = ckF i
   blk : ∀ k < m, blockAtMem t.mem (D + BitVec.ofNat 64 (16 * k)) =
     if k < i then fB (X k) (offAt O0 l (k + 1)) else X k
-  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → t.gpr r = t₀.gpr r
+  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .rbx → r ≠ .rsi → r ≠ .r12 → t.gpr r = t₀.gpr r
 
 /-- One block, `i + 1`: its offset (`ofs`), the block through `body`. -/
 theorem blockStep_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Block} {fB : Block → Block → Block}
@@ -166,8 +166,8 @@ theorem blockStep_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Blo
   -- the body
   obtain ⟨u₃, run₃, b₃, c₃, x₃, g₃, m₃, rd₃, wr₃⟩ := hB (u₁.setXmm .xmm3 (u₁.mem.readW B 128))
   obtain hbx₃ : u₃.gpr .rbx = B := by rw [g₃, gpr_setXmm, hbx₁]
-  obtain hbp₃ : u₃.gpr .rbp = BitVec.ofNat 64 (i + 1) := by
-    rw [g₃, gpr_setXmm, g₁ _ (by decide) (by decide) (by decide), P.rbp]
+  obtain hbp₃ : u₃.gpr .rsi = BitVec.ofNat 64 (i + 1) := by
+    rw [g₃, gpr_setXmm, g₁ _ (by decide) (by decide) (by decide), P.rsi]
   obtain wB : InRegions u₃.wr B 16 := by
     rw [wr₃, wr_setXmm, wr₁]
     exact hBi.wr _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
@@ -175,7 +175,7 @@ theorem blockStep_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Blo
   obtain ⟨u₄, run₄, m₄, bx₄, bp₄, g₄, x₄, rd₄, wr₄⟩ : ∃ u₄, runBlock isa
       ([.movdquStore (at_ .rbx 0) .xmm3] ++ nextBlock) u₃ = some u₄ ∧
       u₄.mem = u₃.mem.writeW B (u₃.xmm .xmm3) ∧ u₄.gpr .rbx = D + BitVec.ofNat 64 (16 * (i + 1)) ∧
-      u₄.gpr .rbp = BitVec.ofNat 64 (i + 1 + 1) ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → u₄.gpr r = u₃.gpr r) ∧
+      u₄.gpr .rsi = BitVec.ofNat 64 (i + 1 + 1) ∧ (∀ r, r ≠ .rbx → r ≠ .rsi → u₄.gpr r = u₃.gpr r) ∧
       u₄.xmm = u₃.xmm ∧ u₄.rd = u₃.rd ∧ u₄.wr = u₃.wr := by
     refine ⟨_, by orun [nextBlock, State.store128, hbx₃, hbp₃, wB, BitVec.add_zero], ?_, ?_, ?_, fun r h1 h2 => ?_,
       ?_, ?_, ?_⟩
@@ -266,7 +266,7 @@ theorem quad_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Block} {
       ntz_4k3]))
   obtain ⟨M, T, hM⟩ := C.tbl' P₃.frame
   obtain ⟨t₄, run₄, P₄, r₄, x₄⟩ := blockStep_ok hB hckF C.data (by omega_arith) P₃
-    (nextOffset_ok P₃.env T (by omega_arith) P₃.rbp)
+    (nextOffset_ok P₃.env T (by omega_arith) P₃.rsi)
   obtain h12₄ : t₄.gpr .r12 = BitVec.ofNat 64 (m - 4 * k) := by rw [r₄, r₃, r₂, r₁, h12]
   obtain ⟨t₅, run₅, h12₅, cf₅, g₅, m₅, x₅, rd₅, wr₅⟩ : ∃ t₅, runBlock isa
       [.alu .sub .r12 (.imm 4), .alu .cmp .r12 (.imm 4)] t₄ = some t₅ ∧
@@ -295,7 +295,7 @@ theorem quad_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Block} {
       rd := by rw [rd₅, P₄.rd]
       wr := by rw [wr₅, P₄.wr]
       rbx := by rw [g₅ _ (by decide), P₄.rbx]
-      rbp := by rw [g₅ _ (by decide), P₄.rbp]
+      rsi := by rw [g₅ _ (by decide), P₄.rsi]
       ofs := by rw [x₅, P₄.ofs]
       ck := by rw [x₅, P₄.ck]
       blk := by rw [m₅]; exact P₄.blk
@@ -317,7 +317,7 @@ theorem single_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Block}
       XInv K W SP D m O0 l X fB ckF t₀ t' (i + 1) ∧ t'.gpr .r12 = BitVec.ofNat 64 (m - (i + 1)) ∧
       t'.zf = some (decide (m - (i + 1) = 0)) := by
   obtain ⟨M, T, hM⟩ := C.tbl' P.frame
-  obtain ⟨t₁, run₁, P₁, r₁, -⟩ := blockStep_ok hB hckF C.data hi P (nextOffset_ok P.env T (by omega_arith) P.rbp)
+  obtain ⟨t₁, run₁, P₁, r₁, -⟩ := blockStep_ok hB hckF C.data hi P (nextOffset_ok P.env T (by omega_arith) P.rsi)
   obtain h12₁ : t₁.gpr .r12 = BitVec.ofNat 64 (m - i) := by rw [r₁, h12]
   have hm := C.data.lt
   refine ⟨_, by rw [runBlock_append, run₁, Option.bind_some]; orun [h12₁], ?_, ?_, ?_⟩
@@ -326,7 +326,7 @@ theorem single_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {X : Nat → Block}
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl <;> simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_false]) rfl rfl
       rbx := by simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_false, P₁.rbx]
-      rbp := by simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_false, P₁.rbp]
+      rsi := by simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_false, P₁.rsi]
       gpr := fun r h1 h2 h3 h4 h5 h6 => by
         simp only [gpr_setReg, gpr_arithFlags, h6, ite_false]; exact P₁.gpr r h1 h2 h3 h4 h5 h6 }
   · simp only [gpr_setReg, gpr_arithFlags, ite_true, h12₁, Proof.AesOcb.X86_64.sext1]
@@ -347,14 +347,14 @@ structure PassPost (K W SP D : Addr) (m : Nat) (O0 l : Block) (fB : Block → Bl
   ck : blockAtMem t'.mem (W + BitVec.ofNat 64 ckO) = ckF m
   blk : ∀ k < m, blockAtMem t'.mem (D + BitVec.ofNat 64 (16 * k)) =
     fB (blockAtMem t.mem (D + BitVec.ofNat 64 (16 * k))) (offAt O0 l (k + 1))
-  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → t'.gpr r = t.gpr r
+  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .rbx → r ≠ .rsi → r ≠ .r12 → t'.gpr r = t.gpr r
 
 theorem pass_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {fB : Block → Block → Block}
     {fC : Block → Block → Block → Block} {ckF : Nat → Block} {body : List Instr} (hB : BodyOk body fB fC)
     {t : State} (hckF : ∀ i < m, ckF (i + 1) = fC (ckF i) (blockAtMem t.mem (D + BitVec.ofNat 64 (16 * i)))
       (offAt O0 l (i + 1)))
     (C : PCtx K W SP D m l t) (E : Env K W SP t) (hm0 : 0 < m)
-    (hbx : t.gpr .rbx = D) (hbp : t.gpr .rbp = BitVec.ofNat 64 1) (h12 : t.gpr .r12 = BitVec.ofNat 64 m)
+    (hbx : t.gpr .rbx = D) (hbp : t.gpr .rsi = BitVec.ofNat 64 1) (h12 : t.gpr .r12 = BitVec.ofNat 64 m)
     (hofs : blockAtMem t.mem (W + BitVec.ofNat 64 ofsO) = O0)
     (hck : blockAtMem t.mem (W + BitVec.ofNat 64 ckO) = ckF 0) :
     WP isa (pass body) t (PassPost K W SP D m O0 l fB ckF t) := by
@@ -383,7 +383,7 @@ theorem pass_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {fB : Block → Block
         rd := by simp only [rd_arithFlags, rd_setXmm]
         wr := by simp only [wr_arithFlags, wr_setXmm]
         rbx := by simp only [gpr_arithFlags, gpr_setXmm, hbx]; simp
-        rbp := by simp only [gpr_arithFlags, gpr_setXmm, hbp]
+        rsi := by simp only [gpr_arithFlags, gpr_setXmm, hbp]
         ofs := by
           simp only [xmm_arithFlags, xmm_setXmm, reduceCtorEq, ite_true, ite_false, ← blockAtMem_eq]
           exact hofs
@@ -439,7 +439,7 @@ theorem pass_ok {K W SP D : Addr} {m : Nat} {O0 l : Block} {fB : Block → Block
       rd := by rw [rd₂, Pu.rd]
       wr := by rw [wr₂, Pu.wr]
       rbx := by rw [g₂, Pu.rbx]
-      rbp := by rw [g₂, Pu.rbp]
+      rsi := by rw [g₂, Pu.rsi]
       ofs := by rw [x₂, Pu.ofs]
       ck := by rw [x₂, Pu.ck]
       blk := by rw [m₂]; exact Pu.blk
@@ -600,15 +600,15 @@ theorem whole_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {
   have hw := hD.wrap
   -- the first pass
   obtain start : ∀ {u : State}, Env K W SP u → u.mem.readW (W + BitVec.ofNat 64 208) 64 = D →
-      u.gpr .r13 = BitVec.ofNat 64 m → ∃ u₁, runBlock isa [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)] u =
-        some u₁ ∧ u₁.gpr .rbx = D ∧ u₁.gpr .r12 = BitVec.ofNat 64 m ∧ u₁.gpr .rbp = BitVec.ofNat 64 1 ∧
-        Env K W SP u₁ ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rbp → u₁.gpr r = u.gpr r) ∧ u₁.mem = u.mem ∧
+      u.gpr .r13 = BitVec.ofNat 64 m → ∃ u₁, runBlock isa [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)] u =
+        some u₁ ∧ u₁.gpr .rbx = D ∧ u₁.gpr .r12 = BitVec.ofNat 64 m ∧ u₁.gpr .rsi = BitVec.ofNat 64 1 ∧
+        Env K W SP u₁ ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rsi → u₁.gpr r = u.gpr r) ∧ u₁.mem = u.mem ∧
         u₁.rd = u.rd ∧ u₁.wr = u.wr := fun {u} Eu hd h13u => by
     obtain r : InRegions (u.rd ++ u.wr) (W + BitVec.ofNat 64 208) 8 := Eu.perm.wR (by decide)
     obtain ⟨u₁, run, h1, h2, h3, g, m₁, rd, wr⟩ : ∃ u₁, runBlock isa
-        [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)] u = some u₁ ∧ u₁.gpr .rbx = D ∧
-        u₁.gpr .r12 = BitVec.ofNat 64 m ∧ u₁.gpr .rbp = BitVec.ofNat 64 1 ∧
-        (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rbp → u₁.gpr r = u.gpr r) ∧ u₁.mem = u.mem ∧ u₁.rd = u.rd ∧
+        [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)] u = some u₁ ∧ u₁.gpr .rbx = D ∧
+        u₁.gpr .r12 = BitVec.ofNat 64 m ∧ u₁.gpr .rsi = BitVec.ofNat 64 1 ∧
+        (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rsi → u₁.gpr r = u.gpr r) ∧ u₁.mem = u.mem ∧ u₁.rd = u.rd ∧
         u₁.wr = u.wr := by
       refine ⟨_, by orun [Eu.r15, r, hd], ?_, ?_, ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_⟩
       · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]

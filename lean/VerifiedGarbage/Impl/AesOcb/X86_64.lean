@@ -58,8 +58,8 @@ the associated data; `[512, 2560)`: the working space of the functions
 called; `[2560, 3584)`: the table of `L_j`, in 64 slots of 16 bytes.
 
 `r15` holds `W` and `r14` the key context throughout; the functions called
-preserve them, and `rbx`, `rbp`, `r12` and `r13`, which hold pointers and
-counts across calls. Only the pointers, the lengths, `rounds` and
+preserve them, and `rbx`, `r12` and `r13`, which hold pointers and
+counts across calls; `rbp` holds no data. Only the pointers, the lengths, `rounds` and
 `tag_len` (and for `open`, whether the tag is right) affect timing.
 -/
 
@@ -153,11 +153,11 @@ def debruijn : BitVec 64 := 0x022fdd63cc95386d
 by 4). -/
 def slotOf : List Instr := [.shift .shr .rax 58, .shift .ror .rax 60]
 
-/-- `rcx ← W + 16 · slot`, for `i ≥ 1` in `rbp`, the slot of `L_{ntz(i)}`,
+/-- `rcx ← W + 16 · slot`, for `i ≥ 1` in `r`, the slot of `L_{ntz(i)}`,
 which is at `rcx + tblO`, without a branch: `2^{ntz(i)} = i ∧ (0 − i)`,
 times `debruijn`. -/
-def lAddr : List Instr :=
-  [mvr .rax .rbp, .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rbp), .alu .and .rax (.reg .rcx),
+def lAddr (r : Reg) : List Instr :=
+  [mvr .rax r, .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg r), .alu .and .rax (.reg .rcx),
    .movImm64 .rcx debruijn, .mul .rcx] ++ slotOf ++ [mvr .rcx .r15, .alu .add .rcx (.reg .rax)]
 
 /-! ## Calls -/
@@ -258,20 +258,20 @@ def nonce : Prog isa :=
 /-! ## `HASH` -/
 
 /-- One block of the associated data (at `rbx`) XORed with its offset to
-`rsi` (from `W + bufO`, counting up, as does `r13` from 0), `i` in `rbp`. -/
+`rsi` (from `W + bufO`, counting up, as does `r10` from 0), `i` in `r13`. -/
 def hashFill : Prog isa :=
-  .block (lAddr ++ xor16 .rcx tblO ohO ++
+  .block (lAddr .r13 ++ xor16 .rcx tblO ohO ++
       [ld .rax .rbx 0, ld .rdx .rbx 8, .alu .xor .rax (.mem (at_ .r15 ohO)),
        .alu .xor .rdx (.mem (at_ .r15 (ohO + 8))), st .rsi 0 .rax, st .rsi 8 .rdx,
-       addi .rsi 16, addi .rbx 16, addi .rbp 1, addi .r13 1, .alu .cmp .r13 (.reg .r12)])
+       addi .rsi 16, addi .rbx 16, addi .r13 1, addi .r10 1, .alu .cmp .r10 (.reg .r12)])
 
-/-- `r13 ← 0`, `rsi ← W + bufO`. -/
-def bufStart : List Instr := [.alu32 .xor .r13 (.reg .r13), mvr .rsi .r15, addi .rsi bufO]
+/-- `r10 ← 0`, `rsi ← W + bufO`. -/
+def bufStart : List Instr := [.alu32 .xor .r10 (.reg .r10), mvr .rsi .r15, addi .rsi bufO]
 
 /-- Add the `r12` blocks at `W + bufO` to the sum. -/
 def hashSum : Prog isa :=
   .seq (.block bufStart)
-    (.loop (.block (xor16 .rsi 0 sumO ++ [addi .rsi 16, addi .r13 1, .alu .cmp .r13 (.reg .r12)])) .ne)
+    (.loop (.block (xor16 .rsi 0 sumO ++ [addi .rsi 16, addi .r10 1, .alu .cmp .r10 (.reg .r12)])) .ne)
 
 /-- A chunk of up to 8 blocks: `r12 ← min(8, blocks left)`, fill, encipher,
 add; then on to the next (ZF set when none are left). The blocks left are
@@ -298,7 +298,7 @@ def hashRest : Prog isa :=
 def hash : Prog isa :=
   .seq (.block (zero16 sumO ++ zero16 ohO ++
       [ld .rbx .r15 aadO, ld .rax .r15 alenO, mvr .rcx .rax, .alu .and .rcx (.imm 15),
-       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .rbp (.imm 1),
+       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .r13 (.imm 1),
        .alu .test .rax (.reg .rax)]))
     (.seq (.ite .e (.block []) (.loop (hashChunk c) .ne))
       (.seq (.block [ld .r12 .r15 tmpO, .alu .test .r12 (.reg .r12)])
@@ -306,9 +306,9 @@ def hash : Prog isa :=
 
 /-! ## The whole blocks -/
 
-/-- The offset of block `i` (in `rbp`): `Offset ← Offset ⊕ L_{ntz(i)}`, in
+/-- The offset of block `i` (in `rsi`): `Offset ← Offset ⊕ L_{ntz(i)}`, in
 `xmm0`. -/
-def nextOffset : List Instr := lAddr ++ ([.movdquLoad .xmm2 (at_ .rcx tblO), .xop (.bin .pxor .xmm0 .xmm2)] : List Instr)
+def nextOffset : List Instr := lAddr .rsi ++ ([.movdquLoad .xmm2 (at_ .rcx tblO), .xop (.bin .pxor .xmm0 .xmm2)] : List Instr)
 
 /-- The checksum, in `xmm1`, `⊕=` the block in `xmm3`. -/
 def addCk : Instr := .xop (.bin .pxor .xmm1 .xmm3)
@@ -317,7 +317,7 @@ def addCk : Instr := .xop (.bin .pxor .xmm1 .xmm3)
 def xorOfs : Instr := .xop (.bin .pxor .xmm3 .xmm0)
 
 /-- On to the next block. -/
-def nextBlock : List Instr := [addi .rbx 16, addi .rbp 1]
+def nextBlock : List Instr := [addi .rbx 16, addi .rsi 1]
 
 /-- `Offset ← Offset ⊕ x`, `x` holding `L_{ntz(i)}`. -/
 def ofsX (x : XReg) : List Instr := [.xop (.bin .pxor .xmm0 x)]
@@ -335,7 +335,7 @@ def quad (body : List Instr) : List Instr :=
     blockStep nextOffset body ++ ([.alu .sub .r12 (.imm 4), .alu .cmp .r12 (.imm 4)] : List Instr)
 
 /-- A pass over the `r12` whole blocks of the data at `rbx` (`r12 > 0`),
-with `i` from 1 in `rbp`, the offset and the checksum in `xmm0` and `xmm1`
+with `i` from 1 in `rsi`, the offset and the checksum in `xmm0` and `xmm1`
 (from `W` and back): each block through `blockStep body` after its
 offset, four at a time while at least four are left, then one at a time. -/
 def pass (body : List Instr) : Prog isa :=
@@ -350,10 +350,10 @@ def pass (body : List Instr) : Prog isa :=
 third pass, the offsets recomputed from `Offset_0`); `rbx` the data, `r13`
 their number. -/
 def whole (f : Impl.Aes.X86_64.Blocks) (pre post : List Instr) : Prog isa :=
-  .seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)])
+  .seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)])
     (.seq (pass pre)
       (.seq (callBlocks f [ld .rdx .r15 dataO, mvr .rcx .r13])
-        (.seq (.block (copy16 o0O ofsO ++ [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)]))
+        (.seq (.block (copy16 o0O ofsO ++ [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)]))
           (pass post))))
 
 /-! ## The rest of the data and the tag -/

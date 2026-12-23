@@ -933,7 +933,7 @@ structure BodyPost (enc : Bool) (K W D : Addr) (R n : Nat) (l o0 : Block) (s s' 
       else Spec.Ocb.xor (bytesAt s.mem (D + BitVec.ofNat 64 (16 * (n / 16))) (n % 16))
         (Spec.Ocb.toBytes (aesWith R (bytesAt s.mem K (16 * (R + 1))) (offAt o0 l (n / 16) ^^^ l)))) else 0)
   fr : Frame (bodyW W D n) s.mem s'.mem
-  gpr : ∀ x, x ∉ [Reg.rax, .rdx, .rcx, .r8, .r9, .r11, .r12, .r13, .rbx, .rsi, .rbp] → s'.gpr x = s.gpr x
+  gpr : ∀ x, x ∉ [Reg.rax, .rdx, .rcx, .r8, .r9, .r11, .r12, .r13, .rbx, .rsi] → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
 
@@ -953,10 +953,10 @@ theorem body_ok (enc : Bool) {s : State} {K W SP D : Addr} {wn R n : Nat} {l o0 
     H.env.perm.wR (d := lenO) (n := 8) (by simp only [lenO]; omega_arith) hw
   have hD : s.mem.readW (W + 208#64) 64 = D := H.data
   have hL : s.mem.readW (W + 216#64) 64 = BitVec.ofNat 64 n := H.len
-  obtain ⟨s₁, run₁, r11₁, r12₁, rbp₁, g₁, m₁, rd₁, wr₁, xo₁⟩ : ∃ s₁, runBlock isa
-      [ld .r11 .r15 dataO, ld .r12 .r15 lenO, Impl.AesOcb.X86_64.mvr .rbp .r12, .shift .shr .r12 4] s = some s₁ ∧
-      s₁.gpr .r11 = D ∧ s₁.gpr .r12 = BitVec.ofNat 64 (n / 16) ∧ s₁.gpr .rbp = BitVec.ofNat 64 n ∧
-      (∀ x, x ≠ .r11 → x ≠ .r12 → x ≠ .rbp → s₁.gpr x = s.gpr x) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
+  obtain ⟨s₁, run₁, r11₁, r12₁, r14₁, g₁, m₁, rd₁, wr₁, xo₁⟩ : ∃ s₁, runBlock isa
+      [ld .r11 .r15 dataO, ld .r12 .r15 lenO, Impl.AesOcb.X86_64.mvr .r14 .r12, .shift .shr .r12 4] s = some s₁ ∧
+      s₁.gpr .r11 = D ∧ s₁.gpr .r12 = BitVec.ofNat 64 (n / 16) ∧ s₁.gpr .r14 = BitVec.ofNat 64 n ∧
+      (∀ x, x ≠ .r11 → x ≠ .r12 → x ≠ .r14 → s₁.gpr x = s.gpr x) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
       s₁.wr = s.wr ∧ s₁.xmm = s.xmm := by
     refine ⟨_, by orun [H.env.r15, rD, rL, hD, hL], ?_, ?_, ?_, fun x h1 h2 h3 => ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, gpr_setFlags, ite_true, reduceCtorEq, ite_false]
@@ -997,28 +997,33 @@ theorem body_ok (enc : Bool) {s : State} {K W SP D : Addr} {wn R n : Nat} {l o0 
   have e1 : ofO = 512 := rfl
   have e2 : c8O = 496 := rfl
   have e3 : ljO = 336 := rfl
-  have rbp₂ : s₂.gpr .rbp = BitVec.ofNat 64 n := by rw [Q₂.gpr _ (by decide), rbp₁]
+  have r14₂ : s₂.gpr .r14 = BitVec.ofNat 64 n := by rw [Q₂.gpr _ (by decide), r14₁]
+  have rdi₂ : s₂.gpr .rdi = K := by rw [Q₂.gpr _ (by decide), rdi₁]
   have h15₂ : s₂.gpr .r15 = W := by rw [Q₂.gpr _ (by decide), P.r15]
-  obtain ⟨s₃, run₃, rbx₃, r12₃, zf₃, g₃, m₃, rd₃, wr₃, x₃⟩ : ∃ s₃, runBlock isa
-      [Impl.AesOcb.X86_64.mvr .rbx .r11, Impl.AesOcb.X86_64.mvr .r12 .rbp, .alu .and .r12 (.imm 15)] s₂ = some s₃ ∧
+  obtain ⟨s₃, run₃, rbx₃, r12₃, r14₃, zf₃, g₃, m₃, rd₃, wr₃, x₃⟩ : ∃ s₃, runBlock isa
+      [Impl.AesOcb.X86_64.mvr .rbx .r11, Impl.AesOcb.X86_64.mvr .r12 .r14, Impl.AesOcb.X86_64.mvr .r14 .rdi,
+        .alu .and .r12 (.imm 15)] s₂ = some s₃ ∧
       s₃.gpr .rbx = D + BitVec.ofNat 64 (16 * (n / 16)) ∧ s₃.gpr .r12 = BitVec.ofNat 64 (n % 16) ∧
-      s₃.zf = some (decide (n % 16 = 0)) ∧ (∀ x, x ≠ .rbx → x ≠ .r12 → s₃.gpr x = s₂.gpr x) ∧ s₃.mem = s₂.mem ∧
+      s₃.gpr .r14 = K ∧
+      s₃.zf = some (decide (n % 16 = 0)) ∧ (∀ x, x ≠ .rbx → x ≠ .r12 → x ≠ .r14 → s₃.gpr x = s₂.gpr x) ∧
+      s₃.mem = s₂.mem ∧
       s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr ∧ s₃.xmm = s₂.xmm := by
     have e15 : BitVec.signExtend 64 (15 : BitVec 32) = 15#64 := by decide
     have ea : BitVec.ofNat 64 n &&& 15#64 = BitVec.ofNat 64 (n % 16) := by
       rw [and15', BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
-    refine ⟨_, by orun [], ?_, ?_, ?_, fun x h1 h2 => ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨_, by orun [], ?_, ?_, ?_, ?_, fun x h1 h2 h3 => ?_, ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, reduceCtorEq, ite_false, Q₂.r11]
-    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, reduceCtorEq, ite_false, e15, rbp₂, ea]
+    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, reduceCtorEq, ite_false, e15, r14₂, ea]
+    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, ite_true, reduceCtorEq, ite_false, rdi₂]
     · simp only [zf_setReg, zf_arithFlags, zf_setFlags, gpr_setReg, gpr_arithFlags, ite_true, reduceCtorEq,
-        ite_false, e15, rbp₂, ea]
+        ite_false, e15, r14₂, ea]
       by_cases h : n % 16 = 0
       · simp [h]
       · have : BitVec.ofNat 64 (n % 16) ≠ 0#64 := fun h' => h (by
           have := congrArg BitVec.toNat h'
           rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)] at this)
         simp [h, this]
-    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, h1, h2, ite_false]
+    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, h1, h2, h3, ite_false]
     all_goals simp only [mem_setReg, mem_arithFlags, mem_setFlags, rd_setReg, rd_arithFlags, rd_setFlags, wr_setReg,
       wr_arithFlags, wr_setFlags, xmm_setReg, xmm_arithFlags, xmm_setFlags]
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
@@ -1090,12 +1095,14 @@ theorem body_ok (enc : Bool) {s : State} {K W SP D : Addr} {wn R n : Nat} {l o0 
       · exact ⟨_, by simp [bodyW], fun _ h => h⟩
       · exact ⟨⟨D, n⟩, by simp [bodyW], Region.sub_prefix (by omega_arith)⟩
   have fr₃ : Frame (bodyW W D n) s.mem s₃.mem := by rw [m₃, ← m₁]; exact Q₂.fr.sub hsub
-  have g₃' : ∀ x, x ∉ [Reg.rax, .rdx, .rcx, .r8, .r9, .r11, .r12, .r13, .rbx, .rsi, .rbp] → s₃.gpr x = s.gpr x :=
+  have g₃' : ∀ x, x ∉ [Reg.rax, .rdx, .rcx, .r8, .r9, .r11, .r12, .r13, .rbx, .rsi] → s₃.gpr x = s.gpr x :=
     fun x hx => by
+      by_cases h14 : x = .r14
+      · subst h14; rw [r14₃, H.env.r14]
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-      rw [g₃ x hx.2.2.2.2.2.2.2.2.1 hx.2.2.2.2.2.2.1, Q₂.gpr x (by simp [hx.1, hx.2.1, hx.2.2.1, hx.2.2.2.1,
+      rw [g₃ x hx.2.2.2.2.2.2.2.2.1 hx.2.2.2.2.2.2.1 h14, Q₂.gpr x (by simp [hx.1, hx.2.1, hx.2.2.1, hx.2.2.2.1,
         hx.2.2.2.2.1, hx.2.2.2.2.2.1, hx.2.2.2.2.2.2.1, hx.2.2.2.2.2.2.2.1]),
-        g₁ x (fun h => hx.2.2.2.2.2.1 h) (fun h => hx.2.2.2.2.2.2.1 h) (fun h => hx.2.2.2.2.2.2.2.2.2.2 h)]
+        g₁ x (fun h => hx.2.2.2.2.2.1 h) (fun h => hx.2.2.2.2.2.2.1 h) h14]
   by_cases hr : n % 16 = 0
   · refine WP.ite true (by simp [isa, eval, zf₃, hr]) (fun _ => WP.block_nil ?_) (fun h => absurd h (by decide))
     have hb0 : ∀ (mem : Mem) (p : Addr), bytesAt mem p 0 = [] := fun _ _ => rfl
@@ -1121,9 +1128,9 @@ theorem body_ok (enc : Bool) {s : State} {K W SP D : Addr} {wn R n : Nat} {l o0 
       env := E₃
       rdi := by rw [g₃' _ (by decide), H.rdi]
       rounds := H.rounds
-      rsi := by rw [g₃ _ (by decide) (by decide), Q₂.gpr _ (by decide), P.rsi]
+      rsi := by rw [g₃ _ (by decide) (by decide) (by decide), Q₂.gpr _ (by decide), P.rsi]
       r10 := by
-        rw [g₃ _ (by decide) (by decide), Q₂.gpr _ (by decide), g₃ _ (by decide) (by decide), Q₂.gpr _ (by decide),
+        rw [g₃ _ (by decide) (by decide) (by decide), Q₂.gpr _ (by decide), g₃ _ (by decide) (by decide) (by decide), Q₂.gpr _ (by decide),
           P.r10]
       rbx := rbx₃
       r12 := r12₃
@@ -1166,9 +1173,9 @@ theorem body_ok (enc : Bool) {s : State} {K W SP D : Addr} {wn R n : Nat} {l o0 
         · exact ⟨⟨D, n⟩, by simp [bodyW], Offset.sub_base D (by omega_arith)⟩
       gpr := fun x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-        rw [Q₄.gpr x (by simp [hx.1, hx.2.1, hx.2.2.1, hx.2.2.2.2.2.2.2.2.2.1]), g₃' x (by simp [hx.1, hx.2.1,
+        rw [Q₄.gpr x (by simp [hx.1, hx.2.1, hx.2.2.1, hx.2.2.2.2.2.2.2.2.2]), g₃' x (by simp [hx.1, hx.2.1,
           hx.2.2.1, hx.2.2.2.1, hx.2.2.2.2.1, hx.2.2.2.2.2.1, hx.2.2.2.2.2.2.1, hx.2.2.2.2.2.2.2.1, hx.2.2.2.2.2.2.2.2.1,
-          hx.2.2.2.2.2.2.2.2.2.1, hx.2.2.2.2.2.2.2.2.2.2])]
+          hx.2.2.2.2.2.2.2.2.2])]
       rd := by rw [Q₄.rd, rd₃, Q₂.rd, rd₁]
       wr := by rw [Q₄.wr, wr₃, Q₂.wr, wr₁] }
 

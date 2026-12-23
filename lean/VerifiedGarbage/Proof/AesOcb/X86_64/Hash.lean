@@ -26,7 +26,7 @@ section
 Untrusted: everything here is checked by Lean. After `j` of the `m` whole
 blocks of the associated data `a`, `HInv` holds: the sum and the offset of
 `HASH` are `Sum_j` and `Offset_j` (`Proof.Ocb.hsum`, `Proof.Ocb.offAt`),
-`rbx` points at block `j`, `rbp` is `j + 1`, and `m − j` is kept in `W`.
+`rbx` points at block `j`, `r13` is `j + 1`, and `m − j` is kept in `W`.
 `hashChunk` takes `c = min(8, m − j)` blocks: fills the buffer with each
 block XORed with its offset (`fill_ok`), enciphers the buffer, adds it to
 the sum (`hashSum_ok`), and leaves `HInv` at `j + c` (`hashChunk_ok`).
@@ -73,7 +73,7 @@ structure HInv (K W SP D : Addr) (n : Nat) (ciph : Cipher) (l : Block) (A : Addr
   sum : blockAtMem s.mem (W + BitVec.ofNat 64 sumO) = hsum ciph l a j
   oh : blockAtMem s.mem (W + BitVec.ofNat 64 ohO) = offAt 0 l j
   rbx : s.gpr .rbx = A + BitVec.ofNat 64 (16 * j)
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (j + 1)
+  r13 : s.gpr .r13 = BitVec.ofNat 64 (j + 1)
   alen : s.mem.readW (W + BitVec.ofNat 64 alenO) 64 = BitVec.ofNat 64 (a.length / 16 - j)
   rest : s.mem.readW (W + BitVec.ofNat 64 tmpO) 64 = BitVec.ofNat 64 (a.length % 16)
 
@@ -154,9 +154,9 @@ structure FillInv (K W SP D : Addr) (n : Nat) (ciph : Cipher) (l : Block) (A : A
   rd : t.rd = s₀.rd
   wr : t.wr = s₀.wr
   rbx : t.gpr .rbx = A + BitVec.ofNat 64 (16 * (j + i))
-  rbp : t.gpr .rbp = BitVec.ofNat 64 (j + i + 1)
+  r13 : t.gpr .r13 = BitVec.ofNat 64 (j + i + 1)
   rsi : t.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * i)
-  r13 : t.gpr .r13 = BitVec.ofNat 64 i
+  r10 : t.gpr .r10 = BitVec.ofNat 64 i
   r12 : t.gpr .r12 = BitVec.ofNat 64 c
   oh : blockAtMem t.mem (W + BitVec.ofNat 64 ohO) = offAt 0 l (j + i)
   buf : ∀ k < i, blockAtMem t.mem (W + BitVec.ofNat 64 (384 + 16 * k)) = blockAt a (j + k) ^^^ offAt 0 l (j + k + 1)
@@ -175,7 +175,7 @@ theorem fill_step {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {A :
   obtain hAW : (⟨A + BitVec.ofNat 64 (16 * (j + i)), 16⟩ : Region).Disjoint ⟨W, 3584⟩ :=
     (C.buf.slice (a := 16 * (j + i)) (k := 16) (by omega_arith)).w
   obtain ⟨M, T, hM⟩ := C.tbl' F.frame
-  refine WP.mono (hashFill_ok L F.env hi hc (by have := C.short; omega_arith) F.rbp F.rbx F.rsi F.r13 F.r12 T (by omega_arith)
+  refine WP.mono (hashFill_ok L F.env hi hc (by have := C.short; omega_arith) F.r13 F.rbx F.rsi F.r10 F.r12 T (by omega_arith)
     F.oh hA hAW) fun t' P => ⟨?_, P.zf⟩
   obtain hfr : ∀ r ∈ [(⟨W + BitVec.ofNat 64 ohO, 16⟩ : Region),
       ⟨W + BitVec.ofNat 64 (384 + 16 * i), 16⟩], ∃ r' ∈ hashR W SP, Region.Sub r r' := by
@@ -211,9 +211,9 @@ theorem fill_step {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {A :
       rd := by rw [P.rd, F.rd]
       wr := by rw [P.wr, F.wr]
       rbx := by rw [P.rbx, show j + i + 1 = j + (i + 1) by omega_arith]
-      rbp := by rw [P.rbp, show j + i + 2 = j + (i + 1) + 1 by omega_arith]
+      r13 := by rw [P.r13, show j + i + 2 = j + (i + 1) + 1 by omega_arith]
       rsi := P.rsi
-      r13 := P.r13
+      r10 := P.r10
       r12 := by rw [P.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
         (by decide) (by decide), F.r12]
       oh := by rw [P.oh]; rfl
@@ -242,9 +242,9 @@ theorem fill_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {A : A
 /-! ## Adding the buffer to the sum -/
 
 theorem bufStart_ok {W : Addr} {t : State} (h15 : t.gpr .r15 = W) :
-    ∃ t', runBlock isa bufStart t = some t' ∧ t'.gpr .r13 = BitVec.ofNat 64 0 ∧
+    ∃ t', runBlock isa bufStart t = some t' ∧ t'.gpr .r10 = BitVec.ofNat 64 0 ∧
       t'.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * 0) ∧
-      (∀ r, r ≠ .r13 → r ≠ .rsi → t'.gpr r = t.gpr r) ∧ t'.mem = t.mem ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+      (∀ r, r ≠ .r10 → r ≠ .rsi → t'.gpr r = t.gpr r) ∧ t'.mem = t.mem ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   refine ⟨_, by orun [bufStart, h15], ?_, ?_, fun r h1 h2 => ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, BitVec.xor_self, sext0]
   · simp only [gpr_setReg, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, h15]
@@ -253,12 +253,12 @@ theorem bufStart_ok {W : Addr} {t : State} (h15 : t.gpr .r15 = W) :
 
 /-- The sum loop after `k` of the `c` blocks of the buffer. -/
 theorem sumStep_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {k c : Nat} (hk : k < c)
-    (hc : c ≤ 8) (hsi : t.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * k)) (h13 : t.gpr .r13 = BitVec.ofNat 64 k)
+    (hc : c ≤ 8) (hsi : t.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * k)) (h13 : t.gpr .r10 = BitVec.ofNat 64 k)
     (h12 : t.gpr .r12 = BitVec.ofNat 64 c) :
-    ∃ t', runBlock isa (xor16 .rsi 0 sumO ++ [addi .rsi 16, addi .r13 1, .alu .cmp .r13 (.reg .r12)]) t = some t' ∧
+    ∃ t', runBlock isa (xor16 .rsi 0 sumO ++ [addi .rsi 16, addi .r10 1, .alu .cmp .r10 (.reg .r12)]) t = some t' ∧
       BlkStep W sumO (blockAtMem t.mem (W + BitVec.ofNat 64 sumO) ^^^
-        blockAtMem t.mem (W + BitVec.ofNat 64 (384 + 16 * k))) [.rax, .rdx, .rsi, .r13] t t' ∧
-      t'.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * (k + 1)) ∧ t'.gpr .r13 = BitVec.ofNat 64 (k + 1) ∧
+        blockAtMem t.mem (W + BitVec.ofNat 64 (384 + 16 * k))) [.rax, .rdx, .rsi, .r10] t t' ∧
+      t'.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * (k + 1)) ∧ t'.gpr .r10 = BitVec.ofNat 64 (k + 1) ∧
       t'.zf = some (decide (k + 1 = c)) := by
   have h15 := E.r15
   obtain e0 : W + BitVec.ofNat 64 (384 + 16 * k) + BitVec.ofNat 64 0 = W + BitVec.ofNat 64 (384 + 16 * k) :=
@@ -268,7 +268,7 @@ theorem sumStep_ok {K W SP : Addr} {t : State} (E : Env K W SP t) {k c : Nat} (h
     (E.perm.wW (by decide)) (E.perm.wW (by decide))
   rw [e0] at B₁
   obtain hsi₁ : t₁.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * k) := by rw [B₁.gpr _ (by decide), hsi]
-  obtain h13₁ : t₁.gpr .r13 = BitVec.ofNat 64 k := by rw [B₁.gpr _ (by decide), h13]
+  obtain h13₁ : t₁.gpr .r10 = BitVec.ofNat 64 k := by rw [B₁.gpr _ (by decide), h13]
   obtain h12₁ : t₁.gpr .r12 = BitVec.ofNat 64 c := by rw [B₁.gpr _ (by decide), h12]
   refine ⟨_, by rw [runBlock_append, run₁, Option.bind_some]; orun [hsi₁, h13₁, h12₁], ?_, ?_, ?_, ?_⟩
   · exact ⟨B₁.frame, B₁.val, fun r hr => by
@@ -298,21 +298,21 @@ theorem hashSum_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP 
     (hg : ∀ k < c, blockAtMem t.mem (W + BitVec.ofNat 64 (384 + 16 * k)) = g k) :
     WP isa hashSum t fun t' => Frame [⟨W + BitVec.ofNat 64 sumO, 16⟩] t.mem t'.mem ∧
       blockAtMem t'.mem (W + BitVec.ofNat 64 sumO) = sumOf (blockAtMem t.mem (W + BitVec.ofNat 64 sumO)) g c ∧
-      (∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rsi → r ≠ .r13 → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
+      (∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rsi → r ≠ .r10 → t'.gpr r = t.gpr r) ∧ t'.rd = t.rd ∧ t'.wr = t.wr := by
   obtain ⟨t₁, run₁, r13₁, rsi₁, g₁, m₁, rd₁, wr₁⟩ := bufStart_ok (W := W) (t := t) E.r15
   unfold hashSum
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   refine WP.loop (M := isa) (c := .ne)
     (fun (k : Nat) (u : State) => ∃ i, k = c - i ∧ i < c ∧ Env K W SP u ∧
-      u.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * i) ∧ u.gpr .r13 = BitVec.ofNat 64 i ∧
+      u.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * i) ∧ u.gpr .r10 = BitVec.ofNat 64 i ∧
       Frame [⟨W + BitVec.ofNat 64 sumO, 16⟩] t.mem u.mem ∧
       blockAtMem u.mem (W + BitVec.ofNat 64 sumO) = sumOf (blockAtMem t.mem (W + BitVec.ofNat 64 sumO)) g i ∧
-      (∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rsi → r ≠ .r13 → u.gpr r = t.gpr r) ∧ u.rd = t.rd ∧ u.wr = t.wr)
+      (∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rsi → r ≠ .r10 → u.gpr r = t.gpr r) ∧ u.rd = t.rd ∧ u.wr = t.wr)
     ?_ (c - 0) _ ⟨0, rfl, hc0, E.keep (fun r hr => g₁ r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide)
       (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide)) rd₁ wr₁, rsi₁, r13₁, by rw [m₁]; exact Frame.refl _ _,
       by rw [m₁]; rfl, fun r _ _ h3 h4 => g₁ r h4 h3, rd₁, wr₁⟩
-  rintro k u ⟨i, rfl, hi, Eu, rsi, r13, fr, sum, gu, rd, wr⟩
-  obtain ⟨u', run', B, rsi', r13', zf'⟩ := sumStep_ok Eu hi hc rsi r13 (by
+  rintro k u ⟨i, rfl, hi, Eu, rsi, r10, fr, sum, gu, rd, wr⟩
+  obtain ⟨u', run', B, rsi', r10', zf'⟩ := sumStep_ok Eu hi hc rsi r10 (by
     rw [gu _ (by decide) (by decide) (by decide) (by decide), h12])
   refine WP.of_runBlock ⟨u', run', ?_⟩
   obtain Eu' : Env K W SP u' := Eu.keep (fun r hr => B.gpr r (by simp at hr; rcases hr with rfl | rfl | rfl <;> decide))
@@ -325,13 +325,13 @@ theorem hashSum_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP 
   obtain fr' : Frame [⟨W + BitVec.ofNat 64 sumO, 16⟩] t.mem u'.mem := fr.trans B.frame
   obtain sum' : blockAtMem u'.mem (W + BitVec.ofNat 64 sumO) = sumOf (blockAtMem t.mem (W + BitVec.ofNat 64 sumO)) g (i + 1) := by
     rw [B.val, sum, hbuf]; rfl
-  obtain gu' : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rsi → r ≠ .r13 → u'.gpr r = t.gpr r := fun r h1 h2 h3 h4 => by
+  obtain gu' : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rsi → r ≠ .r10 → u'.gpr r = t.gpr r := fun r h1 h2 h3 h4 => by
     rw [B.gpr r (by simp [h1, h2, h3, h4]), gu r h1 h2 h3 h4]
   by_cases he : i + 1 = c
   · left
     exact ⟨(eval_ne zf').trans (by simp [he]), fr', he ▸ sum', gu', by rw [B.rd, rd], by rw [B.wr, wr]⟩
   · right
-    exact ⟨(eval_ne zf').trans (by simp [he]), c - (i + 1), by omega_arith, i + 1, rfl, by omega_arith, Eu', rsi', r13', fr',
+    exact ⟨(eval_ne zf').trans (by simp [he]), c - (i + 1), by omega_arith, i + 1, rfl, by omega_arith, Eu', rsi', r10', fr',
       sum', gu', by rw [B.rd, rd], by rw [B.wr, wr]⟩
 
 /-! ## A chunk -/
@@ -360,9 +360,9 @@ theorem chunkFill_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {
       rd := by rw [rd₁, H.rd]
       wr := by rw [wr₁, H.wr]
       rbx := by rw [g₁ _ (by decide) (by decide), H.rbx]; rfl
-      rbp := by rw [g₁ _ (by decide) (by decide), H.rbp]
+      r13 := by rw [g₁ _ (by decide) (by decide), H.r13]
       rsi := rsi₁
-      r13 := r13₁
+      r10 := r13₁
       r12 := by rw [g₁ _ (by decide) (by decide), h12]
       oh := by rw [m₁, H.oh]; rfl
       buf := fun k hk => absurd hk (Nat.not_lt_zero _)
@@ -390,9 +390,9 @@ theorem chunkRest_ok (v : BlocksImpl) {K W SP D : Addr} {n R : Nat} {ciph : Ciph
       rd := by rw [rd₁, H.rd]
       wr := by rw [wr₁, H.wr]
       rbx := by rw [g₁ _ (by decide) (by decide), H.rbx]; rfl
-      rbp := by rw [g₁ _ (by decide) (by decide), H.rbp]
+      r13 := by rw [g₁ _ (by decide) (by decide), H.r13]
       rsi := rsi₁
-      r13 := r13₁
+      r10 := r13₁
       r12 := by rw [g₁ _ (by decide) (by decide), h12]
       oh := by rw [m₁, H.oh]; rfl
       buf := fun k hk => absurd hk (Nat.not_lt_zero _)
@@ -479,7 +479,7 @@ theorem chunkRest_ok (v : BlocksImpl) {K W SP D : Addr} {n R : Nat} {ciph : Ciph
   · simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_false]
     rw [g₄ _ (by decide) (by decide) (by decide) (by decide), P₃.saved _ (by decide), F.rbx]
   · simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_false]
-    rw [g₄ _ (by decide) (by decide) (by decide) (by decide), P₃.saved _ (by decide), F.rbp]
+    rw [g₄ _ (by decide) (by decide) (by decide) (by decide), P₃.saved _ (by decide), F.r13]
   · simp only [mem_setReg, mem_arithFlags, Mem.readW_writeW_self64]
     have hs := C.short
     rw [Proof.AesCcm.X86_64.ofNat_sub (show c ≤ a.length / 16 - j by omega_arith) (by omega_arith),
@@ -523,7 +523,7 @@ theorem chunkHead_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {
       sum := by rw [m₁, H.sum]
       oh := by rw [m₁, H.oh]
       rbx := by rw [g₁ _ (by decide), H.rbx]
-      rbp := by rw [g₁ _ (by decide), H.rbp]
+      r13 := by rw [g₁ _ (by decide), H.r13]
       alen := by rw [m₁, H.alen]
       rest := by rw [m₁, H.rest] }
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
@@ -548,7 +548,7 @@ theorem chunkHead_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {
         sum := by rw [m₂, H₁.sum]
         oh := by rw [m₂, H₁.oh]
         rbx := by rw [g₂ _ (by decide), H₁.rbx]
-        rbp := by rw [g₂ _ (by decide), H₁.rbp]
+        r13 := by rw [g₂ _ (by decide), H₁.r13]
         alen := by rw [m₂, H₁.alen]
         rest := by rw [m₂, H₁.rest] }
     refine WP.of_runBlock ⟨t₂, run₂, ?_⟩
@@ -718,7 +718,7 @@ theorem hashTail_ok (v : BlocksImpl) {K W SP D : Addr} {n R : Nat} {ciph : Ciphe
       sum := by rw [m₁, H.sum]
       oh := by rw [m₁, H.oh]
       rbx := by rw [g₁ _ (by decide), H.rbx]
-      rbp := by rw [g₁ _ (by decide), H.rbp]
+      r13 := by rw [g₁ _ (by decide), H.r13]
       alen := by rw [m₁, H.alen]
       rest := by rw [m₁, H.rest] }
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
@@ -737,7 +737,7 @@ theorem hashHead_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {A
     (halen : s₀.mem.readW (W + BitVec.ofNat 64 alenO) 64 = BitVec.ofNat 64 a.length) :
     WP isa (.block (zero16 sumO ++ zero16 ohO ++
       [ld .rbx .r15 aadO, ld .rax .r15 alenO, mvr .rcx .rax, .alu .and .rcx (.imm 15),
-       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .rbp (.imm 1),
+       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .r13 (.imm 1),
        .alu .test .rax (.reg .rax)])) s₀ fun s =>
       HInv K W SP D n ciph l A a s₀ s 0 ∧ s.zf = some (decide (a.length / 16 = 0)) := by
   have L := C.lay
@@ -766,12 +766,12 @@ theorem hashHead_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {A
   obtain e1 : BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 := by decide
   obtain ⟨s₃, run₃, rbx₃, rbp₃, zf₃, m₃, g₃, rd₃, wr₃⟩ : ∃ s₃, runBlock isa
       [ld .rbx .r15 aadO, ld .rax .r15 alenO, mvr .rcx .rax, .alu .and .rcx (.imm 15),
-       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .rbp (.imm 1),
+       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .r13 (.imm 1),
        .alu .test .rax (.reg .rax)] s₂ = some s₃ ∧
-      s₃.gpr .rbx = A ∧ s₃.gpr .rbp = BitVec.ofNat 64 1 ∧ s₃.zf = some (decide (a.length / 16 = 0)) ∧
+      s₃.gpr .rbx = A ∧ s₃.gpr .r13 = BitVec.ofNat 64 1 ∧ s₃.zf = some (decide (a.length / 16 = 0)) ∧
       s₃.mem = (s₂.mem.writeW (W + BitVec.ofNat 64 112) (BitVec.ofNat 64 (a.length % 16))).writeW
         (W + BitVec.ofNat 64 248) (BitVec.ofNat 64 (a.length / 16)) ∧
-      (∀ r, r ≠ .rbx → r ≠ .rax → r ≠ .rcx → r ≠ .rbp → s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
+      (∀ r, r ≠ .rbx → r ≠ .rax → r ≠ .rcx → r ≠ .r13 → s₃.gpr r = s₂.gpr r) ∧ s₃.rd = s₂.rd ∧ s₃.wr = s₂.wr := by
     refine ⟨_, by orun [h15₂, r₁, r₂, w₁, w₂, haad₂, halen₂], ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 => ?_, ?_, ?_⟩
     · simp only [gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq]
     · simp only [gpr_setReg, gpr_setFlags, gpr_arithFlags, ite_true, ite_false, reduceCtorEq, e1]
@@ -821,7 +821,7 @@ theorem hashHead_ok {K W SP D : Addr} {n R : Nat} {ciph : Cipher} {l : Block} {A
         rfl
       oh := by rw [kB (by decide), B₂.val]; rfl
       rbx := by rw [rbx₃]; simp
-      rbp := rbp₃
+      r13 := rbp₃
       alen := by rw [m₃]; simp only [alenO, Nat.sub_zero]; exact Mem.readW_writeW_self64 _ _ _
       rest := by
         rw [m₃]; simp only [tmpO]

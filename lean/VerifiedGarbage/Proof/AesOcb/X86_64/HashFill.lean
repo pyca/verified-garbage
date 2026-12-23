@@ -39,19 +39,19 @@ structure FillPost (W A : Addr) (l : Block) (j i c : Nat) (t t' : State) : Prop 
   buf : blockAtMem t'.mem (W + BitVec.ofNat 64 (384 + 16 * i)) =
     blockAtMem t.mem (A + BitVec.ofNat 64 (16 * (j + i))) ^^^ offAt 0 l (j + i + 1)
   rbx : t'.gpr .rbx = A + BitVec.ofNat 64 (16 * (j + i + 1))
-  rbp : t'.gpr .rbp = BitVec.ofNat 64 (j + i + 2)
+  r13 : t'.gpr .r13 = BitVec.ofNat 64 (j + i + 2)
   rsi : t'.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * (i + 1))
-  r13 : t'.gpr .r13 = BitVec.ofNat 64 (i + 1)
+  r10 : t'.gpr .r10 = BitVec.ofNat 64 (i + 1)
   zf : t'.zf = some (decide (i + 1 = c))
-  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → r ≠ .r11 → r ≠ .rsi → r ≠ .rbx → r ≠ .rbp →
-    r ≠ .r13 → t'.gpr r = t.gpr r
+  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .r8 → r ≠ .r11 → r ≠ .rsi → r ≠ .rbx → r ≠ .r13 →
+    r ≠ .r10 → t'.gpr r = t.gpr r
   rd : t'.rd = t.rd
   wr : t'.wr = t.wr
 
 theorem hashFill_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP t) {A : Addr} {l : Block}
     {j i c : Nat} (hi : i < c) (hc : c ≤ 8) (hj : j + i + 2 < 2 ^ 61)
-    (hbp : t.gpr .rbp = BitVec.ofNat 64 (j + i + 1)) (hbx : t.gpr .rbx = A + BitVec.ofNat 64 (16 * (j + i)))
-    (hsi : t.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * i)) (h13 : t.gpr .r13 = BitVec.ofNat 64 i)
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 (j + i + 1)) (hbx : t.gpr .rbx = A + BitVec.ofNat 64 (16 * (j + i)))
+    (hsi : t.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * i)) (h13 : t.gpr .r10 = BitVec.ofNat 64 i)
     (h12 : t.gpr .r12 = BitVec.ofNat 64 c)
     {M : Nat} (T : Tbl W l M t.mem) (hM : j + i + 1 ≤ M)
     (hoh : blockAtMem t.mem (W + BitVec.ofNat 64 ohO) = offAt 0 l (j + i))
@@ -77,9 +77,9 @@ theorem hashFill_ok {K W SP : Addr} (L : Lay K W SP) {t : State} (E : Env K W SP
   have hsi₂ : t₂.gpr .rsi = W + BitVec.ofNat 64 (384 + 16 * i) := by
     rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), hsi]
   have h15₂ : t₂.gpr .r15 = W := by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), E.r15]
-  have hbp₂ : t₂.gpr .rbp = BitVec.ofNat 64 (j + i + 1) := by
+  have hbp₂ : t₂.gpr .r13 = BitVec.ofNat 64 (j + i + 1) := by
     rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), hbp]
-  have h13₂ : t₂.gpr .r13 = BitVec.ofNat 64 i := by
+  have h13₂ : t₂.gpr .r10 = BitVec.ofNat 64 i := by
     rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), h13]
   have h12₂ : t₂.gpr .r12 = BitVec.ofNat 64 c := by
     rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), h12]

@@ -507,9 +507,9 @@ theorem pass_one {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {nl n
     {fB : Block → Block → Block} {fC : Block → Block → Block → Block} (hB : BodyOk body fB fC)
     {t : State} (o : One K W SP R N A D nl n tl t) (hD : DBuf K W SP t D (16 * m)) (hm0 : 0 < m)
     {l : Block} (hT : ∃ M, Tbl W l M t.mem ∧ m ≤ M)
-    (hbx : t.gpr .rbx = D) (hbp : t.gpr .rbp = BitVec.ofNat 64 1) (h12 : t.gpr .r12 = BitVec.ofNat 64 m) :
+    (hbx : t.gpr .rbx = D) (hbp : t.gpr .rsi = BitVec.ofNat 64 1) (h12 : t.gpr .r12 = BitVec.ofNat 64 m) :
     WP isa (pass body) t fun t' => One K W SP R N A D nl n tl t' ∧ (∃ M, Tbl W l M t'.mem ∧ m ≤ M) ∧
-      ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → t'.gpr r = t.gpr r := by
+      ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .rcx → r ≠ .rbx → r ≠ .rsi → r ≠ .r12 → t'.gpr r = t.gpr r := by
   let O0 := blockAtMem t.mem (W + BitVec.ofNat 64 ofsO)
   let X := fun k => blockAtMem t.mem (D + BitVec.ofNat 64 (16 * k))
   let ckF := ckRec (blockAtMem t.mem (W + BitVec.ofNat 64 ckO)) fun i c => fC c (X i) (offAt O0 l (i + 1))
@@ -541,15 +541,15 @@ theorem wholeA_one {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D : Addr} {nl
     (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3584⟩) (hmn : 16 * m ≤ n) (hm0 : 0 < m)
     {body : List Instr} {fB : Block → Block → Block} {fC : Block → Block → Block → Block}
     (hB : BodyOk body fB fC) {s : State} (h : WRun K W SP R N A D nl n tl m s) :
-    WP isa (.seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)]) (pass body)) s
+    WP isa (.seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)]) (pass body)) s
       (WRun K W SP R N A D nl n tl m) := by
   obtain ⟨o, h13, ⟨l, M, T, hM⟩, hD⟩ := h
   have r₁ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 208) 8 := o.env.perm.wR (by decide)
   have hdata := o.sl.data
   obtain ⟨s₁, run₁, rbx₁, r12₁, rbp₁, g₁, m₁, rd₁, wr₁⟩ : ∃ s₁, runBlock isa
-      [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)] s = some s₁ ∧
-      s₁.gpr .rbx = D ∧ s₁.gpr .r12 = BitVec.ofNat 64 m ∧ s₁.gpr .rbp = BitVec.ofNat 64 1 ∧
-      (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rbp → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
+      [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)] s = some s₁ ∧
+      s₁.gpr .rbx = D ∧ s₁.gpr .r12 = BitVec.ofNat 64 m ∧ s₁.gpr .rsi = BitVec.ofNat 64 1 ∧
+      (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .rsi → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
       s₁.wr = s.wr := by
     refine ⟨_, by orun [o.env.r15, r₁, hdata], ?_, ?_, ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_⟩
     · simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
@@ -587,9 +587,9 @@ theorem whole_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
     {pre post : List Instr} {fB : Block → Block → Block} {fC : Block → Block → Block → Block}
     (hB : BodyOk pre fB fC)
     (hc₁ : ∃ hc, (taint.check (ocbT [.r13] [])
-      (.seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)]) (pass pre)) hc).isSome = true)
+      (.seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)]) (pass pre)) hc).isSome = true)
     (hc₂ : ∃ hc, (taint.check (ocbT [.r13] [])
-      (.seq (.block (copy16 o0O ofsO ++ [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)])) (pass post)) hc).isSome
+      (.seq (.block (copy16 o0O ofsO ++ [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)])) (pass post)) hc).isSome
         = true)
     {P : State → State → Prop}
     (hP : ∀ s₁ s₂, P s₁ s₂ → WRun K W SP R N A D nl n tl m s₁ ∧ WRun K W SP R N A D nl n tl m s₂) :
@@ -698,9 +698,9 @@ theorem body_rel' (v : BlocksImpl) (enc : Bool) {f : Nat → List Byte → Spec.
     {pre post : List Instr} {fC1 fC2 : Block → Block → Block → Block}
     (hB1 : BodyOk pre (fun b o => b ^^^ o) fC1) (hB2 : BodyOk post (fun b o => b ^^^ o) fC2)
     (hc₁ : ∃ hc, (taint.check (ocbT [.r13] [])
-      (.seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)]) (pass pre)) hc).isSome = true)
+      (.seq (.block [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)]) (pass pre)) hc).isSome = true)
     (hc₂ : ∃ hc, (taint.check (ocbT [.r13] [])
-      (.seq (.block (copy16 o0O ofsO ++ [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rbp (.imm 1)])) (pass post)) hc).isSome
+      (.seq (.block (copy16 o0O ofsO ++ [ld .rbx .r15 dataO, mvr .r12 .r13, .mov .rsi (.imm 1)])) (pass post)) hc).isSome
         = true)
     {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) {N A D : Addr} {nl n tl : Nat}
     (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 3584⟩) (hn : n < 2 ^ 64) {P : State → State → Prop}
@@ -806,7 +806,7 @@ section
 Untrusted: everything here is checked by Lean. Each chunk fills its buffer
 and adds it to the sum by code that passes the taint analysis from the
 public slots, the number of blocks left (at `W + alenO`) and the position
-in the associated data (`rbx`, `rbp`); the call between has the same
+in the associated data (`rbx`, `r13`); the call between has the same
 arguments in both runs (`callBlocks_rel`), and so does the rest's. Both runs
 are at the same chunk at each iteration (`chunk_rel`).
 -/
@@ -843,7 +843,7 @@ theorem hashHI_ok (v : BlocksImpl) (C : HCtx K W SP D n R ciph l A a s₀) (E : 
     (halen : s₀.mem.readW (W + BitVec.ofNat 64 alenO) 64 = BitVec.ofNat 64 a.length) :
     WP isa (.seq (.block (zero16 sumO ++ zero16 ohO ++
       [ld .rbx .r15 aadO, ld .rax .r15 alenO, mvr .rcx .rax, .alu .and .rcx (.imm 15),
-       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .rbp (.imm 1),
+       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .r13 (.imm 1),
        .alu .test .rax (.reg .rax)])) (.ite .e (.block []) (.loop (hashChunk (callees v)) .ne))) s₀
       fun t => HInv K W SP D n ciph l A a s₀ t (a.length / 16) := by
   refine WP.seq (WP.mono (hashHead_ok C E haad halen) fun s₃ ⟨H₀, zf₃⟩ => ?_)
@@ -877,7 +877,7 @@ theorem tailHead_ok {t : State} (H : HInv K W SP D n ciph l A a s₀ t (a.length
       sum := by rw [m₁, H.sum]
       oh := by rw [m₁, H.oh]
       rbx := by rw [g₁ _ (by decide), H.rbx]
-      rbp := by rw [g₁ _ (by decide), H.rbp]
+      r13 := by rw [g₁ _ (by decide), H.r13]
       alen := by rw [m₁, H.alen]
       rest := by rw [m₁, H.rest] }, r12₁, zf₁⟩
 
@@ -952,7 +952,7 @@ theorem chunk_rel (v : BlocksImpl) {K W SP D : Addr} {n R : Nat} {ciph₁ ciph�
     rw [hc] at h12
     exact chunkFill_ok C H' (by omega_arith) (by omega_arith) (by omega_arith) h12
   have bX : ∀ s₁ s₂, (k = M - j ∧ j < M ∧ HInv K W SP D n ciph₁ l₁ A a₁ s₀₁ s₁ j ∧
-      HInv K W SP D n ciph₂ l₂ A a₂ s₀₂ s₂ j) → Both K W SP R N A D nl n tl [.rbx, .rbp] [248] s₁ s₂ :=
+      HInv K W SP D n ciph₂ l₂ A a₂ s₀₂ s₂ j) → Both K W SP R N A D nl n tl [.rbx, .r13] [248] s₁ s₂ :=
     fun s₁ s₂ ⟨_, _, H₁, H₂⟩ => by
       have O₁ := H₁.one C₁ o₁
       have O₂ := H₂.one C₂ o₂
@@ -960,10 +960,10 @@ theorem chunk_rel (v : BlocksImpl) {K W SP D : Addr} {n R : Nat} {ciph₁ ciph�
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl
         · rw [H₁.rbx, H₂.rbx]
-        · rw [H₁.rbp, H₂.rbp]
+        · rw [H₁.r13, H₂.r13]
       · simp only [List.mem_singleton] at hd; subst hd
         exact ⟨by decide, by rw [show (248 : Nat) = alenO from rfl, H₁.alen, H₂.alen, hM, hMd]⟩
-  have X := (rel_taintC [.rbx, .rbp] [248] hDW hn bX
+  have X := (rel_taintC [.rbx, .r13] [248] hDW hn bX
     (c := .seq (.block [ld .r12 .r15 alenO, .alu .cmp .r12 (.imm 8)])
       (.seq (.ite .b (.block []) (.block [.mov .r12 (.imm 8)])) (.seq (.block bufStart) (.loop hashFill .ne))))
     ⟨_, by taint_decide⟩).wp
@@ -1059,7 +1059,7 @@ theorem hash_rel (v : BlocksImpl) {K W SP D : Addr} {n R : Nat} {ciph₁ ciph₂
         exact ⟨by decide, by rw [show (248 : Nat) = alenO from rfl, halen₁, halen₂, hal]⟩⟩)
     (c := .block (zero16 sumO ++ zero16 ohO ++
       [ld .rbx .r15 aadO, ld .rax .r15 alenO, mvr .rcx .rax, .alu .and .rcx (.imm 15),
-       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .rbp (.imm 1),
+       st .r15 tmpO .rcx, .shift .shr .rax 4, st .r15 alenO .rax, .mov .r13 (.imm 1),
        .alu .test .rax (.reg .rax)])) ⟨_, by taint_decide⟩).wp
     (F₁ := fun (s : State) => HInv K W SP D n ciph₁ l₁ A a₁ s₀₁ s 0 ∧ s.zf = some (decide (a₁.length / 16 = 0)))
     (F₂ := fun (s : State) => HInv K W SP D n ciph₂ l₂ A a₂ s₀₂ s 0 ∧ s.zf = some (decide (a₂.length / 16 = 0)))
