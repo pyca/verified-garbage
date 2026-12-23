@@ -136,7 +136,7 @@ theorem StreamInv.of_keep {s₀ s t : State} {B : Addr} {Z w a b i j₀ k x cb :
     StreamInv s₀ B Z w a b i j₀ k mi x cb t := by
   have cl : cols t = cols s := cols_keep hk (by decide)
   refine ⟨h.scr.congr hk.2.2,hm ▸ h.hdr,(hk.gpr (by decide)).trans h.rdi,hm ▸ h.indexI,hm ▸ h.indexJ,
-    hm ▸ h.carry,(h.keep.trans hk).mono (by decide),hm ▸ h.frame,(hk.gpr (by decide)).trans h.pa,
+    hm ▸ h.carry,(h.keep.trans hk).mono (by decide),hm ▸ h.frame,hm ▸ h.muls,
     (hk.gpr (by decide)).trans h.pb,(hk.gpr (by decide)).trans h.po,?_⟩
   have v := h.val
   unfold streamVal at v ⊢
@@ -166,9 +166,11 @@ theorem addHand_inv {s₀ s : State} {B : Addr} {Z w a b i j₀ k σ x cb : Nat}
     unfold streamVal
     rw [cl,oC.wv (Or.inr (by omega_arith)) (by omega_arith),oC.wv (Or.inr (by omega_arith)) (by omega_arith)]
   refine ⟨h.scr.congr kt.2.2,?_,(kt.gpr (by decide)).trans h.rdi,?_,?_,by rw [ct]; omega_arith,
-    (h.keep.trans kt).mono (by decide),h.frame.trans fr,(kt.gpr (by decide)).trans h.pa,
+    (h.keep.trans kt).mono (by decide),h.frame.trans fr,
+    by rw [oC.wv (Or.inl (by unfold carryOffset sFn; omega_arith)) (by unfold sFn; omega_arith)]; exact h.muls,
     (kt.gpr (by decide)).trans h.pb,(kt.gpr (by decide)).trans h.po,?_⟩
-  · exact frame_hdr h.hdr (by unfold rawBase slot; omega_arith) fr
+  · exact frame_hdr (e := rawBase w) (n := 16*w) h.hdr (by unfold rawBase slot; omega_arith)
+      (Frm.of_outside oC (by simp))
   · rw [oC.word (by unfold carryOffset sFn; omega_arith) (by unfold sFn; omega_arith)]; exact h.indexI
   · rw [oC.word (by unfold carryOffset sFn; omega_arith) (by unfold sFn; omega_arith)]; exact h.indexJ
   · have v := h.val
@@ -196,14 +198,21 @@ theorem rowS_ok {s : State} {B : Addr} {Z w a b i j₀ n σ : Nat} {mi : BitVec 
     refine f.word_eq ?_ (by unfold handOffset sFn; omega_arith)
     intro r hr
     simp only [rowRanges,List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact Or.inl hR
     · exact Or.inr (by unfold carryOffset handOffset sFn; omega_arith)
     · exact Or.inr (by unfold handOffset sFn; omega_arith)
+    · exact Or.inr (by unfold handOffset sFn; omega_arith)
   unfold AdxRect8.rowS
-  refine WP.seq (WP.mono (setup_ok hs hd hh hZ hv pa pb hidx hjdx) fun u ⟨ua,ub,uo,um,ku⟩ => ?_)
-  refine WP.seq (WP.mono (rowLoad_ok (s₀ := s) (hs.congr ku.2.2) ((ku.gpr (by decide)).trans hd) (um ▸ hh) hZ hi
-    (by omega_arith) (um ▸ hidx) (um ▸ hjdx) (um ▸ hc) ua ub uo um (ku.mono (by decide))) fun v hv0 => ?_)
+  refine WP.seq (WP.mono (setup_ok hs hd hh hZ hv pa pb ha hi hidx hjdx) fun u ⟨ua,ub,uo,um,ku⟩ => ?_)
+  have uw : ∀ d, 8*sFn 4+64 ≤ d ∨ d+8 ≤ 8*sFn 4 → d+8 ≤ 256 → word u.mem B d = word s.mem B d :=
+    fun d hd' h8 => um.word (by omega_arith) (by omega_arith)
+  have uh : Hdr u.mem B w mi := ⟨(uw _ (Or.inr (by decide)) (by decide)).trans hh.hw, (uw _ (Or.inr (by decide)) (by decide)).trans hh.hminv,
+    fun j hj => (uw _ (Or.inr (by unfold sArr sFn; omega_arith)) (by unfold sArr; omega_arith)).trans (hh.harr j hj)⟩
+  refine WP.seq (WP.mono (rowLoad_ok (s₀ := s) (hs.congr ku.2.2) ((ku.gpr (by decide)).trans hd) uh hZ hi
+    (by omega_arith) (by rw [uw _ (Or.inl (by decide)) (by decide)]; exact hidx) (by rw [uw _ (Or.inl (by decide)) (by decide)]; exact hjdx)
+    (by rw [uw _ (Or.inl (by unfold carryOffset sFn; omega_arith)) (by unfold carryOffset sFn; omega_arith)]; exact hc) ua ub uo um (ku.mono (by decide)))
+    fun v hv0 => ?_)
   -- the blocks but the last
   have front : WP isa (.seq (.block AdxRect8.oneTest) (.ite .e (.block []) (.loop AdxRect8.rowStepS .ne))) v
       (StreamInv s B Z w a b i j₀ (n-1) mi 0 2) := by
@@ -416,7 +425,7 @@ theorem row_ok {s : State} {B : Addr} {Z w a i n σ : Nat} {mi : BitVec 64}
   obtain fu : Frm B (ranges w) s.mem u.mem := by
     intro x hx
     apply ou x
-    have := hx (8*sFn 12,32) (by simp [ranges])
+    have := hx (8*sFn 4,96) (by simp [ranges])
     simp only [sFn] at *; omega_using [this]
   obtain iu : word u.mem B (8*sFn 12) = BitVec.ofNat 64 i := by
     rw [ou.word (by decide) (by decide)]; exact hidx
@@ -433,8 +442,8 @@ theorem row_ok {s : State} {B : Addr} {Z w a i n σ : Nat} {mi : BitVec 64}
     intro r hr
     simp only [AdxRect8.rowRanges,List.mem_cons,List.not_mem_nil,or_false] at hr
     obtain hr0 := hx (rawBase w,16*w) (by simp [ranges])
-    obtain hr1 := hx (8*sFn 12,32) (by simp [ranges])
-    rcases hr with rfl | rfl | rfl <;> simp only [] <;> simp only [carryOffset,sFn] at * <;> omega_using [hr0, hr1]
+    obtain hr1 := hx (8*sFn 4,96) (by simp [ranges])
+    rcases hr with rfl | rfl | rfl | rfl <;> simp only [] <;> simp only [carryOffset,sFn] at * <;> omega_using [hr0, hr1]
   obtain ptr : v.gpr .rsi = off B (rawBase w+8*(i+w)) := by
     obtain p := hv.endPtr.resolve_left (by omega_using [hn])
     rw [show i+(i+8)+8*n=i+w by omega_using [hTail]] at p
@@ -448,9 +457,10 @@ theorem row_ok {s : State} {B : Addr} {Z w a i n σ : Nat} {mi : BitVec 64}
     rw [hv.frame.word_eq (by
       intro r hr
       simp only [AdxRect8.rowRanges,List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact Or.inl (by unfold rawBase handOffset sFn slot hdrBytes aAcc; omega_using [])
       · exact Or.inr (by unfold carryOffset handOffset sFn; omega_using [])
+      · exact Or.inr (by unfold handOffset sFn; omega_using [])
       · exact Or.inr (by unfold handOffset sFn; omega_using [])) (by unfold handOffset sFn; omega_using [])]
     exact σu
   -- the carry: through the words above for the last row, handed otherwise
@@ -486,7 +496,7 @@ theorem row_ok {s : State} {B : Addr} {Z w a i n σ : Nat} {mi : BitVec 64}
       obtain fx : Frm B (ranges w) y.mem x.mem := by
         intro z hz
         apply ox z
-        have := hz (8*sFn 12,32) (by simp [ranges])
+        have := hz (8*sFn 4,96) (by simp [ranges])
         unfold handOffset; simp only [sFn] at *; omega_using [this]
       obtain hx : (word x.mem B handOffset).toNat = (word v.mem B carryOffset).toNat := by
         rw [mx,word_writeW_self,my]
@@ -505,7 +515,7 @@ theorem row_ok {s : State} {B : Addr} {Z w a i n σ : Nat} {mi : BitVec 64}
   obtain ft : Frm B (ranges w) x.mem t.mem := by
     intro y hy
     apply ot y
-    have := hy (8*sFn 12,32) (by simp [ranges]); omega_using [this]
+    have := hy (8*sFn 4,96) (by simp [ranges]); unfold sFn at *; omega_using [this]
   obtain ht : word t.mem B handOffset = word x.mem B handOffset :=
     ot.word (by unfold handOffset sFn; omega_using []) (by unfold handOffset sFn; omega_using [])
   refine ⟨zt,?_,by rw [ht]; exact σx,⟨c,?_⟩,frame_hdr hx ft,f.trans ft,
@@ -534,7 +544,7 @@ theorem row1_ok {s : State} {B : Addr} {Z w a i n : Nat} {mi : BitVec 64}
   obtain fu : Frm B (ranges w) s.mem u.mem := by
     intro x hx
     apply ou x
-    have := hx (8*sFn 12,32) (by simp [ranges])
+    have := hx (8*sFn 4,96) (by simp [ranges])
     simp only [sFn] at *; omega_using [this]
   obtain iu : word u.mem B (8*sFn 12) = BitVec.ofNat 64 i := by
     rw [ou.word (by decide) (by decide)]; exact hidx
@@ -549,8 +559,8 @@ theorem row1_ok {s : State} {B : Addr} {Z w a i n : Nat} {mi : BitVec 64}
     intro r hr
     simp only [AdxRect8.rowRanges,List.mem_cons,List.not_mem_nil,or_false] at hr
     obtain hr0 := hx (rawBase w,16*w) (by simp [ranges])
-    obtain hr1 := hx (8*sFn 12,32) (by simp [ranges])
-    rcases hr with rfl | rfl | rfl <;> simp only [] <;> simp only [carryOffset,sFn] at * <;> omega_using [hr0, hr1]
+    obtain hr1 := hx (8*sFn 4,96) (by simp [ranges])
+    rcases hr with rfl | rfl | rfl | rfl <;> simp only [] <;> simp only [carryOffset,sFn] at * <;> omega_using [hr0, hr1]
   obtain ptr : v.gpr .rsi = off B (rawBase w+8*(i+w)) := by
     obtain p := hv.endPtr.resolve_left (by omega_using [hn])
     rw [show i+(i+8)+8*n=i+w by omega_using [hTail]] at p
@@ -577,7 +587,7 @@ theorem row1_ok {s : State} {B : Addr} {Z w a i n : Nat} {mi : BitVec 64}
   obtain ft : Frm B (ranges w) x.mem t.mem := by
     intro y hy
     apply ot y
-    have := hy (8*sFn 12,32) (by simp [ranges]); omega_using [this]
+    have := hy (8*sFn 4,96) (by simp [ranges]); unfold sFn at *; omega_using [this]
   refine ⟨zt,?_,⟨c,?_⟩,frame_hdr hx ft,f.trans ft,(((ku.trans hv.keep).trans kx).trans kt).mono (by decide)⟩
   · rw [mt,word_writeW_self]
   · rw [ot.wv (by unfold rawBase slot hdrBytes sFn; omega_using []) (by omega_using [nowrap, rawZ] : rawBase w+8*(2*w) ≤ 2^64)]
@@ -623,7 +633,7 @@ open VG.Proof.Bignum.X86_64
 open VG.Impl.Bignum.X86_64.AdxRotate8 (at_)
 
 theorem word_ok (s : State) {k : Nat} {hi prev col : Reg} {v : BitVec 64} {c o : Bool}
-    (hm : readSrc s (.mem (at_ .rbp (8*k)))=some v) (hc : s.cf=some c) (ho : s.of=some o)
+    (hm : readSrc s (.mem (at_ .rcx (8*k)))=some v) (hc : s.cf=some c) (ho : s.of=some o)
     (h1 : hi≠.rsi) (h2 : col≠hi) (h3 : col≠.rsi)
     (h4 : prev≠hi) (h5 : prev≠.rsi) (h6 : prev≠col) :
     WP isa (.block (AdxTri8.word k hi prev col)) s fun t => ∃ c' o' : Bool,
@@ -631,7 +641,7 @@ theorem word_ok (s : State) {k : Nat} {hi prev col : Reg} {v : BitVec 64} {c o :
       (t.gpr col).toNat+2^64*((t.gpr hi).toNat+c'.toNat+o'.toNat)=
         (s.gpr col).toNat+(s.gpr .rdx).toNat*v.toNat+(s.gpr prev).toNat+c.toNat+o.toNat ∧
       Keeps [hi,.rsi,col] s t := by
-  rw [show AdxTri8.word k hi prev col = [.mulx hi .rsi (.mem (at_ .rbp (8*k)))] ++
+  rw [show AdxTri8.word k hi prev col = [.mulx hi .rsi (.mem (at_ .rcx (8*k)))] ++
     AdxDualAdd.word col (.reg .rsi) (.reg prev) from rfl,WP.block_append_iff]
   refine WP.mono (mulx_ok s hm (fun _ h => nomatch h) h1) fun a ⟨ea,ca,oa,ka⟩ => ?_
   refine WP.mono (AdxDualAdd.word_ok a (a := .reg .rsi) (b := .reg prev) (vb := a.gpr prev) rfl
@@ -677,7 +687,7 @@ def value (s : State) : List Reg → Nat
   | [] => 0
   | r::rs => (s.gpr r).toNat+2^64*value s rs
 
-def Safe (r : Reg) : Prop := r≠.rsi ∧ r≠.rbp ∧ r≠.rdx ∧ r≠.rcx
+def Safe (r : Reg) : Prop := r≠.rsi ∧ r≠.rcx ∧ r≠.rdx ∧ r≠.rcx
 
 theorem value_congr {s t : State} {rs : List Reg} (h : ∀ r ∈ rs, t.gpr r=s.gpr r) : value t rs=value s rs := by
   induction rs with
@@ -691,7 +701,7 @@ private theorem append_arith {L L' R H C O X P D U U' Q F A Ci Oi : Nat}
 
 theorem chain_ok (rs : List Reg) {s : State} {B : Addr} {Z e k : Nat}
     {hi other prev : Reg} {c o : Bool}
-    (hs : Scr s B Z) (hp : s.gpr .rbp=off B e) (htop : value s rs<2^(64*(rs.length-1)))
+    (hs : Scr s B Z) (hp : s.gpr .rcx=off B e) (htop : value s rs<2^(64*(rs.length-1)))
     (hZ : e+8*(k+(rs.length-1)) ≤ Z) (hn : rs≠[]) (hd : rs.Nodup)
     (hh : Safe hi) (ho' : Safe other) (hne : hi≠other) (hp1 : prev≠hi) (hp2 : prev≠.rsi)
     (hrs : ∀ r ∈ rs, Safe r ∧ r≠hi ∧ r≠other ∧ r≠prev)
@@ -719,13 +729,13 @@ theorem chain_ok (rs : List Reg) {s : State} {B : Addr} {Z e k : Nat}
       have cs := hrs col (by simp)
       have nd : col∉next::rest ∧ (next::rest).Nodup := List.nodup_cons.mp hd
       have hkZ : e+8*k+8 ≤ Z := by simp only [List.length_cons] at hZ; omega_using [hZ]
-      have hm : readSrc s (.mem (at_ .rbp (8*k)))=some (word s.mem B (e+8*k)) :=
+      have hm : readSrc s (.mem (at_ .rcx (8*k)))=some (word s.mem B (e+8*k)) :=
         readSrc_word hs (AdxRotate8.ea_at hp (8*k)) hkZ
       simp only [AdxTri8.chain]
       rw [WP.block_append_iff]
       refine WP.mono (word_ok s hm hc ho hh.1 cs.2.1 cs.1.1 hp1 hp2 cs.2.2.2.symm)
         fun a ⟨ca,oa,hca,hoa,eq,ka⟩ => ?_
-      have pa : a.gpr .rbp=off B e := (ka.gpr (by simp [Ne.symm hh.2.1,Ne.symm cs.1.2.1])).trans hp
+      have pa : a.gpr .rcx=off B e := (ka.gpr (by simp [Ne.symm hh.2.1,Ne.symm cs.1.2.1])).trans hp
       have tailPres : value a (next::rest)=value s (next::rest) := value_congr (by
         intro r hr
         have h := hrs r (by simp [hr])
@@ -890,13 +900,13 @@ theorem xorRax_ok (s : State) :
       t.gpr .rax=0 ∧ t.cf=some false ∧ t.of=some false ∧ Keeps [.rax] s t := xorZero_ok s .rax
 
 theorem wordF_ok (s : State) {k : Nat} {hi col : Reg} {v : BitVec 64} {c : Bool}
-    (hm : readSrc s (.mem (at_ .rbp (8*k)))=some v) (hc : s.cf=some c)
+    (hm : readSrc s (.mem (at_ .rcx (8*k)))=some v) (hc : s.cf=some c)
     (h1 : hi≠.rsi) (h2 : col≠hi) (h3 : col≠.rsi) :
     WP isa (.block (AdxTri8.wordF k hi col)) s fun t => ∃ c' : Bool,
       t.cf=some c' ∧ t.of=s.of ∧
       (t.gpr col).toNat+2^64*((t.gpr hi).toNat+c'.toNat)=
         (s.gpr col).toNat+(s.gpr .rdx).toNat*v.toNat+c.toNat ∧ Keeps [hi,.rsi,col] s t := by
-  rw [show AdxTri8.wordF k hi col=[.mulx hi .rsi (.mem (at_ .rbp (8*k)))]++[.adcx col (.reg .rsi)] from rfl,
+  rw [show AdxTri8.wordF k hi col=[.mulx hi .rsi (.mem (at_ .rcx (8*k)))]++[.adcx col (.reg .rsi)] from rfl,
     WP.block_append_iff]
   refine WP.mono (mulx_ok s hm (fun _ h => nomatch h) h1) fun a ⟨ea,ca,oa,ka⟩ => ?_
   refine WP.mono (adcx_ok a (src := .reg .rsi) (v := a.gpr .rsi) rfl (fun _ h => nomatch h) (ca.trans hc))
@@ -935,7 +945,7 @@ private theorem row_arith {Ct Cb Hc c1 Vb X v1 W Tt P O : Nat}
 /-- A row over `col::rest` (two columns or more): its top column is zeroed
 first, so the result is the value of the others plus the row's products. -/
 theorem rowCore_ok (col : Reg) (rest : List Reg) {s : State} {B : Addr} {Z e i : Nat}
-    (hs : Scr s B Z) (hp : s.gpr .rbp=off B e)
+    (hs : Scr s B Z) (hp : s.gpr .rcx=off B e)
     (hZ : e+8*(i+(col::rest).length) ≤ Z) (hn : rest≠[]) (hd : (col::rest).Nodup)
     (hrs : ∀ r ∈ col::rest, Safe r ∧ r≠.rax ∧ r≠.rbx ∧ r≠.rcx) :
     WP isa (.block (AdxTri8.rowCore i col rest)) s fun t =>
@@ -955,9 +965,9 @@ theorem rowCore_ok (col : Reg) (rest : List Reg) {s : State} {B : Addr} {Z e i :
   have hm := readSrc_word hs (AdxRotate8.ea_at hp (8*i)) (by omega_using [hZ, len])
   unfold AdxTri8.rowCore
   rw [WP.block_append_iff]
-  rw [show ([.mov .rdx (.mem (at_ .rbp (8*i))),.alu32 .xor (AdxTri8.last col (next::rest))
+  rw [show ([.mov .rdx (.mem (at_ .rcx (8*i))),.alu32 .xor (AdxTri8.last col (next::rest))
       (.reg (AdxTri8.last col (next::rest)))] : List Instr)=
-    [.mov .rdx (.mem (at_ .rbp (8*i)))] ++ [.alu32 .xor (AdxTri8.last col (next::rest))
+    [.mov .rdx (.mem (at_ .rcx (8*i)))] ++ [.alu32 .xor (AdxTri8.last col (next::rest))
       (.reg (AdxTri8.last col (next::rest)))] from rfl,WP.block_append_iff]
   refine WP.mono (movMem_ok s hm) fun a ⟨pa,_,_,ka⟩ => ?_
   refine WP.mono (xorZero_ok a _) fun b ⟨zb,cb,ob,kb⟩ => ?_
@@ -977,13 +987,13 @@ theorem rowCore_ok (col : Reg) (rest : List Reg) {s : State} {B : Addr} {Z e i :
   have xb : b.gpr .rdx=word s.mem B (e+8*i) :=
     (kb.gpr (by simp only [List.mem_cons,List.not_mem_nil,or_false]; exact zs.1.2.2.1.symm)).trans pa
   have sb := hs.congr kab.2.2.2
-  have pb : b.gpr .rbp=off B e := (kab.gpr (by
+  have pb : b.gpr .rcx=off B e := (kab.gpr (by
     simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
     exact ⟨by decide,zs.1.2.1.symm⟩)).trans hp
   have hm1 := readSrc_word sb (AdxRotate8.ea_at pb (8*(i+1))) (by omega_using [hZ, len])
   rw [WP.block_append_iff]
   refine WP.mono (wordF_ok b hm1 cb (by decide) cs.2.2.1 cs.1.1) fun c ⟨c1,cc,oc,eqF,kc⟩ => ?_
-  have pc : c.gpr .rbp=off B e := (kc.gpr (by
+  have pc : c.gpr .rcx=off B e := (kc.gpr (by
     simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
     exact ⟨by decide,by decide,cs.1.2.1.symm⟩)).trans pb
   have nrC : value c (next::rest)=value b (next::rest) := value_congr fun r hr => by
@@ -1072,40 +1082,49 @@ theorem headBases_ok {s : State} {B : Addr} {Z w I : Nat} {mi : BitVec 64}
     (hs : Scr s B Z) (hd : s.gpr .rdi=B) (hh : Hdr s.mem B w mi) (hZ : slot w 8≤Z)
     (hI : word s.mem B (8*sFn 12)=BitVec.ofNat 64 I) :
     WP isa (.block AdxTri8.headBases) s fun t =>
-      t.gpr .rcx=off B (slot w aAcc+16*I) ∧ t.mem=s.mem ∧ Keep [.rsi,.rcx] s t := by
+      t.gpr .rsi=off B (slot w aAcc+16*I) ∧ word t.mem B (8*sFn 13)=off B (slot w aAcc+16*I) ∧
+      Outside B (8*sFn 13) 8 s.mem t.mem ∧ Keep [.rsi] s t := by
   have ld : ∀ k<32, InRegions (s.rd++s.wr) (off B (8*k)) 8 := fun k hk =>
     hs.ld (by have := hdr_lt_slot w 8 hk; omega_using [hZ, this])
+  have iZ : 8*sFn 13+8≤Z := by have := hdr_lt_slot w 8 (show sFn 13<32 by decide); omega_using [hZ, this]
   have sh : BitVec.ofNat 64 I <<< (4 : Nat)=BitVec.ofNat 64 (16*I) := by
     rw [BitVec.shiftLeft_eq_mul_twoPow]
     change BitVec.ofNat 64 I*BitVec.ofNat 64 16=BitVec.ofNat 64 (16*I)
     rw [← BitVec.ofNat_mul,Nat.mul_comm]
   have add : BitVec.ofNat 64 (16*I)+off B (slot w aAcc)=off B (slot w aAcc+16*I) := by
     rw [BitVec.add_comm]; exact off_off ..
-  refine WP.mono (WP.keep [.rsi,.rcx] (Q := fun t => t.gpr .rcx=off B (slot w aAcc+16*I) ∧ t.mem=s.mem) ?_ rfl)
-    fun t ⟨⟨p,m⟩,k⟩ => ⟨p,m,k⟩
-  unfold AdxTri8.headBases
-  xrun [State.ea,hdr,hd,hdrOff,ld (sArr aAcc) (by decide),ld (sFn 12) (by decide),
+  refine WP.mono (WP.keep [.rsi] (Q := fun t => t.gpr .rsi=off B (slot w aAcc+16*I) ∧
+    t.mem=s.mem.writeW (off B (8*sFn 13)) (off B (slot w aAcc+16*I))) ?_ rfl)
+    fun t ⟨⟨p,m⟩,k⟩ => ⟨p,by rw [m,word_writeW_self],by rw [m]; exact writeW_outside _ _ _ (by decide),k⟩
+  unfold AdxTri8.headBases AdxTri8.outSlot
+  xrun [State.ea,hdr,hd,hdrOff,ld (sArr aAcc) (by decide),ld (sFn 12) (by decide),hs.st iZ,
     hh.harr aAcc (by decide),hI,sh,add]
 
 theorem storeHead_ok {s : State} {B : Addr} {Z w I i : Nat} {lo hi : Reg}
-    (hs : Scr s B Z) (hc : s.gpr .rcx=off B (slot w aAcc+16*I))
+    (hs : Scr s B Z) (hd : s.gpr .rdi=B) (hc : word s.mem B (8*sFn 13)=off B (slot w aAcc+16*I))
+    (hlo : lo≠.rsi) (hhi : hi≠.rsi)
     (he : slot w aAcc+16*I+(16+8*(2*i+2))+8≤Z) :
     let e := slot w aAcc+16*I+(16+8*(2*i+1))
     WP isa (AdxTri8.storeHead i lo hi) s fun t =>
       wv t.mem B e 2=(s.gpr lo).toNat+2^64*(s.gpr hi).toNat ∧
-      Outside B e 16 s.mem t.mem ∧ Keep [] s t := by
+      Outside B e 16 s.mem t.mem ∧ Keep [.rsi] s t := by
   dsimp only
   have nowrap := hs.nowrap
+  have iZ : 8*sFn 13+8≤Z := by unfold slot hdrBytes sFn at *; omega_using [he]
   unfold AdxTri8.storeHead
-  refine WP.seq (WP.mono (AdxRotate8.storeAt_ok (p := .rcx) (r := lo) hs hc
+  refine WP.seq (WP.mono (WP.keep [.rsi] (Q := fun t => t.gpr .rsi=off B (slot w aAcc+16*I) ∧ t.mem=s.mem) (by
+    unfold AdxTri8.outSlot
+    xrun [State.ea,hdr,hd,hdrOff,hs.ld iZ,hc]) rfl) fun u ⟨⟨cu,mu⟩,ku⟩ => ?_)
+  refine WP.seq (WP.mono (AdxRotate8.storeAt_ok (p := .rsi) (r := lo) (hs.congr ku.2.2) cu
     (by omega_using [he] : slot w aAcc+16*I+(16+8*(2*i+1))+8≤Z)) fun b ⟨vb,ob,kb⟩ => ?_)
-  refine WP.mono (AdxRotate8.storeAt_ok (p := .rcx) (r := hi) (hs.congr kb.2.2)
-    ((kb.gpr (by simp)).trans hc) he) fun t ⟨vt,ot,kt⟩ => ?_
+  refine WP.mono (AdxRotate8.storeAt_ok (p := .rsi) (r := hi) (hs.congr (ku.trans kb).2.2)
+    ((kb.gpr (by simp)).trans cu) he) fun t ⟨vt,ot,kt⟩ => ?_
+  rw [mu] at ob
   have low : word t.mem B (slot w aAcc+16*I+(16+8*(2*i+1)))=s.gpr lo := by
-    rw [ot.word (by omega_using []) (by omega_using [he, nowrap]),vb]
+    rw [ot.word (by omega_using []) (by omega_using [he, nowrap]),vb,ku.gpr (by simp [hlo])]
   have high : word t.mem B (slot w aAcc+16*I+(16+8*(2*i+2)))=s.gpr hi :=
-    vt.trans (kb.gpr (by simp))
-  refine ⟨?_,(ob.mono (n' := 16) (by omega_using []) (by omega_using [])).trans (ot.mono (by omega_using []) (by omega_using [])),(kb.trans kt).mono (by simp)⟩
+    vt.trans ((kb.gpr (by simp)).trans (ku.gpr (by simp [hhi])))
+  refine ⟨?_,(ob.mono (n' := 16) (by omega_using []) (by omega_using [])).trans (ot.mono (by omega_using []) (by omega_using [])),((ku.trans kb).trans kt).mono (by simp)⟩
   rw [wv,wv,wv]
   simp only [Nat.mul_zero,Nat.mul_one,Nat.pow_zero,Nat.one_mul,Nat.zero_add,Nat.add_zero]
   rw [low,show slot w aAcc+16*I+(16+8*(2*i+1))+8=slot w aAcc+16*I+(16+8*(2*i+2)) by omega_using [],high]
@@ -1127,7 +1146,8 @@ private theorem split_arith {A B R T V : Nat} (h : A+R*(B+R*T)=V) :
 
 theorem rowStep_ok {s : State} {B : Addr} {Z w I i e : Nat}
     {lo hi : Reg} {tail : List Reg}
-    (hs : Scr s B Z) (hc : s.gpr .rcx=off B (slot w aAcc+16*I)) (hp : s.gpr .rbp=off B e)
+    (hs : Scr s B Z) (hd : s.gpr .rdi=B) (hc : word s.mem B (8*sFn 13)=off B (slot w aAcc+16*I))
+    (hp : s.gpr .rcx=off B e)
     (he : e+8*(i+(lo::hi::tail).length)≤Z)
     (hout : slot w aAcc+16*I+(16+8*(2*i+2))+8≤Z)
     (hr : (lo::hi::tail).Nodup)
@@ -1145,14 +1165,18 @@ theorem rowStep_ok {s : State} {B : Addr} {Z w I i e : Nat}
     fun a ⟨va,ka⟩ => ?_)
   have sl := hrs lo (by simp)
   have sh := hrs hi (by simp)
-  have ca : a.gpr .rcx=off B (slot w aAcc+16*I) := (ka.gpr (by
+  have da : a.gpr .rdi=B := (ka.gpr (by
     simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-    exact ⟨by decide,⟨sl.2.2.2.1.symm,sh.2.2.2.1.symm,
-      fun h => (hrs .rcx (by simp [h])).2.2.2.1 rfl⟩⟩)).trans hc
-  refine WP.mono (storeHead_ok (hs.congr ka.2.2.2) ca hout) fun t ⟨vb,ob,kb⟩ => ?_
-  have tailT : value t tail=value a tail := value_congr fun r h => kb.gpr (by simp)
+    exact ⟨by decide,⟨sl.2.2.2.2.symm,sh.2.2.2.2.symm,
+      fun h => (hrs .rdi (by simp [h])).2.2.2.2 rfl⟩⟩)).trans hd
+  have ca : word a.mem B (8*sFn 13)=off B (slot w aAcc+16*I) := by rw [ka.2.1]; exact hc
+  refine WP.mono (storeHead_ok (hs.congr ka.2.2.2) da ca sl.1.1 sh.1.1 hout) fun t ⟨vb,ob,kb⟩ => ?_
+  have tailT : value t tail=value a tail := value_congr fun r h => kb.gpr (by
+    simp only [List.mem_singleton]; exact (hrs r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))).1.1)
   rw [ka.2.1] at ob
-  refine ⟨?_,ob,(ka.keep.trans kb).mono (by simp)⟩
+  refine ⟨?_,ob,(ka.keep.trans kb).mono (fun r hr => by
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp only [h, or_true, true_or])⟩
   rw [vb,tailT]
   simp only [value] at va
   have mul : (2 : Nat)^128=2^64*2^64 := by rw [← Nat.pow_add]
@@ -1256,7 +1280,7 @@ open VG.Proof.MlKem.X86_64 (Keep)
 open VG.Impl.Bignum.X86_64.AdxRotate8 (at_)
 
 theorem word0_ok (s : State) {k : Nat} {hi prev col : Reg} {v : BitVec 64} {c : Bool}
-    (hm : readSrc s (.mem (at_ .rbp (8*k))) = some v) (hc : s.cf = some c)
+    (hm : readSrc s (.mem (at_ .rcx (8*k))) = some v) (hc : s.cf = some c)
     (h1 : hi ≠ col) (h2 : prev ≠ hi) (h3 : prev ≠ col) :
     WP isa (.block (AdxTri8.word0 k hi prev col)) s fun t => ∃ c' : Bool,
       t.cf = some c' ∧
@@ -1264,7 +1288,7 @@ theorem word0_ok (s : State) {k : Nat} {hi prev col : Reg} {v : BitVec 64} {c : 
         (s.gpr .rdx).toNat*v.toNat + (s.gpr prev).toNat + c.toNat ∧
       Keeps [hi, col] s t := by
   rw [show AdxTri8.word0 k hi prev col =
-    [.mulx hi col (.mem (at_ .rbp (8*k)))] ++ [.adcx col (.reg prev)] from rfl, WP.block_append_iff]
+    [.mulx hi col (.mem (at_ .rcx (8*k)))] ++ [.adcx col (.reg prev)] from rfl, WP.block_append_iff]
   refine WP.mono (mulx_ok s hm (fun _ h => nomatch h) h1) fun a ⟨ea, ca, _, ka⟩ => ?_
   refine WP.mono (adcx_ok a (src := .reg prev) rfl (fun _ h => nomatch h) (ca.trans hc))
     fun t ⟨ct, hct, _, et, kt⟩ => ?_
@@ -1305,11 +1329,11 @@ private theorem hi_bound {L R H C X V P Ci : Nat} (hR : R = 2^64) (hX : X < R) (
 
 theorem chain0_ok (rs : List Reg) {s : State} {B : Addr} {Z e k : Nat}
     {hi other prev : Reg} {c : Bool}
-    (hs : Scr s B Z) (hp : s.gpr .rbp = off B e)
+    (hs : Scr s B Z) (hp : s.gpr .rcx = off B e)
     (hZ : e + 8*(k + (rs.length - 1)) ≤ Z) (hn : rs ≠ []) (hd : rs.Nodup)
     (hh : hi ≠ other) (hph : prev ≠ hi)
-    (hx : hi ≠ .rdx ∧ hi ≠ .rbp ∧ other ≠ .rdx ∧ other ≠ .rbp)
-    (hrs : ∀ r ∈ rs, r ≠ hi ∧ r ≠ other ∧ r ≠ prev ∧ r ≠ .rdx ∧ r ≠ .rbp)
+    (hx : hi ≠ .rdx ∧ hi ≠ .rcx ∧ other ≠ .rdx ∧ other ≠ .rcx)
+    (hrs : ∀ r ∈ rs, r ≠ hi ∧ r ≠ other ∧ r ≠ prev ∧ r ≠ .rdx ∧ r ≠ .rcx)
     (hc : s.cf = some c) (hb : (s.gpr prev).toNat + c.toNat < 2^64) :
     WP isa (.block (AdxTri8.chain0 k hi other prev rs)) s fun t =>
       value t rs = (s.gpr prev).toNat + c.toNat +
@@ -1339,13 +1363,13 @@ theorem chain0_ok (rs : List Reg) {s : State} {B : Addr} {Z e k : Nat}
       have rdxA : a.gpr .rdx = s.gpr .rdx := ka.gpr (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
         exact ⟨Ne.symm hx.1, Ne.symm hcol.2.2.2.1⟩)
-      have rbpA : a.gpr .rbp = s.gpr .rbp := ka.gpr (by
+      have rcxA : a.gpr .rcx = s.gpr .rcx := ka.gpr (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
         exact ⟨Ne.symm hx.2.1, Ne.symm hcol.2.2.2.2⟩)
       have bnd : (a.gpr hi).toNat + ca.toNat < 2^64 :=
         hi_bound rfl (s.gpr .rdx).isLt (word s.mem B (e + 8*k)).isLt hb ea
       refine WP.mono (ih (s := a) (k := k+1) (hi := other) (other := hi) (prev := hi) (c := ca)
-        (hs.congr ka.2.2.2) (rbpA.trans hp)
+        (hs.congr ka.2.2.2) (rcxA.trans hp)
         (by simp only [List.length_cons] at hZ ⊢; omega_arith) (by simp) hda.2 (Ne.symm hh) hh ⟨hx.2.2.1, hx.2.2.2, hx.1, hx.2.1⟩
         (fun r hr => let q := hrs r (List.mem_cons_of_mem _ hr); ⟨q.2.1, q.1, q.1, q.2.2.2.1, q.2.2.2.2⟩)
         hca bnd) fun t ⟨et, kt⟩ => ?_
@@ -1365,7 +1389,7 @@ theorem chain0_ok (rs : List Reg) {s : State} {B : Addr} {Z e k : Nat}
       exact comb ea et
 
 theorem row0Core_ok (rs : List Reg) {s : State} {B : Addr} {Z e : Nat}
-    (hs : Scr s B Z) (hp : s.gpr .rbp = off B e)
+    (hs : Scr s B Z) (hp : s.gpr .rcx = off B e)
     (hZ : e + 8*rs.length ≤ Z) (hlen : 2 ≤ rs.length) (hd : rs.Nodup)
     (hrs : ∀ r ∈ rs, Safe r ∧ r ≠ .rax ∧ r ≠ .rbx ∧ r ≠ .rcx) :
     WP isa (.block (AdxTri8.row0Core rs)) s fun t =>
@@ -1376,8 +1400,8 @@ theorem row0Core_ok (rs : List Reg) {s : State} {B : Addr} {Z e : Nat}
   | cons col rest =>
     simp only [List.length_cons] at hZ hlen
     have hcol := hrs col (by simp)
-    change WP isa (.block (([.mov .rdx (.mem (at_ .rbp 0))] : List Instr) ++
-      ((([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ [.mulx .rbx col (.mem (at_ .rbp 8))]) ++
+    change WP isa (.block (([.mov .rdx (.mem (at_ .rcx 0))] : List Instr) ++
+      ((([.alu32 .xor .rax (.reg .rax)] : List Instr) ++ [.mulx .rbx col (.mem (at_ .rcx 8))]) ++
         AdxTri8.chain0 2 .rax .rbx .rbx rest))) s _
     rw [WP.block_append_iff]
     have h0 := readSrc_word hs (AdxRotate8.ea_at hp (8*0)) (show e + 8*0 + 8 ≤ Z by omega_arith)
@@ -1385,20 +1409,20 @@ theorem row0Core_ok (rs : List Reg) {s : State} {B : Addr} {Z e : Nat}
     rw [WP.block_append_iff, WP.block_append_iff]
     refine WP.mono (xorRax_ok a) fun b ⟨zb, cb, _, kb⟩ => ?_
     have kab := ka.trans kb
-    have rbpB : b.gpr .rbp = off B e := (kab.gpr (by decide)).trans hp
-    have h1 := readSrc_word (hs.congr kab.2.2.2) (AdxRotate8.ea_at rbpB 8)
+    have rcxB : b.gpr .rcx = off B e := (kab.gpr (by decide)).trans hp
+    have h1 := readSrc_word (hs.congr kab.2.2.2) (AdxRotate8.ea_at rcxB 8)
       (show e + 8 + 8 ≤ Z by omega_arith)
     rw [kab.2.1] at h1
     refine WP.mono (mulx_ok b h1 (fun _ h => nomatch h) (Ne.symm hcol.2.2.1))
       fun c' ⟨ec, cc, _, kc⟩ => ?_
     have rdxC : c'.gpr .rdx = word s.mem B (e + 8*0) := by
       rw [kc.gpr (by simp [Ne.symm hcol.1.2.2.1]), kb.gpr (by decide), pa]
-    have rbpC : c'.gpr .rbp = off B e := (kc.gpr (by simp [Ne.symm hcol.1.2.1])).trans rbpB
+    have rcxC : c'.gpr .rcx = off B e := (kc.gpr (by simp [Ne.symm hcol.1.2.1])).trans rcxB
     have hda := List.nodup_cons.mp hd
     have hrest : rest ≠ [] := by
       intro h; subst h; simp at hlen
     refine WP.mono (chain0_ok rest (k := 2) (hi := .rax) (other := .rbx) (prev := .rbx) (c := false)
-      (hs.congr (kab.trans kc).2.2.2) rbpC
+      (hs.congr (kab.trans kc).2.2.2) rcxC
       (by omega_arith) hrest hda.2 (by decide) (by decide)
       ⟨by decide, by decide, by decide, by decide⟩
       (fun r hr => let q := hrs r (List.mem_cons_of_mem _ hr); ⟨q.2.1, q.2.2.1, q.2.2.1, q.1.2.2.1, q.1.2.1⟩)
@@ -1431,7 +1455,8 @@ private theorem split_arith0 {A B R T V : Nat} (h : A+R*(B+R*T)=V) :
 
 theorem rowStep0_ok {s : State} {B : Addr} {Z w I e : Nat}
     {lo hi : Reg} {tail : List Reg}
-    (hs : Scr s B Z) (hc : s.gpr .rcx=off B (slot w aAcc+16*I)) (hp : s.gpr .rbp=off B e)
+    (hs : Scr s B Z) (hd : s.gpr .rdi=B) (hc : word s.mem B (8*sFn 13)=off B (slot w aAcc+16*I))
+    (hp : s.gpr .rcx=off B e)
     (he : e+8*(lo::hi::tail).length≤Z)
     (hout : slot w aAcc+16*I+(16+8*(2*0+2))+8≤Z)
     (hr : (lo::hi::tail).Nodup)
@@ -1449,14 +1474,18 @@ theorem rowStep0_ok {s : State} {B : Addr} {Z w I e : Nat}
     fun a ⟨va,ka⟩ => ?_)
   have sl := hrs lo (by simp)
   have sh := hrs hi (by simp)
-  have ca : a.gpr .rcx=off B (slot w aAcc+16*I) := (ka.gpr (by
+  have da : a.gpr .rdi=B := (ka.gpr (by
     simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-    exact ⟨by decide,⟨sl.2.2.2.1.symm,sh.2.2.2.1.symm,
-      fun h => (hrs .rcx (by simp [h])).2.2.2.1 rfl⟩⟩)).trans hc
-  refine WP.mono (storeHead_ok (hs.congr ka.2.2.2) ca hout) fun t ⟨vb,ob,kb⟩ => ?_
-  have tailT : value t tail=value a tail := value_congr fun r h => kb.gpr (by simp)
+    exact ⟨by decide,⟨sl.2.2.2.2.symm,sh.2.2.2.2.symm,
+      fun h => (hrs .rdi (by simp [h])).2.2.2.2 rfl⟩⟩)).trans hd
+  have ca : word a.mem B (8*sFn 13)=off B (slot w aAcc+16*I) := by rw [ka.2.1]; exact hc
+  refine WP.mono (storeHead_ok (hs.congr ka.2.2.2) da ca sl.1.1 sh.1.1 hout) fun t ⟨vb,ob,kb⟩ => ?_
+  have tailT : value t tail=value a tail := value_congr fun r h => kb.gpr (by
+    simp only [List.mem_singleton]; exact (hrs r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))).1.1)
   rw [ka.2.1] at ob
-  refine ⟨?_,ob,(ka.keep.trans kb).mono (by simp)⟩
+  refine ⟨?_,ob,(ka.keep.trans kb).mono (fun r hr => by
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+    rcases hr with h | h <;> simp only [h, or_true, true_or])⟩
   rw [vb,tailT]
   simp only [value] at va
   have mul : (2 : Nat)^128=2^64*2^64 := by rw [← Nat.pow_add]
@@ -1527,7 +1556,8 @@ private theorem compose_arith {P R T V A S W : Nat}
 /-- The rows from `i`, over the columns `rs` whose top one each row zeroes:
 the value of the others, plus the rows' products. -/
 theorem rows_ok (n : Nat) {s : State} {B : Addr} {Z w I i e : Nat} {rs : List Reg}
-    (hs : Scr s B Z) (hc : s.gpr .rcx=off B (slot w aAcc+16*I)) (hp : s.gpr .rbp=off B e)
+    (hs : Scr s B Z) (hd : s.gpr .rdi=B) (hc : word s.mem B (8*sFn 13)=off B (slot w aAcc+16*I))
+    (hp : s.gpr .rcx=off B e)
     (he : e+8*(i+n+1)≤Z) (hout : output w I i+16*n≤Z)
     (hsep : e+8*(i+n+1)≤output w I i ∨ output w I i+16*n≤e)
     (hr : Regs rs) (hlen : rs.length=n+1) :
@@ -1552,21 +1582,24 @@ theorem rows_ok (n : Nat) {s : State} {B : Addr} {Z w I i e : Nat} {rs : List Re
       | cons hi tail =>
         obtain tl : tail.length=n := by simp only [List.length_cons] at hlen; omega_using [hlen]
         change WP isa (.seq (AdxTri8.rowStep i lo hi tail) (AdxTri8.rows n (i+1) (tail++[lo]))) s _
-        refine WP.seq (WP.mono (rowStep_ok hs hc hp (by rw [hlen]; omega_using [he])
+        refine WP.seq (WP.mono (rowStep_ok hs hd hc hp (by rw [hlen]; omega_using [he])
           (by unfold output at hout; omega_using [hout]) hr.1 hr.2)
           fun a ⟨va,oa,ka⟩ => ?_)
         change Outside B (output w I i) 16 s.mem a.mem at oa
         obtain sa := hs.congr ka.2.2
-        obtain ca : a.gpr .rcx=off B (slot w aAcc+16*I) := (ka.gpr (by
+        obtain da : a.gpr .rdi=B := (ka.gpr (by
           simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-          exact ⟨by decide,⟨(hr.2 lo (by simp)).2.2.2.1.symm,(hr.2 hi (by simp)).2.2.2.1.symm,
-            fun h => (hr.2 .rcx (by simp [h])).2.2.2.1 rfl⟩⟩)).trans hc
-        obtain pa : a.gpr .rbp=off B e := (ka.gpr (by
+          exact ⟨by decide,⟨(hr.2 lo (by simp)).2.2.2.2.symm,(hr.2 hi (by simp)).2.2.2.2.symm,
+            fun h => (hr.2 .rdi (by simp [h])).2.2.2.2 rfl⟩⟩)).trans hd
+        obtain ca : word a.mem B (8*sFn 13)=off B (slot w aAcc+16*I) := by
+          rw [oa.word (by unfold output slot hdrBytes sFn; omega_using []) (by decide)]
+          exact hc
+        obtain pa : a.gpr .rcx=off B e := (ka.gpr (by
           simp only [List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
           exact ⟨by decide,⟨(hr.2 lo (by simp)).1.2.1.symm,(hr.2 hi (by simp)).1.2.1.symm,
-            fun h => (hr.2 .rbp (by simp [h])).1.2.1 rfl⟩⟩)).trans hp
+            fun h => (hr.2 .rcx (by simp [h])).1.2.1 rfl⟩⟩)).trans hp
         obtain outNext : output w I (i+1)=output w I i+16 := by unfold output; omega_using []
-        refine WP.mono (ih (i := i+1) sa ca pa (by omega_using [he])
+        refine WP.mono (ih (i := i+1) sa da ca pa (by omega_using [he])
           (by rw [outNext]; omega_using [hout]) (by rw [outNext]; omega_using [hsep]) (rotate_regs hr)
           (by simp only [List.length_append,List.length_cons,List.length_nil,tl]))
           fun t ⟨vt,ot,kt⟩ => ?_
@@ -1625,11 +1658,11 @@ theorem setup_ok {s : State} {B : Addr} {Z w a I : Nat}
     {ps : List (Nat × Nat)} (hv : Ops s.mem B w ps) {ca : Nat} (pa : (ca, a) ∈ ps)
     (hI : word s.mem B (8*sFn 12)=BitVec.ofNat 64 I) :
     WP isa (.block (AdxTri8.setup ca)) s fun t =>
-      t.gpr .rbp=off B (slot w a+8*I) ∧ t.mem=s.mem ∧ Keep [.rax,.rbp] s t := by
+      t.gpr .rcx=off B (slot w a+8*I) ∧ t.mem=s.mem ∧ Keep [.rax,.rcx] s t := by
   obtain ld : ∀ k<32, InRegions (s.rd++s.wr) (off B (8*k)) 8 := fun k hk =>
     hs.ld (by have := hdr_lt_slot w 8 hk; omega_using [hZ, this])
   obtain add : off B (slot w a)+BitVec.ofNat 64 (8*I)=off B (slot w a+8*I) := off_off ..
-  refine WP.mono (WP.keep [.rax,.rbp] (Q := fun t => t.gpr .rbp=off B (slot w a+8*I) ∧ t.mem=s.mem) ?_ rfl)
+  refine WP.mono (WP.keep [.rax,.rcx] (Q := fun t => t.gpr .rcx=off B (slot w a+8*I) ∧ t.mem=s.mem) ?_ rfl)
     fun t ⟨⟨p,m⟩,k⟩ => ⟨p,m,k⟩
   unfold AdxTri8.setup
   xrun [State.ea,hdr,hd,hdrOff,ld (sArr ca) (by have := hv.lt pa; unfold sArr; omega_using [this]),ld (sFn 12) (by decide),
@@ -1652,30 +1685,50 @@ theorem clearEnds_ok {s : State} {B : Addr} {Z w I : Nat} {mi : BitVec 64}
     WP isa AdxTri8.clearEnds s fun t =>
       word t.mem B e=0 ∧ word t.mem B (e+120)=0 ∧
       (∀ d, 8≤d → d+8≤120 → word t.mem B (e+d)=word s.mem B (e+d)) ∧
-      Outside B e 128 s.mem t.mem ∧ t.gpr .rcx=off B (slot w aAcc+16*I) ∧ Keep [.rsi,.rcx,.rax] s t := by
+      Frm B [(e,128),(8*sFn 13,8)] s.mem t.mem ∧
+      word t.mem B (8*sFn 13)=off B (slot w aAcc+16*I) ∧ Keep [.rsi,.rax] s t := by
   dsimp only
   have nowrap := hs.nowrap
   unfold AdxTri8.clearEnds
-  refine WP.seq (WP.mono (headBases_ok hs hd hh hZ hI) fun a₀ ⟨pa₀,ma₀,ka₀⟩ => ?_)
-  rw [show ([Instr.alu32 .xor .rax (.reg .rax),.store (AdxRotate8.at_ .rcx 16) .rax] : List Instr)=
-    [.alu32 .xor .rax (.reg .rax)]++[.store (AdxRotate8.at_ .rcx 16) .rax] from rfl]
+  refine WP.seq (WP.mono (headBases_ok hs hd hh hZ hI) fun a₀ ⟨pa₀,ca₀,oa₀,ka₀⟩ => ?_)
+  rw [show ([Instr.alu32 .xor .rax (.reg .rax),.store (AdxRotate8.at_ .rsi 16) .rax] : List Instr)=
+    [.alu32 .xor .rax (.reg .rax)]++[.store (AdxRotate8.at_ .rsi 16) .rax] from rfl]
   refine WP.seq (WP.block_append (WP.mono (VG.Proof.Bignum.X86_64.xorZero_ok a₀ .rax) fun a ⟨za,kz⟩ => ?_))
-  obtain ka : Keep [.rsi,.rcx,.rax] s a := (ka₀.trans kz.keep).mono (by simp)
-  obtain ma : a.mem=s.mem := kz.2.1.trans ma₀
-  obtain pa : a.gpr .rcx=off B (slot w aAcc+16*I) := (kz.gpr (by decide)).trans pa₀
-  refine WP.mono (AdxRotate8.storeAt_ok (p := .rcx) (r := .rax) (hs.congr ka.2.2) pa
+  obtain ka : Keep [.rsi,.rax] s a := (ka₀.trans kz.keep).mono (by simp)
+  obtain ma : a.mem=a₀.mem := kz.2.1
+  obtain pa : a.gpr .rsi=off B (slot w aAcc+16*I) := (kz.gpr (by decide)).trans pa₀
+  refine WP.mono (AdxRotate8.storeAt_ok (p := .rsi) (r := .rax) (hs.congr ka.2.2) pa
     (by omega_using [he] : slot w aAcc+16*I+16+8≤Z)) fun b ⟨vb,ob,kb⟩ => ?_
-  refine WP.mono (AdxRotate8.storeAt_ok (p := .rcx) (r := .rax) (hs.congr (ka.trans kb).2.2)
+  refine WP.mono (AdxRotate8.storeAt_ok (p := .rsi) (r := .rax) (hs.congr (ka.trans kb).2.2)
     ((kb.gpr (by simp)).trans pa) (by omega_using [he] : slot w aAcc+16*I+136+8≤Z)) fun t ⟨vt,ot,kt⟩ => ?_
   have r8a : a.gpr .rax=0 := za
   obtain r8b : b.gpr .rax=0 := (kb.gpr (by simp)).trans r8a
   rw [ma] at ob
-  refine ⟨?_,?_,?_,(ob.mono (by omega_using []) (by omega_using [])).trans (ot.mono (by omega_using []) (by omega_using [])),
-    (kt.gpr (by simp)).trans ((kb.gpr (by simp)).trans pa),((ka.trans kb).trans kt).mono (by simp)⟩
+  have hg : 8*sFn 13+8≤slot w aAcc+16*I+16 := by unfold slot hdrBytes sFn; omega_using []
+  have otb : Outside B (slot w aAcc+16+16*I) 128 a₀.mem t.mem :=
+    (ob.mono (by omega_using []) (by omega_using [])).trans (ot.mono (by omega_using []) (by omega_using []))
+  refine ⟨?_,?_,?_,fun x hx => (otb x (hx _ (List.mem_cons_self ..))).trans
+    (oa₀ x (hx _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))),?_,((ka.trans kb).trans kt).mono (by simp)⟩
   · rw [show slot w aAcc+16+16*I=slot w aAcc+16*I+16 by omega_using [],ot.word (by omega_using []) (by omega_using [he, nowrap]),vb,r8a]
   · rw [show slot w aAcc+16+16*I+120=slot w aAcc+16*I+136 by omega_using [],vt,r8b]
   · intro d h1 h2
-    rw [ot.word (by omega_using [h2]) (by omega_using [he, nowrap, h2]),ob.word (by omega_using [h1]) (by omega_using [he, nowrap, h2])]
+    rw [ot.word (by omega_using [h2]) (by omega_using [he, nowrap, h2]),ob.word (by omega_using [h1]) (by omega_using [he, nowrap, h2]),
+      oa₀.word (by unfold slot hdrBytes sFn; omega_using []) (by omega_using [he, nowrap, h2])]
+  · rw [ot.word (by omega_using [hg]) (by decide), ob.word (by omega_using [hg]) (by decide)]; exact ca₀
+
+theorem frm2W {B : Addr} {a n b k d : Nat} {m m' : Mem} (h : Frm B [(a, n), (b, k)] m m')
+    (h1 : d + 8 ≤ a ∨ a + n ≤ d) (h2 : d + 8 ≤ b ∨ b + k ≤ d) (hd : d + 8 ≤ 2 ^ 64) :
+    word m' B d = word m B d :=
+  h.word_eq (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> with_reducible assumption) hd
+
+theorem frm2V {B : Addr} {a n b k d j : Nat} {m m' : Mem} (h : Frm B [(a, n), (b, k)] m m')
+    (h1 : d + 8 * j ≤ a ∨ a + n ≤ d) (h2 : d + 8 * j ≤ b ∨ b + k ≤ d) (hd : d + 8 * j ≤ 2 ^ 64) :
+    wv m' B d j = wv m B d j :=
+  h.wv_eq (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> with_reducible assumption) hd
 
 theorem block_ok {s : State} {B : Addr} {Z w a I : Nat} {mi : BitVec 64}
     (hs : Scr s B Z) (hd : s.gpr .rdi=B) (hh : Hdr s.mem B w mi) (hZ : slot w 8≤Z)
@@ -1684,39 +1737,46 @@ theorem block_ok {s : State} {B : Addr} {Z w a I : Nat} {mi : BitVec 64}
     (hI : word s.mem B (8*sFn 12)=BitVec.ofNat 64 I) :
     WP isa (AdxTri8.block ca) s fun t =>
       wv t.mem B (slot w aAcc+16+16*I) 16=AdxSquare.crossValue s.mem B (slot w a+8*I) 8 ∧
-      Outside B (slot w aAcc+16+16*I) 128 s.mem t.mem ∧ Keep mmRegs s t := by
+      Frm B [(slot w aAcc+16+16*I,128),(8*sFn 13,8)] s.mem t.mem ∧ Keep mmRegs s t := by
   have nowrap := hs.nowrap
   obtain ar := AdxRect8.tile_ranges hIndex hIndex ha ha1 ha2
   obtain outZ : output w I 0+112≤Z := by unfold output at *; omega_using [hZ, ar]
   obtain endZ : slot w aAcc+16*I+144≤Z := by omega_using [hZ, ar]
+  have hg : 8*sFn 13+8≤slot w aAcc+16+16*I := by unfold slot hdrBytes sFn; omega_using []
+  have ha8 : 8*sFn 13+8≤slot w a+8*I := by unfold slot hdrBytes sFn; omega_using []
   unfold AdxTri8.block
   refine WP.seq (WP.mono (setup_ok hs hd hZ hv pa hI) fun u ⟨pu,mu,ku⟩ => ?_)
   refine WP.seq (WP.mono (clearEnds_ok (hs.congr ku.2.2) ((ku.gpr (by decide)).trans hd) (mu ▸ hh) hZ
-    (mu ▸ hI) endZ) fun x ⟨lx,hx,_,ox,cx,kx⟩ => ?_)
-  rw [mu] at ox
+    (mu ▸ hI) endZ) fun x ⟨lx,hx,_,fx,cx,kx⟩ => ?_)
+  rw [mu] at fx
   obtain kux := ku.trans kx
-  obtain px : x.gpr .rbp=off B (slot w a+8*I) := (kx.gpr (by decide)).trans pu
+  obtain px : x.gpr .rcx=off B (slot w a+8*I) := (kx.gpr (by decide)).trans pu
+  obtain dx : x.gpr .rdi=B := (kux.gpr (by decide)).trans hd
   have regs := columns_regs
   refine WP.seq (WP.mono (rowStep0_ok (lo := .r8) (hi := .r9) (tail := [.r10,.r11,.r12,.r13,.r14,.r15])
-    (hs.congr kux.2.2) cx px (by simp only [List.length_cons,List.length_nil]; omega_using [hZ, ar])
+    (hs.congr kux.2.2) dx cx px (by simp only [List.length_cons,List.length_nil]; omega_using [hZ, ar])
     (by unfold output at outZ; omega_using [endZ]) regs.1 regs.2) fun y ⟨vy,oy,ky⟩ => ?_)
   change Outside B (output w I 0) 16 x.mem y.mem at oy
   obtain sy := hs.congr (kux.trans ky).2.2
-  obtain cy : y.gpr .rcx=off B (slot w aAcc+16*I) := (ky.gpr (by decide)).trans cx
-  obtain py : y.gpr .rbp=off B (slot w a+8*I) := (ky.gpr (by decide)).trans px
+  obtain dy : y.gpr .rdi=B := (ky.gpr (by decide)).trans dx
+  obtain cy : word y.mem B (8*sFn 13)=off B (slot w aAcc+16*I) := by
+    rw [oy.word (by unfold output slot hdrBytes sFn; omega_using []) (by decide)]; exact cx
+  obtain py : y.gpr .rcx=off B (slot w a+8*I) := (ky.gpr (by decide)).trans px
   have rot : AdxTri8.rotate AdxTri8.columns=[.r10,.r11,.r12,.r13,.r14,.r15]++[.r8] := rfl
   obtain outNext : output w I 1=output w I 0+16 := by unfold output; omega_using []
-  refine WP.mono (rows_ok 6 (i := 1) sy cy py (by omega_using [hZ, ar])
+  refine WP.mono (rows_ok 6 (i := 1) sy dy cy py (by omega_using [hZ, ar])
     (by rw [outNext]; unfold output at outZ ⊢; omega_using [endZ]) (by unfold output; omega_using [ar])
     (by rw [rot]; exact rotate_regs regs) (by rw [rot]; rfl))
     fun t ⟨vt,ot,kt⟩ => ?_
   rw [rot,List.dropLast_concat] at vt
   obtain input : rowSum y.mem B (slot w a+8*I) 1 6=rowSum s.mem B (slot w a+8*I) 1 6 :=
     rowSum_congr fun j hj => by
-      rw [oy.word (by unfold output; omega_using [ar, hj]) (by omega_using [hZ, nowrap, ar, hj]),ox.word (by omega_using [ar, hj]) (by omega_using [hZ, nowrap, ar, hj])]
-  obtain e0 : word x.mem B (slot w a+8*I+8*0)=word s.mem B (slot w a+8*I+8*0) := ox.word (by omega_using [ar]) (by omega_using [hZ, nowrap, ar])
+      rw [oy.word (by unfold output; omega_using [ar, hj]) (by omega_using [hZ, nowrap, ar, hj]),
+        frm2W fx (by omega_using [ar, hj]) (Or.inr (by omega_using [ha8])) (by omega_using [hZ, nowrap, ar, hj])]
+  obtain e0 : word x.mem B (slot w a+8*I+8*0)=word s.mem B (slot w a+8*I+8*0) :=
+    frm2W fx (by omega_using [ar]) (Or.inr (by omega_using [ha8])) (by omega_using [hZ, nowrap, ar])
   obtain e1 : wv x.mem B (slot w a+8*I+8*(0+1)) 7=wv s.mem B (slot w a+8*I+8*(0+1)) 7 :=
-    ox.wv (by omega_using [ar]) (by omega_using [hZ, nowrap, ar])
+    frm2V fx (by omega_using [ar]) (Or.inr (by omega_using [ha8])) (by omega_using [hZ, nowrap, ar])
   obtain vy' : wv y.mem B (output w I 0) 2+2^128*value y [.r10,.r11,.r12,.r13,.r14,.r15]=
       (word s.mem B (slot w a+8*I+8*0)).toNat*wv s.mem B (slot w a+8*I+8*(0+1)) (6+1) := by
     rw [← e0, ← e1]; exact vy
@@ -1733,8 +1793,10 @@ theorem block_ok {s : State} {B : Addr} {Z w a I : Nat} {mi : BitVec 64}
     rw [ot.word (by unfold output; omega_using []) (by omega_using [nowrap, endZ]),oy.word (by unfold output; omega_using []) (by omega_using [nowrap, endZ]),lx]
   obtain high : word t.mem B (slot w aAcc+16+16*I+8*(14+1))=0 := by
     rw [ot.word (by unfold output; omega_using []) (by omega_using [nowrap, endZ]),oy.word (by unfold output; omega_using []) (by omega_using [nowrap, endZ]),hx]
-  refine ⟨?_,ox.trans ((oy.mono (by unfold output; omega_using []) (by unfold output; omega_using [])).trans
-    (ot.mono (by unfold output; omega_using []) (by unfold output; omega_using []))),
+  have oyt : Outside B (slot w aAcc+16+16*I) 128 x.mem t.mem :=
+    (oy.mono (by unfold output; omega_using []) (by unfold output; omega_using [])).trans
+      (ot.mono (by unfold output; omega_using []) (by unfold output; omega_using []))
+  refine ⟨?_,fun z hz => (oyt z (hz _ (List.mem_cons_self ..))).trans (fx z hz),
     ((kux.trans ky).trans kt).mono (by decide)⟩
   rw [show 16=14+2 from rfl,zero_ends low high,
     show slot w aAcc+16+16*I+8=output w I 0 by unfold output; omega_using [],v14]
@@ -1766,7 +1828,7 @@ theorem fullBlock_ok {s : State} {B : Addr} {Z w a I : Nat} {mi : BitVec 64}
     (hI : word s.mem B (8*sFn 12)=BitVec.ofNat 64 I) :
     WP isa (AdxTri8.block ca) s fun t =>
       wv t.mem B (slot w aAcc+16+16*I) 16=AdxSquare.crossValue s.mem B (slot w a+8*I) 8 ∧
-      Outside B (slot w aAcc+16+16*I) 128 s.mem t.mem ∧ Keep mmRegs s t :=
+      Frm B [(slot w aAcc+16+16*I,128),(8*sFn 13,8)] s.mem t.mem ∧ Keep mmRegs s t :=
   block_ok hs hd hh hZ hv pa ha ha1 ha2 hIndex hI
 
 end VG.Proof.Bignum.X86_64.AdxTri8
@@ -1782,7 +1844,7 @@ open VG.Proof.Bignum.X86_64
 open VG.Proof.MlKem.X86_64 (Keep)
 open VG.Proof.Bignum.X86_64.AdxRect8 (rawBase)
 
-def diagonalRanges (w k : Nat) : List (Nat × Nat) := [(rawBase w,128*k),(8*sFn 12,8)]
+def diagonalRanges (w k : Nat) : List (Nat × Nat) := [(rawBase w,128*k),(8*sFn 12,16)]
 
 def blockCross (m : Mem) (B : Addr) (e : Nat) : Nat → Nat
   | 0 => 0
@@ -1856,17 +1918,22 @@ theorem blockStep_ok {s₀ s : State} {B : Addr} {Z w a k n : Nat} {mi : BitVec 
   refine WP.seq (WP.mono (fullBlock_ok h.scr h.rdi h.hdr hZ (diagonal_ops hv h.frame) pa ha ha1 ha2 (by omega_arith) h.indexI)
     fun u ⟨vu,ou,ku⟩ => ?_)
   have indexU : word u.mem B (8*sFn 12)=BitVec.ofNat 64 (8*k) := by
-    rw [ou.word (by unfold slot hdrBytes sFn; omega_arith) (by decide)]; exact h.indexI
-  have headerU := h.hdr.of_outside ou (by unfold slot; omega_arith)
-  refine WP.mono (AdxTiledProduct.nextRow_ok (h.scr.congr ku.2.2) ((ku.gpr (by decide)).trans h.rdi)
-    headerU hZ (by omega_arith) (by omega_arith) indexU) fun t ⟨mt,zt,kt⟩ => ?_
-  have ot : Outside B (8*sFn 12) 8 u.mem t.mem := by rw [mt]; exact writeW_outside _ _ _ (by decide)
+    rw [frm2W ou (Or.inl (by unfold slot hdrBytes sFn; omega_arith)) (Or.inl (by decide)) (by decide)]
+    exact h.indexI
   have fu : Frm B (diagonalRanges w (k+1)) s.mem u.mem := by
     intro x hx
     apply ou x
-    have := hx (rawBase w,128*(k+1)) (by simp [diagonalRanges])
-    unfold rawBase at *; omega_arith
-  have ft : Frm B (diagonalRanges w (k+1)) u.mem t.mem := Frm.of_outside ot (by simp [diagonalRanges])
+    have h1 := hx (rawBase w,128*(k+1)) (by simp [diagonalRanges])
+    have h2 := hx (8*sFn 12,16) (by simp [diagonalRanges])
+    intro r hr
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+    rcases hr with rfl | rfl <;> simp only [] at h1 h2 ⊢ <;> unfold rawBase sFn at * <;> omega_arith
+  have headerU := diagonal_hdr h.hdr fu
+  refine WP.mono (AdxTiledProduct.nextRow_ok (h.scr.congr ku.2.2) ((ku.gpr (by decide)).trans h.rdi)
+    headerU hZ (by omega_arith) (by omega_arith) indexU) fun t ⟨mt,zt,kt⟩ => ?_
+  have ot : Outside B (8*sFn 12) 8 u.mem t.mem := by rw [mt]; exact writeW_outside _ _ _ (by decide)
+  have ft : Frm B (diagonalRanges w (k+1)) u.mem t.mem :=
+    Frm.of_outside (ot.mono (o' := 8*sFn 12) (n' := 16) (Nat.le_refl _) (by decide)) (by simp [diagonalRanges])
   have old : Frm B (diagonalRanges w (k+1)) s₀.mem s.mem := by
     intro x hx
     apply h.frame x
@@ -1877,7 +1944,8 @@ theorem blockStep_ok {s₀ s : State} {B : Addr} {Z w a k n : Nat} {mi : BitVec 
     · exact hx _ (by simp [diagonalRanges])
   have finalFrame := (old.trans fu).trans ft
   have low : wv u.mem B (rawBase w) (16*k)=wv s.mem B (rawBase w) (16*k) :=
-    ou.wv (by unfold rawBase; omega_arith) (by unfold rawBase at *; omega_arith)
+    frm2V ou (Or.inl (by unfold rawBase; omega_arith)) (Or.inr (by unfold rawBase slot hdrBytes sFn; omega_arith))
+      (by unfold rawBase at *; omega_arith)
   have resultU : wv u.mem B (rawBase w+8*(16*k)) 16=
       AdxSquare.crossValue s₀.mem B (slot w a+64*k) 8 := by
     rw [show rawBase w+8*(16*k)=slot w aAcc+16+16*(8*k) by unfold rawBase; omega_arith,vu,
@@ -1920,7 +1988,8 @@ theorem blocks_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
   unfold AdxTri8.blocks
   refine WP.seq (WP.mono init fun u ⟨mu,ku⟩ => ?_)
   have ou : Outside B (8*sFn 12) 8 s.mem u.mem := by rw [mu]; exact writeW_outside _ _ _ (by decide)
-  have fu : Frm B (diagonalRanges w 0) s.mem u.mem := Frm.of_outside ou (by simp [diagonalRanges])
+  have fu : Frm B (diagonalRanges w 0) s.mem u.mem :=
+    Frm.of_outside (ou.mono (o' := 8*sFn 12) (n' := 16) (Nat.le_refl _) (by decide)) (by simp [diagonalRanges])
   have h0 : BlocksInv s B Z w a 0 mi u :=
     ⟨hs.congr ku.2.2,diagonal_hdr hh fu,(ku.gpr (by decide)).trans hd,by rw [mu,word_writeW_self]; rfl,
       ku.mono (by decide),fu,rfl⟩
@@ -2108,7 +2177,7 @@ theorem rows_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
     rw [mu]; exact writeW_outside _ _ _ (by decide)
   have fu : Frm B (ranges w) s.mem u.mem := by
     intro x hx
-    have := hx (8*sFn 12,32) (by simp [ranges])
+    have := hx (8*sFn 4,96) (by simp [ranges])
     exact (o2 x (by simp only [sFn] at *; omega_arith)).trans (o1 x (by simp only [sFn] at *; omega_arith))
   have i0 : word u.mem B (8*sFn 12) = BitVec.ofNat 64 (8*0) := by
     rw [o2.word (by decide) (by decide),word_writeW_self]; rfl
@@ -2185,7 +2254,7 @@ theorem rows1_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
   have fu : Frm B (ranges w) s.mem u.mem := by
     intro x hx
     apply ou x
-    have := hx (8*sFn 12,32) (by simp [ranges]); omega_arith
+    have := hx (8*sFn 4,96) (by simp [ranges]); unfold sFn at *; omega_arith
   have h0 : Inv1 s B Z w a n 0 mi u :=
     ⟨hs.congr ku.2.2,frame_hdr hh fu,(ku.gpr (by decide)).trans hd,by rw [mu,word_writeW_self]; rfl,
       ku.mono (by decide),fu,0,by

@@ -48,9 +48,9 @@ theorem tailSetup_ok {s : State} {B : Addr} {Z w i : Nat} {mi : BitVec 64}
     (hs : Scr s B Z) (hd : s.gpr .rdi = B) (hh : Hdr s.mem B w mi)
     (hZ : slot w 8 ≤ Z) (hp : s.gpr .rsi = off B (rawBase w+8*(i+w))) :
     WP isa (.block AdxTiledProduct.tailSetup) s fun t =>
-      t.gpr .rbp = word s.mem B carryOffset ∧
+      t.gpr .rbx = word s.mem B carryOffset ∧
       t.gpr .rsi = off B (rawBase w+8*(i+w+8)) ∧ t.gpr .rdx = off B (highPad w) ∧
-      t.gpr .rcx = 0 ∧ t.mem = s.mem ∧ Keep [.rbp,.rsi,.rdx,.rcx] s t := by
+      t.gpr .rcx = 0 ∧ t.mem = s.mem ∧ Keep [.rbx,.rsi,.rdx,.rcx] s t := by
   have ld : ∀ k < 32, InRegions (s.rd ++ s.wr) (off B (8*k)) 8 := fun k hk =>
     hs.ld (by have := hdr_lt_slot w 8 hk; omega_using [hZ, this])
   have sh : BitVec.ofNat 64 w <<< (4 : Nat) = BitVec.ofNat 64 (16*w) := by
@@ -66,8 +66,8 @@ theorem tailSetup_ok {s : State} {B : Addr} {Z w i : Nat} {mi : BitVec 64}
       off B (rawBase w+8*(i+w+8)) := by
     change off (off B (rawBase w+8*(i+w))) 64 = _
     rw [off_off]; apply congrArg (off B); omega_using []
-  refine WP.mono (WP.keep [.rbp,.rsi,.rdx,.rcx] (Q := fun t =>
-    t.gpr .rbp = word s.mem B carryOffset ∧ t.gpr .rsi = off B (rawBase w+8*(i+w+8)) ∧
+  refine WP.mono (WP.keep [.rbx,.rsi,.rdx,.rcx] (Q := fun t =>
+    t.gpr .rbx = word s.mem B carryOffset ∧ t.gpr .rsi = off B (rawBase w+8*(i+w+8)) ∧
     t.gpr .rdx = off B (highPad w) ∧ t.gpr .rcx = 0 ∧ t.mem = s.mem) ?_ rfl)
     fun t ⟨⟨a,b,c,d,e⟩,k⟩ => ⟨a,b,c,d,e,k⟩
   unfold AdxTiledProduct.tailSetup
@@ -93,7 +93,7 @@ open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 open VG.Proof.Bignum.X86_64.AdxRect8 (rawBase)
 open VG.Impl.Bignum.X86_64.AdxRect8 (carryOffset)
 
-def ranges (w : Nat) : List (Nat × Nat) := [(rawBase w,16*w),(8*sFn 12,32)]
+def ranges (w : Nat) : List (Nat × Nat) := [(rawBase w,16*w),(8*sFn 4,96)]
 
 theorem frame_hdr {m m' : Mem} {B : Addr} {w : Nat} {mi : BitVec 64}
     (hh : Hdr m B w mi) (hf : Frm B (ranges w) m m') : Hdr m' B w mi := by
@@ -176,11 +176,11 @@ open VG.Proof.MlKem.X86_64 (Keep)
 
 theorem close_ok (s : State) {c : Bool} (hc : s.cf = some c) (hz : s.gpr .rax = 0) :
     WP isa (.block AdxCarry8.close) s fun t =>
-      (t.gpr .rbp).toNat = c.toNat ∧ Keeps [.rbp] s t := by
+      (t.gpr .rbx).toNat = c.toNat ∧ Keeps [.rbx] s t := by
   unfold AdxCarry8.close
-  rw [show ([.mov32 .rbp (.imm 0),.adcx .rbp (.reg .rax)] : List Instr) =
-    [.mov32 .rbp (.imm 0)] ++ [.adcx .rbp (.reg .rax)] from rfl,WP.block_append_iff]
-  refine WP.mono (movZero_ok s .rbp) fun a ⟨za,ca,_,ka⟩ => ?_
+  rw [show ([.mov32 .rbx (.imm 0),.adcx .rbx (.reg .rax)] : List Instr) =
+    [.mov32 .rbx (.imm 0)] ++ [.adcx .rbx (.reg .rax)] from rfl,WP.block_append_iff]
+  refine WP.mono (movZero_ok s .rbx) fun a ⟨za,ca,_,ka⟩ => ?_
   refine WP.mono (adcx_ok a (src := .reg .rax) rfl (fun _ h => nomatch h) (ca.trans hc))
     fun t ⟨ct,_,_,et,kt⟩ => ?_
   rw [za,(ka.gpr (by decide)).trans hz] at et
@@ -193,15 +193,15 @@ theorem close_ok (s : State) {c : Bool} (hc : s.cf = some c) (hz : s.gpr .rax = 
 
 theorem add_ok (s : State) (hz : s.gpr .rcx = 0) :
     WP isa AdxCarry8.add s fun t =>
-      cols t + 2^512*(t.gpr .rbp).toNat = cols s+(s.gpr .rbp).toNat ∧
-      (t.gpr .rbp).toNat ≤ 1 ∧ Keeps [.rax,.rbp,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] s t := by
+      cols t + 2^512*(t.gpr .rbx).toNat = cols s+(s.gpr .rbx).toNat ∧
+      (t.gpr .rbx).toNat ≤ 1 ∧ Keeps [.rax,.rbx,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] s t := by
   unfold AdxCarry8.add
   refine WP.seq (WP.mono (xorRax_ok s) fun a ⟨za,ca,ka⟩ => ?_)
   have sources : ∀ k < 8, ∀ t, Keeps [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] a t →
-      readSrc t (if k=0 then .reg .rbp else .reg .rcx) = some (if k=0 then s.gpr .rbp else 0) := by
+      readSrc t (if k=0 then .reg .rbx else .reg .rcx) = some (if k=0 then s.gpr .rbx else 0) := by
     intro k _ t kt
     by_cases hk : k=0
-    · simp only [hk,↓reduceIte,readSrc,kt.gpr (r := .rbp) (by decide),ka.gpr (r := .rbp) (by decide)]
+    · simp only [hk,↓reduceIte,readSrc,kt.gpr (r := .rbx) (by decide),ka.gpr (r := .rbx) (by decide)]
     · simp only [hk,↓reduceIte,readSrc,kt.gpr (r := .rcx) (by decide),ka.gpr (r := .rcx) (by decide),hz]
   refine WP.seq (WP.mono (chain_ok a _ _ ca sources (by
     intro k _ x; split <;> intro h <;> nomatch h)) fun b ⟨cb,hcb,eb,kb⟩ => ?_)
@@ -216,19 +216,19 @@ theorem add_ok (s : State) (hz : s.gpr .rcx = 0) :
 theorem block8_ok {s : State} {B : Addr} {Z e : Nat}
     (hs : Scr s B Z) (hp : s.gpr .rsi = off B e) (he : e+64 ≤ Z) (hz : s.gpr .rcx = 0) :
     WP isa AdxCarry8.block8 s fun t =>
-      wv t.mem B e 8 + 2^512*(t.gpr .rbp).toNat = wv s.mem B e 8+(s.gpr .rbp).toNat ∧
-      (t.gpr .rbp).toNat ≤ 1 ∧ Outside B e 64 s.mem t.mem ∧
-      Keep [.rax,.rbp,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] s t := by
+      wv t.mem B e 8 + 2^512*(t.gpr .rbx).toNat = wv s.mem B e 8+(s.gpr .rbx).toNat ∧
+      (t.gpr .rbx).toNat ≤ 1 ∧ Outside B e 64 s.mem t.mem ∧
+      Keep [.rax,.rbx,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] s t := by
   unfold AdxCarry8.block8
   refine WP.seq (WP.mono (loadCols_ok hs hp he) fun a ⟨va,ka⟩ => ?_)
   refine WP.seq (WP.mono (add_ok a ((ka.gpr (by decide)).trans hz)) fun b ⟨eb,bb,kb⟩ => ?_)
   have kab := ka.trans kb
   refine WP.mono (storeCols_ok (hs.congr kab.2.2.2) ((kab.gpr (by decide)).trans hp) he)
     fun t ⟨vt,ot,kt⟩ => ?_
-  rw [va,ka.gpr (r := .rbp) (by decide)] at eb
+  rw [va,ka.gpr (r := .rbx) (by decide)] at eb
   refine ⟨?_,?_,?_,(kab.keep.trans kt).mono (by decide)⟩
-  · rw [vt,kt.gpr (r := .rbp) (by simp)]; exact eb
-  · rw [kt.gpr (r := .rbp) (by simp)]; exact bb
+  · rw [vt,kt.gpr (r := .rbx) (by simp)]; exact eb
+  · rw [kt.gpr (r := .rbx) (by simp)]; exact bb
   · rw [kab.2.1] at ot; exact ot
 
 end VG.Proof.Bignum.X86_64.AdxCarry8
@@ -267,16 +267,16 @@ structure Inv (s₀ : State) (B : Addr) (Z e k n : Nat) (s : State) : Prop where
   rsi : s.gpr .rsi = off B (e+64*k)
   rdx : s.gpr .rdx = off B (e+64*n)
   rcx : s.gpr .rcx = 0
-  keep : Keep [.rax,.rbp,.rsi,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] s₀ s
+  keep : Keep [.rax,.rbx,.rsi,.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15] s₀ s
   frame : Outside B e (64*k) s₀.mem s.mem
-  val : wv s.mem B e (8*k)+2^(512*k)*(s.gpr .rbp).toNat =
-    wv s₀.mem B e (8*k)+(s₀.gpr .rbp).toNat
+  val : wv s.mem B e (8*k)+2^(512*k)*(s.gpr .rbx).toNat =
+    wv s₀.mem B e (8*k)+(s₀.gpr .rbx).toNat
 
 theorem step_ok {s₀ s : State} {B : Addr} {Z e k n : Nat}
     (hZ : e+64*n ≤ Z) (hend : e+64*n < 2^64) (hk : k < n)
     (h : Inv s₀ B Z e k n s) :
     WP isa AdxCarry8.step s fun t => t.zf = some (decide (k+1=n)) ∧
-      (t.gpr .rbp).toNat ≤ 1 ∧ Inv s₀ B Z e (k+1) n t := by
+      (t.gpr .rbx).toNat ≤ 1 ∧ Inv s₀ B Z e (k+1) n t := by
   have nowrap := h.scr.nowrap
   unfold AdxCarry8.step
   refine WP.seq (WP.mono (block8_ok h.scr h.rsi (by omega_using [hZ, hk]) h.rcx)
@@ -302,12 +302,12 @@ theorem propagate_ok {s : State} {B : Addr} {Z e n : Nat}
     (hs : Scr s B Z) (hp : s.gpr .rsi = off B e) (he : s.gpr .rdx = off B (e+64*n))
     (hz : s.gpr .rcx = 0) (hZ : e+64*n ≤ Z) (hend : e+64*n < 2^64) (hn : 0 < n) :
     WP isa AdxCarry8.propagate s fun t =>
-      (t.gpr .rbp).toNat ≤ 1 ∧ Inv s B Z e n n t := by
+      (t.gpr .rbx).toNat ≤ 1 ∧ Inv s B Z e n n t := by
   have h0 : Inv s B Z e 0 n s :=
     ⟨hs,by simpa only [Nat.mul_zero,Nat.add_zero] using hp,he,hz,Keep.refl _ _,Outside.refl _ _ _ _,by
       simp only [Nat.mul_zero,Nat.pow_zero,Nat.one_mul,wv,Nat.zero_add]⟩
   unfold AdxCarry8.propagate
-  apply wp_upto (a := 0) (N := n) hn (fun k t => (k=0 ∨ (t.gpr .rbp).toNat ≤ 1) ∧ Inv s B Z e k n t)
+  apply wp_upto (a := 0) (N := n) hn (fun k t => (k=0 ∨ (t.gpr .rbx).toNat ≤ 1) ∧ Inv s B Z e k n t)
   · intro k _ hk t ⟨_,h⟩
     exact WP.mono (step_ok hZ hend hk h) fun _ ⟨z,b,i⟩ => ⟨z,Or.inr b,i⟩
   · intro t ⟨h,i⟩
@@ -379,7 +379,7 @@ theorem tail_ok {s : State} {B : Addr} {Z w i n : Nat} {mi : BitVec 64}
       (by omega_using [hZ, hn, nowrap, rawEnd, padBound] : rawBase w+8*(i+w+8+8*n) ≤ (2 : Nat)^64)
       (by rw [show 8*(8*n)=64*n by omega_using []]; exact ht.frame) val
     rw [mb,ma,show i+w+8+8*n=2*w by omega_using [hn],show 64*(2*w)=128*w by omega_using []] at lifted
-    refine ⟨⟨(t.gpr .rbp).toNat,lifted⟩,?_,((ka.trans kb).trans ht.keep).mono (by decide)⟩
+    refine ⟨⟨(t.gpr .rbx).toNat,lifted⟩,?_,((ka.trans kb).trans ht.keep).mono (by decide)⟩
     have frame := ht.frame.mono (o' := rawBase w) (n' := 16*w) (by omega_using []) (by omega_using [hn])
     rw [mb,ma] at frame
     exact frame

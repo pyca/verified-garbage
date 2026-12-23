@@ -75,7 +75,7 @@ open VG.Proof.Bignum.X86_64
 open VG.Impl.Bignum.X86_64.AdxRotate8 (at_)
 
 theorem word_ok (s : State) {k : Nat} {hi prev next : Reg} {v : BitVec 64} {c o : Bool}
-    (hm : readSrc s (.mem (at_ .rbp (8 * k))) = some v)
+    (hm : readSrc s (.mem (at_ .rcx (8 * k))) = some v)
     (hc : s.cf = some c) (ho : s.of = some o)
     (h1 : hi ≠ .rax) (h2 : prev ≠ hi) (h3 : prev ≠ .rax)
     (h4 : next ≠ hi) (h5 : next ≠ .rax) (h6 : next ≠ prev) :
@@ -85,7 +85,7 @@ theorem word_ok (s : State) {k : Nat} {hi prev next : Reg} {v : BitVec 64} {c o 
         2 ^ 128 * o'.toNat =
       (s.gpr prev).toNat + (s.gpr .rdx).toNat * v.toNat + c.toNat +
         2 ^ 64 * (s.gpr next).toNat + 2 ^ 64 * o.toNat ∧ Keeps [hi, .rax, prev] s t := by
-  rw [show AdxRotate8.word k hi prev next = ([.mulx hi .rax (.mem (at_ .rbp (8 * k)))] : List Instr) ++
+  rw [show AdxRotate8.word k hi prev next = ([.mulx hi .rax (.mem (at_ .rcx (8 * k)))] : List Instr) ++
     (([.adcx prev (.reg .rax)] : List Instr) ++ [.adox hi (.reg next)]) from rfl, WP.block_append_iff]
   refine WP.mono (mulx_ok s hm (fun _ h => nomatch h) h1) fun a ⟨ea, ca, oa, ka⟩ => ?_
   rw [WP.block_append_iff]
@@ -178,14 +178,14 @@ theorem head_ok (s : State) :
       RegUpd.gpr_arithFlags]
 
 theorem last_ok (s : State) {v : BitVec 64} {c o : Bool}
-    (hm : readSrc s (.mem (at_ .rbp 56)) = some v) (hc : s.cf = some c) (ho : s.of = some o) :
-    WP isa (.block [.mulx .r15 .rax (.mem (at_ .rbp 56)), .adcx .r14 (.reg .rax)]) s fun t =>
+    (hm : readSrc s (.mem (at_ .rcx 56)) = some v) (hc : s.cf = some c) (ho : s.of = some o) :
+    WP isa (.block [.mulx .r15 .rax (.mem (at_ .rcx 56)), .adcx .r14 (.reg .rax)]) s fun t =>
       ∃ c' : Bool, t.cf = some c' ∧ t.of = some o ∧
       (t.gpr .r14).toNat + 2 ^ 64 * (t.gpr .r15).toNat + 2 ^ 64 * c'.toNat =
         (s.gpr .r14).toNat + (s.gpr .rdx).toNat * v.toNat + c.toNat ∧
       Keeps [.r15, .rax, .r14] s t := by
-  rw [show ([.mulx .r15 .rax (.mem (at_ .rbp 56)), .adcx .r14 (.reg .rax)] : List Instr) =
-    [.mulx .r15 .rax (.mem (at_ .rbp 56))] ++ [.adcx .r14 (.reg .rax)] from rfl, WP.block_append_iff]
+  rw [show ([.mulx .r15 .rax (.mem (at_ .rcx 56)), .adcx .r14 (.reg .rax)] : List Instr) =
+    [.mulx .r15 .rax (.mem (at_ .rcx 56))] ++ [.adcx .r14 (.reg .rax)] from rfl, WP.block_append_iff]
   refine WP.mono (mulx_ok s hm (fun _ h => nomatch h) (by decide)) fun a ⟨ea, ca, oa, ka⟩ => ?_
   refine WP.mono (adcx_ok a (src := .reg .rax) rfl (fun _ h => nomatch h) (ca.trans hc))
     fun t ⟨ct, hct, hot, et, kt⟩ => ?_
@@ -195,7 +195,7 @@ theorem last_ok (s : State) {v : BitVec 64} {c o : Bool}
   omega_arith
 
 theorem core_ok (s : State) (v : Nat → BitVec 64)
-    (hm : ∀ k < 8, readSrc s (.mem (at_ .rbp (8 * k))) = some (v k)) :
+    (hm : ∀ k < 8, readSrc s (.mem (at_ .rcx (8 * k))) = some (v k)) :
     WP isa (.block AdxRotate8.core) s fun t =>
       (t.gpr .rbx).toNat + 2 ^ 64 * cols t = cols s + (s.gpr .rdx).toNat * number v ∧
       t.cf = some false ∧ t.of = some false ∧
@@ -205,49 +205,49 @@ theorem core_ok (s : State) (v : Nat → BitVec 64)
   rw [WP.block_append_iff]
   refine WP.mono (head_ok s) fun a0 ⟨eh, hc0, ho0, k0⟩ => ?_
   rw [WP.block_append_iff]
-  obtain m0 : readSrc a0 (.mem (at_ .rbp (8 * 0))) = some (v 0) := by
+  obtain m0 : readSrc a0 (.mem (at_ .rcx (8 * 0))) = some (v 0) := by
     rw [k0.readMem (by decide) (by intro r h; nomatch h)]; exact hm 0 (by decide)
   refine WP.mono (word_ok a0 m0 hc0 ho0 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a1 ⟨c1, o1, hc1, ho1, e1, q1⟩ => ?_
   obtain k1 := k0.trans q1
   rw [WP.block_append_iff]
-  obtain m1 : readSrc a1 (.mem (at_ .rbp (8 * 1))) = some (v 1) := by
+  obtain m1 : readSrc a1 (.mem (at_ .rcx (8 * 1))) = some (v 1) := by
     rw [k1.readMem (by decide) (by intro r h; nomatch h)]; exact hm 1 (by decide)
   refine WP.mono (word_ok a1 m1 hc1 ho1 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a2 ⟨c2, o2, hc2, ho2, e2, q2⟩ => ?_
   obtain k2 := k1.trans q2
   rw [WP.block_append_iff]
-  obtain m2 : readSrc a2 (.mem (at_ .rbp (8 * 2))) = some (v 2) := by
+  obtain m2 : readSrc a2 (.mem (at_ .rcx (8 * 2))) = some (v 2) := by
     rw [k2.readMem (by decide) (by intro r h; nomatch h)]; exact hm 2 (by decide)
   refine WP.mono (word_ok a2 m2 hc2 ho2 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a3 ⟨c3, o3, hc3, ho3, e3, q3⟩ => ?_
   obtain k3 := k2.trans q3
   rw [WP.block_append_iff]
-  obtain m3 : readSrc a3 (.mem (at_ .rbp (8 * 3))) = some (v 3) := by
+  obtain m3 : readSrc a3 (.mem (at_ .rcx (8 * 3))) = some (v 3) := by
     rw [k3.readMem (by decide) (by intro r h; nomatch h)]; exact hm 3 (by decide)
   refine WP.mono (word_ok a3 m3 hc3 ho3 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a4 ⟨c4, o4, hc4, ho4, e4, q4⟩ => ?_
   obtain k4 := k3.trans q4
   rw [WP.block_append_iff]
-  obtain m4 : readSrc a4 (.mem (at_ .rbp (8 * 4))) = some (v 4) := by
+  obtain m4 : readSrc a4 (.mem (at_ .rcx (8 * 4))) = some (v 4) := by
     rw [k4.readMem (by decide) (by intro r h; nomatch h)]; exact hm 4 (by decide)
   refine WP.mono (word_ok a4 m4 hc4 ho4 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a5 ⟨c5, o5, hc5, ho5, e5, q5⟩ => ?_
   obtain k5 := k4.trans q5
   rw [WP.block_append_iff]
-  obtain m5 : readSrc a5 (.mem (at_ .rbp (8 * 5))) = some (v 5) := by
+  obtain m5 : readSrc a5 (.mem (at_ .rcx (8 * 5))) = some (v 5) := by
     rw [k5.readMem (by decide) (by intro r h; nomatch h)]; exact hm 5 (by decide)
   refine WP.mono (word_ok a5 m5 hc5 ho5 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a6 ⟨c6, o6, hc6, ho6, e6, q6⟩ => ?_
   obtain k6 := k5.trans q6
   rw [WP.block_append_iff]
-  obtain m6 : readSrc a6 (.mem (at_ .rbp (8 * 6))) = some (v 6) := by
+  obtain m6 : readSrc a6 (.mem (at_ .rcx (8 * 6))) = some (v 6) := by
     rw [k6.readMem (by decide) (by intro r h; nomatch h)]; exact hm 6 (by decide)
   refine WP.mono (word_ok a6 m6 hc6 ho6 (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun a7 ⟨c7, o7, hc7, ho7, e7, q7⟩ => ?_
   obtain k7 := k6.trans q7
   rw [WP.block_append_iff]
-  obtain m7 : readSrc a7 (.mem (at_ .rbp 56)) = some (v 7) := by
+  obtain m7 : readSrc a7 (.mem (at_ .rcx 56)) = some (v 7) := by
     rw [k7.readMem (by decide) (by intro r h; nomatch h)]; exact hm 7 (by decide)
   refine WP.mono (last_ok a7 m7 hc7 ho7) fun a8 ⟨c8, hc8, ho8, e8, q8⟩ => ?_
   obtain k8 := k7.trans q8

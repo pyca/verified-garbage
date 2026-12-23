@@ -12,9 +12,14 @@ open VG.X86_64 VG.Impl.Bignum.X86_64
 
 def at_ (r : Reg) (d : Nat) : MemOp := { base := r, disp := (d : Int) }
 
+/-- The header word of a tile's `k`-th multiplier (`sFn 4`–`sFn 11`): the
+tiles take their multipliers from the header, so that one register addresses
+the other operand's block and none is left for a second pointer. -/
+def mulSlot (k : Nat) : MemOp := hdr (sFn (4 + k))
+
 /-- Consume one modulus word while rotating its high product into a column. -/
 def word (k : Nat) (hi prev next : Reg) : List Instr :=
-  [.mulx hi .rax (.mem (at_ .rbp (8 * k))), .adcx prev (.reg .rax), .adox hi (.reg next)]
+  [.mulx hi .rax (.mem (at_ .rcx (8 * k))), .adcx prev (.reg .rax), .adox hi (.reg next)]
 
 /-- Close both carry chains using the now-dead low-product register. -/
 def close : List Instr :=
@@ -27,7 +32,7 @@ def core : List Instr :=
   word 2 .r10 .r9 .r11 ++ word 3 .r11 .r10 .r12 ++
   word 4 .r12 .r11 .r13 ++ word 5 .r13 .r12 .r14 ++
   word 6 .r14 .r13 .r15 ++
-  ([.mulx .r15 .rax (.mem (at_ .rbp 56)), .adcx .r14 (.reg .rax)] : List Instr) ++ close
+  ([.mulx .r15 .rax (.mem (at_ .rcx 56)), .adcx .r14 (.reg .rax)] : List Instr) ++ close
 /-- Load the next eight accumulator words. -/
 def loadCols : List Instr :=
   [.mov .r8 (.mem (at_ .rsi 0)), .mov .r9 (.mem (at_ .rsi 8)), .mov .r10 (.mem (at_ .rsi 16)), .mov .r11 (.mem (at_ .rsi 24)), .mov .r12 (.mem (at_ .rsi 32)), .mov .r13 (.mem (at_ .rsi 40)), .mov .r14 (.mem (at_ .rsi 48)), .mov .r15 (.mem (at_ .rsi 56))]
@@ -38,7 +43,7 @@ def storeCols : List Instr :=
 
 /-- Cancel one word and retain its multiplier for the remaining blocks. -/
 def digit (k : Nat) : List Instr :=
-  [.mov .rdx (.reg .r8), .mulx .rax .rdx (.mem (hdr sMinv)), .store (at_ .rcx (8 * k)) .rdx]
+  [.mov .rdx (.reg .r8), .mulx .rax .rdx (.mem (hdr sMinv)), .store (mulSlot k) .rdx]
 
 def headStep (k : Nat) : Prog isa := .seq (.block (digit k)) (.block core)
 
@@ -50,11 +55,15 @@ def headN : Nat → Prog isa
 def addChain (src : Nat → Src) : List Instr :=
   [.adcx .r8 (src 0), .adcx .r9 (src 1), .adcx .r10 (src 2), .adcx .r11 (src 3), .adcx .r12 (src 4), .adcx .r13 (src 5), .adcx .r14 (src 6), .adcx .r15 (src 7)]
 
-def blockCarry : MemOp := { base := .rcx, disp := -8 }
-def tileCarry : MemOp := { base := .rcx, disp := -16 }
+/-- The reduction's position (`sFn 12`, the next tile's accumulator words),
+its block carry, the word below the digits (`sFn 3`), and its tile carry
+(`sFn 13`). -/
+def tilePos : MemOp := hdr (sFn 12)
+def blockCarry : MemOp := hdr (sFn 3)
+def tileCarry : MemOp := hdr (sFn 13)
 
 def productStep (k : Nat) : Prog isa :=
-  .seq (.block [.mov .rdx (.mem (at_ .rcx (8 * k)))])
+  .seq (.block [.mov .rdx (.mem (mulSlot k))])
     (.seq (.block core) (.block [.store (at_ .rsi (8 * k)) .rbx]))
 
 def productN : Nat → Prog isa
@@ -63,9 +72,9 @@ def productN : Nat → Prog isa
 
 /-- Advance both public block pointers and test the modulus endpoint. -/
 def nextBlock : List Instr :=
-  [.alu .add .rbp (.imm 64), .alu .add .rsi (.imm 64),
+  [.alu .add .rcx (.imm 64), .alu .add .rsi (.imm 64),
     .mov .rax (.mem (hdr sW)), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
-    .alu .add .rax (.mem (hdr (sArr Public.aN))), .alu .cmp .rbp (.reg .rax)]
+    .alu .add .rax (.mem (hdr (sArr Public.aN))), .alu .cmp .rcx (.reg .rax)]
 
 /-- The block carry, a bit, into CF: `rdx + 2⁶⁴ - 1` carries exactly when the
 bit is set, and never overflows (OF clear). -/
@@ -86,7 +95,7 @@ def middleBody : Prog isa := .seq accumulate (productN 8)
 def middle : Prog isa := .seq middleBody (.block nextBlock)
 
 def tileBegin : Prog isa :=
-  .seq (.block [.mov .rsi (.reg .rcx), .mov .rbp (.mem (hdr (sArr Public.aN)))]) (.block loadCols)
+  .seq (.block [.mov .rsi (.mem tilePos), .mov .rcx (.mem (hdr (sArr Public.aN)))]) (.block loadCols)
 
 def clearCarry : List Instr := [.alu32 .xor .rax (.reg .rax), .store blockCarry .rax]
 
@@ -101,8 +110,8 @@ def tailCore : Prog isa :=
   .seq (.block tailAdd) (.block storeCols)
 
 def tileEnd : List Instr :=
-  [.store (at_ .rcx 48) .rax, .alu .add .rcx (.imm 64),
-    .alu .cmp .rcx (.mem (hdr (sArr Public.aTmp)))]
+  [.store tileCarry .rax, .mov .rax (.mem tilePos), .alu .add .rax (.imm 64), .store tilePos .rax,
+    .alu .cmp .rax (.mem (hdr (sArr Public.aTmp)))]
 
 def tileFront : Prog isa :=
   .seq tileBegin (.seq (headN 8) (.seq (.block clearCarry) (.block nextBlock)))
@@ -110,18 +119,19 @@ def tileFront : Prog isa :=
 def tileCompute : Prog isa :=
   .seq tileFront (.seq (.ite .ne (.loop middle .ne) (.block [])) tailCore)
 
-/-- One eight-word cancellation tile. Carries occupy discarded words below
-its digit table, within the existing accumulator arrays. -/
+/-- One eight-word cancellation tile. Its digits, carries and position are
+header words (`mulSlot`, `blockCarry`, `tileCarry`, `tilePos`), so that
+`rcx` addresses the modulus. -/
 def tile : Prog isa :=
   .seq tileCompute (.block tileEnd)
 
 def setupBases : List Instr :=
-  [.mov .rcx (.mem (hdr (sArr Public.aAcc))), .alu .add .rcx (.imm 16)]
+  [.mov .rcx (.mem (hdr (sArr Public.aAcc))), .alu .add .rcx (.imm 16), .store tilePos .rcx]
 
 def setup : List Instr := setupBases ++ ([.alu32 .xor .rax (.reg .rax), .store tileCarry .rax] : List Instr)
 
 def finishSetup : List Instr :=
-  [.mov .r8 (.reg .rcx), .mov .r10 (.mem tileCarry)]
+  [.mov .r8 (.mem tilePos), .mov .r10 (.mem tileCarry)]
 
 /-- The last pending carry and a zero word above the result, as
 `AdxSquare.redcFinish` with `w` from the header. -/

@@ -51,8 +51,8 @@ theorem crossBody_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
     rcases hr with rfl | rfl
     · have h := hp (rawBase w,16*w) (by simp [ranges])
       simp only [] at *; omega_arith
-    · have h := hp (8*sFn 12,32) (by simp [ranges])
-      simp only [] at *; omega_arith
+    · have h := hp (8*sFn 4,96) (by simp [ranges])
+      simp only [sFn] at *; omega_arith
   refine WP.mono (rowsChoice_ok hu.scr hu.rdi hu.hdr hZ (AdxTri8.diagonal_ops hv hu.frame) pa hw hwN hn ha ha1 ha2) fun t ⟨⟨c,vc⟩,ht,ft,kt⟩ => ?_
   have chunksEq : ∀ j<n, AdxTri8.chunks u.mem B (slot w a) j=AdxTri8.chunks s.mem B (slot w a) j := by
     intro j hj
@@ -94,62 +94,6 @@ open VG.Proof.MlKem.X86_64 (Keep)
 open VG.Proof.Bignum.X86_64.AdxRect8 (rawBase)
 open VG.Proof.Bignum.X86_64.AdxHeader (highPad)
 
-theorem rawCross_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
-    (hs : Scr s B Z) (hd : s.gpr .rdi = B) (hh : Hdr s.mem B w mi)
-    {ps : List (Nat × Nat)} (hvs : Ops s.mem B w ps) {ca : Nat} (pa : (ca, a) ∈ ps)
-    (hZ : slot w 8 ≤ Z) (hw : w < 2^31) (hwN : w=8*n) (hn : 0<n)
-    (ha : a < 8) (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) :
-    WP isa (AdxTiledSquare.rawCross ca) s fun t =>
-      wv t.mem B (rawBase w) (2*w+2)=AdxSquare.crossValue s.mem B (slot w a) w ∧
-      wv t.mem B (rawBase w) (2*w)=AdxSquare.crossValue s.mem B (slot w a) w ∧
-      Outside B (slot w aAcc) (16*w+32) s.mem t.mem ∧ Keep mmRegs s t := by
-  have nowrap := hs.nowrap
-  have pads := AdxHeader.pads_bound hZ
-  have rawZ : rawBase w+8*(2*w+2) ≤ Z := by unfold rawBase highPad at *; omega_arith
-  have Z64 : slot w 8 ≤ (2 : Nat)^64 := by omega_arith
-  unfold AdxTiledSquare.rawCross
-  refine WP.seq (WP.mono (adxSetupV_ok hs hd hh hZ (hvs.at pa) (hvs.lt pa)) fun u ⟨_,_,pu,wu,mu,ku⟩ => ?_)
-  have ov' : Outside B (slot w aAcc) (16*w+32) s.mem u.mem := by rw [mu]; exact Outside.refl _ _ _ _
-  have hv : Hdr u.mem B w mi := mu ▸ hh
-  have kuv := ku
-  refine WP.seq (WP.mono (AdxHeader.save_ok (hs.congr kuv.2.2) ((kuv.gpr (by decide)).trans hd) hv hZ)
-    fun x ⟨lo,hi,fx,kx⟩ => ?_)
-  have ox : Outside B (slot w aAcc) (16*w+32) u.mem x.mem := by
-    intro p hp
-    apply fx p
-    intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl <;> simp only [] <;> unfold highPad at * <;> omega_arith
-  have hx : Hdr x.mem B w mi := hv.of_outside ox (by unfold slot; omega_arith)
-  have kuvx := kuv.trans kx
-  change WP isa (.seq (.seq (AdxTri8.blocks ca) (AdxTiledSquare.rowsChoice ca)) AdxHeader.restore) x _
-  refine WP.seq (WP.mono (crossBody_ok (hs.congr kuvx.2.2) ((kuvx.gpr (by decide)).trans hd)
-    hx hZ (hvs.of_outside (ov'.trans ox) (by unfold slot sFn hdrBytes; omega_arith)) pa hw hwN hn ha ha1 ha2) fun y ⟨vy,hy,fy,ky⟩ => ?_)
-  have kuvxy := kuvx.trans ky
-  refine WP.mono (AdxHeader.restore_ok (hs.congr kuvxy.2.2) ((kuvxy.gpr (by decide)).trans hd) hy hZ)
-    fun t ⟨lot,hit,zt,ft,kt⟩ => ?_
-  have bodyFrame : Frm B [(slot w aAcc+16,16*w),(8*sFn 12,32)] x.mem y.mem := fy
-  have restored := AdxHeader.restored_frame (by omega_arith : highPad w+16 ≤ 2^64) lo hi fx bodyFrame lot hit ft
-  have low : wv t.mem B (rawBase w) (2*w)=AdxSquare.crossValue s.mem B (slot w a) w := by
-    rw [ft.wv_eq (by
-      intro r hr
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-      rcases hr with rfl | rfl <;> simp only [] <;>
-        simp only [rawBase,highPad,slot,hdrBytes,sFn] <;> omega_arith) (by omega_arith),vy,
-      ]
-    apply AdxSquare.crossValue_congr
-    intro j hj
-    have sa := slot_le (w := w) ha
-    have s1 := slot_sep (w := w) ha1
-    have s2 := slot_sep (w := w) ha2
-    exact (ov'.trans ox).word (by unfold slot aAcc aTmp at *; omega_arith) (by omega_arith)
-  refine ⟨?_,low,ov'.trans restored,(kuvxy.trans kt).mono (by decide)⟩
-  have high : wv t.mem B (rawBase w+8*(2*w)) 2=0 := wv_zero fun k hk => by
-    rw [show rawBase w+8*(2*w)+8*k=highPad w+8*k by unfold rawBase highPad; omega_arith]
-    exact zt k hk
-  rw [wv_add,high,Nat.mul_zero,Nat.add_zero]; exact low
-
-
 /-- `rawCross` without the header's save: the borrowed words change too. -/
 theorem rawCrossBare_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
     (hs : Scr s B Z) (hd : s.gpr .rdi = B) (hh : Hdr s.mem B w mi)
@@ -159,7 +103,7 @@ theorem rawCrossBare_ok {s : State} {B : Addr} {Z w a n : Nat} {mi : BitVec 64}
     WP isa (AdxTiledSquare.rawCrossBare ca) s fun t =>
       wv t.mem B (rawBase w) (2*w+2)=AdxSquare.crossValue s.mem B (slot w a) w ∧
       wv t.mem B (rawBase w) (2*w)=AdxSquare.crossValue s.mem B (slot w a) w ∧
-      Frm B [(slot w aAcc,16*w+32),(8*sFn 12,32)] s.mem t.mem ∧ Keep mmRegs s t := by
+      Frm B [(slot w aAcc,16*w+32),(8*sFn 4,96)] s.mem t.mem ∧ Keep mmRegs s t := by
   have nowrap := hs.nowrap
   have pads := AdxHeader.pads_bound hZ
   unfold AdxTiledSquare.rawCrossBare
@@ -283,21 +227,6 @@ theorem diagonal_ok {s s₂ : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
   rw [wv_add, high, Nat.mul_zero, Nat.add_zero]
   exact low
 
-theorem rawSquare_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
-    (hs : Scr s B Z) (hdi : s.gpr .rdi = B) (hH : Hdr s.mem B w minv)
-    (hZ : slot w 8 ≤ Z) (hwN : w=8*n) (hnN : 0<n) (hw : w < 2 ^ 31)
-    {ps : List (Nat × Nat)} (hv : Ops s.mem B w ps) {ca a : Nat} (pa : (ca, a) ∈ ps)
-    (ha : a < 8) (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) :
-    WP isa (AdxTiledSquare.rawSquare ca) s fun t =>
-      wv t.mem B (slot w aAcc + 16) (2 * w + 2) =
-        wv s.mem B (slot w a) w * wv s.mem B (slot w a) w ∧
-      wv t.mem B (slot w aAcc + 16) (2 * w) =
-        wv s.mem B (slot w a) w * wv s.mem B (slot w a) w ∧
-      Outside B (slot w aAcc) (16*w+32) s.mem t.mem ∧ Keep mmRegs s t := by
-  unfold AdxTiledSquare.rawSquare
-  exact WP.seq (WP.mono (rawCross_ok hs hdi hH hv pa hZ hw hwN hnN ha ha1 ha2)
-    fun _ ⟨full₂,lo₂,ho₂,k12⟩ => diagonal_ok hs hdi hH hZ hwN hnN hw hv pa ha ha1 ha2 full₂ lo₂ ho₂ k12)
-
 /-- `rawSquare` without the header's save: the borrowed words change too,
 as from `s` to a memory `m`, which the rest changes only in the accumulator. -/
 theorem rawSquareBare_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
@@ -306,13 +235,13 @@ theorem rawSquareBare_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
     {ps : List (Nat × Nat)} (hv : Ops s.mem B w ps) {ca a : Nat} (pa : (ca, a) ∈ ps)
     (ha : a < 8) (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) :
     WP isa (AdxTiledSquare.rawSquareBare ca) s fun t => ∃ m,
-      Outside B (8*sFn 12) 32 s.mem m ∧
+      Outside B (8*sFn 4) 96 s.mem m ∧
       wv t.mem B (slot w aAcc + 16) (2 * w) =
         wv s.mem B (slot w a) w * wv s.mem B (slot w a) w ∧
       Outside B (slot w aAcc) (16*w+32) m t.mem ∧ Keep mmRegs s t := by
   have hn := hs.nowrap
   have sa := slot_le (w := w) ha
-  have s0 : 8*sFn 12+32 ≤ slot w a := by unfold slot sFn hdrBytes; omega_arith
+  have s0 : 8*sFn 4+96 ≤ slot w a := by unfold slot sFn hdrBytes; omega_arith
   unfold AdxTiledSquare.rawSquareBare
   refine WP.seq (WP.mono (rawCrossBare_ok hs hdi hH hv pa hZ hw hwN hnN ha ha1 ha2)
     fun s₂ ⟨full₂,lo₂,fr,k12⟩ => ?_)
@@ -323,7 +252,7 @@ theorem rawSquareBare_ok {s : State} {B : Addr} {Z w n : Nat} {minv : BitVec 64}
     exact o₁.word (Or.inr (by omega_arith)) (by omega_arith)
   have va : wv m₁ B (slot w a) w=wv s.mem B (slot w a) w := o₁.wv (Or.inr (by omega_arith)) (by omega_arith)
   refine WP.mono (diagonal_ok (s := {s with mem := m₁}) (hs.congr rfl) hdi
-    (hH.of_outside_fn o₁ (by unfold sFn; omega_arith)) hZ hwN hnN hw (hv.of_outside o₁ (Nat.le_refl _)) pa ha ha1 ha2
+    (hH.of_outside_fn o₁ (by unfold sFn; omega_arith)) hZ hwN hnN hw (hv.of_outside o₁ (by unfold sFn; omega_arith)) pa ha ha1 ha2
     (full₂.trans cv.symm) (lo₂.trans cv.symm) o₂ k12) fun t ⟨_,lo,ho,kt⟩ => ?_
   refine ⟨m₁,o₁,?_,ho,kt⟩
   rw [lo]; dsimp only; rw [va]

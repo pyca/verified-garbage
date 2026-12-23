@@ -31,7 +31,7 @@ theorem cols_keep {s t : State} {rs : List Reg} (hk : Keep rs s t)
     hk.gpr (h _ (by simp)), hk.gpr (h _ (by simp))]
 
 theorem digit_ok {s : State} {B : Addr} {Z e k : Nat} {mi : BitVec 64}
-    (hs : Scr s B Z) (hc : s.gpr .rcx = off B e) (he : e + 8 * k + 8 ≤ Z)
+    (hs : Scr s B Z) (hc : MulAt s B e) (he : e + 8 * k + 8 ≤ Z)
     (hm : readSrc s (.mem (hdr sMinv)) = some mi) :
     WP isa (.block (AdxRotate8.digit k)) s fun t =>
       t.gpr .rdx = digitValue s mi ∧ cols t = cols s ∧
@@ -45,7 +45,9 @@ theorem digit_ok {s : State} {B : Addr} {Z e k : Nat} {mi : BitVec 64}
   unfold AdxRotate8.digit
   have hm'' : s.load64 (s.gpr .rdi + BitVec.ofInt 64 (8 * (sMinv : Int))) = some mi := hm'
   simp only [State.load64] at hm''
-  xrun [execMulx, State.ea, hdr, at_, hc, BitVec.ofInt_natCast, off_off, hm'', hs.st he]
+  have hck := hc k
+  simp only [State.ea, hdr] at hck
+  xrun [execMulx, State.ea, hdr, AdxRotate8.mulSlot, hck, hm'', hs.st he]
   exact ⟨rfl, rfl⟩
 
 end VG.Proof.Bignum.X86_64.AdxRotate8
@@ -76,12 +78,12 @@ theorem number_words (m : Mem) (B : Addr) (e : Nat) :
     show 64 * 6 = 384 from rfl, show 64 * 7 = 448 from rfl]
 
 theorem core_mem {s : State} {B : Addr} {Z e : Nat} (hs : Scr s B Z)
-    (hp : s.gpr .rbp = off B e) (he : e + 64 ≤ Z) :
+    (hp : s.gpr .rcx = off B e) (he : e + 64 ≤ Z) :
     WP isa (.block AdxRotate8.core) s fun t =>
       (t.gpr .rbx).toNat + 2 ^ 64 * cols t = cols s + (s.gpr .rdx).toNat * wv s.mem B e 8 ∧
       t.cf = some false ∧ t.of = some false ∧
       Keeps [.rbx, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
-  have hm : ∀ k < 8, readSrc s (.mem (at_ .rbp (8 * k))) = some (word s.mem B (e + 8 * k)) := by
+  have hm : ∀ k < 8, readSrc s (.mem (at_ .rcx (8 * k))) = some (word s.mem B (e + 8 * k)) := by
     intro k hk
     exact readSrc_word hs (ea_at hp (8 * k)) (by omega_using [he, hk])
   simpa only [number_words] using core_ok s (fun k => word s.mem B (e + 8 * k)) hm

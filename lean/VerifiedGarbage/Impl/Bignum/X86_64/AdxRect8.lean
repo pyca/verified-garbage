@@ -14,14 +14,32 @@ def carryOffset : Nat := 8 * sFn 14
 def upper : List Instr :=
   [.mov .rdx (.mem (hdr (sFn 14))), .alu .add .rsi (.imm 64)]
 
-/-- Address a tile using the two public word indices in slots 28 and 29. -/
-def setup (a b : Nat) : List Instr :=
+/-- Copy the row's eight multipliers, from `rcx`, into their header words. -/
+def copyMul (k : Nat) : List Instr :=
+  [.mov .rax (.mem (AdxRotate8.at_ .rcx (8 * k))), .store (AdxRotate8.mulSlot k) .rax]
+
+/-- The first `n` multipliers. -/
+def copyN : Nat → List Instr
+  | 0 => []
+  | n + 1 => copyN n ++ copyMul n
+
+def copyMuls : List Instr := copyN 8
+
+/-- The tile's three bases from the two public word indices in slots 28 and
+29: `rcx` the row's multipliers, `rbx` the other operand's block, `rsi` the
+output words. -/
+def bases (a b : Nat) : List Instr :=
   [.mov .rax (.mem (hdr (sFn 12))), .shift .shl .rax 3,
    .mov .rcx (.mem (hdr (sArr a))), .alu .add .rcx (.reg .rax),
    .mov .rdx (.mem (hdr (sFn 13))), .shift .shl .rdx 3,
-   .mov .rbp (.mem (hdr (sArr b))), .alu .add .rbp (.reg .rdx),
+   .mov .rbx (.mem (hdr (sArr b))), .alu .add .rbx (.reg .rdx),
    .alu .add .rax (.reg .rdx), .mov .rsi (.mem (hdr (sArr Public.aAcc))),
    .alu .add .rsi (.reg .rax), .alu .add .rsi (.imm 16)]
+
+/-- Address a tile: the row's multipliers copied into their header words, then
+`rcx` the other operand's block. -/
+def setup (a b : Nat) : List Instr :=
+  bases a b ++ copyMuls ++ [.mov .rcx (.reg .rbx)]
 
 def nextColumn : List Instr :=
   [.mov .rax (.mem (hdr (sFn 13))), .alu .add .rax (.imm 8),
@@ -32,7 +50,7 @@ next eight output words and the carry added to the columns, which the next
 tile continues from, so that no tile stores its columns and reloads them. -/
 def streamTile : Prog isa :=
   .seq (AdxRotate8.productN 8) (.seq (.block upper)
-    (.seq (.block AdxDualAdd.addInput) (.block [.store (hdr (sFn 14)) .rax, .alu .add .rbp (.imm 64)])))
+    (.seq (.block AdxDualAdd.addInput) (.block [.store (hdr (sFn 14)) .rax, .alu .add .rcx (.imm 64)])))
 
 def rowStep : Prog isa :=
   .seq streamTile (.block nextColumn)

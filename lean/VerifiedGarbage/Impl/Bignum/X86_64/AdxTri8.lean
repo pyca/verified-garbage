@@ -11,7 +11,7 @@ open VG.X86_64
 open AdxRotate8 (at_)
 
 def word (k : Nat) (hi prev col : Reg) : List Instr :=
-  [.mulx hi .rsi (.mem (at_ .rbp (8*k))),.adcx col (.reg .rsi),.adox col (.reg prev)]
+  [.mulx hi .rsi (.mem (at_ .rcx (8*k))),.adcx col (.reg .rsi),.adox col (.reg prev)]
 
 /-- The last column, which is zero: its carries and the high word. -/
 def close (hi col : Reg) : List Instr := [.adcx col (.reg col),.adox col (.reg hi)]
@@ -29,23 +29,28 @@ def last : Reg → List Reg → Reg
 /-- A row's first word, whose incoming high word is zero: the low product
 added to `col`, no `adox`. -/
 def wordF (k : Nat) (hi col : Reg) : List Instr :=
-  [.mulx hi .rsi (.mem (at_ .rbp (8*k))),.adcx col (.reg .rsi)]
+  [.mulx hi .rsi (.mem (at_ .rcx (8*k))),.adcx col (.reg .rsi)]
 
 /-- A row over the columns `col::rest`: one `xor` zeroes its top column
 `last col rest` and clears both flags, then its first word, then the rest of
 the chain, from the first word's high word in `rbx`. -/
 def rowCore (i : Nat) (col : Reg) (rest : List Reg) : List Instr :=
-  ([.mov .rdx (.mem (at_ .rbp (8*i))),.alu32 .xor (last col rest) (.reg (last col rest))] : List Instr) ++
+  ([.mov .rdx (.mem (at_ .rcx (8*i))),.alu32 .xor (last col rest) (.reg (last col rest))] : List Instr) ++
     (wordF (i+1) .rbx col ++ chain (i+2) .rax .rbx .rbx rest)
 
-/-- `rcx :=` the block's output base, which it keeps through the rows. -/
-def headBases : List Instr :=
-  [.mov .rsi (.mem (hdr (sArr Public.aAcc))),.mov .rcx (.mem (hdr (sFn 12))),
-   .shift .shl .rcx 4,.alu .add .rcx (.reg .rsi)]
+/-- The header word of the block's output base, which every row reads again. -/
+def outSlot : MemOp := hdr (sFn 13)
 
+/-- `rsi :=` the block's output base, also kept in `outSlot`. -/
+def headBases : List Instr :=
+  [.mov .rsi (.mem (hdr (sFn 12))),.shift .shl .rsi 4,
+   .alu .add .rsi (.mem (hdr (sArr Public.aAcc))),.store outSlot .rsi]
+
+/-- A row's two low words, at the output base it reads into `rsi`, whose low
+product the row no longer needs. -/
 def storeHead (i : Nat) (lo hi : Reg) : Prog isa :=
-  .seq (.block [.store (at_ .rcx (16+8*(2*i+1))) lo])
-    (.block [.store (at_ .rcx (16+8*(2*i+2))) hi])
+  .seq (.block [.mov .rsi (.mem outSlot)]) (.seq (.block [.store (at_ .rsi (16+8*(2*i+1))) lo])
+    (.block [.store (at_ .rsi (16+8*(2*i+2))) hi]))
 
 /-- A row, its two low words stored; `lo` becomes the next row's top column,
 which that row zeroes. -/
@@ -57,7 +62,7 @@ def rotate (rs : List Reg) : List Reg := rs.drop 2 ++ rs.take 1
 /-- A word of the first row, whose columns hold nothing yet: the low product
 straight into `col`, then the high word before it added. -/
 def word0 (k : Nat) (hi prev col : Reg) : List Instr :=
-  [.mulx hi col (.mem (at_ .rbp (8*k))),.adcx col (.reg prev)]
+  [.mulx hi col (.mem (at_ .rcx (8*k))),.adcx col (.reg prev)]
 
 /-- The first row's words from `k` on: the last column takes the last high
 word and the carry. -/
@@ -70,8 +75,8 @@ def chain0 (k : Nat) (hi other prev : Reg) : List Reg → List Instr
 them, so that nothing clears them first. -/
 def row0Core : List Reg → List Instr
   | [] => []
-  | col::rest => ([.mov .rdx (.mem (at_ .rbp 0)),.alu32 .xor .rax (.reg .rax),
-      .mulx .rbx col (.mem (at_ .rbp 8))] : List Instr) ++ chain0 2 .rax .rbx .rbx rest
+  | col::rest => ([.mov .rdx (.mem (at_ .rcx 0)),.alu32 .xor .rax (.reg .rax),
+      .mulx .rbx col (.mem (at_ .rcx 8))] : List Instr) ++ chain0 2 .rax .rbx .rbx rest
 
 def rowStep0 (lo hi : Reg) (tail : List Reg) : Prog isa :=
   .seq (.block (row0Core (lo::hi::tail))) (storeHead 0 lo hi)
@@ -84,13 +89,13 @@ def columns : List Reg := [.r8,.r9,.r10,.r11,.r12,.r13,.r14,.r15]
 
 def setup (a : Nat) : List Instr :=
   [.mov .rax (.mem (hdr (sFn 12))),.shift .shl .rax 3,
-   .mov .rbp (.mem (hdr (sArr a))),.alu .add .rbp (.reg .rax)]
+   .mov .rcx (.mem (hdr (sArr a))),.alu .add .rcx (.reg .rax)]
 
 /-- Zero the two words of the block's sixteen output words that no row writes,
 its first and last: the rows then write the other fourteen, and nothing has to
 clear the whole product buffer first. -/
 def clearEnds : Prog isa := .seq (.block headBases)
-  (.seq (.block [.alu32 .xor .rax (.reg .rax),.store (at_ .rcx 16) .rax]) (.block [.store (at_ .rcx 136) .rax]))
+  (.seq (.block [.alu32 .xor .rax (.reg .rax),.store (at_ .rsi 16) .rax]) (.block [.store (at_ .rsi 136) .rax]))
 
 def block (a : Nat) : Prog isa :=
   .seq (.block (setup a)) (.seq clearEnds

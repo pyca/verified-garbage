@@ -39,7 +39,7 @@ theorem storeAt_ok {s : State} {B : Addr} {Z e d : Nat} {p r : Reg}
     exact ⟨word_writeW_self _ _ _ _, writeW_outside _ _ _ (by omega_using [he, hn]), kt⟩
 
 theorem productStep_ok {s : State} {B : Addr} {Z eU eO eN k : Nat}
-    (hs : Scr s B Z) (hc : s.gpr .rcx = off B eU) (hp : s.gpr .rbp = off B eN)
+    (hs : Scr s B Z) (hc : MulAt s B eU) (hp : s.gpr .rcx = off B eN)
     (ho : s.gpr .rsi = off B eO) (huZ : eU + 8 * k + 8 ≤ Z)
     (hoZ : eO + 8 * k + 8 ≤ Z) (hnZ : eN + 64 ≤ Z) :
     WP isa (AdxRotate8.productStep k) s fun t =>
@@ -47,7 +47,7 @@ theorem productStep_ok {s : State} {B : Addr} {Z eU eO eN k : Nat}
         cols s + (word s.mem B (eU + 8 * k)).toNat * wv s.mem B eN 8 ∧
       Outside B (eO + 8 * k) 8 s.mem t.mem ∧
       Keep [.rdx, .rax, .rbx, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s t := by
-  have hsrc := readSrc_word hs (ea_at hc (8 * k)) huZ
+  have hsrc := readSrc_word hs (hc k) huZ
   unfold AdxRotate8.productStep
   refine WP.seq (WP.mono (movMem_ok s (dst := .rdx) hsrc) fun a ⟨ha, _, _, ka⟩ => ?_)
   refine WP.seq (WP.mono (core_mem (hs.congr ka.2.2.2) ((ka.gpr (by decide)).trans hp) hnZ)

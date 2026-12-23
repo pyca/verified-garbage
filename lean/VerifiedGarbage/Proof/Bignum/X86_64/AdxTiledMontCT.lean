@@ -68,82 +68,121 @@ structure TileLayout where
   heZ : e + 8 * (w + 8) ≤ Z
   sep : slot w aN + 8 * w ≤ e - 8
 
+/-- Inside a tile: the working space, its header, and the tile's position in
+its header word (`tilePos`). -/
 structure TileGood (L : TileLayout) (s : State) : Prop where
   scr : Scr s L.B L.Z
   rdi : s.gpr .rdi = L.B
-  rcx : s.gpr .rcx = off L.B L.e
   hdr : ∃ mi, Hdr s.mem L.B L.w mi
+  pos : word s.mem L.B (8 * sFn 12) = off L.B L.e
 
 structure TileReady (L : TileLayout) (j : Nat) (s : State) : Prop where
   good : TileGood L s
-  rbp : s.gpr .rbp = off L.B (slot L.w aN + 64 * j)
+  rcx : s.gpr .rcx = off L.B (slot L.w aN + 64 * j)
   rsi : s.gpr .rsi = off L.B (L.e + 64 * j)
 
-theorem tile_pins : Pins TileGood [.rdi, .rcx] := by
-  intro L s t hs ht r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · rw [hs.rdi, ht.rdi]
-  · rw [hs.rcx, ht.rcx]
+theorem TileLayout.hdrZ (L : TileLayout) : 8 * 32 ≤ L.Z := by
+  have := L.hZ; unfold slot hdrBytes at this; omega_using [this]
 
-theorem ready_pins (j : Nat) : Pins (fun L s => TileReady L j s) [.rdi, .rcx, .rbp, .rsi] := by
+/-- What survives code that changes the header only at and above `sFn 0`,
+away from the tile's position. -/
+theorem TileGood.step {L : TileLayout} {s t : State} (h : TileGood L s) {rs : List Reg} (k : VG.Proof.MlKem.X86_64.Keep rs s t)
+    (hr : Reg.rdi ∉ rs) {rs' : List (Nat × Nat)} (hf : Frm L.B rs' s.mem t.mem)
+    (h0 : ∀ r ∈ rs', 8 * sFn 0 ≤ r.1) (hp : ∀ r ∈ rs', 8 * sFn 12 + 8 ≤ r.1 ∨ r.1 + r.2 ≤ 8 * sFn 12) :
+    TileGood L t := by
+  obtain ⟨mi, hm⟩ := h.hdr
+  have hZ := L.hdrZ
+  have hn := h.scr.nowrap
+  refine ⟨h.scr.congr k.2.2, (k.gpr hr).trans h.rdi, ⟨mi, AdxRotate8.hdr_of_frm hm hf h0⟩, ?_⟩
+  rw [hf.word_eq (fun r hr' => by have := hp r hr'; omega_using [this]) (by unfold sFn; omega_using [hZ, hn]),
+    h.pos]
+
+theorem TileGood.keep {L : TileLayout} {s t : State} (h : TileGood L s) {rs : List Reg} (k : VG.Proof.MlKem.X86_64.Keep rs s t)
+    (hr : Reg.rdi ∉ rs) (hm : t.mem = s.mem) : TileGood L t :=
+  h.step k hr (rs' := []) (by rw [hm]; exact Frm.refl _ _ _) (by simp) (by simp)
+
+theorem tile_pins : Pins TileGood [.rdi] := by
   intro L s t hs ht r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  subst hr; rw [hs.rdi, ht.rdi]
+
+theorem ready_pins (j : Nat) : Pins (fun L s => TileReady L j s) [.rdi, .rcx, .rsi] := by
+  intro L s t hs ht r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
   · rw [hs.good.rdi, ht.good.rdi]
-  · rw [hs.good.rcx, ht.good.rcx]
-  · rw [hs.rbp, ht.rbp]
+  · rw [hs.rcx, ht.rcx]
   · rw [hs.rsi, ht.rsi]
 
 /-- `TileReady`, with the block carry a bit. -/
 def TileBit (L : TileLayout) (j : Nat) (s : State) : Prop :=
-  TileReady L j s ∧ (word s.mem L.B (L.e - 8)).toNat ≤ 1
+  TileReady L j s ∧ (word s.mem L.B (8 * sFn 4 - 8)).toNat ≤ 1
 
-theorem bit_pins (j : Nat) : Pins (fun L s => TileBit L j s) [.rdi, .rcx, .rbp, .rsi] :=
+theorem bit_pins (j : Nat) : Pins (fun L s => TileBit L j s) [.rdi, .rcx, .rsi] :=
   fun L s t hs ht => ready_pins j L s t hs.1 ht.1
+
+/-- The two loads of `tileBegin`: the position and the modulus. -/
+theorem tileLoad_fw (L : TileLayout) (s : State) (h : TileGood L s) :
+    WP isa (.block [.mov .rsi (.mem AdxRotate8.tilePos), .mov .rcx (.mem (hdr (sArr aN)))]) s (TileReady L 0) := by
+  obtain ⟨mi, hm⟩ := h.hdr
+  have hZ := L.hZ
+  have hl : InRegions (s.rd ++ s.wr) (off L.B (8 * sArr aN)) 8 :=
+    h.scr.ld (by have := hdr_lt_slot L.w 8 (show sArr aN < 32 by decide); omega_arith)
+  have hl12 : InRegions (s.rd ++ s.wr) (off L.B (8 * sFn 12)) 8 :=
+    h.scr.ld (by have := hdr_lt_slot L.w 8 (show sFn 12 < 32 by decide); omega_arith)
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rcx, .rsi] (Q := fun t =>
+    t.gpr .rcx = off L.B (slot L.w aN) ∧ t.gpr .rsi = off L.B L.e ∧ t.mem = s.mem) ?_ rfl)
+    fun t ⟨⟨hp, ho, hmt⟩, kt⟩ => ⟨h.keep kt (by decide) hmt, by simpa only [Nat.mul_zero, Nat.add_zero] using hp,
+      by simpa only [Nat.mul_zero, Nat.add_zero] using ho⟩
+  xrun [State.ea, hdr, AdxRotate8.tilePos, h.rdi, hdrOff, hl, hl12, h.pos, hm.harr aN (by decide)]
 
 theorem begin_fw (L : TileLayout) (s : State) (h : TileGood L s) :
     WP isa AdxRotate8.tileBegin s (TileReady L 0) := by
   obtain ⟨mi, hm⟩ := h.hdr
-  refine WP.mono (tileBegin_ok h.scr h.rdi hm L.hZ h.rcx (by have := L.heZ; have := L.hw; omega_arith))
+  refine WP.mono (tileBegin_ok h.scr h.rdi hm L.hZ h.pos (by have := L.heZ; have := L.hw; omega_arith))
     fun t ⟨_, hp, ho, mt, kt⟩ => ?_
-  exact ⟨⟨h.scr.congr kt.2.2, (kt.gpr (by decide)).trans h.rdi,
-    (kt.gpr (by decide)).trans h.rcx, mi, mt ▸ hm⟩,
+  exact ⟨h.keep kt (by decide) mt,
     by simpa only [Nat.mul_zero, Nat.add_zero] using hp,
     by simpa only [Nat.mul_zero, Nat.add_zero] using ho⟩
+
+theorem begin_ct : RelCT isa (Two TileGood) AdxRotate8.tileBegin (Two (TileReady · 0)) := by
+  refine two_post ?_ begin_fw
+  unfold AdxRotate8.tileBegin
+  exact RelCT.seq (two_piece [.rdi] tile_pins (by taint_decide) tileLoad_fw)
+    (two_taint [.rdi, .rcx, .rsi] (ready_pins 0) (by taint_decide))
 
 theorem head_fw (L : TileLayout) (s : State) (h : TileReady L 0 s) :
     WP isa (AdxRotate8.headN 8) s (TileReady L 0) := by
   obtain ⟨mi, hm⟩ := h.good.hdr
-  have hw := L.hw; have he := L.he; have heZ := L.heZ; have sep := L.sep
-  have hp : s.gpr .rbp = off L.B (slot L.w aN) := by simpa only [Nat.mul_zero, Nat.add_zero] using h.rbp
-  refine WP.mono (headN_ok (n := 8) (mi := mi) h.good.scr h.good.rdi h.good.rcx hp
-    (by omega_using [heZ]) (by omega_using [heZ, sep]) (by omega_using [hw, sep]) (Nat.le_trans (by decide : 8 * sMinv + 8 ≤ hdrBytes + 16) he) hm.hminv)
+  have hw := L.hw; have he := L.he; have heZ := L.heZ; have sep := L.sep; have hZ := L.hZ
+  have hp : s.gpr .rcx = off L.B (slot L.w aN) := by simpa only [Nat.mul_zero, Nat.add_zero] using h.rcx
+  refine WP.mono (headN_ok (n := 8) (mi := mi) h.good.scr h.good.rdi (MulAt.of_rdi h.good.rdi) hp
+    (by unfold slot hdrBytes sFn at *; omega_using [hZ]) (by omega_using [heZ, sep])
+    (by unfold slot hdrBytes sFn; omega_using []) (by decide) hm.hminv)
     fun t ⟨_, ot, kt⟩ => ?_
-  exact ⟨⟨h.good.scr.congr kt.2.2, (kt.gpr (by decide)).trans h.good.rdi,
-    (kt.gpr (by decide)).trans h.good.rcx, mi, hm.of_outside ot (by omega_using [he])⟩,
-    (kt.gpr (by decide)).trans h.rbp, (kt.gpr (by decide)).trans h.rsi⟩
+  exact ⟨h.good.step kt (by decide) (Frm.of_outside ot (List.mem_singleton_self _)) (by simp [sFn])
+    (by simp only [List.mem_singleton, forall_eq]; unfold sFn; omega_using []),
+    (kt.gpr (by decide)).trans h.rcx, (kt.gpr (by decide)).trans h.rsi⟩
 
 theorem clear_fw (L : TileLayout) (s : State) (h : TileReady L 0 s) :
     WP isa (.block AdxRotate8.clearCarry) s (TileBit L 0) := by
-  obtain ⟨mi, hm⟩ := h.good.hdr
-  have he := L.he; have heZ := L.heZ
-  refine WP.mono (clearCarry_ok h.good.scr h.good.rcx (by omega_using [he]) (by omega_using [heZ])) fun t ⟨zt, ot, kt⟩ => ?_
-  exact ⟨⟨⟨h.good.scr.congr kt.2.2, (kt.gpr (by decide)).trans h.good.rdi,
-    (kt.gpr (by decide)).trans h.good.rcx, mi, hm.of_outside ot (by omega_using [he])⟩,
-    (kt.gpr (by decide)).trans h.rbp, (kt.gpr (by decide)).trans h.rsi⟩, by rw [zt]; decide⟩
+  have hZ := L.hdrZ
+  refine WP.mono (clearCarry_ok (e := 8 * sFn 4) h.good.scr h.good.rdi rfl (by decide)
+    (by unfold sFn; omega_using [hZ])) fun t ⟨zt, ot, kt⟩ => ?_
+  exact ⟨⟨h.good.step kt (by decide) (Frm.of_outside ot (List.mem_singleton_self _)) (by simp [sFn])
+    (by simp only [List.mem_singleton, forall_eq]; unfold sFn; omega_using []),
+    (kt.gpr (by decide)).trans h.rcx, (kt.gpr (by decide)).trans h.rsi⟩, by rw [zt]; decide⟩
 
 theorem next_fw (L : TileLayout) (j : Nat) (s : State) (hj : j < L.n + 1) (h : TileReady L j s) :
     WP isa (.block AdxRotate8.nextBlock) s fun t =>
       TileReady L (j + 1) t ∧ t.zf = some (decide (j + 1 = L.n + 1)) ∧ t.mem = s.mem := by
   obtain ⟨mi, hm⟩ := h.good.hdr
   have hw := L.hw
-  have hp : s.gpr .rbp = off L.B (slot L.w aN + 8 * (8 * j)) := by rw [h.rbp]; congr 1; omega_using []
+  have hp : s.gpr .rcx = off L.B (slot L.w aN + 8 * (8 * j)) := by rw [h.rcx]; congr 1; omega_using []
   have ho : s.gpr .rsi = off L.B (L.e + 8 * (8 * j)) := by rw [h.rsi]; congr 1; omega_using []
   refine WP.mono (nextBlock_ok h.good.scr h.good.rdi hm L.hZ (by omega_using [hj, hw]) hp ho)
     fun t ⟨hp', ho', hz, mt, kt⟩ => ?_
-  refine ⟨⟨⟨h.good.scr.congr kt.2.2, (kt.gpr (by decide)).trans h.good.rdi,
-    (kt.gpr (by decide)).trans h.good.rcx, mi, mt ▸ hm⟩, ?_, ?_⟩, ?_, mt⟩
+  refine ⟨⟨h.good.keep kt (by decide) mt, ?_, ?_⟩, ?_, mt⟩
   · rw [hp']; congr 1; omega_using []
   · rw [ho']; congr 1; omega_using []
   · rw [hz]; exact congrArg some (decide_eq_decide.mpr (by omega_using [hw]))
@@ -164,10 +203,10 @@ def AfterFront (L : TileLayout) (s : State) : Prop :=
 
 theorem front_ct : RelCT isa (Two TileGood) AdxRotate8.tileFront (Two AfterFront) := by
   unfold AdxRotate8.tileFront
-  refine RelCT.seq (two_piece [.rdi, .rcx] tile_pins (by taint_decide) begin_fw) ?_
-  refine RelCT.seq (two_piece [.rdi, .rcx, .rbp, .rsi] (ready_pins 0) (by taint_decide) head_fw) ?_
-  refine RelCT.seq (two_piece [.rdi, .rcx, .rbp, .rsi] (ready_pins 0) (by taint_decide) clear_fw) ?_
-  refine two_piece [.rdi, .rcx, .rbp, .rsi] (bit_pins 0) (by taint_decide) ?_
+  refine RelCT.seq begin_ct ?_
+  refine RelCT.seq (two_piece [.rdi, .rcx, .rsi] (ready_pins 0) (by taint_decide) head_fw) ?_
+  refine RelCT.seq (two_piece [.rdi, .rcx, .rsi] (ready_pins 0) (by taint_decide) clear_fw) ?_
+  refine two_piece [.rdi, .rcx, .rsi] (bit_pins 0) (by taint_decide) ?_
   intro L s h
   refine WP.mono (next_fw L 0 s (by omega_using []) h.1) fun t ⟨ht, hz, hm⟩ => ⟨⟨ht, hm ▸ h.2⟩, ?_⟩
   rw [hz]; exact congrArg some (decide_eq_decide.mpr (by omega_using []))
@@ -186,22 +225,24 @@ open VG.Proof.Bignum.X86_64
 theorem middle_fw (L : TileLayout) (i : Nat) (s : State) (hi : i < L.n) (hb : TileBit L (i + 1) s) :
     WP isa AdxRotate8.middle s fun t => TileBit L (i + 2) t ∧ t.zf = some (decide (i + 1 = L.n)) := by
   have h := hb.1
-  obtain ⟨mi, hm⟩ := h.good.hdr
-  have he := L.he; have hz := L.heZ; have hw := L.hw; have sep := L.sep
+  have he := L.he; have hz := L.heZ; have hw := L.hw; have sep := L.sep; have hZ := L.hZ
   unfold AdxRotate8.middle
-  refine WP.seq (WP.mono (middleBody_ok h.good.scr h.good.rcx h.rbp h.rsi (by omega_using [he])
-    (by omega_using [hz]) (by omega_using [hi, hz, hw]) (by omega_using [hi, hz, hw, sep]) (by omega_using []) (by omega_using [hi, hw, sep]) hb.2) fun a ⟨_, ba, oa, ka⟩ => ?_)
-  have ha : TileReady L (i + 1) a := ⟨⟨h.good.scr.congr ka.2.2,
-    (ka.gpr (by decide)).trans h.good.rdi, (ka.gpr (by decide)).trans h.good.rcx, mi,
-    hm.of_outside (oa.outside (a := L.e - 8) (b := 64 * (i + 2) + 8)
-      (by omega_using []) (by omega_using []) (by omega_using []) (by omega_using [])) (by omega_using [he])⟩,
-    (ka.gpr (by decide)).trans h.rbp, (ka.gpr (by decide)).trans h.rsi⟩
+  refine WP.seq (WP.mono (middleBody_ok h.good.scr h.good.rdi rfl h.rcx h.rsi (by decide)
+    (by unfold slot hdrBytes sFn at *; omega_using [hZ]) (by omega_using [hi, hz, hw])
+    (by omega_using [hi, hz, hw, sep]) (by unfold sFn hdrBytes at *; omega_using [he])
+    (by unfold slot hdrBytes sFn; omega_using []) (by omega_using [hi, hw, sep]) hb.2) fun a ⟨_, ba, oa, ka⟩ => ?_)
+  have ha : TileReady L (i + 1) a := ⟨h.good.step ka (by decide) oa.frm
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+          unfold sFn hdrBytes at *; omega_using [he])
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+          unfold sFn hdrBytes at *; omega_using [he]),
+    (ka.gpr (by decide)).trans h.rcx, (ka.gpr (by decide)).trans h.rsi⟩
   refine WP.mono (next_fw L (i + 1) a (by omega_using [hi]) ha) fun t ⟨ht, hzt, hmt⟩ => ⟨⟨ht, hmt ▸ ba⟩, ?_⟩
   rw [hzt]; exact congrArg some (decide_eq_decide.mpr (by omega_using []))
 
 theorem middle_ct : RelCT isa (Two fun p : TileLayout × Nat => fun s =>
     p.2 < p.1.n ∧ TileBit p.1 (p.2 + 1) s) AdxRotate8.middle (fun _ _ => True) := by
-  refine two_taint [.rdi, .rcx, .rbp, .rsi] ?_ (by taint_decide)
+  refine two_taint [.rdi, .rcx, .rsi] ?_ (by taint_decide)
   intro p s t hs ht
   exact ready_pins (p.2 + 1) p.1 s t hs.2.1 ht.2.1
 
@@ -249,18 +290,20 @@ open VG.Proof.Bignum.X86_64
 theorem tail_fw (L : TileLayout) (s : State) (hb : TileBit L (L.n + 1) s) :
     WP isa AdxRotate8.tailCore s (TileGood L) := by
   have h := hb.1
-  obtain ⟨mi, hm⟩ := h.good.hdr
-  have he := L.he; have heZ := L.heZ; have hw := L.hw
-  refine WP.mono (tailCore_ok h.good.scr h.good.rcx h.rsi (by omega_using [he]) (by omega_using [heZ]) (by omega_using [heZ, hw]) hb.2)
+  have he := L.he; have heZ := L.heZ; have hw := L.hw; have hZ := L.hZ
+  refine WP.mono (tailCore_ok h.good.scr h.good.rdi rfl h.rsi (by decide)
+    (by unfold slot hdrBytes sFn at *; omega_using [hZ]) (by omega_using [heZ, hw])
+    (by unfold slot hdrBytes sFn at *; omega_using [hZ]) hb.2)
     fun t ⟨_, _, ot, kt⟩ => ?_
-  exact ⟨h.good.scr.congr kt.2.2, (kt.gpr (by decide)).trans h.good.rdi,
-    (kt.gpr (by decide)).trans h.good.rcx, mi, hm.of_outside ot (by omega_using [he])⟩
+  exact h.good.step kt (by decide) (Frm.of_outside ot (List.mem_singleton_self _))
+    (by simp only [List.mem_singleton, forall_eq]; unfold sFn hdrBytes at *; omega_using [he])
+    (by simp only [List.mem_singleton, forall_eq]; unfold sFn hdrBytes at *; omega_using [he])
 
 theorem tile_ct : RelCT isa (Two TileGood) AdxRotate8.tile (fun _ _ => True) := by
   unfold AdxRotate8.tile AdxRotate8.tileCompute
   refine RelCT.seq (RelCT.seq front_ct (RelCT.seq middles_ct ?_))
-    (two_taint [.rdi, .rcx] tile_pins (by taint_decide))
-  exact two_piece [.rdi, .rcx, .rbp, .rsi]
+    (two_taint [.rdi] tile_pins (by taint_decide))
+  exact two_piece [.rdi, .rcx, .rsi]
     (fun L s t hs ht => ready_pins (L.n + 1) L s t hs.1 ht.1) (by taint_decide) tail_fw
 end VG.Proof.Bignum.X86_64.AdxRotate8
 
@@ -283,36 +326,20 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Proof.Bignum.X86_64
 open VG.Proof.MlKem.X86_64 (WP.keep)
 
-theorem setupBases_fw (L : Ws) (s : State) (h : GoodW L s) :
-    WP isa (.block AdxRotate8.setupBases) s fun t => t.gpr .rcx = off L.B (slot L.w aAcc + 16) := by
-  obtain ⟨mi, hg, hZ⟩ := h
-  have hl := hg.scr.ld (show 8 * sArr aAcc + 8 ≤ L.Z by
-    have := hdr_lt_slot L.w 8 (show sArr aAcc < 32 by decide); omega_using [hZ, this])
-  unfold AdxRotate8.setupBases
-  xrun [State.ea, hdr, hg.rdi, hdrOff, hl, hg.hdr.harr aAcc (by decide), off_add16]
 
-theorem setup_ct : RelCT isa (Two GoodW) (.block AdxRotate8.setup) (fun _ _ => True) := by
-  unfold AdxRotate8.setup
-  apply VG.RelCT.block_append
-  refine RelCT.seq (two_piece [.rdi] pins_goodW (by taint_decide) setupBases_fw) ?_
-  exact two_taint [.rcx] (fun L s t hs ht r hr => by
-    have he : r = .rcx := List.mem_singleton.mp hr
-    subst r; exact hs.trans ht.symm) (by taint_decide)
 
-def EndW (L : Ws) (s : State) : Prop := GoodW L s ∧ s.gpr .rcx = off L.B (slot L.w aTmp)
+theorem setup_ct : RelCT isa (Two GoodW) (.block AdxRotate8.setup) (fun _ _ => True) :=
+  two_taint [.rdi] pins_goodW (by taint_decide)
+
+def EndW (L : Ws) (s : State) : Prop := GoodW L s ∧ word s.mem L.B (8 * sFn 12) = off L.B (slot L.w aTmp)
 
 theorem finish_ct : RelCT isa (Two EndW) (.block AdxRotate8.finish) (fun _ _ => True) := by
   unfold AdxRotate8.finish
   apply VG.RelCT.block_append
-  refine RelCT.seq (two_piece (Ψ := fun L s => s.gpr .r8 = off L.B (slot L.w aTmp) ∧ GoodW L s) [.rdi, .rcx]
-    ?_ (by taint_decide) ?_) ?_
-  · intro L s t hs ht r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact pins_goodW L s t hs.1 ht.1 .rdi (by simp)
-    · rw [hs.2, ht.2]
+  refine RelCT.seq (two_piece (Ψ := fun L s => s.gpr .r8 = off L.B (slot L.w aTmp) ∧ GoodW L s) [.rdi]
+    (fun L s t hs ht => pins_goodW L s t hs.1 ht.1) (by taint_decide) ?_) ?_
   · intro L s ⟨⟨mi, hg, hZ⟩, hc⟩
-    exact WP.mono (finishSetup_ok hg.scr hZ hc) fun t ⟨h8, _, hm, k⟩ =>
+    exact WP.mono (finishSetup_ok hg.scr hg.rdi hZ hc) fun t ⟨h8, _, hm, k⟩ =>
       ⟨h8, mi, ⟨hg.scr.congr k.2.2, (k.gpr (by decide)).trans hg.rdi, hm ▸ hg.hdr⟩, hZ⟩
   rw [show ([.mov .rsi (.mem (hdr sW)), .store (ix .r8 .rsi) .r10, .alu32 .xor .rax (.reg .rax),
       .store (ix .r8 .rsi 8) .rax] : List Instr) = [.mov .rsi (.mem (hdr sW))] ++
@@ -361,7 +388,7 @@ structure W8 where
   hn : 0 < n
 
 def RW (L : W8) (i : Nat) (s : State) : Prop :=
-  GoodW L.ws s ∧ s.gpr .rcx = off L.ws.B (slot L.ws.w aAcc + 16 + 64 * i)
+  GoodW L.ws s ∧ word s.mem L.ws.B (8 * sFn 12) = off L.ws.B (slot L.ws.w aAcc + 16 + 64 * i)
 
 def tileLayout (L : W8) (i : Nat) (hi : i < L.n) (hZ : slot L.ws.w 8 ≤ L.ws.Z) : TileLayout :=
   { B := L.ws.B, Z := L.ws.Z, w := L.ws.w, e := slot L.ws.w aAcc + 16 + 64 * i, n := L.n - 1
@@ -376,8 +403,8 @@ theorem outer_body_ct : RelCT isa
     AdxRotate8.tile (fun _ _ => True) := by
   apply tile_ct.mono ?_ (fun _ _ h => h)
   rintro s t ⟨⟨L, i⟩, ⟨hi, ⟨⟨mi, hs, hZ⟩, hc⟩⟩, ⟨_, ⟨⟨mj, ht, _⟩, hd⟩⟩⟩
-  exact ⟨tileLayout L i hi hZ, ⟨hs.scr, hs.rdi, hc, mi, hs.hdr⟩,
-    ⟨ht.scr, ht.rdi, hd, mj, ht.hdr⟩⟩
+  exact ⟨tileLayout L i hi hZ, ⟨hs.scr, hs.rdi, ⟨mi, hs.hdr⟩, hc⟩,
+    ⟨ht.scr, ht.rdi, ⟨mj, ht.hdr⟩, hd⟩⟩
 
 theorem outer_fw (L : W8) (i : Nat) (s : State) (hi : i < L.n) (h : RW L i s) :
     WP isa AdxRotate8.tile s fun t => isa.eval .ne t = some (decide (i + 1 < L.n)) ∧
@@ -388,8 +415,10 @@ theorem outer_fw (L : W8) (i : Nat) (s : State) (hi : i < L.n) (h : RW L i s) :
   refine WP.mono (tile_ok (L := L.ws.w + 8) hg.scr hg.rdi hg.hdr hZ T.hw hc
     T.he T.heZ (by omega_using []) T.sep) fun t ⟨_, ct, zt, ot, kt⟩ => ?_
   have hr : RW L (i + 1) t := ⟨⟨mi, ⟨hg.scr.congr kt.2.2,
-    (kt.gpr (by decide)).trans hg.rdi, hg.hdr.of_outside ot (by
-      have := T.he; change hdrBytes + 16 ≤ slot L.ws.w aAcc + 16 + 64 * i at this; omega_using [this])⟩, hZ⟩,
+    (kt.gpr (by decide)).trans hg.rdi, AdxRotate8.hdr_of_frm hg.hdr ot (by
+      have := T.he; change hdrBytes + 16 ≤ slot L.ws.w aAcc + 16 + 64 * i at this
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      unfold sFn hdrBytes at *; omega_using [this])⟩, hZ⟩,
     by rw [ct]; exact congrArg (off L.ws.B) (by omega_using [])⟩
   refine ⟨?_, fun _ => hr, fun he => he ▸ hr⟩
   simp only [eval, zt, Option.map_some]
@@ -428,7 +457,7 @@ theorem redc_ct : RelCT isa (Two fun L : W8 => GoodW L.ws) AdxRotate8.redc
     · intro L s ⟨mi, hg, hZ⟩
       refine WP.mono (setup_ok hg.scr hg.rdi hg.hdr hZ) fun t ⟨hc, _, ot, kt⟩ => ?_
       exact ⟨⟨mi, ⟨hg.scr.congr kt.2.2, (kt.gpr (by decide)).trans hg.rdi,
-        hg.hdr.of_outside ot (by unfold slot; omega_using [])⟩, hZ⟩,
+        AdxRotate8.hdr_of_frm hg.hdr (Frm.of_outside ot (List.mem_singleton_self _)) (by simp [sFn])⟩, hZ⟩,
         by simpa only [Nat.mul_zero, Nat.add_zero] using hc⟩
     refine RelCT.seq outer_ct ?_
     refine two_map W8.ws ?_ finish_ct
@@ -437,7 +466,9 @@ theorem redc_ct : RelCT isa (Two fun L : W8 => GoodW L.ws) AdxRotate8.redc
   · intro L s ⟨mi, hg, hZ⟩
     refine WP.mono (redc_ok hg.scr hg.rdi hg.hdr hZ L.hw L.hn) fun t ⟨_, ot, kt⟩ => ?_
     exact ⟨mi, ⟨hg.scr.congr kt.2.2, (kt.gpr (by decide)).trans hg.rdi,
-      hg.hdr.of_outside ot (by unfold slot; omega_using [])⟩, hZ⟩
+      AdxRotate8.hdr_of_frm hg.hdr ot (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        unfold slot sFn hdrBytes; omega_using [])⟩, hZ⟩
 end VG.Proof.Bignum.X86_64.AdxRotate8
 
 end
@@ -630,33 +661,57 @@ def LoopState (ps : List (Nat × Nat)) (a b : Nat) (L : RowLayout) (k : Nat) (s 
 def AtLoop (ps : List (Nat × Nat)) (a b : Nat) (p : RowLayout × Nat) (s : State) : Prop :=
   p.2 < p.1.n ∧ LoopState ps a b p.1 p.2 s
 
-/-- After `setup`: the operands and the output at the row's first column block. -/
+/-- After `setup`: the row's multipliers in their header words, and the other
+operand and the output at the row's first column block, from the row's start
+`s₀`. -/
 def RowBases (ps : List (Nat × Nat)) (a b : Nat) (L : RowLayout) (s : State) : Prop :=
-  (∃ mi, Good s L.B L.Z L.w mi) ∧ Ops s.mem L.B L.w ps ∧
+  ∃ s₀ mi, Ops s₀.mem L.B L.w ps ∧ Good s L.B L.Z L.w mi ∧
     word s.mem L.B (8*sFn 12) = BitVec.ofNat 64 L.i ∧
     word s.mem L.B (8*sFn 13) = BitVec.ofNat 64 L.j₀ ∧ word s.mem L.B carryOffset = 0 ∧
-    s.gpr .rcx = off L.B (slot L.w a+8*L.i) ∧
-    s.gpr .rbp = off L.B (slot L.w b+8*L.j₀) ∧
+    wv s.mem L.B (8 * sFn 4) 8 = wv s₀.mem L.B (slot L.w a+8*L.i) 8 ∧
+    s.gpr .rcx = off L.B (slot L.w b+8*L.j₀) ∧
+    s.gpr .rsi = off L.B (slot L.w aAcc+16+8*(L.i+L.j₀)) ∧
+    Outside L.B (8 * sFn 4) 64 s₀.mem s.mem ∧ Keep mmRegs s₀ s
+
+/-- After `bases`: the three pointers. -/
+def RowPtrs (a b : Nat) (L : RowLayout) (s : State) : Prop :=
+  s.gpr .rdi = L.B ∧ s.gpr .rcx = off L.B (slot L.w a+8*L.i) ∧ s.gpr .rbx = off L.B (slot L.w b+8*L.j₀) ∧
     s.gpr .rsi = off L.B (slot L.w aAcc+16+8*(L.i+L.j₀))
 
 def RowRdi (p : RowLayout × Nat) (s : State) : Prop := s.gpr .rdi = p.1.B
 
-theorem setup_fw {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
+theorem bases_fw {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
     (L : RowLayout) (s : State) (h : RowState ps L 0 s ∧ word s.mem L.B carryOffset = 0) :
+    WP isa (.block (AdxRect8.bases ca cb)) s (RowPtrs a b L) := by
+  obtain ⟨⟨mi,hg,hv,hI,hJ⟩,_⟩ := h
+  simp only [Nat.mul_zero,Nat.add_zero] at hJ
+  exact WP.mono (bases_ok hg.scr hg.rdi hg.hdr L.hZ hv pa pb hI hJ)
+    fun t ⟨ca,cb,co,_,kt⟩ => ⟨(kt.gpr (by decide)).trans hg.rdi, ca, cb, co⟩
+
+theorem setup_fw {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
+    (ha : a < 8) (L : RowLayout) (s : State) (h : RowState ps L 0 s ∧ word s.mem L.B carryOffset = 0) :
     WP isa (.block (AdxRect8.setup ca cb)) s (RowBases ps a b L) := by
   obtain ⟨⟨mi,hg,hv,hI,hJ⟩,hc⟩ := h
   simp only [Nat.mul_zero,Nat.add_zero] at hJ
-  refine WP.mono (setup_ok hg.scr hg.rdi hg.hdr L.hZ hv pa pb hI hJ)
-    fun t ⟨ca,cb,co,mt,kt⟩ => ?_
-  exact ⟨⟨mi,hg.scr.congr kt.2.2,(kt.gpr (by decide)).trans hg.rdi,mt ▸ hg.hdr⟩,mt ▸ hv,mt ▸ hI,mt ▸ hJ,
-    mt ▸ hc,ca,cb,co⟩
+  have hZ := L.hZ
+  have hn := hg.scr.nowrap
+  refine WP.mono (setup_ok hg.scr hg.rdi hg.hdr L.hZ hv pa pb ha L.hi hI hJ)
+    fun t ⟨mu,cb,co,ot,kt⟩ => ?_
+  have hZ32 : 8 * 32 ≤ L.Z := by unfold slot hdrBytes at hZ; omega_using [hZ]
+  refine ⟨s, mi, hv, ⟨hg.scr.congr kt.2.2, (kt.gpr (by decide)).trans hg.rdi,
+    AdxRotate8.hdr_of_frm hg.hdr (Frm.of_outside ot (List.mem_singleton_self _)) (by simp [sFn])⟩,
+    ?_, ?_, ?_, mu, cb, co, ot, kt.mono (by decide)⟩
+  · rw [ot.word (by unfold sFn; omega_using []) (by unfold sFn; omega_using [hZ32, hn])]; exact hI
+  · rw [ot.word (by unfold sFn; omega_using []) (by unfold sFn; omega_using [hZ32, hn])]; exact hJ
+  · rw [ot.word (by unfold carryOffset sFn; omega_using []) (by unfold carryOffset sFn; omega_using [hZ32, hn])]
+    exact hc
 
 theorem load_fw {ps : List (Nat × Nat)} {a b : Nat} (L : RowLayout) (s : State) (h : RowBases ps a b L s) :
     WP isa (.block AdxRotate8.loadCols) s (LoopState ps a b L 0) := by
-  obtain ⟨⟨mi,hg⟩,hv,hI,hJ,hc,ca,cb,co⟩ := h
+  obtain ⟨s₀,mi,hv,hg,hI,hJ,hc,mu,cb,co,ot,kt⟩ := h
   have hwN := L.hwN; have hn := L.hn
-  exact WP.mono (rowLoad_ok (s₀ := s) hg.scr hg.rdi hg.hdr L.hZ L.hi (by omega_using [hwN, hn]) hI hJ (by rw [hc]; rfl)
-    ca cb co rfl (Keep.refl _ _)) fun t ht => ⟨s,mi,0,2,hv,ht⟩
+  exact WP.mono (rowLoad_ok (s₀ := s₀) hg.scr hg.rdi hg.hdr L.hZ L.hi (by omega_using [hwN, hn]) hI hJ
+    (by rw [hc]; rfl) mu cb co ot kt) fun t ht => ⟨s₀,mi,0,2,hv,ht⟩
 
 theorem tile_fw {ps : List (Nat × Nat)} {a b : Nat} (ha : a < 8) (hb : b < 8)
     (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc) (hb2 : b ≠ aTmp)
@@ -670,17 +725,18 @@ theorem tile_fw {ps : List (Nat × Nat)} {a b : Nat} (ha : a < 8) (hb : b < 8)
   have br := tile_ranges hj hi hb hb1 hb2
   have po : s.gpr .rsi = off p.1.B (slot p.1.w aAcc+16+8*(p.1.i+(p.1.j₀+8*p.2))) := by
     rw [h.po]; exact congrArg (off p.1.B) (by unfold rawBase; omega_using [])
-  refine WP.mono (streamTile_ok h.scr h.rdi h.pa h.pb po (by omega_using [hZ, ar]) (by omega_using [hZ, br]) (by omega_using [hZ, ar])
-    ar.2.2 (by omega_using [br]) (by unfold carryOffset sFn slot hdrBytes aAcc; omega_using []))
+  refine WP.mono (streamTile_ok h.scr h.rdi (MulAt.of_rdi h.rdi) h.pb po
+    (by unfold slot hdrBytes sFn at *; omega_using [hZ]) (by omega_using [hZ, br]) (by omega_using [hZ, ar])
+    (Or.inl (by unfold slot hdrBytes sFn aAcc; omega_using [])) (by omega_using [br])
+    (by unfold carryOffset sFn slot hdrBytes aAcc; omega_using []))
     fun t ⟨_,_,_,_,_,_,kt⟩ => (kt.gpr (by decide)).trans h.rdi
 
 theorem loop_pins (ps : List (Nat × Nat)) (a b : Nat) :
-    Pins (AtLoop ps a b) [.rdi,.rcx,.rbp,.rsi] := by
+    Pins (AtLoop ps a b) [.rdi,.rcx,.rsi] := by
   rintro p s t ⟨_,_,_,_,_,_,hs⟩ ⟨_,_,_,_,_,_,ht⟩ r hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · exact hs.rdi.trans ht.rdi.symm
-  · exact hs.pa.trans ht.pa.symm
   · exact hs.pb.trans ht.pb.symm
   · exact hs.po.trans ht.po.symm
 
@@ -689,7 +745,7 @@ theorem row_body_ct {ps : List (Nat × Nat)} {a b : Nat}
     (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc) (hb2 : b ≠ aTmp) :
     RelCT isa (Two (AtLoop ps a b)) AdxRect8.rowStep (fun _ _ => True) := by
   unfold AdxRect8.rowStep
-  refine RelCT.seq (two_piece [.rdi,.rcx,.rbp,.rsi] (loop_pins ps a b) (by taint_decide)
+  refine RelCT.seq (two_piece [.rdi,.rcx,.rsi] (loop_pins ps a b) (by taint_decide)
       (tile_fw ha hb ha1 ha2 hb1 hb2)) (two_taint [.rdi] ?_ (by taint_decide))
   intro p s t hs ht r hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
@@ -715,22 +771,36 @@ theorem end_fw {ps : List (Nat × Nat)} {a b : Nat} (L : RowLayout) (s : State) 
     WP isa (.block AdxRotate8.storeCols) s (RowState ps L L.n) := by
   obtain ⟨s₀,mi,_,_,hv,h⟩ := h
   refine WP.mono (rowEnd_ok L.hZ L.hi L.hwN h) fun t ht => ?_
-  exact ⟨mi,⟨ht.scr,ht.rdi,ht.hdr⟩,frame_ops hv (by unfold rawBase slot; omega_using []) ht.frame,ht.indexI,ht.indexJ⟩
+  exact ⟨mi,⟨ht.scr,ht.rdi,ht.hdr⟩,hv.of_frm ht.frame (fun r hr => by
+    simp only [rowRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl <;> simp only [] <;> simp only [rawBase, slot, carryOffset, sFn, hdrBytes] <;>
+      omega_using []),ht.indexI,ht.indexJ⟩
 
 theorem row_ct {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
     (ha : a < 8) (hb : b < 8)
     (ha1 : a ≠ aAcc) (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc) (hb2 : b ≠ aTmp)
     {hint : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) hint).isSome = true) :
+    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.bases ca cb)) hint).isSome = true) :
     RelCT isa (Two fun L s => RowState ps L 0 s ∧ word s.mem L.B carryOffset = 0) (AdxRect8.row ca cb)
       (Two fun L s => RowState ps L L.n s) := by
   unfold AdxRect8.row
-  refine RelCT.seq (two_piece [.rdi] ?_ hS (setup_fw pa pb)) ?_
-  · rintro L s t ⟨⟨mi,hs,_⟩,_⟩ ⟨⟨mj,ht,_⟩,_⟩ r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    subst r; exact hs.rdi.trans ht.rdi.symm
+  refine RelCT.seq (two_post ?_ (setup_fw pa pb ha)) ?_
+  · unfold AdxRect8.setup
+    rw [List.append_assoc]
+    apply VG.RelCT.block_append
+    refine RelCT.seq (two_piece [.rdi] ?_ hS (bases_fw pa pb)) (two_taint [.rdi, .rcx, .rbx, .rsi] ?_ (by taint_decide))
+    · rintro L s t ⟨⟨mi,hs,_⟩,_⟩ ⟨⟨mj,ht,_⟩,_⟩ r hr
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+      subst r; exact hs.rdi.trans ht.rdi.symm
+    · rintro L s t hs ht r hr
+      simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      · exact hs.1.trans ht.1.symm
+      · exact hs.2.1.trans ht.2.1.symm
+      · exact hs.2.2.1.trans ht.2.2.1.symm
+      · exact hs.2.2.2.trans ht.2.2.2.symm
   refine RelCT.seq (two_piece [.rsi] ?_ (by taint_decide) load_fw) ?_
-  · rintro L s t ⟨_,_,_,_,_,_,_,hs⟩ ⟨_,_,_,_,_,_,_,ht⟩ r hr
+  · rintro L s t ⟨_,_,_,_,_,_,_,_,_,hs,_⟩ ⟨_,_,_,_,_,_,_,_,_,ht,_⟩ r hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     subst r; exact hs.trans ht.symm
   refine RelCT.seq ((two_loop (fun L : RowLayout => L.n) (Φ := LoopState ps a b)
@@ -835,7 +905,7 @@ theorem init_fw {ps : List (Nat × Nat)} (L : RowLayout) (s : State) (h : RowSta
   have f : Frm L.B (ranges L.w) s.mem t.mem := by
     intro x hx
     apply o x
-    have := hx (8*sFn 12,32) (by simp [ranges])
+    have := hx (8*sFn 4,96) (by simp [ranges])
     simp only [sFn] at *; omega_using [this]
   have hh : Hdr t.mem L.B L.w mi := frame_hdr hg.hdr f
   have it : word t.mem L.B (8*sFn 12)=BitVec.ofNat 64 L.i := by
@@ -862,7 +932,7 @@ theorem row_ct {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) 
     (ha : a<8) (hb : b<8)
     (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
     {hint : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) hint).isSome=true) :
+    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.bases ca cb)) hint).isSome=true) :
     RelCT isa (Two (RowStart ps)) (AdxTiledProduct.row ca cb) (fun _ _ => True) := by
   unfold AdxTiledProduct.row
   refine RelCT.seq (two_piece [.rdi] ?_ (by taint_decide) init_fw) ?_
@@ -916,7 +986,7 @@ theorem row_loop_ct {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈
     (ha : a<8) (hb : b<8)
     (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
     {hint : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) hint).isSome=true) :
+    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.bases ca cb)) hint).isSome=true) :
     RelCT isa (Two fun p : Layout × Nat => fun s => p.2<p.1.n ∧ LoopState ps p.1 p.2 s)
       (AdxTiledProduct.row ca cb) (fun _ _ => True) := by
   intro s t ts tt s' t' ⟨⟨L,k⟩,⟨hk,mi,gs,vs,is⟩,⟨_,mj,gt,vt,it⟩⟩ es et
@@ -965,7 +1035,7 @@ theorem rows_init_fw {ps : List (Nat × Nat)} (L : Layout) (s : State) (h : Good
   have ft : Frm L.B (ranges L.w) s.mem t.mem := by
     intro x hx
     apply ot x
-    have := hx (8*sFn 12,32) (by simp [ranges]); omega_using [this]
+    have := hx (8*sFn 4,96) (by simp [ranges]); unfold sFn at *; omega_using [this]
   exact ⟨L.hn,mi,⟨hg.scr.congr kt.2.2,(kt.gpr (by decide)).trans hg.rdi,frame_hdr hg.hdr ft⟩,
     frame_ops hv ft,by rw [mt,word_writeW_self]; rfl⟩
 
@@ -973,7 +1043,7 @@ theorem rows_ct {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps)
     (ha : a<8) (hb : b<8)
     (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
     {hint : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) hint).isSome=true) :
+    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.bases ca cb)) hint).isSome=true) :
     RelCT isa (Two (GoodV ps)) (AdxTiledProduct.rows ca cb) (Two (GoodV ps)) := by
   unfold AdxTiledProduct.rows
   refine RelCT.seq (two_piece [.rdi] ?_ (by taint_decide) rows_init_fw)
@@ -1020,16 +1090,6 @@ theorem bases_fw (L : Ws) (s : State) (h : GoodW L s) :
   exact WP.mono (bases_ok hg.scr hg.rdi hg.hdr hZ) fun _ ⟨lo,hi,_,kt⟩ =>
     ⟨(kt.gpr (by decide)).trans hg.rdi,lo,hi⟩
 
-theorem save_ct : RelCT isa (Two GoodW) AdxHeader.save (fun _ _ => True) := by
-  unfold AdxHeader.save
-  exact RelCT.seq (two_piece [.rdi] pins_goodW (by taint_decide) bases_fw)
-    (two_taint [.rdi,.r8,.r9] pads_pins (by taint_decide))
-
-theorem restore_ct : RelCT isa (Two GoodW) AdxHeader.restore (fun _ _ => True) := by
-  unfold AdxHeader.restore
-  exact RelCT.seq (two_piece [.rdi] pins_goodW (by taint_decide) bases_fw)
-    (two_taint [.rdi,.r8,.r9] pads_pins (by taint_decide))
-
 theorem clear_ct : RelCT isa (Two GoodW) AdxHeader.clear (fun _ _ => True) := by
   unfold AdxHeader.clear
   exact RelCT.seq (two_piece [.rdi] pins_goodW (by taint_decide) bases_fw)
@@ -1065,15 +1125,28 @@ theorem GoodV.of_outside {ps : List (Nat × Nat)} {L : Layout} {s t : State} (h 
   exact ⟨⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,hg.hdr.of_outside o (by unfold slot; omega_using [])⟩,
     hv.of_outside o (by unfold slot sFn hdrBytes; omega_using [])⟩
 
+/-- `GoodV` after the reduction, which changes the accumulator and header words
+`sFn 3`–`sFn 13`. -/
+theorem GoodV.of_redc {ps : List (Nat × Nat)} {L : Layout} {s t : State} (h : GoodV ps L s)
+    (o : Frm L.B [(slot L.w aAcc, 16*L.w+32), (8*sFn 4-8, 88)] s.mem t.mem)
+    (k : VG.Proof.MlKem.X86_64.Keep mmRegs s t) : GoodV ps L t := by
+  obtain ⟨⟨mi,hg⟩,hv⟩ := h
+  have hr : ∀ r ∈ [(slot L.w aAcc, 16*L.w+32), (8*sFn 4-8, 88)], 8 * sFn 3 ≤ r.1 := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    unfold slot sFn hdrBytes; omega_using []
+  exact ⟨⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,
+    AdxRotate8.hdr_of_frm hg.hdr o fun r hr' => by have := hr r hr'; unfold sFn at *; omega_using [this]⟩,
+    hv.of_frm o hr⟩
+
 /-- `GoodV` after code that changed the borrowed header words, then only the
 accumulator. -/
 theorem GoodV.of_bare {ps : List (Nat × Nat)} {L : Layout} {s t : State} (h : GoodV ps L s) {m : Mem}
-    (o₁ : Outside L.B (8*sFn 12) 32 s.mem m) (o₂ : Outside L.B (slot L.w aAcc) (16*L.w+32) m t.mem)
+    (o₁ : Outside L.B (8*sFn 4) 96 s.mem m) (o₂ : Outside L.B (slot L.w aAcc) (16*L.w+32) m t.mem)
     (k : VG.Proof.MlKem.X86_64.Keep mmRegs s t) : GoodV ps L t := by
   obtain ⟨⟨mi,hg⟩,hv⟩ := h
   exact ⟨⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,
     (hg.hdr.of_outside_fn o₁ (by unfold sFn; omega_using [])).of_outside o₂ (by unfold slot; omega_using [])⟩,
-    (hv.of_outside o₁ (Nat.le_refl _)).of_outside o₂ (by unfold slot sFn hdrBytes; omega_using [])⟩
+    (hv.of_outside o₁ (by unfold sFn; omega_using [])).of_outside o₂ (by unfold slot sFn hdrBytes; omega_using [])⟩
 
 theorem setup_fw {ps : List (Nat × Nat)} {cb b : Nat} (pb : (cb, b) ∈ ps) (L : Layout) (s : State)
     (h : GoodV ps L s) : WP isa (.block (Adx.setup cb)) s (Ready ps L) := by
@@ -1091,46 +1164,12 @@ theorem zero_fw {ps : List (Nat × Nat)} (L : Layout) (s : State) (h : Ready ps 
   exact ⟨⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,hg.hdr.of_outside o (by unfold slot; omega_using [])⟩,
     hv.of_outside o (by unfold slot sFn hdrBytes; omega_using [])⟩
 
-theorem save_fw {ps : List (Nat × Nat)} (L : Layout) (s : State) (h : GoodV ps L s) :
-    WP isa AdxHeader.save s (GoodV ps L) := by
-  obtain ⟨⟨mi,hg⟩,hv⟩ := h
-  refine WP.mono (AdxHeader.save_ok hg.scr hg.rdi hg.hdr L.hZ) fun t ⟨_,_,f,k⟩ => ?_
-  have o : Outside L.B (slot L.w aAcc) (16*L.w+32) s.mem t.mem := by
-    intro x hx
-    apply f x
-    intro r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl <;> simp only [] <;> unfold AdxHeader.highPad at * <;> omega_using [hx]
-  exact ⟨⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,hg.hdr.of_outside o (by unfold slot; omega_using [])⟩,
-    hv.of_outside o (by unfold slot sFn hdrBytes; omega_using [])⟩
-
-theorem raw_ct {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
-    (ha : a<8) (hb : b<8)
-    (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
-    {h₁ h₂ : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (Adx.setup cb)) h₁).isSome=true)
-    (hR : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) h₂).isSome=true) :
-    RelCT isa (Two (GoodV ps)) (AdxTiledProduct.rawProduct ca cb) (fun _ _ => True) := by
-  unfold AdxTiledProduct.rawProduct
-  refine RelCT.seq (two_piece [.rdi] (pins_goodV ps) hS (setup_fw pb)) ?_
-  refine RelCT.seq (two_piece [.r8,.rbx] ?_ (by taint_decide) zero_fw) ?_
-  · intro L s t hs ht r hr
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-    rcases hr with rfl | rfl
-    · exact hs.2.1.trans ht.2.1.symm
-    · exact hs.2.2.trans ht.2.2.symm
-  have mapGood : ∀ L s, GoodV ps L s → GoodW ⟨L.B,L.Z,L.w⟩ s := by
-    rintro L s ⟨⟨mi,hg⟩,_⟩; exact ⟨mi,hg,L.hZ⟩
-  refine RelCT.seq (two_post (two_map (fun L : Layout => (⟨L.B,L.Z,L.w⟩ : Ws)) mapGood AdxHeader.save_ct) save_fw) ?_
-  exact RelCT.seq (rows_ct pa pb ha hb ha1 ha2 hb1 hb2 hR)
-    (two_map (fun L : Layout => (⟨L.B,L.Z,L.w⟩ : Ws)) mapGood AdxHeader.restore_ct)
-
 theorem rawBare_ct {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
     (ha : a<8) (hb : b<8)
     (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
     {h₁ h₂ : VG.Taint.Hint VG.X86_64.Taint.T}
     (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (Adx.setup cb)) h₁).isSome=true)
-    (hR : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) h₂).isSome=true) :
+    (hR : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.bases ca cb)) h₂).isSome=true) :
     RelCT isa (Two (GoodV ps)) (AdxTiledProduct.rawProductBare ca cb) (fun _ _ => True) := by
   unfold AdxTiledProduct.rawProductBare
   refine RelCT.seq (two_piece [.rdi] (pins_goodV ps) hS (setup_fw pb)) ?_
@@ -1157,15 +1196,6 @@ namespace VG.Proof.Bignum.X86_64.AdxTiledProduct
 open VG VG.X86_64 VG.Impl.Bignum.X86_64 VG.Impl.Bignum.X86_64.Public
 open VG.Proof.Bignum.X86_64
 
-theorem raw_fw {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
-    (ha : a<8) (hb : b<8)
-    (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
-    (L : Layout) (s : State) (h : GoodV ps L s) :
-    WP isa (AdxTiledProduct.rawProduct ca cb) s (GoodV ps L) := by
-  obtain ⟨⟨mi,hg⟩,hv⟩ := h
-  exact WP.mono (rawProduct_ok hg.scr hg.rdi hg.hdr hv pa pb L.hZ L.hw L.hwN L.hn ha hb ha1 ha2 hb1 hb2)
-    fun _ ⟨_,_,o,k⟩ => GoodV.of_outside ⟨⟨mi,hg⟩,hv⟩ o k
-
 theorem rawBare_fw {ps : List (Nat × Nat)} {ca cb a b : Nat} (pa : (ca, a) ∈ ps) (pb : (cb, b) ∈ ps)
     (ha : a<8) (hb : b<8)
     (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
@@ -1182,7 +1212,9 @@ theorem redc_ct : RelCT isa (Two GoodL) AdxRotate8.redc (Two GoodL) := by
     rintro L s ⟨mi,hg⟩; exact ⟨mi,hg,L.hZ⟩
   · rintro L s ⟨mi,hg⟩
     exact WP.mono (AdxRotate8.redc_ok hg.scr hg.rdi hg.hdr L.hZ L.hwN L.hn) fun _ ⟨_,o,k⟩ =>
-      ⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,hg.hdr.of_outside o (by unfold slot; omega_using [])⟩
+      ⟨mi,hg.scr.congr k.2.2,(k.gpr (by decide)).trans hg.rdi,AdxRotate8.hdr_of_frm hg.hdr o (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+        unfold slot sFn hdrBytes; omega_using [])⟩
 
 /-- The reduction is constant time, for slots and layouts given by any public data `x`. -/
 theorem redcV_ct' {α : Type} {P : α → List (Nat × Nat)} {L : α → Layout} :
@@ -1190,7 +1222,7 @@ theorem redcV_ct' {α : Type} {P : α → List (Nat × Nat)} {L : α → Layout}
   apply two_post (redc_ct.mono (fun _ _ ⟨x,hs,ht⟩ => ⟨L x,hs.1,ht.1⟩) (fun _ _ _ => True.intro))
   rintro x s ⟨⟨mi,hg⟩,hv⟩
   exact WP.mono (AdxRotate8.redc_ok hg.scr hg.rdi hg.hdr (L x).hZ (L x).hwN (L x).hn) fun _ ⟨_,o,k⟩ =>
-    GoodV.of_outside ⟨⟨mi,hg⟩,hv⟩ o k
+    GoodV.of_redc ⟨⟨mi,hg⟩,hv⟩ o k
 
 /-- `redcFinish`, for slots and layouts given by any public data `x`. -/
 theorem redcFinish_ct {α : Type} {P : α → List (Nat × Nat)} {L : α → Layout} {O : α → Nat} {co : Nat}
@@ -1216,16 +1248,5 @@ theorem redcFinish_ct {α : Type} {P : α → List (Nat × Nat)} {L : α → Lay
   rintro x s ⟨⟨⟨mi,hg⟩,hv⟩,p⟩
   exact WP.mono (finishBasesV_ok hg.scr hg.rdi hg.hdr (L x).hZ (hv.at (po x)) (hv.lt (po x)))
     fun _ ⟨p12,p8,psi,pbx,_,k⟩ => ⟨p12,p8,psi,pbx,(k.gpr (by decide)).trans p⟩
-
-theorem montMul_ct {ps : List (Nat × Nat)} {co ca cb o a b : Nat} (po : (co, o) ∈ ps) (pa : (ca, a) ∈ ps)
-    (pb : (cb, b) ∈ ps) (ha : a<8) (hb : b<8)
-    (ha1 : a≠aAcc) (ha2 : a≠aTmp) (hb1 : b≠aAcc) (hb2 : b≠aTmp)
-    {h₁ h₂ h₃ : VG.Taint.Hint VG.X86_64.Taint.T}
-    (hS : (taint.check (Taint.ofRegs [.rdi]) (.block (Adx.setup cb)) h₁).isSome=true)
-    (hR : (taint.check (Taint.ofRegs [.rdi]) (.block (AdxRect8.setup ca cb)) h₂).isSome=true)
-    (hF : (taint.check (Taint.ofRegs [.rdi]) (.block (Adx.finishBases co)) h₃).isSome=true) :
-    RelCT isa (Two (GoodV ps)) (AdxTiledProduct.montMul co ca cb) (fun _ _ => True) :=
-  RelCT.seq (two_post (raw_ct pa pb ha hb ha1 ha2 hb1 hb2 hS hR) (raw_fw pa pb ha hb ha1 ha2 hb1 hb2))
-    (redcFinish_ct (P := fun _ => ps) (L := id) (O := fun _ => o) (fun _ => po) hF)
 
 end VG.Proof.Bignum.X86_64.AdxTiledProduct
