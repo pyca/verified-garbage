@@ -57,27 +57,27 @@ def keyWord (d k : Nat) : List Instr :=
 /-- Saves the registers, and the three DES keys to slots 12–14: `K3` is
 `K1` if `key_len` is 16. -/
 def initPre : Prog isa :=
-  .seq (.block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .rbp (.reg .rdx)] ++ keyWord 0 12 ++
+  .seq (.block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r14 (.reg .rdx)] ++ keyWord 0 12 ++
       keyWord 8 13 ++ [.alu .cmp .rsi (.imm 16)]))
     (.seq (.ite .e (.block [.mov .rax (.mem (at_ .rdi 0))]) (.block [.mov .rax (.mem (at_ .rdi 16))]))
       (.block [.bswap .rax, .store (at_ .r15 112) .rax, .mov .rbx (.reg .r15), .alu .add .rbx (.imm 96),
         .mov32 .r10 (.imm 3)]))
 
-/-- The round keys of the DES key at `[rbx]` to `[rbp]`, and on to the next. -/
+/-- The round keys of the DES key at `[rbx]` to `[r14]`, and on to the next. -/
 def keysBody : List Instr :=
   [.mov .rax (.mem (at_ .rbx 0))] ++ roundKeys ++
-    [.alu .add .rbp (.imm 128), .alu .add .rbx (.imm 8), .alu .sub .r10 (.imm 1)]
+    [.alu .add .r14 (.imm 128), .alu .add .rbx (.imm 8), .alu .sub .r10 (.imm 1)]
 
 /-- The block in `rax`, doubled (`VG.Spec.Cmac.dbl 8`), and stored at
-`[rbp + d]` (as bytes). -/
+`[r14 + 384 + d]` (as bytes), after the key schedule at `r14`. -/
 def dbl (d : Nat) : List Instr :=
   [.mov .rcx (.reg .rax), .shift .shr .rcx 63, .alu32 .xor .rdx (.reg .rdx), .alu .sub .rdx (.reg .rcx),
    .alu .and .rdx (.imm 0x1b), .alu .add .rax (.reg .rax), .alu .xor .rax (.reg .rdx),
-   .mov .rcx (.reg .rax), .bswap .rcx, .store (at_ .rbp d) .rcx]
+   .mov .rcx (.reg .rax), .bswap .rcx, .store (at_ .r14 (384 + d)) .rcx]
 
 def init : Prog isa :=
   .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
+    (.seq (.block [.alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
       (.seq block (.block (dbl 0 ++ dbl 8 ++ restore)))))
 
 /-! ## `vg_cmac_triple_des_update` -/
@@ -150,7 +150,7 @@ def blockCall : Prog isa := .call "vg_cmac_triple_des_block" block
 /-- `init`, calling the block function. -/
 def initCall : Prog isa :=
   .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block [.mov .r14 (.reg .rbp), .alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
+    (.seq (.block [.alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
       (.seq blockCall (.block (dbl 0 ++ dbl 8 ++ restore)))))
 
 /-- `update`, calling the block function. -/
