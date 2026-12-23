@@ -87,7 +87,7 @@ def FinB (Ctx St W SP : Addr) (R : Nat) (aL tL : BitVec 64) (k : Bool) (N : Nat)
 
 /-- With the lengths for the tag. -/
 def FinD (Ctx St W SP : Addr) (R : Nat) (aL tL : BitVec 64) (N : Nat) (s : State) : Prop :=
-  FinS Ctx St W SP R aL tL N s ∧ s.gpr .rbx = aL ∧ s.gpr .rbp = tL
+  FinS Ctx St W SP R aL tL N s ∧ s.gpr .rbx = aL ∧ s.gpr .r12 = tL
 
 omit G L in
 theorem finA_ok {R : Nat} {aL tL : BitVec 64} {s : State} (h : FinS Ctx St W SP R aL tL N s)
@@ -159,13 +159,13 @@ theorem finMod_ok {R : Nat} {aL tL : BitVec 64} {s : State} (h : FinB Ctx St W S
 omit G L in
 theorem finD_ok {R : Nat} {aL tL : BitVec 64} {s : State} (h : FinS Ctx St W SP R aL tL N s)
     (hN : 200 ≤ N := by decide) (hN' : N < 2 ^ 64 := by decide) :
-    WP isa (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))]) s
+    WP isa (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .r12 (.mem (at_ .r15 tlenO))]) s
       (FinD Ctx St W SP R aL tL N) := by
   have r₃ := h.1.perm.wR (show 184 + 8 ≤ N by omega_using [hN]) hN'
   have r₄ := h.1.perm.wR (show 192 + 8 ≤ N by omega_using [hN]) hN'
   obtain ⟨s₅, run₅, hbx₅, hbp₅, hg₅, hm₅, hrd₅, hwr₅⟩ : ∃ s₅, runBlock isa [.mov .rbx (.mem (at_ .r15 alenO)),
-      .mov .rbp (.mem (at_ .r15 tlenO))] s = some s₅ ∧
-      s₅.gpr .rbx = aL ∧ s₅.gpr .rbp = tL ∧ (∀ r, r ≠ .rbx → r ≠ .rbp → s₅.gpr r = s.gpr r) ∧
+      .mov .r12 (.mem (at_ .r15 tlenO))] s = some s₅ ∧
+      s₅.gpr .rbx = aL ∧ s₅.gpr .r12 = tL ∧ (∀ r, r ≠ .rbx → r ≠ .r12 → s₅.gpr r = s.gpr r) ∧
       s₅.mem = s.mem ∧ s₅.rd = s.rd ∧ s₅.wr = s.wr := by
     refine ⟨_, by xrun [h.1.r15, r₃, r₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, h.2.2.1]
@@ -193,14 +193,14 @@ theorem finFlush_rel (hN : 200 ≤ N) {R : Nat} {aL tL : BitVec 64} :
 /-- The tag. -/
 theorem finTag2_rel (hN : 208 ≤ N) (T : TagCall v N) {o R : Nat} (ho : o = 0 ∨ o = 112) {aL tL : BitVec 64} :
     RelCT isa (fun s₁ s₂ => True ∧ FinS Ctx St W SP R aL tL N s₁ ∧ FinS Ctx St W SP R aL tL N s₂)
-      (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .rbp (.mem (at_ .r15 tlenO))]) (tag v.callees o))
+      (.seq (.block [.mov .rbx (.mem (at_ .r15 alenO)), .mov .r12 (.mem (at_ .r15 tlenO))]) (tag v.callees o .r12))
       fun _ _ => True := by
   have d := rel_wp (rel_taint (P := fun s₁ s₂ => True ∧ FinS Ctx St W SP R aL tL N s₁ ∧ FinS Ctx St W SP R aL tL N s₂)
       [.r13, .r14, .r15, .rsp] (fun _ _ h => env_agree h.2.1.1 h.2.2.1) ⟨_, by taint_decide⟩)
     (fun _ _ h => h.2) (fun s h => finD_ok h (by omega_using [hN]) L.nlt) (fun s h => finD_ok h (by omega_using [hN]) L.nlt)
   have t : RelCT isa (fun s₁ s₂ => True ∧ FinD Ctx St W SP R aL tL N s₁ ∧ FinD Ctx St W SP R aL tL N s₂)
-      (tag v.callees o) fun _ _ => True :=
-    (tag_rel v L (by omega_using [hN]) T (R := R) ho).mono (fun _ _ h => ⟨⟨h.2.1.1.1, h.2.2.1.1, fun r hr => by
+      (tag v.callees o .r12) fun _ _ => True :=
+    (tag_rel v L (by omega_using [hN]) T (R := R) ho .r12).mono (fun _ _ h => ⟨⟨h.2.1.1.1, h.2.2.1.1, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [h.2.1.2.1, h.2.2.2.1]

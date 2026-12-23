@@ -1506,14 +1506,14 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	call {vg_ghash_vpclmul}
 22:
 	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
+	mov r12, QWORD PTR [r15+192]
 	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -1688,14 +1688,14 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	call {vg_ghash_vpclmul}
 210:
 	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
+	mov r12, QWORD PTR [r15+192]
 	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -3215,14 +3215,14 @@ vg_sm4_gcm_stream_finish_pclmul:
 	call {vg_ghash_pclmul}
 22:
 	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
+	mov r12, QWORD PTR [r15+192]
 	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -3398,14 +3398,14 @@ vg_sm4_gcm_stream_verify_pclmul:
 	call {vg_ghash_pclmul}
 210:
 	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
+	mov r12, QWORD PTR [r15+192]
 	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -4926,14 +4926,14 @@ vg_sm4_gcm_stream_finish:
 	call {vg_ghash}
 22:
 	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
+	mov r12, QWORD PTR [r15+192]
 	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
@@ -5109,14 +5109,14 @@ vg_sm4_gcm_stream_verify:
 	call {vg_ghash}
 210:
 	mov rbx, QWORD PTR [r15+184]
-	mov rbp, QWORD PTR [r15+192]
+	mov r12, QWORD PTR [r15+192]
 	mov rax, rbx
 	add rax, rax
 	add rax, rax
 	add rax, rax
 	bswap rax
 	mov QWORD PTR [r15+96], rax
-	mov rax, rbp
+	mov rax, r12
 	add rax, rax
 	add rax, rax
 	add rax, rax
