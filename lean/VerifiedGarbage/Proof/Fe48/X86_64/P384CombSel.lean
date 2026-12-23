@@ -709,4 +709,76 @@ theorem col_ok {l : Nat} (hl : l < 16) {B T : Addr} {o : Nat} (ho : o + 4608 < 2
 
 end
 
+/-! ## The columns of a pass -/
+
+theorem dst_eq {l : Nat} (hl : l < 16) : dst l = 32 * l := by unfold dst; split <;> omega
+
+theorem Ld_lt (X : BitVec 64) (q : Nat) : Ld X q < 16 := by
+  unfold Ld; cases eb X q 0 <;> cases eb X q 1 <;> cases eb X q 2 <;> cases eb X q 3 <;> decide
+
+/-- The entry of quadword `q`. -/
+def colEnt (X : BitVec 64) (q : Nat) : Nat := Ld X q + 16 * (eb X q 4).toNat
+
+theorem colV_congr {m m' : Mem} {T : Addr} {l : Nat} (h : ∀ e < 32, m'.readW (T + BitVec.ofNat 64 (256 * l + 8 * e)) 64 =
+    m.readW (T + BitVec.ofNat 64 (256 * l + 8 * e)) 64) {e : Nat} (he : e < 32) (n : Bool) (tp : BitVec 64) :
+    colV m' T l e n tp = colV m T l e n tp := by
+  unfold colV; rw [h e he]
+
+/-- After the first `n` columns of a pass from `s`. -/
+structure CK (s : State) (B T : Addr) (o : Nat) (E : Nat → Nat → BitVec 64) (X : BitVec 64) (n : Nat) (t : State) : Prop where
+  gpr : t.gpr = s.gpr
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  regs : ∃ E', RegsAre t E' ∧ ∀ m, 4 ≤ m → E' m = E m
+  unch : Unch B [(o, 512), (o + 4096, 512)] s.mem t.mem
+  w : ∀ l < n, ∀ q < 8, word t.mem B (o + qOff l q) = colV s.mem T l (colEnt X q) (negB X q) (E (18 + (l - 8)) q)
+
+theorem colEnt_lt (X : BitVec 64) (q : Nat) : colEnt X q < 32 := by
+  have := Ld_lt X q; unfold colEnt; cases eb X q 4 <;> simp <;> omega
+
+set_option linter.unusedSimpArgs false in
+theorem cols_ok {s : State} {B T : Addr} {o : Nat} {E : Nat → Nat → BitVec 64} {X : BitVec 64} (ho : o + 4608 < 2 ^ 64)
+    (hdx : s.gpr .rdx = T) (hcx : s.gpr .rcx = B + BitVec.ofNat 64 o)
+    (hT : InRegions (s.rd ++ s.wr) T 4096) (hW : InRegions s.wr (B + BitVec.ofNat 64 o) 4608)
+    (hTF : ∀ i < 4096, ofs B (T + BitVec.ofNat 64 i) < o ∨ o + 4608 ≤ ofs B (T + BitVec.ofNat 64 i))
+    (h : RegsAre s E) (h4 : ∀ q < 8, E 4 q = qI (Ld X q)) (h16 : ∀ q < 8, E 16 q = mask (eb X q 4))
+    (h17 : ∀ q < 8, E 17 q = mask (negB X q)) :
+    ∀ n ≤ 16, WP isa (.block ((List.range n).flatMap column)) s (CK s B T o E X n)
+  | 0, _ => WP.block_nil ⟨rfl, rfl, rfl, ⟨E, h, fun _ _ => rfl⟩, VG.Proof.Weierstrass.Unch.refl _ _ _,
+      fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, hn => by
+    rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
+    refine WP.mono (cols_ok ho hdx hcx hT hW hTF h h4 h16 h17 n (by omega)) fun t ck => ?_
+    obtain ⟨E', r', hE'⟩ := ck.regs
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    rw [← List.append_nil (column n)]
+    have hdn := dst_eq (show n < 16 by omega)
+    refine col_ok (s := t) (E := E') (l := n) (B := B) (T := T) (by omega) ho ((congrFun ck.gpr _).trans hdx)
+      ((congrFun ck.gpr _).trans hcx) (by rw [ck.rd, ck.wr]; exact hT) (by rw [ck.wr]; exact hW) r' (fun q _ => Ld_lt X q)
+      (fun q hq => (congrFun (hE' 4 (by decide)) q).trans (h4 q hq)) (fun q hq => (congrFun (hE' 16 (by decide)) q).trans (h16 q hq))
+      (fun q hq => (congrFun (hE' 17 (by decide)) q).trans (h17 q hq)) fun u E'' g rd wr ru hE'' uu wu => WP.block_nil ?_
+    refine ⟨g.trans ck.gpr, rd.trans ck.rd, wr.trans ck.wr, ⟨E'', ru, fun m hm => (hE'' m hm).trans (hE' m hm)⟩,
+      (ck.unch.trans uu).cover fun w hw => ?_, fun l hl q hq => ?_⟩
+    · simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
+      rcases hw with (rfl | rfl) | (rfl | rfl)
+      · exact ⟨_, List.mem_cons_self, Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, Nat.le_refl _, Nat.le_refl _⟩
+      · exact ⟨(o, 512), List.mem_cons_self, by dsimp only; omega, by dsimp only; omega⟩
+      · exact ⟨(o + 4096, 512), List.mem_cons_of_mem _ List.mem_cons_self, by dsimp only; omega, by dsimp only; omega⟩
+    · have hql : qOff l q + 8 ≤ 4096 + 512 := by unfold qOff; rw [dst_eq (by omega)]; split <;> omega
+      by_cases e : l = n
+      · subst e
+        rw [wu q hq, hE' _ (by omega)]
+        refine colV_congr (fun e he => Mem.readW_congr fun i hi => ?_) (colEnt_lt X q) _ _
+        rw [VG.Offset.add_add]
+        refine ck.unch _ fun w hw => ?_
+        have := hTF (256 * l + 8 * e + i) (by omega)
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl <;> (dsimp only; omega)
+      · rw [uu.word (fun w hw => ?_) (by omega), ck.w l (by omega) q hq]
+        have hdl := dst_eq (show l < 16 by omega)
+        unfold qOff at hql ⊢
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl <;> (dsimp only; split <;> omega)
+
 end VG.Proof.Fe48.X86_64.P384.CombSel
