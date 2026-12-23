@@ -51,7 +51,7 @@ vg_keccak_absorb_scratch_avx512:
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	call {vg_keccak_f1600_avx512}
+	call {vg_keccak_absorb_blocks_avx512}
 	mov rbx, rdi
 25:
 	test r14, r14

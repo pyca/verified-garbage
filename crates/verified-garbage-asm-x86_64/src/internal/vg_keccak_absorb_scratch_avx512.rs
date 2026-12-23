@@ -25,7 +25,7 @@ je 24f
 jmp 25f
 24:
 .base64 "RTHkSInf"
-call {vg_keccak_f1600_avx512}
+call {vg_keccak_absorb_blocks_avx512}
 .base64 "SIn7"
 25:
 .base64 "TYX2"
@@ -33,6 +33,6 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAADD"
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym crate::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_absorb_blocks_avx512 = sym crate::mldsa44::vg_keccak_absorb_blocks_avx512::vg_keccak_absorb_blocks_avx512,
     )
 }

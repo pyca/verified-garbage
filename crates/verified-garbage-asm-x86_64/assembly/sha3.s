@@ -60,7 +60,7 @@ vg_sha3_224_update_avx512:
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	call {vg_keccak_f1600_avx512}
+	call {vg_keccak_absorb_blocks_avx512}
 	mov rbx, rdi
 25:
 	test r14, r14
@@ -266,7 +266,7 @@ vg_sha3_256_update_avx512:
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	call {vg_keccak_f1600_avx512}
+	call {vg_keccak_absorb_blocks_avx512}
 	mov rbx, rdi
 25:
 	test r14, r14
@@ -472,7 +472,7 @@ vg_sha3_384_update_avx512:
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	call {vg_keccak_f1600_avx512}
+	call {vg_keccak_absorb_blocks_avx512}
 	mov rbx, rdi
 25:
 	test r14, r14
@@ -682,7 +682,7 @@ vg_sha3_512_update_avx512:
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	call {vg_keccak_f1600_avx512}
+	call {vg_keccak_absorb_blocks_avx512}
 	mov rbx, rdi
 25:
 	test r14, r14
@@ -896,7 +896,7 @@ vg_shake128_update_avx512:
 24:
 	xor r12d, r12d
 	mov rdi, rbx
-	call {vg_keccak_f1600_avx512}
+	call {vg_keccak_absorb_blocks_avx512}
 	mov rbx, rdi
 25:
 	test r14, r14

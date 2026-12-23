@@ -471,6 +471,8 @@ def prfCallee : Impl.Sha3.X86_64.Stream.Callee where
   code := Impl.Sha3.X86_64.Zmm.permute
   suffix := "_avx512"
   vec := .avx
+  blocksName := "vg_keccak_absorb_blocks_avx512"
+  blocksCode := Impl.Sha3.X86_64.Zmm.absorbBlocks
 
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, with AVX-512: up to four
 as `prfsAvx2` does, and of more the last eight at once and any others one at a time (`prfCallee`). -/

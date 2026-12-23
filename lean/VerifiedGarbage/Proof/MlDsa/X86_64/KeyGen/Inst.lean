@@ -312,7 +312,7 @@ theorem keccak_sp (Q : Proof.Sha3.X86_64.Permutation) :
     (Impl.Sha3.X86_64.Stream.absorbWith Q.callee).allInstrs (fun i => !isa.writesSp i) = true ∧
       (Impl.Sha3.X86_64.Stream.padWith Q.callee).allInstrs (fun i => !isa.writesSp i) = true ∧
         (Impl.Sha3.X86_64.Stream.squeezeWith Q.callee).allInstrs (fun i => !isa.writesSp i) = true :=
-  ⟨Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) Q.spSafe (by decide +kernel)),
+  ⟨Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) Q.blocksSpSafe (by decide +kernel)),
     Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) Q.spSafe (by decide +kernel)),
     Code.allInstrs_of_all (Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Squeeze.squeeze_fill _) Q.spSafe (by decide +kernel))⟩
 

@@ -69,14 +69,14 @@ theorem ce_gpr (s : State) {r : Reg} (h : r ≠ .rsp) : s.callEntry.gpr r = s.gp
 theorem absorbWith_nosp (P : Proof.Sha3.X86_64.Permutation) : NoSp (Impl.Sha3.X86_64.Stream.absorbWith P.callee) := by
   have : (Impl.Sha3.X86_64.Stream.absorbWith P.callee).allInstrs (fun i => !Taint.clobbers i .rsp) = true :=
     Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _)
-      (by have h := P.nosp; rw [Code.allInstrs_eq, List.all_eq_true]; intro i hi; simp [h i hi])
+      (by have h := P.blocksNosp; rw [Code.allInstrs_eq, List.all_eq_true]; intro i hi; simp [h i hi])
       (by decide +kernel)
   rw [Code.allInstrs_eq] at this
   intro i hi; simpa using List.all_eq_true.mp this i hi
 
 theorem absorbWith_depth (P : Proof.Sha3.X86_64.Permutation) : (Impl.Sha3.X86_64.Stream.absorbWith P.callee).depth = 1 := by
   simp only [Impl.Sha3.X86_64.Stream.absorbWith, Impl.Sha3.X86_64.Stream.absorbBody,
-    Impl.Sha3.X86_64.Stream.permuteAt, Code.depth, P.depth]; decide
+    Impl.Sha3.X86_64.Stream.blocksAt, Code.depth, P.blocksDepth]; decide
 
 theorem absorb_nosp : NoSp Impl.Sha3.X86_64.Stream.absorb := absorbWith_nosp .scalar
 theorem pad_nosp : NoSp Impl.Sha3.X86_64.Stream.pad := Proof.Sha3.X86_64.Instances.pad_nosp .scalar

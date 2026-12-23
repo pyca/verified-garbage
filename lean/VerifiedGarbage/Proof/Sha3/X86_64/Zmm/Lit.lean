@@ -20,5 +20,6 @@ so that the kernel builds it once for every check that evaluates it.
 namespace VG
 
 materialize_code Impl.Sha3.X86_64.Zmm.permute
+materialize_code Impl.Sha3.X86_64.Zmm.absorbBlocks
 
 end VG

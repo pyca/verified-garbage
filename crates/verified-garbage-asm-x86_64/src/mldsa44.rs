@@ -1928,6 +1928,10 @@ jne 20b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_absorb_blocks_avx512.rs"]
+pub(crate) mod vg_keccak_absorb_blocks_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_keccak_absorb_scratch_avx512.rs"]
 pub(crate) mod vg_keccak_absorb_scratch_avx512;
 

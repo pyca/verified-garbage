@@ -104,8 +104,8 @@ theorem absorb_verified (P : Permutation) {rate : Nat} (hr : rate ∈ rates)
     (pre := updatePre rate X86_64.abi.ptrBits) (post := updatePost rate X86_64.abi.ptrBits)
     (wa := true) (stack := 8) (bytes := 648)
     (Proof.Sha3.X86_64.Instances.update_verified P hr) (by decide) (by decide) (by decide)
-    (Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.update_fill _ _) P.spSafe hsp)
-    (Code.x86_64Depth_le_of_fillDeep (Proof.Sha3.X86_64.Instances.update_fill _ _) P.noStack hd)
+    (Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.update_fill _ _) P.blocksSpSafe hsp)
+    (Code.x86_64Depth_le_of_fillDeep (Proof.Sha3.X86_64.Instances.update_fill _ _) P.blocksNoStack hd)
     (Proof.Sha3.PostOut.updatePost_out rate _)
     (absorbSat_pre (by simp [rates] at hr; omega_using [hr]))
 
@@ -190,6 +190,7 @@ structure Variant extends Permutation where
   permutation's own code (`calleeSide`), at the level of its vector
   instructions: callers generic over it prove theirs from it (`Fill`). -/
   side : calleeSide callee.code callee.vec.level 0 = true
+  blocksSide : calleeSide callee.blocksCode callee.vec.level 0 = true
 
 
 /-! ## The functions as emitted -/
@@ -271,7 +272,7 @@ theorem squeezeShake256_spSafe (V : Variant) : (Impl.Sha3.X86_64.Fn.squeezeShake
   scrubKs_spSafe (squeezeShake256_codeSp V.toPermutation)
 
 theorem absorbSha3_224_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.absorb P.callee Spec.Sha3.hashSha3_224.rate).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.spSafe
+  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.blocksSpSafe
     (Code.all_of_spTest (by lit_decide))
 
 /-- `Spec.Sha3.updateSha3_224Api`'s function as emitted (`Impl.Sha3.X86_64.Fn.absorbSha3_224`) meets its contract in
@@ -290,7 +291,7 @@ theorem absorbSha3_224_spSafe (V : Variant) : (Impl.Sha3.X86_64.Fn.absorbSha3_22
   scrubKs_spSafe (absorbSha3_224_codeSp V.toPermutation)
 
 theorem absorbSha3_256_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.absorb P.callee Spec.Sha3.hashSha3_256.rate).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.spSafe
+  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.blocksSpSafe
     (Code.all_of_spTest (by lit_decide))
 
 /-- `Spec.Sha3.updateSha3_256Api`'s function as emitted (`Impl.Sha3.X86_64.Fn.absorbSha3_256`) meets its contract in
@@ -309,7 +310,7 @@ theorem absorbSha3_256_spSafe (V : Variant) : (Impl.Sha3.X86_64.Fn.absorbSha3_25
   scrubKs_spSafe (absorbSha3_256_codeSp V.toPermutation)
 
 theorem absorbSha3_384_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.absorb P.callee Spec.Sha3.hashSha3_384.rate).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.spSafe
+  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.blocksSpSafe
     (Code.all_of_spTest (by lit_decide))
 
 /-- `Spec.Sha3.updateSha3_384Api`'s function as emitted (`Impl.Sha3.X86_64.Fn.absorbSha3_384`) meets its contract in
@@ -328,7 +329,7 @@ theorem absorbSha3_384_spSafe (V : Variant) : (Impl.Sha3.X86_64.Fn.absorbSha3_38
   scrubKs_spSafe (absorbSha3_384_codeSp V.toPermutation)
 
 theorem absorbSha3_512_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.absorb P.callee Spec.Sha3.hashSha3_512.rate).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.spSafe
+  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.blocksSpSafe
     (Code.all_of_spTest (by lit_decide))
 
 /-- `Spec.Sha3.updateSha3_512Api`'s function as emitted (`Impl.Sha3.X86_64.Fn.absorbSha3_512`) meets its contract in
@@ -347,7 +348,7 @@ theorem absorbSha3_512_spSafe (V : Variant) : (Impl.Sha3.X86_64.Fn.absorbSha3_51
   scrubKs_spSafe (absorbSha3_512_codeSp V.toPermutation)
 
 theorem absorbShake128_codeSp (P : Permutation) : (Impl.Sha3.X86_64.Instances.absorb P.callee Spec.Sha3.xofShake128.rate).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.spSafe
+  Code.all_of_fillDeep (Proof.Sha3.X86_64.Instances.absorb_fill _ _) P.blocksSpSafe
     (Code.all_of_spTest (by lit_decide))
 
 /-- `Spec.Sha3.updateShake128Api`'s function as emitted (`Impl.Sha3.X86_64.Fn.absorbShake128`) meets its contract in
@@ -454,5 +455,6 @@ def Variant.scalar : Variant where
   residue := scalar_residue
   sides := scalar_sides
   side := scalar_side
+  blocksSide := scalar_side
 
 end VG.Proof.Sha3.X86_64.Scrub

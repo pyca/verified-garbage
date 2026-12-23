@@ -117,6 +117,7 @@ theorem keccak_sides (V : Variant) :
       calleeSide (padWith V.callee) V.callee.vec.level 24 = true ∧
         calleeSide (squeezeWith V.callee) V.callee.vec.level 24 = true := by
   have := V.side
+  have := V.blocksSide
   exact ⟨calleeSide_of_fill (by fill_calls) (sse_le _) absorb_stub,
     calleeSide_of_fill (by fill_calls) (sse_le _) pad_stub,
     calleeSide_of_fill (by fill_calls) (sse_le _) squeeze_stub⟩
@@ -738,17 +739,18 @@ open Proof.Sha3.X86_64 (hole)
 open Proof.Sha3.X86_64.Scrub (Variant)
 open Impl.Sha3.X86_64.Stream (Callee)
 
-/-- `pk_tr` with the permutation `c` is its code with a stub where it calls
-the permutation, `c`'s code filled in. -/
-theorem pkTr_fill (c : Callee) (p : Spec.MlDsa.Params) :
-    (Impl.MlDsa.X86_64.PkTr.pkTr c p).eraseNames =
-      Code.fillDeep c.code.eraseNames (Impl.MlDsa.X86_64.PkTr.pkTr hole p).eraseNames := by
-  kernel_rfl
-
+/-- `pk_tr` never writes `rsp`: neither do the sponge's functions, whichever the permutation. -/
 theorem pkTr_codeSp (P : Proof.Sha3.X86_64.Permutation) {p : Spec.MlDsa.Params} (hp : Proof.MlDsa.X86_64.PkTr.PS p) :
     (Impl.MlDsa.X86_64.PkTr.pkTr P.callee p).all (fun i => !isa.writesSp i) = true := by
-  refine Code.all_of_fillDeep (pkTr_fill _ p) P.spSafe ?_
-  rcases hp with rfl | rfl | rfl <;> exact Code.all_of_spTest (by lit_decide)
+  have sq : ∀ {a b : Prog isa}, a.all (fun i => !isa.writesSp i) = true → b.all (fun i => !isa.writesSp i) = true →
+      (Code.seq a b).all (fun i => !isa.writesSp i) = true := fun ha hb => Bool.and_eq_true_iff.mpr ⟨ha, hb⟩
+  obtain ⟨ha, hb, hc⟩ := Proof.MlDsa.X86_64.KeyGen.keccak_sp P
+  have ha := Code.all_of_allInstrs ha
+  have hb := Code.all_of_allInstrs hb
+  have hc := Code.all_of_allInstrs hc
+  rcases hp with rfl | rfl | rfl <;>
+    exact sq (by decide +kernel) (sq (sq (by decide +kernel) (sq (sq (sq (by decide +kernel) ha) rfl)
+      (sq (sq (by decide +kernel) hb) (sq (by decide +kernel) hc)))) (by decide +kernel))
 
 theorem pkTr_lit : litSide 32 0 = true := by decide
 
@@ -761,6 +763,7 @@ theorem pkTr_scrubbed {api : Api} (V : Variant) (p : Spec.MlDsa.Params)
     (ha : stubSide (Impl.MlDsa.X86_64.PkTr.pkTr hole p) VecLevel.sse.level (fun _ => 0) 32 [] = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.pkTr V.callee p) r.contract 0 := by
   have := V.side
+  have := V.blocksSide
   have hf : Fill V.callee.vec.level (fun _ => 0) (Impl.MlDsa.X86_64.PkTr.pkTr hole p) r.code := by
     rw [hc]; fill_calls
   have h := verifiedScrubbedAllFill (lm := Impl.Scrub.X86_64.loopMin) r V.callee.vec hpost hf (sse_le _) (Nat.le_refl _) [] hn hb ht ha pkTr_lit

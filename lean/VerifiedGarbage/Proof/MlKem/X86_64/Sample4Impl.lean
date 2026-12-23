@@ -1392,11 +1392,12 @@ theorem kemSides_of_stub {c : Impl.MlKem.X86_64.Callee4} {K : Impl.Sha3.X86_64.S
     X86_64.Scrub.calleeSide_of_fillG f11 hk h11, X86_64.Scrub.calleeSide_of_fillG f12 hk h12⟩
 
 /-- What a caller generic over the permutation needs of its bodies over `c`:
-`KemSides` with any permutation `K` whose call meets `calleeSide` at a
+`KemSides` with any permutation `K` whose calls meet `calleeSide` at a
 level `k` at least the sampler's. -/
 def KemSidesK (c : Impl.MlKem.X86_64.Callee4) (ks : Nat) : Prop :=
   ∀ (K : Impl.Sha3.X86_64.Stream.Callee) (k : Nat), ks ≤ k →
-    X86_64.Scrub.calleeSide (.call K.name K.code) k 8 = true → KemSides { c with keccak := K } k
+    X86_64.Scrub.calleeSide (.call K.name K.code) k 8 = true →
+      X86_64.Scrub.calleeSide (.call K.blocksName K.blocksCode) k 8 = true → KemSides { c with keccak := K } k
 
 /-- What the cleanup of a caller needs of `vg_keccak_f1600`. -/
 theorem scalar_kside : X86_64.Scrub.calleeSide Impl.Sha3.X86_64.Stream.Callee.scalar.code
@@ -1462,6 +1463,7 @@ structure Sample4Impl where
   /-- What the cleanup of its callers needs of the permutation's code, at
   the level of its vector instructions, which is at most theirs. -/
   kside : X86_64.Scrub.calleeSide keccak.callee.code keccak.callee.vec.level 0 = true := by exact scalar_kside
+  kblocks : X86_64.Scrub.calleeSide keccak.callee.blocksCode keccak.callee.vec.level 0 = true := by exact scalar_kside
   klevel : keccak.callee.vec.level ≤ level.level := by decide
 
 namespace Sample4Impl
@@ -1498,7 +1500,7 @@ theorem scalar_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.scalar with keccak :
 
 /-- What the cleanup of ML-KEM's functions over `scalar` needs of their code,
 with any permutation. -/
-theorem scalar_ksides : KemSidesK .scalar Impl.Scrub.X86_64.VecLevel.sse.level := fun _ _ hk _ =>
+theorem scalar_ksides : KemSidesK .scalar Impl.Scrub.X86_64.VecLevel.sse.level := fun _ _ hk _ _ =>
   kemSides_of_stub scalar_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
     (by fill_code) (by fill_code) (by fill_code) (by fill_code)
 
@@ -1558,7 +1560,7 @@ theorem avx2_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.avx2 with keccak := Pr
 
 /-- What the cleanup of ML-KEM's functions over `avx2` needs of their code,
 with any permutation. -/
-theorem avx2_ksides : KemSidesK .avx2 Impl.Scrub.X86_64.VecLevel.avx.level := fun _ _ hk _ =>
+theorem avx2_ksides : KemSidesK .avx2 Impl.Scrub.X86_64.VecLevel.avx.level := fun _ _ hk _ _ =>
   kemSides_of_stub avx2_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
     (by fill_code) (by fill_code) (by fill_code) (by fill_code)
 
@@ -1597,7 +1599,7 @@ theorem avx512_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.avx512 with keccak :
 
 /-- What the cleanup of ML-KEM's functions over `avx512` needs of their code,
 with any permutation. -/
-theorem avx512_ksides : KemSidesK .avx512 Impl.Scrub.X86_64.VecLevel.evex.level := fun _ _ hk _ =>
+theorem avx512_ksides : KemSidesK .avx512 Impl.Scrub.X86_64.VecLevel.evex.level := fun _ _ hk _ _ =>
   kemSides_of_stub avx512_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
     (by fill_code) (by fill_code) (by fill_code) (by fill_code)
 
@@ -1637,7 +1639,7 @@ theorem vbmi2_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.vbmi2 with keccak := 
 
 /-- What the cleanup of ML-KEM's functions over `vbmi2` needs of their code,
 with any permutation. -/
-theorem vbmi2_ksides : KemSidesK .vbmi2 Impl.Scrub.X86_64.VecLevel.evex.level := fun _ _ hk _ =>
+theorem vbmi2_ksides : KemSidesK .vbmi2 Impl.Scrub.X86_64.VecLevel.evex.level := fun _ _ hk _ _ =>
   kemSides_of_stub vbmi2_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
     (by fill_code) (by fill_code) (by fill_code) (by fill_code)
 
@@ -1673,18 +1675,22 @@ theorem sides (v : Sample4Impl) : KemSides v.callee v.level.level :=
   v.ksides v.callee.keccak v.level.level (Nat.le_refl _)
     (X86_64.Scrub.FillG.calleeSide_call _ (by
       rw [← v.hkeccak]; exact X86_64.Scrub.calleeSide_mono v.klevel (Nat.le_refl 0) v.kside))
+    (X86_64.Scrub.FillG.calleeSide_call _ (by
+      rw [← v.hkeccak]; exact X86_64.Scrub.calleeSide_mono v.klevel (Nat.le_refl 0) v.kblocks))
 
 /-- `v` with the permutation `P` (whose code meets `calleeSide` at its own
-level, `hs`): its callers' instructions are of the level of both. -/
+level, `hs` and `hb`): its callers' instructions are of the level of both. -/
 def withKeccak (v : Sample4Impl) (P : Proof.Sha3.X86_64.Permutation)
-    (hs : X86_64.Scrub.calleeSide P.callee.code P.callee.vec.level 0 = true) : Sample4Impl :=
+    (hs : X86_64.Scrub.calleeSide P.callee.code P.callee.vec.level 0 = true)
+    (hb : X86_64.Scrub.calleeSide P.callee.blocksCode P.callee.vec.level 0 = true) : Sample4Impl :=
   { v with
     callee := { v.callee with keccak := P.callee }
     level := v.level.join P.callee.vec
-    ksides := fun K k hk hK => v.ksides K k (Nat.le_trans (X86_64.Scrub.level_join_left _ _) hk) hK
+    ksides := fun K k hk => v.ksides K k (Nat.le_trans (X86_64.Scrub.level_join_left _ _) hk)
     keccak := P
     hkeccak := rfl
     kside := hs
+    kblocks := hb
     klevel := X86_64.Scrub.level_join_right _ _ }
 
 end Sample4Impl
@@ -1698,7 +1704,7 @@ function's own instructions evaluated once, with a stub for the permutation. -/
 section Keccak
 
 theorem absorbP_ctl (P : Proof.Sha3.X86_64.Permutation) : ctlOk (Impl.Sha3.X86_64.Stream.absorbWith P.callee) = true :=
-  ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.noMx (by decide +kernel))
+  ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.blocksNoMx (by decide +kernel))
 
 theorem padP_ctl (P : Proof.Sha3.X86_64.Permutation) : ctlOk (Impl.Sha3.X86_64.Stream.padWith P.callee) = true :=
   ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) P.noMx (by decide +kernel))
@@ -1707,7 +1713,7 @@ theorem squeezeP_ctl (P : Proof.Sha3.X86_64.Permutation) : ctlOk (Impl.Sha3.X86_
   ctlOk_of_noLoad (Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Squeeze.squeeze_fill _) P.noMx (by decide +kernel))
 
 theorem absorbP_sp (P : Proof.Sha3.X86_64.Permutation) : (Impl.Sha3.X86_64.Stream.absorbWith P.callee).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.spSafe (Code.all_of_spTest (by decide +kernel))
+  Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) P.blocksSpSafe (Code.all_of_spTest (by decide +kernel))
 
 theorem padP_sp (P : Proof.Sha3.X86_64.Permutation) : (Impl.Sha3.X86_64.Stream.padWith P.callee).all (fun i => !isa.writesSp i) = true :=
   Code.all_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) P.spSafe (Code.all_of_spTest (by decide +kernel))

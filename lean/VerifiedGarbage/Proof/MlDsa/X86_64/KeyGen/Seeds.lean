@@ -282,7 +282,7 @@ open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Impl.Sha3.X86_64.Stream (absorbWith padWith squeezeWith)
 
 theorem absorb_noLd (Q : Permutation) : noLd (absorbWith Q.callee) = true :=
-  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) Q.noMx (by decide +kernel)
+  Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Absorb.absorb_fill _) Q.blocksNoMx (by decide +kernel)
 
 theorem pad_noLd (Q : Permutation) : noLd (padWith Q.callee) = true :=
   Code.allInstrs_of_fillDeep (Proof.Sha3.X86_64.Stream.Pad.pad_fill _) Q.noMx (by decide +kernel)

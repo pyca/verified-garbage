@@ -264,4 +264,34 @@ def epilogue : List Instr :=
 def permute : Prog isa :=
   .seq (.block prologue) (.seq (.loop (.block body) .ne) (.seq (.block epilogue) (.block [.vop .vzeroupper])))
 
+/-! ## Whole blocks of data -/
+
+/-- `r11`: a mask of the lanes of a block, `2 ^ (r15 / 8) - 1`. -/
+def laneMask : List Instr :=
+  [.mov .r11 (.imm 1), .mov .rcx (.reg .r15), .shift .shr .rcx 3, .shiftCl .shl .r11, .alu .sub .r11 (.imm 1)]
+
+/-- The block of data at `r13` into the rows of the state: into row `y`, the lanes that `r11` says. The bits of a
+row's mask above the fifth only load more of the block, to quadwords nothing reads. -/
+def xorRows : List Instr :=
+  (List.range 5).flatMap fun y =>
+    [.mov .r10 (.reg .r11)] ++ (if y = 0 then [] else [.shift .shr .r10 (5 * y)]) ++
+      [.kLoad .r10 (zr 5) { base := .r13, disp := ((40 * y : Nat) : Int) }, Op.instr (.xor (pin y) (pin y) 5)]
+
+/-- A block of data into the state, and `rcx` for the next rounds. -/
+def absorbBlock : List Instr :=
+  xorRows ++ ([.alu .add .r13 (.reg .r15), .alu .sub .r14 (.reg .r15), .mov .rcx (.imm (-768))] : List Instr)
+
+/-- The rounds, then a block of data if there is a whole one: `rcx` is 0 (and ZF set) if there is not. -/
+def blocksBody : Prog isa :=
+  .seq (.loop (.block body) .ne) (.seq (.block [.alu .cmp .r14 (.reg .r15)])
+    (.seq (.ite .b (.block []) (.block absorbBlock)) (.block [.alu .test .rcx (.reg .rcx)])))
+
+/-- `vg_keccak_absorb_blocks_avx512`: what `absorb` (`Impl/Sha3/X86_64/Stream.lean`) calls when a block is complete.
+It permutes the state at `rdi`, then absorbs the whole blocks of `r15` bytes of the `r14` bytes of data at `r13`, with
+the state in registers from one block to the next, and leaves the data after them in `r13` and `r14`. It writes
+`r10`, `r11` too, and otherwise keeps to `permute`'s interface. -/
+def absorbBlocks : Prog isa :=
+  .seq (.block laneMask) (.seq (.block prologue) (.seq (.loop blocksBody .ne)
+    (.seq (.block epilogue) (.block [.vop .vzeroupper]))))
+
 end VG.Impl.Sha3.X86_64.Zmm

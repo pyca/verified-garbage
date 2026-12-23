@@ -537,7 +537,7 @@ theorem sponge_noMx (P : Permutation) :
     (Impl.Sha3.X86_64.Stream.absorbWith P.callee).allInstrs (fun i => !loadsMxcsr i) = true ∧
       (Impl.Sha3.X86_64.Stream.padWith P.callee).allInstrs (fun i => !loadsMxcsr i) = true ∧
       (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).allInstrs (fun i => !loadsMxcsr i) = true :=
-  ⟨Code.allInstrs_of_fillDeep (Stream.Absorb.absorb_fill _) P.noMx (by decide +kernel),
+  ⟨Code.allInstrs_of_fillDeep (Stream.Absorb.absorb_fill _) P.blocksNoMx (by decide +kernel),
     Code.allInstrs_of_fillDeep (Stream.Pad.pad_fill _) P.noMx (by decide +kernel),
     Code.allInstrs_of_fillDeep (Stream.Squeeze.squeeze_fill _) P.noMx (by decide +kernel)⟩
 
@@ -546,7 +546,7 @@ theorem sponge_spSafe (P : Permutation) :
     (Impl.Sha3.X86_64.Stream.absorbWith P.callee).all (fun i => !isa.writesSp i) = true ∧
       (Impl.Sha3.X86_64.Stream.padWith P.callee).all (fun i => !isa.writesSp i) = true ∧
       (Impl.Sha3.X86_64.Stream.squeezeWith P.callee).all (fun i => !isa.writesSp i) = true :=
-  ⟨Code.all_of_fillDeep (Stream.Absorb.absorb_fill _) P.spSafe (by decide +kernel),
+  ⟨Code.all_of_fillDeep (Stream.Absorb.absorb_fill _) P.blocksSpSafe (by decide +kernel),
     Code.all_of_fillDeep (Stream.Pad.pad_fill _) P.spSafe (by decide +kernel),
     Code.all_of_fillDeep (Stream.Squeeze.squeeze_fill _) P.spSafe (by decide +kernel)⟩
 
@@ -1144,11 +1144,11 @@ theorem finBody_ct (P : Permutation) {H : Spec.Sha3.HashFn} (hr : H.rate ∈ rat
 /-! ### The code with any permutation, from the code with a hole -/
 
 theorem update_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
-    (update c rate).eraseNames = Code.fillDeep c.code.eraseNames (update hole rate).eraseNames := by
+    (update c rate).eraseNames = Code.fillDeep c.blocksCode.eraseNames (update hole rate).eraseNames := by
   kernel_rfl
 
 theorem absorb_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :
-    (absorb c rate).eraseNames = Code.fillDeep c.code.eraseNames (absorb hole rate).eraseNames := by
+    (absorb c rate).eraseNames = Code.fillDeep c.blocksCode.eraseNames (absorb hole rate).eraseNames := by
   kernel_rfl
 
 theorem xofFinalize_fill (c : Impl.Sha3.X86_64.Stream.Callee) (rate : Nat) :

@@ -37,7 +37,7 @@ je 24f
 jmp 25f
 24:
 .base64 "RTHkSInf"
-call {vg_keccak_f1600_avx512}
+call {vg_keccak_absorb_blocks_avx512}
 .base64 "SIn7"
 25:
 .base64 "TYX2"
@@ -45,7 +45,7 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_absorb_blocks_avx512 = sym super::mldsa44::vg_keccak_absorb_blocks_avx512::vg_keccak_absorb_blocks_avx512,
     )
 }
 
@@ -112,7 +112,7 @@ je 24f
 jmp 25f
 24:
 .base64 "RTHkSInf"
-call {vg_keccak_f1600_avx512}
+call {vg_keccak_absorb_blocks_avx512}
 .base64 "SIn7"
 25:
 .base64 "TYX2"
@@ -120,7 +120,7 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_absorb_blocks_avx512 = sym super::mldsa44::vg_keccak_absorb_blocks_avx512::vg_keccak_absorb_blocks_avx512,
     )
 }
 
@@ -187,7 +187,7 @@ je 24f
 jmp 25f
 24:
 .base64 "RTHkSInf"
-call {vg_keccak_f1600_avx512}
+call {vg_keccak_absorb_blocks_avx512}
 .base64 "SIn7"
 25:
 .base64 "TYX2"
@@ -195,7 +195,7 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_absorb_blocks_avx512 = sym super::mldsa44::vg_keccak_absorb_blocks_avx512::vg_keccak_absorb_blocks_avx512,
     )
 }
 
@@ -262,7 +262,7 @@ je 24f
 jmp 25f
 24:
 .base64 "RTHkSInf"
-call {vg_keccak_f1600_avx512}
+call {vg_keccak_absorb_blocks_avx512}
 .base64 "SIn7"
 25:
 .base64 "TYX2"
@@ -270,7 +270,7 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_absorb_blocks_avx512 = sym super::mldsa44::vg_keccak_absorb_blocks_avx512::vg_keccak_absorb_blocks_avx512,
     )
 }
 
@@ -337,7 +337,7 @@ je 24f
 jmp 25f
 24:
 .base64 "RTHkSInf"
-call {vg_keccak_f1600_avx512}
+call {vg_keccak_absorb_blocks_avx512}
 .base64 "SIn7"
 25:
 .base64 "TYX2"
@@ -345,7 +345,7 @@ jne 21b
 20:
 .base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAABIgcSIAgAAxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsiAIAAPYEJADF/n+EJGgCAADF/n+EJEgCAADF/n+EJCgCAADF/n+EJAgCAADF/n+EJOgBAADF/n+EJMgBAADF/n+EJKgBAADF/n+EJIgBAADF/n+EJGgBAADF/n+EJEgBAADF/n+EJCgBAADF/n+EJAgBAADF/n+EJOgAAADF/n+EJMgAAADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhIgcSIAgAASIPECDHJMdIx9jH/RTHARTHJRTHSxfRHycM="
 .p2align 6"#,
-        vg_keccak_f1600_avx512 = sym super::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
+        vg_keccak_absorb_blocks_avx512 = sym super::mldsa44::vg_keccak_absorb_blocks_avx512::vg_keccak_absorb_blocks_avx512,
     )
 }
 

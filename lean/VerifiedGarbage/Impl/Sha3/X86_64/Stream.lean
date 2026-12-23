@@ -14,7 +14,9 @@ bytes of a partial block XORed into it as they arrive (see
   scratch = r9)` XORs the bytes of `data` into the state from byte `pos`, a
   lane at a time where it can (at a multiple of 8, with 8 bytes left) and a
   byte at a time otherwise, permuting the state whenever a block is
-  complete, and returns the position after them.
+  complete, and returns the position after them. After a block is complete, the
+  implementation of the permutation may absorb the whole blocks that follow
+  (`Callee.blocksCode`).
 * `pad(state = rdi, rate = rsi, pos = rdx, suffix = rcx, scratch = r8)` XORs
   the suffix into byte `pos` and `0x80` into byte `rate - 1`, and permutes
   the state.
@@ -51,6 +53,12 @@ structure Callee where
   /-- The vector registers it writes: what a function that calls it clears
   before returning (`Impl.Scrub.X86_64.VecLevel`). -/
   vec : Impl.Scrub.X86_64.VecLevel
+  /-- What `absorb` calls when a block is complete, with the state at `rdi`, scratch space at `rsi`, and the `r14`
+  bytes of data left at `r13`: the permutation, or code that also absorbs any of the whole blocks of `r15` bytes at
+  the start of that data, and moves `r13` and `r14` past them. It preserves `rdi` and `rsi`, and the calling
+  convention's registers but `r13` and `r14`. -/
+  blocksName : String := name
+  blocksCode : Prog isa := code
 
 /-- `vg_keccak_f1600`, in general registers. -/
 def Callee.scalar : Callee where
@@ -80,6 +88,11 @@ def permuteAt (c : Callee) : Prog isa :=
   .seq (.block [.mov .rdi (.reg .rbx)])
     (.seq (.call c.name c.code) (.block [.mov .rbx (.reg .rdi)]))
 
+/-- `permuteAt`, and whole blocks of data absorbed if `c` does so. -/
+def blocksAt (c : Callee) : Prog isa :=
+  .seq (.block [.mov .rdi (.reg .rbx)])
+    (.seq (.call c.blocksName c.blocksCode) (.block [.mov .rbx (.reg .rdi)]))
+
 /-! ## `absorb`
 
 Registers: `r15` = `rate`, `r12` = the position in the block, `r13` =
@@ -106,7 +119,7 @@ def absorbByte : List Instr :=
 def absorbBody (c : Callee) : Prog isa :=
   .seq (.block wordTest)
   (.seq (.ite .e (.block absorbWord) (.block absorbByte))
-    (.seq (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) (permuteAt c)) (.block []))
+    (.seq (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) (blocksAt c)) (.block []))
       (.block [.alu .test .r14 (.reg .r14)])))
 
 def absorbWith (c : Callee) : Prog isa :=

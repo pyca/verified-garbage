@@ -24,7 +24,7 @@ that `v`'s own do not. -/
 def withKeccak (v : Proof.MlKem.X86_64.Sample4Impl) : Proof.MlKem.X86_64.Sample4Impl :=
   match Keccak.X86_64.variants.find? fun K =>
       (Code.requiresDedup X86_64.isa K.callee.code fun _ => false).all v.features.contains with
-  | some K => v.withKeccak K.toPermutation K.side
+  | some K => v.withKeccak K.toPermutation K.side K.blocksSide
   | none => v
 
 /-- Every implementation, best first: each function generic over them is

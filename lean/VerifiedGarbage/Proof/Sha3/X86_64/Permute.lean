@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.Spill
 import VerifiedGarbage.Proof.Framework.Range
 public import VerifiedGarbage.Spec.Sha3.Contract
-import VerifiedGarbage.Proof.Sha3.Stream
+public import VerifiedGarbage.Proof.Sha3.Stream
 public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 public import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -712,6 +712,28 @@ theorem permute_nosp : NoSp permute := by
 
 theorem permute_depth : permute.depth = 0 := by decide +kernel
 
+/-- The state after `n` blocks of `rate` bytes of data at `p`, from `A`. -/
+def blocksOf (m : Mem) (p : Addr) (rate : Nat) : Nat → Spec.Sha3.State → Spec.Sha3.State
+  | 0, A => A
+  | n + 1, A => keccakF (Spec.Sha3.xorBytes (blocksOf m p rate n A)
+      (Spec.Sha3.bytesAt m (p + BitVec.ofNat 64 (n * rate)) rate))
+
+/-- That a call of `c` does what `absorb` needs when a block is complete (`Callee.blocksCode`): it permutes the state
+at `st`, and absorbs some number `n` of whole blocks of the `len` bytes of data at `dp`. -/
+def BlocksOk (c : Prog isa) : Prop :=
+  ∀ {name : String} {s : State} {st scr dp : Addr} {rate len : Nat}, s.gpr .rdi = st → s.gpr .rsi = scr →
+    s.gpr .r13 = dp → s.gpr .r14 = BitVec.ofNat 64 len → s.gpr .r15 = BitVec.ofNat 64 rate → len < 2 ^ 64 →
+    rate ∈ Spec.Sha3.rates → Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩ → (below (s.gpr .rsp) 8).Disjoint ⟨st, 200⟩ →
+    (below (s.gpr .rsp) 8).Disjoint ⟨scr, 512⟩ → (below (s.gpr .rsp) 8).Disjoint ⟨dp, len⟩ →
+    Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr → Covers [⟨dp, len⟩] (s.rd ++ s.wr) → ∀ {Q : State → Prop},
+    (∀ s' n, n * rate ≤ len → s'.rd = s.rd → s'.wr = s.wr →
+      (∀ r ∈ calleeSaved, r ≠ .r13 → r ≠ .r14 → s'.gpr r = s.gpr r) →
+      s'.gpr .r13 = dp + BitVec.ofNat 64 (n * rate) → s'.gpr .r14 = BitVec.ofNat 64 (len - n * rate) →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, below (s.gpr .rsp) 8] s.mem s'.mem →
+      stateAt s'.mem st = blocksOf s.mem dp rate n (keccakF (stateAt s.mem st)) →
+      s'.gpr .rdi = st → s'.gpr .rsi = scr → Q s') →
+    WP isa (.call name c) s Q
+
 /-- An implementation of the permutation, with what its callers' proofs need
 of it: its contract (`Proof.Sha3.permuteX86_64`), that it leaves `rsp` and
 MXCSR alone, never writes `rdi` and uses no stack, and that the sponge's functions calling it
@@ -729,6 +751,12 @@ structure Permutation where
   spSafe : callee.code.all (fun i => !isa.writesSp i) = true
   /-- It never writes `rdi`, which its callers keep `state` in. -/
   keepsRdi : callee.code.allInstrs (fun i => !Taint.clobbers i .rdi) = true
+  blocksOk : BlocksOk callee.blocksCode
+  blocksNosp : NoSp callee.blocksCode
+  blocksDepth : callee.blocksCode.depth = 0
+  blocksNoStack : callee.blocksCode.x86_64Depth = 0
+  blocksNoMx : callee.blocksCode.allInstrs (fun i => !loadsMxcsr i) = true
+  blocksSpSafe : callee.blocksCode.all (fun i => !isa.writesSp i) = true
   absorbCt : ConstantTime isa Proof.Sha3.absorbX86_64.pre Proof.Sha3.absorbX86_64.pub
     (Impl.Sha3.X86_64.Stream.absorbWith callee)
   padCt : ConstantTime isa Proof.Sha3.padX86_64.pre Proof.Sha3.padX86_64.pub
@@ -753,9 +781,11 @@ theorem callEntry_byte (s : State) {R : Region} (hd : (below (s.gpr .rsp) 8).Dis
     (Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (below_call _ (by omega_arith) (by omega_arith)))
     (by simpa using hd.symm) hR hi
 
-/-- Calling the permutation `P` on the state at `rdi`, with scratch space at
+/-- Calling the permutation `c` on the state at `rdi`, with scratch space at
 `rsi`. -/
-theorem call_ok (P : Permutation) {s : State} {st scr : Addr} (hdi : s.gpr .rdi = st) (hsi : s.gpr .rsi = scr)
+theorem call_ok_of {c : Prog isa} (hok : ∀ s, Proof.Sha3.permuteX86_64.pre s →
+      ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ Proof.Sha3.permuteX86_64.post s s')
+    (hnosp : NoSp c) (hdepth : c.depth = 0) {name : String} {s : State} {st scr : Addr} (hdi : s.gpr .rdi = st) (hsi : s.gpr .rsi = scr)
     (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (d₂ : (below (s.gpr .rsp) 8).Disjoint ⟨st, 200⟩)
     (d₃ : (below (s.gpr .rsp) 8).Disjoint ⟨scr, 512⟩)
     (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
@@ -763,10 +793,10 @@ theorem call_ok (P : Permutation) {s : State} {st scr : Addr} (hdi : s.gpr .rdi 
       Frame [⟨st, 200⟩, ⟨scr, 512⟩, below (s.gpr .rsp) 8] s.mem s'.mem →
       stateAt s'.mem st = keccakF (stateAt s.mem st) →
       s'.gpr .rdi = st → s'.gpr .rsi = scr → Q s') :
-    WP isa (.call P.callee.name P.callee.code) s Q := by
+    WP isa (.call name c) s Q := by
   have hne : ∀ r : Reg, r ≠ .rsp → s.callEntry.gpr r = s.gpr r := fun r h => State.callEntry_gpr _ h
-  refine WP.call (k := Proof.Sha3.permuteX86_64) P.ok P.nosp
-    (by rw [P.depth]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw ?_
+  refine WP.call (k := Proof.Sha3.permuteX86_64) hok hnosp
+    (by rw [hdepth]; decide) (rd := []) (wr := [⟨st, 200⟩, ⟨scr, 512⟩]) ?_ ?_ hw ?_
   · simp only [Proof.Sha3.permuteX86_64, State.withRegions_gpr, State.withRegions_rd,
       State.withRegions_wr, State.callEntry_rsp, hne _ (by decide : Reg.rdi ≠ .rsp),
       hne _ (by decide : Reg.rsi ≠ .rsp), hdi, hsi]
@@ -780,8 +810,31 @@ theorem call_ok (P : Permutation) {s : State} {st scr : Addr} (hdi : s.gpr .rdi 
     simp only [State.withRegions_gpr, hne _ (by decide : Reg.rsi ≠ .rsp), hsi] at hsi₂
     have hst : stateAt s.callEntry.mem st = stateAt s.mem st :=
       Proof.Sha3.stateAt_congr fun i hi => callEntry_byte s (R := ⟨st, 200⟩) d₂ (by simp) hi
-    refine hQ s' hrd hwr hcs (by rw [P.depth] at hf; simpa using hf) (by rw [hpost, hst])
+    refine hQ s' hrd hwr hcs (by rw [hdepth] at hf; simpa using hf) (by rw [hpost, hst])
       (by rw [← hg₂ _ (by decide), hdi₂]) (by rw [← hg₂ _ (by decide), hsi₂])
+
+/-- Calling the permutation `P` on the state at `rdi`, with scratch space at
+`rsi`. -/
+theorem call_ok (P : Permutation) {s : State} {st scr : Addr} (hdi : s.gpr .rdi = st) (hsi : s.gpr .rsi = scr)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (d₂ : (below (s.gpr .rsp) 8).Disjoint ⟨st, 200⟩)
+    (d₃ : (below (s.gpr .rsp) 8).Disjoint ⟨scr, 512⟩)
+    (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, below (s.gpr .rsp) 8] s.mem s'.mem →
+      stateAt s'.mem st = keccakF (stateAt s.mem st) →
+      s'.gpr .rdi = st → s'.gpr .rsi = scr → Q s') :
+    WP isa (.call P.callee.name P.callee.code) s Q :=
+  call_ok_of P.ok P.nosp P.depth hdi hsi d₁ d₂ d₃ hw hQ
+
+/-- The permutation alone absorbs no block. -/
+theorem blocksOk_of {c : Prog isa} (hok : ∀ s, Proof.Sha3.permuteX86_64.pre s →
+      ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ Proof.Sha3.permuteX86_64.post s s')
+    (hnosp : NoSp c) (hdepth : c.depth = 0) : BlocksOk c := by
+  intro name s st scr dp rate len hdi hsi h13 h14 _ _ _ d₁ d₂ d₃ _ hw _ Q hQ
+  refine call_ok_of hok hnosp hdepth hdi hsi d₁ d₂ d₃ hw fun s' rd wr cs f e di si => ?_
+  exact hQ s' 0 (by rw [Nat.zero_mul]; exact Nat.zero_le _) rd wr (fun r hr _ _ => cs r hr)
+    (by rw [cs _ (by decide), h13, Nat.zero_mul]; simp) (by rw [cs _ (by decide), h14, Nat.zero_mul, Nat.sub_zero])
+    f e di si
 
 /-- `permuteAt`: calling the permutation `P` on the state at `rbx`, with
 scratch space at `rsi`. -/
@@ -810,6 +863,39 @@ theorem permuteAt_ok (P : Permutation) {s : State} {st scr : Addr} (hbx : s.gpr 
   by_cases h2 : r = .rbx
   · subst h2; rw [u₄.gpr, di₃, hbx]
   · rw [u₄.other _ h2, cs₃ r hr, cs₁ r hr]
+
+/-- `blocksAt`: a complete block, of the state at `rbx`, with scratch space at `rsi`. -/
+theorem blocksAt_ok (P : Permutation) {s : State} {st scr dp : Addr} {rate len : Nat} (hbx : s.gpr .rbx = st)
+    (hsi : s.gpr .rsi = scr) (h13 : s.gpr .r13 = dp) (h14 : s.gpr .r14 = BitVec.ofNat 64 len)
+    (h15 : s.gpr .r15 = BitVec.ofNat 64 rate) (hlen : len < 2 ^ 64) (hrate : rate ∈ Spec.Sha3.rates)
+    (d₁ : Region.Disjoint ⟨st, 200⟩ ⟨scr, 512⟩) (d₂ : (below (s.gpr .rsp) 8).Disjoint ⟨st, 200⟩)
+    (d₃ : (below (s.gpr .rsp) 8).Disjoint ⟨scr, 512⟩) (d₄ : (below (s.gpr .rsp) 8).Disjoint ⟨dp, len⟩)
+    (hw : Covers [⟨st, 200⟩, ⟨scr, 512⟩] s.wr) (hd : Covers [⟨dp, len⟩] (s.rd ++ s.wr)) {Q : State → Prop}
+    (hQ : ∀ s' n, n * rate ≤ len → s'.rd = s.rd → s'.wr = s.wr →
+      (∀ r ∈ calleeSaved, r ≠ .r13 → r ≠ .r14 → s'.gpr r = s.gpr r) → s'.gpr .rsi = scr →
+      s'.gpr .r13 = dp + BitVec.ofNat 64 (n * rate) → s'.gpr .r14 = BitVec.ofNat 64 (len - n * rate) →
+      Frame [⟨st, 200⟩, ⟨scr, 512⟩, below (s.gpr .rsp) 8] s.mem s'.mem →
+      stateAt s'.mem st = blocksOf s.mem dp rate n (keccakF (stateAt s.mem st)) → Q s') :
+    WP isa (Impl.Sha3.X86_64.Stream.blocksAt P.callee) s Q := by
+  unfold Impl.Sha3.X86_64.Stream.blocksAt
+  refine WP.seq (wp_mov fun s₁ u₁ => wp_nil ?_)
+  have sp₁ : s₁.gpr .rsp = s.gpr .rsp := by rw [u₁.other _ (by decide)]
+  have cs₁ : ∀ r ∈ calleeSaved, s₁.gpr r = s.gpr r := fun r hr => by
+    simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rw [u₁.other _ (by rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
+  refine WP.seq (P.blocksOk (st := st) (scr := scr) (dp := dp) (rate := rate) (len := len)
+    (by rw [u₁.gpr, hbx]) (by rw [u₁.other _ (by decide), hsi]) (by rw [u₁.other _ (by decide), h13])
+    (by rw [u₁.other _ (by decide), h14]) (by rw [u₁.other _ (by decide), h15]) hlen hrate
+    d₁ (by rw [sp₁]; exact d₂) (by rw [sp₁]; exact d₃) (by rw [sp₁]; exact d₄) (by rw [u₁.wr]; exact hw)
+    (by rw [u₁.rd, u₁.wr]; exact hd)
+    fun s₃ n hn rd₃ wr₃ cs₃ i₃ j₃ f₃ e₃ di₃ si₃ => wp_mov fun s₄ u₄ => wp_nil ?_)
+  refine hQ s₄ n hn (by rw [u₄.rd, rd₃, u₁.rd]) (by rw [u₄.wr, wr₃, u₁.wr])
+    (fun r hr h1 h2 => ?_) (by rw [u₄.other _ (by decide), si₃]) (by rw [u₄.other _ (by decide), i₃])
+    (by rw [u₄.other _ (by decide), j₃]) (by rw [u₄.mem, ← u₁.mem, ← sp₁]; exact f₃)
+    (by rw [u₄.mem, e₃, u₁.mem])
+  by_cases h3 : r = .rbx
+  · subst h3; rw [u₄.gpr, di₃, hbx]
+  · rw [u₄.other _ h3, cs₃ r hr h1 h2, cs₁ r hr]
 
 end VG.Proof.Sha3.X86_64
 

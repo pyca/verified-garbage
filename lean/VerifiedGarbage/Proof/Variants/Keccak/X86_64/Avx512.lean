@@ -14,8 +14,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelAll
 /-!
 # Keccak-f[1600] on x86-64 with AVX-512: the variant's proofs
 
-The permutation `vg_keccak_f1600_avx512` (`Impl/Sha3/X86_64/Zmm.lean`), with
-what its callers' proofs ask of it (`Proof.Sha3.X86_64.Permutation`, and
+The permutation `vg_keccak_f1600_avx512`, and with it whole blocks of data
+`vg_keccak_absorb_blocks_avx512` (`Impl/Sha3/X86_64/Zmm.lean`), with what its callers' proofs ask of it (`Proof.Sha3.X86_64.Permutation`, and
 SHA-3's cleanups' `Proof.Sha3.X86_64.Scrub.Variant`). It writes vector
 registers `zmm0`–`zmm15` only, which its callers' cleanups clear at the
 level `.avx`.
@@ -33,6 +33,8 @@ def callee : Impl.Sha3.X86_64.Stream.Callee where
   code := Impl.Sha3.X86_64.Zmm.permute
   suffix := "_avx512"
   vec := .avx
+  blocksName := "vg_keccak_absorb_blocks_avx512"
+  blocksCode := Impl.Sha3.X86_64.Zmm.absorbBlocks
 
 theorem absorb_ct : ConstantTime isa Proof.Sha3.absorbX86_64.pre Proof.Sha3.absorbX86_64.pub
     (Impl.Sha3.X86_64.Stream.absorbWith callee) := by
@@ -62,6 +64,12 @@ def permutation : Permutation where
   noMx := by lit_decide
   spSafe := Code.all_of_spTest (by lit_decide)
   keepsRdi := by lit_decide
+  blocksOk := Zmm.absorbBlocks_ok
+  blocksNosp := Zmm.absorbBlocks_nosp
+  blocksDepth := Zmm.absorbBlocks_depth
+  blocksNoStack := by lit_decide
+  blocksNoMx := by lit_decide
+  blocksSpSafe := Code.all_of_spTest (by lit_decide)
   absorbCt := absorb_ct
   padCt := pad_ct
   squeezeCt := squeeze_ct
@@ -75,11 +83,15 @@ theorem sides : Proof.Sha3.X86_64.Scrub.Sides callee [(8, 41)] := by
 theorem side : VG.X86_64.Scrub.calleeSide callee.code callee.vec.level 0 = true := by
   lit_decide
 
+theorem blocksSide : VG.X86_64.Scrub.calleeSide callee.blocksCode callee.vec.level 0 = true := by
+  lit_decide
+
 def variant : Proof.Sha3.X86_64.Scrub.Variant where
   toPermutation := permutation
   xofFinRuns := [(8, 41)]
   residue := residue
   sides := sides
   side := side
+  blocksSide := blocksSide
 
 end VG.Proof.Variants.Keccak.X86_64.Avx512

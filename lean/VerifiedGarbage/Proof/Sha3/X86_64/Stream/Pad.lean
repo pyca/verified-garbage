@@ -642,7 +642,7 @@ open VG VG.X86_64 VG.Impl.Sha3.X86_64.Stream
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_movzx8 wp_store8 wp_store wp_xor wp_xorm wp_addi wp_subi
   wp_cmp wp_test wp_mov32i wp_nil ea_at
-  permuteAt_ok wordTest_ok rate_mod8 sx8 bytesAt_add stateAt_write_lane)
+  blocksAt_ok blocksOf wordTest_ok rate_mod8 sx8 bytesAt_add stateAt_write_lane)
 open VG.Proof.Sha3 (Rep rep_snoc rep_append xorByte xorAt xorAt_single stateAt_xorByte)
 open VG.Spec.Sha3 (stateAt keccakF bytesAt rates)
 
@@ -762,21 +762,23 @@ theorem Common.of_gpr {s₀ : State} {c : Nat} {s s' : State} (h : Common s₀ c
   frame := by rw [hm]; exact h.frame
   saved := by rw [hm]; exact h.saved
 
-/-- A call of the permutation keeps what holds throughout. -/
-theorem Common.after_call {s₀ : State} (hp : Pre s₀) {c : Nat} {s s' : State} (h : Common s₀ c s)
-    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hcs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r)
-    (hsi : s'.gpr .rsi = scr s₀)
-    (hf : Frame [stR s₀, ⟨scr s₀, 512⟩, stkR s₀] s.mem s'.mem) : Common s₀ c s' where
-  c_le := h.c_le
+/-- A complete block, and `n` more bytes of data, keeps what holds throughout. -/
+theorem Common.after_call {s₀ : State} (hp : Pre s₀) {c n : Nat} {s s' : State} (h : Common s₀ c s)
+    (hn : c + n ≤ len s₀) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hcs : ∀ r ∈ calleeSaved, r ≠ .r13 → r ≠ .r14 → s'.gpr r = s.gpr r)
+    (hsi : s'.gpr .rsi = scr s₀) (h13 : s'.gpr .r13 = dp s₀ + BitVec.ofNat 64 c + BitVec.ofNat 64 n)
+    (h14 : s'.gpr .r14 = BitVec.ofNat 64 (len s₀ - c - n))
+    (hf : Frame [stR s₀, ⟨scr s₀, 512⟩, stkR s₀] s.mem s'.mem) : Common s₀ (c + n) s' where
+  c_le := hn
   rd := hrd.trans h.rd
   wr := hwr.trans h.wr
-  rbx := by rw [hcs _ (by decide)]; exact h.rbx
+  rbx := by rw [hcs _ (by decide) (by decide) (by decide)]; exact h.rbx
   rsi := hsi
-  rsp := by rw [hcs _ (by decide)]; exact h.rsp
-  rbp := by rw [hcs _ (by decide)]; exact h.rbp
-  r15 := by rw [hcs _ (by decide)]; exact h.r15
-  r13 := by rw [hcs _ (by decide)]; exact h.r13
-  r14 := by rw [hcs _ (by decide)]; exact h.r14
+  rsp := by rw [hcs _ (by decide) (by decide) (by decide)]; exact h.rsp
+  rbp := by rw [hcs _ (by decide) (by decide) (by decide)]; exact h.rbp
+  r15 := by rw [hcs _ (by decide) (by decide) (by decide)]; exact h.r15
+  r13 := by rw [h13, BitVec.add_assoc, ← BitVec.ofNat_add]
+  r14 := by rw [h14, Nat.sub_sub]
   frame := h.frame.trans (hf.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -996,11 +998,37 @@ structure After (s₀ : State) (s : State) (c n : Nat) (s' : State) : Prop where
   st : stateAt s'.mem (st s₀) = xorAt (stateAt s.mem (st s₀)) ((pos s₀ + c) % rt s₀)
     (bytesAt s₀.mem (dp s₀ + BitVec.ofNat 64 c) n)
 
-/-- The permutation if the block is complete. -/
+theorem xorAt_zero (A : Spec.Sha3.State) (bs : List Byte) : xorAt A 0 bs = Spec.Sha3.xorBytes A bs :=
+  Proof.Sha3.ext_bytes fun i hi => by
+    rw [Proof.Sha3.byteOf_xorAt _ _ _ hi, Proof.Sha3.byteOf_xorBytes _ _ hi]
+    split
+    · rw [Nat.sub_zero]
+    · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega_arith)]; exact BitVec.xor_zero.symm
+
+/-- Whole blocks of data, after a message of whole blocks. -/
+theorem blocksOf_rep {m m₀ : Mem} {p : Addr} {rate : Nat} (hr₀ : 0 < rate) (hr₁ : rate ≤ 200) {msg : List Byte}
+    (hm : msg.length % rate = 0) : ∀ n, (∀ i < n * rate, m (p + BitVec.ofNat 64 i) = m₀ (p + BitVec.ofNat 64 i)) →
+    blocksOf m p rate n (Rep rate msg) = Rep rate (msg ++ bytesAt m₀ p (n * rate))
+  | 0, _ => by rw [Nat.zero_mul]; simp [blocksOf, bytesAt]
+  | n + 1, h => by
+    have e : bytesAt m (p + BitVec.ofNat 64 (n * rate)) rate = bytesAt m₀ (p + BitVec.ofNat 64 (n * rate)) rate := by
+      simp only [bytesAt]
+      refine List.map_congr_left fun i hi => ?_
+      rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      exact h _ (by have := List.mem_range.mp hi; rw [Nat.succ_mul]; omega_arith)
+    have hl : (msg ++ bytesAt m₀ p (n * rate)).length % rate = 0 := by
+      rw [List.length_append, bytesAt_length, Nat.add_mul_mod_self_right, hm]
+    rw [blocksOf, blocksOf_rep hr₀ hr₁ hm n fun i hi => h i (by rw [Nat.succ_mul]; omega_arith), e, Nat.succ_mul,
+      bytesAt_add, ← List.append_assoc, rep_append hr₀ hr₁ (msg ++ bytesAt m₀ p (n * rate))
+        (bytesAt m₀ (p + BitVec.ofNat 64 (n * rate)) rate) (by rw [bytesAt_length]; exact hr₀)
+        (by rw [bytesAt_length, hl]; omega_arith), hl, bytesAt_length,
+      ite_eq_left_of_eq_true _ _ (eq_true (Nat.zero_add _)), xorAt_zero]
+
+/-- The permutation if the block is complete, and any whole blocks after it. -/
 theorem after_ok (P : Permutation) {s₀ : State} (hp : Pre s₀) {c n : Nat} (hn : 0 < n)
     (hfit : (pos s₀ + c) % rt s₀ + n ≤ rt s₀) {s s₁ : State} (hI : Inv s₀ c s) (h : After s₀ s c n s₁) :
-    WP isa (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) (permuteAt P.callee)) (.block [])) s₁
-      (Inv s₀ (c + n)) := by
+    WP isa (.ite .e (.seq (.block [.alu32 .xor .r12 (.reg .r12)]) (blocksAt P.callee)) (.block [])) s₁
+      fun s' => ∃ c', c + n ≤ c' ∧ c' ≤ len s₀ ∧ Inv s₀ c' s' := by
   have ⟨hr₀, hr₁⟩ := hp.rt_pos
   have hC := h.common
   obtain hlen : ∀ msg, Msg s₀ msg → (msg ++ D s₀ c).length % rt s₀ = (pos s₀ + c) % rt s₀ :=
@@ -1028,22 +1056,50 @@ theorem after_ok (P : Permutation) {s₀ : State} (hp : Pre s₀) {c n : Nat} (h
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) u₂.mem u₂.rd u₂.wr
     have hsp := hC₂.rsp
-    refine permuteAt_ok P hC₂.rbx hC₂.rsi (hp.st_scr.sub_right (Region.sub_prefix (by omega_arith)))
+    have hl := len_lt s₀
+    refine blocksAt_ok P hC₂.rbx hC₂.rsi hC₂.r13 hC₂.r14 (hC₂.r15.trans (rsi_eq s₀)) (by omega_arith) hp.rate
+      (hp.st_scr.sub_right (Region.sub_prefix (by omega_arith)))
       (by rw [hsp]; exact hp.stk_st) (by rw [hsp]; exact hp.stk_scr.sub_right (Region.sub_prefix (by omega_arith)))
-      ?_ fun s₃ rd₃ wr₃ cs₃ si₃ f₃ e₃ => ?_
+      (by rw [hsp]; exact hp.stk_d.sub_right (sub_offset (by have := hC₂.c_le; omega_arith) (by have := hC₂.c_le; omega_arith)))
+      ?_ ?_ fun s₃ k hk rd₃ wr₃ cs₃ si₃ h13 h14 f₃ e₃ => ?_
     · rw [hC₂.wr, hp.wr]
       intro a n ⟨r, hr, hcn⟩
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨stR s₀, by simp, hcn⟩
       · exact ⟨scR s₀, by simp, by simp only [Region.Contains] at hcn ⊢; omega_arith⟩
+    · rw [hC₂.rd, hC₂.wr, hp.rd]
+      intro a n' ⟨r, hr, hcn⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr
+      have hle := hC₂.c_le
+      refine ⟨dR s₀, by simp, ?_⟩
+      simp only [Region.Contains] at hcn ⊢
+      have e : a - dp s₀ = (a - (dp s₀ + BitVec.ofNat 64 (c + n))) + BitVec.ofNat 64 (c + n) := by
+        rw [← BitVec.sub_sub, BitVec.sub_add_cancel]
+      have : (a - dp s₀).toNat ≤ (a - (dp s₀ + BitVec.ofNat 64 (c + n))).toNat + (c + n) := by
+        rw [e, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith : c + n < 2 ^ 64)]
+        exact Nat.mod_le _ _
+      omega_arith
     · have f₃' : Frame [stR s₀, ⟨scr s₀, 512⟩, stkR s₀] s₂.mem s₃.mem := by
         have := f₃; rw [hsp] at this; exact this
-      refine { hC₂.after_call hp rd₃ wr₃ cs₃ si₃ f₃' with r12 := ?_, repr := fun msg hm => ?_ }
-      · rw [cs₃ _ (by decide), u₂.gpr, hpc, ite_eq_left_of_eq_true _ _ (eq_true hb)]; rfl
-      · rw [e₃, u₂.mem, hrep msg hm, ite_eq_left_of_eq_true _ _ (eq_true hb)]
+      have hle := hC₂.c_le
+      have hcn : c + n + k * rt s₀ ≤ len s₀ := by omega_arith
+      refine ⟨c + n + k * rt s₀, by omega_arith, hcn,
+        { hC₂.after_call hp hcn rd₃ wr₃ cs₃ si₃ h13 h14 f₃' with r12 := ?_, repr := fun msg hm => ?_ }⟩
+      · rw [cs₃ _ (by decide) (by decide) (by decide), u₂.gpr, ← Nat.add_assoc, Nat.add_mul_mod_self_right, hpc,
+          ite_eq_left_of_eq_true _ _ (eq_true hb)]; rfl
+      · have hR : keccakF (stateAt s₂.mem (st s₀)) = Rep (rt s₀) (msg ++ D s₀ (c + n)) := by
+          rw [u₂.mem, hrep msg hm, ite_eq_left_of_eq_true _ _ (eq_true hb)]
+        have hml : (msg ++ D s₀ (c + n)).length % rt s₀ = 0 := by
+          rw [List.length_append, bytesAt_length, ← Nat.mod_add_mod, ← hm.2, hpc,
+            ite_eq_left_of_eq_true _ _ (eq_true hb)]
+        rw [e₃, hR, blocksOf_rep (m₀ := s₀.mem) hr₀ (by omega_arith) hml k fun i hi => ?_, List.append_assoc]
+        · rw [D, D, ← bytesAt_add]
+        · rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+          exact hC₂.data hp (by omega_arith)
   · simp only [decide_eq_false_iff_not] at hb
-    refine wp_nil { hC with r12 := ?_, repr := fun msg hm => ?_ }
+    refine wp_nil ⟨c + n, Nat.le_refl _, hC.c_le, { hC with r12 := ?_, repr := fun msg hm => ?_ }⟩
     · rw [h.r12, hpc, ite_eq_right_of_eq_false _ _ (eq_false hb)]
     · rw [hrep msg hm, ite_eq_right_of_eq_false _ _ (eq_false hb)]
 
@@ -1086,7 +1142,7 @@ theorem body_ok (P : Permutation) {s₀ : State} (hp : Pre s₀) {c : Nat} (hc :
   refine WP.seq (WP.mono (Q := fun s₁ => ∃ n, 0 < n ∧ (pos s₀ + c) % rt s₀ + n ≤ rt s₀ ∧
       c + n ≤ len s₀ ∧ After s₀ s₇ c n s₁) ?_
     fun s₁ ⟨n, hn, hfit, hcn, hA⟩ => WP.seq (WP.mono (after_ok P hp hn hfit hI₇ hA)
-      fun s' h => tail (c + n) (by omega_arith) hcn s' h))
+      fun s' ⟨c', h1, h2, h⟩ => tail c' (by omega_arith) h2 s' h))
   refine WP.ite b (by rw [show isa.eval .e s₇ = s₇.zf from rfl, z₇]) (fun hb => ?_) (fun _ => ?_)
   · obtain ⟨m8, l8⟩ := hb₇ hb
     exact WP.mono (body_word hp (by omega_arith) hI₇ m8) fun s₁ ⟨hC, h12, hz, hst⟩ =>
@@ -1178,14 +1234,14 @@ def sat : State where
   wr := [⟨0x1000, 200⟩, ⟨0x3000, 640⟩]
 
 theorem absorb_fill (c : Impl.Sha3.X86_64.Stream.Callee) :
-    (absorbWith c).eraseNames = Code.fillDeep c.code.eraseNames (absorbWith hole).eraseNames := by kernel_rfl
+    (absorbWith c).eraseNames = Code.fillDeep c.blocksCode.eraseNames (absorbWith hole).eraseNames := by kernel_rfl
 
 theorem absorbWith_correct (P : Permutation) (s : State) (hs : Proof.Sha3.absorbX86_64.pre s) :
     ∃ t s', Exec isa (absorbWith P.callee) s t s' ∧ abiPreserved s s' ∧
       Proof.Sha3.absorbX86_64.post s s' := by
   obtain ⟨t, s', he, h⟩ := correct P (pre_of hs)
   refine ⟨t, s', he, abiPreserved_of_exec ?_ he h.1, h.2⟩
-  exact Code.allInstrs_of_fillDeep (absorb_fill _) P.noMx (by decide +kernel)
+  exact Code.allInstrs_of_fillDeep (absorb_fill _) P.blocksNoMx (by decide +kernel)
 
 /-- With `vg_keccak_f1600`. -/
 theorem absorb_ct : ConstantTime isa Proof.Sha3.absorbX86_64.pre Proof.Sha3.absorbX86_64.pub
@@ -1356,6 +1412,12 @@ def Permutation.scalar : Permutation where
   noMx := by decide +kernel
   spSafe := Code.all_of_spTest (by decide +kernel)
   keepsRdi := by decide +kernel
+  blocksOk := blocksOk_of permute_correct permute_nosp permute_depth
+  blocksNosp := permute_nosp
+  blocksDepth := permute_depth
+  blocksNoStack := by decide +kernel
+  blocksNoMx := by decide +kernel
+  blocksSpSafe := Code.all_of_spTest (by decide +kernel)
   absorbCt := Stream.Absorb.absorb_ct
   padCt := Stream.Pad.pad_ct
   squeezeCt := Stream.Squeeze.squeeze_ct
