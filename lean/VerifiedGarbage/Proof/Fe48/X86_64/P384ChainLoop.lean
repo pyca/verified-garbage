@@ -416,4 +416,257 @@ theorem grp_step {v : Nat} (hv : v < 6) (I : WinIn pp) (G : Nat → Nat → Fin 
         i = 14) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
     rw [ev]; exact this
 
+/-! ## Facts kept by the chain -/
+
+/-- A byte between the parts written: the digits' masks. -/
+theorem CK.byte {s₀ s : State} (h : CK s₀ s) {d : Nat} (hd : 1408 ≤ d) (hd' : d < 1664) :
+    s.mem (s.gpr .rdi + BitVec.ofNat 64 d) = s₀.mem (s₀.gpr .rdi + BitVec.ofNat 64 d) := by
+  rw [h.gpr _ (by decide)]
+  refine h.mem _ fun w hw => ?_
+  show (s₀.gpr .rdi + BitVec.ofNat 64 d - s₀.gpr .rdi).toNat < w.1 ∨
+    w.1 + w.2 ≤ (s₀.gpr .rdi + BitVec.ofNat 64 d - s₀.gpr .rdi).toNat
+  rw [Mem.sub_ofNat_toNat _ (by omega)]
+  simp only [zA, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl <;> simp only <;> omega
+
+theorem GSel0.ck {I : GrpIn pp} {s₀ s : State} {v : Nat} {F : Nat → Nat → Nat} (hv : v < 6) (G : GSel0 I s₀ v F)
+    (h : CK s₀ s) : GSel0 I s v F := by
+  refine ⟨fun j hj i hi hi' l hl => ?_, G.lt, G.sx, fun j hj l hl => ?_⟩
+  · rw [h.byte (by simp only [DM]; omega) (by simp only [DM]; omega)]; exact G.mask j hj i hi hi' l hl
+  · rw [G.sy j hj l hl, h.byte (by simp only [DM]; omega) (by simp only [DM]; omega)]
+
+theorem kSt_ck {IG : GrpIn pp} {s₀ s : State} (h : CK s₀ s) (hS : HoldsS U 0 8 s₀ kSt (stV IG)) :
+    HoldsS U 0 8 s kSt (stV IG) :=
+  fun i hi => hdS_unch (h.gpr _ (by decide)) h.mem (kSt_slot _ (getD_mem' hi)) (hS i hi)
+
+/-! ## A group and its four windows -/
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- Three windows, on the group's lanes 2, 1 and 0. -/
+def run3 (I : WinIn m) (G : Nat → Nat → Fin m) : WinIn m :=
+  winNext (withCol (winNext (withCol (winNext (withCol I G 2)) G 1)) G 0)
+
+/-- A group's four windows, from lane 3. -/
+def run4 (I : WinIn m) (G : Nat → Nat → Fin m) : WinIn m := run3 (winNext (withCol I G 3)) G
+
+theorem run3_u (I : WinIn m) (G : Nat → Nat → Fin m) : (run3 I G).U0 = I.U0 := by
+  simp only [run3, winNext, withCol]
+theorem run4_u (I : WinIn m) (G : Nat → Nat → Fin m) : (run4 I G).U0 = I.U0 := by
+  simp only [run4, run3, winNext, withCol]
+
+end
+
+/-- The windows on lanes 2, 1 and 0. -/
+theorem run3_step (I : WinIn pp) (G : Nat → Nat → Fin pp) {s₀ : State} (hc : Ctx parA s₀)
+    (hH : HoldsS U 0 8 s₀ kR (kRv I G)) :
+    WP isa (.seq (winL 2).inlineAll (.seq (winL 1).inlineAll (winL 0).inlineAll)) s₀ fun s =>
+      CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (run3 I G) G) := by
+  refine WP.seq (WP.mono (winL_step (by decide) I G hc hH) fun s₁ ⟨k₁, H₁⟩ => ?_)
+  refine WP.seq (WP.mono (winL_step (by decide) _ G (ctxA hc k₁) H₁) fun s₂ ⟨k₂, H₂⟩ => ?_)
+  have k₁₂ := k₁.trans k₂
+  exact WP.mono (winL_step (by decide) _ G (ctxA hc k₁₂) H₂) fun s ⟨k, H⟩ => ⟨k₁₂.trans k, H⟩
+
+/-- A group between groups, and its four windows. -/
+theorem mid_step {v : Nat} (hv : v < 6) (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F : Nat → Nat → Nat}
+    {s₀ : State} (hc : Ctx parA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
+    (hu : I.U0 = IG.u 0) (hG : GSel0 IG s₀ v F) :
+    WP isa (chainMid v).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (run4 I (grpG IG)) (grpG IG)) := by
+  show WP isa (.seq (grpRun v).inlineAll (.seq winP.inlineAll (.seq (winL 2).inlineAll
+    (.seq (winL 1).inlineAll (winL 0).inlineAll)))) s₀ _
+  refine WP.seq (WP.mono (grp_step hv I G IG hc hH hS hu hG) fun s₁ ⟨k₁, H₁⟩ => ?_)
+  refine WP.seq (WP.mono (win_step _ _ (ctxA hc k₁) H₁) fun s₂ ⟨k₂, H₂⟩ => ?_)
+  have k₁₂ := k₁.trans k₂
+  exact WP.mono (run3_step _ _ (ctxA hc k₁₂) H₂) fun s ⟨k, H⟩ => ⟨k₁₂.trans k, H⟩
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- The last group's windows, and its lane 0 in lane 3. -/
+def runL (I : WinIn m) (G : Nat → Nat → Fin m) : WinIn m :=
+  withCol (winNext (withCol (winNext (withCol (winNext (withCol I G 3)) G 2)) G 1)) G 0
+
+end
+
+/-- The last group: three windows, then its lane 0 copied to lane 3. -/
+theorem last_step (I : WinIn pp) (G : Nat → Nat → Fin pp) (IG : GrpIn pp) {F : Nat → Nat → Nat}
+    {s₀ : State} (hc : Ctx parA s₀) (hH : HoldsS U 0 8 s₀ kR (kRv I G)) (hS : HoldsS U 0 8 s₀ kSt (stV IG))
+    (hu : I.U0 = IG.u 0) (hG : GSel0 IG s₀ 0 F) :
+    WP isa chainLast.inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (runL I (grpG IG)) (grpG IG)) := by
+  show WP isa (.seq (grpRun 0).inlineAll (.seq winP.inlineAll (.seq (winL 2).inlineAll
+    (.seq (winL 1).inlineAll (.block (cpCol 0)))))) s₀ _
+  refine WP.seq (WP.mono (grp_step (by decide) I G IG hc hH hS hu hG) fun s₁ ⟨k₁, H₁⟩ => ?_)
+  refine WP.seq (WP.mono (win_step _ _ (ctxA hc k₁) H₁) fun s₂ ⟨k₂, H₂⟩ => ?_)
+  have k₁₂ := k₁.trans k₂
+  refine WP.seq (WP.mono (winL_step (by decide) _ _ (ctxA hc k₁₂) H₂) fun s₃ ⟨k₃, H₃⟩ => ?_)
+  have k₁₃ := k₁₂.trans k₃
+  refine WP.seq (WP.mono (winL_step (by decide) _ _ (ctxA hc k₁₃) H₃) fun s₄ ⟨k₄, H₄⟩ => ?_)
+  have k₁₄ := k₁₃.trans k₄
+  exact WP.mono (cp_wp (by decide) (ctxG (ctxA hc k₁₄)) H₄) fun s ⟨v, _, H⟩ =>
+    ⟨k₁₄.trans (CK.of_vs subAG v), H.congr (cpX_kRv _ _ (by decide))⟩
+
+/-! ## The top group and the chain's start -/
+
+open VG.Proof.Fe48.X86_64.P384ChainInit (IniIn iK0 iS0 iEnv iVal)
+
+/-- What the top group keeps for the chain's start: lanes 0, 2 and 3 of the scale's slot, and the bias. -/
+def kT : List EntS := iK0.drop 3
+
+section
+variable {m : Nat} [NeZero m]
+
+def tV (u0 u2 u3 : Fin m) (i : Nat) : Fin m := [u0, u2, u3].getD i 0
+
+/-- The chain's start, from the top group's lane 3. -/
+def iniOf (IG : GrpIn m) (u2 u3 : Fin m) : IniIn m := ⟨grpG IG 0 3, grpG IG 1 3, grpG IG 2 3, IG.u 0, u2, u3⟩
+
+end
+
+theorem kT_slotM : ∀ a ∈ kT, Slot 0 8 [(3296, 32)] a.ent := by decide +kernel
+theorem kT_slotG : ∀ a ∈ kT, Slot 0 8 P384Group.zG a.ent := by decide +kernel
+theorem kT_len : kT.length = 7 := by decide +kernel
+theorem gK0_bT : ∀ i < 4, gK0.getD i .zero = kT.getD (3 + i) .zero := by decide +kernel
+theorem gK0_uT : gK0.getD 8 .zero = kT.getD 0 .zero := by decide +kernel
+theorem iK0_g : ∀ k < 3, iK0.getD k .zero = gKe8.getD (73 + 4 * k + 3) .zero := by decide +kernel
+theorem iK0_t : ∀ i < 7, iK0.getD (3 + i) .zero = kT.getD i .zero := by decide +kernel
+theorem kX_g : ∀ i < 9, kX.getD i .zero = gKe8.getD (73 + 4 * (i / 3) + i % 3) .zero := by decide +kernel
+theorem gKe8_len : 84 < gKe8.length := by decide +kernel
+
+/-- The top group's inputs, from the scale, the bias and the tables. -/
+theorem gIn_holdsT {IG : GrpIn pp} {s : State} {u2 u3 : Fin pp}
+    (hT : HoldsS U 0 8 s kT (tV (IG.u 0) u2 u3)) (hS : HoldsS U 0 8 s kSt (stV IG)) :
+    HoldsS U 0 8 s gK0 fun i => evF (gEnv IG) (gS0.getD i []) := by
+  intro i hi
+  rw [gK0_len] at hi
+  dsimp only
+  rw [gS0_eq i hi]
+  simp only [evF, Bool.cond_false, VG.Proof.Fe48.X86_64.fin1, Fin.one_mul, Fin.zero_add, gEnv]
+  rcases (by omega : i < 4 ∨ (4 ≤ i ∧ i < 8) ∨ i = 8 ∨ 9 ≤ i) with h | h | rfl | h
+  · rw [gK0_bT i h]
+    have := hT (3 + i) (by rw [kT_len]; omega)
+    rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact this
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 4 + j := ⟨i - 4, by omega⟩
+    rw [gK0_s1 j (by omega)]
+    have := hS j (by rw [kSt_len]; omega)
+    simp only [stV, show j < 4 by omega, ↓reduceIte] at this
+    rw [show (if 4 + j ≤ 8 then 4 + j else 4 + j + 3) / 4 = 1 by split <;> omega]
+    exact this
+  · rw [gK0_uT]
+    exact hT 0 (by rw [kT_len]; decide)
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 9 + j := ⟨i - 9, by omega⟩
+    rw [gK0_s2 j (by omega)]
+    have := hS (4 + j) (by rw [kSt_len]; omega)
+    simp only [stV, show ¬ 4 + j < 4 by omega, ↓reduceIte] at this
+    rw [show (if 9 + j ≤ 8 then 9 + j else 9 + j + 3) = 4 + j + 8 by split <;> omega,
+      show (4 + j + 8) % 4 = (4 + j) % 4 by omega]
+    exact this
+
+/-- The top group: its masks and its sums, the start's elements kept. -/
+theorem grp_top (IG : GrpIn pp) {F : Nat → Nat → Nat} {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+    (hT : HoldsS U 0 8 s₀ kT (tV (IG.u 0) u2 u3)) (hS : HoldsS U 0 8 s₀ kSt (stV IG)) (hG : GSel0 IG s₀ 5 F) :
+    WP isa (grpRun 5).inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kT (tV (IG.u 0) u2 u3) ∧
+      HoldsS U 0 8 s gKe8 fun i => evF (gEnv IG) (gSe8.getD i []) := by
+  show WP isa (.seq (.block (masks 5)) P384Group.grpCode.inlineAll) s₀ _
+  rw [masks_eq]
+  refine WP.seq (WP.mono (masksN_ok (by decide) hc 4 (Nat.le_refl _)) fun s₁ h₁ => ?_)
+  have k₁ := ck_minv h₁
+  have hd₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.gpr _ (by decide)
+  have hT₁ : HoldsS U 0 8 s₁ kT (tV (IG.u 0) u2 u3) :=
+    fun i hi => hdS_unch hd₁ h₁.2.1 (kT_slotM _ (getD_mem' hi)) (hT i hi)
+  have hS₁ : HoldsS U 0 8 s₁ kSt (stV IG) := fun i hi => hdS_unch hd₁ h₁.2.1 (kSt_slotM _ (getD_mem' hi)) (hS i hi)
+  refine WP.mono (grp_ok IG (hG.gsel h₁) (ctxG (ctxA hc k₁)) (gIn_holdsT hT₁ hS₁)) fun s₂ ⟨g, _, H⟩ => ?_
+  exact ⟨k₁.trans (CK.of_unch subAG g.gpr g.rd g.wr g.mem),
+    fun i hi => hdS_unch (g.gpr _ (by decide)) g.mem (kT_slotG _ (getD_mem' hi)) (hT₁ i hi), H⟩
+
+theorem iniV_g (IG : GrpIn pp) (u2 u3 : Fin pp) :
+    ∀ k < 3, evF (iEnv (iniOf IG u2 u3)) (iS0.getD k []) = grpG IG k 3 := by
+  intro k hk
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl <;>
+    simp only [iS0, List.getD_cons_succ, List.getD_cons_zero, evF, iEnv, iVal, iniOf, Bool.cond_false,
+      VG.Proof.Fe48.X86_64.fin1, Fin.one_mul, Fin.zero_add]
+
+theorem iniV_t (IG : GrpIn pp) (u2 u3 : Fin pp) :
+    ∀ i < 7, evF (iEnv (iniOf IG u2 u3)) (iS0.getD (3 + i) []) = tV (IG.u 0) u2 u3 i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [iS0, List.getD_cons_succ, List.getD_cons_zero, evF, iEnv, iVal, iniOf, tV, Bool.cond_false,
+      VG.Proof.Fe48.X86_64.fin1, Fin.one_mul, Fin.zero_add, List.getD_nil] <;> rfl
+
+/-- The chain's start, on the top group's lane 3, with the group's other lanes kept. -/
+theorem ini_top (IG : GrpIn pp) {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+    (hT : HoldsS U 0 8 s₀ kT (tV (IG.u 0) u2 u3)) (H : HoldsS U 0 8 s₀ gKe8 fun i => evF (gEnv IG) (gSe8.getD i [])) :
+    WP isa P384ChainInit.iniCode.inlineAll s₀ fun s => CK s₀ s ∧
+      HoldsS U 0 8 s kR (kRv (iniWin (iniOf IG u2 u3)) (grpG IG)) := by
+  have hI : HoldsS U 0 8 s₀ iK0 fun i => evF (iEnv (iniOf IG u2 u3)) (iS0.getD i []) := by
+    intro i hi
+    have hi' : i < 10 := hi
+    by_cases e : i < 3
+    · dsimp only
+      rw [iK0_g i e, iniV_g IG u2 u3 i e]
+      exact H _ (by have := gKe8_len; omega)
+    · obtain ⟨j, rfl⟩ : ∃ j, i = 3 + j := ⟨i - 3, by omega⟩
+      dsimp only
+      rw [iK0_t j (by omega), iniV_t IG u2 u3 j (by omega)]
+      exact hT j (by rw [kT_len]; omega)
+  have hX : HoldsS U 0 8 s₀ kX fun i => kRv (iniWin (iniOf IG u2 u3)) (grpG IG) (15 + i) := by
+    intro i hi
+    have hi' : i < 9 := hi
+    rw [kX_g i hi']
+    simp only [kRv, show ¬ 15 + i < 15 by omega, ↓reduceIte, show 15 + i - 15 = i by omega, grpG]
+    exact H _ (by have := gKe8_len; omega)
+  refine WP.mono (ini_wp _ (ctxW hc) hI) fun s ⟨v, _, H'⟩ => ⟨CK.of_vs subAW v, kRv_join
+    (H'.congr fun i hi => ini_next _ i hi) fun i hi => ?_⟩
+  exact hdS_unch (by rw [v.gpr]) v.mem (kX_slotW _ (getD_mem' hi)) (hX i hi)
+
+/-- The top group: its sums, the chain's start on its lane 3, and windows on its other lanes. -/
+theorem top_step (IG : GrpIn pp) {F : Nat → Nat → Nat} {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+    (hT : HoldsS U 0 8 s₀ kT (tV (IG.u 0) u2 u3)) (hS : HoldsS U 0 8 s₀ kSt (stV IG)) (hG : GSel0 IG s₀ 5 F) :
+    WP isa chainTop.inlineAll s₀ fun s => CK s₀ s ∧
+      HoldsS U 0 8 s kR (kRv (run3 (iniWin (iniOf IG u2 u3)) (grpG IG)) (grpG IG)) := by
+  show WP isa (.seq (grpRun 5).inlineAll (.seq P384ChainInit.iniCode.inlineAll (.seq (winL 2).inlineAll
+    (.seq (winL 1).inlineAll (winL 0).inlineAll)))) s₀ _
+  refine WP.seq (WP.mono (grp_top IG hc hT hS hG) fun s₁ ⟨k₁, T₁, H₁⟩ => ?_)
+  refine WP.seq (WP.mono (ini_top IG (ctxA hc k₁) T₁ H₁) fun s₂ ⟨k₂, H₂⟩ => ?_)
+  have k₁₂ := k₁.trans k₂
+  exact WP.mono (run3_step _ _ (ctxA hc k₁₂) H₂) fun s ⟨k, H⟩ => ⟨k₁₂.trans k, H⟩
+
+/-! ## The chain -/
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- What the chain leaves from the six groups' inputs: every column but the last added, the last in lane 3. -/
+def chainW (IG : Nat → GrpIn m) (u2 u3 : Fin m) : WinIn m :=
+  runL (run4 (run4 (run4 (run4 (run3 (iniWin (iniOf (IG 5) u2 u3)) (grpG (IG 5))) (grpG (IG 4))) (grpG (IG 3)))
+    (grpG (IG 2))) (grpG (IG 1))) (grpG (IG 0))
+
+end
+
+/-- The chain, run: from the tables, the scale, the bias and the digits' masks. -/
+theorem chain_run (IG : Nat → GrpIn pp) {F : Nat → Nat → Nat → Nat} {s₀ : State} (hc : Ctx parA s₀) {u2 u3 : Fin pp}
+    (hT : HoldsS U 0 8 s₀ kT (tV ((IG 5).u 0) u2 u3)) (hS : ∀ v < 6, HoldsS U 0 8 s₀ kSt (stV (IG v)))
+    (hu : ∀ v < 6, (IG v).u 0 = (IG 5).u 0) (hG : ∀ v < 6, GSel0 (IG v) s₀ v (F v)) :
+    WP isa chain.inlineAll s₀ fun s => CK s₀ s ∧ HoldsS U 0 8 s kR (kRv (chainW IG u2 u3) (grpG (IG 0))) := by
+  show WP isa (.seq chainTop.inlineAll (.seq (chainMid 4).inlineAll (.seq (chainMid 3).inlineAll
+    (.seq (chainMid 2).inlineAll (.seq (chainMid 1).inlineAll chainLast.inlineAll))))) s₀ _
+  refine WP.seq (WP.mono (top_step (IG 5) hc hT (hS 5 (by decide)) (hG 5 (by decide))) fun s₁ ⟨k₁, H₁⟩ => ?_)
+  refine WP.seq (WP.mono (mid_step (by decide) _ _ (IG 4) (ctxA hc k₁) H₁ (kSt_ck k₁ (hS 4 (by decide)))
+    (by rw [run3_u, hu 4 (by decide)]; rfl) ((hG 4 (by decide)).ck (by decide) k₁)) fun s₂ ⟨k₂, H₂⟩ => ?_)
+  have k₂' := k₁.trans k₂
+  refine WP.seq (WP.mono (mid_step (by decide) _ _ (IG 3) (ctxA hc k₂') H₂ (kSt_ck k₂' (hS 3 (by decide)))
+    (by rw [run4_u, run3_u, hu 3 (by decide)]; rfl) ((hG 3 (by decide)).ck (by decide) k₂')) fun s₃ ⟨k₃, H₃⟩ => ?_)
+  have k₃' := k₂'.trans k₃
+  refine WP.seq (WP.mono (mid_step (by decide) _ _ (IG 2) (ctxA hc k₃') H₃ (kSt_ck k₃' (hS 2 (by decide)))
+    (by rw [run4_u, run4_u, run3_u, hu 2 (by decide)]; rfl) ((hG 2 (by decide)).ck (by decide) k₃'))
+    fun s₄ ⟨k₄, H₄⟩ => ?_)
+  have k₄' := k₃'.trans k₄
+  refine WP.seq (WP.mono (mid_step (by decide) _ _ (IG 1) (ctxA hc k₄') H₄ (kSt_ck k₄' (hS 1 (by decide)))
+    (by rw [run4_u, run4_u, run4_u, run3_u, hu 1 (by decide)]; rfl) ((hG 1 (by decide)).ck (by decide) k₄'))
+    fun s₅ ⟨k₅, H₅⟩ => ?_)
+  have k₅' := k₄'.trans k₅
+  exact WP.mono (last_step _ _ (IG 0) (ctxA hc k₅') H₅ (kSt_ck k₅' (hS 0 (by decide)))
+    (by rw [run4_u, run4_u, run4_u, run4_u, run3_u, hu 0 (by decide)]; rfl) ((hG 0 (by decide)).ck (by decide) k₅'))
+    fun s ⟨k, H⟩ => ⟨k₅'.trans k, H⟩
+
 end VG.Proof.Fe48.X86_64.P384ChainLoop
