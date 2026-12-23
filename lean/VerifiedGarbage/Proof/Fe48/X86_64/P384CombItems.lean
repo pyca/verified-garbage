@@ -256,4 +256,56 @@ theorem iprog_ok (hP : Prods P m 8 yb zs sq ml) (hal : P.al < 32) (hz : P.zs = z
 
 end
 
+/-! ## The comb step's items -/
+
+open VG.Impl.Fe48.X86_64 VG.Impl.Fe48.X86_64.P384
+open VG.Spec.P384 (p)
+
+/-- The comb step's items, as `IStep`s. -/
+def itemsC : List IStep := slotItems.1.map toI
+
+/-- What the kernel checks of the items' labels. -/
+def combChkI : Bool :=
+  itemsOk 32 (List.replicate slotItems.2.1 none) prog.1.reverse itemsC &&
+    (iLabAfter (List.replicate slotItems.2.1 none) prog.1.reverse itemsC).getD slotItems.2.2 none == some prog.2
+
+/-- The working space of the comb step's items: its 23 slots from its start, then the products' stores. -/
+def parI : Par := { P384.par with zs := [(5888, 32)], win := 5920 }
+
+theorem fldI : FldOk parI p 8 [(5888, 32)] carI car2I sqrI mulI :=
+  ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
+    by decide +kernel⟩
+
+theorem slotsI : SlotsOk parI 8 32 23 [(5888, 32)] := ⟨by decide, by decide, by decide, by decide⟩
+
+/-- The slots before the items: none holds anything. -/
+def UI : List (Option (List Nat)) := List.replicate 23 none
+
+/-- The checks of the comb step's items, by the kernel. -/
+theorem combOkI : (combChkI = true ∧ slotItems.2 = (23, 11)) ∧ decide (IOk parI 8 23 [(5888, 32)] UI itemsC) = true := by
+  decide +kernel
+
+theorem prodsI : Prods parI p 8 8 [(5888, 32)] (carI ++ sqrI) (car2I ++ mulI) := fldI.prods
+
+/-- After the items, their result slot holds the comb's sum of the inputs `E₀`, whatever the slots held before. -/
+theorem comb_valI {m : Nat} [NeZero m] (E₀ : Nat → Nat → Fin m) (x : Nat → Nat → Fin m) :
+    ∀ k < 3, iVals E₀ x itemsC 11 k = (CV.fin E₀).getD k 0 := by
+  obtain ⟨hchk, hsp⟩ := combOkI.1
+  simp only [combChkI, Bool.and_eq_true, beq_iff_eq] at hchk
+  obtain ⟨hp, hl⟩ := hchk
+  have h0 : InvI E₀ 32 [] (List.replicate slotItems.2.1 none) x := by
+    refine ⟨fun q v hq => ?_, Nat.le_refl _, fun _ h => absurd h List.not_mem_nil⟩
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_replicate] at hq
+    split at hq <;> cases hq
+  have hI := items_run E₀ _ _ hp h0
+  have hl' : (iLabAfter (List.replicate slotItems.2.1 none) prog.1.reverse itemsC).getD 11 none = some prog.2 := by
+    rw [show (11 : Nat) = slotItems.2.2 by rw [hsp]]; exact hl
+  obtain ⟨-, hv⟩ := hI.1 11 prog.2 hl'
+  have hw := (comb_wp E₀).2.2
+  have hpr : prog = ((comb.run {}).2.body, (comb.run {}).1) := by unfold prog; rfl
+  intro k hk
+  rw [hv k (by omega), List.reverse_reverse, List.append_nil, hpr]
+  generalize comb.run {} = c at hw ⊢
+  exact hw k hk
+
 end VG.Proof.Fe48.X86_64.P384Tree

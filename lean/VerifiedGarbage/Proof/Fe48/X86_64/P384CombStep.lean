@@ -23,7 +23,7 @@ open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64.P384Digits VG.Proof.Fe48.X86_64.P384Tree VG.Spec.Weierstrass
 open VG.Proof.Mont (word off)
 open VG.Impl.Fe48.X86_64.P384 (carI sqrI car2I mulI)
-open VG.Impl.Fe48.X86_64.P384Tree (slotProg)
+open VG.Impl.Fe48.X86_64.P384Tree (slotProg slotItems itemsCode)
 
 local notation "pp" => VG.Spec.P384.p
 
@@ -342,6 +342,30 @@ theorem sel_item_ok {P : Par} {pS S : Nat} {zs : List (Nat × Nat)} (hS : SlotsO
       · exact ⟨Nat.le_refl _, Nat.le_refl _⟩
       · dsimp only; omega⟩
 
+/-- The comb step's items: the slots' invariant after them, the inputs selected from the tables as `xS`. -/
+theorem items_code {s₀ : State} {A T : Addr} {tbl : List (List (Nat × Nat))}
+    (hW : s₀.wr = [⟨s₀.gpr .rdi, parI.win⟩]) (h11 : s₀.gpr .r11 = A) (h9 : s₀.gpr .r9 = T)
+    (hA : InRegions (s₀.rd ++ s₀.wr) A 50) (hKr : InRegions (s₀.rd ++ s₀.wr) (T + BitVec.ofNat 64 tablesSize) 896)
+    (hC : ∀ i < 112, s₀.mem.readW (T + BitVec.ofNat 64 tablesSize + BitVec.ofNat 64 (8 * i)) 64 =
+      BitVec.ofNat 64 ((consts pp).getD i 0))
+    (hT : InRegions (s₀.rd ++ s₀.wr) T 32768)
+    (hTF : ∀ i < 32768 + 896, parI.win ≤ Mont.ofs (s₀.gpr .rdi) (T + BitVec.ofNat 64 i))
+    (hAF : ∀ i < 50, parI.win ≤ Mont.ofs (s₀.gpr .rdi) (A + BitVec.ofNat 64 i))
+    (hTab : TabOk s₀.mem T tbl) (hlt : ∀ c < 8, ∀ e < 32, (combAt tbl c e).1 < pp ∧ (combAt tbl c e).2 < pp)
+    (hcs : ∀ o < 23, ∀ i < parI.cst.length, Mem.Sep (s₀.gpr parI.cb + BitVec.ofNat 64 (8 * i)) 8
+      (s₀.gpr .rdi + BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.poff parI.al (32 + 8 * o))) (32 * 8))
+    {x : Nat → Nat → Fin pp} {t : State} (h : IInv parI 32 s₀ t UI x) :
+    WP isa (itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) slotItems.1) t fun t' =>
+      IInv parI 32 s₀ t' (iSlots UI itemsC) (iVals (xS s₀.mem A tbl) x itemsC) := by
+  rw [← iCode_eq]
+  have key : ∀ l, decide (IOk parI 8 23 [(5888, 32)] UI l) = true →
+      WP isa (iCode parI.al 32 (carI ++ sqrI) (car2I ++ mulI) l) t fun t' =>
+        IInv parI 32 s₀ t' (iSlots UI l) (iVals (xS s₀.mem A tbl) x l) := fun l hd =>
+    iprog_ok prodsI (by decide) rfl slotsI (fun _ => rfl) (by decide) hW hcs
+      (fun _ _ _ _ _ hv hsl hU h' => sel_item_ok slotsI (fun _ => rfl) (by decide) hW h11 h9 hA hKr hC hT hTF hAF hTab hlt
+        hcs hv hsl hU h') l (of_decide_eq_true hd) (by decide) h
+  exact key itemsC combOkI.2
+
 /-! ## The comb step after the selection -/
 
 open VG.Impl.Fe48.X86_64.SlotProg (progCode) in
@@ -441,6 +465,20 @@ theorem step_val {P : Point Spec.P384.curve} (h : Half Spec.P384.curve P) (hordP
     rw [show 2 * i / 2 = i by omega, show 2 * i / 16 = i / 8 by omega, ite_eq_left (by omega)]; rfl
   · unfold xS
     rw [show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) / 16 = i / 8 by omega, ite_eq_right (by omega)]; rfl
+
+attribute [local irreducible] VG.Spec.P384.p in
+/-- The items' result from the selected leaves: `[k]G` in projective coordinates. -/
+theorem items_val {P : Point Spec.P384.curve} (h : Half Spec.P384.curve P) (hordP : mul Spec.P384.curve.n P = .infinity)
+    (ha : (Fin.ofNat Spec.P384.curve.p Spec.P384.curve.a : Fe Spec.P384.curve) = -3)
+    (h2 : (2 : Fe Spec.P384.curve) ≠ 0) (hN : Spec.P384.curve.n ≤ 2 ^ 384) (hchk : W.combOk Spec.P384.curve.n = true)
+    {tbl : List (List (Nat × Nat))} (hO : HambOk Spec.P384.curve P 8 6 8 tbl) {m : Mem} {A : Addr} {k : Nat}
+    (hk0 : 0 < k) (hk : k < Spec.P384.curve.n) (hS : ScalarOk m A (k + (2 ^ 384 - 1 - Spec.P384.curve.n) / 2))
+    (x : Nat → Nat → Fe Spec.P384.curve) :
+    (∀ j < 3, iVals (xS m A tbl) x itemsC 11 j = (CV.fin (xS m A tbl)).getD j 0) ∧
+    ∃ W : Fe Spec.P384.curve, W ≠ 0 ∧ CV.fin (xS m A tbl) =
+      [afx (mul k (G Spec.P384.curve)) * W, afy (mul k (G Spec.P384.curve)) * W, W] ∧
+      mul k (G Spec.P384.curve) = .affine (afx (mul k (G Spec.P384.curve))) (afy (mul k (G Spec.P384.curve))) :=
+  ⟨comb_valI (xS m A tbl) x, (step_val h hordP ha h2 hN hchk hO hk0 hk hS).2⟩
 
 /-! ## The scalar's buffer from its words -/
 
