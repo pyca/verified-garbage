@@ -32,9 +32,9 @@ functions called.
 ## Registers
 
 `r15` holds `W` and `r13` the key schedule throughout; the functions called
-preserve them. The pieces take their arguments in `r12` (a pointer), `rbp`
-(a length), `rbx` and `r14`; the number of rounds is kept in `W` and loaded
-before each call.
+preserve them. The pieces take their arguments in `r12` (a pointer), `r14`
+(a length, but in `ctr` the next counter) and `rbx`; the number of rounds is
+kept in `W` and loaded before each call. `rbp` holds no data.
 
 ## The pieces
 
@@ -47,7 +47,7 @@ before each call.
 * `aad y`: if there is associated data, its first block, the encoding of its
   length (A.2.2, `header`) followed by as many of its bytes as fit
   (`aadHead`), then the rest (`absorbPad`).
-* `absorbPad y`: the `rbp` bytes at `r12` padded with zeros to whole blocks,
+* `absorbPad y`: the `r14` bytes at `r12` padded with zeros to whole blocks,
   chained: the whole blocks in one call, then the last bytes in `B`.
 * `mac y`: `b0`, `aad` and the payload (`absorbPad` of the data), so that
   `W + y` holds `Yᵣ`.
@@ -135,45 +135,45 @@ def updArgs (y : Nat) : List Instr :=
 def updBlock (y : Nat) : Prog isa :=
   .seq (.block (updArgs y ++ ptr .rcx .r15 bO ++ [.mov32 .r8 (imm 1)])) (callUpdate u)
 
-/-- The `rbp` bytes at `r12`, padded with zeros to whole blocks, chained into
+/-- The `r14` bytes at `r12`, padded with zeros to whole blocks, chained into
 the MAC state at `W + y`. -/
 def absorbPad (y : Nat) : Prog isa :=
-  .seq (.block [.mov .r8 (.reg .rbp), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)])
+  .seq (.block [.mov .r8 (.reg .r14), .shift .shr .r8 4, .alu .test .r8 (.reg .r8)])
   (.seq (.ite .e (.block []) (.seq (.block (updArgs y ++ [.mov .rcx (.reg .r12)])) (callUpdate u)))
-  (.seq (.block [.mov .rcx (.reg .rbp), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
+  (.seq (.block [.mov .rcx (.reg .r14), .alu .and .rcx (imm 15), .alu .test .rcx (.reg .rcx)])
     (.ite .e (.block [])
-      (.seq (.block (zero16 bO ++ [.mov .rsi (.reg .rbp), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] ++
+      (.seq (.block (zero16 bO ++ [.mov .rsi (.reg .r14), .alu .sub .rsi (.reg .rcx), .alu .add .rsi (.reg .r12)] ++
           ptr .rdi .r15 bO))
         (.seq copyLoop (updBlock u y))))))
 
-/-- `B` zeroed, and the encoding (A.2.2) of the length `rbp` (not 0) of the
+/-- `B` zeroed, and the encoding (A.2.2) of the length `r14` (not 0) of the
 associated data at its start, its length (2, 6 or 10) in `rbx`. -/
 def header : Prog isa :=
-  .seq (.block (zero16 bO ++ [.mov32 .rax (imm 0xff00), .alu .cmp .rbp (.reg .rax)]))
+  .seq (.block (zero16 bO ++ [.mov32 .rax (imm 0xff00), .alu .cmp .r14 (.reg .rax)]))
   (.ite .b
-    (.block [.mov .rax (.reg .rbp), .bswap .rax, .shift .shr .rax 48, .store (at_ .r15 bO) .rax,
+    (.block [.mov .rax (.reg .r14), .bswap .rax, .shift .shr .rax 48, .store (at_ .r15 bO) .rax,
       .mov32 .rbx (imm 2)])
-    (.seq (.block [.movImm64 .rax 0x100000000, .alu .cmp .rbp (.reg .rax)])
+    (.seq (.block [.movImm64 .rax 0x100000000, .alu .cmp .r14 (.reg .rax)])
       (.ite .b
-        (.block [.mov .rax (.reg .rbp), .bswap .rax, .shift .shr .rax 16, .alu .or .rax (imm 0xfeff),
+        (.block [.mov .rax (.reg .r14), .bswap .rax, .shift .shr .rax 16, .alu .or .rax (imm 0xfeff),
           .store (at_ .r15 bO) .rax, .mov32 .rbx (imm 6)])
-        (.block [.mov32 .rax (imm 0xffff), .store (at_ .r15 bO) .rax, .mov .rax (.reg .rbp), .bswap .rax,
+        (.block [.mov32 .rax (imm 0xffff), .store (at_ .r15 bO) .rax, .mov .rax (.reg .r14), .bswap .rax,
           .store (at_ .r15 (bO + 2)) .rax, .mov32 .rbx (imm 10)]))))
 
-/-- The first block of the associated data (`rbp` bytes at `r12`, at least
-one): the encoding of its length followed by its first `min (16 − h, rbp)`
-bytes, padded with zeros, chained into `W + y`; `r12` and `rbp` then the
+/-- The first block of the associated data (`r14` bytes at `r12`, at least
+one): the encoding of its length followed by its first `min (16 − h, r14)`
+bytes, padded with zeros, chained into `W + y`; `r12` and `r14` then the
 rest. -/
 def aadHead (y : Nat) : Prog isa :=
   .seq header
-  (.seq minLen
+  (.seq (minLen .r14)
   (.seq (.block [.mov .rsi (.reg .r12), .mov .rdi (.reg .r15), .alu .add .rdi (.reg .rbx),
-      .alu .add .rdi (imm bO), .alu .add .r12 (.reg .rcx), .alu .sub .rbp (.reg .rcx)])
+      .alu .add .rdi (imm bO), .alu .add .r12 (.reg .rcx), .alu .sub .r14 (.reg .rcx)])
   (.seq copyLoop (updBlock u y))))
 
 /-- The associated data, formatted (A.2.2) and chained into `W + y`. -/
 def aad (y : Nat) : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO)), .alu .test .rbp (.reg .rbp)])
+  .seq (.block [.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO)), .alu .test .r14 (.reg .r14)])
     (.ite .e (.block []) (.seq (aadHead u y) (absorbPad u y)))
 
 /-- `Ctr₀ = [q − 1]₈ ‖ N ‖ 0⁸q` (A.3) at `W + 48`. -/
@@ -208,7 +208,7 @@ def b0 (y : Nat) : Prog isa :=
 def mac (y : Nat) : Prog isa :=
   .seq (b0 u y)
   (.seq (aad u y)
-  (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))])
+  (.seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))])
     (absorbPad u y)))
 
 /-- `Yᵣ ⊕ CIPH_K(Ctr₀)` at `W + y`, by `vg_aes_ctr32` on it with a copy of
@@ -244,23 +244,23 @@ def ctr : Prog isa :=
   .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbx (.mem (at_ .r15 lenO)), .shift .shr .rbx 4,
       .mov32 .r14 (imm 1), .alu .test .rbx (.reg .rbx)])
   (.seq (.ite .e (.block []) (.loop (ctrChunk c) .ne))
-  (.seq (.block [.mov .rbp (.mem (at_ .r15 lenO)), .alu .and .rbp (imm 15), .alu .test .rbp (.reg .rbp)])
+  (.seq (.block [.mov .rbx (.mem (at_ .r15 lenO)), .alu .and .rbx (imm 15), .alu .test .rbx (.reg .rbx)])
     (.ite .e (.block [])
       (.seq (.block ([.mov .rsi (.mem (at_ .r15 roundsO)), .mov .rax (.reg .r14)] ++ ctrAt ++ zero16 ksO ++
           [.mov .rdi (.reg .r13)] ++ ptr .rdx .r15 c1O ++ ptr .rcx .r15 ksO ++
           [.mov32 .r8 (imm 1)] ++ ptr .r9 .r15 scrO))
       (.seq (callCtr c)
-        (.seq (.block ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r15 ksO ++ [.mov .rcx (.reg .rbp)])) xorLoop))))))
+        (.seq (.block ([.mov .rdi (.reg .r12)] ++ ptr .rsi .r15 ksO ++ [.mov .rcx (.reg .rbx)])) xorLoop))))))
 
 /-! ## Masking the data -/
 
 /-- Every byte of the data ANDed with `0 − ok` (`maskTail`): its whole
 blocks, then the rest. -/
 def mask : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
-      .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+      .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .r14),
       .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)])
-    maskTail
+    (maskTail .r14)
 
 /-! ## The functions -/
 

@@ -71,11 +71,11 @@ theorem encodeLen_hi {a : Nat} (h₁ : ¬ a < 2 ^ 16 - 2 ^ 8) (h₂ : ¬ a < 2 ^
   simp [Spec.Ccm.encodeLen, h₁, h₂]
 
 theorem minLen_ok (s : State) {o n : Nat} (hbx : s.gpr .rbx = BitVec.ofNat 64 o)
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 n) (ho : o ≤ 16) (hn : n < 2 ^ 64) :
-    WP isa minLen s fun s' => s'.gpr .rcx = BitVec.ofNat 64 (min (16 - o) n) ∧
+    (hbp : s.gpr .r14 = BitVec.ofNat 64 n) (ho : o ≤ 16) (hn : n < 2 ^ 64) :
+    WP isa (minLen .r14) s fun s' => s'.gpr .rcx = BitVec.ofNat 64 (min (16 - o) n) ∧
       (∀ r, r ≠ .rcx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨s₁, run₁, h₁⟩ : ∃ s₁, runBlock isa [.mov32 .rcx (imm 16), .alu .sub .rcx (.reg .rbx),
-      .alu .cmp .rbp (.reg .rcx)] s = some s₁ ∧
+      .alu .cmp .r14 (.reg .rcx)] s = some s₁ ∧
       s₁.gpr .rcx = BitVec.ofNat 64 (16 - o) ∧ s₁.cf = some (decide (n < 16 - o)) ∧
       (∀ r, r ≠ .rcx → s₁.gpr r = s.gpr r) ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
     refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -90,7 +90,7 @@ theorem minLen_ok (s : State) {o n : Nat} (hbx : s.gpr .rbx = BitVec.ofNat 64 o)
   refine WP.ite (decide (n < 16 - o)) (eval_b hcf) (fun ht => ?_) (fun hf => ?_)
   · have h := of_decide_eq_true ht
     refine WP.of_runBlock ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_⟩
-    · simp [gpr_setReg, hg .rbp (by decide), hbp, Nat.min_eq_right (Nat.le_of_lt h)]
+    · simp [gpr_setReg, hg .r14 (by decide), hbp, Nat.min_eq_right (Nat.le_of_lt h)]
     · intro r hr; simp [gpr_setReg, hr, hg r hr]
     all_goals first | exact hm | exact hrd | exact hwr
   · have h := of_decide_eq_false hf
@@ -98,11 +98,11 @@ theorem minLen_ok (s : State) {o n : Nat} (hbx : s.gpr .rbx = BitVec.ofNat 64 o)
     rw [hcx, Nat.min_eq_left (by omega_using [h])]
 
 /-- `B` zeroed, then the encoding of the length `a` of the associated data
-(`rbp`) at its start, and its length in `rbx`. -/
+(`r14`) at its start, and its length in `rbx`. -/
 theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 : 0 < a)
-    (ha : a < 2 ^ 64) (hbp : s.gpr .rbp = BitVec.ofNat 64 a) :
+    (ha : a < 2 ^ 64) (hbp : s.gpr .r14 = BitVec.ofNat 64 a) :
     WP isa header s fun s' => Env K W SP s' ∧ s'.gpr .rbx = BitVec.ofNat 64 (Proof.AesCcm.hdrLen a) ∧
-      (∀ r ∈ [Reg.rbp, .r12, .r14], s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ r ∈ [Reg.r14, .r12, .rbp], s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [⟨W + BitVec.ofNat 64 32, 16⟩] s.mem s'.mem ∧
       bytesAt s'.mem (W + BitVec.ofNat 64 32) 16 =
         Spec.Ccm.encodeLen a ++ Spec.Ccm.zeros (16 - Proof.AesCcm.hdrLen a) := by
@@ -116,7 +116,7 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
     fun d k h₁ h₂ => Offset.contains W h₁ (by omega) (by decide)
   -- `B` zeroed; CF for `a < 2¹⁶ − 2⁸`.
   obtain ⟨s₁, run₁, hm₁, hcf₁, hg₁, hrd₁, hwr₁⟩ : ∃ s₁, runBlock isa
-      (zero16 bO ++ [.mov32 .rax (imm 0xff00), .alu .cmp .rbp (.reg .rax)]) s = some s₁ ∧
+      (zero16 bO ++ [.mov32 .rax (imm 0xff00), .alu .cmp .r14 (.reg .rax)]) s = some s₁ ∧
       s₁.mem = (s.mem.writeW (W + BitVec.ofNat 64 32) (0 : BitVec 64)).writeW (W + BitVec.ofNat 64 40)
         (0 : BitVec 64) ∧ s₁.cf = some (decide (a < 2 ^ 16 - 2 ^ 8)) ∧
       (∀ r, r ≠ .rax → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr := by
@@ -135,7 +135,7 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
   obtain E₁ : Env K W SP s₁ := E.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> exact hg₁ _ (by decide)) hrd₁ hwr₁
-  obtain hbp₁ : s₁.gpr .rbp = BitVec.ofNat 64 a := by rw [hg₁ _ (by decide), hbp]
+  obtain hbp₁ : s₁.gpr .r14 = BitVec.ofNat 64 a := by rw [hg₁ _ (by decide), hbp]
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain ha64 := toNat_ofNat_of_lt ha
   refine WP.ite (decide (a < 2 ^ 16 - 2 ^ 8)) (eval_b hcf₁) (fun ht => ?_) (fun hf => ?_)
@@ -149,7 +149,7 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
     · simp [gpr_setReg, Proof.AesCcm.hdrLen, h₁]
     · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg, gpr_setFlags, hg₁ _ (by decide : Reg.r12 ≠ .rax),
-        hg₁ _ (by decide : Reg.r14 ≠ .rax), hg₁ _ (by decide : Reg.rbp ≠ .rax)]
+        hg₁ _ (by decide : Reg.rbp ≠ .rax), hg₁ _ (by decide : Reg.r14 ≠ .rax)]
     · exact hrd₁
     · exact hwr₁
     · simp only [mem_setReg]
@@ -162,7 +162,7 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
       simp [Spec.Ccm.zeros, List.drop_append_of_le_length, Proof.AesCcm.length_be]
   · have h₁ := of_decide_eq_false hf
     obtain ⟨s₂, run₂, hcf₂, hg₂, hm₂, hrd₂, hwr₂⟩ : ∃ s₂, runBlock isa
-        [.movImm64 .rax 0x100000000, .alu .cmp .rbp (.reg .rax)] s₁ = some s₂ ∧
+        [.movImm64 .rax 0x100000000, .alu .cmp .r14 (.reg .rax)] s₁ = some s₂ ∧
         s₂.cf = some (decide (a < 2 ^ 32)) ∧ (∀ r, r ≠ .rax → s₂.gpr r = s₁.gpr r) ∧ s₂.mem = s₁.mem ∧
         s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr := by
       refine ⟨_, by crun [], ?_, ?_, ?_, ?_, ?_⟩
@@ -173,7 +173,7 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
     obtain E₂ : Env K W SP s₂ := E₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> exact hg₂ _ (by decide)) hrd₂ hwr₂
-    obtain hbp₂ : s₂.gpr .rbp = BitVec.ofNat 64 a := by rw [hg₂ _ (by decide), hbp₁]
+    obtain hbp₂ : s₂.gpr .r14 = BitVec.ofNat 64 a := by rw [hg₂ _ (by decide), hbp₁]
     refine WP.ite (decide (a < 2 ^ 32)) (eval_b hcf₂) (fun ht => ?_) (fun hf => ?_)
     · -- `0xff ‖ 0xfe ‖ [a]₃₂`.
       obtain h₂ := of_decide_eq_true ht
@@ -185,8 +185,8 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
       · simp [gpr_setReg, gpr_arithFlags, Proof.AesCcm.hdrLen, h₁, h₂]
       · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg, gpr_arithFlags, gpr_setFlags, hg₂ _ (by decide : Reg.r12 ≠ .rax),
-          hg₂ _ (by decide : Reg.r14 ≠ .rax), hg₂ _ (by decide : Reg.rbp ≠ .rax),
-          hg₁ _ (by decide : Reg.r12 ≠ .rax), hg₁ _ (by decide : Reg.r14 ≠ .rax), hg₁ _ (by decide : Reg.rbp ≠ .rax)]
+          hg₂ _ (by decide : Reg.rbp ≠ .rax), hg₂ _ (by decide : Reg.r14 ≠ .rax),
+          hg₁ _ (by decide : Reg.r12 ≠ .rax), hg₁ _ (by decide : Reg.rbp ≠ .rax), hg₁ _ (by decide : Reg.r14 ≠ .rax)]
       · simp only [rd_setReg, rd_arithFlags]; rw [hrd₂, hrd₁]
       · simp only [wr_setReg, wr_arithFlags]; rw [hwr₂, hwr₁]
       · simp only [mem_setReg, mem_arithFlags, hm₂]
@@ -213,8 +213,8 @@ theorem header_ok {K W SP : Addr} {s : State} (E : Env K W SP s) {a : Nat} (ha0 
       · simp [gpr_setReg, Proof.AesCcm.hdrLen, h₁, h₂]
       · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg, hg₂ _ (by decide : Reg.r12 ≠ .rax),
-          hg₂ _ (by decide : Reg.r14 ≠ .rax), hg₂ _ (by decide : Reg.rbp ≠ .rax),
-          hg₁ _ (by decide : Reg.r12 ≠ .rax), hg₁ _ (by decide : Reg.r14 ≠ .rax), hg₁ _ (by decide : Reg.rbp ≠ .rax)]
+          hg₂ _ (by decide : Reg.rbp ≠ .rax), hg₂ _ (by decide : Reg.r14 ≠ .rax),
+          hg₁ _ (by decide : Reg.r12 ≠ .rax), hg₁ _ (by decide : Reg.rbp ≠ .rax), hg₁ _ (by decide : Reg.r14 ≠ .rax)]
       · simp only [rd_setReg]; rw [hrd₂, hrd₁]
       · simp only [wr_setReg]; rw [hwr₂, hwr₁]
       · simp only [mem_setReg, hm₂]
