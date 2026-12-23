@@ -14,6 +14,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.Framework.X86_64.Inline
 public import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
+import VerifiedGarbage.Proof.Framework.X86_64.TaintXmm
 meta import VerifiedGarbage.Proof.ChaCha20.X86_64.Block
 meta import VerifiedGarbage.Proof.ChaCha20.Keystream
 meta import VerifiedGarbage.Proof.Framework.X86_64.Call
@@ -24,7 +26,9 @@ meta import VerifiedGarbage.Proof.ChaCha20.X86_64.XorBuf
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.X86_64.Exec
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.X86_64.TaintXmm
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 public import VerifiedGarbage.Spec.ChaCha20
 public import VerifiedGarbage.TCB.Artifact
 
@@ -484,10 +488,18 @@ theorem XPre.of (s₀ : State) (h : (Proof.ChaCha20.xorTo 8).pre s₀) : XPre s�
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩
 
-/-- Our caller's `rbx, rbp, r12, r13`, saved in `buf[256, 288)`. -/
+/-- Our caller's `rbx, r12, r13`, saved in `buf[256, 288)`. -/
 abbrev Saved (s₀ : State) (m : Mem) : Prop := Spill.Saved m (bp s₀) s₀.gpr saved
 
 theorem saved_bound : ∀ p ∈ saved, 256 ≤ p.2 ∧ p.2 + 8 ≤ 288 := by decide
+
+/-- The low quadword that `movq xmm, r64` writes. -/
+theorem lo_movq (v : BitVec 64) : (0#64 ++ v).extractLsb' 0 64 = v := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hi, decide_true, Bool.true_and, Nat.zero_add]
+  simp [hi]
+
+theorem lo_movq' (v : BitVec 64) : ((0 : BitVec 64) ++ v).extractLsb' 0 64 = v := lo_movq v
 
 /-- The regions the code writes: its buffers and the return address of its calls. -/
 abbrev frameR (s₀ : State) : List Region := [stR s₀, dR s₀, bR s₀, stackR s₀]
@@ -495,11 +507,11 @@ abbrev frameR (s₀ : State) : List Region := [stR s₀, dR s₀, bR s₀, stack
 /-- Before block `j` (the loop's invariant). -/
 structure OInv (s₀ : State) (j : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = st s₀
-  rbp : s.gpr .rbp = sp s₀ + BitVec.ofNat 64 (P s₀ j)
+  src : (s.xmm .xmm0).extractLsb' 0 64 = sp s₀ + BitVec.ofNat 64 (P s₀ j)
   r13 : s.gpr .r13 = dp s₀ + BitVec.ofNat 64 (P s₀ j)
   r12 : s.gpr .r12 = BitVec.ofNat 64 (L s₀ - P s₀ j)
   rsi : s.gpr .rsi = bp s₀
-  keep : ∀ r ∈ [Reg.r14, .r15, .rsp], s.gpr r = s₀.gpr r
+  keep : ∀ r ∈ [Reg.rbp, .r14, .r15, .rsp], s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   cnt : stateAt s.mem (st s₀) = ctr (S0 s₀) j
@@ -563,7 +575,7 @@ theorem stateAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : 
 /-! ## The prologue -/
 
 theorem prologue_ok {s₀ : State} (hp : XPre s₀) :
-    WP isa (.block (save ++ ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx),
+    WP isa (.block (save ++ ([.mov .rbx (.reg .rdi), .xop (.movq .xmm0 .rsi), .mov .r12 (.reg .rdx),
       .mov .r13 (.reg .r8), .mov .rsi (.reg .rcx), .alu .test .r12 (.reg .r12)] : List Instr))) s₀ fun s =>
       OInv s₀ 0 s ∧ s.zf = some (decide (L s₀ = 0)) := by
   refine Spill.save_then .rcx saved (fun p hp' => ?_) ?_
@@ -571,15 +583,15 @@ theorem prologue_ok {s₀ : State} (hp : XPre s₀) :
     exact ⟨_, hp.w_b, Offset.contains_base _ (by omega_using [this]) (by lit_omega)⟩
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, runBlock_cons, runStep_some, runBlock_nil, exec,
-    readSrc, execAlu, arithFlags, State.setReg, State.setFlags, 
+    readSrc, execAlu, arithFlags, State.setReg, State.setFlags, XOp.exec, State.setXmm,
     Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
   obtain hf : Frame [bR s₀] s₀.mem (Spill.saveMem s₀.mem (bp s₀) s₀.gpr saved) :=
     Spill.saveMem_frame_base _ _ _ _ (fun p hp => by have := saved_bound p hp; omega_using [this]) (by decide)
-  refine ⟨⟨by simp, by simp [P], by simp [P],
+  refine ⟨⟨by simp, by simp [P, lo_movq], by simp [P],
     by simp [P], by simp, fun r hr => ?_, rfl,
     rfl, ?_, fun k hk => ?_, ?_, hf.mono (by simp)⟩, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> simp
+    rcases hr with rfl | rfl | rfl | rfl <;> simp
   · rw [stateAt_frame hf (by simpa using hp.st_b), ctr_zero]
   · simp only [P, Nat.mul_zero, Nat.zero_min, Nat.not_lt_zero, ite_false]
     exact hf.bytes (R := dR s₀) (by simpa using hp.d_b) (Nat.le_of_lt (s₀.gpr .rdx).isLt) hk
@@ -617,7 +629,7 @@ theorem Saved.frame {s₀ : State} {rs : List Region} {m m' : Mem} (h : Saved s�
 /-! ## Calling the block function -/
 
 /-- The registers the block function never writes. -/
-def kept : List Reg := [.rsi, .rsp]
+def kept : List Reg := [.rsp]
 
 theorem block_keeps : ((instrs Impl.ChaCha20.X86_64.block).all fun i =>
     kept.all fun r => !Taint.clobbers i r) = true := by
@@ -643,6 +655,8 @@ set_option simprocs false in
 theorem call_ok {s₀ : State} (hp : XPre s₀) {j : Nat} {s : State} (h : OInv s₀ j s) :
     WP isa (.seq (.block [.mov .rdi (.reg .rbx)]) (.call "vg_chacha20_block" Impl.ChaCha20.X86_64.block))
       s (AInv s₀ j) := by
+  refine WP.mono (WP.xKeep (x := .xmm0) (by lit_decide)
+    (Q := fun s' => s'.xmm .xmm0 = s.xmm .xmm0 → AInv s₀ j s') ?_) fun _ ⟨h', hx⟩ => h' hx
   obtain h₁ : WP isa (.block [.mov .rdi (.reg .rbx)]) s fun s₁ =>
       s₁.gpr .rdi = st s₀ ∧ (∀ r, r ≠ .rdi → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧
         s₁.mem = s.mem := by
@@ -674,7 +688,7 @@ theorem call_ok {s₀ : State} (hp : XPre s₀) {j : Nat} {s : State} (h : OInv 
     refine Covers.of_sub fun r hr => ?_
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨bR s₀, by simp, 0, by simp, show 0 + 256 ≤ 320 by omega_using []⟩
-  · intro s₂ hrd₂ hwr₂ hcs hf hkeep ⟨s₃, hm₃, _, hpost⟩
+  · intro s₂ hrd₂ hwr₂ hcs hf hkeep ⟨s₃, hm₃, hg₃, hpost, hpsi⟩ hx
     rw [block_depth, hstk] at hf
     obtain g : ∀ r ∈ calleeSaved, r ≠ .rdi → s₂.gpr r = s.gpr r := fun r hr hne => by
       rw [hcs r hr, e₂ r hne]
@@ -686,15 +700,16 @@ theorem call_ok {s₀ : State} (hp : XPre s₀) {j : Nat} {s : State} (h : OInv 
     obtain hst : stateAt s₂.mem (st s₀) = stateAt s₁.mem (st s₀) :=
       stateAt_frame hf (hd _ (hp.st_b.sub_right (b256_sub s₀)) hp.stk_st.symm)
     refine ⟨⟨by rw [g .rbx (by simp [calleeSaved]) (by decide), h.rbx],
-      by rw [g .rbp (by simp [calleeSaved]) (by decide), h.rbp],
+      by rw [hx]; exact h.src,
       by rw [g .r13 (by simp [calleeSaved]) (by decide), h.r13],
       by rw [g .r12 (by simp [calleeSaved]) (by decide), h.r12],
-      by rw [hkeep .rsi (block_keeps_reg (by simp [kept])), hrsi],
+      by rw [← hg₃ .rsi (by decide), hpsi]
+         simp only [State.withRegions_gpr, hne _ (by decide : Reg.rsi ≠ .rsp), hrsi],
       fun r hr => ?_, by rw [hrd₂, e₃, h.rd], by rw [hwr₂, e₄, h.wr],
       by rw [hst, e₅, h.cnt], fun k hk => ?_, ?_, ?_⟩, fun t ht => ?_⟩
     · have hr' : r ∈ calleeSaved ∧ r ≠ .rdi := by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> simp (config := {decide := true})
+        rcases hr with rfl | rfl | rfl | rfl <;> simp (config := {decide := true})
       rw [g r hr'.1 hr'.2]
       exact h.keep r hr
     · rw [hf.bytes (R := dR s₀) (hd _ (hp.d_b.sub_right (b256_sub s₀)) hp.stk_d.symm)
@@ -714,7 +729,7 @@ theorem call_ok {s₀ : State} (hp : XPre s₀) {j : Nat} {s : State} (h : OInv 
           ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (by
             rw [← hstk]; exact below_call _ (by lit_omega) (by lit_omega)))
           (by simpa using hp.stk_st.symm)
-      simp only [Proof.ChaCha20.blockX86_64, State.withRegions_gpr, State.withRegions_mem,
+      simp only [State.withRegions_gpr, State.withRegions_mem,
         hne _ (by decide : Reg.rdi ≠ .rsp), hne _ (by decide : Reg.rsi ≠ .rsp), e₁, hrsi, hm₃, hce,
         e₅, h.cnt] at hpost
       rw [← serialize_stateAt s₂.mem (bp s₀) ht, hpost]
@@ -727,12 +742,13 @@ abbrev C (s₀ : State) (j : Nat) : Nat := min 64 (L s₀ - P s₀ j)
 /-- With the first `i` bytes of block `j` done. -/
 structure IInv (s₀ : State) (j i : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = st s₀
-  rbp : s.gpr .rbp = sp s₀ + BitVec.ofNat 64 (P s₀ j)
+  src : (s.xmm .xmm0).extractLsb' 0 64 = sp s₀ + BitVec.ofNat 64 (P s₀ j)
+  r9 : s.gpr .r9 = sp s₀ + BitVec.ofNat 64 (P s₀ j)
   r13 : s.gpr .r13 = dp s₀ + BitVec.ofNat 64 (P s₀ j)
   r12 : s.gpr .r12 = BitVec.ofNat 64 (L s₀ - P s₀ j)
   rsi : s.gpr .rsi = bp s₀
   rdx : s.gpr .rdx = BitVec.ofNat 64 (C s₀ j)
-  keep : ∀ r ∈ [Reg.r14, .r15, .rsp], s.gpr r = s₀.gpr r
+  keep : ∀ r ∈ [Reg.rbp, .r14, .r15, .rsp], s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   cnt : stateAt s.mem (st s₀) = ctr (S0 s₀) j
@@ -745,17 +761,18 @@ structure IInv (s₀ : State) (j i : Nat) (s : State) : Prop where
 
 set_option simprocs false in
 theorem sel_ok {s₀ : State} {j : Nat} (hj : P s₀ j < L s₀) {s : State} (h : AInv s₀ j s) :
-    WP isa (.seq (.block [.mov .rdx (.reg .r12), .alu .cmp .r12 (.imm 64)])
+    WP isa (.seq (.block [.movqR .r9 .xmm0, .mov .rdx (.reg .r12), .alu .cmp .r12 (.imm 64)])
       (.ite .b (.block []) (.block [.mov32 .rdx (.imm 64)])))
       s (IInv s₀ j 0) := by
-  obtain h₁ : WP isa (.block [.mov .rdx (.reg .r12), .alu .cmp .r12 (.imm 64)]) s fun s₁ =>
-      s₁.gpr .rdx = s.gpr .r12 ∧ (∀ r, r ≠ .rdx → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧
-        s₁.mem = s.mem ∧ eval .b s₁ = some (decide (L s₀ - P s₀ j < 64)) := by
+  obtain h₁ : WP isa (.block [.movqR .r9 .xmm0, .mov .rdx (.reg .r12), .alu .cmp .r12 (.imm 64)]) s fun s₁ =>
+      s₁.gpr .rdx = s.gpr .r12 ∧ s₁.gpr .r9 = (s.xmm .xmm0).extractLsb' 0 64 ∧
+        (∀ r, r ≠ .rdx → r ≠ .r9 → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧
+        s₁.mem = s.mem ∧ s₁.xmm = s.xmm ∧ eval .b s₁ = some (decide (L s₀ - P s₀ j < 64)) := by
     apply WP.of_runBlock
     simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
       execAlu, arithFlags, State.setReg, State.setFlags, Option.map_some, Option.bind_some,
       Option.some.injEq, exists_eq_left', ite_true, ite_false]
-    refine ⟨trivial, fun r hr => by simp [hr], trivial, trivial, trivial, ?_⟩
+    refine ⟨trivial, trivial, fun r hr hr' => by simp [hr, hr'], trivial, trivial, trivial, trivial, ?_⟩
     obtain se : BitVec.signExtend 64 (64 : BitVec 32) = 64 := by decide
     obtain hr : (s.gpr .r12).toNat = L s₀ - P s₀ j := by
       rw [h.r12, toNat_ofNat_lt (by have := L_lt s₀; omega)]
@@ -763,11 +780,12 @@ theorem sel_ok {s₀ : State} {j : Nat} (hj : P s₀ j < L s₀) {s : State} (h 
     rfl
   obtain hL := L_lt s₀
   have hC : C s₀ j = min 64 (L s₀ - P s₀ j) := rfl
-  refine WP.seq (WP.mono h₁ fun s₁ ⟨e₁, e₂, e₃, e₄, e₅, hb⟩ => ?_)
+  refine WP.seq (WP.mono h₁ fun s₁ ⟨e₁, e₉, e₂, e₃, e₄, e₅, e₆, hb⟩ => ?_)
   refine WP.mono (Q := fun s₂ : State => s₂.gpr .rdx = BitVec.ofNat 64 (C s₀ j) ∧
-      (∀ r, r ≠ .rdx → s₂.gpr r = s₁.gpr r) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr ∧ s₂.mem = s₁.mem) ?_
-    fun s₂ ⟨f₁, f₂, f₃, f₄, f₅⟩ => ?_
-  · refine WP.ite _ hb (fun hlt => WP.block_nil (M := isa) ⟨?_, fun _ _ => rfl, rfl, rfl, rfl⟩)
+      (∀ r, r ≠ .rdx → s₂.gpr r = s₁.gpr r) ∧ s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr ∧ s₂.mem = s₁.mem ∧
+      s₂.xmm = s₁.xmm) ?_
+    fun s₂ ⟨f₁, f₂, f₃, f₄, f₅, f₆⟩ => ?_
+  · refine WP.ite _ hb (fun hlt => WP.block_nil (M := isa) ⟨?_, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩)
       (fun hge => ?_)
     · simp only [decide_eq_true_eq] at hlt
       rw [e₁, h.r12]; congr 1; omega_using [hC, hlt]
@@ -775,21 +793,24 @@ theorem sel_ok {s₀ : State} {j : Nat} (hj : P s₀ j < L s₀) {s : State} (h 
       apply WP.of_runBlock
       simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, isa, Option.map_some,
         Option.some.injEq, exists_eq_left']
-      refine ⟨?_, fun r hr => by simp [State.setReg32, State.setReg, hr], rfl, rfl, rfl⟩
+      refine ⟨?_, fun r hr => by simp [State.setReg32, State.setReg, hr], rfl, rfl, rfl, rfl⟩
       simp only [State.setReg32, State.setReg, ite_true]
       rw [show C s₀ j = 64 by omega_using [hC, hge]]; rfl
-  · have g : ∀ r, r ≠ .rdx → s₂.gpr r = s.gpr r := fun r h₁ => by rw [f₂ r h₁, e₂ r h₁]
+  · have g : ∀ r, r ≠ .rdx → r ≠ .r9 → s₂.gpr r = s.gpr r := fun r h₁ h₂ => by rw [f₂ r h₁, e₂ r h₁ h₂]
     obtain gm : s₂.mem = s.mem := f₅.trans e₅
-    refine ⟨by rw [g _ (by decide), h.rbx], by rw [g _ (by decide), h.rbp],
-      by rw [g _ (by decide), h.r13],
-      by rw [g _ (by decide), h.r12], by rw [g _ (by decide), h.rsi], f₁, fun r hr => ?_,
+    obtain gx : s₂.xmm = s.xmm := f₆.trans e₆
+    refine ⟨by rw [g _ (by decide) (by decide), h.rbx], by rw [gx]; exact h.src,
+      by rw [f₂ _ (by decide), e₉, h.src],
+      by rw [g _ (by decide) (by decide), h.r13],
+      by rw [g _ (by decide) (by decide), h.r12], by rw [g _ (by decide) (by decide), h.rsi], f₁,
+      fun r hr => ?_,
       by rw [← h.rd, ← e₃, ← f₃], by rw [← h.wr, ← e₄, ← f₄], by rw [gm]; exact h.cnt,
       fun k hk => ?_, by rw [gm]; exact h.saved, by rw [gm]; exact h.frame,
       fun t ht => by rw [gm]; exact h.ks t ht⟩
-    · have hr' : r ≠ .rdx := by
+    · have hr' : r ≠ .rdx ∧ r ≠ .r9 := by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> decide
-      rw [g r hr']; exact h.keep r hr
+        rcases hr with rfl | rfl | rfl | rfl <;> decide
+      rw [g r hr'.1 hr'.2]; exact h.keep r hr
     · rw [gm, h.data k hk, Nat.add_zero]
 
 /-! ## XORing the keystream -/
@@ -819,7 +840,7 @@ theorem vR_sub (s₀ : State) {j : Nat} (hj : P s₀ j < L s₀) : Region.Sub (v
 
 theorem buf_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s₀) {s : State}
     (h : IInv s₀ j 0 s) :
-    WP isa (Impl.ChaCha20.X86_64.XorBuf.xorBufTo .r13 .rbp .rsi) s (IInv s₀ j (C s₀ j)) := by
+    WP isa (Impl.ChaCha20.X86_64.XorBuf.xorBufTo .r13 .r9 .rsi) s (IInv s₀ j (C s₀ j)) := by
   obtain hL := L_lt s₀
   have hC : C s₀ j = min 64 (L s₀ - P s₀ j) := rfl
   obtain hC64 : C s₀ j ≤ 64 := Nat.min_le_left _ _
@@ -830,12 +851,12 @@ theorem buf_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s₀
     ⟨(hp.d_b.sub_left sw).sub_right sb,
       hp.alias.imp (fun e => by simp only [dp, sp] at e ⊢; rw [e]) fun hd => (hd.sub_left sv).sub_right sw,
       by omega_using [hC]⟩
-  refine WP.mono (XorBuf.xorBufTo_ok (by decide) (by decide) (by decide) h.r13 h.rbp h.rsi h.rdx hs
+  refine WP.mono (WP.xKeep (x := .xmm0) (by decide) (XorBuf.xorBufTo_ok (by decide) (by decide) (by decide) h.r13 h.r9 h.rsi h.rdx hs
     ⟨dR s₀, by simp [h.wr, hp.wr], Offset.contains_base _ (by omega_using [hj, hC]) (by omega_using [hj, hL])⟩
     ⟨sR s₀, by simp [h.rd, h.wr, hp.rd, hp.wr], Offset.contains_base _ (by omega_using [hj, hC]) (by omega_using [hj, hL])⟩
     ⟨bR s₀, by simp [h.rd, h.wr, hp.rd, hp.wr], by
-      simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; omega_using [hC]⟩)
-    fun s' hq => ?_
+      simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; omega_using [hC]⟩))
+    fun s' ⟨hq, hx⟩ => ?_
   obtain F : Frame (frameR s₀) s.mem s'.mem :=
     hq.frame.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -845,7 +866,8 @@ theorem buf_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s₀
     simp only [List.mem_singleton] at hr; subst hr
     exact hR.sub_right sw
   refine ⟨by rw [hq.keep _ (by decide) (by decide) (by decide), h.rbx],
-    by rw [hq.keep _ (by decide) (by decide) (by decide), h.rbp],
+    by rw [hx]; exact h.src,
+    by rw [hq.keep _ (by decide) (by decide) (by decide), h.r9],
     by rw [hq.keep _ (by decide) (by decide) (by decide), h.r13],
     by rw [hq.keep _ (by decide) (by decide) (by decide), h.r12],
     by rw [hq.keep _ (by decide) (by decide) (by decide), h.rsi],
@@ -853,7 +875,7 @@ theorem buf_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s₀
     hq.rd.trans h.rd, hq.wr.trans h.wr, ?_, fun k hk => ?_, ?_, h.frame.trans F, fun t ht => ?_⟩
   · have hr' : r ≠ .rax ∧ r ≠ .r8 ∧ r ≠ .rcx := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl <;> decide
     rw [hq.keep r hr'.1 hr'.2.1 hr'.2.2]; exact h.keep r hr
   · rw [stateAt_frame hq.frame (hd _ hp.st_d), h.cnt]
   · by_cases hin : P s₀ j ≤ k ∧ k < P s₀ j + C s₀ j
@@ -890,7 +912,7 @@ theorem buf_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s₀
 
 def nextInstrs : List Instr :=
   [.mov32 .rax (.mem (at_ .rbx 48)), .alu32 .add .rax (.imm 1), .store32 (at_ .rbx 48) .rax,
-    .alu .add .rbp (.reg .rdx), .alu .add .r13 (.reg .rdx), .alu .sub .r12 (.reg .rdx)]
+    .alu .add .r9 (.reg .rdx), .xop (.movq .xmm0 .r9), .alu .add .r13 (.reg .rdx), .alu .sub .r12 (.reg .rdx)]
 
 theorem P_succ {s₀ : State} {j : Nat} (hj : P s₀ j < L s₀) : P s₀ (j + 1) = P s₀ j + C s₀ j := by
   simp only [P, C] at *; omega
@@ -911,8 +933,8 @@ theorem next_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s�
   apply WP.of_runBlock
   simp (config := {decide := true}) only [nextInstrs, runBlock_cons, runStep_some, runBlock_nil, exec,
     ea_at, readSrc, readSrc32, execAlu, execAlu32, arithFlags, State.load32, State.store32,
-    State.setReg, State.setReg32, State.setFlags, h.rbx, i₁, o₁, ite_true, ite_false, Option.map_some,
-    Option.bind_some, Option.some.injEq, exists_eq_left', BitVec.setWidth_setWidth_of_le,
+    State.setReg, State.setReg32, State.setFlags, XOp.exec, State.setXmm, h.rbx, i₁, o₁, ite_true, ite_false,
+    Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left', BitVec.setWidth_setWidth_of_le,
     BitVec.setWidth_eq]
   obtain hv : s.mem.readW (st s₀ + BitVec.ofInt 64 ((48 : Nat) : Int)) 32 = (ctr (S0 s₀) j)[12]'(by decide) := by
     rw [← h.cnt]; simp [stateAt]
@@ -923,7 +945,7 @@ theorem next_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s�
   obtain hrdx : (s.gpr .rdx).toNat = C s₀ j := by rw [h.rdx, toNat_ofNat_lt (by lit_omega)]
   refine ⟨⟨by simp (config := {decide := true}) [h.rbx], ?_, ?_, ?_, by simp (config := {decide := true}) [h.rsi],
     fun r hr => ?_, h.rd, h.wr, ?_, fun k hk => ?_, ?_, ?_⟩, ?_⟩
-  · simp (config := {decide := true}) only [ite_true, ite_false, h.rbp, h.rdx, hP, BitVec.ofNat_add,
+  · simp (config := {decide := true}) only [ite_true, lo_movq', h.r9, h.rdx, hP, BitVec.ofNat_add,
       BitVec.add_assoc]
   · simp (config := {decide := true}) only [ite_true, ite_false, h.r13, h.rdx, hP, BitVec.ofNat_add,
       BitVec.add_assoc]
@@ -932,9 +954,9 @@ theorem next_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s�
     rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, hr12, hrdx]; omega_using [hCL]), hr12, hrdx,
       toNat_ofNat_lt (by lit_omega)]
     omega_using [hP]
-  · have hr' : r ≠ .r12 ∧ r ≠ .r13 ∧ r ≠ .rbp ∧ r ≠ .rax := by
+  · have hr' : r ≠ .r12 ∧ r ≠ .r13 ∧ r ≠ .r9 ∧ r ≠ .rax := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> decide
+      rcases hr with rfl | rfl | rfl | rfl <;> decide
     simp only [hr'.1, hr'.2.1, hr'.2.2.1, hr'.2.2.2, ite_false]; exact h.keep r hr
   · dsimp only; rw [stateAt_writeW_counter, h.cnt, ctr_succ]
   · dsimp only
@@ -950,9 +972,9 @@ theorem next_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s�
 
 theorem body_eq : body =
     .seq (.block [.mov .rdi (.reg .rbx)]) (.seq (.call "vg_chacha20_block" Impl.ChaCha20.X86_64.block)
-    (.seq (.block [.mov .rdx (.reg .r12), .alu .cmp .r12 (.imm 64)])
+    (.seq (.block [.movqR .r9 .xmm0, .mov .rdx (.reg .r12), .alu .cmp .r12 (.imm 64)])
     (.seq (.ite .b (.block []) (.block [.mov32 .rdx (.imm 64)]))
-    (.seq (Impl.ChaCha20.X86_64.XorBuf.xorBufTo .r13 .rbp .rsi) (.block nextInstrs))))) := rfl
+    (.seq (Impl.ChaCha20.X86_64.XorBuf.xorBufTo .r13 .r9 .rsi) (.block nextInstrs))))) := rfl
 
 theorem body_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j < L s₀) {s : State}
     (h : OInv s₀ j s) :
@@ -1014,7 +1036,7 @@ theorem epilogue_ok {s₀ : State} (hp : XPre s₀) {j : Nat} (hj : P s₀ j = L
 /-! ## The whole function -/
 
 theorem xor_eq : Impl.ChaCha20.X86_64.Xor.xor =
-    .seq (.block (save ++ ([.mov .rbx (.reg .rdi), .mov .rbp (.reg .rsi), .mov .r12 (.reg .rdx),
+    .seq (.block (save ++ ([.mov .rbx (.reg .rdi), .xop (.movq .xmm0 .rsi), .mov .r12 (.reg .rdx),
       .mov .r13 (.reg .r8), .mov .rsi (.reg .rcx), .alu .test .r12 (.reg .r12)] : List Instr)))
     (.seq (.ite .e (.block []) (.loop body .ne)) (.block restore)) := rfl
 
@@ -1081,6 +1103,6 @@ theorem agree₀ {k : Nat} {s₁ s₂ : State} (h₁ : (Proof.ChaCha20.xorTo k).
 
 theorem xor_ctTo : ConstantTime isa (Proof.ChaCha20.xorTo 8).pre (Proof.ChaCha20.xorTo 8).pub
     Impl.ChaCha20.X86_64.Xor.xor :=
-  VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
+  VG.Taint.constantTime (A := taintX) (τ₀, []) (fun _ _ h₁ h₂ hp => (agree₀ h₁ h₂ hp).toX) (by taint_decide)
 
 end VG.Proof.ChaCha20.X86_64.Xor

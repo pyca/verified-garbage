@@ -6,7 +6,6 @@
 
 vg_chacha20_block:
 	mov QWORD PTR [rsi+144], rbx
-	mov QWORD PTR [rsi+152], rbp
 	mov QWORD PTR [rsi+160], r12
 	mov QWORD PTR [rsi+168], r13
 	mov QWORD PTR [rsi+176], r14
@@ -33,10 +32,10 @@ vg_chacha20_block:
 	mov DWORD PTR [rsi+100], eax
 	mov eax, DWORD PTR [rdi+40]
 	mov DWORD PTR [rsi+104], eax
-	mov DWORD PTR [rsi+136], eax
+	movq xmm4, rax
 	mov eax, DWORD PTR [rdi+44]
 	mov DWORD PTR [rsi+108], eax
-	mov DWORD PTR [rsi+140], eax
+	movq xmm5, rax
 	mov eax, DWORD PTR [rdi+48]
 	mov DWORD PTR [rsi+112], eax
 	mov eax, DWORD PTR [rdi+52]
@@ -50,7 +49,6 @@ vg_chacha20_block:
 	mov ecx, DWORD PTR [rsi+72]
 	mov edx, DWORD PTR [rsi+76]
 	mov edi, DWORD PTR [rsi+80]
-	mov ebp, DWORD PTR [rsi+84]
 	mov r8d, DWORD PTR [rsi+88]
 	mov r9d, DWORD PTR [rsi+92]
 	mov r14d, DWORD PTR [rsi+96]
@@ -59,6 +57,8 @@ vg_chacha20_block:
 	mov r11d, DWORD PTR [rsi+116]
 	mov r12d, DWORD PTR [rsi+120]
 	mov r13d, DWORD PTR [rsi+124]
+	movq xmm1, rsi
+	mov esi, DWORD PTR [rsi+84]
 	add eax, edi
 	xor r10d, eax
 	ror r10d, 16
@@ -71,22 +71,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -111,18 +111,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -135,10 +135,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -175,22 +175,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -215,18 +215,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -239,10 +239,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -279,22 +279,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -319,18 +319,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -343,10 +343,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -383,22 +383,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -423,18 +423,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -447,10 +447,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -487,22 +487,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -527,18 +527,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -551,10 +551,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -591,22 +591,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -631,18 +631,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -655,10 +655,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -695,22 +695,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -735,18 +735,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -759,10 +759,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -799,22 +799,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -839,18 +839,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -863,10 +863,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -903,22 +903,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -943,18 +943,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -967,10 +967,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -1007,22 +1007,22 @@ vg_chacha20_block:
 	add r14d, r10d
 	xor edi, r14d
 	ror edi, 25
-	add ebx, ebp
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 16
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 20
-	add ebx, ebp
+	xor esi, r15d
+	ror esi, 20
+	add ebx, esi
 	xor r11d, ebx
 	ror r11d, 24
 	add r15d, r11d
-	xor ebp, r15d
-	ror ebp, 25
-	mov DWORD PTR [rsi+128], r14d
-	mov DWORD PTR [rsi+132], r15d
-	mov r14d, DWORD PTR [rsi+136]
-	mov r15d, DWORD PTR [rsi+140]
+	xor esi, r15d
+	ror esi, 25
+	movq xmm2, r14
+	movq xmm3, r15
+	movq r14, xmm4
+	movq r15, xmm5
 	add ecx, r8d
 	xor r12d, ecx
 	ror r12d, 16
@@ -1047,18 +1047,18 @@ vg_chacha20_block:
 	add r15d, r13d
 	xor r9d, r15d
 	ror r9d, 25
-	add eax, ebp
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 16
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 20
-	add eax, ebp
+	xor esi, r14d
+	ror esi, 20
+	add eax, esi
 	xor r13d, eax
 	ror r13d, 24
 	add r14d, r13d
-	xor ebp, r14d
-	ror ebp, 25
+	xor esi, r14d
+	ror esi, 25
 	add ebx, r8d
 	xor r10d, ebx
 	ror r10d, 16
@@ -1071,10 +1071,10 @@ vg_chacha20_block:
 	add r15d, r10d
 	xor r8d, r15d
 	ror r8d, 25
-	mov DWORD PTR [rsi+136], r14d
-	mov DWORD PTR [rsi+140], r15d
-	mov r14d, DWORD PTR [rsi+128]
-	mov r15d, DWORD PTR [rsi+132]
+	movq xmm4, r14
+	movq xmm5, r15
+	movq r14, xmm2
+	movq r15, xmm3
 	add ecx, r9d
 	xor r11d, ecx
 	ror r11d, 16
@@ -1099,19 +1099,22 @@ vg_chacha20_block:
 	add r15d, r12d
 	xor edi, r15d
 	ror edi, 25
+	movq xmm2, rsi
+	movq rsi, xmm1
 	mov DWORD PTR [rsi], eax
 	mov DWORD PTR [rsi+4], ebx
 	mov DWORD PTR [rsi+8], ecx
 	mov DWORD PTR [rsi+12], edx
 	mov DWORD PTR [rsi+16], edi
-	mov DWORD PTR [rsi+20], ebp
+	movq rax, xmm2
+	mov DWORD PTR [rsi+20], eax
 	mov DWORD PTR [rsi+24], r8d
 	mov DWORD PTR [rsi+28], r9d
 	mov DWORD PTR [rsi+32], r14d
 	mov DWORD PTR [rsi+36], r15d
-	mov eax, DWORD PTR [rsi+136]
+	movq rax, xmm4
 	mov DWORD PTR [rsi+40], eax
-	mov eax, DWORD PTR [rsi+140]
+	movq rax, xmm5
 	mov DWORD PTR [rsi+44], eax
 	mov DWORD PTR [rsi+48], r10d
 	mov DWORD PTR [rsi+52], r11d
@@ -1166,7 +1169,6 @@ vg_chacha20_block:
 	add eax, DWORD PTR [rsi+124]
 	mov DWORD PTR [rsi+60], eax
 	mov rbx, QWORD PTR [rsi+144]
-	mov rbp, QWORD PTR [rsi+152]
 	mov r12, QWORD PTR [rsi+160]
 	mov r13, QWORD PTR [rsi+168]
 	mov r14, QWORD PTR [rsi+176]
