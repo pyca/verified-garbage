@@ -53,6 +53,18 @@ theorem ptr8_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .
   xrun [i1, i2, i3]
   all_goals rfl
 
+theorem mov14_ok (s : State) : WP isa (.block [.mov .r14 (.reg .rsi)]) s fun t =>
+    (t.gpr .r14 = s.gpr .rsi ∧ t.mem = s.mem ∧ t.syms = s.syms) ∧ KeepRegs [.r14] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+  all_goals rfl
+
+theorem movsi_ok (s : State) : WP isa (.block [.mov .rsi (.reg .r14)]) s fun t =>
+    (t.gpr .rsi = s.gpr .r14 ∧ t.mem = s.mem ∧ t.syms = s.syms) ∧ KeepRegs [.rsi] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+  all_goals rfl
+
 /-- What the set-up writes. -/
 def initW : List (Nat × Nat) := [(1696, 56), (1760, 240)]
 
@@ -461,8 +473,6 @@ open Spec.Weierstrass
 /-- What the comb writes. -/
 def fW8 : List (Nat × Nat) := [(736, 192), (1696, 304), (2240, 5920)]
 
-/-- The registers the comb changes, `rdi` back where it was. -/
-def clob8 : List Reg := .rsi :: VG.Proof.Weierstrass.X86_64.powClob 6
 
 theorem c0_eq : P384.HComb.c0 = (2 ^ 384 - 1 - Spec.P384.curve.n) / 2 := by unfold P384.HComb.c0; rfl
 
@@ -472,21 +482,22 @@ theorem half8 (hL : Law Spec.P384.curve) : P384Digits.Half Spec.P384.curve (ptN 
 
 theorem res21 : (iSlots UI itemsC)[21]? = some (some [1, 1, 1, 1]) := by decide +kernel
 
-theorem regs8 : ∀ r : Reg, r ∉ clob8 → r ≠ .rdi → r ∉ [.rdx, .rdi, .rax, .r10] ∧ r ∉ pClob ∧
-    r ∉ [.rax, .r8, .r10, .r9, .r11, .rdi] := by
-  intro r; cases r <;> decide
+theorem regs8 : ∀ r : Reg, r ∉ VG.Proof.Weierstrass.X86_64.powClob 6 → r ≠ .rdi → r ≠ .rsi →
+    r ∉ [.rdx, .rdi, .rax, .r10] ∧ r ∉ [Reg.rsi] ∧ r ∉ pClob ∧ r ∉ [Reg.r14] ∧ r ∉ [.rax, .r8, .r10, .r9, .r11, .rdi] := by
+  intro r; cases r <;> simp [VG.Proof.Weierstrass.X86_64.powClob, VG.Proof.Mont.X86_64.clob, Impl.Mont.X86_64.acc, pClob]
 
 theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base)
     {T : Addr} (hT : Tab8 base T s) (hL : Law Spec.P384.curve) {k : Nat} (hk : wordsVal s.mem base 1552 6 = k) :
-    WP isa (comb M).inline s fun t => KeepRegs clob8 s t ∧ Unch base fW8 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
+    WP isa (comb M).inline s fun t => KeepRegs (VG.Proof.Weierstrass.X86_64.powClob 6) s t ∧ Unch base fW8 s.mem t.mem ∧ ModOkW M 8192 p t.mem base ∧
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       (0 < k → k < Spec.P384.curve.n → Rep Spec.P384.curve (tm base t.mem 736) (tm base t.mem 784) (tm base t.mem 832)
         (mul k (G Spec.P384.curve))) := by
   have hn := hs.nowrap
-  have e0 : (comb M).inline = Code.seq (.block init) (Code.seq (P384Tree.itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI)
-      (car2Z ++ mulZ) P384Tree.slotItems.1) (Code.seq (.block fin) (VG.Impl.Fe48.X86_64.P384.Comb8.toR M).inline)) := by
-    show Code.seq _ (Code.seq (P384Tree.itemsCodeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb.mul8
-      P384Tree.slotItems.1).inline _) = _
+  have e0 : (comb M).inline = Code.seq (.block init) (Code.seq (.block [.mov .r14 (.reg .rsi)])
+      (Code.seq (P384Tree.itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) P384Tree.slotItems.1)
+      (Code.seq (.block [.mov .rsi (.reg .r14)]) (Code.seq (.block fin) (VG.Impl.Fe48.X86_64.P384.Comb8.toR M).inline)))) := by
+    show Code.seq _ (Code.seq _ (Code.seq (P384Tree.itemsCodeP 0 32 (P384.sqr4 .ifma) (P384.mul4 .ifma) P384.Comb.mul8
+      P384Tree.slotItems.1).inline _)) = _
     rw [itemsP_inline]; rfl
   rw [e0]
   refine WP.seq (WP.mono (init8_ok hs) fun a ⟨av, kv, adi, a10, a9, a11, asy, ka, Ua⟩ => ?_)
@@ -498,26 +509,41 @@ theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
     show Mont.word a.mem base (KI + 8 * i) = _
     rw [HComb4.words_of kv hi]
     exact congrArg _ ((by decide +kernel : ∀ i < 30, P384.knum / 2 ^ (64 * i) % 2 ^ 64 = VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0) i hi)
-  refine WP.seq (WP.mono (items8_ok hn hwa adi a10 (by rw [a9, hT.sym]) a11 hka hTa hT.far)
+  refine WP.seq (WP.mono (mov14_ok a) fun a₁ ⟨⟨a14, am, asy₁⟩, ka₁⟩ => ?_)
+  have k1 (r : Reg) (hr : r ≠ .r14) : a₁.gpr r = a.gpr r := ka₁.gpr r (by simp only [List.mem_singleton]; exact hr)
+  have hwa₁ : (⟨base, 8192⟩ : Region) ∈ a₁.wr := by rw [ka₁.wr]; exact hwa
+  have hTa₁ : TblMem a₁ T words := hTa.of_unch (W := []) (by rw [ka₁.rd, ka₁.wr]) (by rw [am]; exact Unch.refl _ _ _) (by decide) hT.far
+  refine WP.seq (WP.mono (items8_ok hn hwa₁ (by rw [k1 _ (by decide), adi]) (by rw [k1 _ (by decide), a10])
+    (by rw [k1 _ (by decide), a9, hT.sym]) (by rw [k1 _ (by decide), a11]) (by rw [am]; exact hka) hTa₁ hT.far)
     fun u ⟨rdu, wru, Uu, gu, hSu⟩ => ?_)
-  have hwu : (⟨base, 8192⟩ : Region) ∈ u.wr := by rw [wru]; exact hwa
-  refine WP.seq (WP.mono (fin8_ok hn hwu (by rw [gu _ (by decide), adi]) hSu res21) fun v ⟨hcv, hdv, kv', Uv⟩ => ?_)
+  refine WP.seq (WP.mono (movsi_ok u) fun u₁ ⟨⟨usi, um, usy⟩, ku₁⟩ => ?_)
+  have hwu : (⟨base, 8192⟩ : Region) ∈ u₁.wr := by rw [ku₁.wr, wru]; exact hwa₁
+  have udi : u₁.gpr .rdi = base + BitVec.ofNat 64 2240 := by
+    rw [ku₁.gpr _ (by decide), gu _ (by decide), k1 _ (by decide), adi]
+  have hSu₁ := SHolds.congr (s := u) (t := u₁) (fun i us _ j _ k _ => by
+    rw [pl_slotA _ _ (by omega), pl_slotA _ _ (by omega), um, ku₁.gpr _ (by decide)]) hSu
+  rw [am] at hSu₁
+  refine WP.seq (WP.mono (fin8_ok hn hwu udi hSu₁ res21) fun v ⟨hcv, hdv, kv', Uv⟩ => ?_)
   have hH : Holds 0 8 v [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 1⟩, ⟨0, 3, 1⟩]
       (iVals (xS a.mem (base + BitVec.ofNat 64 1696) Impl.P384.hcomb68) (fun _ _ => (0 : Fin p)) itemsC 21) := by
     intro i hi
     obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by simp only [List.length_cons, List.length_nil] at hi; omega
     all_goals exact hdv _ (by decide)
-  have Usv : Unch base fW8 s.mem v.mem := ((Ua.trans Uu).trans Uv).cover (by decide)
+  have Uu' : Unch base [(2240, 5920)] a.mem u₁.mem := by rw [um, ← am]; exact Uu
+  have Usv : Unch base fW8 s.mem v.mem := ((Ua.trans Uu').trans Uv).cover (by decide)
   refine WP.mono (toR8_ok h hcv (hM.unch Usv (by rw [h.n, h.mo]; decide) hn)
     (K := [⟨0, 0, 1⟩, ⟨0, 1, 1⟩, ⟨0, 2, 1⟩, ⟨0, 3, 1⟩]) ⟨by decide, by decide⟩ hH) fun t ⟨Ft, Mt, lt, ex, ey, ez⟩ => ?_
-  have Ut : Unch base fW8 s.mem t.mem := (((Ua.trans Uu).trans Uv).trans Ft.unch).cover (by decide)
-  refine ⟨⟨fun r hr => ?_, by rw [Ft.keep.rd, kv'.rd, rdu, ka.rd], by rw [Ft.keep.wr, kv'.wr, wru, ka.wr]⟩, Ut, Mt, lt, fun h0 h1 => ?_⟩
-  · have hr' : r ∉ VG.Proof.Weierstrass.X86_64.powClob 6 := fun m => hr (List.mem_cons_of_mem _ m)
-    rw [Ft.keep.gpr r hr']
+  have Ut : Unch base fW8 s.mem t.mem := (((Ua.trans Uu').trans Uv).trans Ft.unch).cover (by decide)
+  refine ⟨⟨fun r hr => ?_, by rw [Ft.keep.rd, kv'.rd, ku₁.rd, rdu, ka₁.rd, ka.rd],
+    by rw [Ft.keep.wr, kv'.wr, ku₁.wr, wru, ka₁.wr, ka.wr]⟩, Ut, Mt, lt, fun h0 h1 => ?_⟩
+  · rw [Ft.keep.gpr r hr]
     by_cases hd : r = .rdi
     · subst hd; rw [hcv.scr.rdi, hs.rdi]
-    · obtain ⟨n1, n2, n3⟩ := regs8 r hr hd
-      rw [kv'.gpr r n1, gu r n2, ka.gpr r n3]
+    · by_cases hsi : r = .rsi
+      · subst hsi
+        rw [kv'.gpr _ (by decide), usi, gu _ (by decide), a14, ka.gpr _ (by decide)]
+      · obtain ⟨n1, n2, n3, n4, n5⟩ := regs8 r hr hd hsi
+        rw [kv'.gpr r n1, ku₁.gpr r n2, gu r n3, ka₁.gpr r n4, ka.gpr r n5]
   · have hS : CombStep.ScalarOk a.mem (base + BitVec.ofNat 64 1696) (k + (2 ^ 384 - 1 - Spec.P384.curve.n) / 2) :=
       CombStep.scalarOk_of_words (by rw [show (1696 : Nat) = BOFF from rfl, av, hk, c0_eq])
     have hO := VG.Proof.P384.hcomb68Ok hL

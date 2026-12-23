@@ -68,10 +68,13 @@ def toR (M : Mod) : Prog isa :=
       pack M 2 Comb.RZ ++ setConst 6 Comb.DX (2 ^ 768 % Spec.P384.p)))
     (fprogB M [.mul Comb.RX Comb.RX Comb.DX, .mul Comb.RY Comb.RY Comb.DX, .mul Comb.RZ Comb.RZ Comb.DX])
 
-/-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. -/
+/-- `[k]G` into `R`, in projective coordinates, for the `k` at `KS`, below the order and not zero. The products
+change `rsi` and keep `r14`, so `rsi` waits in `r14` while they run. -/
 def comb (M : Mod) : Prog isa :=
   .seq (.block init) <|
+  .seq (.block [.mov .r14 (.reg .rsi)]) <|
   .seq (P384Tree.itemsCodeP 0 32 sqr4 mul4 Comb.mul8 P384Tree.slotItems.1) <|
+  .seq (.block [.mov .rsi (.reg .r14)]) <|
   .seq (.block fin) (toR M)
 
 end VG.Impl.Fe48.X86_64.P384.Comb8
