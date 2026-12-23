@@ -39,7 +39,7 @@ open VG.Proof.CmacAes.Stream.X86_64 (toNat_add_lt)
 open VG.Proof.CmacAes.X86_64 (offset_nat zero2)
 open VG.Impl.CmacAes.X86_64 (at_)
 open VG.X86_64.RegUpd
-open VG.Impl.AesSiv.X86_64 (zero16)
+open VG.Impl.AesSiv.X86_64 (zero16 roundsOff)
 
 /-- The regions of the arguments, with the working space in the layout `g`. -/
 structure Env (g : Lay) (s₀ : State) (C D P W : Addr) (R L : Nat) : Prop where
@@ -69,11 +69,11 @@ structure Env (g : Lay) (s₀ : State) (C D P W : Addr) (R L : Nat) : Prop where
   lt : L < 2 ^ 64
 
 /-- The registers that hold the arguments while the code runs: the context
-in `rbx`, the rounds in `rbp`, `D` in `r12`, the data in `r13` (`r14` bytes)
+in `rbx`, the rounds at `W + roundsOff` (`rbp` unchanged), `D` in `r12`, the data in `r13` (`r14` bytes)
 and the working space in `r15`. -/
 structure Regs (s₀ : State) (C D P W : Addr) (R L : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = C
-  rbp : s.gpr .rbp = BitVec.ofNat 64 R
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = D
   r13 : s.gpr .r13 = P
   r14 : s.gpr .r14 = BitVec.ofNat 64 L
@@ -81,13 +81,28 @@ structure Regs (s₀ : State) (C D P W : Addr) (R L : Nat) (s : State) : Prop wh
   rsp : s.gpr .rsp = s₀.gpr .rsp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
+  rnd : s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = BitVec.ofNat 64 R
 
 theorem Regs.keep {s₀ s s' : State} {C D P W : Addr} {R L : Nat} (h : Regs s₀ C D P W R L s)
-    (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
+    (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hm : s'.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64) :
     Regs s₀ C D P W R L s' :=
   ⟨by rw [hs _ (by decide), h.rbx], by rw [hs _ (by decide), h.rbp], by rw [hs _ (by decide), h.r12],
     by rw [hs _ (by decide), h.r13], by rw [hs _ (by decide), h.r14], by rw [hs _ (by decide), h.r15],
-    by rw [hs _ (by decide), h.rsp], by rw [hrd, h.rd], by rw [hwr, h.wr]⟩
+    by rw [hs _ (by decide), h.rsp], by rw [hrd, h.rd], by rw [hwr, h.wr], by rw [hm, h.rnd]⟩
+
+/-- `Regs.keep` over code that leaves memory as it was. -/
+theorem Regs.keepM {s₀ s s' : State} {C D P W : Addr} {R L : Nat} (h : Regs s₀ C D P W R L s)
+    (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hm : s'.mem = s.mem) : Regs s₀ C D P W R L s' :=
+  h.keep hs hrd hwr (by rw [hm])
+
+/-- `Regs.keep` over code that writes only regions that miss the rounds' slot. -/
+theorem Regs.keepF {s₀ s s' : State} {C D P W : Addr} {R L : Nat} (h : Regs s₀ C D P W R L s)
+    (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    {rs : List Region} (hf : Frame rs s.mem s'.mem)
+    (hd : ∀ r ∈ rs, (⟨W + BitVec.ofNat 64 roundsOff, 8⟩ : Region).Disjoint r) : Regs s₀ C D P W R L s' :=
+  h.keep hs hrd hwr (hf.readW (Region.contains_self _ _) hd (by decide))
 
 /-- A region at an offset of one of `rs`. -/
 theorem cov_off {rs : List Region} {r : Region} (hr : r ∈ rs) {off n : Nat} (h : off + n ≤ r.len) :
@@ -121,12 +136,11 @@ theorem ctxCiph_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {C : 
 /-- The registers the taint analysis needs public around the calls. -/
 theorem regs_agree {s₀ s₀' a b : State} {C D P W : Addr} {R L : Nat} (hq : s₀.gpr .rsp = s₀'.gpr .rsp) (ha : Regs s₀ C D P W R L a)
     (hb : Regs s₀' C D P W R L b) :
-    taint.Agree (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) a b := by
+    taint.Agree (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) a b := by
   refine Taint.agree_ofRegs fun r hr => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [ha.rbx, hb.rbx]
-  · rw [ha.rbp, hb.rbp]
   · rw [ha.r12, hb.r12]
   · rw [ha.r13, hb.r13]
   · rw [ha.r14, hb.r14]
@@ -203,8 +217,65 @@ theorem dX (h : Env g s₀ C D P W R L) {d n : Nat} (hd : d + n ≤ 256) :
     (⟨W + BitVec.ofNat 64 d, n⟩ : Region).Disjoint ⟨W + BitVec.ofNat 64 256, g.xn⟩ :=
   Offset.disjoint W (Or.inl hd) (by omega_using [hd]) (by have := h.xle; omega_using [this])
 
+/-- The rounds' slot misses a block of the code's own part of the working
+space that does not hold it. -/
+theorem rndW (_h : Env g s₀ C D P W R L) {d n : Nat} (hd : d + n ≤ 256) (hs : d + n ≤ roundsOff ∨ roundsOff + 8 ≤ d) :
+    (⟨W + BitVec.ofNat 64 roundsOff, 8⟩ : Region).Disjoint ⟨W + BitVec.ofNat 64 d, n⟩ :=
+  Offset.disjoint W (by unfold roundsOff Impl.AesSiv.X86_64.saveOff at hs ⊢; omega_using [hs])
+    (by unfold roundsOff Impl.AesSiv.X86_64.saveOff; omega_using []) (by omega_using [hd])
+
+/-- The rounds' slot misses what the calls may write. -/
+theorem rndX (h : Env g s₀ C D P W R L) :
+    (⟨W + BitVec.ofNat 64 roundsOff, 8⟩ : Region).Disjoint ⟨W + BitVec.ofNat 64 256, g.xn⟩ :=
+  h.dX (by decide)
+
+/-- The rounds' slot misses the stack below the return address. -/
+theorem rndS (h : Env g s₀ C D P W R L) :
+    (⟨W + BitVec.ofNat 64 roundsOff, 8⟩ : Region).Disjoint (below (s₀.gpr .rsp) 16) :=
+  (h.stk_w.sub_right (h.sW (by decide))).symm
+
+/-- The rounds' slot misses what a call with the state at `W + o` writes. -/
+theorem rndCall (h : Env g s₀ C D P W R L) {o n : Nat} (ho : o + n ≤ roundsOff) :
+    ∀ r ∈ [(⟨W + BitVec.ofNat 64 o, n⟩ : Region), ⟨W + BitVec.ofNat 64 256, g.xn⟩, below (s₀.gpr .rsp) 16],
+      (⟨W + BitVec.ofNat 64 roundsOff, 8⟩ : Region).Disjoint r := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact h.rndW (by unfold roundsOff Impl.AesSiv.X86_64.saveOff at ho; omega_using [ho]) (Or.inl ho)
+  · exact h.rndX
+  · exact h.rndS
+
 theorem wrapX (h : Env g s₀ C D P W R L) : (W + BitVec.ofNat 64 256).toNat + g.xn ≤ 2 ^ 64 := by
   rw [toNat_add_lt W h.wW h.lay.lt]; omega_using [h.lay.le, h.wW]
+
+/-- A block as its first instruction, then the rest. -/
+theorem runBlock_cons_split (a : Instr) (l : List Instr) (s : State) :
+    runBlock isa (a :: l) s = (runBlock isa [a] s).bind (runBlock isa l) := by
+  show (isa.exec a s).bind _ = ((isa.exec a s).bind _).bind _
+  cases isa.exec a s <;> rfl
+
+/-- The rounds loaded into `rsi` from their slot. -/
+theorem rsi_load (h : Env g s₀ C D P W R L) {s : State} (h15 : s.gpr .r15 = W) (hrd : s.rd = s₀.rd)
+    (hwr : s.wr = s₀.wr) (hR : s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = BitVec.ofNat 64 R) :
+    ∃ s', runBlock isa [.mov .rsi (.mem (at_ .r15 roundsOff))] s = some s' ∧
+      s'.gpr .rsi = BitVec.ofNat 64 R ∧ (∀ r, r ≠ .rsi → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.zf = s.zf ∧ s'.cf = s.cf := by
+  have r := h.inRW hrd hwr (d := roundsOff) (n := 8) (by decide)
+  refine ⟨_, by
+    simp only [runBlock_cons, at_, exec, readSrc, State.load64, State.ea,
+      offset_nat, h15, r]
+    rfl, ?_⟩
+  exact ⟨by simp only [gpr_setReg, ite_true]; exact hR, fun q hq => by simp [gpr_setReg, hq], rfl, rfl, rfl,
+    rfl, rfl⟩
+
+/-- The rounds loaded into `rsi` from their slot, with the registers kept. -/
+theorem rsi_ok (h : Env g s₀ C D P W R L) {s : State} (hr : Regs s₀ C D P W R L s) :
+    ∃ s', runBlock isa [.mov .rsi (.mem (at_ .r15 roundsOff))] s = some s' ∧
+      s'.gpr .rsi = BitVec.ofNat 64 R ∧ (∀ r, r ≠ .rsi → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.zf = s.zf ∧ s'.cf = s.cf ∧ Regs s₀ C D P W R L s' := by
+  obtain ⟨s', run, rsi, g', m', rd', wr', zf', cf'⟩ := h.rsi_load hr.r15 hr.rd hr.wr hr.rnd
+  refine ⟨s', run, rsi, g', m', rd', wr', zf', cf', hr.keepM (fun q hq => g' q ?_) rd' wr' m'⟩
+  rintro rfl; revert hq; decide
 
 /-- A message for the CMAC functions: `n` bytes at `Q`, which miss the state at
 `W + o`, what the functions called may write of the working space and the
@@ -385,5 +456,45 @@ theorem cargs (h : Env g s₀ C D P W R L) {s : State} (hrd : s.rd = s₀.rd) (h
   zero := hz
 
 end Env
+
+section Rnd
+
+variable {g : Lay} {s₀ : State} {C D P W : Addr} {R L : Nat}
+
+/-- Zeroing a block that misses the rounds' slot leaves it. -/
+theorem rnd_zero2 (h : Env g s₀ C D P W R L) (m : Mem) {d : Nat} (hd : d + 16 ≤ 256)
+    (hs : d + 16 ≤ roundsOff ∨ roundsOff + 8 ≤ d) :
+    (zero2 m (W + BitVec.ofNat 64 d)).readW (W + BitVec.ofNat 64 roundsOff) 64 =
+      m.readW (W + BitVec.ofNat 64 roundsOff) 64 :=
+  (Proof.CmacAes.X86_64.frame_store2 _ _ _).readW (Region.contains_self _ _) (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact h.rndW hd hs) (by decide)
+
+/-- The rounds' slot after a call that writes the state at `W + o`. -/
+theorem rnd_call (h : Env g s₀ C D P W R L) {s s' : State} (hsp : s.gpr .rsp = s₀.gpr .rsp) {o n : Nat}
+    (ho : o + n ≤ roundsOff) {X : Region} (hX : X = ⟨W + BitVec.ofNat 64 256, g.xn⟩)
+    (hf : Frame [⟨W + BitVec.ofNat 64 o, n⟩, X, below (s.gpr .rsp) 16] s.mem s'.mem) :
+    s'.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 := by
+  subst hX; rw [hsp] at hf
+  exact hf.readW (Region.contains_self _ _) (h.rndCall ho) (by decide)
+
+/-- The rounds' slot after code that writes one block of the working space that misses it. -/
+theorem rnd_frame1 (h : Env g s₀ C D P W R L) {m m' : Mem} {d n : Nat} (hd : d + n ≤ 256)
+    (hs : d + n ≤ roundsOff ∨ roundsOff + 8 ≤ d) (hf : Frame [⟨W + BitVec.ofNat 64 d, n⟩] m m') :
+    m'.readW (W + BitVec.ofNat 64 roundsOff) 64 = m.readW (W + BitVec.ofNat 64 roundsOff) 64 :=
+  hf.readW (Region.contains_self _ _) (fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact h.rndW hd hs) (by decide)
+
+/-- … and two. -/
+theorem rnd_frame2 (h : Env g s₀ C D P W R L) {m m' : Mem} {d n e k : Nat} (hd : d + n ≤ 256)
+    (hs : d + n ≤ roundsOff ∨ roundsOff + 8 ≤ d) (he : e + k ≤ 256) (ht : e + k ≤ roundsOff ∨ roundsOff + 8 ≤ e)
+    (hf : Frame [⟨W + BitVec.ofNat 64 d, n⟩, ⟨W + BitVec.ofNat 64 e, k⟩] m m') :
+    m'.readW (W + BitVec.ofNat 64 roundsOff) 64 = m.readW (W + BitVec.ofNat 64 roundsOff) 64 :=
+  hf.readW (Region.contains_self _ _) (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact h.rndW hd hs
+    · exact h.rndW he ht) (by decide)
+
+end Rnd
 
 end VG.Proof.AesSiv.X86_64

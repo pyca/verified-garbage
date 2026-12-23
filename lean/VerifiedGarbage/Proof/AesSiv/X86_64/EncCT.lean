@@ -79,7 +79,7 @@ variable {g : Lay} {s₀ : State} {C D P W : Addr} {R L : Nat}
 /-- The registers of block `i`. -/
 structure CR (s₀ : State) (C D P W : Addr) (R L i : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = C
-  rbp : s.gpr .rbp = BitVec.ofNat 64 R
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = D
   r13 : s.gpr .r13 = P + BitVec.ofNat 64 (16 * i)
   r14 : s.gpr .r14 = BitVec.ofNat 64 (L - 16 * i)
@@ -87,26 +87,55 @@ structure CR (s₀ : State) (C D P W : Addr) (R L i : Nat) (s : State) : Prop wh
   rsp : s.gpr .rsp = s₀.gpr .rsp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
+  rnd : s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = BitVec.ofNat 64 R
 
 theorem CR.keep {s₀ s s' : State} {C D P W : Addr} {R L i : Nat} (h : CR s₀ C D P W R L i s)
-    (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
+    (hs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
+    (hm : s'.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64) :
     CR s₀ C D P W R L i s' :=
   ⟨by rw [hs _ (by decide), h.rbx], by rw [hs _ (by decide), h.rbp], by rw [hs _ (by decide), h.r12],
     by rw [hs _ (by decide), h.r13], by rw [hs _ (by decide), h.r14], by rw [hs _ (by decide), h.r15],
-    by rw [hs _ (by decide), h.rsp], by rw [hrd, h.rd], by rw [hwr, h.wr]⟩
+    by rw [hs _ (by decide), h.rsp], by rw [hrd, h.rd], by rw [hwr, h.wr], by rw [hm, h.rnd]⟩
 
-theorem CInv.cr {m₀ : Mem} {q x : List Byte} {i : Nat} {s : State} (hi : CInv g s₀ C D P W R L m₀ q x i s) :
-    CR s₀ C D P W R L i s :=
-  ⟨hi.rbx, hi.rbp, hi.r12, hi.r13, hi.r14, hi.r15, hi.rsp, hi.rd, hi.wr⟩
+/-- The call of a block keeps its registers and the rounds' slot. -/
+theorem CR.call (h : Env g s₀ C D P W R L) {i : Nat} {s s' : State} (hr : CR s₀ C D P W R L i s)
+    (p : Proof.CmacAes.X86_64.CallPostX s (C + BitVec.ofNat 64 272) (W + BitVec.ofNat 64 96)
+      (W + BitVec.ofNat 64 80) R ⟨W + BitVec.ofNat 64 256, g.xn⟩ s') : CR s₀ C D P W R L i s' := by
+  refine hr.keep p.saved p.rd p.wr (p.frame.readW (Region.contains_self _ _) (fun r hr' => ?_) (by decide))
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+  rcases hr' with rfl | rfl | rfl | rfl
+  · exact h.rndW (by decide) (by decide)
+  · exact h.rndW (by decide) (by decide)
+  · exact h.rndX
+  · rw [hr.rsp]
+    exact h.rndS.sub_right (Offset.sub_below _ (a := 8) (n := 8) (b := 16) (m := 16) (by decide) (by decide))
+
+/-- The call of the whole blocks keeps the registers and the rounds' slot. -/
+theorem Regs.whole (h : Env g s₀ C D P W R L) {s s' : State} (hr : Regs s₀ C D P W R L s)
+    (p : WPost s (C + BitVec.ofNat 64 272) (W + BitVec.ofNat 64 96) P ⟨W + BitVec.ofNat 64 256, g.xn⟩ R
+      (wholeOf L) s') : Regs s₀ C D P W R L s' := by
+  have hwW := h.wW
+  refine hr.keepF p.saved p.rd p.wr p.frame fun r hr' => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+  rcases hr' with rfl | rfl | rfl | rfl
+  · exact h.rndW (by decide) (by decide)
+  · exact (h.p_w.sub_left (Region.sub_prefix (wholeOf_le L))).symm.sub_left (h.sW (by decide))
+  · exact h.rndX
+  · rw [hr.rsp]
+    exact h.rndS.sub_right (Offset.sub_below _ (a := 8) (n := 8) (b := 16) (m := 16) (by decide) (by decide))
+
+theorem CInv.cr (h : Env g s₀ C D P W R L) {m₀ : Mem} {q x : List Byte} {i : Nat} {s : State}
+    (hi : CInv g s₀ C D P W R L m₀ q x i s) : CR s₀ C D P W R L i s :=
+  ⟨hi.rbx, hi.rbp, hi.r12, hi.r13, hi.r14, hi.r15, hi.rsp, hi.rd, hi.wr,
+    by rw [hi.frame.readW (Region.contains_self _ _) (rnd_ctr h) (by decide)]; exact hi.rnd⟩
 
 theorem cr_agree {s₀' a b : State} {i : Nat} (hq : s₀.gpr .rsp = s₀'.gpr .rsp) (ha : CR s₀ C D P W R L i a)
     (hb : CR s₀' C D P W R L i b) :
-    taint.Agree (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) a b := by
+    taint.Agree (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) a b := by
   refine Taint.agree_ofRegs fun r hr => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   · rw [ha.rbx, hb.rbx]
-  · rw [ha.rbp, hb.rbp]
   · rw [ha.r12, hb.r12]
   · rw [ha.r13, hb.r13]
   · rw [ha.r14, hb.r14]
@@ -117,21 +146,23 @@ theorem ctrPre_wp (h : Env g s₀ C D P W R L) {i : Nat} {s : State} (hr : CR s�
     WP isa (.block (ctrPre g.x)) s fun t => CA g t (C + BitVec.ofNat 64 272) (W + BitVec.ofNat 64 96)
       (W + BitVec.ofNat 64 80) W R ∧ CR s₀ C D P W R L i t := by
   have hwW := h.wW
-  obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, r8₁, r9₁, g₁, m₁, rd₁, wr₁⟩ := ctrPre_ok h hr.rbx hr.rbp hr.r15 hr.rd hr.wr
+  obtain ⟨s₁, run₁, rdi₁, rsi₁, rdx₁, rcx₁, r8₁, r9₁, g₁, m₁, rd₁, wr₁⟩ := ctrPre_ok h hr.rbx hr.rnd hr.r15 hr.rd hr.wr
   have hz : Spec.Aes.bytesAt s₁.mem (W + BitVec.ofNat 64 80) 16 = Spec.Cmac.zeros 16 := by
     rw [m₁, bytesAt_frame (copyMem_frame _ _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint W (by omega_using []) (by omega_using []) (by omega_using []))
       (by decide), zero2_bytes]
-  have hr₁ := hr.keep g₁ rd₁ wr₁
+  have hr₁ := hr.keep g₁ rd₁ wr₁ (by
+    rw [m₁, rnd_frame1 h (d := 96) (n := 16) (by decide) (by decide) (copyMem_frame _ _ _),
+      rnd_zero2 h _ (by decide) (by decide)])
   exact WP.of_runBlock ⟨s₁, run₁, h.cargs hr₁.rd hr₁.wr hr₁.rsp rdi₁ rsi₁ rdx₁ rcx₁ r8₁ r9₁ hz, hr₁⟩
 
 /-- A block is constant time. -/
 theorem body_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s₀ C D P W R L) (h' : Env g s₀' C D P W R L)
     (hq : s₀.gpr .rsp = s₀'.gpr .rsp) (i : Nat) :
     RelCT isa (fun a b => CR s₀ C D P W R L i a ∧ CR s₀' C D P W R L i b) (ctrBody g.x v.callee) fun _ _ => True := by
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (.block (ctrPre g.x))
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (.block (ctrPre g.x))
       hc).isSome = true := by rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.seq ctrMin (.seq xorBytes (.block ctrPost))) hc).isSome = true := ⟨_, by taint_decide⟩
   have r₁ := (RelCT.taint (A := taint) (P := fun a b => CR s₀ C D P W R L i a ∧ CR s₀' C D P W R L i b) _
     (fun a b hab => cr_agree hq hab.1 hab.2) hA).wp
@@ -146,8 +177,8 @@ theorem body_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
       (W + BitVec.ofNat 64 80) W R ∧ CR s₀' C D P W R L i b)
     fun a b hab => ⟨_, _, _, _, _, hab.1.1, hab.2.1, by rw [hab.1.2.rsp, hab.2.2.rsp, hq]⟩).wp
     (F₁ := CR s₀ C D P W R L i) (F₂ := CR s₀' C D P W R L i)
-    fun a b hab => ⟨WP.mono (K.ctr hab.1.1) fun _ p => hab.1.2.keep p.saved p.rd p.wr,
-      WP.mono (K.ctr hab.2.1) fun _ p => hab.2.2.keep p.saved p.rd p.wr⟩
+    fun a b hab => ⟨WP.mono (K.ctr hab.1.1) fun _ p => hab.1.2.call h p,
+      WP.mono (K.ctr hab.2.1) fun _ p => hab.2.2.call h' p⟩
   have r₃ := RelCT.taint (A := taint) (P := fun a b => CR s₀ C D P W R L i a ∧ CR s₀' C D P W R L i b) _
     (fun a b hab => cr_agree hq hab.1 hab.2) hB
   exact (r₁.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((r₂.mono (fun _ _ h => h) fun _ _ h => h.2).seq r₃)
@@ -160,7 +191,7 @@ def CI (g : Lay) (s₀ : State) (C D P W : Addr) (R L i : Nat) (s : State) : Pro
 /-- After the loop: what the reload of the pointer and the length needs. -/
 structure CEnd (s₀ : State) (C D P W : Addr) (R L : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = C
-  rbp : s.gpr .rbp = BitVec.ofNat 64 R
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = D
   r15 : s.gpr .r15 = W
   rsp : s.gpr .rsp = s₀.gpr .rsp
@@ -168,6 +199,7 @@ structure CEnd (s₀ : State) (C D P W : Addr) (R L : Nat) (s : State) : Prop wh
   wr : s.wr = s₀.wr
   d208 : s.mem.readW (W + BitVec.ofNat 64 dataOff) 64 = P
   d216 : s.mem.readW (W + BitVec.ofNat 64 lenOff) 64 = BitVec.ofNat 64 L
+  rnd : s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = BitVec.ofNat 64 R
 
 theorem slot_keep (h : Env g s₀ C D P W R L) {m m' : Mem} (hf : Frame (ctrRegions g W P L (s₀.gpr .rsp)) m m') {d : Nat}
     (hd : 208 ≤ d) (hd' : d + 8 ≤ 256) : m'.readW (W + BitVec.ofNat 64 d) 64 = m.readW (W + BitVec.ofNat 64 d) 64 := by
@@ -193,11 +225,13 @@ theorem body_wp (v : Ctr32Impl) (K : CCalls v g) (h : Env g s₀ C D P W R L) (h
   rcases ht with ⟨hc, hz, hd⟩ | ⟨hc, hz, hi'⟩
   · exact Or.inl ⟨hc, hz, ⟨hd.rbx, hd.rbp, hd.r12, hd.r15, hd.rsp, hd.rd, hd.wr,
       by rw [slot_keep h hd.frame (by decide) (by decide)]; exact h208,
-      by rw [slot_keep h hd.frame (by decide) (by decide)]; exact h216⟩⟩
+      by rw [slot_keep h hd.frame (by decide) (by decide)]; exact h216,
+      by rw [hd.frame.readW (Region.contains_self _ _) (rnd_ctr h) (by decide)]; exact hd.rnd⟩⟩
   · exact Or.inr ⟨hc, hz, by omega_using [hc], m₀, q, x, hi', h208, h216⟩
 
-theorem CI.cr {i : Nat} {s : State} (hs : CI g s₀ C D P W R L i s) : CR s₀ C D P W R L i s :=
-  let ⟨_, _, _, _, hi, _, _⟩ := hs; hi.cr
+theorem CI.cr (h : Env g s₀ C D P W R L) {i : Nat} {s : State} (hs : CI g s₀ C D P W R L i s) :
+    CR s₀ C D P W R L i s :=
+  let ⟨_, _, _, _, hi, _, _⟩ := hs; hi.cr h
 
 theorem loop_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s₀ C D P W R L) (h' : Env g s₀' C D P W R L)
     (hq : s₀.gpr .rsp = s₀'.gpr .rsp) (hcp : (⟨C, 512⟩ : Region).Disjoint ⟨P, L⟩)
@@ -210,7 +244,7 @@ theorem loop_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
   by_cases hk : k = L - 16 * i
   swap
   · exact RelCT.of_false fun a b hab => hk hab.1
-  refine (((body_rel v K h h' hq i).mono (fun a b hab => ⟨hab.2.1.cr, hab.2.2.cr⟩) fun _ _ h => h).wp
+  refine (((body_rel v K h h' hq i).mono (fun a b hab => ⟨hab.2.1.cr h, hab.2.2.cr h'⟩) fun _ _ h => h).wp
     (F₁ := BPost g s₀ C D P W R L i) (F₂ := BPost g s₀' C D P W R L i)
     fun a b hab => ⟨body_wp v K h hcp hPw hab.2.1, body_wp v K h' hcp hPw' hab.2.2⟩).mono
     (fun _ _ h => h) fun a b ⟨_, ha, hb⟩ => ?_
@@ -249,9 +283,9 @@ theorem whole_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
     (hPw : (⟨P, L⟩ : Region) ∈ s₀.wr) (hPw' : (⟨P, L⟩ : Region) ∈ s₀'.wr) :
     RelCT isa (fun a b => Regs s₀ C D P W R L a ∧ Regs s₀' C D P W R L b) (ctrWhole g.x v.callee)
       fun _ _ => True := by
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (.block (wholePre g.x))
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (.block (wholePre g.x))
       hc).isSome = true := by rcases h.lay with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp]) (.block wholePost)
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp]) (.block wholePost)
       hc).isSome = true := ⟨_, by taint_decide⟩
   have r₁ := (RelCT.taint (A := taint) (P := fun a b => Regs s₀ C D P W R L a ∧ Regs s₀' C D P W R L b) _
     (fun a b hab => regs_agree hq hab.1 hab.2) hA).wp
@@ -267,8 +301,8 @@ theorem whole_rel (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
         Regs s₀' C D P W R L b)
     fun a b hab => ⟨_, _, _, _, _, _, hab.1.1, hab.2.1, by rw [hab.1.2.rsp, hab.2.2.rsp, hq]⟩).wp
     (F₁ := Regs s₀ C D P W R L) (F₂ := Regs s₀' C D P W R L)
-    fun a b hab => ⟨WP.mono (K.whole hab.1.1) fun _ p => hab.1.2.keep p.saved p.rd p.wr,
-      WP.mono (K.whole hab.2.1) fun _ p => hab.2.2.keep p.saved p.rd p.wr⟩
+    fun a b hab => ⟨WP.mono (K.whole hab.1.1) fun _ p => hab.1.2.whole h p,
+      WP.mono (K.whole hab.2.1) fun _ p => hab.2.2.whole h' p⟩
   have r₃ := RelCT.taint (A := taint) (P := fun a b => Regs s₀ C D P W R L a ∧ Regs s₀' C D P W R L b) _
     (fun a b hab => regs_agree hq hab.1 hab.2) hB
   exact (r₁.mono (fun _ _ h => h) fun _ _ h => h.2).seq ((r₂.mono (fun _ _ h => h) fun _ _ h => h.2).seq r₃)
@@ -290,7 +324,8 @@ theorem WI.cend (h : Env g s₀ C D P W R L) {s : State} (hs : WI g s₀ C D P W
   obtain ⟨_, _, _, _, hi, h208, h216⟩ := hs
   exact ⟨hi.rbx, hi.rbp, hi.r12, hi.r15, hi.rsp, hi.rd, hi.wr,
     by rw [slot_keep h hi.frame (by decide) (by decide)]; exact h208,
-    by rw [slot_keep h hi.frame (by decide) (by decide)]; exact h216⟩
+    by rw [slot_keep h hi.frame (by decide) (by decide)]; exact h216,
+    by rw [hi.frame.readW (Region.contains_self _ _) (rnd_ctr h) (by decide)]; exact hi.rnd⟩
 
 theorem WI.ci {s : State} (hs : WI g s₀ C D P W R L s) (hL : 16 * wholeOf L < L) :
     CI g s₀ C D P W R L (wholeOf L) s :=
@@ -322,10 +357,10 @@ theorem ctr_rel' (v : Ctr32Impl) (K : CCalls v g) {s₀' : State} (h : Env g s�
   have we {σ s : State} (hσ : Env g σ C D P W R L) (hs : CEnd σ C D P W R L s) :
       WP isa (.block [.mov .r13 (.mem (at_ .r15 dataOff)), .mov .r14 (.mem (at_ .r15 lenOff))]) s
         (Regs σ C D P W R L) := by
-    obtain ⟨t, run, r13, r14, g, _, rd, wr⟩ := ctrEnd_ok hσ hs.r15 hs.rd hs.wr hs.d208 hs.d216
+    obtain ⟨t, run, r13, r14, g, mt, rd, wr⟩ := ctrEnd_ok hσ hs.r15 hs.rd hs.wr hs.d208 hs.d216
     exact WP.of_runBlock ⟨t, run, by rw [g _ (by decide) (by decide), hs.rbx], by rw [g _ (by decide) (by decide),
       hs.rbp], by rw [g _ (by decide) (by decide), hs.r12], r13, r14, by rw [g _ (by decide) (by decide), hs.r15],
-      by rw [g _ (by decide) (by decide), hs.rsp], by rw [rd, hs.rd], by rw [wr, hs.wr]⟩
+      by rw [g _ (by decide) (by decide), hs.rsp], by rw [rd, hs.rd], by rw [wr, hs.wr], by rw [mt, hs.rnd]⟩
   have e := (RelCT.taint (A := taint) (P := fun a b => CEnd s₀ C D P W R L a ∧ CEnd s₀' C D P W R L b) _
     (fun a b hab => by
       refine Taint.agree_ofRegs fun r hr => ?_
@@ -374,7 +409,8 @@ theorem counter_ctrPre (h : Env g s₀ C D P W R L) {s : State} (hs : SPre s₀ 
   have fc : Frame (cntRegions W) s.mem s₁.mem := m₁ ▸ counter_frame _ _ _ _
   obtain ⟨hi, lo, e₁, e₂, e₃⟩ := counter_cnt s.mem W
   refine WP.of_runBlock ⟨s₁, run₁, hs.regs.keep (fun r hr => g₁ r (by rintro rfl; revert hr; decide)
-    (by rintro rfl; revert hr; decide)) rd₁ wr₁,
+    (by rintro rfl; revert hr; decide)) rd₁ wr₁
+    (fc.readW (Region.contains_self _ _) (cnt_dis (by decide) (by decide)) (by decide)),
     ⟨hi, lo, _, by rw [m₁]; exact e₁, by rw [m₁]; exact e₂, e₃, length_counter _, counter_low _⟩, ?_, ?_⟩
   · rw [fc.readW (Region.contains_self _ _) (cnt_dis (by decide) (by decide)) (by decide), hs.d208]
   · rw [fc.readW (Region.contains_self _ _) (cnt_dis (by decide) (by decide)) (by decide), hs.d216]
@@ -386,7 +422,7 @@ theorem sealTail_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g
     RelCT isa (fun a b => SPre s₀ C D P W R L a ∧ SPre s₀' C D P W R L b)
       (.seq (finish g.x v.callee v.ctr.callee v.ctr.suffix 0) (.seq (.block (counter 0)) (.seq (ctr g.x v.ctr.callee) (.block restore))))
       fun _ _ => True := by
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block (counter 0)) hc).isSome = true := ⟨_, by taint_decide⟩
   obtain ⟨_, hC⟩ : ∃ hc, (taint.check (Taint.ofRegs [.r15]) (.block restore) hc).isSome = true :=
     ⟨_, by taint_decide⟩
@@ -415,9 +451,9 @@ theorem openTail_rel (v : UpdateImpl) (K : Calls v g) {s₀' : State} (h : Env g
         (.seq (.block Impl.AesSiv.X86_64.compare)
           (.seq maskData (.block (([.mov .rax (.mem (at_ .r15 dbOff))] : List Instr) ++ restore)))))))
       fun _ _ => True := by
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block (counter 0)) hc).isSome = true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.seq (.block Impl.AesSiv.X86_64.compare)
         (.seq maskData (.block (([.mov .rax (.mem (at_ .r15 dbOff))] : List Instr) ++ restore)))) hc).isSome = true :=
     ⟨_, by taint_decide⟩
@@ -508,33 +544,6 @@ def encMem (s₀ : State) (A P W : Addr) (N L : Nat) : Mem :=
     (W + BitVec.ofNat 64 lenOff) (BitVec.ofNat 64 L)).writeW (W + BitVec.ofNat 64 adsOff) A).writeW
     (W + BitVec.ofNat 64 leftOff) (BitVec.ofNat 64 N)
 
-theorem encPre_ok (h : EPre g s₀ C A P W D R N L) :
-    ∃ s₁, runBlock isa (encPre g.n) s₀ = some s₁ ∧ Regs s₀ C D P W R L s₁ ∧ s₁.gpr .rdi = C ∧
-      s₁.gpr .rsi = BitVec.ofNat 64 R ∧ s₁.gpr .rdx = D ∧ s₁.gpr .rcx = W ∧ s₁.mem = encMem s₀ A P W N L := by
-  have e := h.env
-  have run₀ : runBlock isa [.mov .rax (.mem (at_ .rsp 16))] s₀ = some (s₀.setReg .rax W) := by
-    simp only [runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, State.load64, State.ea, offset_nat,
-      Option.map_some, h.argIn, ite_true, h.arg]
-  have hrun := Spill.save_run .rax saved (s₀.setReg .rax W) (fun p hp => by
-    rw [gpr_setReg_self, wr_setReg]; have := saved_le p hp; exact e.inW rfl (by omega_arith))
-  rw [gpr_setReg_self, mem_setReg] at hrun
-  have w₁ := e.inW (s := s₀) rfl (d := dataOff) (n := 8) (by decide)
-  have w₂ := e.inW (s := s₀) rfl (d := lenOff) (n := 8) (by decide)
-  have w₃ := e.inW (s := s₀) rfl (d := adsOff) (n := 8) (by decide)
-  have w₄ := e.inW (s := s₀) rfl (d := leftOff) (n := 8) (by decide)
-  refine ⟨_, by
-    rw [encPre, show save .rax = Spill.saveCode .rax saved from rfl, runBlock_append, runBlock_append, run₀,
-      Option.bind_some, hrun, Option.bind_some]
-    simp only [reduceCtorEq, imm, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, execAlu,
-      State.store64, State.ea, offset_nat, Option.map_some, Option.bind_some, gpr_setReg, gpr_arithFlags,
-      mem_setReg, mem_arithFlags, wr_setReg, wr_arithFlags, ite_true, ite_false, w₁, w₂, w₃, w₄]
-    rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals try simp only [reduceCtorEq, gpr_setReg, gpr_arithFlags, mem_setReg,
-    ite_true, ite_false, h.rdi, h.rsi, h.rdx, h.rcx, h.r8, h.r9, h.hD, sx_ofNat h.env.lay.n_lt]
-  · rfl
-  · rfl
-  · simp only [reduceCtorEq, encMem, saved, Spill.saveMem, gpr_setReg, ite_false]
-
 theorem encMem_frame₀ : Frame [⟨W + BitVec.ofNat 64 16, 240⟩] s₀.mem (encMem s₀ A P W N L) :=
   ((((Spill.saveMem_frame _ _ _ _ (fun p hp => Offset.contains W (by have := saved_ge p hp; omega_arith)
     (by have := saved_le p hp; omega_arith) (by decide))).writeW (List.mem_singleton_self _) _
@@ -574,6 +583,37 @@ theorem encMem_slots :
   · rw [Mem.readW_writeW_sep (sp (d := lenOff) (e := leftOff) (by decide) (by decide) (by decide)) (by decide),
       Mem.readW_writeW_sep (sp (d := lenOff) (e := adsOff) (by decide) (by decide) (by decide)) (by decide),
       Mem.readW_writeW_self64]
+
+theorem encPre_ok (h : EPre g s₀ C A P W D R N L) :
+    ∃ s₁, runBlock isa (encPre g.n) s₀ = some s₁ ∧ Regs s₀ C D P W R L s₁ ∧ s₁.gpr .rdi = C ∧
+      s₁.gpr .rsi = BitVec.ofNat 64 R ∧ s₁.gpr .rdx = D ∧ s₁.gpr .rcx = W ∧ s₁.mem = encMem s₀ A P W N L := by
+  have e := h.env
+  have run₀ : runBlock isa [.mov .rax (.mem (at_ .rsp 16))] s₀ = some (s₀.setReg .rax W) := by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, State.load64, State.ea, offset_nat,
+      Option.map_some, h.argIn, ite_true, h.arg]
+  have hrun := Spill.save_run .rax saved (s₀.setReg .rax W) (fun p hp => by
+    rw [gpr_setReg_self, wr_setReg]; have := saved_le p hp; exact e.inW rfl (by omega_arith))
+  rw [gpr_setReg_self, mem_setReg] at hrun
+  have w₁ := e.inW (s := s₀) rfl (d := dataOff) (n := 8) (by decide)
+  have w₂ := e.inW (s := s₀) rfl (d := lenOff) (n := 8) (by decide)
+  have w₃ := e.inW (s := s₀) rfl (d := adsOff) (n := 8) (by decide)
+  have w₄ := e.inW (s := s₀) rfl (d := leftOff) (n := 8) (by decide)
+  refine ⟨_, by
+    rw [encPre, show save .rax = Spill.saveCode .rax saved from rfl, runBlock_append, runBlock_append, run₀,
+      Option.bind_some, hrun, Option.bind_some]
+    simp only [reduceCtorEq, imm, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc, execAlu,
+      State.store64, State.ea, offset_nat, Option.map_some, Option.bind_some, gpr_setReg, gpr_arithFlags,
+      mem_setReg, mem_arithFlags, wr_setReg, wr_arithFlags, ite_true, ite_false, w₁, w₂, w₃, w₄]
+    rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals try simp only [reduceCtorEq, gpr_setReg, gpr_arithFlags, mem_setReg,
+    ite_true, ite_false, h.rdi, h.rsi, h.rdx, h.rcx, h.r8, h.r9, h.hD, sx_ofNat h.env.lay.n_lt]
+  · rfl
+  · rfl
+  · have e := ((encMem_saved (s₀ := s₀) (A := A) (P := P) (W := W) (N := N) (L := L)) (.rsi, roundsOff)
+      (by decide)).trans h.rsi
+    simp only [reduceCtorEq, encMem, saved, Spill.saveMem, gpr_setReg, ite_false] at e ⊢
+    exact e
+  · simp only [reduceCtorEq, encMem, saved, Spill.saveMem, gpr_setReg, ite_false]
 
 /-! ## S2V's first state -/
 
@@ -656,7 +696,7 @@ left, and the data's, its length's and the registers' slots are as the save
 left them. -/
 structure AInv (g : Lay) (s₀ : State) (C A P W D : Addr) (R N L : Nat) (i : Nat) (s : State) : Prop where
   rbx : s.gpr .rbx = C
-  rbp : s.gpr .rbp = BitVec.ofNat 64 R
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   r12 : s.gpr .r12 = D
   r15 : s.gpr .r15 = W
   rsp : s.gpr .rsp = s₀.gpr .rsp
@@ -695,22 +735,26 @@ theorem start_wp (v : Ctr32Impl) (K : CCalls v g) (h : EPre g s₀ C A P W D R N
   obtain ⟨s₁, run₁, hr₁, rdi₁, rsi₁, rdx₁, rcx₁, m₁⟩ := encPre_ok h
   obtain ⟨s₂, run₂, rcx₂, r8₂, r9₂, g₂, m₂, rd₂, wr₂⟩ := startPre_env h hr₁ rdx₁ rcx₁
   have fe : Frame [⟨W + BitVec.ofNat 64 16, g.n - 16⟩] s₀.mem s₁.mem := by rw [m₁]; exact encMem_frame e.lay
-  have hr₂ : Regs s₀ C D P W R L s₂ := hr₁.keep (fun r hr => g₂ r (by rintro rfl; revert hr; decide)
-    (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide))
-    rd₂ wr₂
-  have hf := h.fargsD hr₂.rd hr₂.wr hr₂.rsp (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide), rdi₁])
-    (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide), rsi₁])
-    (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide), rdx₁]) rcx₂ r8₂ r9₂
-  refine WP.of_runBlock ⟨s₂, by rw [runBlock_append, run₁, Option.bind_some, run₂], hf, hr₂.rsp, ?_⟩
-  refine WP.mono (K.fin _ hf) fun s₃ h₃ => ?_
-  have hr₃ := hr₂.keep h₃.saved h₃.rd h₃.wr
   -- What S2V's start writes.
   have fz : Frame [⟨W + BitVec.ofNat 64 16, 16⟩, ⟨D, 16⟩] s₁.mem s₂.mem := by
     rw [m₂]
     exact ((frame_store2 _ _ _).sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩).trans
       ((frame_store2 _ _ _).sub fun r hr => ⟨r, by simp_all, fun _ h => h⟩)
+  have sd := h.start_dis (d := roundsOff) (by decide) (by decide)
+  have hr₂ : Regs s₀ C D P W R L s₂ := hr₁.keep (fun r hr => g₂ r (by rintro rfl; revert hr; decide)
+    (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide))
+    rd₂ wr₂ (fz.readW (Region.contains_self _ _) (fun r hr => sd r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp)) (by decide))
+  have hf := h.fargsD hr₂.rd hr₂.wr hr₂.rsp (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide), rdi₁])
+    (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide), rsi₁])
+    (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide), rdx₁]) rcx₂ r8₂ r9₂
+  refine WP.of_runBlock ⟨s₂, by rw [runBlock_append, run₁, Option.bind_some, run₂], hf, hr₂.rsp, ?_⟩
+  refine WP.mono (K.fin _ hf) fun s₃ h₃ => ?_
   have f₃ : Frame [⟨D, 16⟩, ⟨W + BitVec.ofNat 64 256, g.xn⟩, below (s₀.gpr .rsp) 16] s₂.mem s₃.mem := by
     rw [← hr₂.rsp]; exact h₃.frame
+  have hr₃ := hr₂.keep h₃.saved h₃.rd h₃.wr (f₃.readW (Region.contains_self _ _) (fun r hr => sd r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl | rfl <;> simp))
+    (by decide))
   have fs : Frame [⟨W + BitVec.ofNat 64 16, 16⟩, ⟨D, 16⟩, ⟨W + BitVec.ofNat 64 256, g.xn⟩, below (s₀.gpr .rsp) 16]
       s₁.mem s₃.mem := by
     refine (fz.mono fun r hr => ?_).trans (f₃.mono fun r hr => ?_)
@@ -794,6 +838,11 @@ theorem s2vAcc_snoc (mac : List Byte → List Byte) (xs : List (List Byte)) (x :
 
 theorem EPre.N_lt (h : EPre g s₀ C A P W D R N L) : N < 2 ^ 64 := by have := h.wA; omega_arith
 
+/-- The rounds, in their slot. -/
+theorem AInv.rnd (h : EPre g s₀ C A P W D R N L) {i : Nat} {s : State} (hi : AInv g s₀ C A P W D R N L i s) :
+    s.mem.readW (W + BitVec.ofNat 64 roundsOff) 64 = BitVec.ofNat 64 R :=
+  (hi.saved (.rsi, roundsOff) (by decide)).trans h.rsi
+
 /-- The descriptors are as on entry. -/
 theorem AInv.desc (h : EPre g s₀ C A P W D R N L) {i : Nat} {s : State} (hi : AInv g s₀ C A P W D R N L i s) {d : Nat}
     (hd : d + 8 ≤ N * 16) : s.mem.readW (A + BitVec.ofNat 64 d) 64 = s₀.mem.readW (A + BitVec.ofNat 64 d) 64 :=
@@ -836,9 +885,9 @@ theorem adDesc_wp (h : EPre g s₀ C A P W D R N L) {i : Nat} (hiN : i < N) {s :
     simp only [reduceCtorEq, runBlock_cons, runStep_some, runBlock_nil, at_, exec, readSrc,
       State.load64, State.ea, offset_nat, Option.map_some, gpr_setReg, rd_setReg, wr_setReg, mem_setReg, ite_true,
       ite_false, hrax, Offset.add_add, Nat.add_zero, c₀, c₈]
-    rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  all_goals try simp only [reduceCtorEq, gpr_setReg, ite_true, ite_false, hi.rbx, hi.rbp, hi.r12,
-    hi.r15, hi.rsp, comp, d₀, d₈]
+    rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  all_goals try simp only [reduceCtorEq, gpr_setReg, mem_setReg, ite_true, ite_false, hi.rbx, hi.rbp, hi.r12,
+    hi.r15, hi.rsp, comp, d₀, d₈, hi.rnd h]
   · exact BitVec.eq_of_toNat_eq (by rw [toNat_ofNat (BitVec.isLt _)])
   all_goals first | rfl | exact hi.rd | exact hi.wr
 
@@ -1003,7 +1052,8 @@ theorem adsEnd_wp (h : EPre g s₀ C A P W D R N L) {s : State} (hs : AInv g s�
     WP isa (.block [.mov .r13 (.mem (at_ .r15 dataOff)), .mov .r14 (.mem (at_ .r15 lenOff))]) s
       (SDone g s₀ C A P W D R N L) := by
   obtain ⟨s₃, run₃, r13, r14, g₃, m₃, rd₃, wr₃⟩ := ctrEnd_ok h.env hs.r15 hs.rd hs.wr hs.d208 hs.d216
-  refine WP.of_runBlock ⟨s₃, run₃, ⟨⟨?_, ?_, ?_, r13, r14, ?_, ?_, by rw [rd₃, hs.rd], by rw [wr₃, hs.wr]⟩,
+  refine WP.of_runBlock ⟨s₃, run₃, ⟨⟨?_, ?_, ?_, r13, r14, ?_, ?_, by rw [rd₃, hs.rd], by rw [wr₃, hs.wr],
+    by rw [m₃]; exact hs.rnd h⟩,
     m₃ ▸ hs.d208, m₃ ▸ hs.d216⟩, m₃ ▸ hs.saved, m₃ ▸ hs.frame, ?_⟩
   · rw [g₃ _ (by decide) (by decide), hs.rbx]
   · rw [g₃ _ (by decide) (by decide), hs.rbp]
@@ -1121,10 +1171,12 @@ theorem encryptCore_wp (v : UpdateImpl) (K : Calls v g) (h : EPre g s₀ C A P W
   obtain ⟨dC, dP, -, dR⟩ := h.sdone_dis
   obtain ⟨sub₁, sub₂⟩ := h.all_sub
   refine WP.seq (WP.mono (encS2v_wp v K h) fun s hs => WP.mono (sealTail_wp v K e h.cp h.pw hs.spre hs.saved)
-    fun s' ⟨g', sp', f', out'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, (hs.frame.sub sub₁).trans (f'.sub sub₂), ?_⟩)
+    fun s' ⟨g', sp', bp', f', out'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, (hs.frame.sub sub₁).trans (f'.sub sub₂), ?_⟩)
   · by_cases hsp : r = .rsp
     · subst hsp; exact sp'
-    · exact g' r (saved_all r hr hsp)
+    · by_cases hbp : r = .rbp
+      · subst hbp; exact bp'
+      · exact g' r (saved_all r hr hsp hbp)
   · have c := Region.contains_self (s₀.gpr .rsp) 8
     rw [f'.readW c h.ret_end (by decide), hs.frame.readW c dR (by decide)]
   · rw [ctxMac_frame hs.frame dC hRb, ctxCiph_frame hs.frame dC hRb,
@@ -1314,7 +1366,8 @@ theorem sivIn_wp (h : EPre g s₀ C A P W D R N L) (hT : SivArg g s₀ P W D T L
     fW.readW (Region.contains_self _ _) (one_out (Offset.disjoint_base W (by omega_arith) (by have := e.wW; omega_arith)))
       (by decide)
   refine WP.of_runBlock ⟨s', run, ⟨hr.keep (fun r hr' => g' r (by rintro rfl; revert hr'; decide)
-      (by rintro rfl; revert hr'; decide)) rd' wr', by rw [slot (by decide) (by decide), hs.spre.d208],
+      (by rintro rfl; revert hr'; decide)) rd' wr' (slot (d := roundsOff) (by decide) (by decide)),
+      by rw [slot (by decide) (by decide), hs.spre.d208],
       by rw [slot (by decide) (by decide), hs.spre.d216]⟩, hs.saved.frame fW fun p hp => one_out
         (Offset.disjoint_base W (by have := saved_ge p hp; omega_arith) (by have := saved_le p hp; have := e.wW; omega_arith)),
     fW, ?_⟩
@@ -1337,10 +1390,12 @@ theorem decrypt_wp (v : UpdateImpl) (K : Calls v g) (h : EPre g s₀ C A P W D R
   have wC := one_out (e.c_w.sub_right e.s16)
   refine WP.seq (WP.mono (encS2v_wp v K h) fun s hs => WP.seq (WP.mono (sivIn_wp h hT hs)
     fun s₁ ⟨sp₁, sv₁, f₁, v₁⟩ => WP.mono (openTail_wp v K e h.cp h.pw sp₁ sv₁)
-    fun s' ⟨g', sp', f', out'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩))
+    fun s' ⟨g', sp', bp', f', out'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩))
   · by_cases hsp : r = .rsp
     · subst hsp; exact sp'
-    · exact g' r (saved_all r hr hsp)
+    · by_cases hbp : r = .rbp
+      · subst hbp; exact bp'
+      · exact g' r (saved_all r hr hsp hbp)
   · have c := Region.contains_self (s₀.gpr .rsp) 8
     rw [f'.readW c h.ret_end (by decide),
       f₁.readW c (one_out (e.ret_w.sub_right e.s16)) (by decide),
@@ -1432,12 +1487,11 @@ abbrev AA (g : Lay) (s₀ s₀' : State) (C A P W D : Addr) (R N L i : Nat) (a b
 
 /-- The registers the taint analysis needs public in the loop. -/
 theorem ainv_agree (q1 : s₀.gpr .rsp = s₀'.gpr .rsp) {i : Nat} {a b : State} (hab : AA g s₀ s₀' C A P W D R N L i a b) :
-    taint.Agree (Taint.ofRegs [.rbx, .rbp, .r12, .r15, .rsp]) a b := by
+    taint.Agree (Taint.ofRegs [.rbx, .r12, .r15, .rsp]) a b := by
   refine Taint.agree_ofRegs fun r hr => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl
   · rw [hab.1.rbx, hab.2.rbx]
-  · rw [hab.1.rbp, hab.2.rbp]
   · rw [hab.1.r12, hab.2.r12]
   · rw [hab.1.r15, hab.2.r15]
   · rw [hab.1.rsp, hab.2.rsp, q1]
@@ -1498,12 +1552,12 @@ theorem adBody_rel (v : UpdateImpl) (K : Calls v g) (h : EPre g s₀ C A P W D R
   have hQ' := h'.comps _ (comp_mem s₀'.mem A hiN)
   have ec := hq.comp_eq hiN
   rw [← ec] at hQ'
-  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r15, .rsp])
+  obtain ⟨_, hA⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r15, .rsp])
       (.block [.mov .rax (.mem (at_ .r15 adsOff))]) hc).isSome = true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rax, .rbx, .rbp, .r12, .r15, .rsp])
+  obtain ⟨_, hB⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rax, .rbx, .r12, .r15, .rsp])
       (.block [.mov .r13 (.mem (at_ .rax 0)), .mov .r14 (.mem (at_ .rax 8))]) hc).isSome = true :=
     ⟨_, by taint_decide⟩
-  obtain ⟨_, hC⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r13, .r14, .r15, .rsp])
+  obtain ⟨_, hC⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r13, .r14, .r15, .rsp])
       (.block adStep) hc).isSome = true := ⟨_, by taint_decide⟩
   have p₁ := (RelCT.taint (A := taint) (P := AA g s₀ s₀' C A P W D R N L i) _
     (fun a b hab => ainv_agree hq.rsp hab) hA).wp
@@ -1516,10 +1570,9 @@ theorem adBody_rel (v : UpdateImpl) (K : Calls v g) (h : EPre g s₀ C A P W D R
       AInv g s₀' C A P W D R N L i b ∧ b.gpr .rax = A + BitVec.ofNat 64 (16 * i)) _
     (fun a b hab => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl | rfl
       · rw [hab.1.2, hab.2.2]
       · rw [hab.1.1.rbx, hab.2.1.rbx]
-      · rw [hab.1.1.rbp, hab.2.1.rbp]
       · rw [hab.1.1.r12, hab.2.1.r12]
       · rw [hab.1.1.r15, hab.2.1.r15]
       · rw [hab.1.1.rsp, hab.2.1.rsp, hq.rsp]) hB).wp
@@ -1541,7 +1594,7 @@ theorem adBody_rel (v : UpdateImpl) (K : Calls v g) (h : EPre g s₀ C A P W D R
 theorem ads_rel (v : UpdateImpl) (K : Calls v g) (h : EPre g s₀ C A P W D R N L) (h' : EPre g s₀' C A P W D R N L)
     (hq : EPub s₀ s₀' A N) :
     RelCT isa (AA g s₀ s₀' C A P W D R N L 0) (s2vAds g.x v.callee v.ctr.callee v.ctr.suffix) (AA g s₀ s₀' C A P W D R N L N) := by
-  obtain ⟨_, hH⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .rbp, .r12, .r15, .rsp])
+  obtain ⟨_, hH⟩ : ∃ hc, (taint.check (Taint.ofRegs [.rbx, .r12, .r15, .rsp])
       (.block [.mov .rax (.mem (at_ .r15 leftOff)), .alu .test .rax (.reg .rax)]) hc).isSome = true :=
     ⟨_, by taint_decide⟩
   have hd := (RelCT.taint (A := taint) (P := AA g s₀ s₀' C A P W D R N L 0) _
