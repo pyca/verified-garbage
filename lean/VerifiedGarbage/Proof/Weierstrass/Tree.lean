@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.JacMaddAny
 
+-- separate module: curve-generic facts about sums of points in a tree, not specific to P-384
+
 /-!
 # Sums of affine points over a common denominator
 

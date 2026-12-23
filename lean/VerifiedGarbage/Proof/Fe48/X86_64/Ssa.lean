@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Pts
 
+-- separate module: facts about programs in single assignment, generic, apart from the checker that uses them
+
 /-!
 # Programs of blocks as graphs of values
 

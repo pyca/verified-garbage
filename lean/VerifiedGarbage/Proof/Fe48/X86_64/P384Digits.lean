@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Tree
 public import VerifiedGarbage.Proof.Weierstrass.HambSafe
 public import VerifiedGarbage.Spec.P384
 
+-- separate module: the kernel's checks of the comb's exceptional cases (tens of seconds), built in parallel with the items
+
 /-!
 # The P-384 comb's points as signed digits
 

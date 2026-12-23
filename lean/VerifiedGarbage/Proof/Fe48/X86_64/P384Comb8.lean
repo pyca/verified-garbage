@@ -3,7 +3,9 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombStep
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Comb8
-import VerifiedGarbage.Proof.Fe48.X86_64.P384Step4
+import VerifiedGarbage.Proof.Framework.X86_64.Avx512
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Mont.WordsCanonical
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -17,6 +19,8 @@ import VerifiedGarbage.Proof.P384.HComb68
 public import VerifiedGarbage.Proof.P384.HComb
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.P384.Order
+
+-- separate module: the comb's whole proof (several minutes), built in parallel with the signature's other modules
 
 /-! # P-384's comb of four lanes on x86-64 with AVX512_IFMA: `[k]G`
 
@@ -39,6 +43,28 @@ open VG.Spec.P384 (p)
 variable {base : Addr}
 
 /-! ## The set-up -/
+
+theorem c0_lt : P384.HComb.c0 < 2 ^ (64 * 6) := by decide +kernel
+theorem pow_c : 2 * 2 ^ (64 * 6) ≤ 2 ^ (64 * (6 + 1)) := by decide +kernel
+theorem c0_lt7 : P384.HComb.c0 < 2 ^ (64 * (6 + 1)) := by decide +kernel
+theorem k_c0 {w : Nat} (hw : w < 2 ^ (64 * 6)) : w + P384.HComb.c0 < 2 ^ (64 * (6 + 1)) := by
+  have h1 := c0_lt
+  have h2 := pow_c
+  generalize 2 ^ (64 * 6) = P at *
+  generalize 2 ^ (64 * (6 + 1)) = Q at *
+  omega
+
+theorem ptr4_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P384.Comb.KC))]) s fun t =>
+    (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 3296 ∧ t.mem = s.mem) ∧ KeepRegs [.r10] s t := by
+  refine wpk _ ?_ rfl
+  have i1 : (BitVec.ofNat 32 P384.Comb.KC).signExtend 64 = BitVec.ofNat 64 3296 := by decide
+  xrun [i1]
+
+/-- Words from a number. -/
+theorem words_of {m : Mem} {o n x : Nat} (h : wordsVal m base o n = x) {i : Nat} (hi : i < n) :
+    Mont.word m base (o + 8 * i) = BitVec.ofNat 64 (x / 2 ^ (64 * i) % 2 ^ 64) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [← wordsVal_word (o := o) hi, h, BitVec.toNat_ofNat, Nat.mod_mod]
 
 theorem ptr8_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KI)),
     .leaSym .r9 "VG_P384_COMB8", .mov .r11 (.reg .rdi), .alu .add .r11 (.imm (BitVec.ofNat 32 BOFF)),
@@ -79,7 +105,7 @@ theorem init8_ok {s : State} (hs : Scr s base 8192) :
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono_syms (addConst_ok hs (n := 6) (src := 1552) (dst := BOFF) (c := P384.HComb.c0) (by decide) (by decide)
-    (by decide) (Or.inl (by decide)) HComb4.c0_lt7 (HComb4.k_c0 (wordsVal_lt s.mem base 1552 6))) fun a ⟨av, ka, Oa⟩ sa => ?_
+    (by decide) (Or.inl (by decide)) c0_lt7 (k_c0 (wordsVal_lt s.mem base 1552 6))) fun a ⟨av, ka, Oa⟩ sa => ?_
   have ha := hs.of_keepRegs ka (by decide)
   rw [WP.block_append_iff]
   refine WP.mono_syms (setConst_ok ha (n := 30) (o := KI) (x := P384.knum) (by decide) (by decide +kernel))
@@ -352,7 +378,7 @@ theorem fin8_ok {u : State} {X : Nat → Nat → Fin p} {US : List (Option (List
     refine WP.mono (setConst_ok hc (n := 30) (o := P384.Comb.KC) (x := P384.knum) (by decide) (by decide +kernel))
       fun d ⟨dv, kd, Od⟩ => ?_
     have hd' := hc.of_keepRegs kd (by decide)
-    refine WP.mono (HComb4.ptr4_ok d) fun e ⟨⟨e10, em⟩, ke⟩ => ?_
+    refine WP.mono (ptr4_ok d) fun e ⟨⟨e10, em⟩, ke⟩ => ?_
     refine ⟨⟨hd'.of_keepRegs ke (by decide), by rw [em]; exact P384.kok_of dv, by rw [e10, hd'.rdi]⟩,
       ((kc.mono (by decide)).trans (kd.mono (by decide))).trans (ke.mono (by decide)), ?_⟩
     rw [em, ← cm]; exact Od.unch
@@ -507,7 +533,7 @@ theorem comb8_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
       BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0) := fun i hi => by
     rw [Offset.add_add]
     show Mont.word a.mem base (KI + 8 * i) = _
-    rw [HComb4.words_of kv hi]
+    rw [words_of kv hi]
     exact congrArg _ ((by decide +kernel : ∀ i < 30, P384.knum / 2 ^ (64 * i) % 2 ^ 64 = VG.Proof.Fe48.X86_64.P384.kwLit.getD i 0) i hi)
   refine WP.seq (WP.mono (mov14_ok a) fun a₁ ⟨⟨a14, am, asy₁⟩, ka₁⟩ => ?_)
   have k1 (r : Reg) (hr : r ≠ .r14) : a₁.gpr r = a.gpr r := ka₁.gpr r (by simp only [List.mem_singleton]; exact hr)

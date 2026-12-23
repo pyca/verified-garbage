@@ -5,25 +5,110 @@
 // gives.
 
 vg_p384_mul8_ifma:
-	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+304]
-	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+336]
-	vbroadcasti64x4 zmm31, YMMWORD PTR [r10+368]
-	vpaddq zmm0, zmm0, zmm29
-	vpaddq zmm1, zmm1, zmm30
-	vpaddq zmm2, zmm2, zmm31
-	vpaddq zmm3, zmm3, zmm30
-	vpaddq zmm4, zmm4, zmm30
-	vpaddq zmm5, zmm5, zmm30
-	vpaddq zmm6, zmm6, zmm30
-	vpaddq zmm7, zmm7, zmm30
-	vpaddq zmm8, zmm8, zmm29
-	vpaddq zmm9, zmm9, zmm30
-	vpaddq zmm10, zmm10, zmm31
-	vpaddq zmm11, zmm11, zmm30
-	vpaddq zmm12, zmm12, zmm30
-	vpaddq zmm13, zmm13, zmm30
-	vpaddq zmm14, zmm14, zmm30
-	vpaddq zmm15, zmm15, zmm30
+	vbroadcasti64x4 zmm31, YMMWORD PTR [r10]
+	vpaddq zmm31, zmm0, zmm31
+	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+32]
+	vpaddq zmm30, zmm1, zmm30
+	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+64]
+	vpaddq zmm29, zmm2, zmm29
+	vbroadcasti64x4 zmm28, YMMWORD PTR [r10+32]
+	vpaddq zmm28, zmm3, zmm28
+	vbroadcasti64x4 zmm27, YMMWORD PTR [r10+32]
+	vpaddq zmm27, zmm4, zmm27
+	vbroadcasti64x4 zmm26, YMMWORD PTR [r10+32]
+	vpaddq zmm26, zmm5, zmm26
+	vbroadcasti64x4 zmm25, YMMWORD PTR [r10+32]
+	vpaddq zmm25, zmm6, zmm25
+	vbroadcasti64x4 zmm24, YMMWORD PTR [r10+32]
+	vpaddq zmm24, zmm7, zmm24
+	vpsrlq zmm23, zmm24, 48
+	vpsllq zmm22, zmm23, 32
+	vbroadcasti64x4 zmm21, YMMWORD PTR [r10+96]
+	vpandq zmm21, zmm24, zmm21
+	vpsubq zmm31, zmm31, zmm22
+	vpaddq zmm31, zmm31, zmm23
+	vpaddq zmm29, zmm29, zmm22
+	vpaddq zmm29, zmm29, zmm23
+	vbroadcasti64x4 zmm0, YMMWORD PTR [r10+96]
+	vpandq zmm0, zmm31, zmm0
+	vbroadcasti64x4 zmm24, YMMWORD PTR [r10+96]
+	vpandq zmm24, zmm30, zmm24
+	vbroadcasti64x4 zmm23, YMMWORD PTR [r10+96]
+	vpandq zmm23, zmm29, zmm23
+	vbroadcasti64x4 zmm22, YMMWORD PTR [r10+96]
+	vpandq zmm22, zmm28, zmm22
+	vbroadcasti64x4 zmm20, YMMWORD PTR [r10+96]
+	vpandq zmm20, zmm27, zmm20
+	vbroadcasti64x4 zmm19, YMMWORD PTR [r10+96]
+	vpandq zmm19, zmm26, zmm19
+	vbroadcasti64x4 zmm18, YMMWORD PTR [r10+96]
+	vpandq zmm18, zmm25, zmm18
+	vpsrlq zmm31, zmm31, 48
+	vpsrlq zmm30, zmm30, 48
+	vpsrlq zmm29, zmm29, 48
+	vpsrlq zmm28, zmm28, 48
+	vpsrlq zmm27, zmm27, 48
+	vpsrlq zmm26, zmm26, 48
+	vpsrlq zmm25, zmm25, 48
+	vpaddq zmm1, zmm24, zmm31
+	vpaddq zmm2, zmm23, zmm30
+	vpaddq zmm3, zmm22, zmm29
+	vpaddq zmm4, zmm20, zmm28
+	vpaddq zmm5, zmm19, zmm27
+	vpaddq zmm6, zmm18, zmm26
+	vpaddq zmm7, zmm21, zmm25
+	vbroadcasti64x4 zmm31, YMMWORD PTR [r10]
+	vpaddq zmm31, zmm8, zmm31
+	vbroadcasti64x4 zmm30, YMMWORD PTR [r10+32]
+	vpaddq zmm30, zmm9, zmm30
+	vbroadcasti64x4 zmm29, YMMWORD PTR [r10+64]
+	vpaddq zmm29, zmm10, zmm29
+	vbroadcasti64x4 zmm28, YMMWORD PTR [r10+32]
+	vpaddq zmm28, zmm11, zmm28
+	vbroadcasti64x4 zmm27, YMMWORD PTR [r10+32]
+	vpaddq zmm27, zmm12, zmm27
+	vbroadcasti64x4 zmm26, YMMWORD PTR [r10+32]
+	vpaddq zmm26, zmm13, zmm26
+	vbroadcasti64x4 zmm25, YMMWORD PTR [r10+32]
+	vpaddq zmm25, zmm14, zmm25
+	vbroadcasti64x4 zmm24, YMMWORD PTR [r10+32]
+	vpaddq zmm24, zmm15, zmm24
+	vpsrlq zmm23, zmm24, 48
+	vpsllq zmm22, zmm23, 32
+	vbroadcasti64x4 zmm21, YMMWORD PTR [r10+96]
+	vpandq zmm21, zmm24, zmm21
+	vpsubq zmm31, zmm31, zmm22
+	vpaddq zmm31, zmm31, zmm23
+	vpaddq zmm29, zmm29, zmm22
+	vpaddq zmm29, zmm29, zmm23
+	vbroadcasti64x4 zmm8, YMMWORD PTR [r10+96]
+	vpandq zmm8, zmm31, zmm8
+	vbroadcasti64x4 zmm24, YMMWORD PTR [r10+96]
+	vpandq zmm24, zmm30, zmm24
+	vbroadcasti64x4 zmm23, YMMWORD PTR [r10+96]
+	vpandq zmm23, zmm29, zmm23
+	vbroadcasti64x4 zmm22, YMMWORD PTR [r10+96]
+	vpandq zmm22, zmm28, zmm22
+	vbroadcasti64x4 zmm20, YMMWORD PTR [r10+96]
+	vpandq zmm20, zmm27, zmm20
+	vbroadcasti64x4 zmm19, YMMWORD PTR [r10+96]
+	vpandq zmm19, zmm26, zmm19
+	vbroadcasti64x4 zmm18, YMMWORD PTR [r10+96]
+	vpandq zmm18, zmm25, zmm18
+	vpsrlq zmm31, zmm31, 48
+	vpsrlq zmm30, zmm30, 48
+	vpsrlq zmm29, zmm29, 48
+	vpsrlq zmm28, zmm28, 48
+	vpsrlq zmm27, zmm27, 48
+	vpsrlq zmm26, zmm26, 48
+	vpsrlq zmm25, zmm25, 48
+	vpaddq zmm9, zmm24, zmm31
+	vpaddq zmm10, zmm23, zmm30
+	vpaddq zmm11, zmm22, zmm29
+	vpaddq zmm12, zmm20, zmm28
+	vpaddq zmm13, zmm19, zmm27
+	vpaddq zmm14, zmm18, zmm26
+	vpaddq zmm15, zmm21, zmm25
 	vpxorq zmm31, zmm31, zmm31
 	vpmadd52luq zmm31, zmm7, zmm9
 	vpxorq zmm30, zmm30, zmm30
@@ -276,34 +361,5 @@ vg_p384_mul8_ifma:
 	vpsllq zmm31, zmm18, 4
 	vpaddq zmm31, zmm26, zmm31
 	vpaddq zmm4, zmm31, zmm30
-	vpsraq zmm16, zmm7, 48
-	vpsraq zmm17, zmm0, 48
-	vpsraq zmm18, zmm1, 48
-	vpsraq zmm19, zmm2, 48
-	vpsraq zmm20, zmm3, 48
-	vpsraq zmm21, zmm4, 48
-	vpsraq zmm22, zmm5, 48
-	vpsraq zmm23, zmm6, 48
-	vbroadcasti64x4 zmm25, YMMWORD PTR [r10+96]
-	vpandq zmm0, zmm0, zmm25
-	vpandq zmm1, zmm1, zmm25
-	vpandq zmm2, zmm2, zmm25
-	vpandq zmm3, zmm3, zmm25
-	vpandq zmm4, zmm4, zmm25
-	vpandq zmm5, zmm5, zmm25
-	vpandq zmm6, zmm6, zmm25
-	vpandq zmm7, zmm7, zmm25
-	vpaddq zmm1, zmm1, zmm17
-	vpaddq zmm2, zmm2, zmm18
-	vpaddq zmm3, zmm3, zmm19
-	vpaddq zmm4, zmm4, zmm20
-	vpaddq zmm5, zmm5, zmm21
-	vpaddq zmm6, zmm6, zmm22
-	vpaddq zmm7, zmm7, zmm23
-	vpsllq zmm24, zmm16, 32
-	vpaddq zmm0, zmm0, zmm16
-	vpsubq zmm0, zmm0, zmm24
-	vpaddq zmm2, zmm2, zmm16
-	vpaddq zmm2, zmm2, zmm24
 	ret
 	.p2align 6

@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Digits
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384TreeCode
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombItems
 
+-- separate module: the comb step's value, built in parallel with the checks of its items and of the code around it
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the comb step from the scalar and the tables
 

@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 
+-- separate module: the checker of linear blocks, generic over programs, which the kernel evaluates; built apart from the P-384 tree it serves
+
 /-!
 # Linear combinations a limb at a time
 

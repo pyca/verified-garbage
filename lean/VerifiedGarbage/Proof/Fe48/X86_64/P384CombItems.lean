@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Pair
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.KernelRfl
 
+-- separate module: the kernel's checks of the comb step's 303 items, which take most of its build, apart from the proofs about their values
+
 /-!
 # The P-384 comb step with its inputs selected as needed
 

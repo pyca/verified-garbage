@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 
+-- separate module: the paired 512-bit product, generic over its operands' slots
+
 /-!
 # Two products of slots at once, one in each half of the `zmm` registers
 
