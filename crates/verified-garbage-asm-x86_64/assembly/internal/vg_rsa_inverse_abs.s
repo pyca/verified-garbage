@@ -8,7 +8,7 @@ vg_rsa_inverse_abs:
 	call {vg_rsa_clear_21}
 	mov r12, r13
 	add r12, 1
-	xor ebp, ebp
+	xor r15d, r15d
 	mov r8, r9
 	add r8, r8
 	add r8, r8
@@ -47,8 +47,8 @@ vg_rsa_inverse_abs:
 	add rbx, 256
 	mov rax, QWORD PTR [rbx+r13*8]
 	shr rax, 63
-	xor ebp, ebp
-	sub rbp, rax
+	xor r15d, r15d
+	sub r15, rax
 	mov r8, r9
 	add r8, r8
 	add r8, r8
@@ -80,7 +80,7 @@ vg_rsa_inverse_abs:
 	mov rax, QWORD PTR [rbx+r13*8]
 	shr rax, 63
 	sub rax, 1
-	mov rbp, rax
+	mov r15, rax
 	mov r8, r9
 	add r8, r8
 	add r8, r8

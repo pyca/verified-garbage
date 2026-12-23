@@ -15,11 +15,11 @@ vg_rsa_check_reduce_one:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+112]
 	mov r10, QWORD PTR [rdi+120]
-	xor ebp, ebp
+	xor r15d, r15d
 	call {vg_rsa_xor_words}
-	cmp rbp, 1
-	sbb rbp, rbp
-	and rbp, QWORD PTR [rdi+176]
-	mov QWORD PTR [rdi+176], rbp
+	cmp r15, 1
+	sbb r15, r15
+	and r15, QWORD PTR [rdi+176]
+	mov QWORD PTR [rdi+176], r15
 	ret
 	.p2align 6

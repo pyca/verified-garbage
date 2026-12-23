@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse_csub() {
     core::arch::naked_asm!(
-        r#".base64 "Me1NichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAEyJzkgB9kwBzkgB9kgB9kgB9kgB/kiBxgABAAA="
+        r#".base64 "RTH/TYnITQHATQHATQHITQHATQHITQHATQHISQH4SYHAAAEAAE2Jyk0B0k0Byk0B0k0B0k0B0k0BykkB+kmBwgABAABMic5IAfZMAc5IAfZIAfZIAfZIAf5IgcYAAQAA"
 call {vg_rsa_sub_words}
 call {vg_rsa_select_words}
 .base64 "ww=="

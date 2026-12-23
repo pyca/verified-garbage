@@ -10,7 +10,7 @@ vg_rsa_select_words:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
-	and rax, rbp
+	and rax, r15
 	xor rax, rdx
 	mov QWORD PTR [r8+r14*8], rax
 	add r14, 1

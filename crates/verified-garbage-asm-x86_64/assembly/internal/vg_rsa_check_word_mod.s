@@ -8,10 +8,10 @@ vg_rsa_check_word_mod:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+96]
-	xor ebp, ebp
+	xor r15d, r15d
 	call {vg_rsa_lt_words}
-	and rbp, QWORD PTR [rdi+176]
-	mov QWORD PTR [rdi+176], rbp
+	and r15, QWORD PTR [rdi+176]
+	mov QWORD PTR [rdi+176], r15
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rsi, r9
@@ -82,12 +82,12 @@ vg_rsa_check_word_mod:
 	mov r10, r9
 	add r10, rdi
 	add r10, 256
-	xor ebp, ebp
+	xor r15d, r15d
 	call {vg_rsa_xor_words}
-	cmp rbp, 1
-	sbb rbp, rbp
-	and rbp, QWORD PTR [rdi+176]
-	mov QWORD PTR [rdi+176], rbp
+	cmp r15, 1
+	sbb r15, r15
+	and r15, QWORD PTR [rdi+176]
+	mov QWORD PTR [rdi+176], r15
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	call {vg_rsa_zero_words}
@@ -173,11 +173,11 @@ vg_rsa_check_word_mod:
 	add r10, r9
 	add r10, rdi
 	add r10, 256
-	xor ebp, ebp
+	xor r15d, r15d
 	call {vg_rsa_xor_words}
-	cmp rbp, 1
-	sbb rbp, rbp
-	and rbp, QWORD PTR [rdi+176]
-	mov QWORD PTR [rdi+176], rbp
+	cmp r15, 1
+	sbb r15, r15
+	and r15, QWORD PTR [rdi+176]
+	mov QWORD PTR [rdi+176], r15
 	ret
 	.p2align 6

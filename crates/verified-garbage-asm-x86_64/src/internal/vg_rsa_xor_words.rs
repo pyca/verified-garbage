@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_xor_words() {
     core::arch::naked_asm!(
         r#".base64 "RTH2"
 20:
-.base64 "SosE80szBPJICcVJg8YBTTnm"
+.base64 "SosE80szBPJJCcdJg8YBTTnm"
 jne 20b
 .base64 "ww=="
 .p2align 6"#,

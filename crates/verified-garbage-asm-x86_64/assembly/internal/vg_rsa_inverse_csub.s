@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_inverse_csub:
-	xor ebp, ebp
+	xor r15d, r15d
 	mov r8, r9
 	add r8, r8
 	add r8, r8

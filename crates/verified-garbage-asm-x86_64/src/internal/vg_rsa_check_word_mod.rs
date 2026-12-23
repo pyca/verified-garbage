@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_word_mod() {
     core::arch::naked_asm!(
-        r#".base64 "TItnMEiLX0hMi1dgMe0="
+        r#".base64 "TItnMEiLX0hMi1dgRTH/"
 call {vg_rsa_lt_words}
-.base64 "SCOvsAAAAEiJr7AAAABMi2cwTIuP4AAAAEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtIAdtIAdtMActIAftIgcMAAQAA"
+.base64 "TCO/sAAAAEyJv7AAAABMi2cwTIuP4AAAAEyJzkgB9kgB9kgB/kiBxgABAABMictIAdtIAdtIAdtMActIAftIgcMAAQAA"
 call {vg_rsa_copy_words}
 call {vg_rsa_zero_arr_5}
 .base64 "SIu3gAAAAEiLj6gAAABIi19o"
@@ -26,9 +26,9 @@ call {vg_rsa_recip_setup}
 call {vg_rsa_recip}
 .base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAATIngSdHsTCngSIPAAUiJRRA="
 call {vg_rsa_divide_words}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKSQH6SYHCAAEAADHt"
+.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKSQH6SYHCAAEAAEUx/w=="
 call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAATItHUEyLZzA="
+.base64 "SYP/AU0Z/0wjv7AAAABMib+wAAAATItHUEyLZzA="
 call {vg_rsa_zero_words}
 .base64 "SIuP8AAAAEyLT0hMi0dQ"
 call {vg_rsa_mul_add_row}
@@ -44,9 +44,9 @@ call {vg_rsa_recip_setup}
 call {vg_rsa_recip}
 .base64 "TItnMEyLj+AAAABMic1IAe1IAe1IAe1IAe1IAf1IgcUAAQAAuAIAAABJ0exIiUUQ"
 call {vg_rsa_divide_words}
-.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHKSQH6SYHCAAEAADHt"
+.base64 "TItnMEyLj+AAAABMictIAdtMActIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHKSQH6SYHCAAEAAEUx/w=="
 call {vg_rsa_xor_words}
-.base64 "SIP9AUgZ7Ugjr7AAAABIia+wAAAAww=="
+.base64 "SYP/AU0Z/0wjv7AAAABMib+wAAAAww=="
 .p2align 6"#,
         vg_rsa_lt_words = sym crate::rsa::vg_rsa_lt_words::vg_rsa_lt_words,
         vg_rsa_copy_words = sym crate::rsa::vg_rsa_copy_words::vg_rsa_copy_words,

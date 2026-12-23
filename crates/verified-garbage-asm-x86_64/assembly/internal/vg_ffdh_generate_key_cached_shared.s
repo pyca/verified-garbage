@@ -297,17 +297,17 @@ vg_ffdh_generate_key_cached_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+104]
 	mov r10, QWORD PTR [rdi+120]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 215:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 215b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	xor rax, 1
 	mov QWORD PTR [rdi+240], rax
@@ -356,17 +356,17 @@ vg_ffdh_generate_key_cached_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+104]
 	mov r10, QWORD PTR [rdi+112]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 222:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 222b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	jmp 217f
 216:
@@ -388,17 +388,17 @@ vg_ffdh_generate_key_cached_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 224:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 224b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 217:
 	and rax, QWORD PTR [rdi+240]
@@ -661,17 +661,17 @@ vg_ffdh_generate_key_cached_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+120]
 	mov r10, QWORD PTR [rdi+112]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 247:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 247b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	mov QWORD PTR [rdi+240], rax
 	mov r12, QWORD PTR [rdi+48]
@@ -691,17 +691,17 @@ vg_ffdh_generate_key_cached_shared:
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+88]
 	mov r10, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 249:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 249b
-	mov rax, rbp
+	mov rax, r15
 	and rax, 1
 	and rax, QWORD PTR [rdi+240]
 	mov QWORD PTR [rdi+240], rax
