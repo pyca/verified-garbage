@@ -212,10 +212,9 @@ structure PreDone (c dp : Addr) (L : Nat) (s : State) (key msg : List Byte) (s' 
   pre : ∀ k < 448, s'.mem (dp + BitVec.ofNat 64 k) = s.mem (dp + BitVec.ofNat 64 k)
   repr : Repr s'.mem (psA c) key (msg ++ bytesAt s'.mem dp (aP L))
   rbx : s'.gpr .rbx = dp + BitVec.ofNat 64 (aP L)
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 (L - aP L)
+  r12 : s'.gpr .r12 = BitVec.ofNat 64 (L - aP L)
   rdx : s'.gpr .rdx = 0
   rcx : s'.gpr .rcx = bfA c
-  r12 : s'.gpr .r12 = s.gpr .r12
   r13 : s'.gpr .r13 = s.gpr .r13
   r14 : s'.gpr .r14 = s.gpr .r14
   r15 : s'.gpr .r15 = c
@@ -246,7 +245,7 @@ theorem bulkP_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 96
   obtain hl' := hl.shift (o := 448) (by omega_arith)
   unfold bulkP bulkPWith
   refine WP.seq (WP.mono (enter_ok hwr hrcx)
-    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, v12, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
+    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, _, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
   obtain gk : ∀ r : Reg, r = .rcx ∨ r = .rsi ∨ r = .rsp → s₁.gpr r = s.gpr r := by
     intro r hr'
     rcases hr' with rfl | rfl | rfl <;>
@@ -287,7 +286,7 @@ theorem bulkP_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 96
       (by rw [hAm, VG.Proof.Poly1305.accumulate_append hrep.1, P₁])
       (by rw [State.withRegions_mem, S₁]) (fun k hk => by
         rw [State.withRegions_mem]; exact enter_data hl' F₁ k hk)
-      (by rw [State.withRegions_mem]; exact enter_key F₁) v12 v13 v14 L₂ cf₂)
+      (by rw [State.withRegions_mem]; exact enter_key F₁) v13 v14 L₂ cf₂)
     (Covers.right hcov) hcov (Code.noFrames_of_noCalls hn) (.inl hn) fun _ s₃ _ rd₃ wr₃ f₃ hP => ?_
   have f₃' : Frame (bulkWr c (dp + BitVec.ofNat 64 448) (L - 448)) s₂.mem s₃.mem := f₃
   -- The 448 bytes are kept.
@@ -312,13 +311,13 @@ theorem bulkP_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 96
         · exact pre_ctx hl (by omega_arith) hk (by decide)
         · rw [slot_eq]; exact pre_ctx hl (by omega_arith) hk (by decide)),
       enter_data hl F₁ k (by omega_arith)]
-  obtain ⟨T, ⟨t1, le, lt, hx, -⟩ | ⟨t1, le, lo, hi, data, repr, rbx, rbp, rdx, rcx, r12, r13, r14, r15, rsp, -, -⟩⟩ := hP
+  obtain ⟨T, ⟨t1, le, lt, hx, -⟩ | ⟨t1, le, lo, hi, data, repr, rbx, rbp, rdx, rcx, r13, r14, r15, rsp, -, -⟩⟩ := hP
   · exfalso
     have : L - 448 - 512 * T = (L - 448) % 512 := by omega_arith
     omega_arith
   obtain hT : (L - 449) / 512 = T := by omega_arith
   obtain ea : aP L = 448 + 512 * T := by rw [aP, hT]
-  have rbp' : s₃.gpr .rbp = BitVec.ofNat 64 (L - 448 - 512 * T) := rbp
+  have rbp' : s₃.gpr .r12 = BitVec.ofNat 64 (L - 448 - 512 * T) := rbp
   have rd₃' : s₃.rd = s₂.rd := rd₃
   have wr₃' : s₃.wr = s₂.wr := wr₃
   have data' : ∀ k < L - 448, s₃.mem (dp + BitVec.ofNat 64 448 + BitVec.ofNat 64 k) =
@@ -328,7 +327,7 @@ theorem bulkP_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 96
       bytesAt s₃.mem (dp + BitVec.ofNat 64 448) (512 * T)) := repr
   refine ⟨fun k hk => ?_, hpre, ?_, by rw [ea, ← Offset.add_add]; exact rbx,
     by rw [ea, rbp', show L - 448 - 512 * T = L - (448 + 512 * T) by omega_arith],
-    rdx, rcx, r12, r13, r14, r15, rsp, by rw [rd₃', rd₂, rd₁], by rw [wr₃', wr₂, wr₁]⟩
+    rdx, rcx, r13, r14, r15, rsp, by rw [rd₃', rd₂, rd₁], by rw [wr₃', wr₂, wr₁]⟩
   · rw [← Offset.add_add, data' k hk]
   · rw [ea, VG.Proof.Poly1305.bytesAt_add, ← List.append_assoc]
     obtain hb : bytesAt s₃.mem dp 448 = bytesAt s.mem dp 448 := by
@@ -413,7 +412,7 @@ theorem tailPS_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hlo : 4
   have hLe := hl.L_lt
   have hnw := hl.nowrap
   refine WP.seq (WP.mono (enter_ok hwr hrcx)
-    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, v12, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
+    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, _, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
   obtain gk : ∀ r : Reg, r = .rcx ∨ r = .rsi ∨ r = .rsp → s₁.gpr r = s.gpr r := by
     intro r hr'
     rcases hr' with rfl | rfl | rfl <;>
@@ -440,14 +439,13 @@ theorem tailPS_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hlo : 4
           (keystream (stateAt t.mem (stA c)) (L - 448)).getD k 0) ∧
       leNum (bytesAt s₂.mem (psA c) 24) = absorbAll (rN R0 R1) A (bytesAt t.mem (dp + BitVec.ofNat 64 0) 448) % P ∧
       Frame [accR c, bufR (bfA c), kR (bfA c), ⟨dp + BitVec.ofNat 64 (0 + 448), L - 448⟩] t.mem s₂.mem ∧
-      s₂.gpr .rbx = dp + BitVec.ofNat 64 (0 + 448) ∧ s₂.gpr .rbp = BitVec.ofNat 64 (L - 448) ∧
+      s₂.gpr .rbx = dp + BitVec.ofNat 64 (0 + 448) ∧ s₂.gpr .r12 = BitVec.ofNat 64 (L - 448) ∧
       s₂.gpr .rdx = 0 ∧ s₂.gpr .rcx = bfA c ∧
-      s₂.gpr .r12 = t.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s₂.gpr .r13 = t.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s₂.gpr .r14 = t.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s₂.gpr .r15 = c ∧
       s₂.gpr .rsp = s.gpr .rsp ∧ s₂.rd = t.rd ∧ s₂.wr = t.wr) → PreDone c dp L s key msg s₂ := by
-    intro t s₂ mt rdt wrt ⟨d₂, acc₂, f₂, rbx₂, rbp₂, rdx₂, rcx₂, r12₂, r13₂, r14₂, r15₂, rsp₂, rd₂, wr₂⟩
-    rw [mt] at d₂ acc₂ f₂ r12₂ r13₂ r14₂
+    intro t s₂ mt rdt wrt ⟨d₂, acc₂, f₂, rbx₂, rbp₂, rdx₂, rcx₂, r13₂, r14₂, r15₂, rsp₂, rd₂, wr₂⟩
+    rw [mt] at d₂ acc₂ f₂ r13₂ r14₂
     obtain hpre : ∀ k < 448, s₂.mem (dp + BitVec.ofNat 64 k) = s.mem (dp + BitVec.ofNat 64 k) := by
       intro k hk
       rw [f₂ _ (by
@@ -465,7 +463,7 @@ theorem tailPS_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hlo : 4
       exact List.map_congr_left fun k hk => by
         rw [List.mem_range] at hk; rw [hpre k hk, enter_data hl F₁ k (by omega_arith)]
     refine ⟨fun k hk => ?_, hpre, ⟨?_, ?_, ?_⟩, by rw [ea, rbx₂], by rw [ea, rbp₂], rdx₂, rcx₂,
-      by rw [r12₂, v12], by rw [r13₂, v13], by rw [r14₂, v14], r15₂, by rw [rsp₂], by rw [rd₂, rdt, rd₁],
+      by rw [r13₂, v13], by rw [r14₂, v14], r15₂, by rw [rsp₂], by rw [rd₂, rdt, rd₁],
       by rw [wr₂, wrt, wr₁]⟩
     · have x := d₂ k hk
       rw [Offset.add_add, Nat.zero_add, enter_data hl F₁ _ (by omega_arith), S₁] at x
@@ -527,7 +525,7 @@ theorem bulkPHead_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge 
           (s₂.withRegions [] (bulkWr c (dp + BitVec.ofNat 64 448) (L - 448))) F := by
   obtain hl' := hl.shift (o := 448) (by omega_arith)
   refine WP.mono (enter_ok hwr hrcx)
-    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, v12, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_
+    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, _, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_
   obtain gk : ∀ r : Reg, r = .rcx ∨ r = .rsi ∨ r = .rsp → s₁.gpr r = s.gpr r := by
     intro r hr'
     rcases hr' with rfl | rfl | rfl <;>
@@ -555,7 +553,7 @@ theorem bulkPHead_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge 
         (by rw [hAm, VG.Proof.Poly1305.accumulate_append hrep.1, P₁])
         (by rw [State.withRegions_mem, S₁]) (fun k hk => by
           rw [State.withRegions_mem]; exact enter_data hl' F₁ k hk)
-        (by rw [State.withRegions_mem]; exact enter_key F₁) v12 v13 v14 L₂ cf₂⟩⟩
+        (by rw [State.withRegions_mem]; exact enter_key F₁) v13 v14 L₂ cf₂⟩⟩
 
 /-- `enter` before the tail after the 448 bytes: what `tailS` and `tailKX` need. -/
 theorem enterTP_ok {c dp : Addr} {L : Nat} (hlo : 449 ≤ L) {s : State}
@@ -565,7 +563,7 @@ theorem enterTP_ok {c dp : Addr} {L : Nat} (hlo : 449 ≤ L) {s : State}
     WP isa (.block enter) s fun s₁ => ∃ R0 R1 X, Key R0 R1 ∧ TP c dp L 0 448 (L - 448) R0 R1 X (s.gpr .rsp) s₁ ∧
       Consts s₁.mem (bfA c) ∧ kR (bfA c) ∈ s₁.wr := by
   refine WP.mono (enter_ok hwr hrcx)
-    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, v12, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_
+    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, _, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_
   obtain gk : ∀ r : Reg, r = .rcx ∨ r = .rsi ∨ r = .rsp → s₁.gpr r = s.gpr r := by
     intro r hr'
     rcases hr' with rfl | rfl | rfl <;>

@@ -1949,9 +1949,9 @@ theorem enter_ok {c dp : Addr} {L : Nat} {s : State} (hwr : s.wr = bulkWr c dp L
 
 theorem leave_eq : leave = Impl.Poly1305.X86_64.reduce ++ ([.store (at_ .rcx accOff) .r11,
     .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
-    .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .alu .add .rbp (.imm 512),
+    .mov .rbx (.reg .rsi), .mov .r12 (.mem (at_ .rcx lenOff)), .alu .add .r12 (.imm 512),
     .mov .rdx (.mem (at_ .rcx lenOff)), .alu .add .rsi (.imm 512),
-    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
+    .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)] : List Instr) := rfl
 
 /-- The accumulator stored, as `storeH` would at `psA c`. -/
@@ -1962,17 +1962,16 @@ abbrev accMem (m : Mem) (c : Addr) (h0 h1 h2 : BitVec 64) : Mem :=
 theorem store_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block [.store (at_ .rcx accOff) .r11,
     .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
-    .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .alu .add .rbp (.imm 512),
+    .mov .rbx (.reg .rsi), .mov .r12 (.mem (at_ .rcx lenOff)), .alu .add .r12 (.imm 512),
     .mov .rdx (.mem (at_ .rcx lenOff)), .alu .add .rsi (.imm 512),
-    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
+    .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)]) s fun s' =>
       s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
-      s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 + 512 ∧
+      s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 544) 64 + 512 ∧
       s'.gpr .rdx = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧ s'.gpr .rsi = s.gpr .rsi + 512 ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .rdx → r ≠ .rsi → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 →
+      (∀ r, r ≠ .rbx → r ≠ .rdx → r ≠ .rsi → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 →
         s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain o : ∀ d, 448 ≤ d → d + 8 ≤ 576 → InRegions s.wr (c + BitVec.ofNat 64 d) 8 := fun d h₁ h₂ =>
     ⟨_, hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
@@ -1980,7 +1979,7 @@ theorem store_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c 
     ⟨_, List.mem_append_right _ hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
   obtain o0 := o 448 (by decide) (by decide); have o1 := o 456 (by decide) (by decide)
   obtain o2 := o 464 (by decide) (by decide)
-  obtain i0 := i 544 (by decide) (by decide); have i1 := i 520 (by decide) (by decide)
+  obtain i0 := i 544 (by decide) (by decide)
   obtain i2 := i 528 (by decide) (by decide); have i3 := i 536 (by decide) (by decide)
   apply WP.of_runBlock
   obtain se512 : BitVec.signExtend 64 (512 : BitVec 32) = 512 := by decide
@@ -1988,10 +1987,10 @@ theorem store_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c 
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VG.Proof.ChaCha20.X86_64.ea_at, State.store64,
     State.load64, readSrc, execAlu, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags, hrcx, accOff,
-    r12Off, r13Off, r14Off, lenOff, ofInt_bf, Nat.reduceAdd, reduceCtorEq, o0, o1, o2, i0, i1, i2, i3,
+    r13Off, r14Off, lenOff, ofInt_bf, Nat.reduceAdd, reduceCtorEq, o0, o1, o2, i0, i2, i3,
     ite_true, ite_false, Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 h7 h8 => by
-    simp only [h1, h2, h3, h4, h5, h6, h7, h8, ite_false], trivial, trivial⟩
+  refine ⟨trivial, trivial, ?_, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 h7 => by
+    simp only [h1, h2, h3, h4, h5, h6, h7, ite_false], trivial, trivial⟩
   all_goals simp (disch := decide) only [readW_writeW_ofNat, se512, se128, bfA, BitVec.add_sub_cancel]
 
 end VG.Proof.ChaCha20Poly1305.X86_64.Stitch

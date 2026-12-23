@@ -117,11 +117,11 @@ theorem sealMidS_ok (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State} (hT : SPre 
   have hp := hT.hp
   have hM := mOf_le 960 1024 (L s₀)
   refine WP.seq (WP.mono (prologueB_ok (by lit_omega) hp h) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
-    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
+    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, _⟩ => ?_)
   have i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, _⟩ => ?_)
   refine WP.mono (cmpFold_ok (fold := 960) (by lit_omega) i₃.r13) fun s₄ ⟨g₄, rd₄, wr₄, m₄, c₄⟩ => ?_
   have a₄ : AtIte 960 1024 s₀ s₄ :=
@@ -310,7 +310,7 @@ theorem sealSplitBody_rel {s₀ s₀' : State} (hT : SPre s₀) (hT' : SPre s₀
   have hmid := sealMid_taint hfp
   have mid := ((relTaintMx
     (P := fun s₁ s₂ => AfterF 960 1024 s₀ s₁ ∧ AfterF 960 1024 s₀' s₂) (τA true)
-    (fun _ _ h => agreeA hp hp' hq₀ (tp_pub hq₀) h.1 h.2) hmid).wp (F₁ := AtIteS s₀) (F₂ := AtIteS s₀') fun _ _ h =>
+    (fun _ _ h => agreeA hp hp' hq₀ h.1 h.2) hmid).wp (F₁ := AtIteS s₀) (F₂ := AtIteS s₀') fun _ _ h =>
       ⟨sealMidS_ok b hT h.1.1, sealMidS_ok b hT' h.1.2⟩).mono
       (Q' := fun (s₁ s₂ : State) => (AtIteS s₀ s₁ ∧ AtIteS s₀' s₂) ∧ s₁.mxcsr = s₂.mxcsr) (fun _ _ h => h)
       fun _ _ h => ⟨h.2, h.1⟩
@@ -960,7 +960,7 @@ theorem sealSplitBody_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1
   obtain hb := blocks_xdepth b
   have hs := xorSplit_xdepth
   obtain hc := padRest_xdepth (dataCopy b) b 2
-  obtain ha := padSite_xdepth (dataCopy b) b .rbx .rbp
+  obtain ha := padSite_xdepth (dataCopy b) b .rbx .r12
   simp only [sealSplitBody, bigCallee, Impl.ChaCha20.X86_64.Callee.inPlace, prologue, prologueA, prologueB, zeroKs, macPad, macPadLengths, Code.iteCold, wholeBlocks,
     padRest, padCopy, padTail, cryptSplit, cryptBigSplit, cryptPre, xorKs, Bool.cond_false, absorbLengths, finalizeTag, finalizeWith, Code.x86_64Depth,
     xorBuf_xdepth, foldM_xdepth, init_xdepth, finalize_xdepth, Nat.max_le] at hx hc ha ⊢

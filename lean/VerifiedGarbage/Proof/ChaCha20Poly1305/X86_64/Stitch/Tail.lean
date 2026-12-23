@@ -642,8 +642,8 @@ def storeTL (pre : Bool) : List Instr :=
   [.store (at_ .rcx accOff) .r11, .store (at_ .rcx (accOff + 8)) .rbx,
    .store (at_ .rcx (accOff + 16)) .r12,
    .mov .rbx (.reg .rsi), .alu .add .rbx (.imm (BitVec.ofNat 32 (16 * total pre))),
-   .mov .rbp (.mem (at_ .rcx lenOff)),
-   .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
+   .mov .r12 (.mem (at_ .rcx lenOff)),
+   .mov .r13 (.mem (at_ .rcx r13Off)),
    .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)]
 
 theorem leaveT_eq (pre : Bool) : leaveT pre = Impl.Poly1305.X86_64.reduce ++ storeTL pre := rfl
@@ -651,11 +651,10 @@ theorem leaveT_eq (pre : Bool) : leaveT pre = Impl.Poly1305.X86_64.reduce ++ sto
 theorem storeT_ok (pre : Bool) {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block (storeTL pre)) s fun s' =>
       s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
-      s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
+      s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .rbx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain o : ∀ d, 448 ≤ d → d + 8 ≤ 576 → InRegions s.wr (c + BitVec.ofNat 64 d) 8 := fun d h₁ h₂ =>
     ⟨_, hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
@@ -663,17 +662,17 @@ theorem storeT_ok (pre : Bool) {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c
     ⟨_, List.mem_append_right _ hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
   obtain o0 := o 448 (by decide) (by decide); have o1 := o 456 (by decide) (by decide)
   obtain o2 := o 464 (by decide) (by decide)
-  obtain i0 := i 544 (by decide) (by decide); have i1 := i 520 (by decide) (by decide)
+  obtain i0 := i 544 (by decide) (by decide)
   obtain i2 := i 528 (by decide) (by decide); have i3 := i 536 (by decide) (by decide)
   apply WP.of_runBlock
   obtain se128 : BitVec.signExtend 64 (128 : BitVec 32) = BitVec.ofNat 64 128 := by decide
   simp only [storeTL, runBlock_cons, runStep_some, runBlock_nil, exec, VG.Proof.ChaCha20.X86_64.ea_at,
     State.store64, State.load64, readSrc, execAlu, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg,
     RegUpd.wr_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags,
-    hrcx, accOff, r12Off, r13Off, r14Off, lenOff, ofInt_bf, Nat.reduceAdd, reduceCtorEq, o0, o1, o2, i0, i1, i2,
+    hrcx, accOff, r13Off, r14Off, lenOff, ofInt_bf, Nat.reduceAdd, reduceCtorEq, o0, o1, o2, i0, i2,
     i3, ite_true, ite_false, Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, ?_, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 => by
-    simp only [h1, h2, h3, h4, h5, h6, ite_false], trivial, trivial⟩
+  refine ⟨trivial, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 => by
+    simp only [h1, h2, h3, h4, h5, ite_false], trivial, trivial⟩
   all_goals simp (disch := decide) only [readW_writeW_ofNat, se_tot, se128, bfA, BitVec.add_sub_cancel]
 
 theorem scal_reduce : scalCode (.block Impl.Poly1305.X86_64.reduce) = true := by decide
@@ -704,12 +703,12 @@ theorem tailB_eq (two pre : Bool) : tailB two pre = Impl.Poly1305.X86_64.reduce 
     ((if two then Impl.ChaCha20.X86_64.Avx2Tail.addIn ++ Impl.ChaCha20.X86_64.Avx2Tail.storeSet .xmm0 .xmm1 .xmm2 .xmm3 0 ++
       Impl.ChaCha20.X86_64.Avx2Tail.storeSet .xmm4 .xmm5 .xmm6 .xmm7 128
     else Impl.ChaCha20.X86_64.Avx2Tail.addIn1 ++ Impl.ChaCha20.X86_64.Avx2Tail.storeSet .xmm0 .xmm1 .xmm2 .xmm3 0) ++
-    ([.mov .rsi (.reg .r9), .mov .rdx (.reg .rbp)] : List Instr)))) := by
+    ([.mov .rsi (.reg .r9), .mov .rdx (.reg .r12)] : List Instr)))) := by
   simp only [tailB, leaveT_eq, List.append_assoc]
 
 theorem movRB_ok {s : State} :
-    WP isa (.block [.mov .rsi (.reg .r9), .mov .rdx (.reg .rbp)]) s fun s' =>
-      s'.gpr .rsi = s.gpr .r9 ∧ s'.gpr .rdx = s.gpr .rbp ∧ (∀ r, r ≠ .rsi → r ≠ .rdx → s'.gpr r = s.gpr r) ∧
+    WP isa (.block [.mov .rsi (.reg .r9), .mov .rdx (.reg .r12)]) s fun s' =>
+      s'.gpr .rsi = s.gpr .r9 ∧ s'.gpr .rdx = s.gpr .r12 ∧ (∀ r, r ≠ .rsi → r ≠ .rdx → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg, RegUpd.mem_setReg,
@@ -731,9 +730,8 @@ theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs 
         (serialize (Proof.ChaCha20.X86_64.Avx2.plus vs (stateAt s.mem (stA c)) (k / 64))).getD (k % 64) 0) ∧
       leNum (bytesAt s'.mem (psA c) 24) = hval s % P ∧
       Frame [accR c, bufR (bfA c)] s.mem s'.mem ∧
-      s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
+      s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
       s'.gpr .rdx = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧ s'.gpr .rsi = bfA c ∧ s'.gpr .r9 = bfA c ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rcx = bfA c ∧ s'.gpr .rsp = s.gpr .rsp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -742,12 +740,12 @@ theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs 
     fun s₁ ⟨⟨red, k₁⟩, x₁, y₁⟩ => ?_)
   refine WP.block_append (WP.mono (WP.vecKeep (scal_storeTL pre) (storeT_ok pre (c := c) (s := s₁)
     (by rw [k₁.gpr', hrcx]) (by rw [k₁.2.2.2]; exact hps)))
-    fun s₂ ⟨⟨m₂, rbx₂, rbp₂, r12₂, r13₂, r14₂, r15₂, g₂, rd₂, wr₂⟩, x₂, y₂⟩ => ?_)
+    fun s₂ ⟨⟨m₂, rbx₂, r12₂, r13₂, r14₂, r15₂, g₂, rd₂, wr₂⟩, x₂, y₂⟩ => ?_)
   refine WP.block_append (WP.mono (movR_ok .r9 .rcx) fun s₃ ⟨r9₃, g₃, m₃, rd₃, wr₃, x₃, y₃⟩ => ?_)
   obtain k12 : ∀ r, r = .rdi ∨ r = .rcx ∨ r = .rsi ∨ r = .rsp → s₂.gpr r = s.gpr r := by
     intro r hr
     rcases hr with rfl | rfl | rfl | rfl <;>
-      rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), k₁.gpr']
+      rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), k₁.gpr']
   obtain rdi₃ : s₃.gpr .rdi = stA c := by rw [g₃ _ (by decide), k12 _ (.inl rfl), hrdi]
   obtain rcx₃ : s₃.gpr .rcx = bfA c := by rw [g₃ _ (by decide), k12 _ (.inr (.inl rfl)), hrcx]
   obtain r9₃' : s₃.gpr .r9 = bfA c := by rw [r9₃, k12 _ (.inr (.inl rfl)), hrcx]
@@ -774,14 +772,13 @@ theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs 
   have fin : ∀ {s₄ : State}, (∀ k < 128 * S, s₄.mem (s₃.gpr .r9 + BitVec.ofNat 64 k) =
         (serialize (Proof.ChaCha20.X86_64.Avx2.plus vs (S0 s₃) (k / 64))).getD (k % 64) 0) →
       Frame (wregs 0 s₃) s₃.mem s₄.mem → s₄.gpr = s₃.gpr → s₄.rd = s₃.rd → s₄.wr = s₃.wr →
-      WP isa (.block [.mov .rsi (.reg .r9), .mov .rdx (.reg .rbp)]) s₄ fun s' =>
+      WP isa (.block [.mov .rsi (.reg .r9), .mov .rdx (.reg .r12)]) s₄ fun s' =>
         (∀ k < 128 * S, s'.mem (bfA c + BitVec.ofNat 64 k) =
           (serialize (Proof.ChaCha20.X86_64.Avx2.plus vs (stateAt s.mem (stA c)) (k / 64))).getD (k % 64) 0) ∧
         leNum (bytesAt s'.mem (psA c) 24) = hval s % P ∧
         Frame [accR c, bufR (bfA c)] s.mem s'.mem ∧
-        s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
+        s'.gpr .rbx = s.gpr .rsi + tot pre ∧ s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
         s'.gpr .rdx = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧ s'.gpr .rsi = bfA c ∧ s'.gpr .r9 = bfA c ∧
-        s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
         s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
         s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
         s'.gpr .rcx = bfA c ∧ s'.gpr .rsp = s.gpr .rsp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -797,7 +794,7 @@ theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs 
       refine bytesAt_frame f₄' (fun r hr => ?_) (by decide)
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint c (Or.inr (by decide)) (by decide) (by decide)
-    refine ⟨fun k hk => ?_, by rw [hb9, acc₃], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨fun k hk => ?_, by rw [hb9, acc₃], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [m₅, ← r9₃', b₄ k hk, S₃]
     · have f45 : Frame [bufR (bfA c)] s₃.mem s₅.mem := by
         rw [m₅]
@@ -806,11 +803,10 @@ theorem tailB_ok (two pre : Bool) {S : Nat} (hS : S = if two then 2 else 1) {vs 
         exact ⟨bufR (bfA c), by simp, Region.sub_prefix (by decide)⟩
       exact (fa.mono (by simp)).trans (f45.mono (by simp))
     · rw [gg _ (by decide) (by decide), g₃ _ (by decide), rbx₂, k₁.gpr']
-    · rw [gg _ (by decide) (by decide), g₃ _ (by decide), rbp₂, k₁.2.1]
-    · rw [rdx₅, g₄, g₃ _ (by decide), rbp₂, k₁.2.1]
+    · rw [gg _ (by decide) (by decide), g₃ _ (by decide), r12₂, k₁.2.1]
+    · rw [rdx₅, g₄, g₃ _ (by decide), r12₂, k₁.2.1]
     · rw [rsi₅, g₄, r9₃']
     · rw [gg _ (by decide) (by decide), r9₃']
-    · rw [gg _ (by decide) (by decide), g₃ _ (by decide), r12₂, k₁.2.1]
     · rw [gg _ (by decide) (by decide), g₃ _ (by decide), r13₂, k₁.2.1]
     · rw [gg _ (by decide) (by decide), g₃ _ (by decide), r14₂, k₁.2.1]
     · rw [gg _ (by decide) (by decide), g₃ _ (by decide), r15₂]
@@ -884,19 +880,18 @@ structure TP (c dp : Addr) (L o N n : Nat) (R0 R1 : BitVec 64) (X : Nat) (sp : A
 
 /-- After `tailAB`, from `s` (`TP`, with `1` to `256` bytes left): the
 keystream of the bytes left in `buf`, the `N` bytes before them absorbed, the
-accumulator stored, `rbx`, `rbp`, `rdx` the bytes left, `rsi` at `buf`. -/
+accumulator stored, `rbx`, `r12`, `rdx` the bytes left, `rsi` at `buf`. -/
 structure TailMidG (c dp : Addr) (o N n : Nat) (R0 R1 : BitVec 64) (X : Nat) (sp : Addr)
     (s s' : State) : Prop where
   ks : ∀ k < n, s'.mem (bfA c + BitVec.ofNat 64 k) = (keystream (stateAt s.mem (stA c)) n).getD k 0
   acc : leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) X (bytesAt s.mem (dp + BitVec.ofNat 64 o) N) % P
   frame : Frame [accR c, bufR (bfA c)] s.mem s'.mem
   rbx : s'.gpr .rbx = dp + BitVec.ofNat 64 (o + N)
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 n
+  r12 : s'.gpr .r12 = BitVec.ofNat 64 n
   rdx : s'.gpr .rdx = BitVec.ofNat 64 n
   rsi : s'.gpr .rsi = bfA c
   r9 : s'.gpr .r9 = bfA c
   rcx : s'.gpr .rcx = bfA c
-  r12 : s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64
   r13 : s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64
   r14 : s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64
   r15 : s'.gpr .r15 = c
@@ -949,7 +944,7 @@ theorem tailABg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64}
   obtain hi₂ : Incs s₂.mem (bfA c) := by rw [m₂]; exact tincs_mem _ _
   refine (WP.mono (tailB_ok two pre rfl tb₂.hb hrcx₂ hrdi₂ (by rw [wr₂]; exact h.st) (by rw [wr₂]; exact h.bf)
     (by rw [wr₂]; exact h.ps) hi₂ tb₂.poly.h2)
-    fun s₃ ⟨ks₃, acc₃, f₃, rbx₃, rbp₃, rdx₃, rsi₃, r9₃, r12₃, r13₃, r14₃, r15₃, rcx₃, rsp₃, rd₃, wr₃⟩ => ?_)
+    fun s₃ ⟨ks₃, acc₃, f₃, rbx₃, r12₃, rdx₃, rsi₃, r9₃, r13₃, r14₃, r15₃, rcx₃, rsp₃, rd₃, wr₃⟩ => ?_)
   -- What the stores of `tailA` keep in the context.
   obtain ctxk : ∀ d, 520 ≤ d → d + 8 ≤ 552 →
       s₂.mem.readW (c + BitVec.ofNat 64 d) 64 = s.mem.readW (c + BitVec.ofNat 64 d) 64 := by
@@ -963,8 +958,8 @@ theorem tailABg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64}
   obtain S₂ : stateAt s₂.mem (stA c) = stateAt s.mem (stA c) := by
     rw [m₂]
     exact Proof.ChaCha20.X86_64.Xor.stateAt_frame (tMem_frame _) (by simpa using st_bf)
-  refine ⟨fun k hk => ?_, ?_, ?_, by rw [rbx₃, hrsi₂, hN, Offset.add_add], by rw [rbp₃, hslot], by rw [rdx₃, hslot],
-    rsi₃, r9₃, rcx₃, by rw [r12₃, ctxk 520 (by decide) (by decide)], by rw [r13₃, ctxk 528 (by decide) (by decide)],
+  refine ⟨fun k hk => ?_, ?_, ?_, by rw [rbx₃, hrsi₂, hN, Offset.add_add], by rw [r12₃, hslot], by rw [rdx₃, hslot],
+    rsi₃, r9₃, rcx₃, by rw [r13₃, ctxk 528 (by decide) (by decide)],
     by rw [r14₃, ctxk 536 (by decide) (by decide)], r15₃,
     by rw [rsp₃, tb₂.gpr _ (by decide), gk₁ _ (by decide) (by decide), h.rsp], by rw [rd₃, tb₂.rd, rd₁],
     by rw [wr₃, wr₂]⟩
@@ -983,7 +978,7 @@ theorem tailABg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64}
     exact (f1.mono (by simp)).trans f₃
 
 /-- `tailS`, with `1` to `128 S` bytes left: those bytes encrypted, the `N`
-before them absorbed, the accumulator stored, `rbx`, `rbp` the bytes left,
+before them absorbed, the accumulator stored, `rbx`, `r12` the bytes left,
 and the stashed registers restored. -/
 theorem tailSg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} (hk : Key R0 R1) {X : Nat}
     {o N n : Nat} {sp : Addr} (two pre : Bool) (hN : N = 16 * total pre) (hlo : 1 ≤ n)
@@ -994,9 +989,8 @@ theorem tailSg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} 
           (keystream (stateAt s.mem (stA c)) n).getD k 0) ∧
       leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) X (bytesAt s.mem (dp + BitVec.ofNat 64 o) N) % P ∧
       Frame [accR c, bufR (bfA c), ⟨dp + BitVec.ofNat 64 (o + N), n⟩] s.mem s'.mem ∧
-      s'.gpr .rbx = dp + BitVec.ofNat 64 (o + N) ∧ s'.gpr .rbp = BitVec.ofNat 64 n ∧
+      s'.gpr .rbx = dp + BitVec.ofNat 64 (o + N) ∧ s'.gpr .r12 = BitVec.ofNat 64 n ∧
       s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -1011,8 +1005,8 @@ theorem tailSg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} 
   refine WP.seq (WP.mono (testRdx_ok s₃') fun s₃ ⟨g₃, m₃, rd₃, wr₃, _⟩ => ?_)
   obtain t₃ : TailMidG c dp o N n R0 R1 X sp s s₃ :=
     ⟨fun k hk => by rw [m₃]; exact t₃'.ks k hk, by rw [m₃]; exact t₃'.acc, by rw [m₃]; exact t₃'.frame,
-      by rw [g₃]; exact t₃'.rbx, by rw [g₃]; exact t₃'.rbp, by rw [g₃]; exact t₃'.rdx, by rw [g₃]; exact t₃'.rsi,
-      by rw [g₃]; exact t₃'.r9, by rw [g₃]; exact t₃'.rcx, by rw [g₃]; exact t₃'.r12, by rw [g₃]; exact t₃'.r13,
+      by rw [g₃]; exact t₃'.rbx, by rw [g₃]; exact t₃'.r12, by rw [g₃]; exact t₃'.rdx, by rw [g₃]; exact t₃'.rsi,
+      by rw [g₃]; exact t₃'.r9, by rw [g₃]; exact t₃'.rcx, by rw [g₃]; exact t₃'.r13,
       by rw [g₃]; exact t₃'.r14, by rw [g₃]; exact t₃'.r15, by rw [g₃]; exact t₃'.rsp, by rw [rd₃]; exact t₃'.rd,
       by rw [wr₃]; exact t₃'.wr⟩
   -- The bytes left.
@@ -1036,14 +1030,14 @@ theorem tailSg_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} 
     rcases hx with rfl | rfl
     · exact hl.cd (d := 448) (n := 24) (by decide) _ hc hin'
     · exact hl.bf_d _ hc hin'
-  obtain gg : ∀ r, r = .rbx ∨ r = .rbp ∨ r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp →
+  obtain gg : ∀ r, r = .rbx ∨ r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp →
       s₅.gpr r = s₃.gpr r := by
     intro r hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact g45 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  refine ⟨fun k hk => ?_, ?_, ?_, by rw [gg _ (.inl rfl), t₃.rbx], by rw [gg _ (.inr (.inl rfl)), t₃.rbp], rdx₅,
+  refine ⟨fun k hk => ?_, ?_, ?_, by rw [gg _ (.inl rfl), t₃.rbx], by rw [gg _ (.inr (.inl rfl)), t₃.r12], rdx₅,
     by rw [rcx₅, x₄.keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), t₃.r9],
-    by rw [gg _ (by simp), t₃.r12], by rw [gg _ (by simp), t₃.r13], by rw [gg _ (by simp), t₃.r14],
+    by rw [gg _ (by simp), t₃.r13], by rw [gg _ (by simp), t₃.r14],
     by rw [gg _ (by simp), t₃.r15], by rw [gg _ (by simp), t₃.rsp],
     by rw [rd₅, x₄.rd, t₃.rd], by rw [wr₅, x₄.wr, t₃.wr]⟩
   · -- The data.
@@ -1077,7 +1071,7 @@ theorem absorb_last (m : Mem) (dp : Addr) {R0 R1 : BitVec 64} {A T : Nat} (ht : 
 
 /-- `tailS`, after the whole chunks with `1` to `128 S` bytes left: those
 bytes encrypted, the last chunk absorbed (so all the chunks' ciphertext),
-the accumulator stored, `rbx`, `rbp` the bytes left, and the stashed
+the accumulator stored, `rbx`, `r12` the bytes left, and the stashed
 registers restored. -/
 theorem tailS_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} (hk : Key R0 R1) {A : Nat}
     {m₀ : Mem} {sp : Addr} {T : Nat} (two : Bool) (hlo : 1 ≤ L - 512 * T)
@@ -1088,9 +1082,8 @@ theorem tailS_ok {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} (
           (keystream (stateAt s.mem (stA c)) (L - 512 * T)).getD k 0) ∧
       leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) A (bytesAt s.mem dp (512 * T)) % P ∧
       Frame [accR c, bufR (bfA c), ⟨dp + BitVec.ofNat 64 (512 * T), L - 512 * T⟩] s.mem s'.mem ∧
-      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .rbp = BitVec.ofNat 64 (L - 512 * T) ∧
+      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .r12 = BitVec.ofNat 64 (L - 512 * T) ∧
       s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -1108,7 +1101,7 @@ open VG.Proof.ChaCha20 (keystream_getD)
 
 theorem movK_ok (s : State) :
     WP isa (.block movK) s fun s' =>
-      s'.gpr .r9 = s.gpr .rcx ∧ s'.gpr .rsi = s.gpr .rcx + BitVec.ofNat 64 608 ∧ s'.gpr .rdx = s.gpr .rbp ∧
+      s'.gpr .r9 = s.gpr .rcx ∧ s'.gpr .rsi = s.gpr .rcx + BitVec.ofNat 64 608 ∧ s'.gpr .rdx = s.gpr .r12 ∧
       (∀ r, r ≠ .r9 → r ≠ .rsi → r ≠ .rdx → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   apply WP.of_runBlock
@@ -1121,18 +1114,17 @@ theorem movK_ok (s : State) :
 
 /-- After `tailKAB`, from `s` (`TP`, with up to 512 bytes left): the
 keystream of the bytes left at `kA`, the `N` bytes before them absorbed, the
-accumulator stored, `rbx`, `rbp`, `rdx` the bytes left, `rsi` at `kA`. -/
+accumulator stored, `rbx`, `r12`, `rdx` the bytes left, `rsi` at `kA`. -/
 structure TailMidKg (c dp : Addr) (o N n : Nat) (R0 R1 : BitVec 64) (X : Nat) (sp : Addr)
     (s s' : State) : Prop where
   ks : ∀ k < n, s'.mem (kA (bfA c) + BitVec.ofNat 64 k) = (keystream (stateAt s.mem (stA c)) n).getD k 0
   acc : leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) X (bytesAt s.mem (dp + BitVec.ofNat 64 o) N) % P
   frame : Frame [slotsR (bfA c), kR (bfA c), accR c] s.mem s'.mem
   rbx : s'.gpr .rbx = dp + BitVec.ofNat 64 (o + N)
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 n
+  r12 : s'.gpr .r12 = BitVec.ofNat 64 n
   rdx : s'.gpr .rdx = BitVec.ofNat 64 n
   rsi : s'.gpr .rsi = kA (bfA c)
   r9 : s'.gpr .r9 = bfA c
-  r12 : s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64
   r13 : s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64
   r14 : s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64
   r15 : s'.gpr .r15 = c
@@ -1175,13 +1167,13 @@ theorem tailKABg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R
   rw [leaveT_eq, List.append_assoc]
   refine WP.block_append (WP.mono (Proof.Poly1305.X86_64.reduce_ok s₁) fun s₂ ⟨red, k₂⟩ => ?_)
   refine WP.block_append (WP.mono (storeT_ok pre (c := c) (s := s₂) (by rw [k₂.gpr', g₁ _ (by decide), h.rcx])
-    (by rw [k₂.2.2.2, wr₁]; exact h.ps)) fun s₃ ⟨m₃, rbx₃, rbp₃, r12₃, r13₃, r14₃, r15₃, g₃, rd₃, wr₃⟩ => ?_)
+    (by rw [k₂.2.2.2, wr₁]; exact h.ps)) fun s₃ ⟨m₃, rbx₃, r12₃, r13₃, r14₃, r15₃, g₃, rd₃, wr₃⟩ => ?_)
   refine WP.mono (movK_ok s₃) fun s₄ ⟨r9₄, rsi₄, rdx₄, g₄, m₄, rd₄, wr₄⟩ => ?_
   obtain rcx₂ : s₂.gpr .rcx = bfA c := by rw [k₂.gpr', g₁ _ (by decide), h.rcx]
   obtain rcx₃ : s₃.gpr .rcx = bfA c := by
-    rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), rcx₂]
+    rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide), rcx₂]
   obtain rsp₃ : s₃.gpr .rsp = sp := by
-    rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), k₂.gpr', g₁ _ (by decide),
+    rw [g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide), k₂.gpr', g₁ _ (by decide),
       h.rsp]
   obtain mA : s₃.mem = accMem s₁.mem c (s₂.gpr .r11) (s₂.gpr .rbx) (s₂.gpr .r12) := by rw [m₃, k₂.2.1]
   obtain fa : Frame [accR c] s₁.mem s₃.mem := by rw [mA]; exact accMem_frame _ _ _ _ _
@@ -1198,23 +1190,22 @@ theorem tailKABg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R
       s₁.mem.readW (c + BitVec.ofNat 64 d) 64 = s.mem.readW (c + BitVec.ofNat 64 d) 64 := fun d h₁ h₂ =>
     f₁.readW (Region.contains_self _ _) (fun r hr => nst d h₁ h₂ r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp)) (by decide)
-  obtain rbp₄ : s₄.gpr .rbp = BitVec.ofNat 64 n := by
-    rw [g₄ _ (by decide) (by decide) (by decide), rbp₃, k₂.2.1, rd₁' 544 (by decide) (by decide), ← slot_eq, h.left]
+  obtain r12₄ : s₄.gpr .r12 = BitVec.ofNat 64 n := by
+    rw [g₄ _ (by decide) (by decide) (by decide), r12₃, k₂.2.1, rd₁' 544 (by decide) (by decide), ← slot_eq, h.left]
   obtain rbx₄ : s₄.gpr .rbx = dp + BitVec.ofNat 64 (o + N) := by
     rw [g₄ _ (by decide) (by decide) (by decide), rbx₃, k₂.gpr', g₁ _ (by decide), h.rsi, hq]
   obtain rsi₄' : s₄.gpr .rsi = kA (bfA c) := by rw [rsi₄, rcx₃]
-  obtain rdx₄' : s₄.gpr .rdx = BitVec.ofNat 64 n := by rw [rdx₄, ← rbp₄, g₄ _ (by decide) (by decide) (by decide)]
+  obtain rdx₄' : s₄.gpr .rdx = BitVec.ofNat 64 n := by rw [rdx₄, ← r12₄, g₄ _ (by decide) (by decide) (by decide)]
   obtain ks₄ : ∀ k < n, s₄.mem (kA (bfA c) + BitVec.ofNat 64 k) =
       (keystream (stateAt s.mem (stA c)) n).getD k 0 := by
     intro k hk'
     rw [m₄, fa _ (fun r hr hc => by
       simp only [List.mem_singleton] at hr; subst hr
       exact dak _ hc (kR_contains _ (by omega_arith))), d₁ k (by omega_arith), plus_block, keystream_getD _ hk']
-  obtain gk : ∀ r, r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s₄.gpr r = s₃.gpr r := by
+  obtain gk : ∀ r, r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s₄.gpr r = s₃.gpr r := by
     intro r hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₄ _ (by decide) (by decide) (by decide)
-  refine ⟨ks₄, ?_, by rw [m₄]; exact F₃, rbx₄, rbp₄, rdx₄', rsi₄', by rw [r9₄, rcx₃],
-    by rw [gk _ (by simp), r12₃, k₂.2.1, rd₁' 520 (by decide) (by decide)],
+    rcases hr with rfl | rfl | rfl | rfl <;> exact g₄ _ (by decide) (by decide) (by decide)
+  refine ⟨ks₄, ?_, by rw [m₄]; exact F₃, rbx₄, r12₄, rdx₄', rsi₄', by rw [r9₄, rcx₃],
     by rw [gk _ (by simp), r13₃, k₂.2.1, rd₁' 528 (by decide) (by decide)],
     by rw [gk _ (by simp), r14₃, k₂.2.1, rd₁' 536 (by decide) (by decide)],
     by rw [gk _ (by simp), r15₃], by rw [gk _ (by simp), rsp₃],
@@ -1225,7 +1216,7 @@ theorem tailKABg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R
 
 /-- `tailKX`, with 1 to 512 bytes left after the `N` at `dp + o`: those bytes
 encrypted from the keystream stored at `kA`, the `N` absorbed, the
-accumulator stored, `rbx`, `rbp` the bytes left, and the stashed registers
+accumulator stored, `rbx`, `r12` the bytes left, and the stashed registers
 restored, as `tailSg_ok`. -/
 theorem tailKXg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64}
     (hk : Key R0 R1) {X : Nat} {o N n : Nat} {sp : Addr} (hN : N = 16 * total pre) (ho : o + 512 ≤ L)
@@ -1237,9 +1228,8 @@ theorem tailKXg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0
           (keystream (stateAt s.mem (stA c)) n).getD k 0) ∧
       leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) X (bytesAt s.mem (dp + BitVec.ofNat 64 o) N) % P ∧
       Frame [accR c, bufR (bfA c), kR (bfA c), ⟨dp + BitVec.ofNat 64 (o + N), n⟩] s.mem s'.mem ∧
-      s'.gpr .rbx = dp + BitVec.ofNat 64 (o + N) ∧ s'.gpr .rbp = BitVec.ofNat 64 n ∧
+      s'.gpr .rbx = dp + BitVec.ofNat 64 (o + N) ∧ s'.gpr .r12 = BitVec.ofNat 64 n ∧
       s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -1257,8 +1247,8 @@ theorem tailKXg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0
   refine WP.seq (WP.mono (testRdx_ok s₃') fun s₃ ⟨g₃, m₃, rd₃, wr₃, _⟩ => ?_)
   obtain t₃ : TailMidKg c dp o N n R0 R1 X sp s s₃ :=
     ⟨fun k hk => by rw [m₃]; exact t₃'.ks k hk, by rw [m₃]; exact t₃'.acc, by rw [m₃]; exact t₃'.frame,
-      by rw [g₃]; exact t₃'.rbx, by rw [g₃]; exact t₃'.rbp, by rw [g₃]; exact t₃'.rdx, by rw [g₃]; exact t₃'.rsi,
-      by rw [g₃]; exact t₃'.r9, by rw [g₃]; exact t₃'.r12, by rw [g₃]; exact t₃'.r13,
+      by rw [g₃]; exact t₃'.rbx, by rw [g₃]; exact t₃'.r12, by rw [g₃]; exact t₃'.rdx, by rw [g₃]; exact t₃'.rsi,
+      by rw [g₃]; exact t₃'.r9, by rw [g₃]; exact t₃'.r13,
       by rw [g₃]; exact t₃'.r14, by rw [g₃]; exact t₃'.r15, by rw [g₃]; exact t₃'.rsp, by rw [rd₃]; exact t₃'.rd,
       by rw [wr₃]; exact t₃'.wr⟩
   -- The bytes left.
@@ -1283,14 +1273,14 @@ theorem tailKXg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0
     · exact hl.cd (d := 128) (n := 128) (by decide) _ (by simpa [bfA, Offset.add_add] using hc') hin'
     · exact hl.cd (d := 736) (n := 512) (by decide) _ (by rw [kc] at hc'; exact hc') hin'
     · exact hl.cd (d := 448) (n := 24) (by decide) _ hc' hin'
-  obtain gg : ∀ r, r = .rbx ∨ r = .rbp ∨ r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp →
+  obtain gg : ∀ r, r = .rbx ∨ r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp →
       s₅.gpr r = s₃.gpr r := by
     intro r hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact g45 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  refine ⟨fun k hk => ?_, ?_, ?_, by rw [gg _ (.inl rfl), t₃.rbx], by rw [gg _ (.inr (.inl rfl)), t₃.rbp], rdx₅,
+  refine ⟨fun k hk => ?_, ?_, ?_, by rw [gg _ (.inl rfl), t₃.rbx], by rw [gg _ (.inr (.inl rfl)), t₃.r12], rdx₅,
     by rw [rcx₅, x₄.keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), t₃.r9],
-    by rw [gg _ (by simp), t₃.r12], by rw [gg _ (by simp), t₃.r13], by rw [gg _ (by simp), t₃.r14],
+    by rw [gg _ (by simp), t₃.r13], by rw [gg _ (by simp), t₃.r14],
     by rw [gg _ (by simp), t₃.r15], by rw [gg _ (by simp), t₃.rsp],
     by rw [rd₅, x₄.rd, t₃.rd], by rw [wr₅, x₄.wr, t₃.wr]⟩
   · -- The data.
@@ -1312,7 +1302,7 @@ theorem tailKXg_ok (vl pre : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0
 
 /-- `tailK`, after the whole chunks with 257 to 448 bytes left: those bytes
 encrypted from the keystream stored at `kA`, the last chunk absorbed, the
-accumulator stored, `rbx`, `rbp` the bytes left, and the stashed registers
+accumulator stored, `rbx`, `r12` the bytes left, and the stashed registers
 restored, as `tailS_ok`. -/
 theorem tailKX_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : BitVec 64} (hk : Key R0 R1)
     {A : Nat} {m₀ : Mem} {sp : Addr} {T : Nat} (hlo : 257 ≤ L - 512 * T) (hhi : L - 512 * T ≤ 448) {s : State}
@@ -1323,9 +1313,8 @@ theorem tailKX_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
           (keystream (stateAt s.mem (stA c)) (L - 512 * T)).getD k 0) ∧
       leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) A (bytesAt s.mem dp (512 * T)) % P ∧
       Frame [accR c, bufR (bfA c), kR (bfA c), ⟨dp + BitVec.ofNat 64 (512 * T), L - 512 * T⟩] s.mem s'.mem ∧
-      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .rbp = BitVec.ofNat 64 (L - 512 * T) ∧
+      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .r12 = BitVec.ofNat 64 (L - 512 * T) ∧
       s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -1348,20 +1337,19 @@ theorem tailK_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 : 
           (keystream (stateAt s.mem (stA c)) (L - 512 * T)).getD k 0) ∧
       leNum (bytesAt s'.mem (psA c) 24) = absorbAll (rN R0 R1) A (bytesAt s.mem dp (512 * T)) % P ∧
       Frame [accR c, bufR (bfA c), kR (bfA c), ⟨dp + BitVec.ofNat 64 (512 * T), L - 512 * T⟩] s.mem s'.mem ∧
-      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .rbp = BitVec.ofNat 64 (L - 512 * T) ∧
+      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .r12 = BitVec.ofNat 64 (L - 512 * T) ∧
       s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = sp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   unfold tailK
   refine WP.seq (WP.mono (tailKX_ok vl hl hk hlo hhi h)
-    fun t ⟨d, a, f, rbx, rbp, rdx, rcx, r12, r13, r14, r15, rsp, rd, wr⟩ => ?_)
+    fun t ⟨d, a, f, rbx, r12, rdx, rcx, r13, r14, r15, rsp, rd, wr⟩ => ?_)
   refine WP.mono (padIns_ok .rax (by decide) t) fun u p => ?_
   exact ⟨fun k hk => by rw [p.mem]; exact d k hk, by rw [p.mem]; exact a, by rw [p.mem]; exact f,
-    by rw [p.gpr _ (by decide)]; exact rbx, by rw [p.gpr _ (by decide)]; exact rbp,
+    by rw [p.gpr _ (by decide)]; exact rbx, by rw [p.gpr _ (by decide)]; exact r12,
     by rw [p.gpr _ (by decide)]; exact rdx, by rw [p.gpr _ (by decide)]; exact rcx,
-    by rw [p.gpr _ (by decide)]; exact r12, by rw [p.gpr _ (by decide)]; exact r13,
+    by rw [p.gpr _ (by decide)]; exact r13,
     by rw [p.gpr _ (by decide)]; exact r14, by rw [p.gpr _ (by decide)]; exact r15,
     by rw [p.gpr _ (by decide)]; exact rsp, by rw [p.rd]; exact rd, by rw [p.wr]; exact wr⟩
 
@@ -1491,9 +1479,9 @@ chunk, the later ones while 512 bytes remain, and the rest. Of `L ≥ 512`
 bytes of data, the first `512 T` are encrypted. If none or more than 448 are
 left, `leave` ends it (`BulkL`): the first `512 (T - 1)` are absorbed into
 the Poly1305 state, which represents the message before them followed by
-them, `rbx`, `rbp` are the ciphertext not yet absorbed and `rsi`, `rdx` the
+them, `rbx`, `r12` are the ciphertext not yet absorbed and `rsi`, `rdx` the
 data not yet encrypted. Otherwise `tailS` or `tailK` encrypts the rest too and absorbs
-the first `512 T` (`BulkT`), with `rbx`, `rbp` the rest and `rdx` 0.
+the first `512 T` (`BulkT`), with `rbx`, `r12` the rest and `rdx` 0.
 -/
 
 namespace VG.Proof.ChaCha20Poly1305.X86_64.Stitch
@@ -1515,9 +1503,9 @@ def BulkL (c dp : Addr) (L : Nat) (s : State) (key msg : List Byte) (T : Nat) (s
       stateAt s'.mem (stA c) = ctr (stateAt s.mem (stA c)) (8 * T) ∧
       Repr s'.mem (psA c) key (msg ++ bytesAt s'.mem dp (512 * (T - 1))) ∧
       s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * (T - 1)) ∧
-      s'.gpr .rbp = BitVec.ofNat 64 (L - 512 * (T - 1)) ∧
+      s'.gpr .r12 = BitVec.ofNat 64 (L - 512 * (T - 1)) ∧
       s'.gpr .rsi = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .rdx = BitVec.ofNat 64 (L - 512 * T) ∧
-      s'.gpr .rdi = stA c ∧ s'.gpr .rcx = bfA c ∧ s'.gpr .r12 = s.gpr .r12 ∧
+      s'.gpr .rdi = stA c ∧ s'.gpr .rcx = bfA c ∧
       s'.gpr .r13 = s.gpr .r13 ∧ s'.gpr .r14 = s.gpr .r14 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = s.gpr .rsp ∧ s'.rd = s.rd ∧ s'.wr = s.wr
 
@@ -1527,8 +1515,8 @@ def BulkT (c dp : Addr) (L : Nat) (s : State) (key msg : List Byte) (T : Nat) (s
       (∀ k < L, s'.mem (dp + BitVec.ofNat 64 k) =
         s.mem (dp + BitVec.ofNat 64 k) ^^^ (keystream (stateAt s.mem (stA c)) L).getD k 0) ∧
       Repr s'.mem (psA c) key (msg ++ bytesAt s'.mem dp (512 * T)) ∧
-      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .rbp = BitVec.ofNat 64 (L - 512 * T) ∧
-      s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧ s'.gpr .r12 = s.gpr .r12 ∧
+      s'.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) ∧ s'.gpr .r12 = BitVec.ofNat 64 (L - 512 * T) ∧
+      s'.gpr .rdx = 0 ∧ s'.gpr .rcx = bfA c ∧
       s'.gpr .r13 = s.gpr .r13 ∧ s'.gpr .r14 = s.gpr .r14 ∧ s'.gpr .r15 = c ∧
       s'.gpr .rsp = s.gpr .rsp ∧ s'.rd = s.rd ∧ s'.wr = s.wr
 
@@ -1573,7 +1561,6 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
     (S₁ : stateAt m₀ (stA c) = stateAt σ.mem (stA c))
     (e₁ : ∀ k < L, m₀ (dp + BitVec.ofNat 64 k) = σ.mem (dp + BitVec.ofNat 64 k))
     (K₁ : bytesAt m₀ (c + BitVec.ofNat 64 472) 32 = bytesAt σ.mem (c + BitVec.ofNat 64 472) 32)
-    (v12 : m₀.readW (c + BitVec.ofNat 64 520) 64 = σ.gpr .r12)
     (v13 : m₀.readW (c + BitVec.ofNat 64 528) 64 = σ.gpr .r13)
     (v14 : m₀.readW (c + BitVec.ofNat 64 536) 64 = σ.gpr .r14)
     (L₂ : LI c dp L R0 R1 A m₀ (σ.gpr .rsp) 1 s₂) (cf₂ : s₂.cf = some (decide (L - 512 * 1 < 512))) :
@@ -1616,14 +1603,13 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
           (keystream (stateAt s₅.mem (stA c)) (L - 512 * T)).getD k 0) →
       leNum (bytesAt s₆.mem (psA c) 24) = absorbAll (rN R0 R1) A (bytesAt s₅.mem dp (512 * T)) % P →
       Frame [accR c, bufR (bfA c), kR (bfA c), ⟨dp + BitVec.ofNat 64 (512 * T), L - 512 * T⟩] s₅.mem s₆.mem →
-      s₆.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) → s₆.gpr .rbp = BitVec.ofNat 64 (L - 512 * T) →
+      s₆.gpr .rbx = dp + BitVec.ofNat 64 (512 * T) → s₆.gpr .r12 = BitVec.ofNat 64 (L - 512 * T) →
       s₆.gpr .rdx = 0 → s₆.gpr .rcx = bfA c →
-      s₆.gpr .r12 = s₅.mem.readW (c + BitVec.ofNat 64 520) 64 →
       s₆.gpr .r13 = s₅.mem.readW (c + BitVec.ofNat 64 528) 64 →
       s₆.gpr .r14 = s₅.mem.readW (c + BitVec.ofNat 64 536) 64 → s₆.gpr .r15 = c →
       s₆.gpr .rsp = σ.gpr .rsp → s₆.rd = s₅.rd → s₆.wr = s₅.wr →
       ∃ T, BulkL c dp L σ key msg T s₆ ∨ BulkT c dp L σ key msg T s₆ := by
-    intro s₅ s₆ L₅ hlo hhi d₆ acc₆ f₆ rbx₆ rbp₆ rdx₆ rcx₆ r12₆ r13₆ r14₆ r15₆ rsp₆ rd₆ wr₆
+    intro s₅ s₆ L₅ hlo hhi d₆ acc₆ f₆ rbx₆ r12₆ rdx₆ rcx₆ r13₆ r14₆ r15₆ rsp₆ rd₆ wr₆
     obtain dsub : Region.Sub ⟨dp, 512 * T⟩ ⟨dp, L⟩ := Region.sub_prefix (by omega_arith)
     obtain kc : kR (bfA c) = ⟨c + BitVec.ofNat 64 736, 512⟩ := by simp only [kR, kA, bfA, Offset.add_add]
     obtain hb6 : bytesAt s₆.mem dp (512 * T) = bytesAt s₅.mem dp (512 * T) := by
@@ -1635,7 +1621,7 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
       · exact (hl.bf_d.symm.sub_left dsub)
       · rw [kc]; exact (hl.cd (d := 736) (n := 512) (by decide)).symm.sub_left dsub
       · exact Offset.base_disjoint dp (Nat.le_refl _) (by omega_arith)
-    refine ⟨T, .inr ⟨ht, hTL, hlo, hhi, fun k hk => ?_, ⟨?_, ?_, ?_⟩, rbx₆, rbp₆, rdx₆, rcx₆, ?_, ?_, ?_, r15₆,
+    refine ⟨T, .inr ⟨ht, hTL, hlo, hhi, fun k hk => ?_, ⟨?_, ?_, ?_⟩, rbx₆, r12₆, rdx₆, rcx₆, ?_, ?_, r15₆,
       by rw [rsp₆], by rw [rd₆, L₅.rd, hrd], by rw [wr₆, L₅.wr, hwr]⟩⟩
     · by_cases hkT : k < 512 * T
       · have nd : ∀ r ∈ [accR c, bufR (bfA c), kR (bfA c), ⟨dp + BitVec.ofNat 64 (512 * T), L - 512 * T⟩],
@@ -1670,7 +1656,6 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
       rw [e₁', key₁ L₅, ← psA_24]; exact hK
     · rw [acc₆, hb6, hr, VG.Proof.Poly1305.accumulate_append hlen, ← hAm,
         Nat.mod_eq_of_lt (VG.Proof.Poly1305.absorbAll_lt hAP _)]
-    · rw [r12₆, stk L₅ 520 (by decide) (by decide), v12]
     · rw [r13₆, stk L₅ 528 (by decide) (by decide), v13]
     · rw [r14₆, stk L₅ 536 (by decide) (by decide), v14]
   refine WP.ite (decide (1 ≤ L - 512 * T ∧ L - 512 * T ≤ 256)) (by simp only [eval, cf₄]) (fun hc => ?_) (fun hc => ?_)
@@ -1682,8 +1667,8 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
         ∃ T, BulkL c dp L σ key msg T s' ∨ BulkT c dp L σ key msg T s' := by
       intro two hh
       exact WP.mono (tailS_ok hl hk two hlo hh L₅)
-        fun s₆ ⟨d₆, acc₆, f₆, rbx₆, rbp₆, rdx₆, rcx₆, r12₆, r13₆, r14₆, r15₆, rsp₆, rd₆, wr₆⟩ =>
-          post L₅ hlo (by omega_arith) d₆ acc₆ (f₆.mono (by simp)) rbx₆ rbp₆ rdx₆ rcx₆ r12₆ r13₆ r14₆ r15₆ rsp₆ rd₆ wr₆
+        fun s₆ ⟨d₆, acc₆, f₆, rbx₆, r12₆, rdx₆, rcx₆, r13₆, r14₆, r15₆, rsp₆, rd₆, wr₆⟩ =>
+          post L₅ hlo (by omega_arith) d₆ acc₆ (f₆.mono (by simp)) rbx₆ r12₆ rdx₆ rcx₆ r13₆ r14₆ r15₆ rsp₆ rd₆ wr₆
     refine WP.ite (decide (L - 512 * T ≤ 128)) (by simp only [eval, cf₅]) (fun hc => ?_) (fun hc => ?_)
     · simp only [decide_eq_true_eq] at hc
       exact fin false (by simp only [Bool.false_eq_true, ite_false]; omega_arith)
@@ -1695,14 +1680,14 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
       (fun hc' => ?_) (fun hc' => ?_)
     · simp only [decide_eq_true_eq] at hc'
       exact WP.mono (tailK_ok vl hl hk (by omega_arith) hc'.2 L₄)
-        fun s₆ ⟨d₆, acc₆, f₆, rbx₆, rbp₆, rdx₆, rcx₆, r12₆, r13₆, r14₆, r15₆, rsp₆, rd₆, wr₆⟩ =>
-          post L₄ hc'.1 hc'.2 d₆ acc₆ f₆ rbx₆ rbp₆ rdx₆ rcx₆ r12₆ r13₆ r14₆ r15₆ rsp₆ rd₆ wr₆
+        fun s₆ ⟨d₆, acc₆, f₆, rbx₆, r12₆, rdx₆, rcx₆, r13₆, r14₆, r15₆, rsp₆, rd₆, wr₆⟩ =>
+          post L₄ hc'.1 hc'.2 d₆ acc₆ f₆ rbx₆ r12₆ rdx₆ rcx₆ r13₆ r14₆ r15₆ rsp₆ rd₆ wr₆
     simp only [decide_eq_false_iff_not] at hc'
     obtain hx : L - 512 * T = 0 ∨ 448 < L - 512 * T := by omega_arith
     rw [leave_eq]
     refine WP.block_append (WP.mono (Proof.Poly1305.X86_64.reduce_ok s₄) fun s₅ ⟨red, k₄⟩ => ?_)
     refine WP.mono (store_ok (c := c) (s := s₅) (by rw [k₄.gpr', L₄.rcx]) (by rw [k₄.2.2.2, L₄.wr]; simp))
-      fun s₆ ⟨m₅, rbx₅, rbp₅, rdx₅, rsi₅, r12₅, r13₅, r14₅, r15₅, g₅, rd₅, wr₅⟩ => ?_
+      fun s₆ ⟨m₅, rbx₅, r12₅, rdx₅, rsi₅, r13₅, r14₅, r15₅, g₅, rd₅, wr₅⟩ => ?_
     have m₄ : s₅.mem = s₄.mem := k₄.2.1
     obtain FA : Frame [accR c] s₄.mem s₆.mem := by rw [m₅, ← m₄]; exact accMem_frame _ _ _ _ _
     obtain S₅ : stateAt s₆.mem (stA c) = stateAt s₄.mem (stA c) :=
@@ -1746,10 +1731,10 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
     obtain g5 : ∀ r : Reg, r = .rdi ∨ r = .rcx ∨ r = .rsp → s₆.gpr r = s₄.gpr r := by
       intro r hr
       rcases hr with rfl | rfl | rfl <;>
-        rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
+        rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
           k₄.gpr']
     refine ⟨T, .inl ⟨ht, hTL, hT, hx, ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, by rw [g5 _ (.inl rfl), L₄.rdi],
-      by rw [g5 _ (.inr (.inl rfl)), L₄.rcx], ?_, ?_, ?_, r15₅, by rw [g5 _ (.inr (.inr rfl)), L₄.rsp],
+      by rw [g5 _ (.inr (.inl rfl)), L₄.rcx], ?_, ?_, r15₅, by rw [g5 _ (.inr (.inr rfl)), L₄.rsp],
       by rw [rd₅, k₄.2.2.1, L₄.rd, hrd], by rw [wr₅, k₄.2.2.2, L₄.wr, hwr]⟩⟩
     · intro k hk
       obtain ds : ∀ d n, d + n ≤ 1248 → ¬ (⟨c + BitVec.ofNat 64 d, n⟩ : Region).Contains (dp + BitVec.ofNat 64 k) 1 :=
@@ -1764,10 +1749,9 @@ theorem restLI_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) {R0 R1 :
       rw [red L₄.acc.h2, L₄.acc.val, hb, hr, VG.Proof.Poly1305.accumulate_append hlen, ← hAm,
         Nat.mod_eq_of_lt (VG.Proof.Poly1305.absorbAll_lt hAP _)]
     · rw [rbx₅, k₄.gpr', L₄.rsi]
-    · rw [rbp₅, hslot, e512 _ (by omega_arith), show L - 512 * T + 512 = L - 512 * (T - 1) by omega_arith]
+    · rw [r12₅, hslot, e512 _ (by omega_arith), show L - 512 * T + 512 = L - 512 * (T - 1) by omega_arith]
     · rw [rsi₅, k₄.gpr', L₄.rsi, window_eq dp ht]
     · rw [rdx₅, hslot]
-    · rw [r12₅, m₄, st3 520 (by decide) (by decide), v12]
     · rw [r13₅, m₄, st3 528 (by decide) (by decide), v13]
     · rw [r14₅, m₄, st3 536 (by decide) (by decide), v14]
 
@@ -1780,7 +1764,7 @@ theorem bulk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 512
   have hLe := hl.L_lt
   unfold bulk bulkWith
   refine WP.seq (WP.mono (enter_ok hwr hrcx)
-    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, v12, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
+    fun s₁ ⟨rdi₁, g₁, rd₁, wr₁, F₁, C₁, sl₁, _, v13, v14, r8₁, r9₁, r10₁, r11₁, rbx₁, rbp₁⟩ => ?_)
   obtain gk : ∀ r : Reg, r = .rcx ∨ r = .rsi ∨ r = .rsp → s₁.gpr r = s.gpr r := by
     intro r hr
     rcases hr with rfl | rfl | rfl <;>
@@ -1813,6 +1797,6 @@ theorem bulk_ok (vl : Bool) {c dp : Addr} {L : Nat} (hl : Lay c dp L) (hge : 512
     · exact st_bf
     · exact Offset.disjoint c (Or.inl (by decide)) (by decide) (by decide)
   exact restLI_ok vl hl hk hrd hwr hrep.1 hrep.2.1 hr hAm (Proof.ChaCha20.X86_64.Xor.stateAt_frame F₁ dst)
-    (enter_data hl F₁) (enter_key F₁) v12 v13 v14 L₂ cf₂
+    (enter_data hl F₁) (enter_key F₁) v13 v14 L₂ cf₂
 
 end VG.Proof.ChaCha20Poly1305.X86_64.Stitch

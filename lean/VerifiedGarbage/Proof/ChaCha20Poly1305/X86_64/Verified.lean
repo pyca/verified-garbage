@@ -210,7 +210,7 @@ theorem tagLoadM_ok {s₀ : State} (hp : APre false s₀) {t : Addr} {s : State}
     RegUpd.gpr_setReg_of_ne _ _ hr
   exact ⟨⟨⟨by rw [g _ (by decide), h.inv.r15], by rw [g _ (by decide), h.inv.r14],
       by rw [g _ (by decide), h.inv.r13], RegUpd.gpr_setReg_self _ _ _, by rw [g _ (by decide), h.inv.rsp],
-      h.inv.rd, h.inv.wr, h.inv.saved, h.inv.frame⟩,
+      h.inv.rd, h.inv.wr, h.inv.saved, h.inv.frame, by rw [g _ (by decide), h.inv.rbp]⟩,
     by rw [g _ (by decide), h.rcx], by rw [g _ (by decide), h.rdi], h.tag, h.pt, h.mx⟩, RegUpd.mem_setReg _ _ _⟩
 
 theorem tagLoad_ok {s₀ : State} (hp : APre false s₀) {t : Addr} {s : State} (h : TailIn s₀ t s) :
@@ -262,7 +262,7 @@ theorem tailTF_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : TailIn 
   by_cases hc : mac (otk s₀) (macData (A s₀) (C s₀)) = T0 s₀
   · simp only [hc, ↓reduceIte] at rax₂
     refine WP.ite false (by show s₂.zf = some false; rw [z₂, rax₂]; rfl) (by simp) fun _ => WP.block_nil ?_
-    refine WP.mono_mx (by decide) (restore_ok hp rdi₂ i₂.saved i₂.rsp i₂.rd i₂.wr)
+    refine WP.mono_mx (by decide) (restore_ok hp rdi₂ i₂.saved i₂.rsp i₂.rbp i₂.rd i₂.wr)
       fun s₃ ⟨cs₃, rax₃, m₃⟩ mx₃ => ⟨⟨⟨cs₃, by rw [m₃, m₂]; exact ret (Frame.refl _ _),
         by rw [mx₃, mx₂, h.mx]⟩, ?_⟩, by rw [m₃, m₂]; exact Frame.refl _ _⟩
     unfold openSPost
@@ -274,7 +274,7 @@ theorem tailTF_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : TailIn 
   · simp only [hc, ↓reduceIte] at rax₂
     refine WP.ite true (by show s₂.zf = some true; rw [z₂, rax₂]; rfl) (fun _ => ?_) (by simp)
     refine WP.mono (zeroData_ok hp i₂ (low8 rax₂)) fun s₃ ⟨k₃, z₃⟩ => ?_
-    refine WP.mono_mx (by decide) (restore_ok hp (by rw [k₃.rdi, rdi₂]) k₃.inv.saved k₃.inv.rsp k₃.inv.rd
+    refine WP.mono_mx (by decide) (restore_ok hp (by rw [k₃.rdi, rdi₂]) k₃.inv.saved k₃.inv.rsp k₃.inv.rbp k₃.inv.rd
       k₃.inv.wr) fun s₄ ⟨cs₄, rax₄, m₄⟩ mx₄ => ⟨⟨⟨cs₄, by rw [m₄]; exact ret (by rw [← m₂]; exact k₃.frame),
         by rw [mx₄, k₃.mx, mx₂, h.mx]⟩, ?_⟩, by rw [m₄, ← m₂]; exact k₃.frame⟩
     unfold openSPost
@@ -599,7 +599,7 @@ theorem seal_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) : («seal» v.callee v.p
   have hx := v.xdepth
   have hb := blocks_xdepth v.poly
   have hc := padRest_xdepth (dataCopy v.poly) v.poly 2
-  have ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .rbp
+  have ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .r12
   simp only [Impl.ChaCha20.X86_64.Callee.inPlace, «seal», prologue, prologueA, prologueB, zeroKs, macPad, macPadLengths, Code.iteCold, wholeBlocks, padRest, padCopy, padTail, crypt, cryptBig, cryptPre, xorKs, callX, Bool.cond_false, absorbLengths, finalizeTag, finalizeWith,
     Code.x86_64Depth, xorBuf_xdepth, foldM_xdepth, init_xdepth, finalize_xdepth, Nat.max_le] at hc ha ⊢
   omega_using [hx, hb, hc, ha]

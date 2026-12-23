@@ -134,7 +134,7 @@ def bigCallee (x : ChaCha20.X86_64.Callee) : ChaCha20.X86_64.Callee :=
 def sealSplitBody (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
   .seq (.block entry)
   (.seq (prologue (bigCallee x))
-  (.seq (macPad b .rbx .rbp)
+  (.seq (macPad b .rbx .r12)
   (.seq (.block lengths)
   (.seq cryptSplit
   (.seq (macPadLengths b .r14 .r13)

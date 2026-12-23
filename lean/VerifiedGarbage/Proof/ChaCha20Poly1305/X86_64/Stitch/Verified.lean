@@ -770,8 +770,11 @@ correctness says what holds at them. `cryptS`'s branches differ from
 after it, on the rest of the data, by the implementation's own proof, its
 arguments being functions of the public length (`MidS`). Whether the call
 is made depends on the length alone too (`rdx_of`: `bulk` ends with `tailS`,
-`DoneS`, or not). After it, `rbx` and `rbp` (the ciphertext not yet
-absorbed) are public too (`AfterS`).
+`DoneS`, or not). After it, `rbx` and `r12` (the ciphertext not yet
+absorbed) are public too (`AfterS`). `r12` keeps the tag's address in its save
+slot meanwhile, from which `reload12` loads it after `macPadLengths`; the
+analysis checks the code after that from the invariant (`Inv`), which each
+run satisfies by correctness (`postS_ok`).
 -/
 
 namespace VG.Proof.ChaCha20Poly1305.X86_64.Stitch
@@ -807,22 +810,25 @@ def iteS (x : Impl.ChaCha20.X86_64.Callee) : Prog isa := .ite .b (smallS x.wide)
 def wipeS (fold extra w : Nat) : Prog isa :=
   .seq (.block (anchor .rsi 128)) (.seq (wipeL fold extra) (.seq (.block [.alu .add .rdx (.imm 64)]) (zeroKs w)))
 
-/-- `sealStitched` after the branch. -/
+/-- `sealStitched` after the branch, up to `r12` reloaded. -/
 def postS (fold w : Nat) (b : Impl.Poly1305.X86_64.Blocks) : Prog isa :=
-  .seq (wipeS fold 512 w) (.seq (macPadLengths b .rbx .rbp) (.seq finalizeTag (.block restore)))
+  .seq (wipeS fold 512 w) (.seq (macPadLengths b .rbx .r12) (.block reload12))
+
+/-- `sealStitched`'s end: the tag, and the registers restored. -/
+def finS : Prog isa := .seq finalizeTag (.block restore)
 
 theorem sealS_exec {x : Impl.ChaCha20.X86_64.Callee} {b : Impl.Poly1305.X86_64.Blocks} {s s' : State}
     {t : List Leak} (h : Exec isa (sealStitched x b) s t s') :
     Exec isa (.seq (.block entry) (.seq (prologueA x.fold x.pass x.wide) (.seq x.inPlace
-      (.seq (sealMid x.fold b) (.seq (iteS x) (postS x.fold x.wide b)))))) s t s' := by
+      (.seq (sealMid x.fold b) (.seq (iteS x) (.seq (postS x.fold x.wide b) finS)))))) s t s' := by
   cases h with | seq e₀ h => cases h with | seq hP h => cases hP with | seq ePA hP => cases hP with
   | seq eC ePB => cases h with | seq eMA h => cases h with | seq eLEN h => cases h with | seq hC h =>
   cases hC with | seq eCMP hC => cases hC with | seq eITE hC => cases hC with | seq eANC hC =>
   cases hC with | seq eFM hC => cases hC with | seq eADD eZK => cases h with | seq eMC h =>
-  cases h with | seq eFT eRE =>
+  cases h with | seq eRL h => cases h with | seq eFT eRE =>
   have := Exec.seq e₀ (Exec.seq ePA (Exec.seq eC (Exec.seq (Exec.seq ePB (Exec.seq eMA (Exec.seq eLEN eCMP)))
-    (Exec.seq eITE (Exec.seq (Exec.seq eANC (Exec.seq eFM (Exec.seq eADD eZK)))
-      (Exec.seq eMC (Exec.seq eFT eRE)))))))
+    (Exec.seq eITE (Exec.seq (Exec.seq (Exec.seq eANC (Exec.seq eFM (Exec.seq eADD eZK)))
+      (Exec.seq eMC eRL)) (Exec.seq eFT eRE))))))
   simp only [List.append_assoc] at this ⊢
   exact this
 
@@ -837,63 +843,75 @@ def AtIteS (fold pass : Nat) (s₀ s : State) : Prop :=
 abbrev MSlot (fold : Nat) (s₀ s : State) : Prop :=
   s.mem.readW (off (cx s₀) 48) 64 = BitVec.ofNat 64 (mOf fold 512 (L s₀))
 
-/-- As `AtIteS`, with `m` stored. -/
-def AtIteM (fold : Nat) (s₀ s : State) : Prop := AtIteS fold 512 s₀ s ∧ MSlot fold s₀ s
+/-- The tag's address in `r12`'s save slot (`ctx + 8`). -/
+abbrev TSlot (s₀ s : State) : Prop := s.mem.readW (off (cx s₀) 8) 64 = tp s₀
+
+/-- As `AtIteS`, with `m` stored, and the tag's address in its save slot. -/
+def AtIteM (fold : Nat) (s₀ s : State) : Prop := AtIteS fold 512 s₀ s ∧ MSlot fold s₀ s ∧ TSlot s₀ s
 
 theorem sealMidM_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State}
     (hp : APre e s₀) {s : State} (h : AfterF fold pass s₀ s) : WP isa (sealMid fold b) s fun s' =>
-      AtIteS fold pass s₀ s' ∧ (pass = 512 → s'.mem.readW (off (cx s₀) 48) 64 = BitVec.ofNat 64 (mOf fold pass (L s₀))) := by
+      AtIteS fold pass s₀ s' ∧ (pass = 512 → s'.mem.readW (off (cx s₀) 48) 64 = BitVec.ofNat 64 (mOf fold pass (L s₀))) ∧
+        TSlot s₀ s' := by
   obtain hM := Nat.le_trans (mOf_le fold pass (L s₀)) hf
   refine WP.seq (WP.mono (prologueB_ok hf hp h) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
-    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
+    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, _, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, _⟩ => ?_)
   refine WP.mono (cmpFold_ok (fold := fold) (by lit_omega) i₃.r13) fun s₄ ⟨g₄, rd₄, wr₄, m₄, c₄⟩ => ?_
   refine ⟨⟨⟨i₃.step (fun r _ => by rw [g₄]) rd₄ wr₄ (rs := []) (by rw [m₄]; exact Frame.refl _ _)
       (fun _ h => by simp at h) (fun _ h => by simp at h), c₄,
-    by rw [m₄]; exact ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks)⟩, ?_, ?_⟩, fun hps => ?_⟩
+    by rw [m₄]; exact ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks)⟩, ?_, ?_⟩, fun hps => ?_, ?_⟩
   · rw [m₄, stateAt_frame f₃ (by rdisj_all), stateAt_frame f₂ (by rdisj_all), h₁.st]
   · exact ⟨otk s₀, _, by rw [m₄]; exact Repr.frame f₃ (by rdisj_all) (r₂ _ _ h₁.poly)⟩
   · rw [m₄, f₃.readW (r := sub s₀ 48 8) (Region.contains_self _ _) (by rdisj_all) (by decide),
       f₂.readW (r := sub s₀ 48 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
     exact h₁.mslot hps
+  · show s₄.mem.readW _ _ = _
+    rw [m₄, f₃.readW (r := sub s₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
+    exact slot_mac hp h₁.slot f₂
 
 /-- At `open`'s branch on the length: as `AtIteS`, and the keystream `twoKs` left
 at `ctx + 736`. -/
 def AtIteX (fold pass : Nat) (s₀ s : State) : Prop :=
   AtIteT fold pass s₀ (sp s₀) s ∧ stateAt s.mem (off (cx s₀) 64) = initState (K s₀) 0 (N s₀) ∧
-    (∃ key msg, Repr s.mem (off (cx s₀) 448) key msg) ∧ TailKs s₀ s.mem
+    (∃ key msg, Repr s.mem (off (cx s₀) 448) key msg) ∧ TailKs s₀ s.mem ∧
+    s.mem.readW (off (cx s₀) 8) 64 = sp s₀
 
 theorem sealMidX_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State}
     (hp : APre e s₀) {s : State} (h : AfterFT fold pass s₀ (sp s₀) s) (ht : TailKs s₀ s.mem) :
     WP isa (sealMid fold b) s (AtIteX fold pass s₀) := by
   obtain hM := Nat.le_trans (mOf_le fold pass (L s₀)) hf
   refine WP.seq (WP.mono (prologueBF_ok hf hp h) fun s₁ ⟨h₁, f₁⟩ => ?_)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
-    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
+    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, _, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, _⟩ => ?_)
   refine WP.mono (cmpFold_ok (fold := fold) (by lit_omega) i₃.r13) fun s₄ ⟨g₄, rd₄, wr₄, m₄, c₄⟩ => ?_
   refine ⟨⟨i₃.step (fun r _ => by rw [g₄]) rd₄ wr₄ (rs := []) (by rw [m₄]; exact Frame.refl _ _)
       (fun _ h => by simp at h) (fun _ h => by simp at h), c₄,
     by rw [m₄]; exact ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks)⟩, ?_, ?_,
-    by rw [m₄]; exact ((ht.frame f₁ (by rdisj_all)).frame f₂ (by rdisj_all)).frame f₃ (by rdisj_all)⟩
+    by rw [m₄]; exact ((ht.frame f₁ (by rdisj_all)).frame f₂ (by rdisj_all)).frame f₃ (by rdisj_all), ?_⟩
   · rw [m₄, stateAt_frame f₃ (by rdisj_all), stateAt_frame f₂ (by rdisj_all), h₁.st]
   · exact ⟨otk s₀, _, by rw [m₄]; exact Repr.frame f₃ (by rdisj_all) (r₂ _ _ h₁.poly)⟩
 
+  · rw [m₄, f₃.readW (r := sub s₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
+    exact slot_mac hp h₁.slot f₂
+
 /-- `cryptArgs` and the comparison with 512. -/
+
 theorem argsCmp_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s) :
     WP isa (.block (cryptArgs ++ ([.alu .cmp .rdx (.imm 512)] : List Instr))) s fun s' =>
       Args s₀ s s' ∧ s'.cf = some (decide (L s₀ < 512)) := by
   obtain hL9 : L s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
   refine WP.block_append (WP.mono (cryptA_ok hp h) fun s₂ ⟨m₂, rdi₂, rsi₂, rdx₂, rcx₂, cs₂, rd₂, wr₂⟩ =>
     WP.mono (cmp512_ok hL9 (by rw [rdx₂, hL])) fun s₃ ⟨g₃, rd₃, wr₃, m₃, c₃⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      fun r hr => ?_, by rw [rd₃, rd₂], by rw [wr₃, wr₂]⟩, c₃⟩)
+      fun r hr => ?_, by rw [rd₃, rd₂], by rw [wr₃, wr₂], ?_⟩, c₃⟩)
   · rw [m₃, m₂]
   · rw [g₃, rdi₂]
   · rw [g₃, rsi₂]
@@ -902,17 +920,17 @@ theorem argsCmp_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s
   · rw [g₃, cs₂ _ (by decide), h.r13, hL]
   · rw [g₃, cs₂ _ (by decide), h.r14]
   · rw [g₃, cs₂ r (by rcases hr with rfl | rfl | rfl | rfl <;> simp [calleeSaved])]
+  · rw [g₃, cs₂ _ (by decide)]
 
-/-- After `cryptS`'s branch: as `After`, and `rbx`, `rbp` the ciphertext not
+/-- After `cryptS`'s branch: as `After`, and `rbx`, `r12` the ciphertext not
 yet absorbed. -/
 structure AfterS (fold : Nat) (s₀ s : State) : Prop where
   rsi : s.gpr .rsi = off (cx s₀) 128
   rsp : s.gpr .rsp = s₀.gpr .rsp
   r13 : s.gpr .r13 = s₀.gpr .r9
   r14 : s.gpr .r14 = dp s₀
-  r12 : s.gpr .r12 = tp s₀
   rbx : s.gpr .rbx = dp s₀ + BitVec.ofNat 64 (aOf fold (L s₀))
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (L s₀ - aOf fold (L s₀))
+  r12 : s.gpr .r12 = BitVec.ofNat 64 (L s₀ - aOf fold (L s₀))
   wr : s.wr = s₀.wr
 
 theorem smallS_ok {fold pass w : Nat} (hf : fold ≤ 960) (hw : w = 4 ∨ w = 5 ∨ w = 6) {s₀ : State}
@@ -927,7 +945,6 @@ theorem smallS_ok {fold pass w : Nat} (hf : fold ≤ 960) (hw : w = 4 ∨ w = 5 
     by rw [g₄ _ (by decide) (by decide), c₃.cs _ calleeSaved_rsp (by decide), h.inv.rsp],
     by rw [g₄ _ (by decide) (by decide), c₃.cs _ (by decide) (by decide), h.inv.r13],
     by rw [g₄ _ (by decide) (by decide), c₃.cs _ (by decide) (by decide), h.inv.r14],
-    by rw [g₄ _ (by decide) (by decide), c₃.cs _ (by decide) (by decide), h.inv.r12],
     by rw [rbx₄, c₃.cs _ (by decide) (by decide), h.inv.r14, a0]; simp,
     by rw [rbp₄, c₃.cs _ (by decide) (by decide), h.inv.r13, hL, a0, Nat.sub_zero],
     by rw [wr₄, c₃.wr, h.inv.wr]⟩
@@ -994,19 +1011,19 @@ theorem MidS.call (v : Proof.ChaCha20.X86_64.XorImpl) (h : MidS v.callee.fold s�
   obtain ⟨σ, key, msg, E, a, hi, hm⟩ := h
   refine WP.mono (call_mid v hp hi hm) fun s' c => ?_
   obtain ⟨a', aO, -, -, rbx, rbp, -⟩ := c.abs
-  refine ⟨c.rsi, ?_, ?_, ?_, ?_, by rw [rbx, aO], by rw [rbp, aO], by rw [c.wr, hi.wr]⟩
+  refine ⟨c.rsi, ?_, ?_, ?_, by rw [rbx, aO], by rw [rbp, aO], by rw [c.wr, hi.wr]⟩
   · rw [c.keep _ (.inr (.inr (.inr rfl))), hi.rsp]
   · rw [c.keep _ (.inr (.inl rfl)), hi.r13]
   · rw [c.keep _ (.inr (.inr (.inl rfl))), hi.r14]
-  · rw [c.keep _ (.inl rfl), hi.r12]
 
 end
 
 /-! ## The taint after the branch -/
 
-/-- As `τ₁`, with `rbx` and `rbp` public, and `m` (`MSlot`). -/
+/-- As `τ₁`, with `rbx` and `r12` (the ciphertext not yet absorbed) public,
+and `m` (`MSlot`). -/
 def τ₁S (enc : Bool) : X86_64.Taint.T :=
-  { regs := .ofList [.rsi, .rsp, .r13, .r14, .r12, .rbx, .rbp], flags := false, lens := lensOf enc,
+  { regs := .ofList [.rsi, .rsp, .r13, .r14, .rbx, .r12], flags := false, lens := lensOf enc,
     bases := [(.rsi, ci enc, 128)], slots := [(ci enc, 48, 8)] }
 
 section
@@ -1027,19 +1044,18 @@ theorem agree₁S {fold : Nat} {s₁ s₂ : State} (h₁ : AfterS fold s₀ s₁
     (ms₁ : MSlot fold s₀ s₁) (ms₂ : MSlot fold s₀' s₂) :
     X86_64.Taint.Agree (τ₁S e) s₁ s₂ := by
   have hq' := hq
-  obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
+  obtain ⟨-, -, -, -, p5, p6, p7, -, p9, -⟩ := hq'
   obtain ⟨c, d, t⟩ := pub_regs hq
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo,
     X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τ₁S, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h₁.rsi, h₂.rsi, cx, cx, p9]
     · rw [h₁.rsp, h₂.rsp, p7]
     · rw [h₁.r13, h₂.r13, p6]
     · rw [h₁.r14, h₂.r14, dp, dp, p5]
-    · rw [h₁.r12, h₂.r12, tp, tp, p8]
     · rw [h₁.rbx, h₂.rbx, dp, dp, p5, L, L, p6]
-    · rw [h₁.rbp, h₂.rbp, L, L, p6]
+    · rw [h₁.r12, h₂.r12, L, L, p6]
   · rw [h₁.wr, h₂.wr, hp.wr_eq, hp'.wr_eq, c, d, t]
   · intro sl h; simp only [τ₁S, List.mem_singleton] at h; subst h; cases e <;> decide
   · intro sl h k hk₁ hk₂
@@ -1111,7 +1127,7 @@ theorem MidS.of_eq (h : MidS fold s₀ s) (hg : s'.gpr = s.gpr) (hm : s'.mem = s
     (hwr : s'.wr = s.wr) : MidS fold s₀ s' := by
   obtain ⟨σ, key, msg, E, a, hi, m⟩ := h
   exact ⟨σ, key, msg, E, a, hi, by rw [hg]; exact m.rdi, by rw [hg]; exact m.rcx, by rw [hg]; exact m.rsi,
-    by rw [hg]; exact m.rdx, by rw [hg]; exact m.rbx, by rw [hg]; exact m.rbp, fun r hr => by rw [hg]; exact m.keep r hr,
+    by rw [hg]; exact m.rdx, by rw [hg]; exact m.rbx, by rw [hg]; exact m.r12, fun r hr => by rw [hg]; exact m.keep r hr,
     by rw [hrd]; exact m.rd, by rw [hwr]; exact m.wr, m.E64, m.Ediv, m.aEq, m.EL, m.aE, m.a16, m.aO,
     by rw [hm]; exact m.st, fun k hk => by rw [hm]; exact m.data k hk, by rw [hm]; exact m.frame,
     by rw [hm]; exact m.repr⟩
@@ -1170,13 +1186,13 @@ theorem skip_after (h : MidS fold s₀ s ∨ DoneS fold s₀ s) (hz : s.gpr .rdx
     refine ⟨by rw [rsi', m.rcx], by rw [g' _ (by decide), m.keep _ (.inr (.inr (.inr rfl))), hi.rsp],
       by rw [g' _ (by decide), m.keep _ (.inr (.inl rfl)), hi.r13],
       by rw [g' _ (by decide), m.keep _ (.inr (.inr (.inl rfl))), hi.r14],
-      by rw [g' _ (by decide), m.keep _ (.inl rfl), hi.r12], by rw [g' _ (by decide), m.rbx, m.aO],
-      by rw [g' _ (by decide), m.rbp, m.aO], by rw [wr', m.wr, hi.wr]⟩
+      by rw [g' _ (by decide), m.rbx, m.aO],
+      by rw [g' _ (by decide), m.r12, m.aO], by rw [wr', m.wr, hi.wr]⟩
   · obtain ⟨a, aO, -, -, rbx, rbp, -⟩ := d.abs
     refine ⟨by rw [rsi', d.rcx], by rw [g' _ (by decide), d.keep _ (.inr (.inr (.inr rfl))), hi.rsp],
       by rw [g' _ (by decide), d.keep _ (.inr (.inl rfl)), hi.r13],
       by rw [g' _ (by decide), d.keep _ (.inr (.inr (.inl rfl))), hi.r14],
-      by rw [g' _ (by decide), d.keep _ (.inl rfl), hi.r12], by rw [g' _ (by decide), rbx, aO],
+      by rw [g' _ (by decide), rbx, aO],
       by rw [g' _ (by decide), rbp, aO], by rw [wr', d.wr, hi.wr]⟩
 
 end
@@ -1228,7 +1244,7 @@ theorem Args.of_eq {s₀ σ s s' : State} (h : Args s₀ s s') (hg : ∀ r, r �
     (hm : s.mem = σ.mem) (hrd : s.rd = σ.rd) (hwr : s.wr = σ.wr) : Args s₀ σ s' :=
   ⟨by rw [h.mem, hm], h.rdi, h.rsi, h.rdx, h.rcx, h.r13, h.r14,
     fun r hr => by rw [h.keep r hr, hg r (by rcases hr with rfl | rfl | rfl | rfl <;> decide)],
-    by rw [h.rd, hrd], by rw [h.wr, hwr]⟩
+    by rw [h.rd, hrd], by rw [h.wr, hwr], by rw [h.r12, hg _ (by decide)]⟩
 
 /-- After `cryptPre` for the 448 bytes. -/
 def PA (s₀ s : State) : Prop :=
@@ -1393,7 +1409,7 @@ theorem bigR_rel :
   have fOk : ∀ {σ₀ s}, APre true σ₀ → v.callee.fold < L σ₀ → AtIteM v.callee.fold σ₀ s →
       WP isa (.block mLoad) s (AtF v.callee.fold 512 σ₀) :=
     fun {σ₀ _} hp hf' h => WP.mono (mLoad_ok (n := mOf v.callee.fold 512 (L σ₀)) h.1.1.inv.r15
-      (by rw [h.1.1.inv.wr]; exact hp.in_ctx (a := 48) (w := 8) (by lit_omega)) h.2)
+      (by rw [h.1.1.inv.wr]; exact hp.in_ctx (a := 48) (w := 8) (by lit_omega)) h.2.1)
       fun _ ⟨d, g, rd, wr, m⟩ => ⟨_, h.1, hf', g, m, rd, wr, d⟩
   have fm := ((RelCT.taint (A := taintS) (P := fun s₁ s₂ => (AtIteM v.callee.fold s₀ s₁ ∧
       AtIteM v.callee.fold s₀' s₂) ∧ isa.eval .b s₁ = some false) (τS true)
@@ -1599,7 +1615,10 @@ theorem prologueAP_taint : ∃ h, (taintS.check (τ₀ true) (prologueA 448 512 
   taint_decide_sum []
 
 theorem postSP_taint : VG.Taint.Sem taintMx (τ₁S true) (postS 448 5 .avx2) := by
-  taint_decide_ops [blocksBigAvx2S, blocksSmallAvx2S, finalizeSumS]
+  taint_decide_ops [blocksBigAvx2S, blocksSmallAvx2S]
+
+theorem finS_taint : VG.Taint.Sem taintMx (τS true) finS := by
+  taint_decide_ops [finalizeSumS]
 
 section
 variable (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .avx2) {s₀ s₀' : State} {t₁₂ t₁₂' : Addr}
@@ -1819,6 +1838,91 @@ theorem xsel_mx {pass : Nat} (hpass : XPass pass) :
     (simp only [Impl.ChaCha20.X86_64.Callee.inPlace, xsel, xselV, xselA, hl, ↓reduceIte, Bool.false_eq_true,
       Code.allInstrs, v.mxcsr]; rfl)
 
+/-- After `cryptS`'s branch, in one run: what `cryptIte_ok` says of it, from
+the state at the branch, where the tag's address is in its save slot. -/
+def PostOK (fold : Nat) (σ₀ s : State) : Prop :=
+  ∃ σ key msg, Inv σ₀ σ ∧ TSlot σ₀ σ ∧ CryptedS fold σ₀ σ key msg s
+
+/-- `postS`, as `cryptS_ok` ends: the keystream wiped, the rest of the
+ciphertext and the lengths absorbed, and the tag's address back in `r12`. -/
+theorem postS_ok {σ₀ : State} (hp : APre e σ₀) {s : State} (h : PostOK v.callee.fold σ₀ s) :
+    WP isa (postS v.callee.fold v.callee.wide v.poly) s (Inv σ₀) := by
+  obtain ⟨σ, key, msg, hi, ts, c₂⟩ := h
+  have hfl := v.fold_le
+  obtain hf := (avx2_of v hv).1
+  obtain hL9 : L σ₀ < 2 ^ 64 := (σ₀.gpr .r9).isLt
+  unfold postS wipeS
+  rw [WP.seq_iff]
+  refine WP.seq (WP.mono (anchor_ok .rsi (k := 128) (by lit_omega) s) fun s₃ ⟨e3, g₃, rd₃, wr₃, m₃⟩ => ?_)
+  obtain cs₃ : ∀ r, r = .rbp ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s₃.gpr r = σ.gpr r := fun r hr => by
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · rw [g₃ _ (by decide), c₂.keep _ (.inl rfl)]
+    · rw [g₃ _ (by decide), c₂.keep _ (.inr (.inl rfl))]
+    · rw [g₃ _ (by decide), c₂.keep _ (.inr (.inr (.inl rfl)))]
+    · rw [e3, c₂.rsi, off_sub, hi.r15]
+    · rw [g₃ _ (by decide), c₂.keep _ (.inr (.inr (.inr rfl)))]
+  obtain i₃ : InvT σ₀ (s₃.gpr .r12) s₃ := Inv.step' hi cs₃ (by rw [rd₃, c₂.rd]) (by rw [wr₃, c₂.wr])
+    (by rw [m₃]; exact c₂.frame) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      · exact sub_work σ₀ (by lit_omega) (by lit_omega)
+      · exact sub_work σ₀ (by lit_omega) (by lit_omega)
+      · exact ⟨dR σ₀, by simp, fun _ h => h⟩
+      · exact stk_work σ₀) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl
+      · exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega)
+      · exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega)
+      · exact hp.c_d.sub_left (sub_ctx σ₀ (by lit_omega))
+      · exact (hp.stk_sub (by lit_omega)).symm)
+  refine WP.seq (WP.mono (wipeL_ok (fold := v.callee.fold) (extra := 512) (by lit_omega) (by decide) i₃.r13)
+    fun s₄ ⟨d₄, g₄, rd₄, wr₄, m₄⟩ => ?_)
+  refine WP.seq (WP.mono (add64_ok (n := wOf v.callee.fold 512 (L σ₀)) d₄) fun s₅ ⟨d₅, g₅, rd₅, wr₅, m₅⟩ => ?_)
+  obtain hwO : wOf v.callee.fold 512 (L σ₀) ≤ 512 := by simp only [wOf]; split <;> lit_omega
+  refine WP.mono (zeroKs_okZ (wide_of v) hp (n := 64 + wOf v.callee.fold 512 (L σ₀)) (by omega_arith) (by omega_arith)
+    d₅ (by rw [g₅ _ (by decide), g₄ _ (by decide), i₃.r15]) (by rw [wr₅, wr₄, i₃.wr]))
+    fun s₆ ⟨g₆, rd₆, wr₆, f₆Z, _, _⟩ => ?_
+  obtain f₆ : Frame [sub σ₀ 672 1024] s₅.mem s₆.mem := f₆Z.sub fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_singleton_self _, sub_sub σ₀ (Nat.le_refl _) (by omega_arith) (by omega_arith)⟩
+  obtain g36 : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → s₆.gpr r = s₃.gpr r := fun r h1 h2 h3 => by
+    rw [g₆ r h1 h2, g₅ r h3, g₄ r h3]
+  obtain f₅₆ : Frame [sub σ₀ 672 1024] s₃.mem s₆.mem := by rw [← m₄, ← m₅]; exact f₆
+  obtain i₆ := Inv.step' i₃ (fun r hr => g36 r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
+      (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
+      (by rw [rd₆, rd₅, rd₄]) (by rw [wr₆, wr₅, wr₄]) f₅₆
+      (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact sub_work σ₀ (by lit_omega) (by lit_omega))
+      (fun r hr => by
+        simp only [List.mem_singleton] at hr; subst hr; exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega))
+  obtain ⟨a, -, -, aL, rbx₂, r12₂, -⟩ := c₂.abs
+  refine WP.seq (WP.mono (macPadLengths_ok v.poly hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcRest hp aL) i₆
+    (by rw [g36 _ (by decide) (by decide) (by decide), g₃ _ (by decide), rbx₂])
+    (by rw [g36 _ (by decide) (by decide) (by decide), g₃ _ (by decide), r12₂]))
+    fun s₇ ⟨i₇, _, f₇, _, _⟩ => ?_)
+  obtain sl₇ : s₇.mem.readW (off (cx σ₀) 8) 64 = tp σ₀ := by
+    refine slot_mac hp ?_ f₇
+    rw [f₅₆.readW (r := sub σ₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide), m₃,
+      c₂.frame.readW (r := sub σ₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
+    exact ts
+  exact WP.mono (reload12_ok hp i₇ sl₇) fun _ h => h.1
+
+/-- `m` stays where the prologue stored it, and `postS` can start. -/
+theorem iteS_keep {σ₀ s : State} (hp : APre true σ₀) (h : AtIteM v.callee.fold σ₀ s) :
+    WP isa (.ite .b (smallS v.callee.wide) (bigR { v.callee with pass := 512 })) s
+      (fun s' => MSlot v.callee.fold σ₀ s' ∧ PostOK v.callee.fold σ₀ s') := by
+  obtain ⟨⟨hi, hst, key, msg, hrep⟩, ms, ts⟩ := h
+  refine WP.mono (cryptIte_ok v hv hp hi.inv hi.cf hst hi.ks ms hrep) fun s' c =>
+    And.intro ?_ (show PostOK v.callee.fold σ₀ s' from ⟨s, key, msg, hi.inv, ts, c⟩)
+  show s'.mem.readW _ _ = _
+  rw [c.frame.readW (r := sub σ₀ 48 8) (Region.contains_self _ _) (fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega)
+    · exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega)
+    · exact hp.c_d.sub_left (sub_ctx σ₀ (by lit_omega))
+    · exact (hp.stk_sub (by lit_omega)).symm) (by decide)]
+  exact ms
+
 theorem sealS_rel (h₀ : preX86_64 true s₀) (h₀' : preX86_64 true s₀') (hq : pubX86_64 s₀ s₀') :
     RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') (sealStitched { v.callee with pass := 512 } v.poly)
       fun _ _ => True := by
@@ -1841,10 +1945,10 @@ theorem sealS_rel (h₀ : preX86_64 true s₀) (h₀' : preX86_64 true s₀') (h
     (fun _ _ h => h) fun _ _ h => h.2
   have mid := ((relTaintMx
     (P := fun s₁ s₂ => AfterF v.callee.fold 512 s₀ s₁ ∧ AfterF v.callee.fold 512 s₀' s₂) (τA true)
-    (fun _ _ h => agreeA hp hp' hq (tp_pub hq) h.1 h.2) hmid).wp (F₁ := AtIteM v.callee.fold s₀)
+    (fun _ _ h => agreeA hp hp' hq h.1 h.2) hmid).wp (F₁ := AtIteM v.callee.fold s₀)
     (F₂ := AtIteM v.callee.fold s₀') fun _ _ h =>
-      ⟨WP.mono (sealMidM_ok hfl v.poly hp h.1.1) fun _ h => ⟨h.1, h.2 rfl⟩,
-        WP.mono (sealMidM_ok hfl v.poly hp' h.1.2) fun _ h => ⟨h.1, h.2 rfl⟩⟩).mono
+      ⟨WP.mono (sealMidM_ok hfl v.poly hp h.1.1) fun _ h => ⟨h.1, h.2.1 rfl, h.2.2⟩,
+        WP.mono (sealMidM_ok hfl v.poly hp' h.1.2) fun _ h => ⟨h.1, h.2.1 rfl, h.2.2⟩⟩).mono
       (Q' := fun (s₁ s₂ : State) => (AtIteM v.callee.fold s₀ s₁ ∧ AtIteM v.callee.fold s₀' s₂) ∧ s₁.mxcsr = s₂.mxcsr)
       (fun _ _ h => h) fun _ _ h => ⟨h.2, h.1⟩
   obtain hc : ∀ s₁ s₂, (AtIteM v.callee.fold s₀ s₁ ∧ AtIteM v.callee.fold s₀' s₂) →
@@ -1861,32 +1965,32 @@ theorem sealS_rel (h₀ : preX86_64 true s₀) (h₀' : preX86_64 true s₀') (h
       obtain e₂ := (hc _ _ h.1).symm.trans h.2
       simp only [eval, h.1.1.1.1.cf, h.1.2.1.1.cf, Option.some.injEq, decide_eq_true_eq] at e₁ e₂
       exact ⟨smallS_ok hfl (wide_of v) hp h.1.1.1.1 (by omega_arith), smallS_ok hfl (wide_of v) hp' h.1.2.1.1 (by omega_arith)⟩
-  -- `m` stays where the prologue stored it.
-  obtain keep : ∀ {σ₀ s}, APre true σ₀ → AtIteM v.callee.fold σ₀ s →
-      WP isa (.ite .b (smallS v.callee.wide) (bigR { v.callee with pass := 512 })) s (MSlot v.callee.fold σ₀) := by
-    intro σ₀ s hp ⟨⟨hi, hst, key, msg, hrep⟩, ms⟩
-    refine WP.mono (cryptIte_ok v hv hp hi.inv hi.cf hst hi.ks ms hrep) fun s' c => ?_
-    show s'.mem.readW _ _ = _
-    rw [c.frame.readW (r := sub σ₀ 48 8) (Region.contains_self _ _) (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega)
-      · exact sub_disj σ₀ (by lit_omega) (by lit_omega) (by lit_omega)
-      · exact hp.c_d.sub_left (sub_ctx σ₀ (by lit_omega))
-      · exact (hp.stk_sub (by lit_omega)).symm) (by decide)]
-    exact ms
-  have ite := relMx (MxDet.of_noLoad (iteS_mx v hv))
-    ((RelCT.ite hc (small.mono (fun _ _ h => h) fun _ _ h => h.2) (bigR_rel v hv hp hp' hq)).wp
-    (F₁ := MSlot v.callee.fold s₀) (F₂ := MSlot v.callee.fold s₀') fun _ _ h => ⟨keep hp h.1, keep hp' h.2⟩)
-  have post := (relTaintMx (P := fun s₁ s₂ => (AfterS v.callee.fold s₀ s₁ ∧
-    AfterS v.callee.fold s₀' s₂) ∧ MSlot v.callee.fold s₀ s₁ ∧ MSlot v.callee.fold s₀' s₂) (τ₁S true)
-    (fun _ _ h => agree₁S hp hp' hq h.1.1 h.1.2 h.2.1 h.2.2) hpost).mono (Q' := fun _ _ => True) (fun _ _ h => h)
+  have ite0 := RelCT.ite hc (small.mono (fun _ _ h => h) fun _ _ h => h.2) (bigR_rel v hv hp hp' hq)
+  have hwI : ∀ s₁ s₂, (AtIteM v.callee.fold s₀ s₁ ∧ AtIteM v.callee.fold s₀' s₂) →
+      WP isa (.ite .b (smallS v.callee.wide) (bigR { v.callee with pass := 512 })) s₁
+        (fun s => MSlot v.callee.fold s₀ s ∧ PostOK v.callee.fold s₀ s) ∧
+      WP isa (.ite .b (smallS v.callee.wide) (bigR { v.callee with pass := 512 })) s₂
+        (fun s => MSlot v.callee.fold s₀' s ∧ PostOK v.callee.fold s₀' s) := fun s₁ s₂ h =>
+    And.intro (iteS_keep v hv hp h.1) (iteS_keep v hv hp' h.2)
+  have ite1 := ite0.wp hwI
+  have hmx : MxDet (.ite .b (smallS v.callee.wide) (bigR { v.callee with pass := 512 })) :=
+    MxDet.of_noLoad (iteS_mx v hv)
+  have ite := relMx hmx ite1
+  have post := ((relTaintMx (P := fun s₁ s₂ => (AfterS v.callee.fold s₀ s₁ ∧
+    AfterS v.callee.fold s₀' s₂) ∧ (MSlot v.callee.fold s₀ s₁ ∧ PostOK v.callee.fold s₀ s₁) ∧
+      (MSlot v.callee.fold s₀' s₂ ∧ PostOK v.callee.fold s₀' s₂)) (τ₁S true)
+    (fun _ _ h => agree₁S hp hp' hq h.1.1 h.1.2 h.2.1.1 h.2.2.1) hpost).wp (F₁ := Inv s₀) (F₂ := Inv s₀')
+    fun _ _ h => ⟨postS_ok v hv hp h.1.2.1.2, postS_ok v hv hp' h.1.2.2.2⟩).mono
+    (Q' := fun (s₁ s₂ : State) => (Inv s₀ s₁ ∧ Inv s₀' s₂) ∧ s₁.mxcsr = s₂.mxcsr) (fun _ _ h => h)
+    fun _ _ h => ⟨h.2, h.1⟩
+  have fin := (relTaintMx (P := fun s₁ s₂ => Inv s₀ s₁ ∧ Inv s₀' s₂) (τS true)
+    (fun _ _ h => agreeI hp hp' hq (tp_pub hq) h.1 h.2) finS_taint).mono (Q' := fun _ _ => True) (fun _ _ h => h)
     fun _ _ _ => trivial
   have hm : s₀.mxcsr = s₀'.mxcsr := hq.2.2.2.2.2.2.2.2.2
   have := ((relMx (MxDet.of_noLoad (by lit_decide)) (entry_rel hp hp' hq)).mono
     (fun _ _ h => ⟨h, by rw [h.1, h.2]; exact hm⟩) fun _ _ h => h).seq
     ((relMx (MxDet.of_noLoad (by rw [hf, hw]; lit_decide)) pA).seq
-      ((relMx (MxDet.of_noLoad (inPlace_mx v)) (call1_rel hp hp' hq v)).seq (mid.seq (ite.seq post))))
+      ((relMx (MxDet.of_noLoad (inPlace_mx v)) (call1_rel hp hp' hq v)).seq (mid.seq (ite.seq (post.seq fin)))))
   exact RelCT.of_exec sealS_exec this
 
 end
@@ -1968,7 +2072,7 @@ theorem sealS_xdepth (v : Proof.ChaCha20.X86_64.XorImpl) :
   have hx := v.xdepth
   obtain hb := blocks_xdepth v.poly
   obtain hc := padRest_xdepth (dataCopy v.poly) v.poly 2
-  obtain ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .rbp
+  obtain ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .r12
   simp only [Impl.ChaCha20.X86_64.Callee.inPlace, sealStitched, prologue, prologueA, prologueB, zeroKs, macPad, macPadLengths, Code.iteCold, wholeBlocks,
     padRest, padCopy, padTail, cryptS, wipeL_xdepth, preS, cryptPre, xorKs, Bool.cond_false, absorbLengths, finalizeTag, finalizeWith, Code.x86_64Depth, xorBuf_xdepth,
     foldM_xdepth, init_xdepth, finalize_xdepth, bigS_xdepth, bulkPC_xdepth, tailPC_xdepth, Nat.max_le] at hc ha ⊢
@@ -2563,23 +2667,22 @@ open VG.Proof.Poly1305 (absorbAll)
 
 theorem leaveO_eq : leaveO = Impl.Poly1305.X86_64.reduce ++ ([.store (at_ .rcx accOff) .r11,
     .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
-    .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
-    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
+    .mov .rbx (.reg .rsi), .mov .r12 (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
+    .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)] : List Instr) := rfl
 
 theorem storeO_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c ∈ s.wr) :
     WP isa (.block [.store (at_ .rcx accOff) .r11,
     .store (at_ .rcx (accOff + 8)) .rbx, .store (at_ .rcx (accOff + 16)) .r12,
-    .mov .rbx (.reg .rsi), .mov .rbp (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
-    .mov .r12 (.mem (at_ .rcx r12Off)), .mov .r13 (.mem (at_ .rcx r13Off)),
+    .mov .rbx (.reg .rsi), .mov .r12 (.mem (at_ .rcx lenOff)), .mov .rdx (.mem (at_ .rcx lenOff)),
+    .mov .r13 (.mem (at_ .rcx r13Off)),
     .mov .r14 (.mem (at_ .rcx r14Off)), .mov .r15 (.reg .rcx), .alu .sub .r15 (.imm 128)]) s fun s' =>
       s'.mem = accMem s.mem c (s.gpr .r11) (s.gpr .rbx) (s.gpr .r12) ∧
-      s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .rbp = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
+      s'.gpr .rbx = s.gpr .rsi ∧ s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
       s'.gpr .rdx = s.mem.readW (c + BitVec.ofNat 64 544) 64 ∧
-      s'.gpr .r12 = s.mem.readW (c + BitVec.ofNat 64 520) 64 ∧
       s'.gpr .r13 = s.mem.readW (c + BitVec.ofNat 64 528) 64 ∧
       s'.gpr .r14 = s.mem.readW (c + BitVec.ofNat 64 536) 64 ∧ s'.gpr .r15 = c ∧
-      (∀ r, r ≠ .rbx → r ≠ .rbp → r ≠ .rdx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 →
+      (∀ r, r ≠ .rbx → r ≠ .rdx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 →
         s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain o : ∀ d, 448 ≤ d → d + 8 ≤ 576 → InRegions s.wr (c + BitVec.ofNat 64 d) 8 := fun d h₁ h₂ =>
     ⟨_, hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
@@ -2587,17 +2690,17 @@ theorem storeO_ok {c : Addr} {s : State} (hrcx : s.gpr .rcx = bfA c) (hw : psR c
     ⟨_, List.mem_append_right _ hw, Offset.contains c (by omega_arith) (by omega_arith) (by decide)⟩
   obtain o0 := o 448 (by decide) (by decide); have o1 := o 456 (by decide) (by decide)
   obtain o2 := o 464 (by decide) (by decide)
-  obtain i0 := i 544 (by decide) (by decide); have i1 := i 520 (by decide) (by decide)
+  obtain i0 := i 544 (by decide) (by decide)
   obtain i2 := i 528 (by decide) (by decide); have i3 := i 536 (by decide) (by decide)
   apply WP.of_runBlock
   obtain se128 : BitVec.signExtend 64 (128 : BitVec 32) = BitVec.ofNat 64 128 := by decide
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VG.Proof.ChaCha20.X86_64.ea_at, State.store64,
     State.load64, readSrc, execAlu, RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags, RegUpd.rd_arithFlags, RegUpd.wr_arithFlags, hrcx, accOff,
-    r12Off, r13Off, r14Off, lenOff, ofInt_bf, Nat.reduceAdd, reduceCtorEq, o0, o1, o2, i0, i1, i2, i3,
+    r13Off, r14Off, lenOff, ofInt_bf, Nat.reduceAdd, reduceCtorEq, o0, o1, o2, i0, i2, i3,
     ite_true, ite_false, Option.map_some, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, ?_, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 h7 => by
-    simp only [h1, h2, h3, h4, h5, h6, h7, ite_false], trivial, trivial⟩
+  refine ⟨trivial, trivial, ?_, ?_, ?_, ?_, ?_, fun r h1 h2 h3 h4 h5 h6 => by
+    simp only [h1, h2, h3, h4, h5, h6, ite_false], trivial, trivial⟩
   all_goals simp (disch := decide) only [readW_writeW_ofNat, se128, bfA, BitVec.add_sub_cancel]
 
 /-- `LO` reads no flag, and of the registers only the kernel's and Poly1305's
@@ -2717,8 +2820,7 @@ structure BulkOR (c sa dp : Addr) (L : Nat) (s : State) (key msg : List Byte) (T
   cnt : stateAt s'.mem (stA c) = ctr (stateAt s.mem (stA c)) (8 * T)
   repr : Repr s'.mem (psA c) key (msg ++ bytesAt s.mem sa (512 * T + a))
   rbx : s'.gpr .rbx = sa + BitVec.ofNat 64 (512 * T + a)
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 (L - (512 * T + a))
-  r12 : s'.gpr .r12 = s.gpr .r12
+  r12 : s'.gpr .r12 = BitVec.ofNat 64 (L - (512 * T + a))
   r13 : s'.gpr .r13 = s.gpr .r13
   r14 : s'.gpr .r14 = s.gpr .r14
   r15 : s'.gpr .r15 = c
@@ -2858,7 +2960,7 @@ theorem leaveO_fin {T : Nat} {s₃ : State} (L₃ : LO c sa dp L R0 R1 A s₁.me
   rw [leaveO_eq]
   refine WP.block_append (WP.mono (Proof.Poly1305.X86_64.reduce_ok s₃) fun s₄ ⟨red, k₄⟩ => ?_)
   refine WP.mono (storeO_ok (c := c) (s := s₄) (by rw [k₄.gpr', L₃.rcx]) (by rw [k₄.2.2.2, L₃.wr]; frame_regions))
-    fun s₅ ⟨m₅, rbx₅, rbp₅, rdx₅, r12₅, r13₅, r14₅, r15₅, g₅, rd₅, wr₅⟩ => ?_
+    fun s₅ ⟨m₅, rbx₅, r12₅, rdx₅, r13₅, r14₅, r15₅, g₅, rd₅, wr₅⟩ => ?_
   have hTL := L₃.le
   have m₄ : s₄.mem = s₃.mem := k₄.2.1
   obtain FA : Frame [accR c] s₃.mem s₅.mem := by rw [m₅, ← m₄]; exact accMem_frame _ _ _ _ _
@@ -2876,7 +2978,7 @@ theorem leaveO_fin {T : Nat} {s₃ : State} (L₃ : LO c sa dp L R0 R1 A s₁.me
   obtain g5 : ∀ r : Reg, r = .rsp ∨ r = .rsi → s₅.gpr r = s₃.gpr r := by
     intro r hr
     rcases hr with rfl | rfl <;>
-      rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), k₄.gpr']
+      rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), k₄.gpr']
   refine ⟨T, 0, ⟨lo_t1 hge L₃ (by omega_arith), hTL, by omega_arith, he.data L₃ (fun r hr k hk => by
       simp only [List.mem_singleton] at hr; subst hr
       exact fun hc => hl.d.cd (d := 448) (n := 24) (by decide) _ hc
@@ -2886,7 +2988,7 @@ theorem leaveO_fin {T : Nat} {s₃ : State} (L₃ : LO c sa dp L R0 R1 A s₁.me
       exact fun hc => hl.s.cd (d := 448) (n := 24) (by decide) _ hc
         (Proof.ChaCha20.X86_64.Xor.contains_ofNat (by omega_arith) (by omega_arith))) FA,
     by rw [S₅, L₃.cnt, he.S₁], ⟨?_, ?_, ?_⟩, by rw [rbx₅, k₄.gpr', L₃.rsi, Nat.add_zero],
-    by rw [rbp₅, hslot, Nat.add_zero], by rw [r12₅, m₄, lo_ctx hl L₃ (d := 520) (by decide) (by decide), he.v12],
+    by rw [r12₅, hslot, Nat.add_zero],
     by rw [r13₅, m₄, lo_ctx hl L₃ (d := 528) (by decide) (by decide), he.v13],
     by rw [r14₅, m₄, lo_ctx hl L₃ (d := 536) (by decide) (by decide), he.v14], r15₅,
     by rw [g5 _ (.inl rfl), L₃.rsp], by rw [rd₅, k₄.2.2.1, L₃.rd, he.rd], by rw [wr₅, k₄.2.2.2, L₃.wr, he.wr],
@@ -2941,8 +3043,7 @@ theorem tailO_fin (two : Bool) {T : Nat} {s₃ : State} (L₃ : LO c sa dp L R0 
       · exact Offset.disjoint c (Or.inr (by decide)) (by decide) (by decide)) (by decide)
   refine ⟨T, 16 * kOf (L - 512 * T), ⟨lo_t1 hge L₃ hT, hTL, hT, he.data L₃ (dsj dp hl.d) tm.frame,
     he.src L₃ (dsj sa hl.s) tm.frame,
-    by rw [S', L₃.cnt, he.S₁], ⟨?_, ?_, ?_⟩, tm.rbx, by rw [tm.rbp]; congr 1; omega_arith,
-    by rw [tm.r12, lo_ctx hl L₃ (d := 520) (by decide) (by decide), he.v12],
+    by rw [S', L₃.cnt, he.S₁], ⟨?_, ?_, ?_⟩, tm.rbx, by rw [tm.r12]; congr 1; omega_arith,
     by rw [tm.r13, lo_ctx hl L₃ (d := 528) (by decide) (by decide), he.v13],
     by rw [tm.r14, lo_ctx hl L₃ (d := 536) (by decide) (by decide), he.v14], tm.r15, tm.rsp,
     by rw [tm.rd, L₃.rd, he.rd], by rw [tm.wr, L₃.wr, he.wr], .inr (.inl ⟨hlo, hhi, rfl, fun i hi => ?_⟩),
@@ -2964,7 +3065,7 @@ omit hl hge he in
 theorem TailMidKO.pad {o n k : Nat} {X : Nat} {sp : Addr} {t u : State}
     (h : TailMidKO c sa o n k R0 R1 X sp s₁ t) (p : PadPost .rax t u) : TailMidKO c sa o n k R0 R1 X sp s₁ u :=
   ⟨fun i hi => by rw [p.mem]; exact h.ks i hi, by rw [p.mem]; exact h.acc, by rw [p.mem]; exact h.frame,
-    by rw [p.gpr _ (by decide)]; exact h.rbx, by rw [p.gpr _ (by decide)]; exact h.rbp,
+    by rw [p.gpr _ (by decide)]; exact h.rbx,
     by rw [p.gpr _ (by decide)]; exact h.r12, by rw [p.gpr _ (by decide)]; exact h.r13,
     by rw [p.gpr _ (by decide)]; exact h.r14, by rw [p.gpr _ (by decide)]; exact h.r15,
     by rw [p.gpr _ (by decide)]; exact h.rsp, by rw [p.rd]; exact h.rd, by rw [p.wr]; exact h.wr⟩
@@ -3009,8 +3110,7 @@ theorem tailK_fin {T : Nat} {s₃ s' : State} (L₃ : LO c sa dp L R0 R1 A s₁.
       · rw [kc]; exact Offset.disjoint c (Or.inl (by decide)) (by decide) (by decide)) (by decide)
   refine ⟨T, 16 * kOfK (L - 512 * T), ⟨lo_t1 hge L₃ hT, hTL, hT, he.data L₃ (dsj dp hl.d) tm.frame,
     he.src L₃ (dsj sa hl.s) tm.frame,
-    by rw [S', L₃.cnt, he.S₁], ⟨?_, ?_, ?_⟩, tm.rbx, by rw [tm.rbp]; congr 1; omega_arith,
-    by rw [tm.r12, lo_ctx hl L₃ (d := 520) (by decide) (by decide), he.v12],
+    by rw [S', L₃.cnt, he.S₁], ⟨?_, ?_, ?_⟩, tm.rbx, by rw [tm.r12]; congr 1; omega_arith,
     by rw [tm.r13, lo_ctx hl L₃ (d := 528) (by decide) (by decide), he.v13],
     by rw [tm.r14, lo_ctx hl L₃ (d := 536) (by decide) (by decide), he.v14], tm.r15, tm.rsp,
     by rw [tm.rd, L₃.rd, he.rd], by rw [tm.wr, L₃.wr, he.wr], .inr (.inr ⟨hlo, rfl, fun i hi => ?_⟩),
@@ -3144,8 +3244,7 @@ structure WholeOR (c sa : Addr) (L : Nat) (s : State) (key msg : List Byte) (s' 
   repr : Repr s'.mem (psA c) key (msg ++ bytesAt s.mem sa 448)
   ks : ∀ i < L, s'.mem (kA (bfA c) + BitVec.ofNat 64 i) = (keystream (stateAt s.mem (stA c)) L).getD i 0
   rbx : s'.gpr .rbx = sa + BitVec.ofNat 64 448
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 (L - 448)
-  r12 : s'.gpr .r12 = s.gpr .r12
+  r12 : s'.gpr .r12 = BitVec.ofNat 64 (L - 448)
   r13 : s'.gpr .r13 = s.gpr .r13
   r14 : s'.gpr .r14 = s.gpr .r14
   r15 : s'.gpr .r15 = c
@@ -3188,7 +3287,7 @@ theorem wholeO_ok (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) (
   refine WP.block_append (WP.mono (Proof.Poly1305.X86_64.reduce_ok s₂) fun s₃ ⟨red, k₃⟩ => ?_)
   refine WP.block_append (WP.mono (storeTO_ok (k := 28) (by decide) (c := c) (s := s₃)
     (by rw [k₃.gpr', g₂ _ (by decide), h0.rcx]) (by rw [k₃.2.2.2, wr₂, h0.wr]; frame_regions))
-    fun s₄ ⟨m₄, rbx₄, rbp₄, r12₄, r13₄, r14₄, r15₄, g₄, rd₄, wr₄⟩ => ?_)
+    fun s₄ ⟨m₄, rbx₄, r12₄, r13₄, r14₄, r15₄, g₄, rd₄, wr₄⟩ => ?_)
   refine WP.mono (vzuO_ok s₄) fun s₅ ⟨g₅, m₅, rd₅, wr₅⟩ => ?_
   have m₃ : s₃.mem = s₂.mem := k₃.2.1
   obtain mA : s₅.mem = accMem s₂.mem c (s₃.gpr .r11) (s₃.gpr .rbx) (s₃.gpr .r12) := by rw [m₅, m₄, m₃]
@@ -3208,7 +3307,7 @@ theorem wholeO_ok (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) (
     intro r hr; rcases hr with rfl | rfl <;> rw [k₃.gpr', g₂ _ (by decide)]
   obtain g5 : ∀ r, r = .rsp → s₅.gpr r = s₃.gpr r := by
     intro r hr; subst hr
-    rw [g₅, g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+    rw [g₅, g₄ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
   obtain hd : ∀ r ∈ [Proof.ChaCha20.X86_64.Avx2.slotsR (bfA c), kR (bfA c), accR c], ∀ k < L, ¬ r.Contains (sa + BitVec.ofNat 64 k) 1 := by
     intro r hr k hk
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -3239,8 +3338,7 @@ theorem wholeO_ok (vl : Bool) {c sa dp : Addr} {L : Nat} (hl : LayO c sa dp L) (
   obtain hslot : s₃.mem.readW (c + BitVec.ofNat 64 544) 64 = BitVec.ofNat 64 L := by
     rw [rd₂' 544 (by decide) (by decide), ← slot_eq, h0.left, Nat.mul_zero, Nat.sub_zero]
   refine ⟨fun k hk => ?_, by rw [S₅, he.S₁], ⟨?_, ?_, ?_⟩, fun i hi => ?_, by rw [g₅, rbx₄, gs _ (.inl rfl), rsi₁],
-    by rw [g₅, rbp₄, hslot, Offset.ofNat_sub_ofNat h448],
-    by rw [g₅, r12₄, rd₂' 520 (by decide) (by decide), he.v12],
+    by rw [g₅, r12₄, hslot, Offset.ofNat_sub_ofNat h448],
     by rw [g₅, r13₄, rd₂' 528 (by decide) (by decide), he.v13],
     by rw [g₅, r14₄, rd₂' 536 (by decide) (by decide), he.v14], by rw [g₅, r15₄],
     by rw [g5 _ rfl, gs _ (.inr rfl), h0.rsp], by rw [rd₅, rd₄, k₃.2.2.1, rd₂, h0.rd, he.rd],
@@ -3339,8 +3437,8 @@ otherwise `E` bytes, or, with `tailO`, `tail3O` or `tailKO`, more, the
 keystream of the rest then in `buf` or at `ctx + 736`. -/
 structure MidO (s₀ s : State) (key msg : List Byte) (E A : Nat) (s' : State) : Prop where
   rbx : s'.gpr .rbx = sp s₀ + BitVec.ofNat 64 A
-  rbp : s'.gpr .rbp = BitVec.ofNat 64 (L s₀ - A)
-  keep : ∀ r, r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s'.gpr r = s.gpr r
+  r12 : s'.gpr .r12 = BitVec.ofNat 64 (L s₀ - A)
+  keep : ∀ r, r = .rbp ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   E64 : E % 64 = 0
@@ -3420,7 +3518,7 @@ theorem MidO.called {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀)
       simp only [List.mem_singleton] at hr; subst hr
       rw [off_eq, Offset.add_add] at hx
       exact hc _ hx (Offset.contains_base _ (by omega_arith) (by lit_omega))
-  refine ⟨by rw [g, h.rbx], by rw [g, h.rbp], fun r hr => by rw [g, h.keep r hr], by rw [rd, h.rd], by rw [wr, h.wr],
+  refine ⟨by rw [g, h.rbx], by rw [g, h.r12], fun r hr => by rw [g, h.keep r hr], by rw [rd, h.rd], by rw [wr, h.wr],
     h.E64, h.EL, h.Ediv, ?_, fun k hk => ?_, fun k hk hk' => ?_, h.frame.trans (f'.mono stk_mem), h.A16, h.EA, h.AL,
     ?_, ?_, h.Aeq, fun hx => (h.x736 hx).frame f' (fun r hr => ?_)⟩
   · rw [stateAt_frame f' (fun r hr => ?_), h.st]
@@ -3459,15 +3557,16 @@ theorem wholeO_midI (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s�
     rw [ha.mem, ← off_eq, stateAt_ctr, hst, set12_initState]
   obtain hw : Covers (bulkWr (cx s₀) (dp s₀) (L s₀)) s₂.wr := bulk_covers hp (by rw [ha.wr, hwr])
   obtain hn : (wholeO vl).noCalls = true := by cases vl <;> lit_decide
+  refine WP.of_fp (by cases vl <;> lit_decide) ?_
   refine regionModel.wp_narrow (r := [⟨sp s₀, L s₀⟩]) (w := bulkWr (cx s₀) (dp s₀) (L s₀))
     (wholeO_ok vl (layO hp hs) h448 hlt (s := s₂.withRegions [⟨sp s₀, L s₀⟩] (bulkWr (cx s₀) (dp s₀) (L s₀)))
       rfl rfl ha.rsi ha.rdx (by rw [State.withRegions_gpr, ha.rcx, off_eq])
-      (by rw [State.withRegions_gpr, ha.keep _ (.inl rfl), h12]) (by rw [State.withRegions_gpr, ha.r14])
+      (by rw [State.withRegions_gpr, ha.r12, h12]) (by rw [State.withRegions_gpr, ha.r14])
       (by show Repr _ (cx s₀ + BitVec.ofNat 64 448) _ _
           rw [State.withRegions_mem, ha.mem, ← off_eq]; exact args_repr hrep))
     (bulk_coversO hp hs (by rw [ha.rd, hrd]) (by rw [ha.wr, hwr])) hw (Code.noFrames_of_noCalls hn) (.inl hn)
-    fun _ s₃ _ rd₃ wr₃ f₃ hP => ?_
-  obtain ⟨data, st, repr, ks, rbx, rbp, r12, r13, r14, r15, rsp, -, -⟩ := hP
+    fun _ s₃ _ rd₃ wr₃ f₃ hP hbp => ?_
+  obtain ⟨data, st, repr, ks, rbx, r12, r13, r14, r15, rsp, -, -⟩ := hP
   have f₃' : Frame (bulkWr (cx s₀) (dp s₀) (L s₀)) s₂.mem s₃.mem := f₃
   have st' : stateAt s₃.mem (stA (cx s₀)) = stateAt s₂.mem (stA (cx s₀)) := st
   have data' : ∀ k < L s₀, s₃.mem (sp s₀ + BitVec.ofNat 64 k) = s₂.mem (sp s₀ + BitVec.ofNat 64 k) := data
@@ -3478,12 +3577,12 @@ theorem wholeO_midI (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s�
     refine List.map_congr_left fun k hk => ?_
     have := List.mem_range.mp hk
     rw [ha.mem, args_src hs _ (by omega_arith)]
-  refine ⟨rbx, rbp, fun r hr => ?_, (rd₃ : s₃.rd = s₂.rd).trans ha.rd, (wr₃ : s₃.wr = s₂.wr).trans ha.wr, rfl,
+  refine ⟨rbx, r12, fun r hr => ?_, (rd₃ : s₃.rd = s₂.rd).trans ha.rd, (wr₃ : s₃.wr = s₂.wr).trans ha.wr, rfl,
     Nat.zero_le _, by omega_arith, ?_, fun k hk => absurd hk (Nat.not_lt_zero _), fun k hk _ => ?_, ?_, rfl,
     Nat.zero_le _, h448, ?_,
     .inl ⟨hlt, fun i hi => ?_⟩, (Aof_lt hlt).symm, fun _ h => absurd h (by omega_arith)⟩
   · rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact (r12 : s₃.gpr .r12 = s₂.gpr .r12).trans (ha.keep _ (.inl rfl))
+    · exact (hbp : s₃.gpr .rbp = s₂.gpr .rbp).trans (ha.keep _ (.inl rfl))
     · exact (r13 : s₃.gpr .r13 = s₂.gpr .r13).trans (ha.keep _ (.inr (.inl rfl)))
     · exact (r14 : s₃.gpr .r14 = s₂.gpr .r14).trans (ha.keep _ (.inr (.inr (.inl rfl))))
     · exact (r15 : s₃.gpr .r15 = cx s₀).trans h15.symm
@@ -3520,15 +3619,16 @@ theorem bulk_midI (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀
     rw [ha.mem, ← off_eq, stateAt_ctr, hst, set12_initState]
   obtain hw : Covers (bulkWr (cx s₀) (dp s₀) (L s₀)) s₂.wr := bulk_covers hp (by rw [ha.wr, hwr])
   obtain hn : (bulkO vl).noCalls = true := by cases vl <;> lit_decide
+  refine WP.of_fp (by cases vl <;> lit_decide) ?_
   refine regionModel.wp_narrow (r := [⟨sp s₀, L s₀⟩]) (w := bulkWr (cx s₀) (dp s₀) (L s₀))
     (bulkO_ok vl (layO hp hs) hge (s := s₂.withRegions [⟨sp s₀, L s₀⟩] (bulkWr (cx s₀) (dp s₀) (L s₀))) rfl rfl
       ha.rsi ha.rdx (by rw [State.withRegions_gpr, ha.rcx, off_eq])
-      (by rw [State.withRegions_gpr, ha.keep _ (.inl rfl), h12]) (by rw [State.withRegions_gpr, ha.r14])
+      (by rw [State.withRegions_gpr, ha.r12, h12]) (by rw [State.withRegions_gpr, ha.r14])
       (by show Repr _ (cx s₀ + BitVec.ofNat 64 448) _ _
           rw [State.withRegions_mem, ha.mem, ← off_eq]; exact args_repr hrep))
     (bulk_coversO hp hs (by rw [ha.rd, hrd]) (by rw [ha.wr, hwr])) hw (Code.noFrames_of_noCalls hn) (.inl hn)
-    fun _ s₃ _ rd₃ wr₃ f₃ hP => ?_
-  obtain ⟨T, a, ⟨t1, le, lt, data, src, cnt, repr, rbx, rbp, r12, r13, r14, r15, rsp, -, -, tail, x736⟩⟩ := hP
+    fun _ s₃ _ rd₃ wr₃ f₃ hP hbp => ?_
+  obtain ⟨T, a, ⟨t1, le, lt, data, src, cnt, repr, rbx, r12, r13, r14, r15, rsp, -, -, tail, x736⟩⟩ := hP
   have f₃' : Frame (bulkWr (cx s₀) (dp s₀) (L s₀)) s₂.mem s₃.mem := f₃
   have cnt' : stateAt s₃.mem (cx s₀ + BitVec.ofNat 64 64) =
       ctr (stateAt s₂.mem (cx s₀ + BitVec.ofNat 64 64)) (8 * T) := cnt
@@ -3551,12 +3651,12 @@ theorem bulk_midI (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀
     · omega_arith
     · have := kOf_le (n := L s₀ - 512 * T) (by omega_arith); omega_arith
     · have := kOfK_le (n := L s₀ - 512 * T) h1; unfold kOfK; split <;> omega_arith
-  refine ⟨512 * T, 512 * T + a, rbx, rbp, fun r hr => ?_, (rd₃ : s₃.rd = s₂.rd).trans ha.rd,
+  refine ⟨512 * T, 512 * T + a, rbx, r12, fun r hr => ?_, (rd₃ : s₃.rd = s₂.rd).trans ha.rd,
     (wr₃ : s₃.wr = s₂.wr).trans ha.wr, by omega_arith, le, by omega_arith, ?_, fun k hk => ?_,
     fun k hk hk' => by rw [src' k hk hk', ha.mem, args_src hs _ hk], ?_, ha16.1, by omega_arith, ha16.2,
     ?_, ?_, ?_, fun t h₁ h₂ h₃ k hk => ?_⟩
   · rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact (r12 : s₃.gpr .r12 = s₂.gpr .r12).trans (ha.keep _ (.inl rfl))
+    · exact (hbp : s₃.gpr .rbp = s₂.gpr .rbp).trans (ha.keep _ (.inl rfl))
     · exact (r13 : s₃.gpr .r13 = s₂.gpr .r13).trans (ha.keep _ (.inr (.inl rfl)))
     · exact (r14 : s₃.gpr .r14 = s₂.gpr .r14).trans (ha.keep _ (.inr (.inr (.inl rfl))))
     · exact (r15 : s₃.gpr .r15 = cx s₀).trans h15.symm
@@ -3611,7 +3711,7 @@ theorem wholeO_midO (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s�
     (by rw [sp₂]; exact bulk_clearO hp hs)
     (wholeO_ok vl (layO hp hs) h448 hlt (s := s₂.withRegions [⟨sp s₀, L s₀⟩] (bulkWr (cx s₀) (dp s₀) (L s₀)))
       rfl rfl ha.rsi ha.rdx (by rw [State.withRegions_gpr, ha.rcx, off_eq])
-      (by rw [State.withRegions_gpr, ha.keep _ (.inl rfl), h12]) (by rw [State.withRegions_gpr, ha.r14])
+      (by rw [State.withRegions_gpr, ha.r12, h12]) (by rw [State.withRegions_gpr, ha.r14])
       (by show Repr _ (cx s₀ + BitVec.ofNat 64 448) _ _
           rw [State.withRegions_mem, ha.mem, ← off_eq]; exact args_repr hrep))
     (wholeO_midI vl hp hs hrd hwr ha h12 h15 h448 hlt hst hrep)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
@@ -3631,7 +3731,7 @@ theorem bulk_midO (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀
     (by rw [sp₂]; exact bulk_clearO hp hs)
     (bulkO_ok vl (layO hp hs) hge (s := s₂.withRegions [⟨sp s₀, L s₀⟩] (bulkWr (cx s₀) (dp s₀) (L s₀))) rfl rfl
       ha.rsi ha.rdx (by rw [State.withRegions_gpr, ha.rcx, off_eq])
-      (by rw [State.withRegions_gpr, ha.keep _ (.inl rfl), h12]) (by rw [State.withRegions_gpr, ha.r14])
+      (by rw [State.withRegions_gpr, ha.r12, h12]) (by rw [State.withRegions_gpr, ha.r14])
       (by show Repr _ (cx s₀ + BitVec.ofNat 64 448) _ _
           rw [State.withRegions_mem, ha.mem, ← off_eq]; exact args_repr hrep))
     (bulk_midI vl hp hs hrd hwr ha h12 h15 hge hst hrep)) fun s' ⟨b, ⟨E, A, hb⟩, g, rd, wr, f⟩ => ?_
@@ -3639,19 +3739,19 @@ theorem bulk_midO (vl : Bool) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀
   exact ⟨E, A, hb.called hp hs g rd wr f⟩
 
 theorem movRest_ok (s : State) :
-    WP isa (.block [.mov .rsi (.reg .rbx), .mov .rdx (.reg .rbp)]) s fun s' =>
-      s'.gpr .rsi = s.gpr .rbx ∧ s'.gpr .rdx = s.gpr .rbp ∧ (∀ r, r ≠ .rsi → r ≠ .rdx → s'.gpr r = s.gpr r) ∧
+    WP isa (.block [.mov .rsi (.reg .rbx)]) s fun s' =>
+      s'.gpr .rsi = s.gpr .rbx ∧ s'.gpr .rdx = s.gpr .rdx ∧ (∀ r, r ≠ .rsi → r ≠ .rdx → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg, RegUpd.mem_setReg,
     RegUpd.rd_setReg, RegUpd.wr_setReg, Option.map_some, Option.some.injEq, exists_eq_left',
     reduceCtorEq, ↓reduceIte]
-  exact ⟨trivial, trivial, fun r h₁ h₂ => by simp [h₁, h₂], trivial, trivial, trivial⟩
+  exact ⟨trivial, trivial, fun r h₁ h₂ => by simp [h₁], trivial, trivial, trivial⟩
 
 /-- `restArgs`: the arguments of the call on the rest. -/
 theorem restArgs_ok {s₀ : State} {s : State} (h15 : s.gpr .r15 = cx s₀) :
     WP isa (.block restArgs) s fun s' =>
-      s'.gpr .rdi = off (cx s₀) 64 ∧ s'.gpr .rsi = s.gpr .rbx ∧ s'.gpr .rdx = s.gpr .rbp ∧
+      s'.gpr .rdi = off (cx s₀) 64 ∧ s'.gpr .rsi = s.gpr .rbx ∧ s'.gpr .rdx = s.gpr .rdx ∧
       s'.gpr .rcx = off (cx s₀) 128 ∧ s'.gpr .r11 = s.gpr .r14 - s.gpr .r12 ∧
       (∀ r, r ≠ .rdi → r ≠ .rsi → r ≠ .rdx → r ≠ .rcx → r ≠ .r11 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.mem = s.mem := by
@@ -3685,7 +3785,7 @@ def RestP (s₀ s : State) (E : Nat) (s' : State) : Prop :=
 from the counter the chunks left, from the ciphertext to the destination. -/
 theorem restCall_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀))
     {s : State} (h : InvT s₀ (sp s₀) s) {E : Nat} (hE : E % 64 = 0) (hEL : E ≤ L s₀)
-    (hrbx : s.gpr .rbx = sp s₀ + BitVec.ofNat 64 E) (hrbp : s.gpr .rbp = BitVec.ofNat 64 (L s₀ - E))
+    (hrbx : s.gpr .rbx = sp s₀ + BitVec.ofNat 64 E) (hrdx : s.gpr .rdx = BitVec.ofNat 64 (L s₀ - E))
     (hst : stateAt s.mem (off (cx s₀) 64) = ctr (initState (K s₀) 1 (N s₀)) (E / 64)) :
     WP isa (.seq (.block restArgs) (callX v.callee true)) s (RestP s₀ s E) := by
   obtain hL9 : L s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
@@ -3696,7 +3796,7 @@ theorem restCall_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APr
       (by rcases hr with rfl | rfl | rfl | rfl <;> decide) (by rcases hr with rfl | rfl | rfl | rfl <;> decide)
       (by rcases hr with rfl | rfl | rfl | rfl <;> decide)
   obtain a₁ : XArgsTo s₀ (sp s₀) E s₁ :=
-    ⟨rdi₁, by rw [rsi₁, hrbx, off_eq], by rw [rdx₁, hrbp], rcx₁, by rw [r11₁, h.r14, h.r12],
+    ⟨rdi₁, by rw [rsi₁, hrbx, off_eq], by rw [rdx₁, hrdx], rcx₁, by rw [r11₁, h.r14, h.r12],
       by rw [k₁ _ (.inr (.inr (.inr rfl))), h.rsp], by rw [k₁ _ (.inr (.inl rfl)), h.r13],
       by rw [k₁ _ (.inr (.inr (.inl rfl))), h.r14], by rw [k₁ _ (.inl rfl), h.r12], by rw [wr₁, h.wr],
       by rw [rd₁, h.rd], hEL⟩
@@ -3752,7 +3852,7 @@ theorem Inv.congr {s₀ s s₁ : State} {t : Addr} (h : InvT s₀ t s) (g : ∀ 
     (m : s₁.mem = s.mem) (rd : s₁.rd = s.rd) (wr : s₁.wr = s.wr) : InvT s₀ t s₁ :=
   ⟨by rw [g _ (by decide), h.r15], by rw [g _ (by decide), h.r14], by rw [g _ (by decide), h.r13],
     by rw [g _ (by decide), h.r12], by rw [g _ (by decide), h.rsp], by rw [rd, h.rd], by rw [wr, h.wr],
-    by rw [m]; exact h.saved, by rw [m]; exact h.frame⟩
+    by rw [m]; exact h.saved, by rw [m]; exact h.frame, by rw [g _ (by decide), h.rbp]⟩
 
 /-- `xorTail`'s pointers: `r10` at the rest after the whole chunks, `r11` at
 its ciphertext, `rsi` at its keystream (`ctx + o`), `rdx` the rest's length. -/
@@ -3945,7 +4045,7 @@ theorem decRest_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre
     (ht : (L s₀ < 512 ∧ ∀ i < L s₀, s.mem (off (cx s₀) 736 + BitVec.ofNat 64 i) =
         (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD i 0) ∨
       (512 ≤ L s₀ ∧ ¬ TailC (L s₀) E ∧ ¬ TailK (L s₀) E ∧ s.gpr .rbx = sp s₀ + BitVec.ofNat 64 E ∧
-        s.gpr .rbp = BitVec.ofNat 64 (L s₀ - E)) ∨
+        s.gpr .rdx = BitVec.ofNat 64 (L s₀ - E)) ∨
       (TailC (L s₀) E ∧ ∀ i < L s₀ - E, s.mem (off (cx s₀) 128 + BitVec.ofNat 64 i) =
         (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD (E + i) 0) ∨
       (TailK (L s₀) E ∧ ∀ i < L s₀ - E, s.mem (off (cx s₀) 736 + BitVec.ofNat 64 i) =
@@ -3960,7 +4060,7 @@ theorem decRest_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre
       s₁.wr = s.wr → s₁.mxcsr = s.mxcsr → 512 ≤ L s₀ → ¬ TailC (L s₀) E → ¬ TailK (L s₀) E →
       WP isa (.seq (.block restArgs) (callX v.callee true)) s₁ (RestP s₀ s E) := by
     intro s₁ g₁ m₁ rd₁ wr₁ mx₁ hge nt nk
-    have ⟨bx, bp⟩ : s.gpr .rbx = sp s₀ + BitVec.ofNat 64 E ∧ s.gpr .rbp = BitVec.ofNat 64 (L s₀ - E) := by
+    have ⟨bx, bp⟩ : s.gpr .rbx = sp s₀ + BitVec.ofNat 64 E ∧ s.gpr .rdx = BitVec.ofNat 64 (L s₀ - E) := by
       rcases ht with ⟨hl, -⟩ | ⟨-, -, -, x, y⟩ | ⟨t, -⟩ | ⟨t, -⟩
       · exact absurd hl (by omega_arith)
       · exact ⟨x, y⟩
@@ -4079,6 +4179,7 @@ structure CryptedO (s₀ s : State) (key msg : List Byte) (s' : State) : Prop wh
   repr : Repr s'.mem (off (cx s₀) 448) key (msg ++ (bytesAt s.mem (sp s₀) (L s₀) ++
     pad16 (bytesAt s.mem (sp s₀) (L s₀))) ++ bytesAt s.mem (off (cx s₀) 592) 16)
   mx : s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
+  rbp : s'.gpr .rbp = s.gpr .rbp
 
 set_option simprocs false in
 /-- `cryptArgsO`: as `cryptArgs`, with the ciphertext (`r12`) as the data. -/
@@ -4110,7 +4211,7 @@ theorem argsCmpO_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : InvT s₀
   obtain hL9 : L s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
   refine WP.block_append (WP.mono (cryptAO_ok hp h) fun s₂ ⟨m₂, rdi₂, rsi₂, rdx₂, rcx₂, cs₂, rd₂, wr₂⟩ =>
     WP.mono (cmp512_ok hL9 (by rw [rdx₂, hL])) fun s₃ ⟨g₃, rd₃, wr₃, m₃, c₃⟩ => ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      fun r hr => ?_, by rw [rd₃, rd₂], by rw [wr₃, wr₂]⟩, ?_, c₃⟩)
+      fun r hr => ?_, by rw [rd₃, rd₂], by rw [wr₃, wr₂], ?_⟩, ?_, c₃⟩)
   · rw [m₃, m₂]
   · rw [g₃, rdi₂]
   · rw [g₃, rsi₂]
@@ -4120,17 +4221,42 @@ theorem argsCmpO_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : InvT s₀
   · rw [g₃, cs₂ _ (by decide), h.r14]
   · rw [g₃, cs₂ r (by rcases hr with rfl | rfl | rfl | rfl <;> simp [calleeSaved])]
   · rw [g₃, cs₂ _ (by decide)]
+  · rw [g₃, cs₂ _ (by decide)]
+
+/-- `restLen`: the rest's length (in `r12`) copied to `rdx`, and the
+ciphertext's address back into `r12` from its save slot. -/
+theorem restLen_ok {s₀ : State} (hp : APre e s₀) {t : Addr} {s : State} (h : InvT s₀ t s)
+    (hsl : s.mem.readW (off (cx s₀) 8) 64 = sp s₀) :
+    WP isa (.block restLen) s fun s' => InvT s₀ (sp s₀) s' ∧ s'.gpr .rdx = s.gpr .r12 ∧
+      (∀ r, r ≠ .rdx → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem := by
+  unfold restLen
+  refine WP.block_append (WP.mono (Q := fun (s₁ : State) => s₁.gpr .rdx = s.gpr .r12 ∧
+    (∀ r, r ≠ .rdx → s₁.gpr r = s.gpr r) ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧ s₁.mem = s.mem) ?_
+    fun s₁ ⟨d₁, g₁, rd₁, wr₁, m₁⟩ => ?_)
+  · apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.gpr_setReg, RegUpd.mem_setReg,
+      RegUpd.rd_setReg, RegUpd.wr_setReg, Option.map_some, Option.some.injEq, exists_eq_left',
+      ↓reduceIte]
+    exact ⟨trivial, fun r h₁ => by simp [h₁], trivial, trivial, trivial⟩
+  obtain i₁ : InvT s₀ t s₁ := h.step (fun r hr => g₁ r (by
+      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) rd₁ wr₁ (rs := [])
+    (by rw [m₁]; exact Frame.refl _ _) (fun _ h => by simp at h) (fun _ h => by simp at h)
+  refine WP.mono (reload12_ok hp i₁ (by rw [m₁]; exact hsl)) fun s₂ ⟨i₂, g₂, m₂⟩ =>
+    ⟨i₂, by rw [g₂ _ (by decide), d₁], fun r a b => by rw [g₂ r b, g₁ r a], by rw [m₂, m₁]⟩
 
 /-- More than `fold` bytes: the whole chunks decrypted and absorbed by
 `bulkO` (none below 512 bytes), the rest and the lengths block absorbed, and
 the rest decrypted by the implementation `v` of `vg_chacha20_xor`. -/
 theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀)) {s : State}
     (h : InvT s₀ (sp s₀) s) (h448 : 448 ≤ L s₀) (hst : stateAt s.mem (off (cx s₀) 64) = initState (K s₀) 0 (N s₀))
-    {key msg : List Byte} (hrep : Repr s.mem (off (cx s₀) 448) key msg) (hx : TailKs s₀ s.mem) :
+    {key msg : List Byte} (hrep : Repr s.mem (off (cx s₀) 448) key msg) (hx : TailKs s₀ s.mem)
+    (hsl : s.mem.readW (off (cx s₀) 8) 64 = sp s₀) :
     WP isa (.seq (.block (cryptArgsO ++ ([.alu .cmp .rdx (.imm 512)] : List Instr)))
       (.seq (.ite .b (wholeO v.callee.vl true) (bulkO v.callee.vl true))
       (.seq (.block (padIns .rax 18))
-      (.seq (macPadLengths v.poly .rbx .rbp) (decRest v.callee))))) s (CryptedO s₀ s key msg) := by
+      (.seq (macPadLengths v.poly .rbx .r12) (.seq (.block restLen) (decRest v.callee)))))) s
+      (CryptedO s₀ s key msg) := by
   obtain hL9 : L s₀ < 2 ^ 64 := (s₀.gpr .r9).isLt
   refine WP.seq (WP.mono_mx (by lit_decide) (argsCmpO_ok hp h) fun s₂ ⟨ha, h15, cf₂⟩ mx₂ => ?_)
   -- The whole chunks, if any.
@@ -4145,7 +4271,7 @@ theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e 
   obtain hm := hm₀.pad p₃
   obtain mx₃ : s₃.mxcsr = s₂.mxcsr := p₃.mx.trans mx₃₀
   have hEL := hm.EL
-  obtain i₃ : InvT s₀ (sp s₀) s₃ := Inv.step' h hm.keep hm.rd hm.wr hm.frame (fun r hr => by
+  obtain i₃ : InvT s₀ (s₃.gpr .r12) s₃ := Inv.step' h hm.keep hm.rd hm.wr hm.frame (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact sub_work s₀ (by lit_omega) (by lit_omega)
@@ -4159,17 +4285,25 @@ theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e 
       · exact hp.c_d.sub_left (sub_ctx s₀ (by lit_omega))
       · exact (hp.stk_sub (by lit_omega)).symm)
   -- The rest absorbed, as it was on entry, with the lengths block.
-  refine WP.seq (WP.mono (macPadLengths_ok v.poly hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩
-    (srcRestT hs hm.AL) i₃ hm.rbx hm.rbp) fun s₄ ⟨i₄, cs₄, f₄, mx₄, r₄⟩ => ?_)
-  obtain st₄ : stateAt s₄.mem (off (cx s₀) 64) = ctr (initState (K s₀) 1 (N s₀)) (E / 64) := by
+  refine WP.seq (WP.mono (macPadLengths_ok v.poly hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩
+    (srcRestT hs hm.AL) i₃ hm.rbx hm.r12) fun s₄ ⟨i₄, cs₄, f₄₀, mx₄₀, r₄⟩ => ?_)
+  obtain sl₄ : s₄.mem.readW (off (cx s₀) 8) 64 = sp s₀ := by
+    refine slot_mac hp ?_ f₄₀
+    rw [hm.frame.readW (r := sub s₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
+    exact hsl
+  -- The rest's length into `rdx`, the ciphertext's address back into `r12`.
+  refine WP.seq (WP.mono_mx (by lit_decide) (restLen_ok hp i₄ sl₄) fun s₄' ⟨i₄', rdx₄, g₄', m₄'⟩ mx₄' => ?_)
+  obtain f₄ : Frame (macR s₀) s₃.mem s₄'.mem := by rw [m₄']; exact f₄₀
+  obtain mx₄ : s₄'.mxcsr.extractLsb' 6 10 = s₃.mxcsr.extractLsb' 6 10 := by rw [mx₄']; exact mx₄₀
+  obtain st₄ : stateAt s₄'.mem (off (cx s₀) 64) = ctr (initState (K s₀) 1 (N s₀)) (E / 64) := by
     rw [stateAt_frame f₄ (by rdisj_all), hm.st]
   -- The rest decrypted.
-  refine WP.mono (decRest_ok v hp hs i₄ hm.E64 hm.Ediv hEL st₄ ?_ ((hm.x736 hx).frame f₄ (by rdisj_all)))
+  refine WP.mono (decRest_ok v hp hs i₄' hm.E64 hm.Ediv hEL st₄ ?_ ((hm.x736 hx).frame f₄ (by rdisj_all)))
     fun s₅ ⟨rsi₅, cs₅, rd₅, wr₅, f₅, d₅, mx₅⟩ => ?_
   · rcases hm.tail with ⟨hl, ks⟩ | ⟨hge, hA, nt, nk⟩ | ⟨t, ks⟩ | ⟨t, ks⟩
     · exact .inl ⟨hl, ks736_frame f₄ (by rdisj_all) (by omega_arith) ks⟩
-    · exact .inr (.inl ⟨hge, nt, nk, by rw [cs₄ _ (by decide), hm.rbx, hA],
-        by rw [cs₄ _ (by decide), hm.rbp, hA]⟩)
+    · exact .inr (.inl ⟨hge, nt, nk, by rw [g₄' _ (by decide) (by decide), cs₄ _ (by decide), hm.rbx, hA],
+        by rw [rdx₄, cs₄ _ (by decide), hm.r12, hA]⟩)
     · exact .inr (.inr (.inl ⟨t, buf_frame f₄ (by rdisj_all) (by unfold TailC at t; omega_arith) ks⟩))
     · exact .inr (.inr (.inr ⟨t, ks736_frame f₄ (by rdisj_all) (by have := hm.Ediv; omega_arith) ks⟩))
   obtain dd : ∀ k < L s₀, ∀ r ∈ macR s₀, ¬ r.Contains (dp s₀ + BitVec.ofNat 64 k) 1 := by
@@ -4179,7 +4313,7 @@ theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e 
     rcases hr with rfl | rfl
     · exact hp.c_d _ (sub_ctx s₀ (k := 448) (n := 144) (by lit_omega) _ hc) hin
     · exact hp.stk_d _ hc hin
-  obtain e₄ : ∀ k < L s₀, s₄.mem (dp s₀ + BitVec.ofNat 64 k) = s₃.mem (dp s₀ + BitVec.ofNat 64 k) :=
+  obtain e₄ : ∀ k < L s₀, s₄'.mem (dp s₀ + BitVec.ofNat 64 k) = s₃.mem (dp s₀ + BitVec.ofNat 64 k) :=
     fun k hk => f₄ _ (dd k hk)
   obtain sd : ∀ k < L s₀, ∀ r ∈ macR s₀, ¬ r.Contains (sp s₀ + BitVec.ofNat 64 k) 1 := by
     intro k hk r hr hc
@@ -4189,7 +4323,7 @@ theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e 
     rcases hr with rfl | rfl
     · exact hs.1.ctx _ (sub_ctx s₀ (k := 448) (n := 144) (by lit_omega) _ hc) hin
     · exact hs.1.stk _ hc hin
-  obtain e₄s : ∀ k < L s₀, s₄.mem (sp s₀ + BitVec.ofNat 64 k) = s₃.mem (sp s₀ + BitVec.ofNat 64 k) :=
+  obtain e₄s : ∀ k < L s₀, s₄'.mem (sp s₀ + BitVec.ofNat 64 k) = s₃.mem (sp s₀ + BitVec.ofNat 64 k) :=
     fun k hk => f₄ _ (sd k hk)
   obtain rest : bytesAt s₃.mem (sp s₀ + BitVec.ofNat 64 A) (L s₀ - A) =
       bytesAt s.mem (sp s₀ + BitVec.ofNat 64 A) (L s₀ - A) := by
@@ -4201,9 +4335,12 @@ theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e 
     rw [Offset.add_add, hm.src _ (by omega_arith) (by omega_arith)]
   obtain lens : bytesAt s₃.mem (off (cx s₀) 592) 16 = bytesAt s.mem (off (cx s₀) 592) 16 :=
     bytesAt_frame hm.frame (by rdisj_all) (by lit_omega)
-  refine ⟨rsi₅, fun r hr => ?_, by rw [rd₅, i₄.rd, h.rd], by rw [wr₅, i₄.wr, h.wr], ?_, ?_, ?_, ?_⟩
+  refine ⟨rsi₅, fun r hr => ?_, by rw [rd₅, i₄'.rd, h.rd], by rw [wr₅, i₄'.wr, h.wr], ?_, ?_, ?_, ?_, ?_⟩
   · have hc : r ∈ calleeSaved := by rcases hr with rfl | rfl | rfl | rfl <;> simp [calleeSaved]
-    rw [cs₅ r hc, cs₄ r hc, hm.keep r (by rcases hr with rfl | rfl | rfl | rfl <;> simp)]
+    rcases hr with rfl | hr
+    · rw [cs₅ _ hc, i₄'.r12, h.r12]
+    · rw [cs₅ r hc, g₄' r (by rcases hr with rfl | rfl | rfl <;> decide) (by rcases hr with rfl | rfl | rfl <;> decide),
+        cs₄ r hc, hm.keep r (by rcases hr with rfl | rfl | rfl <;> simp)]
   · refine ((hm.frame.sub fun r hr => ?_).trans (f₄.sub fun r hr => ?_)).trans (f₅.sub fun r hr => ?_)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -4229,10 +4366,12 @@ theorem bigO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e 
     · rw [ite_eq_left hkE, e₄ k hk, hm.data k hkE]
     · rw [ite_eq_right hkE, e₄s k hk, hm.src k hk (by omega_arith)]
   · have R₄ := r₄ key _ hm.repr
-    rw [rest, lens] at R₄
+    rw [rest, lens, ← m₄'] at R₄
     obtain R₅ := Repr.frame f₅ (by rdisj_all) R₄
     rwa [List.append_assoc msg, split_pad _ _ hm.A16 hm.AL] at R₅
   · rw [mx₅, mx₄, mx₃, mx₂]
+  · rw [cs₅ _ (by simp [calleeSaved]), g₄' _ (by decide) (by decide), cs₄ _ (by simp [calleeSaved]),
+      hm.keep _ (.inl rfl)]
 
 /-- At most `fold` bytes: `open`'s `macPadLengths`, then the keystream from
 the prologue XORed into them. -/
@@ -4269,7 +4408,7 @@ theorem smallOF_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre
       · exact ⟨dR s₀, by simp, fun _ h => h⟩
       · exact ⟨stkR s₀, by simp, fun _ h => h⟩
   refine ⟨⟨c₅.rsi, fun r hr => ?_, by rw [c₅.rd, i₄.rd, h.rd], by rw [c₅.wr, i₄.wr, h.wr], ?_, by rw [c₅.data, D₄],
-    Repr.frame c₅.frame (by rdisj_all) (r₄ key msg hrep), by rw [mx₅, mx₄]⟩, F⟩
+    Repr.frame c₅.frame (by rdisj_all) (r₄ key msg hrep), by rw [mx₅, mx₄], ?_⟩, F⟩
   · have hc : r ∈ calleeSaved := by rcases hr with rfl | rfl | rfl | rfl <;> simp [calleeSaved]
     rw [c₅.cs r hc (by rcases hr with rfl | rfl | rfl | rfl <;> decide), cs₄ r hc]
   · refine (f₄.sub fun r hr => ?_).trans (c₅.frame.sub fun r hr => ?_)
@@ -4282,6 +4421,7 @@ theorem smallOF_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre
       · exact ⟨sub s₀ 64 528, by simp, sub_sub s₀ (Nat.le_refl _) (by lit_omega) (by lit_omega)⟩
       · exact ⟨dR s₀, by simp, fun _ h => h⟩
       · exact ⟨stkR s₀, by simp, fun _ h => h⟩
+  · rw [c₅.cs .rbp (by simp [calleeSaved]) (by decide), cs₄ .rbp (by simp [calleeSaved])]
 
 theorem smallO_ok (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀))
     {s : State} (h : InvT s₀ (sp s₀) s) (hle : L s₀ ≤ v.callee.fold)
@@ -4304,7 +4444,8 @@ theorem cryptO_ok (v : Proof.ChaCha20.X86_64.XorImpl) (hf448 : v.callee.fold = 4
     (hst : stateAt s.mem (off (cx s₀) 64) = initState (K s₀) 0 (N s₀))
     (hks : ∀ k < mOf v.callee.fold v.callee.pass (L s₀), s.mem (off (cx s₀) (736 + k)) =
       (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD k 0)
-    {key msg : List Byte} (hrep : Repr s.mem (off (cx s₀) 448) key msg) (hx : TailKs s₀ s.mem) :
+    {key msg : List Byte} (hrep : Repr s.mem (off (cx s₀) 448) key msg) (hx : TailKs s₀ s.mem)
+    (hsl : s.mem.readW (off (cx s₀) 8) 64 = sp s₀) :
     WP isa (cryptO v.callee v.poly) s fun s' => InvT s₀ (sp s₀) s' ∧
       Frame [sub s₀ 64 528, sub s₀ 672 576, dR s₀, stkR s₀] s.mem s'.mem ∧
       bytesAt s'.mem (dp s₀) (L s₀) = Spec.ChaCha20.encrypt (K s₀) 1 (N s₀) (bytesAt s.mem (sp s₀) (L s₀)) ∧
@@ -4330,20 +4471,20 @@ theorem cryptO_ok (v : Proof.ChaCha20.X86_64.XorImpl) (hf448 : v.callee.fold = 4
         fun _ h => ⟨h.1, fun _ => h.2⟩
     · simp only [decide_eq_false_iff_not] at hc
       exact WP.mono (bigO_ok v hp hs h₁ (by omega_arith) (by rw [m₁]; exact hst) (by rw [m₁]; exact hrep)
-        (by rw [m₁]; exact hx)) fun _ h => ⟨h, fun h' => absurd h' (by omega_arith)⟩
+        (by rw [m₁]; exact hx) (by rw [m₁]; exact hsl)) fun _ h => ⟨h, fun h' => absurd h' (by omega_arith)⟩
   -- The keystream wiped, as in `crypt_ok`.
   refine WP.seq (WP.mono_mx (by lit_decide) (anchor_ok .rsi (k := 128) (by lit_omega) s₂)
     fun s₃ ⟨e3, g₃, rd₃, wr₃, m₃⟩ mx₃ => ?_)
-  obtain cs₃ : ∀ r, r = .r12 ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s₃.gpr r = s.gpr r := fun r hr => by
+  obtain cs₃ : ∀ r, r = .rbp ∨ r = .r13 ∨ r = .r14 ∨ r = .r15 ∨ r = .rsp → s₃.gpr r = s.gpr r := fun r hr => by
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · rw [g₃ _ (by decide), c₂.keep _ (.inl rfl), g₁]
+    · rw [g₃ _ (by decide), c₂.rbp, g₁]
     · rw [g₃ _ (by decide), c₂.keep _ (.inr (.inl rfl)), g₁]
     · rw [g₃ _ (by decide), c₂.keep _ (.inr (.inr (.inl rfl))), g₁]
     · rw [e3, c₂.rsi, off_sub, h.r15]
     · rw [g₃ _ (by decide), c₂.keep _ (.inr (.inr (.inr rfl))), g₁]
   obtain fc : Frame [sub s₀ 64 528, sub s₀ 672 576, dR s₀, stkR s₀] s.mem s₃.mem := by
     rw [m₃, ← m₁]; exact c₂.frame
-  obtain i₃ : InvT s₀ (sp s₀) s₃ := Inv.step' h cs₃ (by rw [rd₃, c₂.rd, rd₁]) (by rw [wr₃, c₂.wr, wr₁]) fc (fun r hr => by
+  obtain i₃' := Inv.step' h cs₃ (by rw [rd₃, c₂.rd, rd₁]) (by rw [wr₃, c₂.wr, wr₁]) fc (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact sub_work s₀ (by lit_omega) (by lit_omega)
@@ -4356,6 +4497,7 @@ theorem cryptO_ok (v : Proof.ChaCha20.X86_64.XorImpl) (hf448 : v.callee.fold = 4
       · exact sub_disj s₀ (by lit_omega) (by lit_omega) (by lit_omega)
       · exact hp.c_d.sub_left (sub_ctx s₀ (by lit_omega))
       · exact (hp.stk_sub (by lit_omega)).symm)
+  obtain i₃ : InvT s₀ (sp s₀) s₃ := by rwa [g₃ _ (by decide), c₂.keep _ (.inl rfl), g₁, h.r12] at i₃'
   refine WP.seq (WP.mono_mx (wipeL_mx v)
     (wipeL_ok (fold := v.callee.fold) (extra := 512) (by lit_omega) (by decide) i₃.r13) fun s₄ ⟨d₄, g₄, rd₄, wr₄, m₄⟩ mx₄ => ?_)
   refine WP.seq (WP.mono_mx (by lit_decide) (add64_ok (n := wOf v.callee.fold 512 (L s₀)) d₄)
@@ -4380,8 +4522,8 @@ theorem cryptO_ok (v : Proof.ChaCha20.X86_64.XorImpl) (hf448 : v.callee.fold = 4
     bytesAt_frame f₅₆ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact (hp.c_d.sub_left (sub_ctx s₀ (by lit_omega))).symm) (by omega_arith)
-  refine ⟨Inv.step' i₃ (fun r hr => g36 r (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide)
-      (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide))
+  refine ⟨i₃.step (fun r hr => g36 r (by rintro rfl; simp [calleeSaved] at hr)
+      (by rintro rfl; simp [calleeSaved] at hr) (by rintro rfl; simp [calleeSaved] at hr))
       (by rw [rd₆, rd₅, rd₄]) (by rw [wr₆, wr₅, wr₄]) f₅₆
       (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact sub_work s₀ (by lit_omega) (by lit_omega))
       (fun r hr => by
@@ -4443,12 +4585,12 @@ theorem openStitchedBody_ok (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .
   refine WP.seq (WP.mono_mx (prologueX_mx v hv hX) (prologueX_ok v hv hX hp) fun s₁ ⟨h₁, X₁⟩ mx₁ => ?_)
   obtain hA : bytesAt s₁.mem (ad s₀) (AL s₀) = A s₀ :=
     bytesAt_frame h₁.fine (by rdisj_all) (Nat.le_of_lt (s₀.gpr .rcx).isLt)
-  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
-    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
+    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, mx₂, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono_mx (by lit_decide) (lengths_ok hp i₂ (by rw [cs₂ _ (by decide),
-    h₁.rbp])) fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
+  refine WP.seq (WP.mono_mx (by lit_decide) (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
+    fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
   obtain C₃ : bytesAt s₃.mem (sp s₀) (L s₀) = C s₀ := by
     rw [sd f₃ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hs.d_sub (by lit_omega)),
       sd f₂ (fun r hr => by
@@ -4467,7 +4609,9 @@ theorem openStitchedBody_ok (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = .
   obtain ks₃ := ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks)
   obtain R₃ := Repr.frame f₃ (by rdisj_all) (r₂ (otk s₀) [] h₁.poly)
   obtain X₃ := (X₁.frame f₂ (by rdisj_all)).frame f₃ (by rdisj_all)
-  refine WP.seq (WP.mono (cryptO_ok v (avx2_of v hv).1 hp hs i₃ st₃ ks₃ R₃ X₃)
+  refine WP.seq (WP.mono (cryptO_ok v (avx2_of v hv).1 hp hs i₃ st₃ ks₃ R₃ X₃
+    (by rw [f₃.readW (r := sub s₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
+        exact slot_mac hp h₁.slot f₂))
     fun s₆ ⟨i₆, f₆, pt₆, R₆, mx₆, _, _⟩ => ?_)
   refine WP.mono_mx (by lit_decide) (finalizeTo_ok hp i₆ (out := 48) (.inl (by omega_using [])))
     fun s₇ ⟨cs₇, rd₇, wr₇, rdi₇, rcx₇, f₇, tag₇⟩ mx₇ => ?_
@@ -4502,12 +4646,12 @@ theorem openStitchedBody_okK (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = 
   refine WP.seq (WP.mono_mx (prologueX_mx v hv hX) (prologueXF_ok v hv hX hp) fun s₁ ⟨h₁, X₁, fb₁, fs₁⟩ mx₁ => ?_)
   obtain hA : bytesAt s₁.mem (ad s₀) (AL s₀) = A s₀ :=
     bytesAt_frame h₁.fine (by rdisj_all) (Nat.le_of_lt (s₀.gpr .rcx).isLt)
-  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
-    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
+    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, mx₂, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono_mx (by lit_decide) (lengths_ok hp i₂ (by rw [cs₂ _ (by decide),
-    h₁.rbp])) fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
+  refine WP.seq (WP.mono_mx (by lit_decide) (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
+    fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
   obtain C₃ : bytesAt s₃.mem (sp s₀) (L s₀) = C s₀ := by
     rw [sd f₃ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hs.d_sub (by lit_omega)),
       sd f₂ (fun r hr => by
@@ -4526,7 +4670,9 @@ theorem openStitchedBody_okK (v : Proof.ChaCha20.X86_64.XorImpl) (hv : v.poly = 
   obtain ks₃ := ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks)
   obtain R₃ := Repr.frame f₃ (by rdisj_all) (r₂ (otk s₀) [] h₁.poly)
   obtain X₃ := (X₁.frame f₂ (by rdisj_all)).frame f₃ (by rdisj_all)
-  refine WP.seq (WP.mono (cryptO_ok v (avx2_of v hv).1 hp hs i₃ st₃ ks₃ R₃ X₃)
+  refine WP.seq (WP.mono (cryptO_ok v (avx2_of v hv).1 hp hs i₃ st₃ ks₃ R₃ X₃
+    (by rw [f₃.readW (r := sub s₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]
+        exact slot_mac hp h₁.slot f₂))
     fun s₆ ⟨i₆, f₆, pt₆, R₆, mx₆, z₆, fz₆⟩ => ?_)
   refine WP.mono_mx (by lit_decide) (finalizeTo_ok hp i₆ (out := 48) (.inl (by omega_using [])))
     fun s₇ ⟨cs₇, rd₇, wr₇, rdi₇, rcx₇, f₇, tag₇⟩ mx₇ => ?_
@@ -4908,7 +5054,7 @@ def bigO (x : Impl.ChaCha20.X86_64.Callee) (b : Impl.Poly1305.X86_64.Blocks) : P
   .seq (.block (cryptArgsO ++ ([.alu .cmp .rdx (.imm 512)] : List Instr)))
     (.seq (.ite .b (wholeO x.vl true) (bulkO x.vl true))
     (.seq (.block (padIns .rax 18))
-    (.seq (macPadLengths b .rbx .rbp) (decRest x))))
+    (.seq (macPadLengths b .rbx .r12) (.seq (.block restLen) (decRest x)))))
 
 def iteO (x : Impl.ChaCha20.X86_64.Callee) (b : Impl.Poly1305.X86_64.Blocks) : Prog isa :=
   .ite .b (smallO x.wide b) (bigO x b)
@@ -4944,13 +5090,15 @@ def AtArgsO (fold pass : Nat) (s₀ s : State) : Prop :=
 
 /-- After the branch on 512 bytes. -/
 def MidSO (s₀ s : State) : Prop :=
-  ∃ σ key msg E A, (InvT s₀ (sp s₀) σ ∧ TailKs s₀ σ.mem) ∧ MidO s₀ σ key msg E A s
+  ∃ σ key msg E A, (InvT s₀ (sp s₀) σ ∧ TailKs s₀ σ.mem ∧ σ.mem.readW (off (cx s₀) 8) 64 = sp s₀) ∧
+    MidO s₀ σ key msg E A s
 
-/-- After the rest's `macPadLengths`: with `tailO`, the rest's keystream in
-`buf`, and with `twoKs`, at `ctx + 736`. -/
+/-- After the rest's `macPadLengths` and `restLen`: with `tailO`, the rest's
+keystream in `buf`, and with `twoKs`, at `ctx + 736`; the rest's length in
+`rdx`. -/
 def MacDone (s₀ s : State) : Prop :=
   InvT s₀ (sp s₀) s ∧ s.gpr .rbx = sp s₀ + BitVec.ofNat 64 (Aof (L s₀)) ∧
-    s.gpr .rbp = BitVec.ofNat 64 (L s₀ - Aof (L s₀)) ∧
+    s.gpr .rdx = BitVec.ofNat 64 (L s₀ - Aof (L s₀)) ∧
     (TailC (L s₀) (Eof (L s₀)) → ∀ i < L s₀ - Eof (L s₀), s.mem (off (cx s₀) 128 + BitVec.ofNat 64 i) =
       (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD (Eof (L s₀) + i) 0) ∧ TailKs s₀ s.mem ∧
     (L s₀ < 512 → ∀ i < L s₀, s.mem (off (cx s₀) 736 + BitVec.ofNat 64 i) =
@@ -4963,6 +5111,26 @@ theorem MacDone.congr {s₀ s t : State} (h : MacDone s₀ s) (g : ∀ r, r ≠ 
   ⟨Inv.congr h.1 g m rd wr, by rw [g _ (by decide), h.2.1], by rw [g _ (by decide), h.2.2.1],
     fun tc i hi => by rw [m]; exact h.2.2.2.1 tc i hi, by rw [m]; exact h.2.2.2.2.1,
     fun hl i hi => by rw [m]; exact h.2.2.2.2.2.1 hl i hi, fun tk i hi => by rw [m]; exact h.2.2.2.2.2.2 tk i hi⟩
+
+/-- After the rest's `macPadLengths`, before `restLen`: as `MacDone`, with the
+rest's length in `r12` and the ciphertext's address in its save slot. -/
+def MacMid (s₀ s : State) : Prop :=
+  (∃ t, InvT s₀ t s) ∧ s.mem.readW (off (cx s₀) 8) 64 = sp s₀ ∧
+    s.gpr .rbx = sp s₀ + BitVec.ofNat 64 (Aof (L s₀)) ∧
+    s.gpr .r12 = BitVec.ofNat 64 (L s₀ - Aof (L s₀)) ∧
+    (TailC (L s₀) (Eof (L s₀)) → ∀ i < L s₀ - Eof (L s₀), s.mem (off (cx s₀) 128 + BitVec.ofNat 64 i) =
+      (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD (Eof (L s₀) + i) 0) ∧ TailKs s₀ s.mem ∧
+    (L s₀ < 512 → ∀ i < L s₀, s.mem (off (cx s₀) 736 + BitVec.ofNat 64 i) =
+      (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD i 0) ∧
+    (TailK (L s₀) (Eof (L s₀)) → ∀ i < L s₀ - Eof (L s₀), s.mem (off (cx s₀) 736 + BitVec.ofNat 64 i) =
+      (keystream (initState (K s₀) 1 (N s₀)) (L s₀)).getD (Eof (L s₀) + i) 0)
+
+theorem restLen_done {s₀ : State} (hp : APre e s₀) {s : State} (h : MacMid s₀ s) :
+    WP isa (.block restLen) s (MacDone s₀) := by
+  obtain ⟨⟨t, hi⟩, hsl, bx, l12, tc, tk, wl, kk⟩ := h
+  exact WP.mono (restLen_ok hp hi hsl) fun _ ⟨i', d', g', m'⟩ =>
+    ⟨i', by rw [g' _ (by decide) (by decide), bx], by rw [d', l12], by rw [m']; exact tc, by rw [m']; exact tk,
+      by rw [m']; exact wl, by rw [m']; exact kk⟩
 
 /-- `MacDone` with `CF` the Boolean `b`. -/
 def MacC (s₀ : State) (b : Bool) (s : State) : Prop := MacDone s₀ s ∧ isa.eval .b s = some b
@@ -4984,22 +5152,42 @@ structure PubM (s₀ s : State) : Prop where
   r14 : s.gpr .r14 = dp s₀
   r12 : s.gpr .r12 = sp s₀
   rbx : s.gpr .rbx = sp s₀ + BitVec.ofNat 64 (Aof (L s₀))
-  rbp : s.gpr .rbp = BitVec.ofNat 64 (L s₀ - Aof (L s₀))
+  rdx : s.gpr .rdx = BitVec.ofNat 64 (L s₀ - Aof (L s₀))
   wr : s.wr = s₀.wr
-
-theorem MidSO.pub {s₀ s : State} (h : MidSO s₀ s) : PubM s₀ s := by
-  obtain ⟨σ, key, msg, E, A, ⟨hi, -⟩, hm⟩ := h
-  exact ⟨by rw [hm.keep _ (.inr (.inr (.inr (.inl rfl)))), hi.r15],
-    by rw [hm.keep _ (.inr (.inr (.inr (.inr rfl)))), hi.rsp], by rw [hm.keep _ (.inr (.inl rfl)), hi.r13],
-    by rw [hm.keep _ (.inr (.inr (.inl rfl))), hi.r14], by rw [hm.keep _ (.inl rfl), hi.r12],
-    by rw [hm.rbx, hm.Aeq], by rw [hm.rbp, hm.Aeq], by rw [hm.wr, hi.wr]⟩
 
 theorem MacDone.pub {s₀ s : State} (h : MacDone s₀ s) : PubM s₀ s :=
   ⟨h.1.r15, h.1.rsp, h.1.r13, h.1.r14, h.1.r12, h.2.1, h.2.2.1, h.1.wr⟩
 
-/-- As `τS`, with `rbx` and `rbp` public. -/
+/-- The public registers of the rest's `macPadLengths` and `restLen`: the
+context, the data, and the rest's address and length. -/
+structure PubMA (s₀ s : State) : Prop where
+  r15 : s.gpr .r15 = cx s₀
+  rsp : s.gpr .rsp = s₀.gpr .rsp
+  r13 : s.gpr .r13 = s₀.gpr .r9
+  r14 : s.gpr .r14 = dp s₀
+  rbx : s.gpr .rbx = sp s₀ + BitVec.ofNat 64 (Aof (L s₀))
+  r12 : s.gpr .r12 = BitVec.ofNat 64 (L s₀ - Aof (L s₀))
+  wr : s.wr = s₀.wr
+
+theorem MidSO.pub {s₀ s : State} (h : MidSO s₀ s) : PubMA s₀ s := by
+  obtain ⟨σ, key, msg, E, A, ⟨hi, -⟩, hm⟩ := h
+  exact ⟨by rw [hm.keep _ (.inr (.inr (.inr (.inl rfl)))), hi.r15],
+    by rw [hm.keep _ (.inr (.inr (.inr (.inr rfl)))), hi.rsp], by rw [hm.keep _ (.inr (.inl rfl)), hi.r13],
+    by rw [hm.keep _ (.inr (.inr (.inl rfl))), hi.r14],
+    by rw [hm.rbx, hm.Aeq], by rw [hm.r12, hm.Aeq], by rw [hm.wr, hi.wr]⟩
+
+theorem MacMid.pub {s₀ s : State} (h : MacMid s₀ s) : PubMA s₀ s := by
+  obtain ⟨⟨t, hi⟩, -, bx, l12, -⟩ := h
+  exact ⟨hi.r15, hi.rsp, hi.r13, hi.r14, bx, l12, hi.wr⟩
+
+/-- As `τS`, with `rbx` and `rdx` public. -/
 def τM (enc : Bool) : X86_64.Taint.T :=
-  { regs := .ofList [.r15, .rsp, .r13, .r14, .r12, .rbx, .rbp], flags := false, lens := lensOf enc,
+  { regs := .ofList [.r15, .rsp, .r13, .r14, .r12, .rbx, .rdx], flags := false, lens := lensOf enc,
+    bases := [(.r15, ci enc, 0), (.r14, 0, 0)] }
+
+/-- `PubMA`'s registers public. -/
+def τMA (enc : Bool) : X86_64.Taint.T :=
+  { regs := .ofList [.r15, .rsp, .r13, .r14, .rbx, .r12], flags := false, lens := lensOf enc,
     bases := [(.r15, ci enc, 0), (.r14, 0, 0)] }
 
 section
@@ -5030,10 +5218,39 @@ theorem agreeM (hs : sp s₀ = sp s₀') {s₁ s₂ : State} (h₁ : PubM s₀ s
     · rw [h₁.r14, h₂.r14, dp, dp, p5]
     · rw [h₁.r12, h₂.r12, hs]
     · rw [h₁.rbx, h₂.rbx, hs, L, L, p6]
-    · rw [h₁.rbp, h₂.rbp, L, L, p6]
+    · rw [h₁.rdx, h₂.rdx, L, L, p6]
   · rw [h₁.wr, h₂.wr, hp.wr_eq, hp'.wr_eq, c, d, t]
   · intro sl h; simp [τM] at h
   · intro sl h; simp [τM] at h
+
+omit hp' hq in
+include hp in
+theorem PubMA.wf {s : State} (h : PubMA s₀ s) : X86_64.Taint.Wf (τMA e) s := by
+  obtain hw : s.wr = bif e then [dR s₀, tR s₀, ctxR s₀] else [dR s₀, ctxR s₀] := by rw [h.wr, hp.wr_eq]
+  refine ⟨fun _ => regions_wf hp h.wr, fun p hm => ?_⟩
+  simp only [τMA, List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl <;>
+    simp only [X86_64.Taint.region, hw, h.r15, h.r14] <;> cases e <;> simp
+
+include hp hp' hq in
+theorem agreeMA (hs : sp s₀ = sp s₀') {s₁ s₂ : State} (h₁ : PubMA s₀ s₁) (h₂ : PubMA s₀' s₂) :
+    X86_64.Taint.Agree (τMA e) s₁ s₂ := by
+  have hq' := hq
+  obtain ⟨-, -, -, -, p5, p6, p7, p8, p9, -⟩ := hq'
+  obtain ⟨c, d, t⟩ := pub_regs hq
+  refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo,
+    X86_64.Taint.noXr, X86_64.Taint.noKr⟩
+  · simp only [τMA, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [h₁.r15, h₂.r15, cx, cx, p9]
+    · rw [h₁.rsp, h₂.rsp, p7]
+    · rw [h₁.r13, h₂.r13, p6]
+    · rw [h₁.r14, h₂.r14, dp, dp, p5]
+    · rw [h₁.rbx, h₂.rbx, hs, L, L, p6]
+    · rw [h₁.r12, h₂.r12, L, L, p6]
+  · rw [h₁.wr, h₂.wr, hp.wr_eq, hp'.wr_eq, c, d, t]
+  · intro sl h; simp [τMA] at h
+  · intro sl h; simp [τMA] at h
 
 end
 
@@ -5056,24 +5273,24 @@ theorem argsO_at {fold pass : Nat} {s₀ : State} (hp : APre e s₀) {s : State}
 theorem wholeO_mid {pass : Nat} {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀)) {s : State}
     (h : AtArgsO 448 pass s₀ s)
     (hb : isa.eval .b s = some true) (vl : Bool) : WP isa (wholeO vl true) s (MidSO s₀) := by
-  obtain ⟨σ, ⟨hi, hst, ⟨key, msg, hrep⟩, hks⟩, ha, -, cf, hgt⟩ := h
+  obtain ⟨σ, ⟨hi, hst, ⟨key, msg, hrep⟩, hks, hsl⟩, ha, -, cf, hgt⟩ := h
   simp only [eval, cf, Option.some.injEq, decide_eq_true_eq] at hb
   exact WP.mono (wholeO_midO vl hp hs hi.inv.rd hi.inv.wr ha hi.inv.r12 hi.inv.r15 hi.inv.rsp (by omega_arith) hb hst hrep)
-    fun _ hm => ⟨σ, key, msg, 0, 448, ⟨hi.inv, hks⟩, hm⟩
+    fun _ hm => ⟨σ, key, msg, 0, 448, ⟨hi.inv, hks, hsl⟩, hm⟩
 
 theorem bulkO_mid {fold pass : Nat} {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀)) {s : State}
     (h : AtArgsO fold pass s₀ s)
     (hb : isa.eval .b s = some false) (vl : Bool) : WP isa (bulkO vl true) s (MidSO s₀) := by
-  obtain ⟨σ, ⟨hi, hst, ⟨key, msg, hrep⟩, hks⟩, ha, -, cf, -⟩ := h
+  obtain ⟨σ, ⟨hi, hst, ⟨key, msg, hrep⟩, hks, hsl⟩, ha, -, cf, -⟩ := h
   simp only [eval, cf, Option.some.injEq, decide_eq_false_iff_not] at hb
   exact WP.mono (bulk_midO vl hp hs hi.inv.rd hi.inv.wr ha hi.inv.r12 hi.inv.r15 hi.inv.rsp (by omega_arith) hst hrep)
-    fun _ ⟨E, A, hm⟩ => ⟨σ, key, msg, E, A, ⟨hi.inv, hks⟩, hm⟩
+    fun _ ⟨E, A, hm⟩ => ⟨σ, key, msg, E, A, ⟨hi.inv, hks, hsl⟩, hm⟩
 
-theorem macO_done (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀))
-    {s : State} (h : MidSO s₀ s) : WP isa (macPadLengths b .rbx .rbp) s (MacDone s₀) := by
-  obtain ⟨σ, key, msg, E, A, ⟨hi, hks⟩, hm⟩ := h
+theorem macO_mid (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State} (hp : APre e s₀) (hs : SrcIO s₀ (sp s₀))
+    {s : State} (h : MidSO s₀ s) : WP isa (macPadLengths b .rbx .r12) s (MacMid s₀) := by
+  obtain ⟨σ, key, msg, E, A, ⟨hi, hks, hsl⟩, hm⟩ := h
   have hE : E = Eof (L s₀) := hm.Ediv
-  obtain i : InvT s₀ (sp s₀) s := Inv.step' hi hm.keep hm.rd hm.wr hm.frame (fun r hr => by
+  obtain i : InvT s₀ (s.gpr .r12) s := Inv.step' hi hm.keep hm.rd hm.wr hm.frame (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact sub_work s₀ (by lit_omega) (by lit_omega)
@@ -5086,9 +5303,10 @@ theorem macO_done (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State} (hp : APre e 
       · exact sub_disj s₀ (by lit_omega) (by lit_omega) (by lit_omega)
       · exact hp.c_d.sub_left (sub_ctx s₀ (by lit_omega))
       · exact (hp.stk_sub (by lit_omega)).symm)
-  exact WP.mono (macPadLengths_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcRestT hs hm.AL) i
-    hm.rbx hm.rbp) fun _ ⟨i', cs', f', _⟩ => ⟨i', by rw [cs' _ (by decide), hm.rbx, hm.Aeq],
-      by rw [cs' _ (by decide), hm.rbp, hm.Aeq], fun t => by
+  exact WP.mono (macPadLengths_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcRestT hs hm.AL) i
+    hm.rbx hm.r12) fun _ ⟨i', cs', f', _⟩ => ⟨⟨_, i'⟩, slot_mac hp (by
+        rw [hm.frame.readW (r := sub s₀ 8 8) (Region.contains_self _ _) (by rdisj_all) (by decide)]; exact hsl) f',
+      by rw [cs' _ (by decide), hm.rbx, hm.Aeq], by rw [cs' _ (by decide), hm.r12, hm.Aeq], fun t => by
         subst hE
         rcases hm.tail with ⟨hl, -⟩ | ⟨-, -, nt, -⟩ | ⟨-, ks⟩ | ⟨tk, -⟩
         · exact absurd t.1 (by omega_arith)
@@ -5199,12 +5417,15 @@ theorem argsO_taint :
   taint_decide_sum []
 
 theorem macO_taint {fold pass wide : Nat} {b : Impl.Poly1305.X86_64.Blocks} (h : FoldPoly fold pass wide b) :
-    VG.Taint.Sem taintMx (τM false) (macPadLengths b .rbx .rbp) := by
+    VG.Taint.Sem taintMx (τMA false) (macPadLengths b .rbx .r12) := by
   rcases h with ⟨-, -, -, rfl⟩ | ⟨-, -, -, rfl⟩ | ⟨-, -, -, rfl | rfl⟩ <;>
     taint_decide_ops [blocksBigO, blocksSmallO, blocksBigAvx2O, blocksSmallAvx2O, blocksBigAvx512O,
       blocksSmallAvx512O, blocksBigIfmaO, blocksSmallIfmaO]
 
 theorem restO_taint : ∃ h, (taintS.check (τM false) (.block restArgs) h).isSome = true := by
+  taint_decide_sum []
+
+theorem restLen_taint : ∃ h, (taintS.check (τMA false) (.block restLen) h).isSome = true := by
   taint_decide_sum []
 
 theorem pad18_taint : ∃ h, (taintS.check (τR []) (.block (padIns .rax 18)) h).isSome = true := by
@@ -5239,7 +5460,7 @@ theorem bulk_bpO {s₀ : State} {σ s : State} (ha : ArgsT s₀ σ (sp s₀) s) 
       (s.withRegions [⟨sp s₀, L s₀⟩] (bulkWr (cx s₀) (dp s₀) (L s₀))) :=
   ⟨rfl, rfl, ha.rsi, ha.rdx, by rw [State.withRegions_gpr, ha.rcx, off_eq],
     by rw [State.withRegions_gpr, ha.keep _ (.inr (.inr (.inr rfl))), hi.rsp],
-    by rw [State.withRegions_gpr, ha.keep _ (.inl rfl), hi.r12], by rw [State.withRegions_gpr, ha.r14], key, msg,
+    by rw [State.withRegions_gpr, ha.r12, hi.r12], by rw [State.withRegions_gpr, ha.r14], key, msg,
     by show Repr _ (cx s₀ + BitVec.ofNat 64 448) _ _
        rw [State.withRegions_mem, ha.mem, ← off_eq]; exact args_repr hrep⟩
 
@@ -5352,10 +5573,16 @@ theorem bigO_rel (hf448 : v.callee.fold = 448) (hs : sp s₀ = sp s₀') (hsrc :
       (fun _ _ _ => agree_regs [] fun _ h => by simp at h) hP18).wp
     (F₁ := MidSO s₀) (F₂ := MidSO s₀') fun _ _ h => ⟨midPad h.1, midPad h.2⟩).mono (fun _ _ h => h)
     fun _ _ h => h.2
-  have mac := ((relTaintMx (P := fun s₁ s₂ => MidSO s₀ s₁ ∧ MidSO s₀' s₂) (τM false)
-      (fun _ _ h => agreeM hp hp' hq hs h.1.pub h.2.pub) hM).wp
+  have mac := ((relTaintMx (P := fun s₁ s₂ => MidSO s₀ s₁ ∧ MidSO s₀' s₂) (τMA false)
+      (fun _ _ h => agreeMA hp hp' hq hs h.1.pub h.2.pub) hM).wp
+    (F₁ := MacMid s₀) (F₂ := MacMid s₀') fun _ _ h =>
+      ⟨macO_mid v.poly hp hsrc h.1.1, macO_mid v.poly hp' hsrc' h.1.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+  -- The rest's length into `rdx`, the ciphertext's address back into `r12`.
+  obtain ⟨_, hRL⟩ := restLen_taint
+  obtain rl := ((RelCT.taint (A := taintS) (P := fun s₁ s₂ => MacMid s₀ s₁ ∧ MacMid s₀' s₂) (τMA false)
+      (fun _ _ h => agreeMA hp hp' hq hs h.1.pub h.2.pub) hRL).wp
     (F₁ := MacDone s₀) (F₂ := MacDone s₀') fun _ _ h =>
-      ⟨macO_done v.poly hp hsrc h.1.1, macO_done v.poly hp' hsrc' h.1.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
+      ⟨restLen_done hp h.1, restLen_done hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   obtain callR : ∀ {P : State → State → Prop}, (∀ s₁ s₂, P s₁ s₂ →
       (MacDone s₀ s₁ ∧ MacDone s₀' s₂) ∧ 512 ≤ L s₀ ∧ ¬ TailC (L s₀) (Eof (L s₀)) ∧ ¬ TailK (L s₀) (Eof (L s₀))) →
       RelCT isa P (.seq (.block restArgs) (callX v.callee true))
@@ -5462,7 +5689,7 @@ theorem bigO_rel (hf448 : v.callee.fold = 448) (hs : sp s₀ = sp s₀') (hsrc :
   have hwb : (Code.ite .b (wholeO v.callee.vl true) (bulkO v.callee.vl true)).allInstrs (fun i => !loadsMxcsr i) = true := by
     rcases Bool.eq_false_or_eq_true v.callee.vl with hl | hl <;> rw [hl] <;> lit_decide
   exact (relMx (MxDet.of_noLoad (by lit_decide)) args).seq ((relMx (MxDet.of_noLoad hwb) (RelCT.ite hcf wh bk)).seq
-    ((relMx (MxDet.of_noLoad (by lit_decide)) pd).seq (mac.seq dec)))
+    ((relMx (MxDet.of_noLoad (by lit_decide)) pd).seq (mac.seq (rl.seq dec))))
 
 end
 
@@ -5490,7 +5717,7 @@ theorem bodyS_rel (hp : APre false s₀) (hp' : APre false s₀') (hq : pubX86_6
   have mid := ((relTaintMx
     (P := fun s₁ s₂ => (AfterFT v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧ TailKs s₀ s₁.mem) ∧
       (AfterFT v.callee.fold v.callee.pass s₀' (sp s₀') s₂ ∧ TailKs s₀' s₂.mem)) (τA false)
-    (fun _ _ h => agreeA hp hp' hq hs h.1.1 h.2.1) hmid).wp (F₁ := AtIteX v.callee.fold v.callee.pass s₀)
+    (fun _ _ h => agreeA hp hp' hq h.1.1 h.2.1) hmid).wp (F₁ := AtIteX v.callee.fold v.callee.pass s₀)
     (F₂ := AtIteX v.callee.fold v.callee.pass s₀') fun _ _ h =>
       ⟨sealMidX_ok hfl v.poly hp h.1.1.1 h.1.1.2, sealMidX_ok hfl v.poly hp' h.1.2.1 h.1.2.2⟩).mono
     (Q' := fun (s₁ s₂ : State) => (AtIteX v.callee.fold v.callee.pass s₀ s₁ ∧

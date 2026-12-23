@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_open_body() {
     core::arch::naked_asm!(
-        r#".base64 "SItEJBBIiRhIiWgITIloEEyJcBhMiXggTIlgKEmJx02J3EiJ00iJzU2Jxk2JzUi4ZXhwYW5kIDNJiUdASLgyLWJ5dGUga0mJR0hIiwdJiUdQSItHCEmJR1hIi0cQSYlHYEiLRxhJiUdoiwZIweAgSYlHcEiLRgRJiUd4SLhleHBhbmQgM0mJh2ACAABIuDItYnl0ZSBrSYmHaAIAAEiLB0mJh3ACAABIi0cISYmHeAIAAEiLRxBJiYeAAgAASItHGEmJh4gCAACLBkjB4CBJiYeQAgAASItGBEmJh5gCAAC6AAAAAEmD/QE="
+        r#".base64 "SItEJBBIiRhMiWgQTIlwGEyJeCBMiWAoSYnHTIlYCEiJ00mJzE2Jxk2JzUi4ZXhwYW5kIDNJiUdASLgyLWJ5dGUga0mJR0hIiwdJiUdQSItHCEmJR1hIi0cQSYlHYEiLRxhJiUdoiwZIweAgSYlHcEiLRgRJiUd4SLhleHBhbmQgM0mJh2ACAABIuDItYnl0ZSBrSYmHaAIAAEiLB0mJh3ACAABIi0cISYmHeAIAAEiLRxBJiYeAAgAASItHGEmJh4gCAACLBkjB4CBJiYeQAgAASItGBEmJh5gCAAC6AAAAAEmD/QE="
 jb 20f
 jmp 21f
 20:
@@ -25,14 +25,14 @@ jb 22b
 call {vg_chacha20_xor}
 .base64 "SYn3SYHvgAAAAEyJ/0iBx8ABAABMif5IgcagAgAA"
 call {vg_poly1305_init_core}
-.base64 "SYn/SYHvwAEAAEyJ/0iBx8ABAABIid5IiepIweoE"
+.base64 "SYn/SYHvwAEAAEyJ/0iBx8ABAABIid5MieJIweoE"
 je 23f
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
 23:
-.base64 "SInqSIPiDw=="
+.base64 "TIniSIPiDw=="
 je 24f
-.base64 "SInuSCnWSAHeuAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
+.base64 "TInmSCnWSAHeuAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
 25:
 .base64 "D7YEDkGIhA9AAgAASIPBAUg50Q=="
 jne 25b
@@ -40,7 +40,7 @@ jne 25b
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
 24:
-.base64 "SYmvUAIAAE2Jr1gCAABMif9IgcfAAQAATInmTInqSMHqBA=="
+.base64 "TYmnUAIAAE2Jr1gCAABNi2cITIn/SIHHwAEAAEyJ5kyJ6kjB6gQ="
 je 26f
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
@@ -133,7 +133,7 @@ je 234f
 jne 235b
 234:
 233:
-.base64 "SYn/SYHvwAEAAEmLH0mLbwhNi28QTYt3GE2LZyhNi38gww=="
+.base64 "SYn/SYHvwAEAAEmLH02LbxBNi3cYTYtnKE2LfyDD"
 27:
 .base64 "TInuSCnWTAHmuAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
 29:

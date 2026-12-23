@@ -696,9 +696,10 @@ theorem APre.below8_sub {s₀ : State} (hp : APre e s₀) {k n : Nat} (h : k + n
 
 /-! ## The saved registers and the invariant -/
 
-/-- Our caller's `rbx, rbp, r13, r14, r15, r12`, saved in `ctx[0, 48)`. -/
+/-- Our caller's `rbx, r13, r14, r15, r12`, saved in `ctx[0, 48)` (at 0 and
+16 to 40). -/
 def Saved (s₀ : State) (m : Mem) : Prop :=
-  m.readW (off (cx s₀) 0) 64 = s₀.gpr .rbx ∧ m.readW (off (cx s₀) 8) 64 = s₀.gpr .rbp ∧
+  m.readW (off (cx s₀) 0) 64 = s₀.gpr .rbx ∧
   m.readW (off (cx s₀) 16) 64 = s₀.gpr .r13 ∧ m.readW (off (cx s₀) 24) 64 = s₀.gpr .r14 ∧
   m.readW (off (cx s₀) 32) 64 = s₀.gpr .r15 ∧ m.readW (off (cx s₀) 40) 64 = s₀.gpr .r12
 
@@ -707,13 +708,22 @@ theorem Saved.frame {s₀ : State} {rs : List Region} {m m' : Mem} (h : Saved s�
     (hf : Frame rs m m') (hd : ∀ r ∈ rs, (sub s₀ 0 48).Disjoint r) : Saved s₀ m' := by
   obtain c : ∀ d, 0 ≤ d → d + 8 ≤ 48 → (sub s₀ 0 48).Contains (off (cx s₀) d) (64 / 8) :=
     fun d h₁ h₂ => contains_sub s₀ h₁ h₂ (by lit_omega)
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+  obtain ⟨h1, h3, h4, h5, h6⟩ := h
   exact ⟨by rw [hf.readW (c 0 (Nat.le_refl _) (by lit_omega)) hd (by decide), h1],
-    by rw [hf.readW (c 8 (by lit_omega) (by lit_omega)) hd (by decide), h2],
     by rw [hf.readW (c 16 (by lit_omega) (by lit_omega)) hd (by decide), h3],
     by rw [hf.readW (c 24 (by lit_omega) (by lit_omega)) hd (by decide), h4],
     by rw [hf.readW (c 32 (by lit_omega) (by lit_omega)) hd (by decide), h5],
     by rw [hf.readW (c 40 (by lit_omega) (by lit_omega)) hd (by decide), h6]⟩
+
+/-- `Saved`, and at `ctx + 8` the value `t` that `lengths` loads into `r12`
+(the received tag, or `open`'s ciphertext), which holds the additional
+data's length until then. -/
+def SavedT (s₀ : State) (t : Addr) (m : Mem) : Prop :=
+  Saved s₀ m ∧ m.readW (off (cx s₀) 8) 64 = t
+
+theorem SavedT.frame {s₀ : State} {t : Addr} {rs : List Region} {m m' : Mem} (h : SavedT s₀ t m)
+    (hf : Frame rs m m') (hd : ∀ r ∈ rs, (sub s₀ 0 48).Disjoint r) : SavedT s₀ t m' :=
+  ⟨h.1.frame hf hd, by rw [hf.readW (contains_sub s₀ (by lit_omega) (by lit_omega) (by lit_omega)) hd (by decide), h.2]⟩
 
 /-- The working space: all of `ctx`, `ctx[0, 1696)`. -/
 abbrev workR (s₀ : State) : Region := sub s₀ 0 1696
@@ -730,6 +740,7 @@ structure InvT (s₀ : State) (t : Addr) (s : State) : Prop where
   wr : s.wr = s₀.wr
   saved : Saved s₀ s.mem
   frame : Frame [workR s₀, dR s₀, stkR s₀] s₀.mem s.mem
+  rbp : s.gpr .rbp = s₀.gpr .rbp
 
 /-- `InvT` with the tag in `r12`, as in `seal`. -/
 abbrev Inv (s₀ : State) : State → Prop := InvT s₀ (tp s₀)
@@ -827,9 +838,9 @@ variable {e : Bool} {t₁₂ : Addr}
 /-! ## Saving the registers -/
 
 theorem saveMoves_eq : save ++ moves =
-    [.store (at_ .rax 0) .rbx, .store (at_ .rax 8) .rbp, .store (at_ .rax 16) .r13,
+    [.store (at_ .rax 0) .rbx, .store (at_ .rax 16) .r13,
      .store (at_ .rax 24) .r14, .store (at_ .rax 32) .r15, .store (at_ .rax 40) .r12,
-     .mov .r15 (.reg .rax), .mov .r12 (.reg .r11), .mov .rbx (.reg .rdx), .mov .rbp (.reg .rcx),
+     .mov .r15 (.reg .rax), .store (at_ .rax 8) .r11, .mov .rbx (.reg .rdx), .mov .r12 (.reg .rcx),
      .mov .r14 (.reg .r8), .mov .r13 (.reg .r9)] := rfl
 
 theorem readW64_off (m : Mem) (p : Addr) (v : BitVec 64) {d e : Nat} (hd : d < 2 ^ 32)
@@ -840,11 +851,11 @@ theorem readW64_off (m : Mem) (p : Addr) (v : BitVec 64) {d e : Nat} (hd : d < 2
 set_option simprocs false in
 theorem saveMoves_ok {s₀ : State} (hp : APre e s₀) (t : Addr) :
     WP isa (.block (save ++ moves)) (entryT s₀ t) fun s =>
-      s.gpr .r15 = cx s₀ ∧ s.gpr .r12 = t ∧ s.gpr .rbx = ad s₀ ∧ s.gpr .rbp = s₀.gpr .rcx ∧
+      s.gpr .r15 = cx s₀ ∧ s.gpr .r12 = s₀.gpr .rcx ∧ s.gpr .rbx = ad s₀ ∧
       s.gpr .r14 = dp s₀ ∧ s.gpr .r13 = s₀.gpr .r9 ∧
-      (∀ r, r ≠ .r15 → r ≠ .r12 → r ≠ .rbx → r ≠ .rbp → r ≠ .r14 → r ≠ .r13 → r ≠ .rax → r ≠ .r11 →
+      (∀ r, r ≠ .r15 → r ≠ .r12 → r ≠ .rbx → r ≠ .r14 → r ≠ .r13 → r ≠ .rax → r ≠ .r11 →
         s.gpr r = s₀.gpr r) ∧ s.rd = s₀.rd ∧ s.wr = s₀.wr ∧
-      Frame [sub s₀ 0 48] s₀.mem s.mem ∧ Saved s₀ s.mem := by
+      Frame [sub s₀ 0 48] s₀.mem s.mem ∧ SavedT s₀ t s.mem := by
   obtain o0 := hp.in_ctx (a := 0) (w := 8) (by lit_omega)
   obtain o1 := hp.in_ctx (a := 8) (w := 8) (by lit_omega)
   obtain o2 := hp.in_ctx (a := 16) (w := 8) (by lit_omega)
@@ -859,17 +870,17 @@ theorem saveMoves_ok {s₀ : State} (hp : APre e s₀) (t : Addr) :
     RegUpd.xmm_setReg, RegUpd.cf_setReg, RegUpd.zf_setReg, o0, o1, o2, o3, o4, o5, ite_true, ite_false,
     Option.map_some,
     Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, trivial, trivial, trivial, trivial,
-    fun r h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ => by simp [h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈], trivial, trivial, ?_, ?_⟩
+  refine ⟨trivial, trivial, trivial, trivial, trivial,
+    fun r h₁ h₂ h₃ h₄ h₅ h₆ h₇ => by simp [h₁, h₂, h₃, h₄, h₅, h₆, h₇], trivial, trivial, ?_, ?_⟩
   · have c : ∀ d, 0 ≤ d → d + 8 ≤ 48 → (sub s₀ 0 48).Contains (off (cx s₀) d) (64 / 8) :=
       fun d h₁ h₂ => contains_sub s₀ h₁ h₂ (by lit_omega)
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 0 (Nat.le_refl _) (by lit_omega))
-      |>.writeW (List.mem_singleton_self _) _ (c 8 (by lit_omega) (by lit_omega))
       |>.writeW (List.mem_singleton_self _) _ (c 16 (by lit_omega) (by lit_omega))
       |>.writeW (List.mem_singleton_self _) _ (c 24 (by lit_omega) (by lit_omega))
       |>.writeW (List.mem_singleton_self _) _ (c 32 (by lit_omega) (by lit_omega))
       |>.writeW (List.mem_singleton_self _) _ (c 40 (by lit_omega) (by lit_omega))
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      |>.writeW (List.mem_singleton_self _) _ (c 8 (by lit_omega) (by lit_omega))
+  · refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
     simp (config := {decide := true}) only [off, Mem.readW_writeW_self64, readW64_off]
 
 /-! ## The ChaCha20 state -/
@@ -1730,13 +1741,13 @@ structure FArgsT (fold pass : Nat) (s₀ : State) (t : Addr) (s : State) : Prop 
   r15 : s.gpr .r15 = cx s₀
   r14 : s.gpr .r14 = dp s₀
   r13 : s.gpr .r13 = s₀.gpr .r9
-  r12 : s.gpr .r12 = t
+  r12 : s.gpr .r12 = s₀.gpr .rcx
   rbx : s.gpr .rbx = ad s₀
-  rbp : s.gpr .rbp = s₀.gpr .rcx
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rsp : s.gpr .rsp = s₀.gpr .rsp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  saved : Saved s₀ s.mem
+  saved : SavedT s₀ t s.mem
   fine : Frame [workR s₀, stkR s₀] s₀.mem s.mem
   st : stateAt s.mem (off (cx s₀) 64) = Spec.ChaCha20.initState (K s₀) 0 (N s₀)
   st' : stateAt s.mem (off (cx s₀) 608) = Spec.ChaCha20.initState (K s₀) 0 (N s₀)
@@ -1776,13 +1787,15 @@ theorem prologueAF_ok {fold pass w : Nat} (hf : fold ≤ 960) (hpass : PassOk fo
   rw [B1_eq]
   -- The registers, the saved ones and the two ChaCha20 states.
   refine WP.seq (WP.block_append (WP.mono (saveMoves_ok hp t₁₂)
-    fun s₁ ⟨e15, e12, ebx, ebp, e14, e13, g₁, rd₁, wr₁, f₁, sv₁⟩ => ?_))
+    fun s₁ ⟨e15, e12, ebx, e14, e13, g₁, rd₁, wr₁, f₁, sv₁⟩ => ?_))
   obtain edi : s₁.gpr .rdi = kp s₀ := g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)
+    (by decide) (by decide)
   obtain esi : s₁.gpr .rsi = np s₀ := g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)
+    (by decide) (by decide)
   obtain ersp : s₁.gpr .rsp = s₀.gpr .rsp := g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)
+    (by decide) (by decide)
+  obtain ebp : s₁.gpr .rbp = s₀.gpr .rbp := g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide)
   obtain hc₁ : CtxOk (cx s₀) (kp s₀) (np s₀) s₁ := by
     refine ⟨fun a w h => by rw [rd₁, wr₁]; exact ⟨hp.in_ctx' h, hp.in_ctx h⟩, fun a w ha => ?_, fun a w ha => ?_⟩
     · rw [rd₁, wr₁]
@@ -1904,13 +1917,13 @@ structure AfterFT (fold pass : Nat) (s₀ : State) (t : Addr) (s : State) : Prop
   rsi : s.gpr .rsi = off (cx s₀) 128
   r14 : s.gpr .r14 = dp s₀
   r13 : s.gpr .r13 = s₀.gpr .r9
-  r12 : s.gpr .r12 = t
+  r12 : s.gpr .r12 = s₀.gpr .rcx
   rbx : s.gpr .rbx = ad s₀
-  rbp : s.gpr .rbp = s₀.gpr .rcx
+  rbp : s.gpr .rbp = s₀.gpr .rbp
   rsp : s.gpr .rsp = s₀.gpr .rsp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  saved : Saved s₀ s.mem
+  saved : SavedT s₀ t s.mem
   fine : Frame [workR s₀, stkR s₀] s₀.mem s.mem
   st : stateAt s.mem (off (cx s₀) 64) = Spec.ChaCha20.initState (K s₀) 0 (N s₀)
   ks : ∀ k < 64 + mOf fold pass (L s₀), s.mem (off (cx s₀) (672 + k)) =
@@ -2004,9 +2017,9 @@ theorem foldCall_ok (v : Proof.ChaCha20.X86_64.XorImpl) {pass : Nat} {s₀ : Sta
 
 /-- After the prologue. -/
 structure PostPT (fold pass : Nat) (s₀ : State) (t : Addr) (s : State) : Prop where
-  inv : InvT s₀ t s
+  inv : InvT s₀ (s₀.gpr .rcx) s
   rbx : s.gpr .rbx = ad s₀
-  rbp : s.gpr .rbp = s₀.gpr .rcx
+  slot : s.mem.readW (off (cx s₀) 8) 64 = t
   fine : Frame [workR s₀, stkR s₀] s₀.mem s.mem
   poly : Repr s.mem (off (cx s₀) 448) (otk s₀) []
   st : stateAt s.mem (off (cx s₀) 64) = Spec.ChaCha20.initState (K s₀) 0 (N s₀)
@@ -2082,7 +2095,7 @@ theorem prologueBF_ok {fold pass : Nat} (hf : fold ≤ 960) {s₀ : State} (hp :
       · exact ⟨stkR s₀, by simp, below8_stk s₀⟩
   refine ⟨?_, fr⟩
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, by rw [rd₁₀, rd₉, rd₈, rd₇, rd₆, h.rd], by rw [wr₁₀, wr₉, wr₈'], ?_,
-    (h.fine.trans ff).sub fun r hr => ?_⟩, ?_, ?_, h.fine.trans ff, ?_, ?_, fun k hk => ?_,
+    (h.fine.trans ff).sub fun r hr => ?_, ?_⟩, ?_, ?_, h.fine.trans ff, ?_, ?_, fun k hk => ?_,
     fun hps => ?_⟩
   · rw [e10, rdi₉, off_sub]
   · rw [cs .r14 (by decide) (by decide), h.r14]
@@ -2090,13 +2103,15 @@ theorem prologueBF_ok {fold pass : Nat} (hf : fold ≤ 960) {s₀ : State} (hp :
   · rw [cs .r12 (by decide) (by decide), h.r12]
   · rw [g₁₀ _ (by decide), cs₉ _ (by decide), rsp₈]
   · rw [m₁₀]
-    exact h.saved.frame (by rw [← mm₈]; exact f₉) (d9 (by lit_omega) (by lit_omega))
+    exact (h.saved.frame (by rw [← mm₈]; exact f₉) (d9 (by lit_omega) (by lit_omega))).1
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact ⟨workR s₀, by simp, fun _ h => h⟩
     · exact ⟨stkR s₀, by simp, fun _ h => h⟩
-  · rw [cs .rbx (by decide) (by decide), h.rbx]
   · rw [cs .rbp (by decide) (by decide), h.rbp]
+  · rw [cs .rbx (by decide) (by decide), h.rbx]
+  · rw [m₁₀]
+    exact (h.saved.frame (by rw [← mm₈]; exact f₉) (d9 (by lit_omega) (by lit_omega))).2
   · rw [m₁₀]
     obtain hk : bytesAt s₈.mem (off (cx s₀) 672) 32 = otk s₀ := by
       show _ = Spec.ChaCha20Poly1305.polyKeyGen (K s₀) (N s₀)
@@ -2208,7 +2223,7 @@ open VG.Spec.ChaCha20Poly1305 (pad16)
 variable {e : Bool} {t₁₂ : Addr}
 
 /-- The registers `macPad` may take its arguments in. -/
-def MacRegs (p n : Reg) : Prop := (p = .rbx ∨ p = .r14 ∨ p = .r12) ∧ (n = .rbp ∨ n = .r13)
+def MacRegs (p n : Reg) : Prop := (p = .rbx ∨ p = .r14 ∨ p = .r12) ∧ (n = .r12 ∨ n = .r13)
 
 /-- What `macPad` needs of the bytes it absorbs. -/
 structure Src (s₀ : State) (P : Addr) (len : Nat) : Prop where
@@ -3298,6 +3313,7 @@ theorem InvT.step {s₀ s s' : State} (h : InvT s₀ t₁₂ s) (cs : ∀ r ∈ 
   wr := by rw [hwr, h.wr]
   saved := h.saved.frame hf hsv
   frame := h.frame.trans (hf.sub hsub)
+  rbp := by rw [cs _ (by decide), h.rbp]
 
 /-- `ctx[k, k + n)` in the working space. -/
 theorem sub_work (s₀ : State) {k n : Nat} (h₁ : 0 ≤ k) (h₂ : k + n ≤ 1696) :
@@ -3306,6 +3322,15 @@ theorem sub_work (s₀ : State) {k n : Nat} (h₁ : 0 ≤ k) (h₂ : k + n ≤ 1
 
 theorem stk_work (s₀ : State) : ∃ r' ∈ [workR s₀, dR s₀, stkR s₀], Region.Sub (stkR s₀) r' :=
   ⟨stkR s₀, by simp, fun _ h => h⟩
+
+/-- The word at `ctx + 8` survives the Poly1305 calls. -/
+theorem slot_mac {s₀ : State} (hp : APre e s₀) {m m' : Mem} {t : Addr} (h : m.readW (off (cx s₀) 8) 64 = t)
+    (hf : Frame (macR s₀) m m') : m'.readW (off (cx s₀) 8) 64 = t := by
+  rw [hf.readW (r := sub s₀ 0 48) (contains_sub s₀ (by lit_omega) (by lit_omega) (by lit_omega)) (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact sub_disj s₀ (by lit_omega) (by lit_omega) (by lit_omega)
+      · exact (hp.stk_sub (by lit_omega)).symm) (by decide), h]
 
 theorem mac_inv {s₀ s s' : State} (hp : APre e s₀) (h : InvT s₀ t₁₂ s) (cs : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hf : Frame (macR s₀) s.mem s'.mem) : InvT s₀ t₁₂ s' :=
@@ -3328,35 +3353,73 @@ theorem bytesAt_16 (m : Mem) (p : Addr) :
     VG.Proof.Poly1305.bytesAt_leBytes_64, off_eq]
 
 set_option simprocs false in
-theorem lengths_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : InvT s₀ t₁₂ s) (hrbp : s.gpr .rbp = s₀.gpr .rcx) :
-    WP isa (.block lengths) s fun s' => InvT s₀ t₁₂ s' ∧ (∀ r, s'.gpr r = s.gpr r) ∧
+theorem lengths_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : InvT s₀ (s₀.gpr .rcx) s)
+    (hsl : s.mem.readW (off (cx s₀) 8) 64 = t₁₂) :
+    WP isa (.block lengths) s fun s' => InvT s₀ t₁₂ s' ∧ (∀ r, r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       Frame [sub s₀ 592 16] s.mem s'.mem ∧
       bytesAt s'.mem (off (cx s₀) 592) 16 = leBytes 8 (AL s₀) ++ leBytes 8 (L s₀) := by
   obtain o0 := hp.in_ctx (a := 592) (w := 8) (by lit_omega)
   obtain o1 := hp.in_ctx (a := 600) (w := 8) (by lit_omega)
+  obtain o2 := hp.in_ctx' (a := 8) (w := 8) (by lit_omega)
   rw [← h.wr] at o0 o1
-  simp only [off] at o0 o1
-  apply WP.of_runBlock
-  simp (config := {decide := true}) only [lengths, runBlock_cons, runStep_some, runBlock_nil, exec, ea_at,
-    State.store64, h.r15, o0, o1, ite_true, Option.some.injEq, exists_eq_left']
-  obtain hf : Frame [sub s₀ 592 16] s.mem ((s.mem.writeW (off (cx s₀) 592) (s.gpr .rbp)).writeW
+  rw [← h.rd, ← h.wr] at o2
+  simp only [off] at o0 o1 o2
+  obtain hf : Frame [sub s₀ 592 16] s.mem ((s.mem.writeW (off (cx s₀) 592) (s.gpr .r12)).writeW
       (off (cx s₀) 600) (s.gpr .r13)) :=
     (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (contains_sub s₀ (Nat.le_refl _) (by lit_omega) (by lit_omega))
       |>.writeW (List.mem_singleton_self _) _ (contains_sub s₀ (by lit_omega) (by lit_omega) (by lit_omega))
-  refine ⟨h.step (fun _ _ => rfl) rfl rfl hf (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact sub_work s₀ (by lit_omega) (by lit_omega))
-    (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact sub_disj s₀ (by lit_omega) (by lit_omega) (by lit_omega)),
-    fun _ => trivial, hf, ?_⟩
+  obtain hsv : Saved s₀ ((s.mem.writeW (off (cx s₀) 592) (s.gpr .r12)).writeW (off (cx s₀) 600) (s.gpr .r13)) :=
+    h.saved.frame hf (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact sub_disj s₀ (by lit_omega) (by lit_omega) (by lit_omega))
+  obtain v8 : ((s.mem.writeW (off (cx s₀) 592) (s.gpr .r12)).writeW (off (cx s₀) 600) (s.gpr .r13)).readW
+      (off (cx s₀) 8) 64 = t₁₂ := by
+    rw [readW64_off _ _ _ (by lit_omega) (by lit_omega) (by lit_omega),
+      readW64_off _ _ _ (by lit_omega) (by lit_omega) (by lit_omega), hsl]
+  simp only [off] at v8
+  apply WP.of_runBlock
+  simp (config := {decide := true}) only [lengths, reload12, List.cons_append, List.nil_append, runBlock_cons,
+    runStep_some, runBlock_nil, exec, ea_at, readSrc, State.store64, State.load64, h.r15, o0, o1, o2, v8, ite_true,
+    Option.map_some, Option.some.injEq, exists_eq_left']
+  refine ⟨⟨by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.r15],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.r14],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.r13], by simp [RegUpd.gpr_setReg],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.rsp],
+    h.rd, h.wr, hsv,
+    h.frame.trans (hf.sub (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact sub_work s₀ (by lit_omega) (by lit_omega))),
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.rbp]⟩,
+    fun r hr => by simp [RegUpd.gpr_setReg, hr], hf, ?_⟩
+  simp only [RegUpd.mem_setReg]
   rw [bytesAt_16, off_off, show 592 + 8 = 600 from rfl, readW64_off _ _ _ (by lit_omega) (by lit_omega) (by lit_omega),
-    Mem.readW_writeW_self64, Mem.readW_writeW_self64, hrbp, h.r13]
+    Mem.readW_writeW_self64, Mem.readW_writeW_self64, h.r12, h.r13]
+
+set_option simprocs false in
+/-- `reload12`: `r12` loaded from its save slot, `ctx + 8`. -/
+theorem reload12_ok {s₀ : State} (hp : APre e s₀) {t t₁₂ : Addr} {s : State} (h : InvT s₀ t s)
+    (hsl : s.mem.readW (off (cx s₀) 8) 64 = t₁₂) :
+    WP isa (.block reload12) s fun s' => InvT s₀ t₁₂ s' ∧ (∀ r, r ≠ .r12 → s'.gpr r = s.gpr r) ∧
+      s'.mem = s.mem := by
+  obtain o2 := hp.in_ctx' (a := 8) (w := 8) (by lit_omega)
+  rw [← h.rd, ← h.wr] at o2
+  simp only [off] at o2 hsl
+  apply WP.of_runBlock
+  simp only [reload12, runBlock_cons, runStep_some, runBlock_nil, exec, ea_at, readSrc,
+    State.load64, h.r15, o2, hsl, ite_true, Option.map_some, Option.some.injEq, exists_eq_left']
+  refine ⟨⟨by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.r15],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.r14],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.r13], by simp [RegUpd.gpr_setReg],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.rsp],
+    by simp [RegUpd.rd_setReg, h.rd], by simp [RegUpd.wr_setReg, h.wr], by simp [RegUpd.mem_setReg, h.saved],
+    by simp [RegUpd.mem_setReg, h.frame],
+    by rw [RegUpd.gpr_setReg, ite_eq_right (by decide), h.rbp]⟩,
+    fun r hr => by simp [RegUpd.gpr_setReg, hr], by simp [RegUpd.mem_setReg]⟩
 
 /-! ## Restoring the registers -/
 
 set_option simprocs false in
 /-- The loads of the saved registers, through `r15` (`r15` last). -/
 theorem restoreLoads_ok {s₀ : State} (hp : APre e s₀) {s : State} (hr15 : s.gpr .r15 = cx s₀)
-    (hsv : Saved s₀ s.mem) (hrsp : s.gpr .rsp = s₀.gpr .rsp)
+    (hsv : Saved s₀ s.mem) (hrsp : s.gpr .rsp = s₀.gpr .rsp) (hrbp : s.gpr .rbp = s₀.gpr .rbp)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
     WP isa (.block restoreLoads) s fun s' => (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧
       s'.gpr .rax = s.gpr .rax ∧ s'.mem = s.mem := by
@@ -3364,30 +3427,29 @@ theorem restoreLoads_ok {s₀ : State} (hp : APre e s₀) {s : State} (hr15 : s.
     intro d h₂
     rw [hrd, hwr]; exact hp.in_ctx' h₂
   obtain i0 := i 0 (by lit_omega)
-  obtain i1 := i 8 (by lit_omega)
   obtain i2 := i 16 (by lit_omega)
   obtain i3 := i 24 (by lit_omega)
   obtain i4 := i 32 (by lit_omega)
   obtain i5 := i 40 (by lit_omega)
-  obtain ⟨v0, v1, v2, v3, v4, v5⟩ := hsv
+  obtain ⟨v0, v2, v3, v4, v5⟩ := hsv
   apply WP.of_runBlock
   simp (config := {decide := true}) only [restoreLoads, List.map_cons, List.map_nil, runBlock_cons,
     runStep_some, runBlock_nil, exec, ea_at, readSrc, State.load64, RegUpd.gpr_setReg, RegUpd.mem_setReg,
-    RegUpd.rd_setReg, RegUpd.wr_setReg, hr15, i0, i1, i2, i3, i4,
-    i5, v0, v1, v2, v3, v4, v5, ite_true, ite_false, Option.map_some, Option.some.injEq, exists_eq_left']
+    RegUpd.rd_setReg, RegUpd.wr_setReg, hr15, i0, i2, i3, i4,
+    i5, v0, v2, v3, v4, v5, ite_true, ite_false, Option.map_some, Option.some.injEq, exists_eq_left']
   refine ⟨fun r hr => ?_, trivial⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp (config := {decide := true}) only [ite_true, ite_false, hrsp]
+    simp (config := {decide := true}) only [ite_true, ite_false, hrsp, hrbp]
 
 theorem restore_ok {s₀ : State} (hp : APre e s₀) {s : State} (hrdi : s.gpr .rdi = off (cx s₀) 448)
-    (hsv : Saved s₀ s.mem) (hrsp : s.gpr .rsp = s₀.gpr .rsp)
+    (hsv : Saved s₀ s.mem) (hrsp : s.gpr .rsp = s₀.gpr .rsp) (hrbp : s.gpr .rbp = s₀.gpr .rbp)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
     WP isa (.block restore) s fun s' => (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧
       s'.gpr .rax = s.gpr .rax ∧ s'.mem = s.mem := by
   refine WP.block_append (WP.mono (anchor_ok .rdi (k := 448) (by lit_omega) s) fun s₁ ⟨e₁, g₁, rd₁, wr₁, m₁⟩ =>
     WP.mono (restoreLoads_ok hp (by rw [e₁, hrdi, off_sub]) (by rw [m₁]; exact hsv)
-      (by rw [g₁ _ (by decide), hrsp]) (by rw [rd₁, hrd]) (by rw [wr₁, hwr]))
+      (by rw [g₁ _ (by decide), hrsp]) (by rw [g₁ _ (by decide), hrbp]) (by rw [rd₁, hrd]) (by rw [wr₁, hwr]))
       fun s' ⟨cs', rax', m'⟩ => ⟨cs', by rw [rax', g₁ _ (by decide)], by rw [m', m₁]⟩)
 
 /-! ## Comparing the tags -/
@@ -4858,11 +4920,11 @@ theorem seal_correctK (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : A
   refine WP.seq (WP.mono_mx (prologue_mx v) (prologueF_ok v hp) fun s₁ ⟨h₁, fp₁, hz₁⟩ mx₁ => ?_)
   obtain hA : bytesAt s₁.mem (ad s₀) (AL s₀) = A s₀ :=
     bytesAt_frame h₁.fine (by rdisj_all) (Nat.le_of_lt (s₀.gpr .rcx).isLt)
-  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
-    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
+    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, mx₂, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
   obtain st₃ : stateAt s₃.mem (off (cx s₀) 64) = Spec.ChaCha20.initState (K s₀) 0 (N s₀) := by
     rw [stateAt_frame f₃ (by rdisj_all), stateAt_frame f₂ (by rdisj_all), h₁.st]
@@ -4880,7 +4942,7 @@ theorem seal_correctK (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : A
   refine WP.seq (WP.mono_mx (by decide +kernel) (finalizeTag_ok hp i₆)
     fun s₇ ⟨cs₇, rd₇, wr₇, rdi₇, f₇, tag₇⟩ mx₇ => ?_)
   refine WP.mono_mx (by decide +kernel) (restore_ok hp rdi₇ (i₆.saved.frame f₇ (by rdisj_all))
-    (by rw [cs₇ _ calleeSaved_rsp, i₆.rsp])
+    (by rw [cs₇ _ calleeSaved_rsp, i₆.rsp]) (by rw [cs₇ _ (by decide), i₆.rbp])
     (by rw [rd₇, i₆.rd]) (by rw [wr₇, i₆.wr])) fun s₈ ⟨cs₈, _, m₈⟩ mx₈ => ?_
   obtain R₄ := Repr.frame f₄ (by rdisj_all) (Repr.frame f₃ (by rdisj_all) (r₂ (otk s₀) [] h₁.poly))
   obtain T₇ := tag₇ _ _ (r₆ _ _ R₄)
@@ -4937,12 +4999,11 @@ theorem body_okK (v : Proof.ChaCha20.X86_64.XorImpl) {s₀ : State} (hp : APre f
   refine WP.seq (WP.mono_mx (prologue_mx v) (prologueF_ok v hp) fun s₁ ⟨h₁, fp₁, hz₁⟩ mx₁ => ?_)
   obtain hA : bytesAt s₁.mem (ad s₀) (AL s₀) = A s₀ :=
     bytesAt_frame h₁.fine (by rdisj_all) (Nat.le_of_lt (s₀.gpr .rcx).isLt)
-  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
-    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok v.poly hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
+    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, mx₂, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (by rw [cs₂ _ (by decide),
-    h₁.rbp])) fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
+  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂)) fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
   obtain C₃ : bytesAt s₃.mem (sp s₀) (L s₀) = C s₀ := by
     rw [sd f₃ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hs.d_sub (by lit_omega)),
       sd f₂ (fun r hr => by
@@ -5123,13 +5184,22 @@ theorem tp_pub {s₁ s₂ : State} (hq : pubX86_64 s₁ s₂) : tp s₁ = tp s�
 /-- From the call of `vg_chacha20_xor` in the prologue to the branch on the
 length: `seal`'s. -/
 def sealMid (fold : Nat) (b : Impl.Poly1305.X86_64.Blocks) : Prog isa :=
-  .seq prologueB (.seq (macPad b .rbx .rbp) (.seq (.block lengths)
+  .seq prologueB (.seq (macPad b .rbx .r12) (.seq (.block lengths)
     (.block [.alu .cmp .r13 (.imm (BitVec.ofNat 32 (fold + 1)))])))
 
-/-- `open`'s. -/
+/-- `open`'s, up to `lengths`, which loads the ciphertext's address into
+`r12`. -/
+def openMidA (b : Impl.Poly1305.X86_64.Blocks) : Prog isa :=
+  .seq prologueB (.seq (macPad b .rbx .r12) (.block lengths))
+
+/-- `open`'s, after `lengths`. -/
+def openMidB (fold : Nat) (b : Impl.Poly1305.X86_64.Blocks) : Prog isa :=
+  .seq (macPadLengths b .r12 .r13) (.block [.alu .cmp .r13 (.imm (BitVec.ofNat 32 (fold + 1)))])
+
+/-- `open`'s, in two parts, since the constant-time check takes `r12`
+(loaded from memory by `lengths`) from each run's invariant. -/
 def openMid (fold : Nat) (b : Impl.Poly1305.X86_64.Blocks) : Prog isa :=
-  .seq prologueB (.seq (macPad b .rbx .rbp) (.seq (.block lengths) (.seq (macPadLengths b .r12 .r13)
-    (.block [.alu .cmp .r13 (.imm (BitVec.ofNat 32 (fold + 1)))]))))
+  .seq (openMidA b) (openMidB fold b)
 
 /-- The branch for at most `fold` bytes. -/
 def cryptSmall (w : Nat) (tb : Bool) : Prog isa :=
@@ -5177,7 +5247,7 @@ theorem open_exec {x : Impl.ChaCha20.X86_64.Callee} {b : Impl.Poly1305.X86_64.Bl
   cases hC with | seq eCMP hC => cases hC with | seq eITE hC => cases hC with | seq eANC hC =>
   cases hC with | seq eFM hC => cases hC with | seq eADD eZK =>
   have := Exec.seq e₀ (Exec.seq ePA (Exec.seq eC (Exec.seq
-    (Exec.seq ePB (Exec.seq eMA (Exec.seq eLEN (Exec.seq eMC eCMP))))
+    (Exec.seq (Exec.seq ePB (Exec.seq eMA eLEN)) (Exec.seq eMC eCMP))
     (Exec.seq eITE (Exec.seq (Exec.seq eANC (Exec.seq eFM (Exec.seq eADD eZK))) eFIN)))))
   simp only [List.append_assoc] at this ⊢
   exact this
@@ -5207,29 +5277,43 @@ theorem sealMid_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_
     (hp : APre e s₀) {s : State} (h : AfterFT fold pass s₀ t₁₂ s) : WP isa (sealMid fold b) s (AtIteT fold pass s₀ t₁₂) := by
   obtain hM := Nat.le_trans (mOf_le fold pass (L s₀)) hf
   refine WP.seq (WP.mono (prologueB_ok hf hp h) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
-    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
+    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, _⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, _⟩ => ?_)
   exact cmpIte_ok hf i₃ (ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks))
 
-theorem openMid_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State}
-    (hp : APre e s₀) (hs : Src s₀ t₁₂ (L s₀)) {s : State} (h : AfterFT fold pass s₀ t₁₂ s) :
-    WP isa (openMid fold b) s (AtIteT fold pass s₀ t₁₂) := by
+/-- After `lengths` in `open`: the invariant, and the keystream at 736. -/
+def MidO (fold pass : Nat) (s₀ : State) (t : Addr) (s : State) : Prop :=
+  InvT s₀ t s ∧ ∀ k < mOf fold pass (L s₀), s.mem (off (cx s₀) (736 + k)) =
+    (Spec.ChaCha20.keystream (Spec.ChaCha20.initState (K s₀) 1 (N s₀)) (L s₀)).getD k 0
+
+theorem openMidA_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State}
+    (hp : APre e s₀) {s : State} (h : AfterFT fold pass s₀ t₁₂ s) :
+    WP isa (openMidA b) s (MidO fold pass s₀ t₁₂) := by
   obtain hM := Nat.le_trans (mOf_le fold pass (L s₀)) hf
   refine WP.seq (WP.mono (prologueB_ok hf hp h) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
-    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp) h₁.inv.r15
+    h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, _⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
-    fun s₃ ⟨i₃, _, f₃, _⟩ => ?_)
-  refine WP.seq (WP.mono (macPadLengths_ok b hp (p := .r12) (n := .r13) ⟨.inr (.inr rfl), .inr rfl⟩ hs i₃
-    i₃.r12 (by rw [i₃.r13]; exact hL s₀)) fun s₄ ⟨i₄, _, f₄, _⟩ => ?_)
-  exact cmpIte_ok hf i₄ (ks_frame f₄ (by rdisj_all) hM (ks_frame f₃ (by rdisj_all) hM
-    (ks_frame f₂ (by rdisj_all) hM h₁.ks)))
+  exact WP.mono (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂)) fun s₃ ⟨i₃, _, f₃, _⟩ =>
+    ⟨i₃, ks_frame f₃ (by rdisj_all) hM (ks_frame f₂ (by rdisj_all) hM h₁.ks)⟩
+
+theorem openMidB_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State}
+    (hp : APre e s₀) (hs : Src s₀ t₁₂ (L s₀)) {s : State} (h : MidO fold pass s₀ t₁₂ s) :
+    WP isa (openMidB fold b) s (AtIteT fold pass s₀ t₁₂) := by
+  obtain hM := Nat.le_trans (mOf_le fold pass (L s₀)) hf
+  refine WP.seq (WP.mono (macPadLengths_ok b hp (p := .r12) (n := .r13) ⟨.inr (.inr rfl), .inr rfl⟩ hs h.1
+    h.1.r12 (by rw [h.1.r13]; exact hL s₀)) fun s₄ ⟨i₄, _, f₄, _⟩ => ?_)
+  exact cmpIte_ok hf i₄ (ks_frame f₄ (by rdisj_all) hM h.2)
+
+theorem openMid_ok {fold pass : Nat} (hf : fold ≤ 960) (b : Impl.Poly1305.X86_64.Blocks) {s₀ : State}
+    (hp : APre e s₀) (hs : Src s₀ t₁₂ (L s₀)) {s : State} (h : AfterFT fold pass s₀ t₁₂ s) :
+    WP isa (openMid fold b) s (AtIteT fold pass s₀ t₁₂) :=
+  WP.seq (WP.mono (openMidA_ok hf b hp h) fun _ h => openMidB_ok hf b hp hs h)
 
 /-! ## After the call -/
 
@@ -5359,7 +5443,7 @@ end
 /-- The taint after the call in the prologue: as `τ₁`, and `rbx` and `rbp`
 (the additional data and its length) are public. -/
 def τA (enc : Bool) : X86_64.Taint.T :=
-  { regs := .ofList [.rsi, .rsp, .r13, .r14, .r12, .rbx, .rbp], flags := false, lens := lensOf enc,
+  { regs := .ofList [.rsi, .rsp, .r13, .r14, .r12, .rbx], flags := false, lens := lensOf enc,
     bases := [(.rsi, ci enc, 128)] }
 
 /-- The taint at the branch: the context's address and the data's are public. -/
@@ -5392,7 +5476,7 @@ theorem AfterFT.wf {fold pass : Nat} {s : State} (h : AfterFT fold pass s₀ t�
   simp only [X86_64.Taint.region, hw, h.rsi, off_eq]
   cases e <;> simp
 
-include hp hp' hq ht in
+include hp hp' hq in
 theorem agreeA {fold pass : Nat} {s₁ s₂ : State} (h₁ : AfterFT fold pass s₀ t₁₂ s₁) (h₂ : AfterFT fold pass s₀' t₁₂' s₂) :
     X86_64.Taint.Agree (τA e) s₁ s₂ := by
   have hq' := hq
@@ -5400,14 +5484,13 @@ theorem agreeA {fold pass : Nat} {s₁ s₂ : State} (h₁ : AfterFT fold pass s
   obtain ⟨c, d, t⟩ := pub_regs hq
   refine ⟨⟨fun r hr => ?_, fun h => by cases h⟩, fun _ => ?_, h₁.wf hp, h₂.wf hp', ?_, ?_, X86_64.Taint.noLo, X86_64.Taint.noXr, X86_64.Taint.noKr⟩
   · simp only [τA, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · rw [h₁.rsi, h₂.rsi, cx, cx, p9]
     · rw [h₁.rsp, h₂.rsp, p7]
     · rw [h₁.r13, h₂.r13, p6]
     · rw [h₁.r14, h₂.r14, dp, dp, p5]
-    · rw [h₁.r12, h₂.r12, ht]
+    · rw [h₁.r12, h₂.r12, p4]
     · rw [h₁.rbx, h₂.rbx, ad, ad, p3]
-    · rw [h₁.rbp, h₂.rbp, p4]
   · rw [h₁.wr, h₂.wr, hp.wr_eq, hp'.wr_eq, c, d, t]
   · intro sl h; simp [τA] at h
   · intro sl h; simp [τA] at h
@@ -5543,7 +5626,7 @@ public at them (the larger set where the code after the call needs `rbx` and
 
 /-- The public registers at the calls of `vg_poly1305_blocks`. -/
 def τB (enc big : Bool) : X86_64.Taint.T :=
-  { regs := .ofList ((if big then [.rbx, .rbp] else []) ++ [.rdx, .rsp, .rsi, .rdi, .r12, .r13, .r14, .r15]),
+  { regs := .ofList ((if big then [.rbx] else []) ++ [.rdx, .rsp, .rsi, .rdi, .r12, .r13, .r14, .r15]),
     flags := false, lens := lensOf enc, bases := [(.rdi, ci enc, 448)] }
 
 section
@@ -5620,8 +5703,14 @@ theorem sealPost_taint {fold pass wide : Nat} {b : Impl.Poly1305.X86_64.Blocks} 
   rcases h with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl | rfl⟩ <;>
     taint_decide_ops [blocksSmallS, blocksSmallAvx2S, blocksSmallAvx512S, blocksSmallIfmaS, finalizeSumS]
 
-theorem openMid_taint {fold pass wide : Nat} {b : Impl.Poly1305.X86_64.Blocks} (h : FoldPoly fold pass wide b) :
-    VG.Taint.Sem taintMx (τA false) (openMid fold b) := by
+theorem openMidA_taint {fold pass wide : Nat} {b : Impl.Poly1305.X86_64.Blocks} (h : FoldPoly fold pass wide b) :
+    VG.Taint.Sem taintMx (τA false) (openMidA b) := by
+  rcases h with ⟨rfl, rfl, -, rfl⟩ | ⟨rfl, rfl, -, rfl⟩ | ⟨rfl, rfl, -, rfl | rfl⟩ <;>
+    taint_decide_ops [blocksBigO, blocksSmallO, blocksBigAvx2O, blocksSmallAvx2O, blocksBigAvx512O,
+      blocksSmallAvx512O, blocksBigIfmaO, blocksSmallIfmaO]
+
+theorem openMidB_taint {fold pass wide : Nat} {b : Impl.Poly1305.X86_64.Blocks} (h : FoldPoly fold pass wide b) :
+    VG.Taint.Sem taintMx (τS false) (openMidB fold b) := by
   rcases h with ⟨rfl, rfl, -, rfl⟩ | ⟨rfl, rfl, -, rfl⟩ | ⟨rfl, rfl, -, rfl | rfl⟩ <;>
     taint_decide_ops [blocksBigO, blocksSmallO, blocksBigAvx2O, blocksSmallAvx2O, blocksBigAvx512O,
       blocksSmallAvx512O, blocksBigIfmaO, blocksSmallIfmaO]
@@ -5738,7 +5827,7 @@ theorem seal_rel (h₀ : preX86_64 true s₀) (h₀' : preX86_64 true s₀') (hq
   have hpost := sealPost_taint v.fold_poly
   have mid := ((relTaintMx (P := fun s₁ s₂ => AfterFT v.callee.fold v.callee.pass s₀ (tp s₀) s₁ ∧
       AfterFT v.callee.fold v.callee.pass s₀' (tp s₀') s₂) (τA true)
-    (fun _ _ h => agreeA hp hp' hq (tp_pub hq) h.1 h.2) hmid).wp (F₁ := AtIteT v.callee.fold v.callee.pass s₀ (tp s₀))
+    (fun _ _ h => agreeA hp hp' hq h.1 h.2) hmid).wp (F₁ := AtIteT v.callee.fold v.callee.pass s₀ (tp s₀))
     (F₂ := AtIteT v.callee.fold v.callee.pass s₀' (tp s₀')) fun _ _ h =>
       ⟨sealMid_ok hfl v.poly hp h.1.1, sealMid_ok hfl v.poly hp' h.1.2⟩).mono (Q' := fun (s₁ s₂ : State) => (AtIteT v.callee.fold v.callee.pass s₀ (tp s₀) s₁ ∧
         AtIteT v.callee.fold v.callee.pass s₀' (tp s₀') s₂) ∧ s₁.mxcsr = s₂.mxcsr) (fun _ _ h => h)
@@ -5760,15 +5849,26 @@ theorem body_rel (hp : APre false s₀) (hp' : APre false s₀') (hq : pubX86_64
     (hsrc : SrcIO s₀ (sp s₀)) (hsrc' : SrcIO s₀' (sp s₀')) :
     RelCT isa (fun s₁ s₂ => s₁ = s₀ ∧ s₂ = s₀') (openBody v.callee v.poly) fun _ _ => True := by
   have hfl := v.fold_le
-  have hmid := openMid_taint v.fold_poly
+  have hmidA := openMidA_taint v.fold_poly
+  have hmidB := openMidB_taint v.fold_poly
   obtain ⟨_, hpost⟩ := openPost_taint v.fold_poly
-  have mid := ((relTaintMx (P := fun s₁ s₂ => AfterFT v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧
+  have midA := ((relTaintMx (P := fun s₁ s₂ => AfterFT v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧
       AfterFT v.callee.fold v.callee.pass s₀' (sp s₀') s₂) (τA false)
-    (fun _ _ h => agreeA hp hp' hq hs h.1 h.2) hmid).wp (F₁ := AtIteT v.callee.fold v.callee.pass s₀ (sp s₀))
-    (F₂ := AtIteT v.callee.fold v.callee.pass s₀' (sp s₀')) fun _ _ h =>
-      ⟨openMid_ok hfl v.poly hp hsrc.1 h.1.1, openMid_ok hfl v.poly hp' hsrc'.1 h.1.2⟩).mono (Q' := fun (s₁ s₂ : State) => (AtIteT v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧
-        AtIteT v.callee.fold v.callee.pass s₀' (sp s₀') s₂) ∧ s₁.mxcsr = s₂.mxcsr) (fun _ _ h => h)
+    (fun _ _ h => agreeA hp hp' hq h.1 h.2) hmidA).wp (F₁ := MidO v.callee.fold v.callee.pass s₀ (sp s₀))
+    (F₂ := MidO v.callee.fold v.callee.pass s₀' (sp s₀')) fun _ _ h =>
+      ⟨openMidA_ok hfl v.poly hp h.1.1, openMidA_ok hfl v.poly hp' h.1.2⟩).mono
+        (Q' := fun (s₁ s₂ : State) => (MidO v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧
+          MidO v.callee.fold v.callee.pass s₀' (sp s₀') s₂) ∧ s₁.mxcsr = s₂.mxcsr) (fun _ _ h => h)
       fun _ _ h => ⟨h.2, h.1⟩
+  have midB := ((relTaintMx (P := fun s₁ s₂ => MidO v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧
+      MidO v.callee.fold v.callee.pass s₀' (sp s₀') s₂) (τS false)
+    (fun _ _ h => agreeI hp hp' hq hs h.1.1 h.2.1) hmidB).wp (F₁ := AtIteT v.callee.fold v.callee.pass s₀ (sp s₀))
+    (F₂ := AtIteT v.callee.fold v.callee.pass s₀' (sp s₀')) fun _ _ h =>
+      ⟨openMidB_ok hfl v.poly hp hsrc.1 h.1.1, openMidB_ok hfl v.poly hp' hsrc'.1 h.1.2⟩).mono
+        (Q' := fun (s₁ s₂ : State) => (AtIteT v.callee.fold v.callee.pass s₀ (sp s₀) s₁ ∧
+          AtIteT v.callee.fold v.callee.pass s₀' (sp s₀') s₂) ∧ s₁.mxcsr = s₂.mxcsr) (fun _ _ h => h)
+      fun _ _ h => ⟨h.2, h.1⟩
+  have mid := midA.seq midB
   have post := RelCT.taint (A := taintS) (P := fun s₁ s₂ => (AfterT s₀ (sp s₀) s₁ ∧ AfterT s₀' (sp s₀') s₂) ∧
       s₁.mxcsr = s₂.mxcsr)
     (τ₁ false) (fun _ _ h => agree₁ hp hp' hq hs h.1.1 h.1.2) hpost

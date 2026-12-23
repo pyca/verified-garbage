@@ -21,7 +21,8 @@ calls `vg_chacha20_xor` and `vg_poly1305_blocks`, and
 
 The working space (1696 bytes, called the context below):
 
-* `[0, 48)`: our caller's `rbx, rbp, r13, r14, r15, r12`;
+* `[0, 48)`: our caller's `rbx, r13, r14, r15, r12` (at 0 and 16 to 40);
+  at 8, `r12`'s value while `r12` holds a length (`moves`, `lengths`);
 * `[48, 64)`: the tag computed by `open`;
 * `[64, 128)`: the ChaCha20 state, built from the key and the nonce;
 * `[128, 448)`: the working space of `vg_chacha20_xor`;
@@ -52,9 +53,11 @@ for more than `fold` bytes (`wipeL`).
 
 The entry loads `work` and `tag` from the stack (`entry`). `r15` holds the
 context, `r14` the data, `r13` its length and `r12` the tag, which
-`vg_chacha20_xor` never writes; `rbx` and `rbp` hold the additional data and
+`vg_chacha20_xor` never writes; `rbx` and `r12` hold the additional data and
 its length, which are only needed before the second call of
-`vg_chacha20_xor`. The lengths block is stored before that call. `seal` passes `tag` to
+`vg_chacha20_xor`, with `r12`'s own value (the tag, or the ciphertext) kept at
+`ctx + 8` meanwhile. The lengths block is stored before that call, and `r12`
+reloaded. `rbp` is never written, so that it keeps our caller's frame. `seal` passes `tag` to
 `vg_poly1305_finalize_scratch` as its `out`; after `open`'s call of it only
 `rdi` (its argument, the Poly1305 state), `rcx` (which it returns set to its
 argument `out`, the tag computed) and `r12` (the tag received) are used, to
@@ -87,7 +90,7 @@ def ptr (d' r : Reg) (k : Nat) : List Instr := [.mov d' (.reg r), .alu .add d' (
 def anchor (r : Reg) (k : Nat) : List Instr := [.mov .r15 (.reg r), .alu .sub .r15 (.imm (BitVec.ofNat 32 k))]
 
 def saved : List (Reg × Nat) :=
-  [(.rbx, 0), (.rbp, 8), (.r13, 16), (.r14, 24), (.r15, 32), (.r12, 40)]
+  [(.rbx, 0), (.r13, 16), (.r14, 24), (.r15, 32), (.r12, 40)]
 
 /-- `work` into `rax` and `tag` into `r11`, from the stack. -/
 def entry : List Instr := [.mov .rax (.mem (at_ .rsp 16)), .mov .r11 (.mem (at_ .rsp 8))]
@@ -101,7 +104,7 @@ def entryO : List Instr := [.mov .rax (.mem (at_ .rsp 16))]
 def save : List Instr := saved.map fun (r, d) => .store (at_ .rax d) r
 /-- Loads the saved registers through `r15`, the context (`r15` last). -/
 def restoreLoads : List Instr :=
-  [(.rbx, 0), (.rbp, 8), (.r13, 16), (.r14, 24), (.r12, 40), (.r15, 32)].map fun (r, d) =>
+  [(.rbx, 0), (.r13, 16), (.r14, 24), (.r12, 40), (.r15, 32)].map fun (r, d) =>
     .mov r (.mem (at_ .r15 d))
 
 /-- Restores the registers, with `rdi` pointing at the Poly1305 state: the
@@ -126,9 +129,11 @@ def stQ (o j : Nat) : List Instr := stQSrc j ++ ([.store (at_ .r15 (o + 8 * j)) 
 half as many stores as `initState`. -/
 def initStateQ (o : Nat) : List Instr := (List.range 8).flatMap (stQ o)
 
-/-- The arguments moved to where they are kept. -/
+/-- The arguments moved to where they are kept: `r11` (the tag, or the
+ciphertext) at `ctx + 8` until `lengths` loads it into `r12`, which holds the
+additional data's length until then. -/
 def moves : List Instr :=
-  [.mov .r15 (.reg .rax), .mov .r12 (.reg .r11), .mov .rbx (.reg .rdx), .mov .rbp (.reg .rcx),
+  [.mov .r15 (.reg .rax), .store (at_ .rax 8) .r11, .mov .rbx (.reg .rdx), .mov .r12 (.reg .rcx),
     .mov .r14 (.reg .r8), .mov .r13 (.reg .r9)]
 
 /-- `rdx = fold` if `CF` is set, else 0, without a branch. -/
@@ -426,8 +431,11 @@ def crypt (x : ChaCha20.X86_64.Callee) (to : Bool) : Prog isa :=
   (.seq (foldM x.fold x.pass)
   (.seq (.block [.alu .add .rdx (.imm 64)]) (zeroKs x.wide)))))
 
-/-- The lengths block. -/
-def lengths : List Instr := [.store (at_ .r15 592) .rbp, .store (at_ .r15 600) .r13]
+/-- `r12`'s value back from `ctx + 8`. -/
+def reload12 : List Instr := [.mov .r12 (.mem (at_ .r15 8))]
+
+/-- The lengths block, and `r12` reloaded (`reload12`). -/
+def lengths : List Instr := [.store (at_ .r15 592) .r12, .store (at_ .r15 600) .r13] ++ reload12
 
 /-- The tag written to `out`, whose address `outPtr` puts in `rdx`: the
 message is whole blocks, so its length (`count`) is 0 modulo 16, and nothing
@@ -445,7 +453,7 @@ def finalizeTag : Prog isa := finalizeWith [.mov .rdx (.reg .r12)]
 def «seal» (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
   .seq (.block entry)
   (.seq (prologue x)
-  (.seq (macPad b .rbx .rbp)
+  (.seq (macPad b .rbx .r12)
   (.seq (.block lengths)
   (.seq (crypt x false)
   (.seq (macPadLengths b .r14 .r13)
@@ -483,7 +491,7 @@ then decrypted (`crypt` from it to the destination). -/
 def openBody (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
   .seq (.block entryO)
   (.seq (prologue x)
-  (.seq (macPad b .rbx .rbp)
+  (.seq (macPad b .rbx .r12)
   (.seq (.block lengths)
   (.seq (macPadLengths b .r12 .r13)
   (.seq (crypt x true)
