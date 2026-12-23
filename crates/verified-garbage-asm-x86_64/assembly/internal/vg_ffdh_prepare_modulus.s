@@ -445,15 +445,15 @@ vg_ffdh_prepare_modulus:
 	jne 219b
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	mov rbp, QWORD PTR [r8]
-	and rbp, -2
+	mov r11, QWORD PTR [r8]
+	and r11, -2
 	mov r14d, 1
 220:
 	mov rax, QWORD PTR [r8+r14*8]
-	cmp rbp, 1
+	cmp r11, 1
 	sbb rdx, rdx
 	and rax, rdx
-	or rbp, rax
+	or r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 220b
@@ -484,31 +484,31 @@ vg_ffdh_prepare_modulus:
 	mov rsi, QWORD PTR [rdi+64]
 	mov r15, -1
 	xor eax, eax
-	sub rax, rbp
-	and rax, rbp
+	sub rax, r11
+	and rax, r11
 	mov QWORD PTR [rbx+r12*8], rax
-	mov rbp, QWORD PTR [rsi]
+	mov r11, QWORD PTR [rsi]
 	mov r14d, 1
 221:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
 	shl rdx, 63
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
 	or rcx, rdx
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r14*8-8], rcx
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 221b
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r12*8-8], rcx
 	mov rsi, rbx
 	movabs r15, -2459565876494606883
@@ -516,28 +516,28 @@ vg_ffdh_prepare_modulus:
 	cmp r15, 1
 	sbb r15, r15
 	xor r15, -1
-	mov rbp, QWORD PTR [rsi]
+	mov r11, QWORD PTR [rsi]
 	mov r14d, 1
 222:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
 	shl rdx, 63
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
 	or rcx, rdx
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r14*8-8], rcx
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 222b
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r12*8-8], rcx
 	mov rsi, rbx
 	movabs r15, -7378697629483820647
@@ -545,28 +545,28 @@ vg_ffdh_prepare_modulus:
 	cmp r15, 1
 	sbb r15, r15
 	xor r15, -1
-	mov rbp, QWORD PTR [rsi]
+	mov r11, QWORD PTR [rsi]
 	mov r14d, 1
 223:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
 	shl rdx, 63
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
 	or rcx, rdx
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r14*8-8], rcx
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 223b
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r12*8-8], rcx
 	mov rsi, rbx
 	movabs r15, 1229782938247303441
@@ -574,28 +574,28 @@ vg_ffdh_prepare_modulus:
 	cmp r15, 1
 	sbb r15, r15
 	xor r15, -1
-	mov rbp, QWORD PTR [rsi]
+	mov r11, QWORD PTR [rsi]
 	mov r14d, 1
 224:
 	mov rax, QWORD PTR [rsi+r14*8]
 	mov rdx, rax
 	shl rdx, 63
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
 	or rcx, rdx
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r14*8-8], rcx
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 224b
-	mov rcx, rbp
+	mov rcx, r11
 	shr rcx, 1
-	xor rcx, rbp
+	xor rcx, r11
 	and rcx, r15
-	xor rcx, rbp
+	xor rcx, r11
 	mov QWORD PTR [rbx+r12*8-8], rcx
 	ret
 	.p2align 6

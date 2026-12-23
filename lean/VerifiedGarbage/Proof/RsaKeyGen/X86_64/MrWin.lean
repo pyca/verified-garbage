@@ -431,11 +431,11 @@ theorem mrWin_eq (mul : Nat → Nat → Nat → Prog isa) : mrWin mul =
     mrSq mul ++ (mrSq mul ++ (mrSq mul ++ mrSq mul)) ++
       (([.block [.mov .rax (.mem (hdr kV)), .shift .shr .rax 60, .store (hdr kG) .rax]] : List (Prog isa)) ++
         (mrSel ++ ([mul aY aY aXm] ++ (eqMask aRm1 ++
-          (([.block [.store (hdr kG) .rbp]] : List (Prog isa)) ++ (eqMask aR1 ++
+          (([.block [.store (hdr kG) .r11]] : List (Prog isa)) ++ (eqMask aR1 ++
             ([.block [.mov .rax (.mem (hdr kV)), .shift .shr .rax 60, .alu .cmp .rax (.imm 1),
-              .alu .sbb .r15 (.reg .r15), .mov .rdx (.mem (hdr kG)), .alu .or .rbp (.reg .rdx),
+              .alu .sbb .r15 (.reg .r15), .mov .rdx (.mem (hdr kG)), .alu .or .r11 (.reg .rdx),
               .mov .rax (.mem (hdr kFlag)), .alu .and .rax (.reg .r15), .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))),
-              .alu .and .rbp (.reg .r15), .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax,
+              .alu .and .r11 (.reg .r15), .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax,
               .mov .rax (.mem (hdr kV)), .shift .shl .rax 4, .store (hdr kV) .rax,
               .mov .rax (.mem (hdr kBits)), .alu .sub .rax (.imm 1), .store (hdr kBits) .rax]] :
               List (Prog isa)))))))) := by
@@ -520,7 +520,7 @@ theorem mrWin_ok (M : Mont) {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} 
   obtain hf₄ : Frm B (midRanges w) s₃.mem s₄.mem := Frm.of_arrays ha₄ (by simp [midRanges])
   obtain hc₄ : MrCtx s₄ B Z w mi c bm := hc₃.of_win hd (hf₄.mono (midRanges_sub w)) hg₄.scr hg₄.rdi
   obtain hlt2 : s4.1 * Spec.Rsa.powMod b d c % c < c := Nat.mod_lt _ hc0
-  -- `y = c − 1` into `kG`, `y = 1` into `rbp`.
+  -- `y = c − 1` into `kG`, `y = 1` into `r11`.
   refine wp_seqs_append (by simp [eqMask]) (by simp) ?_
   refine WP.mono (eqMask_ok hg₄ hZ (by omega_arith) (by omega_arith) (j := aRm1) (by decide) hXZ)
     fun s₅ ⟨hbp₅, hm₅, k₅⟩ => ?_
@@ -530,7 +530,7 @@ theorem mrWin_ok (M : Mont) {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} 
   obtain hdi₅ : s₅.gpr .rdi = B := (k₅.gpr (by decide)).trans hg₄.rdi
   obtain hs₅ := hg₄.scr.congr k₅.2.2
   refine wp_seqs_append (by simp) (by simp [eqMask]) ?_
-  refine WP.mono (WP.keep [] (Q := fun t => t.mem = s₅.mem.writeW (off B (8 * kG)) (s₅.gpr .rbp)) (by
+  refine WP.mono (WP.keep [] (Q := fun t => t.mem = s₅.mem.writeW (off B (8 * kG)) (s₅.gpr .r11)) (by
     xrun [State.ea, hdr, hdi₅, hdrOff, hst s₅ hs₅ kG (by decide)]) rfl) fun s₆ ⟨hm₆, k₆⟩ => ?_
   obtain hg₆ : Good s₆ B Z w mi := ⟨hs₅.congr k₆.2.2, (k₆.gpr (by decide)).trans hdi₅,
     by rw [hm₆, hm₅]; exact hg₄.hdr.store (by decide) (by decide) _⟩
@@ -565,7 +565,7 @@ theorem mrWin_ok (M : Mont) {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} 
   obtain hP₇ : word s₇.mem B (8 * kFlag) = mask s4.2 := by rw [hh₇ kFlag (Or.inr (Or.inr rfl))]; exact hP₁
   obtain hz : decide ((V >>> 60).toNat < (1 : BitVec 64).toNat) = decide (d = 0) := by
     rw [hd', show (1 : BitVec 64).toNat = 1 from rfl]; exact decide_eq_decide.mpr (by omega_arith)
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp, .r15] (Q := fun t => t.mem = ((s₇.mem.writeW (off B (8 * kFlag))
+  refine WP.mono (WP.keep [.rax, .rdx, .r11, .r15] (Q := fun t => t.mem = ((s₇.mem.writeW (off B (8 * kFlag))
       (mask (if decide (d = 0) then s4.2 else decide (s4.1 * Spec.Rsa.powMod b d c % c = 1) ||
         decide (s4.1 * Spec.Rsa.powMod b d c % c = c - 1)))).writeW (off B (8 * kV)) (V <<< 4)).writeW
         (off B (8 * kBits)) (BitVec.ofNat 64 (n - 1)) ∧ t.zf = some (decide (n - 1 = 0))) (by

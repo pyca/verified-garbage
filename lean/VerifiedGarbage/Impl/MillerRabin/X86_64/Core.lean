@@ -23,13 +23,13 @@ at a multiple of 4, where a window of 4 bits ends. `σ` is secret: `E` is
 come from the lowest set bit `l = 2^(a mod 64)` of the lowest nonzero word
 of `c − 1` (`l & K ≠ 0` for the constants `K` of `sigK`). -/
 
-/-- `rbp := ` the lowest nonzero word of `c − 1` (`c`'s words, bit 0 of the
-first cleared): `rbp |= word & mask (rbp = 0)` from the bottom. -/
+/-- `r11 := ` the lowest nonzero word of `c − 1` (`c`'s words, bit 0 of the
+first cleared): `r11 |= word & mask (r11 = 0)` from the bottom. -/
 def lowWord : List (Prog isa) := [
-  .block [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .mov .rbp (.mem (at0 .r8)),
-    .alu .and .rbp (.imm (BitVec.ofInt 32 (-2)))],
-  wordLoop 1 [.mov .rax (.mem (ix .r8 .r14)), .alu .cmp .rbp (.imm 1), .alu .sbb .rdx (.reg .rdx),
-    .alu .and .rax (.reg .rdx), .alu .or .rbp (.reg .rax)]]
+  .block [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .mov .r11 (.mem (at0 .r8)),
+    .alu .and .r11 (.imm (BitVec.ofInt 32 (-2)))],
+  wordLoop 1 [.mov .rax (.mem (ix .r8 .r14)), .alu .cmp .r11 (.imm 1), .alu .sbb .rdx (.reg .rdx),
+    .alu .and .rax (.reg .rdx), .alu .or .r11 (.reg .rax)]]
 
 /-- The masks of `σ > j` (`j = 1, 2, 3`) are those of `l & sigK j ≠ 0`: the
 bits whose position mod 4 is 0, 2 or 3; 0 or 3; 0. -/
@@ -40,14 +40,14 @@ def sigK : Nat → BitVec 64
 
 /-- `[rbx] := r15 ? [rsi] / 2 : [rsi]` over `w` words (`r12`), in place
 when `rbx = rsi`: the word below is written once the next is read, the word
-in `rbp`. -/
+in `r11`. -/
 def halfPass : List (Prog isa) := [
-  .block [.mov .rbp (.mem (at0 .rsi))],
-  wordLoop 1 [.mov .rax (.mem (ix .rsi .r14)), .mov .rdx (.reg .rax), .shift .shl .rdx 63, .mov .rcx (.reg .rbp),
-    .shift .shr .rcx 1, .alu .or .rcx (.reg .rdx), .alu .xor .rcx (.reg .rbp), .alu .and .rcx (.reg .r15),
-    .alu .xor .rcx (.reg .rbp), .store (ix .rbx .r14 (-8)) .rcx, .mov .rbp (.reg .rax)],
-  .block [.mov .rcx (.reg .rbp), .shift .shr .rcx 1, .alu .xor .rcx (.reg .rbp), .alu .and .rcx (.reg .r15),
-    .alu .xor .rcx (.reg .rbp), .store (ix .rbx .r12 (-8)) .rcx]]
+  .block [.mov .r11 (.mem (at0 .rsi))],
+  wordLoop 1 [.mov .rax (.mem (ix .rsi .r14)), .mov .rdx (.reg .rax), .shift .shl .rdx 63, .mov .rcx (.reg .r11),
+    .shift .shr .rcx 1, .alu .or .rcx (.reg .rdx), .alu .xor .rcx (.reg .r11), .alu .and .rcx (.reg .r15),
+    .alu .xor .rcx (.reg .r11), .store (ix .rbx .r14 (-8)) .rcx, .mov .r11 (.reg .rax)],
+  .block [.mov .rcx (.reg .r11), .shift .shr .rcx 1, .alu .xor .rcx (.reg .r11), .alu .and .rcx (.reg .r15),
+    .alu .xor .rcx (.reg .r11), .store (ix .rbx .r12 (-8)) .rcx]]
 
 /-- `[aE] := [aE] / 2` under the mask of `σ > j`, `aE`'s base in `rbx` and `w`
 in `r12`. -/
@@ -61,24 +61,24 @@ before anything is stored: the halvings keep `aE`'s base in `rbx` and `w` in
 def expSetup : List (Prog isa) :=
   lowWord ++ [
   .block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aN))),
-    .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .rbp),
-    .alu .and .rax (.reg .rbp), .store (ix .rbx .r12) .rax] : List Instr))] ++
+    .mov .r15 (.imm (BitVec.ofInt 32 (-1))), .alu32 .xor .rax (.reg .rax), .alu .sub .rax (.reg .r11),
+    .alu .and .rax (.reg .r11), .store (ix .rbx .r12) .rax] : List Instr))] ++
   halfPass ++ halfCond 1 ++ halfCond 2 ++ halfCond 3
 
 /-! ## Miller–Rabin -/
 
-/-- The mask of `[aY] = [j]` over `w` words into `rbp` (`j` an extra array,
+/-- The mask of `[aY] = [j]` over `w` words into `r11` (`j` an extra array,
 its base into `r10`). -/
 def eqMask (j : Nat) : List (Prog isa) := [
   .block (([.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aY)))] : List Instr) ++ extBase j .r10 ++
-    ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
-  wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .rbp (.reg .rax)],
-  .block [.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp)]]
+    ([.alu32 .xor .r11 (.reg .r11)] : List Instr)),
+  wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .r11 (.reg .rax)],
+  .block [.alu .cmp .r11 (.imm 1), .alu .sbb .r11 (.reg .r11)]]
 
 /-- `y := y²`, the flag or'ed with `y = −1`. -/
 def mrSq (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) :=
   [mul aY aY aY] ++ eqMask aRm1 ++
-  [.block [.mov .rax (.mem (hdr kFlag)), .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax]]
+  [.block [.mov .rax (.mem (hdr kFlag)), .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax]]
 
 /-- The first selection pass's registers (`Impl/Rsa/X86_64/Crt.lean`):
 `r15 = 0`, `r11 = 8 (w + 2)`, `r13 = 2 ⌈w / 2⌉`, `rbx = aXm` and `rcx` the
@@ -118,10 +118,10 @@ then `kV := kV << 4` and `kBits := kBits − 1` (ZF set when it is 0). -/
 def mrWin (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) :=
   mrSq mul ++ mrSq mul ++ mrSq mul ++ mrSq mul ++
   [.block [.mov .rax (.mem (hdr kV)), .shift .shr .rax 60, .store (hdr kG) .rax]] ++ mrSel ++
-  [mul aY aY aXm] ++ eqMask aRm1 ++ [.block [.store (hdr kG) .rbp]] ++ eqMask aR1 ++
+  [mul aY aY aXm] ++ eqMask aRm1 ++ [.block [.store (hdr kG) .r11]] ++ eqMask aR1 ++
   [.block [.mov .rax (.mem (hdr kV)), .shift .shr .rax 60, .alu .cmp .rax (.imm 1), .alu .sbb .r15 (.reg .r15),
-    .mov .rdx (.mem (hdr kG)), .alu .or .rbp (.reg .rdx), .mov .rax (.mem (hdr kFlag)), .alu .and .rax (.reg .r15),
-    .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))), .alu .and .rbp (.reg .r15), .alu .or .rax (.reg .rbp),
+    .mov .rdx (.mem (hdr kG)), .alu .or .r11 (.reg .rdx), .mov .rax (.mem (hdr kFlag)), .alu .and .rax (.reg .r15),
+    .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))), .alu .and .r11 (.reg .r15), .alu .or .rax (.reg .r11),
     .store (hdr kFlag) .rax,
     .mov .rax (.mem (hdr kV)), .shift .shl .rax 4, .store (hdr kV) .rax,
     .mov .rax (.mem (hdr kBits)), .alu .sub .rax (.imm 1), .store (hdr kBits) .rax]]
@@ -132,8 +132,8 @@ def mrLast (mul : Nat → Nat → Nat → Prog isa) (j : Nat) : List (Prog isa) 
   [mul aY aY aY] ++ eqMask aRm1 ++
   [.block (extBase aE .rbx ++ ([.mov .r12 (.mem (hdr sW)), .movImm64 .rdx (sigK j),
     .alu .and .rdx (.mem (ix .rbx .r12)), .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx),
-    .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .rbp (.reg .rdx), .mov .rax (.mem (hdr kFlag)),
-    .alu .or .rax (.reg .rbp), .store (hdr kFlag) .rax] : List Instr))]
+    .alu .xor .rdx (.imm (BitVec.ofInt 32 (-1))), .alu .and .r11 (.reg .rdx), .mov .rax (.mem (hdr kFlag)),
+    .alu .or .rax (.reg .r11), .store (hdr kFlag) .rax] : List Instr))]
 
 /-- The flag over the windows of `E`, its words from the top, 16 windows
 each, then three more squarings: `mrIteration`'s result. -/
