@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 # ML-DSA on x86-64: the NTT, its inverse and a row's sum of products with AVX-512
 
 Sixteen signed coefficients in each register, in `(-b q, b q)` for a `b` that
-grows with the layers, as in the AVX2 code (`Lazy.lean`, `Montgomery.lean`).
+grows with the layers, as in the AVX2 code (`Shoup.lean`).
 
 A coefficient `x` is multiplied by `ζ` as Shoup does by a constant: with
 `z = ζ` in `(-q/2, q/2)`, and `z' = z · 2³² / q` rounded from the table too,
@@ -47,36 +47,6 @@ def swp (p : Nat) : Nat := p % 16 / 2 * 2 + p / 16 + 16 * (p % 2)
 def place : Nat → Nat → Nat
   | 0, p => rot p
   | l + 1, p => place l (rot p)
-
-/-- What a doubleword of the table is. -/
-inductive Cst
-  /-- `q`. -/
-  | q
-  /-- The index `i` of a permutation. -/
-  | ix (i : Nat)
-  /-- The multiple of `q` subtracted from an `x` with `⌊x / 2²³⌋ = i` modulo 32: `i q`, or for a negative `x` `(i - 33) q`. -/
-  | kq (i : Nat)
-  /-- The constant `zc k`, in `(-q/2, q/2)`. -/
-  | z (k : Nat)
-  /-- `z k` times `2³² / q`, rounded. -/
-  | zn (k : Nat)
-  deriving DecidableEq, Inhabited
-
-/-- The constants of `Cst.z`, in `[0, q)`: the zeta `k`, or for `k = 256` zeta 1 times `2³²/256`, and for `k = 257` `2³²/256`. -/
-def zc (k : Nat) : Nat := if k = 256 then 294725 else if k = 257 then 16382 else 1753 ^ Spec.MlDsa.bitRev8 k % 8380417
-
-/-- `c` in `[0, q)`, as a doubleword in `(-q/2, q/2)`. -/
-def centered (c : Nat) : Nat := if c ≤ 4190208 then c else 2 ^ 32 - (8380417 - c)
-
-/-- `centered c · 2³² / q`, rounded, as a doubleword. -/
-def quot (c : Nat) : Nat := (2 ^ 33 * c + 8380417) / 16760834 % 2 ^ 32
-
-def Cst.val : Cst → Nat
-  | .q => 8380417
-  | .ix i => i
-  | .kq i => (if i < 16 then i * 8380417 else 2 ^ 32 - (33 - i) * 8380417)
-  | .z k => centered (zc k)
-  | .zn k => quot (zc k)
 
 /-- Two rows for each `k` of `ks`, `z` and `zn`. -/
 def zrows (ks : List Nat) (f : Nat → Nat → Nat) : List (List Cst) :=

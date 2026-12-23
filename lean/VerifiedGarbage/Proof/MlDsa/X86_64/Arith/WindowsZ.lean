@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.SmallBits
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay21
-import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.WindowsZ

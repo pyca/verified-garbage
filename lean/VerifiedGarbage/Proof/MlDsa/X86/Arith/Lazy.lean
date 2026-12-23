@@ -14,8 +14,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 
 The vector transforms of `Impl/MlDsa/X86/Arith/Ntt.lean` keep a coefficient
 as a doubleword `v` that stands for `x` modulo `q` and is less than a
-multiple `b · q` of `q` (`Lz b v x`), as x86-64's
-`Proof/MlDsa/X86_64/Arith/LazyNtt.lean` does:
+multiple `b · q` of `q` (`Lz b v x`):
 
 * a butterfly of `NTT` leaves `a + t` and `a + 2q - t` for
   `t = mont (b · ζ · 2³²) < 2q` (`fS`, `fD`), which stand for `x + ζ · y`

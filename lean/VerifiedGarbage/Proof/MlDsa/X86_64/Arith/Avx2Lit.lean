@@ -38,9 +38,8 @@ namespace VG
 
 open Impl.MlDsa.X86_64
 
-materialize_code Arith.lazyNtt
-materialize_code Arith.montInvBody
-materialize_code Arith.montNttInvAvx2
+materialize_code Arith.Shoup.ntt
+materialize_code Arith.Shoup.nttInv
 materialize_code Arith.Avx512.ntt
 materialize_code Arith.Avx512.nttInv
 materialize_code Arith.montMulAvx2

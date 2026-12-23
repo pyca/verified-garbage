@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.Framework.X86_64.ZLaneSse
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
-meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -571,7 +571,7 @@ theorem zc_lt (k : Nat) : zc k < 8380417 := by
 
 theorem val_lt {c : Cst} (h : cstOk c = true) : c.val < 4294967296 := by
   cases c with
-  | q => decide
+  | q | q11 | m23 => decide
   | ix i => exact Nat.lt_trans (Nat.ble_eq.mp h) (by decide)
   | kq i =>
     have := Nat.ble_eq.mp h
@@ -1730,11 +1730,22 @@ theorem csubS_caddS {y : Word} (h1 : -8380417 ≤ 4 * sval y) (h2 : 4 * sval y <
   rw [residue_val, csubS_toNat (by split at hc <;> omega)]
   split at hc <;> omega
 
+/-- The scale of `NTT⁻¹` for sums of products by `2⁻³²`. -/
+theorem inv_eq (f : Spec.MlDsa.Poly) : Proof.MlDsa.montgomeryNttInv f =
+    (nttInvLens.foldl Proof.MlDsa.Arith.nttInvLayer f).map (· * 16382) := by
+  rw [Proof.MlDsa.montgomeryNttInv, nttInv_eq_layers, Vector.map_map]
+  apply congrArg (fun g : Spec.MlDsa.Zq → Spec.MlDsa.Zq => (nttInvLens.foldl Proof.MlDsa.Arith.nttInvLayer f).map g)
+  funext x
+  change (x * 8347681) * Proof.MlDsa.montgomeryR = x * 16382
+  rw [Fin.mul_assoc]
+  obtain hc : (8347681 : Spec.MlDsa.Zq) * Proof.MlDsa.montgomeryR = 16382 := by decide +kernel
+  rw [hc]
+
 /-- `NTT⁻¹` on coefficients `F` leaves the residues of `16382` times the eight layers' output. -/
 theorem lastW_ok (f : Spec.MlDsa.Poly) {i : Nat} (hi : i < 256) :
     (csubS (caddS (lastW (lift f) i))).toNat = (Proof.MlDsa.montgomeryNttInv f)[i]!.val := by
   have h8 : residue (il (lift f) 8)[i]! * 16382 = (Proof.MlDsa.montgomeryNttInv f)[i]! := by
-    rw [MontgomeryInv.inv_eq, getElem!_pos (Vector.map _ _) i hi, Vector.getElem_map, ← getElem!_pos (List.foldl _ _ _) i hi, ← (il_rel f i hi).2]
+    rw [inv_eq, getElem!_pos (Vector.map _ _) i hi, Vector.getElem_map, ← getElem!_pos (List.foldl _ _ _) i hi, ← (il_rel f i hi).2]
   obtain ⟨y, z, hy, hz⟩ : ∃ y z, lastW (lift f) i = bv (sprod y z) ∧ z * residue y = residue (il (lift f) 8)[i]! * 16382 := by
     rw [lastW]
     by_cases h : i < 128

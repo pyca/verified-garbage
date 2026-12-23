@@ -17,7 +17,7 @@ Barrett's method with `mulhu`: `t = ⌊x · m / 2⁶⁴⌋` for `m = ⌊2⁶⁴ 
 is less than `2q` and congruent to `x`; a subtraction of `q` and a `fixup`
 (`Impl/MlKem/RISCV64/Poly.lean`) finish it (`reduce`).
 
-The butterflies are lazy, as x86-64's (`Impl/MlDsa/X86_64/Arith/Lazy.lean`):
+The butterflies are lazy:
 each reduces only its product, to `barrett`'s value in `[0, 2q)`, and stores
 the sum and the difference as they are, the difference plus `2q` (in `t5`)
 so that it is not negative; each of the eight layers of `ntt` thus adds less

@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.RowPack
 import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 public import VerifiedGarbage.Proof.MlDsa.Round.Decompose
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.AddWindows
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
 import VerifiedGarbage.Proof.MlKem.X86_64.Cbd
 import VerifiedGarbage.Proof.MlKem.X86_64.VPack

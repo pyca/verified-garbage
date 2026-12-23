@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Decode12Avx2
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Wide
 import VerifiedGarbage.Proof.MlKem.X86_64.VPack
 import VerifiedGarbage.Proof.MlKem.X86_64.KpkeEncV
-import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 import VerifiedGarbage.Proof.Framework.X86_64.Words
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce

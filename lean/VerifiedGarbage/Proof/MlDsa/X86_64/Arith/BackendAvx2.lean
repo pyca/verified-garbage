@@ -7,9 +7,10 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx2Lit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedAvx2
 import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.PackY
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.LazyNtt
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.ShoupAvx2
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
@@ -752,9 +753,9 @@ theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.lev
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
   ok :=
-    { ntt := FnOk.of Arith.Lazy.verified (by lit_decide) (by lit_decide) (by lit_decide)
+    { ntt := FnOk.of Arith.Shoup.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
-      invNtt := FnOk.of Arith.MontgomeryInv.verified (by lit_decide) (by lit_decide) (by lit_decide)
+      invNtt := FnOk.of Arith.Shoup.inv_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
       mul := FnOk.of Arith.montMulY_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
