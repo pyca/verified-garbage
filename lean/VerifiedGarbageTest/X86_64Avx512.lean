@@ -984,6 +984,19 @@ def t2d (d a b : XReg) : BitVec 512 := ((ZOp.vpermt2d d a b).exec sI).zmm d
 #guard [ZOp.vpermt2d .xmm5 .xmm0 .xmm1, .zbin .vpmuldq .xmm5 .xmm0 .xmm1, .zbin .vpsubd .xmm5 .xmm0 .xmm1,
   .zbin .vpminud .xmm5 .xmm0 .xmm1].all fun o => isa.requires (.zop o) == ["avx512f"]
 
+/-! ## VPMULLD
+
+The expected value was computed by the instruction, in C inline assembly, on an
+Intel Xeon with AVX512F (Emerald Rapids), on `A` and `B`. The bytes of each
+encoding are GNU as's (Binutils 2.42) for the printed text. -/
+
+#guard bin .vpmulld == 0xb404d3c35b5c4120008680b6cc2799a879757271696d7279d6f6ab6d87e99c20a2895f246b058f0824c10f1086cbc3987654321180000000012345680b88d780#512
+#guard Instr.asm (.zop (.zbin .vpmulld .xmm3 .xmm12 .xmm9)) == ["vpmulld zmm3, zmm12, zmm9"]
+#guard Instr.encode (.zop (.zbin .vpmulld .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf2, 0x7d, 0x48, 0x40, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpmulld .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd2, 0x1d, 0x48, 0x40, 0xd9]]
+#guard isa.requires (.zop (.zbin .vpmulld .xmm5 .xmm0 .xmm1)) == ["avx512f"]
+#guard Instr.mcdt (.zop (.zbin .vpmulld .xmm5 .xmm0 .xmm1))
+
 /-! ## VPADDW, VPSUBW, VPMULLW, VPMULHW and VPMADDWD
 
 Each expected value was computed by the instruction, in C inline assembly, on an

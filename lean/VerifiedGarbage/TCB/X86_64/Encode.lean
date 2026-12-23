@@ -276,7 +276,8 @@ def XBinOp.opc : XBinOp → Nat × Nat × Nat
   | .pmaddwd => (1, 1, 0xF5) | .pmulhrsw => (1, 2, 0x0B) | .pcmpgtw => (1, 1, 0x65)
   | .packsswb => (1, 1, 0x63) | .aesenc => (1, 2, 0xDC) | .aesenclast => (1, 2, 0xDD)
   | .aesdec => (1, 2, 0xDE) | .aesdeclast => (1, 2, 0xDF) | .aesimc => (1, 2, 0xDB)
-  | .pcmpeqd => (1, 1, 0x76) | .pmuldq => (1, 2, 0x28) | .pminud => (1, 2, 0x3B)
+  | .pcmpeqd => (1, 1, 0x76) | .pmuldq => (1, 2, 0x28) | .pmulld => (1, 2, 0x40)
+  | .pminud => (1, 2, 0x3B)
 
 /-- The opcode and `/digit` of each shift by an immediate (`66 0F 71`, `72`,
 `73`): "PSLLW/PSLLD/PSLLQ" (`/6`), "PSRLW/PSRLD/PSRLQ" (`/2`),
@@ -410,7 +411,7 @@ VPUNPCKLDQ/VPUNPCKHDQ, `0F.W1 6C`/`6D` VPUNPCKLQDQ/VPUNPCKHQDQ, `0F.W1 D4`
 VPADDQ, `0F.W1 F4` VPMULUDQ, `0F.W1 DB` VPANDQ, `0F.W1 EB` VPORQ, `0F.W1
 DF` VPANDNQ, `0F38.WIG DC`–`DF` VAESENC, VAESENCLAST, VAESDEC,
 VAESDECLAST, `0F38.WIG 00` VPSHUFB, `0F.W1 FB` VPSUBQ, `0F38.W1 28` VPMULDQ,
-`0F.W0 FA` VPSUBD, `0F38.W0 3B` VPMINUD, `0F.WIG FD` VPADDW, `0F.WIG F9`
+`0F38.W0 40` VPMULLD, `0F.W0 FA` VPSUBD, `0F38.W0 3B` VPMINUD, `0F.WIG FD` VPADDW, `0F.WIG F9`
 VPSUBW, `0F.WIG D5` VPMULLW, `0F.WIG E5` VPMULHW, `0F.WIG F5` VPMADDWD). -/
 def ZBinOp.opc : ZBinOp → Nat × Nat × Bool
   | .vpaddd => (1, 0xFE, false) | .vpxord => (1, 0xEF, false)
@@ -421,7 +422,8 @@ def ZBinOp.opc : ZBinOp → Nat × Nat × Bool
   | .vaesenc => (2, 0xDC, false) | .vaesenclast => (2, 0xDD, false)
   | .vaesdec => (2, 0xDE, false) | .vaesdeclast => (2, 0xDF, false)
   | .vpshufb => (2, 0x00, false) | .vpsubq => (1, 0xFB, true)
-  | .vpmuldq => (2, 0x28, true) | .vpsubd => (1, 0xFA, false) | .vpminud => (2, 0x3B, false)
+  | .vpmuldq => (2, 0x28, true) | .vpmulld => (2, 0x40, false) | .vpsubd => (1, 0xFA, false)
+  | .vpminud => (2, 0x3B, false)
   | .vpaddw => (1, 0xFD, false) | .vpsubw => (1, 0xF9, false) | .vpmullw => (1, 0xD5, false)
   | .vpmulhw => (1, 0xE5, false) | .vpmaddwd => (1, 0xF5, false)
 

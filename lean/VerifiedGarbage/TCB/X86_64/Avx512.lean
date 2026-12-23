@@ -24,7 +24,7 @@ inductive ZBinOp
   | vpaddq | vpmuludq | vpandq | vporq | vpandnq
   | vaesenc | vaesenclast | vaesdec | vaesdeclast | vpshufb
   | vpsubq
-  | vpmuldq | vpsubd | vpminud
+  | vpmuldq | vpmulld | vpsubd | vpminud
   | vpaddw | vpsubw | vpmullw | vpmulhw | vpmaddwd
   deriving DecidableEq, Repr
 
@@ -196,10 +196,12 @@ compute; VPMULUDQ
 each lane's two; VPUNPCK* interleave the elements of each 128-bit lane
 as the VEX.256 forms do on two). So are VPMULDQ ("PMULDQ", `DEST[i+63:i] :=
 SignExtend64( SRC1[i+31:i]) * SignExtend64( SRC2[i+31:i])` for each quadword),
+VPMULLD ("PMULLD/PMULLQ", `Temp[63:0] := SRC1[i+31:i] * SRC2[i+31:i];
+DEST[i+31:i] := Temp[31:0]` for each doubleword),
 VPSUBD ("PSUBB/PSUBW/PSUBD", `DEST[i+31:i] := SRC1[i+31:i] - SRC2[i+31:i]` for
 each doubleword) and VPMINUD ("PMINUD/PMINUQ", `IF SRC1[i+31:i] < SRC2[i+31:i]
 THEN DEST[i+31:i] := SRC1[i+31:i]; ELSE DEST[i+31:i] := SRC2[i+31:i]; FI` for
-each doubleword) PMULDQ, PSUBD and PMINUD. So are the AVX512BW forms, for each
+each doubleword) PMULDQ, PMULLD, PSUBD and PMINUD. So are the AVX512BW forms, for each
 word (`i := j * 16`): VPADDW ("PADDB/PADDW/PADDD/PADDQ", `DEST[i+15:i] :=
 SRC1[i+15:i] + SRC2[i+15:i]`), VPSUBW ("PSUBB/PSUBW/PSUBD", `DEST[i+15:i] :=
 SRC1[i+15:i] - SRC2[i+15:i]`), VPMULLW ("PMULLW", `temp[31:0] := SRC1[i+15:i] *
@@ -215,7 +217,7 @@ def ZBinOp.sse : ZBinOp → XBinOp
   | .vpandnq => .pandn
   | .vaesenc => .aesenc | .vaesenclast => .aesenclast | .vaesdec => .aesdec
   | .vaesdeclast => .aesdeclast | .vpshufb => .pshufb
-  | .vpsubq => .psubq | .vpmuldq => .pmuldq | .vpsubd => .psubd | .vpminud => .pminud
+  | .vpsubq => .psubq | .vpmuldq => .pmuldq | .vpmulld => .pmulld | .vpsubd => .psubd | .vpminud => .pminud
   | .vpaddw => .paddw | .vpsubw => .psubw | .vpmullw => .pmullw | .vpmulhw => .pmulhw
   | .vpmaddwd => .pmaddwd
 

@@ -24,7 +24,7 @@ inductive XBinOp
   | pmaddwd | pmulhrsw | pcmpgtw | packsswb
   | aesenc | aesenclast | aesdec | aesdeclast | aesimc
   | pcmpeqd
-  | pmuldq | pminud
+  | pmuldq | pmulld | pminud
   deriving DecidableEq, Repr
 
 /-- SSE2 shifts by an immediate count: of each word (`psllw`, `psrlw`,
@@ -361,6 +361,9 @@ bits above 127 unmodified; no flags are affected):
 * PMULDQ (SSE4_1): `DEST[63:0] := SignExtend64(DEST[31:0]) *
   SignExtend64(SRC[31:0]); DEST[127:64] := SignExtend64(DEST[95:64]) *
   SignExtend64(SRC[95:64])` (full 64-bit products).
+* PMULLD (SSE4_1; "PMULLD/PMULLQ"): `Temp0[63:0] := DEST[31:0] * SRC[31:0];
+  DEST[31:0] := Temp0[31:0]`, and likewise for doublewords 1–3 (the low
+  halves of the products).
 * PMINUD (SSE4_1; "PMINUD/PMINUQ"): `IF DEST[31:0] < SRC[31:0] THEN
   DEST[31:0] := DEST[31:0]; ELSE DEST[31:0] := SRC[31:0]; FI;`, and
   likewise for doublewords 1–3 (an unsigned comparison).
@@ -429,6 +432,9 @@ def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
   | .pmuldq, a, b =>
     ((dword a 2).signExtend 64 * (dword b 2).signExtend 64) ++
       ((dword a 0).signExtend 64 * (dword b 0).signExtend 64)
+  | .pmulld, a, b =>
+    ofDwords (dword a 0 * dword b 0) (dword a 1 * dword b 1) (dword a 2 * dword b 2)
+      (dword a 3 * dword b 3)
   | .pminud, a, b =>
     let min (i : Nat) : BitVec 32 := if (dword a i).ult (dword b i) then dword a i else dword b i
     ofDwords (min 0) (min 1) (min 2) (min 3)

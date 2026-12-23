@@ -210,7 +210,7 @@ def XBinOp.name : XBinOp → String
   | .punpckhwd => "punpckhwd"
   | .aesenc => "aesenc" | .aesenclast => "aesenclast" | .aesdec => "aesdec"
   | .aesdeclast => "aesdeclast" | .aesimc => "aesimc" | .pcmpeqd => "pcmpeqd"
-  | .pmuldq => "pmuldq" | .pminud => "pminud"
+  | .pmuldq => "pmuldq" | .pmulld => "pmulld" | .pminud => "pminud"
   | .pmaddwd => "pmaddwd" | .pmulhrsw => "pmulhrsw" | .pcmpgtw => "pcmpgtw"
   | .packsswb => "packsswb"
 
@@ -286,7 +286,8 @@ def ZBinOp.name : ZBinOp → String
   | .vpandnq => "vpandnq"
   | .vaesenc => "vaesenc" | .vaesenclast => "vaesenclast" | .vaesdec => "vaesdec"
   | .vaesdeclast => "vaesdeclast" | .vpshufb => "vpshufb"
-  | .vpsubq => "vpsubq" | .vpmuldq => "vpmuldq" | .vpsubd => "vpsubd" | .vpminud => "vpminud"
+  | .vpsubq => "vpsubq" | .vpmuldq => "vpmuldq" | .vpmulld => "vpmulld" | .vpsubd => "vpsubd"
+  | .vpminud => "vpminud"
   | .vpaddw => "vpaddw" | .vpsubw => "vpsubw" | .vpmullw => "vpmullw" | .vpmulhw => "vpmulhw"
   | .vpmaddwd => "vpmaddwd"
 

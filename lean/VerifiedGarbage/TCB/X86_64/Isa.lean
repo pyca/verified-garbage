@@ -196,7 +196,7 @@ Modelling choices:
 * MXCSR-configuration-dependent timing (MCDT): on some Intel processors,
   the multiplies of the model but `mul` and `mulx` (`pmuludq`, `vpmuludq`,
   `pmullw`, `vpmullw`, `pmulhw`, `vpmulhw`, `pmaddwd`, `vpmaddwd`,
-  `pmulhrsw`, `vpmulhrsw`, `pmuldq`, `vpmuldq`,
+  `pmulhrsw`, `vpmulhrsw`, `pmuldq`, `vpmuldq`, `pmulld`, `vpmulld`,
   `vpmadd52luq` and `vpmadd52huq`), although on Intel's DOIT
   list, may take up to a cycle longer to retire for specific data values
   unless MXCSR holds `0x1FBF` (Intel, "MXCSR Configuration Dependent Timing", and
@@ -600,7 +600,7 @@ inductive Instr
 the "CPUID Feature Flag" column of each instruction's opcode table: SSSE3
 for PSHUFB, PALIGNR and PMULHRSW (`66 0F 38 00 /r`, `66 0F 3A 0F /r ib`,
 `66 0F 38 0B /r`), SSE4_1 for PBLENDW (`66 0F 3A 0E /r ib`), PMULDQ
-(`66 0F 38 28 /r`) and PMINUD (`66 0F 38 3B /r`), SHA for
+(`66 0F 38 28 /r`), PMULLD (`66 0F 38 40 /r`) and PMINUD (`66 0F 38 3B /r`), SHA for
 SHA256RNDS2, SHA256MSG1 and SHA256MSG2 (`NP 0F 38 CB /r`, `NP 0F 38 CC /r`,
 `NP 0F 38 CD /r`) and for SHA1RNDS4, SHA1NEXTE, SHA1MSG1 and SHA1MSG2
 (`NP 0F 3A CC /r ib`, `NP 0F 38 C8 /r`, `NP 0F 38 C9 /r`, `NP 0F 38 CA /r`); AES for AESENC, AESENCLAST, AESDEC, AESDECLAST, AESIMC
@@ -712,7 +712,7 @@ following the model's existing feature convention. -/
 def Instr.requires : Instr → List String
   | .zop (.zbinH .vaesenc ..) | .zop (.zbinH .vaesenclast ..) => ["vaes", "avx512f"]
   | .xop (.bin .pshufb ..) | .xop (.palignr ..) | .xop (.bin .pmulhrsw ..) => ["ssse3"]
-  | .xop (.pblendw ..) | .xop (.bin .pmuldq ..) | .xop (.bin .pminud ..) => ["sse4.1"]
+  | .xop (.pblendw ..) | .xop (.bin .pmuldq ..) | .xop (.bin .pmulld ..) | .xop (.bin .pminud ..) => ["sse4.1"]
   | .xop (.bin .sha256msg1 ..) | .xop (.bin .sha256msg2 ..) | .xop (.sha256rnds2 ..) => ["sha"]
   | .xop (.bin .sha1msg1 ..) | .xop (.bin .sha1msg2 ..) | .xop (.bin .sha1nexte ..)
   | .xop (.sha1rnds4 ..) => ["sha"]
