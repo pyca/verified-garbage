@@ -40,22 +40,22 @@ def scalarSelect : List Instr :=
   ([(Reg.r8, Reg.r12), (.r9, .r13), (.r10, .r14), (.r11, .r15)].flatMap fun (x, y) =>
     [.alu .xor y (.reg x), .alu .and y (.reg .rax), .alu .xor x (.reg y)])
 
-/-- From `r = (r₀, r₁, r₂, r₃)` in r8–r11 and `w` in rax: `h₀ = r₂ >> 60 | 2^4 r₃` (rbp)
+/-- From `r = (r₀, r₁, r₂, r₃)` in r8–r11 and `w` in rax: `h₀ = r₂ >> 60 | 2^4 r₃` (r15)
 and `h₁ = r₃ >> 60` (r12), so that `h₀ + 2^64 h₁ = (2^64 r + w) >> 252`; and
 `l = (w, r₀, r₁, r₂ mod 2^60)` into r8–r11. -/
 def foldPrep : List Instr :=
-  [.mov .rbp (.reg .r10), .shift .shr .rbp 60,
+  [.mov .r15 (.reg .r10), .shift .shr .r15 60,
     .mov .rcx (.reg .r11), .alu .add .rcx (.reg .rcx), .alu .add .rcx (.reg .rcx),
-    .alu .add .rcx (.reg .rcx), .alu .add .rcx (.reg .rcx), .alu .or .rbp (.reg .rcx),
+    .alu .add .rcx (.reg .rcx), .alu .add .rcx (.reg .rcx), .alu .or .r15 (.reg .rcx),
     .mov .r12 (.reg .r11), .shift .shr .r12 60,
     .movImm64 .rcx 0x0fffffffffffffff, .alu .and .r10 (.reg .rcx),
     .mov .r11 (.reg .r10), .mov .r10 (.reg .r9), .mov .r9 (.reg .r8), .mov .r8 (.reg .rax)]
 
 /-- `h₀ c` into r13–r15. -/
 def foldMul : List Instr :=
-  [.mov .rax (.reg .rbp), .movImm64 .rcx orderLo, .mul .rcx, .mov .r13 (.reg .rax),
+  [.mov .rax (.reg .r15), .movImm64 .rcx orderLo, .mul .rcx, .mov .r13 (.reg .rax),
     .mov .r14 (.reg .rdx),
-    .mov .rax (.reg .rbp), .movImm64 .rcx orderHi, .mul .rcx, .alu .add .r14 (.reg .rax),
+    .mov .rax (.reg .r15), .movImm64 .rcx orderHi, .mul .rcx, .alu .add .r14 (.reg .rax),
     .alu .adc .rdx (.imm 0), .mov .r15 (.reg .rdx)]
 
 /-- `t = h c`: `2^64 c` added to r13–r15 under the mask `-h₁`. -/
@@ -64,17 +64,17 @@ def foldMask : List Instr :=
     .movImm64 .rax orderLo, .alu .and .rax (.reg .rcx), .movImm64 .rdx orderHi,
     .alu .and .rdx (.reg .rcx), .alu .add .r14 (.reg .rax), .alu .adc .r15 (.reg .rdx)]
 
-/-- `u = L - t` into rax, rcx, rdx, rbp. -/
+/-- `u = L - t` into rax, rcx, rdx, r13. -/
 def foldSub : List Instr :=
   [.movImm64 .rax orderLo, .alu .sub .rax (.reg .r13),
     .movImm64 .rcx orderHi, .alu .sbb .rcx (.reg .r14),
     .mov32 .rdx (.imm 0), .alu .sbb .rdx (.reg .r15),
-    .movImm64 .rbp orderTop, .alu .sbb .rbp (.imm 0)]
+    .movImm64 .r13 orderTop, .alu .sbb .r13 (.imm 0)]
 
 /-- `l + u` into r8–r11. -/
 def foldAdd : List Instr :=
   [.alu .add .r8 (.reg .rax), .alu .adc .r9 (.reg .rcx), .alu .adc .r10 (.reg .rdx),
-    .alu .adc .r11 (.reg .rbp)]
+    .alu .adc .r11 (.reg .r13)]
 
 /-- From the remainder `r < L` in r8–r11 and the next word `w` in rax: `l + L - h c`, below
 `2L` and congruent to `2^64 r + w`, for `2^64 r + w = h 2^252 + l`, into r8–r11. -/
