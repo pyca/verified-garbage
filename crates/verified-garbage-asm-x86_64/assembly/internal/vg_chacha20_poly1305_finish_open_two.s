@@ -30,9 +30,8 @@ vg_chacha20_poly1305_finish_open_two:
 	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	add rbx, 192
-	mov rbp, QWORD PTR [rcx+416]
-	sub rbp, 192
-	mov r12, QWORD PTR [rcx+392]
+	mov r12, QWORD PTR [rcx+416]
+	sub r12, 192
 	mov r13, QWORD PTR [rcx+400]
 	mov r14, QWORD PTR [rcx+408]
 	mov r15, rcx

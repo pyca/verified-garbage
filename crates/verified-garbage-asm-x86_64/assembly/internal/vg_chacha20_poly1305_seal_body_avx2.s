@@ -15,15 +15,14 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov rax, QWORD PTR [rsp+16]
 	mov r11, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
 	mov QWORD PTR [rax+16], r13
 	mov QWORD PTR [rax+24], r14
 	mov QWORD PTR [rax+32], r15
 	mov QWORD PTR [rax+40], r12
 	mov r15, rax
-	mov r12, r11
+	mov QWORD PTR [rax+8], r11
 	mov rbx, rdx
-	mov rbp, rcx
+	mov r12, rcx
 	mov r14, r8
 	mov r13, r9
 	movabs rax, 3684054920433006693
@@ -108,14 +107,14 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, rbx
-	mov rdx, rbp
+	mov rdx, r12
 	shr rdx, 4
 	je 25f
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
 25:
-	mov rdx, rbp
+	mov rdx, r12
 	and rdx, 15
 	jne 26f
 	je 28f
@@ -131,8 +130,9 @@ vg_chacha20_poly1305_seal_body_avx2:
 	add rax, 1
 28:
 27:
-	mov QWORD PTR [r15+592], rbp
+	mov QWORD PTR [r15+592], r12
 	mov QWORD PTR [r15+600], r13
+	mov r12, QWORD PTR [r15+8]
 	cmp r13, 449
 	jb 215f
 	mov rdx, QWORD PTR [r15+48]
@@ -583,8 +583,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	add rbx, 448
-	mov rbp, QWORD PTR [rcx+416]
-	mov r12, QWORD PTR [rcx+392]
+	mov r12, QWORD PTR [rcx+416]
 	mov r13, QWORD PTR [rcx+400]
 	mov r14, QWORD PTR [rcx+408]
 	mov r15, rcx
@@ -592,7 +591,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov r9, rcx
 	mov rsi, rcx
 	add rsi, 608
-	mov rdx, rbp
+	mov rdx, r12
 	call {vg_chacha20_poly1305_xor_last}
 	jmp 237f
 236:
@@ -707,8 +706,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	add rbx, 448
-	mov rbp, QWORD PTR [rcx+416]
-	mov r12, QWORD PTR [rcx+392]
+	mov r12, QWORD PTR [rcx+416]
 	mov r13, QWORD PTR [rcx+400]
 	mov r14, QWORD PTR [rcx+408]
 	mov r15, rcx
@@ -747,7 +745,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	vperm2i128 ymm10, ymm6, ymm7, 49
 	vmovdqu YMMWORD PTR [r9+224], ymm10
 	mov rsi, r9
-	mov rdx, rbp
+	mov rdx, r12
 	call {vg_chacha20_poly1305_xor_last}
 	jmp 239f
 238:
@@ -822,8 +820,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov QWORD PTR [rcx+336], r12
 	mov rbx, rsi
 	add rbx, 448
-	mov rbp, QWORD PTR [rcx+416]
-	mov r12, QWORD PTR [rcx+392]
+	mov r12, QWORD PTR [rcx+416]
 	mov r13, QWORD PTR [rcx+400]
 	mov r14, QWORD PTR [rcx+408]
 	mov r15, rcx
@@ -848,7 +845,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	vperm2i128 ymm10, ymm2, ymm3, 49
 	vmovdqu YMMWORD PTR [r9+96], ymm10
 	mov rsi, r9
-	mov rdx, rbp
+	mov rdx, r12
 	call {vg_chacha20_poly1305_xor_last}
 239:
 237:
@@ -1027,7 +1024,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	jmp 241f
 240:
 	mov rbx, r14
-	mov rbp, r13
+	mov r12, r13
 241:
 218:
 	test rdx, rdx
@@ -1086,7 +1083,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov rsi, r15
 	add rsi, 128
 	mov rbx, r14
-	mov rbp, r13
+	mov r12, r13
 216:
 	mov r15, rsi
 	sub r15, 128
@@ -1109,14 +1106,14 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, rbx
-	mov rdx, rbp
+	mov rdx, r12
 	shr rdx, 4
 	je 254f
 	call {vg_poly1305_blocks_avx2}
 	mov r15, rdi
 	sub r15, 448
 254:
-	mov rdx, rbp
+	mov rdx, r12
 	and rdx, 15
 	jne 255f
 	mov rdi, r15
@@ -1128,6 +1125,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov r15, rdi
 	sub r15, 448
 256:
+	mov r12, QWORD PTR [r15+8]
 	mov rdi, r15
 	add rdi, 448
 	mov esi, 0
@@ -1136,7 +1134,6 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov r15, rdi
 	sub r15, 448
 	mov rbx, QWORD PTR [r15]
-	mov rbp, QWORD PTR [r15+8]
 	mov r13, QWORD PTR [r15+16]
 	mov r14, QWORD PTR [r15+24]
 	mov r12, QWORD PTR [r15+40]
@@ -1153,7 +1150,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	mov eax, 0
 	add rax, 1
 29:
-	mov rsi, rbp
+	mov rsi, r12
 	sub rsi, rdx
 	add rsi, rbx
 	xor r9d, r9d
@@ -1193,7 +1190,7 @@ vg_chacha20_poly1305_seal_body_avx2:
 	sub r15, 448
 	jmp 27b
 255:
-	mov rsi, rbp
+	mov rsi, r12
 	sub rsi, rdx
 	add rsi, rbx
 	xor r9d, r9d

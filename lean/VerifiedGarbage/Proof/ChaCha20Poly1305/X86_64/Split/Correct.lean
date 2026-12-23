@@ -756,11 +756,11 @@ theorem sealSplitBody_correct (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly
   refine WP.seq (WP.mono_mx (hcal ▸ prologue_mx v) (hcal ▸ prologue_ok v hp) fun s₁ h₁ mx₁ => ?_)
   obtain hA : bytesAt s₁.mem (ad s₀) (AL s₀) = A s₀ :=
     bytesAt_frame h₁.fine (by rdisj_all) (Nat.le_of_lt (s₀.gpr .rcx).isLt)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
-    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
+    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, mx₂, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
   obtain st₃ : stateAt s₃.mem (off (cx s₀) 64) = Spec.ChaCha20.initState (K s₀) 0 (N s₀) := by
     rw [stateAt_frame f₃ (by rdisj_all), stateAt_frame f₂ (by rdisj_all), h₁.st]
@@ -802,7 +802,7 @@ theorem sealSplitBody_correct (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly
   refine WP.seq (WP.mono_mx (by decide +kernel) (finalizeTag_ok hp i₆)
     fun s₇ ⟨cs₇, rd₇, wr₇, rdi₇, f₇, tag₇⟩ mx₇ => ?_)
   refine WP.mono_mx (by decide +kernel) (restore_ok hp rdi₇ (i₆.saved.frame f₇ (by rdisj_all))
-    (by rw [cs₇ _ calleeSaved_rsp, i₆.rsp])
+    (by rw [cs₇ _ calleeSaved_rsp, i₆.rsp]) (by rw [cs₇ _ (by decide), i₆.rbp])
     (by rw [rd₇, i₆.rd]) (by rw [wr₇, i₆.wr])) fun s₈ ⟨cs₈, _, m₈⟩ mx₈ => ?_
   obtain R₄ := Repr.frame f₄ (by rdisj_all) (Repr.frame f₃ (by rdisj_all) (r₂ (otk s₀) [] h₁.poly))
   obtain T₇ := tag₇ _ _ (r₆ _ _ R₄)
@@ -842,11 +842,11 @@ theorem sealSplitBody_correctK (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Pol
   rw [hfd, hpd] at h₁
   obtain hA : bytesAt s₁.mem (ad s₀) (AL s₀) = A s₀ :=
     bytesAt_frame h₁.fine (by rdisj_all) (Nat.le_of_lt (s₀.gpr .rcx).isLt)
-  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .rbp) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
-    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.rbp]; exact hRDX s₀))
+  refine WP.seq (WP.mono (macPad_ok b hp (p := .rbx) (n := .r12) ⟨.inl rfl, .inl rfl⟩ (srcA hp)
+    h₁.inv.r15 h₁.inv.rsp h₁.inv.rd h₁.inv.wr h₁.rbx (by rw [h₁.inv.r12]; exact hRDX s₀))
     fun s₂ ⟨cs₂, rd₂, wr₂, f₂, mx₂, r₂⟩ => ?_)
   obtain i₂ := mac_inv hp h₁.inv cs₂ rd₂ wr₂ f₂
-  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (by rw [cs₂ _ (by decide), h₁.rbp]))
+  refine WP.seq (WP.mono_mx (by decide +kernel) (lengths_ok hp i₂ (slot_mac hp h₁.slot f₂))
     fun s₃ ⟨i₃, _, f₃, len₃⟩ mx₃ => ?_)
   obtain st₃ : stateAt s₃.mem (off (cx s₀) 64) = Spec.ChaCha20.initState (K s₀) 0 (N s₀) := by
     rw [stateAt_frame f₃ (by rdisj_all), stateAt_frame f₂ (by rdisj_all), h₁.st]
@@ -888,7 +888,7 @@ theorem sealSplitBody_correctK (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Pol
   refine WP.seq (WP.mono_mx (by decide +kernel) (finalizeTag_ok hp i₆)
     fun s₇ ⟨cs₇, rd₇, wr₇, rdi₇, f₇, tag₇⟩ mx₇ => ?_)
   refine WP.mono_mx (by decide +kernel) (restore_ok hp rdi₇ (i₆.saved.frame f₇ (by rdisj_all))
-    (by rw [cs₇ _ calleeSaved_rsp, i₆.rsp])
+    (by rw [cs₇ _ calleeSaved_rsp, i₆.rsp]) (by rw [cs₇ _ (by decide), i₆.rbp])
     (by rw [rd₇, i₆.rd]) (by rw [wr₇, i₆.wr])) fun s₈ ⟨cs₈, _, m₈⟩ mx₈ => ?_
   obtain R₄ := Repr.frame f₄ (by rdisj_all) (Repr.frame f₃ (by rdisj_all) (r₂ (otk s₀) [] h₁.poly))
   obtain T₇ := tag₇ _ _ (r₆ _ _ R₄)

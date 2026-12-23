@@ -337,7 +337,7 @@ theorem inner_xdepth (v : XorImpl) : (inner v).x86_64Depth ≤ 24 := by
   have hx := v.xdepth
   have hb := blocks_xdepth v.poly
   have hc := padRest_xdepth (dataCopy v.poly) v.poly 2
-  have ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .rbp
+  have ha := padSite_xdepth (dataCopy v.poly) v.poly .rbx .r12
   by_cases hv : v.poly = .avx2
   · rw [inner_avx2 v hv]
     rw [hv] at hb hc ha

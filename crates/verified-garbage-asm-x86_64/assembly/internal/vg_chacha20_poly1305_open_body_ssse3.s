@@ -7,15 +7,14 @@
 vg_chacha20_poly1305_open_body_ssse3:
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rax], rbx
-	mov QWORD PTR [rax+8], rbp
 	mov QWORD PTR [rax+16], r13
 	mov QWORD PTR [rax+24], r14
 	mov QWORD PTR [rax+32], r15
 	mov QWORD PTR [rax+40], r12
 	mov r15, rax
-	mov r12, r11
+	mov QWORD PTR [rax+8], r11
 	mov rbx, rdx
-	mov rbp, rcx
+	mov r12, rcx
 	mov r14, r8
 	mov r13, r9
 	movabs rax, 3684054920433006693
@@ -87,17 +86,17 @@ vg_chacha20_poly1305_open_body_ssse3:
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, rbx
-	mov rdx, rbp
+	mov rdx, r12
 	shr rdx, 4
 	je 23f
 	call {vg_poly1305_blocks}
 	mov r15, rdi
 	sub r15, 448
 23:
-	mov rdx, rbp
+	mov rdx, r12
 	and rdx, 15
 	je 24f
-	mov rsi, rbp
+	mov rsi, r12
 	sub rsi, rdx
 	add rsi, rbx
 	mov eax, 0
@@ -119,8 +118,9 @@ vg_chacha20_poly1305_open_body_ssse3:
 	mov r15, rdi
 	sub r15, 448
 24:
-	mov QWORD PTR [r15+592], rbp
+	mov QWORD PTR [r15+592], r12
 	mov QWORD PTR [r15+600], r13
+	mov r12, QWORD PTR [r15+8]
 	mov rdi, r15
 	add rdi, 448
 	mov rsi, r12
@@ -324,7 +324,6 @@ vg_chacha20_poly1305_open_body_ssse3:
 	mov r15, rdi
 	sub r15, 448
 	mov rbx, QWORD PTR [r15]
-	mov rbp, QWORD PTR [r15+8]
 	mov r13, QWORD PTR [r15+16]
 	mov r14, QWORD PTR [r15+24]
 	mov r12, QWORD PTR [r15+40]
