@@ -69,11 +69,11 @@ vg_hkdf_extract:
 	sub rsp, 3520
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
-	mov QWORD PTR [rsp+8], rbp
+	mov QWORD PTR [rsp+8], r14
 	mov QWORD PTR [rsp+16], r12
 	mov QWORD PTR [rsp+24], r13
 	mov rbx, rdx
-	mov rbp, rcx
+	mov r14, rcx
 	mov r12, r8
 	mov r13, QWORD PTR [rsp+3528]
 	mov rdx, rdi
@@ -90,7 +90,7 @@ vg_hkdf_extract:
 	add rdi, 32
 	mov rsi, QWORD PTR [r13+40]
 	mov rdx, rbx
-	mov rcx, rbp
+	mov rcx, r14
 	mov r8, rsp
 	add r8, 416
 	mov r11, QWORD PTR [r13+8]
@@ -100,14 +100,14 @@ vg_hkdf_extract:
 	mov rsi, rsp
 	add rsi, 224
 	mov rdx, QWORD PTR [r13+40]
-	add rdx, rbp
+	add rdx, r14
 	mov rcx, r12
 	mov r8, rsp
 	add r8, 416
 	mov r11, QWORD PTR [r13+16]
 	call r11
 	mov rbx, QWORD PTR [rsp]
-	mov rbp, QWORD PTR [rsp+8]
+	mov r14, QWORD PTR [rsp+8]
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
 	add rsp, 3520

@@ -242,7 +242,7 @@ section
 
 The code before the call and after it is checked by the taint analysis, from
 the registers the correctness proof pins (the arguments, then `rbx` and
-`rbp`); the call of `vg_aes_ctr32` is constant time by its own proof
+`r12`); the call of `vg_aes_ctr32` is constant time by its own proof
 (`AesCall.rel`).
 -/
 
@@ -261,7 +261,7 @@ theorem subkeys_relG {c : Impl.Aes.X86_64.Ctr32} {Z X : Addr → Region} (T : Ae
   have q4 : s₀.gpr .rcx = s₀'.gpr .rcx := by rw [hp.rcx, hp'.rcx]
   obtain ⟨_, hA⟩ : ∃ h, (taint.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) (.block subkeysPre) h).isSome =
       true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .rbp]) (.block subkeysPost) h).isSome = true :=
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.rbx, .r12]) (.block subkeysPost) h).isSome = true :=
     ⟨_, by taint_decide⟩
   have a := (RelCT.taint (A := taint) (P := fun a b => a = s₀ ∧ b = s₀') _
     (fun a b h => by
@@ -273,16 +273,16 @@ theorem subkeys_relG {c : Impl.Aes.X86_64.Ctr32} {Z X : Addr → Region} (T : Ae
       obtain ⟨rfl, rfl⟩ := h; exact ⟨smid_wp hp, smid_wp hp'⟩
   have c := (T.rel (P := fun s₁ s₂ => SMid s₀ W K S R s₁ ∧ SMid s₀' W K S R s₂) fun _ _ h =>
       ⟨W, K, S, R, ⟨h.1.pre, hp.scrPre h.1⟩, ⟨h.2.pre, hp'.scrPre h.2⟩, by rw [h.1.rsp, h.2.rsp, q]⟩).wp
-    (F₁ := fun (s : State) => s.gpr .rbx = K ∧ s.gpr .rbp = S)
-    (F₂ := fun (s : State) => s.gpr .rbx = K ∧ s.gpr .rbp = S) fun s₁ s₂ h =>
+    (F₁ := fun (s : State) => s.gpr .rbx = K ∧ s.gpr .r12 = S)
+    (F₂ := fun (s : State) => s.gpr .rbx = K ∧ s.gpr .r12 = S) fun s₁ s₂ h =>
       ⟨WP.mono (T.ok h.1.pre (hp.scrPre h.1)) fun _ hc =>
         ⟨by rw [hc.saved .rbx (by simp [calleeSaved]), h.1.rbx],
-          by rw [hc.saved .rbp (by simp [calleeSaved]), h.1.rbp]⟩,
+          by rw [hc.saved .r12 (by simp [calleeSaved]), h.1.r12]⟩,
        WP.mono (T.ok h.2.pre (hp'.scrPre h.2)) fun _ hc =>
         ⟨by rw [hc.saved .rbx (by simp [calleeSaved]), h.2.rbx],
-          by rw [hc.saved .rbp (by simp [calleeSaved]), h.2.rbp]⟩⟩
+          by rw [hc.saved .r12 (by simp [calleeSaved]), h.2.r12]⟩⟩
   have b := RelCT.taint (A := taint)
-    (P := fun s₁ s₂ => (s₁.gpr .rbx = K ∧ s₁.gpr .rbp = S) ∧ (s₂.gpr .rbx = K ∧ s₂.gpr .rbp = S)) _
+    (P := fun s₁ s₂ => (s₁.gpr .rbx = K ∧ s₁.gpr .r12 = S) ∧ (s₂.gpr .rbx = K ∧ s₂.gpr .r12 = S)) _
     (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl

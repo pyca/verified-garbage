@@ -118,7 +118,7 @@ structure CAt (W D : Addr) (R n : Nat) (t : State) : Prop where
 
 theorem mem3 {r : Reg} (hr : r ∈ [Reg.r13, .r15, .rsp]) :
     r ∈ calleeSaved ∧ r ≠ .rax ∧ r ≠ .rdx ∧ r ≠ .rcx ∧ r ≠ .r8 ∧ r ≠ .r9 ∧ r ≠ .r10 ∧ r ≠ .r11 ∧ r ≠ .r12 ∧
-      r ≠ .rbp := by
+      r ≠ .r14 := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> decide
 
@@ -160,8 +160,8 @@ theorem hash_st {lp : Loops} (hlp : Stitch.LoopsOk lp) (L : Lay K W SP) (h256 : 
 theorem back_pr (F : MulFacts) {t : State} (h : St K W SP R N A D al n T t) :
     WP isa (.block back) t
       (PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256)) :=
-  WP.mono (back_ok F h.bufs.one.env h.bufs.one.sl h.bufs.data.lt) fun _ ⟨g, _, r12, rbp, m, rd, wr, gp⟩ =>
-    ⟨⟨h.same m gp rd wr, _, g⟩, r12, rbp⟩
+  WP.mono (back_ok F h.bufs.one.env h.bufs.one.sl h.bufs.data.lt) fun _ ⟨g, _, r12, r14, m, rd, wr, gp⟩ =>
+    ⟨⟨h.same m gp rd wr, _, g⟩, r12, r14⟩
 
 theorem hashFront_pr (F : MulFacts) {lp : Loops} (hlp : Stitch.LoopsOk lp) (L : Lay K W SP) (h256 : 256 ≤ n)
     {t : State} (h : St K W SP R N A D al n T t) :
@@ -176,10 +176,10 @@ theorem lenCmp_st {t : State} (h : St K W SP R N A D al n T t) :
 theorem lenCmp_pr {F : MulFacts} {Q : Addr} {k : Nat} {t : State} (h : PR F K W SP R N A D al n T Q k t) :
     WP isa (.block lenCmp) t fun t' =>
       PR F K W SP R N A D al n T Q k t' ∧ t'.cf = some (decide (n < 256)) := by
-  obtain ⟨⟨hs, H, g⟩, r12, rbp⟩ := h
+  obtain ⟨⟨hs, H, g⟩, r12, r14⟩ := h
   obtain ⟨t₁, run, cf, gg, x, m, rd, wr⟩ := lenCmp_run hs.bufs.one.env hs.bufs.one.sl hs.bufs.data.lt
   exact WP.of_runBlock ⟨t₁, run, ⟨⟨hs.same m (fun r hr => gg r (mem3 hr).2.1) rd wr, H, by rw [x]; exact g.c,
-    by rw [x]; exact g.h⟩, by rw [gg _ (by decide), r12], by rw [gg _ (by decide), rbp]⟩, cf⟩
+    by rw [x]; exact g.h⟩, by rw [gg _ (by decide), r12], by rw [gg _ (by decide), r14]⟩, cf⟩
 
 theorem mid_pr (F : MulFacts) {lp : Loops} (hlp : Stitch.LoopsOk lp) (L : Lay K W SP) {t : State}
     (h : PR F K W SP R N A D al n T D n t ∧ t.cf = some (decide (n < 256))) :
@@ -383,7 +383,7 @@ theorem polyvalL_rel (F : MulFacts) {lp : Loops} (hlp : Stitch.LoopsOk lp) (hct 
       fun _ h => nomatch h⟩) polyA_check).wp
     (F₁ := PR F K W SP R N A D al n T A al) (F₂ := PR F K W SP R N A D al n T A al)
     fun t₁ t₂ h => ⟨polyA_wp (hP _ _ h).1, polyA_wp (hP _ _ h).2⟩
-  have r₂ := (rel_taintC [.r12, .rbp] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T A al t₁ ∧
+  have r₂ := (rel_taintC [.r12, .r14] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T A al t₁ ∧
       PR F K W SP R N A D al n T A al t₂) hDW hn (fun t₁ t₂ h => ⟨h.2.1.1.1.bufs.one, h.2.2.1.1.bufs.one, fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -416,7 +416,7 @@ theorem polyvalL_rel (F : MulFacts) {lp : Loops} (hlp : Stitch.LoopsOk lp) (hct 
     (F₁ := PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256))
     (F₂ := PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256))
     fun t₁ t₂ h => ⟨mid_pr F hlp L h.2.1, mid_pr F hlp L h.2.2⟩
-  have r₆ := (rel_taintC [.r12, .rbp] (P := fun t₁ t₂ => True ∧
+  have r₆ := (rel_taintC [.r12, .r14] (P := fun t₁ t₂ => True ∧
       PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256) t₁ ∧
       PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256) t₂) hDW hn
       (fun t₁ t₂ h => ⟨h.2.1.1.1.bufs.one, h.2.2.1.1.bufs.one, fun r hr => by
@@ -501,7 +501,7 @@ theorem decL_rel (F : MulFacts) {lp : Loops} (hlp : Stitch.LoopsOk lp) (hct : Lo
       fun _ h => nomatch h⟩) polyA_check).wp
     (F₁ := PR F K W SP R N A D al n T A al) (F₂ := PR F K W SP R N A D al n T A al)
     fun t₁ t₂ h => ⟨polyA_wp (hP _ _ h).1, polyA_wp (hP _ _ h).2⟩
-  have r₂ := (rel_taintC [.r12, .rbp] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T A al t₁ ∧
+  have r₂ := (rel_taintC [.r12, .r14] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T A al t₁ ∧
       PR F K W SP R N A D al n T A al t₂) hDW hn (fun t₁ t₂ h => ⟨h.2.1.1.1.bufs.one, h.2.2.1.1.bufs.one, fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -518,7 +518,7 @@ theorem decL_rel (F : MulFacts) {lp : Loops} (hlp : Stitch.LoopsOk lp) (hct : Lo
     (F₁ := PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256))
     (F₂ := PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256))
     fun t₁ t₂ h => ⟨back_pr F h.2.1, back_pr F h.2.2⟩
-  have r₅ := (rel_taintC [.r12, .rbp] (P := fun t₁ t₂ => True ∧
+  have r₅ := (rel_taintC [.r12, .r14] (P := fun t₁ t₂ => True ∧
       PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256) t₁ ∧
       PR F K W SP R N A D al n T (D + BitVec.ofNat 64 (256 * (n / 256))) (n % 256) t₂) hDW hn
       (fun t₁ t₂ h => ⟨h.2.1.1.1.bufs.one, h.2.2.1.1.bufs.one, fun r hr => by

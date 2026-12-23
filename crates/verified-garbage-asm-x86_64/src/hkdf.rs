@@ -51,7 +51,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHswA0AAPYEJABIiRwkSIlsJAhMiWQkEEyJbCQYSInTSInNTYnETIusJMgNAABIifpIifFIiedIg8cgSInmSIHG4AAAAEmJ4EmBwKABAABNi10AQf/TSInnSIPHIEmLdShIidpIielJieBJgcCgAQAATYtdCEH/00iJ50iDxyBIieZIgcbgAAAASYtVKEgB6kyJ4UmJ4EmBwKABAABNi10QQf/TSIscJEiLbCQITItkJBBMi2wkGEiBxMANAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezYDQAA9gQkALnADQAA"
+        r#".base64 "SIHswA0AAPYEJABIiRwkTIl0JAhMiWQkEEyJbCQYSInTSYnOTYnETIusJMgNAABIifpIifFIiedIg8cgSInmSIHG4AAAAEmJ4EmBwKABAABNi10AQf/TSInnSIPHIEmLdShIidpMifFJieBJgcCgAQAATYtdCEH/00iJ50iDxyBIieZIgcbgAAAASYtVKEwB8kyJ4UmJ4EmBwKABAABNi10QQf/TSIscJEyLdCQITItkJBBMi2wkGEiBxMANAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgezYDQAA9gQkALnADQAA"
 20:
 .base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 20b

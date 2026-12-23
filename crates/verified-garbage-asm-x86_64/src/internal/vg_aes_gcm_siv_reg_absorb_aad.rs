@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_reg_absorb_aad() {
     core::arch::naked_asm!(
-        r#".base64 "SInrSMHrBEiF2w=="
+        r#".base64 "TInzSMHrBEiF2w=="
 je 20f
 21:
 .base64 "80EPbzwkZkUP78BmRQ/vyWZFD+/SZg/v+mZED2/fZkQPOkTbAGZFD+/DZkQPb99mRA86RNsRZkUP79NmRA9v32ZEDzpE2wFmRQ/vy2ZED2/fZkQPOkTbEGZFD+/LZkUPb9lmQQ9z2whmRQ/v02ZBD3P5CGZFD+/BZkUPb9hmRA86RNkQZkUPcMBOZkUP78NmRQ9v2GZEDzpE2RBmRQ9wwE5mRQ/vw2ZBD2/SZkEP79BJg8QQSIPrAQ=="
 jne 21b
 20:
-.base64 "TInmSInpSIPhD0iFyQ=="
+.base64 "TInmTInxSIPhD0iFyQ=="
 je 22f
 .base64 "TIn/SIHHgAAAAGYP7//zD38/RTHS"
 23:

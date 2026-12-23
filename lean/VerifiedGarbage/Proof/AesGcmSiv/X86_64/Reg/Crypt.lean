@@ -227,7 +227,7 @@ structure CInv (K W SP : Addr) (R : Nat) (D : Addr) (n : Nat) (ciph : Spec.GcmSi
   x10 : t.xmm .xmm10 = (0 : BitVec 64) ++ BitVec.ofNat 64 1
   r12 : t.gpr .r12 = D + BitVec.ofNat 64 (16 * j)
   rbx : t.gpr .rbx = BitVec.ofNat 64 (n / 16 - j)
-  rbp : t.gpr .rbp = BitVec.ofNat 64 (n % 16)
+  r14 : t.gpr .r14 = BitVec.ofNat 64 (n % 16)
   data : bytesAt t.mem D n = GcmSiv.ctrPart ciph icb x (16 * j)
   frame : Frame [⟨D, n⟩] σ.mem t.mem
 
@@ -348,7 +348,7 @@ theorem crypt1_ok {K W SP : Addr} {R : Nat} (hR : R = 10 ∨ R = 14) {D : Addr} 
   · rw [m₄]; exact k₃
   · rw [x₄, x₃ _ (by decide) (by decide), hf.xmm _ (by decide), x9₁, I.x9, I.x10, ctrX_succ]
   · rw [xk _ (by decide) (by decide) (by decide), I.x10]
-  · rw [gk _ (by decide) (by decide), I.rbp]
+  · rw [gk _ (by decide) (by decide), I.r14]
   · rw [m₄]; exact d₃
   · rw [m₄]
     exact I.frame.trans (by rw [← m₁, ← hf.mem]; exact f₃)
@@ -472,7 +472,7 @@ theorem crypt4_ok {K W SP : Addr} {R : Nat} (hR : R = 10 ∨ R = 14) {D : Addr} 
   · rw [m₇]; exact y₃
   · rw [xk _ (by decide), c9]
   · rw [xk _ (by decide), c10]
-  · rw [gk _ (by decide) (by decide), I.rbp]
+  · rw [gk _ (by decide) (by decide), I.r14]
   · rw [m₇]; exact d₃
   · rw [m₇]
     exact I.frame.trans (by rw [← m₁, ← hf.mem]; exact ((f₀.trans f₁).trans f₂).trans f₃)
@@ -482,7 +482,7 @@ theorem crypt4_ok {K W SP : Addr} {R : Nat} (hR : R = 10 ∨ R = 14) {D : Addr} 
 theorem CInv.flags {K W SP : Addr} {R : Nat} {D : Addr} {n : Nat} {ciph : Spec.GcmSiv.Cipher} {icb x : List Byte}
     {d : BitVec 128} {σ : State} {j : Nat} {t : State} (I : CInv K W SP R D n ciph icb x d σ j t) (v : BitVec 64)
     (c o : Bool) : CInv K W SP R D n ciph icb x d σ j (arithFlags t v c o) :=
-  ⟨I.env.keep (fun _ _ => rfl) rfl rfl, I.rd, I.wr, I.rdi, I.rsi, I.r10, I.key, I.x9, I.x10, I.r12, I.rbx, I.rbp,
+  ⟨I.env.keep (fun _ _ => rfl) rfl rfl, I.rd, I.wr, I.rdi, I.rsi, I.r10, I.key, I.x9, I.x10, I.r12, I.rbx, I.r14,
     I.data, I.frame⟩
 
 /-- The start of `crypt`: the counter block from the tag, `aes`'s arguments,
@@ -494,7 +494,7 @@ theorem ctrInit_run {K W SP : Addr} {R : Nat} (hR : R = 10 ∨ R = 14) {t : Stat
       t₁.xmm .xmm10 = (0 : BitVec 64) ++ BitVec.ofNat 64 1 ∧
       t₁.gpr .rdi = W + BitVec.ofNat 64 248 ∧ t₁.gpr .rsi = BitVec.ofNat 64 R ∧
       t₁.gpr .r10 = W + BitVec.ofNat 64 248 + BitVec.ofNat 64 (16 * R) ∧
-      t₁.gpr .r12 = D ∧ t₁.gpr .rbp = BitVec.ofNat 64 (n % 16) ∧ t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧
+      t₁.gpr .r12 = D ∧ t₁.gpr .r14 = BitVec.ofNat 64 (n % 16) ∧ t₁.gpr .rbx = BitVec.ofNat 64 (n / 16) ∧
       t₁.zf = some (decide (n / 16 = 0)) ∧
       t₁.mem = t.mem ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr ∧ ∀ r ∈ [Reg.r13, .r15, .rsp], t₁.gpr r = t.gpr r := by
   have h15 := E.r15
@@ -645,11 +645,11 @@ theorem cryptTail_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨
   have E₂ : Env K W SP t₂ := E₁.keep (fun r _ => by rw [hf.gpr]) hf.rd hf.wr
   have h15 := E₂.r15
   have h12 : t₂.gpr .r12 = D + BitVec.ofNat 64 (16 * (n / 16)) := by rw [hf.gpr, g₁]; exact I.r12
-  have hbp : t₂.gpr .rbp = BitVec.ofNat 64 (n % 16) := by rw [hf.gpr, g₁]; exact I.rbp
+  have hbp : t₂.gpr .r14 = BitVec.ofNat 64 (n % 16) := by rw [hf.gpr, g₁]; exact I.r14
   have ww := E₂.perm.wW (show 128 + 16 ≤ 744 by decide)
   obtain ⟨t₃, run₃, hm₃, rsi₃, rdi₃, rcx₃, hg₃, hrd₃, hwr₃⟩ : ∃ t₃ : State, runBlock isa
       (ptr .rsi .r15 bO ++ ([.movdquStore (at_ .rsi 0) .xmm0, .mov .rdi (.reg .r12),
-        .mov .rcx (.reg .rbp)] : List Instr)) t₂ = some t₃ ∧
+        .mov .rcx (.reg .r14)] : List Instr)) t₂ = some t₃ ∧
       t₃.mem = t₂.mem.writeW (W + BitVec.ofNat 64 128) (t₂.xmm .xmm0) ∧
       t₃.gpr .rsi = W + BitVec.ofNat 64 128 ∧ t₃.gpr .rdi = D + BitVec.ofNat 64 (16 * (n / 16)) ∧
       t₃.gpr .rcx = BitVec.ofNat 64 (n % 16) ∧ (∀ r ∈ [Reg.r13, .r15, .rsp], t₃.gpr r = t₂.gpr r) ∧
@@ -730,7 +730,7 @@ theorem cryptRest_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨
       bytesAt t'.mem D n = Spec.GcmSiv.ctr ciph icb x := by
   have hn := hD.lt
   refine WP.seq (WP.mono (cblocks_ok hR hxl hD hDw hrest hj₀ I hz) fun t₂ I₂ => ?_)
-  obtain ⟨run₂, hy⟩ := test_run .rbp t₂ (k := n % 16) (by omega_arith) I₂.rbp
+  obtain ⟨run₂, hy⟩ := test_run .r14 t₂ (k := n % 16) (by omega_arith) I₂.r14
   refine WP.seq (WP.of_runBlock ⟨_, run₂, ?_⟩)
   have I₃ := I₂.flags (BitVec.ofNat 64 (n % 16)) false false
   refine WP.ite (decide (n % 16 = 0)) (by rw [← hy]; rfl) (fun h0 => WP.block_nil ?_) (fun h0 => ?_)
@@ -755,7 +755,7 @@ theorem crypt_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R =
     (E : Env K W SP t) {N A D : Addr} {al n : Nat} (S : Slots W R N A D al n t.mem) (hD : Buf K W SP t D n)
     (hDw : Covers [⟨D, n⟩] t.wr) : WP isa crypt t (CryptPost K W SP R D n t) := by
   have hn := hD.lt
-  obtain ⟨t₁, run₁, h9, h10, rdi, rsi, r10, r12, rbp, rbx, zf, m₁, rd₁, wr₁, g₁⟩ := ctrInit_run hR E S hn
+  obtain ⟨t₁, run₁, h9, h10, rdi, rsi, r10, r12, r14, rbx, zf, m₁, rd₁, wr₁, g₁⟩ := ctrInit_run hR E S hn
   obtain ⟨hrest, hc0⟩ := ctr_of_le16 h9
   have hxl : (bytesAt t.mem D n).length = n := Proof.Cmac.bytesAt_length _ _ _
   have hcl : ∀ y, (Spec.GcmSiv.ctxCiph t.mem (W + BitVec.ofNat 64 248) R y).length = 16 :=
@@ -763,7 +763,7 @@ theorem crypt_ok {K W SP : Addr} (L : Lay K W SP) {R : Nat} (hR : R = 10 ∨ R =
   have I₁ : CInv K W SP R D n (Spec.GcmSiv.ctxCiph t.mem (W + BitVec.ofNat 64 248) R)
       (Spec.GcmSiv.initialCounter (bytesAt t.mem W 16)) (bytesAt t.mem D n) (t₁.xmm .xmm9) t 0 t₁ :=
     ⟨E.keep g₁ rd₁ wr₁, rd₁, wr₁, rdi, rsi, r10, by rw [m₁], hc0.symm, h10,
-      by rw [r12, Nat.mul_zero, BitVec.add_zero], by rw [rbx, Nat.sub_zero], rbp,
+      by rw [r12, Nat.mul_zero, BitVec.add_zero], by rw [rbx, Nat.sub_zero], r14,
       by rw [m₁, Nat.mul_zero, GcmSiv.ctrPart_zero], by rw [m₁]; exact Frame.refl _ _⟩
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   exact WP.mono (cryptRest_ok L hR hxl hD hDw hrest hcl (Nat.zero_le _) I₁ (by rw [Nat.sub_zero]; exact zf))

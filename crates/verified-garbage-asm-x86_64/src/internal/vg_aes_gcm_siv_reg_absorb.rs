@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_reg_absorb() {
     core::arch::naked_asm!(
-        r#".base64 "SInrSMHrBEiF2w=="
+        r#".base64 "TInzSMHrBEiF2w=="
 je 20f
 .base64 "SIP7BA=="
 jb 21f
@@ -27,7 +27,7 @@ je 23f
 jne 24b
 23:
 20:
-.base64 "TInmSInpSIPhD0iFyQ=="
+.base64 "TInmTInxSIPhD0iFyQ=="
 je 25f
 .base64 "TIn/SIHHgAAAAGYP7//zD38/RTHS"
 26:

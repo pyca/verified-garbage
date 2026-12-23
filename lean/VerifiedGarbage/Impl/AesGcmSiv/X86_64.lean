@@ -385,12 +385,12 @@ def cmp : List Instr :=
     .mov32 .rax (imm 0), .alu32 .adc .rax (imm 0), .store (at_ .r15 okO) .rax]
 
 /-- Every byte of the data ANDed with `0 − ok` (`maskTail`): its whole
-blocks, then the rest. -/
-def mask : Prog isa :=
-  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
-      .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg .rbp),
+blocks, then the rest; the length in `L` (`rbp` unless given). -/
+def mask (L : Reg := .rbp) : Prog isa :=
+  .seq (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov L (.mem (at_ .r15 lenO)), .alu32 .xor .r11 (.reg .r11),
+      .alu .sub .r11 (.mem (at_ .r15 okO)), .alu32 .xor .r10 (.reg .r10), .mov .rcx (.reg L),
       .shift .shr .rcx 4, .alu .test .rcx (.reg .rcx)])
-    maskTail
+    (maskTail L)
 
 /-! ## The functions -/
 

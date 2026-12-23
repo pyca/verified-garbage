@@ -153,16 +153,16 @@ theorem expand_check : ∃ hc, (taint.check (sivT []) expand hc).isSome = true :
 open VG.Impl.AesGcm.X86_64 (at_ imm ptr) in
 open VG.Impl.AesGcmSiv.X86_64 (aadO alenO dataO lenO) in
 theorem polyA_check : ∃ hc, (taint.check (sivT []) (.block (hkey ++
-    ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr))) hc).isSome = true :=
+    ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr))) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem absorb_check (four : Bool) : ∃ hc, (taint.check (sivT [.r12, .rbp]) (absorb four) hc).isSome = true := by
+theorem absorb_check (four : Bool) : ∃ hc, (taint.check (sivT [.r12, .r14]) (absorb four) hc).isSome = true := by
   cases four <;> exact ⟨_, by taint_decide⟩
 
 open VG.Impl.AesGcm.X86_64 (at_ imm ptr) in
 open VG.Impl.AesGcmSiv.X86_64 (aadO alenO dataO lenO) in
 theorem polyD_check : ∃ hc, (taint.check (sivT [])
-    (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))]) hc).isSome = true :=
+    (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))]) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem lens_check : ∃ hc, (taint.check (sivT []) (.block lens) hc).isSome = true := ⟨_, by taint_decide⟩
@@ -272,16 +272,16 @@ variable {F : MulFacts}
 def PG (F : MulFacts) (K W SP : Addr) (R : Nat) (N A D : Addr) (al n : Nat) (T : Addr) (t : State) : Prop :=
   St K W SP R N A D al n T t ∧ ∃ H, GReg F H t
 
-/-- `PG`, with an input and its length in `r12` and `rbp`. -/
+/-- `PG`, with an input and its length in `r12` and `r14`. -/
 def PR (F : MulFacts) (K W SP : Addr) (R : Nat) (N A D : Addr) (al n : Nat) (T : Addr) (Q : Addr) (k : Nat) (t : State) : Prop :=
-  PG F K W SP R N A D al n T t ∧ t.gpr .r12 = Q ∧ t.gpr .rbp = BitVec.ofNat 64 k
+  PG F K W SP R N A D al n T t ∧ t.gpr .r12 = Q ∧ t.gpr .r14 = BitVec.ofNat 64 k
 
 /-- A pointer and a length loaded from their slots. -/
 theorem ld_ok {u : State} (Eu : Env K W SP u) {o : Nat} {P : Addr} {k : Nat} (h₁ : 200 ≤ o) (h₂ : o + 16 ≤ 248)
     (hP : u.mem.readW (W + BitVec.ofNat 64 o) 64 = P)
     (hk : u.mem.readW (W + BitVec.ofNat 64 (o + 8)) 64 = BitVec.ofNat 64 k) :
-    ∃ u' : State, runBlock isa [.mov .r12 (.mem (at_ .r15 o)), .mov .rbp (.mem (at_ .r15 (o + 8)))] u = some u' ∧
-      u'.gpr .r12 = P ∧ u'.gpr .rbp = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .r12 → r ≠ .rbp → u'.gpr r = u.gpr r) ∧
+    ∃ u' : State, runBlock isa [.mov .r12 (.mem (at_ .r15 o)), .mov .r14 (.mem (at_ .r15 (o + 8)))] u = some u' ∧
+      u'.gpr .r12 = P ∧ u'.gpr .r14 = BitVec.ofNat 64 k ∧ (∀ r, r ≠ .r12 → r ≠ .r14 → u'.gpr r = u.gpr r) ∧
       u'.xmm = u.xmm ∧ u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr := by
   have h15 := Eu.r15
   obtain r₁ := Eu.perm.wR (show o + 8 ≤ 744 by omega_arith)
@@ -300,10 +300,10 @@ theorem St.same {t t' : State} (h : St K W SP R N A D al n T t) (hm : t'.mem = t
     (by rw [hm]; exact Frame.refl _ _) hrd hwr
 
 theorem polyA_wp {t : State} (h : St K W SP R N A D al n T t) :
-    WP isa (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr))) t
+    WP isa (.block (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr))) t
       (PR F K W SP R N A D al n T A al) := by
-  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .rbp (.mem (at_ .r15 alenO))] : List Instr)) =
-    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .rbp (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl,
+  rw [show (hkey ++ ([.mov .r12 (.mem (at_ .r15 aadO)), .mov .r14 (.mem (at_ .r15 alenO))] : List Instr)) =
+    hkey ++ ([.mov .r12 (.mem (at_ .r15 216)), .mov .r14 (.mem (at_ .r15 (216 + 8)))] : List Instr) from rfl,
     WP.block_append_iff]
   refine WP.mono (hkey_ok (F := F) h.bufs.one.env) fun t₁ ⟨g₁, _, m₁, rd₁, wr₁, sv₁⟩ => ?_
   have E₁ : Env K W SP t₁ := h.bufs.one.env.of_saved sv₁ rd₁ wr₁
@@ -311,12 +311,12 @@ theorem polyA_wp {t : State} (h : St K W SP R N A D al n T t) :
     (by decide) (m₁ ▸ h.bufs.one.sl.aad) (m₁ ▸ h.bufs.one.sl.alen)
   refine WP.of_runBlock ⟨t₂, run₂, ⟨h.same (m₂.trans m₁) (fun r hr => ?_) (rd₂.trans rd₁) (wr₂.trans wr₁),
     _, by rw [x₂]; exact g₁.c, by rw [x₂]; exact g₁.h⟩, r12₂, rbp₂⟩
-  have hne : r ≠ .r12 ∧ r ≠ .rbp ∧ r ∈ calleeSaved := by
+  have hne : r ≠ .r12 ∧ r ≠ .r14 ∧ r ∈ calleeSaved := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide
   rw [g₂ r hne.1 hne.2.1, sv₁ r hne.2.2]
 
 theorem polyD_wp {t : State} (h : PG F K W SP R N A D al n T t) :
-    WP isa (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .rbp (.mem (at_ .r15 lenO))]) t
+    WP isa (.block [.mov .r12 (.mem (at_ .r15 dataO)), .mov .r14 (.mem (at_ .r15 lenO))]) t
       (PR F K W SP R N A D al n T D n) := by
   obtain ⟨hs, H, g⟩ := h
   obtain ⟨t₂, run₂, r12₂, rbp₂, g₂, x₂, m₂, rd₂, wr₂⟩ := ld_ok hs.bufs.one.env (o := 232) (P := D) (k := n) (by decide)
@@ -328,8 +328,8 @@ theorem polyD_wp {t : State} (h : PG F K W SP R N A D al n T t) :
 
 theorem absorb_st (four : Bool) (L : Lay K W SP) {Q : Addr} {k : Nat} {t : State} (hQ : Buf K W SP t Q k)
     (h : PR F K W SP R N A D al n T Q k t) : WP isa (absorb four) t (PG F K W SP R N A D al n T) := by
-  obtain ⟨⟨hs, H, g⟩, r12, rbp⟩ := h
-  refine WP.mono (absorb_ok four L hs.bufs.one.env g hQ r12 rbp) fun _ P => ?_
+  obtain ⟨⟨hs, H, g⟩, r12, r14⟩ := h
+  refine WP.mono (absorb_ok four L hs.bufs.one.env g hQ r12 r14) fun _ P => ?_
   exact ⟨hs.frame P.env P.frame (fun q hq => by
       simp only [List.mem_singleton] at hq; subst hq; exact L.w_w (.inr (by decide)) (by decide) (by decide))
       (frA (d := 128) (k := 16) (by decide) P.frame) P.rd P.wr, H, P.g⟩
@@ -373,7 +373,7 @@ theorem polyval_rel (F : MulFacts) (L : Lay K W SP) {P : State → State → Pro
       fun _ h => nomatch h⟩) polyA_check).wp
     (F₁ := PR F K W SP R N A D al n T A al) (F₂ := PR F K W SP R N A D al n T A al)
     fun t₁ t₂ h => ⟨polyA_wp (hP _ _ h).1, polyA_wp (hP _ _ h).2⟩
-  have r₂ := (rel_taintC [.r12, .rbp] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T A al t₁ ∧
+  have r₂ := (rel_taintC [.r12, .r14] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T A al t₁ ∧
       PR F K W SP R N A D al n T A al t₂) hDW hn (fun t₁ t₂ h => ⟨h.2.1.1.1.bufs.one, h.2.2.1.1.bufs.one, fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -385,7 +385,7 @@ theorem polyval_rel (F : MulFacts) (L : Lay K W SP) {P : State → State → Pro
       hDW hn (fun t₁ t₂ h => ⟨h.2.1.1.bufs.one, h.2.2.1.bufs.one, fun _ h => nomatch h⟩) polyD_check).wp
     (F₁ := PR F K W SP R N A D al n T D n) (F₂ := PR F K W SP R N A D al n T D n)
     fun t₁ t₂ h => ⟨polyD_wp h.2.1, polyD_wp h.2.2⟩
-  have r₄ := (rel_taintC [.r12, .rbp] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T D n t₁ ∧
+  have r₄ := (rel_taintC [.r12, .r14] (P := fun t₁ t₂ => True ∧ PR F K W SP R N A D al n T D n t₁ ∧
       PR F K W SP R N A D al n T D n t₂) hDW hn (fun t₁ t₂ h => ⟨h.2.1.1.1.bufs.one, h.2.2.1.1.bufs.one, fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
@@ -733,7 +733,7 @@ theorem recv_check : ∃ hc, (taint.check (Taint.ofRegs [.rcx, .r15]) (.block re
 theorem cmp_check : ∃ hc, (taint.check (sivT []) (.block Impl.AesGcmSiv.X86_64.cmp) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem mask_check : ∃ hc, (taint.check (sivT []) mask hc).isSome = true := ⟨_, by taint_decide⟩
+theorem mask_check : ∃ hc, (taint.check (sivT []) (mask .r14) hc).isSome = true := ⟨_, by taint_decide⟩
 
 theorem fin_check : ∃ hc, (taint.check (sivT [])
     (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)) hc).isSome = true := ⟨_, by taint_decide⟩
@@ -757,7 +757,7 @@ theorem cmp_st {K W SP : Addr} (L : Lay K W SP) {R : Nat} {N A D T : Addr} {al n
   · exact .inr rfl
 
 theorem mask_st {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : State}
-    (h : StO K W SP R N A D al n T t) : WP isa mask t (St K W SP R N A D al n T) := by
+    (h : StO K W SP R N A D al n T t) : WP isa (mask .r14) t (St K W SP R N A D al n T) := by
   have hok : t.mem.readW (W + BitVec.ofNat 64 192) 64 =
       if t.mem.readW (W + BitVec.ofNat 64 192) 64 = 1#64 then 1#64 else 0#64 := by
     rcases h.2 with h' | h' <;> rw [h'] <;> decide
@@ -825,7 +825,7 @@ theorem openTail_rel {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat}
   have i : RelCT isa (fun t₁ t₂ => True ∧
         (StO K W SP R N A D al n T t₁ ∧ t₁.zf = some (decide (v = 0#64))) ∧
         (StO K W SP R N A D al n T t₂ ∧ t₂.zf = some (decide (v = 0#64))))
-      (Code.iteCold .e mask (.block []))
+      (Code.iteCold .e (mask .r14) (.block []))
       fun t₁ t₂ => True ∧ St K W SP R N A D al n T t₁ ∧ St K W SP R N A D al n T t₂ :=
     RelCT.iteCold (RelCT.ite (fun t₁ t₂ h => (h.2.1.2.trans h.2.2.2.symm : t₁.zf = t₂.zf))
       (r₆.mono (fun _ _ h => ⟨trivial, h.1.2.1.1, h.1.2.2.1⟩) fun _ _ h => h)
@@ -838,7 +838,7 @@ theorem openTail_rel {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat}
 outcome. -/
 theorem probe_ax {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : State}
     (h : StO K W SP R N A D al n T t) :
-    WP isa (.seq mask (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore))) t fun s' =>
+    WP isa (.seq (mask .r14) (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore))) t fun s' =>
       s'.gpr .rax = t.mem.readW (W + BitVec.ofNat 64 192) 64 := by
   have hok : t.mem.readW (W + BitVec.ofNat 64 192) 64 =
       if t.mem.readW (W + BitVec.ofNat 64 192) 64 = 1#64 then 1#64 else 0#64 := by
@@ -864,7 +864,7 @@ theorem probe_ax {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : St
 /-- The comparison's outcome, from what `open` returns after it. -/
 theorem ok_of {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat} {t : State} {r : Option (List Byte)}
     {D' : Addr} {n' : Nat} (h : StO K W SP R N A D al n T t)
-    (hw : WP isa (.seq mask (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore))) t fun s' =>
+    (hw : WP isa (.seq (mask .r14) (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore))) t fun s' =>
       openPost r s' D' n') :
     t.mem.readW (W + BitVec.ofNat 64 192) 64 = if r.isSome then 1#64 else 0#64 := by
   obtain ⟨_, s₁, e₁, q₁⟩ := hw
@@ -889,7 +889,7 @@ runs' comparisons have the same outcome, which `open` may leak. -/
 theorem open_relG {m₁ m₂ : Prog isa} {s₀ s₀' : State} (hp : openPre s₀) (hp' : openPre s₀')
     (hq : openX86_64.pub s₀ s₀')
     (hw : ∀ {s : State}, openPre s → WP isa (.seq (openHead (.seq m₁ m₂))
-      (.seq mask (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
+      (.seq (mask .r14) (.block (([.mov .rax (.mem (at_ .r15 okO))] : List Instr) ++ restore)))) s fun s' =>
       gprPreserved s s' ∧ openX86_64.post s s')
     {K W SP : Addr} {R : Nat} {N A D T : Addr} {al n : Nat}
     (hDW : (⟨D, n⟩ : Region).Disjoint ⟨W, 744⟩) (hn : n ≤ 2 ^ 64)

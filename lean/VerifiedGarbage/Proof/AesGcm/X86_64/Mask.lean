@@ -80,12 +80,12 @@ theorem mask_block (v : BitVec 128) (c : Bool) : XBinOp.eval .pand v (maskV c) =
 theorem xmm_setXmm' (s : State) (r : XReg) (v : BitVec 128) (r' : XReg) :
     (s.setXmm r v).xmm r' = if r' = r then v else s.xmm r' := rfl
 
-theorem maskByteStep_ok (s : State) {P : Addr} {j L : Nat} {c : Bool} (h12 : s.gpr .r12 = P)
+theorem maskByteStep_ok (s : State) {P : Addr} {j L : Nat} {c : Bool} {R : Reg} (h12 : s.gpr .r12 = P)
     (h10 : s.gpr .r10 = BitVec.ofNat 64 j) (h11 : s.gpr .r11 = 0 - (if c then 1 else 0))
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 L)
+    (hbp : s.gpr R = BitVec.ofNat 64 L) (hR : R ≠ .rax ∧ R ≠ .r10)
     (rq : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 j) 1) (wq : InRegions s.wr (P + BitVec.ofNat 64 j) 1) :
     ∃ s', runBlock isa [.movzx8 .rax maskByte, .alu .and .rax (.reg .r11), .store8 maskByte .rax,
-        .alu .add .r10 (imm 1), .alu .cmp .r10 (.reg .rbp)] s = some s' ∧
+        .alu .add .r10 (imm 1), .alu .cmp .r10 (.reg R)] s = some s' ∧
       s'.mem = s.mem.writeW (P + BitVec.ofNat 64 j) ((if c then s.mem (P + BitVec.ofNat 64 j) else 0 : Byte)) ∧
       s'.gpr .r10 = BitVec.ofNat 64 j + 1 ∧
       s'.zf = some (BitVec.ofNat 64 j + 1 - BitVec.ofNat 64 L == 0) ∧
@@ -95,7 +95,7 @@ theorem maskByteStep_ok (s : State) {P : Addr} {j L : Nat} {c : Bool} (h12 : s.g
   refine ⟨_, by mrun [ea, rq, wq], ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [mem_setReg, mem_arithFlags, h11, mask_byte]
   · simp [gpr_setReg, h10]
-  · simp [h10, hbp]
+  · simp [h10, hbp, gpr_setReg, hR.1, hR.2]
   · intro r h₁ h₂; simp [gpr_setReg, h₁, h₂]
   all_goals rfl
 
@@ -231,15 +231,16 @@ theorem maskBlocks_wp {s t : State} {D : Addr} {n : Nat} {c : Bool} {i : Nat} (h
 theorem maskBytes_wp {s t : State} {D : Addr} {n : Nat} {c : Bool} {j : Nat} (hn : n < 2 ^ 64)
     (hD : Covers [⟨D, n⟩] (s.rd ++ s.wr)) (hDw : Covers [⟨D, n⟩] s.wr)
     (h12 : s.gpr .r12 = D) (h11 : s.gpr .r11 = 0 - (if c then 1 else 0))
-    (hbp : s.gpr .rbp = BitVec.ofNat 64 n) (hj : j < n) (ht : MInv s t D c j) :
-    WP isa maskBytes t fun t' => MInv s t' D c n := by
+    {R : Reg} (hbp : s.gpr R = BitVec.ofNat 64 n) (hR : R ≠ .rax ∧ R ≠ .r10 ∧ R ≠ .rcx) (hj : j < n)
+    (ht : MInv s t D c j) :
+    WP isa (maskBytes R) t fun t' => MInv s t' D c n := by
   refine WP.loop (M := isa) (c := .ne)
     (fun (k : Nat) (t : State) => ∃ j, k = n - j ∧ j < n ∧ MInv s t D c j) ?_ (n - j) t ⟨j, rfl, hj, ht⟩
   rintro k t ⟨j, rfl, hj, ht⟩
   obtain ⟨t', run', mem', r10', zf', g', rd', wr'⟩ := maskByteStep_ok t (P := D) (j := j) (L := n) (c := c)
     (by rw [ht.keep _ (by decide) (by decide) (by decide), h12]) ht.r10
     (by rw [ht.keep _ (by decide) (by decide) (by decide), h11])
-    (by rw [ht.keep _ (by decide) (by decide) (by decide), hbp]) (by rw [ht.rd, ht.wr]; exact in_of_covers hD hj hn)
+    (by rw [ht.keep _ hR.1 hR.2.1 hR.2.2, hbp]) ⟨hR.1, hR.2.1⟩ (by rw [ht.rd, ht.wr]; exact in_of_covers hD hj hn)
     (by rw [ht.wr]; exact in_of_covers hDw hj hn)
   refine WP.of_runBlock ⟨t', run', ?_⟩
   have hmem : t'.mem = writeBytes s.mem D (masked s.mem D c (j + 1)) := by
@@ -264,10 +265,11 @@ theorem ofNat_shr4 {n : Nat} (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 4 = BitVe
 and the registers but `rax`, `r10` and `rcx` as they were. -/
 theorem maskTail_wp {s : State} {D : Addr} {n : Nat} {c : Bool} (hn : n < 2 ^ 64)
     (hD : Covers [⟨D, n⟩] (s.rd ++ s.wr)) (hDw : Covers [⟨D, n⟩] s.wr)
-    (h12 : s.gpr .r12 = D) (h11 : s.gpr .r11 = 0 - (if c then 1 else 0)) (hbp : s.gpr .rbp = BitVec.ofNat 64 n)
+    (h12 : s.gpr .r12 = D) (h11 : s.gpr .r11 = 0 - (if c then 1 else 0)) {R : Reg}
+    (hbp : s.gpr R = BitVec.ofNat 64 n)
     (h10 : s.gpr .r10 = BitVec.ofNat 64 0) (hcx : s.gpr .rcx = BitVec.ofNat 64 (n / 16))
-    (hzf : s.zf = some (decide (n / 16 = 0))) :
-    WP isa maskTail s fun t => MInv s t D c n := by
+    (hzf : s.zf = some (decide (n / 16 = 0))) (hR : R ≠ .rax ∧ R ≠ .r10 ∧ R ≠ .rcx := by decide) :
+    WP isa (maskTail R) s fun t => MInv s t D c n := by
   have inv₀ : MInv s s D c 0 :=
     ⟨h10, by cases c <;> simp [masked, bytesAt, writeBytes_nil], fun _ _ _ _ => rfl, rfl, rfl⟩
   have words : WP isa (.ite .e (.block []) (.seq (.block maskX) maskBlocks)) s
@@ -284,11 +286,11 @@ theorem maskTail_wp {s : State} {D : Addr} {n : Nat} {c : Bool} (hn : n < 2 ^ 64
         ⟨by rw [g₁, h10], by rw [m₁]; simpa using inv₀.mem, fun r _ _ _ => by rw [g₁], rd₁, wr₁⟩
         (by rw [g₁, hcx, Nat.sub_zero]) x0₁
   refine WP.seq (WP.mono words fun t ht => ?_)
-  obtain ⟨t₁, run₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.alu .cmp .r10 (.reg .rbp)] t = some t₁ ∧
+  obtain ⟨t₁, run₁, zf₁, g₁, m₁, rd₁, wr₁⟩ : ∃ t₁, runBlock isa [.alu .cmp .r10 (.reg R)] t = some t₁ ∧
       t₁.zf = some (decide (16 * (n / 16) = n)) ∧ t₁.gpr = t.gpr ∧ t₁.mem = t.mem ∧ t₁.rd = t.rd ∧
       t₁.wr = t.wr := by
     refine ⟨_, by mrun [], ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [zf_arithFlags, ht.r10, ht.keep .rbp (by decide) (by decide) (by decide), hbp]
+    · simp only [zf_arithFlags, ht.r10, ht.keep R hR.1 hR.2.1 hR.2.2, hbp]
       rw [Offset.ofNat_sub_ofNat_beq (by omega_arith) (by omega_arith)]
     all_goals rfl
   have ht₁ : MInv s t₁ D c (16 * (n / 16)) :=
@@ -297,6 +299,6 @@ theorem maskTail_wp {s : State} {D : Addr} {n : Nat} {c : Bool} (hn : n < 2 ^ 64
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   refine WP.ite (decide (16 * (n / 16) = n)) zf₁ (fun hb => WP.block_nil ?_) (fun hb => ?_)
   · rw [← of_decide_eq_true hb]; exact ht₁
-  · exact maskBytes_wp hn hD hDw h12 h11 hbp (by have := of_decide_eq_false hb; omega_arith) ht₁
+  · exact maskBytes_wp hn hD hDw h12 h11 hbp hR (by have := of_decide_eq_false hb; omega_arith) ht₁
 
 end VG.Proof.AesGcm.X86_64

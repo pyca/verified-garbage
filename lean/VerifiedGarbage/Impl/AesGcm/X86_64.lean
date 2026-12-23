@@ -192,18 +192,18 @@ def maskBlocks : Prog isa :=
   .loop (.block [.movdquLoad .xmm1 maskByte, .xop (.bin .pand .xmm1 .xmm0), .movdquStore maskByte .xmm1,
     .alu .add .r10 (imm 16), .alu .sub .rcx (imm 1)]) .ne
 
-/-- The bytes at `r12` from `r10` to `rbp` ANDed with the mask in `r11`, one
+/-- The bytes at `r12` from `r10` to `L` (`rbp` unless given) ANDed with the mask in `r11`, one
 at a time. -/
-def maskBytes : Prog isa :=
+def maskBytes (L : Reg := .rbp) : Prog isa :=
   .loop (.block [.movzx8 .rax maskByte, .alu .and .rax (.reg .r11), .store8 maskByte .rax,
-    .alu .add .r10 (imm 1), .alu .cmp .r10 (.reg .rbp)]) .ne
+    .alu .add .r10 (imm 1), .alu .cmp .r10 (.reg L)]) .ne
 
-/-- The `rbp` bytes at `r12` ANDed with the mask in `r11` (`0 − ok`): the
+/-- The `L` (`rbp` unless given) bytes at `r12` ANDed with the mask in `r11` (`0 − ok`): the
 whole blocks (`rcx = ⌊rbp / 16⌋` of them, ZF set if none), with the mask in
 `xmm0`, then the last `rbp mod 16` bytes, from `r10 = 0`. -/
-def maskTail : Prog isa :=
+def maskTail (L : Reg := .rbp) : Prog isa :=
   .seq (.ite .e (.block []) (.seq (.block maskX) maskBlocks))
-    (.seq (.block [.alu .cmp .r10 (.reg .rbp)]) (.ite .e (.block []) maskBytes))
+    (.seq (.block [.alu .cmp .r10 (.reg L)]) (.ite .e (.block []) (maskBytes L)))
 
 /-- `rcx := min (16 - rbx, rbp)`. -/
 def minLen : Prog isa :=

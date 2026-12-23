@@ -5,7 +5,7 @@
 // gives.
 
 vg_aes_gcm_siv_reg_absorb:
-	mov rbx, rbp
+	mov rbx, r14
 	shr rbx, 4
 	test rbx, rbx
 	je 20f
@@ -219,7 +219,7 @@ vg_aes_gcm_siv_reg_absorb:
 23:
 20:
 	mov rsi, r12
-	mov rcx, rbp
+	mov rcx, r14
 	and rcx, 15
 	test rcx, rcx
 	je 25f
