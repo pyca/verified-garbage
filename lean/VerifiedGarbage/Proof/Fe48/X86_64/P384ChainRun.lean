@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Chain
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainInit
 public import VerifiedGarbage.Proof.Weierstrass.Tangent
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
@@ -9,7 +10,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 `winCode` runs its two checked parts (`Proof/Fe48/X86_64/P384Chain.lean`) from the elements `wK0` back to them
 (`win_wp`), with the values `winNext I` (`win_next`): the window's four doublings and addition (`Tangent.lean`'s `tanWin`,
-`win_vals`), so that the point it leaves is `16 R + B` in tangent coordinates (`win_math`).
+`win_vals`), so that the point it leaves is `16 R + B` in tangent coordinates (`win_math`). The chain's start
+(`iniCode`) leaves a window's elements too (`ini_wp`), with the first column in tangent coordinates (`ini_math`).
 -/
 
 @[expose] public section
@@ -142,6 +144,54 @@ theorem win_math (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) (I : WinIn C.
     simp only [wL_Co, wP_Cp, fin2]; grind
   simp only [winNext]
   rw [← hc]; exact w
+
+end
+
+/-! ## The chain's start -/
+
+open VG.Proof.Fe48.X86_64.P384ChainInit VG.Impl.Fe48.X86_64.P384ChainInit
+
+theorem iC0_eq : iC0.inlineAll = seqC sqrNI mulNI iB0 := rfl
+
+/-- The chain's start, run: from the column to a window's elements. -/
+theorem ini_wp (I : IniIn pp) {s₀ : State} (hc : Ctx parW s₀)
+    (hH : HoldsS U 0 8 s₀ iK0 fun i => evF (iEnv I) (iS0.getD i [])) :
+    WP isa iniCode.inlineAll s₀ fun s => Vs parW s₀ s ∧ Ctx parW s ∧
+      HoldsS U 0 8 s wK0 fun i => evF (iEnv I) (iS1.getD i []) := by
+  show WP isa iC0.inlineAll s₀ _
+  rw [iC0_eq]
+  exact chunk_okW (iEnv I) ini_run0 ini_num0 ini_sym0 ini_obl0 (ini_ok0 I) (Vs.refl _ s₀) hc hH
+
+section
+variable {m : Nat} [NeZero m]
+
+/-- The first window's inputs: the first column at the scale `z`. -/
+def iniWin (I : IniIn m) : WinIn m :=
+  ⟨iL_Xo I, iL_No I, iL_Ho I, iL_Lo I, I.xc, I.nc, I.zc, I.U0, iL_Co I, I.U2, I.U3⟩
+
+/-- What the chain's start leaves is the first window's start. -/
+theorem ini_next (I : IniIn m) : ∀ i < wK0.length,
+    evF (iEnv I) (iS1.getD i []) = evF (wEnv (iniWin I)) (wS0.getD i []) := by
+  intro i hi
+  rcases lt15W hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [iS1, wS0, List.getD_cons_succ, List.getD_cons_zero, evF, iEnv, iVal, wEnv, wVal, iniWin, Bool.cond_false,
+      fin1, iL_Xo, iL_No, iL_Ho, iL_Lo, iL_Co] <;> grind
+
+end
+
+section
+open VG.Proof.Weierstrass Spec.Weierstrass
+variable {C : Curve}
+
+/-- The chain's start's math: the column `B` at the scale `z` (`x = a z²`, `n = 2 b z³`) in tangent coordinates. -/
+theorem ini_math (hC : Law C) (I : IniIn C.p) {B : Point C} (hS : Scl C I.xc I.nc I.zc B) :
+    TInv C (iniWin I).X (iniWin I).N ((iniWin I).H * (iniWin I).C) (iniWin I).L B := by
+  obtain ⟨hz, a, b, rfl, hxa, hnb⟩ := hS
+  have hz2 : I.zc * I.zc ≠ 0 := hC.mul_ne_zero hz hz
+  refine ⟨⟨b * ((I.zc * I.zc) * (I.zc * I.zc) * (I.zc * I.zc)), ?_, Or.inr ⟨cube_ne_zero hC hz2, ?_, rfl⟩⟩, ?_⟩
+  · simp only [iniWin, iL_No, iP_Np, iP_a, iP_ZZ0, hnb]; grind
+  · simp only [iniWin, iL_Xo, iP_Xp, iP_ZZ0, iL_Ho, iL_Co, hxa]; grind
+  · simp only [iniWin, iL_Xo, iP_Xp, iL_Lo, iP_Lp, iP_Z4, iP_Lr, iP_ZZ0, iL_Ho, iL_Co, fin3]; grind
 
 end
 
