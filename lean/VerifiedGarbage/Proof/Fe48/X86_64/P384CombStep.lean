@@ -1,0 +1,217 @@
+module
+
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384CombSel
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384Digits
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384TreeCode
+
+/-!
+# P-384 on x86-64 with AVX512_IFMA: the comb step from the scalar and the tables
+
+The selection (`CombSel.selCode`) leaves in the comb step's 32 input slots the leaves' points (`xS`): entry `colEnt`
+of a table, its `y` negated where `negB`. Those are the multiples of `P` that the comb's digits give (`T_eq`), and the
+slots' limbs are what the comb step's code takes (`sel_hd`).
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Fe48.X86_64.P384.CombStep
+
+open VG VG.X86_64 VG.Proof.Weierstrass VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384.CombSel
+open VG.Impl.Fe48.X86_64.P384.CombSel
+open VG.Proof.P256.X86_64.Ifma
+open VG.Proof.Fe48.X86_64.P384Digits VG.Proof.Fe48.X86_64.P384Tree VG.Spec.Weierstrass
+open VG.Proof.Mont (word off)
+
+local notation "pp" => VG.Spec.P384.p
+
+/-! ## The leaves' points from the digits -/
+
+theorem idx_bits (b0 b1 b2 b3 b4 t : Bool) :
+    ((b0 ^^ !t).toNat + 2 * (b1 ^^ !t).toNat + 4 * (b2 ^^ !t).toNat + 8 * (b3 ^^ !t).toNat) + 16 * (b4 ^^ !t).toNat =
+      if t then 2 * (2 * (2 * (2 * (2 * 0 + b4.toNat) + b3.toNat) + b2.toNat) + b1.toNat) + b0.toNat
+      else 2 ^ (6 - 1) - 1 - (2 * (2 * (2 * (2 * (2 * 0 + b4.toNat) + b3.toNat) + b2.toNat) + b1.toNat) + b0.toNat) := by
+  cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> cases b4 <;> cases t <;> decide
+
+theorem colEnt_eq {X : BitVec 64} {B c q : Nat} (hq : q < 8) (hX : ∀ b < 48, X.getLsbD b = B.testBit (48 * c + b)) :
+    colEnt X q = hIdx B 6 8 c (tq q) ∧ top X q = hTop B 6 8 c (tq q) := by
+  have ht := tq_lt q hq
+  have e : ∀ j < 6, X.getLsbD (8 * j + tq q) = B.testBit (c * 6 * 8 + tq q + j * 8) := fun j hj => by
+    rw [hX _ (by omega)]; congr 1; omega
+  have et : top X q = hTop B 6 8 c (tq q) := by
+    unfold top hTop; rw [show 40 + tq q = 8 * 5 + tq q by omega, e 5 (by omega)]
+  refine ⟨?_, et⟩
+  unfold colEnt Ld eb
+  rw [idx_bits, et]
+  unfold hIdx hLow
+  simp only [hornerS, hBitN]
+  rw [e 0 (by omega), e 1 (by omega), e 2 (by omega), e 3 (by omega), e 4 (by omega)]
+  simp only [Nat.add_assoc, Nat.reduceAdd, Nat.reduceMul, Nat.zero_mul, Nat.add_zero, Nat.one_mul]
+
+theorem tq_sgn : ∀ i < 16, ∀ k < 4, tq (4 * (i / 8) + k) = i / 8 + 2 * k ∧
+    sgnQ.getD (4 * (i / 8) + k) false = ((k != 1) != decide (8 ≤ i)) := by decide
+
+theorem leaf_eq {X : BitVec 64} {B i k : Nat} (hi : i < 16) (hk : k < 4)
+    (hX : ∀ b < 48, X.getLsbD b = B.testBit (48 * (i % 8) + b)) :
+    wsum B (W.leaf k i) = (if negB X (4 * (i / 8) + k) then -1 else 1) * hVal 6 8 (i % 8) (colEnt X (4 * (i / 8) + k)) := by
+  obtain ⟨et, es⟩ := tq_sgn i hi k hk
+  obtain ⟨ec, etop⟩ := colEnt_eq (q := 4 * (i / 8) + k) (by omega) hX
+  rw [wsum_leaf, hDig_eq (by decide), ec, ← et]
+  unfold negB W.sgn
+  rw [etop, es]
+  cases hTop B 6 8 (i % 8) (tq (4 * (i / 8) + k)) <;> cases ((k != 1) != decide (8 ≤ i)) <;> simp
+
+theorem T_eq {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} (hO : HambOk C P 8 6 8 tbl)
+    {E₀ : Nat → Nat → Fe C} {X : BitVec 64} {B i k : Nat} (hi : i < 16) (hk : k < 4)
+    (hX : ∀ b < 48, X.getLsbD b = B.testBit (48 * (i % 8) + b))
+    (hx : E₀ (2 * i) k = Fin.ofNat C.p (combAt tbl (i % 8) (colEnt X (4 * (i / 8) + k))).1)
+    (hy : E₀ (2 * i + 1) k = if negB X (4 * (i / 8) + k) then -Fin.ofNat C.p (combAt tbl (i % 8) (colEnt X (4 * (i / 8) + k))).2
+      else Fin.ofNat C.p (combAt tbl (i % 8) (colEnt X (4 * (i / 8) + k))).2) :
+    CVP.T E₀ k i = zmul (wsum B (W.leaf k i)) P := by
+  have he := hO.entry (i % 8) (by omega) _ (colEnt_lt X (4 * (i / 8) + k))
+  rw [leaf_eq hi hk hX, CVP.T, hx, hy]
+  cases negB X (4 * (i / 8) + k)
+  · simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, he]; rfl
+  · simp only [↓reduceIte, Int.neg_one_mul, zmul_neg, he]; rfl
+
+
+/-! ## The slots' limbs -/
+
+def lmb (z j : Nat) : Nat := z / 2 ^ (48 * j) % 2 ^ 48
+
+theorem numL8 (f : Nat → Int) : numL f 8 =
+    f 0 + 2 ^ 48 * (f 1 + 2 ^ 48 * (f 2 + 2 ^ 48 * (f 3 + 2 ^ 48 * (f 4 + 2 ^ 48 * (f 5 + 2 ^ 48 * (f 6 + 2 ^ 48 * (f 7 + 2 ^ 48 * 0))))))) := rfl
+
+theorem lmb_succ (z j : Nat) : lmb z (j + 1) = lmb (z / 2 ^ 48) j := by
+  unfold lmb; rw [Nat.mul_succ, Nat.pow_add, Nat.mul_comm, Nat.div_div_eq_div_mul]
+
+theorem lmb_zero (z : Nat) : lmb z 0 = z % 2 ^ 48 := by simp [lmb]
+
+theorem p_le8 : VG.Spec.P384.p ≤ 2 ^ 48 * 2 ^ 48 * 2 ^ 48 * 2 ^ 48 * 2 ^ 48 * 2 ^ 48 * 2 ^ 48 * 2 ^ 48 := by decide +kernel
+
+theorem numL_lmb {z : Nat} (hz : z < VG.Spec.P384.p) : numL (fun j => (lmb z j : Int)) 8 = z := by
+  have h8 : z / 2 ^ 48 / 2 ^ 48 / 2 ^ 48 / 2 ^ 48 / 2 ^ 48 / 2 ^ 48 / 2 ^ 48 < 2 ^ 48 := by
+    have e := Nat.two_pow_pos 48
+    rw [Nat.div_lt_iff_lt_mul e, Nat.div_lt_iff_lt_mul e, Nat.div_lt_iff_lt_mul e, Nat.div_lt_iff_lt_mul e,
+      Nat.div_lt_iff_lt_mul e, Nat.div_lt_iff_lt_mul e, Nat.div_lt_iff_lt_mul e]
+    exact Nat.lt_of_lt_of_le hz p_le8
+  rw [numL8]; simp only [lmb_succ, lmb_zero]
+  omega
+
+theorem tp_bd : ∀ j < 8, 2 ^ 48 - 1 ≤ (twoP VG.Spec.P384.p).getD j 0 ∧ (twoP VG.Spec.P384.p).getD j 0 < 2 ^ 49 := by
+  decide +kernel
+
+theorem numL_twoP : numL (fun j => ((twoP VG.Spec.P384.p).getD j 0 : Int)) 8 = 2 * (VG.Spec.P384.p : Int) := by
+  rw [numL8]; decide +kernel
+
+
+theorem numL_congr8 {f g : Nat → Int} (h : ∀ j < 8, f j = g j) : numL f 8 = numL g 8 := by
+  rw [numL8, numL8, h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide),
+    h 5 (by decide), h 6 (by decide), h 7 (by decide)]
+
+theorem lmb_lt (z j : Nat) : lmb z j < 2 ^ 48 := Nat.mod_lt _ (Nat.two_pow_pos 48)
+
+/-- The offset of lane `k` of limb `j` of slot `v`, as the selection's stores place it. -/
+theorem slot_off {al pS v j k : Nat} (hpS : 32 ≤ pS) (hv : v < 32) (hj : j < 8) (hk : k < 4) :
+    al + 32 * (pS + 8 * v + j - 32) + 8 * k =
+      VG.Impl.Fe48.X86_64.SlotProg.poff al pS + 512 * (v / 2 % 8) + qOff (8 * (v % 2) + j) (4 * (v / 16) + k) := by
+  unfold qOff VG.Impl.Fe48.X86_64.SlotProg.poff
+  rw [dst_eq (by omega)]
+  have : v / 16 = 0 ∨ v / 16 = 1 := by omega
+  rcases this with h | h <;> rw [h] <;> simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one] <;> split <;> omega
+
+
+/-- The tables' words: limb `j` of entry `e` of table `c`'s `x` in column `j`, of its `y` in column `8 + j`. -/
+def TabOk (m : Mem) (T : Addr) (tbl : List (List (Nat × Nat))) : Prop :=
+  ∀ c < 8, ∀ e < 32, ∀ j < 8, m.readW (T + BitVec.ofNat 64 (4096 * c + (256 * j + 8 * e))) 64 =
+      BitVec.ofNat 64 (lmb (combAt tbl c e).1 j) ∧
+    m.readW (T + BitVec.ofNat 64 (4096 * c + (256 * (8 + j) + 8 * e))) 64 = BitVec.ofNat 64 (lmb (combAt tbl c e).2 j)
+
+/-- What slot `v` holds in lane `k` after the selection: leaf `v / 2`'s `x`, or its `y`, negated or not. -/
+def xS (m : Mem) (A : Addr) (tbl : List (List (Nat × Nat))) (v k : Nat) : Fin pp :=
+  let X := m.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64
+  let pt := combAt tbl (v / 2 % 8) (colEnt X (4 * (v / 16) + k))
+  if v % 2 = 0 then Fin.ofNat pp pt.1 else if negB X (4 * (v / 16) + k) then -Fin.ofNat pp pt.2 else Fin.ofNat pp pt.2
+
+theorem toInt_small {x : BitVec 64} (h : x.toNat < 2 ^ 62) : x.toInt = (x.toNat : Int) := by
+  rw [BitVec.toInt_eq_toNat_cond]; split <;> omega
+
+theorem sel_hd {s t : State} {al pS : Nat} (hpS : 32 ≤ pS) {D A T : Addr} {tbl : List (List (Nat × Nat))}
+    (hP : SelPost s A D T (VG.Impl.Fe48.X86_64.SlotProg.poff al pS) pp t) (hdi : s.gpr .rdi = D)
+    (hT : TabOk s.mem T tbl) (hlt : ∀ c < 8, ∀ e < 32, (combAt tbl c e).1 < pp ∧ (combAt tbl c e).2 < pp)
+    {v k : Nat} (hv : v < 32) (hk : k < 4) : Hd al 8 t ⟨pS + 8 * v, k, 1⟩ (xS s.mem A tbl v k) := by
+  have hdi' : t.gpr .rdi = D := by rw [hP.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), hdi]
+  have hc : v / 2 % 8 < 8 := Nat.mod_lt _ (by decide)
+  have hq : 4 * (v / 16) + k < 8 := by omega
+  have hpl : ∀ j < 8, pl al t (pS + 8 * v + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 * (v % 2) + j)
+      (colEnt (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k))
+      (negB (s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64) (4 * (v / 16) + k)) (tpv pp (8 * (v % 2) + j - 8))).toInt :=
+      fun j hj => by
+    rw [pl_slotA al t (by omega) k, hdi', slot_off hpS hv hj hk]
+    have := hP.w (v / 2 % 8) hc (8 * (v % 2) + j) (by omega) (4 * (v / 16) + k) hq
+    exact congrArg BitVec.toInt this
+  generalize hX : s.mem.readW (A + BitVec.ofNat 64 (6 * (v / 2 % 8))) 64 = X at hpl
+  have he := colEnt_lt X (4 * (v / 16) + k)
+  obtain ⟨hl1, hl2⟩ := hlt _ hc _ he
+  have hrd : ∀ j < 8, ∀ h < 2, s.mem.readW (T + BitVec.ofNat 64 (4096 * (v / 2 % 8)) +
+      BitVec.ofNat 64 (256 * (8 * h + j) + 8 * colEnt X (4 * (v / 16) + k))) 64 =
+      BitVec.ofNat 64 (lmb (if h = 0 then (combAt tbl (v / 2 % 8) (colEnt X (4 * (v / 16) + k))).1
+        else (combAt tbl (v / 2 % 8) (colEnt X (4 * (v / 16) + k))).2) j) := fun j hj h hh => by
+    rw [ofNat_add_ofNat]
+    obtain ⟨t1, t2⟩ := hT _ hc _ he j hj
+    rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl
+    · simpa using t1
+    · simpa [Nat.add_comm] using t2
+  have hsm : ∀ z j, (BitVec.ofNat 64 (lmb z j)).toNat = lmb z j := fun z j =>
+    Nat.mod_eq_of_lt (Nat.lt_trans (lmb_lt z j) (by decide))
+  unfold xS
+  simp only [hX]
+  generalize combAt tbl (v / 2 % 8) (colEnt X (4 * (v / 16) + k)) = pt at hrd hl1 hl2
+  rcases (by omega : v % 2 = 0 ∨ v % 2 = 1) with h2 | h2
+  · -- an `x`
+    have hg : ∀ j < 8, pl al t (pS + 8 * v + j) k = (lmb pt.1 j : Int) := fun j hj => by
+      rw [hpl j hj, h2]; unfold colV
+      rw [ite_eq_left (by omega), show 8 * 0 + j = j by omega]
+      have := hrd j hj 0 (by decide)
+      rw [show 8 * 0 + j = j by omega, ite_eq_left rfl] at this
+      rw [this, toInt_small (by rw [hsm]; exact Nat.lt_trans (lmb_lt _ _) (by decide)), hsm]
+    refine ⟨fun j hj => ?_, ?_⟩
+    · dsimp only; rw [hg j hj, show un 8 = 3 * 2 ^ 55 from rfl, show nn 8 = 0 from rfl]; have := lmb_lt pt.1 j; constructor <;> omega
+    · rw [ite_eq_left h2, numL_congr8 hg, numL_lmb hl1, ofI_natCast]
+  · -- a `y`
+    have hy : ∀ j < 8, s.mem.readW (T + BitVec.ofNat 64 (4096 * (v / 2 % 8)) +
+        BitVec.ofNat 64 (256 * (8 + j) + 8 * colEnt X (4 * (v / 16) + k))) 64 = BitVec.ofNat 64 (lmb pt.2 j) := fun j hj => by
+      have := hrd j hj 1 (by decide)
+      rwa [show 8 * 1 + j = 8 + j by omega, ite_eq_right (by decide)] at this
+    have htp : ∀ j < 8, (tpv pp j).toNat = (twoP pp).getD j 0 := fun j hj =>
+      Nat.mod_eq_of_lt (Nat.lt_trans (tp_bd j hj).2 (by decide))
+    have hcol : ∀ j < 8, pl al t (pS + 8 * v + j) k = (colV s.mem (T + BitVec.ofNat 64 (4096 * (v / 2 % 8))) (8 + j)
+        (colEnt X (4 * (v / 16) + k)) (negB X (4 * (v / 16) + k)) (tpv pp j)).toInt := fun j hj => by
+      rw [hpl j hj, h2, show 8 * 1 + j - 8 = j by omega, show 8 * 1 + j = 8 + j by omega]
+    rw [ite_eq_right (by omega)]
+    cases hn : negB X (4 * (v / 16) + k)
+    · have hg : ∀ j < 8, pl al t (pS + 8 * v + j) k = (lmb pt.2 j : Int) := fun j hj => by
+        rw [hcol j hj]; unfold colV
+        rw [ite_eq_right (by omega), hn, ite_eq_right (by decide), hy j hj,
+          toInt_small (by rw [hsm]; exact Nat.lt_trans (lmb_lt _ _) (by decide)), hsm]
+      refine ⟨fun j hj => ?_, ?_⟩
+      · dsimp only; rw [hg j hj, show un 8 = 3 * 2 ^ 55 from rfl, show nn 8 = 0 from rfl]
+        have := lmb_lt pt.2 j; constructor <;> omega
+      · rw [ite_eq_right (by decide), numL_congr8 hg, numL_lmb hl2, ofI_natCast]
+    · have hg : ∀ j < 8, pl al t (pS + 8 * v + j) k = ((twoP pp).getD j 0 : Int) - (lmb pt.2 j : Int) := fun j hj => by
+        rw [hcol j hj]; unfold colV
+        rw [ite_eq_right (by omega), hn, ite_eq_left rfl, hy j hj]
+        have h1 := tp_bd j hj; have h2 := lmb_lt pt.2 j
+        rw [toInt_small (by rw [BitVec.toNat_sub, htp j hj, hsm]; omega), BitVec.toNat_sub, htp j hj, hsm]
+        omega
+      refine ⟨fun j hj => ?_, ?_⟩
+      · dsimp only; rw [hg j hj, show un 8 = 3 * 2 ^ 55 from rfl, show nn 8 = 0 from rfl]
+        have := lmb_lt pt.2 j; have := tp_bd j hj; constructor <;> omega
+      · rw [ite_eq_left rfl, numL_congr8 hg]
+        have e : numL (fun j => ((twoP pp).getD j 0 : Int) - (lmb pt.2 j : Int)) 8 = 0 + 2 * (pp : Int) - (pt.2 : Int) := by
+          have h1 := numL_twoP; have h2 := numL_lmb hl2
+          rw [numL8] at h1 h2 ⊢; omega
+        rw [e, ofI_sub, ofI_add_mul, show (0 : Int) = ((0 : Nat) : Int) from rfl, ofI_natCast, ofI_natCast]
+        apply Fin.ext; simp only [Fin.sub_def, Fin.neg_def, Fin.val_ofNat, Nat.zero_mod, Nat.add_zero]
+
+
+end VG.Proof.Fe48.X86_64.P384.CombStep
