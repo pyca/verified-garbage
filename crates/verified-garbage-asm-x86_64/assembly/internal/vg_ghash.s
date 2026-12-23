@@ -6,7 +6,7 @@
 
 vg_ghash:
 	mov QWORD PTR [r8+152], rbx
-	mov QWORD PTR [r8+160], rbp
+	mov QWORD PTR [r8+160], rsi
 	mov QWORD PTR [r8+168], r12
 	mov QWORD PTR [r8+176], r13
 	mov QWORD PTR [r8+184], r14
@@ -101,8 +101,8 @@ vg_ghash:
 	and rcx, QWORD PTR [r8+208]
 	movabs rbx, 2380225041768974402
 	and rbx, QWORD PTR [r8+208]
-	movabs rbp, 4760450083537948804
-	and rbp, QWORD PTR [r8+208]
+	movabs rsi, 4760450083537948804
+	and rsi, QWORD PTR [r8+208]
 	movabs r12, -8925843906633654008
 	and r12, QWORD PTR [r8+208]
 	movabs r13, 595056260442243600
@@ -120,7 +120,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+24]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+16]
@@ -148,7 +148,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+32]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+24]
@@ -176,7 +176,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+32]
@@ -204,7 +204,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+8]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8]
@@ -232,7 +232,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+16]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+8]
@@ -255,8 +255,8 @@ vg_ghash:
 	and rcx, QWORD PTR [r8+200]
 	movabs rbx, 2380225041768974402
 	and rbx, QWORD PTR [r8+200]
-	movabs rbp, 4760450083537948804
-	and rbp, QWORD PTR [r8+200]
+	movabs rsi, 4760450083537948804
+	and rsi, QWORD PTR [r8+200]
 	movabs r12, -8925843906633654008
 	and r12, QWORD PTR [r8+200]
 	movabs r13, 595056260442243600
@@ -274,7 +274,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+64]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+56]
@@ -302,7 +302,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+72]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+64]
@@ -330,7 +330,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+40]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+72]
@@ -358,7 +358,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+48]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+40]
@@ -386,7 +386,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+56]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+48]
@@ -409,8 +409,8 @@ vg_ghash:
 	and rcx, QWORD PTR [r8+216]
 	movabs rbx, 2380225041768974402
 	and rbx, QWORD PTR [r8+216]
-	movabs rbp, 4760450083537948804
-	and rbp, QWORD PTR [r8+216]
+	movabs rsi, 4760450083537948804
+	and rsi, QWORD PTR [r8+216]
 	movabs r12, -8925843906633654008
 	and r12, QWORD PTR [r8+216]
 	movabs r13, 595056260442243600
@@ -428,7 +428,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+104]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+96]
@@ -456,7 +456,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+112]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+104]
@@ -484,7 +484,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+80]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+112]
@@ -512,7 +512,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+88]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+80]
@@ -540,7 +540,7 @@ vg_ghash:
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+96]
-	mul rbp
+	mul rsi
 	xor r9, rax
 	xor r10, rdx
 	mov rax, QWORD PTR [r8+88]
@@ -608,7 +608,7 @@ vg_ghash:
 	bswap r9
 	bswap r10
 	mov rbx, QWORD PTR [r8+152]
-	mov rbp, QWORD PTR [r8+160]
+	mov rsi, QWORD PTR [r8+160]
 	mov r12, QWORD PTR [r8+168]
 	mov r13, QWORD PTR [r8+176]
 	mov r14, QWORD PTR [r8+184]
