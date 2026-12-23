@@ -322,7 +322,7 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJAg="
-lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_signing_key_matrix_shared}
 .base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7Dj2BCQAxf5/RCQY8w9/RCQITIkcJEiDxDhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sX0R8nD"
@@ -330,7 +330,7 @@ call {vg_mldsa87_prepare_signing_key_matrix_shared}
         vg_mldsa87_prepare_signing_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_signing_key_matrix_shared::vg_mldsa87_prepare_signing_key_matrix_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
     )
 }
 
@@ -1104,7 +1104,7 @@ jne 20b
 }
 
 /// The CPU features `vg_mldsa87_verify_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification of a signature of a message representative, `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with `μ` computed by the caller: with the public key `*pk`, the 64-byte message representative `μ = H(H(pk, 64) ‖ M′, 64)` at `mu` and the signature `*sig`, returns 1 if the signature is valid, and 0 if it is not or if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less).
 ///
@@ -1121,7 +1121,7 @@ pub const VG_MLDSA87_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 248 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_avx512(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
@@ -1132,15 +1132,15 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_sub_avx2}]
+lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
 .base64 "SIlEJHg="
-lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SImEJJgAAAA="
@@ -1159,11 +1159,11 @@ call {vg_mldsa87_verify_shared}
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
-        vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
         vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
-        vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -1173,7 +1173,7 @@ call {vg_mldsa87_verify_shared}
 }
 
 /// The CPU features `vg_mldsa87_verify_prepared_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa87_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -1191,7 +1191,7 @@ pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cp
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 248 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx512(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 18048]) -> u32 {
     core::arch::naked_asm!(
@@ -1202,15 +1202,15 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJGg="
-lea rax, [rip + {vg_mldsa_sub_avx2}]
+lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
 .base64 "SIlEJHg="
-lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SImEJIgAAAA="
-lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SImEJJAAAAA="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SImEJJgAAAA="
@@ -1229,11 +1229,11 @@ call {vg_mldsa87_verify_prepared_matrix_shared}
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
-        vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
         vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
-        vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -1513,7 +1513,7 @@ call {vg_mldsa87_verify_prepared_matrix_shared}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_cached_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 message verification with a cached public-key digest. Returns 1 for a valid signature, 0 for an invalid signature or exhausted sampling bound, and 2 if the context exceeds 255 bytes. It is `ML-DSA.Verify(pk, M, σ, ctx)` (FIPS 204 Algorithm 3) with `H(pk, 64)` read from `*tr`: with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the signature `*sig`, it formats the message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 5), computes `μ = H(tr ‖ M′, 64)`, and verifies `*sig` on `μ` with `*pk`, `ML-DSA.Verify_internal(pk, M′, σ)` (Algorithm 8).
 ///
@@ -1533,7 +1533,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 368 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached_avx512(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -1544,15 +1544,15 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_sub_avx2}]
+lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
 .base64 "SIlEJDA="
-lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SIlEJFA="
@@ -1571,11 +1571,11 @@ call {vg_mldsa87_verify_message_cached_shared}
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
-        vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
         vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
-        vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
@@ -1585,7 +1585,7 @@ call {vg_mldsa87_verify_message_cached_shared}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_prepared_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification with a public matrix key: `vg_mldsa87_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -1606,7 +1606,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_ga
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 368 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx512(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 18176], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -1617,15 +1617,15 @@ lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_mldsa_dot8_avx512}]
 .base64 "SIlEJCA="
-lea rax, [rip + {vg_mldsa_sub_avx2}]
+lea rax, [rip + {vg_mldsa_sub_avx512}]
 .base64 "SIlEJCg="
 lea rax, [rip + {vg_mldsa_use_hint_pack_avx2}]
 .base64 "SIlEJDA="
-lea rax, [rip + {vg_mldsa_norm_lt_avx2}]
+lea rax, [rip + {vg_mldsa_norm_lt_avx512}]
 .base64 "SIlEJDg="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJEA="
-lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJEg="
 lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SIlEJFA="
@@ -1644,11 +1644,11 @@ call {vg_mldsa87_verify_message_prepared_matrix_shared}
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
-        vg_mldsa_sub_avx2 = sym super::mldsa44::vg_mldsa_sub_avx2::vg_mldsa_sub_avx2,
+        vg_mldsa_sub_avx512 = sym super::mldsa44::vg_mldsa_sub_avx512::vg_mldsa_sub_avx512,
         vg_mldsa_use_hint_pack_avx2 = sym super::mldsa44::vg_mldsa_use_hint_pack_avx2::vg_mldsa_use_hint_pack_avx2,
-        vg_mldsa_norm_lt_avx2 = sym super::mldsa44::vg_mldsa_norm_lt_avx2::vg_mldsa_norm_lt_avx2,
+        vg_mldsa_norm_lt_avx512 = sym super::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,

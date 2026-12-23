@@ -1,8 +1,10 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.Call
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx2
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.SimpleBitPack
+import VerifiedGarbage.Proof.MlKem.X86_64.ArithOk
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -972,6 +974,15 @@ theorem ct : ConstantTime isa K.pre K.pub bitUnpackAvx2 :=
 
 theorem verified : Verified X86_64.target bitUnpackAvx2 (bitUnpackContract X86_64.abi) :=
   Verified.of_correct correctK (fun _ _ _ _ _ _ _ _ h => ct' _ _ _ _ _ _ trivial trivial ⟨h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2⟩) bitUnpack_implies
+
+/-- What the code that calls an implementation of `vg_mldsa_bit_unpack` for `γ₁` needs of it. -/
+structure UnpackerOk (u : Unpacker) : Prop where
+  correct : ∀ s, K.pre s → ∃ t s', Exec isa u.2 s t s' ∧ abiPreserved s s' ∧ K.post s s'
+  ct : ConstantTime isa K.pre K.pub u.2
+  nosp : NoSp u.2
+  depth : u.2.depth = 0
+
+theorem unpackerOk : UnpackerOk unpackerAvx2 := ⟨correct, ct, VG.Proof.MlKem.X86_64.nosp_of (by decide +kernel), by decide +kernel⟩
 
 /-! ### `vg_mldsa_unpack_t1_avx2` -/
 

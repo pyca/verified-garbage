@@ -122,6 +122,11 @@ def packLo (d : Nat) : List Instr :=
   ([vb .vpunpckhqdq .xmm1 .xmm0 .xmm0, .vop (.vshift .psllq .l256 .xmm1 .xmm1 (BitVec.ofNat 8 (2 * d))), vb .vpor .xmm0 .xmm0 .xmm1,
     .movqR .r10 .xmm0, .vop (.vextracti128 .xmm0 .xmm0 1), .movqR .rax .xmm0] : List Instr) ++ packJoin d
 
+/-- An implementation of `vg_mldsa_bit_unpack`, with its name, for the code that calls one. -/
+abbrev Unpacker := String × Prog isa
+
+def unpackerAvx2 : Unpacker := ("vg_mldsa_bit_unpack_avx2", bitUnpackAvx2)
+
 /-- The `d` bytes of the group to `[r8]`, for 18, 20 and 26. -/
 def packHi (d : Nat) : List Instr :=
   [.vop (.vpblendd .l256 .xmm1 .xmm0 .xmm4 0x33), .vop (.vshift .psrldq .l256 .xmm1 .xmm1 (BitVec.ofNat 8 (8 - d / 4))),

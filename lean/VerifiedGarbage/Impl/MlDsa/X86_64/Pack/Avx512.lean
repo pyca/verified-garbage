@@ -66,4 +66,6 @@ def bitUnpackZ : Prog isa :=
       (sel .rcx 4096 (unpackVecs (buCst 4096) buFinY 13) (sel .rcx 4 (unpackVecs (buCst 4) buFinY 4) (unpackVecs (buCst 2) buFinY 3)))))
       (.block yepi))
 
+def unpacker : Unpacker := ("vg_mldsa_bit_unpack_avx512", bitUnpackZ)
+
 end VG.Impl.MlDsa.X86_64.Pack.Avx512

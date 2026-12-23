@@ -14,16 +14,16 @@ pub(crate) unsafe extern "sysv64" fn vg_mldsa_expand_mask_poly4_avx512() {
         r#".base64 "SImZ4BMAAEyJuegTAABMiaHwEwAATImp+BMAAEyJsQAUAABIictJifxJidVJifZMiedIid5IgcZACQAASIna"
 call {vg_shake256_66x4_avx512}
 .base64 "SInfSIHHQAkAAEyJ8U2J6EmDwAA="
-call {vg_mldsa_bit_unpack_avx2}
+call {vg_mldsa_bit_unpack_avx512}
 .base64 "SInfSIHH6AsAAEyJ8U2J6EmBwAAEAAA="
-call {vg_mldsa_bit_unpack_avx2}
+call {vg_mldsa_bit_unpack_avx512}
 .base64 "SInfSIHHkA4AAEyJ8U2J6EmBwAAIAAA="
-call {vg_mldsa_bit_unpack_avx2}
+call {vg_mldsa_bit_unpack_avx512}
 .base64 "SInfSIHHOBEAAEyJ8U2J6EmBwAAMAAA="
-call {vg_mldsa_bit_unpack_avx2}
+call {vg_mldsa_bit_unpack_avx512}
 .base64 "TIuzABQAAEyLq/gTAABMi6PwEwAATIu76BMAAEiLm+ATAADD"
 .p2align 6"#,
         vg_shake256_66x4_avx512 = sym crate::mldsa44::vg_shake256_66x4_avx512::vg_shake256_66x4_avx512,
-        vg_mldsa_bit_unpack_avx2 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
+        vg_mldsa_bit_unpack_avx512 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
     )
 }

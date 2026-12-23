@@ -21,7 +21,7 @@ each seed (five blocks, which hold the 640 that `γ₁ = 2¹⁹` needs and the
 576 of `γ₁ = 2¹⁷`) from byte `2368 + 680 k` of `scratch`, with
 `vg_shake256_66x4_avx2` (`Shake66.shake66`, its working space the first 2368
 bytes of `scratch`), and then unpacks the output of each seed
-(`vg_mldsa_bit_unpack_avx2`). `fast` calls `vg_shake256_66x4_avx512`
+(with `u`, `vg_mldsa_bit_unpack_avx2` or `_avx512`). `fast` calls `vg_shake256_66x4_avx512`
 instead, which uses the AVX-512VL four-state permutation.
 
 There is no branch on secrets, and every address depends only on the pointers
@@ -66,19 +66,19 @@ def fill (fast : Bool := false) : Prog isa :=
   .seq (.block fillArgs)
     (.call (bif fast then "vg_shake256_66x4_avx512" else "vg_shake256_66x4_avx2") (shake66 false fast))
 
-/-- The arguments of `vg_mldsa_bit_unpack_avx2` for polynomial `k`: the output of seed `k`, `γ₁` and the polynomial. -/
+/-- The arguments of `vg_mldsa_bit_unpack` for polynomial `k`: the output of seed `k`, `γ₁` and the polynomial. -/
 def unpackArgs (k : Nat) : List Instr :=
   [.mov .rdi (.reg .rbx), .alu .add .rdi (.imm (BitVec.ofNat 32 (oBuf + 680 * k))), .mov .rcx (.reg .r14),
     .mov .r8 (.reg .r13), .alu .add .r8 (.imm (BitVec.ofNat 32 (1024 * k)))]
 
 /-- Polynomial `k`, from the output of seed `k`. -/
-def unpack (k : Nat) : Prog isa :=
-  .seq (.block (unpackArgs k)) (.call "vg_mldsa_bit_unpack_avx2" Pack.bitUnpackAvx2)
+def unpack (u : Pack.Unpacker) (k : Nat) : Prog isa :=
+  .seq (.block (unpackArgs k)) (.call u.1 u.2)
 
 /-- `vg_mldsa_expand_mask_poly4_avx2`. -/
-def expandMask4Avx2 (fast : Bool := false) : Prog isa :=
+def expandMask4Avx2 (fast : Bool := false) (u : Pack.Unpacker := Pack.unpackerAvx2) : Prog isa :=
   .seq (.block pro)
-    (.seq (fill fast) (.seq (unpack 0) (.seq (unpack 1) (.seq (unpack 2) (.seq (unpack 3) (.block epi))))))
+    (.seq (fill fast) (.seq (unpack u 0) (.seq (unpack u 1) (.seq (unpack u 2) (.seq (unpack u 3) (.block epi))))))
 
 /-- `vg_mldsa_expand_mask_poly` on seed `k`. -/
 def callK (k : Nat) : Prog isa :=
