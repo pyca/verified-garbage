@@ -14,6 +14,8 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Avx512
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Avx512
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Sha3.X86_64.Round
@@ -27,6 +29,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YBase
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx2
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 meta import VerifiedGarbage.Proof.Framework.X86_64.LaneSse
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
 meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
@@ -440,6 +443,36 @@ theorem montMulY_verified : Verified X86_64.target montMulAvx2 (Proof.MlDsa.mont
     mldsa_implies [Proof.MlDsa.montgomeryMulContract, Proof.MlDsa.mulSig, mulK, X86_64.abi, X86_64.argRegs]
       [mulSat] using mulSat)
 
+/-- A product is a sum of one product. -/
+theorem encode_one (f g : Nat → Poly) :
+    Representation.encode true (Proof.MlDsa.dotNTT f g 1) = Proof.MlDsa.montgomeryMultiplyNTT (f 0) (g 0) := by
+  rw [Proof.MlDsa.Arith.dotNTT_succ, Representation.encode, ifp rfl, Proof.MlDsa.montgomeryMultiplyNTT]
+  refine congrArg (fun h : Poly => h.map (· * Proof.MlDsa.montgomeryRInv)) ?_
+  apply Vector.ext; intro i hi
+  simp only [Proof.MlDsa.dotNTT, List.range_zero, List.map_nil, List.foldl_nil, Spec.MlDsa.add, Spec.MlDsa.zero, Vector.getElem_zipWith,
+    Vector.getElem_replicate, Fin.zero_add]
+
+theorem montMulZ_correct (s : State) (hs : montMulK.pre s) :
+    ∃ t s', Exec isa (Avx512.dot 1) s t s' ∧ abiPreserved s s' ∧ montMulK.post s s' := by
+  obtain ⟨hrd, hwr, d1, d2, r1, r2, r3, -, pa, pb⟩ := hs
+  have lt : ∀ {p : Addr}, Reduced s.mem p → ∀ j < 1, Proof.MlDsa.PositiveReduced s.mem (p + BitVec.ofNat 64 (1024 * j)) :=
+    fun {p} h j hj => by
+      cases Nat.lt_one_iff.mp hj
+      rw [add_ofNat_zero]
+      exact fun i hi => Nat.lt_of_lt_of_le (h i hi) (by decide)
+  obtain ⟨t, s', he, hk, hq⟩ := ZDot.sum_correct (c := 1) (by decide) (by decide) (by decide +kernel) (by decide +kernel) s
+    ⟨hrd, hwr, d1, d2, r1, lt pa, lt pb⟩
+  refine ⟨t, s', he, hk, ?_⟩
+  have := hq
+  simp only [sumK] at this
+  rw [encode_one, add_ofNat_zero, add_ofNat_zero] at this
+  exact this
+
+theorem montMulZ_verified : Verified X86_64.target (Avx512.dot 1) (Proof.MlDsa.montgomeryMulContract X86_64.abi) :=
+  Verified.of_correct montMulZ_correct (VG.Taint.constantTime (A := taint) mulτ mul_agree (by taint_decide)) (by
+    mldsa_implies [Proof.MlDsa.montgomeryMulContract, Proof.MlDsa.mulSig, mulK, X86_64.abi, X86_64.argRegs]
+      [mulSat] using mulSat)
+
 end VG.Proof.MlDsa.X86_64.Arith
 
 end
@@ -762,6 +795,13 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     dot6 := Avx512.dot 6
     dot7 := Avx512.dot 7
     dot8 := Avx512.dot 8
+    mul := Avx512.dot 1
+    add := Impl.MlDsa.X86_64.Round.Avx512.addZ
+    sub := Impl.MlDsa.X86_64.Round.Avx512.subZ
+    lowBits := Impl.MlDsa.X86_64.Round.Avx512.lowBitsZ
+    normLt := Impl.MlDsa.X86_64.Round.Avx512.normLtZ
+    makeHint := Impl.MlDsa.X86_64.Round.Avx512.makeHintZ
+    bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
     ahead := fun ℓ => if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead
     sfx := "_avx512"
@@ -775,9 +815,8 @@ theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.
       · cases h'
       · cases h'; lit_decide⟩
 
-/-- AVX2 arithmetic with AVX-512 transforms, sums of products and sums of windows, and the AVX-512VL four-state
-permutation in the samplers: its other functions are the AVX2 code's, which it calls by their names (`asfx`,
-`_avx2`), so that they are emitted once. -/
+/-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
+functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. -/
 def ArithImpl.avx512 : ArithImpl where
   code := avx512Backend
   ok := { ArithImpl.avx2.ok with
@@ -803,6 +842,13 @@ def ArithImpl.avx512 : ArithImpl where
       · exact FnOk.of Arith.ZDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       · exact FnOk.of Arith.ZDot.sum_verified6 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       · exact FnOk.of Arith.ZDot.sum_verified8 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    mul := FnOk.of Arith.montMulZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    add := FnOk.of Round.Avx512.add_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    sub := FnOk.of Round.Avx512.sub_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    lowBits := FnOk.of Round.Avx512.lowBits_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    normLt := FnOk.of Round.Avx512.normLt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    makeHint := FnOk.of Round.Avx512.makeHint_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     expandMask8 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true)) (by lit_decide)

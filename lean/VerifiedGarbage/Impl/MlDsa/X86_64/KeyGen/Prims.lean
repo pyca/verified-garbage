@@ -45,7 +45,7 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
-  /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
+  /-- What those that `Arith.Backend.nsfx` lists end with. -/
   nsfx : String := asfx
   /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
   `_squeeze_scratch`, over an implementation of Keccak-f[1600], and what

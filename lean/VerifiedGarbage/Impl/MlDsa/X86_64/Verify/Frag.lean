@@ -134,7 +134,7 @@ structure Prims where
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
   (`Arith.Backend.asfx`). -/
   asfx : String := sfx
-  /-- What those of the NTT, its inverse and the sums of products end with (`Arith.Backend.nsfx`). -/
+  /-- What those that `Arith.Backend.nsfx` lists end with. -/
   nsfx : String := asfx
   montgomery : Bool := false
   /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
@@ -187,7 +187,7 @@ abbrev dotName (c : Nat) : String :=
 def dotAt (c : Nat) (h f g : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt (dotName c ++ P.nsfx) (P.dot c) [(.rdi, .ptr h), (.rsi, .ptr f), (.rdx, .ptr g)] (cl 2)
 
-def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.asfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 3)
+def subAt (f g : Ptr) (cl : Caller := direct) : Prog isa := callAt ("vg_mldsa_sub" ++ P.nsfx) P.sub [(.rdi, .ptr f), (.rsi, .ptr g)] (cl 3)
 
 def rej8At (a w : Ptr) (cl : Caller := direct) : Prog isa :=
   callAt ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [(.rdi, .ptr (sc oSB8)), (.rsi, .ptr a), (.rdx, .ptr w)] (cl 6)
@@ -202,7 +202,7 @@ def useHintPackAt (h r : Ptr) (g2 : Nat) (out : Ptr) (len : Nat) (cl : Caller :=
     [(.rdi, .ptr h), (.rsi, .ptr r), (.rdx, .imm g2), (.rcx, .ptr out), (.r8, .imm len)] (cl 4)
 
 def bitUnpackAt (v : Ptr) (len a b : Nat) (f : Ptr) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_bit_unpack" ++ P.asfx) P.bitUnpack
+  callAt ("vg_mldsa_bit_unpack" ++ P.nsfx) P.bitUnpack
     [(.rdi, .ptr v), (.rsi, .imm len), (.rdx, .imm a), (.rcx, .imm b), (.r8, .ptr f)] (cl 7)
 
 def unpackT1At (v f : Ptr) (cl : Caller := direct) : Prog isa :=
@@ -213,7 +213,7 @@ def hintUnpackAt (y : Ptr) (len omega : Nat) (h : Ptr) (hlen : Nat) : Prog isa :
     [(.rdi, .ptr y), (.rsi, .imm len), (.rdx, .imm omega), (.rcx, .ptr h), (.r8, .imm hlen)]
 
 def normLtAt (f : Ptr) (bound : Nat) (cl : Caller := direct) : Prog isa :=
-  callAt ("vg_mldsa_norm_lt" ++ P.asfx) P.normLt [(.rdi, .ptr f), (.rsi, .imm bound)] (cl 5)
+  callAt ("vg_mldsa_norm_lt" ++ P.nsfx) P.normLt [(.rdi, .ptr f), (.rsi, .imm bound)] (cl 5)
 
 end
 

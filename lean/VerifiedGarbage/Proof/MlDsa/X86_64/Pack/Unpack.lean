@@ -313,7 +313,7 @@ theorem bu_wp {s₀ : State} (hp : bitUnpackK.pre s₀) :
     WP isa Impl.MlDsa.X86_64.Pack.bitUnpack s₀ fun s' =>
       bitUnpackK.post s₀ s' ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem := by
   obtain ⟨hrd, hwr, hsep, -, -, hab, hlen⟩ := hp
-  obtain go : ∀ {d c nb B : Nat}, Shape d c nb → 2 ≤ nb ∧ (nb < 4 → d ≤ 9) → dArg s₀ .rcx = B → B ≤ 2 ^ 19 →
+  obtain go : ∀ {d c nb B : Nat}, Shape d c nb → c ≤ 8 ∧ 2 ≤ nb ∧ (nb < 4 → d ≤ 9) → dArg s₀ .rcx = B → B ≤ 2 ^ 19 →
       bitlen (dArg s₀ .rdx + B) = d → ∀ s : State,
       s.gpr .rdi = s₀.gpr .rdi → s.gpr .rsi = s₀.gpr .r8 → s.rd = s₀.rd → s.wr = s₀.wr → s.mem = s₀.mem →
       WP isa (unpackLoop (buFin B) d c nb) s fun s' =>
@@ -862,6 +862,39 @@ theorem shape : ∀ d ∈ Ds, Shape d 8 d := fun d hd => by
   simp only [Ds, List.mem_cons, List.not_mem_nil, or_false] at hd
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, rfl, by decide, by decide, rfl, rfl⟩
 
+/-- The polynomial of the words that `word` gives for the fields. -/
+theorem poly_of_words {s₀ : State} {len a B d : Nat} {m : Mem} (hB : dArg s₀ .rcx = B) (hB19 : B ≤ 2 ^ 19) (hd20 : d ≤ 20)
+    (hl : bitlen (a + B) = d) (hlen : len = 32 * bitlen (a + dArg s₀ .rcx))
+    (hc : ∀ k < 256, coeffAt m (s₀.gpr .r8) k = word B (inNum s₀.mem (s₀.gpr .rdi) d / 2 ^ (d * k) % 2 ^ d)) :
+    PolyIs m (s₀.gpr .r8) (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) := by
+  have hq : q = 8380417 := rfl
+  rw [hB, hl] at hlen
+  refine polyIs_of_toNat fun i hi => ?_
+  obtain hy := field_lt (inNum s₀.mem (s₀.gpr .rdi) d) d i hd20
+  have hy' := hy
+  unfold inNum at hy'
+  rw [hc i hi, word, subModV_ok _ _ (by rw [BitVec.toNat_ofNat]; omega_using [hB19, hq]) (by rw [BitVec.toNat_ofNat]; omega_using [hq, hy]),
+    BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show B < 2 ^ 32 by omega_using [hB19]),
+    Nat.mod_eq_of_lt (show _ < 2 ^ 32 by omega_using [hy]), toRq, Vector.getElem_map, bitUnpack_get _ _ _ hi,
+    hlen, hB, hl, ofInt_sub (by omega_using [hq, hy'])]
+
+/-- The loop for fields of `d` bits, from a state `s` that differs from `s₁`, the one after the prologue, in the flags alone. -/
+theorem vecs_ok {s₀ s₁ s : State} {len a B d : Nat} (hrd : s₀.rd = [⟨s₀.gpr .rdi, len⟩]) (hwr : s₀.wr = [pR (s₀.gpr .r8)])
+    (hsep : Region.Disjoint ⟨s₀.gpr .rdi, len⟩ (pR (s₀.gpr .r8))) (hlen : len = 32 * bitlen (a + dArg s₀ .rcx))
+    (hdi : s₁.gpr .rdi = s₀.gpr .rdi) (hsi : s₁.gpr .rsi = s₀.gpr .r8) (hr : s₁.rd = s₀.rd) (hw : s₁.wr = s₀.wr) (hm : s₁.mem = s₀.mem)
+    (hB : dArg s₀ .rcx = B) (hd : d ∈ Ds) (hB19 : B ≤ 2 ^ 19) (hl : bitlen (a + B) = d) (e : Same s₁ s) :
+    WP isa (unpackVecs (buCst B) buFinY d) s fun s' => PolyIs s'.mem (s₀.gpr .r8)
+      (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem := by
+  obtain ⟨g, m, rd, wr⟩ := e
+  have hs := shape d hd
+  have hlen' := hlen
+  rw [hB, hl] at hlen'
+  exact WP.mono (ugroups_ok (vec_group (buFinY_ok B) BuC.keep hd) hs (v := s₀.gpr .rdi) (p := s₀.gpr .r8) (s₀ := s₀)
+    (by rw [hrd, hlen']; exact List.mem_append_left _ (List.mem_singleton_self _))
+    (by rw [hwr]; exact List.mem_singleton_self _) (by rw [← hlen']; exact hsep) (cst_ok (buCst_ok B) BuC.keep hd s)
+    (by rw [g, hdi]) (by rw [g, hsi]) (by rw [rd, hr]) (by rw [wr, hw]) (by rw [m, hm]))
+    fun s' ⟨hc, hf, _⟩ => ⟨poly_of_words hB hB19 hs.d20 hl hlen hc, hf⟩
+
 /-- `vg_mldsa_bit_unpack_avx2`, for the `len` bytes at `rdi`. -/
 theorem wp {s₀ : State} {len a : Nat} (hrd : s₀.rd = [⟨s₀.gpr .rdi, len⟩]) (hwr : s₀.wr = [pR (s₀.gpr .r8)])
     (hsep : Region.Disjoint ⟨s₀.gpr .rdi, len⟩ (pR (s₀.gpr .r8))) (hab : (a, dArg s₀ .rcx) ∈ bitPackParams)
@@ -872,25 +905,8 @@ theorem wp {s₀ : State} {len a : Nat} (hrd : s₀.rd = [⟨s₀.gpr .rdi, len�
   refine WP.seq (WP.mono (buPro_ok s₀) fun s₁ ⟨⟨cx₁, si₁, m₁⟩, k₁⟩ => ?_)
   obtain go : ∀ {B : Nat} (d A : Nat), dArg s₀ .rcx = B → (dArg s₀ .rcx = B → a = A) → d ∈ Ds ∧ B ≤ 2 ^ 19 ∧ bitlen (A + B) = d → ∀ {s : State}, Same s₁ s →
       WP isa (unpackVecs (buCst B) buFinY d) s fun s' => PolyIs s'.mem (s₀.gpr .r8)
-        (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem := by
-    intro B d A hB hA ⟨hd, hB19, hl⟩ s ⟨g, m, rd, wr⟩
-    obtain rfl := hA hB
-    have hs := shape d hd
-    have hq : q = 8380417 := rfl
-    rw [hB, hl] at hlen
-    refine WP.mono (ugroups_ok (vec_group (buFinY_ok B) BuC.keep hd) hs (v := s₀.gpr .rdi) (p := s₀.gpr .r8) (s₀ := s₀)
-      (by rw [hrd, hlen]; exact List.mem_append_left _ (List.mem_singleton_self _))
-      (by rw [hwr]; exact List.mem_singleton_self _) (by rw [← hlen]; exact hsep) (cst_ok (buCst_ok B) BuC.keep hd s)
-      (by rw [g, k₁.gpr (by decide)]) (by rw [g, si₁]) (by rw [rd, k₁.2.1]) (by rw [wr, k₁.2.2]) (by rw [m, m₁]))
-      fun s' ⟨hc, hf, _⟩ => ⟨?_, hf⟩
-    refine polyIs_of_toNat fun i hi => ?_
-    obtain hy := field_lt (inNum s₀.mem (s₀.gpr .rdi) d) d i hs.d20
-    have hy' := hy
-    unfold inNum at hy'
-    rw [hc i hi, word, subModV_ok _ _ (by rw [BitVec.toNat_ofNat]; omega_using [hB19, hq]) (by rw [BitVec.toNat_ofNat]; omega_using [hq, hy]),
-      BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show B < 2 ^ 32 by omega_using [hB19]),
-      Nat.mod_eq_of_lt (show _ < 2 ^ 32 by omega_using [hy]), toRq, Vector.getElem_map, bitUnpack_get _ _ _ hi,
-      hlen, hB, hl, ofInt_sub (by omega_using [hq, hy'])]
+        (toRq (bitUnpack (bytesAt s₀.mem (s₀.gpr .rdi) len) a (dArg s₀ .rcx))) ∧ Frame [pR (s₀.gpr .r8)] s₀.mem s'.mem :=
+    fun d A hB hA ⟨hd, hB19, hl⟩ s e => vecs_ok hrd hwr hsep hlen (k₁.gpr (by decide)) si₁ k₁.2.1 k₁.2.2 m₁ hB hd hB19 (by rw [hA hB]; exact hl) e
   obtain cases := mem_bitPackParams hab
   have sm : ∀ {s s' : State}, Same s₁ s → Same s s' → Same s₁ s' := fun ⟨a, b, c, d⟩ ⟨a', b', c', d'⟩ => ⟨a'.trans a, b'.trans b, c'.trans c, d'.trans d⟩
   have cx : ∀ {s : State}, Same s₁ s → dArg s .rcx = dArg s₀ .rcx := fun h => by unfold dArg; rw [h.1]; exact cx₁

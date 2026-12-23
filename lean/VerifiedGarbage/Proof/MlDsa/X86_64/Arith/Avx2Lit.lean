@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx512
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx512
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -10,6 +12,8 @@ import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Avx512
+meta import VerifiedGarbage.Impl.MlDsa.X86_64.Round.Avx512
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Mem
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -22,7 +26,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 /-!
 # ML-DSA on x86-64: the AVX2 and AVX-512 arithmetic as literals
 
-The code of the functions of `Backend.avx2Combined` and of the AVX-512 transforms and sums of products, built by functions
+The code of the functions of `Backend.avx2Combined` and of the AVX-512 functions of `avx512Backend`, built by functions
 (unrolled layers, `yconst`, …), as literals (`materialize_code`,
 `Proof/Framework/Lit.lean`), for the checks that evaluate it
 (`ArithImpl.avx2`, `ArithImpl.avx512Ntt`).
@@ -45,6 +49,7 @@ materialize_code Arith.dot5Avx2 := Arith.dotAvx2 5
 materialize_code Arith.dot6Avx2 := Arith.dotAvx2 6
 materialize_code Arith.dot7Avx2 := Arith.dotAvx2 7
 materialize_code Arith.dot8Avx2 := Arith.dotAvx2 8
+materialize_code Arith.dot1Avx512 := Arith.Avx512.dot 1
 materialize_code Arith.dot4Avx512 := Arith.Avx512.dot 4
 materialize_code Arith.dot5Avx512 := Arith.Avx512.dot 5
 materialize_code Arith.dot6Avx512 := Arith.Avx512.dot 6
@@ -58,6 +63,12 @@ materialize_code Round.lowBitsAvx2
 materialize_code Round.normLtAvx2
 materialize_code Round.makeHintAvx2
 materialize_code Round.useHintPackAvx2 := Round.W1.useHintPack true
+materialize_code Round.Avx512.addZ
+materialize_code Round.Avx512.subZ
+materialize_code Round.Avx512.lowBitsZ
+materialize_code Round.Avx512.normLtZ
+materialize_code Round.Avx512.makeHintZ
+materialize_code Pack.Avx512.bitUnpackZ
 materialize_code Sample.Rej8.rej8Avx2 := Sample.Rej8.rej8 (some false)
 materialize_code Sample.Rej8.rej8Avx512 := Sample.Rej8.rej8 (some true)
 materialize_code Sample.Mask4.expandMask4Avx2False := Sample.Mask4.expandMask4Avx2 false
