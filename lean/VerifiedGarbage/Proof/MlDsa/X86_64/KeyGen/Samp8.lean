@@ -14,9 +14,8 @@ import VerifiedGarbage.Proof.MlKem.X86_64.SampleLoop
 `expA8 e` sets the indices of entries `e, …, e + 7` of `Â` in the eight seeds
 at `oSA8` (`slot_piece`), samples the eight polynomials with one call of
 `vg_mldsa_rej_ntt_poly8`, and masks them with its result (`call_piece`): it
-takes `KSamp e` to `KSamp (e + 8)` (`expA8_piece`), and `expAll`, the
-groups and then the last eight entries again if there are any left, takes `K1`
-to `KSamp (kℓ)` (`sampAll_piece`).
+takes `KSamp e` to `KSamp (e + 8)` (`expA8_piece`), and the first groups `K1` to
+`KSamp (8 n)` (`sampAll_piece`).
 -/
 
 @[expose] public section
@@ -33,30 +32,37 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The seeds -/
 
-/-- After the first `e` entries of `Â`, with the seeds of entries `e, …, e + j - 1` at `oSA8`. -/
-structure GS (p : Params) (σ : State) (e j : Nat) (s : State) : Prop where
-  ks : KSamp p σ e 0 s
+/-- What setting the seeds needs of an invariant `I`: `ρ` in each, and that writes to their indices keep it. -/
+structure SeedInv (p : Params) (I : State → State → Prop) : Prop where
+  kc : ∀ {σ s}, I σ s → KC p σ s
+  sa : ∀ {σ s}, I σ s → ∀ k < 8, bytesAt s.mem (pa s (sc (oSA8 + 34 * k))) 32 = rhoOf p σ
+  keep : ∀ {σ s s'}, (kgK p).pre σ → I σ s → ∀ j < 8,
+    PPost s s' [(sc (oSA8 + 34 * j + 32), 1), (sc (oSA8 + 34 * j + 32 + 1), 1)] → MX s' = MX s → I σ s'
+
+/-- `I`, with the seeds of entries `e, …, e + j - 1` at `oSA8`. -/
+structure GS (I : State → State → Prop) (p : Params) (σ : State) (e j : Nat) (s : State) : Prop where
+  ks : I σ s
   done : ∀ k < j, bytesAt s.mem (pa s (sc (oSA8 + 34 * k))) 34 = seedA (rhoOf p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ)
 
-theorem slot_ok {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ) {e j : Nat} (he : e + 8 ≤ p.k * p.ℓ)
-    (hj : j < 8) {s : State} (h : GS p σ e j s) : WP isa (.block (setSR p e j)) s (GS p σ e (j + 1)) := by
+theorem slot_ok {p : Params} (hF : PFacts p) {I : State → State → Prop} (hI : SeedInv p I) {σ : State} (hp : (kgK p).pre σ)
+    {e j : Nat} (he : e + 8 ≤ p.k * p.ℓ) (hj : j < 8) {s : State} (h : GS I p σ e j s) :
+    WP isa (.block (setSR p e j)) s (GS I p σ e (j + 1)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
-  have L := h.ks.k1.kc.lay hF hp
+  have L := (hI.kc h.ks).lay hF hp
   have hq : (e + j) / p.ℓ < 256 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (by omega_using [he, hj, hkl])
   have hr : (e + j) % p.ℓ < 256 := Nat.lt_of_lt_of_le (Nat.mod_lt _ (by omega_using [hl])) (by omega_using [hl])
   unfold setSR
   refine WP.mono (setTwo_ok L (o := oSA8 + 34 * j + 32) hr hq (by layd) (by layd) (by layd))
-    fun s' ⟨hP, hx, hb⟩ => ⟨h.ks.keep hF hp hP.b hx (by layd) (fun e' he' => by layd)
-      (fun _ h => absurd h (Nat.not_lt_zero _)) (hP.cs .r15 (by decide)), fun k hk => ?_⟩
+    fun s' ⟨hP, hx, hb⟩ => ⟨hI.keep hp h.ks j hj hP hx, fun k hk => ?_⟩
   rcases (by omega_using [hk] : k < j ∨ k = j) with hk' | rfl
   · rw [L.keepBytes hP.b (by layd)]; exact h.done k hk'
-  · rw [show 34 = 32 + 2 from rfl, Proof.MlKem.bytesAt_add, L.keepBytes hP.b (by layd), h.ks.k1.sa k hj,
+  · rw [show 34 = 32 + 2 from rfl, Proof.MlKem.bytesAt_add, L.keepBytes hP.b (by layd), hI.sa h.ks k hj,
       show pa s' (sc (oSA8 + 34 * k)) + BitVec.ofNat 64 32 = pa s' (sc (oSA8 + 34 * k + 32)) from off_add _ _ _,
       hP.pa rbx_cs, hb, seedA_eq]
 
-theorem slot_piece {p : Params} (hF : PFacts p) {e j : Nat} (he : e + 8 ≤ p.k * p.ℓ) (hj : j < 8) :
-    Piece p (GS p · e j) (GS p · e (j + 1)) (.block (setSR p e j)) :=
-  ⟨fun _ _ hp h => slot_ok hF hp he hj h,
+theorem slot_piece {p : Params} (hF : PFacts p) {I : State → State → Prop} (hI : SeedInv p I) {e j : Nat}
+    (he : e + 8 ≤ p.k * p.ℓ) (hj : j < 8) : Piece p (GS I p · e j) (GS I p · e (j + 1)) (.block (setSR p e j)) :=
+  ⟨fun _ _ hp h => slot_ok hF hI hp he hj h,
     rel_of (Q := Two p) (taintRel [.rbx] (fun x y h => two_rbx h) (hc := .block []) (by
       unfold setSR setB
       rcases VG.Proof.MlKem.X86_64.loadImm_cases .rax (BitVec.ofNat 32 ((e + j) % p.ℓ)) with h₁ | ⟨_, h₁⟩ <;>
@@ -76,18 +82,24 @@ theorem slot_piece {p : Params} (hF : PFacts p) {e j : Nat} (he : e + 8 ≤ p.k 
       · change (taint.check (Taint.ofRegs [.rbx]) (.block [.alu32 .xor .rax (.reg .rax), .store8 { base := .rbx, disp := 0 } .rax,
           .alu32 .xor .rax (.reg .rax), .store8 { base := .rbx, disp := 0 } .rax]) (.block [])).isSome = true
         decide +kernel))
-      fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub h₁.ks.k1.kc h₂.ks.k1.kc⟩
+      fun _ _ _ _ p₁ p₂ pub h₁ h₂ => kc_two hF p₁ p₂ pub (hI.kc h₁.ks) (hI.kc h₂.ks)⟩
 
-theorem seed_eq {p : Params} {σ : State} {e : Nat} {s : State} (h : GS p σ e 8 s) {k : Nat} (hk : k < 8) :
+theorem seed_eq {I : State → State → Prop} {p : Params} {σ : State} {e : Nat} {s : State} (h : GS I p σ e 8 s) {k : Nat} (hk : k < 8) :
     seed4 s.mem (pa s (sc oSA8)) k = seedA (rhoOf p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ) := by
   unfold seed4
   rw [show pa s (sc oSA8) + BitVec.ofNat 64 (34 * k) = pa s (sc (oSA8 + 34 * k)) from off_add _ _ _]
   exact h.done k hk
 
 /-- The seeds are those of the entries, from `ρ`. -/
-theorem GS.seeds {p : Params} {σ σ' : State} {e : Nat} {s s' : State} (h : GS p σ e 8 s) (h' : GS p σ' e 8 s')
+theorem GS.seeds {I : State → State → Prop} {p : Params} {σ σ' : State} {e : Nat} {s s' : State} (h : GS I p σ e 8 s)
+    (h' : GS I p σ' e 8 s')
     (hr : rhoOf p σ = rhoOf p σ') : bytesAt s.mem (pa s (sc oSA8)) 272 = bytesAt s'.mem (pa s' (sc oSA8)) 272 :=
   bytes272 fun _ hk => by rw [seed_eq h hk, seed_eq h' hk, hr]
+
+theorem seedInv {p : Params} (hF : PFacts p) {e : Nat} (he : e ≤ p.k * p.ℓ) : SeedInv p (KSamp p · e 0) :=
+  ⟨fun h => h.k1.kc, fun h => h.k1.sa, fun hp h j hj hP hx => h.keep hF hp hP.b hx (by layd)
+    (fun e' he' => by obtain he' := Nat.lt_of_lt_of_le he' he; layd) (fun _ h => absurd h (Nat.not_lt_zero _))
+    (hP.cs .r15 (by decide))⟩
 
 /-! ## The eight polynomials -/
 
@@ -113,7 +125,7 @@ theorem bounds {ρ : Nat → List Byte} {x : Nat → Poly} : ∀ n : Nat, (∀ k
     · exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right _ _) hb
 
 theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : State} (hp : (kgK p).pre σ)
-    {e : Nat} (hg : e + 8 ≤ p.k * p.ℓ) {s : State} (h : GS p σ e 8 s) :
+    {e : Nat} (hg : e + 8 ≤ p.k * p.ℓ) {s : State} (h : GS (KSamp p · e 0) p σ e 8 s) :
     WP isa (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p))) (maskPub (aP e) 2048)) s
       (KSamp p σ (e + 8) 0) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
@@ -185,7 +197,7 @@ theorem call_ok {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {σ : 
 
 theorem call_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e : Nat}
     (hg : e + 8 ≤ p.k * p.ℓ) :
-    Piece p (GS p · e 8) (KSamp p · (e + 8) 0)
+    Piece p (GS (KSamp p · e 0) p · e 8) (KSamp p · (e + 8) 0)
       (.seq (rej8At P.rej8 P.sfx (aP e) (sc (oR8 p))) (maskPub (aP e) 2048)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine ⟨fun _ _ hp h => call_ok hP hF hp hg h, rel_of (Q := fun x y => Two p x y ∧
@@ -209,35 +221,18 @@ theorem expA8_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {e
     (hg : e + 8 ≤ p.k * p.ℓ) :
     Piece p (KSamp p · e 0) (KSamp p · (e + 8) 0) (expA8 P p e) := by
   unfold expA8
-  exact Piece.mono ((Piece.seqR (I := fun j σ s => GS p σ e j s) 8 0
-      fun j _ hj => slot_piece hF hg (by omega_using [hj])).seq (call_piece hP hF hg))
+  exact Piece.mono ((Piece.seqR (I := fun j σ s => GS (KSamp p · e 0) p σ e j s) 8 0
+      fun j _ hj => slot_piece hF (seedInv hF (by omega_using [hg])) hg (by omega_using [hj])).seq (call_piece hP hF hg))
     (fun _ _ _ h => ⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun _ _ _ h => h
 
-/-- After more entries of `Â`, also after fewer. -/
-theorem KSamp.le {p : Params} {σ : State} {d e : Nat} {s : State} (h : KSamp p σ d 0 s) (he : e ≤ d) :
-    KSamp p σ e 0 s := by
-  obtain ⟨A, S, hA, hS, hG⟩ := h.ex
-  refine ⟨h.k1, A, S, fun e' he' => hA e' (Nat.lt_of_lt_of_le he' he), hS, ?_⟩
-  rcases hG with ⟨h1, b, hb, hb'⟩ | h0
-  exacts [.inl ⟨h1, b, fun e' he' => hb e' (Nat.lt_of_lt_of_le he' he), hb'⟩, .inr h0]
-
-/-- The entries of `Â`. -/
-theorem sampAll_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) :
-    Piece p (fun σ s => K1 p σ s ∧ s.gpr .r15 = 1) (fun σ s => KSamp p σ (p.k * p.ℓ) 0 s) (expAll P p) := by
-  have h8 : 8 ≤ p.k * p.ℓ := by rcases hF.mem with rfl | rfl | rfl <;> decide
-  unfold expAll
-  refine Piece.seq (J := fun σ s => KSamp p σ (8 * (p.k * p.ℓ / 8)) 0 s) ?_ ?_
-  · refine Piece.mono (Piece.seqR (I := fun g σ s => KSamp p σ (8 * g) 0 s) (p.k * p.ℓ / 8) 0
-      fun g _ hg => Piece.mono (expA8_piece hP hF (e := 8 * g) (by omega_using [hg])) (fun _ _ _ h => h) fun _ _ _ h => ?_)
-      (fun σ s _ h => KSamp.zero h.1 h.2) fun σ s _ h => ?_
-    · rw [show 8 * (g + 1) = 8 * g + 8 by omega_using []]; exact h
-    · simpa using h
-  · generalize hn : (p.k * p.ℓ % 8 + 7) / 8 = n
-    refine Piece.mono (Piece.seqR (I := fun k σ s => KSamp p σ (p.k * p.ℓ - 8 * n + 8 * k) 0 s) n 0 fun k _ hk' => ?_)
-      (fun _ _ _ h => h.le (by omega_using [hn, h8])) fun σ s _ h => ?_
-    · refine Piece.mono (expA8_piece hP hF (e := p.k * p.ℓ - 8) (by omega_using [h8])) (fun _ _ _ h => ?_) fun _ _ _ h => ?_
-      · rwa [show p.k * p.ℓ - 8 * n + 8 * k = p.k * p.ℓ - 8 by omega_using [hn, hk']] at h
-      · rwa [show p.k * p.ℓ - 8 * n + 8 * (k + 1) = p.k * p.ℓ - 8 + 8 by omega_using [hn, hk']]
-    · rwa [show p.k * p.ℓ - 8 * n + 8 * (0 + n) = p.k * p.ℓ by omega_using [hn, h8]] at h
+/-- The first `8 n` entries of `Â`. -/
+theorem sampAll_piece {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {n : Nat} (hn : 8 * n ≤ p.k * p.ℓ) :
+    Piece p (fun σ s => K1 p σ s ∧ s.gpr .r15 = 1) (fun σ s => KSamp p σ (8 * n) 0 s)
+      (seqR (fun g => expA8 P p (8 * g)) 0 n) := by
+  refine Piece.mono (Piece.seqR (I := fun g σ s => KSamp p σ (8 * g) 0 s) n 0
+    fun g _ hg => Piece.mono (expA8_piece hP hF (e := 8 * g) (by omega_using [hg, hn])) (fun _ _ _ h => h) fun _ _ _ h => ?_)
+    (fun σ s _ h => KSamp.zero h.1 h.2) fun σ s _ h => ?_
+  · rw [show 8 * (g + 1) = 8 * g + 8 by omega_using []]; exact h
+  · simpa using h
 
 end VG.Proof.MlDsa.X86_64.KeyGen

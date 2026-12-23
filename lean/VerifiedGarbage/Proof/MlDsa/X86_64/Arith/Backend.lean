@@ -1257,6 +1257,17 @@ theorem Rej8Ok.retPub {c : Prog isa} (h : Rej8Ok c) : RetPub (Proof.MlDsa.rejNTT
     ⟨h.ver.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
       show _ = _ by rw [h.ret _ _ _ h₁ e₁, h.ret _ _ _ h₂ e₂]; exact Rej8.rej8Res_congr (Rej8.r8_pub s₁ s₂ hp)⟩)
 
+/-- What a caller needs of `vg_mldsa_rej_ntt_poly7_absorb`, for each number `m` of blocks to absorb. -/
+structure Rej7Ok (c : Prog isa) : Prop where
+  ok : ∀ m, m ≠ 0 → ∀ s, (Rej8.gK m).pre s →
+    ∃ t s', Exec isa c s t s' ∧ X86_64.abiPreserved s s' ∧ (Rej8.gK m).post s s'
+  ct : ∀ m, m ≠ 0 → ConstantTime isa (Rej8.gK m).pre (Rej8.gK m).pub c
+  nosp : NoSp c
+  mx : c.allInstrs (fun i => !touchesMxcsr i) = true
+  depth : c.depth ≤ 3
+  ctl : ctlOk c = true
+  sp : c.all (fun i => !isa.writesSp i) = true
+
 /-- What a caller needs of `vg_mldsa_expand_mask_poly4`, which calls three
 deep and takes 24 bytes of stack. -/
 structure Mask4Ok (c : Prog isa) : Prop where
@@ -1313,6 +1324,7 @@ structure BackendOk (B : Backend) : Prop where
   rejBounded : BoundedOk B.rejBounded
   expandMask8 : Mask8Ok B.expandMask8
   ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) c
+  rej7 : Rej7Ok B.rej7
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -1345,6 +1357,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   rejBounded : X86_64.Scrub.calleeSide B.rejBounded k 24 = true
   expandMask8 : X86_64.Scrub.calleeSide B.expandMask8 k 24 = true
   ahead : ∀ ℓ c, B.ahead ℓ = some c → X86_64.Scrub.calleeSide c k 24 = true
+  rej7 : X86_64.Scrub.calleeSide B.rej7 k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -1356,6 +1369,17 @@ structure ArithImpl where
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of their callers needs of them, evaluated here, once. -/
   sides : ArithSides code level.level
+
+/-- `Rej7Ok` of `rej7h`, from its tests. -/
+theorem Rej7Ok.of {w : Option Bool}
+    (hn : NoSp (Impl.MlDsa.X86_64.Sample.Rej8.rej7h w) ∧
+      (Impl.MlDsa.X86_64.Sample.Rej8.rej7h w).allInstrs (fun i => !touchesMxcsr i) = true)
+    (hd : (Impl.MlDsa.X86_64.Sample.Rej8.rej7h w).depth ≤ 3) (hc : ctlOk (Impl.MlDsa.X86_64.Sample.Rej8.rej7h w) = true)
+    (hs : (Impl.MlDsa.X86_64.Sample.Rej8.rej7h w).all (fun i => !isa.writesSp i) = true) :
+    Rej7Ok (Impl.MlDsa.X86_64.Sample.Rej8.rej7h w) := by
+  have e : ∀ m, m ≠ 0 → Impl.MlDsa.X86_64.Sample.Rej8.rej7h w = Impl.MlDsa.X86_64.Sample.Rej8.rejs w (m != 0) := fun m h => by
+    rw [show (m != 0) = true by simpa using h]; rfl
+  exact ⟨fun m h s hp => by rw [e m h]; exact Rej8.gcorrect s hp, fun m h => by rw [e m h]; exact Rej8.gct, hn.1, hn.2, hd, hc, hs⟩
 
 /-- `FnOk` of code verified without stack, from evaluating it. -/
 theorem FnOk.of {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86_64.target c (k 0))
@@ -1407,7 +1431,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, fun _ _ h => nomatch h⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -1448,7 +1472,10 @@ def ArithImpl.sse2 : ArithImpl where
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)
         ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
-      ahead := fun _ _ h => nomatch h }
+      ahead := fun _ _ h => nomatch h
+      rej7 :=
+        have h := fnOkB_spec (d := 3) (c := Backend.sse2.rej7) (by decide +kernel)
+        .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2 }
   features := []
   level := .sse
   sides := sse2_sides

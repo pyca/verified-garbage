@@ -19,6 +19,9 @@ vg_mldsa_rej_ntt_poly8_avx2:
 	add rsi, 0
 	mov rdx, rbx
 	add rdx, 6720
+	mov rcx, rbx
+	mov r8, rbx
+	mov r9d, 5
 	call {vg_shake128_34x4_avx2}
 	mov rdi, r12
 	add rdi, 136
@@ -26,6 +29,9 @@ vg_mldsa_rej_ntt_poly8_avx2:
 	add rsi, 3360
 	mov rdx, rbx
 	add rdx, 6720
+	mov rcx, rbx
+	mov r8, rbx
+	mov r9d, 5
 	call {vg_shake128_34x4_avx2}
 	mov rdi, rbx
 	add rdi, 0

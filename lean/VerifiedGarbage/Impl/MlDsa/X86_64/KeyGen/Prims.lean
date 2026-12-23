@@ -31,6 +31,8 @@ structure Prims where
   bitPack : Prog isa
   /-- `vg_mldsa_rej_ntt_poly8` -/
   rej8 : Prog isa
+  /-- `vg_mldsa_rej_ntt_poly7_absorb` -/
+  rej7 : Prog isa
   /-- `vg_mldsa_bounded_streams4` -/
   streams4 : Prog isa
   /-- `vg_mldsa_dot4`, `5` and `7`: a row's sum of products -/

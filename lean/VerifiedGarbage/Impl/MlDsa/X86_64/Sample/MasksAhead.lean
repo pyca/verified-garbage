@@ -32,7 +32,7 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Ahead
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (vb rcTable)
-open VG.Impl.Sha3.X86_64.Shake34 (sOff zero)
+open VG.Impl.Sha3.X86_64.Shake34 (sOff zero xorBlock)
 
 /-- The pointers: `r11` to the message, `r8` to the output, `r9` to the first
 state's result, `rdi` to the first four states, `rsi` to the four after them and
@@ -54,12 +54,6 @@ def absorb : List Instr :=
     .movImm64 .rax 0x8000000000000000 :: lane7 16 ++
     [.mov .rax (.mem (at_ .r10 64)), .alu .add .rax (.imm 0x1f0000)] ++
     (List.range 7).flatMap (fun k => [.store (at_ .rdi (sOff (k + 1) 8)) .rax, .alu .add .rax (.imm 1)]))
-
-/-- A block of the message to the first state: each lane with the four states', of which it changes
-the first, so that the permutation loads what one store wrote. -/
-def xorBlock : List Instr :=
-  (List.range 17).flatMap fun i =>
-    [.vmovqLoad .xmm1 (at_ .r11 (8 * i)), Impl.Sha3.X86_64.X4.vbl .vpxor .xmm1 .xmm1 .rdi i, Impl.Sha3.X86_64.X4.st .rdi i .xmm1]
 
 /-- The first 136 bytes of each state to the block of its output at `r8`. -/
 def extract : List Instr :=

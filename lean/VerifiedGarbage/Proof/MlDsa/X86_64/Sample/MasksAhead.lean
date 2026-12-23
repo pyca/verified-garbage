@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
-import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Sha3.X86_64.X4.Shake34
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead
 meta import VerifiedGarbage.Proof.Sha3.X86_64.X4.Shake66
@@ -19,7 +19,6 @@ meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.MlKem.Mem
 meta import VerifiedGarbage.Proof.Framework.X86_64.Avx
-meta import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 
 /-!
@@ -38,7 +37,7 @@ and writes a block of each output (`block_ok`); `result_ok` copies state 0.
 namespace VG.Proof.MlDsa.X86_64.Sample.Ahead
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Sample.Ahead
-open VG.Impl.Sha3.X86_64.Shake34 (sOff zero)
+open VG.Impl.Sha3.X86_64.Shake34 (sOff zero xorBlock)
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (rcTable)
 open VG.Proof.MlKem.X86_64 hiding ea_at sx_ofNat
@@ -48,6 +47,7 @@ open VG.Proof.Sha3 (iterF iterF_succ byteOf byteOf_eq getElem!_eq absorbN absorb
 open VG.Proof.Sha3.X86_64 (ea_at wp_mov wp_movm wp_movi64 wp_store wp_nil wp_addi wp_subi wp_mov32i)
 open VG.Proof.Sha3.X86_64.X4 (q4 la Lanes4 Pre4 wp_vmovq wp_vbcast wp_vst wp_vxor wp_vxorLd VUpd readW_write256 q4_ymm lane_ext UnzPre unzipR unzip4_ok)
 open VG.Proof.Sha3.X86_64.Shake66 (vz_ok last_val)
+open VG.Proof.Sha3.X86_64.Shake34 (wp_vmovqLd xorB_lane)
 
 /-- The seeds of the masks from the counter `κ`: `ρ″`, then the counter of the mask, little-endian. -/
 def seedK (rho : List Byte) (κ k : Nat) : List Byte := rho ++ [BitVec.ofNat 8 (κ + k), BitVec.ofNat 8 ((κ + k) / 256)]
@@ -427,19 +427,6 @@ theorem out_frame {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ)
     exact out_scr hp (by omega_using [ha]) (hw w hw')) (show 1 ≤ 2 ^ 64 by decide) (i := 0) (show 0 < 1 by decide)
   rwa [BitVec.add_zero] at this
 
-theorem wp_vmovqLd {s : State} {is : List Instr} {Q : State → Prop} {d : XReg} {m : MemOp} {a : Addr} (ha : s.ea m = a)
-    (hin : InRegions (s.rd ++ s.wr) a 8)
-    (k : ∀ s', VUpd s s' d (fun i => if i = 0 then s.mem.readW a 64 else 0) → WP isa (.block is) s' Q) :
-    WP isa (.block (.vmovqLoad d m :: is)) s Q := by
-  refine VG.Proof.Sha3.X86_64.WP.cons (s' := s.setV .l128 d ((0 : BitVec 64) ++ s.mem.readW a 64) 0)
-    (by simp only [reduceExec, ha, State.load64, hin, ite_true, Option.map_some])
-    (k _ ⟨fun i hi => ?_, fun r hr i _ => ?_, by simp, by simp, by simp, by simp⟩)
-  · simp only [q4, State.lane_setV128, ite_true]
-    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
-      simp only [VG.Proof.Sha3.X86_64.X4.qword_app0, VG.Proof.Sha3.X86_64.X4.qword_app1, Nat.reduceDiv, Nat.reduceMod, ite_true, ite_false,
-        show (1 : Nat) ≠ 0 by decide, show (2 : Nat) ≠ 0 by decide, show (3 : Nat) ≠ 0 by decide] <;> simp [qword]
-  · simp only [q4, State.lane_setV128, ite_eq_right hr]
-
 /-- Lane `i` of block `n` of the message. -/
 abbrev mL (σ : State) (n i : Nat) : BitVec 64 := σ.mem.readW (σ.gpr .rsi + BitVec.ofNat 64 (136 * n + 8 * i)) 64
 
@@ -505,26 +492,6 @@ theorem Y_perm (σ : State) (n k : Nat) : keccakF (Y σ n k) = X σ (n + 1) k :=
   by_cases h : k = 0
   · rw [ifp h, h, ← absorbN_succ]; rfl
   · rw [ifn h, X_seed h, X_seed h, iterF_succ]
-
-/-- Lane `i` of a state with block `n` of the `N` bytes at `a` absorbed. -/
-theorem xorB_lane (A : Spec.Sha3.State) (m : Mem) (a : Addr) {N n i : Nat} (hn : 136 * n + 136 ≤ N) (hi : i < 25) :
-    (xorBytes A (Spec.Sha3.block 136 (bytesAt m a N) n))[i]! =
-      if i < 17 then A[i]! ^^^ m.readW (a + BitVec.ofNat 64 (136 * n + 8 * i)) 64 else A[i]! := by
-  refine lane_ext fun j hj => ?_
-  have e : ∀ A : Spec.Sha3.State, A[i]!.extractLsb' (8 * j) 8 = byteOf A (8 * i + j) := fun A => by
-    rw [byteOf_eq _ hi hj, getElem!_eq _ hi]
-  rw [e, VG.Proof.Sha3.byteOf_xorBytes _ _ (by omega_using [hi, hj])]
-  have hb : ∀ q, (Spec.Sha3.block 136 (bytesAt m a N) n).getD q 0 = if q < 136 then m (a + BitVec.ofNat 64 (136 * n + q)) else 0 := fun q => by
-    rw [Spec.Sha3.block, List.getD, List.getElem?_take]
-    by_cases hq : q < 136
-    · rw [ifp hq, ifp hq, List.getElem?_drop, ← List.getD, VG.Proof.MlKem.bytesAt_getD _ _ (by omega_using [hn, hq])]
-    · rw [ifn hq, ifn hq]; rfl
-  rw [hb]
-  by_cases h17 : i < 17
-  · rw [ifp h17, ifp (by omega_using [h17, hj]), BitVec.extractLsb'_xor, byte_readW _ _ (by omega_using [hj]), Offset.add_add, Nat.add_assoc]
-    exact congrArg (· ^^^ _) (e _).symm
-  · rw [ifn h17, ifn (by omega_using [h17]), e]
-    exact BitVec.xor_zero
 
 theorem XF_last {n k i : Nat} (hn : n < 5) (hi : i < 25) : XF σ n 17 k i = lns (Y σ n) k i := by
   unfold XF Y

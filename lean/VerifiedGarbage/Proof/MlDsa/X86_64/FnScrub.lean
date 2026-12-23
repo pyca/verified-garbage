@@ -60,6 +60,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_make_hint", "vg_mldsa_make_hint" ++ B.nsfx, B.makeHint),
   ("vg_mldsa_use_hint_pack", "vg_mldsa_use_hint_pack" ++ B.asfx, B.useHintPack),
   ("vg_mldsa_rej_ntt_poly8", "vg_mldsa_rej_ntt_poly8" ++ B.sfx, B.rej8),
+  ("vg_mldsa_rej_ntt_poly7_absorb", "vg_mldsa_rej_ntt_poly7_absorb" ++ B.sfx, B.rej7),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
   ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
   ("vg_mldsa_bit_unpack", "vg_mldsa_bit_unpack" ++ B.nsfx, B.bitUnpack),
@@ -88,9 +89,9 @@ theorem mem_of_lookup {f : String} {p : String × Prog isa} :
 theorem table_side (v : ArithImpl) :
     ∀ f g d, (g, d) ∈ (table v.code).map Prod.snd → calleeSide (.call g d) v.level.level (stubStack f) = true := by
   intro f g d hm
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, _, h20, h21, h22, h23, h24⟩ := v.sides
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, _, h20, h21, h22, h23, h24, h25⟩ := v.sides
   simp only [table, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm
-  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+  rcases hm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     exact FillG.calleeSide_call _ (by assumption)
 
 theorem sigma_side (v : ArithImpl) :
@@ -191,7 +192,7 @@ end
 /-! ### Key generation, through slots -/
 
 section
-open VG.Impl.MlDsa.X86_64.KeyGen (Prims slots viaR slotNames shared entry primsWith)
+open VG.Impl.MlDsa.X86_64.KeyGen (Prims slots viaR slotNames shared entry primsWith frame plan)
 open VG.Impl.ForwardCall.X86_64 (leaCall)
 
 theorem slotted_seqR {sl : List (Nat × String)} {f g : Nat → Prog isa} (h : ∀ i, Slotted sl 0 (f i) (g i)) :
@@ -199,31 +200,36 @@ theorem slotted_seqR {sl : List (Nat × String)} {f g : Nat → Prog isa} (h : �
   | 0, _ => .refl _
   | n + 1, a => .seq (h a) (slotted_seqR h n (a + 1))
 
+/-- The sponge's functions, called through their slots. -/
+theorem keccak_slotted (P : Prims) (p : Spec.MlDsa.Params) :
+    (∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 8 ("vg_keccak_absorb_scratch" ++ P.ksfx) c)
+      (slots 8 ("vg_keccak_absorb_scratch" ++ P.ksfx) c)) ∧
+    (∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 9 ("vg_keccak_pad_scratch" ++ P.ksfx) c)
+      (slots 9 ("vg_keccak_pad_scratch" ++ P.ksfx) c)) ∧
+    ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 10 ("vg_keccak_squeeze_scratch" ++ P.ksfx) c)
+      (slots 10 ("vg_keccak_squeeze_scratch" ++ P.ksfx) c) :=
+  ⟨fun _ => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))),
+    fun _ => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))),
+    fun _ => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
+      (.head _)))))))))))⟩
+
+theorem absAllC_slotted (P : Prims) (p : Spec.MlDsa.Params) (rate : Nat) (ps : List (Impl.MlKem.X86_64.Ptr × Nat)) :
+    ∀ pos : Nat, Slotted (slotOffs 0 (slotNames P p)) 0
+      (Impl.MlDsa.X86_64.KeyGen.absAllC P viaR rate ps pos) (Impl.MlDsa.X86_64.KeyGen.absAllC P slots rate ps pos) := by
+  induction ps with
+  | nil => intro _; exact .refl _
+  | cons q ps ih =>
+    intro pos
+    unfold Impl.MlDsa.X86_64.KeyGen.absAllC Impl.MlDsa.X86_64.KeyGen.kabsC
+    exact .seq (.seq (.refl _) ((keccak_slotted P p).1 _)) (ih _)
+
 theorem hashC_slotted (P : Prims) (p : Spec.MlDsa.Params) (ps : List (Impl.MlKem.X86_64.Ptr × Nat))
     (rate suffix : Nat) (out : Impl.MlKem.X86_64.Ptr) (len : Nat) :
     Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.hashC P viaR ps rate suffix out len)
       (Impl.MlDsa.X86_64.KeyGen.hashC P slots ps rate suffix out len) := by
-  have h₈ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 8 ("vg_keccak_absorb_scratch" ++ P.ksfx) c)
-      (slots 8 ("vg_keccak_absorb_scratch" ++ P.ksfx) c) :=
-    fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))
-  have h₉ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 9 ("vg_keccak_pad_scratch" ++ P.ksfx) c)
-      (slots 9 ("vg_keccak_pad_scratch" ++ P.ksfx) c) :=
-    fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))
-  have h₁₀ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 10 ("vg_keccak_squeeze_scratch" ++ P.ksfx) c)
-      (slots 10 ("vg_keccak_squeeze_scratch" ++ P.ksfx) c) :=
-    fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
-      (.head _)))))))))))
-  have hA : ∀ (ps : List (Impl.MlKem.X86_64.Ptr × Nat)) (pos : Nat), Slotted (slotOffs 0 (slotNames P p)) 0
-      (Impl.MlDsa.X86_64.KeyGen.absAllC P viaR rate ps pos) (Impl.MlDsa.X86_64.KeyGen.absAllC P slots rate ps pos) := by
-    intro ps
-    induction ps with
-    | nil => intro _; exact .refl _
-    | cons q ps ih =>
-      intro pos
-      unfold Impl.MlDsa.X86_64.KeyGen.absAllC Impl.MlDsa.X86_64.KeyGen.kabsC
-      exact .seq (.seq (.refl _) (h₈ _)) (ih _)
+  obtain ⟨_, h₉, h₁₀⟩ := keccak_slotted P p
   unfold Impl.MlDsa.X86_64.KeyGen.hashC Impl.MlDsa.X86_64.KeyGen.kpadC Impl.MlDsa.X86_64.KeyGen.ksqzC
-  exact .seq (.refl _) (.seq (hA _ _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₁₀ _))))
+  exact .seq (.refl _) (.seq (absAllC_slotted P p _ _ _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₁₀ _))))
 
 theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
     Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.keyGen P p viaR) (shared P p) := by
@@ -249,22 +255,48 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
   have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA8 P p e viaR)
       (Impl.MlDsa.X86_64.KeyGen.expA8 P p e slots) := fun e =>
     .seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.refl _))
-  unfold shared Impl.MlDsa.X86_64.KeyGen.keyGen Impl.MlDsa.X86_64.KeyGen.expAll Impl.MlDsa.X86_64.KeyGen.rest
-    Impl.MlDsa.X86_64.KeyGen.seeds Impl.MlDsa.X86_64.KeyGen.trHash
-  refine .seq (.refl _) (.seq (.seq (.refl _) (.seq (hashC_slotted _ _ _ _ _ _ _) (.refl _))) (.seq (.seq (slotted_seqR (fun g => h _) _ _) (slotted_seqR (fun _ => h _) _ _))
+  have row : ∀ i, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.row P p i viaR)
+      (Impl.MlDsa.X86_64.KeyGen.row P p i slots) := fun _ =>
+    .seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₅ _)) (.seq (.refl _) (h₂ _)))
+  have tr : ∀ d, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.trHash P p d viaR)
+      (Impl.MlDsa.X86_64.KeyGen.trHash P p d slots) := fun d => by
+    obtain ⟨h₈, h₉, h₁₀⟩ := keccak_slotted P p
+    exact .seq (absAllC_slotted P p _ _ _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.refl _) (h₁₀ _)))
+  -- The slot of `vg_mldsa_rej_ntt_poly7_absorb` is there if there is a batch.
+  have batches : ∀ l r d, ((plan p).batches.isEmpty = true → l = []) →
+      Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.batches P p viaR l r d)
+        (Impl.MlDsa.X86_64.KeyGen.batches P p slots l r d) := by
+    intro l
+    induction l with
+    | nil => exact fun _ d _ => tr d
+    | cons b l ih =>
+      intro r d hl
+      have hn : (plan p).batches.isEmpty = false := by
+        cases h : (plan p).batches.isEmpty
+        · rfl
+        · exact absurd (hl h) (List.cons_ne_nil _ _)
+      have h₁₁ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 11 ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) c)
+          (slots 11 ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) c) := fun c => by
+        unfold slotNames
+        rw [hn]
+        exact .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
+          (.head _))))))))))))
+      exact .seq (.seq (.refl _) (.seq (.seq (.refl _) (h₁₁ _)) (.refl _))) (.seq (slotted_seqR row _ _)
+        (ih _ _ fun h => by rw [hn] at h; exact Bool.noConfusion h))
+  unfold shared Impl.MlDsa.X86_64.KeyGen.keyGen Impl.MlDsa.X86_64.KeyGen.rest Impl.MlDsa.X86_64.KeyGen.seeds
+  exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (hashC_slotted _ _ _ _ _ _ _) (.refl _))) (.seq (slotted_seqR (fun g => h _) _ _)
     (.seq (slotted_seqR (fun g => .seq (.seq (.seq (.refl _) (h₄ _)) (.refl _))
       (slotted_seqR (fun r => .seq (.refl _) (.seq (.seq (.refl _) (h₇ _)) (.refl _))) _ _)) _ _)
-    (.seq (.seq (.refl _) (.seq (slotted_seqR (fun r => .seq (.refl _) (h₆ _)) _ _) (.seq (slotted_seqR (fun j => ?_) _ _)
-      (.seq (slotted_seqR (fun i => ?_) _ _) (hashC_slotted _ _ _ _ _ _ _))))) (.refl _)))))
-  · exact .seq (.refl _) (h₀ _)
-  · exact .seq (.seq (.refl _) (h₁ _)) (.seq (.seq (.refl _) (h₅ _)) (.seq (.refl _) (h₂ _)))
+    (.seq (.seq (.refl _) (.seq (slotted_seqR (fun r => .seq (.refl _) (h₆ _)) _ _)
+      (.seq (slotted_seqR (fun j => .seq (.refl _) (h₀ _)) _ _) (.seq (slotted_seqR row _ _)
+        (.seq (.refl _) (batches _ _ _ List.isEmpty_iff.mp)))))) (.refl _)))))
 
 /-- `Same m` of key generation over any primitives `P` whose `mc` holds, and
 over empty ones. -/
 theorem keyGen_sameP {m mc : Prog isa → Bool} (hm : Comp m mc) {P : Prims} (h1 : mc P.ntt = true)
     (h5 : mc P.rowPack = true) (h6 : mc P.rej8 = true) (h7 : mc P.dot4 = true) (h8 : mc P.dot5 = true)
     (h9 : mc P.dot7 = true) (h10 : mc P.streams4 = true) (h11 : mc P.invNtt = true)
-    (h13 : mc P.bitPack = true) (h15 : mc P.rejBounded = true) (h16 : mc P.absorb = true)
+    (h13 : mc P.bitPack = true) (h15 : mc P.rejBounded = true) (h14 : mc P.rej7 = true) (h16 : mc P.absorb = true)
     (h17 : mc P.pad = true) (h18 : mc P.squeeze = true) (p : Spec.MlDsa.Params) :
     Same m (Impl.MlDsa.X86_64.KeyGen.keyGen P p) (Impl.MlDsa.X86_64.KeyGen.keyGen Proof.MlDsa.X86_64.KeyGen.primsEmpty p) := by
   have hd : mc (P.dot p.ℓ) = true := by
@@ -277,8 +309,20 @@ theorem keyGen_sameP {m mc : Prog isa → Bool} (hm : Comp m mc) {P : Prims} (h1
     unfold Prims.dot; split
     · rfl
     · split <;> rfl
+  have hb : ∀ (l : List Impl.MlDsa.X86_64.KeyGen.Batch) (r d : Nat), Same m
+      (Impl.MlDsa.X86_64.KeyGen.batches P p Impl.MlDsa.X86_64.KeyGen.direct l r d)
+      (Impl.MlDsa.X86_64.KeyGen.batches Proof.MlDsa.X86_64.KeyGen.primsEmpty p Impl.MlDsa.X86_64.KeyGen.direct l r d) := by
+    intro l
+    induction l with
+    | nil => intro r d; unfold Impl.MlDsa.X86_64.KeyGen.batches; same_tac hm
+    | cons b l ih =>
+      intro r d
+      unfold Impl.MlDsa.X86_64.KeyGen.batches
+      refine Same.seq hm ?_ (Same.seq hm ?_ (ih _ _)) <;> same_tac hm
+      all_goals rw [he]; exact Same.call hm hd _ _
   unfold Impl.MlDsa.X86_64.KeyGen.keyGen
   same_tac hm
+  any_goals exact hb _ _ _
   all_goals rw [he]; exact Same.call hm hd _ _
 
 /-- Key generation calling each function with its address in `r11` (`viaR`)
@@ -309,16 +353,22 @@ theorem keyGenR_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p 
     (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp))
     (v.ok.streams4.elim fun _ h => Lea.allInstrs rfl (Code.allInstrs_of_all h.sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.invNtt.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.bitPack.sp))
-    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Lea.allInstrs rfl hk.1) (Lea.allInstrs rfl hk.2.1)
+    (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej7.sp)) (Lea.allInstrs rfl hk.1) (Lea.allInstrs rfl hk.2.1)
     (Lea.allInstrs rfl hk.2.2) p) (Proof.MlDsa.X86_64.KeyGen.keyGen0_sp hp))
+
+/-- The frame of a variant's entry holds the slots. -/
+theorem frame_ok (P : Prims) (p : Spec.MlDsa.Params) :
+    8 * (0 + (slotNames P p).length) ≤ frame p ∧ frame p < 4096 ∧ frame p % 8 = 0 := by
+  unfold slotNames frame
+  cases (plan p).batches.isEmpty <;> exact ⟨Nat.le_refl _, by decide, by decide⟩
 
 theorem keyGen_sat {p : Spec.MlDsa.Params}
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
-    ∃ s, (Spec.MlDsa.keyGenContract p X86_64.abi 128).pre s := by
-  have hc : Sig.check abi (Spec.MlDsa.keyGenSig p) true 128 (satRegs (Spec.MlDsa.keyGenSig p)) = true := by
+    ∃ s, (Spec.MlDsa.keyGenContract p X86_64.abi (32 + frame p + 8)).pre s := by
+  have hc : Sig.check abi (Spec.MlDsa.keyGenSig p) true (32 + frame p + 8) (satRegs (Spec.MlDsa.keyGenSig p)) = true := by
     rcases hp with rfl | rfl | rfl <;> decide +kernel
   exact sat_regs (sig := Spec.MlDsa.keyGenSig p) (pre := fun _ _ _ _ _ => True)
-    (post := fun _ _ _ _ _ _ _ => True) (by show 4 ≤ 6; decide) (by decide) hc trivial
+    (post := fun _ _ _ _ _ _ _ => True) (by show 4 ≤ 6; decide) (by rcases hp with rfl | rfl | rfl <;> decide) hc trivial
 
 /-- `Fn.keyGen` over `v` and `V`'s permutation meets its contract in constant time and returns without
 secret residue. -/
@@ -329,11 +379,11 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
     (ha : stubCalleeG (Impl.MlDsa.X86_64.KeyGen.keyGen Proof.MlDsa.X86_64.KeyGen.primsEmpty p) VecLevel.sse.level
       stubStack 32 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen n (vlevel v V) v.code V.callee p)
-      (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 128) 32 := by
-  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := 88) (vlevel v V)
+      (Spec.MlDsa.keyGenContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) (32 + frame p + 8)) 32 := by
+  refine verifiedScrubbedSlottedR (sig := Spec.MlDsa.keyGenSig p) (stack := 32) (bytes := frame p) (vlevel v V)
     (keyGenR_verified v V hp) (keyGen_slotted _ p) (keyGenR_spSafe v V hp)
-    (calleeSide_of_fillG (he ▸ fillG_of (sigmaKR_side v V) _) (Nat.zero_le _) ha) (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
-    (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_) (fun vs m m₁ m₂ r hl hp hb h => ?_)
+    (calleeSide_of_fillG (he ▸ fillG_of (sigmaKR_side v V) _) (Nat.zero_le _) ha) (by show 4 ≤ 6; decide) rfl (frame_ok _ p)
+    (by rcases hp with rfl | rfl | rfl <;> decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_) (fun vs m m₁ m₂ r hl hp hb h => ?_)
     (keyGen_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_) (hl := by rcases hp with rfl | rfl | rfl <;> decide)
   · match vs, hl with
     | [_, _, _, _], _ => exact h
@@ -693,7 +743,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen65_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa65_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa65)
       (Spec.MlDsa.keyGen65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 128) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 136) 32 :=
   keyGen_scrubbed v V _ (.inr (.inl rfl)) (keyGen65_eq v V.callee) keyGen65_stub
 
 theorem keyGen65_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :

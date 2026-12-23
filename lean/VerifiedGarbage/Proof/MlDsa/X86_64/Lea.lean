@@ -92,6 +92,69 @@ theorem callee {n : String} {c : Prog isa} {k : Nat → Contract isa} (hk : ∀ 
 theorem callee8 {n : String} {c : Prog isa} (h : Callee8 c) : Callee8 (leaCall n c) :=
   ⟨VG.X86_64.Verified.leaCall h.verified (Insens.sig abiInsens), nosp h.nosp, allInstrs rfl h.mx, by rw [depth_eq]; exact h.depth⟩
 
+theorem rej7_insens (m : Nat) : Insens (Rej8.gK m) := by
+  have area : ∀ {s u}, Scr s u → Proof.Sha3.X86_64.Shake34.ahR m u = Proof.Sha3.X86_64.Shake34.ahR m s ∧
+      Proof.Sha3.X86_64.Shake34.ahW m u = Proof.Sha3.X86_64.Shake34.ahW m s := fun h => by
+    unfold Proof.Sha3.X86_64.Shake34.ahR Proof.Sha3.X86_64.Shake34.ahW
+    simp (disch := decide) only [h.gpr, and_self]
+  have regs : ∀ {s u}, Scr s u → Rej8.sdR u = Rej8.sdR s ∧ Rej8.aR u m = Rej8.aR s m ∧ Rej8.scrR u = Rej8.scrR s ∧
+      Rej8.stkR u = Rej8.stkR s ∧ MlKem.X86_64.retR u = MlKem.X86_64.retR s ∧ Rej8.stR u = Rej8.stR s ∧
+      Rej8.datR u m = Rej8.datR s m := fun {s u} h => by
+    have e : ∀ r, r ≠ .r10 → r ≠ .r11 → u.gpr r = s.gpr r := fun r h1 h2 => h.gpr h1 h2
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [Rej8.sdR, Rej8.sd, e _ (by decide) (by decide)]
+    · rw [Rej8.aR, Rej8.aP, e _ (by decide) (by decide)]
+    · rw [Rej8.scrR, Rej8.scr, e _ (by decide) (by decide)]
+    · rw [Rej8.stkR, e _ (by decide) (by decide)]
+    · rw [MlKem.X86_64.retR, e _ (by decide) (by decide)]
+    · rw [Rej8.stR, e _ (by decide) (by decide)]
+    · rw [Rej8.datR, e _ (by decide) (by decide)]
+  have post : ∀ {s u}, Scr s u → (∀ k, Rej8.L u k = Rej8.L s k) ∧ Rej8.aP u = Rej8.aP s ∧
+      ∀ H M, Rej8.SP u m H M = Rej8.SP s m H M := fun {s u} h => by
+    refine ⟨fun k => ?_, h.gpr (by decide) (by decide), fun H M => ?_⟩
+    · rw [Rej8.L, Rej8.B, Rej8.sd, h.mem, h.gpr (by decide) (by decide)]
+    · unfold Rej8.SP
+      rw [h.mem, h.gpr (r := .rcx) (by decide) (by decide), h.gpr (r := .r8) (by decide) (by decide)]
+  refine ⟨fun s u h hp => ?_, fun s u s' h hp => ?_, fun s₁ s₂ u₁ u₂ h₁ h₂ hp => ?_⟩
+  · obtain ⟨p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13⟩ := hp
+    obtain ⟨e1, e2, e3, e4, e5, e6, e7⟩ := regs h
+    refine Rej8.Pre.mk ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ p12 fun h0 => ?_
+    · rw [(area h).1, h.rd, p1, e1]
+    · rw [(area h).2, h.wr, p2, e2, e3]
+    · rw [e1, e2]; exact p3
+    · rw [e1, e3]; exact p4
+    · rw [e2, e3]; exact p5
+    · rw [e5, e2]; exact p6
+    · rw [e5, e3]; exact p7
+    · rw [e4, e1]; exact p8
+    · rw [e4, e2]; exact p9
+    · rw [e4, e3]; exact p10
+    · rw [Rej8.scr, h.gpr (by decide) (by decide)]; exact p11
+    · obtain ⟨q1, q2, q3⟩ := p13 h0
+      exact ⟨by rw [h.gpr (by decide) (by decide)]; exact q1, by rw [e1, e2, e3, e4, e5, e6, e7]; exact q2,
+        by rw [e2, e3, e4, e7]; exact q3⟩
+  · obtain ⟨eL, ea, eS⟩ := post h
+    obtain ⟨h1, h2, h3⟩ := hp
+    refine ⟨h1.trans ?_, fun k hk hl hL => ?_, by rw [← eS]; exact h3⟩
+    · unfold Rej8.okN; simp only [eL]
+    · have := h2 k hk hl (by rw [eL]; exact hL)
+      rwa [eL, ea] at this
+  · obtain ⟨⟨q1, q2, q3, q4, q5⟩, q6⟩ := hp
+    have e₁ : ∀ r, r ≠ .r10 → r ≠ .r11 → u₁.gpr r = s₁.gpr r := fun r a b => h₁.gpr a b
+    have e₂ : ∀ r, r ≠ .r10 → r ≠ .r11 → u₂.gpr r = s₂.gpr r := fun r a b => h₂.gpr a b
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, fun h0 => ⟨?_, ?_⟩⟩
+    · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact q1
+    · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact q2
+    · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact q3
+    · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact q4
+    · rw [h₁.mem, h₂.mem, e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact q5
+    · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact (q6 h0).1
+    · rw [e₁ _ (by decide) (by decide), e₂ _ (by decide) (by decide)]; exact (q6 h0).2
+
+theorem callee7 {n : String} {c : Prog isa} (h : Callee7 c) : Callee7 (leaCall n c) :=
+  ⟨fun m hm => correct_leaCall (rej7_insens m) (h.ok m hm), fun m hm => ct_leaCall (rej7_insens m) (h.ct m hm), nosp h.nosp,
+    by rw [depth_eq]; exact h.depth⟩
+
 theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P.lea where
   ntt := callee (fun _ => by
     unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract; exact Insens.sig abiInsens) h.ntt
@@ -100,6 +163,7 @@ theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P
   bitPack := callee (fun _ => Insens.sig abiInsens) h.bitPack
   rej8 := callee8 h.rej8
   rej8Ret := retPub (Insens.sig abiInsens) h.rej8Ret
+  rej7 := callee7 h.rej7
   streams4 := h.streams4.elim fun v h => ⟨v, callee (fun _ => Insens.sig abiInsens) h⟩
   dot c hc := by
     rcases hc with rfl | rfl | rfl

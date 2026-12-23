@@ -37,7 +37,7 @@ its output (`SQ`).
 namespace VG.Proof.Sha3.X86_64.Shake66
 
 open VG VG.X86_64 VG.Impl.Sha3.X86_64.Shake66
-open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff args zero)
+open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff zero)
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (rcTable permuteN)
 open VG.Proof.MlKem.X86_64 hiding ea_at sx_ofNat

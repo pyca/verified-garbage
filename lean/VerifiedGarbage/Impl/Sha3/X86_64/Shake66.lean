@@ -26,7 +26,14 @@ namespace VG.Impl.Sha3.X86_64.Shake66
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (vb rcTable permuteN permuteNC)
-open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff args zero)
+open VG.Impl.Sha3.X86_64.Shake34 (nS nG sOff zero)
+
+/-- The pointers: `r11` to the seeds, `r8` to the output, `rdi` to the first
+four states, `rsi` to the 800 bytes after them and `rcx` to the end of the
+table of the round constants, after those. -/
+def args : List Instr :=
+  [.mov .r11 (.reg .rdi), .mov .r8 (.reg .rsi), .mov .rdi (.reg .rdx), .mov .rsi (.reg .rdx),
+    .alu .add .rsi (.imm 800), .mov .rcx (.reg .rdx), .alu .add .rcx (.imm 2368)]
 
 /-- The padded seed `k` to its state, which is zero: lanes 0 to 7, then lane
 8, of the seed's last two bytes and SHAKE's suffix, and lane 16, of the

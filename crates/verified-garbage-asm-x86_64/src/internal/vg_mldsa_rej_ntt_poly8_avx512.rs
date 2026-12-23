@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_poly8_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SImagCMAAEyJoogjAABMiaqQIwAATImymCMAAEiJ00mJ/EmJ9UG+AQAAAEyJ50iDxwBIid5Ig8YASInaSIHCQBoAAA=="
+        r#".base64 "SImagCMAAEyJoogjAABMiaqQIwAATImymCMAAEiJ00mJ/EmJ9UG+AQAAAEyJ50iDxwBIid5Ig8YASInaSIHCQBoAAEiJ2UmJ2EG5BQAAAA=="
 call {vg_shake128_34x8_avx512}
 .base64 "SInfSIPHAEyJ7kiDxgA="
 call {vg_mldsa_rej_ntt_parse_avx512}

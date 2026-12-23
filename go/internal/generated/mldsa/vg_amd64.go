@@ -99,7 +99,7 @@ func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scrat
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
 //     features.
@@ -227,7 +227,7 @@ func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //   - The CPU must support the avx and avx2 CPU features.
 //
@@ -352,7 +352,7 @@ func vgMLDSA44Keygen(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
@@ -4828,7 +4828,7 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []b
 //   - pk, sk and scratch must not overlap each other or seed (distinct Go
 //     objects never do).
 //   - None of seed, pk, sk and scratch may overlap the return address on the
-//     stack or the 128 bytes of stack below it, or wrap around the end of the
+//     stack or the 136 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) uint32 {
 	var r uint32

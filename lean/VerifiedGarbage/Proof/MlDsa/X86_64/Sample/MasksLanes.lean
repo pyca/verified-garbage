@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineIn
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
+import VerifiedGarbage.Proof.Sha3.X86_64.X4.Shake34
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksLanes
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -56,7 +57,8 @@ open VG.Proof.Sha3.X86_64.X4 (q4 la Lanes4 Pre4 wp_vmovq wp_vbcast wp_vst wp_vld
   Unz UnzPre unzipR tr4_ok permute4_ok)
 open VG.Proof.Sha3.X86_64.Shake66 (vz_ok last_val)
 open VG.Proof.MlDsa.X86_64.Sample.Ahead (kapOf seedK at' B vol at'_add la_at' lns lane_A0 B_length B_lo B_hi
-  ctr_byte wp_vmovqLd xorB_lane zero_get in_rho)
+  ctr_byte zero_get in_rho)
+open VG.Proof.Sha3.X86_64.Shake34 (wp_vmovqLd xorB_lane)
 
 /-! ## Plans -/
 
