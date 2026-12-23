@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainExit
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainRun
 public import VerifiedGarbage.Proof.Weierstrass.Tangent
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384ChainMath
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the chain's end, run
@@ -146,6 +147,24 @@ theorem exit_math (hC : Law C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) (I : ExitIn 
     · simp only [xL_P2y, xL_P2z, xP_ddd, xP_dd, fin2]; rw [hnb]; grind
   refine Rep.add hC r4 hB h1 h2' ?_
   rw [ha, ← hb, rcb_m3, exit_rcb I h3]
+
+open VG.Proof.Fe48.X86_64.P384Chain in
+/-- The chain's end after the chain: from `acc 23` times `P` and the last column, the sum represents `acc 24` times
+`P`. -/
+theorem end_math (hC : Law C) (hO : PrimeOrder C) (ha : AM3 C) (h2 : (2 : Fe C) ≠ 0) {P : Point C}
+    (hP : onCurve C P = true) (hP0 : P ≠ .infinity) (hn : N381 ≤ C.n) (hno : C.n % 2 = 1) {d : Nat → Nat → Int}
+    (hd : DigOk d) (I : ExitIn C.p) (hI : TInv C I.X I.N (I.H * I.C) I.L (zmul (acc d 23) P))
+    (hS : Scl C I.xc I.nc I.zc (zmul (colv d 0) P)) (hb : I.Kb = Fin.ofNat C.p (3 * C.b)) (h3 : I.K3 = 3) :
+    Rep C (xL_Xr I) (xL_Yr I) (xL_Zr I) (zmul (acc d 24) P) := by
+  have ho := acc_odd hd 23 (by decide) (by decide)
+  obtain ⟨al, au⟩ := acc_bound hd 23 (by decide)
+  have hN : (N381 : Int) ≤ C.n := by exact_mod_cast hn
+  have hbd : GG * (16 ^ 23 - 1) < N381 := by decide
+  have h16 : ¬ (C.n : Int) ∣ 16 * acc d 23 := not_dvd_16odd hno ho (by omega) (by omega)
+  have e := exit_math hC ha h2 I (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _) hI hS
+    (by rw [dneg4_zmul hC hP]; exact zmul_ne_inf hC hO hP hP0 h16) hb h3
+  rw [dneg4_zmul hC hP, hC.add_zmul hP] at e
+  simpa only [acc] using e
 
 end
 
