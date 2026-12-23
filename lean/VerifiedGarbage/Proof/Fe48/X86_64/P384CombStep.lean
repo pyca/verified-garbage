@@ -22,7 +22,7 @@ open VG.Impl.Fe48.X86_64.P384.CombSel
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64.P384Digits VG.Proof.Fe48.X86_64.P384Tree VG.Spec.Weierstrass
 open VG.Proof.Mont (word off)
-open VG.Impl.Fe48.X86_64.P384 (carI sqrI car2I mulI)
+open VG.Impl.Fe48.X86_64.P384 (carI sqrI car2I mulI car2Z mulZ)
 open VG.Impl.Fe48.X86_64.P384Tree (slotProg slotItems itemsCode)
 
 local notation "pp" => VG.Spec.P384.p
@@ -355,13 +355,13 @@ theorem items_code {s₀ : State} {A T : Addr} {tbl : List (List (Nat × Nat))}
     (hcs : ∀ o < 23, ∀ i < parI.cst.length, Mem.Sep (s₀.gpr parI.cb + BitVec.ofNat 64 (8 * i)) 8
       (s₀.gpr .rdi + BitVec.ofNat 64 (VG.Proof.Fe48.X86_64.poff parI.al (32 + 8 * o))) (32 * 8))
     {x : Nat → Nat → Fin pp} {t : State} (h : IInv parI 32 s₀ t UI x) :
-    WP isa (itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) slotItems.1) t fun t' =>
+    WP isa (itemsCode 0 32 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) slotItems.1) t fun t' =>
       IInv parI 32 s₀ t' (iSlots UI itemsC) (iVals (xS s₀.mem A tbl) x itemsC) := by
   rw [← iCode_eq]
   have key : ∀ l, decide (IOk parI 8 23 [(5888, 32)] UI l) = true →
-      WP isa (iCode parI.al 32 (carI ++ sqrI) (car2I ++ mulI) l) t fun t' =>
+      WP isa (iCode parI.al 32 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) l) t fun t' =>
         IInv parI 32 s₀ t' (iSlots UI l) (iVals (xS s₀.mem A tbl) x l) := fun l hd =>
-    iprog_ok prodsI (by decide) rfl slotsI (fun _ => rfl) (by decide) hW hcs
+    iprog_ok prodsI narI (by decide) rfl slotsI (fun _ => rfl) (by decide) hW hcs
       (fun _ _ _ _ _ hv hsl hU h' => sel_item_ok slotsI (fun _ => rfl) (by decide) hW h11 h9 hA hKr hC hT hTF hAF hTab hlt
         hcs hv hsl hU h') l (of_decide_eq_true hd) (by decide) h
   exact key itemsC combOkI.2
@@ -474,7 +474,7 @@ theorem items_val {P : Point Spec.P384.curve} (h : Half Spec.P384.curve P) (hord
     {tbl : List (List (Nat × Nat))} (hO : HambOk Spec.P384.curve P 8 6 8 tbl) {m : Mem} {A : Addr} {k : Nat}
     (hk0 : 0 < k) (hk : k < Spec.P384.curve.n) (hS : ScalarOk m A (k + (2 ^ 384 - 1 - Spec.P384.curve.n) / 2))
     (x : Nat → Nat → Fe Spec.P384.curve) :
-    (∀ j < 3, iVals (xS m A tbl) x itemsC 11 j = (CV.fin (xS m A tbl)).getD j 0) ∧
+    (∀ j < 3, iVals (xS m A tbl) x itemsC 21 j = (CV.fin (xS m A tbl)).getD j 0) ∧
     ∃ W : Fe Spec.P384.curve, W ≠ 0 ∧ CV.fin (xS m A tbl) =
       [afx (mul k (G Spec.P384.curve)) * W, afy (mul k (G Spec.P384.curve)) * W, W] ∧
       mul k (G Spec.P384.curve) = .affine (afx (mul k (G Spec.P384.curve))) (afy (mul k (G Spec.P384.curve))) :=

@@ -14,7 +14,7 @@ the eight tables of `hcomb68` (`VG_P384_COMB8`, by columns of 48-bit limbs, then
 
 The working space: `B` at `BOFF`, the products' constants at `KI` (`r10`), and the program of items (`slotItems`),
 each input selected just before its first use, in the 23 slots of 256 bytes from `WIN` on, where `rdi` points
-while they run. Its result, slot 11, goes to `zmm0`–`zmm7`, and `toR` converts it, with the constants written
+while they run. Its result, slot 21, goes to `zmm0`–`zmm7`, and `toR` converts it, with the constants written
 again at `Comb.KC`, where it reads them (`toR`).
 
 No instruction writes `zmm10`.
@@ -33,7 +33,7 @@ def KI : Nat := 1760
 def WIN : Nat := 2240
 
 /-- The result's slot, from `WIN`. -/
-def RES : Nat := 256 * 11
+def RES : Nat := 256 * 21
 
 /-- Limb `j` of `z`, in 48 bits. -/
 def limb (z j : Nat) : Nat := z / 2 ^ (48 * j) % 2 ^ 48
