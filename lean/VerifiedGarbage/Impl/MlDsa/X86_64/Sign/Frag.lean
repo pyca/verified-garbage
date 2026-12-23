@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Impl.MlKem.X86_64.Common
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead4
 public import VerifiedGarbage.Impl.ICall
 
 /-!
@@ -64,7 +65,7 @@ structure Prims where
   expandMask4 : Prog isa
   /-- `vg_mldsa_expand_mask_poly8` -/
   expandMask8 : Prog isa := .block []
-  /-- `vg_mldsa_masks_ahead`, if this variant samples the masks of an attempt
+  /-- `vg_mldsa_masks_ahead`, or `vg_mldsa_masks_ahead4` for four masks, if this variant samples the masks of an attempt
   beside the commitment hash of the one before it (`withAhead`) for `ℓ`
   polynomials of `y`. It then calls neither of the two samplers above. -/
   ahead : Nat → Option (Prog isa) := fun _ => none
@@ -280,11 +281,14 @@ def rej8At (a w : Ptr) : Prog isa :=
   .seq (callV P.viaSlots 6 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8 [.ptr (sc oRS8), .ptr a, .ptr w])
     (.block [.alu32 .and .r15 (.reg .rax)])
 
-/-- The name and the code of slot 7's callee: `vg_mldsa_masks_ahead` for a variant that has it, and
+/-- The name of the function that samples `ℓ` masks beside the commitment hash. -/
+def aheadFn (ℓ : Nat) : String := if ℓ = 4 then "vg_mldsa_masks_ahead4" else "vg_mldsa_masks_ahead"
+
+/-- The name and the code of slot 7's callee: `aheadFn ℓ` for a variant that has it, and
 otherwise `c`, named `n`. -/
 def Prims.orAhead (ℓ : Nat) (n : String) (c : Prog isa) : String × Prog isa :=
   match P.ahead ℓ with
-  | some a => ("vg_mldsa_masks_ahead" ++ P.sfx, a)
+  | some a => (aheadFn ℓ ++ P.sfx, a)
   | none => (n ++ P.sfx, c)
 
 /-- Four polynomials of `ExpandMask` from the four seeds at `MS4` to the four polynomials from `a`,
@@ -352,7 +356,7 @@ def maskName (ℓ : Nat) : String :=
 /-- Its code. -/
 def Prims.mask (ℓ : Nat) : Prog isa := if ℓ % 4 = 3 then P.expandMask8 else P.expandMask4
 
-/-- `vg_mldsa_masks_ahead` on the message `msg`, from `ρ″` and `KN` after it: the output, then the
+/-- `aheadFn ℓ` on the message `msg`, from `ρ″` and `KN` after it: the output, then the
 working space, at `w`, and the first state to the Keccak state. -/
 def aheadAt (ℓ : Nat) (msg w : Ptr) : Prog isa :=
   let f := P.orAhead ℓ (maskName ℓ) (P.mask ℓ)

@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YBits
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.YHint
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksAhead4
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Avx512
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
@@ -787,8 +788,6 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     ntt := Avx512.ntt
     invNtt := Avx512.nttInv
     rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
-    expandMask4 := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true Impl.MlDsa.X86_64.Pack.Avx512.unpacker
-    expandMask8 := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true) Impl.MlDsa.X86_64.Pack.Avx512.unpacker
     streams4 := Impl.MlDsa.X86_64.Sample.Streams4.streams4Avx2 true
     dot4 := Avx512.dot 4
     dot5 := Avx512.dot 5
@@ -803,20 +802,22 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     makeHint := Impl.MlDsa.X86_64.Round.Avx512.makeHintZ
     bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
-    ahead := fun ℓ => if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead
+    ahead := fun ℓ => some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)
     sfx := "_avx512"
     nsfx := "_avx512" }
 
 theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
   ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide,
     fun ℓ c h => by
-      have h' : (if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead) = some c := h
-      split at h'
-      · cases h'
-      · cases h'; lit_decide⟩
+      have h' : (some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)) = some c := h
+      cases h'
+      split
+      · lit_decide
+      · lit_decide⟩
 
 /-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
-functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. -/
+functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. Signing
+samples every mask with `ahead`, and so calls neither `expandMask4` nor `expandMask8`. -/
 def ArithImpl.avx512 : ArithImpl where
   code := avx512Backend
   ok := { ArithImpl.avx2.ok with
@@ -826,10 +827,6 @@ def ArithImpl.avx512 : ArithImpl where
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)) (by lit_decide)
       ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
         by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
-    expandMask4 :=
-      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask4.expandMask4Avx2 true Impl.MlDsa.X86_64.Pack.Avx512.unpacker) (by lit_decide)
-      ⟨Mask4.expandMask4Avx2_verified UnpackZ.unpackerOk (by lit_decide), h.1, h.2,
-        by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
     streams4 := ⟨true, FnOk.of Streams4.streams4Avx2_verified (by lit_decide) (by lit_decide) (by lit_decide)
       (by lit_decide)⟩
     dot := fun c hc => by
@@ -850,14 +847,15 @@ def ArithImpl.avx512 : ArithImpl where
     makeHint := FnOk.of Round.Avx512.makeHint_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    expandMask8 :=
-      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Mask8.expandMask8 (some true) Impl.MlDsa.X86_64.Pack.Avx512.unpacker) (by lit_decide)
-      ⟨Mask8.expandMask8_verified UnpackZ.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
     ahead := fun ℓ c h => by
-      have h' : (if ℓ = 4 then none else some Impl.MlDsa.X86_64.Sample.Ahead.masksAhead) = some c := h
-      split at h'
-      · cases h'
-      · cases h'
+      have h' : (some (if ℓ = 4 then Impl.MlDsa.X86_64.Sample.Ahead4.masksAhead4 else Impl.MlDsa.X86_64.Sample.Ahead.masksAhead)) = some c := h
+      cases h'
+      split
+      · rename_i h4
+        subst h4
+        exact FnOk.of Sample.Ahead4.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+      · rename_i h4
+        rw [Sample.Ahead4.aheadKOf_ne h4]
         exact FnOk.of Sample.Ahead.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex

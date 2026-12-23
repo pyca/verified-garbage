@@ -26,7 +26,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.RowPack
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.W1
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.M4Verified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Mask8
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead4
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedShortCT
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttShort
@@ -1295,7 +1295,7 @@ structure BackendOk (B : Backend) : Prop where
   bitPack : FnOk (fun S => Proof.MlDsa.bitPackContract X86_64.abi S) B.bitPack
   rejBounded : BoundedOk B.rejBounded
   expandMask8 : Mask8Ok B.expandMask8
-  ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Ahead.aheadK) c
+  ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Ahead4.aheadKOf ℓ) c
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector

@@ -54,21 +54,26 @@ def seedK (rho : List Byte) (κ k : Nat) : List Byte := rho ++ [BitVec.ofNat 8 (
 /-- `κ`, the 8 bytes after `ρ″`. -/
 abbrev kapOf (s : State) : Nat := (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 64) 64).toNat
 
-/-- `vg_mldsa_masks_ahead(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8)`. -/
-def aheadK : Contract isa where
+/-- The contract of a function that absorbs the `n` bytes at `msg` into the state it writes to `st`, and writes
+the first 680 bytes of the output of the seed of mask `k < m` to `out + off k`:
+`(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8)`. -/
+def aheadC (n m : Nat) (off : Nat → Nat) : Contract isa where
   pre s :=
-    s.rd = [⟨s.gpr .rdi, 72⟩, ⟨s.gpr .rsi, 680⟩] ∧ s.wr = [⟨s.gpr .rdx, 5440⟩, ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, 2368⟩] ∧
+    s.rd = [⟨s.gpr .rdi, 72⟩, ⟨s.gpr .rsi, n⟩] ∧ s.wr = [⟨s.gpr .rdx, 5440⟩, ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, 2368⟩] ∧
     kapOf s + 7 ≤ 2 ^ 16 ∧
     (∀ r ∈ [(⟨s.gpr .rdx, 5440⟩ : Region), ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, 2368⟩],
-      Region.Disjoint ⟨s.gpr .rdi, 72⟩ r ∧ Region.Disjoint ⟨s.gpr .rsi, 680⟩ r ∧ (retR s).Disjoint r) ∧
+      Region.Disjoint ⟨s.gpr .rdi, 72⟩ r ∧ Region.Disjoint ⟨s.gpr .rsi, n⟩ r ∧ (retR s).Disjoint r) ∧
     Region.Disjoint ⟨s.gpr .rdx, 5440⟩ ⟨s.gpr .r8, 2368⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 5440⟩ ⟨s.gpr .rcx, 200⟩ ∧
     Region.Disjoint ⟨s.gpr .rcx, 200⟩ ⟨s.gpr .r8, 2368⟩
   post s s' :=
-    (∀ k < 7, ∀ p < 680, s'.mem (s.gpr .rdx + BitVec.ofNat 64 (680 * (k + 1) + p)) =
+    (∀ k < m, ∀ p < 680, s'.mem (s.gpr .rdx + BitVec.ofNat 64 (off k + p)) =
       sByte (seedK (bytesAt s.mem (s.gpr .rdi) 64) (kapOf s) k) p) ∧
-    stateAt s'.mem (s.gpr .rcx) = absorb 136 (bytesAt s.mem (s.gpr .rsi) 680)
+    stateAt s'.mem (s.gpr .rcx) = absorb 136 (bytesAt s.mem (s.gpr .rsi) n)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp
+
+/-- `vg_mldsa_masks_ahead(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8)`. -/
+abbrev aheadK : Contract isa := aheadC 680 7 fun k => 680 * (k + 1)
 
 section
 variable (σ : State)
@@ -107,11 +112,11 @@ theorem at'_add (a b : Nat) : at' σ a + BitVec.ofNat 64 b = at' σ (a + b) := O
 
 theorem la_at' (a i k : Nat) : la (at' σ a) i k = at' σ (a + (32 * i + 8 * k)) := at'_add _ _
 
-theorem in_scr (hp : aheadK.pre σ) {s : State} (hw : s.wr = σ.wr) {a n : Nat} (h : a + n ≤ 2368) :
+theorem in_scr {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s : State} (hw : s.wr = σ.wr) {a n : Nat} (h : a + n ≤ 2368) :
     InRegions s.wr (at' σ a) n :=
   ⟨scrR σ, by rw [hw, hp.2.1]; simp, Offset.contains_base _ h (by omega_using [h])⟩
 
-theorem in_scr' (hp : aheadK.pre σ) {s : State} (hw : s.wr = σ.wr) {a n : Nat} (h : a + n ≤ 2368) :
+theorem in_scr' {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s : State} (hw : s.wr = σ.wr) {a n : Nat} (h : a + n ≤ 2368) :
     InRegions (s.rd ++ s.wr) (at' σ a) n := (in_scr hp hw h).imp fun _ h => ⟨List.mem_append_right _ h.1, h.2⟩
 
 theorem E.step {s s' : State} (h : E σ s) {rs : List Reg} (hk : Keep rs s s') (hrs : ∀ r ∈ rs, r ∈ vol)
@@ -163,7 +168,7 @@ theorem SI.write {D D' : Nat → Nat → Prop} {s s' : State} (h : SI σ D s) {e
   · exact h1
 
 /-- A row stored from `x`. -/
-theorem st_ok (hp : aheadK.pre σ) {D : Nat → Nat → Prop} {i : Nat} (hi : i < 74) {x : XReg} {s : State} (h : SI σ D s)
+theorem st_ok {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {D : Nat → Nat → Prop} {i : Nat} (hi : i < 74) {x : XReg} {s : State} (h : SI σ D s)
     {Z : Nat → Prop} (hv : ∀ k < 4, Z k → q4 s x k = V σ i k) {is : List Instr} {Q : State → Prop}
     (kont : ∀ s', SI σ (fun j k => j ≠ i ∧ D j k ∨ j = i ∧ Z k) s' → s'.gpr = s.gpr → (∀ y k, q4 s' y k = q4 s y k) →
       WP isa (.block is) s' Q) :
@@ -176,7 +181,7 @@ theorem st_ok (hp : aheadK.pre σ) {D : Nat → Nat → Prop} {i : Nat} (hi : i 
   · right
     rw [at', ← Offset.add_add, m, readW_write256 _ _ _ hk, q4_ymm _ _ hk, hv k hk hz]
 
-theorem rc_ok (hp : aheadK.pre σ) {s : State} (h : SI σ (fun _ _ => False) s) :
+theorem rc_ok {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s : State} (h : SI σ (fun _ _ => False) s) :
     WP isa (.block (rcTable .rdi 50)) s (SI σ fun i _ => 50 ≤ i) := by
   refine WP.mono (wp_range_flatMap (M := isa) (fun r s => SI σ (fun i _ => 50 ≤ i ∧ i < 50 + r) s) (fun r s hr h => ?_)
     24 (Nat.le_refl _) s (h.mono fun _ _ _ _ h => by omega_using [h])) fun _ h => h.mono fun _ h1 _ _ h2 => ⟨h2, h1⟩
@@ -284,11 +289,11 @@ theorem in_rho {a n : Nat} (h : a + n ≤ 72) :
   Offset.contains_base _ h (by omega_using [h])
 
 /-- What the seeds are from is unchanged. -/
-theorem rho_readW (hp : aheadK.pre σ) {s : State} (h : E σ s) {a : Nat} (ha : a + 8 ≤ 72) :
+theorem rho_readW {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s : State} (h : E σ s) {a : Nat} (ha : a + 8 ≤ 72) :
     s.mem.readW (σ.gpr .rdi + BitVec.ofNat 64 a) 64 = σ.mem.readW (σ.gpr .rdi + BitVec.ofNat 64 a) 64 :=
   h.frame.readW (in_rho ha) (by simpa using ⟨(hp.2.2.2.1 (outR σ) (by simp)).1, (hp.2.2.2.1 (scrR σ) (by simp)).1⟩) (by decide)
 
-theorem rho_in (hp : aheadK.pre σ) {s : State} (h : E σ s) {a : Nat} (ha : a + 8 ≤ 72) :
+theorem rho_in {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s : State} (h : E σ s) {a : Nat} (ha : a + 8 ≤ 72) :
     InRegions (s.rd ++ s.wr) (σ.gpr .rdi + BitVec.ofNat 64 a) 8 :=
   ⟨⟨σ.gpr .rdi, 72⟩, by rw [h.keep.2.1, hp.1]; simp, in_rho ha⟩
 
@@ -408,12 +413,12 @@ theorem SQ.regs {F : Nat → Nat → BitVec 64} {D : Nat → Nat → Prop} {s s'
     (fun h => absurd (hrs _ h) (by decide)) (fun h => absurd (hrs _ h) (by decide)) (fun h => absurd (hrs _ h) (by decide)) hm,
     by rw [hm]; exact h.rc, by rw [hm]; exact h.lanes, by rw [hm]; exact h.out⟩
 
-theorem out_scr (hp : aheadK.pre σ) {a n b m : Nat} (h : a + n ≤ 5440) (h' : b + m ≤ 2368) :
+theorem out_scr {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {a n b m : Nat} (h : a + n ≤ 5440) (h' : b + m ≤ 2368) :
     Region.Disjoint ⟨σ.gpr .rdx + BitVec.ofNat 64 a, n⟩ ⟨at' σ b, m⟩ :=
   (hp.2.2.2.2.1.sub_left (Offset.sub_base _ h)).sub_right (Offset.sub_base _ h')
 
 /-- A byte of the output after writes to the working space. -/
-theorem out_frame (hp : aheadK.pre σ) {s s' : State} {ws : List (Nat × Nat)} (hf : Frame (ws.map fun w => ⟨at' σ w.1, w.2⟩) s.mem s'.mem)
+theorem out_frame {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s s' : State} {ws : List (Nat × Nat)} (hf : Frame (ws.map fun w => ⟨at' σ w.1, w.2⟩) s.mem s'.mem)
     (hw : ∀ w ∈ ws, w.1 + w.2 ≤ 2368) {a : Nat} (ha : a < 5440) :
     s'.mem (σ.gpr .rdx + BitVec.ofNat 64 a) = s.mem (σ.gpr .rdx + BitVec.ofNat 64 a) := by
   have := hf.bytes (R := ⟨σ.gpr .rdx + BitVec.ofNat 64 a, 1⟩) (fun r hr => by
@@ -500,26 +505,34 @@ theorem Y_perm (σ : State) (n k : Nat) : keccakF (Y σ n k) = X σ (n + 1) k :=
   · rw [ifp h, h, ← absorbN_succ]; rfl
   · rw [ifn h, X_seed h, X_seed h, iterF_succ]
 
+/-- Lane `i` of a state with block `n` of the `N` bytes at `a` absorbed. -/
+theorem xorB_lane (A : Spec.Sha3.State) (m : Mem) (a : Addr) {N n i : Nat} (hn : 136 * n + 136 ≤ N) (hi : i < 25) :
+    (xorBytes A (Spec.Sha3.block 136 (bytesAt m a N) n))[i]! =
+      if i < 17 then A[i]! ^^^ m.readW (a + BitVec.ofNat 64 (136 * n + 8 * i)) 64 else A[i]! := by
+  refine lane_ext fun j hj => ?_
+  have e : ∀ A : Spec.Sha3.State, A[i]!.extractLsb' (8 * j) 8 = byteOf A (8 * i + j) := fun A => by
+    rw [byteOf_eq _ hi hj, getElem!_eq _ hi]
+  rw [e, VG.Proof.Sha3.byteOf_xorBytes _ _ (by omega_using [hi, hj])]
+  have hb : ∀ q, (Spec.Sha3.block 136 (bytesAt m a N) n).getD q 0 = if q < 136 then m (a + BitVec.ofNat 64 (136 * n + q)) else 0 := fun q => by
+    rw [Spec.Sha3.block, List.getD, List.getElem?_take]
+    by_cases hq : q < 136
+    · rw [ifp hq, ifp hq, List.getElem?_drop, ← List.getD, VG.Proof.MlKem.bytesAt_getD _ _ (by omega_using [hn, hq])]
+    · rw [ifn hq, ifn hq]; rfl
+  rw [hb]
+  by_cases h17 : i < 17
+  · rw [ifp h17, ifp (by omega_using [h17, hj]), BitVec.extractLsb'_xor, byte_readW _ _ (by omega_using [hj]), Offset.add_add, Nat.add_assoc]
+    exact congrArg (· ^^^ _) (e _).symm
+  · rw [ifn h17, ifn (by omega_using [h17]), e]
+    exact BitVec.xor_zero
+
 theorem XF_last {n k i : Nat} (hn : n < 5) (hi : i < 25) : XF σ n 17 k i = lns (Y σ n) k i := by
   unfold XF Y
   by_cases h : k = 0
   · subst h
-    rw [lns, lns, ifp rfl]
-    refine lane_ext fun j hj => ?_
-    have e : ∀ A : Spec.Sha3.State, A[i]!.extractLsb' (8 * j) 8 = byteOf A (8 * i + j) := fun A => by
-      rw [byteOf_eq _ hi hj, getElem!_eq _ hi]
-    rw [e, VG.Proof.Sha3.byteOf_xorBytes _ _ (by omega_using [hi, hj])]
-    have hb : ∀ q, (Spec.Sha3.block 136 (msg σ) n).getD q 0 = if q < 136 then σ.mem (σ.gpr .rsi + BitVec.ofNat 64 (136 * n + q)) else 0 := fun q => by
-      rw [Spec.Sha3.block, List.getD, List.getElem?_take]
-      by_cases hq : q < 136
-      · rw [ifp hq, ifp hq, List.getElem?_drop, ← List.getD, VG.Proof.MlKem.bytesAt_getD _ _ (by omega_using [hn, hq])]
-      · rw [ifn hq, ifn hq]; rfl
-    rw [hb]
+    rw [lns, lns, ifp rfl, xorB_lane _ _ _ (by omega_using [hn]) hi, X, ifp rfl]
     by_cases h17 : i < 17
-    · rw [ifp ⟨rfl, h17⟩, ifp (by omega_using [h17, hj]), BitVec.extractLsb'_xor, byte_readW _ _ (by omega_using [hj]), Offset.add_add, Nat.add_assoc]
-      exact congrArg (· ^^^ _) (e _)
-    · rw [ifn (fun h => h17 h.2), ifn (by omega_using [h17]), e]
-      exact BitVec.xor_zero.symm
+    · rw [ifp ⟨rfl, h17⟩, ifp h17]
+    · rw [ifn (fun h => h17 h.2), ifn h17]
   · rw [ifn (fun h' => h h'.1), lns, lns, ifn h]
 
 theorem xor_ok (hp : aheadK.pre σ) {n : Nat} (hn : n < 5) {D : Nat → Nat → Prop} {c d : BitVec 64} {s : State}
@@ -651,7 +664,7 @@ theorem block_ok (hp : aheadK.pre σ) {n : Nat} (hn : n < 5) {s : State} (h : IB
 
 /-! ## The result -/
 
-theorem st_wr (hp : aheadK.pre σ) {s : State} (hw : s.wr = σ.wr) {a n : Nat} (h : a + n ≤ 200) :
+theorem st_wr {N K : Nat} {off : Nat → Nat} (hp : (aheadC N K off).pre σ) {s : State} (hw : s.wr = σ.wr) {a n : Nat} (h : a + n ≤ 200) :
     InRegions s.wr (σ.gpr .rcx + BitVec.ofNat 64 a) n :=
   ⟨stR σ, by rw [hw, hp.2.1]; simp, Offset.contains_base _ h (by omega_using [h])⟩
 

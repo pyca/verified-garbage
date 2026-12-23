@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Keccak
 public import VerifiedGarbage.Proof.MlDsa.FusedInverseContract
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
-public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksAhead4
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Sign
@@ -131,7 +131,7 @@ theorem orAhead_none {P : Prims} {ℓ : Nat} (h : P.ahead ℓ = none) (n : Strin
   rw [Prims.orAhead, h]
 
 theorem orAhead_some {P : Prims} {ℓ : Nat} {a : Prog isa} (h : P.ahead ℓ = some a) (n : String) (c : Prog isa) :
-    P.orAhead ℓ n c = ("vg_mldsa_masks_ahead" ++ P.sfx, a) := by
+    P.orAhead ℓ n c = (aheadFn ℓ ++ P.sfx, a) := by
   rw [Prims.orAhead, h]
 
 theorem aheadName_append {a : String} (b : String) (ha : 9 < a.toList.length) : aheadName (a ++ b) = aheadName a := by
@@ -150,7 +150,10 @@ theorem aheadName_orAhead (P : Prims) (ℓ : Nat) :
     · exact (aheadName_append _ (by decide)).trans (by decide)
   | some a =>
     rw [orAhead_some h, Option.isSome_some]
-    exact (aheadName_append _ (by decide)).trans (by decide)
+    unfold aheadFn
+    split
+    · exact (aheadName_append _ (by decide)).trans (by decide)
+    · exact (aheadName_append _ (by decide)).trans (by decide)
 
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
@@ -171,7 +174,7 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   rej8 : Callee (fun S => rejNTT8Contract X86_64.abi S) D P.rej8
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
   expandMask8 : Callee (fun S => expandMask8Contract X86_64.abi S) D P.expandMask8
-  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Ahead.aheadK) D c
+  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Ahead4.aheadKOf ℓ) D c
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
   addWin : Callee (fun S => addWindowsContract X86_64.abi S) D P.addWin
   windows : Callee (fun S => windowsContract X86_64.abi S) D P.windows

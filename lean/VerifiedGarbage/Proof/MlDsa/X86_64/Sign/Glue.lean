@@ -478,7 +478,7 @@ theorem argRegs_cs : ∀ r ∈ calleeSaved, r ∉ argRegs := by decide
 theorem bases_cs : ∀ r ∈ bases, r ∈ calleeSaved := by decide
 
 /-- Whether the function named `n`, that of slot 7, samples masks ahead
-(`Impl.MlDsa.X86_64.Sign.Prims.orAhead`): it is `vg_mldsa_masks_ahead` and not
+(`Impl.MlDsa.X86_64.Sign.Prims.orAhead`): it is `vg_mldsa_masks_ahead` or `vg_mldsa_masks_ahead4` and not
 `vg_mldsa_expand_mask_poly4` or `8`. -/
 def aheadName (n : String) : Bool := n.toList.getD 9 ' ' == 'm'
 

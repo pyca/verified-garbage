@@ -72,7 +72,6 @@ materialize_code Pack.Avx512.bitUnpackZ
 materialize_code Sample.Rej8.rej8Avx2 := Sample.Rej8.rej8 (some false)
 materialize_code Sample.Rej8.rej8Avx512 := Sample.Rej8.rej8 (some true)
 materialize_code Sample.Mask4.expandMask4Avx2False := Sample.Mask4.expandMask4Avx2 false Pack.unpackerAvx2
-materialize_code Sample.Mask4.expandMask4Avx512 := Sample.Mask4.expandMask4Avx2 true Pack.Avx512.unpacker
 materialize_code Sample.Streams4.streams4Avx2False := Sample.Streams4.streams4Avx2 false
 materialize_code Sample.Streams4.streams4Avx2True := Sample.Streams4.streams4Avx2 true
 

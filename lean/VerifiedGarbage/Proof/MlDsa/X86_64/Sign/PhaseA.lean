@@ -439,24 +439,24 @@ theorem mask8Call_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} (ha : P.ahead
 
 /-! ## The masks of the next attempt, beside the commitment hash -/
 
-/-- What the call of `vg_mldsa_masks_ahead` on the message at `msg`, with the output and the working space
+/-- What the call of `vg_mldsa_masks_ahead` or `vg_mldsa_masks_ahead4` on the `n`-byte message at `msg`, with the output and the working space
 at `w`, needs of the layout. -/
-def aheadChk (bs wbs : List (Reg × Nat)) (msg w : Ptr) : Bool :=
+def aheadChk (bs wbs : List (Reg × Nat)) (n : Nat) (msg w : Ptr) : Bool :=
   let t : Ptr := (w.1, w.2 + 5440)
-  inB wbs w 5440 && inB wbs (sc 0) 200 && inB wbs t 2368 && inB bs (sc oMS) 72 && inB bs msg 680 && inB bs w 5440 &&
+  inB wbs w 5440 && inB wbs (sc 0) 200 && inB wbs t 2368 && inB bs (sc oMS) 72 && inB bs msg n && inB bs w 5440 &&
     inB bs (sc 0) 200 && inB bs t 2368 &&
     (sepB bs (sc oMS) 72 w 5440 && sepB bs (sc oMS) 72 (sc 0) 200 && sepB bs (sc oMS) 72 t 2368 &&
-      sepB bs msg 680 w 5440 && sepB bs msg 680 (sc 0) 200 && sepB bs msg 680 t 2368 &&
+      sepB bs msg n w 5440 && sepB bs msg n (sc 0) 200 && sepB bs msg n t 2368 &&
       sepB bs w 5440 t 2368 && sepB bs w 5440 (sc 0) 200 && sepB bs (sc 0) 200 t 2368) &&
     decide (msg.1 ∈ bases) && decide (msg.2 < 2 ^ 31) && decide (w.1 ∈ bases) && decide (w.2 + 5440 < 2 ^ 31)
 
-theorem aheadChk_spec {bs wbs : List (Reg × Nat)} {msg w : Ptr} (hc : aheadChk bs wbs msg w = true) :
+theorem aheadChk_spec {bs wbs : List (Reg × Nat)} {n : Nat} {msg w : Ptr} (hc : aheadChk bs wbs n msg w = true) :
     (inB wbs w 5440 = true ∧ inB wbs (sc 0) 200 = true ∧ inB wbs (w.1, w.2 + 5440) 2368 = true ∧
-      inB bs (sc oMS) 72 = true ∧ inB bs msg 680 = true ∧ inB bs w 5440 = true ∧ inB bs (sc 0) 200 = true ∧
+      inB bs (sc oMS) 72 = true ∧ inB bs msg n = true ∧ inB bs w 5440 = true ∧ inB bs (sc 0) 200 = true ∧
       inB bs (w.1, w.2 + 5440) 2368 = true) ∧
     (sepB bs (sc oMS) 72 w 5440 = true ∧ sepB bs (sc oMS) 72 (sc 0) 200 = true ∧
-      sepB bs (sc oMS) 72 (w.1, w.2 + 5440) 2368 = true ∧ sepB bs msg 680 w 5440 = true ∧
-      sepB bs msg 680 (sc 0) 200 = true ∧ sepB bs msg 680 (w.1, w.2 + 5440) 2368 = true ∧
+      sepB bs (sc oMS) 72 (w.1, w.2 + 5440) 2368 = true ∧ sepB bs msg n w 5440 = true ∧
+      sepB bs msg n (sc 0) 200 = true ∧ sepB bs msg n (w.1, w.2 + 5440) 2368 = true ∧
       sepB bs w 5440 (w.1, w.2 + 5440) 2368 = true ∧ sepB bs w 5440 (sc 0) 200 = true ∧
       sepB bs (sc 0) 200 (w.1, w.2 + 5440) 2368 = true) ∧
     msg.1 ∈ bases ∧ msg.2 < 2 ^ 31 ∧ w.1 ∈ bases ∧ w.2 + 5440 < 2 ^ 31 := by
@@ -464,21 +464,21 @@ theorem aheadChk_spec {bs wbs : List (Reg × Nat)} {msg w : Ptr} (hc : aheadChk 
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, ⟨⟨⟨⟨⟨⟨⟨⟨d1, d2⟩, d3⟩, d4⟩, d5⟩, d6⟩, d7⟩, d8⟩, d9⟩⟩, b1⟩, b2⟩, b3⟩, b4⟩ := hc
   exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8⟩, ⟨d1, d2, d3, d4, d5, d6, d7, d8, d9⟩, b1, b2, b3, b4⟩
 
-/-- The arguments of `vg_mldsa_masks_ahead`. -/
+/-- The arguments of `vg_mldsa_masks_ahead` or `vg_mldsa_masks_ahead4`. -/
 abbrev aheadArgs (msg w : Ptr) : List Arg := [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 5440)]
 /-- What it reads. -/
-abbrev aheadRd (s : State) (msg : Ptr) : List Region := [⟨pa s (sc oMS), 72⟩, ⟨pa s msg, 680⟩]
+abbrev aheadRd (n : Nat) (s : State) (msg : Ptr) : List Region := [⟨pa s (sc oMS), 72⟩, ⟨pa s msg, n⟩]
 /-- What it writes. -/
 abbrev aheadWr (s : State) (w : Ptr) : List Region := [⟨pa s w, 5440⟩, ⟨pa s (sc 0), 200⟩, ⟨pa s (w.1, w.2 + 5440), 2368⟩]
 
-theorem aheadPre {s s1 : State} (hD : 8 ≤ D) (A : At D SL rbs wbs s s1) {msg w : Ptr}
-    (hc : aheadChk (rbs ++ wbs) wbs msg w = true) (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16)
+theorem aheadPre {s s1 : State} (hD : 8 ≤ D) (A : At D SL rbs wbs s s1) {n m : Nat} {off : Nat → Nat} {msg w : Ptr}
+    (hc : aheadChk (rbs ++ wbs) wbs n msg w = true) (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16)
     (hA : ArgsIn (aheadArgs msg w) s s1) :
-    Sample.Ahead.aheadK.pre (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)) ∧
-      Sample.Ahead.kapOf (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)) = (s.mem.readW (pa s (sc oKN)) 64).toNat := by
+    (Sample.Ahead.aheadC n m off).pre (s1.callEntry.withRegions (aheadRd n s msg) (aheadWr s w)) ∧
+      Sample.Ahead.kapOf (s1.callEntry.withRegions (aheadRd n s msg) (aheadWr s w)) = (s.mem.readW (pa s (sc oKN)) 64).toNat := by
   obtain ⟨⟨_, _, _, i1, i2, i3, i4, i5⟩, ⟨d1, d2, d3, d4, d5, d6, d7, d8, d9⟩, _⟩ := aheadChk_spec hc
   obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hA
-  have hk : Sample.Ahead.kapOf (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)) =
+  have hk : Sample.Ahead.kapOf (s1.callEntry.withRegions (aheadRd n s msg) (aheadWr s w)) =
       (s.mem.readW (pa s (sc oKN)) 64).toNat := by
     show ((s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)).readW (s1.gpr .rdi + BitVec.ofNat 64 64) 64).toNat = _
     rw [e1]
@@ -488,9 +488,9 @@ theorem aheadPre {s s1 : State} (hD : 8 ≤ D) (A : At D SL rbs wbs s s1) {msg w
     refine (A.ret i1 hD).symm.sep ?_ (Region.contains_self _ _)
     rw [← show pa s (sc oMS) + BitVec.ofNat 64 64 = pa s (sc oKN) from VG.Proof.MlKem.X86_64.off_add _ _ _]
     exact contains_offset' (by omega_using []) (by omega_using [])
-  have g : ∀ r, r ≠ .rsp → (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)).gpr r = s1.gpr r :=
+  have g : ∀ r, r ≠ .rsp → (s1.callEntry.withRegions (aheadRd n s msg) (aheadWr s w)).gpr r = s1.gpr r :=
     fun r hr => State.callEntry_gpr s1 hr
-  have gsp : retR (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)) = ⟨s1.gpr .rsp - 8, 8⟩ := by
+  have gsp : retR (s1.callEntry.withRegions (aheadRd n s msg) (aheadWr s w)) = ⟨s1.gpr .rsp - 8, 8⟩ := by
     simp only [retR, State.withRegions_gpr, State.callEntry_rsp]
   refine ⟨⟨?_, ?_, by rw [hk]; exact hκ, ?_, ?_, ?_, ?_⟩, hk⟩
   all_goals simp only [gsp, g _ (show Reg.rdi ≠ .rsp by decide), g _ (show Reg.rsi ≠ .rsp by decide),
@@ -513,42 +513,42 @@ theorem aheadArgs_ok {msg w : Ptr} (b1 : msg.1 ∈ bases) (b2 : msg.2 < 2 ^ 31) 
   simp only [List.all_cons, List.all_nil, Arg.ok, b1, b2, b3, b4, b5, decide_true, Bool.and_true]
   decide
 
-/-- The call of `vg_mldsa_masks_ahead`: the outputs of the seeds of the masks from the counter at `KN`, and
-the state that absorbed the first 680 bytes of the message. -/
+/-- The call of `vg_mldsa_masks_ahead` or `vg_mldsa_masks_ahead4`: the outputs of the seeds of the masks from the counter at `KN`, and
+the state that absorbed the first `lenOf ℓ` bytes of the message. -/
 theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
     (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1) {s : State} (L : Lay D SL rbs wbs s)
-    {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs msg w = true)
+    {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) msg w = true)
     (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
     WP isa (aheadAt P ℓ msg w) s fun s' => PPostB D s s' [(w, 5440), (sc 0, 200), ((w.1, w.2 + 5440), 2368)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      (∀ k < 7, ∀ q < 680, s'.mem (pa s w + BitVec.ofNat 64 (680 * (k + 1) + q)) =
+      (∀ k < Sample.Ahead4.cntOf ℓ, ∀ q < 680, s'.mem (pa s w + BitVec.ofNat 64 (Impl.MlDsa.X86_64.Sample.Ahead4.offOf ℓ k + q)) =
         VG.Proof.Sha3.Seed66.sByte (Sample.Ahead.seedK (bytesAt s.mem (pa s (sc oMS)) 64)
           (s.mem.readW (pa s (sc oKN)) 64).toNat k) q) ∧
-      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) 680) := by
+      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ)) := by
   unfold aheadAt
   rw [orAhead_some ha] at hsl ⊢
   have C := hP.ahead ℓ c ha
   obtain ⟨⟨w1, w2, w3, i1, i2, i3, i4, i5⟩, _, b1, b2, b3, b4⟩ := aheadChk_spec hc
   have hD : 8 ≤ D := by have := C.hS; omega_arith
   refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm (aheadArgs_ok b1 b2 b3 b4) L hsl
-    (rd := aheadRd s msg) (wr := aheadWr s w)
-    (fun s1 hA hm k => (aheadPre hD (At.of L hm k) hc hκ hA).1)
+    (rd := aheadRd (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) s msg) (wr := aheadWr s w)
+    (fun s1 hA hm k => (aheadPre (m := Sample.Ahead4.cntOf ℓ) (off := Impl.MlDsa.X86_64.Sample.Ahead4.offOf ℓ) hD (At.of L hm k) hc hκ hA).1)
     (Covers.append_left (Covers.cons (L.cR i1) (L.cR i2)) (Covers.right (Covers.cons (L.cW w1) (Covers.cons (L.cW w2) (L.cW w3)))))
     (Covers.cons (L.cW w1) (Covers.cons (L.cW w2) (L.cW w3))))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨e1, e2, e3, e4, _⟩ := argsIn5 hA
-  have hk := (aheadPre hD A hc hκ hA).2
+  have hk := (aheadPre (m := Sample.Ahead4.cntOf ℓ) (off := Impl.MlDsa.X86_64.Sample.Ahead4.offOf ℓ) hD A hc hκ hA).2
   obtain ⟨q1, q2⟩ := hq
-  have g : ∀ r, r ≠ .rsp → (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)).gpr r = s1.gpr r :=
+  have g : ∀ r, r ≠ .rsp → (s1.callEntry.withRegions (aheadRd (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) s msg) (aheadWr s w)).gpr r = s1.gpr r :=
     fun r hr => State.callEntry_gpr s1 hr
-  have m1 : bytesAt (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)).mem (pa s (sc oMS)) 64 =
+  have m1 : bytesAt (s1.callEntry.withRegions (aheadRd (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) s msg) (aheadWr s w)).mem (pa s (sc oMS)) 64 =
       bytesAt s.mem (pa s (sc oMS)) 64 := by
     have := A.bytes' i1 hD
     rw [← VG.Proof.MlKem.bytesAt_take _ _ (show 64 ≤ 72 by decide), ← VG.Proof.MlKem.bytesAt_take s.mem _ (show 64 ≤ 72 by decide)]
     exact congrArg _ this
-  have m2 : bytesAt (s1.callEntry.withRegions (aheadRd s msg) (aheadWr s w)).mem (pa s msg) 680 =
-      bytesAt s.mem (pa s msg) 680 := A.bytes' i2 hD
+  have m2 : bytesAt (s1.callEntry.withRegions (aheadRd (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) s msg) (aheadWr s w)).mem (pa s msg) (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) =
+      bytesAt s.mem (pa s msg) (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) := A.bytes' i2 hD
   rw [g _ (by decide), e3] at q1
   rw [g _ (by decide), g _ (by decide), e4, e2] at q2
   rw [hk, g _ (by decide), e1] at q1
@@ -557,7 +557,7 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
 
 theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
     (hsl : P.viaSlots = true → SL[7]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1)
-    {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs msg w = true) :
+    {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) msg w = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (x.mem.readW (pa x (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16 ∧
       (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P ℓ msg w) fun _ _ => True := by
   unfold aheadAt
@@ -567,8 +567,8 @@ theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
   have hD : 8 ≤ D := by have := C.hS; omega_arith
   refine callV_tr C.okMx (C.ctMx fun _ _ h => h) (aheadArgs_ok b1 b2 b3 b4) (fun _ _ h => h.1) hsl
     fun x y x1 y1 ⟨R, hx, hy⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨aheadRd x msg, aheadWr x w, aheadRd y msg, aheadWr y w, (aheadPre hD (At.of R.lx hmx kx) hc hx hAx).1,
-        (aheadPre hD (At.of R.ly hmy ky) hc hy hAy).1, ?_,
+      ⟨aheadRd (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) x msg, aheadWr x w, aheadRd (Impl.MlDsa.X86_64.Sample.Ahead4.lenOf ℓ) y msg, aheadWr y w, (aheadPre (m := Sample.Ahead4.cntOf ℓ) (off := Impl.MlDsa.X86_64.Sample.Ahead4.offOf ℓ) hD (At.of R.lx hmx kx) hc hx hAx).1,
+        (aheadPre (m := Sample.Ahead4.cntOf ℓ) (off := Impl.MlDsa.X86_64.Sample.Ahead4.offOf ℓ) hD (At.of R.ly hmy ky) hc hy hAy).1, ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.append_left (Covers.cons (R.lx.cR i1) (R.lx.cR i2)) (Covers.right (Covers.cons (R.lx.cW w1) (Covers.cons (R.lx.cW w2) (R.lx.cW w3)))),
         by rw [kx.2.2]; exact Covers.cons (R.lx.cW w1) (Covers.cons (R.lx.cW w2) (R.lx.cW w3)),
         by rw [ky.2.1, ky.2.2]; exact Covers.append_left (Covers.cons (R.ly.cR i1) (R.ly.cR i2)) (Covers.right (Covers.cons (R.ly.cW w1) (Covers.cons (R.ly.cW w2) (R.ly.cW w3)))),
