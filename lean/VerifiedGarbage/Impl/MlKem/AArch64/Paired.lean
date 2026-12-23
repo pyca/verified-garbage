@@ -76,18 +76,17 @@ def plainStep (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa 
 
 def squeeze (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
  .loop (.seq (plainStep (via := via) sha3) (.block [.subImm .x .x22 .x22 1])) (.nonzero .x .x22)
-def reject (buf out : Nat) (flag : Reg) (w16 : Bool := false) : Prog isa :=
+def reject (buf out : Nat) (flag : Reg) : Prog isa :=
  .seq (.block (ptrTo .x3 .x27 out ++ [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,
- .movz .x .x5 168 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]))
- (.seq (rejLoop w16) (.block [mov flag .x0]))
+ .movz .x .x5 168 0]))
+ (.seq rejLoop (.block [mov flag .x0]))
 /-- The first three blocks' rejection of a pair's two streams, a loop over
 them: buffers at `x20` (400) and 904, outputs at `x21` (the second waiting in
 `x23`), cursors saved at `x1` (1680) and 1696, until `x1` reaches 1712; `x6`
 is 1 when both streams are complete, as `x22` is at first. -/
-def rejectLoop (w16 : Bool := false) : Prog isa :=
- .seq (.loop (seqs [.block [mov .x2 .x20,mov .x3 .x21,.movz .x .x4 256 0,.movz .x .x5 168 0,
-     .movz .x .x9 3329 0,.movz .x .x10 15 0],
-   rejLoop w16,
+def rejectLoop : Prog isa :=
+ .seq (.loop (seqs [.block [mov .x2 .x20,mov .x3 .x21,.movz .x .x4 256 0,.movz .x .x5 168 0],
+   rejLoop,
    .block [.str .x .x3 .x1 0,.str .x .x4 .x1 8,.logic .and .x .x22 .x22 .x0,.addImm .x .x20 .x20 504,
      mov .x21 .x23,.addImm .x .x1 .x1 16,.sub .x .x6 .x1 .x19,.subImm .x .x6 .x6 1712]])
   (.nonzero .x .x6)) (.block [mov .x6 .x22])
@@ -99,14 +98,14 @@ def rejectStart (a b : Nat) : List Instr :=
 
 /-- `rejectLoop`, with outputs at `x27 + a` and `x27 + b`: one function for
 all pairs, which sets the constants it needs. -/
-def rejectBoth (a b : Nat) (w16 : Bool := false) : Prog isa :=
- .seq (.block (rejectStart a b)) (linked ("vg_mlkem_reject_both" ++ if w16 then "_w16" else "")
-   (.seq (.block rejConsts) (rejectLoop w16)))
+def rejectBoth (a b : Nat) : Prog isa :=
+ .seq (.block (rejectStart a b)) (linked "vg_mlkem_reject_both_w16"
+   (.seq (.block rejConsts) rejectLoop))
 def fullInit (sb ss a k : Nat) : List Instr :=
  [.str .x .x22 .x19 1848,.str .x .x23 .x19 1856] ++
  (init sb ss a a k).take 1 ++ (init sb ss a a k).drop 7 ++ [.movz .x .x22 5 0]
 
-def fullSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (kg : Bool) (a : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def fullSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (kg : Bool) (a : Nat) (via : Bool := false) : Prog isa :=
  let sb := if kg then KG.SB else KEM.SB
  let ss := if kg then KG.SS else KEM.SS
  let off := if kg then KG.AH else KEM.AH
@@ -115,65 +114,65 @@ def fullSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (kg : Bool) (a : Na
   (.block ((List.range 21).flatMap (fun i => [.ldr .x .x6 .x19 (16*i),.str .x .x6 .x20 (8*i)]) ++
    [.addImm .x .x20 .x20 168,.subImm .x .x22 .x22 1]))) (.nonzero .x .x22),
  .block (rejConsts ++ [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ ptrTo .x3 .x27 (off+1024*a) ++
- [.addImm .x .x2 .x19 400,.movz .x .x4 256 0,.movz .x .x5 280 0,.movz .x .x9 3329 0,.movz .x .x10 15 0]),
- rejLoop w16,
+ [.addImm .x .x2 .x19 400,.movz .x .x4 256 0,.movz .x .x5 280 0]),
+ rejLoop,
  .block [.logic .and .x .x24 .x24 .x0],
  .ite (.zero .x .x4) (.block [])
-  (.loop (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0,.addImm .x .x3 .x3 (if w16 then 2 else 4),.subImm .x .x4 .x4 1]) (.nonzero .x .x4)),
+  (.loop (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0,.addImm .x .x3 .x3 2,.subImm .x .x4 .x4 1]) (.nonzero .x .x4)),
  .block [.ldr .x .x22 .x19 1848,.ldr .x .x23 .x19 1856]]
 
 /-- Resume the stream whose buffer is at `x20` from the cursor saved at `x1`
 (its output pointer and the coefficients it lacks); `x0` is 1 when it has
 all 256. -/
-def extraReject (w16 : Bool := false) : Prog isa :=
+def extraReject : Prog isa :=
  seqs [.block [.ldr .x .x3 .x1 0,.ldr .x .x4 .x1 8],
  .ite (.zero .x .x4) (.block [.movz .x .x0 1 0])
-  (seqs [.block [mov .x2 .x20,.movz .x .x5 56 0,.movz .x .x9 3329 0,.movz .x .x10 15 0],
-   rejLoop w16,.block [.str .x .x3 .x1 0,.str .x .x4 .x1 8]])]
+  (seqs [.block [mov .x2 .x20,.movz .x .x5 56 0],
+   rejLoop,.block [.str .x .x3 .x1 0,.str .x .x4 .x1 8]])]
 /-- `extraReject` for both streams (buffers at 400 and 904, cursors at 1680
 and 1696), as a loop counted by `x23`; `x6` is 1 when both are complete. -/
-def extraBoth (w16 : Bool := false) : Prog isa :=
+def extraBoth : Prog isa :=
  seqs [.block [.addImm .x .x20 .x19 400,.addImm .x .x1 .x19 1680,.movz .x .x22 1 0,.movz .x .x23 2 0],
- .loop (.seq (extraReject w16) (.block [.logic .and .x .x22 .x22 .x0,.addImm .x .x20 .x20 504,
+ .loop (.seq extraReject (.block [.logic .and .x .x22 .x22 .x0,.addImm .x .x20 .x20 504,
    .addImm .x .x1 .x1 16,.subImm .x .x23 .x23 1])) (.nonzero .x .x23),
  .block [mov .x6 .x22]]
-def extraStep (sha3 : Sha3.AArch64.PairKernel) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def extraStep (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
  seqs [.block [.addImm .x .x20 .x19 400,.addImm .x .x21 .x19 904],
  VG.Impl.Sha3.AArch64.Neon.X2.call (via := via) sha3 .x19 .x19 1536,
  .block (VG.Impl.Sha3.AArch64.Neon.X2.squeeze 21 .x19 .x20 .x21 ++ rejConsts),
- extraBoth w16]
-def zeroExtra (slot : Nat) (w16 : Bool := false) : Prog isa :=
+ extraBoth]
+def zeroExtra (slot : Nat) : Prog isa :=
  .seq (.block [.ldr .x .x3 .x19 slot,.ldr .x .x4 .x19 (slot+8)])
  (.ite (.zero .x .x4) (.block [])
-  (.loop (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0,.addImm .x .x3 .x3 (if w16 then 2 else 4),.subImm .x .x4 .x4 1]) (.nonzero .x .x4)))
+  (.loop (.block [.movz .x .x13 0 0,.str .w .x13 .x3 0,.addImm .x .x3 .x3 2,.subImm .x .x4 .x4 1]) (.nonzero .x .x4)))
 /-- The fourth block, and the fifth when a stream still lacks candidates
 (`x6 = 0`) after it. -/
-def retry (sha3 : Sha3.AArch64.PairKernel) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
- .seq (extraStep (via := via) sha3 w16) (.ite (.zero .x .x6) (extraStep (via := via) sha3 w16) (.block []))
-def extraPair (sha3 : Sha3.AArch64.PairKernel) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
- seqs [retry (via := via) sha3 w16,.block [.logic .and .x .x24 .x24 .x6],zeroExtra 1680 w16,zeroExtra 1696 w16]
+def retry (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
+ .seq (extraStep (via := via) sha3) (.ite (.zero .x .x6) (extraStep (via := via) sha3) (.block []))
+def extraPair (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
+ seqs [retry (via := via) sha3,.block [.logic .and .x .x24 .x24 .x6],zeroExtra 1680,zeroExtra 1696]
 
 /-- The call of `extraPair`, which few pairs need: one function for all of
 them. `init` has saved `x30`, which the call changes, and the pair's end
 restores it. -/
-def extraPairCall (sha3 : Sha3.AArch64.PairKernel) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
- .call ("vg_mlkem_extra_pair" ++ (if w16 then "_w16" else "")) (extraPair (via := via) sha3 w16)
+def extraPairCall (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
+ .call "vg_mlkem_extra_pair_w16" (extraPair (via := via) sha3)
 
-def pair (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (a : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def pair (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (a : Nat) (via : Bool := false) : Prog isa :=
  let sb := if keygen then KG.SB else KEM.SB
  let ss := if keygen then KG.SS else KEM.SS
  let off := if keygen then KG.AH else KEM.AH
  seqs [.block (init sb ss a (a+1) L.k), squeeze (via := via) sha3,
-  rejectBoth (off+1024*a) (off+1024*(a+1)) w16,
-  .ite (.zero .x .x6) (extraPairCall (via := via) sha3 w16) (.block []),
+  rejectBoth (off+1024*a) (off+1024*(a+1)),
+  .ite (.zero .x .x6) (extraPairCall (via := via) sha3) (.block []),
   .block ((saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
-def lastSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def lastSample (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (keygen : Bool) (via : Bool := false) : Prog isa :=
  let sb := if keygen then KG.SB else KEM.SB
  let ss := if keygen then KG.SS else KEM.SS
  let off := if keygen then KG.AH else KEM.AH
  let a := L.k*L.k-1
  seqs [.block (init sb ss a a L.k),squeeze (via := via) sha3,.block rejConsts,
-  reject 400 (off+1024*a) .x22 w16,
-  .ite (.zero .x .x22) (fullSample (via := via) sha3 L keygen (L.k*L.k-1) w16) (.block []),
+  reject 400 (off+1024*a) .x22,
+  .ite (.zero .x .x22) (fullSample (via := via) sha3 L keygen (L.k*L.k-1)) (.block []),
   .block (saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i))]
 end VG.Impl.MlKem.AArch64.Paired

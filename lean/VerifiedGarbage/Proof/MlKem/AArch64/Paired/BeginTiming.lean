@@ -96,9 +96,9 @@ theorem storeCursor_ct : ConstantTime isa (fun _ => True)
     (VG.AArch64.Taint.Agree (Taint.ofRegs [.x1])) (.block [.str .x .x3 .x1 0,.str .x .x4 .x1 8]) :=
   VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x1]) (fun _ _ _ _ h => h) (hc := .block []) rfl
 
-theorem zeroSuffix_ct (w16 : Bool) : ConstantTime isa (fun _ => True)
-    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x3,.x4])) (Rej8.zeroSuffix w16) := by
-  cases w16 <;> exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x3,.x4]) (fun _ _ _ _ h => h) (by taint_decide)
+theorem zeroSuffix_ct : ConstantTime isa (fun _ => True)
+    (VG.AArch64.Taint.Agree (Taint.ofRegs [.x3,.x4])) Rej8.zeroSuffix := by
+  exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x3,.x4]) (fun _ _ _ _ h => h) (by taint_decide)
 
 end VG.Proof.MlKem.AArch64.Paired
 
@@ -116,30 +116,30 @@ open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
   obtain ⟨_,rfl⟩ := Exec.det e eu
   exact hu
 
-theorem segment_entry_relCT {w16 : Bool} (L : List Zq) (N : Nat) (B : Nat→Byte) (bP aP : Addr)
-    (hN : 0<N) (hm : N%4=0) :
-    RelCT isa (fun s u => Rej8.EntryW w16 L N B bP aP s ∧ Rej8.EntryW w16 L N B bP aP u ∧
-      s.sp=u.sp ∧ s.gpr .x16=u.gpr .x16) (Impl.MlKem.AArch64.Rej8.rejLoop w16)
+theorem segment_entry_relCT (L : List Zq) (N : Nat) (B : Nat→Byte) (bP aP : Addr)
+    (hN : 0<N) (hm : N%8=0) :
+    RelCT isa (fun s u => Rej8.EntryW L N B bP aP s ∧ Rej8.EntryW L N B bP aP u ∧
+      s.sp=u.sp ∧ s.gpr .x16=u.gpr .x16) Impl.MlKem.AArch64.Rej8.rejLoop
       (fun s u => s.sp=u.sp) := by
   intro s u tr ur s' u' h es eu
   obtain ⟨ht,hs,hu⟩ := Rej8.segment_relCT h.1 h.2.1 h.2.2.1 h.2.2.2 hN hm
     s u tr ur s' u' ⟨rfl,rfl⟩ es eu
   exact ⟨ht,hs.keep.sp.trans (h.2.2.1.trans hu.keep.sp.symm)⟩
 
-theorem reject_relCT {w16 : Bool} {s u : State} {buf out : Nat} (hb : buf<4096) (ho : out<65536)
+theorem reject_relCT {s u : State} {buf out : Nat} (hb : buf<4096) (ho : out<65536)
     {flag : Reg} (hf : flag≠.x3 ∧ flag≠.x4) {B : Nat→Byte}
-    (ps : Rej8.EnvW w16 168 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) s)
-    (pu : Rej8.EnvW w16 168 B (u.gpr .x19+BitVec.ofNat 64 buf) (u.gpr .x27+BitVec.ofNat 64 out) u)
+    (ps : Rej8.EnvW 168 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) s)
+    (pu : Rej8.EnvW 168 B (u.gpr .x19+BitVec.ofNat 64 buf) (u.gpr .x27+BitVec.ofNat 64 out) u)
     (cs : Rej8.Constants s) (cu : Rej8.Constants u)
     (hsp : s.sp=u.sp) (h19 : s.gpr .x19=u.gpr .x19) (h28 : s.gpr .x27=u.gpr .x27)
     (h16 : s.gpr .x16=u.gpr .x16) :
-    RelCT isa (fun a b => a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.reject buf out flag w16)
-      (fun a b => RejectPostW w16 B (s.gpr .x27+BitVec.ofNat 64 out) flag s a ∧
-        RejectPostW w16 B (u.gpr .x27+BitVec.ofNat 64 out) flag u b) := by
+    RelCT isa (fun a b => a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.reject buf out flag)
+      (fun a b => RejectPostW B (s.gpr .x27+BitVec.ofNat 64 out) flag s a ∧
+        RejectPostW B (u.gpr .x27+BitVec.ofNat 64 out) flag u b) := by
   have start : RelCT isa (fun a b => a=s ∧ b=u) (.block (rejectEntry buf out))
-      (fun a b => Rej8.EntryW w16 [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
+      (fun a b => Rej8.EntryW [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
         (s.gpr .x27+BitVec.ofNat 64 out) a ∧
-        Rej8.EntryW w16 [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
+        Rej8.EntryW [] 168 B (s.gpr .x19+BitVec.ofNat 64 buf)
         (s.gpr .x27+BitVec.ofNat 64 out) b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16) := by
     intro a b tr ur a' b' h ea eb
     rcases h with ⟨ha,hb'⟩
@@ -152,7 +152,7 @@ theorem reject_relCT {w16 : Bool} {s u : State} {buf out : Nat} (hb : buf<4096) 
     · simpa only [h19,h28] using hb
     · rw [ka.get .x16,kb.get .x16,h16]
   have trace : RelCT isa (fun a b => a=s ∧ b=u)
-      (Impl.MlKem.AArch64.Paired.reject buf out flag w16) (fun _ _=>True) := by
+      (Impl.MlKem.AArch64.Paired.reject buf out flag) (fun _ _=>True) := by
     refine RelCT.seq start (RelCT.seq (segment_entry_relCT [] 168 B _ _ (by decide) (by decide)) ?_)
     intro a b tr ur a' b' h ea eb
     exact ⟨moveFlag_ct flag a b tr ur a' b' trivial trivial (agree_of h (by simp)) ea eb,trivial⟩
@@ -267,13 +267,13 @@ theorem oneTail_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Tai
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x1]) (fun _ _ _ _ h=>h) (hc:=.block []) rfl
 
 /-- An iteration of `rejectBoth` from a stream ready at the same place in both runs. -/
-theorem oneBody_relCT {w16 : Bool} {t v : State} {B : Nat→Byte}
-    (pt : OneReadyR w16 B t) (pv : OneReadyR w16 B v) (sp : t.sp=v.sp) (h20 : t.gpr .x20=v.gpr .x20)
+theorem oneBody_relCT {t v : State} {B : Nat→Byte}
+    (pt : OneReadyR B t) (pv : OneReadyR B v) (sp : t.sp=v.sp) (h20 : t.gpr .x20=v.gpr .x20)
     (h21 : t.gpr .x21=v.gpr .x21) (h1 : t.gpr .x1=v.gpr .x1) (h16 : t.gpr .x16=v.gpr .x16) :
-    RelCT isa (fun x y=>x=t ∧ y=v) (oneBody w16) (fun _ _=>True) := by
-  change RelCT isa _ (.seq (.block oneEntry) (.seq (Rej8.rejLoop w16) (.block (oneStore ++ oneNext)))) _
-  refine RelCT.seq (R:=fun x y : State=>Rej8.EntryW w16 [] 168 B (t.gpr .x20) (t.gpr .x21) x ∧
-    Rej8.EntryW w16 [] 168 B (t.gpr .x20) (t.gpr .x21) y ∧ x.sp=y.sp ∧ x.gpr .x16=y.gpr .x16 ∧
+    RelCT isa (fun x y=>x=t ∧ y=v) oneBody (fun _ _=>True) := by
+  change RelCT isa _ (.seq (.block oneEntry) (.seq Rej8.rejLoop (.block (oneStore ++ oneNext)))) _
+  refine RelCT.seq (R:=fun x y : State=>Rej8.EntryW [] 168 B (t.gpr .x20) (t.gpr .x21) x ∧
+    Rej8.EntryW [] 168 B (t.gpr .x20) (t.gpr .x21) y ∧ x.sp=y.sp ∧ x.gpr .x16=y.gpr .x16 ∧
     x.gpr .x1=y.gpr .x1) ?_ ?_
   · intro x y tx ty x' y' h ex ey
     rcases h with ⟨rfl,rfl⟩
@@ -293,13 +293,13 @@ theorem oneBody_relCT {w16 : Bool} {t v : State} {B : Nat→Byte}
       (agree_of h.1 (by intro r hr; rw [List.mem_singleton.mp hr]; exact h.2)) ex ey,trivial⟩
 
 /-- Between the iterations of `rejectBoth` (for the trace): the second stream ready. -/
-def InitialMid (w16 : Bool) (B : Nat→Byte) (p oB : Addr) (s t : State) : Prop :=
+def InitialMid (B : Nat→Byte) (p oB : Addr) (s t : State) : Prop :=
   Keep initialRegs s t ∧ Rej8.Constants t ∧ t.gpr .x20=p+BitVec.ofNat 64 904 ∧ t.gpr .x21=oB ∧
-    t.gpr .x1=p+BitVec.ofNat 64 1696 ∧ Rej8.EnvW w16 168 B (p+BitVec.ofNat 64 904) oB t
+    t.gpr .x1=p+BitVec.ofNat 64 1696 ∧ Rej8.EnvW 168 B (p+BitVec.ofNat 64 904) oB t
 
-theorem initialMid_of {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {p oA oB table : Addr}
-    (h : LoopReady w16 A B p oA oB table s) (hu : OnePostW w16 (shakeStream A) s u) :
-    InitialMid w16 (shakeStream B) p oB s u := by
+theorem initialMid_of {s u : State} {A B : Spec.Sha3.State} {p oA oB table : Addr}
+    (h : LoopReady A B p oA oB table s) (hu : OnePostW (shakeStream A) s u) :
+    InitialMid (shakeStream B) p oB s u := by
   obtain ⟨kt,_,ct,t20,t21,t23,t1,_,ea,eb⟩ := h.inv
   have sA : Region.Sub ⟨p+BitVec.ofNat 64 1680,16⟩ ⟨p,2048⟩ := Offset.sub_base _ (by decide)
   have hf : Frame [polyRegion oA,⟨p+BitVec.ofNat 64 1680,16⟩] s.mem u.mem := by
@@ -314,25 +314,25 @@ theorem initialMid_of {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {p oA o
     simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
     exact ⟨ea.tableDisj mask hm,(h.pre.dt mask hm).sub_right sA⟩
 
-theorem initial_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {p oA oB table : Addr}
- (hs : LoopReady w16 A B p oA oB table s) (hu : LoopReady w16 A B p oA oB table u) (sp : s.sp=u.sp) :
- RelCT isa (fun x y=>x=s ∧ y=u) (initialCode w16) (fun _ _=>True) := by
-  let M := fun (r : State) => InitialMid w16 (shakeStream B) p oB r
+theorem initial_relCT {s u : State} {A B : Spec.Sha3.State} {p oA oB table : Addr}
+ (hs : LoopReady A B p oA oB table s) (hu : LoopReady A B p oA oB table u) (sp : s.sp=u.sp) :
+ RelCT isa (fun x y=>x=s ∧ y=u) initialCode (fun _ _=>True) := by
+  let M := fun (r : State) => InitialMid (shakeStream B) p oB r
   let I : Nat → State → State → Prop := fun n t v =>
     (n=2 ∧ t=s ∧ v=u) ∨ (n=1 ∧ M s t ∧ M u v)
-  have ready0 {r : State} (hr : LoopReady w16 A B p oA oB table r) : OneReadyR w16 (shakeStream A) r := by
+  have ready0 {r : State} (hr : LoopReady A B p oA oB table r) : OneReadyR (shakeStream A) r := by
     obtain ⟨kt,_,ct,t20,t21,_,t1,_,ea,_⟩ := hr.inv
     refine ⟨by rw [t20,t21]; exact ea,ct,?_,?_,?_⟩
     · rw [t1]; exact Noise.inScratch hr.pre.scratch (by decide) (by decide)
     · rw [t1,BitVec.add_assoc]; exact Noise.inScratch (off:=1688) hr.pre.scratch (by decide) (by decide)
     · rw [t1,t21]; exact hr.pre.da.sub_right (Offset.sub_base _ (by decide))
-  have ready1 {r t : State} (hr : LoopReady w16 A B p oA oB table r) (ht : M r t) : OneReadyR w16 (shakeStream B) t := by
+  have ready1 {r t : State} (hr : LoopReady A B p oA oB table r) (ht : M r t) : OneReadyR (shakeStream B) t := by
     obtain ⟨kt,ct,t20,t21,t1,eb⟩ := ht
     refine ⟨by rw [t20,t21]; exact eb,ct,?_,?_,?_⟩
     · rw [t1,kt.wr]; exact Noise.inScratch hr.pre.scratch (by decide) (by decide)
     · rw [t1,kt.wr,BitVec.add_assoc]; exact Noise.inScratch (off:=1704) hr.pre.scratch (by decide) (by decide)
     · rw [t1,t21]; exact hr.pre.db.sub_right (Offset.sub_base _ (by decide))
-  have loop : RelCT isa (I 2) (.loop (oneBody w16) (.nonzero .x .x6)) (fun t v=>t.sp=v.sp) := by
+  have loop : RelCT isa (I 2) (.loop oneBody (.nonzero .x .x6)) (fun t v=>t.sp=v.sp) := by
     refine RelCT.loop (M:=isa) I (fun n => ?_) 2
     intro t v tt tv t' v' hI et ev
     rcases hI with ⟨rfl,rfl,rfl⟩|⟨rfl,it,iv⟩
@@ -344,7 +344,7 @@ theorem initial_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {p oA o
         _ _ tt tv t' v' ⟨rfl,rfl⟩ et ev
       have pt := exec_post (oneBody_ok (ready0 hs)) et
       have pv := exec_post (oneBody_ok (ready0 hu)) ev
-      have e6 : ∀ {r w' : State}, LoopReady w16 A B p oA oB table r → OnePostW w16 (shakeStream A) r w' →
+      have e6 : ∀ {r w' : State}, LoopReady A B p oA oB table r → OnePostW (shakeStream A) r w' →
           isa.eval (.nonzero .x .x6) w'=some true := by
         intro r w' hr hw'
         rw [eval_nonzero,hw'.x6,hr.inv.2.2.2.2.2.2.1,hr.pre.ptr,x6_after]; rfl
@@ -356,8 +356,8 @@ theorem initial_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {p oA o
         t v tt tv t' v' ⟨rfl,rfl⟩ et ev
       have pt := exec_post (oneBody_ok (ready1 hs it)) et
       have pv := exec_post (oneBody_ok (ready1 hu iv)) ev
-      have e6 : ∀ {r w w' : State}, LoopReady w16 A B p oA oB table r → M r w →
-          OnePostW w16 (shakeStream B) w w' → isa.eval (.nonzero .x .x6) w'=some false := by
+      have e6 : ∀ {r w w' : State}, LoopReady A B p oA oB table r → M r w →
+          OnePostW (shakeStream B) w w' → isa.eval (.nonzero .x .x6) w'=some false := by
         intro r w w' hr hw hw'
         rw [eval_nonzero,hw'.x6,hw.2.2.2.2.1,hw.1.get .x19,hr.pre.ptr,x6_after]; rfl
       refine ⟨tq.1,by rw [e6 hs it pt,e6 hu iv pv],
@@ -416,24 +416,24 @@ theorem linked_relCT {name : String} {c : Prog isa} {s u : State} {p : Addr} {P 
       (agree_of h.1 (by intro r hr; rw [List.mem_singleton.mp hr]; exact h.2)) ex ey,trivial⟩
 
 /-- **The first three blocks' rejection** leaks only public pointers and the streams. -/
-theorem parse_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB table : Addr}
+theorem parse_relCT {s u : State} {A B : Spec.Sha3.State} {oa ob : Nat} {p outA outB table : Addr}
     (hoa : oa<65536) (hob : ob<65536) (hs : ParseReady A B oa ob p outA outB table s)
     (hu : ParseReady A B oa ob p outA outB table u) (sp : s.sp=u.sp) :
-    RelCT isa (fun x y=>x=s ∧ y=u) (Paired.rejectBoth oa ob w16) (fun _ _=>True) := by
+    RelCT isa (fun x y=>x=s ∧ y=u) (Paired.rejectBoth oa ob) (fun _ _=>True) := by
   let R := fun (r t : State)=>Only [.x21,.x23,.x20,.x1,.x22] r t ∧ t.gpr .x20=r.gpr .x19+BitVec.ofNat 64 400 ∧
         t.gpr .x21=r.gpr .x27+BitVec.ofNat 64 oa ∧ t.gpr .x23=r.gpr .x27+BitVec.ofNat 64 ob ∧
         t.gpr .x1=r.gpr .x19+BitVec.ofNat 64 1680 ∧ t.gpr .x22=1 ∧ t.syms=r.syms
   -- the function's entry: what the constants' block establishes from it
   let E := fun (r e : State)=>e.gpr .x19=p ∧ e.sp=r.sp ∧ WP isa (.block Rej8.rejConsts) e fun v=>
-    Keep [.x9,.x16] e v ∧ LoopReady w16 A B p outA outB table v
+    Keep [.x9,.x16] e v ∧ LoopReady A B p outA outB table v
   have entry : ∀ {r t : State}, ParseReady A B oa ob p outA outB table r → R r t → ∀ e, Keep linkRegs t e →
       e.mem=t.mem.writeW (p+BitVec.ofNat 64 1664) (t.gpr .x30) → e.syms=t.syms → E r e := by
     intro r t hr ⟨kt,t20,t21,t23,t1,t22,sy⟩ e ke me se
     exact ⟨(ke.get .x19).trans ((kt.get .x19).trans hr.ptr),ke.sp.trans kt.sp,
-      WP.mono (loopReady_ok (w16 := w16) hr kt t20 t21 t23 t1 t22 ke me (se.trans sy))
+      WP.mono (loopReady_ok hr kt t20 t21 t23 t1 t22 ke me (se.trans sy))
         fun v ⟨kv,_,_,_,hv⟩ => ⟨kv,hv⟩⟩
   have body : ∀ {r e : State}, E r e →
-      WP isa (.seq (.block Rej8.rejConsts) (initialCode w16)) e fun v => v.gpr .x19=p ∧ v.sp=r.sp := by
+      WP isa (.seq (.block Rej8.rejConsts) initialCode) e fun v => v.gpr .x19=p ∧ v.sp=r.sp := by
     intro r e ⟨e19,es,he⟩
     refine WP.seq (WP.mono he fun v ⟨kv,hv⟩ => WP.mono (initial_ok hv.pre hv.inv) fun t ht => ?_)
     exact ⟨(ht.keep.get .x19).trans hv.pre.ptr,ht.keep.sp.trans (kv.sp.trans es)⟩
@@ -449,14 +449,14 @@ theorem parse_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {oa ob : 
   intro x y tx ty x' y' h ex ey
   have hx := h.1
   have hy := h.2
-  have rel : RelCT isa (fun a b=>a=x ∧ b=y) (Paired.linked ("vg_mlkem_reject_both" ++ if w16 then "_w16" else "")
-      (.seq (.block Rej8.rejConsts) (initialCode w16))) (fun _ _=>True) := by
+  have rel : RelCT isa (fun a b=>a=x ∧ b=y) (Paired.linked "vg_mlkem_reject_both_w16"
+      (.seq (.block Rej8.rejConsts) initialCode)) (fun _ _=>True) := by
     refine linked_relCT (P := E s) (Q := E u) ((hx.1.get .x19).trans hs.ptr) ((hy.1.get .x19).trans hu.ptr)
       (hx.1.sp.trans (sp.trans hy.1.sp.symm)) (by rw [hx.1.wr]; exact hs.slot) (by rw [hy.1.wr]; exact hu.slot)
       (entry hs hx) (entry hu hy) (fun t ht => by rw [hx.1.sp]; exact body ht) (fun t ht => by rw [hy.1.sp]; exact body ht)
       fun a b ha hb => ?_
-    refine RelCT.seq (R:=fun c d : State=>LoopReady w16 A B p outA outB table c ∧
-      LoopReady w16 A B p outA outB table d ∧ c.sp=d.sp) ?_ ?_
+    refine RelCT.seq (R:=fun c d : State=>LoopReady A B p outA outB table c ∧
+      LoopReady A B p outA outB table d ∧ c.sp=d.sp) ?_ ?_
     · intro c d tc td c' d' hcd ec ed
       rcases hcd with ⟨rfl,rfl⟩
       have pc := exec_post ha.2.2 ec
@@ -532,15 +532,15 @@ theorem prepare_ct (sb ss a b k : Nat) : ConstantTime isa (fun _=>True)
         (d:=Code.eraseOff (prepareCode .simd 0 4096 0 0 1))
         (by simp only [prepareCode,Impl.MlKem.AArch64.Paired.init,Impl.MlKem.AArch64.ptrTo,ite_eq_right hs]; rfl)
       taint_decide
-theorem begin_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
+theorem begin_relCT {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoa : oa<65536) (hob : ob<65536)
     (ps : BeginInput sb ss oa ob p seed outA outB table s) (pu : BeginInput sb ss oa ob p seed outA outB table u)
     (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a k=seedState u.mem seed a k)
     (seedB : seedState s.mem seed b k=seedState u.mem seed b k) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob w16)
-      (fun t v=>BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s t ∧
-        BeginPostW w16 (seedState u.mem seed a k) (seedState u.mem seed b k) p outA outB table u v) := by
+    RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob)
+      (fun t v=>BeginPostW (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s t ∧
+        BeginPostW (seedState u.mem seed a k) (seedState u.mem seed b k) p outA outB table u v) := by
   let R := fun t v : State=>Prepared (seedState s.mem seed a k) (seedState s.mem seed b k) oa ob p outA outB table s t ∧
     Prepared (seedState u.mem seed a k) (seedState u.mem seed b k) oa ob p outA outB table u v
   have start : RelCT isa (fun t v=>t=s ∧ v=u) (prepareCode sha3 sb ss a b k) R := by
@@ -550,12 +550,12 @@ theorem begin_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {
       (agree_of sp (by intro r hr; rw [List.mem_singleton.mp hr]; exact base)) et ev,
       exec_post (prepare_ok (sha3 := sha3) hss hsb h8 ps) et,exec_post (prepare_ok (sha3 := sha3) hss hsb h8 pu) ev⟩
   have grouped : RelCT isa (fun t v=>t=s ∧ v=u)
-      (.seq (prepareCode sha3 sb ss a b k) (Impl.MlKem.AArch64.Paired.rejectBoth oa ob w16)) (fun _ _=>True) := by
+      (.seq (prepareCode sha3 sb ss a b k) (Impl.MlKem.AArch64.Paired.rejectBoth oa ob)) (fun _ _=>True) := by
     refine RelCT.seq start ?_
     intro t v tr ur t' v' h et ev
     exact parse_relCT hoa hob h.1.ready (by rw [seedA,seedB]; exact h.2.ready)
       (h.1.keep.sp.trans (sp.trans h.2.keep.sp.symm)) t v tr ur t' v' ⟨rfl,rfl⟩ et ev
-  have trace : RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob w16) (fun _ _=>True) :=
+  have trace : RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob) (fun _ _=>True) :=
     RelCT.assoc grouped
   intro t v tr ur t' v' h et ev
   rcases h with ⟨ht,hv⟩; subst t; subst v

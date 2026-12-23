@@ -100,16 +100,16 @@ def squeezeM (sha3 : Sha3.AArch64.PairKernel) (S : HSrc) (j m : Nat) (via : Bool
 
 /-- `Paired.pair` with `squeezeM` for the three main squeezes, its seed at `sb`,
 its working space at `ss` and its entries at `off`. -/
-def pairM (sha3 : Sha3.AArch64.PairKernel) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
+def pairM (sha3 : Sha3.AArch64.PairKernel) (sb ss off : Nat) (L : KemLay) (S : HSrc) (a j m : Nat) (via : Bool := false) : Prog isa :=
   seqs [Paired.initCall sb ss a (a+1) L.k, squeezeM (via := via) sha3 S j m,
-    Paired.rejectBoth (off+1024*a) (off+1024*(a+1)) w16,
-    .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3 w16) (.block []),
+    Paired.rejectBoth (off+1024*a) (off+1024*(a+1)),
+    .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 
 /-- `Paired.pair` (encapsulation) whose three main squeezes absorb blocks `3i`, `3i + 1`
 and `3i + 2`. -/
-def pair3 (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (S : HSrc) (a i : Nat) (w16 : Bool := false) (via : Bool := false) : Prog isa :=
-  pairM (via := via) sha3 SB SS AH L S a (3 * i) 3 w16
+def pair3 (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (S : HSrc) (a i : Nat) (via : Bool := false) : Prog isa :=
+  pairM (via := via) sha3 SB SS AH L S a (3 * i) 3
 
 /-- The prologue, `m`, the all-zero third state and `ρ`. -/
 def startH (L : KemLay) : Prog isa :=

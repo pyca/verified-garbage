@@ -180,7 +180,7 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
     (he : 2*p+1 < P.k*P.k) (hm : m ≤ 3) (hb : ∀ k < m, 136*(h+k) < P.ekLen) (hhr : 136*(h+m) ≤ 384*r)
     (habs : ∀ blk, 136 * blk < (Kem16.kgSrc P).len → ∃ h, (taint.check (Taint.ofRegs [(Kem16.kgSrc P).r, .x27])
       (.block (Hybrid.absorbBlock (Kem16.kgSrc P) blk)) h).isSome = true) :
-    RelCT isa (KR P σ τ (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m true)
+    RelCT isa (KR P σ τ (2*p) r h) (Hybrid.pairM sha3 SB SS AH P (Kem16.kgSrc P) (2*p) h m)
       (KR P σ τ (2*p+2) r (h+m)) := by
   intro s u tr ur t v H et eu
   have hw := hp.wf
@@ -200,7 +200,7 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
   rw [← sm.ptr 3, ← sm.ptr 1, ← H.2.2.1] at hu
   have hash₂ := H.2.1.hash
   rw [← sm.ptr 3, ← sm.ptr 1] at hash₂
-  have ct := Hybrid.pairMCode_relCT (sha3 := sha3) (w16 := true) (a := 2*p) (j := h) (m := m) P (Kem16.kgSrc P) (srcOkK hw)
+  have ct := Hybrid.pairMCode_relCT (sha3 := sha3) (a := 2*p) (j := h) (m := m) P (Kem16.kgSrc P) (srcOkK hw)
     (by decide) (by decide) hoa hob ps hs pu hu (fun k hk _ => hb k hk) H.1.hash rfl hash₂ rfl
     (by rw [ks.sp, ku.sp, sm.sp]) (seeds_eq hw sm H.1 H.2.1 (2*p)) (seeds_eq hw sm H.1 H.2.1 (2*p+1)) habs
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (Hybrid.pairM_exec (sha3 := sha3) et) (Hybrid.pairM_exec (sha3 := sha3) eu)).1,
@@ -210,7 +210,7 @@ theorem pairH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk128
 /-- **The final entry** of an odd matrix leaks only the pointers and `ρ`. -/
 theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.Room P) (sm : SameK P σ τ)
     {r h : Nat} (hodd : P.k * P.k % 2 = 1) :
-    RelCT isa (KR P σ τ (P.k*P.k-1) r h) (Paired.lastSample sha3 P true true) (KR P σ τ (P.k*P.k) r h) := by
+    RelCT isa (KR P σ τ (P.k*P.k-1) r h) (Paired.lastSample sha3 P true) (KR P σ τ (P.k*P.k) r h) := by
   intro s u tr ur t v H et eu
   have hw := hp.wf
   have he : P.k * P.k - 1 < P.k * P.k := by omega_arith
@@ -223,7 +223,7 @@ theorem lastH_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hr : Noise.
       Paired.seedBytes u.mem (kA σ 3+BitVec.ofNat 64 SB) (P.k*P.k-1) P.k := by
     unfold Paired.seedBytes
     rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
-  have ct := Paired.lastCode_relCT (sha3 := sha3) (w16 := true) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
+  have ct := Paired.lastCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
     ps pu (hp.args.rdisj (b₁:=3) (b₂:=3) (o₁:=SB) (l₁:=32) (o₂:=AH+1024*(P.k*P.k-1)) (l₂:=1024)
       (by decide) (by decide) (by kl) (matrixEntry_fit hw he) (by lom))
     (by rw [ks.sp, ku.sp, sm.sp]) (by rw [ks.x27, ku.x27, sm.ptr 3]) seed
@@ -378,7 +378,7 @@ theorem firstK_relCT {σ τ : State} (hp : Pre P σ) (hq : Pre P τ) (hk : Stk12
     rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
     unfold Paired.seedBytes
     rw [H.1.b.rho, sm.ptr 3, H.2.1.b.rho, sm.rho]
-  have ct := Kem16P.pairPCode_relCT (sha3 := sha3) (w16 := true) P SG (TP P) (a := 2 * p) (N₀ := 3 * p) (m := 3) (by omega_arith)
+  have ct := Kem16P.pairPCode_relCT (sha3 := sha3) P SG (TP P) (a := 2 * p) (N₀ := 3 * p) (m := 3) (by omega_arith)
     hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl
     (by rw [ks.sp, ku.sp, sm.sp]) (seeds _) (seeds _)
   have ht := Paired.exec_post (first_step (sha3 := sha3) hp hk hp2 hk3 H.1) et

@@ -54,19 +54,19 @@ abbrev bW (P : KemLay) (L : Layout) (s₀ : State) : List Region :=
 abbrev aP (L : Layout) (s₀ : State) (e : Nat) : Addr := sA L s₀ (AH + 1024 * e)
 
 /-- After `n` entries of `Â`, from memory `mA`, with `Â` stored with 16-bit
-coefficients (`w16`) or 32-bit ones. -/
-structure BInvW (w16 : Bool) (P : KemLay) (L : Layout) (s₀ : State) (mA : Mem) (ρ : List Byte) (n : Nat)
+coefficients. -/
+structure BInvW (P : KemLay) (L : Layout) (s₀ : State) (mA : Mem) (ρ : List Byte) (n : Nat)
     (s : State) : Prop where
   kb : KB P L s₀ s
   fr : Frame (bW P L s₀) mA s.mem
   rho : bytesAt s.mem (sA L s₀ SB) 32 = ρ
   acc : s.gpr .x24 = if okR P ρ n then 1 else 0
-  red : ∀ e < n, ReducedW (cw w16) s.mem (aP L s₀ e)
+  red : ∀ e < n, ReducedW (cw true) s.mem (aP L s₀ e)
   res : ∀ e < n, sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k)) = none ∨
-    sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k)) = some (polyAtW (cw w16) s.mem (aP L s₀ e))
+    sampleNTT 280 (matSeed ρ (e / P.k) (e % P.k)) = some (polyAtW (cw true) s.mem (aP L s₀ e))
 
-theorem BInvW.zero {w16 : Bool} {s₀ s : State} {ρ : List Byte} (hk : KB P L s₀ s) (h24 : s.gpr .x24 = 1)
-    (hρ : bytesAt s.mem (sA L s₀ SB) 32 = ρ) : BInvW w16 P L s₀ s.mem ρ 0 s :=
+theorem BInvW.zero {s₀ s : State} {ρ : List Byte} (hk : KB P L s₀ s) (h24 : s.gpr .x24 = 1)
+    (hρ : bytesAt s.mem (sA L s₀ SB) 32 = ρ) : BInvW P L s₀ s.mem ρ 0 s :=
   ⟨hk, Frame.refl _ _, hρ, by rw [h24, ite_eq_left (show okR P ρ 0 from fun e he => absurd he (Nat.not_lt_zero e))],
     fun e he => absurd he (Nat.not_lt_zero e), fun e he => absurd he (Nat.not_lt_zero e)⟩
 
@@ -74,10 +74,10 @@ theorem BInvW.zero {w16 : Bool} {s₀ s : State} {ρ : List Byte} (hk : KB P L s
 
 /-- `SampleNTT` succeeds on every entry exactly when `x24` is 1; then its
 entries are `Â`'s. -/
-theorem BInvW.outcome {w16 : Bool} {s₀ : State} {mA : Mem} {ρ : List Byte} {s : State}
-    (h : BInvW w16 P L s₀ mA ρ (P.k * P.k) s) :
+theorem BInvW.outcome {s₀ : State} {mA : Mem} {ρ : List Byte} {s : State}
+    (h : BInvW P L s₀ mA ρ (P.k * P.k) s) :
     (s.gpr .x24 = 1 ∧ ∀ i < P.k, ∀ j < P.k,
-      sampleNTT 280 (matSeed ρ i j) = some (polyAtW (cw w16) s.mem (sA L s₀ (aOff P i j)))) ∨
+      sampleNTT 280 (matSeed ρ i j) = some (polyAtW (cw true) s.mem (sA L s₀ (aOff P i j)))) ∨
     (s.gpr .x24 = 0 ∧ ∃ i < P.k, ∃ j < P.k, sampleNTT 280 (matSeed ρ i j) = none) := by
   by_cases hA : okR P ρ (P.k * P.k)
   · refine .inl ⟨by rw [h.acc, ite_eq_left hA], fun i hi j hj => ?_⟩
@@ -94,9 +94,9 @@ theorem BInvW.outcome {w16 : Bool} {s₀ : State} {mA : Mem} {ρ : List Byte} {s
       Classical.byContradiction fun hc => hA fun e he => Classical.byContradiction fun hn => hc ⟨e, he, hn⟩
     exact ⟨e / P.k, div_lt he, e % P.k, mod_lt he, Option.not_isSome_iff_eq_none.mp hn⟩
 
-theorem BInvW.reduced {w16 : Bool} {s₀ : State} {mA : Mem} {ρ : List Byte} {s : State}
-    (h : BInvW w16 P L s₀ mA ρ (P.k * P.k) s) {i j : Nat} (hi : i < P.k) (hj : j < P.k) :
-    ReducedW (cw w16) s.mem (sA L s₀ (aOff P i j)) :=
+theorem BInvW.reduced {s₀ : State} {mA : Mem} {ρ : List Byte} {s : State}
+    (h : BInvW P L s₀ mA ρ (P.k * P.k) s) {i j : Nat} (hi : i < P.k) (hj : j < P.k) :
+    ReducedW (cw true) s.mem (sA L s₀ (aOff P i j)) :=
   h.red (P.k * i + j) (ij_lt hi hj)
 
 end VG.Proof.MlKem.AArch64.Kem

@@ -94,14 +94,14 @@ theorem lastPrep_ct {sb ss a k bo N₀ : Nat} (hss : ss < 4096) (hbo : 4096 ≤ 
     taint_decide
 
 /-- After `lastPrep`: what the rejection needs. -/
-structure LastPreparedP (w16 : Bool) (B : Nat → Byte) (p out table : Addr) (s t : State) : Prop where
+structure LastPreparedP (B : Nat → Byte) (p out table : Addr) (s t : State) : Prop where
   keep : Keep (startBRegs ++ [.x9, .x16]) s t
-  env : Rej8.EnvW w16 168 B (p + 400) out t
+  env : Rej8.EnvW 168 B (p + 400) out t
   constants : Rej8.Constants t
   pointer : t.gpr .x19 = p
   tablePtr : t.gpr .x16 = table
 
-theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
+theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {s : State}
     {p seed out table R B₀ : Addr} {sb ss a off N₀ : Nat}
     (hN : N₀ + 2 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀ < 65536)
     (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (h8 : sb % 8 = 0)
@@ -111,7 +111,7 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
     (hR : s.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R)
     (hB : s.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀) :
     WP isa (lastPrep sha3 sb ss a L.k (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀) s
-      (LastPreparedP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table s) := by
+      (LastPreparedP (xofByte (seedBytes s.mem seed a L.k)) p out table s) := by
   refine WP.seq (WP.mono_syms (startB_ok (sha3 := sha3) L (a := a) hN hbo hss hsb h8 ps.ptr ps.seedPtr ps.readable
     ps.separate hl hR hB) fun u ⟨ku, fu, _, u19, bu, _⟩ sy => ?_)
   have fuP : Frame (fullWritesP p out B₀ s.sp) s.mem u.mem :=
@@ -138,13 +138,13 @@ theorem lastPrepP_ok (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s : State}
     exact (fv.bytes hd (by change 504 ≤ 2 ^ 64; decide) hi).trans (bu.xof hk hk256 hi)
   have ready : Rej8.TableReady v out :=
     ⟨by rw [v16]; exact ctv.artifact, by rw [v16]; exact ctv.readable, by rw [v16]; exact ctv.tableOut⟩
-  have env := Paired.rejection_envW (w16 := w16) (off := 400) (N := 168) (by decide) (by decide)
+  have env := Paired.rejection_envW (off := 400) (N := 168) (by decide) (by decide)
     ctv.scratch ctv.output ctv.apart stream (fun _ hm => ready.read hm)
     (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
   exact ⟨ku.trans kv, env, cv, v19, v16⟩
 
 /-- The singleton's start and rejection (`lastStartP`). -/
-theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
+theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {s u : State}
     {p seed out table R B₀ : Addr} {sb ss a off N₀ : Nat}
     (hN : N₀ + 2 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀ < 65536)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀)
@@ -157,14 +157,14 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
     (sp : s.sp = u.sp) (base : s.gpr .x27 = u.gpr .x27)
     (seedEq : seedBytes s.mem seed a L.k = seedBytes u.mem seed a L.k) :
     RelCT isa (fun t v => t = s ∧ v = u)
-      (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16)
-      (fun t v => LastStartPostP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table R B₀ N₀ s t ∧
-        LastStartPostP w16 (xofByte (seedBytes u.mem seed a L.k)) p out table R B₀ N₀ u v) := by
+      (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀)
+      (fun t v => LastStartPostP (xofByte (seedBytes s.mem seed a L.k)) p out table R B₀ N₀ s t ∧
+        LastStartPostP (xofByte (seedBytes u.mem seed a L.k)) p out table R B₀ N₀ u v) := by
   have hRu : u.gpr .x27 + BitVec.ofNat 64 Impl.MlKem.AArch64.KEM.RB = R := by rw [← base]; exact hR
   have hBu : u.gpr .x27 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) = B₀ := by
     rw [← base]; exact hB
-  let Rr := fun t v : State => LastPreparedP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table s t ∧
-    LastPreparedP w16 (xofByte (seedBytes u.mem seed a L.k)) p out table u v
+  let Rr := fun t v : State => LastPreparedP (xofByte (seedBytes s.mem seed a L.k)) p out table s t ∧
+    LastPreparedP (xofByte (seedBytes u.mem seed a L.k)) p out table u v
   have start : RelCT isa (fun t v => t = s ∧ v = u)
       (lastPrep sha3 sb ss a L.k (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀) Rr := by
     intro t v tr ur t' v' h et ev
@@ -175,7 +175,7 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
       exec_post (lastPrepP_ok (sha3 := sha3) L hN hbo (by omega_using [hss]) hsb h8 hk hk256 pu hlu ap hRu hBu) ev⟩
   have grouped : RelCT isa (fun t v => t = s ∧ v = u)
       (.seq (lastPrep sha3 sb ss a L.k (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀)
-        (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)) (fun _ _ => True) := by
+        (Impl.MlKem.AArch64.Paired.reject 400 off .x22)) (fun _ _ => True) := by
     refine RelCT.seq start ?_
     intro t v tr ur t' v' h et ev
     have ht28 := h.1.keep.get .x27
@@ -189,7 +189,7 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
       t v tr ur t' v' ⟨rfl, rfl⟩ et ev
     exact ⟨rr.1, trivial⟩
   have trace : RelCT isa (fun t v => t = s ∧ v = u)
-      (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16) (fun _ _ => True) :=
+      (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀) (fun _ _ => True) :=
     RelCT.assoc (RelCT.assoc grouped)
   intro t v tr ur t' v' h et ev
   rcases h with ⟨ht, hv⟩; subst t; subst v
@@ -199,17 +199,17 @@ theorem lastStartP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Sta
     exec_post (lastStartP_ok (sha3 := sha3) L hN hbo (by omega_using [hss]) hsb h8 hoff hk hk256 pu.ptr pu.seedPtr pu.outPtr
       pu.readable pu.separate pu.context pu.symbol hlu ap hRu hBu) ev⟩
 
-theorem afterStartP {w16 : Bool} {s t : State} {p seed out table R B₀ : Addr}
+theorem afterStartP {s t : State} {p seed out table R B₀ : Addr}
     {sb ss off N₀ : Nat} {B : Nat → Byte}
     (h : LastInput sb ss off p seed out table s)
-    (ht : LastStartPostP w16 B p out table R B₀ N₀ s t)
+    (ht : LastStartPostP B p out table R B₀ N₀ s t)
     (sy : t.syms = s.syms) : LastInput sb ss off p seed out table t :=
   ⟨by rw [ht.keep.get .x27]; exact h.ptr, by rw [ht.keep.get .x27]; exact h.seedPtr,
    by rw [ht.keep.get .x27]; exact h.outPtr, by rw [ht.keep.rd, ht.keep.wr]; exact h.readable,
    h.separate, ht.context, by rw [sy]; exact h.symbol, by rw [ht.keep.sp]; exact h.seedK⟩
 
-theorem LastStartPostP.seed {w16 : Bool} {s t : State} {p seed out table R B₀ : Addr} {a k N₀ : Nat}
-    {B : Nat → Byte} (h : LastStartPostP w16 B p out table R B₀ N₀ s t)
+theorem LastStartPostP.seed {s t : State} {p seed out table R B₀ : Addr} {a k N₀ : Nat}
+    {B : Nat → Byte} (h : LastStartPostP B p out table R B₀ N₀ s t)
     (hs : (Region.mk seed 32).Disjoint ⟨p, 2048⟩)
     (ho : (Region.mk seed 32).Disjoint (polyRegion out)) (hb : (Region.mk seed 32).Disjoint (bufR B₀))
     (hk : (Region.mk seed 32).Disjoint ⟨s.sp - 48, 48⟩) :
@@ -225,9 +225,9 @@ theorem LastStartPostP.seed {w16 : Bool} {s t : State} {p seed out table R B₀ 
     · exact hk
     · exact hb) (by decide : 32 ≤ 2 ^ 64)]
 
-theorem lastP_exec {w16 : Bool} {sb ss a k off bo N₀ : Nat} {s t : State} {tr : List Leak}
-    (h : Exec isa (lastCodeP sha3 sb ss a k off bo N₀ w16) s tr t) :
-    Exec isa (.seq (lastStartP sha3 sb ss a k off bo N₀ w16) (Paired.lastTail sha3 sb ss a k off w16)) s tr t := by
+theorem lastP_exec {sb ss a k off bo N₀ : Nat} {s t : State} {tr : List Leak}
+    (h : Exec isa (lastCodeP sha3 sb ss a k off bo N₀) s tr t) :
+    Exec isa (.seq (lastStartP sha3 sb ss a k off bo N₀) (Paired.lastTail sha3 sb ss a k off)) s tr t := by
   obtain ⟨_, _, _, rfl, ei, h⟩ := seq_parts h
   obtain ⟨_, _, _, rfl, es, h⟩ := seq_parts h
   obtain ⟨_, _, _, rfl, ec, h⟩ := seq_parts h
@@ -236,7 +236,7 @@ theorem lastP_exec {w16 : Bool} {sb ss a k off bo N₀ : Nat} {s t : State} {tr 
   simpa only [lastStartP, Paired.lastTail, List.append_assoc] using ee
 
 /-- **The singleton computing PRF outputs** leaks only public pointers and the public seed. -/
-theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : State}
+theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {s u : State}
     {p seed out table R B₀ : Addr} {sb ss a off N₀ : Nat}
     (hN : N₀ + 2 < 256) (hbo : Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀ < 65536)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀)
@@ -250,18 +250,18 @@ theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Stat
     (sp : s.sp = u.sp) (base : s.gpr .x27 = u.gpr .x27)
     (seedEq : seedBytes s.mem seed a L.k = seedBytes u.mem seed a L.k) :
     RelCT isa (fun t v => t = s ∧ v = u)
-      (lastCodeP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16) (fun _ _ => True) := by
-  let Rr := fun t v : State => LastStartPostP w16 (xofByte (seedBytes s.mem seed a L.k)) p out table R B₀ N₀ s t ∧
-    LastStartPostP w16 (xofByte (seedBytes u.mem seed a L.k)) p out table R B₀ N₀ u v ∧
+      (lastCodeP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀) (fun _ _ => True) := by
+  let Rr := fun t v : State => LastStartPostP (xofByte (seedBytes s.mem seed a L.k)) p out table R B₀ N₀ s t ∧
+    LastStartPostP (xofByte (seedBytes u.mem seed a L.k)) p out table R B₀ N₀ u v ∧
     t.syms = s.syms ∧ v.syms = u.syms
   have start : RelCT isa (fun t v => t = s ∧ v = u)
-      (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16) Rr := by
+      (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀) Rr := by
     intro t v tr ur t' v' h et ev
     have hh := lastStartP_relCT (sha3 := sha3) L hN hbo h4 hss hsb h8 hoff hk hk256 ps pu hls hlu ap hR hB sp base seedEq
       t v tr ur t' v' h et ev
     rcases h with ⟨ht, hv⟩; subst t; subst v
     exact ⟨hh.1, hh.2.1, hh.2.2, Exec.syms et, Exec.syms ev⟩
-  have branch : RelCT isa Rr (.ite (.zero .x .x22) (Paired.fullSampleCode sha3 sb ss off a L.k w16) (.block []))
+  have branch : RelCT isa Rr (.ite (.zero .x .x22) (Paired.fullSampleCode sha3 sb ss off a L.k) (.block []))
       (fun t v => t.sp = v.sp ∧ t.gpr .x19 = v.gpr .x19) := by
     refine RelCT.ite ?_ ?_ (RelCT.block_nil ?_)
     · intro t v h
@@ -285,8 +285,8 @@ theorem lastCodeP_relCT (L : Impl.MlKem.AArch64.KemLay) {w16 : Bool} {s u : Stat
     · intro t v h
       exact ⟨h.1.1.keep.sp.trans (sp.trans h.1.2.1.keep.sp.symm), h.1.1.ptr.trans h.1.2.1.ptr.symm⟩
   have grouped : RelCT isa (fun t v => t = s ∧ v = u)
-      (.seq (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀ w16)
-        (Paired.lastTail sha3 sb ss a L.k off w16)) (fun _ _ => True) := by
+      (.seq (lastStartP sha3 sb ss a L.k off (Impl.MlKem.AArch64.Kem16P.bufOff (Impl.MlKem.AArch64.KEM.TP L) N₀) N₀)
+        (Paired.lastTail sha3 sb ss a L.k off)) (fun _ _ => True) := by
     refine RelCT.seq start (RelCT.seq branch ?_)
     intro t v tr ur t' v' h et ev
     exact ⟨restore_ct t v tr ur t' v' trivial trivial
@@ -325,7 +325,7 @@ variable {P : KemLay} {L : Layout}
 
 /-- Both runs after `G`, `e` entries and the first `c` PRF outputs. -/
 def PRel (P : KemLay) (L : Layout) (σ τ : State) (ρ : List Byte) (e c : Nat) (s u : State) : Prop :=
-  (∃ m, PInvW true P L σ m ρ e c s) ∧ (∃ n, PInvW true P L τ n ρ e c u) ∧
+  (∃ m, PInvW P L σ m ρ e c s) ∧ (∃ n, PInvW P L τ n ρ e c u) ∧
   MT3 P L σ s ∧ MT3 P L τ u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE"
 
 /-- The singleton's memory. -/
@@ -385,7 +385,7 @@ theorem prfPair_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) 
     rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
-  have ct := pairPCode_relCT (sha3 := sha3) (w16 := true) P RB (TP P) (a := e) (m := m) (by omega_arith) hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (seeds _) (seeds _)
+  have ct := pairPCode_relCT (sha3 := sha3) P RB (TP P) (a := e) (m := m) (by omega_arith) hbo h4 (by decide) (by decide) hoa hob ps hs pu hu rfl (by decide) rfl (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (seeds _) (seeds _)
   have ht := exec_post (paired_stepP (sha3 := sha3) hp hk he hN hm h₁ t₁) et
   have hv := exec_post (paired_stepP (sha3 := sha3) hq hk' he hN hm h₂ t₂) eu
   exact ⟨(ct _ _ _ _ _ _ ⟨rfl, rfl⟩ (pairP_exec (sha3 := sha3) et) (pairP_exec (sha3 := sha3) eu)).1, ⟨_, ht.1⟩, ⟨_, hv.1⟩, ht.2, hv.2,
@@ -416,7 +416,7 @@ theorem prfPair_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : P
 /-- A pair computing no PRF output after `G`. -/
 theorem plainPairP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e + 1 < P.k * P.k) (hc : c ≤ 12) :
-    RelCT isa (PRel P L σ τ ρ e c) (Impl.MlKem.AArch64.Paired.pair sha3 P false e true) (PRel P L σ τ ρ (e + 2) c) := by
+    RelCT isa (PRel P L σ τ ρ e c) (Impl.MlKem.AArch64.Paired.pair sha3 P false e) (PRel P L σ τ ρ (e + 2) c) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, h₁⟩, ⟨mτ, h₂⟩, t₁, t₂, sh⟩ := h
   have hw := hp.wf
@@ -430,7 +430,7 @@ theorem plainPairP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L �
     rw [Paired.seedState_eq _ _ (by lom) (by lom), Paired.seedState_eq _ _ (by lom) (by lom)]
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
-  have ct := Paired.pair_relCT (sha3 := sha3) (w16 := true) (L := P) (kg := false) (a := e) (by decide) (by decide) (by decide)
+  have ct := Paired.pair_relCT (sha3 := sha3) (L := P) (kg := false) (a := e) (by decide) (by decide) (by decide)
     (by change AH + 1024 * e < 65536; lom) (by change AH + 1024 * (e + 1) < 65536; lom) ps pu
     (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) (seeds e) (seeds (e + 1))
   have ht := exec_post (paired_stepQ (sha3 := sha3) hp he hc h₁ t₁) et
@@ -451,7 +451,7 @@ theorem plainPairP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq 
 /-- The singleton computing no PRF output after `G`. -/
 theorem lastQ_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (sm : Same L M σ τ) {ρ : List Byte} {e c : Nat} (he : e < P.k * P.k) (hc : c ≤ 12) :
-    RelCT isa (PRel P L σ τ ρ e c) (Paired.lastCode sha3 SB SS e P.k (AH + 1024 * e) true)
+    RelCT isa (PRel P L σ τ ρ e c) (Paired.lastCode sha3 SB SS e P.k (AH + 1024 * e))
       (PRel P L σ τ ρ (e + 1) c) := by
   intro s u tr ur t v h et eu
   obtain ⟨⟨mσ, h₁⟩, ⟨mτ, h₂⟩, t₁, t₂, sh⟩ := h
@@ -464,7 +464,7 @@ theorem lastQ_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre
   have seed : Paired.seedBytes s.mem (sA L σ SB) e P.k = Paired.seedBytes u.mem (sA L σ SB) e P.k := by
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
-  have ct := Paired.lastCode_relCT (sha3 := sha3) (w16 := true) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
+  have ct := Paired.lastCode_relCT (sha3 := sha3) (by decide) (by decide) (by decide) (by lom) (by lom) (by lom)
     ps pu (sdisj hp (by lom) (by lom) (by lom))
     (by rw [h₁.b.kb.sp, h₂.b.kb.sp, sm.sp]) (by rw [h₁.b.kb.x27, h₂.b.kb.x27, sm.base]) seed
   have ht := exec_post (singleton_stepQ (sha3 := sha3) hp he hc h₁ t₁) et
@@ -505,7 +505,7 @@ theorem lastPP_relCT_inline {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (
       Paired.seedBytes u.mem (sA L σ SB) (P.k * P.k - 1) P.k := by
     unfold Paired.seedBytes
     rw [h₁.b.rho, ba SB, h₂.b.rho]
-  have ct := lastCodeP_relCT (sha3 := sha3) P (w16 := true) (a := P.k * P.k - 1) (by omega_arith) hbo h4 (by decide) (by decide)
+  have ct := lastCodeP_relCT (sha3 := sha3) P (a := P.k * P.k - 1) (by omega_arith) hbo h4 (by decide) (by decide)
     (by decide) hoff hk1 (by omega_arith) ps pu (sdisj hp (o₂ := AH + 1024 * (P.k * P.k - 1)) (l₂ := 1024)
       (by lom) (by lom) (by lom))
     ls lu (apart_of hp hN t₁) (e28 h₁.b.kb RB) (e28 h₁.b.kb _)
@@ -542,10 +542,10 @@ theorem matrixP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : P
     (habs : ∀ blk, 136 * blk < M.S.len → ∃ h, (taint.check (Taint.ofRegs [M.S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock M.S blk)) h).isSome = true)
     {between : Prog isa}
-    (hb : RelCT isa (fun s u => HRel true P L M σ τ m n ρ Eσ Eτ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs M.S)
+    (hb : RelCT isa (fun s u => HRel P L M σ τ m n ρ Eσ Eτ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs M.S)
         (Impl.MlKem.AArch64.Hybrid.hashPairs M.S) s u ∧ s.syms = s₀.syms ∧ u.syms = u₀.syms) between
       (PRel P L σ τ ρ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs M.S) 0)) :
-    RelCT isa (fun s u => HRel true P L M σ τ m n ρ Eσ Eτ 0 0 s u ∧ s.syms = s₀.syms ∧ u.syms = u₀.syms)
+    RelCT isa (fun s u => HRel P L M σ τ m n ρ Eσ Eτ 0 0 s u ∧ s.syms = s₀.syms ∧ u.syms = u₀.syms)
       (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P M.S between)
       (PRel P L σ τ ρ (P.k * P.k) (finalCount P (Impl.MlKem.AArch64.Hybrid.hashPairs M.S))) := by
   have hw := hp.wf
@@ -568,8 +568,8 @@ theorem matrixP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : P
       (min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H))))
     (RelCTs.append (R := PRel P L σ τ ρ (2 * H) 0) (RelCTs.append ?_ ⟨_, hb, fun _ _ h => h⟩) ?_) ?_
   -- The pairs hashing the message.
-  · have r := RelCTs.range (n := H) (f := fun i => Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2 * i) i true)
-      (I := fun i s u => HRel true P L M σ τ m n ρ Eσ Eτ (2 * i) i s u ∧ s.syms = s₀.syms ∧ u.syms = u₀.syms)
+  · have r := RelCTs.range (n := H) (f := fun i => Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2 * i) i)
+      (I := fun i s u => HRel P L M σ τ m n ρ Eσ Eτ (2 * i) i s u ∧ s.syms = s₀.syms ∧ u.syms = u₀.syms)
       fun i hi => by
         rw [show 2 * (i + 1) = 2 * i + 2 by omega_arith]
         exact relCT_syms (hashPair_relCT (sha3 := sha3) hp hq hk hk' hM hM' sm (by omega_arith) (hlen i hi) habs)

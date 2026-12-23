@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlKem.X86_64.S4Loop
+public import VerifiedGarbage.Proof.MlKem.Accepted
 import VerifiedGarbage.Proof.Framework.X86_64.Masked
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Words
@@ -23,55 +24,6 @@ bottom of `zmm0` (`cacc_words`), and the stores write those that end by `a[256]`
 -/
 
 @[expose] public section
-
-namespace VG.Proof.MlKem
-
-open VG.Spec.MlKem
-
-/-- The candidates less than `q` of the `m` chunks from byte `p`, as coefficients. -/
-def accN (out : Nat → Byte) (p m : Nat) : List Zq :=
-  ((List.range (2 * m)).filter fun k => decide (cand4 out p k < q)).map fun k => ofNat (cand4 out p k)
-
-theorem accN_succ (out : Nat → Byte) (p m : Nat) :
-    accN out p (m + 1) = accN out p m ++ pair (out (p + 3 * m)) (out (p + 3 * m + 1)) (out (p + 3 * m + 2)) := by
-  rw [accN, show 2 * (m + 1) = 2 * m + 1 + 1 by omega_arith, List.range_succ, List.range_succ, List.append_assoc,
-    List.filter_append, List.map_append, List.singleton_append, fm2]
-  simp only [cand4, pair, show 2 * m % 2 = 0 by omega_arith, show ¬ (2 * m + 1) % 2 = 0 by omega_arith,
-    show 2 * m / 2 = m by omega_arith, show (2 * m + 1) / 2 = m by omega_arith, ite_true, ite_false, decide_eq_true_eq]
-  rfl
-
-/-- An iteration adds the candidates less than `q` of its chunk, up to 256 coefficients. -/
-theorem sampleStepCap_take {a : List Zq} (h : a.length ≤ n) (c₀ c₁ c₂ : Byte) :
-    sampleStepCap a c₀ c₁ c₂ = (a ++ pair c₀ c₁ c₂).take n := by
-  by_cases h2 : a.length + 2 ≤ n
-  · have := pair_length c₀ c₁ c₂
-    rw [sampleStepCap_room h2, List.take_of_length_le (by rw [List.length_append]; omega_arith)]
-  · by_cases h1 : a.length = n
-    · rw [sampleStepCap_full h1, ← h1, List.take_left]
-    · have e : n = a.length + 1 := by omega_arith
-      unfold sampleStepCap sampleStep pair
-      rw [ite_eq_right h1, e, List.take_length_add_append]
-      dsimp only
-      split <;> split <;> simp_all
-
-/-- `u` iterations add the candidates less than `q` of their chunks, up to 256 coefficients. -/
-theorem sampleAfter_take {a : List Zq} (ha : a.length ≤ n) (out : Nat → Byte) (t : Nat) :
-    ∀ u, sampleAfter a out (t + u) = (sampleAfter a out t ++ accN out (3 * t) u).take n
-  | 0 => by
-    rw [Nat.add_zero, show accN out (3 * t) 0 = [] from rfl, List.append_nil,
-      List.take_of_length_le (sampleAfter_length_le ha out t)]
-  | u + 1 => by
-    have hl := sampleAfter_length_le ha out (t + u)
-    rw [← Nat.add_assoc, sampleAfter_succ, sampleStepCap_take hl, sampleAfter_take ha out t u, accN_succ,
-      ← List.append_assoc, show 3 * (t + u) = 3 * t + 3 * u by omega_arith]
-    generalize sampleAfter a out t ++ accN out (3 * t) u = X
-    generalize pair _ _ _ = P
-    by_cases hX : X.length ≤ n
-    · rw [List.take_of_length_le hX]
-    · rw [List.take_append_of_le_length (by rw [List.length_take]; omega_arith), List.take_take, Nat.min_self,
-        List.take_append_of_le_length (by omega_arith)]
-
-end VG.Proof.MlKem
 
 namespace VG.Proof.MlKem.X86_64.S4
 

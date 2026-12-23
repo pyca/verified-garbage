@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Noise.Saved
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Checkpoint
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Stream
 public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Readonly
-public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Scalar
+public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Prefix
 public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Vector
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
@@ -24,9 +24,9 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-theorem checkpoint_frame {w16 : Bool} {m m' : Mem} {p a : Addr} {L : List Zq} {rs : List Region}
-    (h : checkpointW w16 p a L m) (hf : Frame rs m m')
-    (hd : ∀r∈rs,(Region.mk p 16).Disjoint r) : checkpointW w16 p a L m' := by
+theorem checkpoint_frame {m m' : Mem} {p a : Addr} {L : List Zq} {rs : List Region}
+    (h : checkpointW p a L m) (hf : Frame rs m m')
+    (hd : ∀r∈rs,(Region.mk p 16).Disjoint r) : checkpointW p a L m' := by
   constructor
   · have hc : (Region.mk p 16).Contains p 8 := by
       simpa only [BitVec.add_zero] using Offset.contains_base p (d := 0) (by decide : 0+8≤16) (by decide)
@@ -36,9 +36,9 @@ theorem checkpoint_frame {w16 : Bool} {m m' : Mem} {p a : Addr} {L : List Zq} {r
     rw [hf.readW hc hd (by decide)]
     exact h.2
 
-theorem coeffs_frame {w16 : Bool} {m m' : Mem} {p : Addr} {L : List Zq} {rs : List Region}
-    (h : Rej8.Scalar.CoeffsW w16 m p L) (hl : L.length≤256) (hf : Frame rs m m')
-    (hd : ∀r∈rs,(polyRegion p).Disjoint r) : Rej8.Scalar.CoeffsW w16 m' p L := by
+theorem coeffs_frame {m m' : Mem} {p : Addr} {L : List Zq} {rs : List Region}
+    (h : Rej8.CoeffsW m p L) (hl : L.length≤256) (hf : Frame rs m m')
+    (hd : ∀r∈rs,(polyRegion p).Disjoint r) : Rej8.CoeffsW m' p L := by
   intro i hi
   rw [coeffAtW_frame hf hd (by omega_using [hl, hi])]
   exact h i hi
@@ -48,18 +48,16 @@ end VG.Proof.MlKem.AArch64.Paired
 namespace VG.Proof.MlKem.AArch64.Rej8
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-theorem EnvW.frame {w16 : Bool} {s u : State} {N : Nat} {B : Nat → Byte} {p a : Addr} {rs : List Region}
-    (h : EnvW w16 N B p a s) (hr : u.rd=s.rd) (hw : u.wr=s.wr) (h16 : u.gpr .x16=s.gpr .x16)
+theorem EnvW.frame {s u : State} {N : Nat} {B : Nat → Byte} {p a : Addr} {rs : List Region}
+    (h : EnvW N B p a s) (hr : u.rd=s.rd) (hw : u.wr=s.wr) (h16 : u.gpr .x16=s.gpr .x16)
     (hf : Frame rs s.mem u.mem)
     (hb : ∀r∈rs,(Region.mk p (3*N+4)).Disjoint r)
     (ht : ∀mask<256,∀r∈rs,(Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint r) :
-    EnvW w16 N B p a u := by
-  refine ⟨⟨?_,?_,?_,h.disj,h.bound⟩,?_,?_,?_,?_,?_⟩
+    EnvW N B p a u := by
+  refine ⟨?_,h.disj,h.bound,?_,?_,?_,?_,?_⟩
   · intro i hi
     rw [hf.bytes (R := ⟨p,3*N+4⟩) hb (by change 3*N+4≤2^64; have := h.bound; omega_using [this]) (by omega_using [hi] : i<3*N+4)]
     exact h.buf i hi
-  · simpa only [hr,hw] using h.inb
-  · simpa only [hw] using h.ina
   · simpa only [hr,hw] using h.input16
   · simpa only [hw] using h.output16
   · simpa only [hr,hw,h16] using h.tableRead
@@ -118,11 +116,11 @@ theorem Context.frame {s t : State} {p a b c : Addr} (h : Context p a b c s)
     · exact h.tableB
     · exact h.stkT)
 
-theorem Context.envW {w16 : Bool} {s : State} {p a b c out : Addr} {N off : Nat} {B : Nat→Byte}
+theorem Context.envW {s : State} {p a b c out : Addr} {N off : Nat} {B : Nat→Byte}
     (h : Context p a b c s) (hx : s.gpr .x16=c) (hn : N≤280) (ho : off+3*N+4≤2048)
     (hout : out=a ∨ out=b)
     (bytes : ∀i<3*N,s.mem ((p+BitVec.ofNat 64 off)+BitVec.ofNat 64 i)=B i) :
-    Rej8.EnvW w16 N B (p+BitVec.ofNat 64 off) out s := by
+    Rej8.EnvW N B (p+BitVec.ofNat 64 off) out s := by
   have hc : Covers [polyRegion out] s.wr := by rcases hout with rfl|rfl; exact h.outA; exact h.outB
   have hd : (Region.mk p 2048).Disjoint (polyRegion out) := by rcases hout with rfl|rfl; exact h.farA; exact h.farB
   have ht : Rej8.TableReady s out := by
@@ -151,16 +149,16 @@ section
 namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-theorem zeroExtra_ok {w16 : Bool} (s : State) {slot : Nat} (ho : slot+8<32768) (ha : slot%8=0)
+theorem zeroExtra_ok (s : State) {slot : Nat} (ho : slot+8<32768) (ha : slot%8=0)
     {L : List Zq} {aP : Addr} (hl : L.length≤256)
-    (hc : Rej8.Scalar.CoeffsW w16 s.mem aP L)
-    (hcp : checkpointW w16 (s.gpr .x19+BitVec.ofNat 64 slot) aP L s.mem)
+    (hc : Rej8.CoeffsW s.mem aP L)
+    (hcp : checkpointW (s.gpr .x19+BitVec.ofNat 64 slot) aP L s.mem)
     (h0 : InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 slot) 8)
     (h1 : InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 (slot+8)) 8)
-    (hw : ∀i<256,InRegions s.wr (cAddr w16 aP i) 4) :
-    WP isa (Impl.MlKem.AArch64.Paired.zeroExtra slot w16) s fun u =>
+    (hw : ∀i<256,InRegions s.wr (cAddr true aP i) 4) :
+    WP isa (Impl.MlKem.AArch64.Paired.zeroExtra slot) s fun u =>
       Keep [.x3,.x4,.x13] s u ∧ Frame [polyRegion aP] s.mem u.mem ∧
-      CoeffsUpToW w16 u.mem aP L.length (Sample.cvW w16 L) (fun _ => 0) ∧ ReducedW (cw w16) u.mem aP := by
+      CoeffsUpToW true u.mem aP L.length (Sample.cvW L) (fun _ => 0) ∧ ReducedW (cw true) u.mem aP := by
   refine WP.seq (WP.mono (load_checkpoint s ho ha h0 h1) fun a ⟨ha,_,a3,a4⟩ => ?_)
   refine WP.mono (Rej8.zeroSuffix_prefix (by rw [ha.wr]; exact hw) hl
     (by rw [ha.mem]; exact hc) (a3.trans hcp.1) (by
@@ -186,24 +184,24 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-theorem zeroBoth_ok {w16 : Bool} {s : State} {p a b c : Addr} {L M : List Zq}
+theorem zeroBoth_ok {s : State} {p a b c : Addr} {L M : List Zq}
     (hctx : Context p a b c s) (hp : s.gpr .x19=p)
     (hl : L.length≤256) (hm : M.length≤256)
-    (ca : Rej8.Scalar.CoeffsW w16 s.mem a L) (cb : Rej8.Scalar.CoeffsW w16 s.mem b M)
-    (sa : checkpointW w16 (p+1680) a L s.mem) (sb : checkpointW w16 (p+1696) b M s.mem) :
-    WP isa (.seq (Impl.MlKem.AArch64.Paired.zeroExtra 1680 w16)
-      (Impl.MlKem.AArch64.Paired.zeroExtra 1696 w16)) s fun u =>
+    (ca : Rej8.CoeffsW s.mem a L) (cb : Rej8.CoeffsW s.mem b M)
+    (sa : checkpointW (p+1680) a L s.mem) (sb : checkpointW (p+1696) b M s.mem) :
+    WP isa (.seq (Impl.MlKem.AArch64.Paired.zeroExtra 1680)
+      (Impl.MlKem.AArch64.Paired.zeroExtra 1696)) s fun u =>
       Keep [.x3,.x4,.x13] s u ∧ Frame [polyRegion a,polyRegion b] s.mem u.mem ∧
-      CoeffsUpToW w16 u.mem a L.length (Sample.cvW w16 L) (fun _=>0) ∧ ReducedW (cw w16) u.mem a ∧
-      CoeffsUpToW w16 u.mem b M.length (Sample.cvW w16 M) (fun _=>0) ∧ ReducedW (cw w16) u.mem b := by
+      CoeffsUpToW true u.mem a L.length (Sample.cvW L) (fun _=>0) ∧ ReducedW (cw true) u.mem a ∧
+      CoeffsUpToW true u.mem b M.length (Sample.cvW M) (fun _=>0) ∧ ReducedW (cw true) u.mem b := by
   have iw {o l : Nat} (h : o+l≤2048) := in_rd_wr (rd := s.rd) (Noise.inScratch hctx.scratch h (by decide))
   refine WP.seq (WP.mono (zeroExtra_ok s (slot:=1680) (by decide) (by decide) hl ca
     (by rw [hp]; exact sa) (by rw [hp]; exact iw (by decide)) (by rw [hp]; exact iw (by decide))
-    (fun i hi=>Noise.inScratch hctx.outA (cs_store_le w16 hi) (by decide))) fun t ⟨kt,ft,ct,rt⟩ => ?_)
+    (fun i hi=>Noise.inScratch hctx.outA (cs_store_le true hi) (by decide))) fun t ⟨kt,ft,ct,rt⟩ => ?_)
   have t19 : t.gpr .x19=p := (kt.get .x19).trans hp
-  have cb' : Rej8.Scalar.CoeffsW w16 t.mem b M := coeffs_frame cb hm ft (by
+  have cb' : Rej8.CoeffsW t.mem b M := coeffs_frame cb hm ft (by
     intro r hr; rw [List.mem_singleton.mp hr]; exact hctx.apart.symm)
-  have sb' : checkpointW w16 (t.gpr .x19+1696) b M t.mem := by
+  have sb' : checkpointW (t.gpr .x19+1696) b M t.mem := by
     rw [t19]
     exact checkpoint_frame sb ft (by
       intro r hr; rw [List.mem_singleton.mp hr]
@@ -211,8 +209,8 @@ theorem zeroBoth_ok {w16 : Bool} {s : State} {p a b c : Addr} {L M : List Zq}
   refine WP.mono (zeroExtra_ok t (slot:=1696) (by decide) (by decide) hm cb' sb'
     (by rw [kt.rd,kt.wr,t19]; exact iw (by decide))
     (by rw [kt.rd,kt.wr,t19]; exact iw (by decide))
-    (fun i hi=>by rw [kt.wr]; exact Noise.inScratch hctx.outB (cs_store_le w16 hi) (by decide))) fun u ⟨ku,fu,cu,ru⟩ => ?_
-  have ca' : CoeffsUpToW w16 u.mem a L.length (Sample.cvW w16 L) (fun _=>0) := by
+    (fun i hi=>by rw [kt.wr]; exact Noise.inScratch hctx.outB (cs_store_le true hi) (by decide))) fun u ⟨ku,fu,cu,ru⟩ => ?_
+  have ca' : CoeffsUpToW true u.mem a L.length (Sample.cvW L) (fun _=>0) := by
     intro i hi
     rw [coeffAtW_frame fu (by intro r hr; rw [List.mem_singleton.mp hr]; exact hctx.apart) hi]
     exact ct i hi
@@ -236,42 +234,42 @@ def resumeWrites (p a b sp : Addr) : List Region := [⟨p,1712⟩,polyRegion a,p
 
 def resumeRegs : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x29,.x20,.x21,.x22,.x23]
 
-structure ProgressW (w16 : Bool) (A B : Spec.Sha3.State) (n : Nat) (p a b c : Addr) (s : State) : Prop where
+structure ProgressW (A B : Spec.Sha3.State) (n : Nat) (p a b c : Addr) (s : State) : Prop where
   context : Context p a b c s
   ptr : s.gpr .x19=p
   pair : PairAt s.mem p (iterF n A) (iterF n B)
-  left : Rej8.Scalar.CoeffsW w16 s.mem a (accepted A n)
-  right : Rej8.Scalar.CoeffsW w16 s.mem b (accepted B n)
-  saveLeft : checkpointW w16 (p+1680) a (accepted A n) s.mem
-  saveRight : checkpointW w16 (p+1696) b (accepted B n) s.mem
+  left : Rej8.CoeffsW s.mem a (accepted A n)
+  right : Rej8.CoeffsW s.mem b (accepted B n)
+  saveLeft : checkpointW (p+1680) a (accepted A n) s.mem
+  saveRight : checkpointW (p+1696) b (accepted B n) s.mem
 
-structure AdvancedW (w16 : Bool) (A B : Spec.Sha3.State) (n : Nat) (p a b c : Addr) (s u : State) : Prop where
+structure AdvancedW (A B : Spec.Sha3.State) (n : Nat) (p a b c : Addr) (s u : State) : Prop where
   keep : Keep resumeRegs s u
   frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
-  progress : ProgressW w16 A B n p a b c u
+  progress : ProgressW A B n p a b c u
   flag : (u.gpr .x6).toNat=if (accepted A n).length=256 ∧ (accepted B n).length=256 then 1 else 0
 
-structure BoundedW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s u : State) : Prop where
+structure BoundedW (A B : Spec.Sha3.State) (p a b c : Addr) (s u : State) : Prop where
   keep : Keep resumeRegs s u
   frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
   context : Context p a b c u
   ptr : u.gpr .x19=p
-  left : Rej8.Scalar.CoeffsW w16 u.mem a (accepted A 5)
-  right : Rej8.Scalar.CoeffsW w16 u.mem b (accepted B 5)
-  saveLeft : checkpointW w16 (p+1680) a (accepted A 5) u.mem
-  saveRight : checkpointW w16 (p+1696) b (accepted B 5) u.mem
+  left : Rej8.CoeffsW u.mem a (accepted A 5)
+  right : Rej8.CoeffsW u.mem b (accepted B 5)
+  saveLeft : checkpointW (p+1680) a (accepted A 5) u.mem
+  saveRight : checkpointW (p+1696) b (accepted B 5) u.mem
   flag : (u.gpr .x6).toNat=if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0
 
-theorem bounded_of_five {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW w16 A B 5 p a b c u)
+theorem bounded_of_five {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW A B 5 p a b c u)
     (hf : (u.gpr .x6).toNat=if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0) :
-    BoundedW w16 A B p a b c s u :=
+    BoundedW A B p a b c s u :=
   ⟨k,f,h.context,h.ptr,h.left,h.right,h.saveLeft,h.saveRight,hf⟩
 
-theorem bounded_of_full_four {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW w16 A B 4 p a b c u)
+theorem bounded_of_full_four {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (k : Keep resumeRegs s u) (f : Frame (resumeWrites p a b s.sp) s.mem u.mem) (h : ProgressW A B 4 p a b c u)
     (hf : (u.gpr .x6).toNat=if (accepted A 4).length=256 ∧ (accepted B 4).length=256 then 1 else 0)
-    (full : (accepted A 4).length=256 ∧ (accepted B 4).length=256) : BoundedW w16 A B p a b c s u := by
+    (full : (accepted A 4).length=256 ∧ (accepted B 4).length=256) : BoundedW A B p a b c s u := by
   have ha := accepted_full full.1 (by decide : 4≤5)
   have hb := accepted_full full.2 (by decide : 4≤5)
   refine ⟨k,f,h.context,h.ptr,?_,?_,?_,?_,?_⟩
@@ -281,9 +279,9 @@ theorem bounded_of_full_four {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Add
   · rw [hb]; exact h.saveRight
   · rw [ha,hb]; exact hf
 
-theorem ProgressW.only {w16 : Bool} {A B : Spec.Sha3.State} {n : Nat} {p a b c : Addr} {s u : State}
-    (h : ProgressW w16 A B n p a b c s) {rs : List Reg} (k : Only rs s u) (hr : .x19 ∉ rs := by decide) :
-    ProgressW w16 A B n p a b c u := by
+theorem ProgressW.only {A B : Spec.Sha3.State} {n : Nat} {p a b c : Addr} {s u : State}
+    (h : ProgressW A B n p a b c s) {rs : List Reg} (k : Only rs s u) (hr : .x19 ∉ rs := by decide) :
+    ProgressW A B n p a b c u := by
   refine ⟨h.context.frame k.rd k.wr k.sp (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_,?_⟩
   · rw [k.get .x19 hr]; exact h.ptr
   all_goals rw [k.mem]
@@ -294,11 +292,11 @@ theorem ProgressW.only {w16 : Bool} {A B : Spec.Sha3.State} {n : Nat} {p a b c :
   · exact h.saveRight
 
 /-- The fourth block, and the fifth when a stream still lacks candidates after it. -/
-theorem bounded_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
-    (step : ∀{t : State}{n : Nat}, n=3 ∨ n=4 → ProgressW w16 A B n p a b c t →
-      t.syms "VG_MLKEM_REJ_SHUFFLE"=c → WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) t (AdvancedW w16 A B (n+1) p a b c t))
-    (h : ProgressW w16 A B 3 p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
-    WP isa (Impl.MlKem.AArch64.Paired.retry sha3 w16) s (BoundedW w16 A B p a b c s) := by
+theorem bounded_ok {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
+    (step : ∀{t : State}{n : Nat}, n=3 ∨ n=4 → ProgressW A B n p a b c t →
+      t.syms "VG_MLKEM_REJ_SHUFFLE"=c → WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3) t (AdvancedW A B (n+1) p a b c t))
+    (h : ProgressW A B 3 p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
+    WP isa (Impl.MlKem.AArch64.Paired.retry sha3) s (BoundedW A B p a b c s) := by
   refine WP.seq (WP.mono_syms (step (.inl rfl) h hs) fun t ht ts => ?_)
   refine WP.ite (t.gpr .x6 == 0) (eval_zero _ _) (fun _ => ?_) (fun hz => WP.block_nil ?_)
   · exact WP.mono (step (.inr rfl) ht.progress (by rw [ts]; exact hs)) fun u hu =>
@@ -310,21 +308,21 @@ theorem bounded_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : St
     rw [he] at hz
     contradiction
 
-structure ResumePostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s u : State) : Prop where
+structure ResumePostW (A B : Spec.Sha3.State) (p a b : Addr) (s u : State) : Prop where
   keep : Keep (.x24::resumeRegs) s u
   frame : Frame (resumeWrites p a b s.sp) s.mem u.mem
-  left : CoeffsUpToW w16 u.mem a (accepted A 5).length (Sample.cvW w16 (accepted A 5)) (fun _=>0)
-  reducedLeft : ReducedW (cw w16) u.mem a
-  right : CoeffsUpToW w16 u.mem b (accepted B 5).length (Sample.cvW w16 (accepted B 5)) (fun _=>0)
-  reducedRight : ReducedW (cw w16) u.mem b
+  left : CoeffsUpToW true u.mem a (accepted A 5).length (Sample.cvW (accepted A 5)) (fun _=>0)
+  reducedLeft : ReducedW (cw true) u.mem a
+  right : CoeffsUpToW true u.mem b (accepted B 5).length (Sample.cvW (accepted B 5)) (fun _=>0)
+  reducedRight : ReducedW (cw true) u.mem b
   status : u.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64 (if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0)
 
-theorem resume_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
-    (step : ∀{t : State}{n : Nat}, n=3 ∨ n=4 → ProgressW w16 A B n p a b c t →
-      t.syms "VG_MLKEM_REJ_SHUFFLE"=c → WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) t (AdvancedW w16 A B (n+1) p a b c t))
-    (h : ProgressW w16 A B 3 p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
-    WP isa (Impl.MlKem.AArch64.Paired.extraPair sha3 w16) s (ResumePostW w16 A B p a b s) := by
-  change WP isa (.seq (Impl.MlKem.AArch64.Paired.retry sha3 w16) (.seq (.block _) _)) s _
+theorem resume_ok {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
+    (step : ∀{t : State}{n : Nat}, n=3 ∨ n=4 → ProgressW A B n p a b c t →
+      t.syms "VG_MLKEM_REJ_SHUFFLE"=c → WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3) t (AdvancedW A B (n+1) p a b c t))
+    (h : ProgressW A B 3 p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
+    WP isa (Impl.MlKem.AArch64.Paired.extraPair sha3) s (ResumePostW A B p a b s) := by
+  change WP isa (.seq (Impl.MlKem.AArch64.Paired.retry sha3) (.seq (.block _) _)) s _
   refine WP.seq (WP.mono (bounded_ok (sha3 := sha3) step h hs) fun t ht => ?_)
   have hand : WP isa (.block [.logic .and .x .x24 .x24 .x6]) t fun v=>
       Only [.x24] t v ∧ v.gpr .x24=t.gpr .x24 &&& t.gpr .x6 :=

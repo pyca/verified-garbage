@@ -530,7 +530,7 @@ end
 /-! # The 16-bit ciphertext rows
 
 What the rows of `u` of the 16-bit encryption (`Kem16P/Encrypt.lean`) need of `Â` and `ŷ`
-stored with 16 bits (`EInvW true`) and the errors `e₁` (`ErrorsW`). -/
+stored with 16 bits (`EInvW`) and the errors `e₁` (`ErrorsW`). -/
 
 @[expose] public section
 namespace VG.Proof.MlKem.AArch64.Kem
@@ -582,9 +582,9 @@ def uGW (L : Layout) (s₀ s : State) (fg : Nat × Nat) : Poly := polyAtW 16 s.m
 theorem u_sumW {s₀ s : State} {M : MatLoc} {Ma : Kem16.MatAt} (hb : MatBase P L s₀ M Ma)
     {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
     {rv mv : List Byte} {i : Nat} (hi : i<P.k)
-    (h : EInvW true P L s₀ M kC co mE mB v rv mv P.k i s) :
+    (h : EInvW P L s₀ M kC co mE mB v rv mv P.k i s) :
     Dot.polySum (uTerms P Ma i) (uFW Ma s) (uGW L s₀ s)=
-      KPke.dotK (fun j => aMW true M mB j i) (encY rv) P.k := by
+      KPke.dotK (fun j => aMW M mB j i) (encY rv) P.k := by
   apply Optimized.polySum_dotK
   · intro j hj; simp only [uFW]; rw [hb.pos s h.kb j hj i hi]; exact (h.a j hj i hi).2
   · intro j hj; exact (h.y j hj).2
@@ -592,7 +592,7 @@ theorem u_sumW {s₀ s : State} {M : MatLoc} {Ma : Kem16.MatAt} (hb : MatBase P 
 theorem u_readyW {s₀ s : State} (hp : Pre P L s₀) {M : MatLoc} {Ma : Kem16.MatAt} (hb : MatBase P L s₀ M Ma)
     {kE eo kC co : Nat} (A : EncArgs P L kE eo kC co)
     {mE mB : Mem} {v : BitVec 64} {rv mv : List Byte} {i : Nat} (hi : i<P.k)
-    (h : EInvW true P L s₀ M kC co mE mB v rv mv P.k i s)
+    (h : EInvW P L s₀ M kC co mE mB v rv mv P.k i s)
     (ht : Dot.GammaArtifact s.mem (s.syms "VG_MLKEM_GAMMA"))
     (hc : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : (polyRegion (sA L s₀ (TP P))).Disjoint ⟨s.syms "VG_MLKEM_GAMMA",512⟩) :
@@ -658,7 +658,7 @@ structure VInvW (P : KemLay) (L : Layout) (s₀ : State) (M : MatLoc) (kC co : N
   m : bytesAt s.mem (sA L s₀ MB) 32 = mv
   y : ∀ j < nY, PolyIsW 16 s.mem (sA L s₀ (yOff P j)) (encY rv j)
   u : ∀ i < nU, bytesAt s.mem (kA s₀ (L.slot kC) + BitVec.ofNat 64 (co + 32 * P.du * i)) (32 * P.du) =
-    compressEncode P.du (KPke.encU P.params (aMW true M mB) rv i)
+    compressEncode P.du (KPke.encU P.params (aMW M mB) rv i)
   fr : Frame (encW P L s₀ kC co) mE s.mem
 
 theorem VInvW.frame {s₀ : State} (hp : Pre P L s₀) {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
@@ -683,7 +683,7 @@ theorem VInvW.frame_far {s₀ : State} (hp : Pre P L s₀) {kC co : Nat} {mE mB 
   h.frame hp hk hx hf (fun r hr => (hW r hr).vfar)
 
 theorem EInvW.vinv {s₀ s : State} {kC co : Nat} {mE mB : Mem} {v : BitVec 64}
-    {rv mv : List Byte} {nY nU : Nat} (h : EInvW true P L s₀ M kC co mE mB v rv mv nY nU s) :
+    {rv mv : List Byte} {nY nU : Nat} (h : EInvW P L s₀ M kC co mE mB v rv mv nY nU s) :
     VInvW P L s₀ M kC co mE mB v rv mv nY nU s :=
   ⟨h.kb,h.x24,h.r,h.m,h.y,h.u,h.fr⟩
 

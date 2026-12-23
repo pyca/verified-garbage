@@ -136,23 +136,23 @@ structure DoneW (P : KemLay) (s₀ : State) (mB : Mem) (v : BitVec 64) (s : Stat
   abi : abiPreserved s₀ s
   x0 : s.gpr .x0 = v
   key : bytesAt s.mem (kA s₀ 2) 32 = (gE P s₀).1
-  ct : bytesAt s.mem (kA s₀ 3) P.ctLen = KPke.ct P.params (aMW true (sM P (enL P) s₀) mB) (ekE P s₀) (mE s₀) (gE P s₀).2
+  ct : bytesAt s.mem (kA s₀ 3) P.ctLen = KPke.ct P.params (aMW (sM P (enL P) s₀) mB) (ekE P s₀) (mE s₀) (gE P s₀).2
 
-theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW true P (enL P) s₀ mA (rhoE P s₀) (P.k * P.k) sB)
+theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW P (enL P) s₀ mA (rhoE P s₀) (P.k * P.k) sB)
     (hD : DoneW P s₀ sB.mem (sB.gpr .x24) s') : (encapsAArch64 P).post s₀ s' := by
   show Outcome (fun iters => encapsInternal P.params iters (bytesAt s₀.mem (s₀.gpr .x0) P.ekLen)
     (bytesAt s₀.mem (s₀.gpr .x1) 32)) ((s'.gpr .x0).setWidth 32)
     (bytesAt s'.mem (s₀.gpr .x2) 32, bytesAt s'.mem (s₀.gpr .x3) P.ctLen)
   have key : bytesAt s'.mem (s₀.gpr .x2) 32 = (gE P s₀).1 := hD.key
   have ct : bytesAt s'.mem (s₀.gpr .x3) P.ctLen =
-      KPke.ct P.params (aMW true (sM P (enL P) s₀) sB.mem) (ekE P s₀) (mE s₀) (gE P s₀).2 := hD.ct
+      KPke.ct P.params (aMW (sM P (enL P) s₀) sB.mem) (ekE P s₀) (mE s₀) (gE P s₀).2 := hD.ct
   rw [key, ct, hD.x0]
   rcases hB.outcome with ⟨h1, hs⟩ | ⟨h0, i, hi, j, hj, hn⟩
   · rw [h1]
     refine .inl ⟨rfl, 280, ?_⟩
     show encapsInternal P.params 280 (ekE P s₀) (mE s₀) = _
     rw [KPke.encapsInternal_eq, KPke.kpkeEncrypt_some (p := P.params) ⟨rfl, rfl⟩
-      (a := aMW true (sM P (enL P) s₀) sB.mem) fun i hi j hj => hs i hi j hj]
+      (a := aMW (sM P (enL P) s₀) sB.mem) fun i hi j hj => hs i hi j hj]
     rfl
   · rw [h0]
     refine .inr ⟨rfl, ?_⟩
@@ -197,11 +197,11 @@ theorem gStep_ok (hash : FixedHash.HashFn) {nm : String}
       [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩]) {s₀ u : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀)
     (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P)) (tables : Tables s₀) {mA : Mem} {ρ : List Byte}
     (hmA : bytesAt mA (sA (enL P) s₀ MB) 32 = mE s₀)
-    (hu : HInvW true P (enL P) (ekM P) s₀ mA ρ (ekE P s₀)
+    (hu : HInvW P (enL P) (ekM P) s₀ mA ρ (ekE P s₀)
       (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (ekM P).S) (Impl.MlKem.AArch64.Hybrid.hashPairs (ekM P).S) u)
     (mu : MT3 P (enL P) s₀ u) (su : u.syms = s₀.syms) (hd : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (Impl.MlKem.AArch64.Kem16P.gAt hash) u fun v => GOk P s₀ v.mem ∧
-      PInvW true P (enL P) s₀ v.mem ρ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (ekM P).S) 0 v ∧
+      PInvW P (enL P) s₀ v.mem ρ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (ekM P).S) 0 v ∧
       MT3 P (enL P) s₀ v := by
   have hw := hp.wf
   have hm : bytesAt u.mem (sA (enL P) s₀ MB) 32 = mE s₀ := by
@@ -260,7 +260,7 @@ theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValid
     (by unfold Impl.MlKem.AArch64.Hybrid.startH; exact Nat.zero_le _)) fun uA ⟨hA, ta⟩ syA => ?_)
   have tsA : TStk uA := ts.of syA (by rw [hA.kb.sp])
   have mt : MT3 P (enL P) s₀ uA := ⟨matrix_table_of_kb hp hA.kb ta, by rw [← hA.kb.sp]; exact tsA.shuffle⟩
-  have h0 : HInvW true P (enL P) (ekM P) s₀ uA.mem (rhoE P s₀) (ekE P s₀) 0 0 uA :=
+  have h0 : HInvW P (enL P) (ekM P) s₀ uA.mem (rhoE P s₀) (ekE P s₀) 0 0 uA :=
     ⟨BInvW.zero hA.kb hA.x24 hA.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hA.zero,
       by rw [ekM_base]; exact hA.kb.ro 0 (show 0 < 2 by decide)⟩
   -- The matrix, with `G` after the pairs hashing `ek`.
@@ -269,7 +269,7 @@ theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValid
     ta tsA depthM) fun uB ⟨⟨mG, gG, hB, _⟩, tb⟩ syB => ?_)
   -- The noise, `u`, `v` and the epilogue.
   have gB : GOk P s₀ uB.mem := gok_frame hp hk gG hB.fr
-  have e0 : EInvW true P (enL P) s₀ (sM P (enL P) s₀) 2 0 uB.mem uB.mem (uB.gpr .x24) (gE P s₀).2 (mE s₀) 0 0 uB :=
+  have e0 : EInvW P (enL P) s₀ (sM P (enL P) s₀) 2 0 uB.mem uB.mem (uB.gpr .x24) (gE P s₀).2 (mE s₀) 0 0 uB :=
     ⟨hB.b.kb, rfl, gB.2.1, gB.2.2, matOk_sM hp, fun i hi j hj => ⟨hB.b.reduced hi hj, rfl⟩,
       fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩
   have hprf : ∀ N < min (Impl.MlKem.AArch64.Kem16P.placed P
@@ -300,7 +300,7 @@ theorem using_correctP (hash : FixedHash.HashFn) {nm : String} (valid : PrfValid
         simp only [Impl.MlKem.AArch64.Noise.noiseOff] at this ⊢; have := hw.facts; omega_arith
     · exact key_far hp (.inr hh)
   · rw [hm]
-    exact ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW true (sM P (enL P) s₀) uB.mem) (gE P s₀).2 i))
+    exact ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW (sM P (enL P) s₀) uB.mem) (gE P s₀).2 i))
       (fun i hi => by have := e₁.u i hi; rwa [Nat.zero_add] at this) (by have := e₁.v; rwa [Nat.zero_add] at this)
 
 /-- **The encapsulation with `G` in the matrix's singleton is correct.** -/
@@ -320,7 +320,7 @@ theorem using_correctG {nm : String} (valid : PrfValidW P (enL P) prf nm)
     (by unfold Impl.MlKem.AArch64.Hybrid.startH; exact Nat.zero_le _)) fun uA ⟨hA, ta⟩ syA => ?_)
   have tsA : TStk uA := ts.of syA (by rw [hA.kb.sp])
   have mt : MT3 P (enL P) s₀ uA := ⟨matrix_table_of_kb hp hA.kb ta, by rw [← hA.kb.sp]; exact tsA.shuffle⟩
-  have h0 : HInvW true P (enL P) (ekM P) s₀ uA.mem (rhoE P s₀) (ekE P s₀) 0 0 uA :=
+  have h0 : HInvW P (enL P) (ekM P) s₀ uA.mem (rhoE P s₀) (ekE P s₀) 0 0 uA :=
     ⟨BInvW.zero hA.kb hA.x24 hA.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hA.zero,
       by rw [ekM_base]; exact hA.kb.ro 0 (show 0 < 2 by decide)⟩
   -- The matrix, with `G` in its singleton.
@@ -334,7 +334,7 @@ theorem using_correctG {nm : String} (valid : PrfValidW P (enL P) prf nm)
     ta tsA depthM) fun uB ⟨⟨mG, gG, hB, _⟩, tb⟩ syB => ?_)
   -- The noise, `u`, `v` and the epilogue.
   have gB : GOk P s₀ uB.mem := gok_frame hp hk gG hB.fr
-  have e0 : EInvW true P (enL P) s₀ (sM P (enL P) s₀) 2 0 uB.mem uB.mem (uB.gpr .x24) (gE P s₀).2 (mE s₀) 0 0 uB :=
+  have e0 : EInvW P (enL P) s₀ (sM P (enL P) s₀) 2 0 uB.mem uB.mem (uB.gpr .x24) (gE P s₀).2 (mE s₀) 0 0 uB :=
     ⟨hB.b.kb, rfl, gB.2.1, gB.2.2, matOk_sM hp, fun i hi j hj => ⟨hB.b.reduced hi hj, rfl⟩,
       fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩
   have hprf : ∀ N < min (Impl.MlKem.AArch64.Kem16P.placedG P
@@ -365,7 +365,7 @@ theorem using_correctG {nm : String} (valid : PrfValidW P (enL P) prf nm)
         simp only [Impl.MlKem.AArch64.Noise.noiseOff] at this ⊢; have := hw.facts; omega_arith
     · exact key_far hp (.inr hh)
   · rw [hm]
-    exact ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW true (sM P (enL P) s₀) uB.mem) (gE P s₀).2 i))
+    exact ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW (sM P (enL P) s₀) uB.mem) (gE P s₀).2 i))
       (fun i hi => by have := e₁.u i hi; rwa [Nat.zero_add] at this) (by have := e₁.v; rwa [Nat.zero_add] at this)
 
 end VG.Proof.MlKem.AArch64.Kem16P
@@ -399,7 +399,7 @@ variable {P : KemLay}
 /-- The first phase, with what the matrix and `G` need. -/
 theorem prefixP {s₀ : State} (hp : Pre P (enL P) s₀) (tables : Tables s₀) (ts : TStk s₀) :
     WP isa (Impl.MlKem.AArch64.Hybrid.startH P) s₀ fun t =>
-      HInvW true P (enL P) (ekM P) s₀ t.mem (rhoE P s₀) (ekE P s₀) 0 0 t ∧ MT3 P (enL P) s₀ t ∧
+      HInvW P (enL P) (ekM P) s₀ t.mem (rhoE P s₀) (ekE P s₀) 0 0 t ∧ MT3 P (enL P) s₀ t ∧
       bytesAt t.mem (sA (enL P) s₀ MB) 32 = mE s₀ := by
   refine WP.mono_syms (WP.tablesDepth (startH_ok hp) tables
     (by unfold Impl.MlKem.AArch64.Hybrid.startH; exact Nat.zero_le _)) fun t ⟨hA, ta⟩ sy => ?_
@@ -533,7 +533,7 @@ theorem encapsP_ct (hash : FixedHash.HashFn) (prf : Nat → Nat → Prog isa) (h
   have huA := Paired.exec_post (prefixP pu tu.1 tu.2) fa
   rw [← rho] at huA
   -- `G`, between the pairs hashing `ek` and those computing PRF outputs.
-  have between : RelCT isa (fun a b => Hybrid.HRel true P (enL P) (ekM P) s u sA.mem uA.mem (rhoE P s)
+  have between : RelCT isa (fun a b => Hybrid.HRel P (enL P) (ekM P) s u sA.mem uA.mem (rhoE P s)
       (ekE P s) (ekE P u) (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (ekM P).S)
       (Impl.MlKem.AArch64.Hybrid.hashPairs (ekM P).S) a b ∧ a.syms = sA.syms ∧ b.syms = uA.syms)
       (Impl.MlKem.AArch64.Kem16P.gAt hash)

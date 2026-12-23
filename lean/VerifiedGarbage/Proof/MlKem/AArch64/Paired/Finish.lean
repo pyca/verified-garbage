@@ -46,36 +46,36 @@ section
 namespace VG.Proof.MlKem.AArch64.Paired
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-structure ExtraPostW (w16 : Bool) (L : List Zq) (B : Nat → Byte) (aP p : Addr) (s u : State) : Prop where
+structure ExtraPostW (L : List Zq) (B : Nat → Byte) (aP p : Addr) (s u : State) : Prop where
   keep : Keep [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15] s u
   frame : Frame [polyRegion aP,⟨p,16⟩] s.mem u.mem
-  coeffs : Rej8.Scalar.CoeffsW w16 u.mem aP (sampleAfter L B 56)
-  checkpoint : checkpointW w16 p aP (sampleAfter L B 56) u.mem
-  x3 : u.gpr .x3=cAddr w16 aP (sampleAfter L B 56).length
+  coeffs : Rej8.CoeffsW u.mem aP (sampleAfter L B 56)
+  checkpoint : checkpointW p aP (sampleAfter L B 56) u.mem
+  x3 : u.gpr .x3=cAddr true aP (sampleAfter L B 56).length
   x4 : (u.gpr .x4).toNat=256-(sampleAfter L B 56).length
   flagValue : (u.gpr .x0).toNat=if (sampleAfter L B 56).length=256 then 1 else 0
 
 /-- `extraReject`: the stream's buffer at `x20`, its cursor at `x1`. -/
-theorem extra_ok {w16 : Bool} (s : State)
+theorem extra_ok (s : State)
     {B : Nat → Byte} {L : List Zq} {aP : Addr}
-    (hp : Rej8.EnvW w16 56 B (s.gpr .x20) aP s) (hc : Rej8.Constants s)
-    (hl : L.length≤256) (hcoeff : Rej8.Scalar.CoeffsW w16 s.mem aP L)
-    (hcp : checkpointW w16 (s.gpr .x1) aP L s.mem)
+    (hp : Rej8.EnvW 56 B (s.gpr .x20) aP s) (hc : Rej8.Constants s)
+    (hl : L.length≤256) (hcoeff : Rej8.CoeffsW s.mem aP L)
+    (hcp : checkpointW (s.gpr .x1) aP L s.mem)
     (h0 : InRegions s.wr (s.gpr .x1) 8)
     (h1 : InRegions s.wr (s.gpr .x1+8) 8)
     (hd : (polyRegion aP).Disjoint ⟨s.gpr .x1,16⟩) :
-    WP isa (Impl.MlKem.AArch64.Paired.extraReject w16) s
-      (ExtraPostW w16 L B aP (s.gpr .x1) s) := by
+    WP isa Impl.MlKem.AArch64.Paired.extraReject s
+      (ExtraPostW L B aP (s.gpr .x1) s) := by
   have z0 : ∀ x : Addr, x+BitVec.ofNat 64 0=x := ptr_zero
   have h0' : InRegions s.wr (s.gpr .x1+BitVec.ofNat 64 0) 8 := by rw [z0]; exact h0
   have h1' : InRegions s.wr (s.gpr .x1+BitVec.ofNat 64 (0+8)) 8 := h1
   refine WP.seq (WP.mono (load_checkpoint s (r:=.x1) (slot:=0) (by decide) (by decide) (in_rd_wr h0')
     (in_rd_wr h1')) fun a ⟨ha,hv,h3,h4⟩ => ?_)
-  have a3 : a.gpr .x3=cAddr w16 aP L.length := by rw [h3,z0]; exact hcp.1
+  have a3 : a.gpr .x3=cAddr true aP L.length := by rw [h3,z0]; exact hcp.1
   have a4 : (a.gpr .x4).toNat=256-L.length := by rw [h4]; exact hcp.2
   have ac : Rej8.Constants a := ⟨by rw [hv]; exact hc.index,by rw [hv]; exact hc.mask,
-    by simpa only [hv] using hc.q,by simpa only [hv] using hc.weights,by simpa only [hv] using hc.zero⟩
-  have ap : Rej8.EnvW w16 56 B (a.gpr .x20) aP a := by
+    by simpa only [hv] using hc.q,by simpa only [hv] using hc.weights⟩
+  have ap : Rej8.EnvW 56 B (a.gpr .x20) aP a := by
     rw [ha.get .x20]
     exact hp.transfer ha.mem ha.rd ha.wr (ha.get .x16)
   refine WP.ite (a.gpr .x4 == 0) (eval_zero _ _) (fun hz => ?_) (fun _ => ?_)
@@ -92,7 +92,7 @@ theorem extra_ok {w16 : Bool} (s : State)
     · rw [eqL,eu,ite_eq_left full]; rfl
   · have hrun := continue_ok a ap ac hl (by rw [ha.mem]; exact hcoeff) a3 a4
     change WP isa (.seq (.block continueEntry)
-      (.seq (Impl.MlKem.AArch64.Rej8.rejLoop w16) (.block _))) a _
+      (.seq Impl.MlKem.AArch64.Rej8.rejLoop (.block _))) a _
     apply WP.assoc
     refine WP.seq (WP.mono hrun fun b ⟨kb,fb,cb,b3,b4,b0⟩ => ?_)
     have b1 : b.gpr .x1=s.gpr .x1 := (kb.get .x1).trans (ha.get .x1)
@@ -134,37 +134,37 @@ def fullFlag (L : List Zq) : BitVec 64 := if L.length=256 then 1 else 0
 
 /-- A stream ready to resume: its next block at `buf`, its cursor at `cur`,
 its coefficients at `aP`. -/
-structure ReadyW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (buf cur aP : Addr) (s : State) : Prop where
-  env : Rej8.EnvW w16 56 B buf aP s
+structure ReadyW (L : List Zq) (B : Nat→Byte) (buf cur aP : Addr) (s : State) : Prop where
+  env : Rej8.EnvW 56 B buf aP s
   len : L.length≤256
-  coeffs : Rej8.Scalar.CoeffsW w16 s.mem aP L
-  saved : checkpointW w16 cur aP L s.mem
+  coeffs : Rej8.CoeffsW s.mem aP L
+  saved : checkpointW cur aP L s.mem
   out0 : InRegions s.wr cur 8
   out1 : InRegions s.wr (cur+8) 8
   apart : (polyRegion aP).Disjoint ⟨cur,16⟩
 
 /-- An iteration of `extraBoth`. -/
-def bothBody (w16 : Bool := false) : Prog isa :=
-  .seq (Impl.MlKem.AArch64.Paired.extraReject w16)
+def bothBody : Prog isa :=
+  .seq Impl.MlKem.AArch64.Paired.extraReject
     (.block [.logic .and .x .x22 .x22 .x0,.addImm .x .x20 .x20 504,.addImm .x .x1 .x1 16,
       .subImm .x .x23 .x23 1])
 
-structure BodyPostW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (cur aP : Addr) (t u : State) : Prop where
+structure BodyPostW (L : List Zq) (B : Nat→Byte) (cur aP : Addr) (t u : State) : Prop where
   keep : Keep bothRegs t u
   frame : Frame [polyRegion aP,⟨cur,16⟩] t.mem u.mem
-  coeffs : Rej8.Scalar.CoeffsW w16 u.mem aP (sampleAfter L B 56)
-  checkpoint : checkpointW w16 cur aP (sampleAfter L B 56) u.mem
+  coeffs : Rej8.CoeffsW u.mem aP (sampleAfter L B 56)
+  checkpoint : checkpointW cur aP (sampleAfter L B 56) u.mem
   flag : u.gpr .x22=t.gpr .x22 &&& fullFlag (sampleAfter L B 56)
   x20 : u.gpr .x20=t.gpr .x20+BitVec.ofNat 64 504
   x1 : u.gpr .x1=t.gpr .x1+BitVec.ofNat 64 16
   x23 : u.gpr .x23=t.gpr .x23-BitVec.ofNat 64 1
   constants : Rej8.Constants u
 
-theorem bothBody_ok {w16 : Bool} {t : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
-    (h : ReadyW w16 L B (t.gpr .x20) (t.gpr .x1) aP t) (hc : Rej8.Constants t) :
-    WP isa (bothBody w16) t (BodyPostW w16 L B (t.gpr .x1) aP t) := by
+theorem bothBody_ok {t : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
+    (h : ReadyW L B (t.gpr .x20) (t.gpr .x1) aP t) (hc : Rej8.Constants t) :
+    WP isa bothBody t (BodyPostW L B (t.gpr .x1) aP t) := by
   have run := Rej8.WP.constants (extra_ok t h.env hc h.len h.coeffs h.saved h.out0 h.out1 h.apart) hc
-    (by cases w16 <;> rfl)
+    (by rfl)
   refine WP.seq (WP.mono run fun m ⟨hm,_⟩ => ?_)
   have blk : WP isa (.block [.logic .and .x .x22 .x22 .x0,.addImm .x .x20 .x20 504,.addImm .x .x1 .x1 16,
       .subImm .x .x23 .x23 1]) m fun u => Only [.x22,.x20,.x1,.x23] m u ∧
@@ -192,46 +192,46 @@ theorem bothBody_ok {w16 : Bool} {t : State} {L : List Zq} {B : Nat→Byte} {aP 
   · rw [e1,hm.keep.get .x1]
   · rw [e23,hm.keep.get .x23]
   · exact ⟨by rw [vu]; exact cm.index,by rw [vu]; exact cm.mask,
-      by simpa only [vu] using cm.q,by simpa only [vu] using cm.weights,by simpa only [vu] using cm.zero⟩
+      by simpa only [vu] using cm.q,by simpa only [vu] using cm.weights⟩
 
-structure BothPostW (w16 : Bool) (L M : List Zq) (p a b : Addr) (s u : State) : Prop where
+structure BothPostW (L M : List Zq) (p a b : Addr) (s u : State) : Prop where
   keep : Keep bothRegs s u
   frame : Frame (bothWrites p a b) s.mem u.mem
-  left : Rej8.Scalar.CoeffsW w16 u.mem a L
-  right : Rej8.Scalar.CoeffsW w16 u.mem b M
-  saveLeft : checkpointW w16 (p+1680) a L u.mem
-  saveRight : checkpointW w16 (p+1696) b M u.mem
+  left : Rej8.CoeffsW u.mem a L
+  right : Rej8.CoeffsW u.mem b M
+  saveLeft : checkpointW (p+1680) a L u.mem
+  saveRight : checkpointW (p+1696) b M u.mem
   flagBoth : (u.gpr .x6).toNat=if L.length=256 ∧ M.length=256 then 1 else 0
   constants : Rej8.Constants u
 
 /-- What `extraBoth` needs: both streams ready at their places. -/
-structure BothReadyW (w16 : Bool) (L M : List Zq) (A B : Nat→Byte) (p a b : Addr) (s : State) : Prop where
+structure BothReadyW (L M : List Zq) (A B : Nat→Byte) (p a b : Addr) (s : State) : Prop where
   pointer : s.gpr .x19=p
   scratch : Covers [⟨p,2048⟩] s.wr
   farA : (Region.mk p 2048).Disjoint (polyRegion a)
   farB : (Region.mk p 2048).Disjoint (polyRegion b)
   apart : (polyRegion a).Disjoint (polyRegion b)
-  left : ReadyW w16 L A (p+400) (p+1680) a s
-  right : ReadyW w16 M B (p+904) (p+1696) b s
+  left : ReadyW L A (p+400) (p+1680) a s
+  right : ReadyW M B (p+904) (p+1696) b s
   table : ∀mask<256,(Region.mk (s.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint ⟨p,2048⟩
   constants : Rej8.Constants s
 
-theorem ReadyW.only {w16 : Bool} {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {s u : State}
-    {rs : List Reg} (h : ReadyW w16 L B buf cur aP s) (k : Only rs s u) (h16 : .x16 ∉ rs := by decide) :
-    ReadyW w16 L B buf cur aP u := by
+theorem ReadyW.only {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {s u : State}
+    {rs : List Reg} (h : ReadyW L B buf cur aP s) (k : Only rs s u) (h16 : .x16 ∉ rs := by decide) :
+    ReadyW L B buf cur aP u := by
   refine ⟨h.env.transfer k.mem k.rd k.wr (k.get .x16 h16),h.len,?_,?_,?_,?_,h.apart⟩
   · rw [k.mem]; exact h.coeffs
   · rw [k.mem]; exact h.saved
   · rw [k.wr]; exact h.out0
   · rw [k.wr]; exact h.out1
 
-theorem ReadyW.frame {w16 : Bool} {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {t u : State}
-    {rs : List Reg} {ws : List Region} (h : ReadyW w16 L B buf cur aP t) (k : Keep rs t u)
+theorem ReadyW.frame {L : List Zq} {B : Nat→Byte} {buf cur aP : Addr} {t u : State}
+    {rs : List Reg} {ws : List Region} (h : ReadyW L B buf cur aP t) (k : Keep rs t u)
     (hf : Frame ws t.mem u.mem) (h16 : .x16 ∉ rs := by decide)
     (db : ∀r∈ws,(Region.mk buf (3*56+4)).Disjoint r) (dp : ∀r∈ws,(polyRegion aP).Disjoint r)
     (dc : ∀r∈ws,(Region.mk cur 16).Disjoint r)
     (dt : ∀mask<256,∀r∈ws,(Region.mk (t.gpr .x16+BitVec.ofNat 64 (16*mask)) 16).Disjoint r) :
-    ReadyW w16 L B buf cur aP u := by
+    ReadyW L B buf cur aP u := by
   refine ⟨h.env.frame k.rd k.wr (k.get .x16 h16) hf db dt,h.len,coeffs_frame h.coeffs h.len hf dp,
     checkpoint_frame h.saved hf dc,?_,?_,h.apart⟩
   · rw [k.wr]; exact h.out0
@@ -241,31 +241,31 @@ theorem one_and_fullFlag (L : List Zq) : (1 : BitVec 64) &&& fullFlag L=fullFlag
   unfold fullFlag; split <;> rfl
 
 /-- The state before iteration `k` of `extraBoth`'s loop. -/
-def BothInv (w16 : Bool) (L M : List Zq) (A B : Nat→Byte) (p a b : Addr) (s : State) : Nat → State → Prop
+def BothInv (L M : List Zq) (A B : Nat→Byte) (p a b : Addr) (s : State) : Nat → State → Prop
   | 0, t => Keep bothRegs s t ∧ Frame (bothWrites p a b) s.mem t.mem ∧ Rej8.Constants t ∧
       t.gpr .x20=p+400 ∧ t.gpr .x1=p+1680 ∧ t.gpr .x23=2 ∧ t.gpr .x22=1 ∧
-      ReadyW w16 L A (p+400) (p+1680) a t ∧ ReadyW w16 M B (p+904) (p+1696) b t
+      ReadyW L A (p+400) (p+1680) a t ∧ ReadyW M B (p+904) (p+1696) b t
   | 1, t => Keep bothRegs s t ∧ Frame (bothWrites p a b) s.mem t.mem ∧ Rej8.Constants t ∧
       t.gpr .x20=p+904 ∧ t.gpr .x1=p+1696 ∧ t.gpr .x23=1 ∧ t.gpr .x22=fullFlag (sampleAfter L A 56) ∧
-      Rej8.Scalar.CoeffsW w16 t.mem a (sampleAfter L A 56) ∧
-      checkpointW w16 (p+1680) a (sampleAfter L A 56) t.mem ∧ ReadyW w16 M B (p+904) (p+1696) b t
+      Rej8.CoeffsW t.mem a (sampleAfter L A 56) ∧
+      checkpointW (p+1680) a (sampleAfter L A 56) t.mem ∧ ReadyW M B (p+904) (p+1696) b t
   | _, t => Keep bothRegs s t ∧ Frame (bothWrites p a b) s.mem t.mem ∧ Rej8.Constants t ∧
       t.gpr .x23=0 ∧ t.gpr .x22=fullFlag (sampleAfter L A 56) &&& fullFlag (sampleAfter M B 56) ∧
-      Rej8.Scalar.CoeffsW w16 t.mem a (sampleAfter L A 56) ∧
-      checkpointW w16 (p+1680) a (sampleAfter L A 56) t.mem ∧
-      Rej8.Scalar.CoeffsW w16 t.mem b (sampleAfter M B 56) ∧
-      checkpointW w16 (p+1696) b (sampleAfter M B 56) t.mem
+      Rej8.CoeffsW t.mem a (sampleAfter L A 56) ∧
+      checkpointW (p+1680) a (sampleAfter L A 56) t.mem ∧
+      Rej8.CoeffsW t.mem b (sampleAfter M B 56) ∧
+      checkpointW (p+1696) b (sampleAfter M B 56) t.mem
 
-theorem bothStep0_ok {w16 : Bool} {s t : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
-    (h : BothReadyW w16 L M A B p a b s) (ht : BothInv w16 L M A B p a b s 0 t) :
-    WP isa (bothBody w16) t fun u => BothInv w16 L M A B p a b s 1 u ∧ ((u.gpr .x23).toNat≠0 ↔ 0+1≠2) := by
+theorem bothStep0_ok {s t : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
+    (h : BothReadyW L M A B p a b s) (ht : BothInv L M A B p a b s 0 t) :
+    WP isa bothBody t fun u => BothInv L M A B p a b s 1 u ∧ ((u.gpr .x23).toNat≠0 ↔ 0+1≠2) := by
   obtain ⟨kt,ft,ct,t20,t1,t23,t22,ra,rb⟩ := ht
   have sA : Region.Sub ⟨p+1680,16⟩ ⟨p,2048⟩ := Offset.sub_base p (by decide)
   have sB : Region.Sub ⟨p+1696,16⟩ ⟨p,2048⟩ := Offset.sub_base p (by decide)
   have t16 : t.gpr .x16=s.gpr .x16 := kt.get .x16
   refine WP.mono (bothBody_ok (by rw [t20,t1]; exact ra) ct) fun u hu => ?_
   rw [t1] at hu
-  have rb' : ReadyW w16 M B (p+904) (p+1696) b u := by
+  have rb' : ReadyW M B (p+904) (p+1696) b u := by
     refine rb.frame hu.keep hu.frame (by decide) ?_ ?_ ?_ ?_
     all_goals simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
     · exact ⟨h.farA.sub_left (Offset.sub_base p (by decide)),Offset.disjoint p (by decide) (by decide) (by decide)⟩
@@ -279,9 +279,9 @@ theorem bothStep0_ok {w16 : Bool} {s t : State} {p a b : Addr} {L M : List Zq} {
     by rw [hu.flag,t22,one_and_fullFlag],hu.coeffs,hu.checkpoint,rb'⟩,?_⟩
   rw [u23]; decide
 
-theorem bothStep1_ok {w16 : Bool} {s t : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
-    (h : BothReadyW w16 L M A B p a b s) (ht : BothInv w16 L M A B p a b s 1 t) :
-    WP isa (bothBody w16) t fun u => BothInv w16 L M A B p a b s 2 u ∧ ((u.gpr .x23).toNat≠0 ↔ 1+1≠2) := by
+theorem bothStep1_ok {s t : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
+    (h : BothReadyW L M A B p a b s) (ht : BothInv L M A B p a b s 1 t) :
+    WP isa bothBody t fun u => BothInv L M A B p a b s 2 u ∧ ((u.gpr .x23).toNat≠0 ↔ 1+1≠2) := by
   obtain ⟨kt,ft,ct,t20,t1,t23,t22,ca,sa,rb⟩ := ht
   have sA : Region.Sub ⟨p+1680,16⟩ ⟨p,2048⟩ := Offset.sub_base p (by decide)
   have sB : Region.Sub ⟨p+1696,16⟩ ⟨p,2048⟩ := Offset.sub_base p (by decide)
@@ -299,10 +299,10 @@ theorem bothStep1_ok {w16 : Bool} {s t : State} {p a b : Addr} {L M : List Zq} {
   · rw [u23]; decide
 
 /-- `extraBoth`'s start: the first stream's pointers, the flag and the count. -/
-theorem bothStart_ok {w16 : Bool} {s : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
-    (h : BothReadyW w16 L M A B p a b s) :
+theorem bothStart_ok {s : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
+    (h : BothReadyW L M A B p a b s) :
     WP isa (.block [.addImm .x .x20 .x19 400,.addImm .x .x1 .x19 1680,.movz .x .x22 1 0,
-      .movz .x .x23 2 0]) s (BothInv w16 L M A B p a b s 0) := by
+      .movz .x .x23 2 0]) s (BothInv L M A B p a b s 0) := by
   have hp := h.pointer
   have blk : WP isa (.block [.addImm .x .x20 .x19 400,.addImm .x .x1 .x19 1680,.movz .x .x22 1 0,
       .movz .x .x23 2 0]) s fun t => Only ([.x20]++[.x1]++[.x22]++[.x23]) s t ∧ t.gpr .x20=p+400 ∧
@@ -317,13 +317,13 @@ theorem bothStart_ok {w16 : Bool} {s : State} {p a b : Addr} {L M : List Zq} {A 
   refine WP.mono (Rej8.WP.constants blk h.constants (by rfl)) fun t ⟨⟨kt,t20,t1,t23,t22⟩,ct⟩ => ?_
   exact ⟨kt.keep.mono,by rw [kt.mem]; exact Frame.refl _ _,ct,t20,t1,t23,t22,h.left.only kt,h.right.only kt⟩
 
-theorem extraBoth_ok {w16 : Bool} {s : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
-    (h : BothReadyW w16 L M A B p a b s) :
-    WP isa (Impl.MlKem.AArch64.Paired.extraBoth w16) s
-      (BothPostW w16 (sampleAfter L A 56) (sampleAfter M B 56) p a b s) := by
+theorem extraBoth_ok {s : State} {p a b : Addr} {L M : List Zq} {A B : Nat→Byte}
+    (h : BothReadyW L M A B p a b s) :
+    WP isa Impl.MlKem.AArch64.Paired.extraBoth s
+      (BothPostW (sampleAfter L A 56) (sampleAfter M B 56) p a b s) := by
   refine WP.seq (WP.mono (bothStart_ok h) fun t i0 => ?_)
-  refine WP.seq (WP.mono (count_loop (n:=2) (cr:=.x23) (body:=bothBody w16) (by decide)
-    (BothInv w16 L M A B p a b s) (fun k hk v hv => ?_) i0) fun u hu => ?_)
+  refine WP.seq (WP.mono (count_loop (n:=2) (cr:=.x23) (body:=bothBody) (by decide)
+    (BothInv L M A B p a b s) (fun k hk v hv => ?_) i0) fun u hu => ?_)
   · rcases (show k=0 ∨ k=1 by omega_using [hk]) with rfl|rfl
     · exact bothStep0_ok h hv
     · exact bothStep1_ok h hv
@@ -351,30 +351,30 @@ variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Proof.Sha3.AArch64.Neon
 
 def stepRegs : List Reg := nextRegs++bothRegs
-structure StepPostW (w16 : Bool) (A B : Spec.Sha3.State) (L M : List Zq) (p a b c : Addr) (s t : State) : Prop where
+structure StepPostW (A B : Spec.Sha3.State) (L M : List Zq) (p a b c : Addr) (s t : State) : Prop where
  keep : Keep stepRegs s t
  frame : Frame (stepWrites p a b s.sp) s.mem t.mem
  frameFine : Frame (resumeWrites p a b s.sp) s.mem t.mem
  context : Context p a b c t
  pointer : t.gpr .x19=p
  pair : PairAt t.mem p (Spec.Sha3.keccakF A) (Spec.Sha3.keccakF B)
- left : Rej8.Scalar.CoeffsW w16 t.mem a L
- right : Rej8.Scalar.CoeffsW w16 t.mem b M
- saveLeft : checkpointW w16 (p+1680) a L t.mem
- saveRight : checkpointW w16 (p+1696) b M t.mem
+ left : Rej8.CoeffsW t.mem a L
+ right : Rej8.CoeffsW t.mem b M
+ saveLeft : checkpointW (p+1680) a L t.mem
+ saveRight : checkpointW (p+1696) b M t.mem
  flagBoth : (t.gpr .x6).toNat=if L.length=256 ∧ M.length=256 then 1 else 0
  constants : Rej8.Constants t
 
-theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.State} {L M : List Zq}
+theorem extraStep_ok {s : State} {p a b c : Addr} {A B : Spec.Sha3.State} {L M : List Zq}
  (ctx : Context p a b c s) (hp : s.gpr .x19=p) (sym : s.syms "VG_MLKEM_REJ_SHUFFLE"=c)
  (pair : PairAt s.mem p A B) (hl : L.length≤256) (hm : M.length≤256)
- (ca : Rej8.Scalar.CoeffsW w16 s.mem a L) (cb : Rej8.Scalar.CoeffsW w16 s.mem b M)
- (sa : checkpointW w16 (p+1680) a L s.mem) (sb : checkpointW w16 (p+1696) b M s.mem) :
- WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) s
- (StepPostW w16 A B (sampleAfter L (Proof.Sha3.byteOf (Spec.Sha3.keccakF A)) 56)
+ (ca : Rej8.CoeffsW s.mem a L) (cb : Rej8.CoeffsW s.mem b M)
+ (sa : checkpointW (p+1680) a L s.mem) (sb : checkpointW (p+1696) b M s.mem) :
+ WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3) s
+ (StepPostW A B (sampleAfter L (Proof.Sha3.byteOf (Spec.Sha3.keccakF A)) 56)
  (sampleAfter M (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) 56) p a b c s) := by
- have grouped : WP isa (.seq (nextBlock sha3) (Impl.MlKem.AArch64.Paired.extraBoth w16)) s
-     (StepPostW w16 A B (sampleAfter L (Proof.Sha3.byteOf (Spec.Sha3.keccakF A)) 56)
+ have grouped : WP isa (.seq (nextBlock sha3) Impl.MlKem.AArch64.Paired.extraBoth) s
+     (StepPostW A B (sampleAfter L (Proof.Sha3.byteOf (Spec.Sha3.keccakF A)) 56)
        (sampleAfter M (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) 56) p a b c s) := by
   refine WP.seq (WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp48 ctx.stkP) fun u h hsym => ?_)
   rcases h with ⟨ku,fu,precise,up,pu,ra,rb,cs,ut⟩
@@ -402,10 +402,10 @@ theorem extraStep_ok {w16 : Bool} {s : State} {p a b c : Addr} {A B : Spec.Sha3.
    · exact ctx.stkP.sub_left (Offset.sub_base p (by omega_using [ho]))
   have usa := checkpoint_frame sa precise (checkpoints (Or.inl rfl))
   have usb := checkpoint_frame sb precise (checkpoints (Or.inr rfl))
-  have ea := cu.envW (w16 := w16) ux (N:=56) (off:=400) (by decide) (by decide) (Or.inl rfl) (fun i hi=>ra.byte hi)
-  have eb := cu.envW (w16 := w16) ux (N:=56) (off:=904) (by decide) (by decide) (Or.inr rfl) (fun i hi=>rb.byte hi)
+  have ea := cu.envW ux (N:=56) (off:=400) (by decide) (by decide) (Or.inl rfl) (fun i hi=>ra.byte hi)
+  have eb := cu.envW ux (N:=56) (off:=904) (by decide) (by decide) (Or.inr rfl) (fun i hi=>rb.byte hi)
   have iw {o l : Nat} (h : o+l≤2048) := Noise.inScratch cu.scratch h (by decide)
-  have ready : BothReadyW w16 L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
+  have ready : BothReadyW L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
       (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b u :=
     ⟨up,cu.scratch,cu.farA,cu.farB,cu.apart,
       ⟨ea,hl,ua,usa,iw (o:=1680) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1688) (by decide),
@@ -463,9 +463,9 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem VG.Proof.Sha3
 
-theorem advance_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State} {n : Nat}
-    (h : ProgressW w16 A B n p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
-    WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) s (AdvancedW w16 A B (n+1) p a b c s) := by
+theorem advance_ok {A B : Spec.Sha3.State} {p a b c : Addr} {s : State} {n : Nat}
+    (h : ProgressW A B n p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
+    WP isa (Impl.MlKem.AArch64.Paired.extraStep sha3) s (AdvancedW A B (n+1) p a b c s) := by
   have run := extraStep_ok (sha3 := sha3) h.context h.ptr hs h.pair (accepted_length A n) (accepted_length B n)
     h.left h.right h.saveLeft h.saveRight
   have ea : sampleAfter (accepted A n) (byteOf (Spec.Sha3.keccakF (iterF n A))) 56=accepted A (n+1) :=
@@ -477,9 +477,9 @@ theorem advance_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : St
   exact ⟨ht.keep.mono (by decide),ht.frameFine,
     ⟨ht.context,ht.pointer,ht.pair,ht.left,ht.right,ht.saveLeft,ht.saveRight⟩,ht.flagBoth⟩
 
-theorem extraPair_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
-    (h : ProgressW w16 A B 3 p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
-    WP isa (Impl.MlKem.AArch64.Paired.extraPair sha3 w16) s (ResumePostW w16 A B p a b s) :=
+theorem extraPair_ok {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
+    (h : ProgressW A B 3 p a b c s) (hs : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) :
+    WP isa (Impl.MlKem.AArch64.Paired.extraPair sha3) s (ResumePostW A B p a b s) :=
   resume_ok (sha3 := sha3) (fun _ ht hs=>advance_ok (sha3 := sha3) ht hs) h hs
 
 end VG.Proof.MlKem.AArch64.Paired
@@ -494,28 +494,28 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def finishCode (sha3 : Impl.Sha3.AArch64.PairKernel) (w16 : Bool := false) : Prog isa := .seq
-  (.ite (.zero .x .x6) (Impl.MlKem.AArch64.Paired.extraPairCall sha3 w16) (.block []))
+def finishCode (sha3 : Impl.Sha3.AArch64.PairKernel) : Prog isa := .seq
+  (.ite (.zero .x .x6) (Impl.MlKem.AArch64.Paired.extraPairCall sha3) (.block []))
   (.block (Impl.MlKem.AArch64.Paired.saved.zipIdx.reverse.map fun (r,i)=>
     .ldr .x r .x19 (1800+8*i)))
 
-structure PairPostW (w16 : Bool) (A B : Spec.Sha3.State) (p a b : Addr) (s t : State) : Prop where
+structure PairPostW (A B : Spec.Sha3.State) (p a b : Addr) (s t : State) : Prop where
   keep : Keep pairRegs s t
   frame : Frame (stepWrites p a b s.sp) s.mem t.mem
-  left : CoeffsUpToW w16 t.mem a (accepted A 5).length (Sample.cvW w16 (accepted A 5)) (fun _=>0)
-  reducedLeft : ReducedW (cw w16) t.mem a
-  right : CoeffsUpToW w16 t.mem b (accepted B 5).length (Sample.cvW w16 (accepted B 5)) (fun _=>0)
-  reducedRight : ReducedW (cw w16) t.mem b
+  left : CoeffsUpToW true t.mem a (accepted A 5).length (Sample.cvW (accepted A 5)) (fun _=>0)
+  reducedLeft : ReducedW (cw true) t.mem a
+  right : CoeffsUpToW true t.mem b (accepted B 5).length (Sample.cvW (accepted B 5)) (fun _=>0)
+  reducedRight : ReducedW (cw true) t.mem b
   status : t.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64
     (if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0)
 
-theorem finish_ok {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {initial s : State}
+theorem finish_ok {A B : Spec.Sha3.State} {p a b c : Addr} {initial s : State}
     (hk : Keep pairWorkingRegs initial s) (hm : Frame (stepWrites p a b initial.sp) initial.mem s.mem)
-    (sv : Noise.Saved p initial s.mem) (h : ProgressW w16 A B 3 p a b c s)
+    (sv : Noise.Saved p initial s.mem) (h : ProgressW A B 3 p a b c s)
     (sy : s.syms "VG_MLKEM_REJ_SHUFFLE"=c)
     (hf : (s.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0)
     (hs : s.gpr .x24=initial.gpr .x24) (hb : initial.gpr .x24=0 ∨ initial.gpr .x24=1) :
-    WP isa (finishCode sha3 w16) s (PairPostW w16 A B p a b initial) := by
+    WP isa (finishCode sha3) s (PairPostW A B p a b initial) := by
   refine WP.seq (WP.mono (finish_branch (sha3 := sha3) (fun _ ht st=>advance_ok (sha3 := sha3) ht st) h sy hf (by rw [hs]; exact hb))
     fun t ht=>?_)
   have kt : Keep pairWorkingRegs initial t := (hk.trans ht.keep).mono (by decide)

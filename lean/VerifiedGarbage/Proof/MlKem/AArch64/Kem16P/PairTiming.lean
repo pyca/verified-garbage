@@ -299,7 +299,7 @@ theorem prepareP_relCT (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed 
       (by rw [ku₁.sp, ku₂.sp, sp]) hR hsd' hB
       (sinvP_zero h19₁ h20₁ h21₁ pair₁) (sinvP_zero h19₂ h20₂ h21₂ pair₂)
 
-theorem beginP_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed outA outB table st R B₀ : Addr}
+theorem beginP_relCT (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed outA outB table st R B₀ : Addr}
     {sb ss a b N₀ m oa ob : Nat} (hN : N₀ + 2 < 256)
     (hbo : Impl.MlKem.AArch64.Kem16P.bufOff bt (N₀ + 2) < 65536)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N₀)
@@ -311,10 +311,10 @@ theorem beginP_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : Stat
     (sp : σ₁.sp = σ₂.sp)
     (seedA : seedState σ₁.mem seed a L.k = seedState σ₂.mem seed a L.k)
     (seedB : seedState σ₁.mem seed b L.k = seedState σ₂.mem seed b L.k) :
-    RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginPCode sha3 L sd bt sb ss a b N₀ m oa ob w16)
-      (fun t v => BeginPPostW w16 (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) p outA outB
+    RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginPCode sha3 L sd bt sb ss a b N₀ m oa ob)
+      (fun t v => BeginPPostW (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) p outA outB
           table st R B₀ N₀ m σ₁ t ∧
-        BeginPPostW w16 (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed b L.k) p outA outB
+        BeginPPostW (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed b L.k) p outA outB
           table st R B₀ N₀ m σ₂ v) := by
   let R' := fun t v : State => Prepared3 (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) oa ob p outA outB table σ₁ t ∧
     Prepared3 (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed b L.k) oa ob p outA outB table σ₂ v
@@ -325,12 +325,12 @@ theorem beginP_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : Stat
       exec_post (prepareP_ok (sha3 := sha3) L sd bt hN hbo hss hsb h₁ hh₁ hR hsd' hB) et,
       exec_post (prepareP_ok (sha3 := sha3) L sd bt hN hbo hss hsb h₂ hh₂ hR hsd' hB) ev⟩
   have grouped : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
-      (.seq (prepareP sha3 L sd bt sb ss a b N₀ m) (Impl.MlKem.AArch64.Paired.rejectBoth oa ob w16)) (fun _ _ => True) := by
+      (.seq (prepareP sha3 L sd bt sb ss a b N₀ m) (Impl.MlKem.AArch64.Paired.rejectBoth oa ob)) (fun _ _ => True) := by
     refine RelCT.seq start ?_
     intro t v tr ur t' v' h et ev
     exact parse_relCT hoa hob h.1.ready (by rw [seedA, seedB]; exact h.2.ready)
       (h.1.keep.sp.trans (sp.trans h.2.keep.sp.symm)) t v tr ur t' v' ⟨rfl, rfl⟩ et ev
-  have trace : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginPCode sha3 L sd bt sb ss a b N₀ m oa ob w16)
+  have trace : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginPCode sha3 L sd bt sb ss a b N₀ m oa ob)
       (fun _ _ => True) :=
     RelCT.assoc grouped
   intro t v tr ur t' v' h et ev
@@ -340,7 +340,7 @@ theorem beginP_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : Stat
     exec_post (beginP_ok (sha3 := sha3) L sd bt hN hbo hss hsb hoa hob h₂ hh₂ hR hsd' hB) ev⟩
 
 /-- **A pair computing PRF outputs** leaks only public pointers and the public seed. -/
-theorem pairPCode_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed outA outB table st R B₀ : Addr}
+theorem pairPCode_relCT (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : State} {p seed outA outB table st R B₀ : Addr}
     {sb ss a N₀ m oa ob : Nat} (hN : N₀ + 2 < 256)
     (hbo : Impl.MlKem.AArch64.Kem16P.bufOff bt (N₀ + 2) < 65536)
     (h4 : 4096 ≤ Impl.MlKem.AArch64.Kem16P.bufOff bt N₀)
@@ -353,14 +353,14 @@ theorem pairPCode_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : S
     (seedA : seedState σ₁.mem seed a L.k = seedState σ₂.mem seed a L.k)
     (seedB : seedState σ₁.mem seed (a+1) L.k = seedState σ₂.mem seed (a+1) L.k) :
     RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
-      (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m oa ob w16) (finishCode sha3 w16)) (fun _ _ => True) := by
+      (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m oa ob) (finishCode sha3)) (fun _ _ => True) := by
   let R' := fun t v : State =>
-    BeginPPostW w16 (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed (a+1) L.k) p outA outB table st R B₀
+    BeginPPostW (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed (a+1) L.k) p outA outB table st R B₀
       N₀ m σ₁ t ∧
-    BeginPPostW w16 (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed (a+1) L.k) p outA outB table st R B₀
+    BeginPPostW (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed (a+1) L.k) p outA outB table st R B₀
       N₀ m σ₂ v ∧
     t.syms = σ₁.syms ∧ v.syms = σ₂.syms
-  have start : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m oa ob w16) R' := by
+  have start : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m oa ob) R' := by
     intro t v tr ur t' v' h et ev
     rcases h with ⟨ht, hv⟩; subst t; subst v
     have hh := beginP_relCT (sha3 := sha3) L sd bt hN hbo h4 hss hsb hoa hob h₁ hh₁ h₂ hh₂ hR hsd' hB sp seedA seedB
@@ -375,8 +375,8 @@ theorem pairPCode_relCT {w16 : Bool} (L : KemLay) (sd bt : Nat) {σ₁ σ₂ : S
 
 theorem pairP_exec {sb ss off sd bt : Nat} {L : KemLay} {a N₀ m : Nat} {s t : State} {tr : List Leak}
     (h : Exec isa (Impl.MlKem.AArch64.Kem16P.pairP sha3 sb ss off sd bt L a N₀ m) s tr t) :
-    Exec isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m (off+1024*a) (off+1024*(a+1)) true)
-      (finishCode sha3 true)) s tr t := by
+    Exec isa (.seq (beginPCode sha3 L sd bt sb ss a (a+1) N₀ m (off+1024*a) (off+1024*(a+1)))
+      (finishCode sha3)) s tr t := by
   simp only [Impl.MlKem.AArch64.Kem16P.pairP, seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h
   obtain ⟨_,_,_,rfl,es,h⟩ := seq_parts h

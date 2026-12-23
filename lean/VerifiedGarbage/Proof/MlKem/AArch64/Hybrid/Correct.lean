@@ -19,7 +19,7 @@ section
 # The hashing encapsulation after the matrix
 
 `tailHN_ok`: `H(ek)`, the first 32 bytes of the third state, into `HB`, and
-`G(m ‖ H(ek))` (`Hybrid.tailH`), with `Â` stored with 16 bits (`w16`) or 32.
+`G(m ‖ H(ek))` (`Hybrid.tailH`), with `Â` stored with 16 bits.
 -/
 
 @[expose] public section
@@ -48,8 +48,8 @@ theorem bytesAt_squeeze (m : Mem) (p : Addr) : bytesAt m p 32 = squeezeFrom 136 
     simp only [bytesAt, List.getElem_map, List.getElem_range]
 
 /-- What the tail leaves, after the first `n` entries of `Â`. -/
-structure AfterTN (w16 : Bool) (P : KemLay) (s₀ : State) (ρ : List Byte) (n : Nat) (s : State) : Prop where
-  b : BInvW w16 P (enL P) s₀ s.mem ρ n s
+structure AfterTN (P : KemLay) (s₀ : State) (ρ : List Byte) (n : Nat) (s : State) : Prop where
+  b : BInvW P (enL P) s₀ s.mem ρ n s
   key : bytesAt s.mem (kA s₀ 2) 32 = (gE P s₀).1
   r : bytesAt s.mem (sA (enL P) s₀ RB) 32 = (gE P s₀).2
   m : bytesAt s.mem (sA (enL P) s₀ MB) 32 = mE s₀
@@ -62,17 +62,17 @@ abbrev tailW (P : KemLay) (s₀ : State) : List Region :=
       ⟨kA s₀ ((enL P).slot 1) + BitVec.ofNat 64 0, 32⟩, ⟨kA s₀ (enL P).sc + BitVec.ofNat 64 RB, 32⟩]
 
 /-- The tail, after the first `n` entries of `Â`, with what it writes. -/
-theorem tailHN_ok {w16 : Bool} (hash : FixedHash.HashFn) {nm : String}
+theorem tailHN_ok (hash : FixedHash.HashFn) {nm : String}
     (hG : FixedHash.HashCorrect hash nm .x27 ST WK 72 6 [⟨.x27,MB,32⟩,⟨.x27,HB,32⟩]
       [⟨.x26,0,32⟩,⟨.x27,RB,32⟩])
     {s₀ sB : State} (hp : Pre P (enL P) s₀) {ρ : List Byte} {n : Nat} (hn : n ≤ P.k*P.k)
-    (hB : BInvW w16 P (enL P) s₀ sB.mem ρ n sB)
+    (hB : BInvW P (enL P) s₀ sB.mem ρ n sB)
     (hm : bytesAt sB.mem (sA (enL P) s₀ MB) 32 = mE s₀)
     (hst : stateAt sB.mem (kA s₀ (enL P).sc) =
       Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 (BitVec.ofNat 8 6) (ekE P s₀)))
     (hd : Proof.Sha3.AArch64.D8 nm sB) :
     WP isa (Impl.MlKem.AArch64.Hybrid.tailH hash) sB fun s =>
-      AfterTN w16 P s₀ ρ n s ∧ Frame (tailW P s₀) sB.mem s.mem := by
+      AfterTN P s₀ ρ n s ∧ Frame (tailW P s₀) sB.mem s.mem := by
   have hw := hp.wf
   -- `H(ek)`
   refine WP.seq (WP.mono_syms (KeyGen.copy_ok (S := kA s₀ 4) (D := kA s₀ 4) (so := KEM.ST) (dO := HB)

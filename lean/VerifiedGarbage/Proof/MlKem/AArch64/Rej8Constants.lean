@@ -23,7 +23,7 @@ def vectorConsts : List Instr :=
  maskVec .v16 [0,1,1,2,3,4,4,5,6,7,7,8,9,10,10,11] ++
  maskVec .v17 [255,15,0,0,255,15,0,0,255,15,0,0,255,15,0,0] ++
  maskVec .v20 [1,1,2,1,4,1,8,1,16,1,32,1,64,1,128,1] ++
- [.movz .x .x9 3329 0,.vop (.dup .h8 .v19 .x9),.vop (.movi0 .v21)]
+ [.movz .x .x9 3329 0,.vop (.dup .h8 .v19 .x9)]
 
 theorem gatherIndex_value : gatherIndex=0x0b0a0a09080707060504040302010100#128 := by
   apply vbyte_ext
@@ -46,23 +46,21 @@ theorem vectorConsts_ok (s : State) : WP isa (.block vectorConsts) s fun u =>
       3, .vop (.ins .d2 .v20 1 .x9)] from by decide +kernel)]
   simp only [List.cons_append, List.nil_append]
   rrun [RegUpd.sp_write,RegUpd.sp_setV]
-  refine ⟨?_,?_,?_,?_,?_,?_⟩
+  refine ⟨?_,?_,?_,?_,?_⟩
   · refine ⟨?_,rfl,rfl,rfl,?_⟩
     · intro r hr
       simp only [List.mem_singleton] at hr
       simp [State.write,State.setV,hr]
     · intro r hr
-      have hn : r≠.v16 ∧ r≠.v17 ∧ r≠.v19 ∧ r≠.v20 ∧ r≠.v21 := by
+      have hn : r≠.v16 ∧ r≠.v17 ∧ r≠.v19 ∧ r≠.v20 := by
         simp only [VG.AArch64.preservedV,List.mem_cons,List.not_mem_nil,or_false] at hr
         rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-      simp only [RegUpd.v_write,RegUpd.v_setV,hn.1,hn.2.1,hn.2.2.1,hn.2.2.2.1,hn.2.2.2.2,ite_false]
+      simp only [RegUpd.v_write,RegUpd.v_setV,hn.1,hn.2.1,hn.2.2.1,hn.2.2.2,ite_false]
   · rw [gatherIndex_value]
     rfl
   · rfl
   · exact (by decide +kernel : ∀i<8,vhalf 0x0d010d010d010d010d010d010d010d01#128 i=3329)
   · exact (by decide +kernel : ∀i<8,vhalf 0x01800140012001100108010401020101#128 i=BitVec.ofNat 16 (256+2^i))
-  · exact (by decide +kernel : ∀i<8,vhalf 0#128 i=0)
-
 
 theorem address_ok (s : State) :
     WP isa (.block [.adrSym .x16 "VG_MLKEM_REJ_SHUFFLE"]) s fun u =>
@@ -96,8 +94,7 @@ theorem constants_ok (s : State) (hw : InRegions s.wr (s.gpr .x19+1408) 8) :
   refine WP.mono (WP.keepV (by decide) tail) fun u ⟨⟨hk,hm,hs⟩,hv⟩ => ?_
   refine ⟨(ha.trans hk).mono (by decide),?_,?_,?_⟩
   · exact ⟨by rw [hv]; exact hac.index,by rw [hv]; exact hac.mask,
-      by simpa only [hv] using hac.q,by simpa only [hv] using hac.weights,
-      by simpa only [hv] using hac.zero⟩
+      by simpa only [hv] using hac.q,by simpa only [hv] using hac.weights⟩
   · rw [hm,ham,ha.get .x19]
   · exact hs
 

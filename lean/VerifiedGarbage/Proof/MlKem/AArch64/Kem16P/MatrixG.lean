@@ -113,10 +113,10 @@ theorem gAfter_sub {s₀ : State} (hp : Pre P (enL P) s₀) {e : Nat} (he : e < 
 
 /-- The paired matrix's invariant after the singleton computing `G`. -/
 theorem BInvW.singletonG {s₀ s t : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀) {ρ : List Byte}
-    {e : Nat} (he : e < P.k * P.k) (h : BInvW true P (enL P) s₀ s.mem ρ e s)
-    (ht : GPost true (matSeed ρ (e / P.k) (e % P.k)) (sA (enL P) s₀ SS) (aP (enL P) s₀ e) (kA s₀ (enL P).sc)
+    {e : Nat} (he : e < P.k * P.k) (h : BInvW P (enL P) s₀ s.mem ρ e s)
+    (ht : GPost (matSeed ρ (e / P.k) (e % P.k)) (sA (enL P) s₀ SS) (aP (enL P) s₀ e) (kA s₀ (enL P).sc)
       (kA s₀ 2) (gB₀ P s₀) 0 s t) :
-    BInvW true P (enL P) s₀ t.mem ρ (e + 1) t := by
+    BInvW P (enL P) s₀ t.mem ρ (e + 1) t := by
   have hw := hp.wf
   obtain fr : Frame (gWritesM P s₀ e) s.mem t.mem := by
     obtain f := ht.frame; rw [h.kb.sp] at f; exact f
@@ -224,13 +224,13 @@ theorem singleton_gIn {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P 
 /-- **The singleton computing `G` and PRF outputs** `0`, …, `3`, sampling entry `e`
 after the pairs hashing `ek`. -/
 theorem singleton_stepG {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀) {ρ : List Byte}
-    {e : Nat} (he : e < P.k * P.k) (h : BInvW true P (enL P) s₀ s.mem ρ e s) (tb : MT3 P (enL P) s₀ s)
+    {e : Nat} (he : e < P.k * P.k) (h : BInvW P (enL P) s₀ s.mem ρ e s) (tb : MT3 P (enL P) s₀ s)
     (hm : bytesAt s.mem (sA (enL P) s₀ MB) 32 = mE s₀)
     (hst : stateAt s.mem (kA s₀ (enL P).sc) =
       Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 (BitVec.ofNat 8 6) (ekE P s₀)))
     (hkey : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ 2, 32⟩) :
     WP isa (Impl.MlKem.AArch64.Kem16P.lastG sha3 P e 0) s fun t => ∃ mG, GOk P s₀ mG ∧
-      PInvW true P (enL P) s₀ mG ρ (e + 1) 4 t ∧ MT3 P (enL P) s₀ t ∧ t.gpr .x30 = s.gpr .x30 := by
+      PInvW P (enL P) s₀ mG ρ (e + 1) 4 t ∧ MT3 P (enL P) s₀ t ∧ t.gpr .x30 = s.gpr .x30 := by
   have hw := hp.wf
   have hf := hw.facts
   have hkk : P.k * P.k ≤ 16 := hf.2.2.1
@@ -283,14 +283,14 @@ theorem singleton_stepG {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 
 
 /-- `singleton_stepG`, called. -/
 theorem singleton_stepG_call {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (enL P) s₀) {ρ : List Byte}
-    {e : Nat} (he : e < P.k * P.k) (h : BInvW true P (enL P) s₀ s.mem ρ e s) (tb : MT3 P (enL P) s₀ s)
+    {e : Nat} (he : e < P.k * P.k) (h : BInvW P (enL P) s₀ s.mem ρ e s) (tb : MT3 P (enL P) s₀ s)
     (hm : bytesAt s.mem (sA (enL P) s₀ MB) 32 = mE s₀)
     (hst : stateAt s.mem (kA s₀ (enL P).sc) =
       Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 (BitVec.ofNat 8 6) (ekE P s₀)))
     (hkey : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ 2, 32⟩) :
     WP isa (Impl.MlKem.AArch64.Kem16P.lastGCall sha3 P e 0) s fun t => ∃ mG, GOk P s₀ mG ∧
-      PInvW true P (enL P) s₀ mG ρ (e + 1) 4 t ∧ MT3 P (enL P) s₀ t := by
-  obtain h' : BInvW true P (enL P) s₀ s.callEntry.mem ρ e s.callEntry :=
+      PInvW P (enL P) s₀ mG ρ (e + 1) 4 t ∧ MT3 P (enL P) s₀ t := by
+  obtain h' : BInvW P (enL P) s₀ s.callEntry.mem ρ e s.callEntry :=
     ⟨h.kb.callEntry, h.fr, h.rho, by rw [State.callEntry_gpr s (by decide)]; exact h.acc, h.red, h.res⟩
   obtain ⟨tr, t, ex, ⟨mG, g, hi, ht, h30⟩⟩ := singleton_stepG (sha3 := sha3) hp hk he h' tb.callEntry hm hst hkey
   obtain hr : isa.ret s.callEntry t = some t := by
@@ -311,10 +311,10 @@ theorem matrixG_ok {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (en
     (hM : Hybrid.MsgOk P (enL P) (ekM P) s₀) (ho : HashOk P (Impl.MlKem.AArch64.Hybrid.ekSrc P))
     (hodd : P.k * P.k % 2 = 1) {mA : Mem} {ρ : List Byte}
     (hmA : bytesAt mA (sA (enL P) s₀ MB) 32 = mE s₀)
-    (h : HInvW true P (enL P) (ekM P) s₀ mA ρ (ekE P s₀) 0 0 s) (tb : MT3 P (enL P) s₀ s)
+    (h : HInvW P (enL P) (ekM P) s₀ mA ρ (ekE P s₀) 0 0 s) (tb : MT3 P (enL P) s₀ s)
     (hkey : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨kA s₀ 2, 32⟩) :
     WP isa (Impl.MlKem.AArch64.Kem16P.matrixG sha3 P (Impl.MlKem.AArch64.Hybrid.ekSrc P)) s fun t => ∃ mG,
-      GOk P s₀ mG ∧ PInvW true P (enL P) s₀ mG ρ (P.k * P.k)
+      GOk P s₀ mG ∧ PInvW P (enL P) s₀ mG ρ (P.k * P.k)
         (Impl.MlKem.AArch64.Kem16P.placedG P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Hybrid.ekSrc P))) t ∧
       MT3 P (enL P) s₀ t := by
   have hw := hp.wf
@@ -333,7 +333,7 @@ theorem matrixG_ok {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (en
   apply WPs.seqs (by simp)
   refine WPs.append (WPs.append ?_)
   -- The pairs hashing `ek`.
-  refine WPs.mono (WPs.range (I := fun i t => HInvW true P (enL P) (ekM P) s₀ mA ρ (ekE P s₀) (2 * i) i t ∧
+  refine WPs.mono (WPs.range (I := fun i t => HInvW P (enL P) (ekM P) s₀ mA ρ (ekE P s₀) (2 * i) i t ∧
       MT3 P (enL P) s₀ t ∧ t.syms = s.syms)
     (fun i hi t ht => ?_) ⟨h, tb, rfl⟩) fun t ht => ?_
   · have hb' : 136 * (3 * i + 2) < (ekM P).S.len := by
@@ -353,7 +353,7 @@ theorem matrixG_ok {s₀ s : State} (hp : Pre P (enL P) s₀) (hk : Stk128 P (en
     (by rw [bytesAt_frame ht.1.fr (mb_bW3 hp hk) (by decide)]; exact hmA) hst (by rw [ht.2.2]; exact hkey))
     fun u ⟨mG, gu, pu, mu⟩ => ?_)
   -- The pairs computing the other PRF outputs.
-  refine WPs.mono (WPs.range (I := fun j t => PInvW true P (enL P) s₀ mG ρ (2 * (H + j) + 1)
+  refine WPs.mono (WPs.range (I := fun j t => PInvW P (enL P) s₀ mG ρ (2 * (H + j) + 1)
       (min (Impl.MlKem.AArch64.Kem16P.placedG P H) (4 + 3 * j)) t ∧ MT3 P (enL P) s₀ t)
     (fun j hj t ht => ?_) ⟨⟨by rw [Nat.add_zero]; exact pu.b, pu.fr, fun N hN => pu.prf N (by omega_arith)⟩, mu⟩)
     fun t ht => ?_

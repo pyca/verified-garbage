@@ -402,11 +402,11 @@ theorem tailJP_ok {s₀ u : State} (hp : Pre P (deL P) s₀) (hk : Stk128 P (deL
     (ho : HashOk P (Impl.MlKem.AArch64.Kem16.jSrc P)) {mA : Mem} {ρ : List Byte}
     (kp : bytesAt mA (sA (deL P) s₀ KP) 32 = (gD P s₀).1) (r : bytesAt mA (sA (deL P) s₀ RB) 32 = (gD P s₀).2)
     (m : bytesAt mA (sA (deL P) s₀ MB) 32 = mD P s₀)
-    (hu : HInvW true P (deL P) (jM P) s₀ mA ρ (jE P s₀)
+    (hu : HInvW P (deL P) (jM P) s₀ mA ρ (jE P s₀)
       (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) (Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) u)
     (mu : MT3 P (deL P) s₀ u) :
     WP isa (.block Impl.MlKem.AArch64.Kem16.tailJ) u fun v => DOk P s₀ v.mem ∧
-      PInvW true P (deL P) s₀ v.mem ρ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) 0 v ∧
+      PInvW P (deL P) s₀ v.mem ρ (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) 0 v ∧
       MT3 P (deL P) s₀ v := by
   have hw := hp.wf
   have hst := hu.hash
@@ -444,7 +444,7 @@ theorem fused_c_P_ok' {nm : String} (valid : PrfValidW P (deL P) prf nm)
     (hn : 2 * P.k ≤ n) {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.MatAt}
     (hb : MatBase P (deL P) (atX19 s₀ (kA s₀ ((deL P).slot 0) + BitVec.ofNat 64 (384 * P.k))) M Ma)
     (htr : Optimized.TransformTables sB)
-    (kbB : KB P (deL P) s₀ sB) (ok : MatOk true P (deL P) s₀ 3 (CB P) M)
+    (kbB : KB P (deL P) s₀ sB) (ok : MatOk P (deL P) s₀ 3 (CB P) M)
     (red : ∀ {i j : Nat}, i < P.k → j < P.k → ReducedW (cw true) sB.mem (M.pos i j))
     (hd : DOk P s₀ sB.mem)
     (ht : Dot.GammaArtifact sB.mem (sB.syms "VG_MLKEM_GAMMA"))
@@ -458,7 +458,7 @@ theorem fused_c_P_ok' {nm : String} (valid : PrfValidW P (deL P) prf nm)
         WP isa (.seq (Impl.MlKem.AArch64.keyTo14 P) (.block (deSel ++ P.kemEpilogue))) s₃
           (DoneW P s₀ M sB.mem (sB.gpr .x24)) := by
   have hw := hp.wf
-  have e0 : EInvW true P (deL P) s₀ M 3 (CB P) sB.mem sB.mem (sB.gpr .x24) (gD P s₀).2 (mD P s₀) 0 0 sB :=
+  have e0 : EInvW P (deL P) s₀ M 3 (CB P) sB.mem sB.mem (sB.gpr .x24) (gD P s₀).2 (mD P s₀) 0 0 sB :=
     ⟨kbB, rfl, hd.r, hd.m, ok, fun i hi j hj => ⟨red hi hj, rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _),
       fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩
   -- `c'`
@@ -474,7 +474,7 @@ theorem fused_c_P_ok' {nm : String} (valid : PrfValidW P (deL P) prf nm)
     · exact noiseW_far hp hr (by lom) (.inl (by lom)) r hh
     · exact far_encW hp h1 h2 h3 r hh
   have c₁ : bytesAt s₁.mem (sA (deL P) s₀ (CB P)) P.ctLen = cprW P s₀ M sB.mem :=
-    ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW true M sB.mem) (gD P s₀).2 i))
+    ct_at (U := fun i => compressEncode P.du (KPke.encU P.params (aMW M sB.mem) (gD P s₀).2 i))
       (fun i hi => by rw [ptr_add]; exact e₁.u i hi) (by rw [ptr_add]; exact e₁.v)
   have kp₁ : bytesAt s₁.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 := by
     rw [bytesAt_frame e₁.fr (far₁ (by decide) (by decide) (by decide)) (by decide)]
@@ -508,7 +508,7 @@ theorem fused_c_P_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
     (hn : 2 * P.k ≤ n) {M : MatLoc} {Ma : Impl.MlKem.AArch64.Kem16.MatAt}
     (hb : MatBase P (deL P) (atX19 s₀ (kA s₀ ((deL P).slot 0) + BitVec.ofNat 64 (384 * P.k))) M Ma)
     (htr : Optimized.TransformTables sB)
-    (kbB : KB P (deL P) s₀ sB) (ok : MatOk true P (deL P) s₀ 3 (CB P) M)
+    (kbB : KB P (deL P) s₀ sB) (ok : MatOk P (deL P) s₀ 3 (CB P) M)
     (red : ∀ {i j : Nat}, i < P.k → j < P.k → ReducedW (cw true) sB.mem (M.pos i j))
     (hd : DOk P s₀ sB.mem)
     (ht : Dot.GammaArtifact sB.mem (sB.syms "VG_MLKEM_GAMMA"))
@@ -535,7 +535,7 @@ theorem decapsRestP_ok {nm : String} (valid : PrfValidW P (deL P) prf nm)
         (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P)))
     (depthM : (Impl.MlKem.AArch64.Kem16P.matrixP sha3 P (Impl.MlKem.AArch64.Kem16.jSrc P)
       (.block Impl.MlKem.AArch64.Kem16.tailJ)).aarch64Depth ≤ 8) (h8d : Proof.Sha3.AArch64.D8 nm s₀)
-    {sJ : State} (hJ : HInvW true P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ ∧ MT3 P (deL P) s₀ sJ ∧
+    {sJ : State} (hJ : HInvW P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ ∧ MT3 P (deL P) s₀ sJ ∧
       bytesAt sJ.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt sJ.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
       bytesAt sJ.mem (sA (deL P) s₀ MB) 32 = mD P s₀)
     (tj : Optimized.Tables sJ) (tsJ : TStk sJ) (syJ : sJ.syms = s₀.syms) :
@@ -670,7 +670,7 @@ theorem prefixJP (hash : FixedHash.HashFn) {nm : String}
     (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
-      HInvW true P (deL P) (jM P) s₀ t.mem (rhoD P s₀) (jE P s₀) 0 0 t ∧ MT3 P (deL P) s₀ t ∧
+      HInvW P (deL P) (jM P) s₀ t.mem (rhoD P s₀) (jE P s₀) 0 0 t ∧ MT3 P (deL P) s₀ t ∧
       bytesAt t.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt t.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
       bytesAt t.mem (sA (deL P) s₀ MB) 32 = mD P s₀ := by
   have hw := hp.wf
@@ -698,7 +698,7 @@ theorem prefixJPT (hash : FixedHash.HashFn) {nm : String}
     (h8d : Proof.Sha3.AArch64.D8 nm s₀) :
     WP isa (.seq (Impl.MlKem.AArch64.FixedHashDecaps.deStartUsing hash P)
       (.block (Impl.MlKem.AArch64.Kem16.startJ P))) s₀ fun t =>
-      HInvW true P (deL P) (jM P) s₀ t.mem (rhoD P s₀) (jE P s₀) 0 0 t ∧ MT3 P (deL P) s₀ t ∧
+      HInvW P (deL P) (jM P) s₀ t.mem (rhoD P s₀) (jE P s₀) 0 0 t ∧ MT3 P (deL P) s₀ t ∧
       bytesAt t.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt t.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
       bytesAt t.mem (sA (deL P) s₀ MB) 32 = mD P s₀ ∧
       Optimized.Tables t ∧ TStk t ∧ t.syms = s₀.syms := by
@@ -720,7 +720,7 @@ theorem prefixJPT (hash : FixedHash.HashFn) {nm : String}
 /-- What `startJ` leaves, with the tables and their stack apart: what the matrix and `J` need. -/
 theorem jPost_of {s₀ sJ : State} (hp : Pre P (deL P) s₀) (hJ : Hybrid.AfterJ P s₀ sJ) (tj : Tables sJ)
     (tsJ : TStk sJ) :
-    HInvW true P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ ∧ MT3 P (deL P) s₀ sJ ∧
+    HInvW P (deL P) (jM P) s₀ sJ.mem (rhoD P s₀) (jE P s₀) 0 0 sJ ∧ MT3 P (deL P) s₀ sJ ∧
       bytesAt sJ.mem (sA (deL P) s₀ KP) 32 = (gD P s₀).1 ∧ bytesAt sJ.mem (sA (deL P) s₀ RB) 32 = (gD P s₀).2 ∧
       bytesAt sJ.mem (sA (deL P) s₀ MB) 32 = mD P s₀ :=
   ⟨⟨BInvW.zero hJ.a.kb hJ.a.x24 hJ.a.rho, Frame.refl _ _, by rw [Hybrid.hstate_zero]; exact hJ.zero,
@@ -759,11 +759,11 @@ theorem decapsRestP_ct (prf : Nat → Nat → Prog isa) {nm : String}
       ∀ name ∈ restSymbols, s.syms name = u.syms name)
     (called : s.syms nm = u.syms nm)
     {sJ uJ : State}
-    (hsA : HInvW true P (deL P) (jM P) s sJ.mem (rhoD P s) (jE P s) 0 0 sJ ∧ MT3 P (deL P) s sJ ∧
+    (hsA : HInvW P (deL P) (jM P) s sJ.mem (rhoD P s) (jE P s) 0 0 sJ ∧ MT3 P (deL P) s sJ ∧
       bytesAt sJ.mem (sA (deL P) s KP) 32 = (gD P s).1 ∧ bytesAt sJ.mem (sA (deL P) s RB) 32 = (gD P s).2 ∧
       bytesAt sJ.mem (sA (deL P) s MB) 32 = mD P s ∧
       Optimized.Tables sJ ∧ TStk sJ ∧ sJ.syms = s.syms)
-    (huA : HInvW true P (deL P) (jM P) u uJ.mem (rhoD P u) (jE P u) 0 0 uJ ∧ MT3 P (deL P) u uJ ∧
+    (huA : HInvW P (deL P) (jM P) u uJ.mem (rhoD P u) (jE P u) 0 0 uJ ∧ MT3 P (deL P) u uJ ∧
       bytesAt uJ.mem (sA (deL P) u KP) 32 = (gD P u).1 ∧ bytesAt uJ.mem (sA (deL P) u RB) 32 = (gD P u).2 ∧
       bytesAt uJ.mem (sA (deL P) u MB) 32 = mD P u ∧
       Optimized.Tables uJ ∧ TStk uJ ∧ uJ.syms = u.syms)
@@ -793,7 +793,7 @@ theorem decapsRestP_ct (prf : Nat → Nat → Prog isa) {nm : String}
     ⟨hU1, hU2, hU3, hU4, hU5⟩ tU tsU uyA
   rw [← rho] at hU1
   -- `J(z ‖ c)`, between the pairs hashing `z ‖ c` and those computing PRF outputs.
-  have between : RelCT isa (fun a b => Hybrid.HRel true P (deL P) (jM P) s u sJ.mem uJ.mem (rhoD P s)
+  have between : RelCT isa (fun a b => Hybrid.HRel P (deL P) (jM P) s u sJ.mem uJ.mem (rhoD P s)
       (jE P s) (jE P u) (2 * Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S)
       (Impl.MlKem.AArch64.Hybrid.hashPairs (jM P).S) a b ∧ a.syms = sJ.syms ∧ b.syms = uJ.syms)
       (.block Impl.MlKem.AArch64.Kem16.tailJ)

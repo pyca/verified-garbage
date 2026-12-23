@@ -243,7 +243,7 @@ iterations, of `ρ` of the key. -/
 theorem post_ofMat {s₀ s' : State} {mB : Mem} {iters : Nat} {a : Nat → Nat → Spec.MlKem.Poly}
     (hs : ∀ i < P.k, ∀ j < P.k, Spec.MlKem.sampleNTT iters
       (matSeed (Spec.MlKem.dkRho P.params (bytesAt s₀.mem (s₀.gpr .x0) P.dkLen)) i j) = some (a i j))
-    (ha : ∀ i < P.k, ∀ j < P.k, aMW true (dkM P s₀) mB i j = a i j)
+    (ha : ∀ i < P.k, ∀ j < P.k, aMW (dkM P s₀) mB i j = a i j)
     (hD : Decaps.DoneW P s₀ (dkM P s₀) mB 1 s') : (decapsAArch64 P).post s₀ s' := by
   show Spec.MlKem.Outcome (fun iters => Spec.MlKem.decapsInternal P.params iters (bytesAt s₀.mem (s₀.gpr .x0) P.dkLen)
     (bytesAt s₀.mem (s₀.gpr .x1) P.ctLen)) ((s'.gpr .x0).setWidth 32) (bytesAt s'.mem (s₀.gpr .x2) 32)
@@ -253,7 +253,7 @@ theorem post_ofMat {s₀ s' : State} {mB : Mem} {iters : Nat} {a : Nat → Nat �
   refine .inl ⟨rfl, iters, ?_⟩
   show Spec.MlKem.decapsInternal P.params iters (Decaps.dkD P s₀) (Decaps.cD P s₀) = _
   rw [KPke.decapsInternal_eq, KPke.kpkeEncrypt_some (p := P.params) ⟨rfl, rfl⟩
-    (a := aMW true (dkM P s₀) mB) fun i hi j hj => by
+    (a := aMW (dkM P s₀) mB) fun i hi j hj => by
       rw [KPke.ekRho_dkEk, ha i hi j hj]; exact hs i hi j hj]
   rfl
 

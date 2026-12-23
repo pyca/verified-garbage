@@ -66,7 +66,7 @@ def PrfK (P : KemLay) (s₀ : State) (m : Mem) (N : Nat) : Prop :=
 
 /-- After `G`: `n` entries of `Â` and the first `c` PRF outputs. -/
 structure FInv (P : KemLay) (s₀ : State) (n c : Nat) (s : State) : Prop where
-  b : BInvW true P s₀ n s
+  b : BInvW P s₀ n s
   prf : ∀ N < c, PrfK P s₀ s.mem N
   tables : Tables s
   tstk : TStk s
@@ -149,13 +149,13 @@ theorem pairK_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) {e N₀ :
 
 /-- The matrix's invariant after a pair computing PRF outputs (as `BInvW.pairedH`). -/
 theorem BInvW.pairedK {s₀ s t : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e N₀ m : Nat}
-    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 6) (h : BInvW true P s₀ e s) {Rr : Addr}
-    (ht : PairPOutcomeW true (matSeed (rhoK P s₀) (e / P.k) (e % P.k))
+    (he : e + 1 < P.k * P.k) (hN : N₀ + 3 ≤ 6) (h : BInvW P s₀ e s) {Rr : Addr}
+    (ht : PairPOutcomeW (matSeed (rhoK P s₀) (e / P.k) (e % P.k))
       (matSeed (rhoK P s₀) ((e + 1) / P.k) ((e + 1) % P.k))
       (kA s₀ 3 + BitVec.ofNat 64 SS) (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
       (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * (e + 1))) (kA s₀ 3) Rr
       (kA s₀ 3 + BitVec.ofNat 64 (Impl.MlKem.AArch64.Kem16P.bufOff (TP P) N₀)) N₀ m s t) :
-    BInvW true P s₀ (e + 2) t := by
+    BInvW P s₀ (e + 2) t := by
   have hw := hp.wf
   have fr : Frame (pairWritesK P s₀ e N₀) s.mem t.mem := by
     have f := ht.frame; rw [h.kb.sp] at f; exact f
@@ -506,7 +506,7 @@ theorem readonly_pair_tail_ok {initial s : State} {p a f g w : Addr} {off0 off1 
     (by rw [kv.wr,ku.wr]; exact hs.nttB) tab1v) fun z ⟨kz,pz⟩ => ?_)
   obtain pzz : PolyIsW (cw true) z.mem g (sampled initial.mem a (n+1) tr1) := by simpa only [r1v,sampled] using pz
   obtain pfz : PolyIsW (cw true) z.mem f (sampled initial.mem a n tr0) :=
-    Proof.MlKem.polyIsW_frame_poly kz.frame (by simpa using And.intro hs.fg hs.fw) pvv
+    Proof.MlKem.polyIsW_frame_poly (w16 := true) kz.frame (by simpa using And.intro hs.fg hs.fw) pvv
   obtain pkeepz := pkeep.trans ((Partial.of_kept kz).mono (by simp [pairWrites]))
   obtain svz : Saved p initial z.mem := svv.frame kz.frame (by
     intro r hr; apply hs.savedFar r; simp only [List.mem_cons,List.not_mem_nil,or_false] at hr ⊢; exact Or.inr hr)

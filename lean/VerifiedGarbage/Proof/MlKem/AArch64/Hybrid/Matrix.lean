@@ -36,27 +36,27 @@ open VG.Spec.Sha3 (stateAt bytesAt)
 open VG.Spec.MlKem
 open VG.Proof.MlKem
 
-theorem pairM_iff (sb ss off : Nat) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (a j m : Nat) (w16 : Bool)
+theorem pairM_iff (sb ss off : Nat) (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (a j m : Nat)
     (s : State) (Q : State → Prop) :
-    WP isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m w16) s Q ↔
-    WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1)) w16) (finishCode sha3 w16)) s Q := by
+    WP isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m) s Q ↔
+    WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1))) (finishCode sha3)) s Q := by
   simp only [Impl.MlKem.AArch64.Hybrid.pairM, beginMCode, finishCode, seqs]
   simp only [WP.seq_iff (M := isa)]
 
-structure PairMPostW (w16 : Bool) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : Spec.Sha3.State) (p a b e st : Addr) (E : List Byte) (j m : Nat)
+structure PairMPostW (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : Spec.Sha3.State) (p a b e st : Addr) (E : List Byte) (j m : Nat)
     (s t : State) : Prop where
   keep : Keep pairRegs s t
   frame : Frame (pairWrites3 p a b st s.sp) s.mem t.mem
-  left : CoeffsUpToW w16 t.mem a (accepted A 5).length (VG.Proof.MlKem.AArch64.Sample.cvW w16 (accepted A 5)) (fun _=>0)
-  reducedLeft : ReducedW (cw w16) t.mem a
-  right : CoeffsUpToW w16 t.mem b (accepted B 5).length (VG.Proof.MlKem.AArch64.Sample.cvW w16 (accepted B 5)) (fun _=>0)
-  reducedRight : ReducedW (cw w16) t.mem b
+  left : CoeffsUpToW true t.mem a (accepted A 5).length (VG.Proof.MlKem.AArch64.Sample.cvW (accepted A 5)) (fun _=>0)
+  reducedLeft : ReducedW (cw true) t.mem a
+  right : CoeffsUpToW true t.mem b (accepted B 5).length (VG.Proof.MlKem.AArch64.Sample.cvW (accepted B 5)) (fun _=>0)
+  reducedRight : ReducedW (cw true) t.mem b
   status : t.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64
     (if (accepted A 5).length=256 ∧ (accepted B 5).length=256 then 1 else 0)
   hash : stateAt t.mem st = hstate E (j + min 3 m) (dB S)
   ek : bytesAt t.mem e S.len = E
 
-theorem pairMCode_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State}
+theorem pairMCode_ok (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) {s : State}
     {p seed outA outB table e st : Addr} {E : List Byte} {sb ss a j m oa ob : Nat} (hS : SrcOk S)
     (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h : Paired.BeginInput sb ss oa ob p seed outA outB table s)
@@ -64,8 +64,8 @@ theorem pairMCode_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
     (hb : ∀ k < m, k < 3 → 136 * (j + k) < S.len)
     (hash : stateAt s.mem st = hstate E j (dB S)) (hE : bytesAt s.mem e S.len = E)
     (h24 : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1) :
-    WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m oa ob w16) (finishCode sha3 w16)) s
-      (PairMPostW w16 S (seedState s.mem seed a L.k) (seedState s.mem seed (a+1) L.k) p outA outB e st E j m s) := by
+    WP isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m oa ob) (finishCode sha3)) s
+      (PairMPostW S (seedState s.mem seed a L.k) (seedState s.mem seed (a+1) L.k) p outA outB e st E j m s) := by
   refine WP.seq (WP.mono_syms (beginM_ok (sha3 := sha3) L S hS hss hsb hoa hob h hh hb hash hE)
     fun u hu sy => ?_)
   let initial : State := { s with mem := u.mem }
@@ -96,23 +96,23 @@ theorem pairMCode_ok {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
   · rw [VG.Proof.Sha3.AArch64.Hybrid.X3.stateAt_frame fut hSt, hu.hash]
   · rw [VG.Proof.MlKem.bytesAt_frame fut hE' (by have := hS.lim; omega_using [this]), hu.ek]
 
-structure PairMOutcomeW (w16 : Bool) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : List Byte) (p a b e st : Addr) (E : List Byte) (j m : Nat)
+structure PairMOutcomeW (S : Impl.MlKem.AArch64.Hybrid.HSrc) (A B : List Byte) (p a b e st : Addr) (E : List Byte) (j m : Nat)
     (s t : State) : Prop where
   keep : Keep pairRegs s t
   frame : Frame (pairWrites3 p a b st s.sp) s.mem t.mem
-  reducedLeft : ReducedW (cw w16) t.mem a
-  reducedRight : ReducedW (cw w16) t.mem b
-  left : sampleNTT 280 A=none ∨ sampleNTT 280 A=some (polyAtW (cw w16) t.mem a)
-  right : sampleNTT 280 B=none ∨ sampleNTT 280 B=some (polyAtW (cw w16) t.mem b)
+  reducedLeft : ReducedW (cw true) t.mem a
+  reducedRight : ReducedW (cw true) t.mem b
+  left : sampleNTT 280 A=none ∨ sampleNTT 280 A=some (polyAtW (cw true) t.mem a)
+  right : sampleNTT 280 B=none ∨ sampleNTT 280 B=some (polyAtW (cw true) t.mem b)
   status : t.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64
     (if (sampleNTT 280 A).isSome ∧ (sampleNTT 280 B).isSome then 1 else 0)
   hash : stateAt t.mem st = hstate E (j + min 3 m) (dB S)
   ek : bytesAt t.mem e S.len = E
 
-theorem PairMPostW.outcome {w16 : Bool} {S : Impl.MlKem.AArch64.Hybrid.HSrc} {s t : State} {p seed a b e st : Addr} {E : List Byte} {i i' k n m : Nat}
+theorem PairMPostW.outcome {S : Impl.MlKem.AArch64.Hybrid.HSrc} {s t : State} {p seed a b e st : Addr} {E : List Byte} {i i' k n m : Nat}
     (hk : 0<k) (hk256 : k≤256)
-    (h : PairMPostW w16 S (seedState s.mem seed i k) (seedState s.mem seed i' k) p a b e st E n m s t) :
-    PairMOutcomeW w16 S (seedBytes s.mem seed i k) (seedBytes s.mem seed i' k) p a b e st E n m s t := by
+    (h : PairMPostW S (seedState s.mem seed i k) (seedState s.mem seed i' k) p a b e st E n m s t) :
+    PairMOutcomeW S (seedBytes s.mem seed i k) (seedBytes s.mem seed i' k) p a b e st E n m s t := by
   have ra := Paired.accepted_result hk hk256 h.left
   have rb := Paired.accepted_result hk hk256 h.right
   refine ⟨h.keep,h.frame,h.reducedLeft,h.reducedRight,?_,?_,?_,h.hash,h.ek⟩
@@ -197,9 +197,9 @@ abbrev bW3 (P : KemLay) (L : Layout) (s₀ : State) : List Region :=
   bW P L s₀ ++ [R (kA s₀) L.sc 0 200, frame s₀.sp]
 
 /-- After `n` entries of `Â` and `j` hashing pairs, from memory `mA`. -/
-structure HInvW (w16 : Bool) (P : KemLay) (L : Layout) (M : Msg) (s₀ : State) (mA : Mem) (ρ E : List Byte)
+structure HInvW (P : KemLay) (L : Layout) (M : Msg) (s₀ : State) (mA : Mem) (ρ E : List Byte)
     (n j : Nat) (s : State) : Prop where
-  b : BInvW w16 P L s₀ s.mem ρ n s
+  b : BInvW P L s₀ s.mem ρ n s
   fr : Frame (bW3 P L s₀) mA s.mem
   hash : stateAt s.mem (kA s₀ L.sc) = hstate E (3 * j) (dB M.S)
   ek : bytesAt s.mem (M.reg s₀).base M.S.len = E
@@ -212,8 +212,8 @@ structure MT3 (P : KemLay) (L : Layout) (s₀ s : State) : Prop where
 theorem stR_sc (s₀ : State) : stR (kA s₀ L.sc) = R (kA s₀) L.sc 0 200 := by
   simp only [stR, R, ptr_zero]
 
-theorem binv_rebase {w16 : Bool} {s₀ s : State} {mA : Mem} {ρ : List Byte} {n : Nat} (h : BInvW w16 P L s₀ mA ρ n s) :
-    BInvW w16 P L s₀ s.mem ρ n s :=
+theorem binv_rebase {s₀ s : State} {mA : Mem} {ρ : List Byte} {n : Nat} (h : BInvW P L s₀ mA ρ n s) :
+    BInvW P L s₀ s.mem ρ n s :=
   ⟨h.kb, Frame.refl _ _, h.rho, h.acc, h.red, h.res⟩
 
 theorem far3 {s₀ : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {e : Nat} (he : e+1<P.k*P.k)
@@ -234,13 +234,13 @@ theorem safe_frame {s₀ : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) :
   ⟨(hk.R (b := L.sc) hp.scb hp.sv).symm, fun c hc => (hk.args c (by
     have := hp.scw; have := hp.scb; omega_arith)).symm⟩
 
-theorem BInvW.paired3 {w16 : Bool} {s₀ s t : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem}
+theorem BInvW.paired3 {s₀ s t : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem}
     {ρ E : List Byte} {S : Impl.MlKem.AArch64.Hybrid.HSrc} {ea : Addr} {e : Nat}
-    (he : e+1<P.k*P.k) (h : BInvW w16 P L s₀ mA ρ e s)
+    (he : e+1<P.k*P.k) (h : BInvW P L s₀ mA ρ e s)
     {j m : Nat}
-    (ht : PairMOutcomeW w16 S (matSeed ρ (e/P.k) (e%P.k)) (matSeed ρ ((e+1)/P.k) ((e+1)%P.k))
+    (ht : PairMOutcomeW S (matSeed ρ (e/P.k) (e%P.k)) (matSeed ρ ((e+1)/P.k) ((e+1)%P.k))
       (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1)) ea (kA s₀ L.sc) E j m s t) :
-    BInvW w16 P L s₀ t.mem ρ (e+2) t := by
+    BInvW P L s₀ t.mem ρ (e+2) t := by
   have hw := hp.wf
   have fr : Frame (pairWrites3 (sA L s₀ SS) (aP L s₀ e) (aP L s₀ (e+1))
       (kA s₀ L.sc) s₀.sp) s.mem t.mem := by
@@ -317,19 +317,19 @@ theorem MT3.frame {s₀ s t : State} (h : MT3 P L s₀ s) {rs : List Region}
   · rw [hs]; exact h.t.stk
   · rw [hs]; exact h.stk
 
-theorem x24_bit {w16 : Bool} {s₀ s : State} {mA : Mem} {ρ : List Byte} {n : Nat} (h : BInvW w16 P L s₀ mA ρ n s) :
+theorem x24_bit {s₀ s : State} {mA : Mem} {ρ : List Byte} {n : Nat} (h : BInvW P L s₀ mA ρ n s) :
     s.gpr .x24 = 0 ∨ s.gpr .x24 = 1 := by
   rw [h.acc]; split
   · exact Or.inr rfl
   · exact Or.inl rfl
 
 /-- **A hashing pair** of the matrix. -/
-theorem paired_step3 {w16 : Bool} {M : Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀)
+theorem paired_step3 {M : Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀)
     (hM : MsgOk P L M s₀) {mA : Mem} {ρ E : List Byte}
     {i : Nat} (he : 2*i+1<P.k*P.k) (hb : 136 * (3 * i + 2) < M.S.len)
-    (h : HInvW w16 P L M s₀ mA ρ E (2*i) i s) (tb : MT3 P L s₀ s) :
-    WP isa (Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2*i) i w16) s fun t =>
-      HInvW w16 P L M s₀ mA ρ E (2*i+2) (i+1) t ∧ MT3 P L s₀ t := by
+    (h : HInvW P L M s₀ mA ρ E (2*i) i s) (tb : MT3 P L s₀ s) :
+    WP isa (Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2*i) i) s fun t =>
+      HInvW P L M s₀ mA ρ E (2*i+2) (i+1) t ∧ MT3 P L s₀ t := by
   have hw := hp.wf
   rw [Impl.MlKem.AArch64.Hybrid.pair3, pairM_iff]
   have hf := hw.facts

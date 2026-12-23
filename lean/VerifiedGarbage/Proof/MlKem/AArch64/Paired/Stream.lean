@@ -1,7 +1,7 @@
 module
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.SeedSpec
 
-import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Invariant
+import VerifiedGarbage.Proof.MlKem.Accepted
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Rc4.AArch64.Vec
 import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
@@ -25,7 +25,7 @@ theorem accepted_next (A : Spec.Sha3.State) (b : Nat) :
     sampleAfter (accepted A b) (byteOf (iterF (b+1) A)) 56=accepted A (b+1) := by
   rw [sampleAfter_congr _ (out' := fun i=>shakeStream A (3*(56*b)+i)) (fun i hi=>by
     rw [show 3*(56*b)=168*b by omega_using []]
-    exact (shakeStream_block A b (by omega_using [hi])).symm),accepted,Rej8.sampleAfter_add]
+    exact (shakeStream_block A b (by omega_using [hi])).symm),accepted,sampleAfter_add]
   congr 1 <;> omega
 
 theorem accepted_length (A : Spec.Sha3.State) (b : Nat) : (accepted A b).length≤256 :=

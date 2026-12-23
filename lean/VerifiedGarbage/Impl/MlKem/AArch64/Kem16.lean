@@ -13,8 +13,8 @@ import VerifiedGarbage.Impl.MlKem.AArch64.Kem
 The paired whole-KEM functions, with the hashing of `FixedHashCallers` and
 `FixedHashDecaps` and the `Hybrid` matrix (hashing `ek` in encapsulation,
 `z ‖ c`, copied to `scratch`, in decapsulation), with the matrix,
-the noise and the products stored with 16-bit coefficients, in the first half of each 1024-byte slot of `scratch`:
-the sampler and the CBD write halfwords (`w16`), the transforms are
+the noise and the products stored with 16-bit coefficients, in the first half
+of each 1024-byte slot of `scratch`: the sampler and the CBD write halfwords, the transforms are
 `Ntt16.Readonly.nttAtWithW` and `nttInvAtWithW`, the dot products `DotW.rowDot`
 and the sums `AddSubW.addW`. Keys and ciphertexts are encoded and decoded by the
 functions of `VecCodec`, which read and write halfwords: a row of `u` is
@@ -108,7 +108,7 @@ def hashedBy (L : KemLay) : Nat → Nat
 /-- Pair `p` of the matrix, absorbing the blocks of `ek` it can. -/
 def kgPair (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (p : Nat) (via : Bool := false) : Prog isa :=
   Hybrid.pairM (via := via) sha3 KG.SB KG.SS KG.AH L (kgSrc L) (2 * p) (hashedBy L p)
-    (hashedBy L (p + 1) - hashedBy L p) true
+    (hashedBy L (p + 1) - hashedBy L p)
 
 /-- Rows `a` to `b - 1` of `t̂`. -/
 def kgRows (L : KemLay) (a b : Nat) : List (Prog isa) := (List.range' a (b - a)).map (kgRow L)

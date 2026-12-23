@@ -89,19 +89,19 @@ def allOk (P : KemLay) (s₀ : State) (n : Nat) : Prop :=
 
 instance (s₀ : State) (n : Nat) : Decidable (allOk P s₀ n) := by unfold allOk; infer_instance
 
-/-- Entry `e` of `Â`, at `s`, stored with 16-bit coefficients (`w16`) or 32-bit ones. -/
-abbrev aAtW (w16 : Bool) (s₀ : State) (m : Mem) (e : Nat) : Poly :=
-  polyAtW (cw w16) m (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+/-- Entry `e` of `Â`, at `s`, stored with 16-bit coefficients. -/
+abbrev aAtW (s₀ : State) (m : Mem) (e : Nat) : Poly :=
+  polyAtW (cw true) m (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
 
-/-- After `n` entries of `Â`, stored with 16-bit coefficients (`w16`) or 32-bit ones. -/
-structure BInvW (w16 : Bool) (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
+/-- After `n` entries of `Â`, stored with 16-bit coefficients. -/
+structure BInvW (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
   kb : KB P s₀ s
   rho : bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 SB) 32 = rhoK P s₀
   sig : bytesAt s.mem (kA s₀ 3 + BitVec.ofNat 64 SG) 32 = KPke.kgSigma P.params (dB s₀)
   acc : s.gpr .x24 = if allOk P s₀ n then 1 else 0
-  red : ∀ e < n, ReducedW (cw w16) s.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
+  red : ∀ e < n, ReducedW (cw true) s.mem (kA s₀ 3 + BitVec.ofNat 64 (AH + 1024 * e))
   res : ∀ e < n, sampleNTT 280 (matSeed (rhoK P s₀) (e / P.k) (e % P.k)) = none ∨
-    sampleNTT 280 (matSeed (rhoK P s₀) (e / P.k) (e % P.k)) = some (aAtW w16 s₀ s.mem e)
+    sampleNTT 280 (matSeed (rhoK P s₀) (e / P.k) (e % P.k)) = some (aAtW s₀ s.mem e)
 
 theorem allOk_succ {s₀ : State} {k : Nat} :
     allOk P s₀ (k + 1) ↔ allOk P s₀ k ∧ (sampleNTT 280 (matSeed (rhoK P s₀) (k / P.k) (k % P.k))).isSome := by

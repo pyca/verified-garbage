@@ -130,11 +130,11 @@ open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.KG VG.Spec.MlKem
 open VG.Spec.Sha3 (bytesAt)
 variable {P : KemLay}
 
-theorem BInvW.singleton {w16 : Bool} {s₀ s t : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
-    (h : BInvW w16 P s₀ e s)
-    (ht : Paired.LastOutcomeW w16 (matSeed (rhoK P s₀) (e/P.k) (e%P.k))
+theorem BInvW.singleton {s₀ s t : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
+    (h : BInvW P s₀ e s)
+    (ht : Paired.LastOutcomeW (matSeed (rhoK P s₀) (e/P.k) (e%P.k))
       (kA s₀ 3+BitVec.ofNat 64 SS) (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e)) s t) :
-    BInvW w16 P s₀ (e+1) t := by
+    BInvW P s₀ (e+1) t := by
   have hw := hp.wf
   have fr : Frame (lastWrites s₀ e) s.mem t.mem := by
     have f := ht.frame; rw [h.kb.sp] at f; exact f
@@ -454,7 +454,7 @@ theorem rho_okW {s₀ : State} (hp : Pre P s₀) {mB : Mem} {v : BitVec 64} {n :
     exact h.c.rho
   · rw [← od.mem]; exact (fa.mono (by simp)).trans (fb.mono (by simp))
 
-theorem post_ofW {s₀ sB s' : State} (hB : BInvW true P s₀ (P.k * P.k) sB) (hD : DoneW P s₀ sB.mem (sB.gpr .x24) s') :
+theorem post_ofW {s₀ sB s' : State} (hB : BInvW P s₀ (P.k * P.k) sB) (hD : DoneW P s₀ sB.mem (sB.gpr .x24) s') :
     (keyGenAArch64 P).post s₀ s' := by
   show Outcome (fun iters => keyGenInternal P.params iters (bytesAt s₀.mem (s₀.gpr .x0) 32)
     (bytesAt s₀.mem (s₀.gpr .x0 + 32) 32)) ((s'.gpr .x0).setWidth 32)
@@ -947,7 +947,7 @@ def RowsDone (P : KemLay) (s₀ : State) (m : Mem) (r : Nat) : Prop :=
 entries of `Â`, `r` rows of `t̂`, and `h` blocks of `ek` absorbed into the third
 state (at `scratch`). -/
 structure IL (P : KemLay) (s₀ : State) (n r h : Nat) (s : State) : Prop where
-  b : BInvW true P s₀ n s
+  b : BInvW P s₀ n s
   sp : ∀ j < P.k, PolyIsW 16 s.mem (kA s₀ 3 + BitVec.ofNat 64 (sOff P j)) (KPke.kgS P.params (dB s₀) j)
   errors : ErrorsK P s₀ s
   dk : ∀ j < P.k, bytesAt s.mem (kA s₀ 2 + BitVec.ofNat 64 (384 * j)) 384 =
@@ -1150,12 +1150,12 @@ theorem pairH_kb {s₀ s t : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e :
   exact h.frame ht hf (by decide) fun r hr => ⟨h1 r hr, h2 r hr⟩
 
 theorem BInvW.pairedH {s₀ s t : State} (hp : Pre P s₀) (hk : Stk128K P s₀) {e : Nat} (he : e+1<P.k*P.k)
-    (h : BInvW true P s₀ e s) {S : Impl.MlKem.AArch64.Hybrid.HSrc} {ea : Addr} {E : List Byte} {j m : Nat}
-    (ht : Hybrid.PairMOutcomeW true S (matSeed (rhoK P s₀) (e/P.k) (e%P.k))
+    (h : BInvW P s₀ e s) {S : Impl.MlKem.AArch64.Hybrid.HSrc} {ea : Addr} {E : List Byte} {j m : Nat}
+    (ht : Hybrid.PairMOutcomeW S (matSeed (rhoK P s₀) (e/P.k) (e%P.k))
       (matSeed (rhoK P s₀) ((e+1)/P.k) ((e+1)%P.k))
       (kA s₀ 3+BitVec.ofNat 64 SS) (kA s₀ 3+BitVec.ofNat 64 (AH+1024*e))
       (kA s₀ 3+BitVec.ofNat 64 (AH+1024*(e+1))) ea (kA s₀ 3) E j m s t) :
-    BInvW true P s₀ (e+2) t := by
+    BInvW P s₀ (e+2) t := by
   have hw := hp.wf
   obtain fr : Frame (pairWritesH s₀ e) s.mem t.mem := by
     obtain f := ht.frame; rw [h.kb.sp] at f; exact f
@@ -1276,7 +1276,7 @@ theorem pairH_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) {e : Nat}
 theorem pair_step {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr : Noise.Room P) {p r h m : Nat}
     (he : 2*p+1 < P.k*P.k) (hm : m ≤ 3) (hb : ∀ k < m, 136*(h+k) < P.ekLen) (hhr : 136*(h+m) ≤ 384*r)
     (H : IL P s₀ (2*p) r h s) :
-    WP isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 SB SS AH P (Impl.MlKem.AArch64.Kem16.kgSrc P) (2*p) h m true) s
+    WP isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 SB SS AH P (Impl.MlKem.AArch64.Kem16.kgSrc P) (2*p) h m) s
       (IL P s₀ (2*p+2) r (h+m)) := by
   have hw := hp.wf
   have kb := H.b.kb
@@ -1322,9 +1322,9 @@ theorem pair_step {s₀ s : State} (hp : Pre P s₀) (hk : Stk128K P s₀) (hr :
 
 /-- The last entry of the matrix, with what it writes. -/
 theorem matrix_singletonF {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e<P.k*P.k)
-    (h : BInvW true P s₀ e s) (tb : MatrixTable P s₀ s) :
-    WP isa (Paired.lastCode sha3 SB SS e P.k (AH+1024*e) true) s fun t =>
-      BInvW true P s₀ (e+1) t ∧ Frame (lastWrites s₀ e) s.mem t.mem ∧ Keep Paired.pairRegs s t ∧
+    (h : BInvW P s₀ e s) (tb : MatrixTable P s₀ s) :
+    WP isa (Paired.lastCode sha3 SB SS e P.k (AH+1024*e)) s fun t =>
+      BInvW P s₀ (e+1) t ∧ Frame (lastWrites s₀ e) s.mem t.mem ∧ Keep Paired.pairRegs s t ∧
         t.syms = s.syms := by
   have hw := hp.wf
   obtain f0 : SS+2048≤kL P 3 := by kl
@@ -1357,7 +1357,7 @@ theorem matrix_singletonF {s₀ s : State} (hp : Pre P s₀) {e : Nat} (he : e<P
 /-- **The final entry** of an odd matrix, between the rows of `t̂`. -/
 theorem last_step {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {r h : Nat}
     (hodd : P.k * P.k % 2 = 1) (H : IL P s₀ (P.k * P.k - 1) r h s) :
-    WP isa (Paired.lastSample sha3 P true true) s (IL P s₀ (P.k * P.k) r h) := by
+    WP isa (Paired.lastSample sha3 P true) s (IL P s₀ (P.k * P.k) r h) := by
   have hw := hp.wf
   have kb := H.b.kb
   obtain hk1 : 0 < P.k * P.k := by omega_arith

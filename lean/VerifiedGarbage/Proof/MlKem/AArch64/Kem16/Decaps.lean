@@ -640,7 +640,7 @@ variable {prf : Nat→Nat→Prog isa}
 
 /-- `c'`, with `Â` stored with 16 bits. -/
 abbrev cprW (P : KemLay) (s₀ : State) (M : MatLoc) (mB : Mem) : List Byte :=
-  KPke.ct P.params (aMW true M mB) (KPke.dkEk P.params (dkD P s₀)) (mD P s₀) (gD P s₀).2
+  KPke.ct P.params (aMW M mB) (KPke.dkEk P.params (dkD P s₀)) (mD P s₀) (gD P s₀).2
 
 /-- What the function leaves, with `Â` stored with 16 bits. -/
 structure DoneW (P : KemLay) (s₀ : State) (M : MatLoc) (mB : Mem) (v : BitVec 64) (s : State) : Prop where
@@ -648,7 +648,7 @@ structure DoneW (P : KemLay) (s₀ : State) (M : MatLoc) (mB : Mem) (v : BitVec 
   x0 : s.gpr .x0 = v
   key : bytesAt s.mem (kA s₀ 2) 32 = if cD P s₀ = cprW P s₀ M mB then (gD P s₀).1 else jD P s₀
 
-theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW true P (deL P) s₀ mA (rhoD P s₀) (P.k * P.k) sB)
+theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW P (deL P) s₀ mA (rhoD P s₀) (P.k * P.k) sB)
     (hD : DoneW P s₀ (sM P (deL P) s₀) sB.mem (sB.gpr .x24) s') : (decapsAArch64 P).post s₀ s' := by
   show Outcome (fun iters => decapsInternal P.params iters (bytesAt s₀.mem (s₀.gpr .x0) P.dkLen)
     (bytesAt s₀.mem (s₀.gpr .x1) P.ctLen)) ((s'.gpr .x0).setWidth 32) (bytesAt s'.mem (s₀.gpr .x2) 32)
@@ -660,7 +660,7 @@ theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW true P (deL P) s₀
     refine .inl ⟨rfl, 280, ?_⟩
     show decapsInternal P.params 280 (dkD P s₀) (cD P s₀) = _
     rw [KPke.decapsInternal_eq, KPke.kpkeEncrypt_some (p := P.params) ⟨rfl, rfl⟩
-      (a := aMW true (sM P (deL P) s₀) sB.mem) fun i hi j hj => by rw [KPke.ekRho_dkEk]; exact hs i hi j hj]
+      (a := aMW (sM P (deL P) s₀) sB.mem) fun i hi j hj => by rw [KPke.ekRho_dkEk]; exact hs i hi j hj]
     rfl
   · rw [h0]
     refine .inr ⟨rfl, ?_⟩
@@ -669,10 +669,10 @@ theorem post_ofW {s₀ sB s' : State} {mA : Mem} (hB : BInvW true P (deL P) s₀
     rfl
 
 /-- `BInvW` carried over writes apart from `ρ` and `Â`, from the memory written. -/
-theorem binv_move {w16 : Bool} {L : Layout} {s₀ s t : State} {mA : Mem} {ρ : List Byte} {n : Nat}
-    (h : BInvW w16 P L s₀ mA ρ n s) (hk : KB P L s₀ t) (h24 : t.gpr .x24 = s.gpr .x24) {rs : List Region}
+theorem binv_move {L : Layout} {s₀ s t : State} {mA : Mem} {ρ : List Byte} {n : Nat}
+    (h : BInvW P L s₀ mA ρ n s) (hk : KB P L s₀ t) (h24 : t.gpr .x24 = s.gpr .x24) {rs : List Region}
     (hf : Frame rs s.mem t.mem) (hρ : ∀ r ∈ rs, (R (kA s₀) L.sc SB 32).Disjoint r)
-    (hA : ∀ e < n, ∀ r ∈ rs, (polyRegion (aP L s₀ e)).Disjoint r) : BInvW w16 P L s₀ t.mem ρ n t := by
+    (hA : ∀ e < n, ∀ r ∈ rs, (polyRegion (aP L s₀ e)).Disjoint r) : BInvW P L s₀ t.mem ρ n t := by
   refine ⟨hk, Frame.refl _ _, ?_, by rw [h24]; exact h.acc, fun e he => reducedW_frame hf (hA e he) (h.red e he),
     fun e he => ?_⟩
   · rw [bytesAt_frame hf hρ (by decide)]; exact h.rho
@@ -680,11 +680,11 @@ theorem binv_move {w16 : Bool} {L : Layout} {s₀ s t : State} {mA : Mem} {ρ : 
 
 /-- `J(z ‖ c)`, the first 32 bytes of the third state, to `JB` (`Kem16.tailJ`). -/
 theorem tailJ_ok {s₀ sB : State} (hp : Pre P (deL P) s₀) {ρ : List Byte} {n : Nat} (hn : n ≤ P.k * P.k)
-    (hB : BInvW true P (deL P) s₀ sB.mem ρ n sB)
+    (hB : BInvW P (deL P) s₀ sB.mem ρ n sB)
     (hst : Spec.Sha3.stateAt sB.mem (kA s₀ (deL P).sc) =
       Spec.Sha3.absorb 136 (Spec.Sha3.pad 136 (BitVec.ofNat 8 0x1f) (Hybrid.jE P s₀))) :
     WP isa (.block Impl.MlKem.AArch64.Kem16.tailJ) sB fun t =>
-      BInvW true P (deL P) s₀ t.mem ρ n t ∧ t.gpr .x24 = sB.gpr .x24 ∧
+      BInvW P (deL P) s₀ t.mem ρ n t ∧ t.gpr .x24 = sB.gpr .x24 ∧
       bytesAt t.mem (sA (deL P) s₀ JB) 32 = jD P s₀ ∧
       (∀ {o l : Nat}, o + l ≤ SV P + 48 → (o + l ≤ JB ∨ JB + 32 ≤ o) →
         bytesAt t.mem (sA (deL P) s₀ o) l = bytesAt sB.mem (sA (deL P) s₀ o) l) ∧

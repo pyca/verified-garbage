@@ -28,9 +28,9 @@ open VG.Spec.MlKem
 variable {P : KemLay} {L : Layout}
 
 /-- Both runs after `e` entries and `j` hashing pairs. -/
-def HRel (w16 : Bool) (P : KemLay) (L : Layout) (M : Msg) (σ τ : State) (m n : Mem) (ρ Eσ Eτ : List Byte)
+def HRel (P : KemLay) (L : Layout) (M : Msg) (σ τ : State) (m n : Mem) (ρ Eσ Eτ : List Byte)
     (e j : Nat) (s u : State) : Prop :=
-  HInvW w16 P L M σ m ρ Eσ e j s ∧ HInvW w16 P L M τ n ρ Eτ e j u ∧
+  HInvW P L M σ m ρ Eσ e j s ∧ HInvW P L M τ n ρ Eτ e j u ∧
   MT3 P L σ s ∧ MT3 P L τ u ∧ s.syms "VG_MLKEM_REJ_SHUFFLE" = u.syms "VG_MLKEM_REJ_SHUFFLE"
 
 /-- What both runs agree on. -/
@@ -39,14 +39,14 @@ structure Same (L : Layout) (M : Msg) (σ τ : State) : Prop where
   ek : (M.reg σ).base = (M.reg τ).base
   sp : σ.sp = τ.sp
 
-theorem hashPair_relCT {w16 : Bool} {M : Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
+theorem hashPair_relCT {M : Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
     (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (hM : MsgOk P L M σ) (hM' : MsgOk P L M τ) (sm : Same L M σ τ)
     {m n : Mem} {ρ Eσ Eτ : List Byte} {i : Nat}
     (he : 2*i+1<P.k*P.k) (hb : 136 * (3 * i + 2) < M.S.len)
     (habs : ∀ blk, 136 * blk < M.S.len → ∃ h, (taint.check (Taint.ofRegs [M.S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock M.S blk)) h).isSome = true) :
-    RelCT isa (HRel w16 P L M σ τ m n ρ Eσ Eτ (2*i) i) (Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2*i) i w16)
-      (HRel w16 P L M σ τ m n ρ Eσ Eτ (2*i+2) (i+1)) := by
+    RelCT isa (HRel P L M σ τ m n ρ Eσ Eτ (2*i) i) (Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2*i) i)
+      (HRel P L M σ τ m n ρ Eσ Eτ (2*i+2) (i+1)) := by
   intro s u tr ur t v h et eu
   have hw := hp.wf
   have hf := hw.facts
@@ -70,7 +70,7 @@ theorem hashPair_relCT {w16 : Bool} {M : Msg} {σ τ : State} (hp : Pre P L σ) 
   rw [← sm.base] at hash₂
   have ek₂ := h.2.1.ek
   rw [← sm.ek] at ek₂
-  have ct := pairMCode_relCT (sha3 := sha3) (w16 := w16) (j := 3*i) (m := 3) P M.S hM.src (by decide) (by decide)
+  have ct := pairMCode_relCT (sha3 := sha3) (j := 3*i) (m := 3) P M.S hM.src (by decide) (by decide)
     hoa hob ps hs pu hu (fun k hk _ => by omega_using [hb, hk]) h.1.hash h.1.ek hash₂ ek₂
     (by rw [h.1.b.kb.sp, h.2.1.b.kb.sp, sm.sp]) (seeds (2*i)) (seeds (2*i+1)) habs
   have ht := exec_post (paired_step3 (sha3 := sha3) hp hk hM he hb h.1 h.2.2.1) et

@@ -1012,7 +1012,7 @@ theorem prefixM_ok (hash : FixedHash.HashFn) (v : Proof.Sha3.AArch64.Permutation
 abbrev dkM (P : KemLay) (s₀ : State) : MatLoc := ⟨fun i j => tE P s₀ (P.k * i + j), tlR P s₀⟩
 
 theorem matOk_key {s₀ s : State} (hp : Pre P (deL P) s₀) (ht : TailPre P s₀) (hk : KB P (deL P) s₀ s) :
-    MatOk true P (deL P) s₀ 3 (CB P) (dkM P s₀) := by
+    MatOk P (deL P) s₀ 3 (CB P) (dkM P s₀) := by
   have hw := hp.wf
   refine ⟨fun i hi j hj => tE_sub (ij_lt hi hj), fun i hi j hj => ?_, .inr ⟨?_, ht.wr⟩⟩
   · refine Covers.left (Covers.of_sub fun r hr => ?_)
@@ -1076,7 +1076,7 @@ theorem decapsMatRest_ok (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.A
       fun u => WP isa (Impl.MlKem.AArch64.Kem16P.encryptRestCall prf P (Impl.MlKem.AArch64.Kem16P.placed P (Impl.MlKem.AArch64.Hybrid.hashPairs (Impl.MlKem.AArch64.Kem16.jSrc P))) .x25 (384 * P.k) .x27 (CB P) .key) u
         fun d => WP isa P.deCmp d fun e => KB P (deL P) s₀ e ∧
           WP isa (.seq (Impl.MlKem.AArch64.keyTo14 P) (.block (deSel ++ P.kemEpilogue))) e fun t =>
-            abiPreserved s₀ t ∧ ∃ mB : Mem, (∀ i < P.k, ∀ j < P.k, aMW true (dkM P s₀) mB i j = a i j) ∧
+            abiPreserved s₀ t ∧ ∃ mB : Mem, (∀ i < P.k, ∀ j < P.k, aMW (dkM P s₀) mB i j = a i j) ∧
               DoneW P s₀ (dkM P s₀) mB 1 t := by
   have hw := hp.wf
   -- the first blocks of `z ‖ c`, with the PRF outputs

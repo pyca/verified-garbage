@@ -327,7 +327,7 @@ theorem runK {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.Permu
     (depthP : (Impl.MlKem.AArch64.Kem16P.kgPre sha3 P).aarch64Depth ≤ 4)
     {s : State} (h : (entryContractS (keyGenAArch64M P)).pre s) (hd : Proof.Sha3.AArch64.D8 v.callee.name s) :
     WP isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
-      (narrowK P s) fun u => ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧
+      (narrowK P s) fun u => ∃ sB, BInvW P (narrowK P s) (P.k * P.k) sB ∧
         Copied P (narrowK P s) sB.mem (sB.gpr .x24) u := by
   have hn := entryM_narrow h
   have ss := preKS hn.1
@@ -457,7 +457,7 @@ theorem runK_exec {sha3 : Impl.Sha3.AArch64.PairKernel} (v : Proof.Sha3.AArch64.
       s tr sA) :
     ∃ s₁, Exec isa (Kem16P.keyGenWith sha3 hash P (Kem16.kgTailWith v.callee P [Kem16.dkTo10 P, .block (Kem16.kgFin P)]))
       (narrowK P s) tr s₁ ∧ sA.gpr = s₁.gpr ∧ sA.sp = s₁.sp ∧ sA.mem = s₁.mem ∧ sA.syms = s₁.syms ∧
-      ∃ sB, BInvW true P (narrowK P s) (P.k * P.k) sB ∧ Copied P (narrowK P s) sB.mem (sB.gpr .x24) s₁ := by
+      ∃ sB, BInvW P (narrowK P s) (P.k * P.k) sB ∧ Copied P (narrowK P s) sB.mem (sB.gpr .x24) s₁ := by
   obtain ⟨t₁, s₁, e₁, q₁⟩ := runK v hash hG hw hr hk3 depthA depthP h hd
   have hwr : s.wr = [⟨s.gpr .x1, P.ekLen⟩, ⟨s.gpr .x2, P.dkLen + mLen P⟩, ⟨s.gpr .x3, P.scl⟩] := h.1.2.1
   have hcw := covK hwr

@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlKem.X86_64.AddSub
+public import VerifiedGarbage.Proof.MlKem.Accepted
 public import VerifiedGarbage.Proof.MlKem.X86_64.SampleLoop
 public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
 public import VerifiedGarbage.Proof.Sha3.X86_64.Permute
@@ -27,35 +28,9 @@ namespace VG.Proof.MlKem
 
 open VG.Spec.MlKem
 
-/-- Candidate `k < 8` of the four chunks of `out` from byte `p`: `d₁` (`k`
-even) or `d₂` (`k` odd) of chunk `k / 2`. -/
-def cand4 (out : Nat → Byte) (p k : Nat) : Nat :=
-  if k % 2 = 0 then (out (p + 3 * (k / 2))).toNat + 256 * ((out (p + 3 * (k / 2) + 1)).toNat % 16)
-  else (out (p + 3 * (k / 2) + 1)).toNat / 16 + 16 * (out (p + 3 * (k / 2) + 2)).toNat
-
 /-- The candidates less than `q` of the four chunks from byte `p`, as coefficients. -/
 def acc4 (out : Nat → Byte) (p : Nat) : List Zq :=
   ((List.range 8).filter fun k => decide (cand4 out p k < q)).map fun k => ofNat (cand4 out p k)
-
-/-- The coefficients a chunk adds, if there is room for two. -/
-def pair (c₀ c₁ c₂ : Byte) : List Zq :=
-  (if c₀.toNat + 256 * (c₁.toNat % 16) < q then [ofNat (c₀.toNat + 256 * (c₁.toNat % 16))] else []) ++
-    (if c₁.toNat / 16 + 16 * c₂.toNat < q then [ofNat (c₁.toNat / 16 + 16 * c₂.toNat)] else [])
-
-theorem pair_length (c₀ c₁ c₂ : Byte) : (pair c₀ c₁ c₂).length ≤ 2 := by
-  unfold pair; split <;> split <;> simp
-
-theorem sampleStepCap_room {a : List Zq} (h : a.length + 2 ≤ n) (c₀ c₁ c₂ : Byte) :
-    sampleStepCap a c₀ c₁ c₂ = a ++ pair c₀ c₁ c₂ := by
-  unfold sampleStepCap sampleStep pair
-  rw [ite_eq_right_iff.mpr (fun h' => absurd h' (by bdd_omega))]
-  dsimp only
-  split <;> split <;> simp_all <;> omega_arith
-
-theorem fm2 {α : Type} (p : Nat → Bool) (f : Nat → α) (k : Nat) :
-    ([k, k + 1].filter p).map f = (if p k then [f k] else []) ++ (if p (k + 1) then [f (k + 1)] else []) := by
-  simp only [List.filter_cons, List.filter_nil]
-  cases p k <;> cases p (k + 1) <;> rfl
 
 theorem acc4_eq (out : Nat → Byte) (p : Nat) : acc4 out p =
     pair (out p) (out (p + 1)) (out (p + 2)) ++ pair (out (p + 3)) (out (p + 4)) (out (p + 5)) ++

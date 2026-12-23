@@ -47,65 +47,59 @@ open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 open VG.Impl.MlKem.AArch64
 
 def fullEntry (buf out : Nat) : List Instr := ptrTo .x3 .x27 out ++
-  [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,.movz .x .x5 280 0,
-   .movz .x .x9 3329 0,.movz .x .x10 15 0]
+  [.addImm .x .x2 .x19 buf,.movz .x .x4 256 0,.movz .x .x5 280 0]
 
-theorem fullEntry_ok {w16 : Bool} (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<65536)
-    {B : Nat → Byte} (hp : Rej8.EnvW w16 280 B (s.gpr .x19+BitVec.ofNat 64 buf)
+theorem fullEntry_ok (s : State) {buf out : Nat} (hb : buf<4096) (ho : out<65536)
+    {B : Nat → Byte} (hp : Rej8.EnvW 280 B (s.gpr .x19+BitVec.ofNat 64 buf)
       (s.gpr .x27+BitVec.ofNat 64 out) s) (hc : Rej8.Constants s) :
     WP isa (.block (fullEntry buf out)) s fun u =>
-      Only [.x2,.x3,.x4,.x5,.x9,.x10] s u ∧
-      Rej8.EntryW w16 [] 280 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) u := by
+      Only [.x2,.x3,.x4,.x5] s u ∧
+      Rej8.EntryW [] 280 B (s.gpr .x19+BitVec.ofNat 64 buf) (s.gpr .x27+BitVec.ofNat 64 out) u := by
   have hw : WP isa (.block (fullEntry buf out)) s fun u =>
-      Only [.x2,.x3,.x4,.x5,.x9,.x10] s u ∧
+      Only [.x2,.x3,.x4,.x5] s u ∧
       u.gpr .x2=s.gpr .x19+BitVec.ofNat 64 buf ∧
       u.gpr .x3=s.gpr .x27+BitVec.ofNat 64 out ∧
-      (u.gpr .x4).toNat=256 ∧ (u.gpr .x5).toNat=280 ∧
-      (u.gpr .x9).toNat=q ∧ (u.gpr .x10).toNat=15 := by
+      (u.gpr .x4).toNat=256 ∧ (u.gpr .x5).toNat=280 := by
     refine wp_ptrTo (by decide) ho fun a ha ea => wp_addImm hb fun b hb eb =>
-      wp_movz fun c hc ec => wp_movz fun d hd ed => wp_movz fun e he ee =>
-      wp_movz fun u hu eu => wp_nil ?_
-    refine ⟨(((((ha.trans hb).trans hc).trans hd).trans he).trans hu).mono (by decide),?_,?_,?_,?_,?_,?_⟩
-    · rw [hu.get .x2,he.get .x2,hd.get .x2,hc.get .x2,eb,ha.get .x19]
-    · rw [hu.get .x3,he.get .x3,hd.get .x3,hc.get .x3,hb.get .x3,ea]
-    · rw [hu.get .x4,he.get .x4,hd.get .x4,ec]; rfl
-    · rw [hu.get .x5,he.get .x5,ed]; rfl
-    · rw [hu.get .x9,ee]; rfl
+      wp_movz fun c hc ec => wp_movz fun u hu eu => wp_nil ?_
+    refine ⟨(((ha.trans hb).trans hc).trans hu).mono (by decide),?_,?_,?_,?_⟩
+    · rw [hu.get .x2,hc.get .x2,eb,ha.get .x19]
+    · rw [hu.get .x3,hc.get .x3,hb.get .x3,ea]
+    · rw [hu.get .x4,ec]; rfl
     · rw [eu]; rfl
   have hnov : (fullEntry buf out).all (fun i => !writesV i)=true := by
     unfold fullEntry ptrTo
     split <;> rfl
-  refine WP.mono (WP.keepV hnov hw) fun u ⟨⟨hk,x2,x3,x4,x5,x9,x10⟩,hv⟩ => ⟨hk,?_⟩
+  refine WP.mono (WP.keepV hnov hw) fun u ⟨⟨hk,x2,x3,x4,x5⟩,hv⟩ => ⟨hk,?_⟩
   refine ⟨hp.transfer hk.mem hk.rd hk.wr (hk.get .x16),?_,by simp,
-    fun _ h => False.elim (Nat.not_lt_zero _ h),x2,?_,x4,x5,x9,x10⟩
+    fun _ h => False.elim (Nat.not_lt_zero _ h),x2,?_,x4,x5⟩
   · exact ⟨by rw [hv]; exact hc.index,by rw [hv]; exact hc.mask,
-      by simpa only [hv] using hc.q,by simpa only [hv] using hc.weights,
-      by simpa only [hv] using hc.zero⟩
+      by simpa only [hv] using hc.q,by simpa only [hv] using hc.weights⟩
   · simpa only [List.length_nil,cAddr,Nat.mul_zero,ptr_zero] using x3
 
-def fullFinish (w16 : Bool := false) : Prog isa := seqs [Impl.MlKem.AArch64.Rej8.rejLoop w16,
-  .block [.logic .and .x .x24 .x24 .x0],Rej8.zeroSuffix w16,
+def fullFinish : Prog isa := seqs [Impl.MlKem.AArch64.Rej8.rejLoop,
+  .block [.logic .and .x .x24 .x24 .x0],Rej8.zeroSuffix,
   .block [.ldr .x .x22 .x19 1848,.ldr .x .x23 .x19 1856]]
 
 def fullFinishRegs : List Reg := [.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15,.x22,.x23,.x24]
 
-structure FullFinishPostW (w16 : Bool) (B : Nat → Byte) (out : Addr) (flags s u : State) : Prop where
+structure FullFinishPostW (B : Nat → Byte) (out : Addr) (flags s u : State) : Prop where
   keep : Keep fullFinishRegs s u
   frame : Frame [polyRegion out] s.mem u.mem
-  coeffs : CoeffsUpToW w16 u.mem out (sampleAfter [] B 280).length (Sample.cvW w16 (sampleAfter [] B 280))
+  coeffs : CoeffsUpToW true u.mem out (sampleAfter [] B 280).length (Sample.cvW (sampleAfter [] B 280))
     (fun _ => 0)
-  reduced : ReducedW (cw w16) u.mem out
+  reduced : ReducedW (cw true) u.mem out
   status : u.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleAfter [] B 280).length=256 then 1 else 0)
   flag22 : u.gpr .x22=flags.gpr .x22
   flag23 : u.gpr .x23=flags.gpr .x23
 
-theorem fullFinish_ok {w16 : Bool} {s flags : State} {p out : Addr} {B : Nat → Byte}
-    (he : Rej8.EntryW w16 [] 280 B (p+400) out s)
+theorem fullFinish_ok {s flags : State} {p out : Addr} {B : Nat → Byte}
+    (he : Rej8.EntryW [] 280 B (p+400) out s)
     (hp : s.gpr .x19=p) (hf : Flags p flags s.mem)
     (hd : (flagR p).Disjoint (polyRegion out))
     (hr0 : InRegions (s.rd++s.wr) (p+1848) 8)
     (hr1 : InRegions (s.rd++s.wr) (p+1856) 8) :
-    WP isa (fullFinish w16) s (FullFinishPostW w16 B out flags s) := by
+    WP isa fullFinish s (FullFinishPostW B out flags s) := by
   refine WP.seq (WP.mono (Rej8.segment_ok he (by decide) (by decide)) fun a ha => ?_)
   refine WP.seq (wp_and fun b hb eb => wp_nil ?_)
   refine WP.seq (WP.mono (Rej8.zeroSuffix_prefix (aP := out) (L := sampleAfter [] B 280)
@@ -241,9 +235,9 @@ def fullPrep (out : Nat) : List Instr := Rej8.rejConsts ++
   [.movz .x .x9 0 0,.str .x .x9 .x19 1240] ++ fullEntry 400 out
 
 def prepWrites (p : Addr) : List Region := [⟨p+1408,8⟩,⟨p+1240,8⟩]
-def prepRegs : List Reg := [.x2,.x3,.x4,.x5,.x9,.x10,.x16]
+def prepRegs : List Reg := [.x2,.x3,.x4,.x5,.x9,.x16]
 
-theorem fullPrep_ok {w16 : Bool} {s : State} {p out : Addr} {off : Nat} {B : Nat → Byte}
+theorem fullPrep_ok {s : State} {p out : Addr} {off : Nat} {B : Nat → Byte}
     (hoff : off<65536) (hp : s.gpr .x19=p) (hout : s.gpr .x27+BitVec.ofNat 64 off=out)
     (hc : Covers [⟨p,2048⟩] s.wr) (ho : Covers [⟨out,1024⟩] s.wr)
     (hd : (Region.mk p 2048).Disjoint ⟨out,1024⟩)
@@ -253,7 +247,7 @@ theorem fullPrep_ok {w16 : Bool} {s : State} {p out : Addr} {off : Nat} {B : Nat
     (ts : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨p,2048⟩)
     (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩) :
     WP isa (.block (fullPrep off)) s fun u =>
-      Keep prepRegs s u ∧ Frame (prepWrites p) s.mem u.mem ∧ Rej8.EntryW w16 [] 280 B (p+400) out u ∧ u.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE" := by
+      Keep prepRegs s u ∧ Frame (prepWrites p) s.mem u.mem ∧ Rej8.EntryW [] 280 B (p+400) out u ∧ u.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE" := by
   have iw {o l : Nat} (h : o+l≤2048) := Noise.inScratch hc h (by decide)
   rw [fullPrep,List.append_assoc,WP.block_append_iff]
   refine WP.mono_syms (Rej8.constants_ok s (by rw [hp]; exact iw (by decide))) fun a ⟨ka,ca,ma,ta⟩ sa => ?_
@@ -277,14 +271,14 @@ theorem fullPrep_ok {w16 : Bool} {s : State} {p out : Addr} {off : Nat} {B : Nat
   have cc : Rej8.Constants c := by
     have v : c.v=a.v := vc
     exact ⟨by rw [v]; exact ca.index,by rw [v]; exact ca.mask,
-      by simpa only [v] using ca.q,by simpa only [v] using ca.weights,by simpa only [v] using ca.zero⟩
+      by simpa only [v] using ca.q,by simpa only [v] using ca.weights⟩
   have c16 : c.gpr .x16=s.syms "VG_MLKEM_REJ_SHUFFLE" := by rw [kc.get .x16,ta,sa]
   have ready : Rej8.TableReady c out := by
     refine ⟨?_,?_,?_⟩
     · rw [c16]; exact tab.frame fc (fun r hr => ts.sub_right (subs r hr))
     · rw [c16,pc.rd,pc.wr]; exact tr
     · rw [c16]; exact to
-  have env : Rej8.EnvW w16 280 B (p+400) out c := rejection_envW (w16 := w16) (by decide) (by decide)
+  have env : Rej8.EnvW 280 B (p+400) out c := rejection_envW (by decide) (by decide)
     (by rw [pc.wr]; exact hc) (by rw [pc.wr]; exact ho) hd
     (by
       intro i hi
@@ -293,7 +287,7 @@ theorem fullPrep_ok {w16 : Bool} {s : State} {p out : Addr} {off : Nat} {B : Nat
         rcases hr with rfl | rfl <;> exact Offset.disjoint p (by decide) (by decide) (by decide)
       exact (fc.bytes hsep (by change 840≤2^64; decide) hi).trans (bytes i hi))
     (fun _ hm => ready.read hm) (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
-  have env' : Rej8.EnvW w16 280 B (c.gpr .x19+400) (c.gpr .x27+BitVec.ofNat 64 off) c := by
+  have env' : Rej8.EnvW 280 B (c.gpr .x19+400) (c.gpr .x27+BitVec.ofNat 64 off) c := by
     rw [pc.get .x19,pc.get .x27,hp,hout]; exact env
   refine WP.mono (fullEntry_ok c (by decide) hoff env' cc) fun u ⟨ku,eu⟩ => ?_
   refine ⟨(pc.trans ku.keep).mono (by decide),?_,?_,(ku.get .x16).trans c16⟩
@@ -402,14 +396,14 @@ variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 open VG.Proof.MlKem VG.Spec.MlKem
 
-def fullSampleCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss off a k : Nat) (w16 : Bool := false) : Prog isa :=
+def fullSampleCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss off a k : Nat) : Prog isa :=
   .seq (.block (Impl.MlKem.AArch64.Paired.fullInit sb ss a k))
-    (.seq (.loop (singleBody sha3) (.nonzero .x .x22)) (.seq (.block (fullPrep off)) (fullFinish w16)))
+    (.seq (.loop (singleBody sha3) (.nonzero .x .x22)) (.seq (.block (fullPrep off)) fullFinish))
 
-theorem fullSample_eq (L : KemLay) (kg : Bool) (a : Nat) (w16 : Bool) :
-    Impl.MlKem.AArch64.Paired.fullSample sha3 L kg a w16 =
+theorem fullSample_eq (L : KemLay) (kg : Bool) (a : Nat) :
+    Impl.MlKem.AArch64.Paired.fullSample sha3 L kg a =
       fullSampleCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
-        ((if kg then KG.AH else KEM.AH)+1024*a) a L.k w16 := by
+        ((if kg then KG.AH else KEM.AH)+1024*a) a L.k := by
   simp only [Impl.MlKem.AArch64.Paired.fullSample,fullSampleCode,fullPrep,fullEntry,
     fullFinish,singleBody,singleWords,Rej8.zeroSuffix,Rej8.zeroBody,seqs,List.append_assoc]
 
@@ -418,18 +412,18 @@ def fullRegs : List Reg := fullStartRegs++prepRegs++fullFinishRegs
 /-- What a singleton sample writes, with the stack pointer at `sp`: the permutation's frame too. -/
 def fullWrites (p out sp : Addr) : List Region := [⟨p,2048⟩,polyRegion out,⟨sp - 48, 48⟩]
 
-structure FullPostW (w16 : Bool) (B : Nat → Byte) (p out : Addr) (initial s u : State) : Prop where
+structure FullPostW (B : Nat → Byte) (p out : Addr) (initial s u : State) : Prop where
   keep : Keep fullRegs s u
   frame : Frame (fullWrites p out s.sp) s.mem u.mem
   saved : Noise.Saved p initial u.mem
-  coeffs : CoeffsUpToW w16 u.mem out (sampleAfter [] B 280).length (Sample.cvW w16 (sampleAfter [] B 280)) (fun _ => 0)
-  reduced : ReducedW (cw w16) u.mem out
+  coeffs : CoeffsUpToW true u.mem out (sampleAfter [] B 280).length (Sample.cvW (sampleAfter [] B 280)) (fun _ => 0)
+  reduced : ReducedW (cw true) u.mem out
   status : u.gpr .x24=s.gpr .x24 &&& BitVec.ofNat 64 (if (sampleAfter [] B 280).length=256 then 1 else 0)
   flag22 : u.gpr .x22=s.gpr .x22
   flag23 : u.gpr .x23=s.gpr .x23
   ptr : u.gpr .x19=p
 
-theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {sb ss off a k : Nat}
+theorem fullSampleCode_ok {s initial : State} {p seed out : Addr} {sb ss off a k : Nat}
     (hss : ss<4096) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
     (hp : s.gpr .x19=p) (hbase : s.gpr .x27+BitVec.ofNat 64 ss=p)
@@ -445,13 +439,13 @@ theorem fullSampleCode_ok {w16 : Bool} {s initial : State} {p seed out : Addr} {
     (to : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨out,1024⟩)
     (hsp : 48 ≤ s.sp.toNat) (hpk : (Region.mk p 2048).Disjoint ⟨s.sp - 48, 48⟩)
     (tk : (Region.mk (s.syms "VG_MLKEM_REJ_SHUFFLE") 4096).Disjoint ⟨s.sp - 48, 48⟩) :
-    WP isa (fullSampleCode sha3 sb ss off a k w16) s
-      (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s) := by
+    WP isa (fullSampleCode sha3 sb ss off a k) s
+      (FullPostW (xofByte (seedBytes s.mem seed a k)) p out initial s) := by
   have combined := WP.mono_syms (fullStart_ok (sha3 := sha3) (a := a) (k := k) hss hsb h8 hp hbase hseed hin hc hsep sv hsp hpk)
-    (R := fun b => WP isa (.seq (.block (fullPrep off)) (fullFinish w16)) b
-      (FullPostW w16 (xofByte (seedBytes s.mem seed a k)) p out initial s))
+    (R := fun b => WP isa (.seq (.block (fullPrep off)) fullFinish) b
+      (FullPostW (xofByte (seedBytes s.mem seed a k)) p out initial s))
     (fun b ⟨kb,fb,svb,flagsb,b19,_,_,blocks⟩ sy => by
-      refine WP.seq (WP.mono (fullPrep_ok (w16 := w16) hoff b19
+      refine WP.seq (WP.mono (fullPrep_ok hoff b19
         (by rw [kb.get .x27]; exact hout) (by rw [kb.wr]; exact hc) (by rw [kb.wr]; exact ho) hd
         (fun i hi => blocks.xof hk hk256 hi)
         (by rw [sy]; exact tab.frame fb (by simpa using ⟨ts, tk⟩))
@@ -523,24 +517,24 @@ theorem SingleContext.frame {s t : State} {p out table : Addr} (h : SingleContex
     intro r hr; simp only [fullWrites,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl | rfl; exact h.tableScratch; exact h.tableOut; exact h.stkT)
 
-def lastStartCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off : Nat) (w16 : Bool := false) : Prog isa :=
+def lastStartCode (sha3 : Impl.Sha3.AArch64.PairKernel) (sb ss a k off : Nat) : Prog isa :=
  .seq (.block (Impl.MlKem.AArch64.Paired.init sb ss a a k))
   (.seq (Impl.MlKem.AArch64.Paired.squeeze sha3)
-   (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts) (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)))
+   (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts) (Impl.MlKem.AArch64.Paired.reject 400 off .x22)))
 
 def lastStartRegs : List Reg := startRegs++[.x9,.x16]++
- [.x22,.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x14,.x15]
+ [.x22,.x0,.x2,.x3,.x4,.x5,.x6,.x7,.x15]
 
-structure LastStartPostW (w16 : Bool) (B : Nat→Byte) (p out table : Addr) (s t : State) : Prop where
+structure LastStartPostW (B : Nat→Byte) (p out table : Addr) (s t : State) : Prop where
  keep : Keep lastStartRegs s t
  frame : Frame (fullWrites p out s.sp) s.mem t.mem
  saved : Noise.Saved p s t.mem
  context : SingleContext p out table t
- coeffs : Rej8.Scalar.CoeffsW w16 t.mem out (sampleAfter [] B 168)
+ coeffs : Rej8.CoeffsW t.mem out (sampleAfter [] B 168)
  flag : (t.gpr .x22).toNat=if (sampleAfter [] B 168).length=256 then 1 else 0
  ptr : t.gpr .x19=p
 
-theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
+theorem lastStart_ok {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
     (hp : s.gpr .x27+BitVec.ofNat 64 ss=p) (hseed : s.gpr .x27+BitVec.ofNat 64 sb=seed)
@@ -548,12 +542,12 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
     (hin : ∀j<4,InRegions (s.rd++s.wr) (seed+BitVec.ofNat 64 (8*j)) 8)
     (hsep : (Region.mk seed 32).Disjoint ⟨p,2048⟩)
     (ctx : SingleContext p out table s) (ht : s.syms "VG_MLKEM_REJ_SHUFFLE"=table) :
-    WP isa (lastStartCode sha3 sb ss a k off w16) s
-      (LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s) := by
+    WP isa (lastStartCode sha3 sb ss a k off) s
+      (LastStartPostW (xofByte (seedBytes s.mem seed a k)) p out table s) := by
   have combined := WP.mono_syms (start_ok (sha3 := sha3) (a := a) (b := a) (k := k) hss hsb h8 hp hseed hin ctx.scratch hsep ctx.sp48 ctx.stkP)
     (R := fun u => WP isa (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts)
-      (Impl.MlKem.AArch64.Paired.reject 400 off .x22 w16)) u
-      (LastStartPostW w16 (xofByte (seedBytes s.mem seed a k)) p out table s))
+      (Impl.MlKem.AArch64.Paired.reject 400 off .x22)) u
+      (LastStartPostW (xofByte (seedBytes s.mem seed a k)) p out table s))
     (fun u ⟨ku,fu,svu,u19,_,_,bu,_⟩ sy => by
       have cu := ctx.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
       refine WP.seq (WP.mono_syms (Rej8.constants_ok u (by
@@ -577,7 +571,7 @@ theorem lastStart_ok {w16 : Bool} {s : State} {p seed out table : Addr} {sb ss a
         exact (fv.bytes hd (by change 504≤2^64; decide) hi).trans (bu.xof hk hk256 hi)
       have ready : Rej8.TableReady v out :=
         ⟨by rw [v16]; exact ctv.artifact,by rw [v16]; exact ctv.readable,by rw [v16]; exact ctv.tableOut⟩
-      have env := rejection_envW (w16 := w16) (off := 400) (N := 168) (by decide) (by decide)
+      have env := rejection_envW (off := 400) (N := 168) (by decide) (by decide)
         ctv.scratch ctv.output ctv.apart stream (fun _ hm => ready.read hm)
         (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
       have svv := svu.frame fv (by

@@ -13,7 +13,7 @@ meta import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Resume
 public import VerifiedGarbage.Impl.MlKem.AArch64.Paired
 public import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Checkpoint
-public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Scalar
+public import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Prefix
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.MlKem.AArch64.Noise.Cover
 import VerifiedGarbage.Proof.Framework.Offset
@@ -26,7 +26,7 @@ import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Output
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Resume
 meta import VerifiedGarbage.Impl.MlKem.AArch64.Paired
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.Checkpoint
-meta import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Scalar
+meta import VerifiedGarbage.Proof.MlKem.AArch64.Rej8Prefix
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Paired.BeginTiming
 meta import VerifiedGarbage.Proof.MlKem.Arith
 meta import VerifiedGarbage.Proof.MlKem.AArch64.Noise.Cover
@@ -60,18 +60,18 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-structure ZeroReadyW (w16 : Bool) (L : List Zq) (slot : Nat) (aP : Addr) (s : State) : Prop where
+structure ZeroReadyW (L : List Zq) (slot : Nat) (aP : Addr) (s : State) : Prop where
   len : L.length≤256
-  coeffs : Rej8.Scalar.CoeffsW w16 s.mem aP L
-  saved : checkpointW w16 (s.gpr .x19+BitVec.ofNat 64 slot) aP L s.mem
+  coeffs : Rej8.CoeffsW s.mem aP L
+  saved : checkpointW (s.gpr .x19+BitVec.ofNat 64 slot) aP L s.mem
   read0 : InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 slot) 8
   read1 : InRegions (s.rd++s.wr) (s.gpr .x19+BitVec.ofNat 64 (slot+8)) 8
-  writable : ∀i<256,InRegions s.wr (cAddr w16 aP i) 4
+  writable : ∀i<256,InRegions s.wr (cAddr true aP i) 4
 
-theorem zeroExtra_relCT {w16 : Bool} {s u : State} {slot : Nat} (ho : slot+8<32768) (ha : slot%8=0)
-    {L : List Zq} {aP : Addr} (ps : ZeroReadyW w16 L slot aP s) (pu : ZeroReadyW w16 L slot aP u)
+theorem zeroExtra_relCT {s u : State} {slot : Nat} (ho : slot+8<32768) (ha : slot%8=0)
+    {L : List Zq} {aP : Addr} (ps : ZeroReadyW L slot aP s) (pu : ZeroReadyW L slot aP u)
     (hsp : s.sp=u.sp) (h19 : s.gpr .x19=u.gpr .x19) :
-    RelCT isa (fun a b=>a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.zeroExtra slot w16)
+    RelCT isa (fun a b=>a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.zeroExtra slot)
       (fun a b=>s.sp=a.sp ∧ u.sp=b.sp) := by
   have start : RelCT isa (fun a b=>a=s ∧ b=u)
       (.block [.ldr .x .x3 .x19 slot,.ldr .x .x4 .x19 (slot+8)])
@@ -95,11 +95,11 @@ theorem zeroExtra_relCT {w16 : Bool} {s u : State} {slot : Nat} (ho : slot+8<327
       have eu : u.gpr .x19+BitVec.ofNat 64 (slot+8)=u.gpr .x19+BitVec.ofNat 64 slot+8 := by
         rw [BitVec.ofNat_add,BitVec.add_assoc]; rfl
       rw [es,eu,ps.saved.2,pu.saved.2]
-  have trace : RelCT isa (fun a b=>a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.zeroExtra slot w16)
+  have trace : RelCT isa (fun a b=>a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.zeroExtra slot)
       (fun _ _=>True) := by
     refine RelCT.seq start ?_
     intro a b tr ur a' b' h ea eb
-    exact ⟨zeroSuffix_ct w16 a b tr ur a' b' trivial trivial h ea eb,trivial⟩
+    exact ⟨zeroSuffix_ct a b tr ur a' b' trivial trivial h ea eb,trivial⟩
   intro a b tr ur a' b' h ea eb
   rcases h with ⟨ha',hb'⟩
   subst a; subst b
@@ -124,26 +124,26 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-theorem ZeroReadyW.frame {w16 : Bool} {s u : State} {L : List Zq} {p : Addr} {slot : Nat} {rs : List Region}
-    (h : ZeroReadyW w16 L slot p s) (hr : u.rd=s.rd) (hw : u.wr=s.wr) (hx : u.gpr .x19=s.gpr .x19)
+theorem ZeroReadyW.frame {s u : State} {L : List Zq} {p : Addr} {slot : Nat} {rs : List Region}
+    (h : ZeroReadyW L slot p s) (hr : u.rd=s.rd) (hw : u.wr=s.wr) (hx : u.gpr .x19=s.gpr .x19)
     (hf : Frame rs s.mem u.mem) (hd : ∀r∈rs,(polyRegion p).Disjoint r)
-    (hc : ∀r∈rs,(Region.mk (s.gpr .x19+BitVec.ofNat 64 slot) 16).Disjoint r) : ZeroReadyW w16 L slot p u := by
+    (hc : ∀r∈rs,(Region.mk (s.gpr .x19+BitVec.ofNat 64 slot) 16).Disjoint r) : ZeroReadyW L slot p u := by
   refine ⟨h.len,coeffs_frame h.coeffs h.len hf hd,?_,?_,?_,?_⟩
   · rw [hx]; exact checkpoint_frame h.saved hf hc
   · simpa only [hr,hw,hx] using h.read0
   · simpa only [hr,hw,hx] using h.read1
   · simpa only [hw] using h.writable
 
-theorem zeroBoth_relCT {w16 : Bool} {s u : State} {a b : Addr} {L M : List Zq}
-    (sa : ZeroReadyW w16 L 1680 a s) (sb : ZeroReadyW w16 M 1696 b s)
-    (ua : ZeroReadyW w16 L 1680 a u) (ub : ZeroReadyW w16 M 1696 b u)
+theorem zeroBoth_relCT {s u : State} {a b : Addr} {L M : List Zq}
+    (sa : ZeroReadyW L 1680 a s) (sb : ZeroReadyW M 1696 b s)
+    (ua : ZeroReadyW L 1680 a u) (ub : ZeroReadyW M 1696 b u)
     (hab : (polyRegion a).Disjoint (polyRegion b))
     (hcp : (Region.mk (s.gpr .x19+1696) 16).Disjoint (polyRegion a))
     (hsp : s.sp=u.sp) (hx : s.gpr .x19=u.gpr .x19) :
     RelCT isa (fun t v=>t=s ∧ v=u)
-      (.seq (Impl.MlKem.AArch64.Paired.zeroExtra 1680 w16) (Impl.MlKem.AArch64.Paired.zeroExtra 1696 w16))
+      (.seq (Impl.MlKem.AArch64.Paired.zeroExtra 1680) (Impl.MlKem.AArch64.Paired.zeroExtra 1696))
       (fun _ _=>True) := by
-  let R := fun t v : State=>ZeroReadyW w16 M 1696 b t ∧ ZeroReadyW w16 M 1696 b v ∧
+  let R := fun t v : State=>ZeroReadyW M 1696 b t ∧ ZeroReadyW M 1696 b v ∧
     t.sp=v.sp ∧ t.gpr .x19=v.gpr .x19
   refine RelCT.seq (R:=R) ?_ ?_
   · intro t v tr ur t' v' h et ev
@@ -174,19 +174,19 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-def StepTimingW (sha3 : Impl.Sha3.AArch64.PairKernel) (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) : Prop :=
-  ∀{s u : State}{n : Nat}, n=3 ∨ n=4 → ProgressW w16 A B n p a b c s → ProgressW w16 A B n p a b c u →
+def StepTimingW (sha3 : Impl.Sha3.AArch64.PairKernel) (A B : Spec.Sha3.State) (p a b c : Addr) : Prop :=
+  ∀{s u : State}{n : Nat}, n=3 ∨ n=4 → ProgressW A B n p a b c s → ProgressW A B n p a b c u →
     s.syms "VG_MLKEM_REJ_SHUFFLE"=c → u.syms "VG_MLKEM_REJ_SHUFFLE"=c → s.sp=u.sp →
-    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) (fun _ _=>True)
+    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraStep sha3) (fun _ _=>True)
 
-theorem bounded_relCT {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (step : StepTimingW sha3 w16 A B p a b c) (ps : ProgressW w16 A B 3 p a b c s) (pu : ProgressW w16 A B 3 p a b c u)
+theorem bounded_relCT {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (step : StepTimingW sha3 A B p a b c) (ps : ProgressW A B 3 p a b c s) (pu : ProgressW A B 3 p a b c u)
     (ss : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) (us : u.syms "VG_MLKEM_REJ_SHUFFLE"=c) (sp : s.sp=u.sp) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.retry sha3 w16)
-      (fun t v=>BoundedW w16 A B p a b c s t ∧ BoundedW w16 A B p a b c u v) := by
-  have trace : RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.retry sha3 w16) (fun _ _=>True) := by
-    refine RelCT.seq (R:=fun t v : State=>(AdvancedW w16 A B 4 p a b c s t ∧ t.syms "VG_MLKEM_REJ_SHUFFLE"=c) ∧
-      (AdvancedW w16 A B 4 p a b c u v ∧ v.syms "VG_MLKEM_REJ_SHUFFLE"=c)) ?_ (RelCT.ite ?_ ?_ (RelCT.block_nil ?_))
+    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.retry sha3)
+      (fun t v=>BoundedW A B p a b c s t ∧ BoundedW A B p a b c u v) := by
+  have trace : RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.retry sha3) (fun _ _=>True) := by
+    refine RelCT.seq (R:=fun t v : State=>(AdvancedW A B 4 p a b c s t ∧ t.syms "VG_MLKEM_REJ_SHUFFLE"=c) ∧
+      (AdvancedW A B 4 p a b c u v ∧ v.syms "VG_MLKEM_REJ_SHUFFLE"=c)) ?_ (RelCT.ite ?_ ?_ (RelCT.block_nil ?_))
     · intro t v tr ur t' v' h et ev
       rcases h with ⟨rfl,rfl⟩
       exact ⟨(step (.inl rfl) ps pu ss us sp t v tr ur t' v' ⟨rfl,rfl⟩ et ev).1,
@@ -207,20 +207,20 @@ theorem bounded_relCT {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u
     exec_post (bounded_ok (sha3 := sha3) (fun _ ht hs=>advance_ok (sha3 := sha3) ht hs) ps ss) et,
     exec_post (bounded_ok (sha3 := sha3) (fun _ ht hs=>advance_ok (sha3 := sha3) ht hs) pu us) ev⟩
 
-structure CleanupW (w16 : Bool) (A B : Spec.Sha3.State) (p a b c : Addr) (s : State) : Prop where
+structure CleanupW (A B : Spec.Sha3.State) (p a b c : Addr) (s : State) : Prop where
   context : Context p a b c s
   pointer : s.gpr .x19=p
-  left : Rej8.Scalar.CoeffsW w16 s.mem a (accepted A 5)
-  right : Rej8.Scalar.CoeffsW w16 s.mem b (accepted B 5)
-  saveLeft : checkpointW w16 (p+1680) a (accepted A 5) s.mem
-  saveRight : checkpointW w16 (p+1696) b (accepted B 5) s.mem
+  left : Rej8.CoeffsW s.mem a (accepted A 5)
+  right : Rej8.CoeffsW s.mem b (accepted B 5)
+  saveLeft : checkpointW (p+1680) a (accepted A 5) s.mem
+  saveRight : checkpointW (p+1696) b (accepted B 5) s.mem
 
-theorem BoundedW.cleanup {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (h : BoundedW w16 A B p a b c s u) : CleanupW w16 A B p a b c u :=
+theorem BoundedW.cleanup {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (h : BoundedW A B p a b c s u) : CleanupW A B p a b c u :=
   ⟨h.context,h.ptr,h.left,h.right,h.saveLeft,h.saveRight⟩
 
-theorem CleanupW.only {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (h : CleanupW w16 A B p a b c s) (k : Only [.x24] s u) : CleanupW w16 A B p a b c u := by
+theorem CleanupW.only {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (h : CleanupW A B p a b c s) (k : Only [.x24] s u) : CleanupW A B p a b c u := by
   refine ⟨h.context.frame k.rd k.wr k.sp (by rw [k.mem]; exact Frame.refl _ _),?_,?_,?_,?_,?_⟩
   · rw [k.get .x19]; exact h.pointer
   all_goals rw [k.mem]
@@ -229,35 +229,35 @@ theorem CleanupW.only {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u
   · exact h.saveLeft
   · exact h.saveRight
 
-theorem CleanupW.zeroLeft {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
-    (h : CleanupW w16 A B p a b c s) : ZeroReadyW w16 (accepted A 5) 1680 a s := by
+theorem CleanupW.zeroLeft {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
+    (h : CleanupW A B p a b c s) : ZeroReadyW (accepted A 5) 1680 a s := by
   refine ⟨accepted_length A 5,h.left,?_,?_,?_,?_⟩
   · rw [h.pointer]; exact h.saveLeft
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
-  · intro i hi; exact Noise.inScratch h.context.outA (cs_store_le w16 hi) (by decide)
+  · intro i hi; exact Noise.inScratch h.context.outA (cs_store_le true hi) (by decide)
 
-theorem CleanupW.zeroRight {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
-    (h : CleanupW w16 A B p a b c s) : ZeroReadyW w16 (accepted B 5) 1696 b s := by
+theorem CleanupW.zeroRight {A B : Spec.Sha3.State} {p a b c : Addr} {s : State}
+    (h : CleanupW A B p a b c s) : ZeroReadyW (accepted B 5) 1696 b s := by
   refine ⟨accepted_length B 5,h.right,?_,?_,?_,?_⟩
   · rw [h.pointer]; exact h.saveRight
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
   · rw [h.pointer]; exact in_rd_wr (Noise.inScratch h.context.scratch (by decide) (by decide))
-  · intro i hi; exact Noise.inScratch h.context.outB (cs_store_le w16 hi) (by decide)
+  · intro i hi; exact Noise.inScratch h.context.outB (cs_store_le true hi) (by decide)
 
 theorem mask_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Taint.ofRegs []))
     (.block [.logic .and .x .x24 .x24 .x6]) :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs []) (fun _ _ _ _ h=>h) (hc:=.block []) rfl
 
-theorem resume_relCT {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (step : StepTimingW sha3 w16 A B p a b c) (ps : ProgressW w16 A B 3 p a b c s) (pu : ProgressW w16 A B 3 p a b c u)
+theorem resume_relCT {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (step : StepTimingW sha3 A B p a b c) (ps : ProgressW A B 3 p a b c s) (pu : ProgressW A B 3 p a b c u)
     (ss : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) (us : u.syms "VG_MLKEM_REJ_SHUFFLE"=c) (sp : s.sp=u.sp) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPair sha3 w16)
-      (fun t v=>ResumePostW w16 A B p a b s t ∧ ResumePostW w16 A B p a b u v) := by
-  have trace : RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPair sha3 w16) (fun _ _=>True) := by
-    change RelCT isa _ (.seq (Impl.MlKem.AArch64.Paired.retry sha3 w16) (.seq (.block _) _)) _
+    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPair sha3)
+      (fun t v=>ResumePostW A B p a b s t ∧ ResumePostW A B p a b u v) := by
+  have trace : RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPair sha3) (fun _ _=>True) := by
+    change RelCT isa _ (.seq (Impl.MlKem.AArch64.Paired.retry sha3) (.seq (.block _) _)) _
     refine RelCT.seq (bounded_relCT (sha3 := sha3) step ps pu ss us sp) ?_
-    refine RelCT.seq (R:=fun t v : State=>CleanupW w16 A B p a b c t ∧ CleanupW w16 A B p a b c v ∧ t.sp=v.sp) ?_ ?_
+    refine RelCT.seq (R:=fun t v : State=>CleanupW A B p a b c t ∧ CleanupW A B p a b c v ∧ t.sp=v.sp) ?_ ?_
     · intro t v tr ur t' v' h et ev
       have mt : Only [.x24] t t' := (exec_post (wp_and (fun w kw ew=>wp_nil (show Only [.x24] t w from kw))) et)
       have mv : Only [.x24] v v' := (exec_post (wp_and (fun w kw ew=>wp_nil (show Only [.x24] v w from kw))) ev)
@@ -291,24 +291,24 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-structure ResumeW (w16 : Bool) (L : List Zq) (B : Nat→Byte) (aP : Addr) (s : State) : Prop where
-  env : Rej8.EnvW w16 56 B (s.gpr .x20) aP s
+structure ResumeW (L : List Zq) (B : Nat→Byte) (aP : Addr) (s : State) : Prop where
+  env : Rej8.EnvW 56 B (s.gpr .x20) aP s
   constants : Rej8.Constants s
   len : L.length≤256
-  coeffs : Rej8.Scalar.CoeffsW w16 s.mem aP L
-  x3 : s.gpr .x3=cAddr w16 aP L.length
+  coeffs : Rej8.CoeffsW s.mem aP L
+  x3 : s.gpr .x3=cAddr true aP L.length
   x4 : (s.gpr .x4).toNat=256-L.length
 
-theorem continue_relCT {w16 : Bool} {s u : State}
-    {B : Nat→Byte} {L : List Zq} {aP : Addr} (ps : ResumeW w16 L B aP s) (pu : ResumeW w16 L B aP u)
+theorem continue_relCT {s u : State}
+    {B : Nat→Byte} {L : List Zq} {aP : Addr} (ps : ResumeW L B aP s) (pu : ResumeW L B aP u)
     (hsp : s.sp=u.sp) (h20 : s.gpr .x20=u.gpr .x20) (h1 : s.gpr .x1=u.gpr .x1)
     (h16 : s.gpr .x16=u.gpr .x16) :
     RelCT isa (fun a b=>a=s ∧ b=u)
-      (.seq (.block (continueEntry)) (Impl.MlKem.AArch64.Rej8.rejLoop w16))
+      (.seq (.block continueEntry) Impl.MlKem.AArch64.Rej8.rejLoop)
       (fun a b=>a.sp=b.sp ∧ a.gpr .x1=b.gpr .x1) := by
-  have start : RelCT isa (fun a b=>a=s ∧ b=u) (.block (continueEntry))
-      (fun a b=>Rej8.EntryW w16 L 56 B (s.gpr .x20) aP a ∧
-        Rej8.EntryW w16 L 56 B (s.gpr .x20) aP b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16) := by
+  have start : RelCT isa (fun a b=>a=s ∧ b=u) (.block continueEntry)
+      (fun a b=>Rej8.EntryW L 56 B (s.gpr .x20) aP a ∧
+        Rej8.EntryW L 56 B (s.gpr .x20) aP b ∧ a.sp=b.sp ∧ a.gpr .x16=b.gpr .x16) := by
     intro a b tr ur a' b' h ea eb
     rcases h with ⟨ha,hb'⟩
     subst a; subst b
@@ -340,10 +340,10 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem.AArch64 VG.Spec.MlKem VG.Proof.MlKem
 
-theorem load_resume {w16 : Bool} {s : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
-    (h : ReadyW w16 L B (s.gpr .x20) (s.gpr .x1) aP s) (hc : Rej8.Constants s) :
+theorem load_resume {s : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
+    (h : ReadyW L B (s.gpr .x20) (s.gpr .x1) aP s) (hc : Rej8.Constants s) :
     WP isa (.block [.ldr .x .x3 .x1 0,.ldr .x .x4 .x1 8]) s fun t =>
-      Only [.x3,.x4] s t ∧ ResumeW w16 L B aP t := by
+      Only [.x3,.x4] s t ∧ ResumeW L B aP t := by
   have h0 : InRegions s.wr (s.gpr .x1+BitVec.ofNat 64 0) 8 := by rw [ptr_zero]; exact h.out0
   refine WP.mono (load_checkpoint s (r:=.x1) (slot:=0) (by decide) (by decide) (in_rd_wr h0)
     (in_rd_wr h.out1)) fun t ⟨kt,hv,t3,t4⟩ => ?_
@@ -351,20 +351,19 @@ theorem load_resume {w16 : Bool} {s : State} {L : List Zq} {B : Nat→Byte} {aP 
   · rw [kt.get .x20]
     exact h.env.transfer kt.mem kt.rd kt.wr (kt.get .x16)
   · exact ⟨by rw [hv]; exact hc.index,by rw [hv]; exact hc.mask,
-      by simpa only [hv] using hc.q,by simpa only [hv] using hc.weights,
-      by simpa only [hv] using hc.zero⟩
+      by simpa only [hv] using hc.q,by simpa only [hv] using hc.weights⟩
   · rw [kt.mem]; exact h.coeffs
   · rw [t3,ptr_zero]; exact h.saved.1
   · rw [t4]; exact h.saved.2
 
-theorem extra_relCT {w16 : Bool} {s u : State} {B : Nat→Byte} {L : List Zq} {aP : Addr}
-    (ps : ReadyW w16 L B (s.gpr .x20) (s.gpr .x1) aP s) (pu : ReadyW w16 L B (u.gpr .x20) (u.gpr .x1) aP u)
+theorem extra_relCT {s u : State} {B : Nat→Byte} {L : List Zq} {aP : Addr}
+    (ps : ReadyW L B (s.gpr .x20) (s.gpr .x1) aP s) (pu : ReadyW L B (u.gpr .x20) (u.gpr .x1) aP u)
     (cs : Rej8.Constants s) (cu : Rej8.Constants u)
     (hsp : s.sp=u.sp) (h20 : s.gpr .x20=u.gpr .x20) (h1 : s.gpr .x1=u.gpr .x1)
     (h16 : s.gpr .x16=u.gpr .x16) :
-    RelCT isa (fun a b=>a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.extraReject w16)
-      (fun a b=>ExtraPostW w16 L B aP (s.gpr .x1) s a ∧ ExtraPostW w16 L B aP (u.gpr .x1) u b) := by
-  let R := fun a b=>ResumeW w16 L B aP a ∧ ResumeW w16 L B aP b ∧
+    RelCT isa (fun a b=>a=s ∧ b=u) Impl.MlKem.AArch64.Paired.extraReject
+      (fun a b=>ExtraPostW L B aP (s.gpr .x1) s a ∧ ExtraPostW L B aP (u.gpr .x1) u b) := by
+  let R := fun a b=>ResumeW L B aP a ∧ ResumeW L B aP b ∧
     a.sp=b.sp ∧ a.gpr .x20=b.gpr .x20 ∧ a.gpr .x1=b.gpr .x1 ∧ a.gpr .x16=b.gpr .x16
   have start : RelCT isa (fun a b=>a=s ∧ b=u) (.block [.ldr .x .x3 .x1 0,.ldr .x .x4 .x1 8]) R := by
     intro a b tr ur a' b' h ea eb
@@ -378,7 +377,7 @@ theorem extra_relCT {w16 : Bool} {s u : State} {B : Nat→Byte} {L : List Zq} {a
     · rw [ka.get .x20,kb.get .x20,h20]
     · rw [ka.get .x1,kb.get .x1,h1]
     · rw [ka.get .x16,kb.get .x16,h16]
-  have trace : RelCT isa (fun a b=>a=s ∧ b=u) (Impl.MlKem.AArch64.Paired.extraReject w16) (fun _ _=>True) := by
+  have trace : RelCT isa (fun a b=>a=s ∧ b=u) Impl.MlKem.AArch64.Paired.extraReject (fun _ _=>True) := by
     refine RelCT.seq start (RelCT.ite ?_ ?_ ?_)
     · intro a b h
       have he : a.gpr .x4=b.gpr .x4 := BitVec.eq_of_toNat_eq (h.1.x4.trans h.2.1.x4.symm)
@@ -431,11 +430,11 @@ theorem bothEnd_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Tai
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs []) (fun _ _ _ _ h=>h) (hc:=.block []) rfl
 
 /-- An iteration of `extraBoth` from a stream ready at the same place in both runs. -/
-theorem bothBody_relCT {w16 : Bool} {t v : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
-    (pt : ReadyW w16 L B (t.gpr .x20) (t.gpr .x1) aP t) (pv : ReadyW w16 L B (v.gpr .x20) (v.gpr .x1) aP v)
+theorem bothBody_relCT {t v : State} {L : List Zq} {B : Nat→Byte} {aP : Addr}
+    (pt : ReadyW L B (t.gpr .x20) (t.gpr .x1) aP t) (pv : ReadyW L B (v.gpr .x20) (v.gpr .x1) aP v)
     (ct : Rej8.Constants t) (cv : Rej8.Constants v) (sp : t.sp=v.sp) (h20 : t.gpr .x20=v.gpr .x20)
     (h1 : t.gpr .x1=v.gpr .x1) (h16 : t.gpr .x16=v.gpr .x16) :
-    RelCT isa (fun x y=>x=t ∧ y=v) (bothBody w16) (fun _ _=>True) := by
+    RelCT isa (fun x y=>x=t ∧ y=v) bothBody (fun _ _=>True) := by
   refine RelCT.seq (R:=fun x y : State=>x.sp=y.sp) ?_ ?_
   · intro x y tx ty x' y' h ex ey
     have r := extra_relCT pt pv ct cv sp h20 h1 h16 x y tx ty x' y' h ex ey
@@ -443,20 +442,20 @@ theorem bothBody_relCT {w16 : Bool} {t v : State} {L : List Zq} {B : Nat→Byte}
   · intro x y tx ty x' y' h ex ey
     exact ⟨bothNext_ct x y tx ty x' y' trivial trivial (agree_of h (by simp)) ex ey,trivial⟩
 
-theorem extraBoth_relCT {w16 : Bool} {s u : State} {L M : List Zq} {A B : Nat→Byte} {p a b : Addr}
-    (hs : BothReadyW w16 L M A B p a b s) (hu : BothReadyW w16 L M A B p a b u)
+theorem extraBoth_relCT {s u : State} {L M : List Zq} {A B : Nat→Byte} {p a b : Addr}
+    (hs : BothReadyW L M A B p a b s) (hu : BothReadyW L M A B p a b u)
     (sp : s.sp=u.sp) (table : s.gpr .x16=u.gpr .x16) :
-    RelCT isa (fun x y=>x=s ∧ y=u) (Impl.MlKem.AArch64.Paired.extraBoth w16) (fun _ _=>True) := by
+    RelCT isa (fun x y=>x=s ∧ y=u) Impl.MlKem.AArch64.Paired.extraBoth (fun _ _=>True) := by
   let I : Nat → State → State → Prop := fun n t v =>
-    (n=2 ∧ BothInv w16 L M A B p a b s 0 t ∧ BothInv w16 L M A B p a b u 0 v) ∨
-    (n=1 ∧ BothInv w16 L M A B p a b s 1 t ∧ BothInv w16 L M A B p a b u 1 v)
+    (n=2 ∧ BothInv L M A B p a b s 0 t ∧ BothInv L M A B p a b u 0 v) ∨
+    (n=1 ∧ BothInv L M A B p a b s 1 t ∧ BothInv L M A B p a b u 1 v)
   have start : RelCT isa (fun x y=>x=s ∧ y=u)
       (.block [.addImm .x .x20 .x19 400,.addImm .x .x1 .x19 1680,.movz .x .x22 1 0,.movz .x .x23 2 0]) (I 2) := by
     intro x y tx ty x' y' h ex ey
     rcases h with ⟨rfl,rfl⟩
     exact ⟨bothStart_ct x y tx ty x' y' trivial trivial (agree_of sp (by simp)) ex ey,
       .inl ⟨rfl,exec_post (bothStart_ok hs) ex,exec_post (bothStart_ok hu) ey⟩⟩
-  have loop : RelCT isa (I 2) (.loop (bothBody w16) (.nonzero .x .x23)) (fun t v=>t.sp=v.sp) := by
+  have loop : RelCT isa (I 2) (.loop bothBody (.nonzero .x .x23)) (fun t v=>t.sp=v.sp) := by
     refine RelCT.loop (M:=isa) I (fun n => ?_) 2
     intro t v tt tv t' v' hI et ev
     rcases hI with ⟨rfl,it,iv⟩|⟨rfl,it,iv⟩
@@ -495,22 +494,22 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Proof.MlKem VG.Spec.MlKem VG.Proof.Sha3.AArch64.Neon
 
-structure StepReadyW (w16 : Bool) (A B : Spec.Sha3.State) (L M : List Zq) (p a b c : Addr) (s : State) : Prop where
+structure StepReadyW (A B : Spec.Sha3.State) (L M : List Zq) (p a b c : Addr) (s : State) : Prop where
  context : Context p a b c s
  pointer : s.gpr .x19=p
  symbol : s.syms "VG_MLKEM_REJ_SHUFFLE"=c
  pair : PairAt s.mem p A B
  lenLeft : L.length≤256
  lenRight : M.length≤256
- left : Rej8.Scalar.CoeffsW w16 s.mem a L
- right : Rej8.Scalar.CoeffsW w16 s.mem b M
- saveLeft : checkpointW w16 (p+1680) a L s.mem
- saveRight : checkpointW w16 (p+1696) b M s.mem
+ left : Rej8.CoeffsW s.mem a L
+ right : Rej8.CoeffsW s.mem b M
+ saveLeft : checkpointW (p+1680) a L s.mem
+ saveRight : checkpointW (p+1696) b M s.mem
 
-theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : List Zq} {p a b c : Addr}
- (h : StepReadyW w16 A B L M p a b c s) :
+theorem nextBlock_ready {s : State} {A B : Spec.Sha3.State} {L M : List Zq} {p a b c : Addr}
+ (h : StepReadyW A B L M p a b c s) :
  WP isa (nextBlock sha3) s fun u=> Keep nextRegs s u ∧ u.gpr .x16=c ∧
-   BothReadyW w16 L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
+   BothReadyW L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
      (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b u := by
  rcases h with ⟨ctx,hp,sym,pair,hl,hm,ca,cb,sa,sb⟩
  refine WP.mono_syms (nextBlock_ok (sha3 := sha3) hp ctx.scratch pair ctx.sp48 ctx.stkP) fun u h hsym => ?_
@@ -539,8 +538,8 @@ theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : 
   · exact ctx.stkP.sub_left (Offset.sub_base p (by omega_using [ho]))
  have usa := checkpoint_frame sa precise (checkpoints (Or.inl rfl))
  have usb := checkpoint_frame sb precise (checkpoints (Or.inr rfl))
- have ea := cu.envW (w16 := w16) ux (N:=56) (off:=400) (by decide) (by decide) (Or.inl rfl) (fun i hi=>ra.byte hi)
- have eb := cu.envW (w16 := w16) ux (N:=56) (off:=904) (by decide) (by decide) (Or.inr rfl) (fun i hi=>rb.byte hi)
+ have ea := cu.envW ux (N:=56) (off:=400) (by decide) (by decide) (Or.inl rfl) (fun i hi=>ra.byte hi)
+ have eb := cu.envW ux (N:=56) (off:=904) (by decide) (by decide) (Or.inr rfl) (fun i hi=>rb.byte hi)
  have iw {o l : Nat} (ho : o+l≤2048) := Noise.inScratch cu.scratch ho (by decide)
  refine ⟨ku,ux,up,cu.scratch,cu.farA,cu.farB,cu.apart,?_,?_,?_,cs⟩
  · exact ⟨ea,hl,ua,usa,iw (o:=1680) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1688) (by decide),
@@ -548,14 +547,14 @@ theorem nextBlock_ready {w16 : Bool} {s : State} {A B : Spec.Sha3.State} {L M : 
  · exact ⟨eb,hm,ub,usb,iw (o:=1696) (by decide),by rw [BitVec.add_assoc]; exact iw (o:=1704) (by decide),
      cu.farB.symm.sub_right (Offset.sub_base p (by decide))⟩
  · intro mask hm; rw [ux]; exact cu.tableScratch.sub_left (Rej8.table_sub c hm)
-theorem extraStep_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {L M : List Zq} {p a b c : Addr}
- (hs : StepReadyW w16 A B L M p a b c s) (hu : StepReadyW w16 A B L M p a b c u)
+theorem extraStep_relCT {s u : State} {A B : Spec.Sha3.State} {L M : List Zq} {p a b c : Addr}
+ (hs : StepReadyW A B L M p a b c s) (hu : StepReadyW A B L M p a b c u)
  (sp : s.sp=u.sp) :
- RelCT isa (fun x y=>x=s ∧ y=u) (Impl.MlKem.AArch64.Paired.extraStep sha3 w16) (fun _ _=>True) := by
+ RelCT isa (fun x y=>x=s ∧ y=u) (Impl.MlKem.AArch64.Paired.extraStep sha3) (fun _ _=>True) := by
  have first : RelCT isa (fun x y=>x=s ∧ y=u) (nextBlock sha3)
-     (fun x y=>BothReadyW w16 L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
+     (fun x y=>BothReadyW L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
          (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b x ∧
-       BothReadyW w16 L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
+       BothReadyW L M (Proof.Sha3.byteOf (Spec.Sha3.keccakF A))
          (Proof.Sha3.byteOf (Spec.Sha3.keccakF B)) p a b y ∧ x.sp=y.sp ∧ x.gpr .x16=y.gpr .x16) := by
   intro x y tx ty x' y' h ex ey
   rcases h with ⟨hx,hy⟩
@@ -565,7 +564,7 @@ theorem extraStep_relCT {w16 : Bool} {s u : State} {A B : Spec.Sha3.State} {L M 
   exact ⟨nextBlock_ct (sha3 := sha3) s u tx ty x' y' trivial trivial
     (agree_of sp (by intro r hr; rw [List.mem_singleton.mp hr]; exact hs.pointer.trans hu.pointer.symm)) ex ey,
     px,py,kx.sp.trans (sp.trans ky.sp.symm),tx16.trans ty16.symm⟩
- have grouped : RelCT isa (fun x y=>x=s ∧ y=u) (.seq (nextBlock sha3) (Impl.MlKem.AArch64.Paired.extraBoth w16)) (fun _ _=>True) := by
+ have grouped : RelCT isa (fun x y=>x=s ∧ y=u) (.seq (nextBlock sha3) Impl.MlKem.AArch64.Paired.extraBoth) (fun _ _=>True) := by
   refine RelCT.seq first ?_
   intro x y tx ty x' y' h ex ey
   exact extraBoth_relCT h.1 h.2.1 h.2.2.1 h.2.2.2 x y tx ty x' y' ⟨rfl,rfl⟩ ex ey
@@ -598,24 +597,24 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64
 
-theorem stepTiming {w16 : Bool} (A B : Spec.Sha3.State) (p a b c : Addr) : StepTimingW sha3 w16 A B p a b c := by
+theorem stepTiming (A B : Spec.Sha3.State) (p a b c : Addr) : StepTimingW sha3 A B p a b c := by
   intro s u n _ hs hu ss us sp
   exact extraStep_relCT (sha3 := sha3)
     ⟨hs.context,hs.ptr,ss,hs.pair,accepted_length A n,accepted_length B n,hs.left,hs.right,hs.saveLeft,hs.saveRight⟩
     ⟨hu.context,hu.ptr,us,hu.pair,accepted_length A n,accepted_length B n,hu.left,hu.right,hu.saveLeft,hu.saveRight⟩ sp
 
-theorem extraPair_relCT {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (ps : ProgressW w16 A B 3 p a b c s) (pu : ProgressW w16 A B 3 p a b c u)
+theorem extraPair_relCT {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (ps : ProgressW A B 3 p a b c s) (pu : ProgressW A B 3 p a b c u)
     (ss : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) (us : u.syms "VG_MLKEM_REJ_SHUFFLE"=c) (sp : s.sp=u.sp) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPair sha3 w16)
-      (fun t v=>ResumePostW w16 A B p a b s t ∧ ResumePostW w16 A B p a b u v) :=
+    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPair sha3)
+      (fun t v=>ResumePostW A B p a b s t ∧ ResumePostW A B p a b u v) :=
   resume_relCT (sha3 := sha3) (stepTiming (sha3 := sha3) A B p a b c) ps pu ss us sp
 
-theorem extraPairCall_relCT {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (ps : ProgressW w16 A B 3 p a b c s) (pu : ProgressW w16 A B 3 p a b c u)
+theorem extraPairCall_relCT {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (ps : ProgressW A B 3 p a b c s) (pu : ProgressW A B 3 p a b c u)
     (ss : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) (us : u.syms "VG_MLKEM_REJ_SHUFFLE"=c) (sp : s.sp=u.sp) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPairCall sha3 w16)
-      (fun t v=>CalledPostW w16 A B p a b s t ∧ CalledPostW w16 A B p a b u v) := by
+    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.extraPairCall sha3)
+      (fun t v=>CalledPostW A B p a b s t ∧ CalledPostW A B p a b u v) := by
   intro t v tr ur t' v' h et ev
   rcases h with ⟨rfl,rfl⟩
   cases et with
@@ -646,15 +645,15 @@ theorem restore_ct : ConstantTime isa (fun _=>True) (VG.AArch64.Taint.Agree (Tai
     (.block (Impl.MlKem.AArch64.Paired.saved.zipIdx.reverse.map fun (r,i)=>.ldr .x r .x19 (1800+8*i))) :=
   VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x19]) (fun _ _ _ _ h=>h) (by taint_decide)
 
-theorem finish_relCT {w16 : Bool} {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
-    (ps : ProgressW w16 A B 3 p a b c s) (pu : ProgressW w16 A B 3 p a b c u)
+theorem finish_relCT {A B : Spec.Sha3.State} {p a b c : Addr} {s u : State}
+    (ps : ProgressW A B 3 p a b c s) (pu : ProgressW A B 3 p a b c u)
     (ss : s.syms "VG_MLKEM_REJ_SHUFFLE"=c) (us : u.syms "VG_MLKEM_REJ_SHUFFLE"=c)
     (fs : (s.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0)
     (fu : (u.gpr .x6).toNat=if (accepted A 3).length=256 ∧ (accepted B 3).length=256 then 1 else 0)
     (sp : s.sp=u.sp) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (finishCode sha3 w16) (fun _ _=>True) := by
+    RelCT isa (fun t v=>t=s ∧ v=u) (finishCode sha3) (fun _ _=>True) := by
   have branch : RelCT isa (fun t v=>t=s ∧ v=u)
-      (.ite (.zero .x .x6) (Impl.MlKem.AArch64.Paired.extraPairCall sha3 w16) (.block []))
+      (.ite (.zero .x .x6) (Impl.MlKem.AArch64.Paired.extraPairCall sha3) (.block []))
       (fun t v=>t.sp=v.sp ∧ t.gpr .x19=v.gpr .x19) := by
     refine RelCT.ite ?_ ?_ (RelCT.block_nil ?_)
     · intro t v h
@@ -687,17 +686,17 @@ namespace VG.Proof.MlKem.AArch64.Paired
 variable {sha3 : Impl.Sha3.AArch64.PairKernel}
 open VG VG.AArch64 VG.Impl.MlKem.AArch64
 
-theorem pairCode_relCT {w16 : Bool} {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
+theorem pairCode_relCT {s u : State} {p seed outA outB table : Addr} {sb ss a b k oa ob : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoa : oa<65536) (hob : ob<65536)
     (ps : BeginInput sb ss oa ob p seed outA outB table s) (pu : BeginInput sb ss oa ob p seed outA outB table u)
     (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a k=seedState u.mem seed a k)
     (seedB : seedState s.mem seed b k=seedState u.mem seed b k) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (.seq (beginCode sha3 sb ss a b k oa ob w16) (finishCode sha3 w16)) (fun _ _=>True) := by
-  let R := fun t v : State=>BeginPostW w16 (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s t ∧
-    BeginPostW w16 (seedState u.mem seed a k) (seedState u.mem seed b k) p outA outB table u v ∧
+    RelCT isa (fun t v=>t=s ∧ v=u) (.seq (beginCode sha3 sb ss a b k oa ob) (finishCode sha3)) (fun _ _=>True) := by
+  let R := fun t v : State=>BeginPostW (seedState s.mem seed a k) (seedState s.mem seed b k) p outA outB table s t ∧
+    BeginPostW (seedState u.mem seed a k) (seedState u.mem seed b k) p outA outB table u v ∧
     t.syms=s.syms ∧ v.syms=u.syms
-  have start : RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob w16) R := by
+  have start : RelCT isa (fun t v=>t=s ∧ v=u) (beginCode sha3 sb ss a b k oa ob) R := by
     intro t v tr ur t' v' h et ev
     rcases h with ⟨ht,hv⟩; subst t; subst v
     have hh := begin_relCT (sha3 := sha3) hss hsb h8 hoa hob ps pu sp base seedA seedB s u tr ur t' v' ⟨rfl,rfl⟩ et ev
@@ -715,11 +714,11 @@ theorem seq_parts {a b : Prog isa} {s t : State} {tr : List Leak}
   cases h with
   | seq ha hb => exact ⟨_,_,_,rfl,ha,hb⟩
 
-theorem pair_exec {w16 : Bool} {L : KemLay} {kg : Bool} {a : Nat} {s t : State} {tr : List Leak}
-    (h : Exec isa (Impl.MlKem.AArch64.Paired.pair sha3 L kg a w16) s tr t) :
+theorem pair_exec {L : KemLay} {kg : Bool} {a : Nat} {s t : State} {tr : List Leak}
+    (h : Exec isa (Impl.MlKem.AArch64.Paired.pair sha3 L kg a) s tr t) :
     Exec isa (.seq (beginCode sha3 (if kg then KG.SB else KEM.SB) (if kg then KG.SS else KEM.SS)
       a (a+1) L.k ((if kg then KG.AH else KEM.AH)+1024*a)
-      ((if kg then KG.AH else KEM.AH)+1024*(a+1)) w16) (finishCode sha3 w16)) s tr t := by
+      ((if kg then KG.AH else KEM.AH)+1024*(a+1))) (finishCode sha3)) s tr t := by
   simp only [Impl.MlKem.AArch64.Paired.pair,seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h
   obtain ⟨_,_,_,rfl,es,h⟩ := seq_parts h
@@ -728,7 +727,7 @@ theorem pair_exec {w16 : Bool} {L : KemLay} {kg : Bool} {a : Nat} {s t : State} 
   have ee := Exec.seq (Exec.seq ei (Exec.seq es ea)) (Exec.seq ex er)
   simpa only [beginCode,finishCode,seqs,List.append_assoc] using ee
 
-theorem pair_relCT {w16 : Bool} {s u : State} {L : KemLay} {kg : Bool} {a : Nat}
+theorem pair_relCT {s u : State} {L : KemLay} {kg : Bool} {a : Nat}
     {p seed outA outB table : Addr}
     (hss : (if kg then KG.SS else KEM.SS)<65536)
     (hsb : (if kg then KG.SB else KEM.SB)+32≤32768)
@@ -742,7 +741,7 @@ theorem pair_relCT {w16 : Bool} {s u : State} {L : KemLay} {kg : Bool} {a : Nat}
     (sp : s.sp=u.sp) (base : s.gpr .x27=u.gpr .x27)
     (seedA : seedState s.mem seed a L.k=seedState u.mem seed a L.k)
     (seedB : seedState s.mem seed (a+1) L.k=seedState u.mem seed (a+1) L.k) :
-    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.pair sha3 L kg a w16) (fun _ _=>True) := by
+    RelCT isa (fun t v=>t=s ∧ v=u) (Impl.MlKem.AArch64.Paired.pair sha3 L kg a) (fun _ _=>True) := by
   intro t v tr ur t' v' h et ev
   exact pairCode_relCT (sha3 := sha3) hss hsb h8 hoa hob ps pu sp base seedA seedB t v tr ur t' v' h
     (pair_exec (sha3 := sha3) et) (pair_exec (sha3 := sha3) ev)

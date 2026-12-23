@@ -114,7 +114,7 @@ theorem prepareM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : S
       (by rw [ku₁.sp, ku₂.sp, sp])
       (sinvM_zero S h19₁ h20₁ h21₁ pair₁ hs₁ he₁) (sinvM_zero S h19₂ h20₂ h21₂ pair₂ hs₂ he₂) habs
 
-theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
+theorem beginM_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
     {E₁ E₂ : List Byte} {sb ss a b j m oa ob : Nat}
     (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h₁ : BeginInput sb ss oa ob p seed outA outB table σ₁) (hh₁ : HashInput S p outA outB table e st σ₁)
@@ -127,9 +127,9 @@ theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
     (seedB : seedState σ₁.mem seed b L.k = seedState σ₂.mem seed b L.k)
     (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
-    RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginMCode sha3 L S sb ss a b j m oa ob w16)
-      (fun t v => BeginMPostW w16 S (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) p outA outB table e st E₁ j m σ₁ t ∧
-        BeginMPostW w16 S (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed b L.k) p outA outB table e st E₂ j m σ₂ v) := by
+    RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginMCode sha3 L S sb ss a b j m oa ob)
+      (fun t v => BeginMPostW S (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) p outA outB table e st E₁ j m σ₁ t ∧
+        BeginMPostW S (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed b L.k) p outA outB table e st E₂ j m σ₂ v) := by
   let R := fun t v : State => Prepared3 (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed b L.k) oa ob p outA outB table σ₁ t ∧
     Prepared3 (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed b L.k) oa ob p outA outB table σ₂ v
   have start : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (prepareMCode sha3 L S sb ss a b j m) R := by
@@ -140,12 +140,12 @@ theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
       exec_post (prepareM_ok (sha3 := sha3) L S hS hss hsb h₁ hh₁ hb hash₁ hE₁) et,
       exec_post (prepareM_ok (sha3 := sha3) L S hS hss hsb h₂ hh₂ hb hash₂ hE₂) ev⟩
   have grouped : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
-      (.seq (prepareMCode sha3 L S sb ss a b j m) (Paired.rejectBoth oa ob w16)) (fun _ _ => True) := by
+      (.seq (prepareMCode sha3 L S sb ss a b j m) (Paired.rejectBoth oa ob)) (fun _ _ => True) := by
     refine RelCT.seq start ?_
     intro t v tr ur t' v' h et ev
     exact parse_relCT hoa hob h.1.ready (by rw [seedA, seedB]; exact h.2.ready)
       (h.1.keep.sp.trans (sp.trans h.2.keep.sp.symm)) t v tr ur t' v' ⟨rfl, rfl⟩ et ev
-  have trace : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginMCode sha3 L S sb ss a b j m oa ob w16) (fun _ _ => True) :=
+  have trace : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂) (beginMCode sha3 L S sb ss a b j m oa ob) (fun _ _ => True) :=
     RelCT.assoc grouped
   intro t v tr ur t' v' h et ev
   rcases h with ⟨ht, hv⟩; subst t; subst v
@@ -153,7 +153,7 @@ theorem beginM_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HS
     exec_post (beginM_ok (sha3 := sha3) L S hS hss hsb hoa hob h₁ hh₁ hb hash₁ hE₁) et,
     exec_post (beginM_ok (sha3 := sha3) L S hS hss hsb hoa hob h₂ hh₂ hb hash₂ hE₂) ev⟩
 
-theorem pairMCode_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
+theorem pairMCode_relCT (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid.HSrc) (hS : SrcOk S) {σ₁ σ₂ : State} {p seed outA outB table e st : Addr}
     {E₁ E₂ : List Byte} {sb ss a j m oa ob : Nat}
     (hss : ss < 65536) (hsb : sb + 32 ≤ 32768) (hoa : oa < 65536) (hob : ob < 65536)
     (h₁ : BeginInput sb ss oa ob p seed outA outB table σ₁)
@@ -169,14 +169,14 @@ theorem pairMCode_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid
     (habs : ∀ blk, 136 * blk < S.len → ∃ h, (taint.check (Taint.ofRegs [S.r, .x27])
       (.block (Impl.MlKem.AArch64.Hybrid.absorbBlock S blk)) h).isSome = true) :
     RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
-      (.seq (beginMCode sha3 L S sb ss a (a+1) j m oa ob w16) (finishCode sha3 w16))
+      (.seq (beginMCode sha3 L S sb ss a (a+1) j m oa ob) (finishCode sha3))
       (fun _ _ => True) := by
   let R := fun t v : State =>
-    BeginMPostW w16 S (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed (a+1) L.k) p outA outB table e st E₁ j m σ₁ t ∧
-    BeginMPostW w16 S (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed (a+1) L.k) p outA outB table e st E₂ j m σ₂ v ∧
+    BeginMPostW S (seedState σ₁.mem seed a L.k) (seedState σ₁.mem seed (a+1) L.k) p outA outB table e st E₁ j m σ₁ t ∧
+    BeginMPostW S (seedState σ₂.mem seed a L.k) (seedState σ₂.mem seed (a+1) L.k) p outA outB table e st E₂ j m σ₂ v ∧
     t.syms = σ₁.syms ∧ v.syms = σ₂.syms
   have start : RelCT isa (fun t v => t = σ₁ ∧ v = σ₂)
-      (beginMCode sha3 L S sb ss a (a+1) j m oa ob w16) R := by
+      (beginMCode sha3 L S sb ss a (a+1) j m oa ob) R := by
     intro t v tr ur t' v' h et ev
     rcases h with ⟨ht, hv⟩; subst t; subst v
     have hh := beginM_relCT (sha3 := sha3) L S hS hss hsb hoa hob h₁ hh₁ h₂ hh₂ hb hash₁ hE₁ hash₂ hE₂
@@ -189,10 +189,10 @@ theorem pairMCode_relCT {w16 : Bool} (L : KemLay) (S : Impl.MlKem.AArch64.Hybrid
     h.1.flag (by rw [seedA, seedB]; exact h.2.1.flag)
     (h.1.keep.sp.trans (sp.trans h.2.1.keep.sp.symm)) t v tr ur t' v' ⟨rfl, rfl⟩ et ev
 
-theorem pairM_exec {w16 : Bool} {sb ss off : Nat} {L : KemLay} {S : Impl.MlKem.AArch64.Hybrid.HSrc} {a j m : Nat}
+theorem pairM_exec {sb ss off : Nat} {L : KemLay} {S : Impl.MlKem.AArch64.Hybrid.HSrc} {a j m : Nat}
     {s t : State} {tr : List Leak}
-    (h : Exec isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m w16) s tr t) :
-    Exec isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1)) w16) (finishCode sha3 w16))
+    (h : Exec isa (Impl.MlKem.AArch64.Hybrid.pairM sha3 sb ss off L S a j m) s tr t) :
+    Exec isa (.seq (beginMCode sha3 L S sb ss a (a+1) j m (off+1024*a) (off+1024*(a+1))) (finishCode sha3))
       s tr t := by
   simp only [Impl.MlKem.AArch64.Hybrid.pairM, seqs] at h
   obtain ⟨_,_,_,rfl,ei,h⟩ := seq_parts h
