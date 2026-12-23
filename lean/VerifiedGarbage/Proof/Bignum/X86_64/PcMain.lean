@@ -38,7 +38,7 @@ theorem eab (s : State) (r i : Reg) : s.ea (atByte r i) = s.gpr r+s.gpr i := by
 structure Inv (s : State) (B : Addr) (Z ed k : Nat) (src : Addr) (bs : List Byte)
     (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax,.rdx,.rbp,.r14] s t
+  keep : Keep [.rax,.rdx,.rsi,.r14] s t
   dx : t.gpr .rdx = BitVec.ofNat 64 (8*j)
   ptr : t.gpr .r14 = src + BitVec.ofNat 64 (k-8*j)
   words : ∀ q < j, word t.mem B (ed+8*q) = BitVec.ofNat 64 (Spec.Rsa.os2ip bs / 256^(8*q))
@@ -110,7 +110,7 @@ theorem loadWords_ok {s : State} {B src : Addr} {Z ed k w : Nat} {bs : List Byte
     (hb : ∀ i (hi : i < k), s.mem (src+BitVec.ofNat 64 i) = bs[i]'(by omega_using [hl, hi]))
     (hsep : ∀ i < k, ofs B (src+BitVec.ofNat 64 i) < ed ∨ ed+8*w ≤ ofs B (src+BitVec.ofNat 64 i)) :
     WP isa loadWords s fun t => wv t.mem B ed w = Spec.Rsa.os2ip bs ∧
-      Outside B ed (8*w) s.mem t.mem ∧ Keep [.rax,.rdx,.rbp,.r14] s t := by
+      Outside B ed (8*w) s.mem t.mem ∧ Keep [.rax,.rdx,.rsi,.r14] s t := by
   unfold loadWords
   refine WP.seq (WP.mono (WP.keep [.r14,.rdx] (Q := fun t => t.gpr .r14 = src+BitVec.ofNat 64 k ∧
     t.gpr .rdx = 0 ∧ t.mem = s.mem) (by xrun [hsi,hcx]) rfl) fun a ⟨⟨h14,hdx,hm⟩,ka⟩ => ?_)
@@ -133,7 +133,7 @@ theorem load_ok {s : State} {B src : Addr} {Z ed k w : Nat} {bs : List Byte}
     (hb : ∀ i (hi : i < k), s.mem (src+BitVec.ofNat 64 i) = bs[i]'(by omega_using [hl, hi]))
     (hsep : ∀ i < k, ofs B (src+BitVec.ofNat 64 i) < ed ∨ ed+8*w ≤ ofs B (src+BitVec.ofNat 64 i)) :
     WP isa load s fun t => wv t.mem B ed w = Spec.Rsa.os2ip bs ∧
-      Outside B ed (8*w) s.mem t.mem ∧ Keep [.rax,.rdx,.rbp,.r14] s t := by
+      Outside B ed (8*w) s.mem t.mem ∧ Keep [.rax,.rdx,.rsi,.r14] s t := by
   unfold load
   refine WP.seq (WP.mono (WP.keep [.rax] (Q := fun a => a.zf = some (decide (k%8=0)) ∧ a.mem=s.mem)
     (by

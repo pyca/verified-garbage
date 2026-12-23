@@ -136,7 +136,7 @@ theorem zeroWin8_ok {s : State} {B : Addr} {Z w n A : Nat} (hs : Scr s B Z) (h8 
 carry flag. -/
 structure Sb (s₀ : State) (B : Addr) (Z eA eN eT : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r15, .r14] s₀ t
   out : Outside B eT (8 * j) s₀.mem t.mem
   val : ∃ c : Bool, t.cf = some c ∧
     wv t.mem B eT j + wv s₀.mem B eN j = wv s₀.mem B eA j + 2 ^ (64 * j) * c.toNat
@@ -202,14 +202,14 @@ theorem subMod8_ok {s : State} {B : Addr} {Z w n eA eN eT : Nat} (hs : Scr s B Z
     (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hwN : w = 8 * n) (hn : 0 < n) (hw' : w < 2 ^ 31)
     (hA : eA + 8 * (w + 1) ≤ Z) (hN : eN + 8 * w ≤ Z) (hT : eT + 8 * w ≤ Z)
     (sA : eT + 8 * w ≤ eA ∨ eA + 8 * (w + 1) ≤ eT) (sN : eT + 8 * w ≤ eN ∨ eN + 8 * w ≤ eT) :
-    WP isa subMod8 s fun t => ∃ c lt : Bool, t.gpr .rbp = mask lt ∧
+    WP isa subMod8 s fun t => ∃ c lt : Bool, t.gpr .r15 = mask lt ∧
       lt = decide ((word s.mem B (eA + 8 * w)).toNat < c.toNat) ∧
       wv t.mem B eT w + wv s.mem B eN w = wv s.mem B eA w + 2 ^ (64 * w) * c.toNat ∧
-      Outside B eT (8 * w) s.mem t.mem ∧ Keep [.rax, .rbp, .r14] s t := by
+      Outside B eT (8 * w) s.mem t.mem ∧ Keep [.rax, .r15, .r14] s t := by
   have hnw := hs.nowrap
   subst hwN
   unfold subMod8
-  refine WP.seq (WP.mono (WP.keep [.rbp, .r14] (Q := fun t => t.gpr .rbp = mask false ∧
+  refine WP.seq (WP.mono (WP.keep [.r15, .r14] (Q := fun t => t.gpr .r15 = mask false ∧
       t.gpr .r14 = BitVec.ofNat 64 (8 * 0) ∧ t.mem = s.mem) (by xrun) rfl)
     fun s₁ ⟨⟨hbp, h14, hm₁⟩, k₁⟩ => ?_)
   have s₁8 : s₁.gpr .r8 = off B eA := (k₁.gpr (by decide)).trans h8
@@ -227,8 +227,8 @@ theorem subMod8_ok {s : State} {B : Addr} {Z w n eA eN eT : Nat} (hs : Scr s B Z
     have t12 : t.gpr .r12 = BitVec.ofNat 64 (8 * n) := (hI.keep.gpr (by decide)).trans s₁12
     obtain ⟨c, hc, hval⟩ := hI.val
     rw [WP.block_append_iff, WP.block_append_iff]
-    refine WP.mono (WP.keep [.rbp] (Q := fun t₁ => t₁.cf = some c ∧ t₁.mem = t.mem) (by
-      unfold cfFromRbp; xrun [hc, cf_mask]) rfl) fun t₁ ⟨⟨c₁, m₁⟩, k₁'⟩ => ?_
+    refine WP.mono (WP.keep [.r15] (Q := fun t₁ => t₁.cf = some c ∧ t₁.mem = t.mem) (by
+      unfold cfFrom; xrun [hc, cf_mask]) rfl) fun t₁ ⟨⟨c₁, m₁⟩, k₁'⟩ => ?_
     have hS : Sb s₁ B Z eA eN eT (8 * i) t₁ :=
       ⟨hI.scr.congr k₁'.2.2, (hI.keep.trans k₁').mono (by decide), m₁ ▸ hI.out, ⟨c, c₁, m₁ ▸ hval⟩⟩
     refine WP.mono (ssts_ok (i := i) 8 (Nat.le_refl _) ((k₁'.gpr (by decide)).trans t8)
@@ -237,10 +237,10 @@ theorem subMod8_ok {s : State} {B : Addr} {Z w n eA eN eT : Nat} (hs : Scr s B Z
           (by omega_using [hT, hi]) (by omega_using [sA, hi]) (by omega_using [sN, hi]))
       fun t₂ ⟨h₂, e8, e10, esi, e14⟩ => ?_
     obtain ⟨c₂, hc₂, hval₂⟩ := h₂.val
-    rw [show ([cfToRbp, .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] : List Instr) =
-      [cfToRbp] ++ [.alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] from rfl, WP.block_append_iff]
-    refine WP.mono (WP.keep [.rbp] (Q := fun t₃ => t₃.gpr .rbp = mask c₂ ∧ t₃.mem = t₂.mem) (by
-      unfold cfToRbp; xrun [hc₂]; rfl) rfl) fun t₃ ⟨⟨b₃, m₃⟩, k₃⟩ => ?_
+    rw [show ([(cfTo .r15), .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] : List Instr) =
+      [(cfTo .r15)] ++ [.alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] from rfl, WP.block_append_iff]
+    refine WP.mono (WP.keep [.r15] (Q := fun t₃ => t₃.gpr .r15 = mask c₂ ∧ t₃.mem = t₂.mem) (by
+      unfold cfTo; xrun [hc₂]; rfl) rfl) fun t₃ ⟨⟨b₃, m₃⟩, k₃⟩ => ?_
     have t₃14 : t₃.gpr .r14 = BitVec.ofNat 64 (8 * i) :=
       (k₃.gpr (by decide)).trans (e14.trans ((k₁'.gpr (by decide)).trans hI.r14))
     have t₃12 : t₃.gpr .r12 = BitVec.ofNat 64 (8 * n) :=
@@ -256,10 +256,10 @@ theorem subMod8_ok {s : State} {B : Addr} {Z w n eA eN eT : Nat} (hs : Scr s B Z
   have t12 : t.gpr .r12 = BitVec.ofNat 64 (8 * n) := (hI.keep.gpr (by decide)).trans s₁12
   have hX : word t.mem B (eA + 8 * (8 * n)) = word s.mem B (eA + 8 * (8 * n)) := by
     rw [hI.out.word (by omega_using [sA]) (by omega_using [hnw, hA]), hm₁]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t' => t'.mem = t.mem ∧
-      t'.gpr .rbp = mask (decide ((word s.mem B (eA + 8 * (8 * n))).toNat < c.toNat)))
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t' => t'.mem = t.mem ∧
+      t'.gpr .r15 = mask (decide ((word s.mem B (eA + 8 * (8 * n))).toNat < c.toNat)))
     (by
-      unfold cfFromRbp cfToRbp
+      unfold cfFrom cfTo
       xrun [State.ea, ix, addr0 t8 t12, hc, cf_mask, hI.scr.ld (show eA + 8 * (8 * n) + 8 ≤ Z by omega_using [hA]), hX, sx0]
       simp only [show (0 : BitVec 64).toNat = 0 from rfl, Nat.zero_add]
       rfl) rfl) fun t' ⟨⟨hm', hbp'⟩, k'⟩ => ?_
@@ -273,7 +273,7 @@ theorem subMod8_ok {s : State} {B : Addr} {Z w n eA eN eT : Nat} (hs : Scr s B Z
 carry flag. -/
 structure Sl (s₀ : State) (B : Addr) (Z eA eT eo : Nat) (lt : Bool) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r15, .r14] s₀ t
   cf : t.cf = some lt
   out : Outside B eo (8 * j) s₀.mem t.mem
   val : wv t.mem B eo j = if lt then wv s₀.mem B eA j else wv s₀.mem B eT j
@@ -342,7 +342,7 @@ structure Sel8Inv (s₀ : State) (B : Addr) (Z eA eT eo : Nat) (lt : Bool) (j : 
 /-- `select8`: `selectAcc`'s result, for `w` a multiple of 8. -/
 theorem select8_ok {s : State} {B : Addr} {Z w n eA eT eo : Nat} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B eA) (hsi : s.gpr .rsi = off B eT) (hbx : s.gpr .rbx = off B eo)
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) {lt : Bool} (hbp : s.gpr .rbp = mask lt)
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) {lt : Bool} (hbp : s.gpr .r15 = mask lt)
     (hwN : w = 8 * n) (hn : 0 < n) (hw' : w < 2 ^ 31) (hA : eA + 8 * w ≤ Z) (hT : eT + 8 * w ≤ Z)
     (ho : eo + 8 * w ≤ Z) (sA : eo + 8 * w ≤ eA ∨ eA + 8 * w ≤ eo) (sT : eo + 8 * w ≤ eT ∨ eT + 8 * w ≤ eo) :
     WP isa select8 s fun t =>
@@ -361,10 +361,10 @@ theorem select8_ok {s : State} {B : Addr} {Z w n eA eT eo : Nat} (hs : Scr s B Z
   have tsi : t.gpr .rsi = off B eT := (hI.keep.gpr (by decide)).trans hsi
   have tbx : t.gpr .rbx = off B eo := (hI.keep.gpr (by decide)).trans hbx
   have t12 : t.gpr .r12 = BitVec.ofNat 64 (8 * n) := (hI.keep.gpr (by decide)).trans h12
-  have tbp : t.gpr .rbp = mask lt := (hI.keep.gpr (by decide)).trans hbp
+  have tbp : t.gpr .r15 = mask lt := (hI.keep.gpr (by decide)).trans hbp
   rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (WP.keep [.rbp] (Q := fun t₁ => t₁.cf = some lt ∧ t₁.mem = t.mem) (by
-    unfold cfFromRbp; xrun [tbp, cf_mask]) rfl) fun t₁ ⟨⟨c₁, m₁⟩, k₁'⟩ => ?_
+  refine WP.mono (WP.keep [.r15] (Q := fun t₁ => t₁.cf = some lt ∧ t₁.mem = t.mem) (by
+    unfold cfFrom; xrun [tbp, cf_mask]) rfl) fun t₁ ⟨⟨c₁, m₁⟩, k₁'⟩ => ?_
   have hS : Sl s B Z eA eT eo lt (8 * i) t₁ :=
     ⟨hI.scr.congr k₁'.2.2, ((hI.keep.trans k₁').mono (by decide)), c₁, m₁ ▸ hI.out, m₁ ▸ hI.val⟩
   refine WP.mono (csts_ok (i := i) 8 (Nat.le_refl _) ((k₁'.gpr (by decide)).trans t8)
@@ -372,19 +372,19 @@ theorem select8_ok {s : State} {B : Addr} {Z w n eA eT eo : Nat} (hs : Scr s B Z
     ((k₁'.gpr (by decide)).trans hI.r14) hS (by omega_using [hA, hi]) (by omega_using [hT, hi])
         (by omega_using [ho, hi]) (by omega_using [sA, hi]) (by omega_using [sT, hi]))
     fun t₂ ⟨h₂, e8, esi, ebx, e14⟩ => ?_
-  rw [show ([cfToRbp, .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] : List Instr) =
-    [cfToRbp] ++ [.alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] from rfl, WP.block_append_iff]
-  refine WP.mono (WP.keep [.rbp] (Q := fun t₃ => t₃.gpr .rbp = mask lt ∧ t₃.mem = t₂.mem) (by
-    unfold cfToRbp; xrun [h₂.cf]; rfl) rfl) fun t₃ ⟨⟨b₃, m₃⟩, k₃⟩ => ?_
+  rw [show ([(cfTo .r15), .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] : List Instr) =
+    [(cfTo .r15)] ++ [.alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)] from rfl, WP.block_append_iff]
+  refine WP.mono (WP.keep [.r15] (Q := fun t₃ => t₃.gpr .r15 = mask lt ∧ t₃.mem = t₂.mem) (by
+    unfold cfTo; xrun [h₂.cf]; rfl) rfl) fun t₃ ⟨⟨b₃, m₃⟩, k₃⟩ => ?_
   have t₃14 : t₃.gpr .r14 = BitVec.ofNat 64 (8 * i) :=
     (k₃.gpr (by decide)).trans (e14.trans ((k₁'.gpr (by decide)).trans hI.r14))
   have t₃12 : t₃.gpr .r12 = BitVec.ofNat 64 (8 * n) :=
     (k₃.gpr (by decide)).trans ((h₂.keep.gpr (by decide)).trans h12)
   refine WP.mono (count8_ok t₃ (r := .r12) (by decide) t₃14 t₃12 (by omega_using [hw', hi]) (by omega_using [hw']))
     fun t' ⟨hz, h14', hm', k'⟩ => ⟨hz, ?_⟩
-  have kk : Keep [.rax, .rbp, .r14] s t' := (h₂.keep.trans k₃).trans k' |>.mono (by decide)
+  have kk : Keep [.rax, .r15, .r14] s t' := (h₂.keep.trans k₃).trans k' |>.mono (by decide)
   refine ⟨h₂.scr.congr (k'.2.2.trans k₃.2.2), ⟨fun r hr => ?_, kk.2⟩, h14', ?_, ?_⟩
-  · by_cases hrb : r = .rbp
+  · by_cases hrb : r = .r15
     · subst hrb; rw [k'.gpr (by decide), b₃, hbp]
     · exact kk.gpr (by simp_all)
   · rw [hm', m₃, show 8 * (i + 1) = 8 * i + 8 by omega_using []]; exact h₂.out

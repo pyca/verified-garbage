@@ -72,17 +72,17 @@ vg_rsa_keygen_candidate_shared:
 23:
 	sub rdx, 1
 	ror rax, 56
-	movzx ebp, BYTE PTR [r14]
-	add rax, rbp
+	movzx esi, BYTE PTR [r14]
+	add rax, rsi
 	add r14, 1
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 24f
 	jmp 25f
 24:
-	mov rbp, rdx
-	shr rbp, 3
-	mov QWORD PTR [rbx+rbp*8], rax
+	mov rsi, rdx
+	shr rsi, 3
+	mov QWORD PTR [rbx+rsi*8], rax
 	xor eax, eax
 25:
 	test rdx, rdx
@@ -113,17 +113,17 @@ vg_rsa_keygen_candidate_shared:
 28:
 	sub rdx, 1
 	ror rax, 56
-	movzx ebp, BYTE PTR [r14]
-	add rax, rbp
+	movzx esi, BYTE PTR [r14]
+	add rax, rsi
 	add r14, 1
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 29f
 	jmp 210f
 29:
-	mov rbp, rdx
-	shr rbp, 3
-	mov QWORD PTR [rbx+rbp*8], rax
+	mov rsi, rdx
+	shr rsi, 3
+	mov QWORD PTR [rbx+rsi*8], rax
 	xor eax, eax
 210:
 	test rdx, rdx
@@ -356,42 +356,42 @@ vg_rsa_keygen_candidate_shared:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 231:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
 	mov QWORD PTR [r8+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 231b
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 232:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 232b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
+	add r15, r15
 	sbb rax, 0
-	sbb rbp, rbp
+	sbb r15, r15
 	xor r14d, r14d
 233:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
-	and rax, rbp
+	and rax, r15
 	xor rax, rdx
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
@@ -729,17 +729,17 @@ vg_rsa_keygen_candidate_shared:
 250:
 	sub rdx, 1
 	ror rax, 56
-	movzx ebp, BYTE PTR [r14]
-	add rax, rbp
+	movzx esi, BYTE PTR [r14]
+	add rax, rsi
 	add r14, 1
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 251f
 	jmp 252f
 251:
-	mov rbp, rdx
-	shr rbp, 3
-	mov QWORD PTR [rbx+rbp*8], rax
+	mov rsi, rdx
+	shr rsi, 3
+	mov QWORD PTR [rbx+rsi*8], rax
 	xor eax, eax
 252:
 	test rdx, rdx
@@ -867,14 +867,14 @@ vg_rsa_keygen_candidate_shared:
 	mov r14, rsi
 	add r14, rcx
 260:
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 261f
 	jmp 262f
 261:
-	mov rbp, rdx
-	shr rbp, 3
-	mov rax, QWORD PTR [rbx+rbp*8]
+	mov rsi, rdx
+	shr rsi, 3
+	mov rax, QWORD PTR [rbx+rsi*8]
 	and rax, r15
 262:
 	sub r14, 1

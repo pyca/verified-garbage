@@ -556,10 +556,10 @@ theorem diff_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Good
       hl (sArr aAcc) (by decide), hg.hdr.hw, hg.hdr.harr aN (by decide), hg.hdr.harr aX (by decide),
       hg.hdr.harr aAcc (by decide)]) rfl) fun s₁ ⟨⟨h12, h8, h10, hsi, hbp, hm₁⟩, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
-  refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (SubInv s₁ B Z (slot w aN) (slot w aX) (slot w aAcc))
+  refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' (SubInvBp s₁ B Z (slot w aN) (slot w aX) (slot w aAcc))
     (fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, by rw [k.gpr (by decide)]; exact hbp, by simp [wv]⟩⟩)
-    (fun j _ hj t hI => subStep_ok h8 h10 hsi h12 (by omega_using [hw']) (by omega_using [sN]) (by omega_using [sX])
+    (fun j _ hj t hI => subStepBp_ok h8 h10 hsi h12 (by omega_using [hw']) (by omega_using [sN]) (by omega_using [sX])
         (by omega_using [sA]) (by omega_using [p1]) (by omega_using [p2]) hj hI))
     fun t hI => ?_
   obtain ⟨b, hb, hv⟩ := hI.val
@@ -740,7 +740,7 @@ theorem closeInner_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg 
     xrun [State.ea, hdr, hg₅.rdi, hdrOff, hl₅ sW (by decide), hl₅ (sArr aTmp) (by decide), hl₅ (sArr aAcc) (by decide),
       hg₅.hdr.hw, hg₅.hdr.harr aTmp (by decide), hg₅.hdr.harr aAcc (by decide)]) rfl)
     fun s₆ ⟨⟨h12₆, hbx₆, h10₆, hbp₆, hm₆⟩, k₆⟩ => ?_)
-  refine WP.seq (WP.mono (cmpLoop_ok (hg₅.scr.congr k₆.2.2) hbx₆ h10₆ h12₆ hbp₆ (by omega_using [hw])
+  refine WP.seq (WP.mono (cmpLoopBp_ok (hg₅.scr.congr k₆.2.2) hbx₆ h10₆ h12₆ hbp₆ (by omega_using [hw])
       (by omega_using [hw']) (by omega_using [sT])
     (by omega_using [sA])) fun s₇ ⟨hbp₇, hm₇, k₇⟩ => ?_)
   rw [hm₆, hT₅, hA₅] at hbp₇

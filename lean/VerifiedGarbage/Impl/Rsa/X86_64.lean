@@ -115,9 +115,9 @@ def loadWith (cmp : Prog isa) : List (Prog isa) := [
   copyWords,
   .block (eightW ++ ([.alu .add .rsi (.reg .rax), .mov .rbx (.mem (hdr (sArr aR2)))] : List Instr)),
   copyWords,
-  .block [.mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
+  .block [.mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r15 (.reg .r15)],
   cmp,
-  .block [.mov .rax (.mem (at0 .r10)), .alu .and .rax (.imm 1), .alu .and .rax (.reg .rbp),
+  .block [.mov .rax (.mem (at0 .r10)), .alu .and .rax (.imm 1), .alu .and .rax (.reg .r15),
     .mov .rdx (.mem (ix .r10 .r12 (-8))), .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx),
     .alu .add .rdx (.imm 1), .alu .and .rax (.reg .rdx), .alu .test .rax (.reg .rax)]]
 

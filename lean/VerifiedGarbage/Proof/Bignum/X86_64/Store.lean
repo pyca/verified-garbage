@@ -32,7 +32,7 @@ holds what is left of the current word. -/
 structure SInv (s : State) (out : Addr) (k : Nat) (Ym : Nat) (p : Nat) (t : State) : Prop where
   wr : t.wr = s.wr
   rd : t.rd = s.rd
-  keep : Keep [.rax, .rdx, .rbp, .r14] s t
+  keep : Keep [.rax, .rdx, .rsi, .r14] s t
   rdx : t.gpr .rdx = BitVec.ofNat 64 p
   r14 : t.gpr .r14 = out + BitVec.ofNat 64 (k - p)
   rax : p % 8 ≠ 0 → (t.gpr .rax).toNat = Ym / 256 ^ p % 256 ^ (8 - p % 8)
@@ -46,8 +46,8 @@ theorem storeStep_ok {s : State} {B : Addr} {Z ed k w : Nat} {out : Addr} {c : B
     (hsep : ∀ j < k, Z ≤ ofs B (out + BitVec.ofNat 64 j))
     {p : Nat} (hp : p < k) {t : State}
     (hI : SInv s out k (if c then wv s.mem B ed w else 0) p t) :
-    WP isa (.seq (.block [.mov .rbp (.reg .rdx), .alu .and .rbp (.imm 7)])
-      (.seq (.ite .e (.block [.mov .rbp (.reg .rdx), .shift .shr .rbp 3, .mov .rax (.mem (ix .rbx .rbp)),
+    WP isa (.seq (.block [.mov .rsi (.reg .rdx), .alu .and .rsi (.imm 7)])
+      (.seq (.ite .e (.block [.mov .rsi (.reg .rdx), .shift .shr .rsi 3, .mov .rax (.mem (ix .rbx .rsi)),
           .alu .and .rax (.reg .r15)]) (.block []))
         (.block [.alu .sub .r14 (.imm 1), .store8 (at0 .r14) .rax, .shift .shr .rax 8,
           .alu .add .rdx (.imm 1), .alu .cmp .rdx (.reg .rcx)]))) t fun t' =>
@@ -58,13 +58,13 @@ theorem storeStep_ok {s : State} {B : Addr} {Z ed k w : Nat} {out : Addr} {c : B
   have tcx : t.gpr .rcx = BitVec.ofNat 64 k := (hI.keep.gpr (by decide)).trans hcx
   have t15 : t.gpr .r15 = mask c := (hI.keep.gpr (by decide)).trans h15
   have hts : Scr t B Z := hs.congr hI.wr
-  refine WP.seq (WP.mono (WP.keep [.rbp] (Q := fun t₁ => t₁.zf = some (decide (p % 8 = 0)) ∧ t₁.mem = t.mem)
+  refine WP.seq (WP.mono (WP.keep [.rsi] (Q := fun t₁ => t₁.zf = some (decide (p % 8 = 0)) ∧ t₁.mem = t.mem)
     (by xrun [hI.rdx, sx7, and7_eq p (by omega_arith)]) rfl) fun t₁ ⟨⟨hz₁, hm₁⟩, k₁⟩ => ?_)
   -- After the optional load: `rax` holds bytes `p, …` of `Y_m` up to the word's end.
-  have hload : WP isa (.ite .e (.block [.mov .rbp (.reg .rdx), .shift .shr .rbp 3,
-      .mov .rax (.mem (ix .rbx .rbp)), .alu .and .rax (.reg .r15)]) (.block [])) t₁ fun t₂ =>
+  have hload : WP isa (.ite .e (.block [.mov .rsi (.reg .rdx), .shift .shr .rsi 3,
+      .mov .rax (.mem (ix .rbx .rsi)), .alu .and .rax (.reg .r15)]) (.block [])) t₁ fun t₂ =>
       (t₂.gpr .rax).toNat = Ym / 256 ^ p % 256 ^ (8 - p % 8) ∧ t₂.mem = t.mem ∧
-      Keep [.rax, .rbp] t₁ t₂ := by
+      Keep [.rax, .rsi] t₁ t₂ := by
     by_cases hz : p % 8 = 0
     · refine WP.ite true (by simp [eval, hz₁, hz]) (fun _ => ?_) (by simp)
       have t₁dx : t₁.gpr .rdx = BitVec.ofNat 64 p := (k₁.gpr (by decide)).trans hI.rdx
@@ -78,7 +78,7 @@ theorem storeStep_ok {s : State} {B : Addr} {Z ed k w : Nat} {out : Addr} {c : B
           have h1 := hsep (k - 1 - j) (by omega_arith)
           rw [← he, ofs_off B (by omega_arith)] at h1
           omega_arith).symm |>.symm
-      refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₂ =>
+      refine WP.mono (WP.keep [.rax, .rsi] (Q := fun t₂ =>
           t₂.gpr .rax = word s.mem B (ed + 8 * (p / 8)) &&& mask c ∧ t₂.mem = t₁.mem) (by
         xrun [State.ea, ix, t₁dx, shr3_eq p (by omega_arith), addr0 t₁bx rfl, t₁15,
           (by rw [k₁.2.1, k₁.2.2, hI.rd, hI.wr]; exact hs.ld (show ed + 8 * (p / 8) + 8 ≤ Z by omega_arith) :
@@ -139,7 +139,7 @@ theorem storeBE_ok {s : State} {B : Addr} {Z ed k w : Nat} {out : Addr} {c : Boo
       (List.range k).map (fun i => t.mem (out + BitVec.ofNat 64 i)) =
         Spec.Rsa.i2osp (if c then wv s.mem B ed w else 0) k ∧
       (∀ x, (∀ j < k, x ≠ out + BitVec.ofNat 64 j) → t.mem x = s.mem x) ∧
-      t.wr = s.wr ∧ t.rd = s.rd ∧ Keep [.rax, .rdx, .rbp, .r14] s t := by
+      t.wr = s.wr ∧ t.rd = s.rd ∧ Keep [.rax, .rdx, .rsi, .r14] s t := by
   unfold storeBE
   refine WP.seq (WP.mono (WP.keep [.rdx, .r14] (Q := fun t => t.gpr .rdx = BitVec.ofNat 64 0 ∧
       t.gpr .r14 = out + BitVec.ofNat 64 k ∧ t.mem = s.mem) (by xrun [hsi, hcx]) rfl)

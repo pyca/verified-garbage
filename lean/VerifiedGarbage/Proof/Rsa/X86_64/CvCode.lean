@@ -370,7 +370,7 @@ theorem cvHead_ok' {s : State} (c : CvCtx s) :
 
 /-- `main`'s hypotheses after the head and the modulus' check. -/
 theorem cvPre_of {s t₁ t : State} (c : CvCtx s) (h : CvHeadPost s t₁) (hm : t.mem = t₁.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₁ t) : CvPre (cvIn s) t := by
+    (k : Keep [.rax, .r8, .rsi] t₁ t) : CvPre (cvIn s) t := by
   have kk := h.keep.trans k
   have hi : InScr (stackArg s 8) ((stackArg s 9).toNat * 8) s.mem t.mem := by rw [hm]; exact h.inScr
   exact

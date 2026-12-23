@@ -343,7 +343,7 @@ def C2 (p : CPub) (t : State) : Prop := ∃ s, CRel p s ∧ HeadPost s t
 
 /-- After the modulus' check. -/
 def C3 (p : CPub) (t : State) : Prop :=
-  ∃ s t₁, CRel p s ∧ HeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .rbp, .rsi] t₁ t ∧
+  ∃ s t₁, CRel p s ∧ HeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .r8, .rsi] t₁ t ∧
     t.zf = some (Spec.Rsa.modulusValid (Spec.Rsa.os2ip p.m.nb) p.m.k)
 
 /-- `vg_rsa_public` leaks the same in runs that agree on the public data. -/

@@ -47,11 +47,11 @@ theorem check_eq (a top : BitVec 64) (c : Bool) :
   rcases Nat.mod_two_eq_zero_or_one a.toNat with h | h <;> rw [h] <;> cases c <;> cases z <;> decide
 
 /-- The checks' last block: ZF clear iff `m` (at `r10`, `w` words) is odd, its
-top word is not zero, and `rbp` is the mask of a true `c`. -/
+top word is not zero, and `r15` is the mask of a true `c`. -/
 theorem checkBlk_ok {t : State} {B : Addr} {Z w : Nat} (hs : Scr t B Z) (h10 : t.gpr .r10 = off B (slot w aN))
     (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hZ : slot w 8 ≤ Z) {c : Bool}
-    (hbp : t.gpr .rbp = mask c) :
-    WP isa (.block [.mov .rax (.mem (at0 .r10)), .alu .and .rax (.imm 1), .alu .and .rax (.reg .rbp),
+    (hbp : t.gpr .r15 = mask c) :
+    WP isa (.block [.mov .rax (.mem (at0 .r10)), .alu .and .rax (.imm 1), .alu .and .rax (.reg .r15),
       .mov .rdx (.mem (ix .r10 .r12 (-8))), .alu .cmp .rdx (.imm 1), .alu .sbb .rdx (.reg .rdx),
       .alu .add .rdx (.imm 1), .alu .and .rax (.reg .rdx), .alu .test .rax (.reg .rax)]) t fun t' =>
       t'.zf = some (!(decide ((word t.mem B (slot w aN)).toNat % 2 = 1) && c &&
@@ -161,8 +161,8 @@ theorem pdLoadWith_ok (cmp : Prog isa) (hc : CompareCorrect cmp) {s : State} {B 
     (k₄.gpr (by decide)).trans ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans h12))
   obtain hbx₄ : t₄.gpr .rbx = off B (slot ((k + 7) / 8) aR2) := (k₄.gpr (by decide)).trans hbx₃
   -- The comparison's registers.
-  refine WP.seq (WP.mono (WP.keep [.r10, .rbp] (Q := fun t => t.gpr .r10 = off B (slot ((k + 7) / 8) aN) ∧
-      t.gpr .rbp = mask false ∧ t.mem = t₄.mem) (by
+  refine WP.seq (WP.mono (WP.keep [.r10, .r15] (Q := fun t => t.gpr .r10 = off B (slot ((k + 7) / 8) aN) ∧
+      t.gpr .r15 = mask false ∧ t.mem = t₄.mem) (by
     xrun [State.ea, hdr, hdi₄, hdrOff, hs₄.ld (d := 8 * sArr aN)
         (by unfold sArr aN; omega_using [hZ, h8, hsR, hNR, h0N]), hb₄ aN (by decide)])
     rfl) fun t₅ ⟨⟨h10₅, hbp₅, hm₅⟩, k₅⟩ => ?_)

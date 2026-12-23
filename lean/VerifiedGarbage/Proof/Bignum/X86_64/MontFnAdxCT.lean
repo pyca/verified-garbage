@@ -177,16 +177,16 @@ theorem basesR_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
     WP isa (.block basesR) s fun t =>
       t.gpr .rbx = off B (slot w o) ∧ t.gpr .r11 = off B (slot w a) ∧ t.gpr .r9 = off B (slot w b) ∧
       t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r8 = off B (slot w aAcc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r15 = minv ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem ∧
-      Keep [.rbx, .r11, .r9, .r10, .r8, .r12, .r15, .rsi] s t := by
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem ∧
+      Keep [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi] s t := by
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hs.ld (by have := hdr_lt_slot w 8 hi; omega_arith)
-  refine WP.mono (WP.keep [.rbx, .r11, .r9, .r10, .r8, .r12, .r15, .rsi] (c := .block basesR)
+  refine WP.mono (WP.keep [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi] (c := .block basesR)
     (Q := fun t => t.gpr .rbx = off B (slot w o) ∧ t.gpr .r11 = off B (slot w a) ∧
       t.gpr .r9 = off B (slot w b) ∧ t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r8 = off B (slot w aAcc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r15 = minv ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem) ?_ rfl)
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
-      h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2, k⟩
+      h.2.2.2.2.2.2.2, k⟩
   unfold basesR
   xrun [State.ea, arrAt, hdr, hdi, hdx, hcx, h8, hdrOff, arr_off64 B (show o < 2 ^ 32 by omega_arith),
     arr_off64 B (show a < 2 ^ 32 by omega_arith), arr_off64 B (show b < 2 ^ 32 by omega_arith),
@@ -282,11 +282,12 @@ theorem adxBody_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
   · refine WP.ite false (by simp [eval, hz, h8w]) (by simp) (fun _ => ?_)
     refine WP.seq (WP.mono (basesR_ok hs₁ hdi₁ hH hZ ho ha hb ((k₁.gpr (by decide)).trans hdx)
       ((k₁.gpr (by decide)).trans hcx) ((k₁.gpr (by decide)).trans h8))
-      fun s₂ ⟨hbx, h11, h9, h10, h8₂, h12, h15, hsi₂, hm₂, k₂⟩ => ?_)
+      fun s₂ ⟨hbx, h11, h9, h10, h8₂, h12, hsi₂, hm₂, k₂⟩ => ?_)
+    obtain hmi₂ : word s₂.mem B (8 * sMinv) = minv := by rw [hm₂]; exact hH.hminv
     rw [← hm₂] at hinv hB
     refine WP.mono (mmTail_ok (hs₁.congr k₂.2.2) hZ hw hw' (by decide) (by decide) (by decide) ho ha hb
       (by decide) (by decide) (Ne.symm ho1) (Ne.symm ha1) (Ne.symm hb1) (by decide) (Ne.symm ho2) hbx h11 h9 h10
-      h8₂ h12 h15 hsi₂ hinv hB) fun t ⟨h1, h2, h3, k⟩ => ?_
+      h8₂ h12 ((k₂.gpr (by decide)).trans hdi₁) hmi₂ hsi₂ hinv hB) fun t ⟨h1, h2, h3, k⟩ => ?_
     rw [hm₂] at h1 h2 h3
     exact post t ⟨h1, h2, h3, (k₂.trans k).mono (by decide)⟩
 
@@ -650,8 +651,8 @@ theorem fallback_ct : RelCT isa (Two fun d s => (AdxMid d s ∧ s.zf = some (dec
     (fun d s₁ s₂ h₁ h₂ => pins_adxMid d s₁ s₂ h₁.1.1 h₂.1.1) (by taint_decide) ?_)
     (two_taint _ (fun d => pins_bases aN aAcc aTmp d.o d.a d.b ⟨d.B, d.Z, d.w⟩) (by taint_decide))
   rintro d s ⟨⟨⟨⟨hs, hdi, ⟨mi, hH⟩, hZ, ⟨ho, ha, hb, -⟩, hdx, hcx, h8⟩, -⟩, -⟩, -⟩
-  exact WP.mono (basesR_ok hs hdi hH hZ ho ha hb hdx hcx h8) fun t ⟨u1, u2, u3, u4, u5, u6, _, u8, _⟩ =>
-    ⟨u1, u2, u3, u4, u5, u6, u8⟩
+  exact WP.mono (basesR_ok hs hdi hH hZ ho ha hb hdx hcx h8) fun t ⟨u1, u2, u3, u4, u5, u6, u8, _, k⟩ =>
+    ⟨u1, u2, u3, u4, u5, u6, u8, (k.gpr (by decide)).trans hdi⟩
 
 theorem adxBody_ct : RelCT isa (Two AdxMid) adxBody fun _ _ => True := by
   unfold adxBody

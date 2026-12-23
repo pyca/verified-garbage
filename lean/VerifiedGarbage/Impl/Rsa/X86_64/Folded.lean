@@ -57,10 +57,10 @@ def rest (mm : Nat → Nat → Nat → Prog isa) (ex : Prog isa := expAll mm) : 
   WordIO.load,
   -- The mask of `input < m`.
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r15 (.reg .r15)],
   Compare8.code,
   -- `-m⁻¹`, and the number 1.
-  .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
+  .block (([.store (hdr sMask) .r15, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
     ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
   setWord aOne .rcx,
   ex,

@@ -949,7 +949,7 @@ def C4 (P : PCPub) (t : State) : Prop := ∃ s, PRel P s ∧ PPHead s t
 
 /-- After the modulus' check. -/
 def C5 (P : PCPub) (t : State) : Prop :=
-  ∃ s t₁, PRel P s ∧ PPHead s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .rbp, .rsi] t₁ t ∧
+  ∃ s t₁, PRel P s ∧ PPHead s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .r8, .rsi] t₁ t ∧
     t.zf = some (Spec.Rsa.modulusValid P.q.c.N P.q.c.k)
 
 theorem check_ct : RelCT isa (Two C3)

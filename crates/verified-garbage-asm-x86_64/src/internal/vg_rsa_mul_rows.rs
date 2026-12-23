@@ -13,11 +13,11 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_mul_rows() {
     core::arch::naked_asm!(
         r#".base64 "RTHt"
 20:
-.base64 "S4sM6zHtRTH2"
+.base64 "S4sM60Ux/0Ux9g=="
 21:
-.base64 "S4sE8Uj34UsDBPBIg9IASAHoSIPSAEuJBPBIidVJg8YBTTnm"
+.base64 "S4sE8Uj34UsDBPBIg9IATAH4SIPSAEuJBPBJiddJg8YBTTnm"
 jne 21b
-.base64 "S4sE4EgB6EuJBOBLi0TgCEiD0ABLiUTgCEmDwAhJg8UBTTnV"
+.base64 "S4sE4EwB+EuJBOBLi0TgCEiD0ABLiUTgCEmDwAhJg8UBTTnV"
 jne 20b
 .base64 "ww=="
 .p2align 6"#,

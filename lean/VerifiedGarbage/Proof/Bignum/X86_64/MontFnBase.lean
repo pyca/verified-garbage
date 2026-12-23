@@ -720,14 +720,14 @@ theorem unstash_ok {s : State} {B : Addr} {o e : Nat} {w : Nat} {eN : Nat}
 
 /-- `square`: `[o] ≡ [a]² R⁻¹ (mod m)`, below `R`, and below `m` if `[a] < m`, from
 `basesR`'s registers, `r9` the base of `a`, as `mmTailLazy_ok` says of the rounds. -/
-theorem square_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
+theorem squareCore_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
     (hZ : slot w 8 ≤ Z) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
     {o a : Nat} (ho : o < 8) (ha : a < 8) (ho1 : o ≠ aAcc) (ho2 : o ≠ aTmp) (ha1 : a ≠ aAcc)
     (ha2 : a ≠ aTmp) (hbx : s.gpr .rbx = off B (slot w o)) (h9 : s.gpr .r9 = off B (slot w a))
     (h10 : s.gpr .r10 = off B (slot w aN)) (h8 : s.gpr .r8 = off B (slot w aAcc))
     (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (h15 : s.gpr .r15 = minv) (hsi : s.gpr .rsi = off B (slot w aTmp))
     (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
-    WP isa square s fun t =>
+    WP isa squareCore s fun t =>
       wv t.mem B (slot w o) w < 2 ^ (64 * w) ∧
       (wv s.mem B (slot w a) w < wv s.mem B (slot w aN) w → wv t.mem B (slot w o) w < wv s.mem B (slot w aN) w) ∧
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
@@ -741,7 +741,7 @@ theorem square_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
   obtain hN0 : 0 < wv s.mem B (slot w aN) w := wv_pos_of_inv (by omega_arith) hinv
   obtain soX : slot w o + 8 * (w + 2) ≤ slot w aAcc ∨ slot w aTmp + 8 * (w + 2) ≤ slot w o := by
     have := slot_sep (w := w) ho1; have := slot_sep (w := w) ho2; unfold slot aAcc aTmp at *; omega_arith
-  unfold square
+  unfold squareCore
   refine WP.seq (WP.mono (sqRaw_ok hs hZ hw hw' ha ha1 ha2 h9 h8 h12)
     fun s₁ ⟨hv₁, _, ho₁, h8₁, x14, x15, x0, x1, x2, x3, xo, k₁⟩ => ?_)
   obtain hNw : word s₁.mem B (slot w aN) = word s.mem B (slot w aN) := ho₁.word (by omega_arith) (by omega_arith)
@@ -842,6 +842,33 @@ theorem cmpBases_ok {s : State} {B : Addr} {Z w a b : Nat} (hs : Scr s B Z) (hZ 
     t.mem = s.mem) ?_ rfl) fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
   xrun [h11, h9, off_sub_beq B (show slot w a < 2 ^ 64 by omega_arith) (show slot w b < 2 ^ 64 by omega_arith), hab]
 
+/-- `square`: `squareCore` after `-m⁻¹` is loaded from the header. -/
+theorem square_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
+    (hZ : slot w 8 ≤ Z) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
+    {o a : Nat} (ho : o < 8) (ha : a < 8) (ho1 : o ≠ aAcc) (ho2 : o ≠ aTmp) (ha1 : a ≠ aAcc)
+    (ha2 : a ≠ aTmp) (hbx : s.gpr .rbx = off B (slot w o)) (h9 : s.gpr .r9 = off B (slot w a))
+    (h10 : s.gpr .r10 = off B (slot w aN)) (h8 : s.gpr .r8 = off B (slot w aAcc))
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hdi : s.gpr .rdi = B) (hmi : word s.mem B (8 * sMinv) = minv)
+    (hsi : s.gpr .rsi = off B (slot w aTmp))
+    (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
+    WP isa square s fun t =>
+      wv t.mem B (slot w o) w < 2 ^ (64 * w) ∧
+      (wv s.mem B (slot w a) w < wv s.mem B (slot w aN) w → wv t.mem B (slot w o) w < wv s.mem B (slot w aN) w) ∧
+      wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w aN) w =
+        wv s.mem B (slot w a) w * wv s.mem B (slot w a) w % wv s.mem B (slot w aN) w ∧
+      Arrays B w [aAcc, aTmp, o] s.mem t.mem ∧ Keep mmRegs s t ∧ (∀ x, x ∉ stashed → t.xmm x = s.xmm x) := by
+  obtain hl : 8 * sMinv + 8 ≤ Z := by have := hdr_lt_slot w 8 (show sMinv < 32 by decide); omega_arith
+  unfold square
+  refine WP.seq (WP.mono (WP.vecKeep (by decide) (WP.keep [.r15] (Q := fun t => t.gpr .r15 = minv ∧ t.mem = s.mem)
+    (by xrun [State.ea, hdr, hdi, hdrOff, hs.ld hl, hmi]) rfl))
+    fun s₁ ⟨⟨⟨h15, hm₁⟩, k₁⟩, hx₁, _⟩ => ?_)
+  obtain r : ∀ {r : Reg}, r ≠ .r15 → s₁.gpr r = s.gpr r := fun h => k₁.gpr (by simp [h])
+  rw [← hm₁] at hinv ⊢
+  exact WP.mono (squareCore_ok (hs.congr k₁.2.2) hZ hw hw' ho ha ho1 ho2 ha1 ha2 ((r (by decide)).trans hbx)
+    ((r (by decide)).trans h9) ((r (by decide)).trans h10) ((r (by decide)).trans h8) ((r (by decide)).trans h12)
+    h15 ((r (by decide)).trans hsi) hinv)
+    fun t ⟨h1, h2, h3, h4, k, hx⟩ => ⟨h1, h2, h3, h4, (k₁.trans k).mono (by decide), fun x h => (hx x h).trans (by rw [hx₁])⟩
+
 /-- `mulTail`: what `mmTailLazy_ok` says of `montMul`'s rounds, by the rounds or,
 for `a = b`, the square, which writes no vector register but `stashed`. -/
 theorem tail_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr s B Z)
@@ -850,7 +877,7 @@ theorem tail_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr 
     (ha2 : a ≠ aTmp) (hb1 : b ≠ aAcc) (hb2 : b ≠ aTmp)
     (hbx : s.gpr .rbx = off B (slot w o)) (h11 : s.gpr .r11 = off B (slot w a)) (h9 : s.gpr .r9 = off B (slot w b))
     (h10 : s.gpr .r10 = off B (slot w aN)) (h8 : s.gpr .r8 = off B (slot w aAcc))
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (h15 : s.gpr .r15 = minv) (hsi : s.gpr .rsi = off B (slot w aTmp))
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hdi : s.gpr .rdi = B) (hmi : word s.mem B (8 * sMinv) = minv) (hsi : s.gpr .rsi = off B (slot w aTmp))
     (hinv : ((word s.mem B (slot w aN)).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
     WP isa mulTail s fun t =>
       wv t.mem B (slot w o) w < 2 ^ (64 * w) ∧
@@ -881,12 +908,12 @@ theorem tail_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr 
     refine WP.ite true (by simp [eval, hz]) (fun _ => ?_) (by simp)
     exact WP.mono (square_ok hs₁ hZ hw hw' ho ha ho1 ho2 ha1 ha2 ((r (by decide)).trans hbx)
       ((r (by decide)).trans h9) ((r (by decide)).trans h10) ((r (by decide)).trans h8) ((r (by decide)).trans h12)
-      ((r (by decide)).trans h15) ((r (by decide)).trans hsi) hinv) post
+      ((r (by decide)).trans hdi) (by rw [hm₁]; exact hmi) ((r (by decide)).trans hsi) hinv) post
   · refine WP.ite false (by simp [eval, hz, hab]) (by simp) (fun _ => ?_)
     refine WP.mono (WP.vecKeep (by decide) (mmTailLazy_ok hs₁ hZ hw hw' (by decide) (by decide) (by decide) ho ha
       hb (by decide) (by decide) (Ne.symm ho1) (Ne.symm ha1) (Ne.symm hb1) (by decide) (Ne.symm ho2)
       ((r (by decide)).trans hbx) h11₁ ((r (by decide)).trans h9) ((r (by decide)).trans h10)
-      ((r (by decide)).trans h8) ((r (by decide)).trans h12) ((r (by decide)).trans h15) ((r (by decide)).trans hsi)
+      ((r (by decide)).trans h8) ((r (by decide)).trans h12) ((r (by decide)).trans hdi) (by rw [hm₁]; exact hmi) ((r (by decide)).trans hsi)
       hinv)) fun t ⟨⟨h1, h2, h3, h4, k⟩, hx, _⟩ => post t ⟨h1, h2, h3, h4, k, fun x _ => by rw [hx]⟩
 end VG.Proof.Bignum.X86_64.BaseSquare
 
@@ -958,18 +985,18 @@ theorem fnHead_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
     WP isa (.block (enter ++ basesR)) s fun t =>
       t.gpr .rbx = off B (slot w o) ∧ t.gpr .r11 = off B (slot w a) ∧ t.gpr .r9 = off B (slot w b) ∧
       t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r8 = off B (slot w aAcc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r15 = minv ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem ∧
-      Keep [.rdx, .rcx, .r8, .rbx, .r11, .r9, .r10, .r12, .r15, .rsi] s t ∧
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem ∧
+      Keep [.rdx, .rcx, .r8, .rbx, .r11, .r9, .r10, .r12, .rsi] s t ∧
       Saved s t := by
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hs.ld (by have := hdr_lt_slot w 8 hi; omega_arith)
-  refine WP.mono (WP.keep [.rdx, .rcx, .r8, .rbx, .r11, .r9, .r10, .r12, .r15, .rsi] (c := .block (enter ++ basesR))
+  refine WP.mono (WP.keep [.rdx, .rcx, .r8, .rbx, .r11, .r9, .r10, .r12, .rsi] (c := .block (enter ++ basesR))
     (Q := fun t => t.gpr .rbx = off B (slot w o) ∧ t.gpr .r11 = off B (slot w a) ∧
       t.gpr .r9 = off B (slot w b) ∧ t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r8 = off B (slot w aAcc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r15 = minv ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem ∧
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w aTmp) ∧ t.mem = s.mem ∧
       Saved s t) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
-      h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.1, k, h.2.2.2.2.2.2.2.2.2⟩
+      h.2.2.2.2.2.2.2.1, k, h.2.2.2.2.2.2.2.2⟩
   unfold enter zext saves basesR Saved
   simp only [List.cons_append, List.nil_append]
   xrun [XOp.exec, setXmm_gpr, setXmm_mem, setXmm_rd, setXmm_wr, setXmm_xmm, setReg_xmm, XBinOp.eval, qword_movq,
@@ -1036,11 +1063,11 @@ theorem mulBase_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
   have hn := hs.nowrap
   unfold mulBase
   refine WP.seq (WP.mono (fnHead_ok hs hdi hH hZ ho ha hb hdx hcx h8)
-    fun s₁ ⟨hbx, h11, h9, h10, h8₁, h12, h15, hsi₁, hm₁, k₁, sv⟩ => ?_)
+    fun s₁ ⟨hbx, h11, h9, h10, h8₁, h12, hsi₁, hm₁, k₁, sv⟩ => ?_)
   rw [← hm₁] at hinv hB
   have hs₁ := hs.congr k₁.2.2
   refine WP.seq (WP.mono (BaseSquare.tail_ok hs₁ hZ hw hw' ho ha hb ho1 ho2 ha1 ha2 hb1 hb2 hbx h11 h9 h10 h8₁ h12
-    h15 hsi₁ hinv) fun s₂ ⟨_, hlt, heq, har, k₂, hx₂⟩ => ?_)
+    ((k₁.gpr (by decide)).trans hdi) (by rw [hm₁]; exact hH.hminv) hsi₁ hinv) fun s₂ ⟨_, hlt, heq, har, k₂, hx₂⟩ => ?_)
   refine WP.mono (unsaves_ok (sv.of_stashed hx₂)) fun t ⟨rs, mt, _, k₃⟩ => ?_
   have hlt := hlt hB
   rw [hm₁] at hlt heq har
@@ -1067,7 +1094,7 @@ theorem mmFnBase_eq (o a b : Nat) : mmFnBase o a b = .seq (.block (args o a b)) 
 theorem mmFnBase_ct {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8)
     {hc₁ hc₂ : VG.Taint.Hint VG.X86_64.Taint.T}
     (h₁ : (taint.check (Taint.ofRegs [.rdi]) (.seq (.block (args o a b)) (.block (enter ++ basesR))) hc₁).isSome = true)
-    (h₂ : (taint.check (Taint.ofRegs [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi])
+    (h₂ : (taint.check (Taint.ofRegs [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi, .rdi])
       (.seq BaseSquare.mulTail (.block leave)) hc₂).isSome = true) :
     RelCT isa (Two GoodW) (mmFnBase o a b) fun _ _ => True := by
   rw [mmFnBase_eq]
@@ -1077,7 +1104,8 @@ theorem mmFnBase_ct {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8)
   refine WP.seq (WP.mono (fnArgs_ok s o a b) fun t ⟨hdx, hcx, h8, hm, k⟩ => ?_)
   have hH : Hdr t.mem L.B L.w _ := hm ▸ hg.hdr
   exact WP.mono (fnHead_ok (hg.scr.congr k.2.2) ((k.gpr (by decide)).trans hg.rdi) hH hZ ho ha hb hdx hcx h8)
-    fun u ⟨h1, h2, h3, h4, h5, h6, _, h8', _⟩ => ⟨h1, h2, h3, h4, h5, h6, h8'⟩
+    fun u ⟨h1, h2, h3, h4, h5, h6, h8', _, k', _⟩ =>
+      ⟨h1, h2, h3, h4, h5, h6, h8', (k'.gpr (by decide)).trans ((k.gpr (by decide)).trans hg.rdi)⟩
 
 /-- Montgomery multiplication by calls of `vg_rsa_mont_mul`, as inlined code. -/
 def Mont.fnBase : Mont where

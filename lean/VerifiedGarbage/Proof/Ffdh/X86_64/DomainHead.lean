@@ -55,7 +55,7 @@ theorem domHead_ok {s : State} {B : Addr} {Z k : Nat} {dp : Addr} {pb : List Byt
   refine WP.mono (invalid_ok hdx hcx hk1 hk2 hl
     (fun i hi => hsrc₁.rd i (by omega_using [hl, hi])) (fun i hi => hsrc₁.val i (by omega_using [hl, hi])))
     fun t ⟨hz, hm', k₂⟩ => ?_
-  have K := (k₁.trans k₂).mono (show ∀ r ∈ [.rdx, .rcx, .rax] ++ [.rax, .rbp, .rsi], r ∈ mmRegs by decide)
+  have K := (k₁.trans k₂).mono (show ∀ r ∈ [.rdx, .rcx, .rax] ++ [.rax, .r8, .rsi], r ∈ mmRegs by decide)
   refine ⟨hz, ?_, ?_, by rw [hm']; exact f, (K.gpr (by decide)).trans hdi, K⟩
   · rw [hm', hm, o2.word (by decide) (by decide)]; exact word_writeW_self _ _ _ _
   · rw [hm', hm]; exact word_writeW_self _ _ _ _

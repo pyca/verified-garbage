@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Bignum.Math
 
 `double mo acc tmp o`: `[o] := 2 [o] mod m` for `[o] < m` (`double_ok`): the
 double into the accumulator (`w + 1` words, the carry chain's carry kept in
-`rbp` as in `subMod`), then `subMod` and `selectAcc`.
+`r15` as in `subMod`), then `subMod` and `selectAcc`.
 -/
 
 @[expose] public section
@@ -26,10 +26,10 @@ open VG.Proof.MlKem.X86_64
 /-- After `j` words of `double`'s loop: `A_j + 2^(64 j) c = 2 O_j`. -/
 structure DblInv (s₀ : State) (B : Addr) (Z eA eo : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .r15, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B eA (8 * j) s₀.mem t.mem
-  val : ∃ c : Bool, t.gpr .rbp = mask c ∧
+  val : ∃ c : Bool, t.gpr .r15 = mask c ∧
     wv t.mem B eA j + 2 ^ (64 * j) * c.toNat = 2 * wv s₀.mem B eo j
 
 theorem dblStep_ok {s₀ : State} {B : Addr} {Z w eA eo : Nat}
@@ -37,8 +37,8 @@ theorem dblStep_ok {s₀ : State} {B : Addr} {Z w eA eo : Nat}
     (hw : w < 2 ^ 32) (hA : eA + 8 * w ≤ Z) (ho : eo + 8 * w ≤ Z)
     (sA : eo + 8 * w ≤ eA ∨ eA + 8 * w ≤ eo) {j : Nat} (hj : j < w) {t : State}
     (hI : DblInv s₀ B Z eA eo j t) :
-    WP isa (.block ([cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.reg .rax),
-        .store (ix .r8 .r14) .rax, cfToRbp] ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
+    WP isa (.block ([(cfFrom .r15), .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.reg .rax),
+        .store (ix .r8 .r14) .rax, (cfTo .r15)] ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
       fun t' => t'.zf = some (decide (j + 1 = w)) ∧ DblInv s₀ B Z eA eo (j + 1) t' := by
   have hn := hI.scr.nowrap
   obtain t8 : t.gpr .r8 = off B eA := (hI.keep.gpr (by decide)).trans h8
@@ -46,11 +46,11 @@ theorem dblStep_ok {s₀ : State} {B : Addr} {Z w eA eo : Nat}
   obtain t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   obtain ⟨c, hbp, hval⟩ := hI.val
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t₁ =>
-      ∃ c' : Bool, t₁.gpr .rbp = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eA + 8 * j)) r ∧
+  refine WP.mono (WP.keep [.rax, .r15] (Q := fun t₁ =>
+      ∃ c' : Bool, t₁.gpr .r15 = mask c' ∧ ∃ r : BitVec 64, t₁.mem = t.mem.writeW (off B (eA + 8 * j)) r ∧
         r.toNat + 2 ^ 64 * c'.toNat = 2 * (word t.mem B (eo + 8 * j)).toNat + c.toNat) ?_ rfl)
     fun t₁ ⟨⟨c', h₁, r, hm, hr⟩, k₁⟩ => ?_
-  · unfold cfFromRbp cfToRbp
+  · unfold cfFrom cfTo
     xrun [State.ea, ix, addr0 t8 hI.r14, addr0 tbx hI.r14, hbp, cf_mask,
       hI.scr.ld (show eo + 8 * j + 8 ≤ Z by omega_arith), hI.scr.st (show eA + 8 * j + 8 ≤ Z by omega_arith)]
     refine ⟨_, rfl, _, rfl, ?_⟩
@@ -89,9 +89,9 @@ theorem double_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hs.ld (by have := hdr_lt_slot w 8 hi; omega_arith)
   unfold double
-  refine WP.seq (WP.mono (WP.keep [.rbx, .r10, .r8, .r12, .rsi, .rbp] (Q := fun t =>
+  refine WP.seq (WP.mono (WP.keep [.rbx, .r10, .r8, .r12, .rsi, .r15] (Q := fun t =>
       t.gpr .rbx = off B (slot w o) ∧ t.gpr .r10 = off B (slot w mo) ∧ t.gpr .r8 = off B (slot w acc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w tmp) ∧ t.gpr .rbp = mask false ∧
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w tmp) ∧ t.gpr .r15 = mask false ∧
       t.mem = s.mem)
     (by xrun [State.ea, hdr, hdi, hdrOff, hl (sArr o) (by unfold sArr; omega_arith),
       hl (sArr mo) (by unfold sArr; omega_arith), hl (sArr acc) (by unfold sArr; omega_arith), hl sW (by decide),
@@ -112,10 +112,10 @@ theorem double_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
   obtain s₂12 : s₂.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   obtain s₂di : s₂.gpr .rdi = B := ((k₁.trans hI.keep).gpr (by decide)).trans hdi
   obtain s₂si : s₂.gpr .rsi = off B (slot w tmp) := (hI.keep.gpr (by decide)).trans hsi₁
-  refine WP.seq (WP.mono (WP.keep [.rax, .rbp] (Q := fun t => t.gpr .rsi = off B (slot w tmp) ∧
+  refine WP.seq (WP.mono (WP.keep [.rax, .r15] (Q := fun t => t.gpr .rsi = off B (slot w tmp) ∧
       ∃ v : BitVec 64, v.toNat = c.toNat ∧ t.mem = s₂.mem.writeW (off B (slot w acc + 8 * w)) v)
     (by
-      unfold cfFromRbp
+      unfold cfFrom
       xrun [State.ea, ix, s₂si, addr0 s₂8 s₂12, hc, cf_mask,
         hI.scr.st (show slot w acc + 8 * w + 8 ≤ Z by have := sl acc hacc; omega_arith), sx0]
       refine ⟨_, ?_, rfl⟩

@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Bignum.X86_64.Adx
 For `w` a multiple of 8, as the tiled ADX code requires: `zeroWin8` clears
 the `2 w + 2` words from `r8` as `Adx.zeroWin` does, eight stores per
 iteration; `finish8` computes `Adx.finish`'s result, with the borrow of the
-subtraction and the mask of the selection moved between `rbp` and the
+subtraction and the mask of the selection moved between `r15` and the
 carry flag once per eight words rather than once per word, and the
 selection by `cmovb`, which reads the carry flag set from the mask.
 -/
@@ -33,10 +33,10 @@ def subWord8 (k : Nat) : List Instr :=
 
 /-- `subMod`'s result, eight words per iteration. -/
 def subMod8 : Prog isa :=
-  .seq (.block [.alu32 .xor .rbp (.reg .rbp), .alu32 .xor .r14 (.reg .r14)])
-    (.seq (.loop (.block ([cfFromRbp] ++ (List.range 8).flatMap subWord8 ++
-        [cfToRbp, .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)])) .ne)
-      (.block [.mov .rax (.mem (ix .r8 .r12)), cfFromRbp, .alu .sbb .rax (.imm 0), cfToRbp]))
+  .seq (.block [.alu32 .xor .r15 (.reg .r15), .alu32 .xor .r14 (.reg .r14)])
+    (.seq (.loop (.block ([cfFrom .r15] ++ (List.range 8).flatMap subWord8 ++
+        [cfTo .r15, .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)])) .ne)
+      (.block [.mov .rax (.mem (ix .r8 .r12)), cfFrom .r15, .alu .sbb .rax (.imm 0), cfTo .r15]))
 
 /-- Word `k` of a block of the selection: `T` if the carry flag is set,
 `T - m` otherwise. -/
@@ -47,8 +47,8 @@ def selWord8 (k : Nat) : List Instr :=
 /-- `selectAcc`'s result, eight words per iteration. -/
 def select8 : Prog isa :=
   .seq (.block [.alu32 .xor .r14 (.reg .r14)])
-    (.loop (.block ([cfFromRbp] ++ (List.range 8).flatMap selWord8 ++
-      [cfToRbp, .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)])) .ne)
+    (.loop (.block ([cfFrom .r15] ++ (List.range 8).flatMap selWord8 ++
+      [cfTo .r15, .alu .add .r14 (.imm 8), .alu .cmp .r14 (.reg .r12)])) .ne)
 
 /-- `finish o` for `w` a multiple of 8. -/
 def finish8 (o : Nat) : Prog isa :=

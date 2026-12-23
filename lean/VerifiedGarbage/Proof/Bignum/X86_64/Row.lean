@@ -50,10 +50,10 @@ theorem addr8 {b i p : Addr} {e j : Nat} (hb : b = off p e) (hi : i = BitVec.ofN
 /-- After `j` steps of `mulAddRow`'s loop from the state `s₀`. -/
 structure RowInv (s₀ : State) (B : Addr) (Z eA eb : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .rdx, .r15, .r14] s₀ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B eA (8 * j) s₀.mem t.mem
-  val : wv t.mem B eA j + 2 ^ (64 * j) * (t.gpr .rbp).toNat =
+  val : wv t.mem B eA j + 2 ^ (64 * j) * (t.gpr .r15).toNat =
     wv s₀.mem B eA j + (s₀.gpr .rcx).toNat * wv s₀.mem B eb j
 
 theorem rowStep_ok {s₀ : State} {B : Addr} {Z w eA eb : Nat}
@@ -69,15 +69,15 @@ theorem rowStep_ok {s₀ : State} {B : Addr} {Z w eA eb : Nat}
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   have tcx : t.gpr .rcx = s₀.gpr .rcx := hI.keep.gpr (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp] (mac_ok t (src := .r9) (d := 0)
+  refine WP.mono (WP.keep [.rax, .rdx, .r15] (mac_ok t (src := .r9) (d := 0)
     (addr0 t9 hI.r14) (addr0 t8 hI.r14) (addr0 t8 hI.r14) (hI.scr.ld (by omega_arith))
     (hI.scr.ld (by omega_arith)) (hI.scr.st (by omega_arith))) rfl) fun t₁ ⟨⟨lo, hm, hv⟩, k₁⟩ => ?_
   have t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
   have t₁12 : t₁.gpr .r12 = BitVec.ofNat 64 w := (k₁.gpr (by decide)).trans t12
   refine WP.mono (count_ok t₁ t₁14 t₁12 (by omega_arith) (by omega_arith)) fun t' ⟨hz, h14, hm', k'⟩ => ⟨hz, ?_⟩
-  have hk : Keep [.rax, .rdx, .rbp, .r14] s₀ t' :=
+  have hk : Keep [.rax, .rdx, .r15, .r14] s₀ t' :=
     ((hI.keep.trans k₁).trans k').mono (by decide)
-  have hbp : t'.gpr .rbp = t₁.gpr .rbp := k'.gpr (by decide)
+  have hbp : t'.gpr .r15 = t₁.gpr .r15 := k'.gpr (by decide)
   have hmem : t'.mem = t.mem.writeW (off B (eA + 8 * j)) lo := hm'.trans hm
   -- The words read: `x` of the accumulator and `y` of `B`, both as on entry.
   have hx : t.mem.readW (off B (eA + 8 * j)) 64 = word s₀.mem B (eA + 8 * j) :=
@@ -99,12 +99,12 @@ theorem rowStep_ok {s₀ : State} {B : Addr} {Z w eA eb : Nat}
 theorem rowTop_ok {t : State} {B : Addr} {Z w eA : Nat} (hs : Scr t B Z)
     (h8 : t.gpr .r8 = off B eA) (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hA : eA + 8 * w + 16 ≤ Z) :
     WP isa (.block rowTop) t fun t' =>
-      t'.mem = (t.mem.writeW (off B (eA + 8 * w)) (word t.mem B (eA + 8 * w) + t.gpr .rbp)).writeW
+      t'.mem = (t.mem.writeW (off B (eA + 8 * w)) (word t.mem B (eA + 8 * w) + t.gpr .r15)).writeW
         (off B (eA + 8 * w + 8)) (word t.mem B (eA + 8 * w + 8) + 0 +
           (BitVec.ofBool (decide (2 ^ 64 ≤ (word t.mem B (eA + 8 * w)).toNat +
-            (t.gpr .rbp).toNat))).setWidth 64) ∧ Keep [.rax] t t' := by
+            (t.gpr .r15).toNat))).setWidth 64) ∧ Keep [.rax] t t' := by
   have hn := hs.nowrap
-  have hX : (t.mem.writeW (off B (eA + 8 * w)) (word t.mem B (eA + 8 * w) + t.gpr .rbp)).readW
+  have hX : (t.mem.writeW (off B (eA + 8 * w)) (word t.mem B (eA + 8 * w) + t.gpr .r15)).readW
       (off B (eA + 8 * w + 8)) 64 = word t.mem B (eA + 8 * w + 8) :=
     (writeW_outside t.mem B _ (by omega_arith)).word (Or.inr (Nat.le_refl _)) (by omega_arith)
   refine WP.keep [.rax] ?_ rfl
@@ -142,11 +142,11 @@ theorem mulAddRow_ok {s : State} {B : Addr} {Z w eA eb : Nat} (hs : Scr s B Z)
     (hbound : wv s.mem B eA (w + 2) + (s.gpr .rcx).toNat * wv s.mem B eb w < 2 ^ (64 * (w + 2))) :
     WP isa mulAddRow s fun t =>
       wv t.mem B eA (w + 2) = wv s.mem B eA (w + 2) + (s.gpr .rcx).toNat * wv s.mem B eb w ∧
-      Outside B eA (8 * (w + 2)) s.mem t.mem ∧ Keep [.rax, .rdx, .rbp, .r14] s t := by
+      Outside B eA (8 * (w + 2)) s.mem t.mem ∧ Keep [.rax, .rdx, .r15, .r14] s t := by
   have hn := hs.nowrap
   unfold mulAddRow
-  -- `rbp := 0`.
-  refine WP.seq (WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = 0 ∧ t.mem = s.mem)
+  -- `r15 := 0`.
+  refine WP.seq (WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = 0 ∧ t.mem = s.mem)
     (by xrun) rfl) fun s₁ ⟨⟨hbp, hm₁⟩, k₁⟩ => ?_)
   have s₁8 : s₁.gpr .r8 = off B eA := (k₁.gpr (by decide)).trans h8
   have s₁9 : s₁.gpr .r9 = off B eb := (k₁.gpr (by decide)).trans h9
@@ -156,7 +156,7 @@ theorem mulAddRow_ok {s : State} {B : Addr} {Z w eA eb : Nat} (hs : Scr s B Z)
       RowInv s₁ B Z eA eb 0 t := by
     intro t h14 hm k
     refine ⟨hs.congr (k.2.2.trans k₁.2.2), k.mono (by simp), h14, by rw [hm]; exact Outside.refl _ _ _ _, ?_⟩
-    rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp]
+    rw [(k.gpr (by decide) : t.gpr .r15 = s₁.gpr .r15), hbp]
     rfl
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) hw'
     (RowInv s₁ B Z eA eb) h0
@@ -177,10 +177,10 @@ theorem mulAddRow_ok {s : State} {B : Addr} {Z w eA eb : Nat} (hs : Scr s B Z)
     rw [show w + 2 = w + 1 + 1 from rfl, wv, wv, pow64_succ, show eA + 8 * (w + 1) = eA + 8 * w + 8 by omega_arith]
     grind
   -- The sum fits: `X + c + 2⁶⁴ Y < 2¹²⁸`.
-  have hfit : (word t.mem B (eA + 8 * w)).toNat + (t.gpr .rbp).toNat +
+  have hfit : (word t.mem B (eA + 8 * w)).toNat + (t.gpr .r15).toNat +
       2 ^ 64 * (word t.mem B (eA + 8 * w + 8)).toNat < 2 ^ 128 := by
     rw [hX, hY]
-    have hlt : 2 ^ (64 * w) * ((word s.mem B (eA + 8 * w)).toNat + (t.gpr .rbp).toNat +
+    have hlt : 2 ^ (64 * w) * ((word s.mem B (eA + 8 * w)).toNat + (t.gpr .r15).toNat +
         2 ^ 64 * (word s.mem B (eA + 8 * w + 8)).toNat) < 2 ^ (64 * w) * 2 ^ 128 := by
       rw [← Nat.pow_add, show 64 * w + 128 = 64 * (w + 2) by omega_arith]
       have := wv_lt t.mem B eA w

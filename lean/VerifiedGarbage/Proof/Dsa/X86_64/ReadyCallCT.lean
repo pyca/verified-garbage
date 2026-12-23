@@ -82,16 +82,16 @@ open VG.Proof.Bignum VG.Proof.Bignum.X86_64 VG.Proof.MlKem.X86_64
 def addHead (a b : Nat) : List Instr :=
   [.mov .rbx (.mem (hdr (sArr a))), .mov .r9 (.mem (hdr (sArr b))), .mov .r10 (.mem (hdr (sArr Public.aN))),
     .mov .r8 (.mem (hdr (sArr Public.aAcc))), .mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr Public.aTmp))),
-    .alu32 .xor .rbp (.reg .rbp)]
+    .alu32 .xor .r15 (.reg .r15)]
 
 /-- `addMod`'s sum. -/
 def addLoop : Prog isa :=
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.mem (ix .r9 .r14)),
-    .store (ix .r8 .r14) .rax, cfToRbp]
+  wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.mem (ix .r9 .r14)),
+    .store (ix .r8 .r14) .rax, cfTo .r15]
 
 /-- `addMod`'s carry and the reload of its output's base. -/
 def addCarry (o : Nat) : List Instr :=
-  [.alu32 .xor .rax (.reg .rax), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
+  [.alu32 .xor .rax (.reg .rax), cfFrom .r15, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
     .mov .rbx (.mem (hdr (sArr o)))]
 
 theorem addCode_eq (o a b : Nat) :
@@ -104,7 +104,7 @@ def AddPre (L : Ws) (s : State) : Prop := GoodW L s ∧ 1 ≤ L.w ∧ L.w < 2 ^ 
 def AddHead (a b : Nat) (L : Ws) (t : State) : Prop :=
   t.gpr .rdi = L.B ∧ t.gpr .rbx = off L.B (slot L.w a) ∧ t.gpr .r9 = off L.B (slot L.w b) ∧
     t.gpr .r10 = off L.B (slot L.w Public.aN) ∧ t.gpr .r8 = off L.B (slot L.w Public.aAcc) ∧
-    t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rsi = off L.B (slot L.w Public.aTmp) ∧ t.gpr .rbp = mask false ∧
+    t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rsi = off L.B (slot L.w Public.aTmp) ∧ t.gpr .r15 = mask false ∧
     GoodW L t ∧ 1 ≤ L.w ∧ L.w < 2 ^ 31
 
 /-- Before `addMod`'s subtraction and selection. -/
@@ -117,10 +117,10 @@ theorem addHead_ok {a b : Nat} (ha : a < 8) (hb : b < 8) {L : Ws} {s : State} (h
   obtain ⟨⟨minv, hg, hZ⟩, hw, hw'⟩ := h
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off L.B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (by have := hdr_lt_slot L.w 8 hi; omega_arith)
-  refine WP.mono (WP.keep [.rbx, .r9, .r10, .r8, .r12, .rsi, .rbp] (Q := fun t =>
+  refine WP.mono (WP.keep [.rbx, .r9, .r10, .r8, .r12, .rsi, .r15] (Q := fun t =>
       t.gpr .rbx = off L.B (slot L.w a) ∧ t.gpr .r9 = off L.B (slot L.w b) ∧
       t.gpr .r10 = off L.B (slot L.w Public.aN) ∧ t.gpr .r8 = off L.B (slot L.w Public.aAcc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rsi = off L.B (slot L.w Public.aTmp) ∧ t.gpr .rbp = mask false ∧
+      t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rsi = off L.B (slot L.w Public.aTmp) ∧ t.gpr .r15 = mask false ∧
       t.mem = s.mem)
     (by unfold addHead; xrun [State.ea, hdr, hg.rdi, hdrOff, hl (sArr a) (by unfold sArr; omega_arith), hl (sArr b) (by unfold sArr; omega_arith),
       hl (sArr Public.aN) (by decide), hl (sArr Public.aAcc) (by decide), hl sW (by decide),
@@ -164,9 +164,9 @@ theorem addCarry_ok {o a b : Nat} (ho : o < 8) (ha : a < 8) (hb : b < 8)
       (s₂.mem.writeW (off L.B (slot L.w Public.aAcc + 8 * L.w)) v).readW (off L.B (8 * sArr o)) 64 =
         off L.B (slot L.w o) := fun v =>
     ((writeW_outside s₂.mem L.B v (by omega_arith)).word (Or.inl (by omega_arith)) (by omega_arith)).trans ho₂
-  refine WP.mono (WP.keep [.rax, .rbp, .rbx] (Q := fun t => t.gpr .rbx = off L.B (slot L.w o))
+  refine WP.mono (WP.keep [.rax, .r15, .rbx] (Q := fun t => t.gpr .rbx = off L.B (slot L.w o))
     (by
-      unfold addCarry cfFromRbp
+      unfold addCarry cfFrom
       xrun [State.ea, ix, hdr, s₂di, hdrOff, addr0 s₂8 s₂12, hc, cf_mask,
         hI.scr.st (show slot L.w Public.aAcc + 8 * L.w + 8 ≤ L.Z by omega_arith), sx0, hl₂ (sArr o) (by unfold sArr; omega_arith),
         hX]) rfl) fun t ⟨hbx', k⟩ => ⟨hbx', ?_, ?_, ?_, ?_⟩

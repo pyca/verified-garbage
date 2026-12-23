@@ -55,7 +55,7 @@ def CV2 (p : CvP) (t : State) : Prop := ∃ s, CVRel p s ∧ CvHeadPost s t
 
 /-- After the modulus' check. -/
 def CV3 (p : CvP) (t : State) : Prop :=
-  ∃ s t₁, CVRel p s ∧ CvHeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .rbp, .rsi] t₁ t ∧
+  ∃ s t₁, CVRel p s ∧ CvHeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .r8, .rsi] t₁ t ∧
     t.zf = some (Spec.Rsa.modulusValid (Spec.Rsa.os2ip p.nb) p.k)
 
 /-- Between the zeros of `fail`. -/

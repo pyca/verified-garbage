@@ -49,7 +49,7 @@ theorem cmpArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   unfold cmpArr
   simp only [seqs]
   refine WP.seq (WP.mono (ptrs_ok hg hZ ha hb) fun s₁ ⟨h12, hbx, h10, hbp, hm, k₁⟩ => ?_)
-  refine WP.mono (cmpLoop_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw hw' (by omega_arith) (by omega_arith))
+  refine WP.mono (cmpLoopBp_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw hw' (by omega_arith) (by omega_arith))
     fun t ⟨hbp', hm', k'⟩ => ⟨by rw [hbp', hm], hm'.trans hm, (k₁.trans k').mono (by decide)⟩
 
 private theorem mask_and_one (b : Bool) : mask b &&& (1 : BitVec 64) = (if b then 1 else 0) := by
@@ -108,12 +108,12 @@ theorem eqArr_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64}
   refine WP.seq (WP.mono (ptrs_ok hg hZ ha hb) fun s₁ ⟨h12, hbx, h10, hbp, hm₁, k₁⟩ => ?_)
   obtain hs₁ := hg.scr.congr k₁.2.2
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
-      OrInv s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w a + 8 * i) = word s₁.mem B (slot w b + 8 * i)) 0 t :=
+      OrInvBp s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w a + 8 * i) = word s₁.mem B (slot w b + 8 * i)) 0 t :=
     fun t h14 hm k => ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
       rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) hw' _ h0
-    (fun j _ hj t hI => xorStep_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
+    (fun j _ hj t hI => xorStepBp_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
   refine WP.mono (WP.keep [.rax, .rbp] (Q := fun t =>
       t.gpr .rax = mask (decide (s₂.gpr .rbp = 0)) &&& 1 ∧ t.mem = s₂.mem)
     (by xrun [decide_lt_one]; rfl) rfl) fun t ⟨⟨hax, hm'⟩, k'⟩ => ⟨?_, by rw [hm', hI.mem, hm₁],

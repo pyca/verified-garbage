@@ -33,7 +33,7 @@ open VG.Proof.MlKem.X86_64
 /-- `double`'s loads. -/
 def dblHead (mo acc tmp o : Nat) : List Instr :=
   [.mov .rbx (.mem (hdr (sArr o))), .mov .r10 (.mem (hdr (sArr mo))), .mov .r8 (.mem (hdr (sArr acc))),
-    .mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr tmp))), .alu32 .xor .rbp (.reg .rbp)]
+    .mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr tmp))), .alu32 .xor .r15 (.reg .r15)]
 
 /-- After `double`'s loads. -/
 def DblHeadL (mo acc tmp o : Nat) (L : Lay) (t : State) : Prop :=
@@ -45,7 +45,7 @@ theorem dblHead_ok {L : Lay} {t : State} (hg : GoodL L t) {mo acc tmp o : Nat} (
     (htmp : tmp < 8) (ho : o < 8) : WP isa (.block (dblHead mo acc tmp o)) t (DblHeadL mo acc tmp o L) := by
   obtain hl : ∀ i < 32, InRegions (t.rd ++ t.wr) (off L.B (8 * i)) 8 := fun i hi =>
     hg.1.scr.ld (by have := hdr_lt_slot L.w 8 hi; have := hg.2; omega_arith)
-  refine WP.mono (WP.keep [.rbx, .r10, .r8, .r12, .rsi, .rbp] (Q := DblHeadL mo acc tmp o L) ?_ rfl)
+  refine WP.mono (WP.keep [.rbx, .r10, .r8, .r12, .rsi, .r15] (Q := DblHeadL mo acc tmp o L) ?_ rfl)
     fun t' h => h.1
   unfold dblHead DblHeadL
   xrun [State.ea, hdr, hg.1.rdi, hdrOff, hl (sArr o) (by unfold sArr; omega_arith),

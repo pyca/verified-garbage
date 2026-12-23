@@ -42,42 +42,42 @@ vg_rsa_crt_ifma_4096:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 22:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
 	mov QWORD PTR [r8+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 22b
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 23:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 23b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
+	add r15, r15
 	sbb rax, 0
-	sbb rbp, rbp
+	sbb r15, r15
 	xor r14d, r14d
 24:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
-	and rax, rbp
+	and rax, r15
 	xor rax, rdx
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
@@ -263,42 +263,42 @@ vg_rsa_crt_ifma_4096:
 	mov r8, QWORD PTR [rdi+80]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 218:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [rbx+r14*8]
 	adc rax, rax
 	mov QWORD PTR [r8+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 218b
 	xor eax, eax
-	add rbp, rbp
+	add r15, r15
 	adc rax, 0
 	mov QWORD PTR [r8+r12*8], rax
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 219:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 219b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
+	add r15, r15
 	sbb rax, 0
-	sbb rbp, rbp
+	sbb r15, r15
 	xor r14d, r14d
 220:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
-	and rax, rbp
+	and rax, r15
 	xor rax, rdx
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
@@ -1084,27 +1084,27 @@ vg_rsa_crt_ifma_4096:
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 245:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 245b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
+	add r15, r15
 	sbb rax, 0
-	sbb rbp, rbp
+	sbb r15, r15
 	xor r14d, r14d
 246:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
-	and rax, rbp
+	and rax, r15
 	xor rax, rdx
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1
@@ -1113,27 +1113,27 @@ vg_rsa_crt_ifma_4096:
 	mov rdi, QWORD PTR [rdi+128]
 	mov rdi, QWORD PTR [rdi+232]
 	call {vg_ffdh_ifma_to64_2048}
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 247:
-	add rbp, rbp
+	add r15, r15
 	mov rax, QWORD PTR [r8+r14*8]
 	sbb rax, QWORD PTR [r10+r14*8]
 	mov QWORD PTR [rsi+r14*8], rax
-	sbb rbp, rbp
+	sbb r15, r15
 	add r14, 1
 	cmp r14, r12
 	jne 247b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rbp, rbp
+	add r15, r15
 	sbb rax, 0
-	sbb rbp, rbp
+	sbb r15, r15
 	xor r14d, r14d
 248:
 	mov rax, QWORD PTR [r8+r14*8]
 	mov rdx, QWORD PTR [rsi+r14*8]
 	xor rax, rdx
-	and rax, rbp
+	and rax, r15
 	xor rax, rdx
 	mov QWORD PTR [rbx+r14*8], rax
 	add r14, 1

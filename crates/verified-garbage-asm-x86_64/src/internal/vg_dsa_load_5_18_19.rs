@@ -17,11 +17,11 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_load_5_18_19() {
 jne 20b
 .base64 "S4kE4EuJROAISIuHgAAAAEiLsJAAAABIi4iYAAAASItfaDHASInKSYn2"
 21:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 22f
 jmp 23f
 22:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 23:
 .base64 "SIXS"
 jne 21b

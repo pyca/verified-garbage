@@ -97,13 +97,13 @@ theorem eqA_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {a b : Nat} (
   have k12 := k₁.trans k₂
   have hs₂ := h.scr.congr k12.2.2
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₂.mem → Keep [.r14] s₂ t →
-      OrInv s₂ B Z (fun j => ∀ i < j, word s₂.mem B (slot w a + 8 * i) = word s₂.mem B (slot w b + 8 * i))
+      OrInvBp s₂ B Z (fun j => ∀ i < j, word s₂.mem B (slot w a + 8 * i) = word s₂.mem B (slot w b + 8 * i))
         0 t := fun t h14 hm k =>
     ⟨hs₂.congr k.2.2, k.mono (by decide), hm, h14, by
       rw [(k.gpr (by decide) : t.gpr .rbp = s₂.gpr .rbp), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by have := h.w1; omega_using [this]) (by have := h.w2; omega_using [this]) _ h0
-    (fun j _ hj t hI => xorStep_ok ((k₂.gpr (by decide)).trans hbx) ((k₂.gpr (by decide)).trans h10)
+    (fun j _ hj t hI => xorStepBp_ok ((k₂.gpr (by decide)).trans hbx) ((k₂.gpr (by decide)).trans h10)
       ((k₂.gpr (by decide)).trans h12) (by have := h.w2; omega_using [this]) (by omega_using [sa]) (by omega_using [sb]) hj hI)) fun t hI => ?_
   rw [m₂, m₁] at hI
   refine ⟨?_, by rw [hI.mem, m₂, m₁], (k12.trans hI.keep).mono (by decide)⟩

@@ -91,19 +91,20 @@ theorem zeroAccLoop_ok {s : State} {B : Addr} {Z w eA : Nat} (hs : Scr s B Z)
 /-! ## A round -/
 
 /-- Round `i` (`r13`): `rcx := a_i`, `T += a_i B`, `T := (T + u m) / 2⁶⁴`. -/
-theorem round_ok {s : State} {B : Addr} {Z w eA eb eN ea i : Nat} (hs : Scr s B Z)
+theorem round_ok {s : State} {B : Addr} {Z w eA eb eN ea i : Nat} {minv : BitVec 64} (hs : Scr s B Z)
+    (hdi : s.gpr .rdi = B) (hH : 8 * sMinv + 8 ≤ eA) (hmi : word s.mem B (8 * sMinv) = minv)
     (h8 : s.gpr .r8 = off B eA) (h9 : s.gpr .r9 = off B eb) (h10 : s.gpr .r10 = off B eN)
     (h11 : s.gpr .r11 = off B ea) (h12 : s.gpr .r12 = BitVec.ofNat 64 w)
     (h13 : s.gpr .r13 = BitVec.ofNat 64 i) (hi : i < w) (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
     (hA : eA + 8 * (w + 2) ≤ Z) (hb : eb + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z) (ha : ea + 8 * w ≤ Z)
     (sb : eA + 8 * (w + 2) ≤ eb ∨ eb + 8 * w ≤ eA) (sN : eA + 8 * (w + 2) ≤ eN ∨ eN + 8 * w ≤ eA)
     (sa : eA + 8 * (w + 2) ≤ ea ∨ ea + 8 * w ≤ eA)
-    (hinv : ((word s.mem B eN).toNat * (s.gpr .r15).toNat + 1) % 2 ^ 64 = 0)
+    (hinv : ((word s.mem B eN).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
     (hT : wv s.mem B eA (w + 2) < wv s.mem B eN w + wv s.mem B eb w) :
     WP isa round s fun t =>
       (∃ u < 2 ^ 64, 2 ^ 64 * wv t.mem B eA (w + 2) = wv s.mem B eA (w + 2) +
         (word s.mem B (ea + 8 * i)).toNat * wv s.mem B eb w + u * wv s.mem B eN w) ∧
-      Outside B eA (8 * (w + 2)) s.mem t.mem ∧ Keep [.rax, .rcx, .rdx, .rbp, .r14] s t := by
+      Outside B eA (8 * (w + 2)) s.mem t.mem ∧ Keep [.rax, .rcx, .rdx, .r15, .r14] s t := by
   have hn := hs.nowrap
   have hNw : wv s.mem B eN w < 2 ^ (64 * w) := wv_lt _ _ _ _
   have hBw : wv s.mem B eb w < 2 ^ (64 * w) := wv_lt _ _ _ _
@@ -128,8 +129,9 @@ theorem round_ok {s : State} {B : Addr} {Z w eA eb eN ea i : Nat} (hs : Scr s B 
   have hs₂ := hs₁.congr k₂.2.2
   have k12 := (k₁.trans k₂)
   refine WP.mono (reduceRow_ok hs₂ ((k12.gpr (by decide)).trans h8) ((k12.gpr (by decide)).trans h10)
-    ((k12.gpr (by decide)).trans h12) hw hw' hA hN sN (by
-      rw [hN0, (k12.gpr (by decide) : s₂.gpr .r15 = s.gpr .r15)]; exact hinv) (by
+    ((k12.gpr (by decide)).trans h12) ((k12.gpr (by decide)).trans hdi) (by omega_arith)
+    (minv := minv) (by rw [ho₂.word (by omega_arith) (by omega_arith)]; exact hmi) hw hw' hA hN sN (by
+      rw [hN0]; exact hinv) (by
       intro u hu
       rw [hv₂, hNeq]
       have hu' : u * wv s.mem B eN w ≤ (2 ^ 64 - 1) * wv s.mem B eN w := Nat.mul_le_mul_right _ (by omega_arith)
@@ -139,7 +141,7 @@ theorem round_ok {s : State} {B : Addr} {Z w eA eb eN ea i : Nat} (hs : Scr s B 
       have : 4 * 2 ^ (64 * w) ≤ 2 ^ 128 * 2 ^ (64 * w) - 2 ^ 66 * 2 ^ (64 * w) := by
         rw [← Nat.sub_mul]; exact Nat.mul_le_mul_right _ (by decide)
       omega_arith)) fun t ⟨hv, ho, k₃⟩ => ?_
-  refine ⟨⟨(word s₂.mem B eA).toNat * (s₂.gpr .r15).toNat % 2 ^ 64, Nat.mod_lt _ (by decide), ?_⟩,
+  refine ⟨⟨(word s₂.mem B eA).toNat * minv.toNat % 2 ^ 64, Nat.mod_lt _ (by decide), ?_⟩,
     ho₂.trans ho, (k12.trans k₃).mono (by decide)⟩
   rw [hv, hv₂, hNeq]
 
@@ -149,21 +151,22 @@ theorem round_ok {s : State} {B : Addr} {Z w eA eb eN ea i : Nat} (hs : Scr s B 
 `2^(64 i) T ≡ (a mod 2^(64 i)) B (mod m)`. -/
 structure RoundsInv (s₀ : State) (B : Addr) (Z w eA eb eN ea : Nat) (i : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rcx, .rdx, .rbp, .r14, .r13] s₀ t
+  keep : Keep [.rax, .rcx, .rdx, .r15, .r14, .r13] s₀ t
   r13 : t.gpr .r13 = BitVec.ofNat 64 i
   out : Outside B eA (8 * (w + 2)) s₀.mem t.mem
   lt : wv t.mem B eA (w + 2) < wv s₀.mem B eN w + wv s₀.mem B eb w
   cong : 2 ^ (64 * i) * wv t.mem B eA (w + 2) % wv s₀.mem B eN w =
     wv s₀.mem B ea i * wv s₀.mem B eb w % wv s₀.mem B eN w
 
-theorem rounds_ok {s : State} {B : Addr} {Z w eA eb eN ea : Nat} (hs : Scr s B Z)
+theorem rounds_ok {s : State} {B : Addr} {Z w eA eb eN ea : Nat} {minv : BitVec 64} (hs : Scr s B Z)
+    (hdi : s.gpr .rdi = B) (hH : 8 * sMinv + 8 ≤ eA) (hmi : word s.mem B (8 * sMinv) = minv)
     (h8 : s.gpr .r8 = off B eA) (h9 : s.gpr .r9 = off B eb) (h10 : s.gpr .r10 = off B eN)
     (h11 : s.gpr .r11 = off B ea) (h12 : s.gpr .r12 = BitVec.ofNat 64 w)
     (hw : 2 ≤ w) (hw' : w < 2 ^ 31)
     (hA : eA + 8 * (w + 2) ≤ Z) (hb : eb + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z) (ha : ea + 8 * w ≤ Z)
     (sb : eA + 8 * (w + 2) ≤ eb ∨ eb + 8 * w ≤ eA) (sN : eA + 8 * (w + 2) ≤ eN ∨ eN + 8 * w ≤ eA)
     (sa : eA + 8 * (w + 2) ≤ ea ∨ ea + 8 * w ≤ eA)
-    (hinv : ((word s.mem B eN).toNat * (s.gpr .r15).toNat + 1) % 2 ^ 64 = 0)
+    (hinv : ((word s.mem B eN).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
     (h0 : wv s.mem B eA (w + 2) = 0) (hN0 : 0 < wv s.mem B eN w) :
     WP isa rounds s (RoundsInv s B Z w eA eb eN ea w) := by
   have hn := hs.nowrap
@@ -177,10 +180,11 @@ theorem rounds_ok {s : State} {B : Addr} {Z w eA eb eN ea : Nat} (hs : Scr s B Z
   have hk := hI.keep
   have frame : ∀ {d k}, d + 8 * k ≤ Z → (d + 8 * k ≤ eA ∨ eA + 8 * (w + 2) ≤ d) →
       wv t.mem B d k = wv s.mem B d k := fun h1 h2 => hI.out.wv h2 (by omega_arith)
-  refine WP.seq (WP.mono (round_ok hI.scr ((hk.gpr (by decide)).trans h8) ((hk.gpr (by decide)).trans h9)
+  refine WP.seq (WP.mono (round_ok (minv := minv) hI.scr ((hk.gpr (by decide)).trans hdi) hH
+    (by rw [hI.out.word (by omega_arith) (by omega_arith)]; exact hmi) ((hk.gpr (by decide)).trans h8) ((hk.gpr (by decide)).trans h9)
     ((hk.gpr (by decide)).trans h10) ((hk.gpr (by decide)).trans h11) ((hk.gpr (by decide)).trans h12)
     hI.r13 hi hw hw' hA hb hN ha sb sN sa (by
-      rw [hI.out.word (by omega_arith) (by omega_arith), (hk.gpr (by decide) : t.gpr .r15 = s.gpr .r15)]; exact hinv)
+      rw [hI.out.word (by omega_arith) (by omega_arith)]; exact hinv)
     (by rw [frame hN (by omega_arith), frame hb (by omega_arith)]; exact hI.lt))
     fun t₁ ⟨⟨u, hu, hv⟩, ho, k₁'⟩ => ?_)
   have t₁13 : t₁.gpr .r13 = BitVec.ofNat 64 i := (k₁'.gpr (by decide)).trans hI.r13

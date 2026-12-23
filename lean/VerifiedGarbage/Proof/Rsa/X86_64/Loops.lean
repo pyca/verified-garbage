@@ -567,11 +567,11 @@ theorem sub_ok {s : State} {B : Addr} {Z N eA eN eT : Nat} (hs : Scr s B Z)
       wv t.mem B eT N + wv s.mem B eN N = wv s.mem B eA N + 2 ^ (64 * N) * c.toNat ∧
       Outside B eT (8 * N) s.mem t.mem ∧ Keep [.rax, .rbp, .r14] s t := by
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t →
-      SubInv s B Z eA eN eT 0 t := fun t h14 hm k =>
+      SubInvBp s B Z eA eN eT 0 t := fun t h14 hm k =>
     ⟨hs.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, (k.gpr (by decide)).trans hbp, by simp [wv]⟩⟩
-  refine WP.mono (wordLoop_ok (start := 0) (N := N) (by omega_using [hN]) hN' (SubInv s B Z eA eN eT) h0
-    (fun j _ hj t hI => subStep_ok h8 h10 hsi h12 (by omega_using [hN']) hA hNz hT sA sN hj hI)) fun t hI => ?_
+  refine WP.mono (wordLoop_ok (start := 0) (N := N) (by omega_using [hN]) hN' (SubInvBp s B Z eA eN eT) h0
+    (fun j _ hj t hI => subStepBp_ok h8 h10 hsi h12 (by omega_using [hN']) hA hNz hT sA sN hj hI)) fun t hI => ?_
   obtain ⟨c, hc, hv⟩ := hI.val
   exact ⟨c, hc, hv, hI.out, hI.keep⟩
 
@@ -586,11 +586,11 @@ theorem addM_ok {s : State} {B : Addr} {Z N eo eN eA : Nat} {c : Bool} (hs : Scr
       wv t.mem B eo N + 2 ^ (64 * N) * c'.toNat = (if c then wv s.mem B eN N else 0) + wv s.mem B eA N ∧
       Outside B eo (8 * N) s.mem t.mem ∧ Keep [.rax, .rbp, .r14] s t := by
   obtain h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s.mem → Keep [.r14] s t →
-      MaInv s B Z eo eN eA c 0 t := fun t h14 hm k =>
+      MaInvBp s B Z eo eN eA c 0 t := fun t h14 hm k =>
     ⟨hs.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, (k.gpr (by decide)).trans hbp, by cases c <;> simp [wv]⟩⟩
-  refine WP.mono (wordLoop_ok (start := 0) (N := N) (by omega_using [hN]) hN' (MaInv s B Z eo eN eA c) h0
-    (fun j _ hj t hI => maStep_ok hbx h10 h8 h15 h12 (by omega_using [hN']) ho hNz hA sN sA hj hI)) fun t hI => ?_
+  refine WP.mono (wordLoop_ok (start := 0) (N := N) (by omega_using [hN]) hN' (MaInvBp s B Z eo eN eA c) h0
+    (fun j _ hj t hI => maStepBp_ok hbx h10 h8 h15 h12 (by omega_using [hN']) ho hNz hA sN sA hj hI)) fun t hI => ?_
   obtain ⟨c', hc, hv⟩ := hI.val
   exact ⟨c', hc, hv, hI.out, hI.keep⟩
 

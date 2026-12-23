@@ -441,7 +441,7 @@ theorem ltA_k {I : KIn} {m₀ : Mem} {s : State} (h : KS I m₀ s) {a b : Nat} (
         by rw [hm, m₃, m₂, m₁], (((k₁.trans k₂).trans k₃).trans k₄).mono (by decide)⟩
   refine WP.seq (WP.mono hb ?_)
   · intro s₁ ⟨h12, hbx, h10, hbp, m₁, k₁⟩
-    refine WP.mono (cmpLoop_ok (h.ws.scr.congr k₁.2.2) hbx h10 h12 hbp (by have := h.ws.w1; omega_arith)
+    refine WP.mono (cmpLoopBp_ok (h.ws.scr.congr k₁.2.2) hbx h10 h12 hbp (by have := h.ws.w1; omega_arith)
       (by have := h.ws.w2; omega_arith) (by omega_arith) (by omega_arith)) fun t ⟨hbp', m₂, k₂⟩ => ?_
     rw [m₁] at hbp'
     have kk := k₁.trans k₂

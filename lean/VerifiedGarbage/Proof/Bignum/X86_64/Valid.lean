@@ -56,8 +56,8 @@ theorem invalid_ok {s : State} {np : Addr} {k : Nat} {nb : List Byte}
     (hb : ∀ i (h : i < k), s.mem (np + BitVec.ofNat 64 i) = nb[i]'(by omega_using [hlen, h])) :
     WP isa (.block invalid) s fun t =>
       t.zf = some (Spec.Rsa.modulusValid (Spec.Rsa.os2ip nb) k) ∧ t.mem = s.mem ∧
-      Keep [.rax, .rbp, .rsi] s t := by
-  refine WP.mono (WP.keep [.rax, .rbp, .rsi] (Q := fun t =>
+      Keep [.rax, .r8, .rsi] s t := by
+  refine WP.mono (WP.keep [.rax, .r8, .rsi] (Q := fun t =>
       t.zf = some (Spec.Rsa.modulusValid (Spec.Rsa.os2ip nb) k) ∧ t.mem = s.mem) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2, k⟩
   have hr0 : InRegions (s.rd ++ s.wr) np 1 := by have := hrd 0 (by omega_using [hk]); rwa [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at this

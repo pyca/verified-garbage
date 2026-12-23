@@ -101,19 +101,19 @@ theorem ct_last {α β : Type} {Φ : α → State → Prop} {P : β → State �
 /-- `subModArr`'s blocks and loops. -/
 def smBlk1 (a b : Nat) : List Instr :=
   [.mov .r8 (.mem (hdr (sArr a))), .mov .r10 (.mem (hdr (sArr b))), .mov .rsi (.mem (hdr (sArr Public.aAcc))),
-    .mov .r12 (.mem (hdr sW)), .alu32 .xor .rbp (.reg .rbp)]
+    .mov .r12 (.mem (hdr sW)), .alu32 .xor .r15 (.reg .r15)]
 
 def smLoop1 : Prog isa :=
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-    .store (ix .rsi .r14) .rax, cfToRbp]
+  wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+    .store (ix .rsi .r14) .rax, cfTo .r15]
 
 def smBlk3 (o : Nat) : List Instr :=
-  [.mov .r15 (.reg .rbp), .alu32 .xor .rbp (.reg .rbp), .mov .r10 (.mem (hdr (sArr Public.aN))),
+  [.alu32 .xor .rcx (.reg .rcx), .mov .r10 (.mem (hdr (sArr Public.aN))),
     .mov .r8 (.mem (hdr (sArr Public.aAcc))), .mov .rbx (.mem (hdr (sArr o)))]
 
 def smLoop2 : Prog isa :=
-  wordLoop 0 [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFromRbp,
-    .alu .adc .rax (.mem (ix .r8 .r14)), .store (ix .rbx .r14) .rax, cfToRbp]
+  wordLoop 0 [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFrom .rcx,
+    .alu .adc .rax (.mem (ix .r8 .r14)), .store (ix .rbx .r14) .rax, cfTo .rcx]
 
 theorem subModArr_eq (o a b : Nat) :
     seqs (subModArr o a b) = .seq (.block (smBlk1 a b)) (.seq smLoop1 (.seq (.block (smBlk3 o)) smLoop2)) := rfl
@@ -150,9 +150,9 @@ theorem subModArr_wp {L : Ws} {s : State} (h : SmPre L s) {o a b : Nat} (ho : o 
     hs.ld (by have := hdr_lt_slot L.w 8 hi; omega_using [hZ, this])
   have hacc : Public.aAcc < 8 := by decide
   have hmo : Public.aN < 8 := by decide
-  refine WP.mono (WP.keep [.r8, .r10, .rsi, .r12, .rbp] (Q := fun t =>
+  refine WP.mono (WP.keep [.r8, .r10, .rsi, .r12, .r15] (Q := fun t =>
       t.gpr .r8 = off L.B (slot L.w a) ∧ t.gpr .r10 = off L.B (slot L.w b) ∧
-      t.gpr .rsi = off L.B (slot L.w Public.aAcc) ∧ t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rbp = mask false ∧
+      t.gpr .rsi = off L.B (slot L.w Public.aAcc) ∧ t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .r15 = mask false ∧
       t.mem = s.mem)
     (by xrun [smBlk1, State.ea, hdr, hg.rdi, hdrOff, hl (sArr a) (by unfold sArr; omega_using [ha]),
       hl (sArr b) (by unfold sArr; omega_using [hb]), hl (sArr Public.aAcc) (by decide), hl sW (by decide),
@@ -176,7 +176,7 @@ theorem subModArr_wp {L : Ws} {s : State} (h : SmPre L s) {o a b : Nat} (ho : o 
     rw [hI.out.word (Or.inl (by have := hdr_lt_slot L.w Public.aAcc hi; omega_using [this])) (by
       have := hdr_lt_slot L.w 8 hi; omega_using [hi]), hm₁]
   have h12₂ : s₂.gpr .r12 = BitVec.ofNat 64 L.w := (hI.keep.gpr (by decide)).trans h12
-  refine ⟨s₂di, WP.mono (WP.keep [.r15, .rbp, .r10, .r8, .rbx] (Q := fun t =>
+  refine ⟨s₂di, WP.mono (WP.keep [.rcx, .r10, .r8, .rbx] (Q := fun t =>
       t.gpr .r10 = off L.B (slot L.w Public.aN) ∧ t.gpr .r8 = off L.B (slot L.w Public.aAcc) ∧
       t.gpr .rbx = off L.B (slot L.w o))
     (by xrun [smBlk3, State.ea, hdr, s₂di, hdrOff, hl₂ (sArr Public.aN) (by decide),

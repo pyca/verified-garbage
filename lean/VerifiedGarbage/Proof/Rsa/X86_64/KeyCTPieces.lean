@@ -300,7 +300,7 @@ theorem eqCheckK_ct : RelCT isa (Two KK) (seqs VG.Impl.Rsa.X86_64.Crt.eqCheck) (
     refine hdr_ct pins_kk (rs := [.rdi, .r12, .rbx, .r10]) (fun p => [(.rdi, p.B), (.r12, BitVec.ofNat 64 p.w), (.rbx, kb p aAcc), (.r10, kb p aN)])
       (fun _ => rfl) (by taint_decide) (by taint_decide) fun p s h => ?_
     obtain ⟨hdi, hl, hw, hb'⟩ := h.lds
-    exact WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
+    exact WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
         t.gpr .rbx = kb p aAcc ∧ t.gpr .r10 = kb p aN)
       (by xrun [State.ea, hdr, hdi, hdrOff, hl sW (by decide), hl (sArr aAcc) (by decide),
         hl (sArr aN) (by decide), hw, hb' aAcc (by decide), hb' aN (by decide)]) rfl)

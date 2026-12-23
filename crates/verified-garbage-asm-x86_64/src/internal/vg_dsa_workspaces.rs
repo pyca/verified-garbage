@@ -17,11 +17,11 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_workspaces() {
 jne 20b
 .base64 "S4kE4EuJROAISIuHgAAAAEiLsIAAAABIi4iIAAAASItfQDHASInKSYn2"
 21:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 22f
 jmp 23f
 22:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 23:
 .base64 "SIXS"
 jne 21b
@@ -31,11 +31,11 @@ jne 21b
 jne 24b
 .base64 "S4kE4EuJROAISIuHgAAAAEiLsIAAAABIi4iIAAAASItfQDHASInKSYn2"
 25:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 26f
 jmp 27f
 26:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 27:
 .base64 "SIXS"
 jne 25b

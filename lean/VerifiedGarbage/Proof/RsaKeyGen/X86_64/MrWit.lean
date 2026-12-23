@@ -146,7 +146,7 @@ theorem cmpStepD_ok {s₀ : State} {B : Addr} {Z w eX eN δ : Nat}
     (hbx : s₀.gpr .rbx = off B eX) (h10 : s₀.gpr .r10 = off B eN)
     (h12 : s₀.gpr .r12 = BitVec.ofNat 64 w) (hw : w < 2 ^ 32) (hX : eX + 8 * w ≤ Z) (hN : eN + 8 * w ≤ Z)
     {j : Nat} (hj : j < w) {t : State} (hI : CmpInvD s₀ B Z eX eN δ j t) :
-    WP isa (.block (cmpBody ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
+    WP isa (.block (cmpBodyBp ++ ([.alu .add .r14 (.imm 1), .alu .cmp .r14 (.reg .r12)] : List Instr))) t
       fun t' => t'.zf = some (decide (j + 1 = w)) ∧ CmpInvD s₀ B Z eX eN δ (j + 1) t' := by
   have hn := hI.scr.nowrap
   have tbx : t.gpr .rbx = off B eX := (hI.keep.gpr (by decide)).trans hbx
@@ -159,7 +159,7 @@ theorem cmpStepD_ok {s₀ : State} {B : Addr} {Z w eX eN δ : Nat}
         r.toNat + (word t.mem B (eN + 8 * j)).toNat + c.toNat =
           (word t.mem B (eX + 8 * j)).toNat + 2 ^ 64 * c'.toNat) ?_ rfl)
     fun t₁ ⟨⟨hm, c', h₁, r, hr⟩, k₁⟩ => ?_
-  · unfold cmpBody cfFromRbp cfToRbp
+  · unfold cmpBodyBp cfFromRbp cfToRbp
     xrun [State.ea, ix, addr0 tbx hI.r14, addr0 t10 hI.r14, hbp, cf_mask,
       hI.scr.ld (show eX + 8 * j + 8 ≤ Z by omega_arith), hI.scr.ld (show eN + 8 * j + 8 ≤ Z by omega_arith)]
     exact ⟨_, rfl, _, sbb_toNat _ _ _⟩
@@ -201,7 +201,7 @@ theorem witCmp_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good
     WP isa (seqs [.block [.alu .cmp .rbp (.imm 1), .alu .sbb .r15 (.reg .r15),
         .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))), .mov .r10 (.mem (hdr (sArr aN))), .mov .rax (.mem (at0 .rbx)),
         .alu .or .rax (.imm 1), .alu .sub .rax (.mem (at0 .r10)), cfToRbp],
-      wordLoop 1 cmpBody]) s fun t =>
+      wordLoop 1 cmpBodyBp]) s fun t =>
       t.gpr .r15 = mask (decide (2 ≤ wv s.mem B (slot w aX) w)) ∧
       t.gpr .rbp = mask (decide (wv s.mem B (slot w aX) w + (1 - wv s.mem B (slot w aX) w % 2) <
         wv s.mem B (slot w aN) w)) ∧

@@ -383,7 +383,7 @@ theorem rpHead_ok' {s : State} (c : RpCtx s) :
 
 /-- `main`'s hypotheses after the head and the modulus' check. -/
 theorem rpPre_of {s t₁ t : State} (c : RpCtx s) (h : RpHeadPost s t₁) (hm : t.mem = t₁.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₁ t) : RpPre (rpIn s) t := by
+    (k : Keep [.rax, .r8, .rsi] t₁ t) : RpPre (rpIn s) t := by
   have kk := h.keep.trans k
   have hi : InScr (stackArg s 4) ((stackArg s 5).toNat * 8) s.mem t.mem := by rw [hm]; exact h.inScr
   exact

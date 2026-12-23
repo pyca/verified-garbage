@@ -199,7 +199,7 @@ theorem rangeMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64}
   unfold Checks.rangeMask seqs
   refine WP.seq (WP.mono (rangeHead_ok hg hZ)
     fun u ⟨hu12, hubx, hu10, hubp, hum, hku⟩ => ?_)
-  refine WP.seq (WP.mono (cmpLoop_ok (hg.scr.congr hku.2.2) hubx hu10 hu12 hubp (by omega_using [hw])
+  refine WP.seq (WP.mono (cmpLoopBp_ok (hg.scr.congr hku.2.2) hubx hu10 hu12 hubp (by omega_using [hw])
     hw' (by omega_using [hx]) (by omega_using [hn])) fun v ⟨hvbp, hvm, hkv⟩ => ?_)
   have hkuv := hku.trans hkv
   have hvbx := (hkv.gpr (show Reg.rbx ∉ [Reg.rax, Reg.rbp, Reg.r14] by decide)).trans hubx

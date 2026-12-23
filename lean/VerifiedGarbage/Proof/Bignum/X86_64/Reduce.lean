@@ -28,25 +28,33 @@ namespace VG.Proof.Bignum.X86_64
 open VG VG.X86_64 VG.Impl.Bignum.X86_64
 open VG.Proof.MlKem.X86_64
 
-theorem redHead_ok {s : State} {B : Addr} {Z eA eN : Nat} (hs : Scr s B Z)
-    (h8 : s.gpr .r8 = off B eA) (h10 : s.gpr .r10 = off B eN) (hA : eA + 8 ≤ Z) (hN : eN + 8 ≤ Z)
-    (hinv : ((word s.mem B eN).toNat * (s.gpr .r15).toNat + 1) % 2 ^ 64 = 0) :
+theorem imul_lowRed (a b : BitVec 64) : BitVec.ofInt 64 (a.toInt * b.toInt) = BitVec.ofNat 64 (a.toNat * b.toNat) := by
+  simp only [BitVec.ofInt_mul, BitVec.ofInt_toInt]
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_mul]
+
+theorem redHead_ok {s : State} {B : Addr} {Z eA eN : Nat} {minv : BitVec 64} (hs : Scr s B Z)
+    (h8 : s.gpr .r8 = off B eA) (h10 : s.gpr .r10 = off B eN) (hdi : s.gpr .rdi = B)
+    (hA : eA + 8 ≤ Z) (hN : eN + 8 ≤ Z) (hH : 8 * sMinv + 8 ≤ Z) (hmi : word s.mem B (8 * sMinv) = minv)
+    (hinv : ((word s.mem B eN).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
     WP isa (.block redHead) s fun t =>
       t.mem = s.mem ∧
-      (t.gpr .rcx).toNat = (word s.mem B eA).toNat * (s.gpr .r15).toNat % 2 ^ 64 ∧
-      2 ^ 64 * (t.gpr .rbp).toNat = (t.gpr .rcx).toNat * (word s.mem B eN).toNat + (word s.mem B eA).toNat ∧
-      Keep [.rax, .rcx, .rdx, .rbp] s t := by
-  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .rbp] (c := .block redHead) (Q := fun t => t.mem = s.mem ∧
-      (t.gpr .rcx).toNat = (word s.mem B eA).toNat * (s.gpr .r15).toNat % 2 ^ 64 ∧
-      2 ^ 64 * (t.gpr .rbp).toNat = (t.gpr .rcx).toNat * (word s.mem B eN).toNat + (word s.mem B eA).toNat)
+      (t.gpr .rcx).toNat = (word s.mem B eA).toNat * minv.toNat % 2 ^ 64 ∧
+      2 ^ 64 * (t.gpr .r15).toNat = (t.gpr .rcx).toNat * (word s.mem B eN).toNat + (word s.mem B eA).toNat ∧
+      Keep [.rax, .rcx, .rdx, .r15] s t := by
+  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .r15] (c := .block redHead) (Q := fun t => t.mem = s.mem ∧
+      (t.gpr .rcx).toNat = (word s.mem B eA).toNat * minv.toNat % 2 ^ 64 ∧
+      2 ^ 64 * (t.gpr .r15).toNat = (t.gpr .rcx).toNat * (word s.mem B eN).toNat + (word s.mem B eA).toNat)
     ?_ rfl) fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
   unfold redHead
-  xrun [State.ea, at0, h8, h10, off, show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero,
-    hs.ld hA, hs.ld hN, sx0]
+  xrun [State.ea, at0, hdr, h8, h10, hdi, off, show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero,
+    show BitVec.ofInt 64 (8 * (sMinv : Int)) = BitVec.ofNat 64 (8 * sMinv) from rfl,
+    hs.ld hA, hs.ld hN, hs.ld hH, sx0, (show s.mem.readW (B + BitVec.ofNat 64 (8 * sMinv)) 64 = minv from hmi), execImul, imul_lowRed]
   dsimp only [word, off] at hinv ⊢
   generalize s.mem.readW (B + BitVec.ofNat 64 eA) 64 = T0 at hinv ⊢
   generalize s.mem.readW (B + BitVec.ofNat 64 eN) 64 = N0 at hinv ⊢
-  generalize s.gpr .r15 = mi at hinv ⊢
+  generalize minv = mi at hinv ⊢
+  rw [Nat.mul_comm mi.toNat T0.toNat]
   refine ⟨BitVec.toNat_ofNat _ _, ?_⟩
   have hu : (BitVec.ofNat 64 (T0.toNat * mi.toNat)).toNat = T0.toNat * mi.toNat % 2 ^ 64 :=
     BitVec.toNat_ofNat _ _
@@ -67,13 +75,13 @@ theorem redHead_ok {s : State} {B : Addr} {Z eA eN : Nat} (hs : Scr s B Z)
 
 /-- After the steps up to `j - 1` of `reduceRow`'s loop from the state `s₁`
 (after `redHead`): words `0, …, j - 2` hold the low words of
-`(T + u m) / 2⁶⁴` so far, and `rbp` the carry. -/
+`(T + u m) / 2⁶⁴` so far, and `r15` the carry. -/
 structure RedInv (s₁ : State) (B : Addr) (Z eA eN : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rbp, .r14] s₁ t
+  keep : Keep [.rax, .rdx, .r15, .r14] s₁ t
   r14 : t.gpr .r14 = BitVec.ofNat 64 j
   out : Outside B eA (8 * (j - 1)) s₁.mem t.mem
-  val : 2 ^ 64 * (wv t.mem B eA (j - 1) + 2 ^ (64 * (j - 1)) * (t.gpr .rbp).toNat) =
+  val : 2 ^ 64 * (wv t.mem B eA (j - 1) + 2 ^ (64 * (j - 1)) * (t.gpr .r15).toNat) =
     wv s₁.mem B eA j + (s₁.gpr .rcx).toNat * wv s₁.mem B eN j
 
 theorem redStep_ok {s₁ : State} {B : Addr} {Z w eA eN : Nat}
@@ -89,14 +97,14 @@ theorem redStep_ok {s₁ : State} {B : Addr} {Z w eA eN : Nat}
   have t12 : t.gpr .r12 = BitVec.ofNat 64 w := (hI.keep.gpr (by decide)).trans h12
   have tcx : t.gpr .rcx = s₁.gpr .rcx := hI.keep.gpr (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp] (mac_ok t (src := .r10) (d := -8)
+  refine WP.mono (WP.keep [.rax, .rdx, .r15] (mac_ok t (src := .r10) (d := -8)
     (addr0 t10 hI.r14) (addr0 t8 hI.r14) (addrm8 t8 hI.r14 hj1) (hI.scr.ld (by omega_arith))
     (hI.scr.ld (by omega_arith)) (hI.scr.st (by omega_arith))) rfl) fun t₁ ⟨⟨lo, hm, hv⟩, k₁⟩ => ?_
   have t₁14 : t₁.gpr .r14 = BitVec.ofNat 64 j := (k₁.gpr (by decide)).trans hI.r14
   have t₁12 : t₁.gpr .r12 = BitVec.ofNat 64 w := (k₁.gpr (by decide)).trans t12
   refine WP.mono (count_ok t₁ t₁14 t₁12 (by omega_arith) (by omega_arith)) fun t' ⟨hz, h14, hm', k'⟩ => ⟨hz, ?_⟩
-  have hk : Keep [.rax, .rdx, .rbp, .r14] s₁ t' := ((hI.keep.trans k₁).trans k').mono (by decide)
-  have hbp : t'.gpr .rbp = t₁.gpr .rbp := k'.gpr (by decide)
+  have hk : Keep [.rax, .rdx, .r15, .r14] s₁ t' := ((hI.keep.trans k₁).trans k').mono (by decide)
+  have hbp : t'.gpr .r15 = t₁.gpr .r15 := k'.gpr (by decide)
   have hmem : t'.mem = t.mem.writeW (off B (eA + 8 * (j - 1))) lo := hm'.trans hm
   have hx : t.mem.readW (off B (eA + 8 * j)) 64 = word s₁.mem B (eA + 8 * j) :=
     hI.out.word (Or.inr (by omega_arith)) (by omega_arith)
@@ -128,13 +136,13 @@ def redTopMem (m : Mem) (B : Addr) (eA w : Nat) (c : BitVec 64) : Mem :=
 
 theorem redTop_ok {t : State} {B : Addr} {Z w eA : Nat} (hs : Scr t B Z) (hw : 1 ≤ w)
     (h8 : t.gpr .r8 = off B eA) (h12 : t.gpr .r12 = BitVec.ofNat 64 w) (hA : eA + 8 * w + 16 ≤ Z) :
-    WP isa (.block redTop) t fun t' => t'.mem = redTopMem t.mem B eA w (t.gpr .rbp) ∧ Keep [.rax] t t' := by
+    WP isa (.block redTop) t fun t' => t'.mem = redTopMem t.mem B eA w (t.gpr .r15) ∧ Keep [.rax] t t' := by
   have hn := hs.nowrap
-  have hY : (t.mem.writeW (off B (eA + 8 * (w - 1))) (word t.mem B (eA + 8 * w) + t.gpr .rbp)).readW
+  have hY : (t.mem.writeW (off B (eA + 8 * (w - 1))) (word t.mem B (eA + 8 * w) + t.gpr .r15)).readW
       (off B (eA + 8 * w + 8)) 64 = word t.mem B (eA + 8 * w + 8) :=
     (writeW_outside t.mem B _ (by omega_arith)).word (Or.inr (by omega_arith)) (by omega_arith)
   refine WP.mono (WP.keep [.rax] (c := .block redTop) (Q := fun t' =>
-    t'.mem = redTopMem t.mem B eA w (t.gpr .rbp)) ?_ rfl) fun t' ⟨h, k⟩ => ⟨h, k⟩
+    t'.mem = redTopMem t.mem B eA w (t.gpr .r15)) ?_ rfl) fun t' ⟨h, k⟩ => ⟨h, k⟩
   unfold redTop redTopMem
   xrun [State.ea, ix, addr0 h8 h12, addr8 h8 h12, addrm8 h8 h12 hw,
     hs.ld (show eA + 8 * w + 8 ≤ Z by omega_arith), hs.st (show eA + 8 * w + 8 ≤ Z by omega_arith),
@@ -174,19 +182,20 @@ theorem redTop_val (m : Mem) (B : Addr) {Z eA w : Nat} (hn : B.toNat + Z ≤ 2 ^
 
 /-- `2⁶⁴ T' = T + u m` (`reduceRow`), for `u = T₀ (-m⁻¹) mod 2⁶⁴`, if `T + u m`
 fits in `w + 2` words. -/
-theorem reduceRow_ok {s : State} {B : Addr} {Z w eA eN : Nat} (hs : Scr s B Z)
+theorem reduceRow_ok {s : State} {B : Addr} {Z w eA eN : Nat} {minv : BitVec 64} (hs : Scr s B Z)
     (h8 : s.gpr .r8 = off B eA) (h10 : s.gpr .r10 = off B eN) (h12 : s.gpr .r12 = BitVec.ofNat 64 w)
+    (hdi : s.gpr .rdi = B) (hH : 8 * sMinv + 8 ≤ Z) (hmi : word s.mem B (8 * sMinv) = minv)
     (hw : 2 ≤ w) (hw' : w < 2 ^ 31) (hA : eA + 8 * (w + 2) ≤ Z) (hN : eN + 8 * w ≤ Z)
     (hsep : eA + 8 * (w + 2) ≤ eN ∨ eN + 8 * w ≤ eA)
-    (hinv : ((word s.mem B eN).toNat * (s.gpr .r15).toNat + 1) % 2 ^ 64 = 0)
+    (hinv : ((word s.mem B eN).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
     (hbound : ∀ u < 2 ^ 64, wv s.mem B eA (w + 2) + u * wv s.mem B eN w < 2 ^ (64 * (w + 2))) :
     WP isa reduceRow s fun t =>
       2 ^ 64 * wv t.mem B eA (w + 2) = wv s.mem B eA (w + 2) +
-        (word s.mem B eA).toNat * (s.gpr .r15).toNat % 2 ^ 64 * wv s.mem B eN w ∧
-      Outside B eA (8 * (w + 2)) s.mem t.mem ∧ Keep [.rax, .rcx, .rdx, .rbp, .r14] s t := by
+        (word s.mem B eA).toNat * minv.toNat % 2 ^ 64 * wv s.mem B eN w ∧
+      Outside B eA (8 * (w + 2)) s.mem t.mem ∧ Keep [.rax, .rcx, .rdx, .r15, .r14] s t := by
   have hn := hs.nowrap
   unfold reduceRow
-  refine WP.seq (WP.mono (redHead_ok hs h8 h10 (by omega_arith) (by omega_arith) hinv)
+  refine WP.seq (WP.mono (redHead_ok hs h8 h10 hdi (by omega_arith) (by omega_arith) hH hmi hinv)
     fun s₁ ⟨hm₁, hu, hc₁, k₁⟩ => ?_)
   have s₁8 : s₁.gpr .r8 = off B eA := (k₁.gpr (by decide)).trans h8
   have s₁10 : s₁.gpr .r10 = off B eN := (k₁.gpr (by decide)).trans h10
@@ -195,7 +204,7 @@ theorem reduceRow_ok {s : State} {B : Addr} {Z w eA eN : Nat} (hs : Scr s B Z)
       RedInv s₁ B Z eA eN 1 t := by
     intro t h14 hm k
     refine ⟨hs.congr (k.2.2.trans k₁.2.2), k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _, ?_⟩
-    rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp)]
+    rw [(k.gpr (by decide) : t.gpr .r15 = s₁.gpr .r15)]
     simp only [wv, Nat.sub_self, Nat.mul_zero, Nat.pow_zero, Nat.one_mul, Nat.zero_add, Nat.add_zero]
     rw [hc₁, hm₁]
     omega_arith
@@ -219,10 +228,10 @@ theorem reduceRow_ok {s : State} {B : Addr} {Z w eA eN : Nat} (hs : Scr s B Z)
     grind
   have hp : 2 ^ 64 * 2 ^ (64 * (w - 1)) = 2 ^ (64 * w) := by rw [← Nat.pow_add]; congr 1; omega_arith
   -- The top fits.
-  have hfit : (word t.mem B (eA + 8 * w)).toNat + (t.gpr .rbp).toNat +
+  have hfit : (word t.mem B (eA + 8 * w)).toNat + (t.gpr .r15).toNat +
       2 ^ 64 * (word t.mem B (eA + 8 * w + 8)).toNat < 2 ^ 128 := by
     rw [hX, hY]
-    have hlt : 2 ^ (64 * w) * ((word s.mem B (eA + 8 * w)).toNat + (t.gpr .rbp).toNat +
+    have hlt : 2 ^ (64 * w) * ((word s.mem B (eA + 8 * w)).toNat + (t.gpr .r15).toNat +
         2 ^ 64 * (word s.mem B (eA + 8 * w + 8)).toNat) < 2 ^ (64 * w) * 2 ^ 128 := by
       rw [← Nat.pow_add, show 64 * w + 128 = 64 * (w + 2) by omega_arith, Nat.mul_add, Nat.mul_add]
       rw [Nat.mul_add, ← Nat.mul_assoc (2 ^ 64), hp] at hval

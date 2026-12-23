@@ -1572,22 +1572,22 @@ vg_rsa_keygen_key:
 	add rax, 256
 	mov r9, rax
 	mov rcx, QWORD PTR [rdi+232]
-	xor ebp, ebp
+	xor r15d, r15d
 	xor r14d, r14d
 232:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
 	adc rdx, 0
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	mov QWORD PTR [r8+r14*8], rax
-	mov rbp, rdx
+	mov r15, rdx
 	add r14, 1
 	cmp r14, r12
 	jne 232b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rax, rbp
+	add rax, r15
 	mov QWORD PTR [r8+r12*8], rax
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0

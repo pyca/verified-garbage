@@ -783,7 +783,7 @@ theorem prodLoop_frm {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {el : N
     (he2 : el ≤ 8 * w) (hz : wv s.mem B (slot w aM) (2 * (w + 2)) = 0) :
     WP isa (.seq (.block prodInit) (.loop (.seq (.block rowHead) (.seq mulAddRow (.block rowNext))) .ne)) s fun t =>
       Outside B (slot w aM) (16 * (w + 2)) s.mem t.mem ∧
-      Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .r10, .r15, .r11, .r13, .rdx, .rbp, .rcx] s t := by
+      Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .r10, .r15, .r11, .r13, .rdx, .rsi, .rcx] s t := by
   have hZ := h.hZ
   have hw1 := h.w1
   have hw2 := h.w2
@@ -804,7 +804,7 @@ def prodVal (w : Nat → Nat) (el : RpP → Nat) (p : RpP) : Reg → BitVec 64
   | .r12 => BitVec.ofNat 64 (w p.k)
   | .rbx => off p.B (slot (w p.k) Recover.aE)
   | .r10 => off p.B (slot (w p.k) Recover.aM)
-  | .r15 => off p.B (slot (w p.k) Recover.aD)
+  | .rsi => off p.B (slot (w p.k) Recover.aD)
   | .r11 => BitVec.ofNat 64 ((el p + 7) / 8)
   | .r13 => BitVec.ofNat 64 0
   | _ => 0
@@ -845,7 +845,7 @@ theorem prodLoop_ct (hF : Arr F) (el : RpP → Nat)
     RelCT isa (Two (GD w fun I s => F I s ∧ ZM w (fun k => 2 * (w k + 2)) I s))
       (.seq (.block Recover.prodInit) (.loop (.seq (.block Recover.rowHead) (.seq mulAddRow
         (.block Recover.rowNext))) .ne)) (Two (GD w F)) :=
-  pin_ct [.rdi] [.rdi, .r12, .rbx, .r10, .r15, .r11, .r13] (prodVal w el) pins_GD (by taint_decide)
+  pin_ct [.rdi] [.rdi, .r12, .rbx, .r10, .rsi, .r11, .r13] (prodVal w el) pins_GD (by taint_decide)
     (fun p s h => by
       obtain ⟨e1, e2, e3⟩ := hel p s (h.mono fun _ _ h => h.1)
       have hw2 := h.ws.w2
@@ -1778,7 +1778,7 @@ def prodBVal (p : RpP) : Reg → BitVec 64
   | .r12 => BitVec.ofNat 64 (nv p.k)
   | .rbx => off p.B (slot (wW p.k) Recover.aE)
   | .r10 => off p.B (slot (wW p.k) Recover.aM)
-  | .r15 => off p.B (slot (wW p.k) Recover.aD)
+  | .rsi => off p.B (slot (wW p.k) Recover.aD)
   | .r11 => BitVec.ofNat 64 (nv p.k)
   | .r13 => BitVec.ofNat 64 0
   | _ => 0
@@ -1791,7 +1791,7 @@ theorem prodB_ct (hF : Arr F)
     RelCT isa (Two (GD wW F)) (seqs prodB) (Two (GD wW F)) := by
   simp only [prodB, seqs]
   refine RelCT.seq (zeroM_ct hF) (RelCT.seq (zeroM1_ct hF) ?_)
-  refine pin_ct [.rdi] [.rdi, .r12, .rbx, .r10, .r15, .r11, .r13] prodBVal pins_GD (by taint_decide)
+  refine pin_ct [.rdi] [.rdi, .r12, .rbx, .r10, .rsi, .r11, .r13] prodBVal pins_GD (by taint_decide)
     (fun p s h => ?_) (by taint_decide) fun p s h => ?_
   · have e1 := hel p s (h.mono fun _ _ h => h.1)
     have hw := h.ws

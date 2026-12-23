@@ -52,7 +52,7 @@ the temporary; `r12` `w` and `r15` `-m⁻¹`. -/
 def basesR : List Instr :=
   [.mov .rbx (.mem (arrAt .rdx)), .mov .r11 (.mem (arrAt .rcx)), .mov .r9 (.mem (arrAt .r8)),
     .mov .r10 (.mem (hdr (sArr aN))), .mov .r8 (.mem (hdr (sArr aAcc))), .mov .r12 (.mem (hdr sW)),
-    .mov .r15 (.mem (hdr sMinv)), .mov .rsi (.mem (hdr (sArr aTmp)))]
+    .mov .rsi (.mem (hdr (sArr aTmp)))]
 
 /-- The callee-saved registers back. -/
 def leave : List Instr := unsaves

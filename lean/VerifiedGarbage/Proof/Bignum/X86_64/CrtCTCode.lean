@@ -58,7 +58,7 @@ def CC2W {α : Type} (Rel : α → State → Prop) (p : α) (t : State) : Prop :
 
 /-- After the modulus' check. -/
 def CC3W {α : Type} (f : α → CCPub) (Rel : α → State → Prop) (p : α) (t : State) : Prop :=
-  ∃ s t₁, Rel p s ∧ CrtHeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .rbp, .rsi] t₁ t ∧
+  ∃ s t₁, Rel p s ∧ CrtHeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .r8, .rsi] t₁ t ∧
     t.zf = some (Spec.Rsa.modulusValid (f p).m.N (f p).m.k)
 
 /-- `main`'s hypotheses after the head and the modulus' check. -/

@@ -55,13 +55,13 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good
   have k13 := (k₁.trans k₂).trans k₃
   have hs₃ := (hg₁.scr.congr k₂.2.2).congr k₃.2.2
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₃.mem → Keep [.r14] s₃ t →
-      OrInv s₃ B Z (fun j' => ∀ i < j', word s₃.mem B (slot w aY + 8 * i) = word s₃.mem B (slot w j + 8 * i))
+      OrInvBp s₃ B Z (fun j' => ∀ i < j', word s₃.mem B (slot w aY + 8 * i) = word s₃.mem B (slot w j + 8 * i))
         0 t := fun t h14 hm k =>
     ⟨hs₃.congr k.2.2, k.mono (by decide), hm, h14, by
       rw [(k.gpr (by decide) : t.gpr .rbp = s₃.gpr .rbp), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw' _ h0
-    (fun i _ hi t hI => xorStep_ok ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans hbx))
+    (fun i _ hi t hI => xorStepBp_ok ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans hbx))
       ((k₃.gpr (by decide)).trans h10) ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans h12)) (by omega_using [hw'])
       (by omega_using [sY]) (by omega_using [hjZ]) hi hI)) fun s₄ hI => ?_)
   refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask (decide (s₄.gpr .rbp = 0)) ∧ t.mem = s₄.mem) (by

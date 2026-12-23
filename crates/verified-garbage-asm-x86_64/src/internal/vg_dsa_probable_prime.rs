@@ -17,11 +17,11 @@ pub(crate) unsafe extern "sysv64" fn vg_dsa_probable_prime() {
 jne 20b
 .base64 "S4kE4EuJROAISIu3oAAAAEiLj5AAAABIi19AMcBIicpJifY="
 21:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 22f
 jmp 23f
 22:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 23:
 .base64 "SIXS"
 jne 21b
@@ -43,11 +43,11 @@ call {vg_ffdh_witness_cut}
 jne 29b
 .base64 "S4kE4EuJROAISIu3gAAAAEiLj5AAAABIi19oMcBIicpJifY="
 210:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 211f
 jmp 212f
 211:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 212:
 .base64 "SIXS"
 jne 210b
@@ -73,11 +73,11 @@ jmp 217f
 jne 218b
 .base64 "S4kE4EuJROAISIu3gAAAAEiLj5AAAABIi19oMcBIicpJifY="
 219:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 220f
 jmp 221f
 220:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 221:
 .base64 "SIXS"
 jne 219b

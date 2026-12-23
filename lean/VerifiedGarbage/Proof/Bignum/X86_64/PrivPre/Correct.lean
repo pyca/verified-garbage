@@ -450,7 +450,7 @@ theorem src_zeros {s t : State} {n : Nat} (c : PPCtx s) (hn : n ≤ (s.gpr .rsi)
 /-- `vg_rsa_private_crt`'s precondition, after the head and the modulus'
 check, with `pre` (zeros) as the input and as `qInv`. -/
 theorem ppPre_of {s t₁ t : State} (c : PPCtx s) (h : PPHead s t₁) (hm : t.mem = t₁.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₁ t) :
+    (k : Keep [.rax, .r8, .rsi] t₁ t) :
     CrtPre t (stackArg s 2) ((stackArg s 3).toNat * 8) (s.gpr .rcx).toNat (s.gpr .rdi) (s.gpr .rdx)
       (s.gpr .rdi) (s.gpr .r8) (stackArg s 0) (s.gpr .r8) (stackArg s 0) (s.gpr .rdi)
       (s.gpr .r9).toNat (stackArg s 1).toNat
@@ -584,7 +584,7 @@ theorem wordsAt_zero {m : Mem} {D : Addr} {L : Nat} (h : ∀ j < L * 8, m (D + B
 /-- The callee-saved registers and the return address, from the header the
 entry wrote and the memory outside `pre` and the working space. -/
 theorem gpr_of {s t₃ t₄ t : State} (c : PPCtx s) (h : PPHead s t₃) (hm : t₄.mem = t₃.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₃ t₄)
+    (k : Keep [.rax, .r8, .rsi] t₃ t₄)
     (hsv : ∀ i < 6, t.gpr (saved.getD i .rax) = word t₄.mem (stackArg s 2) (8 * i))
     (hrsp : t.gpr .rsp = t₄.gpr .rsp)
     (hfr : ∀ x, (stackArg s 3).toNat * 8 ≤ ofs (stackArg s 2) x →
@@ -605,7 +605,7 @@ theorem gpr_of {s t₃ t₄ t : State} (c : PPCtx s) (h : PPHead s t₃) (hm : t
 
 /-- An invalid modulus: zeros and 0. -/
 theorem fail_post {s t₃ t₄ t : State} (c : PPCtx s) (h : PPHead s t₃) (hm : t₄.mem = t₃.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₃ t₄)
+    (k : Keep [.rax, .r8, .rsi] t₃ t₄)
     (hp : MainPost t₄ t (stackArg s 2) ((stackArg s 3).toNat * 8) (s.gpr .rcx).toNat (s.gpr .rdi) 0 false)
     (hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
       (s.gpr .rcx).toNat = false) :
@@ -644,7 +644,7 @@ theorem preWords {s : State} (c : PPCtx s) :
 /-- A valid modulus: the mask is that of `p q = n`, and `pre` holds
 `privatePrecompute`'s words, or zeros. -/
 theorem main_post {s t₃ t₄ t₆ u : State} (c : PPCtx s) (h : PPHead s t₃) (hm : t₄.mem = t₃.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₃ t₄) {minv mp mq : BitVec 64} {Mk : Bool}
+    (k : Keep [.rax, .r8, .rsi] t₃ t₄) {minv mp mq : BitVec 64} {Mk : Bool}
     (hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
       (s.gpr .rcx).toNat = true)
     (hN1 : 1 < Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))

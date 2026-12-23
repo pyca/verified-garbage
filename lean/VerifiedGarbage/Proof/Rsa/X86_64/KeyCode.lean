@@ -418,7 +418,7 @@ structure AfterInv (s t₁ t₂ t₃ t₄ : State) : Prop where
   m₃ : t₃.mem = t₂.mem.writeW (off (stackArg s 10) (8 * sEv)) (t₂.gpr .r11)
   k₃ : Keep [.rdx, .rcx] t₂ t₃
   m₄ : t₄.mem = t₃.mem
-  k₄ : Keep [.rax, .rbp, .rsi] t₃ t₄
+  k₄ : Keep [.rax, .r8, .rsi] t₃ t₄
 
 theorem AfterInv.inScr {s t₁ t₂ t₃ t₄ : State} (c : KeyArgs s) (h : AfterInv s t₁ t₂ t₃ t₄) :
     InScr (stackArg s 10) ((stackArg s 11).toNat * 8) s.mem t₄.mem := by
@@ -429,7 +429,7 @@ theorem AfterInv.inScr {s t₁ t₂ t₃ t₄ : State} (c : KeyArgs s) (h : Afte
     (InScr.of_outside (writeW_outside (d := 8 * sEv) _ _ _ (by unfold sEv sFn; omega_arith)) (by unfold sEv sFn; omega_arith))
 
 theorem AfterInv.keep {s t₁ t₂ t₃ t₄ : State} (h : AfterInv s t₁ t₂ t₃ t₄) :
-    Keep [.r11, .rax, .rdi, .r8, .r9, .rax, .r10, .r11, .rdx, .rcx, .rax, .rbp, .rsi] s t₄ :=
+    Keep [.r11, .rax, .rdi, .r8, .r9, .rax, .r10, .r11, .rdx, .rcx, .rax, .r8, .rsi] s t₄ :=
   ((h.e.h₁.keep.trans h.e.keep).trans h.k₃).trans h.k₄
 
 theorem AfterInv.rdi {s t₁ t₂ t₃ t₄ : State} (h : AfterInv s t₁ t₂ t₃ t₄) : t₄.gpr .rdi = stackArg s 10 :=

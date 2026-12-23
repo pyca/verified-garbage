@@ -179,15 +179,15 @@ theorem RelCT.ofW {c : Prog isa} (h : RelCT isa (Two GoodW) c fun _ _ => True) :
 def BasesL (mo acc tmp o a b : Nat) (L : Ws) (t : State) : Prop :=
   t.gpr .rbx = off L.B (slot L.w o) ∧ t.gpr .r11 = off L.B (slot L.w a) ∧ t.gpr .r9 = off L.B (slot L.w b) ∧
   t.gpr .r10 = off L.B (slot L.w mo) ∧ t.gpr .r8 = off L.B (slot L.w acc) ∧
-  t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rsi = off L.B (slot L.w tmp)
+  t.gpr .r12 = BitVec.ofNat 64 L.w ∧ t.gpr .rsi = off L.B (slot L.w tmp) ∧ t.gpr .rdi = L.B
 
 theorem pins_bases (mo acc tmp o a b : Nat) :
-    Pins (BasesL mo acc tmp o a b) [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi] := by
+    Pins (BasesL mo acc tmp o a b) [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi, .rdi] := by
   intro L s₁ s₂ h₁ h₂ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  obtain ⟨a₁, b₁, c₁, d₁, e₁, f₁, g₁⟩ := h₁
-  obtain ⟨a₂, b₂, c₂, d₂, e₂, f₂, g₂⟩ := h₂
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  obtain ⟨a₁, b₁, c₁, d₁, e₁, f₁, g₁, i₁⟩ := h₁
+  obtain ⟨a₂, b₂, c₂, d₂, e₂, f₂, g₂, i₂⟩ := h₂
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [a₁, a₂]
   · rw [b₁, b₂]
   · rw [c₁, c₂]
@@ -195,6 +195,7 @@ theorem pins_bases (mo acc tmp o a b : Nat) :
   · rw [e₁, e₂]
   · rw [f₁, f₂]
   · rw [g₁, g₂]
+  · rw [i₁, i₂]
 
 theorem pins_good : Pins GoodL [.rdi] := by
   intro L s₁ s₂ h₁ h₂ r hr
@@ -221,7 +222,7 @@ theorem montMul_ctW {mo acc tmp o a b : Nat} (hmo : mo < 8) (hacc : acc < 8) (ht
   refine RelCT.seq (two_piece (Ψ := BasesL mo acc tmp o a b) _ pins_goodW h fun L s ⟨_, hs, hZ⟩ => ?_)
     (mmTail_ct mo acc tmp o a b)
   exact WP.mono (bases_ok hs.scr hs.rdi hs.hdr hZ ho ha hb hmo hacc htmp)
-    fun t ⟨h1, h2, h3, h4, h5, h6, _, h8, _⟩ => ⟨h1, h2, h3, h4, h5, h6, h8⟩
+    fun t ⟨h1, h2, h3, h4, h5, h6, h8, _, k⟩ => ⟨h1, h2, h3, h4, h5, h6, h8, (k.gpr (by decide)).trans hs.rdi⟩
 
 theorem montMul_ct {mo acc tmp o a b : Nat} (hmo : mo < 8) (hacc : acc < 8) (htmp : tmp < 8) (ho : o < 8)
     (ha : a < 8) (hb : b < 8) {hc : VG.Taint.Hint VG.X86_64.Taint.T}

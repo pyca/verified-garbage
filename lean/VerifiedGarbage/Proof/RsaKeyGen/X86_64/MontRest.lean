@@ -61,10 +61,10 @@ theorem msRm1_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good 
   have hs₄ := (hg₂.scr.congr k₃.2.2).congr k₄.2.2
   have hm₄' : s₄.mem = s.mem := by rw [hm₄, hm₃, hm₂, hm₁]
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw'
-    (SubInv s₄ B Z (slot w aN) (slot w aR1) (slot w aRm1))
+    (SubInvBp s₄ B Z (slot w aN) (slot w aR1) (slot w aRm1))
     (fun t h14 hm k => ⟨hs₄.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, by rw [k.gpr (by decide)]; exact hbp, by simp [wv]⟩⟩)
-    (fun j _ hj t hI => subStep_ok ((k24.gpr (by decide)).trans h8)
+    (fun j _ hj t hI => subStepBp_ok ((k24.gpr (by decide)).trans h8)
       ((k₄.gpr (by decide)).trans ((k₃.gpr (by decide)).trans h10)) ((k₄.gpr (by decide)).trans hsi)
       ((k24.gpr (by decide)).trans h12) (by omega_using [hw']) (by omega_using [sN]) (by omega_using [hXZ, e1]) (by omega_using [hXZ]) (by omega_using [e1, e0]) (by omega_using [e1]) hj hI))
     fun t hI => ?_

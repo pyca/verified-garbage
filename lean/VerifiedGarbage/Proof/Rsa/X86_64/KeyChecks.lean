@@ -70,7 +70,7 @@ theorem ltMask_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Go
     (by xrun [State.ea, hdr, hg.rdi, hdrOff, hl sW (by decide), hl (sArr a) (by unfold sArr; omega_arith),
       hl (sArr b) (by unfold sArr; omega_arith), hg.hdr.hw, hg.hdr.harr a ha, hg.hdr.harr b hb]) rfl)
     fun s₁ ⟨⟨h12, hbx, h10, hbp, hm₁⟩, k₁⟩ => ?_)
-  refine WP.seq (WP.mono (cmpLoop_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw (by omega_arith) (by omega_arith) (by omega_arith))
+  refine WP.seq (WP.mono (cmpLoopBp_ok (hg.scr.congr k₁.2.2) hbx h10 h12 hbp hw (by omega_arith) (by omega_arith) (by omega_arith))
     fun s₂ ⟨hbp₂, hm₂, k₂⟩ => ?_)
   rw [hm₁] at hbp₂
   have k12 := k₁.trans k₂
@@ -105,13 +105,13 @@ theorem eqOne_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Goo
     fun s₁ ⟨⟨h12, hbx, h10, hbp, hm₁⟩, k₁⟩ => ?_)
   have hs₁ := hg.scr.congr k₁.2.2
   have h0 : ∀ t, t.gpr .r14 = BitVec.ofNat 64 0 → t.mem = s₁.mem → Keep [.r14] s₁ t →
-      OrInv s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w aR + 8 * i) = word s₁.mem B (slot w aOne + 8 * i))
+      OrInvBp s₁ B Z (fun j => ∀ i < j, word s₁.mem B (slot w aR + 8 * i) = word s₁.mem B (slot w aOne + 8 * i))
         0 t := fun t h14 hm k =>
     ⟨hs₁.congr k.2.2, k.mono (by decide), hm, h14, by
       rw [(k.gpr (by decide) : t.gpr .rbp = s₁.gpr .rbp), hbp]
       exact ⟨fun _ i hi => absurd hi (Nat.not_lt_zero _), fun _ => rfl⟩⟩
   refine WP.seq (WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_arith) (by omega_arith) _ h0
-    (fun j _ hj t hI => xorStep_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
+    (fun j _ hj t hI => xorStepBp_ok hbx h10 h12 (by omega_arith) (by omega_arith) (by omega_arith) hj hI)) fun s₂ hI => ?_)
   have hdi₂ : s₂.gpr .rdi = B := ((k₁.trans hI.keep).gpr (by decide)).trans hg.rdi
   refine WP.mono (WP.keep [.rbp] (Q := fun t => ∃ b : Bool, b = decide (s₂.gpr .rbp = 0) ∧
       t.mem = s₂.mem.writeW (off B (8 * sMask)) (mask b &&& word s₂.mem B (8 * sMask)))

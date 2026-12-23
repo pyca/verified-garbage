@@ -13,11 +13,11 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_store_be() {
     core::arch::naked_asm!(
         r#".base64 "MdJJifZJAc4="
 20:
-.base64 "SInVSIPlBw=="
+.base64 "SInWSIPmBw=="
 je 21f
 jmp 22f
 21:
-.base64 "SInVSMHtA0iLBOtMIfg="
+.base64 "SInWSMHuA0iLBPNMIfg="
 22:
 .base64 "SYPuAUGIBkjB6AhIg8IBSDnK"
 jne 20b

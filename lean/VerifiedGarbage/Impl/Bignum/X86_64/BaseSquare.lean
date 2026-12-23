@@ -82,9 +82,13 @@ def raw : Prog isa :=
 reduction's result at `aTmp` (in `r8`). -/
 def unstash : List Instr := [.movqR .r12 .xmm0, .movqR .rsi .xmm1, .movqR .r10 .xmm2, .movqR .rbx .xmm14]
 
-/-- `[o] = [a]² R⁻¹ mod m` from `basesR`'s registers, for `[a]` at `r9`. -/
-def square : Prog isa :=
+/-- `[o] = [a]² R⁻¹ mod m` from `basesR`'s registers and `-m⁻¹` in `r15`, for `[a]` at `r9`. -/
+def squareCore : Prog isa :=
   .seq raw (.seq redc (.seq (.block unstash) (.seq subMod selectAcc)))
+
+/-- `squareCore` with `-m⁻¹` loaded into `r15` from the header first. -/
+def square : Prog isa :=
+  .seq (.block [.mov .r15 (.mem (hdr sMinv))]) squareCore
 
 /-- What follows `basesR` in `vg_rsa_mont_mul`: `square` if `a` and `b` are
 the same array, the multiplication's rounds otherwise. -/

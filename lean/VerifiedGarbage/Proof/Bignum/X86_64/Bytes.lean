@@ -54,9 +54,9 @@ theorem loadByte_ok {t : State} {p : Nat} {a : Addr} {b : Byte} (hp1 : 1 ≤ p) 
     WP isa (.block loadByte) t fun t' =>
       t'.gpr .rdx = BitVec.ofNat 64 (p - 1) ∧ (t'.gpr .rax).toNat = (t.gpr .rax).toNat * 256 + b.toNat ∧
       t'.gpr .r14 = a + 1 ∧ t'.zf = some (decide ((p - 1) % 8 = 0)) ∧ t'.mem = t.mem ∧
-      Keep [.rax, .rdx, .rbp, .r14] t t' := by
+      Keep [.rax, .rdx, .rsi, .r14] t t' := by
   have hpred : BitVec.ofNat 64 p - 1 = BitVec.ofNat 64 (p - 1) := ofNat64_pred hp1 (by omega_using [hp])
-  refine WP.mono (WP.keep [.rax, .rdx, .rbp, .r14] (c := .block loadByte) (Q := fun t' =>
+  refine WP.mono (WP.keep [.rax, .rdx, .rsi, .r14] (c := .block loadByte) (Q := fun t' =>
       t'.gpr .rdx = BitVec.ofNat 64 (p - 1) ∧ (t'.gpr .rax).toNat = (t.gpr .rax).toNat * 256 + b.toNat ∧
       t'.gpr .r14 = a + 1 ∧ t'.zf = some (decide ((p - 1) % 8 = 0)) ∧ t'.mem = t.mem) ?_ rfl)
     fun t' ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, k⟩
@@ -71,8 +71,8 @@ theorem storeWord_ok {t : State} {B : Addr} {Z ed p : Nat} (hs : Scr t B Z) (hp 
     (hdx : t.gpr .rdx = BitVec.ofNat 64 p) (hbx : t.gpr .rbx = off B ed) (hed : ed + 8 * (p / 8) + 8 ≤ Z) :
     WP isa (.block storeWord) t fun t' =>
       t'.mem = t.mem.writeW (off B (ed + 8 * (p / 8))) (t.gpr .rax) ∧ t'.gpr .rax = 0 ∧
-      Keep [.rax, .rbp] t t' := by
-  refine WP.mono (WP.keep [.rax, .rbp] (c := .block storeWord) (Q := fun t' =>
+      Keep [.rax, .rsi] t t' := by
+  refine WP.mono (WP.keep [.rax, .rsi] (c := .block storeWord) (Q := fun t' =>
       t'.mem = t.mem.writeW (off B (ed + 8 * (p / 8))) (t.gpr .rax) ∧ t'.gpr .rax = 0) ?_ rfl)
     fun t' ⟨h, k⟩ => ⟨h.1, h.2, k⟩
   unfold storeWord
@@ -84,7 +84,7 @@ theorem storeWord_ok {t : State} {B : Addr} {Z ed p : Nat} (hs : Scr t B Z) (hp 
 structure LInv (s₀ : State) (B : Addr) (Z ed k w : Nat) (src : Addr) (bs : List Byte) (i : Nat)
     (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rbp, .r14] s₀ t
+  keep : Keep [.rax, .rdx, .rsi, .r14] s₀ t
   rdx : t.gpr .rdx = BitVec.ofNat 64 (k - i)
   r14 : t.gpr .r14 = src + BitVec.ofNat 64 i
   rax : (t.gpr .rax).toNat = pre bs i % 256 ^ ((8 - (k - i) % 8) % 8)
@@ -193,7 +193,7 @@ theorem loadBE_ok {s : State} {B : Addr} {Z ed k w : Nat} {src : Addr} {bs : Lis
     (hsep : ∀ i < k, ofs B (src + BitVec.ofNat 64 i) < ed ∨ ed + 8 * w ≤ ofs B (src + BitVec.ofNat 64 i)) :
     WP isa loadBE s fun t =>
       wv t.mem B ed w = Spec.Rsa.os2ip bs ∧ Outside B ed (8 * w) s.mem t.mem ∧
-      Keep [.rax, .rdx, .rbp, .r14] s t := by
+      Keep [.rax, .rdx, .rsi, .r14] s t := by
   unfold loadBE
   refine WP.seq (WP.mono (WP.keep [.rax, .rdx, .r14] (Q := fun t => t.gpr .rax = 0 ∧
       t.gpr .rdx = BitVec.ofNat 64 k ∧ t.gpr .r14 = src ∧ t.mem = s.mem) (by xrun [hcx, hsi]) rfl)

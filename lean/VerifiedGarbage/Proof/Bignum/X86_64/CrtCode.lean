@@ -119,7 +119,7 @@ theorem crtHead_ok {s : State} (c : CrtCtx s) :
 
 /-- `main`'s hypotheses after the head and the modulus' check. -/
 theorem crtPre_of {s t₁ t : State} (c : CrtCtx s) (h : CrtHeadPost s t₁) (hm : t.mem = t₁.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₁ t) :
+    (k : Keep [.rax, .r8, .rsi] t₁ t) :
     CrtPre t (stackArg s 10) ((stackArg s 11).toNat * 8) (s.gpr .rcx).toNat (s.gpr .rdi) (s.gpr .rdx)
       (s.gpr .r8) (stackArg s 0) (stackArg s 2) (stackArg s 4) (stackArg s 6) (stackArg s 8)
       (stackArg s 1).toNat (stackArg s 3).toNat
@@ -155,7 +155,7 @@ theorem crtPre_of {s t₁ t : State} (c : CrtCtx s) (h : CrtHeadPost s t₁) (hm
 
 /-- What `Crt.code` leaves, from what `fail` or `main` leaves. -/
 theorem crtCode_fin {s t₁ t₂ t : State} (c : CrtCtx s) (h : CrtHeadPost s t₁) (hm : t₂.mem = t₁.mem)
-    (k : Keep [.rax, .rbp, .rsi] t₁ t₂) {r : Nat} {cb : Bool}
+    (k : Keep [.rax, .r8, .rsi] t₁ t₂) {r : Nat} {cb : Bool}
     (hp : MainPost t₂ t (stackArg s 10) ((stackArg s 11).toNat * 8) (s.gpr .rcx).toNat (s.gpr .rdi) r cb)
     (hc : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (s.gpr .rdx) (s.gpr .rcx).toNat))
         (s.gpr .rcx).toNat = true →

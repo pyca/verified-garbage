@@ -22,13 +22,13 @@ vg_rsa_recover_prod:
 	add r10, r10
 	add r10, rdi
 	add r10, 256
-	mov r15, r9
-	add r15, r15
-	add r15, r15
-	add r15, r15
-	add r15, r9
-	add r15, rdi
-	add r15, 256
+	mov rsi, r9
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, rsi
+	add rsi, r9
+	add rsi, rdi
+	add rsi, 256
 	mov r11, QWORD PTR [rdi+160]
 	add r11, 7
 	shr r11, 3
@@ -40,23 +40,23 @@ vg_rsa_recover_prod:
 	add r8, r8
 	add r8, r8
 	add r8, r10
-	mov r9, r15
-	xor ebp, ebp
+	mov r9, rsi
+	xor r15d, r15d
 	xor r14d, r14d
 21:
 	mov rax, QWORD PTR [r9+r14*8]
 	mul rcx
 	add rax, QWORD PTR [r8+r14*8]
 	adc rdx, 0
-	add rax, rbp
+	add rax, r15
 	adc rdx, 0
 	mov QWORD PTR [r8+r14*8], rax
-	mov rbp, rdx
+	mov r15, rdx
 	add r14, 1
 	cmp r14, r12
 	jne 21b
 	mov rax, QWORD PTR [r8+r12*8]
-	add rax, rbp
+	add rax, r15
 	mov QWORD PTR [r8+r12*8], rax
 	mov rax, QWORD PTR [r8+r12*8+8]
 	adc rax, 0

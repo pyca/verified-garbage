@@ -30,7 +30,7 @@ theorem loadNumber_ok {s : State} {B src : Addr} {Z w a : Nat} {mi : BitVec 64} 
       slot w a + 8 * ((bs.length + 7) / 8) ≤ ofs B (off src i)) :
     WP isa (loadNumber a) s fun t => wv t.mem B (slot w a) w = Spec.Rsa.os2ip bs ∧
       Good t B Z w mi ∧ Outside B (slot w a) (8 * ((bs.length + 7) / 8)) s.mem t.mem ∧
-      Keep [.rbx, .rax, .rdx, .rbp, .r14] s t := by
+      Keep [.rbx, .rax, .rdx, .rsi, .r14] s t := by
   have hl : InRegions (s.rd ++ s.wr) (off B (8 * sArr a)) 8 :=
     hg.scr.ld (by have := hdr_lt_slot w 8 (show sArr a < 32 by unfold sArr; omega_using [ha]); omega_using [hZ, this])
   have hbound : slot w a + 8 * ((bs.length + 7) / 8) ≤ Z := by
@@ -67,7 +67,7 @@ theorem loadCandidate_ok {s : State} {B src : Addr} {Z w : Nat} {mi : BitVec 64}
       slot w aN + 8 * ((bs.length + 7) / 8) ≤ ofs B (off src i)) :
     WP isa loadCandidate s fun t => wv t.mem B (slot w aN) w = Spec.Rsa.os2ip bs ∧
       Good t B Z w mi ∧ Outside B (slot w aN) (8 * ((bs.length + 7) / 8)) s.mem t.mem ∧
-      Keep [.rbx, .rax, .rdx, .rbp, .r14] s t := by
+      Keep [.rbx, .rax, .rdx, .rsi, .r14] s t := by
   simpa only [loadCandidate] using loadNumber_ok (by decide : aN < 8) hg hZ hsi hcx hk1 hk hw1 hw2 hval hrd hbytes hsep
 
 end VG.Proof.Ffdh.X86_64.ParameterCandidate

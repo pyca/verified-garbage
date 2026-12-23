@@ -818,7 +818,7 @@ theorem eq_ct : RelCT isa (Two (CKr (·.B))) (seqs eqCheck) (Two (CKr (·.B))) :
           · exact h.2.2.2) (by taint_decide))
     obtain ⟨hk, hdi⟩ := h
     have hH := hk.2.1
-    exact WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
+    exact WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.w ∧
         t.gpr .rbx = off p.B (slot p.w Public.aAcc) ∧ t.gpr .r10 = off p.B (slot p.w Public.aN))
       (by xrun [State.ea, hdr, hdi, hdrOff, hk.ldB (i := sW) (by decide), hk.ldB (i := sArr Public.aAcc) (by decide),
         hk.ldB (i := sArr Public.aN) (by decide), hH.hw, hH.harr Public.aAcc (by decide),
@@ -834,7 +834,7 @@ theorem eq_ct : RelCT isa (Two (CKr (·.B))) (seqs eqCheck) (Two (CKr (·.B))) :
 /-- `qinvCheck`'s registers. -/
 def QI1 (p : ChecksPub) (t : State) : Prop :=
   CKr ckP p t ∧ t.gpr .r12 = BitVec.ofNat 64 p.wp ∧ t.gpr .rbx = off (ckP p) (slot p.wp aChunk) ∧
-    t.gpr .r10 = off (ckP p) (slot p.wp Public.aN) ∧ t.gpr .rbp = mask false
+    t.gpr .r10 = off (ckP p) (slot p.wp Public.aN) ∧ t.gpr .r15 = mask false
 
 theorem qinv_ct : RelCT isa (Two (CKr ckP)) (seqs qinvCheck) (Two (CKr ckP)) := by
   refine two_post ?_ fun p s h => ?_
@@ -855,9 +855,9 @@ theorem qinv_ct : RelCT isa (Two (CKr ckP)) (seqs qinvCheck) (Two (CKr ckP)) := 
           simp only [List.mem_singleton] at hr; subst hr; exact h) (by taint_decide)))))
     · obtain ⟨hk, hdi⟩ := h
       have hF := hk.2.2.2.2.1
-      exact WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.wp ∧
+      exact WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 p.wp ∧
           t.gpr .rbx = off (ckP p) (slot p.wp aChunk) ∧ t.gpr .r10 = off (ckP p) (slot p.wp Public.aN) ∧
-          t.gpr .rbp = mask false ∧ t.mem = s.mem)
+          t.gpr .r15 = mask false ∧ t.mem = s.mem)
         (by xrun [State.ea, hdr, hdi, hdrOff, hk.ldP (i := sW) (by decide), hk.ldP (i := sArr aChunk) (by decide),
           hk.ldP (i := sArr Public.aN) (by decide), hF.2.1, hF.2.2 aChunk (by decide),
           hF.2.2 Public.aN (by decide)]) rfl)

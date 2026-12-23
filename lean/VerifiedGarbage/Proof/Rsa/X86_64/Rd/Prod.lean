@@ -27,9 +27,9 @@ theorem prodInit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {el : Na
     (hel : word s.mem B (8 * Impl.Bignum.X86_64.Public.sElen) = BitVec.ofNat 64 el) (hel' : el < 2 ^ 32) :
     WP isa (.block prodInit) s fun t =>
       t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rbx = off B (slot w aE) ∧ t.gpr .r10 = off B (slot w aM) ∧
-      t.gpr .r15 = off B (slot w aD) ∧ t.gpr .r11 = BitVec.ofNat 64 ((el + 7) / 8) ∧
+      t.gpr .rsi = off B (slot w aD) ∧ t.gpr .r11 = BitVec.ofNat 64 ((el + 7) / 8) ∧
       t.gpr .r13 = BitVec.ofNat 64 0 ∧ t.gpr .rdi = B ∧ t.mem = s.mem ∧
-      Keep [.r12, .r9, .rbx, .r10, .r15, .r11, .r13] s t := by
+      Keep [.r12, .r9, .rbx, .r10, .rsi, .r11, .r13] s t := by
   unfold prodInit
   rw [List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono h.ws_ok fun t₁ ⟨h12, h9, m₁, k₁⟩ => WP.block_append_iff.mpr ?_
@@ -37,7 +37,7 @@ theorem prodInit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {el : Na
   refine WP.mono (base_ok aE (r := .rbx) (by decide) hdi₁ h9) fun t₂ ⟨hbx, m₂, k₂⟩ => WP.block_append_iff.mpr ?_
   refine WP.mono (base_ok aM (r := .r10) (by decide) ((k₂.gpr (by decide)).trans hdi₁)
     ((k₂.gpr (by decide)).trans h9)) fun t₃ ⟨h10, m₃, k₃⟩ => WP.block_append_iff.mpr ?_
-  refine WP.mono (base_ok aD (r := .r15) (by decide) ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans hdi₁))
+  refine WP.mono (base_ok aD (r := .rsi) (by decide) ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans hdi₁))
     ((k₃.gpr (by decide)).trans ((k₂.gpr (by decide)).trans h9))) fun t₄ ⟨h15, m₄, k₄⟩ => ?_
   have k14 := ((k₁.trans k₂).trans k₃).trans k₄
   have hdi₄ : t₄.gpr .rdi = B := (k14.gpr (by decide)).trans h.rdi
@@ -59,7 +59,7 @@ theorem prodInit_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {el : Na
 and `d`'s base. -/
 theorem rowHead_ok {t : State} {B : Addr} {Z w j : Nat} (hs : Scr t B Z) (hZ : slot w 16 ≤ Z)
     (hbx : t.gpr .rbx = off B (slot w aE)) (h10 : t.gpr .r10 = off B (slot w aM))
-    (h15 : t.gpr .r15 = off B (slot w aD)) (h13 : t.gpr .r13 = BitVec.ofNat 64 j) (hj : j < w) :
+    (h15 : t.gpr .rsi = off B (slot w aD)) (h13 : t.gpr .r13 = BitVec.ofNat 64 j) (hj : j < w) :
     WP isa (.block rowHead) t fun t' =>
       t'.gpr .rcx = word t.mem B (slot w aE + 8 * j) ∧ t'.gpr .r8 = off B (slot w aM + 8 * j) ∧
       t'.gpr .r9 = off B (slot w aD) ∧ t'.mem = t.mem ∧ Keep [.rcx, .r8, .r9] t t' := by
@@ -78,7 +78,7 @@ theorem rowHead_ok {t : State} {B : Addr} {Z w j : Nat} (hs : Scr t B Z) (hZ : s
 /-- After `j` rows of `u` words: `M = (d mod 2^(64 u)) (e mod 2^(64 j))`. -/
 structure ProdInv (s₁ : State) (B : Addr) (Z w u : Nat) (j : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rdx, .rbp, .r14, .rcx, .r8, .r9, .r13] s₁ t
+  keep : Keep [.rax, .rdx, .r15, .r14, .rcx, .r8, .r9, .r13] s₁ t
   r13 : t.gpr .r13 = BitVec.ofNat 64 j
   out : Outside B (slot w aM) (16 * (w + 2)) s₁.mem t.mem
   val : wv t.mem B (slot w aM) (2 * (w + 2)) = wv s₁.mem B (slot w aD) u * wv s₁.mem B (slot w aE) j
@@ -87,7 +87,7 @@ structure ProdInv (s₁ : State) (B : Addr) (Z w u : Nat) (j : Nat) (t : State) 
 theorem prodStep_ok {s₁ t : State} {B : Addr} {Z w u we j : Nat} (hI : ProdInv s₁ B Z w u j t) (hu : 1 ≤ u)
     (huw : u ≤ w) (hw' : w < 2 ^ 24) (hZ : slot w 16 ≤ Z) (hwe : we ≤ w) (hj : j < we)
     (h12 : s₁.gpr .r12 = BitVec.ofNat 64 u) (hbx : s₁.gpr .rbx = off B (slot w aE))
-    (h10 : s₁.gpr .r10 = off B (slot w aM)) (h15 : s₁.gpr .r15 = off B (slot w aD))
+    (h10 : s₁.gpr .r10 = off B (slot w aM)) (h15 : s₁.gpr .rsi = off B (slot w aD))
     (h11 : s₁.gpr .r11 = BitVec.ofNat 64 we) :
     WP isa (.seq (.block rowHead) (.seq mulAddRow (.block rowNext))) t fun t' =>
       t'.zf = some (decide (j + 1 = we)) ∧ ProdInv s₁ B Z w u (j + 1) t' := by
@@ -167,7 +167,7 @@ theorem prod_ok {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w) {el : Nat}
     WP isa (seqs prod) s fun t =>
       wv t.mem B (slot w aM) (2 * (w + 2)) = wv s.mem B (slot w aD) w * wv s.mem B (slot w aE) w ∧
       Outside B (slot w aM) (16 * (w + 2)) s.mem t.mem ∧
-      Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .r10, .r15, .r11, .r13, .rdx, .rbp, .rcx] s t := by
+      Keep [.r12, .r9, .r8, .rax, .r14, .rbx, .r10, .rsi, .r11, .r13, .rdx, .r15, .rcx] s t := by
   have hn := h.scr.nowrap
   have hZ := h.hZ
   have hw1 := h.w1

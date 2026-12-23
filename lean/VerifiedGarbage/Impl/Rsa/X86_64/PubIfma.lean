@@ -156,9 +156,9 @@ def rest (mm : Nat → Nat → Nat → Prog isa) (am : Lay → Prog isa := ammMu
   .block [.mov .rsi (.mem (hdr sIn)), .mov .rcx (.mem (hdr sK)), .mov .rbx (.mem (hdr (sArr aX)))],
   WordIO.load,
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r15 (.reg .r15)],
   Compare8.code,
-  .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
+  .block (([.store (hdr sMask) .r15, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
     ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
   setWord aOne .rcx,
   pubExp mm am cv ex,

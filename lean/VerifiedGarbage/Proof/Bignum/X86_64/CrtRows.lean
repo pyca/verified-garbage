@@ -29,7 +29,7 @@ private theorem off_step8 (B : Addr) (q : Nat) : off B q + 8 = off B (q + 8) := 
 /-- After rows `0, …, i - 1`: `acc = A₀ + b (a mod 2^(64 i))`. -/
 structure MRInv (s₀ : State) (B : Addr) (Z ea eb eA wa wb : Nat) (i : Nat) (t : State) : Prop where
   scr : Scr t B Z
-  keep : Keep [.rax, .rcx, .rdx, .rbp, .r14, .r13, .r8] s₀ t
+  keep : Keep [.rax, .rcx, .rdx, .r15, .r14, .r13, .r8] s₀ t
   r13 : t.gpr .r13 = BitVec.ofNat 64 i
   r8 : t.gpr .r8 = off B (eA + 8 * i)
   out : Outside B eA (8 * (wa + wb + 2)) s₀.mem t.mem
@@ -149,7 +149,7 @@ theorem mulRows_ok {s : State} {B : Addr} {Z ea eb eA wa wb : Nat} (hs : Scr s B
     WP isa mulRows s fun t =>
       wv t.mem B eA (wa + wb + 2) = wv s.mem B eA (wa + wb + 2) + wv s.mem B ea wa * wv s.mem B eb wb ∧
       Outside B eA (8 * (wa + wb + 2)) s.mem t.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .r14, .r13, .r8] s t := by
+      Keep [.rax, .rcx, .rdx, .r15, .r14, .r13, .r8] s t := by
   have hn := hs.nowrap
   unfold mulRows
   refine WP.seq (WP.mono (WP.keep [.r13] (Q := fun t => t.gpr .r13 = BitVec.ofNat 64 0 ∧ t.mem = s.mem)

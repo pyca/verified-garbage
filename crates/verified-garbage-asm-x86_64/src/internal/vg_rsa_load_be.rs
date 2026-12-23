@@ -13,11 +13,11 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_load_be() {
     core::arch::naked_asm!(
         r#".base64 "McBIicpJifY="
 20:
-.base64 "SIPqAUjByDhBD7YuSAHoSYPGAUiJ1UiD5Qc="
+.base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
 je 21f
 jmp 22f
 21:
-.base64 "SInVSMHtA0iJBOsxwA=="
+.base64 "SInWSMHuA0iJBPMxwA=="
 22:
 .base64 "SIXS"
 jne 20b

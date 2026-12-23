@@ -14,14 +14,14 @@ vg_dsa_store_6_20_21:
 	mov r14, rsi
 	add r14, rcx
 20:
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 21f
 	jmp 22f
 21:
-	mov rbp, rdx
-	shr rbp, 3
-	mov rax, QWORD PTR [rbx+rbp*8]
+	mov rsi, rdx
+	shr rsi, 3
+	mov rax, QWORD PTR [rbx+rsi*8]
 	and rax, r15
 22:
 	sub r14, 1

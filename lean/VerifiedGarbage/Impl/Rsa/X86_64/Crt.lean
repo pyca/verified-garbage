@@ -81,10 +81,10 @@ def nSetup (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) := [
   .block [.mov .rsi (.mem (hdr sIn)), .mov .rcx (.mem (hdr sK)), .mov .rbx (.mem (hdr (sArr aX)))],
   loadBE,
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-    cfToRbp],
-  .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r15 (.reg .r15)],
+  wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+    cfTo .r15],
+  .block (([.store (hdr sMask) .r15, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
     ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
   setWord aOne .rcx,
   R2Words.choice mul,
@@ -116,10 +116,10 @@ def nSetupP (mul : Nat → Nat → Nat → Prog isa) : List (Prog isa) := [
   .block [.mov .rsi (.mem (hdr sIn)), .mov .rcx (.mem (hdr sK)), .mov .rbx (.mem (hdr (sArr aX)))],
   loadBE,
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-    cfToRbp],
-  .block (([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
+    .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r15 (.reg .r15)],
+  wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+    cfTo .r15],
+  .block (([.store (hdr sMask) .r15, .mov .rbx (.mem (at0 .r10))] : List Instr) ++ minv ++
     ([.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)] : List Instr)),
   setWord aOne .rcx,
   r2Pre,
@@ -198,20 +198,20 @@ product's `XOR` with `n` over `w` words and of its words `w` to `2 w + 1`,
 then all ones if it is zero. -/
 def eqCheck : List (Prog isa) := [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aAcc))), .mov .r10 (.mem (hdr (sArr aN))),
-    .alu32 .xor .rbp (.reg .rbp)],
-  wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .rbp (.reg .rax)],
+    .alu32 .xor .r15 (.reg .r15)],
+  wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .xor .rax (.mem (ix .r10 .r14)), .alu .or .r15 (.reg .rax)],
   .block [.mov .rax (.reg .r12), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax), .alu .add .rax (.reg .rax),
     .alu .add .rbx (.reg .rax), .alu .add .r12 (.imm 2)],
-  wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .or .rbp (.reg .rax)],
-  .block [.alu .cmp .rbp (.imm 1), .alu .sbb .rbp (.reg .rbp), .alu .and .rbp (.mem (hdr sMask)),
-    .store (hdr sMask) .rbp]]
+  wordLoop 0 [.mov .rax (.mem (ix .rbx .r14)), .alu .or .r15 (.reg .rax)],
+  .block [.alu .cmp .r15 (.imm 1), .alu .sbb .r15 (.reg .r15), .alu .and .r15 (.mem (hdr sMask)),
+    .store (hdr sMask) .r15]]
 
 /-- In `p`'s workspace: the mask of `qInv < p`, and'ed into `n`'s `sMask`. -/
 def qinvCheck : List (Prog isa) := [
   .block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aChunk))), .mov .r10 (.mem (hdr (sArr aN))),
-    .alu32 .xor .rbp (.reg .rbp)],
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfToRbp],
-  .block [.mov .rax (.mem (hdr sLink)), .alu .and .rbp (.mem (ws .rax sMask)), .store (ws .rax sMask) .rbp]]
+    .alu32 .xor .r15 (.reg .r15)],
+  wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r15],
+  .block [.mov .rax (.mem (hdr sLink)), .alu .and .r15 (.mem (ws .rax sMask)), .store (ws .rax sMask) .r15]]
 
 /-- `[j] &= sMaskX` over `w` words. -/
 def maskArr (j : Nat) : List (Prog isa) := [
@@ -246,10 +246,10 @@ accumulator (`w + 1` words), then the subtraction of `m` selected as in
 def addMod (o a b : Nat) : Prog isa :=
   .seq (.block [.mov .rbx (.mem (hdr (sArr a))), .mov .r9 (.mem (hdr (sArr b))), .mov .r10 (.mem (hdr (sArr aN))),
       .mov .r8 (.mem (hdr (sArr aAcc))), .mov .r12 (.mem (hdr sW)), .mov .rsi (.mem (hdr (sArr aTmp))),
-      .alu32 .xor .rbp (.reg .rbp)])
-    (.seq (wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.mem (ix .r9 .r14)),
-      .store (ix .r8 .r14) .rax, cfToRbp])
-    (.seq (.block [.alu32 .xor .rax (.reg .rax), cfFromRbp, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
+      .alu32 .xor .r15 (.reg .r15)])
+    (.seq (wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .rbx .r14)), .alu .adc .rax (.mem (ix .r9 .r14)),
+      .store (ix .r8 .r14) .rax, cfTo .r15])
+    (.seq (.block [.alu32 .xor .rax (.reg .rax), cfFrom .r15, .alu .adc .rax (.imm 0), .store (ix .r8 .r12) .rax,
       .mov .rbx (.mem (hdr (sArr o)))])
     (.seq subMod selectAcc)))
 
@@ -258,13 +258,13 @@ accumulator (as `subMod`'s loop), then `m` added under the mask of its
 borrow. -/
 def subModArr (o a b : Nat) : List (Prog isa) := [
   .block [.mov .r8 (.mem (hdr (sArr a))), .mov .r10 (.mem (hdr (sArr b))), .mov .rsi (.mem (hdr (sArr aAcc))),
-    .mov .r12 (.mem (hdr sW)), .alu32 .xor .rbp (.reg .rbp)],
-  wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-    .store (ix .rsi .r14) .rax, cfToRbp],
-  .block [.mov .r15 (.reg .rbp), .alu32 .xor .rbp (.reg .rbp), .mov .r10 (.mem (hdr (sArr aN))),
+    .mov .r12 (.mem (hdr sW)), .alu32 .xor .r15 (.reg .r15)],
+  wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+    .store (ix .rsi .r14) .rax, cfTo .r15],
+  .block [.alu32 .xor .rcx (.reg .rcx), .mov .r10 (.mem (hdr (sArr aN))),
     .mov .r8 (.mem (hdr (sArr aAcc))), .mov .rbx (.mem (hdr (sArr o)))],
-  wordLoop 0 [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFromRbp,
-    .alu .adc .rax (.mem (ix .r8 .r14)), .store (ix .rbx .r14) .rax, cfToRbp]]
+  wordLoop 0 [.mov .rax (.mem (ix .r10 .r14)), .alu .and .rax (.reg .r15), cfFrom .rcx,
+    .alu .adc .rax (.mem (ix .r8 .r14)), .store (ix .rbx .r14) .rax, cfTo .rcx]]
 
 /-- `[o] := [a]` over `w` words. -/
 def copyArr (o a : Nat) : List (Prog isa) :=

@@ -30,12 +30,12 @@ vg_ffdh_generate_key_cached_shared:
 	mov QWORD PTR [rdi+224], rax
 	movzx eax, BYTE PTR [rdx]
 	cmp rax, 1
-	sbb rbp, rbp
+	sbb r8, r8
 	movzx eax, BYTE PTR [rdx+rcx*1-1]
 	and rax, 1
 	cmp rax, 1
 	sbb rsi, rsi
-	or rbp, rsi
+	or r8, rsi
 	mov rsi, rcx
 	sub rsi, 64
 	ror rsi, 56
@@ -43,8 +43,8 @@ vg_ffdh_generate_key_cached_shared:
 	add rsi, rax
 	cmp rsi, 128
 	sbb rsi, rsi
-	or rbp, rsi
-	test rbp, rbp
+	or r8, rsi
+	test r8, r8
 	jne 20f
 	mov rsi, QWORD PTR [rdi+152]
 	mov rcx, QWORD PTR [rdi+144]
@@ -188,17 +188,17 @@ vg_ffdh_generate_key_cached_shared:
 27:
 	sub rdx, 1
 	ror rax, 56
-	movzx ebp, BYTE PTR [r14]
-	add rax, rbp
+	movzx esi, BYTE PTR [r14]
+	add rax, rsi
 	add r14, 1
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 28f
 	jmp 29f
 28:
-	mov rbp, rdx
-	shr rbp, 3
-	mov QWORD PTR [rbx+rbp*8], rax
+	mov rsi, rdx
+	shr rsi, 3
+	mov QWORD PTR [rbx+rsi*8], rax
 	xor eax, eax
 29:
 	test rdx, rdx
@@ -279,17 +279,17 @@ vg_ffdh_generate_key_cached_shared:
 212:
 	sub rdx, 1
 	ror rax, 56
-	movzx ebp, BYTE PTR [r14]
-	add rax, rbp
+	movzx esi, BYTE PTR [r14]
+	add rax, rsi
 	add r14, 1
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 213f
 	jmp 214f
 213:
-	mov rbp, rdx
-	shr rbp, 3
-	mov QWORD PTR [rbx+rbp*8], rax
+	mov rsi, rdx
+	shr rsi, 3
+	mov QWORD PTR [rbx+rsi*8], rax
 	xor eax, eax
 214:
 	test rdx, rdx
@@ -338,17 +338,17 @@ vg_ffdh_generate_key_cached_shared:
 219:
 	sub rdx, 1
 	ror rax, 56
-	movzx ebp, BYTE PTR [r14]
-	add rax, rbp
+	movzx esi, BYTE PTR [r14]
+	add rax, rsi
 	add r14, 1
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 220f
 	jmp 221f
 220:
-	mov rbp, rdx
-	shr rbp, 3
-	mov QWORD PTR [rbx+rbp*8], rax
+	mov rsi, rdx
+	shr rsi, 3
+	mov QWORD PTR [rbx+rsi*8], rax
 	xor eax, eax
 221:
 	test rdx, rdx
@@ -715,14 +715,14 @@ vg_ffdh_generate_key_cached_shared:
 	mov r14, rsi
 	add r14, rcx
 250:
-	mov rbp, rdx
-	and rbp, 7
+	mov rsi, rdx
+	and rsi, 7
 	je 251f
 	jmp 252f
 251:
-	mov rbp, rdx
-	shr rbp, 3
-	mov rax, QWORD PTR [rbx+rbp*8]
+	mov rsi, rdx
+	shr rsi, 3
+	mov rax, QWORD PTR [rbx+rsi*8]
 	and rax, r15
 252:
 	sub r14, 1

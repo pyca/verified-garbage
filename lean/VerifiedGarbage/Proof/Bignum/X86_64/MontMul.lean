@@ -37,22 +37,22 @@ theorem bases_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Scr
     WP isa (.block (bases o a b mo acc tmp)) s fun t =>
       t.gpr .rbx = off B (slot w o) ∧ t.gpr .r11 = off B (slot w a) ∧ t.gpr .r9 = off B (slot w b) ∧
       t.gpr .r10 = off B (slot w mo) ∧ t.gpr .r8 = off B (slot w acc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r15 = minv ∧ t.gpr .rsi = off B (slot w tmp) ∧ t.mem = s.mem ∧
-      Keep [.rbx, .r11, .r9, .r10, .r8, .r12, .r15, .rsi] s t := by
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w tmp) ∧ t.mem = s.mem ∧
+      Keep [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi] s t := by
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hs.ld (by have := hdr_lt_slot w 8 hi; omega_using [hZ, this])
-  refine WP.mono (WP.keep [.rbx, .r11, .r9, .r10, .r8, .r12, .r15, .rsi] (c := .block (bases o a b mo acc tmp))
+  refine WP.mono (WP.keep [.rbx, .r11, .r9, .r10, .r8, .r12, .rsi] (c := .block (bases o a b mo acc tmp))
     (Q := fun t => t.gpr .rbx = off B (slot w o) ∧ t.gpr .r11 = off B (slot w a) ∧
       t.gpr .r9 = off B (slot w b) ∧ t.gpr .r10 = off B (slot w mo) ∧ t.gpr .r8 = off B (slot w acc) ∧
-      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .r15 = minv ∧ t.gpr .rsi = off B (slot w tmp) ∧ t.mem = s.mem) ?_ rfl)
+      t.gpr .r12 = BitVec.ofNat 64 w ∧ t.gpr .rsi = off B (slot w tmp) ∧ t.mem = s.mem) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
-      h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2, k⟩
+      h.2.2.2.2.2.2.2, k⟩
   unfold bases
   xrun [State.ea, hdr, hdi, hdrOff, hl (sArr o) (by unfold sArr; omega_using [ho]), hl (sArr a) (by unfold sArr; omega_using [ha]),
     hl (sArr b) (by unfold sArr; omega_using [hb]), hl (sArr mo) (by unfold sArr; omega_using [hmo]),
     hl (sArr acc) (by unfold sArr; omega_using [hacc]), hl (sArr tmp) (by unfold sArr; omega_using [htmp]), hl sW (by decide),
-    hl sMinv (by decide), hH.harr o ho, hH.harr a ha, hH.harr b hb, hH.harr mo hmo, hH.harr acc hacc,
-    hH.harr tmp htmp, hH.hw, hH.hminv]
+    hH.harr o ho, hH.harr a ha, hH.harr b hb, hH.harr mo hmo, hH.harr acc hacc,
+    hH.harr tmp htmp, hH.hw]
 
 /-- The registers `montMul` may change: all but `rdi` and `rsp`. -/
 def mmRegs : List Reg :=
@@ -78,7 +78,7 @@ theorem mmTailLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs 
     (d6 : tmp ≠ mo) (d7 : tmp ≠ o)
     (hbx : s.gpr .rbx = off B (slot w o)) (h11 : s.gpr .r11 = off B (slot w a)) (h9 : s.gpr .r9 = off B (slot w b))
     (h10 : s.gpr .r10 = off B (slot w mo)) (h8 : s.gpr .r8 = off B (slot w acc))
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (h15 : s.gpr .r15 = minv) (hsi₁ : s.gpr .rsi = off B (slot w tmp))
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hdi : s.gpr .rdi = B) (hmi : word s.mem B (8 * sMinv) = minv) (hsi₁ : s.gpr .rsi = off B (slot w tmp))
     (hinv : ((word s.mem B (slot w mo)).toNat * minv.toNat + 1) % 2 ^ 64 = 0) :
     WP isa (.seq zeroAccLoop (.seq rounds (.seq subMod selectAcc))) s fun t =>
       wv t.mem B (slot w o) w < 2 ^ (64 * w) ∧
@@ -103,12 +103,14 @@ theorem mmTailLazy_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs 
   obtain fw₂ : word s₂.mem B (slot w mo) = word s.mem B (slot w mo) :=
     ho₂.word (by have := sp (Ne.symm d1); have := sl _ hmo; omega_arith) (by have := sl _ hmo; omega_arith)
   -- The rounds.
-  refine WP.seq (WP.mono (rounds_ok hs₂ ((k₂.gpr (by decide)).trans h8) ((k₂.gpr (by decide)).trans h9)
+  refine WP.seq (WP.mono (rounds_ok (minv := minv) hs₂ ((k₂.gpr (by decide)).trans hdi) (hdr_lt_slot w acc (by decide))
+    (by rw [ho₂.word (by have := hdr_lt_slot w acc (show sMinv < 32 by decide); have := sl acc hacc; omega_arith)
+      (by have := hdr_lt_slot w acc (show sMinv < 32 by decide); have := sl acc hacc; omega_arith)]; exact hmi) ((k₂.gpr (by decide)).trans h8) ((k₂.gpr (by decide)).trans h9)
     ((k₂.gpr (by decide)).trans h10) ((k₂.gpr (by decide)).trans h11) ((k₂.gpr (by decide)).trans h12)
     hw hw' (sl acc hacc) (by have := sl b hb; omega_arith) (by have := sl mo hmo; omega_arith)
     (by have := sl a ha; omega_arith) (by have := sp (Ne.symm d5); omega_arith) (by have := sp (Ne.symm d1); omega_arith)
     (by have := sp (Ne.symm d4); omega_arith)
-    (by rw [fw₂, (k₂.gpr (by decide) : s₂.gpr .r15 = s.gpr .r15), h15]; exact hinv) hz₂
+    (by rw [fw₂]; exact hinv) hz₂
     (by rw [fr₂ hmo (Ne.symm d1)]; exact hN0)) fun s₃ hR => ?_)
   have hTlt := hR.lt
   have hTc := hR.cong
@@ -177,7 +179,7 @@ theorem mmTail_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
     (d6 : tmp ≠ mo) (d7 : tmp ≠ o)
     (hbx : s.gpr .rbx = off B (slot w o)) (h11 : s.gpr .r11 = off B (slot w a)) (h9 : s.gpr .r9 = off B (slot w b))
     (h10 : s.gpr .r10 = off B (slot w mo)) (h8 : s.gpr .r8 = off B (slot w acc))
-    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (h15 : s.gpr .r15 = minv) (hsi₁ : s.gpr .rsi = off B (slot w tmp))
+    (h12 : s.gpr .r12 = BitVec.ofNat 64 w) (hdi : s.gpr .rdi = B) (hmi : word s.mem B (8 * sMinv) = minv) (hsi₁ : s.gpr .rsi = off B (slot w tmp))
     (hinv : ((word s.mem B (slot w mo)).toNat * minv.toNat + 1) % 2 ^ 64 = 0)
     (hB : wv s.mem B (slot w b) w < wv s.mem B (slot w mo) w) :
     WP isa (.seq zeroAccLoop (.seq rounds (.seq subMod selectAcc))) s fun t =>
@@ -185,7 +187,7 @@ theorem mmTail_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : Sc
       wv t.mem B (slot w o) w * 2 ^ (64 * w) % wv s.mem B (slot w mo) w =
         wv s.mem B (slot w a) w * wv s.mem B (slot w b) w % wv s.mem B (slot w mo) w ∧
       Arrays B w [acc, tmp, o] s.mem t.mem ∧ Keep mmRegs s t :=
-  WP.mono (mmTailLazy_ok hs hZ hw hw' hmo hacc htmp ho ha hb d1 d2 d3 d4 d5 d6 d7 hbx h11 h9 h10 h8 h12 h15 hsi₁
+  WP.mono (mmTailLazy_ok hs hZ hw hw' hmo hacc htmp ho ha hb d1 d2 d3 d4 d5 d6 d7 hbx h11 h9 h10 h8 h12 hdi hmi hsi₁
     hinv) fun _ ⟨_, h1, h2, h3, h4⟩ => ⟨h1 hB, h2, h3, h4⟩
 
 /-- Montgomery multiplication: `[o] = [a] [b] R⁻¹ mod m` for `m = [mo]`, if
@@ -204,9 +206,10 @@ theorem montMul_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hs : S
       Arrays B w [acc, tmp, o] s.mem t.mem ∧ Keep mmRegs s t := by
   unfold montMul
   refine WP.seq (WP.mono (bases_ok hs hdi hH hZ ho ha hb hmo hacc htmp)
-    fun s₁ ⟨hbx, h11, h9, h10, h8, h12, h15, hsi₁, hm₁, k₁⟩ => ?_)
+    fun s₁ ⟨hbx, h11, h9, h10, h8, h12, hsi₁, hm₁, k₁⟩ => ?_)
   rw [← hm₁] at hinv hB ⊢
   exact WP.mono (mmTail_ok (hs.congr k₁.2.2) hZ hw hw' hmo hacc htmp ho ha hb d1 d2 d3 d4 d5 d6 d7 hbx h11 h9 h10
-    h8 h12 h15 hsi₁ hinv hB) fun t ⟨h1, h2, h3, k⟩ => ⟨h1, h2, h3, (k₁.trans k).mono (by decide)⟩
+    h8 h12 ((k₁.gpr (by decide)).trans hdi) (by rw [hm₁]; exact hH.hminv) hsi₁ hinv hB)
+    fun t ⟨h1, h2, h3, k⟩ => ⟨h1, h2, h3, (k₁.trans k).mono (by decide)⟩
 
 end VG.Proof.Bignum.X86_64

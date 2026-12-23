@@ -104,17 +104,17 @@ def fail : Prog isa := seqs [zeroOut sP sK, zeroOut sQ sK, .block (([.alu32 .xor
 
 /-! ## `d e` -/
 
-/-- The bases of `e`, `M` and `d` into `rbx`, `r10` and `r15`, the words of
+/-- The bases of `e`, `M` and `d` into `rbx`, `r10` and `rsi`, the words of
 `e` into `r11`, and the row counter `r13 := 0`. -/
 def prodInit : List Instr :=
-  ws ++ base aE .rbx ++ base aM .r10 ++ base aD .r15 ++
+  ws ++ base aE .rbx ++ base aM .r10 ++ base aD .rsi ++
     ([.mov .r11 (.mem (hdr sElen)), .alu .add .r11 (.imm 7), .shift .shr .r11 3, .alu32 .xor .r13 (.reg .r13)] : List Instr)
 
 /-- Row `r13`: `rcx := e[r13]`, the accumulator at word `r13` of `M`, and
 `d`'s base in `r9`. -/
 def rowHead : List Instr :=
   [.mov .rcx (.mem (ix .rbx .r13)), .mov .r8 (.reg .r13), .alu .add .r8 (.reg .r8), .alu .add .r8 (.reg .r8),
-    .alu .add .r8 (.reg .r8), .alu .add .r8 (.reg .r10), .mov .r9 (.reg .r15)]
+    .alu .add .r8 (.reg .r8), .alu .add .r8 (.reg .r10), .mov .r9 (.reg .rsi)]
 
 /-- The row counter against `r11`. -/
 def rowNext : List Instr := [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r11)]

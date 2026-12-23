@@ -190,7 +190,7 @@ theorem productEq_ct : RelCT isa (Two GA) (seqs Impl.Rsa.X86_64.Crt.eqCheck) fun
   have hw := h.ws
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off p.B (8 * i)) 8 := fun i hi =>
     hw.scr.ld (by have := hw.h256; omega_using [hi, this])
-  exact WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t =>
+  exact WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t =>
     t.gpr .r12 = BitVec.ofNat 64 (wk p.k) ∧ t.gpr .rbx = off p.B (slot (wk p.k) aU) ∧
     t.gpr .r10 = off p.B (slot (wk p.k) aN)) (by
       xrun [State.ea, hdr, hw.rdi, hdrOff, hl sW (by decide), hl (sArr aU) (by decide),

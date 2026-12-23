@@ -71,7 +71,7 @@ theorem mrWitness_eq : mrWitness =
     (([.block [.alu .cmp .rbp (.imm 1), .alu .sbb .r15 (.reg .r15),
         .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))), .mov .r10 (.mem (hdr (sArr aN))), .mov .rax (.mem (at0 .rbx)),
         .alu .or .rax (.imm 1), .alu .sub .rax (.mem (at0 .r10)), cfToRbp],
-      wordLoop 1 cmpBody] : List (Prog isa)) ++
+      wordLoop 1 cmpBodyBp] : List (Prog isa)) ++
     ([.block [.alu .and .r15 (.reg .rbp), .store (hdr kU) .r15, .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))),
       .mov .rax (.reg .r15), .alu .and .rax (.imm 2), .alu .or .rax (.mem (at0 .rbx)), .store (at0 .rbx) .rax,
       .movImm64 .rax (BitVec.ofNat 64 (2 ^ 63)), .alu .and .rax (.reg .r15),

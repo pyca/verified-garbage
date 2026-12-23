@@ -1910,7 +1910,7 @@ def RD2 (p : RpP) (t : State) : Prop := ∃ s, RDRel p s ∧ RpHeadPost s t
 
 /-- After the modulus' check. -/
 def RD3 (p : RpP) (t : State) : Prop :=
-  ∃ s t₁, RDRel p s ∧ RpHeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .rbp, .rsi] t₁ t ∧
+  ∃ s t₁, RDRel p s ∧ RpHeadPost s t₁ ∧ t.mem = t₁.mem ∧ Keep [.rax, .r8, .rsi] t₁ t ∧
     t.zf = some (Spec.Rsa.modulusValid (Spec.Rsa.os2ip p.nb) p.k)
 
 /-- `RecoverDet.code` leaks the same in runs that agree on the public data. -/

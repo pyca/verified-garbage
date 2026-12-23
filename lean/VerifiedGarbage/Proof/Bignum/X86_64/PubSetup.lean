@@ -21,10 +21,10 @@ open VG VG.X86_64 VG.Impl.Bignum.X86_64
 def CompareCorrect (cmp : Prog isa) : Prop :=
   ∀ {s : State} {B : Addr} {Z w eX eN : Nat}, Scr s B Z →
     s.gpr .rbx=off B eX → s.gpr .r10=off B eN →
-    s.gpr .r12=BitVec.ofNat 64 w → s.gpr .rbp=mask false →
+    s.gpr .r12=BitVec.ofNat 64 w → s.gpr .r15=mask false →
     1≤w → w<2^31 → eX+8*w≤Z → eN+8*w≤Z →
-    WP isa cmp s fun t => t.gpr .rbp=mask (decide (wv s.mem B eX w < wv s.mem B eN w)) ∧
-      t.mem=s.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax,.rbp,.r14] s t
+    WP isa cmp s fun t => t.gpr .r15=mask (decide (wv s.mem B eX w < wv s.mem B eN w)) ∧
+      t.mem=s.mem ∧ VG.Proof.MlKem.X86_64.Keep [.rax,.r15,.r14] s t
 end VG.Proof.Bignum.X86_64
 
 end
@@ -141,7 +141,7 @@ theorem loadArr_ok {s : State} {B : Addr} {Z k : Nat} {p : Addr} {bs : List Byte
     (hbx : s.gpr .rbx = off B (slot ((k + 7) / 8) j)) :
     WP isa loadBE s fun t =>
       wv t.mem B (slot ((k + 7) / 8) j) ((k + 7) / 8) = Spec.Rsa.os2ip bs ∧
-      Arrays B ((k + 7) / 8) [j] s.mem t.mem ∧ Keep [.rax, .rdx, .rbp, .r14] s t := by
+      Arrays B ((k + 7) / 8) [j] s.mem t.mem ∧ Keep [.rax, .rdx, .rsi, .r14] s t := by
   have := slot_le (w := (k + 7) / 8) hj
   refine WP.mono (loadBE_ok hs hsi hcx hbx hk hk1 hk' rfl (by omega_using [hZ, this]) (fun i hi => hsrc.rd i (by omega_using [hk, hi]))
     (fun i hi => hsrc.val i (by omega_using [hk, hi])) (fun i hi => Or.inr (by have := hsrc.out i (by omega_using [hk, hi]); omega_arith)))
@@ -159,9 +159,9 @@ def loadSteps : List (Prog isa) := [.block ([.mov .rcx (.mem (hdr sK)), .mov .r1
 
 /-- The mask of `input < m`, `-m⁻¹` and the number 1. -/
 def restStepsWith (cmp : Prog isa) : List (Prog isa) := [.block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))),
-        .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)],
+        .mov .r10 (.mem (hdr (sArr aN))), .alu32 .xor .r15 (.reg .r15)],
       cmp,
-      .block ([.store (hdr sMask) .rbp, .mov .rbx (.mem (at0 .r10))] ++ minv ++
+      .block ([.store (hdr sMask) .r15, .mov .rbx (.mem (at0 .r10))] ++ minv ++
         [.store (hdr sMinv) .r15, .mov32 .rdx (.imm 1), .alu32 .xor .rcx (.reg .rcx)]),
       setWord aOne .rcx]
 
@@ -179,7 +179,7 @@ theorem setupLoad_ok {s : State} {B : Addr} {Z k : Nat} {np ip : Addr} {nb xb : 
       word t.mem B (8 * sW) = BitVec.ofNat 64 ((k + 7) / 8) ∧
       (∀ j < 8, word t.mem B (8 * sArr j) = off B (slot ((k + 7) / 8) j)) ∧
       Frm B (loadRanges ((k + 7) / 8)) s.mem t.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbx, .rsi, .rbp, .r12, .r14] s t := by
+      Keep [.rax, .rcx, .rdx, .rbx, .rsi, .r15, .r12, .r14] s t := by
   have hn := hs.nowrap
   obtain h8 := hdr_lt_slot ((k + 7) / 8) 0 (show 31 < 32 by decide)
   obtain h0 := slot_le (w := (k + 7) / 8) (show 0 < 8 by decide)
@@ -266,8 +266,8 @@ theorem setupRestWith_ok (cmp : Prog isa) (hc : CompareCorrect cmp) {s : State} 
   have eAN : sArr aN = 8 := rfl
   obtain hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi => hs.ld (by omega_using [hZ, h0, h8, hi])
   unfold restStepsWith
-  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r10, .rbp] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
-      t.gpr .rbx = off B (slot w aX) ∧ t.gpr .r10 = off B (slot w aN) ∧ t.gpr .rbp = mask false ∧
+  refine WP.seq (WP.mono (WP.keep [.r12, .rbx, .r10, .r15] (Q := fun t => t.gpr .r12 = BitVec.ofNat 64 w ∧
+      t.gpr .rbx = off B (slot w aX) ∧ t.gpr .r10 = off B (slot w aN) ∧ t.gpr .r15 = mask false ∧
       t.mem = s.mem) (by
     xrun [State.ea, hdr, hdi, hdrOff, hl sW (by omega_using [eW]), hl (sArr aX) (by omega_using [eAX]), hl (sArr aN) (by omega_using [eAN]),
       hW, hb aX (by decide), hb aN (by decide)]) rfl) fun t₁ ⟨⟨h12, hbx, h10, hbp, hm₁⟩, k₁⟩ => ?_)

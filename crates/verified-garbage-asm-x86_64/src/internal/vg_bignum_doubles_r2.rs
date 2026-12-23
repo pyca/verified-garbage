@@ -13,17 +13,17 @@ pub(crate) unsafe extern "sysv64" fn vg_bignum_doubles_r2() {
     core::arch::naked_asm!(
         r#".base64 "SImP0AAAAA=="
 20:
-.base64 "SItfYEyLV0BMi0dQTItnMEiLd1gx7UUx9g=="
+.base64 "SItfYEyLV0BMi0dQTItnMEiLd1hFMf9FMfY="
 21:
-.base64 "SAHtSosE80gRwEuJBPBIGe1Jg8YBTTnm"
+.base64 "TQH/SosE80gRwEuJBPBNGf9Jg8YBTTnm"
 jne 21b
-.base64 "McBIAe1Ig9AAS4kE4DHtRTH2"
+.base64 "McBNAf9Ig9AAS4kE4EUx/0Ux9g=="
 22:
-.base64 "SAHtS4sE8EsbBPJKiQT2SBntSYPGAU055g=="
+.base64 "TQH/S4sE8EsbBPJKiQT2TRn/SYPGAU055g=="
 jne 22b
-.base64 "S4sE4EgB7UiD2ABIGe1FMfY="
+.base64 "S4sE4E0B/0iD2ABNGf9FMfY="
 23:
-.base64 "S4sE8EqLFPZIMdBIIehIMdBKiQTzSYPGAU055g=="
+.base64 "S4sE8EqLFPZIMdBMIfhIMdBKiQTzSYPGAU055g=="
 jne 23b
 .base64 "SIuP0AAAAEiD6QFIiY/QAAAA"
 jne 20b

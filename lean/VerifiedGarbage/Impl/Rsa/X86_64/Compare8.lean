@@ -18,13 +18,13 @@ def words (i n : Nat) : List Instr :=
   | 0 => []
   | n+1 => one i ++ words (i+1) n
 
-def block8 : List Instr := [cfFromRbp] ++ words 0 8 ++
-  [cfToRbp,.alu .add .r14 (.imm 8),.alu .cmp .r14 (.reg .r12)]
+def block8 : List Instr := [cfFrom .r15] ++ words 0 8 ++
+  [cfTo .r15,.alu .add .r14 (.imm 8),.alu .cmp .r14 (.reg .r12)]
 
 def loop8 : Prog isa := .seq (.block [.alu32 .xor .r14 (.reg .r14)]) (.loop (.block block8) .ne)
 
 def code : Prog isa :=
   .seq (.block [.mov .rax (.reg .r12),.alu .and .rax (.imm 7),.alu .cmp .rax (.imm 0)])
     (.ite .e loop8
-      (wordLoop 0 [cfFromRbp,.mov .rax (.mem (ix .rbx .r14)),.alu .sbb .rax (.mem (ix .r10 .r14)),cfToRbp]))
+      (wordLoop 0 [cfFrom .r15,.mov .rax (.mem (ix .rbx .r14)),.alu .sbb .rax (.mem (ix .r10 .r14)),cfTo .r15]))
 end VG.Impl.Rsa.X86_64.Compare8
