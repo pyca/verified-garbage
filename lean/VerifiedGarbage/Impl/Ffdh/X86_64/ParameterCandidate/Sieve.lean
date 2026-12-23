@@ -30,24 +30,24 @@ def productField (j : Nat) : List Instr :=
 
 /-- `M`, the product of the four primes of the table word in `kT1`, into
 `rbx` (below `2^52`), and `−M⁻¹ mod 2^64` into `r15`; then the candidate's
-base into `r8`, `w` into `r12` and `acc := 0` into `rbp`. -/
+base into `r8`, `w` into `r12` and `acc := 0` into `r11`. -/
 def productHead : List Instr :=
   [.mov .rax (.mem (hdr kT1)), .mov .rbx (.reg .rax), .alu .and .rbx (.imm 0xFFFF)] ++
     productField 1 ++ productField 2 ++ productField 3 ++ minv ++
-    [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .alu32 .xor .rbp (.reg .rbp)]
+    [.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN))), .alu32 .xor .r11 (.reg .r11)]
 
 /-- `acc := (acc + x) 2^(−64) mod M` (below `M + 2`) for the candidate's word
-`x` (`r14`), `acc` in `rbp`, `M` in `rbx` and `−M⁻¹ mod 2^64` in `r15`:
+`x` (`r14`), `acc` in `r11`, `M` in `rbx` and `−M⁻¹ mod 2^64` in `r15`:
 Montgomery reduction of `acc + x < M 2^64`, its carry kept in `rcx`. -/
 def redc64 : List Instr :=
-  [.mov .rsi (.mem (ix .r8 .r14)), .alu .add .rsi (.reg .rbp), .alu .sbb .rcx (.reg .rcx),
+  [.mov .rsi (.mem (ix .r8 .r14)), .alu .add .rsi (.reg .r11), .alu .sbb .rcx (.reg .rcx),
     .mov .rax (.reg .rsi), .imul .rax .r15, .mul .rbx, .alu .add .rax (.reg .rsi),
-    .alu .adc .rdx (.imm 0), .alu .sub .rdx (.reg .rcx), .mov .rbp (.reg .rdx)]
+    .alu .adc .rdx (.imm 0), .alu .sub .rdx (.reg .rcx), .mov .r11 (.reg .rdx)]
 
 /-- The candidate reduced modulo the table word's product `M`, once for its
 four primes: `acc 2^(64 w) ≡ c (mod M)` into `r8`. -/
 def productReduce : List (Prog isa) :=
-  [.block productHead, wordLoop 0 redc64, .block [.mov .r8 (.reg .rbp)]]
+  [.block productHead, wordLoop 0 redc64, .block [.mov .r8 (.reg .r11)]]
 
 /-- For entry `j` of the table word in `kT1`, as RSA's `trialEntry` but on
 the reduced candidate `acc` in `r8` rather than the candidate: `s` into
@@ -56,9 +56,9 @@ of `s ∣ c` or'ed into `kT2`. -/
 def accEntry (j : Nat) : List Instr :=
   ([.mov .rbx (.mem (hdr kT1))] : List Instr) ++ (if j = 0 then [] else [.shift .shr .rbx (16 * j)]) ++
     ([.alu .and .rbx (.imm 0xFFFF)] : List Instr) ++ minv ++
-    [.alu32 .xor .rbp (.reg .rbp), .mov32 .rax (.reg .r8)] ++ redc32 ++ [.mov .rax (.reg .r8), .shift .shr .rax 32] ++
+    [.alu32 .xor .r11 (.reg .r11), .mov32 .rax (.reg .r8)] ++ redc32 ++ [.mov .rax (.reg .r8), .shift .shr .rax 32] ++
     redc32 ++
-    [.mov .rax (.reg .rbp), .alu .cmp .rax (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .xor .rax (.reg .rbx),
+    [.mov .rax (.reg .r11), .alu .cmp .rax (.imm 1), .alu .sbb .rdx (.reg .rdx), .alu .xor .rax (.reg .rbx),
       .alu .cmp .rax (.imm 1), .alu .sbb .rcx (.reg .rcx), .alu .or .rdx (.reg .rcx), .alu .or .rdx (.mem (hdr kT2)),
       .store (hdr kT2) .rdx]
 

@@ -592,33 +592,33 @@ vg_rsa_keygen_trial:
 	sub r15, rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 22:
 	mov rsi, QWORD PTR [r8+r14*8]
 	mov eax, esi
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, rsi
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 22b
-	mov rax, rbp
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx
@@ -670,33 +670,33 @@ vg_rsa_keygen_trial:
 	sub r15, rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 23:
 	mov rsi, QWORD PTR [r8+r14*8]
 	mov eax, esi
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, rsi
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 23b
-	mov rax, rbp
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx
@@ -748,33 +748,33 @@ vg_rsa_keygen_trial:
 	sub r15, rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 24:
 	mov rsi, QWORD PTR [r8+r14*8]
 	mov eax, esi
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, rsi
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 24b
-	mov rax, rbp
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx
@@ -826,33 +826,33 @@ vg_rsa_keygen_trial:
 	sub r15, rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 25:
 	mov rsi, QWORD PTR [r8+r14*8]
 	mov eax, esi
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, rsi
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	add r14, 1
 	cmp r14, r12
 	jne 25b
-	mov rax, rbp
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx

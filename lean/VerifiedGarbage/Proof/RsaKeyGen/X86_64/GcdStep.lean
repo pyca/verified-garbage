@@ -123,8 +123,8 @@ theorem gcdBody_ok (s : State) :
       (t.gpr .rsi).toNat = (gcdStep (s.gpr .rsi).toNat (s.gpr .rbx).toNat).1 ∧
       (t.gpr .rbx).toNat = (gcdStep (s.gpr .rsi).toNat (s.gpr .rbx).toNat).2 ∧
       t.gpr .r13 = s.gpr .r13 - 1 ∧ t.zf = some (s.gpr .r13 - 1 == 0) ∧ t.mem = s.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r13] s t := by
-  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r13] (Q := fun t =>
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r13] s t := by
+  refine WP.mono (WP.keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r13] (Q := fun t =>
     (t.gpr .rsi).toNat = (gcdStep (s.gpr .rsi).toNat (s.gpr .rbx).toNat).1 ∧
       (t.gpr .rbx).toNat = (gcdStep (s.gpr .rsi).toNat (s.gpr .rbx).toNat).2 ∧
       t.gpr .r13 = s.gpr .r13 - 1 ∧ t.zf = some (s.gpr .r13 - 1 == 0) ∧ t.mem = s.mem) ?_ rfl)
@@ -140,11 +140,11 @@ in `rbx`. -/
 theorem gcdLoop_ok {s : State} (h13 : s.gpr .r13 = BitVec.ofNat 64 128) (hv : (s.gpr .rbx).toNat % 2 = 1) :
     WP isa (.loop (.block (Impl.RsaKeyGen.X86_64.Candidate.bgcdStep ++ ([.alu .sub .r13 (.imm 1)] : List Instr))) .ne) s fun t =>
       (t.gpr .rbx).toNat = Nat.gcd (s.gpr .rsi).toNat (s.gpr .rbx).toNat ∧ t.mem = s.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r13] s t := by
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r13] s t := by
   refine wp_countdown (cnt := .r13) (N := 128) (by decide) (by decide)
     (fun i t => (t.gpr .rsi).toNat = (gcdIter i (s.gpr .rsi).toNat (s.gpr .rbx).toNat).1 ∧
       (t.gpr .rbx).toNat = (gcdIter i (s.gpr .rsi).toNat (s.gpr .rbx).toNat).2 ∧ t.mem = s.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r13] s t) ?_ ?_ ⟨rfl, rfl, rfl, Keep.refl _ _⟩ h13
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r13] s t) ?_ ?_ ⟨rfl, rfl, rfl, Keep.refl _ _⟩ h13
   · intro i _ t ⟨hu, hv', hm, k⟩ _
     refine WP.mono (gcdBody_ok t) fun t' ⟨h1, h2, h3, h4, h5, k'⟩ => ⟨⟨?_, ?_, h5.trans hm, (k.trans k').mono ?_⟩,
       h3, h4⟩

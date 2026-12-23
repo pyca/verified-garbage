@@ -1162,7 +1162,7 @@ theorem trialCall_ok {s : State} {B sp : Addr} {Z w : Nat} {mi : BitVec 64} (hen
     WP isa (seqs [trialCall]) s fun t =>
       t.zf = some (!trialAny (if 17 ≤ w then 256 else 128) (wv s.mem B (slot w aN) w)) ∧ Good t B Z w mi ∧
       SharedFrame B sp [(slot w aTab, 2048), (8 * kT0, 8), (8 * kT1, 8), (8 * kT2, 8)] s.mem t.mem ∧
-      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r8, .r12, .r13, .r14, .r15] s t := by
+      Keep [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r12, .r13, .r14, .r15] s t := by
   have h128 : 128 ≤ Z := by have := hdr_lt_slot w 8 (show 31 < 32 by decide); omega_arith
   refine WP.mono (WP.of_inline trialCall_inlineOk henv.hole_clear
     (trialCall_inline ▸ trial_ok hg hZ hTZ hw hw64)) ?_

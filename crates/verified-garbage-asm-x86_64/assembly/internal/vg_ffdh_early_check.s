@@ -127,11 +127,11 @@ vg_ffdh_early_check:
 	sub r15, rcx
 	mov r12, QWORD PTR [rdi+48]
 	mov r8, QWORD PTR [rdi+64]
-	xor ebp, ebp
+	xor r11d, r11d
 	xor r14d, r14d
 23:
 	mov rsi, QWORD PTR [r8+r14*8]
-	add rsi, rbp
+	add rsi, r11
 	sbb rcx, rcx
 	mov rax, rsi
 	imul rax, r15
@@ -139,11 +139,11 @@ vg_ffdh_early_check:
 	add rax, rsi
 	adc rdx, 0
 	sub rdx, rcx
-	mov rbp, rdx
+	mov r11, rdx
 	add r14, 1
 	cmp r14, r12
 	jne 23b
-	mov r8, rbp
+	mov r8, r11
 	mov rbx, QWORD PTR [rdi+216]
 	and rbx, 65535
 	mov rcx, rbx
@@ -184,27 +184,27 @@ vg_ffdh_early_check:
 	mov rcx, rax
 	xor r15d, r15d
 	sub r15, rcx
-	xor ebp, ebp
+	xor r11d, r11d
 	mov eax, r8d
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, r8
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
-	mov rax, rbp
+	mov r11, rax
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx
@@ -254,27 +254,27 @@ vg_ffdh_early_check:
 	mov rcx, rax
 	xor r15d, r15d
 	sub r15, rcx
-	xor ebp, ebp
+	xor r11d, r11d
 	mov eax, r8d
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, r8
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
-	mov rax, rbp
+	mov r11, rax
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx
@@ -324,27 +324,27 @@ vg_ffdh_early_check:
 	mov rcx, rax
 	xor r15d, r15d
 	sub r15, rcx
-	xor ebp, ebp
+	xor r11d, r11d
 	mov eax, r8d
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, r8
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
-	mov rax, rbp
+	mov r11, rax
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx
@@ -394,27 +394,27 @@ vg_ffdh_early_check:
 	mov rcx, rax
 	xor r15d, r15d
 	sub r15, rcx
-	xor ebp, ebp
+	xor r11d, r11d
 	mov eax, r8d
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
+	mov r11, rax
 	mov rax, r8
 	shr rax, 32
-	add rax, rbp
+	add rax, r11
 	mov rcx, rax
 	mul r15
 	mov eax, eax
 	mul rbx
 	add rax, rcx
 	shr rax, 32
-	mov rbp, rax
-	mov rax, rbp
+	mov r11, rax
+	mov rax, r11
 	cmp rax, 1
 	sbb rdx, rdx
 	xor rax, rbx

@@ -65,14 +65,14 @@ theorem mrWitness_eq : mrWitness =
     ([.block [.mov .rsi (.mem (hdr kRand)), .mov .rax (.mem (hdr kUsed)), .alu .add .rsi (.reg .rax),
         .mov .rcx (.mem (hdr kLen)), .mov .rbx (.mem (hdr (sArr aX))), .alu .add .rax (.reg .rcx),
         .store (hdr kUsed) .rax], loadBE] : List (Prog isa)) ++
-    (([.block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))), .mov .rbp (.mem (at0 .rbx)),
-        .alu .and .rbp (.imm (BitVec.ofInt 32 (-2)))],
-      wordLoop 1 [.mov .rax (.mem (ix .rbx .r14)), .alu .or .rbp (.reg .rax)]] : List (Prog isa)) ++
-    (([.block [.alu .cmp .rbp (.imm 1), .alu .sbb .r15 (.reg .r15),
+    (([.block [.mov .r12 (.mem (hdr sW)), .mov .rbx (.mem (hdr (sArr aX))), .mov .r11 (.mem (at0 .rbx)),
+        .alu .and .r11 (.imm (BitVec.ofInt 32 (-2)))],
+      wordLoop 1 [.mov .rax (.mem (ix .rbx .r14)), .alu .or .r11 (.reg .rax)]] : List (Prog isa)) ++
+    (([.block [.alu .cmp .r11 (.imm 1), .alu .sbb .r15 (.reg .r15),
         .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))), .mov .r10 (.mem (hdr (sArr aN))), .mov .rax (.mem (at0 .rbx)),
-        .alu .or .rax (.imm 1), .alu .sub .rax (.mem (at0 .r10)), cfToRbp],
-      wordLoop 1 cmpBodyBp] : List (Prog isa)) ++
-    ([.block [.alu .and .r15 (.reg .rbp), .store (hdr kU) .r15, .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))),
+        .alu .or .rax (.imm 1), .alu .sub .rax (.mem (at0 .r10)), cfTo .r11],
+      wordLoop 1 [cfFrom .r11, .mov .rax (.mem (ix .rbx .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)), cfTo .r11]] : List (Prog isa)) ++
+    ([.block [.alu .and .r15 (.reg .r11), .store (hdr kU) .r15, .alu .xor .r15 (.imm (BitVec.ofInt 32 (-1))),
       .mov .rax (.reg .r15), .alu .and .rax (.imm 2), .alu .or .rax (.mem (at0 .rbx)), .store (at0 .rbx) .rax,
       .movImm64 .rax (BitVec.ofNat 64 (2 ^ 63)), .alu .and .rax (.reg .r15),
       .alu .xor .rax (.imm (BitVec.ofInt 32 (-1))), .alu .and .rax (.mem (ix .rbx .r12 (-8))),

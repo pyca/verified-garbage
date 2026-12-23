@@ -144,7 +144,7 @@ theorem gcdTail_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : G
       .loop (.block (Impl.RsaKeyGen.X86_64.Candidate.bgcdStep ++ ([.alu .sub .r13 (.imm 1)] : List Instr))) .ne,
       .block [.store (hdr kG) .rbx]]) s fun t =>
       word t.mem B (8 * kG) = BitVec.ofNat 64 (Nat.gcd (s.gpr .rsi).toNat (word s.mem B (8 * kG)).toNat) ∧
-      Good t B Z w minv ∧ Outside B (8 * kG) 8 s.mem t.mem ∧ Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r13] s t := by
+      Good t B Z w minv ∧ Outside B (8 * kG) 8 s.mem t.mem ∧ Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r13] s t := by
   have hn := hg.scr.nowrap
   obtain hl : InRegions (s.rd ++ s.wr) (off B (8 * kG)) 8 := hg.scr.ld (by have := hdr_lt_slot w 8 (show kG < 32 by decide); omega_arith)
   simp only [seqs]
@@ -169,7 +169,7 @@ theorem gcdE_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : Good
     WP isa (seqs gcdE) s fun t =>
       word t.mem B (8 * kG) = BitVec.ofNat 64 (Nat.gcd (wv s.mem B (slot w aN) w - 1) (s.gpr .rbx).toNat) ∧
       Good t B Z w minv ∧ Frm B [(slot w aX, 8 * (w + 2)), (8 * kG, 8)] s.mem t.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r8, .r12, .r13, .r14] s t := by
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r8, .r12, .r13, .r14] s t := by
   have hn := hg.scr.nowrap
   obtain sN := Nat.le_trans (slot_le (w := w) (show aN < 8 by decide)) hZ
   obtain sX := Nat.le_trans (slot_le (w := w) (show aX < 8 by decide)) hZ
@@ -277,7 +277,7 @@ theorem gcdCheck_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : 
     WP isa (seqs gcdCheck) s fun t =>
       t.zf = some (decide (Nat.gcd (wv s.mem B (slot w aN) w - 1) (Spec.Rsa.os2ip eB) = 1)) ∧
       Good t B Z w minv ∧ Frm B [(slot w aX, 8 * (w + 2)), (8 * kG, 8)] s.mem t.mem ∧
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r8, .r12, .r13, .r14] s t := by
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r8, .r12, .r13, .r14] s t := by
   have hn := hg.scr.nowrap
   obtain hGl : InRegions (s.rd ++ s.wr) (off B (8 * kG)) 8 := hg.scr.ld (by have := hdr_lt_slot w 8 (show kG < 32 by decide); omega_arith)
   obtain hG : 8 * kG + 8 ≤ slot w aN := hdr_lt_slot w aN (by decide)
@@ -307,11 +307,11 @@ theorem gcdCheck_ok {s : State} {B : Addr} {Z w : Nat} {minv : BitVec 64} (hg : 
   obtain fin : ∀ t : State, Good t B Z w minv → (∃ g, g < 2 ^ 64 ∧ (g = 1 ↔ Nat.gcd (c - 1) E = 1) ∧
         word t.mem B (8 * kG) = BitVec.ofNat 64 g) →
       Frm B [(slot w aX, 8 * (w + 2)), (8 * kG, 8)] s.mem t.mem →
-      Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r8, .r12, .r13, .r14] s t →
+      Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r8, .r12, .r13, .r14] s t →
       WP isa (.block [.mov .rax (.mem (hdr kG)), .alu .cmp .rax (.imm 1)]) t fun t' =>
         t'.zf = some (decide (Nat.gcd (c - 1) E = 1)) ∧ Good t' B Z w minv ∧
         Frm B [(slot w aX, 8 * (w + 2)), (8 * kG, 8)] s.mem t'.mem ∧
-        Keep [.rax, .rcx, .rdx, .rbp, .rsi, .rbx, .r8, .r12, .r13, .r14] s t' := by
+        Keep [.rax, .rcx, .rdx, .r11, .rsi, .rbx, .r8, .r12, .r13, .r14] s t' := by
     intro t hgt ⟨g, hg64, hiff, hv⟩ hf kt
     obtain hl : InRegions (t.rd ++ t.wr) (off B (8 * kG)) 8 := hgt.scr.ld (by have := hdr_lt_slot w 8 (show kG < 32 by decide); omega_arith)
     refine WP.mono (WP.keep [.rax] (Q := fun t' => t'.zf = some (decide (Nat.gcd (c - 1) E = 1)) ∧ t'.mem = t.mem) ?_ rfl)

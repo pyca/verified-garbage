@@ -31,11 +31,11 @@ theorem msRm1_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good 
     (hXZ : slot w aRm1 + 8 * (w + 2) ≤ Z) (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
     (hlt : wv s.mem B (slot w aR1) w < wv s.mem B (slot w aN) w) :
     WP isa (seqs [.block (([.mov .r12 (.mem (hdr sW)), .mov .r8 (.mem (hdr (sArr aN)))] : List Instr) ++ extBase aR1 .r10 ++
-        extBase aRm1 .rsi ++ ([.alu32 .xor .rbp (.reg .rbp)] : List Instr)),
-      wordLoop 0 [cfFromRbp, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
-        .store (ix .rsi .r14) .rax, cfToRbp]]) s fun t =>
+        extBase aRm1 .rsi ++ ([.alu32 .xor .r15 (.reg .r15)] : List Instr)),
+      wordLoop 0 [cfFrom .r15, .mov .rax (.mem (ix .r8 .r14)), .alu .sbb .rax (.mem (ix .r10 .r14)),
+        .store (ix .rsi .r14) .rax, cfTo .r15]]) s fun t =>
       wv t.mem B (slot w aRm1) w = wv s.mem B (slot w aN) w - wv s.mem B (slot w aR1) w ∧
-      Outside B (slot w aRm1) (8 * w) s.mem t.mem ∧ Keep [.rax, .rbp, .rsi, .r8, .r10, .r12, .r14] s t := by
+      Outside B (slot w aRm1) (8 * w) s.mem t.mem ∧ Keep [.rax, .r15, .rsi, .r8, .r10, .r12, .r14] s t := by
   have hn := hg.scr.nowrap
   have hl : ∀ i < 32, InRegions (s.rd ++ s.wr) (off B (8 * i)) 8 := fun i hi =>
     hg.scr.ld (by have := hdr_lt_slot w 8 hi; omega_using [hZ, this])
@@ -55,16 +55,16 @@ theorem msRm1_ok {s : State} {B : Addr} {Z w : Nat} {mi : BitVec 64} (hg : Good 
   have hg₂ : Good s₂ B Z w mi := ⟨hg₁.scr.congr k₂.2.2, (k₂.gpr (by decide)).trans hg₁.rdi, by rw [hm₂]; exact hg₁.hdr⟩
   refine WP.mono (extBase_ok hg₂ hZ hw' (j := aRm1) (by decide) (r := .rsi) (by decide) rfl rfl)
     fun s₃ ⟨hsi, hm₃, k₃⟩ => ?_
-  refine WP.mono (WP.keep [.rbp] (Q := fun t => t.gpr .rbp = mask false ∧ t.mem = s₃.mem) (by xrun) rfl)
+  refine WP.mono (WP.keep [.r15] (Q := fun t => t.gpr .r15 = mask false ∧ t.mem = s₃.mem) (by xrun) rfl)
     fun s₄ ⟨⟨hbp, hm₄⟩, k₄⟩ => ?_
   have k24 := (k₂.trans k₃).trans k₄
   have hs₄ := (hg₂.scr.congr k₃.2.2).congr k₄.2.2
   have hm₄' : s₄.mem = s.mem := by rw [hm₄, hm₃, hm₂, hm₁]
   refine WP.mono (wordLoop_ok (start := 0) (N := w) (by omega_using [hw]) hw'
-    (SubInvBp s₄ B Z (slot w aN) (slot w aR1) (slot w aRm1))
+    (SubInv s₄ B Z (slot w aN) (slot w aR1) (slot w aRm1))
     (fun t h14 hm k => ⟨hs₄.congr k.2.2, k.mono (by decide), h14, by rw [hm]; exact Outside.refl _ _ _ _,
       ⟨false, by rw [k.gpr (by decide)]; exact hbp, by simp [wv]⟩⟩)
-    (fun j _ hj t hI => subStepBp_ok ((k24.gpr (by decide)).trans h8)
+    (fun j _ hj t hI => subStep_ok ((k24.gpr (by decide)).trans h8)
       ((k₄.gpr (by decide)).trans ((k₃.gpr (by decide)).trans h10)) ((k₄.gpr (by decide)).trans hsi)
       ((k24.gpr (by decide)).trans h12) (by omega_using [hw']) (by omega_using [sN]) (by omega_using [hXZ, e1]) (by omega_using [hXZ]) (by omega_using [e1, e0]) (by omega_using [e1]) hj hI))
     fun t hI => ?_
