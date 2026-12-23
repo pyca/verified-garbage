@@ -10,7 +10,7 @@ public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Piece
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Samp
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Site
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.StepsCT
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+public import VerifiedGarbage.Proof.MlDsa.RowsContract
 public import VerifiedGarbage.Proof.MlDsa.Verify.Norm
 public import VerifiedGarbage.Proof.MlDsa.Verify.Spec
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.TopSave
@@ -41,7 +41,6 @@ meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Samp
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Site
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Steps
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.StepsCT
-meta import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Final
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 meta import VerifiedGarbage.Proof.MlDsa.Verify.Spec
@@ -119,7 +118,7 @@ abbrev vScr : Addr := σ.gpr .r6
 end
 
 /-- The precondition of `verifyContract` with `STK` bytes of stack; there may
-be more regions to read after the inputs (a kernel's cache). -/
+be more regions to read after the inputs (a kernel's rows). -/
 structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
   stk : STK ≤ σ.sp.toNat
   rd : ∃ X, σ.rd = [reg (vPk σ) p.pkLen, reg (vMu σ) 64, reg (vSg σ) p.sigLen] ++ X
@@ -276,29 +275,20 @@ theorem vlay_pub {p : Params} {STK : Nat} {σ₁ σ₂ : State} (h : vPub p σ�
   simp only [vlay, vPk, vMu, vSg, vScr] at *
   rw [e0, e1, e2, e3, e4]
 
-/-! ## A kernel's cache -/
+/-! ## A kernel's rows -/
 
-/-- What a kernel's entry state holds of its cache, the `r15` bytes at `r14`:
-nothing, or the `k` polynomials `NTT(t₁ · 2ᵈ)` of `pk`; a region it may read,
-apart from `scratch` and the stack. -/
-structure VCache (p : Params) (STK : Nat) (σ : State) : Prop where
-  polys : σ.gpr .r15 = 0 ∨ ((σ.gpr .r15).toNat = 4 * Spec.MlDsa.n * p.k ∧
-    Proof.MlDsa.CachedPublicPolys p σ.mem (σ.gpr .r14) (pkOf p σ))
+/-- What a kernel's entry state holds of its rows, the `r15` bytes at `r14`:
+nothing, or the rows of `pk`'s matrix key; a region it may read, apart from
+`scratch` and the stack. -/
+structure VRows (p : Params) (STK : Nat) (σ : State) : Prop where
+  rows : σ.gpr .r15 = 0 ∨ ((σ.gpr .r15).toNat = 1024 * (p.k * (p.ℓ + 1)) ∧
+    Proof.MlDsa.Rows p ((pkOf p σ).take 32) (Proof.MlDsa.Verify.t1Hat (pkOf p σ)) σ.mem (σ.gpr .r14))
   rd : reg (σ.gpr .r14) (σ.gpr .r15).toNat ∈ σ.rd
   d_c : (reg (σ.gpr .r14) (σ.gpr .r15).toNat).Disjoint (reg (vScr σ) (scrLen p))
   b : (reg (σ.gpr .r14) (σ.gpr .r15).toNat).Disjoint (below σ.sp STK)
 
-/-- The polynomials of a cache, kept by a change of memory apart from it. -/
-theorem VCache.frame {p : Params} {STK : Nat} {σ : State} (hc : VCache p STK σ) (hne : σ.gpr .r15 ≠ 0)
-    {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (reg (σ.gpr .r14) (σ.gpr .r15).toNat).Disjoint r)
-    (h : Proof.MlDsa.CachedPublicPolys p m (σ.gpr .r14) (pkOf p σ)) :
-    Proof.MlDsa.CachedPublicPolys p m' (σ.gpr .r14) (pkOf p σ) := fun i hi => by
-  obtain ⟨hl, -⟩ := hc.polys.resolve_left hne
-  have hsub : Region.Sub (Proof.MlDsa.Verify.polyRegion (σ.gpr .r14 + BitVec.ofNat 64 (4 * Spec.MlDsa.n * i)))
-      (reg (σ.gpr .r14) (σ.gpr .r15).toNat) :=
-    Offset.sub_base _ (by rw [hl]; show 4 * 256 * i + 1024 ≤ 4 * 256 * p.k; omega_using [hi])
-  exact Proof.MlDsa.Verify.polyIs_frame hf (fun r hr => (hd r hr).sub_left hsub) (h i hi)
+/-- The bytes of the rows, in the memory `m`. -/
+abbrev rowBytesOf (σ : State) (m : Mem) : List Byte := bytesAt m (σ.gpr .r14) (σ.gpr .r15).toNat
 
 /-! ## What holds throughout -/
 
@@ -313,7 +303,7 @@ structure VC (p : Params) (STK : Nat) (σ s : State) : Prop where
   pk : bytesAt s.mem ((vlay p STK σ).A 2 0) p.pkLen = pkOf p σ
   mu : bytesAt s.mem ((vlay p STK σ).A 3 0) 64 = muOf σ
   sg : bytesAt s.mem ((vlay p STK σ).A 4 0) p.sigLen = sgOf p σ
-  cache : VCache p STK σ → σ.gpr .r15 ≠ 0 → Proof.MlDsa.CachedPublicPolys p s.mem (σ.gpr .r14) (pkOf p σ)
+  rows : VRows p STK σ → rowBytesOf σ s.mem = rowBytesOf σ σ.mem
 
 theorem inputs_eq (p : Params) (STK : Nat) (σ : State) :
     bytesAt σ.mem ((vlay p STK σ).A 2 0) p.pkLen = pkOf p σ ∧ bytesAt σ.mem ((vlay p STK σ).A 3 0) 64 = muOf σ ∧
@@ -361,8 +351,8 @@ theorem VC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) {
   · rw [bytes_keepR hL hk.frame h2 hw (vfit hL 2 (by decide))]; exact h.pk
   · rw [bytes_keepR hL hk.frame h3 hw (by decide)]; exact h.mu
   · rw [bytes_keepR hL hk.frame h4 hw (vfit hL 4 (by decide))]; exact h.sg
-  · intro hc hne
-    refine hc.frame hne hk.frame (fun r hr => ?_) (h.cache hc hne)
+  · intro hc
+    refine (Proof.MlKem.bytesAt_frame hk.frame (fun r hr => ?_) (by omega_arith)).trans (h.rows hc)
     obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hr
     have hb := List.all_eq_true.mp h0 w hw'
     have h01 := List.all_eq_true.mp hw w hw'
@@ -434,9 +424,9 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
   · rw [m, hin (i := 2) (l := p.pkLen) (.inl rfl) rfl]; exact ep
   · rw [m, hin (i := 3) (l := 64) (.inr (.inl rfl)) rfl]; exact em
   · rw [m, hin (i := 4) (l := p.sigLen) (.inr (.inr rfl)) rfl]; exact es
-  · intro hc hne
+  · intro hc
     rw [m]
-    refine hc.frame hne fr (fun r hr => ?_) (hc.polys.resolve_left hne).2
+    refine Proof.MlKem.bytesAt_frame fr (fun r hr => ?_) (by omega_arith)
     rw [List.mem_singleton] at hr; subst hr
     exact hc.d_c.sub_right (Offset.sub_base _ (by have := hF.scr; omega_arith))
 
@@ -535,7 +525,7 @@ theorem VC.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) 
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
     by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.pk, by rw [hr.mem]; exact h.mu, by rw [hr.mem]; exact h.sg,
-    fun hc hne => by rw [hr.mem]; exact h.cache hc hne⟩
+    fun hc => by rw [hr.mem]; exact h.rows hc⟩
 
 /-! ## A branch on `r24` -/
 

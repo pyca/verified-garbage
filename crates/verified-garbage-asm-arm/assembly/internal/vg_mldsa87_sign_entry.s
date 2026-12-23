@@ -6,10 +6,10 @@
 
 vg_mldsa87_sign_entry:
 	push {r4, lr}
-	ldr r12, [sp, #8]
 	mov r4, lr
 	movw lr, #0
 	movt lr, #0
+	ldr r12, [sp, #8]
 	push {r12, lr}
 	bl {vg_mldsa87_sign_with_cache}
 	ldr r12, [sp], #8

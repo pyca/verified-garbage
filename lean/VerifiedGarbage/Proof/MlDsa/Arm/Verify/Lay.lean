@@ -9,7 +9,6 @@ public import VerifiedGarbage.Proof.MlKem.Arm.CallsCT
 public import VerifiedGarbage.Proof.MlDsa.Verify.Norm
 public import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
 public import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 
 /-!
 # ML-DSA verification on 32-bit ARM: its parameters, precondition and buffers
@@ -74,15 +73,18 @@ abbrev vScr : BitVec 32 := σ.gpr .r3
 
 end
 
-/-- The prepared polynomials `cache` points to, if it is not 0. -/
-abbrev cacheRV (p : Params) (σ : State) : Region := ⟨State.addr (stackArg σ 0), 1024 * p.k⟩
+/-- The size of a matrix key's rows. -/
+abbrev rowB (p : Params) : Nat := 1024 * (p.k * (p.ℓ + 1))
 
-/-- The regions of the prepared polynomials: none if `cache` is 0. -/
+/-- The rows of a matrix key that `cache` points to, if it is not 0. -/
+abbrev cacheRV (p : Params) (σ : State) : Region := ⟨State.addr (stackArg σ 0), rowB p⟩
+
+/-- The regions of the rows: none if `cache` is 0. -/
 def cacheRdV (p : Params) (σ : State) : List Region := if stackArg σ 0 = 0 then [] else [cacheRV p σ]
 
 /-- The precondition of `vg_mldsa*_verify_with_cache(pk = r0, mu = r1, sig = r2,
 scratch = r3, cache = [sp])` with `STK` bytes of stack: `verifyContract`'s, and
-`cache` 0 or the `t̂₁` of `pk`, apart from `scratch` and the stack. -/
+`cache` 0 or the rows of a matrix key of `pk`, apart from `scratch` and the stack. -/
 structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
   stk : STK ≤ σ.sp.toNat
   rd : σ.rd = [regA (vPk σ) p.pkLen, regA (vMu σ) 64, regA (vSg σ) p.sigLen, ⟨stackArgAddr σ 0, 4⟩] ++
@@ -102,8 +104,9 @@ structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
   spA : σ.sp.toNat + 4 ≤ 2 ^ 32
   d_ac : (⟨stackArgAddr σ 0, 4⟩ : Region).Disjoint (regA (vScr σ) (scrLen p))
   cache : stackArg σ 0 ≠ 0 → (cacheRV p σ).Disjoint (regA (vScr σ) (scrLen p)) ∧
-    (below σ STK).Disjoint (cacheRV p σ) ∧ (stackArg σ 0).toNat + 1024 * p.k ≤ 2 ^ 32 ∧
-    Proof.MlDsa.CachedPublicPolys p σ.mem (State.addr (stackArg σ 0)) (bytesAt σ.mem (State.addr (vPk σ)) p.pkLen)
+    (below σ STK).Disjoint (cacheRV p σ) ∧ (stackArg σ 0).toNat + rowB p ≤ 2 ^ 32 ∧
+    Spec.MlDsa.MatrixRows p (Spec.MlDsa.pkDecode p (bytesAt σ.mem (State.addr (vPk σ)) p.pkLen)).1
+      (Spec.MlDsa.preparedPublicPolys p (bytesAt σ.mem (State.addr (vPk σ)) p.pkLen)) σ.mem (State.addr (stackArg σ 0))
 
 /-! ## The buffers -/
 

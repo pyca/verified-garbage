@@ -6,7 +6,10 @@ public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Optimized
 
-/-! # Shared verification body for ordinary and prepared ML-DSA keys -/
+/-! # Shared verification body for encoded and matrix ML-DSA keys
+
+`x21` points at the rows of a matrix key, and `x22` is their size, or 0 without them: with them, no matrix is sampled,
+and each row of `w'` is computed from the key's row where it is. -/
 
 @[expose] public section
 
@@ -14,16 +17,20 @@ namespace VG.Impl.MlDsa.AArch64.PreparedKey.Verify
 open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 
-/-- The public key's row `r`: from the prepared key, or unpacked and transformed. -/
+/-- The product of a row: from the key's row, or from the sampled row, with the public key's
+polynomial unpacked and transformed. -/
 def keyRow (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .ite (.nonzero .x .x22) (PreparedKey.copy (tP p r) (.x21, 1024 * r) 1024)
-    (.seq (unpackT1At P (.x25, 32 + 320 * r) (tP p r)) (Optimized.forward (tP p r)))
+  .ite (.nonzero .x .x22) (Optimized.dotAt p (rowP p r 0))
+    (.seq (unpackT1At P (.x25, 32 + 320 * r) (tP p r)) (.seq (Optimized.forward (tP p r)) (Optimized.dot p r)))
 
 /-- Row `r` of `w'₁`, with the positive transform arithmetic, which needs no
 CPU feature. -/
 def row (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .seq (keyRow P p r) (.seq (Optimized.dot p r)
-    (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r)))
+  .seq (keyRow P p r) (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r))
+
+/-- `Â`, unless the key has it, and `c`. -/
+def samples (P : Prims) (p : Params) : Prog isa :=
+  .seq (.ite (.nonzero .x .x22) (.block []) (matrix P p)) (ball P p)
 
 def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (seqR (fun i => Optimized.forward (zP p i)) 0 p.ℓ)
@@ -38,7 +45,7 @@ def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
 def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (.block (muIn ++ pro)) (.seq (body c P p) (.block epi))
 
-/-- `x4` is the optional cache pointer; `x5` is its public slice length. -/
+/-- `x4` is where the rows of a matrix key are; `x5` is their size, or 0 without them. -/
 def withCacheMain (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.StackScratch.AArch64.saving .x21 (Impl.StackScratch.AArch64.saving .x22
     (.seq (.block [.addImm .x .x21 .x4 0, .addImm .x .x22 .x5 0])
@@ -49,9 +56,8 @@ on the stack (`framedData`). -/
 def withCache (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.Frame.AArch64.framedData frames (withCacheMain c P p)
 
-/-- A call of `code`, but for its frame record. -/
-def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  .seq (.block (if prepared then lea .x4 .x0 p.pkLen ++ movV .x5 (1024 * p.k)
-      else [.addImm .x .x4 .x0 0] ++ movV .x5 0)) (.call name code)
+/-- A call of `code`, but for its frame record, with a key of the form `key`. -/
+def entry (name : String) (code : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
+  .seq (.block (keyArgs .x4 .x5 p p.pkLen key)) (.call name code)
 
 end VG.Impl.MlDsa.AArch64.PreparedKey.Verify

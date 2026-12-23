@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.Arm.Top
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 
 /-!
 # ML-DSA on 32-bit ARM, signing: the pieces of the top-level function
@@ -27,6 +28,7 @@ proofs hold for any code that meets their contracts.
 namespace VG.Impl.MlDsa.Arm.Sign
 
 open VG.Arm
+open VG.Impl.MlDsa (KeyForm)
 open VG.Impl.MlKem.Arm (saveRegs absorbCall padCall squeezeCall zeroState)
 
 /-- A pointer: a register and an offset. -/
@@ -86,6 +88,14 @@ def movi (d : Reg) (v : Nat) : List Instr := [.movw d (BitVec.ofNat 16 v), .movt
 
 /-- `d ← p.1 + p.2` (`d` is not `p.1`). -/
 def lea (d : Reg) (p : Ptr) : List Instr := movi d p.2 ++ ([.dp .add d p.1 (.reg d)] : List Instr)
+
+/-- `d`: 0 for an encoded key; for a matrix key at `r0`, whose encoded key has `len` bytes, where its
+rows are if its flag, 0 or 1, says that they are there, and 0 if not (the product of the address
+and the flag). -/
+def rowsTo (d t : Reg) (len : Nat) : KeyForm → List Instr
+  | .encoded => movi d 0
+  | .matrix => lea d (.r0, len) ++ ([.ldr t d 0,
+      .dp .add d d (.imm (BitVec.ofNat 32 (Spec.MlDsa.matrixKeyRows len - len))), .mul d d t] : List Instr)
 
 /-- The byte `v` (below 256) to `p`. -/
 def setB (p : Ptr) (v : Nat) : List Instr := [.mov .r0 (.imm (BitVec.ofNat 32 v)), .strb .r0 p.1 p.2]

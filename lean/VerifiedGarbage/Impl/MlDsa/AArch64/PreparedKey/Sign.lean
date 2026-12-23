@@ -10,7 +10,10 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedLoop
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedInitialization
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.OptimizedOutput
 
-/-! # Shared signing body for ordinary and prepared ML-DSA keys -/
+/-! # Shared signing body for encoded and matrix ML-DSA keys
+
+`x21` points at the rows of a matrix key, and `x22` is their size, or 0 without them: with them, `Â` and `t̂₀` are
+copied from the rows instead of sampled and decoded. -/
 
 @[expose] public section
 
@@ -20,9 +23,17 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 namespace Sign
 open VG.Impl.MlDsa.AArch64.Sign
 
-/-- `t̂₀` from the prepared key. -/
+/-- `t̂₀` from the key's rows. -/
 def restoreT0 (p : Params) : Prog isa :=
-  seqR (fun i => copy (t0P p i) (.x21, 1024 * (p.ℓ + p.k + i)) 1024) 0 p.k
+  seqR (fun r => copy (t0P p r) (rowP p r 0) 1024) 0 p.k
+
+/-- `Â` from the key's rows. -/
+def restoreA (p : Params) : Prog isa :=
+  seqR (fun r => copy (aP p r 0) (rowP p r 1) (1024 * p.ℓ)) 0 p.k
+
+/-- `Â`: from the key's rows, or sampled. -/
+def matrix (P : Prims) (p : Params) : Prog isa :=
+  .ite (.nonzero .x .x22) (restoreA p) (expandA P p)
 
 def initialization (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (secretTables p) (.seq (.ite (.nonzero .x .x22) (restoreT0 p) (decodeT0 P p)) (maskSeed c))
@@ -35,9 +46,9 @@ def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
       else if paired then Cached.signLoop P p checks else Optimized.signLoopWith c P p checks)
       (ifOk (Optimized.output P p)))
   .seq (.block pro)
-    (.seq (expandA P p) (.seq (ifOk rest) (.block epi)))
+    (.seq (matrix P p) (.seq (ifOk rest) (.block epi)))
 
-/-- `x5` is the optional cache pointer; `x6` is its public slice length.
+/-- `x5` is where the rows of a matrix key are; `x6` is their size, or 0 without them.
 The original ABI's `x21` and `x22` are saved outside the existing workspace. -/
 def withCacheMain (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.StackScratch.AArch64.saving .x21
@@ -50,11 +61,9 @@ on the stack (`framedData`). -/
 def withCache (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   Impl.Frame.AArch64.framedData frames (withCacheMain c P p)
 
-/-- A call of `code`, but for its frame record. -/
-def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  .seq (.block (if prepared then
-      lea .x5 .x0 p.skLen ++ movV .x6 (1024 * (p.ℓ + 2 * p.k))
-      else [.addImm .x .x5 .x0 0] ++ movV .x6 0)) (.call name code)
+/-- A call of `code`, but for its frame record, with a key of the form `key`. -/
+def entry (name : String) (code : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
+  .seq (.block (keyArgs .x5 .x6 p p.skLen key)) (.call name code)
 
 end Sign
 end VG.Impl.MlDsa.AArch64.PreparedKey

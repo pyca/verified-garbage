@@ -11,7 +11,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Top
 import VerifiedGarbage.Proof.MlKem.X86_64.SampleLoop
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Blocks
-import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Prims
 
@@ -639,8 +639,8 @@ end
 # ML-DSA signing on x86-64: the private key and `ρ″`
 
 Once `Â` is sampled (`IM`), the tables of `s₁[r]` and `s₂[i]`, and `t̂₀[i]`, the
-`NTT` of the `BitUnpack` of its piece of `sk` (`dec_ok`) or its copy in a prepared
-key (`copyKey_ok`), in their slots (`ID`), and `ρ″ = H(K ‖ rnd ‖ μ, 64)` at `MS`
+`NTT` of the `BitUnpack` of its piece of `sk` (`dec_ok`) or its copy from the rows
+of a matrix key (`copyT0_ok`), in their slots (`ID`), and `ρ″ = H(K ‖ rnd ‖ μ, 64)` at `MS`
 (`decode_ok`).
 -/
 
@@ -848,65 +848,92 @@ theorem rpp_ok {s : State} (hs : ID p D SL σ p.ℓ p.k p.k s) : WP isa (rpp P) 
 
 end
 
-/-! ## A prepared key -/
+/-! ## The rows of a matrix key -/
 
-/-- The buffers read, with the whole prepared key at `rbp`. -/
-abbrev sgRP (p : Params) : List (Reg × Nat) := [(.rbp, preparedSecretKeyBytes p), (.r12, 64), (.r13, 32)]
+/-- The buffers read, with the whole matrix key at `rbp`. -/
+abbrev sgRP (p : Params) : List (Reg × Nat) := [(.rbp, matrixSecretKeyBytes p), (.r12, 64), (.r13, 32)]
 
-/-- What copying `t̂₀` from a prepared key needs of the layout. -/
+/-- What copying `t̂₀` from the key's rows needs of the layout. -/
 def pkChk (p : Params) : Bool :=
-  copyChk (sgRP p ++ sgW p) (sgW p) (t0P p 0) (.rbp, p.skLen + 1024 * (p.ℓ + p.k)) (1024 * p.k) &&
-    idChk p [(t0P p 0, 1024 * p.k)] p.ℓ p.k 0 && idChk p [] p.ℓ p.k 0 && inB (sgB p) (sc oFL) 8 &&
-    decide (preparedSecretKeyBytes p < 2 ^ 32) && decide (scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) &&
-    decide (p.skLen + 1024 * (p.ℓ + 2 * p.k) = preparedSecretKeyBytes p)
+  ((List.range p.k).all fun r => copyChk (sgRP p ++ sgW p) (sgW p) (t0P p r) (rowP p r 0) 1024 &&
+    idChk p [(t0P p r, 1024)] p.ℓ p.k r) && idChk p [] p.ℓ p.k 0 && inB (sgB p) (sc oFL) 8 &&
+    decide (matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
 
 theorem pkChk_ok {p : Params} (h : Ok3 p) : pkChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
 
-/-- Polynomial `i` of the prepared key of the function entered in `σ`. -/
-abbrev prepV (p : Params) (σ : State) (i : Nat) : Poly := (preparedSecretPolys p (skOf p σ))[i]!
+theorem pkChk_spec {p : Params} (hc : pkChk p = true) :
+    (∀ r < p.k, copyChk (sgRP p ++ sgW p) (sgW p) (t0P p r) (rowP p r 0) 1024 = true ∧
+      idChk p [(t0P p r, 1024)] p.ℓ p.k r = true) ∧ idChk p [] p.ℓ p.k 0 = true ∧ inB (sgB p) (sc oFL) 8 = true ∧
+    matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 := by
+  simpa only [pkChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq, and_assoc] using hc
 
-theorem copyKey_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (hf : σ.gpr .r9 ≠ 0)
-    (hD : D < 2 ^ 32) (hc : pkChk p = true) (h : ID p D SL σ p.ℓ p.k 0 s) :
-    WP isa (copyKey p) s (ID p D SL σ p.ℓ p.k p.k) := by
-  simp only [pkChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨hcp, hid⟩, -⟩, -⟩, hpl⟩, hsz⟩, hl⟩ := hc
-  have hpre' := hpre
-  obtain ⟨-, hwr, d1, d2, -, -, -, -, -, -, -, -, -, -, k1, -, -, -, -, n1, -, -, -, -, -, hprep⟩ := hpre'.1
-  have hL : skL p σ = preparedSecretKeyBytes p := by simp only [skL, hf, ite_false]
+/-- Polynomial `i` of row `r` of the matrix key of the function entered in `σ`. -/
+abbrev keyP (p : Params) (σ : State) (r i : Nat) : Addr :=
+  σ.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + i))
+
+/-- What the key's rows hold. -/
+theorem KeyRows.polys {p : Params} {σ : State} (h : KeyRows p σ) :
+    (∀ r < p.k, PolyIs σ.mem (keyP p σ r 0) (T0v p σ r)) ∧
+    ∀ r < p.k, ∀ c < p.ℓ, (rejNTTPoly maxBounds.rejNTT (aSeed (rhoOf p σ) r c)).isSome ∧
+      PolyIs σ.mem (keyP p σ r (1 + c)) (aF maxBounds.rejNTT (rhoOf p σ) r c) := by
+  obtain ⟨A, hA, hR⟩ := MatrixKey.rows_of h
+  have e : ∀ r i, keyP p σ r i = σ.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.skLen) +
+      BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + i)) := fun r i => by
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  refine ⟨fun r hr => ?_, fun r hr c hc => ?_⟩
+  · have h0 := (hR r hr).1
+    dsimp only at h0
+    rw [MatrixKey.secret_poly p _ hr] at h0
+    rw [e]; exact h0
+  · have hs : rejNTTPoly maxBounds.rejNTT (aSeed (rhoOf p σ) r c) = some (A r c) := hA r hr c hc
+    refine ⟨by rw [hs]; rfl, ?_⟩
+    rw [e, ← Nat.add_assoc, aF, hs]; exact (hR r hr).2 c hc
+
+/-- Copying `m` polynomials of the key's row `r`, from polynomial `i`, to the slots from `b`. -/
+theorem copyPolys_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (hf : σ.gpr .r9 ≠ 0)
+    (hD : D < 2 ^ 32) (hsz : matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {r i m b : Nat}
+    (hr : r < p.k) (hi : i + m ≤ p.ℓ + 1)
+    (hcp : copyChk (sgRP p ++ sgW p) (sgW p) (pS b) (rowP p r i) (1024 * m) = true) (h : St p D SL σ s) :
+    WP isa (copy (pS b) (rowP p r i) (1024 * m)) s fun s' => PPostB D s s' [(pS b, 1024 * m)] ∧
+      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
+      ∀ j < m, ∀ f, PolyIs σ.mem (keyP p σ r (i + j)) f → PolyIs s'.mem (pa s' (pS (b + j))) f := by
+  obtain ⟨-, hwr, d1, d2, -, -, -, -, -, -, -, -, -, -, k1, -, -, -, -, n1, -, -, -, -, -, -⟩ := hpre.1
+  have hL : skL p σ = matrixSecretKeyBytes p := by simp only [skL, hf, ite_false]
   have L' : Lay D SL (sgRP p) (sgW p) s :=
-    sgLayL hpre (Nat.le_of_eq hL.symm) hD ⟨hsz.1, hpl, hsz.2⟩ h.im.st.top h.im.st.lay.slots
+    sgLayL hpre (Nat.le_of_eq hL.symm) hD ⟨hsz.2.1, hsz.1, hsz.2.2⟩ h.top h.lay.slots
   rw [hL] at d1 d2 k1 n1
-  have e2 : s.gpr .rbp = σ.gpr .rdi := h.im.st.top.regs (.rbp, .rdi) (by decide)
-  unfold copyKey
-  refine WP.mono (copy_okB L' hcp) fun s' ⟨hP, _, hb⟩ => ?_
-  have I := h.step hP hid
-  refine ⟨I.im, I.s1, I.s2, fun i hi => ?_⟩
-  -- The polynomial in the prepared key, unchanged since entry.
-  generalize hj : p.ℓ + p.k + i = j
-  have hj' : j < p.ℓ + 2 * p.k := by omega_using [hi, hj]
-  have hsub : Region.Sub ⟨σ.gpr .rdi + BitVec.ofNat 64 (p.skLen + 1024 * j), 1024⟩
-      ⟨σ.gpr .rdi, preparedSecretKeyBytes p⟩ := Offset.sub_base _ (by omega_using [hj', hl])
-  have hσ : bytesAt s.mem (σ.gpr .rdi + BitVec.ofNat 64 (p.skLen + 1024 * j)) 1024 =
-      bytesAt σ.mem (σ.gpr .rdi + BitVec.ofNat 64 (p.skLen + 1024 * j)) 1024 := by
-    refine VG.Proof.MlKem.bytesAt_frame h.im.st.fr (fun r hr => ?_) (by decide)
+  have e2 : s.gpr .rbp = σ.gpr .rdi := h.top.regs (.rbp, .rdi) (by decide)
+  refine WP.mono (copy_okB L' hcp) fun s' ⟨hP, hcs, hb⟩ => ⟨hP, hcs, fun j hj f hpoly => ?_⟩
+  -- The polynomial in the key, unchanged since entry.
+  have hle : matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + (i + j)) + 1024 ≤ matrixSecretKeyBytes p :=
+    MatrixKey.poly_le p p.skLen hr (by omega_using [hj, hi])
+  have hsub : Region.Sub ⟨keyP p σ r (i + j), 1024⟩ ⟨σ.gpr .rdi, matrixSecretKeyBytes p⟩ := Offset.sub_base _ hle
+  have hσ : bytesAt s.mem (keyP p σ r (i + j)) 1024 = bytesAt σ.mem (keyP p σ r (i + j)) 1024 := by
+    refine VG.Proof.MlKem.bytesAt_frame h.fr (fun r hr => ?_) (by decide)
     rw [hwr] at hr
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     exacts [d1.sub_left hsub, d2.sub_left hsub, (k1.sub_right hsub).symm]
-  have hpoly : PolyIs σ.mem (σ.gpr .rdi + BitVec.ofNat 64 (p.skLen + 1024 * j)) (T0v p σ i) := by
-    have := (polyStored_iff).mp (hprep hf j hj')
-    rwa [← hj, PreparedKey.secret_t0 p _ hi, hj] at this
-  show PolyIs s'.mem (pa s' (pS (t0Base p + i))) _
   rw [hP.pa (pS_bases _)]
   refine PreparedKey.polyIs_of_copy ?_ hpoly
-  have hd : pa s (pS (t0Base p + i)) = pa s (t0P p 0) + BitVec.ofNat 64 (1024 * i) := by
+  have hd : pa s (pS (b + j)) = pa s (pS b) + BitVec.ofNat 64 (1024 * j) := by
     rw [pa_add]
-    exact congrArg (fun o => pa s (.rbx, o)) (by simp only [oP, t0Base]; omega_using [])
-  have hi' : 1024 * i + 1024 ≤ 1024 * p.k := by omega_using [hi]
-  rw [hd, ← VG.Proof.MlKem.bytesAt_slice _ _ hi', hb, VG.Proof.MlKem.bytesAt_slice _ _ hi', ← hσ, pa_add]
+    exact congrArg (fun o => pa s (.rbx, o)) (by simp only [oP]; omega_using [])
+  have hj' : 1024 * j + 1024 ≤ 1024 * m := by omega_using [hj]
+  rw [hd, ← VG.Proof.MlKem.bytesAt_slice _ _ hj', hb, VG.Proof.MlKem.bytesAt_slice _ _ hj', ← hσ, pa_add]
   simp only [pa, e2]
-  rw [show p.skLen + 1024 * (p.ℓ + p.k) + 1024 * i = p.skLen + 1024 * j by omega_using [hj]]
+  rw [show matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + i) + 1024 * j =
+    matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + (i + j)) by omega_using []]
+
+theorem copyT0_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (hf : σ.gpr .r9 ≠ 0)
+    (hD : D < 2 ^ 32) (hc : pkChk p = true) {r : Nat} (hr : r < p.k) (h : ID p D SL σ p.ℓ p.k r s) :
+    WP isa (copyT0 p r) s (ID p D SL σ p.ℓ p.k (r + 1)) := by
+  obtain ⟨hcp, -, -, hsz⟩ := pkChk_spec hc
+  refine WP.mono (copyPolys_ok hpre hf hD hsz (m := 1) hr (by omega_using []) (hcp r hr).1 h.im.st)
+    fun s' ⟨hP, _, hq⟩ => ?_
+  have I := h.step hP (hcp r hr).2
+  exact ⟨I.im, I.s1, I.s2, Fam.snoc I.t0 (hq 0 (by decide) _ ((hpre.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 hf).polys.1 r hr))⟩
 
 /-- The flag at `FL` is the entry's `r9`. -/
 theorem testFlag_ok {D : Nat} {σ s : State} (ht : Top σ s) (hin : InRegions (s.rd ++ s.wr) (pa s (sc oFL)) 8) :
@@ -929,14 +956,14 @@ theorem testFlag_ok {D : Nat} {σ s : State} (ht : Top σ s) (hin : InRegions (s
 theorem t0s_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : dChk p = true)
     (hk : pkChk p = true) {σ s : State} (hpre : (signKS p D SL).pre σ) (h : ID p D SL σ p.ℓ p.k 0 s) :
     WP isa (t0s P p) s (ID p D SL σ p.ℓ p.k p.k) := by
-  have hk' := hk
-  simp only [pkChk, Bool.and_eq_true] at hk'
-  obtain ⟨⟨⟨⟨⟨⟨-, -⟩, hid⟩, hin⟩, -⟩, -⟩, -⟩ := hk'
+  obtain ⟨-, hid, hin, -⟩ := pkChk_spec hk
   unfold t0s
   refine WP.seq (WP.mono (testFlag_ok (D := D) h.im.st.top (h.im.st.lay.iR hin)) fun s1 ⟨hP1, _, _, hz⟩ => ?_)
   have h1 := h.step hP1 hid
   refine WP.ite (M := isa) (!(σ.gpr .r9 == 0)) (show s1.zf.map (!·) = _ by rw [hz]; rfl) (fun hb => ?_) fun _ => ?_
-  · exact copyKey_ok hpre (by simpa using hb) hP.hD' hk h1
+  · refine WP.mono (seqR_ok (I := fun i => ID p D SL σ p.ℓ p.k i) p.k 0
+      (fun i _ hi s hs => copyT0_ok hpre (by simpa using hb) hP.hD' hk (by omega_using [hi]) hs) s1 h1) fun s2 hs2 => ?_
+    rwa [Nat.zero_add] at hs2
   · refine WP.mono (seqR_ok (I := fun i => ID p D SL σ p.ℓ p.k i) p.k 0
       (fun i _ hi s hs => decT0_ok hP hc (by omega_using [hi]) hs) s1 h1) fun s2 hs2 => ?_
     rwa [Nat.zero_add] at hs2
@@ -1200,14 +1227,11 @@ theorem dec_tr {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {p
       ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases _)]; exact hq.1⟩)
     (ipAt_tr (t := ntt) hP.ntt hP.sl.ntt h2)) (fun _ _ h => ⟨h, trivial, trivial⟩) fun _ _ h => h
 
-/-- Two runs agree on the flag: whether they copy `t̂₀` from a prepared key or decode it. -/
+/-- Two runs agree on the flag: whether they copy `t̂₀` from the key's rows or decode it. -/
 theorem t0s_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : dChk p = true)
     (hk : pkChk p = true) {E : State → State → Prop} :
     RelCT isa (RS p D SL E fun σ s => ID p D SL σ p.ℓ p.k 0 s) (t0s P p) (RS p D SL E fun σ s => ID p D SL σ p.ℓ p.k p.k s) := by
-  have hk' := hk
-  simp only [pkChk, Bool.and_eq_true] at hk'
-  obtain ⟨⟨⟨⟨⟨⟨hcp, -⟩, hid⟩, hin⟩, -⟩, -⟩, -⟩ := hk'
-  obtain ⟨-, -, -, h0, hn, hd, hs, hsr⟩ := copyChk_spec hcp
+  obtain ⟨hcp, hid, hin, -⟩ := pkChk_spec hk
   have hs' := dChk_spec hc
   unfold t0s
   let J : State → State → Prop := fun σ s => ID p D SL σ p.ℓ p.k 0 s ∧ s.zf = some (σ.gpr .r9 == 0)
@@ -1220,16 +1244,19 @@ theorem t0s_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : dC
   · obtain ⟨σ₁, σ₂, _, _, hpub, _, ⟨_, z₁⟩, ⟨_, z₂⟩⟩ := h
     show x.zf.map (!·) = y.zf.map (!·)
     rw [z₁, z₂, hpub.1.2.2.2.2.2.2.2]
-  · refine RelCT.mono (liftR (I := fun σ s => ID p D SL σ p.ℓ p.k 0 s ∧ σ.gpr .r9 ≠ 0)
-        (fun σ s hpre h => copyKey_ok hpre h.2 hP.hD' hk h.1)
+  · refine RelCT.mono (seqR_tr (R := fun i => RS p D SL E fun σ s => ID p D SL σ p.ℓ p.k i s ∧ σ.gpr .r9 ≠ 0) p.k 0
+        fun i _ hi => ?_) (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩, hb⟩ => ?_)
+        fun x y h => by rw [Nat.zero_add] at h; exact h.mono (fun _ _ h => h) fun _ _ h => h.1
+    · have hi' : i < p.k := by omega_using [hi]
+      obtain ⟨-, -, -, h0, hn, hd, hs, hsr⟩ := copyChk_spec (hcp i hi').1
+      exact liftR (fun σ s hpre h => WP.mono (copyT0_ok hpre h.2 hP.hD' hk hi' h.1) fun _ h' => ⟨h', h.2⟩)
         (RelCT.mono (copy_tr h0 hn hd hs hsr (P := fun x y => LRel D SL (sgR p) (sgW p) x y) fun x y h =>
             ⟨h.regs (.rbx, scrLen p) (by simp [sgR, sgW]), h.regs (.rbp, p.skLen) (by simp [sgR, sgW])⟩)
-          (fun x y h => h.lrel fun _ _ h => h.1.im.st) fun _ _ _ => trivial))
-        (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩, hb⟩ => ?_) fun _ _ h => h
-    have hb' : x.zf.map (!·) = some true := hb
-    rw [z₁] at hb'
-    have f₁ : σ₁.gpr .r9 ≠ 0 := by simpa using hb'
-    exact ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, f₁⟩, ⟨i₂, hpub.1.2.2.2.2.2.2.2 ▸ f₁⟩⟩
+          (fun x y h => h.lrel fun _ _ h => h.1.im.st) fun _ _ _ => trivial)
+    · have hb' : x.zf.map (!·) = some true := hb
+      rw [z₁] at hb'
+      have f₁ : σ₁.gpr .r9 ≠ 0 := by simpa using hb'
+      exact ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨i₁, f₁⟩, ⟨i₂, hpub.1.2.2.2.2.2.2.2 ▸ f₁⟩⟩
   · exact RelCT.mono (seqR_tr (R := fun i => RS p D SL E fun σ s => ID p D SL σ p.ℓ p.k i s) p.k 0 fun i _ hi =>
       liftT (fun _ _ h => h.im.st) (fun _ _ _ h => decT0_ok hP hc (by omega_using [hi]) h)
         (dec_tr hP (by decide) (by decide) (hs'.2.2.1 i (by omega_using [hi])).1))

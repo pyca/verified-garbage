@@ -7,11 +7,10 @@ import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 public import VerifiedGarbage.Impl.MlDsa.Arm.Message
 public import VerifiedGarbage.Proof.MlDsa.Arm.Message.Layout
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sha3.Arm.Stream.Absorb
 public import VerifiedGarbage.Proof.MlKem.Arm.CallF
@@ -46,6 +45,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
@@ -60,21 +60,19 @@ theorem skLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.skLen ∧ p.skLen 
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;> decide
 
-theorem secretKeyLen_bounds {p : Params} (hp : p ∈ params) (prepared : Bool) :
-    128 ≤ secretKeyLen p prepared ∧ secretKeyLen p prepared < 2 ^ 16 := by
+theorem secretKeyLen_bounds {p : Params} (hp : p ∈ params) (kf : KeyForm) :
+    128 ≤ keySize p p.skLen kf ∧ keySize p p.skLen kf < 2 ^ 17 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> cases prepared <;> decide
+  rcases hp with rfl | rfl | rfl <;> cases kf <;> decide
 
-theorem publicKeyLen_bounds {p : Params} (hp : p ∈ params) (prepared : Bool) :
-    128 ≤ publicKeyLen p prepared ∧ publicKeyLen p prepared < 2 ^ 16 := by
+theorem publicKeyLen_bounds {p : Params} (hp : p ∈ params) (kf : KeyForm) :
+    128 ≤ keySize p p.pkLen kf ∧ keySize p p.pkLen kf < 2 ^ 17 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> cases prepared <;> decide
+  rcases hp with rfl | rfl | rfl <;> cases kf <;> decide
 
-theorem skLen_le {p : Params} (prepared : Bool) : p.skLen ≤ secretKeyLen p prepared := by
-  cases prepared <;> simp [secretKeyLen, preparedSecretKeyBytes]
+theorem skLen_le {p : Params} (kf : KeyForm) : p.skLen ≤ keySize p p.skLen kf := len_le_size p _ kf
 
-theorem pkLen_le {p : Params} (prepared : Bool) : p.pkLen ≤ publicKeyLen p prepared := by
-  cases prepared <;> simp [publicKeyLen, preparedPublicKeyBytes]
+theorem pkLen_le {p : Params} (kf : KeyForm) : p.pkLen ≤ keySize p p.pkLen kf := len_le_size p _ kf
 
 section
 variable (s : State)
@@ -96,15 +94,15 @@ theorem stackArgAddr0 (s : State) : stackArgAddr s 0 = State.addr s.sp := by
 
 /-! ## Signing -/
 
-/-- The precondition of `signMessageContract p Arm.abi 52` (`prepared` false) and of
-`preparedSignMessageContract p Arm.abi 52` (`prepared` true). -/
-structure SPre (p : Params) (prepared : Bool) (s : State) : Prop where
+/-- The precondition of `signMessageContract p Arm.abi 52` (`kf` `.encoded`) and of
+`matrixSignMessageContract p Arm.abi 52` (`kf` `.matrix`). -/
+structure SPre (p : Params) (kf : KeyForm) (s : State) : Prop where
   sp : 52 ≤ s.sp.toNat
   spA : s.sp.toNat + 16 ≤ 2 ^ 32
-  rd : s.rd = [rKey s (secretKeyLen p prepared), rMsg s, rCtx s, ⟨sArg s 1, 32⟩, rArgs s 16]
+  rd : s.rd = [rKey s (keySize p p.skLen kf), rMsg s, rCtx s, ⟨sArg s 1, 32⟩, rArgs s 16]
   wr : s.wr = [⟨sArg s 2, p.sigLen⟩, ⟨sArg s 3, mScrLen p⟩]
-  skSig : (rKey s (secretKeyLen p prepared)).Disjoint ⟨sArg s 2, p.sigLen⟩
-  skScr : (rKey s (secretKeyLen p prepared)).Disjoint ⟨sArg s 3, mScrLen p⟩
+  skSig : (rKey s (keySize p p.skLen kf)).Disjoint ⟨sArg s 2, p.sigLen⟩
+  skScr : (rKey s (keySize p p.skLen kf)).Disjoint ⟨sArg s 3, mScrLen p⟩
   msgSig : (rMsg s).Disjoint ⟨sArg s 2, p.sigLen⟩
   msgScr : (rMsg s).Disjoint ⟨sArg s 3, mScrLen p⟩
   ctxSig : (rCtx s).Disjoint ⟨sArg s 2, p.sigLen⟩
@@ -114,22 +112,22 @@ structure SPre (p : Params) (prepared : Bool) (s : State) : Prop where
   sigScr : Region.Disjoint ⟨sArg s 2, p.sigLen⟩ ⟨sArg s 3, mScrLen p⟩
   sigArgs : Region.Disjoint ⟨sArg s 2, p.sigLen⟩ (rArgs s 16)
   scrArgs : Region.Disjoint ⟨sArg s 3, mScrLen p⟩ (rArgs s 16)
-  stkSk : (rStk s).Disjoint (rKey s (secretKeyLen p prepared))
+  stkSk : (rStk s).Disjoint (rKey s (keySize p p.skLen kf))
   stkMsg : (rStk s).Disjoint (rMsg s)
   stkCtx : (rStk s).Disjoint (rCtx s)
   stkRnd : (rStk s).Disjoint ⟨sArg s 1, 32⟩
   stkSig : (rStk s).Disjoint ⟨sArg s 2, p.sigLen⟩
   stkScr : (rStk s).Disjoint ⟨sArg s 3, mScrLen p⟩
   stkArgs : (rStk s).Disjoint (rArgs s 16)
-  nSk : (s.gpr .r0).toNat + secretKeyLen p prepared ≤ 2 ^ 32
+  nSk : (s.gpr .r0).toNat + keySize p p.skLen kf ≤ 2 ^ 32
   nMsg : (s.gpr .r1).toNat + (s.gpr .r2).toNat ≤ 2 ^ 32
   nCtx : (s.gpr .r3).toNat + (stackArg s 0).toNat ≤ 2 ^ 32
   nRnd : (stackArg s 1).toNat + 32 ≤ 2 ^ 32
   nSig : (stackArg s 2).toNat + p.sigLen ≤ 2 ^ 32
   nScr : (stackArg s 3).toNat + mScrLen p ≤ 2 ^ 32
-  key : SecretKeyOk p prepared s.mem (State.addr (s.gpr .r0))
+  key : SecretHolds p kf s.mem (State.addr (s.gpr .r0))
 
-theorem sPre_of {p : Params} {s : State} (h : (signMessageContract p Arm.abi 52).pre s) : SPre p false s := by
+theorem sPre_of {p : Params} {s : State} (h : (signMessageContract p Arm.abi 52).pre s) : SPre p .encoded s := by
   sig_pre [signMessageContract, signMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
   obtain ⟨a1, a2, a3, a4, a5, h⟩ := h
   obtain ⟨a6, a7, a8, a9, a10, h⟩ := h
@@ -138,11 +136,11 @@ theorem sPre_of {p : Params} {s : State} (h : (signMessageContract p Arm.abi 52)
   obtain ⟨a21, a22, a23, a24, a25, h⟩ := h
   obtain ⟨a26, a27, a28⟩ := h
   exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22,
-    a23, a24, a25, a26, a27, a28, fun h => absurd h (by decide)⟩
+    a23, a24, a25, a26, a27, a28, trivial⟩
 
-theorem sPre_of_prepared {p : Params} {s : State} (h : (preparedSignMessageContract p Arm.abi 52).pre s) :
-    SPre p true s := by
-  sig_pre [preparedSignMessageContract, preparedSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+theorem sPre_of_matrix {p : Params} {s : State} (h : (matrixSignMessageContract p Arm.abi 52).pre s) :
+    SPre p .matrix s := by
+  sig_pre [matrixSignMessageContract, matrixSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨a1, a2, a3, a4, a5, h⟩ := h
   obtain ⟨a6, a7, a8, a9, a10, h⟩ := h
@@ -151,13 +149,13 @@ theorem sPre_of_prepared {p : Params} {s : State} (h : (preparedSignMessageContr
   obtain ⟨a21, a22, a23, a24, a25, h⟩ := h
   obtain ⟨a26, a27, a28, a29⟩ := h
   exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22,
-    a23, a24, a25, a26, a27, a28, fun _ => a29⟩
+    a23, a24, a25, a26, a27, a28, a29⟩
 
 /-- The layout of a run of `sign_message` from `s`. -/
-def slay (p : Params) (prepared : Bool) (s : State) : Lay where
+def slay (p : Params) (kf : KeyForm) (s : State) : Lay where
   SP := s.sp
   key := s.gpr .r0
-  keyLen := secretKeyLen p prepared
+  keyLen := keySize p p.skLen kf
   msg := s.gpr .r1
   len := s.gpr .r2
   ctx := s.gpr .r3
@@ -170,45 +168,45 @@ def slay (p : Params) (prepared : Bool) (s : State) : Lay where
   rd := s.rd
   wr := s.wr
 
-theorem slay_ok {p : Params} {prepared : Bool} (hp : p ∈ params) {s : State} (h : SPre p prepared s)
-    (h8 : (stackArg s 0).toNat < 256) : (slay p prepared s).Ok :=
-  ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], secretKeyLen_bounds hp prepared, h.sp, h.nScr, by simp [slay, h.wr], by simp [slay, h.rd],
+theorem slay_ok {p : Params} {kf : KeyForm} (hp : p ∈ params) {s : State} (h : SPre p kf s)
+    (h8 : (stackArg s 0).toNat < 256) : (slay p kf s).Ok :=
+  ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], secretKeyLen_bounds hp kf, h.sp, h.nScr, by simp [slay, h.wr], by simp [slay, h.rd],
     by simp [slay, h.rd], by simp [slay, h.rd], h.skScr.symm, h.msgScr.symm, h.ctxScr.symm, h.stkScr,
     h.stkSk, h.stkMsg, h.stkCtx, h.nSk, h.nMsg, h.nCtx⟩
 
 /-! ## Verification with a cached `tr` -/
 
-/-- The precondition of `verifyMessageCachedContract p Arm.abi 52` (`prepared` false) and of
-`preparedVerifyMessageContract p Arm.abi 52` (`prepared` true). -/
-structure CPre (p : Params) (prepared : Bool) (s : State) : Prop where
+/-- The precondition of `verifyMessageCachedContract p Arm.abi 52` (`kf` `.encoded`) and of
+`matrixVerifyMessageContract p Arm.abi 52` (`kf` `.matrix`). -/
+structure CPre (p : Params) (kf : KeyForm) (s : State) : Prop where
   sp : 52 ≤ s.sp.toNat
   spA : s.sp.toNat + 16 ≤ 2 ^ 32
-  rd : s.rd = [rKey s (publicKeyLen p prepared), rMsg s, rCtx s, ⟨sArg s 1, p.sigLen⟩, ⟨sArg s 3, 64⟩, rArgs s 16]
+  rd : s.rd = [rKey s (keySize p p.pkLen kf), rMsg s, rCtx s, ⟨sArg s 1, p.sigLen⟩, ⟨sArg s 3, 64⟩, rArgs s 16]
   wr : s.wr = [⟨sArg s 2, mScrLen p⟩]
-  pkScr : (rKey s (publicKeyLen p prepared)).Disjoint ⟨sArg s 2, mScrLen p⟩
+  pkScr : (rKey s (keySize p p.pkLen kf)).Disjoint ⟨sArg s 2, mScrLen p⟩
   msgScr : (rMsg s).Disjoint ⟨sArg s 2, mScrLen p⟩
   ctxScr : (rCtx s).Disjoint ⟨sArg s 2, mScrLen p⟩
   sigScr : Region.Disjoint ⟨sArg s 1, p.sigLen⟩ ⟨sArg s 2, mScrLen p⟩
   scrTr : Region.Disjoint ⟨sArg s 2, mScrLen p⟩ ⟨sArg s 3, 64⟩
   scrArgs : Region.Disjoint ⟨sArg s 2, mScrLen p⟩ (rArgs s 16)
-  stkPk : (rStk s).Disjoint (rKey s (publicKeyLen p prepared))
+  stkPk : (rStk s).Disjoint (rKey s (keySize p p.pkLen kf))
   stkMsg : (rStk s).Disjoint (rMsg s)
   stkCtx : (rStk s).Disjoint (rCtx s)
   stkSig : (rStk s).Disjoint ⟨sArg s 1, p.sigLen⟩
   stkScr : (rStk s).Disjoint ⟨sArg s 2, mScrLen p⟩
   stkTr : (rStk s).Disjoint ⟨sArg s 3, 64⟩
   stkArgs : (rStk s).Disjoint (rArgs s 16)
-  nPk : (s.gpr .r0).toNat + publicKeyLen p prepared ≤ 2 ^ 32
+  nPk : (s.gpr .r0).toNat + keySize p p.pkLen kf ≤ 2 ^ 32
   nMsg : (s.gpr .r1).toNat + (s.gpr .r2).toNat ≤ 2 ^ 32
   nCtx : (s.gpr .r3).toNat + (stackArg s 0).toNat ≤ 2 ^ 32
   nSig : (stackArg s 1).toNat + p.sigLen ≤ 2 ^ 32
   nScr : (stackArg s 2).toNat + mScrLen p ≤ 2 ^ 32
   nTr : (stackArg s 3).toNat + 64 ≤ 2 ^ 32
   tr : Spec.Sha3.bytesAt s.mem (sArg s 3) 64 = pkTr (Spec.Sha3.bytesAt s.mem (State.addr (s.gpr .r0)) p.pkLen)
-  key : PublicKeyOk p prepared s.mem (State.addr (s.gpr .r0))
+  key : PublicHolds p kf s.mem (State.addr (s.gpr .r0))
 
 theorem cPre_of {p : Params} {s : State} (h : (verifyMessageCachedContract p Arm.abi 52).pre s) :
-    CPre p false s := by
+    CPre p .encoded s := by
   sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨a1, a2, a3, a4, a5, h⟩ := h
@@ -217,11 +215,11 @@ theorem cPre_of {p : Params} {s : State} (h : (verifyMessageCachedContract p Arm
   obtain ⟨a16, a17, a18, a19, a20, h⟩ := h
   obtain ⟨a21, a22, a23, a24⟩ := h
   exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22,
-    a23, a24, fun h => absurd h (by decide)⟩
+    a23, a24, trivial⟩
 
-theorem cPre_of_prepared {p : Params} {s : State} (h : (preparedVerifyMessageContract p Arm.abi 52).pre s) :
-    CPre p true s := by
-  sig_pre [preparedVerifyMessageContract, preparedVerifyMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+theorem cPre_of_matrix {p : Params} {s : State} (h : (matrixVerifyMessageContract p Arm.abi 52).pre s) :
+    CPre p .matrix s := by
+  sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
   obtain ⟨a1, a2, a3, a4, a5, h⟩ := h
   obtain ⟨a6, a7, a8, a9, a10, h⟩ := h
@@ -229,13 +227,13 @@ theorem cPre_of_prepared {p : Params} {s : State} (h : (preparedVerifyMessageCon
   obtain ⟨a16, a17, a18, a19, a20, h⟩ := h
   obtain ⟨a21, a22, a23, a24, a25⟩ := h
   exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22,
-    a23, a25, fun _ => a24⟩
+    a23, a25, a24⟩
 
 /-- The layout of a run of `verify_message_cached` from `s` (`tr` in the slot of `rnd`). -/
-def clay (p : Params) (prepared : Bool) (s : State) : Lay where
+def clay (p : Params) (kf : KeyForm) (s : State) : Lay where
   SP := s.sp
   key := s.gpr .r0
-  keyLen := publicKeyLen p prepared
+  keyLen := keySize p p.pkLen kf
   msg := s.gpr .r1
   len := s.gpr .r2
   ctx := s.gpr .r3
@@ -248,9 +246,9 @@ def clay (p : Params) (prepared : Bool) (s : State) : Lay where
   rd := s.rd
   wr := s.wr
 
-theorem clay_ok {p : Params} {prepared : Bool} (hp : p ∈ params) {s : State} (h : CPre p prepared s)
-    (h8 : (stackArg s 0).toNat < 256) : (clay p prepared s).Ok :=
-  ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], publicKeyLen_bounds hp prepared, h.sp, h.nScr, by simp [clay, h.wr], by simp [clay, h.rd],
+theorem clay_ok {p : Params} {kf : KeyForm} (hp : p ∈ params) {s : State} (h : CPre p kf s)
+    (h8 : (stackArg s 0).toNat < 256) : (clay p kf s).Ok :=
+  ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], publicKeyLen_bounds hp kf, h.sp, h.nScr, by simp [clay, h.wr], by simp [clay, h.rd],
     by simp [clay, h.rd], by simp [clay, h.rd], h.pkScr.symm, h.msgScr.symm, h.ctxScr.symm, h.stkScr,
     h.stkPk, h.stkMsg, h.stkCtx, h.nPk, h.nMsg, h.nCtx⟩
 
@@ -607,13 +605,14 @@ open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.Arm (push2_frame push2_arg addr_sub view_gpr below)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- A signing function on `μ` that `sign_message` can call. -/
-structure SignFn (p : Params) (prepared : Bool) (c : Prog isa) : Prop where
-  ok : ∀ s, (Sign.signE p prepared 44).pre s → ∃ t s', Exec isa c s t s' ∧ Arm.target.abiPreserved s s' ∧
-    (Sign.signE p prepared 44).post s s'
-  ct : ConstantTime isa (Sign.signE p prepared 44).pre (Sign.signE p prepared 44).pub c
+structure SignFn (p : Params) (kf : KeyForm) (c : Prog isa) : Prop where
+  ok : ∀ s, (Sign.signE p kf 44).pre s → ∃ t s', Exec isa c s t s' ∧ Arm.target.abiPreserved s s' ∧
+    (Sign.signE p kf 44).post s s'
+  ct : ConstantTime isa (Sign.signE p kf 44).pre (Sign.signE p kf 44).pub c
   su : stackUse c ≤ 44
 
 /-- The size of the working space of the functions on `μ`. -/
@@ -725,13 +724,13 @@ theorem storeWords_bytes {t : State} (h8 : 8 ≤ t.sp.toNat) {a : Addr} {n : Nat
   Proof.MlKem.bytesAt_frame (push2_frame h8) (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; exact hd) hn
 
-/-- The precondition of `Sign.signE p prepared 44`, from its facts. -/
-theorem signC_pre {p : Params} {prepared : Bool} {E : State} (sp : 44 ≤ E.sp.toNat) (sp4 : E.sp.toNat + 4 ≤ 2 ^ 32)
-    (rd : E.rd = [⟨State.addr (E.gpr .r0), secretKeyLen p prepared⟩, ⟨State.addr (E.gpr .r1), 64⟩, ⟨State.addr (E.gpr .r2), 32⟩,
+/-- The precondition of `Sign.signE p kf 44`, from its facts. -/
+theorem signC_pre {p : Params} {kf : KeyForm} {E : State} (sp : 44 ≤ E.sp.toNat) (sp4 : E.sp.toNat + 4 ≤ 2 ^ 32)
+    (rd : E.rd = [⟨State.addr (E.gpr .r0), keySize p p.skLen kf⟩, ⟨State.addr (E.gpr .r1), 64⟩, ⟨State.addr (E.gpr .r2), 32⟩,
       ⟨stackArgAddr E 0, 4⟩])
     (wr : E.wr = [⟨State.addr (E.gpr .r3), p.sigLen⟩, ⟨State.addr (stackArg E 0), sScr p⟩])
-    (d03 : Region.Disjoint ⟨State.addr (E.gpr .r0), secretKeyLen p prepared⟩ ⟨State.addr (E.gpr .r3), p.sigLen⟩)
-    (d0s : Region.Disjoint ⟨State.addr (E.gpr .r0), secretKeyLen p prepared⟩ ⟨State.addr (stackArg E 0), sScr p⟩)
+    (d03 : Region.Disjoint ⟨State.addr (E.gpr .r0), keySize p p.skLen kf⟩ ⟨State.addr (E.gpr .r3), p.sigLen⟩)
+    (d0s : Region.Disjoint ⟨State.addr (E.gpr .r0), keySize p p.skLen kf⟩ ⟨State.addr (stackArg E 0), sScr p⟩)
     (d13 : Region.Disjoint ⟨State.addr (E.gpr .r1), 64⟩ ⟨State.addr (E.gpr .r3), p.sigLen⟩)
     (d1s : Region.Disjoint ⟨State.addr (E.gpr .r1), 64⟩ ⟨State.addr (stackArg E 0), sScr p⟩)
     (d23 : Region.Disjoint ⟨State.addr (E.gpr .r2), 32⟩ ⟨State.addr (E.gpr .r3), p.sigLen⟩)
@@ -739,17 +738,17 @@ theorem signC_pre {p : Params} {prepared : Bool} {E : State} (sp : 44 ≤ E.sp.t
     (d3s : Region.Disjoint ⟨State.addr (E.gpr .r3), p.sigLen⟩ ⟨State.addr (stackArg E 0), sScr p⟩)
     (d3a : Region.Disjoint ⟨State.addr (E.gpr .r3), p.sigLen⟩ ⟨stackArgAddr E 0, 4⟩)
     (dsa : Region.Disjoint ⟨State.addr (stackArg E 0), sScr p⟩ ⟨stackArgAddr E 0, 4⟩)
-    (k0 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨State.addr (E.gpr .r0), secretKeyLen p prepared⟩)
+    (k0 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨State.addr (E.gpr .r0), keySize p p.skLen kf⟩)
     (k1 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨State.addr (E.gpr .r1), 64⟩)
     (k2 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨State.addr (E.gpr .r2), 32⟩)
     (k3 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨State.addr (E.gpr .r3), p.sigLen⟩)
     (ks : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨State.addr (stackArg E 0), sScr p⟩)
     (_ka : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 44, 44⟩ ⟨stackArgAddr E 0, 4⟩)
-    (n0 : (E.gpr .r0).toNat + secretKeyLen p prepared ≤ 2 ^ 32) (n1 : (E.gpr .r1).toNat + 64 ≤ 2 ^ 32)
+    (n0 : (E.gpr .r0).toNat + keySize p p.skLen kf ≤ 2 ^ 32) (n1 : (E.gpr .r1).toNat + 64 ≤ 2 ^ 32)
     (n2 : (E.gpr .r2).toNat + 32 ≤ 2 ^ 32) (n3 : (E.gpr .r3).toNat + p.sigLen ≤ 2 ^ 32)
     (ns : (stackArg E 0).toNat + sScr p ≤ 2 ^ 32)
-    (hk : SecretKeyOk p prepared E.mem (State.addr (E.gpr .r0))) :
-    (Sign.signE p prepared 44).pre E := by
+    (hk : SecretHolds p kf E.mem (State.addr (E.gpr .r0))) :
+    (Sign.signE p kf 44).pre E := by
   obtain e : sScr p = Sign.scrLen p := Nat.mul_comm _ _
   rw [e] at wr d0s d1s d2s d3s dsa ks ns
   exact ⟨rd, wr, d03, d0s, d13, d1s, d23, d2s, d3s, d3a, dsa, k0, k1, k2, k3, ks, n0, n1, n2, n3, ns, sp, sp4, hk⟩
@@ -759,7 +758,7 @@ abbrev signArgs : List (Reg × Arg) := [(.r0, .slot fKey), (.r1, .off oMU), (.r2
   (.r12, .slot fScr)]
 
 section
-variable {p : Params} {prepared : Bool} {s : State}
+variable {p : Params} {kf : KeyForm} {s : State}
 
 /-- The working space of the functions on `μ`: the start of `scratch`. -/
 theorem sScr_sub (p : Params) (b : Addr) : Region.Sub ⟨b, sScr p⟩ ⟨b, mScrLen p⟩ :=
@@ -785,15 +784,15 @@ theorem argR_sub {L : Lay} {t : State} (ht : t.sp = L.SP) : Region.Sub (argR t) 
   simp only [argR, ht]; exact Offset.sub_below _ (by omega_arith) (by omega_arith)
 
 /-- The regions the signing function on `μ` reads and writes. -/
-abbrev signRd (p : Params) (prepared : Bool) (s : State) : List Region :=
-  [⟨State.addr (s.gpr .r0), secretKeyLen p prepared⟩, ⟨(slay p prepared s).MU, 64⟩, ⟨State.addr (stackArg s 1), 32⟩]
+abbrev signRd (p : Params) (kf : KeyForm) (s : State) : List Region :=
+  [⟨State.addr (s.gpr .r0), keySize p p.skLen kf⟩, ⟨(slay p kf s).MU, 64⟩, ⟨State.addr (stackArg s 1), 32⟩]
 abbrev signWr (p : Params) (s : State) : List Region :=
   [⟨State.addr (stackArg s 2), p.sigLen⟩, ⟨State.addr (stackArg s 3), sScr p⟩]
 
 /-- The registers after the moves of the arguments. -/
-theorem signRegs_of (hL : (slay p prepared s).Ok) {g : Reg → BitVec 32} {m₀ : Mem} {t t1 : State}
-    (hc : Ctx (slay p prepared s) g m₀ t) (hm : (∀ da ∈ signArgs, t1.gpr da.1 = da.2.val t)) :
-    t1.gpr .r0 = s.gpr .r0 ∧ t1.gpr .r1 = (slay p prepared s).X32 + BitVec.ofNat 32 840 ∧ t1.gpr .r2 = stackArg s 1 ∧
+theorem signRegs_of (hL : (slay p kf s).Ok) {g : Reg → BitVec 32} {m₀ : Mem} {t t1 : State}
+    (hc : Ctx (slay p kf s) g m₀ t) (hm : (∀ da ∈ signArgs, t1.gpr da.1 = da.2.val t)) :
+    t1.gpr .r0 = s.gpr .r0 ∧ t1.gpr .r1 = (slay p kf s).X32 + BitVec.ofNat 32 840 ∧ t1.gpr .r2 = stackArg s 1 ∧
       t1.gpr .r3 = stackArg s 2 ∧ t1.gpr .r12 = stackArg s 3 := by
   obtain e0 := hm (.r0, .slot fKey) (by simp)
   obtain e1 := hm (.r1, .off oMU) (by simp)
@@ -809,25 +808,25 @@ theorem signRegs_of (hL : (slay p prepared s).Ok) {g : Reg → BitVec 32} {m₀ 
   exact ⟨e0, e1, e2, e3, e4⟩
 
 /-- The precondition of the signing function on `μ`, on entry to it. -/
-theorem signK_pre (hp : p ∈ params) (h : SPre p prepared s) (h8 : (stackArg s 0).toNat < 256) {g : Reg → BitVec 32}
-    {m₀ : Mem} {t t1 : State} (hc : Ctx (slay p prepared s) g m₀ t)
+theorem signK_pre (hp : p ∈ params) (h : SPre p kf s) (h8 : (stackArg s 0).toNat < 256) {g : Reg → BitVec 32}
+    {m₀ : Mem} {t t1 : State} (hc : Ctx (slay p kf s) g m₀ t)
     (hA : ∀ da ∈ signArgs, t1.gpr da.1 = da.2.val t) (hsp1 : t1.sp = s.sp) (hm1 : t1.mem = t.mem)
-    (hk : SecretKeyOk p prepared t.mem (State.addr (s.gpr .r0))) :
-    (Sign.signE p prepared 44).pre
-      ((pushed [.r12, .lr] t1).callEntry.withRegions (signRd p prepared s ++ [argR t1]) (signWr p s)) := by
+    (hk : SecretHolds p kf t.mem (State.addr (s.gpr .r0))) :
+    (Sign.signE p kf 44).pre
+      ((pushed [.r12, .lr] t1).callEntry.withRegions (signRd p kf s ++ [argR t1]) (signWr p s)) := by
   obtain hL := slay_ok hp h h8
   obtain ⟨e0, e1, e2, e3, e4⟩ := signRegs_of hL hc hA
   obtain h8' : 8 ≤ t1.sp.toNat := by rw [hsp1]; have := h.sp; omega_arith
-  obtain ⟨a0, a1, -⟩ := push2_arg (t := (pushed [.r12, .lr] t1).callEntry.withRegions (signRd p prepared s ++ [argR t1])
+  obtain ⟨a0, a1, -⟩ := push2_arg (t := (pushed [.r12, .lr] t1).callEntry.withRegions (signRd p kf s ++ [argR t1])
     (signWr p s)) h8' rfl rfl
   obtain hmu := mu_eq hL
   obtain hsub := sScr_sub p (State.addr (stackArg s 3))
-  obtain hmuS : Region.Sub ⟨(slay p prepared s).MU, 64⟩ ⟨State.addr (stackArg s 3), mScrLen p⟩ := (mu_within hL).sub
-  obtain eSP : ((pushed [.r12, .lr] t1).callEntry.withRegions (signRd p prepared s ++ [argR t1]) (signWr p s)).sp =
+  obtain hmuS : Region.Sub ⟨(slay p kf s).MU, 64⟩ ⟨State.addr (stackArg s 3), mScrLen p⟩ := (mu_within hL).sub
+  obtain eSP : ((pushed [.r12, .lr] t1).callEntry.withRegions (signRd p kf s ++ [argR t1]) (signWr p s)).sp =
       s.sp - BitVec.ofNat 32 8 := by
     simp only [State.withRegions_sp, State.callEntry_sp, VG.Arm.pushed_sp, hsp1]; rfl
-  obtain kE := stkE_sub (L := slay p prepared s) hL
-  obtain kA := argR_sub (L := slay p prepared s) (t := t1) hsp1
+  obtain kE := stkE_sub (L := slay p kf s) hL
+  obtain kA := argR_sub (L := slay p kf s) (t := t1) hsp1
   simp only [slay] at kE kA
   obtain hstk : ∀ {r : Region}, (rStk s).Disjoint r → Region.Disjoint ⟨State.addr (s.sp - BitVec.ofNat 32 8) -
       BitVec.ofNat 64 44, 44⟩ r := fun hr => hr.sub_left kE
@@ -841,7 +840,7 @@ theorem signK_pre (hp : p ∈ params) (h : SPre p prepared s) (h8 : (stackArg s 
   · exact h.skSig
   · exact h.skScr.sub_right hsub
   · exact h.sigScr.symm.sub_left hmuS
-  · exact (x_sScr hL rfl (by omega_arith) : Region.Disjoint ⟨(slay p prepared s).X + BitVec.ofNat 64 840, 64⟩ _)
+  · exact (x_sScr hL rfl (by omega_arith) : Region.Disjoint ⟨(slay p kf s).X + BitVec.ofNat 64 840, 64⟩ _)
   · exact h.rndSig
   · exact h.rndScr.sub_right hsub
   · exact h.sigScr.sub_right hsub
@@ -860,35 +859,31 @@ theorem signK_pre (hp : p ∈ params) (h : SPre p prepared s) (h8 : (stackArg s 
   · exact h.nRnd
   · exact h.nSig
   · have := h.nScr; simp only [mScrLen, sScr, messageScratchWords] at this ⊢; omega_arith
-  · intro hp'
-    subst hp'
-    obtain bk : Region.Sub (below t1 8) (slay p true s).STK := below_stk hsp1
-    have e : secretKeyLen p true = preparedSecretKeyBytes p := rfl
+  · obtain bk : Region.Sub (below t1 8) (slay p kf s).STK := below_stk hsp1
     obtain dk := h.stkSk.symm.sub_right bk
     have nk := h.nSk
-    rw [e] at dk nk
-    refine VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes ?_ (hk rfl)
+    refine SecretHolds.congr ?_ hk
     show bytesAt (storeWords t1.mem (t1.sp - 8#32) [t1.gpr .r12, t1.gpr .lr]) _ _ = _
     rw [storeWords_bytes h8' dk (by omega_using [nk]), hm1]
 
 /-- The call of the signing function on `μ`. -/
-theorem signCall_ok {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp : p ∈ params) (h : SPre p prepared s)
+theorem signCall_ok {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈ params) (h : SPre p kf s)
     (h8 : (stackArg s 0).toNat < 256) {g : Reg → BitVec 32} {m₀ : Mem} {t : State}
-    (hc : Ctx (slay p prepared s) g m₀ t) (hk : SecretKeyOk p prepared t.mem (State.addr (s.gpr .r0))) :
+    (hc : Ctx (slay p kf s) g m₀ t) (hk : SecretHolds p kf t.mem (State.addr (s.gpr .r0))) :
     WP isa (.seq (.block (setArgs signArgs)) (.frame (.push [.r12, .lr]) (.call n c) (.pop .r12 8))) t fun s' =>
-      Fin (slay p prepared s) g s' ∧
-      Outcome (fun b => signMu p b (bytesAt t.mem (State.addr (s.gpr .r0)) p.skLen) (bytesAt t.mem (slay p prepared s).MU 64)
+      Fin (slay p kf s) g s' ∧
+      Outcome (fun b => signMu p b (bytesAt t.mem (State.addr (s.gpr .r0)) p.skLen) (bytesAt t.mem (slay p kf s).MU 64)
           (bytesAt t.mem (State.addr (stackArg s 1)) 32)) (s'.gpr .r0)
         (bytesAt s'.mem (State.addr (stackArg s 2)) p.sigLen) := by
   obtain hL := slay_ok hp h h8
   refine WP.seq (WP.mono (setArgs_ok signArgs (by decide) t (hc.xOk hL)) fun t1 ⟨hA, o⟩ => ?_)
-  obtain hc1 : Ctx (slay p prepared s) g m₀ t1 := hc.regs o.rd o.wr o.sp o.mem fun r hr hl =>
+  obtain hc1 : Ctx (slay p kf s) g m₀ t1 := hc.regs o.rd o.wr o.sp o.mem fun r hr hl =>
     o.gpr r (by simp only [List.map_cons, List.map_nil]; exact not_pres hr hl _)
   obtain ⟨e0, e1, e2, e3, _⟩ := signRegs_of hL hc hA
   have hsp1 : t1.sp = s.sp := hc1.sp
   obtain hpre := signK_pre hp h h8 hc hA hsp1 o.mem hk
   obtain hsub := sScr_sub p (State.addr (stackArg s 3))
-  obtain hmuS : Region.Sub ⟨(slay p prepared s).MU, 64⟩ ⟨State.addr (stackArg s 3), mScrLen p⟩ := (mu_within hL).sub
+  obtain hmuS : Region.Sub ⟨(slay p kf s).MU, 64⟩ ⟨State.addr (stackArg s 3), mScrLen p⟩ := (mu_within hL).sub
   refine WP.mono (frameCall_ok (D := 52) hS.ok (by have := hS.su; omega_arith) (by rw [hsp1]; exact h.sp) hpre ?_ ?_)
     fun s' ⟨hrd, hwr, hsp, hcs, hf, s₂, hm₂, hg₂, hpost⟩ => ?_
   · rw [hc1.rd, hc1.wr]
@@ -906,12 +901,12 @@ theorem signCall_ok {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp :
     · exact ⟨⟨State.addr (stackArg s 3), mScrLen p⟩, by simp [slay, h.wr],
         within_base _ (by rw [mScr_eq]; simp only [sScr, oE]; omega_arith)⟩
   -- After the call.
-  obtain hsv : ∀ d, d + 4 ≤ 120 → s'.mem.readW ((slay p prepared s).X + BitVec.ofNat 64 (904 + d)) 32 =
-      t1.mem.readW ((slay p prepared s).X + BitVec.ofNat 64 (904 + d)) 32 := fun d hd' =>
+  obtain hsv : ∀ d, d + 4 ≤ 120 → s'.mem.readW ((slay p kf s).X + BitVec.ofNat 64 (904 + d)) 32 =
+      t1.mem.readW ((slay p kf s).X + BitVec.ofNat 64 (904 + d)) 32 := fun d hd' =>
     hf.readW (Region.contains_self _ _) (fun r hr => by
       simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · exact h.sigScr.symm.sub_left ((within_off (slay p prepared s).X (d := 904 + d) (n := 4) (k := 1024)
+      · exact h.sigScr.symm.sub_left ((within_off (slay p kf s).X (d := 904 + d) (n := 4) (k := 1024)
           (by omega_arith)).trans hL.xs_sc).sub
       · exact x_sScr hL rfl (by omega_arith)
       · rw [hsp1]
@@ -920,8 +915,8 @@ theorem signCall_ok {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp :
     fun r hr h7 hl => (hcs r hr hl).trans (hc1.cs r hr h7 hl),
     (hsv 0 (by omega_arith)).trans hc1.s7, (hsv 4 (by omega_arith)).trans hc1.sLR⟩, ?_⟩
   obtain h8' : 8 ≤ t1.sp.toNat := by rw [hsp1]; have := h.sp; omega_arith
-  obtain kA := argR_sub (L := slay p prepared s) (t := t1) hsp1
-  obtain bk : Region.Sub (below t1 8) (slay p prepared s).STK := below_stk hsp1
+  obtain kA := argR_sub (L := slay p kf s) (t := t1) hsp1
+  obtain bk : Region.Sub (below t1 8) (slay p kf s).STK := below_stk hsp1
   have hpm : (pushed [.r12, .lr] t1).mem = storeWords t1.mem (t1.sp - 8#32) [t1.gpr .r12, t1.gpr .lr] := rfl
   simp only [Sign.signE, Sign.signK, State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr, hpm,
     view_gpr _ _ _ _ (by decide : Reg.r0 ∉ linkRegs), view_gpr _ _ _ _ (by decide : Reg.r1 ∉ linkRegs),
@@ -929,8 +924,8 @@ theorem signCall_ok {n : String} {c : Prog isa} (hS : SignFn p prepared c) (hp :
   obtain pm : ∀ (x : BitVec 32) (n : Nat), Region.Disjoint ⟨State.addr x, n⟩ (below t1 8) → n ≤ 2 ^ 64 →
       bytesAt (storeWords t1.mem (t1.sp - 8#32) [t1.gpr .r12, t1.gpr .lr]) (State.addr x) n =
         bytesAt t1.mem (State.addr x) n := fun x n hd hn => storeWords_bytes h8' hd hn
-  rw [e0, e1, e2, e3, pm _ _ ((h.stkSk.sub_right (Region.sub_prefix (skLen_le prepared))).symm.sub_right bk)
-      (by have := h.nSk; have := skLen_le (p := p) prepared; omega_arith),
+  rw [e0, e1, e2, e3, pm _ _ ((h.stkSk.sub_right (Region.sub_prefix (skLen_le kf))).symm.sub_right bk)
+      (by have := h.nSk; have := skLen_le (p := p) kf; omega_arith),
     pm _ _ (by rw [mu_eq hL]; exact (k_mu hL).symm.sub_right bk) (by decide),
     pm _ _ (h.stkRnd.symm.sub_right bk) (by decide), mu_eq hL,
     hg₂ .r0 (by decide), o.mem] at hpost
@@ -965,6 +960,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 theorem wp_ite_t {c : isa.Cond} {th el : Prog isa} {s : State} {Q : State → Prop}
@@ -1000,7 +996,7 @@ theorem chk_ok {s : State} (hin : InRegions (s.rd ++ s.wr) (State.addr (s.sp + B
   rfl
 
 /-- The words on the stack of a state satisfying `SPre` are readable. -/
-theorem SPre.args {p : Params} {prepared : Bool} {s : State} (h : SPre p prepared s) {o : Nat} (ho : o + 4 ≤ 16) :
+theorem SPre.args {p : Params} {kf : KeyForm} {s : State} (h : SPre p kf s) {o : Nat} (ho : o + 4 ≤ 16) :
     InRegions (s.rd ++ s.wr) (State.addr (s.sp + BitVec.ofNat 32 o)) 4 := by
   refine ⟨rArgs s 16, by simp [h.rd], ?_⟩
   simp only [rArgs, stackArgAddr0]
@@ -1016,8 +1012,8 @@ theorem Ctx.slotOffV {L : Lay} {g : Reg → BitVec 32} {m₀ : Mem} {t : State}
   simp only [Arg.val] at this ⊢
   rw [this]; rfl
 
-theorem signMessage_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa}
-    (hS : SignFn p prepared c) (hp : p ∈ params) {s : State} (h : SPre p prepared s) :
+theorem signMessage_wp {p : Params} {kf : KeyForm} {n : String} {c : Prog isa}
+    (hS : SignFn p kf c) (hp : p ∈ params) {s : State} (h : SPre p kf s) :
     WP isa (signMessage n c p) s fun s' =>
       abiPreserved s s' ∧ (signMessageContract p Arm.abi 52).post s s' := by
   unfold signMessage top
@@ -1039,17 +1035,17 @@ theorem signMessage_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa
         · exact (hs1 8 (by decide)).trans (stackArg_eq s 2)
         · exact (hs1 12 (by decide)).trans (stackArg_eq s 3))) fun t hc => ?_))
     have hsk := (skLen_ge hp).1
-    have hkl := skLen_le (p := p) prepared
-    have ekey : State.addr ((slay p prepared s).key + BitVec.ofNat 32 64) = State.addr (slay p prepared s).key + BitVec.ofNat 64 64 :=
+    have hkl := skLen_le (p := p) kf
+    have ekey : State.addr ((slay p kf s).key + BitVec.ofNat 32 64) = State.addr (slay p kf s).key + BitVec.ofNat 64 64 :=
       addr_add (by have := h.nSk; simp only [slay]; omega_using [hsk, hkl, this])
-    have wtr : Within ⟨State.addr ((slay p prepared s).key + BitVec.ofNat 32 64), 64⟩ (slay p prepared s).KEY := by
-      rw [ekey]; exact within_off _ (show 64 + 64 ≤ secretKeyLen p prepared by omega_using [hsk, hkl])
-    have hfit : ((slay p prepared s).key + BitVec.ofNat 32 64).toNat + 64 ≤ 2 ^ 32 := by
+    have wtr : Within ⟨State.addr ((slay p kf s).key + BitVec.ofNat 32 64), 64⟩ (slay p kf s).KEY := by
+      rw [ekey]; exact within_off _ (show 64 + 64 ≤ keySize p p.skLen kf by omega_using [hsk, hkl])
+    have hfit : ((slay p kf s).key + BitVec.ofNat 32 64).toNat + 64 ≤ 2 ^ 32 := by
       have := h.nSk
       simp only [slay]
       rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 64) (by decide), Nat.mod_eq_of_lt (by omega_using [hsk, hkl, this])]
       omega_using [hsk, hkl, this]
-    have hst : Region.Sub ⟨(slay p prepared s).ST, 200⟩ (slay p prepared s).SC := by
+    have hst : Region.Sub ⟨(slay p kf s).ST, 200⟩ (slay p kf s).SC := by
       have := hL.sub_sc (e := 0) (k := 200) (by omega_using [])
       simpa only [x0] using this
     refine WP.seq (WP.seq (WP.mono (muHash_ok hL hc (tr := .slotOff fKey 64) (by decide) rfl
@@ -1058,13 +1054,11 @@ theorem signMessage_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (hL.sub_sc (by omega_using [] : 200 + 640 ≤ 1024)))
       (hL.kKey.sub_right wtr.sub)) fun t₁ ⟨hc₁, hμ⟩ => ?_))
     have hm₀ : s1.mem = s.mem := o1.mem
-    have hkey : SecretKeyOk p prepared t₁.mem (State.addr (s.gpr .r0)) := fun hpr =>
-      VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes (by
-        subst hpr
-        have := hc₁.bytesAt_eq (p := State.addr (slay p true s).key) (n := secretKeyLen p true) hL.xKey hL.kKey
-          (by have := h.nSk; omega_using [this])
-        rw [hm₀] at this
-        exact this) (h.key hpr)
+    have hkey : SecretHolds p kf t₁.mem (State.addr (s.gpr .r0)) := by
+      have := hc₁.bytesAt_eq (p := State.addr (slay p kf s).key) (n := keySize p p.skLen kf) hL.xKey hL.kKey
+        (by have := h.nSk; omega_using [this])
+      rw [hm₀] at this
+      exact SecretHolds.congr this h.key
     refine WP.mono (signCall_ok hS hp h h8 hc₁ hkey) fun s' ⟨hf, hq⟩ => ?_
     refine WP.mono (leave_ok hL hf) fun s'' ⟨hcs, hsp, hm, hx0, _, _⟩ => ?_
     refine ⟨⟨fun r hr => by rw [hcs r hr]; exact o1.get r (fun e => by
@@ -1073,14 +1067,14 @@ theorem signMessage_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa
     rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]
     simp only [signInternal, messageRep, skTr]
     have ek : bytesAt t₁.mem (State.addr (s.gpr .r0)) p.skLen = bytesAt s.mem (State.addr (s.gpr .r0)) p.skLen :=
-      (hc₁.bytesAt_eq (p := State.addr (slay p prepared s).key) (n := p.skLen)
+      (hc₁.bytesAt_eq (p := State.addr (slay p kf s).key) (n := p.skLen)
         (hL.xKey.sub_right (Region.sub_prefix hkl)) (hL.kKey.sub_right (Region.sub_prefix hkl))
         (by have := h.nSk; omega_using [hkl, this])).trans
         (by rw [hm₀]; rfl)
     have er : bytesAt t₁.mem (State.addr (stackArg s 1)) 32 = bytesAt s.mem (State.addr (stackArg s 1)) 32 :=
-      (hc₁.bytesAt_eq (p := State.addr (slay p prepared s).rnd) (n := 32) h.rndScr.symm h.stkRnd (by decide)).trans
+      (hc₁.bytesAt_eq (p := State.addr (slay p kf s).rnd) (n := 32) h.rndScr.symm h.stkRnd (by decide)).trans
         (by rw [hm₀]; rfl)
-    have etr : bytesAt t.mem (State.addr ((slay p prepared s).key + BitVec.ofNat 32 64)) 64 =
+    have etr : bytesAt t.mem (State.addr ((slay p kf s).key + BitVec.ofNat 32 64)) 64 =
         ((bytesAt s.mem (State.addr (s.gpr .r0)) p.skLen).drop 64).take 64 := by
       rw [hc.bytesAt_eq (hL.xKey.sub_right wtr.sub) (hL.kKey.sub_right wtr.sub) (by decide), hm₀, ekey,
         Proof.MlKem.bytesAt_slice _ _ (by omega_using [hsk])]

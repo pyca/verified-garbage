@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Verified
-import VerifiedGarbage.Proof.MlDsa.X86.PreparedKey
+
 public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Inst
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Base
 import VerifiedGarbage.Proof.MlDsa.X86.Arith.NttInv
@@ -1409,8 +1409,7 @@ end
 The x86 primitives (`Impl.MlDsa.X86.Verify.prims`) are verified against their
 contracts, use at most 56 bytes of stack and write `esp` only by frames and
 calls (`prims_ok`), so `vg_mldsa{44,65,87}_verify_core` meet theirs
-(`verifyCore44_verified`, …), whose precondition a run of
-`vg_mldsa*_prepare_verifying_key` satisfies (`PreparedKey.verify_core_sat`).
+(`verifyCore44_verified`, …).
 -/
 
 @[expose] public section
@@ -1442,14 +1441,14 @@ theorem verify_nosp (p : Spec.MlDsa.Params) : NoSp (verify prims p) := KeyGen.No
 
 theorem verifyCore44_verified :
     Verified X86.target (verify prims Spec.MlDsa.mlDsa44) (verifyCoreContract Spec.MlDsa.mlDsa44 X86.abi 96) :=
-  verify_verified prims_ok _ (.inl rfl) (PreparedKey.verify_core_sat prims_ok (.inl rfl))
+  verify_verified prims_ok _ (.inl rfl)
 
 theorem verifyCore65_verified :
     Verified X86.target (verify prims Spec.MlDsa.mlDsa65) (verifyCoreContract Spec.MlDsa.mlDsa65 X86.abi 96) :=
-  verify_verified prims_ok _ (.inr (.inl rfl)) (PreparedKey.verify_core_sat prims_ok (.inr (.inl rfl)))
+  verify_verified prims_ok _ (.inr (.inl rfl))
 
 theorem verifyCore87_verified :
     Verified X86.target (verify prims Spec.MlDsa.mlDsa87) (verifyCoreContract Spec.MlDsa.mlDsa87 X86.abi 96) :=
-  verify_verified prims_ok _ (.inr (.inr rfl)) (PreparedKey.verify_core_sat prims_ok (.inr (.inr rfl)))
+  verify_verified prims_ok _ (.inr (.inr rfl))
 
 end VG.Proof.MlDsa.X86.Verify

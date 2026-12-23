@@ -46,20 +46,20 @@ def wrap (name : String) (body : Prog isa) : Prog isa :=
 `loopMinCold`, but `loopMin` for ML-DSA-87's unprepared one over AVX-512
 (level `evex`), whose `mldsa87_sign_deterministic` was 1.43% slower with it
 on a Xeon 6973P (Benchmarks run 49358053940, `avx,avx2,avx512bw,avx512f,avx512vl`). -/
-def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (flag : Nat) : Nat :=
-  match p.k, v, flag with
-  | 8, .evex, 0 => loopMin
+def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (key : KeyForm) : Nat :=
+  match p.k, v, key with
+  | 8, .evex, .encoded => loopMin
   | _, _, _ => loopMinCold
 
-/-- `vg_mldsa*_sign_message_deterministic` (`flag = 0`) or
-`vg_mldsa*_sign_message_prepared_deterministic` (`flag = 1`) as emitted: a
+/-- `vg_mldsa*_sign_message_deterministic` or
+`vg_mldsa*_sign_message_prepared_deterministic_matrix` (by the form of the key, `key`) as emitted: a
 call by `wrap` of the message signing as the internal function `d`, as the
 hedged function calls it (`Fn.signMessage`), then the cleanup. Its frame
 (24 bytes), its call (8) and `d` (272) use 304 bytes of stack, as the hedged
 function's. -/
-def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
+def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
     Prog isa :=
-  scrubAll v 32 304 (wrap d (Message.signMessage (.ofPrims P) n (Fn.signShared b P p) p flag))
-    (lm := signLm p v flag)
+  scrubAll v 32 304 (wrap d (Message.signMessage (.ofPrims P) n (Fn.signShared b P p) p key))
+    (lm := signLm p v key)
 
 end VG.Impl.MlDsa.X86_64.Deterministic

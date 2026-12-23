@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Layout
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyForm
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -25,6 +26,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The parameter sets. -/
@@ -33,16 +35,13 @@ def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 /-- The size of `scratch` in bytes. -/
 abbrev mScrLen (p : Params) : Nat := messageScratchWords p * 8
 
-/-- The length of the key: the encoded key, or a prepared key (`prep`). -/
-abbrev keyLen (p : Params) (prep : Bool) : Nat := if prep then preparedSecretKeyBytes p else p.skLen
-
-/-- The flag of the signing function on `μ`: whether the key is prepared. -/
-abbrev flagOf (prep : Bool) : Nat := if prep then 1 else 0
+/-- The length of the key, by its form. -/
+abbrev keyLen (p : Params) (key : KeyForm) : Nat := keySize p p.skLen key
 
 section
-variable (p : Params) (prep : Bool) (s : State)
+variable (p : Params) (key : KeyForm) (s : State)
 
-abbrev rSk : Region := ⟨s.gpr .rdi, keyLen p prep⟩
+abbrev rSk : Region := ⟨s.gpr .rdi, keyLen p key⟩
 abbrev rMsg : Region := ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩
 abbrev rCtx : Region := ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩
 abbrev rRnd : Region := ⟨s.gpr .r9, 32⟩
@@ -55,15 +54,15 @@ abbrev rStk (n : Nat := 240) : Region := ⟨s.gpr .rsp - BitVec.ofNat 64 n, n⟩
 
 end
 
-/-- The precondition of `signMessageContract p X86_64.abi 272` (`prep = false`) or of
-`preparedSignMessageContract p X86_64.abi 272` (`prep = true`). -/
-structure SPre (p : Params) (prep : Bool) (s : State) : Prop where
+/-- The precondition of `signMessageContract p X86_64.abi 272` or of
+`matrixSignMessageContract p X86_64.abi 272`, by the form of the key, `key`. -/
+structure SPre (p : Params) (key : KeyForm) (s : State) : Prop where
   sp : 272 ≤ (s.gpr .rsp).toNat
   sp2 : (s.gpr .rsp).toNat + 24 ≤ 2 ^ 64
-  rd : s.rd = [rSk p prep s, rMsg s, rCtx s, rRnd s, rArgs s]
+  rd : s.rd = [rSk p key s, rMsg s, rCtx s, rRnd s, rArgs s]
   wr : s.wr = [rSig p s, rScr p s]
-  skSig : (rSk p prep s).Disjoint (rSig p s)
-  skScr : (rSk p prep s).Disjoint (rScr p s)
+  skSig : (rSk p key s).Disjoint (rSig p s)
+  skScr : (rSk p key s).Disjoint (rScr p s)
   msgSig : (rMsg s).Disjoint (rSig p s)
   msgScr : (rMsg s).Disjoint (rScr p s)
   ctxSig : (rCtx s).Disjoint (rSig p s)
@@ -73,47 +72,47 @@ structure SPre (p : Params) (prep : Bool) (s : State) : Prop where
   sigScr : (rSig p s).Disjoint (rScr p s)
   sigArgs : (rSig p s).Disjoint (rArgs s)
   scrArgs : (rScr p s).Disjoint (rArgs s)
-  retSk : (rRet s).Disjoint (rSk p prep s)
+  retSk : (rRet s).Disjoint (rSk p key s)
   retMsg : (rRet s).Disjoint (rMsg s)
   retCtx : (rRet s).Disjoint (rCtx s)
   retRnd : (rRet s).Disjoint (rRnd s)
   retSig : (rRet s).Disjoint (rSig p s)
   retScr : (rRet s).Disjoint (rScr p s)
   retArgs : (rRet s).Disjoint (rArgs s)
-  stkSk : (rStk s 272).Disjoint (rSk p prep s)
+  stkSk : (rStk s 272).Disjoint (rSk p key s)
   stkMsg : (rStk s 272).Disjoint (rMsg s)
   stkCtx : (rStk s 272).Disjoint (rCtx s)
   stkRnd : (rStk s 272).Disjoint (rRnd s)
   stkSig : (rStk s 272).Disjoint (rSig p s)
   stkScr : (rStk s 272).Disjoint (rScr p s)
   stkArgs : (rStk s 272).Disjoint (rArgs s)
-  nSk : (s.gpr .rdi).toNat + keyLen p prep ≤ 2 ^ 64
+  nSk : (s.gpr .rdi).toNat + keyLen p key ≤ 2 ^ 64
   nMsg : (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64
   nCtx : (s.gpr .rcx).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64
   nRnd : (s.gpr .r9).toNat + 32 ≤ 2 ^ 64
   nSig : (stackArg s 0).toNat + p.sigLen ≤ 2 ^ 64
   nScr : (stackArg s 1).toNat + mScrLen p ≤ 2 ^ 64
-  prepK : prep = true → PreparedSecretKey p s.mem (s.gpr .rdi)
+  holds : SecretHolds p key s.mem (s.gpr .rdi)
 
-theorem sPre_of {p : Params} {s : State} (h : (signMessageContract p X86_64.abi 272).pre s) : SPre p false s := by
+theorem sPre_of {p : Params} {s : State} (h : (signMessageContract p X86_64.abi 272).pre s) : SPre p .encoded s := by
   sig_pre [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop] at h
   obtain ⟨sp, sp2, rd, wr, skSig, skScr, msgSig, msgScr, ctxSig, ctxScr, rndSig, rndScr, sigScr, sigArgs,
     scrArgs, retSk, retMsg, retCtx, retRnd, retSig, retScr, retArgs, stkSk, stkMsg, stkCtx, stkRnd, stkSig,
     stkScr, stkArgs, nSk, nMsg, nCtx, nRnd, nSig, nScr⟩ := h
   exact ⟨sp, sp2, rd, wr, skSig, skScr, msgSig, msgScr, ctxSig, ctxScr, rndSig, rndScr, sigScr, sigArgs,
     scrArgs, retSk, retMsg, retCtx, retRnd, retSig, retScr, retArgs, stkSk, stkMsg, stkCtx, stkRnd, stkSig,
-    stkScr, stkArgs, nSk, nMsg, nCtx, nRnd, nSig, nScr, fun h => absurd h (by decide)⟩
+    stkScr, stkArgs, nSk, nMsg, nCtx, nRnd, nSig, nScr, trivial⟩
 
-theorem sPreP_of {p : Params} {s : State} (h : (preparedSignMessageContract p X86_64.abi 272).pre s) :
-    SPre p true s := by
-  sig_pre [preparedSignMessageContract, preparedSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
+theorem sPreM_of {p : Params} {s : State} (h : (matrixSignMessageContract p X86_64.abi 272).pre s) :
+    SPre p .matrix s := by
+  sig_pre [matrixSignMessageContract, matrixSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop] at h
   obtain ⟨sp, sp2, rd, wr, skSig, skScr, msgSig, msgScr, ctxSig, ctxScr, rndSig, rndScr, sigScr, sigArgs,
     scrArgs, retSk, retMsg, retCtx, retRnd, retSig, retScr, retArgs, stkSk, stkMsg, stkCtx, stkRnd, stkSig,
     stkScr, stkArgs, nSk, nMsg, nCtx, nRnd, nSig, nScr, hk⟩ := h
   exact ⟨sp, sp2, rd, wr, skSig, skScr, msgSig, msgScr, ctxSig, ctxScr, rndSig, rndScr, sigScr, sigArgs,
     scrArgs, retSk, retMsg, retCtx, retRnd, retSig, retScr, retArgs, stkSk, stkMsg, stkCtx, stkRnd, stkSig,
-    stkScr, stkArgs, nSk, nMsg, nCtx, nRnd, nSig, nScr, fun _ => hk⟩
+    stkScr, stkArgs, nSk, nMsg, nCtx, nRnd, nSig, nScr, hk⟩
 
 /-! ## The layout -/
 
@@ -128,16 +127,16 @@ theorem skLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.skLen ∧ p.skLen 
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;> decide
 
-theorem keyLen_ge {p : Params} (hp : p ∈ params) (prep : Bool) :
-    128 ≤ keyLen p prep ∧ keyLen p prep < 2 ^ 31 ∧ p.skLen ≤ keyLen p prep := by
+theorem keyLen_ge {p : Params} (hp : p ∈ params) (key : KeyForm) :
+    128 ≤ keyLen p key ∧ keyLen p key < 2 ^ 31 ∧ p.skLen ≤ keyLen p key := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;> cases prep <;> decide
+  rcases hp with rfl | rfl | rfl <;> cases key <;> decide
 
 /-- The layout of a run of `sign_message` from `s`. -/
-def slay (p : Params) (prep : Bool) (s : State) (ys : List Addr := []) : Lay where
+def slay (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : Lay where
   B := s.gpr .rsp - BitVec.ofNat 64 240
   key := s.gpr .rdi
-  keyLen := keyLen p prep
+  keyLen := keyLen p key
   msg := s.gpr .rsi
   len := s.gpr .rdx
   ctx := s.gpr .rcx
@@ -151,34 +150,34 @@ def slay (p : Params) (prep : Bool) (s : State) (ys : List Addr := []) : Lay whe
   nsy := ys
   D := 32
 
-theorem slay_B (p : Params) (prep : Bool) (s : State) (ys : List Addr := []) :
-    (slay p prep s ys).B + BitVec.ofNat 64 240 = s.gpr .rsp := BitVec.sub_add_cancel _ _
+theorem slay_B (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) :
+    (slay p key s ys).B + BitVec.ofNat 64 240 = s.gpr .rsp := BitVec.sub_add_cancel _ _
 
-theorem slay_X (p : Params) (prep : Bool) (s : State) (ys : List Addr := []) : Within (slay p prep s ys).XS (rScr p s) :=
+theorem slay_X (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : Within (slay p key s ys).XS (rScr p s) :=
   ⟨oE p, rfl, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
 
 /-- The stack the layout uses is the contract's. -/
-theorem slay_stk (p : Params) (prep : Bool) (s : State) (ys : List Addr := []) : (slay p prep s ys).STK = rStk s 272 := by
+theorem slay_stk (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : (slay p key s ys).STK = rStk s 272 := by
   simp only [Lay.STK, slay]
   rw [Offset.sub_ofNat_eq (s.gpr .rsp) (a := 240) (b := 272) (by decide), BitVec.add_sub_cancel]
 
 namespace SPre
-variable {p : Params} {prep : Bool} {s : State} (h : SPre p prep s) (ys : List Addr := [])
+variable {p : Params} {key : KeyForm} {s : State} (h : SPre p key s) (ys : List Addr := [])
 include h
 
-theorem kSk : (slay p prep s ys).STK.Disjoint (rSk p prep s) := slay_stk p prep s ys ▸ h.stkSk
-theorem kRnd : (slay p prep s ys).STK.Disjoint (rRnd s) := slay_stk p prep s ys ▸ h.stkRnd
-theorem kSig : (slay p prep s ys).STK.Disjoint (rSig p s) := slay_stk p prep s ys ▸ h.stkSig
-theorem kScr : (slay p prep s ys).STK.Disjoint (rScr p s) := slay_stk p prep s ys ▸ h.stkScr
+theorem kSk : (slay p key s ys).STK.Disjoint (rSk p key s) := slay_stk p key s ys ▸ h.stkSk
+theorem kRnd : (slay p key s ys).STK.Disjoint (rRnd s) := slay_stk p key s ys ▸ h.stkRnd
+theorem kSig : (slay p key s ys).STK.Disjoint (rSig p s) := slay_stk p key s ys ▸ h.stkSig
+theorem kScr : (slay p key s ys).STK.Disjoint (rScr p s) := slay_stk p key s ys ▸ h.stkScr
 
 end SPre
 
-theorem slay_ok {p : Params} {prep : Bool} (hp : p ∈ params) {s : State} (h : SPre p prep s)
-    (h8 : (s.gpr .r8).toNat < 256) (ys : List Addr := []) : (slay p prep s ys).Ok := by
-  have hX := slay_X p prep s ys
+theorem slay_ok {p : Params} {key : KeyForm} (hp : p ∈ params) {s : State} (h : SPre p key s)
+    (h8 : (s.gpr .r8).toNat < 256) (ys : List Addr := []) : (slay p key s ys).Ok := by
+  have hX := slay_X p key s ys
   have hXs := hX.sub
-  have eS := slay_stk p prep s ys
-  refine ⟨h8, oE_lt hp, ⟨(keyLen_ge hp prep).1, (keyLen_ge hp prep).2.1⟩, ?_, ?_, ⟨rScr p s, by simp [slay, h.wr], hX⟩,
+  have eS := slay_stk p key s ys
+  refine ⟨h8, oE_lt hp, ⟨(keyLen_ge hp key).1, (keyLen_ge hp key).2.1⟩, ?_, ?_, ⟨rScr p s, by simp [slay, h.wr], hX⟩,
     by simp [slay, h.rd], by simp [slay, h.rd], by simp [slay, h.rd], h.skScr.symm.sub_left hXs,
     h.msgScr.symm.sub_left hXs, h.ctxScr.symm.sub_left hXs, eS ▸ h.stkScr.sub_right hXs, eS ▸ h.stkSk,
     eS ▸ h.stkMsg, eS ▸ h.stkCtx, h.nSk, h.nMsg, h.nCtx, ?_⟩
@@ -193,15 +192,15 @@ theorem slay_ok {p : Params} {prep : Bool} (hp : p ∈ params) {s : State} (h : 
     have := h.nSig; have := h.nScr
     rcases hR with rfl | rfl <;> simp only <;> omega_arith
 
-theorem mu_eq (p : Params) (prep : Bool) (s : State) (ys : List Addr := []) :
-    (slay p prep s ys).MU = stackArg s 1 + BitVec.ofNat 64 (oE p + 840) := by
+theorem mu_eq (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) :
+    (slay p key s ys).MU = stackArg s 1 + BitVec.ofNat 64 (oE p + 840) := by
   simp only [Lay.MU, Lay.X, slay, add_add]
 
 
-theorem mu_nowrap {p : Params} {prep : Bool} {s : State} (h : SPre p prep s) (ys : List Addr := []) :
-    (slay p prep s ys).MU.toNat + 64 ≤ 2 ^ 64 := by
+theorem mu_nowrap {p : Params} {key : KeyForm} {s : State} (h : SPre p key s) (ys : List Addr := []) :
+    (slay p key s ys).MU.toNat + 64 ≤ 2 ^ 64 := by
   have hn : (stackArg s 1).toNat + (oE p + 1024) ≤ 2 ^ 64 := by rw [← mScr_eq]; exact h.nScr
-  rw [mu_eq p prep s ys]
+  rw [mu_eq p key s ys]
   generalize oE p = e at hn ⊢
   generalize stackArg s 1 = x at hn ⊢
   clear h

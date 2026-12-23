@@ -94,12 +94,12 @@ theorem vlay_pub {p : Params} {STK : Nat} {σ₁ σ₂ : State} (h : vPub p σ�
 
 /-! ## What holds throughout -/
 
-/-- If the kernel was given prepared polynomials (`cache ≠ 0`): they lie apart
+/-- If the kernel was given the rows of a matrix key (`cache ≠ 0`): they lie apart
 from `scratch` and the stack, and are where they were. -/
 def CKV (p : Params) (STK : Nat) (σ s : State) : Prop :=
   stackArg σ 0 ≠ 0 → (cacheRV p σ).Disjoint ((vlay p STK σ).buf 0) ∧
-    (cacheRV p σ).Disjoint ((vlay p STK σ).buf 1) ∧ 1024 * p.k ≤ 2 ^ 64 ∧
-    bytesAt s.mem (State.addr (stackArg σ 0)) (1024 * p.k) = bytesAt σ.mem (State.addr (stackArg σ 0)) (1024 * p.k)
+    (cacheRV p σ).Disjoint ((vlay p STK σ).buf 1) ∧ rowB p ≤ 2 ^ 64 ∧
+    bytesAt s.mem (State.addr (stackArg σ 0)) (rowB p) = bytesAt σ.mem (State.addr (stackArg σ 0)) (rowB p)
 
 /-- What the prologue establishes: `VC` but for `cache`. -/
 structure VC0 (p : Params) (STK : Nat) (σ s : State) : Prop where

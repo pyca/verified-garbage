@@ -79,6 +79,20 @@ structure DKs (n1 n2 n0 : Nat) (s₀ : State) (m : Mem) : Prop where
   f2 : Fam s₀ m (s2B p) n2 (S2 p s₀)
   f0 : Fam s₀ m (t0B p) n0 (T0 p s₀)
 
+/-- Every entry of `Â` is sampled within `maxBounds`. -/
+def Good (s₀ : State) : Prop :=
+  ∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p s₀ e)).isSome = true
+
+instance (s₀ : State) : Decidable (Good p s₀) := by unfold Good; infer_instance
+
+/-- `KEYS` is as on entry, and if it is not 0, the slots of `t̂₀` and `Â` hold them. -/
+structure Held (s₀ : State) (m : Mem) : Prop where
+  word : m.readW (Buf.addr s₀ (sc oKEYS 4)) 32 = keysW s₀
+  held : keysW s₀ ≠ 0 → Good p s₀ ∧ Fam s₀ m (t0B p) p.k (T0 p s₀) ∧ Fam s₀ m (aBase p) (p.k * p.ℓ) (aVal p s₀)
+
+/-- A write apart from `KEYS`, `t̂₀` and `Â`. -/
+def OutH (c : Buf) : Prop := Out p oKEYS (oKEYS + 4) c ∧ Out p (oP (t0B p)) (oP (nS p)) c
+
 /-- The first `e` entries were sampled. -/
 def okE (F : List Byte → Bool) (s₀ : State) (e : Nat) : Bool := (List.range e).all fun e' => F (seedE p s₀ e')
 
@@ -98,6 +112,16 @@ theorem DKs.keep {s₀ : State} (hp : TPre (Y p) s₀) (ps : PS p) {n1 n2 n0 : N
   ⟨d.f1.keep hp ps hN fr (by simp only [nS, s1B]; omega_arith) fun c hc => (h c hc).1,
     d.f2.keep hp ps hN fr (by simp only [nS, s2B]; omega_arith) fun c hc => (h c hc).2.1,
     d.f0.keep hp ps hN fr (by simp only [nS, t0B]; omega_arith) fun c hc => (h c hc).2.2⟩
+
+theorem Held.keep {s₀ : State} (hp : TPre (Y p) s₀) (ps : PS p) {bs : List Buf} {N : Nat} (hN : N ≤ 80) {m m' : Mem}
+    (fr : Frame (FR s₀ bs N) m m') (h : ∀ c ∈ bs, OutH p c) (d : Held p s₀ m) : Held p s₀ m' :=
+  ⟨(keepW' hp hN fr (sc_ok' ps (by decide) (by decide)) fun c hc => (h c hc).1).trans d.word, fun hk =>
+    have o : ∀ {lo hi : Nat}, t0B p ≤ lo → hi ≤ nS p → ∀ c ∈ bs, Out p (oP lo) (oP hi) c := fun h₁ h₂ c hc =>
+      ⟨(h c hc).2.1, fun e => by have := (h c hc).2.2 e; simp only [oP] at this ⊢; omega_using [h₁, h₂, this]⟩
+    ⟨(d.held hk).1, (d.held hk).2.1.keep hp ps hN fr (by simp only [nS, t0B]; omega_arith)
+      (o (Nat.le_refl _) (by simp only [nS, t0B]; omega_arith)),
+    (d.held hk).2.2.keep hp ps hN fr (by simp only [nS]; omega_arith)
+      (o (by simp only [t0B]; omega_arith) (Nat.le_refl _))⟩⟩
 
 /-- After entry `e`. -/
 structure IA (p : Params) (F : List Byte → Bool) (e : Nat) (s₀ s : State) : Prop where
@@ -372,9 +396,10 @@ theorem ps_sLen (ps : PS p) : 0 < sLen p ∧ sLen p < 2 ^ 32 := by rcases ps.hsL
 
 /-- `ŝ₁`. -/
 theorem decS1s_piece {P : Prims} (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p 0 0 0 s₀ s.mem) (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ 0 0 s₀ s.mem)
+    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p 0 0 0 s₀ s.mem ∧ Held p s₀ s.mem)
+      (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ 0 0 s₀ s.mem ∧ Held p s₀ s.mem)
       (seqR (decS1 P p) 0 p.ℓ) := by
-  have := seqR_piece (p := p) (f := decS1 P p) (I := fun r s₀ s => Ctx (Y p) s₀ s ∧ DKs p r 0 0 s₀ s.mem) 0 p.ℓ
+  have := seqR_piece (p := p) (f := decS1 P p) (I := fun r s₀ s => Ctx (Y p) s₀ s ∧ DKs p r 0 0 s₀ s.mem ∧ Held p s₀ s.mem) 0 p.ℓ
     fun r _ hr => by
       obtain hl := ps_sLen ps
       obtain hk := ps_sk ps
@@ -383,15 +408,17 @@ theorem decS1s_piece {P : Prims} (F : PrimsOk P) (ps : PS p) :
       exact decOne_piece F ps (s1B p + r) (skS1 p r) (sLen p) p.η p.η ps.hη.1 ps.hη.2.1
         ⟨ps.hη.2.2, ps.hη.2.2, hl.2⟩ (by simp only [nS, s1B]; omega_arith) (by simp only [skS1]; omega_arith) hl.1
         (fun _ _ _ h => h.1) fun s₀ s s' hp h c' fr hq => ⟨c',
-          { (h.2.keep hp ps (by omega_arith) (by omega_arith) (by omega_arith) (by decide) fr (by ofsd)) with
-            f1 := (h.2.f1.keep hp ps (by decide) fr (by simp only [nS, s1B]; omega_arith) (by ofsd)).snoc hq }⟩
+          { (h.2.1.keep hp ps (by omega_arith) (by omega_arith) (by omega_arith) (by decide) fr (by ofsd)) with
+            f1 := (h.2.1.f1.keep hp ps (by decide) fr (by simp only [nS, s1B]; omega_arith) (by ofsd)).snoc hq },
+          h.2.2.keep hp ps (by decide) fr (by ofsd)⟩
   simpa using this
 
 /-- `ŝ₂`. -/
 theorem decS2s_piece {P : Prims} (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ 0 0 s₀ s.mem) (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k 0 s₀ s.mem)
+    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ 0 0 s₀ s.mem ∧ Held p s₀ s.mem)
+      (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k 0 s₀ s.mem ∧ Held p s₀ s.mem)
       (seqR (decS2 P p) 0 p.k) := by
-  have := seqR_piece (p := p) (f := decS2 P p) (I := fun r s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ r 0 s₀ s.mem) 0 p.k
+  have := seqR_piece (p := p) (f := decS2 P p) (I := fun r s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ r 0 s₀ s.mem ∧ Held p s₀ s.mem) 0 p.k
     fun r _ hr => by
       obtain hl := ps_sLen ps
       obtain hk := ps_sk ps
@@ -400,8 +427,9 @@ theorem decS2s_piece {P : Prims} (F : PrimsOk P) (ps : PS p) :
       exact decOne_piece F ps (s2B p + r) (skS2 p r) (sLen p) p.η p.η ps.hη.1 ps.hη.2.1
         ⟨ps.hη.2.2, ps.hη.2.2, hl.2⟩ (by simp only [nS, s2B]; omega_arith) (by simp only [skS2]; omega_arith) hl.1
         (fun _ _ _ h => h.1) fun s₀ s s' hp h c' fr hq => ⟨c',
-          { (h.2.keep hp ps (Nat.le_refl _) (by omega_arith) (by omega_arith) (by decide) fr (by ofsd)) with
-            f2 := (h.2.f2.keep hp ps (by decide) fr (by simp only [nS, s2B]; omega_arith) (by ofsd)).snoc hq }⟩
+          { (h.2.1.keep hp ps (Nat.le_refl _) (by omega_arith) (by omega_arith) (by decide) fr (by ofsd)) with
+            f2 := (h.2.1.f2.keep hp ps (by decide) fr (by simp only [nS, s2B]; omega_arith) (by ofsd)).snoc hq },
+          h.2.2.keep hp ps (by decide) fr (by ofsd)⟩
   simpa using this
 
 theorem t0F_eq (sk : List Byte) (i : Nat) :
@@ -457,12 +485,6 @@ theorem rpp_piece (ps : PS p) :
       (Nat.le_refl _) (by decide) fr (by ofsd), ?_⟩
   obtain e : BitVec.setWidth 8 (31#32) = Spec.Sha3.shakeSuffix := by decide
   rw [hb, h.2.2, h.1.roBytes hp (b := bMu) (by ofsd) rfl, e, rppS, rppV, VG.Proof.MlDsa.Sample.H_eq]
-
-/-- The private key's polynomials. -/
-theorem keys_piece {P : Prims} (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p 0 0 0 s₀ s.mem) (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k p.k s₀ s.mem)
-      (keys P p) :=
-  (decS1s_piece F ps).seq ((decS2s_piece F ps).seq (decT0s_piece F ps))
 
 end VG.Proof.MlDsa.X86.Sign
 
@@ -784,9 +806,9 @@ end
 /-!
 # ML-DSA signing on x86 (32-bit): what two related runs agree on
 
-Whether every entry of `Â` was sampled (`Good`), and the number of iterations
+Whether every entry of `Â` can be sampled (`Good`), and the number of iterations
 of the loop (`NI`: the number the implementation's `SampleInBall` and the
-checks make, or 1 if `Â` was not sampled), are the same in two runs related by
+checks make, or 1 if `Â` cannot be sampled), are the same in two runs related by
 `SPub`; and at an iteration both reach (`t < NI`), so are `c̃`, whether
 `SampleInBall` succeeded, whether the checks passed, and then the hint.
 -/
@@ -808,11 +830,8 @@ variable {p : Params} {P : Prims}
 section
 variable (p : Params) (F : PrimsOk P)
 
-/-- Every entry of `Â` was sampled. -/
-abbrev Good (s₀ : State) : Prop := okE p F.rejF s₀ (p.k * p.ℓ) = true
-
 /-- The number of iterations of the loop. -/
-def NI (s₀ : State) : Nat := if Good p F s₀ then itV p (skOf p s₀) (muOf s₀) (rndOf s₀) F.ballF else 1
+def NI (s₀ : State) : Nat := if Good p s₀ then itV p (skOf p s₀) (muOf s₀) (rndOf s₀) F.ballF else 1
 
 end
 
@@ -826,7 +845,7 @@ theorem NI_le (F : PrimsOk P) (s₀ : State) : NI p F s₀ ≤ 814 := by
   · exact nIt_le _ _
   · decide
 
-theorem NI_good {F : PrimsOk P} {s₀ : State} (h : Good p F s₀) :
+theorem NI_good {F : PrimsOk P} {s₀ : State} (h : Good p s₀) :
     NI p F s₀ = itV p (skOf p s₀) (muOf s₀) (rndOf s₀) F.ballF := by
   unfold NI; rw [ifp h]
 
@@ -841,36 +860,36 @@ theorem skOf_len (ps : PS p) (s₀ : State) : 32 ≤ (skOf p s₀).length := by
   rw [VG.Proof.MlKem.bytesAt_length]; exact skLen_ge ps
 
 /-- `ExpandA` succeeds within `maxBounds` once every entry was sampled. -/
-theorem expandA_good {F : PrimsOk P} {s₀ : State} (h : Good p F s₀) :
+theorem expandA_good {s₀ : State} (h : Good p s₀) :
     expandA p maxBounds (rhoV (skOf p s₀)) = some (amat p (Av (skOf p s₀))) := by
   refine expandA_some fun i hi j hj => ?_
   obtain hl : 0 < p.ℓ := by omega_using [hj]
-  obtain he := okE_lt h (aIdx hi hj)
+  obtain he := h _ (aIdx hi hj)
   obtain e1 : (p.ℓ * i + j) / p.ℓ = i := by
     rw [Nat.add_comm, Nat.add_mul_div_left _ _ hl, Nat.div_eq_of_lt hj, Nat.zero_add]
   obtain e2 : (p.ℓ * i + j) % p.ℓ = j := by
     rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
   simp only [seedE, e1, e2] at he
-  exact F.rejMax _ he
+  exact he
 
-theorem leakV_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (h : Good p F s₀) (h' : Good p F s₀')
+theorem leakV_eq {s₀ s₀' : State} (ps : PS p) (h : Good p s₀) (h' : Good p s₀')
     (hq : SPub p s₀ s₀') :
     leakV p (skOf p s₀) (muOf s₀) (rndOf s₀) = leakV p (skOf p s₀') (muOf s₀') (rndOf s₀') :=
   leakV_of_leak (skOf_len ps s₀) (skOf_len ps s₀') (expandA_good h) (expandA_good h') hq.coarse
 
-theorem good_iff {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s₀ s₀') : Good p F s₀ ↔ Good p F s₀' := by
-  simp only [Good, okE_eq ps hq]
+theorem good_iff {s₀ s₀' : State} (ps : PS p) (hq : SPub p s₀ s₀') : Good p s₀ ↔ Good p s₀' := by
+  simp only [Good, seedE_eq ps hq]
 
 theorem NI_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s₀ s₀') : NI p F s₀ = NI p F s₀' := by
-  by_cases h : Good p F s₀
+  by_cases h : Good p s₀
   · have h' := (good_iff ps hq).mp h
     rw [NI_good h, NI_good h']
     exact itV_eq ps.hok F.ballMax (leakV_eq ps h h' hq)
-  · have h' : ¬ Good p F s₀' := fun h' => h ((good_iff ps hq).mpr h')
+  · have h' : ¬ Good p s₀' := fun h' => h ((good_iff ps hq).mpr h')
     unfold NI; rw [ifn h, ifn h']
 
 /-- Iteration `t` is run. -/
-def Run (p : Params) (F : PrimsOk P) (t : Nat) (s₀ : State) : Prop := Good p F s₀ ∧ t < NI p F s₀
+def Run (p : Params) (F : PrimsOk P) (t : Nat) (s₀ : State) : Prop := Good p s₀ ∧ t < NI p F s₀
 
 instance {F : PrimsOk P} {t : Nat} {s₀ : State} : Decidable (Run p F t s₀) :=
   inferInstanceAs (Decidable (_ ∧ _))

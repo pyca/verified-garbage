@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedDecode
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Sign
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.OptimizedMasks
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Message.Depth
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.PairedArtifactDepth
@@ -19,6 +18,8 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
 import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Three
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Inst
 import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Copy
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.MlKem.Mem
 
 -- separate module: the matrix-expansion and bounded signing-loop refinements cost several seconds independently; keeping them separate spares rechecking them when the entry timing proof changes.
 
@@ -56,40 +57,24 @@ open VG.Impl.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Sign
 open VG.Proof.MlDsa.AArch64.Optimized
 
+/-- The rows of the private matrix key at `x21`. -/
 abbrev SecretCache (p : Params) (S : Nat) (σ s : State) : Prop :=
-  ReadCache (p.ℓ + 2 * p.k) S (fun i => (preparedSecretPolys p (skOf p σ))[i]!) s
-
-theorem copy_secret_ok {p : Params} {S : Nat} {σ s : State} {a b c i j : Nat}
-    (hi : i < p.ℓ + 2 * p.k) (hwrite : inB (sgW p) (pS j) 1024 = true)
-    (hid : idChk p [(pS j, 1024)] a b c = true)
-    (h : PositiveID p S σ a b c s) (cache : SecretCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (pS j) (.x21, 1024 * i) 1024) s fun t =>
-      PositiveID p S σ a b c t ∧ SecretCache p S σ t ∧
-      PosPl t j (preparedSecretPolys p (skOf p σ))[i]! := by
-  have hw := h.im.st.lay.inW hwrite
-  have hd := (cache.apart_write hw).sub_left (cache.slice_sub hi)
-  refine WP.mono_syms (copy_core (n := 64) (by decide) (by decide) (pS_bases j)
-    (show Reg.x21 ∈ keptRegs by decide) s (cache.inR hi) hw hd)
-    fun t ⟨hb, hf, hk⟩ hy => ?_
-  have ht : PPostB S s t [(pS j, 1024)] := postB_of_keep hk (by decide) hf
-  have hws : ∀ w ∈ [(pS j, 1024)], inB (sgW p) w.1 w.2 = true := by simpa using hwrite
-  refine ⟨h.step ht hy hid hws, cache.step ht (fun w hw' => h.im.st.lay.inW (hws w hw')), ?_⟩
-  change PosPolyIs t.mem (pa t (pS j)) _
-  rw [ht.pa (pS_bases j)]
-  exact PosPolyIs.of_canonical (VG.Proof.MlDsa.PreparedKey.polyIs_of_copy hb (cache.values i hi))
+  ReadCache (MatrixOk p (rhoOf p σ)) (p.k * (p.ℓ + 1)) S (rowF p (T0v p σ) (Am p σ)) s
 
 theorem copy_t0 {p : Params} {S : Nat} {σ s : State} {i : Nat}
     (hc : dChk p = true) (hi : i < p.k)
     (h : PositiveID p S σ p.ℓ p.k i s) (cache : SecretCache p S σ s) :
-    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (t0P p i) (.x21, 1024 * (p.ℓ + p.k + i)) 1024) s
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (t0P p i) (Impl.MlDsa.AArch64.PreparedKey.rowP p i 0) 1024) s
       fun t => PositiveID p S σ p.ℓ p.k (i + 1) t ∧ SecretCache p S σ t := by
   obtain ⟨hd, _⟩ := (dChk_spec hc).2.2.1 i hi
   simp only [decChk, Bool.and_eq_true] at hd
   obtain ⟨⟨⟨hbu, _⟩, hid⟩, _⟩ := hd
   have hw := (rw_parts hbu).2.2
-  refine WP.mono (copy_secret_ok (by omega_using [hi]) hw hid h cache) fun t ⟨ht, hcache, hpoly⟩ => ?_
-  rw [VG.Proof.MlDsa.PreparedKey.secret_t0 p (skOf p σ) hi] at hpoly
-  exact ⟨⟨ht.im, ht.roots, ht.s1, ht.s2, ht.t0.snoc hpoly⟩, hcache⟩
+  refine WP.mono_syms (cache.copy_poly (pS_bases (t0Base p + i)) (h.im.st.lay.inW hw) (rowIdx_lt hi (Nat.succ_pos _)))
+    fun t ⟨ht, _, hc', hv⟩ hy => ?_
+  have hs := h.step ht hy hid (fun w hw' => by obtain rfl := List.mem_singleton.mp hw'; exact hw)
+  rw [rowF_zero] at hv
+  exact ⟨⟨hs.im, hs.roots, hs.s1, hs.s2, hs.t0.snoc (PosPolyIs.of_canonical hv)⟩, hc'⟩
 
 theorem restoreT0_ok {p : Params} {S : Nat} {σ s : State}
     (hc : dChk p = true) (h : PositiveID p S σ p.ℓ p.k 0 s) (cache : SecretCache p S σ s) :
@@ -99,6 +84,124 @@ theorem restoreT0_ok {p : Params} {S : Nat} {σ s : State}
     (I := fun i s => PositiveID p S σ p.ℓ p.k i s ∧ SecretCache p S σ s) p.k 0
     (fun i _ hi s hs => copy_t0 hc (by omega_using [hi]) hs.1 hs.2) s ⟨h, cache⟩) fun t ht => ?_
   simpa only [Nat.zero_add] using ht.1
+
+/-- After the first `r` rows of `Â`, copied from the key's. -/
+structure RestA (p : Params) (S : Nat) (σ : State) (r : Nat) (s : State) : Prop where
+  st : St p S σ s
+  roots : StaticRoots S s
+  x24 : s.gpr .x24 = 1
+  a : Fam s (aBase p) (p.ℓ * r) (aVal p σ)
+  cache : SecretCache p S σ s
+
+/-- Row `r` of `Â` is in the layout, and its copy keeps the rows before it. -/
+def rowAChk (p : Params) (r : Nat) : Bool :=
+  inB (sgW p) (Impl.MlDsa.AArch64.Sign.aP p r 0) (1024 * p.ℓ) &&
+    stChk p [(Impl.MlDsa.AArch64.Sign.aP p r 0, 1024 * p.ℓ)] &&
+    famChk (sgR p) (sgW p) [(Impl.MlDsa.AArch64.Sign.aP p r 0, 1024 * p.ℓ)] (aBase p) (p.ℓ * r)
+
+theorem rowAChk_ok {p : Params} (hp : Ok3 p) : ∀ r < p.k, rowAChk p r = true := by
+  rcases hp with rfl | rfl | rfl <;> decide +kernel
+
+theorem copyA_ok {p : Params} (hp : Ok3 p) {S : Nat} {σ s : State} {r : Nat} (hr : r < p.k)
+    (h : RestA p S σ r s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.copy (Impl.MlDsa.AArch64.Sign.aP p r 0)
+      (Impl.MlDsa.AArch64.PreparedKey.rowP p r 1) (1024 * p.ℓ)) s (RestA p S σ (r + 1)) := by
+  have hck := rowAChk_ok hp r hr
+  simp only [rowAChk, Bool.and_eq_true] at hck
+  obtain ⟨⟨hin, hst⟩, hfam⟩ := hck
+  have hl : 4 ≤ p.ℓ ∧ p.ℓ ≤ 7 := by rcases hp with rfl | rfl | rfl <;> decide
+  have L := h.st.lay
+  have hw := L.inW hin
+  have hi : (p.ℓ + 1) * r + (p.ℓ + 1) ≤ p.k * (p.ℓ + 1) := rowIdx_lt hr (Nat.lt_succ_self _)
+  have small := h.cache.small
+  have hle : 1024 * ((p.ℓ + 1) * r + 1) + 1024 * p.ℓ ≤ 1024 * (p.k * (p.ℓ + 1)) := by omega_using [hi]
+  have hrd : InRegions (s.rd ++ s.wr) (pa s (Impl.MlDsa.AArch64.PreparedKey.rowP p r 1)) (1024 * p.ℓ) :=
+    inRegions_sub (h.cache.readable _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩) hle
+      (by omega_using [small, hle])
+  have hsep : (⟨pa s (Impl.MlDsa.AArch64.PreparedKey.rowP p r 1), 1024 * p.ℓ⟩ : Region).Disjoint
+      ⟨pa s (Impl.MlDsa.AArch64.Sign.aP p r 0), 1024 * p.ℓ⟩ :=
+    (h.cache.apart_write hw).sub_left (Offset.sub_base _ hle)
+  have e : 16 * (64 * p.ℓ) = 1024 * p.ℓ := by omega_using []
+  have hcopy := copy_core (n := 64 * p.ℓ) (dst := Impl.MlDsa.AArch64.Sign.aP p r 0)
+    (src := Impl.MlDsa.AArch64.PreparedKey.rowP p r 1) (by omega_using [hl]) (by omega_using [hl])
+    (pS_bases _) (show Reg.x21 ∈ keptRegs by decide) s
+  rw [e] at hcopy
+  refine WP.mono_syms (hcopy hrd hw hsep) fun t ⟨hb, hf, hk⟩ hy => ?_
+  have ht : PPostB S s t [(Impl.MlDsa.AArch64.Sign.aP p r 0, 1024 * p.ℓ)] := postB_of_keep hk (by decide) hf
+  have hws : ∀ w ∈ [(Impl.MlDsa.AArch64.Sign.aP p r 0, 1024 * p.ℓ)], inB (sgW p) w.1 w.2 = true := by simpa using hin
+  refine ⟨h.st.step ht hst, h.roots.step_layout L ht hy hws, by rw [hk.get .x24]; exact h.x24, ?_,
+    h.cache.step ht fun w hw' => L.inW (hws w hw')⟩
+  have old := Fam.keep L ht hfam h.a
+  intro j hj
+  rcases Nat.lt_or_ge j (p.ℓ * r) with hlt | hge
+  · exact old j hlt
+  · obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le hge
+    have hcl : c < p.ℓ := by rw [Nat.mul_succ] at hj; omega_using [hj]
+    have hv := h.cache.values _ (rowIdx_lt hr (show c + 1 < p.ℓ + 1 by omega_using [hcl]))
+    rw [rowF_succ p _ _ r hcl] at hv
+    have hl0 : 0 < p.ℓ := by omega_using [hl]
+    have ev : aVal p σ (p.ℓ * r + c) = Am p σ r c := by
+      simp only [aVal, Am]
+      rw [Nat.mul_add_div hl0, Nat.div_eq_of_lt hcl, Nat.add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt hcl]
+    show PolyIs t.mem (pa t (pS (aBase p + (p.ℓ * r + c)))) _
+    rw [ev, ht.pa (pS_bases _)]
+    have ed : pa s (pS (aBase p + (p.ℓ * r + c))) =
+        pa s (Impl.MlDsa.AArch64.Sign.aP p r 0) + BitVec.ofNat 64 (1024 * c) := by
+      have : aBase p + (p.ℓ * r + c) = 5 + 4 * p.k + 3 * p.ℓ + p.ℓ * r + 0 + c := by simp only [aBase]; omega_using []
+      rw [this]
+      exact dot_pS_addr s _ _
+    have es : pa s (.x21, 1024 * ((p.ℓ + 1) * r + (c + 1))) =
+        pa s (Impl.MlDsa.AArch64.PreparedKey.rowP p r 1) + BitVec.ofNat 64 (1024 * c) := by
+      have he : 1024 * ((p.ℓ + 1) * r + (c + 1)) = 1024 * ((p.ℓ + 1) * r + 1) + 1024 * c := by omega_using []
+      simp only [pa, he, BitVec.ofNat_add, BitVec.add_assoc]
+    rw [es] at hv
+    rw [ed]
+    refine VG.Proof.MlDsa.PreparedKey.polyIs_of_copy ?_ hv
+    have hc : 1024 * c + 1024 ≤ 1024 * p.ℓ := by omega_using [hcl]
+    rw [← VG.Proof.MlKem.bytesAt_slice t.mem _ hc, ← VG.Proof.MlKem.bytesAt_slice s.mem _ hc, hb]
+
+/-- After `Â`, sampled or copied: what `IA` has but for the seed. -/
+structure MA (p : Params) (D : Nat) (σ s : State) : Prop where
+  st : St p D σ s
+  r01 : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1
+  ok : s.gpr .x24 = 1 → (∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome) ∧
+    Fam s (aBase p) (p.k * p.ℓ) (aVal p σ)
+  bad : s.gpr .x24 = 0 → ∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e) = none
+
+theorem ma_of_ia {p : Params} {D : Nat} {σ s : State} (h : IA p D σ (p.k * p.ℓ) s) : MA p D σ s :=
+  ⟨h.st, h.r01, h.ok, h.bad⟩
+
+theorem restoreA_rows {p : Params} (hp : Ok3 p) {S : Nat} {σ s : State}
+    (h : St p S σ s) (roots : StaticRoots S s) (h24 : s.gpr .x24 = 1) (cache : SecretCache p S σ s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreA p) s (RestA p S σ p.k) := by
+  unfold Impl.MlDsa.AArch64.PreparedKey.Sign.restoreA
+  simpa only [Nat.zero_add] using seqR_ok (I := RestA p S σ) p.k 0
+    (fun r _ hr s hs => copyA_ok hp (by omega_using [hr]) hs) s
+    ⟨h, roots, h24, fun j hj => absurd hj (Nat.not_lt_zero _), cache⟩
+
+theorem restoreA_ok {p : Params} (hp : Ok3 p) {S : Nat} {σ s : State}
+    (h : St p S σ s) (roots : StaticRoots S s) (h24 : s.gpr .x24 = 1) (cache : SecretCache p S σ s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.restoreA p) s
+      fun t => (MA p S σ t ∧ StaticRoots S t) ∧ SecretCache p S σ t := by
+  refine WP.mono (restoreA_rows hp h roots h24 cache) fun t ht => ?_
+  refine ⟨⟨⟨ht.st, .inr ht.x24, fun _ => ⟨fun e he => ?_, by rw [Nat.mul_comm p.k]; exact ht.a⟩,
+    fun h0 => absurd (h0.symm.trans ht.x24) (by decide)⟩, ht.roots⟩, ht.cache⟩
+  have hl : 0 < p.ℓ := by rcases hp with rfl | rfl | rfl <;> decide
+  have hv := ht.cache.fact (e / p.ℓ) (Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)) (e % p.ℓ) (Nat.mod_lt _ hl)
+  exact Option.isSome_iff_exists.mpr ⟨_, hv⟩
+
+/-- `Â`, from the key's rows or sampled. -/
+theorem matrix_ok {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hp : Ok3 p) {σ s : State}
+    (h : St p S σ s) (roots : StaticRoots S s) (h24 : s.gpr .x24 = 1)
+    (cache : s.gpr .x22 ≠ 0 → SecretCache p S σ s) :
+    WP isa (Impl.MlDsa.AArch64.PreparedKey.Sign.matrix P p) s
+      fun t => (MA p S σ t ∧ StaticRoots S t) ∧ (t.gpr .x22 ≠ 0 → SecretCache p S σ t) := by
+  unfold Impl.MlDsa.AArch64.PreparedKey.Sign.matrix
+  refine WP.ite (M := isa) (s.gpr .x22 != 0) rfl (fun hn => ?_) (fun hn => ?_)
+  · exact WP.mono (restoreA_ok hp h roots h24 (cache (bne_iff_ne.mp hn))) fun t ht => ⟨ht.1, fun _ => ht.2⟩
+  · have hz : s.gpr .x22 = 0 := by simpa using hn
+    refine WP.mono (rooted_expandA_ok hP hp (aChk_ok hp) ⟨h, roots⟩ h24) fun t ht => ⟨⟨ma_of_ia ht.1, ht.2⟩, fun hne => ?_⟩
+    exact absurd (((ht.1.st.top.cs .x22 (by decide)).trans (h.top.cs .x22 (by decide)).symm).trans hz) hne
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 
@@ -155,6 +258,12 @@ theorem initialization_dle (v : VG.Proof.Sha3.AArch64.Permutation) {p : Spec.MlD
     DLe 5 (Sign.initialization v.callee (VG.Proof.MlDsa.AArch64.Sign.primsWith v.callee) p) :=
   .seq (secretTables_dle hp) (.seq (.ite (.seqR (fun _ => copy_dle _ _ _) _ _) (decodeT0_dle v p))
     (maskSeed_dle v))
+
+theorem matrix_dle (v : VG.Proof.Sha3.AArch64.Permutation) (p : Spec.MlDsa.Params) :
+    DLe 5 (Sign.matrix (VG.Proof.MlDsa.AArch64.Sign.primsWith v.callee) p) :=
+  .ite (.seqR (fun _ => copy_dle _ _ _) _ _)
+    (.of_fd (VG.Proof.MlDsa.AArch64.Sign.expandA_depth (VG.Proof.MlDsa.AArch64.Sign.prims_okWith (keccak := v)) p)
+      (VG.Proof.MlDsa.AArch64.Sign.expandA_noDit (VG.Proof.MlDsa.AArch64.Sign.prims_okWith (keccak := v)) p))
 
 end VG.Proof.MlDsa.AArch64.PreparedKey
 

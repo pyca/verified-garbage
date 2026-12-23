@@ -14,8 +14,8 @@ public import VerifiedGarbage.Impl.Sha3.PPC64LE.Pieces
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
 public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Base
@@ -233,12 +233,12 @@ section
 # ML-DSA on PPC64LE, `sign_message` and `verify_message_cached`: the contracts, evaluated
 
 The preconditions of `signMessageContract` and `verifyMessageCachedContract`,
-and of their versions with prepared keys (`pr`: `preparedSignMessageContract`,
-`preparedVerifyMessageContract`, `msgSK`, `msgVK`), by register (`MSPre`,
-`MCPre`, which extends `MVPre`): the key is the region of `kLS p pr` or
-`kLV p pr` bytes at `r3`, a prepared key with `pr`. And the contracts of the
+and of their versions with matrix keys (`matrixSignMessageContract`,
+`matrixVerifyMessageContract`, `msgSK`, `msgVK`), by register (`MSPre`,
+`MCPre`, which extends `MVPre`): the key is the region of `kLS p q` or
+`kLV p q` bytes at `r3`, the key in the form `q`. And the contracts of the
 functions on `μ` they call, `vg_mldsa*_sign` and `vg_mldsa*_verify`, or
-`vg_mldsa*_sign_prepared` and `vg_mldsa*_verify_prepared` (`signK`,
+`vg_mldsa*_sign_prepared_matrix` and `vg_mldsa*_verify_prepared_matrix` (`signK`,
 `verifyK`): what their preconditions need (`sign_pre`, `verify_pre`), what
 their postconditions give (`sign_post`, `verify_post`), and their public
 parts (`sign_pub`, `verify_pub`).
@@ -249,36 +249,45 @@ parts (`sign_pub`, `verify_pub`).
 namespace VG.Proof.MlDsa.PPC64LE.Message
 
 open VG VG.PPC64LE
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-/-! ## Ordinary and prepared keys -/
+/-! ## Encoded and matrix keys -/
 
-/-- The length of a private key: encoded, or prepared (`pr`). -/
-abbrev kLS (p : Params) (pr : Bool) : Nat := if pr then preparedSecretKeyBytes p else p.skLen
-/-- The length of a public key: encoded, or prepared (`pr`). -/
-abbrev kLV (p : Params) (pr : Bool) : Nat := if pr then preparedPublicKeyBytes p else p.pkLen
+/-- The length of a private key: in the form `q`. -/
+abbrev kLS (p : Params) (q : KeyForm) : Nat := keySize p p.skLen q
+/-- The length of a public key: in the form `q`. -/
+abbrev kLV (p : Params) (q : KeyForm) : Nat := keySize p p.pkLen q
 
-/-- The contract of `sign_message`, or of `sign_message_prepared`. -/
-def msgSK (p : Params) (pr : Bool) (A : Abi isa) (stk : Nat) : Contract isa :=
-  if pr then preparedSignMessageContract p A stk else signMessageContract p A stk
-/-- The contract of `verify_message_cached`, or of `verify_message_prepared`. -/
-def msgVK (p : Params) (pr : Bool) (A : Abi isa) (stk : Nat) : Contract isa :=
-  if pr then preparedVerifyMessageContract p A stk else verifyMessageCachedContract p A stk
+/-- The contract of `sign_message`, with a key of the form `q`. -/
+def msgSK (p : Params) (q : KeyForm) (A : Abi isa) (stk : Nat) : Contract isa :=
+  match q with
+  | .encoded => signMessageContract p A stk
+  | .matrix => matrixSignMessageContract p A stk
+/-- The contract of `verify_message_cached`, with a key of the form `q`. -/
+def msgVK (p : Params) (q : KeyForm) (A : Abi isa) (stk : Nat) : Contract isa :=
+  match q with
+  | .encoded => verifyMessageCachedContract p A stk
+  | .matrix => matrixVerifyMessageContract p A stk
 /-- The contract of the signing function on `μ` they call. -/
-def signK (p : Params) (pr : Bool) (A : Abi isa) (stk : Nat) : Contract isa :=
-  if pr then Proof.MlDsa.preparedSignContract p A stk else signContract p A stk
+def signK (p : Params) (q : KeyForm) (A : Abi isa) (stk : Nat) : Contract isa :=
+  match q with
+  | .encoded => signContract p A stk
+  | .matrix => matrixSignContract p A stk
 /-- The contract of the verification function on `μ` they call. -/
-def verifyK (p : Params) (pr : Bool) (A : Abi isa) (stk : Nat) : Contract isa :=
-  if pr then Proof.MlDsa.preparedVerifyContract p A stk else verifyContract p A stk
+def verifyK (p : Params) (q : KeyForm) (A : Abi isa) (stk : Nat) : Contract isa :=
+  match q with
+  | .encoded => verifyContract p A stk
+  | .matrix => matrixVerifyContract p A stk
 
 /-! ## `sign_message` -/
 
 section
-variable (p : Params) (pr : Bool) (s : State)
+variable (p : Params) (q : KeyForm) (s : State)
 
 /-- `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch`. -/
-abbrev skR : Region := ⟨s.gpr .r3, kLS p pr⟩
+abbrev skR : Region := ⟨s.gpr .r3, kLS p q⟩
 abbrev msgR : Region := ⟨s.gpr .r4, (s.gpr .r5).toNat⟩
 abbrev ctxR : Region := ⟨s.gpr .r6, (s.gpr .r7).toNat⟩
 abbrev rndR : Region := ⟨s.gpr .r8, 32⟩
@@ -288,12 +297,12 @@ abbrev scrR : Region := ⟨s.gpr .r10, messageScratchWords p * 8⟩
 end
 
 /-- `msgSK`'s precondition, by register. -/
-structure MSPre (p : Params) (pr : Bool) (STK : Nat) (s : State) : Prop where
+structure MSPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   stk : STK ≤ s.sp.toNat
-  rd : s.rd = [skR p pr s, msgR s, ctxR s, rndR s]
+  rd : s.rd = [skR p q s, msgR s, ctxR s, rndR s]
   wr : s.wr = [sigR p s, scrR p s]
-  kg : (skR p pr s).Disjoint (sigR p s)
-  kc : (skR p pr s).Disjoint (scrR p s)
+  kg : (skR p q s).Disjoint (sigR p s)
+  kc : (skR p q s).Disjoint (scrR p s)
   mg : (msgR s).Disjoint (sigR p s)
   mc : (msgR s).Disjoint (scrR p s)
   cg : (ctxR s).Disjoint (sigR p s)
@@ -301,71 +310,71 @@ structure MSPre (p : Params) (pr : Bool) (STK : Nat) (s : State) : Prop where
   rg : (rndR s).Disjoint (sigR p s)
   rc : (rndR s).Disjoint (scrR p s)
   gc : (sigR p s).Disjoint (scrR p s)
-  bk : (below s.sp STK).Disjoint (skR p pr s)
+  bk : (below s.sp STK).Disjoint (skR p q s)
   bm : (below s.sp STK).Disjoint (msgR s)
   bc : (below s.sp STK).Disjoint (ctxR s)
   br : (below s.sp STK).Disjoint (rndR s)
   bg : (below s.sp STK).Disjoint (sigR p s)
   bx : (below s.sp STK).Disjoint (scrR p s)
-  fk : (s.gpr .r3).toNat + kLS p pr ≤ 2 ^ 64
+  fk : (s.gpr .r3).toNat + kLS p q ≤ 2 ^ 64
   fm : (s.gpr .r4).toNat + (s.gpr .r5).toNat ≤ 2 ^ 64
   fc : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
   fr : (s.gpr .r8).toNat + 32 ≤ 2 ^ 64
   fg : (s.gpr .r9).toNat + p.sigLen ≤ 2 ^ 64
   fx : (s.gpr .r10).toNat + messageScratchWords p * 8 ≤ 2 ^ 64
-  x : pr = true → PreparedSecretKey p s.mem (s.gpr .r3)
+  x : SecretHolds p q s.mem (s.gpr .r3)
 
 /-- The encoded key, the first bytes of the key's region. -/
-theorem MSPre.subK {p : Params} {pr : Bool} {STK : Nat} {s : State} (h : MSPre p pr STK s) :
-    Region.Sub ⟨s.gpr .r3, p.skLen⟩ (skR p pr s) := fun a ha => by
+theorem MSPre.subK {p : Params} {q : KeyForm} {STK : Nat} {s : State} (h : MSPre p q STK s) :
+    Region.Sub ⟨s.gpr .r3, p.skLen⟩ (skR p q s) := fun a ha => by
   have := h.fk
-  cases pr <;> simp only [kLS, Bool.false_eq_true, ↓reduceIte, Region.Contains] at ha this ⊢
-  · exact ha
-  · simp only [preparedSecretKeyBytes] at this ⊢; omega_using [ha]
+  have hl := len_le_size p p.skLen q
+  simp only [kLS, Region.Contains] at ha this ⊢
+  omega_using [ha, hl]
 
-theorem mspre_of {p : Params} {pr : Bool} {n : Nat} {s : State}
-    (h : (msgSK p pr PPC64LE.abi (n + 1)).pre s) : MSPre p pr (n + 1) s := by
-  cases pr
-  · simp only [msgSK, Bool.false_eq_true, ↓reduceIte] at h
+theorem mspre_of {p : Params} {q : KeyForm} {n : Nat} {s : State}
+    (h : (msgSK p q PPC64LE.abi (n + 1)).pre s) : MSPre p q (n + 1) s := by
+  cases q
+  · simp only [msgSK] at h
     sig_pre [signMessageContract, signMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22, h23⟩ := h
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-      h22, h23, nofun⟩
-  · simp only [msgSK, ↓reduceIte] at h
-    sig_pre [preparedSignMessageContract, preparedSignMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
+      h22, h23, trivial⟩
+  · simp only [msgSK] at h
+    sig_pre [matrixSignMessageContract, matrixSignMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22, h23, h24⟩ := h
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-      h22, h23, fun _ => h24⟩
+      h22, h23, h24⟩
 
 /-! ## `verify_message_cached` -/
 
 section
-variable (p : Params) (pr : Bool) (s : State)
+variable (p : Params) (q : KeyForm) (s : State)
 
 /-- `pk`, `sig` and `scratch` (`msg` and `ctx` as signing's). -/
-abbrev pkR : Region := ⟨s.gpr .r3, kLV p pr⟩
+abbrev pkR : Region := ⟨s.gpr .r3, kLV p q⟩
 abbrev vsigR : Region := ⟨s.gpr .r8, p.sigLen⟩
 abbrev vscrR : Region := ⟨s.gpr .r9, messageScratchWords p * 8⟩
 
 end
 
 /-- `msgVK`'s precondition, by register, but for `tr`. -/
-structure MVPre (p : Params) (pr : Bool) (STK : Nat) (s : State) : Prop where
+structure MVPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   stk : STK ≤ s.sp.toNat
-  rd : ∀ R ∈ [pkR p pr s, msgR s, ctxR s, vsigR p s], R ∈ s.rd
+  rd : ∀ R ∈ [pkR p q s, msgR s, ctxR s, vsigR p s], R ∈ s.rd
   wr : s.wr = [vscrR p s]
-  kc : (pkR p pr s).Disjoint (vscrR p s)
+  kc : (pkR p q s).Disjoint (vscrR p s)
   mc : (msgR s).Disjoint (vscrR p s)
   cc : (ctxR s).Disjoint (vscrR p s)
   gc : (vsigR p s).Disjoint (vscrR p s)
-  bk : (below s.sp STK).Disjoint (pkR p pr s)
+  bk : (below s.sp STK).Disjoint (pkR p q s)
   bm : (below s.sp STK).Disjoint (msgR s)
   bc : (below s.sp STK).Disjoint (ctxR s)
   bg : (below s.sp STK).Disjoint (vsigR p s)
   bx : (below s.sp STK).Disjoint (vscrR p s)
-  fk : (s.gpr .r3).toNat + kLV p pr ≤ 2 ^ 64
+  fk : (s.gpr .r3).toNat + kLV p q ≤ 2 ^ 64
   fm : (s.gpr .r4).toNat + (s.gpr .r5).toNat ≤ 2 ^ 64
   fc : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
   fg : (s.gpr .r8).toNat + p.sigLen ≤ 2 ^ 64
@@ -375,64 +384,64 @@ structure MVPre (p : Params) (pr : Bool) (STK : Nat) (s : State) : Prop where
 abbrev trR (s : State) : Region := ⟨s.gpr .r10, 64⟩
 
 /-- `msgVK`'s precondition, by register: `MVPre`, and `tr`. -/
-structure MCPre (p : Params) (pr : Bool) (STK : Nat) (s : State) : Prop extends MVPre p pr STK s where
+structure MCPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop extends MVPre p q STK s where
   rdt : trR s ∈ s.rd
   ct : (vscrR p s).Disjoint (trR s)
   bt : (below s.sp STK).Disjoint (trR s)
   ft : (s.gpr .r10).toNat + 64 ≤ 2 ^ 64
   tr : bytesAt s.mem (s.gpr .r10) 64 = pkTr (bytesAt s.mem (s.gpr .r3) p.pkLen)
-  x : pr = true → PreparedPublicKey p s.mem (s.gpr .r3)
+  x : PublicHolds p q s.mem (s.gpr .r3)
 
 /-- The encoded key, the first bytes of the key's region. -/
-theorem MVPre.subK {p : Params} {pr : Bool} {STK : Nat} {s : State} (h : MVPre p pr STK s) :
-    Region.Sub ⟨s.gpr .r3, p.pkLen⟩ (pkR p pr s) := fun a ha => by
+theorem MVPre.subK {p : Params} {q : KeyForm} {STK : Nat} {s : State} (h : MVPre p q STK s) :
+    Region.Sub ⟨s.gpr .r3, p.pkLen⟩ (pkR p q s) := fun a ha => by
   have := h.fk
-  cases pr <;> simp only [kLV, Bool.false_eq_true, ↓reduceIte, Region.Contains] at ha this ⊢
-  · exact ha
-  · simp only [preparedPublicKeyBytes] at this ⊢; omega_using [ha]
+  have hl := len_le_size p p.pkLen q
+  simp only [kLV, Region.Contains] at ha this ⊢
+  omega_using [ha, hl]
 
-theorem mcpre_of {p : Params} {pr : Bool} {n : Nat} {s : State}
-    (h : (msgVK p pr PPC64LE.abi (n + 1)).pre s) : MCPre p pr (n + 1) s := by
-  cases pr
-  · simp only [msgVK, Bool.false_eq_true, ↓reduceIte] at h
+theorem mcpre_of {p : Params} {q : KeyForm} {n : Nat} {s : State}
+    (h : (msgVK p q PPC64LE.abi (n + 1)).pre s) : MCPre p q (n + 1) s := by
+  cases q
+  · simp only [msgVK] at h
     sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, PPC64LE.abi, PPC64LE.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20⟩ := h
     exact ⟨⟨h0, fun R hR => (by rw [h1]; exact List.mem_append_left [trR s] hR), h2, h3, h4, h5, h6, h8, h9, h10,
       h11, h12, h14, h15, h16, h17, h18⟩,
-      (by rw [h1]; exact List.mem_append_right [pkR p false s, msgR s, ctxR s, vsigR p s] List.mem_cons_self), h7,
-      h13, h19, h20, nofun⟩
-  · simp only [msgVK, ↓reduceIte] at h
-    sig_pre [preparedVerifyMessageContract, preparedVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
+      (by rw [h1]; exact List.mem_append_right [pkR p .encoded s, msgR s, ctxR s, vsigR p s] List.mem_cons_self), h7,
+      h13, h19, h20, trivial⟩
+  · simp only [msgVK] at h
+    sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21⟩ :=
       h
     exact ⟨⟨h0, fun R hR => (by rw [h1]; exact List.mem_append_left [trR s] hR), h2, h3, h4, h5, h6, h8, h9, h10,
       h11, h12, h14, h15, h16, h17, h18⟩,
-      (by rw [h1]; exact List.mem_append_right [pkR p true s, msgR s, ctxR s, vsigR p s] List.mem_cons_self), h7,
-      h13, h19, h21, fun _ => h20⟩
+      (by rw [h1]; exact List.mem_append_right [pkR p .matrix s, msgR s, ctxR s, vsigR p s] List.mem_cons_self), h7,
+      h13, h19, h21, h20⟩
 
 /-! ## The functions on `μ` -/
 
 section
 variable {p : Params} {stk : Nat} {x y : State}
 
-theorem sign_pre {pr : Bool} {k m r g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr .r4 = m) (g5 : x.gpr .r5 = r)
+theorem sign_pre {q : KeyForm} {k m r g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr .r4 = m) (g5 : x.gpr .r5 = r)
     (g6 : x.gpr .r6 = g) (g7 : x.gpr .r7 = c)
-    (hrd : x.rd = [⟨k, kLS p pr⟩, ⟨m, 64⟩, ⟨r, 32⟩]) (hwr : x.wr = [⟨g, p.sigLen⟩, ⟨c, scratchWords p * 8⟩])
+    (hrd : x.rd = [⟨k, kLS p q⟩, ⟨m, 64⟩, ⟨r, 32⟩]) (hwr : x.wr = [⟨g, p.sigLen⟩, ⟨c, scratchWords p * 8⟩])
     (hsp : stk ≤ x.sp.toNat)
-    (d1 : Region.Disjoint ⟨k, kLS p pr⟩ ⟨g, p.sigLen⟩)
-    (d2 : Region.Disjoint ⟨k, kLS p pr⟩ ⟨c, scratchWords p * 8⟩)
+    (d1 : Region.Disjoint ⟨k, kLS p q⟩ ⟨g, p.sigLen⟩)
+    (d2 : Region.Disjoint ⟨k, kLS p q⟩ ⟨c, scratchWords p * 8⟩)
     (d3 : Region.Disjoint ⟨m, 64⟩ ⟨g, p.sigLen⟩) (d4 : Region.Disjoint ⟨m, 64⟩ ⟨c, scratchWords p * 8⟩)
     (d5 : Region.Disjoint ⟨r, 32⟩ ⟨g, p.sigLen⟩) (d6 : Region.Disjoint ⟨r, 32⟩ ⟨c, scratchWords p * 8⟩)
     (d7 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, scratchWords p * 8⟩)
-    (b1 : (below x.sp stk).Disjoint ⟨k, kLS p pr⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
+    (b1 : (below x.sp stk).Disjoint ⟨k, kLS p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
     (b3 : (below x.sp stk).Disjoint ⟨r, 32⟩) (b4 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩)
     (b5 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
-    (f1 : k.toNat + kLS p pr ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : r.toNat + 32 ≤ 2 ^ 64)
+    (f1 : k.toNat + kLS p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : r.toNat + 32 ≤ 2 ^ 64)
     (f4 : g.toNat + p.sigLen ≤ 2 ^ 64) (f5 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64)
-    (hx : pr = true → PreparedSecretKey p x.mem k) :
-    (signK p pr PPC64LE.abi stk).pre x := by
-  cases pr
-  · simp only [signK, kLS, Bool.false_eq_true, ↓reduceIte] at *
+    (hx : SecretHolds p q x.mem k) :
+    (signK p q PPC64LE.abi stk).pre x := by
+  cases q
+  · simp only [signK, kLS, keySize] at *
     sig_pre [signContract, signSig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [g3, g4, g5, g6, g7]
     and_intros
@@ -445,9 +454,8 @@ theorem sign_pre {pr : Bool} {k m r g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr
       | omega
       | skip
     all_goals assumption
-  · have hx' := hx rfl
-    simp only [signK, kLS, ↓reduceIte] at *
-    sig_pre [Proof.MlDsa.preparedSignContract, Proof.MlDsa.preparedSignSig, PPC64LE.abi, PPC64LE.argRegs]
+  · simp only [signK, kLS, keySize] at *
+    sig_pre [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [g3, g4, g5, g6, g7]
     and_intros
     all_goals first
@@ -459,46 +467,53 @@ theorem sign_pre {pr : Bool} {k m r g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr
       | skip
     all_goals assumption
 
-theorem sign_post {pr : Bool} (hp : (signK p pr PPC64LE.abi stk).post x y) :
+/-- The leakage of functions of matrix keys, of its parts. -/
+theorem leak_eq {len : Nat} {m₁ m₂ : Mem} {a₁ a₂ : Addr} {l₁ l₂ : List Nat}
+    (hf : matrixKeyFlag len m₁ a₁ = matrixKeyFlag len m₂ a₂) (h : l₁ = l₂) :
+    matrixKeyLeak len m₁ a₁ ++ l₁ = matrixKeyLeak len m₂ a₂ ++ l₂ := by
+  unfold matrixKeyLeak; rw [hf, h]
+
+theorem sign_post {q : KeyForm} (hp : (signK p q PPC64LE.abi stk).post x y) :
     Outcome (fun b => signMu p b (bytesAt x.mem (x.gpr .r3) p.skLen) (bytesAt x.mem (x.gpr .r4) 64)
       (bytesAt x.mem (x.gpr .r5) 32)) ((y.gpr .r3).setWidth 32) (bytesAt y.mem (x.gpr .r6) p.sigLen) := by
-  cases pr
-  · simp only [signK, Bool.false_eq_true, ↓reduceIte] at hp
+  cases q
+  · simp only [signK] at hp
     sig_post [signContract, signSig, PPC64LE.abi, PPC64LE.argRegs] at hp
     exact hp
-  · simp only [signK, ↓reduceIte] at hp
-    sig_post [Proof.MlDsa.preparedSignContract, Proof.MlDsa.preparedSignSig, PPC64LE.abi, PPC64LE.argRegs] at hp
+  · simp only [signK] at hp
+    sig_post [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs] at hp
     exact hp
 
-theorem sign_pub {pr : Bool} (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) (h4 : x.gpr .r4 = y.gpr .r4)
+theorem sign_pub {q : KeyForm} (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) (h4 : x.gpr .r4 = y.gpr .r4)
     (h5 : x.gpr .r5 = y.gpr .r5) (h6 : x.gpr .r6 = y.gpr .r6) (h7 : x.gpr .r7 = y.gpr .r7)
+    (hf : keyFlag p.skLen q x.mem (x.gpr .r3) = keyFlag p.skLen q y.mem (y.gpr .r3))
     (hl : signLeak p (bytesAt x.mem (x.gpr .r3) p.skLen) (bytesAt x.mem (x.gpr .r4) 64)
         (bytesAt x.mem (x.gpr .r5) 32) =
       signLeak p (bytesAt y.mem (y.gpr .r3) p.skLen) (bytesAt y.mem (y.gpr .r4) 64)
         (bytesAt y.mem (y.gpr .r5) 32)) :
-    (signK p pr PPC64LE.abi stk).pub x y := by
-  cases pr
-  · simp only [signK, Bool.false_eq_true, ↓reduceIte]
+    (signK p q PPC64LE.abi stk).pub x y := by
+  cases q
+  · simp only [signK]
     sig_pub [signContract, signSig, PPC64LE.abi, PPC64LE.argRegs]
     exact ⟨hsp, hl, h3, h4, h5, h6, h7⟩
-  · simp only [signK, ↓reduceIte]
-    sig_pub [Proof.MlDsa.preparedSignContract, Proof.MlDsa.preparedSignSig, PPC64LE.abi, PPC64LE.argRegs]
-    exact ⟨hsp, hl, h3, h4, h5, h6, h7⟩
+  · simp only [signK]
+    sig_pub [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs]
+    exact ⟨hsp, leak_eq hf hl, h3, h4, h5, h6, h7⟩
 
-theorem verify_pre {pr : Bool} {k m g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr .r4 = m) (g5 : x.gpr .r5 = g)
+theorem verify_pre {q : KeyForm} {k m g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr .r4 = m) (g5 : x.gpr .r5 = g)
     (g6 : x.gpr .r6 = c)
-    (hrd : x.rd = [⟨k, kLV p pr⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, scratchWords p * 8⟩])
+    (hrd : x.rd = [⟨k, kLV p q⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, scratchWords p * 8⟩])
     (hsp : stk ≤ x.sp.toNat)
-    (d1 : Region.Disjoint ⟨k, kLV p pr⟩ ⟨c, scratchWords p * 8⟩)
+    (d1 : Region.Disjoint ⟨k, kLV p q⟩ ⟨c, scratchWords p * 8⟩)
     (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, scratchWords p * 8⟩)
     (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, scratchWords p * 8⟩)
-    (b1 : (below x.sp stk).Disjoint ⟨k, kLV p pr⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
+    (b1 : (below x.sp stk).Disjoint ⟨k, kLV p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
     (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
-    (f1 : k.toNat + kLV p pr ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
-    (f4 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64) (hx : pr = true → PreparedPublicKey p x.mem k) :
-    (verifyK p pr PPC64LE.abi stk).pre x := by
-  cases pr
-  · simp only [verifyK, kLV, Bool.false_eq_true, ↓reduceIte] at *
+    (f1 : k.toNat + kLV p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
+    (f4 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64) (hx : PublicHolds p q x.mem k) :
+    (verifyK p q PPC64LE.abi stk).pre x := by
+  cases q
+  · simp only [verifyK, kLV, keySize] at *
     sig_pre [verifyContract, verifySig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [g3, g4, g5, g6]
     and_intros
@@ -510,9 +525,8 @@ theorem verify_pre {pr : Bool} {k m g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr
       | omega
       | skip
     all_goals assumption
-  · have hx' := hx rfl
-    simp only [verifyK, kLV, ↓reduceIte] at *
-    sig_pre [Proof.MlDsa.preparedVerifyContract, Proof.MlDsa.preparedVerifySig, PPC64LE.abi, PPC64LE.argRegs]
+  · simp only [verifyK, kLV, keySize] at *
+    sig_pre [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [g3, g4, g5, g6]
     and_intros
     all_goals first
@@ -524,31 +538,32 @@ theorem verify_pre {pr : Bool} {k m g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.gpr
       | skip
     all_goals assumption
 
-theorem verify_post {pr : Bool} (hp : (verifyK p pr PPC64LE.abi stk).post x y) :
+theorem verify_post {q : KeyForm} (hp : (verifyK p q PPC64LE.abi stk).post x y) :
     let v := fun b => verifyMu p b (bytesAt x.mem (x.gpr .r3) p.pkLen) (bytesAt x.mem (x.gpr .r4) 64)
       (bytesAt x.mem (x.gpr .r5) p.sigLen)
     ((y.gpr .r3).setWidth 32 = 1 ∧ ∃ b, v b = some true) ∨
       ((y.gpr .r3).setWidth 32 = 0 ∧ v minBounds ≠ some true) := by
-  cases pr
-  · simp only [verifyK, Bool.false_eq_true, ↓reduceIte] at hp
+  cases q
+  · simp only [verifyK] at hp
     sig_post [verifyContract, verifySig, PPC64LE.abi, PPC64LE.argRegs] at hp
     exact hp
-  · simp only [verifyK, ↓reduceIte] at hp
-    sig_post [Proof.MlDsa.preparedVerifyContract, Proof.MlDsa.preparedVerifySig, PPC64LE.abi, PPC64LE.argRegs] at hp
+  · simp only [verifyK] at hp
+    sig_post [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs] at hp
     exact hp
 
-theorem verify_pub {pr : Bool} (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) (h4 : x.gpr .r4 = y.gpr .r4)
+theorem verify_pub {q : KeyForm} (hsp : x.sp = y.sp) (h3 : x.gpr .r3 = y.gpr .r3) (h4 : x.gpr .r4 = y.gpr .r4)
     (h5 : x.gpr .r5 = y.gpr .r5) (h6 : x.gpr .r6 = y.gpr .r6)
+    (hf : keyFlag p.pkLen q x.mem (x.gpr .r3) = keyFlag p.pkLen q y.mem (y.gpr .r3))
     (hl : bytesAt x.mem (x.gpr .r3) p.pkLen ++ bytesAt x.mem (x.gpr .r4) 64 ++ bytesAt x.mem (x.gpr .r5) p.sigLen =
       bytesAt y.mem (y.gpr .r3) p.pkLen ++ bytesAt y.mem (y.gpr .r4) 64 ++ bytesAt y.mem (y.gpr .r5) p.sigLen) :
-    (verifyK p pr PPC64LE.abi stk).pub x y := by
-  cases pr
-  · simp only [verifyK, Bool.false_eq_true, ↓reduceIte]
+    (verifyK p q PPC64LE.abi stk).pub x y := by
+  cases q
+  · simp only [verifyK]
     sig_pub [verifyContract, verifySig, PPC64LE.abi, PPC64LE.argRegs]
     exact ⟨hsp, congrArg leakBytes hl, h3, h4, h5, h6⟩
-  · simp only [verifyK, ↓reduceIte]
-    sig_pub [Proof.MlDsa.preparedVerifyContract, Proof.MlDsa.preparedVerifySig, PPC64LE.abi, PPC64LE.argRegs]
-    exact ⟨hsp, congrArg leakBytes hl, h3, h4, h5, h6⟩
+  · simp only [verifyK]
+    sig_pub [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs]
+    exact ⟨hsp, leak_eq hf (congrArg leakBytes hl), h3, h4, h5, h6⟩
 
 end
 
@@ -584,6 +599,7 @@ open VG.Proof.Ed25519.PPC64LE.Whole (Inv slotArea restore_ok restoreList)
 open VG.Impl.Sha3.PPC64LE.Pieces (Piece Len hash)
 open VG.Proof.Sha3.PPC64LE.Pieces (Kept PieceOk KEnv kW hash_ok)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Callee)
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -596,52 +612,21 @@ structure MFacts (p : Params) : Prop where
   pk : p.pkLen < 2 ^ 15
   skl : p.skLen < 2 ^ 15
   sgl : p.sigLen < 2 ^ 15
-  psk : preparedSecretKeyBytes p < 2 ^ 15
-  ppk : preparedPublicKeyBytes p < 2 ^ 15
+  psk : matrixKeyBytes p p.skLen < 2 ^ 31
+  ppk : matrixKeyBytes p p.pkLen < 2 ^ 31
 
 theorem mfacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : MFacts p := by
   rcases h with rfl | rfl | rfl <;>
-    exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    exact ⟨by decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel⟩
 
-theorem MFacts.kls {p : Params} (hF : MFacts p) (pr : Bool) : 128 ≤ kLS p pr ∧ kLS p pr < 2 ^ 15 := by
-  have := hF.sk; have := hF.skl; have := hF.psk
-  cases pr <;> simp only [kLS, Bool.false_eq_true, ↓reduceIte] <;> simp only [preparedSecretKeyBytes] at * <;> omega_arith
+theorem MFacts.kls {p : Params} (hF : MFacts p) (q : KeyForm) : 128 ≤ kLS p q ∧ kLS p q < 2 ^ 64 := by
+  have h1 := hF.sk; have h2 := hF.skl; have h3 := hF.psk
+  have := len_le_size p p.skLen q
+  cases q <;> simp only [kLS, keySize] at * <;> omega_arith
 
-/-- A prepared private key, kept by a change of memory apart from it. -/
-theorem preparedSecretKey_frame {p : Params} {m m' : Mem} {key : Addr} {rs : List Region} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (⟨key, preparedSecretKeyBytes p⟩ : Region).Disjoint r)
-    (hfit : key.toNat + preparedSecretKeyBytes p ≤ 2 ^ 64) (h : PreparedSecretKey p m key) :
-    PreparedSecretKey p m' key := fun i hi => by
-  obtain hb : p.skLen + 4 * n * i + 1024 ≤ preparedSecretKeyBytes p := by
-    show p.skLen + 4 * 256 * i + 1024 ≤ p.skLen + 4 * 256 * (p.ℓ + 2 * p.k); omega_using [hi]
-  obtain hk : bytesAt m' key p.skLen = bytesAt m key p.skLen := by
-    obtain hs : Region.Sub ⟨key, p.skLen⟩ ⟨key, preparedSecretKeyBytes p⟩ := by
-      have := Offset.sub_base key (d := 0) (n := p.skLen) (k := preparedSecretKeyBytes p) (by omega_using [hb])
-      rwa [BitVec.add_zero] at this
-    exact Proof.MlKem.bytesAt_frame hf (fun r hr => (hd r hr).sub_left hs) (by omega_using [hfit, hb])
-  rw [hk]
-  obtain hsub : Region.Sub (Proof.MlDsa.Verify.polyRegion (key + BitVec.ofNat 64 (p.skLen + 4 * n * i)))
-      ⟨key, preparedSecretKeyBytes p⟩ := Offset.sub_base _ hb
-  exact Proof.MlDsa.polyStored_iff.mpr (Proof.MlDsa.Verify.polyIs_frame hf (fun r hr => (hd r hr).sub_left hsub)
-    (Proof.MlDsa.polyStored_iff.mp (h i hi)))
-
-/-- A prepared public key, kept by a change of memory apart from it. -/
-theorem preparedPublicKey_frame {p : Params} {m m' : Mem} {key : Addr} {rs : List Region} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (⟨key, preparedPublicKeyBytes p⟩ : Region).Disjoint r)
-    (hfit : key.toNat + preparedPublicKeyBytes p ≤ 2 ^ 64) (h : PreparedPublicKey p m key) :
-    PreparedPublicKey p m' key := fun i hi => by
-  obtain hb : p.pkLen + 4 * n * i + 1024 ≤ preparedPublicKeyBytes p := by
-    show p.pkLen + 4 * 256 * i + 1024 ≤ p.pkLen + 4 * 256 * (p.k); omega_using [hi]
-  obtain hk : bytesAt m' key p.pkLen = bytesAt m key p.pkLen := by
-    obtain hs : Region.Sub ⟨key, p.pkLen⟩ ⟨key, preparedPublicKeyBytes p⟩ := by
-      have := Offset.sub_base key (d := 0) (n := p.pkLen) (k := preparedPublicKeyBytes p) (by omega_using [hb])
-      rwa [BitVec.add_zero] at this
-    exact Proof.MlKem.bytesAt_frame hf (fun r hr => (hd r hr).sub_left hs) (by omega_using [hfit, hb])
-  rw [hk]
-  obtain hsub : Region.Sub (Proof.MlDsa.Verify.polyRegion (key + BitVec.ofNat 64 (p.pkLen + 4 * n * i)))
-      ⟨key, preparedPublicKeyBytes p⟩ := Offset.sub_base _ hb
-  exact Proof.MlDsa.polyStored_iff.mpr (Proof.MlDsa.Verify.polyIs_frame hf (fun r hr => (hd r hr).sub_left hsub)
-    (Proof.MlDsa.polyStored_iff.mp (h i hi)))
+theorem MFacts.klv {p : Params} (hF : MFacts p) (q : KeyForm) : kLV p q < 2 ^ 64 := by
+  have h2 := hF.pk; have h3 := hF.ppk
+  cases q <;> simp only [kLV, keySize] at * <;> omega_arith
 
 theorem msw (p : Params) : messageScratchWords p * 8 = oE p + 1024 := by
   simp only [messageScratchWords, oE]; omega_arith
@@ -713,7 +698,7 @@ abbrev SInv (p : Params) (STK : Nat) (s : State) : State → Prop :=
 theorem signRegs_pres : ∀ r ∈ signRegs, r ∈ preserved := by decide
 
 section
-variable {p : Params} {pr : Bool} {STK : Nat} {s : State} (hF : MFacts p) (hp : MSPre p pr STK s) (h48 : 48 ≤ STK)
+variable {p : Params} {q : KeyForm} {STK : Nat} {s : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 48 ≤ STK)
 
 theorem s_e {t : State} (h : SInv p STK s t) : t.gpr .r30 = eAt p (s.gpr .r10) := h.regs _ (by decide)
 
@@ -796,7 +781,7 @@ theorem base_ok (p : Params) (hF : MFacts p) {sr : Reg} (hsr : sr ≠ .r12) (u :
   · rw [RegUpd.gpr_write_self, RegUpd.gpr_write_of_ne _ _ hsr, RegUpd.gpr_write_self]
   · rw [RegUpd.gpr_write_of_ne _ _ hr, RegUpd.gpr_write_of_ne _ _ hr]
 
-theorem signSetup_ok {p : Params} {pr : Bool} {STK : Nat} {s u : State} (hF : MFacts p) (hp : MSPre p pr STK s)
+theorem signSetup_ok {p : Params} {q : KeyForm} {STK : Nat} {s u : State} (hF : MFacts p) (hp : MSPre p q STK s)
     (hu : ∀ r, r ≠ .r11 → u.gpr r = s.gpr r) (hrd : u.rd = s.rd) (hwr : u.wr = s.wr) (hsp : u.sp = s.sp)
     (hlr : u.lr = s.lr) (hm : u.mem = s.mem) :
     WP isa (.block (enter .r10 p signRegs signMs)) u (MS1 p STK s) := by
@@ -850,7 +835,7 @@ structure MS2 (p : Params) (STK : Nat) (s t : State) : Prop where
   mu : bytesAt t.mem (eAt p (s.gpr .r10) + BitVec.ofNat 64 oMU) 64 = messageRep (skTr (skB p s)) (fmtB s)
 
 /-- Where the hash of `μ` may run, from the invariant. -/
-theorem signHash_env {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p pr STK s) (h48 : 48 ≤ STK)
+theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 48 ≤ STK)
     (hi : SInv p STK s t) : KEnv 840 (eAt p (s.gpr .r10)) t ∧
       ∀ q ∈ (⟨.r22, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt p (s.gpr .r10)) t q := by
   obtain g22 : t.gpr .r22 = s.gpr .r3 := hi.regs _ (by decide)
@@ -859,13 +844,13 @@ theorem signHash_env {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MF
   obtain g25 : t.gpr .r25 = s.gpr .r6 := hi.regs _ (by decide)
   obtain g26 : t.gpr .r26 = s.gpr .r7 := hi.regs _ (by decide)
   obtain g30 := s_e hi
-  obtain hsk := (hF.kls pr).1
+  obtain hsk := (hF.kls q).1
   have hsk' := hF.sk
   obtain b48 := below48 hp h48
   have hsp : t.sp = s.sp := hi.sp
-  obtain trS : Region.Sub ⟨s.gpr .r3 + BitVec.ofNat 64 64, 64⟩ (skR p pr s) := Offset.sub_base _ (by omega_arith)
+  obtain trS : Region.Sub ⟨s.gpr .r3 + BitVec.ofNat 64 64, 64⟩ (skR p q s) := Offset.sub_base _ (by omega_arith)
   obtain eS := e_sub0 (p := p) (x := s.gpr .r10) (n := 840) (by decide)
-  obtain cr : ∀ R ∈ [skR p pr s, msgR s, ctxR s, rndR s], PPC64LE.Covers [R] (t.rd ++ t.wr) := fun R hR => by
+  obtain cr : ∀ R ∈ [skR p q s, msgR s, ctxR s, rndR s], PPC64LE.Covers [R] (t.rd ++ t.wr) := fun R hR => by
     rw [hi.rd, hp.rd]; exact cov_rd fun a n ⟨r, hr, hc⟩ => ⟨r, by rw [List.mem_singleton.mp hr]; exact hR, hc⟩
   obtain ke : KEnv 840 (eAt p (s.gpr .r10)) t :=
     ⟨by decide, e_cov0 hp hi.wr (by decide), by rw [hsp]; have := hp.stk; omega_arith,
@@ -876,7 +861,7 @@ theorem signHash_env {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MF
     rcases hq with rfl | rfl | rfl | rfl
     · exact pieceOk_of (R := ⟨s.gpr .r3 + BitVec.ofNat 64 64, 64⟩)
         (by simp only [Piece.R, Piece.addr, Len.val, g22]) (by decide) (by decide) (show 64 < 2 ^ 15 by decide)
-        (cov_rd (cov_in (k := kLS p pr) (by rw [hi.rd, hp.rd]; simp) (by omega_arith)))
+        (cov_rd (cov_in (k := kLS p q) (by rw [hi.rd, hp.rd]; simp) (by omega_arith)))
         ((hp.kc.sub_left trS).sub_right eS) (by rw [hsp]; exact (hp.bk.sub_left b48).sub_right trS)
     · exact pieceOk_of (R := ⟨eAt p (s.gpr .r10) + BitVec.ofNat 64 oHdr, 2⟩)
         (by simp only [Piece.R, Piece.addr, Len.val, g30]) (by decide) (by decide) (show 2 < 2 ^ 15 by decide)
@@ -890,7 +875,7 @@ theorem signHash_env {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MF
         (hp.mc.sub_right eS) (by rw [hsp]; exact hp.bm.sub_left b48)
   exact ⟨ke, hin⟩
 
-theorem signHash_ok {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p pr STK s) (h48 : 48 ≤ STK)
+theorem signHash_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 48 ≤ STK)
     (h : MS1 p STK s t) : WP isa (muHash ⟨.r22, 64, .imm 64⟩) t (MS2 p STK s) := by
   have hi := h.inv
   obtain ⟨ke, hin⟩ := signHash_env hF hp h48 hi
@@ -900,11 +885,11 @@ theorem signHash_ok {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFa
   obtain g25 : t.gpr .r25 = s.gpr .r6 := hi.regs _ (by decide)
   obtain g26 : t.gpr .r26 = s.gpr .r7 := hi.regs _ (by decide)
   obtain g30 := s_e hi
-  obtain hsk := (hF.kls pr).1
+  obtain hsk := (hF.kls q).1
   have hsk' := hF.sk
   obtain b48 := below48 hp h48
   have hsp : t.sp = s.sp := hi.sp
-  obtain trS : Region.Sub ⟨s.gpr .r3 + BitVec.ofNat 64 64, 64⟩ (skR p pr s) := Offset.sub_base _ (by omega_arith)
+  obtain trS : Region.Sub ⟨s.gpr .r3 + BitVec.ofNat 64 64, 64⟩ (skR p q s) := Offset.sub_base _ (by omega_arith)
   obtain eS := e_sub0 (p := p) (x := s.gpr .r10) (n := 840) (by decide)
   unfold muHash
   refine WP.mono (hash_ok (N := 840) (n := 64) (o := oMU) (out := eAt p (s.gpr .r10) + BitVec.ofNat 64 oMU) (by decide) (by decide) (by decide) (by decide) g30
@@ -974,15 +959,15 @@ theorem signArgs_ok {p : Params} {STK : Nat} {s t : State} (h : MS2 p STK s t) :
   · rw [a7, g29, BitVec.add_zero]
 
 /-- What the signing function on `μ` reads and writes. -/
-abbrev sRd (p : Params) (pr : Bool) (s : State) : List Region :=
-  [skR p pr s, ⟨eAt p (s.gpr .r10) + BitVec.ofNat 64 oMU, 64⟩, rndR s]
+abbrev sRd (p : Params) (q : KeyForm) (s : State) : List Region :=
+  [skR p q s, ⟨eAt p (s.gpr .r10) + BitVec.ofNat 64 oMU, 64⟩, rndR s]
 abbrev sWr (p : Params) (s : State) : List Region := [sigR p s, ⟨s.gpr .r10, scratchWords p * 8⟩]
 
 /-- The call's precondition, and its regions. -/
-theorem signCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (hF : MFacts p) (hp : MSPre p pr STK s)
+theorem signCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (hF : MFacts p) (hp : MSPre p q STK s)
     (hstk : stk ≤ STK) (h : SA p STK s u) :
-    (signK p pr PPC64LE.abi stk).pre (u.callEntry.withRegions (sRd p pr s) (sWr p s)) ∧
-      PPC64LE.Covers (sRd p pr s ++ sWr p s) (u.rd ++ u.wr) ∧ PPC64LE.Covers (sWr p s) u.wr := by
+    (signK p q PPC64LE.abi stk).pre (u.callEntry.withRegions (sRd p q s) (sWr p s)) ∧
+      PPC64LE.Covers (sRd p q s ++ sWr p s) (u.rd ++ u.wr) ∧ PPC64LE.Covers (sWr p s) u.wr := by
   have iu := h.ms.inv
   have hstkS : STK ≤ s.sp.toNat := hp.stk
   have hE := hF.e
@@ -1002,13 +987,9 @@ theorem signCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (hF 
       ((ce_gpr _ _ _ (by decide)).trans h.r7) rfl rfl (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
       hp.kg (hp.kc.sub_right w_sub) (hp.gc.symm.sub_left muS) muW.symm hp.rg (hp.rc.sub_right w_sub)
       (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fr hp.fg (by have : scratchWords p * 8 ≤ oE p := (by simp only [oE]; omega_arith); omega_arith)
-      (fun hpr => by
-        subst hpr
+      (by
         simp only [State.withRegions_mem, State.callEntry_mem]
-        exact preparedSecretKey_frame iu.frame (fun r hr => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl | rfl
-          exacts [hp.kc, hp.kg, hp.bk.symm]) hp.fk (hp.x rfl))
+        exact SecretHolds.congr (s_keep iu (hF.kls q).2 hp.kg hp.kc hp.bk) hp.x)
     all_goals simp only [State.withRegions_sp, State.callEntry_sp, usp]
     · exact hp.bk.sub_left bs
     · exact (hp.bx.sub_left bs).sub_right muS
@@ -1019,7 +1000,7 @@ theorem signCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (hF 
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨skR p pr s, by simp, 0, by simp, by simp⟩
+    · exact ⟨skR p q s, by simp, 0, by simp, by simp⟩
     · exact ⟨scrR p s, by simp, oE p + oMU, e_add _ _ _, e_len p (d := oMU) (n := 64) (by decide)⟩
     · exact ⟨rndR s, by simp, 0, by simp, by simp⟩
     · exact ⟨sigR p s, by simp, 0, by simp, by simp⟩
@@ -1031,8 +1012,8 @@ theorem signCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (hF 
     · exact ⟨sigR p s, by simp, 0, by simp, by simp⟩
     · exact ⟨scrR p s, by simp, 0, by simp, by simp only [messageScratchWords]; omega_arith⟩
 
-theorem signCall_ok {p : Params} {pr : Bool} {STK S : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p pr STK s)
-    {f : Prog isa} (hf : Callee f (fun stk => signK p pr PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String}
+theorem signCall_ok {p : Params} {q : KeyForm} {STK S : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s)
+    {f : Prog isa} (hf : Callee f (fun stk => signK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String}
     (h : MS2 p STK s t) :
     WP isa (.seq (.block signArgs) (.call n f)) t fun t' => SInv p STK s t' ∧
       Outcome (fun b => signMu p b (skB p s) (messageRep (skTr (skB p s)) (fmtB s)) (rndB s))
@@ -1071,10 +1052,10 @@ theorem signCall_ok {p : Params} {pr : Bool} {STK S : Nat} {s t : State} (hF : M
 
 /-- The result: 2 for a context string longer than 255 bytes, else the
 signature of the formatted message. -/
-theorem signMessage_wp {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
-    (hf : Callee f (fun stk => signK p pr PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} {s : State}
-    (hp : MSPre p pr STK s) :
-    WP isa (signMessage n f p) s fun t => abiPreserved s t ∧ (msgSK p pr PPC64LE.abi STK).post s t := by
+theorem signMessage_wp {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
+    (hf : Callee f (fun stk => signK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} {s : State}
+    (hp : MSPre p q STK s) :
+    WP isa (signMessage n f p) s fun t => abiPreserved s t ∧ (msgSK p q PPC64LE.abi STK).post s t := by
   unfold signMessage top
   refine WP.seq (WP.cons (exec_lsr_d (by decide)) (WP.block_nil ?_))
   obtain hu := Upd.write s .r11 (s.gpr .r7 >>> 8)
@@ -1093,9 +1074,9 @@ theorem signMessage_wp {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h
         rw [h₃.rd, h₃.wr, hp.rd, hp.wr, e_add]
         exact ⟨scrR p s, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
       fun t₄ g₄ sp₄ lr₄ m₄ o₄ => ⟨⟨g₄, sp₄, lr₄⟩, ?_⟩
-    · cases pr <;> simp only [msgSK, Bool.false_eq_true, ↓reduceIte]
+    · cases q <;> simp only [msgSK]
       all_goals
-        sig_post [signMessageContract, signMessageSig, preparedSignMessageContract, preparedSignMessageSig,
+        sig_post [signMessageContract, signMessageSig, matrixSignMessageContract, matrixSignMessageSig,
           PPC64LE.abi, PPC64LE.argRegs]
         rw [Proof.MlDsa.Message.formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact hcl'), o₄ .r3 (by decide)
           (by decide), m₄]
@@ -1104,9 +1085,9 @@ theorem signMessage_wp {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h
   · have hcl' : ¬ (s.gpr .r7).toNat < 256 := of_decide_eq_false hcl
     refine WP.cons (exec_li (d := .r3) (imm := 2) (by decide)) (WP.block_nil ⟨⟨fun r hr => ?_, rfl, rfl⟩, ?_⟩)
     · rw [(Upd.write _ _ _).other _ (Proof.Sha3.PPC64LE.Pieces.pres_ne hr).2.1, hu.other _ (by revert hr; cases r <;> decide)]
-    · cases pr <;> simp only [msgSK, Bool.false_eq_true, ↓reduceIte]
+    · cases q <;> simp only [msgSK]
       all_goals
-        sig_post [signMessageContract, signMessageSig, preparedSignMessageContract, preparedSignMessageSig,
+        sig_post [signMessageContract, signMessageSig, matrixSignMessageContract, matrixSignMessageSig,
           PPC64LE.abi, PPC64LE.argRegs]
         rw [Proof.MlDsa.Message.formatMessage_none (by rw [Proof.MlKem.bytesAt_length]; omega_arith)]
         rfl

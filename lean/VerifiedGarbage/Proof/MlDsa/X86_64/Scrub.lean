@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.MlDsa.Contract
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 # ML-DSA on x86-64, without secret residue
 
 The postconditions of `pk_tr` and of signing (of a
-message representative or of a message, with a key or a prepared key) read
+message representative or of a message, with a key or a matrix key) read
 the memory on return only within their outputs, and those of verification
 not at all (`X86_64.Scrub.PostOut`): each function returns with its whole
 stack, 32 to 224 bytes, wiped (`Impl.Scrub.X86_64.scrubAll`).
@@ -57,11 +57,11 @@ theorem signOut : PostOut (signContract p X86_64.abi stack) ((signSig p).retBits
       rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
       exact h
 
-theorem preparedSignOut : PostOut (preparedSignContract p X86_64.abi stack) ((preparedSignSig p).retBits 64) :=
+theorem matrixSignOut : PostOut (matrixSignContract p X86_64.abi stack) ((matrixSignSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
-      simp only [preparedSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
       rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
@@ -82,12 +82,12 @@ theorem signMessageOut : PostOut (signMessageContract p X86_64.abi stack) ((sign
       rw [e]
       exact h
 
-theorem preparedSignMessageOut :
-    PostOut (preparedSignMessageContract p X86_64.abi stack) ((preparedSignMessageSig p).retBits 64) :=
+theorem matrixSignMessageOut :
+    PostOut (matrixSignMessageContract p X86_64.abi stack) ((matrixSignMessageSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-      simp only [preparedSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       have e := bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
       show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int X86_64.abi.ptrBits).ofRaw cl).toNat)

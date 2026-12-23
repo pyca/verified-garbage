@@ -18,7 +18,7 @@ public import VerifiedGarbage.Spec.MlKem.EncapsH
 public import VerifiedGarbage.Spec.MlKem.Matrix
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Artifacts.EcP384.X86_64
@@ -47,20 +47,20 @@ public def artifacts : List (Artifact X86_64Go.target) :=
       Spec.MlKem.keyGenMatrixApi, Spec.MlKem.decapsMatrixApi,
       Spec.MlKem1024.checkEkApi, Spec.MlKem1024.encapsApi, Spec.MlKem1024.encapsHApi,
       Spec.MlKem1024.keyGenMatrixApi, Spec.MlKem1024.decapsMatrixApi,
-      Spec.MlDsa.keyGen44Api, Spec.MlDsa.pkTr44Api, Spec.MlDsa.preparePublicKey44Api,
-      Spec.MlDsa.prepareSecretKey44Api, Spec.MlDsa.preparedSign44Api,
-      Spec.MlDsa.preparedSignMessage44Api, Spec.MlDsa.preparedVerify44Api,
-      Spec.MlDsa.preparedVerifyMessage44Api, Spec.MlDsa.sign44Api, Spec.MlDsa.signMessage44Api,
+      Spec.MlDsa.keyGen44Api, Spec.MlDsa.pkTr44Api, Spec.MlDsa.preparePublicKeyMatrix44Api,
+      Spec.MlDsa.prepareSecretKeyMatrix44Api, Spec.MlDsa.matrixSign44Api,
+      Spec.MlDsa.matrixSignMessage44Api, Spec.MlDsa.matrixVerify44Api,
+      Spec.MlDsa.matrixVerifyMessage44Api, Spec.MlDsa.sign44Api, Spec.MlDsa.signMessage44Api,
       Spec.MlDsa.verify44Api, Spec.MlDsa.verifyMessageCached44Api,
-      Spec.MlDsa.keyGen65Api, Spec.MlDsa.pkTr65Api, Spec.MlDsa.preparePublicKey65Api,
-      Spec.MlDsa.prepareSecretKey65Api, Spec.MlDsa.preparedSign65Api,
-      Spec.MlDsa.preparedSignMessage65Api, Spec.MlDsa.preparedVerify65Api,
-      Spec.MlDsa.preparedVerifyMessage65Api, Spec.MlDsa.sign65Api, Spec.MlDsa.signMessage65Api,
+      Spec.MlDsa.keyGen65Api, Spec.MlDsa.pkTr65Api, Spec.MlDsa.preparePublicKeyMatrix65Api,
+      Spec.MlDsa.prepareSecretKeyMatrix65Api, Spec.MlDsa.matrixSign65Api,
+      Spec.MlDsa.matrixSignMessage65Api, Spec.MlDsa.matrixVerify65Api,
+      Spec.MlDsa.matrixVerifyMessage65Api, Spec.MlDsa.sign65Api, Spec.MlDsa.signMessage65Api,
       Spec.MlDsa.verify65Api, Spec.MlDsa.verifyMessageCached65Api,
-      Spec.MlDsa.keyGen87Api, Spec.MlDsa.pkTr87Api, Spec.MlDsa.preparePublicKey87Api,
-      Spec.MlDsa.prepareSecretKey87Api, Spec.MlDsa.preparedSign87Api,
-      Spec.MlDsa.preparedSignMessage87Api, Spec.MlDsa.preparedVerify87Api,
-      Spec.MlDsa.preparedVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
+      Spec.MlDsa.keyGen87Api, Spec.MlDsa.pkTr87Api, Spec.MlDsa.preparePublicKeyMatrix87Api,
+      Spec.MlDsa.prepareSecretKeyMatrix87Api, Spec.MlDsa.matrixSign87Api,
+      Spec.MlDsa.matrixSignMessage87Api, Spec.MlDsa.matrixVerify87Api,
+      Spec.MlDsa.matrixVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
       Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
     (EcP384.X86_64.artifacts ++ EcP521.X86_64.artifacts ++
       EcdhP384.X86_64.artifacts ++ EcdhP521.X86_64.artifacts ++

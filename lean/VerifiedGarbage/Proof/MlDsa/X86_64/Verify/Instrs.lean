@@ -102,15 +102,16 @@ theorem aOct_q (e : Nat) : SameQ q (aOct P p e) (aOct P0 p e) :=
 theorem aGrp_q (g : Nat) : SameQ q (aGrp P p g) (aGrp P0 p g) := aOct_q hP p _
 
 theorem samples_q : SameQ q (samples P p) (samples P0 p) :=
-  SameQ.seq rfl ((SameQ.seqR (aGrp_q hP p) _ _).seq ((SameQ.seqR (fun _ => aOct_q hP p _) _ _).seq
-    (SameQ.sampled (SameQ.call hP.ball _) _)))
+  (SameQ.seq rfl (SameQ.ite rfl (SameQ.seq rfl ((SameQ.seqR (aGrp_q hP p) _ _).seq
+    (SameQ.seqR (fun _ => aOct_q hP p _) _ _))))).seq (SameQ.sampled (SameQ.call hP.ball _) _)
 
-theorem dot_q (r : Nat) : SameQ q (dot P p r) (dot P0 p r) := by
-  unfold dot dotAt; rw [P0_dot]; exact SameQ.call (hP.dot _) _
+omit p in
+theorem dotAt_q (l : Nat) (out f g : Ptr) : SameQ q (dotAt P l out f g) (dotAt P0 l out f g) := by
+  unfold dotAt; rw [P0_dot]; exact SameQ.call (hP.dot _) _
 
 theorem row_q (r : Nat) : SameQ q (row P p r) (row P0 p r) :=
-  (SameQ.seq rfl (SameQ.ite rfl ((SameQ.call hP.unpackT1 _).seq (SameQ.call hP.ntt _)))).seq
-    ((dot_q hP p r).seq ((SameQ.call hP.invNtt _).seq (SameQ.call hP.useHintPack _)))
+  (SameQ.seq rfl (SameQ.ite (dotAt_q hP _ _ _ _) (((SameQ.call hP.unpackT1 _).seq (SameQ.call hP.ntt _)).seq
+    (dotAt_q hP _ _ _ _)))).seq ((SameQ.call hP.invNtt _).seq (SameQ.call hP.useHintPack _))
 
 theorem hash2_q (a : Ptr) (la : Nat) (b : Ptr) (lb : Nat) (out : Ptr) (len : Nat) :
     SameQ q (hash2 P a la b lb out len) (hash2 P0 a la b lb out len) :=
@@ -187,16 +188,16 @@ variable {P : Prims} (hP : PrimsC P) (p : Params)
 include hP
 
 theorem verify_c : SameC (verify P p) (verify P0 p) := by
-  have dot : ∀ r, SameC (dot P p r) (dot P0 p r) := fun r => by
-    unfold dot dotAt; rw [P0_dot]; exact SameC.call (hP.dot _) _
+  have dot : ∀ l out f g, SameC (dotAt P l out f g) (dotAt P0 l out f g) := fun l out f g => by
+    unfold dotAt; rw [P0_dot]; exact SameC.call (hP.dot _) _
   have row : ∀ r, SameC (row P p r) (row P0 p r) := fun r =>
-    (SameC.seq rfl (SameC.ite rfl ((SameC.call hP.unpackT1 _).seq (SameC.call hP.ntt _)))).seq
-      ((dot r).seq ((SameC.call hP.invNtt _).seq (SameC.call hP.useHintPack _)))
+    (SameC.seq rfl (SameC.ite (dot _ _ _ _) (((SameC.call hP.unpackT1 _).seq (SameC.call hP.ntt _)).seq
+      (dot _ _ _ _)))).seq ((SameC.call hP.invNtt _).seq (SameC.call hP.useHintPack _))
   have aOct : ∀ e, SameC (aOct P p e) (aOct P0 p e) := fun e =>
     SameC.seq rfl (SameC.sampled8 (SameC.call hP.rej8 _) _)
   have samples : SameC (samples P p) (samples P0 p) :=
-    SameC.seq rfl ((SameC.seqR (fun g => aOct (8 * g)) _ _).seq ((SameC.seqR (fun _ => aOct _) _ _).seq
-      (SameC.sampled (SameC.call hP.ball _) _)))
+    (SameC.seq rfl (SameC.ite rfl (SameC.seq rfl ((SameC.seqR (fun g => aOct (8 * g)) _ _).seq
+      (SameC.seqR (fun _ => aOct _) _ _))))).seq (SameC.sampled (SameC.call hP.ball _) _)
   have compute : SameC (compute P p) (compute P0 p) :=
     (SameC.seqR (fun _ => SameC.call hP.ntt _) _ _).seq ((SameC.call hP.ntt _).seq
       ((SameC.seq rfl (SameC.call hP.sub _)).seq ((SameC.seqR row _ _).seq

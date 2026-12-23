@@ -13,13 +13,14 @@ public import VerifiedGarbage.Spec.MlDsa
 key generation (`Impl/MlDsa/X86/KeyGen/`), it is a leaf that keeps `scratch`
 (argument 3) in `esi`, and its result so far in the word `oACC` of
 `scratch`. It is the code that `vg_mldsa*_verify` and
-`vg_mldsa*_verify_prepared` share (`Entry.lean`): `t1` holds the `k`
+`vg_mldsa*_verify_prepared_matrix` share (`Entry.lean`): `t1` holds the `k`
 polynomials `t̂₁[r] = NTT(t₁[r] · 2ᵈ)` of `pk`, which the former computes
-and the latter finds in its prepared key.
+and the latter finds in its matrix key; and if the word `oKEYS` of `scratch`
+is not 0, `scratch` holds `Â` on entry, which the latter finds there too.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
-functions' working space at 200; the result at 900 (`oACC`); the seed of
-`RejNTTPoly` at 1152 (`oSB`, 34 bytes); `w1Encode(w′₁)` at 2048 (`oB`, at
+functions' working space at 200; the result at 900 (`oACC`); whether `Â` is
+given at 1088 (`oKEYS`); the seed of `RejNTTPoly` at 1152 (`oSB`, 34 bytes); `w1Encode(w′₁)` at 2048 (`oB`, at
 most 1024 bytes); `c̃′` at 3072 (`oCT`, at most 64 bytes); the working space
 of the primitives at 4096 (2048 bytes); and polynomials of 1024 bytes from
 8192 (`oP j`): the hint `h` (polynomials 0 to `k - 1`), `z` (8 to 14), `c`
@@ -30,8 +31,8 @@ of the primitives at 4096 (2048 bytes); and polynomials of 1024 bytes from
    its value: 0 if the hint is malformed, and then it returns 0.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ`, and the result ANDed with
    `‖z[i]‖∞ < γ₁ - β`; it returns 0 if one of them is not.
-3. `ρ` (`pk[0 : 32]`) to the seed, `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and
-   `c = SampleInBall(c̃)`: each sampler's result is ANDed into the result, and
+3. `ρ` (`pk[0 : 32]`) to the seed, `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` unless
+   it is given, and `c = SampleInBall(c̃)`: each sampler's result is ANDed into the result, and
    its output masked with it (`maskA`), so that it is reduced whatever the
    sampler returns, without a branch on it.
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
@@ -41,8 +42,8 @@ of the primitives at 4096 (2048 bytes); and polynomials of 1024 bytes from
    `c̃′ = c̃`, without a branch.
 
 It returns the result. Every address and branch depends only on the pointers,
-the public key and the signature (which the function may leak), and not on
-the results of the samplers.
+the public key and the signature (which the function may leak), whether `Â` is
+given, and not on the results of the samplers.
 -/
 
 @[expose] public section
@@ -88,6 +89,7 @@ structure Prims where
 /-- `scratch` is argument 3. -/
 abbrev vS : Nat := 3
 def oACC : Nat := 900
+def oKEYS : Nat := 1088
 def oSB : Nat := 1152
 def oB : Nat := 2048
 def oCT : Nat := 3072
@@ -141,6 +143,10 @@ def accAnd : List Instr :=
 def ifOk (c : Prog isa) : Prog isa :=
   .seq (.block [.mov .eax (.mem (at_ .esi oACC)), .alu .test .eax (.reg .eax)]) (.ite .ne c (.block []))
 
+/-- `c` if `Â` is not given. -/
+def ifNoKeys (c : Prog isa) : Prog isa :=
+  .seq (.block [.mov .eax (.mem (at_ .esi oKEYS)), .alu .test .eax (.reg .eax)]) (.ite .e c (.block []))
+
 /-- The OR of the XORs of the bytes at `edi` and `ebp`, to `edx`. -/
 def cmpBody : List Instr :=
   [.movzx8 .eax (at_ .edi 0), .movzx8 .ebx (at_ .ebp 0), .alu .xor .eax (.reg .ebx), .alu .or .edx (.reg .eax),
@@ -180,9 +186,9 @@ def aOne (e : Nat) : Prog isa :=
 /-- The entries `8r + s` of row `r` of `Â`. -/
 def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ
 
-/-- `ρ` to the seed, `Â`, and `c`. -/
+/-- `ρ` to the seed, `Â` unless it is given, and `c`. -/
 def samples : Prog isa :=
-  .seq (copyW vS ⟨0, 0, 32⟩ (sb oSB 32) 8) <| .seq (seqR (aRow P p) 0 p.k) <|
+  .seq (copyW vS ⟨0, 0, 32⟩ (sb oSB 32) 8) <| .seq (ifNoKeys (seqR (aRow P p) 0 p.k)) <|
   .seq (callPR vS "vg_mldsa_sample_in_ball" P.ball
       [.buf ⟨2, 0, p.ctildeLen⟩, .imm p.ctildeLen, .imm p.τ, .buf pC, .buf (ssB 2048)])
     (maskA oACC (oP 15))

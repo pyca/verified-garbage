@@ -1,23 +1,26 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Frag
+public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Sign
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Impl.MlDsa.Arm.Pack.Encode
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
 # ML-DSA on 32-bit ARM: preparing keys
 
-`vg_mldsa*_prepare_verifying_key(pk, prepared, scratch)` and
-`vg_mldsa*_prepare_signing_key(sk, prepared, scratch)` copy the encoded key to
-`prepared`, then write after it each of its polynomials in the NTT domain:
-`NTT(t₁[i] · 2ᵈ)` of a public key, `NTT(s₁)`, `NTT(s₂)` and `NTT(t₀)` of a
-private key, each unpacked into its place in `prepared` and transformed
-there, with `scratch` the working space of the NTT.
+`vg_mldsa*_prepare_verifying_key_matrix(pk, prepared, scratch)` and
+`vg_mldsa*_prepare_signing_key_matrix(sk, prepared, scratch)` copy the encoded
+key to `prepared`, and write its flag and rows after it: for each row `r`,
+`NTT(t₁[r] · 2ᵈ)` of a public key or `NTT(t₀[r])` of a private key, and
+`Â[r, 0], …, Â[r, ℓ - 1]`, each made in its place. The flag, in memory, starts
+as 1 and is ANDed with each sampler's result.
 
 As the signing function does (`Sign/Frag.lean`), they keep the address of
 each buffer in a callee-saved register: the key in `r4`, `prepared` in `r8`
-and `scratch` in `r7`. These and `lr` are saved in one frame (`entry`),
-whose pop restores `r4`, after `r7`, `r8` and `lr` are loaded back from it.
+and `scratch`, in the layout of the signing function's, in `r7`. These and
+`lr` are saved in one frame (`entry`), whose pop restores `r4`, after `r7`,
+`r8` and `lr` are loaded back from it.
 -/
 
 @[expose] public section
@@ -25,7 +28,8 @@ whose pop restores `r4`, after `r7`, `r8` and `lr` are loaded back from it.
 namespace VG.Impl.MlDsa.Arm.PreparedKey
 
 open VG.Arm VG.Spec.MlDsa
-open VG.Impl.MlDsa.Arm.Sign (Prims Ptr Arg callR callS copy seqR)
+open VG.Impl.MlDsa (KeyKind)
+open VG.Impl.MlDsa.Arm.Sign (Prims Ptr Arg callR lea setB copy seqR sc oRS oPS nttAt bitUnpackAt skT0)
 
 /-- `body` with the key in `r4`, `prepared` in `r8` and `scratch` in `r7`, in
 a frame saving our caller's `r4`, `r7`, `r8` and `lr`. -/
@@ -35,38 +39,44 @@ def entry (body : Prog isa) : Prog isa :=
       (.seq body (.seq (.block [.ldrSp .r7 4]) (.seq (.block [.ldrSp .r8 8]) (.block [.ldrSp .lr 12])))))
     (.pop .r4 16)
 
-/-- `NTT` of the polynomial at `offset` in `prepared`, in place. -/
-def transform (P : Prims) (offset : Nat) : Prog isa :=
-  callR "vg_mldsa_ntt" P.ntt [.ptr (.r8, offset), .ptr (.r7, 0)]
+/-- Row `r` of the matrix key. -/
+abbrev rowAt (p : Params) (k : KeyKind) (r : Nat) : Ptr := (.r8, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * r))
 
-/-- `NTT(t₁[i] · 2ᵈ)` of the public key, to its place in `prepared`. -/
-def publicPoly (P : Prims) (p : Params) (i : Nat) : Prog isa :=
-  .seq (callR "vg_mldsa_unpack_t1" Pack.unpackT1 [.ptr (.r4, 32 + 320 * i), .ptr (.r8, p.pkLen + 1024 * i)])
-    (transform P (p.pkLen + 1024 * i))
+/-- Entry `e` of `Â`, `Â[e / ℓ, e % ℓ]`, in the matrix key. -/
+abbrev entAt (p : Params) (k : KeyKind) (e : Nat) : Ptr :=
+  (.r8, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * (e / p.ℓ) + (e % p.ℓ + 1)))
 
-/-- The length of the encoding of a polynomial of `s₁` or `s₂`. -/
-def secretLen (p : Params) : Nat := 32 * bitlen (2 * p.η)
+/-- The flag starts as 1. -/
+def initFlag (p : Params) (k : KeyKind) : List Instr :=
+  lea .r1 (.r8, k.len p) ++
+    ([.mov .r0 (.imm 1), .str .r0 .r1 0, .mov .r0 (.imm 0), .str .r0 .r1 4] : List Instr)
 
-/-- Where polynomial `i` of `s₁ ‖ s₂ ‖ t₀` is in the private key, its length,
-and the bounds of its coefficients. -/
-def secretPiece (p : Params) (i : Nat) : Nat × Nat × Nat × Nat :=
-  if i < p.ℓ + p.k then (128 + secretLen p * i, secretLen p, p.η, p.η)
-  else (128 + secretLen p * (p.ℓ + p.k) + 416 * (i - p.ℓ - p.k), 416, 4095, 4096)
+/-- The flag ANDed with the result in `r0`. -/
+def andFlag (p : Params) (k : KeyKind) : List Instr :=
+  lea .r1 (.r8, k.len p) ++ ([.ldr .r2 .r1 0, .dp .and .r2 .r2 (.reg .r0), .str .r2 .r1 0] : List Instr)
 
-/-- Polynomial `i` of `NTT(s₁) ‖ NTT(s₂) ‖ NTT(t₀)` of the private key, to its
-place in `prepared`. -/
-def secretPoly (P : Prims) (p : Params) (i : Nat) : Prog isa :=
-  let (offset, len, a, b) := secretPiece p i
-  .seq (callS "vg_mldsa_bit_unpack" P.bitUnpack
-      [.ptr (.r4, offset), .imm len, .imm a, .imm b, .ptr (.r8, p.skLen + 1024 * i)])
-    (transform P (p.skLen + 1024 * i))
+/-- The polynomial of the key that row `r` begins with, before its NTT: `t₁[r] · 2ᵈ` or `t₀[r]`. -/
+def unpack (P : Prims) (p : Params) : KeyKind → Nat → Prog isa
+  | .verifying, r => callR "vg_mldsa_unpack_t1" Pack.unpackT1 [.ptr (.r4, 32 + 320 * r), .ptr (rowAt p .verifying r)]
+  | .signing, r => bitUnpackAt P (.r4, skT0 p r) 416 4095 4096 (rowAt p .signing r)
 
-/-- `vg_mldsa*_prepare_verifying_key(pk = r0, prepared = r1, scratch = r2)`. -/
-def preparePublic (P : Prims) (p : Params) : Prog isa :=
-  entry (.seq (copy (.r8, 0) (.r4, 0) p.pkLen) (seqR (publicPoly P p) 0 p.k))
+/-- Entry `e` of `Â`, sampled from the seed at `RS`, which begins with `ρ`. -/
+def sample (P : Prims) (p : Params) (k : KeyKind) (e : Nat) : Prog isa :=
+  .seq (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ)))
+    (.seq (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr (entAt p k e), .ptr (sc oPS)])
+      (.block (andFlag p k)))
 
-/-- `vg_mldsa*_prepare_signing_key(sk = r0, prepared = r1, scratch = r2)`. -/
-def prepareSecret (P : Prims) (p : Params) : Prog isa :=
-  entry (.seq (copy (.r8, 0) (.r4, 0) p.skLen) (seqR (secretPoly P p) 0 (p.ℓ + 2 * p.k)))
+/-- Row `r`. -/
+def row (P : Prims) (p : Params) (k : KeyKind) (r : Nat) : Prog isa :=
+  .seq (unpack P p k r) (.seq (nttAt P (rowAt p k r)) (seqR (sample P p k) (p.ℓ * r) p.ℓ))
+
+/-- The matrix key, with the buffers in their registers. -/
+def body (P : Prims) (p : Params) (k : KeyKind) : Prog isa :=
+  .seq (copy (.r8, 0) (.r4, 0) (k.len p)) (.seq (copy (sc oRS) (.r4, 0) 32)
+    (.seq (.block (initFlag p k)) (seqR (row P p k) 0 p.k)))
+
+/-- `vg_mldsa*_prepare_verifying_key_matrix(pk = r0, prepared = r1, scratch = r2)` and
+`vg_mldsa*_prepare_signing_key_matrix(sk = r0, prepared = r1, scratch = r2)`. -/
+def prepare (P : Prims) (p : Params) (k : KeyKind) : Prog isa := entry (body P p k)
 
 end VG.Impl.MlDsa.Arm.PreparedKey

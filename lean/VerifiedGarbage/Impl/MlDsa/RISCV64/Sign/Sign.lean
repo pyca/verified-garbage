@@ -5,14 +5,14 @@ public import VerifiedGarbage.Impl.MlDsa.RISCV64.CacheCopy
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
-# ML-DSA on RISC-V: `vg_mldsa44_sign_with_cache`, `vg_mldsa65_sign_with_cache`, `vg_mldsa87_sign_with_cache`
+# ML-DSA on RISC-V: `vg_mldsa44_sign_with_rows`, `vg_mldsa65_sign_with_rows`, `vg_mldsa87_sign_with_rows`
 
 As on PPC64LE (`Impl/MlDsa/PPC64LE/Sign/Sign.lean`), on the pieces of key
 generation (`KeyGen/Frag.lean`).
 
-`sign P p (sk = a0, mu = a1, rnd = a2, sig = a3, scratch = a4, cache = a5,
-cache_len = a6) -> a0`, the kernel `vg_mldsa*_sign` and
-`vg_mldsa*_sign_prepared` share (`PreparedKey/Entry.lean`):
+`sign P p (sk = a0, mu = a1, rnd = a2, sig = a3, scratch = a4, rows = a5,
+rows_len = a6) -> a0`, the kernel `vg_mldsa*_sign` and
+`vg_mldsa*_sign_prepared_matrix` share (`PreparedKey/Entry.lean`):
 `ML-DSA.Sign_internal(sk, M′, rnd)` (FIPS 204 Algorithm 7) with the message
 representative `μ` given (`Spec.MlDsa.signMu`), for the parameter set `p`,
 as calls of the primitives `P` and of the sponge functions. It keeps
@@ -22,18 +22,19 @@ longer needed; the AND of the results so far in `s4`; and, in the loop, the
 iterations left in `s5`, the number of 1s of the hint in `s6` and the
 counter `κ` in `s7`. It saves our caller's `s3`–`s11` and our return
 address in `scratch`, as key generation does: callee-saved registers, which
-the functions it calls preserve. Until step 2 it keeps in `s3` the cache, or
-0 if `cache_len` is 0.
+the functions it calls preserve. Until step 2 it keeps in `s3` the rows of
+a matrix key, or 0 if `rows_len` is 0.
 
 1. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries, with `s4` the
-   AND of the results. If one failed (`s4 = 0`), it returns 0 at once.
+   AND of the results; or, with rows, `Â` copied from them, a byte at a time
+   (`CacheCopy.lean`), since the key need not be aligned. If an entry failed
+   (`s4 = 0`), it returns 0 at once.
 2. `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `rnd ‖ μ` first copied to `W1`
    (so that the sponge reads one argument besides `scratch`, as its proof
    requires of arguments that may overlap), then `sig` to `s8`; and `ŝ₁`, `ŝ₂`
-   and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of `sk`, or, with a
-   cache, its bytes, copied a byte at a time (`CacheCopy.lean`), since the
-   cache need not be aligned.
+   and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of `sk`, or, for
+   `t̂₀` with rows, copied from them.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`):
    the commitment (`y ← ExpandMask(ρ″, κ)`, `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`,
    and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)` at `CT`), then
@@ -252,8 +253,17 @@ variable (P : Prims) (p : Params)
 def sampleE (e : Nat) : Prog isa :=
   .seq (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ))) (rejAt P (aP p (e / p.ℓ) (e % p.ℓ)))
 
+/-- `Â[r, 0], …, Â[r, ℓ - 1]`, copied from row `r` of the key at `s3`. -/
+def restoreA (r : Nat) : Prog isa := CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r + 1)) (aP p r 0) (1024 * p.ℓ)
+
+/-- `t̂₀[r]`, copied from row `r` of the key at `s3`. -/
+def restoreT0 (r : Nat) : Prog isa := CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r)) (t0P p r) 1024
+
 /-- `ρ` to `RS`, and the `kℓ` entries of `Â`. -/
 def expandA : Prog isa := .seq (copy .s10 0 .s11 oRS 32) (seqR (sampleE P p) 0 (p.k * p.ℓ))
+
+/-- `Â`: from the rows at `s3` if `s3 ≠ 0`, and otherwise sampled. -/
+def matrix : Prog isa := .ite (.nonzero .s3) (seqR (restoreA p) 0 p.k) (expandA P p)
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, from `rnd ‖ μ` copied to `W1`, then `sig` to `s8`. -/
 def rhoPP : Prog isa :=
@@ -272,19 +282,11 @@ def decS2 (i : Nat) : Prog isa :=
 def decT0 (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.s10, skT0 p i) 416 4095 4096 (t0P p i)) (nttAt P (t0P p i))
 
-/-- `ŝ₁`, `ŝ₂` and `t̂₀`, decoded from `sk` and transformed. -/
-def decodeKey : Prog isa :=
-  .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (seqR (decT0 P p) 0 p.k))
-
-/-- `ŝ₁`, `ŝ₂` and `t̂₀`, copied a byte at a time (the cache need not be
-aligned) from the `ℓ + 2k` polynomials of the cache at `s3` to their slots,
-which follow one another. -/
-def cached : Prog isa := CacheCopy.cacheCopy 0 (s1P p 0) (1024 * (p.ℓ + 2 * p.k))
-
-/-- `ρ″` and `sig`, then `ŝ₁`, `ŝ₂` and `t̂₀`: from the cache if `s3 ≠ 0`,
-and otherwise from `sk`. -/
+/-- `ρ″` and `sig`, then `ŝ₁`, `ŝ₂` and `t̂₀`, decoded from `sk` and
+transformed, but `t̂₀` from the rows at `s3` if `s3 ≠ 0`. -/
 def decode : Prog isa :=
-  .seq (rhoPP) (.ite (.nonzero .s3) (cached p) (decodeKey P p))
+  .seq rhoPP (.seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k)
+    (.ite (.nonzero .s3) (seqR (restoreT0 p) 0 p.k) (seqR (decT0 P p) 0 p.k))))
 
 /-! ### An iteration -/
 
@@ -373,6 +375,6 @@ end
 
 /-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`. -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (expandA P p) (.seq (ifOk (rest P p)) (.block topEnd)))
+  .seq (.block pro) (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEnd)))
 
 end VG.Impl.MlDsa.RISCV64.Sign

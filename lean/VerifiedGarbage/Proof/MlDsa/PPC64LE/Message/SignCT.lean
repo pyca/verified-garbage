@@ -46,6 +46,7 @@ open VG.Proof.Sha3.PPC64LE.Pieces (HashOk hashRegs hash_ct)
 open VG.Proof.MlKem.PPC64LE.Sample (relct_wp)
 open VG.Proof.X25519.PPC64LE (Upd WP.cons)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Callee)
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -67,8 +68,8 @@ theorem enter_taint (p : Params) : (VG.PPC64LE.taint.check (Taint.ofRegs mArgs)
     true := rfl
 
 /-- What two runs agree on: `signMessageContract`'s public part. -/
-def MSPub (p : Params) (s₁ s₂ : State) : Prop :=
-  s₁.sp = s₂.sp ∧
+def MSPub (p : Params) (q : KeyForm) (s₁ s₂ : State) : Prop :=
+  s₁.sp = s₂.sp ∧ keyFlag p.skLen q s₁.mem (s₁.gpr .r3) = keyFlag p.skLen q s₂.mem (s₂.gpr .r3) ∧
     signMessageLeak p (skB p s₁) (msgB s₁) (ctxB s₁) (rndB s₁) =
       signMessageLeak p (skB p s₂) (msgB s₂) (ctxB s₂) (rndB s₂) ∧
     ∀ r ∈ mArgs, s₁.gpr r = s₂.gpr r
@@ -87,7 +88,7 @@ theorem sinv_regs {p : Params} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r �
   (ha.regs r hr).trans ((signV_eq h r hr).trans (hb.regs r hr).symm)
 
 /-- The hash of `μ` may run. -/
-theorem ms1_hashOk {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p pr STK s) (h48 : 48 ≤ STK)
+theorem ms1_hashOk {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 48 ≤ STK)
     (h : MS1 p STK s t) :
     HashOk 840 64 .r30 .r30 oMU ((⟨.r22, 64, .imm 64⟩ : Piece) :: fmtPieces) t := by
   have hi := h.inv
@@ -97,17 +98,17 @@ theorem ms1_hashOk {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFac
     by rw [g30]; exact e_cov hp hi.wr (by decide), by rw [g30]; exact (e_e0 (by decide) (by decide)).symm,
     by rw [g30, hi.sp]; exact (hp.bx.sub_left (below48 hp h48)).sub_right (e_sub (by decide))⟩
 
-theorem signMessage_ct {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
-    (hf : Callee f (fun stk => signK p pr PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} :
-    ConstantTime isa (MSPre p pr STK) (MSPub p) (signMessage n f p) := by
+theorem signMessage_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
+    (hf : Callee f (fun stk => signK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} :
+    ConstantTime isa (MSPre p q STK) (MSPub p q) (signMessage n f p) := by
   obtain ⟨stk, hstk, hver⟩ := hf.verified
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ MSPre p pr STK x.1 ∧ MSPre p pr STK x.2 ∧
-    MSPub p x.1 x.2) (RelCT.exists_ fun ⟨s₁, s₂⟩ => ?_) (fun a b h => ⟨(a, b), rfl, rfl, h⟩) (fun _ _ h => h)
-  by_cases hH : MSPre p pr STK s₁ ∧ MSPre p pr STK s₂ ∧ MSPub p s₁ s₂
+  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ MSPre p q STK x.1 ∧ MSPre p q STK x.2 ∧
+    MSPub p q x.1 x.2) (RelCT.exists_ fun ⟨s₁, s₂⟩ => ?_) (fun a b h => ⟨(a, b), rfl, rfl, h⟩) (fun _ _ h => h)
+  by_cases hH : MSPre p q STK s₁ ∧ MSPre p q STK s₂ ∧ MSPub p q s₁ s₂
   swap
   · exact RelCT.of_false fun a b h => hH h.2.2
-  obtain ⟨hp₁, hp₂, psp, pl, preg⟩ := hH
+  obtain ⟨hp₁, hp₂, psp, pf, pl, preg⟩ := hH
   refine RelCT.mono (P := fun a b => a = s₁ ∧ b = s₂) ?_ (fun a b h => ⟨h.1, h.2.1⟩) (fun _ _ h => h)
   have p7 : s₁.gpr .r7 = s₂.gpr .r7 := preg _ (by decide)
   unfold signMessage top
@@ -154,10 +155,10 @@ theorem signMessage_ct {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h
       (relct_wp (ct_prog [.r22, .r27, .r28, .r29, .r30] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
         (fun a b hab r hr => sinv_regs preg hab.1.inv hab.2.inv r (by revert r hr; decide)) (by taint_decide))
         fun a b hab => ⟨signArgs_ok hab.1, signArgs_ok hab.2⟩) ?_
-    refine RelCT.call hver.1 hver.2.1 (sRd p pr s₁) (sWr p s₁) fun a b hab => ?_
+    refine RelCT.call hver.1 hver.2.1 (sRd p q s₁) (sWr p s₁) fun a b hab => ?_
     have hpre₁ := signCall_pre hF hp₁ (Nat.le_trans hstk hS) hab.1
     have hpre₂ := signCall_pre hF hp₂ (Nat.le_trans hstk hS) hab.2
-    have eRd : sRd p pr s₂ = sRd p pr s₁ := by simp only [sRd, skR, rndR, preg _ (by decide : Reg.r3 ∈ mArgs),
+    have eRd : sRd p q s₂ = sRd p q s₁ := by simp only [sRd, skR, rndR, preg _ (by decide : Reg.r3 ∈ mArgs),
       preg _ (by decide : Reg.r8 ∈ mArgs), preg _ (by decide : Reg.r10 ∈ mArgs)]
     have eWr : sWr p s₂ = sWr p s₁ := by simp only [sWr, sigR, preg _ (by decide : Reg.r9 ∈ mArgs),
       preg _ (by decide : Reg.r10 ∈ mArgs)]
@@ -165,12 +166,15 @@ theorem signMessage_ct {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h
     refine ⟨hpre₁.1, hpre₂.1, ?_, hpre₁.2.1, hpre₁.2.2, hpre₂.2.1, hpre₂.2.2⟩
     have k₁ := hab.1.ms.inv
     have k₂ := hab.2.ms.inv
-    refine sign_pub (by simp only [State.withRegions_sp, State.callEntry_sp, k₁.sp, k₂.sp, psp]) ?_ ?_ ?_ ?_ ?_ ?_
+    refine sign_pub (by simp only [State.withRegions_sp, State.callEntry_sp, k₁.sp, k₂.sp, psp]) ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r3, hab.2.r3, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r4, hab.2.r4, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r5, hab.2.r5, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r6, hab.2.r6, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r7, hab.2.r7, preg _ (by decide)]
+    · simp only [State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ _ (show Reg.r3 ∉ linkRegs by decide),
+        hab.1.r3, hab.2.r3]
+      exact (keyFlag_congr (p := p) (s_keep k₁ (hF.kls q).2 hp₁.kg hp₁.kc hp₁.bk)).trans (pf.trans (keyFlag_congr (p := p) (s_keep k₂ (hF.kls q).2 hp₂.kg hp₂.kc hp₂.bk)).symm)
     · simp only [State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ _ (show Reg.r3 ∉ linkRegs by decide),
         ce_gpr _ _ _ (show Reg.r4 ∉ linkRegs by decide), ce_gpr _ _ _ (show Reg.r5 ∉ linkRegs by decide),
         hab.1.r3, hab.1.r4, hab.1.r5, hab.2.r3, hab.2.r4, hab.2.r5]

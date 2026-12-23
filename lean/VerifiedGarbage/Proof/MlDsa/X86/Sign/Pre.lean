@@ -1,6 +1,8 @@
 module
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Base
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Words
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+public import VerifiedGarbage.Proof.MlDsa.Sign.Setup
 public import VerifiedGarbage.Proof.MlDsa.Contract
 
 import VerifiedGarbage.Proof.MlDsa.X86.Sign.Params
@@ -18,11 +20,10 @@ The contract's precondition implies the layout `Y p` of the arguments
 
 Not trusted: the contract of the internal function `vg_mldsa*_sign_core`
 (`signCoreContract`), the signing code that `vg_mldsa*_sign` and
-`vg_mldsa*_sign_prepared` share. It is `signContract`, but for the word
-`KEYS` of `scratch` (at byte `oKEYS`): if it is not 0, `scratch` holds the
-polynomials `preparedSecretPolys` of `sk` in the slots of `ŝ₁`, `ŝ₂` and
-`t̂₀` (`KeysIn`), which the function uses in place of decoding them; and the
-function may leak whether it is 0.
+`vg_mldsa*_sign_prepared_matrix` share. It is `signContract`, but for the
+word `KEYS` of `scratch` (at byte `oKEYS`): if it is not 0, `scratch` holds
+`t̂₀` and `Â` in their slots (`KeysIn`), which the function uses in place of
+computing them; and the function may leak whether it is 0.
 -/
 
 @[expose] public section
@@ -45,13 +46,15 @@ variable {p : Params}
 /-- The word `KEYS` of the working space at `scratch`. -/
 def keysWord (m : Mem) (scratch : Addr) : BitVec 32 := m.readW (scratch + BitVec.ofNat 64 oKEYS) 32
 
-/-- The working space at `scratch` holds the polynomials of the private key
-`sk` (`preparedSecretPolys`: `ŝ₁`, `ŝ₂`, `t̂₀`), from the slot of `ŝ₁[0]`. -/
+/-- The working space at `scratch` holds `t̂₀` and `Â` of the private key `sk`, in their slots. -/
 def KeysIn (p : Params) (m : Mem) (scratch : Addr) (sk : List Byte) : Prop :=
-  ∀ i < p.ℓ + 2 * p.k, PolyIs m (scratch + BitVec.ofNat 64 (oP (5 + 2 * p.k + 2 * p.ℓ + i))) (preparedSecretPolys p sk)[i]!
+  (∀ r < p.k, PolyIs m (scratch + BitVec.ofNat 64 (oP (t0B p + r))) (secretT0Polys p sk)[r]!) ∧
+    ∃ A : Nat → Nat → Poly, ∀ r < p.k, ∀ s < p.ℓ,
+      rejNTTPoly maxBounds.rejNTT (aSeed (sk.take 32) r s) = some (A r s) ∧
+        PolyIs m (scratch + BitVec.ofNat 64 (oP (aBase p + (p.ℓ * r + s)))) (A r s)
 
-/-- `signContract`, with the private key's polynomials decoded from `sk` if
-`KEYS` is 0 and in `scratch` otherwise; it may leak whether `KEYS` is 0. -/
+/-- `signContract`, with `t̂₀` and `Â` computed from `sk` if `KEYS` is 0 and in
+`scratch` otherwise; it may leak whether `KEYS` is 0. -/
 def signCoreContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   (signSig p).contract A
     (pre := fun sk _mu _rnd _sig scratch m =>

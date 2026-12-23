@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.Arm.Fn
 
 `sign_message_deterministic(sk = r0, msg = r1, msg_len = r2, ctx = r3,
 ctx_len, sig, scratch) -> r0`, the last three on the stack (and
-`sign_message_prepared_deterministic`, the same with a prepared key):
+`sign_message_prepared_deterministic_matrix`, the same with a matrix key):
 FIPS 204's deterministic variant of `ML-DSA.Sign` (Algorithm 2, line 5,
 `rnd ← {0}³²`). It calls the internal function the hedged `sign_message`
 calls (`Fn.messageCoreName`), in the frames `callFwd` uses
@@ -46,7 +46,7 @@ cleanup. -/
 def signMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   scrubAll 32 88 (wrap (Fn.messageCoreName module) (Message.signMessage (Fn.signEntryName module) (Sign.sign Sign.prims p) p))
 
-/-- `vg_<module>_sign_message_prepared_deterministic`, as emitted. -/
+/-- `vg_<module>_sign_message_prepared_deterministic_matrix`, as emitted. -/
 def preparedSignMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   scrubAll 32 88 (wrap (Fn.preparedMessageCoreName module)
     (Message.signMessage (Fn.signPreparedEntryName module) (Sign.signPrepared Sign.prims p) p))

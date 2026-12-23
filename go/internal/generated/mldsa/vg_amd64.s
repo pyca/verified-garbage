@@ -3945,75 +3945,388 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $32, DI
-	MOVQ BX, SI
-	ADDQ $1312, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $1312, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $352, DI
-	MOVQ BX, SI
-	ADDQ $2336, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $2336, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $672, DI
-	MOVQ BX, SI
-	ADDQ $3360, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $3360, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVQ BX, SI
-	ADDQ $4384, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $4384, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $82, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $8
+	MOVQ R11, (SP)
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-56
+	ADJSP $-8
+	XORL AX, AX
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	KXORW K1, K1, K1
+	RET
+
+TEXT vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa44_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $8
+	MOVQ R11, (SP)
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-56
+	ADJSP $-8
+	XORL AX, AX
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	KXORW K1, K1, K1
+	RET
+
+TEXT vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $8
+	MOVQ R11, (SP)
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-56
+	ADJSP $-8
+	XORL AX, AX
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	KXORW K1, K1, K1
+	RET
+
+TEXT vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa65_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $8
+	MOVQ R11, (SP)
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-56
+	ADJSP $-8
+	XORL AX, AX
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	KXORW K1, K1, K1
+	RET
+
+TEXT vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $8
+	MOVQ R11, (SP)
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-56
+	ADJSP $-8
+	XORL AX, AX
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	KXORW K1, K1, K1
+	RET
+
+TEXT vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx512<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa87_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $8
+	MOVQ R11, (SP)
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-56
+	ADJSP $-8
+	XORL AX, AX
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	KXORW K1, K1, K1
+	RET
+
+TEXT vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx2<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4033,10 +4346,11 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -4048,191 +4362,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $128, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $2560, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $2560, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $224, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $3584, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $3584, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $320, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $4608, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $4608, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $416, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $5632, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $5632, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $512, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $6656, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $6656, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $608, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $7680, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $7680, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $704, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $8704, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $8704, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $800, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $9728, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $9728, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $896, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $10752, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $10752, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1312, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $11776, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $11776, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1728, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $12800, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $12800, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $2144, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $13824, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $13824, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $160, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx2<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa44_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4252,10 +4391,11 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -4267,95 +4407,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $32, DI
-	MOVQ BX, SI
-	ADDQ $1952, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $1952, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $352, DI
-	MOVQ BX, SI
-	ADDQ $2976, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $2976, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $672, DI
-	MOVQ BX, SI
-	ADDQ $4000, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $4000, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVQ BX, SI
-	ADDQ $5024, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $5024, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1312, DI
-	MOVQ BX, SI
-	ADDQ $6048, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $6048, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1632, DI
-	MOVQ BX, SI
-	ADDQ $7072, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $7072, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $122, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx2<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4375,10 +4436,11 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -4390,256 +4452,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $128, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $4032, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $4032, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $256, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $5056, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $5056, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $384, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $6080, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $6080, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $512, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $7104, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $7104, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $640, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $8128, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $8128, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $768, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $9152, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $9152, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $896, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $10176, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $10176, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1024, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $11200, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $11200, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1152, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $12224, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $12224, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1280, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $13248, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $13248, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1408, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $14272, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $14272, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1536, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $15296, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $15296, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1952, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $16320, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $16320, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $2368, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $17344, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $17344, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $2784, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $18368, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $18368, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $3200, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $19392, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $19392, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $3616, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $20416, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $20416, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $252, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx2<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa65_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4659,10 +4481,11 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -4674,115 +4497,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_verifying_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $32, DI
-	MOVQ BX, SI
-	ADDQ $2592, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $2592, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $352, DI
-	MOVQ BX, SI
-	ADDQ $3616, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $3616, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $672, DI
-	MOVQ BX, SI
-	ADDQ $4640, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $4640, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVQ BX, SI
-	ADDQ $5664, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $5664, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1312, DI
-	MOVQ BX, SI
-	ADDQ $6688, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $6688, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1632, DI
-	MOVQ BX, SI
-	ADDQ $7712, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $7712, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1952, DI
-	MOVQ BX, SI
-	ADDQ $8736, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $8736, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $2272, DI
-	MOVQ BX, SI
-	ADDQ $9760, SI
-	CALL vg_mldsa_unpack_t1_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $9760, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $162, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx2<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -4802,10 +4526,11 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -4817,334 +4542,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_signing_key_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $128, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $4896, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $4896, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $224, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $5920, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $5920, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $320, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $6944, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $6944, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $416, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $7968, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $7968, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $512, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $8992, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $8992, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $608, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $10016, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $10016, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $704, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $11040, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $11040, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $800, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $12064, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $12064, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $896, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $13088, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $13088, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $14112, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $14112, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1088, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $15136, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $15136, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1184, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $16160, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $16160, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1280, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $17184, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $17184, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1376, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $18208, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $18208, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1472, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $19232, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $19232, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1568, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $20256, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $20256, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $1984, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $21280, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $21280, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $2400, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $22304, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $22304, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $2816, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $23328, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $23328, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $3232, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $24352, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $24352, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $3648, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $25376, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $25376, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $4064, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $26400, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $26400, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BP, DI
-	ADDQ $4480, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $27424, R8
-	CALL vg_mldsa_bit_unpack_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $27424, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt_avx2<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $306, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8_avx2<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack_avx2<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa87_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -5164,10 +4571,11 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	VMOVDQU Y0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -5179,75 +4587,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $32, DI
-	MOVQ BX, SI
-	ADDQ $1312, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $1312, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $352, DI
-	MOVQ BX, SI
-	ADDQ $2336, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $2336, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $672, DI
-	MOVQ BX, SI
-	ADDQ $3360, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $3360, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVQ BX, SI
-	ADDQ $4384, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $4384, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $82, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa44_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -5267,10 +4616,12 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -5282,191 +4633,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $128, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $2560, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $2560, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $224, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $3584, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $3584, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $320, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $4608, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $4608, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $416, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $5632, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $5632, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $512, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $6656, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $6656, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $608, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $7680, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $7680, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $704, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $8704, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $8704, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $800, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $9728, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $9728, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $896, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $10752, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $10752, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1312, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $11776, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $11776, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1728, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $12800, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $12800, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $2144, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $13824, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $13824, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $160, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa44_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa44_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -5486,10 +4662,12 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -5501,95 +4679,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $32, DI
-	MOVQ BX, SI
-	ADDQ $1952, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $1952, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $352, DI
-	MOVQ BX, SI
-	ADDQ $2976, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $2976, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $672, DI
-	MOVQ BX, SI
-	ADDQ $4000, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $4000, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVQ BX, SI
-	ADDQ $5024, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $5024, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1312, DI
-	MOVQ BX, SI
-	ADDQ $6048, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $6048, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1632, DI
-	MOVQ BX, SI
-	ADDQ $7072, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $7072, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $122, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa65_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -5609,10 +4708,12 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -5624,256 +4725,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $128, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $4032, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $4032, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $256, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $5056, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $5056, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $384, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $6080, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $6080, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $512, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $7104, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $7104, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $640, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $8128, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $8128, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $768, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $9152, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $9152, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $896, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $10176, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $10176, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1024, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $11200, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $11200, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1152, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $12224, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $12224, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1280, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $13248, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $13248, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1408, DI
-	MOVL $128, SI
-	MOVL $4, DX
-	MOVL $4, CX
-	MOVQ BX, R8
-	ADDQ $14272, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $14272, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1536, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $15296, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $15296, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1952, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $16320, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $16320, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $2368, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $17344, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $17344, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $2784, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $18368, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $18368, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $3200, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $19392, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $19392, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $3616, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $20416, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $20416, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $252, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa65_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa65_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -5893,10 +4754,12 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -5908,115 +4771,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_verifying_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $32, DI
-	MOVQ BX, SI
-	ADDQ $2592, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $2592, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $352, DI
-	MOVQ BX, SI
-	ADDQ $3616, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $3616, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $672, DI
-	MOVQ BX, SI
-	ADDQ $4640, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $4640, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVQ BX, SI
-	ADDQ $5664, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $5664, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1312, DI
-	MOVQ BX, SI
-	ADDQ $6688, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $6688, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1632, DI
-	MOVQ BX, SI
-	ADDQ $7712, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $7712, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1952, DI
-	MOVQ BX, SI
-	ADDQ $8736, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $8736, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $2272, DI
-	MOVQ BX, SI
-	ADDQ $9760, SI
-	CALL vg_mldsa_unpack_t1<>(SB)
-	MOVQ BX, DI
-	ADDQ $9760, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $162, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa87_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_unpack_t1<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB)
+	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -6036,10 +4800,12 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -6051,334 +4817,16 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_signing_key<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVQ BX, 840(DX)
-	MOVQ BP, 848(DX)
-	MOVQ R12, 856(DX)
-	MOVQ R13, 864(DX)
-	MOVQ R14, 872(DX)
-	MOVQ R15, 880(DX)
-	MOVQ SI, BX
-	MOVQ DI, BP
-	MOVQ DX, R12
-	MOVQ DX, R13
-	MOVQ BP, DI
-	ADDQ $128, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $4896, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $4896, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $224, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $5920, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $5920, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $320, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $6944, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $6944, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $416, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $7968, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $7968, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $512, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $8992, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $8992, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $608, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $10016, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $10016, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $704, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $11040, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $11040, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $800, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $12064, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $12064, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $896, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $13088, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $13088, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $992, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $14112, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $14112, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1088, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $15136, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $15136, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1184, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $16160, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $16160, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1280, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $17184, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $17184, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1376, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $18208, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $18208, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1472, DI
-	MOVL $96, SI
-	MOVL $2, DX
-	MOVL $2, CX
-	MOVQ BX, R8
-	ADDQ $19232, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $19232, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1568, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $20256, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $20256, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $1984, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $21280, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $21280, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $2400, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $22304, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $22304, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $2816, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $23328, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $23328, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $3232, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $24352, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $24352, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $3648, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $25376, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $25376, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $4064, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $26400, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $26400, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BP, DI
-	ADDQ $4480, DI
-	MOVL $416, SI
-	MOVL $4095, DX
-	MOVL $4096, CX
-	MOVQ BX, R8
-	ADDQ $27424, R8
-	CALL vg_mldsa_bit_unpack<>(SB)
-	MOVQ BX, DI
-	ADDQ $27424, DI
-	MOVQ BX, SI
-	ADDQ $0, SI
-	CALL vg_mldsa_ntt<>(SB)
-	MOVQ BX, DI
-	ADDQ $0, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $306, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L20
-	MOVQ 840(R12), BX
-	MOVQ 848(R12), BP
-	MOVQ 864(R12), R13
-	MOVQ 872(R12), R14
-	MOVQ 880(R12), R15
-	MOVQ 856(R12), R12
+TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	ADJSP $24
+	LEAQ vg_mldsa_ntt<>(SB), AX
+	MOVQ AX, (SP)
+	LEAQ vg_mldsa_rej_ntt_poly8<>(SB), AX
+	MOVQ AX, 8(SP)
+	LEAQ vg_mldsa_bit_unpack<>(SB), AX
+	MOVQ AX, 16(SP)
+	CALL vg_mldsa87_prepare_signing_key_matrix_shared<>(SB)
+	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -6398,10 +4846,12 @@ L20:
 	XORL R11, R11
 	ADJSP $8
 	MOVQ R11, (SP)
-	ADJSP $24
+	ADJSP $56
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
 	MOVOU X0, 8(SP)
 	MOVQ R11, (SP)
-	ADJSP $-24
+	ADJSP $-56
 	ADJSP $-8
 	XORL AX, AX
 	XORL CX, CX
@@ -6587,8 +5037,8 @@ TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa44_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -6645,8 +5095,8 @@ TEXT vg_mldsa44_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa65_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -6703,8 +5153,8 @@ TEXT vg_mldsa65_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_sign_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa87_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -6884,8 +5334,8 @@ TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa44_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -6925,8 +5375,8 @@ TEXT vg_mldsa44_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa65_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -6966,8 +5416,8 @@ TEXT vg_mldsa65_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa87_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -7148,8 +5598,8 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
 	PXOR X1, X1
@@ -7195,8 +5645,8 @@ TEXT vg_mldsa44_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
 	PXOR X1, X1
@@ -7242,8 +5692,8 @@ TEXT vg_mldsa65_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R9
+TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
 	PXOR X1, X1
@@ -7490,13 +5940,13 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa44_sign_message_prepared_core_avx512<>(SB)
+	CALL vg_mldsa44_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -7557,13 +6007,13 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa65_sign_message_prepared_core_avx512<>(SB)
+	CALL vg_mldsa65_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -7624,13 +6074,13 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa87_sign_message_prepared_core_avx512<>(SB)
+	CALL vg_mldsa87_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -7841,13 +6291,13 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa44_sign_message_prepared_core_avx2<>(SB)
+	CALL vg_mldsa44_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -7891,13 +6341,13 @@ TEXT vg_mldsa44_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa65_sign_message_prepared_core_avx2<>(SB)
+	CALL vg_mldsa65_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -7941,13 +6391,13 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa87_sign_message_prepared_core_avx2<>(SB)
+	CALL vg_mldsa87_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -8144,13 +6594,13 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa44_sign_message_prepared_core<>(SB)
+	CALL vg_mldsa44_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
@@ -8195,13 +6645,13 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa65_sign_message_prepared_core<>(SB)
+	CALL vg_mldsa65_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
@@ -8246,13 +6696,13 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $24
 	MOVQ 32(SP), AX
 	MOVQ AX, (SP)
 	MOVQ 40(SP), AX
 	MOVQ AX, 8(SP)
-	CALL vg_mldsa87_sign_message_prepared_core<>(SB)
+	CALL vg_mldsa87_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
 	PXOR X0, X0
 	PXOR X1, X1
@@ -8557,7 +7007,7 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8583,7 +7033,7 @@ TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa44_verify_prepared_shared<>(SB)
+	CALL vg_mldsa44_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -8641,7 +7091,7 @@ TEXT vg_mldsa44_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8667,7 +7117,7 @@ TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa65_verify_prepared_shared<>(SB)
+	CALL vg_mldsa65_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -8725,7 +7175,7 @@ TEXT vg_mldsa65_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8751,7 +7201,7 @@ TEXT vg_mldsa87_verify_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa87_verify_prepared_shared<>(SB)
+	CALL vg_mldsa87_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -9010,7 +7460,7 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9036,7 +7486,7 @@ TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa44_verify_prepared_shared<>(SB)
+	CALL vg_mldsa44_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -9077,7 +7527,7 @@ TEXT vg_mldsa44_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9103,7 +7553,7 @@ TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa65_verify_prepared_shared<>(SB)
+	CALL vg_mldsa65_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -9144,7 +7594,7 @@ TEXT vg_mldsa65_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9170,7 +7620,7 @@ TEXT vg_mldsa87_verify_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa87_verify_prepared_shared<>(SB)
+	CALL vg_mldsa87_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -9433,7 +7883,7 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9459,7 +7909,7 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa44_verify_prepared_shared<>(SB)
+	CALL vg_mldsa44_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	PXOR X0, X0
 	PXOR X1, X1
@@ -9507,7 +7957,7 @@ TEXT vg_mldsa44_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9533,7 +7983,7 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa65_verify_prepared_shared<>(SB)
+	CALL vg_mldsa65_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	PXOR X0, X0
 	PXOR X1, X1
@@ -9581,7 +8031,7 @@ TEXT vg_mldsa65_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $184
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -9607,7 +8057,7 @@ TEXT vg_mldsa87_verify_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 168(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 176(SP)
-	CALL vg_mldsa87_verify_prepared_shared<>(SB)
+	CALL vg_mldsa87_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-184
 	PXOR X0, X0
 	PXOR X1, X1
@@ -9934,7 +8384,7 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -9964,7 +8414,7 @@ TEXT vg_mldsa44_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa44_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa44_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -10027,7 +8477,7 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10057,7 +8507,7 @@ TEXT vg_mldsa65_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa65_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa65_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -10120,7 +8570,7 @@ L20:
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10150,7 +8600,7 @@ TEXT vg_mldsa87_verify_message_prepared_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch_avx512<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa87_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa87_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -10441,7 +8891,7 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10471,7 +8921,7 @@ TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa44_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa44_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -10517,7 +8967,7 @@ TEXT vg_mldsa44_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10547,7 +8997,7 @@ TEXT vg_mldsa65_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa65_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa65_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -10593,7 +9043,7 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10623,7 +9073,7 @@ TEXT vg_mldsa87_verify_message_prepared_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa87_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa87_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
@@ -10894,7 +9344,7 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10924,7 +9374,7 @@ TEXT vg_mldsa44_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa44_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa44_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	PXOR X0, X0
 	PXOR X1, X1
@@ -10969,7 +9419,7 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -10999,7 +9449,7 @@ TEXT vg_mldsa65_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa65_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa65_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	PXOR X0, X0
 	PXOR X1, X1
@@ -11044,7 +9494,7 @@ L20:
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	ADJSP $120
 	MOVQ 128(SP), AX
 	MOVQ AX, (SP)
@@ -11074,7 +9524,7 @@ TEXT vg_mldsa87_verify_message_prepared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ AX, 96(SP)
 	LEAQ vg_keccak_squeeze_scratch<>(SB), AX
 	MOVQ AX, 104(SP)
-	CALL vg_mldsa87_verify_message_prepared_shared<>(SB)
+	CALL vg_mldsa87_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-120
 	PXOR X0, X0
 	PXOR X1, X1
@@ -22816,6 +21266,333 @@ L20:
 	JNE L20
 	RET
 
+TEXT vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ DX, CX
+	MOVQ BX, 840(CX)
+	MOVQ R14, 848(CX)
+	MOVQ R12, 856(CX)
+	MOVQ R13, 864(CX)
+	MOVQ BP, 872(CX)
+	MOVQ R15, 880(CX)
+	MOVQ CX, BX
+	MOVQ DI, R14
+	MOVQ SI, R12
+	MOVQ DX, R13
+	MOVL $1, R15
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L20:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L20
+	MOVQ BX, DI
+	ADDQ $2594, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L21:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L21
+	MOVQ BX, DI
+	ADDQ $2628, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L22:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L22
+	MOVQ BX, DI
+	ADDQ $2662, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L23:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L23
+	MOVQ BX, DI
+	ADDQ $2696, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L24:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L24
+	MOVQ BX, DI
+	ADDQ $2730, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L25:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L25
+	MOVQ BX, DI
+	ADDQ $2764, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L26:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L26
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L27:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L27
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	XORL AX, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	XORL AX, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	XORL AX, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	XORL AX, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $1, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $1, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $1, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $1, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $28672, SI
+	MOVQ BX, DX
+	ADDQ $61440, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L28
+	JMP L29
+L28:
+	MOVQ BX, DI
+	ADDQ $28672, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L29:
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	MOVL $2, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	MOVL $2, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	MOVL $2, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	MOVL $2, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $3, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $3, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $3, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $3, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $36864, SI
+	MOVQ BX, DX
+	ADDQ $61440, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L210
+	JMP L211
+L210:
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L211:
+	MOVQ R14, DI
+	ADDQ $32, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $27648, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $1344, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVL $320, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
+	MOVQ R14, DI
+	ADDQ $352, DI
+	MOVQ BX, SI
+	ADDQ $31744, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $31744, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $6464, DI
+	MOVQ BX, SI
+	ADDQ $31744, SI
+	MOVL $320, CX
+L213:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L213
+	MOVQ R14, DI
+	ADDQ $672, DI
+	MOVQ BX, SI
+	ADDQ $35840, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $35840, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $11584, DI
+	MOVQ BX, SI
+	ADDQ $35840, SI
+	MOVL $320, CX
+L214:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L214
+	MOVQ R14, DI
+	ADDQ $992, DI
+	MOVQ BX, SI
+	ADDQ $39936, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $39936, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $16704, DI
+	MOVQ BX, SI
+	ADDQ $39936, SI
+	MOVL $320, CX
+L215:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L215
+	MOVQ R12, DI
+	ADDQ $0, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $82, CX
+L216:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L216
+	MOVQ R15, 1312(R12)
+	MOVL R15, AX
+	MOVQ 880(BX), R15
+	MOVQ 872(BX), BP
+	MOVQ 864(BX), R13
+	MOVQ 856(BX), R12
+	MOVQ 848(BX), R14
+	MOVQ 840(BX), BX
+	RET
+
 TEXT vg_mldsa_unpack_t1_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	LEAQ VG_MLDSA_UNPACK_TBL<>(SB), AX
 	VMOVDQU 128(AX), Y2
@@ -22840,6 +21617,345 @@ L20:
 	SUBQ $1, CX
 	JNE L20
 	VZEROUPPER
+	RET
+
+TEXT vg_mldsa44_prepare_signing_key_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ DX, CX
+	MOVQ BX, 840(CX)
+	MOVQ R14, 848(CX)
+	MOVQ R12, 856(CX)
+	MOVQ R13, 864(CX)
+	MOVQ BP, 872(CX)
+	MOVQ R15, 880(CX)
+	MOVQ CX, BX
+	MOVQ DI, R14
+	MOVQ SI, R12
+	MOVQ DX, R13
+	MOVL $1, R15
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L20:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L20
+	MOVQ BX, DI
+	ADDQ $2594, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L21:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L21
+	MOVQ BX, DI
+	ADDQ $2628, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L22:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L22
+	MOVQ BX, DI
+	ADDQ $2662, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L23:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L23
+	MOVQ BX, DI
+	ADDQ $2696, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L24:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L24
+	MOVQ BX, DI
+	ADDQ $2730, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L25:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L25
+	MOVQ BX, DI
+	ADDQ $2764, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L26:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L26
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L27:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L27
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	XORL AX, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	XORL AX, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	XORL AX, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	XORL AX, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $1, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $1, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $1, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $1, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $28672, SI
+	MOVQ BX, DX
+	ADDQ $61440, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L28
+	JMP L29
+L28:
+	MOVQ BX, DI
+	ADDQ $28672, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L29:
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	MOVL $2, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	MOVL $2, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	MOVL $2, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	MOVL $2, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $3, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $3, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $3, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $3, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $36864, SI
+	MOVQ BX, DX
+	ADDQ $61440, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L210
+	JMP L211
+L210:
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L211:
+	MOVQ R14, DI
+	ADDQ $896, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $27648, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $27648, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $2624, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVL $320, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
+	MOVQ R14, DI
+	ADDQ $1312, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $31744, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $31744, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $7744, DI
+	MOVQ BX, SI
+	ADDQ $31744, SI
+	MOVL $320, CX
+L213:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L213
+	MOVQ R14, DI
+	ADDQ $1728, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $35840, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $35840, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $12864, DI
+	MOVQ BX, SI
+	ADDQ $35840, SI
+	MOVL $320, CX
+L214:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L214
+	MOVQ R14, DI
+	ADDQ $2144, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $39936, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $39936, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $17984, DI
+	MOVQ BX, SI
+	ADDQ $39936, SI
+	MOVL $320, CX
+L215:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L215
+	MOVQ R12, DI
+	ADDQ $0, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $160, CX
+L216:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L216
+	MOVQ R15, 2560(R12)
+	MOVL R15, AX
+	MOVQ 880(BX), R15
+	MOVQ 872(BX), BP
+	MOVQ 864(BX), R13
+	MOVQ 856(BX), R12
+	MOVQ 848(BX), R14
+	MOVQ 840(BX), BX
 	RET
 
 TEXT vg_mldsa_bit_unpack_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -23023,6 +22139,2344 @@ L212:
 	JNE L212
 L21:
 	VZEROUPPER
+	RET
+
+TEXT vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ DX, CX
+	MOVQ BX, 840(CX)
+	MOVQ R14, 848(CX)
+	MOVQ R12, 856(CX)
+	MOVQ R13, 864(CX)
+	MOVQ BP, 872(CX)
+	MOVQ R15, 880(CX)
+	MOVQ CX, BX
+	MOVQ DI, R14
+	MOVQ SI, R12
+	MOVQ DX, R13
+	MOVL $1, R15
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L20:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L20
+	MOVQ BX, DI
+	ADDQ $2594, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L21:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L21
+	MOVQ BX, DI
+	ADDQ $2628, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L22:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L22
+	MOVQ BX, DI
+	ADDQ $2662, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L23:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L23
+	MOVQ BX, DI
+	ADDQ $2696, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L24:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L24
+	MOVQ BX, DI
+	ADDQ $2730, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L25:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L25
+	MOVQ BX, DI
+	ADDQ $2764, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L26:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L26
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L27:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L27
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	XORL AX, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	XORL AX, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	XORL AX, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	XORL AX, AX
+	MOVB AL, 2695(BX)
+	MOVL $4, AX
+	MOVB AL, 2728(BX)
+	XORL AX, AX
+	MOVB AL, 2729(BX)
+	XORL AX, AX
+	MOVB AL, 2762(BX)
+	MOVL $1, AX
+	MOVB AL, 2763(BX)
+	MOVL $1, AX
+	MOVB AL, 2796(BX)
+	MOVL $1, AX
+	MOVB AL, 2797(BX)
+	MOVL $2, AX
+	MOVB AL, 2830(BX)
+	MOVL $1, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $28672, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L28
+	JMP L29
+L28:
+	MOVQ BX, DI
+	ADDQ $28672, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L29:
+	MOVL $3, AX
+	MOVB AL, 2592(BX)
+	MOVL $1, AX
+	MOVB AL, 2593(BX)
+	MOVL $4, AX
+	MOVB AL, 2626(BX)
+	MOVL $1, AX
+	MOVB AL, 2627(BX)
+	XORL AX, AX
+	MOVB AL, 2660(BX)
+	MOVL $2, AX
+	MOVB AL, 2661(BX)
+	MOVL $1, AX
+	MOVB AL, 2694(BX)
+	MOVL $2, AX
+	MOVB AL, 2695(BX)
+	MOVL $2, AX
+	MOVB AL, 2728(BX)
+	MOVL $2, AX
+	MOVB AL, 2729(BX)
+	MOVL $3, AX
+	MOVB AL, 2762(BX)
+	MOVL $2, AX
+	MOVB AL, 2763(BX)
+	MOVL $4, AX
+	MOVB AL, 2796(BX)
+	MOVL $2, AX
+	MOVB AL, 2797(BX)
+	XORL AX, AX
+	MOVB AL, 2830(BX)
+	MOVL $3, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $36864, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L210
+	JMP L211
+L210:
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L211:
+	MOVL $1, AX
+	MOVB AL, 2592(BX)
+	MOVL $3, AX
+	MOVB AL, 2593(BX)
+	MOVL $2, AX
+	MOVB AL, 2626(BX)
+	MOVL $3, AX
+	MOVB AL, 2627(BX)
+	MOVL $3, AX
+	MOVB AL, 2660(BX)
+	MOVL $3, AX
+	MOVB AL, 2661(BX)
+	MOVL $4, AX
+	MOVB AL, 2694(BX)
+	MOVL $3, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $4, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $4, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $4, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $4, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $45056, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L212
+	JMP L213
+L212:
+	MOVQ BX, DI
+	ADDQ $45056, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L213:
+	MOVL $2, AX
+	MOVB AL, 2592(BX)
+	MOVL $4, AX
+	MOVB AL, 2593(BX)
+	MOVL $3, AX
+	MOVB AL, 2626(BX)
+	MOVL $4, AX
+	MOVB AL, 2627(BX)
+	MOVL $4, AX
+	MOVB AL, 2660(BX)
+	MOVL $4, AX
+	MOVB AL, 2661(BX)
+	XORL AX, AX
+	MOVB AL, 2694(BX)
+	MOVL $5, AX
+	MOVB AL, 2695(BX)
+	MOVL $1, AX
+	MOVB AL, 2728(BX)
+	MOVL $5, AX
+	MOVB AL, 2729(BX)
+	MOVL $2, AX
+	MOVB AL, 2762(BX)
+	MOVL $5, AX
+	MOVB AL, 2763(BX)
+	MOVL $3, AX
+	MOVB AL, 2796(BX)
+	MOVL $5, AX
+	MOVB AL, 2797(BX)
+	MOVL $4, AX
+	MOVB AL, 2830(BX)
+	MOVL $5, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $51200, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L214
+	JMP L215
+L214:
+	MOVQ BX, DI
+	ADDQ $51200, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L215:
+	MOVQ R14, DI
+	ADDQ $32, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $27648, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $1984, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVL $384, CX
+L216:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L216
+	MOVQ R14, DI
+	ADDQ $352, DI
+	MOVQ BX, SI
+	ADDQ $32768, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $32768, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $8128, DI
+	MOVQ BX, SI
+	ADDQ $32768, SI
+	MOVL $384, CX
+L217:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L217
+	MOVQ R14, DI
+	ADDQ $672, DI
+	MOVQ BX, SI
+	ADDQ $37888, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $37888, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $14272, DI
+	MOVQ BX, SI
+	ADDQ $37888, SI
+	MOVL $384, CX
+L218:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L218
+	MOVQ R14, DI
+	ADDQ $992, DI
+	MOVQ BX, SI
+	ADDQ $43008, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $43008, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $20416, DI
+	MOVQ BX, SI
+	ADDQ $43008, SI
+	MOVL $384, CX
+L219:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L219
+	MOVQ R14, DI
+	ADDQ $1312, DI
+	MOVQ BX, SI
+	ADDQ $48128, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $48128, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $26560, DI
+	MOVQ BX, SI
+	ADDQ $48128, SI
+	MOVL $384, CX
+L220:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L220
+	MOVQ R14, DI
+	ADDQ $1632, DI
+	MOVQ BX, SI
+	ADDQ $53248, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $53248, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $32704, DI
+	MOVQ BX, SI
+	ADDQ $53248, SI
+	MOVL $384, CX
+L221:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L221
+	MOVQ R12, DI
+	ADDQ $0, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $122, CX
+L222:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L222
+	MOVQ R15, 1952(R12)
+	MOVL R15, AX
+	MOVQ 880(BX), R15
+	MOVQ 872(BX), BP
+	MOVQ 864(BX), R13
+	MOVQ 856(BX), R12
+	MOVQ 848(BX), R14
+	MOVQ 840(BX), BX
+	RET
+
+TEXT vg_mldsa65_prepare_signing_key_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ DX, CX
+	MOVQ BX, 840(CX)
+	MOVQ R14, 848(CX)
+	MOVQ R12, 856(CX)
+	MOVQ R13, 864(CX)
+	MOVQ BP, 872(CX)
+	MOVQ R15, 880(CX)
+	MOVQ CX, BX
+	MOVQ DI, R14
+	MOVQ SI, R12
+	MOVQ DX, R13
+	MOVL $1, R15
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L20:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L20
+	MOVQ BX, DI
+	ADDQ $2594, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L21:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L21
+	MOVQ BX, DI
+	ADDQ $2628, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L22:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L22
+	MOVQ BX, DI
+	ADDQ $2662, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L23:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L23
+	MOVQ BX, DI
+	ADDQ $2696, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L24:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L24
+	MOVQ BX, DI
+	ADDQ $2730, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L25:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L25
+	MOVQ BX, DI
+	ADDQ $2764, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L26:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L26
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L27:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L27
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	XORL AX, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	XORL AX, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	XORL AX, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	XORL AX, AX
+	MOVB AL, 2695(BX)
+	MOVL $4, AX
+	MOVB AL, 2728(BX)
+	XORL AX, AX
+	MOVB AL, 2729(BX)
+	XORL AX, AX
+	MOVB AL, 2762(BX)
+	MOVL $1, AX
+	MOVB AL, 2763(BX)
+	MOVL $1, AX
+	MOVB AL, 2796(BX)
+	MOVL $1, AX
+	MOVB AL, 2797(BX)
+	MOVL $2, AX
+	MOVB AL, 2830(BX)
+	MOVL $1, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $28672, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L28
+	JMP L29
+L28:
+	MOVQ BX, DI
+	ADDQ $28672, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L29:
+	MOVL $3, AX
+	MOVB AL, 2592(BX)
+	MOVL $1, AX
+	MOVB AL, 2593(BX)
+	MOVL $4, AX
+	MOVB AL, 2626(BX)
+	MOVL $1, AX
+	MOVB AL, 2627(BX)
+	XORL AX, AX
+	MOVB AL, 2660(BX)
+	MOVL $2, AX
+	MOVB AL, 2661(BX)
+	MOVL $1, AX
+	MOVB AL, 2694(BX)
+	MOVL $2, AX
+	MOVB AL, 2695(BX)
+	MOVL $2, AX
+	MOVB AL, 2728(BX)
+	MOVL $2, AX
+	MOVB AL, 2729(BX)
+	MOVL $3, AX
+	MOVB AL, 2762(BX)
+	MOVL $2, AX
+	MOVB AL, 2763(BX)
+	MOVL $4, AX
+	MOVB AL, 2796(BX)
+	MOVL $2, AX
+	MOVB AL, 2797(BX)
+	XORL AX, AX
+	MOVB AL, 2830(BX)
+	MOVL $3, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $36864, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L210
+	JMP L211
+L210:
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L211:
+	MOVL $1, AX
+	MOVB AL, 2592(BX)
+	MOVL $3, AX
+	MOVB AL, 2593(BX)
+	MOVL $2, AX
+	MOVB AL, 2626(BX)
+	MOVL $3, AX
+	MOVB AL, 2627(BX)
+	MOVL $3, AX
+	MOVB AL, 2660(BX)
+	MOVL $3, AX
+	MOVB AL, 2661(BX)
+	MOVL $4, AX
+	MOVB AL, 2694(BX)
+	MOVL $3, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $4, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $4, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $4, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $4, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $45056, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L212
+	JMP L213
+L212:
+	MOVQ BX, DI
+	ADDQ $45056, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L213:
+	MOVL $2, AX
+	MOVB AL, 2592(BX)
+	MOVL $4, AX
+	MOVB AL, 2593(BX)
+	MOVL $3, AX
+	MOVB AL, 2626(BX)
+	MOVL $4, AX
+	MOVB AL, 2627(BX)
+	MOVL $4, AX
+	MOVB AL, 2660(BX)
+	MOVL $4, AX
+	MOVB AL, 2661(BX)
+	XORL AX, AX
+	MOVB AL, 2694(BX)
+	MOVL $5, AX
+	MOVB AL, 2695(BX)
+	MOVL $1, AX
+	MOVB AL, 2728(BX)
+	MOVL $5, AX
+	MOVB AL, 2729(BX)
+	MOVL $2, AX
+	MOVB AL, 2762(BX)
+	MOVL $5, AX
+	MOVB AL, 2763(BX)
+	MOVL $3, AX
+	MOVB AL, 2796(BX)
+	MOVL $5, AX
+	MOVB AL, 2797(BX)
+	MOVL $4, AX
+	MOVB AL, 2830(BX)
+	MOVL $5, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $51200, SI
+	MOVQ BX, DX
+	ADDQ $77824, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L214
+	JMP L215
+L214:
+	MOVQ BX, DI
+	ADDQ $51200, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L215:
+	MOVQ R14, DI
+	ADDQ $1536, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $27648, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $27648, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $4096, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVL $384, CX
+L216:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L216
+	MOVQ R14, DI
+	ADDQ $1952, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $32768, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $32768, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $10240, DI
+	MOVQ BX, SI
+	ADDQ $32768, SI
+	MOVL $384, CX
+L217:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L217
+	MOVQ R14, DI
+	ADDQ $2368, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $37888, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $37888, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $16384, DI
+	MOVQ BX, SI
+	ADDQ $37888, SI
+	MOVL $384, CX
+L218:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L218
+	MOVQ R14, DI
+	ADDQ $2784, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $43008, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $43008, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $22528, DI
+	MOVQ BX, SI
+	ADDQ $43008, SI
+	MOVL $384, CX
+L219:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L219
+	MOVQ R14, DI
+	ADDQ $3200, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $48128, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $48128, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $28672, DI
+	MOVQ BX, SI
+	ADDQ $48128, SI
+	MOVL $384, CX
+L220:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L220
+	MOVQ R14, DI
+	ADDQ $3616, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $53248, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $53248, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $34816, DI
+	MOVQ BX, SI
+	ADDQ $53248, SI
+	MOVL $384, CX
+L221:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L221
+	MOVQ R12, DI
+	ADDQ $0, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $252, CX
+L222:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L222
+	MOVQ R15, 4032(R12)
+	MOVL R15, AX
+	MOVQ 880(BX), R15
+	MOVQ 872(BX), BP
+	MOVQ 864(BX), R13
+	MOVQ 856(BX), R12
+	MOVQ 848(BX), R14
+	MOVQ 840(BX), BX
+	RET
+
+TEXT vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ DX, CX
+	MOVQ BX, 840(CX)
+	MOVQ R14, 848(CX)
+	MOVQ R12, 856(CX)
+	MOVQ R13, 864(CX)
+	MOVQ BP, 872(CX)
+	MOVQ R15, 880(CX)
+	MOVQ CX, BX
+	MOVQ DI, R14
+	MOVQ SI, R12
+	MOVQ DX, R13
+	MOVL $1, R15
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L20:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L20
+	MOVQ BX, DI
+	ADDQ $2594, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L21:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L21
+	MOVQ BX, DI
+	ADDQ $2628, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L22:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L22
+	MOVQ BX, DI
+	ADDQ $2662, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L23:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L23
+	MOVQ BX, DI
+	ADDQ $2696, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L24:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L24
+	MOVQ BX, DI
+	ADDQ $2730, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L25:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L25
+	MOVQ BX, DI
+	ADDQ $2764, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L26:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L26
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L27:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L27
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	XORL AX, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	XORL AX, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	XORL AX, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	XORL AX, AX
+	MOVB AL, 2695(BX)
+	MOVL $4, AX
+	MOVB AL, 2728(BX)
+	XORL AX, AX
+	MOVB AL, 2729(BX)
+	MOVL $5, AX
+	MOVB AL, 2762(BX)
+	XORL AX, AX
+	MOVB AL, 2763(BX)
+	MOVL $6, AX
+	MOVB AL, 2796(BX)
+	XORL AX, AX
+	MOVB AL, 2797(BX)
+	XORL AX, AX
+	MOVB AL, 2830(BX)
+	MOVL $1, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $28672, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L28
+	JMP L29
+L28:
+	MOVQ BX, DI
+	ADDQ $28672, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L29:
+	MOVL $1, AX
+	MOVB AL, 2592(BX)
+	MOVL $1, AX
+	MOVB AL, 2593(BX)
+	MOVL $2, AX
+	MOVB AL, 2626(BX)
+	MOVL $1, AX
+	MOVB AL, 2627(BX)
+	MOVL $3, AX
+	MOVB AL, 2660(BX)
+	MOVL $1, AX
+	MOVB AL, 2661(BX)
+	MOVL $4, AX
+	MOVB AL, 2694(BX)
+	MOVL $1, AX
+	MOVB AL, 2695(BX)
+	MOVL $5, AX
+	MOVB AL, 2728(BX)
+	MOVL $1, AX
+	MOVB AL, 2729(BX)
+	MOVL $6, AX
+	MOVB AL, 2762(BX)
+	MOVL $1, AX
+	MOVB AL, 2763(BX)
+	XORL AX, AX
+	MOVB AL, 2796(BX)
+	MOVL $2, AX
+	MOVB AL, 2797(BX)
+	MOVL $1, AX
+	MOVB AL, 2830(BX)
+	MOVL $2, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $36864, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L210
+	JMP L211
+L210:
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L211:
+	MOVL $2, AX
+	MOVB AL, 2592(BX)
+	MOVL $2, AX
+	MOVB AL, 2593(BX)
+	MOVL $3, AX
+	MOVB AL, 2626(BX)
+	MOVL $2, AX
+	MOVB AL, 2627(BX)
+	MOVL $4, AX
+	MOVB AL, 2660(BX)
+	MOVL $2, AX
+	MOVB AL, 2661(BX)
+	MOVL $5, AX
+	MOVB AL, 2694(BX)
+	MOVL $2, AX
+	MOVB AL, 2695(BX)
+	MOVL $6, AX
+	MOVB AL, 2728(BX)
+	MOVL $2, AX
+	MOVB AL, 2729(BX)
+	XORL AX, AX
+	MOVB AL, 2762(BX)
+	MOVL $3, AX
+	MOVB AL, 2763(BX)
+	MOVL $1, AX
+	MOVB AL, 2796(BX)
+	MOVL $3, AX
+	MOVB AL, 2797(BX)
+	MOVL $2, AX
+	MOVB AL, 2830(BX)
+	MOVL $3, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $45056, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L212
+	JMP L213
+L212:
+	MOVQ BX, DI
+	ADDQ $45056, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L213:
+	MOVL $3, AX
+	MOVB AL, 2592(BX)
+	MOVL $3, AX
+	MOVB AL, 2593(BX)
+	MOVL $4, AX
+	MOVB AL, 2626(BX)
+	MOVL $3, AX
+	MOVB AL, 2627(BX)
+	MOVL $5, AX
+	MOVB AL, 2660(BX)
+	MOVL $3, AX
+	MOVB AL, 2661(BX)
+	MOVL $6, AX
+	MOVB AL, 2694(BX)
+	MOVL $3, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $4, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $4, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $4, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $4, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $53248, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L214
+	JMP L215
+L214:
+	MOVQ BX, DI
+	ADDQ $53248, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L215:
+	MOVL $4, AX
+	MOVB AL, 2592(BX)
+	MOVL $4, AX
+	MOVB AL, 2593(BX)
+	MOVL $5, AX
+	MOVB AL, 2626(BX)
+	MOVL $4, AX
+	MOVB AL, 2627(BX)
+	MOVL $6, AX
+	MOVB AL, 2660(BX)
+	MOVL $4, AX
+	MOVB AL, 2661(BX)
+	XORL AX, AX
+	MOVB AL, 2694(BX)
+	MOVL $5, AX
+	MOVB AL, 2695(BX)
+	MOVL $1, AX
+	MOVB AL, 2728(BX)
+	MOVL $5, AX
+	MOVB AL, 2729(BX)
+	MOVL $2, AX
+	MOVB AL, 2762(BX)
+	MOVL $5, AX
+	MOVB AL, 2763(BX)
+	MOVL $3, AX
+	MOVB AL, 2796(BX)
+	MOVL $5, AX
+	MOVB AL, 2797(BX)
+	MOVL $4, AX
+	MOVB AL, 2830(BX)
+	MOVL $5, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $61440, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L216
+	JMP L217
+L216:
+	MOVQ BX, DI
+	ADDQ $61440, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L217:
+	MOVL $5, AX
+	MOVB AL, 2592(BX)
+	MOVL $5, AX
+	MOVB AL, 2593(BX)
+	MOVL $6, AX
+	MOVB AL, 2626(BX)
+	MOVL $5, AX
+	MOVB AL, 2627(BX)
+	XORL AX, AX
+	MOVB AL, 2660(BX)
+	MOVL $6, AX
+	MOVB AL, 2661(BX)
+	MOVL $1, AX
+	MOVB AL, 2694(BX)
+	MOVL $6, AX
+	MOVB AL, 2695(BX)
+	MOVL $2, AX
+	MOVB AL, 2728(BX)
+	MOVL $6, AX
+	MOVB AL, 2729(BX)
+	MOVL $3, AX
+	MOVB AL, 2762(BX)
+	MOVL $6, AX
+	MOVB AL, 2763(BX)
+	MOVL $4, AX
+	MOVB AL, 2796(BX)
+	MOVL $6, AX
+	MOVB AL, 2797(BX)
+	MOVL $5, AX
+	MOVB AL, 2830(BX)
+	MOVL $6, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $69632, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L218
+	JMP L219
+L218:
+	MOVQ BX, DI
+	ADDQ $69632, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L219:
+	MOVL $6, AX
+	MOVB AL, 2592(BX)
+	MOVL $6, AX
+	MOVB AL, 2593(BX)
+	XORL AX, AX
+	MOVB AL, 2626(BX)
+	MOVL $7, AX
+	MOVB AL, 2627(BX)
+	MOVL $1, AX
+	MOVB AL, 2660(BX)
+	MOVL $7, AX
+	MOVB AL, 2661(BX)
+	MOVL $2, AX
+	MOVB AL, 2694(BX)
+	MOVL $7, AX
+	MOVB AL, 2695(BX)
+	MOVL $3, AX
+	MOVB AL, 2728(BX)
+	MOVL $7, AX
+	MOVB AL, 2729(BX)
+	MOVL $4, AX
+	MOVB AL, 2762(BX)
+	MOVL $7, AX
+	MOVB AL, 2763(BX)
+	MOVL $5, AX
+	MOVB AL, 2796(BX)
+	MOVL $7, AX
+	MOVB AL, 2797(BX)
+	MOVL $6, AX
+	MOVB AL, 2830(BX)
+	MOVL $7, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $77824, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L220
+	JMP L221
+L220:
+	MOVQ BX, DI
+	ADDQ $77824, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L221:
+	MOVQ R14, DI
+	ADDQ $32, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $27648, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $2624, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVL $512, CX
+L222:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L222
+	MOVQ R14, DI
+	ADDQ $352, DI
+	MOVQ BX, SI
+	ADDQ $34816, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $34816, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $10816, DI
+	MOVQ BX, SI
+	ADDQ $34816, SI
+	MOVL $512, CX
+L223:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L223
+	MOVQ R14, DI
+	ADDQ $672, DI
+	MOVQ BX, SI
+	ADDQ $41984, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $41984, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $19008, DI
+	MOVQ BX, SI
+	ADDQ $41984, SI
+	MOVL $512, CX
+L224:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L224
+	MOVQ R14, DI
+	ADDQ $992, DI
+	MOVQ BX, SI
+	ADDQ $49152, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $49152, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $27200, DI
+	MOVQ BX, SI
+	ADDQ $49152, SI
+	MOVL $512, CX
+L225:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L225
+	MOVQ R14, DI
+	ADDQ $1312, DI
+	MOVQ BX, SI
+	ADDQ $56320, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $56320, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $35392, DI
+	MOVQ BX, SI
+	ADDQ $56320, SI
+	MOVL $512, CX
+L226:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L226
+	MOVQ R14, DI
+	ADDQ $1632, DI
+	MOVQ BX, SI
+	ADDQ $63488, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $63488, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $43584, DI
+	MOVQ BX, SI
+	ADDQ $63488, SI
+	MOVL $512, CX
+L227:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L227
+	MOVQ R14, DI
+	ADDQ $1952, DI
+	MOVQ BX, SI
+	ADDQ $70656, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $70656, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $51776, DI
+	MOVQ BX, SI
+	ADDQ $70656, SI
+	MOVL $512, CX
+L228:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L228
+	MOVQ R14, DI
+	ADDQ $2272, DI
+	MOVQ BX, SI
+	ADDQ $77824, SI
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $77824, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $59968, DI
+	MOVQ BX, SI
+	ADDQ $77824, SI
+	MOVL $512, CX
+L229:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L229
+	MOVQ R12, DI
+	ADDQ $0, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $162, CX
+L230:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L230
+	MOVQ R15, 2592(R12)
+	MOVL R15, AX
+	MOVQ 880(BX), R15
+	MOVQ 872(BX), BP
+	MOVQ 864(BX), R13
+	MOVQ 856(BX), R12
+	MOVQ 848(BX), R14
+	MOVQ 840(BX), BX
+	RET
+
+TEXT vg_mldsa87_prepare_signing_key_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ DX, CX
+	MOVQ BX, 840(CX)
+	MOVQ R14, 848(CX)
+	MOVQ R12, 856(CX)
+	MOVQ R13, 864(CX)
+	MOVQ BP, 872(CX)
+	MOVQ R15, 880(CX)
+	MOVQ CX, BX
+	MOVQ DI, R14
+	MOVQ SI, R12
+	MOVQ DX, R13
+	MOVL $1, R15
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L20:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L20
+	MOVQ BX, DI
+	ADDQ $2594, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L21:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L21
+	MOVQ BX, DI
+	ADDQ $2628, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L22:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L22
+	MOVQ BX, DI
+	ADDQ $2662, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L23:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L23
+	MOVQ BX, DI
+	ADDQ $2696, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L24:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L24
+	MOVQ BX, DI
+	ADDQ $2730, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L25:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L25
+	MOVQ BX, DI
+	ADDQ $2764, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L26:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L26
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L27:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L27
+	XORL AX, AX
+	MOVB AL, 2592(BX)
+	XORL AX, AX
+	MOVB AL, 2593(BX)
+	MOVL $1, AX
+	MOVB AL, 2626(BX)
+	XORL AX, AX
+	MOVB AL, 2627(BX)
+	MOVL $2, AX
+	MOVB AL, 2660(BX)
+	XORL AX, AX
+	MOVB AL, 2661(BX)
+	MOVL $3, AX
+	MOVB AL, 2694(BX)
+	XORL AX, AX
+	MOVB AL, 2695(BX)
+	MOVL $4, AX
+	MOVB AL, 2728(BX)
+	XORL AX, AX
+	MOVB AL, 2729(BX)
+	MOVL $5, AX
+	MOVB AL, 2762(BX)
+	XORL AX, AX
+	MOVB AL, 2763(BX)
+	MOVL $6, AX
+	MOVB AL, 2796(BX)
+	XORL AX, AX
+	MOVB AL, 2797(BX)
+	XORL AX, AX
+	MOVB AL, 2830(BX)
+	MOVL $1, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $28672, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L28
+	JMP L29
+L28:
+	MOVQ BX, DI
+	ADDQ $28672, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L29:
+	MOVL $1, AX
+	MOVB AL, 2592(BX)
+	MOVL $1, AX
+	MOVB AL, 2593(BX)
+	MOVL $2, AX
+	MOVB AL, 2626(BX)
+	MOVL $1, AX
+	MOVB AL, 2627(BX)
+	MOVL $3, AX
+	MOVB AL, 2660(BX)
+	MOVL $1, AX
+	MOVB AL, 2661(BX)
+	MOVL $4, AX
+	MOVB AL, 2694(BX)
+	MOVL $1, AX
+	MOVB AL, 2695(BX)
+	MOVL $5, AX
+	MOVB AL, 2728(BX)
+	MOVL $1, AX
+	MOVB AL, 2729(BX)
+	MOVL $6, AX
+	MOVB AL, 2762(BX)
+	MOVL $1, AX
+	MOVB AL, 2763(BX)
+	XORL AX, AX
+	MOVB AL, 2796(BX)
+	MOVL $2, AX
+	MOVB AL, 2797(BX)
+	MOVL $1, AX
+	MOVB AL, 2830(BX)
+	MOVL $2, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $36864, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L210
+	JMP L211
+L210:
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L211:
+	MOVL $2, AX
+	MOVB AL, 2592(BX)
+	MOVL $2, AX
+	MOVB AL, 2593(BX)
+	MOVL $3, AX
+	MOVB AL, 2626(BX)
+	MOVL $2, AX
+	MOVB AL, 2627(BX)
+	MOVL $4, AX
+	MOVB AL, 2660(BX)
+	MOVL $2, AX
+	MOVB AL, 2661(BX)
+	MOVL $5, AX
+	MOVB AL, 2694(BX)
+	MOVL $2, AX
+	MOVB AL, 2695(BX)
+	MOVL $6, AX
+	MOVB AL, 2728(BX)
+	MOVL $2, AX
+	MOVB AL, 2729(BX)
+	XORL AX, AX
+	MOVB AL, 2762(BX)
+	MOVL $3, AX
+	MOVB AL, 2763(BX)
+	MOVL $1, AX
+	MOVB AL, 2796(BX)
+	MOVL $3, AX
+	MOVB AL, 2797(BX)
+	MOVL $2, AX
+	MOVB AL, 2830(BX)
+	MOVL $3, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $45056, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L212
+	JMP L213
+L212:
+	MOVQ BX, DI
+	ADDQ $45056, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L213:
+	MOVL $3, AX
+	MOVB AL, 2592(BX)
+	MOVL $3, AX
+	MOVB AL, 2593(BX)
+	MOVL $4, AX
+	MOVB AL, 2626(BX)
+	MOVL $3, AX
+	MOVB AL, 2627(BX)
+	MOVL $5, AX
+	MOVB AL, 2660(BX)
+	MOVL $3, AX
+	MOVB AL, 2661(BX)
+	MOVL $6, AX
+	MOVB AL, 2694(BX)
+	MOVL $3, AX
+	MOVB AL, 2695(BX)
+	XORL AX, AX
+	MOVB AL, 2728(BX)
+	MOVL $4, AX
+	MOVB AL, 2729(BX)
+	MOVL $1, AX
+	MOVB AL, 2762(BX)
+	MOVL $4, AX
+	MOVB AL, 2763(BX)
+	MOVL $2, AX
+	MOVB AL, 2796(BX)
+	MOVL $4, AX
+	MOVB AL, 2797(BX)
+	MOVL $3, AX
+	MOVB AL, 2830(BX)
+	MOVL $4, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $53248, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L214
+	JMP L215
+L214:
+	MOVQ BX, DI
+	ADDQ $53248, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L215:
+	MOVL $4, AX
+	MOVB AL, 2592(BX)
+	MOVL $4, AX
+	MOVB AL, 2593(BX)
+	MOVL $5, AX
+	MOVB AL, 2626(BX)
+	MOVL $4, AX
+	MOVB AL, 2627(BX)
+	MOVL $6, AX
+	MOVB AL, 2660(BX)
+	MOVL $4, AX
+	MOVB AL, 2661(BX)
+	XORL AX, AX
+	MOVB AL, 2694(BX)
+	MOVL $5, AX
+	MOVB AL, 2695(BX)
+	MOVL $1, AX
+	MOVB AL, 2728(BX)
+	MOVL $5, AX
+	MOVB AL, 2729(BX)
+	MOVL $2, AX
+	MOVB AL, 2762(BX)
+	MOVL $5, AX
+	MOVB AL, 2763(BX)
+	MOVL $3, AX
+	MOVB AL, 2796(BX)
+	MOVL $5, AX
+	MOVB AL, 2797(BX)
+	MOVL $4, AX
+	MOVB AL, 2830(BX)
+	MOVL $5, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $61440, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L216
+	JMP L217
+L216:
+	MOVQ BX, DI
+	ADDQ $61440, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L217:
+	MOVL $5, AX
+	MOVB AL, 2592(BX)
+	MOVL $5, AX
+	MOVB AL, 2593(BX)
+	MOVL $6, AX
+	MOVB AL, 2626(BX)
+	MOVL $5, AX
+	MOVB AL, 2627(BX)
+	XORL AX, AX
+	MOVB AL, 2660(BX)
+	MOVL $6, AX
+	MOVB AL, 2661(BX)
+	MOVL $1, AX
+	MOVB AL, 2694(BX)
+	MOVL $6, AX
+	MOVB AL, 2695(BX)
+	MOVL $2, AX
+	MOVB AL, 2728(BX)
+	MOVL $6, AX
+	MOVB AL, 2729(BX)
+	MOVL $3, AX
+	MOVB AL, 2762(BX)
+	MOVL $6, AX
+	MOVB AL, 2763(BX)
+	MOVL $4, AX
+	MOVB AL, 2796(BX)
+	MOVL $6, AX
+	MOVB AL, 2797(BX)
+	MOVL $5, AX
+	MOVB AL, 2830(BX)
+	MOVL $6, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $69632, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L218
+	JMP L219
+L218:
+	MOVQ BX, DI
+	ADDQ $69632, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L219:
+	MOVL $6, AX
+	MOVB AL, 2592(BX)
+	MOVL $6, AX
+	MOVB AL, 2593(BX)
+	XORL AX, AX
+	MOVB AL, 2626(BX)
+	MOVL $7, AX
+	MOVB AL, 2627(BX)
+	MOVL $1, AX
+	MOVB AL, 2660(BX)
+	MOVL $7, AX
+	MOVB AL, 2661(BX)
+	MOVL $2, AX
+	MOVB AL, 2694(BX)
+	MOVL $7, AX
+	MOVB AL, 2695(BX)
+	MOVL $3, AX
+	MOVB AL, 2728(BX)
+	MOVL $7, AX
+	MOVB AL, 2729(BX)
+	MOVL $4, AX
+	MOVB AL, 2762(BX)
+	MOVL $7, AX
+	MOVB AL, 2763(BX)
+	MOVL $5, AX
+	MOVB AL, 2796(BX)
+	MOVL $7, AX
+	MOVB AL, 2797(BX)
+	MOVL $6, AX
+	MOVB AL, 2830(BX)
+	MOVL $7, AX
+	MOVB AL, 2831(BX)
+	MOVQ BX, DI
+	ADDQ $2560, DI
+	MOVQ BX, SI
+	ADDQ $77824, SI
+	MOVQ BX, DX
+	ADDQ $94208, DX
+	MOVQ 16(SP), R11
+	CALL R11
+	ANDL AX, R15
+	TESTL AX, AX
+	JEQ L220
+	JMP L221
+L220:
+	MOVQ BX, DI
+	ADDQ $77824, DI
+	MOVL $512, CX
+	CALL vg_mldsa_mask<>(SB)
+L221:
+	MOVQ R14, DI
+	ADDQ $1568, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $27648, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $27648, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $4928, DI
+	MOVQ BX, SI
+	ADDQ $27648, SI
+	MOVL $512, CX
+L222:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L222
+	MOVQ R14, DI
+	ADDQ $1984, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $34816, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $34816, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $13120, DI
+	MOVQ BX, SI
+	ADDQ $34816, SI
+	MOVL $512, CX
+L223:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L223
+	MOVQ R14, DI
+	ADDQ $2400, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $41984, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $41984, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $21312, DI
+	MOVQ BX, SI
+	ADDQ $41984, SI
+	MOVL $512, CX
+L224:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L224
+	MOVQ R14, DI
+	ADDQ $2816, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $49152, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $49152, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $29504, DI
+	MOVQ BX, SI
+	ADDQ $49152, SI
+	MOVL $512, CX
+L225:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L225
+	MOVQ R14, DI
+	ADDQ $3232, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $56320, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $56320, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $37696, DI
+	MOVQ BX, SI
+	ADDQ $56320, SI
+	MOVL $512, CX
+L226:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L226
+	MOVQ R14, DI
+	ADDQ $3648, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $63488, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $63488, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $45888, DI
+	MOVQ BX, SI
+	ADDQ $63488, SI
+	MOVL $512, CX
+L227:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L227
+	MOVQ R14, DI
+	ADDQ $4064, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $70656, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $70656, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $54080, DI
+	MOVQ BX, SI
+	ADDQ $70656, SI
+	MOVL $512, CX
+L228:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L228
+	MOVQ R14, DI
+	ADDQ $4480, DI
+	MOVL $416, SI
+	MOVL $4095, DX
+	MOVL $4096, CX
+	MOVQ BX, R8
+	ADDQ $77824, R8
+	MOVQ 24(SP), R11
+	CALL R11
+	MOVQ BX, DI
+	ADDQ $77824, DI
+	MOVQ BX, SI
+	ADDQ $4096, SI
+	MOVQ 8(SP), R11
+	CALL R11
+	MOVQ R12, DI
+	ADDQ $62272, DI
+	MOVQ BX, SI
+	ADDQ $77824, SI
+	MOVL $512, CX
+L229:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L229
+	MOVQ R12, DI
+	ADDQ $0, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $306, CX
+L230:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L230
+	MOVQ R15, 4896(R12)
+	MOVL R15, AX
+	MOVQ 880(BX), R15
+	MOVQ 872(BX), BP
+	MOVQ 864(BX), R13
+	MOVQ 856(BX), R12
+	MOVQ 848(BX), R14
+	MOVQ 840(BX), BX
 	RET
 
 TEXT vg_mldsa_unpack_t1<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -23393,32 +24847,11 @@ TEXT vg_mldsa44_sign_with_cache_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ CX, R14
 	MOVL $1, R15
 	MOVQ R9, 952(R8)
-	MOVQ BX, DI
-	ADDQ $1152, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
+	MOVQ 952(BX), AX
+	TESTQ AX, AX
 	JNE L20
 	MOVQ BX, DI
-	ADDQ $1186, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L21:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L21
-	MOVQ BX, DI
-	ADDQ $1220, DI
+	ADDQ $1152, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -23430,7 +24863,7 @@ L22:
 	SUBQ $1, CX
 	JNE L22
 	MOVQ BX, DI
-	ADDQ $1254, DI
+	ADDQ $1186, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -23442,7 +24875,7 @@ L23:
 	SUBQ $1, CX
 	JNE L23
 	MOVQ BX, DI
-	ADDQ $1288, DI
+	ADDQ $1220, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -23454,7 +24887,7 @@ L24:
 	SUBQ $1, CX
 	JNE L24
 	MOVQ BX, DI
-	ADDQ $1322, DI
+	ADDQ $1254, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -23466,7 +24899,7 @@ L25:
 	SUBQ $1, CX
 	JNE L25
 	MOVQ BX, DI
-	ADDQ $1356, DI
+	ADDQ $1288, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -23478,7 +24911,7 @@ L26:
 	SUBQ $1, CX
 	JNE L26
 	MOVQ BX, DI
-	ADDQ $1390, DI
+	ADDQ $1322, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -23489,6 +24922,30 @@ L27:
 	ADDQ $16, SI
 	SUBQ $1, CX
 	JNE L27
+	MOVQ BX, DI
+	ADDQ $1356, DI
+	MOVQ BP, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L28:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L28
+	MOVQ BX, DI
+	ADDQ $1390, DI
+	MOVQ BP, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L29:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L29
 	XORL AX, AX
 	MOVB AL, 1184(BX)
 	XORL AX, AX
@@ -23571,10 +25028,61 @@ L27:
 	MOVQ 56(SP), R11
 	CALL R11
 	ANDL AX, R15
+	JMP L21
+L20:
+	MOVQ BX, DI
+	ADDQ $38912, DI
+	MOVQ BP, SI
+	ADDQ $3648, SI
+	MOVL $256, CX
+L210:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L210
+	MOVQ BX, DI
+	ADDQ $43008, DI
+	MOVQ BP, SI
+	ADDQ $8768, SI
+	MOVL $256, CX
+L211:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L211
+	MOVQ BX, DI
+	ADDQ $47104, DI
+	MOVQ BP, SI
+	ADDQ $13888, SI
+	MOVL $256, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
+	MOVQ BX, DI
+	ADDQ $51200, DI
+	MOVQ BP, SI
+	ADDQ $19008, SI
+	MOVL $256, CX
+L213:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L213
+L21:
 	TESTL R15, R15
-	JNE L28
-	JMP L29
-L28:
+	JNE L214
+	JMP L215
+L214:
 	MOVQ BP, DI
 	ADDQ $128, DI
 	MOVQ BX, SI
@@ -23617,7 +25125,7 @@ L28:
 	CALL vg_mldsa_small_table2<>(SB)
 	MOVQ 952(BX), AX
 	TESTQ AX, AX
-	JNE L210
+	JNE L216
 	MOVQ BP, DI
 	ADDQ $896, DI
 	MOVL $416, SI
@@ -23678,21 +25186,57 @@ L28:
 	ADDQ $3072, SI
 	MOVQ 8(SP), R11
 	CALL R11
-	JMP L211
-L210:
+	JMP L217
+L216:
 	MOVQ BX, DI
 	ADDQ $34816, DI
 	MOVQ BP, SI
-	ADDQ $10752, SI
-	MOVL $256, CX
-L212:
+	ADDQ $2624, SI
+	MOVL $64, CX
+L218:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L212
-L211:
+	JNE L218
+	MOVQ BX, DI
+	ADDQ $35840, DI
+	MOVQ BP, SI
+	ADDQ $7744, SI
+	MOVL $64, CX
+L219:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L219
+	MOVQ BX, DI
+	ADDQ $36864, DI
+	MOVQ BP, SI
+	ADDQ $12864, SI
+	MOVL $64, CX
+L220:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L220
+	MOVQ BX, DI
+	ADDQ $37888, DI
+	MOVQ BP, SI
+	ADDQ $17984, SI
+	MOVL $64, CX
+L221:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L221
+L217:
 	XORL AX, AX
 	MOVQ AX, (BX)
 	MOVQ AX, 8(BX)
@@ -23776,19 +25320,19 @@ L211:
 	MOVQ AX, 896(BX)
 	MOVL $814, AX
 	MOVQ AX, 888(BX)
-L213:
+L222:
 	MOVQ BX, DI
 	ADDQ $1424, DI
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L214:
+L223:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L214
+	JNE L223
 	MOVQ 896(BX), AX
 	ADDQ $0, AX
 	MOVB AL, 1488(BX)
@@ -23799,13 +25343,13 @@ L214:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L215:
+L224:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L215
+	JNE L224
 	MOVQ 896(BX), AX
 	ADDQ $1, AX
 	MOVB AL, 1554(BX)
@@ -23816,13 +25360,13 @@ L215:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L216:
+L225:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L216
+	JNE L225
 	MOVQ 896(BX), AX
 	ADDQ $2, AX
 	MOVB AL, 1620(BX)
@@ -23833,13 +25377,13 @@ L216:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L217:
+L226:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L217
+	JNE L226
 	MOVQ 896(BX), AX
 	ADDQ $3, AX
 	MOVB AL, 1686(BX)
@@ -23859,13 +25403,13 @@ L217:
 	MOVQ BX, SI
 	ADDQ $14336, SI
 	MOVL $64, CX
-L218:
+L227:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L218
+	JNE L227
 	MOVQ BX, DI
 	ADDQ $18432, DI
 	MOVQ BX, SI
@@ -23877,13 +25421,13 @@ L218:
 	MOVQ BX, SI
 	ADDQ $15360, SI
 	MOVL $64, CX
-L219:
+L228:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L219
+	JNE L228
 	MOVQ BX, DI
 	ADDQ $19456, DI
 	MOVQ BX, SI
@@ -23895,13 +25439,13 @@ L219:
 	MOVQ BX, SI
 	ADDQ $16384, SI
 	MOVL $64, CX
-L220:
+L229:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L220
+	JNE L229
 	MOVQ BX, DI
 	ADDQ $20480, DI
 	MOVQ BX, SI
@@ -23913,13 +25457,13 @@ L220:
 	MOVQ BX, SI
 	ADDQ $17408, SI
 	MOVL $64, CX
-L221:
+L230:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L221
+	JNE L230
 	MOVQ BX, DI
 	ADDQ $21504, DI
 	MOVQ BX, SI
@@ -24092,12 +25636,12 @@ L221:
 	ADDQ $3072, R8
 	CALL vg_mldsa_sample_in_ball<>(SB)
 	TESTL AX, AX
-	JNE L222
+	JNE L231
 	MOVL $0, R15
 	MOVL $1, AX
 	MOVQ AX, 888(BX)
-	JMP L223
-L222:
+	JMP L232
+L231:
 	MOVQ BX, DI
 	ADDQ $5120, DI
 	MOVQ BX, SI
@@ -24124,9 +25668,9 @@ L222:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L224
-	JMP L225
-L224:
+	JNE L233
+	JMP L234
+L233:
 	MOVQ BX, DI
 	ADDQ $15360, DI
 	MOVQ BX, SI
@@ -24145,9 +25689,9 @@ L224:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L226
-	JMP L227
-L226:
+	JNE L235
+	JMP L236
+L235:
 	MOVQ BX, DI
 	ADDQ $16384, DI
 	MOVQ BX, SI
@@ -24166,9 +25710,9 @@ L226:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L228
-	JMP L229
-L228:
+	JNE L237
+	JMP L238
+L237:
 	MOVQ BX, DI
 	ADDQ $17408, DI
 	MOVQ BX, SI
@@ -24187,15 +25731,15 @@ L228:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L230
-L230:
-L229:
-L227:
-L225:
+	JNE L239
+L239:
+L238:
+L236:
+L234:
 	TESTL R15, R15
-	JNE L231
-	JMP L232
-L231:
+	JNE L240
+	JMP L241
+L240:
 	MOVQ BX, DI
 	ADDQ $22528, DI
 	MOVQ BX, SI
@@ -24221,9 +25765,9 @@ L231:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L233
-	JMP L234
-L233:
+	JNE L242
+	JMP L243
+L242:
 	MOVQ BX, DI
 	ADDQ $23552, DI
 	MOVQ BX, SI
@@ -24249,9 +25793,9 @@ L233:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L235
-	JMP L236
-L235:
+	JNE L244
+	JMP L245
+L244:
 	MOVQ BX, DI
 	ADDQ $24576, DI
 	MOVQ BX, SI
@@ -24277,9 +25821,9 @@ L235:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L237
-	JMP L238
-L237:
+	JNE L246
+	JMP L247
+L246:
 	MOVQ BX, DI
 	ADDQ $25600, DI
 	MOVQ BX, SI
@@ -24305,15 +25849,15 @@ L237:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L239
-L239:
-L238:
-L236:
-L234:
+	JNE L248
+L248:
+L247:
+L245:
+L243:
 	TESTL R15, R15
-	JNE L240
-	JMP L241
-L240:
+	JNE L249
+	JMP L250
+L249:
 	MOVQ BX, DI
 	ADDQ $5120, DI
 	MOVQ BX, SI
@@ -24345,13 +25889,13 @@ L240:
 	MOVQ BX, SI
 	ADDQ $22528, SI
 	MOVL $64, CX
-L242:
+L251:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L242
+	JNE L251
 	MOVQ BX, DI
 	ADDQ $22528, DI
 	MOVQ BX, SI
@@ -24401,13 +25945,13 @@ L242:
 	MOVQ BX, SI
 	ADDQ $23552, SI
 	MOVL $64, CX
-L243:
+L252:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L243
+	JNE L252
 	MOVQ BX, DI
 	ADDQ $23552, DI
 	MOVQ BX, SI
@@ -24457,13 +26001,13 @@ L243:
 	MOVQ BX, SI
 	ADDQ $24576, SI
 	MOVL $64, CX
-L244:
+L253:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L244
+	JNE L253
 	MOVQ BX, DI
 	ADDQ $24576, DI
 	MOVQ BX, SI
@@ -24513,13 +26057,13 @@ L244:
 	MOVQ BX, SI
 	ADDQ $25600, SI
 	MOVL $64, CX
-L245:
+L254:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L245
+	JNE L254
 	MOVQ BX, DI
 	ADDQ $25600, DI
 	MOVQ BX, SI
@@ -24548,39 +26092,39 @@ L245:
 	SUBQ $81, AX
 	SHRQ $63, AX
 	ANDL AX, R15
+L250:
 L241:
-L232:
 	TESTL R15, R15
-	JNE L246
+	JNE L255
 	MOVQ 896(BX), AX
 	ADDQ $4, AX
 	MOVQ AX, 896(BX)
-	JMP L247
-L246:
+	JMP L256
+L255:
 	MOVL $1, AX
 	MOVQ AX, 888(BX)
-L247:
-L223:
+L256:
+L232:
 	MOVQ 888(BX), AX
 	SUBQ $1, AX
 	MOVQ AX, 888(BX)
-	JNE L213
+	JNE L222
 	TESTL R15, R15
-	JNE L248
-	JMP L249
-L248:
+	JNE L257
+	JMP L258
+L257:
 	MOVQ R14, DI
 	ADDQ $0, DI
 	MOVQ BX, SI
 	ADDQ $1040, SI
 	MOVL $2, CX
-L250:
+L259:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L250
+	JNE L259
 	MOVQ BX, DI
 	ADDQ $14336, DI
 	MOVL $131071, SI
@@ -24625,8 +26169,8 @@ L250:
 	ADDQ $2336, CX
 	MOVL $84, R8
 	CALL vg_mldsa_hint_bit_pack<>(SB)
-L249:
-L29:
+L258:
+L215:
 	MOVL R15, AX
 	MOVQ 880(BX), R15
 	MOVQ 872(BX), R14
@@ -26229,32 +27773,11 @@ TEXT vg_mldsa65_sign_with_cache_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ CX, R14
 	MOVL $1, R15
 	MOVQ R9, 952(R8)
-	MOVQ BX, DI
-	ADDQ $1152, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
+	MOVQ 952(BX), AX
+	TESTQ AX, AX
 	JNE L20
 	MOVQ BX, DI
-	ADDQ $1186, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L21:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L21
-	MOVQ BX, DI
-	ADDQ $1220, DI
+	ADDQ $1152, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -26266,7 +27789,7 @@ L22:
 	SUBQ $1, CX
 	JNE L22
 	MOVQ BX, DI
-	ADDQ $1254, DI
+	ADDQ $1186, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -26278,7 +27801,7 @@ L23:
 	SUBQ $1, CX
 	JNE L23
 	MOVQ BX, DI
-	ADDQ $1288, DI
+	ADDQ $1220, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -26290,7 +27813,7 @@ L24:
 	SUBQ $1, CX
 	JNE L24
 	MOVQ BX, DI
-	ADDQ $1322, DI
+	ADDQ $1254, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -26302,7 +27825,7 @@ L25:
 	SUBQ $1, CX
 	JNE L25
 	MOVQ BX, DI
-	ADDQ $1356, DI
+	ADDQ $1288, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -26314,7 +27837,7 @@ L26:
 	SUBQ $1, CX
 	JNE L26
 	MOVQ BX, DI
-	ADDQ $1390, DI
+	ADDQ $1322, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -26325,6 +27848,30 @@ L27:
 	ADDQ $16, SI
 	SUBQ $1, CX
 	JNE L27
+	MOVQ BX, DI
+	ADDQ $1356, DI
+	MOVQ BP, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L28:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L28
+	MOVQ BX, DI
+	ADDQ $1390, DI
+	MOVQ BP, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L29:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L29
 	XORL AX, AX
 	MOVB AL, 1184(BX)
 	XORL AX, AX
@@ -26489,10 +28036,85 @@ L27:
 	MOVQ 56(SP), R11
 	CALL R11
 	ANDL AX, R15
+	JMP L21
+L20:
+	MOVQ BX, DI
+	ADDQ $50176, DI
+	MOVQ BP, SI
+	ADDQ $5120, SI
+	MOVL $320, CX
+L210:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L210
+	MOVQ BX, DI
+	ADDQ $55296, DI
+	MOVQ BP, SI
+	ADDQ $11264, SI
+	MOVL $320, CX
+L211:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L211
+	MOVQ BX, DI
+	ADDQ $60416, DI
+	MOVQ BP, SI
+	ADDQ $17408, SI
+	MOVL $320, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
+	MOVQ BX, DI
+	ADDQ $65536, DI
+	MOVQ BP, SI
+	ADDQ $23552, SI
+	MOVL $320, CX
+L213:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L213
+	MOVQ BX, DI
+	ADDQ $70656, DI
+	MOVQ BP, SI
+	ADDQ $29696, SI
+	MOVL $320, CX
+L214:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L214
+	MOVQ BX, DI
+	ADDQ $75776, DI
+	MOVQ BP, SI
+	ADDQ $35840, SI
+	MOVL $320, CX
+L215:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L215
+L21:
 	TESTL R15, R15
-	JNE L28
-	JMP L29
-L28:
+	JNE L216
+	JMP L217
+L216:
 	MOVQ BP, DI
 	ADDQ $128, DI
 	MOVQ BX, SI
@@ -26550,7 +28172,7 @@ L28:
 	CALL vg_mldsa_small_table4<>(SB)
 	MOVQ 952(BX), AX
 	TESTQ AX, AX
-	JNE L210
+	JNE L218
 	MOVQ BP, DI
 	ADDQ $1536, DI
 	MOVL $416, SI
@@ -26641,21 +28263,81 @@ L28:
 	ADDQ $3072, SI
 	MOVQ 8(SP), R11
 	CALL R11
-	JMP L211
-L210:
+	JMP L219
+L218:
 	MOVQ BX, DI
 	ADDQ $44032, DI
 	MOVQ BP, SI
-	ADDQ $15296, SI
-	MOVL $384, CX
-L212:
+	ADDQ $4096, SI
+	MOVL $64, CX
+L220:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L212
-L211:
+	JNE L220
+	MOVQ BX, DI
+	ADDQ $45056, DI
+	MOVQ BP, SI
+	ADDQ $10240, SI
+	MOVL $64, CX
+L221:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L221
+	MOVQ BX, DI
+	ADDQ $46080, DI
+	MOVQ BP, SI
+	ADDQ $16384, SI
+	MOVL $64, CX
+L222:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L222
+	MOVQ BX, DI
+	ADDQ $47104, DI
+	MOVQ BP, SI
+	ADDQ $22528, SI
+	MOVL $64, CX
+L223:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L223
+	MOVQ BX, DI
+	ADDQ $48128, DI
+	MOVQ BP, SI
+	ADDQ $28672, SI
+	MOVL $64, CX
+L224:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L224
+	MOVQ BX, DI
+	ADDQ $49152, DI
+	MOVQ BP, SI
+	ADDQ $34816, SI
+	MOVL $64, CX
+L225:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L225
+L219:
 	XORL AX, AX
 	MOVQ AX, (BX)
 	MOVQ AX, 8(BX)
@@ -26739,24 +28421,24 @@ L211:
 	MOVQ AX, 896(BX)
 	MOVL $814, AX
 	MOVQ AX, 888(BX)
-L213:
+L226:
 	MOVQ 896(BX), AX
 	ANDQ $3, AX
-	JEQ L214
-	JMP L215
-L214:
+	JEQ L227
+	JMP L228
+L227:
 	MOVQ BX, DI
 	ADDQ $1424, DI
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L216:
+L229:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L216
+	JNE L229
 	MOVQ 896(BX), AX
 	ADDQ $4, AX
 	MOVB AL, 1488(BX)
@@ -26767,13 +28449,13 @@ L216:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L217:
+L230:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L217
+	JNE L230
 	MOVQ 896(BX), AX
 	ADDQ $9, AX
 	MOVB AL, 1554(BX)
@@ -26784,13 +28466,13 @@ L217:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L218:
+L231:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L218
+	JNE L231
 	MOVQ 896(BX), AX
 	ADDQ $14, AX
 	MOVB AL, 1620(BX)
@@ -26801,13 +28483,13 @@ L218:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L219:
+L232:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L219
+	JNE L232
 	MOVQ 896(BX), AX
 	ADDQ $19, AX
 	MOVB AL, 1686(BX)
@@ -26822,19 +28504,19 @@ L219:
 	ADDQ $80896, CX
 	MOVQ 64(SP), R11
 	CALL R11
-L215:
+L228:
 	MOVQ BX, DI
 	ADDQ $1424, DI
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L220:
+L233:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L220
+	JNE L233
 	MOVQ 896(BX), AX
 	ADDQ $0, AX
 	MOVB AL, 1488(BX)
@@ -26845,13 +28527,13 @@ L220:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L221:
+L234:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L221
+	JNE L234
 	MOVQ 896(BX), AX
 	ADDQ $1, AX
 	MOVB AL, 1554(BX)
@@ -26862,13 +28544,13 @@ L221:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L222:
+L235:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L222
+	JNE L235
 	MOVQ 896(BX), AX
 	ADDQ $2, AX
 	MOVB AL, 1620(BX)
@@ -26879,13 +28561,13 @@ L222:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L223:
+L236:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L223
+	JNE L236
 	MOVQ 896(BX), AX
 	ADDQ $3, AX
 	MOVB AL, 1686(BX)
@@ -26905,13 +28587,13 @@ L223:
 	MOVQ BX, SI
 	ADDQ $16384, SI
 	MOVL $64, CX
-L224:
+L237:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L224
+	JNE L237
 	MOVQ BX, DI
 	ADDQ $21504, DI
 	MOVQ BX, SI
@@ -26923,13 +28605,13 @@ L224:
 	MOVQ BX, SI
 	ADDQ $17408, SI
 	MOVL $64, CX
-L225:
+L238:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L225
+	JNE L238
 	MOVQ BX, DI
 	ADDQ $22528, DI
 	MOVQ BX, SI
@@ -26941,13 +28623,13 @@ L225:
 	MOVQ BX, SI
 	ADDQ $18432, SI
 	MOVL $64, CX
-L226:
+L239:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L226
+	JNE L239
 	MOVQ BX, DI
 	ADDQ $23552, DI
 	MOVQ BX, SI
@@ -26959,13 +28641,13 @@ L226:
 	MOVQ BX, SI
 	ADDQ $19456, SI
 	MOVL $64, CX
-L227:
+L240:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L227
+	JNE L240
 	MOVQ BX, DI
 	ADDQ $24576, DI
 	MOVQ BX, SI
@@ -26981,25 +28663,25 @@ L227:
 	MOVQ AX, SI
 	ADDQ $89088, SI
 	MOVL $64, CX
-L228:
+L241:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L228
+	JNE L241
 	MOVQ BX, DI
 	ADDQ $25600, DI
 	MOVQ BX, SI
 	ADDQ $20480, SI
 	MOVL $64, CX
-L229:
+L242:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L229
+	JNE L242
 	MOVQ BX, DI
 	ADDQ $25600, DI
 	MOVQ BX, SI
@@ -27216,12 +28898,12 @@ L229:
 	ADDQ $3072, R8
 	CALL vg_mldsa_sample_in_ball<>(SB)
 	TESTL AX, AX
-	JNE L230
+	JNE L243
 	MOVL $0, R15
 	MOVL $1, AX
 	MOVQ AX, 888(BX)
-	JMP L231
-L230:
+	JMP L244
+L243:
 	MOVQ BX, DI
 	ADDQ $5120, DI
 	MOVQ BX, SI
@@ -27248,9 +28930,9 @@ L230:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L232
-	JMP L233
-L232:
+	JNE L245
+	JMP L246
+L245:
 	MOVQ BX, DI
 	ADDQ $17408, DI
 	MOVQ BX, SI
@@ -27269,9 +28951,9 @@ L232:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L234
-	JMP L235
-L234:
+	JNE L247
+	JMP L248
+L247:
 	MOVQ BX, DI
 	ADDQ $18432, DI
 	MOVQ BX, SI
@@ -27290,9 +28972,9 @@ L234:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L236
-	JMP L237
-L236:
+	JNE L249
+	JMP L250
+L249:
 	MOVQ BX, DI
 	ADDQ $19456, DI
 	MOVQ BX, SI
@@ -27311,9 +28993,9 @@ L236:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L238
-	JMP L239
-L238:
+	JNE L251
+	JMP L252
+L251:
 	MOVQ BX, DI
 	ADDQ $20480, DI
 	MOVQ BX, SI
@@ -27332,16 +29014,16 @@ L238:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L240
-L240:
-L239:
-L237:
-L235:
-L233:
+	JNE L253
+L253:
+L252:
+L250:
+L248:
+L246:
 	TESTL R15, R15
-	JNE L241
-	JMP L242
-L241:
+	JNE L254
+	JMP L255
+L254:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -27367,9 +29049,9 @@ L241:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L243
-	JMP L244
-L243:
+	JNE L256
+	JMP L257
+L256:
 	MOVQ BX, DI
 	ADDQ $27648, DI
 	MOVQ BX, SI
@@ -27395,9 +29077,9 @@ L243:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L245
-	JMP L246
-L245:
+	JNE L258
+	JMP L259
+L258:
 	MOVQ BX, DI
 	ADDQ $28672, DI
 	MOVQ BX, SI
@@ -27423,9 +29105,9 @@ L245:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L247
-	JMP L248
-L247:
+	JNE L260
+	JMP L261
+L260:
 	MOVQ BX, DI
 	ADDQ $29696, DI
 	MOVQ BX, SI
@@ -27451,9 +29133,9 @@ L247:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L249
-	JMP L250
-L249:
+	JNE L262
+	JMP L263
+L262:
 	MOVQ BX, DI
 	ADDQ $30720, DI
 	MOVQ BX, SI
@@ -27479,9 +29161,9 @@ L249:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L251
-	JMP L252
-L251:
+	JNE L264
+	JMP L265
+L264:
 	MOVQ BX, DI
 	ADDQ $31744, DI
 	MOVQ BX, SI
@@ -27507,17 +29189,17 @@ L251:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L253
-L253:
-L252:
-L250:
-L248:
-L246:
-L244:
+	JNE L266
+L266:
+L265:
+L263:
+L261:
+L259:
+L257:
 	TESTL R15, R15
-	JNE L254
-	JMP L255
-L254:
+	JNE L267
+	JMP L268
+L267:
 	MOVQ BX, DI
 	ADDQ $5120, DI
 	MOVQ BX, SI
@@ -27549,13 +29231,13 @@ L254:
 	MOVQ BX, SI
 	ADDQ $26624, SI
 	MOVL $64, CX
-L256:
+L269:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L256
+	JNE L269
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -27605,13 +29287,13 @@ L256:
 	MOVQ BX, SI
 	ADDQ $27648, SI
 	MOVL $64, CX
-L257:
+L270:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L257
+	JNE L270
 	MOVQ BX, DI
 	ADDQ $27648, DI
 	MOVQ BX, SI
@@ -27661,13 +29343,13 @@ L257:
 	MOVQ BX, SI
 	ADDQ $28672, SI
 	MOVL $64, CX
-L258:
+L271:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L258
+	JNE L271
 	MOVQ BX, DI
 	ADDQ $28672, DI
 	MOVQ BX, SI
@@ -27717,13 +29399,13 @@ L258:
 	MOVQ BX, SI
 	ADDQ $29696, SI
 	MOVL $64, CX
-L259:
+L272:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L259
+	JNE L272
 	MOVQ BX, DI
 	ADDQ $29696, DI
 	MOVQ BX, SI
@@ -27773,13 +29455,13 @@ L259:
 	MOVQ BX, SI
 	ADDQ $30720, SI
 	MOVL $64, CX
-L260:
+L273:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L260
+	JNE L273
 	MOVQ BX, DI
 	ADDQ $30720, DI
 	MOVQ BX, SI
@@ -27829,13 +29511,13 @@ L260:
 	MOVQ BX, SI
 	ADDQ $31744, SI
 	MOVL $64, CX
-L261:
+L274:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L261
+	JNE L274
 	MOVQ BX, DI
 	ADDQ $31744, DI
 	MOVQ BX, SI
@@ -27864,39 +29546,39 @@ L261:
 	SUBQ $56, AX
 	SHRQ $63, AX
 	ANDL AX, R15
+L268:
 L255:
-L242:
 	TESTL R15, R15
-	JNE L262
+	JNE L275
 	MOVQ 896(BX), AX
 	ADDQ $5, AX
 	MOVQ AX, 896(BX)
-	JMP L263
-L262:
+	JMP L276
+L275:
 	MOVL $1, AX
 	MOVQ AX, 888(BX)
-L263:
-L231:
+L276:
+L244:
 	MOVQ 888(BX), AX
 	SUBQ $1, AX
 	MOVQ AX, 888(BX)
-	JNE L213
+	JNE L226
 	TESTL R15, R15
-	JNE L264
-	JMP L265
-L264:
+	JNE L277
+	JMP L278
+L277:
 	MOVQ R14, DI
 	ADDQ $0, DI
 	MOVQ BX, SI
 	ADDQ $1040, SI
 	MOVL $3, CX
-L266:
+L279:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L266
+	JNE L279
 	MOVQ BX, DI
 	ADDQ $16384, DI
 	MOVL $524287, SI
@@ -27950,8 +29632,8 @@ L266:
 	ADDQ $3248, CX
 	MOVL $61, R8
 	CALL vg_mldsa_hint_bit_pack<>(SB)
-L265:
-L29:
+L278:
+L217:
 	MOVL R15, AX
 	MOVQ 880(BX), R15
 	MOVQ 872(BX), R14
@@ -28050,32 +29732,11 @@ TEXT vg_mldsa87_sign_with_cache_body<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ CX, R14
 	MOVL $1, R15
 	MOVQ R9, 952(R8)
-	MOVQ BX, DI
-	ADDQ $1152, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L20:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
+	MOVQ 952(BX), AX
+	TESTQ AX, AX
 	JNE L20
 	MOVQ BX, DI
-	ADDQ $1186, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L21:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L21
-	MOVQ BX, DI
-	ADDQ $1220, DI
+	ADDQ $1152, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -28087,7 +29748,7 @@ L22:
 	SUBQ $1, CX
 	JNE L22
 	MOVQ BX, DI
-	ADDQ $1254, DI
+	ADDQ $1186, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -28099,7 +29760,7 @@ L23:
 	SUBQ $1, CX
 	JNE L23
 	MOVQ BX, DI
-	ADDQ $1288, DI
+	ADDQ $1220, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -28111,7 +29772,7 @@ L24:
 	SUBQ $1, CX
 	JNE L24
 	MOVQ BX, DI
-	ADDQ $1322, DI
+	ADDQ $1254, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -28123,7 +29784,7 @@ L25:
 	SUBQ $1, CX
 	JNE L25
 	MOVQ BX, DI
-	ADDQ $1356, DI
+	ADDQ $1288, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -28135,7 +29796,7 @@ L26:
 	SUBQ $1, CX
 	JNE L26
 	MOVQ BX, DI
-	ADDQ $1390, DI
+	ADDQ $1322, DI
 	MOVQ BP, SI
 	ADDQ $0, SI
 	MOVL $2, CX
@@ -28146,6 +29807,30 @@ L27:
 	ADDQ $16, SI
 	SUBQ $1, CX
 	JNE L27
+	MOVQ BX, DI
+	ADDQ $1356, DI
+	MOVQ BP, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L28:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L28
+	MOVQ BX, DI
+	ADDQ $1390, DI
+	MOVQ BP, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L29:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L29
 	XORL AX, AX
 	MOVB AL, 1184(BX)
 	XORL AX, AX
@@ -28433,10 +30118,109 @@ L27:
 	MOVQ 56(SP), R11
 	CALL R11
 	ANDL AX, R15
+	JMP L21
+L20:
+	MOVQ BX, DI
+	ADDQ $64512, DI
+	MOVQ BP, SI
+	ADDQ $5952, SI
+	MOVL $448, CX
+L210:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L210
+	MOVQ BX, DI
+	ADDQ $71680, DI
+	MOVQ BP, SI
+	ADDQ $14144, SI
+	MOVL $448, CX
+L211:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L211
+	MOVQ BX, DI
+	ADDQ $78848, DI
+	MOVQ BP, SI
+	ADDQ $22336, SI
+	MOVL $448, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
+	MOVQ BX, DI
+	ADDQ $86016, DI
+	MOVQ BP, SI
+	ADDQ $30528, SI
+	MOVL $448, CX
+L213:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L213
+	MOVQ BX, DI
+	ADDQ $93184, DI
+	MOVQ BP, SI
+	ADDQ $38720, SI
+	MOVL $448, CX
+L214:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L214
+	MOVQ BX, DI
+	ADDQ $100352, DI
+	MOVQ BP, SI
+	ADDQ $46912, SI
+	MOVL $448, CX
+L215:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L215
+	MOVQ BX, DI
+	ADDQ $107520, DI
+	MOVQ BP, SI
+	ADDQ $55104, SI
+	MOVL $448, CX
+L216:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L216
+	MOVQ BX, DI
+	ADDQ $114688, DI
+	MOVQ BP, SI
+	ADDQ $63296, SI
+	MOVL $448, CX
+L217:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L217
+L21:
 	TESTL R15, R15
-	JNE L28
-	JMP L29
-L28:
+	JNE L218
+	JMP L219
+L218:
 	MOVQ BP, DI
 	ADDQ $128, DI
 	MOVQ BX, SI
@@ -28514,7 +30298,7 @@ L28:
 	CALL vg_mldsa_small_table2<>(SB)
 	MOVQ 952(BX), AX
 	TESTQ AX, AX
-	JNE L210
+	JNE L220
 	MOVQ BP, DI
 	ADDQ $1568, DI
 	MOVL $416, SI
@@ -28635,21 +30419,105 @@ L28:
 	ADDQ $3072, SI
 	MOVQ 8(SP), R11
 	CALL R11
-	JMP L211
-L210:
+	JMP L221
+L220:
 	MOVQ BX, DI
 	ADDQ $56320, DI
 	MOVQ BP, SI
-	ADDQ $20256, SI
-	MOVL $512, CX
-L212:
+	ADDQ $4928, SI
+	MOVL $64, CX
+L222:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L212
-L211:
+	JNE L222
+	MOVQ BX, DI
+	ADDQ $57344, DI
+	MOVQ BP, SI
+	ADDQ $13120, SI
+	MOVL $64, CX
+L223:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L223
+	MOVQ BX, DI
+	ADDQ $58368, DI
+	MOVQ BP, SI
+	ADDQ $21312, SI
+	MOVL $64, CX
+L224:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L224
+	MOVQ BX, DI
+	ADDQ $59392, DI
+	MOVQ BP, SI
+	ADDQ $29504, SI
+	MOVL $64, CX
+L225:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L225
+	MOVQ BX, DI
+	ADDQ $60416, DI
+	MOVQ BP, SI
+	ADDQ $37696, SI
+	MOVL $64, CX
+L226:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L226
+	MOVQ BX, DI
+	ADDQ $61440, DI
+	MOVQ BP, SI
+	ADDQ $45888, SI
+	MOVL $64, CX
+L227:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L227
+	MOVQ BX, DI
+	ADDQ $62464, DI
+	MOVQ BP, SI
+	ADDQ $54080, SI
+	MOVL $64, CX
+L228:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L228
+	MOVQ BX, DI
+	ADDQ $63488, DI
+	MOVQ BP, SI
+	ADDQ $62272, SI
+	MOVL $64, CX
+L229:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L229
+L221:
 	XORL AX, AX
 	MOVQ AX, (BX)
 	MOVQ AX, 8(BX)
@@ -28733,19 +30601,19 @@ L211:
 	MOVQ AX, 896(BX)
 	MOVL $814, AX
 	MOVQ AX, 888(BX)
-L213:
+L230:
 	MOVQ BX, DI
 	ADDQ $3072, DI
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L214:
+L231:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L214
+	JNE L231
 	MOVQ 896(BX), AX
 	ADDQ $0, AX
 	MOVB AL, 3136(BX)
@@ -28756,13 +30624,13 @@ L214:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L215:
+L232:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L215
+	JNE L232
 	MOVQ 896(BX), AX
 	ADDQ $1, AX
 	MOVB AL, 3202(BX)
@@ -28773,13 +30641,13 @@ L215:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L216:
+L233:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L216
+	JNE L233
 	MOVQ 896(BX), AX
 	ADDQ $2, AX
 	MOVB AL, 3268(BX)
@@ -28790,13 +30658,13 @@ L216:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L217:
+L234:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L217
+	JNE L234
 	MOVQ 896(BX), AX
 	ADDQ $3, AX
 	MOVB AL, 3334(BX)
@@ -28807,13 +30675,13 @@ L217:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L218:
+L235:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L218
+	JNE L235
 	MOVQ 896(BX), AX
 	ADDQ $4, AX
 	MOVB AL, 3400(BX)
@@ -28824,13 +30692,13 @@ L218:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L219:
+L236:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L219
+	JNE L236
 	MOVQ 896(BX), AX
 	ADDQ $5, AX
 	MOVB AL, 3466(BX)
@@ -28841,13 +30709,13 @@ L219:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L220:
+L237:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L220
+	JNE L237
 	MOVQ 896(BX), AX
 	ADDQ $6, AX
 	MOVB AL, 3532(BX)
@@ -28858,13 +30726,13 @@ L220:
 	MOVQ BX, SI
 	ADDQ $960, SI
 	MOVL $4, CX
-L221:
+L238:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L221
+	JNE L238
 	MOVQ 896(BX), AX
 	ADDQ $7, AX
 	MOVB AL, 3598(BX)
@@ -28884,13 +30752,13 @@ L221:
 	MOVQ BX, SI
 	ADDQ $18432, SI
 	MOVL $64, CX
-L222:
+L239:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L222
+	JNE L239
 	MOVQ BX, DI
 	ADDQ $25600, DI
 	MOVQ BX, SI
@@ -28902,13 +30770,13 @@ L222:
 	MOVQ BX, SI
 	ADDQ $19456, SI
 	MOVL $64, CX
-L223:
+L240:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L223
+	JNE L240
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -28920,13 +30788,13 @@ L223:
 	MOVQ BX, SI
 	ADDQ $20480, SI
 	MOVL $64, CX
-L224:
+L241:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L224
+	JNE L241
 	MOVQ BX, DI
 	ADDQ $27648, DI
 	MOVQ BX, SI
@@ -28938,13 +30806,13 @@ L224:
 	MOVQ BX, SI
 	ADDQ $21504, SI
 	MOVL $64, CX
-L225:
+L242:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L225
+	JNE L242
 	MOVQ BX, DI
 	ADDQ $28672, DI
 	MOVQ BX, SI
@@ -28956,13 +30824,13 @@ L225:
 	MOVQ BX, SI
 	ADDQ $22528, SI
 	MOVL $64, CX
-L226:
+L243:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L226
+	JNE L243
 	MOVQ BX, DI
 	ADDQ $29696, DI
 	MOVQ BX, SI
@@ -28974,13 +30842,13 @@ L226:
 	MOVQ BX, SI
 	ADDQ $23552, SI
 	MOVL $64, CX
-L227:
+L244:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L227
+	JNE L244
 	MOVQ BX, DI
 	ADDQ $30720, DI
 	MOVQ BX, SI
@@ -28992,13 +30860,13 @@ L227:
 	MOVQ BX, SI
 	ADDQ $24576, SI
 	MOVL $64, CX
-L228:
+L245:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L228
+	JNE L245
 	MOVQ BX, DI
 	ADDQ $31744, DI
 	MOVQ BX, SI
@@ -29259,12 +31127,12 @@ L228:
 	ADDQ $3072, R8
 	CALL vg_mldsa_sample_in_ball<>(SB)
 	TESTL AX, AX
-	JNE L229
+	JNE L246
 	MOVL $0, R15
 	MOVL $1, AX
 	MOVQ AX, 888(BX)
-	JMP L230
-L229:
+	JMP L247
+L246:
 	MOVQ BX, DI
 	ADDQ $5120, DI
 	MOVQ BX, SI
@@ -29291,9 +31159,9 @@ L229:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L231
-	JMP L232
-L231:
+	JNE L248
+	JMP L249
+L248:
 	MOVQ BX, DI
 	ADDQ $19456, DI
 	MOVQ BX, SI
@@ -29312,9 +31180,9 @@ L231:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L233
-	JMP L234
-L233:
+	JNE L250
+	JMP L251
+L250:
 	MOVQ BX, DI
 	ADDQ $20480, DI
 	MOVQ BX, SI
@@ -29333,9 +31201,9 @@ L233:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L235
-	JMP L236
-L235:
+	JNE L252
+	JMP L253
+L252:
 	MOVQ BX, DI
 	ADDQ $21504, DI
 	MOVQ BX, SI
@@ -29354,9 +31222,9 @@ L235:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L237
-	JMP L238
-L237:
+	JNE L254
+	JMP L255
+L254:
 	MOVQ BX, DI
 	ADDQ $22528, DI
 	MOVQ BX, SI
@@ -29375,9 +31243,9 @@ L237:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L239
-	JMP L240
-L239:
+	JNE L256
+	JMP L257
+L256:
 	MOVQ BX, DI
 	ADDQ $23552, DI
 	MOVQ BX, SI
@@ -29396,9 +31264,9 @@ L239:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L241
-	JMP L242
-L241:
+	JNE L258
+	JMP L259
+L258:
 	MOVQ BX, DI
 	ADDQ $24576, DI
 	MOVQ BX, SI
@@ -29417,18 +31285,18 @@ L241:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L243
-L243:
-L242:
-L240:
-L238:
-L236:
-L234:
-L232:
+	JNE L260
+L260:
+L259:
+L257:
+L255:
+L253:
+L251:
+L249:
 	TESTL R15, R15
-	JNE L244
-	JMP L245
-L244:
+	JNE L261
+	JMP L262
+L261:
 	MOVQ BX, DI
 	ADDQ $32768, DI
 	MOVQ BX, SI
@@ -29454,9 +31322,9 @@ L244:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L246
-	JMP L247
-L246:
+	JNE L263
+	JMP L264
+L263:
 	MOVQ BX, DI
 	ADDQ $33792, DI
 	MOVQ BX, SI
@@ -29482,9 +31350,9 @@ L246:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L248
-	JMP L249
-L248:
+	JNE L265
+	JMP L266
+L265:
 	MOVQ BX, DI
 	ADDQ $34816, DI
 	MOVQ BX, SI
@@ -29510,9 +31378,9 @@ L248:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L250
-	JMP L251
-L250:
+	JNE L267
+	JMP L268
+L267:
 	MOVQ BX, DI
 	ADDQ $35840, DI
 	MOVQ BX, SI
@@ -29538,9 +31406,9 @@ L250:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L252
-	JMP L253
-L252:
+	JNE L269
+	JMP L270
+L269:
 	MOVQ BX, DI
 	ADDQ $36864, DI
 	MOVQ BX, SI
@@ -29566,9 +31434,9 @@ L252:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L254
-	JMP L255
-L254:
+	JNE L271
+	JMP L272
+L271:
 	MOVQ BX, DI
 	ADDQ $37888, DI
 	MOVQ BX, SI
@@ -29594,9 +31462,9 @@ L254:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L256
-	JMP L257
-L256:
+	JNE L273
+	JMP L274
+L273:
 	MOVQ BX, DI
 	ADDQ $38912, DI
 	MOVQ BX, SI
@@ -29622,9 +31490,9 @@ L256:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L258
-	JMP L259
-L258:
+	JNE L275
+	JMP L276
+L275:
 	MOVQ BX, DI
 	ADDQ $39936, DI
 	MOVQ BX, SI
@@ -29650,19 +31518,19 @@ L258:
 	CALL R11
 	ANDL AX, R15
 	TESTL R15, R15
-	JNE L260
-L260:
-L259:
-L257:
-L255:
-L253:
-L251:
-L249:
-L247:
+	JNE L277
+L277:
+L276:
+L274:
+L272:
+L270:
+L268:
+L266:
+L264:
 	TESTL R15, R15
-	JNE L261
-	JMP L262
-L261:
+	JNE L278
+	JMP L279
+L278:
 	MOVQ BX, DI
 	ADDQ $5120, DI
 	MOVQ BX, SI
@@ -29694,13 +31562,13 @@ L261:
 	MOVQ BX, SI
 	ADDQ $32768, SI
 	MOVL $64, CX
-L263:
+L280:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L263
+	JNE L280
 	MOVQ BX, DI
 	ADDQ $32768, DI
 	MOVQ BX, SI
@@ -29750,13 +31618,13 @@ L263:
 	MOVQ BX, SI
 	ADDQ $33792, SI
 	MOVL $64, CX
-L264:
+L281:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L264
+	JNE L281
 	MOVQ BX, DI
 	ADDQ $33792, DI
 	MOVQ BX, SI
@@ -29806,13 +31674,13 @@ L264:
 	MOVQ BX, SI
 	ADDQ $34816, SI
 	MOVL $64, CX
-L265:
+L282:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L265
+	JNE L282
 	MOVQ BX, DI
 	ADDQ $34816, DI
 	MOVQ BX, SI
@@ -29862,13 +31730,13 @@ L265:
 	MOVQ BX, SI
 	ADDQ $35840, SI
 	MOVL $64, CX
-L266:
+L283:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L266
+	JNE L283
 	MOVQ BX, DI
 	ADDQ $35840, DI
 	MOVQ BX, SI
@@ -29918,13 +31786,13 @@ L266:
 	MOVQ BX, SI
 	ADDQ $36864, SI
 	MOVL $64, CX
-L267:
+L284:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L267
+	JNE L284
 	MOVQ BX, DI
 	ADDQ $36864, DI
 	MOVQ BX, SI
@@ -29974,13 +31842,13 @@ L267:
 	MOVQ BX, SI
 	ADDQ $37888, SI
 	MOVL $64, CX
-L268:
+L285:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L268
+	JNE L285
 	MOVQ BX, DI
 	ADDQ $37888, DI
 	MOVQ BX, SI
@@ -30030,13 +31898,13 @@ L268:
 	MOVQ BX, SI
 	ADDQ $38912, SI
 	MOVL $64, CX
-L269:
+L286:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L269
+	JNE L286
 	MOVQ BX, DI
 	ADDQ $38912, DI
 	MOVQ BX, SI
@@ -30086,13 +31954,13 @@ L269:
 	MOVQ BX, SI
 	ADDQ $39936, SI
 	MOVL $64, CX
-L270:
+L287:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L270
+	JNE L287
 	MOVQ BX, DI
 	ADDQ $39936, DI
 	MOVQ BX, SI
@@ -30121,39 +31989,39 @@ L270:
 	SUBQ $76, AX
 	SHRQ $63, AX
 	ANDL AX, R15
+L279:
 L262:
-L245:
 	TESTL R15, R15
-	JNE L271
+	JNE L288
 	MOVQ 896(BX), AX
 	ADDQ $7, AX
 	MOVQ AX, 896(BX)
-	JMP L272
-L271:
+	JMP L289
+L288:
 	MOVL $1, AX
 	MOVQ AX, 888(BX)
-L272:
-L230:
+L289:
+L247:
 	MOVQ 888(BX), AX
 	SUBQ $1, AX
 	MOVQ AX, 888(BX)
-	JNE L213
+	JNE L230
 	TESTL R15, R15
-	JNE L273
-	JMP L274
-L273:
+	JNE L290
+	JMP L291
+L290:
 	MOVQ R14, DI
 	ADDQ $0, DI
 	MOVQ BX, SI
 	ADDQ $1040, SI
 	MOVL $4, CX
-L275:
+L292:
 	MOVOU (SI), X0
 	MOVOU X0, (DI)
 	ADDQ $16, DI
 	ADDQ $16, SI
 	SUBQ $1, CX
-	JNE L275
+	JNE L292
 	MOVQ BX, DI
 	ADDQ $18432, DI
 	MOVL $524287, SI
@@ -30225,8 +32093,8 @@ L275:
 	ADDQ $4544, CX
 	MOVL $83, R8
 	CALL vg_mldsa_hint_bit_pack<>(SB)
-L274:
-L29:
+L291:
+L219:
 	MOVL R15, AX
 	MOVQ 880(BX), R15
 	MOVQ 872(BX), R14
@@ -33889,7 +35757,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -33997,7 +35865,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	POPQ R11
 	POPQ R11
@@ -34011,7 +35879,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34119,7 +35987,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	POPQ R11
 	POPQ R11
@@ -34133,7 +36001,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34241,7 +36109,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	POPQ R11
 	POPQ R11
@@ -34621,7 +36489,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34729,7 +36597,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	POPQ R11
 	POPQ R11
@@ -34743,7 +36611,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34851,7 +36719,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	POPQ R11
 	POPQ R11
@@ -34865,7 +36733,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -34973,7 +36841,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	POPQ R11
 	POPQ R11
@@ -35353,7 +37221,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_core<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_message_prepared_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35461,7 +37329,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	POPQ R11
 	POPQ R11
@@ -35475,7 +37343,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_core<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_message_prepared_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35583,7 +37451,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	POPQ R11
 	POPQ R11
@@ -35597,7 +37465,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_core<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_message_prepared_matrix_core<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -35705,7 +37573,7 @@ L20:
 	MOVQ 16(SP), DX
 	MOVQ 24(SP), CX
 	MOVQ 8(SP), R8
-	MOVL $1, R9
+	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	POPQ R11
 	POPQ R11
@@ -35726,13 +37594,13 @@ TEXT vg_mldsa44_verify_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 
 TEXT vg_mldsa44_verify_with_cache_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
-	MOVQ BP, 848(CX)
+	MOVQ R14, 848(CX)
 	MOVQ R12, 856(CX)
 	MOVQ R13, 864(CX)
-	MOVQ R14, 872(CX)
+	MOVQ BP, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -35814,21 +37682,12 @@ L20:
 	JNE L22
 	JMP L23
 L22:
-	MOVQ BX, DI
-	ADDQ $2560, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L24:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
+	MOVQ 888(BX), AX
+	TESTQ AX, AX
 	JNE L24
 	MOVQ BX, DI
-	ADDQ $2594, DI
-	MOVQ BP, SI
+	ADDQ $2560, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L25:
@@ -35839,8 +37698,8 @@ L25:
 	SUBQ $1, CX
 	JNE L25
 	MOVQ BX, DI
-	ADDQ $2628, DI
-	MOVQ BP, SI
+	ADDQ $2594, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L26:
@@ -35851,8 +37710,8 @@ L26:
 	SUBQ $1, CX
 	JNE L26
 	MOVQ BX, DI
-	ADDQ $2662, DI
-	MOVQ BP, SI
+	ADDQ $2628, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L27:
@@ -35863,8 +37722,8 @@ L27:
 	SUBQ $1, CX
 	JNE L27
 	MOVQ BX, DI
-	ADDQ $2696, DI
-	MOVQ BP, SI
+	ADDQ $2662, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L28:
@@ -35875,8 +37734,8 @@ L28:
 	SUBQ $1, CX
 	JNE L28
 	MOVQ BX, DI
-	ADDQ $2730, DI
-	MOVQ BP, SI
+	ADDQ $2696, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L29:
@@ -35887,8 +37746,8 @@ L29:
 	SUBQ $1, CX
 	JNE L29
 	MOVQ BX, DI
-	ADDQ $2764, DI
-	MOVQ BP, SI
+	ADDQ $2730, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L210:
@@ -35899,8 +37758,8 @@ L210:
 	SUBQ $1, CX
 	JNE L210
 	MOVQ BX, DI
-	ADDQ $2798, DI
-	MOVQ BP, SI
+	ADDQ $2764, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L211:
@@ -35910,6 +37769,18 @@ L211:
 	ADDQ $16, SI
 	SUBQ $1, CX
 	JNE L211
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
 	XORL AX, AX
 	MOVB AL, 2592(BX)
 	XORL AX, AX
@@ -35952,14 +37823,14 @@ L211:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L212
-	JMP L213
-L212:
+	JEQ L213
+	JMP L214
+L213:
 	MOVQ BX, DI
 	ADDQ $28672, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L213:
+L214:
 	XORL AX, AX
 	MOVB AL, 2592(BX)
 	MOVL $2, AX
@@ -36002,14 +37873,15 @@ L213:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L214
-	JMP L215
-L214:
+	JEQ L215
+	JMP L216
+L215:
 	MOVQ BX, DI
 	ADDQ $36864, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L215:
+L216:
+L24:
 	MOVQ R13, DI
 	ADDQ $0, DI
 	MOVL $32, SI
@@ -36067,8 +37939,8 @@ L215:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L216
-	MOVQ BP, DI
+	JNE L217
+	MOVQ R14, DI
 	ADDQ $32, DI
 	MOVQ BX, SI
 	ADDQ $27648, SI
@@ -36080,21 +37952,6 @@ L215:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L217
-L216:
-	MOVQ BX, DI
-	ADDQ $27648, DI
-	MOVQ BP, SI
-	ADDQ $1312, SI
-	MOVL $64, CX
-L218:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L218
-L217:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36103,6 +37960,17 @@ L217:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L218
+L217:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $1344, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L218:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36122,7 +37990,7 @@ L217:
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
 	JNE L219
-	MOVQ BP, DI
+	MOVQ R14, DI
 	ADDQ $352, DI
 	MOVQ BX, SI
 	ADDQ $31744, SI
@@ -36134,21 +38002,6 @@ L217:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L220
-L219:
-	MOVQ BX, DI
-	ADDQ $31744, DI
-	MOVQ BP, SI
-	ADDQ $2336, SI
-	MOVL $64, CX
-L221:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L221
-L220:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36157,6 +38010,17 @@ L220:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L220
+L219:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $6464, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L220:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36175,8 +38039,8 @@ L220:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L222
-	MOVQ BP, DI
+	JNE L221
+	MOVQ R14, DI
 	ADDQ $672, DI
 	MOVQ BX, SI
 	ADDQ $35840, SI
@@ -36188,21 +38052,6 @@ L220:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L223
-L222:
-	MOVQ BX, DI
-	ADDQ $35840, DI
-	MOVQ BP, SI
-	ADDQ $3360, SI
-	MOVL $64, CX
-L224:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L224
-L223:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36211,6 +38060,17 @@ L223:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L222
+L221:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $11584, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L222:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36229,8 +38089,8 @@ L223:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L225
-	MOVQ BP, DI
+	JNE L223
+	MOVQ R14, DI
 	ADDQ $992, DI
 	MOVQ BX, SI
 	ADDQ $39936, SI
@@ -36242,21 +38102,6 @@ L223:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L226
-L225:
-	MOVQ BX, DI
-	ADDQ $39936, DI
-	MOVQ BP, SI
-	ADDQ $4384, SI
-	MOVL $64, CX
-L227:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L227
-L226:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36265,6 +38110,17 @@ L226:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L224
+L223:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $16704, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L224:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -36355,7 +38211,7 @@ L226:
 	ADDQ $0, DI
 	MOVL $32, CX
 	MOVL $0, DX
-L228:
+L225:
 	MOVBLZX (SI), AX
 	MOVBLZX (DI), R8
 	XORQ R8, AX
@@ -36363,7 +38219,7 @@ L228:
 	ADDQ $1, SI
 	ADDQ $1, DI
 	SUBQ $1, CX
-	JNE L228
+	JNE L225
 	SUBQ $1, DX
 	SBBQ AX, AX
 	ANDL AX, R15
@@ -36371,10 +38227,10 @@ L23:
 L21:
 	MOVL R15, AX
 	MOVQ 880(BX), R15
-	MOVQ 872(BX), R14
+	MOVQ 872(BX), BP
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
-	MOVQ 848(BX), BP
+	MOVQ 848(BX), R14
 	MOVQ 840(BX), BX
 	RET
 
@@ -36665,13 +38521,13 @@ TEXT vg_mldsa65_verify_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 
 TEXT vg_mldsa65_verify_with_cache_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
-	MOVQ BP, 848(CX)
+	MOVQ R14, 848(CX)
 	MOVQ R12, 856(CX)
 	MOVQ R13, 864(CX)
-	MOVQ R14, 872(CX)
+	MOVQ BP, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -36768,21 +38624,12 @@ L20:
 	JNE L22
 	JMP L23
 L22:
-	MOVQ BX, DI
-	ADDQ $2560, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L24:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
+	MOVQ 888(BX), AX
+	TESTQ AX, AX
 	JNE L24
 	MOVQ BX, DI
-	ADDQ $2594, DI
-	MOVQ BP, SI
+	ADDQ $2560, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L25:
@@ -36793,8 +38640,8 @@ L25:
 	SUBQ $1, CX
 	JNE L25
 	MOVQ BX, DI
-	ADDQ $2628, DI
-	MOVQ BP, SI
+	ADDQ $2594, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L26:
@@ -36805,8 +38652,8 @@ L26:
 	SUBQ $1, CX
 	JNE L26
 	MOVQ BX, DI
-	ADDQ $2662, DI
-	MOVQ BP, SI
+	ADDQ $2628, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L27:
@@ -36817,8 +38664,8 @@ L27:
 	SUBQ $1, CX
 	JNE L27
 	MOVQ BX, DI
-	ADDQ $2696, DI
-	MOVQ BP, SI
+	ADDQ $2662, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L28:
@@ -36829,8 +38676,8 @@ L28:
 	SUBQ $1, CX
 	JNE L28
 	MOVQ BX, DI
-	ADDQ $2730, DI
-	MOVQ BP, SI
+	ADDQ $2696, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L29:
@@ -36841,8 +38688,8 @@ L29:
 	SUBQ $1, CX
 	JNE L29
 	MOVQ BX, DI
-	ADDQ $2764, DI
-	MOVQ BP, SI
+	ADDQ $2730, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L210:
@@ -36853,8 +38700,8 @@ L210:
 	SUBQ $1, CX
 	JNE L210
 	MOVQ BX, DI
-	ADDQ $2798, DI
-	MOVQ BP, SI
+	ADDQ $2764, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L211:
@@ -36864,6 +38711,18 @@ L211:
 	ADDQ $16, SI
 	SUBQ $1, CX
 	JNE L211
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
 	XORL AX, AX
 	MOVB AL, 2592(BX)
 	XORL AX, AX
@@ -36906,14 +38765,14 @@ L211:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L212
-	JMP L213
-L212:
+	JEQ L213
+	JMP L214
+L213:
 	MOVQ BX, DI
 	ADDQ $28672, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L213:
+L214:
 	MOVL $3, AX
 	MOVB AL, 2592(BX)
 	MOVL $1, AX
@@ -36956,14 +38815,14 @@ L213:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L214
-	JMP L215
-L214:
+	JEQ L215
+	JMP L216
+L215:
 	MOVQ BX, DI
 	ADDQ $36864, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L215:
+L216:
 	MOVL $1, AX
 	MOVB AL, 2592(BX)
 	MOVL $3, AX
@@ -37006,14 +38865,14 @@ L215:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L216
-	JMP L217
-L216:
+	JEQ L217
+	JMP L218
+L217:
 	MOVQ BX, DI
 	ADDQ $45056, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L217:
+L218:
 	MOVL $2, AX
 	MOVB AL, 2592(BX)
 	MOVL $4, AX
@@ -37056,14 +38915,15 @@ L217:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L218
-	JMP L219
-L218:
+	JEQ L219
+	JMP L220
+L219:
 	MOVQ BX, DI
 	ADDQ $51200, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L219:
+L220:
+L24:
 	MOVQ R13, DI
 	ADDQ $0, DI
 	MOVL $48, SI
@@ -37127,8 +38987,8 @@ L219:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L220
-	MOVQ BP, DI
+	JNE L221
+	MOVQ R14, DI
 	ADDQ $32, DI
 	MOVQ BX, SI
 	ADDQ $27648, SI
@@ -37140,21 +39000,6 @@ L219:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L221
-L220:
-	MOVQ BX, DI
-	ADDQ $27648, DI
-	MOVQ BP, SI
-	ADDQ $1952, SI
-	MOVL $64, CX
-L222:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L222
-L221:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37163,6 +39008,17 @@ L221:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L222
+L221:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $1984, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L222:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37182,7 +39038,7 @@ L221:
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
 	JNE L223
-	MOVQ BP, DI
+	MOVQ R14, DI
 	ADDQ $352, DI
 	MOVQ BX, SI
 	ADDQ $32768, SI
@@ -37194,21 +39050,6 @@ L221:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L224
-L223:
-	MOVQ BX, DI
-	ADDQ $32768, DI
-	MOVQ BP, SI
-	ADDQ $2976, SI
-	MOVL $64, CX
-L225:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L225
-L224:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37217,6 +39058,17 @@ L224:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L224
+L223:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $8128, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L224:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37235,8 +39087,8 @@ L224:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L226
-	MOVQ BP, DI
+	JNE L225
+	MOVQ R14, DI
 	ADDQ $672, DI
 	MOVQ BX, SI
 	ADDQ $37888, SI
@@ -37248,21 +39100,6 @@ L224:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L227
-L226:
-	MOVQ BX, DI
-	ADDQ $37888, DI
-	MOVQ BP, SI
-	ADDQ $4000, SI
-	MOVL $64, CX
-L228:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L228
-L227:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37271,6 +39108,17 @@ L227:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L226
+L225:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $14272, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L226:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37289,8 +39137,8 @@ L227:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L229
-	MOVQ BP, DI
+	JNE L227
+	MOVQ R14, DI
 	ADDQ $992, DI
 	MOVQ BX, SI
 	ADDQ $43008, SI
@@ -37302,21 +39150,6 @@ L227:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L230
-L229:
-	MOVQ BX, DI
-	ADDQ $43008, DI
-	MOVQ BP, SI
-	ADDQ $5024, SI
-	MOVL $64, CX
-L231:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L231
-L230:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37325,6 +39158,17 @@ L230:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L228
+L227:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $20416, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L228:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37343,8 +39187,8 @@ L230:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L232
-	MOVQ BP, DI
+	JNE L229
+	MOVQ R14, DI
 	ADDQ $1312, DI
 	MOVQ BX, SI
 	ADDQ $48128, SI
@@ -37356,21 +39200,6 @@ L230:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L233
-L232:
-	MOVQ BX, DI
-	ADDQ $48128, DI
-	MOVQ BP, SI
-	ADDQ $6048, SI
-	MOVL $64, CX
-L234:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L234
-L233:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37379,6 +39208,17 @@ L233:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L230
+L229:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $26560, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L230:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37397,8 +39237,8 @@ L233:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L235
-	MOVQ BP, DI
+	JNE L231
+	MOVQ R14, DI
 	ADDQ $1632, DI
 	MOVQ BX, SI
 	ADDQ $53248, SI
@@ -37410,21 +39250,6 @@ L233:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L236
-L235:
-	MOVQ BX, DI
-	ADDQ $53248, DI
-	MOVQ BP, SI
-	ADDQ $7072, SI
-	MOVL $64, CX
-L237:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L237
-L236:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37433,6 +39258,17 @@ L236:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L232
+L231:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $32704, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L232:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -37523,7 +39359,7 @@ L236:
 	ADDQ $0, DI
 	MOVL $48, CX
 	MOVL $0, DX
-L238:
+L233:
 	MOVBLZX (SI), AX
 	MOVBLZX (DI), R8
 	XORQ R8, AX
@@ -37531,7 +39367,7 @@ L238:
 	ADDQ $1, SI
 	ADDQ $1, DI
 	SUBQ $1, CX
-	JNE L238
+	JNE L233
 	SUBQ $1, DX
 	SBBQ AX, AX
 	ANDL AX, R15
@@ -37539,10 +39375,10 @@ L23:
 L21:
 	MOVL R15, AX
 	MOVQ 880(BX), R15
-	MOVQ 872(BX), R14
+	MOVQ 872(BX), BP
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
-	MOVQ 848(BX), BP
+	MOVQ 848(BX), R14
 	MOVQ 840(BX), BX
 	RET
 
@@ -37631,13 +39467,13 @@ TEXT vg_mldsa87_verify_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 
 TEXT vg_mldsa87_verify_with_cache_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVQ BX, 840(CX)
-	MOVQ BP, 848(CX)
+	MOVQ R14, 848(CX)
 	MOVQ R12, 856(CX)
 	MOVQ R13, 864(CX)
-	MOVQ R14, 872(CX)
+	MOVQ BP, 872(CX)
 	MOVQ R15, 880(CX)
 	MOVQ CX, BX
-	MOVQ DI, BP
+	MOVQ DI, R14
 	MOVQ SI, R12
 	MOVQ DX, R13
 	MOVL $1, R15
@@ -37764,21 +39600,12 @@ L20:
 	JNE L22
 	JMP L23
 L22:
-	MOVQ BX, DI
-	ADDQ $2560, DI
-	MOVQ BP, SI
-	ADDQ $0, SI
-	MOVL $2, CX
-L24:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
+	MOVQ 888(BX), AX
+	TESTQ AX, AX
 	JNE L24
 	MOVQ BX, DI
-	ADDQ $2594, DI
-	MOVQ BP, SI
+	ADDQ $2560, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L25:
@@ -37789,8 +39616,8 @@ L25:
 	SUBQ $1, CX
 	JNE L25
 	MOVQ BX, DI
-	ADDQ $2628, DI
-	MOVQ BP, SI
+	ADDQ $2594, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L26:
@@ -37801,8 +39628,8 @@ L26:
 	SUBQ $1, CX
 	JNE L26
 	MOVQ BX, DI
-	ADDQ $2662, DI
-	MOVQ BP, SI
+	ADDQ $2628, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L27:
@@ -37813,8 +39640,8 @@ L27:
 	SUBQ $1, CX
 	JNE L27
 	MOVQ BX, DI
-	ADDQ $2696, DI
-	MOVQ BP, SI
+	ADDQ $2662, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L28:
@@ -37825,8 +39652,8 @@ L28:
 	SUBQ $1, CX
 	JNE L28
 	MOVQ BX, DI
-	ADDQ $2730, DI
-	MOVQ BP, SI
+	ADDQ $2696, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L29:
@@ -37837,8 +39664,8 @@ L29:
 	SUBQ $1, CX
 	JNE L29
 	MOVQ BX, DI
-	ADDQ $2764, DI
-	MOVQ BP, SI
+	ADDQ $2730, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L210:
@@ -37849,8 +39676,8 @@ L210:
 	SUBQ $1, CX
 	JNE L210
 	MOVQ BX, DI
-	ADDQ $2798, DI
-	MOVQ BP, SI
+	ADDQ $2764, DI
+	MOVQ R14, SI
 	ADDQ $0, SI
 	MOVL $2, CX
 L211:
@@ -37860,6 +39687,18 @@ L211:
 	ADDQ $16, SI
 	SUBQ $1, CX
 	JNE L211
+	MOVQ BX, DI
+	ADDQ $2798, DI
+	MOVQ R14, SI
+	ADDQ $0, SI
+	MOVL $2, CX
+L212:
+	MOVOU (SI), X0
+	MOVOU X0, (DI)
+	ADDQ $16, DI
+	ADDQ $16, SI
+	SUBQ $1, CX
+	JNE L212
 	XORL AX, AX
 	MOVB AL, 2592(BX)
 	XORL AX, AX
@@ -37902,14 +39741,14 @@ L211:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L212
-	JMP L213
-L212:
+	JEQ L213
+	JMP L214
+L213:
 	MOVQ BX, DI
 	ADDQ $28672, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L213:
+L214:
 	MOVL $1, AX
 	MOVB AL, 2592(BX)
 	MOVL $1, AX
@@ -37952,14 +39791,14 @@ L213:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L214
-	JMP L215
-L214:
+	JEQ L215
+	JMP L216
+L215:
 	MOVQ BX, DI
 	ADDQ $36864, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L215:
+L216:
 	MOVL $2, AX
 	MOVB AL, 2592(BX)
 	MOVL $2, AX
@@ -38002,14 +39841,14 @@ L215:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L216
-	JMP L217
-L216:
+	JEQ L217
+	JMP L218
+L217:
 	MOVQ BX, DI
 	ADDQ $45056, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L217:
+L218:
 	MOVL $3, AX
 	MOVB AL, 2592(BX)
 	MOVL $3, AX
@@ -38052,14 +39891,14 @@ L217:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L218
-	JMP L219
-L218:
+	JEQ L219
+	JMP L220
+L219:
 	MOVQ BX, DI
 	ADDQ $53248, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L219:
+L220:
 	MOVL $4, AX
 	MOVB AL, 2592(BX)
 	MOVL $4, AX
@@ -38102,14 +39941,14 @@ L219:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L220
-	JMP L221
-L220:
+	JEQ L221
+	JMP L222
+L221:
 	MOVQ BX, DI
 	ADDQ $61440, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L221:
+L222:
 	MOVL $5, AX
 	MOVB AL, 2592(BX)
 	MOVL $5, AX
@@ -38152,14 +39991,14 @@ L221:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L222
-	JMP L223
-L222:
+	JEQ L223
+	JMP L224
+L223:
 	MOVQ BX, DI
 	ADDQ $69632, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L223:
+L224:
 	MOVL $6, AX
 	MOVB AL, 2592(BX)
 	MOVL $6, AX
@@ -38202,14 +40041,15 @@ L223:
 	CALL R11
 	ANDL AX, R15
 	TESTL AX, AX
-	JEQ L224
-	JMP L225
-L224:
+	JEQ L225
+	JMP L226
+L225:
 	MOVQ BX, DI
 	ADDQ $77824, DI
 	MOVL $512, CX
 	CALL vg_mldsa_mask<>(SB)
-L225:
+L226:
+L24:
 	MOVQ R13, DI
 	ADDQ $0, DI
 	MOVL $64, SI
@@ -38285,8 +40125,8 @@ L225:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L226
-	MOVQ BP, DI
+	JNE L227
+	MOVQ R14, DI
 	ADDQ $32, DI
 	MOVQ BX, SI
 	ADDQ $27648, SI
@@ -38298,21 +40138,6 @@ L225:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L227
-L226:
-	MOVQ BX, DI
-	ADDQ $27648, DI
-	MOVQ BP, SI
-	ADDQ $2592, SI
-	MOVL $64, CX
-L228:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L228
-L227:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38321,6 +40146,17 @@ L227:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L228
+L227:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $2624, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L228:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38340,7 +40176,7 @@ L227:
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
 	JNE L229
-	MOVQ BP, DI
+	MOVQ R14, DI
 	ADDQ $352, DI
 	MOVQ BX, SI
 	ADDQ $34816, SI
@@ -38352,21 +40188,6 @@ L227:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L230
-L229:
-	MOVQ BX, DI
-	ADDQ $34816, DI
-	MOVQ BP, SI
-	ADDQ $3616, SI
-	MOVL $64, CX
-L231:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L231
-L230:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38375,6 +40196,17 @@ L230:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L230
+L229:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $10816, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L230:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38393,8 +40225,8 @@ L230:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L232
-	MOVQ BP, DI
+	JNE L231
+	MOVQ R14, DI
 	ADDQ $672, DI
 	MOVQ BX, SI
 	ADDQ $41984, SI
@@ -38406,21 +40238,6 @@ L230:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L233
-L232:
-	MOVQ BX, DI
-	ADDQ $41984, DI
-	MOVQ BP, SI
-	ADDQ $4640, SI
-	MOVL $64, CX
-L234:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L234
-L233:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38429,6 +40246,17 @@ L233:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L232
+L231:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $19008, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L232:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38447,8 +40275,8 @@ L233:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L235
-	MOVQ BP, DI
+	JNE L233
+	MOVQ R14, DI
 	ADDQ $992, DI
 	MOVQ BX, SI
 	ADDQ $49152, SI
@@ -38460,21 +40288,6 @@ L233:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L236
-L235:
-	MOVQ BX, DI
-	ADDQ $49152, DI
-	MOVQ BP, SI
-	ADDQ $5664, SI
-	MOVL $64, CX
-L237:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L237
-L236:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38483,6 +40296,17 @@ L236:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L234
+L233:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $27200, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L234:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38501,8 +40325,8 @@ L236:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L238
-	MOVQ BP, DI
+	JNE L235
+	MOVQ R14, DI
 	ADDQ $1312, DI
 	MOVQ BX, SI
 	ADDQ $56320, SI
@@ -38514,21 +40338,6 @@ L236:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L239
-L238:
-	MOVQ BX, DI
-	ADDQ $56320, DI
-	MOVQ BP, SI
-	ADDQ $6688, SI
-	MOVL $64, CX
-L240:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L240
-L239:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38537,6 +40346,17 @@ L239:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L236
+L235:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $35392, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L236:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38555,8 +40375,8 @@ L239:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L241
-	MOVQ BP, DI
+	JNE L237
+	MOVQ R14, DI
 	ADDQ $1632, DI
 	MOVQ BX, SI
 	ADDQ $63488, SI
@@ -38568,21 +40388,6 @@ L239:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L242
-L241:
-	MOVQ BX, DI
-	ADDQ $63488, DI
-	MOVQ BP, SI
-	ADDQ $7712, SI
-	MOVL $64, CX
-L243:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L243
-L242:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38591,6 +40396,17 @@ L242:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L238
+L237:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $43584, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L238:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38609,8 +40425,8 @@ L242:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L244
-	MOVQ BP, DI
+	JNE L239
+	MOVQ R14, DI
 	ADDQ $1952, DI
 	MOVQ BX, SI
 	ADDQ $70656, SI
@@ -38622,21 +40438,6 @@ L242:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L245
-L244:
-	MOVQ BX, DI
-	ADDQ $70656, DI
-	MOVQ BP, SI
-	ADDQ $8736, SI
-	MOVL $64, CX
-L246:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L246
-L245:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38645,6 +40446,17 @@ L245:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L240
+L239:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $51776, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L240:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38663,8 +40475,8 @@ L245:
 	CALL R11
 	MOVQ 888(BX), AX
 	TESTQ AX, AX
-	JNE L247
-	MOVQ BP, DI
+	JNE L241
+	MOVQ R14, DI
 	ADDQ $2272, DI
 	MOVQ BX, SI
 	ADDQ $77824, SI
@@ -38676,21 +40488,6 @@ L245:
 	ADDQ $4096, SI
 	MOVQ 104(SP), R11
 	CALL R11
-	JMP L248
-L247:
-	MOVQ BX, DI
-	ADDQ $77824, DI
-	MOVQ BP, SI
-	ADDQ $9760, SI
-	MOVL $64, CX
-L249:
-	MOVOU (SI), X0
-	MOVOU X0, (DI)
-	ADDQ $16, DI
-	ADDQ $16, SI
-	SUBQ $1, CX
-	JNE L249
-L248:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38699,6 +40496,17 @@ L248:
 	ADDQ $16384, DX
 	MOVQ 120(SP), R11
 	CALL R11
+	JMP L242
+L241:
+	MOVQ BX, DI
+	ADDQ $26624, DI
+	MOVQ R14, SI
+	ADDQ $59968, SI
+	MOVQ BX, DX
+	ADDQ $16384, DX
+	MOVQ 120(SP), R11
+	CALL R11
+L242:
 	MOVQ BX, DI
 	ADDQ $26624, DI
 	MOVQ BX, SI
@@ -38789,7 +40597,7 @@ L248:
 	ADDQ $0, DI
 	MOVL $64, CX
 	MOVL $0, DX
-L250:
+L243:
 	MOVBLZX (SI), AX
 	MOVBLZX (DI), R8
 	XORQ R8, AX
@@ -38797,7 +40605,7 @@ L250:
 	ADDQ $1, SI
 	ADDQ $1, DI
 	SUBQ $1, CX
-	JNE L250
+	JNE L243
 	SUBQ $1, DX
 	SBBQ AX, AX
 	ANDL AX, R15
@@ -38805,10 +40613,10 @@ L23:
 L21:
 	MOVL R15, AX
 	MOVQ 880(BX), R15
-	MOVQ 872(BX), R14
+	MOVQ 872(BX), BP
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
-	MOVQ 848(BX), BP
+	MOVQ 848(BX), R14
 	MOVQ 840(BX), BX
 	RET
 
@@ -38906,18 +40714,18 @@ L20:
 	VZEROUPPER
 	RET
 
-TEXT vg_mldsa44_verify_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R8
+TEXT vg_mldsa44_verify_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 1312(DI), R8
 	CALL vg_mldsa44_verify_with_cache_shared<>(SB)
 	RET
 
-TEXT vg_mldsa65_verify_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R8
+TEXT vg_mldsa65_verify_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 1952(DI), R8
 	CALL vg_mldsa65_verify_with_cache_shared<>(SB)
 	RET
 
-TEXT vg_mldsa87_verify_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
-	MOVL $1, R8
+TEXT vg_mldsa87_verify_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+	MOVQ 2592(DI), R8
 	CALL vg_mldsa87_verify_with_cache_shared<>(SB)
 	RET
 
@@ -39989,7 +41797,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa44_verify_message_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_message_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -40095,7 +41903,7 @@ L20:
 	ADDQ $78664, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
-	MOVL $1, R8
+	MOVQ 1312(DI), R8
 	CALL vg_mldsa44_verify_with_cache_shared<>(SB)
 	POPQ R11
 	POPQ R11
@@ -40109,7 +41917,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa65_verify_message_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_message_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -40215,7 +42023,7 @@ L20:
 	ADDQ $104264, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
-	MOVL $1, R8
+	MOVQ 1952(DI), R8
 	CALL vg_mldsa65_verify_with_cache_shared<>(SB)
 	POPQ R11
 	POPQ R11
@@ -40229,7 +42037,7 @@ L20:
 L21:
 	RET
 
-TEXT vg_mldsa87_verify_message_prepared_shared<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_message_prepared_matrix_shared<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
 	MOVL $2, AX
@@ -40335,7 +42143,7 @@ L20:
 	ADDQ $145224, SI
 	MOVQ 24(SP), DX
 	MOVQ 8(SP), CX
-	MOVL $1, R8
+	MOVQ 2592(DI), R8
 	CALL vg_mldsa87_verify_with_cache_shared<>(SB)
 	POPQ R11
 	POPQ R11
@@ -40628,9 +42436,9 @@ TEXT ·vgMLDSA87PkTr(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyAVX2(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) (ok bool)
-// Requires: AVX, AVX2
-TEXT ·vgMLDSA44PrepareVerifyingKeyAVX2(SB), $8-25
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40638,7 +42446,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyAVX2(SB), $8-25
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa44_prepare_verifying_key_avx2<>(SB)
+	CALL vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40648,9 +42456,9 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyAVX2(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) (ok bool)
-// Requires: AVX, AVX2
-TEXT ·vgMLDSA44PrepareSigningKeyAVX2(SB), $8-25
+// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40658,7 +42466,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyAVX2(SB), $8-25
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa44_prepare_signing_key_avx2<>(SB)
+	CALL vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40668,9 +42476,9 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyAVX2(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) (ok bool)
-// Requires: AVX, AVX2
-TEXT ·vgMLDSA65PrepareVerifyingKeyAVX2(SB), $8-25
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40678,7 +42486,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyAVX2(SB), $8-25
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa65_prepare_verifying_key_avx2<>(SB)
+	CALL vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40688,17 +42496,77 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyAVX2(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) (ok bool)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ sk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ pk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ sk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65PrepareSigningKeyAVX2(SB), $8-25
+TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
 	JNE mode_failed
-	MOVQ sk+0(FP), DI
+	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa65_prepare_signing_key_avx2<>(SB)
+	CALL vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40708,17 +42576,17 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyAVX2(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) (ok bool)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87PrepareVerifyingKeyAVX2(SB), $8-25
+TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
 	JNE mode_failed
-	MOVQ pk+0(FP), DI
+	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa87_prepare_verifying_key_avx2<>(SB)
+	CALL vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40728,28 +42596,9 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyAVX2(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) (ok bool)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87PrepareSigningKeyAVX2(SB), $8-25
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
-	MOVQ sk+0(FP), DI
-	MOVQ prepared+8(FP), SI
-	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa87_prepare_signing_key_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
-	MOVB $1, ok+24(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVB $0, ok+24(FP)
-	RET
-
-// func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA44PrepareVerifyingKey(SB), $8-25
+TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40757,7 +42606,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKey(SB), $8-25
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa44_prepare_verifying_key<>(SB)
+	CALL vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40767,8 +42616,9 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKey(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA44PrepareSigningKey(SB), $8-25
+// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+// Requires: AVX, AVX2
+TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40776,7 +42626,7 @@ TEXT ·vgMLDSA44PrepareSigningKey(SB), $8-25
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa44_prepare_signing_key<>(SB)
+	CALL vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40786,8 +42636,9 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA65PrepareVerifyingKey(SB), $8-25
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+// Requires: AVX, AVX2
+TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40795,7 +42646,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKey(SB), $8-25
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa65_prepare_verifying_key<>(SB)
+	CALL vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40805,8 +42656,9 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKey(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA65PrepareSigningKey(SB), $8-25
+// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+// Requires: AVX, AVX2
+TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40814,7 +42666,7 @@ TEXT ·vgMLDSA65PrepareSigningKey(SB), $8-25
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa65_prepare_signing_key<>(SB)
+	CALL vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40824,8 +42676,8 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA87PrepareVerifyingKey(SB), $8-25
+// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40833,7 +42685,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKey(SB), $8-25
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa87_prepare_verifying_key<>(SB)
+	CALL vg_mldsa44_prepare_verifying_key_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40843,8 +42695,8 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKey(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) (ok bool)
-TEXT ·vgMLDSA87PrepareSigningKey(SB), $8-25
+// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40852,7 +42704,83 @@ TEXT ·vgMLDSA87PrepareSigningKey(SB), $8-25
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
 	MOVQ scratch+16(FP), DX
-	CALL vg_mldsa87_prepare_signing_key<>(SB)
+	CALL vg_mldsa44_prepare_signing_key_matrix<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ pk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa65_prepare_verifying_key_matrix<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ sk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa65_prepare_signing_key_matrix<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ pk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa87_prepare_verifying_key_matrix<>(SB)
+	LFENCE
+	LDMXCSR 0(SP)
+	MOVB $1, ok+24(FP)
+	RET
+mode_failed:
+	LDMXCSR 0(SP)
+	MOVB $0, ok+24(FP)
+	RET
+
+// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $8-25
+	STMXCSR 0(SP)
+	CALL vg_mcdt_enter<>(SB)
+	CMPL AX, $1
+	JNE mode_failed
+	MOVQ sk+0(FP), DI
+	MOVQ prepared+8(FP), SI
+	MOVQ scratch+16(FP), DX
+	CALL vg_mldsa87_prepare_signing_key_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVB $1, ok+24(FP)
@@ -40934,9 +42862,9 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignPreparedAVX512(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignPreparedAVX512(SB), $8-45
+TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40946,7 +42874,7 @@ TEXT ·vgMLDSA44SignPreparedAVX512(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa44_sign_prepared_avx512<>(SB)
+	CALL vg_mldsa44_sign_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -40958,9 +42886,9 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignPreparedAVX512(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignPreparedAVX512(SB), $8-45
+TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40970,7 +42898,7 @@ TEXT ·vgMLDSA65SignPreparedAVX512(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa65_sign_prepared_avx512<>(SB)
+	CALL vg_mldsa65_sign_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -40982,9 +42910,9 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignPreparedAVX512(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignPreparedAVX512(SB), $8-45
+TEXT ·vgMLDSA87SignPreparedMatrixAVX512(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -40994,7 +42922,7 @@ TEXT ·vgMLDSA87SignPreparedAVX512(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa87_sign_prepared_avx512<>(SB)
+	CALL vg_mldsa87_sign_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41078,9 +43006,9 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignPreparedAVX2(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44SignPreparedAVX2(SB), $8-45
+TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41090,7 +43018,7 @@ TEXT ·vgMLDSA44SignPreparedAVX2(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa44_sign_prepared_avx2<>(SB)
+	CALL vg_mldsa44_sign_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41102,9 +43030,9 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignPreparedAVX2(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65SignPreparedAVX2(SB), $8-45
+TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41114,7 +43042,7 @@ TEXT ·vgMLDSA65SignPreparedAVX2(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa65_sign_prepared_avx2<>(SB)
+	CALL vg_mldsa65_sign_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41126,9 +43054,9 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignPreparedAVX2(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87SignPreparedAVX2(SB), $8-45
+TEXT ·vgMLDSA87SignPreparedMatrixAVX2(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41138,7 +43066,7 @@ TEXT ·vgMLDSA87SignPreparedAVX2(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa87_sign_prepared_avx2<>(SB)
+	CALL vg_mldsa87_sign_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41219,8 +43147,8 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignPrepared(SB), $8-45
+// func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA44SignPreparedMatrix(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41230,7 +43158,7 @@ TEXT ·vgMLDSA44SignPrepared(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa44_sign_prepared<>(SB)
+	CALL vg_mldsa44_sign_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41242,8 +43170,8 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignPrepared(SB), $8-45
+// func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA65SignPreparedMatrix(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41253,7 +43181,7 @@ TEXT ·vgMLDSA65SignPrepared(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa65_sign_prepared<>(SB)
+	CALL vg_mldsa65_sign_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41265,8 +43193,8 @@ mode_failed:
 	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLDSA87SignPrepared(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignPrepared(SB), $8-45
+// func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA87SignPreparedMatrix(SB), $8-45
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41276,7 +43204,7 @@ TEXT ·vgMLDSA87SignPrepared(SB), $8-45
 	MOVQ rnd+16(FP), DX
 	MOVQ sig+24(FP), CX
 	MOVQ scratch+32(FP), R8
-	CALL vg_mldsa87_sign_prepared<>(SB)
+	CALL vg_mldsa87_sign_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
@@ -41375,9 +43303,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedAVX512(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44SignMessagePreparedAVX512(SB), $24-85
+TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41392,7 +43320,7 @@ TEXT ·vgMLDSA44SignMessagePreparedAVX512(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa44_sign_message_prepared_avx512<>(SB)
+	CALL vg_mldsa44_sign_message_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41404,9 +43332,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedAVX512(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65SignMessagePreparedAVX512(SB), $24-85
+TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41421,7 +43349,7 @@ TEXT ·vgMLDSA65SignMessagePreparedAVX512(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa65_sign_message_prepared_avx512<>(SB)
+	CALL vg_mldsa65_sign_message_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41433,9 +43361,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedAVX512(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87SignMessagePreparedAVX512(SB), $24-85
+TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41450,7 +43378,7 @@ TEXT ·vgMLDSA87SignMessagePreparedAVX512(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa87_sign_message_prepared_avx512<>(SB)
+	CALL vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41549,9 +43477,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedAVX2(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
+// func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44SignMessagePreparedAVX2(SB), $24-85
+TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41566,7 +43494,7 @@ TEXT ·vgMLDSA44SignMessagePreparedAVX2(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa44_sign_message_prepared_avx2<>(SB)
+	CALL vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41578,9 +43506,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedAVX2(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
+// func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65SignMessagePreparedAVX2(SB), $24-85
+TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41595,7 +43523,7 @@ TEXT ·vgMLDSA65SignMessagePreparedAVX2(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa65_sign_message_prepared_avx2<>(SB)
+	CALL vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41607,9 +43535,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedAVX2(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
+// func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87SignMessagePreparedAVX2(SB), $24-85
+TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41624,7 +43552,7 @@ TEXT ·vgMLDSA87SignMessagePreparedAVX2(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa87_sign_message_prepared_avx2<>(SB)
+	CALL vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41720,8 +43648,8 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44SignMessagePrepared(SB), $24-85
+// func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41736,7 +43664,7 @@ TEXT ·vgMLDSA44SignMessagePrepared(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa44_sign_message_prepared<>(SB)
+	CALL vg_mldsa44_sign_message_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41748,8 +43676,8 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65SignMessagePrepared(SB), $24-85
+// func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41764,7 +43692,7 @@ TEXT ·vgMLDSA65SignMessagePrepared(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa65_sign_message_prepared<>(SB)
+	CALL vg_mldsa65_sign_message_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41776,8 +43704,8 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87SignMessagePrepared(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87SignMessagePrepared(SB), $24-85
+// func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41792,7 +43720,7 @@ TEXT ·vgMLDSA87SignMessagePrepared(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ rnd+56(FP), R9
-	CALL vg_mldsa87_sign_message_prepared<>(SB)
+	CALL vg_mldsa87_sign_message_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -41873,9 +43801,9 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedAVX512(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44VerifyPreparedAVX512(SB), $8-37
+TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41884,7 +43812,7 @@ TEXT ·vgMLDSA44VerifyPreparedAVX512(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa44_verify_prepared_avx512<>(SB)
+	CALL vg_mldsa44_verify_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -41896,9 +43824,9 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedAVX512(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65VerifyPreparedAVX512(SB), $8-37
+TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41907,7 +43835,7 @@ TEXT ·vgMLDSA65VerifyPreparedAVX512(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa65_verify_prepared_avx512<>(SB)
+	CALL vg_mldsa65_verify_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -41919,9 +43847,9 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedAVX512(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87VerifyPreparedAVX512(SB), $8-37
+TEXT ·vgMLDSA87VerifyPreparedMatrixAVX512(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -41930,7 +43858,7 @@ TEXT ·vgMLDSA87VerifyPreparedAVX512(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa87_verify_prepared_avx512<>(SB)
+	CALL vg_mldsa87_verify_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42011,9 +43939,9 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedAVX2(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44VerifyPreparedAVX2(SB), $8-37
+TEXT ·vgMLDSA44VerifyPreparedMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42022,7 +43950,7 @@ TEXT ·vgMLDSA44VerifyPreparedAVX2(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa44_verify_prepared_avx2<>(SB)
+	CALL vg_mldsa44_verify_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42034,9 +43962,9 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedAVX2(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65VerifyPreparedAVX2(SB), $8-37
+TEXT ·vgMLDSA65VerifyPreparedMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42045,7 +43973,7 @@ TEXT ·vgMLDSA65VerifyPreparedAVX2(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa65_verify_prepared_avx2<>(SB)
+	CALL vg_mldsa65_verify_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42057,9 +43985,9 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedAVX2(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87VerifyPreparedAVX2(SB), $8-37
+TEXT ·vgMLDSA87VerifyPreparedMatrixAVX2(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42068,7 +43996,7 @@ TEXT ·vgMLDSA87VerifyPreparedAVX2(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa87_verify_prepared_avx2<>(SB)
+	CALL vg_mldsa87_verify_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42146,8 +44074,8 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyPrepared(SB), $8-37
+// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42156,7 +44084,7 @@ TEXT ·vgMLDSA44VerifyPrepared(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa44_verify_prepared<>(SB)
+	CALL vg_mldsa44_verify_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42168,8 +44096,8 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyPrepared(SB), $8-37
+// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42178,7 +44106,7 @@ TEXT ·vgMLDSA65VerifyPrepared(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa65_verify_prepared<>(SB)
+	CALL vg_mldsa65_verify_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42190,8 +44118,8 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA87VerifyPrepared(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyPrepared(SB), $8-37
+// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $8-37
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42200,7 +44128,7 @@ TEXT ·vgMLDSA87VerifyPrepared(SB), $8-37
 	MOVQ mu+8(FP), SI
 	MOVQ sig+16(FP), DX
 	MOVQ scratch+24(FP), CX
-	CALL vg_mldsa87_verify_prepared<>(SB)
+	CALL vg_mldsa87_verify_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
@@ -42299,9 +44227,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedAVX512(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA44VerifyMessagePreparedAVX512(SB), $24-85
+TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42316,7 +44244,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedAVX512(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa44_verify_message_prepared_avx512<>(SB)
+	CALL vg_mldsa44_verify_message_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42328,9 +44256,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedAVX512(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA65VerifyMessagePreparedAVX512(SB), $24-85
+TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42345,7 +44273,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedAVX512(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa65_verify_message_prepared_avx512<>(SB)
+	CALL vg_mldsa65_verify_message_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42357,9 +44285,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedAVX512(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLDSA87VerifyMessagePreparedAVX512(SB), $24-85
+TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42374,7 +44302,7 @@ TEXT ·vgMLDSA87VerifyMessagePreparedAVX512(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa87_verify_message_prepared_avx512<>(SB)
+	CALL vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42473,9 +44401,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedAVX2(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA44VerifyMessagePreparedAVX2(SB), $24-85
+TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42490,7 +44418,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedAVX2(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa44_verify_message_prepared_avx2<>(SB)
+	CALL vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42502,9 +44430,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedAVX2(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA65VerifyMessagePreparedAVX2(SB), $24-85
+TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42519,7 +44447,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedAVX2(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa65_verify_message_prepared_avx2<>(SB)
+	CALL vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42531,9 +44459,9 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedAVX2(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 // Requires: AVX, AVX2
-TEXT ·vgMLDSA87VerifyMessagePreparedAVX2(SB), $24-85
+TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42548,7 +44476,7 @@ TEXT ·vgMLDSA87VerifyMessagePreparedAVX2(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa87_verify_message_prepared_avx2<>(SB)
+	CALL vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42644,8 +44572,8 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA44VerifyMessagePrepared(SB), $24-85
+// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42660,7 +44588,7 @@ TEXT ·vgMLDSA44VerifyMessagePrepared(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa44_verify_message_prepared<>(SB)
+	CALL vg_mldsa44_verify_message_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42672,8 +44600,8 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA65VerifyMessagePrepared(SB), $24-85
+// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42688,7 +44616,7 @@ TEXT ·vgMLDSA65VerifyMessagePrepared(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa65_verify_message_prepared<>(SB)
+	CALL vg_mldsa65_verify_message_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)
@@ -42700,8 +44628,8 @@ mode_failed:
 	MOVB $0, ok+84(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePrepared(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
-TEXT ·vgMLDSA87VerifyMessagePrepared(SB), $24-85
+// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $24-85
 	STMXCSR 16(SP)
 	CALL vg_mcdt_enter<>(SB)
 	CMPL AX, $1
@@ -42716,7 +44644,7 @@ TEXT ·vgMLDSA87VerifyMessagePrepared(SB), $24-85
 	MOVQ ctx_base+32(FP), CX
 	MOVQ ctx_len+40(FP), R8
 	MOVQ sig+56(FP), R9
-	CALL vg_mldsa87_verify_message_prepared<>(SB)
+	CALL vg_mldsa87_verify_message_prepared_matrix<>(SB)
 	LFENCE
 	LDMXCSR 16(SP)
 	MOVL AX, ret+80(FP)

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sign.Sign
+public import VerifiedGarbage.Impl.MlDsa.PPC64LE.PreparedKey.Entry
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Arith
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.VNttInv
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Round
@@ -13,10 +14,10 @@ public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sample.Ball
 /-!
 # ML-DSA signing on PPC64LE, with this library's primitives
 
-`withCache` (`Sign.lean`) called with the PPC64LE implementations of the
-primitives it calls, the kernels `vg_mldsa*_sign_with_cache`, and the
-entries calling them: `vg_mldsa*_sign` (`sign44`, …) and
-`vg_mldsa*_sign_prepared` (`signPrepared44`, …).
+`withRows` (`Sign.lean`) called with the PPC64LE implementations of the
+primitives it calls, the kernels `vg_mldsa*_sign_with_rows`, and the
+entries calling them: `vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix`
+(`PreparedKey/Entry.lean`).
 -/
 
 @[expose] public section
@@ -24,6 +25,7 @@ entries calling them: `vg_mldsa*_sign` (`sign44`, …) and
 namespace VG.Impl.MlDsa.PPC64LE.Sign
 
 open VG.PPC64LE
+open VG.Impl.MlDsa (KeyForm)
 
 /-- The PPC64LE implementations of the primitives signing calls. -/
 def prims : Prims where
@@ -44,24 +46,28 @@ def prims : Prims where
   bitUnpack := Pack.bitUnpack
   hintBitPack := Pack.hintBitPack
 
-/-- `vg_mldsa44_sign_with_cache` -/
-def withCache44 : Prog isa := withCache prims Spec.MlDsa.mlDsa44
-/-- `vg_mldsa65_sign_with_cache` -/
-def withCache65 : Prog isa := withCache prims Spec.MlDsa.mlDsa65
-/-- `vg_mldsa87_sign_with_cache` -/
-def withCache87 : Prog isa := withCache prims Spec.MlDsa.mlDsa87
+/-- `vg_mldsa44_sign_with_rows` -/
+def withRows44 : Prog isa := withRows prims Spec.MlDsa.mlDsa44
+/-- `vg_mldsa65_sign_with_rows` -/
+def withRows65 : Prog isa := withRows prims Spec.MlDsa.mlDsa65
+/-- `vg_mldsa87_sign_with_rows` -/
+def withRows87 : Prog isa := withRows prims Spec.MlDsa.mlDsa87
+
+/-- `vg_mldsa44_sign` and `vg_mldsa44_sign_prepared_matrix`. -/
+def sign44E (kf : KeyForm) : Prog isa :=
+  PreparedKey.signEntry Spec.MlDsa.mlDsa44 "vg_mldsa44_sign_with_rows" withRows44 kf
+/-- `vg_mldsa65_sign` and `vg_mldsa65_sign_prepared_matrix`. -/
+def sign65E (kf : KeyForm) : Prog isa :=
+  PreparedKey.signEntry Spec.MlDsa.mlDsa65 "vg_mldsa65_sign_with_rows" withRows65 kf
+/-- `vg_mldsa87_sign` and `vg_mldsa87_sign_prepared_matrix`. -/
+def sign87E (kf : KeyForm) : Prog isa :=
+  PreparedKey.signEntry Spec.MlDsa.mlDsa87 "vg_mldsa87_sign_with_rows" withRows87 kf
 
 /-- `vg_mldsa44_sign` -/
-def sign44 : Prog isa := entry "vg_mldsa44_sign_with_cache" withCache44 Spec.MlDsa.mlDsa44 false
+def sign44 : Prog isa := sign44E .encoded
 /-- `vg_mldsa65_sign` -/
-def sign65 : Prog isa := entry "vg_mldsa65_sign_with_cache" withCache65 Spec.MlDsa.mlDsa65 false
+def sign65 : Prog isa := sign65E .encoded
 /-- `vg_mldsa87_sign` -/
-def sign87 : Prog isa := entry "vg_mldsa87_sign_with_cache" withCache87 Spec.MlDsa.mlDsa87 false
-/-- `vg_mldsa44_sign_prepared` -/
-def signPrepared44 : Prog isa := entry "vg_mldsa44_sign_with_cache" withCache44 Spec.MlDsa.mlDsa44 true
-/-- `vg_mldsa65_sign_prepared` -/
-def signPrepared65 : Prog isa := entry "vg_mldsa65_sign_with_cache" withCache65 Spec.MlDsa.mlDsa65 true
-/-- `vg_mldsa87_sign_prepared` -/
-def signPrepared87 : Prog isa := entry "vg_mldsa87_sign_with_cache" withCache87 Spec.MlDsa.mlDsa87 true
+def sign87 : Prog isa := sign87E .encoded
 
 end VG.Impl.MlDsa.PPC64LE.Sign

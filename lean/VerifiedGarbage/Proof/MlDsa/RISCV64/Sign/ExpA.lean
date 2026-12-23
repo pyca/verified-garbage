@@ -95,12 +95,12 @@ end
 def sPub (p : Params) (σ₁ σ₂ : State) : Prop :=
   σ₁.sp = σ₂.sp ∧ sSk σ₁ = sSk σ₂ ∧ sMu σ₁ = sMu σ₂ ∧ sRnd σ₁ = sRnd σ₂ ∧ sSig σ₁ = sSig σ₂ ∧
     sScr σ₁ = sScr σ₂ ∧ Spec.MlDsa.signLeak p (skOf p σ₁) (muOf σ₁) (rndOf σ₁) =
-      Spec.MlDsa.signLeak p (skOf p σ₂) (muOf σ₂) (rndOf σ₂) ∧ sCache σ₁ = sCache σ₂ ∧
+      Spec.MlDsa.signLeak p (skOf p σ₂) (muOf σ₂) (rndOf σ₂) ∧ sRows σ₁ = sRows σ₂ ∧
     σ₁.gpr .a6 = σ₂.gpr .a6
 
 theorem cSel_pub {p : Params} {σ₁ σ₂ : State} (h : sPub p σ₁ σ₂) : cSel σ₁ = cSel σ₂ := by
   obtain ⟨-, -, -, -, -, -, -, e5, e6⟩ := h
-  simp only [cSel, sCache] at *
+  simp only [cSel, sRows] at *
   rw [e5, e6]
 
 /-- The pieces of signing. -/
@@ -135,7 +135,7 @@ structure SC1 (p : Params) (STK : Nat) (σ s : State) : Prop where
   rnd : bytesAt s.mem ((slay1 p STK σ).A 4 0) 32 = rndOf σ
   pre : SPre p STK σ
   s3 : s.gpr .s3 = cSel σ
-  cache : bytesAt s.mem (sCache σ) (sCLen σ) = bytesAt σ.mem (sCache σ) (sCLen σ)
+  rows : bytesAt s.mem (sRows σ) (sRLen σ) = bytesAt σ.mem (sRows σ) (sRLen σ)
 
 /-- What holds from the hash of `ρ″` on, from the entry state `σ`. -/
 structure SC2 (p : Params) (STK : Nat) (σ s : State) : Prop where
@@ -149,7 +149,7 @@ structure SC2 (p : Params) (STK : Nat) (σ s : State) : Prop where
   mu : bytesAt s.mem ((slay2 p STK σ).A 3 0) 64 = muOf σ
   pre : SPre p STK σ
   s3 : s.gpr .s3 = cSel σ
-  cache : bytesAt s.mem (sCache σ) (sCLen σ) = bytesAt σ.mem (sCache σ) (sCLen σ)
+  rows : bytesAt s.mem (sRows σ) (sRLen σ) = bytesAt σ.mem (sRows σ) (sRLen σ)
 
 /-- A part that writes the regions `W` before the hash of `ρ″` keeps `SC1`. -/
 def sc1Chk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
@@ -174,8 +174,8 @@ theorem bytes_keepR {L : Lay} {Wb : List Nat} (hL : OkW L Wb) {W : List (Nat × 
     obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hr
     exact disjW hL (List.all_eq_true.mp h w hw') (.inr (hw w hw'))) hl
 
-/-- The cache, apart from the buffers that a part writes, is kept by it. -/
-theorem cache_keep {L : Lay} {W : List (Nat × Nat × Nat)} {m m' : Mem} (hf : Frame (L.RL W) m m') {X : Region}
+/-- The rows, apart from the buffers that a part writes, are kept by it. -/
+theorem rows_keep {L : Lay} {W : List (Nat × Nat × Nat)} {m m' : Mem} (hf : Frame (L.RL W) m m') {X : Region}
     (hl : X.len ≤ 2 ^ 64)
     (h : ∀ w ∈ W, w.2.1 + w.2.2 ≤ L.size w.1 ∧ (⟨L.ptr w.1, L.size w.1⟩ : Region).Disjoint X) :
     bytesAt m' X.base X.len = bytesAt m X.base X.len :=
@@ -227,8 +227,8 @@ theorem SC1.keep {p : Params} {STK : Nat} {σ s s' : State} (h : SC1 p STK σ s)
   · rw [bytes_keepR hL hk.frame h4 hw' (by decide)]; exact h.rnd
   · exact h.pre
   · rw [hk.cs .s3 (by decide)]; exact h.s3
-  · refine (cache_keep (X := reg (sCache σ) (sCLen σ)) hk.frame (by have := h.pre.f_x; show sCLen σ ≤ 2 ^ 64; omega_arith)
-      fun w hw => ⟨sepAll_bound h0 hw, ?_⟩).trans h.cache
+  · refine (rows_keep (X := reg (sRows σ) (sRLen σ)) hk.frame (by have := h.pre.f_x; show sRLen σ ≤ 2 ^ 64; omega_arith)
+      fun w hw => ⟨sepAll_bound h0 hw, ?_⟩).trans h.rows
     have e := hw' w hw
     simp only [sWb1, List.mem_cons, List.not_mem_nil, or_false] at e
     rcases e with e | e <;> rw [e]
@@ -255,8 +255,8 @@ theorem SC2.keep {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s)
   · rw [bytes_keepR hL hk.frame h3 hw' (by decide)]; exact h.mu
   · exact h.pre
   · rw [hk.cs .s3 (by decide)]; exact h.s3
-  · refine (cache_keep (X := reg (sCache σ) (sCLen σ)) hk.frame (by have := h.pre.f_x; show sCLen σ ≤ 2 ^ 64; omega_arith)
-      fun w hw => ⟨sepAll_bound h0 hw, ?_⟩).trans h.cache
+  · refine (rows_keep (X := reg (sRows σ) (sRLen σ)) hk.frame (by have := h.pre.f_x; show sRLen σ ≤ 2 ^ 64; omega_arith)
+      fun w hw => ⟨sepAll_bound h0 hw, ?_⟩).trans h.rows
     have e := hw' w hw
     simp only [sWb2, List.mem_cons, List.not_mem_nil, or_false] at e
     rcases e with e | e | e <;> rw [e]
@@ -290,7 +290,7 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   have g5 : s₁.gpr .a2 = sRnd σ := by rw [g₁]
   have g6 : s₁.gpr .a3 = sSig σ := by rw [g₁]
   have g7 : s₁.gpr .a4 = sScr σ := by rw [g₁]
-  have g8 : s₁.gpr .a5 = sCache σ := by rw [g₁]
+  have g8 : s₁.gpr .a5 = sRows σ := by rw [g₁]
   have g9 : s₁.gpr .a6 = σ.gpr .a6 := by rw [g₁]
   have a912 : (sScr σ + BitVec.ofNat 64 oSIG).toNat % 8 = 0 := by
     have := hp.al_c
@@ -354,9 +354,9 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   · rw [hin (i := 2) (l := p.skLen) (.inl rfl) rfl]; exact ek
   · rw [hin (i := 3) (l := 64) (.inr (.inl rfl)) rfl]; exact em
   · rw [hin (i := 4) (l := 32) (.inr (.inr rfl)) rfl]; exact er
-  · have hx : (sCLen σ) ≤ 2 ^ 64 := by have := hp.f_x; omega_arith
+  · have hx : (sRLen σ) ≤ 2 ^ 64 := by have := hp.f_x; omega_arith
     have hsub : ∀ {o l : Nat}, o + l ≤ scrLen p →
-        (Region.Disjoint (reg (sCache σ) (sCLen σ)) ((slay1 p STK σ).R 0 o l)) := fun h =>
+        (Region.Disjoint (reg (sRows σ) (sRLen σ)) ((slay1 p STK σ).R 0 o l)) := fun h =>
       (hp.d_cx.sub_left (Lay.R_sub (L := slay1 p STK σ) (i := 0) h)).symm
     rw [Proof.MlKem.bytesAt_frame fr8 (fun r hr => ?_) hx, Proof.MlKem.bytesAt_frame fr (fun r hr => ?_) hx]
     · rw [List.mem_singleton] at hr; subst hr; rw [saveR_slay1 p STK σ]; exact hsub (by omega_arith)
@@ -689,7 +689,7 @@ theorem SC1.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : SC1 p STK σ s
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
     by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.sig, by rw [hr.mem]; exact h.sk, by rw [hr.mem]; exact h.mu,
     by rw [hr.mem]; exact h.rnd, h.pre, by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3,
-    by rw [hr.mem]; exact h.cache⟩
+    by rw [hr.mem]; exact h.rows⟩
 
 theorem SC2.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s) (hr : Regs2 s s') :
     SC2 p STK σ s' :=
@@ -699,7 +699,7 @@ theorem SC2.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
     by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.sk, by rw [hr.mem]; exact h.mu, h.pre,
-    by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3, by rw [hr.mem]; exact h.cache⟩
+    by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3, by rw [hr.mem]; exact h.rows⟩
 
 /-! ## Two runs -/
 
@@ -1050,6 +1050,146 @@ theorem expandA_tr :
     fun x y x' y' _ fx fy _ => by show _ = _; rw [fx, fy]) ?_
   simpa using rr_seqR (R := fun e => RR p STK (IA p STK · e) E24) (p.k * p.ℓ) 0
     fun e _ he => sampleE_tr hP hF hS (by omega_using [he])
+
+/-! ## `Â`, sampled or copied -/
+
+/-- `Â` done: sampled, or copied from the rows. -/
+structure MA (p : Params) (STK : Nat) (σ s : State) : Prop where
+  sc : SC1 p STK σ s
+  r01 : s.gpr .s4 = 0 ∨ s.gpr .s4 = 1
+  ok : s.gpr .s4 = 1 → (∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome) ∧
+    ∀ e < p.k * p.ℓ, PolyIs s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e))) (aVal p σ e)
+  bad : s.gpr .s4 = 0 → ∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e) = none
+
+/-- The first `r` rows of `Â` copied. -/
+structure MR (p : Params) (STK r : Nat) (σ s : State) : Prop where
+  sc : SC1 p STK σ s
+  s4 : s.gpr .s4 = 1
+  s3 : s.gpr .s3 ≠ 0
+  A : ∀ e < p.ℓ * r, PolyIs s.mem ((slay1 p STK σ).A 0 (oP (aBase p + e))) (aVal p σ e)
+
+omit hP hF hS in
+/-- The selection in `s3` is the rows' pointer, if it is not zero. -/
+theorem sel_rows {σ : State} (h : SPre p STK σ) (h3 : cSel σ ≠ 0) :
+    cSel σ = sRows σ ∧ sRLen σ = 1024 * (p.k * (p.ℓ + 1)) ∧
+      Proof.MlDsa.Rows p (rhoOf p σ) (Proof.MlDsa.Sign.t0F p (skOf p σ)) σ.mem (sRows σ) := by
+  have h6 : σ.gpr .a6 ≠ 0 := fun e6 => by
+    rw [cSel, ite_eq_left_of_eq_true _ _ (eq_true e6)] at h3; exact h3 rfl
+  obtain ⟨hl, hc⟩ := h.rows.resolve_left h6
+  exact ⟨by rw [cSel, ite_eq_right_of_eq_false _ _ (eq_false h6)], hl, hc⟩
+
+omit hP hS in
+theorem restoreA_ok {r : Nat} (hr : r < p.k) {σ s : State} (h : MR p STK r σ s) :
+    WP isa (restoreA p r) s (MR p STK (r + 1) σ) := by
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  have hs := h.sc.site
+  have hp := h.sc.pre
+  have hL := hs.ok
+  obtain ⟨hsel, hlen, hrows⟩ := sel_rows hp (by rw [← h.sc.s3]; exact h.s3)
+  have hm : p.ℓ * (r + 1) ≤ p.k * p.ℓ := by rw [Nat.mul_comm p.k]; exact Nat.mul_le_mul_left _ hr
+  rw [Nat.mul_succ] at hm
+  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
+  have hsz : 1024 * (p.k * (p.ℓ + 1)) ≤ 1024 * 64 := by
+    rw [Nat.mul_add, Nat.mul_one]; omega_using [hkl, hk]
+  unfold restoreA
+  refine WP.mono (CacheCopy.rowCopy_ok hs (c := sRows σ) (N := 1024 * (p.k * (p.ℓ + 1)))
+    (off := 1024 * ((p.ℓ + 1) * r + 1)) (o := oP (aBase p + p.ℓ * r)) (len := 1024 * p.ℓ)
+    (by rw [h.sc.s3, hsel]) (by rw [h.sc.rd, hp.rd, ← hlen]; simp) (by rw [← hlen]; exact hp.d_cx)
+    hoff (by omega_using [hoff, hsz])
+    (by rw [slay1_size0]; have := hF.scr; simp only [oP, aBase]; omega_using [this, hm])
+    (by simp only [oP, aBase]; omega_using [hm, hkl, hk, hl]) (by omega_using [hl])) fun s' ⟨k', hb⟩ => ?_
+  refine ⟨h.sc.keep k' (by ssep hF [sc1Chk]), (k'.cs .s4 (by decide)).trans h.s4,
+    by rw [k'.cs .s3 (by decide)]; exact h.s3, fun e he => ?_⟩
+  rcases (by omega_using [] : e < p.ℓ * r ∨ p.ℓ * r ≤ e) with he' | he'
+  · exact polyIs_keepW hL k'.frame (by ssep hF) (by decide) rfl (h.A e he')
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le he'
+  have hj : j < p.ℓ := by rw [Nat.mul_succ] at he; omega_using [he]
+  have hR := hrows.mat r hr j hj
+  have hq := Proof.MlDsa.poly_of_copy (m := σ.mem) (src := sRows σ + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1))) (j := j)
+    (hb.trans (Proof.MlDsa.bytes_part (hlen ▸ h.sc.rows) hoff))
+    (by omega_using [hj])
+    (by rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.mul_add]; exact hR)
+  have e1 : (p.ℓ * r + j) / p.ℓ = r := by
+    rw [Nat.mul_add_div (by omega_using [hl]), Nat.div_eq_of_lt hj, Nat.add_zero]
+  have e2 : (p.ℓ * r + j) % p.ℓ = j := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+  rw [aVal, e1, e2]
+  have ea : (slay1 p STK σ).A 0 (oP (aBase p + (p.ℓ * r + j))) =
+      (slay1 p STK σ).A 0 (oP (aBase p + p.ℓ * r)) + BitVec.ofNat 64 (1024 * j) := by
+    simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add, oP]
+    congr 2; omega_using []
+  rw [ea]; exact hq
+
+omit hP hS in
+theorem restoreAll_ok {σ s : State} (h : SC1 p STK σ s) (h1 : s.gpr .s4 = 1) (h3 : s.gpr .s3 ≠ 0) :
+    WP isa (seqR (restoreA p) 0 p.k) s fun s' => MA p STK σ s' ∧ s'.gpr .s4 = 1 := by
+  have hl := hF.l
+  obtain ⟨-, -, hrows⟩ := sel_rows h.pre (by rw [← h.s3]; exact h3)
+  refine WP.mono (wp_seqR (I := fun r => MR p STK r σ) p.k 0
+    (fun r _ hr _ hs => restoreA_ok hF (by omega_using [hr]) hs) s
+    ⟨h, h1, h3, fun _ he => absurd he (by rw [Nat.mul_zero]; exact Nat.not_lt_zero _)⟩) fun s' h' => ?_
+  rw [Nat.zero_add] at h'
+  refine ⟨⟨h'.sc, .inr h'.s4, fun _ => ⟨fun e he => ?_, fun e he => h'.A e (by rw [Nat.mul_comm]; exact he)⟩,
+    fun h0 => absurd (h0.symm.trans h'.s4) (by decide)⟩, h'.s4⟩
+  have := hrows.some (e / p.ℓ) (Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)) (e % p.ℓ)
+    (Nat.mod_lt _ (by omega_using [hl]))
+  rw [seedE, this]; rfl
+
+omit hP hF hS in
+theorem IA.ma {σ s : State} (h : IA p STK σ (p.k * p.ℓ) s) : MA p STK σ s := ⟨h.sc, h.r01, h.ok, h.bad⟩
+
+theorem matrix_ok {σ s : State} (h : SC1 p STK σ s) (h1 : s.gpr .s4 = 1) : WP isa (matrix P p) s (MA p STK σ) := by
+  unfold matrix
+  exact WP.ite _ (Steps.eval_nonzero s .s3)
+    (fun hb => WP.mono (restoreAll_ok hF h h1 (by simpa using hb)) fun _ h => h.1)
+    fun _ => WP.mono (expandA_ok hP hF hS h h1) fun _ h => h.ma
+
+omit hP hS in
+theorem restoreAll_tr :
+    RelCT isa (fun x y : State => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11 ∧
+        ∃ σ₁ σ₂, MR p STK 0 σ₁ x ∧ MR p STK 0 σ₂ y) (seqR (restoreA p) 0 p.k) fun _ _ => True := by
+  have hk := hF.k; have hl := hF.l; have hkl := hF.kl
+  have hsz : 1024 * (p.k * (p.ℓ + 1)) ≤ 1024 * 64 := by
+    rw [Nat.mul_add, Nat.mul_one]; omega_using [hkl, hk]
+  refine RelCT.mono (rr_seqR (R := fun r (x y : State) => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11 ∧
+        ∃ σ₁ σ₂, MR p STK r σ₁ x ∧ MR p STK r σ₂ y) p.k 0 fun r _ hr => ?_) (fun _ _ h => h) fun _ _ _ => trivial
+  have hr : r < p.k := by omega_using [hr]
+  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
+  have hm : p.ℓ * (r + 1) ≤ p.k * p.ℓ := by rw [Nat.mul_comm p.k]; exact Nat.mul_le_mul_left _ hr
+  rw [Nat.mul_succ] at hm
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨e0, e3, e11, σ₁, σ₂, h₁, h₂⟩ x₁ x₂
+  obtain ⟨_, u₁, f₁, g₁⟩ := restoreA_ok hF hr h₁
+  obtain ⟨_, u₂, f₂, g₂⟩ := restoreA_ok hF hr h₂
+  obtain ⟨-, rfl⟩ := Exec.det x₁ f₁
+  obtain ⟨-, rfl⟩ := Exec.det x₂ f₂
+  refine ⟨(CacheCopy.rowCopy_tr (off := 1024 * ((p.ℓ + 1) * r + 1)) (o := oP (aBase p + p.ℓ * r)) (len := 1024 * p.ℓ)
+    (by omega_using [hoff, hsz]) (by simp only [oP, aBase]; omega_using [hm, hkl, hk, hl])
+    (P := fun x y => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11) (fun _ _ h => h)
+    s₁ s₂ t₁ t₂ _ _ ⟨e0, e3, e11⟩ x₁ x₂).1, ?_, ?_, ?_, σ₁, σ₂, g₁, g₂⟩
+  · rw [g₁.sc.sp, g₂.sc.sp, ← h₁.sc.sp, ← h₂.sc.sp, e0]
+  · rw [g₁.sc.s3, g₂.sc.s3, ← h₁.sc.s3, ← h₂.sc.s3, e3]
+  · rw [g₁.sc.site.s11, g₂.sc.site.s11, ← h₁.sc.site.s11, ← h₂.sc.site.s11, e11]
+
+theorem matrix_tr :
+    RelCT isa (RR p STK (fun σ s => SC1 p STK σ s ∧ s.gpr .s4 = 1) fun _ _ => True) (matrix P p)
+      (RR p STK (MA p STK) E24) := by
+  unfold matrix
+  refine RelCT.ite (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, _⟩ => by
+    rw [Steps.eval_nonzero, Steps.eval_nonzero, h₁.1.s3, h₂.1.s3, cSel_pub pub]) ?_ ?_
+  · refine RelCT.mono (stepRR (I := fun σ s => (SC1 p STK σ s ∧ s.gpr .s4 = 1) ∧ s.gpr .s3 ≠ 0) (E := fun _ _ => True)
+      (J := MA p STK) (F := fun _ s' => s'.gpr .s4 = 1) (E' := E24)
+      (fun σ s _ h => restoreAll_ok hF h.1.1 h.1.2 h.2)
+      (RelCT.mono (restoreAll_tr (STK := STK) hF) (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, _⟩ => ?_) fun _ _ h => h)
+      fun x y x' y' _ fx fy _ => by show _ = _; rw [fx, fy]) (fun x y ⟨⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, _⟩, hb⟩ => ?_)
+      fun _ _ h => h
+    · rw [Steps.eval_nonzero] at hb
+      have hx : x.gpr .s3 ≠ 0 := by simpa using hb
+      exact ⟨⟨σ₁, σ₂, p₁, p₂, pub, ⟨h₁, hx⟩, h₂, by rw [h₂.1.s3, ← cSel_pub pub, ← h₁.1.s3]; exact hx⟩, trivial⟩
+    · refine ⟨by rw [h₁.1.1.sp, h₂.1.1.sp, pub.1], by rw [h₁.1.1.s3, h₂.1.1.s3, cSel_pub pub],
+        by rw [h₁.1.1.site.s11, h₂.1.1.site.s11, slay1_pub pub], σ₁, σ₂,
+        ⟨h₁.1.1, h₁.1.2, h₁.2, fun _ he => absurd he (by rw [Nat.mul_zero]; exact Nat.not_lt_zero _)⟩,
+        ⟨h₂.1.1, h₂.1.2, h₂.2, fun _ he => absurd he (by rw [Nat.mul_zero]; exact Nat.not_lt_zero _)⟩⟩
+  · exact RelCT.mono (expandA_tr hP hF hS) (fun _ _ h => h.1)
+      fun x y ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩, e⟩ => ⟨⟨σ₁, σ₂, p₁, p₂, pub, h₁.ma, h₂.ma⟩, e⟩
 
 end
 

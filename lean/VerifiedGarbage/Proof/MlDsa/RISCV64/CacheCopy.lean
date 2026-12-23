@@ -3,7 +3,11 @@ module
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.CacheCopy
 public import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Base
 public import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Piece
+public import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Site
 public import VerifiedGarbage.Proof.MlDsa.Pack.Written
+import VerifiedGarbage.Proof.MlDsa.RowsContract
+import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
+import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.RISCV64.Loops
 import VerifiedGarbage.Proof.MlKem.RISCV64.Common
 import VerifiedGarbage.Proof.Framework.Offset
@@ -17,7 +21,7 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 
 public import VerifiedGarbage.TCB.RISCV64.Target
 /-!
-# ML-DSA on RISC-V: polynomials copied from a key's cache
+# ML-DSA on RISC-V: polynomials copied from a key's rows
 
 `cacheCopy off dst len` (`Impl/MlDsa/RISCV64/CacheCopy.lean`) moves
 `s3 + off`, the pointer `dst` and `len` into `a0`–`a2` (`block_ok`), then
@@ -113,6 +117,47 @@ theorem cacheCopy_tr {P : State → State → Prop}
   · rw [g₁.2.2.1, g₂.2.2.1]
 
 end
+
+/-! ## Copies from a key's rows to the working space -/
+
+/-- The copy's arguments, to `scratch + o`. -/
+theorem rowGlue {o len : Nat} (h : o + len < 2 ^ 31 - 2048) : glueOk (cArgs (.s11, o) len) = true := by
+  simp only [glueOk, cArgs, KeyGen.argReg, KeyGen.argOk, List.all_cons, List.all_nil, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨⟨by decide, by decide, by omega_using [h]⟩, ⟨by decide, by omega_using [h]⟩, trivial⟩
+
+/-- `len` bytes at `off` of the `N` bytes at `c`, in `s3`, which are only read, to `scratch + o`. -/
+theorem rowCopy_ok {L : Proof.MlKem.RISCV64.Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : KeyGen.Site L Wb STK s)
+    {c : Addr} {N off o len : Nat} (h3 : s.gpr .s3 = c) (hr : (⟨c, N⟩ : Region) ∈ s.rd) (hd : (L.buf 0).Disjoint ⟨c, N⟩)
+    (ho : off + len ≤ N) (ho31 : off < 2 ^ 31 - 2048) (hb : o + len ≤ L.size 0)
+    (hb31 : o + len < 2 ^ 31 - 2048) (h0 : 0 < len) :
+    WP isa (cacheCopy off (.s11, o) len) s fun s' =>
+      Proof.MlKem.RISCV64.Kept (L.RL [(0, o, len)]) s s' ∧
+      bytesAt s'.mem (L.A 0 o) len = bytesAt s.mem (c + BitVec.ofNat 64 off) len := by
+  have hS : s.gpr .s3 + BitVec.ofNat 64 off = c + BitVec.ofNat 64 off := by rw [h3]
+  have hD : s.gpr .s11 + BitVec.ofNat 64 o = L.A 0 o := by rw [hs.s11]
+  have csub : Region.Sub ⟨c + BitVec.ofNat 64 off, len⟩ ⟨c, N⟩ := Offset.sub_base _ ho
+  refine WP.mono (cacheCopy_ok (off := off) (dst := (.s11, o)) (len := len) (s := s) ho31 (rowGlue hb31)
+    (by omega_using [hb31]) h0
+    (by show Region.Disjoint ⟨s.gpr .s3 + _, len⟩ ⟨s.gpr .s11 + BitVec.ofNat 64 o, len⟩
+        rw [hS, hD]; exact ((hd.sub_left (Proof.MlKem.RISCV64.Lay.R_sub (L := L) (i := 0) hb)).sub_right csub).symm)
+    (Covers.of_sub fun r hr' => by
+      rw [List.mem_singleton] at hr'; subst hr'
+      exact ⟨⟨c, N⟩, List.mem_append_left _ hr, off, by rw [hS], ho⟩)
+    (by show Covers [⟨s.gpr .s11 + BitVec.ofNat 64 o, len⟩] s.wr
+        rw [hD]; exact Proof.MlKem.RISCV64.Lay.covers (hs.cw 0 hs.w0 (by decide)) hb))
+    fun s' ⟨cs, rd', wr', sp', fr, hb'⟩ => ?_
+  change Frame [⟨s.gpr .s11 + BitVec.ofNat 64 o, len⟩] _ _ at fr
+  change bytesAt s'.mem (s.gpr .s11 + BitVec.ofNat 64 o) len = _ at hb'
+  rw [hD] at fr hb'
+  rw [hS] at hb'
+  exact ⟨⟨cs, sp', rd', wr', fr⟩, hb'⟩
+
+/-- Two runs that agree on the stack pointer, `s3` and `scratch` leak the same. -/
+theorem rowCopy_tr {off o len : Nat} (ho31 : off < 2 ^ 31 - 2048) (hb31 : o + len < 2 ^ 31 - 2048)
+    {P : State → State → Prop}
+    (hP : ∀ x y, P x y → x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11) :
+    RelCT isa P (cacheCopy off (.s11, o) len) fun _ _ => True :=
+  cacheCopy_tr ho31 (rowGlue hb31) hP
 
 /-! ## Copies between pointers of the layout -/
 

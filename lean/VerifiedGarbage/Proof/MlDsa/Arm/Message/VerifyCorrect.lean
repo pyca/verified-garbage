@@ -8,7 +8,6 @@ import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
 import VerifiedGarbage.Proof.MlDsa.Arm.Message.Hash
 
@@ -20,7 +19,7 @@ section
 # ML-DSA on ARMv7, `verify_message_cached`: the call of the verification function on `μ`
 
 Untrusted: everything here is checked by Lean. Any code verified against
-`Verify.verifyE p prepared 52` (`vg_mldsa*_verify` with an encoded key, or
+`Verify.verifyE p kf 52` (`vg_mldsa*_verify` with an encoded key, or
 `vg_mldsa*_verify_prepared` with a prepared one) whose frames use at most 52
 bytes of stack (`VerifyFn`): its call on the key, `μ` at `X + 840`, `sig` and
 the first `scratchWords p` words of `scratch` (`verifyCall_ok`), after which
@@ -35,43 +34,44 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- A verification function on `μ` that `verify_message_cached` can call. -/
-structure VerifyFn (p : Params) (prepared : Bool) (c : Prog isa) : Prop where
-  ok : ∀ s, (Verify.verifyE p prepared 52).pre s → ∃ t s', Exec isa c s t s' ∧ Arm.target.abiPreserved s s' ∧
-    (Verify.verifyE p prepared 52).post s s'
-  ct : ConstantTime isa (Verify.verifyE p prepared 52).pre (Verify.verifyE p prepared 52).pub c
+structure VerifyFn (p : Params) (kf : KeyForm) (c : Prog isa) : Prop where
+  ok : ∀ s, (Verify.verifyE p kf 52).pre s → ∃ t s', Exec isa c s t s' ∧ Arm.target.abiPreserved s s' ∧
+    (Verify.verifyE p kf 52).post s s'
+  ct : ConstantTime isa (Verify.verifyE p kf 52).pre (Verify.verifyE p kf 52).pub c
   su : stackUse c ≤ 52
 
-/-- The precondition of `Verify.verifyE p prepared 52`, from its facts. -/
-theorem verifyC_pre {p : Params} {prepared : Bool} {E : State} (sp : 52 ≤ E.sp.toNat)
-    (rd : E.rd = [⟨State.addr (E.gpr .r0), publicKeyLen p prepared⟩, ⟨State.addr (E.gpr .r1), 64⟩,
+/-- The precondition of `Verify.verifyE p kf 52`, from its facts. -/
+theorem verifyC_pre {p : Params} {kf : KeyForm} {E : State} (sp : 52 ≤ E.sp.toNat)
+    (rd : E.rd = [⟨State.addr (E.gpr .r0), keySize p p.pkLen kf⟩, ⟨State.addr (E.gpr .r1), 64⟩,
       ⟨State.addr (E.gpr .r2), p.sigLen⟩])
     (wr : E.wr = [⟨State.addr (E.gpr .r3), sScr p⟩])
-    (d03 : Region.Disjoint ⟨State.addr (E.gpr .r0), publicKeyLen p prepared⟩ ⟨State.addr (E.gpr .r3), sScr p⟩)
+    (d03 : Region.Disjoint ⟨State.addr (E.gpr .r0), keySize p p.pkLen kf⟩ ⟨State.addr (E.gpr .r3), sScr p⟩)
     (d13 : Region.Disjoint ⟨State.addr (E.gpr .r1), 64⟩ ⟨State.addr (E.gpr .r3), sScr p⟩)
     (d23 : Region.Disjoint ⟨State.addr (E.gpr .r2), p.sigLen⟩ ⟨State.addr (E.gpr .r3), sScr p⟩)
-    (k0 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 52, 52⟩ ⟨State.addr (E.gpr .r0), publicKeyLen p prepared⟩)
+    (k0 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 52, 52⟩ ⟨State.addr (E.gpr .r0), keySize p p.pkLen kf⟩)
     (k1 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 52, 52⟩ ⟨State.addr (E.gpr .r1), 64⟩)
     (k2 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 52, 52⟩ ⟨State.addr (E.gpr .r2), p.sigLen⟩)
     (k3 : Region.Disjoint ⟨State.addr E.sp - BitVec.ofNat 64 52, 52⟩ ⟨State.addr (E.gpr .r3), sScr p⟩)
-    (n0 : (E.gpr .r0).toNat + publicKeyLen p prepared ≤ 2 ^ 32) (n1 : (E.gpr .r1).toNat + 64 ≤ 2 ^ 32)
+    (n0 : (E.gpr .r0).toNat + keySize p p.pkLen kf ≤ 2 ^ 32) (n1 : (E.gpr .r1).toNat + 64 ≤ 2 ^ 32)
     (n2 : (E.gpr .r2).toNat + p.sigLen ≤ 2 ^ 32) (n3 : (E.gpr .r3).toNat + sScr p ≤ 2 ^ 32)
-    (hk : PublicKeyOk p prepared E.mem (State.addr (E.gpr .r0))) :
-    (Verify.verifyE p prepared 52).pre E :=
+    (hk : PublicHolds p kf E.mem (State.addr (E.gpr .r0))) :
+    (Verify.verifyE p kf 52).pre E :=
   ⟨sp, rd, wr, d03, d13, d23, k0, k1, k2, k3, n0, n1, n2, n3, hk⟩
 
 /-- The arguments of the call of the verification function on `μ`. -/
 abbrev verifyArgs : List (Reg × Arg) := [(.r0, .slot fKey), (.r1, .off oMU), (.r2, .slot fSig), (.r3, .slot fScr)]
 
 section
-variable {p : Params} {prepared : Bool} {L : Lay}
+variable {p : Params} {kf : KeyForm} {L : Lay}
 
 /-- What a layout of `verify_message_cached` says of
 the key, `sig` and `scratch`, beyond `Lay.Ok`. -/
-structure VFacts (p : Params) (prepared : Bool) (L : Lay) : Prop where
-  key : L.keyLen = publicKeyLen p prepared
+structure VFacts (p : Params) (kf : KeyForm) (L : Lay) : Prop where
+  key : L.keyLen = keySize p p.pkLen kf
   scrLen : L.scrLen = mScrLen p
   hE : L.E = oE p
   xSig : L.SC.Disjoint ⟨State.addr L.sig, p.sigLen⟩
@@ -79,24 +79,24 @@ structure VFacts (p : Params) (prepared : Bool) (L : Lay) : Prop where
   nSig : L.sig.toNat + p.sigLen ≤ 2 ^ 32
   inSig : (⟨State.addr L.sig, p.sigLen⟩ : Region) ∈ L.rd
 
-theorem CPre.vfacts {s : State} (h : CPre p prepared s) : VFacts p prepared (clay p prepared s) :=
+theorem CPre.vfacts {s : State} (h : CPre p kf s) : VFacts p kf (clay p kf s) :=
   ⟨rfl, rfl, rfl, h.sigScr.symm, h.stkSig, h.nSig, by simp [clay, h.rd]⟩
 
 /-- The regions the verification function on `μ` reads and writes. -/
-abbrev verifyRd (p : Params) (prepared : Bool) (L : Lay) : List Region :=
-  [⟨State.addr L.key, publicKeyLen p prepared⟩, ⟨L.MU, 64⟩, ⟨State.addr L.sig, p.sigLen⟩]
+abbrev verifyRd (p : Params) (kf : KeyForm) (L : Lay) : List Region :=
+  [⟨State.addr L.key, keySize p p.pkLen kf⟩, ⟨L.MU, 64⟩, ⟨State.addr L.sig, p.sigLen⟩]
 abbrev verifyWr (p : Params) (L : Lay) : List Region := [⟨State.addr L.scr, sScr p⟩]
 
-theorem VFacts.sub (F : VFacts p prepared L) : Region.Sub ⟨State.addr L.scr, sScr p⟩ L.SC := by
+theorem VFacts.sub (F : VFacts p kf L) : Region.Sub ⟨State.addr L.scr, sScr p⟩ L.SC := by
   show Region.Sub _ ⟨_, L.scrLen⟩
   rw [F.scrLen]; exact sScr_sub p _
 
-theorem VFacts.inKey (F : VFacts p prepared L) (hL : L.Ok) :
-    (⟨State.addr L.key, publicKeyLen p prepared⟩ : Region) ∈ L.rd := by
+theorem VFacts.inKey (F : VFacts p kf L) (hL : L.Ok) :
+    (⟨State.addr L.key, keySize p p.pkLen kf⟩ : Region) ∈ L.rd := by
   have := hL.inKey; simp only [Lay.KEY, F.key] at this; exact this
 
 /-- The working space of the function on `μ` is writable. -/
-theorem VFacts.wScr (F : VFacts p prepared L) (hL : L.Ok) : ∃ R ∈ L.wr, Within ⟨State.addr L.scr, sScr p⟩ R :=
+theorem VFacts.wScr (F : VFacts p kf L) (hL : L.Ok) : ∃ R ∈ L.wr, Within ⟨State.addr L.scr, sScr p⟩ R :=
   ⟨_, hL.inSC, within_base _ (by show sScr p ≤ L.scrLen; rw [F.scrLen, mScr_eq]; simp only [sScr, oE]; omega_using [])⟩
 
 /-- The registers after the moves of the arguments. -/
@@ -116,14 +116,14 @@ theorem verifyRegs_of (hL : L.Ok) {g : Reg → BitVec 32} {m₀ : Mem} {t t1 : S
   exact ⟨e0, e1, e2, e3⟩
 
 /-- The precondition of the verification function on `μ`, on entry to it. -/
-theorem verifyK_pre (hL : L.Ok) (F : VFacts p prepared L) {g : Reg → BitVec 32}
+theorem verifyK_pre (hL : L.Ok) (F : VFacts p kf L) {g : Reg → BitVec 32}
     {m₀ : Mem} {t t1 : State} (hc : Ctx L g m₀ t)
     (hA : ∀ da ∈ verifyArgs, t1.gpr da.1 = da.2.val t) (hsp1 : t1.sp = L.SP)
-    (hk : PublicKeyOk p prepared t1.mem (State.addr L.key)) :
-    (Verify.verifyE p prepared 52).pre (t1.callEntry.withRegions (verifyRd p prepared L) (verifyWr p L)) := by
+    (hk : PublicHolds p kf t1.mem (State.addr L.key)) :
+    (Verify.verifyE p kf 52).pre (t1.callEntry.withRegions (verifyRd p kf L) (verifyWr p L)) := by
   obtain ⟨e0, e1, e2, e3⟩ := verifyRegs_of hL hc hA
   have hsub := F.sub
-  generalize hE : t1.callEntry.withRegions (verifyRd p prepared L) (verifyWr p L) = E
+  generalize hE : t1.callEntry.withRegions (verifyRd p kf L) (verifyWr p L) = E
   have gr : ∀ {r : Reg}, r ∉ linkRegs → E.gpr r = t1.gpr r := fun hr => by
     rw [← hE, State.withRegions_gpr, State.callEntry_gpr _ hr]
   have g0 : E.gpr .r0 = L.key := by rw [gr (by decide), e0]
@@ -131,7 +131,7 @@ theorem verifyK_pre (hL : L.Ok) (F : VFacts p prepared L) {g : Reg → BitVec 32
   have g2 : E.gpr .r2 = L.sig := by rw [gr (by decide), e2]
   have g3 : E.gpr .r3 = L.scr := by rw [gr (by decide), e3]
   have gsp : E.sp = L.SP := by rw [← hE, State.withRegions_sp, State.callEntry_sp, hsp1]
-  have grd : E.rd = verifyRd p prepared L := by rw [← hE]; rfl
+  have grd : E.rd = verifyRd p kf L := by rw [← hE]; rfl
   have gm : E.mem = t1.mem := by rw [← hE, State.withRegions_mem, State.callEntry_mem]
   have gwr : E.wr = verifyWr p L := by rw [← hE]; rfl
   have xKey := hL.xKey; have kKey := hL.kKey; have nKey := hL.nKey
@@ -154,9 +154,9 @@ theorem verifyK_pre (hL : L.Ok) (F : VFacts p prepared L) {g : Reg → BitVec 32
   · exact hk
 
 /-- The call of the verification function on `μ`. -/
-theorem verifyCall_ok {n : String} {c : Prog isa} (hV : VerifyFn p prepared c) (hL : L.Ok) (F : VFacts p prepared L)
+theorem verifyCall_ok {n : String} {c : Prog isa} (hV : VerifyFn p kf c) (hL : L.Ok) (F : VFacts p kf L)
     {g : Reg → BitVec 32} {m₀ : Mem} {t : State} (hc : Ctx L g m₀ t)
-    (hk : PublicKeyOk p prepared t.mem (State.addr L.key)) :
+    (hk : PublicHolds p kf t.mem (State.addr L.key)) :
     WP isa (.seq (.block (setArgs verifyArgs)) (.call n c)) t fun s' => Fin L g s' ∧
       (let w := fun b => verifyMu p b (bytesAt t.mem (State.addr L.key) p.pkLen)
           (bytesAt t.mem L.MU 64) (bytesAt t.mem (State.addr L.sig) p.sigLen);
@@ -195,8 +195,8 @@ theorem verifyCall_ok {n : String} {c : Prog isa} (hV : VerifyFn p prepared c) (
   refine ⟨⟨hrd.trans hc1.rd, hwr.trans hc1.wr, hsp.trans hc1.sp, (hcs .r7 (by decide) (by decide)).trans hc1.r7,
     fun r hr h7 hl => (hcs r hr hl).trans (hc1.cs r hr h7 hl),
     (hsv 0 (by omega_using [])).trans hc1.s7, (hsv 4 (by omega_using [])).trans hc1.sLR⟩, ?_⟩
-  have hpost' : Verify.VOut p (t1.callEntry.withRegions (verifyRd p prepared L) (verifyWr p L))
-      ((s'.withRegions (verifyRd p prepared L) (verifyWr p L)).gpr .r0) := hpost
+  have hpost' : Verify.VOut p (t1.callEntry.withRegions (verifyRd p kf L) (verifyWr p L))
+      ((s'.withRegions (verifyRd p kf L) (verifyWr p L)).gpr .r0) := hpost
   unfold Verify.VOut Verify.vv at hpost'
   simp only [Verify.pkOf, Verify.muOf, Verify.sgOf, Verify.vPk, Verify.vMu, Verify.vSg, State.withRegions_gpr,
     State.withRegions_mem, State.callEntry_mem, State.callEntry_gpr _ (show Reg.r0 ∉ linkRegs by decide),
@@ -232,10 +232,11 @@ namespace VG.Proof.MlDsa.Arm.Message
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The words on the stack of a state satisfying `CPre` are readable. -/
-theorem CPre.args {p : Params} {prepared : Bool} {s : State} (h : CPre p prepared s) {o : Nat} (ho : o + 4 ≤ 16) :
+theorem CPre.args {p : Params} {kf : KeyForm} {s : State} (h : CPre p kf s) {o : Nat} (ho : o + 4 ≤ 16) :
     InRegions (s.rd ++ s.wr) (State.addr (s.sp + BitVec.ofNat 32 o)) 4 := by
   refine ⟨rArgs s 16, by simp [h.rd], ?_⟩
   simp only [rArgs, stackArgAddr0]
@@ -244,9 +245,9 @@ theorem CPre.args {p : Params} {prepared : Bool} {s : State} (h : CPre p prepare
 
 /-- The entry of `verify_message_cached`, from a state with the registers,
 permissions and memory of an entry state. -/
-theorem enterC_ok {p : Params} {prepared : Bool} (hp : p ∈ params) {s s1 : State} (h : CPre p prepared s)
+theorem enterC_ok {p : Params} {kf : KeyForm} (hp : p ∈ params) {s s1 : State} (h : CPre p kf s)
     (h8 : (stackArg s 0).toNat < 256) (o1 : Only [.r12] s s1) :
-    WP isa (.block (enter 8 p cachedLoads)) s1 fun t => Ctx (clay p prepared s) s1.gpr s1.mem t := by
+    WP isa (.block (enter 8 p cachedLoads)) s1 fun t => Ctx (clay p kf s) s1.gpr s1.mem t := by
   have hs1 : ∀ o, o + 4 ≤ 16 → s1.mem.readW (State.addr (s1.sp + BitVec.ofNat 32 o)) 32 =
       s.mem.readW (State.addr (s.sp + BitVec.ofNat 32 o)) 32 := fun _ _ => by rw [o1.mem, o1.sp]
   exact enter_ok (clay_ok hp h h8) rfl (nA := 16) (by decide) (Nat.le_refl _) (o1.sp)
@@ -280,8 +281,8 @@ theorem TrSide.side {L : Lay} (hL : L.Ok) (h : TrSide L) :
     h.x.symm.sub_right (hL.sub_sc (by omega_using [] : 200 + 640 ≤ 1024)), h.k⟩
 
 /-- The cached `tr`, as `clay` places it. -/
-theorem CPre.trSide {p : Params} {prepared : Bool} {s : State} (h : CPre p prepared s) :
-    TrSide (clay p prepared s) :=
+theorem CPre.trSide {p : Params} {kf : KeyForm} {s : State} (h : CPre p kf s) :
+    TrSide (clay p kf s) :=
   ⟨by simp [clay, h.rd], h.scrTr, h.stkTr, h.nTr⟩
 
 theorem Ctx.trV {L : Lay} {g : Reg → BitVec 32} {m₀ : Mem} {t : State} (hc : Ctx L g m₀ t) (hL : L.Ok) :
@@ -299,8 +300,8 @@ theorem muHashC_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 32} {m₀ : Mem} {t
     (fun t' hc' => hc'.trV hL) a b c d e) fun t' ⟨hc', hμ⟩ => ⟨hc', ?_⟩
   rw [hμ, hc.bytesAt_eq hT.x hT.k (by decide)]
 
-theorem verifyMessageCached_wp {p : Params} {prepared : Bool} {n : String} {c : Prog isa}
-    (hV : VerifyFn p prepared c) (hp : p ∈ params) {s : State} (h : CPre p prepared s) :
+theorem verifyMessageCached_wp {p : Params} {kf : KeyForm} {n : String} {c : Prog isa}
+    (hV : VerifyFn p kf c) (hp : p ∈ params) {s : State} (h : CPre p kf s) :
     WP isa (verifyMessageCached n c p) s fun s' =>
       abiPreserved s s' ∧ (verifyMessageCachedContract p Arm.abi 52).post s s' := by
   unfold verifyMessageCached top
@@ -311,13 +312,11 @@ theorem verifyMessageCached_wp {p : Params} {prepared : Bool} {n : String} {c : 
     refine wp_ite_f hc1 (WP.seq (WP.mono (enterC_ok hp h h8 o1) fun t hc => ?_))
     refine WP.seq (WP.seq (WP.mono (muHashC_ok hL hc h.trSide) fun t₂ ⟨hc₂, hμ⟩ => ?_))
     have hm₀ : s1.mem = s.mem := o1.mem
-    have hkb : bytesAt t₂.mem (State.addr (s.gpr .r0)) (publicKeyLen p prepared) =
-        bytesAt s.mem (State.addr (s.gpr .r0)) (publicKeyLen p prepared) :=
-      (hc₂.bytesAt_eq (p := State.addr (clay p prepared s).key) (n := publicKeyLen p prepared) hL.xKey hL.kKey
+    have hkb : bytesAt t₂.mem (State.addr (s.gpr .r0)) (keySize p p.pkLen kf) =
+        bytesAt s.mem (State.addr (s.gpr .r0)) (keySize p p.pkLen kf) :=
+      (hc₂.bytesAt_eq (p := State.addr (clay p kf s).key) (n := keySize p p.pkLen kf) hL.xKey hL.kKey
         (by have := h.nPk; omega_using [this])).trans (by rw [hm₀]; rfl)
-    have hk : PublicKeyOk p prepared t₂.mem (State.addr (clay p prepared s).key) := fun e => by
-      subst e
-      exact PreparedKey.preparedPublicKey_of_bytes hkb (h.key rfl)
+    have hk : PublicHolds p kf t₂.mem (State.addr (clay p kf s).key) := PublicHolds.congr hkb h.key
     refine WP.mono (verifyCall_ok hV hL h.vfacts hc₂ hk) fun s' ⟨hf, hq⟩ => ?_
     refine WP.mono (leave_ok hL hf) fun s'' ⟨hcs, hsp, hm, hx0, _, _⟩ => ?_
     refine ⟨⟨fun r hr => by rw [hcs r hr]; exact o1.get r (fun e => by
@@ -327,19 +326,19 @@ theorem verifyMessageCached_wp {p : Params} {prepared : Bool} {n : String} {c : 
     rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]
     simp only [verifyInternal, messageRep, pkTr]
     have ek : bytesAt t₂.mem (State.addr (s.gpr .r0)) p.pkLen = bytesAt s.mem (State.addr (s.gpr .r0)) p.pkLen :=
-      (hc₂.bytesAt_eq (p := State.addr (clay p prepared s).key) (n := p.pkLen)
-        (hL.xKey.sub_right (Region.sub_prefix (pkLen_le prepared)))
-        (hL.kKey.sub_right (Region.sub_prefix (pkLen_le prepared)))
-        (by have := h.nPk; have := pkLen_le (p := p) prepared; omega_arith)).trans (by rw [hm₀]; rfl)
+      (hc₂.bytesAt_eq (p := State.addr (clay p kf s).key) (n := p.pkLen)
+        (hL.xKey.sub_right (Region.sub_prefix (pkLen_le kf)))
+        (hL.kKey.sub_right (Region.sub_prefix (pkLen_le kf)))
+        (by have := h.nPk; have := pkLen_le (p := p) kf; omega_arith)).trans (by rw [hm₀]; rfl)
     have es : bytesAt t₂.mem (State.addr (stackArg s 1)) p.sigLen =
         bytesAt s.mem (State.addr (stackArg s 1)) p.sigLen :=
-      (hc₂.bytesAt_eq (p := State.addr (clay p prepared s).sig) (n := p.sigLen) h.sigScr.symm h.stkSig
+      (hc₂.bytesAt_eq (p := State.addr (clay p kf s).sig) (n := p.sigLen) h.sigScr.symm h.stkSig
         (by have := h.nSig; omega_using [this])).trans (by rw [hm₀]; rfl)
-    have etr : bytesAt s1.mem (State.addr (clay p prepared s).rnd) 64 = H (bytesAt s.mem (State.addr (s.gpr .r0)) p.pkLen) 64 := by
+    have etr : bytesAt s1.mem (State.addr (clay p kf s).rnd) 64 = H (bytesAt s.mem (State.addr (s.gpr .r0)) p.pkLen) 64 := by
       rw [hm₀]; exact h.tr
     have hμ' := hμ
     rw [etr, hm₀] at hμ'
-    rw [show (clay p prepared s).key = s.gpr .r0 from rfl, show (clay p prepared s).sig = stackArg s 1 from rfl] at hq
+    rw [show (clay p kf s).key = s.gpr .r0 from rfl, show (clay p kf s).sig = stackArg s 1 from rfl] at hq
     rw [ek, es, hμ'] at hq
     rw [Proof.MlKem.Arm.setWidth_append32, hx0]
     simp only [hdrBytes, Proof.MlKem.bytesAt_length, List.append_assoc] at hq ⊢

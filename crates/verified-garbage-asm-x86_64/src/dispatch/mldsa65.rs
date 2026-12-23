@@ -115,45 +115,50 @@ pub unsafe fn vg_mldsa65_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(pk, tr, scratch) }
 }
 
-/// ML-DSA-65 public-key preparation: with the public key `*pk`, writes to `*prepared` the key, followed by the `k` polynomials `NTT(t₁ · 2^d)` that verification (FIPS 204 Algorithm 8, line 9) computes from it, for `vg_mldsa65_verify_message_prepared`.
+/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 ///
-/// Contract: `VG.Spec.MlDsa.preparePublicKeyContract`. Constant time.
+/// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_prepare_verifying_key_avx2` if the CPU supports its features (`VG_MLDSA65_PREPARE_VERIFYING_KEY_AVX2_FEATURES`); or else `vg_mldsa65_prepare_verifying_key`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_prepare_verifying_key_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES`); `vg_mldsa65_prepare_verifying_key_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_prepare_verifying_key_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
 /// * `pk` must be valid for reads of 1952 bytes.
-/// * `prepared` must be valid for reads and writes of 8096 bytes.
-/// * `scratch` must be valid for reads and writes of 1024 bytes.
+/// * `prepared` must be valid for reads and writes of 38848 bytes.
+/// * `scratch` must be valid for reads and writes of 103424 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 64 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_prepare_verifying_key_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 1952], prepared: *mut [u8; 8096], scratch: *mut [u64; 128]) {
+pub unsafe fn vg_mldsa65_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 1952], prepared: *mut [u8; 38848], scratch: *mut [u64; 12928]) {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(pk: *const [u8; 1952], prepared: *mut [u8; 8096], scratch: *mut [u64; 128]);
+    type Impl = unsafe extern "sysv64" fn(pk: *const [u8; 1952], prepared: *mut [u8; 38848], scratch: *mut [u64; 12928]);
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_PREPARE_VERIFYING_KEY_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_PREPARE_VERIFYING_KEY_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_prepare_verifying_key_avx2;
+            return crate::mldsa65::vg_mldsa65_prepare_verifying_key_matrix_avx512;
         }
-        crate::mldsa65::vg_mldsa65_prepare_verifying_key
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_prepare_verifying_key_matrix_avx2;
+        }
+        crate::mldsa65::vg_mldsa65_prepare_verifying_key_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(pk: *const [u8; 1952], prepared: *mut [u8; 8096], scratch: *mut [u64; 128]) {
+    unsafe extern "sysv64" fn first(pk: *const [u8; 1952], prepared: *mut [u8; 38848], scratch: *mut [u64; 12928]) {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -169,46 +174,51 @@ pub unsafe fn vg_mldsa65_prepare_verifying_key_auto(_dit: verified_garbage_cpu::
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(pk, prepared, scratch) }
 }
 
-/// ML-DSA-65 private-key preparation: with the private key `*sk`, writes to `*prepared` the key, followed by the `ℓ + 2k` polynomials `NTT(s₁)`, `NTT(s₂)` and `NTT(t₀)` that signing (FIPS 204 Algorithm 7, lines 2–4) computes from it, for `vg_mldsa65_sign_message_prepared`.
+/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 ///
-/// Contract: `VG.Spec.MlDsa.prepareSecretKeyContract`. Constant time.
+/// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_prepare_signing_key_avx2` if the CPU supports its features (`VG_MLDSA65_PREPARE_SIGNING_KEY_AVX2_FEATURES`); or else `vg_mldsa65_prepare_signing_key`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_prepare_signing_key_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES`); `vg_mldsa65_prepare_signing_key_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_prepare_signing_key_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
 /// * `sk` must be valid for reads of 4032 bytes.
-/// * `prepared` must be valid for reads and writes of 21440 bytes.
-/// * `scratch` must be valid for reads and writes of 1024 bytes.
+/// * `prepared` must be valid for reads and writes of 40960 bytes.
+/// * `scratch` must be valid for reads and writes of 103424 bytes.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 64 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_prepare_signing_key_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 4032], prepared: *mut [u8; 21440], scratch: *mut [u64; 128]) {
+pub unsafe fn vg_mldsa65_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 4032], prepared: *mut [u8; 40960], scratch: *mut [u64; 12928]) {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 4032], prepared: *mut [u8; 21440], scratch: *mut [u64; 128]);
+    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 4032], prepared: *mut [u8; 40960], scratch: *mut [u64; 12928]);
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_PREPARE_SIGNING_KEY_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_PREPARE_SIGNING_KEY_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_prepare_signing_key_avx2;
+            return crate::mldsa65::vg_mldsa65_prepare_signing_key_matrix_avx512;
         }
-        crate::mldsa65::vg_mldsa65_prepare_signing_key
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES)
+        {
+            return crate::mldsa65::vg_mldsa65_prepare_signing_key_matrix_avx2;
+        }
+        crate::mldsa65::vg_mldsa65_prepare_signing_key_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(sk: *const [u8; 4032], prepared: *mut [u8; 21440], scratch: *mut [u64; 128]) {
+    unsafe extern "sysv64" fn first(sk: *const [u8; 4032], prepared: *mut [u8; 40960], scratch: *mut [u64; 12928]) {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -287,22 +297,22 @@ pub unsafe fn vg_mldsa65_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, mu, rnd, sig, scratch) }
 }
 
-/// ML-DSA-65 signing of an external 64-byte message representative `*mu` with a prepared private key: `vg_mldsa65_sign` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-65 signing of an external 64-byte message representative `*mu` with a private matrix key: `vg_mldsa65_sign` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_prepared_avx512` if the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_AVX512_FEATURES`); `vg_mldsa65_sign_prepared_avx2` if the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_AVX2_FEATURES`); or else `vg_mldsa65_sign_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa65_sign_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_sign_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 21440 bytes.
+/// * `sk` must be valid for reads of 40960 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 103424 bytes.
-/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -310,32 +320,32 @@ pub unsafe fn vg_mldsa65_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_sign_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 21440], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub unsafe fn vg_mldsa65_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 40960], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 21440], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 40960], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_AVX512_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_AVX512_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_sign_prepared_avx512;
+            return crate::mldsa65::vg_mldsa65_sign_prepared_matrix_avx512;
         }
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX2_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_sign_prepared_avx2;
+            return crate::mldsa65::vg_mldsa65_sign_prepared_matrix_avx2;
         }
-        crate::mldsa65::vg_mldsa65_sign_prepared
+        crate::mldsa65::vg_mldsa65_sign_prepared_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(sk: *const [u8; 21440], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+    unsafe extern "sysv64" fn first(sk: *const [u8; 40960], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -415,23 +425,23 @@ pub unsafe fn vg_mldsa65_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, rnd, sig, scratch) }
 }
 
-/// ML-DSA-65 signing with a prepared private key: `vg_mldsa65_sign_message` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-65 signing with a private matrix key: `vg_mldsa65_sign_message` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_avx512` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_AVX512_FEATURES`); `vg_mldsa65_sign_message_prepared_avx2` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_AVX2_FEATURES`); or else `vg_mldsa65_sign_message_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa65_sign_message_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_sign_message_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 21440 bytes.
+/// * `sk` must be valid for reads of 40960 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 104448 bytes.
-/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -439,32 +449,32 @@ pub unsafe fn vg_mldsa65_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_sign_message_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+pub unsafe fn vg_mldsa65_sign_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_AVX512_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_AVX512_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_sign_message_prepared_avx512;
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_matrix_avx512;
         }
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_sign_message_prepared_avx2;
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_matrix_avx2;
         }
-        crate::mldsa65::vg_mldsa65_sign_message_prepared
+        crate::mldsa65::vg_mldsa65_sign_message_prepared_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    unsafe extern "sysv64" fn first(sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -542,54 +552,54 @@ pub unsafe fn vg_mldsa65_sign_message_deterministic_auto(_dit: verified_garbage_
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
 }
 
-/// ML-DSA-65 deterministic signing with a prepared private key: `vg_mldsa65_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-65 deterministic signing with a private matrix key: `vg_mldsa65_sign_message_deterministic` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageDeterministicContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_deterministic_avx512` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_AVX512_FEATURES`); `vg_mldsa65_sign_message_prepared_deterministic_avx2` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_AVX2_FEATURES`); or else `vg_mldsa65_sign_message_prepared_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_sign_message_prepared_deterministic_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES`); `vg_mldsa65_sign_message_prepared_deterministic_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_sign_message_prepared_deterministic_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 21440 bytes.
+/// * `sk` must be valid for reads of 40960 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 104448 bytes.
-/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key` from a private key written by `vg_mldsa65_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_sign_message_prepared_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+pub unsafe fn vg_mldsa65_sign_message_prepared_deterministic_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_AVX512_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_AVX512_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_avx512;
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_matrix_avx512;
         }
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_avx2;
+            return crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_matrix_avx2;
         }
-        crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic
+        crate::mldsa65::vg_mldsa65_sign_message_prepared_deterministic_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(sk: *const [u8; 21440], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
+    unsafe extern "sysv64" fn first(sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 13056]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -665,52 +675,52 @@ pub unsafe fn vg_mldsa65_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *c
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(pk, mu, sig, scratch) }
 }
 
-/// ML-DSA-65 verification of an external 64-byte message representative `*mu` with a prepared public key: `vg_mldsa65_verify` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-65 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa65_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_prepared_avx512` if the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_AVX512_FEATURES`); `vg_mldsa65_verify_prepared_avx2` if the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_AVX2_FEATURES`); or else `vg_mldsa65_verify_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa65_verify_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_VERIFY_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_verify_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 8096 bytes.
+/// * `pk` must be valid for reads of 38848 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 103424 bytes.
-/// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_verify_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub unsafe fn vg_mldsa65_verify_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_AVX512_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_AVX512_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_verify_prepared_avx512;
+            return crate::mldsa65::vg_mldsa65_verify_prepared_matrix_avx512;
         }
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_PREPARED_MATRIX_AVX2_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_verify_prepared_avx2;
+            return crate::mldsa65::vg_mldsa65_verify_prepared_matrix_avx2;
         }
-        crate::mldsa65::vg_mldsa65_verify_prepared
+        crate::mldsa65::vg_mldsa65_verify_prepared_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(pk: *const [u8; 8096], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+    unsafe extern "sysv64" fn first(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -789,55 +799,55 @@ pub unsafe fn vg_mldsa65_verify_message_cached_auto(_dit: verified_garbage_cpu::
     unsafe { core::mem::transmute::<*mut (), Impl>(CHOSEN.load(core::sync::atomic::Ordering::Relaxed))(pk, msg, msg_len, ctx, ctx_len, sig, scratch, tr) }
 }
 
-/// ML-DSA-65 verification with a prepared public key: `vg_mldsa65_verify_message_cached` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-65 verification with a public matrix key: `vg_mldsa65_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyMessageContract`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_message_prepared_avx512` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_AVX512_FEATURES`); `vg_mldsa65_verify_message_prepared_avx2` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_AVX2_FEATURES`); or else `vg_mldsa65_verify_message_prepared`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa65_verify_message_prepared_matrix_avx512` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES`); `vg_mldsa65_verify_message_prepared_matrix_avx2` if the CPU supports its features (`VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES`); or else `vg_mldsa65_verify_message_prepared_matrix`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 8096 bytes.
+/// * `pk` must be valid for reads of 38848 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 104448 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
-/// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 368 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa65_verify_message_prepared_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub unsafe fn vg_mldsa65_verify_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
     // SAFETY: it takes no argument and writes no memory but its stack.
     verified_garbage_cpu::mcdt_entered(unsafe { crate::mcdt::vg_mcdt_enter() });
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_AVX512_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_AVX512_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_verify_message_prepared_avx512;
+            return crate::mldsa65::vg_mldsa65_verify_message_prepared_matrix_avx512;
         }
-        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_AVX2_FEATURES) }
-            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_AVX2_FEATURES)
+        if const { verified_garbage_cpu::target_contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES) }
+            || cpu.contains(crate::mldsa65::VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES)
         {
-            return crate::mldsa65::vg_mldsa65_verify_message_prepared_avx2;
+            return crate::mldsa65::vg_mldsa65_verify_message_prepared_matrix_avx2;
         }
-        crate::mldsa65::vg_mldsa65_verify_message_prepared
+        crate::mldsa65::vg_mldsa65_verify_message_prepared_matrix
     }
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(pk: *const [u8; 8096], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+    unsafe extern "sysv64" fn first(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`

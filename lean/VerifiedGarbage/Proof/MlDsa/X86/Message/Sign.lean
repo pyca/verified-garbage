@@ -492,26 +492,30 @@ theorem pkLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.pkLen ∧ p.pkLen 
 
 /-! ## The key -/
 
-/-- The key a function on messages takes, at argument 0: `len` bytes, and
-what its contract requires of them. -/
+/-- The key a function on messages takes, at argument 0: `len` bytes, what its
+contract requires of them, and what the function may leak of them besides. -/
 structure KeyArg where
   len : Nat
   pre : Mem → Addr → Prop
+  lk : Mem → Addr → List Nat
 
 /-- An encoded key of `len` bytes, of which the contract requires nothing. -/
-abbrev plainKey (len : Nat) : KeyArg := ⟨len, fun _ _ => True⟩
+abbrev plainKey (len : Nat) : KeyArg := ⟨len, fun _ _ => True, fun _ _ => []⟩
 
 /-- A key that begins with an encoded key of `enc` bytes, and whose
-precondition only its own bytes decide. -/
+precondition and leakage only its own bytes decide. -/
 structure KeyArg.Ok (K : KeyArg) (enc : Nat) : Prop where
   ge : 128 ≤ enc
   le : enc ≤ K.len
-  lt : K.len < 2 ^ 16
+  lt : K.len < 2 ^ 17
   congr : ∀ {m m' : Mem} {a : Addr}, Spec.Sha3.bytesAt m' a K.len = Spec.Sha3.bytesAt m a K.len →
     K.pre m a → K.pre m' a
+  lkCongr : ∀ {m m' : Mem} {a : Addr}, Spec.Sha3.bytesAt m' a K.len = Spec.Sha3.bytesAt m a K.len →
+    K.lk m' a = K.lk m a
+  lkLen : ∀ {m m' : Mem} {a a' : Addr}, (K.lk m a).length = (K.lk m' a').length
 
 theorem plainKey_ok {enc : Nat} (h : 128 ≤ enc ∧ enc < 2 ^ 16) : (plainKey enc).Ok enc :=
-  ⟨h.1, Nat.le_refl _, h.2, fun _ h => h⟩
+  ⟨h.1, Nat.le_refl _, Nat.lt_trans h.2 (by decide), fun _ h => h, fun _ => rfl, rfl⟩
 
 /-! ## The contracts, for a key -/
 
@@ -531,7 +535,8 @@ def signKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat :
         (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m' sig p.sigLen))
     (writeArgs := true) (stack := stack)
     (leak := some fun sk mu rnd _sig _scratch m =>
-      signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32))
+      K.lk m sk ++
+        signLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32))
 
 theorem signContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
     signContract p A stack = signKContract p (plainKey p.skLen) A stack := rfl
@@ -552,7 +557,8 @@ def verifyKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat
       (r = 1 ∧ ∃ b, v b = some true) ∨ (r = 0 ∧ v minBounds ≠ some true))
     (writeArgs := true) (stack := stack)
     (leak := some fun pk mu sig _scratch m =>
-      leakBytes (Spec.Sha3.bytesAt m pk p.pkLen ++ Spec.Sha3.bytesAt m mu 64 ++ Spec.Sha3.bytesAt m sig p.sigLen))
+      K.lk m pk ++
+        leakBytes (Spec.Sha3.bytesAt m pk p.pkLen ++ Spec.Sha3.bytesAt m mu 64 ++ Spec.Sha3.bytesAt m sig p.sigLen))
 
 theorem verifyContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
     verifyContract p A stack = verifyKContract p (plainKey p.pkLen) A stack := rfl
@@ -576,7 +582,7 @@ def signMessageKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack 
           (Spec.Sha3.bytesAt m' sig p.sigLen))
     (writeArgs := true) (stack := stack)
     (leak := some fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
-      signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg msgLen.toNat)
+      K.lk m sk ++ signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg msgLen.toNat)
         (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m rnd 32))
 
 theorem signMessageContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
@@ -589,11 +595,11 @@ def verifyMessageKSig (p : Params) (kl : Nat) : Sig where
     ("scratch", .array true .u64 (messageScratchWords p)), ("tr", .array false .u8 64)]
   ret := some .u32
 
-/-- `verifyMessageCachedContract`, with a key of `kl` bytes, of which and of
-`tr` it requires `VP`. -/
-def verifyMessageKContract (p : Params) (kl : Nat) (VP : Mem → Addr → Addr → Prop) {M : ISA} (A : Abi M)
+/-- `verifyMessageCachedContract`, with the key `K`, requiring `VP` of it and
+of `tr`. -/
+def verifyMessageKContract (p : Params) (K : KeyArg) (VP : Mem → Addr → Addr → Prop) {M : ISA} (A : Abi M)
     (stack : Nat := 0) : Contract M :=
-  (verifyMessageKSig p kl).contract A
+  (verifyMessageKSig p K.len).contract A
     (pre := fun pk _msg _msgLen _ctx _ctxLen _sig _scratch tr m => VP m pk tr)
     (post := fun pk msg msgLen ctx ctxLen sig _scratch _tr m _m' r =>
       match formatMessage (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m msg msgLen.toNat) with
@@ -603,7 +609,7 @@ def verifyMessageKContract (p : Params) (kl : Nat) (VP : Mem → Addr → Addr �
         (r = 1 ∧ ∃ b, v b = some true) ∨ (r = 0 ∧ v minBounds ≠ some true))
     (writeArgs := true) (stack := stack)
     (leak := some fun pk msg msgLen ctx ctxLen sig _scratch _tr m =>
-      leakBytes (Spec.Sha3.bytesAt m pk p.pkLen ++ Spec.Sha3.bytesAt m msg msgLen.toNat ++
+      K.lk m pk ++ leakBytes (Spec.Sha3.bytesAt m pk p.pkLen ++ Spec.Sha3.bytesAt m msg msgLen.toNat ++
         Spec.Sha3.bytesAt m ctx ctxLen.toNat ++ Spec.Sha3.bytesAt m sig p.sigLen))
 
 /-- What `verifyMessageCachedContract` requires of `pk` and `tr`. -/
@@ -611,7 +617,7 @@ abbrev plainTr (p : Params) (m : Mem) (pk tr : Addr) : Prop :=
   Spec.Sha3.bytesAt m tr 64 = pkTr (Spec.Sha3.bytesAt m pk p.pkLen)
 
 theorem verifyMessageCachedContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
-    verifyMessageCachedContract p A stack = verifyMessageKContract p p.pkLen (plainTr p) A stack := rfl
+    verifyMessageCachedContract p A stack = verifyMessageKContract p (plainKey p.pkLen) (plainTr p) A stack := rfl
 
 section
 variable (s : State)
@@ -723,7 +729,7 @@ theorem slay_ok {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) {s : State} (h : S
 
 /-! ## Verification -/
 
-/-- Most of the precondition of `verifyMessageKContract p K.len VP X86.abi 172`
+/-- Most of the precondition of `verifyMessageKContract p K VP X86.abi 172`
 (`n = 8`, `T` the cached `tr`): `n` arguments, and the read-only regions
 `T s` after the others. -/
 structure VPre (p : Params) (K : KeyArg) (n : Nat) (T : State → List Region) (s : State) : Prop where
@@ -763,7 +769,7 @@ structure VPre (p : Params) (K : KeyArg) (n : Nat) (T : State → List Region) (
 /-- The cached `tr`. -/
 abbrev trRg (s : State) : List Region := [aR s 7 64]
 
-/-- The precondition of `verifyMessageKContract p K.len VP X86.abi 172`, for a `VP` that gives `K.pre` and
+/-- The precondition of `verifyMessageKContract p K VP X86.abi 172`, for a `VP` that gives `K.pre` and
 `tr = H(pk, 64)` (`cPre_of`). -/
 structure CPre (p : Params) (K : KeyArg) (s : State) : Prop extends VPre p K 8 trRg s where
   scrTr : (aR s 6 (mScrLen p)).Disjoint (aR s 7 64)
@@ -776,7 +782,7 @@ structure CPre (p : Params) (K : KeyArg) (s : State) : Prop extends VPre p K 8 t
 
 theorem cPre_of {p : Params} {K : KeyArg} {VP : Mem → Addr → Addr → Prop}
     (hV : ∀ {m pk tr}, VP m pk tr → K.pre m pk ∧ Spec.Sha3.bytesAt m tr 64 = pkTr (Spec.Sha3.bytesAt m pk p.pkLen))
-    {s : State} (h : (verifyMessageKContract p K.len VP X86.abi 172).pre s) : CPre p K s := by
+    {s : State} (h : (verifyMessageKContract p K VP X86.abi 172).pre s) : CPre p K s := by
   sig_pre [verifyMessageKContract, verifyMessageKSig, X86.abi, X86.argSlots, X86.argVal,
     X86.argBytes] at h
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35, a36⟩ := h
@@ -852,8 +858,9 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Spec.MlDsa
 
 /-- The public data of `signMessageKContract p K X86.abi 176`. -/
-structure SPub (p : Params) (s s' : State) : Prop where
+structure SPub (p : Params) (K : KeyArg) (s s' : State) : Prop where
   esp : s.gpr .esp = s'.gpr .esp
+  key : K.lk s.mem ((arg s 0).setWidth 64) = K.lk s'.mem ((arg s' 0).setWidth 64)
   leak : signMessageLeak p (bytesAt s.mem ((arg s 0).setWidth 64) p.skLen)
       (bytesAt s.mem ((arg s 1).setWidth 64) (arg s 2).toNat) (bytesAt s.mem ((arg s 3).setWidth 64) (arg s 4).toNat)
       (bytesAt s.mem ((arg s 5).setWidth 64) 32) =
@@ -862,11 +869,12 @@ structure SPub (p : Params) (s s' : State) : Prop where
       (bytesAt s'.mem ((arg s' 3).setWidth 64) (arg s' 4).toNat) (bytesAt s'.mem ((arg s' 5).setWidth 64) 32)
   args : ∀ i < 8, arg s i = arg s' i
 
-theorem spub_of {p : Params} {K : KeyArg} {s s' : State} (h : (signMessageKContract p K X86.abi 176).pub s s') :
-    SPub p s s' := by
+theorem spub_of {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) {s s' : State} (h : (signMessageKContract p K X86.abi 176).pub s s') :
+    SPub p K s s' := by
   sig_pub [signMessageKContract, signMessageKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
   obtain ⟨e₁, e₂, a0, a1, a2, a3, a4, a5, a6, a7⟩ := h
-  refine ⟨e₁, e₂, fun i hi => ?_⟩
+  obtain ⟨k, e₂⟩ := List.append_inj e₂ hK.lkLen
+  refine ⟨e₁, k, e₂, fun i hi => ?_⟩
   match i, hi with
   | 0, _ => exact a0
   | 1, _ => exact a1
@@ -877,10 +885,11 @@ theorem spub_of {p : Params} {K : KeyArg} {s s' : State} (h : (signMessageKContr
   | 6, _ => exact a6
   | 7, _ => exact a7
 
-/-- The public data of `verifyMessageKContract p kl VP X86.abi 172` (`n = 8`,
+/-- The public data of `verifyMessageKContract p K VP X86.abi 172` (`n = 8`,
 `cpub_of`). -/
-structure VPub (p : Params) (n : Nat) (s s' : State) : Prop where
+structure VPub (p : Params) (K : KeyArg) (n : Nat) (s s' : State) : Prop where
   esp : s.gpr .esp = s'.gpr .esp
+  key : K.lk s.mem ((arg s 0).setWidth 64) = K.lk s'.mem ((arg s' 0).setWidth 64)
   leak : leakBytes (bytesAt s.mem ((arg s 0).setWidth 64) p.pkLen ++
       bytesAt s.mem ((arg s 1).setWidth 64) (arg s 2).toNat ++ bytesAt s.mem ((arg s 3).setWidth 64) (arg s 4).toNat ++
       bytesAt s.mem ((arg s 5).setWidth 64) p.sigLen) =
@@ -889,12 +898,13 @@ structure VPub (p : Params) (n : Nat) (s s' : State) : Prop where
       bytesAt s'.mem ((arg s' 3).setWidth 64) (arg s' 4).toNat ++ bytesAt s'.mem ((arg s' 5).setWidth 64) p.sigLen)
   args : ∀ i < n, arg s i = arg s' i
 
-theorem cpub_of {p : Params} {kl : Nat} {VP : Mem → Addr → Addr → Prop} {s s' : State}
-    (h : (verifyMessageKContract p kl VP X86.abi 172).pub s s') : VPub p 8 s s' := by
+theorem cpub_of {p : Params} {K : KeyArg} (hK : K.Ok p.pkLen) {VP : Mem → Addr → Addr → Prop} {s s' : State}
+    (h : (verifyMessageKContract p K VP X86.abi 172).pub s s') : VPub p K 8 s s' := by
   sig_pub [verifyMessageKContract, verifyMessageKSig, X86.abi, X86.argSlots, X86.argVal,
     X86.argBytes] at h
   obtain ⟨e₁, e₂, a0, a1, a2, a3, a4, a5, a6, a7⟩ := h
-  refine ⟨e₁, e₂, fun i hi => ?_⟩
+  obtain ⟨k, e₂⟩ := List.append_inj e₂ hK.lkLen
+  refine ⟨e₁, k, e₂, fun i hi => ?_⟩
   match i, hi with
   | 0, _ => exact a0
   | 1, _ => exact a1
@@ -910,7 +920,7 @@ theorem frame_eq {s : State} (h : 16 ≤ (s.gpr .esp).toNat) :
     (⟨(E0 s).setWidth 64 - 16#64, 16⟩ : Region) = below (s.gpr .esp) 16 := by
   simp only [below]; rw [Taint.sub_setWidth h]
 
-theorem sShape {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) : Shape (SPre p K) (SPub p) (slay p K) 7 p where
+theorem sShape {p : Params} {K : KeyArg} (hK : K.Ok p.skLen) : Shape (SPre p K) (SPub p K) (slay p K) 7 p where
   sp _ _ := rfl
   rd _ _ := rfl
   wr _ _ := rfl
@@ -968,7 +978,7 @@ theorem vlay_argv {p : Params} {K : KeyArg} {n : Nat} (hn : n = 7 ∨ n = 8) (s 
     | 7, _ => rfl
 
 theorem vShape {p : Params} {K : KeyArg} (hK : K.Ok p.pkLen) {n : Nat} {T : State → List Region} :
-    Shape (VPre p K n T) (VPub p n) (vlay p K n) 6 p where
+    Shape (VPre p K n T) (VPub p K n) (vlay p K n) 6 p where
   sp _ _ := rfl
   rd _ _ := rfl
   wr _ _ := rfl
@@ -1259,6 +1269,8 @@ structure SView (p : Params) (K : KeyArg) (s₀ s₁ : State) : Prop where
   esp : (pushed Proof.MlKem.X86.rs5 s₁).callEntry.gpr .esp = (slay p K s₀).E1 - BitVec.ofNat 32 (4 * 5 + 4)
   bSk : bytesAt (pushed Proof.MlKem.X86.rs5 s₁).callEntry.mem ((arg s₀ 0).setWidth 64) p.skLen =
     bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen
+  bLk : K.lk (pushed Proof.MlKem.X86.rs5 s₁).callEntry.mem ((arg s₀ 0).setWidth 64) =
+    K.lk s₀.mem ((arg s₀ 0).setWidth 64)
   bMu : bytesAt (pushed Proof.MlKem.X86.rs5 s₁).callEntry.mem (((slay p K s₀).X32 + BitVec.ofNat 32 840).setWidth 64) 64 =
     sMu p K s₀
   bRnd : bytesAt (pushed Proof.MlKem.X86.rs5 s₁).callEntry.mem ((arg s₀ 5).setWidth 64) 32 =
@@ -1283,7 +1295,8 @@ theorem sign_view {s₀ s s₁ : State} (hK : K.Ok p.skLen) (h₀ : SPre p K s�
     by rw [callEntry_arg fit (by decide) (by decide)]; exact v2,
     by rw [callEntry_arg fit (by decide) (by decide)]; exact v3,
     by rw [callEntry_arg fit (by decide) (by decide)]; exact v4,
-    by rw [callEntry_esp', hsp1]; rfl, sign_bSk hK h₀ hc hs hK.le, ?_,
+    by rw [callEntry_esp', hsp1]; rfl, sign_bSk hK h₀ hc hs hK.le,
+    hK.lkCongr (sign_bSk hK h₀ hc hs (Nat.le_refl _)), ?_,
     sign_bytes (R := ⟨_, 32⟩) h₀ hc hs h₀.kRnd h₀.rndScr.symm (by show 32 ≤ 2 ^ 64; decide)⟩
   rw [Proof.MlKem.bytesAt_congr fun _ hi => fr.bytes (R := ⟨_, 64⟩) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (R.kMu.sub_left b24).symm) (by show 64 ≤ 2 ^ 64; decide) hi,
@@ -1292,7 +1305,7 @@ theorem sign_view {s₀ s s₁ : State} (hK : K.Ok p.skLen) (h₀ : SPre p K s�
 
 /-- The call of the signing function on `μ`. -/
 theorem signCall_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f) :
-    Piece (SPre p K) (SPub p) (fun s₀ s => CtxO (slay p K) s₀ s ∧ bytesAt s.mem (slay p K s₀).MU 64 = sMu p K s₀)
+    Piece (SPre p K) (SPub p K) (fun s₀ s => CtxO (slay p K) s₀ s ∧ bytesAt s.mem (slay p K s₀).MU 64 = sMu p K s₀)
       (fun s₀ s => LeafEnd s₀ (sW p K s₀) s ∧ SB p K s₀ s)
       (.seq (.block (setArgs signArgs)) (Impl.MlKem.X86.callRet rs5 n f)) := by
   refine argsRet_piece hf.ver.1 hf.ver.2.1 hf.nosp (by decide) (by decide) (by native_taint_decide) (sShape hK).pubL
@@ -1313,14 +1326,14 @@ theorem signCall_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : Sig
     obtain ⟨hc', hμ'⟩ := ha'
     have hp' := (sShape hK).pubL s₀ s₀' h₀ h₀' hq
     have lk := (leak_eq h₀ hc.ok.ctxLt hK).symm.trans (hq.leak.trans (leak_eq h₀' hc'.ok.ctxLt hK))
-    obtain ⟨a0, a1, a2, a3, a4, eS, bSk, bMu, bRnd⟩ := sign_view hK h₀ hc hμ hs
-    obtain ⟨a0', a1', a2', a3', a4', eS', bSk', bMu', bRnd'⟩ := sign_view hK h₀' hc' hμ' hs'
-    generalize (pushed Proof.MlKem.X86.rs5 s₁).callEntry = e at a0 a1 a2 a3 a4 eS bSk bMu bRnd ⊢
-    generalize (pushed Proof.MlKem.X86.rs5 s₁').callEntry = e' at a0' a1' a2' a3' a4' eS' bSk' bMu' bRnd' ⊢
+    obtain ⟨a0, a1, a2, a3, a4, eS, bSk, bLk, bMu, bRnd⟩ := sign_view hK h₀ hc hμ hs
+    obtain ⟨a0', a1', a2', a3', a4', eS', bSk', bLk', bMu', bRnd'⟩ := sign_view hK h₀' hc' hμ' hs'
+    generalize (pushed Proof.MlKem.X86.rs5 s₁).callEntry = e at a0 a1 a2 a3 a4 eS bSk bLk bMu bRnd ⊢
+    generalize (pushed Proof.MlKem.X86.rs5 s₁').callEntry = e' at a0' a1' a2' a3' a4' eS' bSk' bLk' bMu' bRnd' ⊢
     sig_pub [signKContract, signKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     simp only [arg_withRegions, a0, a1, a2, a3, a4, a0', a1', a2', a3', a4', eS, eS']
-    rw [bSk, bMu, bRnd, bSk', bMu', bRnd']
-    exact ⟨by simp only [Lay.E1, hp'.sp], lk, hq.args 0 (by decide), by rw [hp'.x], hq.args 5 (by decide),
+    rw [bSk, bLk, bMu, bRnd, bSk', bLk', bMu', bRnd', hq.key]
+    exact ⟨by simp only [Lay.E1, hp'.sp], congrArg _ lk, hq.args 0 (by decide), by rw [hp'.x], hq.args 5 (by decide),
       hq.args 6 (by decide), hq.args 7 (by decide)⟩
   · obtain ⟨hc, hμ⟩ := ha
     have hL := hc.ok
@@ -1343,7 +1356,7 @@ theorem signCall_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : Sig
           (by show 176 - 16 ≤ _; omega_arith)
     · have v := sign_view hK h₀ hc hμ hs
       obtain ⟨s₂, m₂, g₂, post⟩ := post
-      obtain ⟨a0, a1, a2, a3, -, -, bSk, bMu, bRnd⟩ := v
+      obtain ⟨a0, a1, a2, a3, -, -, bSk, -, bMu, bRnd⟩ := v
       generalize (pushed Proof.MlKem.X86.rs5 s₁).callEntry = e at a0 a1 a2 a3 bSk bMu bRnd post
       sig_post [signKContract, signKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at post
       simp only [arg_withRegions, a0, a1, a2, a3] at post
@@ -1411,7 +1424,7 @@ theorem sMu_eq {s₀ : State} (h₀ : SPre p K s₀) (hK : K.Ok p.skLen) :
 
 /-- `μ`, then the call of the signing function on it. -/
 theorem signRest_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f) :
-    Piece (SPre p K) (SPub p) (CtxO (slay p K)) (fun s₀ s => LeafEnd s₀ (sW p K s₀) s ∧ SB p K s₀ s)
+    Piece (SPre p K) (SPub p K) (CtxO (slay p K)) (fun s₀ s => LeafEnd s₀ (sW p K s₀) s ∧ SB p K s₀ s)
       (.seq (muHash (.argOff 0 64)) (.seq (.block (setArgs signArgs)) (Impl.MlKem.X86.callRet rs5 n f))) := by
   have hk := hK.ge
   have hk' := hK.le
@@ -1508,7 +1521,7 @@ theorem signMessage_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : 
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 7)),
       .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true) :
-    Piece (SPre p K) (SPub p) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
+    Piece (SPre p K) (SPub p K) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ SB p K s₀ s) s₀ s') (signMessage n f p) :=
   top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 p (signRest_nosp hf.nosp)) (signRest_piece hK hf)
 
@@ -1519,7 +1532,7 @@ theorem signMessage_verified (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf
     (hsat : ∃ s, (signMessageKContract p K X86.abi 176).pre s) :
     Verified X86.target (signMessage n f p) (signMessageKContract p K X86.abi 176) := by
   refine Piece.verified (((signMessage_piece hK hf tt).pre_mono (fun _ h => sPre_of h)
-    fun _ _ _ _ h => spub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) hsat
+    fun _ _ _ _ h => spub_of hK h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) hsat
   obtain ⟨habi, -, -, s, hB, hm, hax⟩ := hq
   refine ⟨habi, ?_⟩
   have h₀' := sPre_of h₀

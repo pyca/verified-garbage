@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86.Fn
 # ML-DSA on x86 (32-bit): deterministic message signing
 
 `sign_message_deterministic(sk, msg, msg_len, ctx, ctx_len, sig, scratch) ->
-eax` (and `sign_message_prepared_deterministic`, the same with a prepared
+eax` (and `sign_message_prepared_deterministic_matrix`, the same with a matrix
 key), all its arguments on the stack: FIPS 204's deterministic variant of
 `ML-DSA.Sign` (Algorithm 2, line 5, `rnd ← {0}³²`). It calls the internal
 function the hedged `sign_message` calls (`Fn.messageCoreName`), as
@@ -53,7 +53,7 @@ def signMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   scrubAll 32 224 (wrap (Fn.messageCoreName module)
     (Message.signMessage (Sign.entryName module) (Sign.signOf p module) p))
 
-/-- `vg_<module>_sign_message_prepared_deterministic`, as emitted. -/
+/-- `vg_<module>_sign_message_prepared_deterministic_matrix`, as emitted. -/
 def preparedSignMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   scrubAll 32 224 (wrap (Fn.preparedMessageCoreName module)
     (Message.signMessage (Sign.preparedEntryName module) (Sign.signPreparedOf p module) p))

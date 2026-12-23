@@ -146,6 +146,7 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The branch on `ctx_len` -/
@@ -171,7 +172,7 @@ theorem cmp_ok (s : State) :
 theorem stackArgAddr0 (s : State) : stackArgAddr s 0 = s.gpr .rsp + BitVec.ofNat 64 8 := rfl
 
 /-- `sig` to `r10`, `scratch` to `r11`, 0 to `rax`. -/
-theorem signMov_ok {p : Params} {prep : Bool} {s s1 : State} (h : SPre p prep s) (hg : s1.gpr = s.gpr) (hm : s1.mem = s.mem)
+theorem signMov_ok {p : Params} {key : KeyForm} {s s1 : State} (h : SPre p key s) (hg : s1.gpr = s.gpr) (hm : s1.mem = s.mem)
     (hrd : s1.rd = s.rd) :
     WP isa (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)]) s1 fun s2 =>
       (s2.gpr .r10 = stackArg s 0 ∧ s2.gpr .r11 = stackArg s 1 ∧ s2.gpr .rax = 0 ∧ s2.mem = s.mem ∧
@@ -195,17 +196,17 @@ theorem cs_r11 : ∀ r ∈ calleeSaved, r ≠ .r11 := by decide
 theorem cs_tmp : ∀ r ∈ calleeSaved, r ∉ [Reg.r10, .r11, .rax] := by decide
 
 /-- The arguments of `signRegs`, pushed. -/
-theorem signRegs_vals {p : Params} {prep : Bool} {ys : List Addr} {s s2 : State} (hk : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r)
+theorem signRegs_vals {p : Params} {key : KeyForm} {ys : List Addr} {s s2 : State} (hk : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r)
     (h10 : s2.gpr .r10 = stackArg s 0) (h11 : s2.gpr .r11 = stackArg s 1) (hax : s2.gpr .rax = 0) :
     ∀ j (hj : j < 9), s2.gpr (signRegs[j]'(by simp [signRegs]; omega_using [hj])) =
-      (slay p prep s ys).vals[j]'(by simp [Lay.vals]; omega_using [hj]) := by
+      (slay p key s ys).vals[j]'(by simp [Lay.vals]; omega_using [hj]) := by
   intro j hj
   have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 := by omega_using [hj]
   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [signRegs, Lay.vals, slay, List.getElem_cons_zero, List.getElem_cons_succ, h10, h11, hax] <;>
     exact hk _ (by decide)
 
-/-- The postcondition of `signMessageContract` and `preparedSignMessageContract`, spelled out. -/
+/-- The postcondition of `signMessageContract` and `matrixSignMessageContract`, spelled out. -/
 def SPost (p : Params) (s s' : State) : Prop :=
   match formatMessage (bytesAt s.mem (s.gpr .rcx) (s.gpr .r8).toNat) (bytesAt s.mem (s.gpr .rsi) (s.gpr .rdx).toNat) with
   | none => (s'.gpr .rax).setWidth 32 = 2 ∧
@@ -221,18 +222,18 @@ private theorem bytes_lost {F : Region} {m m' : Mem} (f : Frame [F] m m') {p : A
   simp only [bytesAt]
   exact List.map_congr_left fun i hi => lost_byte f hd (List.mem_range.mp hi)
 
-theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {prep : Bool} {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c)
-    (hp : p ∈ params) {s : State} (h : SPre p prep s) :
-    WP isa (signMessage S n c p (flagOf prep)) s fun s' => abiPreserved s s' ∧ SPost p s s' := by
-  have hkl := keyLen_ge hp prep
+theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {key : KeyForm} {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c)
+    (hp : p ∈ params) {s : State} (h : SPre p key s) :
+    WP isa (signMessage S n c p key) s fun s' => abiPreserved s s' ∧ SPost p s s' := by
+  have hkl := keyLen_ge hp key
   unfold signMessage top
   refine WP.seq (WP.mono (cmp_ok s) fun s1 ⟨hg1, hm1, hrd1, hwr1, hx1, hc1⟩ => ?_)
   by_cases h8 : (s.gpr .r8).toNat < 256
   · rw [decide_eq_true h8] at hc1
     refine wp_ite_t hc1 (WP.seq (WP.mono (signMov_ok h hg1 hm1 hrd1) fun s2 ⟨⟨h10, h11, hax, hm2, hx2⟩, k2⟩ => ?_))
-    have hL := slay_ok (prep := prep) hp h h8
+    have hL := slay_ok (key := key) hp h h8
     have hg2 : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r := fun r hr => (k2.gpr hr).trans (by rw [hg1])
-    have hsp2 : s2.gpr .rsp = (slay p prep s).B + BitVec.ofNat 64 240 := by
+    have hsp2 : s2.gpr .rsp = (slay p key s).B + BitVec.ofNat 64 240 := by
       rw [hg2 _ (by decide), slay_B]
     have hn : 8 * signRegs.length ≤ (s2.gpr .rsp).toNat := by
       rw [hg2 _ (by decide)]; have := h.sp; simp only [signRegs, List.length_cons, List.length_nil]; omega_using [this]
@@ -240,8 +241,8 @@ theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {prep : Bool} {N 
     refine WP.seq (WP.mono (entry_ok hL rfl (by decide) hsp2 (k2.2.1.trans hrd1) (k2.2.2.trans hwr1)
       (signRegs_vals hg2 h10 h11 hax) (hg2 _ (by decide)))
       fun t ⟨hc, htw, htsp⟩ => ?_)
-    have wtr : Within ⟨(slay p prep s).key + BitVec.ofNat 64 64, 64⟩ (slay p prep s).KEY :=
-      within_off _ (show 64 + 64 ≤ keyLen p prep by omega_using [hkl])
+    have wtr : Within ⟨(slay p key s).key + BitVec.ofNat 64 64, 64⟩ (slay p key s).KEY :=
+      within_off _ (show 64 + 64 ≤ keyLen p key by omega_using [hkl])
     refine WP.seq (WP.mono (muHash_ok hK hL rfl hc (tr := .slotOff fKey 64) (by decide)
       (fun t' hc' => by rw [hc'.slotOff, fKey, hc'.pKey]) ⟨_, List.mem_append_left _ hL.inKey, wtr⟩
       ((hL.xKey.symm.sub_left wtr.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)))
@@ -264,8 +265,8 @@ theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {prep : Bool} {N 
         · subst hr'
           rw [popped_rsp, hsp', hc₁.rsp, Lay.SP, add_add, show 168 + 8 * signRegs.length = 240 from rfl, slay_B]
         · rw [popped_gpr _ _ _ hr' (cs_r11 r hr), hcs' r hr, hc₁.cs r hr hr', hg2 r (cs_tmp r hr)]
-      · have dS : (rRet s).Disjoint (slay p prep s).STK :=
-          slay_stk p prep s ▸ Offset.base_disjoint_below (s.gpr .rsp) (by decide)
+      · have dS : (rRet s).Disjoint (slay p key s).STK :=
+          slay_stk p key s ▸ Offset.base_disjoint_below (s.gpr .rsp) (by decide)
         rw [fm.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             rw [List.mem_singleton.mp hr]; exact Offset.base_disjoint_below (s.gpr .rsp) (by decide)) (by decide),
           hf'.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
@@ -277,7 +278,7 @@ theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {prep : Bool} {N 
           hc₁.frame.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
-            · exact h.retScr.sub_right (slay_X p prep s).sub
+            · exact h.retScr.sub_right (slay_X p key s).sub
             · exact dS) (by decide), hm₀]
       · rw [popped_mxcsr, hx', hc₁.mx, hx2, hx1]
     · unfold SPost
@@ -288,8 +289,8 @@ theorem signMessage_wp {S : Sponge} (hK : SpOk S) {p : Params} {prep : Bool} {N 
         rw [hc₁.bytesAt_eq (p := s.gpr .rdi) (n := p.skLen) (hL.xKey.sub_right (Region.sub_prefix hkl.2.2))
           (hL.kKey.sub_right (Region.sub_prefix hkl.2.2)) (by have := h.nSk; omega_using [hkl]), hm₀]
       have er : bytesAt t₁.mem (s.gpr .r9) 32 = bytesAt s.mem (s.gpr .r9) 32 := by
-        rw [hc₁.bytesAt_eq (p := s.gpr .r9) (n := 32) (h.rndScr.symm.sub_left (slay_X p prep s).sub) h.kRnd (by decide), hm₀]
-      have etr : bytesAt t.mem ((slay p prep s).key + BitVec.ofNat 64 64) 64 =
+        rw [hc₁.bytesAt_eq (p := s.gpr .r9) (n := 32) (h.rndScr.symm.sub_left (slay_X p key s).sub) h.kRnd (by decide), hm₀]
+      have etr : bytesAt t.mem ((slay p key s).key + BitVec.ofNat 64 64) 64 =
           ((bytesAt s.mem (s.gpr .rdi) p.skLen).drop 64).take 64 := by
         rw [hc.bytesAt_eq (hL.xKey.sub_right wtr.sub) (hL.kKey.sub_right wtr.sub) (by decide), hm₀,
           Proof.MlKem.bytesAt_slice _ _ (show 64 + 64 ≤ p.skLen by have := skLen_ge hp; omega_using [this])]
@@ -310,9 +311,9 @@ theorem sPost_of {p : Params} {s s' : State} (h : SPost p s s') : (signMessageCo
   sig_post [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   exact h
 
-theorem sPostP_of {p : Params} {s s' : State} (h : SPost p s s') :
-    (preparedSignMessageContract p X86_64.abi 272).post s s' := by
-  sig_post [preparedSignMessageContract, preparedSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
+theorem sPostM_of {p : Params} {s s' : State} (h : SPost p s s') :
+    (matrixSignMessageContract p X86_64.abi 272).post s s' := by
+  sig_post [matrixSignMessageContract, matrixSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop]
   exact h
 

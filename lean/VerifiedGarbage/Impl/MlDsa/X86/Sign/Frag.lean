@@ -58,7 +58,7 @@ and `ONES` at 840, 844, 848 and 852; the seed of `RejNTTPoly` (`RS`, 34
 bytes) at 856; `K ‖ rnd` (`HIN`, 64 bytes) at 896; the seed of
 `ExpandMask` (`MS`, `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes)
 at 1040; the word `KEYS` at 1104, which says whether `scratch` already
-holds `ŝ₁`, `ŝ₂` and `t̂₀` (nonzero) or they are to be decoded from `sk` (0);
+holds `t̂₀` and `Â` (nonzero) or they are to be computed from `sk` (0);
 the encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working
 space of the primitives (`PS`, 2048 bytes) at 3072; and polynomials of 1024
 bytes from 5120 (`P i`). -/

@@ -10,7 +10,7 @@ vg_mldsa44_verify_core:
 	std %r0, 32(%r1)
 	addi %r7, %r3, 0
 	li %r8, 0
-	bl {vg_mldsa44_verify_with_cache}
+	bl {vg_mldsa44_verify_with_rows}
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0

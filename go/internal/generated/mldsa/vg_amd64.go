@@ -576,210 +576,16 @@ func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok boo
 //go:noescape
 func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)
 
-// vgMLDSA44PrepareVerifyingKeyAVX2 implements ML-DSA-44 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa44_verify_message_prepared.
+// vgMLDSA44PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-44 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa44_verify_prepared_matrix and
+// vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
+// flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
-//
-// It returns without secret residue: what it leaves in the registers, the flags
-// and the stack below the caller's stack pointer is determined by what its
-// caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
-// # Safety
-//
-//   - pk must be valid for reads of 1312 bytes.
-//   - prepared must be valid for reads and writes of 5408 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
-//   - prepared and scratch must not overlap each other or pk (distinct Go
-//     objects never do).
-//   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
-//     address space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
-//
-//go:noescape
-func vgMLDSA44PrepareVerifyingKeyAVX2(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) (ok bool)
-
-// vgMLDSA44PrepareSigningKeyAVX2 implements ML-DSA-44 private-key preparation:
-// with the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa44_sign_message_prepared.
-//
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
-//
-// It returns without secret residue: what it leaves in the registers, the flags
-// and the stack below the caller's stack pointer is determined by what its
-// caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
-// # Safety
-//
-//   - sk must be valid for reads of 2560 bytes.
-//   - prepared must be valid for reads and writes of 14848 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
-//   - *prepared holds private key material, which the caller must destroy (FIPS
-//     204 §3.6.3).
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
-//   - prepared and scratch must not overlap each other or sk (distinct Go
-//     objects never do).
-//   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
-//     address space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
-//
-//go:noescape
-func vgMLDSA44PrepareSigningKeyAVX2(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) (ok bool)
-
-// vgMLDSA65PrepareVerifyingKeyAVX2 implements ML-DSA-65 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa65_verify_message_prepared.
-//
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
-//
-// It returns without secret residue: what it leaves in the registers, the flags
-// and the stack below the caller's stack pointer is determined by what its
-// caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
-// # Safety
-//
-//   - pk must be valid for reads of 1952 bytes.
-//   - prepared must be valid for reads and writes of 8096 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
-//   - prepared and scratch must not overlap each other or pk (distinct Go
-//     objects never do).
-//   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
-//     address space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
-//
-//go:noescape
-func vgMLDSA65PrepareVerifyingKeyAVX2(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) (ok bool)
-
-// vgMLDSA65PrepareSigningKeyAVX2 implements ML-DSA-65 private-key preparation:
-// with the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa65_sign_message_prepared.
-//
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
-//
-// It returns without secret residue: what it leaves in the registers, the flags
-// and the stack below the caller's stack pointer is determined by what its
-// caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
-// # Safety
-//
-//   - sk must be valid for reads of 4032 bytes.
-//   - prepared must be valid for reads and writes of 21440 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
-//   - *prepared holds private key material, which the caller must destroy (FIPS
-//     204 §3.6.3).
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
-//   - prepared and scratch must not overlap each other or sk (distinct Go
-//     objects never do).
-//   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
-//     address space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
-//
-//go:noescape
-func vgMLDSA65PrepareSigningKeyAVX2(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) (ok bool)
-
-// vgMLDSA87PrepareVerifyingKeyAVX2 implements ML-DSA-87 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa87_verify_message_prepared.
-//
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
-//
-// It returns without secret residue: what it leaves in the registers, the flags
-// and the stack below the caller's stack pointer is determined by what its
-// caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
-// # Safety
-//
-//   - pk must be valid for reads of 2592 bytes.
-//   - prepared must be valid for reads and writes of 10784 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
-//   - prepared and scratch must not overlap each other or pk (distinct Go
-//     objects never do).
-//   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
-//     address space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
-//
-//go:noescape
-func vgMLDSA87PrepareVerifyingKeyAVX2(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) (ok bool)
-
-// vgMLDSA87PrepareSigningKeyAVX2 implements ML-DSA-87 private-key preparation:
-// with the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa87_sign_message_prepared.
-//
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
-//
-// It returns without secret residue: what it leaves in the registers, the flags
-// and the stack below the caller's stack pointer is determined by what its
-// caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false, without running it, if and
-// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
-// and otherwise runs it and returns ok true.
-//
-// # Safety
-//
-//   - sk must be valid for reads of 4896 bytes.
-//   - prepared must be valid for reads and writes of 28448 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
-//   - *prepared holds private key material, which the caller must destroy (FIPS
-//     204 §3.6.3).
-//   - scratch is working space: on return it holds intermediate values, which
-//     the caller must destroy (FIPS 204 §3.6.3).
-//   - prepared and scratch must not overlap each other or sk (distinct Go
-//     objects never do).
-//   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
-//     address space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
-//
-//go:noescape
-func vgMLDSA87PrepareSigningKeyAVX2(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) (ok bool)
-
-// vgMLDSA44PrepareVerifyingKey implements ML-DSA-44 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa44_verify_message_prepared.
-//
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -792,25 +598,32 @@ func vgMLDSA87PrepareSigningKeyAVX2(sk *[4896]byte, prepared *[28448]byte, scrat
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
-//   - prepared must be valid for reads and writes of 5408 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 21824 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//     features.
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
 
-// vgMLDSA44PrepareSigningKey implements ML-DSA-44 private-key preparation: with
-// the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa44_sign_message_prepared.
+// vgMLDSA44PrepareSigningKeyMatrixAVX512 implements ML-DSA-44 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa44_sign_prepared_matrix, vg_mldsa44_sign_message_prepared_matrix
+// and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
+// bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -823,8 +636,8 @@ func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch 
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
-//   - prepared must be valid for reads and writes of 14848 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 23104 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -832,18 +645,24 @@ func vgMLDSA44PrepareVerifyingKey(pk *[1312]byte, prepared *[5408]byte, scratch 
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//     features.
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKey(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
 
-// vgMLDSA65PrepareVerifyingKey implements ML-DSA-65 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa65_verify_message_prepared.
+// vgMLDSA65PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-65 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa65_verify_prepared_matrix and
+// vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
+// flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -856,25 +675,32 @@ func vgMLDSA44PrepareSigningKey(sk *[2560]byte, prepared *[14848]byte, scratch *
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
-//   - prepared must be valid for reads and writes of 8096 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 38848 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//     features.
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
 
-// vgMLDSA65PrepareSigningKey implements ML-DSA-65 private-key preparation: with
-// the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa65_sign_message_prepared.
+// vgMLDSA65PrepareSigningKeyMatrixAVX512 implements ML-DSA-65 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa65_sign_prepared_matrix, vg_mldsa65_sign_message_prepared_matrix
+// and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
+// bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -887,8 +713,8 @@ func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch 
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
-//   - prepared must be valid for reads and writes of 21440 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 40960 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -896,18 +722,24 @@ func vgMLDSA65PrepareVerifyingKey(pk *[1952]byte, prepared *[8096]byte, scratch 
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//     features.
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKey(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
 
-// vgMLDSA87PrepareVerifyingKey implements ML-DSA-87 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa87_verify_message_prepared.
+// vgMLDSA87PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-87 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa87_verify_prepared_matrix and
+// vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
+// flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -920,25 +752,32 @@ func vgMLDSA65PrepareSigningKey(sk *[4032]byte, prepared *[21440]byte, scratch *
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
-//   - prepared must be valid for reads and writes of 10784 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 68160 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//     features.
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
 
-// vgMLDSA87PrepareSigningKey implements ML-DSA-87 private-key preparation: with
-// the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa87_sign_message_prepared.
+// vgMLDSA87PrepareSigningKeyMatrixAVX512 implements ML-DSA-87 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa87_sign_prepared_matrix, vg_mldsa87_sign_message_prepared_matrix
+// and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
+// bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -951,8 +790,8 @@ func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
-//   - prepared must be valid for reads and writes of 28448 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 70464 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -960,11 +799,457 @@ func vgMLDSA87PrepareVerifyingKey(pk *[2592]byte, prepared *[10784]byte, scratch
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl and avx512bw CPU
+//     features.
+//
+//go:noescape
+func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+
+// vgMLDSA44PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-44 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa44_verify_prepared_matrix and
+// vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
+// flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - pk must be valid for reads of 1312 bytes.
+//   - prepared must be valid for reads and writes of 21824 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or pk (distinct Go
+//     objects never do).
+//   - None of pk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+
+// vgMLDSA44PrepareSigningKeyMatrixAVX2 implements ML-DSA-44 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa44_sign_prepared_matrix, vg_mldsa44_sign_message_prepared_matrix
+// and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
+// bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - sk must be valid for reads of 2560 bytes.
+//   - prepared must be valid for reads and writes of 23104 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - *prepared holds private key material, which the caller must destroy (FIPS
+//     204 §3.6.3).
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or sk (distinct Go
+//     objects never do).
+//   - None of sk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+
+// vgMLDSA65PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-65 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa65_verify_prepared_matrix and
+// vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
+// flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - pk must be valid for reads of 1952 bytes.
+//   - prepared must be valid for reads and writes of 38848 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or pk (distinct Go
+//     objects never do).
+//   - None of pk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+
+// vgMLDSA65PrepareSigningKeyMatrixAVX2 implements ML-DSA-65 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa65_sign_prepared_matrix, vg_mldsa65_sign_message_prepared_matrix
+// and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
+// bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - sk must be valid for reads of 4032 bytes.
+//   - prepared must be valid for reads and writes of 40960 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - *prepared holds private key material, which the caller must destroy (FIPS
+//     204 §3.6.3).
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or sk (distinct Go
+//     objects never do).
+//   - None of sk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+
+// vgMLDSA87PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-87 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa87_verify_prepared_matrix and
+// vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
+// flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - pk must be valid for reads of 2592 bytes.
+//   - prepared must be valid for reads and writes of 68160 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or pk (distinct Go
+//     objects never do).
+//   - None of pk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+
+// vgMLDSA87PrepareSigningKeyMatrixAVX2 implements ML-DSA-87 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa87_sign_prepared_matrix, vg_mldsa87_sign_message_prepared_matrix
+// and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
+// bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - sk must be valid for reads of 4896 bytes.
+//   - prepared must be valid for reads and writes of 70464 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - *prepared holds private key material, which the caller must destroy (FIPS
+//     204 §3.6.3).
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or sk (distinct Go
+//     objects never do).
+//   - None of sk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx and avx2 CPU features.
+//
+//go:noescape
+func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+
+// vgMLDSA44PrepareVerifyingKeyMatrix implements ML-DSA-44 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa44_verify_prepared_matrix and
+// vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
+// flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - pk must be valid for reads of 1312 bytes.
+//   - prepared must be valid for reads and writes of 21824 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or pk (distinct Go
+//     objects never do).
+//   - None of pk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKey(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+
+// vgMLDSA44PrepareSigningKeyMatrix implements ML-DSA-44 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa44_sign_prepared_matrix, vg_mldsa44_sign_message_prepared_matrix
+// and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
+// bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - sk must be valid for reads of 2560 bytes.
+//   - prepared must be valid for reads and writes of 23104 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - *prepared holds private key material, which the caller must destroy (FIPS
+//     204 §3.6.3).
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or sk (distinct Go
+//     objects never do).
+//   - None of sk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//
+//go:noescape
+func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+
+// vgMLDSA65PrepareVerifyingKeyMatrix implements ML-DSA-65 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa65_verify_prepared_matrix and
+// vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
+// flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - pk must be valid for reads of 1952 bytes.
+//   - prepared must be valid for reads and writes of 38848 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or pk (distinct Go
+//     objects never do).
+//   - None of pk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//
+//go:noescape
+func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+
+// vgMLDSA65PrepareSigningKeyMatrix implements ML-DSA-65 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa65_sign_prepared_matrix, vg_mldsa65_sign_message_prepared_matrix
+// and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
+// bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - sk must be valid for reads of 4032 bytes.
+//   - prepared must be valid for reads and writes of 40960 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - *prepared holds private key material, which the caller must destroy (FIPS
+//     204 §3.6.3).
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or sk (distinct Go
+//     objects never do).
+//   - None of sk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//
+//go:noescape
+func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+
+// vgMLDSA87PrepareVerifyingKeyMatrix implements ML-DSA-87 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa87_verify_prepared_matrix and
+// vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
+// flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - pk must be valid for reads of 2592 bytes.
+//   - prepared must be valid for reads and writes of 68160 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or pk (distinct Go
+//     objects never do).
+//   - None of pk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//
+//go:noescape
+func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+
+// vgMLDSA87PrepareSigningKeyMatrix implements ML-DSA-87 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa87_sign_prepared_matrix, vg_mldsa87_sign_message_prepared_matrix
+// and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
+// bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+//
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false, without running it, if and
+// only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the default;
+// and otherwise runs it and returns ok true.
+//
+// # Safety
+//
+//   - sk must be valid for reads of 4896 bytes.
+//   - prepared must be valid for reads and writes of 70464 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - *prepared holds private key material, which the caller must destroy (FIPS
+//     204 §3.6.3).
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - prepared and scratch must not overlap each other or sk (distinct Go
+//     objects never do).
+//   - None of sk, prepared and scratch may overlap the return address on the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//
+//go:noescape
+func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
 
 // vgMLDSA44SignAVX512 implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1110,12 +1395,12 @@ func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //go:noescape
 func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44SignPreparedAVX512 implements ML-DSA-44 signing of an external
-// 64-byte message representative *mu with a prepared private key:
-// vg_mldsa44_sign (with its results, timing and leakage) of the private key
-// that *sk begins with.
+// vgMLDSA44SignPreparedMatrixAVX512 implements ML-DSA-44 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1127,12 +1412,12 @@ func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1149,14 +1434,14 @@ func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //     features.
 //
 //go:noescape
-func vgMLDSA44SignPreparedAVX512(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65SignPreparedAVX512 implements ML-DSA-65 signing of an external
-// 64-byte message representative *mu with a prepared private key:
-// vg_mldsa65_sign (with its results, timing and leakage) of the private key
-// that *sk begins with.
+// vgMLDSA65SignPreparedMatrixAVX512 implements ML-DSA-65 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1168,12 +1453,12 @@ func vgMLDSA44SignPreparedAVX512(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, s
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1190,14 +1475,14 @@ func vgMLDSA44SignPreparedAVX512(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, s
 //     features.
 //
 //go:noescape
-func vgMLDSA65SignPreparedAVX512(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87SignPreparedAVX512 implements ML-DSA-87 signing of an external
-// 64-byte message representative *mu with a prepared private key:
-// vg_mldsa87_sign (with its results, timing and leakage) of the private key
-// that *sk begins with.
+// vgMLDSA87SignPreparedMatrixAVX512 implements ML-DSA-87 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1209,12 +1494,12 @@ func vgMLDSA65SignPreparedAVX512(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, s
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1231,7 +1516,7 @@ func vgMLDSA65SignPreparedAVX512(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, s
 //     features.
 //
 //go:noescape
-func vgMLDSA87SignPreparedAVX512(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44SignAVX2 implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1374,11 +1659,12 @@ func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]b
 //go:noescape
 func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44SignPreparedAVX2 implements ML-DSA-44 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa44_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// vgMLDSA44SignPreparedMatrixAVX2 implements ML-DSA-44 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1390,12 +1676,12 @@ func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]b
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1411,13 +1697,14 @@ func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]b
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44SignPreparedAVX2(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65SignPreparedAVX2 implements ML-DSA-65 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa65_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// vgMLDSA65SignPreparedMatrixAVX2 implements ML-DSA-65 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1429,12 +1716,12 @@ func vgMLDSA44SignPreparedAVX2(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1450,13 +1737,14 @@ func vgMLDSA44SignPreparedAVX2(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65SignPreparedAVX2(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87SignPreparedAVX2 implements ML-DSA-87 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa87_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// vgMLDSA87SignPreparedMatrixAVX2 implements ML-DSA-87 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1468,12 +1756,12 @@ func vgMLDSA65SignPreparedAVX2(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1489,7 +1777,7 @@ func vgMLDSA65SignPreparedAVX2(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87SignPreparedAVX2(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44Sign implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1629,11 +1917,12 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //go:noescape
 func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44SignPrepared implements ML-DSA-44 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa44_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// vgMLDSA44SignPreparedMatrix implements ML-DSA-44 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1645,12 +1934,12 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1665,13 +1954,14 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65SignPrepared implements ML-DSA-65 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa65_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// vgMLDSA65SignPreparedMatrix implements ML-DSA-65 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1683,12 +1973,12 @@ func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1703,13 +1993,14 @@ func vgMLDSA44SignPrepared(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87SignPrepared implements ML-DSA-87 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa87_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// vgMLDSA87SignPreparedMatrix implements ML-DSA-87 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1721,12 +2012,12 @@ func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1741,7 +2032,7 @@ func vgMLDSA65SignPrepared(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignPrepared(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44SignMessageAVX512 implements ML-DSA-44 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1896,11 +2187,11 @@ func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //go:noescape
 func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44SignMessagePreparedAVX512 implements ML-DSA-44 signing with a
-// prepared private key: vg_mldsa44_sign_message (with its results, timing and
-// leakage) of the private key that *sk begins with.
+// vgMLDSA44SignMessagePreparedMatrixAVX512 implements ML-DSA-44 signing with a
+// private matrix key: vg_mldsa44_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1912,13 +2203,13 @@ func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1935,13 +2226,13 @@ func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //     features.
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedAVX512(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65SignMessagePreparedAVX512 implements ML-DSA-65 signing with a
-// prepared private key: vg_mldsa65_sign_message (with its results, timing and
-// leakage) of the private key that *sk begins with.
+// vgMLDSA65SignMessagePreparedMatrixAVX512 implements ML-DSA-65 signing with a
+// private matrix key: vg_mldsa65_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1953,13 +2244,13 @@ func vgMLDSA44SignMessagePreparedAVX512(sk *[14848]byte, msg []byte, ctx []byte,
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -1976,13 +2267,13 @@ func vgMLDSA44SignMessagePreparedAVX512(sk *[14848]byte, msg []byte, ctx []byte,
 //     features.
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedAVX512(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87SignMessagePreparedAVX512 implements ML-DSA-87 signing with a
-// prepared private key: vg_mldsa87_sign_message (with its results, timing and
-// leakage) of the private key that *sk begins with.
+// vgMLDSA87SignMessagePreparedMatrixAVX512 implements ML-DSA-87 signing with a
+// private matrix key: vg_mldsa87_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -1994,13 +2285,13 @@ func vgMLDSA65SignMessagePreparedAVX512(sk *[21440]byte, msg []byte, ctx []byte,
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2017,7 +2308,7 @@ func vgMLDSA65SignMessagePreparedAVX512(sk *[21440]byte, msg []byte, ctx []byte,
 //     features.
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedAVX512(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44SignMessageAVX2 implements ML-DSA-44 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -2169,11 +2460,11 @@ func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]b
 //go:noescape
 func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44SignMessagePreparedAVX2 implements ML-DSA-44 signing with a prepared
-// private key: vg_mldsa44_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// vgMLDSA44SignMessagePreparedMatrixAVX2 implements ML-DSA-44 signing with a
+// private matrix key: vg_mldsa44_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2185,13 +2476,13 @@ func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]b
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2207,13 +2498,13 @@ func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]b
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedAVX2(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65SignMessagePreparedAVX2 implements ML-DSA-65 signing with a prepared
-// private key: vg_mldsa65_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// vgMLDSA65SignMessagePreparedMatrixAVX2 implements ML-DSA-65 signing with a
+// private matrix key: vg_mldsa65_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2225,13 +2516,13 @@ func vgMLDSA44SignMessagePreparedAVX2(sk *[14848]byte, msg []byte, ctx []byte, r
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2247,13 +2538,13 @@ func vgMLDSA44SignMessagePreparedAVX2(sk *[14848]byte, msg []byte, ctx []byte, r
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedAVX2(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87SignMessagePreparedAVX2 implements ML-DSA-87 signing with a prepared
-// private key: vg_mldsa87_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// vgMLDSA87SignMessagePreparedMatrixAVX2 implements ML-DSA-87 signing with a
+// private matrix key: vg_mldsa87_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2265,13 +2556,13 @@ func vgMLDSA65SignMessagePreparedAVX2(sk *[21440]byte, msg []byte, ctx []byte, r
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2287,7 +2578,7 @@ func vgMLDSA65SignMessagePreparedAVX2(sk *[21440]byte, msg []byte, ctx []byte, r
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedAVX2(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44SignMessage implements ML-DSA-44 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -2436,11 +2727,11 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //go:noescape
 func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44SignMessagePrepared implements ML-DSA-44 signing with a prepared
-// private key: vg_mldsa44_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// vgMLDSA44SignMessagePreparedMatrix implements ML-DSA-44 signing with a
+// private matrix key: vg_mldsa44_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2452,13 +2743,13 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2473,13 +2764,13 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
+func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65SignMessagePrepared implements ML-DSA-65 signing with a prepared
-// private key: vg_mldsa65_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// vgMLDSA65SignMessagePreparedMatrix implements ML-DSA-65 signing with a
+// private matrix key: vg_mldsa65_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2491,13 +2782,13 @@ func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2512,13 +2803,13 @@ func vgMLDSA44SignMessagePrepared(sk *[14848]byte, msg []byte, ctx []byte, rnd *
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
+func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87SignMessagePrepared implements ML-DSA-87 signing with a prepared
-// private key: vg_mldsa87_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// vgMLDSA87SignMessagePreparedMatrix implements ML-DSA-87 signing with a
+// private matrix key: vg_mldsa87_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2530,13 +2821,13 @@ func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -2551,7 +2842,7 @@ func vgMLDSA65SignMessagePrepared(sk *[21440]byte, msg []byte, ctx []byte, rnd *
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignMessagePrepared(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
+func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyAVX512 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -2664,12 +2955,12 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //go:noescape
 func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44VerifyPreparedAVX512 implements ML-DSA-44 verification of an
-// external 64-byte message representative *mu with a prepared public key:
-// vg_mldsa44_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA44VerifyPreparedMatrixAVX512 implements ML-DSA-44 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa44_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2681,12 +2972,12 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -2697,14 +2988,14 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedAVX512(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65VerifyPreparedAVX512 implements ML-DSA-65 verification of an
-// external 64-byte message representative *mu with a prepared public key:
-// vg_mldsa65_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA65VerifyPreparedMatrixAVX512 implements ML-DSA-65 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa65_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2716,12 +3007,12 @@ func vgMLDSA44VerifyPreparedAVX512(pk *[5408]byte, mu *[64]byte, sig *[2420]byte
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -2732,14 +3023,14 @@ func vgMLDSA44VerifyPreparedAVX512(pk *[5408]byte, mu *[64]byte, sig *[2420]byte
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedAVX512(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87VerifyPreparedAVX512 implements ML-DSA-87 verification of an
-// external 64-byte message representative *mu with a prepared public key:
-// vg_mldsa87_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA87VerifyPreparedMatrixAVX512 implements ML-DSA-87 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa87_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2751,12 +3042,12 @@ func vgMLDSA65VerifyPreparedAVX512(pk *[8096]byte, mu *[64]byte, sig *[3309]byte
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -2767,7 +3058,7 @@ func vgMLDSA65VerifyPreparedAVX512(pk *[8096]byte, mu *[64]byte, sig *[3309]byte
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedAVX512(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyAVX2 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -2877,12 +3168,12 @@ func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch 
 //go:noescape
 func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44VerifyPreparedAVX2 implements ML-DSA-44 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa44_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA44VerifyPreparedMatrixAVX2 implements ML-DSA-44 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa44_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2894,12 +3185,12 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -2909,14 +3200,14 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedAVX2(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65VerifyPreparedAVX2 implements ML-DSA-65 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa65_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA65VerifyPreparedMatrixAVX2 implements ML-DSA-65 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa65_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2928,12 +3219,12 @@ func vgMLDSA44VerifyPreparedAVX2(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -2943,14 +3234,14 @@ func vgMLDSA44VerifyPreparedAVX2(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, 
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedAVX2(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87VerifyPreparedAVX2 implements ML-DSA-87 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa87_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA87VerifyPreparedMatrixAVX2 implements ML-DSA-87 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa87_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -2962,12 +3253,12 @@ func vgMLDSA65VerifyPreparedAVX2(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -2977,7 +3268,7 @@ func vgMLDSA65VerifyPreparedAVX2(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, 
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedAVX2(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44Verify implements ML-DSA-44 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3084,12 +3375,12 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12
 //go:noescape
 func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
-// vgMLDSA44VerifyPrepared implements ML-DSA-44 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa44_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA44VerifyPreparedMatrix implements ML-DSA-44 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa44_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3101,12 +3392,12 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3115,14 +3406,14 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
 
-// vgMLDSA65VerifyPrepared implements ML-DSA-65 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa65_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA65VerifyPreparedMatrix implements ML-DSA-65 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa65_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3134,12 +3425,12 @@ func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scra
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3148,14 +3439,14 @@ func vgMLDSA44VerifyPrepared(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scra
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
 
-// vgMLDSA87VerifyPrepared implements ML-DSA-87 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa87_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// vgMLDSA87VerifyPreparedMatrix implements ML-DSA-87 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa87_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3167,12 +3458,12 @@ func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scra
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3181,7 +3472,7 @@ func vgMLDSA65VerifyPrepared(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scra
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyPrepared(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessageCachedAVX512 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3315,11 +3606,11 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 //go:noescape
 func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA44VerifyMessagePreparedAVX512 implements ML-DSA-44 verification with a
-// prepared public key: vg_mldsa44_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA44VerifyMessagePreparedMatrixAVX512 implements ML-DSA-44 verification
+// with a public matrix key: vg_mldsa44_verify_message_cached (with its results
+// and leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3331,14 +3622,14 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3351,13 +3642,13 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedAVX512(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA65VerifyMessagePreparedAVX512 implements ML-DSA-65 verification with a
-// prepared public key: vg_mldsa65_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA65VerifyMessagePreparedMatrixAVX512 implements ML-DSA-65 verification
+// with a public matrix key: vg_mldsa65_verify_message_cached (with its results
+// and leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3369,14 +3660,14 @@ func vgMLDSA44VerifyMessagePreparedAVX512(pk *[5408]byte, msg []byte, ctx []byte
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3389,13 +3680,13 @@ func vgMLDSA44VerifyMessagePreparedAVX512(pk *[5408]byte, msg []byte, ctx []byte
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedAVX512(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA87VerifyMessagePreparedAVX512 implements ML-DSA-87 verification with a
-// prepared public key: vg_mldsa87_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA87VerifyMessagePreparedMatrixAVX512 implements ML-DSA-87 verification
+// with a public matrix key: vg_mldsa87_verify_message_cached (with its results
+// and leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3407,14 +3698,14 @@ func vgMLDSA65VerifyMessagePreparedAVX512(pk *[8096]byte, msg []byte, ctx []byte
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3427,7 +3718,7 @@ func vgMLDSA65VerifyMessagePreparedAVX512(pk *[8096]byte, msg []byte, ctx []byte
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedAVX512(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessageCachedAVX2 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3558,11 +3849,11 @@ func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, si
 //go:noescape
 func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA44VerifyMessagePreparedAVX2 implements ML-DSA-44 verification with a
-// prepared public key: vg_mldsa44_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA44VerifyMessagePreparedMatrixAVX2 implements ML-DSA-44 verification
+// with a public matrix key: vg_mldsa44_verify_message_cached (with its results
+// and leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3574,14 +3865,14 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3593,13 +3884,13 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedAVX2(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA65VerifyMessagePreparedAVX2 implements ML-DSA-65 verification with a
-// prepared public key: vg_mldsa65_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA65VerifyMessagePreparedMatrixAVX2 implements ML-DSA-65 verification
+// with a public matrix key: vg_mldsa65_verify_message_cached (with its results
+// and leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3611,14 +3902,14 @@ func vgMLDSA44VerifyMessagePreparedAVX2(pk *[5408]byte, msg []byte, ctx []byte, 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3630,13 +3921,13 @@ func vgMLDSA44VerifyMessagePreparedAVX2(pk *[5408]byte, msg []byte, ctx []byte, 
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedAVX2(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA87VerifyMessagePreparedAVX2 implements ML-DSA-87 verification with a
-// prepared public key: vg_mldsa87_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA87VerifyMessagePreparedMatrixAVX2 implements ML-DSA-87 verification
+// with a public matrix key: vg_mldsa87_verify_message_cached (with its results
+// and leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3648,14 +3939,14 @@ func vgMLDSA65VerifyMessagePreparedAVX2(pk *[8096]byte, msg []byte, ctx []byte, 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3667,7 +3958,7 @@ func vgMLDSA65VerifyMessagePreparedAVX2(pk *[8096]byte, msg []byte, ctx []byte, 
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedAVX2(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessageCached implements ML-DSA-44 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -3795,11 +4086,11 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 //go:noescape
 func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA44VerifyMessagePrepared implements ML-DSA-44 verification with a
-// prepared public key: vg_mldsa44_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA44VerifyMessagePreparedMatrix implements ML-DSA-44 verification with a
+// public matrix key: vg_mldsa44_verify_message_cached (with its results and
+// leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3811,14 +4102,14 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3829,13 +4120,13 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA65VerifyMessagePrepared implements ML-DSA-65 verification with a
-// prepared public key: vg_mldsa65_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA65VerifyMessagePreparedMatrix implements ML-DSA-65 verification with a
+// public matrix key: vg_mldsa65_verify_message_cached (with its results and
+// leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3847,14 +4138,14 @@ func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3865,13 +4156,13 @@ func vgMLDSA44VerifyMessagePrepared(pk *[5408]byte, msg []byte, ctx []byte, sig 
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
 
-// vgMLDSA87VerifyMessagePrepared implements ML-DSA-87 verification with a
-// prepared public key: vg_mldsa87_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// vgMLDSA87VerifyMessagePreparedMatrix implements ML-DSA-87 verification with a
+// public matrix key: vg_mldsa87_verify_message_cached (with its results and
+// leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -3883,14 +4174,14 @@ func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -3901,7 +4192,7 @@ func vgMLDSA65VerifyMessagePrepared(pk *[8096]byte, msg []byte, ctx []byte, sig 
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePrepared(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // MLDSA44KeygenAuto implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -3993,17 +4284,23 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) {
 	CheckMode(ok)
 }
 
-// MLDSA44PrepareVerifyingKeyAuto implements ML-DSA-44 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa44_verify_message_prepared.
+// MLDSA44PrepareVerifyingKeyMatrixAuto implements ML-DSA-44 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa44_verify_prepared_matrix and
+// vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
+// flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA44PrepareVerifyingKeyAVX2,
-// vgMLDSA44PrepareVerifyingKey, and panics (CheckMode) if its stub did not run
-// it: if MXCSR's control bits are not the default.
+// in the order of their registration file:
+// vgMLDSA44PrepareVerifyingKeyMatrixAVX512,
+// vgMLDSA44PrepareVerifyingKeyMatrixAVX2, vgMLDSA44PrepareVerifyingKeyMatrix,
+// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
+// are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4012,36 +4309,44 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) {
 // # Safety
 //
 //   - pk must be valid for reads of 1312 bytes.
-//   - prepared must be valid for reads and writes of 5408 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 21824 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44PrepareVerifyingKeyAuto(pk *[1312]byte, prepared *[5408]byte, scratch *[128]uint64) {
+func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) {
 	var ok bool
-	if useAVX2 {
-		ok = vgMLDSA44PrepareVerifyingKeyAVX2(pk, prepared, scratch)
+	if useAVX512 {
+		ok = vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
+	} else if useAVX2 {
+		ok = vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
 	} else {
-		ok = vgMLDSA44PrepareVerifyingKey(pk, prepared, scratch)
+		ok = vgMLDSA44PrepareVerifyingKeyMatrix(pk, prepared, scratch)
 	}
 	CheckMode(ok)
 }
 
-// MLDSA44PrepareSigningKeyAuto implements ML-DSA-44 private-key preparation:
-// with the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa44_sign_message_prepared.
+// MLDSA44PrepareSigningKeyMatrixAuto implements ML-DSA-44 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa44_sign_prepared_matrix, vg_mldsa44_sign_message_prepared_matrix
+// and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
+// bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA44PrepareSigningKeyAVX2,
-// vgMLDSA44PrepareSigningKey, and panics (CheckMode) if its stub did not run
-// it: if MXCSR's control bits are not the default.
+// in the order of their registration file:
+// vgMLDSA44PrepareSigningKeyMatrixAVX512, vgMLDSA44PrepareSigningKeyMatrixAVX2,
+// vgMLDSA44PrepareSigningKeyMatrix, and panics (CheckMode) if its stub did not
+// run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4050,8 +4355,8 @@ func MLDSA44PrepareVerifyingKeyAuto(pk *[1312]byte, prepared *[5408]byte, scratc
 // # Safety
 //
 //   - sk must be valid for reads of 2560 bytes.
-//   - prepared must be valid for reads and writes of 14848 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 23104 bytes.
+//   - scratch must be valid for reads and writes of 77824 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4059,14 +4364,16 @@ func MLDSA44PrepareVerifyingKeyAuto(pk *[1312]byte, prepared *[5408]byte, scratc
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44PrepareSigningKeyAuto(sk *[2560]byte, prepared *[14848]byte, scratch *[128]uint64) {
+func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) {
 	var ok bool
-	if useAVX2 {
-		ok = vgMLDSA44PrepareSigningKeyAVX2(sk, prepared, scratch)
+	if useAVX512 {
+		ok = vgMLDSA44PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
+	} else if useAVX2 {
+		ok = vgMLDSA44PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
 	} else {
-		ok = vgMLDSA44PrepareSigningKey(sk, prepared, scratch)
+		ok = vgMLDSA44PrepareSigningKeyMatrix(sk, prepared, scratch)
 	}
 	CheckMode(ok)
 }
@@ -4128,16 +4435,18 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 	return r
 }
 
-// MLDSA44SignPreparedAuto implements ML-DSA-44 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa44_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// MLDSA44SignPreparedMatrixAuto implements ML-DSA-44 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa44_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA44SignPreparedAVX512,
-// vgMLDSA44SignPreparedAVX2, vgMLDSA44SignPrepared, and panics (CheckMode) if
-// its stub did not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA44SignPreparedMatrixAVX512,
+// vgMLDSA44SignPreparedMatrixAVX2, vgMLDSA44SignPreparedMatrix, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4145,12 +4454,12 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -4163,15 +4472,15 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-func MLDSA44SignPreparedAuto(sk *[14848]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
+func MLDSA44SignPreparedMatrixAuto(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44SignPreparedAVX512(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA44SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA44SignPreparedAVX2(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA44SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
 	} else {
-		r, ok = vgMLDSA44SignPrepared(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA44SignPreparedMatrix(sk, mu, rnd, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -4237,17 +4546,18 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 	return r
 }
 
-// MLDSA44SignMessagePreparedAuto implements ML-DSA-44 signing with a prepared
-// private key: vg_mldsa44_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// MLDSA44SignMessagePreparedMatrixAuto implements ML-DSA-44 signing with a
+// private matrix key: vg_mldsa44_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA44SignMessagePreparedAVX512,
-// vgMLDSA44SignMessagePreparedAVX2, vgMLDSA44SignMessagePrepared, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// in the order of their registration file:
+// vgMLDSA44SignMessagePreparedMatrixAVX512,
+// vgMLDSA44SignMessagePreparedMatrixAVX2, vgMLDSA44SignMessagePreparedMatrix,
+// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
+// are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4255,13 +4565,13 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //
 // # Safety
 //
-//   - sk must be valid for reads of 14848 bytes.
+//   - sk must be valid for reads of 23104 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
-//   - sk must have been written by vg_mldsa44_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa44_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa44_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -4274,15 +4584,15 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 304 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA44SignMessagePreparedAuto(sk *[14848]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) uint32 {
+func MLDSA44SignMessagePreparedMatrixAuto(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[9856]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44SignMessagePreparedAVX512(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA44SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA44SignMessagePreparedAVX2(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA44SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
 	} else {
-		r, ok = vgMLDSA44SignMessagePrepared(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA44SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -4334,17 +4644,18 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 	return r
 }
 
-// MLDSA44VerifyPreparedAuto implements ML-DSA-44 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa44_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// MLDSA44VerifyPreparedMatrixAuto implements ML-DSA-44 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa44_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA44VerifyPreparedAVX512,
-// vgMLDSA44VerifyPreparedAVX2, vgMLDSA44VerifyPrepared, and panics (CheckMode)
-// if its stub did not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA44VerifyPreparedMatrixAVX512,
+// vgMLDSA44VerifyPreparedMatrixAVX2, vgMLDSA44VerifyPreparedMatrix, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4352,27 +4663,27 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 77824 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44VerifyPreparedAuto(pk *[5408]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
+func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44VerifyPreparedAVX512(pk, mu, sig, scratch)
+		r, ok = vgMLDSA44VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA44VerifyPreparedAVX2(pk, mu, sig, scratch)
+		r, ok = vgMLDSA44VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
 	} else {
-		r, ok = vgMLDSA44VerifyPrepared(pk, mu, sig, scratch)
+		r, ok = vgMLDSA44VerifyPreparedMatrix(pk, mu, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -4432,17 +4743,18 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 	return r
 }
 
-// MLDSA44VerifyMessagePreparedAuto implements ML-DSA-44 verification with a
-// prepared public key: vg_mldsa44_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// MLDSA44VerifyMessagePreparedMatrixAuto implements ML-DSA-44 verification with
+// a public matrix key: vg_mldsa44_verify_message_cached (with its results and
+// leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
-// vgMLDSA44VerifyMessagePreparedAVX512, vgMLDSA44VerifyMessagePreparedAVX2,
-// vgMLDSA44VerifyMessagePrepared, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA44VerifyMessagePreparedMatrixAVX512,
+// vgMLDSA44VerifyMessagePreparedMatrixAVX2,
+// vgMLDSA44VerifyMessagePreparedMatrix, and panics (CheckMode) if its stub did
+// not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4450,14 +4762,14 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 5408 bytes.
+//   - pk must be valid for reads of 21824 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
 //   - scratch must be valid for reads and writes of 78848 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa44_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -4466,15 +4778,15 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA44VerifyMessagePreparedAuto(pk *[5408]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) uint32 {
+func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA44VerifyMessagePreparedAVX512(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
 	} else if useAVX2 {
-		r, ok = vgMLDSA44VerifyMessagePreparedAVX2(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
 	} else {
-		r, ok = vgMLDSA44VerifyMessagePrepared(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA44VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
 	}
 	CheckMode(ok)
 	return r
@@ -4570,17 +4882,23 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) {
 	CheckMode(ok)
 }
 
-// MLDSA65PrepareVerifyingKeyAuto implements ML-DSA-65 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa65_verify_message_prepared.
+// MLDSA65PrepareVerifyingKeyMatrixAuto implements ML-DSA-65 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa65_verify_prepared_matrix and
+// vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
+// flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA65PrepareVerifyingKeyAVX2,
-// vgMLDSA65PrepareVerifyingKey, and panics (CheckMode) if its stub did not run
-// it: if MXCSR's control bits are not the default.
+// in the order of their registration file:
+// vgMLDSA65PrepareVerifyingKeyMatrixAVX512,
+// vgMLDSA65PrepareVerifyingKeyMatrixAVX2, vgMLDSA65PrepareVerifyingKeyMatrix,
+// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
+// are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4589,36 +4907,44 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) {
 // # Safety
 //
 //   - pk must be valid for reads of 1952 bytes.
-//   - prepared must be valid for reads and writes of 8096 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 38848 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65PrepareVerifyingKeyAuto(pk *[1952]byte, prepared *[8096]byte, scratch *[128]uint64) {
+func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) {
 	var ok bool
-	if useAVX2 {
-		ok = vgMLDSA65PrepareVerifyingKeyAVX2(pk, prepared, scratch)
+	if useAVX512 {
+		ok = vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
+	} else if useAVX2 {
+		ok = vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
 	} else {
-		ok = vgMLDSA65PrepareVerifyingKey(pk, prepared, scratch)
+		ok = vgMLDSA65PrepareVerifyingKeyMatrix(pk, prepared, scratch)
 	}
 	CheckMode(ok)
 }
 
-// MLDSA65PrepareSigningKeyAuto implements ML-DSA-65 private-key preparation:
-// with the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa65_sign_message_prepared.
+// MLDSA65PrepareSigningKeyMatrixAuto implements ML-DSA-65 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa65_sign_prepared_matrix, vg_mldsa65_sign_message_prepared_matrix
+// and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
+// bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA65PrepareSigningKeyAVX2,
-// vgMLDSA65PrepareSigningKey, and panics (CheckMode) if its stub did not run
-// it: if MXCSR's control bits are not the default.
+// in the order of their registration file:
+// vgMLDSA65PrepareSigningKeyMatrixAVX512, vgMLDSA65PrepareSigningKeyMatrixAVX2,
+// vgMLDSA65PrepareSigningKeyMatrix, and panics (CheckMode) if its stub did not
+// run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4627,8 +4953,8 @@ func MLDSA65PrepareVerifyingKeyAuto(pk *[1952]byte, prepared *[8096]byte, scratc
 // # Safety
 //
 //   - sk must be valid for reads of 4032 bytes.
-//   - prepared must be valid for reads and writes of 21440 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 40960 bytes.
+//   - scratch must be valid for reads and writes of 103424 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4636,14 +4962,16 @@ func MLDSA65PrepareVerifyingKeyAuto(pk *[1952]byte, prepared *[8096]byte, scratc
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65PrepareSigningKeyAuto(sk *[4032]byte, prepared *[21440]byte, scratch *[128]uint64) {
+func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) {
 	var ok bool
-	if useAVX2 {
-		ok = vgMLDSA65PrepareSigningKeyAVX2(sk, prepared, scratch)
+	if useAVX512 {
+		ok = vgMLDSA65PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
+	} else if useAVX2 {
+		ok = vgMLDSA65PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
 	} else {
-		ok = vgMLDSA65PrepareSigningKey(sk, prepared, scratch)
+		ok = vgMLDSA65PrepareSigningKeyMatrix(sk, prepared, scratch)
 	}
 	CheckMode(ok)
 }
@@ -4705,16 +5033,18 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 	return r
 }
 
-// MLDSA65SignPreparedAuto implements ML-DSA-65 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa65_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// MLDSA65SignPreparedMatrixAuto implements ML-DSA-65 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa65_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA65SignPreparedAVX512,
-// vgMLDSA65SignPreparedAVX2, vgMLDSA65SignPrepared, and panics (CheckMode) if
-// its stub did not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA65SignPreparedMatrixAVX512,
+// vgMLDSA65SignPreparedMatrixAVX2, vgMLDSA65SignPreparedMatrix, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4722,12 +5052,12 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -4740,15 +5070,15 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-func MLDSA65SignPreparedAuto(sk *[21440]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
+func MLDSA65SignPreparedMatrixAuto(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65SignPreparedAVX512(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA65SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA65SignPreparedAVX2(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA65SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
 	} else {
-		r, ok = vgMLDSA65SignPrepared(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA65SignPreparedMatrix(sk, mu, rnd, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -4814,17 +5144,18 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 	return r
 }
 
-// MLDSA65SignMessagePreparedAuto implements ML-DSA-65 signing with a prepared
-// private key: vg_mldsa65_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// MLDSA65SignMessagePreparedMatrixAuto implements ML-DSA-65 signing with a
+// private matrix key: vg_mldsa65_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA65SignMessagePreparedAVX512,
-// vgMLDSA65SignMessagePreparedAVX2, vgMLDSA65SignMessagePrepared, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// in the order of their registration file:
+// vgMLDSA65SignMessagePreparedMatrixAVX512,
+// vgMLDSA65SignMessagePreparedMatrixAVX2, vgMLDSA65SignMessagePreparedMatrix,
+// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
+// are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4832,13 +5163,13 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //
 // # Safety
 //
-//   - sk must be valid for reads of 21440 bytes.
+//   - sk must be valid for reads of 40960 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
-//   - sk must have been written by vg_mldsa65_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa65_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa65_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -4851,15 +5182,15 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 304 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA65SignMessagePreparedAuto(sk *[21440]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) uint32 {
+func MLDSA65SignMessagePreparedMatrixAuto(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[13056]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65SignMessagePreparedAVX512(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA65SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA65SignMessagePreparedAVX2(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA65SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
 	} else {
-		r, ok = vgMLDSA65SignMessagePrepared(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA65SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -4911,17 +5242,18 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 	return r
 }
 
-// MLDSA65VerifyPreparedAuto implements ML-DSA-65 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa65_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// MLDSA65VerifyPreparedMatrixAuto implements ML-DSA-65 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa65_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA65VerifyPreparedAVX512,
-// vgMLDSA65VerifyPreparedAVX2, vgMLDSA65VerifyPrepared, and panics (CheckMode)
-// if its stub did not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA65VerifyPreparedMatrixAVX512,
+// vgMLDSA65VerifyPreparedMatrixAVX2, vgMLDSA65VerifyPreparedMatrix, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4929,27 +5261,27 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 103424 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65VerifyPreparedAuto(pk *[8096]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
+func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65VerifyPreparedAVX512(pk, mu, sig, scratch)
+		r, ok = vgMLDSA65VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA65VerifyPreparedAVX2(pk, mu, sig, scratch)
+		r, ok = vgMLDSA65VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
 	} else {
-		r, ok = vgMLDSA65VerifyPrepared(pk, mu, sig, scratch)
+		r, ok = vgMLDSA65VerifyPreparedMatrix(pk, mu, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -5009,17 +5341,18 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 	return r
 }
 
-// MLDSA65VerifyMessagePreparedAuto implements ML-DSA-65 verification with a
-// prepared public key: vg_mldsa65_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// MLDSA65VerifyMessagePreparedMatrixAuto implements ML-DSA-65 verification with
+// a public matrix key: vg_mldsa65_verify_message_cached (with its results and
+// leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
-// vgMLDSA65VerifyMessagePreparedAVX512, vgMLDSA65VerifyMessagePreparedAVX2,
-// vgMLDSA65VerifyMessagePrepared, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA65VerifyMessagePreparedMatrixAVX512,
+// vgMLDSA65VerifyMessagePreparedMatrixAVX2,
+// vgMLDSA65VerifyMessagePreparedMatrix, and panics (CheckMode) if its stub did
+// not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5027,14 +5360,14 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 8096 bytes.
+//   - pk must be valid for reads of 38848 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
 //   - scratch must be valid for reads and writes of 104448 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa65_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -5043,15 +5376,15 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA65VerifyMessagePreparedAuto(pk *[8096]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) uint32 {
+func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA65VerifyMessagePreparedAVX512(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
 	} else if useAVX2 {
-		r, ok = vgMLDSA65VerifyMessagePreparedAVX2(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
 	} else {
-		r, ok = vgMLDSA65VerifyMessagePrepared(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA65VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
 	}
 	CheckMode(ok)
 	return r
@@ -5147,17 +5480,23 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) {
 	CheckMode(ok)
 }
 
-// MLDSA87PrepareVerifyingKeyAuto implements ML-DSA-87 public-key preparation:
-// with the public key *pk, writes to *prepared the key, followed by the k
-// polynomials NTT(t₁ · 2^d) that verification (FIPS 204 Algorithm 8, line 9)
-// computes from it, for vg_mldsa87_verify_message_prepared.
+// MLDSA87PrepareVerifyingKeyMatrixAuto implements ML-DSA-87 public-key
+// preparation, with the matrix: with the public key *pk, writes to *prepared,
+// for vg_mldsa87_verify_prepared_matrix and
+// vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
+// flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
+// u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
+// Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.preparePublicKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
+// the pointers and the public key.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA87PrepareVerifyingKeyAVX2,
-// vgMLDSA87PrepareVerifyingKey, and panics (CheckMode) if its stub did not run
-// it: if MXCSR's control bits are not the default.
+// in the order of their registration file:
+// vgMLDSA87PrepareVerifyingKeyMatrixAVX512,
+// vgMLDSA87PrepareVerifyingKeyMatrixAVX2, vgMLDSA87PrepareVerifyingKeyMatrix,
+// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
+// are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5166,36 +5505,44 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) {
 // # Safety
 //
 //   - pk must be valid for reads of 2592 bytes.
-//   - prepared must be valid for reads and writes of 10784 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 68160 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
 //     objects never do).
 //   - None of pk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87PrepareVerifyingKeyAuto(pk *[2592]byte, prepared *[10784]byte, scratch *[128]uint64) {
+func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) {
 	var ok bool
-	if useAVX2 {
-		ok = vgMLDSA87PrepareVerifyingKeyAVX2(pk, prepared, scratch)
+	if useAVX512 {
+		ok = vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
+	} else if useAVX2 {
+		ok = vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk, prepared, scratch)
 	} else {
-		ok = vgMLDSA87PrepareVerifyingKey(pk, prepared, scratch)
+		ok = vgMLDSA87PrepareVerifyingKeyMatrix(pk, prepared, scratch)
 	}
 	CheckMode(ok)
 }
 
-// MLDSA87PrepareSigningKeyAuto implements ML-DSA-87 private-key preparation:
-// with the private key *sk, writes to *prepared the key, followed by the ℓ + 2k
-// polynomials NTT(s₁), NTT(s₂) and NTT(t₀) that signing (FIPS 204 Algorithm 7,
-// lines 2–4) computes from it, for vg_mldsa87_sign_message_prepared.
+// MLDSA87PrepareSigningKeyMatrixAuto implements ML-DSA-87 private-key
+// preparation, with the matrix: with the private key *sk, writes to *prepared,
+// for vg_mldsa87_sign_prepared_matrix, vg_mldsa87_sign_message_prepared_matrix
+// and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
+// bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
+// polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
+// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 //
-// Contract: VG.Spec.MlDsa.prepareSecretKeyContract. Constant time.
+// Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
+// ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
+// but not on anything else of the key.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA87PrepareSigningKeyAVX2,
-// vgMLDSA87PrepareSigningKey, and panics (CheckMode) if its stub did not run
-// it: if MXCSR's control bits are not the default.
+// in the order of their registration file:
+// vgMLDSA87PrepareSigningKeyMatrixAVX512, vgMLDSA87PrepareSigningKeyMatrixAVX2,
+// vgMLDSA87PrepareSigningKeyMatrix, and panics (CheckMode) if its stub did not
+// run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5204,8 +5551,8 @@ func MLDSA87PrepareVerifyingKeyAuto(pk *[2592]byte, prepared *[10784]byte, scrat
 // # Safety
 //
 //   - sk must be valid for reads of 4896 bytes.
-//   - prepared must be valid for reads and writes of 28448 bytes.
-//   - scratch must be valid for reads and writes of 1024 bytes.
+//   - prepared must be valid for reads and writes of 70464 bytes.
+//   - scratch must be valid for reads and writes of 144384 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -5213,14 +5560,16 @@ func MLDSA87PrepareVerifyingKeyAuto(pk *[2592]byte, prepared *[10784]byte, scrat
 //   - prepared and scratch must not overlap each other or sk (distinct Go
 //     objects never do).
 //   - None of sk, prepared and scratch may overlap the return address on the
-//     stack or the 32 bytes of stack below it, or wrap around the end of the
+//     stack or the 64 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87PrepareSigningKeyAuto(sk *[4896]byte, prepared *[28448]byte, scratch *[128]uint64) {
+func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) {
 	var ok bool
-	if useAVX2 {
-		ok = vgMLDSA87PrepareSigningKeyAVX2(sk, prepared, scratch)
+	if useAVX512 {
+		ok = vgMLDSA87PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
+	} else if useAVX2 {
+		ok = vgMLDSA87PrepareSigningKeyMatrixAVX2(sk, prepared, scratch)
 	} else {
-		ok = vgMLDSA87PrepareSigningKey(sk, prepared, scratch)
+		ok = vgMLDSA87PrepareSigningKeyMatrix(sk, prepared, scratch)
 	}
 	CheckMode(ok)
 }
@@ -5282,16 +5631,18 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 	return r
 }
 
-// MLDSA87SignPreparedAuto implements ML-DSA-87 signing of an external 64-byte
-// message representative *mu with a prepared private key: vg_mldsa87_sign (with
-// its results, timing and leakage) of the private key that *sk begins with.
+// MLDSA87SignPreparedMatrixAuto implements ML-DSA-87 signing of an external
+// 64-byte message representative *mu with a private matrix key: vg_mldsa87_sign
+// (with its results and leakage, and the flag's) of the private key that *sk
+// begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignContract.
+// Contract: VG.Spec.MlDsa.matrixSignContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA87SignPreparedAVX512,
-// vgMLDSA87SignPreparedAVX2, vgMLDSA87SignPrepared, and panics (CheckMode) if
-// its stub did not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA87SignPreparedMatrixAVX512,
+// vgMLDSA87SignPreparedMatrixAVX2, vgMLDSA87SignPreparedMatrix, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5299,12 +5650,12 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -5317,15 +5668,15 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the return address on
 //     the stack or the 200 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-func MLDSA87SignPreparedAuto(sk *[28448]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
+func MLDSA87SignPreparedMatrixAuto(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87SignPreparedAVX512(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA87SignPreparedMatrixAVX512(sk, mu, rnd, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA87SignPreparedAVX2(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA87SignPreparedMatrixAVX2(sk, mu, rnd, sig, scratch)
 	} else {
-		r, ok = vgMLDSA87SignPrepared(sk, mu, rnd, sig, scratch)
+		r, ok = vgMLDSA87SignPreparedMatrix(sk, mu, rnd, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -5391,17 +5742,18 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 	return r
 }
 
-// MLDSA87SignMessagePreparedAuto implements ML-DSA-87 signing with a prepared
-// private key: vg_mldsa87_sign_message (with its results, timing and leakage)
-// of the private key that *sk begins with.
+// MLDSA87SignMessagePreparedMatrixAuto implements ML-DSA-87 signing with a
+// private matrix key: vg_mldsa87_sign_message (with its results and leakage,
+// and the flag's) of the private key that *sk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedSignMessageContract.
+// Contract: VG.Spec.MlDsa.matrixSignMessageContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA87SignMessagePreparedAVX512,
-// vgMLDSA87SignMessagePreparedAVX2, vgMLDSA87SignMessagePrepared, and panics
-// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
-// default.
+// in the order of their registration file:
+// vgMLDSA87SignMessagePreparedMatrixAVX512,
+// vgMLDSA87SignMessagePreparedMatrixAVX2, vgMLDSA87SignMessagePreparedMatrix,
+// and panics (CheckMode) if its stub did not run it: if MXCSR's control bits
+// are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5409,13 +5761,13 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //
 // # Safety
 //
-//   - sk must be valid for reads of 28448 bytes.
+//   - sk must be valid for reads of 70464 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - rnd must be valid for reads of 32 bytes.
 //   - sig must be valid for reads and writes of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
-//   - sk must have been written by vg_mldsa87_prepare_signing_key from a
+//   - sk must have been written by vg_mldsa87_prepare_signing_key_matrix from a
 //     private key written by vg_mldsa87_keygen, and not changed since.
 //   - *sk holds private key material, which the caller must destroy (FIPS 204
 //     §3.6.3).
@@ -5428,15 +5780,15 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the return address
 //     on the stack or the 304 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA87SignMessagePreparedAuto(sk *[28448]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) uint32 {
+func MLDSA87SignMessagePreparedMatrixAuto(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[18176]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87SignMessagePreparedAVX512(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA87SignMessagePreparedMatrixAVX512(sk, msg, ctx, rnd, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA87SignMessagePreparedAVX2(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA87SignMessagePreparedMatrixAVX2(sk, msg, ctx, rnd, sig, scratch)
 	} else {
-		r, ok = vgMLDSA87SignMessagePrepared(sk, msg, ctx, rnd, sig, scratch)
+		r, ok = vgMLDSA87SignMessagePreparedMatrix(sk, msg, ctx, rnd, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -5488,17 +5840,18 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 	return r
 }
 
-// MLDSA87VerifyPreparedAuto implements ML-DSA-87 verification of an external
-// 64-byte message representative *mu with a prepared public key:
-// vg_mldsa87_verify (with its results, timing and leakage) of the public key
-// that *pk begins with.
+// MLDSA87VerifyPreparedMatrixAuto implements ML-DSA-87 verification of an
+// external 64-byte message representative *mu with a public matrix key:
+// vg_mldsa87_verify (with its results and leakage, and the flag's) of the
+// public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA87VerifyPreparedAVX512,
-// vgMLDSA87VerifyPreparedAVX2, vgMLDSA87VerifyPrepared, and panics (CheckMode)
-// if its stub did not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA87VerifyPreparedMatrixAVX512,
+// vgMLDSA87VerifyPreparedMatrixAVX2, vgMLDSA87VerifyPreparedMatrix, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5506,27 +5859,27 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 144384 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 232 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87VerifyPreparedAuto(pk *[10784]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
+func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87VerifyPreparedAVX512(pk, mu, sig, scratch)
+		r, ok = vgMLDSA87VerifyPreparedMatrixAVX512(pk, mu, sig, scratch)
 	} else if useAVX2 {
-		r, ok = vgMLDSA87VerifyPreparedAVX2(pk, mu, sig, scratch)
+		r, ok = vgMLDSA87VerifyPreparedMatrixAVX2(pk, mu, sig, scratch)
 	} else {
-		r, ok = vgMLDSA87VerifyPrepared(pk, mu, sig, scratch)
+		r, ok = vgMLDSA87VerifyPreparedMatrix(pk, mu, sig, scratch)
 	}
 	CheckMode(ok)
 	return r
@@ -5586,17 +5939,18 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 	return r
 }
 
-// MLDSA87VerifyMessagePreparedAuto implements ML-DSA-87 verification with a
-// prepared public key: vg_mldsa87_verify_message_cached (with its results,
-// timing and leakage) of the public key that *pk begins with.
+// MLDSA87VerifyMessagePreparedMatrixAuto implements ML-DSA-87 verification with
+// a public matrix key: vg_mldsa87_verify_message_cached (with its results and
+// leakage, and the flag's) of the public key that *pk begins with.
 //
-// Contract: VG.Spec.MlDsa.preparedVerifyMessageContract.
+// Contract: VG.Spec.MlDsa.matrixVerifyMessageContract.
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file:
-// vgMLDSA87VerifyMessagePreparedAVX512, vgMLDSA87VerifyMessagePreparedAVX2,
-// vgMLDSA87VerifyMessagePrepared, and panics (CheckMode) if its stub did not
-// run it: if MXCSR's control bits are not the default.
+// vgMLDSA87VerifyMessagePreparedMatrixAVX512,
+// vgMLDSA87VerifyMessagePreparedMatrixAVX2,
+// vgMLDSA87VerifyMessagePreparedMatrix, and panics (CheckMode) if its stub did
+// not run it: if MXCSR's control bits are not the default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5604,14 +5958,14 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //
 // # Safety
 //
-//   - pk must be valid for reads of 10784 bytes.
+//   - pk must be valid for reads of 68160 bytes.
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
 //   - scratch must be valid for reads and writes of 145408 bytes.
 //   - tr must be valid for reads of 64 bytes.
-//   - pk must have been written by vg_mldsa87_prepare_verifying_key, and not
-//     changed since.
+//   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
+//     not changed since.
 //   - *tr must equal SHAKE256 of the public key that *pk begins with, 64 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
@@ -5620,15 +5974,15 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 368 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA87VerifyMessagePreparedAuto(pk *[10784]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) uint32 {
+func MLDSA87VerifyMessagePreparedMatrixAuto(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
-		r, ok = vgMLDSA87VerifyMessagePreparedAVX512(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk, msg, ctx, sig, scratch, tr)
 	} else if useAVX2 {
-		r, ok = vgMLDSA87VerifyMessagePreparedAVX2(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk, msg, ctx, sig, scratch, tr)
 	} else {
-		r, ok = vgMLDSA87VerifyMessagePrepared(pk, msg, ctx, sig, scratch, tr)
+		r, ok = vgMLDSA87VerifyMessagePreparedMatrix(pk, msg, ctx, sig, scratch, tr)
 	}
 	CheckMode(ok)
 	return r

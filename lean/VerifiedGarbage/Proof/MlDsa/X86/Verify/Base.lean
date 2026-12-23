@@ -693,17 +693,24 @@ abbrev vSig : List Byte := bytesAt s₀.mem (Buf.addr s₀ ⟨2, 0, p.sigLen⟩)
 /-- What verification may leak, its inputs. -/
 def lkV : List Byte := vPk p s₀ ++ vMu s₀ ++ vSig p s₀
 
+/-- Whether `scratch` holds `Â` on entry, if `m` is the memory then: its word `KEYS` is not 0. -/
+def keysAt (m : Mem) (scratch : Addr) : Byte :=
+  if m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 = 0 then 0 else 1
+
+/-- What the core may leak: whether `Â` is given, and the inputs. -/
+def lkC : List Byte := keysAt s₀.mem ((arg s₀ 3).setWidth 64) :: lkV p s₀
+
 /-- The result so far. -/
 abbrev accV (s : State) : BitVec 32 := s.mem.readW (Buf.addr s₀ (sb oACC 4)) 32
 
 end
 
 /-- A piece of verification. -/
-abbrev VP (p : Params) := Piece (TPre (YV p)) (TPub (YV p) (lkV p))
+abbrev VP (p : Params) := Piece (TPre (YV p)) (TPub (YV p) (lkC p))
 
-theorem inputs_pub {p : Params} {s₀ s₀' : State} (hq : TPub (YV p) (lkV p) s₀ s₀') :
+theorem inputs_pub {p : Params} {s₀ s₀' : State} (hq : TPub (YV p) (lkC p) s₀ s₀') :
     vPk p s₀ = vPk p s₀' ∧ vMu s₀ = vMu s₀' ∧ vSig p s₀ = vSig p s₀' := by
-  have h := hq.2.2
+  have h := (List.cons.inj hq.2.2).2
   simp only [lkV] at h
   obtain ⟨h₁, h₂⟩ := List.append_inj h (by simp [Proof.MlKem.bytesAt_length])
   obtain ⟨h₃, h₄⟩ := List.append_inj h₁ (by simp [Proof.MlKem.bytesAt_length])
@@ -714,11 +721,18 @@ theorem inputs_pub {p : Params} {s₀ s₀' : State} (hq : TPub (YV p) (lkV p) s
 Not trusted: the contract of the internal function that `vg_mldsa*_verify`
 and `vg_mldsa*_verify_prepared` share. It is `verifyContract`, with `scratch`
 `1024 k` bytes shorter and a further argument `t1` holding the polynomials
-`preparedPublicPolys` of `pk` (`T1In`). -/
+`preparedPublicPolys` of `pk` (`T1In`), and with `Â` in `scratch` if its word
+`KEYS` is not 0 (`AIn`), which may leak too. -/
 
 /-- The `k` polynomials of `t1` are `preparedPublicPolys` of the public key `pk`. -/
 def T1In (p : Params) (m : Mem) (t1 : Addr) (pk : List Byte) : Prop :=
   ∀ r < p.k, PolyIs m (t1 + BitVec.ofNat 64 (1024 * r)) (Spec.MlDsa.preparedPublicPolys p pk)[r]!
+
+/-- If the word `KEYS` of `scratch` is not 0, `scratch` holds `Â` of the public key `pk`. -/
+def AIn (p : Params) (m : Mem) (scratch : Addr) (pk : List Byte) : Prop :=
+  m.readW (scratch + BitVec.ofNat 64 oKEYS) 32 = 0 ∨ ∃ A : Nat → Nat → Spec.MlDsa.Poly, ∀ r < p.k, ∀ s < p.ℓ,
+    Spec.MlDsa.rejNTTPoly Spec.MlDsa.maxBounds.rejNTT (Proof.MlDsa.Verify.aSeed pk r s) = some (A r s) ∧
+      PolyIs m (scratch + BitVec.ofNat 64 (oP (20 + 8 * r + s))) (A r s)
 
 /-- `vg_mldsa*_verify_core(pk, mu, sig, scratch, t1) -> u32`. -/
 def verifyCoreSig (p : Params) : Sig where
@@ -727,19 +741,21 @@ def verifyCoreSig (p : Params) : Sig where
     ("t1", .array false .u8 (1024 * p.k))]
   ret := some .u32
 
-/-- `verifyContract`, with `t̂₁` given in `t1`. -/
+/-- `verifyContract`, with `t̂₁` given in `t1`, and maybe `Â` in `scratch`. -/
 def verifyCoreContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   (verifyCoreSig p).contract A
-    (pre := fun pk _mu _sig _scratch t1 m => T1In p m t1 (bytesAt m pk p.pkLen))
+    (pre := fun pk _mu _sig scratch t1 m => T1In p m t1 (bytesAt m pk p.pkLen) ∧
+      AIn p m scratch (bytesAt m pk p.pkLen))
     (post := fun pk mu sig _scratch _t1 m _m' r =>
       let v := fun b => Spec.MlDsa.verifyMu p b (bytesAt m pk p.pkLen) (bytesAt m mu 64) (bytesAt m sig p.sigLen)
       (r = 1 ∧ ∃ b, v b = some true) ∨ (r = 0 ∧ v Spec.MlDsa.minBounds ≠ some true))
     (writeArgs := true) (stack := stack)
-    (leak := some fun pk mu sig _scratch _t1 m =>
-      Spec.MlDsa.leakBytes (bytesAt m pk p.pkLen ++ bytesAt m mu 64 ++ bytesAt m sig p.sigLen))
+    (leak := some fun pk mu sig scratch _t1 m =>
+      Spec.MlDsa.leakBytes (keysAt m scratch :: bytesAt m pk p.pkLen ++ bytesAt m mu 64 ++ bytesAt m sig p.sigLen))
 
 theorem pre_of {p : Params} {s₀ : State} (h : (verifyCoreContract p X86.abi 96).pre s₀) :
-    TPre (YV p) s₀ ∧ T1In p s₀.mem ((arg s₀ 4).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) := by
+    TPre (YV p) s₀ ∧ T1In p s₀.mem ((arg s₀ 4).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) ∧
+      AIn p s₀.mem ((arg s₀ 3).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen) := by
   sig_pre [verifyCoreContract, verifyCoreSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
   obtain ⟨h1, h2, h3, h4, d0s, d0g, d1s, d1g, d2s, d2g, ds4, dsg, d4g, r0, r1, r2, r3, r4, rg,
     s0, s1, s2, s3, s4, sg, f0, f1, f2, f3, f4, kp⟩ := h
@@ -794,14 +810,14 @@ theorem pre_of {p : Params} {s₀ : State} (h : (verifyCoreContract p X86.abi 96
     exacts [f0, f1, f2, f3, f4]
 
 theorem pub_of {p : Params} {s₀ s₀' : State} (h : (verifyCoreContract p X86.abi 96).pub s₀ s₀') :
-    TPub (YV p) (lkV p) s₀ s₀' := by
+    TPub (YV p) (lkC p) s₀ s₀' := by
   sig_pub [verifyCoreContract, verifyCoreSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
   obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆, e₇⟩ := h
   refine ⟨e₁, fun i hi => ?_, ?_⟩
   · rw [YV_n] at hi
     obtain rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega_using [hi]
     exacts [e₃, e₄, e₅, e₆, e₇]
-  · simp only [lkV, vPk, vMu, vSig, addr0]
+  · simp only [lkC, lkV, vPk, vMu, vSig, addr0]
     exact Proof.MlDsa.KeyGen.leakBytes_inj e₂
 
 end VG.Proof.MlDsa.X86.Verify

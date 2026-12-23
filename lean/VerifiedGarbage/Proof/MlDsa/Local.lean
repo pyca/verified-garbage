@@ -2,7 +2,6 @@ module
 
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.MlDsa.Contract
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
 
 /-!
 # ML-DSA: the contracts of internal functions read the memory on entry only within the buffers
@@ -34,16 +33,6 @@ theorem expandMask_local {M : ISA} (A : Abi M) : LocalContract A expandMaskSig f
 
 theorem sampleInBall_local {M : ISA} (A : Abi M) : LocalContract A sampleInBallSig fun n => sampleInBallContract A n := by
   entry_local [sampleInBallSig]
-  all_goals bounds
-
-theorem signWithCache_local (p : Spec.MlDsa.Params) {M : ISA} (A : Abi M) :
-    LocalContract A (signWithCacheSig p) fun n => signWithCacheContract p A n := by
-  entry_local [signWithCacheSig, Spec.MlDsa.signSig]
-  all_goals bounds
-
-theorem verifyWithCache_local (p : Spec.MlDsa.Params) {M : ISA} (A : Abi M) :
-    LocalContract A (verifyWithCacheSig p) fun n => verifyWithCacheContract p A n := by
-  entry_local [verifyWithCacheSig, Spec.MlDsa.verifySig]
   all_goals bounds
 
 end VG.Proof.MlDsa

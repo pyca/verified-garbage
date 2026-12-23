@@ -38,26 +38,6 @@ def Gd (p : Params) (σ : State) (A' : Nat → Nat → Poly) (c0 : Poly) (q : Bo
     (q = false → (∃ r < p.k, ∃ c < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (vPk p σ) r c) = none) ∨
       (sampleInBall p.τ minBounds.ball (ctOf p σ)).map toRq = none)
 
-/-- While computing: `ẑ[i]` for `i < j` (`z[i]` after), `ĉ` if `cn` (`c` if not),
-and the rows of `w′₁` before `r` packed. -/
-structure SC (p : Params) (σ : State) (h : List (Vector Bool Spec.MlDsa.n)) (A' : Nat → Nat → Poly) (c0 : Poly)
-    (q : Bool) (j : Nat) (cn : Bool) (r : Nat) (s : State) : Prop where
-  vc : VC p σ s
-  hh : hintOf p σ = some h
-  hint : HintIs s.mem (pa s (hP p 0)) p.k h
-  nok : normOk p σ p.ℓ
-  gd : Gd p σ A' c0 q
-  a : ∀ r' < p.k, ∀ c < p.ℓ, PolyIs s.mem (pa s (aP (p.ℓ * r' + c))) (A' r' c)
-  z : ∀ i < p.ℓ, PolyIs s.mem (pa s (zP p i))
-    (if i < j then zHat p (vSig p σ) i else toRq (zOf p σ i))
-  c : PolyIs s.mem (pa s (cP p)) (if cn then ntt c0 else c0)
-  rows : ∀ r' < r, bytesAt s.mem (pa s (rowP p r')) (w1Len p) =
-    simpleBitPack (w1Row p (vPk p σ) (vSig p σ) A' (ntt c0) h r') (w1Max p)
-  x24 : s.gpr .x24 = flag (q = true)
-
-abbrev SCx (p : Params) (j : Nat) (cn : Bool) (r : Nat) (σ s : State) : Prop :=
-  ∃ h A' c0 q, SC p σ h A' c0 q j cn r s
-
 /-- A piece that writes `ws` keeps `SC` from row `r` on, but for `NTT(-c)`. -/
 structure SCChk₀ (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop where
   vc : vcChk p ws = true
@@ -184,21 +164,6 @@ theorem seedOf_ar (p : Params) (σ : State) {r c : Nat} (hc : c < p.ℓ) :
     seedOf p σ (p.ℓ * r + c) = aSeed (vPk p σ) r c := by
   have hl : 0 < p.ℓ := by omega_arith
   rw [seedOf, Nat.mul_add_div hl, Nat.div_eq_of_lt hc, Nat.add_zero, Nat.mul_add_mod, Nat.mod_eq_of_lt hc]
-
-theorem vb_sc {p : Params} {σ s : State} (hs : VB p σ s) : SCx p 0 false 0 σ s := by
-  obtain ⟨h, hh, hH⟩ := hs.vz.hint
-  obtain ⟨q, hq, h1, h0⟩ := hs.ok
-  refine ⟨h, fun r c => polyAt s.mem (pa s (aP (p.ℓ * r + c))), polyAt s.mem (pa s (cP p)), q,
-    ⟨hs.vz.vc, hh, hH, hs.nok, ⟨fun hq' => ⟨fun r hr c hc => ?_, (h1 hq').2⟩, fun hq' => ?_⟩,
-      fun r hr c hc => ⟨hs.red _ (ar_lt hr hc), rfl⟩, fun i hi => by rw [ifn (Nat.not_lt_zero _)]; exact hs.vz.z i hi,
-      ⟨hs.redC, rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _), hq⟩⟩
-  · obtain ⟨b, hb⟩ := (h1 hq').1 _ (ar_lt hr hc)
-    exact ⟨b, by rw [← seedOf_ar p σ hc]; exact hb⟩
-  · rcases h0 hq' with ⟨e, he, hn⟩ | hn
-    · have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h0 => by rw [h0, Nat.mul_zero] at he; omega_arith
-      refine .inl ⟨e / p.ℓ, Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he), e % p.ℓ, Nat.mod_lt _ hl, ?_⟩
-      rw [← seedOf_ar p σ (Nat.mod_lt _ hl), Nat.div_add_mod]; exact hn
-    · exact .inr hn
 
 /-! ## A row -/
 

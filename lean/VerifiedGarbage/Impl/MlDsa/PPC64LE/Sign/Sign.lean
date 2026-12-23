@@ -6,19 +6,19 @@ public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sample.ExpandMask
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
-# ML-DSA on PPC64LE: `vg_mldsa{44,65,87}_sign`, `_sign_prepared` and `_sign_with_cache`
+# ML-DSA on PPC64LE: `vg_mldsa{44,65,87}_sign`, `_sign_prepared_matrix` and `_sign_with_rows`
 
 As on 32-bit ARM (`Impl/MlDsa/Arm/Sign/Sign.lean`), on the pieces of key
 generation (`KeyGen/Frag.lean`).
 
-`withCache P p (sk = r3, mu = r4, rnd = r5, sig = r6, scratch = r7,
-cache = r8, cache_len = r9) -> r3`, the internal function
-`vg_mldsa*_sign_with_cache`, keeps `cache` in `r14` and `cache_len` in `r15`,
+`withRows P p (sk = r3, mu = r4, rnd = r5, sig = r6, scratch = r7,
+rows = r8, rows_len = r9) -> r3`, the internal function
+`vg_mldsa*_sign_with_rows`, keeps `rows` in `r14` and `rows_len` in `r15`,
 in the frames saving them (`Arith.saving`), and runs `sign P p`. The entries
 `vg_mldsa*_sign(sk, mu, rnd, sig, scratch)` and
-`vg_mldsa*_sign_prepared(sk, mu, rnd, sig, scratch)` (`entry`) call it with
-an empty cache, or with the `ℓ + 2k` polynomials a prepared private key
-(`Spec/MlDsa/PreparedKey.lean`) holds after its encoded key.
+`vg_mldsa*_sign_prepared_matrix(sk, mu, rnd, sig, scratch)`
+(`PreparedKey/Entry.lean`) call it with no rows, or with those of a matrix
+key (`Spec/MlDsa/MatrixKey.lean`).
 
 `sign P p (sk = r3, mu = r4, rnd = r5, sig = r6, scratch = r7) -> r3`:
 `ML-DSA.Sign_internal(sk, M′, rnd)` (FIPS 204 Algorithm 7) with the message
@@ -34,13 +34,13 @@ the functions it calls preserve.
 
 1. `ρ` (the first 32 bytes of `sk`) to `RS`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
    for the `kℓ` entries, two at a time (`vg_mldsa_rej_ntt_x2`, with
-   polynomials 0–4 as its working space), with `r24` the AND of the results.
-   If one failed (`r24 = 0`), it returns 0 at once.
+   polynomials 0–4 as its working space), with `r24` the AND of the results;
+   or, if `r15 ≠ 0`, `Â` copied from the rows at `r14`. If one failed (`r24 = 0`), it returns 0 at once.
 2. `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `rnd ‖ μ` first copied to `W1`
    (so that the sponge reads one argument besides `scratch`, as its proof
    requires of arguments that may overlap), then `sig` to `r28`; and `ŝ₁`, `ŝ₂`
-   and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of `sk`, or, if
-   `r15 ≠ 0`, copies of the `ℓ + 2k` polynomials at `r14`.
+   and `t̂₀`: the `NTT` of the `BitUnpack` of their pieces of `sk`, or, for
+   `t̂₀` if `r15 ≠ 0`, copied from the rows at `r14`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`):
    the commitment (`y ← ExpandMask(ρ″, κ)`, two polynomials at a time
    (`vg_mldsa_expand_mask_x2_{17,19}`, with polynomials 0–4 as its working
@@ -261,6 +261,15 @@ def sampleP (i : Nat) : Prog isa :=
 /-- `ρ` to `RS`, and the `kℓ` entries of `Â`, two at a time (`kℓ` is even). -/
 def expandA : Prog isa := .seq (copy .r30 0 .r31 oRS 32) (seqR (sampleP p) 0 (p.k * p.ℓ / 2))
 
+/-- `Â[r, 0], …, Â[r, ℓ - 1]`, copied from row `r` of the key at `r14`. -/
+def restoreA (r : Nat) : Prog isa := copyW (.r14, 1024 * ((p.ℓ + 1) * r + 1)) (aP p r 0) (128 * p.ℓ)
+
+/-- `t̂₀[r]`, copied from row `r` of the key at `r14`. -/
+def restoreT0 (r : Nat) : Prog isa := copyW (.r14, 1024 * ((p.ℓ + 1) * r)) (t0P p r) 128
+
+/-- `Â`: from the rows at `r14` if `r15 ≠ 0`, and otherwise sampled. -/
+def matrix : Prog isa := .ite (.nonzero .d .r15) (seqR (restoreA p) 0 p.k) (expandA p)
+
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, from `rnd ‖ μ` copied to `W1`, then `sig` to `r28`. -/
 def rhoPP : Prog isa :=
   .seq (copy .r28 0 .r31 oW1 32) (.seq (copy .r29 0 .r31 (oW1 + 32) 64)
@@ -278,18 +287,11 @@ def decS2 (i : Nat) : Prog isa :=
 def decT0 (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.r30, skT0 p i) 416 4095 4096 (t0P p i)) (nttAt P (t0P p i))
 
-/-- `ŝ₁`, `ŝ₂` and `t̂₀`, from `sk`. -/
-def keys : Prog isa := .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (seqR (decT0 P p) 0 p.k))
-
-/-- `ŝ₁`, `ŝ₂` and `t̂₀`, copied from the `ℓ + 2k` polynomials at `r14`. -/
-def cached : Prog isa :=
-  .seq (seqR (fun r => copyW (.r14, 1024 * r) (s1P p r) 128) 0 p.ℓ)
-    (.seq (seqR (fun i => copyW (.r14, 1024 * (p.ℓ + i)) (s2P p i) 128) 0 p.k)
-      (seqR (fun i => copyW (.r14, 1024 * (p.ℓ + p.k + i)) (t0P p i) 128) 0 p.k))
-
-/-- `ρ″` and `sig`, then `ŝ₁`, `ŝ₂` and `t̂₀`: copied if `r15 ≠ 0`, and
-decoded from `sk` otherwise. -/
-def decode : Prog isa := .seq (rhoPP) (.ite (.nonzero .d .r15) (cached p) (keys P p))
+/-- `ρ″` and `sig`, then `ŝ₁`, `ŝ₂` and `t̂₀`, decoded from `sk` and
+transformed, but `t̂₀` from the rows at `r14` if `r15 ≠ 0`. -/
+def decode : Prog isa :=
+  .seq rhoPP (.seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k)
+    (.ite (.nonzero .d .r15) (seqR (restoreT0 p) 0 p.k) (seqR (decT0 P p) 0 p.k))))
 
 /-! ### An iteration -/
 
@@ -387,29 +389,20 @@ def output : Prog isa :=
   .seq (copy .r31 oCT .r28 0 (cLen p)) (.seq (seqR (packZ P p) 0 p.ℓ)
     (hintBitPackAt P (hP 0) (256 * p.k) p.ω (.r28, sigH p) (p.ω + p.k)))
 
-/-- Once `Â` is sampled: the private key, the loop, and the signature if the
+/-- Once `Â` is there: the private key, the loop, and the signature if the
 loop succeeded. -/
 def rest : Prog isa := .seq (decode P p) (.seq (signLoop P p) (ifOk (output P p)))
 
 end
 
 /-- Signing for the parameter set `p`, with the primitives `P`, with the
-polynomials of the key at `r14` if `r15 ≠ 0`. -/
+rows of the key at `r14` if `r15 ≠ 0`. -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (expandA p) (.seq (ifOk (rest P p)) (.block topEnd)))
+  .seq (.block pro) (.seq (matrix p) (.seq (ifOk (rest P p)) (.block topEnd)))
 
-/-- `vg_mldsa{44,65,87}_sign_with_cache`: `cache` (`r8`) to `r14` and
-`cache_len` (`r9`) to `r15`, in the frames saving them, then `sign P p`. -/
-def withCache (P : Prims) (p : Params) : Prog isa :=
+/-- `vg_mldsa{44,65,87}_sign_with_rows`: `rows` (`r8`) to `r14` and
+`rows_len` (`r9`) to `r15`, in the frames saving them, then `sign P p`. -/
+def withRows (P : Prims) (p : Params) : Prog isa :=
   Arith.saving (.seq (.block [mov .r14 .r8, mov .r15 .r9]) (sign P p))
-
-/-- An entry calling `code`, named `name`, the kernel `withCache`: with the
-`ℓ + 2k` polynomials after the encoded key of a prepared private key at `sk`
-(`vg_mldsa*_sign_prepared`), or with none (`vg_mldsa*_sign`). It saves the
-link register (in `r0`) in a frame. -/
-def entry (name : String) (code : Prog isa) (p : Params) (prepared : Bool) : Prog isa :=
-  .seq (.block [.mflr .r0]) (.seq (.frame (.push .r0)
-    (.seq (.block (if prepared then [.addi .r8 .r3 p.skLen, .li .r9 (1024 * (p.ℓ + 2 * p.k))]
-      else [mov .r8 .r3, .li .r9 0])) (.call name code)) (.pop .r0)) (.block [.mtlr .r0]))
 
 end VG.Impl.MlDsa.PPC64LE.Sign

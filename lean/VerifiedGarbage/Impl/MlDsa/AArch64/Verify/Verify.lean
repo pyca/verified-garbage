@@ -134,10 +134,12 @@ def zOne (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.x27, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (zP p i))
     (.seq (normLtAt P (zP p i) (p.γ₁ - p.β)) (.block and24))
 
-/-- `ρ` to the seed, `Â`, and `c`. -/
-def samples : Prog isa :=
-  .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (expAll P p (oRV p))
-    (sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p)) (cP p)))
+/-- `ρ` to the seed, and `Â`. -/
+def matrix : Prog isa :=
+  .seq (.block (copy32 .x25 0 .x26 oSA)) (expAll P p (oRV p))
+
+/-- `c`. -/
+def ball : Prog isa := sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p)) (cP p)
 
 end
 

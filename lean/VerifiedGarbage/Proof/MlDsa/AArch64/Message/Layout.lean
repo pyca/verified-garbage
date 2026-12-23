@@ -89,7 +89,7 @@ def vals : List (BitVec 64) := [L.key, L.msg, L.len, L.ctx, L.ctxLen, L.rnd, L.s
 structure Ok : Prop where
   ctxLt : L.ctxLen.toNat < 256
   hE : L.E + 1024 < 2 ^ 31
-  hKey : 128 ≤ L.keyLen ∧ L.keyLen < 2 ^ 16
+  hKey : 128 ≤ L.keyLen ∧ L.keyLen < 2 ^ 32
   nSP : 64 ≤ L.SP.toNat
   nX : L.X.toNat + 1024 ≤ 2 ^ 64
   inX : ∃ R ∈ L.wr, Within L.XS R

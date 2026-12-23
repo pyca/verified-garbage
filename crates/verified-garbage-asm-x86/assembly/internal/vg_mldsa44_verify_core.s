@@ -167,6 +167,11 @@ vg_mldsa44_verify_core:
 	add ebp, 4
 	sub ecx, 1
 	jne 24b
+	mov eax, DWORD PTR [esi+1088]
+	test eax, eax
+	je 25f
+	jmp 26f
+25:
 	mov eax, 0
 	mov BYTE PTR [esi+1184], al
 	mov eax, 0
@@ -192,13 +197,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 28672
 	mov ecx, 256
-25:
+27:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 25b
+	jne 27b
 	mov eax, 1
 	mov BYTE PTR [esi+1184], al
 	mov eax, 0
@@ -224,13 +229,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 29696
 	mov ecx, 256
-26:
+28:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 26b
+	jne 28b
 	mov eax, 2
 	mov BYTE PTR [esi+1184], al
 	mov eax, 0
@@ -256,13 +261,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 30720
 	mov ecx, 256
-27:
+29:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 27b
+	jne 29b
 	mov eax, 3
 	mov BYTE PTR [esi+1184], al
 	mov eax, 0
@@ -288,13 +293,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 31744
 	mov ecx, 256
-28:
+210:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 28b
+	jne 210b
 	mov eax, 0
 	mov BYTE PTR [esi+1184], al
 	mov eax, 1
@@ -320,13 +325,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 36864
 	mov ecx, 256
-29:
+211:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 29b
+	jne 211b
 	mov eax, 1
 	mov BYTE PTR [esi+1184], al
 	mov eax, 1
@@ -352,13 +357,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 37888
 	mov ecx, 256
-210:
+212:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 210b
+	jne 212b
 	mov eax, 2
 	mov BYTE PTR [esi+1184], al
 	mov eax, 1
@@ -384,13 +389,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 38912
 	mov ecx, 256
-211:
+213:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 211b
+	jne 213b
 	mov eax, 3
 	mov BYTE PTR [esi+1184], al
 	mov eax, 1
@@ -416,13 +421,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 39936
 	mov ecx, 256
-212:
+214:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 212b
+	jne 214b
 	mov eax, 0
 	mov BYTE PTR [esi+1184], al
 	mov eax, 2
@@ -448,13 +453,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 45056
 	mov ecx, 256
-213:
+215:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 213b
+	jne 215b
 	mov eax, 1
 	mov BYTE PTR [esi+1184], al
 	mov eax, 2
@@ -480,13 +485,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 46080
 	mov ecx, 256
-214:
+216:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 214b
+	jne 216b
 	mov eax, 2
 	mov BYTE PTR [esi+1184], al
 	mov eax, 2
@@ -512,13 +517,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 47104
 	mov ecx, 256
-215:
+217:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 215b
+	jne 217b
 	mov eax, 3
 	mov BYTE PTR [esi+1184], al
 	mov eax, 2
@@ -544,13 +549,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 48128
 	mov ecx, 256
-216:
+218:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 216b
+	jne 218b
 	mov eax, 0
 	mov BYTE PTR [esi+1184], al
 	mov eax, 3
@@ -576,13 +581,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 53248
 	mov ecx, 256
-217:
+219:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 217b
+	jne 219b
 	mov eax, 1
 	mov BYTE PTR [esi+1184], al
 	mov eax, 3
@@ -608,13 +613,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 54272
 	mov ecx, 256
-218:
+220:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 218b
+	jne 220b
 	mov eax, 2
 	mov BYTE PTR [esi+1184], al
 	mov eax, 3
@@ -640,13 +645,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 55296
 	mov ecx, 256
-219:
+221:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 219b
+	jne 221b
 	mov eax, 3
 	mov BYTE PTR [esi+1184], al
 	mov eax, 3
@@ -672,13 +677,14 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 56320
 	mov ecx, 256
-220:
+222:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 220b
+	jne 222b
+26:
 	mov eax, DWORD PTR [esp+28]
 	add eax, 0
 	mov ecx, 32
@@ -706,13 +712,13 @@ vg_mldsa44_verify_core:
 	mov edi, esi
 	add edi, 23552
 	mov ecx, 256
-221:
+223:
 	mov eax, DWORD PTR [edi]
 	and eax, edx
 	mov DWORD PTR [edi], eax
 	add edi, 4
 	sub ecx, 1
-	jne 221b
+	jne 223b
 	mov eax, esi
 	add eax, 16384
 	mov ecx, esi
@@ -1218,11 +1224,11 @@ vg_mldsa44_verify_core:
 	add edx, 0
 	mov eax, 0
 	mov ecx, 50
-222:
+224:
 	mov DWORD PTR [edx], eax
 	add edx, 4
 	sub ecx, 1
-	jne 222b
+	jne 224b
 	mov eax, esi
 	add eax, 0
 	mov ecx, 136
@@ -1313,7 +1319,7 @@ vg_mldsa44_verify_core:
 	add ebp, 0
 	mov ecx, 32
 	mov edx, 0
-223:
+225:
 	movzx eax, BYTE PTR [edi]
 	movzx ebx, BYTE PTR [ebp]
 	xor eax, ebx
@@ -1321,7 +1327,7 @@ vg_mldsa44_verify_core:
 	add edi, 1
 	add ebp, 1
 	sub ecx, 1
-	jne 223b
+	jne 225b
 	sub edx, 1
 	sbb eax, eax
 	mov ecx, DWORD PTR [esi+900]

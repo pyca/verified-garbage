@@ -4,14 +4,13 @@ public import VerifiedGarbage.TCB.PPC64LE.Target
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Scrub
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Inst
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.PkTr
-import VerifiedGarbage.Proof.MlDsa.PPC64LE.PreparedKey
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Inst
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Message.Inst
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Verify.Inst
@@ -40,24 +39,27 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlDsa.pkTr87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.pkTr87
     verified := Proof.MlDsa.PPC64LE.Scrub.pkTr87_scrubbed },
-  Spec.MlDsa.preparePublicKey44Api.artifact PPC64LE.target {
+  Spec.MlDsa.preparePublicKeyMatrix44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparePublic44
     verified := Proof.MlDsa.PPC64LE.Scrub.preparePublic44_scrubbed },
-  Spec.MlDsa.prepareSecretKey44Api.artifact PPC64LE.target {
+  Spec.MlDsa.prepareSecretKeyMatrix44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.prepareSecret44
-    verified := Proof.MlDsa.PPC64LE.Scrub.prepareSecret44_scrubbed },
-  Spec.MlDsa.preparePublicKey65Api.artifact PPC64LE.target {
+    verified := Proof.MlDsa.PPC64LE.Scrub.prepareSecret44_scrubbed
+    publicOutOk := Proof.MlDsa.PPC64LE.Scrub.prepareSecret44_public },
+  Spec.MlDsa.preparePublicKeyMatrix65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparePublic65
     verified := Proof.MlDsa.PPC64LE.Scrub.preparePublic65_scrubbed },
-  Spec.MlDsa.prepareSecretKey65Api.artifact PPC64LE.target {
+  Spec.MlDsa.prepareSecretKeyMatrix65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.prepareSecret65
-    verified := Proof.MlDsa.PPC64LE.Scrub.prepareSecret65_scrubbed },
-  Spec.MlDsa.preparePublicKey87Api.artifact PPC64LE.target {
+    verified := Proof.MlDsa.PPC64LE.Scrub.prepareSecret65_scrubbed
+    publicOutOk := Proof.MlDsa.PPC64LE.Scrub.prepareSecret65_public },
+  Spec.MlDsa.preparePublicKeyMatrix87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparePublic87
     verified := Proof.MlDsa.PPC64LE.Scrub.preparePublic87_scrubbed },
-  Spec.MlDsa.prepareSecretKey87Api.artifact PPC64LE.target {
+  Spec.MlDsa.prepareSecretKeyMatrix87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.prepareSecret87
-    verified := Proof.MlDsa.PPC64LE.Scrub.prepareSecret87_scrubbed },
+    verified := Proof.MlDsa.PPC64LE.Scrub.prepareSecret87_scrubbed
+    publicOutOk := Proof.MlDsa.PPC64LE.Scrub.prepareSecret87_public },
   Spec.MlDsa.sign44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.sign44
     verified := Proof.MlDsa.PPC64LE.Scrub.sign44_scrubbed },
@@ -67,13 +69,13 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlDsa.sign87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.sign87
     verified := Proof.MlDsa.PPC64LE.Scrub.sign87_scrubbed },
-  Spec.MlDsa.preparedSign44Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSign44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.signPrepared44
     verified := Proof.MlDsa.PPC64LE.Scrub.signPrepared44_scrubbed },
-  Spec.MlDsa.preparedSign65Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSign65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.signPrepared65
     verified := Proof.MlDsa.PPC64LE.Scrub.signPrepared65_scrubbed },
-  Spec.MlDsa.preparedSign87Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSign87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.signPrepared87
     verified := Proof.MlDsa.PPC64LE.Scrub.signPrepared87_scrubbed },
   Spec.MlDsa.signMessage44Api.artifact PPC64LE.target {
@@ -85,13 +87,13 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlDsa.signMessage87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.signMessage87
     verified := Proof.MlDsa.PPC64LE.Scrub.signMessage87_scrubbed },
-  Spec.MlDsa.preparedSignMessage44Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSignMessage44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparedSignMessage44
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedSignMessage44_scrubbed },
-  Spec.MlDsa.preparedSignMessage65Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSignMessage65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparedSignMessage65
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedSignMessage65_scrubbed },
-  Spec.MlDsa.preparedSignMessage87Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSignMessage87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparedSignMessage87
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedSignMessage87_scrubbed },
   Spec.MlDsa.signMessageDeterministic44Api.artifact PPC64LE.target {
@@ -103,13 +105,13 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlDsa.signMessageDeterministic87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Deterministic.signMessage87
     verified := Proof.MlDsa.PPC64LE.Scrub.signMessageDeterministic87_scrubbed },
-  Spec.MlDsa.preparedSignMessageDeterministic44Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSignMessageDeterministic44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Deterministic.preparedSignMessage44
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedSignMessageDeterministic44_scrubbed },
-  Spec.MlDsa.preparedSignMessageDeterministic65Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSignMessageDeterministic65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Deterministic.preparedSignMessage65
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedSignMessageDeterministic65_scrubbed },
-  Spec.MlDsa.preparedSignMessageDeterministic87Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixSignMessageDeterministic87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Deterministic.preparedSignMessage87
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedSignMessageDeterministic87_scrubbed },
   Spec.MlDsa.verify44Api.artifact PPC64LE.target {
@@ -121,13 +123,13 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlDsa.verify87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.verify87
     verified := Proof.MlDsa.PPC64LE.Scrub.verify87_scrubbed },
-  Spec.MlDsa.preparedVerify44Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixVerify44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.verifyPrepared44
     verified := Proof.MlDsa.PPC64LE.Scrub.verifyPrepared44_scrubbed },
-  Spec.MlDsa.preparedVerify65Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixVerify65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.verifyPrepared65
     verified := Proof.MlDsa.PPC64LE.Scrub.verifyPrepared65_scrubbed },
-  Spec.MlDsa.preparedVerify87Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixVerify87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.verifyPrepared87
     verified := Proof.MlDsa.PPC64LE.Scrub.verifyPrepared87_scrubbed },
   Spec.MlDsa.verifyMessageCached44Api.artifact PPC64LE.target {
@@ -139,13 +141,13 @@ public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.MlDsa.verifyMessageCached87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.verifyMessageCached87
     verified := Proof.MlDsa.PPC64LE.Scrub.verifyMessageCached87_scrubbed },
-  Spec.MlDsa.preparedVerifyMessage44Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixVerifyMessage44Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparedVerifyMessage44
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedVerifyMessage44_scrubbed },
-  Spec.MlDsa.preparedVerifyMessage65Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixVerifyMessage65Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparedVerifyMessage65
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedVerifyMessage65_scrubbed },
-  Spec.MlDsa.preparedVerifyMessage87Api.artifact PPC64LE.target {
+  Spec.MlDsa.matrixVerifyMessage87Api.artifact PPC64LE.target {
     code := Impl.MlDsa.PPC64LE.Fn.preparedVerifyMessage87
     verified := Proof.MlDsa.PPC64LE.Scrub.preparedVerifyMessage87_scrubbed }]
 

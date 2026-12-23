@@ -40,10 +40,11 @@ open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep WP.keep)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- `scratch` to `r11`, `tr` to `r10`, 0 to `rax`. -/
-theorem verifyMov_ok {p : Params} {prep : Bool} {s s1 : State} (h : VPre p prep s) (hg : s1.gpr = s.gpr) (hm : s1.mem = s.mem)
+theorem verifyMov_ok {p : Params} {key : KeyForm} {s s1 : State} (h : VPre p key s) (hg : s1.gpr = s.gpr) (hm : s1.mem = s.mem)
     (hrd : s1.rd = s.rd) :
     WP isa (.block [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)]) s1 fun s2 =>
       (s2.gpr .r11 = stackArg s 0 ∧ s2.gpr .r10 = stackArg s 1 ∧ s2.gpr .rax = 0 ∧ s2.mem = s.mem ∧
@@ -62,10 +63,10 @@ theorem verifyMov_ok {p : Params} {prep : Bool} {s s1 : State} (h : VPre p prep 
   exact ⟨rfl, rfl, rfl⟩
 
 /-- The arguments of `verifyRegs`, pushed. -/
-theorem verifyRegs_vals {p : Params} {prep : Bool} {s s2 : State} (hk : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r)
+theorem verifyRegs_vals {p : Params} {key : KeyForm} {s s2 : State} (hk : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r)
     (h11 : s2.gpr .r11 = stackArg s 0) (h10 : s2.gpr .r10 = stackArg s 1) (hax : s2.gpr .rax = 0) :
     ∀ j (hj : j < 9), s2.gpr (verifyRegs[j]'(by simp [verifyRegs]; omega_using [hj])) =
-      (vlay p prep s).vals[j]'(by simp [Lay.vals]; omega_using [hj]) := by
+      (vlay p key s).vals[j]'(by simp [Lay.vals]; omega_using [hj]) := by
   intro j hj
   have : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 := by omega_using [hj]
   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -73,7 +74,7 @@ theorem verifyRegs_vals {p : Params} {prep : Bool} {s s2 : State} (hk : ∀ r, r
     exact hk _ (by decide)
 
 /-- The facts `muHash` needs of `tr`, the slot of `rnd`. -/
-theorem trFacts {p : Params} {prep : Bool} {L : Lay} (hL : L.Ok) (F : VFacts p prep L) :
+theorem trFacts {p : Params} {key : KeyForm} {L : Lay} (hL : L.Ok) (F : VFacts p key L) :
     (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨L.rnd, 64⟩ R) ∧ Region.Disjoint ⟨L.rnd, 64⟩ ⟨L.ST, 200⟩ ∧
       Region.Disjoint ⟨L.rnd, 64⟩ ⟨L.KS, 640⟩ ∧ Region.Disjoint ⟨L.B, 168⟩ ⟨L.rnd, 64⟩ :=
   ⟨⟨_, List.mem_append_left _ F.inTr, within_self _⟩,
@@ -81,7 +82,7 @@ theorem trFacts {p : Params} {prep : Bool} {L : Lay} (hL : L.Ok) (F : VFacts p p
     (hL.x_r F.xTr (e := 200) (k := 640) (by decide)).symm,
     hL.stk0_r F.kTr (by decide)⟩
 
-/-- The postcondition of `verifyMessageCachedContract` and `preparedVerifyMessageContract`, spelled out. -/
+/-- The postcondition of `verifyMessageCachedContract` and `matrixVerifyMessageContract`, spelled out. -/
 def VPost (p : Params) (s s' : State) : Prop :=
   match formatMessage (bytesAt s.mem (s.gpr .rcx) (s.gpr .r8).toNat) (bytesAt s.mem (s.gpr .rsi) (s.gpr .rdx).toNat) with
   | none => (s'.gpr .rax).setWidth 32 = 2
@@ -89,18 +90,18 @@ def VPost (p : Params) (s s' : State) : Prop :=
     let v := fun b => verifyInternal p b (bytesAt s.mem (s.gpr .rdi) p.pkLen) M' (bytesAt s.mem (s.gpr .r9) p.sigLen)
     ((s'.gpr .rax).setWidth 32 = 1 ∧ ∃ b, v b = some true) ∨ ((s'.gpr .rax).setWidth 32 = 0 ∧ v minBounds ≠ some true)
 
-theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} (hV : VerifyFn p c)
-    (hp : p ∈ params) {s : State} (h : VPre p prep s) :
-    WP isa (verifyMessageCached n c p (flagOf prep)) s fun s' => abiPreserved s s' ∧ VPost p s s' := by
-  have hK := keyLenV_ge hp prep
+theorem verifyMessage_wp {p : Params} {key : KeyForm} {n : String} {c : Prog isa} (hV : VerifyFn p c)
+    (hp : p ∈ params) {s : State} (h : VPre p key s) :
+    WP isa (verifyMessageCached n c p key) s fun s' => abiPreserved s s' ∧ VPost p s s' := by
+  have hK := keyLenV_ge hp key
   unfold verifyMessageCached top
   refine WP.seq (WP.mono (cmp_ok s) fun s1 ⟨hg1, hm1, hrd1, hwr1, hx1, hc1⟩ => ?_)
   by_cases h8 : (s.gpr .r8).toNat < 256
   · rw [decide_eq_true h8] at hc1
     refine wp_ite_t hc1 (WP.seq (WP.mono (verifyMov_ok h hg1 hm1 hrd1) fun s2 ⟨⟨h11, h10, hax, hm2, hx2⟩, k2⟩ => ?_))
-    have hL := vlay_ok (prep := prep) hp h h8
+    have hL := vlay_ok (key := key) hp h h8
     have hg2 : ∀ r, r ∉ [Reg.r10, .r11, .rax] → s2.gpr r = s.gpr r := fun r hr => (k2.gpr hr).trans (by rw [hg1])
-    have hsp2 : s2.gpr .rsp = (vlay p prep s).B + BitVec.ofNat 64 240 := by
+    have hsp2 : s2.gpr .rsp = (vlay p key s).B + BitVec.ofNat 64 240 := by
       rw [hg2 _ (by decide), vlay_B]
     have hn : 8 * verifyRegs.length ≤ (s2.gpr .rsp).toNat := by
       rw [hg2 _ (by decide)]; have := h.sp; simp only [verifyRegs, List.length_cons, List.length_nil]; omega_using [this]
@@ -108,12 +109,12 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
     refine WP.seq (WP.mono (entry_ok hL rfl (by decide) hsp2 (k2.2.1.trans hrd1) (k2.2.2.trans hwr1)
       (verifyRegs_vals hg2 h11 h10 hax) (hg2 _ (by decide)))
       fun t ⟨hc, htw, htsp⟩ => ?_)
-    have F : VFacts p prep (vlay p prep s) := VOk.facts ⟨s, h, h8, rfl, rfl⟩
+    have F : VFacts p key (vlay p key s) := VOk.facts ⟨s, h, h8, rfl, rfl⟩
     obtain ⟨hin, dS, dK, kD⟩ := trFacts hL F
     refine WP.seq (WP.mono (muHash_ok spOk_scalar hL rfl hc (tr := .slot fRnd) (by decide)
       (fun t' hc' => by rw [hc'.slot, fRnd, hc'.pRnd]) hin dS dK kD)
       fun t₂ ⟨hc₂, _, hμ⟩ => ?_)
-    refine WP.mono (verifyCall_ok hV hp hL F hc₂ (by rw [hm2]; exact h.prepK)) fun s' ⟨hrd', hwr', hsp', hcs', hx', hf', hq⟩ => ?_
+    refine WP.mono (verifyCall_ok hV hp hL F hc₂ (by rw [hm2]; exact h.holds)) fun s' ⟨hrd', hwr', hsp', hcs', hx', hf', hq⟩ => ?_
     have hm₀ : s2.mem = s.mem := hm2
     refine ⟨by rw [hsp', hc₂.rsp, ← htsp, hc.rsp], by rw [hwr', hc₂.wr, ← htw, hc.wr], fun m uk fm => ?_⟩
     -- The pop loses the frame's bytes, below `rsp`, apart from the return
@@ -127,8 +128,8 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
         · subst hr'
           rw [popped_rsp, hsp', hc₂.rsp, Lay.SP, add_add, show 168 + 8 * verifyRegs.length = 240 from rfl, vlay_B]
         · rw [popped_gpr _ _ _ hr' (cs_r11 r hr), hcs' r hr, hc₂.cs r hr hr', hg2 r (cs_tmp r hr)]
-      · have eR : rRet s = ⟨(vlay p prep s).B + BitVec.ofNat 64 240, 8⟩ := by rw [vlay_B]
-        have dB : ∀ k, k ≤ 240 → (rRet s).Disjoint ⟨(vlay p prep s).B, k⟩ := fun k hk => by
+      · have eR : rRet s = ⟨(vlay p key s).B + BitVec.ofNat 64 240, 8⟩ := by rw [vlay_B]
+        have dB : ∀ k, k ≤ 240 → (rRet s).Disjoint ⟨(vlay p key s).B, k⟩ := fun k hk => by
           rw [eR]; exact Offset.disjoint_base _ hk (by have := hL.nB; omega_using [])
         rw [fm.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             rw [List.mem_singleton.mp hr]; exact Offset.base_disjoint_below (s.gpr .rsp) (by decide)) (by decide),
@@ -140,19 +141,19 @@ theorem verifyMessage_wp {p : Params} {prep : Bool} {n : String} {c : Prog isa} 
           hc₂.frame.readW (r := rRet s) (Region.contains_self _ _) (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
-            · exact h.retScr.sub_right (vlay_X p prep s).sub
-            · exact vlay_stk p prep s ▸ dB 240 (by decide)) (by decide), hm₀]
+            · exact h.retScr.sub_right (vlay_X p key s).sub
+            · exact vlay_stk p key s ▸ dB 240 (by decide)) (by decide), hm₀]
       · rw [popped_mxcsr, hx', hc₂.mx, hx2, hx1]
     · unfold VPost
       rw [formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact h8)]
       simp only [verifyInternal, messageRep, pkTr]
-      have ek : bytesAt t₂.mem (vlay p prep s).key p.pkLen = bytesAt s.mem (s.gpr .rdi) p.pkLen := by
-        rw [hc₂.bytesAt_eq (p := (vlay p prep s).key) (n := p.pkLen) (hL.xKey.sub_right (Region.sub_prefix hK.2.2))
+      have ek : bytesAt t₂.mem (vlay p key s).key p.pkLen = bytesAt s.mem (s.gpr .rdi) p.pkLen := by
+        rw [hc₂.bytesAt_eq (p := (vlay p key s).key) (n := p.pkLen) (hL.xKey.sub_right (Region.sub_prefix hK.2.2))
           (hL.kKey.sub_right (Region.sub_prefix hK.2.2)) (by have := h.nPk; omega_using [hK]), hm₀]; rfl
-      have es : bytesAt t₂.mem (vlay p prep s).sig p.sigLen = bytesAt s.mem (s.gpr .r9) p.sigLen := by
-        rw [hc₂.bytesAt_eq (p := (vlay p prep s).sig) (n := p.sigLen) (h.sigScr.symm.sub_left (vlay_X p prep s).sub) (vlay_stk p prep s ▸ h.stkSig)
+      have es : bytesAt t₂.mem (vlay p key s).sig p.sigLen = bytesAt s.mem (s.gpr .r9) p.sigLen := by
+        rw [hc₂.bytesAt_eq (p := (vlay p key s).sig) (n := p.sigLen) (h.sigScr.symm.sub_left (vlay_X p key s).sub) (vlay_stk p key s ▸ h.stkSig)
           (by have := h.nSig; omega_using [this]), hm₀]; rfl
-      have etr : bytesAt t.mem (vlay p prep s).rnd 64 = pkTr (bytesAt s.mem (s.gpr .rdi) p.pkLen) := by
+      have etr : bytesAt t.mem (vlay p key s).rnd 64 = pkTr (bytesAt s.mem (s.gpr .rdi) p.pkLen) := by
         rw [hc.bytesAt_eq F.xTr F.kTr (by decide), hm₀]; exact h.tr
       have hμ' := hμ
       rw [etr, hm₀] at hμ'
@@ -176,9 +177,9 @@ theorem vPost_of {p : Params} {s s' : State} (h : VPost p s s') :
     List.range.loop]
   exact h
 
-theorem vPostP_of {p : Params} {s s' : State} (h : VPost p s s') :
-    (preparedVerifyMessageContract p X86_64.abi 240).post s s' := by
-  sig_post [preparedVerifyMessageContract, preparedVerifyMessageSig, X86_64.abi, X86_64.argRegs, List.range,
+theorem vPostM_of {p : Params} {s s' : State} (h : VPost p s s') :
+    (matrixVerifyMessageContract p X86_64.abi 240).post s s' := by
+  sig_post [matrixVerifyMessageContract, matrixVerifyMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop]
   exact h
 
@@ -213,10 +214,11 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep RelCT.postDep)
 open VG.Proof.MlDsa.X86_64.Verify (verifyK)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 section
-variable {p : Params} {prep : Bool}
+variable {p : Params} {key : KeyForm}
 
 /-- The inputs of a run, with the memory `m`. -/
 abbrev vIn (p : Params) (L : Lay) (m : Mem) : List Byte :=
@@ -224,14 +226,15 @@ abbrev vIn (p : Params) (L : Lay) (m : Mem) : List Byte :=
     bytesAt m L.sig p.sigLen
 
 /-- What the contract says two runs agree on, beyond the pointers and lengths. -/
-def verifyI (p : Params) (L : Lay) (m₁ m₂ : Mem) : Prop := leakBytes (vIn p L m₁) = leakBytes (vIn p L m₂)
+def verifyI (p : Params) (key : KeyForm) (L : Lay) (m₁ m₂ : Mem) : Prop :=
+  leakBytes (vIn p L m₁) = leakBytes (vIn p L m₂) ∧ keyFlag p.pkLen key m₁ L.key = keyFlag p.pkLen key m₂ L.key
 
-theorem verifyI_eq {L : Lay} {m₁ m₂ : Mem} (h : verifyI p L m₁ m₂) :
+theorem verifyI_eq {L : Lay} {m₁ m₂ : Mem} (h : verifyI p key L m₁ m₂) :
     bytesAt m₁ L.key p.pkLen = bytesAt m₂ L.key p.pkLen ∧
       bytesAt m₁ L.msg L.len.toNat = bytesAt m₂ L.msg L.len.toNat ∧
       bytesAt m₁ L.ctx L.ctxLen.toNat = bytesAt m₂ L.ctx L.ctxLen.toNat ∧
       bytesAt m₁ L.sig p.sigLen = bytesAt m₂ L.sig p.sigLen := by
-  have e := leakBytes_inj h
+  have e := leakBytes_inj h.1
   obtain ⟨e, e₄⟩ := List.append_inj' e (by simp only [Proof.MlKem.bytesAt_length])
   obtain ⟨e, e₃⟩ := List.append_inj' e (by simp only [Proof.MlKem.bytesAt_length])
   obtain ⟨e₁, e₂⟩ := List.append_inj' e (by simp only [Proof.MlKem.bytesAt_length])
@@ -244,29 +247,29 @@ def VMuOk (p : Params) (L : Lay) (m : Mem) (t : State) : Prop :=
 
 /-- Two runs of the call of the verification function on `μ`. -/
 theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    RelCT isa (Two (verifyI p) fun L m t => VOk p prep L m ∧ VMuOk p L m t) (callA n c (verifyArgs p prep))
+    RelCT isa (Two (verifyI p key) fun L m t => VOk p key L m ∧ VMuOk p L m t) (callK n c (verifyArgs p) .r8 p.pkLen key)
       fun _ _ => True := by
-  refine call_tr (verifyArgs_ok hp) hV.ok hV.ct (verifyRd p) (verifyWr p)
-    (fun L g mx m₀ t t1 hL hc hφ hm => verifyK_pre hp hL hφ.1.facts hc hφ.1.prep hm)
+  refine callK_tr (verifyArgs_ok hp) (by decide) (by decide) (verifyArgs_flag p) (fun _ _ _ h => h.1.facts.key) hV.ok hV.ct
+    (verifyRd p key) (verifyWr p) (fun L g mx m₀ t t1 hL hc hφ hm => verifyK_pre hp hL hφ.1.facts hc hφ.1.holds hm)
     (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ _ _ => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
   · have F := φ₁.1.facts
     obtain ⟨x1, x2, x3, x4, x5⟩ := verifyRegsL F.e c₁ f₁
     obtain ⟨y1, y2, y3, y4, y5⟩ := verifyRegsL F.e c₂ f₂
-    have hkl : p.pkLen ≤ L.keyLen := by rw [F.key]; exact (keyLenV_ge hp prep).2.2
+    have hkl : p.pkLen ≤ L.keyLen := by rw [F.key]; exact (keyLenV_ge hp key).2.2
     have kK : L.STK.Disjoint ⟨L.key, p.pkLen⟩ := hL.kKey.sub_right (Region.sub_prefix hkl)
     have xK : L.XS.Disjoint ⟨L.key, p.pkLen⟩ := hL.xKey.sub_right (Region.sub_prefix hkl)
     simp only [verifyK, Verify.vPk, Verify.vMu, Verify.vSig, State.withRegions_mem, State.withRegions_gpr,
       State.callEntry_gpr _ (by decide : Reg.rdi ≠ .rsp), State.callEntry_gpr _ (by decide : Reg.rsi ≠ .rsp),
       State.callEntry_gpr _ (by decide : Reg.rdx ≠ .rsp), State.callEntry_gpr _ (by decide : Reg.rcx ≠ .rsp),
       State.callEntry_gpr _ (by decide : Reg.r8 ≠ .rsp),
-      State.callEntry_rsp, x1, x2, x3, x4, x5, y1, y2, y3, y4, y5, f₁.2.gpr (by decide : Reg.rsp ∉ argRegs),
-      f₂.2.gpr (by decide : Reg.rsp ∉ argRegs), c₁.rsp, c₂.rsp, true_and, and_true]
+      State.callEntry_rsp, x1, x2, x3, x4, x5, y1, y2, y3, y4, y5, f₁.keep.gpr (by decide : Reg.rsp ∉ argRegs),
+      f₂.keep.gpr (by decide : Reg.rsp ∉ argRegs), c₁.rsp, c₂.rsp, true_and, hi.2, and_true]
     have hk := hL.nKey
-    have ce : ∀ {g mx m₀} {a a1 : State} {q : Addr} {k : Nat}, Ctx L g mx m₀ a → Moved (verifyArgs p prep) a a1 →
+    have ce : ∀ {g mx m₀} {a a1 : State} {q : Addr} {k : Nat}, Ctx L g mx m₀ a → VMoved p key L m₀ a a1 →
         Region.Disjoint ⟨L.B + BitVec.ofNat 64 160, 8⟩ ⟨q, k⟩ → k ≤ 2 ^ 64 →
         bytesAt a1.callEntry.mem q k = bytesAt a.mem q k := fun c f hd hn => by
-      rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt hd hn, f.1.2.1]
+      rw [(f.ctx c).ce_bytesAt hd hn, f.mem]
     have dk := hL.stk_r kK (d := 160) (n := 8) (by decide)
     have dμ := hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by decide) (by decide)
     have ds := hL.stk_r F.kSig (d := 160) (n := 8) (by decide)
@@ -286,7 +289,8 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
     refine ⟨fun r hr => ?_, fun r hr => ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · exact ⟨_, List.mem_append_left _ hL.inKey, within_self _⟩
+      · exact ⟨_, List.mem_append_left _ hL.inKey, within_base _ (by
+          rw [F.key]; exact keyUse_le p p.pkLen key m₀ L.key)⟩
       · obtain ⟨R, hR, hw⟩ := F.inMu; exact ⟨R, by simp [hR], hw⟩
       · exact ⟨_, List.mem_append_left _ F.inSig, within_self _⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -294,7 +298,7 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
       exact F.inScr
 
 /-- The public data of the contract, spelled out. -/
-structure VPub (p : Params) (s₁ s₂ : State) : Prop where
+structure VPub (p : Params) (key : KeyForm) (s₁ s₂ : State) : Prop where
   rsp : s₁.gpr .rsp = s₂.gpr .rsp
   leak : leakBytes (bytesAt s₁.mem (s₁.gpr .rdi) p.pkLen ++ bytesAt s₁.mem (s₁.gpr .rsi) (s₁.gpr .rdx).toNat ++
       bytesAt s₁.mem (s₁.gpr .rcx) (s₁.gpr .r8).toNat ++ bytesAt s₁.mem (s₁.gpr .r9) p.sigLen) =
@@ -308,24 +312,26 @@ structure VPub (p : Params) (s₁ s₂ : State) : Prop where
   r9 : s₁.gpr .r9 = s₂.gpr .r9
   a0 : stackArg s₁ 0 = stackArg s₂ 0
   a1 : stackArg s₁ 1 = stackArg s₂ 1
+  flag : keyFlag p.pkLen key s₁.mem (s₁.gpr .rdi) = keyFlag p.pkLen key s₂.mem (s₂.gpr .rdi)
 
 theorem vPub_of {s₁ s₂ : State} (h : (verifyMessageCachedContract p X86_64.abi 240).pub s₁ s₂) :
-    VPub p s₁ s₂ := by
+    VPub p .encoded s₁ s₂ := by
   sig_pub [verifyMessageCachedContract, verifyMessageCachedSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop] at h
   obtain ⟨a, b, c, d, e, f, g, h, i, j⟩ := h
-  exact ⟨a, b, c, d, e, f, g, h, i, j⟩
+  exact ⟨a, b, c, d, e, f, g, h, i, j, rfl⟩
 
-theorem vPubP_of {s₁ s₂ : State} (h : (preparedVerifyMessageContract p X86_64.abi 240).pub s₁ s₂) :
-    VPub p s₁ s₂ := by
-  sig_pub [preparedVerifyMessageContract, preparedVerifyMessageSig, X86_64.abi, X86_64.argRegs, List.range,
+theorem vPubM_of {s₁ s₂ : State} (h : (matrixVerifyMessageContract p X86_64.abi 240).pub s₁ s₂) :
+    VPub p .matrix s₁ s₂ := by
+  sig_pub [matrixVerifyMessageContract, matrixVerifyMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop] at h
   obtain ⟨a, b, c, d, e, f, g, h, i, j⟩ := h
-  exact ⟨a, b, c, d, e, f, g, h, i, j⟩
+  obtain ⟨hf, b⟩ := matrixLeak_inj b
+  exact ⟨a, b, c, d, e, f, g, h, i, j, hf⟩
 
 /-- Two runs from states agreeing on the public data have the same layout. -/
-theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p prep s₁) (h₂ : VPre p prep s₂) (h : VPub p s₁ s₂) :
-    vlay p prep s₁ = vlay p prep s₂ := by
+theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p key s₁) (h₂ : VPre p key s₂) (h : VPub p key s₁ s₂) :
+    vlay p key s₁ = vlay p key s₂ := by
   have e1 : s₁.rd = s₂.rd := by
     rw [h₁.rd, h₂.rd]; simp only [vPk, rMsg, rCtx, vSigR, vTr, vArgs, stackArgAddr, h.rdi, h.rsi, h.rdx, h.rcx,
       h.r8, h.r9, h.rsp, h.a1]
@@ -335,14 +341,14 @@ theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p prep s₁) (h₂ : VPre p pre
 
 /-- The body of the frame. -/
 theorem verifyBody_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    RelCT isa (Two (verifyI p) fun L m _ => VOk p prep L m)
-      (.seq (muHash .scalar p (.slot fRnd)) (callA n c (verifyArgs p prep))) fun _ _ => True := by
+    RelCT isa (Two (verifyI p key) fun L m _ => VOk p key L m)
+      (.seq (muHash .scalar p (.slot fRnd)) (callK n c (verifyArgs p) .r8 p.pkLen key)) fun _ _ => True := by
   have hE := oE_lt hp
-  have mh := muHash_tr_of spOk_scalar (I := verifyI p) (Φ := fun L m _ => VOk p prep L m) (G := VFacts p prep) hE
+  have mh := muHash_tr_of spOk_scalar (I := verifyI p key) (Φ := fun L m _ => VOk p key L m) (G := VFacts p key) hE
     (fun _ _ _ h => ⟨h.facts.e, h.facts⟩) (tr := .slot fRnd) (by decide) (fun L => L.rnd)
     (fun L g mx m t hc _ => by rw [hc.slot, fRnd, hc.pRnd]) fun L hL F => trFacts hL F
-  have mh' := two_wp (I := verifyI p) (Φ := fun L m _ => VOk p prep L m)
-    (Ψ := fun L m t => VOk p prep L m ∧ VMuOk p L m t) mh fun L g mx m₀ t hL hc hφ => by
+  have mh' := two_wp (I := verifyI p key) (Φ := fun L m _ => VOk p key L m)
+    (Ψ := fun L m t => VOk p key L m ∧ VMuOk p L m t) mh fun L g mx m₀ t hL hc hφ => by
       have F := hφ.facts
       obtain ⟨hin, dS, dK, kD⟩ := trFacts hL F
       refine WP.mono (muHash_ok spOk_scalar hL F.e hc (tr := .slot fRnd) (by decide)
@@ -352,8 +358,8 @@ theorem verifyBody_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
   exact mh'.seq (verifyCall_tr hV hp)
 
 /-- The entry states of two runs: the precondition and the public data. -/
-abbrev VP2 (p : Params) (prep : Bool) (x y : State) : Prop :=
-  VPre p prep x ∧ VPre p prep y ∧ VPub p x y
+abbrev VP2 (p : Params) (key : KeyForm) (x y : State) : Prop :=
+  VPre p key x ∧ VPre p key y ∧ VPub p key x y
 
 /-- After the moves before the push. -/
 abbrev VMov (x x2 : State) : Prop :=
@@ -362,16 +368,16 @@ abbrev VMov (x x2 : State) : Prop :=
     x2.rd = x.rd ∧ x2.wr = x.wr)
 
 theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    ConstantTime isa (VPre p prep) (VPub p) (verifyMessageCached n c p (flagOf prep)) := by
+    ConstantTime isa (VPre p key) (VPub p key) (verifyMessageCached n c p key) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  have e0 : (fun s₁ s₂ => VPre p prep s₁ ∧ VPre p prep s₂ ∧ VPub p s₁ s₂) =
-      Ghost (VP2 p prep) (fun x a => a = x) := by
+  have e0 : (fun s₁ s₂ => VPre p key s₁ ∧ VPre p key s₂ ∧ VPub p key s₁ s₂) =
+      Ghost (VP2 p key) (fun x a => a = x) := by
     funext a b; apply propext
     exact ⟨fun h => ⟨a, b, h, rfl, rfl⟩, fun ⟨_, _, h, e₁, e₂⟩ => e₁ ▸ e₂ ▸ h⟩
   rw [e0]
   unfold verifyMessageCached top
   -- `cmp r8, 256`.
-  have hcmp := ghost_step (P := VP2 p prep) (A := fun x a => a = x) (B := ACmp) (c := .block [.alu .cmp .r8 (.imm 256)])
+  have hcmp := ghost_step (P := VP2 p key) (A := fun x a => a = x) (B := ACmp) (c := .block [.alu .cmp .r8 (.imm 256)])
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_singleton] at hi; subst hi; exact spOnly_nomem (fun _ => rfl) rfl)
       fun a b ⟨x, y, hxy, e₁, e₂⟩ => by subst e₁ e₂; exact hxy.2.2.rsp)
@@ -382,7 +388,7 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
   refine RelCT.seq hcmp (RelCT.ite (fun a b ⟨x, y, hxy, f₁, f₂⟩ => by
     rw [f₁.2.2.2.2.2.1, f₂.2.2.2.2.2.1, hxy.2.2.r8]) ?_ ?_)
   · -- `ctx_len < 256`.
-    have hmov := ghost_step (P := VP2 p prep) (A := fun x a => ACmp x a ∧ (x.gpr .r8).toNat < 256) (B := VMov)
+    have hmov := ghost_step (P := VP2 p key) (A := fun x a => ACmp x a ∧ (x.gpr .r8).toNat < 256) (B := VMov)
       (c := .block [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)])
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -392,7 +398,7 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
           · exact spOnly_nomem (fun _ => rfl) rfl)
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact hxy.2.2.rsp)
       fun x y a b hxy f₁ f₂ => by
-        have mv : ∀ {x a : State}, VPre p prep x → ACmp x a →
+        have mv : ∀ {x a : State}, VPre p key x → ACmp x a →
             (x.gpr .r8).toNat < 256 →
             WP isa (.block [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)]) a
               (VMov x) := fun hx f h8 =>
@@ -409,8 +415,8 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
       rw [f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide)]; exact hxy.2.2.rsp) ?_
     -- The frame's body, from the push.
     let A : State → State → Prop := fun x a => ∃ s₁, VMov x s₁ ∧ a = pushed verifyRegs s₁
-    let B : State → State → Prop := fun x t => (x.gpr .r8).toNat < 256 ∧ Ctx (vlay p prep x) x.gpr x.mxcsr x.mem t
-    have hdr := ghost_step (P := VP2 p prep) (A := A) (B := B) (c := .block setHdr)
+    let B : State → State → Prop := fun x t => (x.gpr .r8).toNat < 256 ∧ Ctx (vlay p key x) x.gpr x.mxcsr x.mem t
+    have hdr := ghost_step (P := VP2 p key) (A := A) (B := B) (c := .block setHdr)
       (block_rsp_tr (fun i hi => by
           simp only [setHdr, List.mem_singleton] at hi; subst hi
           exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩)
@@ -418,7 +424,7 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
           subst e₁ e₂
           rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.rsp])
       fun x y a b hxy fa fb => by
-        have en : ∀ {x a : State}, VPre p prep x → A x a →
+        have en : ∀ {x a : State}, VPre p key x → A x a →
             WP isa (.block setHdr) a (B x) := fun hx ⟨s₁, f, e⟩ => by
           subst e
           have h := hx
@@ -435,11 +441,14 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
     have hy := hxy.2.1
     have hpub := hxy.2.2
     have e := vlay_eq hx hy hpub
-    refine ⟨vlay p prep x, x.gpr, y.gpr, x.mxcsr, y.mxcsr, x.mem, y.mem, vlay_ok hp hx h8x, ?_, ca, e ▸ cb,
+    refine ⟨vlay p key x, x.gpr, y.gpr, x.mxcsr, y.mxcsr, x.mem, y.mem, vlay_ok hp hx h8x, ?_, ca, e ▸ cb,
       ⟨x, hx, h8x, rfl, rfl⟩, ⟨y, hy, h8y, e.symm, rfl⟩⟩
     have lk := hpub.leak
     rw [← hpub.rdi, ← hpub.rsi, ← hpub.rdx, ← hpub.rcx, ← hpub.r8, ← hpub.r9] at lk
-    exact lk
+    refine ⟨lk, ?_⟩
+    have hf := hpub.flag
+    rw [← hpub.rdi] at hf
+    exact hf
   · exact block_rsp_tr (fun i hi => by
         simp only [List.mem_singleton] at hi; subst hi; exact spOnly_nomem (fun _ => rfl) rfl)
       fun a b ⟨⟨x, y, hxy, f₁, f₂⟩, _⟩ => by rw [f₁.1, f₂.1]; exact hxy.2.2.rsp
@@ -469,6 +478,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The memory of a state satisfying the precondition: `pk` (zeros) at
@@ -509,9 +519,8 @@ theorem satMem_key {p : Params} (hp : p.pkLen < 0x7000) :
     | (rename_i e _; have := congrArg BitVec.toNat e; simp only [he, BitVec.reduceToNat] at this; omega)
     | (rename_i e; have := congrArg BitVec.toNat e; simp only [he, BitVec.reduceToNat] at this; omega_using [hp, hi, this])
 
-theorem satMem_digest {p : Params} (hp : p.pkLen < 0x7000) :
-    bytesAt (satMem p) 0x8000 64 = pkTr (bytesAt (satMem p) 0x1000 p.pkLen) := by
-  rw [satMem_key hp]
+theorem satMem_digest (p : Params) :
+    bytesAt (satMem p) 0x8000 64 = pkTr (bytesAt (fun _ => 0) 0x1000 p.pkLen) := by
   have hl : (pkTr (bytesAt (fun _ => 0) 0x1000 p.pkLen)).length = 64 := Proof.MlDsa.Verify.H_length _ _
   apply Proof.MlKem.bytesAt_eq hl
   intro i hi
@@ -549,27 +558,82 @@ theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
     sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, X86_64.abi, X86_64.argRegs,
       List.range, List.range.loop] <;> sig_and_intros <;> (try simp only [a0, a1])
   all_goals first
-    | exact satMem_digest (by decide)
+    | exact (satMem_digest _).trans (by rw [satMem_key (by decide)])
     | rfl
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
+/-- The memory is zero from `0x100000` on. -/
+theorem satMem_high (p : Params) {a : Addr} {len : Nat} (ha : 0x100000 ≤ a.toNat) (hl : a.toNat + len ≤ 2 ^ 64) :
+    bytesAt (satMem p) a len = bytesAt (fun _ => 0) a len := by
+  apply Proof.MlKem.bytesAt_congr
+  intro i hi
+  have he : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl, hi] : i < 2 ^ 64)]
+    exact Nat.mod_eq_of_lt (by omega_using [hl, hi])
+  have hn : ∀ b : Addr, b.toNat < 0x100000 → a + BitVec.ofNat 64 i ≠ b := fun b hb e => by
+    rw [e] at he; omega_using [he, hb, ha]
+  simp only [satMem, he, stkMem, hn 0x8000A (by decide), hn 0x80011 (by decide), ite_false]
+  exact ite_eq_right_iff.mpr fun h => absurd h.2 (by omega_using [ha])
+
+/-- A state satisfying the precondition for a matrix key, at `0x100000`, which has the flag 0. -/
+def matrixVerifySat (p : Params) : State :=
+  { verifySat p with
+    gpr := fun r => match r with
+      | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x3200 | .rsp => 0x80000
+      | _ => 0
+    rd := [⟨0x100000, matrixPublicKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩,
+      ⟨0x80008, 16⟩] }
+
+theorem verifyMessageMatrix_sat {p : Params} (hp : p ∈ params) :
+    ∃ s, (matrixVerifyMessageContract p X86_64.abi 368).pre s := by
+  refine ⟨matrixVerifySat p, ?_⟩
+  have hsz : matrixPublicKeyBytes p < 0x100000 ∧ p.pkLen < 0x100000 := by
+    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
+  have hk : MatrixPublicKey p (satMem p) 0x100000 := .inl <| by
+    have h := keyFlag_congr (p := p) (len := p.pkLen) (k := .matrix)
+      (satMem_high p (a := 0x100000) (len := matrixPublicKeyBytes p) (by decide)
+        (by simp only [BitVec.reduceToNat]; omega_using [hsz]))
+    exact h.trans (keyFlag_zero _ _)
+  have ht : bytesAt (satMem p) 0x8000 64 = pkTr (bytesAt (satMem p) 0x100000 p.pkLen) :=
+    (satMem_digest p).trans (by
+      rw [satMem_high p (by decide) (by simp only [BitVec.reduceToNat]; omega_using [hsz])]; rfl)
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  have a0 : stackArg (matrixVerifySat p) 0 = 0x10000 := by
+    rw [stackArg, show stackArgAddr (matrixVerifySat p) 0 = 0x80008 from rfl]
+    exact (satMem_stk p (by decide) (by decide)).trans (by decide)
+  have a1 : stackArg (matrixVerifySat p) 1 = 0x8000 := by
+    rw [stackArg, show stackArgAddr (matrixVerifySat p) 1 = 0x80010 from rfl]
+    exact (satMem_stk p (by decide) (by decide)).trans (by decide)
+  have b0 : stackArgAddr (matrixVerifySat p) 0 = 0x80008 := rfl
+  rcases hp with rfl | rfl | rfl <;>
+    sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, X86_64.abi, X86_64.argRegs,
+      List.range, List.range.loop] <;> sig_and_intros <;> (try simp only [a0, a1, b0])
+  all_goals first
+    | with_reducible exact hk
+    | with_reducible exact ht
+    | with_reducible rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
 theorem verifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    Verified X86_64.target (verifyMessageCached n c p 0) (verifyMessageCachedContract p X86_64.abi 240) :=
-  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp (prep := false) hV hp (vPre_of h)
+    Verified X86_64.target (verifyMessageCached n c p .encoded) (verifyMessageCachedContract p X86_64.abi 240) :=
+  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp (key := .encoded) hV hp (vPre_of h)
       ⟨t, s', he, ha, vPost_of hq⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (prep := false) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
+    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (key := .encoded) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
       (vPre_of h₁) (vPre_of h₂) (vPub_of hpub) e₁ e₂,
     (verifyMessage_sat hp).imp fun _ => Sig.contract_pre_stack (sig := verifyMessageCachedSig p) (by show 6 ≤ 8; decide) (by decide)⟩
 
-/-- `verify_message_prepared`, given a state satisfying its precondition (which holds a prepared key). -/
-theorem verifyMessagePrepared_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c)
-    (hp : p ∈ params) (hsat : ∃ s, (preparedVerifyMessageContract p X86_64.abi 240).pre s) :
-    Verified X86_64.target (verifyMessageCached n c p 1) (preparedVerifyMessageContract p X86_64.abi 240) :=
-  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp (prep := true) hV hp (vPreP_of h)
-      ⟨t, s', he, ha, vPostP_of hq⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (prep := true) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
-      (vPreP_of h₁) (vPreP_of h₂) (vPubP_of hpub) e₁ e₂,
-    hsat⟩
+/-- `verify_message_prepared_matrix`. -/
+theorem verifyMessageMatrix_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c)
+    (hp : p ∈ params) :
+    Verified X86_64.target (verifyMessageCached n c p .matrix) (matrixVerifyMessageContract p X86_64.abi 240) :=
+  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp (key := .matrix) hV hp (vPreM_of h)
+      ⟨t, s', he, ha, vPostM_of hq⟩,
+    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (key := .matrix) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
+      (vPreM_of h₁) (vPreM_of h₂) (vPubM_of hpub) e₁ e₂,
+    (verifyMessageMatrix_sat hp).imp fun _ =>
+      Sig.contract_pre_stack (sig := matrixVerifyMessageSig p) (by show 6 ≤ 8; decide) (by decide)⟩
 
 end VG.Proof.MlDsa.X86_64.Message

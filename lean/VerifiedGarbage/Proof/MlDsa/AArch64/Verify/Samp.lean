@@ -616,21 +616,40 @@ end
 
 /-! ## `c` -/
 
+/-- The entries of `Â` that are sampled: none of them with a key's flag (`x22`), whose rows have them. -/
+def nMat (p : Params) (σ : State) : Nat := if σ.gpr .x22 = 0 then p.k * p.ℓ else 0
+
+theorem nMat_le (p : Params) (σ : State) : nMat p σ ≤ p.k * p.ℓ := by
+  unfold nMat; split
+  · exact Nat.le_refl _
+  · exact Nat.zero_le _
+
+/-- After the matrix, sampled or not. -/
+structure VM (p : Params) (σ : State) (s : State) : Prop where
+  vz : VZ p σ p.ℓ s
+  nok : normOk p σ p.ℓ
+  red : ∀ e < nMat p σ, Reduced s.mem (pa s (aP e))
+  ok : ∃ q : Bool, s.gpr .x24 = flag (q = true) ∧
+    (q = true → ∀ e < nMat p σ, ∃ b : Bounds, rejNTTPoly b.rejNTT (seedOf p σ e) = some (polyAt s.mem (pa s (aP e)))) ∧
+    (q = false → ∃ e < nMat p σ, rejNTTPoly minBounds.rejNTT (seedOf p σ e) = none)
+
+theorem VA.vm {p : Params} {σ s : State} (h : VA p σ (nMat p σ) s) : VM p σ s := ⟨h.vz, h.nok, h.red, h.ok⟩
+
 /-- After the samplers. -/
 structure VB (p : Params) (σ : State) (s : State) : Prop where
   vz : VZ p σ p.ℓ s
   nok : normOk p σ p.ℓ
-  red : ∀ e < p.k * p.ℓ, Reduced s.mem (pa s (aP e))
+  red : ∀ e < nMat p σ, Reduced s.mem (pa s (aP e))
   redC : Reduced s.mem (pa s (cP p))
   ok : ∃ q : Bool, s.gpr .x24 = flag (q = true) ∧
-    (q = true → (∀ e < p.k * p.ℓ, ∃ b : Bounds, rejNTTPoly b.rejNTT (seedOf p σ e) = some (polyAt s.mem (pa s (aP e)))) ∧
+    (q = true → (∀ e < nMat p σ, ∃ b : Bounds, rejNTTPoly b.rejNTT (seedOf p σ e) = some (polyAt s.mem (pa s (aP e)))) ∧
       ∃ b : Bounds, (sampleInBall p.τ b.ball (ctOf p σ)).map toRq = some (polyAt s.mem (pa s (cP p)))) ∧
-    (q = false → (∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedOf p σ e) = none) ∨
+    (q = false → (∃ e < nMat p σ, rejNTTPoly minBounds.rejNTT (seedOf p σ e) = none) ∨
       (sampleInBall p.τ minBounds.ball (ctOf p σ)).map toRq = none)
 
 /-- After `SampleInBall`. -/
 abbrev VB1 (p : Params) (σ s : State) : Prop :=
-  VA p σ (p.k * p.ℓ) s ∧ ((s.gpr .x0).setWidth 32 = 1 → Reduced s.mem (pa s (cP p))) ∧
+  VM p σ s ∧ ((s.gpr .x0).setWidth 32 = 1 → Reduced s.mem (pa s (cP p))) ∧
     Outcome (fun b => (sampleInBall p.τ b.ball (ctOf p σ)).map toRq) ((s.gpr .x0).setWidth 32)
       (polyAt s.mem (pa s (cP p)))
 
@@ -648,7 +667,18 @@ theorem ctOf_eq {σ s : State} (h : VC p σ s) : bytesAt s.mem (pa s (.x27, 0)) 
   have := hF.sig
   rw [h.slice (by omega_using [this]), List.drop_zero]; rfl
 
-theorem ballCall_vpiece : VPiece p S (VA p · (p.k * p.ℓ)) (VB1 p)
+omit hP in
+theorem VM.keep {σ s s' : State} (hp : vPre p S σ) (h : VM p σ s) {ws : List (Ptr × Nat)} (hP : PPostB S s s' ws)
+    (hc : VAChk p (p.k * p.ℓ) ws) (h24 : s'.gpr .x24 = s.gpr .x24) : VM p σ s' := by
+  have L := h.vz.vc.lay hF hp
+  have hn := nMat_le p σ
+  obtain ⟨q, hq, h1, h0⟩ := h.ok
+  refine ⟨h.vz.keep hF hp hP hc.vz, h.nok,
+    fun e he => L.keepRed hP (hc.a e (Nat.lt_of_lt_of_le he hn)) (h.red e he), q, by rw [h24]; exact hq, fun hq' e he => ?_, h0⟩
+  obtain ⟨b, hb⟩ := h1 hq' e he
+  exact ⟨b, by rw [hb, L.keepPolyAt hP (hc.a e (Nat.lt_of_lt_of_le he hn))]⟩
+
+theorem ballCall_vpiece : VPiece p S (VM p) (VB1 p)
     (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p)) := by
   have hc := ball_chk hF
   refine ⟨fun σ s hp h => ?_, vrel_of (Q := fun x y => VTwo p S x y ∧
@@ -669,13 +699,14 @@ theorem ballTail_vpiece : VPiece p S (VB1 p) (VB p) (.seq (.block and24) (mask (
     (vc_two hF p₁ p₂ pub h₁.1.vz.vc h₂.1.vz.vc).x26) (vtail_taint _ (by omega_using [hkl, hl, hk]))⟩
   have L := h.1.vz.vc.lay hF hp
   obtain ⟨hv, hred, hout⟩ := h
+  have hn := nMat_le p σ
   have hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
   refine WP.mono (tail_ok L (a := cP p) (by vlayd) (by vlayd) hr01) fun s' ⟨hP', x', hco⟩ => ?_
   have hvz := hv.vz.keep hF hp hP' (by vzchk hF)
   have e' : pa s' (cP p) = pa s (cP p) := sc_pa hP' _
   obtain ⟨q, hq, h1, h0⟩ := hv.ok
   rw [hq] at x'
-  refine ⟨hvz, hv.nok, fun e he => L.keepRed hP' (by vlayd) (hv.red e he), ?_, q && ((s.gpr .x0).setWidth 32 == 1), ?_, fun hq' => ⟨fun e he => ?_, ?_⟩,
+  refine ⟨hvz, hv.nok, fun e he => L.keepRed hP' (by replace he := Nat.lt_of_lt_of_le he hn; clear hn; vlayd) (hv.red e he), ?_, q && ((s.gpr .x0).setWidth 32 == 1), ?_, fun hq' => ⟨fun e he => ?_, ?_⟩,
     fun hq' => ?_⟩
   · rw [e']
     by_cases h1 : (s.gpr .x0).setWidth 32 = 1
@@ -685,7 +716,7 @@ theorem ballTail_vpiece : VPiece p S (VB1 p) (VB p) (.seq (.block and24) (mask (
     exact flag_congr (by simp)
   · simp only [Bool.and_eq_true, beq_iff_eq] at hq'
     obtain ⟨b, hb⟩ := h1 hq'.1 e he
-    exact ⟨b, by rw [hb, L.keepPolyAt hP' (by vlayd)]⟩
+    exact ⟨b, by rw [hb, L.keepPolyAt hP' (by replace he := Nat.lt_of_lt_of_le he hn; clear hn; vlayd)]⟩
   · simp only [Bool.and_eq_true, beq_iff_eq] at hq'
     rcases hout with ⟨_, b, hb⟩ | ⟨h0', _⟩
     · exact ⟨b, by rw [e', (Proof.MlDsa.KeyGen.masked_one hq'.2 hco).1]; exact hb⟩

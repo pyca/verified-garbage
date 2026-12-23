@@ -237,6 +237,7 @@ structure VView (p : Params) (K : KeyArg) (na : Nat) (s₀ s₁ : State) : Prop 
   esp : (pushed rs4 s₁).callEntry.gpr .esp = (vlay p K na s₀).E1 - BitVec.ofNat 32 (4 * 4 + 4)
   bPk : bytesAt (pushed rs4 s₁).callEntry.mem ((arg s₀ 0).setWidth 64) p.pkLen =
     bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen
+  bLk : K.lk (pushed rs4 s₁).callEntry.mem ((arg s₀ 0).setWidth 64) = K.lk s₀.mem ((arg s₀ 0).setWidth 64)
   bMu : bytesAt (pushed rs4 s₁).callEntry.mem (((vlay p K na s₀).X32 + BitVec.ofNat 32 840).setWidth 64) 64 = vMu p K na s₀
   bSig : bytesAt (pushed rs4 s₁).callEntry.mem ((arg s₀ 5).setWidth 64) p.sigLen =
     bytesAt s₀.mem ((arg s₀ 5).setWidth 64) p.sigLen
@@ -260,7 +261,8 @@ theorem verify_view {s₀ s s₁ : State} (hK : K.Ok p.pkLen) (h₀ : VPre p K n
     by rw [callEntry_arg fit (by decide) (by decide)]; exact v1,
     by rw [callEntry_arg fit (by decide) (by decide)]; exact v2,
     by rw [callEntry_arg fit (by decide) (by decide)]; exact v3,
-    by rw [callEntry_esp', hsp1]; rfl, verify_bPk hK h₀ hc hs hK.le, ?_,
+    by rw [callEntry_esp', hsp1]; rfl, verify_bPk hK h₀ hc hs hK.le,
+    hK.lkCongr (verify_bPk hK h₀ hc hs (Nat.le_refl _)), ?_,
     verify_bytes (R := ⟨_, p.sigLen⟩) h₀ hc hs h₀.kSig h₀.sigScr.symm
       (by show p.sigLen ≤ 2 ^ 64; have := h₀.nSig; omega_arith)⟩
   rw [Proof.MlKem.bytesAt_congr fun _ hi => fr.bytes (R := ⟨_, 64⟩) (fun r hr => by
@@ -269,7 +271,7 @@ theorem verify_view {s₀ s s₁ : State} (hK : K.Ok p.pkLen) (h₀ : VPre p K n
   exact hμ
 
 /-- Two runs with the same public data have the same `μ`, and the same inputs. -/
-theorem vInputs_pub {s₀ s₀' : State} (h₀ : VPre p K na T s₀) (hq : VPub p na s₀ s₀') :
+theorem vInputs_pub {s₀ s₀' : State} (h₀ : VPre p K na T s₀) (hq : VPub p K na s₀ s₀') :
     bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.pkLen = bytesAt s₀'.mem ((arg s₀' 0).setWidth 64) p.pkLen ∧
       vMu p K na s₀ = vMu p K na s₀' ∧
       bytesAt s₀.mem ((arg s₀ 5).setWidth 64) p.sigLen = bytesAt s₀'.mem ((arg s₀' 5).setWidth 64) p.sigLen := by
@@ -282,7 +284,7 @@ theorem vInputs_pub {s₀ s₀' : State} (h₀ : VPre p K na T s₀) (hq : VPub 
 
 /-- The call of the verification function on `μ`. -/
 theorem verifyCall_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f) :
-    Piece (VPre p K na T) (VPub p na) (fun s₀ s => CtxO (vlay p K na) s₀ s ∧ bytesAt s.mem (vlay p K na s₀).MU 64 = vMu p K na s₀)
+    Piece (VPre p K na T) (VPub p K na) (fun s₀ s => CtxO (vlay p K na) s₀ s ∧ bytesAt s.mem (vlay p K na s₀).MU 64 = vMu p K na s₀)
       (fun s₀ s => LeafEnd s₀ (vW p K na s₀) s ∧ VB p K na s₀ s)
       (.seq (.block (setArgs verifyArgs)) (Impl.MlKem.X86.callRet rs4 n f)) := by
   refine argsRet_piece hf.ver.1 hf.ver.2.1 hf.nosp (by decide) (by decide) (by native_taint_decide) (vShape hK).pubL
@@ -302,13 +304,13 @@ theorem verifyCall_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : V
     obtain ⟨hc', hμ'⟩ := ha'
     have hp' := (vShape hK).pubL s₀ s₀' h₀ h₀' hq
     obtain ⟨i₁, i₂, i₃⟩ := vInputs_pub h₀ hq
-    obtain ⟨a0, a1, a2, a3, eS, bPk, bMu, bSig⟩ := verify_view hK h₀ hc hμ hs
-    obtain ⟨a0', a1', a2', a3', eS', bPk', bMu', bSig'⟩ := verify_view hK h₀' hc' hμ' hs'
-    generalize (pushed rs4 s₁).callEntry = e at a0 a1 a2 a3 eS bPk bMu bSig ⊢
-    generalize (pushed rs4 s₁').callEntry = e' at a0' a1' a2' a3' eS' bPk' bMu' bSig' ⊢
+    obtain ⟨a0, a1, a2, a3, eS, bPk, bLk, bMu, bSig⟩ := verify_view hK h₀ hc hμ hs
+    obtain ⟨a0', a1', a2', a3', eS', bPk', bLk', bMu', bSig'⟩ := verify_view hK h₀' hc' hμ' hs'
+    generalize (pushed rs4 s₁).callEntry = e at a0 a1 a2 a3 eS bPk bLk bMu bSig ⊢
+    generalize (pushed rs4 s₁').callEntry = e' at a0' a1' a2' a3' eS' bPk' bLk' bMu' bSig' ⊢
     sig_pub [verifyKContract, verifyKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     simp only [arg_withRegions, a0, a1, a2, a3, a0', a1', a2', a3', eS, eS']
-    rw [bPk, bMu, bSig, bPk', bMu', bSig', i₁, i₂, i₃]
+    rw [bPk, bLk, bMu, bSig, bPk', bLk', bMu', bSig', hq.key, i₁, i₂, i₃]
     exact ⟨by simp only [Lay.E1, hp'.sp], rfl, hq.args 0 (by have := h₀.hn; omega_using [this]), by rw [hp'.x], hq.args 5 (by have := h₀.hn; omega_using [this]),
       hq.args 6 (by have := h₀.hn; omega_using [this])⟩
   · obtain ⟨hc, hμ⟩ := ha
@@ -331,7 +333,7 @@ theorem verifyCall_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : V
           (by show 172 - 16 ≤ _; omega_arith)
     · have v := verify_view hK h₀ hc hμ hs
       obtain ⟨s₂, -, g₂, post⟩ := post
-      obtain ⟨a0, a1, a2, -, -, bPk, bMu, bSig⟩ := v
+      obtain ⟨a0, a1, a2, -, -, bPk, -, bMu, bSig⟩ := v
       generalize (pushed rs4 s₁).callEntry = e at a0 a1 a2 bPk bMu bSig post
       sig_post [verifyKContract, verifyKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at post
       simp only [arg_withRegions, a0, a1, a2] at post
@@ -387,7 +389,7 @@ theorem verify_hW {na : Nat} {T : State → List Region} :
 
 /-- `μ` from the cached `tr`, then the call of the verification function on it. -/
 theorem cachedRest_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa} (hf : VerifyFn p K f) :
-    Piece (CPre p K) (VPub p 8) (CtxO (vlay p K 8)) (fun s₀ s => LeafEnd s₀ (vW p K 8 s₀) s ∧ VB p K 8 s₀ s)
+    Piece (CPre p K) (VPub p K 8) (CtxO (vlay p K 8)) (fun s₀ s => LeafEnd s₀ (vW p K 8 s₀) s ∧ VB p K 8 s₀ s)
       (.seq (muHash (.arg 7)) (.seq (.block (setArgs verifyArgs)) (Impl.MlKem.X86.callRet rs4 n f))) := by
   have hk : ∀ {s₀ : State} {R : Region}, CPre p K s₀ → (vlay p K 8 s₀).Ok → (sStk s₀ 172).Disjoint R →
       (vlay p K 8 s₀).STK.Disjoint R := fun h₀ hL h => (stk_eq h₀.sp ▸ h).sub_left hL.stk_sub
@@ -435,7 +437,7 @@ theorem verifyMessageCached_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 6)),
       .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true) :
-    Piece (CPre p K) (VPub p 8) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
+    Piece (CPre p K) (VPub p K 8) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ VB p K 8 s₀ s) s₀ s') (verifyMessageCached n f p) :=
   top_piece ((vShape hK).pre_mono fun _ h => h.toVPre) tt (vW p K 8) (fun s₀ h₀ => verify_hW s₀ h₀.toVPre)
     (topBody_nosp 6 p (cachedRest_nosp hf.nosp)) (cachedRest_piece hK hf)
@@ -488,10 +490,10 @@ theorem verifyMessageCached_verified (hK : K.Ok p.pkLen) {VP : Mem → Addr → 
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (argAt 6)),
       .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))]) ht).isSome = true)
-    (hsat : ∃ s, (verifyMessageKContract p K.len VP X86.abi 172).pre s) :
-    Verified X86.target (verifyMessageCached n f p) (verifyMessageKContract p K.len VP X86.abi 172) := by
+    (hsat : ∃ s, (verifyMessageKContract p K VP X86.abi 172).pre s) :
+    Verified X86.target (verifyMessageCached n f p) (verifyMessageKContract p K VP X86.abi 172) := by
   refine Piece.verified (((verifyMessageCached_piece hK hf tt).pre_mono (fun _ h => cPre_of hV h)
-    fun _ _ _ _ h => cpub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) hsat
+    fun _ _ _ _ h => cpub_of hK h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) hsat
   obtain ⟨habi, -, -, s, hB, -, hax⟩ := hq
   refine ⟨habi, ?_⟩
   sig_post [verifyMessageKContract, verifyMessageKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
@@ -505,7 +507,7 @@ theorem verifyMessageCached_verified (hK : K.Ok p.pkLen) {VP : Mem → Addr → 
     exact hout
 
 theorem verifyMessageCached_sat (hp : p ∈ params) :
-    ∃ s, (verifyMessageKContract p p.pkLen (plainTr p) X86.abi 172).pre s := by
+    ∃ s, (verifyMessageKContract p (plainKey p.pkLen) (plainTr p) X86.abi 172).pre s := by
   refine ⟨cachedSat p, ?_⟩
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl

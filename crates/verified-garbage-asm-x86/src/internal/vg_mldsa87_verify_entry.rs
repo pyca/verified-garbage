@@ -43,7 +43,7 @@ call {vg_mldsa_ntt}
 call {vg_mldsa_unpack_t1}
 .base64 "WFiJ8AUAMAIAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAFAIAV1NSUVA="
+.base64 "WFi4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAifeBxwAUAgBXU1JRUA=="
 call {vg_mldsa87_verify_core}
 .base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
 .p2align 6"#,

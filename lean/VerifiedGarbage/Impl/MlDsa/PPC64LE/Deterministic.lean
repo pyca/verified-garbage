@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Fn
 
 `sign_message_deterministic(sk = r3, msg = r4, msg_len = r5, ctx = r6,
 ctx_len = r7, sig = r8, scratch = r9) -> r3` (and
-`sign_message_prepared_deterministic`, the same with a prepared key): FIPS
+`sign_message_prepared_deterministic_matrix`, the same with a matrix key): FIPS
 204's deterministic variant of `ML-DSA.Sign` (Algorithm 2, line 5,
 `rnd ← {0}³²`). After `setup`, which moves `scratch` to `r10` and `sig` to
 `r9`, where `sign_message` takes them, and puts in `r8`, its `rnd`, the
@@ -39,13 +39,13 @@ def signMessage44 : Prog isa :=
     (.seq (.block setup) (callLr "vg_mldsa44_sign_message_core"
       (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44)))
 
-/-- `vg_mldsa44_sign_message_prepared_deterministic`. -/
+/-- `vg_mldsa44_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage44 : Prog isa :=
   scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (.seq (.block setup) (callLr "vg_mldsa44_sign_message_prepared_core"
-      (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared" ++ "_core") Sign.signPrepared44 Spec.MlDsa.mlDsa44)))
+    (.seq (.block setup) (callLr "vg_mldsa44_sign_message_prepared_matrix_core"
+      (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44)))
 
 /-- `vg_mldsa65_sign_message_deterministic`. -/
 def signMessage65 : Prog isa :=
@@ -55,13 +55,13 @@ def signMessage65 : Prog isa :=
     (.seq (.block setup) (callLr "vg_mldsa65_sign_message_core"
       (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65)))
 
-/-- `vg_mldsa65_sign_message_prepared_deterministic`. -/
+/-- `vg_mldsa65_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage65 : Prog isa :=
   scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (.seq (.block setup) (callLr "vg_mldsa65_sign_message_prepared_core"
-      (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared" ++ "_core") Sign.signPrepared65 Spec.MlDsa.mlDsa65)))
+    (.seq (.block setup) (callLr "vg_mldsa65_sign_message_prepared_matrix_core"
+      (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65)))
 
 /-- `vg_mldsa87_sign_message_deterministic`. -/
 def signMessage87 : Prog isa :=
@@ -71,12 +71,12 @@ def signMessage87 : Prog isa :=
     (.seq (.block setup) (callLr "vg_mldsa87_sign_message_core"
       (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87)))
 
-/-- `vg_mldsa87_sign_message_prepared_deterministic`. -/
+/-- `vg_mldsa87_sign_message_prepared_deterministic_matrix`. -/
 def preparedSignMessage87 : Prog isa :=
   scrubAll 32 240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
-    (.seq (.block setup) (callLr "vg_mldsa87_sign_message_prepared_core"
-      (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared" ++ "_core") Sign.signPrepared87 Spec.MlDsa.mlDsa87)))
+    (.seq (.block setup) (callLr "vg_mldsa87_sign_message_prepared_matrix_core"
+      (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87)))
 
 end VG.Impl.MlDsa.PPC64LE.Deterministic

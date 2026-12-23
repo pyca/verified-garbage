@@ -19,8 +19,11 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseD
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Blocks
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Top
 public import VerifiedGarbage.Impl.MlDsa.Arm.PreparedKey
-public import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+public import VerifiedGarbage.Proof.MlDsa.Prepare
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseA
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.BlockTr
+import VerifiedGarbage.Proof.Framework.Arm.Steps
+import VerifiedGarbage.Proof.Rc2.PairMem
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseDCT
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.SignCT
 meta import VerifiedGarbage.Proof.Framework.RelCT
@@ -36,8 +39,10 @@ meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseD
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Blocks
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Top
 meta import VerifiedGarbage.Impl.MlDsa.Arm.PreparedKey
-meta import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
-meta import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+meta import VerifiedGarbage.Proof.MlDsa.Prepare
+meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.BlockTr
+meta import VerifiedGarbage.Proof.Framework.Arm.Steps
+meta import VerifiedGarbage.Proof.Rc2.PairMem
 
 /-! ### `MlDsa.Arm.PreparedKey.CT`, which only this module used -/
 
@@ -133,336 +138,615 @@ end VG.Proof.MlDsa.Arm.Sign
 namespace VG.Proof.MlDsa.Arm.PreparedKey
 
 open VG VG.Arm VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyKind)
 open VG.Impl.MlDsa.Arm.PreparedKey
-open VG.Impl.MlDsa.Arm.Sign (Prims Ptr Arg callR callS copy seqR)
+open VG.Impl.MlDsa.Arm.Sign (Prims Ptr Arg callR callS copy seqR sc oRS oPS lea setB skT0)
 open VG.Proof.MlDsa.Arm.Sign
+
+open VG.Proof.MlDsa.Verify (vRho aSeed)
+open VG.Proof.MlDsa.Prepare
 open VG.Spec.Sha3 (bytesAt)
+
+/-- What the proof needs of the primitives: that they are correct and constant time, and when the
+sampler succeeds. -/
+structure PrepOk (P : Prims) (D : Nat) extends PrimsOk P D where
+  unpackT1 : Callee (fun S => unpackT1Contract Arm.abi S) 0 D Impl.MlDsa.Arm.Pack.unpackT1
+  rejVal : ∀ s t s', (rejNTTContract Arm.abi rejNTT.S).pre s → Exec isa P.rejNTT s t s' →
+    s'.gpr .r0 = if Full (bytesAt s.mem (State.addr (s.gpr .r0)) 34) then 1 else 0
 
 /-! ## The layout -/
 
+/-- The parameter sets. -/
+def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
+
 /-- The key. -/
-abbrev input (bytes : Nat) : List (Reg × Nat) := [(.r4, bytes)]
+abbrev rb (p : Params) (k : KeyKind) : List (Reg × Nat) := [(.r4, k.len p)]
 /-- `prepared` and `scratch`. -/
-abbrev output (bytes count : Nat) : List (Reg × Nat) := [(.r8, bytes + 1024 * count), (.r7, 1024)]
+abbrev wb (p : Params) (k : KeyKind) : List (Reg × Nat) := [(.r8, keyB p k), (.r7, scrLen p)]
 
-section
-variable (bytes count : Nat)
-
-theorem in4 (o len : Nat) : inB (input bytes ++ output bytes count) (.r4, o) len = decide (o + len ≤ bytes) := rfl
-theorem in8 (o len : Nat) :
-    inB (input bytes ++ output bytes count) (.r8, o) len = decide (o + len ≤ bytes + 1024 * count) := rfl
-theorem in7 (o len : Nat) : inB (input bytes ++ output bytes count) (.r7, o) len = decide (o + len ≤ 1024) := rfl
-theorem out8 (o len : Nat) : inB (output bytes count) (.r8, o) len = decide (o + len ≤ bytes + 1024 * count) := rfl
-theorem out7 (o len : Nat) : inB (output bytes count) (.r7, o) len = decide (o + len ≤ 1024) := rfl
-
-theorem sep4_8 (o len o' len' : Nat) :
-    sepB (input bytes ++ output bytes count) (.r4, o) len (.r8, o') len' =
-      (decide (o + len ≤ bytes) && decide (o' + len' ≤ bytes + 1024 * count)) := by
-  unfold sepB; rw [in4, in8]; cases decide (o + len ≤ bytes) <;> cases decide (o' + len' ≤ bytes + 1024 * count) <;> rfl
-
-theorem sep4_7 (o len o' len' : Nat) :
-    sepB (input bytes ++ output bytes count) (.r4, o) len (.r7, o') len' =
-      (decide (o + len ≤ bytes) && decide (o' + len' ≤ 1024)) := by
-  unfold sepB; rw [in4, in7]; cases decide (o + len ≤ bytes) <;> cases decide (o' + len' ≤ 1024) <;> rfl
-
-theorem sep8_7 (o len o' len' : Nat) :
-    sepB (input bytes ++ output bytes count) (.r8, o) len (.r7, o') len' =
-      (decide (o + len ≤ bytes + 1024 * count) && decide (o' + len' ≤ 1024)) := by
-  unfold sepB; rw [in8, in7]; cases decide (o + len ≤ bytes + 1024 * count) <;> cases decide (o' + len' ≤ 1024) <;> rfl
-
-theorem sep8_8 (o len o' len' : Nat) :
-    sepB (input bytes ++ output bytes count) (.r8, o) len (.r8, o') len' =
-      (decide (o + len ≤ bytes + 1024 * count) && decide (o' + len' ≤ bytes + 1024 * count) &&
-        (decide (o + len ≤ o') || decide (o' + len' ≤ o))) := by
-  unfold sepB; rw [in8, in8]; simp
-
-end
-
-/-! ## Checks -/
-
-theorem ip_check (bytes count : Nat) {o : Nat} (h : o + 1024 ≤ bytes + 1024 * count) :
-    ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, o) (.r7, 0) = true := by
-  simp only [ipChkW, sep8_7, in8, in7, out8, out7, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨⟨⟨⟨⟨⟨h, by decide⟩, h⟩, by decide⟩, ⟨h, by decide⟩⟩, by decide⟩, by decide⟩
-
-theorem rw_check (bytes count : Nat) {src len o : Nat} (h1 : src + len ≤ bytes) (h2 : o + 1024 ≤ bytes + 1024 * count) :
-    rwChk (input bytes ++ output bytes count) (output bytes count) (.r4, src) len (.r8, o) 1024 = true := by
-  simp only [rwChk, sep4_8, in4, in8, out8, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨⟨⟨⟨⟨h2, h1⟩, h2⟩, h1, h2⟩, by decide⟩, by decide⟩
-
-theorem copy_check (bytes count : Nat) (h : 0 < bytes) (h4 : bytes % 4 = 0) :
-    copyChk (input bytes ++ output bytes count) (output bytes count) (.r8, 0) (.r4, 0) bytes = true := by
-  simp only [copyChk, sep4_8, in4, out8, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨⟨⟨⟨⟨⟨by omega_using [], by omega_using []⟩, by omega_using [], by omega_using []⟩, h⟩, by decide⟩, by decide⟩, h4⟩
-
-theorem keep_source (bytes count : Nat) {i : Nat} (hi : i < count) :
-    keepB (input bytes ++ output bytes count) [((.r8, bytes + 1024 * i), 1024), ((.r7, 0), 1024)] (.r4, 0) bytes =
-      true := by
-  simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sep4_8, sep4_7, in4, Bool.and_eq_true,
-    decide_eq_true_eq, bases, List.mem_cons, List.not_mem_nil, reduceCtorEq, or_true, or_false,
-    true_and]
-  omega_using [hi]
-
-theorem keep_prefix (bytes count : Nat) {i : Nat} (hi : i < count) :
-    keepB (input bytes ++ output bytes count) [((.r8, bytes + 1024 * i), 1024), ((.r7, 0), 1024)] (.r8, 0) bytes =
-      true := by
-  simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sep8_8, sep8_7, in8, Bool.and_eq_true,
-    Bool.or_eq_true, decide_eq_true_eq, bases, List.mem_cons, List.not_mem_nil, reduceCtorEq, or_true, or_false,
-    true_and]
-  omega_using [hi]
-
-theorem keep_prior (bytes count : Nat) {i j : Nat} (hi : i < count) (hj : j < i) :
-    keepB (input bytes ++ output bytes count) [((.r8, bytes + 1024 * i), 1024), ((.r7, 0), 1024)]
-      (.r8, bytes + 1024 * j) 1024 = true := by
-  simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sep8_8, sep8_7, in8, Bool.and_eq_true,
-    Bool.or_eq_true, decide_eq_true_eq, bases, List.mem_cons, List.not_mem_nil, reduceCtorEq, or_true, or_false,
-    true_and]
-  omega_using [hi, hj]
-
-theorem keep_copy (bytes count : Nat) :
-    keepB (input bytes ++ output bytes count) [((.r8, 0), bytes)] (.r4, 0) bytes = true := by
-  simp only [keepB, List.all_cons, List.all_nil, Bool.and_true, sep4_8, in4, Bool.and_eq_true, decide_eq_true_eq, bases, List.mem_cons, List.not_mem_nil, reduceCtorEq, or_true, or_false,
-    true_and]
-  omega_using []
-
-/-! ## The polynomials -/
-
-/-- Each preparation slice decodes the specified secret polynomial. -/
-theorem secret_value (p : Params) (key : List Byte) {i : Nat} (hi : i < p.ℓ + 2 * p.k) :
-    let (src, len, a, b) := secretPiece p i
-    ntt (toRq (bitUnpack ((key.drop src).take len) a b)) = (preparedSecretPolys p key)[i]! := by
-  have hlen : secretLen p = VG.Proof.MlDsa.Sign.lenS p := rfl
-  by_cases h1 : i < p.ℓ
-  · rw [PreparedKey.secret_s1 p key h1]
-    simp only [secretPiece, ite_eq_left (show i < p.ℓ + p.k by omega_using [h1]), hlen]
-    rfl
-  · by_cases h2 : i < p.ℓ + p.k
-    · have hj : i - p.ℓ < p.k := by omega_using [h1, h2]
-      have he : p.ℓ + (i - p.ℓ) = i := by omega_using [h1]
-      rw [← he, PreparedKey.secret_s2 p key hj]
-      simp only [secretPiece, ite_eq_left (show p.ℓ + (i - p.ℓ) < p.ℓ + p.k by omega_using [h1, h2]), hlen]
-      unfold VG.Proof.MlDsa.Sign.s2F
-      rw [Nat.mul_add]
-      congr 5 <;> omega_using []
-    · have hj : i - (p.ℓ + p.k) < p.k := by omega_using [hi, h1]
-      have he : p.ℓ + p.k + (i - (p.ℓ + p.k)) = i := by omega_using [h2]
-      rw [← he, PreparedKey.secret_t0 p key hj]
-      simp only [secretPiece, ite_eq_right (show ¬ p.ℓ + p.k + (i - (p.ℓ + p.k)) < p.ℓ + p.k by omega_using []), hlen]
-      unfold VG.Proof.MlDsa.Sign.t0F
-      have hoff : 128 + VG.Proof.MlDsa.Sign.lenS p * (p.ℓ + p.k) +
-          416 * (p.ℓ + p.k + (i - (p.ℓ + p.k)) - p.ℓ - p.k) =
-          128 + VG.Proof.MlDsa.Sign.lenS p * p.ℓ + VG.Proof.MlDsa.Sign.lenS p * p.k +
-            32 * d * (i - (p.ℓ + p.k)) := by
-        rw [Nat.mul_add]
-        simp only [d]
-        omega_using []
-      rw [hoff]
-      rfl
-
-theorem bases_io (bytes count : Nat) : ∀ b ∈ input bytes ++ output bytes count, b.1 ∈ bases := by
+theorem bases_io (p : Params) (k : KeyKind) : ∀ b ∈ rb p k ++ wb p k, b.1 ∈ bases := by
   intro b hb
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl <;> dsimp only <;> decide
 
-theorem w_bases (o : Nat) : ∀ w ∈ ([((.r8, o), 1024), ((.r7, 0), 1024)] : List (Ptr × Nat)), w.1.1 ∈ bases := by
-  intro w hw
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl <;> dsimp only <;> decide
+/-- The encoded key. -/
+abbrev key (p : Params) (k : KeyKind) (s : State) : List Byte := bytesAt s.mem (pa s (.r4, 0)) (k.len p)
+
+/-- The buffers written. -/
+abbrev outs (p : Params) (k : KeyKind) : List (Ptr × Nat) := [((.r8, 0), keyB p k), ((.r7, 0), scrLen p)]
+
+/-- What holds throughout a run from `σ`, the state with the buffers in their registers. -/
+structure Base (D : Nat) (p : Params) (k : KeyKind) (σ s : State) : Prop where
+  lay : Lay D (rb p k) (wb p k) s
+  post : PPostB D σ s (outs p k)
+  cs : CS σ s
+  src : key p k s = key p k σ
+
+/-- What a piece that writes `ws` needs of the layout to keep `Base`. -/
+def bChk (p : Params) (k : KeyKind) (ws : List (Ptr × Nat)) : Bool :=
+  keepB (rb p k ++ wb p k) ws (.r4, 0) (k.len p) && ws.all fun w => inB (wb p k) w.1 w.2 && decide (w.1.1 ∈ bases)
 
 section
-variable {P : Prims} {D : Nat} (hP : PrimsOk P D)
-  (C1 : Callee (fun S => unpackT1Contract Arm.abi S) 0 D Impl.MlDsa.Arm.Pack.unpackT1)
-  {bytes count : Nat}
+variable {D : Nat} {p : Params} {k : KeyKind}
 
-include hP in
-/-- `NTT` of a polynomial of `prepared`, after a call that wrote it. -/
-theorem transform_after {s u : State} (L : Lay D (input bytes) (output bytes count) s) {o : Nat}
-    (hu : PPostB D s u [((.r8, o), 1024)]) (hcs : CS s u) {f : Poly} (hf : PolyIs u.mem (pa s (.r8, o)) f)
-    (hi : ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, o) (.r7, 0) = true) :
-    WP isa (transform P o) u fun t => PPostB D s t [((.r8, o), 1024), ((.r7, 0), 1024)] ∧ CS s t ∧
-      PolyIs t.mem (pa s (.r8, o)) (ntt f) := by
-  have hpa : pa u (.r8, o) = pa s (.r8, o) := hu.pa (show Reg.r8 ∈ bases by decide)
-  rw [← hpa] at hf
-  refine WP.mono (ipAtW_ok (t := ntt) hP.ntt (L.post hu (bases_io _ _)) hi hf.1) fun t ⟨ht, hct, htp⟩ => ?_
-  refine ⟨hu.trans ht (w_bases o) (by simp) (by simp), hcs.trans hct, ?_⟩
-  rw [hf.2, hpa] at htp; exact htp
+theorem Base.start {σ : State} (L : Lay D (rb p k) (wb p k) σ) : Base D p k σ σ :=
+  ⟨L, PostB.refl _ _ _, fun _ _ _ => rfl, rfl⟩
 
-include hP C1 in
-theorem publicPoly_ok {s : State} (L : Lay D (input bytes) (output bytes count) s) {p : Params} {i : Nat}
-    (hc : rwChk (input bytes ++ output bytes count) (output bytes count) (.r4, 32 + 320 * i) 320
-      (.r8, p.pkLen + 1024 * i) 1024 = true)
-    (hi : ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, p.pkLen + 1024 * i) (.r7, 0) = true) :
-    WP isa (publicPoly P p i) s fun t =>
-      PPostB D s t [((.r8, p.pkLen + 1024 * i), 1024), ((.r7, 0), 1024)] ∧ CS s t ∧
-      PolyIs t.mem (pa s (.r8, p.pkLen + 1024 * i))
-        (ntt ((simpleBitUnpack (bytesAt s.mem (pa s (.r4, 32 + 320 * i)) 320) t1Max).map
-          fun c => ofInt (c * 2 ^ d : Nat))) := by
-  unfold publicPoly
-  exact WP.seq (WP.mono (t1At_ok C1 L hc) fun u ⟨hu, hcs, hp⟩ => transform_after hP L hu hcs hp hi)
+theorem Base.step {σ s s' : State} (h : Base D p k σ s) {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hcs : CS s s')
+    (hc : bChk p k ws = true) : Base D p k σ s' := by
+  simp only [bChk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨c1, c2⟩ := hc
+  refine ⟨h.lay.post hP (bases_io p k), ⟨hP.rd.trans h.post.rd, hP.wr.trans h.post.wr,
+    fun r hr => (hP.bs r hr).trans (h.post.bs r hr), hP.sp.trans h.post.sp, h.post.frame.trans ?_⟩, h.cs.trans hcs,
+    (h.lay.keepBytes hP c1).trans h.src⟩
+  have f := hP.frame
+  rw [h.post.sp, map_toR_post h.post fun w hw => (c2 w hw).2] at f
+  refine f.sub fun R hR => ?_
+  rcases List.mem_append.mp hR with hR | hR
+  · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hR
+    obtain ⟨n, hn, hl⟩ := inB_spec (c2 w hw).1
+    refine ⟨toR σ ((w.1.1, 0), n), List.mem_append_left _ (List.mem_map_of_mem ?_), ?_⟩
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hn ⊢
+      rcases hn with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact .inl ⟨⟨h1, trivial⟩, h2⟩
+      · exact .inr ⟨⟨h1, trivial⟩, h2⟩
+    · simp only [toR, pa, BitVec.add_zero]
+      exact Offset.sub_base _ hl
+  · exact ⟨R, List.mem_append_right _ hR, fun _ h => h⟩
 
-include hP in
-theorem secretPoly_ok {s : State} (L : Lay D (input bytes) (output bytes count) s) {p : Params} {i : Nat}
-    {src len a b : Nat} (he : secretPiece p i = (src, len, a, b))
-    (hab : (a, b) ∈ bitPackParams) (hl : len = 32 * bitlen (a + b))
-    (hc : rwChk (input bytes ++ output bytes count) (output bytes count) (.r4, src) len
-      (.r8, p.skLen + 1024 * i) 1024 = true)
-    (hi : ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, p.skLen + 1024 * i) (.r7, 0) = true) :
-    WP isa (secretPoly P p i) s fun t =>
-      PPostB D s t [((.r8, p.skLen + 1024 * i), 1024), ((.r7, 0), 1024)] ∧ CS s t ∧
-      PolyIs t.mem (pa s (.r8, p.skLen + 1024 * i)) (ntt (toRq (bitUnpack (bytesAt s.mem (pa s (.r4, src)) len) a b))) := by
-  unfold secretPoly
-  rw [he]
-  exact WP.seq (WP.mono (bupAt_ok hP L hab hl hc) fun u ⟨hu, hcs, hp⟩ => transform_after hP L hu hcs hp hi)
+theorem Base.slice {σ s : State} (h : Base D p k σ s) {o l : Nat} (hl : o + l ≤ k.len p) :
+    bytesAt s.mem (pa s (.r4, o)) l = ((key p k σ).drop o).take l := by
+  rw [← h.src, key, pa, pa, BitVec.add_zero, MlKem.bytesAt_slice _ _ hl]
+
+/-- Two runs in the same layout, with the same `ρ`, each satisfying `I` from its own initial state. -/
+def Two (D : Nat) (p : Params) (k : KeyKind) (I : State → State → Prop) (x y : State) : Prop :=
+  ∃ σ₁ σ₂, LRel D (rb p k) (wb p k) σ₁ σ₂ ∧ vRho (key p k σ₁) = vRho (key p k σ₂) ∧ I σ₁ x ∧ I σ₂ y
+
+theorem Base.two {σ₁ σ₂ x y : State} (h : LRel D (rb p k) (wb p k) σ₁ σ₂) (h₁ : Base D p k σ₁ x)
+    (h₂ : Base D p k σ₂ y) : LRel D (rb p k) (wb p k) x y :=
+  h.post (bases_io p k) h₁.post h₂.post
+
+/-- `c` takes each run from `I` to `J`, and leaks the same in two runs related by `I`. -/
+structure Pc (D : Nat) (p : Params) (k : KeyKind) (I J : State → State → Prop) (c : Prog isa) : Prop where
+  ok : ∀ σ s, I σ s → WP isa c s (J σ)
+  tr : RelCT isa (Two D p k I) c fun _ _ => True
+
+variable {I J K : State → State → Prop}
+
+theorem Pc.rel {c : Prog isa} (h : Pc D p k I J c) : RelCT isa (Two D p k I) c (Two D p k J) := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hr e₁ e₂
+  refine ⟨(h.tr _ _ _ _ _ _ hr e₁ e₂).1, ?_⟩
+  obtain ⟨σ₁, σ₂, r, q, i₁, i₂⟩ := hr
+  obtain ⟨_, _, f₁, g₁⟩ := h.ok σ₁ s₁ i₁
+  obtain ⟨_, _, f₂, g₂⟩ := h.ok σ₂ s₂ i₂
+  obtain ⟨-, rfl⟩ := Exec.det e₁ f₁
+  obtain ⟨-, rfl⟩ := Exec.det e₂ f₂
+  exact ⟨σ₁, σ₂, r, q, g₁, g₂⟩
+
+theorem Pc.seq {c₁ c₂ : Prog isa} (h₁ : Pc D p k I J c₁) (h₂ : Pc D p k J K c₂) : Pc D p k I K (.seq c₁ c₂) :=
+  ⟨fun σ s hs => WP.seq (WP.mono (h₁.ok σ s hs) fun s' h => h₂.ok σ s' h), RelCT.seq h₁.rel h₂.tr⟩
+
+theorem Pc.seqR {f : Nat → Prog isa} {I : Nat → State → State → Prop} (n a : Nat)
+    (h : ∀ j, a ≤ j → j < a + n → Pc D p k (I j) (I (j + 1)) (f j)) : Pc D p k (I a) (I (a + n)) (seqR f a n) :=
+  ⟨fun σ s hs => seqR_ok (I := fun j => I j σ) n a (fun j h₁ h₂ s hs => (h j h₁ h₂).ok σ s hs) s hs,
+    RelCT.mono (seqR_tr (R := fun j => Two D p k (I j)) n a fun j h₁ h₂ => (h j h₁ h₂).rel) (fun _ _ h => h)
+      fun _ _ _ => trivial⟩
+
+theorem Pc.mono {c : Prog isa} {I' J' : State → State → Prop} (h : Pc D p k I J c) (hI : ∀ σ s, I' σ s → I σ s)
+    (hJ : ∀ σ s, J σ s → J' σ s) : Pc D p k I' J' c :=
+  ⟨fun σ s hs => WP.mono (h.ok σ s (hI σ s hs)) fun s' h => hJ σ s' h,
+    RelCT.mono h.tr (fun _ _ ⟨σ₁, σ₂, r, q, i₁, i₂⟩ => ⟨σ₁, σ₂, r, q, hI _ _ i₁, hI _ _ i₂⟩) fun _ _ h => h⟩
+
+/-- Constant time of a piece, from a relation of two runs in the same layout. -/
+theorem lrel {c : Prog isa} (hI : ∀ σ s, I σ s → Base D p k σ s)
+    (h : RelCT isa (LRel D (rb p k) (wb p k)) c fun _ _ => True) : RelCT isa (Two D p k I) c fun _ _ => True :=
+  RelCT.mono h (fun _ _ ⟨_, _, r, _, i₁, i₂⟩ => (hI _ _ i₁).two r (hI _ _ i₂)) fun _ _ h => h
 
 end
 
-/-! ## The loops -/
+/-! ## The matrix key so far -/
 
-/-- One of the parameter sets of Table 1. -/
-abbrev Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
+/-- The start of the rows. -/
+abbrev rows (p : Params) (k : KeyKind) : Nat := matrixKeyRows (k.len p)
 
-theorem pk_eq {p : Params} (hp : Ok3 p) : p.pkLen = 32 + 320 * p.k := by rcases hp with rfl | rfl | rfl <;> rfl
+/-- With the first `e` entries of `Â` and the polynomials of the first `t` rows, in the first `N`
+bytes of `prepared`, and the flag of those entries. -/
+structure Inv (D : Nat) (p : Params) (k : KeyKind) (N e t : Nat) (σ s : State) : Prop where
+  base : Base D p k σ s
+  seed : bytesAt s.mem (pa s (sc oRS)) 32 = vRho (key p k σ)
+  enc : bytesAt s.mem (pa s (.r8, 0)) (k.len p) = key p k σ
+  lo : s.mem.readW (pa s (.r8, k.len p)) 32 = bit (AllF p (key p k σ) e)
+  hi : s.mem.readW (pa s (.r8, k.len p + 4)) 32 = 0
+  polys : ∀ r < t, (rowAt p k r).2 + 1024 ≤ N ∧ PolyIs s.mem (pa s (rowAt p k r)) (keyPoly p k (key p k σ) r)
+  mats : ∀ e' < e, (entAt p k e').2 + 1024 ≤ N ∧
+    (AllF p (key p k σ) e → PolyIs s.mem (pa s (entAt p k e')) (ent (eSeed p (key p k σ) e')))
 
-theorem public_checks {p : Params} (hp : Ok3 p) {i : Nat} (hi : i < p.k) :
-    rwChk (input p.pkLen ++ output p.pkLen p.k) (output p.pkLen p.k) (.r4, 32 + 320 * i) 320
-      (.r8, p.pkLen + 1024 * i) 1024 = true ∧
-    ipChkW (input p.pkLen ++ output p.pkLen p.k) (output p.pkLen p.k) (.r8, p.pkLen + 1024 * i) (.r7, 0) = true := by
-  have := pk_eq hp
-  exact ⟨rw_check _ _ (by omega_using [hi, this]) (by omega_using [hi]), ip_check _ _ (by omega_using [hi])⟩
-
-theorem secret_checks {p : Params} (hp : Ok3 p) {i : Nat} (hi : i < p.ℓ + 2 * p.k) :
-    let (src, len, a, b) := secretPiece p i
-    rwChk (input p.skLen ++ output p.skLen (p.ℓ + 2 * p.k)) (output p.skLen (p.ℓ + 2 * p.k)) (.r4, src) len
-      (.r8, p.skLen + 1024 * i) 1024 = true ∧ (a, b) ∈ bitPackParams ∧ len = 32 * bitlen (a + b) := by
-  have hs44 : secretLen mlDsa44 = 96 := by decide
-  have hs65 : secretLen mlDsa65 = 128 := by decide
-  have hs87 : secretLen mlDsa87 = 96 := by decide
-  have hk44 : mlDsa44.skLen = 2560 := by decide
-  have hk65 : mlDsa65.skLen = 4032 := by decide
-  have hk87 : mlDsa87.skLen = 4896 := by decide
-  rcases hp with rfl | rfl | rfl <;>
-    dsimp only [secretPiece] <;> split <;>
-    simp only [hs44, hs65, hs87, hk44, hk65, hk87, mlDsa44, mlDsa65, mlDsa87] at * <;>
-    exact ⟨rw_check _ _ (by omega_using [hi]) (by omega_using [hi]), by decide, by decide⟩
-
-/-- The regions the preparation writes. -/
-def writes (bytes count : Nat) : List (Ptr × Nat) :=
-  [((.r8, 0), bytes), ((.r7, 0), 1024)] ++ (List.range count).map fun i => ((.r8, bytes + 1024 * i), 1024)
-
-/-- After the polynomials before `done`: `prepared` begins with the key `key`
-and holds the polynomials `f i` after it. -/
-structure Inv (D bytes count : Nat) (f : Nat → Poly) (σ : State) (key : List Byte) (done : Nat) (s : State) : Prop where
-  lay : Lay D (input bytes) (output bytes count) s
-  post : PPostB D σ s (writes bytes count)
-  cs : CS σ s
-  source : bytesAt s.mem (pa s (.r4, 0)) bytes = key
-  encoded : bytesAt s.mem (pa s (.r8, 0)) bytes = key
-  polys : ∀ i < done, PolyIs s.mem (pa s (.r8, bytes + 1024 * i)) (f i)
-
-theorem inv_step {D bytes count : Nat} {f : Nat → Poly} {σ s : State} {key : List Byte} {i : Nat} (hi : i < count)
-    (h : Inv D bytes count f σ key i s) {c : Prog isa}
-    (hc : WP isa c s fun t => PPostB D s t [((.r8, bytes + 1024 * i), 1024), ((.r7, 0), 1024)] ∧ CS s t ∧
-      PolyIs t.mem (pa s (.r8, bytes + 1024 * i)) (f i)) :
-    WP isa c s (Inv D bytes count f σ key (i + 1)) := by
-  refine WP.mono hc fun t ⟨ht, hct, hpoly⟩ => ?_
-  refine ⟨h.lay.post ht (bases_io _ _), ?_, h.cs.trans hct, ?_, ?_, ?_⟩
-  · refine h.post.trans ht (w_bases _) (fun _ hw => hw) ?_
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl
-    · exact List.mem_append_right _ (List.mem_map_of_mem (List.mem_range.mpr hi))
-    · simp [writes]
-  · rw [h.lay.keepBytes ht (keep_source bytes count hi)]
-    exact h.source
-  · rw [h.lay.keepBytes ht (keep_prefix bytes count hi)]
-    exact h.encoded
-  · intro j hj
-    by_cases he : j = i
-    · subst j
-      rw [ht.pa (p := (.r8, bytes + 1024 * i)) (show Reg.r8 ∈ bases by decide)]
-      exact hpoly
-    · exact h.lay.keepPoly ht (keep_prior bytes count hi (by omega_using [hj, he])) (h.polys j (by omega_using [hj, he]))
-
-/-- The copy of the key to `prepared`. -/
-theorem copy_inv {D bytes count : Nat} (f : Nat → Poly) (hb : 0 < bytes) (h4 : bytes % 4 = 0) (s : State)
-    (L : Lay D (input bytes) (output bytes count) s) :
-    WP isa (copy (.r8, 0) (.r4, 0) bytes) s (Inv D bytes count f s (bytesAt s.mem (pa s (.r4, 0)) bytes) 0) := by
-  refine WP.mono (copy_okB L (copy_check bytes count hb h4)) fun u ⟨hu, hcs, hc⟩ => ?_
-  refine ⟨L.post hu (bases_io _ _), PostB.trans hu (PostB.refl D u []) (fun r hr => ?_) (fun _ h => absurd h
-    List.not_mem_nil), hcs, L.keepBytes hu (keep_copy bytes count), ?_, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
-  · simp only [List.map_cons, List.map_nil, List.mem_singleton] at hr
-    subst hr
-    simp [writes]
-  · rw [hu.pa (p := (.r8, 0)) (show Reg.r8 ∈ bases by decide)]; exact hc
+/-- What a piece that writes `ws`, after the first `N` bytes of `prepared`, needs of the layout. -/
+def iChk (p : Params) (k : KeyKind) (N : Nat) (ws : List (Ptr × Nat)) : Bool :=
+  bChk p k ws && keepB (rb p k ++ wb p k) ws (sc oRS) 32 && keepB (rb p k ++ wb p k) ws (.r8, 0) N &&
+    decide (k.len p + 8 ≤ N)
 
 section
-variable {P : Prims} {D : Nat} (hP : PrimsOk P D)
-  (C1 : Callee (fun S => unpackT1Contract Arm.abi S) 0 D Impl.MlDsa.Arm.Pack.unpackT1)
+variable {D : Nat} {p : Params} {k : KeyKind}
 
-include hP C1 in
-theorem public_body {p : Params} (hp : Ok3 p) (s : State) (L : Lay D (input p.pkLen) (output p.pkLen p.k) s) :
-    WP isa (.seq (copy (.r8, 0) (.r4, 0) p.pkLen) (seqR (publicPoly P p) 0 p.k)) s fun t =>
-      Inv D p.pkLen p.k (Verify.t1Hat (bytesAt s.mem (pa s (.r4, 0)) p.pkLen)) s
-        (bytesAt s.mem (pa s (.r4, 0)) p.pkLen) p.k t ∧
-      PreparedPublicKey p t.mem (pa t (.r8, 0)) := by
-  have hpk := pk_eq hp
-  refine WP.seq (WP.mono (copy_inv (Verify.t1Hat (bytesAt s.mem (pa s (.r4, 0)) p.pkLen)) (by omega_using [hpk]) (by omega_using [hpk]) s L)
-    fun u hu => ?_)
-  refine WP.mono (seqR_ok (I := fun i => Inv D p.pkLen p.k (Verify.t1Hat (bytesAt s.mem (pa s (.r4, 0)) p.pkLen)) s
-    (bytesAt s.mem (pa s (.r4, 0)) p.pkLen) i) p.k 0 (fun i _ hi u h => ?_) u hu)
-    fun t ht => ?_
-  · obtain ⟨hc, hi'⟩ := public_checks hp (i := i) (by omega_using [hi])
-    refine inv_step (by omega_using [hi]) h (WP.mono (publicPoly_ok hP C1 h.lay hc hi') fun t ⟨ht, hct, hpoly⟩ =>
-      ⟨ht, hct, ?_⟩)
-    have hslice : bytesAt u.mem (pa u (.r4, 32 + 320 * i)) 320 =
-        ((bytesAt s.mem (pa s (.r4, 0)) p.pkLen).drop (32 + 320 * i)).take 320 := by
-      rw [← h.source, MlKem.bytesAt_slice _ _ (by omega_using [hpk, hi])]
-      simp only [pa, BitVec.add_zero]
-    rw [hslice] at hpoly
-    exact hpoly
-  · rw [Nat.zero_add] at ht
-    refine ⟨ht, preparedPublicKey_iff.2 fun i hi => ?_⟩
-    rw [ht.encoded, PreparedKey.public_poly p _ hi]
-    simpa only [pa, BitVec.add_zero, n] using ht.polys i hi
+theorem Inv.step {N e t : Nat} {σ s s' : State} (h : Inv D p k N e t σ s) {ws : List (Ptr × Nat)}
+    (hP : PPostB D s s' ws) (hcs : CS s s') (hc : iChk p k N ws = true) : Inv D p k N e t σ s' := by
+  simp only [iChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨c1, c2⟩, c3⟩, c4⟩ := hc
+  have L := h.base.lay
+  have sub : ∀ {o l : Nat}, o + l ≤ N → keepB (rb p k ++ wb p k) ws (.r8, o) l = true := fun ho =>
+    keepB_sub c3 (Nat.zero_le _) (by rw [Nat.zero_add]; exact ho)
+  exact ⟨h.base.step hP hcs c1, (L.keepBytes hP c2).trans h.seed, (L.keepBytes hP (sub (by omega_using [c4]))).trans h.enc,
+    (L.keepW hP (sub (by omega_using [c4]))).trans h.lo, (L.keepW hP (sub (by omega_using [c4]))).trans h.hi,
+    fun r hr => ⟨(h.polys r hr).1, L.keepPoly hP (sub (h.polys r hr).1) (h.polys r hr).2⟩,
+    fun e' he => ⟨(h.mats e' he).1, fun ha => L.keepPoly hP (sub (h.mats e' he).1) ((h.mats e' he).2 ha)⟩⟩
+
+theorem Inv.more {N N' e t : Nat} (hN : N ≤ N') {σ s : State} (h : Inv D p k N e t σ s) : Inv D p k N' e t σ s :=
+  { h with
+    polys := fun r hr => ⟨Nat.le_trans (h.polys r hr).1 hN, (h.polys r hr).2⟩
+    mats := fun e' he => ⟨Nat.le_trans (h.mats e' he).1 hN, (h.mats e' he).2⟩ }
+
+/-! ## The flag -/
+
+/-- What a block that writes memory through `r0`, `r1` and `r2` leaves. -/
+theorem postB_low {s s' : State} {q : Ptr} {l : Nat} (hg : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → s'.gpr r = s.gpr r)
+    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp) (hf : Frame [⟨pa s q, l⟩] s.mem s'.mem) :
+    PPostB D s s' [(q, l)] ∧ CS s s' :=
+  have c : CS s s' := fun r hr _ => hg r (fun h => by subst h; exact absurd hr (by decide))
+    (fun h => by subst h; exact absurd hr (by decide)) fun h => by subst h; exact absurd hr (by decide)
+  ⟨PostB.of_cs c hrd hwr hsp hf, c⟩
+
+/-- The address `lea` gives, and 4 bytes on. -/
+theorem flag_addr {s : State} (L : Lay D (rb p k) (wb p k) s) (hin : inB (wb p k) (.r8, k.len p) 8 = true) {o : Nat}
+    (ho : o ≤ 4) : State.addr (s.gpr .r8 + BitVec.ofNat 32 (k.len p) + BitVec.ofNat 32 o) = pa s (.r8, k.len p + o) := by
+  obtain ⟨n, hn, hl⟩ := inB_spec hin
+  have := L.nw _ (List.mem_append_right _ hn)
+  dsimp only at this hl
+  rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  exact addr_add (by omega_using [this, hl, ho])
+
+theorem initFlag_ok {s : State} (L : Lay D (rb p k) (wb p k) s) (hin : inB (wb p k) (.r8, k.len p) 8 = true) :
+    WP isa (.block (initFlag p k)) s fun s' => PPostB D s s' [((.r8, k.len p), 8)] ∧ CS s s' ∧
+      s'.mem.readW (pa s (.r8, k.len p)) 32 = 1 ∧ s'.mem.readW (pa s (.r8, k.len p + 4)) 32 = 0 := by
+  have a0 := flag_addr L hin (o := 0) (by decide)
+  have a4 := flag_addr L hin (o := 4) (by decide)
+  have i0 : InRegions s.wr (pa s (.r8, k.len p)) 4 := L.iW (inB_sub hin (by omega_using []))
+  have i4 : InRegions s.wr (pa s (.r8, k.len p + 4)) 4 := L.iW (inB_sub hin (by omega_using []))
+  rw [Nat.add_zero] at a0
+  have e4 : pa s (.r8, k.len p + 4) = pa s (.r8, k.len p) + BitVec.ofNat 64 4 := pa_add s .r8 _ 4
+  refine WP.block_append_iff.mpr (WP.mono (lea_ok .r1 (.r8, k.len p) (show Reg.r8 ≠ .r1 by decide) s) fun s₁ ⟨g₁, k₁⟩ => ?_)
+  dsimp only at g₁
+  refine Steps.wp_movi (by decide) fun s₂ u₂ => Steps.wp_str (a := pa s (.r8, k.len p)) (by decide)
+    (by rw [u₂.other _ (by decide), g₁]; exact a0) (by rw [u₂.wr, k₁.wr]; exact i0) fun s₃ u₃ =>
+    Steps.wp_movi (by decide) fun s₄ u₄ => Steps.wp_str (a := pa s (.r8, k.len p + 4)) (by decide)
+    (by rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), g₁]; exact a4)
+    (by rw [u₄.wr, u₃.wr, u₂.wr, k₁.wr]; exact i4) fun s₅ u₅ => WP.block_nil ?_
+  have hm : s₅.mem = (s.mem.writeW (pa s (.r8, k.len p)) (1 : BitVec 32)).writeW (pa s (.r8, k.len p + 4)) (0 : BitVec 32) := by
+    rw [u₅.mem, u₄.gpr, u₄.mem, u₃.mem, u₂.gpr, u₂.mem, k₁.mem]
+  have hf : Frame [⟨pa s (.r8, k.len p), 8⟩] s.mem s₅.mem := by
+    rw [hm, e4]
+    exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ ((by simp [Region.Contains]))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
+  obtain ⟨hP, hcs⟩ := postB_low (D := D) (s := s) (s' := s₅) (q := (.r8, k.len p)) (l := 8)
+    (fun r h0 h1 _ => by rw [u₅.gpr, u₄.other _ h0, u₃.gpr, u₂.other _ h0, k₁.gpr r (by simpa using h1)])
+    (by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, k₁.rd]) (by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, k₁.wr])
+    (by rw [u₅.sp, u₄.sp, u₃.sp, u₂.sp, k₁.sp]) hf
+  refine ⟨hP, hcs, ?_, ?_⟩
+  · have hd : Region.Disjoint ⟨pa s (.r8, k.len p), 4⟩ ⟨pa s (.r8, k.len p + 4), 4⟩ := by
+      rw [e4]
+      exact (Offset.disjoint_base _ (Nat.le_refl _) (by decide)).symm
+    rw [hm, ((Frame.refl [⟨pa s (.r8, k.len p + 4), 4⟩] _).writeW (List.mem_singleton_self _) _
+      (Region.contains_self _ _)).readW (Region.contains_self _ _) (fun R hR => by
+        rw [List.mem_singleton.mp hR]; exact hd) (by decide), Mem.readW_writeW_self32]
+  · rw [hm, Mem.readW_writeW_self32]
+
+theorem andFlag_ok {s : State} (L : Lay D (rb p k) (wb p k) s) (hin : inB (wb p k) (.r8, k.len p) 8 = true) :
+    WP isa (.block (andFlag p k)) s fun s' => PPostB D s s' [((.r8, k.len p), 4)] ∧ CS s s' ∧
+      s'.mem.readW (pa s (.r8, k.len p)) 32 = s.mem.readW (pa s (.r8, k.len p)) 32 &&& s.gpr .r0 := by
+  have a0 := flag_addr L hin (o := 0) (by decide)
+  have i0 : InRegions s.wr (pa s (.r8, k.len p)) 4 := L.iW (inB_sub hin (by omega_using []))
+  rw [Nat.add_zero] at a0
+  refine WP.block_append_iff.mpr (WP.mono (lea_ok .r1 (.r8, k.len p) (show Reg.r8 ≠ .r1 by decide) s) fun s₁ ⟨g₁, k₁⟩ => ?_)
+  dsimp only at g₁
+  refine Steps.wp_ldr (a := pa s (.r8, k.len p)) (by decide) (by rw [g₁]; exact a0)
+    (by rw [k₁.wr, k₁.rd]; obtain ⟨R, hR, hc⟩ := i0; exact ⟨R, List.mem_append_right _ hR, hc⟩) fun s₂ u₂ =>
+    Steps.wp_andr fun s₃ u₃ => Steps.wp_str (a := pa s (.r8, k.len p)) (by decide)
+    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), g₁]; exact a0) (by rw [u₃.wr, u₂.wr, k₁.wr]; exact i0)
+    fun s₄ u₄ => WP.block_nil ?_
+  have hm : s₄.mem = s.mem.writeW (pa s (.r8, k.len p)) (s.mem.readW (pa s (.r8, k.len p)) 32 &&& s.gpr .r0) := by
+    rw [u₄.mem, u₃.gpr, u₃.mem, u₂.gpr, u₂.mem, u₂.other _ (by decide), k₁.mem, k₁.gpr .r0 (by decide)]
+  have hf : Frame [⟨pa s (.r8, k.len p), 4⟩] s.mem s₄.mem := by
+    rw [hm]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  obtain ⟨hP, hcs⟩ := postB_low (D := D) (s := s) (s' := s₄) (q := (.r8, k.len p)) (l := 4)
+    (fun r _ h1 h2 => by rw [u₄.gpr, u₃.other _ h2, u₂.other _ h2, k₁.gpr r (by simpa using h1)])
+    (by rw [u₄.rd, u₃.rd, u₂.rd, k₁.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr, k₁.wr])
+    (by rw [u₄.sp, u₃.sp, u₂.sp, k₁.sp]) hf
+  refine ⟨hP, hcs, ?_⟩
+  rw [hm, Mem.readW_writeW_self32]
+
+/-- A block whose accesses are through `r1`, which it sets from `r8`, leaks only the address. -/
+theorem flag_tr {is : List Instr} (h1 : blockOk [.r1] is = true) {P : State → State → Prop}
+    (hP : ∀ x y, P x y → x.gpr .r8 = y.gpr .r8) :
+    RelCT isa P (.block (lea .r1 (.r8, k.len p) ++ is)) fun _ _ => True := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  refine ⟨?_, trivial⟩
+  have hn : ∀ i ∈ lea .r1 (.r8, k.len p), ∀ s, isa.addrs i s = [] := by
+    intro i hi _
+    simp only [lea, Impl.MlDsa.Arm.Sign.movi, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl <;> rfl
+  have key : ∀ {s s' : State} {t : List Leak}, Exec isa (.block (lea .r1 (.r8, k.len p) ++ is)) s t s' →
+      ∃ u, u.gpr .r1 = s.gpr .r8 + BitVec.ofNat 32 (k.len p) ∧ Exec isa (.block is) u t s' := by
+    intro s s' t h
+    obtain ⟨t₀, u, e, g, _⟩ := lea_ok .r1 (.r8, k.len p) (show Reg.r8 ≠ .r1 by decide) s
+    rw [Exec.block_iff] at h e
+    rw [execBlock_append, e, Option.bind_some] at h
+    obtain ⟨⟨u', l'⟩, h₁, eq₁⟩ := Option.map_eq_some_iff.mp h
+    cases eq₁
+    rw [execBlock_nomem hn e, List.nil_append]
+    exact ⟨u, g, Exec.block_iff.mpr h₁⟩
+  obtain ⟨u₁, g₁, f₁⟩ := key e₁
+  obtain ⟨u₂, g₂, f₂⟩ := key e₂
+  exact (block_tr (P := fun x y => x.gpr .r1 = y.gpr .r1) h1 (fun x y h r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact h) _ _ _ _ _ _ (g₁.trans ((congrArg (· + _) (hP _ _ hp)).trans g₂.symm)) f₁ f₂).1
+
+end
+
+/-- The result of a call of the sampler. -/
+theorem rejRes_ok {P : Prims} {D : Nat} (hP : PrepOk P D) {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay D rbs wbs s)
+    {a : Ptr} (hc : rejChk (rbs ++ wbs) wbs a = true) :
+    WP isa (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr a, .ptr (sc oPS)]) s fun s' =>
+      s'.gpr .r0 = if Full (bytesAt s.mem (pa s (sc oRS)) 34) then 1 else 0 := by
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rejChk_spec hc
+  refine WP.mono (callR_ok (hv_with hP.rejNTT.ver.1 hP.rejVal) (by have := hP.rejNTT.su; have := hP.rejNTT.hS; omega_arith)
+    ok L.sp (rd := [⟨pa s (sc oRS), 34⟩]) (wr := [⟨pa s a, 1024⟩, ⟨pa s (sc oPS), 2048⟩])
+    (fun s1 hA k => rejPre (ent_R L k (by have := hP.rejNTT.hS; omega_using [this]) _ _) hc
+      (by rw [vR _ _ _ nl0]; exact (argsIn3 hA).1) (by rw [vR _ _ _ nl1]; exact (argsIn3 hA).2.1)
+      (by rw [vR _ _ _ nl2]; exact (argsIn3 hA).2.2) rfl rfl)
+    (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
+    fun s' ⟨_, _, s1, hA, k, _, hx⟩ => ?_
+  obtain ⟨e1, _, _⟩ := argsIn3 hA
+  simp only [State.withRegions_gpr, State.withRegions_mem, vR _ _ _ nl0, State.callEntry_mem, e1, Arg.val, k.mem,
+    State.addr, L.w (p := sc oRS) i1 (by decide)] at hx
+  exact hx
+
+/-! ## The pieces -/
+
+section
+variable {P : Prims} {D : Nat} (hP : PrepOk P D) {p : Params} (hp : p ∈ params) {k : KeyKind}
+
+/-- What the copies of the key and of `ρ`, and the flag, need of the layout. -/
+def startChk (p : Params) (k : KeyKind) : Bool :=
+  copyChk (rb p k ++ wb p k) (wb p k) (.r8, 0) (.r4, 0) (k.len p) && bChk p k [((.r8, 0), k.len p)] &&
+    copyChk (rb p k ++ wb p k) (wb p k) (sc oRS) (.r4, 0) 32 && bChk p k [(sc oRS, 32)] &&
+    keepB (rb p k ++ wb p k) [(sc oRS, 32)] (.r8, 0) (k.len p) && bChk p k [((.r8, k.len p), 8)] &&
+    keepB (rb p k ++ wb p k) [((.r8, k.len p), 8)] (.r8, 0) (k.len p) &&
+    keepB (rb p k ++ wb p k) [((.r8, k.len p), 8)] (sc oRS) 32 && inB (wb p k) (.r8, k.len p) 8 &&
+    decide (32 ≤ k.len p)
+
+theorem start_chk : ∀ p ∈ params, ∀ k ∈ kinds, startChk p k = true := by decide +kernel
+
+include hp
+
+omit hp in
+theorem copy_lrel {dst src : Ptr} {n n₁ n₂ : Nat} (h1 : (dst.1, n₁) ∈ rb p k ++ wb p k) (h2 : (src.1, n₂) ∈ rb p k ++ wb p k)
+    (b1 : src.1 ∈ bases) (b2 : dst.1 ∈ bases) : RelCT isa (LRel D (rb p k) (wb p k)) (copy dst src n) fun _ _ => True :=
+  copy_tr b1 b2 fun _ _ h => ⟨h.regs (dst.1, n₁) h1, h.regs (src.1, n₂) h2⟩
+
+theorem start_pc {K : State → State → Prop} {c : Prog isa} (hr : Pc D p k (Inv D p k (rows p k) 0 0) K c) :
+    Pc D p k (fun σ s => Lay D (rb p k) (wb p k) σ ∧ s = σ) K
+      (.seq (copy (.r8, 0) (.r4, 0) (k.len p)) (.seq (copy (sc oRS) (.r4, 0) 32) (.seq (.block (initFlag p k)) c))) := by
+  have hc := start_chk p hp k (mem_kinds k)
+  simp only [startChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, c7⟩, c8⟩, c9⟩, c10⟩ := hc
+  refine Pc.seq (J := fun σ s => Base D p k σ s ∧ bytesAt s.mem (pa s (.r8, 0)) (k.len p) = key p k σ)
+    ⟨fun σ s ⟨L, e⟩ => ?_, lrel (fun _ _ h => by obtain ⟨L, rfl⟩ := h; exact Base.start L)
+      (copy_lrel (n₁ := keyB p k) (n₂ := k.len p) (by simp) (by simp) (by decide) (by decide))⟩
+    (Pc.seq (J := fun σ s => (Base D p k σ s ∧ bytesAt s.mem (pa s (.r8, 0)) (k.len p) = key p k σ) ∧
+        bytesAt s.mem (pa s (sc oRS)) 32 = vRho (key p k σ))
+      ⟨fun σ s ⟨h, he⟩ => ?_, lrel (fun _ _ h => h.1)
+        (copy_lrel (n₁ := scrLen p) (n₂ := k.len p) (by simp) (by simp) (by decide) (by decide))⟩
+      (Pc.seq ⟨fun σ s ⟨⟨h, he⟩, hs⟩ => ?_, lrel (fun _ _ h => h.1.1)
+        (flag_tr (by decide) fun _ _ h => h.regs (.r8, keyB p k) (by simp))⟩ hr))
+  · subst e
+    refine WP.mono (copy_okB L c1) fun t ⟨hP', hcs, hb⟩ => ⟨(Base.start L).step hP' hcs c2, ?_⟩
+    rw [hP'.pa (p := (.r8, 0)) (show Reg.r8 ∈ bases by decide), hb]
+  · refine WP.mono (copy_okB h.lay c3) fun t ⟨hP', hcs, hb⟩ =>
+      ⟨⟨h.step hP' hcs c4, (h.lay.keepBytes hP' c5).trans he⟩, ?_⟩
+    rw [hP'.pa (p := sc oRS) (show Reg.r7 ∈ bases by decide), hb, h.slice (by omega_using [c10]), List.drop_zero]; rfl
+  · refine WP.mono (initFlag_ok h.lay c9) fun t ⟨hP', hcs, h1, h0⟩ =>
+      ⟨h.step hP' hcs c6, (h.lay.keepBytes hP' c8).trans hs, (h.lay.keepBytes hP' c7).trans he, ?_, ?_,
+        fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
+    · rw [hP'.pa (p := (.r8, k.len p)) (show Reg.r8 ∈ bases by decide), h1]
+      exact (ite_eq_left (allF_zero p _)).symm
+    · rw [hP'.pa (p := (.r8, k.len p + 4)) (show Reg.r8 ∈ bases by decide), h0]
+
+/-! ### The polynomial of a row -/
+
+/-- With `f` in row `t`. -/
+def RT (D : Nat) (p : Params) (k : KeyKind) (f : List Byte → Poly) (e t : Nat) (σ s : State) : Prop :=
+  Inv D p k (rowAt p k t).2 e t σ s ∧ PolyIs s.mem (pa s (rowAt p k t)) (f (key p k σ))
+
+/-- Where the polynomial of the key for row `r` is in the key, and its length. -/
+def srcP (p : Params) : KeyKind → Nat → Ptr × Nat
+  | .verifying, r => ((.r4, 32 + 320 * r), 320)
+  | .signing, r => ((.r4, skT0 p r), 416)
+
+omit hp in
+theorem unpack_chk : ∀ p ∈ params, ∀ k ∈ kinds, ∀ r < 8, r < p.k →
+    (rwChk (rb p k ++ wb p k) (wb p k) (srcP p k r).1 (srcP p k r).2 (rowAt p k r) 1024 &&
+      iChk p k (rowAt p k r).2 [(rowAt p k r, 1024)] && decide ((srcP p k r).1.2 + (srcP p k r).2 ≤ k.len p) &&
+      decide (skT0 p r = t0Off p r) && ipChkW (rb p k ++ wb p k) (wb p k) (rowAt p k r) (sc oPS) &&
+      iChk p k (rowAt p k r).2 [(rowAt p k r, 1024), (sc oPS, 1024)]) = true := by
+  decide +kernel
+
+omit hp in
+theorem kl_all : ∀ p ∈ params, 0 < p.ℓ ∧ p.ℓ < 8 ∧ p.k * p.ℓ ≤ 56 ∧ p.k ≤ 8 := by decide
 
 include hP in
-theorem secret_body {p : Params} (hp : Ok3 p) (s : State)
-    (L : Lay D (input p.skLen) (output p.skLen (p.ℓ + 2 * p.k)) s) :
-    WP isa (.seq (copy (.r8, 0) (.r4, 0) p.skLen) (seqR (secretPoly P p) 0 (p.ℓ + 2 * p.k))) s fun t =>
-      Inv D p.skLen (p.ℓ + 2 * p.k) (fun i => (preparedSecretPolys p (bytesAt s.mem (pa s (.r4, 0)) p.skLen))[i]!) s
-        (bytesAt s.mem (pa s (.r4, 0)) p.skLen) (p.ℓ + 2 * p.k) t ∧
-      PreparedSecretKey p t.mem (pa t (.r8, 0)) := by
-  have hsk : 0 < p.skLen := by rcases hp with rfl | rfl | rfl <;> decide
-  refine WP.seq (WP.mono (copy_inv (count := p.ℓ + 2 * p.k)
-    (fun i => (preparedSecretPolys p (bytesAt s.mem (pa s (.r4, 0)) p.skLen))[i]!) hsk (by rcases hp with rfl | rfl | rfl <;> decide) s L) fun u hu => ?_)
-  refine WP.mono (seqR_ok (I := fun i => Inv D p.skLen (p.ℓ + 2 * p.k)
-    (fun i => (preparedSecretPolys p (bytesAt s.mem (pa s (.r4, 0)) p.skLen))[i]!) s
-    (bytesAt s.mem (pa s (.r4, 0)) p.skLen) i) (p.ℓ + 2 * p.k) 0
-    (fun i _ hi u h => ?_) u hu) fun t ht => ?_
-  · have hi' : i < p.ℓ + 2 * p.k := by omega_using [hi]
-    obtain ⟨src, len, a, b, he⟩ : ∃ src len a b, secretPiece p i = (src, len, a, b) := by
-      rcases secretPiece p i with ⟨src, len, a, b⟩
-      exact ⟨src, len, a, b, rfl⟩
-    have hchecks := secret_checks hp hi'
-    rw [he] at hchecks
-    obtain ⟨hc, hab, hl⟩ := hchecks
-    have hip := ip_check p.skLen (p.ℓ + 2 * p.k) (o := p.skLen + 1024 * i) (by omega_using [hi])
-    refine inv_step hi' h (WP.mono (secretPoly_ok hP h.lay he hab hl hc hip) fun t ⟨ht, hct, hpoly⟩ =>
-      ⟨ht, hct, ?_⟩)
-    have hbound : src + len ≤ p.skLen := by
-      have := (rwChk_spec hc).2.1
-      rwa [in4, decide_eq_true_eq] at this
-    have hslice : bytesAt u.mem (pa u (.r4, src)) len =
-        ((bytesAt s.mem (pa s (.r4, 0)) p.skLen).drop src).take len := by
-      rw [← h.source, MlKem.bytesAt_slice _ _ hbound]
-      simp only [pa, BitVec.add_zero]
-    have hv := secret_value p (bytesAt s.mem (pa s (.r4, 0)) p.skLen) hi'
-    rw [he] at hv
-    rwa [hslice, hv] at hpoly
-  · rw [Nat.zero_add] at ht
-    refine ⟨ht, preparedSecretKey_iff.2 fun i hi => ?_⟩
-    rw [ht.encoded]
-    simpa only [pa, BitVec.add_zero, n] using ht.polys i hi
+theorem unpack_pc {e r : Nat} (hr : r < p.k) :
+    Pc D p k (Inv D p k (rowAt p k r).2 e r) (RT D p k (keyPoly0 p k · r) e r) (unpack P p k r) := by
+  have hkl := kl_all p hp
+  have hc := unpack_chk p hp k (mem_kinds k) r (by omega_using [hr, hkl]) hr
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, _⟩, _⟩, _⟩ := hc
+  cases k
+  · refine ⟨fun σ s h => ?_, lrel (fun _ _ h => h.base) (t1At_tr hP.unpackT1 c1)⟩
+    refine WP.mono (t1At_ok hP.unpackT1 h.base.lay c1) fun t ⟨hP', hcs, hq⟩ => ⟨h.step hP' hcs c2, ?_⟩
+    rw [hP'.pa (p := rowAt p .verifying r) (show Reg.r8 ∈ bases by decide)]
+    have e : bytesAt s.mem (pa s (.r4, 32 + 320 * r)) 320 = ((key p .verifying σ).drop (32 + 320 * r)).take 320 :=
+      h.base.slice c3
+    rw [e] at hq
+    exact hq
+  · refine ⟨fun σ s h => ?_, lrel (fun _ _ h => h.base) (bupAt_tr hP.toPrimsOk (by decide) (by decide) c1)⟩
+    refine WP.mono (bupAt_ok hP.toPrimsOk h.base.lay (by decide) (by decide) c1) fun t ⟨hP', hcs, hq⟩ =>
+      ⟨h.step hP' hcs c2, ?_⟩
+    rw [hP'.pa (p := rowAt p .signing r) (show Reg.r8 ∈ bases by decide)]
+    have e : bytesAt s.mem (pa s (.r4, skT0 p r)) 416 = ((key p .signing σ).drop (skT0 p r)).take 416 :=
+      h.base.slice c3
+    rw [e] at hq
+    show PolyIs _ _ (toRq (bitUnpack ((List.drop (t0Off p r) _).take 416) 4095 4096))
+    exact hq
+
+include hP in
+theorem ntt_pc {e r : Nat} (hr : r < p.k) : Pc D p k (RT D p k (keyPoly0 p k · r) e r)
+    (Inv D p k ((rowAt p k r).2 + 1024) e (r + 1)) (Impl.MlDsa.Arm.Sign.nttAt P (rowAt p k r)) := by
+  have hkl := kl_all p hp
+  have hc := unpack_chk p hp k (mem_kinds k) r (by omega_using [hr, hkl]) hr
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨_, c5⟩, c6⟩ := hc
+  refine ⟨fun σ s ⟨h, hf⟩ => ?_, RelCT.mono (ipAtW_tr (t := ntt) hP.ntt c5)
+    (fun _ _ ⟨_, _, r, _, i₁, i₂⟩ => ⟨i₁.1.base.two r i₂.1.base, i₁.2.1, i₂.2.1⟩) fun _ _ h => h⟩
+  refine WP.mono (ipAtW_ok (t := ntt) hP.ntt h.base.lay c5 hf.1) fun t ⟨hP', hcs, hq⟩ => ?_
+  have h' := (h.step hP' hcs c6).more (N' := (rowAt p k r).2 + 1024) (Nat.le_add_right _ _)
+  refine { h' with polys := fun r' hr' => ?_ }
+  rcases (by omega_using [hr'] : r' < r ∨ r' = r) with hlt | rfl
+  · exact h'.polys r' hlt
+  · refine ⟨Nat.le_refl _, ?_⟩
+    rw [hf.2, keyPoly_eq] at hq
+    rw [hP'.pa (p := rowAt p k r') (show Reg.r8 ∈ bases by decide)]
+    exact hq
+
+/-! ### An entry of `Â` -/
+
+/-- The bytes written of the seed. -/
+abbrev w1 : List (Ptr × Nat) := [(sc (oRS + 32), 1)]
+abbrev w2 : List (Ptr × Nat) := [(sc (oRS + 33), 1)]
+/-- What the sampler writes. -/
+abbrev w3 (p : Params) (k : KeyKind) (e : Nat) : List (Ptr × Nat) := [(entAt p k e, 1024), (sc oPS, 2048)]
+/-- What `andFlag` writes. -/
+abbrev w4 (p : Params) (k : KeyKind) : List (Ptr × Nat) := [((.r8, k.len p), 4)]
+
+omit hp in
+theorem sample_chk : ∀ p ∈ params, ∀ k ∈ kinds, ∀ e < 56, e < p.k * p.ℓ →
+    (iChk p k (entAt p k e).2 w1 && iChk p k (entAt p k e).2 w2 && iChk p k (entAt p k e).2 (w3 p k e) &&
+      rejChk (rb p k ++ wb p k) (wb p k) (entAt p k e)) = true := by
+  decide +kernel
+
+/-- What `andFlag` and the bytes of the seeds need of the layout. -/
+def flagChk (p : Params) (k : KeyKind) : Bool :=
+  bChk p k (w4 p k) && keepB (rb p k ++ wb p k) (w4 p k) (sc oRS) 32 &&
+    keepB (rb p k ++ wb p k) (w4 p k) (.r8, 0) (k.len p) && keepB (rb p k ++ wb p k) (w4 p k) (.r8, k.len p + 4) 4 &&
+    keepB (rb p k ++ wb p k) (w4 p k) (.r8, rows p k) (keyB p k - rows p k) && inB (wb p k) (.r8, k.len p) 8 &&
+    inB (wb p k) (sc (oRS + 32)) 1 && inB (wb p k) (sc (oRS + 33)) 1 &&
+    keepB (rb p k ++ wb p k) w2 (sc (oRS + 32)) 1
+
+omit hp in
+theorem flag_chk : ∀ p ∈ params, ∀ k ∈ kinds, flagChk p k = true := by decide +kernel
+
+omit hp in
+theorem ent_le : ∀ p ∈ params, ∀ k ∈ kinds, ∀ e < 56, e < p.k * p.ℓ → (entAt p k e).2 + 1024 ≤ keyB p k := by
+  decide +kernel
+
+omit hp in
+theorem rowAt_ge (p : Params) (k : KeyKind) (r : Nat) : rows p k ≤ (rowAt p k r).2 := by
+  dsimp only [rowAt]; exact Nat.le_add_right (rows p k) (1024 * ((p.ℓ + 1) * r))
+
+omit hp in
+theorem entAt_ge (p : Params) (k : KeyKind) (e : Nat) : rows p k ≤ (entAt p k e).2 := by
+  dsimp only [entAt]; exact Nat.le_add_right (rows p k) (1024 * ((p.ℓ + 1) * (e / p.ℓ) + (e % p.ℓ + 1)))
+
+/-- With the seed of entry `e`. -/
+def SE (D : Nat) (p : Params) (k : KeyKind) (e t : Nat) (σ s : State) : Prop :=
+  Inv D p k (entAt p k e).2 e t σ s ∧ bytesAt s.mem (pa s (sc oRS)) 34 = eSeed p (key p k σ) e
+
+theorem seed_pc {e t : Nat} (he : e < p.k * p.ℓ) : Pc D p k (Inv D p k (entAt p k e).2 e t) (SE D p k e t)
+    (.block (setB (sc (oRS + 32)) (e % p.ℓ) ++ setB (sc (oRS + 33)) (e / p.ℓ))) := by
+  have hkl := kl_all p hp
+  have hc := sample_chk p hp k (mem_kinds k) e (by omega_using [he, hkl]) he
+  simp only [Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨c1, c2⟩, _⟩, _⟩ := hc
+  have hf := flag_chk p hp k (mem_kinds k)
+  simp only [flagChk, Bool.and_eq_true] at hf
+  obtain ⟨⟨⟨_, i1⟩, i2⟩, k12⟩ := hf
+  have hj : e % p.ℓ < 256 := by have := Nat.mod_lt e hkl.1; omega_using [this, hkl]
+  have hi : e / p.ℓ < 256 := by
+    have : e / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he)
+    omega_using [this, hkl]
+  refine ⟨fun σ s h => ?_, lrel (fun _ _ h => h.base) (block_tr (rs := [.r7]) rfl fun x y h r hr => ?_)⟩
+  · rw [WP.block_append_iff]
+    refine WP.mono (setB_okB h.base.lay hj (by decide) (by decide) i1) fun s₁ ⟨hP₁, hcs₁, hm₁⟩ => ?_
+    have h₁ := h.step hP₁ hcs₁ c1
+    refine WP.mono (setB_okB h₁.base.lay hi (by decide) (by decide) i2) fun s₂ ⟨hP₂, hcs₂, hm₂⟩ => ?_
+    have h₂ := h₁.step hP₂ hcs₂ c2
+    refine ⟨h₂, seed34 h₂.seed ?_ ?_⟩
+    · rw [pa_sc_add, h₁.base.lay.keepBytes hP₂ k12, hm₁, hP₁.pa (by decide)]; exact bytes1_write _ _ _
+    · rw [pa_sc_add, hm₂, hP₂.pa (by decide)]; exact bytes1_write _ _ _
+  · simp only [List.mem_singleton] at hr; subst hr
+    exact h.regs (.r7, scrLen p) (by simp)
+
+/-- After the sampler of entry `e`. -/
+def JE (D : Nat) (p : Params) (k : KeyKind) (e t : Nat) (σ s : State) : Prop :=
+  Inv D p k (entAt p k e).2 e t σ s ∧ s.gpr .r0 = bit (Full (eSeed p (key p k σ) e)) ∧
+    (Full (eSeed p (key p k σ) e) → PolyIs s.mem (pa s (entAt p k e)) (ent (eSeed p (key p k σ) e)))
+
+omit hp in
+theorem eSeed_congr {key key' : List Byte} (h : vRho key = vRho key') (e : Nat) : eSeed p key e = eSeed p key' e := by
+  rw [eSeed, eSeed, aSeed, aSeed, h]
+
+include hP in
+theorem call_pc {e t : Nat} (he : e < p.k * p.ℓ) : Pc D p k (SE D p k e t) (JE D p k e t)
+    (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr (entAt p k e), .ptr (sc oPS)]) := by
+  have hkl := kl_all p hp
+  have hc := sample_chk p hp k (mem_kinds k) e (by omega_using [he, hkl]) he
+  simp only [Bool.and_eq_true] at hc
+  obtain ⟨⟨_, c3⟩, c4⟩ := hc
+  refine ⟨fun σ s ⟨h, hs⟩ => ?_, RelCT.mono (rejCall_tr hP.toPrimsOk c4)
+    (fun _ _ ⟨_, _, r, q, i₁, i₂⟩ => ⟨i₁.1.base.two r i₂.1.base, by rw [i₁.2, i₂.2, eSeed_congr q]⟩)
+    fun _ _ _ => trivial⟩
+  refine WP.mono (WP.conj (rejCall_ok hP.toPrimsOk h.base.lay c4) (rejRes_ok hP h.base.lay c4))
+    fun s' ⟨⟨hP', hcs, hred, hout, _⟩, hx⟩ => ?_
+  rw [hs] at hx hout
+  refine ⟨h.step hP' hcs c3, hx, fun hf => ?_⟩
+  rw [hx, ite_eq_left hf] at hred hout
+  rw [hP'.pa (p := entAt p k e) (show Reg.r8 ∈ bases by decide)]
+  rcases hout with ⟨_, b, hb⟩ | ⟨h0, _⟩
+  · exact ⟨hred rfl, hf.eq hb⟩
+  · exact absurd h0 (by decide)
+
+theorem and_pc {e t : Nat} (he : e < p.k * p.ℓ) :
+    Pc D p k (JE D p k e t) (Inv D p k ((entAt p k e).2 + 1024) (e + 1) t) (.block (andFlag p k)) := by
+  have hkl := kl_all p hp
+  have hle := ent_le p hp k (mem_kinds k) e (by omega_using [he, hkl]) he
+  have hf := flag_chk p hp k (mem_kinds k)
+  simp only [flagChk, Bool.and_eq_true] at hf
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨c1, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, _⟩, _⟩, _⟩ := hf
+  refine ⟨fun σ s ⟨h, h0, hv⟩ => ?_, lrel (fun _ _ h => h.1.base)
+    (flag_tr (by decide) fun _ _ h => h.regs (.r8, keyB p k) (by simp))⟩
+  have L := h.base.lay
+  refine WP.mono (andFlag_ok L c6) fun s' ⟨hP', hcs, hx⟩ => ?_
+  have sub : ∀ {o : Nat}, o + 1024 ≤ (entAt p k e).2 + 1024 → rows p k ≤ o →
+      keepB (rb p k ++ wb p k) (w4 p k) (.r8, o) 1024 = true := fun h1 h2 =>
+    keepB_sub c5 h2 (by omega_using [h1, h2, hle])
+  refine ⟨h.base.step hP' hcs c1, (L.keepBytes hP' c2).trans h.seed, (L.keepBytes hP' c3).trans h.enc, ?_,
+    (L.keepW hP' c4).trans h.hi, fun r hr => ?_, fun e' he' => ?_⟩
+  · rw [hP'.pa (p := (.r8, k.len p)) (show Reg.r8 ∈ bases by decide), hx, bit_and h.lo h0]
+    exact ite_congr (propext allF_succ) (fun _ => rfl) fun _ => rfl
+  · obtain ⟨a, b⟩ := h.polys r hr
+    have a' := Nat.le_trans a (Nat.le_add_right (entAt p k e).2 1024)
+    exact ⟨a', L.keepPoly hP' (sub a' (rowAt_ge p k r)) b⟩
+  · rcases (by omega_using [he'] : e' < e ∨ e' = e) with hlt | rfl
+    · obtain ⟨a, b⟩ := h.mats e' hlt
+      have a' := Nat.le_trans a (Nat.le_add_right (entAt p k e).2 1024)
+      exact ⟨a', fun ha => L.keepPoly hP' (sub a' (entAt_ge p k e'))
+        (b (allF_succ.mpr ha).1)⟩
+    · exact ⟨Nat.le_refl _, fun ha => L.keepPoly hP' (sub (Nat.le_refl _) (entAt_ge p k e')) (hv (allF_succ.mpr ha).2)⟩
+
+include hP in
+theorem sample_pc {e t : Nat} (he : e < p.k * p.ℓ) :
+    Pc D p k (Inv D p k (entAt p k e).2 e t) (Inv D p k ((entAt p k e).2 + 1024) (e + 1) t) (sample P p k e) :=
+  (seed_pc hp he).seq ((call_pc hP hp he).seq (and_pc hp he))
+
+/-! ### The rows -/
+
+include hP in
+theorem row_pc {r : Nat} (hr : r < p.k) : Pc D p k (Inv D p k (rowAt p k r).2 (p.ℓ * r) r)
+    (Inv D p k (rowAt p k (r + 1)).2 (p.ℓ * (r + 1)) (r + 1)) (row P p k r) := by
+  -- Where the entry at `c` of the row is.
+  have off : ∀ c, (rowAt p k r).2 + 1024 * (c + 1) = rows p k + 1024 * ((p.ℓ + 1) * r + (c + 1)) := fun c => by
+    show rows p k + 1024 * ((p.ℓ + 1) * r) + 1024 * (c + 1) = _
+    rw [Nat.mul_add 1024 _ (c + 1), Nat.add_assoc]
+  have ent : ∀ c < p.ℓ, (entAt p k (p.ℓ * r + c)).2 = (rowAt p k r).2 + 1024 * (c + 1) := fun c hc => by
+    rw [off]; show rows p k + 1024 * ((p.ℓ + 1) * ((p.ℓ * r + c) / p.ℓ) + ((p.ℓ * r + c) % p.ℓ + 1)) = _
+    rw [(entry_eq hc).1, (entry_eq hc).2]
+  refine (unpack_pc hP hp hr).seq ((ntt_pc hP hp hr).seq ?_)
+  have := Pc.seqR (D := D) (p := p) (k := k) (f := sample P p k)
+    (I := fun e => Inv D p k ((rowAt p k r).2 + 1024 * (e - p.ℓ * r + 1)) e (r + 1)) p.ℓ (p.ℓ * r) fun e h1 h2 => by
+      obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le h1
+      have hc : c < p.ℓ := by omega_using [h2]
+      have h := sample_pc hP hp (D := D) (k := k) (t := r + 1) (entry_lt hr hc)
+      rw [ent c hc] at h
+      rw [Nat.add_sub_cancel_left, Nat.add_assoc (p.ℓ * r) c 1, Nat.add_sub_cancel_left]
+      rwa [Nat.add_assoc (rowAt p k r).2, ← Nat.mul_succ] at h
+  rw [Nat.sub_self, Nat.add_sub_cancel_left, ← Nat.mul_succ] at this
+  refine this.mono (fun _ _ h => h) fun _ _ h => ?_
+  rw [off] at h
+  exact h
+
+omit hp in
+theorem Inv.prepared {σ s : State} (h : Inv D p k (rowAt p k p.k).2 (p.ℓ * p.k) p.k σ s) :
+    Prepared p k (key p k σ) s.mem (pa s (.r8, 0)) := by
+  have e8 : ∀ o, pa s (.r8, o) = pa s (.r8, 0) + BitVec.ofNat 64 o := fun o => by simp only [pa, BitVec.add_zero]
+  have hlo := h.lo
+  rw [Nat.mul_comm] at hlo
+  refine Prepared.of h.enc ?_ (fun r hr => ?_) fun ha r hr c hc => ?_
+  · have hv := VG.Proof.Rc2.Word32.readW64_lo s.mem (pa s (.r8, k.len p))
+    have hw := VG.Proof.Rc2.Word32.readW64_hi s.mem (pa s (.r8, k.len p))
+    rw [← pa_add s .r8 (k.len p) 4, h.hi] at hw
+    rw [hlo] at hv
+    rw [matrixKeyFlag, ← e8, keyF]
+    generalize s.mem.readW (pa s (.r8, k.len p)) 64 = v at hv hw
+    apply BitVec.eq_of_toNat_eq
+    have h1 := congrArg BitVec.toNat hv
+    have h2 := congrArg BitVec.toNat hw
+    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero] at h1
+    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow] at h2
+    have := v.isLt
+    change v.toNat / 2 ^ 32 % 2 ^ 32 = 0 at h2
+    by_cases ha : AllF p (key p k σ) (p.k * p.ℓ)
+    · rw [bit, ite_eq_left ha] at h1; rw [ite_eq_left ha]
+      change v.toNat % 2 ^ 32 = 1 at h1
+      change v.toNat = 1; omega_using [h1, h2, this]
+    · rw [bit, ite_eq_right ha] at h1; rw [ite_eq_right ha]
+      change v.toNat % 2 ^ 32 = 0 at h1
+      change v.toNat = 0; omega_using [h1, h2, this]
+  · rw [← e8]; exact (h.polys r hr).2
+  · have he : p.ℓ * r + c < p.ℓ * p.k := by rw [Nat.mul_comm p.ℓ p.k]; exact entry_lt hr hc
+    have := (h.mats _ he).2 (by rw [Nat.mul_comm]; exact ha)
+    rw [eSeed, (entry_eq hc).1, (entry_eq hc).2] at this
+    rw [← e8]
+    have e : entAt p k (p.ℓ * r + c) = (.r8, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * r + (c + 1))) := by
+      show ((.r8, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * ((p.ℓ * r + c) / p.ℓ) + ((p.ℓ * r + c) % p.ℓ + 1))) : Ptr) = _
+      rw [(entry_eq hc).1, (entry_eq hc).2]
+    rwa [e] at this
+
+include hP in
+/-- The body. -/
+theorem body_pc : Pc D p k (fun σ s => Lay D (rb p k) (wb p k) σ ∧ s = σ)
+    (fun σ s => Base D p k σ s ∧ Prepared p k (key p k σ) s.mem (pa s (.r8, 0))) (body P p k) := by
+  have h := Pc.seqR (D := D) (p := p) (k := k) (f := row P p k) (I := fun r => Inv D p k (rowAt p k r).2 (p.ℓ * r) r) p.k 0
+    fun r _ hr => row_pc hP hp (by omega_using [hr])
+  rw [Nat.zero_add] at h
+  exact start_pc hp (h.mono (fun _ _ h => h) fun _ _ h => ⟨h.base, h.prepared⟩)
 
 end
 
@@ -487,8 +771,11 @@ it in `prepared` and keeps the registers the ABI preserves (`entry_correct`).
 namespace VG.Proof.MlDsa.Arm.PreparedKey
 
 open VG VG.Arm VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyKind)
 open VG.Impl.MlDsa.Arm.PreparedKey
 open VG.Impl.MlDsa.Arm.Sign (Prims Ptr)
+open VG.Proof.MlDsa.Verify (vRho)
+open VG.Proof.MlDsa.Prepare
 open VG.Proof.MlDsa.Arm.Sign
 open VG.Spec.Sha3 (bytesAt)
 
@@ -500,43 +787,39 @@ abbrev callStack : Nat := 28
 without secret residue wipes: `Impl.Scrub.Arm.scrubAll`). -/
 abbrev prepStack : Nat := 48
 
-/-- The precondition of `preparePublicKeyContract` and `prepareSecretKeyContract`,
-for a key of `bytes` bytes and `count` polynomials. -/
-structure EntryPre (bytes count : Nat) (s : State) : Prop where
+/-- The precondition of `publicContract` and `secretContract`. -/
+structure EntryPre (p : Params) (k : KeyKind) (s : State) : Prop where
   stk : prepStack ≤ s.sp.toNat
-  rd : s.rd = [⟨State.addr (s.gpr .r0), bytes⟩]
-  wr : s.wr = [⟨State.addr (s.gpr .r1), bytes + 1024 * count⟩, ⟨State.addr (s.gpr .r2), 1024⟩]
-  io : Region.Disjoint ⟨State.addr (s.gpr .r0), bytes⟩ ⟨State.addr (s.gpr .r1), bytes + 1024 * count⟩
-  it : Region.Disjoint ⟨State.addr (s.gpr .r0), bytes⟩ ⟨State.addr (s.gpr .r2), 1024⟩
-  ot : Region.Disjoint ⟨State.addr (s.gpr .r1), bytes + 1024 * count⟩ ⟨State.addr (s.gpr .r2), 1024⟩
-  si : (Argon2.Arm.stkR s.sp prepStack).Disjoint ⟨State.addr (s.gpr .r0), bytes⟩
-  so : (Argon2.Arm.stkR s.sp prepStack).Disjoint ⟨State.addr (s.gpr .r1), bytes + 1024 * count⟩
-  st : (Argon2.Arm.stkR s.sp prepStack).Disjoint ⟨State.addr (s.gpr .r2), 1024⟩
-  ni : (s.gpr .r0).toNat + bytes ≤ 2 ^ 32
-  no : (s.gpr .r1).toNat + (bytes + 1024 * count) ≤ 2 ^ 32
-  nt : (s.gpr .r2).toNat + 1024 ≤ 2 ^ 32
+  rd : s.rd = [⟨State.addr (s.gpr .r0), k.len p⟩]
+  wr : s.wr = [⟨State.addr (s.gpr .r1), keyB p k⟩, ⟨State.addr (s.gpr .r2), scrLen p⟩]
+  io : Region.Disjoint ⟨State.addr (s.gpr .r0), k.len p⟩ ⟨State.addr (s.gpr .r1), keyB p k⟩
+  it : Region.Disjoint ⟨State.addr (s.gpr .r0), k.len p⟩ ⟨State.addr (s.gpr .r2), scrLen p⟩
+  ot : Region.Disjoint ⟨State.addr (s.gpr .r1), keyB p k⟩ ⟨State.addr (s.gpr .r2), scrLen p⟩
+  si : (Argon2.Arm.stkR s.sp prepStack).Disjoint ⟨State.addr (s.gpr .r0), k.len p⟩
+  so : (Argon2.Arm.stkR s.sp prepStack).Disjoint ⟨State.addr (s.gpr .r1), keyB p k⟩
+  st : (Argon2.Arm.stkR s.sp prepStack).Disjoint ⟨State.addr (s.gpr .r2), scrLen p⟩
+  ni : (s.gpr .r0).toNat + k.len p ≤ 2 ^ 32
+  no : (s.gpr .r1).toNat + (keyB p k) ≤ 2 ^ 32
+  nt : (s.gpr .r2).toNat + scrLen p ≤ 2 ^ 32
 
-theorem publicBytes_eq (p : Params) : preparedPublicKeyBytes p = p.pkLen + 1024 * p.k := by
-  unfold preparedPublicKeyBytes n; omega_using []
-
-theorem secretBytes_eq (p : Params) : preparedSecretKeyBytes p = p.skLen + 1024 * (p.ℓ + 2 * p.k) := by
-  unfold preparedSecretKeyBytes n; omega_using []
-
-theorem public_pre {p : Params} {s : State} (h : (preparePublicKeyContract p Arm.abi prepStack).pre s) :
-    EntryPre p.pkLen p.k s := by
-  sig_pre [preparePublicKeyContract, preparePublicKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+theorem public_pre {p : Params} {s : State} (h : (publicContract p Arm.abi prepStack).pre s) :
+    EntryPre p .verifying s := by
+  sig_pre [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
-  rw [publicBytes_eq] at h
+  simp only [Nat.mul_comm (scratchWords p) 8] at h
   obtain ⟨h0, -, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
 
-theorem secret_pre {p : Params} {s : State} (h : (prepareSecretKeyContract p Arm.abi prepStack).pre s) :
-    EntryPre p.skLen (p.ℓ + 2 * p.k) s := by
-  sig_pre [prepareSecretKeyContract, prepareSecretKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+theorem secret_pre {p : Params} {s : State} (h : (secretContract p Arm.abi prepStack).pre s) :
+    EntryPre p .signing s := by
+  sig_pre [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
-  rw [secretBytes_eq] at h
+  simp only [Nat.mul_comm (scratchWords p) 8] at h
   obtain ⟨h0, -, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+
+theorem sizes : ∀ p ∈ params, ∀ k ∈ kinds, k.len p < 2 ^ 32 ∧ keyB p k < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ k.len p ≤ keyB p k := by
+  decide +kernel
 
 /-! ## The moves of the arguments -/
 
@@ -555,7 +838,7 @@ theorem movs_ok (s : State) :
   exact ⟨trivial, trivial, trivial, fun r h4 h8 h7 => by simp only [h4, h8, h7, ite_false], trivial⟩
 
 section
-variable {bytes count : Nat} {σ : State} (h : EntryPre bytes count σ)
+variable {p : Params} {k : KeyKind} {σ : State} (h : EntryPre p k σ)
 include h
 
 theorem h16 : 16 ≤ σ.sp.toNat := by have := h.stk; simp only [prepStack] at this; omega_using [this]
@@ -567,7 +850,7 @@ theorem frame_sub : Region.Sub (Argon2.Arm.stkR σ.sp 16) (Argon2.Arm.stkR σ.sp
 /-- The buffers, in `σ`. -/
 theorem buf_disj {u : State} (h4 : u.gpr .r4 = σ.gpr .r0) (h8 : u.gpr .r8 = σ.gpr .r1)
     (h7 : u.gpr .r7 = σ.gpr .r2) :
-    ∀ b ∈ input bytes ++ output bytes count,
+    ∀ b ∈ rb p k ++ wb p k,
       (Argon2.Arm.stkR σ.sp prepStack).Disjoint ⟨State.addr (u.gpr b.1), b.2⟩ := by
   intro b hb
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
@@ -577,11 +860,12 @@ theorem buf_disj {u : State} (h4 : u.gpr .r4 = σ.gpr .r0) (h8 : u.gpr .r8 = σ.
   · rw [h7]; exact h.st
 
 /-- After the push and the moves, the buffers are a layout. -/
-theorem entry_lay (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32) {u : State}
+theorem entry_lay (hp : p ∈ params) {u : State}
     (h4 : u.gpr .r4 = σ.gpr .r0) (h8 : u.gpr .r8 = σ.gpr .r1) (h7 : u.gpr .r7 = σ.gpr .r2)
     (hsp : u.sp = σ.sp - BitVec.ofNat 32 16) (hrd : u.rd = σ.rd)
     (hwr : u.wr = ⟨State.addr (σ.sp - BitVec.ofNat 32 16), 16⟩ :: σ.wr) :
-    Lay callStack (input bytes) (output bytes count) u := by
+    Lay callStack (rb p k) (wb p k) u := by
+  obtain ⟨hb, ho, hs, -⟩ := sizes p hp k (mem_kinds k)
   have h16 := h16 h
   have hst : Region.Sub (belowA u.sp callStack) (Argon2.Arm.stkR σ.sp prepStack) := by
     rw [hsp]; exact Argon2.Arm.stkR_inner (by decide) h.stk
@@ -595,7 +879,7 @@ theorem entry_lay (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32) {u 
   · intro b hb'
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb'
     rcases hb' with rfl | rfl | rfl
-    exacts [hb, ho, by decide]
+    exacts [hb, ho, hs]
   · intro b hb' b' hb'' hne _
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb' hb''
     rcases hb' with rfl | rfl | rfl <;> rcases hb'' with rfl | rfl | rfl <;>
@@ -610,15 +894,25 @@ theorem entry_lay (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32) {u 
   · intro b hb'
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb'
     rcases hb' with rfl | rfl | rfl <;> simp only [h4, h8, h7]
-    · exact mem ⟨State.addr (σ.gpr .r0), bytes⟩ (by rw [h.rd, h.wr]; simp)
-    · exact mem ⟨State.addr (σ.gpr .r1), bytes + 1024 * count⟩ (by rw [h.rd, h.wr]; simp)
-    · exact mem ⟨State.addr (σ.gpr .r2), 1024⟩ (by rw [h.rd, h.wr]; simp)
+    · exact mem ⟨State.addr (σ.gpr .r0), k.len p⟩ (by rw [h.rd, h.wr]; simp)
+    · exact mem ⟨State.addr (σ.gpr .r1), keyB p k⟩ (by rw [h.rd, h.wr]; simp)
+    · exact mem ⟨State.addr (σ.gpr .r2), scrLen p⟩ (by rw [h.rd, h.wr]; simp)
   · intro b hb'
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hb'
     rcases hb' with rfl | rfl <;> simp only [h8, h7] <;>
       exact ⟨_, by rw [hwr, h.wr]; simp, Region.contains_self _ _⟩
   · rw [hsp, FrameStack.sub_toNat' (by omega_using [h16])]
     have := h.stk; simp only [prepStack, callStack] at this ⊢; omega_using [this]
+
+/-- The key, after the push. -/
+theorem pushed_key (hp : p ∈ params) {u : State} (gm : u.mem = (pushed saved σ).mem) :
+    bytesAt u.mem (State.addr (σ.gpr .r0)) (k.len p) = bytesAt σ.mem (State.addr (σ.gpr .r0)) (k.len p) := by
+  have h16 := h16 h
+  have hb := (sizes p hp k (mem_kinds k)).1
+  rw [gm]
+  exact VG.Proof.MlKem.bytesAt_frame (Argon2.Arm.pushed_stk (rs := saved) (s := σ)
+    (by simp only [List.length_cons, List.length_nil]; omega_using [h16])) (fun R hR => by
+      simp only [List.mem_singleton] at hR; subst hR; exact (h.si.sub_left (frame_sub h)).symm) (by omega_using [hb])
 
 /-- The word `i` of the frame. -/
 theorem word_sub {i : Nat} (hi : i < 4) :
@@ -649,17 +943,14 @@ theorem word_addr {sp : BitVec 32} (h16 : 16 ≤ sp.toNat) {i : Nat} (hi : i < 4
 
 /-! ## The entry -/
 
-theorem entry_correct {body : Prog isa} {bytes count : Nat} {B : Mem → Addr → Prop}
-    (W : State → List Region) (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32)
-    (hW : ∀ u, ∀ R ∈ W u, ∃ b ∈ input bytes ++ output bytes count, Region.Sub R ⟨State.addr (u.gpr b.1), b.2⟩)
-    (hbody : ∀ u, Lay callStack (input bytes) (output bytes count) u → WP isa body u fun t =>
-      PostB callStack u t (W u) ∧ CS u t ∧
-      bytesAt t.mem (pa t (.r8, 0)) bytes = bytesAt u.mem (pa u (.r4, 0)) bytes ∧ B t.mem (pa t (.r8, 0)))
-    (hBl : ∀ m m' a, bytesAt m' a (bytes + 1024 * count) = bytesAt m a (bytes + 1024 * count) → B m a → B m' a)
-    {σ : State} (h : EntryPre bytes count σ) :
+theorem entry_correct {p : Params} {k : KeyKind} {body : Prog isa} (hp : p ∈ params) {B : List Byte → Mem → Addr → Prop}
+    (hbody : ∀ u, Lay callStack (rb p k) (wb p k) u → WP isa body u fun t =>
+      Base callStack p k u t ∧ B (key p k u) t.mem (pa t (.r8, 0)))
+    (hBl : ∀ l m m' a, bytesAt m' a (keyB p k) = bytesAt m a (keyB p k) → B l m a → B l m' a)
+    {σ : State} (h : EntryPre p k σ) :
     WP isa (entry body) σ fun s' => abiPreserved σ s' ∧
-      bytesAt s'.mem (State.addr (σ.gpr .r1)) bytes = bytesAt σ.mem (State.addr (σ.gpr .r0)) bytes ∧
-      B s'.mem (State.addr (σ.gpr .r1)) := by
+      B (bytesAt σ.mem (State.addr (σ.gpr .r0)) (k.len p)) s'.mem (State.addr (σ.gpr .r1)) := by
+  obtain ⟨hb, ho, hs, hbt⟩ := sizes p hp k (mem_kinds k)
   have h16 := h16 h
   unfold entry
   refine WP.frame (rs := saved) (r := .r4) (by decide) (by simp only [List.length_cons, List.length_nil]; omega_using [h16])
@@ -671,8 +962,8 @@ theorem entry_correct {body : Prog isa} {bytes count : Nat} {B : Mem → Addr �
   have usp : u.sp = σ.sp - BitVec.ofNat 32 16 := by rw [gsp, pushed_sp]; rfl
   have urd : u.rd = σ.rd := by rw [grd, pushed_rd]
   have uwr : u.wr = ⟨State.addr (σ.sp - BitVec.ofNat 32 16), 16⟩ :: σ.wr := by rw [gwr, pushed_wr]; rfl
-  have L := entry_lay h hb ho u4 u8 u7 usp urd uwr
-  refine WP.seq (WP.mono (hbody u L) fun t ⟨hP, hcs, henc, hB⟩ => ?_)
+  have L := entry_lay h hp u4 u8 u7 usp urd uwr
+  refine WP.seq (WP.mono (hbody u L) fun t ⟨⟨_, hP, hcs, _⟩, hB⟩ => ?_)
   have umem : u.mem = storeWords σ.mem (σ.sp - BitVec.ofNat 32 16) (saved.map σ.gpr) := gm
   -- The words of the frame are kept.
   have word : ∀ i (hi : i < 4), t.mem.readW (State.addr (σ.sp - BitVec.ofNat 32 16 + BitVec.ofNat 32 (4 * i))) 32 =
@@ -684,8 +975,13 @@ theorem entry_correct {body : Prog isa} {bytes count : Nat} {B : Mem → Addr �
     · intro R hR
       have ws := word_sub h hi
       rcases List.mem_append.mp hR with hR | hR
-      · obtain ⟨b, hb', hsub⟩ := hW u R hR
-        exact (((buf_disj h u4 u8 u7) b hb').sub_left fun x hx => frame_sub h x (ws x hx)).sub_right hsub
+      · obtain ⟨b, hb', hsub⟩ : ∃ b ∈ rb p k ++ wb p k, R = ⟨State.addr (u.gpr b.1), b.2⟩ := by
+          simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hR
+          rcases hR with rfl | rfl
+          · exact ⟨(.r8, keyB p k), by simp, by simp only [toR, pa, BitVec.add_zero]⟩
+          · exact ⟨(.r7, scrLen p), by simp, by simp only [toR, pa, BitVec.add_zero]⟩
+        rw [hsub]
+        exact ((buf_disj h u4 u8 u7) b hb').sub_left fun x hx => frame_sub h x (ws x hx)
       · rw [List.mem_singleton] at hR; subst hR
         rw [usp, word_addr h16 hi]
         show Region.Disjoint _ ⟨State.addr (σ.sp - BitVec.ofNat 32 16) - BitVec.ofNat 64 callStack, callStack⟩
@@ -707,17 +1003,14 @@ theorem entry_correct {body : Prog isa} {bytes count : Nat} {B : Mem → Addr �
   -- The prepared key is apart from the released frame.
   rw [FrameStack.addr_sub' (by simp only [List.length_cons, List.length_nil]; omega_using [h16])] at hfl
   have hdo : ∀ R ∈ [Argon2.Arm.stkR σ.sp (4 * saved.length)],
-      Region.Disjoint ⟨State.addr (σ.gpr .r1), bytes + 1024 * count⟩ R := fun R hR => by
+      Region.Disjoint ⟨State.addr (σ.gpr .r1), keyB p k⟩ R := fun R hR => by
     simp only [List.mem_singleton] at hR; subst hR
-    have := (buf_disj h u4 u8 u7) (.r8, bytes + 1024 * count) (by simp)
+    have := (buf_disj h u4 u8 u7) (.r8, keyB p k) (by simp)
     rw [u8] at this
     exact (this.sub_left (frame_sub h)).symm
-  have hLo : bytesAt mL (State.addr (σ.gpr .r1)) (bytes + 1024 * count) =
-      bytesAt t.mem (State.addr (σ.gpr .r1)) (bytes + 1024 * count) :=
+  have hLo : bytesAt mL (State.addr (σ.gpr .r1)) (keyB p k) =
+      bytesAt t.mem (State.addr (σ.gpr .r1)) (keyB p k) :=
     VG.Proof.MlKem.bytesAt_frame hfl hdo (by omega_using [ho])
-  have hLb : bytesAt mL (State.addr (σ.gpr .r1)) bytes = bytesAt t.mem (State.addr (σ.gpr .r1)) bytes :=
-    VG.Proof.MlKem.bytesAt_frame hfl (fun R hR => (hdo R hR).sub_left (Region.sub_prefix (by omega_using [])))
-      (by omega_using [hb])
   dsimp only
   have w0 := word 0 (by decide)
   have w1 := word 1 (by decide)
@@ -728,7 +1021,7 @@ theorem entry_correct {body : Prog isa} {bytes count : Nat} {B : Mem → Addr �
   simp only [RegUpd.sp_setReg, RegUpd.mem_setReg, tsp]
   rw [w1, w2, w3]
   have e8 : t.gpr .r8 = σ.gpr .r1 := (hP.bs .r8 (by decide)).trans u8
-  refine ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   all_goals try simp only [popped, RegUpd.sp_setReg, RegUpd.mem_setReg]
   · simp only [RegUpd.gpr_setReg]
     by_cases e4 : r = .r4
@@ -742,14 +1035,8 @@ theorem entry_correct {body : Prog isa} {bytes count : Nat} {B : Mem → Addr �
     simp only [e4, e7, e8', el, ite_false]
     rw [hcs r hr el, g r e4 e8' e7, pushed_gpr]
   · rw [tsp]; exact BitVec.sub_add_cancel _ _
-  · have ek : bytesAt u.mem (State.addr (σ.gpr .r0)) bytes = bytesAt σ.mem (State.addr (σ.gpr .r0)) bytes := by
-      rw [gm]
-      exact VG.Proof.MlKem.bytesAt_frame (Argon2.Arm.pushed_stk (rs := saved) (s := σ)
-        (by simp only [List.length_cons, List.length_nil]; omega_using [h16])) (fun R hR => by
-          simp only [List.mem_singleton] at hR; subst hR; exact (h.si.sub_left (frame_sub h)).symm) (by omega_using [hb])
-    simp only [pa, BitVec.add_zero, e8, u4] at henc
-    rw [hLb, henc, ek]
-  · simp only [pa, BitVec.add_zero, e8] at hB; exact hBl _ _ _ hLo hB
+  · simp only [key, pa, BitVec.add_zero, e8, u4, pushed_key h hp gm] at hB
+    exact hBl _ _ _ _ hLo hB
 
 end VG.Proof.MlDsa.Arm.PreparedKey
 
@@ -760,11 +1047,9 @@ end
 /-!
 # ML-DSA on ARMv7, preparing keys: constant time
 
-Two runs in the same layout leak the same: the copy and the calls leak only
-the addresses of the buffers (`body_tr`), and the frame, the moves and the
-loads of the registers saved only the stack pointer (`entry_tr`). So the
-preparations leak nothing beyond their pointers and stack pointer, which is
-all their contracts make public.
+Two runs in the same layout whose keys have the same `ρ` leak the same: the
+body by `body_pc`, and the frame, the moves and the loads of the registers
+saved leak only the stack pointer (`entry_tr`).
 -/
 
 @[expose] public section
@@ -772,105 +1057,12 @@ all their contracts make public.
 namespace VG.Proof.MlDsa.Arm.PreparedKey
 
 open VG VG.Arm VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyKind)
 open VG.Impl.MlDsa.Arm.PreparedKey
-open VG.Impl.MlDsa.Arm.Sign (Prims Ptr callR callS copy seqR)
+open VG.Proof.MlDsa.Verify (vRho)
+open VG.Proof.MlDsa.Prepare
 open VG.Proof.MlDsa.Arm.Sign
 open VG.Spec.Sha3 (bytesAt)
-
-/-! ## The body -/
-
-section
-variable {D bytes count : Nat}
-
-/-- Two runs in the same layout. -/
-abbrev Rel (D bytes count : Nat) : State → State → Prop := LRel D (input bytes) (output bytes count)
-
-theorem copy_rel (hb : 0 < bytes) (h4 : bytes % 4 = 0) :
-    RelCT isa (Rel D bytes count) (copy (.r8, 0) (.r4, 0) bytes) (Rel D bytes count) :=
-  postDep (copy_tr (by decide) (by decide) fun x y R =>
-      ⟨R.regs (.r8, bytes + 1024 * count) (List.mem_append_right _ (List.mem_cons_self ..)),
-        R.regs (.r4, bytes) (List.mem_append_left _ (List.mem_cons_self ..))⟩)
-    (fun x y R => ⟨copy_okB R.lx (copy_check bytes count hb h4), copy_okB R.ly (copy_check bytes count hb h4)⟩)
-    fun _ _ _ _ R ⟨hx, _⟩ ⟨hy, _⟩ => R.post (bases_io _ _) hx hy
-
-/-- What a call that writes a polynomial at `o` leaves for the `NTT` of it. -/
-abbrev RelR (D bytes count o : Nat) (x y : State) : Prop :=
-  Rel D bytes count x y ∧ Reduced x.mem (pa x (.r8, o)) ∧ Reduced y.mem (pa y (.r8, o))
-
-theorem red_after {s s' : State} {o : Nat} {f : Poly} (hP : PPostB D s s' [((.r8, o), 1024)])
-    (h : PolyIs s'.mem (pa s (.r8, o)) f) : Reduced s'.mem (pa s' (.r8, o)) := by
-  rw [hP.pa (show Reg.r8 ∈ bases by decide)]; exact h.1
-
-variable {P : Prims} (hP : PrimsOk P D)
-include hP
-
-theorem transform_rel {o : Nat}
-    (hi : ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, o) (.r7, 0) = true) :
-    RelCT isa (RelR D bytes count o) (transform P o) (Rel D bytes count) :=
-  postDep (ipAtW_tr hP.ntt hi) (fun _ _ ⟨R, rx, ry⟩ => ⟨ipAtW_ok hP.ntt R.lx hi rx, ipAtW_ok hP.ntt R.ly hi ry⟩)
-    fun _ _ _ _ ⟨R, _, _⟩ ⟨hx, _⟩ ⟨hy, _⟩ => R.post (bases_io _ _) hx hy
-
-omit hP in
-theorem publicPoly_rel (C1 : Callee (fun S => unpackT1Contract Arm.abi S) 0 D Impl.MlDsa.Arm.Pack.unpackT1)
-    (hP : PrimsOk P D) {p : Params} {i : Nat}
-    (hc : rwChk (input bytes ++ output bytes count) (output bytes count) (.r4, 32 + 320 * i) 320
-      (.r8, p.pkLen + 1024 * i) 1024 = true)
-    (hi : ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, p.pkLen + 1024 * i) (.r7, 0) = true) :
-    RelCT isa (Rel D bytes count) (publicPoly P p i) (Rel D bytes count) := by
-  unfold publicPoly
-  exact RelCT.seq (postDep (t1At_tr C1 hc) (fun x y R => ⟨t1At_ok C1 R.lx hc, t1At_ok C1 R.ly hc⟩)
-    fun _ _ _ _ R ⟨hx, _, px⟩ ⟨hy, _, py⟩ => ⟨R.post (bases_io _ _) hx hy, red_after hx px, red_after hy py⟩)
-    (transform_rel hP hi)
-
-theorem secretPoly_rel {p : Params} {i : Nat} {src len a b : Nat} (he : secretPiece p i = (src, len, a, b))
-    (hab : (a, b) ∈ bitPackParams) (hl : len = 32 * bitlen (a + b))
-    (hc : rwChk (input bytes ++ output bytes count) (output bytes count) (.r4, src) len
-      (.r8, p.skLen + 1024 * i) 1024 = true)
-    (hi : ipChkW (input bytes ++ output bytes count) (output bytes count) (.r8, p.skLen + 1024 * i) (.r7, 0) = true) :
-    RelCT isa (Rel D bytes count) (secretPoly P p i) (Rel D bytes count) := by
-  unfold secretPoly
-  rw [he]
-  exact RelCT.seq (postDep (bupAt_tr hP hab hl hc) (fun x y R => ⟨bupAt_ok hP R.lx hab hl hc,
-      bupAt_ok hP R.ly hab hl hc⟩)
-    fun _ _ _ _ R ⟨hx, _, px⟩ ⟨hy, _, py⟩ => ⟨R.post (bases_io _ _) hx hy, red_after hx px, red_after hy py⟩)
-    (transform_rel hP hi)
-
-end
-
-section
-variable {P : Prims} {D : Nat} (hP : PrimsOk P D)
-include hP
-
-theorem public_rel (C1 : Callee (fun S => unpackT1Contract Arm.abi S) 0 D Impl.MlDsa.Arm.Pack.unpackT1)
-    {p : Params} (hp : Ok3 p) :
-    RelCT isa (Rel D p.pkLen p.k) (.seq (copy (.r8, 0) (.r4, 0) p.pkLen) (seqR (publicPoly P p) 0 p.k))
-      (Rel D p.pkLen p.k) := by
-  have hpk := pk_eq hp
-  refine RelCT.seq (copy_rel (by omega_using [hpk]) (by omega_using [hpk])) ?_
-  have := seqR_tr (f := publicPoly P p) (R := fun _ => Rel D p.pkLen p.k) p.k 0 fun i _ hi => by
-    obtain ⟨hc, hi'⟩ := public_checks hp (i := i) (by omega_using [hi])
-    exact publicPoly_rel C1 hP hc hi'
-  exact this
-
-theorem secret_rel {p : Params} (hp : Ok3 p) :
-    RelCT isa (Rel D p.skLen (p.ℓ + 2 * p.k))
-      (.seq (copy (.r8, 0) (.r4, 0) p.skLen) (seqR (secretPoly P p) 0 (p.ℓ + 2 * p.k)))
-      (Rel D p.skLen (p.ℓ + 2 * p.k)) := by
-  have hsk : 0 < p.skLen := by rcases hp with rfl | rfl | rfl <;> decide
-  refine RelCT.seq (copy_rel hsk (by rcases hp with rfl | rfl | rfl <;> decide)) ?_
-  have := seqR_tr (f := secretPoly P p) (R := fun _ => Rel D p.skLen (p.ℓ + 2 * p.k)) (p.ℓ + 2 * p.k) 0
-    fun i _ hi => by
-      have hi' : i < p.ℓ + 2 * p.k := by omega_using [hi]
-      obtain ⟨src, len, a, b, he⟩ : ∃ src len a b, secretPiece p i = (src, len, a, b) := by
-        rcases secretPiece p i with ⟨src, len, a, b⟩
-        exact ⟨src, len, a, b, rfl⟩
-      have hchecks := secret_checks hp hi'
-      rw [he] at hchecks
-      obtain ⟨hc, hab, hl⟩ := hchecks
-      exact secretPoly_rel hP he hab hl hc (ip_check _ _ (by omega_using [hi]))
-  exact this
-
-end
 
 /-! ## The entry -/
 
@@ -888,42 +1080,44 @@ theorem movs_nomem :
   rcases hi with rfl | rfl | rfl <;> rfl
 
 /-- The entry states of two runs: preconditions and public data. -/
-abbrev Ent2 (bytes count : Nat) (x y : State) : Prop :=
-  EntryPre bytes count x ∧ EntryPre bytes count y ∧ x.sp = y.sp ∧ x.gpr .r0 = y.gpr .r0 ∧
-    x.gpr .r1 = y.gpr .r1 ∧ x.gpr .r2 = y.gpr .r2
+abbrev Ent2 (p : Params) (k : KeyKind) (x y : State) : Prop :=
+  EntryPre p k x ∧ EntryPre p k y ∧ x.sp = y.sp ∧ x.gpr .r0 = y.gpr .r0 ∧
+    x.gpr .r1 = y.gpr .r1 ∧ x.gpr .r2 = y.gpr .r2 ∧
+    vRho (bytesAt x.mem (State.addr (x.gpr .r0)) (k.len p)) = vRho (bytesAt y.mem (State.addr (y.gpr .r0)) (k.len p))
 
-theorem entry_tr {body : Prog isa} {bytes count : Nat} (hb : bytes < 2 ^ 32) (ho : bytes + 1024 * count < 2 ^ 32)
-    (hbody : RelCT isa (Rel callStack bytes count) body (Rel callStack bytes count)) :
-    RelCT isa (Ent2 bytes count) (entry body) fun _ _ => True := by
+theorem entry_tr {body : Prog isa} {p : Params} {k : KeyKind} (hp : p ∈ params)
+    (hbody : RelCT isa (fun x y => LRel callStack (rb p k) (wb p k) x y ∧ vRho (key p k x) = vRho (key p k y)) body
+      fun x y => x.sp = y.sp) :
+    RelCT isa (Ent2 p k) (entry body) fun _ _ => True := by
   unfold entry
   refine RelCT.frame (fun s₁ s₂ h => h.2.2.1) ?_
-  refine RelCT.mono (P := fun a b => ∃ q : State × State, Ent2 bytes count q.1 q.2 ∧
+  refine RelCT.mono (P := fun a b => ∃ q : State × State, Ent2 p k q.1 q.2 ∧
       a = pushed saved q.1 ∧ b = pushed saved q.2) ?_
     (fun a b ⟨s₁, s₂, hp, pa, pb⟩ => ⟨(s₁, s₂), hp, Argon2.Arm.push_eq (by decide) pa,
       Argon2.Arm.push_eq (by decide) pb⟩) (fun _ _ h => h)
   refine RelCT.exists_ fun ⟨σ₁, σ₂⟩ => ?_
   let F (σ u : State) : Prop :=
     u.gpr .r4 = σ.gpr .r0 ∧ u.gpr .r8 = σ.gpr .r1 ∧ u.gpr .r7 = σ.gpr .r2 ∧ u.sp = σ.sp - BitVec.ofNat 32 16 ∧
-      u.rd = σ.rd ∧ u.wr = ⟨State.addr (σ.sp - BitVec.ofNat 32 16), 16⟩ :: σ.wr
+      u.rd = σ.rd ∧ u.wr = ⟨State.addr (σ.sp - BitVec.ofNat 32 16), 16⟩ :: σ.wr ∧ u.mem = (pushed saved σ).mem
   have mv : ∀ σ : State, WP isa (.block [.mov .r4 (.reg .r0), .mov .r8 (.reg .r1), .mov .r7 (.reg .r2)])
       (pushed saved σ) (F σ) := fun σ =>
-    WP.mono (movs_ok _) fun u ⟨g4, g8, g7, _, _, grd, gwr, gsp⟩ =>
+    WP.mono (movs_ok _) fun u ⟨g4, g8, g7, _, gm, grd, gwr, gsp⟩ =>
       ⟨by rw [g4, pushed_gpr], by rw [g8, pushed_gpr], by rw [g7, pushed_gpr], by rw [gsp, pushed_sp]; rfl,
-        by rw [grd, pushed_rd], by rw [gwr, pushed_wr]; rfl⟩
-  refine RelCT.seq (RelCT.wp (F₁ := fun u => Ent2 bytes count σ₁ σ₂ ∧ F σ₁ u) (F₂ := F σ₂)
+        by rw [grd, pushed_rd], by rw [gwr, pushed_wr]; rfl, gm⟩
+  refine RelCT.seq (RelCT.wp (F₁ := fun u => Ent2 p k σ₁ σ₂ ∧ F σ₁ u) (F₂ := F σ₂)
     (block_nomem_tr movs_nomem) fun a b ⟨h, ha, hb⟩ => ⟨ha ▸ WP.mono (mv σ₁) fun _ e => ⟨h, e⟩, hb ▸ mv σ₂⟩) ?_
   refine RelCT.seq (RelCT.mono hbody (fun x y ⟨_, ⟨h, f₁⟩, f₂⟩ => ?_) fun _ _ h => h) ?_
-  · obtain ⟨h₁, h₂, psp, p0, p1, p2⟩ := h
-    obtain ⟨x4, x8, x7, xsp, xrd, xwr⟩ := f₁
-    obtain ⟨y4, y8, y7, ysp, yrd, ywr⟩ := f₂
-    refine ⟨entry_lay h₁ hb ho x4 x8 x7 xsp xrd xwr, entry_lay h₂ hb ho y4 y8 y7 ysp yrd ywr, fun b hb' => ?_,
-      by rw [xsp, ysp, psp]⟩
+  · obtain ⟨h₁, h₂, psp, p0, p1, p2, pk⟩ := h
+    obtain ⟨x4, x8, x7, xsp, xrd, xwr, xm⟩ := f₁
+    obtain ⟨y4, y8, y7, ysp, yrd, ywr, ym⟩ := f₂
+    refine ⟨⟨entry_lay h₁ hp x4 x8 x7 xsp xrd xwr, entry_lay h₂ hp y4 y8 y7 ysp yrd ywr, fun b hb' => ?_,
+      by rw [xsp, ysp, psp]⟩, by simp only [key, pa, BitVec.add_zero, x4, y4, pushed_key h₁ hp xm, pushed_key h₂ hp ym]; exact pk⟩
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb'
     rcases hb' with rfl | rfl | rfl
     · rw [x4, y4, p0]
     · rw [x8, y8, p1]
     · rw [x7, y7, p2]
-  · exact RelCT.seq (ldrSp_tr fun x y h => h.sp) (RelCT.seq (ldrSp_tr fun x y h => h)
+  · exact RelCT.seq (ldrSp_tr fun x y h => h) (RelCT.seq (ldrSp_tr fun x y h => h)
       (RelCT.mono (ldrSp_tr fun x y h => h) (fun _ _ h => h) fun _ _ _ => trivial))
 
 end VG.Proof.MlDsa.Arm.PreparedKey
@@ -935,10 +1129,10 @@ end
 /-!
 # ML-DSA on ARMv7, preparing keys: verified
 
-`vg_mldsa*_prepare_verifying_key` and `vg_mldsa*_prepare_signing_key`, with
-the ARM implementations of the primitives, are verified against
-`preparePublicKeyContract` and `prepareSecretKeyContract` with 48 bytes of
-stack.
+`vg_mldsa*_prepare_verifying_key_matrix` and `vg_mldsa*_prepare_signing_key_matrix`,
+with the ARM implementations of the primitives, are verified against
+`publicContract` and `secretContract` (`Proof/MlDsa/Prepare.lean`) with 48 bytes
+of stack.
 -/
 
 @[expose] public section
@@ -946,57 +1140,21 @@ stack.
 namespace VG.Proof.MlDsa.Arm.PreparedKey
 
 open VG VG.Arm VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyKind)
 open VG.Impl.MlDsa.Arm.PreparedKey
-open VG.Impl.MlDsa.Arm.Sign (Ptr copy seqR)
+open VG.Proof.MlDsa.Verify (vRho)
+open VG.Proof.MlDsa.Prepare
 open VG.Proof.MlDsa.Arm.Sign
 open VG.Spec.Sha3 (bytesAt)
 
-/-- `vg_mldsa_unpack_t1`, with no stack. -/
-def t1Callee : Callee (fun S => unpackT1Contract Arm.abi S) 0 callStack Impl.MlDsa.Arm.Pack.unpackT1 :=
-  ⟨0, by decide, Pack.unpackT1_verified, by decide +kernel⟩
-
-theorem writes_in (bytes count : Nat) :
-    ∀ w ∈ writes bytes count, inB (input bytes ++ output bytes count) w.1 w.2 = true := by
-  intro w hw
-  simp only [writes, List.cons_append, List.mem_cons, List.mem_append, List.mem_map, List.mem_range] at hw
-  rcases hw with rfl | rfl | hw | ⟨i, hi, rfl⟩
-  · rw [in8]; simp
-  · rw [in7]; simp
-  · simp at hw
-  · rw [in8, decide_eq_true_eq]; have : 1024 * i + 1024 ≤ 1024 * count := by omega_using [hi]
-    omega_using [hi]
-
-theorem writes_sub (bytes count : Nat) (u : State) :
-    ∀ R ∈ (writes bytes count).map (toR u), ∃ b ∈ input bytes ++ output bytes count,
-      Region.Sub R ⟨State.addr (u.gpr b.1), b.2⟩ := by
-  intro R hR
-  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hR
-  obtain ⟨n, hn, hs⟩ := sub_of_inB (s := u) (writes_in bytes count w hw)
-  exact ⟨_, hn, hs⟩
-
-/-- The body of `vg_mldsa*_prepare_verifying_key`, as `entry_correct` takes it. -/
-theorem public_wp {p : Params} (hp : Ok3 p) (u : State) (L : Lay callStack (input p.pkLen) (output p.pkLen p.k) u) :
-    WP isa (.seq (copy (.r8, 0) (.r4, 0) p.pkLen) (seqR (publicPoly prims p) 0 p.k)) u fun t =>
-      PostB callStack u t ((writes p.pkLen p.k).map (toR u)) ∧ CS u t ∧
-      bytesAt t.mem (pa t (.r8, 0)) p.pkLen = bytesAt u.mem (pa u (.r4, 0)) p.pkLen ∧
-      PreparedPublicKey p t.mem (pa t (.r8, 0)) :=
-  WP.mono (public_body prims_ok t1Callee hp u L) fun _ ⟨h, hk⟩ => ⟨h.post, h.cs, h.encoded, hk⟩
-
-theorem secret_wp {p : Params} (hp : Ok3 p) (u : State)
-    (L : Lay callStack (input p.skLen) (output p.skLen (p.ℓ + 2 * p.k)) u) :
-    WP isa (.seq (copy (.r8, 0) (.r4, 0) p.skLen) (seqR (secretPoly prims p) 0 (p.ℓ + 2 * p.k))) u fun t =>
-      PostB callStack u t ((writes p.skLen (p.ℓ + 2 * p.k)).map (toR u)) ∧ CS u t ∧
-      bytesAt t.mem (pa t (.r8, 0)) p.skLen = bytesAt u.mem (pa u (.r4, 0)) p.skLen ∧
-      PreparedSecretKey p t.mem (pa t (.r8, 0)) :=
-  WP.mono (secret_body prims_ok hp u L) fun _ ⟨h, hk⟩ => ⟨h.post, h.cs, h.encoded, hk⟩
-
-theorem sizes {p : Params} (hp : Ok3 p) :
-    p.pkLen < 2 ^ 32 ∧ p.pkLen + 1024 * p.k < 2 ^ 32 ∧ p.skLen < 2 ^ 32 ∧
-      p.skLen + 1024 * (p.ℓ + 2 * p.k) < 2 ^ 32 := by
-  rcases hp with rfl | rfl | rfl <;> decide
+/-- The primitives satisfy what the proof of the preparations needs of them. -/
+def prepOk : PrepOk prims callStack where
+  toPrimsOk := prims_ok
+  unpackT1 := ⟨0, by decide, Pack.unpackT1_verified, by decide +kernel⟩
+  rejVal := fun _ _ _ h e => rn_ret h e
 
 /-- A state satisfying the precondition of the preparations. -/
-def prepSat (bytes total : Nat) : State where
+def prepSat (p : Params) (k : KeyKind) : State where
   gpr r := match r with
     | .r0 => 0x1000 | .r1 => 0x200000 | .r2 => 0x10000 | _ => 0
   sp := 0x80000
@@ -1005,70 +1163,57 @@ def prepSat (bytes total : Nat) : State where
   c := false
   v := false
   mem _ := 0
-  rd := [⟨0x1000, bytes⟩]
-  wr := [⟨0x200000, total⟩, ⟨0x10000, 1024⟩]
+  rd := [⟨0x1000, k.len p⟩]
+  wr := [⟨0x200000, keyB p k⟩, ⟨0x10000, scrLen p⟩]
 
-theorem prepSat_public {p : Params} (hp : Ok3 p) :
-    (preparePublicKeyContract p Arm.abi prepStack).pre (prepSat p.pkLen (preparedPublicKeyBytes p)) := by
+theorem public_sat {p : Params} (hp : p ∈ params) :
+    (publicContract p Arm.abi prepStack).pre (prepSat p .verifying) := by
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-  sig_sat_check [preparePublicKeyContract, preparePublicKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_sat_check [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val, prepSat]
 
-theorem prepSat_secret {p : Params} (hp : Ok3 p) :
-    (prepareSecretKeyContract p Arm.abi prepStack).pre (prepSat p.skLen (preparedSecretKeyBytes p)) := by
+theorem secret_sat {p : Params} (hp : p ∈ params) :
+    (secretContract p Arm.abi prepStack).pre (prepSat p .signing) := by
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-  sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_sat_check [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val, prepSat]
 
-theorem preparePublic_verified {p : Params} (hp : Ok3 p) :
-    Verified Arm.target (preparePublic prims p) (preparePublicKeyContract p Arm.abi prepStack) := by
-  obtain ⟨s1, s2, -, -⟩ := sizes hp
-  refine ⟨fun σ hσ => ?_, ?_, ?_⟩
-  · obtain ⟨t, s', he, ha, hb, hk⟩ := entry_correct (B := fun m a => PreparedPublicKey p m a) _ s1 s2
-      (writes_sub _ _) (public_wp hp)
-      (fun _ _ _ hb h => VG.Proof.MlDsa.PreparedKey.preparedPublicKey_of_bytes hb h) (public_pre hσ)
+theorem prepare_correct {p : Params} (hp : p ∈ params) {k : KeyKind} {σ : State} (h : EntryPre p k σ) :
+    WP isa (prepare prims p k) σ fun s' => abiPreserved σ s' ∧
+      Prepared p k (bytesAt σ.mem (State.addr (σ.gpr .r0)) (k.len p)) s'.mem (State.addr (σ.gpr .r1)) :=
+  entry_correct hp (B := Prepared p k) (fun u L => (body_pc prepOk hp).ok u u ⟨L, rfl⟩)
+    (fun _ _ _ _ hb h => h.congr (MatrixKey.bytes_ptwise hb)) h
+
+theorem prepare_tr {p : Params} (hp : p ∈ params) (k : KeyKind) :
+    RelCT isa (Ent2 p k) (prepare prims p k) fun _ _ => True :=
+  entry_tr hp (RelCT.mono (body_pc prepOk hp).rel
+    (fun x y ⟨h, e⟩ => ⟨x, y, h, e, ⟨h.lx, rfl⟩, h.ly, rfl⟩)
+    fun _ _ ⟨_, _, h, _, i₁, i₂⟩ => (i₁.1.two h i₂.1).sp)
+
+theorem public_verified {p : Params} (hp : p ∈ params) :
+    Verified Arm.target (prepare prims p .verifying) (publicContract p Arm.abi prepStack) := by
+  refine ⟨fun σ hσ => ?_, ?_, ⟨_, public_sat hp⟩⟩
+  · obtain ⟨t, s', he, ha, hk⟩ := prepare_correct hp (public_pre hσ)
     refine ⟨t, s', he, ha, ?_⟩
-    sig_post [preparePublicKeyContract, preparePublicKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-      Arm.Loc.val]
-    exact ⟨hb, hk⟩
-  · refine RelCT.constantTime (RelCT.mono (entry_tr s1 s2 (public_rel prims_ok t1Callee hp))
-      (fun x y ⟨hx, hy, hpub⟩ => ?_) fun _ _ h => h)
-    sig_pub [preparePublicKeyContract, preparePublicKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-      Arm.Loc.val] at hpub
-    exact ⟨public_pre hx, public_pre hy, hpub⟩
-  · exact ⟨_, prepSat_public hp⟩
+    sig_post [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    exact hk
+  · refine RelCT.constantTime (RelCT.mono (prepare_tr hp .verifying) (fun x y ⟨hx, hy, hpub⟩ => ?_) fun _ _ h => h)
+    sig_pub [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hpub
+    obtain ⟨hsp, hb, h0, h1, h2⟩ := hpub
+    exact ⟨public_pre hx, public_pre hy, hsp, h0, h1, h2, congrArg vRho (VG.Proof.MlDsa.Sign.leakBytes_inj hb)⟩
 
-theorem prepareSecret_verified {p : Params} (hp : Ok3 p) :
-    Verified Arm.target (prepareSecret prims p) (prepareSecretKeyContract p Arm.abi prepStack) := by
-  obtain ⟨-, -, s1, s2⟩ := sizes hp
-  refine ⟨fun σ hσ => ?_, ?_, ?_⟩
-  · obtain ⟨t, s', he, ha, hb, hk⟩ := entry_correct (B := fun m a => PreparedSecretKey p m a) _ s1 s2
-      (writes_sub _ _) (secret_wp hp)
-      (fun _ _ _ hb h => VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes hb h) (secret_pre hσ)
+theorem secret_verified {p : Params} (hp : p ∈ params) :
+    Verified Arm.target (prepare prims p .signing) (secretContract p Arm.abi prepStack) := by
+  refine ⟨fun σ hσ => ?_, ?_, ⟨_, secret_sat hp⟩⟩
+  · obtain ⟨t, s', he, ha, hk⟩ := prepare_correct hp (secret_pre hσ)
     refine ⟨t, s', he, ha, ?_⟩
-    sig_post [prepareSecretKeyContract, prepareSecretKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-      Arm.Loc.val]
-    exact ⟨hb, hk⟩
-  · refine RelCT.constantTime (RelCT.mono (entry_tr s1 s2 (secret_rel prims_ok hp))
-      (fun x y ⟨hx, hy, hpub⟩ => ?_) fun _ _ h => h)
-    sig_pub [prepareSecretKeyContract, prepareSecretKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-      Arm.Loc.val] at hpub
-    exact ⟨secret_pre hx, secret_pre hy, hpub⟩
-  · exact ⟨_, prepSat_secret hp⟩
-
-/-- Memory holding a prepared public key at `0x200000`, of the key of zeros. -/
-theorem prepared_public_mem {p : Params} (hp : Ok3 p) : ∃ m : Mem,
-    bytesAt m 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen ∧ PreparedPublicKey p m 0x200000 := by
-  obtain ⟨_, s', -, -, hq⟩ := (preparePublic_verified hp).1 _ (prepSat_public hp)
-  sig_post [preparePublicKeyContract, preparePublicKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-    Arm.Loc.val] at hq
-  exact ⟨s'.mem, hq.1, hq.2⟩
-
-/-- Memory holding a prepared private key at `0x200000`. -/
-theorem prepared_secret_mem {p : Params} (hp : Ok3 p) : ∃ m : Mem, PreparedSecretKey p m 0x200000 := by
-  obtain ⟨_, s', -, -, hq⟩ := (prepareSecret_verified hp).1 _ (prepSat_secret hp)
-  sig_post [prepareSecretKeyContract, prepareSecretKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
-    Arm.Loc.val] at hq
-  exact ⟨s'.mem, hq.2⟩
+    sig_post [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    exact hk
+  · refine RelCT.constantTime (RelCT.mono (prepare_tr hp .signing) (fun x y ⟨hx, hy, hpub⟩ => ?_) fun _ _ h => h)
+    sig_pub [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hpub
+    obtain ⟨hsp, hb, h0, h1, h2⟩ := hpub
+    exact ⟨secret_pre hx, secret_pre hy, hsp, h0, h1, h2, VG.Proof.MlDsa.Sign.leakBytes_inj hb⟩
 
 end VG.Proof.MlDsa.Arm.PreparedKey

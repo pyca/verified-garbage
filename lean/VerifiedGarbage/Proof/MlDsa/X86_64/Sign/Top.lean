@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Glue
 public import VerifiedGarbage.Proof.MlDsa.Sign.Leak
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Keccak
@@ -263,15 +263,21 @@ open VG.Spec.Sha3 (bytesAt)
 abbrev scrLen (p : Params) : Nat := 8 * scratchWords p
 
 /-- The length of the key at `rdi`: the encoded key, or, if the flag `r9` is
-set, a prepared key (`PreparedSecretKey`), which begins with it. -/
-abbrev skL (p : Params) (s : State) : Nat := if s.gpr .r9 = 0 then p.skLen else preparedSecretKeyBytes p
+set, a matrix key (`MatrixSecretKey`), which begins with it. -/
+abbrev skL (p : Params) (s : State) : Nat := if s.gpr .r9 = 0 then p.skLen else matrixSecretKeyBytes p
 
 theorem skLen_le_skL (p : Params) (s : State) : p.skLen ≤ skL p s := by
-  unfold skL preparedSecretKeyBytes; split <;> omega_using []
+  unfold skL matrixSecretKeyBytes matrixKeyBytes matrixKeyRows; split <;> omega_using []
+
+/-- The private key at `rdi` has the rows of a matrix key. -/
+def KeyRows (p : Params) (s : State) : Prop :=
+  let sk := bytesAt s.mem (s.gpr .rdi) p.skLen
+  MatrixRows p (skDecode p sk).1 (secretT0Polys p sk) s.mem (s.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.skLen))
 
 /-- `vg_mldsa*_sign_with_cache(sk = rdi, mu = rsi, rnd = rdx, sig = rcx, scratch = r8,
-prepared = r9) -> eax`, with `D` bytes of stack, and the leakage `signLeak`: signing
-with the encoded key at `sk`, which, if `prepared ≠ 0`, is a prepared key (`skL`). -/
+matrix = r9) -> eax`, with `D` bytes of stack, and the leakage `signLeak`: signing
+with the encoded key at `sk`, which, if `matrix ≠ 0`, is a matrix key that has its
+rows (`KeyRows`, `skL`). -/
 def signK (p : Params) (D : Nat) : Contract isa where
   pre s :=
     s.rd = [⟨s.gpr .rdi, skL p s⟩, ⟨s.gpr .rsi, 64⟩, ⟨s.gpr .rdx, 32⟩] ∧
@@ -290,7 +296,7 @@ def signK (p : Params) (D : Nat) : Contract isa where
     (s.gpr .rdi).toNat + skL p s ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 32 ≤ 2 ^ 64 ∧
     (s.gpr .rcx).toNat + p.sigLen ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + scrLen p ≤ 2 ^ 64 ∧
     D ≤ (s.gpr .rsp).toNat ∧
-    (s.gpr .r9 ≠ 0 → PreparedSecretKey p s.mem (s.gpr .rdi))
+    (s.gpr .r9 ≠ 0 → KeyRows p s)
   post s s' :=
     Outcome (fun b => signMu p b (bytesAt s.mem (s.gpr .rdi) p.skLen) (bytesAt s.mem (s.gpr .rsi) 64)
       (bytesAt s.mem (s.gpr .rdx) 32)) ((s'.gpr .rax).setWidth 32) (bytesAt s'.mem (s.gpr .rcx) p.sigLen)
@@ -334,7 +340,7 @@ def signKS (p : Params) (D : Nat) (SL : List String) : Contract isa where
     (s.gpr .rdi).toNat + skL p s ≤ 2 ^ 64 ∧ (s.gpr .rsi).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 32 ≤ 2 ^ 64 ∧
     (s.gpr .rcx).toNat + p.sigLen ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + scrLen p ≤ 2 ^ 64 ∧
     D ≤ (s.gpr .rsp).toNat ∧
-    (s.gpr .r9 ≠ 0 → PreparedSecretKey p s.mem (s.gpr .rdi))) ∧ SlotsPre SL s
+    (s.gpr .r9 ≠ 0 → KeyRows p s)) ∧ SlotsPre SL s
   post := (signK p D).post
   pub s₁ s₂ := (signK p D).pub s₁ s₂ ∧ ∀ n ∈ SL, s₁.syms n = s₂.syms n
 

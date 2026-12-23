@@ -1,74 +1,103 @@
 module
 
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Verify
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa*_prepare_verifying_key`, `vg_mldsa*_prepare_signing_key`
+# ML-DSA on x86-64: `vg_mldsa*_prepare_verifying_key_matrix`, `vg_mldsa*_prepare_signing_key_matrix`
 
-`prepare(key = rdi, prepared = rsi, scratch = rdx)`: the encoded key (`len`
-bytes) and, after it, the NTTs of its `m` polynomials, each decoded from the
-key by `unpack i` to its slot and transformed in place. The function saves its
-caller's callee-saved registers in `scratch` at 840, and keeps `prepared` in
-`rbx`, `key` in `rbp` and `scratch` in `r12`. The NTT's working space is the
-first KiB of `prepared`, which the copy of the encoded key, last, overwrites.
-Every address and branch depends only on the pointers.
+`prepare(key = rdi, prepared = rsi, scratch = rdx)` writes the matrix key of
+the encoded key of `len` bytes to `prepared` (`Spec/MlDsa/MatrixKey.lean`). It
+works in `scratch` as verification does (`Verify/Frag.lean`): it keeps
+`scratch` in `rbx` (and `r13`), `key` in `r14` and `prepared` in `r12`.
+
+1. `Â` to `scratch`, from the first 32 bytes of the key, `ρ`, as verification
+   samples it (`Verify.matrix`); `r15` is 1 if every `RejNTTPoly` finished, and
+   0 otherwise.
+2. For each row `r`: the polynomial of the key that belongs to the row, `t₁[r] · 2ᵈ`
+   or `t₀[r]`, decoded to just before row `r` of `Â` (over the last entry of the
+   row before, which is copied already), its NTT, and then the `ℓ + 1`
+   polynomials from there to the row's place in `prepared`.
+3. The encoded key to `prepared`, and `r15` to the key's flag.
+
+Every address and branch depends only on the pointers and on `ρ`.
 -/
 
 @[expose] public section
 
-namespace VG.Impl.MlDsa.X86_64.PreparedKey
+namespace VG.Impl.MlDsa.X86_64
+
+namespace PreparedKey
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Impl.MlDsa.X86_64.Verify (Ptr Prims callAt unpackT1At bitUnpackAt savedRegs oSV)
+open VG.Impl.MlDsa.X86_64.Verify (Ptr Prims Caller direct seqR sc pT unpackT1At bitUnpackAt nttAt matrix)
+open VG.Impl.MlDsa.X86_64.Sign (copy)
 open VG.Spec.MlDsa
 
-/-- Save the callee-saved registers in `scratch` at 840; `rbx = prepared`,
-`rbp = key`, `r12 = r13 = scratch`. -/
-def pro : List Instr :=
-  (List.range 6).map (fun k => .store (at_ .rdx (oSV + 8 * k)) (savedRegs.getD k .rbx)) ++
-    ([.mov .rbx (.reg .rsi), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rdx), .mov .r13 (.reg .rdx)] : List Instr)
+/-- Where `t₀[r]` is in the private key. -/
+def oT0 (p : Params) (r : Nat) : Nat := 128 + 32 * bitlen (2 * p.η) * (p.ℓ + p.k) + 416 * r
 
-/-- Restore the callee-saved registers (`r12` last). -/
-def epi : List Instr :=
-  [.mov .rbx (.mem (at_ .r12 oSV)), .mov .rbp (.mem (at_ .r12 (oSV + 8))), .mov .r13 (.mem (at_ .r12 (oSV + 24))),
-    .mov .r14 (.mem (at_ .r12 (oSV + 32))), .mov .r15 (.mem (at_ .r12 (oSV + 40))),
-    .mov .r12 (.mem (at_ .r12 (oSV + 16)))]
+section
+variable (P : Prims) (p : Params) (k : KeyKind) (cl : Caller := direct)
 
-/-- The slot of polynomial `i`, after the `len` bytes of the encoded key. -/
-abbrev slot (len i : Nat) : Ptr := (.rbx, len + 1024 * i)
+/-- `t₁[r] · 2ᵈ` or `t₀[r]`, to just before row `r` of `Â`. -/
+def unpack (r : Nat) : Prog isa :=
+  match k with
+  | .verifying => unpackT1At P (.r14, 32 + 320 * r) (pT p.ℓ r) cl
+  | .signing => bitUnpackAt P (.r14, oT0 p r) 416 4095 4096 (pT p.ℓ r) cl
 
-/-- The NTT of the polynomial at `f`, with the first KiB of `prepared` as working space. -/
-def nttAt (P : Prims) (f : Ptr) : Prog isa :=
-  callAt ("vg_mldsa_ntt" ++ P.nsfx) P.ntt [(.rdi, .ptr f), (.rsi, .ptr (.rbx, 0))]
+/-- Where row `r` of the matrix key is. -/
+def pRow (r : Nat) : Ptr := (.r12, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * r))
 
-/-- The key of `len` bytes and the NTTs of its `m` polynomials. -/
-def prepare (P : Prims) (len m : Nat) (unpack : Nat → Prog isa) : Prog isa :=
-  .seq (.block pro) (.seq (Verify.seqR (fun i => .seq (unpack i) (nttAt P (slot len i))) 0 m)
-    (.seq (Impl.MlDsa.X86_64.Sign.copy (.rbx, 0) (.rbp, 0) len) (.block epi)))
+/-- Row `r` of the matrix key. -/
+def row (r : Nat) : Prog isa :=
+  .seq (.seq (unpack P p k cl r) (nttAt P (pT p.ℓ r) cl)) (copy (pRow p k r) (pT p.ℓ r) (1024 * (p.ℓ + 1)))
 
-/-- `t₁[i] · 2ᵈ`, from its 320 bytes in the public key. -/
-def publicUnpack (P : Prims) (p : Params) (i : Nat) : Prog isa := unpackT1At P (.rbp, 32 + 320 * i) (slot p.pkLen i)
+/-- `scratch` to `rcx`, where `Verify.pro` takes it, and the rest of the
+prologue: `rbx = r13 = scratch`, `r14 = key`, `r12 = prepared`, and `r15 = 1`. -/
+def pro : List Instr := .mov .rcx (.reg .rdx) :: Verify.pro
 
-/-- The length of a packed polynomial of `s₁` or `s₂`. -/
-def secretLen (p : Params) : Nat := 32 * bitlen (2 * p.η)
+/-- The flag of the matrix key. -/
+def setFlag : List Instr := [.store (at_ .r12 (k.len p)) .r15]
 
-/-- Where polynomial `i` of `s₁ ‖ s₂ ‖ t₀` is in the private key, its length, and the bounds of its coefficients. -/
-def secretPiece (p : Params) (i : Nat) : Nat × Nat × Nat × Nat :=
-  if i < p.ℓ + p.k then (128 + secretLen p * i, secretLen p, p.η, p.η)
-  else (128 + secretLen p * (p.ℓ + p.k) + 416 * (i - p.ℓ - p.k), 416, 4095, 4096)
+/-- `vg_mldsa*_prepare_verifying_key_matrix` or `vg_mldsa*_prepare_signing_key_matrix`. -/
+def prepare : Prog isa :=
+  .seq (.block pro) (.seq (matrix P p cl) (.seq (seqR (row P p k cl) 0 p.k)
+    (.seq (copy (.r12, 0) (.r14, 0) (k.len p)) (.seq (.block (setFlag p k)) (.block Verify.epi)))))
 
-/-- Polynomial `i` of `s₁ ‖ s₂ ‖ t₀`, from the private key. -/
-def secretUnpack (P : Prims) (p : Params) (i : Nat) : Prog isa :=
-  bitUnpackAt P (.rbp, (secretPiece p i).1) (secretPiece p i).2.1 (secretPiece p i).2.2.1 (secretPiece p i).2.2.2
-    (slot p.skLen i)
+end
 
-/-- `vg_mldsa*_prepare_verifying_key`. -/
-def preparePublic (P : Prims) (p : Params) : Prog isa := prepare P p.pkLen p.k (publicUnpack P p)
+/-! ## The code every variant shares -/
 
-/-- `vg_mldsa*_prepare_signing_key`. -/
-def prepareSecret (P : Prims) (p : Params) : Prog isa := prepare P p.skLen (p.ℓ + 2 * p.k) (secretUnpack P p)
+/-- The function that decodes the key's polynomials. -/
+def unpackName (P : Prims) : KeyKind → String
+  | .verifying => "vg_mldsa_unpack_t1" ++ P.asfx
+  | .signing => "vg_mldsa_bit_unpack" ++ P.asfx
 
-end VG.Impl.MlDsa.X86_64.PreparedKey
+/-- The functions that differ between the variants, in their slots' order. -/
+def slotNames (P : Prims) (k : KeyKind) : List String :=
+  ["vg_mldsa_ntt" ++ P.nsfx, "vg_mldsa_rej_ntt_poly8" ++ P.sfx, unpackName P k]
+
+/-- The slot of a function, by its number in `Verify.Caller`. -/
+def slotOf : Nat → Nat
+  | 0 => 0
+  | 6 => 1
+  | _ => 2
+
+/-- Calls through the slots, which are above the return address. -/
+abbrev slots : Caller := fun i n c => Verify.slots 8 (slotOf i) n c
+
+/-- `prepare`, calling those functions through slots. -/
+def shared (P : Prims) (p : Params) (k : KeyKind) : Prog isa := prepare P p k slots
+
+/-- A variant's entry: the addresses of its functions in the slots, then the
+shared code, called as `n`. -/
+def entry (n : String) (P : Prims) (p : Params) (k : KeyKind) : Prog isa :=
+  VG.Impl.ForwardCall.X86_64.forwardAt 24 0 (slotNames P k) n (shared P p k)
+
+end PreparedKey
+
+end VG.Impl.MlDsa.X86_64

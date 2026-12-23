@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Framework.TaintSum
 import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
 import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
 import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Row
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.MlDsa.Prepare
 import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
 import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Proof.Framework.AddrArith
@@ -325,6 +327,22 @@ open VG.Proof.MlDsa (HintIs PolyIs polyAt Reduced)
 open VG.Proof.MlDsa.Verify (vZ vRho aSeed vCt)
 open VG.Spec.Sha3 (bytesAt)
 
+/-- Once `Â` is in `scratch`: every entry reduced, and `r11` whether they are those of the standard. -/
+structure VM (p : Params) (STK : Nat) (σ s : State) : Prop where
+  vb : VB p STK σ s
+  red : ∀ r < p.k, ∀ s' < p.ℓ, Reduced s.mem (aA p STK σ r s')
+  ok : ∃ q : Bool, s.gpr .r11 = flag q ∧
+    (q = true → ∀ r < p.k, ∀ s' < p.ℓ,
+      ∃ b : Nat, rejNTTPoly b (aSeed (pkOf p σ) r s') = some (polyAt s.mem (aA p STK σ r s'))) ∧
+    (q = false → ∃ r < p.k, ∃ s' < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (pkOf p σ) r s') = none)
+
+theorem VS.vm {p : Params} {STK : Nat} {σ s : State} (h : VS p STK p.k 0 σ s) : VM p STK σ s := by
+  have dn : ∀ r s', Dn p.k 0 r s' ↔ r < p.k := fun r s' => by simp only [Dn]; omega_using []
+  obtain ⟨q, hq, hok, hbad⟩ := h.ok
+  exact ⟨h.vb, fun r hr s' hs' => h.red r s' hs' ((dn r s').mpr hr), q, hq,
+    fun hq' r hr s' hs' => hok hq' r s' hs' ((dn r s').mpr hr),
+    fun hq' => let ⟨r, s', hs', hd, hn⟩ := hbad hq'; ⟨r, (dn r s').mp hd, s', hs', hn⟩⟩
+
 /-- After the samplers. -/
 structure VS4 (p : Params) (STK : Nat) (σ s : State) : Prop where
   vb : VB p STK σ s
@@ -349,7 +367,7 @@ theorem ball_m {σ : State} :
     show ix Reg.r7 ∈ vWb by decide, by vsep hF, by vsep hF, by vsep hF, hF.ball.1,
     ⟨by rcases hF.ct with e | e | e <;> omega_using [e], by rcases hF.ct with e | e | e <;> omega_using [e], hF.ball.2⟩⟩
 
-theorem ball_ok {σ s : State} (h : VS p STK p.k 0 σ s) :
+theorem ball_ok {σ s : State} (h : VM p STK σ s) :
     WP isa (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) s (VS4 p STK σ) := by
   have hk := hF.k; have hl := hF.l
   have hs := h.vb.vc.site
@@ -375,13 +393,12 @@ theorem ball_ok {σ s : State} (h : VS p STK p.k 0 σ s) :
   have kA4 : ∀ r < p.k, ∀ s' < p.ℓ, polyAt s₄.mem (aA p STK σ r s') = polyAt s₃.mem (aA p STK σ r s') ∧
       (Reduced s₃.mem (aA p STK σ r s') → Reduced s₄.mem (aA p STK σ r s')) := fun r hr s' hs' =>
     ⟨polyAt_keepW hL k₄.frame (by vsep hF) (by decide) rfl, reduced_keepW hL k₄.frame (by vsep hF) (by decide) rfl⟩
-  have dn : ∀ r s', s' < p.ℓ → (Dn p.k 0 r s' ↔ r < p.k) := fun r s' _ => by simp only [Dn]; omega_using []
   obtain ⟨q, hq, hok, hbad⟩ := h.ok
-  refine ⟨kv₄, fun r hr s' hs' => (kA4 r hr s' hs').2 ((kA3 r hr s' hs').2 (h.red r s' hs' ((dn r s' hs').mpr hr))),
+  refine ⟨kv₄, fun r hr s' hs' => (kA4 r hr s' hs').2 ((kA3 r hr s' hs').2 (h.red r hr s' hs')),
     pi.1, ⟨q && decide (s₃.gpr .r0 = 1), ?_, fun hq' => ⟨fun r hr s' hs' => ?_, ?_⟩, fun hq' => ?_⟩⟩
   · rw [r₄, h11₃, hq, flag_and01 q hr01]
   · simp only [Bool.and_eq_true, decide_eq_true_eq] at hq'
-    obtain ⟨b, hb⟩ := hok hq'.1 r s' hs' ((dn r s' hs').mpr hr)
+    obtain ⟨b, hb⟩ := hok hq'.1 r hr s' hs'
     exact ⟨b, by rw [(kA4 r hr s' hs').1, (kA3 r hr s' hs').1]; exact hb⟩
   · simp only [Bool.and_eq_true, decide_eq_true_eq] at hq'
     show ∃ b, _ = some (polyAt s₄.mem (lpa (vlay p STK σ) pC))
@@ -391,8 +408,7 @@ theorem ball_ok {σ s : State} (h : VS p STK p.k 0 σ s) :
     · rw [h0] at hq'; exact absurd hq'.2 (by decide)
   · simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not] at hq'
     rcases hq' with hq' | hq'
-    · obtain ⟨r, s', hs', hd, hn⟩ := hbad hq'
-      exact .inl ⟨r, (dn r s' hs').mp hd, s', hs', hn⟩
+    · exact .inl (hbad hq')
     · rcases hout with ⟨h1, _⟩ | ⟨_, hn⟩
       · exact absurd h1 hq'
       · exact .inr (Option.map_eq_none_iff.mp hn)
@@ -402,7 +418,7 @@ theorem ballTail_taint : (VG.Arm.taint.check (Taint.ofRegs [.r7]) (.seq (.block 
     (VG.Taint.hintOf VG.Arm.taint (Taint.ofRegs [.r7]) (.seq (.block and11) (mask (sc 0))))).isSome = true :=
   vAndMask_taint 15 (by decide)
 
-theorem ball_piece : VPiece p STK (VS p STK p.k 0) (VS4 p STK) (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) := by
+theorem ball_piece : VPiece p STK (VM p STK) (VS4 p STK) (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC) := by
   have hk := hF.k
   refine ⟨fun _ _ _ h => ball_ok hP hF hS h, ?_⟩
   unfold sampled ballAt
@@ -433,9 +449,89 @@ theorem rho_piece :
     · rfl
   exact rho_ok hF ⟨h.vc, h.hint, h.z, hz⟩ (by rw [h.r11, hz]; rfl)
 
+omit hP hF hS in
+theorem v2_vb {σ s : State} (h : V2 p STK p.ℓ σ s) (hn : flag (zOk p σ p.ℓ) ≠ 0) :
+    VB p STK σ s ∧ s.gpr .r11 = 1 := by
+  have hz : zOk p σ p.ℓ = true := by
+    cases e : zOk p σ p.ℓ
+    · rw [e] at hn; exact absurd rfl hn
+    · rfl
+  exact ⟨⟨h.vc, h.hint, h.z, hz⟩, by rw [h.r11, hz]; rfl⟩
+
+/-- After the first `n` rows of `Â` are copied from the key. -/
+structure VR (p : Params) (STK n : Nat) (σ s : State) : Prop where
+  vb : VB p STK σ s
+  r11 : s.gpr .r11 = 1
+  rows : ∀ r < n, bytesAt s.mem (aA p STK σ r 0) (1024 * p.ℓ) =
+    bytesAt σ.mem (State.addr (stackArg σ 0) + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + 1))) (1024 * p.ℓ)
+
+omit hP hF hS in
+theorem rowA_le {r : Nat} (hr : r < p.k) (hl : 0 < p.ℓ) : 1024 * ((p.ℓ + 1) * r + 1) + 1024 * p.ℓ ≤ rowB p := by
+  have := row_le (p := p) hr (i := p.ℓ) (by omega_using [])
+  omega_using [this, hl]
+
+omit hP hF hS in
+theorem encA {r : Nat} (hF : VFacts p) (hr : r < p.k) :
+    encodable (BitVec.ofNat 32 (1024 * ((p.ℓ + 1) * r + 1))) = true ∧ encodable (BitVec.ofNat 32 (oP (20 + 8 * r))) = true ∧
+      encodable (BitVec.ofNat 32 (1024 * p.ℓ / 4)) = true := by
+  have hl := hF.l; have hk := hF.k
+  have hle := rowA_le hr (by omega_using [hl])
+  have hB := rowB_le hF
+  refine ⟨enc1024 _ (by omega_using [hle, hB, hl]), ?_, encW _ (by omega_using [hl])⟩
+  rw [show oP (20 + 8 * r) = 1024 * (28 + 8 * r) by simp only [oP]; omega_using []]
+  exact enc1024 _ (by omega_using [hr, hk])
+
+omit hP hS in
+theorem restoreA_piece {r : Nat} (hr : r < p.k) :
+    VPiece p STK (fun σ s => VR p STK r σ s ∧ stackArg σ 0 ≠ 0) (fun σ s => VR p STK (r + 1) σ s ∧ stackArg σ 0 ≠ 0)
+      (restoreA p r) := by
+  have hl := hF.l; have hk := hF.k
+  obtain ⟨e1, e2, e3⟩ := encA hF hr
+  refine ⟨fun σ s hp ⟨h, hne⟩ => ?_, ?_⟩
+  · refine WP.mono (copyKey_ok hp hne h.vb.vc e1 e2 e3 (by omega_using [hl]) (by omega_using []) (rowA_le hr (by omega_using [hl]))
+      ⟨rfl, by vsep hF⟩) fun s' ⟨k', hb⟩ => ⟨⟨h.vb.keep hF k' (by vsep hF [vcChk]) (by vsep hF) (fun i hi => by vsep hF),
+        by rw [k'.cs .r11 (by decide) (by decide), h.r11], fun r' hr' => ?_⟩, hne⟩
+    rcases (by omega_using [hr'] : r' < r ∨ r' = r) with hr' | rfl
+    · exact (bytes_keepW h.vb.vc.site.ok k'.frame (i := 0) (o := oP (20 + 8 * r' + 0)) (l := 1024 * p.ℓ) (by vsep hF)
+        (by decide) (by omega_using [hl])).trans (h.rows r' hr')
+    · exact hb
+  · intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨σ₁, σ₂, _, _, pub, ⟨h₁, _⟩, ⟨h₂, _⟩⟩ x₁ x₂
+    refine copyKey_tr (Q := fun a b => a = s₁ ∧ b = s₂) e1 e2 e3 (fun a b ⟨ea, eb⟩ => ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ x₁ x₂
+    subst ea eb
+    exact ⟨by rw [h₁.vb.vc.r8, h₂.vb.vc.r8, pub.2.2.2.2.2.2.2.2], by rw [h₁.vb.vc.site.r7, h₂.vb.vc.site.r7, vlay_pub pub]⟩
+
+omit hP hF hS in
+/-- The rows copied from a matrix key are `Â`. -/
+theorem VR.vm {σ s : State} (hp : VPre p STK σ) (hne : stackArg σ 0 ≠ 0) (h : VR p STK p.k σ s) : VM p STK σ s := by
+  obtain ⟨-, -, -, hrows⟩ := hp.cache hne
+  obtain ⟨A, hA, hM⟩ := VG.Proof.MlDsa.MatrixKey.rows_of hrows
+  have hP : ∀ r < p.k, ∀ c < p.ℓ, PolyIs s.mem (aA p STK σ r c) (A r c) := fun r hr c hc => by
+    have q := VG.Proof.MlDsa.Prepare.polyIs_copy (h.rows r hr) (o := 1024 * c) (by omega_using [hc]) (f := A r c) (by
+      have := (hM r hr).2 c hc
+      rw [add_ofNat_add]
+      rwa [Nat.mul_add 1024 _ c] at this)
+    rw [aA, Lay.A, add_ofNat_add] at q
+    rw [aA, Lay.A]
+    rwa [show oP (20 + 8 * r + 0) + 1024 * c = oP (20 + 8 * r + c) by simp only [oP]; omega_using []] at q
+  refine ⟨h.vb, fun r hr c hc => (hP r hr c hc).1, true, h.r11, fun _ r hr c hc => ⟨Spec.MlDsa.maxBounds.rejNTT, ?_⟩, nofun⟩
+  rw [show polyAt s.mem (aA p STK σ r c) = A r c from (hP r hr c hc).2]
+  have := hA r hr c hc
+  rwa [VG.Proof.MlDsa.MatrixKey.rho_public] at this
+
+theorem matrix_piece :
+    VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VM p STK) (matrix P p) := by
+  refine ifR8_piece (fun _ _ _ h => h.1.vc.r8) (fun _ _ a b h => ⟨⟨h.1.vc.congr (fun _ _ => rfl) rfl rfl rfl rfl, h.1.hint,
+    h.1.z, h.1.r11⟩, h.2⟩) ?_ (Piece.mono ((rho_piece hF).seq (rows_piece hP hF hS)) (fun _ _ _ h => h.1) fun _ _ _ h => h.vm)
+  refine Piece.mono (Piece.seqR (I := fun r σ s => VR p STK r σ s ∧ stackArg σ 0 ≠ 0) p.k 0
+    fun r _ hr => restoreA_piece hF (by omega_using [hr])) (fun _ _ _ ⟨h, hne⟩ => ?_) fun σ s hp ⟨h, hne⟩ => ?_
+  · obtain ⟨hv, h11⟩ := v2_vb h.1 h.2
+    exact ⟨⟨hv, h11, fun _ h => absurd h (Nat.not_lt_zero _)⟩, hne⟩
+  · rw [Nat.zero_add] at h
+    exact h.vm hp hne
+
 theorem samples_piece :
     VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VS4 p STK) (samples P p) :=
-  (rho_piece hF).seq ((rows_piece hP hF hS).seq (ball_piece hP hF hS))
+  (matrix_piece hP hF hS).seq (ball_piece hP hF hS)
 
 end
 

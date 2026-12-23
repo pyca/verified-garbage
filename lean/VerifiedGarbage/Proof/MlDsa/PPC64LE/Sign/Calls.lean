@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Copy
-import VerifiedGarbage.Proof.MlDsa.PPC64LE.PreparedKey
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.Unpack
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.Pro
 import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 import VerifiedGarbage.Proof.MlKem.KPke
@@ -36,7 +36,7 @@ meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Mono
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Copy
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.BitPack
-meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.PreparedKey
+meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.Unpack
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.Pro
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Decode
 meta import VerifiedGarbage.Proof.MlDsa.Sign.Iter

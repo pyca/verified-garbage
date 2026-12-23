@@ -17,11 +17,10 @@
 /// `verify_message_cached` functions (which takes the hash `tr` of the public key the
 /// `VerifyingKey` keeps, from `keygen` or from `pk_tr`), its `sign` and
 /// `verify` functions (which take a precomputed `μ`) and its sizes; and its
-/// `PreparedSigningKey` and `PreparedVerifyingKey`, which on AArch64, 32-bit
-/// ARM, x86-64, x86, RISC-V and PPC64LE keep the prepared key that
-/// `prepare_sign` and `prepare_verify` write and sign and verify with it
-/// (`sign_message_prepared`, `verify_message_prepared`), and elsewhere sign
-/// and verify as the keys they were prepared from do.
+/// `PreparedSigningKey` and `PreparedVerifyingKey`, which keep the prepared
+/// key that `prepare_sign` and `prepare_verify` write, the matrix `Â`
+/// included, and sign and verify with it (`sign_message_prepared`,
+/// `verify_message_prepared`).
 macro_rules! ml_dsa {
     (
         name: $name:literal,
@@ -369,14 +368,14 @@ macro_rules! ml_dsa {
                 let dit = $crate::dit::public($crate::dit::Why::PublicKey);
                 let mut prepared = $crate::align::CacheAligned([0u8; $prepared_pk]);
                 // The verified contract accepts arbitrary initial scratch bytes.
-                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; 128]>::uninit());
+                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
                 // SAFETY: `self.bytes`, `prepared` and `work` are valid
                 // for reads (and, for the last two, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
                 // overlap each other or the stack, or wrap around the end
                 // of the address space. `prepare_verify` writes the
                 // prepared key of `self.bytes` to `prepared`
-                // (`VG.Spec.MlDsa.preparePublicKeyContract`).
+                // (`VG.Spec.MlDsa.preparePublicKeyMatrixContract`).
                 unsafe { $prepare_verify(dit, &self.bytes, &mut prepared.0, work.0.as_mut_ptr()) };
                 $PreparedVerifyingKey { prepared, key: self }
             }
@@ -391,7 +390,7 @@ macro_rules! ml_dsa {
         )]
         pub struct $PreparedVerifyingKey {
             // The prepared key of `key.bytes`, which `prepare_verify` wrote
-            // (`VG.Spec.MlDsa.PreparedPublicKey`), never changed since.
+            // (`VG.Spec.MlDsa.MatrixPublicKey`), never changed since.
             prepared: $crate::align::CacheAligned<[u8; $prepared_pk]>,
             key: $VerifyingKey,
         }
@@ -457,14 +456,14 @@ macro_rules! ml_dsa {
                 $crate::dit::enter!(dit);
                 let mut prepared = $crate::align::CacheAligned([0u8; $prepared_sk]);
                 // The verified contract accepts arbitrary initial scratch bytes.
-                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; 128]>::uninit());
+                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
                 // SAFETY: `self.sk`, `prepared` and `work` are valid for
                 // reads (and, for the last two, writes) of their sizes;
                 // they are distinct Rust objects, so they do not overlap
                 // each other or the stack, or wrap around the end of the
                 // address space. `prepare_sign` writes the prepared key of
                 // `self.sk` to `prepared`
-                // (`VG.Spec.MlDsa.prepareSecretKeyContract`).
+                // (`VG.Spec.MlDsa.prepareSecretKeyMatrixContract`).
                 unsafe { $prepare_sign(dit, &self.sk, &mut prepared.0, work.0.as_mut_ptr()) };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut work));
                 $PreparedSigningKey { prepared, key: self }
@@ -480,7 +479,7 @@ macro_rules! ml_dsa {
         )]
         pub struct $PreparedSigningKey {
             // The prepared key of `key.sk`, which `prepare_sign` wrote
-            // (`VG.Spec.MlDsa.PreparedSecretKey`), never changed since.
+            // (`VG.Spec.MlDsa.MatrixSecretKey`), never changed since.
             prepared: $crate::align::CacheAligned<[u8; $prepared_sk]>,
             key: $SigningKey,
         }

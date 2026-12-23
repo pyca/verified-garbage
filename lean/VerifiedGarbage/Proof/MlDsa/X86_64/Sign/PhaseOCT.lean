@@ -1042,7 +1042,7 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
     unfold Impl.MlDsa.X86_64.Sign.sign
     refine WP.seq (WP.mono_syms (pro_ok hpre hsz.1) fun s₁ ⟨h₁, _, hf₁, h15⟩ hy₁ => ?_)
     have S1 := entry_st hP h3 hpre h₁ hf₁ hy₁
-    refine WP.seq (WP.mono (expandA_ok hP ha S1 h15) fun s₂ h₂ => ?_)
+    refine WP.seq (WP.mono (matrix_ok hP ha (mxChk_ok h3) (pkChk_ok h3) hpre S1 h15) fun s₂ h₂ => ?_)
     refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D SL σ) from ?_) fun s₄ h₄ => ?_)
     · unfold ifOk
       refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_

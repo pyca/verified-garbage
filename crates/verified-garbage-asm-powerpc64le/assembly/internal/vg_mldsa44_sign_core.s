@@ -10,7 +10,7 @@ vg_mldsa44_sign_core:
 	std %r0, 32(%r1)
 	addi %r8, %r3, 0
 	li %r9, 0
-	bl {vg_mldsa44_sign_with_cache}
+	bl {vg_mldsa44_sign_with_rows}
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0

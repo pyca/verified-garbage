@@ -1,6 +1,11 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Arith
+public import VerifiedGarbage.Impl.MlDsa.PPC64LE.PreparedKey.Entry
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
+public import VerifiedGarbage.Proof.MlDsa.RowsContract
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Base
+import VerifiedGarbage.Proof.MlKem.Mem
 public import VerifiedGarbage.Proof.Framework.PPC64LE.CallAny
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -114,9 +119,9 @@ end
 /-!
 # ML-DSA on PPC64LE: the kernels' frames
 
-A kernel with a cache (`vg_mldsa*_sign_with_cache`,
-`vg_mldsa*_verify_with_cache`) is `saving (mov r14, a; mov r15, b; body)`:
-the frames saving `r14` and `r15` (`Arith.saving`), the cache's pointer (in
+A kernel with rows (`vg_mldsa*_sign_with_rows`,
+`vg_mldsa*_verify_with_rows`) is `saving (mov r14, a; mov r15, b; body)`:
+the frames saving `r14` and `r15` (`Arith.saving`), the rows' pointer (in
 `a`) and length (in `b`) moved there, and the function's body, which runs
 from `kSt a b σ₀`. If the body keeps the registers our caller expects us to
 keep, for that state, so does the kernel, and its result and memory are the
@@ -126,13 +131,14 @@ the body from those states do (`kernel_tr`): a frame's push makes its
 (`framed`) do not need, and a run with more permissions leaks the same
 (`relct_frameN`, by `Exec.widen` and determinism).
 
-An entry (`vg_mldsa*_sign`, `vg_mldsa*_sign_prepared`, …) is `entryCode mv
+An entry (`vg_mldsa*_sign`, `vg_mldsa*_sign_prepared_matrix`, …) is `entryCode mv
 name code`: the link register saved in a frame (through `r0`), the moves
 `mv` of the kernel's extra arguments, a call of the kernel, and the link
 register restored. With the kernel verified, the entry keeps what our caller
 expects and has the kernel's result and memory (`entry_wp`), and two runs
 leak the same if the kernel's preconditions and public data hold of the
-calls (`entry_tr`).
+calls (`entry_tr`). Its moves are the rows' arguments (`rowArgs_ok`,
+`rowArgs_tr`), from the flag and the rows of the key (`rows_held`).
 -/
 
 @[expose] public section
@@ -147,7 +153,7 @@ open VG.Impl.Sha3.PPC64LE.Stream (mov)
 def kSt (a b : Reg) (σ₀ : State) : State :=
   ((framed .r15 (framed .r14 σ₀)).write .r14 (σ₀.gpr a)).write .r15 (σ₀.gpr b)
 
-/-- The moves of the cache's pointer and length. -/
+/-- The moves of the rows' pointer and length. -/
 abbrev kMovs (a b : Reg) : List Instr := [mov .r14 a, mov .r15 b]
 
 theorem kMovs_ok {a b : Reg} (ha : a ≠ .r0) (hb : b ≠ .r0) (hb14 : b ≠ .r14) (s : State) :
@@ -314,25 +320,27 @@ section
 variable {mv : List Instr} {name : String} {code : Prog isa} {k : Contract isa}
   (hv : ∀ s, k.pre s → ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ k.post s s')
   (hdc : sdepth code + 48 < 2 ^ 64)
-  {F : State → State} (hmv : ∀ u, WP isa (.block mv) u (· = F u)) (hF : MvOk F)
-include hv hdc hmv hF
+  {F : State → State} (hF : MvOk F)
+include hv hdc hF
 
 /-- The frame of an entry, from the state after `mflr`. -/
-theorem entry_inner {s₀ : State} {rd wr : List Region} {R : Mem → BitVec 64 → Prop}
+theorem entry_inner {s₀ : State} (hmv : WP isa (.block mv) (eSt s₀) (· = F (eSt s₀))) {rd wr : List Region}
+    {R : Mem → BitVec 64 → Prop}
     (hpre : k.pre ((F (eSt s₀)).callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s₀.rd ++ s₀.wr)) (hw : Covers wr s₀.wr)
     (hQ : ∀ s' : State, k.post ((F (eSt s₀)).callEntry.withRegions rd wr) (s'.withRegions rd wr) →
       R s'.mem (s'.gpr .r3)) :
     WP isa (.seq (.block mv) (.call name code)) (eSt s₀) fun s' =>
       (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ R s'.mem (s'.gpr .r3) := by
-  refine WP.seq (WP.mono (hmv _) fun u e => ?_)
+  refine WP.seq (WP.mono hmv fun u e => ?_)
   subst e
   refine WP.callAny hv hpre (by rw [hF.rd, hF.wr]; exact hc) (by rw [hF.wr]; exact hw)
     (fun s' _ _ _ _ hcs hp => ⟨fun r hr => ?_, hQ s' hp⟩) (by omega_using [hdc])
   rw [hcs r hr, hF.pres _ r hr, eSt_gpr s₀ (fun e => by subst e; simp [preserved] at hr)]
 
 /-- An entry: the kernel's result and memory, and the registers kept. -/
-theorem entry_wp {s₀ : State} {rd wr : List Region} {R : Mem → BitVec 64 → Prop}
+theorem entry_wp {s₀ : State} (hmv : WP isa (.block mv) (eSt s₀) (· = F (eSt s₀))) {rd wr : List Region}
+    {R : Mem → BitVec 64 → Prop}
     (hsp : 48 ≤ s₀.sp.toNat) (hd : ∀ X ∈ s₀.wr, Region.Disjoint ⟨s₀.sp - 48 + 32, 16⟩ X)
     (hpre : k.pre ((F (eSt s₀)).callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s₀.rd ++ s₀.wr)) (hw : Covers wr s₀.wr)
@@ -341,7 +349,7 @@ theorem entry_wp {s₀ : State} {rd wr : List Region} {R : Mem → BitVec 64 →
     (hRf : ∀ m m' r, Frame [below s₀.sp 48] m m' → R m r → R m' r) :
     WP isa (entryCode mv name code) s₀ fun s' => PPC64LE.target.abiPreserved s₀ s' ∧ R s'.mem (s'.gpr .r3) := by
   refine WP.seq (WP.cons exec_mflr (WP.block_nil ?_))
-  refine WP.seq (WP.frameRegAny (r := .r0) hsp hd (WP.mono (entry_inner hv hdc hmv hF hpre hc hw hQ)
+  refine WP.seq (WP.frameRegAny (r := .r0) hsp hd (WP.mono (entry_inner hv hdc hF hmv hpre hc hw hQ)
     fun s' ⟨hp, hR⟩ m _ fl => ?_) (by simp only [sdepth, Nat.zero_max]; omega_using [hdc]))
   refine WP.cons exec_mtlr (WP.block_nil ⟨⟨fun r hr => ?_, rfl, ?_⟩, ?_⟩)
   · show (s'.write .r0 _).gpr r = s₀.gpr r
@@ -355,8 +363,9 @@ theorem entry_wp {s₀ : State} {rd wr : List Region} {R : Mem → BitVec 64 →
 
 /-- Two runs of an entry leak the same if the kernel's preconditions and
 public data hold of their calls. -/
-theorem entry_tr (hct : ConstantTime isa k.pre k.pub code) (hnm : mv.all VG.Proof.Sha3.PPC64LE.Pieces.noMem = true)
-    {P : State → State → Prop} {rd wr : State → List Region} (hsp : ∀ x y, P x y → x.sp = y.sp)
+theorem entry_tr (hct : ConstantTime isa k.pre k.pub code) {P : State → State → Prop}
+    (hmv : ∀ x : State, (∃ y, P x y ∨ P y x) → WP isa (.block mv) (eSt x) (· = F (eSt x)))
+    (hmt : RelCT isa (fun u v => ∃ x y, P x y ∧ u = eSt x ∧ v = eSt y) (.block mv) fun _ _ => True) {rd wr : State → List Region} (hsp : ∀ x y, P x y → x.sp = y.sp)
     (hok : ∀ x : State, (∃ y, P x y ∨ P y x) → 48 ≤ x.sp.toNat ∧ (∀ X ∈ x.wr, Region.Disjoint ⟨x.sp - 48 + 32, 16⟩ X) ∧
       k.pre ((F (eSt x)).callEntry.withRegions (rd x) (wr x)) ∧ Covers (rd x ++ wr x) (x.rd ++ x.wr) ∧
       Covers (wr x) x.wr)
@@ -366,7 +375,7 @@ theorem entry_tr (hct : ConstantTime isa k.pre k.pub code) (hnm : mv.all VG.Proo
   have inner (x : State) (h : (∃ y, P x y ∨ P y x)) :
       ∃ Q, WP isa (.seq (.block mv) (.call name code)) (eSt x) Q := by
     obtain ⟨_, _, a, b, c⟩ := hok x h
-    exact ⟨_, entry_inner hv hdc hmv hF (R := fun _ _ => True) a b c fun _ _ => trivial⟩
+    exact ⟨_, entry_inner hv hdc hF (hmv x h) (R := fun _ _ => True) a b c fun _ _ => trivial⟩
   refine RelCT.seq (RelCT.wpDep (F := fun (x x1 : State) => x1 = x.write .r0 x.lr)
     (VG.Proof.Sha3.PPC64LE.Pieces.relct_noMem rfl)
     fun x y _ => ⟨WP.cons exec_mflr (WP.block_nil rfl), WP.cons exec_mflr (WP.block_nil rfl)⟩)
@@ -375,8 +384,11 @@ theorem entry_tr (hct : ConstantTime isa k.pre k.pub code) (hnm : mv.all VG.Proo
     (fun a b ⟨_, x, y, h, ea, eb⟩ => by subst ea eb; exact hsp x y h)
     (fun a b ⟨_, x, y, h, ea, eb⟩ => by
       subst ea eb; exact ⟨inner x ⟨y, .inl h⟩, inner y ⟨x, .inr h⟩⟩) ?_
-  refine RelCT.seq (RelCT.wpDep (F := fun (u u' : State) => u' = F u) (VG.Proof.Sha3.PPC64LE.Pieces.relct_noMem hnm)
-    fun u v _ => ⟨hmv u, hmv v⟩) (RelCT.callEx hv hct fun a b h => ?_)
+  refine RelCT.seq (RelCT.wpDep (F := fun (u u' : State) => u' = F u)
+    (RelCT.mono hmt (fun u v ⟨a', b', ⟨_, x, y, hxy, ea, eb⟩, eu, ev⟩ => by
+      subst ea eb eu ev; exact ⟨x, y, hxy, rfl, rfl⟩) fun _ _ h => h)
+    fun u v ⟨a', b', ⟨_, x, y, hxy, ea, eb⟩, eu, ev⟩ => by
+      subst ea eb eu ev; exact ⟨hmv x ⟨y, .inl hxy⟩, hmv y ⟨x, .inr hxy⟩⟩) (RelCT.callEx hv hct fun a b h => ?_)
   obtain ⟨-, u, v, ⟨a', b', ⟨-, x, y, hxy, ea, eb⟩, eu, ev⟩, e₁, e₂⟩ := h
   subst ea eb eu ev e₁ e₂
   obtain ⟨_, _, px, cx, wx⟩ := hok x ⟨y, .inl hxy⟩
@@ -387,129 +399,191 @@ theorem entry_tr (hct : ConstantTime isa k.pre k.pub code) (hnm : mv.all VG.Proo
 end
 
 
-/-! ## The frames of the key preparations -/
+/-! ## The rows' arguments of an entry -/
 
-/-- The link register saved in a frame (through `r0`), then frames saving
-`r30` and `r31`, around `body`. -/
-abbrev frames3 (body : Prog isa) : Prog isa :=
-  .seq (.block [.mflr .r0]) (.seq (.frame (.push .r0) (.frame (.push .r30) (.frame (.push .r31) body (.pop .r31))
-    (.pop .r30)) (.pop .r0)) (.block [.mtlr .r0]))
+open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa.PPC64LE.PreparedKey (rowArgs rowBytes)
+open VG.Spec.MlDsa (Params Poly matrixKeyRows matrixKeyBytes mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.Sha3 (bytesAt)
+open VG.PPC64LE.RegUpd (gpr_write_self gpr_write_of_ne)
 
-/-- The state `frames3`'s body starts in. -/
-def f3St (s₀ : State) : State := framed .r31 (framed .r30 (eSt s₀))
+/-- The flag of the key at `r3`. -/
+abbrev flagOf (len : Nat) (kf : KeyForm) (s : State) : BitVec 64 := keyFlag len kf s.mem (s.gpr .r3)
 
-theorem f3St_gpr (s₀ : State) {r : Reg} (h : r ≠ .r0) : (f3St s₀).gpr r = s₀.gpr r := eSt_gpr s₀ h
-theorem f3St_sp (s₀ : State) : (f3St s₀).sp = s₀.sp - 48 - 48 - 48 := rfl
-theorem f3St_mem (s₀ : State) (_h : 144 ≤ s₀.sp.toNat) : Frame [below s₀.sp 144] s₀.mem (f3St s₀).mem := by
-  have c : ∀ d : Nat, d + 8 ≤ 144 → (below s₀.sp 144).Contains (s₀.sp - 144 + BitVec.ofNat 64 d) 8 := fun d hd =>
-    Offset.contains_base _ hd (by omega_using [hd])
-  have e : ∀ d : Nat, d < 144 → s₀.sp - 144 + BitVec.ofNat 64 d = s₀.sp - BitVec.ofNat 64 (144 - d) := fun d hd => by
-    bv_omega
-  refine Frame.trans (eSt_mem s₀ |>.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩) ?_
-  · rw [List.mem_singleton] at hr; subst hr
-    exact below_sub (by omega_using []) (by omega_using [])
-  · show Frame _ _ ((((((eSt s₀).mem.write ((eSt s₀).sp - 48) 8 (eSt s₀).sp).write ((eSt s₀).sp - 48 + 32) 8
-      ((eSt s₀).gpr .r30)).write ((eSt s₀).sp - 48 - 48) 8 ((eSt s₀).sp - 48)).write ((eSt s₀).sp - 48 - 48 + 32) 8
-      ((framed .r30 (eSt s₀)).gpr .r31)))
-    rw [eSt_sp]
-    have e1 : s₀.sp - 48 - 48 = s₀.sp - 144 + BitVec.ofNat 64 48 := by bv_omega
-    have e2 : s₀.sp - 48 - 48 + 32 = s₀.sp - 144 + BitVec.ofNat 64 80 := by bv_omega
-    have e3 : s₀.sp - 48 - 48 - 48 = s₀.sp - 144 + BitVec.ofNat 64 0 := by bv_omega
-    have e4 : s₀.sp - 48 - 48 - 48 + 32 = s₀.sp - 144 + BitVec.ofNat 64 32 := by bv_omega
-    rw [e4, e3, e2, e1]
-    exact ((((Frame.refl _ _).write (List.mem_singleton_self _) _ (c 48 (by omega_using []))).write
-      (List.mem_singleton_self _) _ (c 80 (by omega_using []))).write (List.mem_singleton_self _) _ (c 0 (by omega_using []))).write
-      (List.mem_singleton_self _) _ (c 32 (by omega_using []))
+/-- Where the rows are in a key. -/
+def rowsOff (len : Nat) : KeyForm → Nat
+  | .encoded => 0
+  | .matrix => matrixKeyRows len
 
-theorem frames3_slots (sp : Addr) (_h : 144 ≤ sp.toNat) :
-    Region.Sub ⟨sp - 48 + 32, 16⟩ (below sp 144) ∧ Region.Sub ⟨sp - 48 - 48 + 32, 16⟩ (below sp 144) ∧
-      Region.Sub ⟨sp - 48 - 48 - 48 + 32, 16⟩ (below sp 144) := by
-  refine ⟨fun x hx => ?_, fun x hx => ?_, fun x hx => ?_⟩ <;>
-    simp only [Region.Contains] at hx ⊢ <;> bv_omega
+/-- The rows' length, of a key with the flag `f`. -/
+def rowsLen (p : Params) (f : BitVec 64) : BitVec 64 := f * BitVec.ofNat 64 (rowBytes p)
 
-/-- `frames3`: the body's memory, and the registers our caller expects us to keep. -/
-theorem frames3_wp {body : Prog isa} {s₀ : State} {R : Mem → Prop}
-    (hsp : 144 ≤ s₀.sp.toNat) (hd : ∀ X ∈ s₀.wr, (below s₀.sp 144).Disjoint X) (hn : sdepth body + 144 < 2 ^ 64)
-    (hb : WP isa body (f3St s₀) fun s' => (∀ r ∈ preserved, r ≠ .r30 → r ≠ .r31 → s'.gpr r = s₀.gpr r) ∧
-      R s'.mem)
-    (hRf : ∀ m m', Frame [below s₀.sp 144] m m' → R m → R m') :
-    WP isa (frames3 body) s₀ fun s' => PPC64LE.target.abiPreserved s₀ s' ∧ R s'.mem := by
-  obtain ⟨sl1, sl2, sl3⟩ := frames3_slots s₀.sp hsp
-  have h1 : 48 ≤ (s₀.sp - 48).toNat := by bv_omega
-  have h2 : 48 ≤ (s₀.sp - 48 - 48).toNat := by bv_omega
-  refine WP.seq (WP.cons exec_mflr (WP.block_nil ?_))
-  refine WP.seq (WP.frameRegAny (r := .r0) (s₀ := s₀.write .r0 s₀.lr) (by show 48 ≤ s₀.sp.toNat; omega_using [hsp])
-    (fun X hX => (hd X hX).sub_left sl1) ?_ (by simp only [sdepth, Instr.frameBytes]; omega_using [hn]))
-  refine WP.frameRegAny (r := .r30) (by exact h1) (fun X hX => (hd X hX).sub_left sl2) ?_
-    (by simp only [sdepth, Instr.frameBytes]; omega_using [hn])
-  refine WP.frameRegAny (r := .r31) (by exact h2) (fun X hX => (hd X hX).sub_left sl3) ?_ (by omega_using [hn])
-  -- The pops lose the frames' bytes, which `R` does not depend on.
-  obtain fs : ∀ a, a = 48 ∨ a = 96 ∨ a = 144 → Region.Sub ⟨s₀.sp - BitVec.ofNat 64 a, 48⟩ (below s₀.sp 144) :=
-    fun a ha => by
-      rcases ha with rfl | rfl | rfl <;> exact fun x hx => by simp only [Region.Contains] at hx ⊢; bv_omega
-  obtain e₂ : (framed .r0 (s₀.write .r0 s₀.lr)).sp - 48 = s₀.sp - BitVec.ofNat 64 96 := by show s₀.sp - 48 - 48 = _; bv_omega
-  obtain e₃ : (framed .r30 (framed .r0 (s₀.write .r0 s₀.lr))).sp - 48 = s₀.sp - BitVec.ofNat 64 144 := by
-    show s₀.sp - 48 - 48 - 48 = _; bv_omega
-  refine WP.mono hb fun s' ⟨hk, hR⟩ m₃ u₃ f₃ m₂ u₂ f₂ m₁ u₁ f₁ =>
-    WP.cons exec_mtlr (WP.block_nil ⟨⟨fun r hr => ?_, rfl, ?_⟩, ?_⟩)
-  rotate_left 2
-  · rw [e₃] at f₃
-    rw [e₂] at f₂
-    exact hRf _ _ (f₁.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact fs 48 (.inl rfl)⟩)
-      (hRf _ _ (f₂.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact fs 96 (.inr (.inl rfl))⟩)
-      (hRf _ _ (f₃.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact fs 144 (.inr (.inr rfl))⟩) hR))
-  · simp only [State.write]
-    by_cases h0 : r = .r0
-    · subst h0; simp [preserved] at hr
-    · by_cases h30 : r = .r30
-      · subst h30; simp [framed]
-      · by_cases h31 : r = .r31
-        · subst h31; simp [framed]
-        · simp only [h0, h30, h31, ite_false]
-          exact hk r hr h30 h31
-  · simp [State.write, framed]
+/-- What the proofs use of a parameter set and the length of an encoded key. -/
+structure EFacts (p : Params) (len : Nat) : Prop where
+  l : len < 2 ^ 15 ∧ len % 4 = 0
+  rows : matrixKeyRows len < 2 ^ 15
+  bytes : rowBytes p < 2 ^ 31
 
-/-- Two runs of `frames3` leak the same if the runs of its body do, and the
-body runs from the states each starts in. -/
-theorem frames3_tr {body : Prog isa} {P : State → State → Prop} (hsp : ∀ x y, P x y → x.sp = y.sp)
-    (hok : ∀ x : State, (∃ y, P x y ∨ P y x) → 144 ≤ x.sp.toNat ∧ (∀ X ∈ x.wr, (below x.sp 144).Disjoint X) ∧
-      ∃ Q, WP isa body (f3St x) Q)
-    (hn : sdepth body + 144 < 2 ^ 64)
-    (hb : RelCT isa (fun u v => ∃ x y, P x y ∧ u = f3St x ∧ v = f3St y) body fun _ _ => True) :
-    RelCT isa P (frames3 body) fun _ _ => True := by
-  have w31 (x : State) (hx : ∃ y, P x y ∨ P y x) :
-      ∃ Q, WP isa (.frame (.push .r31) body (.pop .r31)) (framed .r30 (eSt x)) Q := by
-    obtain ⟨hsp, hd, Q, hq⟩ := hok x hx
-    obtain ⟨-, -, sl3⟩ := frames3_slots x.sp hsp
-    exact ⟨_, WP.frameRegAny (r := .r31) (Q := fun _ => True) (by show 48 ≤ (x.sp - 48 - 48).toNat; bv_omega)
-      (fun X hX => (hd X hX).sub_left sl3) (WP.mono hq fun _ _ _ _ _ => trivial) (by omega_using [hn])⟩
-  have w30 (x : State) (hx : ∃ y, P x y ∨ P y x) :
-      ∃ Q, WP isa (.frame (.push .r30) (.frame (.push .r31) body (.pop .r31)) (.pop .r30)) (eSt x) Q := by
-    obtain ⟨hsp, hd, -⟩ := hok x hx
-    obtain ⟨-, sl2, -⟩ := frames3_slots x.sp hsp
-    obtain ⟨Q, hq⟩ := w31 x hx
-    exact ⟨_, WP.frameRegAny (r := .r30) (Q := fun _ => True) (by show 48 ≤ (x.sp - 48).toNat; bv_omega)
-      (fun X hX => (hd X hX).sub_left sl2) (WP.mono hq fun _ _ _ _ _ => trivial)
-      (by simp only [sdepth, Instr.frameBytes]; omega_using [hn])⟩
-  refine RelCT.seq (RelCT.wpDep (F := fun (x x1 : State) => x1 = x.write .r0 x.lr)
-    (VG.Proof.Sha3.PPC64LE.Pieces.relct_noMem rfl)
-    fun x y _ => ⟨WP.cons exec_mflr (WP.block_nil rfl), WP.cons exec_mflr (WP.block_nil rfl)⟩)
-    (RelCT.seq (Q := fun _ _ => True) ?_ (VG.Proof.Sha3.PPC64LE.Pieces.relct_noMem (P := fun _ _ => True) rfl))
-  refine relct_frameN (P := fun a b => True ∧ ∃ x y, P x y ∧ a = x.write .r0 x.lr ∧ b = y.write .r0 y.lr)
-    (fun a b ⟨_, x, y, h, ea, eb⟩ => by subst ea eb; exact hsp x y h)
-    (fun a b ⟨_, x, y, h, ea, eb⟩ => by subst ea eb; exact ⟨w30 x ⟨y, .inl h⟩, w30 y ⟨x, .inr h⟩⟩) ?_
-  refine relct_frameN (fun u v ⟨a, b, ⟨_, x, y, h, ea, eb⟩, eu, ev⟩ => by
-      subst ea eb eu ev; show x.sp - 48 = y.sp - 48; rw [hsp x y h])
-    (fun u v ⟨a, b, ⟨_, x, y, h, ea, eb⟩, eu, ev⟩ => by
-      subst ea eb eu ev; exact ⟨w31 x ⟨y, .inl h⟩, w31 y ⟨x, .inr h⟩⟩) ?_
-  refine relct_frameN (fun u v ⟨a, b, ⟨c, d, ⟨_, x, y, h, ea, eb⟩, ec, ed⟩, eu, ev⟩ => by
-      subst ea eb ec ed eu ev; show x.sp - 48 - 48 = y.sp - 48 - 48; rw [hsp x y h])
-    (fun u v ⟨a, b, ⟨c, d, ⟨_, x, y, h, ea, eb⟩, ec, ed⟩, eu, ev⟩ => by
-      subst ea eb ec ed eu ev; exact ⟨(hok x ⟨y, .inl h⟩).2.2, (hok y ⟨x, .inr h⟩).2.2⟩)
-    (RelCT.mono hb (fun u v ⟨a, b, ⟨c, d, ⟨e, f, ⟨_, x, y, h, ea, eb⟩, ec, ed⟩, ee, ef⟩, eu, ev⟩ => by
-      subst ea eb ec ed ee ef eu ev; exact ⟨x, y, h, rfl, rfl⟩) fun _ _ h => h)
+theorem efacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : EFacts p p.skLen ∧ EFacts p p.pkLen := by
+  rcases h with rfl | rfl | rfl <;> exact ⟨⟨by decide, by decide, by decide⟩, ⟨by decide, by decide, by decide⟩⟩
+
+/-- What the proofs use of the registers of the rows' arguments. -/
+structure ArgRegs (cp cl : Reg) : Prop where
+  cl3 : cl ≠ .r3
+  ne : cp ≠ cl
+  cp10 : cp ≠ .r10
+  cl10 : cl ≠ .r10
+  cpP : cp ∉ preserved
+  clP : cl ∉ preserved
+
+/-- The state after the rows' arguments. -/
+def eF (p : Params) (cp cl : Reg) (len : Nat) (kf : KeyForm) (u : State) : State :=
+  match kf with
+  | .encoded => (u.write cp (u.gpr .r3 + BitVec.ofNat 64 0)).write cl (BitVec.ofNat 64 0)
+  | .matrix => (((u.write cl (flagOf len .matrix u)).write cp (u.gpr .r3 + BitVec.ofNat 64 (matrixKeyRows len))).write
+      .r10 (BitVec.ofNat 64 (rowBytes p))).write cl (rowsLen p (flagOf len .matrix u))
+
+section
+variable {p : Params} {cp cl : Reg} (hr : ArgRegs cp cl) {len : Nat} (hE : EFacts p len) (kf : KeyForm)
+include hr
+
+omit hr in
+theorem eF_gpr (u : State) {r : Reg} (h1 : r ≠ cp) (h2 : r ≠ cl) (h3 : r ≠ .r10) :
+    (eF p cp cl len kf u).gpr r = u.gpr r := by
+  cases kf
+  · simp only [eF, gpr_write_of_ne _ _ h1, gpr_write_of_ne _ _ h2]
+  · simp only [eF, gpr_write_of_ne _ _ h1, gpr_write_of_ne _ _ h2, gpr_write_of_ne _ _ h3]
+
+theorem eF_cp (u : State) : (eF p cp cl len kf u).gpr cp = u.gpr .r3 + BitVec.ofNat 64 (rowsOff len kf) := by
+  cases kf
+  · simp only [eF, gpr_write_of_ne _ _ hr.ne, gpr_write_self]; rfl
+  · simp only [eF, gpr_write_of_ne _ _ hr.ne, gpr_write_of_ne _ _ hr.cp10, gpr_write_self]; rfl
+
+omit hr in
+theorem eF_cl (u : State) : (eF p cp cl len kf u).gpr cl = rowsLen p (flagOf len kf u) := by
+  cases kf
+  · simp only [eF, gpr_write_self]; exact (BitVec.zero_mul ..).symm
+  · simp only [eF, gpr_write_self]
+
+theorem eF_ok : MvOk (eF p cp cl len kf) := by
+  refine ⟨fun _ => by cases kf <;> rfl, fun _ => by cases kf <;> rfl, fun _ => by cases kf <;> rfl,
+    fun _ => by cases kf <;> rfl, fun u r h => eF_gpr kf u ?_ ?_ ?_⟩
+  · exact fun e => hr.cpP (e ▸ h)
+  · exact fun e => hr.clP (e ▸ h)
+  · exact fun e => absurd (e ▸ h) (by decide)
+
+include hE in
+theorem rowArgs_ok (u : State)
+    (hin : kf = .matrix → InRegions (u.rd ++ u.wr) (u.gpr .r3 + BitVec.ofNat 64 len) 8) :
+    WP isa (.block (rowArgs p cp cl len kf)) u (· = eF p cp cl len kf u) := by
+  cases kf with
+  | encoded => exact WP.cons (exec_addi (by decide) (by decide)) (WP.cons (exec_li (by decide)) (WP.block_nil rfl))
+  | matrix =>
+    rw [rowArgs, WP.block_append_iff]
+    refine WP.cons (exec_load_d (by decide) hE.l (hin rfl)) (WP.cons (exec_addi (by decide) hE.rows)
+      (WP.block_nil ?_))
+    rw [WP.block_append_iff]
+    refine WP.mono (KeyGen.loadImm_ok .r10 hE.bytes _) fun s₁ e₁ => ?_
+    subst e₁
+    refine WP.cons exec_mul (WP.block_nil ?_)
+    simp only [gpr_write_self, gpr_write_of_ne _ _ hr.cl10, gpr_write_of_ne _ _ hr.ne.symm, gpr_write_of_ne _ _ hr.cl3.symm]
+    rfl
+
+omit hr in
+/-- A load, then instructions that access no memory, leak the load's address. -/
+theorem relct_load {t n : Reg} {off : Nat} {is : List Instr} (h : is.all VG.Proof.Sha3.PPC64LE.Pieces.noMem = true)
+    {P : State → State → Prop} (hP : ∀ x y, P x y → x.gpr n = y.gpr n) :
+    RelCT isa P (.block (.load .d t n off :: is)) fun _ _ => True := by
+  have key : ∀ {x y : State} {l : List Leak}, Exec isa (.block (.load .d t n off :: is)) x l y →
+      l = [.addr (x.gpr n + BitVec.ofNat 64 off)] := fun {x y l} f => by
+    rw [Exec.block_iff] at f
+    simp only [execBlock] at f
+    split at f
+    · cases f
+    · obtain ⟨⟨s'', t'⟩, h₁, h₂⟩ := Option.map_eq_some_iff.mp f
+      cases h₂
+      rw [VG.Proof.Sha3.PPC64LE.Pieces.execBlock_noMem h h₁]; rfl
+  intro x y _ _ _ _ hp e₁ e₂
+  rw [key e₁, key e₂, hP x y hp]
+  exact ⟨rfl, trivial⟩
+
+omit hr in
+/-- What the rows' arguments leak depends on `r3` alone. -/
+theorem rowArgs_tr {P : State → State → Prop} (hP : ∀ x y, P x y → x.gpr .r3 = y.gpr .r3) :
+    RelCT isa P (.block (rowArgs p cp cl len kf)) fun _ _ => True := by
+  cases kf with
+  | encoded => exact VG.Proof.Sha3.PPC64LE.Pieces.relct_noMem rfl
+  | matrix => exact relct_load (by rfl) hP
+
+end
+
+/-! ## The key and its rows, below the entry's frame -/
+
+section
+variable {p : Params} {len : Nat} (hE : EFacts p len) {kf : KeyForm} {ρ : List Byte} {ts : List Poly} {s : State}
+
+include hE in
+/-- The rows' length: none, or all of them. -/
+theorem rowsLen_nat (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) :
+    flagOf len kf s = 0 ∧ rowsLen p (flagOf len kf s) = 0 ∨
+      kf = .matrix ∧ flagOf len kf s ≠ 0 ∧ (rowsLen p (flagOf len kf s)).toNat = rowBytes p := by
+  have := hE.bytes
+  cases kf
+  · exact .inl ⟨rfl, BitVec.zero_mul ..⟩
+  · rcases h with h | ⟨h, -⟩
+    · refine .inl ⟨h, ?_⟩
+      rw [show flagOf len .matrix s = 0 from h]; exact BitVec.zero_mul ..
+    · have h1 : flagOf len .matrix s = 1 := h
+      refine .inr ⟨rfl, by rw [h1]; decide, ?_⟩
+      rw [h1, rowsLen, show (1 : BitVec 64) * BitVec.ofNat 64 (rowBytes p) = BitVec.ofNat 64 (rowBytes p) from
+        BitVec.one_mul _, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this])]
+
+include hE in
+/-- The rows are within the key. -/
+theorem rows_in (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) :
+    rowsOff len kf + (rowsLen p (flagOf len kf s)).toNat ≤ keySize p len kf := by
+  have hrw : keySize p len .matrix = matrixKeyRows len + rowBytes p := by
+    show matrixKeyBytes p len = _
+    unfold matrixKeyBytes rowBytes; rfl
+  rcases rowsLen_nat hE h with ⟨-, h0⟩ | ⟨rfl, -, h1⟩
+  · rw [h0]
+    cases kf
+    · exact Nat.zero_le _
+    · rw [hrw]; exact Nat.le_add_right _ _
+  · rw [h1, hrw]; exact Nat.le_refl _
+
+/-- The key's bytes, below the entry's frame. -/
+theorem key_eSt (hk : (s.gpr .r3).toNat + keySize p len kf ≤ 2 ^ 64)
+    (hd : (below s.sp 48).Disjoint ⟨s.gpr .r3, keySize p len kf⟩) :
+    bytesAt (eSt s).mem (s.gpr .r3) (keySize p len kf) = bytesAt s.mem (s.gpr .r3) (keySize p len kf) :=
+  Proof.MlKem.bytesAt_frame (eSt_mem s) (fun r hr => by
+    rw [List.mem_singleton] at hr; subst hr; exact hd.symm) (by omega_using [hk])
+
+theorem flag_eSt (hk : (s.gpr .r3).toNat + keySize p len kf ≤ 2 ^ 64)
+    (hd : (below s.sp 48).Disjoint ⟨s.gpr .r3, keySize p len kf⟩) : flagOf len kf (eSt s) = flagOf len kf s := by
+  unfold flagOf
+  rw [eSt_gpr s (by decide)]
+  exact keyFlag_congr (p := p) (key_eSt hk hd)
+
+include hE in
+/-- The rows that the kernel is given. -/
+theorem rows_held (hk : (s.gpr .r3).toNat + keySize p len kf ≤ 2 ^ 64)
+    (hd : (below s.sp 48).Disjoint ⟨s.gpr .r3, keySize p len kf⟩) (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) :
+    RowsHeld p ρ ts (eSt s).mem (s.gpr .r3 + BitVec.ofNat 64 (rowsOff len kf)) (rowsLen p (flagOf len kf s)) := by
+  rcases rowsLen_nat hE h with ⟨-, h0⟩ | ⟨e, hf, h1⟩
+  · exact .inl h0
+  · subst e
+    refine .inr ⟨h1, (h.congr (key_eSt (p := p) hk hd)).rows ?_⟩
+    rw [keyFlag_congr (p := p) (key_eSt hk hd)]; exact hf
+
+/-- An entry may read the flag of its key. -/
+theorem flag_in {rs : List Region} (hm : ⟨s.gpr .r3, keySize p len kf⟩ ∈ rs)
+    (hk : (s.gpr .r3).toNat + keySize p len kf ≤ 2 ^ 64) :
+    kf = .matrix → InRegions rs ((eSt s).gpr .r3 + BitVec.ofNat 64 len) 8 := fun h => by
+  subst h
+  rw [eSt_gpr s (by decide)]
+  exact ⟨_, hm, flag_contains (p := p) hk⟩
+
+end
 
 end VG.Proof.MlDsa.PPC64LE

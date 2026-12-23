@@ -53,7 +53,7 @@ theorem T.sameB {p : Params} {σ₁ σ₂ x y : State} (pub : (verifyK p).pub σ
   simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · rw [h₁.rbx, h₂.rbx, pub.2.2.2.1]
-  · rw [h₁.rbp, h₂.rbp, pub.1]
+  · rw [h₁.r14, h₂.r14, pub.1]
   · rw [h₁.r12, h₂.r12, pub.2.1]
   · rw [h₁.r13, h₂.r13, pub.2.2.1]
 

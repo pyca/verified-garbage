@@ -46,13 +46,13 @@ them and calls the body every variant shares, `b`. -/
 def signShared (b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
   Sign.signVia (Sign.slotNames P p.ℓ) b (Sign.sign P p)
 
-/-- `vg_mldsa*_sign` (`flag = 0`) or `vg_mldsa*_sign_prepared` (`flag = 1`) as
+/-- `vg_mldsa*_sign` or `vg_mldsa*_sign_prepared_matrix` (by the form of the key, `key`) as
 emitted, calling the signing over the functions `P` as `n`, whose body is `b`. -/
-def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
-  scrubAll v 32 200 (Sign.entry n (signShared b P p) flag)
+def signEntry (v : VecLevel) (n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
+  scrubAll v 32 200 (Sign.entry n (signShared b P p) key p)
 
 /-- The fewest granules a loop of `signMessage`'s cleanup zeroes, for the
-parameters `p`, the level `v` and `flag` (1 for the prepared key):
+parameters `p`, the level `v` and the form of the key `key`:
 `loopMinCold`, but `loopMin` for the variants that were more than 1% slower
 with it (Benchmarks run 49358053940): ML-DSA-44's over AVX2 (level `avx`), `mldsa44_sign`
 +1.70% and `mldsa44_sign_prepared` +1.52% on a Xeon Platinum 85xx
@@ -61,12 +61,12 @@ with it (Benchmarks run 49358053940): ML-DSA-44's over AVX2 (level `avx`), `mlds
 (level `evex`), `mldsa87_sign` +1.95% and `mldsa87_sign_prepared` +2.31% on a
 Xeon 6973P (`avx,avx2,avx512bw,avx512f,avx512vl`); and ML-DSA-87's baseline
 prepared one, `mldsa87_sign_prepared` +1.36% on an EPYC 7763 (`none`). -/
-def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (flag : Nat) : Nat :=
-  match p.k, v, flag with
+def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (key : KeyForm) : Nat :=
+  match p.k, v, key with
   | 4, .avx, _ => loopMin
-  | 6, .avx, 0 => loopMin
+  | 6, .avx, .encoded => loopMin
   | 8, .evex, _ => loopMin
-  | 8, .sse, 1 => loopMin
+  | 8, .sse, .matrix => loopMin
   | _, _, _ => loopMinCold
 
 /-- The fewest granules a loop of `verifyMessage`'s cleanup zeroes:
@@ -82,15 +82,15 @@ def verifyLm (p : Spec.MlDsa.Params) (v : VecLevel) : Nat :=
   | 8, .evex => loopMin
   | _, _ => loopMinCold
 
-/-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared` as emitted:
+/-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared_matrix` as emitted:
 a call, which forwards its two stack arguments (`ForwardCall.X86_64.forward`),
 of the message signing (`Message.signMessage`) as the internal function `d`,
 which the deterministic functions call too (`Deterministic.signMessage`).
 Its frame (24 bytes), its call (8) and `d` (272) use 304 bytes of stack. -/
-def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
+def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
     Prog isa :=
-  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage (.ofPrims P) n (signShared b P p) p flag))
-    (lm := signLm p v flag)
+  scrubAll v 32 304 (ForwardCall.X86_64.forward 24 2 d (Message.signMessage (.ofPrims P) n (signShared b P p) p key))
+    (lm := signLm p v key)
 
 /-- The verification over the functions `P`, called through slots: 104 bytes
 above `rsp` on entry, which is where both the entry on `μ` (`verifyEntry`)
@@ -99,28 +99,26 @@ whatever they are. -/
 def verifyShared (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
   Verify.verify P p (Verify.slots 104)
 
-/-- `vg_mldsa*_verify` or `vg_mldsa*_verify_prepared` as emitted: it calls `e`,
+/-- `vg_mldsa*_verify` or `vg_mldsa*_verify_prepared_matrix` as emitted: it calls `e`,
 which every variant shares and which calls the verification `n`, with the
 addresses of `P`'s functions from word 11 of its frame of 184 bytes. -/
-def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) : Prog isa :=
+def verifyEntry (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
   scrubAll v 32 232 (ForwardCall.X86_64.forwardAt 184 11 (Verify.slotNames P p) e
-    (Verify.entry n (verifyShared P p) flag))
+    (Verify.entry n (verifyShared P p) key p))
 
-/-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared` as emitted:
+/-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` as emitted:
 it calls `e`, which every variant shares and which calls the verification
 `n`, with the addresses of `P`'s functions above its two stack arguments, in
 a frame of 120 bytes. -/
-def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (flag : Nat) :
+def verifyMessage (e n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
     Prog isa :=
   scrubAll v 32 368 (ForwardCall.X86_64.forwardS 120 2 (Verify.slotNames P p) e
-    (Message.verifyMessageCached n (verifyShared P p) p flag)) (lm := verifyLm p v)
+    (Message.verifyMessageCached n (verifyShared P p) p key)) (lm := verifyLm p v)
 
-/-- `vg_mldsa*_prepare_verifying_key` as emitted. -/
-def preparePublic (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 0 32 (PreparedKey.preparePublic P p)
-
-/-- `vg_mldsa*_prepare_signing_key` as emitted. -/
-def prepareSecret (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) : Prog isa :=
-  scrubAll v 0 32 (PreparedKey.prepareSecret P p)
+/-- `vg_mldsa*_prepare_verifying_key_matrix` or `vg_mldsa*_prepare_signing_key_matrix` (by the
+kind of the key, `k`) as emitted: it calls `n`, which every variant shares, with the addresses of
+`P`'s functions in a frame of 24 bytes. The frame, its call (8) and `n` (32) use 64 bytes of stack. -/
+def prepare (n : String) (v : VecLevel) (P : Verify.Prims) (p : Spec.MlDsa.Params) (k : KeyKind) : Prog isa :=
+  scrubAll v 0 64 (PreparedKey.entry n P p k)
 
 end VG.Impl.MlDsa.X86_64.Fn

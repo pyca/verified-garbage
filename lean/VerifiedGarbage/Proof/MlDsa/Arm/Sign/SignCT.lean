@@ -104,6 +104,25 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : a
       fun k _ hk => sampleE_tr hP (he k (by omega_using [hk]))
     rwa [Nat.zero_add] at this
 
+/-- Two runs once `Â` is there, with the same `r11`. -/
+abbrev RAEnd (p : Params) (D : Nat) : State → State → Prop := RR p D (AEnd p D) fun x y => x.gpr .r11 = y.gpr .r11
+
+theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : aChk p = true) (hr : rowsChk p = true) :
+    RelCT isa (RR p D (fun σ s => St p D σ s ∧ s.gpr .r11 = 1) fun _ _ => True) (matrix P p) (RAEnd p D) := by
+  have c0 := (rowsChk_spec hr).1
+  refine RelCT.mono (P := RS p D (fun _ _ => True) fun σ s => St p D σ s ∧ s.gpr .r11 = 1)
+    (ifRows_tr (fun _ _ h => h.1) (fun _ _ _ h hP hcs => ⟨h.1.step hP c0, by rw [hcs _ (by decide) (by decide), h.2]⟩) ?_ ?_)
+    (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, _⟩ => ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩) fun _ _ h => h
+  · refine RelCT.mono (seqR_tr (R := fun r => RS p D (fun _ _ => True) fun σ s => ARows p D σ r s ∧ stackArg σ 1 ≠ 0) p.k 0
+      fun r _ hr' => liftR (fun _ _ hpre h => WP.mono (restoreA_ok hr hpre h.2 (by omega_using [hr']) h.1) fun _ h' => ⟨h', h.2⟩)
+        (rowCopy_tr (fun _ _ h => h.1.st) _ _ _))
+      (fun x y h => h.mono (fun _ _ h => h) fun _ _ h => ⟨⟨h.1.1, h.1.2, fun _ h => absurd h (Nat.not_lt_zero _)⟩, h.2⟩)
+      fun x y ⟨σ₁, σ₂, p₁, p₂, hpub, _, ⟨i₁, n₁⟩, ⟨i₂, n₂⟩⟩ => ?_
+    rw [Nat.zero_add] at i₁ i₂
+    exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.aEnd p₁ n₁, i₂.aEnd p₂ n₂⟩, i₁.r11.trans i₂.r11.symm⟩
+  · exact RelCT.mono (expandA_tr hP hc) (fun x y ⟨σ₁, σ₂, p₁, p₂, hpub, _, i₁, i₂⟩ => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, trivial⟩)
+      fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, e⟩ => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.aEnd, i₂.aEnd⟩, e⟩
+
 end VG.Proof.MlDsa.Arm.Sign
 
 end
@@ -225,15 +244,15 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
     (pro_tr fun x y ⟨⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩, _⟩ => by
       subst h₁ h₂
       exact ⟨hpub.2.2.2.2.2.1, hpub.2.2.2.2.1⟩)) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h) ?_
-  refine RelCT.seq (expandA_tr hP ha) ?_
+  refine RelCT.seq (matrix_tr hP ha (rowsChk_ok h3)) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.r7], x.gpr r = y.gpr r) ?_
     (VG.Proof.MlKem.Arm.taint_prog [.r7] (fun x y h => h) (by native_taint_decide))
   unfold ifOk
-  refine ifOkElse_tr (D := D) (P := RA p D (p.k * p.ℓ)) (fun x y h => by rw [h.2]) (RelCT.mono (rest_tr hP h3)
+  refine ifOkElse_tr (D := D) (P := RAEnd p D) (fun x y h => by rw [h.2]) (RelCT.mono (rest_tr hP h3)
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, _, _⟩, ⟨hPy, _, _⟩, hne⟩ => ?_)
     fun x y h => lrel_r7 (h.lrel fun _ _ h => h.st))
     (RelCT.mono nil_tr (fun _ _ h => h) fun x y h =>
-      ifOk_r7 (I := fun σ s => IA p D σ (p.k * p.ℓ) s) (fun _ _ h => h.st) (E := fun _ _ => True)
+      ifOk_r7 (I := AEnd p D) (fun _ _ h => h.st) (E := fun _ _ => True)
         (C := fun x₀ => x₀.gpr .r11 = 0)
         (by obtain ⟨x₀, y₀, R, hx, hy, h0⟩ := h; exact ⟨x₀, y₀, rr_rs R, hx, hy, h0⟩))
   have e₁ := r11_one i₁.r01 hne

@@ -103,12 +103,12 @@ end
 /-- The public data of `verifyContract`. -/
 def vPub (p : Params) (σ₁ σ₂ : State) : Prop :=
   σ₁.sp = σ₂.sp ∧ vPk σ₁ = vPk σ₂ ∧ vMu σ₁ = vMu σ₂ ∧ vSg σ₁ = vSg σ₂ ∧ vScr σ₁ = vScr σ₂ ∧
-    pkOf p σ₁ = pkOf p σ₂ ∧ muOf σ₁ = muOf σ₂ ∧ sgOf p σ₁ = sgOf p σ₂ ∧ vCache σ₁ = vCache σ₂ ∧
+    pkOf p σ₁ = pkOf p σ₂ ∧ muOf σ₁ = muOf σ₂ ∧ sgOf p σ₁ = sgOf p σ₂ ∧ vRows σ₁ = vRows σ₂ ∧
     σ₁.gpr .a5 = σ₂.gpr .a5
 
 theorem vSel_pub {p : Params} {σ₁ σ₂ : State} (h : vPub p σ₁ σ₂) : vSel σ₁ = vSel σ₂ := by
   obtain ⟨-, -, -, -, -, -, -, -, e4, e5⟩ := h
-  simp only [vSel, vCache] at *
+  simp only [vSel, vRows] at *
   rw [e4, e5]
 
 /-- The pieces of verification. -/
@@ -134,7 +134,7 @@ structure VC (p : Params) (STK : Nat) (σ s : State) : Prop where
   sg : bytesAt s.mem ((vlay p STK σ).A 4 0) p.sigLen = sgOf p σ
   pre : VPre p STK σ
   s3 : s.gpr .s3 = vSel σ
-  cache : bytesAt s.mem (vCache σ) (vCLen σ) = bytesAt σ.mem (vCache σ) (vCLen σ)
+  rows : bytesAt s.mem (vRows σ) (vRLen σ) = bytesAt σ.mem (vRows σ) (vRLen σ)
 
 theorem inputs_eq (p : Params) (STK : Nat) (σ : State) :
     bytesAt σ.mem ((vlay p STK σ).A 2 0) p.pkLen = pkOf p σ ∧ bytesAt σ.mem ((vlay p STK σ).A 3 0) 64 = muOf σ ∧
@@ -182,7 +182,7 @@ theorem VC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) {
   · rw [bytes_keepR hL hk.frame h2 hw (vfit hL 2 (by decide))]; exact h.pk
   · rw [bytes_keepR hL hk.frame h3 hw (by decide)]; exact h.mu
   · rw [bytes_keepR hL hk.frame h4 hw (vfit hL 4 (by decide))]; exact h.sg
-  · refine (Proof.MlKem.bytesAt_frame hk.frame (fun r hr => ?_) (by have := h.pre.f_x; omega_arith)).trans h.cache
+  · refine (Proof.MlKem.bytesAt_frame hk.frame (fun r hr => ?_) (by have := h.pre.f_x; omega_arith)).trans h.rows
     obtain ⟨w, hw', rfl⟩ := List.mem_map.mp hr
     have hb := List.all_eq_true.mp h0 w hw'
     simp only [sepB, Bool.and_eq_true, decide_eq_true_eq] at hb
@@ -214,7 +214,7 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 1168 ≤ STK) {
   have g4 : s₁.gpr .a1 = vMu σ := by rw [g₁]
   have g5 : s₁.gpr .a2 = vSg σ := by rw [g₁]
   have g6 : s₁.gpr .a3 = vScr σ := by rw [g₁]
-  have g7 : s₁.gpr .a4 = vCache σ := by rw [g₁]
+  have g7 : s₁.gpr .a4 = vRows σ := by rw [g₁]
   have g8 : s₁.gpr .a5 = σ.gpr .a5 := by rw [g₁]
   have hmv : WP isa (.block ([mov .s10 .a0, mov .s9 .a1, mov .s8 .a2, mov .s11 .a3, .li .s4 1] ++
       [.li .t2 0, .sltu .t0 .t2 .a5, .sub .t0 .t2 .t0, .logic .and .s3 .a4 .t0])) s₁ fun s =>
@@ -357,7 +357,7 @@ theorem VC.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s) 
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr.gpr r this.1 this.2]; exact h.pres r hp hs,
     by rw [hr.mem]; exact h.sav, by rw [hr.mem]; exact h.pk, by rw [hr.mem]; exact h.mu, by rw [hr.mem]; exact h.sg,
-    h.pre, by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3, by rw [hr.mem]; exact h.cache⟩
+    h.pre, by rw [hr.gpr .s3 (by decide) (by decide)]; exact h.s3, by rw [hr.mem]; exact h.rows⟩
 
 /-! ## A branch on `s4` -/
 
@@ -981,6 +981,102 @@ theorem rows_piece : VPiece p STK (VS p STK 0 0) (VS p STK p.k 0) (seqR (aRow P 
   refine Piece.mono (Piece.seqR (I := fun r => VS p STK r 0) p.k 0 fun r _ hr => aRow_piece hP hF hS (by omega_arith))
     (fun _ _ _ h => h) fun σ s _ h => ?_
   simpa using h
+
+
+/-! ## The rows of a matrix key -/
+
+/-- `Â`, sampled or copied. -/
+structure VM (p : Params) (STK : Nat) (σ s : State) : Prop where
+  vb : VB p STK σ s
+  red : ∀ r < p.k, ∀ s' < p.ℓ, Reduced s.mem (aA p STK σ r s')
+  ok : ∃ q : Bool, s.gpr .s4 = flag q ∧
+    (q = true → ∀ r < p.k, ∀ s' < p.ℓ,
+      ∃ b : Nat, rejNTTPoly b (aSeed (pkOf p σ) r s') = some (polyAt s.mem (aA p STK σ r s'))) ∧
+    (q = false → ∃ r < p.k, ∃ s' < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (pkOf p σ) r s') = none)
+
+omit hP hF hS in
+theorem VS.vm {σ s : State} (h : VS p STK p.k 0 σ s) : VM p STK σ s := by
+  have dn : ∀ r s', (Dn p.k 0 r s' ↔ r < p.k) := fun r s' => by simp only [Dn]; omega_using []
+  obtain ⟨q, hq, hok, hbad⟩ := h.ok
+  exact ⟨h.vb, fun r hr s' hs => h.red r s' hs ((dn r s').mpr hr),
+    ⟨q, hq, fun hq' r hr s' hs => hok hq' r s' hs ((dn r s').mpr hr),
+      fun hq' => let ⟨r, s', hs, hd, hn⟩ := hbad hq'; ⟨r, (dn r s').mp hd, s', hs, hn⟩⟩⟩
+
+/-- The first `r` rows of `Â` copied. -/
+structure VR (p : Params) (STK r : Nat) (σ s : State) : Prop where
+  vb : VB p STK σ s
+  s4 : s.gpr .s4 = 1
+  s3 : s.gpr .s3 ≠ 0
+  A : ∀ r' < r, ∀ s' < p.ℓ, PolyIs s.mem (aA p STK σ r' s')
+    (Proof.MlDsa.Sign.aF VG.Spec.MlDsa.maxBounds.rejNTT ((pkOf p σ).take 32) r' s')
+
+omit hP hF hS in
+/-- The selection in `s3` is the rows' pointer, if it is not zero. -/
+theorem vsel_rows {σ s : State} (h : VC p STK σ s) (h3 : s.gpr .s3 ≠ 0) :
+    s.gpr .s3 = vRows σ ∧ vRLen σ = 1024 * (p.k * (p.ℓ + 1)) ∧
+      Proof.MlDsa.Rows p ((pkOf p σ).take 32) (Proof.MlDsa.Verify.t1Hat (pkOf p σ)) σ.mem (vRows σ) := by
+  have e := h.s3
+  have h5 : σ.gpr .a5 ≠ 0 := fun e5 => by
+    rw [e, vSel, ite_eq_left_of_eq_true _ _ (eq_true e5)] at h3; exact h3 rfl
+  obtain ⟨hl, hc⟩ := h.pre.rows.resolve_left h5
+  exact ⟨by rw [e, vSel, ite_eq_right_of_eq_false _ _ (eq_false h5)], hl, hc⟩
+
+omit hP hS in
+theorem rows_size : 1024 * (p.k * (p.ℓ + 1)) ≤ 1024 * 64 := by
+  have hk := hF.k; have hkl := hF.kl
+  rw [Nat.mul_add, Nat.mul_one]; omega_using [hkl, hk]
+
+omit hP hS in
+theorem vrestoreA_ok {r : Nat} (hr : r < p.k) {σ s : State} (h : VR p STK r σ s) :
+    WP isa (restoreA p r) s (VR p STK (r + 1) σ) := by
+  have hk := hF.k; have hl := hF.l
+  have hv := h.vb.vc
+  have hs := hv.site
+  have hp := hv.pre
+  have hL := hs.ok
+  have hsz := rows_size hF
+  obtain ⟨hsel, hlen, hrows⟩ := vsel_rows hv h.s3
+  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
+  unfold restoreA
+  refine WP.mono (CacheCopy.rowCopy_ok hs (c := vRows σ) (N := 1024 * (p.k * (p.ℓ + 1)))
+    (off := 1024 * ((p.ℓ + 1) * r + 1)) (o := oP (20 + 8 * r)) (len := 1024 * p.ℓ)
+    hsel (by rw [hv.rd, hp.rd, ← hlen]; simp) (by rw [← hlen]; exact hp.d_cx)
+    hoff (by omega_using [hoff, hsz])
+    (by rw [vlay_size0]; have := hF.scr; simp only [oP]; omega_using [this, hr, hl])
+    (by simp only [oP]; omega_using [hr, hk, hl]) (by omega_using [hl])) fun s' ⟨k', hb⟩ => ?_
+  refine ⟨h.vb.keep hF k' (by vsep hF [vcChk]) (by vsep hF) (fun i hi => by vsep hF),
+    (k'.cs .s4 (by decide)).trans h.s4, by rw [k'.cs .s3 (by decide)]; exact h.s3, fun r' hr' j hj => ?_⟩
+  rcases (by omega_using [hr'] : r' < r ∨ r' = r) with he' | rfl
+  · exact polyIs_keepW hL k'.frame (by vsep hF) (by decide) rfl (h.A r' he' j hj)
+  have hq := Proof.MlDsa.poly_of_copy (m := σ.mem) (src := vRows σ + BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r' + 1))) (j := j)
+    (hb.trans (Proof.MlDsa.bytes_part (hlen ▸ hv.rows) hoff)) (by omega_using [hj])
+    (by rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.mul_add]; exact hrows.mat r' hr j hj)
+  have ea : aA p STK σ r' j = (vlay p STK σ).A 0 (oP (20 + 8 * r')) + BitVec.ofNat 64 (1024 * j) := by
+    simp only [Lay.A, BitVec.add_assoc, ← BitVec.ofNat_add, oP]
+    exact congrArg (fun x => (vlay p STK σ).ptr 0 + BitVec.ofNat 64 x)
+      (by show 8192 + 1024 * (20 + 8 * r' + j) = _; omega_using [])
+  rw [ea]; exact hq
+
+omit hP hS in
+theorem vrestoreA_piece {r : Nat} (hr : r < p.k) : VPiece p STK (VR p STK r) (VR p STK (r + 1)) (restoreA p r) := by
+  have hk := hF.k; have hl := hF.l; have hsz := rows_size hF
+  have hoff := Proof.MlDsa.row_le (p := p) hr (i := 1) (n := p.ℓ) (by omega_using [])
+  exact ⟨fun σ s _ h => vrestoreA_ok hF hr h,
+    rel_of (CacheCopy.rowCopy_tr (by omega_using [hoff, hsz]) (by simp only [oP]; omega_using [hr, hk, hl])
+      (P := fun x y => x.sp = y.sp ∧ x.gpr .s3 = y.gpr .s3 ∧ x.gpr .s11 = y.gpr .s11) fun _ _ h => h)
+      fun σ₁ σ₂ x y _ _ pub h₁ h₂ => ⟨by rw [h₁.vb.vc.sp, h₂.vb.vc.sp, pub.1],
+        by rw [h₁.vb.vc.s3, h₂.vb.vc.s3, vSel_pub pub],
+        by rw [h₁.vb.vc.site.s11, h₂.vb.vc.site.s11, vlay_pub pub]⟩⟩
+
+omit hP hS in
+theorem restoreAll_piece :
+    VPiece p STK (fun σ s => VB p STK σ s ∧ s.gpr .s4 = 1 ∧ s.gpr .s3 ≠ 0) (VM p STK) (seqR (restoreA p) 0 p.k) := by
+  refine Piece.mono (Piece.seqR (I := fun r => VR p STK r) p.k 0 fun r _ hr => vrestoreA_piece hF (by omega_arith))
+    (fun _ _ _ h => ⟨h.1, h.2.1, h.2.2, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun σ s _ h => ?_
+  rw [Nat.zero_add] at h
+  obtain ⟨-, -, hrows⟩ := vsel_rows h.vb.vc h.s3
+  exact ⟨h.vb, fun r hr s' hs => (h.A r hr s' hs).1, true, h.s4, fun _ r hr s' hs =>
+    ⟨_, (hrows.some r hr s' hs).trans (congrArg some (h.A r hr s' hs).2.symm)⟩, fun h => absurd h (by decide)⟩
 
 end
 

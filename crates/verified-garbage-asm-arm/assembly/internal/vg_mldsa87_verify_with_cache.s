@@ -198,80 +198,26 @@ vg_mldsa87_verify_with_cache:
 	bne 22f
 	b 23f
 22:
+	cmp r8, #0
+	bne 24f
 	add r0, r4, #0
 	add r1, r7, #896
 	mov r2, #32
-24:
+26:
 	ldrb r3, [r0, #0]
 	strb r3, [r1, #0]
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r2, r2, #1
-	bne 24b
-	movw r12, #0
-	strb r12, [r7, #928]
-	movw r12, #0
-	strb r12, [r7, #929]
-	movw r0, #896
-	movt r0, #0
-	add r0, r7, r0
-	movw r1, #28672
-	movt r1, #0
-	add r1, r7, r1
-	movw r2, #4096
-	movt r2, #0
-	add r2, r7, r2
-	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
-	mov r12, #0
-	sub r12, r12, r0
-	movw r1, #28672
-	movt r1, #0
-	add r1, r7, r1
-	mov r2, #256
-25:
-	ldr r3, [r1, #0]
-	and r3, r3, r12
-	str r3, [r1, #0]
-	add r1, r1, #4
-	subs r2, r2, #1
-	bne 25b
-	movw r12, #1
-	strb r12, [r7, #928]
-	movw r12, #0
-	strb r12, [r7, #929]
-	movw r0, #896
-	movt r0, #0
-	add r0, r7, r0
-	movw r1, #29696
-	movt r1, #0
-	add r1, r7, r1
-	movw r2, #4096
-	movt r2, #0
-	add r2, r7, r2
-	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
-	mov r12, #0
-	sub r12, r12, r0
-	movw r1, #29696
-	movt r1, #0
-	add r1, r7, r1
-	mov r2, #256
-26:
-	ldr r3, [r1, #0]
-	and r3, r3, r12
-	str r3, [r1, #0]
-	add r1, r1, #4
-	subs r2, r2, #1
 	bne 26b
-	movw r12, #2
+	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #30720
+	movw r1, #28672
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -281,7 +227,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #30720
+	movw r1, #28672
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -292,14 +238,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 27b
-	movw r12, #3
+	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #31744
+	movw r1, #29696
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -309,7 +255,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #31744
+	movw r1, #29696
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -320,14 +266,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 28b
-	movw r12, #4
+	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #32768
+	movw r1, #30720
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -337,7 +283,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #32768
+	movw r1, #30720
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -348,14 +294,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 29b
-	movw r12, #5
+	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #33792
+	movw r1, #31744
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -365,7 +311,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #33792
+	movw r1, #31744
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -376,14 +322,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 210b
-	movw r12, #6
+	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #34816
+	movw r1, #32768
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -393,7 +339,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #34816
+	movw r1, #32768
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -404,14 +350,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 211b
-	movw r12, #0
+	movw r12, #5
 	strb r12, [r7, #928]
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #36864
+	movw r1, #33792
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -421,7 +367,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #36864
+	movw r1, #33792
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -432,14 +378,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 212b
-	movw r12, #1
+	movw r12, #6
 	strb r12, [r7, #928]
-	movw r12, #1
+	movw r12, #0
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #37888
+	movw r1, #34816
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -449,7 +395,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #37888
+	movw r1, #34816
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -460,14 +406,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 213b
-	movw r12, #2
+	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #38912
+	movw r1, #36864
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -477,7 +423,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #38912
+	movw r1, #36864
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -488,14 +434,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 214b
-	movw r12, #3
+	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #39936
+	movw r1, #37888
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -505,7 +451,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #39936
+	movw r1, #37888
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -516,14 +462,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 215b
-	movw r12, #4
+	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #40960
+	movw r1, #38912
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -533,7 +479,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #40960
+	movw r1, #38912
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -544,14 +490,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 216b
-	movw r12, #5
+	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #41984
+	movw r1, #39936
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -561,7 +507,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #41984
+	movw r1, #39936
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -572,14 +518,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 217b
-	movw r12, #6
+	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #43008
+	movw r1, #40960
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -589,7 +535,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #43008
+	movw r1, #40960
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -600,14 +546,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 218b
-	movw r12, #0
+	movw r12, #5
 	strb r12, [r7, #928]
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #45056
+	movw r1, #41984
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -617,7 +563,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #45056
+	movw r1, #41984
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -628,14 +574,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 219b
-	movw r12, #1
+	movw r12, #6
 	strb r12, [r7, #928]
-	movw r12, #2
+	movw r12, #1
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #46080
+	movw r1, #43008
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -645,7 +591,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #46080
+	movw r1, #43008
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -656,14 +602,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 220b
-	movw r12, #2
+	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #47104
+	movw r1, #45056
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -673,7 +619,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #47104
+	movw r1, #45056
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -684,14 +630,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 221b
-	movw r12, #3
+	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #48128
+	movw r1, #46080
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -701,7 +647,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #48128
+	movw r1, #46080
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -712,14 +658,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 222b
-	movw r12, #4
+	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #49152
+	movw r1, #47104
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -729,7 +675,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #49152
+	movw r1, #47104
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -740,14 +686,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 223b
-	movw r12, #5
+	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #50176
+	movw r1, #48128
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -757,7 +703,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #50176
+	movw r1, #48128
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -768,14 +714,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 224b
-	movw r12, #6
+	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #51200
+	movw r1, #49152
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -785,7 +731,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #51200
+	movw r1, #49152
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -796,14 +742,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 225b
-	movw r12, #0
+	movw r12, #5
 	strb r12, [r7, #928]
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #53248
+	movw r1, #50176
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -813,7 +759,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #53248
+	movw r1, #50176
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -824,14 +770,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 226b
-	movw r12, #1
+	movw r12, #6
 	strb r12, [r7, #928]
-	movw r12, #3
+	movw r12, #2
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #54272
+	movw r1, #51200
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -841,7 +787,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #54272
+	movw r1, #51200
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -852,14 +798,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 227b
-	movw r12, #2
+	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #55296
+	movw r1, #53248
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -869,7 +815,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #55296
+	movw r1, #53248
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -880,14 +826,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 228b
-	movw r12, #3
+	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #56320
+	movw r1, #54272
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -897,7 +843,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #56320
+	movw r1, #54272
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -908,14 +854,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 229b
-	movw r12, #4
+	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #57344
+	movw r1, #55296
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -925,7 +871,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #57344
+	movw r1, #55296
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -936,14 +882,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 230b
-	movw r12, #5
+	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #58368
+	movw r1, #56320
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -953,7 +899,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #58368
+	movw r1, #56320
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -964,14 +910,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 231b
-	movw r12, #6
+	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #59392
+	movw r1, #57344
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -981,7 +927,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #59392
+	movw r1, #57344
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -992,14 +938,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 232b
-	movw r12, #0
+	movw r12, #5
 	strb r12, [r7, #928]
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #61440
+	movw r1, #58368
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -1009,7 +955,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #61440
+	movw r1, #58368
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1020,14 +966,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 233b
-	movw r12, #1
+	movw r12, #6
 	strb r12, [r7, #928]
-	movw r12, #4
+	movw r12, #3
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #62464
+	movw r1, #59392
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -1037,7 +983,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #62464
+	movw r1, #59392
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1048,14 +994,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 234b
-	movw r12, #2
+	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #63488
+	movw r1, #61440
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -1065,7 +1011,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #63488
+	movw r1, #61440
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1076,14 +1022,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 235b
-	movw r12, #3
+	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #64512
+	movw r1, #62464
 	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
@@ -1093,7 +1039,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #64512
+	movw r1, #62464
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
@@ -1104,15 +1050,15 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 236b
-	movw r12, #4
+	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #0
-	movt r1, #1
+	movw r1, #63488
+	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
 	movt r2, #0
@@ -1121,8 +1067,8 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #0
-	movt r1, #1
+	movw r1, #63488
+	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
 237:
@@ -1132,15 +1078,15 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 237b
-	movw r12, #5
+	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #1024
-	movt r1, #1
+	movw r1, #64512
+	movt r1, #0
 	add r1, r7, r1
 	movw r2, #4096
 	movt r2, #0
@@ -1149,8 +1095,8 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #1024
-	movt r1, #1
+	movw r1, #64512
+	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
 238:
@@ -1160,14 +1106,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 238b
-	movw r12, #6
+	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #2048
+	movw r1, #0
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1177,7 +1123,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #2048
+	movw r1, #0
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1188,14 +1134,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 239b
-	movw r12, #0
-	strb r12, [r7, #928]
 	movw r12, #5
+	strb r12, [r7, #928]
+	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #4096
+	movw r1, #1024
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1205,7 +1151,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #4096
+	movw r1, #1024
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1216,14 +1162,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 240b
-	movw r12, #1
+	movw r12, #6
 	strb r12, [r7, #928]
-	movw r12, #5
+	movw r12, #4
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #5120
+	movw r1, #2048
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1233,7 +1179,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #5120
+	movw r1, #2048
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1244,14 +1190,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 241b
-	movw r12, #2
+	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #5
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #6144
+	movw r1, #4096
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1261,7 +1207,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #6144
+	movw r1, #4096
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1272,14 +1218,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 242b
-	movw r12, #3
+	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #5
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #7168
+	movw r1, #5120
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1289,7 +1235,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #7168
+	movw r1, #5120
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1300,14 +1246,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 243b
-	movw r12, #4
+	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #5
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #8192
+	movw r1, #6144
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1317,7 +1263,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #8192
+	movw r1, #6144
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1328,14 +1274,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 244b
-	movw r12, #5
+	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #5
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #9216
+	movw r1, #7168
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1345,7 +1291,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #9216
+	movw r1, #7168
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1356,14 +1302,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 245b
-	movw r12, #6
+	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #5
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #10240
+	movw r1, #8192
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1373,7 +1319,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #10240
+	movw r1, #8192
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1384,14 +1330,14 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 246b
-	movw r12, #0
+	movw r12, #5
 	strb r12, [r7, #928]
-	movw r12, #6
+	movw r12, #5
 	strb r12, [r7, #929]
 	movw r0, #896
 	movt r0, #0
 	add r0, r7, r0
-	movw r1, #12288
+	movw r1, #9216
 	movt r1, #1
 	add r1, r7, r1
 	movw r2, #4096
@@ -1401,7 +1347,7 @@ vg_mldsa87_verify_with_cache:
 	and r11, r11, r0
 	mov r12, #0
 	sub r12, r12, r0
-	movw r1, #12288
+	movw r1, #9216
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
@@ -1412,6 +1358,62 @@ vg_mldsa87_verify_with_cache:
 	add r1, r1, #4
 	subs r2, r2, #1
 	bne 247b
+	movw r12, #6
+	strb r12, [r7, #928]
+	movw r12, #5
+	strb r12, [r7, #929]
+	movw r0, #896
+	movt r0, #0
+	add r0, r7, r0
+	movw r1, #10240
+	movt r1, #1
+	add r1, r7, r1
+	movw r2, #4096
+	movt r2, #0
+	add r2, r7, r2
+	bl {vg_mldsa_rej_ntt_poly}
+	and r11, r11, r0
+	mov r12, #0
+	sub r12, r12, r0
+	movw r1, #10240
+	movt r1, #1
+	add r1, r7, r1
+	mov r2, #256
+248:
+	ldr r3, [r1, #0]
+	and r3, r3, r12
+	str r3, [r1, #0]
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 248b
+	movw r12, #0
+	strb r12, [r7, #928]
+	movw r12, #6
+	strb r12, [r7, #929]
+	movw r0, #896
+	movt r0, #0
+	add r0, r7, r0
+	movw r1, #12288
+	movt r1, #1
+	add r1, r7, r1
+	movw r2, #4096
+	movt r2, #0
+	add r2, r7, r2
+	bl {vg_mldsa_rej_ntt_poly}
+	and r11, r11, r0
+	mov r12, #0
+	sub r12, r12, r0
+	movw r1, #12288
+	movt r1, #1
+	add r1, r7, r1
+	mov r2, #256
+249:
+	ldr r3, [r1, #0]
+	and r3, r3, r12
+	str r3, [r1, #0]
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 249b
 	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #6
@@ -1433,13 +1435,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-248:
+250:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 248b
+	bne 250b
 	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #6
@@ -1461,13 +1463,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-249:
+251:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 249b
+	bne 251b
 	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #6
@@ -1489,13 +1491,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-250:
+252:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 250b
+	bne 252b
 	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #6
@@ -1517,13 +1519,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-251:
+253:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 251b
+	bne 253b
 	movw r12, #5
 	strb r12, [r7, #928]
 	movw r12, #6
@@ -1545,13 +1547,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-252:
+254:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 252b
+	bne 254b
 	movw r12, #6
 	strb r12, [r7, #928]
 	movw r12, #6
@@ -1573,13 +1575,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-253:
+255:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 253b
+	bne 255b
 	movw r12, #0
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1601,13 +1603,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-254:
+256:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 254b
+	bne 256b
 	movw r12, #1
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1629,13 +1631,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-255:
+257:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 255b
+	bne 257b
 	movw r12, #2
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1657,13 +1659,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-256:
+258:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 256b
+	bne 258b
 	movw r12, #3
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1685,13 +1687,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-257:
+259:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 257b
+	bne 259b
 	movw r12, #4
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1713,13 +1715,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-258:
+260:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 258b
+	bne 260b
 	movw r12, #5
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1741,13 +1743,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-259:
+261:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 259b
+	bne 261b
 	movw r12, #6
 	strb r12, [r7, #928]
 	movw r12, #7
@@ -1769,13 +1771,96 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #1
 	add r1, r7, r1
 	mov r2, #256
-260:
+262:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 260b
+	bne 262b
+	b 25f
+24:
+	add r0, r8, #1024
+	add r1, r7, #28672
+	mov r2, #1792
+263:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 263b
+	add r0, r8, #9216
+	add r1, r7, #36864
+	mov r2, #1792
+264:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 264b
+	add r0, r8, #17408
+	add r1, r7, #45056
+	mov r2, #1792
+265:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 265b
+	add r0, r8, #25600
+	add r1, r7, #53248
+	mov r2, #1792
+266:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 266b
+	add r0, r8, #33792
+	add r1, r7, #61440
+	mov r2, #1792
+267:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 267b
+	add r0, r8, #41984
+	add r1, r7, #69632
+	mov r2, #1792
+268:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 268b
+	add r0, r8, #50176
+	add r1, r7, #77824
+	mov r2, #1792
+269:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 269b
+	add r0, r8, #58368
+	add r1, r7, #86016
+	mov r2, #1792
+270:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
+	subs r2, r2, #1
+	bne 270b
+25:
 	movw r0, #0
 	movt r0, #0
 	add r0, r6, r0
@@ -1799,13 +1884,13 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	mov r2, #256
-261:
+271:
 	ldr r3, [r1, #0]
 	and r3, r3, r12
 	str r3, [r1, #0]
 	add r1, r1, #4
 	subs r2, r2, #1
-	bne 261b
+	bne 271b
 	movw r0, #16384
 	movt r0, #0
 	add r0, r7, r0
@@ -1933,7 +2018,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 262f
+	bne 272f
 	movw r0, #32
 	movt r0, #0
 	add r0, r4, r0
@@ -1948,19 +2033,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 263f
-262:
+	b 273f
+272:
 	add r0, r8, #0
 	add r1, r7, #24576
-	mov r2, #1024
-264:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+274:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 264b
-263:
+	bne 274b
+273:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2079,7 +2164,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 265f
+	bne 275f
 	movw r0, #352
 	movt r0, #0
 	add r0, r4, r0
@@ -2094,19 +2179,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 266f
-265:
-	add r0, r8, #1024
+	b 276f
+275:
+	add r0, r8, #8192
 	add r1, r7, #24576
-	mov r2, #1024
-267:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+277:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 267b
-266:
+	bne 277b
+276:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2225,7 +2310,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 268f
+	bne 278f
 	movw r0, #672
 	movt r0, #0
 	add r0, r4, r0
@@ -2240,19 +2325,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 269f
-268:
-	add r0, r8, #2048
+	b 279f
+278:
+	add r0, r8, #16384
 	add r1, r7, #24576
-	mov r2, #1024
-270:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+280:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 270b
-269:
+	bne 280b
+279:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2371,7 +2456,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 271f
+	bne 281f
 	movw r0, #992
 	movt r0, #0
 	add r0, r4, r0
@@ -2386,19 +2471,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 272f
-271:
-	add r0, r8, #3072
+	b 282f
+281:
+	add r0, r8, #24576
 	add r1, r7, #24576
-	mov r2, #1024
-273:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+283:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 273b
-272:
+	bne 283b
+282:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2517,7 +2602,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 274f
+	bne 284f
 	movw r0, #1312
 	movt r0, #0
 	add r0, r4, r0
@@ -2532,19 +2617,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 275f
-274:
-	add r0, r8, #4096
+	b 285f
+284:
+	add r0, r8, #32768
 	add r1, r7, #24576
-	mov r2, #1024
-276:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+286:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 276b
-275:
+	bne 286b
+285:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2663,7 +2748,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 277f
+	bne 287f
 	movw r0, #1632
 	movt r0, #0
 	add r0, r4, r0
@@ -2678,19 +2763,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 278f
-277:
-	add r0, r8, #5120
+	b 288f
+287:
+	add r0, r8, #40960
 	add r1, r7, #24576
-	mov r2, #1024
-279:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+289:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 279b
-278:
+	bne 289b
+288:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2809,7 +2894,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 280f
+	bne 290f
 	movw r0, #1952
 	movt r0, #0
 	add r0, r4, r0
@@ -2824,19 +2909,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 281f
-280:
-	add r0, r8, #6144
+	b 291f
+290:
+	add r0, r8, #49152
 	add r1, r7, #24576
-	mov r2, #1024
-282:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+292:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 282b
-281:
+	bne 292b
+291:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -2955,7 +3040,7 @@ vg_mldsa87_verify_with_cache:
 	add r2, r7, r2
 	bl {vg_mldsa_multiply_add_ntt}
 	cmp r8, #0
-	bne 283f
+	bne 293f
 	movw r0, #2272
 	movt r0, #0
 	add r0, r4, r0
@@ -2970,19 +3055,19 @@ vg_mldsa87_verify_with_cache:
 	movt r1, #0
 	add r1, r7, r1
 	bl {vg_mldsa_ntt}
-	b 284f
-283:
-	add r0, r8, #7168
+	b 294f
+293:
+	add r0, r8, #57344
 	add r1, r7, #24576
-	mov r2, #1024
-285:
-	ldrb r3, [r0, #0]
-	strb r3, [r1, #0]
-	add r0, r0, #1
-	add r1, r1, #1
+	mov r2, #256
+295:
+	ldr r3, [r0, #0]
+	str r3, [r1, #0]
+	add r0, r0, #4
+	add r1, r1, #4
 	subs r2, r2, #1
-	bne 285b
-284:
+	bne 295b
+294:
 	movw r0, #25600
 	movt r0, #0
 	add r0, r7, r0
@@ -3125,7 +3210,7 @@ vg_mldsa87_verify_with_cache:
 	movw r9, #64
 	movt r9, #0
 	mov r12, #0
-286:
+296:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
 	eor r2, r2, r3
@@ -3133,7 +3218,7 @@ vg_mldsa87_verify_with_cache:
 	add r0, r0, #1
 	add r1, r1, #1
 	subs r9, r9, #1
-	bne 286b
+	bne 296b
 	sub r12, r12, #1
 	lsr r12, r12, #31
 	and r11, r11, r12

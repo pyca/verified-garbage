@@ -12,8 +12,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Blocks
-import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
-import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
+public import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.WriteBytes
@@ -51,7 +50,7 @@ theorem T.sigSlice {p : Params} {σ s : State} (h : T p σ s) {off len : Nat} (h
   rw [← h.sig, pa, pa, BitVec.add_zero, Proof.MlKem.bytesAt_slice _ _ hl]
 
 theorem T.pkSlice {p : Params} {σ s : State} (h : T p σ s) {off len : Nat} (hl : off + len ≤ p.pkLen) :
-    bytesAt s.mem (pa s (.rbp, off)) len = ((vPk p σ).drop off).take len := by
+    bytesAt s.mem (pa s (.r14, off)) len = ((vPk p σ).drop off).take len := by
   rw [← h.pk, pa, pa, BitVec.add_zero, Proof.MlKem.bytesAt_slice _ _ hl]
 
 /-! ## The hint -/
@@ -293,9 +292,9 @@ theorem keepChk_spec {p : Params} {ws : List (Ptr × Nat)} (h : keepChk p ws = t
   simp only [keepChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
 
-theorem setB2At_ok {p : Params} {s : State} (L : Lay (vR p) (vW p) s) (B : Nat)
-    (h32 : inB (vW p) (sc (B + 32)) 1 = true)
-    (h33 : inB (vW p) (sc (B + 33)) 1 = true) (x y : Nat) (hx : x < 256) (hy : y < 256) :
+theorem setB2At_ok {rbs wbs : List (Reg × Nat)} {s : State} (L : Lay rbs wbs s) (B : Nat)
+    (h32 : inB wbs (sc (B + 32)) 1 = true)
+    (h33 : inB wbs (sc (B + 33)) 1 = true) (x y : Nat) (hx : x < 256) (hy : y < 256) :
     WP isa (.block (setB (sc (B + 32)) x ++ setB (sc (B + 33)) y)) s fun s' =>
       PPostB s s' [(sc (B + 32), 1), (sc (B + 33), 1)] ∧
       s'.gpr .r15 = s.gpr .r15 ∧
@@ -474,16 +473,74 @@ theorem aGrp_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ
     (hs : S3 p h (8 * g) σ s) : WP isa (aGrp P p g) s (S3 p h (8 * (g + 1)) σ) :=
   aOct_ok C hp hv (Nat.le_refl _) (by omega_arith) hck hs
 
+/-! ## The matrix, sampled or in the key -/
+
+/-- Where polynomial `i` of row `r` of the key is. -/
+abbrev kAddr (p : Params) (σ : State) (r i : Nat) : Addr :=
+  σ.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.pkLen + 1024 * ((p.ℓ + 1) * r + i))
+
+/-- `Â[r, c]` at `st`: in the key if it has its rows, and otherwise in `scratch`. -/
+def entryA (p : Params) (σ st : State) (r c : Nat) : Poly :=
+  if σ.gpr .r8 = 0 then polyAt st.mem (pa st (pA p.ℓ r c)) else polyAt σ.mem (kAddr p σ r (c + 1))
+
+/-- What the key's rows hold. -/
+theorem VPre.key {p : Params} {σ : State} (hv : VPre p σ) (h8 : σ.gpr .r8 ≠ 0) :
+    (∀ r < p.k, PolyIs σ.mem (kAddr p σ r 0) (Proof.MlDsa.Verify.t1Hat (vPk p σ) r)) ∧
+    (∀ r < p.k, ∀ c < p.ℓ, Reduced σ.mem (kAddr p σ r (c + 1))) ∧
+    ∃ b : Bounds, ∀ r < p.k, ∀ c < p.ℓ,
+      rejNTTPoly b.rejNTT (aSeed (vPk p σ) r c) = some (polyAt σ.mem (kAddr p σ r (c + 1))) := by
+  obtain ⟨A, hA, hR⟩ := MatrixKey.rows_of (hv.rows h8)
+  have e : ∀ r i, kAddr p σ r i = σ.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.pkLen) +
+      BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + i)) := fun r i => by
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+  have hs : ∀ r < p.k, ∀ c < p.ℓ, PolyIs σ.mem (kAddr p σ r (c + 1)) (A r c) := fun r hr c hc => by
+    rw [e, show (p.ℓ + 1) * r + (c + 1) = (p.ℓ + 1) * r + 1 + c by omega_using []]
+    exact (hR r hr).2 c hc
+  refine ⟨fun r hr => ?_, fun r hr c hc => (hs r hr c hc).1, maxBounds, fun r hr c hc => ?_⟩
+  · rw [e, ← MatrixKey.public_poly p _ hr]
+    exact (hR r hr).1
+  · rw [(hs r hr c hc).2, ← hA r hr c hc, MatrixKey.rho_public]
+    rfl
+
+/-- With `Â`, before `c`, with the hint `h`. -/
+structure SA (p : Params) (h : List (Vector Bool n)) (σ st : State) : Prop where
+  t : T p σ st
+  hint : HintIs st.mem (pa st (pH 0)) p.k h
+  z : ∀ i < p.ℓ, PolyIs st.mem (pa st (pZ i)) (toRq (vZ p (vSig p σ) i))
+  red : σ.gpr .r8 = 0 → ∀ r < p.k, ∀ c < p.ℓ, Reduced st.mem (pa st (pA p.ℓ r c))
+  ok : ∃ q : Bool, st.gpr .r15 = flag (q = true) ∧
+    (q = true → ∀ r < p.k, ∀ c < p.ℓ,
+      ∃ b : Bounds, rejNTTPoly b.rejNTT (aSeed (vPk p σ) r c) = some (entryA p σ st r c)) ∧
+    (q = false → ∃ r < p.k, ∃ c < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (vPk p σ) r c) = none)
+
+theorem S3.sa {p : Params} {h : List (Vector Bool n)} {σ s : State} (h8 : σ.gpr .r8 = 0)
+    (hs : S3 p h (p.k * p.ℓ) σ s) : SA p h σ s := by
+  obtain ⟨q, h15, hok, hbad⟩ := hs.ok
+  refine ⟨hs.t, hs.hint, hs.z, fun _ r hr c hc => hs.red r hr c hc (done_all hr hc), q, h15, fun hq r hr c hc => ?_,
+    fun hq => ?_⟩
+  · rw [entryA, ifp h8]
+    exact hok hq r hr c hc (done_all hr hc)
+  · obtain ⟨r, hr, c, hc, _, hn⟩ := hbad hq
+    exact ⟨r, hr, c, hc, hn⟩
+
+theorem S2.sa {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p σ) (h8 : σ.gpr .r8 ≠ 0)
+    (hs : S2 p h p.ℓ σ s) (h15 : s.gpr .r15 = flag True) : SA p h σ s := by
+  obtain ⟨_, _, b, hb⟩ := hv.key h8
+  refine ⟨hs.t, hs.hint, hs.z, fun h0 => absurd h0 h8, true, by rw [h15]; exact flag_congr (by simp),
+    fun _ r hr c hc => ⟨b, ?_⟩, fun hq => absurd hq (by simp)⟩
+  rw [entryA, ifn h8]
+  exact hb r hr c hc
+
 /-- After the samplers, with the hint `h`. -/
 structure S4 (p : Params) (h : List (Vector Bool n)) (σ st : State) : Prop where
   t : T p σ st
   hint : HintIs st.mem (pa st (pH 0)) p.k h
   z : ∀ i < p.ℓ, PolyIs st.mem (pa st (pZ i)) (toRq (vZ p (vSig p σ) i))
-  red : ∀ r < p.k, ∀ c < p.ℓ, Reduced st.mem (pa st (pA p.ℓ r c))
+  red : σ.gpr .r8 = 0 → ∀ r < p.k, ∀ c < p.ℓ, Reduced st.mem (pa st (pA p.ℓ r c))
   redC : Reduced st.mem (pa st pC)
   ok : ∃ q : Bool, st.gpr .r15 = flag (q = true) ∧
     (q = true → (∀ r < p.k, ∀ c < p.ℓ,
-      ∃ b : Bounds, rejNTTPoly b.rejNTT (aSeed (vPk p σ) r c) = some (polyAt st.mem (pa st (pA p.ℓ r c)))) ∧
+      ∃ b : Bounds, rejNTTPoly b.rejNTT (aSeed (vPk p σ) r c) = some (entryA p σ st r c)) ∧
       ∃ b : Bounds, (sampleInBall p.τ b.ball (vCt p (vSig p σ))).map toRq = some (polyAt st.mem (pa st pC))) ∧
     (q = false → (∃ r < p.k, ∃ c < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (vPk p σ) r c) = none) ∨
       (sampleInBall p.τ minBounds.ball (vCt p (vSig p σ))).map toRq = none)
@@ -509,7 +566,7 @@ structure RhoS (p : Params) (h : List (Vector Bool n)) (j : Nat) (σ st : State)
 
 /-- What copying `ρ` to seed `j` of `SB8` needs. -/
 def rChk (p : Params) (j : Nat) : Bool :=
-  sepB (vB p) (.rbp, 0) 32 (sc (oSB8 + 34 * j)) 32 && inB (vW p) (sc (oSB8 + 34 * j)) 32 &&
+  sepB (vB p) (.r14, 0) 32 (sc (oSB8 + 34 * j)) 32 && inB (vW p) (sc (oSB8 + 34 * j)) 32 &&
     keepChk p [(sc (oSB8 + 34 * j), 32)] &&
     (List.range j).all (fun k => keepB (vB p) [(sc (oSB8 + 34 * j), 32)] (sc (oSB8 + 34 * k)) 32)
 
@@ -517,7 +574,7 @@ theorem rChk_all : ∀ p ∈ params, ∀ j < 8, rChk p j = true := by decide +ke
 
 theorem copyK_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {h : List (Vector Bool n)} {j : Nat}
     (hj : j < 8) {s : State} (hs : RhoS p h j σ s) :
-    WP isa (Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * j)) (.rbp, 0) 32) s (RhoS p h (j + 1) σ) := by
+    WP isa (Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * j)) (.r14, 0) 32) s (RhoS p h (j + 1) σ) := by
   have hc := rChk_all p hp j hj
   simp only [rChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨⟨c1, c2⟩, c3⟩, c5⟩ := hc
@@ -527,7 +584,7 @@ theorem copyK_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) 
     exact this.1.1.1.1.1.1.1
   obtain ⟨t3, h3, z3⟩ := keepChk_spec c3
   have L := hs.t.lay hp hv
-  refine WP.mono (Sign.copy_ok (sc (oSB8 + 34 * j)) (.rbp, 0) 32 (by decide) (by decide)
+  refine WP.mono (Sign.copy_ok (sc (oSB8 + 34 * j)) (.r14, 0) 32 (by decide) (by decide)
     (by show oSB8 + 34 * j < 2 ^ 31; unfold oSB8; omega_using [hj]) (by decide) (by decide) s (L.inR (sepB_spec c1).1) (L.inW c2) (L.disj c1))
     fun s₁ ⟨hcp, hfr, k⟩ => ?_
   have hP₁ : PPostB s s₁ [(sc (oSB8 + 34 * j), 32)] := postB_of_keep k (by decide) (by simpa using hfr)
@@ -538,7 +595,7 @@ theorem copyK_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) 
   · rw [L.keepBytes hP₁ (c5 k hk), hs.rho4 k hk]
   · rw [hP₁.pa (show Reg.rbx ∈ bases by decide)]
     refine Eq.trans hcp ?_
-    show bytesAt s.mem (pa s (.rbp, 0)) 32 = _
+    show bytesAt s.mem (pa s (.r14, 0)) 32 = _
     rw [hs.t.pkSlice hpk, List.drop_zero]
     rfl
 
@@ -554,7 +611,7 @@ theorem rhos_ok {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
     ⟨hs.t, hs.hint, hs.z, fun _ h => absurd h (Nat.not_lt_zero _), h15⟩) fun _ r => r.s3
 
 theorem ballStage_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
-    {h : List (Vector Bool n)} {s₂ : State} (hs₂ : S3 p h (p.k * p.ℓ) σ s₂) :
+    {h : List (Vector Bool n)} {s₂ : State} (hs₂ : SA p h σ s₂) :
     WP isa (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC) s₂ (S4 p h σ) := by
   have hc := sChk_all p hp
   simp only [sChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
@@ -568,20 +625,23 @@ theorem ballStage_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params
   have hct : bytesAt s₂.mem (pa s₂ (.r13, 0)) p.ctildeLen = vCt p (vSig p σ) := by
     rw [hs₂.t.sigSlice (by omega_arith), List.drop_zero]; rfl
   rw [hct] at hs1 hs0
-  have hdone : ∀ r' c', r' < p.k → c' < p.ℓ → Done p.ℓ (p.k * p.ℓ) r' c' := fun _ _ hr hc => done_all hr hc
+  have eA : ∀ r < p.k, ∀ c < p.ℓ, entryA p σ s₃ r c = entryA p σ s₂ r c := fun r hr c hc => by
+    unfold entryA
+    split
+    · exact L₂.keepPolyAt hP₃ (c11 r hr c hc)
+    · rfl
   have ec : pa s₃ pC = pa s₂ pC := hP₃.pa (show Reg.rbx ∈ bases by decide)
   refine ⟨hs₂.t.step hp hv hP₃ t8, L₂.keepHint hP₃ h8 hs₂.hint, fun i hi => L₂.keepPoly hP₃ (z8 i hi) (hs₂.z i hi),
-    fun r hr c hc => L₂.keepRed hP₃ (c11 r hr c hc) (hs₂.red r hr c hc (hdone r c hr hc)), by rw [ec]; exact hred,
+    fun h8 r hr c hc => L₂.keepRed hP₃ (c11 r hr c hc) (hs₂.red h8 r hr c hc), by rw [ec]; exact hred,
     q && (rr == 1), by rw [h15₃]; exact flag_congr (by cases q <;> simp), fun hq => ?_, fun hq => ?_⟩
   · simp only [Bool.and_eq_true, beq_iff_eq] at hq
     refine ⟨fun r hr c hc => ?_, ?_⟩
-    · obtain ⟨b, hb⟩ := hok hq.1 r hr c hc (hdone r c hr hc)
-      exact ⟨b, by rw [hb, L₂.keepPolyAt hP₃ (c11 r hr c hc)]⟩
+    · obtain ⟨b, hb⟩ := hok hq.1 r hr c hc
+      exact ⟨b, by rw [hb, eA r hr c hc]⟩
     · obtain ⟨b, hb⟩ := hs1 hq.2
       exact ⟨b, by rw [hb, ec]⟩
   · cases hq' : q
-    · obtain ⟨r', hr', c', hc', _, hn⟩ := hbad hq'
-      exact .inl ⟨r', hr', c', hc', hn⟩
+    · exact .inl (hbad hq')
     · rw [hq'] at hq
       have h0 : rr = 0 := by
         rcases hrr with h1 | h0
@@ -607,16 +667,50 @@ theorem aTail_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {�
       fun s' hs' => WP.block_nil ?_)
     rwa [show p.k * p.ℓ - 8 + 8 = p.k * p.ℓ by omega_arith] at hs'
 
-theorem samples_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
+theorem matrix_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
     {h : List (Vector Bool n)} {s : State} (hs : S2 p h p.ℓ σ s) (h15 : s.gpr .r15 = flag True) :
-    WP isa (samples P p) s (S4 p h σ) := by
-  unfold samples
+    WP isa (matrix P p) s (S3 p h (p.k * p.ℓ) σ) := by
+  unfold matrix
   refine WP.seq (WP.mono (rhos_ok hp hv hs h15) fun s₁ s₁3 => ?_)
   refine WP.seq (WP.mono (seqR_ok (I := fun g => S3 p h (8 * g) σ) (p.k * p.ℓ / 8) 0
     (fun g _ hg st hst => aGrp_ok C hp hv (gChk_all p hp g (by omega_arith)) hst) s₁ s₁3) fun s₂ hs₂ => ?_)
   rw [Nat.zero_add] at hs₂
-  refine WP.seq (WP.mono (aTail_ok C hp hv hs₂) fun s₃ hs₃ => ?_)
-  exact ballStage_ok C hp hv hs₃
+  exact aTail_ok C hp hv hs₂
+
+/-- The flag at `FL` is the entry's `r8`. -/
+theorem testFlag_ok {p : Params} {σ s : State} (ht : T p σ s) (hin : InRegions (s.rd ++ s.wr) (pa s (sc oFL)) 8) :
+    WP isa (.block testFlag) s fun s' => PPostB s s' [] ∧ s'.gpr .r15 = s.gpr .r15 ∧
+      s'.mem = s.mem ∧ s'.zf = some (σ.gpr .r8 == 0) := by
+  have e := ht.flag
+  simp only [pa] at hin e
+  unfold testFlag
+  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax] (Q := fun s' => s'.mem = s.mem ∧
+      s'.zf = some (s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 oFL) 64 &&&
+        s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 oFL) 64 == 0)) (by xrun [hin]) (by decide))
+    fun s' ⟨⟨hm, hz⟩, k⟩ => ⟨postB_of_keep k (by decide) (by rw [hm]; exact Frame.refl _ _), k.gpr (by decide),
+      hm, by rw [hz, e, BitVec.and_self]⟩
+
+/-- What the test of the flag before the samplers needs of the layout. -/
+theorem flagChk : ∀ p ∈ params, inB (vB p) (sc oFL) 8 = true ∧ keepChk p [] = true := by decide +kernel
+
+theorem S2.test {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {h : List (Vector Bool n)} {s : State}
+    (hs : S2 p h p.ℓ σ s) :
+    WP isa (.block testFlag) s fun s' => S2 p h p.ℓ σ s' ∧ s'.gpr .r15 = s.gpr .r15 ∧ s'.zf = some (σ.gpr .r8 == 0) := by
+  obtain ⟨cF, cK⟩ := flagChk p hp
+  obtain ⟨tk, hh, zk⟩ := keepChk_spec cK
+  have L := hs.t.lay hp hv
+  exact WP.mono (testFlag_ok hs.t (L.inR cF)) fun s' ⟨hP, h15, _, hz⟩ => ⟨⟨hs.t.step hp hv hP tk,
+    L.keepHint hP hh hs.hint, fun i hi => L.keepPoly hP (zk i hi) (hs.z i hi), by rw [h15]; exact hs.r15⟩, h15, hz⟩
+
+theorem samples_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
+    {h : List (Vector Bool n)} {s : State} (hs : S2 p h p.ℓ σ s) (h15 : s.gpr .r15 = flag True) :
+    WP isa (samples P p) s (S4 p h σ) := by
+  unfold samples
+  refine WP.seq (WP.mono (WP.seq (WP.mono (S2.test hp hv hs) fun s₁ ⟨hs₁, e₁, hz⟩ => ?_))
+    fun s₃ hs₃ => ballStage_ok C hp hv hs₃)
+  refine WP.ite (M := isa) (!(σ.gpr .r8 == 0)) (show s₁.zf.map (!·) = _ by rw [hz]; rfl)
+    (fun hb => WP.block_nil (hs₁.sa hv (by simpa using hb) (e₁.trans h15)))
+    fun hb => WP.mono (matrix_ok C hp hv hs₁ (e₁.trans h15)) fun _ h3 => h3.sa (by simpa using hb)
 
 end VG.Proof.MlDsa.X86_64.Verify
 
@@ -646,12 +740,13 @@ open VG.Proof.MlDsa.Verify (vHint vZ vCt vRho aSeed zHat dotAcc t1Hat wRow w1Row
 
 /-- While computing, with the hint `h`, `Â = A'`, the result so far `Q`:
 `ẑ[i]` for `i < j` (`z[i]` after), `ĉ` or `c` at `C` (`cH`), the rows of
-`Â` from `r`, and those of `w′₁` before `r` packed. -/
+`Â` from `r`, or all of them in the key, and those of `w′₁` before `r` packed. -/
 structure SC (p : Params) (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (Q : Prop) [Decidable Q]
     (j : Nat) (cH : Poly) (r : Nat) (σ st : State) : Prop where
   t : T p σ st
   hint : HintIs st.mem (pa st (pH 0)) p.k h
-  a : ∀ r' < p.k, r ≤ r' → ∀ c < p.ℓ, PolyIs st.mem (pa st (pA p.ℓ r' c)) (A' r' c)
+  a : σ.gpr .r8 = 0 → ∀ r' < p.k, r ≤ r' → ∀ c < p.ℓ, PolyIs st.mem (pa st (pA p.ℓ r' c)) (A' r' c)
+  ak : σ.gpr .r8 ≠ 0 → ∀ r' < p.k, ∀ c < p.ℓ, PolyIs σ.mem (kAddr p σ r' (c + 1)) (A' r' c)
   z : ∀ i < p.ℓ, PolyIs st.mem (pa st (pZ i)) (if i < j then zHat p (vSig p σ) i else toRq (vZ p (vSig p σ) i))
   c : PolyIs st.mem (pa st pC) cH
   rows : ∀ r' < r, bytesAt st.mem (pa st (sc (oB + w1Len p * r'))) (w1Len p) =
@@ -693,8 +788,8 @@ theorem nttZ_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ
   have L := hs.t.lay hp hv
   refine WP.mono (ipAt_ok C.ntt L c1 (by have := hs.z i hi; rw [ifn (Nat.lt_irrefl _)] at this; exact this.1))
     fun s' ⟨hP, h15, hq⟩ => ?_
-  refine ⟨hs.t.step hp hv hP tk, L.keepHint hP hH hs.hint, fun r' hr' hl c hc' => L.keepPoly hP (hA r' hr' hl c hc')
-    (hs.a r' hr' hl c hc'), fun i' hi' => ?_, L.keepPoly hP c3 hs.c, fun _ h => absurd h (Nat.not_lt_zero _),
+  refine ⟨hs.t.step hp hv hP tk, L.keepHint hP hH hs.hint, fun h8 r' hr' hl c hc' => L.keepPoly hP (hA r' hr' hl c hc')
+    (hs.a h8 r' hr' hl c hc'), hs.ak, fun i' hi' => ?_, L.keepPoly hP c3 hs.c, fun _ h => absurd h (Nat.not_lt_zero _),
     by rw [h15]; exact hs.r15⟩
   rcases (by omega_using [] : i' < i ∨ i' = i ∨ i < i') with hlt | rfl | hgt
   · rw [ifp (by omega_using [hlt] : i' < i + 1)]
@@ -719,8 +814,8 @@ theorem nttC_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ
   obtain ⟨tk, hH, hZ, hA⟩ := keepC_spec c2
   have L := hs.t.lay hp hv
   refine WP.mono (ipAt_ok C.ntt L c1 hs.c.1) fun s' ⟨hP, h15, hq⟩ => ?_
-  refine ⟨hs.t.step hp hv hP tk, L.keepHint hP hH hs.hint, fun r' hr' hl c hc' => L.keepPoly hP (hA r' hr' hl c hc')
-    (hs.a r' hr' hl c hc'), fun i hi => L.keepPoly hP (hZ i hi (by have := kl_le p hp; omega_using [hi, this])) (hs.z i hi), ?_,
+  refine ⟨hs.t.step hp hv hP tk, L.keepHint hP hH hs.hint, fun h8 r' hr' hl c hc' => L.keepPoly hP (hA r' hr' hl c hc')
+    (hs.a h8 r' hr' hl c hc'), hs.ak, fun i hi => L.keepPoly hP (hZ i hi (by have := kl_le p hp; omega_using [hi, this])) (hs.z i hi), ?_,
     fun _ h => absurd h (Nat.not_lt_zero _), by rw [h15]; exact hs.r15⟩
   rw [hP.pa (show Reg.rbx ∈ bases by decide), ← hs.c.2]
   exact hq
@@ -755,8 +850,8 @@ theorem SC.stepN (hs : SC p h A' Q p.ℓ cH 0 σ s) {s' : State} (hP : PPostB s 
   obtain ⟨⟨_, c4⟩, c5⟩ := hc
   obtain ⟨tk, hH, hZ, hA⟩ := keepC_spec c4
   have L := hs.t.lay hp hv
-  exact ⟨hs.t.step hp hv hP tk, L.keepHint hP hH hs.hint, fun r' hr' hl c hc' => L.keepPoly hP (hA r' hr' hl c hc')
-    (hs.a r' hr' hl c hc'), fun i hi => L.keepPoly hP (hZ i hi (by have := kl_le p hp; omega_using [hi, this])) (hs.z i hi),
+  exact ⟨hs.t.step hp hv hP tk, L.keepHint hP hH hs.hint, fun h8 r' hr' hl c hc' => L.keepPoly hP (hA r' hr' hl c hc')
+    (hs.a h8 r' hr' hl c hc'), hs.ak, fun i hi => L.keepPoly hP (hZ i hi (by have := kl_le p hp; omega_using [hi, this])) (hs.z i hi),
     L.keepPoly hP c5 hs.c, fun _ h => absurd h (Nat.not_lt_zero _), by rw [h15]; exact hs.r15⟩
 
 theorem zeroN_ok (hs : SC p h A' Q p.ℓ cH 0 σ s) :
@@ -795,7 +890,7 @@ abbrev wsR (p : Params) (r : Nat) : List (Ptr × Nat) :=
 /-- The facts about the parameters row `r` needs. -/
 def rowChk (p : Params) (r : Nat) : Bool :=
   dotChk (vB p) (vW p) (p.ℓ + 1) pW (pT p.ℓ r) pN &&
-    t1Chk (vB p) (vW p) (.rbp, 32 + 320 * r) (pT p.ℓ r) && decide (32 + 320 * r + 320 ≤ p.pkLen) &&
+    t1Chk (vB p) (vW p) (.r14, 32 + 320 * r) (pT p.ℓ r) && decide (32 + 320 * r + 320 ≤ p.pkLen) &&
     ipChk (vB p) (vW p) (pT p.ℓ r) && ipChk (vB p) (vW p) pW && uhChk (vB p) (vW p) (pH r) pW (sc (oB + w1Len p * r)) (w1Len p) &&
     decide (p.γ₂ ∈ gamma2s) &&
     decide (w1Len p = 32 * bitlen (highMax p.γ₂)) && keepC p (wsR p r) 100 r && keepB (vB p) (wsR p r) pC 1024 &&
@@ -817,7 +912,7 @@ theorem wsR_bases (p : Params) (r : Nat) : ∀ w ∈ wsR p r, w.1.1 ∈ bases :=
 /-- `rowChk`, piece by piece. -/
 structure RowC (p : Params) (r : Nat) : Prop where
   dot : dotChk (vB p) (vW p) (p.ℓ + 1) pW (pT p.ℓ r) pN = true
-  t1 : t1Chk (vB p) (vW p) (.rbp, 32 + 320 * r) (pT p.ℓ r) = true
+  t1 : t1Chk (vB p) (vW p) (.r14, 32 + 320 * r) (pT p.ℓ r) = true
   pk : 32 + 320 * r + 320 ≤ p.pkLen
   ipT : ipChk (vB p) (vW p) (pT p.ℓ r) = true
   ipW : ipChk (vB p) (vW p) pW = true
@@ -897,7 +992,7 @@ variable {P : Prims} (C : PrimsOk P) (hp : p ∈ params) (hv : VPre p σ) {Q : P
 include C hp hv hr hs
 
 theorem row1_ok {s : State} (hf : RB p r s₀ s) :
-    WP isa (unpackT1At P (.rbp, 32 + 320 * r) (pT p.ℓ r)) s (RF2 p σ r s₀) := by
+    WP isa (unpackT1At P (.r14, 32 + 320 * r) (pT p.ℓ r)) s (RF2 p σ r s₀) := by
   have R := rowC hp hr
   have L := (hs.t.lay hp hv).post hf.1
   refine WP.mono (unpackT1At_ok C.unpackT1 L R.t1) fun s' ⟨hP, e, hq⟩ => ⟨hf.acc hP e (sub1 (wsR_mem p r).2.1), ?_⟩
@@ -915,7 +1010,7 @@ theorem row2_ok {s : State} (hf : RF2 p σ r s₀ s) : WP isa (nttAt P (pT p.ℓ
 
 omit C in
 /-- The factors of the sum of products. -/
-theorem RF3.fac {s : State} (hf : RF3 p σ r s₀ s) :
+theorem RF3.fac {s : State} (hf : RF3 p σ r s₀ s) (h8 : σ.gpr .r8 = 0) :
     (PolyIs s.mem (pa s (famP (pT p.ℓ r) 0)) (t1Hat (vPk p σ) r) ∧ PolyIs s.mem (pa s (famP pN 0)) (sub zero cH)) ∧
       ∀ j < p.ℓ, PolyIs s.mem (pa s (famP (pT p.ℓ r) (j + 1))) (A' r j) ∧
         PolyIs s.mem (pa s (famP pN (j + 1))) (zHat p (vSig p σ) j) := by
@@ -924,20 +1019,20 @@ theorem RF3.fac {s : State} (hf : RF3 p σ r s₀ s) :
   obtain ⟨_, _, hZ, hA⟩ := keepC_spec R.keep
   refine ⟨⟨hf.2, L.keepPoly hf.1.1 R.keepN hs.nc⟩, fun j hj => ?_⟩
   rw [famP_pT, famP_pN]
-  exact ⟨L.keepPoly hf.1.1 (hA r hr (Nat.le_refl _) j hj) (hs.a r hr (Nat.le_refl _) j hj),
+  exact ⟨L.keepPoly hf.1.1 (hA r hr (Nat.le_refl _) j hj) (hs.a h8 r hr (Nat.le_refl _) j hj),
     L.keepPoly hf.1.1 (hZ j hj (by have := kl_le p hp; omega_using [hj, this])) (hs.zHat hj)⟩
 
 omit C in
-theorem RF3.red {s : State} (hf : RF3 p σ r s₀ s) : (∀ j < p.ℓ + 1, Reduced s.mem (pa s (famP (pT p.ℓ r) j))) ∧
+theorem RF3.red {s : State} (hf : RF3 p σ r s₀ s) (h8 : σ.gpr .r8 = 0) : (∀ j < p.ℓ + 1, Reduced s.mem (pa s (famP (pT p.ℓ r) j))) ∧
     ∀ j < p.ℓ + 1, Reduced s.mem (pa s (famP pN j)) := by
-  obtain ⟨h0, hj⟩ := RF3.fac hp hv hr hs hf
+  obtain ⟨h0, hj⟩ := RF3.fac hp hv hr hs hf h8
   exact ⟨fun j => match j with | 0 => fun _ => h0.1.1 | j + 1 => fun h => (hj j (Nat.lt_of_succ_lt_succ h)).1.1,
     fun j => match j with | 0 => fun _ => h0.2.1 | j + 1 => fun h => (hj j (Nat.lt_of_succ_lt_succ h)).2.1⟩
 
-theorem row3_ok {s : State} (hf : RF3 p σ r s₀ s) : WP isa (dot P p r) s (RF5 P.montgomery p σ A' cH r s₀) := by
+theorem row3_ok {s : State} (hf : RF3 p σ r s₀ s) (h8 : σ.gpr .r8 = 0) : WP isa (dot P p r) s (RF5 P.montgomery p σ A' cH r s₀) := by
   have R := rowC hp hr
-  have hd := RF3.red hp hv hr hs hf
-  obtain ⟨h0, hj⟩ := RF3.fac hp hv hr hs hf
+  have hd := RF3.red hp hv hr hs hf h8
+  obtain ⟨h0, hj⟩ := RF3.fac hp hv hr hs hf h8
   refine WP.mono (dotAt_ok (C.dot _ R.l) ((hs.t.lay hp hv).post hf.1.1) R.dot hd.1 hd.2) fun s' ⟨hP, e, hq⟩ =>
     ⟨hf.1.acc hP e (sub1 (wsR_mem p r).1), ?_⟩
   rw [VG.Proof.MlDsa.Arith.dotNTT_head, h0.1.2, h0.2.2,
@@ -973,7 +1068,8 @@ theorem row6_ok {s : State} (hf : RF6 p σ A' cH r s₀ s) :
   rw [hintRow_pa s r, hintAt_row hh hr, hf.2.2] at hq
   have H := hf.1.1.accR hP (sub1 (wsR_mem p r).2.2.2)
   refine ⟨⟨hs.t.step hp hv H tk, L₀.keepHint H hH hs.hint,
-    fun r' hr' hl c hc => L₀.keepPoly H (hA r' hr' (Nat.le_of_succ_le hl) c hc) (hs.a r' hr' (Nat.le_of_succ_le hl) c hc),
+    fun h8 r' hr' hl c hc => L₀.keepPoly H (hA r' hr' (Nat.le_of_succ_le hl) c hc)
+      (hs.a h8 r' hr' (Nat.le_of_succ_le hl) c hc), hs.ak,
     fun i hi => L₀.keepPoly H (hZ i hi (by have := kl_le p hp; omega_using [hi, this])) (hs.z i hi), L₀.keepPoly H R.keepC' hs.c,
     fun r' hr' => ?_, by rw [e, hf.1.2]; exact hs.r15⟩, L₀.keepPoly H R.keepN hs.nc⟩
   rcases Nat.lt_succ_iff_lt_or_eq.mp hr' with hlt | rfl
@@ -981,26 +1077,12 @@ theorem row6_ok {s : State} (hf : RF6 p σ A' cH r s₀ s) :
   · rw [pa_rbx hP]
     exact hq
 
-omit C hp hv hr hs in
-/-- The flag at `FL` is the entry's `r8`. -/
-theorem testFlag_ok {s : State} (ht : T p σ s) (hin : InRegions (s.rd ++ s.wr) (pa s (sc oFL)) 8) :
-    WP isa (.block testFlag) s fun s' => PPostB s s' [] ∧ s'.gpr .r15 = s.gpr .r15 ∧
-      s'.mem = s.mem ∧ s'.zf = some (σ.gpr .r8 == 0) := by
-  have e := ht.flag
-  simp only [pa] at hin e
-  unfold testFlag
-  refine WP.mono (VG.Proof.MlKem.X86_64.WP.keep [.rax] (Q := fun s' => s'.mem = s.mem ∧
-      s'.zf = some (s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 oFL) 64 &&&
-        s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 oFL) 64 == 0)) (by xrun [hin]) (by decide))
-    fun s' ⟨⟨hm, hz⟩, k⟩ => ⟨postB_of_keep k (by decide) (by rw [hm]; exact Frame.refl _ _), k.gpr (by decide),
-      hm, by rw [hz, e, BitVec.and_self]⟩
-
 omit C hp hv [Decidable Q] hr hs in
-/-- What copying `t̂₁[r]` from a prepared key needs of the layout. -/
+/-- What the products with a row of the key need of the layout. -/
 theorem keyRow_chk : ∀ p ∈ params, inB (vB p) (sc oFL) 8 = true ∧
-    (∀ r < p.k, p.pkLen + 1024 * r + 1024 ≤ preparedPublicKeyBytes p ∧ inB (vW p) (pT p.ℓ r) 1024 = true ∧
-      inB (vB p) (pT p.ℓ r) 1024 = true ∧ (pT p.ℓ r).2 < 2 ^ 31) ∧
-    preparedPublicKeyBytes p < 2 ^ 31 := by decide +kernel
+    (∀ r < p.k, dotChk ([(.r14, matrixPublicKeyBytes p), (.r12, 64), (.r13, p.sigLen)] ++ vW p) (vW p) (p.ℓ + 1) pW
+      (pKey p r) pN = true) ∧
+    ∀ b ∈ [(Reg.r14, matrixPublicKeyBytes p), (.r12, 64), (.r13, p.sigLen)] ++ vW p, b.2 < 2 ^ 31 := by decide +kernel
 
 omit C in
 theorem keyFlag_ok {s : State} (hf : RB p r s₀ s) :
@@ -1011,71 +1093,82 @@ theorem keyFlag_ok {s : State} (hf : RB p r s₀ s) :
   refine WP.mono (testFlag_ok t ((t.lay hp hv).inR cF)) fun s1 ⟨hP1, e1, _, hz⟩ =>
     ⟨hf.acc hP1 e1 (fun _ h => absurd h (List.not_mem_nil)), hz⟩
 
-omit C in
-theorem keyCopy_ok {s1 : State} (hf1 : RB p r s₀ s1) (hb' : σ.gpr .r8 ≠ 0) :
-    WP isa (Impl.MlDsa.X86_64.Sign.copy (pT p.ℓ r) (.rbp, p.pkLen + 1024 * r) 1024) s1 (RF3 p σ r s₀) := by
-  have R := rowC hp hr
-  obtain ⟨_, cK, cP⟩ := keyRow_chk p hp
-  obtain ⟨hk, cW, cW', cT⟩ := cK r hr
-  have t1 := hs.t.step hp hv hf1.1 (keepC_spec R.keep).1
-  have L1 := t1.lay hp hv
-  have hL : pkL p σ = preparedPublicKeyBytes p := by simp only [pkL, hb', ite_false]
-  have d1 := hv.d1; have k1 := hv.k1; have n1 := hv.n1
-  rw [hL] at d1 k1 n1
-  have hprep : preparedPublicKeyBytes p < 2 ^ 64 := by omega_using [cP]
-  -- The source, in the prepared key.
-  have es : Sign.pa s1 (.rbp, p.pkLen + 1024 * r) = σ.gpr .rdi + BitVec.ofNat 64 (p.pkLen + 1024 * r) := by
-    simp only [Sign.pa, t1.rbp]
-  have hsub : Region.Sub ⟨σ.gpr .rdi + BitVec.ofNat 64 (p.pkLen + 1024 * r), 1024⟩
-      ⟨σ.gpr .rdi, preparedPublicKeyBytes p⟩ := Offset.sub_base _ hk
-  obtain ⟨nW, hnW, hsW⟩ := L1.sub (p := pT p.ℓ r) (l := 1024) cW'
-  have hnW' : nW = scrLen p := by
-    simp only [vR, vW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false,
-      Prod.mk.injEq, reduceCtorEq, false_and, false_or] at hnW
-    exact hnW.2
-  subst hnW'
-  have hsW' : Region.Sub ⟨pa s1 (pT p.ℓ r), 1024⟩ ⟨σ.gpr .rcx, scrLen p⟩ := by rw [← t1.rbx]; exact hsW
-  have hrd : InRegions (s1.rd ++ s1.wr) (Sign.pa s1 (.rbp, p.pkLen + 1024 * r)) 1024 :=
-    ⟨⟨σ.gpr .rdi, preparedPublicKeyBytes p⟩, by rw [t1.rd, t1.wr, hv.rd, hL]; simp,
-      by rw [es]; exact Sign.contains_offset' hk hprep⟩
-  have hwr : InRegions s1.wr (Sign.pa s1 (pT p.ℓ r)) 1024 := L1.inW cW
-  have hdj : Region.Disjoint ⟨Sign.pa s1 (.rbp, p.pkLen + 1024 * r), 1024⟩ ⟨Sign.pa s1 (pT p.ℓ r), 1024⟩ := by
-    rw [es]; exact (d1.sub_left hsub).sub_right hsW'
-  refine WP.mono (Sign.copy_ok (pT p.ℓ r) (.rbp, p.pkLen + 1024 * r) 1024 (by decide) (by decide) cT
-    (by show p.pkLen + 1024 * r < 2 ^ 31; omega_using [cP, hk]) (by simp) s1 hrd hwr hdj) fun s' ⟨hb2, hfr, k⟩ => ?_
-  have hP : PPostB s1 s' [(pT p.ℓ r, 1024)] := postB_of_keep k (by decide) (by simpa using hfr)
-  refine ⟨hf1.acc hP (k.gpr (by decide)) (sub1 (wsR_mem p r).2.1), ?_⟩
-  -- `t̂₁[r]`, unchanged since entry, copied.
-  have hσ : bytesAt s1.mem (σ.gpr .rdi + BitVec.ofNat 64 (p.pkLen + 1024 * r)) 1024 =
-      bytesAt σ.mem (σ.gpr .rdi + BitVec.ofNat 64 (p.pkLen + 1024 * r)) 1024 := by
-    refine Proof.MlKem.bytesAt_frame t1.fr (fun R' hR' => ?_) (by decide)
-    rw [hv.wr] at hR'
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR'
-    rcases hR' with rfl | rfl
-    exacts [d1.sub_left hsub, (k1.sub_right hsub).symm]
-  have hpoly : PolyIs σ.mem (σ.gpr .rdi + BitVec.ofNat 64 (p.pkLen + 1024 * r))
-      (preparedPublicPolys p (vPk p σ))[r]! := (polyStored_iff).mp (hv.prep hb' r hr)
-  rw [PreparedKey.public_poly p _ hr] at hpoly
-  rw [pa_rbx hP]
-  refine PreparedKey.polyIs_of_copy ?_ hpoly
-  have hb3 : bytesAt s'.mem (pa s1 (pT p.ℓ r)) 1024 = _ := hb2
-  rw [hb3, es, hσ]
+/-- The layout with the whole key. -/
+abbrev vRk (p : Params) : List (Reg × Nat) := [(.r14, matrixPublicKeyBytes p), (.r12, 64), (.r13, p.sigLen)]
 
-theorem keyRow_ok {s : State} (hf : RB p r s₀ s) : WP isa (keyRow P p r) s (RF3 p σ r s₀) := by
+omit C in
+theorem RB.layK {s : State} (hf : RB p r s₀ s) (h8 : σ.gpr .r8 ≠ 0) : Lay (vRk p) (vW p) s := by
+  have t := hs.t.step hp hv hf.1 (keepC_spec (rowC hp hr).keep).1
+  exact t.layL (by unfold pkL; rw [ifn h8]) (keyRow_chk p hp).2.2 hv
+
+omit C hp hs in
+/-- A polynomial of the key's rows, unchanged since entry. -/
+theorem T.keyPoly {s : State} (t : T p σ s) (h8 : σ.gpr .r8 ≠ 0) {i : Nat} (hi : i < p.ℓ + 1) {f : Poly}
+    (h : PolyIs σ.mem (kAddr p σ r i) f) : PolyIs s.mem (pa s (famP (pKey p r) i)) f := by
+  have hL : pkL p σ = matrixPublicKeyBytes p := by unfold pkL; rw [ifn h8]
+  have d1 := hv.d1; have k1 := hv.k1
+  rw [hL] at d1 k1
+  have hle := MatrixKey.poly_le p p.pkLen hr hi
+  have hsub : Region.Sub ⟨kAddr p σ r i, 1024⟩ ⟨σ.gpr .rdi, matrixPublicKeyBytes p⟩ := Offset.sub_base _ hle
+  have e : pa s (famP (pKey p r) i) = kAddr p σ r i := by
+    simp only [pKey, pa, t.r14, kAddr, Nat.mul_add, Nat.add_assoc]
+  rw [e]
+  refine Proof.MlDsa.Verify.polyIs_frame t.fr (fun R' hR' => ?_) h
+  rw [hv.wr] at hR'
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hR'
+  rcases hR' with rfl | rfl
+  exacts [d1.sub_left hsub, (k1.sub_right hsub).symm]
+
+omit C in
+/-- The factors of the sum of products with a row of the key. -/
+theorem RB.kfac {s : State} (hf : RB p r s₀ s) (h8 : σ.gpr .r8 ≠ 0) :
+    (PolyIs s.mem (pa s (famP (pKey p r) 0)) (t1Hat (vPk p σ) r) ∧ PolyIs s.mem (pa s (famP pN 0)) (sub zero cH)) ∧
+      ∀ j < p.ℓ, PolyIs s.mem (pa s (famP (pKey p r) (j + 1))) (A' r j) ∧
+        PolyIs s.mem (pa s (famP pN (j + 1))) (zHat p (vSig p σ) j) := by
+  have R := rowC hp hr
+  have L := hs.t.lay hp hv
+  obtain ⟨tk, _, hZ, _⟩ := keepC_spec R.keep
+  have t := hs.t.step hp hv hf.1 tk
+  refine ⟨⟨t.keyPoly hv hr h8 (by omega_using []) ((hv.key h8).1 r hr), L.keepPoly hf.1 R.keepN hs.nc⟩, fun j hj => ?_⟩
+  rw [famP_pN]
+  exact ⟨t.keyPoly hv hr h8 (by omega_using [hj]) (hs.ak h8 r hr j hj),
+    L.keepPoly hf.1 (hZ j hj (by have := kl_le p hp; omega_using [hj, this])) (hs.zHat hj)⟩
+
+omit C in
+theorem RB.kred {s : State} (hf : RB p r s₀ s) (h8 : σ.gpr .r8 ≠ 0) :
+    (∀ j < p.ℓ + 1, Reduced s.mem (pa s (famP (pKey p r) j))) ∧ ∀ j < p.ℓ + 1, Reduced s.mem (pa s (famP pN j)) := by
+  obtain ⟨h0, hj⟩ := RB.kfac hp hv hr hs hf h8
+  exact ⟨fun j => match j with | 0 => fun _ => h0.1.1 | j + 1 => fun h => (hj j (Nat.lt_of_succ_lt_succ h)).1.1,
+    fun j => match j with | 0 => fun _ => h0.2.1 | j + 1 => fun h => (hj j (Nat.lt_of_succ_lt_succ h)).2.1⟩
+
+theorem keyDot_ok {s : State} (hf : RB p r s₀ s) (h8 : σ.gpr .r8 ≠ 0) :
+    WP isa (dotAt P (p.ℓ + 1) pW (pKey p r) pN) s (RF5 P.montgomery p σ A' cH r s₀) := by
+  have R := rowC hp hr
+  have hd := RB.kred hp hv hr hs hf h8
+  obtain ⟨h0, hj⟩ := RB.kfac hp hv hr hs hf h8
+  refine WP.mono (dotAt_ok (C.dot _ R.l) (RB.layK hp hv hr hs hf h8) ((keyRow_chk p hp).2.1 r hr) hd.1 hd.2)
+    fun s' ⟨hP, e, hq⟩ => ⟨hf.acc hP e (sub1 (wsR_mem p r).1), ?_⟩
+  rw [VG.Proof.MlDsa.Arith.dotNTT_head, h0.1.2, h0.2.2,
+    VG.Proof.MlDsa.Arith.dotNTT_congr (fun j h => (hj j h).1.2) (fun j h => (hj j h).2.2), dotNTT,
+    VG.Proof.MlDsa.Verify.foldl_dot, VG.Proof.MlDsa.Arith.add_mul_neg] at hq
+  rw [pa_rbx hP]
+  exact hq
+
+theorem keyRow_ok {s : State} (hf : RB p r s₀ s) : WP isa (keyRow P p r) s (RF5 P.montgomery p σ A' cH r s₀) := by
   unfold keyRow
   refine WP.seq (WP.mono (keyFlag_ok hp hv hr hs hf) fun s1 ⟨hf1, hz⟩ => ?_)
   refine WP.ite (M := isa) (!(σ.gpr .r8 == 0)) (show s1.zf.map (!·) = _ by rw [hz]; rfl)
-    (fun hb => keyCopy_ok hp hv hr hs hf1 (by simpa using hb))
-    fun _ => WP.seq (WP.mono (row1_ok C hp hv hr hs hf1) fun _ h2 => row2_ok C hp hv hr hs h2)
+    (fun hb => keyDot_ok C hp hv hr hs hf1 (by simpa using hb))
+    fun hb => WP.seq (WP.mono (WP.seq (WP.mono (row1_ok C hp hv hr hs hf1) fun _ h2 => row2_ok C hp hv hr hs h2))
+      fun _ h3 => row3_ok C hp hv hr hs h3 (by simpa using hb))
 
 omit C hp hv hr hs in
 theorem RB.refl (s : State) : RB p r s s := ⟨PostB.refl _ _, rfl⟩
 
 theorem row_ok : WP isa (row P p r) s₀ (SR p h A' Q cH (r + 1) σ) := by
   unfold row
-  exact WP.seq (WP.mono (keyRow_ok C hp hv hr hs (RB.refl s₀)) fun _ h3 =>
-    WP.seq (WP.mono (row3_ok C hp hv hr hs h3) fun _ h5 =>
-    WP.seq (WP.mono (row5_ok C hp hv hr hs h5) fun _ h6 => row6_ok C hp hv hr hs h6)))
+  exact WP.seq (WP.mono (keyRow_ok C hp hv hr hs (RB.refl s₀)) fun _ h5 =>
+    WP.seq (WP.mono (row5_ok C hp hv hr hs h5) fun _ h6 => row6_ok C hp hv hr hs h6))
 
 end Row
 

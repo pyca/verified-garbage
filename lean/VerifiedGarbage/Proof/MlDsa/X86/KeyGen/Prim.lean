@@ -111,7 +111,13 @@ theorem toNat_ofNat32 {v : Nat} (h : v < 2 ^ 32) : (BitVec.ofNat 32 v).toNat = v
 
 /-! ## `vg_mldsa_rej_ntt_poly` -/
 
-theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTTContract X86.abi stk)
+/-- `rejNTTContract`, with what the result is a function of the seed (`R`). -/
+def rejKR (R : List Byte → BitVec 32 → Prop) (stk : Nat) : Contract isa :=
+  { Proof.MlDsa.rejNTTContract X86.abi stk with
+    post := fun s s' => (Proof.MlDsa.rejNTTContract X86.abi stk).post s s' ∧
+      R (Spec.Sha3.bytesAt s.mem ((arg s 0).setWidth 64) 34) (s'.gpr .eax) }
+
+theorem rejNttR_piece {R : List Byte → BitVec 32 → Prop} {c : Prog isa} (hc : Callee c fun stk => rejKR R stk)
     (da dO aa ao wa wo : Nat)
     (hk : (Y.ok ⟨da, dO, 34⟩ && Y.okW ⟨aa, ao, 1024⟩ && Y.okW ⟨wa, wo, 2048⟩ && Y.sep ⟨da, dO, 34⟩ ⟨aa, ao, 1024⟩ &&
       Y.sep ⟨da, dO, 34⟩ ⟨wa, wo, 2048⟩ && Y.sep ⟨aa, ao, 1024⟩ ⟨wa, wo, 2048⟩) = true)
@@ -126,7 +132,8 @@ theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTT
       (s'.gpr .eax = 1 → Reduced s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) →
       Spec.MlDsa.Outcome (fun b => Spec.MlDsa.rejNTTPoly b.rejNTT
         (Spec.Sha3.bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34)) (s'.gpr .eax)
-        (polyAt s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) → B s₀ s') :
+        (polyAt s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) →
+      R (Spec.Sha3.bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34) (s'.gpr .eax) → B s₀ s') :
     Piece (TPre Y) (TPub Y lk) A B
       (callPR Y.sc "vg_mldsa_rej_ntt_poly" c [.buf ⟨da, dO, 34⟩, .buf ⟨aa, ao, 1024⟩, .buf ⟨wa, wo, 2048⟩]) := by
   obtain ⟨⟨K, hK, hv⟩, hst, hsp⟩ := hc
@@ -152,6 +159,7 @@ theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTT
     obtain a₂ := he.arg 2 (by simp)
     have aa := he.argAddr0
     generalize e = e' at *
+    show (Proof.MlDsa.rejNTTContract X86.abi (K + 1)).pre _
     sig_pre [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     simp only [arg_withRegions, argAddr_withRegions, a₀, a₁, a₂, aa, List.getElem_cons_zero,
       List.getElem_cons_succ, Arg.val, List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul] at *
@@ -163,6 +171,7 @@ theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTT
     rw [← Proof.MlKem.bytesAt_congr (he.mem _ hD), ← Proof.MlKem.bytesAt_congr (he'.mem _ hD)] at hs
     generalize e = e₁ at *
     generalize e' = e₂ at *
+    show (Proof.MlDsa.rejNTTContract X86.abi (K + 1)).pub _ _
     sig_pub [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     simp only [List.getElem_cons_zero, Arg.val] at a₀ a₀'
     simp only [Buf.addr, ← a₀, ← a₀'] at hs
@@ -171,13 +180,39 @@ theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTT
   · have a₀ := he.arg 0 (by simp)
     obtain a₁ := he.arg 1 (by simp)
     generalize e = e' at *
+    obtain ⟨post, hR⟩ := post
     sig_post [Proof.MlDsa.rejNTTContract, Proof.MlDsa.rejNTTSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at post
     simp only [arg_withRegions, a₀, a₁, List.getElem_cons_zero, List.getElem_cons_succ, Arg.val, g₂, sw_app] at post
+    simp only [arg_withRegions, a₀, List.getElem_cons_zero, Arg.val, g₂] at hR
     rw [Proof.MlKem.bytesAt_congr (he.mem _ hD)] at post
+    replace hR := Proof.MlKem.bytesAt_congr (he.mem _ hD) ▸ hR
     obtain kA := (lostK hp h' (by simp) hN m₂ hA₁)
     exact hQ s₀ s s' hp ha h' fr (fun e => Proof.MlDsa.KeyGen.reduced_congr kA (post.1 e))
-      (by rw [Proof.MlDsa.KeyGen.polyAt_congr kA]; exact post.2)
+      (by rw [Proof.MlDsa.KeyGen.polyAt_congr kA]; exact post.2) hR
 
+theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTTContract X86.abi stk)
+    (da dO aa ao wa wo : Nat)
+    (hk : (Y.ok ⟨da, dO, 34⟩ && Y.okW ⟨aa, ao, 1024⟩ && Y.okW ⟨wa, wo, 2048⟩ && Y.sep ⟨da, dO, 34⟩ ⟨aa, ao, 1024⟩ &&
+      Y.sep ⟨da, dO, 34⟩ ⟨wa, wo, 2048⟩ && Y.sep ⟨aa, ao, 1024⟩ ⟨wa, wo, 2048⟩) = true)
+    (hN : 96 ≤ Y.stk) {ht : Taint.Hint VG.X86.Taint.T}
+    (tt : (VG.X86.taint.check (τr [.esp, .esi])
+      (.block (setArgs Y.sc argRegs [.buf ⟨da, dO, 34⟩, .buf ⟨aa, ao, 1024⟩, .buf ⟨wa, wo, 2048⟩])) ht).isSome = true)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
+    (hseed : ∀ s₀ s₀' s s', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → A s₀ s → A s₀' s' →
+      Spec.Sha3.bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34 = Spec.Sha3.bytesAt s'.mem (Buf.addr s₀' ⟨da, dO, 34⟩) 34)
+    (hQ : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' →
+      Frame (FR s₀ [⟨aa, ao, 1024⟩, ⟨wa, wo, 2048⟩] 80) s.mem s'.mem →
+      (s'.gpr .eax = 1 → Reduced s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) →
+      Spec.MlDsa.Outcome (fun b => Spec.MlDsa.rejNTTPoly b.rejNTT
+        (Spec.Sha3.bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34)) (s'.gpr .eax)
+        (polyAt s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) → B s₀ s') :
+    Piece (TPre Y) (TPub Y lk) A B
+      (callPR Y.sc "vg_mldsa_rej_ntt_poly" c [.buf ⟨da, dO, 34⟩, .buf ⟨aa, ao, 1024⟩, .buf ⟨wa, wo, 2048⟩]) :=
+  rejNttR_piece (R := fun _ _ => True)
+    ⟨hc.verified.imp fun _ h => ⟨h.1, fun s hs => by
+      obtain ⟨t, s', e, a, po⟩ := h.2.1 s hs
+      exact ⟨t, s', e, a, po, trivial⟩, h.2.2⟩, hc.stack, hc.nosp⟩ da dO aa ao wa wo hk hN tt hA hseed
+    fun s₀ s s' hp ha h' fr red out _ => hQ s₀ s s' hp ha h' fr red out
 
 /-! ## Three polynomials: `vg_mldsa_multiply_ntt`, `vg_mldsa_multiply_add_ntt`, `vg_mldsa_power2round` -/
 

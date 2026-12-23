@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Lay
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Sign.Sign
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+public import VerifiedGarbage.Proof.MlDsa.RowsContract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Omega
@@ -92,20 +92,20 @@ abbrev sMu : Addr := σ.gpr .a1
 abbrev sRnd : Addr := σ.gpr .a2
 abbrev sSig : Addr := σ.gpr .a3
 abbrev sScr : Addr := σ.gpr .a4
-abbrev sCache : Addr := σ.gpr .a5
-abbrev sCLen : Nat := (σ.gpr .a6).toNat
+abbrev sRows : Addr := σ.gpr .a5
+abbrev sRLen : Nat := (σ.gpr .a6).toNat
 
-/-- What signing keeps in `s3`: the cache pointer if the cache is not empty,
+/-- What signing keeps in `s3`: the rows' pointer if there are rows,
 and 0 otherwise. -/
 def cSel : Addr := if σ.gpr .a6 = 0 then 0 else σ.gpr .a5
 
 end
 
-/-- The precondition of `signWithCacheContract` with `STK` bytes of stack. -/
+/-- The precondition of `signWithRowsContract` with `STK` bytes of stack. -/
 structure SPre (p : Params) (STK : Nat) (σ : State) : Prop where
   al : σ.sp.toNat % 16 = 0
   stk : STK ≤ σ.sp.toNat
-  rd : σ.rd = [reg (sSk σ) p.skLen, reg (sMu σ) 64, reg (sRnd σ) 32, reg (sCache σ) (sCLen σ)]
+  rd : σ.rd = [reg (sSk σ) p.skLen, reg (sMu σ) 64, reg (sRnd σ) 32, reg (sRows σ) (sRLen σ)]
   wr : σ.wr = [reg (sSig σ) p.sigLen, reg (sScr σ) (scrLen p)]
   d_kg : (reg (sSk σ) p.skLen).Disjoint (reg (sSig σ) p.sigLen)
   d_kc : (reg (sSk σ) p.skLen).Disjoint (reg (sScr σ) (scrLen p))
@@ -114,32 +114,32 @@ structure SPre (p : Params) (STK : Nat) (σ : State) : Prop where
   d_rg : (reg (sRnd σ) 32).Disjoint (reg (sSig σ) p.sigLen)
   d_rc : (reg (sRnd σ) 32).Disjoint (reg (sScr σ) (scrLen p))
   d_gc : (reg (sSig σ) p.sigLen).Disjoint (reg (sScr σ) (scrLen p))
-  d_gx : (reg (sSig σ) p.sigLen).Disjoint (reg (sCache σ) (sCLen σ))
-  d_cx : (reg (sScr σ) (scrLen p)).Disjoint (reg (sCache σ) (sCLen σ))
+  d_gx : (reg (sSig σ) p.sigLen).Disjoint (reg (sRows σ) (sRLen σ))
+  d_cx : (reg (sScr σ) (scrLen p)).Disjoint (reg (sRows σ) (sRLen σ))
   b_k : (below σ.sp STK).Disjoint (reg (sSk σ) p.skLen)
   b_m : (below σ.sp STK).Disjoint (reg (sMu σ) 64)
   b_r : (below σ.sp STK).Disjoint (reg (sRnd σ) 32)
   b_g : (below σ.sp STK).Disjoint (reg (sSig σ) p.sigLen)
   b_c : (below σ.sp STK).Disjoint (reg (sScr σ) (scrLen p))
-  b_x : (below σ.sp STK).Disjoint (reg (sCache σ) (sCLen σ))
+  b_x : (below σ.sp STK).Disjoint (reg (sRows σ) (sRLen σ))
   f_k : (sSk σ).toNat + p.skLen ≤ 2 ^ 64
   f_m : (sMu σ).toNat + 64 ≤ 2 ^ 64
   f_r : (sRnd σ).toNat + 32 ≤ 2 ^ 64
   f_g : (sSig σ).toNat + p.sigLen ≤ 2 ^ 64
   f_c : (sScr σ).toNat + scrLen p ≤ 2 ^ 64
-  f_x : (sCache σ).toNat + sCLen σ ≤ 2 ^ 64
-  cache : σ.gpr .a6 = 0 ∨ (sCLen σ = 4 * Spec.MlDsa.n * (p.ℓ + 2 * p.k) ∧
-    Proof.MlDsa.CachedSecretPolys p σ.mem (sCache σ) (bytesAt σ.mem (sSk σ) p.skLen))
+  f_x : (sRows σ).toNat + sRLen σ ≤ 2 ^ 64
+  rows : σ.gpr .a6 = 0 ∨ (sRLen σ = 1024 * (p.k * (p.ℓ + 1)) ∧
+    Proof.MlDsa.Rows p ((bytesAt σ.mem (sSk σ) p.skLen).take 32) (Proof.MlDsa.Sign.t0F p (bytesAt σ.mem (sSk σ) p.skLen)) σ.mem (sRows σ))
   al_c : (sScr σ).toNat % 8 = 0
 
 theorem spre_of {p : Params} {n : Nat} {σ : State}
-    (h : (Proof.MlDsa.signWithCacheContract p RISCV64.abi (n + 1)).pre σ) : SPre p (n + 1) σ := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, Spec.MlDsa.signSig, RISCV64.abi,
-    RISCV64.argRegs] at h
+    (h : (Proof.MlDsa.signWithRowsContract p RISCV64.abi (n + 1)).pre σ) : SPre p (n + 1) σ := by
+  sig_pre [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, Spec.MlDsa.signSig, RISCV64.abi,
+    RISCV64.argRegs, Proof.MlDsa.RowsHeld] at h
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22,
     h23, h24, h25, h26⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22,
-    h23, h24, h25, h26⟩
+    h23, h24, h25.imp_right fun h => ⟨h.1, .secret h.2⟩, h26⟩
 
 /-! ## The buffers -/
 

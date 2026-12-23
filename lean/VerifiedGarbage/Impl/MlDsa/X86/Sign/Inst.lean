@@ -48,7 +48,7 @@ def prims : Prims where
 /-- `vg_mldsa{44,65,87}_sign`, for the module `module`. -/
 def signOf (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   signEntry p (coreName module) (sign prims p)
-/-- `vg_mldsa{44,65,87}_sign_prepared`, for the module `module`. -/
+/-- `vg_mldsa{44,65,87}_sign_prepared_matrix`, for the module `module`. -/
 def signPreparedOf (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
   signPrepared p (coreName module) (sign prims p)
 

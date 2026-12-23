@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Args
+public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyForm
 public import VerifiedGarbage.Proof.Framework.RelCT
 
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
@@ -28,7 +29,11 @@ namespace VG.Proof.MlDsa.X86_64.Message
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
+open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.X86_64 (Keep RelCT.postDep)
+open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa.X86_64 (flagAt)
+open VG.Spec.MlDsa (Params)
 
 /-! ## Blocks addressed from `rsp` -/
 
@@ -169,6 +174,120 @@ theorem call_tr {Φ : Lay → Mem → State → Prop} {as : List Arg} (hok : as.
     hpub L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ y₁ y₂, (cov c₁ f₁).1, (cov c₁ f₁).2,
     (cov c₂ f₂).1, (cov c₂ f₂).2,
     by rw [f₁.2.gpr (by decide), f₂.2.gpr (by decide), c₁.rsp, c₂.rsp]⟩
+
+/-! ## Calls with a key -/
+
+/-- What the moves of the arguments `as`, then the load of the key's flag `v` into `d`, leave. -/
+structure MovedK (as : List Arg) (d : Reg) (v : BitVec 64) (t t1 : State) : Prop where
+  args : ArgsIn as t t1
+  val : t1.gpr d = v
+  mem : t1.mem = t.mem
+  mx : t1.mxcsr = t.mxcsr
+  keep : Keep argRegs t t1
+
+theorem MovedK.ctx {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {as : List Arg} {d : Reg}
+    {v : BitVec 64} {t t1 : State} (h : MovedK as d v t t1) (hc : Ctx L g mx m₀ t) : Ctx L g mx m₀ t1 :=
+  hc.regs h.keep.2.1 h.keep.2.2 h.mem h.mx fun r hr => h.keep.gpr (argRegs_cs r hr)
+
+/-- The bytes of the key are what they were on entry. -/
+theorem Ctx.key_bytes {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t : State}
+    (hc : Ctx L g mx m₀ t) : bytesAt t.mem L.key L.keyLen = bytesAt m₀ L.key L.keyLen :=
+  hc.bytesAt_eq hL.xKey hL.kKey (by have := hL.nKey; omega_using [this])
+
+/-- The bytes of the key on entry to a call. -/
+theorem Ctx.key_ce {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t : State}
+    (hc : Ctx L g mx m₀ t) : bytesAt t.callEntry.mem L.key L.keyLen = bytesAt m₀ L.key L.keyLen :=
+  (hc.ce_bytesAt (hL.stk_r hL.kKey (by omega_using [])) (by have := hL.nKey; omega_using [this])).trans (hc.key_bytes hL)
+
+section
+variable {p : Params} {len : Nat} {key : KeyForm} {d : Reg} {as : List Arg}
+
+/-- The moves of the arguments, then the load of the flag, of a key of the form `key`. -/
+theorem setKey_ok (hok : (.slot fKey :: as : List Arg).all Arg.ok = true) (hd : d ∈ argRegs)
+    (hda : ∀ da ∈ argRegs6.zip (.slot fKey :: as), da.1 ≠ d) {L : Lay} (hL : L.Ok) (hk : L.keyLen = keySize p len key)
+    {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t : State} (hc : Ctx L g mx m₀ t) :
+    WP isa (.block (setArgs (.slot fKey :: as))) t fun t0 =>
+      (Moved (.slot fKey :: as) t t0 ∧ t0.syms = t.syms) ∧ WP isa (.block (flagAt d .rdi len key)) t0 fun t1 =>
+        MovedK (.slot fKey :: as) d (keyFlag len key m₀ L.key) t t1 ∧ t1.syms = t.syms := by
+  refine WP.mono_syms (setArgs_ok _ hok t hc.frOk) fun t0 h hy => ⟨⟨h, hy⟩, ?_⟩
+  obtain ⟨⟨hA, hm, hx⟩, k⟩ := h
+  have hc0 : Ctx L g mx m₀ t0 := hc.regs k.2.1 k.2.2 hm hx fun r hr => k.gpr (argRegs_cs r hr)
+  have e1 : t0.gpr .rdi = L.key := by
+    rw [hA (.rdi, .slot fKey) (by simp [argRegs6]), hc.slot, fKey, hc.pKey]
+  have ef : keyFlag len key t0.mem L.key = keyFlag len key m₀ L.key := keyFlag_congr (p := p) (hk ▸ hc0.key_bytes hL)
+  refine WP.mono (flagAt_ok d (len := len) key t0 fun hf => ?_) fun t1 h1 => ?_
+  · subst hf
+    have hn := hL.nKey
+    rw [hk] at hn
+    refine ⟨L.KEY, ?_, ?_⟩
+    · rw [hc0.rd]; exact List.mem_append_left _ hL.inKey
+    · rw [e1, Lay.KEY, hk]; exact flag_contains hn
+  · refine ⟨⟨fun da hda' => (h1.gpr _ (hda da hda')).trans (hA da hda'), by rw [h1.val, e1, ef], h1.mem.trans hm,
+      h1.mx.trans hx, ⟨fun r hr => (h1.gpr r fun e => hr (e ▸ hd)).trans (k.gpr hr), h1.rd.trans k.2.1,
+        h1.wr.trans k.2.2⟩⟩, h1.sy.trans hy⟩
+
+/-- `call_tr`, for a call with a key of the form `key`: of the key it reads what its flag says. -/
+theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as : List Arg).all Arg.ok = true)
+    (hd : d ∈ argRegs) (hdi : d ≠ .rdi) (hda : ∀ da ∈ argRegs6.zip (.slot fKey :: as), da.1 ≠ d) {n : String}
+    {c : Prog isa} {k : Contract isa} (hk : ∀ L m t, Φ L m t → L.keyLen = keySize p len key)
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    (hct : ConstantTime isa k.pre k.pub c) (rd : Lay → Mem → List Region) (wr : Lay → List Region)
+    (hpre : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
+      MovedK (.slot fKey :: as) d (keyFlag len key m₀ L.key) t t1 → k.pre (t1.callEntry.withRegions (rd L m₀) (wr L)))
+    (hpub : ∀ (L : Lay) g₁ g₂ mx₁ mx₂ m₁ m₂ (a b a1 b1 : State), L.Ok → I L m₁ m₂ → Ctx L g₁ mx₁ m₁ a →
+      Ctx L g₂ mx₂ m₂ b → Φ L m₁ a → Φ L m₂ b → MovedK (.slot fKey :: as) d (keyFlag len key m₁ L.key) a a1 →
+      MovedK (.slot fKey :: as) d (keyFlag len key m₂ L.key) b b1 → a1.syms = a.syms → b1.syms = b.syms →
+      k.pub (a1.callEntry.withRegions (rd L m₁) (wr L)) (b1.callEntry.withRegions (rd L m₂) (wr L)))
+    (hcov : ∀ (L : Lay) g mx m₀ (t : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
+      (∀ r ∈ rd L m₀, ∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R) ∧ (∀ r ∈ wr L, ∃ R ∈ L.wr, Within r R)) :
+    RelCT isa (Two I Φ) (callK n c (.slot fKey :: as) d len key) fun _ _ => True := by
+  let as' : List Arg := .slot fKey :: as
+  let A : Lay → Mem → State → State → Prop := fun L m a a0 =>
+    (Moved as' a a0 ∧ a0.syms = a.syms) ∧ WP isa (.block (flagAt d .rdi len key)) a0 fun a1 =>
+      MovedK as' d (keyFlag len key m L.key) a a1 ∧ a1.syms = a.syms
+  let B : Lay → Mem → State → State → Prop := fun L m a a1 =>
+    MovedK as' d (keyFlag len key m L.key) a a1 ∧ a1.syms = a.syms
+  let R : (Lay → Mem → State → State → Prop) → State → State → Prop := fun F x y =>
+    ∃ (L : Lay) (g₁ g₂ : Reg → BitVec 64) (mx₁ mx₂ : BitVec 32) (m₁ m₂ : Mem) (a b : State), (L.Ok ∧ I L m₁ m₂ ∧
+      Ctx L g₁ mx₁ m₁ a ∧ Ctx L g₂ mx₂ m₂ b ∧ Φ L m₁ a ∧ Φ L m₂ b) ∧ F L m₁ a x ∧ F L m₂ b y
+  have h1 : RelCT isa (Two I Φ) (.block (setArgs as')) (R A) := by
+    intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+    obtain ⟨ht, -⟩ := block_rsp_tr (setArgs_spOnly as') (fun _ _ h => Two.rsp h) _ _ _ _ _ _ hp e₁ e₂
+    obtain ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, hL, hi, c₁, c₂, f₁, f₂⟩ := hp
+    obtain ⟨_, _, x₁, y₁⟩ := setKey_ok hok hd hda hL (hk _ _ _ f₁) c₁
+    obtain ⟨_, _, x₂, y₂⟩ := setKey_ok hok hd hda hL (hk _ _ _ f₂) c₂
+    obtain ⟨-, rfl⟩ := Exec.det e₁ x₁
+    obtain ⟨-, rfl⟩ := Exec.det e₂ x₂
+    exact ⟨ht, L, g₁, g₂, mx₁, mx₂, m₁, m₂, _, _, ⟨hL, hi, c₁, c₂, f₁, f₂⟩, y₁, y₂⟩
+  have h2 : RelCT isa (R A) (.block (flagAt d .rdi len key)) (R B) := by
+    intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+    obtain ⟨ht, -⟩ := flagAt_tr hdi (P := R A) (fun x y ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, ⟨_, _, c₁, c₂, _, _⟩,
+        ⟨⟨f₁, _⟩, _⟩, ⟨⟨f₂, _⟩, _⟩⟩ => by
+      rw [f₁.1.1 (.rdi, .slot fKey) (by simp [as', argRegs6]), f₂.1.1 (.rdi, .slot fKey) (by simp [as', argRegs6]),
+        c₁.slot, c₂.slot, fKey, c₁.pKey, c₂.pKey]) _ _ _ _ _ _ hp e₁ e₂
+    obtain ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, h, ⟨_, _, _, x₁, y₁⟩, ⟨_, _, _, x₂, y₂⟩⟩ := hp
+    obtain ⟨-, rfl⟩ := Exec.det e₁ x₁
+    obtain ⟨-, rfl⟩ := Exec.det e₂ x₂
+    exact ⟨ht, L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, h, y₁, y₂⟩
+  refine RelCT.seq h1 (RelCT.seq h2 (RelCT.callEx hv hct fun a1 b1 hp => ?_))
+  obtain ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, ⟨hL, hi, c₁, c₂, φ₁, φ₂⟩, ⟨f₁, y₁⟩, ⟨f₂, y₂⟩⟩ := hp
+  have cov : ∀ {t t1 : State} {g mx m₀ v}, Ctx L g mx m₀ t → Φ L m₀ t → MovedK as' d v t t1 →
+      Covers (rd L m₀ ++ wr L) (t1.rd ++ t1.wr) ∧ Covers (wr L) t1.wr := fun hc φ f => by
+    obtain ⟨hr, hw⟩ := hcov L _ _ _ _ hL hc φ
+    rw [f.keep.2.1, f.keep.2.2, hc.rd, hc.wr]
+    refine ⟨covers_of_within fun r hr' => ?_, covers_of_within fun r hr' => ?_⟩
+    · rcases List.mem_append.mp hr' with h' | h'
+      · exact hr r h'
+      · obtain ⟨R, hR, hW⟩ := hw r h'
+        exact ⟨R, by simp [hR], hW⟩
+    · obtain ⟨R, hR, hW⟩ := hw r hr'
+      exact ⟨R, List.mem_cons_of_mem _ hR, hW⟩
+  exact ⟨rd L m₁, wr L, rd L m₂, wr L, hpre L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁, hpre L g₂ mx₂ m₂ b b1 hL c₂ φ₂ f₂,
+    hpub L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ y₁ y₂, (cov c₁ φ₁ f₁).1, (cov c₁ φ₁ f₁).2,
+    (cov c₂ φ₂ f₂).1, (cov c₂ φ₂ f₂).2,
+    by rw [f₁.keep.gpr (by decide), f₂.keep.gpr (by decide), c₁.rsp, c₂.rsp]⟩
+
+end
 
 end
 

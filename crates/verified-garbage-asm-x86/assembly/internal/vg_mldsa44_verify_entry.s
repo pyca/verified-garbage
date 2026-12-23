@@ -82,6 +82,8 @@ vg_mldsa44_verify_entry:
 	call {vg_mldsa_ntt}
 	pop eax
 	pop eax
+	mov eax, 0
+	mov DWORD PTR [esi+1088], eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
 	mov ecx, DWORD PTR [esp+24]

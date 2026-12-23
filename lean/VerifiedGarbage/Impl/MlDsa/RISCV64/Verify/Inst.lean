@@ -20,6 +20,7 @@ primitives it calls.
 namespace VG.Impl.MlDsa.RISCV64.Verify
 
 open VG.RISCV64
+open VG.Impl.MlDsa (KeyForm)
 
 /-- The RISC-V implementations of the primitives verification calls. -/
 def prims : Prims where
@@ -37,28 +38,28 @@ def prims : Prims where
   hintUnpack := Pack.hintBitUnpack
   normLt := Round.normLt
 
-/-- `vg_mldsa44_verify_with_cache` -/
-def withCache44 : Prog isa := verify prims Spec.MlDsa.mlDsa44
-/-- `vg_mldsa65_verify_with_cache` -/
-def withCache65 : Prog isa := verify prims Spec.MlDsa.mlDsa65
-/-- `vg_mldsa87_verify_with_cache` -/
-def withCache87 : Prog isa := verify prims Spec.MlDsa.mlDsa87
+/-- `vg_mldsa44_verify_with_rows` -/
+def withRows44 : Prog isa := verify prims Spec.MlDsa.mlDsa44
+/-- `vg_mldsa65_verify_with_rows` -/
+def withRows65 : Prog isa := verify prims Spec.MlDsa.mlDsa65
+/-- `vg_mldsa87_verify_with_rows` -/
+def withRows87 : Prog isa := verify prims Spec.MlDsa.mlDsa87
 
-/-- `vg_mldsa44_verify` (`q` false) and `vg_mldsa44_verify_prepared` (`q` true). -/
-def verify44E (q : Bool) : Prog isa :=
-  PreparedKey.verifyEntry Spec.MlDsa.mlDsa44 "vg_mldsa44_verify_with_cache" withCache44 q
-/-- `vg_mldsa65_verify` (`q` false) and `vg_mldsa65_verify_prepared` (`q` true). -/
-def verify65E (q : Bool) : Prog isa :=
-  PreparedKey.verifyEntry Spec.MlDsa.mlDsa65 "vg_mldsa65_verify_with_cache" withCache65 q
-/-- `vg_mldsa87_verify` (`q` false) and `vg_mldsa87_verify_prepared` (`q` true). -/
-def verify87E (q : Bool) : Prog isa :=
-  PreparedKey.verifyEntry Spec.MlDsa.mlDsa87 "vg_mldsa87_verify_with_cache" withCache87 q
+/-- `vg_mldsa44_verify` and `vg_mldsa44_verify_prepared_matrix`. -/
+def verify44E (kf : KeyForm) : Prog isa :=
+  PreparedKey.verifyEntry Spec.MlDsa.mlDsa44 "vg_mldsa44_verify_with_rows" withRows44 kf
+/-- `vg_mldsa65_verify` and `vg_mldsa65_verify_prepared_matrix`. -/
+def verify65E (kf : KeyForm) : Prog isa :=
+  PreparedKey.verifyEntry Spec.MlDsa.mlDsa65 "vg_mldsa65_verify_with_rows" withRows65 kf
+/-- `vg_mldsa87_verify` and `vg_mldsa87_verify_prepared_matrix`. -/
+def verify87E (kf : KeyForm) : Prog isa :=
+  PreparedKey.verifyEntry Spec.MlDsa.mlDsa87 "vg_mldsa87_verify_with_rows" withRows87 kf
 
 /-- `vg_mldsa44_verify` -/
-def verify44 : Prog isa := verify44E false
+def verify44 : Prog isa := verify44E .encoded
 /-- `vg_mldsa65_verify` -/
-def verify65 : Prog isa := verify65E false
+def verify65 : Prog isa := verify65E .encoded
 /-- `vg_mldsa87_verify` -/
-def verify87 : Prog isa := verify87E false
+def verify87 : Prog isa := verify87E .encoded
 
 end VG.Impl.MlDsa.RISCV64.Verify

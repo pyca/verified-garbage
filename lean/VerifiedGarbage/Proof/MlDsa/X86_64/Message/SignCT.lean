@@ -346,22 +346,24 @@ open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep RelCT.postDep)
 open VG.Proof.MlDsa.X86_64.Sign (signK scrLen)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 section
-variable {S : Sponge} {p : Params} {prep : Bool}
+variable {S : Sponge} {p : Params} {key : KeyForm}
 
 /-- What the contract says two runs agree on, beyond the pointers and lengths. -/
-def signI (p : Params) (L : Lay) (m₁ m₂ : Mem) : Prop :=
+def signI (p : Params) (key : KeyForm) (L : Lay) (m₁ m₂ : Mem) : Prop :=
   signMessageLeak p (bytesAt m₁ L.key p.skLen) (bytesAt m₁ L.msg L.len.toNat) (bytesAt m₁ L.ctx L.ctxLen.toNat)
       (bytesAt m₁ L.rnd 32) =
     signMessageLeak p (bytesAt m₂ L.key p.skLen) (bytesAt m₂ L.msg L.len.toNat)
-      (bytesAt m₂ L.ctx L.ctxLen.toNat) (bytesAt m₂ L.rnd 32)
+      (bytesAt m₂ L.ctx L.ctxLen.toNat) (bytesAt m₂ L.rnd 32) ∧
+    keyFlag p.skLen key m₁ L.key = keyFlag p.skLen key m₂ L.key
 
 /-- The layout is that of a run of `sign_message` from a state with the
 memory `m`, past the branch on `ctx_len`. -/
-def SOk (p : Params) (prep : Bool) (L : Lay) (m : Mem) : Prop :=
-  ∃ σ ys, SPre p prep σ ∧ (σ.gpr .r8).toNat < 256 ∧ slay p prep σ ys = L ∧ σ.mem = m
+def SOk (p : Params) (key : KeyForm) (L : Lay) (m : Mem) : Prop :=
+  ∃ σ ys, SPre p key σ ∧ (σ.gpr .r8).toNat < 256 ∧ slay p key σ ys = L ∧ σ.mem = m
 
 /-- The state names the addresses of the layout for the callee's callees `N`. -/
 abbrev SyOk (N : List String) (L : Lay) (t : State) : Prop := L.nsy = N.map t.syms
@@ -383,7 +385,8 @@ theorem leak_eq {L : Lay} (hk : 128 ≤ p.skLen) (hL : L.Ok) (m : Mem) :
   rw [Proof.MlKem.bytesAt_slice _ _ (by omega_using [hk])]
 
 /-- What a layout of `sign_message` says of `rnd`, `sig` and `scratch`. -/
-structure SFacts (p : Params) (L : Lay) : Prop where
+structure SFacts (p : Params) (key : KeyForm) (L : Lay) : Prop where
+  len : L.keyLen = keyLen p key
   key : p.skLen ≤ L.keyLen
   sk : 128 ≤ p.skLen
   e : oE p = L.E
@@ -394,36 +397,38 @@ structure SFacts (p : Params) (L : Lay) : Prop where
   inScr : ∃ R ∈ L.wr, Within ⟨L.scr, scrLen p⟩ R
   inMu : ∃ R ∈ L.wr, Within ⟨L.MU, 64⟩ R
 
-theorem SOk.facts (hp : p ∈ params) {L : Lay} {m : Mem} (h : SOk p prep L m) : SFacts p L := by
+theorem SOk.facts (hp : p ∈ params) {L : Lay} {m : Mem} (h : SOk p key L m) : SFacts p key L := by
   obtain ⟨σ, ys, hσ, _, rfl, -⟩ := h
-  exact ⟨(keyLen_ge hp prep).2.2, (skLen_ge hp).1, rfl, hσ.rndScr.symm.sub_left (slay_X p prep σ ys).sub, hσ.kRnd ys,
+  exact ⟨rfl, (keyLen_ge hp key).2.2, (skLen_ge hp).1, rfl, hσ.rndScr.symm.sub_left (slay_X p key σ ys).sub, hσ.kRnd ys,
     by simp [slay, hσ.rd], by simp [slay, hσ.wr],
     ⟨rScr p σ, by simp [slay, hσ.wr], within_base _ (by rw [mScr_eq]; simp [scrLen, oE])⟩,
-    ⟨rScr p σ, by simp [slay, hσ.wr], mu_within p prep σ ys⟩⟩
+    ⟨rScr p σ, by simp [slay, hσ.wr], mu_within p key σ ys⟩⟩
 
 /-- The registers after the moves of the arguments of the signing function on `μ`. -/
 theorem signRegsL {L : Lay} (hE : oE p = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t1 : State}
-    (hc : Ctx L g mx m₀ t) (hm : Moved (signArgs p prep) t t1) :
+    (hc : Ctx L g mx m₀ t) (hm : SMoved p key L.key m₀ t t1) :
     t1.gpr .rdi = L.key ∧ t1.gpr .rsi = L.MU ∧ t1.gpr .rdx = L.rnd ∧ t1.gpr .rcx = L.sig ∧
-      t1.gpr .r8 = L.scr ∧ t1.gpr .r9 = BitVec.ofNat 64 (flagOf prep) := by
-  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hm.1.1
+      t1.gpr .r8 = L.scr ∧ t1.gpr .r9 = keyFlag p.skLen key m₀ L.key := by
+  obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hm.args
   rw [hc.slot, fKey, hc.pKey] at e1
   rw [hc.aMu p hE] at e2
   rw [hc.slot, fRnd, hc.pRnd] at e3
   rw [hc.slot, fSig, hc.pSig] at e4
   rw [hc.slot, fScr, hc.pScr] at e5
-  exact ⟨e1, e2, e3, e4, e5, e6⟩
+  exact ⟨e1, e2, e3, e4, e5, hm.val⟩
 
 /-- Two runs of the call of the signing function on `μ`. -/
 theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
-    RelCT isa (Two (signI p) fun L m t => SOk p prep L m ∧ MuOk L m t ∧ SyOk N L t)
-      (callA n c (signArgs p prep)) fun _ _ => True := by
-  refine call_tr (k := Sign.signKN p 192 N) (signArgs_ok hp) hS.ok hS.ct
-    (fun L => [⟨L.key, L.keyLen⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) (fun L => [⟨L.sig, p.sigLen⟩, ⟨L.scr, scrLen p⟩])
+    RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ MuOk L m t ∧ SyOk N L t)
+      (callK n c (signArgs p) .r9 p.skLen key) fun _ _ => True := by
+  refine callK_tr (k := Sign.signKN p 192 N) (signArgs_ok hp) (by decide) (by decide) (signArgs_flag p)
+    (fun _ _ _ ⟨⟨_, _, _, _, h, _⟩, _⟩ => by rw [← h]; rfl) hS.ok hS.ct
+    (fun L m => [⟨L.key, keyUse p p.skLen (keyFlag p.skLen key m L.key)⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) (fun L => [⟨L.sig, p.sigLen⟩, ⟨L.scr, scrLen p⟩])
     (fun L g mx m₀ t t1 hL hc hφ hm => ?_) (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ ya yb => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
   · obtain ⟨⟨σ, ys, hσ, h8, rfl, hm₀⟩, -⟩ := hφ
-    exact signK_pre hp hσ h8 hc hm₀ hm
+    subst hm₀
+    exact signK_pre hp hσ h8 hc rfl hm
   refine ⟨?_, fun f hf => ?_⟩
   swap
   · have e := List.map_inj_left.mp (φ₁.2.2.symm.trans φ₂.2.2) f hf
@@ -431,41 +436,40 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
   · have F := φ₁.1.facts hp
     obtain ⟨x1, x2, x3, x4, x5, x6⟩ := signRegsL F.e c₁ f₁
     obtain ⟨y1, y2, y3, y4, y5, y6⟩ := signRegsL F.e c₂ f₂
-    have hc₁ := c₁.regs f₁.2.2.1 f₁.2.2.2 f₁.1.2.1 f₁.1.2.2 fun r hr => f₁.2.gpr (argRegs_cs r hr)
-    have hc₂ := c₂.regs f₂.2.2.1 f₂.2.2.2 f₂.1.2.1 f₂.1.2.2 fun r hr => f₂.2.gpr (argRegs_cs r hr)
     simp only [signK, State.withRegions_mem, gpr_ce _ _ _ (by decide : Reg.rdi ≠ .rsp),
       gpr_ce _ _ _ (by decide : Reg.rsi ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.rdx ≠ .rsp),
       gpr_ce _ _ _ (by decide : Reg.rcx ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r8 ≠ .rsp), rsp_ce,
-      x1, x2, x3, y1, y2, y3, f₁.2.gpr (by decide : Reg.rsp ∉ argRegs), f₂.2.gpr (by decide : Reg.rsp ∉ argRegs),
+      x1, x2, x3, y1, y2, y3, f₁.keep.gpr (by decide : Reg.rsp ∉ argRegs), f₂.keep.gpr (by decide : Reg.rsp ∉ argRegs),
       c₁.rsp, c₂.rsp, true_and]
     refine ⟨x4.trans y4.symm, x5.trans y5.symm, ?_, by
-      rw [gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), x6, y6]⟩
+      rw [gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), gpr_ce _ _ _ (by decide : Reg.r9 ≠ .rsp), x6, y6]; exact hi.2⟩
     have hk := hL.hKey
     have hkk := F.key
     have kK : L.STK.Disjoint ⟨L.key, p.skLen⟩ := hL.kKey.sub_right (Region.sub_prefix hkk)
     have xK : L.XS.Disjoint ⟨L.key, p.skLen⟩ := hL.xKey.sub_right (Region.sub_prefix hkk)
-    have ek : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → Moved (signArgs p prep) a a1 →
+    have ek : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → SMoved p key L.key m₀ a a1 →
         bytesAt a1.callEntry.mem L.key p.skLen = bytesAt m₀ L.key p.skLen := fun c f => by
-      rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt
+      rw [(f.ctx c).ce_bytesAt
         (hL.stk_r (r := ⟨L.key, p.skLen⟩) kK (d := 160) (n := 8) (by decide)) (by omega_using [hk, hkk]),
-        f.1.2.1, c.bytesAt_eq xK kK (by omega_using [hk, hkk])]
-    have er : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → Moved (signArgs p prep) a a1 →
+        f.mem, c.bytesAt_eq xK kK (by omega_using [hk, hkk])]
+    have er : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → SMoved p key L.key m₀ a a1 →
         bytesAt a1.callEntry.mem L.rnd 32 = bytesAt m₀ L.rnd 32 := fun c f => by
-      rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt
-        (hL.stk_r F.kRnd (d := 160) (n := 8) (by decide)) (by decide), f.1.2.1,
+      rw [(f.ctx c).ce_bytesAt
+        (hL.stk_r F.kRnd (d := 160) (n := 8) (by decide)) (by decide), f.mem,
         c.bytesAt_eq F.xRnd F.kRnd (by decide)]
-    have eμ : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → Moved (signArgs p prep) a a1 →
+    have eμ : ∀ {g mx m₀} {a a1 : State}, Ctx L g mx m₀ a → SMoved p key L.key m₀ a a1 →
         bytesAt a1.callEntry.mem L.MU 64 = bytesAt a.mem L.MU 64 := fun c f => by
-      rw [(c.regs f.2.2.1 f.2.2.2 f.1.2.1 f.1.2.2 fun r hr => f.2.gpr (argRegs_cs r hr)).ce_bytesAt
-        (hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by decide) (by decide)) (by decide), f.1.2.1]
+      rw [(f.ctx c).ce_bytesAt
+        (hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by decide) (by decide)) (by decide), f.mem]
     rw [ek c₁ f₁, ek c₂ f₂, er c₁ f₁, er c₂ f₂, eμ c₁ f₁, eμ c₂ f₂, φ₁.2.1, φ₂.2.1,
       ← leak_eq F.sk hL, ← leak_eq F.sk hL]
-    exact hi
+    exact hi.1
   · have F := hφ.1.facts hp
     refine ⟨fun r hr => ?_, fun r hr => ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · exact ⟨_, List.mem_append_left _ hL.inKey, within_self _⟩
+      · refine ⟨_, List.mem_append_left _ hL.inKey, within_base _ ?_⟩
+        rw [F.len]; exact keyUse_le p p.skLen key _ _
       · obtain ⟨R, hR, hw⟩ := F.inMu; exact ⟨R, by simp [hR], hw⟩
       · exact ⟨_, List.mem_append_left _ F.inRnd, within_self _⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -474,7 +478,7 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
       · exact F.inScr
 
 /-- The public data of the contract, spelled out. -/
-structure SPub (p : Params) (s₁ s₂ : State) : Prop where
+structure SPub (p : Params) (key : KeyForm) (s₁ s₂ : State) : Prop where
   rsp : s₁.gpr .rsp = s₂.gpr .rsp
   leak : signMessageLeak p (bytesAt s₁.mem (s₁.gpr .rdi) p.skLen) (bytesAt s₁.mem (s₁.gpr .rsi) (s₁.gpr .rdx).toNat)
       (bytesAt s₁.mem (s₁.gpr .rcx) (s₁.gpr .r8).toNat) (bytesAt s₁.mem (s₁.gpr .r9) 32) =
@@ -488,22 +492,24 @@ structure SPub (p : Params) (s₁ s₂ : State) : Prop where
   r9 : s₁.gpr .r9 = s₂.gpr .r9
   a0 : stackArg s₁ 0 = stackArg s₂ 0
   a1 : stackArg s₁ 1 = stackArg s₂ 1
+  flag : keyFlag p.skLen key s₁.mem (s₁.gpr .rdi) = keyFlag p.skLen key s₂.mem (s₂.gpr .rdi)
 
-theorem sPub_of {s₁ s₂ : State} (h : (signMessageContract p X86_64.abi 272).pub s₁ s₂) : SPub p s₁ s₂ := by
+theorem sPub_of {s₁ s₂ : State} (h : (signMessageContract p X86_64.abi 272).pub s₁ s₂) : SPub p .encoded s₁ s₂ := by
   sig_pub [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop] at h
   obtain ⟨a, b, c, d, e, f, g, h, i, j⟩ := h
-  exact ⟨a, b, c, d, e, f, g, h, i, j⟩
+  exact ⟨a, b, c, d, e, f, g, h, i, j, rfl⟩
 
-theorem sPubP_of {s₁ s₂ : State} (h : (preparedSignMessageContract p X86_64.abi 272).pub s₁ s₂) :
-    SPub p s₁ s₂ := by
-  sig_pub [preparedSignMessageContract, preparedSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
+theorem sPubM_of {s₁ s₂ : State} (h : (matrixSignMessageContract p X86_64.abi 272).pub s₁ s₂) :
+    SPub p .matrix s₁ s₂ := by
+  sig_pub [matrixSignMessageContract, matrixSignMessageSig, X86_64.abi, X86_64.argRegs, List.range,
     List.range.loop] at h
   obtain ⟨a, b, c, d, e, f, g, h, i, j⟩ := h
-  exact ⟨a, b, c, d, e, f, g, h, i, j⟩
+  obtain ⟨hf, b⟩ := matrixLeak_inj b
+  exact ⟨a, b, c, d, e, f, g, h, i, j, hf⟩
 
 /-- Two runs from states agreeing on the public data have the same layout. -/
-theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p prep s₁) (h₂ : SPre p prep s₂) (h : SPub p s₁ s₂) (ys : List Addr) :
-    slay p prep s₁ ys = slay p prep s₂ ys := by
+theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p key s₁) (h₂ : SPre p key s₂) (h : SPub p key s₁ s₂) (ys : List Addr) :
+    slay p key s₁ ys = slay p key s₂ ys := by
   have e1 : s₁.rd = s₂.rd := by
     rw [h₁.rd, h₂.rd]; simp only [rSk, rMsg, rCtx, rRnd, rArgs, stackArgAddr, h.rdi, h.rsi, h.rdx, h.rcx, h.r8,
       h.r9, h.rsp]
@@ -513,10 +519,10 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p prep s₁) (h₂ : SPre p pre
 
 /-- The body of the frame. -/
 theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
-    RelCT isa (Two (signI p) fun L m t => SOk p prep L m ∧ SyOk N L t)
-      (.seq (muHash S p (.slotOff fKey 64)) (callA n c (signArgs p prep))) fun _ _ => True := by
+    RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ SyOk N L t)
+      (.seq (muHash S p (.slotOff fKey 64)) (callK n c (signArgs p) .r9 p.skLen key)) fun _ _ => True := by
   have hE := oE_lt hp
-  have mh := muHash_tr hK (I := signI p) (Φ := fun L m t => SOk p prep L m ∧ SyOk N L t) hE
+  have mh := muHash_tr hK (I := signI p key) (Φ := fun L m t => SOk p key L m ∧ SyOk N L t) hE
     (fun _ _ _ h => (h.1.facts hp).e)
     (tr := .slotOff fKey 64) (by decide) (fun L => L.key + BitVec.ofNat 64 64)
     (fun L g mx m t hc _ => by rw [hc.slotOff, fKey, hc.pKey])
@@ -527,8 +533,8 @@ theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} 
         (hL.xKey.symm.sub_left w.sub).sub_right (Region.sub_prefix (by decide : 200 ≤ 1024)),
         (hL.xKey.symm.sub_left w.sub).sub_right (Offset.sub_base _ (by decide : 200 + 640 ≤ 1024)),
         (hL.stk0_r hL.kKey (n := 168) (by decide)).sub_right w.sub⟩
-  have mh' := two_wp (I := signI p) (Φ := fun L m t => SOk p prep L m ∧ SyOk N L t)
-    (Ψ := fun L m t => SOk p prep L m ∧ MuOk L m t ∧ SyOk N L t) mh
+  have mh' := two_wp (I := signI p key) (Φ := fun L m t => SOk p key L m ∧ SyOk N L t)
+    (Ψ := fun L m t => SOk p key L m ∧ MuOk L m t ∧ SyOk N L t) mh
     fun L g mx m₀ t hL hc hφ => by
       have := hL.hKey
       have w : Within ⟨L.key + BitVec.ofNat 64 64, 64⟩ L.KEY := within_off _ (by omega_using [this])
@@ -543,8 +549,8 @@ theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} 
   exact mh'.seq (signCall_tr hS hp)
 
 /-- The entry states of two runs: the precondition and the public data. -/
-abbrev SP2 (p : Params) (prep : Bool) (N : List String) (x y : State) : Prop :=
-  SPre p prep x ∧ SPre p prep y ∧ SPub p x y ∧ ∀ f ∈ N, x.syms f = y.syms f
+abbrev SP2 (p : Params) (key : KeyForm) (N : List String) (x y : State) : Prop :=
+  SPre p key x ∧ SPre p key y ∧ SPub p key x y ∧ ∀ f ∈ N, x.syms f = y.syms f
 
 /-- After `cmp`. -/
 abbrev ACmp (x x1 : State) : Prop :=
@@ -561,17 +567,17 @@ theorem spOnly_nomem {i : Instr} (h : ∀ s, isa.addrs i s = []) (hc : Taint.clo
   ⟨fun s₁ s₂ _ => by rw [h, h], hc⟩
 
 theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
-    ConstantTime isa (SPre p prep) (fun s₁ s₂ => SPub p s₁ s₂ ∧ ∀ f ∈ N, s₁.syms f = s₂.syms f)
-      (signMessage S n c p (flagOf prep)) := by
+    ConstantTime isa (SPre p key) (fun s₁ s₂ => SPub p key s₁ s₂ ∧ ∀ f ∈ N, s₁.syms f = s₂.syms f)
+      (signMessage S n c p key) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  have e0 : (fun s₁ s₂ => SPre p prep s₁ ∧ SPre p prep s₂ ∧ (SPub p s₁ s₂ ∧ ∀ f ∈ N, s₁.syms f = s₂.syms f)) =
-      Ghost (SP2 p prep N) (fun x a => a = x) := by
+  have e0 : (fun s₁ s₂ => SPre p key s₁ ∧ SPre p key s₂ ∧ (SPub p key s₁ s₂ ∧ ∀ f ∈ N, s₁.syms f = s₂.syms f)) =
+      Ghost (SP2 p key N) (fun x a => a = x) := by
     funext a b; apply propext
     exact ⟨fun h => ⟨a, b, h, rfl, rfl⟩, fun ⟨_, _, h, e₁, e₂⟩ => e₁ ▸ e₂ ▸ h⟩
   rw [e0]
   unfold signMessage top
   -- `cmp r8, 256`.
-  have hcmp := ghost_step (P := SP2 p prep N) (A := fun x a => a = x) (B := ACmp) (c := .block [.alu .cmp .r8 (.imm 256)])
+  have hcmp := ghost_step (P := SP2 p key N) (A := fun x a => a = x) (B := ACmp) (c := .block [.alu .cmp .r8 (.imm 256)])
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_singleton] at hi; subst hi; exact spOnly_nomem (fun _ => rfl) rfl)
       fun a b ⟨x, y, hxy, e₁, e₂⟩ => by subst e₁ e₂; exact hxy.2.2.1.rsp)
@@ -582,7 +588,7 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
   refine RelCT.seq hcmp (RelCT.ite (fun a b ⟨x, y, hxy, f₁, f₂⟩ => by
     rw [f₁.2.2.2.2.2.1, f₂.2.2.2.2.2.1, hxy.2.2.1.r8]) ?_ ?_)
   · -- `ctx_len < 256`.
-    have hmov := ghost_step (P := SP2 p prep N) (A := fun x a => ACmp x a ∧ (x.gpr .r8).toNat < 256) (B := AMov)
+    have hmov := ghost_step (P := SP2 p key N) (A := fun x a => ACmp x a ∧ (x.gpr .r8).toNat < 256) (B := AMov)
       (c := .block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)])
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -592,7 +598,7 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
           · exact spOnly_nomem (fun _ => rfl) rfl)
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact hxy.2.2.1.rsp)
       fun x y a b hxy f₁ f₂ => by
-        have mv : ∀ {x a : State}, SPre p prep x → ACmp x a →
+        have mv : ∀ {x a : State}, SPre p key x → ACmp x a →
             (x.gpr .r8).toNat < 256 → WP isa (.block [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)),
               .mov32 .rax (.imm 0)]) a (AMov x) := fun hx f h8 =>
           WP.mono_syms (signMov_ok hx f.1 f.2.1 f.2.2.1) fun x2 ⟨h, k⟩ hy =>
@@ -610,8 +616,8 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
     -- The frame's body, from the push.
     let A : State → State → Prop := fun x a => ∃ s₁, AMov x s₁ ∧ a = pushed signRegs s₁
     let B : State → State → Prop := fun x t => (x.gpr .r8).toNat < 256 ∧
-      Ctx (slay p prep x (N.map x.syms)) x.gpr x.mxcsr x.mem t ∧ t.syms = x.syms
-    have hdr := ghost_step (P := SP2 p prep N) (A := A) (B := B) (c := .block setHdr)
+      Ctx (slay p key x (N.map x.syms)) x.gpr x.mxcsr x.mem t ∧ t.syms = x.syms
+    have hdr := ghost_step (P := SP2 p key N) (A := A) (B := B) (c := .block setHdr)
       (block_rsp_tr (fun i hi => by
           simp only [setHdr, List.mem_singleton] at hi; subst hi
           exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩)
@@ -619,7 +625,7 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
           subst e₁ e₂
           rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.1.rsp])
       fun x y a b hxy fa fb => by
-        have en : ∀ {x a : State}, SPre p prep x → A x a →
+        have en : ∀ {x a : State}, SPre p key x → A x a →
             WP isa (.block setHdr) a (B x) := fun {x _} hx ⟨s₁, f, e⟩ => by
           subst e
           have h := hx
@@ -637,13 +643,15 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
     have hy := hxy.2.1
     have hpub := hxy.2.2.1
     have ey : N.map x.syms = N.map y.syms := List.map_congr_left hxy.2.2.2
-    have e : slay p prep x (N.map x.syms) = slay p prep y (N.map y.syms) := by rw [← ey]; exact slay_eq hx hy hpub _
-    refine ⟨slay p prep x (N.map x.syms), x.gpr, y.gpr, x.mxcsr, y.mxcsr, x.mem, y.mem,
+    have e : slay p key x (N.map x.syms) = slay p key y (N.map y.syms) := by rw [← ey]; exact slay_eq hx hy hpub _
+    refine ⟨slay p key x (N.map x.syms), x.gpr, y.gpr, x.mxcsr, y.mxcsr, x.mem, y.mem,
       slay_ok hp hx h8x (N.map x.syms), ?_, ca, e ▸ cb, ⟨⟨x, _, hx, h8x, rfl, rfl⟩, by rw [SyOk, sa]; rfl⟩,
       ⟨⟨y, _, hy, h8y, e.symm, rfl⟩, by rw [SyOk, sb]; exact ey⟩⟩
     have lk := hpub.leak
     rw [← hpub.rdi, ← hpub.rsi, ← hpub.rdx, ← hpub.rcx, ← hpub.r8, ← hpub.r9] at lk
-    exact lk
+    have fl := hpub.flag
+    rw [← hpub.rdi] at fl
+    exact ⟨lk, fl⟩
   · exact block_rsp_tr (fun i hi => by
         simp only [List.mem_singleton] at hi; subst hi; exact spOnly_nomem (fun _ => rfl) rfl)
       fun a b ⟨⟨x, y, hxy, f₁, f₂⟩, _⟩ => by rw [f₁.1, f₂.1]; exact hxy.2.2.1.rsp

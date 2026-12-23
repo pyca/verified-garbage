@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.Arm.KeyGen.Frag
+public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Frag
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
@@ -28,7 +30,7 @@ hint `h` (polynomials 0 to 7, of which the first `k`), `z` (8 to 14), `c`
    returns 0 at once if the hint is malformed.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `r11 ← r11 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
-3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
+3. Without a matrix key's rows, `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
    (polynomial `20 + 8r + s`); `c = SampleInBall(c̃)` (polynomial 15). Each
    sampler's result is ANDed into `r11`, and its output masked with it
    (`sampled`): a sampler that fails leaves its output unspecified, and
@@ -54,6 +56,8 @@ open VG.Arm
 open VG.Impl.MlKem.Arm (hash copy topEnd cmpBody)
 open VG.Impl.MlDsa.Arm.KeyGen (Ptr Arg callAt callAtS setB seqR and11 sampled pro ldc)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa.Arm.Sign (rowsTo)
 
 /-- The code of the primitives `vg_mldsa_*` that verification calls. -/
 structure Prims where
@@ -195,25 +199,37 @@ def aOne (e : Nat) : Prog isa :=
 /-- The entries `8r + s` of row `r` of `Â`. -/
 def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ
 
-/-- `ρ` to `SB`, `Â`, and `c`. -/
-def samples : Prog isa :=
-  .seq (copy .r4 0 .r7 oSB 32) (.seq (seqR (aRow P p) 0 p.k)
-    (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC))
+/-- Copy `n` bytes (a multiple of 4) from `r8 + so`, in the rows of a matrix key, to
+`scratch + dO`, a word at a time. -/
+def copyKey (so dO n : Nat) : Prog isa :=
+  .seq (.block [Impl.MlKem.Arm.ptrTo .r0 .r8 so, Impl.MlKem.Arm.ptrTo .r1 .r7 dO, .mov .r2 (.imm (BitVec.ofNat 32 (n / 4)))])
+    (.loop (.block Impl.MlDsa.Arm.Sign.copyWBody) .ne)
+
+/-- `t` if the key has rows (`r8` is not 0), and `e` otherwise. -/
+def ifRows (t e : Prog isa) : Prog isa := .seq (.block [.cmp .r8 (.imm 0)]) (.ite .ne t e)
+
+/-- `Â[r, 0], …, Â[r, ℓ - 1]` from the key's row `r`. -/
+def restoreA (r : Nat) : Prog isa := copyKey (1024 * ((p.ℓ + 1) * r + 1)) (oP (20 + 8 * r)) (1024 * p.ℓ)
+
+/-- `Â`: from the key's rows, or sampled from `ρ`, copied to `SB`. -/
+def matrix : Prog isa :=
+  ifRows (seqR (restoreA p) 0 p.k) (.seq (copy .r4 0 .r7 oSB 32) (seqR (aRow P p) 0 p.k))
+
+/-- `Â` and `c`. -/
+def samples : Prog isa := .seq (matrix P p) (sampled (ballAt P (.r6, 0) p.ctildeLen p.τ pC) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
 def dot (r : Nat) : Prog isa :=
   .seq (mulAt P pW (pA r 0) (pZ 0)) (seqR (fun s => mulAddAt P pW (pA r s) (pZ s)) 1 (p.ℓ - 1))
 
-/-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)` to `T`: copied from the prepared polynomials at
-`r8` if it is not 0, and otherwise unpacked from the public key and
-transformed. -/
+/-- `t̂₁[r] = NTT(t₁[r] · 2ᵈ)` to `T`: from the key's row `r`, or unpacked from the public key
+and transformed. -/
 def keyRow (r : Nat) : Prog isa :=
-  .seq (.block [.cmp .r8 (.imm 0)]) (.ite .ne (copy .r8 (1024 * r) .r7 (oP 16) 1024)
-    (.seq (unpackT1At P (.r4, 32 + 320 * r) pT) (nttAt P pT)))
+  ifRows (copyKey (1024 * ((p.ℓ + 1) * r)) (oP 16) 1024) (.seq (unpackT1At P (.r4, 32 + 320 * r) pT) (nttAt P pT))
 
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) : Prog isa :=
-  .seq (dot P p r) (.seq (keyRow P r)
+  .seq (dot P p r) (.seq (keyRow P p r)
     (.seq (mulAt P pT2 pC pT) (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
       (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)))))))
 
@@ -229,9 +245,9 @@ def body : Prog isa :=
 /-- `vg_mldsa{44,65,87}_verify_with_cache(pk = r0, mu = r1, sig = r2,
 scratch = r3, cache = [sp]) -> r0` for the parameter set `p`, calling the
 primitives `P`: the verification kernel of `vg_mldsa*_verify` and of the
-prepared keys' `vg_mldsa*_verify_prepared`. `cache` is 0, or the `t̂₁` of a
-prepared public key, which it copies rather than computes; it keeps it in
-`r8`. -/
+matrix keys' `vg_mldsa*_verify_prepared_matrix`. `cache` is 0, or where the rows
+of a matrix key are, from which it copies `Â` and `t̂₁` rather than compute them;
+it keeps it in `r8`. -/
 def withCache : Prog isa := .seq (.block (pro ++ [.ldrSp .r8 0])) (.seq (body P p) (.block topEnd))
 
 end
@@ -245,30 +261,23 @@ def modName (p : Params) : String :=
 /-- The name of the kernel. -/
 def withCacheName (p : Params) : String := s!"vg_{modName p}_verify_with_cache"
 
-/-- `cache` to `r12`: the polynomials after the encoded key at `pk` for a
-prepared public key, and 0 otherwise. -/
-def setCache (p : Params) (prepared : Bool) : List Instr :=
-  if prepared then
-    [.movw .r12 (BitVec.ofNat 16 p.pkLen), .movt .r12 (BitVec.ofNat 16 (p.pkLen / 65536)),
-      .dp .add .r12 .r0 (.reg .r12)]
-  else [.movw .r12 (BitVec.ofNat 16 0), .movt .r12 (BitVec.ofNat 16 0)]
 
-/-- `vg_mldsa{44,65,87}_verify` (`prepared` false) or `vg_mldsa{44,65,87}_verify_prepared`
-(`prepared` true, with a prepared public key at `pk`), `(pk = r0, mu = r1,
+/-- `vg_mldsa{44,65,87}_verify` or, with a matrix key at `pk`,
+`vg_mldsa{44,65,87}_verify_prepared_matrix`, `(pk = r0, mu = r1,
 sig = r2, scratch = r3) -> r0`: a call of the kernel, in a frame saving `r4`
 (and `lr`, which it keeps in `r4` across the call), with `cache` pushed as its
 argument on the stack. -/
-def verifyEntry (P : Prims) (p : Params) (prepared : Bool) : Prog isa :=
+def verifyEntry (P : Prims) (p : Params) (key : KeyForm) : Prog isa :=
   .frame (.push [.r4, .lr])
-    (.seq (.block (([.mov .r4 (.reg .lr)] : List Instr) ++ setCache p prepared))
+    (.seq (.block (([.mov .r4 (.reg .lr)] : List Instr) ++ rowsTo .r12 .lr p.pkLen key))
       (.seq (.frame (.push [.r12, .lr]) (.call (withCacheName p) (withCache P p)) (.pop .r12 8))
         (.block [.mov .lr (.reg .r4)])))
     (.pop .r4 8)
 
 /-- `vg_mldsa*_verify` for the parameter set `p`, calling the primitives `P`. -/
-def verify (P : Prims) (p : Params) : Prog isa := verifyEntry P p false
+def verify (P : Prims) (p : Params) : Prog isa := verifyEntry P p .encoded
 
-/-- `vg_mldsa*_verify_prepared` for the parameter set `p`, calling the primitives `P`. -/
-def verifyPrepared (P : Prims) (p : Params) : Prog isa := verifyEntry P p true
+/-- `vg_mldsa*_verify_prepared_matrix` for the parameter set `p`, calling the primitives `P`. -/
+def verifyPrepared (P : Prims) (p : Params) : Prog isa := verifyEntry P p .matrix
 
 end VG.Impl.MlDsa.Arm.Verify

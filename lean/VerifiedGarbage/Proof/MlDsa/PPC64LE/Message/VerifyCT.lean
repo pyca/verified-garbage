@@ -53,6 +53,7 @@ open VG.Proof.Ed25519.PPC64LE.Whole (Inv slotArea restore_ok restoreList)
 open VG.Impl.Sha3.PPC64LE.Pieces (Piece Len hash)
 open VG.Proof.Sha3.PPC64LE.Pieces (Kept PieceOk KEnv kW hash_ok)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Callee)
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -75,7 +76,7 @@ theorem vRegs_pres : ∀ r ∈ cachedRegs, r ∈ preserved := by decide
 theorem vRegs_len : 8 * (cachedRegs.length + 1) ≤ 80 := by decide
 
 section
-variable {p : Params} {pr : Bool} {STK : Nat} {s : State} (hF : MFacts p) (hp : MVPre p pr STK s) (h48 : 48 ≤ STK)
+variable {p : Params} {q : KeyForm} {STK : Nat} {s : State} (hF : MFacts p) (hp : MVPre p q STK s) (h48 : 48 ≤ STK)
 
 theorem v_e {t : State} (h : VInv p STK s t) : t.gpr .r30 = eAt p (s.gpr .r9) :=
   h.regs _ (by decide)
@@ -153,7 +154,7 @@ abbrev pkB (p : Params) (s : State) : List Byte := bytesAt s.mem (s.gpr .r3) p.p
 abbrev vsigB (p : Params) (s : State) : List Byte := bytesAt s.mem (s.gpr .r8) p.sigLen
 
 /-- What a hash keeps of the invariant. -/
-theorem vinv_hash {p : Params} {pr : Bool} {STK : Nat} {s t t' : State} (hp : MVPre p pr STK s) (h48 : 48 ≤ STK)
+theorem vinv_hash {p : Params} {q : KeyForm} {STK : Nat} {s t t' : State} (hp : MVPre p q STK s) (h48 : 48 ≤ STK)
     (hi : VInv p STK s t)
     (k : Kept ([⟨eAt p (s.gpr .r9) + BitVec.ofNat 64 oMU, 64⟩] ++ kW 840 (eAt p (s.gpr .r9)) t.sp) t t') :
     VInv p STK s t' := by
@@ -176,7 +177,7 @@ structure MV3 (p : Params) (STK : Nat) (s t : State) : Prop where
   mu : bytesAt t.mem (eAt p (s.gpr .r9) + BitVec.ofNat 64 oMU) 64 = messageRep (pkTr (pkB p s)) (fmtB s)
 
 section
-variable {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MVPre p pr STK s) (h48 : 48 ≤ STK)
+variable {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MVPre p q STK s) (h48 : 48 ≤ STK)
 include hF hp h48
 
 omit hF in
@@ -196,7 +197,7 @@ theorem fmt_ins (hi : VInv p STK s t) :
   have hsp : t.sp = s.sp := hi.sp
   obtain b48 := vbelow48 hp h48
   obtain eS := e_sub0 (p := p) (x := s.gpr .r9) (n := 840) (by decide)
-  obtain cr : ∀ R ∈ [pkR p pr s, msgR s, ctxR s, vsigR p s], PPC64LE.Covers [R] (t.rd ++ t.wr) := fun R hR => by
+  obtain cr : ∀ R ∈ [pkR p q s, msgR s, ctxR s, vsigR p s], PPC64LE.Covers [R] (t.rd ++ t.wr) := fun R hR => by
     rw [hi.rd]; exact cov_rd fun a n ⟨r, hr, hc⟩ => ⟨r, by rw [List.mem_singleton.mp hr]; exact hp.rd _ hR, hc⟩
   intro q hq
   simp only [fmtPieces, List.mem_cons, List.not_mem_nil, or_false] at hq
@@ -311,15 +312,15 @@ theorem verifyArgs_ok {p : Params} {STK : Nat} {s t : State} (h : MV3 p STK s t)
   · rw [a6, g29, BitVec.add_zero]
 
 /-- What the verification function on `μ` reads and writes. -/
-abbrev vRd (p : Params) (pr : Bool) (s : State) : List Region :=
-  [pkR p pr s, ⟨eAt p (s.gpr .r9) + BitVec.ofNat 64 oMU, 64⟩, vsigR p s]
+abbrev vRd (p : Params) (q : KeyForm) (s : State) : List Region :=
+  [pkR p q s, ⟨eAt p (s.gpr .r9) + BitVec.ofNat 64 oMU, 64⟩, vsigR p s]
 abbrev vWr (p : Params) (s : State) : List Region := [⟨s.gpr .r9, scratchWords p * 8⟩]
 
 /-- The call's precondition, and its regions. -/
-theorem verifyCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (hF : MFacts p) (hp : MVPre p pr STK s)
-    (hstk : stk ≤ STK) (h : VA p STK s u) (hx : pr = true → PreparedPublicKey p s.mem (s.gpr .r3)) :
-    (verifyK p pr PPC64LE.abi stk).pre (u.callEntry.withRegions (vRd p pr s) (vWr p s)) ∧
-      PPC64LE.Covers (vRd p pr s ++ vWr p s) (u.rd ++ u.wr) ∧ PPC64LE.Covers (vWr p s) u.wr := by
+theorem verifyCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (hF : MFacts p) (hp : MVPre p q STK s)
+    (hstk : stk ≤ STK) (h : VA p STK s u) (hx : PublicHolds p q s.mem (s.gpr .r3)) :
+    (verifyK p q PPC64LE.abi stk).pre (u.callEntry.withRegions (vRd p q s) (vWr p s)) ∧
+      PPC64LE.Covers (vRd p q s ++ vWr p s) (u.rd ++ u.wr) ∧ PPC64LE.Covers (vWr p s) u.wr := by
   have iu := h.ms.inv
   have hstkS : STK ≤ s.sp.toNat := hp.stk
   have hE := hF.e
@@ -339,13 +340,9 @@ theorem verifyCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (h
       ((ce_gpr _ _ _ (by decide)).trans h.r5) ((ce_gpr _ _ _ (by decide)).trans h.r6) rfl rfl
       (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
       (hp.kc.sub_right w_sub) muW.symm (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ hp.fk muF hp.fg (by omega_arith)
-      (fun hpr => by
-        subst hpr
+      (by
         simp only [State.withRegions_mem, State.callEntry_mem]
-        exact preparedPublicKey_frame iu.frame (fun r hr => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl
-          exacts [hp.kc, hp.bk.symm]) hp.fk (hx rfl))
+        exact PublicHolds.congr (v_keep iu (hF.klv q) hp.kc hp.bk) hx)
     all_goals simp only [State.withRegions_sp, State.callEntry_sp, usp]
     · exact hp.bk.sub_left bs
     · exact (hp.bx.sub_left bs).sub_right muS
@@ -355,7 +352,7 @@ theorem verifyCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (h
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
-    · exact ⟨pkR p pr s, List.mem_append_left _ (hp.rd _ (by simp)), 0, by simp, by simp⟩
+    · exact ⟨pkR p q s, List.mem_append_left _ (hp.rd _ (by simp)), 0, by simp, by simp⟩
     · exact ⟨vscrR p s, by simp, oE p + oMU, e_add _ _ _, e_len p (d := oMU) (n := 64) (by decide)⟩
     · exact ⟨vsigR p s, List.mem_append_left _ (hp.rd _ (by simp)), 0, by simp, by simp⟩
     · exact ⟨vscrR p s, by simp, 0, by simp, by simp only [msw]; omega_arith⟩
@@ -364,9 +361,9 @@ theorem verifyCall_pre {p : Params} {pr : Bool} {STK stk : Nat} {s u : State} (h
     rw [List.mem_singleton.mp hr]
     exact ⟨vscrR p s, by simp, 0, by simp, by simp only [msw]; omega_arith⟩
 
-theorem verifyCall_ok {p : Params} {pr : Bool} {STK S : Nat} {s t : State} (hF : MFacts p) (hp : MVPre p pr STK s)
-    {f : Prog isa} (hf : Callee f (fun stk => verifyK p pr PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String}
-    (h : MV3 p STK s t) (hx : pr = true → PreparedPublicKey p s.mem (s.gpr .r3)) :
+theorem verifyCall_ok {p : Params} {q : KeyForm} {STK S : Nat} {s t : State} (hF : MFacts p) (hp : MVPre p q STK s)
+    {f : Prog isa} (hf : Callee f (fun stk => verifyK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String}
+    (h : MV3 p STK s t) (hx : PublicHolds p q s.mem (s.gpr .r3)) :
     WP isa (.seq (.block verifyArgs) (.call n f)) t fun t' => VInv p STK s t' ∧
       vres p s ((t'.gpr .r3).setWidth 32) := by
   obtain ⟨stk, hstk, hver⟩ := hf.verified
@@ -398,7 +395,7 @@ theorem verifyCall_ok {p : Params} {pr : Bool} {STK S : Nat} {s t : State} (hF :
 
 /-! ## `verify_message_cached` -/
 
-theorem cachedSetup_ok {p : Params} {pr : Bool} {STK : Nat} {s u : State} (hF : MFacts p) (hp : MCPre p pr STK s)
+theorem cachedSetup_ok {p : Params} {q : KeyForm} {STK : Nat} {s u : State} (hF : MFacts p) (hp : MCPre p q STK s)
     (hu : ∀ r, r ≠ .r11 → u.gpr r = s.gpr r) (hrd : u.rd = s.rd) (hwr : u.wr = s.wr) (hsp : u.sp = s.sp)
     (hlr : u.lr = s.lr) (hm : u.mem = s.mem) :
     WP isa (.block (enter .r9 p cachedRegs cachedMs)) u (MV1 p STK s) := by
@@ -433,7 +430,7 @@ theorem cachedSetup_ok {p : Params} {pr : Bool} {STK : Nat} {s u : State} (hF : 
     simp
 
 /-- The cached `tr` (`r28`). -/
-theorem cachedTr_ok {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hp : MCPre p pr STK s) (h48 : 48 ≤ STK)
+theorem cachedTr_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hp : MCPre p q STK s) (h48 : 48 ≤ STK)
     (hi : VInv p STK s t) : PieceOk 840 (eAt p (s.gpr .r9)) t ⟨.r28, 0, .imm 64⟩ := by
   obtain g28 : t.gpr .r28 = s.gpr .r10 := hi.regs _ (by decide)
   exact pieceOk_of (R := trR s) (by simp only [Piece.R, Piece.addr, Len.val, g28, BitVec.add_zero])
@@ -442,7 +439,7 @@ theorem cachedTr_ok {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hp : MCP
     (hp.ct.symm.sub_right (e_sub0 (by decide))) (by rw [hi.sp]; exact hp.bt.sub_left (vbelow48 hp.toMVPre h48))
 
 /-- `μ` from the cached `tr`. -/
-theorem cachedHash_ok {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hp : MCPre p pr STK s) (h48 : 48 ≤ STK)
+theorem cachedHash_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hp : MCPre p q STK s) (h48 : 48 ≤ STK)
     (h : MV1 p STK s t) : WP isa (muHash ⟨.r28, 0, .imm 64⟩) t (MV3 p STK s) := by
   have hi := h.inv
   obtain g28 : t.gpr .r28 = s.gpr .r10 := hi.regs _ (by decide)
@@ -451,11 +448,11 @@ theorem cachedHash_ok {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hp : M
   rw [v_keep hi (R := trR s) (show (64 : Nat) < 2 ^ 64 by decide) hp.ct.symm hp.bt]
   exact hp.tr
 
-theorem verifyMessageCached_wp {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
-    (hf : Callee f (fun stk => verifyK p pr PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} {s : State}
-    (hp : MCPre p pr STK s) :
+theorem verifyMessageCached_wp {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
+    (hf : Callee f (fun stk => verifyK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} {s : State}
+    (hp : MCPre p q STK s) :
     WP isa (verifyMessageCached n f p) s fun t =>
-      abiPreserved s t ∧ (msgVK p pr PPC64LE.abi STK).post s t := by
+      abiPreserved s t ∧ (msgVK p q PPC64LE.abi STK).post s t := by
   unfold verifyMessageCached top
   refine WP.seq (WP.cons (exec_lsr_d (by decide)) (WP.block_nil ?_))
   obtain hu := Upd.write s .r11 (s.gpr .r7 >>> 8)
@@ -474,10 +471,10 @@ theorem verifyMessageCached_wp {p : Params} {pr : Bool} {STK S : Nat} (hF : MFac
         rw [h₄.rd, h₄.wr, hp.wr, e_add]
         exact ⟨vscrR p s, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
       fun t₅ g₅ sp₅ lr₅ m₅ o₅ => ⟨⟨g₅, sp₅, lr₅⟩, ?_⟩
-    cases pr <;> simp only [msgVK, Bool.false_eq_true, ↓reduceIte]
+    cases q <;> simp only [msgVK]
     all_goals
-      sig_post [verifyMessageCachedContract, verifyMessageCachedSig, preparedVerifyMessageContract,
-        preparedVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs]
+      sig_post [verifyMessageCachedContract, verifyMessageCachedSig, matrixVerifyMessageContract,
+        matrixVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs]
       rw [Proof.MlDsa.Message.formatMessage_some (by rw [Proof.MlKem.bytesAt_length]; exact hcl'), o₅ .r3 (by decide)
         (by decide)]
       simp only [verifyInternal, Proof.MlKem.bytesAt_length]
@@ -486,10 +483,10 @@ theorem verifyMessageCached_wp {p : Params} {pr : Bool} {STK S : Nat} (hF : MFac
     refine WP.cons (exec_li (d := .r3) (imm := 2) (by decide)) (WP.block_nil ⟨⟨fun r hr => ?_, rfl, rfl⟩, ?_⟩)
     · rw [(Upd.write _ _ _).other _ (Proof.Sha3.PPC64LE.Pieces.pres_ne hr).2.1,
         hu.other _ (by revert hr; cases r <;> decide)]
-    · cases pr <;> simp only [msgVK, Bool.false_eq_true, ↓reduceIte]
+    · cases q <;> simp only [msgVK]
       all_goals
-        sig_post [verifyMessageCachedContract, verifyMessageCachedSig, preparedVerifyMessageContract,
-          preparedVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs]
+        sig_post [verifyMessageCachedContract, verifyMessageCachedSig, matrixVerifyMessageContract,
+          matrixVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs]
         rw [Proof.MlDsa.Message.formatMessage_none (by rw [Proof.MlKem.bytesAt_length]; omega_arith)]
         rfl
 
@@ -521,6 +518,7 @@ open VG.Proof.Sha3.PPC64LE.Pieces (HashOk PieceOk hash_ct)
 open VG.Proof.MlKem.PPC64LE.Sample (relct_wp)
 open VG.Proof.X25519.PPC64LE (Upd WP.cons)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Callee)
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -546,7 +544,7 @@ theorem vinv_regs {p : Params} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r �
   (ha.regs r hr).trans ((verifyV_eq h h10 r hr).trans (hb.regs r hr).symm)
 
 section
-variable {p : Params} {pr : Bool} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MVPre p pr STK s) (h48 : 48 ≤ STK)
+variable {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MVPre p q STK s) (h48 : 48 ≤ STK)
 include hF hp h48
 
 omit hF in
@@ -570,22 +568,22 @@ theorem center_taint (p : Params) : (VG.PPC64LE.taint.check (Taint.ofRegs cArgs)
     true := rfl
 
 /-- What two runs agree on: `verifyMessageCachedContract`'s public part. -/
-def MCPub (p : Params) (s₁ s₂ : State) : Prop :=
-  s₁.sp = s₂.sp ∧
+def MCPub (p : Params) (q : KeyForm) (s₁ s₂ : State) : Prop :=
+  s₁.sp = s₂.sp ∧ keyFlag p.pkLen q s₁.mem (s₁.gpr .r3) = keyFlag p.pkLen q s₂.mem (s₂.gpr .r3) ∧
     leakBytes (pkB p s₁ ++ msgB s₁ ++ ctxB s₁ ++ vsigB p s₁) = leakBytes (pkB p s₂ ++ msgB s₂ ++ ctxB s₂ ++ vsigB p s₂) ∧
     ∀ r ∈ cArgs, s₁.gpr r = s₂.gpr r
 
-theorem verifyMessageCached_ct {p : Params} {pr : Bool} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
-    (hf : Callee f (fun stk => verifyK p pr PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} :
-    ConstantTime isa (MCPre p pr STK) (MCPub p) (verifyMessageCached n f p) := by
+theorem verifyMessageCached_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) (h48 : 48 ≤ STK) {f : Prog isa}
+    (hf : Callee f (fun stk => verifyK p q PPC64LE.abi stk) S) (hS : S ≤ STK) {n : String} :
+    ConstantTime isa (MCPre p q STK) (MCPub p q) (verifyMessageCached n f p) := by
   obtain ⟨stk, hstk, hver⟩ := hf.verified
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
-  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ MCPre p pr STK x.1 ∧ MCPre p pr STK x.2 ∧
-    MCPub p x.1 x.2) (RelCT.exists_ fun ⟨s₁, s₂⟩ => ?_) (fun a b h => ⟨(a, b), rfl, rfl, h⟩) (fun _ _ h => h)
-  by_cases hH : MCPre p pr STK s₁ ∧ MCPre p pr STK s₂ ∧ MCPub p s₁ s₂
+  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ MCPre p q STK x.1 ∧ MCPre p q STK x.2 ∧
+    MCPub p q x.1 x.2) (RelCT.exists_ fun ⟨s₁, s₂⟩ => ?_) (fun a b h => ⟨(a, b), rfl, rfl, h⟩) (fun _ _ h => h)
+  by_cases hH : MCPre p q STK s₁ ∧ MCPre p q STK s₂ ∧ MCPub p q s₁ s₂
   swap
   · exact RelCT.of_false fun a b h => hH h.2.2
-  obtain ⟨hp₁, hp₂, psp, pl, pc⟩ := hH
+  obtain ⟨hp₁, hp₂, psp, pf, pl, pc⟩ := hH
   have preg : ∀ r ∈ vArgs, s₁.gpr r = s₂.gpr r := fun r hr => pc r (show r ∈ vArgs ++ [.r10] from List.mem_append_left _ hr)
   have p10 : s₁.gpr .r10 = s₂.gpr .r10 := pc _ (by decide)
   refine RelCT.mono (P := fun a b => a = s₁ ∧ b = s₂) ?_ (fun a b h => ⟨h.1, h.2.1⟩) (fun _ _ h => h)
@@ -634,21 +632,24 @@ theorem verifyMessageCached_ct {p : Params} {pr : Bool} {STK S : Nat} (hF : MFac
         (fun a b hab r hr => vinv_regs preg p10 hab.1.inv hab.2.inv r (by revert r hr; decide))
         (by taint_decide))
         fun a b hab => ⟨verifyArgs_ok hab.1, verifyArgs_ok hab.2⟩) ?_
-    refine RelCT.call hver.1 hver.2.1 (vRd p pr s₁) (vWr p s₁) fun a b hab => ?_
+    refine RelCT.call hver.1 hver.2.1 (vRd p q s₁) (vWr p s₁) fun a b hab => ?_
     have hpre₁ := verifyCall_pre hF hp₁.toMVPre (Nat.le_trans hstk hS) hab.1 hp₁.x
     have hpre₂ := verifyCall_pre hF hp₂.toMVPre (Nat.le_trans hstk hS) hab.2 hp₂.x
-    have eRd : vRd p pr s₂ = vRd p pr s₁ := by simp only [vRd, pkR, vsigR, preg _ (by decide : Reg.r3 ∈ vArgs),
+    have eRd : vRd p q s₂ = vRd p q s₁ := by simp only [vRd, pkR, vsigR, preg _ (by decide : Reg.r3 ∈ vArgs),
       preg _ (by decide : Reg.r8 ∈ vArgs), preg _ (by decide : Reg.r9 ∈ vArgs)]
     have eWr : vWr p s₂ = vWr p s₁ := by simp only [vWr, preg _ (by decide : Reg.r9 ∈ vArgs)]
     rw [eRd, eWr] at hpre₂
     refine ⟨hpre₁.1, hpre₂.1, ?_, hpre₁.2.1, hpre₁.2.2, hpre₂.2.1, hpre₂.2.2⟩
     have k₁ := hab.1.ms.inv
     have k₂ := hab.2.ms.inv
-    refine verify_pub (by simp only [State.withRegions_sp, State.callEntry_sp, k₁.sp, k₂.sp, psp]) ?_ ?_ ?_ ?_ ?_
+    refine verify_pub (by simp only [State.withRegions_sp, State.callEntry_sp, k₁.sp, k₂.sp, psp]) ?_ ?_ ?_ ?_ ?_ ?_
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r3, hab.2.r3, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r4, hab.2.r4, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r5, hab.2.r5, preg _ (by decide)]
     · rw [ce_gpr _ _ _ (by decide), ce_gpr _ _ _ (by decide), hab.1.r6, hab.2.r6, preg _ (by decide)]
+    · simp only [State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ _ (show Reg.r3 ∉ linkRegs by decide),
+        hab.1.r3, hab.2.r3]
+      exact (keyFlag_congr (p := p) (v_keep k₁ (hF.klv q) hp₁.kc hp₁.bk)).trans (pf.trans (keyFlag_congr (p := p) (v_keep k₂ (hF.klv q) hp₂.kc hp₂.bk)).symm)
     · simp only [State.withRegions_mem, State.callEntry_mem, ce_gpr _ _ _ (show Reg.r3 ∉ linkRegs by decide),
         ce_gpr _ _ _ (show Reg.r4 ∉ linkRegs by decide), ce_gpr _ _ _ (show Reg.r5 ∉ linkRegs by decide),
         hab.1.r3, hab.1.r4, hab.1.r5, hab.2.r3, hab.2.r4, hab.2.r5]

@@ -35,6 +35,8 @@ open VG.Proof.MlDsa.X86_64 (Comp Same Same.ok ArithImpl Code.allInstrs_of_all)
 open VG.Proof.MlDsa.X86_64.Sign (primsWith primsE prims_okWith sign_correct sign_ct sign_ctl sign_same Ok3)
 open VG.Proof.Sha3.X86_64 (Permutation)
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
+open VG.Impl.MlDsa.X86_64 (flagAt)
 
 /-- Calls nesting at most `n + 1` deep, from functions whose calls nest at most `n` deep. -/
 theorem depthCompN (n : Nat) : Comp (fun c => decide (c.depth ≤ n + 1)) (fun c => decide (c.depth ≤ n)) := by
@@ -179,41 +181,61 @@ theorem setArgs_wsp (as : List Arg) : (setArgs as).all (fun i => !isa.writesSp i
   obtain ⟨⟨d, a⟩, hm, hi⟩ := hi
   exact List.all_eq_true.mp (arg_wsp d (List.of_mem_zip hm).1 a) i hi
 
+theorem flagAt_wsp {d : Reg} (hd : d ≠ .rsp) (len : Nat) (key : KeyForm) :
+    (flagAt d .rdi len key).all (fun i => !isa.writesSp i) = true := by
+  cases key <;> cases d <;> first | rfl | exact absurd rfl hd
+
 theorem signMessage_spSafe {S : Sponge} (hK : SpOk S) {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
-    (flag : Nat) : (Impl.MlDsa.X86_64.Message.signMessage S n c p flag).all (fun i => !isa.writesSp i) = true := by
+    (key : KeyForm) : (Impl.MlDsa.X86_64.Message.signMessage S n c p key).all (fun i => !isa.writesSp i) = true := by
   generalize hq : (fun i => !isa.writesSp i) = q at hc ⊢
   have ha : S.absorb.all q = true := hq ▸ hK.spSafe.1
   have hp' : S.pad.all q = true := hq ▸ hK.spSafe.2.1
   have hs : S.squeeze.all q = true := hq ▸ hK.spSafe.2.2
   have hsa : ∀ as, (setArgs as).all q = true := fun as => hq ▸ setArgs_wsp as
+  have hfl : ∀ len, (flagAt .r9 .rdi len key).all q = true := fun len => hq ▸ flagAt_wsp (by decide) len key
   have hmv : ∀ a, (Arg.mov .rdi a).all q = true := fun a => hq ▸ arg_wsp .rdi (by decide) a
   simp only [Impl.MlDsa.X86_64.Message.signMessage, Impl.MlDsa.X86_64.Message.top,
     Impl.MlDsa.X86_64.Message.muHash, Impl.MlDsa.X86_64.Message.zeroSt, Impl.MlDsa.X86_64.Message.kabs,
-    Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Code.all,
-    hc, ha, hp', hs, hsa, hmv, Bool.and_true, Bool.true_and]
+    Impl.MlDsa.X86_64.Message.kpad, Impl.MlDsa.X86_64.Message.ksqz, Impl.MlDsa.X86_64.Message.callA, Impl.MlDsa.X86_64.Message.callK, Code.all,
+    hc, ha, hp', hs, hsa, hmv, hfl, Bool.and_true, Bool.true_and]
   subst hq
   decide
 
-/-! ## `vg_mldsa*_sign`: the entry of an encoded key -/
+/-! ## `vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix`: the entries of the two forms of a key -/
 
 /-- `vg_mldsa*_sign` of a variant that calls the body shared by every
 variant, `b`. -/
 theorem signEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n b : String) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
-      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) 0)
+      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .encoded p)
       (signContract p (X86_64.abi.withFns (viaNames v Q p)) 200) :=
   have hK := kernelVia v Q hp b
-  have I := Sign.signK0_implies (ok3_of hp)
+  have I := Sign.signKE_implies (ok3_of hp)
   VG.X86_64.Scrub.verified_withFns
-    (fun s h => let ⟨t, s', he, ha, hq⟩ := Sign.entry0_correct (n := n) hK s (I.pre s h)
+    (fun s h => let ⟨t, s', he, ha, hq⟩ := Sign.entry_correct (k := .encoded) (n := n) hK s (I.pre s h)
       ⟨t, s', he, ha, I.post s s' h hq⟩)
-    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => Sign.entry0_ct (n := n) hK s₁ s₂ t₁ t₂ s₁' s₂'
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => Sign.entry_ct (k := .encoded) (n := n) hK s₁ s₂ t₁ t₂ s₁' s₂'
       (I.pre _ h₁) (I.pre _ h₂) ⟨I.pub _ _ h₁ h₂ hpub.1, hpub.2⟩ e₁ e₂)
     I.sat
 
-theorem signEntry_spSafe {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
-    (flag : Nat) : (Impl.MlDsa.X86_64.Sign.entry n c flag).all (fun i => !isa.writesSp i) = true := by
+/-- `vg_mldsa*_sign_prepared_matrix` of a variant that calls the body shared by every
+variant, `b`. -/
+theorem signMatrixEntryV_verified (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p ∈ params) (n b : String) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Sign.entry n
+      (Impl.MlDsa.X86_64.Sign.signVia (viaNames v Q p) b (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p)) .matrix p)
+      (matrixSignContract p (X86_64.abi.withFns (viaNames v Q p)) 200) :=
+  have hK := kernelVia v Q hp b
+  have I := Sign.matrixSignKE_implies (ok3_of hp)
+  VG.X86_64.Scrub.verified_withFns
+    (fun s h => let ⟨t, s', he, ha, hq⟩ := Sign.entry_correct (k := .matrix) (n := n) hK s (I.pre s h)
+      ⟨t, s', he, ha, I.post s s' h hq⟩)
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => Sign.entry_ct (k := .matrix) (n := n) hK s₁ s₂ t₁ t₂ s₁' s₂'
+      (I.pre _ h₁) (I.pre _ h₂) ⟨I.pub _ _ h₁ h₂ hpub.1, hpub.2⟩ e₁ e₂)
+    I.sat
+
+theorem signEntry_spSafe {p : Params} {n : String} {c : Prog isa} (hc : c.all (fun i => !isa.writesSp i) = true)
+    (key : KeyForm) : (Impl.MlDsa.X86_64.Sign.entry n c key p).all (fun i => !isa.writesSp i) = true := by
   simp only [Impl.MlDsa.X86_64.Sign.entry, Code.all, hc, Bool.and_true]
-  rfl
+  cases key <;> rfl
 
 end VG.Proof.MlDsa.X86_64.Message

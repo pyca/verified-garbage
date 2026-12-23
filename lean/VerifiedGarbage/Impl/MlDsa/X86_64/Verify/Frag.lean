@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
 sequences of calls of the polynomial primitives (`vg_mldsa_*`) and of the
 SHA-3 sponge functions, on buffers in their working space `scratch` (whose
 address they keep in `rbx`) and their arguments `pk`, `mu` and `sig` (in
-`rbp`, `r12` and `r13`): all callee-saved registers, which the functions
+`r14`, `r12` and `r13`): all callee-saved registers, which the functions
 they call preserve. A buffer is at `p.1 + p.2` for a pointer `p` (a register
 and an offset). Each call is preceded by the moves of its arguments into
 their registers (`glue`: a `mov` and an `add` for a pointer, a `mov` for an
@@ -265,13 +265,13 @@ def cmpAnd (a b : Ptr) (n : Nat) : Prog isa :=
 /-! ## Entry and exit -/
 
 /-- The callee-saved registers, saved at `scratch + 840 + 8k`. -/
-def savedRegs : List Reg := [.rbx, .rbp, .r12, .r13, .r14, .r15]
+def savedRegs : List Reg := [.rbx, .r14, .r12, .r13, .rbp, .r15]
 
 /-- Save the callee-saved registers in the working space at `rcx`, keep it
-in `rbx`, `pk` in `rbp`, `mu` in `r12` and `sig` in `r13`, and `r15 ← 1`. -/
+in `rbx`, `pk` in `r14`, `mu` in `r12` and `sig` in `r13`, and `r15 ← 1`. -/
 def pro : List Instr :=
   (List.range 6).map (fun k => .store (at_ .rcx (oSV + 8 * k)) (savedRegs.getD k .rbx)) ++
-    ([.mov .rbx (.reg .rcx), .mov .rbp (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
+    ([.mov .rbx (.reg .rcx), .mov .r14 (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx),
       .mov32 .r15 (.imm 1)] : List Instr)
 
 /-- Return `r15`, and restore the callee-saved registers (`rbx` last). -/

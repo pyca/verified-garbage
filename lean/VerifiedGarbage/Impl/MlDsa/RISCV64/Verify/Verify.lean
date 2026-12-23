@@ -5,20 +5,21 @@ public import VerifiedGarbage.Impl.MlDsa.RISCV64.CacheCopy
 public import VerifiedGarbage.Spec.MlDsa
 
 /-!
-# ML-DSA on RISC-V: `vg_mldsa44_verify_with_cache`, `vg_mldsa65_verify_with_cache`, `vg_mldsa87_verify_with_cache`
+# ML-DSA on RISC-V: `vg_mldsa44_verify_with_rows`, `vg_mldsa65_verify_with_rows`, `vg_mldsa87_verify_with_rows`
 
 As on PPC64LE (`Impl/MlDsa/PPC64LE/Verify/Verify.lean`).
 
-`verify P p (pk = a0, mu = a1, sig = a2, scratch = a3, cache = a4,
-cache_len = a5) -> a0`, the kernel `vg_mldsa*_verify` and
-`vg_mldsa*_verify_prepared` share (`PreparedKey/Entry.lean`):
+`verify P p (pk = a0, mu = a1, sig = a2, scratch = a3, rows = a4,
+rows_len = a5) -> a0`, the kernel `vg_mldsa*_verify` and
+`vg_mldsa*_verify_prepared_matrix` share (`PreparedKey/Entry.lean`):
 `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with the message
 representative `μ` given (`verifyMu`), for the parameter set `p`, as calls of
 the primitives `P` and of the sponge functions. Its entry and exit are key
 generation's (`KeyGen/Frag.lean`), so it keeps `pk` in `s10`, `mu` in `s9`,
 `sig` in `s8`, `scratch` in `s11`, and its result so far in `s4`, and saves
 our caller's `s3`–`s11` and our return address in `scratch` (at 1288,
-`oSave`); it keeps in `s3` the cache, or 0 if `cache_len` is 0.
+`oSave`); it keeps in `s3` the rows of a matrix key, or 0 if
+`rows_len` is 0.
 
 The layout of `scratch` (in bytes): the Keccak state at 0, the seed of
 `RejNTTPoly` (`SB`, 34 bytes) at 920, the saved registers at 1288 (as
@@ -35,13 +36,14 @@ primitives at 4096 (2048 bytes); and polynomials of 1024 bytes from 8192
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `s4 ← s4 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   (polynomial `20 + 8r + s`); `c = SampleInBall(c̃)` (polynomial 15). Each
+   (polynomial `20 + 8r + s`), or, with rows, `Â` copied from them, a byte
+   at a time (`CacheCopy.lean`), since the key need not be aligned; `c = SampleInBall(c̃)` (polynomial 15). Each
    sampler's result is ANDed into `s4`, and its output masked with it
    (`sampled`).
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
-   with `NTT(t₁[r] · 2ᵈ)` decoded and transformed, or copied from the
-   cache a byte at a time (`CacheCopy.lean`), since it need not be aligned,
+   with `NTT(t₁[r] · 2ᵈ)` decoded and transformed, or copied from
+   the rows,
    `w′₁ = UseHint(h[r], w′)` (polynomial 19), and its `SimpleBitPack` to
    `2048 + r · 32 bitlen b`.
 5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `3072`, and `s4 ← 0` unless
@@ -203,25 +205,31 @@ def aOne (e : Nat) : Prog isa :=
 /-- The entries `8r + s` of row `r` of `Â`. -/
 def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ
 
-/-- `ρ` to `SB`, `Â`, and `c`. -/
-def samples : Prog isa :=
-  .seq (copy .s10 0 .s11 oSB 32) (.seq (seqR (aRow P p) 0 p.k)
-    (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC))
+/-- `Â[r, 0], …, Â[r, ℓ - 1]`, copied from row `r` of the key at `s3`. -/
+def restoreA (r : Nat) : Prog isa := CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r + 1)) (pA r 0) (1024 * p.ℓ)
+
+/-- `Â`: from the rows at `s3` if `s3 ≠ 0`, and otherwise sampled, with `ρ`
+to `SB`. -/
+def matrix : Prog isa :=
+  .ite (.nonzero .s3) (seqR (restoreA p) 0 p.k) (.seq (copy .s10 0 .s11 oSB 32) (seqR (aRow P p) 0 p.k))
+
+/-- `Â`, and `c`. -/
+def samples : Prog isa := .seq (matrix P p) (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
 def dot (r : Nat) : Prog isa :=
   .seq (mulAt P pW (pA r 0) (pZ 0)) (seqR (fun s => mulAddAt P pW (pA r s) (pZ s)) 1 (p.ℓ - 1))
 
-/-- `NTT(t₁[r] · 2ᵈ)` to `T`: copied a byte at a time from polynomial `r` of
-the cache at `s3` (which need not be aligned) if `s3 ≠ 0`, and otherwise
+/-- `NTT(t₁[r] · 2ᵈ)` to `T`: copied from row `r` of the key at `s3` if
+`s3 ≠ 0`, and otherwise
 decoded from `pk` and transformed. -/
 def keyRow (r : Nat) : Prog isa :=
-  .ite (.nonzero .s3) (CacheCopy.cacheCopy (1024 * r) pT 1024)
+  .ite (.nonzero .s3) (CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r)) pT 1024)
     (.seq (unpackT1At P (.s10, 32 + 320 * r) pT) (nttAt P pT))
 
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) : Prog isa :=
-  .seq (dot P p r) (.seq (keyRow P r)
+  .seq (dot P p r) (.seq (keyRow P p r)
     (.seq (mulAt P pT2 pC pT) (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
       (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)))))))
 
@@ -234,13 +242,13 @@ def compute : Prog isa :=
 def body : Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p) 0 p.ℓ) (ifOk (.seq (samples P p) (compute P p)))))
 
-/-- Key generation's prologue (`KeyGen/Frag.lean`), then `s3 ←` the cache
+/-- Key generation's prologue (`KeyGen/Frag.lean`), then `s3 ←` the rows'
 pointer (`a4`) if its length (`a5`) is not zero, and 0 otherwise, without a
 branch. -/
 def pro : List Instr :=
   KeyGen.pro ++ ([.li .t2 0, .sltu .t0 .t2 .a5, .sub .t0 .t2 .t0, .logic .and .s3 .a4 .t0] : List Instr)
 
-/-- `vg_mldsa*_verify_with_cache` for the parameter set `p`, calling the
+/-- `vg_mldsa*_verify_with_rows` for the parameter set `p`, calling the
 primitives `P`. -/
 def verify : Prog isa := .seq (.block pro) (.seq (body P p) (.block topEnd))
 

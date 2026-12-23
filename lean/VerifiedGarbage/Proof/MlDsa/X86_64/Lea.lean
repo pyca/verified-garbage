@@ -123,6 +123,12 @@ theorem calleeOk {n : String} {c : Prog isa} {k : Contract isa} (hk : Insens k) 
   ⟨correct_leaCall hk h.correct, ct_leaCall hk h.ct, nosp h.nosp, allInstrs rfl h.mx,
     by rw [depth_eq]; exact h.depth, ctlOk_leaCall h.ctl, all rfl h.spSafe⟩
 
+theorem rej8K_insens : Insens rej8K :=
+  have h : Insens (Proof.MlDsa.rejNTT8Contract X86_64.abi 24) := Insens.sig abiInsens
+  ⟨h.pre, fun s u s' hs hp => ⟨h.post s u s' hs hp.1, by
+    have := hp.2
+    rwa [hs.mem, hs.gpr (by decide) (by decide)] at this⟩, h.pub⟩
+
 theorem verifyPrimsOk {P : Impl.MlDsa.X86_64.Verify.Prims} (h : PrimsOk P) : PrimsOk P.lea where
   ntt := calleeOk (by unfold Proof.MlDsa.nttContract Proof.MlDsa.inPlaceContract; exact Insens.sig abiInsens) h.ntt
   invNtt := calleeOk (by
@@ -142,6 +148,7 @@ theorem verifyPrimsOk {P : Impl.MlDsa.X86_64.Verify.Prims} (h : PrimsOk P) : Pri
   normLt := calleeOk (Insens.sig abiInsens) h.normLt
   rej8 := calleeOk (Insens.sig abiInsens) h.rej8
   rej8Ret := retPub (Insens.sig abiInsens) h.rej8Ret
+  rej8Val := correct_leaCall rej8K_insens h.rej8Val
   keccak := spongeOk h.keccak
 
 end Verify

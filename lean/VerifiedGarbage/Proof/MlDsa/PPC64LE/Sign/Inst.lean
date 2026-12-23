@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Entry
-import VerifiedGarbage.Proof.MlDsa.PPC64LE.PreparedKey
+import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.Unpack
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sign.Inst
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.VNtt.Verified
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.Arith.Mul
@@ -33,7 +33,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sample.Pro
 meta import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sample.ExpandMask
 meta import VerifiedGarbage.TCB.PPC64LE.Target
-meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.PreparedKey
+meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.Unpack
 meta import VerifiedGarbage.Proof.MlDsa.PPC64LE.Pack.BitPack
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.Sample
 meta import VerifiedGarbage.Proof.MlKem.PPC64LE.SampleCT
@@ -838,10 +838,10 @@ are verified with, `vg_mldsa_sample_in_ball`, whose result signing branches
 on, returns what depends only on its public data, and succeeds only if
 `SampleInBall` finishes within `maxBounds` (`sb_ret`, from what its own proof
 says it returns). So the kernels with them are verified with 96, and the 96
-of their own frames (`withCache44_verified`, …), and the entries calling
-them with 48 more (`sign44_verified`, `signPrepared44_verified`, …): the
-precondition of a prepared key's holds of the memory its preparation writes
-(`PreparedKey.secret_mem`).
+of their own frames (`withRows44_verified`, …), and the entries calling
+them with 48 more (`sign44_verified`, `signMatrix44_verified`, …): the
+precondition of a matrix key's holds of zeros, whose flag says that they have
+no rows.
 -/
 
 @[expose] public section
@@ -903,71 +903,63 @@ theorem prims_ok : SPrimsOk prims 96 where
       · rw [sampleInBall_mono (show 272 ≤ maxBounds.ball by decide) (sampleInBall_some _ (by decide) hf)]; rfl
       · rw [ifn hf] at h1; exact absurd h1 zero_ne_one32⟩
 
-theorem withCache44_sat : (Proof.MlDsa.signWithCacheContract mlDsa44 PPC64LE.abi (96 + 96)).pre (kSat mlDsa44) := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, signSig, PPC64LE.abi,
+theorem withRows44_sat : (Proof.MlDsa.signWithRowsContract mlDsa44 PPC64LE.abi (96 + 96)).pre (kSat mlDsa44) := by
+  sig_apply_check
+  · decide +kernel
+  · refine ⟨?_, .inl rfl⟩
+    sig_reduce [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, signSig, PPC64LE.abi,
     PPC64LE.argRegs]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+    decide +kernel
 
-theorem withCache44_verified :
-    Verified PPC64LE.target withCache44 (Proof.MlDsa.signWithCacheContract mlDsa44 PPC64LE.abi (96 + 96)) :=
-  withCache_verified prims_ok (by decide) _ (.inl rfl) (by decide +kernel) withCache44_sat
+theorem withRows44_verified :
+    Verified PPC64LE.target withRows44 (Proof.MlDsa.signWithRowsContract mlDsa44 PPC64LE.abi (96 + 96)) :=
+  withRows_verified prims_ok (by decide) _ (.inl rfl) (by decide +kernel) withRows44_sat
 
-theorem withCache65_sat : (Proof.MlDsa.signWithCacheContract mlDsa65 PPC64LE.abi (96 + 96)).pre (kSat mlDsa65) := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, signSig, PPC64LE.abi,
+theorem withRows65_sat : (Proof.MlDsa.signWithRowsContract mlDsa65 PPC64LE.abi (96 + 96)).pre (kSat mlDsa65) := by
+  sig_apply_check
+  · decide +kernel
+  · refine ⟨?_, .inl rfl⟩
+    sig_reduce [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, signSig, PPC64LE.abi,
     PPC64LE.argRegs]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+    decide +kernel
 
-theorem withCache65_verified :
-    Verified PPC64LE.target withCache65 (Proof.MlDsa.signWithCacheContract mlDsa65 PPC64LE.abi (96 + 96)) :=
-  withCache_verified prims_ok (by decide) _ (.inr (.inl rfl)) (by decide +kernel) withCache65_sat
+theorem withRows65_verified :
+    Verified PPC64LE.target withRows65 (Proof.MlDsa.signWithRowsContract mlDsa65 PPC64LE.abi (96 + 96)) :=
+  withRows_verified prims_ok (by decide) _ (.inr (.inl rfl)) (by decide +kernel) withRows65_sat
 
-theorem withCache87_sat : (Proof.MlDsa.signWithCacheContract mlDsa87 PPC64LE.abi (96 + 96)).pre (kSat mlDsa87) := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, signSig, PPC64LE.abi,
+theorem withRows87_sat : (Proof.MlDsa.signWithRowsContract mlDsa87 PPC64LE.abi (96 + 96)).pre (kSat mlDsa87) := by
+  sig_apply_check
+  · decide +kernel
+  · refine ⟨?_, .inl rfl⟩
+    sig_reduce [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, signSig, PPC64LE.abi,
     PPC64LE.argRegs]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+    decide +kernel
 
-theorem withCache87_verified :
-    Verified PPC64LE.target withCache87 (Proof.MlDsa.signWithCacheContract mlDsa87 PPC64LE.abi (96 + 96)) :=
-  withCache_verified prims_ok (by decide) _ (.inr (.inr rfl)) (by decide +kernel) withCache87_sat
+theorem withRows87_verified :
+    Verified PPC64LE.target withRows87 (Proof.MlDsa.signWithRowsContract mlDsa87 PPC64LE.abi (96 + 96)) :=
+  withRows_verified prims_ok (by decide) _ (.inr (.inr rfl)) (by decide +kernel) withRows87_sat
 
 /-! ## The entries -/
 
-/-- A state that satisfies `preparedSignContract`'s precondition, with the
-memory `m`, a prepared private key at `0x10000`. -/
-def psSat (p : Params) (m : Mem) : State where
+/-- A state that satisfies `matrixSignContract`'s precondition: the key's flag is 0. -/
+def msSat (p : Params) : State where
   gpr r := match r with
-    | .r3 => 0x10000 | .r4 => 0x8000 | .r5 => 0x9000 | .r6 => 0xA000 | .r7 => 0x20000 | _ => 0
+    | .r3 => 0x200000 | .r4 => 0x8000 | .r5 => 0x9000 | .r6 => 0xA000 | .r7 => 0x20000 | _ => 0
   lr := 0
   sp := 0x100000
-  mem := m
-  rd := [⟨0x10000, preparedSecretKeyBytes p⟩, ⟨0x8000, 64⟩, ⟨0x9000, 32⟩]
+  mem _ := 0
+  rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x8000, 64⟩, ⟨0x9000, 32⟩]
   wr := [⟨0xA000, p.sigLen⟩, ⟨0x20000, KeyGen.scrLen p⟩]
 
-theorem prepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (Proof.MlDsa.preparedSignContract p PPC64LE.abi (191 + 1 + 48)).pre s := by
-  obtain ⟨m, hm⟩ := PreparedKey.secret_mem hp3
-  refine ⟨psSat p m, ?_⟩
+theorem matrix_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    ∃ s, (matrixSignContract p PPC64LE.abi (191 + 1 + 48)).pre s := by
+  refine ⟨msSat p, ?_⟩
   rcases hp3 with rfl | rfl | rfl
   all_goals
-    sig_pre [Proof.MlDsa.preparedSignContract, Proof.MlDsa.preparedSignSig, PPC64LE.abi, PPC64LE.argRegs, psSat]
+    sig_pre [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs, msSat]
     sig_and_intros
     all_goals first
-      | exact hm
+      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
@@ -979,22 +971,24 @@ theorem sign_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
   all_goals sig_sat_check [signContract, signSig, PPC64LE.abi, PPC64LE.argRegs, signSat]
 
 theorem sign44_verified : Verified PPC64LE.target sign44 (signContract mlDsa44 PPC64LE.abi 240) :=
-  sign_entry_verified withCache44_verified (by decide +kernel) (by decide) (sign_sat (.inl rfl))
-theorem sign65_verified : Verified PPC64LE.target sign65 (signContract mlDsa65 PPC64LE.abi 240) :=
-  sign_entry_verified withCache65_verified (by decide +kernel) (by decide) (sign_sat (.inr (.inl rfl)))
-theorem sign87_verified : Verified PPC64LE.target sign87 (signContract mlDsa87 PPC64LE.abi 240) :=
-  sign_entry_verified withCache87_verified (by decide +kernel) (by decide) (sign_sat (.inr (.inr rfl)))
+  sign_entry_verified withRows44_verified (by decide +kernel) (by decide) (efacts (.inl rfl)).1 (sign_sat (.inl rfl))
 
-theorem signPrepared44_verified :
-    Verified PPC64LE.target signPrepared44 (Proof.MlDsa.preparedSignContract mlDsa44 PPC64LE.abi 240) :=
-  prepared_entry_verified withCache44_verified (by decide +kernel) (by decide) (.inl rfl) (prepared_sat (.inl rfl))
-theorem signPrepared65_verified :
-    Verified PPC64LE.target signPrepared65 (Proof.MlDsa.preparedSignContract mlDsa65 PPC64LE.abi 240) :=
-  prepared_entry_verified withCache65_verified (by decide +kernel) (by decide) (.inr (.inl rfl))
-    (prepared_sat (.inr (.inl rfl)))
-theorem signPrepared87_verified :
-    Verified PPC64LE.target signPrepared87 (Proof.MlDsa.preparedSignContract mlDsa87 PPC64LE.abi 240) :=
-  prepared_entry_verified withCache87_verified (by decide +kernel) (by decide) (.inr (.inr rfl))
-    (prepared_sat (.inr (.inr rfl)))
+theorem sign65_verified : Verified PPC64LE.target sign65 (signContract mlDsa65 PPC64LE.abi 240) :=
+  sign_entry_verified withRows65_verified (by decide +kernel) (by decide) (efacts (.inr (.inl rfl))).1 (sign_sat (.inr (.inl rfl)))
+
+theorem sign87_verified : Verified PPC64LE.target sign87 (signContract mlDsa87 PPC64LE.abi 240) :=
+  sign_entry_verified withRows87_verified (by decide +kernel) (by decide) (efacts (.inr (.inr rfl))).1 (sign_sat (.inr (.inr rfl)))
+
+theorem signMatrix44_verified :
+    Verified PPC64LE.target (sign44E .matrix) (matrixSignContract mlDsa44 PPC64LE.abi 240) :=
+  matrix_entry_verified withRows44_verified (by decide +kernel) (by decide) (efacts (.inl rfl)).1 (matrix_sat (.inl rfl))
+
+theorem signMatrix65_verified :
+    Verified PPC64LE.target (sign65E .matrix) (matrixSignContract mlDsa65 PPC64LE.abi 240) :=
+  matrix_entry_verified withRows65_verified (by decide +kernel) (by decide) (efacts (.inr (.inl rfl))).1 (matrix_sat (.inr (.inl rfl)))
+
+theorem signMatrix87_verified :
+    Verified PPC64LE.target (sign87E .matrix) (matrixSignContract mlDsa87 PPC64LE.abi 240) :=
+  matrix_entry_verified withRows87_verified (by decide +kernel) (by decide) (efacts (.inr (.inr rfl))).1 (matrix_sat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.PPC64LE.Sign

@@ -12,8 +12,8 @@
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_core() {
     core::arch::naked_asm!(
         r#".base64 "pgIIfNH/IfggAAH4AAADOQAAIDk="
-bl {vg_mldsa65_sign_with_cache}
+bl {vg_mldsa65_sign_with_rows}
 .base64 "IAAB6DAAITimAwh8IACATg==""#,
-        vg_mldsa65_sign_with_cache = sym crate::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
+        vg_mldsa65_sign_with_rows = sym crate::mldsa65::vg_mldsa65_sign_with_rows::vg_mldsa65_sign_with_rows,
     )
 }

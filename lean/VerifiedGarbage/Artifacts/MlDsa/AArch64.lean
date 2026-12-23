@@ -5,7 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Frame.AArch64.Frames
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.PkTr
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 public import VerifiedGarbage.Spec.MlDsa.Deterministic
 import VerifiedGarbage.Proof.MlDsa.AArch64.Scrub
@@ -68,6 +68,49 @@ def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.targ
 
 end VG.Artifacts.MlDsa.AArch64.PkTr
 
+-- ML-DSA (FIPS 204) on AArch64: preparing keys
+namespace VG.Artifacts.MlDsa.AArch64.PreparedKey
+open VG VG.Spec.MlDsa
+
+/-- Preparing a verifying key and a signing key, with the matrix, for each parameter set. -/
+def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
+  VG.Proof.Variants.Keccak.AArch64.pairedVariants.flatMap fun (v : Proof.Sha3.AArch64.Permutation) => [
+    preparePublicKeyMatrix44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa44 "mldsa44" .verifying frames
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 v frames },
+    prepareSecretKeyMatrix44Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa44 "mldsa44" .signing frames
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 v frames
+      publicOutOk := Proof.MlDsa.AArch64.Fn.prepareSecret44_public v frames },
+    preparePublicKeyMatrix65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa65 "mldsa65" .verifying frames
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 v frames },
+    prepareSecretKeyMatrix65Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa65 "mldsa65" .signing frames
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 v frames
+      publicOutOk := Proof.MlDsa.AArch64.Fn.prepareSecret65_public v frames },
+    preparePublicKeyMatrix87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa87 "mldsa87" .verifying frames
+      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 v frames },
+    prepareSecretKeyMatrix87Api.artifact AArch64.target {
+      suffix := v.callee.fnSuffix
+      vendor := v.vendor
+      code := Impl.MlDsa.AArch64.Fn.prepare v.callee mlDsa87 "mldsa87" .signing frames
+      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 v frames
+      publicOutOk := Proof.MlDsa.AArch64.Fn.prepareSecret87_public v frames }]
+
+end VG.Artifacts.MlDsa.AArch64.PreparedKey
+
 -- ML-DSA (FIPS 204) signing on AArch64
 namespace VG.Artifacts.MlDsa.AArch64.Sign
 open VG VG.Spec.MlDsa
@@ -79,33 +122,33 @@ def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.targ
     sign44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa44 "mldsa44" false frames
-      verified := Proof.MlDsa.AArch64.Fn.sign44 v false frames },
-    preparedSign44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa44 "mldsa44" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.sign44 v .encoded frames },
+    matrixSign44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa44 "mldsa44" true frames
-      verified := Proof.MlDsa.AArch64.Fn.sign44 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa44 "mldsa44" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.sign44 v .matrix frames },
     sign65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa65 "mldsa65" false frames
-      verified := Proof.MlDsa.AArch64.Fn.sign65 v false frames },
-    preparedSign65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa65 "mldsa65" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.sign65 v .encoded frames },
+    matrixSign65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa65 "mldsa65" true frames
-      verified := Proof.MlDsa.AArch64.Fn.sign65 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa65 "mldsa65" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.sign65 v .matrix frames },
     sign87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa87 "mldsa87" false frames
-      verified := Proof.MlDsa.AArch64.Fn.sign87 v false frames },
-    preparedSign87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa87 "mldsa87" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.sign87 v .encoded frames },
+    matrixSign87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa87 "mldsa87" true frames
-      verified := Proof.MlDsa.AArch64.Fn.sign87 v true frames }]
+      code := Impl.MlDsa.AArch64.Fn.sign v.callee mlDsa87 "mldsa87" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.sign87 v .matrix frames }]
 
 end VG.Artifacts.MlDsa.AArch64.Sign
 
@@ -120,33 +163,33 @@ def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.targ
     signMessage44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" false frames
-      verified := Proof.MlDsa.AArch64.Fn.signMessage44 v false frames },
-    preparedSignMessage44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.signMessage44 v .encoded frames },
+    matrixSignMessage44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" true frames
-      verified := Proof.MlDsa.AArch64.Fn.signMessage44 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa44 "mldsa44" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.signMessage44 v .matrix frames },
     signMessage65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" false frames
-      verified := Proof.MlDsa.AArch64.Fn.signMessage65 v false frames },
-    preparedSignMessage65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.signMessage65 v .encoded frames },
+    matrixSignMessage65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" true frames
-      verified := Proof.MlDsa.AArch64.Fn.signMessage65 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa65 "mldsa65" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.signMessage65 v .matrix frames },
     signMessage87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" false frames
-      verified := Proof.MlDsa.AArch64.Fn.signMessage87 v false frames },
-    preparedSignMessage87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.signMessage87 v .encoded frames },
+    matrixSignMessage87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" true frames
-      verified := Proof.MlDsa.AArch64.Fn.signMessage87 v true frames }]
+      code := Impl.MlDsa.AArch64.Fn.signMessage v.callee mlDsa87 "mldsa87" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.signMessage87 v .matrix frames }]
 
 end VG.Artifacts.MlDsa.AArch64.SignMessage
 
@@ -161,33 +204,33 @@ def artifacts : List (Artifact AArch64.target) :=
     signMessageDeterministic44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" false
-      verified := Proof.MlDsa.AArch64.Fn.signMessageDet44 v false },
-    preparedSignMessageDeterministic44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" .encoded
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet44 v .encoded },
+    matrixSignMessageDeterministic44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" true
-      verified := Proof.MlDsa.AArch64.Fn.signMessageDet44 v true },
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa44 "mldsa44" .matrix
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet44 v .matrix },
     signMessageDeterministic65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" false
-      verified := Proof.MlDsa.AArch64.Fn.signMessageDet65 v false },
-    preparedSignMessageDeterministic65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" .encoded
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet65 v .encoded },
+    matrixSignMessageDeterministic65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" true
-      verified := Proof.MlDsa.AArch64.Fn.signMessageDet65 v true },
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa65 "mldsa65" .matrix
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet65 v .matrix },
     signMessageDeterministic87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" false
-      verified := Proof.MlDsa.AArch64.Fn.signMessageDet87 v false },
-    preparedSignMessageDeterministic87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" .encoded
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet87 v .encoded },
+    matrixSignMessageDeterministic87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" true
-      verified := Proof.MlDsa.AArch64.Fn.signMessageDet87 v true }]
+      code := Impl.MlDsa.AArch64.Deterministic.signMessage v.callee mlDsa87 "mldsa87" .matrix
+      verified := Proof.MlDsa.AArch64.Fn.signMessageDet87 v .matrix }]
 
 end VG.Artifacts.MlDsa.AArch64.SignMessageDeterministic
 
@@ -202,33 +245,33 @@ def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.targ
     verify44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa44 "mldsa44" false frames
-      verified := Proof.MlDsa.AArch64.Fn.verify44 v false frames },
-    preparedVerify44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa44 "mldsa44" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.verify44 v .encoded frames },
+    matrixVerify44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa44 "mldsa44" true frames
-      verified := Proof.MlDsa.AArch64.Fn.verify44 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa44 "mldsa44" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.verify44 v .matrix frames },
     verify65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa65 "mldsa65" false frames
-      verified := Proof.MlDsa.AArch64.Fn.verify65 v false frames },
-    preparedVerify65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa65 "mldsa65" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.verify65 v .encoded frames },
+    matrixVerify65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa65 "mldsa65" true frames
-      verified := Proof.MlDsa.AArch64.Fn.verify65 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa65 "mldsa65" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.verify65 v .matrix frames },
     verify87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa87 "mldsa87" false frames
-      verified := Proof.MlDsa.AArch64.Fn.verify87 v false frames },
-    preparedVerify87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa87 "mldsa87" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.verify87 v .encoded frames },
+    matrixVerify87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa87 "mldsa87" true frames
-      verified := Proof.MlDsa.AArch64.Fn.verify87 v true frames }]
+      code := Impl.MlDsa.AArch64.Fn.verify v.callee mlDsa87 "mldsa87" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.verify87 v .matrix frames }]
 
 end VG.Artifacts.MlDsa.AArch64.Verify
 
@@ -243,33 +286,33 @@ def artifacts (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.targ
     verifyMessageCached44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa44 "mldsa44" false frames
-      verified := Proof.MlDsa.AArch64.Fn.verifyMessage44 v false frames },
-    preparedVerifyMessage44Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa44 "mldsa44" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage44 v .encoded frames },
+    matrixVerifyMessage44Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa44 "mldsa44" true frames
-      verified := Proof.MlDsa.AArch64.Fn.verifyMessage44 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa44 "mldsa44" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage44 v .matrix frames },
     verifyMessageCached65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa65 "mldsa65" false frames
-      verified := Proof.MlDsa.AArch64.Fn.verifyMessage65 v false frames },
-    preparedVerifyMessage65Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa65 "mldsa65" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage65 v .encoded frames },
+    matrixVerifyMessage65Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa65 "mldsa65" true frames
-      verified := Proof.MlDsa.AArch64.Fn.verifyMessage65 v true frames },
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa65 "mldsa65" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage65 v .matrix frames },
     verifyMessageCached87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa87 "mldsa87" false frames
-      verified := Proof.MlDsa.AArch64.Fn.verifyMessage87 v false frames },
-    preparedVerifyMessage87Api.artifact AArch64.target {
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa87 "mldsa87" .encoded frames
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage87 v .encoded frames },
+    matrixVerifyMessage87Api.artifact AArch64.target {
       suffix := v.callee.fnSuffix
       vendor := v.vendor
-      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa87 "mldsa87" true frames
-      verified := Proof.MlDsa.AArch64.Fn.verifyMessage87 v true frames }]
+      code := Impl.MlDsa.AArch64.Fn.verifyMessage v.callee mlDsa87 "mldsa87" .matrix frames
+      verified := Proof.MlDsa.AArch64.Fn.verifyMessage87 v .matrix frames }]
 
 end VG.Artifacts.MlDsa.AArch64.VerifyMessageCached
 
@@ -278,25 +321,7 @@ namespace VG.Artifacts.MlDsa.AArch64
 public def artifactsFor (frames : Impl.Frame.AArch64.Frames) : List (Artifact AArch64.target) :=
   KeyGen.artifacts frames ++
   PkTr.artifacts frames ++
-  [
-    Spec.MlDsa.preparePublicKey44Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa44 frames
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic44 frames },
-    Spec.MlDsa.prepareSecretKey44Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa44 frames
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret44 frames },
-    Spec.MlDsa.preparePublicKey65Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa65 frames
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic65 frames },
-    Spec.MlDsa.prepareSecretKey65Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa65 frames
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret65 frames },
-    Spec.MlDsa.preparePublicKey87Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.preparePublic Spec.MlDsa.mlDsa87 frames
-      verified := Proof.MlDsa.AArch64.Fn.preparePublic87 frames },
-    Spec.MlDsa.prepareSecretKey87Api.artifact AArch64.target {
-      code := Impl.MlDsa.AArch64.Fn.prepareSecret Spec.MlDsa.mlDsa87 frames
-      verified := Proof.MlDsa.AArch64.Fn.prepareSecret87 frames }] ++
+  PreparedKey.artifacts frames ++
   Sign.artifacts frames ++
   SignMessage.artifacts frames ++
   SignMessageDeterministic.artifacts ++

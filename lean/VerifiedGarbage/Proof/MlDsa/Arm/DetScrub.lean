@@ -7,7 +7,7 @@ public import VerifiedGarbage.Spec.MlDsa.Deterministic
 public import VerifiedGarbage.Proof.MlDsa.Deterministic
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.MlDsa.Arm.Deterministic
-import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
+import VerifiedGarbage.Proof.MlDsa.KeyForm
 import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
@@ -21,7 +21,7 @@ meta import VerifiedGarbage.Impl.MlDsa.Arm.Deterministic
 # ML-DSA on ARMv7: deterministic message signing, without secret residue
 
 `vg_mldsa*_sign_message_deterministic` and
-`vg_mldsa*_sign_message_prepared_deterministic` (`Impl/MlDsa/Arm/Deterministic.lean`):
+`vg_mldsa*_sign_message_prepared_deterministic_matrix` (`Impl/MlDsa/Arm/Deterministic.lean`):
 a call of the hedged `sign_message`'s code, the internal function
 `vg_<module>_sign_message_core`, with the address of the table of 32 zero
 bytes as `rnd` (`Det.verified`, `Proof/MlDsa/Arm/Deterministic.lean`), which
@@ -62,12 +62,12 @@ theorem detOut :
       exact h'
 
 theorem detPreparedOut :
-    PostOut (preparedSignMessageDeterministicContract p (Arm.abi.withConsts [Proof.MlDsa.Det.zeroRnd]) stack)
-      ((preparedSignMessageDeterministicSig p).retBits 32) :=
+    PostOut (matrixSignMessageDeterministicContract p (Arm.abi.withConsts [Proof.MlDsa.Det.zeroRnd]) stack)
+      ((matrixSignMessageDeterministicSig p).retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
     match vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
-      simp only [preparedSignMessageDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+      simp only [matrixSignMessageDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
       have h' : SignPostD p (Spec.Sha3.bytesAt m sk p.skLen)
           (Spec.Sha3.bytesAt m msg ((ArgWord.int Arm.abi.ptrBits).ofRaw ml).toNat)
@@ -208,27 +208,25 @@ theorem zeroAt_key {m : Mem} {len : Nat} (hl : len < 0x100000) :
   rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega_using []))]
 
 theorem detPreparedSat {p : Params} (hp : p ∈ Message.params) :
-    ∃ s, (preparedSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88).pre s := by
-  have h3 : PreparedKey.Ok3 p := by
-    simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  have hl : preparedSecretKeyBytes p < 0x100000 := by
+    ∃ s, (matrixSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88).pre s := by
+  have hl : matrixKeyBytes p p.skLen < 0x100000 := by
     simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
-  obtain ⟨m, hk⟩ := PreparedKey.prepared_secret_mem h3
-  have hk' : PreparedSecretKey p (detSatA p (preparedSecretKeyBytes p) 0x200000 (zeroAt m)).mem 0x200000 :=
-    VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes ((Message.key_bytes hl).trans (zeroAt_key hl)) hk
-  obtain ⟨hw, hr⟩ := detSatC_apart (k := preparedSecretKeyBytes p) (key := 0x200000) (m := zeroAt m) hp
-  refine ⟨detSatC p (preparedSecretKeyBytes p) 0x200000 (zeroAt m),
+  let m : Mem := fun _ => 0
+  have hk' : SecretHolds p .matrix (detSatA p (matrixKeyBytes p p.skLen) 0x200000 (zeroAt m)).mem 0x200000 :=
+    SecretHolds.congr ((Message.key_bytes hl).trans (zeroAt_key hl)) (Message.zero_secret p)
+  obtain ⟨hw, hr⟩ := detSatC_apart (k := matrixKeyBytes p p.skLen) (key := 0x200000) (m := zeroAt m) hp
+  refine ⟨detSatC p (matrixKeyBytes p p.skLen) 0x200000 (zeroAt m),
     pre_consts.mpr ⟨?_, constsOk_zero rfl rfl detSatC_zero hw hr⟩⟩
   rw [detSatC_strip]
-  have a0 := detSatA_arg (p := p) (k := preparedSecretKeyBytes p) (key := 0x200000) (m := zeroAt m) (i := 0) (by decide)
-  have a1 := detSatA_arg (p := p) (k := preparedSecretKeyBytes p) (key := 0x200000) (m := zeroAt m) (i := 1) (by decide)
-  have a2 := detSatA_arg (p := p) (k := preparedSecretKeyBytes p) (key := 0x200000) (m := zeroAt m) (i := 2) (by decide)
-  have sa : stackArgAddr (detSatA p (preparedSecretKeyBytes p) 0x200000 (zeroAt m)) 0 =
-    stackArgAddr (detSatA p (preparedSecretKeyBytes p) 0x200000 (fun _ => 0)) 0 := rfl
+  have a0 := detSatA_arg (p := p) (k := matrixKeyBytes p p.skLen) (key := 0x200000) (m := zeroAt m) (i := 0) (by decide)
+  have a1 := detSatA_arg (p := p) (k := matrixKeyBytes p p.skLen) (key := 0x200000) (m := zeroAt m) (i := 1) (by decide)
+  have a2 := detSatA_arg (p := p) (k := matrixKeyBytes p p.skLen) (key := 0x200000) (m := zeroAt m) (i := 2) (by decide)
+  have sa : stackArgAddr (detSatA p (matrixKeyBytes p p.skLen) 0x200000 (zeroAt m)) 0 =
+    stackArgAddr (detSatA p (matrixKeyBytes p p.skLen) 0x200000 (fun _ => 0)) 0 := rfl
   simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-    sig_pre [preparedSignMessageDeterministicContract, preparedSignMessageDeterministicSig, Arm.abi, Arm.argRegs,
+    sig_pre [matrixSignMessageDeterministicContract, matrixSignMessageDeterministicSig, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val] <;> simp only [a0, a1, a2, sa] <;> sig_and_intros
   all_goals first
     | exact hk'
@@ -286,18 +284,18 @@ theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
 
 /-- The deterministic `sign_message_prepared`, of code verified against the hedged one. -/
 theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
-    (hv : Verified Arm.target c (preparedSignMessageContract p Arm.abi 56)) (hd : armStack c ≤ 56) (name : String) :
+    (hv : Verified Arm.target c (matrixSignMessageContract p Arm.abi 56)) (hd : armStack c ≤ 56) (name : String) :
     Verified Arm.target (Impl.MlDsa.Arm.Deterministic.wrap name c)
-      (preparedSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88) := by
-  have hkl : p.skLen ≤ preparedSecretKeyBytes p := by simp only [preparedSecretKeyBytes]; omega_using []
-  refine Proof.MlDsa.Arm.Det.verified (k := preparedSecretKeyBytes p) (L := p.sigLen) (W := messageScratchWords p)
+      (matrixSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88) := by
+  have hkl : p.skLen ≤ matrixKeyBytes p p.skLen := len_le_size p p.skLen .matrix
+  refine Proof.MlDsa.Arm.Det.verified (k := matrixKeyBytes p p.skLen) (L := p.sigLen) (W := messageScratchWords p)
     (stack := 56) hv hd ?_ ?_ ?_ ?_ ?_
-  · exact fun vs _ _ _ hl hb' _ h => by
+  · exact fun vs _ m m' hl hb' _ h => by
       match vs, hl with
-      | [_, _, _, _, _, _, _], _ =>
+      | [sk, _, _, _, _, _, _], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
-        exact VG.Proof.MlDsa.PreparedKey.preparedSecretKey_of_bytes (bytesAt_of (Nat.le_refl _) hb'.1) h
+        exact SecretHolds.congr (p := p) (k := .matrix) (m := m) (m' := m') (key := sk) (bytesAt_of (Nat.le_refl _) hb'.1) h
   · exact fun vs z m m' m₁ r hl hb' hz hq => by
       match vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
@@ -326,6 +324,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.para
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
+        refine matrixLeak_congr (p := p) (len := p.skLen) (m := m') (m' := m) (bytesAt_of (Nat.le_refl _) hb'.1).symm ?_
         show signMessageLeak p (Spec.Sha3.bytesAt m' sk p.skLen)
             (Spec.Sha3.bytesAt m' msg ((ArgWord.int Arm.abi.ptrBits).ofRaw ml).toNat)
             (Spec.Sha3.bytesAt m' ctx ((ArgWord.int Arm.abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m' z 32) =
@@ -360,19 +359,19 @@ theorem signMessageDeterministic :
         (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signEntryName module)
           (Impl.MlDsa.Arm.Sign.sign Sign.prims p) p)
       verified := detVerified (mem_params h3) (signMessage_verified h3 _)
-        (signMessage_code p (signEntry_code h3 false)).1 _ }
-    (by exact detOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3 false))) (by decide) _)
+        (signMessage_code p (signEntry_code h3 .encoded)).1 _ }
+    (by exact detOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3 .encoded))) (by decide) _)
 
-/-- `vg_<module>_sign_message_prepared_deterministic`. -/
+/-- `vg_<module>_sign_message_prepared_deterministic_matrix`. -/
 theorem preparedSignMessageDeterministic :
     VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Deterministic.preparedSignMessage p module)
-      (preparedSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88) 32 :=
-  verifiedScrubbedAll (api := preparedSignMessageDeterministicApi p module name)
+      (matrixSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88) 32 :=
+  verifiedScrubbedAll (api := matrixSignMessageDeterministicApi p module name)
     { code := Impl.MlDsa.Arm.Deterministic.wrap (Impl.MlDsa.Arm.Fn.preparedMessageCoreName module)
         (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module)
           (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p)
       verified := detPreparedVerified (mem_params h3) (preparedSignMessage_verified h3 _)
-        (signMessage_code p (signEntry_code h3 true)).1 _ }
-    (by exact detPreparedOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3 true))) (by decide) _)
+        (signMessage_code p (signEntry_code h3 .matrix)).1 _ }
+    (by exact detPreparedOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3 .matrix))) (by decide) _)
 
 end VG.Proof.MlDsa.Arm.Fn

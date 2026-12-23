@@ -122,7 +122,7 @@ abbrev CTX : Region := ⟨L.ctx.setWidth 64, L.ctxLen.toNat⟩
 structure Ok : Prop where
   ctxLt : L.ctxLen.toNat < 256
   hE : L.E + 1024 ≤ L.scrLen
-  hKey : 128 ≤ L.keyLen ∧ L.keyLen < 2 ^ 16
+  hKey : 128 ≤ L.keyLen ∧ L.keyLen < 2 ^ 17
   hN : 56 ≤ L.N
   nSP : L.N ≤ L.SP.toNat
   fArgs : L.SP.toNat + 4 + 4 * L.nA ≤ 2 ^ 32

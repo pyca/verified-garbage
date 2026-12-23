@@ -276,139 +276,268 @@ bl {vg_keccak_squeeze_scratch}
     )
 }
 
-/// ML-DSA-44 public-key preparation: with the public key `*pk`, writes to `*prepared` the key, followed by the `k` polynomials `NTT(t₁ · 2^d)` that verification (FIPS 204 Algorithm 8, line 9) computes from it, for `vg_mldsa44_verify_message_prepared`.
+/// The CPU features `vg_mldsa44_prepare_verifying_key_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_PREPARE_VERIFYING_KEY_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-44 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa44_verify_prepared_matrix` and `vg_mldsa44_verify_message_prepared_matrix`, the key (1312 bytes), 8 bytes of flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 ///
-/// Contract: `VG.Spec.MlDsa.preparePublicKeyContract`. Constant time.
+/// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
-/// * `prepared` must be valid for reads and writes of 5408 bytes.
-/// * `scratch` must be valid for reads and writes of 1024 bytes.
+/// * `prepared` must be valid for reads and writes of 21824 bytes.
+/// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `prepared` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `prepared` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key(pk: *const [u8; 1312], prepared: *mut [u8; 5408], scratch: *mut [u64; 128]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix_sha3(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf90003f9,0xd10043ff,0xf94003ff,0xf90003fa
-.inst 0xd10043ff,0xf94003ff,0xf90003fb,0xd10043ff,0xf94003ff,0xf90003fe,0x91000019,0x9100003a
-.inst 0x9100005b,0x91000340,0x91000321,0xd2800a42
-20:
-.inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 20b
-.inst 0x91008320,0x91148341
-bl {vg_mldsa_unpack_t1}
-.inst 0x91148340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91058320,0x91248341
-bl {vg_mldsa_unpack_t1}
-.inst 0x91248340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x910a8320,0x91348341
-bl {vg_mldsa_unpack_t1}
-.inst 0x91348340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x910f8320,0xd2822401,0x8b010341
-bl {vg_mldsa_unpack_t1}
-.inst 0xd2822400,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0xf94003fe,0x910043ff,0xf94003fb,0x910043ff,0xf94003fa,0x910043ff,0xf94003f9,0x910043ff
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0xea01003f
-.inst 0xd2800000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f,0xad017d3f,0xad027d3f
-.inst 0x910183ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly_sha3}")),
+        r".inst 0xf90007f0
+bl {vg_mldsa44_prepare_verifying_key_matrix_core}
+.inst 0xf9400bfe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
+.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
+.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10243ff,0xf94003ff
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
+.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
+        vg_mldsa44_prepare_verifying_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_verifying_key_matrix_core::vg_mldsa44_prepare_verifying_key_matrix_core,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
     )
 }
 
-/// ML-DSA-44 private-key preparation: with the private key `*sk`, writes to `*prepared` the key, followed by the `ℓ + 2k` polynomials `NTT(s₁)`, `NTT(s₂)` and `NTT(t₀)` that signing (FIPS 204 Algorithm 7, lines 2–4) computes from it, for `vg_mldsa44_sign_message_prepared`.
+/// The CPU features `vg_mldsa44_prepare_signing_key_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_PREPARE_SIGNING_KEY_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-44 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa44_sign_prepared_matrix`, `vg_mldsa44_sign_message_prepared_matrix` and `vg_mldsa44_sign_message_prepared_deterministic_matrix`, the key (2560 bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
 ///
-/// Contract: `VG.Spec.MlDsa.prepareSecretKeyContract`. Constant time.
+/// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
-/// * `prepared` must be valid for reads and writes of 14848 bytes.
-/// * `scratch` must be valid for reads and writes of 1024 bytes.
+/// * `prepared` must be valid for reads and writes of 23104 bytes.
+/// * `scratch` must be valid for reads and writes of 77824 bytes.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `prepared` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key(sk: *const [u8; 2560], prepared: *mut [u8; 14848], scratch: *mut [u64; 128]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix_sha3(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10043ff,0xf94003ff,0xf90003f9,0xd10043ff,0xf94003ff,0xf90003fa
-.inst 0xd10043ff,0xf94003ff,0xf90003fb,0xd10043ff,0xf94003ff,0xf90003fe,0x91000019,0x9100003a
-.inst 0x9100005b,0x91000340,0x91000321,0xd2801402
-20:
-.inst 0x3dc00020,0x3d800000,0x91004000,0x91004021,0xd1000442
-cbnz x2, 20b
-.inst 0x91020320,0xd2800c01,0xd2800042,0xd2800043,0x91280344
-bl {vg_mldsa_bit_unpack}
-.inst 0x91280340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91038320,0xd2800c01,0xd2800042,0xd2800043,0x91380344
-bl {vg_mldsa_bit_unpack}
-.inst 0x91380340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91050320,0xd2800c01,0xd2800042,0xd2800043,0xd2824004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd2824000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91068320,0xd2800c01,0xd2800042,0xd2800043,0xd282c004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd282c000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91080320,0xd2800c01,0xd2800042,0xd2800043,0xd2834004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd2834000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91098320,0xd2800c01,0xd2800042,0xd2800043,0xd283c004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd283c000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x910b0320,0xd2800c01,0xd2800042,0xd2800043,0xd2844004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd2844000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x910c8320,0xd2800c01,0xd2800042,0xd2800043,0xd284c004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd284c000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x910e0320,0xd2803401,0xd281ffe2,0xd2820003,0xd2854004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd2854000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91148320,0xd2803401,0xd281ffe2,0xd2820003,0xd285c004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd285c000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x911b0320,0xd2803401,0xd281ffe2,0xd2820003,0xd2864004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd2864000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0x91218320,0xd2803401,0xd281ffe2,0xd2820003,0xd286c004,0x8b040344
-bl {vg_mldsa_bit_unpack}
-.inst 0xd286c000,0x8b000340,0x91000361
-bl {vg_mldsa_ntt}
-.inst 0xf94003fe,0x910043ff,0xf94003fb,0x910043ff,0xf94003fa,0x910043ff,0xf94003f9,0x910043ff
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800009
-.inst 0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011
-.inst 0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407
-.inst 0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417
-.inst 0x6f00e418,0xea01003f,0xd2800000,0xd10183ff,0xf94003ff,0x6f00e41f,0x910003e9,0xad007d3f
-.inst 0xad017d3f,0xad027d3f,0x910183ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly_sha3}")),
+        r".inst 0xf90007f0
+bl {vg_mldsa44_prepare_signing_key_matrix_core}
+.inst 0xf9400bfe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
+.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
+.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10243ff,0xf94003ff
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
+.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
+    )
+}
+
+/// The CPU features `vg_mldsa44_prepare_verifying_key_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_PREPARE_VERIFYING_KEY_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-44 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa44_verify_prepared_matrix` and `vg_mldsa44_verify_message_prepared_matrix`, the key (1312 bytes), 8 bytes of flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+///
+/// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 1312 bytes.
+/// * `prepared` must be valid for reads and writes of 21824 bytes.
+/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
+/// * None of `pk`, `prepared` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix_x2_sha3(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+    core::arch::naked_asm!(
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
+        r".inst 0xf90007f0
+bl {vg_mldsa44_prepare_verifying_key_matrix_core}
+.inst 0xf9400bfe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
+.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
+.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10243ff,0xf94003ff
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
+.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.p2align 6",
+        vg_mldsa44_prepare_verifying_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_verifying_key_matrix_core::vg_mldsa44_prepare_verifying_key_matrix_core,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+    )
+}
+
+/// The CPU features `vg_mldsa44_prepare_signing_key_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_PREPARE_SIGNING_KEY_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+
+/// ML-DSA-44 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa44_sign_prepared_matrix`, `vg_mldsa44_sign_message_prepared_matrix` and `vg_mldsa44_sign_message_prepared_deterministic_matrix`, the key (2560 bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+///
+/// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 2560 bytes.
+/// * `prepared` must be valid for reads and writes of 23104 bytes.
+/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
+/// * None of `sk`, `prepared` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `sha3` target feature.
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix_x2_sha3(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+    core::arch::naked_asm!(
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3_sha3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
+        r".inst 0xf90007f0
+bl {vg_mldsa44_prepare_signing_key_matrix_core}
+.inst 0xf9400bfe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
+.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
+.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10243ff,0xf94003ff
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
+.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.p2align 6",
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+    )
+}
+
+/// ML-DSA-44 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa44_verify_prepared_matrix` and `vg_mldsa44_verify_message_prepared_matrix`, the key (1312 bytes), 8 bytes of flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+///
+/// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `pk` must be valid for reads of 1312 bytes.
+/// * `prepared` must be valid for reads and writes of 21824 bytes.
+/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
+/// * None of `pk`, `prepared` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+    core::arch::naked_asm!(
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
+        r".inst 0xf90007f0
+bl {vg_mldsa44_prepare_verifying_key_matrix_core}
+.inst 0xf9400bfe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
+.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
+.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10243ff,0xf94003ff
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
+.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.p2align 6",
+        vg_mldsa44_prepare_verifying_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_verifying_key_matrix_core::vg_mldsa44_prepare_verifying_key_matrix_core,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
+    )
+}
+
+/// ML-DSA-44 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa44_sign_prepared_matrix`, `vg_mldsa44_sign_message_prepared_matrix` and `vg_mldsa44_sign_message_prepared_deterministic_matrix`, the key (2560 bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+///
+/// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `sk` must be valid for reads of 2560 bytes.
+/// * `prepared` must be valid for reads and writes of 23104 bytes.
+/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
+/// * None of `sk`, `prepared` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+#[unsafe(naked)]
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+    core::arch::naked_asm!(
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf9000bfe",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly3}")),
+        r".inst 0xf90003f0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
+        r".inst 0xf90007f0
+bl {vg_mldsa44_prepare_signing_key_matrix_core}
+.inst 0xf9400bfe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
+.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
+.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
+.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
+.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
+.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
+.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0xd2800000,0xd10243ff,0xf94003ff
+.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
+.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x910243ff,0xd65f03c0
+.p2align 6",
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
+        vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
     )
 }
 
@@ -453,23 +582,23 @@ bl {vg_mldsa44_sign_with_cache_sha3}
     )
 }
 
-/// The CPU features `vg_mldsa44_sign_prepared_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_SIGN_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_sign_prepared_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_SIGN_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 signing of an external 64-byte message representative `*mu` with a prepared private key: `vg_mldsa44_sign` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 signing of an external 64-byte message representative `*mu` with a private matrix key: `vg_mldsa44_sign` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -477,9 +606,9 @@ pub const VG_MLDSA44_SIGN_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_sha3(sk: *const [u8; 14848], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_sha3(sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x91280005,0xd2860006
+        r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
 bl {vg_mldsa44_sign_with_cache_sha3}
 .inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
@@ -536,23 +665,23 @@ bl {vg_mldsa44_sign_with_cache_x2_sha3}
     )
 }
 
-/// The CPU features `vg_mldsa44_sign_prepared_x2_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_SIGN_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_sign_prepared_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_SIGN_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 signing of an external 64-byte message representative `*mu` with a prepared private key: `vg_mldsa44_sign` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 signing of an external 64-byte message representative `*mu` with a private matrix key: `vg_mldsa44_sign` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -560,9 +689,9 @@ pub const VG_MLDSA44_SIGN_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Featu
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_x2_sha3(sk: *const [u8; 14848], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_x2_sha3(sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x91280005,0xd2860006
+        r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
 bl {vg_mldsa44_sign_with_cache_x2_sha3}
 .inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
@@ -615,29 +744,29 @@ bl {vg_mldsa44_sign_with_cache}
     )
 }
 
-/// ML-DSA-44 signing of an external 64-byte message representative `*mu` with a prepared private key: `vg_mldsa44_sign` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 signing of an external 64-byte message representative `*mu` with a private matrix key: `vg_mldsa44_sign` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared(sk: *const [u8; 14848], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x91280005,0xd2860006
+        r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
 bl {vg_mldsa44_sign_with_cache}
 .inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
 .inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
@@ -712,24 +841,24 @@ bl {vg_mldsa44_sign_message_core}
     )
 }
 
-/// The CPU features `vg_mldsa44_sign_message_prepared_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_sign_message_prepared_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 signing with a prepared private key: `vg_mldsa44_sign_message` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 signing with a private matrix key: `vg_mldsa44_sign_message` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -737,7 +866,7 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu::
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix_sha3(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
@@ -749,8 +878,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_sha3(sk: *const
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
         r".inst 0xf9000ff0
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
@@ -768,7 +897,7 @@ bl {vg_mldsa44_sign_message_core}
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_sign_prepared_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_sha3,
+        vg_mldsa44_sign_prepared_matrix_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_sha3,
     )
 }
 
@@ -831,24 +960,24 @@ bl {vg_mldsa44_sign_message_core}
     )
 }
 
-/// The CPU features `vg_mldsa44_sign_message_prepared_x2_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_sign_message_prepared_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 signing with a prepared private key: `vg_mldsa44_sign_message` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 signing with a private matrix key: `vg_mldsa44_sign_message` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -856,7 +985,7 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_cp
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_x2_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix_x2_sha3(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -868,8 +997,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_x2_sha3(sk: *co
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_x2_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
         r".inst 0xf9000ff0
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
@@ -887,7 +1016,7 @@ bl {vg_mldsa44_sign_message_core}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_x2_sha3,
+        vg_mldsa44_sign_prepared_matrix_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_x2_sha3,
     )
 }
 
@@ -946,28 +1075,28 @@ bl {vg_mldsa44_sign_message_core}
     )
 }
 
-/// ML-DSA-44 signing with a prepared private key: `vg_mldsa44_sign_message` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 signing with a private matrix key: `vg_mldsa44_sign_message` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -979,8 +1108,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared(sk: *const [u8;
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix}")),
         r".inst 0xf9000ff0
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
@@ -998,7 +1127,7 @@ bl {vg_mldsa44_sign_message_core}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared = sym super::mldsa44::vg_mldsa44_sign_prepared,
+        vg_mldsa44_sign_prepared_matrix = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix,
     )
 }
 
@@ -1063,30 +1192,30 @@ bl {vg_mldsa44_sign_message_core}
     )
 }
 
-/// The CPU features `vg_mldsa44_sign_message_prepared_deterministic_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_sign_message_prepared_deterministic_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 deterministic signing with a prepared private key: `vg_mldsa44_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 deterministic signing with a private matrix key: `vg_mldsa44_sign_message_deterministic` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageDeterministicContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix_sha3(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1101,8 +1230,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_s
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
         r".inst 0xf9000ff0
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
@@ -1121,7 +1250,7 @@ bl {vg_mldsa44_sign_message_core}
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_sign_prepared_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_sha3,
+        vg_mldsa44_sign_prepared_matrix_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_sha3,
     )
 }
 
@@ -1186,30 +1315,30 @@ bl {vg_mldsa44_sign_message_core}
     )
 }
 
-/// The CPU features `vg_mldsa44_sign_message_prepared_deterministic_x2_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_sign_message_prepared_deterministic_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 deterministic signing with a prepared private key: `vg_mldsa44_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 deterministic signing with a private matrix key: `vg_mldsa44_sign_message_deterministic` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageDeterministicContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_x2_sha3(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix_x2_sha3(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1224,8 +1353,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_x
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_x2_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
         r".inst 0xf9000ff0
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
@@ -1244,7 +1373,7 @@ bl {vg_mldsa44_sign_message_core}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_x2_sha3,
+        vg_mldsa44_sign_prepared_matrix_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_x2_sha3,
     )
 }
 
@@ -1305,26 +1434,26 @@ bl {vg_mldsa44_sign_message_core}
     )
 }
 
-/// ML-DSA-44 deterministic signing with a prepared private key: `vg_mldsa44_sign_message_deterministic` (with its results, timing and leakage) of the private key that `*sk` begins with.
+/// ML-DSA-44 deterministic signing with a private matrix key: `vg_mldsa44_sign_message_deterministic` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedSignMessageDeterministicContract`.
+/// Contract: `VG.Spec.MlDsa.matrixSignMessageDeterministicContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `sk` must be valid for reads of 14848 bytes.
+/// * `sk` must be valid for reads of 23104 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
-/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key` from a private key written by `vg_mldsa44_keygen`, and not changed since.
+/// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic(sk: *const [u8; 14848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
         concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
@@ -1339,8 +1468,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic(s
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix}")),
         r".inst 0xf9000ff0
 bl {vg_mldsa44_sign_message_core}
 .inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
@@ -1359,7 +1488,7 @@ bl {vg_mldsa44_sign_message_core}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared = sym super::mldsa44::vg_mldsa44_sign_prepared,
+        vg_mldsa44_sign_prepared_matrix = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix,
     )
 }
 
@@ -1426,28 +1555,28 @@ bl {vg_mldsa44_verify_core}
     )
 }
 
-/// The CPU features `vg_mldsa44_verify_prepared_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_VERIFY_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_verify_prepared_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a prepared public key: `vg_mldsa44_verify` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa44_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 5408 bytes.
+/// * `pk` must be valid for reads of 21824 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
-/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_sha3(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix_sha3(pk: *const [u8; 21824], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
@@ -1468,7 +1597,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_sha3(pk: *const [u8; 
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly_sha3}")),
         r".inst 0xf90017f0
-bl {vg_mldsa44_verify_prepared_core}
+bl {vg_mldsa44_verify_prepared_matrix_core}
 .inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
 .inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
@@ -1480,7 +1609,7 @@ bl {vg_mldsa44_verify_prepared_core}
 .inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
 .inst 0x910383ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_verify_prepared_core = sym super::mldsa44::vg_mldsa44_verify_prepared_core::vg_mldsa44_verify_prepared_core,
+        vg_mldsa44_verify_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix_core::vg_mldsa44_verify_prepared_matrix_core,
         vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
         vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
@@ -1553,28 +1682,28 @@ bl {vg_mldsa44_verify_core}
     )
 }
 
-/// The CPU features `vg_mldsa44_verify_prepared_x2_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_VERIFY_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_verify_prepared_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a prepared public key: `vg_mldsa44_verify` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa44_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 5408 bytes.
+/// * `pk` must be valid for reads of 21824 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
-/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_x2_sha3(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix_x2_sha3(pk: *const [u8; 21824], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
@@ -1595,7 +1724,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_x2_sha3(pk: *const [u
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
         r".inst 0xf90017f0
-bl {vg_mldsa44_verify_prepared_core}
+bl {vg_mldsa44_verify_prepared_matrix_core}
 .inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
 .inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
@@ -1607,7 +1736,7 @@ bl {vg_mldsa44_verify_prepared_core}
 .inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
 .inst 0x910383ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_verify_prepared_core = sym super::mldsa44::vg_mldsa44_verify_prepared_core::vg_mldsa44_verify_prepared_core,
+        vg_mldsa44_verify_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix_core::vg_mldsa44_verify_prepared_matrix_core,
         vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
@@ -1676,24 +1805,24 @@ bl {vg_mldsa44_verify_core}
     )
 }
 
-/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a prepared public key: `vg_mldsa44_verify` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-44 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa44_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 5408 bytes.
+/// * `pk` must be valid for reads of 21824 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 77824 bytes.
-/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared(pk: *const [u8; 5408], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u8; 21824], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
@@ -1714,7 +1843,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared(pk: *const [u8; 5408]
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_rej_ntt_poly}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_rej_ntt_poly}")),
         r".inst 0xf90017f0
-bl {vg_mldsa44_verify_prepared_core}
+bl {vg_mldsa44_verify_prepared_matrix_core}
 .inst 0xf9401bfe,0x910103ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
 .inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
 .inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
@@ -1726,7 +1855,7 @@ bl {vg_mldsa44_verify_prepared_core}
 .inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
 .inst 0x910383ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_verify_prepared_core = sym super::mldsa44::vg_mldsa44_verify_prepared_core::vg_mldsa44_verify_prepared_core,
+        vg_mldsa44_verify_prepared_matrix_core = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix_core::vg_mldsa44_verify_prepared_matrix_core,
         vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
@@ -1808,31 +1937,31 @@ cbnz x10, 20b
     )
 }
 
-/// The CPU features `vg_mldsa44_verify_message_prepared_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_verify_message_prepared_matrix_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 verification with a prepared public key: `vg_mldsa44_verify_message_cached` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-44 verification with a public matrix key: `vg_mldsa44_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyMessageContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 5408 bytes.
+/// * `pk` must be valid for reads of 21824 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
-/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 368 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_sha3(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix_sha3(pk: *const [u8; 21824], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0xf90023fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
@@ -1844,8 +1973,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_sha3(pk: *con
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared_matrix_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared_matrix_sha3}")),
         r".inst 0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball_sha3}")),
@@ -1874,7 +2003,7 @@ cbnz x10, 20b
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
         vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_verify_prepared_sha3 = sym super::mldsa44::vg_mldsa44_verify_prepared_sha3,
+        vg_mldsa44_verify_prepared_matrix_sha3 = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix_sha3,
         vg_mldsa_sample_in_ball_sha3 = sym super::mldsa44::vg_mldsa_sample_in_ball_sha3::vg_mldsa_sample_in_ball_sha3,
         vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_mldsa_rej_ntt_poly_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly_sha3::vg_mldsa_rej_ntt_poly_sha3,
@@ -1953,31 +2082,31 @@ cbnz x10, 20b
     )
 }
 
-/// The CPU features `vg_mldsa44_verify_message_prepared_x2_sha3` requires (`Artifact.features`).
-pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
+/// The CPU features `vg_mldsa44_verify_message_prepared_matrix_x2_sha3` requires (`Artifact.features`).
+pub const VG_MLDSA44_VERIFY_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SHA3);
 
-/// ML-DSA-44 verification with a prepared public key: `vg_mldsa44_verify_message_cached` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-44 verification with a public matrix key: `vg_mldsa44_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyMessageContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 5408 bytes.
+/// * `pk` must be valid for reads of 21824 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
-/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 368 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_x2_sha3(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix_x2_sha3(pk: *const [u8; 21824], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0xf90023fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -1989,8 +2118,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_x2_sha3(pk: *
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared_x2_sha3}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared_matrix_x2_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared_matrix_x2_sha3}")),
         r".inst 0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
@@ -2019,7 +2148,7 @@ cbnz x10, 20b
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_verify_prepared_x2_sha3 = sym super::mldsa44::vg_mldsa44_verify_prepared_x2_sha3,
+        vg_mldsa44_verify_prepared_matrix_x2_sha3 = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix_x2_sha3,
         vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_rej_ntt_poly3_sha3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
         vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
@@ -2094,27 +2223,27 @@ cbnz x10, 20b
     )
 }
 
-/// ML-DSA-44 verification with a prepared public key: `vg_mldsa44_verify_message_cached` (with its results, timing and leakage) of the public key that `*pk` begins with.
+/// ML-DSA-44 verification with a public matrix key: `vg_mldsa44_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
-/// Contract: `VG.Spec.MlDsa.preparedVerifyMessageContract`.
+/// Contract: `VG.Spec.MlDsa.matrixVerifyMessageContract`.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
 /// # Safety
 ///
-/// * `pk` must be valid for reads of 5408 bytes.
+/// * `pk` must be valid for reads of 21824 bytes.
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 78848 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
-/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key`, and not changed since.
+/// * `pk` must have been written by `vg_mldsa44_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 368 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared(pk: *const [u8; 5408], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u8; 21824], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 9856], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10143ff,0xf94003ff,0xf90023fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -2126,8 +2255,8 @@ pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared(pk: *const [u
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
         r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared}")),
+        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_verify_prepared_matrix}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_verify_prepared_matrix}")),
         r".inst 0xf9000ff0",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa_sample_in_ball}")),
@@ -2156,7 +2285,7 @@ cbnz x10, 20b
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_verify_prepared = sym super::mldsa44::vg_mldsa44_verify_prepared,
+        vg_mldsa44_verify_prepared_matrix = sym super::mldsa44::vg_mldsa44_verify_prepared_matrix,
         vg_mldsa_sample_in_ball = sym super::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_rej_ntt_poly3 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3::vg_mldsa_rej_ntt_poly3,
         vg_mldsa_rej_ntt_poly = sym super::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
@@ -2174,6 +2303,14 @@ pub(crate) mod vg_keccak_f1600_x3_sha3;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_keygen_core.rs"]
 pub(crate) mod vg_mldsa44_keygen_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_prepare_signing_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa44_prepare_signing_key_matrix_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_prepare_verifying_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa44_prepare_verifying_key_matrix_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_message_core.rs"]
@@ -2200,8 +2337,8 @@ pub(crate) mod vg_mldsa44_verify_core;
 pub(crate) mod vg_mldsa44_verify_message_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mldsa44_verify_prepared_core.rs"]
-pub(crate) mod vg_mldsa44_verify_prepared_core;
+#[path = "internal/vg_mldsa44_verify_prepared_matrix_core.rs"]
+pub(crate) mod vg_mldsa44_verify_prepared_matrix_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_verify_with_cache.rs"]

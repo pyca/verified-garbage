@@ -3,6 +3,11 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Call
 
 import VerifiedGarbage.Proof.MlKem.Arm.Loops
 public import VerifiedGarbage.Proof.MlDsa.Pack.Written
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.Rc2.PairMem
+import VerifiedGarbage.Proof.Framework.Arm.Steps
+import VerifiedGarbage.Proof.Framework.Merge
 import VerifiedGarbage.Proof.MlKem.Arm.Add
 import VerifiedGarbage.Proof.MlKem.Arm.Common
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -25,6 +30,104 @@ open VG VG.Arm VG.Impl.MlDsa.Arm.Sign
 open VG.Spec.MlDsa (integerToBytes)
 open VG.Spec.Sha3 (bytesAt)
 
+
+/-! ## Where a key's rows are -/
+
+section
+open VG.Impl.MlDsa (KeyForm)
+open VG.Spec.MlDsa (matrixKeyRows)
+
+/-- What `rowsTo` gives for a key at `a`. -/
+def rowsV (len : Nat) (kf : KeyForm) (m : Mem) (a : BitVec 32) : BitVec 32 :=
+  if keyFlag len kf m (State.addr a) = 0 then 0 else a + BitVec.ofNat 32 (matrixKeyRows len)
+
+/-- The flag of a key is 0 or 1. -/
+theorem flag_01 {p : Spec.MlDsa.Params} {len : Nat} {ρ : List Byte} {ts : List Spec.MlDsa.Poly} {kf : KeyForm} {m : Mem}
+    {key : Addr} (h : KeyHolds p len ρ ts kf m key) : keyFlag len kf m key = 0 ∨ keyFlag len kf m key = 1 := by
+  cases kf
+  · exact .inl rfl
+  · exact h.imp id And.left
+
+theorem encodable_lt : ∀ v < 72, encodable (BitVec.ofNat 32 v) = true := by decide
+
+theorem rowsTo_ok {d t : Reg} (hdt : d ≠ t) (hd : d ≠ .r0) {len : Nat} {kf : KeyForm} {s : State}
+    (h01 : keyFlag len kf s.mem (State.addr (s.gpr .r0)) = 0 ∨ keyFlag len kf s.mem (State.addr (s.gpr .r0)) = 1)
+    (hf : kf = .matrix → (s.gpr .r0).toNat + (len + 8) ≤ 2 ^ 32)
+    (hr : kf = .matrix → InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r0) + BitVec.ofNat 64 len) 4) :
+    WP isa (.block (rowsTo d t len kf)) s fun s' => s'.gpr d = rowsV len kf s.mem (s.gpr .r0) ∧
+      (∀ r, r ≠ d → r ≠ t → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  cases kf with
+  | encoded =>
+    exact WP.mono (movi_ok d 0 s) fun s' ⟨v, k⟩ =>
+      ⟨v, fun r h _ => k.gpr r (by simpa using h), k.mem, k.rd, k.wr, k.sp⟩
+  | matrix =>
+    have hf := hf rfl
+    have hge := MatrixKey.rows_ge len
+    have hle : matrixKeyRows len - len < 72 := by unfold matrixKeyRows; omega_using []
+    refine WP.block_append_iff.mpr (WP.mono (lea_ok d (.r0, len) hd.symm s) fun s₂ ⟨g₂, k₂⟩ => ?_)
+    dsimp only at g₂
+    refine Steps.wp_ldr (a := State.addr (s.gpr .r0) + BitVec.ofNat 64 len) (by decide)
+      (by rw [g₂, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_zero]; exact addr_add (by omega_using [hf]))
+      (by rw [k₂.rd, k₂.wr]; exact hr rfl) fun s₃ u₃ => ?_
+    refine Steps.wp_addi (encodable_lt _ hle) fun s₄ u₄ => ?_
+    refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ?_⟩
+    have g₄ : s₄.gpr d = s.gpr .r0 + BitVec.ofNat 32 (matrixKeyRows len) := by
+      rw [u₄.gpr, u₃.other _ hdt, g₂, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+      congr 2
+      omega_using [hge]
+    have g₅ : s₄.gpr t = (keyFlag len .matrix s.mem (State.addr (s.gpr .r0))).extractLsb' 0 32 := by
+      rw [u₄.other _ hdt.symm, u₃.gpr, k₂.mem]
+      exact (VG.Proof.Rc2.Word32.readW64_lo _ _).symm
+    refine ⟨?_, fun r h h' => ?_, ?_, ?_, ?_, ?_⟩
+    · rw [RegUpd.gpr_setReg_self, g₄, g₅]
+      unfold rowsV
+      rcases h01 with h | h <;> rw [h]
+      · exact BitVec.mul_zero
+      · exact BitVec.mul_one _
+    · rw [RegUpd.gpr_setReg_of_ne _ _ h, u₄.other _ h, u₃.other _ h', k₂.gpr r (by simpa using h)]
+    · exact u₄.mem.trans (u₃.mem.trans k₂.mem)
+    · exact u₄.rd.trans (u₃.rd.trans k₂.rd)
+    · exact u₄.wr.trans (u₃.wr.trans k₂.wr)
+    · exact u₄.sp.trans (u₃.sp.trans k₂.sp)
+
+/-- `rowsTo` keeps the stack pointer. -/
+theorem rowsTo_sp {d t : Reg} {len : Nat} {kf : KeyForm} {s s' : State} {l : List Leak}
+    (h : execBlock isa (rowsTo d t len kf) s = some (s', l)) : s'.sp = s.sp :=
+  execBlock_sp h
+
+/-- `rowsTo` leaks at most the address of the key. -/
+theorem rowsTo_leak {d t : Reg} (hd : d ≠ .r0) {len : Nat} {kf : KeyForm} {s s' : State} {l : List Leak}
+    (h : execBlock isa (rowsTo d t len kf) s = some (s', l)) :
+    l = match (generalizing := false) kf with
+      | .encoded => []
+      | .matrix => [Leak.addr (State.addr (s.gpr .r0 + BitVec.ofNat 32 len + BitVec.ofNat 32 0))] := by
+  cases kf with
+  | encoded =>
+    exact execBlock_nomem (is := movi d 0) (by
+      intro i hi _; simp only [movi, List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> rfl) h
+  | matrix =>
+    have hn : ∀ i ∈ lea d (.r0, len), ∀ s, isa.addrs i s = [] := by
+      intro i hi _
+      simp only [lea, movi, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl <;> rfl
+    refine (lea_ok d (.r0, len) hd.symm s).elim fun tr ⟨s₂, e, g₂, _⟩ => ?_
+    dsimp only at g₂
+    rw [Exec.block_iff] at e
+    have h : execBlock isa (lea d (.r0, len) ++ _) s = _ := h
+    rw [execBlock_append, e, Option.bind_some] at h
+    obtain ⟨⟨u, l'⟩, h₁, eq₁⟩ := Option.map_eq_some_iff.mp h
+    cases eq₁
+    rw [execBlock_nomem hn e, List.nil_append]
+    simp only [execBlock] at h₁
+    split at h₁
+    · cases h₁
+    obtain ⟨⟨u', l''⟩, h₂, eq₂⟩ := Option.map_eq_some_iff.mp h₁
+    cases eq₂
+    have := execBlock_nomem (is := [.dp .add d d (.imm (BitVec.ofNat 32 (matrixKeyRows len - len))), .mul d d t]) (by
+      intro i hi _; simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl <;> rfl) h₂
+    rw [this, ← g₂]
+    rfl
+end
 
 /-! ## The word loop -/
 

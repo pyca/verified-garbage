@@ -22,7 +22,8 @@ section
 `ρ` to each of the eight seeds at `RS8` (`IA8`); then, for each group of eight
 entries `e, …, e + 7`, their indices to the seeds (`GS`, `slot_ok`) and one
 call of `vg_mldsa_rej_ntt_poly8`, ANDed into `r15` (`call8_ok`).
-Each step keeps `IA` (`expandA_ok`).
+Each step keeps `IA` (`expandA_ok`). With the rows of a matrix key, `Â` is copied
+from them, row by row (`copyRow_ok`), also to `IA` (`matrix_ok`).
 -/
 
 @[expose] public section
@@ -301,6 +302,77 @@ theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc 
   · obtain ⟨e1, e2⟩ := t3 k (by omega_using [hk])
     rw [e1] at h; rw [e2]; exact sample8_ok hP ht h
   · rw [Nat.zero_add, t2] at h4; exact h4.ia
+
+/-! ## The matrix of a matrix key -/
+
+/-- What copying `Â` from the key's rows needs of the layout. -/
+def mxChk (p : Params) : Bool :=
+  (List.range p.k).all (fun r => copyChk (sgRP p ++ sgW p) (sgW p) (aP p r 0) (rowP p r 1) (1024 * p.ℓ) &&
+    stChk p [(aP p r 0, 1024 * p.ℓ)] && famChk (sgB p) [(aP p r 0, 1024 * p.ℓ)] (aBase p) (p.ℓ * r)) && stChk p []
+
+theorem mxChk_ok {p : Params} (h : Ok3 p) : mxChk p = true := by
+  rcases h with rfl | rfl | rfl <;> decide +kernel
+
+theorem mxChk_spec {p : Params} (hc : mxChk p = true) :
+    (∀ r < p.k, copyChk (sgRP p ++ sgW p) (sgW p) (aP p r 0) (rowP p r 1) (1024 * p.ℓ) = true ∧
+      stChk p [(aP p r 0, 1024 * p.ℓ)] = true ∧
+      famChk (sgB p) [(aP p r 0, 1024 * p.ℓ)] (aBase p) (p.ℓ * r) = true) ∧ stChk p [] = true := by
+  simpa only [mxChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, and_assoc] using hc
+
+/-- After `r` rows of `Â` from the key. -/
+abbrev IRow (p : Params) (D : Nat) (SL : List String) (r : Nat) (σ s : State) : Prop :=
+  IA p D SL σ (p.ℓ * r) s ∧ s.gpr .r15 = 1
+
+theorem copyRow_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (hf : σ.gpr .r9 ≠ 0)
+    (hD : D < 2 ^ 32) (hc : mxChk p = true) (hk : pkChk p = true) {r : Nat} (hr : r < p.k) (h : IRow p D SL r σ s) :
+    WP isa (copyRow p r) s (IRow p D SL (r + 1) σ) := by
+  obtain ⟨hcp, hst, hfam⟩ := (mxChk_spec hc).1 r hr
+  obtain ⟨-, -, -, hsz⟩ := pkChk_spec hk
+  refine WP.mono (copyPolys_ok (b := aBase p + p.ℓ * r) hpre hf hD hsz hr (by omega_using []) hcp h.1.st)
+    fun s' ⟨hP, hcs, hq⟩ => ?_
+  have e15 : s'.gpr .r15 = 1 := (hcs _ (by decide)).trans h.2
+  have I := h.1.step hP hst hfam (hcs _ (by decide))
+  obtain ⟨ok, fam⟩ := I.ok e15
+  have hA := (hpre.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 hf).polys.2 r hr
+  have new : ∀ j < p.ℓ * (r + 1), ¬ j < p.ℓ * r → ∃ c < p.ℓ, j = p.ℓ * r + c ∧ j / p.ℓ = r ∧ j % p.ℓ = c :=
+    fun j hj hj' => by
+      rw [Nat.mul_add, Nat.mul_one] at hj
+      have hc : j - p.ℓ * r < p.ℓ := by omega_using [hj, hj']
+      have hl : 0 < p.ℓ := Nat.lt_of_le_of_lt (Nat.zero_le _) hc
+      have e : j = p.ℓ * r + (j - p.ℓ * r) := by omega_using [hj']
+      refine ⟨j - p.ℓ * r, hc, e, ?_, ?_⟩
+      · rw [e, Nat.mul_add_div hl, Nat.div_eq_of_lt hc, Nat.add_zero]
+      · conv => lhs; rw [e]
+        rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hc]
+  refine ⟨⟨I.st, .inr e15, fun _ => ⟨fun j hj => ?_, fun j hj => ?_⟩, fun h0 => absurd (h0.symm.trans e15) (by decide)⟩, e15⟩
+  · by_cases hj' : j < p.ℓ * r
+    · exact ok j hj'
+    · obtain ⟨c, hc, -, e1, e2⟩ := new j hj hj'
+      rw [seedE, e1, e2]; exact (hA c hc).1
+  · by_cases hj' : j < p.ℓ * r
+    · exact fam j hj'
+    · obtain ⟨c, hc, e, e1, e2⟩ := new j hj hj'
+      have := hq c hc _ (hA c hc).2
+      show PolyIs _ _ (aF _ _ (j / p.ℓ) (j % p.ℓ))
+      rw [e1, e2, e, ← Nat.add_assoc]; exact this
+
+theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) (hm : mxChk p = true)
+    (hk : pkChk p = true) {σ s : State} (hpre : (signKS p D SL).pre σ) (hs : St p D SL σ s) (h15 : s.gpr .r15 = 1) :
+    WP isa (Impl.MlDsa.X86_64.Sign.matrix P p) s (IA p D SL σ (p.k * p.ℓ)) := by
+  obtain ⟨-, -, hin, -⟩ := pkChk_spec hk
+  unfold Impl.MlDsa.X86_64.Sign.matrix
+  refine WP.seq (WP.mono (testFlag_ok (D := D) hs.top (hs.lay.iR hin)) fun s1 ⟨hP1, hcs, _, hz⟩ => ?_)
+  have h1 := hs.step hP1 (mxChk_spec hm).2
+  have e1 : s1.gpr .r15 = 1 := (hcs _ (by decide)).trans h15
+  refine WP.ite (M := isa) (!(σ.gpr .r9 == 0)) (show s1.zf.map (!·) = _ by rw [hz]; rfl) (fun hb => ?_) fun _ =>
+    expandA_ok hP hc h1 e1
+  refine WP.mono (seqR_ok (I := fun r => IRow p D SL r σ) p.k 0
+    (fun r _ hr s hs => copyRow_ok hpre (by simpa using hb) hP.hD' hm hk (by omega_using [hr]) hs) s1
+    ⟨⟨h1, .inr e1, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
+      fun h0 => absurd (h0.symm.trans e1) (by decide)⟩, e1⟩) fun s2 hs2 => ?_
+  rw [Nat.zero_add] at hs2
+  rw [Nat.mul_comm p.k]
+  exact hs2.1
 
 end VG.Proof.MlDsa.X86_64.Sign
 

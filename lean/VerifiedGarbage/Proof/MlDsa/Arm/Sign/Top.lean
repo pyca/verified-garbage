@@ -3,7 +3,8 @@ module
 public import VerifiedGarbage.Proof.MlKem.Arm.Reduce
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Call
 public import VerifiedGarbage.Proof.MlDsa.Sign.Leak
-public import VerifiedGarbage.Proof.MlDsa.PreparedKeyContract
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Blocks
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Sign
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -555,6 +556,7 @@ namespace VG.Proof.MlDsa.Arm.Sign
 open VG VG.Arm VG.Impl.MlDsa.Arm.Sign
 open VG.Proof.MlKem.Arm (Saved SaveInv RestoreInv saveRegs_ok restoreRegs_ok)
 open VG.Proof.MlDsa.Sign
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
@@ -563,20 +565,24 @@ open VG.Spec.Sha3 (bytesAt)
 /-- The size of `scratch` in bytes. -/
 abbrev scrLen (p : Params) : Nat := 8 * scratchWords p
 
-/-- The prepared polynomials `cache` points to, if it is not 0. -/
-abbrev cacheR (p : Params) (s : State) : Region := ⟨State.addr (stackArg s 1), cacheLen p⟩
+/-- The size of a matrix key's rows. -/
+abbrev rowB (p : Params) : Nat := 1024 * (p.k * (p.ℓ + 1))
 
-/-- The regions of the prepared polynomials: none if `cache` is 0. -/
+/-- The rows of a matrix key that `cache` points to, if it is not 0. -/
+abbrev cacheR (p : Params) (s : State) : Region := ⟨State.addr (stackArg s 1), rowB p⟩
+
+/-- The regions of the rows: none if `cache` is 0. -/
 def cacheRd (p : Params) (s : State) : List Region := if stackArg s 1 = 0 then [] else [cacheR p s]
 
-/-- If `cache` is not 0: the `ŝ₁ ‖ ŝ₂ ‖ t̂₀` of `sk`, apart from `sig`, `scratch`
+/-- If `cache` is not 0: the rows of a matrix key of `sk`, apart from `sig`, `scratch`
 and the stack. -/
 def CachePre (p : Params) (D : Nat) (s : State) : Prop :=
   stackArg s 1 ≠ 0 →
     (cacheR p s).Disjoint ⟨State.addr (s.gpr .r3), p.sigLen⟩ ∧
     (cacheR p s).Disjoint ⟨State.addr (stackArg s 0), scrLen p⟩ ∧ (belowA s.sp D).Disjoint (cacheR p s) ∧
-    (stackArg s 1).toNat + cacheLen p ≤ 2 ^ 32 ∧
-    CachedSecretPolys p s.mem (State.addr (stackArg s 1)) (bytesAt s.mem (State.addr (s.gpr .r0)) p.skLen)
+    (stackArg s 1).toNat + rowB p ≤ 2 ^ 32 ∧
+    MatrixRows p (skDecode p (bytesAt s.mem (State.addr (s.gpr .r0)) p.skLen)).1
+      (secretT0Polys p (bytesAt s.mem (State.addr (s.gpr .r0)) p.skLen)) s.mem (State.addr (stackArg s 1))
 
 /-- `vg_mldsa*_sign_with_cache(sk = r0, mu = r1, rnd = r2, sig = r3, scratch = [sp],
 cache = [sp, #4]) -> r0`, with `D` bytes of stack, and the leakage `signLeak`. -/
@@ -611,15 +617,14 @@ def signK (p : Params) (D : Nat) : Contract isa where
 /-! ## The contract of the entries -/
 
 /-- The value of `cache` an entry passes. -/
-def cacheV (p : Params) (prepared : Bool) (sk : BitVec 32) : BitVec 32 :=
-  if prepared then sk + BitVec.ofNat 32 p.skLen else 0
+abbrev cacheV (p : Params) (kf : KeyForm) (s : State) : BitVec 32 := rowsV p.skLen kf s.mem (s.gpr .r0)
 
-/-- `vg_mldsa*_sign` or `vg_mldsa*_sign_prepared` (`sk = r0, mu = r1, rnd = r2,
+/-- `vg_mldsa*_sign` or `vg_mldsa*_sign_prepared_matrix` (`sk = r0, mu = r1, rnd = r2,
 sig = r3, scratch = [sp]) -> r0`, with `D` bytes of stack: `signK` with a
-key of `keyLen` bytes satisfying `KeyOk`, and no `cache`. -/
-def signE (p : Params) (prepared : Bool) (D : Nat) : Contract isa where
+key of the form `kf`, and no `cache`. -/
+def signE (p : Params) (kf : KeyForm) (D : Nat) : Contract isa where
   pre s :=
-    let sk : Region := ⟨State.addr (s.gpr .r0), secretKeyLen p prepared⟩
+    let sk : Region := ⟨State.addr (s.gpr .r0), keySize p p.skLen kf⟩
     let mu : Region := ⟨State.addr (s.gpr .r1), 64⟩
     let rnd : Region := ⟨State.addr (s.gpr .r2), 32⟩
     let sig : Region := ⟨State.addr (s.gpr .r3), p.sigLen⟩
@@ -630,24 +635,21 @@ def signE (p : Params) (prepared : Bool) (D : Nat) : Contract isa where
     rnd.Disjoint scr ∧ sig.Disjoint scr ∧ sig.Disjoint args ∧ scr.Disjoint args ∧
     (belowA s.sp D).Disjoint sk ∧ (belowA s.sp D).Disjoint mu ∧ (belowA s.sp D).Disjoint rnd ∧
     (belowA s.sp D).Disjoint sig ∧ (belowA s.sp D).Disjoint scr ∧
-    (s.gpr .r0).toNat + secretKeyLen p prepared ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 64 ≤ 2 ^ 32 ∧
+    (s.gpr .r0).toNat + keySize p p.skLen kf ≤ 2 ^ 32 ∧ (s.gpr .r1).toNat + 64 ≤ 2 ^ 32 ∧
     (s.gpr .r2).toNat + 32 ≤ 2 ^ 32 ∧
     (s.gpr .r3).toNat + p.sigLen ≤ 2 ^ 32 ∧ (stackArg s 0).toNat + scrLen p ≤ 2 ^ 32 ∧ D ≤ s.sp.toNat ∧
-    s.sp.toNat + 4 ≤ 2 ^ 32 ∧ SecretKeyOk p prepared s.mem (State.addr (s.gpr .r0))
+    s.sp.toNat + 4 ≤ 2 ^ 32 ∧ SecretHolds p kf s.mem (State.addr (s.gpr .r0))
   post := (signK p D).post
   pub s₁ s₂ := s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧ s₁.gpr .r2 = s₂.gpr .r2 ∧
     s₁.gpr .r3 = s₂.gpr .r3 ∧ stackArg s₁ 0 = stackArg s₂ 0 ∧ s₁.sp = s₂.sp ∧
     signLeak p (bytesAt s₁.mem (State.addr (s₁.gpr .r0)) p.skLen) (bytesAt s₁.mem (State.addr (s₁.gpr .r1)) 64)
         (bytesAt s₁.mem (State.addr (s₁.gpr .r2)) 32) =
       signLeak p (bytesAt s₂.mem (State.addr (s₂.gpr .r0)) p.skLen) (bytesAt s₂.mem (State.addr (s₂.gpr .r1)) 64)
-        (bytesAt s₂.mem (State.addr (s₂.gpr .r2)) 32)
+        (bytesAt s₂.mem (State.addr (s₂.gpr .r2)) 32) ∧
+    keyFlag p.skLen kf s₁.mem (State.addr (s₁.gpr .r0)) = keyFlag p.skLen kf s₂.mem (State.addr (s₂.gpr .r0))
 
 /-- The stack an entry uses: its frames (16 bytes), and the kernel's (28, `signStack`). -/
 abbrev entryStack : Nat := 44
-
-theorem secretKeyLen_ge (p : Params) (prepared : Bool) : p.skLen + (if prepared then cacheLen p else 0) ≤
-    secretKeyLen p prepared := by
-  cases prepared <;> simp [secretKeyLen, preparedSecretKeyBytes, cacheLen, n] <;> omega
 
 /-! ## The layout -/
 

@@ -12,10 +12,10 @@
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_entry() {
     core::arch::naked_asm!(
         r"push {{r4, lr}}
-ldr r12, [sp, #8]
 mov r4, lr
 movw lr, #0
 movt lr, #0
+ldr r12, [sp, #8]
 push {{r12, lr}}
 bl {vg_mldsa65_sign_with_cache}
 ldr r12, [sp], #8

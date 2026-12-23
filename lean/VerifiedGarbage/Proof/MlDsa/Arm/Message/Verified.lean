@@ -10,8 +10,6 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.Message.VerifyCorrect
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
 import VerifiedGarbage.Proof.MlDsa.Arm.Message.VerifyCT
 import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
-import VerifiedGarbage.Proof.MlDsa.Arm.PreparedKey.Verified
-import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlDsa.Arm.Message.SignCorrect
 import VerifiedGarbage.Proof.MlDsa.Arm.Message.SignCT
 import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
@@ -37,6 +35,7 @@ namespace VG.Proof.MlDsa.Arm.Message
 
 open VG VG.Arm VG.Impl.MlDsa.Arm.Message
 open VG.Spec.MlDsa
+open VG.Impl.MlDsa (KeyForm)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- A state satisfying the precondition of signing: `ctx_len = 0`, `rnd`,
@@ -64,7 +63,7 @@ theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageCo
   · sig_implies_sat [signMessageContract, signMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
       [signSat] using signSat mlDsa87
 
-theorem signMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p false c) (hp : p ∈ params) :
+theorem signMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p .encoded c) (hp : p ∈ params) :
     Verified Arm.target (signMessage n c p) (signMessageContract p Arm.abi 52) :=
   ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp hS hp (sPre_of h); ⟨t, s', he, ha, hq⟩,
     fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ => signMessage_ct hS hp _ _ _ _ _ _ (sPre_of h₁) (sPre_of h₂) (sPub_of hp') e₁ e₂,
@@ -138,7 +137,7 @@ theorem verifyMessageCached_sat {p : Params} (hp : p ∈ params) :
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
-theorem verifyMessageCached_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p false c)
+theorem verifyMessageCached_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p .encoded c)
     (hp : p ∈ params) :
     Verified Arm.target (verifyMessageCached n c p) (verifyMessageCachedContract p Arm.abi 52) :=
   ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessageCached_wp hV hp (cPre_of h); ⟨t, s', he, ha, hq⟩,
@@ -148,27 +147,32 @@ theorem verifyMessageCached_verified {p : Params} {n : String} {c : Prog isa} (h
 
 /-! ## The functions on `μ` -/
 
-theorem sign44Fn : SignFn mlDsa44 false (Impl.MlDsa.Arm.Sign.sign Sign.prims mlDsa44) :=
+theorem sign44Fn : SignFn mlDsa44 .encoded (Impl.MlDsa.Arm.Sign.sign Sign.prims mlDsa44) :=
   ⟨(Sign.signE_verified (.inl rfl)).1, (Sign.signE_verified (.inl rfl)).2.1, by decide +kernel⟩
-theorem sign65Fn : SignFn mlDsa65 false (Impl.MlDsa.Arm.Sign.sign Sign.prims mlDsa65) :=
+theorem sign65Fn : SignFn mlDsa65 .encoded (Impl.MlDsa.Arm.Sign.sign Sign.prims mlDsa65) :=
   ⟨(Sign.signE_verified (.inr (.inl rfl))).1, (Sign.signE_verified (.inr (.inl rfl))).2.1, by decide +kernel⟩
-theorem sign87Fn : SignFn mlDsa87 false (Impl.MlDsa.Arm.Sign.sign Sign.prims mlDsa87) :=
+theorem sign87Fn : SignFn mlDsa87 .encoded (Impl.MlDsa.Arm.Sign.sign Sign.prims mlDsa87) :=
   ⟨(Sign.signE_verified (.inr (.inr rfl))).1, (Sign.signE_verified (.inr (.inr rfl))).2.1, by decide +kernel⟩
 
-theorem verify44Fn : VerifyFn mlDsa44 false Impl.MlDsa.Arm.Verify.verify44 :=
+theorem verify44Fn : VerifyFn mlDsa44 .encoded Impl.MlDsa.Arm.Verify.verify44 :=
   ⟨(Verify.verifyE_verified (.inl rfl)).1, (Verify.verifyE_verified (.inl rfl)).2.1, by decide +kernel⟩
-theorem verify65Fn : VerifyFn mlDsa65 false Impl.MlDsa.Arm.Verify.verify65 :=
+theorem verify65Fn : VerifyFn mlDsa65 .encoded Impl.MlDsa.Arm.Verify.verify65 :=
   ⟨(Verify.verifyE_verified (.inr (.inl rfl))).1, (Verify.verifyE_verified (.inr (.inl rfl))).2.1, by decide +kernel⟩
-theorem verify87Fn : VerifyFn mlDsa87 false Impl.MlDsa.Arm.Verify.verify87 :=
+theorem verify87Fn : VerifyFn mlDsa87 .encoded Impl.MlDsa.Arm.Verify.verify87 :=
   ⟨(Verify.verifyE_verified (.inr (.inr rfl))).1, (Verify.verifyE_verified (.inr (.inr rfl))).2.1, by decide +kernel⟩
 
-/-! ## Prepared keys -/
+/-! ## Matrix keys -/
+
+/-- A matrix key in zeroed memory, whose flag says that it has no rows. -/
+theorem zero_secret (p : Params) : SecretHolds p .matrix (fun _ => 0) 0x200000 := .inl (keyFlag_zero _ _)
+
+theorem zero_public (p : Params) : PublicHolds p .matrix (fun _ => 0) 0x200000 := .inl (keyFlag_zero _ _)
 
 /-- The bytes of the arguments on the stack of `signSat`. -/
 def satArgBytes (a : Addr) : BitVec 8 :=
   if a = 0x80005 then 0x32 else if a = 0x80009 then 0x40 else if a = 0x8000E then 1 else 0
 
-/-- `signSat`, with a prepared private key at `0x200000` in the memory `m`. -/
+/-- `signSat`, with a matrix private key at `0x200000` in the memory `m`. -/
 def preparedSignSat (p : Params) (m : Mem) : State where
   gpr r := match r with
     | .r0 => 0x200000 | .r1 => 0x3000 | .r3 => 0x3100
@@ -179,7 +183,7 @@ def preparedSignSat (p : Params) (m : Mem) : State where
   c := false
   v := false
   mem a := if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then satArgBytes a else m a
-  rd := [⟨0x200000, preparedSecretKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80000, 16⟩]
+  rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, 32⟩, ⟨0x80000, 16⟩]
   wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩]
 
 /-- The bytes at `0x200000` of a memory but for the arguments on the stack. -/
@@ -211,10 +215,10 @@ theorem preparedSignSat_arg {p : Params} {m : Mem} {i : Nat} (hi : i < 4) :
     stackArg (preparedSignSat p m) i = stackArg (preparedSignSat p (fun _ => 0)) i :=
   stackArg_eq_of rfl rfl hi fun a h₁ h₂ => by simp only [preparedSignSat, h₁, h₂, and_self, ite_true]
 
-theorem preparedSignSat_pre {p : Params} (hp : p ∈ params) {m : Mem} (hk : PreparedSecretKey p m 0x200000) :
-    (preparedSignMessageContract p Arm.abi 56).pre (preparedSignSat p m) := by
-  have hk' : PreparedSecretKey p (preparedSignSat p m).mem 0x200000 :=
-    PreparedKey.preparedSecretKey_of_bytes (key_bytes (by
+theorem preparedSignSat_pre {p : Params} (hp : p ∈ params) {m : Mem} (hk : SecretHolds p .matrix m 0x200000) :
+    (matrixSignMessageContract p Arm.abi 56).pre (preparedSignSat p m) := by
+  have hk' : SecretHolds p .matrix (preparedSignSat p m).mem 0x200000 :=
+    SecretHolds.congr (key_bytes (by
       simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;> decide)) hk
   have a0 := preparedSignSat_arg (p := p) (m := m) (i := 0) (by decide)
@@ -224,7 +228,7 @@ theorem preparedSignSat_pre {p : Params} (hp : p ∈ params) {m : Mem} (hk : Pre
   have sa : stackArgAddr (preparedSignSat p m) 0 = stackArgAddr (preparedSignSat p (fun _ => 0)) 0 := rfl
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-    sig_pre [preparedSignMessageContract, preparedSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    sig_pre [matrixSignMessageContract, matrixSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] <;> simp only [a0, a1, a2, a3, sa] <;> sig_and_intros
   all_goals first
     | exact hk'
@@ -233,22 +237,19 @@ theorem preparedSignSat_pre {p : Params} (hp : p ∈ params) {m : Mem} (hk : Pre
     | exact Region.disjoint_of_sep (by decide)
 
 theorem preparedSignMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedSignMessageContract p Arm.abi 56).pre s := by
-  have h3 : PreparedKey.Ok3 p := by
-    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  obtain ⟨m, hk⟩ := PreparedKey.prepared_secret_mem h3
-  exact ⟨_, preparedSignSat_pre hp hk⟩
+    ∃ s, (matrixSignMessageContract p Arm.abi 56).pre s := by
+  exact ⟨_, preparedSignSat_pre hp (zero_secret p)⟩
 
-theorem preparedSignMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p true c)
+theorem preparedSignMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p .matrix c)
     (hp : p ∈ params) :
-    Verified Arm.target (signMessage n c p) (preparedSignMessageContract p Arm.abi 52) := by
+    Verified Arm.target (signMessage n c p) (matrixSignMessageContract p Arm.abi 52) := by
   refine ⟨fun s h => ?_, fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
-    signMessage_ct hS hp _ _ _ _ _ _ (sPre_of_prepared h₁) (sPre_of_prepared h₂) (sPub_of_prepared hp') e₁ e₂,
+    signMessage_ct hS hp _ _ _ _ _ _ (sPre_of_matrix h₁) (sPre_of_matrix h₂) (sPub_of_matrix hp') e₁ e₂,
     Arm.Scrub.sat_stack_le (by decide) (preparedSignMessage_sat hp)⟩
-  obtain ⟨t, s', he, ha, hq⟩ := signMessage_wp hS hp (sPre_of_prepared h)
+  obtain ⟨t, s', he, ha, hq⟩ := signMessage_wp hS hp (sPre_of_matrix h)
   refine ⟨t, s', he, ha, ?_⟩
   sig_post [signMessageContract, signMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hq
-  sig_post [preparedSignMessageContract, preparedSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_post [matrixSignMessageContract, matrixSignMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
   exact hq
 
@@ -256,13 +257,13 @@ theorem preparedSignMessage_verified {p : Params} {n : String} {c : Prog isa} (h
 def cachedArgBytes (a : Addr) : BitVec 8 :=
   if a = 0x80005 then 0x32 else if a = 0x8000A then 1 else if a = 0x8000D then 0x80 else 0
 
-/-- `cachedSatMem`, with a prepared public key at `0x200000` in the memory `m`. -/
+/-- `cachedSatMem`, with a matrix public key at `0x200000` in the memory `m`. -/
 def preparedCachedMem (p : Params) (m : Mem) : Mem := fun a =>
   if 0x8000 ≤ a.toNat ∧ a.toNat < 0x8040 then
     (pkTr (bytesAt (fun _ => 0) 0x1000 p.pkLen)).getD (a.toNat - 0x8000) 0
   else if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then cachedArgBytes a else m a
 
-/-- `cachedSat`, with a prepared public key at `0x200000` in the memory `m`. -/
+/-- `cachedSat`, with a matrix public key at `0x200000` in the memory `m`. -/
 def preparedCachedSat (p : Params) (m : Mem) : State where
   gpr r := match r with
     | .r0 => 0x200000 | .r1 => 0x3000 | .r3 => 0x3100
@@ -273,7 +274,7 @@ def preparedCachedSat (p : Params) (m : Mem) : State where
   c := false
   v := false
   mem := preparedCachedMem p m
-  rd := [⟨0x200000, preparedPublicKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩,
+  rd := [⟨0x200000, matrixKeyBytes p p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩,
     ⟨0x80000, 16⟩]
   wr := [⟨0x10000, mScrLen p⟩]
 
@@ -307,13 +308,13 @@ theorem preparedCachedSat_arg {p : Params} {m : Mem} {i : Nat} (hi : i < 4) :
     simp only [preparedCachedSat, preparedCachedMem, h₁, h₂, and_self, ite_true]
 
 theorem preparedCachedSat_pre {p : Params} (hp : p ∈ params) {m : Mem}
-    (hm : bytesAt m 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen) (hk : PreparedPublicKey p m 0x200000) :
-    (preparedVerifyMessageContract p Arm.abi 56).pre (preparedCachedSat p m) := by
-  have hl : preparedPublicKeyBytes p < 0x100000 ∧ p.pkLen < 0x7000 := by
+    (hm : bytesAt m 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen) (hk : PublicHolds p .matrix m 0x200000) :
+    (matrixVerifyMessageContract p Arm.abi 56).pre (preparedCachedSat p m) := by
+  have hl : matrixKeyBytes p p.pkLen < 0x100000 ∧ p.pkLen < 0x7000 := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
-  have hk' : PreparedPublicKey p (preparedCachedSat p m).mem 0x200000 :=
-    PreparedKey.preparedPublicKey_of_bytes (preparedCachedMem_key hl.1) hk
+  have hk' : PublicHolds p .matrix (preparedCachedSat p m).mem 0x200000 :=
+    PublicHolds.congr (preparedCachedMem_key hl.1) hk
   have htr := preparedCachedMem_digest hl.2 hm
   have a0 := preparedCachedSat_arg (p := p) (m := m) (i := 0) (by decide)
   have a1 := preparedCachedSat_arg (p := p) (m := m) (i := 1) (by decide)
@@ -325,7 +326,7 @@ theorem preparedCachedSat_pre {p : Params} (hp : p ∈ params) {m : Mem}
     rcases hp with rfl | rfl | rfl <;> decide
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-    sig_pre [preparedVerifyMessageContract, preparedVerifyMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+    sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] <;> simp only [a0, a1, a2, a3, sa] <;> sig_and_intros
   all_goals first
     | exact Region.disjoint_of_sep (by decide)
@@ -335,35 +336,32 @@ theorem preparedCachedSat_pre {p : Params} (hp : p ∈ params) {m : Mem}
     | rfl
 
 theorem preparedVerifyMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedVerifyMessageContract p Arm.abi 56).pre s := by
-  have h3 : PreparedKey.Ok3 p := by
-    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  obtain ⟨m, hm, hk⟩ := PreparedKey.prepared_public_mem h3
-  exact ⟨_, preparedCachedSat_pre hp hm hk⟩
+    ∃ s, (matrixVerifyMessageContract p Arm.abi 56).pre s := by
+  exact ⟨_, preparedCachedSat_pre hp (Proof.MlKem.bytesAt_congr fun _ _ => rfl) (zero_public p)⟩
 
-theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p true c)
+theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p .matrix c)
     (hp : p ∈ params) :
-    Verified Arm.target (verifyMessageCached n c p) (preparedVerifyMessageContract p Arm.abi 52) := by
+    Verified Arm.target (verifyMessageCached n c p) (matrixVerifyMessageContract p Arm.abi 52) := by
   refine ⟨fun s h => ?_, fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
-    verifyMessageCached_ct hV hp _ _ _ _ _ _ (cPre_of_prepared h₁) (cPre_of_prepared h₂) (cPub_of_prepared hp') e₁ e₂,
+    verifyMessageCached_ct hV hp _ _ _ _ _ _ (cPre_of_matrix h₁) (cPre_of_matrix h₂) (cPub_of_matrix hp') e₁ e₂,
     Arm.Scrub.sat_stack_le (by decide) (preparedVerifyMessage_sat hp)⟩
-  obtain ⟨t, s', he, ha, hq⟩ := verifyMessageCached_wp hV hp (cPre_of_prepared h)
+  obtain ⟨t, s', he, ha, hq⟩ := verifyMessageCached_wp hV hp (cPre_of_matrix h)
   refine ⟨t, s', he, ha, ?_⟩
   sig_post [verifyMessageCachedContract, verifyMessageCachedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at hq
-  sig_post [preparedVerifyMessageContract, preparedVerifyMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
+  sig_post [matrixVerifyMessageContract, matrixVerifyMessageSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
   exact hq
 
-/-! ## The functions on `μ` with prepared keys -/
+/-! ## The functions on `μ` with matrix keys -/
 
 theorem signPreparedFn {p : Params} (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    SignFn p true (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) :=
-  ⟨Sign.entry_correct h3 true, Sign.entry_ct h3 true, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
+    SignFn p .matrix (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) :=
+  ⟨Sign.entry_correct h3 .matrix, Sign.entry_ct h3 .matrix, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
 
 theorem verifyPreparedFn {p : Params} (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifyFn p true (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) :=
-  ⟨Verify.entry_correct h3 true, Verify.entry_ct h3 true, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
+    VerifyFn p .matrix (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) :=
+  ⟨Verify.entry_correct h3 .matrix, Verify.entry_ct h3 .matrix, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
 
 /-! ## Public external-μ contracts -/
 
@@ -371,87 +369,90 @@ def externalSignSat (p : Params) (m : Mem) : State :=
   { Sign.signSat p with
     gpr := fun r => if r = .r0 then 0x200000 else (Sign.signSat p).gpr r
     mem := fun a => if 0x80000 ≤ a.toNat ∧ a.toNat < 0x80010 then (Sign.signSat p).mem a else m a
-    rd := [⟨0x200000, preparedSecretKeyBytes p⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩] }
+    rd := [⟨0x200000, matrixKeyBytes p p.skLen⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩, ⟨0x80000, 4⟩] }
 
 theorem externalSign_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedSignContract p Arm.abi 48).pre s := by
-  have h3 : PreparedKey.Ok3 p := by
+    ∃ s, (matrixSignContract p Arm.abi 48).pre s := by
+  have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  obtain ⟨m, hk⟩ := PreparedKey.prepared_secret_mem h3
-  have hb : bytesAt (externalSignSat p m).mem 0x200000 (preparedSecretKeyBytes p) =
-      bytesAt m 0x200000 (preparedSecretKeyBytes p) :=
+  let m : Mem := fun _ => 0
+  have hk := zero_secret p
+  have hb : bytesAt (externalSignSat p m).mem 0x200000 (matrixKeyBytes p p.skLen) =
+      bytesAt m 0x200000 (matrixKeyBytes p p.skLen) :=
     key_bytes (by rcases h3 with rfl | rfl | rfl <;> decide)
-  have hk' := PreparedKey.preparedSecretKey_of_bytes hb hk
+  have hk' := SecretHolds.congr hb hk
   have ha : stackArg (externalSignSat p m) 0 = 0x10000 := by
     have e := stackArg_eq_of (s := externalSignSat p m) (s' := Sign.signSat p) rfl rfl (by decide : 0 < 4)
       (fun a h₁ h₂ => by simp only [externalSignSat, h₁, h₂, and_self, ite_true])
     exact e.trans (show stackArg (Sign.signSat mlDsa44) 0 = 0x10000 by decide)
   refine ⟨externalSignSat p m, ?_⟩
   rcases h3 with rfl | rfl | rfl <;>
-    sig_pre [preparedSignContract, preparedSignSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>
+    sig_pre [matrixSignContract, matrixSignSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>
     simp only [ha] <;> sig_and_intros <;> (try dsimp only [externalSignSat, Sign.signSat, stackArgAddr])
   all_goals first | exact hk' | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 theorem externalSign_verified {p : Params} (hp : p ∈ params) :
     Verified Arm.target (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p)
-      (preparedSignContract p Arm.abi 44) := by
+      (matrixSignContract p Arm.abi 44) := by
   have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  refine Verified.of_correct (Sign.entry_correct h3 true) (Sign.entry_ct h3 true) ?_
+  refine Verified.of_correct (Sign.entry_correct h3 .matrix) (Sign.entry_ct h3 .matrix) ?_
   refine { pre := ?_, post := ?_, pub := ?_, sat := Arm.Scrub.sat_stack_le (by decide) (externalSign_sat hp) }
   · intro s h
-    sig_pre [preparedSignContract, preparedSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pre [matrixSignContract, matrixSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hsp4, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, -, n1, n2, n3, n4, n5, hk⟩ := h
     simp only [Nat.mul_comm (scratchWords p) 8] at hwr d2 d4 d6 d7 d9 k5 n5
-    exact ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4,
-      fun _ => hk⟩
+    exact ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4, hk⟩
   · intro s s' _ h
-    sig_post [preparedSignContract, preparedSignSig, Sign.signE, Sign.signK, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_post [matrixSignContract, matrixSignSig, Sign.signE, Sign.signK, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
     rw [VG.Proof.MlKem.Arm.setWidth_append32]
     exact h
   · intro s₁ s₂ _ _ h
-    sig_pub [preparedSignContract, preparedSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pub [matrixSignContract, matrixSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hb, h0, h1, h2, h3, h4⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, hsp, hb⟩
+    obtain ⟨hf, hb⟩ := matrixLeak_inj hb
+    exact ⟨h0, h1, h2, h3, h4, hsp, hb, hf⟩
 
 def externalVerifySat (p : Params) (m : Mem) : State :=
   { Verify.verifySat p with
     gpr := fun r => if r = .r0 then 0x200000 else (Verify.verifySat p).gpr r
     mem := m
-    rd := [⟨0x200000, preparedPublicKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩] }
+    rd := [⟨0x200000, matrixKeyBytes p p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩] }
 
 theorem externalVerify_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (preparedVerifyContract p Arm.abi 56).pre s := by
-  have h3 : PreparedKey.Ok3 p := by
+    ∃ s, (matrixVerifyContract p Arm.abi 56).pre s := by
+  have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  obtain ⟨m, _, hk⟩ := PreparedKey.prepared_public_mem h3
+  let m : Mem := fun _ => 0
+  have hk := zero_public p
   refine ⟨externalVerifySat p m, ?_⟩
   rcases h3 with rfl | rfl | rfl <;>
-    sig_pre [preparedVerifyContract, preparedVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>
+    sig_pre [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>
     sig_and_intros
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 theorem externalVerify_verified {p : Params} (hp : p ∈ params) :
     Verified Arm.target (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p)
-      (preparedVerifyContract p Arm.abi 52) := by
+      (matrixVerifyContract p Arm.abi 52) := by
   have h3 : Verify.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  refine Verified.of_correct (Verify.entry_correct h3 true) (Verify.entry_ct h3 true) ?_
+  refine Verified.of_correct (Verify.entry_correct h3 .matrix) (Verify.entry_ct h3 .matrix) ?_
   refine { pre := ?_, post := ?_, pub := ?_, sat := Arm.Scrub.sat_stack_le (by decide) (externalVerify_sat hp) }
   · intro s h
-    sig_pre [preparedVerifyContract, preparedVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pre [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨h0, -, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, hk⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, fun _ => hk⟩
+    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, hk⟩
   · intro s s' _ h
-    sig_post [preparedVerifyContract, preparedVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_post [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
     rw [VG.Proof.MlKem.Arm.setWidth_append32]
     exact h
   · intro s₁ s₂ _ _ hpub
-    sig_pub [preparedVerifyContract, preparedVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hpub
+    sig_pub [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
+    obtain ⟨hf, hl⟩ := matrixLeak_inj hl
     obtain ⟨e12, e3⟩ := List.append_inj (Proof.MlDsa.KeyGen.leakBytes_inj hl)
       (by simp only [List.length_append, Proof.MlKem.bytesAt_length])
     obtain ⟨e1, e2⟩ := List.append_inj e12 (by simp only [Proof.MlKem.bytesAt_length])
-    exact ⟨hsp, h0, h1, h2, h3, e1, e2, e3⟩
+    exact ⟨hsp, h0, h1, h2, h3, e1, e2, e3, hf⟩
 
 end VG.Proof.MlDsa.Arm.Message

@@ -962,7 +962,7 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 
   have hp := paramsOk h3
   have hA := expandA_max h.ok
   unfold rest
-  refine WP.seq (WP.mono (decodeC_ok hP hd (dcChk_ok h3) hpre h) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (decode_ok hP hd (tChk_ok h3) hpre h) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (signLoop_ok hP hp hc1 hb hks hl h1) fun s2 h2 => ?_)
   have L2 := h2.k.d.im.st.lay
   unfold ifOk
@@ -1017,7 +1017,7 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 :
     unfold Impl.MlDsa.Arm.Sign.withCache
     refine WP.seq (WP.mono (pro_ok hpre) fun s₁ ⟨h₁, hf₁, h15⟩ => ?_)
     have S1 := entry_st h3 hpre h₁ hf₁
-    refine WP.seq (WP.mono (expandA_ok hP ha S1 h15) fun s₂ h₂ => ?_)
+    refine WP.seq (WP.mono (matrix_ok hP ha (rowsChk_ok h3) hpre S1 h15) fun s₂ h₂ => ?_)
     refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D σ) from ?_) fun s₄ h₄ => ?_)
     · unfold ifOk
       refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
@@ -1156,7 +1156,7 @@ theorem rest_tr {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
   obtain ⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, f5⟩, -⟩, -⟩, -⟩ := hf'
   have hp := paramsOk h3
   unfold rest
-  refine RelCT.seq (decodeC_tr hP hd (dcChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hc1 hb hks hl) ?_)
+  refine RelCT.seq (decode_tr hP hd (tChk_ok h3)) (RelCT.seq (signLoop_tr hP hp hc1 hb hks hl) ?_)
   unfold ifOk
   refine ifOkElse_tr (D := D) (fun x y h => by rw [h.2.1]) (RelCT.mono (output_tr hP ho (E := fun _ _ => True))
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, _, s₁, s₂⟩, h15, hj⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, hne⟩ => ?_)

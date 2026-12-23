@@ -26,6 +26,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.TacticTemplate
 import VerifiedGarbage.Proof.MlDsa.Arith.Mem
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.DecideAt
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
 import VerifiedGarbage.Proof.MlDsa.Round.Decompose
@@ -1024,7 +1025,7 @@ structure Fin' (p : Params) (F : PrimsOk P) (u : Nat) (s₀ s : State) : Prop wh
 
 /-- After `t` iterations. -/
 structure LI (p : Params) (F : PrimsOk P) (t : Nat) (s₀ s : State) : Prop where
-  good : Good p F s₀
+  good : Good p s₀
   le : t ≤ NI p F s₀
   it : t < NI p F s₀ → IT p t s₀ s
   fin : t = NI p F s₀ → Fin' p F (NI p F s₀ - 1) s₀ s
@@ -1063,7 +1064,7 @@ theorem tail_piece (F : PrimsOk P) (ps : PS p) (t : Nat) :
   have fr : Frame (FR s₀ [sc oCNT 4] 80) s.mem s'.mem := fr0 hp (by decide) (by
     rw [m', o.mem]; exact frW32 (Y := Y p))
   have hrun := h.run
-  have hNI := NI_good hrun.1
+  have hNI := NI_good (F := F) hrun.1
   have ht := hrun.2
   have hlt := hrun.lt
   have hnext : t + 1 < NI p F s₀ ↔ contS p F t s₀ = true ∧ t + 1 < 814 := by
@@ -1146,7 +1147,7 @@ theorem iter_piece (F : PrimsOk P) (ps : PS p) (t : Nat) :
 
 /-- `κ ← 0`, `CNT ← 814`, and the loop. -/
 theorem signLoop_piece (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => KD p s₀ s ∧ Good p F s₀) (fun s₀ s => Fin' p F (NI p F s₀ - 1) s₀ s) (Impl.MlDsa.X86.Sign.signLoop P p) := by
+    SP p (fun s₀ s => KD p s₀ s ∧ Good p s₀) (fun s₀ s => Fin' p F (NI p F s₀ - 1) s₀ s) (Impl.MlDsa.X86.Sign.signLoop P p) := by
   unfold Impl.MlDsa.X86.Sign.signLoop
   refine Piece.seq (B := LI p F 0) ?_ ((loopN (NI p F) (LI p F) (fun s₀ _ => NI_pos (p := p) F s₀)
     (fun s₀ s₀' _ _ hq => NI_eq ps hq) fun t => iter_piece F ps t).mono (fun _ _ _ h => h)
@@ -1458,12 +1459,12 @@ structure RD (p : Params) (F : PrimsOk P) (s₀ s : State) : Prop where
 
 /-- Whether the last iteration passed, in a run whose `Â` was sampled. -/
 def lastB (p : Params) (F : PrimsOk P) (s₀ : State) : Bool :=
-  decide (Good p F s₀) && F.ballF p.τ (CTv p s₀ (p.ℓ * (NI p F s₀ - 1))) &&
+  decide (Good p s₀) && F.ballF p.τ (CTv p s₀ (p.ℓ * (NI p F s₀ - 1))) &&
     decide (passS p (NI p F s₀ - 1) s₀)
 
 theorem lastB_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s₀ s₀') : lastB p F s₀ = lastB p F s₀' := by
   unfold lastB
-  by_cases h : Good p F s₀
+  by_cases h : Good p s₀
   · have h' := (good_iff ps hq).mp h
     have hr : Run p F (NI p F s₀ - 1) s₀ := ⟨h, by have := NI_pos (p := p) F s₀; omega_using [this]⟩
     obtain ⟨ect, hb⟩ := run_at ps hq hr
@@ -1472,19 +1473,39 @@ theorem lastB_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s
     · simp only [Bool.true_and, Bool.false_and]
     · simp only [Bool.true_and]
       exact decide_eq_decide.mpr (hb e).1
-  · have h' : ¬ Good p F s₀' := fun h' => h ((good_iff ps hq).mpr h')
+  · have h' : ¬ Good p s₀' := fun h' => h ((good_iff ps hq).mpr h')
     rw [decide_eq_false h, decide_eq_false h', Bool.false_and, Bool.false_and, Bool.false_and, Bool.false_and]
+
+/-- Whether `KEYS` was not 0 on entry, or every entry of `Â` was sampled. -/
+def okB (p : Params) (F : PrimsOk P) (s₀ : State) : Bool := keysW s₀ != 0 || okE p F.rejF s₀ (p.k * p.ℓ)
+
+theorem keysB_eq {s₀ s₀' : State} (hq : SPub p s₀ s₀') : (keysW s₀ != 0) = (keysW s₀' != 0) := by
+  have e := hq.1.2.2
+  simp only [keysOf, List.cons.injEq, and_true] at e
+  by_cases h₁ : keysW s₀ = 0 <;> by_cases h₂ : keysW s₀' = 0 <;> simp only [h₁, h₂, ↓reduceIte] at e ⊢
+  · cases e
+  · cases e
+  · rw [bne_iff_ne.mpr h₁, bne_iff_ne.mpr h₂]
+
+theorem okB_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s₀ s₀') : okB p F s₀ = okB p F s₀' := by
+  unfold okB; rw [keysB_eq hq, okE_eq ps hq]
+
+/-- With the private key's polynomials and `Â`, sampled or from the caller. -/
+structure IC (p : Params) (F : PrimsOk P) (s₀ s : State) : Prop where
+  ctx : Ctx (Y p) s₀ s
+  ok : scw s₀ s oOK = if okB p F s₀ then 1 else 0
+  yes : okB p F s₀ = true → Good p s₀ ∧ DK p p.ℓ p.k p.k s₀ s.mem
+  bad : okB p F s₀ = false → ∃ e' < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p s₀ e') = none
 
 /-- The private key, the loop, and the signature if the last iteration passed. -/
 theorem rest_piece (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => (∃ s', IA p F.rejF (p.k * p.ℓ) s₀ s' ∧ Ctx (Y p) s₀ s ∧ s.mem = s'.mem) ∧
-      okE p F.rejF s₀ (p.k * p.ℓ) = true) (RD p F) (rest P p) := by
+    SP p (fun s₀ s => (∃ s', IC p F s₀ s' ∧ Ctx (Y p) s₀ s ∧ s.mem = s'.mem) ∧
+      okB p F s₀ = true) (RD p F) (rest P p) := by
   unfold rest
-  refine Piece.seq (B := fun s₀ s => KD p s₀ s ∧ Good p F s₀) ((sp_pure (Good p F) (rpp_piece ps)).mono
+  refine Piece.seq (B := fun s₀ s => KD p s₀ s ∧ Good p s₀) ((sp_pure (Good p) (rpp_piece ps)).mono
     (fun s₀ s _ h => ?_) fun _ _ _ h => h) ?_
   · obtain ⟨⟨s', ia, c, m⟩, hg⟩ := h
-    exact ⟨⟨c, ⟨by rw [m]; exact ia.fam hg, by rw [m]; exact ia.dk.f1, by rw [m]; exact ia.dk.f2,
-      by rw [m]; exact ia.dk.f0⟩⟩, hg⟩
+    exact ⟨⟨c, by rw [m]; exact (ia.yes hg).2⟩, (ia.yes hg).1⟩
   refine Piece.seq (signLoop_piece F ps) ?_
   refine okIte_piece (sc_ok' ps (by decide) (by decide)) (lastB p F) (fun s₀ s _ h => ⟨h.ctx, ?_⟩)
     (fun s₀ s₀' _ _ hq => lastB_eq ps hq) ?_ ?_
@@ -1514,7 +1535,7 @@ theorem rest_outcome {F : PrimsOk P} (ps : PS p) {s₀ s : State} (h : RD p F s�
       (bytesAt s.mem (Buf.addr s₀ (bSig 0 p.sigLen)) p.sigLen) := by
   have hg := h.run.1
   have hA := expandA_good hg
-  have hNI := NI_good hg
+  have hNI := NI_good (F := F) hg
   have hpos := NI_pos (p := p) F s₀
   have hlt := h.run.lt
   have hc := h.run.cont
@@ -1573,15 +1594,15 @@ theorem p0_keep {s₀ : State} (hp : TPre (Y p) s₀) {b : Buf} (hb : (Y p).ok b
       exact (((hp.stk_a _ h₁).sub_left hp.frame_sub).sub_right (Buf.sub hp hb)).symm)
     (by have := Buf.fit hp hb; omega_using [this])
 
-/-- `KEYS` is 0, or `scratch` holds the private key's polynomials on entry. -/
-def KeysPre (p : Params) (s₀ : State) : Prop := keysW s₀ = 0 ∨ DKs p p.ℓ p.k p.k s₀ s₀.mem
+/-- If `KEYS` is not 0, `scratch` holds `t̂₀` and `Â` on entry. -/
+def KeysPre (p : Params) (s₀ : State) : Prop := Held p s₀ s₀.mem
 
-theorem dks_p0 {s₀ : State} (hp : TPre (Y p) s₀) (ps : PS p) (h : DKs p p.ℓ p.k p.k s₀ s₀.mem) :
-    DKs p p.ℓ p.k p.k s₀ (P0 s₀).mem := by
+theorem held_p0 {s₀ : State} (hp : TPre (Y p) s₀) (ps : PS p) (h : KeysPre p s₀) : Held p s₀ (P0 s₀).mem := by
   have fam : ∀ {b n : Nat} {f : Nat → Poly}, b + n ≤ nS p → Fam s₀ s₀.mem b n f → Fam s₀ (P0 s₀).mem b n f :=
     fun hb hf j hj => VG.Proof.MlDsa.Sign.polyIs_congr (p0_keep hp (slot_ok' ps (by omega_using [hb, hj]))) (hf j hj)
-  exact ⟨fam (by simp only [nS, s1B]; omega_arith) h.f1, fam (by simp only [nS, s2B]; omega_arith) h.f2,
-    fam (by simp only [nS, t0B]; omega_arith) h.f0⟩
+  exact ⟨(Mem.readW_congr fun i hi => p0_keep hp (sc_ok' ps (by decide) (by decide)) i hi).trans h.word, fun hk =>
+    ⟨(h.held hk).1, fam (by simp only [nS, t0B]; omega_arith) (h.held hk).2.1,
+      fam (by simp only [nS, aBase]; omega_arith) (h.held hk).2.2⟩⟩
 
 /-- The branch on `KEYS`, which is nonzero as on entry. -/
 theorem keysIte_piece {A B : State → State → Prop} (ps : PS p) {t e : Prog isa}
@@ -1603,47 +1624,64 @@ theorem keysIte_piece {A B : State → State → Prop} (ps : PS p) {t e : Prog i
       (he.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)
     · show s₁.zf.map (!·) = _
       rw [ha.2]; cases (keysW s₀ != 0) <;> rfl
-    · have e := hq.1.2.2
-      simp only [keysOf, List.cons.injEq, and_true] at e
-      by_cases h₁ : keysW s₀ = 0 <;> by_cases h₂ : keysW s₀' = 0 <;> simp only [h₁, h₂, ↓reduceIte] at e ⊢
-      · cases e
-      · cases e
-      · rw [bne_iff_ne.mpr h₁, bne_iff_ne.mpr h₂]
+    · exact keysB_eq hq
 
-/-- The private key's polynomials: decoded, or as `scratch` holds them on entry. -/
-theorem keysOpt_piece (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => (Ctx (Y p) s₀ s ∧ s.mem = (P0 s₀).mem) ∧ KeysPre p s₀)
-      (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k p.k s₀ s.mem) (keysOpt P p) := by
-  unfold keysOpt
-  refine keysIte_piece ps (fun s₀ s hp h => ⟨h.1.1, ?_⟩) (nil_piece fun s₀ s hp h => ?_)
-    ((keys_piece F ps).mono (fun s₀ s _ h => ⟨h.1.choose_spec.2.1, ?_⟩) fun _ _ _ h => h)
-  · rw [scw, h.1.2]
-    exact Mem.readW_congr fun i hi => p0_keep hp (sc_ok' ps (by decide) (by decide)) i hi
-  · obtain ⟨⟨s', ⟨⟨_, m⟩, kp⟩, c', m'⟩, hb⟩ := h
-    refine ⟨c', ?_⟩
-    rw [m', m]
-    rcases kp with kp | kp
-    · rw [kp] at hb; cases hb
-    · exact dks_p0 hp ps kp
-  · exact ⟨fun j hj => absurd hj (Nat.not_lt_zero _), fun j hj => absurd hj (Nat.not_lt_zero _),
-      fun j hj => absurd hj (Nat.not_lt_zero _)⟩
+/-- With `ŝ₁` and `ŝ₂`. -/
+abbrev DS (p : Params) (s₀ s : State) : Prop :=
+  Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k 0 s₀ s.mem ∧ Held p s₀ s.mem
+
+/-- `OK ← 1`, with `t̂₀` and `Â` from the caller. -/
+theorem given_piece {F : PrimsOk P} (ps : PS p) :
+    SP p (fun s₀ s => DS p s₀ s ∧ (keysW s₀ != 0) = true) (IC p F) (.block (st32 oOK 1)) := by
+  refine blk_piece (fun _ _ _ h => h.1.1) (fun s₀ s hp h => ?_) rfl
+  obtain ⟨⟨c, dk, hd⟩, hk⟩ := h
+  rw [← List.append_nil (st32 oOK 1)]
+  refine wp_st32 hp c (sc_ok ps (by decide) (by decide)) 1 fun s' c' fr v => WP.block_nil_iff.mpr ?_
+  have hb : okB p F s₀ = true := by unfold okB; rw [hk, Bool.true_or]
+  have dk' := dk.keep hp ps (Nat.le_refl _) (Nat.le_refl _) (Nat.zero_le _) (by decide) fr (by ofsd)
+  have hd' := (hd.keep hp ps (by decide) fr (by ofsd)).held (bne_iff_ne.mp hk)
+  exact ⟨c', by rw [v, hb]; rfl, fun _ => ⟨hd'.1, hd'.2.2, dk'.f1, dk'.f2, hd'.2.1⟩, fun e => by rw [hb] at e; cases e⟩
+
+/-- `t̂₀` decoded, and `Â` sampled, with `OK` whether every entry was. -/
+theorem sampled_piece (F : PrimsOk P) (ps : PS p) :
+    SP p (fun s₀ s => DS p s₀ s ∧ (keysW s₀ != 0) = false) (IC p F)
+      (.seq (seqR (decT0 P p) 0 p.k) (.seq (.block (st32 oOK 1)) (Impl.MlDsa.X86.Sign.expandA P p))) := by
+  refine (sp_pure (fun s₀ => (keysW s₀ != 0) = false) (Piece.seq (decT0s_piece F ps) (Piece.seq
+    (B := fun s₀ s => Ctx (Y p) s₀ s ∧ scw s₀ s oOK = 1 ∧ DKs p p.ℓ p.k p.k s₀ s.mem)
+    (blk_piece (fun _ _ _ h => h.1) (fun s₀ s hp h => ?_) rfl) (expandA_piece F ps)))).mono
+    (fun _ _ _ h => ⟨⟨h.1.1, h.1.2.1⟩, h.2⟩) fun s₀ s _ h => ?_
+  · rw [← List.append_nil (st32 oOK 1)]
+    exact wp_st32 hp h.1 (sc_ok ps (by decide) (by decide)) 1 fun s' c' fr v => WP.block_nil_iff.mpr
+      ⟨c', v, h.2.keep hp ps (Nat.le_refl _) (Nat.le_refl _) (Nat.le_refl _) (by decide) fr (by ofsd)⟩
+  · obtain ⟨ia, hk⟩ := h
+    have hb : okB p F s₀ = okE p F.rejF s₀ (p.k * p.ℓ) := by unfold okB; rw [hk, Bool.false_or]
+    refine ⟨ia.ctx, by rw [hb]; exact ia.ok, fun h => ?_, fun h => ia.bad (hb ▸ h)⟩
+    rw [hb] at h
+    exact ⟨fun e he => F.rejMax _ (okE_lt h he), ia.fam h, ia.dk.f1, ia.dk.f2, ia.dk.f0⟩
+
+/-- `t̂₀` and `Â`: decoded and sampled, or as `scratch` holds them on entry. -/
+theorem restKeys_piece (F : PrimsOk P) (ps : PS p) : SP p (DS p) (IC p F) (restKeys P p) := by
+  have re : ∀ s₀ s₁ : State, (∃ s, DS p s₀ s ∧ Ctx (Y p) s₀ s₁ ∧ s₁.mem = s.mem) → DS p s₀ s₁ :=
+    fun s₀ s₁ ⟨s, h, c, m⟩ => ⟨c, by rw [m]; exact h.2⟩
+  unfold restKeys
+  exact keysIte_piece ps (fun s₀ s hp h => ⟨h.1, h.2.2.word⟩)
+    ((given_piece ps).mono (fun s₀ s _ h => ⟨re _ _ h.1, h.2⟩) fun _ _ _ h => h)
+    ((sampled_piece F ps).mono (fun s₀ s _ h => ⟨re _ _ h.1, h.2⟩) fun _ _ _ h => h)
 
 /-- The body of `vg_mldsa*_sign`. -/
 theorem body_piece (F : PrimsOk P) (ps : PS p) :
     SP p (fun s₀ s => s = P0 s₀ ∧ KeysPre p s₀) (fun s₀ s => Ctx (Y p) s₀ s ∧ Done p s₀ s) (body P p) := by
   unfold body
   refine Piece.seq (sp_pure (KeysPre p) ldscM_piece) ?_
-  refine Piece.seq (keysOpt_piece F ps) ?_
-  refine Piece.seq (B := fun s₀ s => Ctx (Y p) s₀ s ∧ scw s₀ s oOK = 1 ∧ DKs p p.ℓ p.k p.k s₀ s.mem)
-    (blk_piece (fun _ _ _ h => h.1) (fun s₀ s hp h => ?_) rfl) ?_
-  · rw [← List.append_nil (st32 oOK 1)]
-    exact wp_st32 hp h.1 (sc_ok ps (by decide) (by decide)) 1 fun s' c' fr v => WP.block_nil_iff.mpr
-      ⟨c', v, h.2.keep hp ps (Nat.le_refl _) (Nat.le_refl _) (Nat.le_refl _) (by decide) fr (by ofsd)⟩
-  refine Piece.seq (expandA_piece F ps) ?_
+  refine Piece.seq ((decS1s_piece F ps).mono (fun s₀ s hp h => ⟨h.1.1, ⟨fun j hj => absurd hj (Nat.not_lt_zero _),
+    fun j hj => absurd hj (Nat.not_lt_zero _), fun j hj => absurd hj (Nat.not_lt_zero _)⟩,
+    by rw [h.1.2]; exact held_p0 hp ps h.2⟩) fun _ _ _ h => h) ?_
+  refine Piece.seq (decS2s_piece F ps) ?_
+  refine Piece.seq (restKeys_piece F ps) ?_
   refine Piece.seq (B := fun s₀ s => Ctx (Y p) s₀ s ∧ Outcome (fun b => signMu p b (skOf p s₀) (muOf s₀) (rndOf s₀))
       (scw s₀ s oOK) (bytesAt s.mem (Buf.addr s₀ (bSig 0 p.sigLen)) p.sigLen))
-    (okIte_piece (sc_ok' ps (by decide) (by decide)) (fun s₀ => okE p F.rejF s₀ (p.k * p.ℓ))
-      (fun _ _ _ h => ⟨h.ctx, h.ok⟩) (fun _ _ _ _ hq => okE_eq ps hq _)
+    (okIte_piece (sc_ok' ps (by decide) (by decide)) (okB p F)
+      (fun _ _ _ h => ⟨h.ctx, h.ok⟩) (fun _ _ _ _ hq => okB_eq ps hq)
       ((rest_piece F ps).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, rest_outcome ps h⟩)
       (nil_piece fun s₀ s _ h => ?_)) ?_
   · obtain ⟨⟨s', ia, c, m⟩, hb⟩ := h
@@ -1720,27 +1758,32 @@ theorem keysPre_of (ps : PS p) {s₀ : State} (hp : TPre (Y p) s₀)
     (h : keysWord s₀.mem ((arg s₀ 4).setWidth 64) = 0 ∨
       KeysIn p s₀.mem ((arg s₀ 4).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen)) :
     KeysPre p s₀ := by
-  have hk := ps.hk
-  have hl := ps.hl
-  rcases h with h | h
-  · exact .inl (by rw [keysW_eq ps hp]; exact h)
+  refine ⟨rfl, fun hk => ?_⟩
+  rcases h with h | ⟨h0, A, hA⟩
+  · exact absurd ((keysW_eq ps hp).trans h) hk
   have sk : skOf p s₀ = bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen := by
     simp only [skOf, bSk, addr0]
-  refine .inr ⟨fun j hj => ?_, fun j hj => ?_, fun j hj => ?_⟩
-  · have e := h j (by omega_using [hj])
-    rw [PreparedKey.secret_s1 p _ hj, ← sk] at e
-    rw [slot_addr ps hp (by simp only [nS, s1B]; omega_using [hj])]
-    exact e
-  · have e := h (p.ℓ + j) (by omega_using [hj])
-    rw [PreparedKey.secret_s2 p _ hj, ← sk,
-      show 5 + 2 * p.k + 2 * p.ℓ + (p.ℓ + j) = s2B p + j by simp only [s2B]; omega_using []] at e
-    rw [slot_addr ps hp (by simp only [nS, s2B]; omega_using [hj])]
-    exact e
-  · have e := h (p.ℓ + p.k + j) (by omega_using [hj])
-    rw [PreparedKey.secret_t0 p _ hj, ← sk,
-      show 5 + 2 * p.k + 2 * p.ℓ + (p.ℓ + p.k + j) = t0B p + j by simp only [t0B]; omega_using []] at e
+  have ix : ∀ e < p.k * p.ℓ, e / p.ℓ < p.k ∧ e % p.ℓ < p.ℓ := fun e he => by
+    have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h0 => by rw [h0, Nat.mul_zero] at he; omega_using [he]
+    exact ⟨(Nat.div_lt_iff_lt_mul hl).mpr he, Nat.mod_lt _ hl⟩
+  refine ⟨fun e he => ?_, fun j hj => ?_, fun e he => ?_⟩
+  · obtain ⟨h₁, h₂⟩ := ix e he
+    show (rejNTTPoly maxBounds.rejNTT (aSeed (rhoV (skOf p s₀)) _ _)).isSome = true
+    rw [sk, (hA _ h₁ _ h₂).1]; rfl
+  · have e := h0 j hj
+    rw [VG.Proof.MlDsa.MatrixKey.secret_poly p _ hj, ← sk] at e
     rw [slot_addr ps hp (by simp only [nS, t0B]; omega_using [hj])]
     exact e
+  · obtain ⟨h₁, h₂⟩ := ix e he
+    have a := hA _ h₁ _ h₂
+    rw [slot_addr ps hp (by simp only [nS, aBase]; omega_using [he])]
+    have v : aVal p s₀ e = A (e / p.ℓ) (e % p.ℓ) := by
+      show (rejNTTPoly maxBounds.rejNTT (aSeed (rhoV (skOf p s₀)) _ _)).getD zero = _
+      rw [sk, a.1]; rfl
+    rw [v]
+    have e' := a.2
+    rw [Nat.div_add_mod] at e'
+    exact e'
 
 theorem core_pub_of (ps : PS p) {s₀ s₀' : State} (hp : TPre (Y p) s₀) (hp' : TPre (Y p) s₀')
     (h : (signCoreContract p X86.abi 96).pub s₀ s₀') : SPub p s₀ s₀' := by

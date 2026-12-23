@@ -521,68 +521,21 @@ vg_mldsa44_pk_tr:
 	ret
 	.p2align 6
 
-vg_mldsa44_prepare_verifying_key:
+vg_mldsa44_prepare_verifying_key_matrix_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #16
+	sub sp, sp, #32
 	ldr xzr, [sp]
-	str x25, [sp, #0]
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x26, [sp, #0]
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x27, [sp, #0]
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x30, [sp, #0]
-	add x25, x0, #0
-	add x26, x1, #0
-	add x27, x2, #0
-	add x0, x26, #0
-	add x1, x25, #0
-	movz x2, #82, lsl #0
-20:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 20b
-	add x0, x25, #32
-	add x1, x26, #1312
-	bl {vg_mldsa_unpack_t1}
-	add x0, x26, #1312
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #352
-	add x1, x26, #2336
-	bl {vg_mldsa_unpack_t1}
-	add x0, x26, #2336
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #672
-	add x1, x26, #3360
-	bl {vg_mldsa_unpack_t1}
-	add x0, x26, #3360
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #992
-	movz x1, #4384, lsl #0
-	add x1, x26, x1
-	bl {vg_mldsa_unpack_t1}
-	movz x0, #4384, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	ldr x30, [sp, #0]
-	add sp, sp, #16
-	ldr x27, [sp, #0]
-	add sp, sp, #16
-	ldr x26, [sp, #0]
-	add sp, sp, #16
-	ldr x25, [sp, #0]
-	add sp, sp, #16
+	str x30, [sp, #16]
+	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
+	str x16, [sp, #8]
+	bl {vg_mldsa44_prepare_verifying_key_matrix_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0
@@ -590,206 +543,8 @@ vg_mldsa44_prepare_verifying_key:
 	movz x4, #0, lsl #0
 	movz x5, #0, lsl #0
 	movz x6, #0, lsl #0
-	movz x9, #0, lsl #0
-	movz x10, #0, lsl #0
-	movz x11, #0, lsl #0
-	movz x16, #0, lsl #0
-	movz x17, #0, lsl #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movi v2.2d, #0
-	movi v3.2d, #0
-	movi v4.2d, #0
-	movi v5.2d, #0
-	movi v6.2d, #0
-	movi v7.2d, #0
-	movi v16.2d, #0
-	movi v17.2d, #0
-	movi v18.2d, #0
-	tst x1, x1
-	movz x0, #0, lsl #0
-	sub sp, sp, #96
-	ldr xzr, [sp]
-	movi v31.2d, #0
-	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
-	add sp, sp, #96
-	ret
-	.p2align 6
-
-vg_mldsa44_prepare_signing_key:
-	stp x29, x30, [sp, #-16]!
-	add x29, sp, #0
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x25, [sp, #0]
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x26, [sp, #0]
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x27, [sp, #0]
-	sub sp, sp, #16
-	ldr xzr, [sp]
-	str x30, [sp, #0]
-	add x25, x0, #0
-	add x26, x1, #0
-	add x27, x2, #0
-	add x0, x26, #0
-	add x1, x25, #0
-	movz x2, #160, lsl #0
-20:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 20b
-	add x0, x25, #128
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	add x4, x26, #2560
-	bl {vg_mldsa_bit_unpack}
-	add x0, x26, #2560
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #224
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	add x4, x26, #3584
-	bl {vg_mldsa_bit_unpack}
-	add x0, x26, #3584
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #320
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	movz x4, #4608, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #4608, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #416
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	movz x4, #5632, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #5632, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #512
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	movz x4, #6656, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #6656, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #608
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	movz x4, #7680, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #7680, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #704
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	movz x4, #8704, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #8704, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #800
-	movz x1, #96, lsl #0
-	movz x2, #2, lsl #0
-	movz x3, #2, lsl #0
-	movz x4, #9728, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #9728, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #896
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #10752, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #10752, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #1312
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #11776, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #11776, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #1728
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #12800, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #12800, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	add x0, x25, #2144
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #13824, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #13824, lsl #0
-	add x0, x26, x0
-	add x1, x27, #0
-	bl {vg_mldsa_ntt}
-	ldr x30, [sp, #0]
-	add sp, sp, #16
-	ldr x27, [sp, #0]
-	add sp, sp, #16
-	ldr x26, [sp, #0]
-	add sp, sp, #16
-	ldr x25, [sp, #0]
-	add sp, sp, #16
-	ldp x29, x30, [sp], #16
-	movz x1, #0, lsl #0
-	movz x2, #0, lsl #0
-	movz x3, #0, lsl #0
-	movz x4, #0, lsl #0
-	movz x5, #0, lsl #0
-	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
 	movz x9, #0, lsl #0
 	movz x10, #0, lsl #0
 	movz x11, #0, lsl #0
@@ -816,16 +571,457 @@ vg_mldsa44_prepare_signing_key:
 	movi v22.2d, #0
 	movi v23.2d, #0
 	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
+	mov v8.d[1], x1
+	mov v9.d[1], x1
+	mov v10.d[1], x1
+	mov v11.d[1], x1
+	mov v12.d[1], x1
+	mov v13.d[1], x1
+	mov v14.d[1], x1
+	mov v15.d[1], x1
 	movz x0, #0, lsl #0
-	sub sp, sp, #96
+	sub sp, sp, #144
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
-	stp q31, q31, [x9, #0]
-	stp q31, q31, [x9, #32]
-	stp q31, q31, [x9, #64]
-	add sp, sp, #96
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa44_prepare_signing_key_matrix_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	str x30, [sp, #16]
+	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
+	str x16, [sp, #8]
+	bl {vg_mldsa44_prepare_signing_key_matrix_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	movz x3, #0, lsl #0
+	movz x4, #0, lsl #0
+	movz x5, #0, lsl #0
+	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
+	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
+	movz x12, #0, lsl #0
+	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
+	movz x16, #0, lsl #0
+	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	tst x1, x1
+	mov v8.d[1], x1
+	mov v9.d[1], x1
+	mov v10.d[1], x1
+	mov v11.d[1], x1
+	mov v12.d[1], x1
+	mov v13.d[1], x1
+	mov v14.d[1], x1
+	mov v15.d[1], x1
+	movz x0, #0, lsl #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa44_prepare_verifying_key_matrix_x2_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	str x30, [sp, #16]
+	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_mldsa_rej_ntt_poly}
+	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	str x16, [sp, #8]
+	bl {vg_mldsa44_prepare_verifying_key_matrix_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	movz x3, #0, lsl #0
+	movz x4, #0, lsl #0
+	movz x5, #0, lsl #0
+	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
+	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
+	movz x12, #0, lsl #0
+	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
+	movz x16, #0, lsl #0
+	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	tst x1, x1
+	mov v8.d[1], x1
+	mov v9.d[1], x1
+	mov v10.d[1], x1
+	mov v11.d[1], x1
+	mov v12.d[1], x1
+	mov v13.d[1], x1
+	mov v14.d[1], x1
+	mov v15.d[1], x1
+	movz x0, #0, lsl #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa44_prepare_signing_key_matrix_x2_sha3:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	str x30, [sp, #16]
+	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
+	str x16, [sp, #0]
+	adrp x16, {vg_mldsa_rej_ntt_poly}
+	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	str x16, [sp, #8]
+	bl {vg_mldsa44_prepare_signing_key_matrix_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	movz x3, #0, lsl #0
+	movz x4, #0, lsl #0
+	movz x5, #0, lsl #0
+	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
+	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
+	movz x12, #0, lsl #0
+	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
+	movz x16, #0, lsl #0
+	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	tst x1, x1
+	mov v8.d[1], x1
+	mov v9.d[1], x1
+	mov v10.d[1], x1
+	mov v11.d[1], x1
+	mov v12.d[1], x1
+	mov v13.d[1], x1
+	mov v14.d[1], x1
+	mov v15.d[1], x1
+	movz x0, #0, lsl #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa44_prepare_verifying_key_matrix:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	str x30, [sp, #16]
+	adrp x16, {vg_mldsa_rej_ntt_poly3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3}
+	str x16, [sp, #0]
+	adrp x16, {vg_mldsa_rej_ntt_poly}
+	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	str x16, [sp, #8]
+	bl {vg_mldsa44_prepare_verifying_key_matrix_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	movz x3, #0, lsl #0
+	movz x4, #0, lsl #0
+	movz x5, #0, lsl #0
+	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
+	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
+	movz x12, #0, lsl #0
+	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
+	movz x16, #0, lsl #0
+	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	tst x1, x1
+	mov v8.d[1], x1
+	mov v9.d[1], x1
+	mov v10.d[1], x1
+	mov v11.d[1], x1
+	mov v12.d[1], x1
+	mov v13.d[1], x1
+	mov v14.d[1], x1
+	mov v15.d[1], x1
+	movz x0, #0, lsl #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
+	ret
+	.p2align 6
+
+vg_mldsa44_prepare_signing_key_matrix:
+	stp x29, x30, [sp, #-16]!
+	add x29, sp, #0
+	sub sp, sp, #32
+	ldr xzr, [sp]
+	str x30, [sp, #16]
+	adrp x16, {vg_mldsa_rej_ntt_poly3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly3}
+	str x16, [sp, #0]
+	adrp x16, {vg_mldsa_rej_ntt_poly}
+	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	str x16, [sp, #8]
+	bl {vg_mldsa44_prepare_signing_key_matrix_core}
+	ldr x30, [sp, #16]
+	add sp, sp, #32
+	ldp x29, x30, [sp], #16
+	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	movz x3, #0, lsl #0
+	movz x4, #0, lsl #0
+	movz x5, #0, lsl #0
+	movz x6, #0, lsl #0
+	movz x7, #0, lsl #0
+	movz x8, #0, lsl #0
+	movz x9, #0, lsl #0
+	movz x10, #0, lsl #0
+	movz x11, #0, lsl #0
+	movz x12, #0, lsl #0
+	movz x13, #0, lsl #0
+	movz x14, #0, lsl #0
+	movz x15, #0, lsl #0
+	movz x16, #0, lsl #0
+	movz x17, #0, lsl #0
+	movi v0.2d, #0
+	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
+	movi v16.2d, #0
+	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
+	tst x1, x1
+	mov v8.d[1], x1
+	mov v9.d[1], x1
+	mov v10.d[1], x1
+	mov v11.d[1], x1
+	mov v12.d[1], x1
+	mov v13.d[1], x1
+	mov v14.d[1], x1
+	mov v15.d[1], x1
+	movz x0, #0, lsl #0
+	sub sp, sp, #144
+	ldr xzr, [sp]
+	movi v31.2d, #0
+	add x9, sp, #0
+	str q31, [x9, #0]
+	str q31, [x9, #16]
+	str q31, [x9, #32]
+	str q31, [x9, #48]
+	str q31, [x9, #64]
+	str q31, [x9, #80]
+	str q31, [x9, #96]
+	str q31, [x9, #112]
+	str q31, [x9, #128]
+	add sp, sp, #144
 	ret
 	.p2align 6
 
@@ -904,11 +1100,13 @@ vg_mldsa44_sign_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_prepared_sha3:
+vg_mldsa44_sign_prepared_matrix_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	add x5, x0, #2560
-	movz x6, #12288, lsl #0
+	movz x5, #20480, lsl #0
+	ldr x6, [x0, #2560]
+	mul x6, x6, x5
+	add x5, x0, #2624
 	bl {vg_mldsa44_sign_with_cache_sha3}
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
@@ -1054,11 +1252,13 @@ vg_mldsa44_sign_x2_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_prepared_x2_sha3:
+vg_mldsa44_sign_prepared_matrix_x2_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	add x5, x0, #2560
-	movz x6, #12288, lsl #0
+	movz x5, #20480, lsl #0
+	ldr x6, [x0, #2560]
+	mul x6, x6, x5
+	add x5, x0, #2624
 	bl {vg_mldsa44_sign_with_cache_x2_sha3}
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
@@ -1204,11 +1404,13 @@ vg_mldsa44_sign:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_prepared:
+vg_mldsa44_sign_prepared_matrix:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	add x5, x0, #2560
-	movz x6, #12288, lsl #0
+	movz x5, #20480, lsl #0
+	ldr x6, [x0, #2560]
+	mul x6, x6, x5
+	add x5, x0, #2624
 	bl {vg_mldsa44_sign_with_cache}
 	ldp x29, x30, [sp], #16
 	movz x1, #0, lsl #0
@@ -1374,7 +1576,7 @@ vg_mldsa44_sign_message_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_message_prepared_sha3:
+vg_mldsa44_sign_message_prepared_matrix_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #48
@@ -1389,8 +1591,8 @@ vg_mldsa44_sign_message_prepared_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch_sha3}
 	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_sign_prepared_sha3}
-	add x16, x16, {vg_mldsa44_sign_prepared_sha3}
+	adrp x16, {vg_mldsa44_sign_prepared_matrix_sha3}
+	add x16, x16, {vg_mldsa44_sign_prepared_matrix_sha3}
 	str x16, [sp, #24]
 	bl {vg_mldsa44_sign_message_core}
 	ldr x30, [sp, #32]
@@ -1564,7 +1766,7 @@ vg_mldsa44_sign_message_x2_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_message_prepared_x2_sha3:
+vg_mldsa44_sign_message_prepared_matrix_x2_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #48
@@ -1579,8 +1781,8 @@ vg_mldsa44_sign_message_prepared_x2_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_sign_prepared_x2_sha3}
-	add x16, x16, {vg_mldsa44_sign_prepared_x2_sha3}
+	adrp x16, {vg_mldsa44_sign_prepared_matrix_x2_sha3}
+	add x16, x16, {vg_mldsa44_sign_prepared_matrix_x2_sha3}
 	str x16, [sp, #24]
 	bl {vg_mldsa44_sign_message_core}
 	ldr x30, [sp, #32]
@@ -1754,7 +1956,7 @@ vg_mldsa44_sign_message:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_message_prepared:
+vg_mldsa44_sign_message_prepared_matrix:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #48
@@ -1769,8 +1971,8 @@ vg_mldsa44_sign_message_prepared:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_sign_prepared}
-	add x16, x16, {vg_mldsa44_sign_prepared}
+	adrp x16, {vg_mldsa44_sign_prepared_matrix}
+	add x16, x16, {vg_mldsa44_sign_prepared_matrix}
 	str x16, [sp, #24]
 	bl {vg_mldsa44_sign_message_core}
 	ldr x30, [sp, #32]
@@ -1948,7 +2150,7 @@ vg_mldsa44_sign_message_deterministic_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_message_prepared_deterministic_sha3:
+vg_mldsa44_sign_message_prepared_deterministic_matrix_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	add x7, x6, #0
@@ -1967,8 +2169,8 @@ vg_mldsa44_sign_message_prepared_deterministic_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch_sha3}
 	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_sign_prepared_sha3}
-	add x16, x16, {vg_mldsa44_sign_prepared_sha3}
+	adrp x16, {vg_mldsa44_sign_prepared_matrix_sha3}
+	add x16, x16, {vg_mldsa44_sign_prepared_matrix_sha3}
 	str x16, [sp, #24]
 	bl {vg_mldsa44_sign_message_core}
 	ldr x30, [sp, #32]
@@ -2146,7 +2348,7 @@ vg_mldsa44_sign_message_deterministic_x2_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_message_prepared_deterministic_x2_sha3:
+vg_mldsa44_sign_message_prepared_deterministic_matrix_x2_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	add x7, x6, #0
@@ -2165,8 +2367,8 @@ vg_mldsa44_sign_message_prepared_deterministic_x2_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_sign_prepared_x2_sha3}
-	add x16, x16, {vg_mldsa44_sign_prepared_x2_sha3}
+	adrp x16, {vg_mldsa44_sign_prepared_matrix_x2_sha3}
+	add x16, x16, {vg_mldsa44_sign_prepared_matrix_x2_sha3}
 	str x16, [sp, #24]
 	bl {vg_mldsa44_sign_message_core}
 	ldr x30, [sp, #32]
@@ -2344,7 +2546,7 @@ vg_mldsa44_sign_message_deterministic:
 	ret
 	.p2align 6
 
-vg_mldsa44_sign_message_prepared_deterministic:
+vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	add x7, x6, #0
@@ -2363,8 +2565,8 @@ vg_mldsa44_sign_message_prepared_deterministic:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_sign_prepared}
-	add x16, x16, {vg_mldsa44_sign_prepared}
+	adrp x16, {vg_mldsa44_sign_prepared_matrix}
+	add x16, x16, {vg_mldsa44_sign_prepared_matrix}
 	str x16, [sp, #24]
 	bl {vg_mldsa44_sign_message_core}
 	ldr x30, [sp, #32]
@@ -2544,7 +2746,7 @@ vg_mldsa44_verify_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_verify_prepared_sha3:
+vg_mldsa44_verify_prepared_matrix_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #64
@@ -2568,7 +2770,7 @@ vg_mldsa44_verify_prepared_sha3:
 	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
 	str x16, [sp, #40]
-	bl {vg_mldsa44_verify_prepared_core}
+	bl {vg_mldsa44_verify_prepared_matrix_core}
 	ldr x30, [sp, #48]
 	add sp, sp, #64
 	ldp x29, x30, [sp], #16
@@ -2746,7 +2948,7 @@ vg_mldsa44_verify_x2_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_verify_prepared_x2_sha3:
+vg_mldsa44_verify_prepared_matrix_x2_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #64
@@ -2770,7 +2972,7 @@ vg_mldsa44_verify_prepared_x2_sha3:
 	adrp x16, {vg_mldsa_rej_ntt_poly}
 	add x16, x16, {vg_mldsa_rej_ntt_poly}
 	str x16, [sp, #40]
-	bl {vg_mldsa44_verify_prepared_core}
+	bl {vg_mldsa44_verify_prepared_matrix_core}
 	ldr x30, [sp, #48]
 	add sp, sp, #64
 	ldp x29, x30, [sp], #16
@@ -2948,7 +3150,7 @@ vg_mldsa44_verify:
 	ret
 	.p2align 6
 
-vg_mldsa44_verify_prepared:
+vg_mldsa44_verify_prepared_matrix:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #64
@@ -2972,7 +3174,7 @@ vg_mldsa44_verify_prepared:
 	adrp x16, {vg_mldsa_rej_ntt_poly}
 	add x16, x16, {vg_mldsa_rej_ntt_poly}
 	str x16, [sp, #40]
-	bl {vg_mldsa44_verify_prepared_core}
+	bl {vg_mldsa44_verify_prepared_matrix_core}
 	ldr x30, [sp, #48]
 	add sp, sp, #64
 	ldp x29, x30, [sp], #16
@@ -3149,7 +3351,7 @@ vg_mldsa44_verify_message_cached_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_verify_message_prepared_sha3:
+vg_mldsa44_verify_message_prepared_matrix_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #80
@@ -3164,8 +3366,8 @@ vg_mldsa44_verify_message_prepared_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch_sha3}
 	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_verify_prepared_sha3}
-	add x16, x16, {vg_mldsa44_verify_prepared_sha3}
+	adrp x16, {vg_mldsa44_verify_prepared_matrix_sha3}
+	add x16, x16, {vg_mldsa44_verify_prepared_matrix_sha3}
 	str x16, [sp, #24]
 	adrp x16, {vg_mldsa_sample_in_ball_sha3}
 	add x16, x16, {vg_mldsa_sample_in_ball_sha3}
@@ -3349,7 +3551,7 @@ vg_mldsa44_verify_message_cached_x2_sha3:
 	ret
 	.p2align 6
 
-vg_mldsa44_verify_message_prepared_x2_sha3:
+vg_mldsa44_verify_message_prepared_matrix_x2_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #80
@@ -3364,8 +3566,8 @@ vg_mldsa44_verify_message_prepared_x2_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_verify_prepared_x2_sha3}
-	add x16, x16, {vg_mldsa44_verify_prepared_x2_sha3}
+	adrp x16, {vg_mldsa44_verify_prepared_matrix_x2_sha3}
+	add x16, x16, {vg_mldsa44_verify_prepared_matrix_x2_sha3}
 	str x16, [sp, #24]
 	adrp x16, {vg_mldsa_sample_in_ball}
 	add x16, x16, {vg_mldsa_sample_in_ball}
@@ -3549,7 +3751,7 @@ vg_mldsa44_verify_message_cached:
 	ret
 	.p2align 6
 
-vg_mldsa44_verify_message_prepared:
+vg_mldsa44_verify_message_prepared_matrix:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	sub sp, sp, #80
@@ -3564,8 +3766,8 @@ vg_mldsa44_verify_message_prepared:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_mldsa44_verify_prepared}
-	add x16, x16, {vg_mldsa44_verify_prepared}
+	adrp x16, {vg_mldsa44_verify_prepared_matrix}
+	add x16, x16, {vg_mldsa44_verify_prepared_matrix}
 	str x16, [sp, #24]
 	adrp x16, {vg_mldsa_sample_in_ball}
 	add x16, x16, {vg_mldsa_sample_in_ball}

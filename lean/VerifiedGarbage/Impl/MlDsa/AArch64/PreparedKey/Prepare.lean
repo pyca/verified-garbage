@@ -1,95 +1,67 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
-public import VerifiedGarbage.Impl.StackScratch.AArch64
-public import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Encode
+public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Arith.Neon.Ntt
-public import VerifiedGarbage.Spec.MlDsa.PreparedKey
-public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
-public import VerifiedGarbage.Impl.Frame.AArch64.Go
 
-/-! # Prepare canonical, backend-independent ML-DSA key-polynomial caches -/
+/-!
+# ML-DSA on AArch64: `vg_mldsa*_prepare_verifying_key_matrix`, `vg_mldsa*_prepare_signing_key_matrix`
+
+`prepare(key = x0, prepared = x1, scratch = x2)` writes the matrix key of the
+encoded key to `prepared` (`Spec/MlDsa/MatrixKey.lean`). It works in `scratch`
+as verification does (`Verify/Verify.lean`): it keeps `scratch` in `x26`, `key`
+in `x25` and `prepared` in `x27`.
+
+1. `Â` to `scratch`, from the first 32 bytes of the key, `ρ`, as verification
+   samples it (`Verify.matrix`); `x24` is 1 if every `RejNTTPoly` finished, and
+   0 otherwise.
+2. For each row `r`: the polynomial of the key that belongs to the row,
+   `t₁[r] · 2ᵈ` or `t₀[r]`, decoded to just before row `r` of `Â` (over the last
+   entry of the row before, which is copied already), its NTT, and then the
+   `ℓ + 1` polynomials from there to the row's place in `prepared`.
+3. The encoded key to `prepared`, and `x24` to the key's flag.
+
+Every address and branch depends only on the pointers and on `ρ`.
+-/
 
 @[expose] public section
 
 namespace VG.Impl.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
+open VG.Impl.MlDsa.AArch64.KeyGen (Prims unpackT1At bitUnpackAt oSS oT0 pro epi)
+open VG.Impl.MlDsa.AArch64.Verify (tP matrix)
 
-def prepareFrame (body : Prog isa) : Prog isa :=
-  [Reg.x25, .x26, .x27, .x30].foldr
-    (fun r body => Impl.StackScratch.AArch64.saving r body)
-    (.seq (.block [.addImm .x .x25 .x0 0, .addImm .x .x26 .x1 0,
-      .addImm .x .x27 .x2 0]) body)
+section
+variable (P : Prims) (p : Params) (k : KeyKind)
 
-def transform (offset : Nat) : Prog isa :=
-  callAt "vg_mldsa_ntt" Arith.Neon.ntt
-    [(.x0, .ptr (.x26, offset)), (.x1, .ptr (.x27, 0))]
+/-- `t₁[r] · 2ᵈ` or `t₀[r]`, to just before row `r` of `Â`. -/
+def unpack (r : Nat) : Prog isa :=
+  match k with
+  | .verifying => unpackT1At P (.x25, 32 + 320 * r) (tP p r)
+  | .signing => bitUnpackAt P (.x25, oT0 p + 416 * r) 416 4095 4096 (tP p r)
 
-def publicPoly (p : Params) (i : Nat) : Prog isa :=
-  .seq
-    (callAt "vg_mldsa_unpack_t1" Pack.unpackT1
-      [(.x0, .ptr (.x25, 32 + 320 * i)),
-        (.x1, .ptr (.x26, p.pkLen + 1024 * i))])
-    (transform (p.pkLen + 1024 * i))
+/-- Its NTT, in canonical form. -/
+def transform (r : Nat) : Prog isa :=
+  callAt "vg_mldsa_ntt" Arith.Neon.ntt [(.x0, .ptr (tP p r)), (.x1, .ptr (sc oSS))]
 
-def secretLen (p : Params) : Nat := 32 * bitlen (2 * p.η)
+/-- Where row `r` of the matrix key is. -/
+abbrev outP (r : Nat) : Ptr := (.x27, matrixKeyRows (k.len p) + 1024 * ((p.ℓ + 1) * r))
 
-def secretPiece (p : Params) (i : Nat) : Nat × Nat × Nat × Nat :=
-  if i < p.ℓ + p.k then
-    (128 + secretLen p * i, secretLen p, p.η, p.η)
-  else
-    (128 + secretLen p * (p.ℓ + p.k) + 416 * (i - p.ℓ - p.k),
-      416, 4095, 4096)
+/-- Row `r` of the matrix key. -/
+def row (r : Nat) : Prog isa :=
+  .seq (.seq (unpack P p k r) (transform p r)) (copy (outP p k r) (tP p r) (1024 * (p.ℓ + 1)))
 
-def secretPoly (p : Params) (i : Nat) : Prog isa :=
-  let (offset, len, a, b) := secretPiece p i
-  .seq
-    (callAt "vg_mldsa_bit_unpack" Pack.bitUnpack
-      [(.x0, .ptr (.x25, offset)), (.x1, .imm len), (.x2, .imm a),
-        (.x3, .imm b), (.x4, .ptr (.x26, p.skLen + 1024 * i))])
-    (transform (p.skLen + 1024 * i))
+/-- `scratch` to `x3` and `prepared` to `x2`, where the prologue takes them, and the prologue. -/
+def enter : List Instr := .addImm .x .x3 .x2 0 :: .addImm .x .x2 .x1 0 :: pro
 
-def preparePublic (p : Params) : Prog isa :=
-  prepareFrame (.seq (copy (.x26, 0) (.x25, 0) p.pkLen)
-    (seqR (publicPoly p) 0 p.k))
+/-- The flag of the matrix key. -/
+def setFlag : List Instr := [.str .x .x24 .x27 (k.len p)]
 
-def prepareSecret (p : Params) : Prog isa :=
-  prepareFrame (.seq (copy (.x26, 0) (.x25, 0) p.skLen)
-    (seqR (secretPoly p) 0 (p.ℓ + 2 * p.k)))
+/-- `vg_mldsa*_prepare_verifying_key_matrix` or `vg_mldsa*_prepare_signing_key_matrix`. -/
+def prepare : Prog isa :=
+  .seq (.block enter) (.seq (matrix P p) (.seq (seqR (row P p k) 0 p.k)
+    (.seq (copy (.x27, 0) (.x25, 0) (k.len p)) (.seq (.block (setFlag p k)) (.block epi)))))
+
+end
 
 end VG.Impl.MlDsa.AArch64.PreparedKey
-
-/-! ## The functions, as emitted
-
-`vg_mldsa*_prepare_public_key` and `vg_mldsa*_prepare_secret_key` are their
-code above, then their cleanup (`Impl.Scrub.AArch64.scrubAll`): the
-registers they write that the calling convention does not preserve are
-cleared and the stack they use is zeroed, so that they return
-without secret residue. -/
-
-namespace VG.Impl.MlDsa.AArch64.Fn
-
-open VG.Spec.MlDsa (Params)
-
-/-- The registers preparing a verification key writes. -/
-def preparePublicClear : Impl.Scrub.AArch64.Clear :=
-  ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x9, .x10, .x11, .x16, .x17],
-   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18], []⟩
-
-/-- The registers preparing a signing key writes. -/
-def prepareSecretClear : Impl.Scrub.AArch64.Clear :=
-  ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23,
-    .v24], []⟩
-
-/-- `vg_mldsa*_prepare_public_key` for the parameter set `p` (with Go's frames for `.go`). -/
-def preparePublic (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
-  | .rust => Impl.Scrub.AArch64.scrubAll 96 0 preparePublicClear (Impl.Frame.AArch64.framed (PreparedKey.preparePublic p))
-  | .go => Impl.Frame.AArch64.goEntry 0 preparePublicClear (PreparedKey.preparePublic p)
-
-/-- `vg_mldsa*_prepare_secret_key` for the parameter set `p` (with Go's frames for `.go`). -/
-def prepareSecret (p : Params) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog AArch64.isa := match frames with
-  | .rust => Impl.Scrub.AArch64.scrubAll 96 0 prepareSecretClear (Impl.Frame.AArch64.framed (PreparedKey.prepareSecret p))
-  | .go => Impl.Frame.AArch64.goEntry 0 prepareSecretClear (PreparedKey.prepareSecret p)
-
-end VG.Impl.MlDsa.AArch64.Fn

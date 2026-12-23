@@ -368,10 +368,15 @@ theorem expAll_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF 
   have he : 3*(p.k*p.ℓ/3)+p.k*p.ℓ%3 = p.k*p.ℓ := by omega_using []
   simpa only [he] using h
 
-theorem samples_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
-    VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VB p) (samples P p) := by
-  unfold samples sampled
-  exact (copyRho_vpiece hF).seq ((expAll_vpiece hP hF).seq ((ballCall_vpiece hP hF).seq (ballTail_vpiece hF)))
+theorem matrix_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
+    VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VA p · (p.k * p.ℓ)) (matrix P p) := by
+  unfold matrix
+  exact (copyRho_vpiece hF).seq (expAll_vpiece hP hF)
+
+theorem ball_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
+    VPiece p S (VM p) (VB p) (ball P p) := by
+  unfold ball sampled
+  exact (ballCall_vpiece hP hF).seq (ballTail_vpiece hF)
 
 end VG.Proof.MlDsa.AArch64.Verify
 

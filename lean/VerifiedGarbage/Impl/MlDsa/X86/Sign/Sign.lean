@@ -10,16 +10,16 @@ public import VerifiedGarbage.Spec.MlDsa
 (FIPS 204 Algorithm 7) with the message representative `μ` given
 (`Spec.MlDsa.signMu`), for the parameter set `p`, as calls of the
 primitives `P` and the sponge functions (`Frag.lean`), shared by
-`vg_mldsa*_sign` and `vg_mldsa*_sign_prepared` (`Entry.lean`), which set the
+`vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix` (`Entry.lean`), which set the
 word `KEYS` of `scratch` first. It saves its caller's registers in a frame
 of 16 bytes (`leaf`), keeps `scratch` in `esi`, and reads the other
 arguments from the stack.
 
-1. If `KEYS = 0`, `ŝ₁`, `ŝ₂` and `t̂₀`: the `NTT` of the `BitUnpack` of
-   their pieces of `sk`; otherwise the caller has written them.
-2. `ρ` (the first 32 bytes of `sk`) to `RS`, the seed of `RejNTTPoly`, and
-   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries, with `OK` the
-   AND of the results. If one failed (`OK = 0`), it returns 0 at once.
+1. `ŝ₁` and `ŝ₂`: the `NTT` of the `BitUnpack` of their pieces of `sk`.
+2. If `KEYS = 0`, `t̂₀` likewise, then `ρ` (the first 32 bytes of `sk`) to
+   `RS`, the seed of `RejNTTPoly`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for
+   the `kℓ` entries, with `OK` the AND of the results; otherwise the caller
+   has written `t̂₀` and `Â`, and `OK = 1`. If a sample failed (`OK = 0`), it returns 0 at once.
    Otherwise `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `K ‖ rnd` copied to
    `HIN` first.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
@@ -128,11 +128,10 @@ def decS2 (i : Nat) : Prog isa :=
 def decT0 (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (bSk (skT0 p i) 416) 4095 4096 (t0P p i)) (nttAt P (t0P p i))
 
-/-- `ŝ₁`, `ŝ₂` and `t̂₀`. -/
-def keys : Prog isa := .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k) (seqR (decT0 P p) 0 p.k))
-
-/-- `ŝ₁`, `ŝ₂` and `t̂₀`, unless `KEYS` says `scratch` holds them already. -/
-def keysOpt : Prog isa := ifKeysElse (.block []) (keys P p)
+/-- `t̂₀` and `Â`, unless `KEYS` says `scratch` holds them already; and `OK`, whether every entry of
+`Â` was sampled. -/
+def restKeys : Prog isa :=
+  ifKeysElse (.block (st32 oOK 1)) (.seq (seqR (decT0 P p) 0 p.k) (.seq (.block (st32 oOK 1)) (expandA P p)))
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `K ‖ rnd` copied to `HIN` first. -/
 def rpp : Prog isa :=
@@ -231,12 +230,12 @@ def output : Prog isa :=
 succeeded. -/
 def rest : Prog isa := .seq rpp (.seq (signLoop P p) (ifOk (output P p)))
 
-/-- The body: `esi ← scratch`, the private key's polynomials (`keysOpt`),
-`OK ← 1`, `Â`, and the rest if every entry of `Â` was sampled; then
-`eax ← OK`. -/
+/-- The body: `esi ← scratch`, `ŝ₁`, `ŝ₂`, `t̂₀` and `Â` (`restKeys`), and
+the rest if every entry of `Â` was sampled; then `eax ← OK`. -/
 def body : Prog isa :=
-  .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * SC)))]) (.seq (keysOpt P p) (.seq (.block (st32 oOK 1))
-    (.seq (expandA P p) (.seq (ifOk (rest P p)) (.block [.mov .eax (.mem (at_ .esi oOK))])))))
+  .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * SC)))]) (.seq (seqR (decS1 P p) 0 p.ℓ)
+    (.seq (seqR (decS2 P p) 0 p.k) (.seq (restKeys P p)
+      (.seq (ifOk (rest P p)) (.block [.mov .eax (.mem (at_ .esi oOK))])))))
 
 end
 

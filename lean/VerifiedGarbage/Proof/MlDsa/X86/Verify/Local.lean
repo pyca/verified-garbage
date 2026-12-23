@@ -2,6 +2,10 @@ module
 
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Base
 public import VerifiedGarbage.Proof.MlKem.X86.DecapsCmp
+public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Entry
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.Rc2.PairMem
+import VerifiedGarbage.Proof.MlKem.X86.AddSub
 import VerifiedGarbage.Proof.MlKem.X86.CheckEkBody
 import VerifiedGarbage.Proof.MlKem.X86.TopLocal
 import VerifiedGarbage.Proof.MlKem.X86.TopSeq
@@ -99,6 +103,31 @@ theorem nil_piece {Pre : State → Prop} {Pub : State → State → Prop} {A B :
     (h : ∀ s₀ s, Pre s₀ → A s₀ s → B s₀ s) : Piece Pre Pub A B (.block []) :=
   ⟨fun s₀ s h₀ ha => WP.block_nil_iff.mpr (h s₀ s h₀ ha), fun _ _ _ _ _ => RelCT.nil fun _ _ _ => trivial⟩
 
+/-- A word of `scratch` tested. -/
+theorem test_piece (b : State → Bool) (o : Nat) (hc : Y.ok ⟨Y.sc, o, 4⟩ = true) {ht : Taint.Hint VG.X86.Taint.T}
+    (tt : (VG.X86.taint.check (τr [.esi]) (.block [.mov .eax (.mem (at_ .esi o)), .alu .test .eax (.reg .eax)])
+      ht).isSome = true)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
+    (hA' : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → A s₀ s')
+    (hb : ∀ s₀ s, TPre Y s₀ → A s₀ s → (s.mem.readW (Buf.addr s₀ ⟨Y.sc, o, 4⟩) 32 != 0) = b s₀) :
+    Piece (TPre Y) (TPub Y lk) A (fun s₀ s₁ => A s₀ s₁ ∧ s₁.zf = some (!b s₀))
+      (.block [.mov .eax (.mem (at_ .esi o)), .alu .test .eax (.reg .eax)]) := by
+  refine Piece.taint [.esi] (fun s₀ s hp ha => ?_) (fun s₀ s₀' s s' hp _ hq ha ha' r hr => ?_) tt
+  · have h := hA s₀ s hp ha
+    have hinR : InRegions (s.rd ++ s.wr) (Buf.addr s₀ ⟨Y.sc, o, 4⟩) 4 := by
+      have := Buf.inRegR hp hc h.rd h.wr (o := 0) (n := 4) (Nat.le_refl _)
+      simpa using this
+    have ea : s.ea (at_ .esi o) = Buf.addr s₀ ⟨Y.sc, o, 4⟩ := by simp only [State.ea, at_]; rw [h.esi]
+    refine wp_movm' (by rw [ea]; exact hinR) fun s₁ o₁ v₁ => ?_
+    have h₁ := h.only o₁ (by decide) (by decide)
+    refine Wp.wp_test fun s₂ f₂ z₂ => WP.block_nil_iff.mpr ⟨hA' s₀ s s₂ hp ha
+      (h₁.same (by rw [f₂.gpr]) (by rw [f₂.gpr]) f₂.rd f₂.wr f₂.mem) (by rw [f₂.mem, o₁.mem]), ?_⟩
+    rw [z₂, v₁, ea, BitVec.and_self, ← hb s₀ s hp ha]
+    simp [bne]
+  · simp only [List.mem_singleton] at hr
+    subst hr
+    rw [(hA _ _ hp ha).esi, (hA _ _ ‹_› ha').esi, hq.sc hp]
+
 theorem ifOk_piece {c : Prog isa} (b : State → Bool) (hc : Y.ok (accB Y) = true) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esi]) (.block [.mov .eax (.mem (at_ .esi oACC)), .alu .test .eax (.reg .eax)])
       ht).isSome = true)
@@ -110,25 +139,111 @@ theorem ifOk_piece {c : Prog isa} (b : State → Bool) (hc : Y.ok (accB Y) = tru
     (he : ∀ s₀ s, TPre Y s₀ → A s₀ s → b s₀ = false → B s₀ s) :
     Piece (TPre Y) (TPub Y lk) A B (ifOk c) := by
   unfold ifOk
-  refine Piece.seq (B := fun s₀ s₁ => A s₀ s₁ ∧ isa.eval .ne s₁ = some (b s₀))
-    (Piece.taint [.esi] (fun s₀ s hp ha => ?_) (fun s₀ s₀' s s' hp _ hq ha ha' r hr => ?_) tt)
-    (Piece.ite b (fun _ _ _ h => h.2) hbp (ht.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)
+  refine Piece.seq (test_piece b oACC hc tt hA hA' hb)
+    (Piece.ite b (fun s₀ s₁ _ h => ?_) hbp (ht.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)
       (nil_piece fun s₀ s hp h => he s₀ s hp h.1.1 h.2))
+  show s₁.zf.map (!·) = _
+  rw [h.2]; cases b s₀ <;> rfl
+
+/-- `ifNoKeys`, with `b` whether `Â` is given. -/
+theorem ifNoKeys_piece {c : Prog isa} (b : State → Bool) (hc : Y.ok ⟨Y.sc, oKEYS, 4⟩ = true)
+    {ht : Taint.Hint VG.X86.Taint.T}
+    (tt : (VG.X86.taint.check (τr [.esi]) (.block [.mov .eax (.mem (at_ .esi oKEYS)), .alu .test .eax (.reg .eax)])
+      ht).isSome = true)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
+    (hA' : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → A s₀ s')
+    (hb : ∀ s₀ s, TPre Y s₀ → A s₀ s → (s.mem.readW (Buf.addr s₀ ⟨Y.sc, oKEYS, 4⟩) 32 != 0) = b s₀)
+    (hbp : ∀ s₀ s₀', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → b s₀ = b s₀')
+    (ht : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ b s₀ = false) B c)
+    (he : ∀ s₀ s, TPre Y s₀ → A s₀ s → b s₀ = true → B s₀ s) :
+    Piece (TPre Y) (TPub Y lk) A B (ifNoKeys c) := by
+  unfold ifNoKeys
+  exact Piece.seq (test_piece b oKEYS hc tt hA hA' hb)
+    (Piece.ite (fun s₀ => !b s₀) (fun _ _ _ h => h.2) (fun _ _ hp hp' hq => by rw [hbp _ _ hp hp' hq])
+      (ht.mono (fun _ _ _ h => ⟨h.1.1, by simpa using h.2⟩) fun _ _ _ h => h)
+      (nil_piece fun s₀ s hp h => he s₀ s hp h.1.1 (by simpa using h.2)))
+
+/-! ## A branch on the flag of a matrix key -/
+
+/-- Whether the matrix key at argument 0, whose encoding has `len` bytes, has rows. -/
+def flagB (len : Nat) (s₀ : State) : Bool := Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) != 0
+
+theorem ifFlag_piece {len : Nat} {t e : Prog isa} (hok : Y.ok ⟨0, len, 8⟩ = true) (hro : Y.awr 0 = false)
+    {h₁ h₂ : Taint.Hint VG.X86.Taint.T}
+    (t₁ : (VG.X86.taint.check (τr [.esp]) (.block [.mov .eax (.mem (at_ .esp 20))]) h₁).isSome = true)
+    (t₂ : (VG.X86.taint.check (τr [.eax]) (.block [.mov .eax (.mem (at_ .eax len)), .alu .test .eax (.reg .eax)])
+      h₂).isSome = true)
+    (hA : ∀ s₀ s, TPre Y s₀ → A s₀ s → Ctx Y s₀ s)
+    (hA' : ∀ s₀ s s', TPre Y s₀ → A s₀ s → Ctx Y s₀ s' → s'.mem = s.mem → A s₀ s')
+    (h01 : ∀ s₀ s, TPre Y s₀ → A s₀ s → Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) = 0 ∨
+      Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64) = 1)
+    (hbp : ∀ s₀ s₀', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → flagB len s₀ = flagB len s₀')
+    (ht : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ flagB len s₀ = true) B t)
+    (he : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ flagB len s₀ = false) B e) :
+    Piece (TPre Y) (TPub Y lk) A B (ifFlag len t e) := by
+  unfold ifFlag
+  have hn : 0 < Y.n := (Lay.ok_iff.mp hok).1
+  refine Piece.seq (B := fun s₀ s => A s₀ s ∧ s.gpr .eax = arg s₀ 0)
+    (Piece.taint [.esp] (fun s₀ s hp ha => ?_) (fun s₀ s₀' s s' hp _ hq ha ha' r hr => ?_) t₁)
+    (Piece.seq (B := fun s₀ s => A s₀ s ∧ s.zf = some (!flagB len s₀))
+      (Piece.taint [.eax] (fun s₀ s hp ha => ?_) (fun s₀ s₀' s s' hp _ hq ha ha' r hr => ?_) t₂)
+      (Piece.ite (flagB len) (fun s₀ s _ h => ?_) hbp (ht.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)
+        (he.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)))
   · have h := hA s₀ s hp ha
-    have hinR : InRegions (s.rd ++ s.wr) (Buf.addr s₀ (accB Y)) 4 := by
-      have := Buf.inRegR hp hc h.rd h.wr (o := 0) (n := 4) (Nat.le_refl _)
+    have ea : s.ea (at_ .esp 20) = argAddr s₀ 0 := h.argEa (i := 0)
+    refine wp_movm' (by rw [ea]; exact h.argIn hp hn) fun s₁ o₁ v₁ => WP.block_nil_iff.mpr ?_
+    exact ⟨hA' s₀ s s₁ hp ha (h.only o₁ (by decide) (by decide)) o₁.mem, by rw [v₁, ea, h.argw hp hn]⟩
+  · simp only [List.mem_singleton] at hr
+    subst hr
+    rw [(hA _ _ hp ha).esp, (hA _ _ ‹_› ha').esp, hq.E1]
+  · obtain ⟨ha, hx⟩ := ha
+    have h := hA s₀ s hp ha
+    have ea : s.ea (at_ .eax len) = Buf.addr s₀ ⟨0, len, 8⟩ := by simp only [State.ea, at_, hx, Buf.addr, Buf.ptr]
+    have hin : InRegions (s.rd ++ s.wr) (Buf.addr s₀ ⟨0, len, 8⟩) 4 := by
+      have := Buf.inRegR hp hok h.rd h.wr (o := 0) (n := 4) (show 0 + 4 ≤ 8 by decide)
       simpa using this
-    have ea : s.ea (at_ .esi oACC) = Buf.addr s₀ (accB Y) := by simp only [State.ea, at_]; rw [h.esi]
-    refine wp_movm' (by rw [ea]; exact hinR) fun s₁ o₁ v₁ => ?_
+    refine wp_movm' (by rw [ea]; exact hin) fun s₁ o₁ v₁ => ?_
     have h₁ := h.only o₁ (by decide) (by decide)
     refine Wp.wp_test fun s₂ f₂ z₂ => WP.block_nil_iff.mpr ⟨hA' s₀ s s₂ hp ha
       (h₁.same (by rw [f₂.gpr]) (by rw [f₂.gpr]) f₂.rd f₂.wr f₂.mem) (by rw [f₂.mem, o₁.mem]), ?_⟩
-    show s₂.zf.map (!·) = _
-    rw [z₂, v₁, ea, BitVec.and_self, ← hb s₀ s hp ha]
-    rfl
+    have e : s.mem.readW (Buf.addr s₀ ⟨0, len, 8⟩) 32 =
+        (Spec.MlDsa.matrixKeyFlag len s₀.mem ((arg s₀ 0).setWidth 64)).extractLsb' 0 32 := by
+      rw [Spec.MlDsa.matrixKeyFlag, VG.Proof.Rc2.Word32.readW64_lo, ← Buf.addr_eq hp hok]
+      exact Mem.readW_congr fun i hi => h.ro hp (b := ⟨0, len, 8⟩) hok hro (Nat.lt_of_lt_of_le hi (show 32 / 8 ≤ 8 by decide))
+    rw [z₂, v₁, ea, BitVec.and_self, e, flagB]
+    rcases h01 s₀ s hp ha with h | h <;> rw [h] <;> rfl
   · simp only [List.mem_singleton] at hr
     subst hr
-    rw [(hA _ _ hp ha).esi, (hA _ _ ‹_› ha').esi, hq.sc hp]
+    rw [ha.2, ha'.2, hq.2.1 0 hn]
+  · show s.zf.map (!·) = _
+    rw [h.2]; cases flagB len s₀ <;> rfl
+
+/-! ## `esi`, at the start of the body -/
+
+/-- The bytes of a buffer, after the leaf's push, as on entry. -/
+theorem p0_keep {s₀ : State} (hp : TPre Y s₀) {b : Buf} (hb : Y.ok b = true) :
+    ∀ i < b.len, (P0 s₀).mem (b.addr s₀ + BitVec.ofNat 64 i) = s₀.mem (b.addr s₀ + BitVec.ofNat 64 i) := by
+  obtain ⟨h₁, -, -⟩ := Lay.ok_iff.mp hb
+  exact VG.Proof.MlKem.bytes_frame (VG.Proof.MlKem.X86.P0_mem hp.E0_big) (fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact (((hp.stk_a _ h₁).sub_left hp.frame_sub).sub_right (Buf.sub hp hb)).symm)
+    (by have := Buf.fit hp hb; omega_using [this])
+
+/-- `esi ← scratch`, which leaves memory as it is. -/
+theorem ldscM_piece {ht : Taint.Hint VG.X86.Taint.T}
+    (tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (at_ .esp (20 + 4 * Y.sc)))]) ht).isSome = true) :
+    Piece (TPre Y) (TPub Y lk) (fun s₀ s => s = P0 s₀) (fun s₀ s => Ctx Y s₀ s ∧ s.mem = (P0 s₀).mem)
+      (.block [.mov .esi (.mem (at_ .esp (20 + 4 * Y.sc)))]) := by
+  refine Piece.taint [.esp] (fun s₀ s hp e => ?_) (fun s₀ s₀' s s' _ _ hq e e' r hr => ?_) tt
+  · subst e
+    have ea : (P0 s₀).ea (at_ .esp (20 + 4 * Y.sc)) = argAddr s₀ Y.sc := P0_argAddr s₀ Y.sc
+    refine wp_movm' (by rw [ea]; exact P0_argIn hp.sc_lt hp.sp' hp.gwr) fun s₁ o₁ v₁ => WP.block_nil_iff.mpr ?_
+    refine ⟨⟨by rw [o₁.gpr _ (by decide)], o₁.rd, o₁.wr, ?_, by rw [o₁.mem]; exact Frame.refl _ _⟩, o₁.mem⟩
+    rw [v₁, ea]
+    exact P0_arg hp.E0_big hp.sc_lt hp.sp' (by rw [hp.fr16]; exact hp.stk_g.sub_left hp.frame_sub)
+  · simp only [List.mem_singleton] at hr
+    subst hr
+    rw [e, e', P0_esp, P0_esp, hq.1]
 
 /-! ## The result ANDed with an equality -/
 

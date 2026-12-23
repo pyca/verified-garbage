@@ -2,22 +2,23 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
-public import VerifiedGarbage.Spec.MlDsa
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa{44,65,87}_verify_with_cache`
 
-`verify(pk = rdi, mu = rsi, sig = rdx, scratch = rcx, prepared = r8) -> eax`:
+`verify(pk = rdi, mu = rsi, sig = rdx, scratch = rcx, matrix = r8) -> eax`:
 `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with the message
 representative `μ` given (`verifyMu`), for the parameter set `p`, as calls of
 the primitives `P` and of the sponge functions (`Frag.lean`). It keeps
-`scratch` in `rbx`, `pk` in `rbp`, `mu` in `r12` and `sig` in `r13`, and its
-result so far in `r15`; it saves its caller's values of them (and of `r14`)
-in `scratch`, and `prepared` at `FL`. If `prepared ≠ 0`, `pk` is a prepared
-key (`Spec.MlDsa.PreparedPublicKey`), whose polynomials `NTT(t₁[r] · 2ᵈ)`
-step 4 copies instead of computing them (`keyRow`).
-`vg_mldsa{44,65,87}_verify` (`entry`) calls it with `prepared = 0`.
+`scratch` in `rbx`, `pk` in `r14`, `mu` in `r12` and `sig` in `r13`, and its
+result so far in `r15`; it saves its caller's values of them (and of `rbp`)
+in `scratch`, and `matrix` at `FL`. If `matrix ≠ 0`, `pk` is a matrix key with
+its rows (`Spec.MlDsa.MatrixPublicKey`): step 3 then samples no `Â`, and step
+4 takes `Â` and the polynomials `NTT(t₁[r] · 2ᵈ)` from the key (`keyRow`).
+`vg_mldsa{44,65,87}_verify` (`entry`) calls it with `matrix = 0`, and
+`vg_mldsa{44,65,87}_verify_prepared_matrix` with the flag of its key.
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ` to polynomials
    `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `r15` is its result, and it
@@ -99,27 +100,35 @@ last eight entries, `kℓ - 8, …, kℓ - 1`, sampling again some done already.
 abbrev aTail (cl : Caller := direct) : Prog isa := seqR (fun _ => aOct P p (p.k * p.ℓ - 8) cl) 0 ((p.k * p.ℓ % 8 + 7) / 8)
 
 /-- `ρ` to the eight seeds of `SB8`. -/
-def rhos : Prog isa := seqR (fun k => Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * k)) (.rbp, 0) 32) 0 8
+def rhos : Prog isa := seqR (fun k => Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * k)) (.r14, 0) 32) 0 8
 
-/-- `ρ` to `SB8`, `Â`, and `c`. -/
+/-- `ρ` to `SB8`, and `Â`. -/
+def matrix (cl : Caller := direct) : Prog isa :=
+  .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 8)) (aTail P p cl))
+
+/-- `Â`, unless the key has it (the flag is set), and `c`. -/
 def samples (cl : Caller := direct) : Prog isa :=
-  .seq rhos (.seq (seqR (aGrp P p · cl) 0 (p.k * p.ℓ / 8)) (.seq (aTail P p cl)
-    (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC)))
+  .seq (.seq (.block testFlag) (.ite .ne (.block []) (matrix P p cl)))
+    (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s] - ĉ NTT(t₁[r] · 2ᵈ)` to `W`. -/
 def dot (r : Nat) (cl : Caller := direct) : Prog isa :=
   dotAt P (p.ℓ + 1) pW (pT p.ℓ r) pN cl
 
-/-- `NTT(t₁[r] · 2ᵈ)` to `T`: copied from the prepared key after the encoded key
-at `pk` if the flag is set, and otherwise unpacked from `pk` and transformed. -/
+/-- Where row `r` of a matrix key is: `NTT(t₁[r] · 2ᵈ)`, then `Â[r, 0], …, Â[r, ℓ - 1]`. -/
+def pKey (r : Nat) : Ptr := (.r14, matrixKeyRows p.pkLen + 1024 * ((p.ℓ + 1) * r))
+
+/-- `Σₛ Â[r, s] ẑ[s] - ĉ NTT(t₁[r] · 2ᵈ)` to `W`: from the key's row if the flag
+is set, and otherwise from the row sampled, with `t₁[r]` unpacked from `pk`,
+and transformed, to `T`. -/
 def keyRow (r : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (.block testFlag) (.ite .ne (Impl.MlDsa.X86_64.Sign.copy (pT p.ℓ r) (.rbp, p.pkLen + 1024 * r) 1024)
-    (.seq (unpackT1At P (.rbp, 32 + 320 * r) (pT p.ℓ r) cl) (nttAt P (pT p.ℓ r) cl)))
+  .seq (.block testFlag) (.ite .ne (dotAt P (p.ℓ + 1) pW (pKey p r) pN cl)
+    (.seq (.seq (unpackT1At P (.r14, 32 + 320 * r) (pT p.ℓ r) cl) (nttAt P (pT p.ℓ r) cl)) (dot P p r cl)))
 
 /-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) (cl : Caller := direct) : Prog isa :=
-  .seq (keyRow P p r cl) (.seq (dot P p r cl) (.seq (invNttAt P pW cl)
-    (useHintPackAt P (pH r) pW p.γ₂ (sc (oB + w1Len p * r)) (w1Len p) cl)))
+  .seq (keyRow P p r cl) (.seq (invNttAt P pW cl)
+    (useHintPackAt P (pH r) pW p.γ₂ (sc (oB + w1Len p * r)) (w1Len p) cl))
 
 /-- 0 to `N`, masking it by 0. -/
 def zeroN : Prog isa := .seq (.block [.mov32 .rax (.imm 0)]) (mask pN)
@@ -183,9 +192,9 @@ def Prims.lea (P : Prims) : Prims :=
     pad := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_pad_scratch" ++ P.ksfx) P.pad
     squeeze := VG.Impl.ForwardCall.X86_64.leaCall ("vg_keccak_squeeze_scratch" ++ P.ksfx) P.squeeze }
 
-/-- An entry of the verification function `c` on `μ`, named `n`: `r8 ← flag`,
-then a call of `c` with the arguments as they are. -/
-def entry (n : String) (c : Prog isa) (flag : Nat) : Prog isa :=
-  .seq (.block [.mov32 .r8 (.imm (BitVec.ofNat 32 flag))]) (.call n c)
+/-- An entry of the verification function `c` on `μ`, named `n`: `r8` is the
+flag of the key at `rdi`, then a call of `c` with the arguments as they are. -/
+def entry (n : String) (c : Prog isa) (key : KeyForm) (p : Params) : Prog isa :=
+  .seq (.block (flagAt .r8 .rdi p.pkLen key)) (.call n c)
 
 end VG.Impl.MlDsa.X86_64.Verify

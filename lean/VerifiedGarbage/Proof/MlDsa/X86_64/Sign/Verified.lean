@@ -63,7 +63,8 @@ section
 
 Two runs of `ExpandA` with the same `ρ` compute the same results of
 `vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_ntt_poly8`, so they agree on `r15`
-(`RA`), and leak the same (`expandA_tr`).
+(`RA`), and leak the same (`expandA_tr`); so do two runs that copy `Â` from the
+rows of their keys (`matrix_tr`).
 -/
 
 @[expose] public section
@@ -170,6 +171,47 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc 
   rw [Nat.zero_add, t2] at hT
   exact RelCT.mono hT (fun x y h => RR.mono h (fun σ s h => h.le t1) id) fun x y h => RR.mono h (fun σ s h => h.ia) id
 
+/-- Two runs agree on the flag: whether they copy `Â` from the key's rows or sample it. -/
+theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) (hm : mxChk p = true)
+    (hk : pkChk p = true) :
+    RelCT isa (RR p D SL (fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1) fun _ _ => True)
+      (Impl.MlDsa.X86_64.Sign.matrix P p) (RA p D SL (p.k * p.ℓ)) := by
+  obtain ⟨-, -, hin, -⟩ := pkChk_spec hk
+  unfold Impl.MlDsa.X86_64.Sign.matrix
+  refine RelCT.seq (R := RR p D SL (fun σ s => (St p D SL σ s ∧ s.gpr .r15 = 1) ∧ s.zf = some (σ.gpr .r9 == 0)) fun _ _ => True)
+    (stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (testFlag_ok (D := D) h.1.top (h.1.lay.iR hin))
+        fun s1 ⟨hP1, hcs, _, hz⟩ => ⟨⟨⟨h.1.step hP1 (mxChk_spec hm).2, (hcs _ (by decide)).trans h.2⟩, hz⟩, trivial⟩)
+      (block_tr (rs := [.rbx]) rfl fun x y h r hr => by
+        simp only [List.mem_singleton] at hr; subst hr
+        exact (h.lrel fun _ _ h => h.1).regs (.rbx, scrLen p) (by simp [sgR, sgW]))
+      fun _ _ _ _ _ _ _ _ => trivial) ?_
+  refine RelCT.ite (fun x y h => ?_) ?_ ?_
+  · obtain ⟨⟨σ₁, σ₂, _, _, hpub, ⟨_, z₁⟩, ⟨_, z₂⟩⟩, _⟩ := h
+    show x.zf.map (!·) = y.zf.map (!·)
+    rw [z₁, z₂, hpub.1.2.2.2.2.2.2.2]
+  · refine RelCT.mono (seqR_tr (R := fun r => RR p D SL (fun σ s => IRow p D SL r σ s ∧ σ.gpr .r9 ≠ 0) fun _ _ => True) p.k 0
+        fun r _ hr => ?_) (fun x y ⟨⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩, _⟩, hb⟩ => ?_) fun x y h => ?_
+    · have hr' : r < p.k := by omega_using [hr]
+      obtain ⟨-, -, -, h0, hn, hd, hs, hsr⟩ := copyChk_spec ((mxChk_spec hm).1 r hr').1
+      exact stepRR (F := fun _ _ => True)
+        (fun σ s hpre h => WP.mono (copyRow_ok hpre h.2 hP.hD' hm hk hr' h.1) fun _ h' => ⟨⟨h', h.2⟩, trivial⟩)
+        (copy_tr h0 hn hd hs hsr fun x y h =>
+          ⟨(h.lrel fun _ _ h => h.1.1.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]),
+            (h.lrel fun _ _ h => h.1.1.st).regs (.rbp, p.skLen) (by simp [sgR, sgW])⟩)
+        fun _ _ _ _ _ _ _ _ => trivial
+    · have hb' : x.zf.map (!·) = some true := hb
+      rw [z₁] at hb'
+      have f₁ : σ₁.gpr .r9 ≠ 0 := by simpa using hb'
+      have start : ∀ {σ s}, St p D SL σ s ∧ s.gpr .r15 = 1 → IRow p D SL 0 σ s := fun h =>
+        ⟨⟨h.1, .inr h.2, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
+          fun h0 => absurd (h0.symm.trans h.2) (by decide)⟩, h.2⟩
+      exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨start i₁, f₁⟩, ⟨start i₂, hpub.1.2.2.2.2.2.2.2 ▸ f₁⟩⟩, trivial⟩
+    · rw [Nat.zero_add] at h
+      obtain ⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨i₁, _⟩, ⟨i₂, _⟩⟩, _⟩ := h
+      rw [Nat.mul_comm p.k]
+      exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.1, i₂.1⟩, i₁.2.trans i₂.2.symm⟩
+  · exact RelCT.mono (expandA_tr hP hc) (fun x y ⟨h, _⟩ => RR.mono h (fun _ _ h => h.1) id) fun _ _ h => h
+
 end VG.Proof.MlDsa.X86_64.Sign
 
 end
@@ -181,7 +223,7 @@ end
 
 Two runs whose entry states agree on `signK`'s public data (`signLeak` among
 them) leak the same: the prologue and the return only the pointers, `ExpandA`
-only `ρ` (`expandA_tr`), and the rest what `signLeak` says after `ρ`, on
+only `ρ` (`matrix_tr`), and the rest what `signLeak` says after `ρ`, on
 which they agree once `ExpandA` finished (`pub_leq`, `rest_tr`).
 -/
 
@@ -231,7 +273,7 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
     (block_tr (rs := [.r8]) rfl fun x y ⟨⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩, _⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr h₁ h₂
       exact hpub.1.2.2.2.2.1)) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h) ?_
-  refine RelCT.seq (expandA_tr hP ha) ?_
+  refine RelCT.seq (matrix_tr hP ha (mxChk_ok h3) (pkChk_ok h3)) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) ?_
     (VG.Proof.MlKem.X86_64.taintRel [.rbx] (fun x y h => h) (by taint_decide))
   unfold ifOk

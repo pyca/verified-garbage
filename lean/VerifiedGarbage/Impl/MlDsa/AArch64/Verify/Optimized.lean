@@ -20,10 +20,12 @@ def forward (a : Ptr) : Prog isa :=
 def inverse (a : Ptr) : Prog isa :=
   callAt "vg_mldsa_montgomery_inv_ntt" Inverse.staticCode [(.x0,.ptr a)]
 
-/-- `t̂ · NTT(-c) + Σₛ Â[r, s] ẑ[s]`. -/
-def dot (p : Params) (r : Nat) : Prog isa :=
+/-- `t̂ · NTT(-c) + Σₛ Â[r, s] ẑ[s]`, with `t̂`, then row `r` of `Â`, at `a`. -/
+def dotAt (p : Params) (a : Ptr) : Prog isa :=
   callAt ("vg_mldsa_montgomery_dot"++toString (p.ℓ+1)) (MontDot.dot (p.ℓ+1))
-    [(.x0,.ptr (wP p)),(.x1,.ptr (tP p r)),(.x2,.ptr (nP p))]
+    [(.x0,.ptr (wP p)),(.x1,.ptr a),(.x2,.ptr (nP p))]
+
+def dot (p : Params) (r : Nat) : Prog isa := dotAt p (tP p r)
 
 /-- `0` to `-c`'s polynomial. -/
 def zeroN (p : Params) : Prog isa := .seq (.block [.movz .x .x0 0 0]) (mask (nP p))

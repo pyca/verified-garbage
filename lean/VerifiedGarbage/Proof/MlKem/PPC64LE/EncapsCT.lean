@@ -618,7 +618,7 @@ theorem setupH_ok :
       Lay.covers w0 (o := o) (l := 8) (by simp only [lay, Lay.size, List.getD_cons_zero]; omega_using [scr, h₂]) _ _
         ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [encapsHSetup, WP.block_append_iff]
-  refine WP.mono (topSave_ok' (.inr (.inr rfl)) rfl hw) fun s₁ ⟨sav, fr, g₁, lr₁, rd₁, wr₁, sp₁⟩ => ?_
+  refine WP.mono (topSave_ok' (.inr (.inr (.inr rfl))) rfl hw) fun s₁ ⟨sav, fr, g₁, lr₁, rd₁, wr₁, sp₁⟩ => ?_
   have g3 : s₁.gpr .r3 = s₀.gpr .r3 := g₁ _ (by decide)
   have g4 : s₁.gpr .r4 = s₀.gpr .r4 := g₁ _ (by decide)
   have g5 : s₁.gpr .r5 = s₀.gpr .r5 := g₁ _ (by decide)

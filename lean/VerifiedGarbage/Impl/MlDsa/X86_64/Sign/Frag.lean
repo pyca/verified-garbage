@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.KeyForm
 public import VerifiedGarbage.Impl.MlKem.X86_64.Common
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 public import VerifiedGarbage.Impl.ICall
@@ -21,6 +22,17 @@ proofs hold for any code that meets their contracts.
 -/
 
 @[expose] public section
+
+namespace VG.Impl.MlDsa.X86_64
+
+open VG.X86_64
+
+/-- `d` is the flag of the key of this form at `key`, whose encoding has `len` bytes: 0 if it has none. -/
+def flagAt (d key : Reg) (len : Nat) : KeyForm → List Instr
+  | .encoded => [.mov32 d (.imm 0)]
+  | .matrix => [.mov d (.mem (VG.Impl.MlKem.X86_64.at_ key len))]
+
+end VG.Impl.MlDsa.X86_64
 
 namespace VG.Impl.MlDsa.X86_64.Sign
 

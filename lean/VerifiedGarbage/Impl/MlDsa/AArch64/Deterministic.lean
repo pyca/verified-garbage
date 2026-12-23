@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Fn
 
 `sign_message_deterministic(sk = x0, msg = x1, msg_len = x2, ctx = x3,
 ctx_len = x4, sig = x5, scratch = x6) -> w0` (and
-`sign_message_prepared_deterministic`, the same with a prepared key): FIPS
+`sign_message_prepared_deterministic_matrix`, the same with a matrix key): FIPS
 204's deterministic variant of `ML-DSA.Sign` (Algorithm 2, line 5,
 `rnd ← {0}³²`). It moves `scratch` to `x7` and `sig` to `x6`, where
 `sign_message` takes them, and puts in `x5`, its `rnd`, the address of a
@@ -31,10 +31,10 @@ def setup : List Instr :=
   [.addImm .x .x7 .x6 0, .addImm .x .x6 .x5 0, .adrSym .x5 "VG_MLDSA_ZERO_RND"]
 
 /-- `vg_<module>_sign_message_deterministic`, or
-`vg_<module>_sign_message_prepared_deterministic`: `setup`, then
+`vg_<module>_sign_message_prepared_deterministic_matrix`: `setup`, then
 `Fn.signMessage`'s entry and call of its core. -/
-def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (prepared : Bool) (frames : Impl.Frame.AArch64.Frames := .rust) :
+def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) :
     Prog isa :=
-  emitted frames 224 (.seq (.block setup) (signMessageEntry frames c p module prepared))
+  emitted frames 224 (.seq (.block setup) (signMessageEntry frames c p module key))
 
 end VG.Impl.MlDsa.AArch64.Deterministic

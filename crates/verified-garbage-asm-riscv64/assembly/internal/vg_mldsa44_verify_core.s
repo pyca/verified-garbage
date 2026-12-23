@@ -11,7 +11,7 @@ vg_mldsa44_verify_core:
 	sd ra, 8(sp)
 	addi a4, a0, 0
 	addi a5, zero, 0
-	call {vg_mldsa44_verify_with_cache}
+	call {vg_mldsa44_verify_with_rows}
 	ld ra, 8(sp)
 	addi sp, sp, 16
 	ret

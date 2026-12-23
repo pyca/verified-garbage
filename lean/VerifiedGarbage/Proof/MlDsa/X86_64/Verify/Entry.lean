@@ -137,7 +137,7 @@ theorem glue_ok' {as : List (Reg × Arg)} (hok : ∀ a ∈ as, a.2.Ok ∧ a.1 �
 /-! ## What a piece leaves -/
 
 /-- The registers the function keeps the addresses of its buffers in. -/
-abbrev bases : List Reg := [.rbx, .rbp, .r12, .r13]
+abbrev bases : List Reg := [.rbx, .r14, .r12, .r13]
 
 /-- The registers of the buffers the function writes (`scratch`): a buffer
 it only reads may overlap another such buffer, but not one of these. -/

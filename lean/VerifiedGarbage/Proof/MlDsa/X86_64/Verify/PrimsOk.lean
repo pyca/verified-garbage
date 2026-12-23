@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.Arith.Representation
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Verify.Entry
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 public import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
@@ -41,6 +42,13 @@ theorem KeccakOk.of_permutation {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
     (hs : P.squeeze = Impl.Sha3.X86_64.Stream.squeezeWith Q.callee) : KeccakOk P := by
   rw [KeccakOk, ha, hp, hs]; exact Proof.MlKem.X86_64.SpongeOk.of_permutation Q
 
+/-- `rejNTT8Contract`, and that the result is whether each seed has 256 coefficients in its
+first 1008 bytes of output (`Rej8.rej8Res`): so a function of the seeds alone. -/
+def rej8K : Contract isa :=
+  { rejNTT8Contract X86_64.abi 24 with
+    post := fun s s' => (rejNTT8Contract X86_64.abi 24).post s s' ∧
+      (s'.gpr .rax).setWidth 32 = Rej8.rej8Res s.mem (s.gpr .rdi) }
+
 /-- Implementations of the primitives, correct and constant time. -/
 structure PrimsOk (P : Prims) : Prop where
   ntt : CalleeOk P.ntt (nttContract X86_64.abi 16)
@@ -55,6 +63,7 @@ structure PrimsOk (P : Prims) : Prop where
   normLt : CalleeOk P.normLt (normLtContract X86_64.abi 16)
   rej8 : CalleeOk P.rej8 (rejNTT8Contract X86_64.abi 24)
   rej8Ret : RetPub (rejNTT8Contract X86_64.abi 24) P.rej8
+  rej8Val : ∀ s, rej8K.pre s → ∃ t s', Exec isa P.rej8 s t s' ∧ abiPreserved s s' ∧ rej8K.post s s'
   keccak : KeccakOk P
 
 /-- What holds of `vg_mldsa_dot5`, `6` and `8` holds of `P.dot c` for any `c`. -/

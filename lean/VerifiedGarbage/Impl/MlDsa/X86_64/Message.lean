@@ -7,8 +7,8 @@ public import VerifiedGarbage.Spec.MlDsa.Contract
 # ML-DSA on x86-64: `vg_mldsa{44,65,87}_sign_message` and `_verify_message_cached`
 
 `sign_message(sk = rdi, msg = rsi, msg_len = rdx, ctx = rcx, ctx_len = r8,
-rnd = r9, sig = [rsp + 8], scratch = [rsp + 16]) -> eax` (and `sign_message_prepared`, the same
-with a prepared key) and
+rnd = r9, sig = [rsp + 8], scratch = [rsp + 16]) -> eax` (and `sign_message_prepared_matrix`, the
+same with a matrix key) and
 `verify_message_cached(pk = rdi, msg = rsi, msg_len = rdx, ctx = rcx,
 ctx_len = r8, sig = r9, scratch = [rsp + 8], tr = [rsp + 16]) -> eax`:
 `ML-DSA.Sign` and `ML-DSA.Verify` (FIPS 204 Algorithms 2 and 3), as calls of the sponge functions and of the
@@ -24,11 +24,11 @@ result in `rax`. The 1 KiB after the working space of the function on `μ`
 functions' working space (640 bytes) and `μ` (64 bytes).
 
 * Signing computes `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, with `tr` the 64
-  bytes of `sk` at 64, and calls `vg_mldsa*_sign_with_cache(sk, μ, rnd, sig, scratch, flag)`, with `flag = 1` for a
-  prepared key.
+  bytes of `sk` at 64, and calls `vg_mldsa*_sign_with_cache(sk, μ, rnd, sig, scratch, flag)`, with the
+  key's flag (`flagAt`), which is 0 for an encoded key.
 * Verification computes `μ` likewise from the 64 bytes `tr = H(pk, 64)` at
   `tr`, which its caller keeps, and calls
-  `vg_mldsa*_verify_with_cache(pk, μ, sig, scratch, flag)`, with `flag = 1` for a prepared key.
+  `vg_mldsa*_verify_with_cache(pk, μ, sig, scratch, flag)`, with the key's flag.
 
 Each call's arguments are moved into their registers from the frame (a slot,
 or a slot plus an offset), as immediates, from `rsp` (the two bytes of the
@@ -106,6 +106,11 @@ def setArgs (as : List Arg) : List Instr := (argRegs6.zip as).flatMap fun (d, a)
 /-- A call of `c`, named `n`, with the arguments `as`. -/
 def callA (n : String) (c : Prog isa) (as : List Arg) : Prog isa := .seq (.block (setArgs as)) (.call n c)
 
+/-- A call of `c`, named `n`, with the arguments `as`, the first of them a key of the form `key` whose
+encoding has `len` bytes, and with the key's flag in `d`. -/
+def callK (n : String) (c : Prog isa) (as : List Arg) (d : Reg) (len : Nat) (key : KeyForm) : Prog isa :=
+  .seq (.block (setArgs as)) (.seq (.block (flagAt d .rdi len key)) (.call n c))
+
 /-! ## The sponge -/
 
 /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
@@ -176,21 +181,20 @@ def top (pre : List Instr) (rs : List Reg) (body : Prog isa) : Prog isa :=
     (.ite .b (.seq (.block pre) (.frame (.push rs) (.seq (.block setHdr) body) (.pop .r11 9)))
       (.block [.mov32 .rax (.imm 2)]))
 
-/-- `vg_mldsa*_sign_message` (`flag = 0`) or `vg_mldsa*_sign_message_prepared`
-(`flag = 1`, with a prepared key) for the parameter set `p`, calling the signing
+/-- `vg_mldsa*_sign_message` or `vg_mldsa*_sign_message_prepared_matrix` (by the form of the key, `key`) for the parameter set `p`, calling the signing
 function on `μ` `c`, named `n`, with the flag in `r9`, and hashing with the
 sponge functions `S`. -/
-def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (flag : Nat) : Prog isa :=
+def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
   top [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)] signRegs
     (.seq (muHash S p (.slotOff fKey 64))
-      (callA n c [.slot fKey, aMu p, .slot fRnd, .slot fSig, .slot fScr, .imm flag]))
+      (callK n c [.slot fKey, aMu p, .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key))
 
-/-- `vg_mldsa*_verify_message_cached` (`flag = 0`) or `vg_mldsa*_verify_message_prepared`
-(`flag = 1`, with a prepared key) for the parameter set `p`, calling the
+/-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` (by the form of the
+key, `key`) for the parameter set `p`, calling the
 verification function on `μ` `c`, named `n`, with the flag in `r8`. Every variant shares it, so it
 hashes with the sponge functions in general registers. -/
-def verifyMessageCached (n : String) (c : Prog isa) (p : Params) (flag : Nat) : Prog isa :=
+def verifyMessageCached (n : String) (c : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
   top [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)] verifyRegs
-    (.seq (muHash .scalar p (.slot fRnd)) (callA n c [.slot fKey, aMu p, .slot fSig, .slot fScr, .imm flag]))
+    (.seq (muHash .scalar p (.slot fRnd)) (callK n c [.slot fKey, aMu p, .slot fSig, .slot fScr] .r8 p.pkLen key))
 
 end VG.Impl.MlDsa.X86_64.Message

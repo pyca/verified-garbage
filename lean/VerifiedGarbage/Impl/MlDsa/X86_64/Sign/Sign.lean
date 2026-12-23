@@ -1,30 +1,32 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
-public import VerifiedGarbage.Spec.MlDsa
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 /-!
 # ML-DSA on x86-64: `vg_mldsa{44,65,87}_sign_with_cache`
 
-`sign(sk = rdi, mu = rsi, rnd = rdx, sig = rcx, scratch = r8, prepared = r9) -> eax`:
+`sign(sk = rdi, mu = rsi, rnd = rdx, sig = rcx, scratch = r8, matrix = r9) -> eax`:
 `ML-DSA.Sign_internal(sk, M′, rnd)` (FIPS 204 Algorithm 7) with the message
 representative `μ` given (`Spec.MlDsa.signMu`), for the parameter set `p`,
 as calls of the primitives `P` and the sponge functions (`Frag.lean`). It
 keeps `scratch` in `rbx`, `sk` in `rbp`, `mu` in `r12`, `rnd` in `r13` and
 `sig` in `r14`, and saves its caller's values of them (and of `r15`) in
-`scratch`, and `prepared` at `FL`. If `prepared ≠ 0`, `sk` is a prepared key
-(`Spec.MlDsa.PreparedSecretKey`), whose polynomials `t̂₀` step 2 copies instead
-of computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
-`prepared = 0`.
+`scratch`, and `matrix` at `FL`. If `matrix ≠ 0`, `sk` is a matrix key with its
+rows (`Spec.MlDsa.MatrixSecretKey`), from which steps 1 and 2 copy `Â` and `t̂₀`
+instead of computing them. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
+`matrix = 0`, and `vg_mldsa{44,65,87}_sign_prepared_matrix` with the flag of
+its key.
 
 1. `ρ` (the first 32 bytes of `sk`) to each of the eight seeds at `RS8`, and
    `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for the `kℓ` entries: eight consecutive
    entries at a time (`vg_mldsa_rej_ntt_poly8`, each seed at `RS8` with its
    entry's indices), the last eight sampled again where `8 ∤ kℓ`, with `r15`
    the AND of the results. If one failed (`r15 = 0`), it returns 0 at once.
+   With the rows of a matrix key, `Â` is their copy (`matrix`), and `r15 = 1`.
 2. The tables of `s₁` and `s₂` (`Arith/Small.lean`), from their pieces of
-   `sk`; `t̂₀`, the `NTT` of the `BitUnpack` of its pieces, or, with a prepared
-   key, its copy from it (`t0s`); and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
+   `sk`; `t̂₀`, the `NTT` of the `BitUnpack` of its pieces, or, with the rows of a
+   matrix key, its copy from them (`t0s`); and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
    with the counter `κ` at `KAP`: the commitment (`y ← ExpandMask(ρ″, κ)`:
    four polynomials at a time (`vg_mldsa_expand_mask_poly4`, from the seeds
@@ -60,7 +62,7 @@ namespace VG.Impl.MlDsa.X86_64.Sign
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
-open VG.Spec.MlDsa (Params bitlen q)
+open VG.Spec.MlDsa (Params bitlen matrixKeyRows q)
 
 /-! ## The constants of a parameter set -/
 
@@ -82,6 +84,9 @@ abbrev sLen : Nat := 32 * bitlen (2 * p.η)
 abbrev skS1 (r : Nat) : Nat := 128 + sLen p * r
 abbrev skS2 (i : Nat) : Nat := 128 + sLen p * p.ℓ + sLen p * i
 abbrev skT0 (i : Nat) : Nat := 128 + sLen p * (p.ℓ + p.k) + 416 * i
+
+/-- Polynomial `i` of row `r` of a matrix key: `t̂₀[r]`, then `Â[r, 0], …, Â[r, ℓ - 1]`. -/
+abbrev rowP (r i : Nat) : Ptr := (.rbp, matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + i))
 
 /-- The offsets of `z[r]` and of the hint in `sig`. -/
 abbrev sigZ (r : Nat) : Nat := cLen p + zLen p * r
@@ -119,6 +124,13 @@ end
 
 /-! ## The pieces -/
 
+/-- Where the prologue keeps `r9`, which says whether `sk` has the rows of a matrix key. -/
+def oFL : Nat := 952
+
+/-- The flag at `FL` (the entry's `r9`). -/
+def testFlag : List Instr := [.mov .rax (.mem (at_ .rbx oFL)), .alu .test .rax (.reg .rax)]
+
+
 section
 variable (P : Prims) (p : Params)
 
@@ -138,6 +150,12 @@ any left, the last eight, sampling again some done already. -/
 def expandA : Prog isa :=
   .seq (seqR cpR8 0 8) (.seq (seqR (fun g => sample8 P p (8 * g)) 0 (p.k * p.ℓ / 8))
     (seqR (fun _ => sample8 P p (p.k * p.ℓ - 8)) 0 ((p.k * p.ℓ % 8 + 7) / 8)))
+
+/-- Row `r` of `Â`, from the key's. -/
+def copyRow (r : Nat) : Prog isa := copy (aP p r 0) (rowP p r 1) (1024 * p.ℓ)
+
+/-- `Â`: copied from the key's rows if the flag is set, and otherwise sampled. -/
+def matrix : Prog isa := .seq (.block testFlag) (.ite .ne (seqR (copyRow p) 0 p.k) (expandA P p))
 
 /-- The table of `s₁[r]`. -/
 def decS1 (r : Nat) : Prog isa := smallTableAt P p.η (.rbp, skS1 p r) (s1P p r)
@@ -285,21 +303,14 @@ def output : Prog isa :=
   .seq (copy (.r14, 0) (sc oCT) (cLen p)) (.seq (seqR (packZ P p) 0 p.ℓ)
     (hintBitPackAt P (hP 0) (256 * p.k) p.ω (.r14, sigH p) (p.ω + p.k)))
 
-/-- Where the prologue keeps `r9`, which says whether `sk` is a prepared key. -/
-def oFL : Nat := 952
-
 def pro : List Instr :=
   topPro .r8 [(.rbp, .rdi), (.r12, .rsi), (.r13, .rdx), (.r14, .rcx)] ++ [.store (at_ .r8 oFL) .r9]
 
-/-- The `k` polynomials `t̂₀` of a prepared key, after its encoded key at `sk` and
-its `ŝ₁` and `ŝ₂`, to their slots, which are consecutive. -/
-def copyKey : Prog isa := copy (t0P p 0) (.rbp, p.skLen + 1024 * (p.ℓ + p.k)) (1024 * p.k)
+/-- `t̂₀[r]`, from the key's row `r`. -/
+def copyT0 (r : Nat) : Prog isa := copy (t0P p r) (rowP p r 0) 1024
 
-/-- The flag at `FL` (the entry's `r9`). -/
-def testFlag : List Instr := [.mov .rax (.mem (at_ .rbx oFL)), .alu .test .rax (.reg .rax)]
-
-/-- `t̂₀`: copied from the prepared key if the flag is set, and otherwise decoded from `sk`. -/
-def t0s : Prog isa := .seq (.block testFlag) (.ite .ne (copyKey p) (seqR (decT0 P p) 0 p.k))
+/-- `t̂₀`: copied from the key's rows if the flag is set, and otherwise decoded from `sk`. -/
+def t0s : Prog isa := .seq (.block testFlag) (.ite .ne (seqR (copyT0 p) 0 p.k) (seqR (decT0 P p) 0 p.k))
 
 /-- The tables of `s₁` and `s₂`, `t̂₀` and `ρ″`. -/
 def decode : Prog isa :=
@@ -313,12 +324,12 @@ end
 
 /-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`. -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq (expandA P p) (.seq (ifOk (rest P p)) (.block topEpi)))
+  .seq (.block pro) (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEpi)))
 
-/-- An entry of the signing function `c` on `μ`, named `n`: `r9 ← flag`, then a
-call of `c` with the arguments as they are. -/
-def entry (n : String) (c : Prog isa) (flag : Nat) : Prog isa :=
-  .seq (.block [.mov32 .r9 (.imm (BitVec.ofNat 32 flag))]) (.call n c)
+/-- An entry of the signing function `c` on `μ`, named `n`: `r9` is the flag of
+the key at `rdi`, then a call of `c` with the arguments as they are. -/
+def entry (n : String) (c : Prog isa) (key : KeyForm) (p : Params) : Prog isa :=
+  .seq (.block (flagAt .r9 .rdi p.skLen key)) (.call n c)
 
 /-- The addresses of the functions `ns`, each to the next word from `rsp + o`. -/
 def fillSlots : Nat → List String → List Instr

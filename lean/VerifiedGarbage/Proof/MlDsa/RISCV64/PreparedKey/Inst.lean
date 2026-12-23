@@ -64,6 +64,7 @@ import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Keep
 meta import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.MlDsa.RISCV64.Verify.Row
+import VerifiedGarbage.Proof.MlDsa.RISCV64.CacheCopy
 import VerifiedGarbage.Proof.MlDsa.Verify.Final
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
@@ -483,7 +484,7 @@ theorem ball_m {σ : State} :
     show ix Reg.s11 ∈ vWb by decide, by vsep hF, by vsep hF, by vsep hF, hF.ball.1,
     ⟨by rcases hF.ct with e | e | e <;> omega_using [e], by rcases hF.ct with e | e | e <;> omega_using [e], hF.ball.2⟩, by valsep, by valsep⟩
 
-theorem vball_ok {σ s : State} (h : VS p STK p.k 0 σ s) :
+theorem vball_ok {σ s : State} (h : VM p STK σ s) :
     WP isa (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC) s (VS4 p STK σ) := by
   have hk := hF.k; have hl := hF.l
   have hs := h.vb.vc.site
@@ -509,13 +510,12 @@ theorem vball_ok {σ s : State} (h : VS p STK p.k 0 σ s) :
       (Reduced s₃.mem (aA p STK σ r s') → Reduced s₄.mem (aA p STK σ r s')) := fun r hr s' hs' => by
     rw [← r₅.mem]
     exact ⟨polyAt_keepW hL k₄.frame (by vsep hF) (by decide) rfl, reduced_keepW hL k₄.frame (by vsep hF) (by decide) rfl⟩
-  have dn : ∀ r s', s' < p.ℓ → (Dn p.k 0 r s' ↔ r < p.k) := fun r s' _ => by simp only [Dn]; omega_using []
   obtain ⟨q, hq, hok, hbad⟩ := h.ok
-  refine ⟨kv₄, fun r hr s' hs' => (kA4 r hr s' hs').2 ((kA3 r hr s' hs').2 (h.red r s' hs' ((dn r s' hs').mpr hr))),
+  refine ⟨kv₄, fun r hr s' hs' => (kA4 r hr s' hs').2 ((kA3 r hr s' hs').2 (h.red r hr s' hs')),
     pi.1, ⟨q && decide ((s₃.gpr .a0).setWidth 32 = 1), ?_, fun hq' => ⟨fun r hr s' hs' => ?_, ?_⟩, fun hq' => ?_⟩⟩
   · rw [r₄, h24₃, hq, flag_and01 q hr01]
   · simp only [Bool.and_eq_true, decide_eq_true_eq] at hq'
-    obtain ⟨b, hb⟩ := hok hq'.1 r s' hs' ((dn r s' hs').mpr hr)
+    obtain ⟨b, hb⟩ := hok hq'.1 r hr s' hs'
     exact ⟨b, by rw [(kA4 r hr s' hs').1, (kA3 r hr s' hs').1]; exact hb⟩
   · simp only [Bool.and_eq_true, decide_eq_true_eq] at hq'
     show ∃ b, _ = some (polyAt s₄.mem (lpa (vlay p STK σ) pC))
@@ -525,8 +525,7 @@ theorem vball_ok {σ s : State} (h : VS p STK p.k 0 σ s) :
     · rw [h0] at hq'; exact absurd hq'.2 (by decide)
   · simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not] at hq'
     rcases hq' with hq' | hq'
-    · obtain ⟨r, s', hs', hd, hn⟩ := hbad hq'
-      exact .inl ⟨r, (dn r s' hs').mp hd, s', hs', hn⟩
+    · exact .inl (hbad hq')
     · rcases hout with ⟨h1, _⟩ | ⟨_, hn⟩
       · exact absurd h1 hq'
       · exact .inr (Option.map_eq_none_iff.mp hn)
@@ -537,7 +536,7 @@ theorem ballTail_taint : (VG.RISCV64.taint.check (Taint.ofRegs [.s11]) (.seq (.b
   vAndMask_taint 15 (by decide)
 
 theorem ball_piece :
-    VPiece p STK (VS p STK p.k 0) (VS4 p STK) (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC) := by
+    VPiece p STK (VM p STK) (VS4 p STK) (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC) := by
   have hk := hF.k
   refine ⟨fun _ _ _ h => vball_ok hP hF hS h, ?_⟩
   unfold sampled ballAt
@@ -565,9 +564,18 @@ theorem rho_piece :
   have hz : zOk p σ p.ℓ = true := flag_ne.mp hn
   exact rho_ok hF ⟨h.vc, h.hint, h.z, hz⟩ (by rw [h.s4, hz]; rfl)
 
+/-- `Â`, from the rows of a matrix key or from `pk`. -/
+theorem matrix_piece :
+    VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VM p STK) (matrix P p) := by
+  refine CacheCopy.pieceIte (fun _ _ _ _ _ _ pub h₁ h₂ => by rw [h₁.1.vc.s3, h₂.1.vc.s3, vSel_pub pub])
+    (Piece.mono (restoreAll_piece hF) (fun σ s _ ⟨⟨h, hn⟩, h3⟩ => ?_) fun _ _ _ h => h)
+    (Piece.mono ((rho_piece hF).seq (rows_piece hP hF hS)) (fun _ _ _ h => h.1) fun _ _ _ h => h.vm)
+  have hz : zOk p σ p.ℓ = true := flag_ne.mp hn
+  exact ⟨⟨h.vc, h.hint, h.z, hz⟩, by rw [h.s4, hz]; rfl, h3⟩
+
 theorem samples_piece :
     VPiece p STK (fun σ s => V2 p STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (VS4 p STK) (samples P p) :=
-  (rho_piece hF).seq ((rows_piece hP hF hS).seq (ball_piece hP hF hS))
+  (matrix_piece hP hF hS).seq (ball_piece hP hF hS)
 
 end
 
@@ -621,7 +629,7 @@ theorem VC.congr {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s)
         fun e => by subst e; simp [savedTop] at hs⟩
       rw [hr r hp this.1 this.2]; exact h.pres r hp hs,
     by rw [hm]; exact h.sav, by rw [hm]; exact h.pk, by rw [hm]; exact h.mu, by rw [hm]; exact h.sg, h.pre,
-    by rw [hr .s3 (by decide) (by decide) (by decide)]; exact h.s3, by rw [hm]; exact h.cache⟩
+    by rw [hr .s3 (by decide) (by decide) (by decide)]; exact h.s3, by rw [hm]; exact h.rows⟩
 
 /-! ## The comparison -/
 
@@ -931,7 +939,7 @@ end
 
 theorem vepi_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (h : VFin p STK σ s) :
     WP isa (.block topEnd) s fun s' =>
-      RISCV64.target.abiPreserved σ s' ∧ (Proof.MlDsa.verifyWithCacheContract p RISCV64.abi STK).post σ s' := by
+      RISCV64.target.abiPreserved σ s' ∧ (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi STK).post σ s' := by
   obtain ⟨vc, hr⟩ := h
   have hs := vc.site
   have hscr := hF.scr
@@ -941,7 +949,7 @@ theorem vepi_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (h : VFi
       (by rw [vlay_size0]; omega_using [hscr, h₂]) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
   refine WP.mono (topEnd_ok hs.s11 hs.al0 vc.sav hin vc.pres)
     fun s' ⟨pr, lr, r3, _, sp', _, _⟩ => ⟨⟨pr, sp'.trans vc.sp, lr⟩, ?_⟩
-  sig_post [Proof.MlDsa.verifyWithCacheContract, Proof.MlDsa.verifyWithCacheSig, Spec.MlDsa.verifySig, RISCV64.abi,
+  sig_post [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, RISCV64.abi,
     RISCV64.argRegs]
   rw [r3]
   rcases hr with ⟨e, h⟩ | ⟨e, h⟩ <;> rw [e]
@@ -950,7 +958,7 @@ theorem vepi_ok {p : Params} (hF : VFacts p) {STK : Nat} {σ s : State} (h : VFi
 
 theorem vepi_piece {p : Params} (hF : VFacts p) {STK : Nat} :
     VPiece p STK (VFin p STK)
-      (fun σ s => RISCV64.target.abiPreserved σ s ∧ (Proof.MlDsa.verifyWithCacheContract p RISCV64.abi STK).post σ s)
+      (fun σ s => RISCV64.target.abiPreserved σ s ∧ (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi STK).post σ s)
       (.block topEnd) :=
   ⟨fun _ _ _ h => vepi_ok hF h, vrel31 (fun _ _ h => h.1) (by taint_decide)⟩
 
@@ -959,11 +967,11 @@ theorem vepi_piece {p : Params} (hF : VFacts p) {STK : Nat} :
 theorem verify_piece {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p) {STK : Nat}
     (hS : S ≤ STK) (h48 : 1168 ≤ STK) :
     VPiece p STK (fun σ s => s = σ)
-      (fun σ s => RISCV64.target.abiPreserved σ s ∧ (Proof.MlDsa.verifyWithCacheContract p RISCV64.abi STK).post σ s)
+      (fun σ s => RISCV64.target.abiPreserved σ s ∧ (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi STK).post σ s)
       (verify P p) :=
   (vpro_piece hF h48).seq ((body_piece hP hF hS).seq (vepi_piece hF))
 
-/-- A state satisfying `verifyWithCacheContract`'s precondition, with an
+/-- A state satisfying `verifyWithRowsContract`'s precondition, with an
 empty cache. -/
 def verifySat (p : Params) : State where
   gpr r := match r with
@@ -973,21 +981,21 @@ def verifySat (p : Params) : State where
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩, ⟨0x9000, 0⟩]
   wr := [⟨0x10000, scrLen p⟩]
 
-/-- `vg_mldsa*_verify_with_cache` of the parameter set `p` meets its contract with `S`
+/-- `vg_mldsa*_verify_with_rows` of the parameter set `p` meets its contract with `S`
 bytes of stack, for any verified implementations `P` of the primitives it
 calls with at most `S` bytes of stack, and `S` at least the 1168 bytes the
 sponge needs. The contract's satisfiability (`hsat`, by `verifySat`) is
 evaluated once `S` is known. -/
 theorem verify_verified {P : Prims} {S : Nat} (hP : VPrimsOk P S) (h48 : 1168 ≤ S) (p : Spec.MlDsa.Params)
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
-    (hsat : (Proof.MlDsa.verifyWithCacheContract p RISCV64.abi S).pre (verifySat p)) :
-    Verified RISCV64.target (verify P p) (Proof.MlDsa.verifyWithCacheContract p RISCV64.abi S) := by
+    (hsat : (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi S).pre (verifySat p)) :
+    Verified RISCV64.target (verify P p) (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi S) := by
   have hF := vfacts hp
   have hk := verify_piece hP hF (Nat.le_refl _) h48
   obtain ⟨n, rfl⟩ : ∃ n, S = n + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => hk.ok s s (vpre_of hs) rfl, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_,
     ⟨verifySat p, hsat⟩⟩
-  sig_pub [Proof.MlDsa.verifyWithCacheContract, Proof.MlDsa.verifyWithCacheSig, Spec.MlDsa.verifySig, RISCV64.abi,
+  sig_pub [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, RISCV64.abi,
     RISCV64.argRegs] at hpub
   obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8⟩ := hpub
   obtain ⟨e12, e3⟩ := List.append_inj (Proof.MlDsa.KeyGen.leakBytes_inj hl)
@@ -1266,10 +1274,10 @@ theorem rest_ok {σ : State} (hpre : SPre p STK σ) {s : State} (h : IM p STK σ
 
 theorem sign_ok {σ : State} (hpre : SPre p STK σ) (h48 : 1168 ≤ STK) :
     WP isa (sign P p) σ fun s' =>
-      RISCV64.target.abiPreserved σ s' ∧ (Proof.MlDsa.signWithCacheContract p RISCV64.abi STK).post σ s' := by
+      RISCV64.target.abiPreserved σ s' ∧ (Proof.MlDsa.signWithRowsContract p RISCV64.abi STK).post σ s' := by
   unfold sign
   refine WP.seq (WP.mono (spro_ok hF h48 hpre) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (expandA_ok hP hF hS h₁.1 h₁.2) fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (matrix_ok hP hF hS h₁.1 h₁.2) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p STK σ) from ?_) fun s₄ h₄ => ?_)
   · unfold ifOk ifOkElse
     refine WP.ite _ (Steps.eval_nonzero s₂ .s4) (fun hb => ?_) fun hb => WP.block_nil ?_
@@ -1279,7 +1287,7 @@ theorem sign_ok {σ : State} (hpre : SPre p STK σ) (h48 : 1168 ≤ STK) :
         fun _ => signMu_min_A (h₂.bad h0)⟩
   · refine WP.mono (topEnd_ok h₄.tf.s11 hpre.al_c h₄.tf.sav h₄.tf.inr h₄.tf.pres)
       fun s' ⟨pr, lr, r3, m', sp', _, _⟩ => ⟨⟨pr, sp'.trans h₄.tf.sp, lr⟩, ?_⟩
-    sig_post [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, Spec.MlDsa.signSig, RISCV64.abi,
+    sig_post [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, Spec.MlDsa.signSig, RISCV64.abi,
       RISCV64.argRegs]
     rw [r3, m']
     rcases h₄.r01 with h0 | h1
@@ -1361,7 +1369,7 @@ theorem sign_tr (h48 : 1168 ≤ STK) :
     RelCT isa (Rel2 (SPre p STK) (sPub p) fun σ s => s = σ) (sign P p) fun _ _ => True := by
   unfold sign
   refine RelCT.seq (relInv (spro_piece hF h48).ok (spro_piece hF h48).tr) ?_
-  refine RelCT.seq (RelCT.mono (expandA_tr hP hF hS) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h) ?_
+  refine RelCT.seq (RelCT.mono (matrix_tr hP hF hS) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun x y => Rel2 (SPre p STK) (sPub p) (SC1 p STK) x y ∨
       Rel2 (SPre p STK) (sPub p) (SC2 p STK) x y) ?_
     (relOr (srel1 (fun _ _ h => h) (by taint_decide)) (srel2 (fun _ _ h => h) (by taint_decide)))
@@ -1376,7 +1384,7 @@ end
 
 /-! ## The contract -/
 
-/-- A state that satisfies `signWithCacheContract`'s precondition, with an
+/-- A state that satisfies `signWithRowsContract`'s precondition, with an
 empty cache, for the contract's satisfiability. -/
 def signSat (p : Params) : State where
   gpr r := match r with
@@ -1386,21 +1394,21 @@ def signSat (p : Params) : State where
   rd := [⟨0x1000, p.skLen⟩, ⟨0x8000, 64⟩, ⟨0x9000, 32⟩, ⟨0x9800, 0⟩]
   wr := [⟨0xA000, p.sigLen⟩, ⟨0x10000, scrLen p⟩]
 
-/-- `vg_mldsa*_sign_with_cache` of the parameter set `p` meets its contract with `S`
+/-- `vg_mldsa*_sign_with_rows` of the parameter set `p` meets its contract with `S`
 bytes of stack, for any verified implementations `P` of the primitives it
 calls with at most `S` bytes of stack whose samplers' results are public
 (`SPrimsOk`), and `S` at least the 48 bytes the sponge needs. The contract's
 satisfiability (`hsat`, by `signSat`) is evaluated once `S` is known. -/
 theorem sign_verified {P : Prims} {S : Nat} (hP : SPrimsOk P S) (h48 : 1168 ≤ S)
     (p : Spec.MlDsa.Params) (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
-    (hsat : (Proof.MlDsa.signWithCacheContract p RISCV64.abi S).pre (signSat p)) :
-    Verified RISCV64.target (sign P p) (Proof.MlDsa.signWithCacheContract p RISCV64.abi S) := by
+    (hsat : (Proof.MlDsa.signWithRowsContract p RISCV64.abi S).pre (signSat p)) :
+    Verified RISCV64.target (sign P p) (Proof.MlDsa.signWithRowsContract p RISCV64.abi S) := by
   have hF := sfacts hp3
   have hp : ParamsOk p := by rcases hp3 with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide⟩
   obtain ⟨n, rfl⟩ : ∃ n, S = n + 1 := ⟨S - 1, by omega_using [h48]⟩
   refine ⟨fun s hs => sign_ok hP hF (Nat.le_refl _) hp (spre_of hs) h48,
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ⟨signSat p, hsat⟩⟩
-  sig_pub [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, Spec.MlDsa.signSig, RISCV64.abi,
+  sig_pub [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, Spec.MlDsa.signSig, RISCV64.abi,
     RISCV64.argRegs] at hpub
   obtain ⟨hsp, hl, h3, h4, h5, h6, h7, h8, h9⟩ := hpub
   exact relStart (sign_tr hP hF (Nat.le_refl _) hp h48) s₁ s₂ t₁ t₂ s₁' s₂' (spre_of h₁) (spre_of h₂)
@@ -1840,50 +1848,30 @@ theorem prims_ok : SPrimsOk prims 1168 where
       · rw [sampleInBall_mono (show 272 ≤ maxBounds.ball by decide) (sampleInBall_some _ (by decide) hf)]; rfl
       · rw [ifn hf] at h1; exact absurd h1 zero_ne_one32⟩
 
-theorem withCache44_sat : (Proof.MlDsa.signWithCacheContract mlDsa44 RISCV64.abi 1168).pre (signSat mlDsa44) := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, signSig, RISCV64.abi,
-    RISCV64.argRegs, signSat]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+theorem withRows_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    (Proof.MlDsa.signWithRowsContract p RISCV64.abi 1168).pre (signSat p) := by
+  rcases hp3 with rfl | rfl | rfl
+  all_goals
+    sig_apply_check
+    · decide +kernel
+    · refine ⟨?_, .inl rfl⟩
+      sig_reduce [RISCV64.abi, signSat]
+      decide +kernel
 
-theorem withCache44_verified :
-    Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.withCache44
-      (Proof.MlDsa.signWithCacheContract mlDsa44 RISCV64.abi 1168) :=
-  sign_verified prims_ok (by decide) _ (.inl rfl) withCache44_sat
+theorem withRows44_verified :
+    Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.withRows44
+      (Proof.MlDsa.signWithRowsContract mlDsa44 RISCV64.abi 1168) :=
+  sign_verified prims_ok (by decide) _ (.inl rfl) (withRows_sat (.inl rfl))
 
-theorem withCache65_sat : (Proof.MlDsa.signWithCacheContract mlDsa65 RISCV64.abi 1168).pre (signSat mlDsa65) := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, signSig, RISCV64.abi,
-    RISCV64.argRegs, signSat]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+theorem withRows65_verified :
+    Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.withRows65
+      (Proof.MlDsa.signWithRowsContract mlDsa65 RISCV64.abi 1168) :=
+  sign_verified prims_ok (by decide) _ (.inr (.inl rfl)) (withRows_sat (.inr (.inl rfl)))
 
-theorem withCache65_verified :
-    Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.withCache65
-      (Proof.MlDsa.signWithCacheContract mlDsa65 RISCV64.abi 1168) :=
-  sign_verified prims_ok (by decide) _ (.inr (.inl rfl)) withCache65_sat
-
-theorem withCache87_sat : (Proof.MlDsa.signWithCacheContract mlDsa87 RISCV64.abi 1168).pre (signSat mlDsa87) := by
-  sig_pre [Proof.MlDsa.signWithCacheContract, Proof.MlDsa.signWithCacheSig, signSig, RISCV64.abi,
-    RISCV64.argRegs, signSat]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-
-theorem withCache87_verified :
-    Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.withCache87
-      (Proof.MlDsa.signWithCacheContract mlDsa87 RISCV64.abi 1168) :=
-  sign_verified prims_ok (by decide) _ (.inr (.inr rfl)) withCache87_sat
+theorem withRows87_verified :
+    Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.withRows87
+      (Proof.MlDsa.signWithRowsContract mlDsa87 RISCV64.abi 1168) :=
+  sign_verified prims_ok (by decide) _ (.inr (.inr rfl)) (withRows_sat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.RISCV64.Sign
 
@@ -1926,50 +1914,29 @@ theorem prims_ok : VPrimsOk prims 1168 where
   hintUnpack := ⟨⟨0, by decide, Pack.hintBitUnpack_verified⟩, by decide +kernel⟩
   normLt := ⟨⟨0, by decide, Round.NormLt.verified⟩, by decide +kernel⟩
 
-theorem withCache44_sat : (Proof.MlDsa.verifyWithCacheContract Spec.MlDsa.mlDsa44 RISCV64.abi 1168).pre
-    (verifySat Spec.MlDsa.mlDsa44) := by
-  sig_pre [Proof.MlDsa.verifyWithCacheContract, Proof.MlDsa.verifyWithCacheSig, Spec.MlDsa.verifySig, RISCV64.abi,
-    RISCV64.argRegs, verifySat]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+theorem withRows_sat {p : Spec.MlDsa.Params}
+    (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
+    (Proof.MlDsa.verifyWithRowsContract p RISCV64.abi 1168).pre
+    (verifySat p) := by
+  rcases hp3 with rfl | rfl | rfl
+  all_goals
+    sig_apply_check
+    · decide +kernel
+    · refine ⟨?_, .inl rfl⟩
+      sig_reduce [RISCV64.abi, verifySat]
+      decide +kernel
 
-theorem withCache44_verified :
-    Verified RISCV64.target withCache44 (Proof.MlDsa.verifyWithCacheContract Spec.MlDsa.mlDsa44 RISCV64.abi 1168) :=
-  verify_verified prims_ok (by decide) _ (.inl rfl) withCache44_sat
+theorem withRows44_verified :
+    Verified RISCV64.target withRows44 (Proof.MlDsa.verifyWithRowsContract Spec.MlDsa.mlDsa44 RISCV64.abi 1168) :=
+  verify_verified prims_ok (by decide) _ (.inl rfl) (withRows_sat (.inl rfl))
 
-theorem withCache65_sat : (Proof.MlDsa.verifyWithCacheContract Spec.MlDsa.mlDsa65 RISCV64.abi 1168).pre
-    (verifySat Spec.MlDsa.mlDsa65) := by
-  sig_pre [Proof.MlDsa.verifyWithCacheContract, Proof.MlDsa.verifyWithCacheSig, Spec.MlDsa.verifySig, RISCV64.abi,
-    RISCV64.argRegs, verifySat]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
+theorem withRows65_verified :
+    Verified RISCV64.target withRows65 (Proof.MlDsa.verifyWithRowsContract Spec.MlDsa.mlDsa65 RISCV64.abi 1168) :=
+  verify_verified prims_ok (by decide) _ (.inr (.inl rfl)) (withRows_sat (.inr (.inl rfl)))
 
-theorem withCache65_verified :
-    Verified RISCV64.target withCache65 (Proof.MlDsa.verifyWithCacheContract Spec.MlDsa.mlDsa65 RISCV64.abi 1168) :=
-  verify_verified prims_ok (by decide) _ (.inr (.inl rfl)) withCache65_sat
-
-theorem withCache87_sat : (Proof.MlDsa.verifyWithCacheContract Spec.MlDsa.mlDsa87 RISCV64.abi 1168).pre
-    (verifySat Spec.MlDsa.mlDsa87) := by
-  sig_pre [Proof.MlDsa.verifyWithCacheContract, Proof.MlDsa.verifyWithCacheSig, Spec.MlDsa.verifySig, RISCV64.abi,
-    RISCV64.argRegs, verifySat]
-  sig_and_intros
-  all_goals first
-    | exact .inl rfl
-    | rfl
-    | decide
-    | exact Region.disjoint_of_sep (by decide)
-
-theorem withCache87_verified :
-    Verified RISCV64.target withCache87 (Proof.MlDsa.verifyWithCacheContract Spec.MlDsa.mlDsa87 RISCV64.abi 1168) :=
-  verify_verified prims_ok (by decide) _ (.inr (.inr rfl)) withCache87_sat
+theorem withRows87_verified :
+    Verified RISCV64.target withRows87 (Proof.MlDsa.verifyWithRowsContract Spec.MlDsa.mlDsa87 RISCV64.abi 1168) :=
+  verify_verified prims_ok (by decide) _ (.inr (.inr rfl)) (withRows_sat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.RISCV64.Verify
 
@@ -1981,8 +1948,8 @@ end
 /-!
 # ML-DSA on RISC-V: the entries of the kernels, with this library's kernels
 
-`vg_mldsa*_sign` and `vg_mldsa*_verify` call `vg_mldsa*_sign_with_cache` and
-`vg_mldsa*_verify_with_cache` (`Sign/Inst.lean`, `Verify/Inst.lean`), verified
+`vg_mldsa*_sign` and `vg_mldsa*_verify` call `vg_mldsa*_sign_with_rows` and
+`vg_mldsa*_verify_with_rows` (`Sign/Inst.lean`, `Verify/Inst.lean`), verified
 with 1168 bytes of stack, in a frame of 16: so they are verified with 1184
 (`sign44_verified`, `verify44_verified`, …).
 -/
@@ -2005,18 +1972,18 @@ def signSat (p : Params) : State where
 
 theorem sign44_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.sign44 (signContract mlDsa44 RISCV64.abi 1184) :=
-  signEntry_verified (.inl rfl) Sign.withCache44_verified (by decide +kernel) _ false
-    ⟨signSat mlDsa44, by simp only [signEK, Bool.false_eq_true, ↓reduceIte]; sig_sat_check [signContract, signSig, RISCV64.abi, RISCV64.argRegs, signSat]⟩
+  signEntry_verified (.inl rfl) Sign.withRows44_verified (by decide +kernel) _ .encoded
+    ⟨signSat mlDsa44, by simp only [signEK]; sig_sat_check [signContract, signSig, RISCV64.abi, RISCV64.argRegs, signSat]⟩
 
 theorem sign65_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.sign65 (signContract mlDsa65 RISCV64.abi 1184) :=
-  signEntry_verified (.inr (.inl rfl)) Sign.withCache65_verified (by decide +kernel) _ false
-    ⟨signSat mlDsa65, by simp only [signEK, Bool.false_eq_true, ↓reduceIte]; sig_sat_check [signContract, signSig, RISCV64.abi, RISCV64.argRegs, signSat]⟩
+  signEntry_verified (.inr (.inl rfl)) Sign.withRows65_verified (by decide +kernel) _ .encoded
+    ⟨signSat mlDsa65, by simp only [signEK]; sig_sat_check [signContract, signSig, RISCV64.abi, RISCV64.argRegs, signSat]⟩
 
 theorem sign87_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Sign.sign87 (signContract mlDsa87 RISCV64.abi 1184) :=
-  signEntry_verified (.inr (.inr rfl)) Sign.withCache87_verified (by decide +kernel) _ false
-    ⟨signSat mlDsa87, by simp only [signEK, Bool.false_eq_true, ↓reduceIte]; sig_sat_check [signContract, signSig, RISCV64.abi, RISCV64.argRegs, signSat]⟩
+  signEntry_verified (.inr (.inr rfl)) Sign.withRows87_verified (by decide +kernel) _ .encoded
+    ⟨signSat mlDsa87, by simp only [signEK]; sig_sat_check [signContract, signSig, RISCV64.abi, RISCV64.argRegs, signSat]⟩
 
 /-- A state that satisfies `verifyContract`'s precondition. -/
 def verifySat (p : Params) : State where
@@ -2029,215 +1996,105 @@ def verifySat (p : Params) : State where
 
 theorem verify44_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Verify.verify44 (verifyContract mlDsa44 RISCV64.abi 1184) :=
-  verifyEntry_verified (.inl rfl) Verify.withCache44_verified (by decide +kernel) _ false
+  verifyEntry_verified (.inl rfl) Verify.withRows44_verified (by decide +kernel) _ .encoded
     ⟨verifySat mlDsa44, by
-      simp only [verifyEK, Bool.false_eq_true, ↓reduceIte]
+      simp only [verifyEK]
       sig_sat_check [verifyContract, verifySig, RISCV64.abi, RISCV64.argRegs, verifySat]⟩
 
 theorem verify65_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Verify.verify65 (verifyContract mlDsa65 RISCV64.abi 1184) :=
-  verifyEntry_verified (.inr (.inl rfl)) Verify.withCache65_verified (by decide +kernel) _ false
+  verifyEntry_verified (.inr (.inl rfl)) Verify.withRows65_verified (by decide +kernel) _ .encoded
     ⟨verifySat mlDsa65, by
-      simp only [verifyEK, Bool.false_eq_true, ↓reduceIte]
+      simp only [verifyEK]
       sig_sat_check [verifyContract, verifySig, RISCV64.abi, RISCV64.argRegs, verifySat]⟩
 
 theorem verify87_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Verify.verify87 (verifyContract mlDsa87 RISCV64.abi 1184) :=
-  verifyEntry_verified (.inr (.inr rfl)) Verify.withCache87_verified (by decide +kernel) _ false
+  verifyEntry_verified (.inr (.inr rfl)) Verify.withRows87_verified (by decide +kernel) _ .encoded
     ⟨verifySat mlDsa87, by
-      simp only [verifyEK, Bool.false_eq_true, ↓reduceIte]
+      simp only [verifyEK]
       sig_sat_check [verifyContract, verifySig, RISCV64.abi, RISCV64.argRegs, verifySat]⟩
 
 /-! ## Preparing keys -/
 
-/-- A state that satisfies the precondition of preparing a key of `kl` bytes
-into `ol`, with the buffer (`buf`) or without it. -/
-def prepSat (kl ol : Nat) (buf : Bool) : State where
+/-- The primitives satisfy what the proof of preparation needs of them. -/
+theorem prep_ok : Prepare.PrepOk Impl.MlDsa.RISCV64.Verify.prims 1168 :=
+  { Verify.prims_ok with rej := ⟨1168, Nat.le_refl _, Sample.rejNTT_verified, fun _ _ _ h e => Sign.rn_ret h e⟩ }
+
+theorem preparePublic_verified {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims p .verifying)
+      (Proof.MlDsa.Prepare.publicContract p RISCV64.abi 1168) := Prepare.public_verified prep_ok hp3
+
+theorem prepareSecret_verified {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.prepare Impl.MlDsa.RISCV64.Verify.prims p .signing)
+      (Proof.MlDsa.Prepare.secretContract p RISCV64.abi 1168) := Prepare.secret_verified prep_ok hp3
+
+/-! ## Signing and verifying with a matrix key -/
+
+/-- A state that satisfies `matrixSignContract`'s precondition: the key's flag is 0. -/
+def msSat (p : Params) : State where
   gpr r := match r with
-    | .a0 => 0x1000 | .a1 => 0x4000 | .a2 => 0x10000 | .a3 => 0x11000 | _ => 0
-  sp := 0x80000
-  mem _ := 0
-  rd := [⟨0x1000, kl⟩]
-  wr := [⟨0x4000, ol⟩, ⟨0x10000, 1024⟩] ++ if buf then [⟨0x11000, 1072⟩] else []
-
-theorem preparePublic44_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.preparePublic mlDsa44)
-      (preparePublicKeyContract mlDsa44 RISCV64.abi 1072) :=
-  preparePublic_verified (.inl rfl)
-    ⟨prepSat mlDsa44.pkLen (preparedPublicKeyBytes mlDsa44) true, by
-      sig_sat_check [publicScratchContract, publicScratchSig, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs,
-        prepSat]⟩
-    ⟨prepSat mlDsa44.pkLen (preparedPublicKeyBytes mlDsa44) false, by
-      sig_sat_check [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs, prepSat]⟩
-
-theorem prepareSecret44_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.prepareSecret mlDsa44)
-      (prepareSecretKeyContract mlDsa44 RISCV64.abi 1072) :=
-  prepareSecret_verified (.inl rfl)
-    ⟨prepSat mlDsa44.skLen (preparedSecretKeyBytes mlDsa44) true, by
-      sig_sat_check [secretScratchContract, secretScratchSig, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs,
-        prepSat]⟩
-    ⟨prepSat mlDsa44.skLen (preparedSecretKeyBytes mlDsa44) false, by
-      sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs, prepSat]⟩
-
-theorem preparePublic65_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.preparePublic mlDsa65)
-      (preparePublicKeyContract mlDsa65 RISCV64.abi 1072) :=
-  preparePublic_verified (.inr (.inl rfl))
-    ⟨prepSat mlDsa65.pkLen (preparedPublicKeyBytes mlDsa65) true, by
-      sig_sat_check [publicScratchContract, publicScratchSig, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs,
-        prepSat]⟩
-    ⟨prepSat mlDsa65.pkLen (preparedPublicKeyBytes mlDsa65) false, by
-      sig_sat_check [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs, prepSat]⟩
-
-theorem prepareSecret65_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.prepareSecret mlDsa65)
-      (prepareSecretKeyContract mlDsa65 RISCV64.abi 1072) :=
-  prepareSecret_verified (.inr (.inl rfl))
-    ⟨prepSat mlDsa65.skLen (preparedSecretKeyBytes mlDsa65) true, by
-      sig_sat_check [secretScratchContract, secretScratchSig, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs,
-        prepSat]⟩
-    ⟨prepSat mlDsa65.skLen (preparedSecretKeyBytes mlDsa65) false, by
-      sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs, prepSat]⟩
-
-theorem preparePublic87_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.preparePublic mlDsa87)
-      (preparePublicKeyContract mlDsa87 RISCV64.abi 1072) :=
-  preparePublic_verified (.inr (.inr rfl))
-    ⟨prepSat mlDsa87.pkLen (preparedPublicKeyBytes mlDsa87) true, by
-      sig_sat_check [publicScratchContract, publicScratchSig, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs,
-        prepSat]⟩
-    ⟨prepSat mlDsa87.pkLen (preparedPublicKeyBytes mlDsa87) false, by
-      sig_sat_check [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs, prepSat]⟩
-
-theorem prepareSecret87_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.prepareSecret mlDsa87)
-      (prepareSecretKeyContract mlDsa87 RISCV64.abi 1072) :=
-  prepareSecret_verified (.inr (.inr rfl))
-    ⟨prepSat mlDsa87.skLen (preparedSecretKeyBytes mlDsa87) true, by
-      sig_sat_check [secretScratchContract, secretScratchSig, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs,
-        prepSat]⟩
-    ⟨prepSat mlDsa87.skLen (preparedSecretKeyBytes mlDsa87) false, by
-      sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs, prepSat]⟩
-
-/-! ## Signing and verifying with a prepared key -/
-
-/-- A prepared private key, at `0x4000` of some memory: the one `prepareSecret` writes from `prepSat`. -/
-theorem secret_mem {p : Params}
-    (hv : Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.prepareSecret p)
-      (prepareSecretKeyContract p RISCV64.abi 1072))
-    (hs : (prepareSecretKeyContract p RISCV64.abi 1072).pre (prepSat p.skLen (preparedSecretKeyBytes p) false)) :
-    ∃ m, PreparedSecretKey p m 0x4000 := by
-  obtain ⟨_, t, _, _, post⟩ := hv.1 _ hs
-  sig_post [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs] at post
-  exact ⟨t.mem, post.2⟩
-
-/-- A prepared public key, at `0x4000` of some memory. -/
-theorem public_mem {p : Params}
-    (hv : Verified RISCV64.target (Impl.MlDsa.RISCV64.PreparedKey.preparePublic p)
-      (preparePublicKeyContract p RISCV64.abi 1072))
-    (hs : (preparePublicKeyContract p RISCV64.abi 1072).pre (prepSat p.pkLen (preparedPublicKeyBytes p) false)) :
-    ∃ m, PreparedPublicKey p m 0x4000 := by
-  obtain ⟨_, t, _, _, post⟩ := hv.1 _ hs
-  sig_post [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs] at post
-  exact ⟨t.mem, post.2⟩
-
-/-- A state that satisfies `preparedSignContract`'s precondition, with the prepared key in `m`. -/
-def psSat (p : Params) (m : Mem) : State where
-  gpr r := match r with
-    | .a0 => 0x4000 | .a1 => 0x10000 | .a2 => 0x10100 | .a3 => 0x11000 | .a4 => 0x20000 | _ => 0
+    | .a0 => 0x200000 | .a1 => 0x10000 | .a2 => 0x10100 | .a3 => 0x11000 | .a4 => 0x20000 | _ => 0
   sp := 0x100000
-  mem := m
-  rd := [⟨0x4000, preparedSecretKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x10100, 32⟩]
+  mem _ := 0
+  rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x10100, 32⟩]
   wr := [⟨0x11000, p.sigLen⟩, ⟨0x20000, scratchWords p * 8⟩]
 
-/-- A state that satisfies `preparedVerifyContract`'s precondition, with the prepared key in `m`. -/
-def pvSat (p : Params) (m : Mem) : State where
+/-- A state that satisfies `matrixVerifyContract`'s precondition: the key's flag is 0. -/
+def mvSat (p : Params) : State where
   gpr r := match r with
-    | .a0 => 0x4000 | .a1 => 0x10000 | .a2 => 0x11000 | .a3 => 0x20000 | _ => 0
+    | .a0 => 0x200000 | .a1 => 0x10000 | .a2 => 0x11000 | .a3 => 0x20000 | _ => 0
   sp := 0x100000
-  mem := m
-  rd := [⟨0x4000, preparedPublicKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x11000, p.sigLen⟩]
+  mem _ := 0
+  rd := [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x11000, p.sigLen⟩]
   wr := [⟨0x20000, scratchWords p * 8⟩]
 
-theorem psSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
-    (hk : PreparedSecretKey p m 0x4000) : (signEK p true 1184).pre (psSat p m) := by
-  simp only [signEK, ↓reduceIte]
+theorem msSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : (signEK p .matrix 1184).pre (msSat p) := by
+  simp only [signEK]
   rcases hp3 with rfl | rfl | rfl
   all_goals
-    sig_pre [preparedSignContract, preparedSignSig, RISCV64.abi, RISCV64.argRegs, psSat]
+    sig_pre [matrixSignContract, matrixSignSig, RISCV64.abi, RISCV64.argRegs, msSat]
     sig_and_intros
     all_goals first
-      | exact hk
+      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
 
-theorem pvSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
-    (hk : PreparedPublicKey p m 0x4000) : (verifyEK p true 1184).pre (pvSat p m) := by
-  simp only [verifyEK, ↓reduceIte]
+theorem mvSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : (verifyEK p .matrix 1184).pre (mvSat p) := by
+  simp only [verifyEK]
   rcases hp3 with rfl | rfl | rfl
   all_goals
-    sig_pre [preparedVerifyContract, preparedVerifySig, RISCV64.abi, RISCV64.argRegs, pvSat]
+    sig_pre [matrixVerifyContract, matrixVerifySig, RISCV64.abi, RISCV64.argRegs, mvSat]
     sig_and_intros
     all_goals first
-      | exact hk
+      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
 
-theorem secret44_mem : ∃ m, PreparedSecretKey mlDsa44 m 0x4000 :=
-  secret_mem prepareSecret44_verified (by
-    sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs, prepSat])
+theorem signMatrix44_verified :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.Sign.sign44E .matrix) (signEK mlDsa44 .matrix 1184) :=
+  signEntry_verified (.inl rfl) Sign.withRows44_verified (by decide +kernel) _ .matrix ⟨msSat _, msSat_pre (.inl rfl)⟩
 
-theorem public44_mem : ∃ m, PreparedPublicKey mlDsa44 m 0x4000 :=
-  public_mem preparePublic44_verified (by
-    sig_sat_check [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs, prepSat])
+theorem verifyMatrix44_verified :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.Verify.verify44E .matrix) (verifyEK mlDsa44 .matrix 1184) :=
+  verifyEntry_verified (.inl rfl) Verify.withRows44_verified (by decide +kernel) _ .matrix ⟨mvSat _, mvSat_pre (.inl rfl)⟩
 
-theorem signPrepared44_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.Sign.sign44E true) (signEK mlDsa44 true 1184) :=
-  signEntry_verified (.inl rfl) Sign.withCache44_verified (by decide +kernel) _ true
-    (by obtain ⟨m, hm⟩ := secret44_mem; exact ⟨psSat _ m, psSat_pre (.inl rfl) hm⟩)
+theorem signMatrix65_verified :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.Sign.sign65E .matrix) (signEK mlDsa65 .matrix 1184) :=
+  signEntry_verified (.inr (.inl rfl)) Sign.withRows65_verified (by decide +kernel) _ .matrix ⟨msSat _, msSat_pre (.inr (.inl rfl))⟩
 
-theorem verifyPrepared44_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.Verify.verify44E true) (verifyEK mlDsa44 true 1184) :=
-  verifyEntry_verified (.inl rfl) Verify.withCache44_verified (by decide +kernel) _ true
-    (by obtain ⟨m, hm⟩ := public44_mem; exact ⟨pvSat _ m, pvSat_pre (.inl rfl) hm⟩)
+theorem verifyMatrix65_verified :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.Verify.verify65E .matrix) (verifyEK mlDsa65 .matrix 1184) :=
+  verifyEntry_verified (.inr (.inl rfl)) Verify.withRows65_verified (by decide +kernel) _ .matrix ⟨mvSat _, mvSat_pre (.inr (.inl rfl))⟩
 
-theorem secret65_mem : ∃ m, PreparedSecretKey mlDsa65 m 0x4000 :=
-  secret_mem prepareSecret65_verified (by
-    sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs, prepSat])
+theorem signMatrix87_verified :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.Sign.sign87E .matrix) (signEK mlDsa87 .matrix 1184) :=
+  signEntry_verified (.inr (.inr rfl)) Sign.withRows87_verified (by decide +kernel) _ .matrix ⟨msSat _, msSat_pre (.inr (.inr rfl))⟩
 
-theorem public65_mem : ∃ m, PreparedPublicKey mlDsa65 m 0x4000 :=
-  public_mem preparePublic65_verified (by
-    sig_sat_check [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs, prepSat])
-
-theorem signPrepared65_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.Sign.sign65E true) (signEK mlDsa65 true 1184) :=
-  signEntry_verified (.inr (.inl rfl)) Sign.withCache65_verified (by decide +kernel) _ true
-    (by obtain ⟨m, hm⟩ := secret65_mem; exact ⟨psSat _ m, psSat_pre (.inr (.inl rfl)) hm⟩)
-
-theorem verifyPrepared65_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.Verify.verify65E true) (verifyEK mlDsa65 true 1184) :=
-  verifyEntry_verified (.inr (.inl rfl)) Verify.withCache65_verified (by decide +kernel) _ true
-    (by obtain ⟨m, hm⟩ := public65_mem; exact ⟨pvSat _ m, pvSat_pre (.inr (.inl rfl)) hm⟩)
-
-theorem secret87_mem : ∃ m, PreparedSecretKey mlDsa87 m 0x4000 :=
-  secret_mem prepareSecret87_verified (by
-    sig_sat_check [prepareSecretKeyContract, prepareSecretKeySig, RISCV64.abi, RISCV64.argRegs, prepSat])
-
-theorem public87_mem : ∃ m, PreparedPublicKey mlDsa87 m 0x4000 :=
-  public_mem preparePublic87_verified (by
-    sig_sat_check [preparePublicKeyContract, preparePublicKeySig, RISCV64.abi, RISCV64.argRegs, prepSat])
-
-theorem signPrepared87_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.Sign.sign87E true) (signEK mlDsa87 true 1184) :=
-  signEntry_verified (.inr (.inr rfl)) Sign.withCache87_verified (by decide +kernel) _ true
-    (by obtain ⟨m, hm⟩ := secret87_mem; exact ⟨psSat _ m, psSat_pre (.inr (.inr rfl)) hm⟩)
-
-theorem verifyPrepared87_verified :
-    Verified RISCV64.target (Impl.MlDsa.RISCV64.Verify.verify87E true) (verifyEK mlDsa87 true 1184) :=
-  verifyEntry_verified (.inr (.inr rfl)) Verify.withCache87_verified (by decide +kernel) _ true
-    (by obtain ⟨m, hm⟩ := public87_mem; exact ⟨pvSat _ m, pvSat_pre (.inr (.inr rfl)) hm⟩)
+theorem verifyMatrix87_verified :
+    Verified RISCV64.target (Impl.MlDsa.RISCV64.Verify.verify87E .matrix) (verifyEK mlDsa87 .matrix 1184) :=
+  verifyEntry_verified (.inr (.inr rfl)) Verify.withRows87_verified (by decide +kernel) _ .matrix ⟨mvSat _, mvSat_pre (.inr (.inr rfl))⟩
 
 end VG.Proof.MlDsa.RISCV64.PreparedKey

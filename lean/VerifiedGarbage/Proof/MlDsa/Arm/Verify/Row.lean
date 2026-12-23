@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Control
 import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
 import VerifiedGarbage.Proof.MlDsa.Verify.Norm
 import VerifiedGarbage.Proof.MlDsa.PreparedKey.Values
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Blocks
 import VerifiedGarbage.Proof.MlKem.Arm.Loops
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -17,7 +19,7 @@ meta import VerifiedGarbage.Proof.MlKem.Arm.Loops
 # ML-DSA verification on 32-bit ARM: the rows of `w′₁`
 
 Row `r`: the sum of the products `Â[r, s] ẑ[s]` in `W` (polynomial 18),
-`t̂₁[r]` unpacked from the public key (polynomial 16) and in the NTT domain,
+`t̂₁[r]` (polynomial 16), from the key's row or unpacked and transformed,
 `ĉ t̂₁[r]` (polynomial 17) subtracted from the sum, `NTT⁻¹` of it, `w′₁[r]`
 (polynomial 19) by `UseHint`, and its `SimpleBitPack` to `B` (`row_piece`).
 -/
@@ -389,22 +391,26 @@ theorem sbpW_piece :
     rw [← vlay_pub pub] at w₂'
     exact ⟨σ₁, vc_twoL pub h₁.vc h₂.vc, w1_bound hF w₁, w₂'⟩
 
-/-! ## `t̂₁[r]` from prepared polynomials -/
+/-! ## Copies from the rows of a matrix key -/
 
 omit hP hF hS hr in
-theorem enc1024 : ∀ r < 8, encodable (BitVec.ofNat 32 (1024 * r)) = true := by decide
+/-- The offsets of polynomials, and their numbers of words, are encodable. -/
+theorem enc1024 : ∀ r < 96, encodable (BitVec.ofNat 32 (1024 * r)) = true := by decide
 
 omit hP hF hS hr in
-/-- Two runs of a copy from `r8 + so` to `r7 + oP 16` leak the same when
-they agree on `r7` and `r8`. -/
-theorem copyR_tr {so : Nat} (hse : encodable (BitVec.ofNat 32 so) = true) {Q : State → State → Prop}
-    (hQ : ∀ x y, Q x y → x.gpr .r8 = y.gpr .r8 ∧ x.gpr .r7 = y.gpr .r7) :
-    RelCT isa Q (Impl.MlKem.Arm.copy .r8 so .r7 (oP 16) 1024) fun _ _ => True := by
-  unfold Impl.MlKem.Arm.copy
-  have hw : ∀ s : State, WP isa (.block [Impl.MlKem.Arm.ptrTo .r0 .r8 so, Impl.MlKem.Arm.ptrTo .r1 .r7 (oP 16), .mov .r2 (.imm (BitVec.ofNat 32 1024))])
-      s fun s' => s'.gpr .r0 = s.gpr .r8 + BitVec.ofNat 32 so ∧ s'.gpr .r1 = s.gpr .r7 + BitVec.ofNat 32 (oP 16) ∧
-        s'.gpr .r2 = BitVec.ofNat 32 1024 := fun s =>
-    WP.mono (copy_setup (by decide) (by decide) hse (by decide) (by decide)) fun _ h => h.2
+theorem encW : ∀ l < 8, encodable (BitVec.ofNat 32 (1024 * l / 4)) = true := by decide
+
+omit hP hF hS hr in
+/-- Two runs of a copy from the rows leak the same when they agree on `r7` and `r8`. -/
+theorem copyKey_tr {so dO n : Nat} (hse : encodable (BitVec.ofNat 32 so) = true)
+    (hde : encodable (BitVec.ofNat 32 dO) = true) (hne : encodable (BitVec.ofNat 32 (n / 4)) = true)
+    {Q : State → State → Prop} (hQ : ∀ x y, Q x y → x.gpr .r8 = y.gpr .r8 ∧ x.gpr .r7 = y.gpr .r7) :
+    RelCT isa Q (copyKey so dO n) fun _ _ => True := by
+  unfold copyKey
+  have hw : ∀ s : State, WP isa (.block [Impl.MlKem.Arm.ptrTo .r0 .r8 so, Impl.MlKem.Arm.ptrTo .r1 .r7 dO, .mov .r2 (.imm (BitVec.ofNat 32 (n / 4)))])
+      s fun s' => s'.gpr .r0 = s.gpr .r8 + BitVec.ofNat 32 so ∧ s'.gpr .r1 = s.gpr .r7 + BitVec.ofNat 32 dO ∧
+        s'.gpr .r2 = BitVec.ofNat 32 (n / 4) := fun s =>
+    WP.mono (copy_setup (by decide) (by decide) hse hde hne) fun _ h => h.2
   refine RelCT.seq (R := fun (x y : State) => ∀ r ∈ [Reg.r0, .r1, .r2], x.gpr r = y.gpr r)
     (RelCT.mono (RelCT.wpDep (relct_noMem rfl) fun x y _ => ⟨hw x, hw y⟩) (fun _ _ h => h) ?_)
     (taint_prog [.r0, .r1, .r2] (fun _ _ h => h) (by native_taint_decide))
@@ -416,61 +422,81 @@ theorem copyR_tr {so : Nat} (hse : encodable (BitVec.ofNat 32 so) = true) {Q : S
   · rw [a1, c1, e7]
   · rw [a2, c2]
 
-omit hP hS in
-/-- The copy of row `r` of the prepared polynomials to `T`. -/
-theorem copyT_ok {σ s : State} (hp : VPre p STK σ) (hne : stackArg σ 0 ≠ 0)
-    (hI : RowI p STK r (fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ)) σ s) :
-    WP isa (Impl.MlKem.Arm.copy .r8 (1024 * r) .r7 (oP 16) 1024) s
-      (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r) σ) := by
-  have hk := hF.k; have hl := hF.l
-  obtain ⟨A', cc, h, R, hk5, hw⟩ := hI
-  have vc := hk5.vc
+omit hP hF hS hr in
+/-- A copy of `n` bytes at `so` in the rows to `dO` in `scratch`. -/
+theorem copyKey_ok {σ s : State} (hp : VPre p STK σ) (hne : stackArg σ 0 ≠ 0) (vc : VC p STK σ s) {so dO n : Nat}
+    (hse : encodable (BitVec.ofNat 32 so) = true) (hde : encodable (BitVec.ofNat 32 dO) = true)
+    (hn : encodable (BitVec.ofNat 32 (n / 4)) = true) (h0 : 0 < n) (h4 : n % 4 = 0) (hso : so + n ≤ rowB p)
+    (pd : PtrIn (vlay p STK σ) (sc dO) n) :
+    WP isa (copyKey so dO n) s fun s' => Kept ((vlay p STK σ).RL [tri (sc dO) n]) s s' ∧
+      bytesAt s'.mem ((vlay p STK σ).A 0 dO) n = bytesAt σ.mem (State.addr (stackArg σ 0) + BitVec.ofNat 64 so) n := by
   have hs := vc.site
-  obtain ⟨-, -, cf, hpol⟩ := hp.cache hne
+  obtain ⟨-, -, cf, -⟩ := hp.cache hne
   obtain ⟨c0, -, cl, cb⟩ := vc.ck hne
-  have pd : PtrIn (vlay p STK σ) pT 1024 := ⟨rfl, by vsep hF⟩
-  obtain ⟨eb, fb⟩ := hs.addr pd.2 (by decide)
-  have hrk : r < 8 := by omega_using [hr, hk]
+  obtain ⟨eb, fb⟩ := hs.addr pd.2 h0
+  have hc0 : 0 < (stackArg σ 0).toNat := Nat.pos_of_ne_zero fun h => hne (BitVec.eq_of_toNat_eq h)
   have e8 : s.gpr .r8 = stackArg σ 0 := vc.r8
-  have esrc : State.addr (stackArg σ 0 + BitVec.ofNat 32 (1024 * r)) =
-      State.addr (stackArg σ 0) + BitVec.ofNat 64 (1024 * r) := addr_add (by
-    have : 1024 * r + 1024 ≤ 1024 * p.k := by omega_using [hr]
-    omega_using [hr, cf])
-  have hsub : Region.Sub ⟨State.addr (stackArg σ 0) + BitVec.ofNat 64 (1024 * r), 1024⟩ (cacheRV p σ) :=
-    Offset.sub_base _ (by omega_using [hr])
-  refine WP.seq (WP.mono (copy_setup (sb := .r8) (db := .r7) (so := 1024 * r) (dO := oP 16) (len := 1024)
-    (by decide) (by decide) (enc1024 r hrk) (by decide) (by decide)) fun s₁ ⟨o₁, g0, g1, g2⟩ => ?_)
+  have esrc : State.addr (stackArg σ 0 + BitVec.ofNat 32 so) =
+      State.addr (stackArg σ 0) + BitVec.ofNat 64 so := addr_add (by omega_using [hso, h0, cf])
+  have hsub : Region.Sub ⟨State.addr (stackArg σ 0) + BitVec.ofNat 64 so, n⟩ (cacheRV p σ) := Offset.sub_base _ hso
+  refine WP.seq (WP.mono (copy_setup (sb := .r8) (db := .r7) (so := so) (dO := dO) (len := n / 4)
+    (by decide) (by decide) hse hde hn) fun s₁ ⟨o₁, g0, g1, g2⟩ => ?_)
   rw [e8] at g0
   rw [hs.r7] at g1
-  have hdj : Region.Disjoint ⟨State.addr (stackArg σ 0 + BitVec.ofNat 32 (1024 * r)), 1024⟩
-      ⟨State.addr ((vlay p STK σ).ptr (ix pT.1) + BitVec.ofNat 32 pT.2), 1024⟩ := by
+  have hdj : Region.Disjoint ⟨State.addr (stackArg σ 0 + BitVec.ofNat 32 so), n⟩
+      ⟨State.addr ((vlay p STK σ).ptr (ix (sc dO).1) + BitVec.ofNat 32 (sc dO).2), n⟩ := by
     rw [esrc, eb]
     exact (c0.sub_left hsub).sub_right (Lay.R_sub (L := vlay p STK σ) (i := 0) (inB_bounds pd.2).2.2)
-  refine WP.mono (copy_loop (by
-      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 1024 * r) (by omega_using [hrk]),
-        Nat.mod_eq_of_lt (by omega_using [hr, cf])]
-      omega_using [hr, cf]) fb (by decide) (by decide) hdj
+  refine WP.mono (Sign.copyW_loopB (by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := so) (by omega_using [hso, h0, cf]),
+        Nat.mod_eq_of_lt (by omega_using [hso, h0, cf])]
+      omega_using [hso, cf]) fb (by omega_using [hso, cf, h0, hc0]) h0 h4 hdj
     (by
       rw [o₁.rd, o₁.wr, esrc]
       refine Covers.one ⟨cacheRV p σ, List.mem_append_left _ ?_, ?_⟩
       · rw [vc.rd, hp.rd]
         exact List.mem_append_right _ (by rw [cacheRdV, ite_eq_right_of_eq_false _ _ (eq_false hne)]; exact List.mem_singleton_self _)
-      · exact Offset.contains_base _ (by omega_using [hr]) (by omega_using [hrk]))
-    (by rw [eb, o₁.wr]; exact hs.cwE pd (by decide)) g0 g1 g2) fun s' ⟨cs, rd, wr, sp, fr, hb⟩ => ?_
+      · exact Offset.contains_base _ hso (by omega_using [hso, cf, h0]))
+    (by rw [eb, o₁.wr]; exact hs.cwE pd (show ix (Reg.r7) ∈ vWb by decide)) g0 g1 g2) fun s' ⟨cs, rd, wr, sp, fr, hb⟩ => ?_
   rw [eb] at fr hb
   rw [esrc, o₁.mem] at hb
-  have k' : Kept ((vlay p STK σ).RL [tri pT 1024]) s s' :=
-    (o₁.kept _).trans ⟨fun r hr _ => cs r hr, sp, rd, wr, fr⟩
+  refine ⟨(o₁.kept _).trans ⟨fun r hr _ => cs r hr, sp, rd, wr, fr⟩, hb.trans ?_⟩
+  rw [← VG.Proof.MlKem.bytesAt_slice _ _ hso, ← VG.Proof.MlKem.bytesAt_slice _ _ hso, cb]
+
+omit hP hF hS in
+/-- Row `r` of a matrix key's rows, and what is in them. -/
+theorem row_le {i : Nat} (hi : i < p.ℓ + 1) : 1024 * ((p.ℓ + 1) * r + i) + 1024 ≤ rowB p := by
+  have h : (p.ℓ + 1) * (r + 1) ≤ (p.ℓ + 1) * p.k := Nat.mul_le_mul_left _ hr
+  rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm (p.ℓ + 1) p.k] at h
+  unfold rowB
+  omega_using [h, hi]
+
+omit hP hF hS hr in
+theorem rowB_le (hF : VFacts p) : rowB p ≤ 65536 := by
+  have := hF.k; have := hF.kl
+  unfold rowB
+  rw [Nat.mul_add, Nat.mul_one]
+  omega
+
+omit hP hS in
+/-- The copy of the polynomial of row `r` to `T`. -/
+theorem copyT_ok {σ s : State} (hp : VPre p STK σ) (hne : stackArg σ 0 ≠ 0)
+    (hI : RowI p STK r (fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ)) σ s) :
+    WP isa (copyKey (1024 * ((p.ℓ + 1) * r)) (oP 16) 1024) s (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r) σ) := by
+  have hk := hF.k; have hl := hF.l
+  obtain ⟨A', cc, h, R, hk5, hw⟩ := hI
+  have hle := row_le (p := p) hr (i := 0) (by omega_using [])
+  have hB := rowB_le hF
+  obtain ⟨-, -, -, hrows⟩ := hp.cache hne
+  obtain ⟨A, -, hM⟩ := VG.Proof.MlDsa.MatrixKey.rows_of hrows
+  refine WP.mono (copyKey_ok hp hne hk5.vc (enc1024 _ (by omega_using [hle, hB])) (by decide) (by decide) (by decide)
+    (by decide) (by omega_using [hle]) ⟨rfl, by vsep hF⟩) fun s' ⟨k', hb⟩ => ?_
   refine ⟨A', cc, h, R, hk5.keep hF k' (by k5chks hF (Nat.le_of_lt hr)),
     polyIs_keepW hk5.vc.site.ok k'.frame (by vsep hF) (by decide) rfl hw, ?_⟩
-  have hc : bytesAt s.mem (State.addr (stackArg σ 0) + BitVec.ofNat 64 (1024 * r)) 1024 =
-      bytesAt σ.mem (State.addr (stackArg σ 0) + BitVec.ofNat 64 (1024 * r)) 1024 := by
-    rw [← VG.Proof.MlKem.bytesAt_slice _ _ (show 1024 * r + 1024 ≤ 1024 * p.k by omega_using [hr]),
-      ← VG.Proof.MlKem.bytesAt_slice _ _ (show 1024 * r + 1024 ≤ 1024 * p.k by omega_using [hr]), cb]
-  have := hpol r hr
-  rw [show 4 * Spec.MlDsa.n * r = 1024 * r by simp only [Spec.MlDsa.n], VG.Proof.MlDsa.PreparedKey.public_poly _ _ hr]
-    at this
-  exact VG.Proof.MlDsa.PreparedKey.polyIs_of_copy (hb.trans hc) this
+  have := (hM r hr).1
+  dsimp only at this
+  rw [VG.Proof.MlDsa.MatrixKey.public_poly _ _ hr] at this
+  exact VG.Proof.MlDsa.PreparedKey.polyIs_of_copy hb this
 
 omit hP hF hS hr in
 theorem cmp8_ok (s : State) :
@@ -495,7 +521,7 @@ theorem ifR8_piece {I J : State → State → Prop} {c e : Prog isa}
     (hI : ∀ σ s (a b : BitVec 32), I σ s → I σ (subFlags s a b))
     (hc : VPiece p STK (fun σ s => I σ s ∧ stackArg σ 0 ≠ 0) J c)
     (he : VPiece p STK (fun σ s => I σ s ∧ stackArg σ 0 = 0) J e) :
-    VPiece p STK I J (.seq (.block [.cmp .r8 (.imm 0)]) (.ite .ne c e)) := by
+    VPiece p STK I J (ifRows c e) := by
   refine ⟨fun σ s hp hs => WP.seq (WP.mono (cmp8_ok s) fun s₁ e₁ => ?_), ?_⟩
   · subst e₁
     have h8 := hv σ s hp hs
@@ -533,13 +559,15 @@ theorem rowI_flags {f : State → (Nat → Nat → Spec.MlDsa.Poly) → Spec.MlD
 
 theorem keyRow_piece :
     VPiece p STK (RowI p STK r fun σ A' _ _ => PIs p STK σ 18 (dotAcc p (sgOf p σ) A' r p.ℓ))
-      (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r)) (keyRow P r) := by
+      (RowI p STK r (F2 p STK r fun σ => t1Hat (pkOf p σ) r)) (keyRow P p r) := by
   unfold keyRow
   refine ifR8_piece (fun σ s _ ⟨_, _, _, _, hk5, _⟩ => hk5.vc.r8)
     (fun σ s a b h => rowI_flags (fun _ _ _ _ _ _ _ h => h) a b h) ⟨fun σ s hp ⟨h, hne⟩ => copyT_ok hF hr hp hne h, ?_⟩
     (Piece.mono ((t1_piece hP hF hS hr).seq (nttT_piece hP hF hS hr)) (fun _ _ _ h => h.1) fun _ _ _ h => h)
   intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨σ₁, σ₂, _, _, pub, ⟨⟨_, _, _, _, h₁, _⟩, _⟩, ⟨⟨_, _, _, _, h₂, _⟩, _⟩⟩ e₁ e₂
-  refine copyR_tr (Q := fun a b => a = s₁ ∧ b = s₂) (enc1024 r (by have := hF.k; omega_using [hr, this])) (fun a b ⟨ea, eb⟩ => ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
+  have hle := row_le (p := p) hr (i := 0) (by omega_using [])
+  have hB := rowB_le hF
+  refine copyKey_tr (Q := fun a b => a = s₁ ∧ b = s₂) (enc1024 _ (by omega_using [hle, hB])) (by decide) (by decide) (fun a b ⟨ea, eb⟩ => ?_) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂
   subst ea eb
   exact ⟨by rw [h₁.vc.r8, h₂.vc.r8, pub.2.2.2.2.2.2.2.2], by rw [h₁.vc.site.r7, h₂.vc.site.r7, vlay_pub pub]⟩
 
