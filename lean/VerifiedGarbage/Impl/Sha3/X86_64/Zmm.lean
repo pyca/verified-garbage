@@ -10,29 +10,33 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 the state at `rdi`, and leaves `scratch` alone.
 
 The state is in five of the sixteen registers `zmm0`–`zmm15`, five lanes
-in each, in the eight quadwords of a register; the other three quadwords
-hold values nothing reads. Its rows are loaded with masked loads of five
-quadwords (`kLoad`, the mask 0x1F in `eax`), row `y` to `zmm (pin y)`, and
-stored back so after the rounds.
+in each, in the low quadwords of a register; the other three hold values
+nothing reads. Between iterations a register holds a line of lanes, not a
+row: quadword `x` of `zmm r` is lane `(x, y)` with
+`y = x - r - (0, 1, 1, 0, 0)[x] mod 5` (`lineOf`), so that every quadword of
+a register is in another column. The rows are loaded with masked loads of
+five quadwords (`kLoad`, the mask 0x1F in `eax`) to `zmm5`–`zmm9`, from
+which the lines are picked quadword by quadword (`gather`), and the reverse
+at the end (`scatter`).
 
-The rounds run as a loop of four blocks of six rounds (`round0`–`round5`),
+The rounds run as a loop of eight blocks of three rounds (`round0`–`round2`),
 each block leaving the lanes where it found them. Within a block the lanes
 move between registers and quadwords: where a round leaves a lane is
 where the next one reads it. A round computes `θ` as five column parities,
 rotated to each lane with `vpermq` with the indices in a register; `ρ`
-with `vprolvq`, each lane of a register by its own count; `π` by where the
-lanes go; and `χ` with `vpternlogd`, after `vpermq` brings each lane's
-neighbours `(x + 1, y)` and `(x + 2, y)` to its quadword. `ι` is a `vpxord`
-with the round constant in quadword 0 of a register and zeros in the
-others.
+with `vprolvq`, each lane of a register by its own count; `π` and the
+neighbours `(x + 1, y)` and `(x + 2, y)` of `χ` with `vpermq`, `vpermt2d`
+(quadwords of two registers) and `vpternlogd` with a mask vector; and `χ`
+with `vpternlogd`. `ι` is a `vpxord` with the round constant in quadword 0
+of a register and zeros in the others.
 
-`vpermq`'s indices and `vprolvq`'s counts are constant vectors, of which
-four are kept in `zmm12`–`zmm15` for the whole permutation and the others
-loaded when used, from the table `tbl`: first, for each round, its round
+The indices, counts and masks are constant vectors, of which four are kept
+in `zmm12`–`zmm15` for the whole permutation and the others loaded when
+used, from the table `tbl`: first, for each round, its round
 constant and three zeros (loaded with a 256-bit load, `vmovdqu`, which
 zeroes the upper half of the register); then the constant vectors, five
 words apart (`cAt`), each with the first three words of the next as its
-last three quadwords, which nothing reads either. `rcx = 192 b - 768` in
+last three quadwords, which nothing reads either. `rcx = 96 b - 768` in
 block `b` counts up to 0, which ends the loop, and indexes the round
 constants.
 
@@ -69,6 +73,9 @@ def cAt (k : Nat) : Nat := 96 + 5 * k
 inductive Op
   /-- `vpermq zmm d, zmm i, zmm s`: quadword `j` of `d` is quadword `i[j] mod 8` of `s`. -/
   | perm (d i s : Nat)
+  /-- `vpermt2d zmm d, zmm i, zmm s`, with each quadword of `i` the numbers `2 q` and `2 q + 1` of the halves of
+  quadword `q`: quadword `j` of `d` is quadword `q` of `d` for `q < 8`, or quadword `q - 8` of `s`. -/
+  | perm2 (d i s : Nat)
   /-- `vprolvq zmm d, zmm s, zmm c`: quadword `j` of `s` rotated left by `c[j] mod 64`. -/
   | rolv (d s c : Nat)
   /-- `vprolq zmm d, zmm s, 1`, as `vprorq` by 63. -/
@@ -111,126 +118,85 @@ def tbl : List (BitVec 64) :=
     0x8000000000008080, 0x0000000000000000, 0x0000000000000000, 0x0000000000000000,
     0x0000000080000001, 0x0000000000000000, 0x0000000000000000, 0x0000000000000000,
     0x8000000080008008, 0x0000000000000000, 0x0000000000000000, 0x0000000000000000,
-    0x0000000000000001, 0x0000000000000002, 0x0000000000000003, 0x0000000000000004,
-    0x0000000000000000, 0x0000000000000004, 0x0000000000000000, 0x0000000000000001,
-    0x0000000000000002, 0x0000000000000003, 0x0000000000000024, 0x000000000000002c,
-    0x0000000000000006, 0x0000000000000037, 0x0000000000000014, 0x0000000000000003,
-    0x000000000000000a, 0x000000000000002b, 0x0000000000000019, 0x0000000000000027,
-    0x0000000000000029, 0x000000000000002d, 0x000000000000000f, 0x0000000000000015,
-    0x0000000000000008, 0x0000000000000012, 0x0000000000000002, 0x000000000000003d,
-    0x0000000000000038, 0x000000000000000e, 0x0000000000000000, 0x0000000000000001,
-    0x000000000000003e, 0x000000000000001c, 0x000000000000001b, 0x0000000000000002,
-    0x0000000000000003, 0x0000000000000004, 0x0000000000000000, 0x0000000000000001,
-    0x0000000000000003, 0x0000000000000004, 0x0000000000000000, 0x0000000000000001,
-    0x0000000000000002, 0x000000000000001b, 0x0000000000000027, 0x000000000000000e,
-    0x0000000000000014, 0x0000000000000008, 0x000000000000003e, 0x000000000000002b,
-    0x000000000000003d, 0x0000000000000006, 0x000000000000000f, 0x0000000000000000,
-    0x0000000000000003, 0x0000000000000012, 0x0000000000000024, 0x0000000000000029,
-    0x0000000000000001, 0x000000000000000a, 0x0000000000000002, 0x000000000000002c,
-    0x000000000000002d, 0x000000000000001c, 0x0000000000000019, 0x0000000000000038,
-    0x0000000000000037, 0x0000000000000015, 0x0000000000000003, 0x000000000000000f,
-    0x000000000000000e, 0x0000000000000001, 0x0000000000000037, 0x0000000000000012,
-    0x000000000000003e, 0x0000000000000014, 0x000000000000000a, 0x0000000000000015,
-    0x0000000000000029, 0x000000000000003d, 0x000000000000001b, 0x000000000000002c,
-    0x0000000000000019, 0x0000000000000024, 0x000000000000002b, 0x0000000000000008,
-    0x0000000000000002, 0x000000000000001c, 0x0000000000000000, 0x0000000000000006,
-    0x0000000000000027, 0x000000000000002d, 0x0000000000000038, 0x0000000000000003,
-    0x0000000000000002, 0x0000000000000006, 0x0000000000000015, 0x000000000000001b,
-    0x0000000000000012, 0x000000000000002c, 0x000000000000000f, 0x000000000000001c,
-    0x0000000000000027, 0x0000000000000024, 0x000000000000002d, 0x000000000000003e,
-    0x0000000000000019, 0x000000000000000e, 0x0000000000000029, 0x0000000000000001,
-    0x000000000000002b, 0x0000000000000038, 0x0000000000000014, 0x0000000000000000,
-    0x000000000000000a, 0x000000000000003d, 0x0000000000000037, 0x0000000000000008,
-    0x0000000000000029, 0x0000000000000006, 0x000000000000000e, 0x000000000000000a,
-    0x000000000000001c, 0x0000000000000024, 0x000000000000003d, 0x0000000000000027,
-    0x0000000000000001, 0x0000000000000015, 0x0000000000000003, 0x000000000000003e,
-    0x0000000000000008, 0x000000000000002c, 0x0000000000000038, 0x0000000000000012,
-    0x000000000000002b, 0x000000000000001b, 0x000000000000002d, 0x0000000000000037,
-    0x0000000000000000, 0x000000000000000f, 0x0000000000000014, 0x0000000000000002,
-    0x0000000000000019, 0x0000000000000000, 0x0000000000000015, 0x000000000000002c,
-    0x000000000000000e, 0x000000000000002b, 0x0000000000000024, 0x0000000000000038,
-    0x000000000000000a, 0x000000000000001b, 0x000000000000000f, 0x0000000000000003,
-    0x000000000000001c, 0x000000000000002d, 0x0000000000000014, 0x000000000000003d,
-    0x0000000000000029, 0x0000000000000037, 0x0000000000000002, 0x0000000000000027,
-    0x000000000000003e, 0x0000000000000012, 0x0000000000000019, 0x0000000000000001,
-    0x0000000000000008, 0x0000000000000006, 0x0000000000000000, 0x0000000000000002,
-    0x0000000000000004, 0x0000000000000001, 0x0000000000000003, 0x0000000000000002,
-    0x0000000000000004, 0x0000000000000001, 0x0000000000000003, 0x0000000000000000,
-    0x0000000000000004, 0x0000000000000001, 0x0000000000000003, 0x0000000000000000,
-    0x0000000000000002, 0x0000000000000003, 0x0000000000000000, 0x0000000000000002,
-    0x0000000000000004, 0x0000000000000001, 0x0000000000000001, 0x0000000000000003,
-    0x0000000000000000, 0x0000000000000002, 0x0000000000000004, 0x0000000000000000,
-    0x0000000000000000, 0x0000000000000000]
+    0x0000000000000004, 0x0000000000000000, 0x0000000000000001, 0x0000000000000002,
+    0x0000000000000003, 0x0000000000000003, 0x0000000000000004, 0x0000000000000000,
+    0x0000000000000001, 0x0000000000000002, 0x0000000000000002, 0x0000000000000003,
+    0x0000000000000004, 0x0000000000000000, 0x0000000000000001, 0x0000000000000001,
+    0x0000000000000002, 0x0000000000000003, 0x0000000000000004, 0x0000000000000000,
+    0x0000000000000000, 0x0000000000000000, 0xffffffffffffffff, 0x0000000000000000,
+    0x0000000000000000, 0x0000000000000000, 0x0000000000000000, 0x0000000000000000,
+    0xffffffffffffffff, 0x0000000000000000, 0x0000000000000000, 0x0000000000000000,
+    0x0000000000000000, 0x0000000000000000, 0xffffffffffffffff, 0x0000000000000000,
+    0xffffffffffffffff, 0x0000000000000000, 0x0000000000000000, 0xffffffffffffffff,
+    0x0000000000000012, 0x000000000000000a, 0x000000000000003e, 0x0000000000000019,
+    0x0000000000000014, 0x0000000000000029, 0x000000000000002c, 0x000000000000003d,
+    0x0000000000000037, 0x000000000000001b, 0x0000000000000000, 0x000000000000002d,
+    0x0000000000000006, 0x0000000000000015, 0x0000000000000027, 0x0000001300000012,
+    0x0000001500000014, 0x0000000700000006, 0x0000001900000018, 0x0000001100000010,
+    0x0000000000000003, 0x0000000000000001, 0x000000000000000f, 0x000000000000001c,
+    0x000000000000000e, 0x0000001900000018, 0x0000001100000010, 0x0000001300000012,
+    0x0000001500000014, 0x0000000700000006, 0x0000000000000024, 0x0000000000000002,
+    0x000000000000002b, 0x0000000000000038, 0x0000000000000008, 0x0000001500000014,
+    0x0000000700000006, 0x0000001900000018, 0x0000001100000010, 0x0000001300000012,
+    0x0000001700000016, 0x0000000900000008, 0x0000000100000000, 0x0000000300000002,
+    0x0000000500000004, 0x0000000000000029, 0x0000000000000038, 0x0000000000000001,
+    0x0000000000000014, 0x000000000000002b, 0x0000000000000003, 0x0000000000000015,
+    0x0000000000000002, 0x000000000000001b, 0x0000000000000006, 0x0000000000000012,
+    0x000000000000001c, 0x000000000000002c, 0x0000000000000027, 0x000000000000000f,
+    0x0000000000000024, 0x0000000000000019, 0x000000000000002d, 0x000000000000000e,
+    0x000000000000003e, 0x0000000000000000, 0x0000000000000037, 0x000000000000000a,
+    0x0000000000000008, 0x000000000000003d, 0x0000000000000012, 0x000000000000002d,
+    0x000000000000002b, 0x0000000000000037, 0x000000000000001b, 0x0000000000000003,
+    0x000000000000002c, 0x000000000000003e, 0x0000000000000038, 0x0000000000000008,
+    0x0000000000000024, 0x0000000000000001, 0x000000000000003d, 0x0000000000000015,
+    0x0000000000000027, 0x0000000000000029, 0x000000000000000a, 0x0000000000000006,
+    0x000000000000001c, 0x000000000000000e, 0x0000000000000000, 0x0000000000000002,
+    0x000000000000000f, 0x0000000000000019, 0x0000000000000014, 0x0000000100000000,
+    0x0000001100000010, 0x0000001900000018, 0x0000000500000004, 0x0000000300000002,
+    0x0000000700000006, 0x0000001700000016, 0x0000001500000014, 0x0000000100000000,
+    0x0000000900000008, 0x0000001500000014, 0x0000000500000004, 0x0000000300000002,
+    0x0000001900000018, 0x0000001700000016, 0x0000001300000012, 0x0000000300000002,
+    0x0000000100000000, 0x0000001700000016, 0x0000001500000014, 0x0000000900000008,
+    0x0000001900000018, 0x0000001700000016, 0x0000000300000002, 0x0000000100000000,
+    0x0000000000000000, 0x0000000000000000, 0x0000000000000000]
 
 /-- Round 0 of a block. -/
 def round0 : List Op :=
-  [.mov 5 2, .tern 5 4 1 0x96, .tern 5 3 0 0x96, .perm 6 15 5, .perm 5 12 5, .rol1 6 6,
-    .tern 4 5 6 0x96, .tern 1 5 6 0x96, .tern 3 5 6 0x96, .tern 0 5 6 0x96, .tern 2 5 6 0x96, .ldc 5 2,
-    .rolv 4 4 5, .ldc 5 3, .rolv 1 1 5, .ldc 5 4, .rolv 3 3 5, .ldc 5 5,
-    .rolv 0 0 5, .perm 4 15 4, .ldc 5 6, .rolv 2 2 5, .perm 1 14 1, .perm 3 13 3,
-    .perm 0 12 0, .mov 5 2, .tern 5 4 1 0xd2, .ldrc 6 0, .xor 5 5 6, .mov 6 4,
-    .tern 6 1 3 0xd2, .tern 1 3 0 0xd2, .tern 3 0 2 0xd2, .tern 0 2 4 0xd2]
+  [.mov 6 1, .tern 6 2 3 0x96, .ldc 5 7, .tern 5 2 0 0xca, .tern 6 4 0 0x96, .perm 7 15 6,
+    .rol1 10 7, .ldc 11 7, .tern 11 4 2 0xca, .ldc 9 7, .tern 9 3 1 0xca, .perm 7 12 6,
+    .tern 9 7 10 0x96, .tern 11 7 10 0x96, .ldc 6 8, .rolv 2 9 6, .ldc 6 7, .tern 6 0 3 0xca,
+    .tern 5 7 10 0x96, .ldc 8 9, .rolv 9 11 8, .ldc 8 10, .rolv 11 5 8, .ldc 8 11, .mov 3 2,
+    .perm2 3 8 9, .tern 6 7 10 0x96, .ldc 8 7, .tern 8 1 4 0xca, .ldc 5 12, .rolv 1 6 5, .ldc 6 13,
+    .perm2 9 6 1, .tern 8 7 10 0x96, .ldc 7 14, .rolv 10 8 7, .ldc 6 15, .perm2 1 6 10, .ldc 6 16,
+    .perm2 2 6 11, .ldc 6 5, .tern 6 10 11 0xca, .mov 10 3, .tern 10 1 2 0xd2, .mov 11 6,
+    .tern 11 3 1 0xd2, .tern 1 2 9 0xd2, .tern 2 9 6 0xd2, .perm 2 12 2, .perm 7 13 10,
+    .tern 9 6 3 0xd2, .perm 1 15 1, .ldrc 0 0, .xor 10 11 0]
 
 /-- Round 1 of a block. -/
 def round1 : List Op :=
-  [.perm 2 15 5, .perm 4 15 6, .perm 7 12 5, .perm 8 12 6, .perm 9 15 1, .perm 10 15 3,
-    .xor 2 5 2, .xor 4 6 4, .xor 9 1 9, .xor 10 3 10, .perm 11 14 2, .tern 2 11 7 0x96,
-    .perm 7 12 1, .perm 11 14 4, .tern 4 11 8 0x96, .perm 8 12 3, .perm 11 14 9, .tern 9 11 7 0x96,
-    .perm 7 15 0, .xor 7 0 7, .perm 11 14 10, .tern 10 11 8 0x96, .perm 8 12 0, .perm 11 14 7,
-    .tern 7 11 8 0x96, .rol1 8 2, .tern 0 10 8 0x96, .rol1 8 4, .rol1 10 10, .ldc 11 9,
-    .rolv 0 0 11, .tern 1 4 10 0x96, .rol1 4 9, .rol1 10 7, .tern 5 7 8 0x96, .ldc 7 10,
-    .rolv 1 1 7, .perm 0 14 0, .tern 6 2 4 0x96, .tern 3 9 10 0x96, .perm 1 15 1, .ldc 2 11,
-    .rolv 2 5 2, .ldc 4 12, .rolv 4 6 4, .ldc 5 13, .rolv 3 3 5, .perm 4 13 4,
-    .perm 3 12 3, .mov 5 0, .tern 5 2 4 0xd2, .mov 6 2, .tern 6 4 1 0xd2, .tern 4 1 3 0xd2,
-    .tern 1 3 0 0xd2, .tern 3 0 2 0xd2, .perm 0 13 5, .ldrc 2 1, .xor 2 6 2, .perm 4 14 4,
-    .perm 1 12 1, .perm 3 15 3]
+  [.mov 6 7, .tern 6 1 2 0x96, .perm 5 14 9, .tern 6 5 10 0x96, .perm 4 14 6, .rol1 9 4,
+    .perm 8 13 6, .tern 7 8 9 0x96, .ldc 11 17, .rolv 7 7 11, .tern 5 8 9 0x96, .ldc 11 18,
+    .rolv 5 5 11, .tern 2 8 9 0x96, .ldc 3 19, .rolv 2 2 3, .tern 1 8 9 0x96, .perm 6 15 5,
+    .ldc 11 20, .rolv 1 1 11, .perm 2 14 2, .tern 10 8 9 0x96, .perm 1 13 1, .perm 11 12 7,
+    .ldc 9 21, .rolv 4 10 9, .mov 5 6, .tern 5 1 4 0xd2, .mov 9 4, .tern 9 2 11 0xd2, .ldrc 8 1,
+    .xor 8 9 8, .mov 10 2, .tern 10 11 6 0xd2, .tern 11 6 1 0xd2, .perm 9 14 5, .perm 5 12 10,
+    .perm 10 13 11, .tern 1 4 2 0xd2, .perm 1 15 1]
 
 /-- Round 2 of a block. -/
 def round2 : List Op :=
-  [.mov 5 2, .tern 5 4 1 0x96, .tern 5 3 0 0x96, .perm 6 13 5, .perm 5 14 5, .rol1 6 6,
-    .tern 4 5 6 0x96, .tern 1 5 6 0x96, .tern 0 5 6 0x96, .tern 3 5 6 0x96, .tern 2 5 6 0x96, .ldc 5 14,
-    .rolv 4 4 5, .ldc 5 15, .rolv 1 1 5, .ldc 5 16, .rolv 0 0 5, .ldc 5 17,
-    .rolv 3 3 5, .perm 4 14 4, .ldc 5 18, .rolv 2 2 5, .perm 1 12 1, .perm 0 13 0,
-    .perm 3 15 3, .mov 5 1, .tern 5 4 2 0xd2, .mov 6 4, .tern 6 2 0 0xd2, .perm 5 14 5,
-    .perm 6 15 6, .tern 4 1 3 0x9a, .tern 1 3 0 0x9a, .tern 2 0 3 0xd2, .perm 0 13 4, .perm 1 12 1,
-    .ldrc 3 2, .xor 2 2 3]
-
-/-- Round 3 of a block. -/
-def round3 : List Op :=
-  [.mov 3 2, .tern 3 6 5 0x96, .tern 3 0 1 0x96, .perm 4 15 3, .perm 3 12 3, .rol1 4 4,
-    .tern 6 3 4 0x96, .tern 5 3 4 0x96, .tern 0 3 4 0x96, .tern 1 3 4 0x96, .tern 2 3 4 0x96, .ldc 3 19,
-    .rolv 3 6 3, .ldc 4 20, .rolv 4 5 4, .ldc 5 21, .rolv 0 0 5, .ldc 5 22,
-    .rolv 1 1 5, .perm 3 13 3, .ldc 5 23, .rolv 2 2 5, .perm 4 15 4, .perm 0 12 0,
-    .perm 1 14 1, .mov 5 3, .tern 5 0 2 0xd2, .mov 6 0, .tern 6 2 4 0xd2, .mov 7 4,
-    .tern 7 1 3 0xd2, .perm 5 15 5, .tern 3 1 0 0xc6, .tern 2 4 1 0xd2, .perm 0 13 6, .perm 1 14 7,
-    .perm 3 12 3, .ldrc 4 3, .xor 2 2 4]
-
-/-- Round 4 of a block. -/
-def round4 : List Op :=
-  [.mov 4 2, .tern 4 5 1 0x96, .tern 4 0 3 0x96, .perm 6 13 4, .perm 4 14 4, .rol1 6 6,
-    .tern 5 4 6 0x96, .tern 1 4 6 0x96, .tern 3 4 6 0x96, .tern 0 4 6 0x96, .tern 2 4 6 0x96, .ldc 4 24,
-    .rolv 4 5 4, .ldc 5 25, .rolv 1 1 5, .ldc 5 26, .rolv 3 3 5, .ldc 5 27,
-    .rolv 0 0 5, .perm 4 14 4, .ldc 5 28, .rolv 2 2 5, .perm 1 12 1, .perm 3 13 3,
-    .perm 0 15 0, .mov 5 1, .tern 5 4 2 0xd2, .mov 6 4, .tern 6 2 3 0xd2, .perm 5 12 5,
-    .perm 6 14 6, .tern 4 1 0 0x9a, .tern 1 0 3 0x9a, .tern 2 3 0 0xd2, .perm 0 15 4, .perm 1 13 1,
-    .ldrc 3 4, .xor 2 2 3]
-
-/-- Round 5 of a block. -/
-def round5 : List Op :=
-  [.mov 3 2, .tern 3 6 5 0x96, .tern 3 0 1 0x96, .perm 4 14 3, .perm 3 13 3, .rol1 4 4,
-    .tern 2 3 4 0x96, .tern 6 3 4 0x96, .tern 5 3 4 0x96, .tern 0 3 4 0x96, .tern 1 3 4 0x96, .ldc 3 29,
-    .rolv 2 2 3, .ldc 3 30, .rolv 3 6 3, .ldc 4 31, .rolv 4 5 4, .ldc 5 32,
-    .rolv 0 0 5, .ldc 5 33, .rolv 1 1 5, .ldc 5 34, .perm 5 5 2, .ldc 6 35,
-    .perm 6 6 2, .ldc 7 36, .perm 2 7 2, .ldc 7 37, .perm 7 7 3, .ldc 8 34,
-    .perm 8 8 3, .ldc 9 35, .perm 3 9 3, .ldc 9 38, .perm 9 9 4, .ldc 10 37,
-    .perm 10 10 4, .ldc 11 34, .perm 4 11 4, .tern 2 6 5 0x9a, .ldc 5 36, .perm 5 5 0,
-    .ldc 6 38, .perm 6 6 0, .ldc 11 37, .perm 0 11 0, .ldrc 11 5, .xor 2 2 11,
-    .tern 3 8 7 0x9a, .ldc 7 35, .perm 7 7 1, .ldc 8 36, .perm 8 8 1, .ldc 11 38,
-    .perm 1 11 1, .tern 4 10 9 0x9a, .tern 0 6 5 0x9a, .tern 1 8 7 0x9a]
+  [.mov 7 5, .tern 7 10 9 0x96, .tern 7 1 8 0x96, .perm 3 15 7, .perm 11 12 7, .rol1 2 3,
+    .tern 5 11 2 0x96, .tern 1 11 2 0x96, .ldc 7 22, .rolv 1 1 7, .perm 1 14 1, .tern 10 11 2 0x96,
+    .ldc 7 23, .rolv 7 10 7, .ldc 6 24, .rolv 6 5 6, .tern 9 11 2 0x96, .ldc 5 25, .rolv 10 9 5,
+    .perm 4 12 10, .tern 8 11 2 0x96, .perm 9 15 7, .ldc 11 26, .rolv 8 8 11, .mov 11 8,
+    .tern 11 9 1 0xd2, .perm 2 13 6, .mov 6 9, .tern 6 1 2 0xd2, .tern 1 2 4 0xd2, .tern 2 4 8 0xd2,
+    .tern 4 8 9 0xd2, .ldc 5 27, .mov 0 11, .perm2 0 5 6, .ldc 9 28, .mov 3 2, .perm2 3 9 4,
+    .ldc 5 29, .perm2 2 5 1, .ldc 8 30, .perm2 1 8 6, .ldc 8 31, .perm2 4 8 11, .ldrc 11 2,
+    .xor 0 0 11]
 
 /-- The instruction. -/
 def Op.instr : Op → Instr
   | .perm d i s => .zop (.vpermqv (zr d) (zr i) (zr s))
+  | .perm2 d i s => .zop (.vpermt2d (zr d) (zr i) (zr s))
   | .rolv d s c => .zop (.vprolvq (zr d) (zr s) (zr c))
   | .rol1 d s => .zop (.vprorq (zr d) (zr s) 63)
   | .xor d a b => .zop (.zbin .vpxord (zr d) (zr a) (zr b))
@@ -240,26 +206,37 @@ def Op.instr : Op → Instr
   | .ldrc d j => .vmovdquTbl (zr d) { base := .r8, index := some .rcx, disp := ((768 + 32 * j : Nat) : Int) }
       tblName tbl
 
-/-- The register of row `y` between blocks. -/
-def pin (y : Nat) : Nat := [2, 4, 1, 3, 0].getD y 0
+/-- The register of `zmm0`–`zmm4` that holds lane `(x, y)` between iterations, at quadword `x`. -/
+def lineOf (x y : Nat) : Nat := (x + 10 - y - [0, 1, 1, 0, 0].getD x 0) % 5
 
-/-- The constant vectors kept in registers, and their registers. -/
-def pinned : List (Nat × Nat) := [(15, 0), (14, 7), (13, 8), (12, 1)]
+/-- The constant vectors kept in registers, and their registers: the rotations of five quadwords. -/
+def pinned : List (Nat × Nat) := [(12, 0), (13, 1), (14, 2), (15, 3)]
 
-/-- `rcx`, the constants kept in registers, and the rows from the state at `rdi`. -/
+/-- `zmm d` from the quadwords `x` of `zmm (f x)`, with `zmm11` as a temporary, where `f 0 = f 1`: constant vector
+`2 + x` is ones in quadword `x` and zeros in the others. -/
+def pick (d : Nat) (f : Nat → Nat) : List Op :=
+  .mov d (f 0) :: [2, 3, 4].flatMap fun x => [.ldc 11 (2 + x), .tern d (f x) 11 0xd8]
+
+/-- The lines of the state in `zmm0`–`zmm4` from its rows in `zmm5`–`zmm9`. -/
+def gather : List Op := (List.range 5).flatMap fun r => pick r fun x => 5 + (x + 10 - r - [0, 1, 1, 0, 0].getD x 0) % 5
+
+/-- The rows in `zmm5`–`zmm9` from the lines. -/
+def scatter : List Op := (List.range 5).flatMap fun y => pick (5 + y) fun x => lineOf x y
+
+/-- `rcx`, the rows from the state at `rdi`, their lines, and the constants kept in registers. -/
 def prologue : List Instr :=
   [.mov .rax (.imm 0x1F), .leaSym .r8 tblName, .mov .rcx (.imm (-768))] ++
-  (pinned.map fun p => Op.ldc p.1 p.2).map Op.instr ++
-  (List.range 5).flatMap fun y => [.kLoad .rax (zr (pin y)) { base := .rdi, disp := ((40 * y : Nat) : Int) }]
+  ((List.range 5).flatMap fun y => [.kLoad .rax (zr (5 + y)) { base := .rdi, disp := ((40 * y : Nat) : Int) }]) ++
+  (gather ++ pinned.map fun p => Op.ldc p.1 p.2).map Op.instr
 
-/-- Six rounds, and the next block's round constants (setting ZF after the last). -/
+/-- Three rounds, and the next ones' round constants (setting ZF after the last). -/
 def body : List Instr :=
-  (round0 ++ round1 ++ round2 ++ round3 ++ round4 ++ round5).map Op.instr ++
-  ([.alu .add .rcx (.imm 192)] : List Instr)
+  (round0 ++ round1 ++ round2).map Op.instr ++ ([.alu .add .rcx (.imm 96)] : List Instr)
 
 /-- The rows back to the state at `rdi`. -/
 def epilogue : List Instr :=
-  (List.range 5).flatMap fun y => [.kStore { base := .rdi, disp := ((40 * y : Nat) : Int) } .rax (zr (pin y))]
+  scatter.map Op.instr ++
+  (List.range 5).flatMap fun y => [.kStore { base := .rdi, disp := ((40 * y : Nat) : Int) } .rax (zr (5 + y))]
 
 def permute : Prog isa :=
   .seq (.block prologue) (.seq (.loop (.block body) .ne) (.seq (.block epilogue) (.block [.vop .vzeroupper])))

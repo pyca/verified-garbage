@@ -16,9 +16,10 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Zmm.Lit
 /-!
 # Keccak-f[1600] on x86-64 with AVX-512: the whole function
 
-The prologue loads the rows of the state into the registers where the first
-round of a block finds them (`layout 0`), each block of six rounds leaves
-them there (`round_ok`, `body_ok`), and the epilogue stores them back:
+The prologue loads the rows of the state (`rows`) and moves their lanes to
+where the first round of a block finds them (`layout 0`, `gather_ok`), each
+block of three rounds leaves them there (`round_ok`, `body_ok`, `loop_ok`),
+and the epilogue moves them back to rows (`scatter_ok`) and stores them:
 `correct` is `vg_keccak_f1600`'s contract, `permuteX86_64`.
 -/
 
@@ -183,46 +184,98 @@ theorem wstep {p : Addr} {F : KState} {m₀ m : Mem} {n : Nat} (hn : n < 25)
 /-! ## The round constants -/
 
 /-- `rcx` in block `b`. -/
-def rcxAt (b : Nat) : BitVec 64 := BitVec.ofNat 64 (192 * b) - 768
+def rcxAt (b : Nat) : BitVec 64 := BitVec.ofNat 64 (96 * b) - 768
 
-theorem rcx_off : ∀ b < 4, ∀ k < 6,
-    (rcxAt b + BitVec.ofInt 64 ((768 + 32 * k : Nat) : Int)).toNat = 8 * (4 * (6 * b + k)) := by decide
+theorem rcx_off : ∀ b < 8, ∀ k < 3,
+    (rcxAt b + BitVec.ofInt 64 ((768 + 32 * k : Nat) : Int)).toNat = 8 * (4 * (3 * b + k)) := by decide
 
-theorem rcx_next : ∀ b < 4, rcxAt b + BitVec.signExtend 64 (192 : BitVec 32) = rcxAt (b + 1) := by decide
+theorem rcx_next : ∀ b < 8, rcxAt b + BitVec.signExtend 64 (96 : BitVec 32) = rcxAt (b + 1) := by decide
 
-theorem rcx_zero : ∀ b < 4, (rcxAt (b + 1) == 0) = decide (b + 1 = 4) := by decide
+theorem rcx_zero : ∀ b < 8, (rcxAt (b + 1) == 0) = decide (b + 1 = 8) := by decide
 
 theorem rcx_init : BitVec.signExtend 64 (-768 : BitVec 32) = rcxAt 0 := by decide
 
 theorem rc_tbl : ∀ i < 24, 4 * i + 4 ≤ tbl.length ∧ tbl.getD (4 * i) 0 = RC i ∧ tbl.getD (4 * i + 1) 0 = 0 ∧
     tbl.getD (4 * i + 2) 0 = 0 ∧ tbl.getD (4 * i + 3) 0 = 0 := by lit_decide
 
-theorem rcAt {s : State} {b k : Nat} (hb : b < 4) (hk : k < 6) (h : s.gpr .rcx = rcxAt b) :
-    RcAt s k (RC (6 * b + k)) := by
+theorem rcAt {s : State} {b k : Nat} (hb : b < 8) (hk : k < 3) (h : s.gpr .rcx = rcxAt b) :
+    RcAt s k (RC (3 * b + k)) := by
   unfold RcAt; rw [h]
-  obtain ⟨h1, h2, h3, h4, h5⟩ := rc_tbl (6 * b + k) (by omega_using [hb, hk])
-  exact ⟨4 * (6 * b + k), rcx_off b hb k hk, h1, h2, h3, h4, h5⟩
+  obtain ⟨h1, h2, h3, h4, h5⟩ := rc_tbl (3 * b + k) (by omega_using [hb, hk])
+  exact ⟨4 * (3 * b + k), rcx_off b hb k hk, h1, h2, h3, h4, h5⟩
 
 /-! ## The rounds -/
 
-theorem Holds.of_zq {L : List (Nat × Nat)} {A : KState} {s s' : State} (h : Holds L A s)
-    (hz : ∀ r j, s'.zqword r j = s.zqword r j) : Holds L A s' :=
+theorem Holds.of_zq {P L : List (Nat × Nat)} {A : KState} {s s' : State} (h : Holds P L A s)
+    (hz : ∀ r j, s'.zqword r j = s.zqword r j) : Holds P L A s' :=
   ⟨fun i hi => by rw [hz]; exact h.lanes i hi, fun p hp j hj => by rw [hz]; exact h.pins p hp j hj⟩
 
-theorem fold6 (A : KState) (b : Nat) :
-    (List.range (6 * (b + 1))).foldl rnd A =
-      rnd (rnd (rnd (rnd (rnd (rnd ((List.range (6 * b)).foldl rnd A) (6 * b + 0)) (6 * b + 1)) (6 * b + 2))
-        (6 * b + 3)) (6 * b + 4)) (6 * b + 5) := by
-  rw [show 6 * (b + 1) = 6 * b + 5 + 1 by omega_using [], foldl_succ, show 6 * b + 5 = 6 * b + 4 + 1 by omega_using [],
-    foldl_succ, show 6 * b + 4 = 6 * b + 3 + 1 by omega_using [], foldl_succ,
-    show 6 * b + 3 = 6 * b + 2 + 1 by omega_using [], foldl_succ, show 6 * b + 2 = 6 * b + 1 + 1 by omega_using [],
-    foldl_succ, show 6 * b + 1 = 6 * b + 0 + 1 by omega_using [], foldl_succ]
+theorem fold3 (A : KState) (b : Nat) :
+    (List.range (3 * (b + 1))).foldl rnd A =
+      rnd (rnd (rnd ((List.range (3 * b)).foldl rnd A) (3 * b + 0)) (3 * b + 1)) (3 * b + 2) := by
+  rw [show 3 * (b + 1) = 3 * b + 2 + 1 by omega_using [], foldl_succ, show 3 * b + 2 = 3 * b + 1 + 1 by omega_using [],
+    foldl_succ, show 3 * b + 1 = 3 * b + 0 + 1 by omega_using [], foldl_succ]
   rfl
 
-/-- Before block `b`. -/
-structure BInv (s₀ : State) (b : Nat) (s : State) : Prop where
-  holds : Holds (layout 0) ((List.range (6 * b)).foldl rnd (A₀ s₀)) s
+/-- Before block `b` of the rounds, which start from `A` at `s₁`. -/
+structure RInv (s₁ : State) (A : KState) (b : Nat) (s : State) : Prop where
+  holds : Holds pinned (layout 0) ((List.range (3 * b)).foldl rnd A) s
   rcx : s.gpr .rcx = rcxAt b
+  gpr : ∀ r, r ≠ .rcx → s.gpr r = s₁.gpr r
+  mem : s.mem = s₁.mem
+  rd : s.rd = s₁.rd
+  wr : s.wr = s₁.wr
+  syms : s.syms = s₁.syms
+
+/-- A block of three rounds. -/
+theorem body_ok {s₀ : State} {A : KState} (h₀ : s₀.gpr .r8 = s₀.syms tblName) {b : Nat} (hb : b < 8) {s : State}
+    (hI : RInv s₀ A b s) :
+    WP isa (.block body) s fun s' => eval .ne s' = some (!decide (b + 1 = 8)) ∧ RInv s₀ A (b + 1) s' := by
+  unfold body
+  simp only [List.map_append]
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  have r8 : s.gpr .r8 = s.syms tblName := by rw [hI.gpr _ (by decide), hI.syms]; exact h₀
+  refine WP.mono (round_ok roundOk_0 (rcw := RC (3 * b + 0)) hI.holds r8 (rcAt hb (by decide) hI.rcx))
+    fun s₁ ⟨h₁, k₁⟩ => ?_
+  have r8₁ : s₁.gpr .r8 = s₁.syms tblName := by rw [k₁.gpr, k₁.syms]; exact r8
+  have rc₁ : s₁.gpr .rcx = rcxAt b := by rw [k₁.gpr]; exact hI.rcx
+  refine WP.mono (round_ok roundOk_1 (rcw := RC (3 * b + 1)) h₁ r8₁ (rcAt hb (by decide) rc₁))
+    fun s₂ ⟨h₂, k₂⟩ => ?_
+  have r8₂ : s₂.gpr .r8 = s₂.syms tblName := by rw [k₂.gpr, k₂.syms]; exact r8₁
+  have rc₂ : s₂.gpr .rcx = rcxAt b := by rw [k₂.gpr]; exact rc₁
+  refine WP.mono (round_ok roundOk_2 (rcw := RC (3 * b + 2)) h₂ r8₂ (rcAt hb (by decide) rc₂))
+    fun s₃ ⟨h₃, k₃⟩ => ?_
+  have kk := k₁.trans (k₂.trans k₃)
+  have rc₃ : s₃.gpr .rcx = rcxAt b := by rw [k₃.gpr]; exact rc₂
+  refine wp_addi_zf' fun s₄ u₄ z₄ v₄ => WP.block_nil ⟨?_, ?_⟩
+  · simp only [eval, z₄, rc₃, rcx_next b hb, rcx_zero b hb, Option.map_some]
+  · simp only [outState_eq] at h₃
+    refine ⟨?_, by rw [u₄.gpr, rc₃, rcx_next b hb], fun r h1 => ?_, by rw [u₄.mem, kk.mem, hI.mem],
+      by rw [u₄.rd, kk.rd, hI.rd], by rw [u₄.wr, kk.wr, hI.wr], by rw [u₄.syms, kk.syms, hI.syms]⟩
+    · rw [fold3]; exact h₃.of_zq v₄
+    · rw [u₄.other _ h1, kk.gpr]; exact hI.gpr r h1
+
+/-- The rounds: Keccak-f[1600] of the lanes `A` in the lines, which it leaves there. -/
+theorem loop_ok {s : State} {A : KState} (hH : Holds pinned (layout 0) A s) (h8 : s.gpr .r8 = s.syms tblName)
+    (hc : s.gpr .rcx = rcxAt 0) : WP isa (.loop (.block body) .ne) s (RInv s A 8) := by
+  let Inv : Nat → State → Prop := fun n t => ∃ b, n = 8 - b ∧ b < 8 ∧ RInv s A b t
+  refine WP.loop (M := isa) Inv (fun n t ⟨b, hn, hb, hI⟩ => ?_) 8 s
+    ⟨0, rfl, by decide, hH, hc, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+  refine WP.mono (body_ok h8 hb hI) fun s' ⟨he, hl⟩ => ?_
+  by_cases hlast : b + 1 = 8
+  · exact .inl ⟨by show eval .ne s' = _; rw [he, hlast]; rfl, hlast ▸ hl⟩
+  · exact .inr ⟨by show eval .ne s' = _; rw [he]; simp [hlast], 8 - (b + 1), by omega_using [hn, hb, hlast],
+      b + 1, rfl, by omega_using [hb, hlast], hl⟩
+
+/-! ## The prologue -/
+
+theorem row_inj : ∀ y < 5, ∀ y' < 5, zr (5 + y') = zr (5 + y) → y' = y := by decide
+
+theorem rows_get : ∀ i < 25, rows.getD i (0, 0) = (5 + i / 5, i % 5) := by decide
+
+/-- Before (`A = A₀ s₀`) and after (`A = keccakF (A₀ s₀)`) the rounds. -/
+structure BInv (s₀ : State) (A : KState) (s : State) : Prop where
+  holds : Holds pinned (layout 0) A s
   r8 : s.gpr .r8 = s.syms tblName
   rax : s.gpr .rax = 0x1F
   gpr : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r8 → s.gpr r = s₀.gpr r
@@ -230,142 +283,58 @@ structure BInv (s₀ : State) (b : Nat) (s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-/-- A block of six rounds. -/
-theorem body_ok {s₀ : State} {b : Nat} (hb : b < 4) {s : State} (hI : BInv s₀ b s) :
-    WP isa (.block body) s fun s' => eval .ne s' = some (!decide (b + 1 = 4)) ∧ BInv s₀ (b + 1) s' := by
-  unfold body
-  simp only [List.map_append]
-  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff,
-    WP.block_append_iff]
-  refine WP.mono (round_ok roundOk_0 (rcw := RC (6 * b + 0)) hI.holds hI.r8 (rcAt hb (by decide) hI.rcx))
-    fun s₁ ⟨h₁, k₁⟩ => ?_
-  have r8₁ : s₁.gpr .r8 = s₁.syms tblName := by rw [k₁.gpr, k₁.syms]; exact hI.r8
-  have rc₁ : s₁.gpr .rcx = rcxAt b := by rw [k₁.gpr]; exact hI.rcx
-  refine WP.mono (round_ok roundOk_1 (rcw := RC (6 * b + 1)) h₁ r8₁ (rcAt hb (by decide) rc₁))
-    fun s₂ ⟨h₂, k₂⟩ => ?_
-  have r8₂ : s₂.gpr .r8 = s₂.syms tblName := by rw [k₂.gpr, k₂.syms]; exact r8₁
-  have rc₂ : s₂.gpr .rcx = rcxAt b := by rw [k₂.gpr]; exact rc₁
-  refine WP.mono (round_ok roundOk_2 (rcw := RC (6 * b + 2)) h₂ r8₂ (rcAt hb (by decide) rc₂))
-    fun s₃ ⟨h₃, k₃⟩ => ?_
-  have r8₃ : s₃.gpr .r8 = s₃.syms tblName := by rw [k₃.gpr, k₃.syms]; exact r8₂
-  have rc₃ : s₃.gpr .rcx = rcxAt b := by rw [k₃.gpr]; exact rc₂
-  refine WP.mono (round_ok roundOk_3 (rcw := RC (6 * b + 3)) h₃ r8₃ (rcAt hb (by decide) rc₃))
-    fun s₄ ⟨h₄, k₄⟩ => ?_
-  have r8₄ : s₄.gpr .r8 = s₄.syms tblName := by rw [k₄.gpr, k₄.syms]; exact r8₃
-  have rc₄ : s₄.gpr .rcx = rcxAt b := by rw [k₄.gpr]; exact rc₃
-  refine WP.mono (round_ok roundOk_4 (rcw := RC (6 * b + 4)) h₄ r8₄ (rcAt hb (by decide) rc₄))
-    fun s₅ ⟨h₅, k₅⟩ => ?_
-  have r8₅ : s₅.gpr .r8 = s₅.syms tblName := by rw [k₅.gpr, k₅.syms]; exact r8₄
-  have rc₅ : s₅.gpr .rcx = rcxAt b := by rw [k₅.gpr]; exact rc₄
-  refine WP.mono (round_ok roundOk_5 (rcw := RC (6 * b + 5)) h₅ r8₅ (rcAt hb (by decide) rc₅))
-    fun s₆ ⟨h₆, k₆⟩ => ?_
-  have kk := k₁.trans (k₂.trans (k₃.trans (k₄.trans (k₅.trans k₆))))
-  have rc₆ : s₆.gpr .rcx = rcxAt b := by rw [k₆.gpr]; exact rc₅
-  refine wp_addi_zf' fun s₇ u₇ z₇ v₇ => WP.block_nil ⟨?_, ?_⟩
-  · simp only [eval, z₇, rc₆, rcx_next b hb, rcx_zero b hb, Option.map_some]
-  · simp only [outState_eq] at h₆
-    refine ⟨?_, by rw [u₇.gpr, rc₆, rcx_next b hb], by rw [u₇.other _ (by decide), u₇.syms, k₆.gpr, k₆.syms]; exact r8₅,
-      by rw [u₇.other _ (by decide), kk.gpr]; exact hI.rax, fun r h1 h2 h3 => ?_, by rw [u₇.mem, kk.mem, hI.mem],
-      by rw [u₇.rd, kk.rd, hI.rd], by rw [u₇.wr, kk.wr, hI.wr]⟩
-    · rw [fold6]; exact h₆.of_zq v₇
-    · rw [u₇.other _ h2, kk.gpr]; exact hI.gpr r h1 h2 h3
-
-/-! ## The prologue -/
-
-/-- Nothing known of any quadword. -/
-def junkAS : AS := (List.range 16).map fun _ => lanes fun _ => .junk
-
-theorem junkAS_get : ∀ r < 16, ∀ j < 8, junkAS.get r j = .junk := by decide
-
-theorem models_junk (A : KState) (rcw : Lane) (s : State) : Models A rcw junkAS s :=
-  ⟨by simp [junkAS], fun r hr j hj => by rw [junkAS_get r hr j hj]; trivial⟩
-
-/-- The loads of the constants kept in registers leave them there. -/
-def pinOk : Bool :=
-  match absRun 0 (pinned.map fun p => Op.ldc p.1 p.2) junkAS with
-  | some a => pinned.all fun p =>
-    decide (p.1 < 16) && (List.range 8).all fun j => decide (a.get p.1 j = .cst (tbl.getD (cAt p.2 + j) 0).toNat)
-  | none => false
-
-theorem pinOk_eq : pinOk = true := by lit_decide
-
-theorem pins_ok {A : KState} {rcw : Lane} {s : State} (h8 : s.gpr .r8 = s.syms tblName) (hrc : RcAt s 0 rcw) :
-    WP isa (.block ((pinned.map fun p => Op.ldc p.1 p.2).map Op.instr)) s fun s' =>
-      Keep s s' ∧ ∀ p ∈ pinned, ∀ j < 8, s'.zqword (zr p.1) j = tbl.getD (cAt p.2 + j) 0 := by
-  have hp := pinOk_eq
-  unfold pinOk at hp
-  split at hp
-  · rename_i a ha
-    refine WP.mono (absRun_ok (A := A) (rcw := rcw) ha (models_junk A rcw s) h8 hrc) fun s' ⟨hm, kp⟩ =>
-      ⟨kp, fun p hp' j hj => ?_⟩
-    simp only [List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq, List.mem_range] at hp
-    obtain ⟨h1, h2⟩ := hp p hp'
-    have := hm.get h1 hj
-    rw [h2 j hj] at this
-    simpa only [AL.Den, ofNat_toNat'] using this
-  · cases hp
-
-theorem pin_inj : ∀ y < 5, ∀ y' < 5, zr (pin y') = zr (pin y) → y' = y := by decide
-
-theorem pin_ne_pinned : ∀ y < 5, ∀ p ∈ pinned, ¬zr p.1 = zr (pin y) := by decide
-
-theorem layout0 : ∀ i < 25, (layout 0).getD i (0, 0) = (pin (i / 5), i % 5) := by decide
-
 /-- While the rows are loaded, after `s₄`. -/
 structure LInv (s₀ s₄ : State) (y : Nat) (s : State) : Prop where
   keep : Keep s₄ s
-  pins : ∀ p ∈ pinned, ∀ j < 8, s.zqword (zr p.1) j = tbl.getD (cAt p.2 + j) 0
-  rows : ∀ y' < y, ∀ j < 5, s.zqword (zr (pin y')) j = (A₀ s₀)[5 * y' + j]!
+  rows : ∀ y' < y, ∀ j < 5, s.zqword (zr (5 + y')) j = (A₀ s₀)[5 * y' + j]!
 
-theorem prologue_ok {s₀ : State} (hp : Pre s₀) : WP isa (.block prologue) s₀ (BInv s₀ 0) := by
+theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
+    WP isa (.block prologue) s₀ fun s => BInv s₀ (A₀ s₀) s ∧ s.gpr .rcx = rcxAt 0 := by
   unfold prologue
   rw [WP.block_append_iff, WP.block_append_iff]
   refine wp_movi fun s₁ u₁ _ => wp_leaSym fun s₂ u₂ _ => wp_movi fun s₃ u₃ _ => WP.block_nil ?_
   have h8 : s₃.gpr .r8 = s₃.syms tblName := by rw [u₃.other _ (by decide), u₂.gpr, u₃.syms, u₂.syms, u₁.syms]
   have hrcx : s₃.gpr .rcx = rcxAt 0 := by rw [u₃.gpr, rcx_init]
-  refine WP.mono (pins_ok (A := A₀ s₀) h8 (rcAt (b := 0) (k := 0) (by decide) (by decide) hrcx))
-    fun s₄ ⟨k₄, p₄⟩ => ?_
   have g₃ : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r8 → s₃.gpr r = s₀.gpr r := fun r h1 h2 h3 => by
     rw [u₃.other _ h2, u₂.other _ h3, u₁.other _ h1]
-  have m₄ : s₄.mem = s₀.mem := by rw [k₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have rd₄ : s₄.rd = s₀.rd := by rw [k₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  have wr₄ : s₄.wr = s₀.wr := by rw [k₄.wr, u₃.wr, u₂.wr, u₁.wr]
-  have rax₄ : s₄.gpr .rax = 0x1F := by rw [k₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; rfl
-  have rdi₄ : s₄.gpr .rdi = st s₀ := by rw [k₄.gpr]; exact g₃ _ (by decide) (by decide) (by decide)
-  refine WP.mono (wp_range_flatMap (LInv s₀ s₄) (fun y s hy hI => ?_) 5 (Nat.le_refl _) s₄
-    ⟨Keep.refl _, p₄, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s₅ h₅ => ?_
+  have m₃ : s₃.mem = s₀.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
+  have rd₃ : s₃.rd = s₀.rd := by rw [u₃.rd, u₂.rd, u₁.rd]
+  have wr₃ : s₃.wr = s₀.wr := by rw [u₃.wr, u₂.wr, u₁.wr]
+  have rax₃ : s₃.gpr .rax = 0x1F := by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; rfl
+  have rdi₃ : s₃.gpr .rdi = st s₀ := g₃ _ (by decide) (by decide) (by decide)
+  refine WP.mono (wp_range_flatMap (M := isa) (LInv s₀ s₃) (fun y s hy hI => ?_) 5 (Nat.le_refl _) s₃
+    ⟨Keep.refl _, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s₄ h₄ => ?_
   · have ha : s.ea { base := .rdi, disp := ((40 * y : Nat) : Int) } = st s₀ + BitVec.ofNat 64 (40 * y) := by
-      rw [← rdi₄, ← hI.keep.gpr]; exact ea_at s .rdi (40 * y)
-    obtain ⟨s', he, kp, hz⟩ := kload_ok ha (by rw [hI.keep.gpr]; exact rax₄) fun j hj => by
-      rw [qAddr_row, hI.keep.rd, hI.keep.wr, rd₄, wr₄]
+      rw [← rdi₃, ← hI.keep.gpr]; exact ea_at s .rdi (40 * y)
+    obtain ⟨s', he, kp, hz⟩ := kload_ok ha (by rw [hI.keep.gpr]; exact rax₃) fun j hj => by
+      rw [qAddr_row, hI.keep.rd, hI.keep.wr, rd₃, wr₃]
       exact hp.in_all (hp.lane_in (.inl rfl) (by omega_using [hy, hj]))
-    refine VG.X86_64.Steps.WP.cons he (WP.block_nil ⟨hI.keep.trans kp, fun p hp' j hj => ?_, fun y' hy' j hj => ?_⟩)
-    · rw [hz _ j hj, ite_eq_right (pin_ne_pinned y hy p hp')]; exact hI.pins p hp' j hj
-    · rw [hz _ j (by omega_using [hj])]
-      by_cases e : y' = y
-      · subst e
-        rw [ite_eq_left rfl, kq_lt _ _ hj, qAddr_row, hI.keep.mem, m₄, a0_get s₀ (by omega_using [hy, hj])]
-      · rw [ite_eq_right (fun h => e (pin_inj y hy y' (by omega_using [hy', hy]) h))]
-        exact hI.rows y' (by omega_using [hy', e]) j hj
-  · refine ⟨⟨fun i hi => ?_, h₅.pins⟩, ?_, ?_, ?_, fun r h1 h2 h3 => ?_, ?_, ?_, ?_⟩
-    · rw [layout0 i hi]
-      have := h₅.rows (i / 5) (by omega_using [hi]) (i % 5) (Nat.mod_lt _ (by decide))
+    refine VG.X86_64.Steps.WP.cons he (WP.block_nil (show LInv s₀ s₃ (y + 1) s' from
+      ⟨hI.keep.trans kp, fun y' hy' j hj => ?_⟩))
+    rw [hz _ j (by omega_using [hj])]
+    by_cases e : y' = y
+    · subst e
+      rw [ite_eq_left rfl, kq_lt _ _ hj, qAddr_row, hI.keep.mem, m₃, a0_get s₀ (by omega_using [hy, hj])]
+    · rw [ite_eq_right (fun h => e (row_inj y hy y' (by omega_using [hy', hy]) h))]
+      exact hI.rows y' (by omega_using [hy', e]) j hj
+  · have hH : Holds [] rows (A₀ s₀) s₄ := by
+      refine ⟨fun i hi => ?_, fun _ h => absurd h List.not_mem_nil⟩
+      rw [rows_get i hi]
+      have := h₄.rows (i / 5) (by omega_using [hi]) (i % 5) (Nat.mod_lt _ (by decide))
       rw [show 5 * (i / 5) + i % 5 = i by omega_using []] at this
       exact this
-    · rw [h₅.keep.gpr, k₄.gpr]; exact hrcx
-    · rw [h₅.keep.gpr, h₅.keep.syms, k₄.gpr, k₄.syms]; exact h8
-    · rw [h₅.keep.gpr]; exact rax₄
-    · rw [h₅.keep.gpr, k₄.gpr]; exact g₃ r h1 h2 h3
-    · rw [h₅.keep.mem]; exact m₄
-    · rw [h₅.keep.rd]; exact rd₄
-    · rw [h₅.keep.wr]; exact wr₄
+    refine WP.mono (gather_ok hH (by rw [h₄.keep.gpr, h₄.keep.syms]; exact h8)) fun s₅ ⟨h₅, k₅⟩ => ?_
+    have kk := h₄.keep.trans k₅
+    exact ⟨⟨h₅, by rw [kk.gpr, kk.syms]; exact h8, by rw [kk.gpr]; exact rax₃,
+      fun r h1 h2 h3 => by rw [kk.gpr]; exact g₃ r h1 h2 h3, by rw [kk.mem]; exact m₃, by rw [kk.rd]; exact rd₃,
+      by rw [kk.wr]; exact wr₃⟩, by rw [kk.gpr]; exact hrcx⟩
 
 /-! ## The epilogue -/
 
-theorem row_val {F : KState} {s : State} (hH : Holds (layout 0) F s) {y j : Nat} (hy : y < 5) (hj : j < 5) :
-    s.zqword (zr (pin y)) j = F[5 * y + j]! := by
+theorem row_val {F : KState} {s : State} (hH : Holds pinned rows F s) {y j : Nat} (hy : y < 5) (hj : j < 5) :
+    s.zqword (zr (5 + y)) j = F[5 * y + j]! := by
   have := hH.lanes (5 * y + j) (by omega_using [hy, hj])
-  rw [layout0 _ (by omega_using [hy, hj]), show (5 * y + j) / 5 = y by omega_using [hj],
+  rw [rows_get _ (by omega_using [hy, hj]), show (5 * y + j) / 5 = y by omega_using [hj],
     show (5 * y + j) % 5 = j by omega_using [hj]] at this
   exact this
 
@@ -380,24 +349,29 @@ structure EInv (s₀ sₑ : State) (F : KState) (y : Nat) (s : State) : Prop whe
 
 theorem calleeSaved_ne : ∀ r ∈ calleeSaved, r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .r8 := by decide
 
-theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : BInv s₀ 4 s) :
-    WP isa (.block epilogue) s fun s' => gprPreserved s₀ s' ∧ Proof.Sha3.permuteX86_64.post s₀ s' := by
+theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s₁ : State} (hI₁ : BInv s₀ (keccakF (A₀ s₀)) s₁) :
+    WP isa (.block epilogue) s₁ fun s' => gprPreserved s₀ s' ∧ Proof.Sha3.permuteX86_64.post s₀ s' := by
   unfold epilogue
-  have hH : Holds (layout 0) (keccakF (A₀ s₀)) s := hI.holds
-  have rdi : s.gpr .rdi = st s₀ := hI.gpr _ (by decide) (by decide) (by decide)
+  rw [WP.block_append_iff]
+  refine WP.mono (scatter_ok hI₁.holds hI₁.r8) fun s ⟨hH, kp⟩ => ?_
+  have hI : (s.gpr .rax = 0x1F) ∧ (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r8 → s.gpr r = s₀.gpr r) ∧ s.mem = s₀.mem ∧
+      s.wr = s₀.wr := by
+    rw [kp.gpr, kp.mem, kp.wr]; exact ⟨hI₁.rax, hI₁.gpr, hI₁.mem, hI₁.wr⟩
+  obtain ⟨Irax, Igpr, Imem, Iwr⟩ := hI
+  have rdi : s.gpr .rdi = st s₀ := Igpr _ (by decide) (by decide) (by decide)
   refine WP.mono (wp_range_flatMap (M := isa) (EInv s₀ s (keccakF (A₀ s₀))) (fun y t hy hE => ?_) 5 (Nat.le_refl _) s
-    ⟨rfl, rfl, rfl, fun _ _ => rfl, by rw [hI.mem]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
+    ⟨rfl, rfl, rfl, fun _ _ => rfl, by rw [Imem]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun t hE => ?_
   · have ha : t.ea { base := .rdi, disp := ((40 * y : Nat) : Int) } = st s₀ + BitVec.ofNat 64 (40 * y) := by
       rw [← rdi, ← hE.gpr]; exact ea_at t .rdi (40 * y)
-    obtain ⟨t', he, g', rd', wr', -, zq', m'⟩ := kstore_ok (x := zr (pin y)) ha (by rw [hE.gpr]; exact hI.rax)
+    obtain ⟨t', he, g', rd', wr', -, zq', m'⟩ := kstore_ok (x := zr (5 + y)) ha (by rw [hE.gpr]; exact Irax)
       fun j hj => by
-        rw [qAddr_row, hE.wr, hI.wr]
+        rw [qAddr_row, hE.wr, Iwr]
         exact hp.lane_in (.inl rfl) (by omega_using [hy, hj])
     refine VG.X86_64.Steps.WP.cons he (WP.block_nil (show EInv s₀ s (keccakF (A₀ s₀)) (y + 1) t' from ⟨by rw [g', hE.gpr], by rw [rd', hE.rd], by rw [wr', hE.wr],
       fun r j => by rw [zq', hE.zq], ?_, ?_⟩)) <;> rw [m'] <;> simp only [w5, qAddr_row]
     all_goals
-      have v : ∀ j < 5, t.zqword (zr (pin y)) j = (keccakF (A₀ s₀))[5 * y + j]! := fun j hj => by
+      have v : ∀ j < 5, t.zqword (zr (5 + y)) j = (keccakF (A₀ s₀))[5 * y + j]! := fun j hj => by
         rw [hE.zq]; exact row_val hH hy hj
       obtain ⟨f1, l1⟩ := wstep (n := 5 * y + 0) (by omega_using [hy]) hE.frame
         (fun i hi => hE.lanes i (by omega_using [hi])) (v 0 (by decide))
@@ -412,7 +386,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : BInv s₀ 4
     · exact f5
     · exact fun i hi => l5 i (by omega_using [hi])
   · have hg : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .r8 → t.gpr r = s₀.gpr r := fun r h1 h2 h3 => by
-      rw [hE.gpr]; exact hI.gpr r h1 h2 h3
+      rw [hE.gpr]; exact Igpr r h1 h2 h3
     refine ⟨⟨fun r hr => ?_, ?_⟩, ?_, hg _ (by decide) (by decide) (by decide), hg _ (by decide) (by decide) (by decide)⟩
     · obtain ⟨h1, h2, h3⟩ := calleeSaved_ne r hr
       exact hg r h1 h2 h3
@@ -435,18 +409,15 @@ theorem vzu_ok (s : State) :
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa permute s₀ fun s' => gprPreserved s₀ s' ∧ Proof.Sha3.permuteX86_64.post s₀ s' := by
-  refine WP.seq (WP.mono (prologue_ok hp) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (Q := BInv s₀ 4) ?_ fun s₂ h₂ =>
-    WP.seq (WP.mono (epilogue_ok hp h₂) fun s₃ ⟨⟨g₁, g₂⟩, p₁, p₂, p₃⟩ =>
-      (vzu_ok s₃).mono fun s' ⟨m, g⟩ => ⟨⟨by rw [g]; exact g₁, by rw [m]; exact g₂⟩, by rw [m]; exact p₁,
-        by rw [g]; exact p₂, by rw [g]; exact p₃⟩))
-  let Inv : Nat → State → Prop := fun n s => ∃ b, n = 4 - b ∧ b < 4 ∧ BInv s₀ b s
-  refine WP.loop (M := isa) Inv (fun n s ⟨b, hn, hb, hI⟩ => ?_) 4 s₁ ⟨0, rfl, by decide, h₁⟩
-  refine WP.mono (body_ok hb hI) fun s' ⟨he, hl⟩ => ?_
-  by_cases hlast : b + 1 = 4
-  · exact .inl ⟨by show eval .ne s' = _; rw [he, hlast]; rfl, hlast ▸ hl⟩
-  · exact .inr ⟨by show eval .ne s' = _; rw [he]; simp [hlast], 4 - (b + 1), by omega_using [hn, hb, hlast],
-      b + 1, rfl, by omega_using [hb, hlast], hl⟩
+  refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨h₁, hc⟩ => ?_)
+  refine WP.seq (WP.mono (loop_ok h₁.holds h₁.r8 hc) fun s₂ h₂ => ?_)
+  have h₂ : BInv s₀ (keccakF (A₀ s₀)) s₂ :=
+    ⟨h₂.holds, by rw [h₂.gpr _ (by decide), h₂.syms]; exact h₁.r8, by rw [h₂.gpr _ (by decide)]; exact h₁.rax,
+      fun r a b c => by rw [h₂.gpr r b]; exact h₁.gpr r a b c, by rw [h₂.mem]; exact h₁.mem,
+      by rw [h₂.rd]; exact h₁.rd, by rw [h₂.wr]; exact h₁.wr⟩
+  exact WP.seq (WP.mono (epilogue_ok hp h₂) fun s₃ ⟨⟨g₁, g₂⟩, p₁, p₂, p₃⟩ =>
+    (vzu_ok s₃).mono fun s' ⟨m, g⟩ => ⟨⟨by rw [g]; exact g₁, by rw [m]; exact g₂⟩, by rw [m]; exact p₁,
+      by rw [g]; exact p₂, by rw [g]; exact p₃⟩)
 
 theorem permute_correct (s : State) (hs : Proof.Sha3.permuteX86_64.pre s) :
     ∃ t s', Exec isa permute s t s' ∧ abiPreserved s s' ∧ Proof.Sha3.permuteX86_64.post s s' := by

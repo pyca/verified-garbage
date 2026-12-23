@@ -314,7 +314,79 @@ theorem ternlog_c6 (a b c : BitVec 128) : ternlog a b c 0xc6 = b ^^^ (~~~a &&& c
     hi, decide_true, Bool.true_and, BitVec.ofNat_eq_ofNat, BitVec.getLsbD_zero, Bool.false_or]
   cases a.getLsbD i <;> cases b.getLsbD i <;> cases c.getLsbD i <;> rfl
 
+theorem ternlog_ca (a b c : BitVec 128) : ternlog a b c 0xca = (a &&& b) ||| (~~~a &&& c) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [ternlog, List.range, List.range.loop, List.foldl, BitVec.reduceGetLsb, Bool.false_eq_true, ↓reduceIte]
+  simp only [Nat.testBit_eq_decide_div_mod_eq, Nat.reducePow, Nat.reduceDiv, Nat.reduceMod, Nat.reduceEqDiff,
+    decide_true, decide_false, ↓reduceIte, Bool.false_eq_true]
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+    hi, decide_true, Bool.true_and, BitVec.ofNat_eq_ofNat, BitVec.getLsbD_zero, Bool.false_or]
+  cases a.getLsbD i <;> cases b.getLsbD i <;> cases c.getLsbD i <;> rfl
+
+theorem ternlog_d8 (a b c : BitVec 128) : ternlog a b c 0xd8 = (c &&& b) ||| (~~~c &&& a) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [ternlog, List.range, List.range.loop, List.foldl, BitVec.reduceGetLsb, Bool.false_eq_true, ↓reduceIte]
+  simp only [Nat.testBit_eq_decide_div_mod_eq, Nat.reducePow, Nat.reduceDiv, Nat.reduceMod, Nat.reduceEqDiff,
+    decide_true, decide_false, ↓reduceIte, Bool.false_eq_true]
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+    hi, decide_true, Bool.true_and, BitVec.ofNat_eq_ofNat, BitVec.getLsbD_zero, Bool.false_or]
+  cases a.getLsbD i <;> cases b.getLsbD i <;> cases c.getLsbD i <;> rfl
+
 /-! ## Quadwords -/
+
+/-- A quadword of a choice by a mask, whose quadword is ones. -/
+theorem qword_sel1 (m x y : BitVec 128) {i : Nat} (h : qword m i = 0xffffffffffffffff) :
+    qword ((m &&& x) ||| (~~~m &&& y)) i = qword x i := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  have e := congrArg (·.getLsbD j) h
+  simp only [show (0xffffffffffffffff : BitVec 64) = BitVec.allOnes 64 from rfl, BitVec.getLsbD_allOnes, qword,
+    BitVec.getLsbD_extractLsb', hj, decide_true, Bool.true_and] at e
+  simp only [qword, BitVec.getLsbD_extractLsb', hj, decide_true, Bool.true_and, BitVec.getLsbD_or,
+    BitVec.getLsbD_and, BitVec.getLsbD_not, e, Bool.not_true, Bool.and_false, Bool.false_and, Bool.or_false]
+
+/-- And one whose quadword is zero. -/
+theorem qword_sel0 (m x y : BitVec 128) {i : Nat} (hi : i < 2) (h : qword m i = 0) :
+    qword ((m &&& x) ||| (~~~m &&& y)) i = qword y i := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  have e := congrArg (·.getLsbD j) h
+  simp only [show (0 : BitVec 64) = 0#64 from rfl, BitVec.getLsbD_zero, qword,
+    BitVec.getLsbD_extractLsb', hj, decide_true, Bool.true_and] at e
+  simp only [qword, BitVec.getLsbD_extractLsb', hj, decide_true, Bool.true_and, BitVec.getLsbD_or,
+    BitVec.getLsbD_and, BitVec.getLsbD_not, e, show 64 * i + j < 128 by omega_using [hi, hj], Bool.not_false,
+    Bool.false_and, Bool.false_or]
+
+/-- Quadword `j` of the lane `j / 2` made of doublewords `g`. -/
+theorem qword_dwords (g : Nat → BitVec 32) (j : Nat) :
+    qword (ofDwords (g (4 * (j / 2))) (g (4 * (j / 2) + 1)) (g (4 * (j / 2) + 2)) (g (4 * (j / 2) + 3))) (j % 2) =
+      g (2 * j + 1) ++ g (2 * j) := by
+  have h0 (a b c d : BitVec 32) : qword (ofDwords a b c d) 0 = b ++ a := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp only [qword, ofDwords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+    simp only [hi, decide_true, Bool.true_and, Nat.mul_zero, Nat.zero_add]
+    split
+    · rfl
+    · rw [ite_eq_left (show i - 32 < 32 by omega_using [hi])]
+  have h1 (a b c d : BitVec 32) : qword (ofDwords a b c d) 1 = d ++ c := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    simp only [qword, ofDwords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+    simp only [hi, decide_true, Bool.true_and, Nat.mul_one, show ¬ 64 + i < 32 by omega_using [],
+      show ¬ 64 + i - 32 < 32 by omega_using [], show 64 + i - 32 - 32 = i by omega_using [], ite_false]
+  rcases Nat.mod_two_eq_zero_or_one j with h | h
+  · rw [h, h0, show 4 * (j / 2) = 2 * j by omega_using [h]]
+  · rw [h, h1, show 4 * (j / 2) + 3 = 2 * j + 1 by omega_using [h], show 4 * (j / 2) + 2 = 2 * j by omega_using [h]]
+
+/-- The halves of quadword `q` of a register. -/
+theorem zdword_pair (s : State) (r : XReg) (q : Nat) :
+    s.zdword r (2 * q + 1) ++ s.zdword r (2 * q) = s.zqword r q := by
+  simp only [State.zdword, State.zqword, show (2 * q + 1) / 4 = q / 2 by omega_using [],
+    show 2 * q / 4 = q / 2 by omega_using []]
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [dword, qword, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+  split
+  · next h => simp only [h, decide_true, Bool.true_and]; exact congrArg _ (by omega_using [])
+  · next h =>
+    simp only [show i - 32 < 32 by omega_using [hi, h], decide_true, Bool.true_and]
+    exact congrArg _ (by omega_using [hi, h])
 
 theorem qword_xor' (x y : BitVec 128) (i : Nat) : qword (x ^^^ y) i = qword x i ^^^ qword y i := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
@@ -406,6 +478,11 @@ def AL.chi : AL → AL → AL → AL
   | .val x, .val y, .val z => match Val.chi x y z with | some v => .val v | none => .junk
   | _, _, _ => .junk
 
+/-- `x` where the first quadword is ones, `y` where it is zero. -/
+def AL.sel : AL → AL → AL → AL
+  | .cst c, x, y => if c = 0xffffffffffffffff then x else if c = 0 then y else .junk
+  | _, _, _ => .junk
+
 /-- `vpternlogq` of quadwords of `d`, `a` and `b` (the destination and the
 two sources), with the immediates the rounds use. -/
 def AL.tern (imm : BitVec 8) (d a b : AL) : AL :=
@@ -413,6 +490,8 @@ def AL.tern (imm : BitVec 8) (d a b : AL) : AL :=
   else if imm = 0xd2 then AL.chi d a b
   else if imm = 0x9a then AL.chi b a d
   else if imm = 0xc6 then AL.chi a d b
+  else if imm = 0xca then AL.sel d a b
+  else if imm = 0xd8 then AL.sel b a d
   else .junk
 
 section
@@ -444,6 +523,17 @@ theorem AL.den_chi {a b c : AL} {x y z : BitVec 64} (ha : a.Den A rcw x) (hb : b
   · rename_i h; simp only [AL.Den] at *; rw [ha, hb, hc, Val.den_chi A rcw h]
   · trivial
 
+theorem AL.den_sel {m a b : AL} {x y z : BitVec 128} {i : Nat} (hi : i < 2) (hm : m.Den A rcw (qword x i))
+    (ha : a.Den A rcw (qword y i)) (hb : b.Den A rcw (qword z i)) :
+    (AL.sel m a b).Den A rcw (qword ((x &&& y) ||| (~~~x &&& z)) i) := by
+  cases m <;> simp only [AL.sel] <;> try trivial
+  simp only [AL.Den] at hm
+  split
+  · next h => rw [qword_sel1 _ _ _ (by rw [hm, h]; rfl)]; exact ha
+  split
+  · next h => rw [qword_sel0 _ _ _ hi (by rw [hm, h]; rfl)]; exact hb
+  trivial
+
 theorem AL.den_tern {d a b : AL} {x y z : BitVec 128} {i : Nat} (hi : i < 2) (imm : BitVec 8)
     (hd : d.Den A rcw (qword x i)) (ha : a.Den A rcw (qword y i)) (hb : b.Den A rcw (qword z i)) :
     (AL.tern imm d a b).Den A rcw (qword (ternlog x y z imm) i) := by
@@ -456,6 +546,10 @@ theorem AL.den_tern {d a b : AL} {x y z : BitVec 128} {i : Nat} (hi : i < 2) (im
   · subst_vars; rw [ternlog_9a, qword_chi _ _ _ hi]; exact AL.den_chi hb ha hd
   split
   · subst_vars; rw [ternlog_c6, qword_chi _ _ _ hi]; exact AL.den_chi ha hd hb
+  split
+  · subst_vars; rw [ternlog_ca]; exact AL.den_sel hi hd ha hb
+  split
+  · subst_vars; rw [ternlog_d8]; exact AL.den_sel hi hb ha hd
   trivial
 
 end
@@ -555,6 +649,16 @@ def AL.idx (c : AL) (f : Nat → AL) : AL :=
   | .cst c => f (c % 8)
   | _ => .junk
 
+/-- What the pair of doubleword indices `c` selects from two registers, when
+it is the halves of one quadword. -/
+def AL.idx2 (c : AL) (f g : Nat → AL) : AL :=
+  match c with
+  | .cst c =>
+    if c % 2 = 0 ∧ c / 2 ^ 32 % 32 = c % 32 + 1 then
+      if c % 32 < 16 then f (c % 32 / 2) else g ((c % 32 - 16) / 2)
+    else .junk
+  | _ => .junk
+
 /-- What a rotation by the counts in `c` gives. -/
 def AL.rotBy (c : AL) (x : AL) : AL :=
   match c with
@@ -566,10 +670,13 @@ def rcLanes : List AL := lanes fun j => if j = 0 then .val ⟨[], [], true⟩ el
 
 /-- An instruction of round `k` of a block, on the terms `a`: `none` if it
 writes a register beyond the sixteen, loads a constant beyond the table, or
-loads the round constant of another round. -/
+loads the round constant of another round. Round 3 stands for code with
+no round constant. -/
 def absStep (k : Nat) (op : Op) (a : AS) : Option AS :=
   match op with
   | .perm d i s => if d < 16 then some (a.set d (lanes fun j => (a.get i j).idx (a.get s))) else none
+  | .perm2 d i s =>
+    if d < 16 then some (a.set d (lanes fun j => (a.get i j).idx2 (a.get d) (a.get s))) else none
   | .rolv d s c => if d < 16 then some (a.set d (lanes fun j => (a.get c j).rotBy (a.get s j))) else none
   | .rol1 d s => if d < 16 then some (a.set d (lanes fun j => (a.get s j).rot 1)) else none
   | .xor d x y => if d < 16 then some (a.set d (lanes fun j => (a.get x j).xor (a.get y j))) else none
@@ -580,7 +687,7 @@ def absStep (k : Nat) (op : Op) (a : AS) : Option AS :=
     if d < 16 ∧ cAt c < 2 ^ 32 ∧ cAt c + 8 ≤ tbl.length then
       some (a.set d (lanes fun j => .cst (tbl.getD (cAt c + j) 0).toNat))
     else none
-  | .ldrc d j => if d < 16 ∧ j = k then some (a.set d rcLanes) else none
+  | .ldrc d j => if d < 16 ∧ j = k ∧ k < 3 then some (a.set d rcLanes) else none
 
 /-- A list of them. -/
 def absRun (k : Nat) : List Op → AS → Option AS
@@ -635,6 +742,39 @@ theorem AL.den_idx {c : AL} {f : Nat → AL} {s : State} {x : XReg} {y : BitVec 
   rw [ofNat_toNat_mod y c 8 (by decide) hc]
   exact hf _ (Nat.mod_lt _ (by decide))
 
+/-- The doublewords of an index quadword. -/
+theorem zdword_idx (s : State) (x : XReg) (q c : Nat) (h : s.zqword x q = BitVec.ofNat 64 c) :
+    (s.zdword x (2 * q)).toNat % 32 = c % 32 ∧ (s.zdword x (2 * q + 1)).toNat % 32 = c / 2 ^ 32 % 32 := by
+  rw [← zdword_pair] at h
+  have h := congrArg BitVec.toNat h
+  rw [BitVec.toNat_append, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mul_comm,
+    ← Nat.two_pow_add_eq_or_of_lt (s.zdword x (2 * q)).isLt] at h
+  have h1 := (s.zdword x (2 * q)).isLt
+  constructor <;> omega
+
+theorem AL.den_idx2 {c : AL} {f g : Nat → AL} {s : State} {d i x : XReg} {j : Nat}
+    (hc : c.Den A rcw (s.zqword i j)) (hf : ∀ l < 8, (f l).Den A rcw (s.zqword d l))
+    (hg : ∀ l < 8, (g l).Den A rcw (s.zqword x l)) :
+    (c.idx2 f g).Den A rcw (s.perm2Dword d i x (2 * j + 1) ++ s.perm2Dword d i x (2 * j)) := by
+  cases c <;> simp only [AL.idx2] <;> try trivial
+  rename_i c
+  obtain ⟨h0, h1⟩ := zdword_idx s i j c hc
+  split
+  · rename_i he
+    obtain ⟨e0, e1⟩ := he
+    simp only [State.perm2Dword, h0, h1, e1]
+    split
+    · next h =>
+      obtain ⟨q, hq⟩ : ∃ q, c % 32 = 2 * q := ⟨c % 32 / 2, by omega⟩
+      rw [ite_eq_left (show c % 32 + 1 < 16 by omega), hq, zdword_pair, Nat.mul_div_cancel_left _ (by decide)]
+      exact hf q (by omega)
+    · next h =>
+      obtain ⟨q, hq⟩ : ∃ q, c % 32 - 16 = 2 * q := ⟨(c % 32 - 16) / 2, by omega⟩
+      rw [ite_eq_right (show ¬ c % 32 + 1 < 16 by omega), show c % 32 + 1 - 16 = 2 * q + 1 by omega, hq, zdword_pair,
+        Nat.mul_div_cancel_left _ (by decide)]
+      exact hg q (by omega)
+  · trivial
+
 theorem AL.den_rotBy {c x : AL} {y z : BitVec 64} (hc : c.Den A rcw y) (hx : x.Den A rcw z) :
     (c.rotBy x).Den A rcw (z.rotateLeft (y.toNat % 64)) := by
   cases c <;> simp only [AL.rotBy] <;> try trivial
@@ -655,6 +795,15 @@ abbrev ofQ (g : Nat → BitVec 64) (i : Nat) : BitVec 128 := g (2 * i + 1) ++ g 
 theorem exec_perm (s : State) (d i x : Nat) :
     exec (Op.perm d i x).instr s = some (s.setZ (zr d) (ofQ (s.permQword (zr i) (zr x)) 0)
       (ofQ (s.permQword (zr i) (zr x)) 1) (ofQ (s.permQword (zr i) (zr x)) 2) (ofQ (s.permQword (zr i) (zr x)) 3)) := rfl
+
+/-- The lanes of `vpermt2d`. -/
+abbrev perm2L (s : State) (d i x : Nat) (l : Nat) : BitVec 128 :=
+  ofDwords (s.perm2Dword (zr d) (zr i) (zr x) (4 * l)) (s.perm2Dword (zr d) (zr i) (zr x) (4 * l + 1))
+    (s.perm2Dword (zr d) (zr i) (zr x) (4 * l + 2)) (s.perm2Dword (zr d) (zr i) (zr x) (4 * l + 3))
+
+theorem exec_perm2 (s : State) (d i x : Nat) :
+    exec (Op.perm2 d i x).instr s = some (s.setZ (zr d) (perm2L s d i x 0) (perm2L s d i x 1) (perm2L s d i x 2)
+      (perm2L s d i x 3)) := rfl
 
 theorem exec_rolv (s : State) (d x c : Nat) :
     exec (Op.rolv d x c).instr s = some (s.setZ (zr d) (ofQ (s.rolvQword (zr x) (zr c)) 0)
@@ -695,6 +844,13 @@ theorem step_perm {d i x : Nat} (hd : d < 16) :
     Keep.setZ _ _ _ _ _ _⟩
   rw [ofQ, qword_pair (s.permQword (zr i) (zr x))]
   exact AL.den_idx (hm.get' i hj) fun l hl => hm.get' x hl
+
+theorem step_perm2 {d i x : Nat} (hd : d < 16) :
+    ∃ s', exec (Op.perm2 d i x).instr s = some s' ∧
+      Models A rcw (a.set d (lanes fun j => (a.get i j).idx2 (a.get d) (a.get x))) s' ∧ Keep s s' := by
+  refine ⟨_, exec_perm2 s d i x, hm.setZ hd (perm2L s d i x) _ fun j hj => ?_, Keep.setZ _ _ _ _ _ _⟩
+  rw [perm2L, qword_dwords (s.perm2Dword (zr d) (zr i) (zr x))]
+  exact AL.den_idx2 (hm.get' i hj) (fun l hl => hm.get' d hl) fun l hl => hm.get' x hl
 
 theorem step_rolv {d x c : Nat} (hd : d < 16) :
     ∃ s', exec (Op.rolv d x c).instr s = some s' ∧
@@ -765,10 +921,11 @@ theorem step_ldrc {d k : Nat} (hd : d < 16) (h8 : s.gpr .r8 = s.syms tblName) (h
 omit hm in
 /-- `absStep` is sound. -/
 theorem absStep_ok {k : Nat} {op : Op} {a' : AS} (h : absStep k op a = some a') (hm : Models A rcw a s)
-    (h8 : s.gpr .r8 = s.syms tblName) (hrc : RcAt s k rcw) :
+    (h8 : s.gpr .r8 = s.syms tblName) (hrc : k < 3 → RcAt s k rcw) :
     ∃ s', exec op.instr s = some s' ∧ Models A rcw a' s' ∧ Keep s s' := by
   cases op with
   | perm d i x => simp only [absStep] at h; split at h <;> cases h; exact step_perm hm ‹_›
+  | perm2 d i x => simp only [absStep] at h; split at h <;> cases h; exact step_perm2 hm ‹_›
   | rolv d x c => simp only [absStep] at h; split at h <;> cases h; exact step_rolv hm ‹_›
   | rol1 d x => simp only [absStep] at h; split at h <;> cases h; exact step_rol1 hm ‹_›
   | xor d x y => simp only [absStep] at h; split at h <;> cases h; exact step_xor hm ‹_›
@@ -780,8 +937,8 @@ theorem absStep_ok {k : Nat} {op : Op} {a' : AS} (h : absStep k op a = some a') 
     exact step_ldc hm hd hc' hc h8
   | ldrc d _ =>
     simp only [absStep] at h; split at h <;> cases h
-    obtain ⟨hd, rfl⟩ := ‹_ ∧ _›
-    exact step_ldrc hm hd h8 hrc
+    obtain ⟨hd, rfl, hk⟩ := ‹_ ∧ _›
+    exact step_ldrc hm hd h8 (hrc hk)
 
 omit hm in
 theorem RcAt.keep {s s' : State} (hk : Keep s s') {k : Nat} {rcw : Lane} (h : RcAt s k rcw) : RcAt s' k rcw := by
@@ -790,7 +947,7 @@ theorem RcAt.keep {s s' : State} (hk : Keep s s') {k : Nat} {rcw : Lane} (h : Rc
 omit hm in
 /-- `absRun` is sound. -/
 theorem absRun_ok {k : Nat} : ∀ {ops : List Op} {a a' : AS} {s : State}, absRun k ops a = some a' →
-    Models A rcw a s → s.gpr .r8 = s.syms tblName → RcAt s k rcw →
+    Models A rcw a s → s.gpr .r8 = s.syms tblName → (k < 3 → RcAt s k rcw) →
     WP isa (.block (ops.map Op.instr)) s fun s' => Models A rcw a' s' ∧ Keep s s'
   | [], _, _, s, h, hm, _, _ => by cases h; exact WP.block_nil ⟨hm, Keep.refl s⟩
   | op :: ops, a, a', s, h, hm, h8, hrc => by
@@ -798,7 +955,7 @@ theorem absRun_ok {k : Nat} : ∀ {ops : List Op} {a a' : AS} {s : State}, absRu
     obtain ⟨a₁, h₁, h₂⟩ := h
     obtain ⟨s₁, he, hm₁, hk₁⟩ := absStep_ok h₁ hm h8 hrc
     rw [List.map_cons, WP.block_cons_iff]
-    exact ⟨s₁, he, WP.mono (absRun_ok h₂ hm₁ (by rw [hk₁.gpr, hk₁.syms]; exact h8) (hrc.keep hk₁))
+    exact ⟨s₁, he, WP.mono (absRun_ok h₂ hm₁ (by rw [hk₁.gpr, hk₁.syms]; exact h8) (fun h => (hrc h).keep hk₁))
       fun s' ⟨m, k'⟩ => ⟨m, hk₁.trans k'⟩⟩
 
 end
@@ -812,96 +969,97 @@ open VG.Proof.Sha3.Zmm (KState Val spec)
 open VG.Spec.Sha3 (Lane)
 
 /-- Where round `k` of a block finds lane `i` of its input: quadword `j` of
-`zmm r` for `(layout k)[i] = (r, j)`. The first round's is the rows, row `y`
-in `zmm (pin y)`, as the last round leaves them. -/
+`zmm r` for `(layout k)[i] = (r, j)`. The first round's is `lineOf`'s, where
+the last round leaves them. -/
 def layout (k : Nat) : List (Nat × Nat) :=
   match k with
-  | 0 => [(2, 0), (2, 1), (2, 2), (2, 3), (2, 4), (4, 0), (4, 1), (4, 2), (4, 3), (4, 4), (1, 0), (1, 1), (1, 2),
-      (1, 3), (1, 4), (3, 0), (3, 1), (3, 2), (3, 3), (3, 4), (0, 0), (0, 1), (0, 2), (0, 3), (0, 4)]
-  | 1 => [(5, 0), (6, 0), (1, 0), (3, 0), (0, 0), (5, 3), (6, 3), (1, 3), (3, 3), (0, 3), (5, 1), (6, 1), (1, 1),
-      (3, 1), (0, 1), (5, 4), (6, 4), (1, 4), (3, 4), (0, 4), (5, 2), (6, 2), (1, 2), (3, 2), (0, 2)]
-  | 2 => [(2, 0), (4, 3), (1, 1), (3, 4), (0, 2), (3, 0), (0, 3), (2, 1), (4, 4), (1, 2), (4, 0), (1, 3), (3, 1),
-      (0, 4), (2, 2), (0, 0), (2, 3), (4, 1), (1, 4), (3, 2), (1, 0), (3, 3), (0, 1), (2, 4), (4, 2)]
-  | 3 => [(2, 0), (1, 1), (0, 2), (5, 3), (6, 4), (0, 0), (5, 1), (6, 2), (2, 3), (1, 4), (6, 0), (2, 1), (1, 2),
-      (0, 3), (5, 4), (1, 0), (0, 1), (5, 2), (6, 3), (2, 4), (5, 0), (6, 1), (2, 2), (1, 3), (0, 4)]
-  | 4 => [(2, 0), (1, 3), (3, 1), (5, 4), (0, 2), (1, 0), (3, 3), (5, 1), (0, 4), (2, 2), (3, 0), (5, 3), (0, 1),
-      (2, 4), (1, 2), (5, 0), (0, 3), (2, 1), (1, 4), (3, 2), (0, 0), (2, 3), (1, 1), (3, 4), (5, 2)]
-  | _ => [(2, 0), (1, 2), (0, 4), (5, 1), (6, 3), (6, 0), (2, 2), (1, 4), (0, 1), (5, 3), (5, 0), (6, 2), (2, 4),
-      (1, 1), (0, 3), (0, 0), (5, 2), (6, 4), (2, 1), (1, 3), (1, 0), (0, 2), (5, 4), (6, 1), (2, 3)]
+  | 0 => (List.range 25).map fun i => (lineOf (i % 5) (i / 5), i % 5)
+  | 1 =>
+    [(10, 0), (7, 2), (1, 4), (2, 1), (9, 0), (1, 0), (2, 2), (9, 1), (10, 1), (7, 3), (9, 2),
+      (10, 2), (7, 4), (1, 1), (2, 3), (7, 0), (1, 2), (2, 4), (9, 3), (10, 3), (2, 0), (9, 4),
+      (10, 4), (7, 1), (1, 3)]
+  | _ =>
+    [(8, 0), (5, 1), (10, 2), (9, 3), (1, 4), (5, 0), (10, 1), (9, 2), (1, 3), (8, 4), (10, 0),
+      (9, 1), (1, 2), (8, 3), (5, 4), (9, 0), (1, 1), (8, 2), (5, 3), (10, 4), (1, 0), (8, 1),
+      (5, 2), (10, 3), (9, 4)]
+
+/-- The rows: where the state is after the loads and before the stores. -/
+def rows : List (Nat × Nat) := (List.range 25).map fun i => (5 + i / 5, i % 5)
 
 /-- The code of round `k` of a block. -/
 def roundCode (k : Nat) : List Op :=
   match k with
-  | 0 => round0 | 1 => round1 | 2 => round2 | 3 => round3 | 4 => round4 | _ => round5
+  | 0 => round0 | 1 => round1 | _ => round2
 
 /-- Quadword `j` of `zmm r` in a layout: the input lane there, as a term. -/
 def atLane (L : List (Nat × Nat)) (r j : Nat) : Option Nat :=
   (List.range 25).find? fun i => decide (L.getD i (0, 0) = (r, j))
 
-/-- The terms of the registers at the start of a round whose input is in `L`:
-its lanes where `L` says, the constants kept in registers, and nothing known
-elsewhere. -/
-def initAS (L : List (Nat × Nat)) : AS :=
-  (List.range 16).map fun r => lanes fun j =>
-    match atLane L r j with
-    | some i => .val ⟨[64 * i], [], false⟩
-    | none =>
-      match pinned.find? (·.1 = r) with
-      | some (_, c) => .cst (tbl.getD (cAt c + j) 0).toNat
-      | none => .junk
+/-- What the registers `P` keep constant vectors in say of quadword `j` of `zmm r`, whose input's lanes
+are in `L`: the lane there, or the constant, or nothing known. -/
+def initF (P L : List (Nat × Nat)) (r j : Nat) : AL :=
+  match atLane L r j with
+  | some i => .val ⟨[64 * i], [], false⟩
+  | none =>
+    match P.find? (·.1 = r) with
+    | some (_, c) => .cst (tbl.getD (cAt c + j) 0).toNat
+    | none => .junk
 
-/-- The terms `a` at the end of a round whose output is to be in `L`: each
+/-- The terms of the registers at the start of code whose input is in `L`:
+its lanes where `L` says, the constants kept in registers `P`, and nothing
+known elsewhere. -/
+def initAS (P L : List (Nat × Nat)) : AS :=
+  (List.range 16).map fun r => lanes (initF P L r)
+
+/-- The terms `a` at the end of code whose output `want` is to be in `L`: each
 lane of the output where `L` says, and the constants kept in registers. -/
-def outOk (L : List (Nat × Nat)) (a : AS) : Bool :=
-  L.length = 25 &&
+def outOk (want : Nat → Val) (L : List (Nat × Nat)) (a : AS) : Bool :=
   (List.range 25).all (fun i =>
     let p := L.getD i (0, 0)
-    decide (p.1 < 16) && decide (p.2 < 8) && decide (a.get p.1 p.2 = .val (spec (i % 5) (i / 5)))) &&
+    decide (p.1 < 16) && decide (p.2 < 8) && decide (a.get p.1 p.2 = .val (want i))) &&
   pinned.all fun (r, c) =>
     decide (r < 16) && (List.range 8).all fun j => decide (a.get r j = .cst (tbl.getD (cAt c + j) 0).toNat)
+
+/-- The code `ops` of round `k`, from the terms of its input in `L`, leaves
+its output `want` in `L'`. -/
+def runOk (k : Nat) (ops : List Op) (P L : List (Nat × Nat)) (want : Nat → Val) (L' : List (Nat × Nat)) : Bool :=
+  match absRun k ops (initAS P L) with
+  | some a => outOk want L' a
+  | none => false
 
 /-- Round `k` of a block, from the terms of its input in `layout k`, leaves
 its output in `layout (k + 1)`. -/
 def roundOk (k : Nat) : Bool :=
-  match absRun k (roundCode k) (initAS (layout k)) with
-  | some a => outOk (layout ((k + 1) % 6)) a
-  | none => false
+  runOk k (roundCode k) pinned (layout k) (fun i => spec (i % 5) (i / 5)) (layout ((k + 1) % 3))
 
 theorem roundOk_0 : roundOk 0 = true := by lit_decide
 theorem roundOk_1 : roundOk 1 = true := by lit_decide
 theorem roundOk_2 : roundOk 2 = true := by lit_decide
-theorem roundOk_3 : roundOk 3 = true := by lit_decide
-theorem roundOk_4 : roundOk 4 = true := by lit_decide
-theorem roundOk_5 : roundOk 5 = true := by lit_decide
 
-/-- The lanes `A` are where `L` says, and the constants kept in registers
+theorem gatherOk : runOk 3 (gather ++ pinned.map fun p => Op.ldc p.1 p.2) [] rows (fun i => ⟨[64 * i], [], false⟩)
+    (layout 0) = true := by lit_decide
+
+theorem scatterOk : runOk 3 scatter pinned (layout 0) (fun i => ⟨[64 * i], [], false⟩) rows = true := by lit_decide
+
+/-- The lanes `A` are where `L` says, and the constants kept in registers `P`
 where they are kept. -/
-structure Holds (L : List (Nat × Nat)) (A : KState) (s : State) : Prop where
+structure Holds (P L : List (Nat × Nat)) (A : KState) (s : State) : Prop where
   lanes : ∀ i < 25, s.zqword (zr (L.getD i (0, 0)).1) (L.getD i (0, 0)).2 = A[i]!
-  pins : ∀ p ∈ pinned, ∀ j < 8, s.zqword (zr p.1) j = tbl.getD (cAt p.2 + j) 0
+  pins : ∀ p ∈ P, ∀ j < 8, s.zqword (zr p.1) j = tbl.getD (cAt p.2 + j) 0
 
-/-- What `initAS` gives quadword `j` of `zmm r`. -/
-def initF (L : List (Nat × Nat)) (r j : Nat) : AL :=
-  match atLane L r j with
-  | some i => .val ⟨[64 * i], [], false⟩
-  | none =>
-    match pinned.find? (·.1 = r) with
-    | some (_, c) => .cst (tbl.getD (cAt c + j) 0).toNat
-    | none => .junk
-
-theorem initAS_get (L : List (Nat × Nat)) {r j : Nat} (hr : r < 16) (hj : j < 8) :
-    (initAS L).get r j = initF L r j := by
-  show (((List.range 16).map fun r => lanes (initF L r)).getD r []).getD j .junk = _
+theorem initAS_get (P L : List (Nat × Nat)) {r j : Nat} (hr : r < 16) (hj : j < 8) :
+    (initAS P L).get r j = initF P L r j := by
+  show (((List.range 16).map fun r => lanes (initF P L r)).getD r []).getD j .junk = _
   rw [List.getD_eq_getElem?_getD (l := (List.range 16).map _), List.getElem?_map, List.getElem?_range hr,
     Option.map_some, Option.getD_some]
   exact lanes_get _ hj
 
 theorem ofNat_toNat' (w : BitVec 64) : BitVec.ofNat 64 w.toNat = w := by simp
 
-theorem models_init {L : List (Nat × Nat)} {A : KState} {rcw : Lane} {s : State} (hH : Holds L A s) :
-    Models A rcw (initAS L) s := by
+theorem models_init {P L : List (Nat × Nat)} {A : KState} {rcw : Lane} {s : State} (hH : Holds P L A s) :
+    Models A rcw (initAS P L) s := by
   refine ⟨by simp [initAS], fun r hr j hj => ?_⟩
-  rw [initAS_get L hr hj]
+  rw [initAS_get P L hr hj]
   unfold initF
   split
   · rename_i i hi
@@ -926,33 +1084,58 @@ theorem models_init {L : List (Nat × Nat)} {A : KState} {rcw : Lane} {s : State
       exact this
     · trivial
 
-theorem holds_out {L : List (Nat × Nat)} {a : AS} {A : KState} {rcw : Lane} {s : State}
-    (h : outOk L a = true) (hm : Models A rcw a s) : Holds L (Proof.Sha3.outState A rcw) s := by
+theorem holds_out {want : Nat → Val} {L : List (Nat × Nat)} {a : AS} {A F : KState} {rcw : Lane} {s : State}
+    (h : outOk want L a = true) (hw : ∀ i < 25, (want i).den A rcw = F[i]!) (hm : Models A rcw a s) :
+    Holds pinned L F s := by
   simp only [outOk, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, List.mem_range] at h
-  obtain ⟨⟨_, hl⟩, hp⟩ := h
+  obtain ⟨hl, hp⟩ := h
   refine ⟨fun i hi => ?_, fun p hp' j hj => ?_⟩
   · obtain ⟨⟨h1, h2⟩, h3⟩ := hl i hi
     have := hm.get h1 h2
     rw [h3] at this
     simp only [AL.Den] at this
-    rw [this, Proof.Sha3.Zmm.spec_den A rcw (Nat.mod_lt _ (by decide)) (by omega_using [hi]),
-      Proof.Sha3.getElem!_eq _ hi]
-    simp only [Proof.Sha3.outState, Vector.getElem_ofFn]
+    rw [this, hw i hi]
   · obtain ⟨h1, h2⟩ := hp p hp'
     have := hm.get h1 hj
     rw [h2 j hj] at this
     simp only [AL.Den, ofNat_toNat'] at this
     exact this
 
-/-- Round `k` of a block, with round constant `rcw`. -/
-theorem round_ok {k : Nat} (hok : roundOk k = true) {A : KState} {rcw : Lane} {s : State}
-    (hH : Holds (layout k) A s) (h8 : s.gpr .r8 = s.syms tblName) (hrc : RcAt s k rcw) :
-    WP isa (.block ((roundCode k).map Op.instr)) s fun s' =>
-      Holds (layout ((k + 1) % 6)) (Proof.Sha3.outState A rcw) s' ∧ Keep s s' := by
-  unfold roundOk at hok
+/-- Code that `runOk` checks. -/
+theorem run_ok {k : Nat} {ops : List Op} {P L L' : List (Nat × Nat)} {want : Nat → Val}
+    (hok : runOk k ops P L want L' = true) {A F : KState} {rcw : Lane} {s : State}
+    (hw : ∀ i < 25, (want i).den A rcw = F[i]!) (hH : Holds P L A s) (h8 : s.gpr .r8 = s.syms tblName)
+    (hrc : k < 3 → RcAt s k rcw) :
+    WP isa (.block (ops.map Op.instr)) s fun s' => Holds pinned L' F s' ∧ Keep s s' := by
+  unfold runOk at hok
   split at hok
   · rename_i a ha
-    exact WP.mono (absRun_ok ha (models_init hH) h8 hrc) fun s' ⟨m, kp⟩ => ⟨holds_out hok m, kp⟩
+    exact WP.mono (absRun_ok ha (models_init hH) h8 hrc) fun s' ⟨m, kp⟩ => ⟨holds_out hok hw m, kp⟩
   · cases hok
+
+/-- Round `k` of a block, with round constant `rcw`. -/
+theorem round_ok {k : Nat} (hok : roundOk k = true) {A : KState} {rcw : Lane} {s : State}
+    (hH : Holds pinned (layout k) A s) (h8 : s.gpr .r8 = s.syms tblName) (hrc : RcAt s k rcw) :
+    WP isa (.block ((roundCode k).map Op.instr)) s fun s' =>
+      Holds pinned (layout ((k + 1) % 3)) (Proof.Sha3.outState A rcw) s' ∧ Keep s s' :=
+  run_ok hok (fun i hi => by
+    rw [Proof.Sha3.Zmm.spec_den A rcw (Nat.mod_lt _ (by decide)) (by omega_using [hi]), Proof.Sha3.getElem!_eq _ hi]
+    simp only [Proof.Sha3.outState, Vector.getElem_ofFn]) hH h8 fun _ => hrc
+
+/-- An input lane as a term. -/
+theorem den_lane (A : KState) (rcw : Lane) (i : Nat) : (⟨[64 * i], [], false⟩ : Val).den A rcw = A[i]! := by
+  simp only [Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane, Bool.cond_false,
+    Proof.Sha3.Zmm.xz]
+
+/-- The lines from the rows, and the constants kept in registers. -/
+theorem gather_ok {A : KState} {s : State} (hH : Holds [] rows A s) (h8 : s.gpr .r8 = s.syms tblName) :
+    WP isa (.block ((gather ++ pinned.map fun p => Op.ldc p.1 p.2).map Op.instr)) s fun s' =>
+      Holds pinned (layout 0) A s' ∧ Keep s s' :=
+  run_ok (rcw := 0) gatherOk (fun i _ => den_lane A 0 i) hH h8 fun h => absurd h (by decide)
+
+/-- The rows from the lines. -/
+theorem scatter_ok {A : KState} {s : State} (hH : Holds pinned (layout 0) A s) (h8 : s.gpr .r8 = s.syms tblName) :
+    WP isa (.block (scatter.map Op.instr)) s fun s' => Holds pinned rows A s' ∧ Keep s s' :=
+  run_ok (rcw := 0) scatterOk (fun i _ => den_lane A 0 i) hH h8 fun h => absurd h (by decide)
 
 end VG.Proof.Sha3.X86_64.Zmm
